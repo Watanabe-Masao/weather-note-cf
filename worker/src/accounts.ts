@@ -65,7 +65,7 @@ import { archiveSummary } from "./typhoonArchive";
 import { checkTyphoonSettings, saveTyphoonSettings, TYPHOON_NOTIFY_SCHEMA, typhoonSettingsOf } from "./typhoonNotify";
 import { alertSummary } from "./typhoonWatch";
 import { doneOnce } from "./once";
-import { deleteAllPhotoFiles, deletePhoto, listAllPhotos, listPhotos, photoCount, photoFile, PhotoRefused, type ResearchBucket, savePhoto, SKY_PHOTO_SCHEMA } from "./skyPhotos";
+import { deleteAllPhotoFiles, deletePhoto, listAllPhotos, listPhotos, photoCount, photoFile, PhotoRefused, type ResearchBucket, savePhoto, SKY_PHOTO_MIGRATIONS, SKY_PHOTO_SCHEMA } from "./skyPhotos";
 import { migrate } from "./migrate";
 import { isIntensityOf } from "../../shared/nowWeather";
 import { checkSurvey, deleteSurvey, listMine, mirrorFeel, saveSurvey, WEATHER_OBS_MIGRATIONS, WEATHER_OBS_SCHEMA, WeatherObsRefused } from "./weatherObs";
@@ -262,6 +262,8 @@ export function ensureSchema(db: Db): Promise<void> {
         });
     // 天気の記録（#553）：表を作ったあと、前からの肌感の記録の「今の天気」を 1 回だけ写す。
     await migrate(db, "weather_obs", WEATHER_OBS_MIGRATIONS);
+    // 空の写真：アプリで撮るの列（2026-11-29）。
+    await migrate(db, "sky_photos", SKY_PHOTO_MIGRATIONS);
     // 重なった要求がそれぞれ作っても1行だけ（読んでから書くと、間に別の要求が入ると2行になる）。
     await db.prepare("INSERT INTO schema_version (v) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM schema_version)").bind(SCHEMA_VERSION).run();
   });

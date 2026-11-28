@@ -8,6 +8,9 @@
 //   - 保存は無期限。消すのは本人か管理者。R2 を先に消してから D1 を消す（D1 が消えて写真だけ残ることがないように）。
 //   - 方位は真北にそろえる（shared/declination.ts、国土地理院の近似式 2020.0）。太陽は撮影地点（無ければ高知の観測所）で計算する。
 //   - 衛星画像はまだ取りに行かない（段階 1c）。
+//   - アプリで撮る（2026-11-29、渡辺さん「RAW は見送り、アプリの中で撮る」#537）：撮った瞬間の向きのセンサーの方位（磁北の元の値）・
+//     仰角・傾き・方位の精度・ズームも受ける。手で直したときは、センサーの値を dir_sensor に残す。天気は「分からない」も選べる
+//     （夜ははっきり分からないことがある）。「分からない」は天気の記録には書かない。
 
 import { toTrueNorth } from "../../shared/declination";
 import { intensitiesOf, isIntensityOf, isSky } from "../../shared/nowWeather";
@@ -59,6 +62,19 @@ export const SKY_PHOTO_SCHEMA = [
   "CREATE INDEX IF NOT EXISTS sky_photos_taken ON sky_photos (taken_at)",
 ];
 
+/** 表を作ったあとに足した列（アプリで撮る、2026-11-29）。migrate で 1 回だけ。 */
+export const SKY_PHOTO_MIGRATIONS = [
+  [
+    "ALTER TABLE sky_photos ADD COLUMN capture TEXT",
+    "ALTER TABLE sky_photos ADD COLUMN elevation REAL",
+    "ALTER TABLE sky_photos ADD COLUMN roll REAL",
+    "ALTER TABLE sky_photos ADD COLUMN dir_accuracy REAL",
+    "ALTER TABLE sky_photos ADD COLUMN dir_sensor REAL",
+    "ALTER TABLE sky_photos ADD COLUMN zoom REAL",
+    "ALTER TABLE sky_photos ADD COLUMN sky_unknown INTEGER NOT NULL DEFAULT 0",
+  ],
+];
+
 export class PhotoRefused extends Error {
   constructor(
     message: string,
@@ -97,12 +113,26 @@ export function cleanJpeg(buf: ArrayBuffer): "ok" | "not-jpeg" | "has-metadata" 
 export interface PhotoMeta {
   id: string;
   takenAt: string | null;
-  timeSource: "exif" | "file" | "manual" | null;
+  timeSource: "exif" | "file" | "manual" | "device" | null;
+  /** app：アプリの中で撮った／pick：写真を選んだ */
+  capture: "app" | "pick";
   lat: number | null;
   lon: number | null;
   dir: number | null;
   dirRef: "T" | "M" | null;
-  dirSource: "exif" | "manual" | null;
+  dirSource: "exif" | "manual" | "sensor" | null;
+  /** 写真の中央の仰角（°、地平線 0・真上 90）。アプリで撮ったときだけ */
+  elevation: number | null;
+  /** 写真の傾き（°） */
+  roll: number | null;
+  /** 方位の精度（°、iPhone のコンパスの値） */
+  dirAccuracy: number | null;
+  /** 手で直したときの、センサーの方位（磁北の元の値） */
+  dirSensor: number | null;
+  zoom: number | null;
+  skyUnknown: boolean;
+  /** センサーの方位が当てにならない（精度が低い・地平線の方へ向けて合わせる前）。真北の方位を「推定」にする */
+  dirLow: boolean;
   camera: Record<string, string | number> | null;
   sky: string | null;
   intensity: string | null;
@@ -117,6 +147,8 @@ export function checkMeta(m: Record<string, unknown>): PhotoMeta {
   const lat = round2(m.lat, -90, 90);
   const lon = round2(m.lon, -180, 180);
   const dir = num(m.dir);
+  const range = (v: unknown, lo: number, hi: number) => { const n = num(v); return n != null && n >= lo && n <= hi ? Math.round(n * 10) / 10 : null; };
+  const dirSensor = num(m.dirSensor);
   const camera: Record<string, string | number> = {};
   const c = (m.camera ?? {}) as Record<string, unknown>;
   for (const k of ["make", "model", "lens"]) {
@@ -132,12 +164,20 @@ export function checkMeta(m: Record<string, unknown>): PhotoMeta {
   return {
     id,
     takenAt,
-    timeSource: m.timeSource === "exif" || m.timeSource === "file" || m.timeSource === "manual" ? m.timeSource : null,
+    timeSource: m.timeSource === "exif" || m.timeSource === "file" || m.timeSource === "manual" || m.timeSource === "device" ? m.timeSource : null,
+    capture: m.capture === "app" ? "app" : "pick",
     lat: lat != null && lon != null ? lat : null,
     lon: lat != null && lon != null ? lon : null,
     dir: dir != null && dir >= 0 && dir < 360 ? dir : null,
     dirRef: m.dirRef === "T" || m.dirRef === "M" ? m.dirRef : null,
-    dirSource: m.dirSource === "exif" || m.dirSource === "manual" ? m.dirSource : null,
+    dirSource: m.dirSource === "exif" || m.dirSource === "manual" || m.dirSource === "sensor" ? m.dirSource : null,
+    elevation: range(m.elevation, -90, 90),
+    roll: range(m.roll, -180, 180),
+    dirAccuracy: range(m.dirAccuracy, 0, 360),
+    dirSensor: dirSensor != null && dirSensor >= 0 && dirSensor < 360 ? Math.round(dirSensor * 10) / 10 : null,
+    zoom: range(m.zoom, 0.1, 20),
+    skyUnknown: m.skyUnknown === true && !isSky(m.sky),
+    dirLow: m.dirLow === true,
     camera: Object.keys(camera).length ? camera : null,
     sky: isSky(m.sky) ? m.sky : null,
     intensity: isIntensityOf(m.sky, m.intensity) ? (m.intensity as string) : null,
@@ -191,7 +231,7 @@ export async function savePhoto(db: Db, bucket: ResearchBucket | undefined, user
     throw new PhotoRefused("写真の保存先がいっぱいに近いので、受け取りを止めています（管理者に知らせました）。", 507);
 
   const bearing = meta.dir == null ? null : toTrueNorth(meta.dir, meta.dirSource === "manual" ? "T" : meta.dirRef, meta.lat != null && meta.lon != null ? { lat: meta.lat, lon: meta.lon } : null, KOCHI);
-  const estimated = !bearing || bearing.deg == null || bearing.estimated || meta.dirSource === "manual";
+  const estimated = !bearing || bearing.deg == null || bearing.estimated || meta.dirSource === "manual" || (meta.dirSource === "sensor" && meta.dirLow);
   const sun = sunOf(meta.takenAt, meta.lat, meta.lon);
 
   await bucket.put(imageKey(meta.id), img, { httpMetadata: { contentType: "image/jpeg" } });
@@ -201,8 +241,9 @@ export async function savePhoto(db: Db, bucket: ResearchBucket | undefined, user
       db
         .prepare(
           `INSERT INTO sky_photos (user_id, id, taken_at, time_source, lat, lon, dir_raw, dir_ref, dir_source, dir_true, dir_estimated, declination, decl_model,
-             sun_alt, sun_az, sun_at, camera, sky, intensity, look, note, bytes, thumb_bytes, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             sun_alt, sun_az, sun_at, camera, sky, intensity, look, note, bytes, thumb_bytes, created_at,
+             capture, elevation, roll, dir_accuracy, dir_sensor, zoom, sky_unknown)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           userId,
@@ -229,6 +270,13 @@ export async function savePhoto(db: Db, bucket: ResearchBucket | undefined, user
           img.byteLength,
           th.byteLength,
           now,
+          meta.capture,
+          meta.elevation,
+          meta.roll,
+          meta.dirAccuracy,
+          meta.dirSensor,
+          meta.zoom,
+          meta.skyUnknown ? 1 : 0,
         ),
     ];
     if (meta.sky)
@@ -264,9 +312,12 @@ export interface PhotoRow {
   look: string | null;
   note: string | null;
   created_at: number;
+  capture: string | null;
+  elevation: number | null;
+  sky_unknown: number;
 }
 
-const LIST_COLUMNS = "id, taken_at, time_source, dir_true, dir_estimated, sun_alt, sun_az, sun_at, sky, intensity, look, note, created_at";
+const LIST_COLUMNS = "id, taken_at, time_source, dir_true, dir_estimated, sun_alt, sun_az, sun_at, sky, intensity, look, note, created_at, capture, elevation, sky_unknown";
 
 export async function listPhotos(db: Db, userId: string): Promise<PhotoRow[]> {
   return (await db.prepare(`SELECT ${LIST_COLUMNS} FROM sky_photos WHERE user_id = ? ORDER BY COALESCE(taken_at, '') DESC, created_at DESC LIMIT 200`).bind(userId).all<PhotoRow>()).results;

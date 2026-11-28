@@ -120,6 +120,43 @@ describe("空の写真の保存（段階 1a）", () => {
     expect(env.DB.raw.prepare("SELECT id, source, ref_id, sky, intensity FROM weather_obs").all()).toEqual([{ id: "photo:photo-0001", source: "photo", ref_id: "photo-0001", sky: "rain", intensity: "para" }]);
   });
 
+  it("アプリで撮る（11/29）：センサーの方位（磁北の元の値）を真北に、仰角・傾き・精度・ズームを残す", async () => {
+    const a = await admin();
+    await consent(a, true);
+    await call("/api/me/photos", {
+      form: photo({ capture: "app", timeSource: "device", dir: 165.6, dirRef: "M", dirSource: "sensor", lat: 33.57, lon: 133.55, elevation: 32.04, roll: -2.26, dirAccuracy: 20, zoom: 0.5 }),
+      cookie: a,
+    });
+    const row = env.DB.raw.prepare("SELECT capture, time_source, dir_source, dir_true, dir_estimated, elevation, roll, dir_accuracy, zoom, dir_sensor FROM sky_photos").get() as Record<string, number | string | null>;
+    expect(row).toMatchObject({ capture: "app", time_source: "device", dir_source: "sensor", dir_estimated: 0, elevation: 32, roll: -2.3, dir_accuracy: 20, zoom: 0.5, dir_sensor: null });
+    expect(row.dir_true as number).toBeCloseTo(158, 0);
+  });
+
+  it("センサーの方位が当てにならないときは推定。手で直したらセンサーの値を dir_sensor に残す", async () => {
+    const a = await admin();
+    await consent(a, true);
+    await call("/api/me/photos", { form: photo({ capture: "app", dir: 165.6, dirRef: "M", dirSource: "sensor", dirLow: true }), cookie: a });
+    await call("/api/me/photos", { form: photo({ id: "photo-0002", capture: "app", dir: 90, dirRef: "T", dirSource: "manual", dirSensor: 165.64 }), cookie: a });
+    expect(env.DB.raw.prepare("SELECT id, dir_source, dir_true, dir_estimated, dir_sensor FROM sky_photos ORDER BY id").all()).toEqual([
+      expect.objectContaining({ id: "photo-0001", dir_source: "sensor", dir_estimated: 1, dir_sensor: null }),
+      { id: "photo-0002", dir_source: "manual", dir_true: 90, dir_estimated: 1, dir_sensor: 165.6 },
+    ]);
+  });
+
+  it("天気「分からない」は写真にだけ残し、天気の記録には書かない。天気を選んでいれば「分からない」は付けない。おかしな値は捨てる", async () => {
+    const a = await admin();
+    await consent(a, true);
+    await call("/api/me/photos", { form: photo({ skyUnknown: true }), cookie: a });
+    await call("/api/me/photos", { form: photo({ id: "photo-0002", sky: "cloudy", skyUnknown: true, capture: "x", elevation: 400, zoom: 0 }), cookie: a });
+    expect(env.DB.raw.prepare("SELECT id, sky, sky_unknown, capture, elevation, zoom FROM sky_photos ORDER BY id").all()).toEqual([
+      { id: "photo-0001", sky: null, sky_unknown: 1, capture: "pick", elevation: null, zoom: null },
+      { id: "photo-0002", sky: "cloudy", sky_unknown: 0, capture: "pick", elevation: null, zoom: null },
+    ]);
+    expect(env.DB.raw.prepare("SELECT id FROM weather_obs").all()).toEqual([{ id: "photo:photo-0002" }]);
+    const list = (await call("/api/me/photos", { cookie: a })).body!.photos as Record<string, unknown>[];
+    expect(list.find((p) => p.id === "photo-0001")).toMatchObject({ sky_unknown: 1, capture: "pick" });
+  });
+
   it("保存先が 5 GB の 95% を超えるなら受けない（507）", async () => {
     const a = await admin();
     await consent(a, true);
