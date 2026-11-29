@@ -28,7 +28,8 @@ import { saveAmedas } from "./amedasArchive";
 import { AIR_FIRST_DAY, saveAirQuality } from "./airQuality";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import { AIR_DAYS_MAX, AIR_FORECAST_DAYS, readAir, readAirDays, saveAirForecast } from "./airForecast";
-import { recordForecastReceipt, saveSkyForecast } from "./skyHistory";
+import { recordForecastReceipt, saveSkyForecast, skyAsOfDay, dayBeforeCutoff } from "./skyHistory";
+import type { RainAsOfResponse } from "../../shared/rainAsOf";
 import { readMeasured, saveSoramame } from "./soramame";
 import { collectLongRange } from "./longRangeArchive";
 import { health, markStart, timed } from "./health";
@@ -54,6 +55,8 @@ function publicMessage(e: unknown): string {
 const FORECAST_TTL = 30 * 60; // seconds
 const TYPHOON_TTL = 30 * 60;
 const HISTORY_TTL = 10 * 60;
+/** 雨の量（参考）の、締め切りまでに受け取った予報（締め切りを過ぎた答えは変わらない）。 */
+const ASOF_TTL = 24 * 60 * 60;
 // 空気質（/api/air）：予測は1時間ごとに取り直すので、端では10分だけ共有する。
 const AIR_TTL = 10 * 60;
 // 終わった日の空気質（一昨日まで：終わった日の値が入り、もう変わらない）は、端で1日共有する（11/25 ルールの見直し。
@@ -225,6 +228,34 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       return cachedFor(url.origin, `${CACHE_VERSION}/forecast-history/${station.blockNo}/${day}`, HISTORY_TTL, waitUntil, () =>
         forecastHistory(db, station.blockNo, day),
       );
+    }
+    case "/api/rain-asof": {
+      // 雨の量（参考）：対象日の1時間ごとの雨の予報を、締め切り（cutoff）までに受け取った値で（skyAsOfDay）。
+      // cutoff は選んだ発表・時点の時刻（発表と実績のページ、11/29 渡辺さん「時点は 1 つに固定しない」）。無ければ前日14時（#569）。
+      // 締め切りは過ぎた時刻だけ受ける：答えはもう変わらない（受け取った時刻で残すので、あとから締め切り前の行は増えない）。端に1日置く。
+      const station = findStation(q.get("station"));
+      const day = q.get("date");
+      if (!isDay(day) || day < FIRST_DAY || day > today) throw new BadRequest("日付を確認してください。");
+      const rawCut = q.get("cutoff");
+      const cutMs = rawCut == null ? Date.parse(dayBeforeCutoff(day)) : Date.parse(rawCut);
+      // 対象日の8日前の 0時から、対象日の終わりまで。分にそろえる（置き場所の鍵を増やしすぎない）。先の時刻は受けない。
+      const dayStart = Date.parse(`${day}T00:00:00+09:00`);
+      if (!Number.isFinite(cutMs) || cutMs < dayStart - 8 * 86_400_000 || cutMs > dayStart + 86_400_000 || cutMs > Date.now()) throw new BadRequest("時点を確認してください。");
+      const cutoff = new Date(Math.floor(cutMs / 60_000) * 60_000).toISOString();
+      const empty: RainAsOfResponse = { v: 1, station: station.blockNo, date: day, supported: false };
+      if (!db || !STATION_PLACES[station.blockNo]) return jsonResponse(empty);
+      return cachedFor(url.origin, `${CACHE_VERSION}/rain-asof/${station.blockNo}/${day}/${cutoff}`, ASOF_TTL, waitUntil, async (): Promise<RainAsOfResponse> => {
+        const hours = await skyAsOfDay(db, station.blockNo, "rain", day, undefined, cutoff);
+        return {
+          v: 1,
+          station: station.blockNo,
+          date: day,
+          supported: true,
+          cutoff,
+          source: hours.find((h) => h.source)?.source ?? null,
+          hours: hours.map((h, i) => ({ n: i + 1, value: h.fetchedAt != null ? h.value : null, fetchedAt: h.fetchedAt })),
+        };
+      });
     }
     case "/api/forecast-official": {
       // 予報の出典（2026-11-23）：今日から先の日ごとの値の、気象庁のいちばん新しい発表と出どころ。発表は 5・11・17時

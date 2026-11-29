@@ -8,7 +8,7 @@
 
 import { type ReactNode, useMemo, useState } from "react";
 import { addDays } from "../../../shared/dates";
-import { ForecastHistory as Model, oneSource } from "../../../shared/forecastHistoryModel";
+import { ForecastHistory as Model, issueLabel, oneSource } from "../../../shared/forecastHistoryModel";
 import type { WeatherStore } from "../../data/store";
 import { Chip } from "../kit";
 import { DayWeatherIcon } from "../WeatherIcon";
@@ -23,7 +23,8 @@ import { historyCache, useForecastHistory } from "../../data/historyCache";
 import { comparablePairs, shownChanges } from "../../../shared/forecastChanges";
 import { ChangeList } from "./ChangeList";
 import { PointPicker } from "./PointPicker";
-import { corrected, latestAt } from "../../../shared/forecastPoint";
+import { corrected, latestAt, pointLabel } from "../../../shared/forecastPoint";
+import { RainAsOfCard } from "../RainAsOfCard";
 import "./forecastHistory.css";
 
 /** 今の日本時間（発表の時刻と同じ書き方、"2026-11-17T23:40:00+09:00"）。 */
@@ -31,6 +32,9 @@ const jstNow = () => `${new Date(Date.now() + 9 * 3_600_000).toISOString().slice
 
 /** 1日分の発表（/api/forecast-history）。時間帯のグラフの「気象庁の予報」も同じ取り置きを読む（src/data/historyCache.ts）。 */
 export const loadForecastHistory = (station: string, date: string) => historyCache.load(station, date);
+
+/** 時点が対象日の中なら、その時刻（切り上げ。17:30 なら 18）。前の日までなら 0：雨の量（参考）は、時点より後の時間だけ比べる。 */
+export const fromHourOf = (day: string, iso: string) => (iso.slice(0, 10) === day ? Math.min(24, Math.ceil(Number(iso.slice(11, 13)) + Number(iso.slice(14, 16)) / 60)) : 0);
 
 const hm = (ms: number) => new Date(ms + 9 * 3_600_000).toISOString().slice(11, 16);
 
@@ -99,6 +103,8 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
   const latest = [...slots].reverse().find((z) => z.state === "ok" && z.values)?.key ?? null;
   const focusKey = pointEmpty ? null : (scrub ?? sel ?? latest);
   const focusSlot = slots.find((s) => s.key === focusKey) ?? null;
+  // 雨の量（参考）の時点：選んだ発表（なぞっている間の発表ではなく、離して選んだ発表）。時点を選んでいれば、その時刻。
+  const rainSlot = pointEmpty ? null : (slots.find((s) => s.key === (sel ?? latest) && s.state === "ok") ?? null);
   const onScrub = (k: string | null, phase: "move" | "end") => {
     if (phase === "move") return setScrub(k);
     setScrub(null);
@@ -115,6 +121,20 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
       )}
       {point && pointLatest && corrected(pointLatest) && focusSlot?.key === pointLatest.key && (
         <p className="fh-note">この発表には訂正があり、上は今の版の値です。訂正がいつ出たかは記録に無いので、この時点で見えていた値かは言い切れません。</p>
+      )}
+      {/* 雨の量（参考、11/29）：選んだ発表・時点までに受け取った Open-Meteo の雨の量と、実績。気象庁の発表に無い値なので、
+          発表と実績の表のあとに「参考」として添える。今日と過ぎた日だけ（先の日は実績が無い）。なぞっている間は変えない。 */}
+      {date <= jstNow().slice(0, 10) && rainSlot && (
+        <RainAsOfCard
+          station={station}
+          date={date}
+          today={jstNow().slice(0, 10)}
+          rows={hours?.state === "ready" ? hours.rows : null}
+          kind={hours?.state === "ready" ? hours.kind : null}
+          cutoff={point ?? rainSlot.at}
+          when={point ? pointLabel(date, point) : `${issueLabel(rainSlot.at)}の発表の時点`}
+          fromHour={fromHourOf(date, point ?? rainSlot.at)}
+        />
       )}
       <StepChart
         slots={slots}

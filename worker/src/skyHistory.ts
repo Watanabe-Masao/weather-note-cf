@@ -409,18 +409,35 @@ export interface SkyAsOf {
  */
 export async function skyAsOf(db: Db, station: string, item: SkyHistoryItem, validAt: string, cutoff: string, sources: readonly string[] = SKY_HISTORY_SOURCES[item]): Promise<SkyAsOf> {
   await ensureSkyHistorySchema(db);
-  const per: SkyAsOf[] = [];
-  for (const source of sources) {
-    const rows = (
-      await db
-        .prepare(
-          "SELECT fetched_at, value, status FROM sky_forecast_values WHERE station = ? AND item = ? AND source = ? AND valid_at = ? AND fetched_at <= ? ORDER BY fetched_at DESC, receipt_id DESC",
-        )
-        .bind(station, item, source, validAt, cutoff)
-        .all<{ fetched_at: string; value: number | null; status: "ok" | "missing" }>()
-    ).results;
+  const bySource: AsOfRow[][] = [];
+  for (const source of sources)
+    bySource.push(
+      (
+        await db
+          .prepare(
+            "SELECT valid_at, source, fetched_at, value, status FROM sky_forecast_values WHERE station = ? AND item = ? AND source = ? AND valid_at = ? AND fetched_at <= ? ORDER BY fetched_at DESC, receipt_id DESC",
+          )
+          .bind(station, item, source, validAt, cutoff)
+          .all<AsOfRow>()
+      ).results,
+    );
+  return pickAsOf(item, validAt, sources, bySource);
+}
+
+interface AsOfRow {
+  valid_at: string;
+  source: string;
+  fetched_at: string;
+  value: number | null;
+  status: "ok" | "missing";
+}
+
+/** 出典ごとの行（新しい順）から、優先順位で1つを選ぶ（skyAsOf と skyAsOfDay で同じ決まり）。 */
+function pickAsOf(item: SkyHistoryItem, validAt: string, sources: readonly string[], bySource: AsOfRow[][]): SkyAsOf {
+  const per: SkyAsOf[] = sources.map((source, i) => {
+    const rows = bySource[i];
     const okRow = rows.find((r) => r.status === "ok");
-    per.push({
+    return {
       item,
       validAt,
       source: rows.length ? (source as SkyHistorySource) : null,
@@ -429,8 +446,35 @@ export async function skyAsOf(db: Db, station: string, item: SkyHistoryItem, val
       fetchedAt: okRow?.fetched_at ?? null,
       status: rows.length ? rows[0].status : "none",
       confirmedAt: rows[0]?.fetched_at ?? null,
-    });
-  }
+    };
+  });
   const none: SkyAsOf = { item, validAt, source: null, value: null, unit: SKY_HISTORY_UNITS[item], fetchedAt: null, status: "none", confirmedAt: null };
   return per.find((p) => p.fetchedAt != null) ?? per.find((p) => p.status !== "none") ?? none;
+}
+
+/**
+ * 対象日 date の 1〜24時（JMA の時の書き方：n 時までの1時間）について、締め切り（cutoff、ISO）までに受け取った値を
+ * まとめて選ぶ（1回の問い合わせ。1時間ずつの skyAsOf と同じ答え）。発表と実績の「雨の量（参考）」が使う。
+ * cutoff を渡さなければ前日14時（#569 の初版の決まり）。時点は 1 つに固定しない（11/29 渡辺さん）。
+ */
+export async function skyAsOfDay(db: Db, station: string, item: SkyHistoryItem, date: string, sources: readonly string[] = SKY_HISTORY_SOURCES[item], cutoff: string = dayBeforeCutoff(date)): Promise<SkyAsOf[]> {
+  await ensureSkyHistorySchema(db);
+  const hours = Array.from({ length: 24 }, (_, i) => validAtOf(date, i + 1));
+  const marks = sources.map(() => "?").join(", ");
+  const rows = (
+    await db
+      .prepare(
+        `SELECT valid_at, source, fetched_at, value, status FROM sky_forecast_values WHERE station = ? AND item = ? AND source IN (${marks}) AND valid_at >= ? AND valid_at <= ? AND fetched_at <= ? ORDER BY fetched_at DESC, receipt_id DESC`,
+      )
+      .bind(station, item, ...sources, hours[0], hours[23], cutoff)
+      .all<AsOfRow>()
+  ).results;
+  return hours.map((v) =>
+    pickAsOf(
+      item,
+      v,
+      sources,
+      sources.map((src) => rows.filter((r) => r.valid_at === v && r.source === src)),
+    ),
+  );
 }

@@ -6203,3 +6203,31 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dd-hero:has(.insight) { align-items: start; }
 /* 比較日のまとめ：比較日の表のすぐ下。下の空きは、シートの頭に隠れないで最後の行まで送れるように。 */
 .compare-insight { padding: var(--space-3) var(--space-4) var(--space-4); border-top: var(--stroke-hair) solid var(--line-soft); margin-bottom: calc(var(--sheet-min, 0px) + var(--itembar-h, 0px)); }
+
+/* 前日14時の予報と実績（雨、2026-11-29 #569、src/ui/RainAsOfCard.tsx）：出どころが先、一文、3つの数、押すと6時間ごと。 */
+.asof { padding: var(--space-4); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink-primary); }
+.asof-title { margin: 0; font-size: var(--size-md); font-weight: var(--weight-bold); }
+/* 「参考」：気象庁の発表に無い値を添えている印（11/29）。 */
+.asof-title small { margin-left: var(--space-2); font-size: var(--size-xs); font-weight: var(--weight-bold); color: var(--ink-secondary); }
+.asof-src { margin: var(--space-2) 0 0; display: grid; gap: var(--space-1); font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.6; }
+.asof-src a { color: inherit; }
+.asof-lead { margin: var(--space-2) 0 var(--space-3); font-size: var(--size-sm); line-height: 1.6; }
+.asof-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+.asof-num { min-width: 0; padding: var(--space-2) var(--space-2); border-radius: var(--radius-sm); background: var(--surface-base); text-align: center; }
+.asof-num.fc { border: var(--stroke-hair) dashed var(--ink-tertiary); background: transparent; }
+.asof-num dt { display: flex; justify-content: center; align-items: center; gap: var(--space-1); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
+.asof-num dd { margin: 0; font-size: var(--size-lg); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+.asof-num dd small { margin-left: var(--space-1); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.asof-note { margin: var(--space-2) 0 0; font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.5; }
+.asof .fold { margin-top: var(--space-3); }
+.asof-bands { width: 100%; margin-top: var(--space-2); border-collapse: collapse; font-size: var(--size-sm); font-variant-numeric: tabular-nums; }
+.asof-bands th, .asof-bands td { padding: var(--space-1) var(--space-1); border-bottom: var(--stroke-hair) solid var(--line-soft); text-align: right; white-space: nowrap; }
+.asof-bands thead th { font-size: var(--size-xs); color: var(--ink-secondary); font-weight: var(--weight-regular); }
+.asof-bands th:first-child { text-align: left; font-weight: var(--weight-regular); }
+.asof-bands thead th:first-child { color: var(--ink-secondary); }
+.asof-bands tfoot th, .asof-bands tfoot td { font-weight: var(--weight-bold); border-bottom: 0; }
+.asof-bands tr.pending td { color: var(--ink-tertiary); }
+.asof-bar { width: 30%; }
+.asof-bar i { display: block; height: 4px; margin: var(--space-1) 0; border-radius: var(--radius-xs); }
+.asof-bar i.f { height: 2px; border: var(--stroke-hair) dashed var(--ink-tertiary); }
+.asof-bar i.a { background: var(--ink-secondary); }

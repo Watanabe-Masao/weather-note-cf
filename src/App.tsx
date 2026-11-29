@@ -488,6 +488,7 @@ export function App(_: { theme?: string } = {}) {
               today={today}
               metric={view.metric}
               summary={inSummary}
+              onPickSummary={() => setDaySummary(true)}
               onPickAirq={() => {
                 setDaySummary(false);
                 set("metric", "visibility");
