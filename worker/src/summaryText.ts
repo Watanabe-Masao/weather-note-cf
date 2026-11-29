@@ -18,17 +18,32 @@ import type { Db } from "./accounts";
 export const SUMMARY_MODEL: string | null = null;
 
 /**
- * 比べる候補と、100万トークンあたりのニューロン（Cloudflare の料金のページ、2026-11-18 更新の値）。
+ * 比べる候補。in・out は 100万トークンあたりのニューロン（Cloudflare の料金のページ、2026-11-30 に読んだ値）。
  * 使った量は、返ってきたトークン数にこれを掛けて数える。
+ *   limit：出力の上限を渡す名前（モデルで違う）。
+ *   extra：考える過程（Reasoning）を短くする・切るための指定。モデルが受け付けなければ、外して呼び直す（runModel）。
+ * 2026-11-30 の最初の見比べで分かったこと：
+ *   - @cf/qwen/qwen3-30b-a3b-fp8 は 2026-11-20 に廃止（5028）。候補から外した。
+ *   - 残りの3つは、出力が上限（900）まで使われて本文が空だった（考える過程で使い切ったと見ている）。
+ *     上限を上げ、考える過程を短くする指定を足し、考えないモデルを2つ候補に足した。
  */
-export const SUMMARY_CANDIDATES: Record<string, { in: number; out: number }> = {
-  "@cf/qwen/qwen3-30b-a3b-fp8": { in: 4625, out: 30475 },
-  "@cf/zai-org/glm-4.7-flash": { in: 5500, out: 36400 },
-  "@cf/google/gemma-4-26b-a4b-it": { in: 9091, out: 27273 },
-  "@cf/openai/gpt-oss-20b": { in: 18182, out: 27273 },
+export interface Candidate {
+  in: number;
+  out: number;
+  limit: "max_tokens" | "max_completion_tokens";
+  extra?: Record<string, unknown>;
+}
+export const SUMMARY_CANDIDATES: Record<string, Candidate> = {
+  "@cf/zai-org/glm-4.7-flash": { in: 5500, out: 36400, limit: "max_tokens", extra: { chat_template_kwargs: { enable_thinking: false } } },
+  "@cf/google/gemma-4-26b-a4b-it": { in: 9091, out: 27273, limit: "max_completion_tokens", extra: { chat_template_kwargs: { enable_thinking: false } } },
+  "@cf/openai/gpt-oss-20b": { in: 18182, out: 27273, limit: "max_tokens", extra: { reasoning_effort: "low" } },
+  "@cf/mistralai/mistral-small-3.1-24b-instruct": { in: 31876, out: 50488, limit: "max_tokens" },
+  "@cf/meta/llama-4-scout-17b-16e-instruct": { in: 24545, out: 77273, limit: "max_tokens" },
 };
+/** 出力の上限（考える過程の分も入る）。 */
+const MAX_OUT = 2000;
 /** 一覧に無いモデルの数え方（高い方に倒す）。 */
-const UNKNOWN_RATE = { in: 20000, out: 40000 };
+const UNKNOWN_RATE = { in: 41000, out: 291000 };
 
 /** 1日の自前の上限（無料の枠 10,000 の半分）。日の区切りは UTC（枠が戻る時刻）。 */
 export const DAILY_NEURONS = 5000;
@@ -97,14 +112,52 @@ const SYSTEM = [
 const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
 
-/** 返事から本文とトークン数を取り出す（モデルで形が違う：response／choices[0].message.content）。 */
-export function readAi(r: unknown): { text: string; inTokens: number; outTokens: number } {
+export interface AiRead {
+  text: string;
+  inTokens: number;
+  outTokens: number;
+  /** 考える過程の長さ（文字数）。本文には入れない。 */
+  thinking: number;
+  /** 返事の形（確かめ用）：いちばん上の項目名と、本文を読んだ場所、止まった理由。 */
+  shape: string;
+}
+
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+/** 本文が文字でなく、部品の並び（[{ type: "text", text }]）で来る形。 */
+const partsText = (v: unknown) => (Array.isArray(v) ? v.map((p) => str((p as { text?: unknown })?.text)).join("") : "");
+
+/**
+ * 返事から本文とトークン数を取り出す。モデルで形が違うので、知っている形を順に見る：
+ *   response（文字）／choices[0].message.content（文字か部品の並び）／output_text／output[].content[].text（Responses の形）。
+ * 考える過程（reasoning_content・reasoning）は本文にしない。読めなかったときに何が返ってきたか分かるよう、形を残す。
+ */
+export function readAi(r: unknown): AiRead {
   const o = (r ?? {}) as Record<string, unknown>;
-  const choice = Array.isArray(o.choices) ? (o.choices[0] as { message?: { content?: unknown } } | undefined) : undefined;
-  const raw = typeof o.response === "string" ? o.response : typeof choice?.message?.content === "string" ? choice.message.content : "";
+  const choice = Array.isArray(o.choices) ? ((o.choices[0] ?? {}) as { message?: Record<string, unknown>; finish_reason?: unknown; text?: unknown }) : undefined;
+  const msg = choice?.message ?? {};
+  const fromOutput = Array.isArray(o.output)
+    ? o.output
+        .filter((x) => (x as { type?: unknown })?.type === "message" || (x as { content?: unknown })?.content != null)
+        .map((x) => partsText((x as { content?: unknown }).content) || str((x as { content?: unknown }).content))
+        .join("")
+    : "";
+  const tries: [string, string][] = [
+    ["response", str(o.response)],
+    ["choices.message.content", str(msg.content) || partsText(msg.content)],
+    ["choices.text", str(choice?.text)],
+    ["output_text", str(o.output_text)],
+    ["output", fromOutput],
+    ["result.response", str((o.result as { response?: unknown } | undefined)?.response)],
+  ];
+  const hit = tries.find(([, t]) => t.trim() !== "");
+  const thinking = (str(msg.reasoning_content) || str(msg.reasoning) || str(o.reasoning_content) || str(o.reasoning)).length;
   const u = (o.usage ?? {}) as Record<string, unknown>;
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-  return { text: raw, inTokens: num(u.prompt_tokens), outTokens: num(u.completion_tokens) };
+  const shape = [`項目：${Object.keys(o).join("・") || "なし"}`, choice ? `message：${Object.keys(msg).join("・") || "なし"}` : "", `本文：${hit ? hit[0] : "読めず"}`, choice?.finish_reason ? `止まった理由：${String(choice.finish_reason)}` : ""]
+    .filter(Boolean)
+    .join("／")
+    .slice(0, 300);
+  return { text: hit ? hit[1] : "", inTokens: num(u.prompt_tokens) || num(u.input_tokens), outTokens: num(u.completion_tokens) || num(u.output_tokens), thinking, shape };
 }
 
 /** 番号つきの返事を、文の並びに（「1. …」「1）…」「1: …」）。考える過程（<think>…</think>）は捨てる。番号が 1 から順にそろっていなければ空。 */
@@ -148,6 +201,12 @@ export interface RunResult {
   outTokens: number;
   neurons: number;
   ms: number;
+  /** 考える過程の長さ（文字数）。 */
+  thinking: number;
+  /** 返事の形（確かめ用）。 */
+  shape: string;
+  /** 追加の指定を受け付けなかったので、外して呼び直した（そのときのエラー）。 */
+  note?: string;
   error?: string;
 }
 
@@ -157,23 +216,38 @@ export async function runModel(db: Db, ai: Ai, model: string, rules: string[], n
   let raw = "";
   let inTokens = 0;
   let outTokens = 0;
+  let thinking = 0;
+  let shape = "";
+  let note: string | undefined;
   let error: string | undefined;
+  const c = SUMMARY_CANDIDATES[model];
+  const base = {
+    messages: [
+      { role: "system", content: SYSTEM },
+      { role: "user", content: rules.map((t, i) => `${i + 1}. ${t}`).join("\n") },
+    ],
+    temperature: 0.2,
+    [c?.limit ?? "max_tokens"]: MAX_OUT,
+  };
+  const say = (e: unknown) => (e instanceof Error ? e.message.slice(0, 200) : "AI を呼べませんでした");
   try {
-    const r = readAi(
-      await ai.run(model, {
-        messages: [
-          { role: "system", content: SYSTEM },
-          { role: "user", content: rules.map((t, i) => `${i + 1}. ${t}`).join("\n") },
-        ],
-        temperature: 0.2,
-        max_tokens: 900,
-      }),
-    );
+    let got: unknown;
+    try {
+      got = await ai.run(model, { ...base, ...(c?.extra ?? {}) });
+    } catch (e) {
+      // 考える過程を短くする指定を、モデルが受け付けなかったとき：外してもう一度（指定のせいで使えないモデルにしない）。
+      if (!c?.extra) throw e;
+      note = say(e);
+      got = await ai.run(model, base);
+    }
+    const r = readAi(got);
     raw = r.text;
     inTokens = r.inTokens;
     outTokens = r.outTokens;
+    thinking = r.thinking;
+    shape = r.shape;
   } catch (e) {
-    error = e instanceof Error ? e.message.slice(0, 200) : "AI を呼べませんでした";
+    error = say(e);
   }
   const ms = Date.now() - t0;
   const ais = error ? [] : parseLines(raw, rules.length);
@@ -185,7 +259,7 @@ export async function runModel(db: Db, ai: Ai, model: string, rules: string[], n
     .prepare("INSERT INTO summary_ai_log (at, ok, reason, model, in_tokens, out_tokens, neurons, ms, lines, passed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
     .bind(new Date(now).toISOString(), error ? 0 : 1, reason, model, inTokens, outTokens, neurons, ms, rules.length, passed)
     .run();
-  return { model, lines: v.lines, failed: v.failed, raw: raw.slice(0, 2000), inTokens, outTokens, neurons, ms, ...(error ? { error } : {}) };
+  return { model, lines: v.lines, failed: v.failed, raw: raw.slice(0, 2000), inTokens, outTokens, neurons, ms, thinking, shape, ...(note ? { note } : {}), ...(error ? { error } : {}) };
 }
 
 /** POST /api/me/summary-text：言い回しを返す（保存があればそれ、無ければ作る）。 */

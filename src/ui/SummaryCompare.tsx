@@ -70,11 +70,13 @@ export function SummaryCompare({ wire }: { wire: WireInput | null }) {
                           ))}
                         </ol>
                       )}
-                      {!r.error && passed < res.rules.length && (
+                      {!r.error && (
                         <details className="sum-cmp-raw">
-                          <summary>通らなかった理由と、モデルの返事</summary>
-                          <p>{[...new Set(r.failed)].map((f) => WHY[f] ?? f).join("、") || "番号つきの形で返ってこなかった"}</p>
-                          <pre>{r.raw}</pre>
+                          <summary>{passed < res.rules.length ? "通らなかった理由と、モデルの返事" : "モデルの返事"}</summary>
+                          {passed < res.rules.length && <p>{[...new Set(r.failed)].map((f) => WHY[f] ?? f).join("、") || "番号つきの形で返ってこなかった"}</p>}
+                          {r.shape && <p>返事の形：{r.shape}{r.thinking ? `／考える過程 ${r.thinking}文字` : ""}</p>}
+                          {r.note && <p>考える過程を短くする指定は受け付けられず、外して呼び直しました：{r.note}</p>}
+                          <pre>{r.raw || "（本文なし）"}</pre>
                         </details>
                       )}
                     </section>

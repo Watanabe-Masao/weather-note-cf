@@ -21,7 +21,7 @@ const dayIn = (d: string): DayInput => ({
 });
 const WIRE = toWire(dayIn("2026-11-29"));
 const RULES = ruleLines(WIRE).rules;
-const MODEL = "@cf/qwen/qwen3-30b-a3b-fp8";
+const MODEL = "@cf/zai-org/glm-4.7-flash";
 const NOW = Date.parse("2026-11-29T12:00:00Z");
 
 /** 作り物の AI：文の終わりを「…です。」に整えて返す（数字は変えない）。how で壊し方を選べる。 */
@@ -52,14 +52,22 @@ describe("言い回し：返事の読み方", () => {
     expect(parseLines("1. あ\n3. い", 2)).toEqual([]);
     expect(parseLines("はい、どうぞ。", 2)).toEqual([]);
   });
-  it("モデルで違う返事の形（response／choices）と、トークン数", () => {
-    expect(readAi({ response: "a", usage: { prompt_tokens: 3, completion_tokens: 4 } })).toEqual({ text: "a", inTokens: 3, outTokens: 4 });
-    expect(readAi({ choices: [{ message: { content: "b" } }] })).toEqual({ text: "b", inTokens: 0, outTokens: 0 });
-    expect(readAi(null)).toEqual({ text: "", inTokens: 0, outTokens: 0 });
+  it("モデルで違う返事の形を読む（response／choices／部品の並び／output）。考える過程は本文にしない", () => {
+    expect(readAi({ response: "a", usage: { prompt_tokens: 3, completion_tokens: 4 } })).toMatchObject({ text: "a", inTokens: 3, outTokens: 4, thinking: 0 });
+    expect(readAi({ choices: [{ message: { content: "b" }, finish_reason: "stop" }] })).toMatchObject({ text: "b", inTokens: 0, outTokens: 0 });
+    expect(readAi({ choices: [{ message: { content: [{ type: "text", text: "c1" }, { type: "text", text: "c2" }] } }] }).text).toBe("c1c2");
+    expect(readAi({ output: [{ type: "reasoning", summary: [] }, { type: "message", content: [{ type: "output_text", text: "d" }] }], usage: { input_tokens: 5, output_tokens: 6 } })).toMatchObject({ text: "d", inTokens: 5, outTokens: 6 });
+    expect(readAi({ output_text: "e" }).text).toBe("e");
+    // 11/30 の本番：出力を上限まで使って本文が空（考える過程で使い切った）。本文は空のまま、形に理由が残る
+    const cut = readAi({ choices: [{ message: { content: null, reasoning_content: "考え中…" }, finish_reason: "length" }], usage: { prompt_tokens: 506, completion_tokens: 900 } });
+    expect(cut).toMatchObject({ text: "", outTokens: 900, thinking: 4 });
+    expect(cut.shape).toContain("本文：読めず");
+    expect(cut.shape).toContain("止まった理由：length");
+    expect(readAi(null)).toMatchObject({ text: "", inTokens: 0, outTokens: 0 });
   });
   it("ニューロンは、トークン数に料金の表の値を掛ける（一覧に無いモデルは高い方に倒す）", () => {
-    expect(neuronsOf(MODEL, 500, 100)).toBeCloseTo((500 * 4625 + 100 * 30475) / 1e6, 6);
-    expect(neuronsOf("@cf/unknown/model", 1000, 1000)).toBe(60);
+    expect(neuronsOf(MODEL, 500, 100)).toBeCloseTo((500 * 5500 + 100 * 36400) / 1e6, 6);
+    expect(neuronsOf("@cf/unknown/model", 1000, 1000)).toBe(332);
   });
 });
 
@@ -132,11 +140,26 @@ describe("言い回し：見比べと見張り", () => {
     const { ai, calls } = fakeAi();
     const r = await summaryCompare(db, ai, WIRE, NOW);
     expect(calls.map((c) => c.model)).toEqual(Object.keys(SUMMARY_CANDIDATES));
-    expect(r.results).toHaveLength(4);
+    expect(r.results).toHaveLength(Object.keys(SUMMARY_CANDIDATES).length);
     expect(r.results.every((x) => x.lines.length === RULES.length && x.neurons > 0)).toBe(true);
     expect(db.raw.prepare("SELECT COUNT(*) AS n FROM summary_texts").get()).toEqual({ n: 0 });
     expect(await neuronsToday(db, NOW)).toBeCloseTo(r.results.reduce((s, x) => s + x.neurons, 0), 6);
     expect(await summaryCompare(db, undefined, WIRE, NOW)).toMatchObject({ reason: "off", results: [] });
+  });
+  it("考える過程を短くする指定をモデルが受け付けなければ、外して呼び直す（指定は候補ごと、出力の上限の名前も）", async () => {
+    const seen: Record<string, unknown>[] = [];
+    const ai: Ai = {
+      async run(_m, input) {
+        seen.push(input);
+        if ("chat_template_kwargs" in input) throw new Error("5006: unknown parameter chat_template_kwargs");
+        return { response: RULES.map((t, i) => `${i + 1}. ${t}`).join("\n"), usage: { prompt_tokens: 500, completion_tokens: 200 } };
+      },
+    };
+    const r = await summaryText(d1(), ai, WIRE, NOW, "@cf/google/gemma-4-26b-a4b-it");
+    expect(seen).toHaveLength(2);
+    expect(seen[0]).toMatchObject({ chat_template_kwargs: { enable_thinking: false }, max_completion_tokens: 2000 });
+    expect("chat_template_kwargs" in seen[1]).toBe(false);
+    expect(r.lines).not.toBeNull();
   });
   it("見張り：今日の回数・ニューロン・検査で落ちた割合。上限の8割で注意（手順 R-09）", async () => {
     const db = d1();
