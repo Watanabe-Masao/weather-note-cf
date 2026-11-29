@@ -28,7 +28,7 @@ const CONDS: { id: string; aod: number; alpha: number; h: number }[] = [
 async function main() {
   const cases = ((await (await fetch("data/cases.json")).json()) as { cases: Case[] }).cases;
   const gl = document.createElement("canvas").getContext("webgl2")!;
-  const out: Record<string, Record<string, Record<string, { G: number; warm: number; r550?: number }>>> = {};
+  const out: Record<string, Record<string, Record<string, { G: number; warm: number; r550?: number; r680?: number; r440?: number }>>> = {};
   for (const cond of CONDS) {
     const groups = SPECTRAL_GROUPS.map((g) => {
       const b0 = cond.aod / cond.h; // /km
@@ -52,7 +52,7 @@ async function main() {
       const sun = dir(c.sunAz, c.sunAlt);
       const rads = groups.map((s) => s.evaluate(d, vs.length, 1, 10, sun).rad);
       const r3 = tri.evaluate(d, vs.length, 1, 10, sun).rad;
-      const row: Record<string, { G: number; warm: number; r550?: number }> = {};
+      const row: Record<string, { G: number; warm: number; r550?: number; r680?: number; r440?: number }> = {};
       vs.forEach((v, k) => {
         const xyz = [0, 0, 0];
         rads.forEach((rad, g) => {
@@ -62,7 +62,7 @@ async function main() {
           }
         });
         const rgb = XYZ_TO_SRGB.map((m) => m[0] * xyz[0] + m[1] * xyz[1] + m[2] * xyz[2]);
-        row[v[0]] = { G: rgb[1], warm: (rgb[0] - rgb[2]) / (rgb[0] + rgb[1] + rgb[2]), r550: r3[k * 3 + 1] * 1000 };
+        row[v[0]] = { G: rgb[1], warm: (rgb[0] - rgb[2]) / (rgb[0] + rgb[1] + rgb[2]), r550: r3[k * 3 + 1] * 1000, r680: r3[k * 3] * 1000, r440: r3[k * 3 + 2] * 1000 };
       });
       ((out[c.id] ??= {})[cond.id] = row);
     }

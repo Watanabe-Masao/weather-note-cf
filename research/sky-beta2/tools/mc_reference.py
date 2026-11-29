@@ -3,11 +3,16 @@
 # 地面は反射率 0.1 の完全拡散。Rayleigh・Mie（Cornette–Shanks g 0.8、単散乱アルベド 0.9）・オゾン（Bruneton と同じ山形）。
 import numpy as np, math, sys, json
 R0, RT = 6360.0, 6420.0
-ray, HR, oz, SOLAR = 0.0135578, 8.0, 0.0018809, 1.8504
+import os
+# 波長（環境変数 WL＝680・550・440。Hillaire の 3 波長と同じ定数）
+_WL = int(os.environ.get("WL", "550"))
+_K = {680: (0.0058023, 0.00064972, 1.474), 550: (0.0135578, 0.0018809, 1.8504), 440: (0.0331, 0.000085017, 1.91198)}[_WL]
+ALPHA = float(os.environ.get("ALPHA", "1.3"))
+ray, HR, oz, SOLAR = _K[0], 8.0, _K[1], _K[2]
 rng = np.random.default_rng(1)
 
 def make(aod, H):
-    b0 = aod / H
+    b0 = aod / H * (_WL / 550) ** (-ALPHA if aod > 0.01 else 0)
     def comps(h):
         h = np.maximum(h, 0)
         r = ray * np.exp(-h / HR); m = b0 * np.exp(-h / H)
