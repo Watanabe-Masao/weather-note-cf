@@ -88,6 +88,9 @@ export interface CompareRun {
   outTokens: number;
   neurons: number;
   ms: number;
+  thinking?: number;
+  shape?: string;
+  note?: string;
   error?: string;
 }
 export interface CompareRes {
