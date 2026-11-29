@@ -172,16 +172,36 @@ function beta1Scene(c: Case): SceneInput {
 
 type Result = { c: Case; webViews: Float32Array; webPano: Float32Array; refPano: Float32Array; viewMs: number; panoMs: number; eScene: number; hilViews: Float32Array; hilTrans: Float32Array; hilPano: Float32Array; hilMs: number; eHil: number; radPano: Float32Array | null; specViews: Float32Array; specPano: Float32Array; specMs: number };
 
-/** 場面ごとの露出：帯（地平線より上）の輝度（G）の 99 パーセンタイルが 0.9（1 − exp(−2.3)）になる値。 */
+/**
+ * 場面ごとの露出：帯（地平線より上）の輝度（G）の 99 パーセンタイルが 0.9（1 − exp(−2.3)）になる値。
+ * 画素は cos(高度)（その画素が受け持つ空の広さ）で重みを付けて数える（11/29、帯は方位 × 高度の平面の並べ方なので、
+ * 高い所の画素ほど空の上では狭い。check/exposure.py で、同じ重みとの違いは E で 4〜9%）。
+ */
 function sceneExposure(pano: Float32Array, w: number, h: number, alt0: number, altStep: number): number {
-  const v: number[] = [];
+  const v: [number, number][] = [];
   for (let j = 0; j < h; j++) {
-    if (alt0 + j * altStep < 0) continue;
-    for (let i = 0; i < w; i++) v.push(pano[(j * w + i) * 3 + 1]);
+    const alt = alt0 + j * altStep;
+    if (alt < 0) continue;
+    const wt = Math.cos((alt * Math.PI) / 180);
+    for (let i = 0; i < w; i++) v.push([pano[(j * w + i) * 3 + 1], wt]);
   }
-  v.sort((a, b) => a - b);
-  return 2.3 / Math.max(1e-6, v[Math.floor(v.length * 0.99)]);
+  v.sort((a, b) => a[0] - b[0]);
+  const total = v.reduce((a, x) => a + x[1], 0);
+  let acc = 0;
+  for (const [g, wt] of v) if ((acc += wt) >= total * 0.99) return 2.3 / Math.max(1e-6, g);
+  return 2.3 / Math.max(1e-6, v[v.length - 1][0]);
 }
+/** 一部だけ慣れる露出（11/29 の案 A）：固定と場面ごとの間（対数で k の割合だけ場面ごとへ寄せる）。日中と薄明の差を縮めつつ、薄明は暗いまま。 */
+const ADAPT_K = 0.75;
+const adapted = (eScene: number, eFixed: number) => eFixed ** (1 - ADAPT_K) * eScene ** ADAPT_K;
+
+/** 太陽から見た 3D の角（°）。帯の上の輪（20・40・60・90°）と、表の「太陽からの角」に使う。 */
+function sunAngle(az: number, alt: number, c: Case): number {
+  const R = Math.PI / 180;
+  const v = Math.sin(alt * R) * Math.sin(c.sunAlt * R) + Math.cos(alt * R) * Math.cos(c.sunAlt * R) * Math.cos((az - c.sunAz) * R);
+  return Math.acos(Math.max(-1, Math.min(1, v))) / R;
+}
+const RINGS = [20, 40, 60, 90];
 
 function drawPanoramas(results: Result[], cases: Cases) {
   const [az0, az1, azStep] = cases.panorama.az;
@@ -205,6 +225,7 @@ function drawPanoramas(results: Result[], cases: Cases) {
       ["OpenGL 参照（PC）・固定の露出", (i, j) => tone(at(r.refPano, i, j), E_FIXED)],
       ["WebGL 2（このブラウザ）・固定の露出", (i, j) => tone(at(r.webPano, i, j), E_FIXED)],
       ["WebGL 2（このブラウザ）・場面ごとの露出", (i, j) => tone(at(r.webPano, i, j), r.eScene)],
+      [`WebGL 2（このブラウザ）・一部だけ慣れる露出（固定と場面ごとの間、k=${ADAPT_K}）`, (i, j) => tone(at(r.webPano, i, j), adapted(r.eScene, E_FIXED))],
       ["Hillaire（WebGL 2、3 波長）・固定の露出", (i, j) => tone(at(r.hilPano, i, j), E_RAD, WHITE)],
       ["Hillaire（WebGL 2、3 波長）・場面ごとの露出", (i, j) => tone(at(r.hilPano, i, j), r.eHil, WHITE)],
     ];
@@ -232,6 +253,19 @@ function drawPanoramas(results: Result[], cases: Cases) {
           img.data[k + 2] = c[2];
           img.data[k + 3] = 255;
         }
+      // 太陽から 20・40・60・90° の輪（3D の角。帯の上では、高い所ほど横に広がった形になる）
+      for (let j = 1; j < h; j++)
+        for (let i = 1; i < w; i += 2) {
+          const a = sunAngle(az0 + i * azStep, alt0 + j * altStep, r.c);
+          const below = sunAngle(az0 + i * azStep, alt0 + (j - 1) * altStep, r.c);
+          const left = sunAngle(az0 + (i - 1) * azStep, alt0 + j * altStep, r.c);
+          if (RINGS.some((d) => (a < d) !== (below < d) || (a < d) !== (left < d))) {
+            const k = ((h - 1 - j) * w + i) * 4;
+            img.data[k] = 255;
+            img.data[k + 1] = 230;
+            img.data[k + 2] = 150;
+          }
+        }
       g.putImageData(img, 0, 0);
       const sx = ((r.c.sunAz - az0) / (az1 - az0)) * w;
       g.fillStyle = "#fff";
@@ -240,7 +274,7 @@ function drawPanoramas(results: Result[], cases: Cases) {
       ticks.className = "ticks";
       ticks.innerHTML = ["北", "東", "南", "西", "北"].map((t, k) => `<span style="left:${k * 25}%">${t}</span>`).join("");
       const cap = document.createElement("figcaption");
-      cap.textContent = label;
+      cap.textContent = `${label}（点線は太陽から 20・40・60・90°）`;
       fig.append(cv, ticks, cap);
       box.append(fig);
     }
@@ -253,7 +287,7 @@ function drawTable(results: Result[], ref: Ref) {
   host.textContent = "";
   const t = document.createElement("table");
   t.innerHTML =
-    "<thead><tr><th>事例</th><th>視線</th><th>β1</th><th>WebGL 2（場面ごと）</th><th>多波長 CPU（場面ごと）</th><th>3 波長の近似</th><th>Hillaire（3 波長）</th><th>Hillaire（15 波長・場面ごと）</th><th>輝度 cd/m²（OpenGL、15 波長）</th><th>多波長 CPU / 15 波長</th><th>WebGL / OpenGL</th><th>550 nm mW（Bruneton / Hillaire）</th><th>透過率（680/550/440 nm）</th></tr></thead>";
+    "<thead><tr><th>事例</th><th>視線</th><th>太陽からの角（3D）</th><th>β1</th><th>WebGL 2（場面ごと）</th><th>多波長 CPU（場面ごと）</th><th>3 波長の近似</th><th>Hillaire（3 波長）</th><th>Hillaire（15 波長・場面ごと）</th><th>輝度 cd/m²（OpenGL、15 波長）</th><th>多波長 CPU / 15 波長</th><th>WebGL / OpenGL</th><th>550 nm mW（Bruneton / Hillaire）</th><th>透過率（680/550/440 nm）</th></tr></thead>";
   const tb = document.createElement("tbody");
   for (const r of results) {
     r.c.views.forEach((v, k) => {
@@ -264,9 +298,10 @@ function drawTable(results: Result[], ref: Ref) {
       const sw = (c: number[]) => `<span class="sw" style="background:${hex(c)}"></span>${hex(c)}`;
       const hil = Array.from(r.hilViews.subarray(k * 3, k * 3 + 3));
       const ratio = (a: number[], b: number[]) => a.map((x, i) => (Math.abs(b[i]) > 1 ? (x / b[i]).toFixed(3) : "—")).join(" / ");
-      const name = v.id === "zenith" ? "天頂" : `${v.diff === 0 ? "太陽側" : v.diff === 90 ? "横" : "反対側"}・${v.alt}°`;
+      // 名前は方位の差（0・90・180°）で付けている。高い所では 3D の角と違うので、隣に 3D の角を出す（11/29）
+      const name = v.id === "zenith" ? "天頂" : `${v.diff === 0 ? "太陽側" : v.diff === 90 ? "横" : "反対側"}（方位差 ${v.diff}°）・高さ ${v.alt}°`;
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td>${r.c.id}</td><td>${name}</td><td>${sw(b1)}</td><td>${sw(tone(web, r.eScene))}</td><td>${sw(tone(o.spectral, r.eScene))}</td><td>${sw(
+      tr.innerHTML = `<td>${r.c.id}</td><td>${name}</td><td>${sunAngle(v.az, v.alt, r.c).toFixed(1)}°</td><td>${sw(b1)}</td><td>${sw(tone(web, r.eScene))}</td><td>${sw(tone(o.spectral, r.eScene))}</td><td>${sw(
         tone(o.radiance, E_RAD, WHITE),
       )}</td><td>${sw(tone(hil, E_RAD, WHITE))}</td><td>${sw(tone(Array.from(r.specViews.subarray(k * 3, k * 3 + 3)), r.eScene))}</td><td>${o.luminance.map((x) => x.toFixed(1)).join(" / ")}</td><td>${ratio(o.spectral, o.luminance)}</td><td>${ratio(web, o.luminance)}</td><td>${(o.radiance[1] * 1000).toFixed(2)} / ${(hil[1] * 1000).toFixed(2)}</td><td>${o.transmittance
         .map((x) => x.toFixed(3))
