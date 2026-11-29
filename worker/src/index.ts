@@ -1,6 +1,7 @@
 // Weather Note API. Static files (the app) are served by Workers static assets;
 // only /api/* reaches this code (see wrangler.jsonc).
 
+import { handleClientReport } from "./clientErrors";
 import { rainNow, rainTile } from "./rainNow";
 import { addDays, daysBetween, FIRST_DAY, FORECAST_DAYS, isDay, isMonth, jstToday, lastDayOfMonth, monthOf } from "../../shared/dates";
 import { correctionRev } from "../../shared/corrections";
@@ -315,6 +316,9 @@ export default {
   async fetch(req: Request, env: AccountsEnv, ctx: ExecutionContext): Promise<Response> {
     // Accounts and reports (D1): their own rules, never the edge cache.
     if (isAccountPath(new URL(req.url).pathname)) return handleAccounts(req, env);
+    // 端末のエラーと CSP の違反の報告（clientErrors.ts）
+    const p = new URL(req.url).pathname;
+    if (p === "/api/client-error" || p === "/api/csp-report") return handleClientReport(req, env.DB);
     if (req.method !== "GET") return jsonResponse({ error: "GET only" }, 405);
     try {
       return await handle(req, ctx, env.DB, env);

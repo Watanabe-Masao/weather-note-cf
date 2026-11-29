@@ -6108,3 +6108,25 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .consent-check { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); align-items: start; min-height: var(--tap-min); }
 .consent-check input { width: 22px; height: 22px; margin: var(--space-1) 0 0; }
 .consent-check small { display: block; }
+
+/* 画面が落ちたときの受け皿（src/ui/ErrorBoundary.tsx、11/29） */
+.app-failed {
+  max-width: 32rem;
+  margin: var(--space-9) auto;
+  padding: 0 var(--space-5);
+}
+.app-failed-title {
+  font-size: var(--size-md);
+  color: var(--ink-primary);
+  margin: 0 0 var(--space-3);
+}
+.app-failed-text {
+  font-size: var(--size-sm);
+  color: var(--ink-secondary);
+  margin: 0 0 var(--space-5);
+}
+.app-failed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

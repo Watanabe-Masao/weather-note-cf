@@ -6,6 +6,8 @@ import { App } from "./App";
 import { resolveTheme, saveChoice, savedChoice, ThemeContext, type ThemeChoice } from "./design/theme";
 import { applyTheme } from "./design/tokens";
 import { startPwa } from "./pwa";
+import { watchClientErrors } from "./clientErrors";
+import { ErrorBoundary } from "./ui/ErrorBoundary";
 import "./styles.css";
 
 // The design tokens (the chosen theme's) become CSS custom properties before anything is drawn.
@@ -19,6 +21,8 @@ document.addEventListener("contextmenu", (e) => {
 // Installable app (PWA): the service worker only serves the page and its files (never the API);
 // a new version is looked for on resume and taken out of sight (pwa.ts).
 if (import.meta.env.PROD) startPwa();
+// 端末で起きたエラーをサーバーに数えてもらう（clientErrors.ts、11/29）
+if (import.meta.env.PROD) watchClientErrors();
 
 /**
  * The theme (#241): a change puts the new colours in use and draws the whole app again (nothing in
@@ -44,7 +48,9 @@ function Root() {
   };
   return (
     <ThemeContext.Provider value={{ choice, set }}>
-      <App theme={theme} />
+      <ErrorBoundary>
+        <App theme={theme} />
+      </ErrorBoundary>
     </ThemeContext.Provider>
   );
 }
