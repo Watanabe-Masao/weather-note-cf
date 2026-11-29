@@ -35,17 +35,18 @@ export const HILLAIRE_PARAMS = {
 /**
  * 多重散乱の倍率 k の式の係数（11/29、tools/ms_fit.py、MC の表に 440・550・680 nm ごとに合わせた）。
  * ln k = c0 + c1·τa·e^(−θ/15) + c2·τa·e^(−θ/50) + c3·e^(−θ/15) + c4·(1−sin h) + c5·τa·(1−sin h) + c6·τa·sin h + c7·τa
- * （θ：太陽からの角°、h：視線の高さ、τa：その波長の粒子の光学的厚さ）。作った条件：AOD 0.05・0.3、H 0.8 km、太陽 30・5・−1.9°。
+ *   + c8·t + c9·t·(1−sin h) + c10·t·τa + c11·t²（t = max(0, −太陽の高さ) / 6.8。薄明の項、11/29 追加）
+ * （θ：太陽からの角°、h：視線の高さ、τa：その波長の粒子の光学的厚さ）。作った条件：AOD 0.05・0.3、H 0.8 km、太陽 30・5・−1.9°、薄明 −4・−6.8°（tools/ms_fit_tw.py）。
  */
-export const MS_COEF: Record<number, number[]> = {"680": [-0.11354, -9.76387, 10.87479, 1.30997, 0.57183, -0.0867, -1.33977, -1.42647], "550": [-0.01851, -4.68381, 6.69131, 0.77007, 0.36906, 0.35853, -1.06965, -0.71112], "440": [-0.04192, -1.10872, 2.68989, 0.32291, 0.39046, 0.49628, -0.49544, 0.00084]};
-/** 波長ごとの係数（440・550・680 nm の間は直線で、外は端の 2 つの直線をのばす）。R・G・B の枠の順に 8 個の vec3 を並べる。 */
+export const MS_COEF: Record<number, number[]> = {"680": [0.01594, -14.41579, 13.99399, 1.69036, 0.30975, 0.47094, -2.4362, -1.96527, 0.42435, -0.5368, -0.62155, 0.41362], "550": [0.19988, -6.70724, 7.89983, 1.12217, 0.1654, 0.6723, -1.86122, -1.18892, -0.55912, -0.3867, 0.87631, 1.11619], "440": [0.17083, -2.3148, 3.20619, 0.67516, 0.22687, 0.62305, -0.95182, -0.32877, -1.22121, -0.05365, 1.60633, 1.53286]};
+/** 波長ごとの係数（440・550・680 nm の間は直線で、外は端の 2 つの直線をのばす）。R・G・B の枠の順に 12 個の vec3 を並べる。 */
 export function msCoefFor(lambdas: number[]): Float32Array {
   const at = (l: number, i: number) => {
     const [a, b] = l < 550 ? [440, 550] : [550, 680];
     return MS_COEF[a][i] + ((MS_COEF[b][i] - MS_COEF[a][i]) * (l - a)) / (b - a);
   };
-  const out = new Float32Array(24);
-  for (let i = 0; i < 8; i++) for (let ch = 0; ch < 3; ch++) out[i * 3 + ch] = at(lambdas[ch], i);
+  const out = new Float32Array(36);
+  for (let i = 0; i < 12; i++) for (let ch = 0; ch < 3; ch++) out[i * 3 + ch] = at(lambdas[ch], i);
   return out;
 }
 
@@ -231,7 +232,7 @@ uniform vec2 multiSize;
 uniform float msScale;
 uniform float aureole;
 uniform float msFit;
-uniform vec3 msCoef[8];
+uniform vec3 msCoef[12];
 layout(location = 0) out vec4 radiance;
 layout(location = 1) out vec4 transmittanceOut;
 vec3 multi(float r, float muS) {
@@ -275,6 +276,8 @@ void main() {
     // 係数は色（波長）ごと（msCoef[i] の x・y・z が R・G・B の枠の波長）
     vec3 lnk = msCoef[0] + msCoef[1] * ta * exp(-th / 15.0) + msCoef[2] * ta * exp(-th / 50.0) + msCoef[3] * exp(-th / 15.0) + msCoef[4] * low
       + msCoef[5] * ta * low + msCoef[6] * ta * sa + msCoef[7] * ta;
+    float tw = max(0.0, -degrees(asin(clamp(dot(sunDir, normalize(camera)), -1.0, 1.0)))) / 6.8;
+    lnk += msCoef[8] * tw + msCoef[9] * tw * low + msCoef[10] * tw * ta + msCoef[11] * tw * tw;
     msK = exp(lnk);
   }
   float pr = rayleighPhase(cosT);
