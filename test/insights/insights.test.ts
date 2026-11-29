@@ -48,11 +48,15 @@ describe("1日の候補", () => {
     expect(of(dayInsights(dayIn("2026-11-29")), "day.nextMorning")?.text).toBe("明日の朝は4℃まで下がる見込み。");
     expect(of(dayInsights(dayIn("2026-11-22")), "day.nextMorning")).toBeUndefined();
   });
-  it("先頭の1文は、その日のことを優先する（先の日との比べは先頭にしない）", () => {
-    // 11/29：来週との差（7.1℃）が昨日との差（6.3℃）より大きいが、先頭は先の日の話にしない。
+  it("先頭の1文は、その日いちばん目立つ1つ（先の日との比べも選ぶ、11/30）。見出しの形は判断1つ", () => {
+    // 11/29：来週との差（7.1℃）が昨日との差（6.3℃）より大きい → この先の比べが先頭。明日はほぼ同じなので、見出しは来週。
     const p = pick(dayInsights(dayIn("2026-11-29")), "day");
-    expect(p.lead?.section).not.toBe("ahead");
-    expect(p.lead?.text).toBe("最高気温は昨日より6.3℃低い見込み。先週の日曜（11/22）より2.1℃高い見込み。");
+    expect(p.lead?.kind).toBe("day.flowAhead");
+    expect(p.lead?.head).toBe("来週の日曜（12/6）の最高気温は、今日より7.1℃高い見込み。");
+    // 昨日・先週の見出しは、差の大きい相手1つ
+    expect(of(dayInsights(dayIn("2026-11-29")), "day.flowBack")?.head).toBe("今日の最高気温は、昨日より6.3℃低い見込み。");
+    // 明日との差があれば、見出しは明日（近い日を先に）
+    expect(of(dayInsights(dayIn("2026-11-19")), "day.flowAhead")?.head).toBe("1日後（11/20）の最高気温は、この日より3.6℃低い。");
   });
   it("台風の文は先頭", () => {
     const p = pick(dayInsights({ ...dayIn("2026-11-28"), typhoon: "台風14号の強風域に入った日。" }), "day");
@@ -174,11 +178,11 @@ describe("ひと目で見る面（その日の要約のカード）の文", () =
     const p = pick(all, "day");
     const g = glance(all, null);
     expect(g).toHaveLength(3);
-    expect(g[0]).toBe(p.lead!.text);
+    expect(g[0]).toBe(p.lead!.head ?? p.lead!.text);
     const rest = p.sections.flatMap((s) => s.items).sort((a, b) => b.score - a.score);
     expect(g.slice(1)).toEqual(rest.slice(0, 2).map((i) => i.text));
     // どの文も、概要に出ている文（カードだけの文を作らない）
-    const shown = new Set([p.lead!.text, ...rest.map((i) => i.text)]);
+    const shown = new Set([p.lead!.head ?? p.lead!.text, ...rest.map((i) => i.text)]);
     for (const t of g) expect(shown.has(t), t).toBe(true);
   });
   it("比較日があれば、2つ目に比べる条件でいちばん大事な1つ（曜日の違いなど）", () => {
