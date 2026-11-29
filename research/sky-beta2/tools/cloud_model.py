@@ -14,6 +14,7 @@ weather_sim.py が使う。`python3 -I research/sky-beta2/tools/cloud_model.py` 
     空の光は拡散入射の T(τ) = 1 / (1 + 0.75 (1 − g) τ)。散った光の向きの分布は CIE の標準曇天空（前と同じ）。
 """
 import math
+import os
 import numpy as np
 
 R0, RT = 6360.0, 6420.0
@@ -142,18 +143,86 @@ def scattered_parts(tau, sun_alt, sun_visible_from_cloud, g=0.85):
     return top, base, sky
 
 
-def under_cloud(clear, alts_deg, tau, E_dir_top, E_dir_base, E_sky_above, sun_alt, sun_visible, g=0.85, tint=None):
-    """雲の下の空（clear と同じ形：高さ × 方位 × 3）。E_* は線形 sRGB の水平面照度（同じ単位）。tint は散った光の色の倍率（3）。"""
+# DISORT の方向別の放射輝度（11/29、実験 (a)、check/cloud-directional-disort.csv）。上から直射が入ったとき、雲の底を下へ出る散乱光
+# （直射のデルタ成分を除く）を、上端の直射の水平面フラックス 1 あたりで（sr⁻¹）。τ 1・3・10・30 × 太陽 2・5・10・30°
+# × 見る天頂角 0〜87°（3°）× 太陽との方位の差 0〜180°（15°、0 が太陽側）。
+# 使い方：表の値を、格子の上で半球に積分した散乱フラックスで割った「形」S にし、全透過率の表の散乱フラックス
+# （T(τ, 太陽) − e^(−τ/μ0)）を掛ける。格子の点では表の値そのもの（積分のずれ 1% 以内）、表の外（τ < 1・> 30、太陽 > 30°）は形を端の値で延ばす。
+_DIR = None
+
+
+def _dir_table():
+    global _DIR
+    if _DIR is None:
+        import csv, os
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "check", "cloud-directional-disort.csv")
+        rows = list(csv.DictReader(open(p)))
+        k = "diffuse_radiance_per_incident_horizontal_flux_sr_inv"
+        taus = sorted({float(r["tau"]) for r in rows}); els = sorted({float(r["solar_elevation_deg"]) for r in rows})
+        vz = sorted({float(r["view_zenith_deg"]) for r in rows}); da = sorted({float(r["relative_azimuth_deg"]) for r in rows})
+        L = np.zeros((len(taus), len(els), len(vz), len(da)))
+        for r in rows:
+            L[taus.index(float(r["tau"])), els.index(float(r["solar_elevation_deg"])), vz.index(float(r["view_zenith_deg"])), da.index(float(r["relative_azimuth_deg"]))] = float(r[k])
+        th, ph = np.radians(vz), np.radians(da)
+        S = np.zeros_like(L)
+        for i in range(len(taus)):
+            for j in range(len(els)):
+                a = np.trapezoid(L[i, j], ph, axis=-1) * 2
+                F = np.trapezoid(np.cos(th) * np.sin(th) * a, th) + a[-1] * np.cos(th[-1]) * np.sin(th[-1]) * math.radians(3) / 2
+                S[i, j] = L[i, j] / F
+        _DIR = (np.log(taus), np.array(els), np.array(vz), np.array(da), S)
+    return _DIR
+
+
+def _lerp_idx(grid, x):
+    x = min(max(x, grid[0]), grid[-1])
+    i = min(int(np.searchsorted(grid, x, side="right")) - 1, len(grid) - 2)
+    return i, (x - grid[i]) / (grid[i + 1] - grid[i])
+
+
+def dir_shape(tau, sun_el, view_alt, dphi):
+    """雲の底の散乱光の向きの形 S（sr⁻¹、下向きの半球で ∫S cosθ dΩ = 1）。view_alt・dphi は配列でよい（方位の差は 0〜180° に畳む）。"""
+    lt, els, vz, da, S = _dir_table()
+    ti, ta = _lerp_idx(lt, math.log(max(tau, 1e-9)))
+    ei, eb = _lerp_idx(els, sun_el)
+    z = np.clip(90.0 - np.asarray(view_alt, float), vz[0], vz[-1])
+    f = np.abs(((np.asarray(dphi, float) + 180.0) % 360.0) - 180.0)
+    zi = np.clip(np.searchsorted(vz, z, side="right") - 1, 0, len(vz) - 2); zb = (z - vz[zi]) / (vz[zi + 1] - vz[zi])
+    fi = np.clip(np.searchsorted(da, f, side="right") - 1, 0, len(da) - 2); fb = (f - da[fi]) / (da[fi + 1] - da[fi])
+    out = 0.0
+    for a, wa in ((ti, 1 - ta), (ti + 1, ta)):
+        for b, wb in ((ei, 1 - eb), (ei + 1, eb)):
+            T = S[a, b]
+            v = (T[zi, fi] * (1 - zb) * (1 - fb) + T[zi + 1, fi] * zb * (1 - fb) + T[zi, fi + 1] * (1 - zb) * fb + T[zi + 1, fi + 1] * zb * fb)
+            out = out + wa * wb * v
+    return out
+
+
+def under_cloud(clear, alts_deg, tau, E_dir_top, E_dir_base, E_sky_above, sun_alt, sun_visible, g=0.85, tint=None, azs_deg=None, sun_az=None, tau_sun_path=0.0):
+    """雲の下の空（clear と同じ形：高さ × 方位 × 3）。E_* は線形 sRGB の水平面照度（同じ単位）。tint は散った光の色の倍率（3）。
+    azs_deg と sun_az を渡すと、上から入った直射が散った光は DISORT の方向別の表で割り振る（太陽側が明るい。実験 (a)）。渡さなければ CIE 標準曇天空。
+    tau_sun_path：太陽からこの雲までの経路にある、ほかの雲の光学的厚さ（経路に沿った値。実験 (b) の「西の切れ間」。0 で切れ間あり）。
+    その雲が前へ散らす光は入れていない（遮った分は消えるだけ）。"""
     sa = np.sin(np.radians(alts_deg))
     up = alts_deg >= 0
     through = np.exp(-tau / np.maximum(sa, 0.05))[:, None, None] * clear
     top, base, sky = scattered_parts(tau, sun_alt, sun_visible, g)
-    E_scat = top * E_dir_top + base * E_dir_base + sky * E_sky_above
+    cut = math.exp(-tau_sun_path)
+    E_top = top * E_dir_top * cut
+    E_rest = base * E_dir_base * cut + sky * E_sky_above
     if tint is not None:
-        E_scat = E_scat * tint
-    Lz = 9 * E_scat / (7 * math.pi)
-    dome = ((1 + 2 * np.maximum(sa, 0)) / 3)[:, None, None] * Lz[None, None, :]
-    return through + np.where(up[:, None, None], dome, 0.0)
+        E_top = E_top * tint
+        E_rest = E_rest * tint
+    dome_w = ((1 + 2 * np.maximum(sa, 0)) / 3)[:, None, None]
+    directional = azs_deg is not None and sun_az is not None and abs(g - 0.85) < 1e-9 and USE_TABLE
+    if directional:
+        dphi = np.asarray(azs_deg)[None, :] - sun_az
+        Sh = dir_shape(tau, max(sun_alt, 0.0), np.asarray(alts_deg)[:, None], dphi)
+        L_top = Sh[:, :, None] * E_top[None, None, :]
+        L = through + np.where(up[:, None, None], L_top + dome_w * (9 * E_rest / (7 * math.pi))[None, None, :], 0.0)
+    else:
+        L = through + np.where(up[:, None, None], dome_w * (9 * (E_top + E_rest) / (7 * math.pi))[None, None, :], 0.0)
+    return L
 
 
 def _tests():
@@ -197,6 +266,20 @@ def _tests():
         tot, direct = t_diff_table(tau_)
         print(f"拡散入射 τ {tau_}：全透過率 {tot:.3f}（2 流近似 {t_total(tau_):.3f}）、散乱せずに抜ける分 {direct:.4f}（e^(−1.66τ) {math.exp(-1.66 * tau_):.4f}）")
     ok &= t_dir_table(1e-6, 30) > 1 - 1e-5 and t_diff_table(1e-6)[0] > 1 - 1e-5
+    # 4c) 方向別の表：格子の点で表の値に戻る（形 × 散乱フラックス）、薄い雲は太陽側が明るい、半球の積分が散乱フラックスに戻る
+    import csv
+    rows = {(r["tau"], r["solar_elevation_deg"], r["view_zenith_deg"], r["relative_azimuth_deg"]): float(r["diffuse_radiance_per_incident_horizontal_flux_sr_inv"]) for r in csv.DictReader(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "check", "cloud-directional-disort.csv")))}
+    worst = 0.0
+    for (t_, e_, z_, f_), v in list(rows.items())[::37]:
+        tf, ef = float(t_), float(e_)
+        flux = t_dir_table(tf, ef) - math.exp(-tf / math.sin(math.radians(ef)))
+        w = float(dir_shape(tf, ef, 90 - float(z_), float(f_))) * flux
+        worst = max(worst, abs(w / v - 1))
+    print(f"方向別の表：格子の点（{len(rows) // 37} 点）で、形 × 散乱フラックスと表の値の差 最大 {worst:.2%}")
+    ok &= worst < 0.015
+    r1 = [float(dir_shape(1, 5, 30, f)) for f in (0, 90, 180)]
+    print(f"τ 1・太陽 5°・見る高さ 30°：太陽側 / 反太陽側 = {r1[0] / r1[2]:.1f}（DISORT 23.1）")
+    ok &= r1[0] > 10 * r1[2]
     # 5) τ が増えると、そのまま抜ける光は減り、散った光が増えてから減る（τ 30 の全体の透過 < τ 3）
     ok &= t_total(30) < t_total(3)
     print("すべて合格" if ok else "不合格あり")

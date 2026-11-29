@@ -314,6 +314,7 @@ function drawWeather() {
   if (!host || !cases) return;
   const wx = WX.find((x) => x.id === ($("#wxsel") as HTMLSelectElement).value) ?? WX[1];
   const hc = Number(($("#wxh") as HTMLSelectElement).value) || 2;
+  const tauPath = Number((document.querySelector("#wxpath") as HTMLSelectElement | null)?.value ?? 0) || 0;
   const [az0, az1, azStep] = cases.panorama.az;
   const [alt0, alt1, altStep] = cases.panorama.alt;
   const w = Math.round((az1 - az0) / azStep);
@@ -323,7 +324,14 @@ function drawWeather() {
   for (const r of lastResults) {
     const zi = r.c.views.findIndex((v) => v.id === "zenith");
     const eSky = skyIrradiance(r.specPano, w, h, alt0, altStep, azStep, r.specViews.subarray(zi * 3, zi * 3 + 3));
-    const cl = underCloud(r.specPano, w, h, alt0, altStep, wx.tau, r.c.sunAlt, hc, eSky, sunScale);
+    const cl = underCloud(r.specPano, w, h, alt0, altStep, wx.tau, r.c.sunAlt, hc, eSky, sunScale, 0.85, { az0, azStep, sunAz: r.c.sunAz, tauSunPath: tauPath });
+    // 高さ 30° の太陽側と反太陽側の輝度 Y の比（雲が「どちらから明るく見えるか」）
+    const pix = (azd: number, altd: number) => {
+      const i = Math.round((((azd - az0) % 360) + 360) % 360 / azStep) % w;
+      const j = Math.round((altd - alt0) / altStep);
+      return lumY(cl.subarray((j * w + i) * 3, (j * w + i) * 3 + 3));
+    };
+    const sideRatio = pix(r.c.sunAz, 30) / pix(r.c.sunAz + 180, 30);
     const dc = directAtCloud(r.c.sunAlt, hc, sunScale);
     const meanY = (p: Float32Array) => {
       let s = 0;
@@ -341,13 +349,13 @@ function drawWeather() {
     const ex = document.createElement("p");
     ex.className = "ex";
     const sunNote = r.c.sunAlt > 0 ? "雲の上から日が当たる" : dc.visible ? `地上は日没後だが、高さ ${hc} km の雲の底には直射が届く（雲の高さの見かけの地平線は ${dipDeg(hc).toFixed(2)}° 下）` : `高さ ${hc} km の雲は地球の影（見かけの地平線は ${dipDeg(hc).toFixed(2)}° 下）`;
-    ex.textContent = `β2：τ ${wx.tau}・雲の高さ ${hc} km。${sunNote}。空の平均の輝度 Y は晴れの ${ratio.toFixed(2)} 倍。β1：天気「${wx.text}」として描いた今の空の絵。`;
+    ex.textContent = `β2：τ ${wx.tau}・雲の高さ ${hc} km。${sunNote}。空の平均の輝度 Y は晴れの ${ratio.toFixed(2)} 倍。高さ 30° の太陽側 ÷ 反太陽側 ${sideRatio.toFixed(2)}。${tauPath > 0 ? `太陽からの経路に別の雲（τ ${tauPath}、直射は ${Math.exp(-tauPath).toFixed(2)} 倍）。` : ""}β1：天気「${wx.text}」として描いた今の空の絵。`;
     box.append(title, ex);
     const rows: [string, (i: number, j: number) => number[]][] = [
       ["β1（今の空の絵）・晴れ", (i, j) => skyRgb(beta1Scene(r.c), az0 + i * azStep, Math.max(0, alt0 + j * altStep)).map((v) => v * 255)],
       [`β1（今の空の絵）・天気「${wx.text}」`, (i, j) => skyRgb(beta1Weather(r.c, wx.text), az0 + i * azStep, Math.max(0, alt0 + j * altStep)).map((v) => v * 255)],
       ["β2（Hillaire 15 波長）・晴れ・一部だけ慣れる露出", (i, j) => tone(at(r.specPano, i, j), e)],
-      [`β2（Hillaire 15 波長＋一様な雲）・${wx.label} τ ${wx.tau}・雲 ${hc} km・晴れと同じ露出`, (i, j) => tone(at(cl, i, j), e)],
+      [`β2（Hillaire 15 波長＋一様な雲）・${wx.label} τ ${wx.tau}・雲 ${hc} km${tauPath > 0 ? `・太陽への経路の雲 τ ${tauPath}` : ""}・晴れと同じ露出`, (i, j) => tone(at(cl, i, j), e)],
     ];
     for (const [label, px] of rows) {
       const fig = document.createElement("figure");
@@ -733,6 +741,8 @@ async function main() {
     wxBox.hidden = false;
     ($("#wxsel") as HTMLSelectElement).onchange = drawWeather;
     ($("#wxh") as HTMLSelectElement).onchange = drawWeather;
+    const wp = document.querySelector("#wxpath") as HTMLSelectElement | null;
+    if (wp) wp.onchange = drawWeather;
     drawWeather();
   }
   drawPanoramas(results, cases);

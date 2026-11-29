@@ -53,7 +53,9 @@
   <p style="display:flex;flex-wrap:wrap;gap:4px 16px">
     <label>天気 <select id="wxsel" style="min-height:44px;font:inherit"><option value="thin">薄曇り（τ 3）</option><option value="cloudy" selected>曇り（τ 10）</option><option value="thick">厚い曇り（τ 30）</option><option value="rain">雨（仮、τ 80）</option></select></label>
     <label>β2 の雲の高さ <select id="wxh" style="min-height:44px;font:inherit"><option value="2" selected>2 km（低い雲）</option><option value="8">8 km（高い雲）</option></select></label>
+    <label>太陽への経路（西）の雲 <select id="wxpath" style="min-height:44px;font:inherit"><option value="0" selected>なし（西の切れ間から日が差す）</option><option value="1">薄い（τ 1）</option><option value="3">τ 3</option><option value="10">ふさがっている（τ 10）</option></select></label>
   </p>
+  <p>11/29 夜：上から入った直射が雲で散った光は、DISORT の方向別の表で割り振っています（薄い雲ほど太陽側が明るい。厚い雲では東西の差がほぼ消える）。「太陽への経路の雲」は、観測者の上の雲とは別に、太陽からその雲へ届く光を遮る雲です（実験 (b)。その雲が前へ散らす光は入れていません）。地上の日没後に雲の底を下から照らす光は、まだ向きの表がなく、曇天空の分布のままです。</p>
   <p>高さ 8 km にすると、太陽 −1.9°（地上は日没後）でも雲の底に直射が届き、赤く照らされます。−6.8° は 8 km でも地球の影です。</p>
   <div id="wxpanos"></div>
 </section>

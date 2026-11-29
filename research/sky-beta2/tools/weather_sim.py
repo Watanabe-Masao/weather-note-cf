@@ -53,6 +53,8 @@ LAM = np.sort(np.array(lam))
 
 
 CLOUD_H = float(os.environ.get("CLOUD_H", "2"))
+# 太陽からこの雲までの経路にある、ほかの雲の光学的厚さ（実験 (b)、西の切れ間。0 で切れ間あり）
+TAU_PATH = float(os.environ.get("TAU_PATH", "0"))
 YW = np.array([0.2126, 0.7152, 0.0722])
 
 
@@ -156,7 +158,7 @@ for c in cases["cases"]:
                 sd = sdir_c / max(float(YW @ spec_to_rgb(sdir_c)), 1e-30) if vis_c else 0 * sol
                 b = wd * sd + (1 - wd) * ssky / float(YW @ spec_to_rgb(ssky))
                 tnt = tint(tau, b)
-            L = cm.under_cloud(clear, alts, tau, E_dir_top, E_dir_base, E_sky, c["sunAlt"], vis_c, G, tnt)
+            L = cm.under_cloud(clear, alts, tau, E_dir_top, E_dir_base, E_sky, c["sunAlt"], vis_c, G, tnt, azs_deg=AZ0 + np.arange(W) * AZS, sun_az=c["sunAz"], tau_sun_path=TAU_PATH)
         mean_g = float((L[up] @ YW).mean())
         cz = None
         if tau > 0:

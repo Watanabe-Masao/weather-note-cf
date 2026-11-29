@@ -4,6 +4,7 @@
 // - 全透過率：DISORT の表（cloud_table.ts、11/29。直射は太陽の高さで引き、空の光は表を角度で積分した拡散入射の値）。g が 0.85 以外は δ-Eddington
 // - 雲が散らした光：直射（雲の高さから太陽へ大気を積分した透過。太陽が地平線の下でも雲の高さから見えれば雲の底を下から照らす）と、
 //   空の光（地表の天空照度で代用）を、届いた光ごとに「散乱で抜けた分」だけ数える。τ → 0 で晴天に戻る。分布は CIE 標準曇天空。
+import { DIR_DPHI, DIR_EL, DIR_L, DIR_TAU, DIR_VZ } from "./cloud_dir_table";
 import { CLOUD_EL, CLOUD_T, CLOUD_TAU } from "./cloud_table";
 import { SPECTRAL_CMF, SPECTRAL_GROUPS, SPECTRAL_STEP_NM } from "./hillaire_spectral";
 
@@ -153,21 +154,68 @@ export function skyIrradiance(pano: Float32Array, w: number, h: number, alt0: nu
 }
 
 /** 雲の下の空の帯（clear と同じ形）。 */
-export function underCloud(clear: Float32Array, w: number, h: number, alt0: number, altStep: number, tau: number, sunAlt: number, hc: number, eSky: number[], sunScale = 1, g = 0.85): Float32Array {
+// 方向別の放射輝度（実験 (a)、cloud_model.py の dir_shape と同じ）：表の値を格子の上で半球に積分した散乱フラックスで割った形 S
+const NT = DIR_TAU.length, NE = DIR_EL.length, NZ = DIR_VZ.length, NF = DIR_DPHI.length;
+const DIR_S = (() => {
+  const S = new Float64Array(DIR_L.length);
+  const th = DIR_VZ.map((z) => (z * Math.PI) / 180);
+  const ph = DIR_DPHI.map((f) => (f * Math.PI) / 180);
+  const trap = (y: number[], x: number[]) => y.slice(1).reduce((s, v, k) => s + ((v + y[k]) / 2) * (x[k + 1] - x[k]), 0);
+  for (let a = 0; a < NT; a++)
+    for (let b = 0; b < NE; b++) {
+      const base = (a * NE + b) * NZ * NF;
+      const az = DIR_VZ.map((_, z) => trap(DIR_DPHI.map((_, f) => DIR_L[base + z * NF + f]), ph) * 2);
+      const F = trap(az.map((v, z) => Math.cos(th[z]) * Math.sin(th[z]) * v), th) + (az[NZ - 1] * Math.cos(th[NZ - 1]) * Math.sin(th[NZ - 1]) * ((3 * Math.PI) / 180)) / 2;
+      for (let k = 0; k < NZ * NF; k++) S[base + k] = DIR_L[base + k] / F;
+    }
+  return S;
+})();
+const LDT = DIR_TAU.map(Math.log);
+function idx(grid: number[], x: number): [number, number] {
+  const v = Math.min(Math.max(x, grid[0]), grid[grid.length - 1]);
+  let i = 0;
+  while (i < grid.length - 2 && grid[i + 1] <= v) i++;
+  return [i, (v - grid[i]) / (grid[i + 1] - grid[i])];
+}
+/** 雲の底の散乱光の向きの形 S（sr⁻¹、∫S cosθ dΩ = 1）。方位の差 0 が太陽側。表の外は端の値。 */
+export function dirShape(tau: number, sunEl: number, viewAlt: number, dphi: number): number {
+  const [ti, ta] = idx(LDT, Math.log(Math.max(tau, 1e-9)));
+  const [ei, eb] = idx(DIR_EL, sunEl);
+  const [zi, zb] = idx(DIR_VZ, 90 - viewAlt);
+  const [fi, fb] = idx(DIR_DPHI, Math.abs(((((dphi + 180) % 360) + 360) % 360) - 180));
+  let out = 0;
+  for (const [a, wa] of [[ti, 1 - ta], [ti + 1, ta]])
+    for (const [b, wb] of [[ei, 1 - eb], [ei + 1, eb]]) {
+      const base = (a * NE + b) * NZ * NF;
+      const at = (z: number, f: number) => DIR_S[base + z * NF + f];
+      out += wa * wb * (at(zi, fi) * (1 - zb) * (1 - fb) + at(zi + 1, fi) * zb * (1 - fb) + at(zi, fi + 1) * (1 - zb) * fb + at(zi + 1, fi + 1) * zb * fb);
+    }
+  return out;
+}
+
+/** 雲の下の空の帯（clear と同じ形）。opt に方位（az0・azStep・sunAz）を渡すと、上から入った直射が散った光を方向別の表で割り振る（太陽側が明るい）。
+ * tauSunPath：太陽からこの雲までの経路にある、ほかの雲の光学的厚さ（実験 (b) の西の切れ間。0 で切れ間あり。その雲が前へ散らす光は入れない）。 */
+export function underCloud(clear: Float32Array, w: number, h: number, alt0: number, altStep: number, tau: number, sunAlt: number, hc: number, eSky: number[], sunScale = 1, g = 0.85, opt: { az0?: number; azStep?: number; sunAz?: number; tauSunPath?: number } = {}): Float32Array {
   const dc = directAtCloud(sunAlt, hc, sunScale);
   const [top, base, sky] = scatteredParts(tau, sunAlt, dc.visible, g);
   const fromTop = sunAlt > 0;
-  const Lz = [0, 1, 2].map((c) => (9 * ((fromTop ? top : base) * dc.rgb[c] + sky * eSky[c])) / (7 * Math.PI));
+  const cut = Math.exp(-(opt.tauSunPath ?? 0));
+  const directional = opt.az0 != null && opt.azStep != null && opt.sunAz != null && Math.abs(g - 0.85) < 1e-9;
+  const eTop = [0, 1, 2].map((c) => (fromTop ? top * dc.rgb[c] * cut : 0));
+  const eRest = [0, 1, 2].map((c) => (fromTop ? 0 : base * dc.rgb[c] * cut) + sky * eSky[c]);
+  const LzAll = [0, 1, 2].map((c) => (9 * (eRest[c] + (directional ? 0 : eTop[c]))) / (7 * Math.PI));
   const out = new Float32Array(clear.length);
+  const shapeRow = new Float64Array(w);
   for (let j = 0; j < h; j++) {
     const alt = alt0 + j * altStep;
     const sa = Math.sin((alt * Math.PI) / 180);
     const thr = Math.exp(-tau / Math.max(sa, 0.05));
     const dome = alt >= 0 ? (1 + 2 * Math.max(sa, 0)) / 3 : 0;
+    if (directional && alt >= 0) for (let i = 0; i < w; i++) shapeRow[i] = dirShape(tau, Math.max(sunAlt, 0), alt, opt.az0! + i * opt.azStep! - opt.sunAz!);
     for (let i = 0; i < w; i++)
       for (let c = 0; c < 3; c++) {
         const k = (j * w + i) * 3 + c;
-        out[k] = thr * clear[k] + dome * Lz[c];
+        out[k] = thr * clear[k] + dome * LzAll[c] + (directional && alt >= 0 ? shapeRow[i] * eTop[c] : 0);
       }
   }
   return out;
