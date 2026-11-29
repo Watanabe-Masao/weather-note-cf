@@ -19,6 +19,13 @@ export const HILLAIRE_PARAMS = {
   miePhaseG: 0.8,
   solarIrradiance: [1.474, 1.8504, 1.91198], // W/m²/nm
   groundAlbedo: 0.1,
+  /** 多重散乱の表を作るときの、1 方向あたりの段数と、近い所を細かくするか（11/29。前は 20 段・等間隔） */
+  msSteps: 40,
+  msQuad: true,
+  /** 多重散乱の分の倍率（比べるため。0 で一回散乱だけ） */
+  msScale: 1,
+  /** 粒子の前方への 2 回目の散乱を足すか（倍率。0 で足さない＝前の形） */
+  aureole: 0,
 };
 
 const COMMON = `
@@ -139,7 +146,7 @@ void main() {
   vec3 o = vec3(0.0, 0.0, r);
   vec3 sun = vec3(sqrt(max(0.0, 1.0 - muS * muS)), 0.0, muS);
   const int SQRT = 8;
-  const int STEPS = 20;
+  const int STEPS = MS_STEPS;
   vec3 L = vec3(0.0);
   vec3 fms = vec3(0.0);
   float iso = 1.0 / (4.0 * PI);
@@ -153,12 +160,18 @@ void main() {
       float tG = raySphere(o, d, bottomRadius);
       float tT = raySphere(o, d, topRadius);
       float tMax = tG > 0.0 ? tG : tT;
-      float dt = tMax / float(STEPS);
       vec3 T = vec3(1.0);
       vec3 Ls = vec3(0.0);
       vec3 Fs = vec3(0.0);
+      // 近い所を細かく（2 乗の刻み、11/29）：等間隔の 20 段では、横向きの視線の 1 段が 40 km 以上になり、地表の薄い粒子の層
+      // （尺度高 0.5〜1.2 km）を飛び越えて、その散乱を数えなかった（モンテカルロとの比べで、かすみの空が暗く赤く出た原因）。
+      float prevT = 0.0;
       for (int i = 0; i < STEPS; i++) {
-        vec3 p = o + d * (float(i) + 0.5) * dt;
+        float f = float(i + 1) / float(STEPS);
+        float tt = tMax * (MS_QUAD == 1 ? f * f : f);
+        float dt = tt - prevT;
+        vec3 p = o + d * (prevT + 0.5 * dt);
+        prevT = tt;
         float pr = length(p);
         Medium m = medium(pr);
         vec3 Ts = sunTransmittance(pr, dot(p / pr, sun));
@@ -194,12 +207,34 @@ uniform vec3 sunDir;
 uniform vec3 solar;
 uniform int steps;
 uniform vec2 multiSize;
+uniform float msScale;
+uniform float aureole;
 layout(location = 0) out vec4 radiance;
 layout(location = 1) out vec4 transmittanceOut;
 vec3 multi(float r, float muS) {
   vec2 uv = vec2(muS * 0.5 + 0.5, (r - bottomRadius) / (topRadius - bottomRadius));
   return texture(multiLut, 0.5 / multiSize + clamp(uv, 0.0, 1.0) * (1.0 - 1.0 / multiSize)).rgb;
 }
+// 粒子の前方への 2 回目の散乱（11/29、モンテカルロとの比べで抜けていた分）：太陽の光は、点に届くまでに粒子で一度前へ散って、
+// まだ太陽の向きの近くを進んでいる。その分（粒子の散乱の光学的厚さ τs だけ）が、点でもう一度前へ散る。向きの広がりは、
+// 二つの前方の山の重ね合わせで、非対称の度合い g² の Henyey–Greenstein で近似する。多重散乱の表（向きによらない）はこれを持たない。
+vec3 mieSunDepth(vec3 p, vec3 s) {
+  float tT = raySphere(p, s, topRadius);
+  if (tT <= 0.0) return vec3(0.0);
+  const int N = 12;
+  vec3 tau = vec3(0.0);
+  float prev = 0.0;
+  for (int i = 1; i <= N; i++) {
+    float f = float(i) / float(N);
+    float t = tT * f * f;
+    float dt = t - prev;
+    vec3 q = p + s * (prev + 0.5 * dt);
+    prev = t;
+    tau += mieScattering * exp(-max(0.0, length(q) - bottomRadius) / mieH) * dt;
+  }
+  return tau;
+}
+float hg(float g, float c) { return (1.0 - g * g) / (4.0 * PI * pow(1.0 + g * g - 2.0 * g * c, 1.5)); }
 void main() {
   vec3 d = normalize(texelFetch(views, ivec2(gl_FragCoord.xy), 0).xyz);
   float tG = raySphere(camera, d, bottomRadius);
@@ -223,7 +258,8 @@ void main() {
     Medium m = medium(r);
     float muS = dot(p / r, sunDir);
     vec3 Ts = sunTransmittance(r, muS);
-    vec3 S = solar * (Ts * (m.rayleigh * pr + m.mie * pm) + multi(r, muS) * m.scattering);
+    vec3 S = solar * (Ts * (m.rayleigh * pr + m.mie * pm) + msScale * multi(r, muS) * m.scattering);
+    if (aureole > 0.0) S += aureole * solar * Ts * mieSunDepth(p, sunDir) * m.mie * hg(mieG * mieG, cosT);
     vec3 st = exp(-m.extinction * dt);
     L += T * (S - S * st) / max(m.extinction, vec3(1e-9));
     T *= st;
@@ -258,7 +294,7 @@ export class HillaireSky {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const tp = this.program(TRANSMITTANCE_FS);
     this.tLut = this.renderLut(tp, 256, 64, () => undefined);
-    const mp = this.program(MULTI_FS);
+    const mp = this.program(MULTI_FS.replace("MS_STEPS", String(Math.max(4, Math.round(this.P.msSteps)))).replace("MS_QUAD", this.P.msQuad ? "1" : "0"));
     this.mLut = this.renderLut(mp, this.msSize, this.msSize, () => this.bind(mp, "transmittanceLut", this.tLut, 0));
     this.sky = this.program(SKY_FS);
     gl.finish(); // 表ができるまで待つ
@@ -341,6 +377,8 @@ export class HillaireSky {
     gl.uniform3f(gl.getUniformLocation(p, "sunDir"), ...sun);
     gl.uniform3fv(gl.getUniformLocation(p, "solar"), this.P.solarIrradiance);
     gl.uniform1i(gl.getUniformLocation(p, "steps"), this.steps);
+    gl.uniform1f(gl.getUniformLocation(p, "msScale"), this.P.msScale);
+    gl.uniform1f(gl.getUniformLocation(p, "aureole"), this.P.aureole);
     const vt = gl.createTexture();
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_2D, vt);

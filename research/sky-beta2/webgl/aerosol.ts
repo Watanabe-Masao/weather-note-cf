@@ -6,6 +6,9 @@ import { SPECTRAL_CMF, SPECTRAL_GROUPS, SPECTRAL_STEP_NM } from "./hillaire_spec
 
 /** 視線あたりの段数（?steps=256 など。濃い粒子の層が薄いときに、段の粗さで値が動くかを見る） */
 const STEPS = Number(new URLSearchParams(location.search).get("steps")) || 96;
+/** 多重散乱の表の段数と刻み（?ms_steps=20&ms_quad=0 で 11/29 より前の作り方） */
+const QS = new URLSearchParams(location.search);
+const MS = { msSteps: Number(QS.get("ms_steps")) || 40, msQuad: QS.get("ms_quad") !== "0", aureole: Number(QS.get("aureole")) || 0 };
 type Case = { id: string; sunAlt: number; sunAz: number };
 const R = Math.PI / 180;
 const dir = (az: number, alt: number): [number, number, number] => [Math.sin(az * R) * Math.cos(alt * R), Math.cos(az * R) * Math.cos(alt * R), Math.sin(alt * R)];
@@ -28,17 +31,18 @@ const CONDS: { id: string; aod: number; alpha: number; h: number }[] = [
 async function main() {
   const cases = ((await (await fetch("data/cases.json")).json()) as { cases: Case[] }).cases;
   const gl = document.createElement("canvas").getContext("webgl2")!;
-  const out: Record<string, Record<string, Record<string, { G: number; warm: number; r550?: number; r680?: number; r440?: number }>>> = {};
+  const out: Record<string, Record<string, Record<string, { G: number; warm: number; r550?: number; r680?: number; r440?: number; ss?: number[] }>>> = {};
   for (const cond of CONDS) {
     const groups = SPECTRAL_GROUPS.map((g) => {
       const b0 = cond.aod / cond.h; // /km
       const ext = g.lambdas.map((l) => b0 * Math.pow(l / 550, -cond.alpha));
-      return new HillaireSky(gl, STEPS, 128, { ...g, mieExtinction: ext, mieScattering: ext.map((x) => 0.9 * x), mieScaleHeight: cond.h, miePhaseG: HILLAIRE_PARAMS.miePhaseG });
+      return new HillaireSky(gl, STEPS, 128, { ...g, mieExtinction: ext, mieScattering: ext.map((x) => 0.9 * x), mieScaleHeight: cond.h, miePhaseG: HILLAIRE_PARAMS.miePhaseG, ...MS });
     });
     // 3 波長（680・550・440 nm）でも：550 nm の放射輝度を Bruneton の表（mW/m²/sr/nm）と直接比べる
     const b0 = cond.aod / cond.h;
     const e3 = [680, 550, 440].map((l) => b0 * Math.pow(l / 550, -cond.alpha));
-    const tri = new HillaireSky(gl, STEPS, 128, { mieExtinction: e3, mieScattering: e3.map((x) => 0.9 * x), mieScaleHeight: cond.h });
+    const tri = new HillaireSky(gl, STEPS, 128, { mieExtinction: e3, mieScattering: e3.map((x) => 0.9 * x), mieScaleHeight: cond.h, ...MS });
+    const triSS = new HillaireSky(gl, STEPS, 128, { mieExtinction: e3, mieScattering: e3.map((x) => 0.9 * x), mieScaleHeight: cond.h, ...MS, msScale: 0 });
     for (const c of cases) {
       const vs: [string, number, number][] = [
         ["太陽側3", c.sunAz, 3],
@@ -52,7 +56,8 @@ async function main() {
       const sun = dir(c.sunAz, c.sunAlt);
       const rads = groups.map((s) => s.evaluate(d, vs.length, 1, 10, sun).rad);
       const r3 = tri.evaluate(d, vs.length, 1, 10, sun).rad;
-      const row: Record<string, { G: number; warm: number; r550?: number; r680?: number; r440?: number }> = {};
+      const s3 = triSS.evaluate(d, vs.length, 1, 10, sun).rad;
+      const row: Record<string, { G: number; warm: number; r550?: number; r680?: number; r440?: number; ss?: number[] }> = {};
       vs.forEach((v, k) => {
         const xyz = [0, 0, 0];
         rads.forEach((rad, g) => {
@@ -62,7 +67,7 @@ async function main() {
           }
         });
         const rgb = XYZ_TO_SRGB.map((m) => m[0] * xyz[0] + m[1] * xyz[1] + m[2] * xyz[2]);
-        row[v[0]] = { G: rgb[1], warm: (rgb[0] - rgb[2]) / (rgb[0] + rgb[1] + rgb[2]), r550: r3[k * 3 + 1] * 1000, r680: r3[k * 3] * 1000, r440: r3[k * 3 + 2] * 1000 };
+        row[v[0]] = { G: rgb[1], warm: (rgb[0] - rgb[2]) / (rgb[0] + rgb[1] + rgb[2]), r550: r3[k * 3 + 1] * 1000, r680: r3[k * 3] * 1000, r440: r3[k * 3 + 2] * 1000, ss: [0, 1, 2].map((q) => s3[k * 3 + q] * 1000) };
       });
       ((out[c.id] ??= {})[cond.id] = row);
     }
