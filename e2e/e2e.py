@@ -2052,6 +2052,14 @@ with sync_playwright() as p:
         layout_ok("IN7", "1日のまとめの文")
         sizes = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say.insight *')].map(e => parseFloat(getComputedStyle(e).fontSize))")
         check("IN8 11px より小さい文字がない（まとめの文の中）", len(sizes) > 0 and min(sizes) >= 11, str(sorted(set(sizes))))
+        # 文を押すと、その数字が載っている面へ（11/30）：「昨日・先週と」の文は気温のグラフへ。押す所は 44px 以上。
+        go = pg.locator(".day-detail .dd-say .insight-section .insight-go").first
+        go_h = go.bounding_box()["height"] if go.count() else 0
+        go_label = go.get_attribute("aria-label") if go.count() else ""
+        go.click(); calm()
+        check("IN9 まとめの文を押すと、その数字の面へ移る（気温のグラフ）。押す所は 44px 以上、読み上げに行き先",
+              go_h >= 44 and "押すと" in (go_label or "") and pg.get_attribute(".day-detail", "data-group") == "temp" and pg.locator(".day-detail .hour-face").count() == 1, (go_h, go_label, pg.get_attribute(".day-detail", "data-group")))
+        pg.locator(".item-bar [data-items='summary']").click(); calm()
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
     step("IN", ins)
 

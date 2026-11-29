@@ -6249,3 +6249,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 
 /* 発表と実績の結論の文（InsightList、11/30）：ページの先頭。下の「この日の予報の変化」と間を取る。 */
 .fh-say { margin-bottom: var(--space-4); }
+
+/* まとめの文を押すと、その数字の面へ（11/30）。文は文のまま読めるように：左そろえ、同じ字、右に小さな矢印。押す所は 44px。 */
+.insight-go.btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--tap-min); margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; white-space: normal; }
+.insight-go.btn svg { color: var(--ink-tertiary); }
