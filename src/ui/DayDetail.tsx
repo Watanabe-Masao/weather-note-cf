@@ -224,7 +224,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           {/* 見出し：天気と一言と出どころ。数字は上の表だけ（2026-11-24）。 */}
           <div className="dd-hero">
             <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} /> : <span className="skeleton icon" />}</span>
-            {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" ai={sayAi} /> : <p className="dd-say">…</p>}
+            {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" ai={sayAi} onGo={(to) => onPickItem(({ temp: "temp", rain: "rain", wind: "wind", sky: "radiation" } as const)[to] as MetricId)} /> : <p className="dd-say">…</p>}
             <span className="dd-kind">
               {kindLabel(store, station, date)}
               {conf && <Conf value={conf} />}

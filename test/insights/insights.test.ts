@@ -6,7 +6,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
 import { weatherGroup } from "../../shared/dayWeather";
-import { dayInsights, type DayInput, glance, type Insight, P, pairInsights, type PairInput, pick } from "../../shared/insights";
+import { dayInsights, type DayInput, glance, type Insight, P, pairInsights, type PairInput, pick, whereOf } from "../../shared/insights";
 import { fitLine } from "../../shared/insights/month";
 import type { WeatherRow } from "../../shared/types";
 import { ROWS, TODAY } from "./realData";
@@ -190,5 +190,14 @@ describe("ひと目で見る面（その日の要約のカード）の文", () =
     expect(glance(dayInsights({ ...dayIn("2026-11-29"), typhoon: "台風14号の暴風域に入った。" }), null)[0]).toBe("台風14号の暴風域に入った。");
     expect(glance(dayInsights({ ...dayIn("2026-11-29"), row: null }), null)).toEqual([]);
     expect(glance(dayInsights(dayIn("2026-11-29")), null, 1)).toHaveLength(1);
+  });
+});
+
+describe("文の数字が載っている面（押すと移る先）", () => {
+  it("雨は雨・風、風は風、日差しは空・光、気温の話は気温。台風と、比較・発表と実績の文には無い", () => {
+    expect([whereOf("day.rain"), whereOf("day.wind"), whereOf("day.sunshine"), whereOf("day.diurnal"), whereOf("day.flowBack"), whereOf("day.trend"), whereOf("day.monthRank.min")]).toEqual(["rain", "wind", "sky", "temp", "temp", "temp", "temp"]);
+    expect([whereOf("day.typhoon"), whereOf("pair.sky"), whereOf("issue.hit"), whereOf("week.trend")]).toEqual([null, null, null, null]);
+    // 実データの候補は、台風を除いてどれも移る先がある
+    for (const i of dayInsights(dayIn("2026-11-24"))) expect(whereOf(i.kind), i.kind).not.toBeNull();
   });
 });
