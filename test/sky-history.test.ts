@@ -154,6 +154,21 @@ describe("空の予報の履歴：前日14時の再現", () => {
     expect(day.some((h) => h.value === 9)).toBe(false);
     expect((await skyAsOfDay(db, "47893", "rain", "2026-11-28")).every((h) => h.status === "none")).toBe(true);
   });
+  it("締め切りを選べる（11/29：時点は 1 つに固定しない）：選んだ時刻までの回だけで、1時間ずつの skyAsOf と同じ答え", async () => {
+    const db = d1();
+    await run(db, at("10:20:00"), () => forecastBody({ rain: () => 1 }));
+    await run(db, at("12:20:00"), () => forecastBody({ rain: () => 2 }));
+    await run(db, at("15:01:00"), () => forecastBody({ rain: () => 9 }));
+    // 11時の時点：10:20 の回だけ。18時の時点：15:01 の回まで。
+    for (const [hm, want] of [["11:00:00", 1], ["18:00:00", 9]] as const) {
+      const cut = new Date(at(hm)).toISOString();
+      const day = await skyAsOfDay(db, "47893", "rain", "2026-11-26", undefined, cut);
+      expect(day.every((h) => h.value === want), hm).toBe(true);
+      for (const n of [1, 12, 24]) expect(day[n - 1]).toEqual(await skyAsOf(db, "47893", "rain", validAtOf("2026-11-26", n), cut));
+    }
+    // 最初の回より前の時点：記録なし
+    expect((await skyAsOfDay(db, "47893", "rain", "2026-11-26", undefined, new Date(at("09:00:00")).toISOString())).every((h) => h.status === "none")).toBe(true);
+  });
   it("保存の順が受信の順と入れ替わっても、締め切りの再現は同じ（11/27 渡辺さんのテスト：13:58 に 20%、13:59 に 80%、14:01 に 80%）", async () => {
     const rec = (hhmm: string, value: number) => ({ station: "47893", source: "open-meteo-forecast" as const, via: "api" as const, receivedAt: iso(at(`${hhmm}:00`)), values: [{ item: "cover" as const, validAt: V, value }] });
     const receipts = [rec("13:58", 20), rec("13:59", 80), rec("14:01", 80)];

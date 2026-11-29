@@ -6193,6 +6193,8 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* 前日14時の予報と実績（雨、2026-11-29 #569、src/ui/RainAsOfCard.tsx）：出どころが先、一文、3つの数、押すと6時間ごと。 */
 .asof { padding: var(--space-4); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink-primary); }
 .asof-title { margin: 0; font-size: var(--size-md); font-weight: var(--weight-bold); }
+/* 「参考」：気象庁の発表に無い値を添えている印（11/29）。 */
+.asof-title small { margin-left: var(--space-2); font-size: var(--size-xs); font-weight: var(--weight-bold); color: var(--ink-secondary); }
 .asof-src { margin: var(--space-2) 0 0; display: grid; gap: var(--space-1); font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.6; }
 .asof-src a { color: inherit; }
 .asof-lead { margin: var(--space-2) 0 var(--space-3); font-size: var(--size-sm); line-height: 1.6; }

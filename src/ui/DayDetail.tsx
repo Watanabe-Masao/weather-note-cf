@@ -7,7 +7,8 @@
 //       雨・風：今日は雨の見込み → 24時間のグラフ → 今日はここまで／このあと（降水・風）→ 時間帯の降水確率
 //       大気：24時間のグラフ
 //     グラフは1本で、見出しはグラフの「24時間」だけ（今日の「ここまで／このあと」の小さい線はやめた）。項目を選ぶのは下の帯だけ（項目の札8つはやめた）。
-//   - 根拠と記録（自分の記録・予報の移り変わり・天気図・その日の要約）は、ふだん畳んでおく。
+//   - まとめは2つの面（11/29）：概要（その日のこと）と、発表と実績（発表ごとの移り変わり・天気図・雨の量（参考）。畳まない）。
+//   - 気温と雨・風の根拠と記録（自分の記録／降水確率と風の予報の移り変わり）は、ふだん畳んでおく。
 // Nothing here is computed anew: the values, hours, parts and words are the ones the comparison
 // screens already use (chartMetrics, dayDetail, dayParts, dayComment).
 
@@ -17,7 +18,7 @@ import { SECTORS, windSummary } from "../../shared/windDirection";
 import { nowValues, summaryLines } from "../daySummaryLines";
 import type { WeatherRow } from "../../shared/types";
 import type { FeelSettings } from "../../shared/feel";
-import { Fragment, type ReactNode, useContext, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useContext, useMemo, useState } from "react";
 import { clockOf, dayEdges, dayParts, hoursIn } from "../../shared/dayParts";
 import { hoursWeather } from "../../shared/dayWeather";
 import { provisionalNote } from "../../shared/provisionalNote";
@@ -34,7 +35,7 @@ import { DaySummaryContext } from "./daySummaryPress";
 import { FeelContext, levelColor, levelName } from "./FeelBar";
 import { HourFace } from "./HourFace";
 import { shownClock, shownDayLength, shownSun } from "../data/sun";
-import { Button, Chip, Conf, CONF_TEXT, confidenceOfRow, Fold, Glyph } from "./kit";
+import { Button, Chip, Conf, CONF_TEXT, confidenceOfRow, Fold, Glyph, Segmented } from "./kit";
 import { ITEM_GROUPS } from "./ItemBar";
 import { addDays } from "../../shared/dates";
 import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
@@ -43,7 +44,6 @@ import { RainNowBoard } from "./rainNow/RainNowBoard";
 import { RadarChip, RainNowCard } from "./rainNow/RainNowCard";
 import { ForecastHistoryPanel } from "./forecastHistory/ForecastHistory";
 import { RainWindHistory } from "./forecastHistory/RainWindHistory";
-import { RainAsOfCard } from "./RainAsOfCard";
 import { useForecastHistory } from "../data/historyCache";
 import { pickIssue } from "../data/forecastPick";
 import { headlineChange, shownChanges } from "../../shared/forecastChanges";
@@ -64,6 +64,8 @@ interface Props {
 
   /** まとめの行を押した：その仲間の項目へ。 */
   onPickItem: (id: MetricId) => void;
+  /** ほかの仲間の画面から、まとめへ（雨・風の「雨の量の予報と実績を見る」）。 */
+  onPickSummary: () => void;
   /** まとめの空気の行を押した：空気の画面へ。 */
   onPickAirq: () => void;
   onOpenFeel: () => void;
@@ -71,7 +73,7 @@ interface Props {
 }
 
 
-export function DayDetail({ store, station, date, today, metric, summary, onPickItem, onPickAirq, onOpenFeel, onToggleSun }: Props) {
+export function DayDetail({ store, station, date, today, metric, summary, onPickItem, onPickSummary, onPickAirq, onOpenFeel, onToggleSun }: Props) {
   const openSummary = useContext(DaySummaryContext);
   const day = store?.getDay(station, date);
   const row = day?.state === "ready" ? (day.row ?? null) : null;
@@ -130,6 +132,16 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const [basisFor, setBasisFor] = useState<string | null>(null);
   const basisOpen = basisFor === `${group}/${date}`;
   const setBasisOpen = (open: boolean) => setBasisFor(open ? `${group}/${date}` : null);
+  // まとめの中の2つの面（11/29 渡辺さん「まとめ → 概要 → 発表と実績」）：概要（その日のこと）と、発表と実績（どの時点の発表が、実績とどうだったか）。
+  // まとめにいる間は、日を移っても選んだ面のまま（発表と実績を日ごとに続けて見られるように）。
+  const [tab, setTab] = useState<"overview" | "issue">("overview");
+  // まとめを離れたら概要に戻す（帯の「まとめ」を押したときは、いつも概要から。2026-11-24「1日を開いたときはいつもここから」と同じ考え）。
+  // 雨・風の「雨の量の予報と実績を見る」は、離れたあとに面を選んでからまとめへ行くので、発表と実績が開く。
+  const [wasSummary, setWasSummary] = useState(summary);
+  if (wasSummary !== summary) {
+    setWasSummary(summary);
+    if (!summary) setTab("overview");
+  }
   // 風の、表に無い値（主な風向・まとまり・静穏。16方位の最頻値、2026-11-22 渡辺さん）は雨・風のグラフの下に1行。
   const wind = group === "rainwind" && rows?.length ? windSummary(rows) : null;
   const windNote =
@@ -178,107 +190,116 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
     const now = `${new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 19)}+09:00`;
     return headlineChange(shownChanges(new HistoryModel(history.r).slots(date, now)));
   }, [history.r, date]);
-  const basisRef = useRef<HTMLDivElement>(null);
 
   if (group === "summary")
     return (
       <section className="day-detail" aria-label="1日のまとめ" data-group="summary">
-        {/* 見出し：天気と一言と出どころ。数字は上の表だけ（2026-11-24）。 */}
-        <div className="dd-hero">
-          <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} /> : <span className="skeleton icon" />}</span>
-          <p className="dd-say">{comment.length > 0 ? comment.join("") : row ? "" : "…"}</p>
-          <span className="dd-kind">
-            {kindLabel(store, station, date)}
-            {conf && <Conf value={conf} />}
-            {row && (
-              <button className="info-btn" onClick={() => setProvOpen(!provOpen)} aria-expanded={provOpen} aria-label={provOpen ? "出どころの説明を閉じる" : "出どころの説明を開く"}>
-                ⓘ
-              </button>
-            )}
-          </span>
-        </div>
-        {!prov && provOpen && row && (
-          <div className="dd-prov plain">
-            <dl>
-              {sources.map(([k, v]) => (
-                <Fragment key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </Fragment>
-              ))}
-            </dl>
-          </div>
-        )}
-        {prov && provOpen && (
-          <div className="dd-prov">
-            <p className="dd-prov-lead">{tag || "暫定"}：まだ確定していない値です</p>
-            <dl>
-              <dt>いまの値</dt>
-              <dd>{prov.source}</dd>
-              <dt>待っているもの</dt>
-              <dd>
-                {/* 待っているものは1行に1つ（「、」でつなぐと読み分けにくい、2026-11-18 本番の見た目） */}
-                {prov.waiting.map((w) => (
-                  <span key={w} className="dd-prov-item">
-                    {w}
-                  </span>
-                ))}
-              </dd>
-              <dt>確定の見込み</dt>
-              <dd>{prov.when}</dd>
-            </dl>
-          </div>
-        )}
-
-        {headline && (
-          <Button
-            kind="quiet"
-            className={`dd-change ${headline.kind}`}
-            onClick={() => {
-              // その発表を選んで開く（変わる前と後を、上の枠・グラフ・一覧で見比べられるように、2026-11-24）。
-              pickIssue(station, date, headline.key);
-              setBasisOpen(true);
-              requestAnimationFrame(() => basisRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
-            }}
-          >
-            <span>
-              {headline.when}
-              <b>{headline.what}</b>
+        {/* まとめの2つの面（11/29）：概要＝その日のこと、発表と実績＝どの時点の発表が実績とどうだったか（今の詳しさのまま、畳まない）。 */}
+        <Segmented
+          label="まとめの面"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { id: "overview", label: "概要" },
+            { id: "issue", label: "発表と実績" },
+          ]}
+        />
+        {tab === "overview" ? (
+          <>
+          {/* 見出し：天気と一言と出どころ。数字は上の表だけ（2026-11-24）。 */}
+          <div className="dd-hero">
+            <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} /> : <span className="skeleton icon" />}</span>
+            <p className="dd-say">{comment.length > 0 ? comment.join("") : row ? "" : "…"}</p>
+            <span className="dd-kind">
+              {kindLabel(store, station, date)}
+              {conf && <Conf value={conf} />}
+              {row && (
+                <button className="info-btn" onClick={() => setProvOpen(!provOpen)} aria-expanded={provOpen} aria-label={provOpen ? "出どころの説明を閉じる" : "出どころの説明を開く"}>
+                  ⓘ
+                </button>
+              )}
             </span>
-            <small>{headline.detail}</small>
-            <Glyph name="next" />
-          </Button>
-        )}
-
-        {/* 仲間ごとに1行。押すとその仲間の画面へ。今日の雨の行には雨雲レーダー。 */}
-        <div className="dd-sum" role="list" aria-label="項目ごとのまとめ">
-          {lines.map((l) => (
-            <div key={l.label} className="dd-sum-row" role="listitem">
-              <Button kind="quiet" className="dd-sum-line" onClick={() => (l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))} aria-label={`${l.label}：${l.text}。押すと${l.label}の画面`}>
-                <span className="dd-sum-label">{l.label}</span>
-                <span className="dd-sum-text">{l.text}</span>
-                <Glyph name="next" />
-              </Button>
-              {l.label === "雨" && date === today && <RadarChip station={station} onOpen={() => setRainOpen(true)} />}
+          </div>
+          {!prov && provOpen && row && (
+            <div className="dd-prov plain">
+              <dl>
+                {sources.map(([k, v]) => (
+                  <Fragment key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </Fragment>
+                ))}
+              </dl>
             </div>
-          ))}
-        </div>
-        {rainOpen && <RainNowBoard station={station} onClose={() => setRainOpen(false)} />}
+          )}
+          {prov && provOpen && (
+            <div className="dd-prov">
+              <p className="dd-prov-lead">{tag || "暫定"}：まだ確定していない値です</p>
+              <dl>
+                <dt>いまの値</dt>
+                <dd>{prov.source}</dd>
+                <dt>待っているもの</dt>
+                <dd>
+                  {/* 待っているものは1行に1つ（「、」でつなぐと読み分けにくい、2026-11-18 本番の見た目） */}
+                  {prov.waiting.map((w) => (
+                    <span key={w} className="dd-prov-item">
+                      {w}
+                    </span>
+                  ))}
+                </dd>
+                <dt>確定の見込み</dt>
+                <dd>{prov.when}</dd>
+              </dl>
+            </div>
+          )}
 
-        {/* まとめの根拠と記録：天気図・予報の移り変わり・その日の要約（2026-11-24 渡辺さん、項目ごとに見直し）。 */}
-        <div className="dd-sec dd-basis-sec" ref={basisRef}>
-          <Fold open={basisOpen} onToggle={() => setBasisOpen(!basisOpen)} openLabel="根拠と記録（予報の移り変わり・天気図・その日の要約）" closeLabel="根拠と記録を閉じる">
-            <h4 className="dd-sub">この日の予報の移り変わり</h4>
-            <ForecastHistoryPanel store={store} station={station} date={date} chart={(issued) => <WxChart date={date} today={today} issued={issued} />} />
-            <div className="dd-links">
-              {openSummary != null && (
+          {headline && (
+            <Button
+              kind="quiet"
+              className={`dd-change ${headline.kind}`}
+              onClick={() => {
+                // その発表を選んで開く（変わる前と後を、上の枠・グラフ・一覧で見比べられるように、2026-11-24）。
+                pickIssue(station, date, headline.key);
+                setTab("issue");
+              }}
+            >
+              <span>
+                {headline.when}
+                <b>{headline.what}</b>
+              </span>
+              <small>{headline.detail}</small>
+              <Glyph name="next" />
+            </Button>
+          )}
+
+          {/* 仲間ごとに1行。押すとその仲間の画面へ。今日の雨の行には雨雲レーダー。 */}
+          <div className="dd-sum" role="list" aria-label="項目ごとのまとめ">
+            {lines.map((l) => (
+              <div key={l.label} className="dd-sum-row" role="listitem">
+                <Button kind="quiet" className="dd-sum-line" onClick={() => (l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))} aria-label={`${l.label}：${l.text}。押すと${l.label}の画面`}>
+                  <span className="dd-sum-label">{l.label}</span>
+                  <span className="dd-sum-text">{l.text}</span>
+                  <Glyph name="next" />
+                </Button>
+                {l.label === "雨" && date === today && <RadarChip station={station} onOpen={() => setRainOpen(true)} />}
+              </div>
+            ))}
+          </div>
+          {rainOpen && <RainNowBoard station={station} onClose={() => setRainOpen(false)} />}
+            {openSummary != null && (
+              <div className="dd-links">
                 <Chip size="sm" onClick={() => openSummary({ date, other: null })}>
                   その日の要約{typhoon ? "・台風" : ""}
                 </Chip>
-              )}
-            </div>
-          </Fold>
-        </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="dd-sec dd-issue">
+            <h4 className="dd-sub">この日の発表と実績</h4>
+            <ForecastHistoryPanel store={store} station={station} date={date} chart={(issued) => <WxChart date={date} today={today} issued={issued} />} />
+          </div>
+        )}
       </section>
     );
 
@@ -313,10 +334,18 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         {group === "temp" && <FeelLine rows={rows} station={station} onOpen={onOpenFeel} />}
       </div>
 
-      {/* 前日14時の予報と実績（雨、2026-11-29 #569）：今日と過ぎた日だけ（先の日は実績が無い）。 */}
+      {/* 雨の量の予報と実績は、まとめの「発表と実績」に（11/29 渡辺さん：時点は 1 つに固定しない、発表を選んで比べる）。ここからは行き方だけ。 */}
       {group === "rainwind" && date <= today && (
-        <div className="dd-sec">
-          <RainAsOfCard station={station} date={date} today={today} rows={rows} kind={hours?.state === "ready" ? hours.kind : null} />
+        <div className="dd-sec dd-links">
+          <Chip
+            size="sm"
+            onClick={() => {
+              setTab("issue");
+              onPickSummary();
+            }}
+          >
+            雨の量の予報と実績を見る（発表と実績）
+          </Chip>
         </div>
       )}
 

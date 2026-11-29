@@ -163,7 +163,7 @@ def api(path, q):
     if path == "/api/wxchart-at":
         return {"v": 1, "at": q.get("at", ""), "charts": []}
     if path == "/api/rain-asof":
-        # 前日14時の予報（雨、#569）：made-up — 10〜11時に 0.5mm ずつ、ほかは 0。受け取ったのは前日 13:52。
+        # 雨の量（参考）の予報（締め切りは選んだ発表・時点。ここでは見ない）：made-up — 10〜11時に 0.5mm ずつ、ほかは 0。受け取ったのは前日 13:52。
         d = q.get("date", "")
         cut = (datetime.date.fromisoformat(d) - datetime.timedelta(days=1)).isoformat() if d else ""
         return {"v": 1, "station": q.get("station", ""), "date": d, "supported": True, "cutoff": f"{cut}T05:00:00.000Z", "source": "open-meteo-forecast",
@@ -180,6 +180,12 @@ def api(path, q):
             for i, e in enumerate(texts):
                 h["entries"].append(dict(e, element="wind_text", value=words[min(i, len(words) - 1)], jma_type="風の文"))
             return h
+        if q.get("date") == (TODAY - datetime.timedelta(days=1)).isoformat():
+            # 前の日（11/29 発表と実績の「雨の量（参考）」：実績のある日で見るため）：made-up — 上と同じ物を、日付だけ1日前へ。
+            with open(os.path.join(HERE, "forecast-history.json"), encoding="utf-8") as f:
+                txt = f.read()
+            back = lambda m: (datetime.date.fromisoformat(m.group(0)) - datetime.timedelta(days=1)).isoformat()
+            return json.loads(re.sub(r"\d{4}-\d{2}-\d{2}", back, txt))
         return {"v": 1, "station": "47893", "date": q.get("date"), "supported": True, "places": {"office": "390000", "area": "390010", "point": "74182"}, "issues": [], "entries": [], "fetchLog": []}
     if path == "/api/forecast-issue":
         # その発表の週間天気予報（11/19）: made-up — 上の1日分から、その発表の行を、対象日から先の日へずらして並べる。
@@ -1405,15 +1411,18 @@ with sync_playwright() as p:
         pg.locator(".day-detail .dd-basis-sec > .fold > .fold-btn").click(); calm()
         check("SD4o 気温の根拠と記録は自分の記録だけ（予報の移り変わり・天気図は無い）", temp_basis == (0, 1) and pg.locator(".day-detail .fh").count() == 0, str(temp_basis))
         pg.locator(".item-bar [data-items='summary']").click(); calm()
-        fbb = pg.locator(".dd-basis-sec > .fold > .fold-btn")
-        closed = fbb.count() == 1 and fbb.get_attribute("aria-expanded") == "false"
-        fbb.click(); calm()
-        check("SD4n 根拠と記録：ふだん畳まれていて、押すと開く", closed and fbb.get_attribute("aria-expanded") == "true")
+        # まとめの2つの面（11/29 渡辺さん「まとめ → 概要 → 発表と実績」）：概要から。発表と実績は畳まずに出る。
+        tabs = pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]")
+        closed = tabs.count() == 2 and tabs.nth(0).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .fh").count() == 0 and pg.locator(".day-detail .dd-hero").count() == 1
+        head0 = pg.locator(".day-detail .dd-change").count() == 1  # 予報の変化のいちばん大事な1つは、概要に
+        tabs.nth(1).click(); calm()
+        check("SD4n まとめは「概要」から。「発表と実績」を押すと、発表ごとの移り変わりが畳まずに出る（概要の見出しは引っ込む）",
+              closed and [t.strip() for t in tabs.all_inner_texts()] == ["概要", "発表と実績"] and tabs.nth(1).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .dd-hero").count() == 0)
         # この日の予報の変化（2026-11-24）：予報の移り変わりのいちばん上に、変化を新しい順に3つまで（無ければ「大きく変わっていません」）。
         settle(lambda: pg.locator(".fc-changes").count() == 1, 10)
         fc = pg.evaluate("""() => ({ rows: [...document.querySelectorAll('.fc-changes .fc-change')].map(e => e.innerText.replace(/\\s+/g, ' ')), none: !!document.querySelector('.fc-changes-none'), head: !!document.querySelector('.dd-change') })""")
         check("SD4p この日の予報の変化：3つまで（または「大きく変わっていません」）、まとめの見出しの下の1行は変化があるときだけ",
-              (0 < len(fc["rows"]) <= 3 and not fc["none"] and fc["head"]) or (len(fc["rows"]) == 0 and fc["none"] and not fc["head"]), str(fc))
+              (0 < len(fc["rows"]) <= 3 and not fc["none"] and head0) or (len(fc["rows"]) == 0 and fc["none"] and not head0), str((fc, head0)))
         if shots: pg.locator(".day-detail").screenshot(path=f"{shots}-day.png"); pg.locator(".day-detail .dd-sec").last.screenshot(path=f"{shots}-basis.png")
         lr = pg.locator(".day-detail .legend-row")
         if lr.count():
@@ -1551,7 +1560,8 @@ with sync_playwright() as p:
             if name == "肌感マップ": group("temp"); calm()
             el = opener()
             if not el.count(): continue
-            el.scroll_into_view_if_needed(); calm()
+            # 画面の真ん中へ（下の帯の裏に入ったままだと、人は押せない。閉じて焦点が戻るとき、帯の上まで送られて位置が変わる。11/29）
+            el.evaluate("e => e.scrollIntoView({ block: 'center' })"); calm()
             y0 = pg.evaluate("scrollY")
             el.click(); calm()
             pg.keyboard.press("Escape"); calm()
@@ -1573,6 +1583,12 @@ with sync_playwright() as p:
         check("SD5b 雨・風の根拠と記録：はじめは畳んである、開くと発表ごとの降水確率と風の文（変わった所に印）、前の発表は畳んだまま（外の畳みといっしょに開かない）、天気・気温の移り変わりは無い", rw_closed and rw["older"] in (-1, 0) and rw["rows"] >= 1 and rw["pop"] == rw["rows"] and len(rw["wind"]) >= 1 and rw["fh"] == 0, str(rw))
         pg.locator(".day-detail .dd-basis-sec > .fold > .fold-btn").click(); calm()
         # 前日14時の予報と実績（雨、#569）：出どころ（予報・実績）→ 一文 → 予報・実績・差、押すと6時間ごとの4行と合計。
+        # 雨の量（参考、11/29）：雨・風の画面には行き方だけ。押すと、まとめの「発表と実績」が開き、選んだ発表の時点までの雨の量の予報と実績が出る。
+        ra_link = pg.locator(".day-detail .dd-links .chip", has_text="雨の量の予報と実績を見る")
+        ra_here = ra_link.count() == 1 and pg.locator(".day-detail .asof").count() == 0
+        ra_link.click(); calm()
+        settle(lambda: pg.locator(".day-detail .asof .asof-lead").count() == 1, 10)
+        ra_tab = pg.locator(".day-detail[data-group='summary'] > .seg [role=tab][aria-selected='true']").inner_text().strip() if pg.locator(".day-detail[data-group='summary'] > .seg").count() else ""
         # 今日は観測がまだ無い（e2e の今日の1時間ごとは予報だけ）ので、前の日（11/9：実績 3.0、予報 1.0）で見る。
         af_today = pg.locator(".day-detail .asof .asof-lead").inner_text() if pg.locator(".day-detail .asof .asof-lead").count() else ""
         pg.locator('.date-nav button[aria-label$="1日前へ"]').first.click(); calm()
@@ -1581,19 +1597,31 @@ with sync_playwright() as p:
         af_closed = af_btn.get_attribute("aria-expanded") == "false"
         af_btn.click(); calm()
         af = pg.evaluate("""() => { const c = document.querySelector('.day-detail .asof'); const r = c.getBoundingClientRect(); return {
+          title: c.querySelector('.asof-title').textContent.replace(/\\s+/g, ' ').trim(),
           src: [...c.querySelectorAll('.asof-src > span')].map(e => e.textContent), lead: c.querySelector('.asof-lead').textContent,
           nums: [...c.querySelectorAll('.asof-num dd')].map(e => e.textContent), rows: [...c.querySelectorAll('.asof-bands tbody th')].map(e => e.textContent),
-          om: c.querySelectorAll('.asof-num dd.om').length, wide: c.scrollWidth - c.clientWidth, right: Math.round(r.right), vw: innerWidth } }""")
+          om: c.querySelectorAll('.asof-num dd.om').length, wide: c.scrollWidth - c.clientWidth, right: Math.round(r.right), vw: innerWidth,
+          after: !!(c.compareDocumentPosition(document.querySelector('.day-detail .fh-step, .day-detail .fh .step-chart, .day-detail .fh svg')) & 4) } }""")
         if shots:
             pg.locator(".day-detail .asof").scroll_into_view_if_needed(); time.sleep(0.5)
             pg.locator(".day-detail .asof").screenshot(path=f"{shots}-rain-asof.png")
+            pg.screenshot(path=f"{shots}-issue.png", full_page=True)
         af_btn.click(); calm()
+        # 時点を選ぶと、その時刻までに受け取った予報に（文もその時点の言葉に）。時点は 1 つに固定しない。
+        pg.locator(".fh-point-chips button.chip", has_text="前日 14時").click(); calm()
+        settle(lambda: pg.locator(".day-detail .asof .asof-lead").inner_text().startswith("前日 14時の予報は"), 10)
+        af_point = pg.locator(".day-detail .asof .asof-lead").inner_text()
+        pg.locator(".fh-point-chips button.chip", has_text="やめる").click(); calm()
         pg.locator('.date-nav button[aria-label$="1日後へ"]').first.click(); calm()
-        check("RA0 前日14時の予報と実績：今日、まだ観測が無いときはその一文", af_today == "まだ今日の観測がそろっていません。", af_today)
-        check("RA1 前日14時の予報と実績：出どころが先（予報 Open-Meteo・実績 気象庁）、一文、3つの数は小数1桁、押すと0〜6時から6時間ごと、はみ出さない",
-              af_closed and len(af["src"]) == 2 and "Open-Meteo" in af["src"][0] and "気象庁" in af["src"][1] and af["lead"] == "前日14時の予報は1.0mm、実績は3.0mm。予報より2.0mm多く降りました。"
+        check("RA0 雨・風の画面には行き方だけ。押すとまとめの「発表と実績」が開く。今日、まだ観測が無いときはその一文",
+              ra_here and ra_tab == "発表と実績" and af_today == "まだ今日の観測がそろっていません。", (ra_here, ra_tab, af_today))
+        check("RA1 雨の量（参考）：発表と実績の表のあと。出どころが先（予報 Open-Meteo・実績 気象庁）、選んだ発表の時点の一文、3つの数は小数1桁、押すと0〜6時から6時間ごと、はみ出さない",
+              af_closed and af["title"].startswith("雨の量") and "参考" in af["title"] and len(af["src"]) == 2 and "Open-Meteo" in af["src"][0] and "の発表の時点までに" in af["src"][0] and "気象庁" in af["src"][1]
+              and re.search(r"^\d+/\d+ 17時の発表の時点の予報は0\.0mm、実績は3\.0mm（17時から）。予報より3\.0mm多く降りました。$", af["lead"])
               and len(af["nums"]) == 3 and all("." in n for n in af["nums"]) and af["om"] == 1
               and af["rows"][:1] == ["0〜6時"] and len(af["rows"]) == 4 and af["wide"] <= 0 and af["right"] <= af["vw"], str(af))
+        check("RA2 時点を選ぶと、その時点の言葉で言う（前日 14時も選べる時点の 1 つ。当日の発表は、その時刻から後だけを比べる）", af_point == "前日 14時の予報は1.0mm、実績は3.0mm。予報より2.0mm多く降りました。", af_point)
+        group("rain"); calm()
         check("SD5 帯で雨・風を押すと降水に（項目を選ぶのは帯だけ）", pg.locator('.metrics [aria-selected="true"]').inner_text().strip() == "降水")
         if shots: pg.screenshot(path=f"{shots}-single.png", full_page=True)
         # 暫定の説明 (2026-11-18)：昨日（暫定）にすると、出どころ・待っているもの・確定の見込みが出る。予報の今日には出ない。

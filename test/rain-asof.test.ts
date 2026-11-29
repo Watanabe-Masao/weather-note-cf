@@ -15,6 +15,23 @@ describe("前日14時の予報と実績：文", () => {
   it("実績が少なかった", () => {
     expect(rainAsOf(day(at({ 15: 4 })), day(at({ 15: 1 })), false).sentence).toBe("前日14時の予報は4.0mm、実績は1.0mm。予報より3.0mm少なくなりました。");
   });
+  it("時点の言葉を選べる（発表と実績のページで選んだ発表・時点、11/29）", () => {
+    expect(rainAsOf(day(at({ 15: 4 })), day(at({ 15: 1 })), false, "11/27 5時の発表の時点").sentence).toBe("11/27 5時の発表の時点の予報は4.0mm、実績は1.0mm。予報より3.0mm少なくなりました。");
+    expect(rainAsOf(day(() => null), day(at({ 15: 1 })), false, "前日 18時").sentence).toBe("前日 18時の予報を確認できません。実績は1.0mmでした。");
+  });
+  it("時点が当日なら、その時刻から後だけを比べる（それより前は、その時点ではもう過ぎていた）", () => {
+    const r = rainAsOf(day(at({ 9: 5, 20: 1 })), day(at({ 9: 2, 19: 3 })), false, "11/9 17時の発表の時点", 17);
+    expect(r).toMatchObject({ state: "ok", from: 17, upTo: 24, fc: 1, ac: 3, diff: 2 });
+    expect(r.sentence).toBe("11/9 17時の発表の時点の予報は1.0mm、実績は3.0mm（17時から）。予報より2.0mm多く降りました。");
+    expect(r.bands.map((b) => [b.from, b.to, b.fc, b.ac, !!b.before])).toEqual([
+      [0, 6, null, null, true],
+      [6, 12, null, null, true],
+      [17, 18, 0, 0, false],
+      [18, 24, 1, 3, false],
+    ]);
+    // 当日の途中で、時点より後の観測がまだ無い
+    expect(rainAsOf(day(at({ 20: 1 })), day(() => 0, 12), true, "当日 17時", 17).state).toBe("notYet");
+  });
   it("どちらも 0", () => {
     expect(rainAsOf(day(() => 0), day(() => 0), false).sentence).toBe("予報・実績ともに0.0mmでした。");
   });

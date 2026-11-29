@@ -26,7 +26,7 @@
 | `src/main.tsx` | アプリ全体に取り置きを渡す（`QueryClientProvider`） |
 | `src/data/queryClient.ts` | 取り置きの共通の決まり（戻ったとき・つながり直したときの取り直し、失敗の取り直し1回、見ていない取り置きは30分で手放す） |
 | `src/data/historyCache.ts` | 予報の移り変わり（`/api/forecast-history`） |
-| `src/data/rainAsOf.ts` | 前日14時の予報（雨、`/api/rain-asof`）。締め切りを過ぎた答えは変わらないので、一度取れたら古くならない |
+| `src/data/rainAsOf.ts` | 雨の量（参考）の予報（`/api/rain-asof`、締め切りは選んだ発表・時点）。締め切りを過ぎた答えは変わらないので、一度取れたら古くならない |
 
 ## 置き換える順（予定）
 

@@ -1,10 +1,12 @@
-// 前日14時の予報と実績（雨）（2026-11-29 渡辺さん、#569）：雨・風の1日の画面に。まず一日の合計と一文、押すと6時間ごと。
-//   - 出どころは話の始めに（design-system「並び」）：予報は前日14時までに受け取った Open-Meteo（気象庁の予報に雨の量は無いので補完）、
+// 雨の量（参考）（2026-11-29 渡辺さん）：発表と実績のページで、選んだ発表・時点までに受け取った雨の量の予報と、実績。
+//   - 元は #569・#575 の「前日14時の予報と実績」のカード。時点を 1 つに固定せず、選んだ発表・時点に合わせる（前日 14時も選べる）。
+//   - ページの軸は気象庁の発表 対 実績。ここは気象庁の発表に無い値なので「参考」として添える（出どころの順位）。
+//   - まず一日の合計と一文、押すと6時間ごと。
+//   - 出どころは話の始めに（design-system「並び」）：予報は選んだ時点までに受け取った Open-Meteo（気象庁の予報に雨の量は無いので補完）、
 //     実績は気象庁（確定 → 暫定 → 速報の札）。予報の数字には補完の札と点線（ほかの画面の Open-Meteo の印と同じ）。
 //   - 計算と文は shared/rainAsOf.ts。桁は小数1桁、時間帯は時刻で、午前・午後は 0〜12時と 12〜24時。
 //   - 色はふつうの文字の色（アクセントは「選んでいる」だけ）。
 import { useMemo, useState } from "react";
-import { addDays } from "../../shared/dates";
 import { rainAsOf, signed, type RainHour } from "../../shared/rainAsOf";
 import type { WeatherRow } from "../../shared/types";
 import { useRainAsOf } from "../data/rainAsOf";
@@ -13,7 +15,11 @@ import { Badge, Fold } from "./kit";
 import { OpenMeteoCredit } from "./SourceCredit";
 
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
-const hm = (iso: string) => new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(11, 16);
+/** 受け取った日時（日本時間、「11/27 13:52」）。時点が前の日とは限らないので、日付も書く。 */
+const mdhm = (iso: string) => {
+  const j = new Date(Date.parse(iso) + 9 * 3_600_000).toISOString();
+  return `${md(j.slice(0, 10))} ${j.slice(11, 16)}`;
+};
 const f1 = (v: number | null) => (v == null ? "—" : v.toFixed(1));
 /** 札の弱い順（いちばん弱い札を一日の札に：1時間でも速報なら速報）。 */
 const WEAK: SourceTag[] = ["速報", "暫定", "確定"];
@@ -25,10 +31,16 @@ interface Props {
   /** その日の1時間ごとの行（store の getHours）。 */
   rows: WeatherRow[] | null;
   kind: "fixed" | "variable" | null | undefined;
+  /** 締め切り（選んだ発表・時点の時刻、ISO）。選んでいなければ null（出さない）。 */
+  cutoff: string | null;
+  /** 時点の言葉（「前日 14時」「11/27 5時の発表の時点」）。 */
+  when: string;
+  /** 時点が当日のとき、その時刻（それより前は比べない）。前の日までの時点なら 0。 */
+  fromHour?: number;
 }
 
-export function RainAsOfCard({ station, date, today, rows, kind }: Props) {
-  const { r, failed } = useRainAsOf(station, date);
+export function RainAsOfCard({ station, date, today, rows, kind, cutoff, when, fromHour = 0 }: Props) {
+  const { r, failed } = useRainAsOf(station, date, cutoff);
   const [open, setOpen] = useState(false);
   const isToday = date === today;
   const actual = useMemo(() => (rows ?? []).filter((x) => x.type === "actual"), [rows]);
@@ -36,11 +48,11 @@ export function RainAsOfCard({ station, date, today, rows, kind }: Props) {
     if (!r?.supported || !r.hours || rows == null) return null;
     const fc: RainHour[] = r.hours.map((h) => ({ n: h.n, value: h.value }));
     const ac: RainHour[] = actual.map((x) => ({ n: x.n, value: typeof x.rain === "number" ? x.rain : null }));
-    return rainAsOf(fc, ac, isToday);
-  }, [r, rows, actual, isToday]);
+    return rainAsOf(fc, ac, isToday, when, fromHour);
+  }, [r, rows, actual, isToday, when, fromHour]);
 
-  if (r && !r.supported) return null;
-  if (!r || rows == null) return <p className="fh-note">{failed ? "前日14時の予報を読み込めませんでした。時間をおいて開き直してください。" : "前日14時の予報を読み込み中…"}</p>;
+  if (cutoff == null || (r && !r.supported)) return null;
+  if (!r || rows == null) return <p className="fh-note">{failed ? "雨の量の予報を読み込めませんでした。時間をおいて開き直してください。" : "雨の量の予報を読み込み中…"}</p>;
   if (!res) return null;
 
   const tags = actual.map((x) => sourceTag(x, kind)).filter((t): t is SourceTag => WEAK.includes(t as SourceTag));
@@ -51,12 +63,14 @@ export function RainAsOfCard({ station, date, today, rows, kind }: Props) {
   const until = isToday && res.upTo < 24 ? `（${res.upTo}時まで）` : "";
 
   return (
-    <section className="asof" aria-label="前日14時の予報と実績">
-      <h4 className="asof-title">前日14時の予報と実績</h4>
+    <section className="asof" aria-label="雨の量（参考）">
+      <h4 className="asof-title">
+        雨の量 <small>参考</small>
+      </h4>
       <p className="asof-src">
         <span>
-          予報：{md(addDays(date, -1))} 14時までにアプリが受け取った <OpenMeteoCredit />
-          {last ? `（${hm(last)} 受信）` : ""}。気象庁の予報に雨の量は無いので補完
+          予報：{when}までにアプリが受け取った <OpenMeteoCredit />
+          {last ? `（${mdhm(last)} 受信）` : ""}。気象庁の発表に雨の量は無いので補完
         </span>
         <span>
           実績：{tag ? `${SOURCE_TEXT[tag]}${until}` : "気象庁の観測"}
@@ -106,23 +120,23 @@ export function RainAsOfCard({ station, date, today, rows, kind }: Props) {
           </thead>
           <tbody>
             {res.bands.map((b) => (
-              <tr key={b.from} className={b.pending ? "pending" : undefined}>
+              <tr key={b.to} className={b.pending || b.before ? "pending" : undefined}>
                 <th scope="row">
                   {b.from}〜{b.to}時
                 </th>
                 <td className="om">{f1(b.fc)}</td>
-                <td>{b.pending ? "まだ" : f1(b.ac)}</td>
+                <td>{b.before ? "時点より前" : b.pending ? "まだ" : f1(b.ac)}</td>
                 <td>{b.diff == null ? "—" : signed(b.diff)}</td>
                 <td className="asof-bar" aria-hidden="true">
-                  <i className="f" style={{ width: pct(b.fc) }} />
-                  {!b.pending && <i className="a" style={{ width: pct(b.ac) }} />}
+                  {!b.before && <i className="f" style={{ width: pct(b.fc) }} />}
+                  {!b.pending && !b.before && <i className="a" style={{ width: pct(b.ac) }} />}
                 </td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row">{isToday && res.upTo < 24 ? `${res.upTo}時まで` : "一日"}</th>
+              <th scope="row">{isToday && res.upTo < 24 ? (res.from > 0 ? `${res.from}〜${res.upTo}時` : `${res.upTo}時まで`) : res.from > 0 ? `${res.from}時から` : "一日"}</th>
               <td>{f1(res.fc)}</td>
               <td>{f1(res.ac)}</td>
               <td>{res.diff == null ? "—" : signed(res.diff)}</td>

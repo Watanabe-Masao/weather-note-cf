@@ -55,7 +55,7 @@ function publicMessage(e: unknown): string {
 const FORECAST_TTL = 30 * 60; // seconds
 const TYPHOON_TTL = 30 * 60;
 const HISTORY_TTL = 10 * 60;
-/** 前日14時の予報（締め切りを過ぎた答えは変わらない）。 */
+/** 雨の量（参考）の、締め切りまでに受け取った予報（締め切りを過ぎた答えは変わらない）。 */
 const ASOF_TTL = 24 * 60 * 60;
 // 空気質（/api/air）：予測は1時間ごとに取り直すので、端では10分だけ共有する。
 const AIR_TTL = 10 * 60;
@@ -230,21 +230,28 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       );
     }
     case "/api/rain-asof": {
-      // 前日14時の予報と実績（2026-11-29、#569）：対象日の1時間ごとの雨の予報を、前日14時までに受け取った値で（skyAsOfDay）。
-      // 締め切りは過ぎているので、答えはもう変わらない（受け取った時刻で残すので、あとから締め切り前の行は増えない）。端に1日置く。
+      // 雨の量（参考）：対象日の1時間ごとの雨の予報を、締め切り（cutoff）までに受け取った値で（skyAsOfDay）。
+      // cutoff は選んだ発表・時点の時刻（発表と実績のページ、11/29 渡辺さん「時点は 1 つに固定しない」）。無ければ前日14時（#569）。
+      // 締め切りは過ぎた時刻だけ受ける：答えはもう変わらない（受け取った時刻で残すので、あとから締め切り前の行は増えない）。端に1日置く。
       const station = findStation(q.get("station"));
       const day = q.get("date");
       if (!isDay(day) || day < FIRST_DAY || day > today) throw new BadRequest("日付を確認してください。");
+      const rawCut = q.get("cutoff");
+      const cutMs = rawCut == null ? Date.parse(dayBeforeCutoff(day)) : Date.parse(rawCut);
+      // 対象日の8日前の 0時から、対象日の終わりまで。分にそろえる（置き場所の鍵を増やしすぎない）。先の時刻は受けない。
+      const dayStart = Date.parse(`${day}T00:00:00+09:00`);
+      if (!Number.isFinite(cutMs) || cutMs < dayStart - 8 * 86_400_000 || cutMs > dayStart + 86_400_000 || cutMs > Date.now()) throw new BadRequest("時点を確認してください。");
+      const cutoff = new Date(Math.floor(cutMs / 60_000) * 60_000).toISOString();
       const empty: RainAsOfResponse = { v: 1, station: station.blockNo, date: day, supported: false };
       if (!db || !STATION_PLACES[station.blockNo]) return jsonResponse(empty);
-      return cachedFor(url.origin, `${CACHE_VERSION}/rain-asof/${station.blockNo}/${day}`, ASOF_TTL, waitUntil, async (): Promise<RainAsOfResponse> => {
-        const hours = await skyAsOfDay(db, station.blockNo, "rain", day);
+      return cachedFor(url.origin, `${CACHE_VERSION}/rain-asof/${station.blockNo}/${day}/${cutoff}`, ASOF_TTL, waitUntil, async (): Promise<RainAsOfResponse> => {
+        const hours = await skyAsOfDay(db, station.blockNo, "rain", day, undefined, cutoff);
         return {
           v: 1,
           station: station.blockNo,
           date: day,
           supported: true,
-          cutoff: dayBeforeCutoff(day),
+          cutoff,
           source: hours.find((h) => h.source)?.source ?? null,
           hours: hours.map((h, i) => ({ n: i + 1, value: h.fetchedAt != null ? h.value : null, fetchedAt: h.fetchedAt })),
         };

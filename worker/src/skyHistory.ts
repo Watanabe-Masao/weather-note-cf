@@ -453,12 +453,12 @@ function pickAsOf(item: SkyHistoryItem, validAt: string, sources: readonly strin
 }
 
 /**
- * 対象日 date の 1〜24時（JMA の時の書き方：n 時までの1時間）について、前日14時の締め切りまでに受け取った値を
- * まとめて選ぶ（1回の問い合わせ。1時間ずつの skyAsOf と同じ答え）。前日14時の予報と実績（雨）の画面が使う。
+ * 対象日 date の 1〜24時（JMA の時の書き方：n 時までの1時間）について、締め切り（cutoff、ISO）までに受け取った値を
+ * まとめて選ぶ（1回の問い合わせ。1時間ずつの skyAsOf と同じ答え）。発表と実績の「雨の量（参考）」が使う。
+ * cutoff を渡さなければ前日14時（#569 の初版の決まり）。時点は 1 つに固定しない（11/29 渡辺さん）。
  */
-export async function skyAsOfDay(db: Db, station: string, item: SkyHistoryItem, date: string, sources: readonly string[] = SKY_HISTORY_SOURCES[item]): Promise<SkyAsOf[]> {
+export async function skyAsOfDay(db: Db, station: string, item: SkyHistoryItem, date: string, sources: readonly string[] = SKY_HISTORY_SOURCES[item], cutoff: string = dayBeforeCutoff(date)): Promise<SkyAsOf[]> {
   await ensureSkyHistorySchema(db);
-  const cutoff = dayBeforeCutoff(date);
   const hours = Array.from({ length: 24 }, (_, i) => validAtOf(date, i + 1));
   const marks = sources.map(() => "?").join(", ");
   const rows = (
