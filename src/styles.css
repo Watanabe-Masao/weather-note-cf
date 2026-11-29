@@ -1570,6 +1570,12 @@ button.label-feel:active { transform: scale(0.97); }
 .sheet-head select.chip.sm.mode {
   max-width: 108px;
 }
+/* 比べ方の名前が長くなった（11/29）：360 ではシートの見出しを切らないように、選ぶ所のほうを詰める（名前の全部は表の上の 1 行に）。 */
+@media (max-width: 380px) {
+  .sheet-head select.chip.sm.mode {
+    max-width: 96px;
+  }
+}
 
 /* The header row is tight at 360: its small button gives up 2 px of each side. */
 .sheet-head .btn.sm {
@@ -6155,4 +6161,31 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
   top: 50%;
   height: max(100%, var(--tap-min));
   transform: translateY(-50%);
+}
+
+/* 比べ方（CompareBoard、下の表の上の 1 行、11/29 見本 案 2）：名前が切れないように、表の見出しの外に置く。 */
+.compare-how {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: var(--size-sm);
+  color: var(--ink-secondary);
+}
+.side-compare .compare-how select.chip.sm.mode { max-width: none; }
+/* 見出しの日付の前の呼び方（今日・明日・昨日・対象日、DateNav、11/29） */
+.date-role {
+  margin-right: var(--space-2);
+  font-size: var(--size-sm);
+  font-weight: var(--weight-bold);
+  color: var(--ink-secondary);
+}
+/* 差の 1 文（GraphReadout の lead、11/29） */
+.ro-lead {
+  margin: 0 0 var(--space-3);
+  font-size: var(--size-base);
+  font-weight: var(--weight-bold);
+  color: var(--ink-primary);
+  text-wrap: balance;
 }

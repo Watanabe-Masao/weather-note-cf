@@ -6,7 +6,7 @@
 import { type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
 import { weekSteps } from "../compare";
-import { dateLabel } from "../design/format";
+import { dateLabel, shortDay } from "../design/format";
 import { ChevronIcon } from "./icons";
 
 const LONG_PRESS_MS = 400;
@@ -22,6 +22,10 @@ interface Props {
   onToday?: () => void;
   /** Controls at the right end of the header (linking and compare rule, or the focus button). */
   extra?: ReactNode;
+  /** 見ている日の呼び方（今日・明日・昨日・対象日、11/29）。日付の前に小さく。 */
+  role?: string;
+  /** 年を付けるかの基準の日（今日）：同じ年なら「11/10（火）」、ほかの年は「’25/11/10（月）」。 */
+  yearOf?: string;
 }
 
 function Arrow({
@@ -99,7 +103,9 @@ function Arrow({
   );
 }
 
-export function DateNav({ label, date, canBack, canForward, onStep, onOpenCalendar, todayChip, onToday, extra }: Props) {
+export function DateNav({ label, date, canBack, canForward, onStep, onOpenCalendar, todayChip, onToday, extra, role, yearOf }: Props) {
+  // 見出しの日付（11/29）：曜日を添え、年は基準の日と違うときだけ短く。基準が無ければ前のとおり年つき。
+  const head = (d: string) => (yearOf ? shortDay(d, yearOf, { weekday: true }) : dateLabel(d, { year: true, weekday: false }));
   // While an arrow is held, the date itself shows where the jump will land (it sits above the
   // finger, so it stays in sight while sliding down).
   const [preview, setPreview] = useState<{ dir: -1 | 1; weeks: number } | null>(null);
@@ -112,9 +118,12 @@ export function DateNav({ label, date, canBack, canForward, onStep, onOpenCalend
       <Arrow dir={-1} disabled={!canBack} onStep={onStep} side={side} onPreview={(w) => setPreview(w == null ? null : { dir: -1, weeks: w })} />
       <button className="date-button" onClick={onOpenCalendar} disabled={!date} aria-label={date ? `${label.split(" ")[0]} ${dateLabel(date, { year: true })}。カレンダーを開く` : undefined}>
         {preview ? (
-          <span className="week-preview">{landing ? dateLabel(landing, { year: true, weekday: false }) : date ? dateLabel(date, { year: true, weekday: false }) : ""}</span>
+          <span className="week-preview">{landing ? head(landing) : date ? head(date) : ""}</span>
         ) : date ? (
-          dateLabel(date, { year: true, weekday: false })
+          <>
+            {role && <span className="date-role">{role}</span>}
+            <span className="date-text">{head(date)}</span>
+          </>
         ) : (
           "該当日なし"
         )}
