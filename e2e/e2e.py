@@ -589,7 +589,8 @@ with sync_playwright() as p:
     def a():
         check("A1 表が対象・比較の2つ", pg.locator(".side").count() == 2)
         check("A2 対象日の見出し", "2026/11/10" in txt(".side .date-button"), txt(".side .date-button"))
-        check("A2p 見出しの下に地点名（高知の天気、11/29）", txt(".place-line") == "高知の天気", txt(".place-line"))
+        pl = pg.evaluate("(document.querySelector('.place-line') || {}).textContent || ''")
+        check("A2p 見出しの下に地点名（高知の天気、11/29）", pl == "高知の天気", pl)
         check("A3 中央の枠は表ごとに1つ（2つ）", pg.locator(".center-band").count() == 2)
         hits = frame_hits()
         check("A3b 中央の枠の線が操作に被らない", not hits, str(hits))
