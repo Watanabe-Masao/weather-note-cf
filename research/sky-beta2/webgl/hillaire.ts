@@ -26,7 +26,28 @@ export const HILLAIRE_PARAMS = {
   msScale: 1,
   /** 粒子の前方への 2 回目の散乱を足すか（倍率。0 で足さない＝前の形） */
   aureole: 0,
+  /** 多重散乱の倍率の式を使うか（11/29、tools/ms_fit.py）と、その係数 */
+  msFit: 0,
+  /** 多重散乱の倍率の式の、R・G・B の枠の波長（nm）。係数は MS_COEF から波長で引く */
+  msLambdas: [680, 550, 440],
 };
+
+/**
+ * 多重散乱の倍率 k の式の係数（11/29、tools/ms_fit.py、MC の表に 440・550・680 nm ごとに合わせた）。
+ * ln k = c0 + c1·τa·e^(−θ/15) + c2·τa·e^(−θ/50) + c3·e^(−θ/15) + c4·(1−sin h) + c5·τa·(1−sin h) + c6·τa·sin h + c7·τa
+ * （θ：太陽からの角°、h：視線の高さ、τa：その波長の粒子の光学的厚さ）。作った条件：AOD 0.05・0.3、H 0.8 km、太陽 30・5・−1.9°。
+ */
+export const MS_COEF: Record<number, number[]> = {"680": [-0.11354, -9.76387, 10.87479, 1.30997, 0.57183, -0.0867, -1.33977, -1.42647], "550": [-0.01851, -4.68381, 6.69131, 0.77007, 0.36906, 0.35853, -1.06965, -0.71112], "440": [-0.04192, -1.10872, 2.68989, 0.32291, 0.39046, 0.49628, -0.49544, 0.00084]};
+/** 波長ごとの係数（440・550・680 nm の間は直線で、外は端の 2 つの直線をのばす）。R・G・B の枠の順に 8 個の vec3 を並べる。 */
+export function msCoefFor(lambdas: number[]): Float32Array {
+  const at = (l: number, i: number) => {
+    const [a, b] = l < 550 ? [440, 550] : [550, 680];
+    return MS_COEF[a][i] + ((MS_COEF[b][i] - MS_COEF[a][i]) * (l - a)) / (b - a);
+  };
+  const out = new Float32Array(24);
+  for (let i = 0; i < 8; i++) for (let ch = 0; ch < 3; ch++) out[i * 3 + ch] = at(lambdas[ch], i);
+  return out;
+}
 
 const COMMON = `
 const float PI = 3.14159265358979;
@@ -209,6 +230,8 @@ uniform int steps;
 uniform vec2 multiSize;
 uniform float msScale;
 uniform float aureole;
+uniform float msFit;
+uniform vec3 msCoef[8];
 layout(location = 0) out vec4 radiance;
 layout(location = 1) out vec4 transmittanceOut;
 vec3 multi(float r, float muS) {
@@ -241,6 +264,19 @@ void main() {
   float tT = raySphere(camera, d, topRadius);
   float tMax = tG > 0.0 ? tG : tT;
   float cosT = dot(d, sunDir);
+  // 多重散乱の倍率（11/29、MC の表に合わせた式。tools/ms_fit.py）：太陽からの角 θ・視線の高さ・粒子と空気分子の光学的厚さ（色ごと）で決める。
+  // Hillaire の多重散乱の近似（向きによらない）が、太陽のまわりと低い空で足りず、かすみの天頂では多すぎる分を直す。
+  vec3 msK = vec3(1.0);
+  if (msFit > 0.0) {
+    vec3 ta = mieExtinction * mieH;
+    float th = degrees(acos(clamp(cosT, -1.0, 1.0)));
+    float sa = clamp(d.z, 0.0, 1.0);
+    float low = 1.0 - sa;
+    // 係数は色（波長）ごと（msCoef[i] の x・y・z が R・G・B の枠の波長）
+    vec3 lnk = msCoef[0] + msCoef[1] * ta * exp(-th / 15.0) + msCoef[2] * ta * exp(-th / 50.0) + msCoef[3] * exp(-th / 15.0) + msCoef[4] * low
+      + msCoef[5] * ta * low + msCoef[6] * ta * sa + msCoef[7] * ta;
+    msK = exp(lnk);
+  }
   float pr = rayleighPhase(cosT);
   float pm = miePhase(cosT);
   vec3 T = vec3(1.0);
@@ -258,7 +294,7 @@ void main() {
     Medium m = medium(r);
     float muS = dot(p / r, sunDir);
     vec3 Ts = sunTransmittance(r, muS);
-    vec3 S = solar * (Ts * (m.rayleigh * pr + m.mie * pm) + msScale * multi(r, muS) * m.scattering);
+    vec3 S = solar * (Ts * (m.rayleigh * pr + m.mie * pm) + msScale * msK * multi(r, muS) * m.scattering);
     if (aureole > 0.0) S += aureole * solar * Ts * mieSunDepth(p, sunDir) * m.mie * hg(mieG * mieG, cosT);
     vec3 st = exp(-m.extinction * dt);
     L += T * (S - S * st) / max(m.extinction, vec3(1e-9));
@@ -379,6 +415,8 @@ export class HillaireSky {
     gl.uniform1i(gl.getUniformLocation(p, "steps"), this.steps);
     gl.uniform1f(gl.getUniformLocation(p, "msScale"), this.P.msScale);
     gl.uniform1f(gl.getUniformLocation(p, "aureole"), this.P.aureole);
+    gl.uniform1f(gl.getUniformLocation(p, "msFit"), this.P.msFit);
+    gl.uniform3fv(gl.getUniformLocation(p, "msCoef"), msCoefFor(this.P.msLambdas));
     const vt = gl.createTexture();
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_2D, vt);

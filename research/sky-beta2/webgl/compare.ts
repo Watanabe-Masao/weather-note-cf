@@ -170,7 +170,7 @@ function beta1Scene(c: Case): SceneInput {
   return { clear: skyAt(c.sunAlt, 1, 0, true), sunAlt: c.sunAlt, sunAz: c.sunAz, moonAlt: -30, moonAz: 0, moonLit: 0, wx: skyWeatherFrom([], 1, "47893"), seed: 1 };
 }
 
-type Result = { c: Case; webViews: Float32Array; webPano: Float32Array; refPano: Float32Array; viewMs: number; panoMs: number; eScene: number; hilViews: Float32Array; hilTrans: Float32Array; hilPano: Float32Array; hilMs: number; eHil: number; radPano: Float32Array | null; specViews: Float32Array; specPano: Float32Array; specMs: number };
+type Result = { c: Case; webViews: Float32Array; webPano: Float32Array; refPano: Float32Array; viewMs: number; panoMs: number; eScene: number; hilViews: Float32Array; hilTrans: Float32Array; hilPano: Float32Array; hilMs: number; eHil: number; radPano: Float32Array | null; specViews: Float32Array; specPano: Float32Array; specMs: number; aerPano: Float32Array; aerFitPano: Float32Array };
 
 /**
  * 場面ごとの露出：帯（地平線より上）の輝度（G）の 99 パーセンタイルが 0.9（1 − exp(−2.3)）になる値。
@@ -202,6 +202,8 @@ function sunAngle(az: number, alt: number, c: Case): number {
   return Math.acos(Math.max(-1, Math.min(1, v))) / R;
 }
 const RINGS = [20, 40, 60, 90];
+/** 11/13 の粒子（AOD は CAMS 全球の 17 時のモデル値、α は暫定、H は既定の 1.2 km） */
+const AER = { aod: 0.17, alpha: 1.3, h: 1.2 };
 
 function drawPanoramas(results: Result[], cases: Cases) {
   const [az0, az1, azStep] = cases.panorama.az;
@@ -226,6 +228,8 @@ function drawPanoramas(results: Result[], cases: Cases) {
       ["WebGL 2（このブラウザ）・固定の露出", (i, j) => tone(at(r.webPano, i, j), E_FIXED)],
       ["WebGL 2（このブラウザ）・場面ごとの露出", (i, j) => tone(at(r.webPano, i, j), r.eScene)],
       [`WebGL 2（このブラウザ）・一部だけ慣れる露出（固定と場面ごとの間、k=${ADAPT_K}）`, (i, j) => tone(at(r.webPano, i, j), adapted(r.eScene, E_FIXED))],
+      [`Hillaire（15 波長）・AOD ${AER.aod}（11/13）・多重散乱の補正なし・一部だけ慣れる露出`, (i, j) => tone(at(r.aerPano, i, j), adapted(sceneExposure(r.aerPano, w, h, alt0, altStep), E_FIXED))],
+      [`Hillaire（15 波長）・AOD ${AER.aod}（11/13）・多重散乱の補正あり（MC に合わせた式）・一部だけ慣れる露出`, (i, j) => tone(at(r.aerFitPano, i, j), adapted(sceneExposure(r.aerFitPano, w, h, alt0, altStep), E_FIXED))],
       ["Hillaire（WebGL 2、3 波長）・固定の露出", (i, j) => tone(at(r.hilPano, i, j), E_RAD, WHITE)],
       ["Hillaire（WebGL 2、3 波長）・場面ごとの露出", (i, j) => tone(at(r.hilPano, i, j), r.eHil, WHITE)],
     ];
@@ -348,6 +352,14 @@ async function main() {
   // Hillaire の多波長（15 波長を 3 波長ずつ 5 回、Bruneton と同じ等色関数で輝度に。11/27）。表は 5 組（作る時間に含む）
   const tSpec0 = performance.now();
   const spec = SPECTRAL_GROUPS.map((g) => new HillaireSky(hgl, steps, msSize, { ...g, solarIrradiance: g.solarIrradiance.map((x) => x * sunScale) }));
+  // 11/13 の AOD（CAMS 全球のモデル値 0.17、α 1.3 は暫定、H 1.2 km）を入れた Hillaire（15 波長）を、多重散乱の補正なし・ありで（11/29）
+  const aerOf = (fit: number) =>
+    SPECTRAL_GROUPS.map((g) => {
+      const e = g.lambdas.map((l) => (AER.aod / AER.h) * Math.pow(l / 550, -AER.alpha));
+      return new HillaireSky(hgl, steps, msSize, { ...g, solarIrradiance: g.solarIrradiance.map((x) => x * sunScale), mieExtinction: e, mieScattering: e.map((x) => 0.9 * x), mieScaleHeight: AER.h, msLambdas: g.lambdas, msFit: fit });
+    });
+  const aer = aerOf(0);
+  const aerFit = aerOf(1);
   const specLutMs = performance.now() - tSpec0;
   const XYZ_TO_SRGB = [
     [3.2406, -1.5372, -0.4986],
@@ -393,6 +405,8 @@ async function main() {
     const sv = spec.map((x) => x.evaluate(vd, c.views.length, 1, cases.observerHeightM, sun).rad);
     const tSp = performance.now();
     const sp = spec.map((x) => x.evaluate(pano, w, h, cases.observerHeightM, sun).rad);
+    const ap = aer.map((x) => x.evaluate(pano, w, h, cases.observerHeightM, sun).rad);
+    const af = aerFit.map((x) => x.evaluate(pano, w, h, cases.observerHeightM, sun).rad);
     const specMs = performance.now() - tSp;
     const hpWhite = new Float32Array(hp.rad.length);
     for (let k = 0; k < hp.rad.length; k++) hpWhite[k] = hp.rad[k] / WHITE[k % 3];
@@ -411,6 +425,8 @@ async function main() {
       radPano,
       specViews: toLum(sv, c.views.length),
       specPano: toLum(sp, w * h),
+      aerPano: toLum(ap, w * h),
+      aerFitPano: toLum(af, w * h),
       specMs,
       eHil: sceneExposure(hpWhite, w, h, alt0, altStep),
     });

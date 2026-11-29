@@ -8,7 +8,7 @@ import { SPECTRAL_CMF, SPECTRAL_GROUPS, SPECTRAL_STEP_NM } from "./hillaire_spec
 const STEPS = Number(new URLSearchParams(location.search).get("steps")) || 96;
 /** 多重散乱の表の段数と刻み（?ms_steps=20&ms_quad=0 で 11/29 より前の作り方） */
 const QS = new URLSearchParams(location.search);
-const MS = { msSteps: Number(QS.get("ms_steps")) || 40, msQuad: QS.get("ms_quad") !== "0", aureole: Number(QS.get("aureole")) || 0 };
+const MS = { msSteps: Number(QS.get("ms_steps")) || 40, msQuad: QS.get("ms_quad") !== "0", aureole: Number(QS.get("aureole")) || 0, msFit: Number(QS.get("fit")) || 0 };
 type Case = { id: string; sunAlt: number; sunAz: number };
 const R = Math.PI / 180;
 const dir = (az: number, alt: number): [number, number, number] => [Math.sin(az * R) * Math.cos(alt * R), Math.cos(az * R) * Math.cos(alt * R), Math.sin(alt * R)];
@@ -36,7 +36,7 @@ async function main() {
     const groups = SPECTRAL_GROUPS.map((g) => {
       const b0 = cond.aod / cond.h; // /km
       const ext = g.lambdas.map((l) => b0 * Math.pow(l / 550, -cond.alpha));
-      return new HillaireSky(gl, STEPS, 128, { ...g, mieExtinction: ext, mieScattering: ext.map((x) => 0.9 * x), mieScaleHeight: cond.h, miePhaseG: HILLAIRE_PARAMS.miePhaseG, ...MS });
+      return new HillaireSky(gl, STEPS, 128, { ...g, mieExtinction: ext, mieScattering: ext.map((x) => 0.9 * x), mieScaleHeight: cond.h, miePhaseG: HILLAIRE_PARAMS.miePhaseG, msLambdas: g.lambdas, ...MS });
     });
     // 3 波長（680・550・440 nm）でも：550 nm の放射輝度を Bruneton の表（mW/m²/sr/nm）と直接比べる
     const b0 = cond.aod / cond.h;
