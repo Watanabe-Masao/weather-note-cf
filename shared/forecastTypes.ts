@@ -267,42 +267,125 @@ export const PASS = { minRatio: 1.3, ciLowAbove: 1, minDays: 20, directionShareA
 const CAT: Record<string, WxCat> = { "1": "晴", "2": "くもり", "3": "雨", "4": "雪" };
 const num = (v: V | null | undefined) => (v && v.s === "value" ? Number(v.v) : null);
 
+/** 照らし合わせ（#494、12/9 の判断用）：その日に出た発表 1 つと、対象日の値と、使えるか。 */
+export interface LeadCandidate {
+  issueId: string;
+  kind: string;
+  issuedAt: string;
+  infoType: string | null;
+  revisionOf: string | null;
+  source: string;
+  /** 使えない理由（取消・取り消された・優先でない写し・まだ出ていない）。使えるなら null */
+  unusable: string | null;
+  /** 選ぶ順（新しい順、同じ時刻なら府県天気予報が先）。使えないものは null */
+  order: number | null;
+  max: number | null;
+  min: number | null;
+  /** 天気の符号（気象庁の天気コード）。この日を言っていなければ null */
+  weather: string | null;
+  popDay: number | null;
+  pop6: (number | null)[] | null;
+}
+/** 対象日 t の L 日前の予報を、どの発表から選んだか。 */
+export interface LeadExplain {
+  /** 発表の日（t − L） */
+  day: string;
+  candidates: LeadCandidate[];
+  /** 値ごとに選んだ発表（issue_id） */
+  chosen: { max?: string; min?: string; wx?: string; pop?: string };
+  forecast: LeadForecast | undefined;
+}
+
 /**
- * 保存した電文の行（forecast_issues・forecast_entries、高知の地点・区域だけ）から、対象日 t の L 日前の予報を引く。
- * `now` より後の発表は使わない。FS-05 と同じ選び方（上の説明）。
+ * 保存した電文の行（forecast_issues・forecast_entries、高知の地点・区域だけ）から、対象日 t の L 日前の予報を引き、
+ * どの発表から選んだかも返す。`now` より後の発表は使わない。FS-05 と同じ選び方：
+ *   - その日（t − L）に出た使える発表を新しい順に見て、値ごとに最初に値のあるもの
+ *   - 天気は 2 日前までは府県天気予報（VPFD51）、3 日前からは週間（VPFW50）
+ *   - 降水確率は 1 日前は府県の 6 時間ごとの最大（3 つ以上あるとき）、2 日前からは週間の日の値
+ * leadLookup はこれの forecast だけを使う（選び方を 1 か所に）。
  */
-export function leadLookup(rows: { issues: HistoryIssue[]; entries: HistoryEntry[] }, now: string): LeadLookup {
+export function leadExplain(rows: { issues: HistoryIssue[]; entries: HistoryEntry[] }, now: string): (t: string, L: number) => LeadExplain {
   const model = new ForecastHistory({ issues: rows.issues, entries: rows.entries, fetchLog: [] });
+  const usable = usableIssues(rows.issues, now);
+  const orderOf = new Map(usable.map((i, k) => [i.issue_id, k]));
   const byDay = new Map<string, HistoryIssue[]>();
-  for (const i of usableIssues(rows.issues, now)) {
+  for (const i of usable) {
     const d = jstDate(i.issued_at);
     byDay.set(d, [...(byDay.get(d) ?? []), i]); // 新しい順のまま
   }
-  const memo = new Map<string, LeadForecast | undefined>();
+  const allByDay = new Map<string, HistoryIssue[]>();
+  for (const i of rows.issues.filter((i) => i.kind === "VPFD51" || i.kind === "VPFW50")) {
+    const d = jstDate(i.issued_at);
+    allByDay.set(d, [...(allByDay.get(d) ?? []), i]);
+  }
+  const cancelled = new Set(rows.issues.filter((i) => i.info_type === "取消").map((i) => `${i.kind}|${i.issued_at}`));
+  const whyNot = (i: HistoryIssue) =>
+    orderOf.has(i.issue_id)
+      ? null
+      : i.info_type === "取消"
+        ? "取消の電文"
+        : cancelled.has(`${i.kind}|${i.issued_at}`)
+          ? "取り消された"
+          : i.preferred !== 1
+            ? "優先でない写し"
+            : Date.parse(i.issued_at) > Date.parse(now)
+              ? "判定の時点より後"
+              : "使わない";
+  const memo = new Map<string, LeadExplain>();
   return (t, L) => {
     const key = `${t}|${L}`;
-    if (memo.has(key)) return memo.get(key);
-    const day = byDay.get(addDays(t, -L)) ?? [];
+    const hitMemo = memo.get(key);
+    if (hitMemo) return hitMemo;
+    const dayKey = addDays(t, -L);
+    const day = byDay.get(dayKey) ?? [];
     const vals = day.map((issue) => ({ issue, v: model.valuesFor(issue, t) })).filter((x) => x.v);
     const out: LeadForecast = {};
+    const chosen: LeadExplain["chosen"] = {};
     for (const k of ["max", "min"] as const) {
       const hit = vals.find((x) => num(x.v![k]) != null);
-      if (hit) out[k] = num(hit.v![k]);
+      if (hit) (out[k] = num(hit.v![k])), (chosen[k] = hit.issue.issue_id);
     }
     const wxKind = L <= 2 ? "VPFD51" : "VPFW50";
     const wx = vals.find((x) => x.issue.kind === wxKind && x.v!.weather.s === "value");
-    if (wx && wx.v!.weather.s === "value") out.wx = CAT[String(wx.v!.weather.v)[0]] ?? null;
+    if (wx && wx.v!.weather.s === "value") (out.wx = CAT[String(wx.v!.weather.v)[0]] ?? null), (chosen.wx = wx.issue.issue_id);
     if (L === 1) {
       const p = vals.find((x) => x.issue.kind === "VPFD51" && (x.v!.pop6 ?? []).filter((q) => num(q) != null).length >= 3);
-      if (p) out.pop = Math.max(...p.v!.pop6!.map((q) => num(q)).filter((n): n is number => n != null));
+      if (p) (out.pop = Math.max(...p.v!.pop6!.map((q) => num(q)).filter((n): n is number => n != null))), (chosen.pop = p.issue.issue_id);
     } else {
       const p = vals.find((x) => x.issue.kind === "VPFW50" && num(x.v!.popDay) != null);
-      if (p) out.pop = num(p.v!.popDay);
+      if (p) (out.pop = num(p.v!.popDay)), (chosen.pop = p.issue.issue_id);
     }
-    const res = Object.keys(out).length ? out : undefined;
+    const candidates: LeadCandidate[] = (allByDay.get(dayKey) ?? [])
+      .map((i) => {
+        const v = model.valuesFor(i, t);
+        const w = v && v.weather.s === "value" ? String(v.weather.v) : null;
+        return {
+          issueId: i.issue_id,
+          kind: i.kind,
+          issuedAt: i.issued_at,
+          infoType: i.info_type,
+          revisionOf: i.revision_of,
+          source: i.source,
+          unusable: whyNot(i),
+          order: orderOf.get(i.issue_id) ?? null,
+          max: v ? num(v.max) : null,
+          min: v ? num(v.min) : null,
+          weather: w,
+          popDay: v ? num(v.popDay) : null,
+          pop6: v?.pop6 ? v.pop6.map((q) => num(q)) : null,
+        };
+      })
+      .sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || (a.issuedAt < b.issuedAt ? 1 : -1));
+    const res: LeadExplain = { day: dayKey, candidates, chosen, forecast: Object.keys(out).length ? out : undefined };
     memo.set(key, res);
     return res;
   };
+}
+
+/** 対象日 t の L 日前の予報（leadExplain の forecast）。 */
+export function leadLookup(rows: { issues: HistoryIssue[]; entries: HistoryEntry[] }, now: string): LeadLookup {
+  const explain = leadExplain(rows, now);
+  return (t, L) => explain(t, L).forecast;
 }
 
 /** 対象日 t に当てはまる型（何日前ごと）。 */
@@ -344,6 +427,26 @@ export interface TypeSummary {
 
 /** 画面に出してよい型か：画面に出す候補（candidate）で、合格した型だけ（11/25 渡辺さん）。 */
 export const shownOnScreen = (t: Pick<TypeSummary, "stage" | "status">) => t.stage === "candidate" && t.status === "pass";
+
+/**
+ * 事例の照らし合わせ（#494、12/9 の判断用。管理者ページ → 予報）：対象日 × 何日前ごとに、その日に出た発表の一覧・選んだ値と発表・
+ * 影の運用の記録（判定した時の値・当てはまった型・実際・大外れ）。記録した値と、今の電文から選び直した値が同じかも見る。
+ */
+export interface TypeCase {
+  target: string;
+  lead: number;
+  explain: LeadExplain;
+  /** 影の運用で判定した時の値（無ければ null：まだ判定していない） */
+  logged: LeadForecast | null;
+  /** 型ごとの判定（当てはまったか・大外れ） */
+  types: { id: string; matched: boolean; bigMiss: boolean | null }[];
+  observed: { max?: number | null; min?: number | null; rainMm?: number | null } | null;
+}
+export interface TypeCasesResponse {
+  from: string;
+  to: string;
+  cases: TypeCase[];
+}
 
 export interface ForecastTypesResponse {
   frozenAt: string;

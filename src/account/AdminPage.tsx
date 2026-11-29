@@ -1,6 +1,6 @@
 // 管理者ページ（2026-11-24、渡辺さん「管理者ページの整理」）：管理者の機能を1つの入口にまとめ、4つに分ける。
 //   運用：データの保守（今の状態・取得の様子・欠け・週の点検・原本の控え・エラー・重なり・表の点検・大きさ）
-//   予報：予報が外れやすい型の確かめ（影の運用の記録・型ごとのこれまで・型にならなかったもの）、予報の履歴の取り込み
+//   予報：予報が外れやすい型の確かめ（影の運用の記録・型ごとのこれまで・型にならなかったもの・事例の照らし合わせ）、予報の履歴の取り込み
 //   確認用：イベントの見出しの確かめ、研究用（テスト）の比べ板
 //   ユーザー：ユーザーの追加・一覧、研究用データ、読み出しの記録
 // 中身は前からのものを移しただけ（見張りの手順・「まとめてコピー」はそのまま）。
@@ -9,12 +9,13 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { WeatherStore } from "../data/store";
 import { ModalSheet } from "../ui/ModalSheet";
-import { Segmented } from "../ui/kit";
+import { Button, Fold, Segmented } from "../ui/kit";
 import { EventPreviewSection, ResearchSection } from "../ui/Settings";
 import { api } from "./account";
 import { ForecastImportSection, UsersBody } from "./AdminSheet";
 import { MaintenanceBody } from "./MaintenanceSheet";
-import type { ForecastTypesResponse, TypeSummary } from "../../shared/forecastTypes";
+import type { ForecastTypesResponse, TypeCasesResponse, TypeSummary } from "../../shared/forecastTypes";
+import { byTarget, candidateText, casesFullText, chosenText, forecastText, loggedText, observedText, typesText } from "./typeCasesText";
 
 type Tab = "ops" | "forecast" | "check" | "users";
 const TABS: { id: Tab; label: string }[] = [
@@ -119,6 +120,94 @@ function ForecastTypesSection() {
   );
 }
 
+const jstToday = () => new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
+const shift = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * 事例の照らし合わせ（#494、12/9 の判断用）：対象日ごと・何日前ごとに、選んだ値と発表、その日に出た発表の一覧、影の運用の記録と
+ * 同じか、当てはまった型と大外れ。初めは答え合わせの済んだ直近 7 日（3〜9 日前）。発表の一覧は「全部コピー」と行ごとの「発表を見る」で。
+ */
+function TypeCasesSection() {
+  const [to, setTo] = useState(() => shift(jstToday(), -3));
+  const [from, setFrom] = useState(() => shift(jstToday(), -9));
+  const [r, setR] = useState<TypeCasesResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const load = () => {
+    setBusy(true);
+    setError(null);
+    api<TypeCasesResponse>(`/api/admin/forecast-types/cases?from=${from}&to=${to}`)
+      .then(setR, (e) => setError((e as Error).message))
+      .finally(() => setBusy(false));
+  };
+  useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const copyAll = () => {
+    if (!r) return;
+    navigator.clipboard.writeText(casesFullText(r)).then(
+      () => setCopied("全部をコピーしました"),
+      () => setCopied("コピーできませんでした"),
+    );
+  };
+  return (
+    <section className="set-group" aria-labelledby="ad-cases">
+      <h3 id="ad-cases">事例の照らし合わせ（12/9 用）</h3>
+      <p className="set-lead">
+        対象日ごと・何日前ごとに、判定と同じ選び方で選んだ値と、どの発表から選んだかを並べます。影の運用で記録した値と同じか、当てはまった型と大外れも。発表の欠け・訂正・取消は「発表を見る」で。
+      </p>
+      <div className="ad-cases-range">
+        <input type="date" aria-label="はじめの対象日" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} />
+        <span>〜</span>
+        <input type="date" aria-label="おわりの対象日" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} />
+        <Button size="sm" busy={busy} disabled={busy} onClick={load}>
+          読む
+        </Button>
+        <Button size="sm" disabled={!r} onClick={copyAll}>
+          全部コピー
+        </Button>
+      </div>
+      <small className="set-help">一度に 14 日まで。</small>
+      {copied ? (
+        <small className="set-help" role="status">
+          {copied}
+        </small>
+      ) : null}
+      {error ? <p className="warn">{error}</p> : null}
+      {r &&
+        byTarget(r).map((d) => (
+          <div key={d.target} className="ad-case-day">
+            <h4>
+              {d.target}　<small>{observedText(d.observed)}</small>
+            </h4>
+            <ul className="ad-cases">
+              {d.cases.map((c) => {
+                const k = `${c.target}|${c.lead}`;
+                const diff = loggedText(c).startsWith("記録と違う");
+                return (
+                  <li key={k} className={diff ? "ad-case-diff" : undefined}>
+                    <b>
+                      {c.lead}日前（{c.explain.day.slice(5)} 発表）{forecastText(c.explain.forecast)}
+                    </b>
+                    <small>選んだ発表：{chosenText(c)}</small>
+                    <small>
+                      {loggedText(c)}・{typesText(c)}
+                    </small>
+                    <Fold open={open === k} onToggle={() => setOpen(open === k ? null : k)} openLabel={`発表を見る（${c.explain.candidates.length}件）`} closeLabel="閉じる">
+                      <ul className="ad-cands">
+                        {c.explain.candidates.length ? c.explain.candidates.map((x) => <li key={x.issueId}>{candidateText(x)}</li>) : <li>その日の発表：なし（欠け）</li>}
+                      </ul>
+                    </Fold>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+    </section>
+  );
+}
+
 function Body({ store, station }: { store: WeatherStore | null; station: string }) {
   const [tab, setTab] = useState<Tab>(savedTab);
   const pick = (t: Tab) => {
@@ -136,6 +225,7 @@ function Body({ store, station }: { store: WeatherStore | null; station: string 
       {tab === "forecast" && (
         <>
           <ForecastTypesSection />
+          <TypeCasesSection />
           <ForecastImportSection />
         </>
       )}

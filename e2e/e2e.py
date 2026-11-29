@@ -34,7 +34,7 @@ def row0(d, kind="actual"):
             "humidity": round(55 + 30 * r.random()), "wind": round(1 + 4 * r.random(), 1),
             "dayWeather": SKY[d.toordinal() % len(SKY)], "snow": (2.0 if (d.year, d.day) == (2025, 8) else 0), "pressure": round(1012 + 8 * r.random(), 1), "gust": round(6 + 6 * r.random(), 1), "humidityMin": round(30 + 20 * r.random()), "sun": round(9 * r.random(), 1), "temp": round(mx - 4, 1), "raw": {"max": str(mx)}, "quality": {}, "unpublished": []}
 
-ME = {"id": "u1", "loginId": "masao", "name": "渡辺", "role": "admin", "research": {"granted": False, "version": None, "at": None}, "consentVersion": 1}
+ME = {"id": "u1", "loginId": "masao", "name": "渡辺", "role": "admin", "research": {"granted": True, "version": 2, "at": 1762800000000}, "consentVersion": 2, "researchWeather": {"granted": True, "version": 1, "at": 1764300000000}, "weatherConsentVersion": 1, "photoCount": 3}
 LOGGED_IN = os.environ.get("WN_LOGGED_OUT") != "1"
 
 # 近づいている台風 (/api/typhoon): one made-up typhoon (台風14号 テスト) south of Kochi, its 強風域 holding
@@ -104,6 +104,12 @@ def api(path, q):
         return {"user": ME if LOGGED_IN else None, "setup": False}
     if path == "/api/me/notify":
         return {"settings": {"enabled": True, "times": ["07:30", "12:30", "18:30"], "days": [1, 2, 3, 4, 5]}, "devices": 1}
+    if path == "/api/me/photos":
+        # 自分の写真（段階 1a）：作り物の 3 枚（天気あり・方角が推定・撮影時刻も方角も不明）
+        prow = lambda i, t, d, est, sky, inten, look: {"id": i, "taken_at": t, "time_source": "exif", "dir_true": d, "dir_estimated": est, "sun_alt": None, "sun_az": None, "sun_at": None, "sky": sky, "intensity": inten, "look": look, "note": None}
+        return {"photos": [prow("p1", "2026-11-15T16:52:00+09:00", 270, 0, "cloudy", None, "西だけ晴れ"), prow("p2", "2026-11-17T16:40:00+09:00", 225, 1, "rain", "para", None), prow("p3", None, None, 1, None, None, None)]}
+    if path == "/api/me/weather":
+        return {"list": [{"id": "feel:r1", "source": "feel", "at": "2026-11-10T02:00:00Z", "sky": "rain", "intensity": "para", "station": "74181"}]}
     if path == "/api/push/key":
         return {"publicKey": "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8"}
     if path == "/api/reports/sync":
@@ -112,6 +118,14 @@ def api(path, q):
         return {"users": [{"id": "u1", "login_id": "masao", "name": "渡辺", "role": "admin", "created_at": 1762800000000, "last_login": 1762800000000, "disabled_at": None, "reports": 0, "research": None}, {"id": "u2", "login_id": "tanaka", "name": None, "role": "user", "created_at": 1762800000000, "last_login": None, "disabled_at": None, "reports": 3, "research": 1}]}
     if path == "/api/admin/forecast-import":
         return {"first": "2025-01", "last": "2026-11", "next": {"month": "2025-02", "expected": "2025-03-02", "available": False}, "parser": {"telegram": 1, "record": 1}, "months": [{"office": "390000", "month": "2025-01", "commit_sha": "abc", "fetched_at": "2026-11-17T03:00:00Z", "rows": 4791, "issues": 186, "empty_days": [], "overlaps": 0, "differ": 0, "license": "CC BY-SA 4.0"}]}
+    if path == "/api/admin/forecast-types/cases":
+        # 事例の照らし合わせ（#494、11/29）: made-up — 1日 × 2つ（1日前は記録と同じ、2日前は記録と違う・訂正の発表）。
+        cand = lambda i, at, kind, un, order, info="発表": {"issueId": i, "kind": kind, "issuedAt": at, "infoType": info, "revisionOf": None, "source": "jma-xml", "unusable": un, "order": order, "max": 16, "min": 8, "weather": "101", "popDay": 30, "pop6": None}
+        c1 = {"target": "2026-11-06", "lead": 1, "explain": {"day": "2026-11-05", "candidates": [cand("d17", "2026-11-05T17:00:00+09:00", "VPFD51", None, 0), cand("d11", "2026-11-05T11:00:00+09:00", "VPFD51", None, 1)], "chosen": {"max": "d17", "min": "d17", "wx": "d17", "pop": "d17"}, "forecast": {"max": 16, "min": 8, "wx": "晴", "pop": 30}},
+              "logged": {"max": 16, "min": 8, "wx": "晴", "pop": 30}, "types": [{"id": "A-min-raised-L1", "matched": True, "bigMiss": True}], "observed": {"max": 13, "min": 9, "rainMm": 4.5}}
+        c2 = {"target": "2026-11-06", "lead": 2, "explain": {"day": "2026-11-04", "candidates": [cand("w11c", "2026-11-04T11:00:00+09:00", "VPFW50", None, 0, "訂正"), cand("x", "2026-11-04T11:00:00+09:00", "VPFW50", "取り消された", None)], "chosen": {"max": "w11c", "min": "w11c", "pop": "w11c"}, "forecast": {"max": 16, "min": 8, "pop": 30}},
+              "logged": {"max": 17, "min": 8, "pop": 30}, "types": [{"id": "B-max-rain-L2-3", "matched": False, "bigMiss": None}], "observed": {"max": 13, "min": 9, "rainMm": 4.5}}
+        return {"from": "2026-11-01", "to": "2026-11-07", "cases": [c1, c2]}
     if path == "/api/admin/forecast-types":
         # 予報が外れやすい型の確かめ（11/24）: made-up — 1回分の記録、型は固定した9つ（答え合わせはまだ）。
         ids = ["A-min-raised-L1", "B-max-rain-L2-3", "B-max-rain-L4-7", "G-rain-summer-cloudy-L2-3", "G-rain-summer-cloudy-L4-7", "E-min-turning-drop-L4-7", "C-max-moved-L2-3", "C-max-moved-L4-6", "W-max-autumn-falling-L1-3"]
@@ -386,6 +400,7 @@ with sync_playwright() as p:
             FAILED_ON_PURPOSE.append(route.request.url)
             return route.fulfill(status=500, content_type="application/json", body=json.dumps({"error": "テスト用の失敗"}))
         u = urlparse(route.request.url)
+        if u.path == "/api/me/photos/thumb": return route.fulfill(status=200, content_type="image/png", body=PNG1)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         route.fulfill(status=200, content_type="application/json", body=json.dumps(with_quality(api(u.path, q))))
     ctx.route("**/api/**", handle)
@@ -1236,6 +1251,16 @@ with sync_playwright() as p:
         check("J2 設定は下に閉じるボタンなし", pg.locator(".msheet .actions button:has-text('閉じる')").count() == 0)
         # 管理者ページ（11/24）：入口は設定のいちばん下に1つ。中は 運用・予報・確認用・ユーザー の切り替え。
         check("J2b 管理者の項目は設定の中に散らばらない（入口の1つだけ）", pg.locator("#set-research").count() == 0 and pg.locator("#set-event").count() == 0 and pg.locator(".msheet.settings button", has_text="データの保守").count() == 0 and pg.locator(".msheet.settings button", has_text="管理者ページ").count() == 1)
+        # 自分の写真（見本、11/28）：一覧と［消す］。押すと何が消えるかを出し、［やめる］で戻る。
+        mp = pg.locator("#set-my-photos")
+        mp.scroll_into_view_if_needed(); calm()
+        check("J2c 自分の写真（写真が残っている人だけ）：3 枚と［消す］", mp.locator(".sp-item").count() == 3 and mp.locator("button", has_text="消す").count() == 3, mp.inner_text()[:200])
+        mp.locator(".sp-item").nth(1).locator("button", has_text="消す").click(); calm()
+        check("J2d 消す前に、消えるもの（写真・縮小画像・天気の記録）と元に戻せないことを出す", "元に戻せません" in mp.inner_text() and "天気の記録" in mp.inner_text() and mp.locator("button.danger, .btn.danger", has_text="消す").count() == 1, mp.inner_text()[:300])
+        layout_ok("J2f", "自分の写真（消す前の確かめ）")
+        if os.environ.get("WN_PSHOT"): pg.screenshot(path=os.environ["WN_PSHOT"])
+        mp.locator("button", has_text="やめる").click(); calm()
+        check("J2e ［やめる］で消さずに戻る", mp.locator(".sp-item").count() == 3 and mp.locator(".sp-confirm").count() == 0)
         pg.locator(".msheet.settings button", has_text="管理者ページ").click(); calm()
         ap = pg.locator(".admin-page-sheet")
         ap.locator(".seg button", has_text="確認用").click(); calm()
@@ -1245,6 +1270,13 @@ with sync_playwright() as p:
         ap.locator(".seg button", has_text="予報").click(); calm()
         settle(lambda: pg.locator(".admin-imports li").count() == 1 and pg.locator(".ad-types li").count() > 0)
         check("J5d 管理者ページの予報：影の運用の記録と型の確かめ（型ごとの期待とこれまで）、型にならなかったもの", "2026-11-23 の発表：判定 56件" in ap.locator("section[aria-labelledby=ad-shadow]").inner_text() and pg.locator(".ad-types li").count() == 9 and pg.locator(".ad-rejected li").count() >= 3, ap.inner_text()[:200])
+        # 事例の照らし合わせ（#494、11/29）：何日前ごとの選んだ値と発表、記録と違う行に印、発表の一覧は畳んで
+        cs = ap.locator("section[aria-labelledby=ad-cases]")
+        settle(lambda: cs.locator(".ad-cases > li").count() == 2)
+        ct = cs.inner_text()
+        check("J5e 事例の照らし合わせ：選んだ発表・記録と同じ／違う・当てはまった型と大外れ", cs.locator(".ad-cases > li").count() == 2 and "選んだ発表：最高・最低・天気・降水：17:00 府県" in ct and "記録と同じ" in ct and "記録と違う" in ct and "A-min-raised-L1（大外れ）" in ct and cs.locator(".ad-case-diff").count() == 1, ct[:400])
+        cs.locator(".ad-cases > li").nth(1).locator("button", has_text="発表を見る").click(); calm()
+        check("J5f 発表を見る：訂正と、取り消された発表を使わない理由", "11:00 週間・訂正（1）" in cs.inner_text() and "使わない：取り消された" in cs.inner_text(), cs.inner_text()[-300:])
         sec = pg.locator("section[aria-labelledby='admin-forecast-import']")
         sec.scroll_into_view_if_needed(); calm()
         check("J5 管理：予報の履歴の取り込み（取り込んだ月と次の月のボタン）", pg.locator(".admin-imports li").count() == 1 and sec.locator("button", has_text="2025-02 を取り込む").count() == 1, sec.inner_text()[:120])
@@ -1260,6 +1292,9 @@ with sync_playwright() as p:
         ms = pg.locator(".admin-page-sheet")
         rb = ms.locator("button", has_text="今すぐ取り直す")
         check("J6 データの保守：注意の行、取り直しは要る段（雨雲）だけ、ほかは「必要ありません」、エラー2件、重なりの疑い", ms.locator(".mt-badge", has_text="注意 1").count() == 1 and rb.count() == 1 and "あと2回" in rb.inner_text() and ms.locator(".mt-fine", has_text="今は取り直す必要はありません").count() == 3 and "2件" in ms.inner_text() and "訂正報" in ms.inner_text() and "表ごとの行数（3表）" in ms.inner_text(), ms.inner_text()[:300])
+        # 全部コピー（11/28）：押すとコピーした／できなかったを出す（中身は単体テスト test/maintenance-copy.test.ts）。
+        ms.locator("button", has_text="全部コピー").click(); calm()
+        check("J6f 全部コピーのボタン：押すと結果を出す", ms.locator("[role=status]", has_text="コピー").count() == 1, ms.inner_text()[:200])
         wk = ms.locator("section[aria-labelledby=mt-weekly]")
         check("J6c 週の点検：最新と履歴を分けて出し、抜けの回数と R2 の実物、今すぐ点検するボタン", "最新：すべて新しい" in wk.inner_text() and "履歴：抜けのある系列 1" in wk.inner_text() and "抜け 2回（1か所）" in wk.inner_text() and "33,576回分" in wk.inner_text() and "20件中 20件そのまま" in wk.inner_text() and wk.locator("button", has_text="今すぐ点検する").count() == 1, wk.inner_text()[:300])
         od = ms.locator("section[aria-labelledby=mt-offsite]")
@@ -1593,6 +1628,10 @@ with sync_playwright() as p:
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         # 雨の見込みは雨・風の仲間に（2026-11-24）。気温の仲間には出ない。
         no_rain_in_temp = pg.locator(".rn-card").count() == 0  # 1日はまとめから（まとめは雨雲レーダーのボタンだけ）
+        # #551（11/29）：まとめの雨の行の横のチップに、レーダーの短い言葉（行は 1 時間ごとの予報だけ）。読み込み中は雨なしと言わない。
+        chip = pg.locator(".dd-sum-row .chip", has_text="雨雲レーダー")
+        settle(lambda: chip.count() == 1 and "読み込み中" not in chip.inner_text(), 15)
+        check("RN00 まとめの雨のチップにレーダーの言葉（雨雲レーダー：…）", chip.count() == 1 and chip.inner_text().startswith("雨雲レーダー：") and "読み込み中" not in chip.inner_text(), chip.inner_text() if chip.count() else "none")
         pg.locator(".item-bar .ib-cat[data-items^='rain']").click(); calm()
         check("RN0a 雨の見込みの札は雨・風の仲間だけ（まとめには出ない）", no_rain_in_temp)
         settle(lambda: pg.locator(".rn-card .rn-say-item").count() == 2 and "読み込み中" not in txt(".rn-card"), 15)
@@ -1710,6 +1749,25 @@ with sync_playwright() as p:
         st = small_text(); check("R6 11px より小さい文字がない（記録）", not st, str(st))
         layout_ok("R7", "記録")
         buttons_ok("R8", "記録", 1)
+        # 今の天気（#553）：研究で選んだものだけ出る。雨を選ぶと強さが 4 段出て、選ぶまで記録できない。
+        # 空の写真（11/28 渡辺さん「厳密に」「画面にも出さない」）：空の写真の研究に同意していない人には出ない（ME は肌感と今の天気だけ）。
+        check("R8b 同意していない研究（空の写真）は記録のシートに出ない", pg.locator(".msheet.report-sheet .seg button", has_text="空の写真").count() == 0 and pg.locator("#sp-add").count() == 0)
+        pg.locator(".msheet.report-sheet .seg button", has_text="今の天気").first.click(); calm()
+        check("R9 今の天気に切り替わる", pg.locator("#ws-now").count() == 1)
+        pg.locator(".msheet.report-sheet .chip", has_text="雨").first.click(); calm()
+        levels = pg.locator(".msheet.report-sheet [aria-label='雨の強さ'] .chip").all_inner_texts()
+        check("R10 雨を選ぶと強さが 4 段", levels == ["ポツポツ", "パラパラ", "ザーザー", "ゴウゴウ"], str(levels))
+        b = pg.locator(".msheet.report-sheet #ws-now ~ .btn.primary, .msheet.report-sheet section[aria-labelledby='ws-now'] .btn.primary").first
+        check("R11 強さを選ぶまで記録できない", b.is_disabled() and "雨の強さ" in b.inner_text(), b.inner_text())
+        pg.locator(".msheet.report-sheet .chip", has_text="ザーザー").first.click(); calm()
+        check("R12 強さを選ぶと記録できる", not b.is_disabled())
+        pg.locator(".msheet.report-sheet .chip", has_text="雪").first.click(); calm()
+        snow = pg.locator(".msheet.report-sheet [aria-label='雪の強さ'] .chip").all_inner_texts()
+        if os.environ.get("WN_WSHOT"): pg.locator(".msheet.report-sheet").last.screenshot(path=os.environ["WN_WSHOT"])
+        check("R12b 雪を選ぶと雪の強さが 4 段（雨の強さは消え、選び直し）", snow == ["チラチラ", "ヒラヒラ", "シンシン", "ゴウゴウ"] and pg.locator(".msheet.report-sheet [aria-label='雨の強さ']").count() == 0 and b.is_disabled(), str(snow))
+        check("R13 一覧に肌感の記録の天気も出る", "肌感の記録から" in txt("section[aria-labelledby='ws-list']"))
+        st = small_text(); check("R14 11px より小さい文字がない（今の天気）", not st, str(st))
+        layout_ok("R15", "今の天気")
         esc()
     step("R", rr)
 
