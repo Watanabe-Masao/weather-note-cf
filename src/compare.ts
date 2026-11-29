@@ -4,14 +4,44 @@ import { addDays, FIRST_DAY } from "../shared/dates";
 
 export type CompareMode = "sameDate" | "sameWeekday" | "yesterday" | "lastWeek" | "nextWeek" | "custom";
 
+/** 比べ方の名前（11/29 渡辺さん：お店でふだん使う言葉に。前は 前年同日・前年同曜日・前日・前週・翌週・カスタム）。 */
 export const COMPARE_MODES: { mode: CompareMode; label: string }[] = [
-  { mode: "sameDate", label: "前年同日" },
-  { mode: "sameWeekday", label: "前年同曜日" },
-  { mode: "yesterday", label: "前日" },
-  { mode: "lastWeek", label: "前週" },
-  { mode: "nextWeek", label: "翌週" },
-  { mode: "custom", label: "カスタム" },
+  { mode: "sameDate", label: "前年の同じ日付" },
+  { mode: "sameWeekday", label: "前年の同じ曜日" },
+  { mode: "yesterday", label: "1日前" },
+  { mode: "lastWeek", label: "1週前の同じ曜日" },
+  { mode: "nextWeek", label: "1週後の同じ曜日" },
+  { mode: "custom", label: "日付を選ぶ" },
 ];
+
+/** 見ている日の呼び方（表の見出し・グラフの列の頭）：今日・明日・昨日、それ以外は「対象日」。 */
+export function dayRole(target: string, today: string): string {
+  if (target === today) return "今日";
+  if (target === addDays(today, 1)) return "明日";
+  if (target === addDays(today, -1)) return "昨日";
+  return "対象日";
+}
+
+/**
+ * 差の 1 文で比べる相手の呼び方（11/29）：今日を基準にするときは「昨日・先週」、ほかの日を基準にするときは
+ * 「1日前・1週前」。前年は「前年」。日付を選んだときは null（文では日付で言う）。
+ */
+export function compareNoun(mode: CompareMode, target: string, today: string): string | null {
+  const now = target === today;
+  switch (mode) {
+    case "sameDate":
+    case "sameWeekday":
+      return "前年";
+    case "yesterday":
+      return now ? "昨日" : "1日前";
+    case "lastWeek":
+      return now ? "先週" : "1週前";
+    case "nextWeek":
+      return now ? "来週" : "1週後";
+    default:
+      return null;
+  }
+}
 
 const DAY_MS = 86_400_000;
 const toTime = (d: string) => Date.parse(d + "T00:00:00Z");
@@ -68,7 +98,7 @@ export function targetBounds(mode: CompareMode, customOffset: number, last: stri
  */
 export function compareGap(compare: string | null, mode: CompareMode, last: string): string | null {
   if (compare == null) return mode === "sameDate" || mode === "sameWeekday" ? "前年に同じ日（2月29日）がありません" : "比較日がありません";
-  if (compare > last) return mode === "nextWeek" ? "翌週の予報がまだありません" : `${+compare.slice(5, 7)}/${+compare.slice(8, 10)}の予報はまだありません`;
+  if (compare > last) return mode === "nextWeek" ? "1週後の予報がまだありません" : `${+compare.slice(5, 7)}/${+compare.slice(8, 10)}の予報はまだありません`;
   if (compare < FIRST_DAY) return "1977年より前の記録はありません";
   return null;
 }

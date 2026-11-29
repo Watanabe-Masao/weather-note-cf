@@ -10,7 +10,7 @@ import { signedDiff } from "../design/format";
 import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { addDays, daysBetween } from "../../shared/dates";
 import { dayTone, weekdayOf } from "../../shared/holidays";
-import { diffDays, matchDate, needsRewindow, stripWindow } from "../compare";
+import { dayRole, diffDays, matchDate, needsRewindow, stripWindow } from "../compare";
 import type { WeatherStore } from "../data/store";
 import { tableSeries } from "../chartMetrics";
 import { dayText, OM_BIAS_NOTE, omValue, SOURCE_TAGS, SOURCE_TEXT, sourceTag } from "../sourceTag";
@@ -53,6 +53,8 @@ interface Props {
   targetExtra?: ReactNode;
   /** Right end of the comparison header (linking and the compare rule: how the comparison day is chosen). */
   compareExtra?: ReactNode;
+  /** 比べ方の選び方（11/29、見本 案 2）：下の表の上の 1 行「比べ方 [前年の同じ日付 ▾]」。 */
+  compareHow?: ReactNode;
 }
 
 const EDGE_DAYS = 3;
@@ -336,6 +338,7 @@ export function CompareBoard({
   onOpenFeel,
   targetExtra,
   compareExtra,
+  compareHow,
 }: Props) {
   const sync = useMemo(() => (view.linked ? new StripSync() : null), [view.linked]);
   // 札（確定・暫定・速報・府県・週間・補完）の説明：ふだんは隠し、ⓘ で表の下に開く（2026-11-23）。
@@ -394,6 +397,7 @@ export function CompareBoard({
         <DateNav
           label={`比較日 ${compareDate?.slice(0, 4) ?? ""}`}
           date={compareDate}
+          yearOf={today}
           canBack={view.linked ? view.target > bounds.min : view.compare > "1977-01-01"}
           canForward={view.linked ? view.target < bounds.max : view.compare < last}
           onStep={(n) => (view.linked ? moveTarget(addDays(view.target, n)) : moveCompare(addDays(view.compare, n)))}
@@ -424,6 +428,8 @@ export function CompareBoard({
         <DateNav
           label={`対象日 ${view.target.slice(0, 4)}`}
           date={view.target}
+          role={dayRole(view.target, today)}
+          yearOf={today}
           canBack={view.target > bounds.min}
           canForward={view.target < bounds.max}
           onStep={(n) => moveTarget(addDays(view.target, n))}
@@ -470,6 +476,12 @@ export function CompareBoard({
 
       {!single && (
       <div className="side side-compare">
+        {compareHow && (
+          <div className="compare-how">
+            <span className="compare-how-label">比べ方</span>
+            {compareHow}
+          </div>
+        )}
         {compareNav}
         {compareGap && (
           <p className="compare-gap" role="status">

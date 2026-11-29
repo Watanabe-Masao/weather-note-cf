@@ -6,13 +6,13 @@
 import type { DataColor } from "../design/tokens";
 import { usualLightOf } from "../light";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { addDays } from "../../shared/dates";
+import { addDays, jstToday } from "../../shared/dates";
 import { dayTone } from "../../shared/holidays";
 import { type ChartMetric, graphSeries } from "../chartMetrics";
 import { barLook, barPath, DATA, lineLook, RADIUS, SHAPE } from "../design/tokens";
 import { Button, Chip, ForecastHatch, GraphReadout, GuideLines, BarSample, InfoNote, LineSample, RangeSample, Segmented } from "./kit";
 import type { WeatherStore } from "../data/store";
-import { dateLabel, digitsOf, monthDay, niceTicks, shortDay, signedDiff, tickLabel } from "../design/format";
+import { dateLabel, digitsOf, niceTicks, shortDay, signedDiff, tickLabel } from "../design/format";
 import { FeelContext } from "./FeelBar";
 import { BetaContext } from "../beta/settings";
 import { baselineOf, useBaselineHistory } from "../beta/useBaseline";
@@ -34,6 +34,38 @@ interface Props {
   onShiftDays?: (days: number) => void;
   /** Switch 日なた ↔ 日かげ (the shared setting). The 肌感 chip cycles 日なた → 日かげ → オフ. */
   onToggleSun?: () => void;
+  /** 見ている日の呼び方（今日・明日・昨日・対象日、11/29）：値の表の列の頭。 */
+  roleOf?: (day: string) => string;
+  /** 差の 1 文で比べる相手（前年・先週・1週前…、日付を選んだときは null）。 */
+  nounOf?: (day: string) => string | null;
+}
+
+/** 差を言う言葉（単位ごと）：気温は高い・低い、雨は多い・少ない（11/29）。 */
+const MORE_LESS: Record<string, [string, string]> = {
+  "℃": ["高い", "低い"],
+  mm: ["多い", "少ない"],
+  cm: ["多い", "少ない"],
+  "%": ["高い", "低い"],
+  "m/s": ["強い", "弱い"],
+  h: ["長い", "短い"],
+  hPa: ["高い", "低い"],
+  km: ["長い", "短い"],
+};
+
+/**
+ * 差の 1 文（11/29 渡辺さんの言葉の案）：値の表のいちばん上の行（気温なら最高）で言う。
+ * 差は表に出す桁に丸めた値どうし。0 なら「どちらも」、片方が無ければ「確認できず」。見ている日が今日より先なら「見込み」。
+ */
+export function diffSentence(label: string, unit: string, a: number | null, b: number | null, digits: number, who: string, future: boolean): string | null {
+  const words = MORE_LESS[unit];
+  if (!words) return null;
+  if (a == null && b == null) return null;
+  if (a == null || b == null) return `${b == null ? `${who}の` : "この日の"}${label}を確認できず、差は出せません`;
+  const ar = Number(a.toFixed(digits));
+  const br = Number(b.toFixed(digits));
+  const d = Number((ar - br).toFixed(digits));
+  if (d === 0) return `${label}はどちらも ${ar.toFixed(digits)}${unit}`;
+  return `${label}は${who}より ${Math.abs(d).toFixed(digits)}${unit} ${d > 0 ? words[0] : words[1]}${future ? "見込み" : ""}`;
 }
 
 /** Data colours from the design tokens. */
@@ -125,7 +157,7 @@ const BUFFER = 4;
 /** Hold this long (ms) without moving to scrub instead of panning. */
 const LONG_PRESS = 280;
 
-export function Chart({ store, station, target, partner, metric, height = 190, onPickDay, onShiftDays, onToggleSun }: Props) {
+export function Chart({ store, station, target, partner, metric, height = 190, onPickDay, onShiftDays, onToggleSun, roleOf, nounOf }: Props) {
   const feel = useContext(FeelContext);
   const beta = useContext(BetaContext);
   const { shown, toggle, reset } = useHidden(metric);
@@ -343,8 +375,18 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
         live={scrub != null}
         unit={metric.unit}
         title={dateLabel(shownDay)}
-        // With one row of dates the comparison's year is said here ('25/11/10), not under the graph.
-        dates={{ b: shownPartner ? (oneDateRow ? shortDay(shownPartner, shownDay) : monthDay(shownPartner)) : undefined }}
+        // 列の頭（11/29）：見ている日は「今日」など、比べる日は曜日つき（年は違う年だけ）。
+        dates={{ a: roleOf?.(shownDay), b: shownPartner ? shortDay(shownPartner, shownDay) : undefined }}
+        lead={(() => {
+          if (!shownPartner) return null;
+          const first = series.find((x) => !x.compare && !x.s.thin && x.s.key !== "feel");
+          if (!first) return null;
+          const a = first.points[shownIndex].v;
+          const b = pick(first.s.key, true).points[shownIndex].v;
+          const who = nounOf?.(shownDay) ?? shortDay(shownPartner, shownDay, { weekday: true });
+          const today = jstToday();
+          return diffSentence(first.s.label, first.s.unit ?? metric.unit, a, b, digitsOf(first.s.unit ?? metric.unit), who, shownDay > today);
+        })()}
         rows={series
           .filter((x) => !x.compare && !x.s.thin)
           .map(({ s, points }) => {
