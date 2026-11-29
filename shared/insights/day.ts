@@ -60,6 +60,7 @@ export function dayFlow(x: DayInput): Insight[] {
       text: back.every(([, d]) => Math.abs(d) < P.flow.same)
         ? `${here}の最高気温は、${back.map(([who]) => who).join("も")}${back.length > 1 ? "も" : "と"}ほぼ同じ${fc ? "見込み" : ""}。`
         : back.map(([who, d], i) => `${i === 0 ? "最高気温は" : ""}${versus(who, d, true, P.flow.same)}${fc ? "見込み" : ""}。`).join(""),
+      head: ((b) => `${here}の最高気温は、${versus(b[0], b[1], true, P.flow.same)}${fc ? "見込み" : ""}。`)([...back].sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0]),
       rows: back.map(([who, d, r, v]) => ({ k: who, v: `${f1(v)}℃`, d: versusHere(-d), fc: r.type === "forecast" })),
     });
 
@@ -75,6 +76,10 @@ export function dayFlow(x: DayInput): Insight[] {
       facts: Object.fromEntries(ahead.flatMap(([, , v], i) => [[`v${i}`, v], [`d${i}`, Math.abs(diff(v, max))]])),
       // 1文に判断は1つ：「明日の最高気温は24℃。今日より4℃高い見込み。」
       text: ahead.map(([who, r, v]) => `${who}の最高気温は${shown(r, v)}℃。${versus(here, diff(v, max), true, P.flow.same)}${r.type === "forecast" ? "見込み" : ""}。`).join(""),
+      head: ((a) => `${a[0]}の最高気温は、${versus(here, diff(a[2], max), true, P.flow.same)}${a[1].type === "forecast" ? "見込み" : ""}。`)(
+        // 見出しは近い日を先に：明日との差があれば明日。ほぼ同じなら、差のいちばん大きい相手（来週）。
+        ahead.find(([, , v]) => Math.abs(diff(v, max)) >= P.flow.same) === ahead[0] ? ahead[0] : [...ahead].sort((p, q) => Math.abs(diff(q[2], max)) - Math.abs(diff(p[2], max)))[0],
+      ),
       rows: ahead.map(([who, r, v]) => ({ k: who, v: `${f1(v)}℃`, d: versusHere(diff(v, max)), fc: r.type === "forecast" })),
     });
 

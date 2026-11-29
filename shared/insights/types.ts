@@ -25,6 +25,8 @@ export interface Insight {
    * 文ではなく「何と比べて／どうか」の組。文（text）と同じ事実を、同じ数字で言う。
    */
   rows?: Brief[];
+  /** 見出しの形（11/30）：先頭の1文に選ばれたときに出す、その候補の中でいちばん目立つ比べ1つ。無ければ text。 */
+  head?: string;
 }
 
 export interface Brief {

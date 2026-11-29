@@ -38,7 +38,7 @@ export function InsightList({
   const say = (text: string) => (reworded && !rule ? (ai!.get(text) ?? text) : text);
   return (
     <div className={`insight ${className}`} aria-label={label}>
-      {picked.lead && <p className="insight-lead">{say(picked.lead.text)}</p>}
+      {picked.lead && <p className="insight-lead">{leadOnly && picked.lead.head ? picked.lead.head : say(picked.lead.text)}</p>}
       {!leadOnly && picked.sections.length > 0 && (
         <dl className="insight-sections">
           {picked.sections.map((s) => (

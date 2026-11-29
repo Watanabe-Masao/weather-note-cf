@@ -174,7 +174,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
     if (!where) return [];
     const items = picked.sections.flatMap((sec) => sec.items.filter((i) => whereOf(i.kind) === where));
     if (where !== "temp") return items.length ? [{ head: null, rows: items.flatMap(rowsOf), inline: true }] : [];
-    const tomorrow = items.find((i) => i.kind === "day.flowAhead")?.rows?.[0];
+    const tomorrow = shownAll.find((x) => x.i.kind === "day.flowAhead")?.i.rows?.[0];
     const own = items.flatMap((i) => (i.rows ?? []).filter((r) => r.own));
     const list: Brief[] = [
       ...(row && max != null ? [{ k: `${hereName}の最高気温`, v: `${dayFigure(row, "max", max)}℃`, fc: row.type === "forecast" }] : []),
