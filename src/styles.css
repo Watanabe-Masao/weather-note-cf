@@ -6246,3 +6246,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .sum-cmp-lines small { color: var(--ink-tertiary); font-size: var(--size-xs); }
 .sum-cmp-raw { font-size: var(--size-xs); color: var(--ink-secondary); }
 .sum-cmp-raw pre { margin: var(--space-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+
+/* 発表と実績の結論の文（InsightList、11/30）：ページの先頭。下の「この日の予報の変化」と間を取る。 */
+.fh-say { margin-bottom: var(--space-4); }

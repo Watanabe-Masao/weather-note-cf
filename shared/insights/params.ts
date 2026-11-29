@@ -20,6 +20,8 @@ export const P = {
   month: { rank: 3, step: 3, slope: 1, r2: 0.3, off: 2, minDays: 20, aheadDays: 7, w: 1.1 },
   /** 比較：雨の有無が違う（1mm）、日照が 4時間以上違う、週の向きは7日のうち5日以上そろう。 */
   pair: { rain: 1, sun: 4, week: 5, weekW: 0.9 },
+  /** 発表と実績：1℃ 未満の差は「ほぼ予報どおり」。今日の「ここまでの実績」は 15時から（朝のうちは最高がまだ出ていない）。 */
+  issue: { hit: 1, soFarFrom: 15 },
   /** 出す境目：これ未満の候補は出さない（must は別）。 */
   show: 0.5,
 } as const;

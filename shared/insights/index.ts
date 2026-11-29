@@ -5,6 +5,7 @@ import type { DayInput, Insight } from "./types";
 /** 1日の候補すべて（選ぶ前）。 */
 export const dayInsights = (x: DayInput): Insight[] => [...dayOwn(x), ...dayFlow(x), ...dayMonth(x)];
 export { pairInsights } from "./pair";
+export { issueInsights, type IssueInput, type IssueSlot } from "./issue";
 export { pick, sectionLabel } from "./pick";
 export { P } from "./params";
 export type { DayInput, Insight, PairInput, Picked, Section, Sky } from "./types";

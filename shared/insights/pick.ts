@@ -4,18 +4,21 @@ import type { Insight, Picked, Section } from "./types";
 
 const DAY_ORDER: Section[] = ["back", "ahead", "month", "day"];
 const PAIR_ORDER: Section[] = ["premise", "other", "week"];
+const ISSUE_ORDER: Section[] = ["issue"];
 
-export function pick(all: Insight[], kind: "day" | "pair"): Picked {
+export function pick(all: Insight[], kind: "day" | "pair" | "issue"): Picked {
   const shown = all.filter((i) => i.must || i.score >= P.show);
   let lead: Insight | null;
   if (kind === "pair") lead = shown.find((i) => i.kind === "pair.sky") ?? null;
+  // 発表と実績：その日の種類の結論（当たったか／ここまでの実績／どう動いてきたか）が先頭。
+  else if (kind === "issue") lead = shown.find((i) => i.section === "day") ?? null;
   else {
     // 台風・強風は先頭。ほかは点数のいちばん高い1つ（同点は先に作った物）。
     lead = shown.find((i) => i.kind === "day.typhoon") ?? shown.find((i) => i.kind === "day.wind") ?? null;
     // その日のことを優先する：先の日との比べ（明日・来週・この先・次の日の朝）は先頭にしない（渡辺さん 11/29）。
     if (!lead) for (const i of shown) if (i.section !== "ahead" && (!lead || i.score > lead.score)) lead = i;
   }
-  const order = kind === "pair" ? PAIR_ORDER : DAY_ORDER;
+  const order = kind === "pair" ? PAIR_ORDER : kind === "issue" ? ISSUE_ORDER : DAY_ORDER;
   const sections = order
     .map((section) => ({ section, items: shown.filter((i) => i !== lead && i.section === section).sort((p, q) => Number(!!q.must) - Number(!!p.must) || q.score - p.score) }))
     .filter((s) => s.items.length > 0);
@@ -32,5 +35,6 @@ export function sectionLabel(section: Section, today: boolean): string {
     case "premise": return "比べる条件";
     case "other": return "ほかの違い";
     case "week": return "週で見ると";
+    case "issue": return "発表を通して見ると";
   }
 }

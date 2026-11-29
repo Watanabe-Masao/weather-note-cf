@@ -8,11 +8,13 @@
 
 import { type ReactNode, useMemo, useState } from "react";
 import { addDays } from "../../../shared/dates";
-import { ForecastHistory as Model, issueLabel, oneSource } from "../../../shared/forecastHistoryModel";
+import { ForecastHistory as Model, hourOf, issueLabel, leadLabel, oneSource, type Slot } from "../../../shared/forecastHistoryModel";
+import { type IssueInput, issueInsights, type IssueSlot, pick } from "../../../shared/insights";
+import { InsightList } from "../InsightList";
 import type { WeatherStore } from "../../data/store";
 import { Chip } from "../kit";
 import { DayWeatherIcon } from "../WeatherIcon";
-import { actualOf } from "./actual";
+import { actualOf, rangedTemps } from "./actual";
 import { DayRows } from "./DayRows";
 import { SplitHeader } from "./SplitHeader";
 import { StepChart } from "./StepChart";
@@ -20,7 +22,7 @@ import { Sources } from "./Sources";
 import { IssueWeekSheet } from "./IssueWeek";
 import { pickIssue, usePickedIssue } from "../../data/forecastPick";
 import { historyCache, useForecastHistory } from "../../data/historyCache";
-import { comparablePairs, shownChanges } from "../../../shared/forecastChanges";
+import { comparablePairs, dayChanges, shownChanges } from "../../../shared/forecastChanges";
 import { ChangeList } from "./ChangeList";
 import { PointPicker } from "./PointPicker";
 import { corrected, latestAt, pointLabel } from "../../../shared/forecastPoint";
@@ -35,6 +37,10 @@ export const loadForecastHistory = (station: string, date: string) => historyCac
 
 /** 時点が対象日の中なら、その時刻（切り上げ。17:30 なら 18）。前の日までなら 0：雨の量（参考）は、時点より後の時間だけ比べる。 */
 export const fromHourOf = (day: string, iso: string) => (iso.slice(0, 10) === day ? Math.min(24, Math.ceil(Number(iso.slice(11, 13)) + Number(iso.slice(14, 16)) / 60)) : 0);
+
+/** 発表の値（数字だけ）を、結論の文の材料に（shared/insights/issue.ts）。 */
+const valueOf = (v: { s: string; v?: number | string } | null | undefined) => (v && v.s === "value" && Number.isFinite(Number(v.v)) ? Number(v.v) : null);
+const issueSlot = (s: Slot): IssueSlot => ({ word: `${leadLabel(s.lead)}${hourOf(s.at)}時`, kind: s.kind, max: valueOf(s.values?.max), min: valueOf(s.values?.min) });
 
 const hm = (ms: number) => new Date(ms + 9 * 3_600_000).toISOString().slice(11, 16);
 
@@ -111,8 +117,27 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
     if (k) pickByHand(k);
   };
 
+  // 結論の文（11/30、提案書 14.3）：選んでいる発表（なぞっている間の発表ではなく、離して選んだ発表）と実績。
+  const today = jstNow().slice(0, 10);
+  const when: IssueInput["when"] = date < today ? "past" : date === today ? "today" : "ahead";
+  const temps = (a?.hours ?? []).filter((x) => x.temp != null);
+  const all2 = dayChanges(all);
+  const say = pick(
+    issueInsights({
+      when,
+      slots: slots.filter((s) => s.state === "ok" && s.values).map(issueSlot),
+      focus: rainSlot ? issueSlot(rainSlot) : null,
+      actual: when === "past" && rainSlot ? rangedTemps(rainSlot.kind, a, aPrev) : null,
+      actualMaxOf: when === "past" ? { VPFD51: rangedTemps("VPFD51", a, aPrev).max, VPFW50: a?.max ?? null } : {},
+      soFar: when === "today" && temps.length ? { upTo: Math.max(...temps.map((x) => x.h)), max: Math.max(...temps.map((x) => x.temp!)) } : null,
+      changes: { temp: all2.filter((c) => /^(max|min)/.test(c.kind)).length, rain: all2.filter((c) => /^(rain|pop)/.test(c.kind)).length, pairs },
+    }),
+    "issue",
+  );
+
   return (
     <div className="fh">
+      <InsightList picked={say} today={when === "today"} className="fh-say" label="発表と実績のまとめ" />
       <ChangeList changes={changes} pairs={pairs} onPick={pickByHand} />
       <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} />
       {pointEmpty && <p className="fh-note">この時点の発表を確かめられません（保存している記録に、この時刻までの発表がない）。</p>}
@@ -124,11 +149,11 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
       )}
       {/* 雨の量（参考、11/29）：選んだ発表・時点までに受け取った Open-Meteo の雨の量と、実績。気象庁の発表に無い値なので、
           発表と実績の表のあとに「参考」として添える。今日と過ぎた日だけ（先の日は実績が無い）。なぞっている間は変えない。 */}
-      {date <= jstNow().slice(0, 10) && rainSlot && (
+      {date <= today && rainSlot && (
         <RainAsOfCard
           station={station}
           date={date}
-          today={jstNow().slice(0, 10)}
+          today={today}
           rows={hours?.state === "ready" ? hours.rows : null}
           kind={hours?.state === "ready" ? hours.kind : null}
           cutoff={point ?? rainSlot.at}
