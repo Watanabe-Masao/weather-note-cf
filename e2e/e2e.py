@@ -1613,6 +1613,10 @@ with sync_playwright() as p:
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         # 雨の見込みは雨・風の仲間に（2026-11-24）。気温の仲間には出ない。
         no_rain_in_temp = pg.locator(".rn-card").count() == 0  # 1日はまとめから（まとめは雨雲レーダーのボタンだけ）
+        # #551（11/29）：まとめの雨の行の横のチップに、レーダーの短い言葉（行は 1 時間ごとの予報だけ）。読み込み中は雨なしと言わない。
+        chip = pg.locator(".dd-sum-row .chip", has_text="雨雲レーダー")
+        settle(lambda: chip.count() == 1 and "読み込み中" not in chip.inner_text(), 15)
+        check("RN00 まとめの雨のチップにレーダーの言葉（雨雲レーダー：…）", chip.count() == 1 and chip.inner_text().startswith("雨雲レーダー：") and "読み込み中" not in chip.inner_text(), chip.inner_text() if chip.count() else "none")
         pg.locator(".item-bar .ib-cat[data-items^='rain']").click(); calm()
         check("RN0a 雨の見込みの札は雨・風の仲間だけ（まとめには出ない）", no_rain_in_temp)
         settle(lambda: pg.locator(".rn-card .rn-say-item").count() == 2 and "読み込み中" not in txt(".rn-card"), 15)

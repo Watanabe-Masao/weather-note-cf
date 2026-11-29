@@ -40,7 +40,7 @@ import { addDays } from "../../shared/dates";
 import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
 import { WxChart } from "./WxChart";
 import { RainNowBoard } from "./rainNow/RainNowBoard";
-import { RainNowCard } from "./rainNow/RainNowCard";
+import { RadarChip, RainNowCard } from "./rainNow/RainNowCard";
 import { ForecastHistoryPanel } from "./forecastHistory/ForecastHistory";
 import { RainWindHistory } from "./forecastHistory/RainWindHistory";
 import { useForecastHistory } from "../data/historyCache";
@@ -258,11 +258,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
                 <span className="dd-sum-text">{l.text}</span>
                 <Glyph name="next" />
               </Button>
-              {l.label === "雨" && date === today && (
-                <Chip size="sm" onClick={() => setRainOpen(true)}>
-                  雨雲レーダー
-                </Chip>
-              )}
+              {l.label === "雨" && date === today && <RadarChip station={station} onOpen={() => setRainOpen(true)} />}
             </div>
           ))}
         </div>

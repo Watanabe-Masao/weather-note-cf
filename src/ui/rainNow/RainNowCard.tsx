@@ -4,9 +4,26 @@
 // （その日の雨と取り違えないように）。
 import { useMemo } from "react";
 import { rainPlace } from "../../../shared/rainNow";
-import { Button, SectionHead } from "../kit";
+import { Button, Chip, SectionHead } from "../kit";
 import { aheadItems } from "./RainNowBoard";
-import { useLevels, useRainNow } from "./rainNowData";
+import { radarBrief, useLevels, useRainNow } from "./rainNowData";
+
+/**
+ * まとめの雨の行の横のチップ（#551、11/29）：「雨雲レーダー：あす 0:00ごろ雨」。行（1 時間ごとの予報）とは出どころを分け、
+ * レーダーの言葉はここだけで言う。押すと今と同じく雨の見込みのシート（地図）。
+ */
+export function RadarChip({ station, onOpen }: { station: string; onOpen: () => void }) {
+  const [loaded] = useRainNow(station);
+  const data = loaded.s === "ok" ? loaded.data : null;
+  const all = useMemo(() => (data ? [...data.frames.filter((f) => f.kind !== "hourly"), ...data.hours] : []), [data]);
+  const levels = useLevels(station, all);
+  const text = !rainPlace(station) ? null : loaded.s === "loading" ? "読み込み中" : loaded.s === "failed" ? "取れず" : radarBrief(loaded.data.now, loaded.data.frames, loaded.data.hours, levels);
+  return (
+    <Chip size="sm" onClick={onOpen}>
+      {text ? `雨雲レーダー：${text}` : "雨雲レーダー"}
+    </Chip>
+  );
+}
 
 export function RainNowCard({ station, onOpen }: { station: string; onOpen: () => void }) {
   const [loaded] = useRainNow(station);
