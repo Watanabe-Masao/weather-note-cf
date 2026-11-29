@@ -9,6 +9,7 @@ import { skyAt } from "../../../shared/sky";
 import { type SceneInput, skyKindOf, skyRgb, skyWeatherFrom } from "../../../shared/skyScene";
 import { directAtCloud, dipDeg, lumY, skyIrradiance, underCloud } from "./cloud";
 import { HILLAIRE_PARAMS, HillaireSky } from "./hillaire";
+import { CAMERA, angleDeg, azAltOf, dirOf, perspectiveDirs } from "./persp";
 import { SPECTRAL_CMF, SPECTRAL_GROUPS, SPECTRAL_STEP_NM } from "./hillaire_spectral";
 
 type View = { id: string; diff: number | null; az: number; alt: number };
@@ -380,6 +381,138 @@ function drawWeather() {
   }
 }
 
+/** 透視図のための計算（main で設定）：視線の並び → 15 波長の輝度（線形 sRGB、cd/m²）と、3 波長（680・550・440 nm）の放射輝度 */
+// 視線は横 w × 縦 h で渡す（1 行に並べると、表の幅の上限（多くは 16384）を超えて 0 になる）
+let perspEval: { spec: (d: Float32Array, w: number, h: number, sun: [number, number, number]) => Float32Array; hil: (d: Float32Array, w: number, h: number, sun: [number, number, number]) => Float32Array; f0: number } | null = null;
+let perspState = { k: 0, az: 0, alt: 10 };
+const PW = 240;
+const PH = Math.round((PW * Math.tan((CAMERA.vfov / 2) * Math.PI / 180)) / Math.tan((CAMERA.hfov / 2) * Math.PI / 180));
+function drawPersp() {
+  const host = document.querySelector("#perspbody");
+  const cases = lastCases;
+  if (!host || !cases || !perspEval) return;
+  const r = lastResults[perspState.k];
+  if (!r) return;
+  const [az0, az1, azStep] = cases.panorama.az;
+  const [alt0, alt1, altStep] = cases.panorama.alt;
+  const w = Math.round((az1 - az0) / azStep);
+  const h = Math.round((alt1 - alt0) / altStep) + 1;
+  const sun = dir(r.c.sunAz, r.c.sunAlt);
+  const e = adapted(r.eScene, E_FIXED);
+  const ringHit = (a: number[], b: number[], c: number[]) => {
+    const x = angleDeg(a, sun);
+    const y = angleDeg(b, sun);
+    const z = angleDeg(c, sun);
+    return RINGS.some((d) => (x < d) !== (y < d) || (x < d) !== (z < d));
+  };
+  // 帯（クリックで向きを変える）。透視図の枠を帯の上に描く（四角い画面が帯ではゆがんだ形になる）
+  const band = document.createElement("canvas");
+  band.width = w;
+  band.height = h;
+  band.style.cursor = "crosshair";
+  const g = band.getContext("2d")!;
+  const img = g.createImageData(w, h);
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const c = tone(Array.from(r.specPano.subarray((j * w + i) * 3, (j * w + i) * 3 + 3)), e);
+      const k = ((h - 1 - j) * w + i) * 4;
+      img.data.set([c[0], c[1], c[2], 255], k);
+    }
+  g.putImageData(img, 0, 0);
+  const toBand = (d: number[]) => {
+    const [a, l] = azAltOf(d);
+    return [((a - az0 + 360) % 360) / azStep, h - 1 - (l - alt0) / altStep];
+  };
+  const edge = perspectiveDirs(perspState.az, perspState.alt, 48, 64);
+  g.fillStyle = "#ffd54a";
+  for (let j = 0; j < 64; j++)
+    for (let i = 0; i < 48; i++) {
+      if (i !== 0 && i !== 47 && j !== 0 && j !== 63) continue;
+      const [x, y] = toBand(Array.from(edge.subarray((j * 48 + i) * 3, (j * 48 + i) * 3 + 3)));
+      if (y >= 0 && y < h) g.fillRect(Math.round(x), Math.round(y), 2, 2);
+    }
+  const [cx, cy] = toBand(dirOf(perspState.az, perspState.alt));
+  g.strokeStyle = "#fff";
+  g.strokeRect(Math.round(cx) - 3, Math.round(cy) - 3, 7, 7);
+  const sx = ((r.c.sunAz - az0) / (az1 - az0)) * w;
+  g.fillStyle = "#fff";
+  g.fillRect(Math.round(sx), h - 6, 1, 6);
+  // 透視図（画素ごとの 3D の視線で計算し直す）
+  const pd = perspectiveDirs(perspState.az, perspState.alt, PW, PH);
+  const t0 = performance.now();
+  const lum = perspEval.spec(pd, PW, PH, sun);
+  const ms = performance.now() - t0;
+  const pc = document.createElement("canvas");
+  pc.width = PW;
+  pc.height = PH;
+  pc.style.cursor = "crosshair";
+  const pg = pc.getContext("2d")!;
+  const pimg = pg.createImageData(PW, PH);
+  const at = (i: number, j: number) => Array.from(pd.subarray((j * PW + i) * 3, (j * PW + i) * 3 + 3));
+  for (let j = 0; j < PH; j++)
+    for (let i = 0; i < PW; i++) {
+      const d = at(i, j);
+      let c = d[2] < 0 ? [24, 22, 20] : tone(Array.from(lum.subarray((j * PW + i) * 3, (j * PW + i) * 3 + 3)), e);
+      if (i > 0 && j > 0 && ringHit(d, at(i - 1, j), at(i, j - 1)) && (i + j) % 3 !== 0) c = [255, 213, 74];
+      if (j > 0 && (d[2] < 0) !== (at(i, j - 1)[2] < 0)) c = [255, 255, 255];
+      pimg.data.set([c[0], c[1], c[2], 255], (j * PW + i) * 4);
+    }
+  pg.putImageData(pimg, 0, 0);
+  const out = document.createElement("div");
+  out.className = "ex";
+  out.id = "perspread";
+  const readout = (d: number[], bandPix: [number, number] | null, where: string) => {
+    const [a, l] = azAltOf(d);
+    const one = new Float32Array(d);
+    const y = lumY(perspEval!.spec(one, 1, 1, sun));
+    const l550 = perspEval!.hil(one, 1, 1, sun)[1] / perspEval!.f0;
+    let bandTxt = "（帯の外：帯は高さ −2〜60°）";
+    if (bandPix) {
+      const [bi, bj] = bandPix;
+      const by = lumY(r.specPano.subarray((bj * w + bi) * 3, (bj * w + bi) * 3 + 3));
+      const b550 = r.hilPano[(bj * w + bi) * 3 + 1] / perspEval!.f0;
+      const bd = dirOf(az0 + bi * azStep, alt0 + bj * altStep);
+      bandTxt = `帯のいちばん近い画素（方位 ${(az0 + bi * azStep).toFixed(1)}°・高さ ${(alt0 + bj * altStep).toFixed(1)}°、視線との角 ${angleDeg(bd, d).toFixed(2)}°）：Y ${by.toPrecision(4)} cd/m²・550 nm ${(b550 * 1e6).toPrecision(4)}（計算し直した値との比 ${(by / y).toFixed(3)}・${(b550 / l550).toFixed(3)}）`;
+    }
+    out.innerHTML = `<b>${where}</b>：方位 ${a.toFixed(1)}°・高さ ${l.toFixed(1)}°・太陽からの角 ${angleDeg(d, sun).toFixed(1)}°（3D）。この視線で計算し直した値：輝度 Y ${y.toPrecision(4)} cd/m²、550 nm の放射輝度 ${(l550 * 1e6).toPrecision(4)}（L/F₀、10⁻⁶ sr⁻¹）。<br>${bandTxt}。<br>帯の上では、この高さの方位 1° は実際の角 ${Math.cos(l * Math.PI / 180).toFixed(3)}°。`;
+  };
+  const bandPixOf = (d: number[]): [number, number] | null => {
+    const [a, l] = azAltOf(d);
+    const bj = Math.round((l - alt0) / altStep);
+    if (bj < 0 || bj >= h) return null;
+    return [Math.round(((a - az0 + 360) % 360) / azStep) % w, bj];
+  };
+  band.onclick = (ev) => {
+    const rc = band.getBoundingClientRect();
+    const i = ((ev.clientX - rc.left) / rc.width) * w;
+    const j = h - 1 - ((ev.clientY - rc.top) / rc.height) * h;
+    perspState = { ...perspState, az: az0 + i * azStep, alt: Math.max(-2, Math.min(85, alt0 + j * altStep)) };
+    drawPersp();
+  };
+  pc.onclick = (ev) => {
+    const rc = pc.getBoundingClientRect();
+    const i = Math.min(PW - 1, Math.floor(((ev.clientX - rc.left) / rc.width) * PW));
+    const j = Math.min(PH - 1, Math.floor(((ev.clientY - rc.top) / rc.height) * PH));
+    const d = at(i, j);
+    readout(d, bandPixOf(d), "透視図でタップした点");
+  };
+  host.textContent = "";
+  const f1 = document.createElement("figure");
+  const t1 = document.createElement("div");
+  t1.className = "ticks";
+  t1.innerHTML = ["北", "東", "南", "西", "北"].map((t, k) => `<span style="left:${k * 25}%">${t}</span>`).join("");
+  const c1 = document.createElement("figcaption");
+  c1.textContent = `β2（Hillaire 15 波長）の帯・一部だけ慣れる露出。黄色の点線は透視図の枠（四角い画面が帯の上ではこう広がる）、白い四角は透視図の中心。帯をタップすると透視図がその方向を向く。`;
+  f1.append(band, t1, c1);
+  const f2 = document.createElement("figure");
+  f2.style.maxWidth = "360px";
+  const c2 = document.createElement("figcaption");
+  c2.textContent = `透視図：iPhone の広角（1×）を縦に持った画角（横 ${CAMERA.hfov}°・縦 ${CAMERA.vfov}°、回転なし）。画素ごとの 3D の視線で計算し直したもの（${PW}×${PH}、${ms.toFixed(0)} ms）。黄色は太陽から 20・40・60・90° の輪、白い線は地平線。タップした点の値を下に出す。`;
+  f2.append(pc, c2);
+  host.append(f1, f2, out);
+  readout(dirOf(perspState.az, perspState.alt), bandPixOf(dirOf(perspState.az, perspState.alt)), "透視図の中心");
+}
+
 function drawTable(results: Result[], ref: Ref) {
   const host = $("#table");
   host.textContent = "";
@@ -567,6 +700,34 @@ async function main() {
     `視線 ${info.viewsMs.join("/")} ms・帯（${w}×${h}）${info.panoMs.join("/")} ms・OpenGL との最大の差 ${info.worstRelDiff < 1e-4 ? "0.01% 未満" : (info.worstRelDiff * 100).toFixed(2) + "%"}（輝度 1 cd/m² 超の視線）。Hillaire：表を作る ${info.hillaire.lutMs} ms・帯 ${info.hillaire.panoMs.join("/")} ms（視線あたり ${info.hillaire.steps} 段・多重散乱の表 ${info.hillaire.msSize}×${info.hillaire.msSize}）。Hillaire 15 波長：表を作る ${info.hillaire.spectralLutMs} ms（5 組）・帯 ${info.hillaire.spectralPanoMs.join("/")} ms`;
   lastResults = results;
   lastCases = cases;
+  {
+    const toLumOne = toLum;
+    const hM = cases.observerHeightM;
+    perspEval = {
+      spec: (d, w, h, sun) => toLumOne(spec.map((x) => x.evaluate(d, w, h, hM, sun).rad), w * h),
+      hil: (d, w, h, sun) => hil.evaluate(d, w, h, hM, sun).rad,
+      f0: HILLAIRE_PARAMS.solarIrradiance[1] * sunScale,
+    };
+    const box = document.querySelector("#persp") as HTMLElement | null;
+    const sel = document.querySelector("#perspcase") as HTMLSelectElement | null;
+    if (box && sel) {
+      box.hidden = false;
+      sel.innerHTML = results.map((r, k) => `<option value="${k}">${r.c.id}（太陽 ${r.c.sunAlt.toFixed(1)}°）</option>`).join("");
+      const reset = () => {
+        const r = results[perspState.k];
+        perspState = { ...perspState, az: (r.c.sunAz + 180) % 360, alt: 10 };
+      };
+      sel.onchange = () => {
+        perspState.k = Number(sel.value);
+        reset();
+        drawPersp();
+      };
+      perspState.k = results.length - 1;
+      sel.value = String(perspState.k);
+      reset();
+      drawPersp();
+    }
+  }
   const wxBox = document.querySelector("#wx") as HTMLElement | null;
   if (wxBox) {
     wxBox.hidden = false;

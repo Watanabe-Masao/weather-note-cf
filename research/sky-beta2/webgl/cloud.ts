@@ -1,9 +1,10 @@
 // 雲の光の収支（tools/cloud_model.py と同じ式の TypeScript 版。11/29、#537）。比較ページで、晴天の帯（Hillaire 15 波長、線形 sRGB の cd/m²）に
 // 一様な 1 枚の雲（光学的厚さ τ、高さ hc km）を重ねる。説明と確かめは cloud_model.py（`python3 -I research/sky-beta2/tools/cloud_model.py`）。
 // - 雲を通り抜けた晴天の光：e^(−τ / sin 高さ) × 晴天
-// - 全透過率：直射は入射角による δ-Eddington、空の光は拡散入射の 2 流近似（11/29、DISORT との照合で入射角を入れた）
+// - 全透過率：DISORT の表（cloud_table.ts、11/29。直射は太陽の高さで引き、空の光は表を角度で積分した拡散入射の値）。g が 0.85 以外は δ-Eddington
 // - 雲が散らした光：直射（雲の高さから太陽へ大気を積分した透過。太陽が地平線の下でも雲の高さから見えれば雲の底を下から照らす）と、
 //   空の光（地表の天空照度で代用）を、届いた光ごとに「散乱で抜けた分」だけ数える。τ → 0 で晴天に戻る。分布は CIE 標準曇天空。
+import { CLOUD_EL, CLOUD_T, CLOUD_TAU } from "./cloud_table";
 import { SPECTRAL_CMF, SPECTRAL_GROUPS, SPECTRAL_STEP_NM } from "./hillaire_spectral";
 
 const R0 = 6360;
@@ -78,9 +79,51 @@ export function tTotalDir(tau: number, mu0: number, g = 0.85): number {
   return 1 - (g1 * ts + (g3 - g1 * mu) * (1 - Math.exp(-ts / mu))) / (1 + g1 * ts);
 }
 
+// DISORT の全透過率表（11/29、cloud_model.py の t_dir_table・t_diff_table と同じ補間）
+const LT = CLOUD_TAU.map(Math.log);
+const K2 = 0.75 * (1 - 0.85);
+function interpEl(row: number[], el: number): number {
+  const e = Math.min(Math.max(el, CLOUD_EL[0]), CLOUD_EL[CLOUD_EL.length - 1]);
+  let j = 0;
+  while (j < CLOUD_EL.length - 2 && CLOUD_EL[j + 1] <= e) j++;
+  const b = (e - CLOUD_EL[j]) / (CLOUD_EL[j + 1] - CLOUD_EL[j]);
+  return row[j] * (1 - b) + row[j + 1] * b;
+}
+function interpTau(tau: number, at: (i: number) => number): number {
+  if (tau <= 0) return 1;
+  const x = Math.log(tau);
+  const n = LT.length;
+  if (x <= LT[0]) return 1 + (at(0) - 1) * (tau / CLOUD_TAU[0]);
+  if (x >= LT[n - 1]) return (at(n - 1) * (1 + K2 * CLOUD_TAU[n - 1])) / (1 + K2 * tau);
+  let i = 0;
+  while (i < n - 2 && LT[i + 1] <= x) i++;
+  const a = (x - LT[i]) / (LT[i + 1] - LT[i]);
+  return at(i) * (1 - a) + at(i + 1) * a;
+}
+/** 直射を太陽の高さ el で入れたときの全透過率（DISORT の表。2° より下は 2° の値）。 */
+export const tDirTable = (tau: number, el: number) => interpTau(tau, (i) => interpEl(CLOUD_T[i], el));
+const DIFF_E: number[] = [];
+const DIFF_W: number[] = [];
+for (let e = 0.125; e < 90; e += 0.25) {
+  DIFF_E.push(e);
+  DIFF_W.push(Math.sin((e * Math.PI) / 180) * Math.cos((e * Math.PI) / 180) * ((0.25 * Math.PI) / 180) * 2);
+}
+const TDIF = CLOUD_T.map((row) => DIFF_E.reduce((s, e, k) => s + interpEl(row, e) * DIFF_W[k], 0));
+/** 拡散入射（空の光）の全透過率と、そのうち散乱せずに抜ける分。 */
+export function tDiffTable(tau: number): [number, number] {
+  const direct = DIFF_E.reduce((s, e, k) => s + Math.exp(-tau / Math.sin((e * Math.PI) / 180)) * DIFF_W[k], 0);
+  return [interpTau(tau, (i) => TDIF[i]), tau <= 0 ? 1 : direct];
+}
+
 /** 届いた光ごとの、雲が散らして下へ送る割合：直射・上から、直射・底を下から、空の光。 */
 export function scatteredParts(tau: number, sunAlt: number, visible: boolean, g = 0.85): [number, number, number] {
   const mu0 = Math.sin((sunAlt * Math.PI) / 180);
+  if (Math.abs(g - 0.85) < 1e-9) {
+    const top = mu0 > 0 ? Math.max(tDirTable(tau, sunAlt) - Math.exp(-tau / mu0), 0) : 0;
+    const base = mu0 <= 0 && visible ? 1 - tDirTable(tau, -sunAlt) : 0;
+    const [tot, direct] = tDiffTable(tau);
+    return [top, base, Math.max(tot - direct, 0)];
+  }
   const top = mu0 > 0 ? Math.max(tTotalDir(tau, mu0, g) - Math.exp(-tau / mu0), 0) : 0;
   const base = mu0 <= 0 && visible ? 1 - tTotalDir(tau, -mu0, g) : 0;
   const sky = Math.max(tTotal(tau, g) - Math.exp(-1.66 * tau), 0);

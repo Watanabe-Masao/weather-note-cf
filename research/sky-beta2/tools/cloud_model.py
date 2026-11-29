@@ -59,9 +59,82 @@ def t_total_dir(tau, mu0, g=0.85):
     return 1.0 - R
 
 
+# DISORT の全透過率表（11/29、Linux で作成。check/cloud-transmission-disort.csv）。HG g 0.85、単散乱アルベド 1、黒い地面。
+_TAB = None
+
+
+def _table():
+    global _TAB
+    if _TAB is None:
+        import csv, os
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "check", "cloud-transmission-disort.csv")
+        rows = list(csv.DictReader(l for l in open(p) if not l.startswith("#")))
+        taus = sorted({float(r["tau"]) for r in rows})
+        els = sorted({float(r["solar_elevation_deg"]) for r in rows})
+        T = np.zeros((len(taus), len(els)))
+        ti = {t: i for i, t in enumerate(taus)}
+        ei = {e: j for j, e in enumerate(els)}
+        for r in rows:
+            T[ti[float(r["tau"])], ei[float(r["solar_elevation_deg"])]] = float(r["total_transmittance"])
+        # 拡散入射（空の光）の全透過率と、散乱せずに抜ける分：2∫T(μ)μ dμ・2∫e^(−τ/μ)μ dμ（高さ 0〜90° を 0.25° 刻み、2° より下は 2° の値）
+        e = np.arange(0.125, 90, 0.25)
+        w = np.sin(np.radians(e)) * np.cos(np.radians(e)) * np.radians(0.25) * 2
+        Tdif = np.array([np.sum(np.interp(e, els, T[i]) * w) for i in range(len(taus))])
+        _TAB = (np.log(np.array(taus)), np.array(els), T, Tdif, e, w)
+    return _TAB
+
+
+def t_dir_table(tau, el_deg):
+    """直射を太陽の高さ el で入れたときの全透過率（DISORT の表を ln τ と高さで線形補間）。
+    τ < 0.3 は τ 0 の 1 と線形に、τ > 100 は 2 流近似の形 (1 + kτ)⁻¹ で延ばす。高さ 2° より下は 2° の値（表の外）。"""
+    lt, els, T, _, _, _ = _table()
+    el = min(max(el_deg, els[0]), els[-1])
+    j = min(np.searchsorted(els, el, side="right") - 1, len(els) - 2)
+    b = (el - els[j]) / (els[j + 1] - els[j])
+    at = lambda i: T[i, j] * (1 - b) + T[i, j + 1] * b
+    if tau <= 0:
+        return 1.0
+    x = math.log(tau)
+    if x <= lt[0]:
+        return 1.0 + (at(0) - 1.0) * tau / math.exp(lt[0])
+    if x >= lt[-1]:
+        k = 0.75 * (1 - 0.85)
+        return at(len(lt) - 1) * (1 + k * math.exp(lt[-1])) / (1 + k * tau)
+    i = min(np.searchsorted(lt, x, side="right") - 1, len(lt) - 2)
+    a = (x - lt[i]) / (lt[i + 1] - lt[i])
+    return at(i) * (1 - a) + at(i + 1) * a
+
+
+def t_diff_table(tau):
+    """拡散入射（空の光）の全透過率と、そのうち散乱せずに抜ける分。"""
+    lt, _, _, Tdif, e, w = _table()
+    mu = np.sin(np.radians(e))
+    direct = float(np.sum(np.exp(-tau / mu) * w))
+    if tau <= 0:
+        return 1.0, 1.0
+    x = math.log(tau)
+    if x <= lt[0]:
+        tot = 1.0 + (Tdif[0] - 1.0) * tau / math.exp(lt[0])
+    elif x >= lt[-1]:
+        k = 0.75 * (1 - 0.85)
+        tot = Tdif[-1] * (1 + k * math.exp(lt[-1])) / (1 + k * tau)
+    else:
+        tot = float(np.interp(x, lt, Tdif))
+    return tot, direct
+
+
+USE_TABLE = True
+
+
 def scattered_parts(tau, sun_alt, sun_visible_from_cloud, g=0.85):
     """届いた光ごとの、雲が散らして下へ送る割合：(直射・上から, 直射・底を下から, 空の光)。"""
     mu0 = math.sin(math.radians(sun_alt))
+    if USE_TABLE and abs(g - 0.85) < 1e-9:
+        # DISORT の表（11/29）。直射は太陽の高さの表、空の光は表を角度で積分した拡散入射の値
+        top = max(t_dir_table(tau, sun_alt) - math.exp(-tau / mu0), 0.0) if mu0 > 0 else 0.0
+        base = (1.0 - t_dir_table(tau, -sun_alt)) if (mu0 <= 0 and sun_visible_from_cloud) else 0.0
+        tot, direct = t_diff_table(tau)
+        return top, base, max(tot - direct, 0.0)
     top = max(t_total_dir(tau, mu0, g) - math.exp(-tau / mu0), 0.0) if mu0 > 0 else 0.0
     # 底を下から照らす光は、雲の下側で反射して下へ戻る（反射率 1 − T、入射角は |μ0|）
     base = (1.0 - t_total_dir(tau, -mu0, g)) if (mu0 <= 0 and sun_visible_from_cloud) else 0.0
@@ -114,6 +187,16 @@ def _tests():
         print(f"全透過率 τ 10・太陽 {alt}°：{v:.3f}（DISORT {ref}、比 {v / ref:.2f}）")
         ok &= abs(v / ref - 1) < (0.35 if alt < 10 else 0.05)
     ok &= t_total_dir(1e-6, 0.1) > 1 - 1e-5
+    # 4b) DISORT の表：格子点で表と一致、格子の間（τ 7・太陽 4.5°）と、拡散入射
+    for tau_, el_, ref in ((10, 5, 0.204915), (10, 30, 0.395972), (10, 90, 0.577725)):
+        v = t_dir_table(tau_, el_)
+        print(f"表 τ {tau_}・{el_}°：{v:.6f}（{ref}）")
+        ok &= abs(v - ref) < 1e-5
+    print(f"表の格子の間 τ 7・4.5°：{t_dir_table(7, 4.5):.4f}、δ-Eddington {t_total_dir(7, math.sin(math.radians(4.5))):.4f}")
+    for tau_ in (1, 10, 30):
+        tot, direct = t_diff_table(tau_)
+        print(f"拡散入射 τ {tau_}：全透過率 {tot:.3f}（2 流近似 {t_total(tau_):.3f}）、散乱せずに抜ける分 {direct:.4f}（e^(−1.66τ) {math.exp(-1.66 * tau_):.4f}）")
+    ok &= t_dir_table(1e-6, 30) > 1 - 1e-5 and t_diff_table(1e-6)[0] > 1 - 1e-5
     # 5) τ が増えると、そのまま抜ける光は減り、散った光が増えてから減る（τ 30 の全体の透過 < τ 3）
     ok &= t_total(30) < t_total(3)
     print("すべて合格" if ok else "不合格あり")
