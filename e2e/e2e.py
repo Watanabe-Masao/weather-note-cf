@@ -588,7 +588,7 @@ with sync_playwright() as p:
     # A. first view
     def a():
         check("A1 表が対象・比較の2つ", pg.locator(".side").count() == 2)
-        check("A2 対象日の見出し", "2026/11/10" in txt(".side .date-button"), txt(".side .date-button"))
+        check("A2 対象日の見出し（今日 11/10（火）、11/29）", "今日" in txt(".side .date-button") and "11/10（火）" in txt(".side .date-button"), txt(".side .date-button"))
         pl = pg.evaluate("(document.querySelector('.place-line') || {}).textContent || ''")
         check("A2p 見出しの下に地点名（高知の天気、11/29）", pl == "高知の天気", pl)
         check("A3 中央の枠は表ごとに1つ（2つ）", pg.locator(".center-band").count() == 2)
@@ -1254,10 +1254,10 @@ with sync_playwright() as p:
         check("I 1回目のタップは仮（閉じない、上の組み合わせが変わる）", pg.locator(".msheet").count() == 1 and pg.locator(".cal-pair.changed").count() == 1)
         st = small_text(); check("I1b 11px より小さい文字がない（カレンダー）", not st, str(st))
         pg.locator(".cal-day:not(:disabled)").nth(3).click(); calm()
-        check("I 同じ日をもう一度で決まって閉じる", pg.locator(".msheet").count() == 0 and txt(".side .date-button") != "2026/11/10", txt(".side .date-button"))
+        check("I 同じ日をもう一度で決まって閉じる", pg.locator(".msheet").count() == 0 and "今日" not in txt(".side .date-button"), txt(".side .date-button"))
         had = pg.locator(".today-chip").count()
         pg.click(".today-chip") if had else None; calm()
-        check("I 今日ボタンで今日に戻る", had and txt(".side .date-button") == "2026/11/10", f"chip {had} → {txt('.side .date-button')}")
+        check("I 今日ボタンで今日に戻る", had and "今日" in txt(".side .date-button") and "11/10" in txt(".side .date-button"), f"chip {had} → {txt('.side .date-button')}")
     step("I", i_)
 
     # J. settings
@@ -1802,7 +1802,8 @@ with sync_playwright() as p:
         pg.locator(".side-target .strip-col.is-center .cell-feel.tappable-feel").first.click(); calm()
         head = pg.evaluate("document.querySelector('.side-target .date-button').innerText")
         md = txt(".band-map-date.center").split()[0]
-        check("K0 中央の日のマップ", head.endswith("/" + md.split("/")[0] + "/" + md.split("/")[1]), f"マップ {md} / 表 {head}")
+        # 見出しは「今日 11/10（火）」（11/29）：月/日 が含まれるか
+        check("K0 中央の日のマップ", (md.split("/")[0] + "/" + md.split("/")[1]) in head, f"マップ {md} / 表 {head}")
         check("K1 肌感マップが開く", pg.locator(".msheet.feel-sheet").count() == 1)
         st = small_text(); check("K1b 11px より小さい文字がない（肌感マップ）", not st, str(st))
         layout_ok("K1c", "肌感マップ")
@@ -1951,7 +1952,7 @@ with sync_playwright() as p:
     def ins():
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
         ci = pg.locator(".side-compare .compare-insight")
-        check("IN1 比較日の表の下に、比較日のまとめが出る（先頭の1文は比較日が主語）", ci.count() == 1 and re.search(r"^\d{4}/\d+/\d+（.）は、", txt(".compare-insight .insight-lead") or "") is not None, txt(".compare-insight") if ci.count() else "なし")
+        check("IN1 比較日の表の下に、比較日のまとめが出る（先頭の1文は比較日が主語）", ci.count() == 1 and re.search(r"^([’']\d{2}/)?\d+/\d+（.）は、", txt(".compare-insight .insight-lead") or "") is not None, txt(".compare-insight") if ci.count() else "なし")
         # シートを下げて上に送ると、最後の行までシートの上に出る（下の空き＝いちばん低いシート＋帯の高さ）。
         pg.evaluate("__flick('.sheet-handle',600,120)"); calm()
         gap = pg.evaluate("""() => { const e = document.querySelector('.compare-insight'); window.scrollTo(0, 99999);
@@ -1966,7 +1967,7 @@ with sync_playwright() as p:
         lead = pg.locator(".day-detail .dd-say .insight-lead")
         check("IN5 1日のまとめ：先頭の1文と、小さな見出しの区切り", lead.count() == 1 and pg.locator(".day-detail .dd-say .insight-section dt").count() >= 1, txt(".day-detail .dd-say") if pg.locator(".day-detail .dd-say").count() else "なし")
         heads = pg.locator(".day-detail .dd-say .insight-section dt").all_inner_texts()
-        check("IN6 今日は「きのう・先週と」「この先は」で区切る", "きのう・先週と" in heads or "この先は" in heads, str(heads))
+        check("IN6 今日は「昨日・先週と」「この先は」で区切る", "昨日・先週と" in heads or "この先は" in heads, str(heads))
         layout_ok("IN7", "1日のまとめの文")
         sizes = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say.insight *')].map(e => parseFloat(getComputedStyle(e).fontSize))")
         check("IN8 11px より小さい文字がない（まとめの文の中）", len(sizes) > 0 and min(sizes) >= 11, str(sorted(set(sizes))))
@@ -2024,14 +2025,14 @@ with sync_playwright() as p:
         pg.locator(".side-compare .date-button").click(); calm()
         check("Q1 比較日のカレンダーにプリセット", pg.locator(".cal-presets .chip").count() == 5)
         check("Q2 マスに天気と最高気温", pg.locator(".cal-day .cal-max").filter(has_text=re.compile(r"\d")).count() >= 20)
-        pg.locator(".cal-presets .chip", has_text="前週").click(); calm()
-        check("Q3 プリセットで組み合わせが前週に", "前週" in txt(".cal-pair-interval"), txt(".cal-pair-interval"))
+        pg.locator(".cal-presets .chip", has_text="1週前の同じ曜日").click(); calm()
+        check("Q3 プリセットで組み合わせが 1週前の同じ曜日に", "1週前の同じ曜日" in txt(".cal-pair-interval"), txt(".cal-pair-interval"))
         st = small_text(); check("Q3b 11px より小さい文字がない（カレンダーの組み合わせ・プリセット）", not st, str(st))
         pg.click(".calendar-foot .primary"); calm()
-        check("Q4 決定で前週になる", pg.locator(".side-compare select.mode").input_value() == "lastWeek" and txt(".side-compare .date-button") == "2026/11/3", txt(".side-compare .date-button"))
+        check("Q4 決定で前週になる", pg.locator(".side-compare select.mode").input_value() == "lastWeek" and txt(".side-compare .date-button") == "11/3（火）", txt(".side-compare .date-button"))
         pg.locator(".side-compare .date-button").click(); calm()
         pg.locator(".cal-day:not(:disabled)").nth(1).click(); calm()
-        check("Q5 日を選ぶとカスタムと表示", "カスタム" in txt(".cal-pair-interval"), txt(".cal-pair-interval"))
+        check("Q5 日を選ぶと「日付を選ぶ」と表示", "日付を選ぶ" in txt(".cal-pair-interval"), txt(".cal-pair-interval"))
         pg.click(".calendar-foot .primary"); calm()
         check("Q6 決定でカスタムになる", pg.locator(".side-compare select.mode").input_value() == "custom")
         pg.locator(".side-compare select.mode").select_option("sameDate"); calm()
@@ -2227,7 +2228,7 @@ with sync_playwright() as p:
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
         after_single = pg.locator(".side-target .date-button").first.get_attribute("aria-label")
         check("TD1 予報の最後の日で「翌週」にしても対象日はそのまま、比較側に「翌週の予報がまだありません」（1日から戻っても同じ）",
-              fwd.is_disabled() and last == after_mode == after_single and gap == "翌週の予報がまだありません", (last, after_mode, after_single, gap))
+              fwd.is_disabled() and last == after_mode == after_single and gap == "1週後の予報がまだありません", (last, after_mode, after_single, gap))
         pg.locator("select.chip.mode").first.select_option("yesterday"); calm()
         check("TD2 前日に戻すと理由は消え、対象日はそのまま", pg.locator(".compare-gap").count() == 0 and pg.locator(".side-target .date-button").first.get_attribute("aria-label") == last)
         pg.locator("select.chip.mode").first.select_option("sameDate"); calm()

@@ -1,4 +1,4 @@
-// 1日の候補：その日のこと（雨・日照・風・寒暖差）と、前後との比べ（きのう・先週／あす・来週）。
+// 1日の候補：その日のこと（雨・日照・風・寒暖差）と、前後との比べ（昨日・先週／明日・来週。今日以外の日は 1日前・1週前／1日後・1週後、#569 の言葉）。
 import { weekdayOf } from "../holidays";
 import { STORM, stormLevel } from "../storm";
 import { P } from "./params";
@@ -33,7 +33,7 @@ export function dayOwn(x: DayInput): Insight[] {
   return out;
 }
 
-/** 前との比べ（きのう・先週の同じ曜日）と、先との比べ（あす・来週の同じ曜日）。いつも言う（渡辺さん 11/29）。 */
+/** 前との比べ（昨日・先週の同じ曜日）と、先との比べ（明日・来週の同じ曜日）。いつも言う（渡辺さん 11/29）。 */
 export function dayFlow(x: DayInput): Insight[] {
   const out: Insight[] = [];
   const row = x.row;
@@ -46,8 +46,8 @@ export function dayFlow(x: DayInput): Insight[] {
   const back: [string, number][] = [];
   const pmax = n(x.prev?.max);
   const wmax = n(x.prevWeek?.max);
-  if (pmax != null) back.push([isToday ? "きのう" : "前の日", diff(max, pmax)]);
-  if (x.prevWeek && wmax != null) back.push([`${isToday ? "先週" : "前の週"}の${weekdayOf(x.prevWeek.date)}曜（${md(x.prevWeek.date)}）`, diff(max, wmax)]);
+  if (pmax != null) back.push([isToday ? "昨日" : "1日前", diff(max, pmax)]);
+  if (x.prevWeek && wmax != null) back.push([`${isToday ? "先週" : "1週前"}の${weekdayOf(x.prevWeek.date)}曜（${md(x.prevWeek.date)}）`, diff(max, wmax)]);
   if (back.length)
     out.push({
       kind: "day.flowBack", section: "back", must: true,
@@ -59,8 +59,8 @@ export function dayFlow(x: DayInput): Insight[] {
   const ahead: [string, NonNullable<DayInput["next"]>, number][] = [];
   const v1 = n(x.next?.max);
   const v7 = n(x.nextWeek?.max);
-  if (x.next && v1 != null) ahead.push([`${isToday ? "あす" : "次の日"}（${md(x.next.date)}）`, x.next, v1]);
-  if (x.nextWeek && v7 != null) ahead.push([`${isToday ? "来週" : "次の週"}の${weekdayOf(x.nextWeek.date)}曜（${md(x.nextWeek.date)}）`, x.nextWeek, v7]);
+  if (x.next && v1 != null) ahead.push([`${isToday ? "明日" : "1日後"}（${md(x.next.date)}）`, x.next, v1]);
+  if (x.nextWeek && v7 != null) ahead.push([`${isToday ? "来週" : "1週後"}の${weekdayOf(x.nextWeek.date)}曜（${md(x.nextWeek.date)}）`, x.nextWeek, v7]);
   if (ahead.length)
     out.push({
       kind: "day.flowAhead", section: "ahead", must: true,
@@ -77,7 +77,7 @@ export function dayFlow(x: DayInput): Insight[] {
       kind: "day.nextMorning", section: "ahead",
       score: P.nextMorning.w * cap(Math.max(1, (min - nmin) / P.nextMorning.drop)),
       facts: { nextMin: nmin },
-      text: `${isToday ? "あす" : "次の日"}の朝は${shown(x.next, nmin)}℃まで下がる${x.next.type === "forecast" ? "見込み" : ""}。`,
+      text: `${isToday ? "明日" : "1日後"}の朝は${shown(x.next, nmin)}℃まで下がる${x.next.type === "forecast" ? "見込み" : ""}。`,
     });
   return out;
 }

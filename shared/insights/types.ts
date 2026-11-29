@@ -43,6 +43,10 @@ export type Sky = "sun" | "cloud" | "rain" | null;
 export interface PairInput {
   target: string;
   compare: string;
+  /** 見ている日の呼び方（今日・明日・昨日・対象日）。無ければ「対象日」。 */
+  targetName?: string;
+  /** 比較日の日付の書き方（見出しと同じ：今年以外は年を付ける）。 */
+  compareLabel?: string;
   /** 対象日を真ん中にした7日と、比較日を真ん中にした7日（表と同じ並び）。 */
   targetWeek: (WeatherRow | null)[];
   compareWeek: (WeatherRow | null)[];

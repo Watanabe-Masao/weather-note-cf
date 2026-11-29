@@ -9,6 +9,6 @@ export const shown = (row: WeatherRow, v: number) => (row.type === "forecast" &&
 export const diff = (a: number, b: number) => +(+a.toFixed(1) - +b.toFixed(1)).toFixed(1);
 export const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 export const ord = (k: number) => (k === 1 ? "いちばん" : `${k}番目に`);
-/** 「きのうより6.3℃低く」「先週の日曜とほぼ同じ」。last は文の終わりの形。 */
+/** 「昨日より6.3℃低く」「先週の日曜とほぼ同じ」。last は文の終わりの形。 */
 export const versus = (who: string, d: number, last: boolean, same = 1) =>
   Math.abs(d) < same ? `${who}とほぼ同じ${last ? "" : "で"}` : `${who}より${f1(Math.abs(d))}℃${d > 0 ? (last ? "高い" : "高く") : last ? "低い" : "低く"}`;

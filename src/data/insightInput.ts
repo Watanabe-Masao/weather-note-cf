@@ -1,3 +1,5 @@
+import { dayRole } from "../compare";
+import { shortDay } from "../design/format";
 // 気づきの候補（shared/insights）の入力を、表と同じ値（WeatherStore）から組む。新しく計算しない。
 import { addDays } from "../../shared/dates";
 import { dayWeatherOf, weatherGroup } from "../../shared/dayWeather";
@@ -30,8 +32,9 @@ export function dayInputOf(store: WeatherStore | null, station: string, date: st
   };
 }
 
-export function pairInputOf(store: WeatherStore | null, station: string, target: string, compare: string, typhoon: PairInput["typhoon"] = null): PairInput {
+export function pairInputOf(store: WeatherStore | null, station: string, target: string, compare: string, typhoon: PairInput["typhoon"] = null, today?: string): PairInput {
   const week = (d: string) => [-3, -2, -1, 0, 1, 2, 3].map((k) => rowOf(store, station, addDays(d, k)));
   const sky = (d: string) => weatherGroup(dayWeatherOf(rowOf(store, station, d), station).text);
-  return { target, compare, targetWeek: week(target), compareWeek: week(compare), targetSky: sky(target), compareSky: sky(compare), typhoon };
+  const names = today ? { targetName: dayRole(target, today), compareLabel: shortDay(compare, today, { weekday: true }) } : {};
+  return { ...names, target, compare, targetWeek: week(target), compareWeek: week(compare), targetSky: sky(target), compareSky: sky(compare), typhoon };
 }

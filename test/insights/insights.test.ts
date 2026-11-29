@@ -26,18 +26,18 @@ describe("1日の候補", () => {
   it("値が無ければ候補も無い", () => {
     expect(dayInsights({ ...dayIn("2026-11-29"), row: null })).toEqual([]);
   });
-  it("きのう・先週と、あす・来週との比べは、いつも言う（今日の言い方）", () => {
+  it("昨日・先週と、明日・来週との比べは、いつも言う（今日の言い方）", () => {
     const all = dayInsights(dayIn("2026-11-29"));
-    expect(of(all, "day.flowBack")?.text).toBe("最高は、きのうより6.3℃低く、先週の日曜（11/22）より2.1℃高い見込み。");
-    expect(of(all, "day.flowAhead")?.text).toBe("あす（11/30）は最高16℃で今日とほぼ同じで、来週の日曜（12/6）は最高23.1℃で今日より7.1℃高い見込み。");
+    expect(of(all, "day.flowBack")?.text).toBe("最高は、昨日より6.3℃低く、先週の日曜（11/22）より2.1℃高い見込み。");
+    expect(of(all, "day.flowAhead")?.text).toBe("明日（11/30）は最高16℃で今日とほぼ同じで、来週の日曜（12/6）は最高23.1℃で今日より7.1℃高い見込み。");
   });
-  it("過ぎた日は「前の日・前の週」「次の日・次の週」と言い、実績どうしなら「見込み」と言わない", () => {
+  it("過ぎた日は「1日前・1週前」「1日後・1週後」と言い（#569 の言葉）、実績どうしなら「見込み」と言わない", () => {
     const all = dayInsights(dayIn("2026-11-19"));
-    expect(of(all, "day.flowBack")?.text).toBe("最高は、前の日より4.6℃低く、前の週の木曜（11/12）より3.8℃低い。");
-    expect(of(all, "day.flowAhead")?.text).toBe("次の日（11/20）は最高14.2℃でこの日より3.6℃低く、次の週の木曜（11/26）は最高14.0℃でこの日より3.8℃低い。");
+    expect(of(all, "day.flowBack")?.text).toBe("最高は、1日前より4.6℃低く、1週前の木曜（11/12）より3.8℃低い。");
+    expect(of(all, "day.flowAhead")?.text).toBe("1日後（11/20）は最高14.2℃でこの日より3.6℃低く、1週後の木曜（11/26）は最高14.0℃でこの日より3.8℃低い。");
   });
   it("1℃ 未満の差は「ほぼ同じ」", () => {
-    expect(of(dayInsights(dayIn("2026-11-15")), "day.flowBack")?.text).toContain("前の日とほぼ同じで");
+    expect(of(dayInsights(dayIn("2026-11-15")), "day.flowBack")?.text).toContain("1日前とほぼ同じで");
   });
   it("雨は必ず言う（気温の差より下に落ちない）。強風も", () => {
     expect(of(dayInsights(dayIn("2026-11-10")), "day.rain")).toMatchObject({ must: true, text: "雨が9.5mm、晴れ間もあり。" });
@@ -45,14 +45,14 @@ describe("1日の候補", () => {
     expect(pick(dayInsights(dayIn("2026-11-28")), "day").lead?.kind).toBe("day.wind");
   });
   it("次の日の朝の冷え込みは、今日と先の日だけ", () => {
-    expect(of(dayInsights(dayIn("2026-11-29")), "day.nextMorning")?.text).toBe("あすの朝は4℃まで下がる見込み。");
+    expect(of(dayInsights(dayIn("2026-11-29")), "day.nextMorning")?.text).toBe("明日の朝は4℃まで下がる見込み。");
     expect(of(dayInsights(dayIn("2026-11-22")), "day.nextMorning")).toBeUndefined();
   });
   it("先頭の1文は、その日のことを優先する（先の日との比べは先頭にしない）", () => {
-    // 11/29：来週との差（7.1℃）がきのうとの差（6.3℃）より大きいが、先頭は先の日の話にしない。
+    // 11/29：来週との差（7.1℃）が昨日との差（6.3℃）より大きいが、先頭は先の日の話にしない。
     const p = pick(dayInsights(dayIn("2026-11-29")), "day");
     expect(p.lead?.section).not.toBe("ahead");
-    expect(p.lead?.text).toBe("最高は、きのうより6.3℃低く、先週の日曜（11/22）より2.1℃高い見込み。");
+    expect(p.lead?.text).toBe("最高は、昨日より6.3℃低く、先週の日曜（11/22）より2.1℃高い見込み。");
   });
   it("台風の文は先頭", () => {
     const p = pick(dayInsights({ ...dayIn("2026-11-28"), typhoon: "台風14号の強風域に入った日。" }), "day");
@@ -64,9 +64,9 @@ describe("1か月の中での位置と流れ", () => {
   it("最低がこの1か月でいちばん低い日（11/23、2.1℃）", () => {
     expect(of(dayInsights(dayIn("2026-11-23")), "day.monthRank.min")?.text).toBe("最低2.1℃は、前後1か月（44日分、先は7日先の予報まで）でいちばん低い。");
   });
-  it("前の日からの下がり幅・上がり幅が、この1か月でいちばん大きい日", () => {
-    expect(of(dayInsights(dayIn("2026-11-29")), "day.monthStep")?.text).toBe("前の日からの下がり幅（6.3℃）は、この1か月でいちばん大きい見込み。");
-    expect(of(dayInsights(dayIn("2026-11-28")), "day.monthStep")?.text).toBe("前の日からの上がり幅（8.0℃）は、この1か月でいちばん大きい。");
+  it("1日前からの下がり幅・上がり幅が、この1か月でいちばん大きい日", () => {
+    expect(of(dayInsights(dayIn("2026-11-29")), "day.monthStep")?.text).toBe("1日前からの下がり幅（6.3℃）は、この1か月でいちばん大きい見込み。");
+    expect(of(dayInsights(dayIn("2026-11-28")), "day.monthStep")?.text).toBe("1日前からの上がり幅（8.0℃）は、この1か月でいちばん大きい。");
   });
   it("流れと、その中での位置", () => {
     expect(of(dayInsights(dayIn("2026-11-20")), "day.trend")?.text).toBe("この1か月、最高は1週間に約1.6℃ずつ下がってきた。この日はその流れより5.0℃低い。");

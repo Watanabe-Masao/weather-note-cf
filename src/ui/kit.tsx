@@ -435,6 +435,7 @@ export function GraphReadout({
   dates,
   bare = false,
   footer,
+  lead,
   single = false,
 }: {
   /** One day alone (1日モード, #247): the 比較 and 差 columns are left out. */
@@ -446,6 +447,8 @@ export function GraphReadout({
   dates?: { a?: ReactNode; b?: ReactNode };
   /** A line under the rows, inside the card (the daily graph: the day's weather by time band). */
   footer?: ReactNode;
+  /** 差の 1 文（比較のとき、表の上。11/29）。 */
+  lead?: ReactNode;
   /** The grid alone, for a face that is already a card (the day's summary): no card in a card. */
   bare?: boolean;
 }) {
@@ -500,6 +503,7 @@ export function GraphReadout({
   };
   return (
     <div className={bare ? "readout-bare" : live ? "readout-card live" : "readout-card"} aria-live={bare ? undefined : "polite"}>
+      {lead && !single && <p className="ro-lead">{lead}</p>}
       <div className={single ? "ro-grid ro-single" : "ro-grid ro-pair"}>
         <b className="ro-title">{title}</b>
         <small className="ro-col" aria-label={single ? undefined : `対象 ${typeof dates?.a === "string" ? dates.a : ""}`}>

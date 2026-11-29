@@ -11,6 +11,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { addDays, FIRST_DAY } from "../shared/dates";
 import {
   COMPARE_MODES,
+  compareNoun,
+  dayRole,
   type CompareMode,
   diffDays,
   matchDate,
@@ -468,9 +470,9 @@ export function App(_: { theme?: string } = {}) {
                     <LinkIcon linked={view.linked} />
                     {view.linked ? "連動" : "個別"}
                   </button>
-                  {modeSelect}
                 </>
               }
+              compareHow={modeSelect}
             />
           </FeelContext.Provider>
         </BetaContext.Provider>
@@ -576,6 +578,8 @@ export function App(_: { theme?: string } = {}) {
                 onPickDay={(d) => openDay(d, partner(d), "target")}
                 onShiftDays={(n) => moveTarget(addDays(view.target, n))}
                 onToggleSun={() => set("sun", !view.sun)}
+                roleOf={(d) => dayRole(d, today)}
+                nounOf={(d) => (view.linked ? compareNoun(view.mode, d, today) : null)}
               />
             ) : (
               <HourFace

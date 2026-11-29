@@ -61,7 +61,7 @@ export function dayMonth(x: DayInput): Insight[] {
       if (k <= P.month.rank)
         out.push({
           kind: "day.monthStep", section: "month", score: P.month.w * (1 + (P.month.rank - k) * 0.4), facts: { step: Math.abs(d), rank: k },
-          text: `前の日からの${d < 0 ? "下がり幅" : "上がり幅"}（${f1(Math.abs(d))}℃）は、この1か月で${ord(k)}大きい${fc ? "見込み" : ""}。`,
+          text: `1日前からの${d < 0 ? "下がり幅" : "上がり幅"}（${f1(Math.abs(d))}℃）は、この1か月で${ord(k)}大きい${fc ? "見込み" : ""}。`,
         });
     }
   }

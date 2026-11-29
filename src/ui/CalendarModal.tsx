@@ -160,7 +160,7 @@ function Body(p: Props) {
           <span className="cal-pair-interval">
             {intervalLabel(pairTarget, pairCompare)}
             {p.side === "compare" && cand && !cand.mode && !COMPARE_MODES.some((m) => m.mode !== "custom" && matchDate(pairTarget, m.mode) === pairCompare)
-              ? "・カスタム"
+              ? "・日付を選ぶ"
               : ""}
           </span>
           </>

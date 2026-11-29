@@ -12,7 +12,7 @@ export function pick(all: Insight[], kind: "day" | "pair"): Picked {
   else {
     // 台風・強風は先頭。ほかは点数のいちばん高い1つ（同点は先に作った物）。
     lead = shown.find((i) => i.kind === "day.typhoon") ?? shown.find((i) => i.kind === "day.wind") ?? null;
-    // その日のことを優先する：先の日との比べ（あす・来週・この先・次の日の朝）は先頭にしない（渡辺さん 11/29）。
+    // その日のことを優先する：先の日との比べ（明日・来週・この先・次の日の朝）は先頭にしない（渡辺さん 11/29）。
     if (!lead) for (const i of shown) if (i.section !== "ahead" && (!lead || i.score > lead.score)) lead = i;
   }
   const order = kind === "pair" ? PAIR_ORDER : DAY_ORDER;
@@ -25,8 +25,8 @@ export function pick(all: Insight[], kind: "day" | "pair"): Picked {
 /** 区切りの小さな見出し。 */
 export function sectionLabel(section: Section, today: boolean): string {
   switch (section) {
-    case "back": return today ? "きのう・先週と" : "前の日・前の週と";
-    case "ahead": return today ? "この先は" : "次の日・次の週は";
+    case "back": return today ? "昨日・先週と" : "1日前・1週前と";
+    case "ahead": return today ? "この先は" : "1日後・1週後は";
     case "month": return "この1か月では";
     case "day": return today ? "今日は" : "この日は";
     case "premise": return "比べる条件";

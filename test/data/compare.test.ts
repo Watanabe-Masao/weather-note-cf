@@ -93,10 +93,11 @@ import { intervalLabel } from "../../src/ui/CalendarModal";
 
 describe("interval in words (calendar)", () => {
   it("names presets, counts days, and counts from the same date for years", () => {
-    expect(intervalLabel("2026-11-10", "2026-11-09")).toBe("前日");
-    expect(intervalLabel("2026-11-10", "2026-11-17")).toBe("翌週");
+    // 比べ方の名前（11/29）：前日 → 1日前、翌週 → 1週後の同じ曜日、前年同日 → 前年の同じ日付
+    expect(intervalLabel("2026-11-10", "2026-11-09")).toBe("1日前");
+    expect(intervalLabel("2026-11-10", "2026-11-17")).toBe("1週後の同じ曜日");
     expect(intervalLabel("2026-11-10", "2026-11-05")).toBe("5日前");
-    expect(intervalLabel("2026-11-10", "2025-11-10")).toBe("前年同日");
+    expect(intervalLabel("2026-11-10", "2025-11-10")).toBe("前年の同じ日付");
     expect(intervalLabel("2026-11-10", "2025-11-04")).toBe("1年前の6日前");
     expect(intervalLabel("2026-11-10", "2024-11-10")).toBe("2年前の同じ日");
   });
@@ -108,13 +109,30 @@ describe("対象日は比較のしかたから独立（2026-11-24 渡辺さん�
     expect(compareGap(matchDate("2026-11-17", "nextWeek"), "nextWeek", last)).toBeNull();
     expect(compareGap(matchDate("2026-11-24", "yesterday"), "yesterday", last)).toBeNull();
   });
-  it("翌週がまだ予報の先なら「翌週の予報がまだありません」（カスタムは日付で）", () => {
-    expect(compareGap(matchDate("2026-11-24", "nextWeek"), "nextWeek", last)).toBe("翌週の予報がまだありません");
+  it("1週後がまだ予報の先なら「1週後の予報がまだありません」（日付を選んだときは日付で）", () => {
+    expect(compareGap(matchDate("2026-11-24", "nextWeek"), "nextWeek", last)).toBe("1週後の予報がまだありません");
     expect(compareGap(matchDate("2026-11-24", "custom", 3), "custom", last)).toBe("11/27の予報はまだありません");
   });
   it("前年に2月29日が無い・記録の始まりより前", () => {
     expect(compareGap(matchDate("2028-02-29", "sameDate"), "sameDate", last)).toBe("前年に同じ日（2月29日）がありません");
     expect(compareGap(matchDate("2028-02-29", "sameWeekday"), "sameWeekday", last)).toBe("前年に同じ日（2月29日）がありません");
     expect(compareGap(matchDate("1977-01-03", "lastWeek"), "lastWeek", last)).toBe("1977年より前の記録はありません");
+  });
+});
+
+import { compareNoun, dayRole } from "../../src/compare";
+import { diffSentence } from "../../src/ui/Chart";
+
+describe("見出しの呼び方と差の 1 文（11/29 渡辺さんの言葉の案）", () => {
+  it("今日・明日・昨日、ほかは対象日。今日を基準なら昨日・先週、ほかの日なら 1日前・1週前", () => {
+    expect([dayRole("2026-11-10", "2026-11-10"), dayRole("2026-11-11", "2026-11-10"), dayRole("2026-11-09", "2026-11-10"), dayRole("2026-10-20", "2026-11-10")]).toEqual(["今日", "明日", "昨日", "対象日"]);
+    expect([compareNoun("lastWeek", "2026-11-10", "2026-11-10"), compareNoun("lastWeek", "2026-10-20", "2026-11-10"), compareNoun("sameWeekday", "2026-10-20", "2026-11-10"), compareNoun("custom", "2026-10-20", "2026-11-10")]).toEqual(["先週", "1週前", "前年", null]);
+  });
+  it("表の桁に丸めた値どうしの差。気温は高い・低い、雨は多い・少ない。0 はどちらも、片方が無ければ確認できず、先の日は見込み", () => {
+    expect(diffSentence("最高", "℃", 20, 23.8, 1, "前年", false)).toBe("最高は前年より 3.8℃ 低い");
+    expect(diffSentence("最高", "℃", 24, 21, 1, "先週", true)).toBe("最高は先週より 3.0℃ 高い見込み");
+    expect(diffSentence("降水量", "mm", 4.04, 4.0, 1, "前年", false)).toBe("降水量はどちらも 4.0mm");
+    expect(diffSentence("最高", "℃", 20, null, 1, "前年", false)).toBe("前年の最高を確認できず、差は出せません");
+    expect(diffSentence("最高", "℃", null, null, 1, "前年", false)).toBeNull();
   });
 });
