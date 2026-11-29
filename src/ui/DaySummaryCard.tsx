@@ -44,7 +44,7 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
     store?.wantHours(station, [date, ...(other ? [other] : [])], Priority.Visible, "summary");
     return () => store?.wantHours(station, [], Priority.Visible, "summary");
   }, [store, station, date, other]);
-  // 日の値の書き方は表と同じ（気象庁の値は整数のまま、src/sourceTag.ts dayText、2026-11-24）。
+  // 日の値の書き方は表と同じ（桁は項目ごとに 1 つ、src/sourceTag.ts dayText、2026-11-24・11/29）。
   const v = (row: WeatherRow | null, k: string, unit: string) => (row ? dayText(row, k, formatValue(row[k], unit)) : "—");
   const d = (k: string, unit: string) => (a && b ? signedDiff(num(a[k]), num(b[k]), unit) : "");
   // An estimated weather says so in its word, and why under the words (not only in a title, #296).

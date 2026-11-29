@@ -22,8 +22,8 @@ import { InfoNote } from "../kit";
 
 type Num = { s: string; v?: unknown } | null | undefined;
 const numOf = (x: Num) => (x && x.s === "value" ? Number(x.v) : null);
-const fmt = (v: number | null | undefined) =>
-  v == null ? "—" : Number.isInteger(v) ? String(v) : v.toFixed(1);
+// 予報と実績を並べる所なので、桁をそろえる（小数1桁。11/29 渡辺さん「20 と 20.3 ではなく 20.0」）。
+const fmt = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(1));
 
 function Delta({ now, before }: { now: number | null; before: number | null }) {
   if (now == null || before == null || now === before) return null;
@@ -114,13 +114,13 @@ export function SplitHeader({
             <span className="fh-split-temps">
               {ok && (mx != null || mn != null) ? (
                 <>
-                  <span className="tone-hot">{mx ?? "—"}</span>
+                  <span className="tone-hot">{fmt(mx)}</span>
                   <Delta
                     now={mx}
                     before={prev?.values ? numOf(prev.values.max) : null}
                   />
                   <span className="dd-slash">/</span>
-                  <span className="tone-cold">{mn ?? "—"}</span>
+                  <span className="tone-cold">{fmt(mn)}</span>
                   <Delta
                     now={mn}
                     before={prev?.values ? numOf(prev.values.min) : null}

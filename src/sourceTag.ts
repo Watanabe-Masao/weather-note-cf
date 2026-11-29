@@ -107,26 +107,25 @@ export function valueSource(row: WeatherRow | null | undefined, field: keyof Jma
   return isJmaForecastDay(row) ? "Open-Meteo（気象庁の予報に無い値）" : "Open-Meteo（気象庁の予報がまだ無い日）";
 }
 
-/** 表の行の値が気象庁の予報の値か（気象庁の値は整数：小数を付けて出さない）。 */
+/** 表の行の値が気象庁の予報の値か（出典の札・目安の文に使う。書き方の桁は変えない、11/29）。 */
 export function jmaValue(row: WeatherRow | null | undefined, key: string): boolean {
   const s = sourcesOf(row);
   const fields = JMA_FIELDS[key];
   return !!s && !!fields && fields.every((f) => !!s[f]);
 }
 
-/** 気象庁の値の書き方：整数のまま（「20.0」を「20」に）。 */
-export const jmaText = (text: string) => text.replace(/\.0(?=\D*$)/, "");
-
 /**
  * 日の値の書き方は、どの画面でも同じ（2026-11-24 渡辺さん「揃えてください」「テストで仕様として固める」）：
  * 表・1日の見出し・項目の札・比較のまとめ・日のまとめは、同じ日の同じ項目なら同じ数字を出す。
- * 気象庁の予報の値は整数のまま（「16.0」でなく「16」）、ほかは formatValue の桁。
+ * 桁は項目ごとに 1 つ（formatValue の桁）。出どころで変えない（2026-11-29 渡辺さん「20 と 20.3 ではなく 20.0。
+ * その表示ブロックで丸めるなら丸める、丸めないなら丸めない」）。前は気象庁の予報の値だけ整数のまま（「20」）だった。
+ * 気象庁の予報が 1℃ 単位であることは、出典の札（府県・週間）と ⓘ で伝える。
  */
-export const dayText = (row: WeatherRow | null | undefined, key: string, text: string) => (jmaValue(row, key) ? jmaText(text) : text);
+export const dayText = (_row: WeatherRow | null | undefined, _key: string, text: string) => text;
 
-/** dayText の数から：v を digits 桁で書き、気象庁の値なら整数のまま。 */
-export const dayFigure = (row: WeatherRow | null | undefined, key: string, v: number | null | undefined, digits = 1) =>
-  v == null || !Number.isFinite(v) ? "—" : dayText(row, key, v.toFixed(digits));
+/** dayText の数から：v を digits 桁で書く。 */
+export const dayFigure = (_row: WeatherRow | null | undefined, _key: string, v: number | null | undefined, digits = 1) =>
+  v == null || !Number.isFinite(v) ? "—" : v.toFixed(digits);
 
 /**
  * その日の最高・最低（日の行の値。どの画面もここから：2026-11-24）。今日も同じで、1時間ごとの観測と予報から

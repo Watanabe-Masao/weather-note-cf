@@ -221,7 +221,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     r("pMin", "pressure", "気圧最低", UNIT.pressure, hourlyExtreme(hoursOf(target), "pressure", "min"), hourlyExtreme(hoursOf(other), "pressure", "min"), "pressureLow"),
   ];
 
-  // 日の値の書き方は表と同じ（気象庁の値は整数のまま、src/sourceTag.ts dayFigure、2026-11-24）。
+  // 日の値の書き方は表と同じ（桁は項目ごとに 1 つ、src/sourceTag.ts dayFigure、2026-11-24・11/29）。
   const value = (v: number | null, row: Row, day: WeatherRow | null) =>
     v == null ? (
       <span className="cs-none">—</span>

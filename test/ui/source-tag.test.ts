@@ -1,7 +1,7 @@
 // 日ごとの値の出どころの札（src/sourceTag.ts、2026-11-23）。
 import { describe, expect, it } from "vitest";
 import { overlayOfficial } from "../../src/data/official";
-import { jmaText, jmaValue, omValue, rangeSource, sourceTag, valueSource } from "../../src/sourceTag";
+import { jmaValue, omValue, rangeSource, sourceTag, valueSource } from "../../src/sourceTag";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import type { WeatherRow } from "../../shared/types";
 
@@ -30,11 +30,9 @@ describe("出どころの札", () => {
     const jma = overlayOfficial(om, weekly);
     expect(sourceTag(jma, "variable")).toBe("週間");
     expect([jma.max, jma.min, jma.probability, jma.confidence, jma.dayWeather]).toEqual([14, 6, 30, "B", "曇"]);
-    // 平均は Open-Meteo のまま：その値だけ点線。最高・最低・寒暖差は気象庁で、整数のまま。
+    // 平均は Open-Meteo のまま：その値だけ点線。最高・最低・寒暖差は気象庁（書き方の桁は項目ごとに 1 つ、11/29）。
     expect([omValue(jma, "temp"), omValue(jma, "max"), omValue(jma, "range")]).toEqual([true, false, false]);
     expect([jmaValue(jma, "max"), jmaValue(jma, "temp")]).toEqual([true, false]);
-    expect(jmaText("14.0")).toBe("14");
-    expect(jmaText("−3.0")).toBe("−3");
     expect(valueSource(jma, "max")).toBe("気象庁 週間天気予報 11/22 17時発表・高知");
     expect(valueSource(jma, "temp")).toBe("Open-Meteo（気象庁の予報に無い値）");
     // 寒暖差は Weather Note の計算と分けて書く（FS-02「加工して作成」）。

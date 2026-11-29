@@ -2,7 +2,7 @@
 //
 // 仕様：
 //   1. 日の最高・最低は日の行の値（dayHighLow）。今日も、時間ごとの観測と予報から計算し直さない。
-//   2. 書き方は1つ（dayText / dayFigure）：気象庁の予報の値は整数のまま、ほかは formatValue の桁。
+//   2. 書き方は1つ（dayText / dayFigure）：桁は項目ごとに 1 つ（formatValue の桁）、出どころで変えない（11/29）。
 //   3. 今日の「このあと」は、その日の最高（最低）がまだ来ていなければ日の値。過ぎていれば時間の値（観測は事実）。
 //   4. 日の値を出す画面は、みな 1〜3 を通る（下の「使う所」）。
 //   5. 今日は観測を優先（2026-11-24 渡辺さん「観測を優先します」）：ここまでの観測が予報の最高より高い（最低より低い）
@@ -47,10 +47,10 @@ describe("1. 日の最高・最低は日の行の値", () => {
 });
 
 describe("2. 書き方は1つ", () => {
-  it("気象庁の値は整数のまま、Open-Meteo の値と気象庁に無い項目は小数1桁", () => {
-    expect(dayFigure(jma, "max", 16)).toBe("16");
-    expect(dayFigure(jma, "min", 10)).toBe("10");
-    expect(dayFigure(jma, "range", 6)).toBe("6");
+  it("桁は項目ごとに 1 つ：気象庁の値も Open-Meteo の値も小数1桁（11/29 渡辺さん「20 と 20.3 ではなく 20.0」）", () => {
+    expect(dayFigure(jma, "max", 16)).toBe("16.0");
+    expect(dayFigure(jma, "min", 10)).toBe("10.0");
+    expect(dayFigure(jma, "range", 6)).toBe("6.0");
     expect(dayFigure(jma, "mean", 12.9)).toBe("12.9");
     expect(dayFigure(om, "max", 16)).toBe("16.0");
     expect(dayFigure(jma, "max", null)).toBe("—");
@@ -67,15 +67,15 @@ describe("3. 今日の「このあと」は日の値にそろう", () => {
     const w = withDay(s, dayHighLow(jma));
     expect(w.fc.max).toEqual({ v: 16, n: null });
     expect(w.fc.min).toEqual({ v: 10, n: null });
-    expect(restWord(w)).toContain("最高はこのあと 16℃ の見込み");
+    expect(restWord(w)).toContain("最高はこのあと 16.0℃ の見込み");
     expect(restWord(w)).not.toContain("15.5");
   });
   it("夜の冷え込みは明日の朝の最低（表の明日と同じ書き方）で言う。雨・風の仲間は雨のことだけ（2026-11-24 渡辺さん C）", () => {
     const w = withDay(s, dayHighLow(jma));
-    expect(restWord(w, "temp", "5")).toBe("最高はこのあと 16℃ の見込み。明日の朝は 5℃ まで下がりそう。");
+    expect(restWord(w, "temp", "5.0")).toBe("最高はこのあと 16.0℃ の見込み。明日の朝は 5.0℃ まで下がりそう。");
     expect(restWord(w, "temp", null)).not.toMatch(/下がりそう|9\.2/);
-    expect(restWord(w, "rainwind", "5")).toMatch(/^このあと雨 .*mm の予報。$|^$/);
-    expect(restWord(w, "rainwind", "5")).not.toContain("最高");
+    expect(restWord(w, "rainwind", "5.0")).toMatch(/^このあと雨 .*mm の予報。$|^$/);
+    expect(restWord(w, "rainwind", "5.0")).not.toContain("最高");
   });
   it("もう過ぎていれば時間の値のまま（観測は事実）", () => {
     const w = withDay(s, { max: 11, min: 11.05 });
