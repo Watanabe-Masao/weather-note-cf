@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Station } from "../shared/types";
 import { saveAirForecast } from "../worker/src/airForecast";
-import { dayBeforeCutoff, ensureSkyHistorySchema, fetchDue, historyRange, recordSkyHistory, saveSkyForecast, skyAsOf, validAtOf } from "../worker/src/skyHistory";
+import { dayBeforeCutoff, ensureSkyHistorySchema, fetchDue, historyRange, recordSkyHistory, saveSkyForecast, skyAsOf, skyAsOfDay, validAtOf } from "../worker/src/skyHistory";
 import { d1 } from "./d1";
 
 const KOCHI = { blockNo: "47893", lat: [33, 34], lon: [133, 33] } as unknown as Station;
@@ -142,6 +142,17 @@ describe("空の予報の履歴：前日14時の再現", () => {
     expect(await skyAsOf(db, "47893", "rain", "2026-11-26T01:00:00+09:00", cutoff)).toMatchObject({ value: 0, status: "ok" });
     expect(await skyAsOf(db, "47893", "rain", "2026-11-28T03:00:00+09:00", dayBeforeCutoff("2026-11-28"))).toMatchObject({ status: "none", source: null, value: null, fetchedAt: null, confirmedAt: null });
     expect(await skyAsOf(db, "47893", "aod", V, cutoff)).toMatchObject({ status: "none" });
+  });
+  it("一日分をまとめて（skyAsOfDay）も、1時間ずつの skyAsOf と同じ答え（締め切りの後の回・欠測の回を混ぜても）", async () => {
+    const db = d1();
+    await run(db, at("10:20:00"), () => forecastBody({ rain: (i) => (i % 5) * 0.5 }));
+    await run(db, at("12:20:00"), () => forecastBody({ rain: (i) => (i % 7 === 0 ? null : i % 3) }));
+    await run(db, at("15:01:00"), () => forecastBody({ rain: () => 9 }));
+    const day = await skyAsOfDay(db, "47893", "rain", "2026-11-26");
+    expect(day).toHaveLength(24);
+    for (let n = 1; n <= 24; n++) expect(day[n - 1], `${n}時`).toEqual(await skyAsOf(db, "47893", "rain", validAtOf("2026-11-26", n), cutoff));
+    expect(day.some((h) => h.value === 9)).toBe(false);
+    expect((await skyAsOfDay(db, "47893", "rain", "2026-11-28")).every((h) => h.status === "none")).toBe(true);
   });
   it("保存の順が受信の順と入れ替わっても、締め切りの再現は同じ（11/27 渡辺さんのテスト：13:58 に 20%、13:59 に 80%、14:01 に 80%）", async () => {
     const rec = (hhmm: string, value: number) => ({ station: "47893", source: "open-meteo-forecast" as const, via: "api" as const, receivedAt: iso(at(`${hhmm}:00`)), values: [{ item: "cover" as const, validAt: V, value }] });

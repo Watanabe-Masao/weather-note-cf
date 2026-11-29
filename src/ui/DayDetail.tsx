@@ -43,6 +43,7 @@ import { RainNowBoard } from "./rainNow/RainNowBoard";
 import { RadarChip, RainNowCard } from "./rainNow/RainNowCard";
 import { ForecastHistoryPanel } from "./forecastHistory/ForecastHistory";
 import { RainWindHistory } from "./forecastHistory/RainWindHistory";
+import { RainAsOfCard } from "./RainAsOfCard";
 import { useForecastHistory } from "../data/historyCache";
 import { pickIssue } from "../data/forecastPick";
 import { headlineChange, shownChanges } from "../../shared/forecastChanges";
@@ -311,6 +312,13 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         {(group === "temp" || group === "rainwind") && <Parts store={store} station={station} date={date} show={group === "temp" ? "temp" : "prob"} />}
         {group === "temp" && <FeelLine rows={rows} station={station} onOpen={onOpenFeel} />}
       </div>
+
+      {/* 前日14時の予報と実績（雨、2026-11-29 #569）：今日と過ぎた日だけ（先の日は実績が無い）。 */}
+      {group === "rainwind" && date <= today && (
+        <div className="dd-sec">
+          <RainAsOfCard station={station} date={date} today={today} rows={rows} kind={hours?.state === "ready" ? hours.kind : null} />
+        </div>
+      )}
 
       {/* 根拠と記録は、その項目に関係するものだけ（2026-11-24）：気温は自分の記録（肌感）、雨・風は降水確率と風の予報の移り変わり。
           天気・最高・最低の移り変わりと天気図はまとめに。空・光・大気は気象庁の予報に無い項目なので置かない。 */}
