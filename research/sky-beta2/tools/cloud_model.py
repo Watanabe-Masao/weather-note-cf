@@ -1,0 +1,105 @@
+"""雲の光の収支（11/29、外部レビューの指摘で作り直し、#537）。一様な 1 枚の雲の層（光学的厚さ τ、雲の高さ hc、非対称 g）。
+weather_sim.py が使う。`python3 -I research/sky-beta2/tools/cloud_model.py` で、下の確かめ（テスト）を走らせる。
+
+前の式の誤り（レビュー、確かめた）：
+  1. 日没後に直射の透過が 0 になると、雲の散乱の項 T − e^(−τ/μ0) が T のまま残り、雲を透過した空の光（through）と二重に数えた（τ → 0 で晴天の約 2 倍）。
+  2. 雲に届く直射を、地上の水平面の直射で代えた（地上が日没すると、高い雲への直射も消える）。
+直した形：
+  - 雲の下の空 = 雲をそのまま抜けた晴天の光（e^(−τ/sin a)） + 雲が散らした光。散らした光は、届いた光ごとに「散乱で抜けた分」だけを数える：
+      直射：T(τ) − e^(−τ/μ0)（μ0 > 0、雲の上から）。μ0 ≤ 0 でも、雲の高さから太陽が見えれば（地球の影の外）、雲の底を下から照らし、反射 1 − T(τ) が下へ散る。
+      空の光：T(τ) − e^(−1.66 τ)（拡散光がそのまま抜ける割合を、拡散の係数 1.66 で近似）。
+    どれも τ → 0 で 0 になり、晴天に戻る。
+  - 雲に届く直射は、雲の高さ hc から太陽の方向へ、大気（Rayleigh・Mie・オゾン）を積分した透過率で計算する（球の地球。地形・屈折・ほかの雲は入れない）。
+  - T(τ) = 1 / (1 + 0.75 (1 − g) τ)（保存散乱の 2 流近似。前と同じ）。散った光の向きの分布は CIE の標準曇天空（前と同じ）。
+"""
+import math
+import numpy as np
+
+R0, RT = 6360.0, 6420.0
+
+
+def dip_deg(h_km):
+    """高さ h から見た、見かけの地平線の伏角（°）。屈折は入れない。"""
+    return math.degrees(math.acos(R0 / (R0 + h_km)))
+
+
+def path_transmittance(h_km, alt_deg, ray, mie, oz, mie_h=1.2, n=600):
+    """高さ h の点から、高さ alt の方向（太陽）へ大気の上端までの透過率（波長ごとの配列）。途中で地球に当たれば 0。"""
+    o = np.array([0.0, 0.0, R0 + h_km])
+    d = np.array([math.cos(math.radians(alt_deg)), 0.0, math.sin(math.radians(alt_deg))])
+    b = o @ d
+    c = o @ o - R0 * R0
+    disc = b * b - c
+    if disc > 0 and -b - math.sqrt(disc) > 0:
+        return np.zeros_like(ray)
+    tmax = -b + math.sqrt(b * b - (o @ o - RT * RT))
+    e = tmax * (np.arange(n + 1) / n) ** 2
+    t = (e[1:] + e[:-1]) / 2
+    dt = np.diff(e)
+    hh = np.linalg.norm(o[None, :] + t[:, None] * d[None, :], axis=1) - R0
+    dz = np.clip(np.where(hh < 25, hh / 15 - 2 / 3, -hh / 15 + 8 / 3), 0, 1)
+    depth = np.outer(np.exp(-hh / 8.0) * dt, ray).sum(0) + np.outer(np.exp(-hh / mie_h) * dt, mie).sum(0) + np.outer(dz * dt, oz).sum(0)
+    return np.exp(-depth)
+
+
+def t_total(tau, g=0.85):
+    return 1.0 / (1.0 + 0.75 * (1.0 - g) * tau)
+
+
+def scattered_parts(tau, sun_alt, sun_visible_from_cloud, g=0.85):
+    """届いた光ごとの、雲が散らして下へ送る割合：(直射・上から, 直射・底を下から, 空の光)。"""
+    T = t_total(tau, g)
+    mu0 = math.sin(math.radians(sun_alt))
+    top = max(T - math.exp(-tau / mu0), 0.0) if mu0 > 0 else 0.0
+    base = (1.0 - T) if (mu0 <= 0 and sun_visible_from_cloud) else 0.0
+    sky = max(T - math.exp(-1.66 * tau), 0.0)
+    return top, base, sky
+
+
+def under_cloud(clear, alts_deg, tau, E_dir_top, E_dir_base, E_sky_above, sun_alt, sun_visible, g=0.85, tint=None):
+    """雲の下の空（clear と同じ形：高さ × 方位 × 3）。E_* は線形 sRGB の水平面照度（同じ単位）。tint は散った光の色の倍率（3）。"""
+    sa = np.sin(np.radians(alts_deg))
+    up = alts_deg >= 0
+    through = np.exp(-tau / np.maximum(sa, 0.05))[:, None, None] * clear
+    top, base, sky = scattered_parts(tau, sun_alt, sun_visible, g)
+    E_scat = top * E_dir_top + base * E_dir_base + sky * E_sky_above
+    if tint is not None:
+        E_scat = E_scat * tint
+    Lz = 9 * E_scat / (7 * math.pi)
+    dome = ((1 + 2 * np.maximum(sa, 0)) / 3)[:, None, None] * Lz[None, None, :]
+    return through + np.where(up[:, None, None], dome, 0.0)
+
+
+def _tests():
+    ray = np.array([0.0331, 0.0135578, 0.0058023]); mie = np.full(3, 0.00444); oz = np.array([0.000085, 0.0018809, 0.00065])
+    alts = np.arange(-2, 60.5, 0.5)
+    rng = np.random.default_rng(1)
+    clear = rng.uniform(0.5, 2.0, (len(alts), 8, 3))
+    E = np.array([3.0, 3.0, 3.0])
+    ok = True
+    # 1) τ → 0 で晴天に戻る（日没前・日没直後・薄明、雲の高さ 2 km・8 km）
+    for sun in (5.0, -1.9, -6.8):
+        for hc in (2.0, 8.0):
+            vis = sun > -dip_deg(hc)
+            L = under_cloud(clear, alts, 1e-6, E, E, E, sun, vis)
+            rel = float(np.max(np.abs(L - clear) / clear))
+            print(f"τ→0 で晴天に戻る（太陽 {sun}°・雲 {hc} km）：最大の相対差 {rel:.2e}")
+            ok &= rel < 1e-4
+    # 2) 太陽 −1.9° で、真上の高さ 2 km は地球の影、8 km には直射が届く（地形・屈折は省く）
+    for hc, want in ((2.0, False), (8.0, True)):
+        T = path_transmittance(hc, -1.9, ray, mie, oz)
+        got = bool(T.max() > 0)
+        print(f"太陽 −1.9°・雲 {hc} km：伏角 {dip_deg(hc):.2f}°、直射の透過率 {np.round(T, 4)} → 届く {got}（期待 {want}）")
+        ok &= got == want
+    # 3) 直射の届く高い雲は赤い（680 nm の透過 ÷ 440 nm の透過が大きい）
+    T8 = path_transmittance(8.0, -1.9, ray, mie, oz)
+    print(f"高さ 8 km の雲に届く直射の色：680 ÷ 440 nm = {T8[2] / max(T8[0], 1e-30):.1f}")
+    ok &= T8[2] > 3 * T8[0]
+    # 4) τ が増えると、そのまま抜ける光は減り、散った光が増えてから減る（τ 30 の全体の透過 < τ 3）
+    ok &= t_total(30) < t_total(3)
+    print("すべて合格" if ok else "不合格あり")
+    return ok
+
+
+if __name__ == "__main__":
+    raise SystemExit(0 if _tests() else 1)

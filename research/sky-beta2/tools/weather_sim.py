@@ -1,16 +1,18 @@
 """晴れ・曇り・雨を同じ時刻で並べるシミュレーション（#537、11/27 渡辺さん「代表的な晴・曇り・雨を同じ時刻で何パターンか」）。
 python3 research/sky-beta2/tools/weather_sim.py <cases.json> <比較ページの json（?dump=1）> <hillaire_spectral.ts> <出力 png> [出力 json]
 
-晴天は Hillaire 15 波長の帯（線形 sRGB、cd/m²）。雲は **仮の簡略モデル**（一様に空を覆う 1 枚の層、雲は色を持たない）：
-- 雲の光学的厚さ τ。全体の透過（2 流近似、保存散乱）T = 1 / (1 + 0.75 (1 − g) τ)、g = 0.85
-- 雲を通り抜けた晴天の光：exp(−τ / sin(高さ)) × 晴天の光（薄い雲で青空や太陽のまわりが透ける分）
-- 雲の下の散った光：雲の上の水平面照度（晴天の直達＋天空、地表の値で代用）× (T − 直達の残り)。明るさの分布は CIE の標準曇天空
-  L(高さ) = Lz (1 + 2 sin 高さ) / 3、E = (7/9) π Lz。色は雲の上に届く光の色のまま
+晴天は Hillaire 15 波長の帯（線形 sRGB、cd/m²）。雲は **仮の簡略モデル**（一様に空を覆う 1 枚の層、高さ CLOUD_H km、既定 2）。光の収支は `cloud_model.py`（11/29 に作り直し。説明と確かめはそちら）：
+- 雲を通り抜けた晴天の光：exp(−τ / sin(高さ)) × 晴天の光
+- 雲が散らした光：直射（雲の高さから太陽へ大気を積分した透過。地上が日没しても、雲の高さから太陽が見えれば雲の底を照らす）と、
+  空の光（地表の天空照度で代用）を、それぞれ「散乱で抜けた分」だけ数える。τ → 0 で晴天に戻る。明るさの分布は CIE の標準曇天空
+明るさは輝度 Y（= 0.2126R + 0.7152G + 0.0722B、線形 sRGB）で書く（11/29 から。前の表は G）
 - 雨は τ を大きくしただけ（雨粒・雨のかすみ・雲底の高さは入れていない）
 露出は「晴天の基準」：その時刻の晴天の帯の 99 パーセンタイルで決め、同じ時刻の天気はすべて同じ露出で表示する。
 比べのため、雨を「場面ごとの露出」で引き伸ばした 1 枚も足す（これが不自然になる例）。"""
 import json, math, os, re, sys
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cloud_model as cm
 from PIL import Image, ImageDraw, ImageFont
 
 cases = json.load(open(sys.argv[1]))
@@ -48,6 +50,22 @@ def direct_horizontal(alt_deg):
 # ここでは c を τ 3 で 0.27、τ 30 で 0.611、その間は log τ で線形（**仮**。論文の「薄い・厚い」の境の τ は確かめていない）。550 nm で 1 に正規化。
 SPECTRAL = os.environ.get("CLOUD_SPECTRAL") == "1"
 LAM = np.sort(np.array(lam))
+
+
+CLOUD_H = float(os.environ.get("CLOUD_H", "2"))
+YW = np.array([0.2126, 0.7152, 0.0722])
+
+
+def spec_to_rgb(e):
+    return M @ (683 * D * e @ cmf)
+
+
+def direct_at_cloud(alt_deg, hc):
+    """雲の高さ hc での直射（線形 sRGB、水平面に投影、上からか下からかは符号でなく別に返す）と、太陽が見えるか。"""
+    T = cm.path_transmittance(hc, alt_deg, ray, mie, oz)
+    vis = bool(T.max() > 0)
+    e = sol * T * abs(math.sin(math.radians(alt_deg)))
+    return spec_to_rgb(e), vis, sol * T
 
 
 def cloud_c(tau):
@@ -111,35 +129,35 @@ for c in cases["cases"]:
     for a in np.arange(60.25, 90, 0.5):
         t = (a - 60) / 30
         E_sky += ((1 - t) * row60 + t * zen) * math.sin(math.radians(a)) * math.cos(math.radians(a)) * dA * 2 * math.pi
-    E_dir = direct_horizontal(c["sunAlt"])
-    E_top = E_sky + E_dir
-    mu0 = max(math.sin(math.radians(c["sunAlt"])), 0.0)
-    e_ref = 1.0 / np.percentile(clear[up][..., 1], 99)  # 晴天の基準の露出（99 パーセンタイルの G が 1 − e⁻¹）
-    dr.text((16, y), f"{TITLES.get(c['id'], c['id'])}　露出は晴れの空で決め、5 枚共通", font=f_t, fill=(235, 238, 245))
+    E_dir = direct_horizontal(c["sunAlt"])  # 地上（参考に残す）
+    E_dc, vis_c, sdir_c = direct_at_cloud(c["sunAlt"], CLOUD_H)
+    from_top = c["sunAlt"] > 0
+    E_dir_top = E_dc if from_top else np.zeros(3)
+    E_dir_base = np.zeros(3) if from_top else E_dc
+    e_ref = 1.0 / np.percentile(clear[up][..., 1], 99)  # 晴天の基準の露出（99 パーセンタイルの G が 1 − e⁻¹。表示だけ。数字は Y）
+    dr.text((16, y), f"{TITLES.get(c['id'], c['id'])}　雲の高さ {CLOUD_H:g} km・露出は晴れの空で決め、5 枚共通", font=f_t, fill=(235, 238, 245))
     y += 36
-    summary[c["id"]] = {"E_top_lux_G": float(E_top[1]), "E_direct_G": float(E_dir[1]), "weathers": {}}
+    summary[c["id"]] = {"cloud_h_km": CLOUD_H, "E_sky_Y": float(YW @ E_sky), "E_direct_ground_Y": float(YW @ E_dir), "E_direct_cloud_Y": float(YW @ E_dc), "sun_visible_from_cloud": vis_c, "weathers": {}}
     rain_L = None
     for name, tau in WEATHERS:
         if tau == 0:
             L = clear.copy()
             Tt = 1.0
         else:
-            Tt = 1 / (1 + 0.75 * (1 - G) * tau)
-            through = np.exp(-tau / np.maximum(sa, 0.05))[:, None, None] * clear
-            Td = max(Tt - (math.exp(-tau / mu0) if mu0 > 0 else 0.0), 0.0)
-            Lz = 9 * Td * E_top / (7 * math.pi)
+            Tt = cm.t_total(tau, G)
+            tnt = None
             if SPECTRAL:
-                # 基準の分光：雲の上に届く光を、直達（太陽の分光 × 透過）と天空（D65 に近い昼光の代わりに太陽の分光 × λ^−4 で 550 nm 正規化）の照度の比で混ぜた近似
-                zz = 90 - max(c["sunAlt"], 0.5)
-                mm = 1 / (math.cos(math.radians(zz)) + 0.50572 * (96.07995 - zz) ** -1.6364)
-                sdir = sol * np.exp(-TAU_V * mm)
+                # 散った光の色の基準：雲に届く直射（雲の高さからの透過）と天空（太陽の分光 × λ^−4）を、届いた量の比で混ぜた近似
                 ssky = sol * (LAM / 550.0) ** -4
-                wd = E_dir[1] / max(E_top[1], 1e-9)
-                base = wd * sdir / max(float(M[1] @ (sdir @ cmf)), 1e-12) + (1 - wd) * ssky / float(M[1] @ (ssky @ cmf))
-                Lz = Lz * tint(tau, base)
-            dome = ((1 + 2 * np.maximum(sa, 0)) / 3)[:, None, None] * Lz[None, None, :]
-            L = through + np.where(up[:, None, None], dome, 0.0)
-        mean_g = float(L[up][..., 1].mean())
+                top, base_, skyf = cm.scattered_parts(tau, c["sunAlt"], vis_c, G)
+                wdir = (top + base_) * float(YW @ E_dc)
+                wsky = skyf * float(YW @ E_sky)
+                wd = wdir / max(wdir + wsky, 1e-12)
+                sd = sdir_c / max(float(YW @ spec_to_rgb(sdir_c)), 1e-30) if vis_c else 0 * sol
+                b = wd * sd + (1 - wd) * ssky / float(YW @ spec_to_rgb(ssky))
+                tnt = tint(tau, b)
+            L = cm.under_cloud(clear, alts, tau, E_dir_top, E_dir_base, E_sky, c["sunAlt"], vis_c, G, tnt)
+        mean_g = float((L[up] @ YW).mean())
         cz = None
         if tau > 0:
             zrow = L[-1].mean(axis=0)
@@ -151,21 +169,21 @@ for c in cases["cases"]:
         ii = int(round(((c["sunAz"] - AZ0) % 360) / AZS)) % W
         sv = np.maximum(L[jj, ii], 0)
         warm_sun3 = float((sv[0] - sv[2]) / sv.sum()) if sv.sum() > 0 else 0.0
-        summary[c["id"]]["weathers"][name] = {"tau": tau, "T": Tt, "mean_G_cd": mean_g, "cct_60deg_K": cz, "warm_sun_side_3deg": warm_sun3}
+        summary[c["id"]]["weathers"][name] = {"tau": tau, "T": Tt, "mean_Y_cd": mean_g, "cct_60deg_K": cz, "warm_sun_side_3deg": warm_sun3}
         img.paste(Image.fromarray(show(L, e_ref)[::-1]), (16, y))
-        rel = mean_g / summary[c["id"]]["weathers"]["晴れ"]["mean_G_cd"]
+        rel = mean_g / summary[c["id"]]["weathers"]["晴れ"]["mean_Y_cd"]
         extra = f"・高さ 60° の色温度 約 {cz:,.0f} K" if (cz and tau > 0) else ""
-        dr.text((16, y + H + 2), f"{name}　空の平均の明るさ：晴れの {rel:.2f} 倍{extra}", font=f_l, fill=(170, 178, 192))
+        dr.text((16, y + H + 2), f"{name}　空の平均の輝度 Y：晴れの {rel:.2f} 倍{extra}", font=f_l, fill=(170, 178, 192))
         y += row_h + 5
         rain_L = L
     e_rain = 1.0 / np.percentile(rain_L[up][..., 1], 99)
     img.paste(Image.fromarray(show(rain_L, e_rain)[::-1]), (16, y))
     dr.text((16, y + H + 2), "参考：雨（仮）を「場面ごとの露出」で引き伸ばすと（晴れと同じ明るさに見えてしまう例）", font=f_l, fill=(220, 150, 120))
     y += row_h + 15
-for k, t in enumerate(["Hillaire 15 波長・表 128×128 の晴天に、仮の簡略な雲を重ねた。" + ("雲の分光の透過は Lee・Hernández-Andrés 2005 の λ^−c（仮の割り当て）。" if SPECTRAL else "雲は色を持たない。"), "雲は一様な 1 枚の層、明るさの分布は CIE 標準曇天空。τ は雲の光学的厚さ。", "雨は τ を大きくしただけ。左が北、方位 0〜360°、高さ −2〜60°。"]):
+for k, t in enumerate(["Hillaire 15 波長・表 128×128 の晴天に、仮の簡略な雲を重ねた。" + ("雲の分光の透過は Lee・Hernández-Andrés 2005 の λ^−c（仮の割り当て）。" if SPECTRAL else "雲そのものは色を持たない（色は雲に届く光の色）。"), f"雲は一様な 1 枚の層（高さ {CLOUD_H:g} km、雲に届く直射は雲の高さから計算）、散った光の分布は CIE 標準曇天空。τ は雲の光学的厚さ。", "雨は τ を大きくしただけ。左が北、方位 0〜360°、高さ −2〜60°。"]):
     dr.text((16, y + 20 * k), t, font=f_l, fill=(150, 158, 172))
 img.save(out_png)
 if out_json:
     json.dump(summary, open(out_json, "w"), ensure_ascii=False, indent=1)
 for k, v in summary.items():
-    print(k, {n: (round(w["mean_G_cd"] / v["weathers"]["晴れ"]["mean_G_cd"], 3), None if w["cct_60deg_K"] is None else round(w["cct_60deg_K"]), round(w["warm_sun_side_3deg"], 2)) for n, w in v["weathers"].items()})
+    print(k, {n: (round(w["mean_Y_cd"] / v["weathers"]["晴れ"]["mean_Y_cd"], 3), None if w["cct_60deg_K"] is None else round(w["cct_60deg_K"]), round(w["warm_sun_side_3deg"], 2)) for n, w in v["weathers"].items()})
