@@ -27,7 +27,7 @@ import { SENSATIONS, EXPOSURES } from "../beta/reports";
 import { useReports } from "../beta/useReports";
 import { typhoonSentence } from "../data/dayComment";
 import { dayInputOf, insightDates } from "../data/insightInput";
-import { dayInsights, pick } from "../../shared/insights";
+import { dayInsights, pick, sectionLabel, type Where, whereOf } from "../../shared/insights";
 import { InsightList } from "./InsightList";
 import { SummaryCompare } from "./SummaryCompare";
 import { useSummaryAi } from "../data/summaryAi";
@@ -152,6 +152,17 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   // 言い回し（AI、β）：まとめの概要を見ているときだけ頼む。台風の文は自由な文なので、台風の日は頼まない（ルールの文のまま）。
   const wire = group === "summary" && tab === "overview" && row && !typhoonSay ? toWire(dayIn) : null;
   const sayAi = useSummaryAi(wire);
+  // 概要の文は、項目の欄にまとめる（11/30）：気温の話は気温の欄、雨は雨、風は風。先頭の1文だけ、いちばん上に残す。
+  // 日差しの文は、空・光の欄の1行がもう同じことを言っているので、欄には足さない（先頭の1文になったときだけ出る）。
+  const [ruleShown, setRuleShown] = useState(false);
+  const sayOf = (text: string) => (sayAi && !ruleShown ? (sayAi.get(text) ?? text) : text);
+  const ROW_OF: Record<string, Where> = { 気温: "temp", 雨: "rain", 風: "wind" };
+  const rowMore = (label: string) =>
+    ROW_OF[label]
+      ? picked.sections
+          .map((sec) => ({ head: sec.section === "day" ? null : sectionLabel(sec.section, date === today), items: sec.items.filter((i) => whereOf(i.kind) === ROW_OF[label]) }))
+          .filter((g) => g.items.length > 0)
+      : [];
   const [wasSummary, setWasSummary] = useState(summary);
   if (wasSummary !== summary) {
     setWasSummary(summary);
@@ -224,7 +235,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           {/* 見出し：天気と一言と出どころ。数字は上の表だけ（2026-11-24）。 */}
           <div className="dd-hero">
             <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} /> : <span className="skeleton icon" />}</span>
-            {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" ai={sayAi} onGo={(to) => onPickItem(({ temp: "temp", rain: "rain", wind: "wind", sky: "radiation" } as const)[to] as MetricId)} /> : <p className="dd-say">…</p>}
+            {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" ai={sayAi} leadOnly rule={ruleShown} onRule={setRuleShown} /> : <p className="dd-say">…</p>}
             <span className="dd-kind">
               {kindLabel(store, station, date)}
               {conf && <Conf value={conf} />}
@@ -291,9 +302,22 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           <div className="dd-sum" role="list" aria-label="項目ごとのまとめ">
             {lines.map((l) => (
               <div key={l.label} className="dd-sum-row" role="listitem">
-                <Button kind="quiet" className="dd-sum-line" onClick={() => (l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))} aria-label={`${l.label}：${l.text}。押すと${l.label}の画面`}>
+                <Button kind="quiet" className="dd-sum-line" onClick={() => (l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))} aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.items.map((i) => sayOf(i.text)))].join(" ")}。押すと${l.label}の画面`}>
                   <span className="dd-sum-label">{l.label}</span>
-                  <span className="dd-sum-text">{l.text}</span>
+                  <span className="dd-sum-body">
+                    <span className="dd-sum-text">{l.text}</span>
+                    {/* その項目の気づきの文（11/30 渡辺さん「気温のことを喋ってるなら気温の欄に」）。先頭の1文に出した物は繰り返さない。 */}
+                    {rowMore(l.label).map((g) => (
+                      <span key={g.head ?? "day"} className="dd-sum-more">
+                        {g.head && <small className="dd-sum-head">{g.head}</small>}
+                        {g.items.map((i) => (
+                          <span key={i.kind} className="dd-sum-say">
+                            {sayOf(i.text)}
+                          </span>
+                        ))}
+                      </span>
+                    ))}
+                  </span>
                   <Glyph name="next" />
                 </Button>
                 {l.label === "雨" && date === today && <RadarChip station={station} onOpen={() => setRainOpen(true)} />}

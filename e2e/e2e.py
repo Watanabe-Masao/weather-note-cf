@@ -2046,19 +2046,21 @@ with sync_playwright() as p:
         pg.evaluate("__flick('.sheet-handle',-600,120)"); calm()
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         lead = pg.locator(".day-detail .dd-say .insight-lead")
-        check("IN5 1日のまとめ：先頭の1文と、小さな見出しの区切り", lead.count() == 1 and pg.locator(".day-detail .dd-say .insight-section dt").count() >= 1, txt(".day-detail .dd-say") if pg.locator(".day-detail .dd-say").count() else "なし")
-        heads = pg.locator(".day-detail .dd-say .insight-section dt").all_inner_texts()
-        check("IN6 今日は「昨日・先週と」「この先は」で区切る", "昨日・先週と" in heads or "この先は" in heads, str(heads))
+        check("IN5 1日のまとめ：いちばん上は先頭の1文だけ。残りの文は項目の欄の中（気温の話は気温の欄）",
+              lead.count() == 1 and pg.locator(".day-detail .dd-say .insight-section").count() == 0 and pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-say").count() >= 1, txt(".day-detail .dd-say") if pg.locator(".day-detail .dd-say").count() else "")
+        heads = pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-head").all_inner_texts()
+        check("IN6 気温の欄の中は「昨日・先週と」「この先は」の小さな見出しで区切る", "昨日・先週と" in heads or "この先は" in heads, str(heads))
         layout_ok("IN7", "1日のまとめの文")
-        sizes = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say.insight *')].map(e => parseFloat(getComputedStyle(e).fontSize))")
-        check("IN8 11px より小さい文字がない（まとめの文の中）", len(sizes) > 0 and min(sizes) >= 11, str(sorted(set(sizes))))
-        # 文を押すと、その数字が載っている面へ（11/30）：「昨日・先週と」の文は気温のグラフへ。押す所は 44px 以上。
-        go = pg.locator(".day-detail .dd-say .insight-section .insight-go").first
-        go_h = go.bounding_box()["height"] if go.count() else 0
-        go_label = go.get_attribute("aria-label") if go.count() else ""
-        go.click(); calm()
-        check("IN9 まとめの文を押すと、その数字の面へ移る（気温のグラフ）。押す所は 44px 以上、読み上げに行き先",
-              go_h >= 44 and "押すと" in (go_label or "") and pg.get_attribute(".day-detail", "data-group") == "temp" and pg.locator(".day-detail .hour-face").count() == 1, (go_h, go_label, pg.get_attribute(".day-detail", "data-group")))
+        sizes = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say.insight *, .day-detail .dd-sum-more *')].map(e => parseFloat(getComputedStyle(e).fontSize))")
+        check("IN8 11px より小さい文字がない（先頭の1文と、項目の欄の文）", len(sizes) > 0 and min(sizes) >= 11, str(sorted(set(sizes))))
+        # 同じことを2回言わない：先頭の1文は、項目の欄で繰り返さない。日差しの文は、空・光の欄の1行が言っているので足さない。
+        dup = pg.evaluate("""() => { const lead = document.querySelector('.day-detail .dd-say .insight-lead')?.textContent; const says = [...document.querySelectorAll('.dd-sum .dd-sum-say')].map(e => e.textContent);
+          const sky = [...document.querySelectorAll('.dd-sum-row')].find(r => r.querySelector('.dd-sum-label')?.textContent === '空・光');
+          return { leadAgain: says.includes(lead), twice: says.length !== new Set(says).size, skyMore: sky ? sky.querySelectorAll('.dd-sum-say').length : -1 } }""")
+        check("IN9 同じことを2回言わない（先頭の1文を欄で繰り返さない、空・光の欄に日差しの文を足さない）。欄を押すと気温の面へ",
+              not dup["leadAgain"] and not dup["twice"] and dup["skyMore"] == 0, str(dup))
+        pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-line").click(); calm()
+        check("IN9b 気温の欄を押すと気温の面へ", pg.get_attribute(".day-detail", "data-group") == "temp")
         pg.locator(".item-bar [data-items='summary']").click(); calm()
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
     step("IN", ins)
@@ -2067,7 +2069,7 @@ with sync_playwright() as p:
         # まとめの文の言い回し（Workers AI、β、11/29）：設定で選んだときだけ頼む。検査を通った文だけ言い回しで出し、元の文に戻せる。
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         settle(lambda: pg.locator(".day-detail .dd-say .insight-lead").count() == 1, 10)
-        rules = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say .insight-lead, .day-detail .dd-say .insight-section dd > span')].map(e => e.textContent)")
+        rules = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say .insight-lead, .day-detail .dd-sum .dd-sum-say')].map(e => e.textContent)")
         check("AI0 ふだん（設定は「ルール」）は頼まない：印も無く、サーバーにも送らない", pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0 and len(rules) >= 2, (SUMMARY_AI["posts"], len(rules)))
         # 作り物の言い回し：文の頭に「なお、」。2つ目の文だけ数字を足して壊す（端末の検査で落ちて、元の文のまま出るはず）。
         SUMMARY_AI["rules"] = rules
@@ -2076,13 +2078,13 @@ with sync_playwright() as p:
         pg.reload(); pg.wait_for_selector(".app-head"); calm(5000)
         pg.add_script_tag(path=os.path.join(HERE, "flick.js")); pg.add_script_tag(path=os.path.join(HERE, "layout.js")); pg.add_style_tag(content=WIDE_FONT); calm()
         settle(lambda: pg.locator(".insight-ai").count() == 1, 10)
-        shown = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say .insight-lead, .day-detail .dd-say .insight-section dd > span')].map(e => e.textContent)")
+        shown = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say .insight-lead, .day-detail .dd-sum .dd-sum-say')].map(e => e.textContent)")
         check("AI1 「AI（β）」を選ぶと、検査を通った文だけ言い回しで出る（数字を変えられた文は元の文のまま）。印「AI」が付く",
               pg.locator(".insight-ai .beta-tag").inner_text().strip() == "AI" and shown[0] == "なお、" + rules[0] and shown[1] == rules[1] and all(s == "なお、" + r for s, r in list(zip(shown, rules))[2:]), str(shown[:3]))
         layout_ok("AI1b", "言い回しの印と「元の文を見る」")
         check("AI1c 横にはみ出さない（言い回しの印）", no_overflow())
         pg.locator(".insight-ai-btn").click(); calm()
-        back = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say .insight-lead, .day-detail .dd-say .insight-section dd > span')].map(e => e.textContent)")
+        back = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say .insight-lead, .day-detail .dd-sum .dd-sum-say')].map(e => e.textContent)")
         pressed = pg.locator(".insight-ai-btn").get_attribute("aria-pressed")
         pg.locator(".insight-ai-btn").click(); calm()
         check("AI2 「元の文を見る」でルールの文に戻り、もう一度で言い回しに戻る", back == rules and pressed == "true" and pg.locator(".day-detail .dd-say .insight-lead").inner_text() == "なお、" + rules[0], str(back[:2]))
