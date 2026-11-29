@@ -1,0 +1,112 @@
+{
+ "_note": "β3 の事例の記録（#565）。同じ事例を後で開いても同じ数値になるよう、入力をここに固定する。kind：measured（観測した値）・estimated（推定した値）・assumed（仮定した値）。",
+ "id": "kochi-2026-11-13",
+ "purpose": "計算の経路の回帰試験（写真との照合はまだ無い）",
+ "site": {
+  "station": "47893",
+  "name": "高知（気象台）",
+  "observerHeightM": 10,
+  "kind": "measured",
+  "note": "気象台の公開の地点。標高は入れず、地表から 10 m"
+ },
+ "times": [
+  {
+   "id": "sun+5",
+   "localTime": "2026-11-13T16:34+09:00",
+   "sunAlt": 5.0085,
+   "sunAz": 244.5211
+  },
+  {
+   "id": "sunset-1.9",
+   "localTime": "2026-11-13T17:10+09:00",
+   "sunAlt": -1.8999,
+   "sunAz": 249.5775
+  },
+  {
+   "id": "dusk-6.8",
+   "localTime": "2026-11-13T17:35+09:00",
+   "sunAlt": -6.8329,
+   "sunAz": 252.9031
+  }
+ ],
+ "engine": {
+  "baseline": "f608a48（β2 の締め、#537）",
+  "clearSkyReference": "Bruneton kochi_ref 32 ビット（標準の表と高解像度の表）",
+  "renderer": "Hillaire 15 波長（WebGL 2）",
+  "cloud": "DISORT の全透過率表（d8ea395）と方向別の表（1336bd8）"
+ },
+ "atmosphere": {
+  "aod550": {
+   "value": 0.17,
+   "kind": "estimated",
+   "source": "CAMS（11/13）からの推定。β2 の results.md"
+  },
+  "angstromAlpha": {
+   "value": 1.3,
+   "kind": "assumed",
+   "source": "よく使う値"
+  },
+  "aerosolScaleHeightKm": {
+   "value": 1.2,
+   "kind": "assumed",
+   "source": "標準の形。CAMS の上空の層は扱えていない（β2 の既知の課題）"
+  },
+  "aerosolSingleScatteringAlbedo": {
+   "value": 0.9,
+   "kind": "assumed"
+  },
+  "aerosolPhase": {
+   "value": "Cornette–Shanks g 0.8",
+   "kind": "assumed"
+  },
+  "ozoneDU": {
+   "value": 300,
+   "kind": "assumed"
+  },
+  "groundAlbedo": {
+   "value": 0.1,
+   "kind": "assumed"
+  },
+  "refraction": {
+   "value": "なし",
+   "kind": "assumed"
+  }
+ },
+ "clouds": {
+  "value": "なし（晴天）",
+  "kind": "measured",
+  "source": "β2 で晴天の事例として選んだ日（#536）"
+ },
+ "testPoints": {
+  "_note": "4 段階（①参照 → ②保存して読み戻し → ③端末で補間 → ④画面）で値を残す点。方位は太陽からの差（0 が太陽側）。",
+  "views": [
+   {
+    "id": "sun3",
+    "dAz": 0,
+    "alt": 3
+   },
+   {
+    "id": "side3",
+    "dAz": 90,
+    "alt": 3
+   },
+   {
+    "id": "anti3",
+    "dAz": 180,
+    "alt": 3
+   },
+   {
+    "id": "zenith",
+    "dAz": 0,
+    "alt": 90
+   },
+   {
+    "id": "seam",
+    "az": 0,
+    "alt": 10,
+    "note": "帯の方位 0°／360° の境目（方位は真北から）"
+   }
+  ],
+  "midTimes": "格子の点だけでなく、太陽の高さの格子の中間の時刻も（表の作りが決まってから）"
+ }
+}
