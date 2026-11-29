@@ -15,8 +15,10 @@ export interface PhotoItem {
   dir: string | null;
   /** 方角が推定か（磁北・基準不明・手で選んだなど） */
   dirEstimated?: boolean;
-  /** 天気（天気の記録に入れたもの）の言葉 */
+  /** 天気の言葉（「分からない」も） */
   weather: string | null;
+  /** 天気の記録（weather_obs）にも入っているか */
+  weatherRecorded?: boolean;
   /** 一覧の小さな絵の URL */
   thumb: string;
   note?: string;
@@ -53,7 +55,7 @@ export function PhotoList({ photos, onDelete, empty }: { photos: PhotoItem[]; on
             {asking === p.id ? (
               <span className="sp-confirm" role="group" aria-label="写真を消す確かめ">
                 <small className="warn">
-                  この写真と縮小画像{p.weather ? "、この写真の天気の記録" : ""}を消します。元に戻せません。
+                  この写真と縮小画像{p.weatherRecorded ? "、この写真の天気の記録" : ""}を消します。元に戻せません。
                 </small>
                 {error ? <small className="warn">{error}</small> : null}
                 <span className="sp-actions">

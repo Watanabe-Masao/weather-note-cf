@@ -15,6 +15,8 @@ const files = (dir: string): string[] =>
 /** Raw <button> elements allowed per file (2026-11-18). */
 const ALLOWED: Record<string, number> = {
   "beta/ReportSheet.tsx": 1,
+  // 空の写真「アプリで撮る」：カメラのシャッター（丸いボタンそのもの。11/29）。
+  "account/SkyCamera.tsx": 1,
   "beta/AfterAnswer.tsx": 1,
   "ui/HourCompare.tsx": 4,
   "ui/ConditionSheet.tsx": 4,

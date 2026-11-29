@@ -19,6 +19,8 @@ export interface PhotoRow {
   intensity: string | null;
   look: string | null;
   note: string | null;
+  capture?: string | null;
+  sky_unknown?: number;
 }
 
 export const toItem = (r: PhotoRow): PhotoItem => ({
@@ -26,7 +28,8 @@ export const toItem = (r: PhotoRow): PhotoItem => ({
   takenAt: r.taken_at,
   dir: r.dir_true == null ? null : compass16(r.dir_true),
   dirEstimated: r.dir_true != null && r.dir_estimated === 1,
-  weather: r.sky ? `${skyLabel(r.sky) ?? r.sky}${r.intensity ? `（${intensityLabel(r.intensity) ?? r.intensity}）` : ""}` : null,
+  weather: r.sky ? `${skyLabel(r.sky) ?? r.sky}${r.intensity ? `（${intensityLabel(r.intensity) ?? r.intensity}）` : ""}` : r.sky_unknown ? "天気は分からない" : null,
+  weatherRecorded: !!r.sky,
   thumb: `/api/me/photos/thumb?id=${encodeURIComponent(r.id)}`,
   note: [r.look, r.note].filter(Boolean).join("・") || undefined,
 });
