@@ -185,9 +185,9 @@ function TempControls({
             ]}
           />
           <div className="cond-scale num">
-            <span>{scale.lo}℃</span>
+            <span>{t1(scale.lo)}℃</span>
             {origin != null && <span>基準 {t1(origin)}℃</span>}
-            <span>{scale.hi}℃</span>
+            <span>{t1(scale.hi)}℃</span>
           </div>
         </>
       )}

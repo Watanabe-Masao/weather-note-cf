@@ -50,8 +50,8 @@ export type Shown = Omit<Part, "max" | "min"> & { max: Fig | null; min: Fig | nu
 export type Split = NonNullable<ReturnType<typeof splitToday>>;
 
 export const t1 = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(1));
-/** 時間の値は小数1桁、日の行の値（時刻なし＝気象庁の日の値など）は表と同じ書き方（整数のまま）。 */
-export const fig = (m: { v: number; n: number | null }) => (m.n == null && Number.isInteger(m.v) ? String(m.v) : m.v.toFixed(1));
+/** 時間の値も日の行の値も小数1桁（表と同じ書き方。11/29 から気象庁の日の値も「20.0」）。 */
+export const fig = (m: { v: number; n: number | null }) => m.v.toFixed(1);
 
 /**
  * 「このあと」の最高・最低を、その日の値（表と同じ日の行、2026-11-24 渡辺さん「揃えてください」）にそろえる：

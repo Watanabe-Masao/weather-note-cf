@@ -165,7 +165,7 @@ function Column({
           state === "ready" && !(s.forecastOnly && day?.row?.type !== "forecast")
             ? formatValue(s.value(day?.row, metric.needsHours ? (store?.getHours(station, date).rows ?? null) : null, feel, station), s.unit ?? metric.unit)
             : "";
-        // 気象庁の予報の値は整数のまま（小数を付けると、無い桁を言うことになる）。
+        // 桁は項目ごとに 1 つ、出どころで変えない（src/sourceTag.ts dayText、11/29）。
         const text = dayText(day?.row, s.key, raw);
         // 値が無いときの理由（2026-11-25）：対象外・欠測・まだ・取得失敗 をアイコンで（意味は ⓘ）。
         const hv = metric.needsHours ? store?.getHours(station, date) : undefined;
