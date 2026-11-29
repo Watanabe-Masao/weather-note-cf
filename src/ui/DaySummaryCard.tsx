@@ -12,7 +12,10 @@ import type { WeatherStore } from "../data/store";
 import { Priority } from "../data/plan";
 import { kindLabel } from "./CompareBoard";
 import type { DaySummaryAsk } from "./daySummaryPress";
-import { dayComment } from "../data/dayComment";
+import { typhoonSentence } from "../data/dayComment";
+import { dayInputOf, insightDates, pairInputOf } from "../data/insightInput";
+import { dayInsights, glance, pairInsights } from "../../shared/insights";
+import { jstToday } from "../../shared/dates";
 import { dateLabel, formatValue, monthDay, num, shortDay, signedDiff } from "../design/format";
 import { DATA } from "../design/tokens";
 import { Badge, BarSample, confidenceOfRow, GraphReadout, type Kind, LineSample, Num, type ReadoutRow, SectionHead } from "./kit";
@@ -67,8 +70,15 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   const storm = stormOfRow(a);
   const lowest = (day: string | null) => (day ? hourlyExtreme(store?.getHours(station, day).rows ?? null, "pressure", "min") : null);
   const otherName = other ? shortDay(other, date) : null;
-  // The numbers in words (#176): two or three sentences, each from a value below.
-  const comment = dayComment({ row: a, other: b, otherName, hours: store?.getHours(station, date).rows, typhoon });
+  // 一言（11/30 渡辺さん）：まとめ（概要・比較日のまとめ）と同じ候補から、大事な順に3文まで（shared/insights glance）。
+  // カードはひと目で読む物なので、数で切る決まりは残す。1か月の流れに要る日は、開いたときに取りに行く。
+  const today = jstToday();
+  useEffect(() => store?.prefetch(station, insightDates(date), "summary-insights"), [store, station, date]);
+  const tyOther = other ? typhoonOn(other) : null;
+  const tyPair = other && ty !== "unknown" && tyOther !== "unknown" ? { target: ty !== "none", compare: tyOther !== "none" } : null;
+  const comment = a
+    ? glance(dayInsights(dayInputOf(store, station, date, today, typhoonSentence(typhoon))), other ? pairInsights(pairInputOf(store, station, date, other, tyPair, today)) : null)
+    : [];
   const lowA = lowest(date);
   const lowB = lowest(other);
   const kind = kindLabel(store, station, date);

@@ -38,3 +38,21 @@ export function sectionLabel(section: Section, today: boolean): string {
     case "issue": return "発表を通して見ると";
   }
 }
+
+/**
+ * ひと目で見る面（長押しの「その日の要約」）の文：同じ候補から、大事な順に `limit` 文まで（11/30 渡辺さん）。
+ * まとめ（概要）は文の数を切らないが、要約のカードはひと目で読む物なので、数で切る決まりを残す。
+ *   1. その日の先頭の1文（概要の先頭と同じ：台風・強風、その日のこと）
+ *   2. 比較日があれば、比べる条件でいちばん大事な1つ（曜日・祝日・台風・実績と予報、雨の有無）
+ *   3. 残りは、その日の候補を点数の高い順に
+ */
+export function glance(day: Insight[], pair: Insight[] | null, limit = 3): string[] {
+  const d = pick(day, "day");
+  const rest = d.sections.flatMap((s) => s.items).sort((p, q) => q.score - p.score);
+  const p = pair ? pick(pair, "pair") : null;
+  const premise = p ? (p.sections.flatMap((s) => s.items).sort((x, y) => Number(!!y.must) - Number(!!x.must) || y.score - x.score)[0] ?? null) : null;
+  return [d.lead, premise, ...rest]
+    .filter((i): i is Insight => i != null)
+    .slice(0, limit)
+    .map((i) => i.text);
+}
