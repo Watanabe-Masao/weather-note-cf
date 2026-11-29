@@ -28,7 +28,8 @@ import { saveAmedas } from "./amedasArchive";
 import { AIR_FIRST_DAY, saveAirQuality } from "./airQuality";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import { AIR_DAYS_MAX, AIR_FORECAST_DAYS, readAir, readAirDays, saveAirForecast } from "./airForecast";
-import { recordForecastReceipt, saveSkyForecast } from "./skyHistory";
+import { recordForecastReceipt, saveSkyForecast, skyAsOfDay, dayBeforeCutoff } from "./skyHistory";
+import type { RainAsOfResponse } from "../../shared/rainAsOf";
 import { readMeasured, saveSoramame } from "./soramame";
 import { collectLongRange } from "./longRangeArchive";
 import { health, markStart, timed } from "./health";
@@ -54,6 +55,8 @@ function publicMessage(e: unknown): string {
 const FORECAST_TTL = 30 * 60; // seconds
 const TYPHOON_TTL = 30 * 60;
 const HISTORY_TTL = 10 * 60;
+/** 前日14時の予報（締め切りを過ぎた答えは変わらない）。 */
+const ASOF_TTL = 24 * 60 * 60;
 // 空気質（/api/air）：予測は1時間ごとに取り直すので、端では10分だけ共有する。
 const AIR_TTL = 10 * 60;
 // 終わった日の空気質（一昨日まで：終わった日の値が入り、もう変わらない）は、端で1日共有する（11/25 ルールの見直し。
@@ -225,6 +228,27 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       return cachedFor(url.origin, `${CACHE_VERSION}/forecast-history/${station.blockNo}/${day}`, HISTORY_TTL, waitUntil, () =>
         forecastHistory(db, station.blockNo, day),
       );
+    }
+    case "/api/rain-asof": {
+      // 前日14時の予報と実績（2026-11-29、#569）：対象日の1時間ごとの雨の予報を、前日14時までに受け取った値で（skyAsOfDay）。
+      // 締め切りは過ぎているので、答えはもう変わらない（受け取った時刻で残すので、あとから締め切り前の行は増えない）。端に1日置く。
+      const station = findStation(q.get("station"));
+      const day = q.get("date");
+      if (!isDay(day) || day < FIRST_DAY || day > today) throw new BadRequest("日付を確認してください。");
+      const empty: RainAsOfResponse = { v: 1, station: station.blockNo, date: day, supported: false };
+      if (!db || !STATION_PLACES[station.blockNo]) return jsonResponse(empty);
+      return cachedFor(url.origin, `${CACHE_VERSION}/rain-asof/${station.blockNo}/${day}`, ASOF_TTL, waitUntil, async (): Promise<RainAsOfResponse> => {
+        const hours = await skyAsOfDay(db, station.blockNo, "rain", day);
+        return {
+          v: 1,
+          station: station.blockNo,
+          date: day,
+          supported: true,
+          cutoff: dayBeforeCutoff(day),
+          source: hours.find((h) => h.source)?.source ?? null,
+          hours: hours.map((h, i) => ({ n: i + 1, value: h.fetchedAt != null ? h.value : null, fetchedAt: h.fetchedAt })),
+        };
+      });
     }
     case "/api/forecast-official": {
       // 予報の出典（2026-11-23）：今日から先の日ごとの値の、気象庁のいちばん新しい発表と出どころ。発表は 5・11・17時

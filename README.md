@@ -673,6 +673,7 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `GET /api/forecast?station=47893` | 16日間の予報（今日＋15日）と信頼度（Open-Meteo）。エッジに30分保存 |
 | `GET /api/sun?station=47893&date=2026-11-10` | 日の出・日の入り（今日＋15日まで） |
 | `GET /api/forecast-history?station=47893&date=2026-11-18` | 予報の履歴：その日を予報した発表（8日前〜その日）と値・取得の記録（D1 の行のまま）。表にない地点は `supported: false`。エッジに10分 |
+| `GET /api/rain-asof?station=47893&date=2026-11-28` | 前日14時の予報（雨）：対象日の1〜24時の雨の予報（mm）を、前日14時までに受け取った値で（`skyAsOfDay`）。今日まで。表にない地点は `supported: false`。締め切りを過ぎた答えは変わらないので、エッジに1日 |
 | `GET /api/wxchart-forecast` | 予想天気図（最新の24・48時間後）。エッジに30分 |
 | `GET /api/typhoon` | 近づいている台風（気象庁の台風情報）。エッジに30分 |
 | `GET /api/typhoon-recent?from=YYYY-MM-DD` ・ `GET /api/typhoon-telegrams?number=yyNN` | 保存した台風の電文から：その日からの台風／1つの台風の当時の発表 |
