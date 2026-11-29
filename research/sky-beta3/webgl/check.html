@@ -1,0 +1,23 @@
+<title>β3 表 C の確かめ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  :root { --bg: #f6f7f9; --fg: #1b1f27; --muted: #5b6372; --line: #d9dde4; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f1218; --fg: #e8ebf1; --muted: #9aa3b2; --line: #2a3140; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #0f1218; --fg: #e8ebf1; --muted: #9aa3b2; --line: #2a3140; color-scheme: dark; }
+  body { background: var(--bg); color: var(--fg); font: 14px/1.6 system-ui, -apple-system, "Hiragino Sans", sans-serif; padding-block: 16px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  h1 { font-size: 18px; margin: 0 0 4px; text-wrap: balance; }
+  p { margin: 4px 0; color: var(--muted); max-width: 65ch; }
+  #status { color: var(--fg); font-weight: 600; margin-top: 8px; }
+  #info { font-size: 12px; color: var(--muted); word-break: break-word; }
+  .scroll { overflow-x: auto; margin-top: 12px; }
+  table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+  th, td { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; font-variant-numeric: tabular-nums; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid var(--line); }
+</style>
+<h1>β3 表 C の確かめ（11/13 の晴天）</h1>
+<p>案 C の晴天空の表（太陽との方位の差 × 見上げる高さ × 太陽の高さ、16 ビット）を、この端末で読んで補間し、Linux で同じ手順で補間した値と比べます（4 段階の ③）。iPhone の Safari で開くと、端末の実装の差が分かります。</p>
+<p>550 nm は L/F₀（10⁻⁶ sr⁻¹）。「① との差」は、Bruneton をその視線・太陽で直接計算した値との差（表の格子と 16 ビットの保存を合わせた誤差）。色は露出 1e-2 で固定した画面の RGB（④）。</p>
+<div id="status">準備中…</div>
+<div id="info"></div>
+<div class="scroll"><table><thead><tr><th>点</th><th>この端末 550</th><th>① 直接</th><th>① との差</th><th>Linux との差 550</th><th>Linux との差 Y</th><th>画面（露出 1e-2）</th></tr></thead><tbody id="rows"></tbody></table></div>
+<script src="check.js"></script>
