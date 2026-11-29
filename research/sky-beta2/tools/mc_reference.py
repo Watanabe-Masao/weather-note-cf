@@ -130,7 +130,11 @@ def radiance(sun_alt, view_az_diff, view_alt, aod, H, N=200000, bounces=40):
 if __name__ == "__main__":
     sun_alt, aod, H = float(sys.argv[1]), float(sys.argv[2]), float(sys.argv[3])
     res = {}
-    for name, dz, al in [("太陽側3", 0, 3), ("横3", 90, 3), ("反対側3", 180, 3), ("天頂", 0, 90)]:
+    # 視線（環境変数 VIEWS＝"名前:方位差:高さ;…"。無ければ 4 つ）
+    views = [("太陽側3", 0, 3), ("横3", 90, 3), ("反対側3", 180, 3), ("天頂", 0, 90)]
+    if os.environ.get("VIEWS"):
+        views = [(v.split(":")[0], float(v.split(":")[1]), float(v.split(":")[2])) for v in os.environ["VIEWS"].split(";")]
+    for name, dz, al in views:
         m, se, bo = radiance(sun_alt, dz, al, aod, H, N=int(sys.argv[4]) if len(sys.argv) > 4 else 100000)
         res[name] = {"mW": round(m, 3), "se": round(se, 3), "single": round(bo[1], 3)}
         print(name, res[name], flush=True)
