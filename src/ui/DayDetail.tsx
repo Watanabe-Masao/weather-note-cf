@@ -47,7 +47,7 @@ import { addDays } from "../../shared/dates";
 import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
 import { WxChart } from "./WxChart";
 import { RainNowBoard } from "./rainNow/RainNowBoard";
-import { RadarChip, RainNowCard } from "./rainNow/RainNowCard";
+import { RadarChip, RadarSay, RainNowCard } from "./rainNow/RainNowCard";
 import { ForecastHistoryPanel } from "./forecastHistory/ForecastHistory";
 import { RainWindHistory } from "./forecastHistory/RainWindHistory";
 import { useForecastHistory } from "../data/historyCache";
@@ -157,27 +157,66 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const [ruleShown, setRuleShown] = useState(false);
   const sayOf = (text: string) => (sayAi && !ruleShown ? (sayAi.get(text) ?? text) : text);
   const ROW_OF: Record<string, Where> = { 気温: "temp", 雨: "rain", 風: "wind" };
-  // 欄の中は、文ではなく短い形（何と比べて／どうか）で並べる（11/30 渡辺さん「だらだら文書でのっぺり」）。
-  // 気温の欄：最高気温の比べ（昨日・先週・明日・来週・この先の平均）／この1か月／その日だけの話（朝晩の差・明日の朝）。
-  // 短い形の無い文（雨・強風）は、文のまま（言い回しの AI もここには掛かる）。
-  const rowMore = (label: string): { head: string | null; rows: Brief[]; inline: boolean }[] => {
+  type KvGroup = { head: string | null; rows: Brief[]; inline: boolean };
+  const rowsOf = (i: Insight): Brief[] => i.rows ?? [{ k: "", v: sayOf(i.text) }];
+  /** 出すと決まった候補すべて（先頭の1文に出した物も含む：気温の面の比べには全部並べる）。 */
+  const shownAll = [...(picked.lead ? [{ i: picked.lead, sec: picked.lead.section }] : []), ...picked.sections.flatMap((sec) => sec.items.map((i) => ({ i, sec: sec.section })))];
+  const hereName = date === today ? "今日" : "この日";
+  // 予報の値を含む組は、見出しに1度だけ「見込み」と添える（行ごとには付けない）。見出しの無い組は、行に小さく。
+  const mark = (head: string, list: Brief[]) => (list.some((r) => r.fc) ? `${head}（見込み）` : head);
+  /**
+   * まとめの欄に出す分（11/30 渡辺さんの共有した見直し：気温の比べが画面の大半を占めて、雨が見落とされる）。
+   * 気温は「その日の最高気温・明日との差・明日の朝・朝晩の差」に絞る。昨日・先週・来週・この先の平均・1か月は、気温の面に全部ある
+   * （tempCompare。消さずに、置き場所を変えた）。雨・強風は文のまま。先頭の1文に出した物は繰り返さない。
+   */
+  const rowMore = (label: string): KvGroup[] => {
     const where = ROW_OF[label];
     if (!where) return [];
-    const items = picked.sections.flatMap((sec) => sec.items.filter((i) => whereOf(i.kind) === where).map((i) => ({ i, sec: sec.section })));
-    const rowsOf = (i: Insight): Brief[] => i.rows ?? [{ k: "", v: sayOf(i.text) }];
-    const cmp = items.filter((x) => x.sec === "back" || x.sec === "ahead").flatMap((x) => rowsOf(x.i)).filter((r) => !r.own);
-    const month = items.filter((x) => x.sec === "month").flatMap((x) => rowsOf(x.i)).filter((r) => !r.own);
-    const own = [...items.flatMap((x) => rowsOf(x.i)).filter((r) => r.own), ...items.filter((x) => x.sec === "day" || x.sec === "other").flatMap((x) => rowsOf(x.i)).filter((r) => !r.own)];
-    // 予報の値を含む組は、見出しに1度だけ「見込み」と添える（行ごとには付けない）。見出しの無い組は、行に小さく。
-    const mark = (head: string, rows: Brief[]) => (rows.some((r) => r.fc) ? `${head}（見込み）` : head);
+    const items = picked.sections.flatMap((sec) => sec.items.filter((i) => whereOf(i.kind) === where));
+    if (where !== "temp") return items.length ? [{ head: null, rows: items.flatMap(rowsOf), inline: true }] : [];
+    const tomorrow = items.find((i) => i.kind === "day.flowAhead")?.rows?.[0];
+    const own = items.flatMap((i) => (i.rows ?? []).filter((r) => r.own));
+    const list: Brief[] = [
+      ...(row && max != null ? [{ k: `${hereName}の最高気温`, v: `${dayFigure(row, "max", max)}℃`, fc: row.type === "forecast" }] : []),
+      ...(tomorrow ? [tomorrow] : []),
+      ...own,
+    ];
+    return list.length > 1 || own.length ? [{ head: null, rows: list, inline: true }] : [];
+  };
+  /** 気温の面：最高気温の比べを全部（どの行も、その日の最高気温と「今日との差」）。その下に、この1か月。 */
+  const tempCompare = (): KvGroup[] => {
+    const items = shownAll.filter((x) => whereOf(x.i.kind) === "temp");
+    const cmp = items.filter((x) => x.sec === "back" || x.sec === "ahead").flatMap((x) => x.i.rows ?? []).filter((r) => !r.own);
+    const month = items.filter((x) => x.sec === "month").flatMap((x) => x.i.rows ?? []);
     return [
-      { head: where === "temp" ? mark("最高気温の比べ", cmp) : null, rows: cmp, inline: where !== "temp" },
+      { head: mark(`最高気温の比べ（${hereName}との差）`, cmp), rows: cmp, inline: false },
       { head: mark("この1か月", month), rows: month, inline: false },
-      { head: null, rows: own, inline: true },
     ].filter((g) => g.rows.length > 0);
   };
   /** 数字（と単位・符号）を太く：拾い読みで数字に目が行くように。 */
   const emph = (v: string) => v.split(/([+−]?\d+(?:\.\d+)?(?:℃|mm|m\/s|時間|番目に?)|いちばん)/).map((p, n) => (n % 2 ? <b key={n}>{p}</b> : p));
+  const kvGroups = (groups: KvGroup[]) =>
+    groups.map((g, gi) => (
+      <span key={gi} className="dd-sum-more">
+        {g.head && <small className="dd-sum-head">{g.head}</small>}
+        {g.rows.map((r) =>
+          r.k ? (
+            <span key={r.k} className="dd-sum-kv">
+              <span className="dd-sum-k">{r.k}</span>
+              <span className="dd-sum-v">
+                {emph(r.v)}
+                {r.d && <small className="dd-sum-d">{r.d}</small>}
+                {r.fc && g.inline && <small className="dd-sum-fc">見込み</small>}
+              </span>
+            </span>
+          ) : (
+            <span key={r.v} className="dd-sum-say">
+              {r.v}
+            </span>
+          ),
+        )}
+      </span>
+    ));
   const [wasSummary, setWasSummary] = useState(summary);
   if (wasSummary !== summary) {
     setWasSummary(summary);
@@ -231,6 +270,11 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
     const now = `${new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 19)}+09:00`;
     return headlineChange(shownChanges(new HistoryModel(history.r).slots(date, now)));
   }, [history.r, date]);
+
+  // まとめの欄の並び：雨を先に（今からの行動に関わる。気温の下にあると見落とされる、11/30）。
+  const ordered = [...lines].sort((p, q) => Number(q.label === "雨") - Number(p.label === "雨"));
+  /** 予報の変化のいちばん大事な1つは、その項目の欄から（雨の有無・降水確率は雨の欄、最高・最低は気温の欄）。 */
+  const changeRow = headline ? (/^(rain|pop)/.test(headline.kind) ? "雨" : "気温") : null;
 
   if (group === "summary")
     return (
@@ -294,59 +338,53 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             </div>
           )}
 
-          {headline && (
-            <Button
-              kind="quiet"
-              className={`dd-change ${headline.kind}`}
-              onClick={() => {
-                // その発表を選んで開く（変わる前と後を、上の枠・グラフ・一覧で見比べられるように、2026-11-24）。
-                pickIssue(station, date, headline.key);
-                setTab("issue");
-              }}
-            >
-              <span>
-                {headline.when}
-                <b>{headline.what}</b>
-              </span>
-              <small>{headline.detail}</small>
-              <Glyph name="next" />
-            </Button>
-          )}
-
           {/* 仲間ごとに1行。押すとその仲間の画面へ。今日の雨の行には雨雲レーダー。 */}
           <div className="dd-sum" role="list" aria-label="項目ごとのまとめ">
-            {lines.map((l) => (
+            {ordered.map((l) => (
               <div key={l.label} className="dd-sum-row" role="listitem">
-                <Button kind="quiet" className="dd-sum-line" onClick={() => (l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))} aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.rows.map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? "の見込み" : ""}`.trim()))].join("、")}。押すと${l.label}の画面`}>
+                <Button
+                  kind="quiet"
+                  className="dd-sum-line"
+                  onClick={() => (l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))}
+                  aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.rows.map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? "の見込み" : ""}`.trim()))].join("、")}。押すと${l.label}の画面`}
+                >
+                  {/* 項目名は欄の左上、矢印は右上、本文はその下に全幅で（11/30：横に並べると本文が狭く、日付や単位が途中で折れる）。 */}
                   <span className="dd-sum-label">{l.label}</span>
-                  <span className="dd-sum-body">
-                    <span className="dd-sum-text">{l.text}</span>
-                    {/* その項目の気づきの文（11/30 渡辺さん「気温のことを喋ってるなら気温の欄に」）。先頭の1文に出した物は繰り返さない。 */}
-                    {rowMore(l.label).map((g, gi) => (
-                      <span key={gi} className="dd-sum-more">
-                        {g.head && <small className="dd-sum-head">{g.head}</small>}
-                        {g.rows.map((r) =>
-                          r.k ? (
-                            <span key={r.k} className="dd-sum-kv">
-                              <span className="dd-sum-k">{r.k}</span>
-                              <span className="dd-sum-v">
-                                {emph(r.v)}
-                                {r.d && <small className="dd-sum-d">{r.d}</small>}
-                                {r.fc && g.inline && <small className="dd-sum-fc">見込み</small>}
-                              </span>
-                            </span>
-                          ) : (
-                            <span key={r.v} className="dd-sum-say">
-                              {r.v}
-                            </span>
-                          ),
-                        )}
-                      </span>
-                    ))}
-                  </span>
                   <Glyph name="next" />
+                  <span className="dd-sum-body">
+                    {l.label === "雨" && date === today ? (
+                      <span className="dd-sum-more">
+                        <RadarSay station={station} />
+                        <span className="dd-sum-kv dd-sum-src">
+                          <span className="dd-sum-k">時間ごとの予報</span>
+                          <span className="dd-sum-v">{l.text}</span>
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="dd-sum-text">{l.text}</span>
+                    )}
+                    {kvGroups(rowMore(l.label))}
+                  </span>
                 </Button>
                 {l.label === "雨" && date === today && <RadarChip station={station} onOpen={() => setRainOpen(true)} />}
+                {headline && changeRow === l.label && (
+                  <Button
+                    kind="quiet"
+                    className={`dd-change ${headline.kind}`}
+                    onClick={() => {
+                      // その発表を選んで開く（変わる前と後を、上の枠・グラフ・一覧で見比べられるように、2026-11-24）。
+                      pickIssue(station, date, headline.key);
+                      setTab("issue");
+                    }}
+                  >
+                    <span>
+                      {headline.when}
+                      <b>{headline.what}</b>
+                    </span>
+                    <small>{headline.detail}</small>
+                    <Glyph name="next" />
+                  </Button>
+                )}
               </div>
             ))}
           </div>
@@ -398,6 +436,11 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         {date === today && (group === "temp" || group === "rainwind") && <TodaySplit rows={rows} station={station} day={{ max, min }} group={group} nextMin={nextMin} />}
         {(group === "temp" || group === "rainwind") && <Parts store={store} station={station} date={date} show={group === "temp" ? "temp" : "prob"} />}
         {group === "temp" && <FeelLine rows={rows} station={station} onOpen={onOpenFeel} />}
+        {group === "temp" && tempCompare().length > 0 && (
+          <div className="dd-cmp" aria-label="最高気温の比べ">
+            {kvGroups(tempCompare())}
+          </div>
+        )}
       </div>
 
       {/* 雨の量の予報と実績は、まとめの「発表と実績」に（11/29 渡辺さん：時点は 1 つに固定しない、発表を選んで比べる）。ここからは行き方だけ。 */}

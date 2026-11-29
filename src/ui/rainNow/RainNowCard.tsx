@@ -12,15 +12,36 @@ import { radarBrief, useLevels, useRainNow } from "./rainNowData";
  * まとめの雨の行の横のチップ（#551、11/29）：「雨雲レーダー：あす 0:00ごろ雨」。行（1 時間ごとの予報）とは出どころを分け、
  * レーダーの言葉はここだけで言う。押すと今と同じく雨の見込みのシート（地図）。
  */
-export function RadarChip({ station, onOpen }: { station: string; onOpen: () => void }) {
+/** 雨雲レーダーの短い言葉（まとめの雨の欄）。場所の対応が無い地点は null。 */
+function useRadarText(station: string): string | null {
   const [loaded] = useRainNow(station);
   const data = loaded.s === "ok" ? loaded.data : null;
   const all = useMemo(() => (data ? [...data.frames.filter((f) => f.kind !== "hourly"), ...data.hours] : []), [data]);
   const levels = useLevels(station, all);
-  const text = !rainPlace(station) ? null : loaded.s === "loading" ? "読み込み中" : loaded.s === "failed" ? "取れず" : radarBrief(loaded.data.now, loaded.data.frames, loaded.data.hours, levels);
+  if (!rainPlace(station)) return null;
+  return loaded.s === "loading" ? "読み込み中" : loaded.s === "failed" ? "取れず" : radarBrief(loaded.data.now, loaded.data.frames, loaded.data.hours, levels);
+}
+
+/**
+ * まとめの雨の欄の1行：「雨雲レーダー｜11時台に雨の見込み」。下の「時間ごとの予報」と並べて、
+ * どの情報源の見通しかを行の頭で言う（11/30：「24時まで雨なし」と「11時台に雨」が別々の場所にあって食い違って見えた）。
+ */
+export function RadarSay({ station }: { station: string }) {
+  const text = useRadarText(station);
+  if (!text) return null;
+  return (
+    <span className="dd-sum-kv dd-sum-src">
+      <span className="dd-sum-k">雨雲レーダー</span>
+      <span className="dd-sum-v">{/雨$/.test(text) && text !== "いま雨" ? <b>{text}の見込み</b> : text === "いま雨" ? <b>{text}</b> : text}</span>
+    </span>
+  );
+}
+
+/** 雨雲レーダーを開くボタン（言葉は欄の中の RadarSay に）。 */
+export function RadarChip({ onOpen }: { station: string; onOpen: () => void }) {
   return (
     <Chip size="sm" onClick={onOpen}>
-      {text ? `雨雲レーダー：${text}` : "雨雲レーダー"}
+      雨雲レーダーを見る
     </Chip>
   );
 }
