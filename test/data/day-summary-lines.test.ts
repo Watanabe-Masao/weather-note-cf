@@ -34,6 +34,8 @@ describe("まとめの行", () => {
   it("風：主な風向と日中の風速の幅、空・光：日照と日の出入り、大気：湿度（と気圧の幅）、空気：見通し", () => {
     const l = summaryLines(base);
     expect(text(l, "風")).toBe("北西の風、日中は 2〜4 m/s");
+    // 丸めた上下が同じなら 1 つの値で（11/29 レビュー）
+    expect(text(summaryLines({ ...base, hours: hours.map((h) => ({ ...h, wind: 2.2 })) }), "風")).toBe("北西の風、日中は 2 m/s");
     expect(text(l, "空・光")).toBe("日差しはほとんどなし。日の出 6:45・日の入り 16:59");
     expect(text(l, "大気")).toBe("湿度 平均 73%");
     expect(text(l, "空気")).toBe("見通しの最小 1.1km");

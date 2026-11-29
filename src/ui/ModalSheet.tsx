@@ -67,6 +67,9 @@ interface Props {
 type Phase = "entering" | "open" | "closing";
 
 let openSheets = 0;
+/** 開いているシートの並び（いちばん後ろが最前面）。Tab を回すのは最前面だけ（11/29 レビュー）。 */
+const sheetStack: HTMLElement[] = [];
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function ModalSheet({ title, label, headerEnd, onClose, className, size = "full", children }: Props) {
   const [phase, setPhase] = useState<Phase>("entering");
@@ -89,11 +92,45 @@ export function ModalSheet({ title, label, headerEnd, onClose, className, size =
     window.setTimeout(() => onCloseRef.current(), reduced ? 0 : CLOSE_MS);
   }, [reduced]);
 
-  // Slide in on the frame after mounting.
+  // Slide in on the frame after mounting. 開く前にフォーカスがあった所（設定のボタンなど）を覚えて、閉じたら戻す（11/29 レビュー）。
   useLayoutEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const el = panel.current;
+    if (el) sheetStack.push(el);
     const id = requestAnimationFrame(() => setPhase("open"));
-    panel.current?.focus({ preventScroll: true });
-    return () => cancelAnimationFrame(id);
+    el?.focus({ preventScroll: true });
+    return () => {
+      cancelAnimationFrame(id);
+      if (el) sheetStack.splice(sheetStack.lastIndexOf(el), 1);
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
+
+  // Tab は最前面のシートの中で回す（シートを開いたまま、後ろの画面へフォーカスが出ないように。11/29 レビュー）。
+  useEffect(() => {
+    const tab = (e: KeyboardEvent) => {
+      const el = panel.current;
+      if (e.key !== "Tab" || !el || sheetStack[sheetStack.length - 1] !== el) return;
+      const items = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((x) => x.offsetParent !== null || x === document.activeElement);
+      if (!items.length) {
+        e.preventDefault();
+        el.focus({ preventScroll: true });
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const inside = active instanceof Node && el.contains(active);
+      if (e.shiftKey && (!inside || active === first || active === el)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (!inside || active === last)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", tab);
+    return () => window.removeEventListener("keydown", tab);
   }, []);
 
   // Esc closes; the page behind stays still.

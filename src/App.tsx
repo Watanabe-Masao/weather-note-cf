@@ -368,7 +368,7 @@ export function App(_: { theme?: string } = {}) {
               }}
             />
             {account.me && (
-              <Button size="sm" className="head-report" onClick={() => setReportFrom({})} aria-label="今の感じ方を記録する">
+              <Button size="sm" className="head-report" onClick={() => setReportFrom({})} aria-label="今の観察を記録する">
                 {reportSaved ? (
                   <>
                     <CheckGlyph />
