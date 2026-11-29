@@ -32,6 +32,7 @@ import { tellAdmins } from "./typhoonWatch";
 import type { UsageEnv } from "./usage";
 import { sendPush } from "./webpush";
 import { doneOnce } from "./once";
+import { pruneSummary } from "./summaryText";
 
 export const HEALTH_WATCH_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS health_checks (
@@ -192,6 +193,8 @@ export async function watchHealth(
     .prepare("UPDATE health_checks SET done_at = ?, problems = ?, notes = ?, opened = ?, closed = ?, sent = ? WHERE at = ?")
     .bind(new Date().toISOString(), judged.problems.length, judged.notes.length, newly.length, over.length, sent, at)
     .run();
+  // まとめの文の言い回し（AI、β）：古い言い回しと記録を消す（最後に使ってから30日）。
+  await pruneSummary(db, now).catch((e) => console.error("weather-note: summary prune", e));
   await db.prepare("DELETE FROM health_checks WHERE at < ?").bind(new Date(now - KEEP_DAYS * 86_400_000).toISOString()).run();
   return { problems: judged.problems.length, notes: judged.notes.length, opened: newly.map((f) => f.key), closed: over.map((f) => f.key), importTold, digest, sent };
 }

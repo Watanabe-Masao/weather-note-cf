@@ -29,6 +29,9 @@ import { typhoonSentence } from "../data/dayComment";
 import { dayInputOf, insightDates } from "../data/insightInput";
 import { dayInsights, pick } from "../../shared/insights";
 import { InsightList } from "./InsightList";
+import { SummaryCompare } from "./SummaryCompare";
+import { useSummaryAi } from "../data/summaryAi";
+import { toWire } from "../../shared/insights/wire";
 import type { WeatherStore } from "../data/store";
 import { useTyphoonOn } from "../data/typhoonDays";
 import { hourSeries } from "../dayDetail";
@@ -86,7 +89,9 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const typhoon = ty === "none" || ty === "unknown" ? null : ty;
   // まとめの文：気づきの候補から選ぶ（shared/insights、README 7.5）。1か月の流れに要る日は、後から取りに行く。
   useEffect(() => store?.prefetch(station, insightDates(date), "insights"), [store, station, date]);
-  const picked = pick(dayInsights(dayInputOf(store, station, date, today, typhoonSentence(typhoon))), "day");
+  const typhoonSay = typhoonSentence(typhoon);
+  const dayIn = dayInputOf(store, station, date, today, typhoonSay);
+  const picked = pick(dayInsights(dayIn), "day");
   // 見出しで言った数字は、項目の行で繰り返さない（数字は1か所、2026-11-29 渡辺さん）。
   const saysNextMorning = picked.lead?.kind === "day.nextMorning" || picked.sections.some((x) => x.items.some((i) => i.kind === "day.nextMorning"));
   const conf = confidenceOfRow(row);
@@ -144,6 +149,9 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const [tab, setTab] = useState<"overview" | "issue">("overview");
   // まとめを離れたら概要に戻す（帯の「まとめ」を押したときは、いつも概要から。2026-11-24「1日を開いたときはいつもここから」と同じ考え）。
   // 雨・風の「雨の量の予報と実績を見る」は、離れたあとに面を選んでからまとめへ行くので、発表と実績が開く。
+  // 言い回し（AI、β）：まとめの概要を見ているときだけ頼む。台風の文は自由な文なので、台風の日は頼まない（ルールの文のまま）。
+  const wire = group === "summary" && tab === "overview" && row && !typhoonSay ? toWire(dayIn) : null;
+  const sayAi = useSummaryAi(wire);
   const [wasSummary, setWasSummary] = useState(summary);
   if (wasSummary !== summary) {
     setWasSummary(summary);
@@ -216,7 +224,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           {/* 見出し：天気と一言と出どころ。数字は上の表だけ（2026-11-24）。 */}
           <div className="dd-hero">
             <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} /> : <span className="skeleton icon" />}</span>
-            {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" /> : <p className="dd-say">…</p>}
+            {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" ai={sayAi} /> : <p className="dd-say">…</p>}
             <span className="dd-kind">
               {kindLabel(store, station, date)}
               {conf && <Conf value={conf} />}
@@ -293,13 +301,14 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             ))}
           </div>
           {rainOpen && <RainNowBoard station={station} onClose={() => setRainOpen(false)} />}
-            {openSummary != null && (
-              <div className="dd-links">
+            <div className="dd-links">
+              {openSummary != null && (
                 <Chip size="sm" onClick={() => openSummary({ date, other: null })}>
                   その日の要約{typhoon ? "・台風" : ""}
                 </Chip>
-              </div>
-            )}
+              )}
+              <SummaryCompare wire={wire} />
+            </div>
           </>
         ) : (
           <div className="dd-sec dd-issue">

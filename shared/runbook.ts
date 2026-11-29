@@ -23,7 +23,7 @@ export const RUNBOOK: RunbookEntry[] = [
   { code: "R-06", title: "定時処理が抜ける・失敗する・遅い", severity: "S2", keys: ["cronRuns", "cronFailed", "cronSlow"] },
   { code: "R-07", title: "アカウントの処理（同期・通知・管理）の失敗", severity: "S2", keys: ["accountErrors"] },
   { code: "R-08", title: "電文が読めない・たまる", severity: "S2", keys: ["unparsed", "parseFailed"] },
-  { code: "R-09", title: "余裕", severity: "S3", keys: ["d1Size", "d1Writes", "r2", "cpuP99", "month", "usage"] },
+  { code: "R-09", title: "余裕", severity: "S3", keys: ["d1Size", "d1Writes", "r2", "cpuP99", "month", "usage", "summaryAi"] },
   { code: "R-10", title: "過去の記録の取り込み", severity: "S3", keys: ["importUnknown", "import"] },
   { code: "R-11", title: "取り戻せない欠けが出た", severity: "S2", keys: ["dataLost"] },
   { code: "R-12", title: "週の点検が止まった・抜けが見つかった", severity: "S3", keys: ["weeklyAuditStale"] },

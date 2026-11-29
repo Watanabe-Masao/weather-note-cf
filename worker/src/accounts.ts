@@ -39,8 +39,11 @@ export interface AccountsEnv {
   /** 原本の控えを置く GitHub のリポジトリと、そこだけに書けるトークン（秘密の値、offsite.ts）。トークンが無ければ控えは置かない。 */
   GITHUB_ARCHIVE_TOKEN?: string;
   ARCHIVE_REPO?: string;
+  /** Workers AI（wrangler.jsonc の ai）：まとめの文の言い回し（β、summaryText.ts）。無ければ言い回しは作らない。 */
+  AI?: Ai;
 }
 
+import { type Ai, SUMMARY_MODEL, summaryCompare, summaryText, WireError } from "./summaryText";
 import {
   checkSettings,
   checkSubscription,
@@ -755,6 +758,16 @@ export async function handleAccounts(req: Request, env: AccountsEnv, now = Date.
       else await answer.run();
       return json({ user: await me(db, u) });
     }
+    // -- まとめの文の言い回し（Workers AI、β。summaryText.ts）：ログインした人だけ。送られてくるのは数字だけ --
+    if (path === "/api/me/summary-text" && !post) return json({ v: 1, enabled: !!env.AI && !!SUMMARY_MODEL, model: SUMMARY_MODEL });
+    if (path === "/api/me/summary-text" && post) {
+      try {
+        return json(await summaryText(db, env.AI, await body(req), now));
+      } catch (e) {
+        if (e instanceof WireError) throw new Refused(e.message);
+        throw e;
+      }
+    }
     // -- 天気の記録（今の天気のアンケート、#553） --
     if (path === "/api/me/weather") {
       try {
@@ -867,6 +880,15 @@ export async function handleAccounts(req: Request, env: AccountsEnv, now = Date.
     // -- the administrator --
     if (path.startsWith("/api/admin/")) {
       if (u.role !== "admin") throw new Refused("管理者だけの操作です。", 403);
+      // まとめの文の言い回し：同じ文を候補のモデルに通して見比べる（モデルを決めるため。保存はしない）。
+      if (path === "/api/admin/summary-compare" && post) {
+        try {
+          return json(await summaryCompare(db, env.AI, await body(req), now));
+        } catch (e) {
+          if (e instanceof WireError) throw new Refused(e.message);
+          throw e;
+        }
+      }
       if (path === "/api/admin/photos" && !post) return json({ photos: await listAllPhotos(db) });
       if (path === "/api/admin/photos/delete" && post) {
         await deletePhoto(db, env.RESEARCH, { id: u.id, admin: true }, (await body(req)).id);

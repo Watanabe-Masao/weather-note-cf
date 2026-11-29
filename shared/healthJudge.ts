@@ -82,6 +82,8 @@ export interface HealthView {
     d1WritesMonth: { percent: number };
     r2: { percentOfFree: number };
     cron: { runsLastDay: number; stages: Stage[]; missing?: number; gaps?: { from: string; to: string; n: number }[] };
+    /** まとめの文の言い回し（AI、β）の今日の使い方（worker/src/summaryText.ts）。 */
+    summaryAi?: { near: boolean; today: { neurons: number; cap: number } } | null;
   };
   waste: {
     unparsed: number;
@@ -206,6 +208,8 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
     if (room.d1Size && room.d1Size.percent >= 50) note("d1Size", `データベースの大きさが上限の ${room.d1Size.percent}%。`);
     if (room.d1WritesMonth.percent >= 50) note("d1Writes", `データベースの書き込み（月の見込み）が込みの量の ${room.d1WritesMonth.percent}%。`);
     if (room.r2.percentOfFree >= 70) note("r2", `R2 が無料枠の ${room.r2.percentOfFree}%。`);
+    // まとめの文の言い回し（AI、β）：1日の自前の上限の8割。達したら、その日はルールの文だけ（画面は止まらない）。
+    if (room.summaryAi?.near) note("summaryAi", `まとめの文の言い回し（AI）が、今日の上限 ${room.summaryAi.today.cap} ニューロンのうち ${room.summaryAi.today.neurons} を使用。`);
     for (const st of room.cron.stages) if (st.max_ms >= 60_000) note(`cronSlow:${st.stage}`, `定時処理「${st.stage}」が長い（最長 ${Math.round(st.max_ms / 1000)}秒、待ち時間を含む）。`);
     const cpu = h.usage?.workers?.cpuP99PercentOfRun;
     if (typeof cpu === "number" && cpu >= 30) note("cpuP99", `計算時間の長い回（99%）が1回の上限の ${cpu}%。`);
