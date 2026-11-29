@@ -7,7 +7,7 @@
 import type { WeatherRow } from "../types";
 
 /** 画面での区切り。1日：lead の下に back・ahead・month・day。比較：lead の下に premise・other・week。 */
-export type Section = "day" | "back" | "ahead" | "month" | "premise" | "other" | "week";
+export type Section = "day" | "back" | "ahead" | "month" | "premise" | "other" | "week" | "issue";
 
 export interface Insight {
   kind: string;
