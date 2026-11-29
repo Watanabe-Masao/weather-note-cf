@@ -5,7 +5,7 @@
 // 2 通りで動かす：luminance（15 波長で事前計算し CIE の等色関数で積分した輝度、cd/m²、線形 sRGB。色の比較に使う）と、
 // radiance（680・550・440 nm の放射輝度、W/m²/sr/nm）。透過率は radiance の 3 波長で読む（luminance の表の透過率も、Init が
 // 680・550・440 nm で計算し直している〔model.cc〕ので同じ波長だが、読む側を1つにそろえる。11/27 レビューで前の説明の誤りを直した）。
-// 散乱の表は Mie を分けて持つ（まとめると luminance で Mie の色が崩れる）。表は半精度（ブラウザの WebGL 2 版と同じ）。
+// 散乱の表は Mie を分けて持つ（まとめると luminance で Mie の色が崩れる）。事前計算は 32 ビット（11/29 から。半精度は KOCHI_HALF_PRECISION=1。半精度だと薄明の多重散乱が消える）。
 // 入力：cases.txt（tools/cases_txt.py が cases.json から作る）。出力：out/ に視線ごとの値（.bin）、帯（パノラマ）、事前計算の表（.dat）。
 //
 // 座標：x＝東、y＝北、z＝上。方位は北から東回り。長さの単位は km（kLengthUnitInMeters = 1000）。観測者は地表から observerHeightM。
@@ -69,7 +69,7 @@ unsigned ScatteringOrders() {
   return n >= 2 && n <= 20 ? n : 4;
 }
 
-// demo.cc の InitModel と同じ条件（輝度は 15 波長で事前計算、表は半精度）。ただし散乱の表は demo と違ってまとめず、Mie を分けて持つ（上の説明）。
+// demo.cc の InitModel と同じ条件（輝度は 15 波長で事前計算、表は 32 ビット。demo は半精度）。ただし散乱の表は demo と違ってまとめず、Mie を分けて持つ（上の説明）。
 // 散乱の次数は既定で 4 次まで（KOCHI_ORDERS で変える）。
 // 太陽スペクトル（白の基準：radiance を表示するときの white point に使う。demo の do_white_balance と同じ）
 std::vector<double> gWavelengths, gSolar;
@@ -154,7 +154,7 @@ std::unique_ptr<Model> MakeModel(double mieBeta, bool luminance, const std::vect
       al3.push_back(kGroundAlbedo);
     }
     std::unique_ptr<Model> m(new Model(w3, s3, kSunAngularRadius, kBottomRadius, kTopRadius, {rayleigh}, r3, mieLayers, ms3, me3, kMiePhaseFunctionG, ozone, a3, al3,
-                                       maxSunZenith, kLengthUnitInMeters, 3, false, !std::getenv("KOCHI_FULL_PRECISION")));
+                                       maxSunZenith, kLengthUnitInMeters, 3, false, std::getenv("KOCHI_HALF_PRECISION") != nullptr));
     m->Init(ScatteringOrders());
     return m;
   }
@@ -162,7 +162,7 @@ std::unique_ptr<Model> MakeModel(double mieBeta, bool luminance, const std::vect
   // Init() を呼ぶと、配列がもう無く（呼び出し元の一時の配列）、でたらめな値で事前計算していた（3 色が同じ値・15 波長で色が崩れる）。
   // demo.cc も InitModel の中で Init() を呼んでいる。
   std::unique_ptr<Model> m(new Model(wl, sol, kSunAngularRadius, kBottomRadius, kTopRadius, {rayleigh}, ray, mieLayers, mieS, mieE, kMiePhaseFunctionG, ozone, abs, albedo,
-                                     maxSunZenith, kLengthUnitInMeters, luminance ? 15 : 3, false, !std::getenv("KOCHI_FULL_PRECISION")));
+                                     maxSunZenith, kLengthUnitInMeters, luminance ? 15 : 3, false, std::getenv("KOCHI_HALF_PRECISION") != nullptr));
   m->Init(ScatteringOrders());
   return m;
 }

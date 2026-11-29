@@ -383,7 +383,9 @@ export class HillaireSky {
     const t = gl.createTexture()!;
     gl.activeTexture(gl.TEXTURE7);
     gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    // ?lut32 で表を 32 ビットに（11/29、薄明の小さな値の確かめ。LINEAR で読むには OES_texture_float_linear が要る）
+    const f32 = typeof location !== "undefined" && new URLSearchParams(location.search).has("lut32") && !!gl.getExtension("OES_texture_float_linear");
+    gl.texImage2D(gl.TEXTURE_2D, 0, f32 ? gl.RGBA32F : gl.RGBA16F, w, h, 0, gl.RGBA, f32 ? gl.FLOAT : gl.HALF_FLOAT, null);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);

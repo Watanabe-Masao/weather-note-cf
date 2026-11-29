@@ -42,15 +42,17 @@ def meta(d):
     return m
 
 
+# 有効数字 5 桁で残す（11/29。前は小数の桁で丸めていて、薄明の暗い放射輝度は 2 桁しか残らなかった）
+sig = lambda x: float(f"{x:.5g}")
 ref = {"meta": {"luminance": meta(lum_dir), "radiance": meta(rad_dir), "spectral_lambdas_nm": spectral["lambdas_nm"]}, "cases": {}}
 for c in cases["cases"]:
     L, R = views(lum_dir, c["id"]), views(rad_dir, c["id"])
     ref["cases"][c["id"]] = {
         v["id"]: {
-            "luminance": [round(x, 4) for x in L[v["id"]][:3]],
+            "luminance": [sig(x) for x in L[v["id"]][:3]],
             "spectral": spectral["cases"][c["id"]][v["id"]],
-            "radiance": [round(x, 7) for x in R[v["id"]][:3]],
-            "transmittance": [round(x, 6) for x in R[v["id"]][3:]],
+            "radiance": [sig(x) for x in R[v["id"]][:3]],
+            "transmittance": [sig(x) for x in R[v["id"]][3:]],
         }
         for v in c["views"]
     }
