@@ -9,7 +9,20 @@
 
 import { addDays } from "../../shared/dates";
 import { type HistoryEntry, type HistoryIssue, HISTORY_PLACES } from "../../shared/forecastHistory";
-import { bigMiss, FORECAST_TYPES, type ForecastType, type ForecastTypesResponse, leadLookup, PASS, TYPES_FROZEN_AT, type TypeSummary } from "../../shared/forecastTypes";
+import {
+  bigMiss,
+  FORECAST_TYPES,
+  type ForecastType,
+  type ForecastTypesResponse,
+  type LeadForecast,
+  leadExplain,
+  leadLookup,
+  PASS,
+  type TypeCase,
+  type TypeCasesResponse,
+  TYPES_FROZEN_AT,
+  type TypeSummary,
+} from "../../shared/forecastTypes";
 import type { Station } from "../../shared/types";
 import type { Db } from "./accounts";
 import { stations } from "./config";
@@ -270,4 +283,72 @@ export async function forecastTypesSummary(db: Db): Promise<ForecastTypesRespons
   ).results;
   const types = FORECAST_TYPES.map((type) => summarizeType(type, rows.filter((r) => r.type_id === type.id)));
   return { frozenAt: TYPES_FROZEN_AT, pass: PASS, runs, firstJudged: first?.at ?? null, types };
+}
+
+/** 照らし合わせで一度に見る対象日の数（14 日まで）。 */
+export const CASE_DAYS_MAX = 14;
+const isDay = (d: string | null): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+
+/**
+ * 事例の照らし合わせ（#494、12/9 の判断用、管理者だけ。読むだけ）：対象日 from〜to（14 日まで）の 1〜7 日前ごとに、
+ * その日に出た発表の一覧・選んだ値と発表（leadExplain、判定と同じ選び方）・影の運用の記録。判定の時点は判定と同じ
+ * （発表の日 D の次の日の 0 時。毎日 2 時台の判定は前の日に出た発表を使う）。
+ */
+export async function forecastTypeCases(db: Db, from: string | null, to: string | null): Promise<TypeCasesResponse | { error: string }> {
+  if (!isDay(from) || !isDay(to) || to < from) return { error: "from・to は YYYY-MM-DD（from ≦ to）" };
+  const days: string[] = [];
+  for (let d = from; d <= to && days.length <= CASE_DAYS_MAX; d = addDays(d, 1)) days.push(d);
+  if (days.length > CASE_DAYS_MAX) return { error: `一度に見られるのは ${CASE_DAYS_MAX} 日まで` };
+  await ensureForecastTypeSchema(db);
+  const places = HISTORY_PLACES[STATION];
+  const kinds = JSON.stringify(["VPFD51", "VPFW50"]);
+  const iFrom = jst(addDays(from, -7));
+  const iTo = jst(to);
+  const issues = (
+    await db
+      .prepare(
+        `SELECT issue_id, source, office, kind, issued_at, info_type, revision_of, preferred, parser, entries, problems
+         FROM forecast_issues WHERE office = ? AND kind IN (SELECT value FROM json_each(?)) AND issued_at >= ? AND issued_at < ?`,
+      )
+      .bind(places.office, kinds, iFrom, iTo)
+      .all<HistoryIssue>()
+  ).results;
+  const entries = (
+    await db
+      .prepare(
+        `SELECT e.issue_id, e.place, e.place_name, e.place_type, e.element, e.valid_from, e.valid_to, e.period, e.label, e.value, e.unit, e.lower, e.upper, e.jma_type, e.condition
+         FROM forecast_entries e JOIN forecast_issues i ON i.issue_id = e.issue_id
+         WHERE i.office = ? AND i.kind IN (SELECT value FROM json_each(?)) AND i.issued_at >= ? AND i.issued_at < ?
+           AND e.place IN (SELECT value FROM json_each(?)) AND e.element IN ('weather_code', 'pop', 'temp_max', 'temp_min')
+           AND e.valid_from >= ? AND e.valid_from < ?`,
+      )
+      .bind(places.office, kinds, iFrom, iTo, JSON.stringify([places.office, places.area, places.point]), jst(addDays(from, -1)), jst(addDays(to, 1)))
+      .all<HistoryEntry>()
+  ).results;
+  const logs = (
+    await db
+      .prepare("SELECT target, lead, type_id, matched, forecast, observed, big_miss FROM forecast_type_log WHERE station = ? AND target >= ? AND target <= ?")
+      .bind(STATION, from, to)
+      .all<LogRow>()
+  ).results;
+  const rows = { issues, entries };
+  const explainAt = new Map<string, ReturnType<typeof leadExplain>>();
+  const cases: TypeCase[] = [];
+  for (const t of days)
+    for (let L = 1; L <= 7; L++) {
+      const D = addDays(t, -L);
+      let ex = explainAt.get(D);
+      if (!ex) explainAt.set(D, (ex = leadExplain(rows, jst(addDays(D, 1)))));
+      const mine = logs.filter((r) => r.target === t && r.lead === L);
+      const first = mine[0];
+      cases.push({
+        target: t,
+        lead: L,
+        explain: ex(t, L),
+        logged: first ? (JSON.parse(first.forecast) as LeadForecast) : null,
+        types: mine.map((r) => ({ id: r.type_id, matched: r.matched === 1, bigMiss: r.big_miss == null ? null : r.big_miss === 1 })),
+        observed: mine.find((r) => r.observed)?.observed ? JSON.parse(mine.find((r) => r.observed)!.observed!) : null,
+      });
+    }
+  return { from, to, cases };
 }

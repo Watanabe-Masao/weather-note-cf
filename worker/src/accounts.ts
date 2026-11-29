@@ -55,7 +55,7 @@ import {
   vapidKeys,
 } from "./notify";
 import { importShiromatzMonth, importSummary } from "./forecastImport";
-import { forecastTypesSummary } from "./forecastTypeWatch";
+import { forecastTypeCases, forecastTypesSummary } from "./forecastTypeWatch";
 import { type Bucket, r2Summary } from "./r2Archive";
 import { RefetchRefused, refetchNow, refetchSummary } from "./refetch";
 import { dupCheck, maintenanceSummary, tableAudit } from "./maintenance";
@@ -959,6 +959,12 @@ export async function handleAccounts(req: Request, env: AccountsEnv, now = Date.
       if (path === "/api/admin/forecast-import" && !post) return json(await importSummary(db));
       // 予報が外れやすい型の確かめ（forecastTypeWatch.ts、11/24）：影の運用の記録と、型ごとのこれまで。読むだけ。
       if (path === "/api/admin/forecast-types" && !post) return json(await forecastTypesSummary(db));
+      // 事例の照らし合わせ（#494、12/9 の判断用）：対象日ごと・何日前ごとの発表の一覧と選んだ値、影の運用の記録。読むだけ。
+      if (path === "/api/admin/forecast-types/cases" && !post) {
+        const q = new URL(req.url).searchParams;
+        const r = await forecastTypeCases(db, q.get("from"), q.get("to"));
+        return "error" in r ? json(r, 400) : json(r);
+      }
       if (path === "/api/admin/archive" && !post) return json(await r2Summary(db));
       // 今すぐ取り直す（refetch.ts、#299 P1）：段ごとの様子と、1回だけ動かす（1時間に3回まで、記録を残す）。
       if (path === "/api/admin/refetch" && !post) return json(await refetchSummary(db, now, !!env.ARCHIVE));

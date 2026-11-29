@@ -5813,14 +5813,17 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
   margin: 0 0 var(--space-3);
 }
 .ad-types,
-.ad-rejected {
+.ad-rejected,
+.ad-cases,
+.ad-cands {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
   gap: var(--space-2);
 }
-.ad-types li {
+.ad-types li,
+.ad-cases > li {
   display: grid;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
@@ -5831,10 +5834,29 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
   box-shadow: inset 0 0 0 var(--stroke-hair) var(--accent-base);
 }
 .ad-types small,
-.ad-rejected li {
+.ad-cases small,
+.ad-rejected li,
+.ad-cands li {
   color: var(--ink-secondary);
   font-size: var(--size-xs);
   line-height: 1.6;
+}
+.ad-cases-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ad-case-day h4 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--size-sm);
+}
+.ad-case-day h4 small {
+  color: var(--ink-secondary);
+  font-weight: var(--weight-regular);
+}
+.ad-cases li.ad-case-diff {
+  box-shadow: inset 0 0 0 var(--stroke-hair) var(--status-warning);
 }
 .ad-type-head {
   display: flex;

@@ -118,6 +118,14 @@ def api(path, q):
         return {"users": [{"id": "u1", "login_id": "masao", "name": "渡辺", "role": "admin", "created_at": 1762800000000, "last_login": 1762800000000, "disabled_at": None, "reports": 0, "research": None}, {"id": "u2", "login_id": "tanaka", "name": None, "role": "user", "created_at": 1762800000000, "last_login": None, "disabled_at": None, "reports": 3, "research": 1}]}
     if path == "/api/admin/forecast-import":
         return {"first": "2025-01", "last": "2026-11", "next": {"month": "2025-02", "expected": "2025-03-02", "available": False}, "parser": {"telegram": 1, "record": 1}, "months": [{"office": "390000", "month": "2025-01", "commit_sha": "abc", "fetched_at": "2026-11-17T03:00:00Z", "rows": 4791, "issues": 186, "empty_days": [], "overlaps": 0, "differ": 0, "license": "CC BY-SA 4.0"}]}
+    if path == "/api/admin/forecast-types/cases":
+        # 事例の照らし合わせ（#494、11/29）: made-up — 1日 × 2つ（1日前は記録と同じ、2日前は記録と違う・訂正の発表）。
+        cand = lambda i, at, kind, un, order, info="発表": {"issueId": i, "kind": kind, "issuedAt": at, "infoType": info, "revisionOf": None, "source": "jma-xml", "unusable": un, "order": order, "max": 16, "min": 8, "weather": "101", "popDay": 30, "pop6": None}
+        c1 = {"target": "2026-11-06", "lead": 1, "explain": {"day": "2026-11-05", "candidates": [cand("d17", "2026-11-05T17:00:00+09:00", "VPFD51", None, 0), cand("d11", "2026-11-05T11:00:00+09:00", "VPFD51", None, 1)], "chosen": {"max": "d17", "min": "d17", "wx": "d17", "pop": "d17"}, "forecast": {"max": 16, "min": 8, "wx": "晴", "pop": 30}},
+              "logged": {"max": 16, "min": 8, "wx": "晴", "pop": 30}, "types": [{"id": "A-min-raised-L1", "matched": True, "bigMiss": True}], "observed": {"max": 13, "min": 9, "rainMm": 4.5}}
+        c2 = {"target": "2026-11-06", "lead": 2, "explain": {"day": "2026-11-04", "candidates": [cand("w11c", "2026-11-04T11:00:00+09:00", "VPFW50", None, 0, "訂正"), cand("x", "2026-11-04T11:00:00+09:00", "VPFW50", "取り消された", None)], "chosen": {"max": "w11c", "min": "w11c", "pop": "w11c"}, "forecast": {"max": 16, "min": 8, "pop": 30}},
+              "logged": {"max": 17, "min": 8, "pop": 30}, "types": [{"id": "B-max-rain-L2-3", "matched": False, "bigMiss": None}], "observed": {"max": 13, "min": 9, "rainMm": 4.5}}
+        return {"from": "2026-11-01", "to": "2026-11-07", "cases": [c1, c2]}
     if path == "/api/admin/forecast-types":
         # 予報が外れやすい型の確かめ（11/24）: made-up — 1回分の記録、型は固定した9つ（答え合わせはまだ）。
         ids = ["A-min-raised-L1", "B-max-rain-L2-3", "B-max-rain-L4-7", "G-rain-summer-cloudy-L2-3", "G-rain-summer-cloudy-L4-7", "E-min-turning-drop-L4-7", "C-max-moved-L2-3", "C-max-moved-L4-6", "W-max-autumn-falling-L1-3"]
@@ -1262,6 +1270,13 @@ with sync_playwright() as p:
         ap.locator(".seg button", has_text="予報").click(); calm()
         settle(lambda: pg.locator(".admin-imports li").count() == 1 and pg.locator(".ad-types li").count() > 0)
         check("J5d 管理者ページの予報：影の運用の記録と型の確かめ（型ごとの期待とこれまで）、型にならなかったもの", "2026-11-23 の発表：判定 56件" in ap.locator("section[aria-labelledby=ad-shadow]").inner_text() and pg.locator(".ad-types li").count() == 9 and pg.locator(".ad-rejected li").count() >= 3, ap.inner_text()[:200])
+        # 事例の照らし合わせ（#494、11/29）：何日前ごとの選んだ値と発表、記録と違う行に印、発表の一覧は畳んで
+        cs = ap.locator("section[aria-labelledby=ad-cases]")
+        settle(lambda: cs.locator(".ad-cases > li").count() == 2)
+        ct = cs.inner_text()
+        check("J5e 事例の照らし合わせ：選んだ発表・記録と同じ／違う・当てはまった型と大外れ", cs.locator(".ad-cases > li").count() == 2 and "選んだ発表：最高・最低・天気・降水：17:00 府県" in ct and "記録と同じ" in ct and "記録と違う" in ct and "A-min-raised-L1（大外れ）" in ct and cs.locator(".ad-case-diff").count() == 1, ct[:400])
+        cs.locator(".ad-cases > li").nth(1).locator("button", has_text="発表を見る").click(); calm()
+        check("J5f 発表を見る：訂正と、取り消された発表を使わない理由", "11:00 週間・訂正（1）" in cs.inner_text() and "使わない：取り消された" in cs.inner_text(), cs.inner_text()[-300:])
         sec = pg.locator("section[aria-labelledby='admin-forecast-import']")
         sec.scroll_into_view_if_needed(); calm()
         check("J5 管理：予報の履歴の取り込み（取り込んだ月と次の月のボタン）", pg.locator(".admin-imports li").count() == 1 and sec.locator("button", has_text="2025-02 を取り込む").count() == 1, sec.inner_text()[:120])
