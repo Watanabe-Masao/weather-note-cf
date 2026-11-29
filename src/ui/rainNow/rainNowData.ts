@@ -43,14 +43,27 @@ async function levelAt(f: RainFrame, lat: number, lon: number): Promise<Level> {
 }
 
 export type Loaded = { s: "loading" } | { s: "ok"; data: RainNowResponse } | { s: "failed"; message: string };
+/**
+ * こまの一覧は、まとめのチップ・カード・地図の板で同じものを使う（#551、11/29）。1 分のあいだは読んだものを使い回し、
+ * 同じ時に開いた部品が別々に読みに行かない。読み直し（refresh）は使い回さない。読めなかったものは持たない。
+ */
+const LIST_REUSE_MS = 60_000;
+const lists = new Map<string, { at: number; p: Promise<RainNowResponse> }>();
+function loadList(station: string, fresh: boolean): Promise<RainNowResponse> {
+  const hit = lists.get(station);
+  if (!fresh && hit && Date.now() - hit.at < LIST_REUSE_MS) return hit.p;
+  const p = fetch(`/api/rain-now?station=${station}`).then(async (r) => (r.ok ? ((await r.json()) as RainNowResponse) : Promise.reject(new Error(`HTTP ${r.status}`))));
+  lists.set(station, { at: Date.now(), p });
+  p.catch(() => lists.get(station)?.p === p && lists.delete(station));
+  return p;
+}
 export function useRainNow(station: string): [Loaded, () => void] {
   const [v, setV] = useState<Loaded>({ s: "loading" });
   const [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
     setV({ s: "loading" });
-    fetch(`/api/rain-now?station=${station}`)
-      .then(async (r) => (r.ok ? ((await r.json()) as RainNowResponse) : Promise.reject(new Error(`HTTP ${r.status}`))))
+    loadList(station, n > 0)
       .then((data) => live && setV({ s: "ok", data }))
       .catch((e) => live && setV({ s: "failed", message: String(e instanceof Error ? e.message : e) }));
     return () => {
@@ -87,6 +100,36 @@ export function useLevels(station: string, frames: RainFrame[]): Map<string, Lev
   return levels;
 }
 export const frameKey = (f: RainFrame) => `${f.product}/${f.basetime}/${f.member}/${f.validtime}`;
+
+/**
+ * まとめの雨の行の横のチップの短い言葉（#551、11/29 渡辺さん OK の案）：雨雲レーダー（実況・この先1時間・今後の雨 15 時間）で、
+ * いちばん早い雨の時刻だけ。行は 1 時間ごとの予報だけで言い、レーダーはここに分ける（出どころを 1 行に混ぜない）。
+ *   - こまの段がまだ読めていなければ「読み込み中」。雨なしとは言わない
+ *   - どのこまも読めなければ「取れず」。一部だけ読めずに雨が無ければ「雨なし（一部取れず）」
+ *   - 一覧が古い（実況が 60 分より前）ときは「一覧が古い」
+ *   - 雨の時刻が今日（日本時間）でなければ「あす」を付ける（23時台に「0:00ごろ」と言うとき）
+ * 今後の雨（1 時間の量）の時刻は、その 1 時間の始まり（「1時台」）。
+ */
+export const RADAR_STALE_MIN = 60;
+export function radarBrief(now: string | null, frames: RainFrame[], hours: RainFrame[], levels: Map<string, Level>, nowMs = Date.now()): string {
+  if (!now) return "取れず";
+  if ((nowMs - msOf(now)) / 60_000 > RADAR_STALE_MIN) return "一覧が古い";
+  const ahead = [...frames.filter((f) => f.kind !== "hourly" && f.m >= 0), ...hours.filter((f) => f.m > 0)];
+  if (!ahead.length) return "取れず";
+  const ls = ahead.map((f) => ({ f, l: levels.get(frameKey(f)) }));
+  if (ls.some((x) => x.l === undefined)) return "読み込み中";
+  const ok = ls.filter((x): x is { f: RainFrame; l: number } => typeof x.l === "number");
+  if (!ok.length) return "取れず";
+  const cur = ok.find((x) => x.f.kind !== "hourly" && x.f.m === 0);
+  if (cur && cur.l >= 0) return "いま雨";
+  const rain = ok.filter((x) => x.l >= 0).map((x) => ({ x, start: x.f.kind === "hourly" ? x.f.m - 60 : x.f.m })).sort((a, b) => a.start - b.start)[0];
+  if (!rain) return ok.length < ls.length ? "雨なし（一部取れず）" : "雨なし";
+  const at = msOf(now) + rain.start * 60_000;
+  const day = (ms: number) => jst(ms).toISOString().slice(0, 10);
+  const next = day(at) !== day(msOf(now)) ? "あす " : "";
+  const d = jst(at);
+  return rain.x.f.kind === "hourly" ? `${next}${d.getUTCHours()}時台に雨` : `${next}${clockOf(now, rain.start)}ごろ雨`;
+}
 
 // ---- 言葉と時刻 ------------------------------------------------------------------------------------
 const jst = (ms: number) => new Date(ms + 9 * 3_600_000);

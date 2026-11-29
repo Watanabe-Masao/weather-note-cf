@@ -84,9 +84,21 @@ describe("今日のまとめ：今の気温と雨の降り始め（2026-11-24 �
   });
   it("このあとの予報に雨が無ければ、そろっているときだけ「見込みはありません」", () => {
     const dry = today.map((h) => ({ ...h, rain: 0 }));
-    expect(text(summaryLines({ ...base, today: true, hours: dry, now }), "雨")).toBe("このあと雨の見込みはありません");
+    expect(text(summaryLines({ ...base, today: true, hours: dry, now }), "雨")).toBe("24時までに雨の見込みはなし");
     const part = dry.map((h, i) => (i > 15 ? { ...h, rain: null } : h));
     expect(text(summaryLines({ ...base, today: true, hours: part, now }), "雨")).toBe("このあと 9時間分だけ分かっています（その中では雨なし）");
+  });
+  it("#551：0.5mm 未満の時間は「弱い雨」と言わず「少し降るかも」。雨の見込みがあるときは添えない", () => {
+    const light = today.map((h) => ({ ...h, rain: h.n === 16 ? 0.2 : h.n === 17 ? 0.3 : 0 }));
+    expect(text(summaryLines({ ...base, today: true, hours: light, now }), "雨")).toBe("24時までに雨の見込みはなし。15時台に少し降るかも（0.5mm 未満）");
+    const both = today.map((h) => (h.n === 20 ? { ...h, rain: 0.2 } : h));
+    expect(text(summaryLines({ ...base, today: true, hours: both, now }), "雨")).toBe("9時ごろから雨の見込み（このあと 4時間・6.0mm の見込み）");
+    const dry = today.map((h) => ({ ...h, rain: 0 }));
+    expect(text(summaryLines({ ...base, today: true, hours: dry, now: { ...now, rain: 1.5, at: "08:50" } }), "雨")).toBe("雨を観測（08:50時点）。このあと 24時までの雨の見込みはなし");
+  });
+  it("#551：23時台でも「24時までに」と範囲を言う（日付をまたぐ雨はレーダーのチップで）", () => {
+    const night = today.map((h) => ({ ...h, type: h.n <= 23 ? ("actual" as const) : ("forecast" as const), rain: 0 }));
+    expect(text(summaryLines({ ...base, today: true, hours: night, now: { temp: 9, rain: 0, at: "23:10" } }), "雨")).toBe("24時までに雨の見込みはなし");
   });
 });
 

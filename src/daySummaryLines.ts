@@ -117,6 +117,11 @@ function hourNowOf(x: SummaryInput): number {
  *   - 欠けた時間があれば、時間の数と量に「取得できた範囲」と添える
  *   - このあとの予報が1時間も分からなければ、読み込み中・取れなかった・無い を言う（「0時間分」とは言わない）
  *   - 予報がまだ届いていないのと、今日の時間が終わったのとを分ける（後者は 24時を過ぎたときだけで、今日の画面には無い）
+ *
+ * #551（11/29 渡辺さん OK、エージェントの意見を入れた案）：行は 1 時間ごとの予報だけで言い、雨雲レーダーは横のチップに分ける。
+ *   - 「無い」と言うときは、時刻によらずいつも範囲を付ける（「24時までに雨の見込みはなし」。夜に日付をまたぐ雨を言い落とさない）
+ *   - 0.5mm 未満の時間は「弱い雨」と言わない（レーダーの段の言葉と分ける。予報の 0.1〜0.4mm は当たりにくい）。
+ *     雨の見込みが無いときだけ「H時台に少し降るかも（0.5mm 未満）」と添える
  */
 function todayRainLine(x: SummaryInput): string {
   const hours = x.hours ?? [];
@@ -142,14 +147,16 @@ function todayRainLine(x: SummaryInput): string {
       x.hoursState === "loading" ? "このあとの雨の予報を読み込み中…" : x.hoursState === "error" ? "このあとの雨の予報を取れませんでした" : "このあとの雨の予報データがありません";
     return [seen, why].filter(Boolean).join("。");
   }
-  if (raining) return [seen, rest ?? (missing ? `このあと ${known.length}時間分だけ分かっています（その中では雨なし）` : "このあとの雨の見込みはありません")].join("。");
+  const light = known.find((s) => (s.rain ?? 0) > 0 && (s.rain ?? 0) < 0.5);
+  const lightNote = !wet.length && light ? `。${light.n - 1}時台に少し降るかも（0.5mm 未満）` : "";
+  if (raining) return [seen, rest ?? (missing ? `このあと ${known.length}時間分だけ分かっています（その中では雨なし）` : "このあと 24時までの雨の見込みはなし")].join("。") + lightNote;
   if (wet.length) {
     const first = wet[0];
     const sure = slots.filter((s) => s.n < first.n).every((s) => s.rain != null);
     return sure ? `${first.n - 1}時ごろから雨の見込み（${rest}）` : `${first.n - 1}時台に雨の見込み。降り始めは不明（${rest}）`;
   }
-  if (missing) return `このあと ${known.length}時間分だけ分かっています（その中では雨なし）`;
-  return "このあと雨の見込みはありません";
+  if (missing) return `このあと ${known.length}時間分だけ分かっています（その中では雨なし）${lightNote}`;
+  return `24時までに雨の見込みはなし${lightNote}`;
 }
 
 /** 風の行：主な風向と、日中の風速の幅。 */
