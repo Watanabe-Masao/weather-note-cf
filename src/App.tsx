@@ -42,7 +42,7 @@ import { Button, CheckGlyph, IconButton, Segmented } from "./ui/kit";
 import stationList from "../shared/stations.json";
 import { DayDetail } from "./ui/DayDetail";
 import { AirCompareDays } from "./ui/AirCompare";
-import { type Detent, GraphSheet, sheetHeights } from "./ui/GraphSheet";
+import { type Detent, GraphSheet, MIN_HEIGHT, sheetHeights } from "./ui/GraphSheet";
 import { MonthReview } from "./ui/MonthReview";
 import { Settings } from "./ui/Settings";
 import { FeelSheet } from "./ui/FeelSheet";
@@ -337,6 +337,8 @@ export function App(_: { theme?: string } = {}) {
   }, []);
   useLayoutEffect(() => {
     document.documentElement.style.setProperty("--itembar-h", `${barH}px`);
+    // いちばん低いシートの高さ：比較日のまとめの下に、この分の空きを取る（最後の行までシートの上に送れるように）。
+    document.documentElement.style.setProperty("--sheet-min", `${MIN_HEIGHT}px`);
   }, [barH]);
   const heights = sheetHeights(spaceBelow - barH, window.innerHeight - barH, safeTop + 8);
   // Overlay sheets open to the same height as the graph sheet at its highest (rule: 重なり順と高さ).

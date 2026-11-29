@@ -1,0 +1,83 @@
+// 1日の候補：その日のこと（雨・日照・風・寒暖差）と、前後との比べ（昨日・先週／明日・来週。今日以外の日は 1日前・1週前／1日後・1週後、#569 の言葉）。
+import { weekdayOf } from "../holidays";
+import { STORM, stormLevel } from "../storm";
+import { P } from "./params";
+import type { DayInput, Insight } from "./types";
+import { cap, diff, f1, md, n, shown, versus } from "./words";
+
+export function dayOwn(x: DayInput): Insight[] {
+  const out: Insight[] = [];
+  const row = x.row;
+  if (!row) return out;
+  const max = n(row.max);
+  const min = n(row.min);
+  const rain = n(row.rain);
+  const sun = n(row.sun);
+  const fc = row.type === "forecast";
+  if (x.typhoon) out.push({ kind: "day.typhoon", section: "day", score: 3.3, must: true, facts: {}, text: x.typhoon });
+  // 雨と日照：どちらか目立つほう1つ（今の dayComment と同じ条件・同じ言い方）。雨は必ず言う。
+  if (rain != null && rain >= P.rain.heavy)
+    out.push({ kind: "day.rain", section: "day", must: true, score: P.rain.w * cap(rain / P.rain.step), facts: { rain }, text: `まとまった雨（${f1(rain)}mm）。` });
+  else if (rain != null && rain >= P.rain.at)
+    out.push({ kind: "day.rain", section: "day", must: true, score: P.rain.w * cap(Math.max(0.6, rain / P.rain.step)), facts: { rain }, text: `雨が${f1(rain)}mm${sun != null && sun >= 5 ? "、晴れ間もあり" : ""}。` });
+  else if (sun != null && sun >= P.sunshine.much)
+    out.push({ kind: "day.sunshine", section: "day", score: P.sunshine.w * cap(sun / P.sunshine.much), facts: { sun }, text: `日差しがたっぷり（日照${f1(sun)}時間）。` });
+  else if (sun != null && sun < P.sunshine.none) out.push({ kind: "day.sunshine", section: "day", score: P.sunshine.w, facts: { sun }, text: `日差しはほとんどなし。` });
+  const level = stormLevel(n(row.windMax) ?? n(row.wind), n(row.gust));
+  if (level) {
+    const gust = n(row.gust);
+    out.push({ kind: "day.wind", section: "day", must: true, score: P.wind.w, facts: gust != null ? { gust } : {}, text: `${STORM[level].label}${gust != null ? `（最大瞬間${f1(gust)}m/s）` : ""}${fc ? "の見込み" : ""}。` });
+  }
+  if (max != null && min != null && max - min >= P.diurnal.at)
+    out.push({ kind: "day.diurnal", section: "day", score: P.diurnal.w * cap((max - min) / P.diurnal.at), facts: { range: +(max - min).toFixed(1) }, text: `朝晩と日中の差が${f1(max - min)}℃と大きめ。` });
+  return out;
+}
+
+/** 前との比べ（昨日・先週の同じ曜日）と、先との比べ（明日・来週の同じ曜日）。いつも言う（渡辺さん 11/29）。 */
+export function dayFlow(x: DayInput): Insight[] {
+  const out: Insight[] = [];
+  const row = x.row;
+  const max = n(row?.max);
+  if (!row || max == null) return out;
+  const isToday = x.date === x.today;
+  const here = isToday ? "今日" : "この日";
+  const fc = row.type === "forecast";
+
+  const back: [string, number][] = [];
+  const pmax = n(x.prev?.max);
+  const wmax = n(x.prevWeek?.max);
+  if (pmax != null) back.push([isToday ? "昨日" : "1日前", diff(max, pmax)]);
+  if (x.prevWeek && wmax != null) back.push([`${isToday ? "先週" : "1週前"}の${weekdayOf(x.prevWeek.date)}曜（${md(x.prevWeek.date)}）`, diff(max, wmax)]);
+  if (back.length)
+    out.push({
+      kind: "day.flowBack", section: "back", must: true,
+      score: cap(Math.max(...back.map(([, d]) => Math.abs(d))) / P.flow.step),
+      facts: Object.fromEntries(back.map(([, d], i) => [`d${i}`, Math.abs(d)])),
+      text: `最高は、${back.map(([who, d], i) => versus(who, d, i === back.length - 1, P.flow.same)).join("、")}${fc ? "見込み" : ""}。`,
+    });
+
+  const ahead: [string, NonNullable<DayInput["next"]>, number][] = [];
+  const v1 = n(x.next?.max);
+  const v7 = n(x.nextWeek?.max);
+  if (x.next && v1 != null) ahead.push([`${isToday ? "明日" : "1日後"}（${md(x.next.date)}）`, x.next, v1]);
+  if (x.nextWeek && v7 != null) ahead.push([`${isToday ? "来週" : "1週後"}の${weekdayOf(x.nextWeek.date)}曜（${md(x.nextWeek.date)}）`, x.nextWeek, v7]);
+  if (ahead.length)
+    out.push({
+      kind: "day.flowAhead", section: "ahead", must: true,
+      score: cap(Math.max(...ahead.map(([, , v]) => Math.abs(diff(v, max)))) / P.flow.step),
+      facts: Object.fromEntries(ahead.flatMap(([, , v], i) => [[`v${i}`, v], [`d${i}`, Math.abs(diff(v, max))]])),
+      text: `${ahead.map(([who, r, v], i) => `${who}は最高${shown(r, v)}℃で${versus(here, diff(v, max), i === ahead.length - 1, P.flow.same)}`).join("、")}${ahead.some(([, r]) => r.type === "forecast") ? "見込み" : ""}。`,
+    });
+
+  // 次の日の朝の冷え込み（今日と先の日だけ）。
+  const min = n(row.min);
+  const nmin = n(x.next?.min);
+  if (x.date >= x.today && x.next && min != null && nmin != null && (min - nmin >= P.nextMorning.drop || nmin <= P.nextMorning.cold))
+    out.push({
+      kind: "day.nextMorning", section: "ahead",
+      score: P.nextMorning.w * cap(Math.max(1, (min - nmin) / P.nextMorning.drop)),
+      facts: { nextMin: nmin },
+      text: `${isToday ? "明日" : "1日後"}の朝は${shown(x.next, nmin)}℃まで下がる${x.next.type === "forecast" ? "見込み" : ""}。`,
+    });
+  return out;
+}

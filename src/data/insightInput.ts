@@ -1,0 +1,40 @@
+import { dayRole } from "../compare";
+import { shortDay } from "../design/format";
+// 気づきの候補（shared/insights）の入力を、表と同じ値（WeatherStore）から組む。新しく計算しない。
+import { addDays } from "../../shared/dates";
+import { dayWeatherOf, weatherGroup } from "../../shared/dayWeather";
+import type { DayInput, PairInput } from "../../shared/insights";
+import type { WeatherRow } from "../../shared/types";
+import type { WeatherStore } from "./store";
+
+const rowOf = (store: WeatherStore | null, station: string, date: string): WeatherRow | null => {
+  const v = store?.getDay(station, date);
+  return v?.state === "ready" ? (v.row ?? null) : null;
+};
+const have = (r: WeatherRow | null): r is WeatherRow => r != null;
+
+/** 1か月の流れに要る日（前の30日と後の30日）。まだ持っていない日は、見ている日の後で取りに行く（store.prefetch）。 */
+export const insightDates = (date: string): string[] => Array.from({ length: 61 }, (_, i) => addDays(date, i - 30)).filter((d) => d !== date);
+
+export function dayInputOf(store: WeatherStore | null, station: string, date: string, today: string, typhoon: string | null): DayInput {
+  const g = (k: number) => rowOf(store, station, addDays(date, k));
+  return {
+    date,
+    today,
+    row: g(0),
+    prev: g(-1),
+    next: g(1),
+    prevWeek: g(-7),
+    nextWeek: g(7),
+    before: Array.from({ length: 30 }, (_, i) => g(i - 30)).filter(have),
+    after: Array.from({ length: 30 }, (_, i) => g(i + 1)).filter(have),
+    typhoon,
+  };
+}
+
+export function pairInputOf(store: WeatherStore | null, station: string, target: string, compare: string, typhoon: PairInput["typhoon"] = null, today?: string): PairInput {
+  const week = (d: string) => [-3, -2, -1, 0, 1, 2, 3].map((k) => rowOf(store, station, addDays(d, k)));
+  const sky = (d: string) => weatherGroup(dayWeatherOf(rowOf(store, station, d), station).text);
+  const names = today ? { targetName: dayRole(target, today), compareLabel: shortDay(compare, today, { weekday: true }) } : {};
+  return { ...names, target, compare, targetWeek: week(target), compareWeek: week(compare), targetSky: sky(target), compareSky: sky(compare), typhoon };
+}
