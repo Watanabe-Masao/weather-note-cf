@@ -205,7 +205,11 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
   const fresh = r
     ? [
         r.kind === "forecast" && date < today ? "終わった日の値がまだ届いていないので、保存しておいた予測を出しています。" : null,
-        r.fetchedAt && r.kind === "forecast" && Date.now() - Date.parse(r.fetchedAt) >= OLD_MS ? `PM2.5・黄砂は取得から2時間以上たっています（${mdhm(r.fetchedAt)} に取得）。` : null,
+        (() => {
+          // 項目ごとの取得時刻（11/29）。前のサーバーの応答には無いので、そのときは行の取得時刻
+          const at = r.shownFetchedAt ?? r.fetchedAt;
+          return at && r.kind === "forecast" && Date.now() - Date.parse(at) >= OLD_MS ? `PM2.5・黄砂は取得から2時間以上たっています（${mdhm(at)} に取得）。` : null;
+        })(),
         r.olderHours ? `PM2.5・黄砂のうち ${r.olderHours}時間分は、前に取得した値のままです。` : null,
       ].filter((t): t is string => t != null)
     : [];
@@ -316,7 +320,7 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
           <>
             <span className="aq-src-line">
               PM2.5・黄砂：Copernicus Atmosphere Monitoring Service（CAMS）のモデルの値、Open-Meteo.com（CC BY 4.0）。約45km の格子の値で、高知市の中の場所による違いは表せません。
-              {r?.fetchedAt ? `${mdhm(r.fetchedAt)} に取得。` : ""}
+              {r?.shownFetchedAt ?? r?.fetchedAt ? `${mdhm((r.shownFetchedAt ?? r.fetchedAt)!)} に取得。` : ""}
             </span>
             {date <= today && (
               <span className="aq-src-line">

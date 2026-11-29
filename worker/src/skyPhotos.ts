@@ -3,7 +3,7 @@
 //   - 写真は端末で描き直した JPEG（位置・XMP・メーカー情報・埋め込みの縮小画像が落ちる）。EXIF・XMP が残っていたら受けない。
 //     撮影情報は決めた項目だけを別に受ける。場所は 0.01 度（約 1 km）に丸める。
 //   - 置き場所は R2 `weather-note-research`（バインディング RESEARCH）。合計が 5 GB の 95% を超えたら受けない。
-//   - 同じ写真の ID の再送は 1 件。R2 に置いてから D1 に書き、D1 に書けなかったら R2 の写真を消す。
+//   - 同じ写真の ID の再送は 1 件。R2 に受け取りごとの名前（file_tag）で置いてから D1 に書き、どこかで失敗したら、その受け取りが置いたファイルだけを消す（同時の再送でも、先に書けた写真を消さない。11/29）。
 //   - 天気を選んでいたら、天気の記録（正本、weather_obs）に `photo:<写真の ID>` の行を同じまとまりで書く。
 //   - 保存は無期限。消すのは本人か管理者。R2 を先に消してから D1 を消す（D1 が消えて写真だけ残ることがないように）。
 //   - 方位は真北にそろえる（shared/declination.ts、国土地理院の近似式 2020.0）。太陽は撮影地点（無ければ高知の観測所）で計算する。
@@ -73,6 +73,9 @@ export const SKY_PHOTO_MIGRATIONS = [
     "ALTER TABLE sky_photos ADD COLUMN zoom REAL",
     "ALTER TABLE sky_photos ADD COLUMN sky_unknown INTEGER NOT NULL DEFAULT 0",
   ],
+  // ファイルの名前の印（11/29 レビュー）：同じ写真の再送が重なっても、失敗した側が自分の置いたファイルだけを片付けられるように、
+  // 受け取りごとに別の名前で R2 に置く。D1 に書けた受け取りの印を行に残す（無い行は前の名前 photos/{id}.jpg）。
+  ["ALTER TABLE sky_photos ADD COLUMN file_tag TEXT"],
 ];
 
 export class PhotoRefused extends Error {
@@ -84,8 +87,9 @@ export class PhotoRefused extends Error {
   }
 }
 
-const imageKey = (id: string) => `photos/${id}.jpg`;
-const thumbKey = (id: string) => `photos/${id}.thumb.jpg`;
+const imageKey = (id: string, tag: string | null = null) => (tag ? `photos/${id}.${tag}.jpg` : `photos/${id}.jpg`);
+const thumbKey = (id: string, tag: string | null = null) => (tag ? `photos/${id}.${tag}.thumb.jpg` : `photos/${id}.thumb.jpg`);
+const newTag = () => crypto.randomUUID().replace(/-/g, "").slice(0, 12);
 const LOOKS = ["西だけ晴れ", "まだら"];
 const round2 = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v * 100) / 100 : null);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -234,16 +238,19 @@ export async function savePhoto(db: Db, bucket: ResearchBucket | undefined, user
   const estimated = !bearing || bearing.deg == null || bearing.estimated || meta.dirSource === "manual" || (meta.dirSource === "sensor" && meta.dirLow);
   const sun = sunOf(meta.takenAt, meta.lat, meta.lon);
 
-  await bucket.put(imageKey(meta.id), img, { httpMetadata: { contentType: "image/jpeg" } });
-  await bucket.put(thumbKey(meta.id), th, { httpMetadata: { contentType: "image/jpeg" } });
+  // 受け取りごとに別の名前で置く。失敗したら（縮小画像・D1 のどこでも）、この受け取りが置いたファイルだけを消す。
+  const tag = newTag();
+  const mine = [imageKey(meta.id, tag), thumbKey(meta.id, tag)];
   try {
+    await bucket.put(mine[0], img, { httpMetadata: { contentType: "image/jpeg" } });
+    await bucket.put(mine[1], th, { httpMetadata: { contentType: "image/jpeg" } });
     const statements = [
       db
         .prepare(
           `INSERT INTO sky_photos (user_id, id, taken_at, time_source, lat, lon, dir_raw, dir_ref, dir_source, dir_true, dir_estimated, declination, decl_model,
              sun_alt, sun_az, sun_at, camera, sky, intensity, look, note, bytes, thumb_bytes, created_at,
-             capture, elevation, roll, dir_accuracy, dir_sensor, zoom, sky_unknown)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             capture, elevation, roll, dir_accuracy, dir_sensor, zoom, sky_unknown, file_tag)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           userId,
@@ -277,6 +284,7 @@ export async function savePhoto(db: Db, bucket: ResearchBucket | undefined, user
           meta.dirSensor,
           meta.zoom,
           meta.skyUnknown ? 1 : 0,
+          tag,
         ),
     ];
     if (meta.sky)
@@ -291,8 +299,11 @@ export async function savePhoto(db: Db, bucket: ResearchBucket | undefined, user
       );
     await db.batch(statements);
   } catch (e) {
-    // D1 に書けなかった：置いた写真を消す（持ち主の分からない写真を残さない）。
-    await bucket.delete([imageKey(meta.id), thumbKey(meta.id)]).catch(() => {});
+    // 置けなかった・D1 に書けなかった：この受け取りが置いたファイルだけを消す（持ち主の分からない写真を残さない。
+    // 同時に送られた同じ写真が先に書けていても、その写真のファイルは名前が違うので消さない）。
+    await bucket.delete(mine).catch(() => {});
+    // 同じ写真が、ほかの受け取りで先に書けていたら、再送として扱う
+    if (await db.prepare("SELECT 1 FROM sky_photos WHERE user_id = ? AND id = ?").bind(userId, meta.id).first()) return { id: meta.id, again: true };
     throw e;
   }
   return { id: meta.id, again: false };
@@ -339,9 +350,9 @@ export async function photoCount(db: Db, userId: string): Promise<number> {
 /** 写真の中身（本人か管理者）。 */
 export async function photoFile(db: Db, bucket: ResearchBucket | undefined, who: { id: string; admin: boolean }, id: string | null, kind: "image" | "thumb"): Promise<Response> {
   if (!bucket || !id) throw new PhotoRefused("写真が見つかりません。", 404);
-  const row = await db.prepare("SELECT user_id FROM sky_photos WHERE id = ?").bind(id).first<{ user_id: string }>();
+  const row = await db.prepare("SELECT user_id, file_tag FROM sky_photos WHERE id = ?").bind(id).first<{ user_id: string; file_tag: string | null }>();
   if (!row || (row.user_id !== who.id && !who.admin)) throw new PhotoRefused("写真が見つかりません。", 404);
-  const obj = await bucket.get(kind === "image" ? imageKey(id) : thumbKey(id));
+  const obj = await bucket.get(kind === "image" ? imageKey(id, row.file_tag) : thumbKey(id, row.file_tag));
   if (!obj) throw new PhotoRefused("写真のファイルが見つかりません。", 404);
   return new Response(await obj.arrayBuffer(), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600" } });
 }
@@ -353,9 +364,9 @@ export async function photoFile(db: Db, bucket: ResearchBucket | undefined, who:
 export async function deletePhoto(db: Db, bucket: ResearchBucket | undefined, who: { id: string; admin: boolean }, id: unknown): Promise<void> {
   if (!bucket) throw new PhotoRefused("写真の保存先がこのサーバーではまだ使えません。", 503);
   if (typeof id !== "string" || id.length > 80) throw new PhotoRefused("消す写真が正しくありません。");
-  const row = await db.prepare("SELECT user_id FROM sky_photos WHERE id = ?").bind(id).first<{ user_id: string }>();
+  const row = await db.prepare("SELECT user_id, file_tag FROM sky_photos WHERE id = ?").bind(id).first<{ user_id: string; file_tag: string | null }>();
   if (!row || (row.user_id !== who.id && !who.admin)) throw new PhotoRefused("写真が見つかりません。", 404);
-  await bucket.delete([imageKey(id), thumbKey(id)]);
+  await bucket.delete([imageKey(id, row.file_tag), thumbKey(id, row.file_tag)]);
   await db.batch([
     db.prepare("DELETE FROM sky_photos WHERE user_id = ? AND id = ?").bind(row.user_id, id),
     db.prepare("DELETE FROM weather_obs WHERE user_id = ? AND id = ?").bind(row.user_id, `photo:${id}`),
@@ -364,8 +375,8 @@ export async function deletePhoto(db: Db, bucket: ResearchBucket | undefined, wh
 
 /** アカウントを消すとき：その人の写真のファイルを全部消す（行はアカウントの削除で消える）。 */
 export async function deleteAllPhotoFiles(db: Db, bucket: ResearchBucket | undefined, userId: string): Promise<void> {
-  const ids = (await db.prepare("SELECT id FROM sky_photos WHERE user_id = ?").bind(userId).all<{ id: string }>()).results.map((r) => r.id);
-  if (!ids.length) return;
+  const rows = (await db.prepare("SELECT id, file_tag FROM sky_photos WHERE user_id = ?").bind(userId).all<{ id: string; file_tag: string | null }>()).results;
+  if (!rows.length) return;
   if (!bucket) throw new PhotoRefused("写真の保存先に届かないので、今はアカウントを消せません。", 503);
-  for (let i = 0; i < ids.length; i += 400) await bucket.delete(ids.slice(i, i + 400).flatMap((id) => [imageKey(id), thumbKey(id)]));
+  for (let i = 0; i < rows.length; i += 400) await bucket.delete(rows.slice(i, i + 400).flatMap((r) => [imageKey(r.id, r.file_tag), thumbKey(r.id, r.file_tag)]));
 }

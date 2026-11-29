@@ -76,7 +76,10 @@ describe("空の写真の保存（段階 1a）", () => {
     const r = await call("/api/me/photos", { form: photo({}), cookie: a });
     expect(r.status).toBe(200);
     expect(r.body!.photos).toHaveLength(1);
-    expect([...env.RESEARCH.files.keys()].sort()).toEqual(["photos/photo-0001.jpg", "photos/photo-0001.thumb.jpg"]);
+    const keys = [...env.RESEARCH.files.keys()].sort();
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toMatch(/^photos\/photo-0001\.[0-9a-f]{12}\.jpg$/);
+    expect(keys[1]).toMatch(/^photos\/photo-0001\.[0-9a-f]{12}\.thumb\.jpg$/);
   });
 
   it("Exif が残った写真・JPEG でないものは受けない。同じ ID の再送は 1 件", async () => {
@@ -210,5 +213,50 @@ describe("空の写真を見る・消す", () => {
     expect((await call("/api/me/delete", { body: { password: p.password }, cookie: p.cookie })).status).toBe(200);
     expect(env.RESEARCH.files.size).toBe(0);
     expect(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM sky_photos").get()).toEqual({ n: 0 });
+  });
+});
+
+describe("空の写真の再送と途中の失敗（11/29 レビュー）", () => {
+  it("同じ写真の再送が重なっても 1 件で、本体と縮小画像の両方を開ける", async () => {
+    const a = await admin();
+    await consent(a, true);
+    const rs = await Promise.all([1, 2, 3].map(() => call("/api/me/photos", { form: photo({}), cookie: a })));
+    expect(rs.every((r) => r.status === 200)).toBe(true);
+    expect(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM sky_photos").get()).toEqual({ n: 1 });
+    expect(env.RESEARCH.files.size).toBe(2);
+    const img = await worker.fetch(new Request(`${ORIGIN}/api/me/photos/image?id=photo-0001`, { headers: { Cookie: `${COOKIE}=${a}` } }), env, ctx);
+    const th = await worker.fetch(new Request(`${ORIGIN}/api/me/photos/thumb?id=photo-0001`, { headers: { Cookie: `${COOKIE}=${a}` } }), env, ctx);
+    expect([img.status, th.status]).toEqual([200, 200]);
+  });
+
+  it("縮小画像を置けなかったら、置いた本体も消す（ファイルだけが残らない）", async () => {
+    const a = await admin();
+    await consent(a, true);
+    const put = env.RESEARCH.put;
+    env.RESEARCH.put = async (k: string, v: ArrayBuffer | Uint8Array) => {
+      if (k.endsWith(".thumb.jpg")) throw new Error("r2 down");
+      return put(k, v);
+    };
+    const r = await call("/api/me/photos", { form: photo({}), cookie: a });
+    expect(r.status).toBeGreaterThanOrEqual(500);
+    expect(env.RESEARCH.files.size).toBe(0);
+    expect(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM sky_photos").get()).toEqual({ n: 0 });
+  });
+
+  it("前の名前（印の無い行）の写真も、開けて・消せる", async () => {
+    const a = await admin();
+    await consent(a, true);
+    await call("/api/me/photos", { form: photo({}), cookie: a });
+    // 前の形にする：印を消し、ファイルを前の名前に
+    const [k1, k2] = [...env.RESEARCH.files.keys()].sort();
+    env.RESEARCH.files.set("photos/photo-0001.jpg", env.RESEARCH.files.get(k1)!);
+    env.RESEARCH.files.set("photos/photo-0001.thumb.jpg", env.RESEARCH.files.get(k2)!);
+    env.RESEARCH.files.delete(k1);
+    env.RESEARCH.files.delete(k2);
+    env.DB.raw.prepare("UPDATE sky_photos SET file_tag = NULL").run();
+    const img = await worker.fetch(new Request(`${ORIGIN}/api/me/photos/image?id=photo-0001`, { headers: { Cookie: `${COOKIE}=${a}` } }), env, ctx);
+    expect(img.status).toBe(200);
+    await call("/api/me/photos/delete", { body: { id: "photo-0001" }, cookie: a });
+    expect(env.RESEARCH.files.size).toBe(0);
   });
 });

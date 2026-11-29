@@ -21,8 +21,12 @@ export interface AirResponse {
   hours: AirHour[];
   /** 値を取った時刻（その日の行のうちいちばん新しい取得、ISO、無ければ null）。モデルの計算の時刻ではない。 */
   fetchedAt: string | null;
-  /** fetchedAt より前の取得の値のままの時間の数（新しい応答で欠けた時間は前の値を残すため）。 */
+  /** 画面に出す PM2.5・黄砂のどちらかが、その項目のいちばん新しい取得より前の値のままの時間の数（新しい応答で欠けた時間・項目は前の値を残すため。11/29 から項目ごと）。 */
   olderHours?: number;
+  /** 画面に出す PM2.5・黄砂の取得時刻（古いほう、ISO）。行の取得時刻（fetchedAt）は、どれか 1 つの項目が取れれば進むので、古さはこちらで言う（11/29 レビュー）。 */
+  shownFetchedAt?: string | null;
+  /** 項目ごとの、値のある時間のうちいちばん新しい取得時刻と、それより前の取得の値のままの時間の数。 */
+  items?: Record<"pm2_5" | "pm10" | "dust" | "aod", { fetchedAt: string | null; olderHours: number }>;
   /** ふだん（手前30日の分位、Weather Note の集計）。 */
   usual?: Usual;
   source: "Open-Meteo（CAMS）";
