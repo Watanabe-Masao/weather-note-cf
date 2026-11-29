@@ -22,6 +22,9 @@ const pairIn = (t: string, c: string): PairInput => ({ target: t, compare: c, ta
 const kinds = (xs: Insight[]) => xs.map((i) => i.kind);
 const of = (xs: Insight[], kind: string) => xs.find((i) => i.kind === kind);
 
+const DAYS = ["2026-11-07", "2026-11-10", "2026-11-15", "2026-11-17", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-28", "2026-11-29"];
+const PAIRS: [string, string][] = [["2026-11-29", "2025-11-15"], ["2026-11-29", "2025-11-29"], ["2026-11-28", "2025-11-28"], ["2026-11-24", "2025-11-24"], ["2026-11-23", "2025-11-23"],
+  ["2026-11-20", "2025-11-21"], ["2026-11-15", "2025-11-15"], ["2026-11-10", "2025-11-10"], ["2026-11-09", "2025-11-09"], ["2026-11-28", "2026-11-21"]];
 describe("1日の候補", () => {
   it("値が無ければ候補も無い", () => {
     expect(dayInsights({ ...dayIn("2026-11-29"), row: null })).toEqual([]);
@@ -35,6 +38,16 @@ describe("1日の候補", () => {
     const all = dayInsights(dayIn("2026-11-19"));
     expect(of(all, "day.flowBack")?.text).toBe("最高気温は1日前より4.6℃低い。1週前の木曜（11/12）より3.8℃低い。");
     expect(of(all, "day.flowAhead")?.text).toBe("1日後（11/20）の最高気温は14.2℃。この日より3.6℃低い。1週後の木曜（11/26）の最高気温は14.0℃。この日より3.8℃低い。");
+  });
+  it("文の終わり：「高いの見込み」と言わない（12/1 の実機）。短い形のある候補は、数字が文と同じ", () => {
+    const nums = (t: string) => t.match(/\d+(?:\.\d+)?/g) ?? [];
+    for (const d of DAYS) {
+      for (const i of dayInsights(dayIn(d))) {
+        expect(i.text, i.text).not.toMatch(/(高い|低い)の見込み/);
+        if (i.head) expect(i.head, i.head).not.toMatch(/(高い|低い)の見込み|。.+。/);
+      }
+    }
+    for (const [t, c] of PAIRS) for (const i of pairInsights(pairIn(t, c))) if (i.rows) for (const r of i.rows) for (const x of nums(`${r.v}${r.d ?? ""}`)) expect(nums(i.text), `${i.kind} ${x}`).toContain(x);
   });
   it("1℃ 未満の差は「ほぼ同じ」", () => {
     expect(of(dayInsights(dayIn("2026-11-15")), "day.flowBack")?.text).toContain("最高気温は1日前とほぼ同じ。");
@@ -158,9 +171,6 @@ describe("選び方", () => {
 
   // 並びの固定：params.ts を変えたらここが変わる。書き直すときは UPDATE_GOLDEN=1、理由を PR に書く（comfort-golden と同じ）。
   const GOLDEN = join(__dirname, "pick-golden.json");
-  const DAYS = ["2026-11-07", "2026-11-10", "2026-11-15", "2026-11-17", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-28", "2026-11-29"];
-  const PAIRS: [string, string][] = [["2026-11-29", "2025-11-15"], ["2026-11-29", "2025-11-29"], ["2026-11-28", "2025-11-28"], ["2026-11-24", "2025-11-24"], ["2026-11-23", "2025-11-23"],
-    ["2026-11-20", "2025-11-21"], ["2026-11-15", "2025-11-15"], ["2026-11-10", "2025-11-10"], ["2026-11-09", "2025-11-09"], ["2026-11-28", "2026-11-21"]];
   const flat = (p: ReturnType<typeof pick>) => ({ lead: p.lead ? `${p.lead.kind}｜${p.lead.text}` : null, sections: Object.fromEntries(p.sections.map((s) => [s.section, s.items.map((i) => `${i.kind}｜${i.text}`)])) });
   const now = {
     days: Object.fromEntries(DAYS.map((d) => [d, flat(pick(dayInsights(dayIn(d)), "day"))])),

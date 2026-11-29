@@ -1636,8 +1636,8 @@ with sync_playwright() as p:
         is_today = pg.evaluate("""() => { const c = document.querySelector('.day-detail .fh-say'); return c ? { lead: c.querySelector('.insight-lead')?.textContent ?? '', rest: [...c.querySelectorAll('dd > span')].map(e => e.textContent) } : null }""")
         check("IS1 過ぎた日：発表と実績の先頭に結論の文（選んだ発表の値・実績・当たったか）。残りは「発表を通して見ると」。はみ出さない",
               is_past and is_past["first"] and re.search(r"^.+時の発表は.*実績.*。.+。$", is_past["lead"]) and is_past["heads"] == ["発表を通して見ると"] and len(is_past["rest"]) >= 1 and is_past["wide"] <= 0, str(is_past))
-        check("IS2 今日（昼まで）：まだ「ここまでの実績」は言わず、予報の動きと変わった回数だけ（当たったかは言わない）",
-              is_today and "実績" not in is_today["lead"] and any("最高気温の予報は" in t for t in is_today["rest"]), str(is_today))
+        check("IS2 今日（昼まで）：まだ「ここまでの実績」は言わず、予報の動きと変わった回数だけ（当たったかは言わない）。先頭の下は短い形",
+              is_today and "実績" not in is_today["lead"] and any(t.startswith("最高気温の予報の幅") for t in is_today["rest"]), str(is_today))
         check("RA0 雨・風の画面には行き方だけ。押すとまとめの「発表と実績」が開く。今日、まだ観測が無いときはその一文",
               ra_here and ra_tab == "発表と実績" and af_today == "まだ今日の観測がそろっていません。", (ra_here, ra_tab, af_today))
         check("RA1 雨の量（参考）：発表と実績の表のあと。出どころが先（予報 Open-Meteo・実績 気象庁）、選んだ発表の時点の一文、3つの数は小数1桁、押すと0〜6時から6時間ごと、はみ出さない",
@@ -2091,12 +2091,16 @@ with sync_playwright() as p:
 
     def ai_():
         # まとめの文の言い回し（Workers AI、β、11/29）：設定で選んだときだけ頼む。検査を通った文だけ言い回しで出し、元の文に戻せる。
-        # 文が並ぶのは比較日のまとめ（1日の概要は 11/30 から短い形）なので、比較の画面で確かめる。
-        SEL = ".compare-insight .insight-lead, .compare-insight .insight-section dd > span"
+        # 言い回しが掛かるのは文で出している所だけ：比較日のまとめは先頭の1文（その下は 11/30 から短い形）。
+        # 「数字を変えた文は落ちる」は端末の検査の単体テスト（test/insights/verify-wire.test.ts）で見る。
+        SEL = ".compare-insight .insight-lead, .compare-insight .insight-section dd > span:not(.insight-kv)"
+        KV = "[...document.querySelectorAll('.compare-insight .insight-kv')].map(e => e.textContent)"
         reload = lambda: (pg.reload(), pg.wait_for_selector(".app-head"), calm(5000), pg.add_script_tag(path=os.path.join(HERE, "flick.js")), pg.add_script_tag(path=os.path.join(HERE, "layout.js")), pg.add_style_tag(content=WIDE_FONT), calm())
         settle(lambda: pg.locator(".compare-insight .insight-lead").count() == 1, 10)
         rules = pg.evaluate(f"[...document.querySelectorAll('{SEL}')].map(e => e.textContent)")
-        check("AI0 ふだん（設定は「ルール」）は頼まない：印も無く、サーバーにも送らない", pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0 and len(rules) >= 2, (SUMMARY_AI["posts"], len(rules)))
+        check("AI0 ふだん（設定は「ルール」）は頼まない：印も無く、サーバーにも送らない", pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0 and len(rules) >= 1, (SUMMARY_AI["posts"], len(rules)))
+        kv0 = pg.evaluate(KV)
+        check("AI0b 比較日のまとめ：先頭の1文の下は短い形（左に何が、右にどうか）", len(kv0) >= 1 and pg.locator(".compare-insight .insight-kv .insight-k").first.inner_text() != "", str(kv0[:3]))
         # 作り物の言い回し：文の頭に「なお、」。2つ目の文だけ数字を足して壊す（端末の検査で落ちて、元の文のまま出るはず）。
         SUMMARY_AI["rules"] = rules
         SUMMARY_AI["lines"] = {r: ("なお、" + r if i != 1 else r.replace("。", "（99℃）。", 1)) for i, r in enumerate(rules)}
@@ -2104,8 +2108,8 @@ with sync_playwright() as p:
         reload()
         settle(lambda: pg.locator(".compare-insight .insight-ai").count() == 1, 10)
         shown = pg.evaluate(f"[...document.querySelectorAll('{SEL}')].map(e => e.textContent)")
-        check("AI1 「AI（β）」を選ぶと、検査を通った文だけ言い回しで出る（数字を変えられた文は元の文のまま）。印「AI」が付く",
-              pg.locator(".compare-insight .insight-ai .beta-tag").inner_text().strip() == "AI" and shown[0] == "なお、" + rules[0] and shown[1] == rules[1] and all(s == "なお、" + r for s, r in list(zip(shown, rules))[2:]), str(shown[:3]))
+        check("AI1 「AI（β）」を選ぶと、文で出している所（先頭の1文）が言い回しで出る。短い形はそのまま。印「AI」が付く",
+              pg.locator(".compare-insight .insight-ai .beta-tag").inner_text().strip() == "AI" and shown[0] == "なお、" + rules[0] and pg.evaluate(KV) == kv0, str(shown[:3]))
         check("AI1c 横にはみ出さない（言い回しの印）", no_overflow())
         pg.locator(".compare-insight .insight-ai-btn").dispatch_event("click"); calm()
         back = pg.evaluate(f"[...document.querySelectorAll('{SEL}')].map(e => e.textContent)")
@@ -2122,6 +2126,10 @@ with sync_playwright() as p:
         check("AI2b 1日の概要：先頭の1文に言い回しが掛かり、「元の文を見る」が出る", pg.locator(".day-detail .dd-say .insight-lead").inner_text() == "なお、" + day_rule and pg.locator(".day-detail .dd-say .insight-ai-btn").count() == 1, pg.locator(".day-detail .dd-say .insight-lead").inner_text())
         layout_ok("AI2c", "言い回しの印と「元の文を見る」（1日の概要）")
         # 管理者：いま見ている文を、候補のモデルに通して見比べる。
+        # 見比べの作り物：2つ目の文を、1つ目のモデルだけ通らなかったことにする（文が1つの画面でも確かめられるように足す）。
+        extra = "最高気温は昨日より6.3℃低い見込み。"
+        SUMMARY_AI["rules"] = [rules[0], extra, *rules[1:]]
+        SUMMARY_AI["lines"] = {**SUMMARY_AI["lines"], extra: "なお、" + extra}
         pg.locator(".day-detail .dd-links .chip", has_text="言い回しを比べる").click(); calm()
         settle(lambda: pg.locator(".sum-cmp-model").count() == 3, 10)
         cmp_ = pg.evaluate("""() => ({ models: [...document.querySelectorAll('.sum-cmp-model h4')].map(e => e.textContent), meta: document.querySelector('.sum-cmp-model .sum-cmp-meta').textContent,

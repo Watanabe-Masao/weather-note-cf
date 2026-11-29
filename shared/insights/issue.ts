@@ -83,7 +83,7 @@ export function issueInsights(x: IssueInput): Insight[] {
       const d = Math.abs(d1(a, s.max));
       if (!best || d <= best.d) best = { s, a, d };
     }
-    if (best) out.push({ kind: "issue.closest", section: "issue", score: 1, facts: { a: best.a, f: best.s.max }, text: `最高気温の実績（${f1(best.a)}℃）にいちばん近かったのは、${best.s.word}の発表（${fc(best.s.max)}℃）。` });
+    if (best) out.push({ kind: "issue.closest", section: "issue", score: 1, facts: { a: best.a, f: best.s.max }, text: `最高気温の実績（${f1(best.a)}℃）にいちばん近かったのは、${best.s.word}の発表（${fc(best.s.max)}℃）。`, rows: [{ k: "いちばん近かった発表", v: `${best.s.word}の発表`, d: `予報 ${fc(best.s.max)}℃／実績 ${f1(best.a)}℃` }] });
   }
 
   // 今日：ここまでの実績と、選んだ発表。日中（15時）を過ぎてから（朝のうちは、最高がまだ出ていない）。
@@ -105,14 +105,14 @@ export function issueInsights(x: IssueInput): Insight[] {
       lo === hi
         ? `最高気温の予報は、${first.word}の発表から${fc(lo)}℃のまま${ahead ? "" : "だった"}。`
         : `最高気温の予報は、${first.word}の発表の${fc(first.max)}℃から${last.word}の発表の${fc(last.max)}℃まで、${fc(lo)}〜${fc(hi)}℃の間で動い${ahead ? "ている" : "た"}。`;
-    out.push({ kind: "issue.range", section: x.when === "ahead" ? "day" : "issue", score: x.when === "ahead" ? 2 : 0.8, must: x.when === "ahead", facts: { lo, hi }, text });
+    out.push({ kind: "issue.range", section: x.when === "ahead" ? "day" : "issue", score: x.when === "ahead" ? 2 : 0.8, must: x.when === "ahead", facts: { lo, hi }, text, rows: [{ k: "最高気温の予報の幅", v: lo === hi ? `${fc(lo)}℃のまま` : `${fc(lo)}〜${fc(hi)}℃`, d: lo === hi ? `${first.word}の発表から` : `${first.word}の発表 ${fc(first.max)}℃ → ${last.word}の発表 ${fc(last.max)}℃` }] });
   }
 
   // 変わった回数（同じ種類の発表どうし）。比べる材料が無いときと、1度も変わっていないときは言わない（一覧の上の枠が言う）。
   if (x.changes.pairs > 0 && x.changes.temp + x.changes.rain > 0) {
     const t = x.changes.temp ? `気温の予報は${x.changes.temp}回` : "";
     const r = x.changes.rain ? `雨の予報は${x.changes.rain}回` : "";
-    out.push({ kind: "issue.changes", section: "issue", score: 0.7, facts: { temp: x.changes.temp, rain: x.changes.rain }, text: `同じ種類の発表どうしで比べると、${[t, r].filter(Boolean).join("、")}変わっ${x.when === "past" ? "た" : "ている"}。` });
+    out.push({ kind: "issue.changes", section: "issue", score: 0.7, facts: { temp: x.changes.temp, rain: x.changes.rain }, text: `同じ種類の発表どうしで比べると、${[t, r].filter(Boolean).join("、")}変わっ${x.when === "past" ? "た" : "ている"}。`, rows: [{ k: "予報が変わった回数", v: [x.changes.temp ? `気温 ${x.changes.temp}回` : "", x.changes.rain ? `雨 ${x.changes.rain}回` : ""].filter(Boolean).join("・"), d: "同じ種類の発表どうし" }] });
   }
   return out;
 }

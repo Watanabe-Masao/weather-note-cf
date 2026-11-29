@@ -113,8 +113,8 @@ export function dayChanges(all: Slot[]): DayChange[] {
         }
         // 最高・最低
         for (const [k, word] of [
-          ["max", "最高"],
-          ["min", "最低"],
+          ["max", "最高気温"],
+          ["min", "最低気温"],
         ] as const) {
           const a = num(p[k]);
           const b = num(v[k]);
