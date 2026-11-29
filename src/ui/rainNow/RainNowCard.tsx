@@ -4,7 +4,7 @@
 // （その日の雨と取り違えないように）。
 import { useMemo } from "react";
 import { rainPlace } from "../../../shared/rainNow";
-import { Button, Chip, SectionHead } from "../kit";
+import { Button, Chip, Glyph, SectionHead } from "../kit";
 import { aheadItems } from "./RainNowBoard";
 import { radarBrief, useLevels, useRainNow } from "./rainNowData";
 
@@ -34,6 +34,23 @@ export function RadarSay({ station }: { station: string }) {
       <span className="dd-sum-k">雨雲レーダー</span>
       <span className="dd-sum-v">{/雨$/.test(text) && text !== "いま雨" ? <b>{text}の見込み</b> : text === "いま雨" ? <b>{text}</b> : text}</span>
     </span>
+  );
+}
+
+/**
+ * まとめのいちばん上の1行：雨雲レーダーが雨を見込むとき（いま雨・このあと雨）だけ出す。押すと雨雲レーダー。
+ * 雨なし・読み込み中・取れずのときは出さない（雨の欄の行が言う）。
+ */
+export function RadarAlert({ station, onOpen }: { station: string; onOpen: () => void }) {
+  const text = useRadarText(station);
+  if (!text || !/雨$/.test(text)) return null;
+  return (
+    <Button kind="quiet" className="dd-alert" onClick={onOpen} aria-label={`雨雲レーダーでは、${text}${text === "いま雨" ? "" : "の見込み"}。押すと雨雲レーダー`}>
+      <span>
+        雨雲レーダーでは、<b>{text === "いま雨" ? text : `${text}の見込み`}</b>
+      </span>
+      <Glyph name="next" />
+    </Button>
   );
 }
 

@@ -82,9 +82,9 @@ export function dayMonth(x: DayInput): Insight[] {
       ],
     });
   } else {
-    out.push({ kind: "day.trend", section: "month", score: 0.6, facts: { mean: +line.mean.toFixed(1) }, text: `この1か月の最高気温は、上がり下がりはあるが流れははっきりしない（平均${f1(line.mean)}℃）。`, rows: [{ k: "最高気温の流れ", v: "はっきりしない", d: `平均${f1(line.mean)}℃` }] });
+    out.push({ kind: "day.trend", section: "month", score: 0.6, facts: { mean: +line.mean.toFixed(1) }, text: `この1か月、最高気温にはっきりした上がり下がりの流れはない。平均は${f1(line.mean)}℃。`, rows: [{ k: "最高気温の流れ", v: "はっきりしない", d: `平均${f1(line.mean)}℃` }] });
   }
-  // この先：先の7日の最高の平均を、手前の7日と比べる（今日と先の日だけ）。
+  // この先：先の7日の最高の平均を、直前の7日と比べる（今日と先の日だけ）。
   const a7 = after.slice(0, 7);
   const b7 = before.slice(-7);
   if (x.date >= x.today && a7.length >= 5 && b7.length >= 5) {
@@ -93,8 +93,9 @@ export function dayMonth(x: DayInput): Insight[] {
     const d = +(ma - mb).toFixed(1);
     out.push({
       kind: "day.trendAhead", section: "ahead", score: P.month.w * cap(Math.max(0.6, Math.abs(d) / 3)), facts: { meanAhead: +ma.toFixed(1), d: Math.abs(d), days: a7.length },
-      text: `この先${a7.length}日の最高気温は平均${f1(ma)}℃の見込みで、手前の7日${Math.abs(d) < 1 ? "とほぼ同じ" : `より${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}。`,
-      rows: [{ k: `この先${a7.length}日の平均`, v: `${f1(ma)}℃`, d: `手前の7日${Math.abs(d) < 1 ? "とほぼ同じ" : `より ${signed(d)}`}`, fc: true }],
+      // 1文に判断は1つ：平均の値そのもの（20.8℃）は短い形（気温の面）に。文は、直前の7日との差だけを言う。
+      text: `この先${a7.length}日の最高気温は、直前の7日${Math.abs(d) < 1 ? "と平均でほぼ同じ" : `より平均で${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}見込み。`,
+      rows: [{ k: `この先${a7.length}日の平均`, v: `${f1(ma)}℃`, d: `直前の7日${Math.abs(d) < 1 ? "とほぼ同じ" : `より ${signed(d)}`}`, fc: true }],
     });
   }
   return out;
