@@ -47,7 +47,7 @@ import { addDays } from "../../shared/dates";
 import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
 import { WxChart } from "./WxChart";
 import { RainNowBoard } from "./rainNow/RainNowBoard";
-import { RadarChip, RadarSay, RainNowCard } from "./rainNow/RainNowCard";
+import { RadarAlert, RadarChip, RadarSay, RainNowCard } from "./rainNow/RainNowCard";
 import { ForecastHistoryPanel } from "./forecastHistory/ForecastHistory";
 import { RainWindHistory } from "./forecastHistory/RainWindHistory";
 import { useForecastHistory } from "../data/historyCache";
@@ -57,7 +57,7 @@ import { ForecastHistory as HistoryModel } from "../../shared/forecastHistoryMod
 import { TodaySplit } from "./TodaySplit";
 import { AirQualityCard } from "./AirQualityCard";
 import { airInRange, useAir } from "../data/air";
-import { airSummaryText } from "../airSummary";
+import { airGistText } from "../airSummary";
 
 interface Props {
   store: WeatherStore | null;
@@ -239,7 +239,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   // 空気（11/25）：まとめの空気の行に PM2.5 の日平均と黄砂の最大（CAMS）。持っていない日は行を出さない。読み込み中・
   // 取れなかった・無いは、そう言う（無いことを「少ない」とは言わない）。空気の画面は AirQualityCard が読む。
   const air = useAir(station, date, group === "summary");
-  const airText = !airInRange(date, today) || air.unsupported ? null : air.r ? (airSummaryText(air.r) ?? "PM2.5・黄砂のデータはありません") : air.failed ? "PM2.5・黄砂を取れませんでした" : "PM2.5・黄砂は読み込み中…";
+  const airText = !airInRange(date, today) || air.unsupported ? null : air.r ? (airGistText(air.r) ?? "PM2.5・黄砂のデータはありません") : air.failed ? "PM2.5・黄砂を取れませんでした" : "PM2.5・黄砂は読み込み中…";
   const lines = summaryLines({
     air: airText,
     row,
@@ -292,6 +292,8 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         {tab === "overview" ? (
           <>
           {/* 見出し：天気と一言と出どころ。数字は上の表だけ（2026-11-24）。 */}
+          {/* いちばん上は、今からの行動に関わること：雨雲レーダーが雨を見込むときだけ（今日、11/30）。 */}
+          {date === today && <RadarAlert station={station} onOpen={() => setRainOpen(true)} />}
           <div className="dd-hero">
             <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} /> : <span className="skeleton icon" />}</span>
             {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" ai={sayAi} leadOnly rule={ruleShown} onRule={setRuleShown} /> : <p className="dd-say">…</p>}

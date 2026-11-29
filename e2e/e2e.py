@@ -1688,9 +1688,9 @@ with sync_playwright() as p:
         # まとめに「空気」の行（見通しの最小と、PM2.5・黄砂は CAMS と書く）。押すと空気の画面。実測（そらまめくん）はだれにでも。
         pg.locator('[data-items="summary"]:visible, [data-item="summary"]:visible').first.click(); calm()
         air_line = pg.locator(".dd-sum .dd-sum-row", has_text="空気").first
-        settle(lambda: "PM2.5" in air_line.inner_text(), 5)
+        settle(lambda: "CAMS" in air_line.inner_text(), 5)
         air_only = pg.locator(".dd-sum .dd-sum-row", has_text="大気").first.inner_text()
-        check("AQ1 まとめに「空気」の行（見通しの最小・PM2.5 の日平均・黄砂の最大とふだんより多い時、CAMS の予測）、大気の行は湿度・気圧だけ", "PM2.5 日平均" in air_line.inner_text() and "ふだんの目安 8、超えたのは 13時" in air_line.inner_text() and "環境基準は 35 以下" in air_line.inner_text() and "CAMS の予測" in air_line.inner_text() and "PM2.5" not in air_only and "見通し" not in air_only, (air_line.inner_text(), air_only))
+        check("AQ1 まとめに「空気」の行は要点だけ（11/30：黄砂がふだんの目安を超える時刻、CAMS の予測。数字と基準は空気の面）、大気の行は湿度・気圧だけ", "黄砂は13時ごろ、ふだんの目安を超える見込み" in air_line.inner_text() and "µg" not in air_line.inner_text() and "CAMS の予測" in air_line.inner_text() and "PM2.5" not in air_only and "見通し" not in air_only, (air_line.inner_text(), air_only))
         if os.environ.get("WN_AQSHOT"): (air_line.scroll_into_view_if_needed(), pg.evaluate("document.querySelector('.item-bar').style.visibility='hidden'"), air_line.screenshot(path=os.environ["WN_AQSHOT"] + "-summary.png"), pg.evaluate("document.querySelector('.item-bar').style.visibility=''"))
         air_line.locator("button").first.click(); calm()
         settle(lambda: pg.locator(".aq .aq-chart").count() > 0, 5)
@@ -1741,6 +1741,14 @@ with sync_playwright() as p:
         srcs = [re.sub(r"\s+", " ", t) for t in src.all_inner_texts()]
         check("RN00 まとめの雨の欄に、情報源ごとの1行（雨雲レーダー／時間ごとの予報）。チップは「雨雲レーダーを見る」", chip.count() == 1 and chip.inner_text() == "雨雲レーダーを見る"
               and len(srcs) == 2 and srcs[0].startswith("雨雲レーダー") and "読み込み中" not in srcs[0] and srcs[1].startswith("時間ごとの予報"), str((srcs, chip.count(), pg.get_attribute(".day-detail", "data-group"), pg.locator(".dd-sum-row").first.inner_text())))
+        alert = pg.locator(".day-detail .dd-alert")
+        check("RN00b いちばん上に、雨雲レーダーが雨を見込むときの1行（時刻と情報源を言う）。押すと雨雲レーダー", alert.count() == 1 and re.search(r"雨雲レーダーでは、.*(時台に雨|ごろ雨|いま雨)", alert.inner_text()) is not None, alert.inner_text() if alert.count() else "none")
+        if alert.count():
+            alert.click(); calm()
+            opened = pg.locator(".rn-board, .sheet").count() >= 1
+            check("RN00c 上の1行を押すと雨雲レーダーが開く", opened)
+            pg.keyboard.press("Escape"); calm()
+            if pg.locator(".sheet .sheet-close, .rn-board button[aria-label*='閉じる']").count(): pg.locator(".sheet .sheet-close, .rn-board button[aria-label*='閉じる']").first.click(); calm()
         pg.locator(".item-bar .ib-cat[data-items^='rain']").click(); calm()
         check("RN0a 雨の見込みの札は雨・風の仲間だけ（まとめには出ない）", no_rain_in_temp)
         settle(lambda: pg.locator(".rn-card .rn-say-item").count() == 2 and "読み込み中" not in txt(".rn-card"), 15)

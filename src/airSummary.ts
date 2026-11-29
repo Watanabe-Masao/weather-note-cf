@@ -64,6 +64,32 @@ export function airSummaryText(r: { kind: "past" | "forecast"; hours: AirHour[];
   return `${parts.join("・")}。${camsWord(r.kind)}${part(Math.min(d.pmHours || DAY_HOURS, d.dustHours || DAY_HOURS))}`;
 }
 
+/**
+ * まとめ（概要）の空気の欄の1行（11/30 渡辺さん）：数字・基準・出どころの細かい所は空気の面に任せ、ここは要点だけ。
+ *   黄砂がふだんの目安を超える時間がある → 「黄砂は13時ごろ、ふだんの目安を超える見込み（CAMS の予測）」
+ *   PM2.5 の日平均（24時間そろった日だけ）が環境基準を超える → そう言う
+ *   どちらも内側と確かめられた → 「PM2.5 は環境基準の内側、黄砂はふだんの目安の内側」
+ * 確かめられない（時間がそろわない・ふだんの目安が無い）ときは、今までの文（airSummaryText）のまま：無いことを「少ない」と言わない。
+ * 誰の値かは必ず添える（design-system 4.0a）。
+ */
+export function airGistText(r: { kind: "past" | "forecast"; hours: AirHour[]; usual?: Usual } | null): string | null {
+  if (!r || !r.hours.length) return null;
+  const d = airDay(r.hours);
+  const fc = r.kind === "forecast";
+  const who = `（${camsWord(r.kind)}${part(Math.min(d.pmHours || DAY_HOURS, d.dustHours || DAY_HOURS))}）`;
+  const hi = dustHighHours(r.hours, r.usual);
+  const pmFull = d.pmMean != null && d.pmHours >= DAY_HOURS;
+  const pmOver = pmFull && Math.round(d.pmMean!) > PM25_STANDARD;
+  const said = [
+    hi.length ? `黄砂は${hourSpans(hi)}ごろ、ふだんの目安を${fc ? "超える見込み" : "超えた"}` : null,
+    pmOver ? `PM2.5 の日平均は環境基準（${PM25_STANDARD}）を${fc ? "超える見込み" : "超えた"}` : null,
+  ].filter(Boolean);
+  if (said.length) return `${said.join("。")}${who}`;
+  const dustFull = d.dustHours >= DAY_HOURS && !!r.usual?.items?.dust;
+  if (pmFull && dustFull) return `PM2.5 は環境基準の内側、黄砂はふだんの目安の内側${fc ? "の見込み" : ""}${who}`;
+  return airSummaryText(r);
+}
+
 /** その時刻の値（無ければ null）。 */
 export const airAt = (hours: AirHour[], h: number): AirHour | null => hours.find((x) => x.h === h) ?? null;
 

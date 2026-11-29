@@ -1,7 +1,7 @@
 // 空気質の読み方（src/airSummary.ts、2026-11-25）：誰の値かを書く（CAMS の予測／モデルの値）、環境省の基準は日平均とだけ、
 // 黄砂は多い・少ないを言わない、時間がそろっていなければ「取得できた範囲」、値が無ければまとめに何も足さない。
 import { describe, expect, it } from "vitest";
-import { airDay, airSummaryText, dustReading, latestMeasured, measuredMean, pmReading } from "../../src/airSummary";
+import { airDay, airGistText, airSummaryText, dustReading, latestMeasured, measuredMean, pmReading } from "../../src/airSummary";
 import { summaryLines } from "../../src/daySummaryLines";
 import type { AirHour, MeasuredHour } from "../../shared/airQuality";
 
@@ -19,6 +19,18 @@ describe("空気質：まとめの1文", () => {
       "PM2.5 日平均 13 µg/m³（環境基準は 35 以下）・黄砂 最大 20 µg/m³（ふだんの目安 8、超えたのは 15〜17時）。CAMS の予測",
     );
     expect(airSummaryText({ kind: "forecast", hours: day(() => 12.6, () => 3), usual })).toBe("PM2.5 日平均 13 µg/m³（環境基準は 35 以下）・黄砂 最大 3 µg/m³（ふだんの目安 8）。CAMS の予測");
+  });
+  it("概要の1行（11/30）：要点だけ。超える時刻・内側・確かめられないときは今までの文。誰の値かは必ず添える", () => {
+    const usual = { from: "2026-10-26", to: "2026-11-24", items: { pm2_5: null, dust: { n: 720, q: [1, 4, 8, 12] as [number, number, number, number] } } };
+    expect(airGistText({ kind: "forecast", hours: day(() => 12.6, (h) => (h >= 15 && h <= 17 ? 20 : 3)), usual })).toBe("黄砂は15〜17時ごろ、ふだんの目安を超える見込み（CAMS の予測）");
+    expect(airGistText({ kind: "past", hours: day(() => 40, (h) => (h === 13 ? 20 : 3)), usual })).toBe("黄砂は13時ごろ、ふだんの目安を超えた。PM2.5 の日平均は環境基準（35）を超えた（CAMS のモデルの値）");
+    expect(airGistText({ kind: "forecast", hours: day(() => 12.6, () => 3), usual })).toBe("PM2.5 は環境基準の内側、黄砂はふだんの目安の内側の見込み（CAMS の予測）");
+    // ふだんの目安が無い・時間がそろわない：内側とは言わず、今までの文
+    expect(airGistText({ kind: "forecast", hours: day(() => 12.6) })).toBe(airSummaryText({ kind: "forecast", hours: day(() => 12.6) }));
+    expect(airGistText({ kind: "forecast", hours: day(() => 10, () => 3).slice(0, 12), usual })).toBe(airSummaryText({ kind: "forecast", hours: day(() => 10, () => 3).slice(0, 12), usual }));
+    // 取れた時間の中で超えていれば言う（取得できた範囲と添える）
+    expect(airGistText({ kind: "forecast", hours: day(() => 10, (h) => (h === 9 ? 20 : 3)).slice(0, 12), usual })).toBe("黄砂は9時ごろ、ふだんの目安を超える見込み（CAMS の予測、取得できた範囲）");
+    expect(airGistText(null)).toBeNull();
   });
   it("時間がそろっていなければ「取得できた範囲」、値が無ければ null（少ないとは言わない）", () => {
     expect(airSummaryText({ kind: "forecast", hours: day(() => 10).slice(0, 12) })).toBe("PM2.5 平均 10 µg/m³・黄砂 最大 11 µg/m³。CAMS の予測、取得できた範囲");

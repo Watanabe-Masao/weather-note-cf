@@ -6282,3 +6282,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dd-cmp { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-inset); }
 /* まとめの下の空き：下の帯に、最後の欄（空気）と下のボタンが隠れないように。 */
 .day-detail[data-group="summary"] { padding-bottom: var(--space-6); }
+/* まとめのいちばん上：雨雲レーダーが雨を見込むときの1行（押すと雨雲レーダー）。 */
+.dd-alert.btn { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: var(--tap-min); margin-bottom: var(--space-2); padding: var(--space-2) var(--space-4); text-align: left; white-space: normal; font-size: var(--size-base); border-radius: var(--radius-lg); background: var(--surface-inset); }
+.dd-alert b { color: var(--data-rain); }
