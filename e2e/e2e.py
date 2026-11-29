@@ -1948,6 +1948,32 @@ with sync_playwright() as p:
         if covered: pg.evaluate("__flick('.sheet-handle',-700,120)"); calm()
     step("DS", ds)
 
+    # IN. まとめの文（気づき、shared/insights）：1日のまとめは先頭の1文と区切り、比較は比較日の表の下に。文は切らない。
+    def ins():
+        pg.locator(".app-head .seg button", has_text="比較").click(); calm()
+        ci = pg.locator(".side-compare .compare-insight")
+        check("IN1 比較日の表の下に、比較日のまとめが出る（先頭の1文は比較日が主語）", ci.count() == 1 and re.search(r"^([’']\d{2}/)?\d+/\d+（.）は、", txt(".compare-insight .insight-lead") or "") is not None, txt(".compare-insight") if ci.count() else "なし")
+        # シートを下げて上に送ると、最後の行までシートの上に出る（下の空き＝いちばん低いシート＋帯の高さ）。
+        pg.evaluate("__flick('.sheet-handle',600,120)"); calm()
+        gap = pg.evaluate("""() => { const e = document.querySelector('.compare-insight'); window.scrollTo(0, 99999);
+          [...document.querySelectorAll('*')].filter(x => x.scrollHeight > x.clientHeight + 20 && getComputedStyle(x).overflowY != 'visible' && x.contains(e)).forEach(x => x.scrollTop = 99999);
+          return Math.round(document.querySelector('.sheet').getBoundingClientRect().top - e.getBoundingClientRect().bottom) }""")
+        check("IN2 比較日のまとめは、最後の行までシートに隠れずに読める", gap >= 0, str(gap))
+        layout_ok("IN3", "比較日のまとめ")
+        check("IN4 横にはみ出さない（比較日のまとめ）", no_overflow())
+        pg.evaluate("window.scrollTo(0, 0); document.querySelectorAll('*').forEach(x => { if (x.scrollTop) x.scrollTop = 0 })"); calm()
+        pg.evaluate("__flick('.sheet-handle',-600,120)"); calm()
+        pg.locator(".app-head .seg button", has_text="1日").click(); calm()
+        lead = pg.locator(".day-detail .dd-say .insight-lead")
+        check("IN5 1日のまとめ：先頭の1文と、小さな見出しの区切り", lead.count() == 1 and pg.locator(".day-detail .dd-say .insight-section dt").count() >= 1, txt(".day-detail .dd-say") if pg.locator(".day-detail .dd-say").count() else "なし")
+        heads = pg.locator(".day-detail .dd-say .insight-section dt").all_inner_texts()
+        check("IN6 今日は「昨日・先週と」「この先は」で区切る", "昨日・先週と" in heads or "この先は" in heads, str(heads))
+        layout_ok("IN7", "1日のまとめの文")
+        sizes = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say.insight *')].map(e => parseFloat(getComputedStyle(e).fontSize))")
+        check("IN8 11px より小さい文字がない（まとめの文の中）", len(sizes) > 0 and min(sizes) >= 11, str(sorted(set(sizes))))
+        pg.locator(".app-head .seg button", has_text="比較").click(); calm()
+    step("IN", ins)
+
     # MR. 月の概要（もと月の振り返り）: opened from the line under the calendar; one place chooses; the pages follow.
     def mr():
         pg.locator(".side-target .date-button").click(); calm()

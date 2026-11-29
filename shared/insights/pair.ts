@@ -1,0 +1,76 @@
+// 比較の候補：この比較日が何を教えてくれるか（主語は比較日）。どんな日だったか（天気）・比べる条件・週の中で。
+import { holidayName, weekdayOf } from "../holidays";
+import { P } from "./params";
+import type { Insight, PairInput, Sky } from "./types";
+import { cap, diff, f1, md, n } from "./words";
+
+const SKY: Record<Exclude<Sky, null>, string> = { sun: "晴れ", cloud: "くもり", rain: "雨" };
+/** 内閣府の一覧では、振替休日と国民の休日が「休日」。 */
+const holidayWord = (name: string) => (name === "休日" ? "振替休日などの休日" : `祝日（${name}）`);
+
+export function pairInsights(x: PairInput): Insight[] {
+  const out: Insight[] = [];
+  const a = x.targetWeek[3];
+  const b = x.compareWeek[3];
+  if (!b) return out;
+  // 見ている日の呼び方（今日・明日・昨日・対象日）と比較日の日付の書き方は、比較の見出しと同じにする（#569・#573）。
+  const T = x.targetName ?? "対象日";
+  const ymd = x.compareLabel ?? `${x.compare.slice(0, 4)}/${md(x.compare)}（${weekdayOf(x.compare)}）`;
+
+  // 1文目：比較日がどんな日だったか（天気）。気温の差はここでは言わない：差の 1 文はグラフの読み取りの
+  // 1か所（#573 diffSentence）にする。主語が逆の文を 2 つ並べない（渡辺さん 11/29）。
+  if (x.compareSky != null) {
+    const end = b.type === "forecast" ? "の見込みです" : "でした";
+    const sky = SKY[x.compareSky];
+    const text =
+      x.targetSky == null ? `${ymd}は、${sky}${end}。` : x.targetSky === x.compareSky ? `${ymd}は、${T}と同じ${sky}${end}。` : `${ymd}は、${sky}${end}（${T}は${SKY[x.targetSky]}）。`;
+    out.push({ kind: "pair.sky", section: "day", score: 1, must: true, facts: {}, text });
+  }
+
+  // 比べる条件：曜日が違えばいつも言う（渡辺さん 11/29）。祝日は片方だけのとき。
+  const da = weekdayOf(x.target);
+  const db = weekdayOf(x.compare);
+  if (da !== db) out.push({ kind: "pair.weekday", section: "premise", score: 1, must: true, facts: {}, text: `曜日が違います（${T}は${da}曜、比較日は${db}曜）。` });
+  const ha = holidayName(x.target);
+  const hb = holidayName(x.compare);
+  if (!!ha !== !!hb) out.push({ kind: "pair.holiday", section: "premise", score: 1, must: true, facts: {}, text: hb ? `比較日は${holidayWord(hb)}、${T}は祝日ではありません。` : `${T}は${holidayWord(ha)}、比較日は祝日ではありません。` });
+  if (x.typhoon && x.typhoon.target !== x.typhoon.compare) out.push({ kind: "pair.typhoon", section: "premise", score: 1, must: true, facts: {}, text: x.typhoon.compare ? `比較日は台風の日です。` : `${T}は台風の日です。` });
+  if (a && a.type === "forecast" && b.type !== "forecast") out.push({ kind: "pair.quality", section: "premise", score: 1, must: true, facts: {}, text: `比較日は実績、${T}は予報です。` });
+
+  // ほかの違い：雨の有無、日照。
+  const ra = n(a?.rain);
+  const rb = n(b.rain);
+  if (ra != null && rb != null && ra >= P.pair.rain !== rb >= P.pair.rain) {
+    const aFc = a?.type === "forecast";
+    out.push({
+      kind: "pair.rain", section: "other", must: true, score: cap(Math.max(1, Math.max(ra, rb) / 10)), facts: { rain: Math.max(ra, rb) },
+      text: rb >= P.pair.rain ? `比較日は雨が${f1(rb)}mm降り、${T}は雨なし${aFc ? "の見込み" : ""}です。` : `比較日は雨なし、${T}は雨が${f1(ra)}mm${aFc ? "の見込み" : ""}です。`,
+    });
+  }
+  const sa = n(a?.sun);
+  const sb = n(b.sun);
+  if (sa != null && sb != null && Math.abs(sb - sa) >= P.pair.sun)
+    out.push({ kind: "pair.sun", section: "other", score: 0.7 * cap(Math.abs(sb - sa) / P.pair.sun), facts: { sunB: sb, sunA: sa }, text: `日照は比較日が${f1(sb)}時間、${T}は${f1(sa)}時間です。` });
+
+  // 週で見ると：表の7日どうしの最高の差。
+  const ds: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    const p = n(x.targetWeek[i]?.max);
+    const q = n(x.compareWeek[i]?.max);
+    if (p != null && q != null) ds.push(diff(q, p));
+  }
+  if (ds.length >= 5) {
+    const up = ds.filter((d) => d > 0).length;
+    const down = ds.filter((d) => d < 0).length;
+    const mean = +(ds.reduce((s, d) => s + d, 0) / ds.length).toFixed(1);
+    const days = ds.length === 7 ? "前後7日" : `前後${ds.length}日（値のある日）`;
+    const top = Math.max(up, down);
+    if (top >= Math.ceil((ds.length * P.pair.week) / 7))
+      out.push({
+        kind: "week.trend", section: "week", score: P.pair.weekW * cap(Math.max(1, Math.abs(mean) / 2)), facts: { days: top, mean: Math.abs(mean), n: ds.length },
+        text: `${days}で見ても、${top === ds.length ? `${ds.length}日すべて` : `${top}日は`}比較日の週のほうが${up > down ? "高く" : "低く"}、最高の差は平均${f1(Math.abs(mean))}℃です。`,
+      });
+    else out.push({ kind: "week.trend", section: "week", score: P.pair.weekW * 0.8, facts: { up, down, n: ds.length }, text: `${days}では、比較日の週のほうが高い日が${up}日、低い日が${down}日で、週としての差ははっきりしません。` });
+  }
+  return out;
+}

@@ -6189,3 +6189,17 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
   color: var(--ink-primary);
   text-wrap: balance;
 }
+
+/* まとめの文（気づき、2026-11-29）：いちばん大事な1つを先頭に、残りは小さな見出しで区切る。
+   文の数は切らない（情報を的確に届ける）。拾い読みできるように、見出しは左の列にそろえる。 */
+.insight { display: grid; gap: var(--space-2); }
+.insight p, .insight dl, .insight dd { margin: 0; }
+.insight-lead { color: var(--ink-primary); font-size: var(--size-md); font-weight: var(--weight-bold); line-height: 1.5; }
+.insight-sections { display: grid; gap: var(--space-2); }
+.insight-section { display: grid; grid-template-columns: minmax(0, 1fr); }
+.insight-section dt { color: var(--ink-secondary); font-size: var(--size-xs); font-weight: var(--weight-bold); }
+.insight-section dd { display: grid; gap: var(--space-1); color: var(--ink-primary); font-size: var(--size-base); line-height: 1.6; }
+/* 1日のまとめ：文が増えるので、天気の絵は上にそろえる（真ん中だと、強風の印が文の頭に寄る）。 */
+.dd-hero:has(.insight) { align-items: start; }
+/* 比較日のまとめ：比較日の表のすぐ下。下の空きは、シートの頭に隠れないで最後の行まで送れるように。 */
+.compare-insight { padding: var(--space-3) var(--space-4) var(--space-4); border-top: var(--stroke-hair) solid var(--line-soft); margin-bottom: calc(var(--sheet-min, 0px) + var(--itembar-h, 0px)); }

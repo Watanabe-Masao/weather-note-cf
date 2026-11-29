@@ -17,14 +17,17 @@ import { SECTORS, windSummary } from "../../shared/windDirection";
 import { nowValues, summaryLines } from "../daySummaryLines";
 import type { WeatherRow } from "../../shared/types";
 import type { FeelSettings } from "../../shared/feel";
-import { Fragment, type ReactNode, useContext, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useContext, useMemo, useRef, useState, useEffect } from "react";
 import { clockOf, dayEdges, dayParts, hoursIn } from "../../shared/dayParts";
 import { hoursWeather } from "../../shared/dayWeather";
 import { provisionalNote } from "../../shared/provisionalNote";
 import { levelOf } from "../../shared/feel";
 import { SENSATIONS, EXPOSURES } from "../beta/reports";
 import { useReports } from "../beta/useReports";
-import { dayComment } from "../data/dayComment";
+import { typhoonSentence } from "../data/dayComment";
+import { dayInputOf, insightDates } from "../data/insightInput";
+import { dayInsights, pick } from "../../shared/insights";
+import { InsightList } from "./InsightList";
 import type { WeatherStore } from "../data/store";
 import { useTyphoonOn } from "../data/typhoonDays";
 import { hourSeries } from "../dayDetail";
@@ -78,7 +81,11 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const rows = hours?.state === "ready" ? hours.rows : null;
   const ty = useTyphoonOn()(date);
   const typhoon = ty === "none" || ty === "unknown" ? null : ty;
-  const comment = useMemo(() => dayComment({ row, other: null, otherName: null, hours: rows, typhoon }), [row, rows, typhoon]);
+  // まとめの文：気づきの候補から選ぶ（shared/insights、README 7.5）。1か月の流れに要る日は、後から取りに行く。
+  useEffect(() => store?.prefetch(station, insightDates(date), "insights"), [store, station, date]);
+  const picked = pick(dayInsights(dayInputOf(store, station, date, today, typhoonSentence(typhoon))), "day");
+  // 見出しで言った数字は、項目の行で繰り返さない（数字は1か所、2026-11-29 渡辺さん）。
+  const saysNextMorning = picked.lead?.kind === "day.nextMorning" || picked.sections.some((x) => x.items.some((i) => i.kind === "day.nextMorning"));
   const conf = confidenceOfRow(row);
   // 今日：過ぎた時間は観測、これからは予報。「ここまで／このあと」は時間の値で分ける（TodaySplit）。
   // 見出しの最高・最低は表と同じ日の行の値（2026-11-24 渡辺さん「揃えてください」：時間ごとから計算し直すと気象庁の値と食い違う）。
@@ -152,7 +159,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
     row,
     hours: rows,
     feelWord: dayFeelWord(rows, station, feelSettings),
-    nextMin,
+    nextMin: saysNextMorning ? null : nextMin,
     sun: { rise: shownClock(sunTimes.rise), set: shownClock(sunTimes.set) },
     past: date < today,
     today: date === today,
@@ -185,7 +192,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         {/* 見出し：天気と一言と出どころ。数字は上の表だけ（2026-11-24）。 */}
         <div className="dd-hero">
           <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} /> : <span className="skeleton icon" />}</span>
-          <p className="dd-say">{comment.length > 0 ? comment.join("") : row ? "" : "…"}</p>
+          {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" /> : <p className="dd-say">…</p>}
           <span className="dd-kind">
             {kindLabel(store, station, date)}
             {conf && <Conf value={conf} />}

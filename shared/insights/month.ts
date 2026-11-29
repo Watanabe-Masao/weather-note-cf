@@ -1,0 +1,94 @@
+// 1日の候補：前後1か月の中での位置（順位・変化の大きさ）と、流れ（1週間あたりの傾きと、その線からのずれ）。
+import { addDays } from "../dates";
+import { P } from "./params";
+import type { DayInput, Insight } from "./types";
+import { cap, diff, f1, n, ord, shown } from "./words";
+
+/** 最小二乗の直線：1日あたりの傾き・当てはまり（R²）・次の点（m 番目）の値。 */
+export function fitLine(ys: number[]): { slope: number; r2: number; next: number; mean: number } {
+  const m = ys.length;
+  const xm = (m - 1) / 2;
+  const ym = ys.reduce((s, q) => s + q, 0) / m;
+  let sxy = 0;
+  let sxx = 0;
+  let syy = 0;
+  ys.forEach((q, i) => {
+    sxy += (i - xm) * (q - ym);
+    sxx += (i - xm) ** 2;
+    syy += (q - ym) ** 2;
+  });
+  const slope = sxx ? sxy / sxx : 0;
+  return { slope, r2: syy && sxx ? (sxy * sxy) / (sxx * syy) : 0, next: ym + slope * (m - xm), mean: ym };
+}
+
+export function dayMonth(x: DayInput): Insight[] {
+  const out: Insight[] = [];
+  const row = x.row;
+  const max = n(row?.max);
+  if (!row || max == null) return out;
+  const before = x.before.filter((r) => n(r.max) != null);
+  if (before.length < P.month.minDays) return out;
+  // 先の日：実績はそのまま、予報は今日から7日先まで（params.ts）。
+  const limit = addDays(x.today, P.month.aheadDays);
+  const after = x.after.filter((r) => n(r.max) != null && (r.type !== "forecast" || r.date <= limit));
+  const fc = row.type === "forecast";
+  const here = x.date === x.today ? "今日" : "この日";
+  const anyFc = fc || after.some((r) => r.type === "forecast");
+  const span = `前後1か月（${before.length + after.length + 1}日分${anyFc ? "、先は7日先の予報まで" : ""}）`;
+
+  // 位置：最高・最低が、低いほう／高いほうから何番目か。
+  for (const [name, key] of [["最高", "max"], ["最低", "min"]] as const) {
+    const v = n(row[key]);
+    if (v == null) continue;
+    const all = [...before, ...after].map((r) => n(r[key])).filter((q): q is number => q != null);
+    const low = all.filter((q) => q < v).length + 1;
+    const high = all.filter((q) => q > v).length + 1;
+    const k = Math.min(low, high);
+    if (k <= P.month.rank)
+      out.push({
+        kind: `day.monthRank.${key}`, section: "month", score: P.month.w * (1 + (P.month.rank - k) * 0.4), facts: { [key]: v, rank: k, days: all.length + 1 },
+        text: `${name}${shown(row, v)}℃は、${span}で${ord(k)}${low <= high ? "低い" : "高い"}${fc ? "見込み" : ""}。`,
+      });
+  }
+  // 変化の大きさ：前の日からの下がり幅・上がり幅が、前の30日の中で何番目か。
+  const pm = n(x.prev?.max);
+  if (pm != null) {
+    const d = diff(max, pm);
+    const steps: number[] = [];
+    for (let i = 1; i < before.length; i++) steps.push(diff(n(before[i].max)!, n(before[i - 1].max)!));
+    if (Math.abs(d) >= P.month.step && steps.length) {
+      const k = steps.filter((q) => (d < 0 ? q < d : q > d)).length + 1;
+      if (k <= P.month.rank)
+        out.push({
+          kind: "day.monthStep", section: "month", score: P.month.w * (1 + (P.month.rank - k) * 0.4), facts: { step: Math.abs(d), rank: k },
+          text: `1日前からの${d < 0 ? "下がり幅" : "上がり幅"}（${f1(Math.abs(d))}℃）は、この1か月で${ord(k)}大きい${fc ? "見込み" : ""}。`,
+        });
+    }
+  }
+  // 流れ：前の30日の最高に直線を当てる。1週間あたりの傾きと、その線からのずれ。
+  const line = fitLine(before.map((r) => n(r.max)!));
+  const perWeek = +(line.slope * 7).toFixed(1);
+  const off = +(max - line.next).toFixed(1);
+  if (Math.abs(perWeek) >= P.month.slope && line.r2 >= P.month.r2) {
+    const pos = Math.abs(off) < P.month.off ? `${here}はその流れに沿った気温` : `${here}はその流れより${f1(Math.abs(off))}℃${off > 0 ? "高い" : "低い"}`;
+    out.push({
+      kind: "day.trend", section: "month", score: P.month.w * cap(Math.max(1, Math.abs(off) / P.month.off)), facts: { perWeek: Math.abs(perWeek), off: Math.abs(off) },
+      text: `この1か月、最高は1週間に約${f1(Math.abs(perWeek))}℃ずつ${perWeek < 0 ? "下がって" : "上がって"}きた。${pos}${fc ? "の見込み" : ""}。`,
+    });
+  } else {
+    out.push({ kind: "day.trend", section: "month", score: 0.6, facts: { mean: +line.mean.toFixed(1) }, text: `この1か月の最高は、上がり下がりはあるが流れははっきりしない（平均${f1(line.mean)}℃）。` });
+  }
+  // この先：先の7日の最高の平均を、手前の7日と比べる（今日と先の日だけ）。
+  const a7 = after.slice(0, 7);
+  const b7 = before.slice(-7);
+  if (x.date >= x.today && a7.length >= 5 && b7.length >= 5) {
+    const ma = a7.reduce((s, r) => s + n(r.max)!, 0) / a7.length;
+    const mb = b7.reduce((s, r) => s + n(r.max)!, 0) / b7.length;
+    const d = +(ma - mb).toFixed(1);
+    out.push({
+      kind: "day.trendAhead", section: "ahead", score: P.month.w * cap(Math.max(0.6, Math.abs(d) / 3)), facts: { meanAhead: +ma.toFixed(1), d: Math.abs(d), days: a7.length },
+      text: `この先${a7.length}日の最高は平均${f1(ma)}℃の見込みで、手前の7日${Math.abs(d) < 1 ? "とほぼ同じ" : `より${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}。`,
+    });
+  }
+  return out;
+}
