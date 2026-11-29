@@ -38,6 +38,14 @@ export const GearIcon = () => (
   </Line>
 );
 
+/** 地点（見出しの下の「高知の天気」、11/29）。 */
+export const PinIcon = () => (
+  <Line size={14}>
+    <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z" />
+    <circle cx="12" cy="11" r="2" />
+  </Line>
+);
+
 export const ExpandIcon = () => (
   <Line size={16}>
     <path d="M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6" />
