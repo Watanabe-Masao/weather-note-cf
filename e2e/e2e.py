@@ -1249,6 +1249,12 @@ with sync_playwright() as p:
         layout_ok("J1c", "設定")
         buttons_ok("J1d", "設定", 0)
         check("J2 設定は下に閉じるボタンなし", pg.locator(".msheet .actions button:has-text('閉じる')").count() == 0)
+        # キーボード（11/29 レビュー）：Tab は最前面のシートの中で回り、後ろの画面へ出ない。
+        for _ in range(40): pg.keyboard.press("Tab")
+        inside = pg.evaluate("() => !!document.activeElement && !!document.activeElement.closest('.msheet')")
+        pg.keyboard.press("Shift+Tab")
+        inside_back = pg.evaluate("() => !!document.activeElement && !!document.activeElement.closest('.msheet')")
+        check("J2k Tab と Shift+Tab は設定のシートの中で回る", inside and inside_back, (inside, inside_back))
         # 管理者ページ（11/24）：入口は設定のいちばん下に1つ。中は 運用・予報・確認用・ユーザー の切り替え。
         check("J2b 管理者の項目は設定の中に散らばらない（入口の1つだけ）", pg.locator("#set-research").count() == 0 and pg.locator("#set-event").count() == 0 and pg.locator(".msheet.settings button", has_text="データの保守").count() == 0 and pg.locator(".msheet.settings button", has_text="管理者ページ").count() == 1)
         # 自分の写真（見本、11/28）：一覧と［消す］。押すと何が消えるかを出し、［やめる］で戻る。

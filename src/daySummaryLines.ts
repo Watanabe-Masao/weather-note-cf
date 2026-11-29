@@ -166,7 +166,9 @@ function windLine(x: SummaryInput): string {
   const dir = w && w.mode != null ? `${SECTORS[w.mode]}の風` : w && w.calm && !w.n ? "風はほとんどない" : null;
   const day = hours.filter((r) => r.n >= 6 && r.n <= 18).map((r) => num(r.wind)).filter((v): v is number => v != null);
   // 日中の 13時間（n 6〜18）が欠けていれば、取得できた範囲と添える（雨の行と同じ決まり、2026-11-24）。
-  const range = day.length ? `日中は ${Math.round(Math.min(...day))}〜${Math.round(Math.max(...day))} m/s${day.length < 13 ? `（${PART}）` : ""}` : null;
+  // 丸めた上下が同じなら 1 つの値で（「2〜2 m/s」と言わない。11/29 レビュー）
+  const [lo, hi] = day.length ? [Math.round(Math.min(...day)), Math.round(Math.max(...day))] : [0, 0];
+  const range = day.length ? `日中は ${lo === hi ? lo : `${lo}〜${hi}`} m/s${day.length < 13 ? `（${PART}）` : ""}` : null;
   const parts = [dir, range].filter(Boolean);
   return parts.length ? parts.join("、") : "—";
 }
