@@ -3,39 +3,50 @@
 // 言い回し（AI、β）：`ai` に検査を通った言い回しがあれば、その文で出す。印「AI」を添え、押すと元のルールの文に戻せる
 // （中身＝数字・向き・比べる相手はルールの文が決めていて、AI は変えられない。src/data/summaryAi.ts）。
 import { type ReactNode, useState } from "react";
-import { type Insight, type Picked, sectionLabel, type Where, whereOf } from "../../shared/insights";
-import { Button, Glyph } from "./kit";
+import { type Picked, sectionLabel } from "../../shared/insights";
+import { Button } from "./kit";
 
-const GO_NAME: Record<Where, string> = { temp: "気温のグラフ", rain: "雨・風（降水）", wind: "雨・風（風）", sky: "空・光" };
-
-export function InsightList({ picked, today, className = "", label, ai = null, footer, onGo }: { picked: Picked; today: boolean; className?: string; label: string; ai?: Map<string, string> | null; footer?: ReactNode; onGo?: (to: Where) => void }) {
-  const [rule, setRule] = useState(false);
+export function InsightList({
+  picked,
+  today,
+  className = "",
+  label,
+  ai = null,
+  footer,
+  leadOnly = false,
+  rule: ruleOut,
+  onRule,
+}: {
+  picked: Picked;
+  today: boolean;
+  className?: string;
+  label: string;
+  ai?: Map<string, string> | null;
+  footer?: ReactNode;
+  /** 先頭の1文だけを出す（残りの文は、呼ぶ側が項目の欄に出す：1日のまとめの概要、11/30）。 */
+  leadOnly?: boolean;
+  /** 「元の文を見る」の状態を呼ぶ側が持つとき（項目の欄の文も一緒に切り替える）。 */
+  rule?: boolean;
+  onRule?: (rule: boolean) => void;
+}) {
+  const [ruleIn, setRuleIn] = useState(false);
+  const rule = ruleOut ?? ruleIn;
+  const setRule = onRule ?? setRuleIn;
   if (!picked.lead && picked.sections.length === 0) return null;
   const all = [...(picked.lead ? [picked.lead] : []), ...picked.sections.flatMap((s) => s.items)];
   const reworded = !!ai && all.some((i) => ai.has(i.text));
   const say = (text: string) => (reworded && !rule ? (ai!.get(text) ?? text) : text);
-  // 文を押すと、その数字が載っている面へ（onGo があるとき。1日のまとめの概要）。移る先が無い文は、ただの文。
-  const line = (i: Insight) => {
-    const to = onGo ? whereOf(i.kind) : null;
-    if (!to) return say(i.text);
-    return (
-      <Button kind="quiet" className="insight-go" onClick={() => onGo!(to)} aria-label={`${say(i.text)} 押すと${GO_NAME[to]}へ`}>
-        <span>{say(i.text)}</span>
-        <Glyph name="next" />
-      </Button>
-    );
-  };
   return (
     <div className={`insight ${className}`} aria-label={label}>
-      {picked.lead && <p className="insight-lead">{line(picked.lead)}</p>}
-      {picked.sections.length > 0 && (
+      {picked.lead && <p className="insight-lead">{say(picked.lead.text)}</p>}
+      {!leadOnly && picked.sections.length > 0 && (
         <dl className="insight-sections">
           {picked.sections.map((s) => (
             <div key={s.section} className="insight-section">
               <dt>{sectionLabel(s.section, today)}</dt>
               <dd>
                 {s.items.map((i) => (
-                  <span key={i.kind}>{line(i)}</span>
+                  <span key={i.kind}>{say(i.text)}</span>
                 ))}
               </dd>
             </div>

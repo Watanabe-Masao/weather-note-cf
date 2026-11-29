@@ -6250,6 +6250,13 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* 発表と実績の結論の文（InsightList、11/30）：ページの先頭。下の「この日の予報の変化」と間を取る。 */
 .fh-say { margin-bottom: var(--space-4); }
 
-/* まとめの文を押すと、その数字の面へ（11/30）。文は文のまま読めるように：左そろえ、同じ字、右に小さな矢印。押す所は 44px。 */
-.insight-go.btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--tap-min); margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; white-space: normal; }
-.insight-go.btn svg { color: var(--ink-tertiary); }
+/* 概要：項目の欄に、その項目の気づきの文をまとめる（11/30 渡辺さん）。1行目は今までの一言、その下に文。
+   気温の欄は文が多いので、小さな見出し（昨日・先週と／この先は／この1か月では）で拾い読みできるように。 */
+.dd-sum-body { display: grid; gap: var(--space-2); min-width: 0; }
+.dd-sum-more { display: grid; gap: var(--space-1); }
+.dd-sum-head { color: var(--ink-secondary); font-size: var(--size-xs); font-weight: var(--weight-bold); line-height: 1.4; }
+.dd-sum-say { font-size: var(--size-sm); line-height: 1.5; white-space: normal; }
+/* 文のある欄は、項目名を上にそろえる（背の高い欄の真ん中に名前が浮かないように）。矢印は真ん中のまま。 */
+.dd-sum-line.btn:has(.dd-sum-more) { align-items: start; }
+.dd-sum-line.btn:has(.dd-sum-more) > .dd-sum-label { padding-top: var(--space-1); }
+.dd-sum-line.btn:has(.dd-sum-more) > svg { align-self: center; }

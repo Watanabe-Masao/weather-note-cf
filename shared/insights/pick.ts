@@ -57,11 +57,11 @@ export function glance(day: Insight[], pair: Insight[] | null, limit = 3): strin
     .map((i) => i.text);
 }
 
-/** 文の数字が載っている面（押すとそこへ移る、11/30。提案書 14.4 の 2・3）。 */
+/** 文が入る項目の欄（1日のまとめの概要：気温の話は気温の欄に、11/30）。欄を押すと、その数字の面へ移る。 */
 export type Where = "temp" | "rain" | "wind" | "sky";
 /**
- * その文の元の数字を見られる面：雨は雨・風（降水）、風は雨・風（風）、日差しは空・光、ほか（最高・最低の比べ、
- * 1か月の順位・流れ、朝晩の差）は気温のグラフ。台風の文と、比較・発表と実績の文には無い（null）。
+ * その文の項目：雨は雨の欄、風は風の欄、日差しは空・光の欄、ほか（最高・最低の比べ、
+ * 1か月の順位・流れ、朝晩の差）は気温の欄。台風の文と、比較・発表と実績の文には無い（null）。
  */
 export function whereOf(kind: string): Where | null {
   if (!kind.startsWith("day.") || kind === "day.typhoon") return null;
