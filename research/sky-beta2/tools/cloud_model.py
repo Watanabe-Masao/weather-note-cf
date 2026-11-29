@@ -10,7 +10,8 @@ weather_sim.py が使う。`python3 -I research/sky-beta2/tools/cloud_model.py` 
       空の光：T(τ) − e^(−1.66 τ)（拡散光がそのまま抜ける割合を、拡散の係数 1.66 で近似）。
     どれも τ → 0 で 0 になり、晴天に戻る。
   - 雲に届く直射は、雲の高さ hc から太陽の方向へ、大気（Rayleigh・Mie・オゾン）を積分した透過率で計算する（球の地球。地形・屈折・ほかの雲は入れない）。
-  - T(τ) = 1 / (1 + 0.75 (1 − g) τ)（保存散乱の 2 流近似。前と同じ）。散った光の向きの分布は CIE の標準曇天空（前と同じ）。
+  - 全透過率：直射は入射角による δ-Eddington の T(τ, μ0)（11/29、libRadtran の DISORT との照合で、入射角で大きく変わると分かったため）、
+    空の光は拡散入射の T(τ) = 1 / (1 + 0.75 (1 − g) τ)。散った光の向きの分布は CIE の標準曇天空（前と同じ）。
 """
 import math
 import numpy as np
@@ -43,16 +44,28 @@ def path_transmittance(h_km, alt_deg, ray, mie, oz, mie_h=1.2, n=600):
 
 
 def t_total(tau, g=0.85):
+    """拡散光が入るときの全透過率（2 流近似、保存散乱）。空の光に使う。"""
     return 1.0 / (1.0 + 0.75 * (1.0 - g) * tau)
+
+
+def t_total_dir(tau, mu0, g=0.85):
+    """直射が角 μ0 で入るときの全透過率（δ-Eddington、保存散乱、地面は黒）。11/29、libRadtran の DISORT と照らして入射角を入れた。
+    τ 10・g 0.85：太陽 90° 0.581（DISORT 0.578）、30° 0.412（0.396）、5° 0.266（0.205。低い太陽で 3 割高い。2 流近似の限界）。"""
+    mu0 = max(mu0, 0.01)
+    f = g * g
+    ts, gs = tau * (1 - f), g / (1 + g)
+    g1, g3 = 0.75 * (1 - gs), (2 - 3 * gs * mu0) / 4
+    R = (g1 * ts + (g3 - g1 * mu0) * (1 - math.exp(-ts / mu0))) / (1 + g1 * ts)
+    return 1.0 - R
 
 
 def scattered_parts(tau, sun_alt, sun_visible_from_cloud, g=0.85):
     """届いた光ごとの、雲が散らして下へ送る割合：(直射・上から, 直射・底を下から, 空の光)。"""
-    T = t_total(tau, g)
     mu0 = math.sin(math.radians(sun_alt))
-    top = max(T - math.exp(-tau / mu0), 0.0) if mu0 > 0 else 0.0
-    base = (1.0 - T) if (mu0 <= 0 and sun_visible_from_cloud) else 0.0
-    sky = max(T - math.exp(-1.66 * tau), 0.0)
+    top = max(t_total_dir(tau, mu0, g) - math.exp(-tau / mu0), 0.0) if mu0 > 0 else 0.0
+    # 底を下から照らす光は、雲の下側で反射して下へ戻る（反射率 1 − T、入射角は |μ0|）
+    base = (1.0 - t_total_dir(tau, -mu0, g)) if (mu0 <= 0 and sun_visible_from_cloud) else 0.0
+    sky = max(t_total(tau, g) - math.exp(-1.66 * tau), 0.0)
     return top, base, sky
 
 
@@ -95,7 +108,13 @@ def _tests():
     T8 = path_transmittance(8.0, -1.9, ray, mie, oz)
     print(f"高さ 8 km の雲に届く直射の色：680 ÷ 440 nm = {T8[2] / max(T8[0], 1e-30):.1f}")
     ok &= T8[2] > 3 * T8[0]
-    # 4) τ が増えると、そのまま抜ける光は減り、散った光が増えてから減る（τ 30 の全体の透過 < τ 3）
+    # 4) 入射角による全透過率（δ-Eddington）と DISORT（libRadtran 2.0.6、τ 10、g 0.85）
+    for alt, ref in ((90, 0.578), (30, 0.396), (5, 0.205)):
+        v = t_total_dir(10, math.sin(math.radians(alt)), 0.85)
+        print(f"全透過率 τ 10・太陽 {alt}°：{v:.3f}（DISORT {ref}、比 {v / ref:.2f}）")
+        ok &= abs(v / ref - 1) < (0.35 if alt < 10 else 0.05)
+    ok &= t_total_dir(1e-6, 0.1) > 1 - 1e-5
+    # 5) τ が増えると、そのまま抜ける光は減り、散った光が増えてから減る（τ 30 の全体の透過 < τ 3）
     ok &= t_total(30) < t_total(3)
     print("すべて合格" if ok else "不合格あり")
     return ok

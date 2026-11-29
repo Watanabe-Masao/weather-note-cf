@@ -1,6 +1,7 @@
 // 雲の光の収支（tools/cloud_model.py と同じ式の TypeScript 版。11/29、#537）。比較ページで、晴天の帯（Hillaire 15 波長、線形 sRGB の cd/m²）に
 // 一様な 1 枚の雲（光学的厚さ τ、高さ hc km）を重ねる。説明と確かめは cloud_model.py（`python3 -I research/sky-beta2/tools/cloud_model.py`）。
 // - 雲を通り抜けた晴天の光：e^(−τ / sin 高さ) × 晴天
+// - 全透過率：直射は入射角による δ-Eddington、空の光は拡散入射の 2 流近似（11/29、DISORT との照合で入射角を入れた）
 // - 雲が散らした光：直射（雲の高さから太陽へ大気を積分した透過。太陽が地平線の下でも雲の高さから見えれば雲の底を下から照らす）と、
 //   空の光（地表の天空照度で代用）を、届いた光ごとに「散乱で抜けた分」だけ数える。τ → 0 で晴天に戻る。分布は CIE 標準曇天空。
 import { SPECTRAL_CMF, SPECTRAL_GROUPS, SPECTRAL_STEP_NM } from "./hillaire_spectral";
@@ -64,15 +65,25 @@ export function directAtCloud(sunAlt: number, hc: number, sunScale = 1): { rgb: 
   return { rgb: specToRgb(BANDS.map((x, k) => x.sol * sunScale * T[k] * s)), visible: Math.max(...T) > 0 };
 }
 
+/** 拡散光が入るときの全透過率（2 流近似、保存散乱）。空の光に使う。 */
 export const tTotal = (tau: number, g = 0.85) => 1 / (1 + 0.75 * (1 - g) * tau);
+
+/** 直射が角 μ0 で入るときの全透過率（δ-Eddington、保存散乱、地面は黒）。cloud_model.py の t_total_dir と同じ。 */
+export function tTotalDir(tau: number, mu0: number, g = 0.85): number {
+  const mu = Math.max(mu0, 0.01);
+  const ts = tau * (1 - g * g);
+  const gs = g / (1 + g);
+  const g1 = 0.75 * (1 - gs);
+  const g3 = (2 - 3 * gs * mu) / 4;
+  return 1 - (g1 * ts + (g3 - g1 * mu) * (1 - Math.exp(-ts / mu))) / (1 + g1 * ts);
+}
 
 /** 届いた光ごとの、雲が散らして下へ送る割合：直射・上から、直射・底を下から、空の光。 */
 export function scatteredParts(tau: number, sunAlt: number, visible: boolean, g = 0.85): [number, number, number] {
-  const T = tTotal(tau, g);
   const mu0 = Math.sin((sunAlt * Math.PI) / 180);
-  const top = mu0 > 0 ? Math.max(T - Math.exp(-tau / mu0), 0) : 0;
-  const base = mu0 <= 0 && visible ? 1 - T : 0;
-  const sky = Math.max(T - Math.exp(-1.66 * tau), 0);
+  const top = mu0 > 0 ? Math.max(tTotalDir(tau, mu0, g) - Math.exp(-tau / mu0), 0) : 0;
+  const base = mu0 <= 0 && visible ? 1 - tTotalDir(tau, -mu0, g) : 0;
+  const sky = Math.max(tTotal(tau, g) - Math.exp(-1.66 * tau), 0);
   return [top, base, sky];
 }
 
