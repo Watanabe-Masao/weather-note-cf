@@ -6,7 +6,8 @@
 //   固定（3 事例で同じ。日没に伴う暗さを比べる）と、場面ごと（その場面の帯の明るい所（99 パーセンタイル）が白に飛ばない値。方位ごとの色を比べる）。
 // β1 は物理の明るさを持たないので、色だけを並べる。
 import { skyAt } from "../../../shared/sky";
-import { type SceneInput, skyRgb, skyWeatherFrom } from "../../../shared/skyScene";
+import { type SceneInput, skyKindOf, skyRgb, skyWeatherFrom } from "../../../shared/skyScene";
+import { directAtCloud, dipDeg, lumY, skyIrradiance, underCloud } from "./cloud";
 import { HILLAIRE_PARAMS, HillaireSky } from "./hillaire";
 import { SPECTRAL_CMF, SPECTRAL_GROUPS, SPECTRAL_STEP_NM } from "./hillaire_spectral";
 
@@ -290,6 +291,95 @@ function drawPanoramas(results: Result[], cases: Cases) {
   }
 }
 
+/**
+ * 雲を重ねた比較（11/29、渡辺さん「β2 と比較できるように空の絵にも」）。同じ時刻・同じ天気で、β1（今の空の絵：天気の言葉から雲の量を決め、
+ * 表示用の色で描く）と、β2（Hillaire 15 波長の晴天に cloud.ts の一様な 1 枚の雲を重ねる。物理の明るさ）を並べる。
+ * β2 の露出は晴れの空で決めた「一部だけ慣れる」露出のまま（雲で暗くなった分は暗く見える）。β1 は表示の色なので、明るさは比べられない。
+ */
+const WX = [
+  { id: "thin", label: "薄曇り", text: "薄曇", tau: 3 },
+  { id: "cloudy", label: "曇り", text: "曇", tau: 10 },
+  { id: "thick", label: "厚い曇り", text: "曇", tau: 30 },
+  { id: "rain", label: "雨（仮）", text: "雨", tau: 80 },
+];
+let lastResults: Result[] = [];
+let lastCases: Cases | null = null;
+function beta1Weather(c: Case, text: string): SceneInput {
+  return { ...beta1Scene(c), wx: { kind: skyKindOf(text), source: "予報", text, hour: null } };
+}
+function drawWeather() {
+  const host = document.querySelector("#wxpanos");
+  const cases = lastCases;
+  if (!host || !cases) return;
+  const wx = WX.find((x) => x.id === ($("#wxsel") as HTMLSelectElement).value) ?? WX[1];
+  const hc = Number(($("#wxh") as HTMLSelectElement).value) || 2;
+  const [az0, az1, azStep] = cases.panorama.az;
+  const [alt0, alt1, altStep] = cases.panorama.alt;
+  const w = Math.round((az1 - az0) / azStep);
+  const h = Math.round((alt1 - alt0) / altStep) + 1;
+  const sunScale = Number(new URLSearchParams(location.search).get("sun")) || 1;
+  host.textContent = "";
+  for (const r of lastResults) {
+    const zi = r.c.views.findIndex((v) => v.id === "zenith");
+    const eSky = skyIrradiance(r.specPano, w, h, alt0, altStep, azStep, r.specViews.subarray(zi * 3, zi * 3 + 3));
+    const cl = underCloud(r.specPano, w, h, alt0, altStep, wx.tau, r.c.sunAlt, hc, eSky, sunScale);
+    const dc = directAtCloud(r.c.sunAlt, hc, sunScale);
+    const meanY = (p: Float32Array) => {
+      let s = 0;
+      let n = 0;
+      for (let j = 0; j < h; j++) if (alt0 + j * altStep >= 0) for (let i = 0; i < w; i++) (s += lumY(p.subarray((j * w + i) * 3))), n++;
+      return s / n;
+    };
+    const ratio = meanY(cl) / meanY(r.specPano);
+    const e = adapted(r.eScene, E_FIXED);
+    const at = (pano: Float32Array, i: number, j: number) => Array.from(pano.subarray((j * w + i) * 3, (j * w + i) * 3 + 3));
+    const box = document.createElement("section");
+    box.className = "case";
+    const title = document.createElement("h2");
+    title.textContent = `${r.c.id}：太陽 高さ ${r.c.sunAlt.toFixed(1)}°・${wx.label}`;
+    const ex = document.createElement("p");
+    ex.className = "ex";
+    const sunNote = r.c.sunAlt > 0 ? "雲の上から日が当たる" : dc.visible ? `地上は日没後だが、高さ ${hc} km の雲の底には直射が届く（雲の高さの見かけの地平線は ${dipDeg(hc).toFixed(2)}° 下）` : `高さ ${hc} km の雲は地球の影（見かけの地平線は ${dipDeg(hc).toFixed(2)}° 下）`;
+    ex.textContent = `β2：τ ${wx.tau}・雲の高さ ${hc} km。${sunNote}。空の平均の輝度 Y は晴れの ${ratio.toFixed(2)} 倍。β1：天気「${wx.text}」として描いた今の空の絵。`;
+    box.append(title, ex);
+    const rows: [string, (i: number, j: number) => number[]][] = [
+      ["β1（今の空の絵）・晴れ", (i, j) => skyRgb(beta1Scene(r.c), az0 + i * azStep, Math.max(0, alt0 + j * altStep)).map((v) => v * 255)],
+      [`β1（今の空の絵）・天気「${wx.text}」`, (i, j) => skyRgb(beta1Weather(r.c, wx.text), az0 + i * azStep, Math.max(0, alt0 + j * altStep)).map((v) => v * 255)],
+      ["β2（Hillaire 15 波長）・晴れ・一部だけ慣れる露出", (i, j) => tone(at(r.specPano, i, j), e)],
+      [`β2（Hillaire 15 波長＋一様な雲）・${wx.label} τ ${wx.tau}・雲 ${hc} km・晴れと同じ露出`, (i, j) => tone(at(cl, i, j), e)],
+    ];
+    for (const [label, px] of rows) {
+      const fig = document.createElement("figure");
+      const cv = document.createElement("canvas");
+      cv.width = w;
+      cv.height = h;
+      const g = cv.getContext("2d")!;
+      const img = g.createImageData(w, h);
+      for (let j = 0; j < h; j++)
+        for (let i = 0; i < w; i++) {
+          const c = px(i, j);
+          const k = ((h - 1 - j) * w + i) * 4;
+          img.data[k] = c[0];
+          img.data[k + 1] = c[1];
+          img.data[k + 2] = c[2];
+          img.data[k + 3] = 255;
+        }
+      g.putImageData(img, 0, 0);
+      const sx = ((r.c.sunAz - az0) / (az1 - az0)) * w;
+      g.fillStyle = "#fff";
+      g.fillRect(Math.round(sx), h - 6, 1, 6);
+      const ticks = document.createElement("div");
+      ticks.className = "ticks";
+      ticks.innerHTML = ["北", "東", "南", "西", "北"].map((t, k) => `<span style="left:${k * 25}%">${t}</span>`).join("");
+      const cap = document.createElement("figcaption");
+      cap.textContent = label;
+      fig.append(cv, ticks, cap);
+      box.append(fig);
+    }
+    host.append(box);
+  }
+}
+
 function drawTable(results: Result[], ref: Ref) {
   const host = $("#table");
   host.textContent = "";
@@ -475,6 +565,15 @@ async function main() {
   $("#info").textContent =
     `描画：${info.renderer}（描き先 ${info.floatTarget ? "32bit" : "16bit"}）・表の読み込み ${info.loadMs} ms・準備 ${info.initMs} ms・` +
     `視線 ${info.viewsMs.join("/")} ms・帯（${w}×${h}）${info.panoMs.join("/")} ms・OpenGL との最大の差 ${info.worstRelDiff < 1e-4 ? "0.01% 未満" : (info.worstRelDiff * 100).toFixed(2) + "%"}（輝度 1 cd/m² 超の視線）。Hillaire：表を作る ${info.hillaire.lutMs} ms・帯 ${info.hillaire.panoMs.join("/")} ms（視線あたり ${info.hillaire.steps} 段・多重散乱の表 ${info.hillaire.msSize}×${info.hillaire.msSize}）。Hillaire 15 波長：表を作る ${info.hillaire.spectralLutMs} ms（5 組）・帯 ${info.hillaire.spectralPanoMs.join("/")} ms`;
+  lastResults = results;
+  lastCases = cases;
+  const wxBox = document.querySelector("#wx") as HTMLElement | null;
+  if (wxBox) {
+    wxBox.hidden = false;
+    ($("#wxsel") as HTMLSelectElement).onchange = drawWeather;
+    ($("#wxh") as HTMLSelectElement).onchange = drawWeather;
+    drawWeather();
+  }
   drawPanoramas(results, cases);
   drawTable(results, ref);
   const btn = document.querySelector("#aer") as HTMLButtonElement | null;

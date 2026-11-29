@@ -35,6 +35,16 @@
 <div id="status">準備中…</div>
 <p><button id="aer" type="button" hidden style="min-height:44px;font:inherit;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg)">11/13 の粒子（AOD 0.17）で、多重散乱を直す前・直した後の帯を作る（重い）</button></p>
 <div id="info"></div>
+<section id="wx" class="case" hidden>
+  <h2 style="font-size:16px">雲を重ねた比較：β1（今の空の絵）と β2</h2>
+  <p>同じ時刻・同じ天気で並べます。β1 は天気の言葉から雲の量を決めて表示の色で描く、今のアプリの空の絵（雲の形はイメージ。「薄曇」と「曇」は同じ量になる）。β2 は Hillaire 15 波長の晴天に、一様な 1 枚の雲（光学的厚さ τ）を重ねたもの（11/29 に光の収支を直した版）。β2 は晴れの空で決めた露出のままなので、雲で暗くなった分は暗く見えます。β1 は物理の明るさを持たないので、色と見え方だけの比較です。</p>
+  <p style="display:flex;flex-wrap:wrap;gap:4px 16px">
+    <label>天気 <select id="wxsel" style="min-height:44px;font:inherit"><option value="thin">薄曇り（τ 3）</option><option value="cloudy" selected>曇り（τ 10）</option><option value="thick">厚い曇り（τ 30）</option><option value="rain">雨（仮、τ 80）</option></select></label>
+    <label>β2 の雲の高さ <select id="wxh" style="min-height:44px;font:inherit"><option value="2" selected>2 km（低い雲）</option><option value="8">8 km（高い雲）</option></select></label>
+  </p>
+  <p>高さ 8 km にすると、太陽 −1.9°（地上は日没後）でも雲の底に直射が届き、赤く照らされます。−6.8° は 8 km でも地球の影です。</p>
+  <div id="wxpanos"></div>
+</section>
 <div id="panos"></div>
 <div class="scroll" id="table"></div>
 <script src="compare.js"></script>
