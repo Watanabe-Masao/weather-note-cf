@@ -68,7 +68,7 @@ export function pairInsights(x: PairInput): Insight[] {
     if (top >= Math.ceil((ds.length * P.pair.week) / 7))
       out.push({
         kind: "week.trend", section: "week", score: P.pair.weekW * cap(Math.max(1, Math.abs(mean) / 2)), facts: { days: top, mean: Math.abs(mean), n: ds.length },
-        text: `${days}で見ても、${top === ds.length ? `${ds.length}日すべて` : `${top}日は`}比較日の週のほうが${up > down ? "高く" : "低く"}、最高の差は平均${f1(Math.abs(mean))}℃です。`,
+        text: `${days}で見ても、${top === ds.length ? `${ds.length}日すべて` : `${top}日は`}比較日の週のほうが${up > down ? "高く" : "低く"}、最高気温の差は平均${f1(Math.abs(mean))}℃です。`,
       });
     else out.push({ kind: "week.trend", section: "week", score: P.pair.weekW * 0.8, facts: { up, down, n: ds.length }, text: `${days}では、比較日の週のほうが高い日が${up}日、低い日が${down}日で、週としての差ははっきりしません。` });
   }

@@ -1637,7 +1637,7 @@ with sync_playwright() as p:
         check("IS1 過ぎた日：発表と実績の先頭に結論の文（選んだ発表の値・実績・当たったか）。残りは「発表を通して見ると」。はみ出さない",
               is_past and is_past["first"] and re.search(r"^.+時の発表は.*実績.*。.+。$", is_past["lead"]) and is_past["heads"] == ["発表を通して見ると"] and len(is_past["rest"]) >= 1 and is_past["wide"] <= 0, str(is_past))
         check("IS2 今日（昼まで）：まだ「ここまでの実績」は言わず、予報の動きと変わった回数だけ（当たったかは言わない）",
-              is_today and "実績" not in is_today["lead"] and any("最高の予報は" in t for t in is_today["rest"]), str(is_today))
+              is_today and "実績" not in is_today["lead"] and any("最高気温の予報は" in t for t in is_today["rest"]), str(is_today))
         check("RA0 雨・風の画面には行き方だけ。押すとまとめの「発表と実績」が開く。今日、まだ観測が無いときはその一文",
               ra_here and ra_tab == "発表と実績" and af_today == "まだ今日の観測がそろっていません。", (ra_here, ra_tab, af_today))
         check("RA1 雨の量（参考）：発表と実績の表のあと。出どころが先（予報 Open-Meteo・実績 気象庁）、選んだ発表の時点の一文、3つの数は小数1桁、押すと0〜6時から6時間ごと、はみ出さない",
@@ -2046,17 +2046,20 @@ with sync_playwright() as p:
         pg.evaluate("__flick('.sheet-handle',-600,120)"); calm()
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         lead = pg.locator(".day-detail .dd-say .insight-lead")
-        check("IN5 1日のまとめ：いちばん上は先頭の1文だけ。残りの文は項目の欄の中（気温の話は気温の欄）",
-              lead.count() == 1 and pg.locator(".day-detail .dd-say .insight-section").count() == 0 and pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-say").count() >= 1, txt(".day-detail .dd-say") if pg.locator(".day-detail .dd-say").count() else "")
+        check("IN5 1日のまとめ：いちばん上は先頭の1文だけ。残りは項目の欄の中に、短い形（何と比べて／どうか）で並ぶ",
+              lead.count() == 1 and pg.locator(".day-detail .dd-say .insight-section").count() == 0 and pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-kv").count() >= 2, txt(".day-detail .dd-say") if pg.locator(".day-detail .dd-say").count() else "")
         heads = pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-head").all_inner_texts()
-        check("IN6 気温の欄の中は「昨日・先週と」「この先は」の小さな見出しで区切る", "昨日・先週と" in heads or "この先は" in heads, str(heads))
+        kv = pg.evaluate("[...document.querySelectorAll('.dd-sum-row .dd-sum-kv')].map(e => [e.querySelector('.dd-sum-k').textContent, e.querySelector('.dd-sum-v').textContent, e.querySelectorAll('.dd-sum-v b').length])")
+        check("IN6 気温の欄：小さな見出し「最高気温の比べ」、左に相手（昨日・明日…）、右に値。数字は太字。「最高」だけでなく「最高気温」と書く",
+              any(h.startswith("最高気温の比べ") for h in heads) and any(k == "昨日" for k, _, _ in kv) and any(k.startswith("明日") for k, _, _ in kv) and all(k and v for k, v, _ in kv) and any(b >= 1 for _, _, b in kv)
+              and not re.search(r"最高(?!気温)|最低(?!気温)", txt(".day-detail .dd-say") + " ".join(k + v for k, v, _ in kv) + " ".join(heads)), str((heads, kv[:4])))
         layout_ok("IN7", "1日のまとめの文")
         sizes = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say.insight *, .day-detail .dd-sum-more *')].map(e => parseFloat(getComputedStyle(e).fontSize))")
         check("IN8 11px より小さい文字がない（先頭の1文と、項目の欄の文）", len(sizes) > 0 and min(sizes) >= 11, str(sorted(set(sizes))))
         # 同じことを2回言わない：先頭の1文は、項目の欄で繰り返さない。日差しの文は、空・光の欄の1行が言っているので足さない。
-        dup = pg.evaluate("""() => { const lead = document.querySelector('.day-detail .dd-say .insight-lead')?.textContent; const says = [...document.querySelectorAll('.dd-sum .dd-sum-say')].map(e => e.textContent);
+        dup = pg.evaluate("""() => { const lead = document.querySelector('.day-detail .dd-say .insight-lead')?.textContent; const says = [...document.querySelectorAll('.dd-sum .dd-sum-say, .dd-sum .dd-sum-k')].map(e => e.textContent);
           const sky = [...document.querySelectorAll('.dd-sum-row')].find(r => r.querySelector('.dd-sum-label')?.textContent === '空・光');
-          return { leadAgain: says.includes(lead), twice: says.length !== new Set(says).size, skyMore: sky ? sky.querySelectorAll('.dd-sum-say').length : -1 } }""")
+          return { leadAgain: says.includes(lead), twice: says.length !== new Set(says).size, skyMore: sky ? sky.querySelectorAll('.dd-sum-say, .dd-sum-kv').length : -1 } }""")
         check("IN9 同じことを2回言わない（先頭の1文を欄で繰り返さない、空・光の欄に日差しの文を足さない）。欄を押すと気温の面へ",
               not dup["leadAgain"] and not dup["twice"] and dup["skyMore"] == 0, str(dup))
         pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-line").click(); calm()
@@ -2067,27 +2070,36 @@ with sync_playwright() as p:
 
     def ai_():
         # まとめの文の言い回し（Workers AI、β、11/29）：設定で選んだときだけ頼む。検査を通った文だけ言い回しで出し、元の文に戻せる。
-        pg.locator(".app-head .seg button", has_text="1日").click(); calm()
-        settle(lambda: pg.locator(".day-detail .dd-say .insight-lead").count() == 1, 10)
-        rules = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say .insight-lead, .day-detail .dd-sum .dd-sum-say')].map(e => e.textContent)")
+        # 文が並ぶのは比較日のまとめ（1日の概要は 11/30 から短い形）なので、比較の画面で確かめる。
+        SEL = ".compare-insight .insight-lead, .compare-insight .insight-section dd > span"
+        reload = lambda: (pg.reload(), pg.wait_for_selector(".app-head"), calm(5000), pg.add_script_tag(path=os.path.join(HERE, "flick.js")), pg.add_script_tag(path=os.path.join(HERE, "layout.js")), pg.add_style_tag(content=WIDE_FONT), calm())
+        settle(lambda: pg.locator(".compare-insight .insight-lead").count() == 1, 10)
+        rules = pg.evaluate(f"[...document.querySelectorAll('{SEL}')].map(e => e.textContent)")
         check("AI0 ふだん（設定は「ルール」）は頼まない：印も無く、サーバーにも送らない", pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0 and len(rules) >= 2, (SUMMARY_AI["posts"], len(rules)))
         # 作り物の言い回し：文の頭に「なお、」。2つ目の文だけ数字を足して壊す（端末の検査で落ちて、元の文のまま出るはず）。
         SUMMARY_AI["rules"] = rules
         SUMMARY_AI["lines"] = {r: ("なお、" + r if i != 1 else r.replace("。", "（99℃）。", 1)) for i, r in enumerate(rules)}
         pg.evaluate("localStorage.setItem('weather-note:summary-ai', '1')")
-        pg.reload(); pg.wait_for_selector(".app-head"); calm(5000)
-        pg.add_script_tag(path=os.path.join(HERE, "flick.js")); pg.add_script_tag(path=os.path.join(HERE, "layout.js")); pg.add_style_tag(content=WIDE_FONT); calm()
-        settle(lambda: pg.locator(".insight-ai").count() == 1, 10)
-        shown = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say .insight-lead, .day-detail .dd-sum .dd-sum-say')].map(e => e.textContent)")
+        reload()
+        settle(lambda: pg.locator(".compare-insight .insight-ai").count() == 1, 10)
+        shown = pg.evaluate(f"[...document.querySelectorAll('{SEL}')].map(e => e.textContent)")
         check("AI1 「AI（β）」を選ぶと、検査を通った文だけ言い回しで出る（数字を変えられた文は元の文のまま）。印「AI」が付く",
-              pg.locator(".insight-ai .beta-tag").inner_text().strip() == "AI" and shown[0] == "なお、" + rules[0] and shown[1] == rules[1] and all(s == "なお、" + r for s, r in list(zip(shown, rules))[2:]), str(shown[:3]))
-        layout_ok("AI1b", "言い回しの印と「元の文を見る」")
+              pg.locator(".compare-insight .insight-ai .beta-tag").inner_text().strip() == "AI" and shown[0] == "なお、" + rules[0] and shown[1] == rules[1] and all(s == "なお、" + r for s, r in list(zip(shown, rules))[2:]), str(shown[:3]))
         check("AI1c 横にはみ出さない（言い回しの印）", no_overflow())
-        pg.locator(".insight-ai-btn").click(); calm()
-        back = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say .insight-lead, .day-detail .dd-sum .dd-sum-say')].map(e => e.textContent)")
-        pressed = pg.locator(".insight-ai-btn").get_attribute("aria-pressed")
-        pg.locator(".insight-ai-btn").click(); calm()
-        check("AI2 「元の文を見る」でルールの文に戻り、もう一度で言い回しに戻る", back == rules and pressed == "true" and pg.locator(".day-detail .dd-say .insight-lead").inner_text() == "なお、" + rules[0], str(back[:2]))
+        pg.locator(".compare-insight .insight-ai-btn").dispatch_event("click"); calm()
+        back = pg.evaluate(f"[...document.querySelectorAll('{SEL}')].map(e => e.textContent)")
+        pressed = pg.locator(".compare-insight .insight-ai-btn").get_attribute("aria-pressed")
+        pg.locator(".compare-insight .insight-ai-btn").dispatch_event("click"); calm()
+        check("AI2 「元の文を見る」でルールの文に戻り、もう一度で言い回しに戻る", back == rules and pressed == "true" and pg.locator(".compare-insight .insight-lead").inner_text() == "なお、" + rules[0], str(back[:2]))
+        # 1日の概要：先頭の1文にも言い回しが掛かる（欄の中の短い形は、決まりの形のまま）。
+        pg.locator(".app-head .seg button", has_text="1日").click(); calm()
+        settle(lambda: pg.locator(".day-detail .dd-say .insight-lead").count() == 1, 10)
+        day_rule = pg.locator(".day-detail .dd-say .insight-lead").inner_text()
+        SUMMARY_AI["lines"] = {**SUMMARY_AI["lines"], day_rule: "なお、" + day_rule}
+        reload()
+        settle(lambda: pg.locator(".day-detail .dd-say .insight-ai").count() == 1, 10)
+        check("AI2b 1日の概要：先頭の1文に言い回しが掛かり、「元の文を見る」が出る", pg.locator(".day-detail .dd-say .insight-lead").inner_text() == "なお、" + day_rule and pg.locator(".day-detail .dd-say .insight-ai-btn").count() == 1, pg.locator(".day-detail .dd-say .insight-lead").inner_text())
+        layout_ok("AI2c", "言い回しの印と「元の文を見る」（1日の概要）")
         # 管理者：いま見ている文を、候補のモデルに通して見比べる。
         pg.locator(".day-detail .dd-links .chip", has_text="言い回しを比べる").click(); calm()
         settle(lambda: pg.locator(".sum-cmp-model").count() == 3, 10)
@@ -2097,12 +2109,10 @@ with sync_playwright() as p:
         check("AI3 管理者の見比べ：候補のモデルが並び、通った文の数・ニューロン・時間と、通らなかった文が分かる。はみ出さない",
               len(cmp_["models"]) == 3 and "glm" in cmp_["models"][0] and "検査を通った文" in cmp_["meta"] and "ニューロン" in cmp_["meta"] and cmp_["ng"] == 1 and cmp_["wide"] <= 0, str(cmp_))
         pg.keyboard.press("Escape"); calm()
-        if os.environ.get("WN_SHOT"): pg.locator(".day-detail").screenshot(path=f"{os.environ['WN_SHOT']}-ai-day.png")
         # 元に戻す（ほかの手順はルールの文で見る）
         SUMMARY_AI["lines"] = None
         pg.evaluate("localStorage.removeItem('weather-note:summary-ai')")
-        pg.reload(); pg.wait_for_selector(".app-head"); calm(5000)
-        pg.add_script_tag(path=os.path.join(HERE, "flick.js")); pg.add_script_tag(path=os.path.join(HERE, "layout.js")); pg.add_style_tag(content=WIDE_FONT); calm()
+        reload()
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
     step("AI", ai_)
 

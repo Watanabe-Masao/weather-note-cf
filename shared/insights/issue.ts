@@ -53,14 +53,14 @@ export function issueInsights(x: IssueInput): Insight[] {
     const says: string[] = [];
     const facts: Record<string, number | string> = {};
     if (f.max != null && x.actual.max != null) {
-      parts.push([`最高${fc(f.max)}℃`, `最高${f1(x.actual.max)}℃`].join("|"));
-      says.push(`最高は${hit(d1(x.actual.max, f.max))}`);
+      parts.push([`最高気温${fc(f.max)}℃`, `最高気温${f1(x.actual.max)}℃`].join("|"));
+      says.push(`最高気温は${hit(d1(x.actual.max, f.max))}`);
       facts.fMax = f.max;
       facts.aMax = x.actual.max;
     }
     if (f.min != null && x.actual.min != null) {
-      parts.push([`最低${fc(f.min)}℃`, `最低${f1(x.actual.min)}℃`].join("|"));
-      says.push(`最低は${hit(d1(x.actual.min, f.min))}`);
+      parts.push([`最低気温${fc(f.min)}℃`, `最低気温${f1(x.actual.min)}℃`].join("|"));
+      says.push(`最低気温は${hit(d1(x.actual.min, f.min))}`);
       facts.fMin = f.min;
       facts.aMin = x.actual.min;
     }
@@ -70,7 +70,7 @@ export function issueInsights(x: IssueInput): Insight[] {
       // 府県の実績は、予報と同じ範囲（日中の最高・朝の最低）。日の最高・最低と違うことがあるので、そう書く。
       const range = f.kind === "VPFD51" ? "（日中・朝）" : "";
       const bothHit = says.length === 2 && says.every((t) => t.endsWith("ほぼ予報どおり"));
-      out.push({ kind: "issue.hit", section: "day", score: 2, must: true, facts, text: `${f.word}の発表は${fcSide}、実績${range}は${acSide}。${bothHit ? "最高も最低もほぼ予報どおり" : says.join("、")}。` });
+      out.push({ kind: "issue.hit", section: "day", score: 2, must: true, facts, text: `${f.word}の発表は${fcSide}、実績${range}は${acSide}。${bothHit ? "最高気温も最低気温もほぼ予報どおり" : says.join("、")}。` });
     }
   }
 
@@ -83,12 +83,12 @@ export function issueInsights(x: IssueInput): Insight[] {
       const d = Math.abs(d1(a, s.max));
       if (!best || d <= best.d) best = { s, a, d };
     }
-    if (best) out.push({ kind: "issue.closest", section: "issue", score: 1, facts: { a: best.a, f: best.s.max }, text: `最高の実績（${f1(best.a)}℃）にいちばん近かったのは、${best.s.word}の発表（${fc(best.s.max)}℃）。` });
+    if (best) out.push({ kind: "issue.closest", section: "issue", score: 1, facts: { a: best.a, f: best.s.max }, text: `最高気温の実績（${f1(best.a)}℃）にいちばん近かったのは、${best.s.word}の発表（${fc(best.s.max)}℃）。` });
   }
 
   // 今日：ここまでの実績と、選んだ発表。日中（15時）を過ぎてから（朝のうちは、最高がまだ出ていない）。
   if (x.when === "today" && x.soFar && x.soFar.upTo >= P.issue.soFarFrom) {
-    const head = `${x.soFar.upTo}時までの実績は最高${f1(x.soFar.max)}℃。`;
+    const head = `${x.soFar.upTo}時までの実績は最高気温${f1(x.soFar.max)}℃。`;
     const d = f?.max != null ? d1(x.soFar.max, f.max) : null;
     const tail = f && f.max != null && d != null ? (Math.abs(d) < P.issue.hit ? `${f.word}の発表（${fc(f.max)}℃）とほぼ同じ。` : `${f.word}の発表（${fc(f.max)}℃）より${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}。`) : "";
     out.push({ kind: "issue.soFar", section: "day", score: 2, must: true, facts: { upTo: x.soFar.upTo, max: x.soFar.max }, text: head + tail });
@@ -103,8 +103,8 @@ export function issueInsights(x: IssueInput): Insight[] {
     const ahead = x.when !== "past";
     const text =
       lo === hi
-        ? `最高の予報は、${first.word}の発表から${fc(lo)}℃のまま${ahead ? "" : "だった"}。`
-        : `最高の予報は、${first.word}の発表の${fc(first.max)}℃から${last.word}の発表の${fc(last.max)}℃まで、${fc(lo)}〜${fc(hi)}℃の間で動い${ahead ? "ている" : "た"}。`;
+        ? `最高気温の予報は、${first.word}の発表から${fc(lo)}℃のまま${ahead ? "" : "だった"}。`
+        : `最高気温の予報は、${first.word}の発表の${fc(first.max)}℃から${last.word}の発表の${fc(last.max)}℃まで、${fc(lo)}〜${fc(hi)}℃の間で動い${ahead ? "ている" : "た"}。`;
     out.push({ kind: "issue.range", section: x.when === "ahead" ? "day" : "issue", score: x.when === "ahead" ? 2 : 0.8, must: x.when === "ahead", facts: { lo, hi }, text });
   }
 

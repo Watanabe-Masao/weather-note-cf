@@ -8,4 +8,4 @@ export { pairInsights } from "./pair";
 export { issueInsights, type IssueInput, type IssueSlot } from "./issue";
 export { glance, pick, sectionLabel, type Where, whereOf } from "./pick";
 export { P } from "./params";
-export type { DayInput, Insight, PairInput, Picked, Section, Sky } from "./types";
+export type { Brief, DayInput, Insight, PairInput, Picked, Section, Sky } from "./types";
