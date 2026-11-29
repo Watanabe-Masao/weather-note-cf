@@ -136,6 +136,7 @@ if __name__ == "__main__":
         views = [(v.split(":")[0], float(v.split(":")[1]), float(v.split(":")[2])) for v in os.environ["VIEWS"].split(";")]
     for name, dz, al in views:
         m, se, bo = radiance(sun_alt, dz, al, aod, H, N=int(sys.argv[4]) if len(sys.argv) > 4 else 100000)
-        res[name] = {"mW": round(m, 3), "se": round(se, 3), "single": round(bo[1], 3)}
+        sig = lambda x: float(f"{x:.4g}")  # 薄明は値が小さいので、桁でなく有効数字 4 桁で（11/29）
+        res[name] = {"mW": sig(m), "se": sig(se), "single": sig(bo[1])}
         print(name, res[name], flush=True)
     print(json.dumps(res, ensure_ascii=False))

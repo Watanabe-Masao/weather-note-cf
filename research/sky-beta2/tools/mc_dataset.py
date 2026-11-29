@@ -6,8 +6,10 @@ from concurrent.futures import ThreadPoolExecutor
 out = sys.argv[1]
 N = sys.argv[2] if len(sys.argv) > 2 else "20000"
 here = os.path.dirname(os.path.abspath(__file__))
-VIEWS = ";".join(f"d{dz}a{al}:{dz}:{al}" for dz in (0, 45, 90, 180) for al in (3, 10, 30)) + ";zen:0:90"
-jobs = [(sun, aod, h, wl) for sun in (30, 15, 5, -1.9) for aod, h in ((0.05, 0.8), (0.05, 2), (0.17, 0.8), (0.17, 2), (0.3, 0.8), (0.3, 2)) for wl in (680, 550, 440)]
+VIEWS = os.environ.get("VIEWS") or (";".join(f"d{dz}a{al}:{dz}:{al}" for dz in (0, 45, 90, 180) for al in (3, 10, 30)) + ";zen:0:90")
+SUNS = [float(x) for x in os.environ.get("SUNS", "30,15,5,-1.9").split(",")]
+CONDS = [tuple(float(y) for y in x.split(":")) for x in os.environ.get("CONDS", "0.05:0.8,0.05:2,0.17:0.8,0.17:2,0.3:0.8,0.3:2").split(",")]
+jobs = [(sun, aod, h, wl) for sun in SUNS for aod, h in CONDS for wl in (680, 550, 440)]
 open(out, "w").close()
 
 def run(j):

@@ -170,7 +170,7 @@ function beta1Scene(c: Case): SceneInput {
   return { clear: skyAt(c.sunAlt, 1, 0, true), sunAlt: c.sunAlt, sunAz: c.sunAz, moonAlt: -30, moonAz: 0, moonLit: 0, wx: skyWeatherFrom([], 1, "47893"), seed: 1 };
 }
 
-type Result = { c: Case; webViews: Float32Array; webPano: Float32Array; refPano: Float32Array; viewMs: number; panoMs: number; eScene: number; hilViews: Float32Array; hilTrans: Float32Array; hilPano: Float32Array; hilMs: number; eHil: number; radPano: Float32Array | null; specViews: Float32Array; specPano: Float32Array; specMs: number; aerPano: Float32Array; aerFitPano: Float32Array };
+type Result = { c: Case; webViews: Float32Array; webPano: Float32Array; refPano: Float32Array; viewMs: number; panoMs: number; eScene: number; hilViews: Float32Array; hilTrans: Float32Array; hilPano: Float32Array; hilMs: number; eHil: number; radPano: Float32Array | null; specViews: Float32Array; specPano: Float32Array; specMs: number; aerPano: Float32Array | null; aerFitPano: Float32Array | null };
 
 /**
  * 場面ごとの露出：帯（地平線より上）の輝度（G）の 99 パーセンタイルが 0.9（1 − exp(−2.3)）になる値。
@@ -228,8 +228,12 @@ function drawPanoramas(results: Result[], cases: Cases) {
       ["WebGL 2（このブラウザ）・固定の露出", (i, j) => tone(at(r.webPano, i, j), E_FIXED)],
       ["WebGL 2（このブラウザ）・場面ごとの露出", (i, j) => tone(at(r.webPano, i, j), r.eScene)],
       [`WebGL 2（このブラウザ）・一部だけ慣れる露出（固定と場面ごとの間、k=${ADAPT_K}）`, (i, j) => tone(at(r.webPano, i, j), adapted(r.eScene, E_FIXED))],
-      [`Hillaire（15 波長）・AOD ${AER.aod}（11/13）・多重散乱の補正なし・一部だけ慣れる露出`, (i, j) => tone(at(r.aerPano, i, j), adapted(sceneExposure(r.aerPano, w, h, alt0, altStep), E_FIXED))],
-      [`Hillaire（15 波長）・AOD ${AER.aod}（11/13）・多重散乱の補正あり（MC に合わせた式）・一部だけ慣れる露出`, (i, j) => tone(at(r.aerFitPano, i, j), adapted(sceneExposure(r.aerFitPano, w, h, alt0, altStep), E_FIXED))],
+      ...((r.aerPano && r.aerFitPano
+        ? [
+            [`Hillaire（15 波長）・AOD ${AER.aod}（11/13）・多重散乱の補正なし・一部だけ慣れる露出`, (i: number, j: number) => tone(at(r.aerPano!, i, j), adapted(sceneExposure(r.aerPano!, w, h, alt0, altStep), E_FIXED))],
+            [`Hillaire（15 波長）・AOD ${AER.aod}（11/13）・多重散乱の補正あり（MC に合わせた式）・一部だけ慣れる露出`, (i: number, j: number) => tone(at(r.aerFitPano!, i, j), adapted(sceneExposure(r.aerFitPano!, w, h, alt0, altStep), E_FIXED))],
+          ]
+        : []) as [string, (i: number, j: number) => number[]][]),
       ["Hillaire（WebGL 2、3 波長）・固定の露出", (i, j) => tone(at(r.hilPano, i, j), E_RAD, WHITE)],
       ["Hillaire（WebGL 2、3 波長）・場面ごとの露出", (i, j) => tone(at(r.hilPano, i, j), r.eHil, WHITE)],
     ];
@@ -358,8 +362,18 @@ async function main() {
       const e = g.lambdas.map((l) => (AER.aod / AER.h) * Math.pow(l / 550, -AER.alpha));
       return new HillaireSky(hgl, steps, msSize, { ...g, solarIrradiance: g.solarIrradiance.map((x) => x * sunScale), mieExtinction: e, mieScattering: e.map((x) => 0.9 * x), mieScaleHeight: AER.h, msLambdas: g.lambdas, msFit: fit });
     });
-  const aer = aerOf(0);
-  const aerFit = aerOf(1);
+  // 重いので、ボタンを押したときだけ作る（11/29：比較ページ全体で 15 波長を 3 組作ると、端末によっては重すぎた）
+  const buildAer = async () => {
+    const aer = aerOf(0);
+    const aerFit = aerOf(1);
+    for (const r of results) {
+      const sun = dir(r.c.sunAz, r.c.sunAlt);
+      r.aerPano = toLum(aer.map((x) => x.evaluate(pano, w, h, cases.observerHeightM, sun).rad), w * h);
+      r.aerFitPano = toLum(aerFit.map((x) => x.evaluate(pano, w, h, cases.observerHeightM, sun).rad), w * h);
+      await new Promise((ok) => setTimeout(ok, 0));
+    }
+    drawPanoramas(results, cases);
+  };
   const specLutMs = performance.now() - tSpec0;
   const XYZ_TO_SRGB = [
     [3.2406, -1.5372, -0.4986],
@@ -405,8 +419,6 @@ async function main() {
     const sv = spec.map((x) => x.evaluate(vd, c.views.length, 1, cases.observerHeightM, sun).rad);
     const tSp = performance.now();
     const sp = spec.map((x) => x.evaluate(pano, w, h, cases.observerHeightM, sun).rad);
-    const ap = aer.map((x) => x.evaluate(pano, w, h, cases.observerHeightM, sun).rad);
-    const af = aerFit.map((x) => x.evaluate(pano, w, h, cases.observerHeightM, sun).rad);
     const specMs = performance.now() - tSp;
     const hpWhite = new Float32Array(hp.rad.length);
     for (let k = 0; k < hp.rad.length; k++) hpWhite[k] = hp.rad[k] / WHITE[k % 3];
@@ -425,8 +437,8 @@ async function main() {
       radPano,
       specViews: toLum(sv, c.views.length),
       specPano: toLum(sp, w * h),
-      aerPano: toLum(ap, w * h),
-      aerFitPano: toLum(af, w * h),
+      aerPano: null,
+      aerFitPano: null,
       specMs,
       eHil: sceneExposure(hpWhite, w, h, alt0, altStep),
     });
@@ -465,6 +477,20 @@ async function main() {
     `視線 ${info.viewsMs.join("/")} ms・帯（${w}×${h}）${info.panoMs.join("/")} ms・OpenGL との最大の差 ${info.worstRelDiff < 1e-4 ? "0.01% 未満" : (info.worstRelDiff * 100).toFixed(2) + "%"}（輝度 1 cd/m² 超の視線）。Hillaire：表を作る ${info.hillaire.lutMs} ms・帯 ${info.hillaire.panoMs.join("/")} ms（視線あたり ${info.hillaire.steps} 段・多重散乱の表 ${info.hillaire.msSize}×${info.hillaire.msSize}）。Hillaire 15 波長：表を作る ${info.hillaire.spectralLutMs} ms（5 組）・帯 ${info.hillaire.spectralPanoMs.join("/")} ms`;
   drawPanoramas(results, cases);
   drawTable(results, ref);
+  const btn = document.querySelector("#aer") as HTMLButtonElement | null;
+  if (btn) {
+    btn.hidden = false;
+    btn.onclick = async () => {
+      btn.disabled = true;
+      btn.textContent = "作っています…（数十秒）";
+      try {
+        await buildAer();
+        btn.textContent = "作りました（各事例の WebGL 2 の帯の下）";
+      } catch (e) {
+        btn.textContent = `作れませんでした：${e instanceof Error ? e.message : String(e)}`;
+      }
+    };
+  }
   log("");
 }
 
