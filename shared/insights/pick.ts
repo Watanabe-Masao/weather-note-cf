@@ -8,7 +8,7 @@ const PAIR_ORDER: Section[] = ["premise", "other", "week"];
 export function pick(all: Insight[], kind: "day" | "pair"): Picked {
   const shown = all.filter((i) => i.must || i.score >= P.show);
   let lead: Insight | null;
-  if (kind === "pair") lead = shown.find((i) => i.kind === "pair.temp") ?? null;
+  if (kind === "pair") lead = shown.find((i) => i.kind === "pair.sky") ?? null;
   else {
     // 台風・強風は先頭。ほかは点数のいちばん高い1つ（同点は先に作った物）。
     lead = shown.find((i) => i.kind === "day.typhoon") ?? shown.find((i) => i.kind === "day.wind") ?? null;

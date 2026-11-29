@@ -1,4 +1,4 @@
-// 比較の候補：この比較日が何を教えてくれるか（主語は比較日）。どんな日だったか・対象日との違い・比べる条件・週の中で。
+// 比較の候補：この比較日が何を教えてくれるか（主語は比較日）。どんな日だったか（天気）・比べる条件・週の中で。
 import { holidayName, weekdayOf } from "../holidays";
 import { P } from "./params";
 import type { Insight, PairInput, Sky } from "./types";
@@ -16,32 +16,16 @@ export function pairInsights(x: PairInput): Insight[] {
   // 見ている日の呼び方（今日・明日・昨日・対象日）と比較日の日付の書き方は、比較の見出しと同じにする（#569・#573）。
   const T = x.targetName ?? "対象日";
   const ymd = x.compareLabel ?? `${x.compare.slice(0, 4)}/${md(x.compare)}（${weekdayOf(x.compare)}）`;
-  const amax = n(a?.max);
-  const amin = n(a?.min);
-  const bmax = n(b.max);
-  const bmin = n(b.min);
 
-  // 1文目：どんな日だったか（天気）と、対象日との違い（最高・最低の差）。値そのものはすぐ上の表にあるので言わない。
-  const sky = x.compareSky == null ? "" : x.targetSky == null ? `${SKY[x.compareSky]}で、` : x.targetSky === x.compareSky ? `同じ${SKY[x.compareSky]}で、` : `${SKY[x.compareSky]}（${T}は${SKY[x.targetSky]}）で、`;
-  const head = `${ymd}は、${sky}`;
-  const tail = b.type === "forecast" ? "見込みです" : "日でした";
-  const facts: Record<string, number | string> = {};
-  let body: string | null = null;
-  let score = 1;
-  if (a && amax != null && bmax != null) {
-    const d = diff(bmax, amax);
-    const dm = amin != null && bmin != null ? diff(bmin, amin) : null;
-    facts.dMax = Math.abs(d);
-    if (dm != null) facts.dMin = Math.abs(dm);
-    const say = (v: number) => (Math.abs(v) < 1 ? "ほぼ同じ" : `${f1(Math.abs(v))}℃${v > 0 ? "高い" : "低い"}`);
-    if (dm == null) body = `${T}より最高が${say(d)}${tail}。`;
-    else if (Math.abs(d) < 1 && Math.abs(dm) < 1) body = `最高も最低も${T}とほぼ同じ${b.type === "forecast" ? "見込みです" : "でした"}。`;
-    else if (Math.sign(d) === Math.sign(dm) && Math.abs(d) >= 1 && Math.abs(dm) >= 1) body = `${T}より最高が${f1(Math.abs(d))}℃、最低が${f1(Math.abs(dm))}℃${d > 0 ? "高い" : "低い"}${tail}。`;
-    else body = `${T}より最高は${say(d)}、最低は${say(dm)}${tail}。`;
-    score = Math.max(1, cap(Math.max(Math.abs(d), Math.abs(dm ?? 0)) / 3));
+  // 1文目：比較日がどんな日だったか（天気）。気温の差はここでは言わない：差の 1 文はグラフの読み取りの
+  // 1か所（#573 diffSentence）にする。主語が逆の文を 2 つ並べない（渡辺さん 11/29）。
+  if (x.compareSky != null) {
+    const end = b.type === "forecast" ? "の見込みです" : "でした";
+    const sky = SKY[x.compareSky];
+    const text =
+      x.targetSky == null ? `${ymd}は、${sky}${end}。` : x.targetSky === x.compareSky ? `${ymd}は、${T}と同じ${sky}${end}。` : `${ymd}は、${sky}${end}（${T}は${SKY[x.targetSky]}）。`;
+    out.push({ kind: "pair.sky", section: "day", score: 1, must: true, facts: {}, text });
   }
-  // 対象日の値がまだ無いときは、比べる文を出さない（「差なし」とは言わない）。
-  if (body) out.push({ kind: "pair.temp", section: "day", score, must: true, facts, text: head + body });
 
   // 比べる条件：曜日が違えばいつも言う（渡辺さん 11/29）。祝日は片方だけのとき。
   const da = weekdayOf(x.target);
