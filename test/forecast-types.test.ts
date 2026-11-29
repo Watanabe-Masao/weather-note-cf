@@ -115,6 +115,46 @@ describe("影の運用：毎日の判定と答え合わせ（worker/src/forecast
     const later = db.raw.prepare("SELECT count(*) AS n FROM forecast_type_log WHERE target > '2026-11-18' AND checked_at IS NOT NULL").get() as { n: number };
     expect(later.n).toBe(0);
   });
+
+  it("事例の照らし合わせ（#494）：発表の一覧・選んだ発表・記録した値が、判定と同じ選び方でそろう", async () => {
+    const { ensureForecastTypeSchema, forecastTypeCases, judgeTypes } = await import("../worker/src/forecastTypeWatch");
+    const db = d1();
+    await ensureForecastSchema(db);
+    await ensureForecastTypeSchema(db);
+    const keep = (id: string, kind: string, xml: string) =>
+      db.raw
+        .prepare("INSERT INTO forecast_telegrams (id, kind, office, url, issued_at, fetched_at, hash, xml) VALUES (?, ?, '390000', 'u', ?, '2026-11-17T02:00:00Z', 'h', ?)")
+        .run(id, kind, /<ReportDateTime>([^<]+)</.exec(xml)?.[1] ?? null, xml);
+    keep("d05", "VPFD51", fixture("vpfd51-390000-0500.xml"));
+    keep("d11", "VPFD51", fixture("vpfd51-390000-1100.xml"));
+    keep("w11", "VPFW50", fixture("vpfw50-390000-1100.xml"));
+    await parseForecasts(db, 50);
+    await judgeTypes(db, "2026-11-17", Date.parse("2026-11-18T02:30:00+09:00"));
+    const r = await forecastTypeCases(db, "2026-11-18", "2026-11-19");
+    if ("error" in r) throw new Error(r.error);
+    expect(r.cases).toHaveLength(14);
+    const c = r.cases.find((x) => x.target === "2026-11-19" && x.lead === 2)!;
+    expect(c.explain.day).toBe("2026-11-17");
+    // 11/17 に出た 3 つの発表がすべて並び、選んだ発表は使えるものの中にある
+    expect(c.explain.candidates.map((x) => x.kind).sort()).toEqual(["VPFD51", "VPFD51", "VPFW50"]);
+    const ids = c.explain.candidates.filter((x) => x.unusable == null).map((x) => x.issueId);
+    expect(ids).toContain(c.explain.chosen.max);
+    expect(c.explain.forecast).toMatchObject({ max: 16, min: 8, pop: 30 });
+    // 影の運用で記録した値と、今の電文から選び直した値が同じ
+    expect(c.logged).toEqual(c.explain.forecast);
+    expect(c.types.length).toBeGreaterThan(0);
+    // 「全部コピー」の文字：対象日ごとに、何日前・選んだ発表・記録と同じか・発表の一覧
+    const { casesFullText } = await import("../src/account/typeCasesText");
+    const text = casesFullText(r);
+    expect(text).toContain("■ 11/19");
+    expect(text).toContain("2日前（11/17発表）最高 16・最低 8");
+    expect(text).toContain("記録と同じ");
+    expect(text).toMatch(/- \d\d:\d\d (府県|週間)（1）/);
+    expect(text).toContain("影の運用の記録なし");
+    // 範囲の誤りと長すぎる範囲
+    expect(await forecastTypeCases(db, "2026-11-19", "2026-11-18")).toHaveProperty("error");
+    expect(await forecastTypeCases(db, "2026-11-01", "2026-11-30")).toHaveProperty("error");
+  });
 });
 
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
