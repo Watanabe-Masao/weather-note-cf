@@ -1394,11 +1394,11 @@ with sync_playwright() as p:
         # 数字は上の表だけ（見出しに最高・最低なし、項目の札なし）。行を押すとその仲間の画面。
         settle(lambda: pg.locator(".dd-hero .dd-kind").count() == 1 and pg.locator(".dd-sum-row").count() == 6, 10)
         if shots: pg.locator(".day-detail").screenshot(path=f"{shots}-day-summary.png")
-        check("SD1c 1日はまとめから：帯の先頭の「まとめ」が選ばれ、6行（気温・雨・風・空・光・大気・空気）、グラフは無い",
+        check("SD1c 1日はまとめから：帯の先頭の「まとめ」が選ばれ、6行（雨・気温・風・空・光・大気・空気：雨を先に、11/30）、グラフは無い",
               pg.get_attribute(".day-detail", "data-group") == "summary" and pg.locator(".item-bar [data-item='summary'][aria-selected='true']").count() == 1
-              and [t.strip() for t in pg.locator(".dd-sum-label").all_inner_texts()] == ["気温", "雨", "風", "空・光", "大気", "空気"] and pg.locator(".day-detail .hour-face").count() == 0,
+              and [t.strip() for t in pg.locator(".dd-sum-label").all_inner_texts()] == ["雨", "気温", "風", "空・光", "大気", "空気"] and pg.locator(".day-detail .hour-face").count() == 0,
               str(pg.locator(".dd-sum-label").all_inner_texts()))
-        pg.locator(".dd-sum-line").first.click(); calm()
+        pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-line").click(); calm()
         settle(lambda: pg.locator(".dd-part").count() == 5)
         check("SD1b 気温の行を押すと気温の画面：数字は表だけ（見出し・項目の札なし）、グラフは1本", pg.get_attribute(".day-detail", "data-group") == "temp" and pg.locator(".dd-hero").count() == 0 and pg.locator(".dd-temps").count() == 0 and pg.locator(".dd-value").count() == 0 and pg.locator(".ts-curve").count() == 0 and pg.locator(".day-detail .hour-face").count() == 1)
         check("SD2 時間帯は5つ", pg.locator(".dd-part").count() == 5, pg.locator(".dd-part").count())
@@ -1734,10 +1734,13 @@ with sync_playwright() as p:
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         # 雨の見込みは雨・風の仲間に（2026-11-24）。気温の仲間には出ない。
         no_rain_in_temp = pg.locator(".rn-card").count() == 0  # 1日はまとめから（まとめは雨雲レーダーのボタンだけ）
-        # #551（11/29）：まとめの雨の行の横のチップに、レーダーの短い言葉（行は 1 時間ごとの予報だけ）。読み込み中は雨なしと言わない。
+        # 11/30：雨の欄の中に、情報源ごとの1行（雨雲レーダー／時間ごとの予報）。チップは開くだけ。読み込み中は雨なしと言わない。
         chip = pg.locator(".dd-sum-row .chip", has_text="雨雲レーダー")
-        settle(lambda: chip.count() == 1 and "読み込み中" not in chip.inner_text(), 15)
-        check("RN00 まとめの雨のチップにレーダーの言葉（雨雲レーダー：…）", chip.count() == 1 and chip.inner_text().startswith("雨雲レーダー：") and "読み込み中" not in chip.inner_text(), chip.inner_text() if chip.count() else "none")
+        src = pg.locator(".dd-sum-row .dd-sum-src")
+        settle(lambda: src.count() == 2 and "読み込み中" not in src.first.inner_text(), 15)
+        srcs = [re.sub(r"\s+", " ", t) for t in src.all_inner_texts()]
+        check("RN00 まとめの雨の欄に、情報源ごとの1行（雨雲レーダー／時間ごとの予報）。チップは「雨雲レーダーを見る」", chip.count() == 1 and chip.inner_text() == "雨雲レーダーを見る"
+              and len(srcs) == 2 and srcs[0].startswith("雨雲レーダー") and "読み込み中" not in srcs[0] and srcs[1].startswith("時間ごとの予報"), str((srcs, chip.count(), pg.get_attribute(".day-detail", "data-group"), pg.locator(".dd-sum-row").first.inner_text())))
         pg.locator(".item-bar .ib-cat[data-items^='rain']").click(); calm()
         check("RN0a 雨の見込みの札は雨・風の仲間だけ（まとめには出ない）", no_rain_in_temp)
         settle(lambda: pg.locator(".rn-card .rn-say-item").count() == 2 and "読み込み中" not in txt(".rn-card"), 15)
@@ -2048,11 +2051,16 @@ with sync_playwright() as p:
         lead = pg.locator(".day-detail .dd-say .insight-lead")
         check("IN5 1日のまとめ：いちばん上は先頭の1文だけ。残りは項目の欄の中に、短い形（何と比べて／どうか）で並ぶ",
               lead.count() == 1 and pg.locator(".day-detail .dd-say .insight-section").count() == 0 and pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-kv").count() >= 2, txt(".day-detail .dd-say") if pg.locator(".day-detail .dd-say").count() else "")
-        heads = pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-head").all_inner_texts()
-        kv = pg.evaluate("[...document.querySelectorAll('.dd-sum-row .dd-sum-kv')].map(e => [e.querySelector('.dd-sum-k').textContent, e.querySelector('.dd-sum-v').textContent, e.querySelectorAll('.dd-sum-v b').length])")
-        check("IN6 気温の欄：小さな見出し「最高気温の比べ」、左に相手（昨日・明日…）、右に値。数字は太字。「最高」だけでなく「最高気温」と書く",
-              any(h.startswith("最高気温の比べ") for h in heads) and any(k == "昨日" for k, _, _ in kv) and any(k.startswith("明日") for k, _, _ in kv) and all(k and v for k, v, _ in kv) and any(b >= 1 for _, _, b in kv)
-              and not re.search(r"最高(?!気温)|最低(?!気温)", txt(".day-detail .dd-say") + " ".join(k + v for k, v, _ in kv) + " ".join(heads)), str((heads, kv[:4])))
+        # 11/30 の見直し：雨を先に。気温の欄は「今日の最高気温・明日・その日だけの話」に絞り、昨日・先週・来週・1か月は気温の面に。
+        labels = pg.locator(".dd-sum-row .dd-sum-label").all_inner_texts()
+        kv = pg.evaluate("[...[...document.querySelectorAll('.dd-sum-row')].find(r => r.querySelector('.dd-sum-label')?.textContent === '気温').querySelectorAll('.dd-sum-kv')].map(e => [e.querySelector('.dd-sum-k').textContent, e.querySelector('.dd-sum-v').textContent, e.querySelectorAll('.dd-sum-v b').length])")
+        check("IN6 欄は雨から。気温の欄は「今日の最高気温」と明日に絞る（昨日・先週・1か月は出さない）。数字は太字。「最高」だけでなく「最高気温」と書く",
+              labels[:2] == ["雨", "気温"] and kv[0][0] == "今日の最高気温" and any(k.startswith("明日") for k, _, _ in kv) and not any(re.match(r"昨日|先週|来週", k) for k, _, _ in kv)
+              and pg.locator(".dd-sum .dd-sum-head").count() == 0 and all(k and v for k, v, _ in kv) and any(b >= 1 for _, _, b in kv)
+              and not re.search(r"最高(?!気温)|最低(?!気温)", txt(".day-detail .dd-say") + " ".join(k + v for k, v, _ in kv)), str((labels, kv)))
+        box = pg.evaluate("""() => { const r = document.querySelector('.dd-sum-row .dd-sum-line'); const q = s => r.querySelector(s).getBoundingClientRect(); const l = q('.dd-sum-label'), g = q('svg'), b = q('.dd-sum-body'), w = r.getBoundingClientRect();
+          return { top: Math.abs(l.top - g.top) < 12 && l.left < g.left, below: b.top >= l.bottom - 1, wide: b.width > w.width * 0.85 } }""")
+        check("IN6b 欄の形：項目名は左上、矢印は右上、本文はその下に全幅", box["top"] and box["below"] and box["wide"], str(box))
         layout_ok("IN7", "1日のまとめの文")
         sizes = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say.insight *, .day-detail .dd-sum-more *')].map(e => parseFloat(getComputedStyle(e).fontSize))")
         check("IN8 11px より小さい文字がない（先頭の1文と、項目の欄の文）", len(sizes) > 0 and min(sizes) >= 11, str(sorted(set(sizes))))
@@ -2064,6 +2072,11 @@ with sync_playwright() as p:
               not dup["leadAgain"] and not dup["twice"] and dup["skyMore"] == 0, str(dup))
         pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-line").click(); calm()
         check("IN9b 気温の欄を押すと気温の面へ", pg.get_attribute(".day-detail", "data-group") == "temp")
+        cmp = pg.evaluate("({ heads: [...document.querySelectorAll('.dd-cmp .dd-sum-head')].map(e => e.textContent), rows: [...document.querySelectorAll('.dd-cmp .dd-sum-kv')].map(e => [e.querySelector('.dd-sum-k').textContent, e.querySelector('.dd-sum-v').textContent]) })")
+        check("IN9c 気温の面に、最高気温の比べを全部（昨日・明日…。どの行も、その日の最高気温と「今日との差」）。その下に、この1か月",
+              any(h.startswith("最高気温の比べ（今日との差）") for h in cmp["heads"]) and any(k == "昨日" for k, _ in cmp["rows"]) and any(k.startswith("明日") for k, _ in cmp["rows"])
+              and all(re.search(r"℃.*今日(より|と)", v) for k, v in cmp["rows"] if re.match(r"昨日|先週|明日|来週", k)), str(cmp))
+        check("IN9d 横にはみ出さない（気温の面の比べ）", no_overflow())
         pg.locator(".item-bar [data-items='summary']").click(); calm()
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
     step("IN", ins)

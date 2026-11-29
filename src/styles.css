@@ -6270,3 +6270,15 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dd-sum-body { white-space: normal; }
 .dd-sum-v b { font-weight: var(--weight-bold); }
 .dd-sum-fc { margin-left: var(--space-2); color: var(--ink-tertiary); font-size: var(--size-xs); white-space: nowrap; }
+/* まとめの欄（11/30）：項目名を左上、矢印を右上、本文をその下に全幅で。欄の下に、雨雲レーダーと予報の変化（その項目の物だけ）。 */
+.dd-sum-row { display: grid; gap: var(--space-2); padding-bottom: var(--space-2); }
+.dd-sum-row > .chip { justify-self: start; margin: 0 var(--space-2); }
+.dd-sum-row > .dd-change.btn { margin-top: 0; }
+.dd-sum-line.btn { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label go" "body body"; align-items: center; row-gap: var(--space-1); }
+.dd-sum-line.btn > .dd-sum-label { grid-area: label; padding-top: 0; font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-secondary); }
+.dd-sum-line.btn > svg { grid-area: go; align-self: center; }
+.dd-sum-line.btn > .dd-sum-body { grid-area: body; }
+/* 気温の面の「最高気温の比べ」：まとめと同じ短い形（左に相手、右にその日の最高気温と今日との差）。 */
+.dd-cmp { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-inset); }
+/* まとめの下の空き：下の帯に、最後の欄（空気）と下のボタンが隠れないように。 */
+.day-detail[data-group="summary"] { padding-bottom: var(--space-6); }

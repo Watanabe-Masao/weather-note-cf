@@ -43,18 +43,21 @@ export function dayFlow(x: DayInput): Insight[] {
   const here = isToday ? "今日" : "この日";
   const fc = row.type === "forecast";
 
-  const back: [string, number][] = [];
+  // 短い形は、どの行も「その日の最高気温」と「今日（この日）との差」にそろえる（11/30：昨日は 今日−昨日、明日は 明日−今日 と、
+  // 比べる向きが途中で変わっていた）。文（text）は今までどおり、今日を主語にして言う。
+  const back: [string, number, NonNullable<DayInput["prev"]>, number][] = [];
   const pmax = n(x.prev?.max);
   const wmax = n(x.prevWeek?.max);
-  if (pmax != null) back.push([isToday ? "昨日" : "1日前", diff(max, pmax)]);
-  if (x.prevWeek && wmax != null) back.push([`${isToday ? "先週" : "1週前"}の${weekdayOf(x.prevWeek.date)}曜（${md(x.prevWeek.date)}）`, diff(max, wmax)]);
+  if (x.prev && pmax != null) back.push([isToday ? "昨日" : "1日前", diff(max, pmax), x.prev, pmax]);
+  if (x.prevWeek && wmax != null) back.push([`${isToday ? "先週" : "1週前"}の${weekdayOf(x.prevWeek.date)}曜（${md(x.prevWeek.date)}）`, diff(max, wmax), x.prevWeek, wmax]);
+  const versusHere = (d: number) => `${here}より ${signed(d, P.flow.same)}`.replace("より ほぼ同じ", "とほぼ同じ");
   if (back.length)
     out.push({
       kind: "day.flowBack", section: "back", must: true,
       score: cap(Math.max(...back.map(([, d]) => Math.abs(d))) / P.flow.step),
-      facts: Object.fromEntries(back.map(([, d], i) => [`d${i}`, Math.abs(d)])),
+      facts: Object.fromEntries(back.flatMap(([, d, , v], i) => [[`d${i}`, Math.abs(d)], [`v${i}`, v]])),
       text: `最高気温は、${back.map(([who, d], i) => versus(who, d, i === back.length - 1, P.flow.same)).join("、")}${fc ? "見込み" : ""}。`,
-      rows: back.map(([who, d]) => ({ k: who, v: signed(d, P.flow.same), fc })),
+      rows: back.map(([who, d, r, v]) => ({ k: who, v: `${f1(v)}℃`, d: versusHere(-d), fc: r.type === "forecast" })),
     });
 
   const ahead: [string, NonNullable<DayInput["next"]>, number][] = [];
@@ -68,7 +71,7 @@ export function dayFlow(x: DayInput): Insight[] {
       score: cap(Math.max(...ahead.map(([, , v]) => Math.abs(diff(v, max)))) / P.flow.step),
       facts: Object.fromEntries(ahead.flatMap(([, , v], i) => [[`v${i}`, v], [`d${i}`, Math.abs(diff(v, max))]])),
       text: `${ahead.map(([who, r, v], i) => `${who}は最高気温${shown(r, v)}℃で${versus(here, diff(v, max), i === ahead.length - 1, P.flow.same)}`).join("、")}${ahead.some(([, r]) => r.type === "forecast") ? "見込み" : ""}。`,
-      rows: ahead.map(([who, r, v]) => ({ k: who, v: `${shown(r, v)}℃`, d: `${here}より ${signed(diff(v, max), P.flow.same)}`.replace("より ほぼ同じ", "とほぼ同じ"), fc: r.type === "forecast" })),
+      rows: ahead.map(([who, r, v]) => ({ k: who, v: `${f1(v)}℃`, d: versusHere(diff(v, max)), fc: r.type === "forecast" })),
     });
 
   // 次の日の朝の冷え込み（今日と先の日だけ）。

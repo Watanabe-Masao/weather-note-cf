@@ -204,13 +204,13 @@ describe("文の数字が載っている面（押すと移る先）", () => {
 
 describe("短い形（概要の項目の欄に並べる）", () => {
   const nums = (t: string) => (t.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
-  it("短い形の数字は、どれも文（text）にある数字（文と同じ事実を、同じ数字で言う）", () => {
+  it("短い形の数字は、どれも文（text）か facts にある数字（文と同じ事実から作る）", () => {
     let seen = 0;
     for (let k = 0; k < 28; k++) {
       for (const i of dayInsights(dayIn(addDays("2026-11-02", k)))) {
         if (!i.rows) continue;
         seen++;
-        const inText = new Set(nums(i.text));
+        const inText = new Set([...nums(i.text), ...Object.values(i.facts).filter((v): v is number => typeof v === "number")]);
         for (const r of i.rows) for (const v of nums(`${r.k} ${r.v} ${r.d ?? ""}`)) expect(inText.has(v), `${i.kind}: ${r.k} ${r.v} ${r.d ?? ""} ← ${i.text}`).toBe(true);
       }
     }
@@ -218,7 +218,8 @@ describe("短い形（概要の項目の欄に並べる）", () => {
   });
   it("形：左に相手、右に値、添える一言。「最高」「最低」だけでなく「最高気温」「最低気温」と書く", () => {
     const all = dayInsights(dayIn("2026-11-29"));
-    expect(of(all, "day.flowBack")?.rows).toEqual([{ k: "昨日", v: "−6.3℃", fc: true }, { k: "先週の日曜（11/22）", v: "+2.1℃", fc: true }]);
+    // どの行も「その日の最高気温」と「今日との差」にそろえる（昨日は今日より高かった＝ +6.3℃）
+    expect(of(all, "day.flowBack")?.rows).toEqual([{ k: "昨日", v: "22.3℃", d: "今日より +6.3℃", fc: false }, { k: "先週の日曜（11/22）", v: "13.9℃", d: "今日より −2.1℃", fc: false }]);
     expect(of(all, "day.flowAhead")?.rows?.[1]).toEqual({ k: "来週の日曜（12/6）", v: "23.1℃", d: "今日より +7.1℃", fc: true });
     expect(of(all, "day.nextMorning")?.rows).toEqual([{ k: "明日の朝", v: "4℃まで下がる", own: true, fc: true }]);
     for (const i of all) expect(`${i.text}${(i.rows ?? []).map((r) => r.k + r.v + (r.d ?? "")).join("")}`, i.kind).not.toMatch(/最高(?!気温)|最低(?!気温)/);
