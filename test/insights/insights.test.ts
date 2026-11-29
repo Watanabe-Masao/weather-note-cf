@@ -6,7 +6,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
 import { weatherGroup } from "../../shared/dayWeather";
-import { dayInsights, type DayInput, type Insight, P, pairInsights, type PairInput, pick } from "../../shared/insights";
+import { dayInsights, type DayInput, glance, type Insight, P, pairInsights, type PairInput, pick } from "../../shared/insights";
 import { fitLine } from "../../shared/insights/month";
 import type { WeatherRow } from "../../shared/types";
 import { ROWS, TODAY } from "./realData";
@@ -165,5 +165,30 @@ describe("選び方", () => {
   it("実データの10日と10組で、選ばれる候補と文が変わらない", () => {
     if (process.env.UPDATE_GOLDEN || !existsSync(GOLDEN)) writeFileSync(GOLDEN, JSON.stringify(now, null, 2) + "\n");
     expect(now).toEqual(JSON.parse(readFileSync(GOLDEN, "utf8")));
+  });
+});
+
+describe("ひと目で見る面（その日の要約のカード）の文", () => {
+  it("同じ候補から3文まで：1つ目は概要の先頭と同じ。残りはその日の候補を点数の高い順に", () => {
+    const all = dayInsights(dayIn("2026-11-29"));
+    const p = pick(all, "day");
+    const g = glance(all, null);
+    expect(g).toHaveLength(3);
+    expect(g[0]).toBe(p.lead!.text);
+    const rest = p.sections.flatMap((s) => s.items).sort((a, b) => b.score - a.score);
+    expect(g.slice(1)).toEqual(rest.slice(0, 2).map((i) => i.text));
+    // どの文も、概要に出ている文（カードだけの文を作らない）
+    const shown = new Set([p.lead!.text, ...rest.map((i) => i.text)]);
+    for (const t of g) expect(shown.has(t), t).toBe(true);
+  });
+  it("比較日があれば、2つ目に比べる条件でいちばん大事な1つ（曜日の違いなど）", () => {
+    const g = glance(dayInsights(dayIn("2026-11-29")), pairInsights(pairIn("2026-11-29", "2025-11-29")));
+    expect(g).toHaveLength(3);
+    expect(g[1]).toBe("曜日が違います（対象日は日曜、比較日は土曜）。");
+  });
+  it("台風の文があれば先頭。候補が少なければ、ある分だけ。値が無ければ何も言わない", () => {
+    expect(glance(dayInsights({ ...dayIn("2026-11-29"), typhoon: "台風14号の暴風域に入った。" }), null)[0]).toBe("台風14号の暴風域に入った。");
+    expect(glance(dayInsights({ ...dayIn("2026-11-29"), row: null }), null)).toEqual([]);
+    expect(glance(dayInsights(dayIn("2026-11-29")), null, 1)).toHaveLength(1);
   });
 });

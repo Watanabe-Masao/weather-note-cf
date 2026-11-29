@@ -26,6 +26,10 @@ export function typhoonSentence(typhoon: { number: number; area: "storm" | "gale
   return typhoon.area === "warning" ? `台風${typhoon.number}号の暴風警戒域に入る予報（気象庁）。` : `台風${typhoon.number}号の${typhoon.area === "storm" ? "暴風域" : "強風域"}に入った日。`;
 }
 
+/**
+ * 2026-11-30：画面では使っていない（その日の要約のカードも shared/insights の候補から作るようにした）。
+ * 消すかどうかは渡辺さんの判断待ち（PR のコメント）。台風の文は上の typhoonSentence を使う。
+ */
 export function dayComment({
   row,
   other,
