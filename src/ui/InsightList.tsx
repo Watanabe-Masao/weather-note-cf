@@ -6,6 +6,9 @@ import { type ReactNode, useState } from "react";
 import { type Picked, sectionLabel } from "../../shared/insights";
 import { Button } from "./kit";
 
+/** 数字（と単位・符号）を太く：拾い読みで数字に目が行くように（1日のまとめの欄と同じ）。 */
+const emph = (v: string) => v.split(/([+−]?\d+(?:\.\d+)?(?:〜\d+(?:\.\d+)?)?(?:℃|mm|時間|回|日)|雨なし)/).map((p, n) => (n % 2 ? <b key={n}>{p}</b> : p));
+
 export function InsightList({
   picked,
   today,
@@ -14,6 +17,7 @@ export function InsightList({
   ai = null,
   footer,
   leadOnly = false,
+  compact = false,
   rule: ruleOut,
   onRule,
 }: {
@@ -25,6 +29,8 @@ export function InsightList({
   footer?: ReactNode;
   /** 先頭の1文だけを出す（残りの文は、呼ぶ側が項目の欄に出す：1日のまとめの概要、11/30）。 */
   leadOnly?: boolean;
+  /** 先頭の1文の下を、文ではなく短い形（何が／どうか）で並べる（比較日のまとめ・発表と実績、11/30）。短い形の無い候補は文のまま。 */
+  compact?: boolean;
   /** 「元の文を見る」の状態を呼ぶ側が持つとき（項目の欄の文も一緒に切り替える）。 */
   rule?: boolean;
   onRule?: (rule: boolean) => void;
@@ -33,7 +39,8 @@ export function InsightList({
   const rule = ruleOut ?? ruleIn;
   const setRule = onRule ?? setRuleIn;
   if (!picked.lead && picked.sections.length === 0) return null;
-  const all = [...(picked.lead ? [picked.lead] : []), ...picked.sections.flatMap((s) => s.items)];
+  // 言い回し（AI）が掛かるのは、文で出している所だけ（短い形で出す候補には掛からない）。
+  const all = [...(picked.lead ? [picked.lead] : []), ...(leadOnly ? [] : picked.sections.flatMap((s) => s.items).filter((i) => !(compact && i.rows)))];
   const reworded = !!ai && all.some((i) => ai.has(i.text));
   const say = (text: string) => (reworded && !rule ? (ai!.get(text) ?? text) : text);
   return (
@@ -45,9 +52,22 @@ export function InsightList({
             <div key={s.section} className="insight-section">
               <dt>{sectionLabel(s.section, today)}</dt>
               <dd>
-                {s.items.map((i) => (
-                  <span key={i.kind}>{say(i.text)}</span>
-                ))}
+                {s.items.map((i) =>
+                  compact && i.rows ? (
+                    i.rows.map((r) => (
+                      <span key={`${i.kind}-${r.k}`} className="insight-kv">
+                        <span className="insight-k">{r.k}</span>
+                        <span className="insight-v">
+                          {emph(r.v)}
+                          {r.d && <small>{r.d}</small>}
+                          {r.fc && <small>見込み</small>}
+                        </span>
+                      </span>
+                    ))
+                  ) : (
+                    <span key={i.kind}>{say(i.text)}</span>
+                  ),
+                )}
               </dd>
             </div>
           ))}

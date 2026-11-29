@@ -543,7 +543,7 @@ export function CompareBoard({
           </div>
         </div>
         {/* 比較日のまとめ（README 7.5、2026-11-29）：この比較日が何を教えてくれるか。比較日の表のすぐ下。 */}
-        {compareDate && pairIn && <InsightList picked={pick(pairInsights(pairIn), "pair")} today={false} className="compare-insight" label="比較日のまとめ" ai={pairAi} footer={<SummaryCompare wire={pairWire} />} />}
+        {compareDate && pairIn && <InsightList picked={pick(pairInsights(pairIn), "pair")} today={false} className="compare-insight" label="比較日のまとめ" compact ai={pairAi} footer={<SummaryCompare wire={pairWire} />} />}
       </div>
       )}
 

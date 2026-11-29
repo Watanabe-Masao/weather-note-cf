@@ -75,7 +75,10 @@ export function dayMonth(x: DayInput): Insight[] {
     const pos = Math.abs(off) < P.month.off ? `${here}はその流れに沿った気温` : `${here}はその流れより${f1(Math.abs(off))}℃${off > 0 ? "高い" : "低い"}`;
     out.push({
       kind: "day.trend", section: "month", score: P.month.w * cap(Math.max(1, Math.abs(off) / P.month.off)), facts: { perWeek: Math.abs(perWeek), off: Math.abs(off) },
-      text: `この1か月、最高気温は1週間に約${f1(Math.abs(perWeek))}℃ずつ${perWeek < 0 ? "下がって" : "上がって"}きた。${pos}${fc ? "の見込み" : ""}。`,
+      // 「高いの見込み」にならないように（12/1 の実機）：形容詞で終わる文は「高い見込み」、名詞で終わる文は「気温の見込み」。
+      text: `この1か月、最高気温は1週間に約${f1(Math.abs(perWeek))}℃ずつ${perWeek < 0 ? "下がって" : "上がって"}きた。${pos}${fc ? (Math.abs(off) < P.month.off ? "の見込み" : "見込み") : ""}。`,
+      // 見出しは判断1つ：この日が流れからどれだけ外れているか（流れそのものは気温の面の「この1か月」に）。
+      head: Math.abs(off) < P.month.off ? undefined : `${here}の最高気温は、この1か月の流れより${f1(Math.abs(off))}℃${off > 0 ? "高い" : "低い"}${fc ? "見込み" : ""}。`,
       rows: [
         { k: "最高気温の流れ", v: `1週間に約${f1(Math.abs(perWeek))}℃ずつ${perWeek < 0 ? "下がってきた" : "上がってきた"}` },
         { k: `${here}は`, v: Math.abs(off) < P.month.off ? "その流れどおり" : `流れより ${signed(off)}`, fc },

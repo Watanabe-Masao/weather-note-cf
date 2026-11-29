@@ -6285,3 +6285,8 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* まとめのいちばん上：雨雲レーダーが雨を見込むときの1行（押すと雨雲レーダー）。 */
 .dd-alert.btn { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: var(--tap-min); margin-bottom: var(--space-2); padding: var(--space-2) var(--space-4); text-align: left; white-space: normal; font-size: var(--size-base); border-radius: var(--radius-lg); background: var(--surface-inset); }
 .dd-alert b { color: var(--data-rain); }
+/* 比較日のまとめ・発表と実績の、先頭の1文の下：短い形（左に何が、右にどうか。数字は太字）。1日のまとめの欄と同じ読み方。 */
+.insight-kv { display: grid; grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr); gap: var(--space-3); align-items: baseline; font-size: var(--size-sm); line-height: 1.5; }
+.insight-k { color: var(--ink-secondary); }
+.insight-v { overflow-wrap: anywhere; }
+.insight-v small { margin-left: var(--space-2); color: var(--ink-secondary); font-size: var(--size-xs); }

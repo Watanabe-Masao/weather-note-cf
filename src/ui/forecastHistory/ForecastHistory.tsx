@@ -137,7 +137,7 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
 
   return (
     <div className="fh">
-      <InsightList picked={say} today={when === "today"} className="fh-say" label="発表と実績のまとめ" />
+      <InsightList picked={say} today={when === "today"} className="fh-say" label="発表と実績のまとめ" compact />
       <ChangeList changes={changes} pairs={pairs} onPick={pickByHand} />
       <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} />
       {pointEmpty && <p className="fh-note">この時点の発表を確かめられません（保存している記録に、この時刻までの発表がない）。</p>}

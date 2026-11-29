@@ -43,7 +43,7 @@ describe("予報の変化の要約", () => {
       slot("VPFW50", "2026-11-22T11:00:00+09:00", 2, { pop: [40], max: val(17) }),
       slot("VPFW50", "2026-11-22T17:00:00+09:00", 2, { pop: [40], max: val(15) }),
     ]);
-    expect(c.map((x) => [x.when, x.what, x.detail])).toEqual([["2日前17時の発表で", "最高の予報が下がった", "17 → 15℃ ▼2"]]);
+    expect(c.map((x) => [x.when, x.what, x.detail])).toEqual([["2日前17時の発表で", "最高気温の予報が下がった", "17 → 15℃ ▼2"]]);
   });
 
   it("間の発表が欠けていたら時刻を断定しない", () => {
@@ -71,7 +71,7 @@ describe("予報の変化の要約", () => {
       slot("VPFD51", "2026-11-23T11:00:00+09:00", 1, { pop: [10, 20, 20, 10], name: "くもり一時雨" }),
       slot("VPFD51", "2026-11-23T17:00:00+09:00", 1, { pop: [10, 20, 50, 10], name: "くもり一時雨" }),
     ]);
-    expect(c.map((x) => x.what)).toEqual(["降水確率が上がった", "雨の予報に変わった", "最高の予報が下がった"]);
+    expect(c.map((x) => x.what)).toEqual(["降水確率が上がった", "雨の予報に変わった", "最高気温の予報が下がった"]);
     expect(headlineChange(c)?.what).toBe("雨の予報に変わった");
     expect(headlineChange([])).toBeNull();
   });
