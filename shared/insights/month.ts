@@ -2,7 +2,7 @@
 import { addDays } from "../dates";
 import { P } from "./params";
 import type { DayInput, Insight } from "./types";
-import { cap, diff, f1, n, ord, shown } from "./words";
+import { cap, diff, f1, n, ord, shown, signed } from "./words";
 
 /** 最小二乗の直線：1日あたりの傾き・当てはまり（R²）・次の点（m 番目）の値。 */
 export function fitLine(ys: number[]): { slope: number; r2: number; next: number; mean: number } {
@@ -37,7 +37,7 @@ export function dayMonth(x: DayInput): Insight[] {
   const span = `前後1か月（${before.length + after.length + 1}日分${anyFc ? "、先は7日先の予報まで" : ""}）`;
 
   // 位置：最高・最低が、低いほう／高いほうから何番目か。
-  for (const [name, key] of [["最高", "max"], ["最低", "min"]] as const) {
+  for (const [name, key] of [["最高気温", "max"], ["最低気温", "min"]] as const) {
     const v = n(row[key]);
     if (v == null) continue;
     const all = [...before, ...after].map((r) => n(r[key])).filter((q): q is number => q != null);
@@ -48,6 +48,7 @@ export function dayMonth(x: DayInput): Insight[] {
       out.push({
         kind: `day.monthRank.${key}`, section: "month", score: P.month.w * (1 + (P.month.rank - k) * 0.4), facts: { [key]: v, rank: k, days: all.length + 1 },
         text: `${name}${shown(row, v)}℃は、${span}で${ord(k)}${low <= high ? "低い" : "高い"}${fc ? "見込み" : ""}。`,
+        rows: [{ k: `${name} ${shown(row, v)}℃`, v: `${ord(k)}${low <= high ? "低い" : "高い"}`, d: span, fc }],
       });
   }
   // 変化の大きさ：前の日からの下がり幅・上がり幅が、前の30日の中で何番目か。
@@ -62,6 +63,7 @@ export function dayMonth(x: DayInput): Insight[] {
         out.push({
           kind: "day.monthStep", section: "month", score: P.month.w * (1 + (P.month.rank - k) * 0.4), facts: { step: Math.abs(d), rank: k },
           text: `1日前からの${d < 0 ? "下がり幅" : "上がり幅"}（${f1(Math.abs(d))}℃）は、この1か月で${ord(k)}大きい${fc ? "見込み" : ""}。`,
+          rows: [{ k: `1日前からの${d < 0 ? "下がり幅" : "上がり幅"}`, v: `${f1(Math.abs(d))}℃`, d: `この1か月で${ord(k)}大きい`, fc }],
         });
     }
   }
@@ -73,10 +75,14 @@ export function dayMonth(x: DayInput): Insight[] {
     const pos = Math.abs(off) < P.month.off ? `${here}はその流れに沿った気温` : `${here}はその流れより${f1(Math.abs(off))}℃${off > 0 ? "高い" : "低い"}`;
     out.push({
       kind: "day.trend", section: "month", score: P.month.w * cap(Math.max(1, Math.abs(off) / P.month.off)), facts: { perWeek: Math.abs(perWeek), off: Math.abs(off) },
-      text: `この1か月、最高は1週間に約${f1(Math.abs(perWeek))}℃ずつ${perWeek < 0 ? "下がって" : "上がって"}きた。${pos}${fc ? "の見込み" : ""}。`,
+      text: `この1か月、最高気温は1週間に約${f1(Math.abs(perWeek))}℃ずつ${perWeek < 0 ? "下がって" : "上がって"}きた。${pos}${fc ? "の見込み" : ""}。`,
+      rows: [
+        { k: "最高気温の流れ", v: `1週間に約${f1(Math.abs(perWeek))}℃ずつ${perWeek < 0 ? "下がってきた" : "上がってきた"}` },
+        { k: `${here}は`, v: Math.abs(off) < P.month.off ? "その流れどおり" : `流れより ${signed(off)}`, fc },
+      ],
     });
   } else {
-    out.push({ kind: "day.trend", section: "month", score: 0.6, facts: { mean: +line.mean.toFixed(1) }, text: `この1か月の最高は、上がり下がりはあるが流れははっきりしない（平均${f1(line.mean)}℃）。` });
+    out.push({ kind: "day.trend", section: "month", score: 0.6, facts: { mean: +line.mean.toFixed(1) }, text: `この1か月の最高気温は、上がり下がりはあるが流れははっきりしない（平均${f1(line.mean)}℃）。`, rows: [{ k: "最高気温の流れ", v: "はっきりしない", d: `平均${f1(line.mean)}℃` }] });
   }
   // この先：先の7日の最高の平均を、手前の7日と比べる（今日と先の日だけ）。
   const a7 = after.slice(0, 7);
@@ -87,7 +93,8 @@ export function dayMonth(x: DayInput): Insight[] {
     const d = +(ma - mb).toFixed(1);
     out.push({
       kind: "day.trendAhead", section: "ahead", score: P.month.w * cap(Math.max(0.6, Math.abs(d) / 3)), facts: { meanAhead: +ma.toFixed(1), d: Math.abs(d), days: a7.length },
-      text: `この先${a7.length}日の最高は平均${f1(ma)}℃の見込みで、手前の7日${Math.abs(d) < 1 ? "とほぼ同じ" : `より${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}。`,
+      text: `この先${a7.length}日の最高気温は平均${f1(ma)}℃の見込みで、手前の7日${Math.abs(d) < 1 ? "とほぼ同じ" : `より${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}。`,
+      rows: [{ k: `この先${a7.length}日の平均`, v: `${f1(ma)}℃`, d: `手前の7日${Math.abs(d) < 1 ? "とほぼ同じ" : `より ${signed(d)}`}`, fc: true }],
     });
   }
   return out;

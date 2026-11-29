@@ -3,7 +3,7 @@ import { weekdayOf } from "../holidays";
 import { STORM, stormLevel } from "../storm";
 import { P } from "./params";
 import type { DayInput, Insight } from "./types";
-import { cap, diff, f1, md, n, shown, versus } from "./words";
+import { cap, diff, f1, md, n, shown, signed, versus } from "./words";
 
 export function dayOwn(x: DayInput): Insight[] {
   const out: Insight[] = [];
@@ -29,7 +29,7 @@ export function dayOwn(x: DayInput): Insight[] {
     out.push({ kind: "day.wind", section: "day", must: true, score: P.wind.w, facts: gust != null ? { gust } : {}, text: `${STORM[level].label}${gust != null ? `（最大瞬間${f1(gust)}m/s）` : ""}${fc ? "の見込み" : ""}。` });
   }
   if (max != null && min != null && max - min >= P.diurnal.at)
-    out.push({ kind: "day.diurnal", section: "day", score: P.diurnal.w * cap((max - min) / P.diurnal.at), facts: { range: +(max - min).toFixed(1) }, text: `朝晩と日中の差が${f1(max - min)}℃と大きめ。` });
+    out.push({ kind: "day.diurnal", section: "day", score: P.diurnal.w * cap((max - min) / P.diurnal.at), facts: { range: +(max - min).toFixed(1) }, text: `朝晩と日中の差が${f1(max - min)}℃と大きめ。`, rows: [{ k: "朝晩と日中の差", v: `${f1(max - min)}℃`, d: "大きめ", own: true, fc }] });
   return out;
 }
 
@@ -53,7 +53,8 @@ export function dayFlow(x: DayInput): Insight[] {
       kind: "day.flowBack", section: "back", must: true,
       score: cap(Math.max(...back.map(([, d]) => Math.abs(d))) / P.flow.step),
       facts: Object.fromEntries(back.map(([, d], i) => [`d${i}`, Math.abs(d)])),
-      text: `最高は、${back.map(([who, d], i) => versus(who, d, i === back.length - 1, P.flow.same)).join("、")}${fc ? "見込み" : ""}。`,
+      text: `最高気温は、${back.map(([who, d], i) => versus(who, d, i === back.length - 1, P.flow.same)).join("、")}${fc ? "見込み" : ""}。`,
+      rows: back.map(([who, d]) => ({ k: who, v: signed(d, P.flow.same), fc })),
     });
 
   const ahead: [string, NonNullable<DayInput["next"]>, number][] = [];
@@ -66,7 +67,8 @@ export function dayFlow(x: DayInput): Insight[] {
       kind: "day.flowAhead", section: "ahead", must: true,
       score: cap(Math.max(...ahead.map(([, , v]) => Math.abs(diff(v, max)))) / P.flow.step),
       facts: Object.fromEntries(ahead.flatMap(([, , v], i) => [[`v${i}`, v], [`d${i}`, Math.abs(diff(v, max))]])),
-      text: `${ahead.map(([who, r, v], i) => `${who}は最高${shown(r, v)}℃で${versus(here, diff(v, max), i === ahead.length - 1, P.flow.same)}`).join("、")}${ahead.some(([, r]) => r.type === "forecast") ? "見込み" : ""}。`,
+      text: `${ahead.map(([who, r, v], i) => `${who}は最高気温${shown(r, v)}℃で${versus(here, diff(v, max), i === ahead.length - 1, P.flow.same)}`).join("、")}${ahead.some(([, r]) => r.type === "forecast") ? "見込み" : ""}。`,
+      rows: ahead.map(([who, r, v]) => ({ k: who, v: `${shown(r, v)}℃`, d: `${here}より ${signed(diff(v, max), P.flow.same)}`.replace("より ほぼ同じ", "とほぼ同じ"), fc: r.type === "forecast" })),
     });
 
   // 次の日の朝の冷え込み（今日と先の日だけ）。
@@ -78,6 +80,7 @@ export function dayFlow(x: DayInput): Insight[] {
       score: P.nextMorning.w * cap(Math.max(1, (min - nmin) / P.nextMorning.drop)),
       facts: { nextMin: nmin },
       text: `${isToday ? "明日" : "1日後"}の朝は${shown(x.next, nmin)}℃まで下がる${x.next.type === "forecast" ? "見込み" : ""}。`,
+      rows: [{ k: `${isToday ? "明日" : "1日後"}の朝`, v: `${shown(x.next, nmin)}℃まで下がる`, own: true, fc: x.next.type === "forecast" }],
     });
   return out;
 }

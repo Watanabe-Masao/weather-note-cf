@@ -27,7 +27,7 @@ import { SENSATIONS, EXPOSURES } from "../beta/reports";
 import { useReports } from "../beta/useReports";
 import { typhoonSentence } from "../data/dayComment";
 import { dayInputOf, insightDates } from "../data/insightInput";
-import { dayInsights, pick, sectionLabel, type Where, whereOf } from "../../shared/insights";
+import { type Brief, dayInsights, type Insight, pick, type Where, whereOf } from "../../shared/insights";
 import { InsightList } from "./InsightList";
 import { SummaryCompare } from "./SummaryCompare";
 import { useSummaryAi } from "../data/summaryAi";
@@ -157,12 +157,27 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const [ruleShown, setRuleShown] = useState(false);
   const sayOf = (text: string) => (sayAi && !ruleShown ? (sayAi.get(text) ?? text) : text);
   const ROW_OF: Record<string, Where> = { 気温: "temp", 雨: "rain", 風: "wind" };
-  const rowMore = (label: string) =>
-    ROW_OF[label]
-      ? picked.sections
-          .map((sec) => ({ head: sec.section === "day" ? null : sectionLabel(sec.section, date === today), items: sec.items.filter((i) => whereOf(i.kind) === ROW_OF[label]) }))
-          .filter((g) => g.items.length > 0)
-      : [];
+  // 欄の中は、文ではなく短い形（何と比べて／どうか）で並べる（11/30 渡辺さん「だらだら文書でのっぺり」）。
+  // 気温の欄：最高気温の比べ（昨日・先週・明日・来週・この先の平均）／この1か月／その日だけの話（朝晩の差・明日の朝）。
+  // 短い形の無い文（雨・強風）は、文のまま（言い回しの AI もここには掛かる）。
+  const rowMore = (label: string): { head: string | null; rows: Brief[]; inline: boolean }[] => {
+    const where = ROW_OF[label];
+    if (!where) return [];
+    const items = picked.sections.flatMap((sec) => sec.items.filter((i) => whereOf(i.kind) === where).map((i) => ({ i, sec: sec.section })));
+    const rowsOf = (i: Insight): Brief[] => i.rows ?? [{ k: "", v: sayOf(i.text) }];
+    const cmp = items.filter((x) => x.sec === "back" || x.sec === "ahead").flatMap((x) => rowsOf(x.i)).filter((r) => !r.own);
+    const month = items.filter((x) => x.sec === "month").flatMap((x) => rowsOf(x.i)).filter((r) => !r.own);
+    const own = [...items.flatMap((x) => rowsOf(x.i)).filter((r) => r.own), ...items.filter((x) => x.sec === "day" || x.sec === "other").flatMap((x) => rowsOf(x.i)).filter((r) => !r.own)];
+    // 予報の値を含む組は、見出しに1度だけ「見込み」と添える（行ごとには付けない）。見出しの無い組は、行に小さく。
+    const mark = (head: string, rows: Brief[]) => (rows.some((r) => r.fc) ? `${head}（見込み）` : head);
+    return [
+      { head: where === "temp" ? mark("最高気温の比べ", cmp) : null, rows: cmp, inline: where !== "temp" },
+      { head: mark("この1か月", month), rows: month, inline: false },
+      { head: null, rows: own, inline: true },
+    ].filter((g) => g.rows.length > 0);
+  };
+  /** 数字（と単位・符号）を太く：拾い読みで数字に目が行くように。 */
+  const emph = (v: string) => v.split(/([+−]?\d+(?:\.\d+)?(?:℃|mm|m\/s|時間|番目に?)|いちばん)/).map((p, n) => (n % 2 ? <b key={n}>{p}</b> : p));
   const [wasSummary, setWasSummary] = useState(summary);
   if (wasSummary !== summary) {
     setWasSummary(summary);
@@ -302,19 +317,30 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           <div className="dd-sum" role="list" aria-label="項目ごとのまとめ">
             {lines.map((l) => (
               <div key={l.label} className="dd-sum-row" role="listitem">
-                <Button kind="quiet" className="dd-sum-line" onClick={() => (l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))} aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.items.map((i) => sayOf(i.text)))].join(" ")}。押すと${l.label}の画面`}>
+                <Button kind="quiet" className="dd-sum-line" onClick={() => (l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))} aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.rows.map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? "の見込み" : ""}`.trim()))].join("、")}。押すと${l.label}の画面`}>
                   <span className="dd-sum-label">{l.label}</span>
                   <span className="dd-sum-body">
                     <span className="dd-sum-text">{l.text}</span>
                     {/* その項目の気づきの文（11/30 渡辺さん「気温のことを喋ってるなら気温の欄に」）。先頭の1文に出した物は繰り返さない。 */}
-                    {rowMore(l.label).map((g) => (
-                      <span key={g.head ?? "day"} className="dd-sum-more">
+                    {rowMore(l.label).map((g, gi) => (
+                      <span key={gi} className="dd-sum-more">
                         {g.head && <small className="dd-sum-head">{g.head}</small>}
-                        {g.items.map((i) => (
-                          <span key={i.kind} className="dd-sum-say">
-                            {sayOf(i.text)}
-                          </span>
-                        ))}
+                        {g.rows.map((r) =>
+                          r.k ? (
+                            <span key={r.k} className="dd-sum-kv">
+                              <span className="dd-sum-k">{r.k}</span>
+                              <span className="dd-sum-v">
+                                {emph(r.v)}
+                                {r.d && <small className="dd-sum-d">{r.d}</small>}
+                                {r.fc && g.inline && <small className="dd-sum-fc">見込み</small>}
+                              </span>
+                            </span>
+                          ) : (
+                            <span key={r.v} className="dd-sum-say">
+                              {r.v}
+                            </span>
+                          ),
+                        )}
                       </span>
                     ))}
                   </span>

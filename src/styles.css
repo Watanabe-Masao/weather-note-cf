@@ -6260,3 +6260,13 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dd-sum-line.btn:has(.dd-sum-more) { align-items: start; }
 .dd-sum-line.btn:has(.dd-sum-more) > .dd-sum-label { padding-top: var(--space-1); }
 .dd-sum-line.btn:has(.dd-sum-more) > svg { align-self: center; }
+/* 欄の中の短い形（11/30）：左に「何と比べて」、右に「どうか」。数字は太く。文のかたまりにしない。 */
+.dd-sum-kv { display: grid; grid-template-columns: minmax(0, 8em) minmax(0, 1fr); gap: var(--space-3); align-items: baseline; font-size: var(--size-sm); line-height: 1.5; }
+.dd-sum-k { color: var(--ink-secondary); }
+.dd-sum-v { color: var(--ink-primary); }
+/* ボタンの中（.btn は折り返さない）なので、ここで折り返しを戻す。広い字でも欄からはみ出さないように。 */
+.dd-sum-k, .dd-sum-v, .dd-sum-head { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.dd-sum-d { margin-left: var(--space-2); color: var(--ink-secondary); font-size: var(--size-xs); }
+.dd-sum-body { white-space: normal; }
+.dd-sum-v b { font-weight: var(--weight-bold); }
+.dd-sum-fc { margin-left: var(--space-2); color: var(--ink-tertiary); font-size: var(--size-xs); white-space: nowrap; }

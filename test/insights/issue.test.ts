@@ -9,35 +9,35 @@ const of = (x: IssueInput, kind: string) => issueInsights(x).find((i) => i.kind 
 
 describe("発表と実績の結論の文", () => {
   it("過ぎた日：選んだ発表は当たったか（1℃ 未満は「ほぼ予報どおり」。府県の実績は日中・朝）", () => {
-    expect(of(base, "issue.hit")).toBe("前日17時の発表は最高15℃・最低6℃、実績（日中・朝）は最高15.2℃・最低5.1℃。最高も最低もほぼ予報どおり。");
-    expect(of({ ...base, actual: { max: 17.4, min: 4.5 } }, "issue.hit")).toBe("前日17時の発表は最高15℃・最低6℃、実績（日中・朝）は最高17.4℃・最低4.5℃。最高は予報より2.4℃高かった、最低は予報より1.5℃低かった。");
+    expect(of(base, "issue.hit")).toBe("前日17時の発表は最高気温15℃・最低気温6℃、実績（日中・朝）は最高気温15.2℃・最低気温5.1℃。最高気温も最低気温もほぼ予報どおり。");
+    expect(of({ ...base, actual: { max: 17.4, min: 4.5 } }, "issue.hit")).toBe("前日17時の発表は最高気温15℃・最低気温6℃、実績（日中・朝）は最高気温17.4℃・最低気温4.5℃。最高気温は予報より2.4℃高かった、最低気温は予報より1.5℃低かった。");
     // 週間の発表を選んだとき：実績は1日の値（「日中・朝」と書かない）
-    expect(of({ ...base, focus: SLOTS[0], actual: { max: 15.4, min: 5.1 } }, "issue.hit")).toBe("7日前11時の発表は最高18℃・最低7℃、実績は最高15.4℃・最低5.1℃。最高は予報より2.6℃低かった、最低は予報より1.9℃低かった。");
+    expect(of({ ...base, focus: SLOTS[0], actual: { max: 15.4, min: 5.1 } }, "issue.hit")).toBe("7日前11時の発表は最高気温18℃・最低気温7℃、実績は最高気温15.4℃・最低気温5.1℃。最高気温は予報より2.6℃低かった、最低気温は予報より1.9℃低かった。");
   });
-  it("値が片方しか無ければ、ある方だけ言う。どちらも無ければ言わない（当日の夕方の発表に最高は無い）", () => {
-    expect(of({ ...base, focus: s("当日17時", null, 6), actual: { max: 15.2, min: 5.1 } }, "issue.hit")).toBe("当日17時の発表は最低6℃、実績（日中・朝）は最低5.1℃。最低はほぼ予報どおり。");
+  it("値が片方しか無ければ、ある方だけ言う。どちらも無ければ言わない（当日の夕方の発表に最高気温は無い）", () => {
+    expect(of({ ...base, focus: s("当日17時", null, 6), actual: { max: 15.2, min: 5.1 } }, "issue.hit")).toBe("当日17時の発表は最低気温6℃、実績（日中・朝）は最低気温5.1℃。最低気温はほぼ予報どおり。");
     expect(of({ ...base, focus: s("当日17時", null, null) }, "issue.hit")).toBeUndefined();
     expect(of({ ...base, actual: { max: null, min: null } }, "issue.hit")).toBeUndefined();
     expect(of({ ...base, focus: null }, "issue.hit")).toBeUndefined();
   });
   it("過ぎた日：実績にいちばん近かった発表（同じ近さなら新しい発表。種類ごとの実績で比べる。3つより少なければ言わない）", () => {
-    expect(of(base, "issue.closest")).toBe("最高の実績（15.2℃）にいちばん近かったのは、前日17時の発表（15℃）。");
+    expect(of(base, "issue.closest")).toBe("最高気温の実績（15.2℃）にいちばん近かったのは、前日17時の発表（15℃）。");
     expect(of({ ...base, slots: [s("2日前17時", 15, 6), s("前日11時", 16, 6), s("前日17時", 15, 6)] }, "issue.closest")).toContain("前日17時の発表（15℃）");
-    expect(of({ ...base, actualMaxOf: { VPFD51: 15.2, VPFW50: 17.1 } }, "issue.closest")).toBe("最高の実績（17.1℃）にいちばん近かったのは、3日前17時の発表（17℃）。");
+    expect(of({ ...base, actualMaxOf: { VPFD51: 15.2, VPFW50: 17.1 } }, "issue.closest")).toBe("最高気温の実績（17.1℃）にいちばん近かったのは、3日前17時の発表（17℃）。");
     expect(of({ ...base, slots: SLOTS.slice(2) }, "issue.closest")).toBeUndefined();
     expect(of({ ...base, when: "ahead" }, "issue.closest")).toBeUndefined();
   });
   it("今日：ここまでの実績と選んだ発表。15時より前は言わない", () => {
     const today: IssueInput = { ...base, when: "today", actual: null, actualMaxOf: {}, focus: s("当日5時", 16, 6), soFar: { upTo: 20, max: 15.2 } };
-    expect(of(today, "issue.soFar")).toBe("20時までの実績は最高15.2℃。当日5時の発表（16℃）とほぼ同じ。");
-    expect(of({ ...today, soFar: { upTo: 20, max: 14.0 } }, "issue.soFar")).toBe("20時までの実績は最高14.0℃。当日5時の発表（16℃）より2.0℃低い。");
+    expect(of(today, "issue.soFar")).toBe("20時までの実績は最高気温15.2℃。当日5時の発表（16℃）とほぼ同じ。");
+    expect(of({ ...today, soFar: { upTo: 20, max: 14.0 } }, "issue.soFar")).toBe("20時までの実績は最高気温14.0℃。当日5時の発表（16℃）より2.0℃低い。");
     expect(of({ ...today, soFar: { upTo: 11, max: 12 } }, "issue.soFar")).toBeUndefined();
     expect(of(today, "issue.hit")).toBeUndefined();
   });
   it("予報がどう動いてきたか：先の日は「動いている」、過ぎた日は「動いた」。変わらなければ「のまま」", () => {
-    expect(of({ ...base, when: "ahead" }, "issue.range")).toBe("最高の予報は、7日前11時の発表の18℃から前日17時の発表の15℃まで、15〜18℃の間で動いている。");
-    expect(of(base, "issue.range")).toBe("最高の予報は、7日前11時の発表の18℃から前日17時の発表の15℃まで、15〜18℃の間で動いた。");
-    expect(of({ ...base, when: "ahead", slots: [s("2日前11時", 16, 6), s("前日11時", 16, 6)] }, "issue.range")).toBe("最高の予報は、2日前11時の発表から16℃のまま。");
+    expect(of({ ...base, when: "ahead" }, "issue.range")).toBe("最高気温の予報は、7日前11時の発表の18℃から前日17時の発表の15℃まで、15〜18℃の間で動いている。");
+    expect(of(base, "issue.range")).toBe("最高気温の予報は、7日前11時の発表の18℃から前日17時の発表の15℃まで、15〜18℃の間で動いた。");
+    expect(of({ ...base, when: "ahead", slots: [s("2日前11時", 16, 6), s("前日11時", 16, 6)] }, "issue.range")).toBe("最高気温の予報は、2日前11時の発表から16℃のまま。");
     expect(of({ ...base, slots: [SLOTS[3]] }, "issue.range")).toBeUndefined();
   });
   it("変わった回数：比べる材料が無いとき・1度も変わっていないときは言わない", () => {
