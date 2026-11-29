@@ -233,6 +233,7 @@ uniform float msScale;
 uniform float aureole;
 uniform float msFit;
 uniform vec3 msCoef[12];
+uniform vec3 msTaMax;
 layout(location = 0) out vec4 radiance;
 layout(location = 1) out vec4 transmittanceOut;
 vec3 multi(float r, float muS) {
@@ -269,14 +270,16 @@ void main() {
   // Hillaire の多重散乱の近似（向きによらない）が、太陽のまわりと低い空で足りず、かすみの天頂では多すぎる分を直す。
   vec3 msK = vec3(1.0);
   if (msFit > 0.0) {
-    vec3 ta = mieExtinction * mieH;
+    // 式を作った範囲の外へ広げない（11/29 外部レビュー：深い薄明で −12° 28 倍・−18° 約 980 倍に外挿していた）。
+    // 粒子の光学的厚さは AOD 0.3 相当まで、薄明の深さは −6.8° まで（それより深い薄明は −6.8° の倍率のまま。確かめていない）。
+    vec3 ta = min(mieExtinction * mieH, msTaMax);
     float th = degrees(acos(clamp(cosT, -1.0, 1.0)));
     float sa = clamp(d.z, 0.0, 1.0);
     float low = 1.0 - sa;
     // 係数は色（波長）ごと（msCoef[i] の x・y・z が R・G・B の枠の波長）
     vec3 lnk = msCoef[0] + msCoef[1] * ta * exp(-th / 15.0) + msCoef[2] * ta * exp(-th / 50.0) + msCoef[3] * exp(-th / 15.0) + msCoef[4] * low
       + msCoef[5] * ta * low + msCoef[6] * ta * sa + msCoef[7] * ta;
-    float tw = max(0.0, -degrees(asin(clamp(dot(sunDir, normalize(camera)), -1.0, 1.0)))) / 6.8;
+    float tw = clamp(-degrees(asin(clamp(dot(sunDir, normalize(camera)), -1.0, 1.0))) / 6.8, 0.0, 1.0);
     lnk += msCoef[8] * tw + msCoef[9] * tw * low + msCoef[10] * tw * ta + msCoef[11] * tw * tw;
     msK = exp(lnk);
   }
@@ -420,6 +423,7 @@ export class HillaireSky {
     gl.uniform1f(gl.getUniformLocation(p, "aureole"), this.P.aureole);
     gl.uniform1f(gl.getUniformLocation(p, "msFit"), this.P.msFit);
     gl.uniform3fv(gl.getUniformLocation(p, "msCoef"), msCoefFor(this.P.msLambdas));
+    gl.uniform3fv(gl.getUniformLocation(p, "msTaMax"), this.P.msLambdas.map((l) => 0.3 * Math.pow(l / 550, -1.3)));
     const vt = gl.createTexture();
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_2D, vt);

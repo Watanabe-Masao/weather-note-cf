@@ -37,7 +37,10 @@ def make(aod, H):
         r = np.linalg.norm(p, axis=1); mu = np.clip((p @ s) / r, -1, 1)
         fi = np.sqrt(np.clip((r - R0) / (RT - R0), 0, 1)) * (NR - 1); fj = (mu + 1) / 2 * (NM - 1)
         i0 = np.clip(fi.astype(int), 0, NR - 2); j0 = np.clip(fj.astype(int), 0, NM - 2); a = fi - i0; b = fj - j0
-        return (T[i0, j0] * (1 - a) * (1 - b) + T[i0 + 1, j0] * a * (1 - b) + T[i0, j0 + 1] * (1 - a) * b + T[i0 + 1, j0 + 1] * a * b)
+        Ti = (T[i0, j0] * (1 - a) * (1 - b) + T[i0 + 1, j0] * a * (1 - b) + T[i0, j0 + 1] * (1 - a) * b + T[i0 + 1, j0 + 1] * a * b)
+        # 地球の影（11/29 外部レビュー）：表の補間が日なたと影の境をまたぐと、影の中に光が漏れる。太陽への光線が地球に当たるなら 0 にする。
+        horizon = -np.sqrt(np.clip(1 - (R0 / r) ** 2, 0, 1))
+        return np.where(mu < horizon, 0.0, Ti)
     return comps, smax, Tsun
 
 def cs(g, mu):
