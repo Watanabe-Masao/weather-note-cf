@@ -301,6 +301,23 @@ k は設定の「日差しの強さ」で、控えめ 0.12／標準 0.20／強�
 - 1か月の候補に要る日は、見ている日の後から取りに行きます（`store.prefetch`）。届くまでは、その候補が出ないだけです。
 - テストは `test/insights/`。高知の実データ（2026年10〜11月、2025年11月）で、候補ごとの文と、10日・10組で選ばれる候補を固定しています（`pick-golden.json`。`params.ts` を変えたら `UPDATE_GOLDEN=1` で書き直し、理由を PR に書く）。
 
+### 7.6 まとめの文の言い回し（Workers AI、β）
+
+7.5 のルールの文を、AI が自然な言い回しに整えます。**中身（数字・向き・比べる相手・予報か実績か）はルールの文が決め、AI は変えられません。** ログインした人が、設定で「AI（β）」を選んだときだけ使います（最初は「ルール」）。
+
+| 段 | すること | 場所 |
+| --- | --- | --- |
+| 1. 送る | 端末は**数字だけ**を送る（日付・実績か予報か・最高・最低・雨・日照・風）。文は送らない。台風の日は頼まない | `shared/insights/wire.ts`、`src/data/summaryAi.ts` |
+| 2. 作り直す | Worker が形と範囲を確かめ（外れたら 400）、7.5 と同じコードでルールの文を作り直す。第三者が AI を好きな文で動かす道を作らない | `worker/src/summaryText.ts` |
+| 3. 保存を見る | 同じ文の言い回しが保存してあれば、それを返す（AI は呼ばない）。鍵は `sha256(指示の版・モデル名・ルールの文)`。数字そのものや、だれが見たかは残さない | D1 `summary_texts`（最後に使ってから30日） |
+| 4. 言い換える | 無ければ Workers AI に、番号つきで1行に1文ずつ言い換えさせる | `SUMMARY_MODEL`（モデル名はこの1か所） |
+| 5. 検査する | 1文ずつ、ルールの文と見比べる：数字（日付も、全角も読む）・向き（高い／低い…）・比べる相手（昨日／明日…）・話題（無い雨や風を足していないか）・予報と実績の言い方・助言や感想・文の数。通った文だけを使い、通らない文はルールの文のまま | `shared/insights/verify.ts`（Worker と端末の両方で） |
+| 6. 出す | 言い回しの文には「AI」の印。「元の文を見る」でルールの文に戻せる。**見ている途中で文を差し替えない**：保存してあった言い回しはそのまま出し、いま作った言い回しは次に開いたときから | `src/ui/InsightList.tsx` |
+
+- **量の上限**：1日 5,000 ニューロン（無料の枠 10,000 の半分。日の区切りは UTC＝枠が戻る時刻）。使った量は、返ってきたトークン数に料金の表の値を掛けて `summary_ai_log` に残す。達したら、その日は AI を呼ばない（保存済みの言い回しは出る）。8割で毎時の見張りに注意が出る（`/api/health` の `room.summaryAi`、手順 R-09）。
+- **モデル**：`SUMMARY_MODEL` が `null` のあいだは言い回しを作らない。採用・変更は渡辺さんの OK のあと。候補は `SUMMARY_CANDIDATES` の4つで、管理者は1日のまとめ・比較日のまとめの下の「言い回しを比べる（管理者）」から、いま見ている文を4つに通して見比べられる。
+- **設定**：`wrangler.jsonc` の `"ai": { "binding": "AI" }`。
+
 ## 8. β版：肌感の中心とちょうどよい範囲
 
 数式・単位・成立条件・欠損の扱い・検証の状態の**正本**は [research/comfort-model/mathematical-contract.md](research/comfort-model/mathematical-contract.md)（MATH-01〜08 と決定の記録）です。この章はその要約です。
@@ -694,6 +711,9 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `GET /api/sun?station=47893&date=2026-11-10` | 日の出・日の入り（今日＋15日まで） |
 | `GET /api/forecast-history?station=47893&date=2026-11-18` | 予報の履歴：その日を予報した発表（8日前〜その日）と値・取得の記録（D1 の行のまま）。表にない地点は `supported: false`。エッジに10分 |
 | `GET /api/rain-asof?station=47893&date=2026-11-28&cutoff=2026-11-27T05:00:00.000Z` | 雨の量（参考）の予報：対象日の1〜24時の雨の予報（mm）を、締め切り `cutoff`（選んだ発表・時点の時刻。無ければ前日14時）までに受け取った値で（`skyAsOfDay`）。`cutoff` は対象日の8日前から対象日の終わりまでの、過ぎた時刻だけ。今日まで。表にない地点は `supported: false`。締め切りを過ぎた答えは変わらないので、エッジに1日 |
+| `GET /api/me/summary-text`（ログイン） | まとめの文の言い回し（AI、β）が使えるか：`{ enabled, model }`。モデルを決めるまでは `enabled: false` |
+| `POST /api/me/summary-text`（ログイン） | まとめの文の言い回し（7.6）。送るのは数字だけ（`shared/insights/wire.ts`）。返すのは `{ lines: [{ rule, text }] \| null, model, cached, reason }`。保存があればそれを返し、無ければ Workers AI に言い換えさせて、1文ずつ検査を通った文だけを保存して返す。作れないときは `lines: null` と理由（`off` モデル未定・`cap` 1日の上限・`ai` 失敗・`rejected` 1文も通らず・`empty`） |
+| `POST /api/admin/summary-compare`（管理者） | 同じ文を候補のモデルすべてに通して並べる（モデルを決めるための見比べ）。保存はしない。使った量は数える |
 | `GET /api/wxchart-forecast` | 予想天気図（最新の24・48時間後）。エッジに30分 |
 | `GET /api/typhoon` | 近づいている台風（気象庁の台風情報）。エッジに30分 |
 | `GET /api/typhoon-recent?from=YYYY-MM-DD` ・ `GET /api/typhoon-telegrams?number=yyNN` | 保存した台風の電文から：その日からの台風／1つの台風の当時の発表 |
@@ -733,6 +753,7 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `src/data/` | データ層：`store.ts`（4つのルール）、`plan.ts`（取る順番）、`queue.ts`（通信の待ち行列）、`authority.ts`（正本管理）、`db.ts`（IndexedDB）、`fetchJson.ts`（API の呼び出しとエラーの文言） |
 | `src/ui/` | 画面の部品。共通の部品は `kit.tsx` |
 | `src/design/` | デザインの値（色・大きさ・動き）と数値の書き方 |
+| `worker/src/summaryText.ts` | まとめの文の言い回し（Workers AI、β、7.6）：数字からルールの文を作り直す・保存・呼び出し・検査・1日の上限・見比べ。送る物は `shared/insights/wire.ts`、検査は `shared/insights/verify.ts`、端末は `src/data/summaryAi.ts` |
 | `shared/insights/` | まとめの文の気づきの候補（7.5）：`day.ts`・`month.ts`・`pair.ts`（候補）、`params.ts`（出す条件と重み）、`pick.ts`（選び方と区切り）。画面は `src/ui/InsightList.tsx`、入力は `src/data/insightInput.ts` |
 | `src/flows/` | 画面の判断を切り出した関数（選好の表示・通知の勧め・研究用の比較。テストのため） |
 | `src/research/` | アプリの中の研究用の分析（`analysis.ts`：人ごとに均等な集計、5人未満を出さない決まり、モデルの比較） |

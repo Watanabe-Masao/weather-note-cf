@@ -407,6 +407,7 @@ with sync_playwright() as p:
     # WN_THEME=navy|mist|warm starts the app in that theme (as chosen in 設定 → 表示 → テーマ).
     if os.environ.get("WN_THEME"):
         ctx.add_init_script(f"try {{ localStorage.setItem('weather-note-theme', {json.dumps(os.environ['WN_THEME'])}) }} catch {{}}")
+    SUMMARY_AI = {"lines": None, "rules": [], "posts": 0}
     FAIL = set()  # parts of a URL that answer 500 (a step makes a request fail on purpose)
     FAILED_ON_PURPOSE = []
     def handle(route):
@@ -416,6 +417,19 @@ with sync_playwright() as p:
             return route.fulfill(status=500, content_type="application/json", body=json.dumps({"error": "テスト用の失敗"}))
         u = urlparse(route.request.url)
         if u.path == "/api/me/photos/thumb": return route.fulfill(status=200, content_type="image/png", body=PNG1)
+        if u.path == "/api/me/summary-text" or u.path == "/api/admin/summary-compare":
+            # まとめの文の言い回し（AI、β）：made-up — ふだんは「モデル未定」。AI の手順（step AI）が SUMMARY_AI に言い回しを入れる。
+            if route.request.method == "GET": body = {"v": 1, "enabled": SUMMARY_AI["lines"] is not None, "model": "@cf/test/model" if SUMMARY_AI["lines"] is not None else None}
+            elif u.path.endswith("compare"):
+                rules = SUMMARY_AI["rules"]
+                body = {"v": 1, "rules": rules, "used": 48.0, "cap": 5000, "results": [
+                    {"model": m, "lines": [SUMMARY_AI["lines"].get(r) if i != 1 or n else None for i, r in enumerate(rules)], "failed": [] if n else ["numbers"], "raw": "1. …", "inTokens": 500, "outTokens": 200, "neurons": 8.4 + n, "ms": 2100}
+                    for n, m in enumerate(["@cf/qwen/qwen3-30b-a3b-fp8", "@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-20b"])]}
+            else:
+                SUMMARY_AI["posts"] += 1
+                body = {"v": 1, "lines": None, "model": None, "reason": "off"} if SUMMARY_AI["lines"] is None else {
+                    "v": 1, "model": "@cf/test/model", "cached": True, "lines": [{"rule": r, "text": t} for r, t in SUMMARY_AI["lines"].items()]}
+            return route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         route.fulfill(status=200, content_type="application/json", body=json.dumps(with_quality(api(u.path, q))))
     ctx.route("**/api/**", handle)
@@ -2029,6 +2043,47 @@ with sync_playwright() as p:
         check("IN8 11px より小さい文字がない（まとめの文の中）", len(sizes) > 0 and min(sizes) >= 11, str(sorted(set(sizes))))
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
     step("IN", ins)
+
+    def ai_():
+        # まとめの文の言い回し（Workers AI、β、11/29）：設定で選んだときだけ頼む。検査を通った文だけ言い回しで出し、元の文に戻せる。
+        pg.locator(".app-head .seg button", has_text="1日").click(); calm()
+        settle(lambda: pg.locator(".day-detail .dd-say .insight-lead").count() == 1, 10)
+        rules = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say .insight-lead, .day-detail .dd-say .insight-section dd > span')].map(e => e.textContent)")
+        check("AI0 ふだん（設定は「ルール」）は頼まない：印も無く、サーバーにも送らない", pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0 and len(rules) >= 2, (SUMMARY_AI["posts"], len(rules)))
+        # 作り物の言い回し：文の頭に「なお、」。2つ目の文だけ数字を足して壊す（端末の検査で落ちて、元の文のまま出るはず）。
+        SUMMARY_AI["rules"] = rules
+        SUMMARY_AI["lines"] = {r: ("なお、" + r if i != 1 else r.replace("。", "（99℃）。", 1)) for i, r in enumerate(rules)}
+        pg.evaluate("localStorage.setItem('weather-note:summary-ai', '1')")
+        pg.reload(); pg.wait_for_selector(".app-head"); calm(5000)
+        pg.add_script_tag(path=os.path.join(HERE, "flick.js")); pg.add_script_tag(path=os.path.join(HERE, "layout.js")); pg.add_style_tag(content=WIDE_FONT); calm()
+        settle(lambda: pg.locator(".insight-ai").count() == 1, 10)
+        shown = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say .insight-lead, .day-detail .dd-say .insight-section dd > span')].map(e => e.textContent)")
+        check("AI1 「AI（β）」を選ぶと、検査を通った文だけ言い回しで出る（数字を変えられた文は元の文のまま）。印「AI」が付く",
+              pg.locator(".insight-ai .beta-tag").inner_text().strip() == "AI" and shown[0] == "なお、" + rules[0] and shown[1] == rules[1] and all(s == "なお、" + r for s, r in list(zip(shown, rules))[2:]), str(shown[:3]))
+        layout_ok("AI1b", "言い回しの印と「元の文を見る」")
+        check("AI1c 横にはみ出さない（言い回しの印）", no_overflow())
+        pg.locator(".insight-ai-btn").click(); calm()
+        back = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say .insight-lead, .day-detail .dd-say .insight-section dd > span')].map(e => e.textContent)")
+        pressed = pg.locator(".insight-ai-btn").get_attribute("aria-pressed")
+        pg.locator(".insight-ai-btn").click(); calm()
+        check("AI2 「元の文を見る」でルールの文に戻り、もう一度で言い回しに戻る", back == rules and pressed == "true" and pg.locator(".day-detail .dd-say .insight-lead").inner_text() == "なお、" + rules[0], str(back[:2]))
+        # 管理者：いま見ている文を、候補のモデルに通して見比べる。
+        pg.locator(".day-detail .dd-links .chip", has_text="言い回しを比べる").click(); calm()
+        settle(lambda: pg.locator(".sum-cmp-model").count() == 4, 10)
+        cmp_ = pg.evaluate("""() => ({ models: [...document.querySelectorAll('.sum-cmp-model h4')].map(e => e.textContent), meta: document.querySelector('.sum-cmp-model .sum-cmp-meta').textContent,
+          ng: document.querySelectorAll('.sum-cmp-model:first-of-type .sum-cmp-lines li.ng').length, wide: document.querySelector('.sum-cmp').scrollWidth - document.querySelector('.sum-cmp').clientWidth })""")
+        if os.environ.get("WN_SHOT"): pg.screenshot(path=f"{os.environ['WN_SHOT']}-ai-compare.png")
+        check("AI3 管理者の見比べ：候補の4つのモデルが並び、通った文の数・ニューロン・時間と、通らなかった文が分かる。はみ出さない",
+              len(cmp_["models"]) == 4 and "qwen" in cmp_["models"][0] and "検査を通った文" in cmp_["meta"] and "ニューロン" in cmp_["meta"] and cmp_["ng"] == 1 and cmp_["wide"] <= 0, str(cmp_))
+        pg.keyboard.press("Escape"); calm()
+        if os.environ.get("WN_SHOT"): pg.locator(".day-detail").screenshot(path=f"{os.environ['WN_SHOT']}-ai-day.png")
+        # 元に戻す（ほかの手順はルールの文で見る）
+        SUMMARY_AI["lines"] = None
+        pg.evaluate("localStorage.removeItem('weather-note:summary-ai')")
+        pg.reload(); pg.wait_for_selector(".app-head"); calm(5000)
+        pg.add_script_tag(path=os.path.join(HERE, "flick.js")); pg.add_script_tag(path=os.path.join(HERE, "layout.js")); pg.add_style_tag(content=WIDE_FONT); calm()
+        pg.locator(".app-head .seg button", has_text="比較").click(); calm()
+    step("AI", ai_)
 
     # MR. 月の概要（もと月の振り返り）: opened from the line under the calendar; one place chooses; the pages follow.
     def mr():

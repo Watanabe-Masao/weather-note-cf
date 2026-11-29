@@ -46,6 +46,7 @@ import type { StorageReport, WeatherStore } from "../data/store";
 import { LEVEL_COLORS } from "./FeelBar";
 import { Button, DangerButton, Glyph, Help, Segmented } from "./kit";
 import { BetaContext } from "../beta/settings";
+import { setSummaryAiPref, useSummaryAiPref, useSummaryAiServer } from "../data/summaryAi";
 import { halfLifeDays, updateRate } from "../beta/adaptation";
 import { BasisSheet } from "../beta/BasisSheet";
 import { toCsv } from "../beta/reports";
@@ -155,6 +156,38 @@ function LevelBand({ thresholds, onChange }: { thresholds: SavedFeel["thresholds
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * まとめの文の言い回し（AI、β、2026-11-29）：ログインした人だけ。最初は「ルール」。
+ * 中身（数字・向き・比べる相手）は決まりで作った文のまま。AI が整えるのは言い回しだけで、検査を通った文だけが出る。
+ * サーバーでモデルが決まっていないあいだは選べない（決めるのは管理者の見比べのあと）。
+ */
+function SummaryAiSetting() {
+  const on = useSummaryAiPref();
+  const server = useSummaryAiServer();
+  const ready = !!server?.enabled;
+  return (
+    <section className="set-group" aria-labelledby="set-summary-ai">
+      <h3 id="set-summary-ai">
+        まとめの文の言い回し <span className="beta-tag">β</span>
+      </h3>
+      <Help lead text="1日のまとめと比較日のまとめの文を、AI が自然な言い回しに整えます。数字や中身は、決まりで作った元の文のままです（AI の文は1文ずつ確かめ、数字・向き・比べる相手が変わっていた文は使いません）。文の下の「元の文を見る」で、いつでも元の文に戻せます。台風の日は整えません。" />
+      <div className="set-row">
+        <Segmented
+          label="まとめの文の言い回し"
+          value={on && ready ? "ai" : "rule"}
+          onChange={(v) => ready && setSummaryAiPref(v === "ai")}
+          options={[
+            { id: "rule", label: "ルール" },
+            { id: "ai", label: "AI（β）" },
+          ]}
+        />
+      </div>
+      {!ready && <p className="set-note">{server ? "まだ選べません（使うモデルを決めている途中です）。" : "確かめています…"}</p>}
+      {ready && server?.model && <p className="set-note">モデル：{server.model.replace(/^@cf\//, "")}（Cloudflare Workers AI）。送るのは、まとめの文の元になった数字だけです。</p>}
+    </section>
   );
 }
 
@@ -366,6 +399,8 @@ function SettingsBody({ store, station, onStation, feel, sun, onSun, onClose: _d
 
       <AccountSection station={station} />
 
+
+      {beta.enabled && <SummaryAiSetting />}
 
       {beta.enabled && (
       <section className="set-group" aria-labelledby="set-beta">

@@ -20,6 +20,7 @@ import { readCompleteness } from "./completeness";
 import { doneOnce } from "./once";
 import { migrate } from "./migrate";
 import { transientD1 } from "./retry";
+import { summaryAiHealth } from "./summaryText";
 
 /** 段をやり直すまでの待ち（一時的な D1 の失敗のとき、1回だけ）。 */
 export const STAGE_RETRY_MS = 1_000;
@@ -458,6 +459,8 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
         ...gaps,
         cloudflare: cfRuns,
       },
+      // まとめの文の言い回し（AI、β）：今日（UTC）の回数・ニューロン・検査で落ちた割合（summaryText.ts）。
+      summaryAi: await summaryAiHealth(db, now).catch(() => null),
     },
     // 無駄: what is kept or done for nothing, or not done.
     waste: {
