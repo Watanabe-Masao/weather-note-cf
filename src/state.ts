@@ -50,7 +50,9 @@ const DEFAULTS: Omit<ViewState, "target" | "compare"> = {
   offset: -364,
   metric: "temp",
   sun: true,
-  single: false,
+  // 初めて開いたときは 1日モード（11/29 渡辺さん：初めての人には、文章でまとめる 1日のほうが入りやすい）。
+  // 一度でも比較・1日を選んだ人は、その選んだほうで開く（覚えている値を使う）。
+  single: true,
 };
 
 /** 覚えていた地点の番号を、今の一覧の番号に（直した番号は新しい番号へ、一覧に無ければ高知）。 */
@@ -71,7 +73,7 @@ function load(today: string): ViewState {
   // 前の番号を覚えていたら新しい番号に。一覧に無い地点は既定（高知）に戻す。
   base.station = knownStation(base.station);
   base.metric = knownMetric(base.metric);
-  base.single = base.single === true;
+  base.single = typeof saved.single === "boolean" ? saved.single : DEFAULTS.single;
   try {
     const days = JSON.parse(sessionStorage.getItem(SESSION) ?? "null");
     // Only on the same day: the next morning starts from today again.

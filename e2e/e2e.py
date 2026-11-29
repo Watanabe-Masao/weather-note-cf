@@ -389,6 +389,9 @@ with sync_playwright() as p:
       class D extends RD{constructor(...a){super(...(a.length?a:[RD.now()+off]))} static now(){return RD.now()+off}}
       globalThis.Date=D;}""")
     ctx.add_init_script(path=os.path.join(HERE, "calm.js"))
+    # 初めて開くと 1日モード（11/29）。この e2e は「比較」で始まる手順なので、比較を選んだことのある人として始める
+    # （覚えている値が無いときだけ置く。手順の中で選び直した値は、読み直しても残る）。初めて開いたときは FO で確かめる。
+    ctx.add_init_script("try { if (!localStorage.getItem('weather-note:view')) localStorage.setItem('weather-note:view', JSON.stringify({ single: false })) } catch {}")
     # WN_THEME=navy|mist|warm starts the app in that theme (as chosen in 設定 → 表示 → テーマ).
     if os.environ.get("WN_THEME"):
         ctx.add_init_script(f"try {{ localStorage.setItem('weather-note-theme', {json.dumps(os.environ['WN_THEME'])}) }} catch {{}}")
@@ -567,6 +570,20 @@ with sync_playwright() as p:
         pg.locator(".msheet.settings button", has_text="管理者ページ").click(); calm()
         pg.locator(".admin-page-sheet .seg button", has_text="確認用").click(); calm()
         pg.locator(".admin-page-sheet button", has_text=label).click(); calm()
+
+    # FO. 初めて開いたとき（覚えている見かたが無い）は 1日モード（11/29 渡辺さん）。別の端末として新しく開いて確かめる。
+    def fo():
+        c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
+        c2.add_init_script(path=os.path.join(HERE, "calm.js"))
+        c2.route("**/api/**", handle)
+        p2 = c2.new_page()
+        p2.goto(f"http://127.0.0.1:{PORT}/")
+        p2.wait_for_selector(".app-head .seg button[aria-selected='true']", timeout=15000)
+        sel = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
+        saved = p2.evaluate("localStorage.getItem('weather-note:view')")
+        c2.close()
+        check("FO 初めて開くと 1日モード（見かたを覚えていない端末）", sel == "1日", (sel, saved))
+    step("FO", fo)
 
     # A. first view
     def a():
