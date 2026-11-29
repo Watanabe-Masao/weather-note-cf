@@ -14,8 +14,12 @@ import { half, verifyAll, type VerifyReason } from "../../shared/insights/verify
 import { fromWire, WireError } from "../../shared/insights/wire";
 import type { Db } from "./accounts";
 
-/** 使うモデル。null のあいだは言い回しを作らない（比べて決めるまで。管理者の「比べる」は候補を直に呼ぶ）。 */
-export const SUMMARY_MODEL: string | null = null;
+/**
+ * 使うモデル。null にすると言い回しを作らない（管理者の「比べる」は候補を直に呼ぶ）。
+ * 2026-11-30 渡辺さんの OK：glm-4.7-flash。本番の見比べ（晴れの日の7文）で、検査 7/7・11.3 ニューロン・3.2秒。
+ * 文体をルールの文のまま（です・ます無し）に保つので、検査を通らずルールの文で出る文と混ざらない。
+ */
+export const SUMMARY_MODEL: string | null = "@cf/zai-org/glm-4.7-flash";
 
 /**
  * 比べる候補。in・out は 100万トークンあたりのニューロン（Cloudflare の料金のページ、2026-11-30 に読んだ値）。
@@ -26,6 +30,8 @@ export const SUMMARY_MODEL: string | null = null;
  *   - @cf/qwen/qwen3-30b-a3b-fp8 は 2026-11-20 に廃止（5028）。候補から外した。
  *   - 残りの3つは、出力が上限（900）まで使われて本文が空だった（考える過程で使い切ったと見ている）。
  *     上限を上げ、考える過程を短くする指定を足し、考えないモデルを2つ候補に足した。
+ * 2026-11-30 の2回目の見比べ：5つとも 7/7。gpt-oss-20b は元の文をほぼそのまま返し、llama-4-scout は 31秒かかり
+ *   意味も変えた（「前後1か月」→「近い1か月」）ので、候補から外した。残すのは、使う glm と、比べる相手の gemma・mistral。
  */
 export interface Candidate {
   in: number;
@@ -36,9 +42,7 @@ export interface Candidate {
 export const SUMMARY_CANDIDATES: Record<string, Candidate> = {
   "@cf/zai-org/glm-4.7-flash": { in: 5500, out: 36400, limit: "max_tokens", extra: { chat_template_kwargs: { enable_thinking: false } } },
   "@cf/google/gemma-4-26b-a4b-it": { in: 9091, out: 27273, limit: "max_completion_tokens", extra: { chat_template_kwargs: { enable_thinking: false } } },
-  "@cf/openai/gpt-oss-20b": { in: 18182, out: 27273, limit: "max_tokens", extra: { reasoning_effort: "low" } },
   "@cf/mistralai/mistral-small-3.1-24b-instruct": { in: 31876, out: 50488, limit: "max_tokens" },
-  "@cf/meta/llama-4-scout-17b-16e-instruct": { in: 24545, out: 77273, limit: "max_tokens" },
 };
 /** 出力の上限（考える過程の分も入る）。 */
 const MAX_OUT = 2000;

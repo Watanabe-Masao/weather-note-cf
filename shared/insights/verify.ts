@@ -5,13 +5,15 @@
 //   数字      文の数字（日付「11/22」も 1 つの数字として）が、元の文と同じ集まりか。全角の数字も読む。
 //   向き      高い・低い・多い・少ない・上がる・下がる・同じ が、元の文と同じか（逆に言い換えていないか）。
 //   だれと    昨日・明日・先週・来週・1日前… など、比べる相手の言葉が同じか。
+//   言葉      前後・手前・平均・最高・最低・約 など、意味を決める言葉が同じか（11/30 の見比べ：「前後1か月」を「近い1か月」、
+//             「手前の7日」を「前の7日」に変えた文が通っていたので足した）。
 //   話題      雨・雪・風・台風・黄砂・雷・霜・晴れ・くもり は、元の文にあるときだけ。
 //   言い方    予報の文（見込み・予報）を実績のように言っていないか、その逆も。
 //   助言      「上着を」「お出かけ日和」など、根拠が元の文に無い勧めを足していないか。
 //   文の数    1 文を 2 文に増やしていないか。空・長すぎ・英字のまじり。
 // Worker（保存する前）と端末（出す前。保存された文が、表の今の文とまだ合っているか）の両方で同じ検査を掛ける。
 
-export type VerifyReason = "empty" | "long" | "sentences" | "numbers" | "direction" | "who" | "topic" | "tense" | "advice" | "latin";
+export type VerifyReason = "empty" | "long" | "sentences" | "numbers" | "direction" | "who" | "terms" | "topic" | "tense" | "advice" | "latin";
 
 /** 全角の数字・小数点・斜線・符号を半角に。 */
 export const half = (s: string) => s.replace(/[０-９．／－＋]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
@@ -32,6 +34,8 @@ const DIRECTIONS: [string, RegExp][] = [
   ["無", /なし|ありません|無[いく]|降ら/],
 ];
 const WHO = ["昨日", "明日", "先週", "来週", "1日前", "1週前", "1日後", "1週後", "今日", "この日", "比較日", "対象日", "前年", "この1か月", "この先"];
+/** 意味を決める言葉：元の文にあれば AI の文にも要り、無ければ足してはいけない（言い換えると意味が変わる）。 */
+const TERMS = ["前後", "手前", "平均", "最高", "最低", "約", "朝晩", "日中", "番目", "いちばん", "ほぼ"];
 const TOPICS: [string, RegExp][] = [
   ["雨", /雨|傘|降[るりっら]/],
   ["雪", /雪/],
@@ -63,6 +67,7 @@ export function verifyLine(rule: string, ai: string): VerifyReason | null {
   if (!sameSet(numbersOf(r), numbersOf(a))) return "numbers";
   for (const [, re] of DIRECTIONS) if (has(r, re) !== has(a, re)) return "direction";
   for (const w of WHO) if (r.includes(w) !== a.includes(w)) return "who";
+  for (const w of TERMS) if (r.includes(w) !== a.includes(w)) return "terms";
   for (const [, re] of TOPICS) if (has(a, re) && !has(r, re)) return "topic";
   if (has(r, FORECAST) !== has(a, FORECAST)) return "tense";
   if (has(a, ADVICE) && !has(r, ADVICE)) return "advice";

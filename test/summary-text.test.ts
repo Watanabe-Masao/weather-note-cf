@@ -72,10 +72,11 @@ describe("言い回し：返事の読み方", () => {
 });
 
 describe("言い回し：/api/me/summary-text", () => {
-  it("モデルを決めるまでは作らない（今は SUMMARY_MODEL が null）。AI の口が無いときも", async () => {
-    expect(SUMMARY_MODEL).toBeNull();
+  it("モデルを外せば（null）作らない。AI の口が無いときも。今のモデルは候補の一覧にある（料金の表の値で数えられる）", async () => {
+    expect(SUMMARY_MODEL).toBe("@cf/zai-org/glm-4.7-flash");
+    expect(Object.keys(SUMMARY_CANDIDATES)).toContain(SUMMARY_MODEL);
     const { ai, calls } = fakeAi();
-    expect(await summaryText(d1(), ai, WIRE, NOW)).toMatchObject({ lines: null, reason: "off" });
+    expect(await summaryText(d1(), ai, WIRE, NOW, null)).toMatchObject({ lines: null, reason: "off" });
     expect(await summaryText(d1(), undefined, WIRE, NOW, MODEL)).toMatchObject({ lines: null, reason: "off" });
     expect(calls).toHaveLength(0);
   });

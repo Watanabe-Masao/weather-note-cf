@@ -424,7 +424,7 @@ with sync_playwright() as p:
                 rules = SUMMARY_AI["rules"]
                 body = {"v": 1, "rules": rules, "used": 48.0, "cap": 5000, "results": [
                     {"model": m, "lines": [SUMMARY_AI["lines"].get(r) if i != 1 or n else None for i, r in enumerate(rules)], "failed": [] if n else ["numbers"], "raw": "1. …", "thinking": 0, "shape": "項目：response・usage／本文：response", "inTokens": 500, "outTokens": 200, "neurons": 8.4 + n, "ms": 2100}
-                    for n, m in enumerate(["@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-20b", "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-4-scout-17b-16e-instruct"])]}
+                    for n, m in enumerate(["@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it", "@cf/mistralai/mistral-small-3.1-24b-instruct"])]}
             else:
                 SUMMARY_AI["posts"] += 1
                 body = {"v": 1, "lines": None, "model": None, "reason": "off"} if SUMMARY_AI["lines"] is None else {
@@ -2069,12 +2069,12 @@ with sync_playwright() as p:
         check("AI2 「元の文を見る」でルールの文に戻り、もう一度で言い回しに戻る", back == rules and pressed == "true" and pg.locator(".day-detail .dd-say .insight-lead").inner_text() == "なお、" + rules[0], str(back[:2]))
         # 管理者：いま見ている文を、候補のモデルに通して見比べる。
         pg.locator(".day-detail .dd-links .chip", has_text="言い回しを比べる").click(); calm()
-        settle(lambda: pg.locator(".sum-cmp-model").count() == 5, 10)
+        settle(lambda: pg.locator(".sum-cmp-model").count() == 3, 10)
         cmp_ = pg.evaluate("""() => ({ models: [...document.querySelectorAll('.sum-cmp-model h4')].map(e => e.textContent), meta: document.querySelector('.sum-cmp-model .sum-cmp-meta').textContent,
           ng: document.querySelectorAll('.sum-cmp-model:first-of-type .sum-cmp-lines li.ng').length, wide: document.querySelector('.sum-cmp').scrollWidth - document.querySelector('.sum-cmp').clientWidth })""")
         if os.environ.get("WN_SHOT"): pg.screenshot(path=f"{os.environ['WN_SHOT']}-ai-compare.png")
         check("AI3 管理者の見比べ：候補のモデルが並び、通った文の数・ニューロン・時間と、通らなかった文が分かる。はみ出さない",
-              len(cmp_["models"]) == 5 and "glm" in cmp_["models"][0] and "検査を通った文" in cmp_["meta"] and "ニューロン" in cmp_["meta"] and cmp_["ng"] == 1 and cmp_["wide"] <= 0, str(cmp_))
+              len(cmp_["models"]) == 3 and "glm" in cmp_["models"][0] and "検査を通った文" in cmp_["meta"] and "ニューロン" in cmp_["meta"] and cmp_["ng"] == 1 and cmp_["wide"] <= 0, str(cmp_))
         pg.keyboard.press("Escape"); calm()
         if os.environ.get("WN_SHOT"): pg.locator(".day-detail").screenshot(path=f"{os.environ['WN_SHOT']}-ai-day.png")
         # 元に戻す（ほかの手順はルールの文で見る）

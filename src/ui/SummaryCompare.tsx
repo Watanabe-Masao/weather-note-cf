@@ -15,6 +15,7 @@ const WHY: Record<string, string> = {
   numbers: "数字が違う",
   direction: "向きが違う",
   who: "比べる相手が違う",
+  terms: "意味を決める言葉（前後・平均・最高…）が違う",
   topic: "無い話題を足した",
   tense: "予報と実績の言い方が違う",
   advice: "助言・感想を足した",
