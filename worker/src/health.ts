@@ -9,6 +9,7 @@
 //                run; wall time is what can be measured from inside, and bounds it);
 //   app_errors — failures of the account requests (the log keeps them only 3–7 days, the count here 30).
 
+import { clientErrorCounts } from "./clientErrors";
 import { weeklyAuditLastAt } from "./weeklyAudit";
 import { type ArchiveEnv, offsiteConfigured, pendingDays } from "./offsite";
 import { SHIROMATZ_SOURCE } from "../../shared/forecastShiromatz";
@@ -496,6 +497,8 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
       openAlerts: openAlerts.map((a) => ({ key: a.key, since: a.opened_at })),
       accountErrorsLastDay: errors.map((e) => ({ place: e.place, n: e.n, last: e.last })),
       accountErrorKindsLastDay: errorKinds,
+      // 端末のエラーと CSP の違反（clientErrors.ts、11/29）：種類ごとの数だけ。判定はまだしない（ふだんの数を見てから）。
+      clientErrorsLastDay: await clientErrorCounts(db, now),
       forecastImport: importPosition(imported.map((r) => r.month)),
       watch: look
         ? { at: look.at, finished: look.done_at != null, problems: look.problems, notes: look.notes, opened: look.opened, closed: look.closed, sent: look.sent }

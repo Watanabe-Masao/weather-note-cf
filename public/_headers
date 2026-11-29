@@ -18,3 +18,12 @@
 # 台風の進路（scripts/typhoon-tracks.ts）: rebuilt about once a month; a day at the edge and in the browser.
 /data/*
   Cache-Control: public, max-age=86400
+# 安全のためのヘッダー（11/29 レビュー）：どのページ・ファイルにも。CSP はまず報告だけのモード（違反は /api/csp-report に数える。
+# 止めるモードにするのは、本番で違反の報告がふだんの使い方で 0 なのを確かめてから）。埋め込みは X-Frame-Options で止める。
+# 権限：カメラ（アプリで撮る）と位置（現在地）は自分のページだけ、マイクなどは使わない。
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=(), usb=()
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /api/csp-report
