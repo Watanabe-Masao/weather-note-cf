@@ -2,6 +2,10 @@
 // Linked: both strips render the same run of target days (the comparison cell is that day's partner)
 // and scroll as one. Independent: each strip has its own run of days.
 
+import { pairInsights, pick } from "../../shared/insights";
+import { pairInputOf } from "../data/insightInput";
+import { InsightList } from "./InsightList";
+import { useTyphoonOn } from "../data/typhoonDays";
 import { comparable, whyMissing } from "../../shared/availability";
 import { Incomparable, NoValue, NoValueLegend } from "./NoValue";
 import { Conf, confidenceOfRow, InfoButton } from "./kit";
@@ -356,6 +360,12 @@ export function CompareBoard({
   const comparePast = !(compareDate && compareDate >= today);
   const partner = (d: string) => (view.linked ? matchDate(d, view.mode, view.offset) : d);
   const station = view.station;
+  // 比較日のまとめ：片方だけが台風の日なら、比べる条件として言う（分からない日は言わない）。
+  const typhoonOn = useTyphoonOn();
+  const isTy = (d: string) => { const t = typhoonOn(d); return t === "unknown" ? null : t !== "none"; };
+  const tyA = isTy(view.target);
+  const tyB = compareDate ? isTy(compareDate) : null;
+  const typhoonPair = tyA != null && tyB != null ? { target: tyA, compare: tyB } : null;
 
   // One band through both centre columns: the selected day and its comparison day read as one pair.
   const boardRef = useRef<HTMLElement>(null);
@@ -512,6 +522,8 @@ export function CompareBoard({
             />
           </div>
         </div>
+        {/* 比較日のまとめ（README 7.5、2026-11-29）：この比較日が何を教えてくれるか。比較日の表のすぐ下。 */}
+        {compareDate && <InsightList picked={pick(pairInsights(pairInputOf(store, station, view.target, compareDate, typhoonPair)), "pair")} today={false} className="compare-insight" label="比較日のまとめ" />}
       </div>
       )}
 

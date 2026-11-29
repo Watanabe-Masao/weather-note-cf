@@ -20,6 +20,12 @@ export function windPeakHour(hours: WeatherRow[] | null | undefined): number | n
   return best && best.w > 0 ? best.n : null;
 }
 
+/** 台風の文（まとめの見出しと、気づきの候補 day.typhoon が同じ文を使う）。 */
+export function typhoonSentence(typhoon: { number: number; area: "storm" | "gale" | "warning" } | null | undefined): string | null {
+  if (!typhoon) return null;
+  return typhoon.area === "warning" ? `台風${typhoon.number}号の暴風警戒域に入る予報（気象庁）。` : `台風${typhoon.number}号の${typhoon.area === "storm" ? "暴風域" : "強風域"}に入った日。`;
+}
+
 export function dayComment({
   row,
   other,
@@ -67,10 +73,6 @@ export function dayComment({
     out.push(`${when}${when ? "に" : ""}${STORM[level].label}${gust != null ? `（最大瞬間${f1(gust)}m/s）` : ""}${forecast ? "の見込み" : ""}。`);
   }
   // 0. The typhoon first (the 台 on the picture, in words): it explains the rest of the day.
-  const ty = typhoon
-    ? typhoon.area === "warning"
-      ? `台風${typhoon.number}号の暴風警戒域に入る予報（気象庁）。`
-      : `台風${typhoon.number}号の${typhoon.area === "storm" ? "暴風域" : "強風域"}に入った日。`
-    : null;
+  const ty = typhoonSentence(typhoon);
   return ty ? [ty, ...out.slice(0, 3)] : out.slice(0, 3);
 }
