@@ -615,3 +615,35 @@ describe("予報の出典：予報の日に気象庁の値を重ねる", () => {
     expect(store.getDay(KOCHI, addDays(TODAY, 1)).row).toBe(tomorrow);
   });
 });
+
+describe("start when the device's small storage fails (11/29 review)", () => {
+  it("still starts and shows today when localStorage throws on write (quota) or read", async () => {
+    const storage = await openStorage();
+    const api = fakeApi();
+    const store = new WeatherStore({
+      storage,
+      fetchJson: api.fetchJson,
+      now: () => NOW,
+      localStore: {
+        getItem: () => {
+          throw new Error("SecurityError");
+        },
+        setItem: () => {
+          throw new DOMException("full", "QuotaExceededError");
+        },
+      },
+    });
+    await expect(store.start()).resolves.toBeUndefined();
+    store.setView(KOCHI, [TODAY]);
+    await store.idle();
+    expect((await storage.getDays([`${KOCHI}/${TODAY}`])).length).toBe(1);
+    expect((await store.report()).lostSince).toBeNull();
+  });
+
+  it("still starts when counting the saved data fails", async () => {
+    const storage = await openStorage();
+    const broken: Storage = { ...storage, count: async () => Promise.reject(new Error("idb")) };
+    const { store } = makeStore(broken);
+    await expect(store.start()).resolves.toBeUndefined();
+  });
+});

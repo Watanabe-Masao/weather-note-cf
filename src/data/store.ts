@@ -195,11 +195,37 @@ export class WeatherStore {
         this.persisted = "denied";
       }
     }
-    await this.prunePastForecasts();
-    const { days } = await this.storage.count();
-    const previous = Number(this.localStore?.getItem(LAST_COUNT_KEY) ?? 0);
-    if (previous > 0 && days === 0) this.lostSince = previous;
-    this.localStore?.setItem(LAST_COUNT_KEY, String(days));
+    // 古い予報の片付けと、保存した件数の見張りは補助なので、失敗しても起動を続ける（11/29 レビュー：
+    // 端末の保存領域が一杯で件数が書けないと、起動ごと止まって天気の値が「—」のままになった）。
+    try {
+      await this.prunePastForecasts();
+    } catch {
+      // 次の起動でまた片付ける
+    }
+    try {
+      const { days } = await this.storage.count();
+      const previous = Number(this.readLocal(LAST_COUNT_KEY) ?? 0);
+      if (previous > 0 && days === 0) this.lostSince = previous;
+      this.writeLocal(LAST_COUNT_KEY, String(days));
+    } catch {
+      // 数えられないときは、消えたかどうかを言わない
+    }
+  }
+
+  /** 端末の小さな保存（localStorage）。読めない・書けない（一杯・使えない）ときは無いものとして続ける。 */
+  private readLocal(key: string): string | null {
+    try {
+      return this.localStore?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  }
+  private writeLocal(key: string, value: string): void {
+    try {
+      this.localStore?.setItem(key, value);
+    } catch {
+      // 件数は消えたかどうかを見張るための補助。書けなくても天気の表示は続ける
+    }
   }
 
   subscribe(fn: () => void): () => void {
@@ -283,7 +309,7 @@ export class WeatherStore {
     this.latest.clear();
     this.official.clear();
     this.overlaid.clear();
-    this.localStore?.setItem(LAST_COUNT_KEY, "0");
+    this.writeLocal(LAST_COUNT_KEY, "0");
     this.lostSince = null;
     this.emit();
     this.sync();
@@ -871,7 +897,7 @@ export class WeatherStore {
       this.countTimer = this.setTimer(async () => {
         this.countTimer = null;
         const { days } = await this.storage.count();
-        this.localStore?.setItem(LAST_COUNT_KEY, String(days));
+        this.writeLocal(LAST_COUNT_KEY, String(days));
       }, 2_000);
     }
   }

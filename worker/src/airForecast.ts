@@ -16,6 +16,7 @@ import { addDays } from "../../shared/dates";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { Db } from "./accounts";
 import { ensureAirSchema } from "./airQuality";
+import { migrate } from "./migrate";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
 import { fetchDue, recordSkyFailure, recordSkyHistory } from "./skyHistory";
@@ -42,6 +43,17 @@ export const AIR_FORECAST_SCHEMA = [
   )`,
 ];
 
+/** 表を作ったあとに足した列（11/29 レビュー）：項目ごとの、値を最後に取れた時刻。行の fetched_at は、どれか 1 つの項目が取れれば進むので、
+ * 「9時に取った PM2.5 が 12時の行に残っている」ことが分からなかった。前の値を残すのはそのまま。 */
+export const AIR_FORECAST_MIGRATIONS = [
+  [
+    "ALTER TABLE air_quality_forecast ADD COLUMN pm2_5_at TEXT",
+    "ALTER TABLE air_quality_forecast ADD COLUMN pm10_at TEXT",
+    "ALTER TABLE air_quality_forecast ADD COLUMN dust_at TEXT",
+    "ALTER TABLE air_quality_forecast ADD COLUMN aod_at TEXT",
+  ],
+];
+
 /** 今日を含めて何日分か（CAMS 全球は5日先まで）。 */
 export const AIR_FORECAST_DAYS = 5;
 const LOG_DAYS = 30;
@@ -54,6 +66,7 @@ const done = new WeakSet<Db>(); // 済んだ印だけを共有する（once.ts�
 export function ensureAirForecastSchema(db: Db): Promise<void> {
   return doneOnce(done, db, async () => {
     for (const q of AIR_FORECAST_SCHEMA) await db.prepare(q).run();
+    await migrate(db, "air_quality_forecast", AIR_FORECAST_MIGRATIONS);
   });
 }
 
@@ -109,11 +122,13 @@ export async function saveAirForecast(db: Db, now = Date.now(), get: Fetcher = d
         rows.push(
           db
             .prepare(
-              "INSERT INTO air_quality_forecast (station, valid_at, pm2_5, pm10, dust, aod, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?) " +
+              "INSERT INTO air_quality_forecast (station, valid_at, pm2_5, pm10, dust, aod, fetched_at, pm2_5_at, pm10_at, dust_at, aod_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
                 "ON CONFLICT (station, valid_at) DO UPDATE SET pm2_5 = COALESCE(excluded.pm2_5, pm2_5), pm10 = COALESCE(excluded.pm10, pm10), " +
-                "dust = COALESCE(excluded.dust, dust), aod = COALESCE(excluded.aod, aod), fetched_at = excluded.fetched_at",
+                "dust = COALESCE(excluded.dust, dust), aod = COALESCE(excluded.aod, aod), fetched_at = excluded.fetched_at, " +
+                "pm2_5_at = COALESCE(excluded.pm2_5_at, pm2_5_at, fetched_at), pm10_at = COALESCE(excluded.pm10_at, pm10_at, fetched_at), " +
+                "dust_at = COALESCE(excluded.dust_at, dust_at, fetched_at), aod_at = COALESCE(excluded.aod_at, aod_at, fetched_at)",
             )
-            .bind(station, `${times[i]}:00+09:00`, v.pm2_5, v.pm10, v.dust, v.aod, at),
+            .bind(station, `${times[i]}:00+09:00`, v.pm2_5, v.pm10, v.dust, v.aod, at, ...(["pm2_5", "pm10", "dust", "aod"] as const).map((k) => (v[k] == null ? null : at))),
         );
       }
       // 値が1時間も無ければ、取れなかった回として記録する（前の値はそのまま）。
@@ -130,13 +145,17 @@ export async function saveAirForecast(db: Db, now = Date.now(), get: Fetcher = d
   return { saved, ok: !error };
 }
 
-type Row = { valid_at: string; pm2_5: number | null; pm10: number | null; dust: number | null; aod: number | null; fetched_at: string };
+type Item = "pm2_5" | "pm10" | "dust" | "aod";
+const ITEMS: Item[] = ["pm2_5", "pm10", "dust", "aod"];
+type Row = { valid_at: string; pm2_5: number | null; pm10: number | null; dust: number | null; aod: number | null; fetched_at: string } & Partial<Record<`${Item}_at`, string | null>>;
 
 async function rowsOf(db: Db, table: "air_quality_hourly" | "air_quality_forecast", station: string, date: string): Promise<Row[]> {
   await (table === "air_quality_hourly" ? ensureAirSchema(db) : ensureAirForecastSchema(db));
   return (
     await db
-      .prepare(`SELECT valid_at, pm2_5, pm10, dust, aod, fetched_at FROM ${table} WHERE station = ? AND valid_at >= ? AND valid_at < ? ORDER BY valid_at`)
+      .prepare(
+        `SELECT valid_at, pm2_5, pm10, dust, aod, fetched_at${table === "air_quality_forecast" ? ", pm2_5_at, pm10_at, dust_at, aod_at" : ""} FROM ${table} WHERE station = ? AND valid_at >= ? AND valid_at < ? ORDER BY valid_at`,
+      )
       .bind(station, `${date}T00:00:00+09:00`, `${addDays(date, 1)}T00:00:00+09:00`)
       .all<Row>()
   ).results.filter((r) => r.pm2_5 != null || r.pm10 != null || r.dust != null || r.aod != null);
@@ -154,6 +173,20 @@ export async function readAir(db: Db, station: string, date: string, today: stri
     if (kept.length) [past, rows] = [false, kept];
   }
   const fetchedAt = rows.length ? rows.reduce((a, r) => (r.fetched_at > a ? r.fetched_at : a), rows[0].fetched_at) : null;
+  // 項目ごとの取得時刻（値のある時間のうち、いちばん新しい取得）と、それより前の取得の値のままの時間の数。
+  // 列の無い前の行・終わった日の表は、行の取得時刻で数える。
+  const atOf = (r: Row, k: Item) => r[`${k}_at`] ?? r.fetched_at;
+  const items = Object.fromEntries(
+    ITEMS.map((k) => {
+      const has = rows.filter((r) => r[k] != null);
+      const latest = has.length ? has.reduce((a, r) => (atOf(r, k) > a ? atOf(r, k) : a), atOf(has[0], k)) : null;
+      return [k, { fetchedAt: latest, olderHours: latest ? has.filter((r) => atOf(r, k) < latest).length : 0 }];
+    }),
+  ) as Record<Item, { fetchedAt: string | null; olderHours: number }>;
+  // 画面に出す PM2.5・黄砂：古いほうの取得時刻と、どちらかが前の取得の値のままの時間
+  const shown = (["pm2_5", "dust"] as const).map((k) => items[k].fetchedAt).filter((x): x is string => x != null);
+  const shownAt = shown.length ? shown.reduce((a, b) => (b < a ? b : a)) : null;
+  const shownOlder = rows.filter((r) => (["pm2_5", "dust"] as const).some((k) => r[k] != null && items[k].fetchedAt != null && atOf(r, k) < items[k].fetchedAt!)).length;
   return {
     v: 1,
     station,
@@ -161,7 +194,9 @@ export async function readAir(db: Db, station: string, date: string, today: stri
     kind: past ? "past" : "forecast",
     hours: rows.map((r) => ({ h: Number(r.valid_at.slice(11, 13)), pm2_5: r.pm2_5, pm10: r.pm10, dust: r.dust, aod: r.aod })),
     fetchedAt,
-    olderHours: rows.filter((r) => r.fetched_at < fetchedAt!).length,
+    olderHours: shownOlder,
+    shownFetchedAt: shownAt,
+    items,
     usual: await camsUsual(db, station, date, today),
     source: "Open-Meteo（CAMS）",
   };

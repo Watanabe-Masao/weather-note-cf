@@ -187,3 +187,31 @@ describe("比較の空気（/api/air-days）", () => {
     expect(r.days[3]).toMatchObject({ pmMean: 8, pmHours: 24 });
   });
 });
+
+describe("空気質の予測：項目ごとの取得時刻（11/29 レビュー）", () => {
+  it("9時に PM2.5 を取り、12時は AOD だけ取れた：PM2.5 は 9時の取得、AOD は 12時の取得と分かる", async () => {
+    const db = d1();
+    const nine = Date.parse("2026-11-25T00:00:00Z"); // 9:00 JST
+    await saveAirForecast(db, nine, async () => ok(body("2026-11-25", 5, () => 12)));
+    // 12時：PM2.5・PM10・黄砂は無く、AOD だけ
+    const j = JSON.parse(body("2026-11-25", 5, () => 12));
+    for (const k of ["pm2_5", "pm10", "dust"]) j.hourly[k] = j.hourly[k].map(() => null);
+    j.hourly.aerosol_optical_depth = j.hourly.aerosol_optical_depth.map(() => 0.2);
+    await saveAirForecast(db, nine + 3 * 3_600_000, async () => ok(JSON.stringify(j)));
+    const r = await readAir(db, "47893", "2026-11-25", "2026-11-25");
+    expect(r.hours[10].pm2_5).toBe(12); // 前の値を残す
+    expect(r.fetchedAt).toBe(new Date(nine + 3 * 3_600_000).toISOString()); // 行の時刻は進む
+    expect(r.items!.pm2_5.fetchedAt).toBe(new Date(nine).toISOString());
+    expect(r.items!.aod.fetchedAt).toBe(new Date(nine + 3 * 3_600_000).toISOString());
+    expect(r.shownFetchedAt).toBe(new Date(nine).toISOString());
+  });
+
+  it("前の形の行（項目ごとの時刻が無い）は、行の取得時刻で数える", async () => {
+    const db = d1();
+    await saveAirForecast(db, NOW, async () => ok(body("2026-11-25", 5)));
+    db.raw.prepare("UPDATE air_quality_forecast SET pm2_5_at = NULL, pm10_at = NULL, dust_at = NULL, aod_at = NULL").run();
+    const r = await readAir(db, "47893", "2026-11-25", "2026-11-25");
+    expect(r.shownFetchedAt).toBe(new Date(NOW).toISOString());
+    expect(r.olderHours).toBe(0);
+  });
+});
