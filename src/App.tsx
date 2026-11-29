@@ -31,11 +31,13 @@ import {
   ItemIcon,
   ExpandIcon,
   GearIcon,
+  PinIcon,
   LinkIcon,
   ShrinkIcon,
 } from "./ui/icons";
 import { StatusBar } from "./ui/StatusBar";
 import { Button, CheckGlyph, IconButton, Segmented } from "./ui/kit";
+import stationList from "../shared/stations.json";
 import { DayDetail } from "./ui/DayDetail";
 import { AirCompareDays } from "./ui/AirCompare";
 import { type Detent, GraphSheet, sheetHeights } from "./ui/GraphSheet";
@@ -130,6 +132,7 @@ export function App(_: { theme?: string } = {}) {
   const setDaySummary = (on: boolean) => setDayPanel(on ? "summary" : null);
   const inSummary = view.single && daySummary;
   const [settings, setSettings] = useState(false);
+  const placeName = (stationList as { blockNo: string; name: string }[]).find((x) => x.blockNo === view.station)?.name ?? "";
   // 記録: from the header at any time, or from a notification (?report=1&n=<when it was due>).
   const [reportFrom, setReportFrom] = useState<{ notifiedAt?: number } | null>(null);
   const [reportSaved, setReportSaved] = useState(false);
@@ -384,6 +387,13 @@ export function App(_: { theme?: string } = {}) {
             </IconButton>
           </div>
         </header>
+      )}
+      {/* どこの天気か（11/29 渡辺さん、見本 B）：見出しの下に 1 行。押すと設定（いちばん上が「地点」）。 */}
+      {!full && (
+        <button type="button" className="place-line" onClick={() => setSettings(true)} aria-label={`${placeName}の天気。地点を変えるには設定を開く`}>
+          <PinIcon />
+          <b>{placeName}</b>の天気
+        </button>
       )}
 
       {!full && (

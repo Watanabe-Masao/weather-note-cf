@@ -6130,3 +6130,29 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+
+/* どこの天気か（App.tsx、見出しの下の 1 行、11/29）：文字の行そのものを押す（押せる範囲は縦に 44）。 */
+.place-line {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--size-sm);
+  cursor: pointer;
+}
+.place-line b { color: var(--ink-primary); font-weight: var(--weight-bold); }
+.place-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(100%, var(--tap-min));
+  transform: translateY(-50%);
+}
