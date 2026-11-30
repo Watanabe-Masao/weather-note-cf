@@ -138,7 +138,7 @@ describe("空の予報の履歴：前日14時の再現", () => {
   it("対象日の最後の1時間の降水（翌々日 0:00）も前日14時に再現できる。履歴の無い日・項目は none（再現不可）", async () => {
     const db = d1();
     await run(db, at("10:20:00"), () => forecastBody({ rain: (i) => (i === 48 ? 1.5 : 0) }));
-    expect(await skyAsOf(db, "47893", "rain", "2026-11-27T00:00:00+09:00", cutoff)).toMatchObject({ value: 1.5, unit: "mm/h", status: "ok" });
+    expect(await skyAsOf(db, "47893", "rain", "2026-11-27T00:00:00+09:00", cutoff)).toMatchObject({ value: 1.5, unit: "mm", status: "ok" });
     expect(await skyAsOf(db, "47893", "rain", "2026-11-26T01:00:00+09:00", cutoff)).toMatchObject({ value: 0, status: "ok" });
     expect(await skyAsOf(db, "47893", "rain", "2026-11-28T03:00:00+09:00", dayBeforeCutoff("2026-11-28"))).toMatchObject({ status: "none", source: null, value: null, fetchedAt: null, confirmedAt: null });
     expect(await skyAsOf(db, "47893", "aod", V, cutoff)).toMatchObject({ status: "none" });
