@@ -126,6 +126,9 @@ describe("stacking, answering habits, prior sensitivity (#117)", () => {
     expect(h.bands.reduce((t, b) => t + b.n, 0)).toBe(40);
     expect(h.bands.reduce((t, b) => t + b.even, 0)).toBeCloseTo(1, 9);
     expect(h.extreme).toBeGreaterThanOrEqual(0);
+    // 時刻基準の区切りは時刻で名前を書く（2026-11-30）：朝・日中・夕方・夜の言葉を使わない。
+    expect(h.bands.map((b) => b.label)).toEqual(["5〜10時", "10〜16時", "16〜19時", "19〜5時"]);
+    for (const b of h.bands) expect(b.label).not.toMatch(/朝|昼|日中|夕|夜|宵|明け/);
   });
 
   it("needs answers that can teach a model", async () => {

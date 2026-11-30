@@ -195,12 +195,14 @@ export function stackingWeights(probsByModel: number[][][], answers: number[], i
 export function answerHabits(reports: Report[]): { n: number; bands: { label: string; n: number; share: number; even: number }[]; extreme: number } | null {
   const live = reports.filter((r) => !r.deleted && Number.isInteger(r.sensation) && r.snapshot?.hour != null);
   if (!live.length) return null;
-  // Waking hours 6–23, split as the time bands above; "even" is each band's share of those hours.
+  // 時刻基準の区切り（答えた時刻の時、snapshot.hour の n は n:00〜n:59 に答えたもの）。"even" is each band's share of the day.
+  // 名前は時刻で書く（shared/timeBands.ts：アプリが作る時刻基準の区切りに、朝・日中・夕方・夜を使わない。2026-11-30）。
+  // 「5〜10時」は 5:00〜10:00（5時台〜9時台）。境目はいままでと同じ。
   const BANDS = [
-    { label: "朝（5〜9時）", from: 5, to: 10 },
-    { label: "日中（10〜15時）", from: 10, to: 16 },
-    { label: "夕方（16〜18時）", from: 16, to: 19 },
-    { label: "夜（19〜4時）", from: 19, to: 29 },
+    { label: "5〜10時", from: 5, to: 10 },
+    { label: "10〜16時", from: 10, to: 16 },
+    { label: "16〜19時", from: 16, to: 19 },
+    { label: "19〜5時", from: 19, to: 29 },
   ];
   const hourOf = (h: number) => (h < 5 ? h + 24 : h);
   const span = BANDS.reduce((t, b) => t + (b.to - b.from), 0);
