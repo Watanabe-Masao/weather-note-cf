@@ -52,7 +52,7 @@ import { TyphoonCard } from "./ui/TyphoonCard";
 import { TyphoonSheet } from "./ui/TyphoonSheet";
 import { useActiveTyphoons } from "./data/typhoonNow";
 import { TyphoonDaysContext, useTyphoonDays } from "./data/typhoonDays";
-import type { Conditions } from "../shared/conditions";
+import { type Conditions, PARTS } from "../shared/conditions";
 import { LightTrend } from "./ui/LightTrend";
 import { DaySummaryCard } from "./ui/DaySummaryCard";
 import { DaySummaryContext, type DaySummaryAsk } from "./ui/daySummaryPress";
@@ -65,7 +65,7 @@ const TYPHOON_PRESET: Partial<Conditions> = {
   typhoon: "only",
   max: { mode: "any", lo: 10, hi: 20 },
   min: { mode: "any", lo: 10, hi: 20 },
-  rain: { mode: "any", parts: ["morning", "day", "evening", "night"], strength: 0 },
+  rain: { mode: "any", parts: PARTS.map((p) => p.id), strength: 0 },
   years: 5,
   span: "all",
 };

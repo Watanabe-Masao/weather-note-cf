@@ -1979,8 +1979,11 @@ with sync_playwright() as p:
         check("L6 開くのは1行だけ", pg.locator(".cond-line.open").count() == 1)
         pg.locator(".cond-line[data-cond=rain] .cond-head").click(); calm()
         pg.locator(".cond-line[data-cond=rain] .seg button", has_text="降らない").click(); calm()
+        check("L7a 雨の時間帯は太陽の区分8つ、全部で「一日（0〜24時）」", pg.locator(".cond-line[data-cond=rain] .seg.multi button").count() == 8 and "一日（0〜24時）降らない" in txt(".cond-line[data-cond=rain] .cond-value"), txt(".cond-line[data-cond=rain] .cond-value"))
         pg.locator(".cond-line[data-cond=rain] .seg.multi button").nth(1).click(); calm()
-        check("L7 雨は時間帯で", "降らない" in txt(".cond-line[data-cond=rain] .cond-value") and "昼" not in txt(".cond-line[data-cond=rain] .cond-value"), txt(".cond-line[data-cond=rain] .cond-value"))
+        v = txt(".cond-line[data-cond=rain] .cond-value")
+        check("L7 雨は時間帯で（明け方を外すと「夜（前の晩から）・朝〜夜に降らない」）", v.startswith("夜（前の晩から）・朝〜夜に降らない"), v)
+        check("L7b 一日にもどせる", pg.locator(".cond-line[data-cond=rain] .cond-all").count() == 1)
         for _ in range(30):
             if pg.locator(".cond-col.day").count() and pg.locator(".cond-result .loading").count() == 0: break
             calm()

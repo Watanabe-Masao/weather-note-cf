@@ -3145,6 +3145,29 @@ svg.scrub {
   opacity: 0.6;
 }
 
+/* 雨の時間帯（太陽基準の8つ、2026-11-30）：4つずつ2段。名前の下に基準の日の始まりの時刻。 */
+.cond-body .seg.cond-parts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cond-body .seg.cond-parts button {
+  flex-direction: column;
+  line-height: 1.25;
+  padding-inline: var(--space-1);
+}
+.seg.cond-parts small {
+  display: block;
+  margin-left: 0;
+  font-variant-numeric: tabular-nums;
+}
+.cond-all {
+  align-self: flex-start;
+}
+.cond-note {
+  margin: 0;
+  font-size: var(--size-xs);
+  color: var(--ink-secondary);
+}
+
 /* kit Slider (#151): thin track, plain thumbs; the native ranges share one track and only the
    thumbs take the finger. The span takes the colour of what it sets (tone-…). */
 .slider {

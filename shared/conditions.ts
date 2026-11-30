@@ -6,10 +6,15 @@
 //
 // Inputs are only what both records and forecasts have at every station (temperatures and hourly
 // precipitation; the typhoon's track and its 強風域); the weather text is not used.
+//
+// 雨の時間帯は太陽基準の8つの区分（shared/timeBands.ts の SUN_DAY、2026-11-30）。その日の区切りで、
+// 1時間の値は hoursOf の決まり（始まりちょうどは含めず終わりちょうどは含める）で入れる。8つで 0〜24時を覆う。
 
 import { RAIN_MM } from "./brightness";
 import { addDays, daysBetween } from "./dates";
+import type { Where } from "./dayParts";
 import { dayTone } from "./holidays";
+import { hoursOf, SUN_BANDS, SUN_DAY, type SunBandId } from "./timeBands";
 import type { WeatherRow } from "./types";
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -25,15 +30,37 @@ export interface TempCondition {
 }
 
 export type RainMode = "any" | "dry" | "wet";
-export type Part = "morning" | "day" | "evening" | "night";
+/** 雨の時間帯：太陽基準の8つの区分（夜（前の晩から）・明け方・朝・昼前・昼過ぎ・夕方・宵・夜）。 */
+export type Part = SunBandId;
+export const PARTS: readonly { id: Part; label: string }[] = SUN_BANDS;
 
-/** Parts of the day, by the hours they cover (JMA's hour n is the hour ending at n:00). */
-export const PARTS: { id: Part; label: string; from: number; to: number }[] = [
-  { id: "morning", label: "朝", from: 6, to: 9 },
-  { id: "day", label: "昼", from: 9, to: 15 },
-  { id: "evening", label: "夕", from: 15, to: 18 },
-  { id: "night", label: "夜", from: 18, to: 24 },
-];
+/** その日の各区分に入る 1時間の値の n（1〜24）。 */
+function partHours(date: string, where: Where): Map<Part, number[]> {
+  return new Map(SUN_DAY.bands(date, where).map((b) => [b.id as Part, hoursOf(b)]));
+}
+
+/**
+ * 時間帯の書き方（2026-11-30 渡辺さん）：8つ全部は「一日（0〜24時）」。続いている区分は最初と最後を「〜」で
+ * （昼過ぎ〜夕方）、離れているところは「・」で（明け方〜昼前・宵）。ちょうど昼前〜夕方のまとまりは「日中」
+ * （太陽基準の決まった言葉、shared/timeBands.ts の sunDaytime）。
+ */
+export function partsText(parts: Iterable<Part>): string {
+  const on = new Set(parts);
+  if (PARTS.every((p) => on.has(p.id))) return "一日（0〜24時）";
+  const runs: Part[][] = [];
+  let run: Part[] = [];
+  for (const p of PARTS) {
+    if (on.has(p.id)) run.push(p.id);
+    else if (run.length) (runs.push(run), (run = []));
+  }
+  if (run.length) runs.push(run);
+  const label = (id: Part) => PARTS.find((p) => p.id === id)!.label;
+  return runs
+    .map((r) =>
+      r.length === 3 && r[0] === "forenoon" && r[2] === "evening" ? "日中" : r.length === 1 ? label(r[0]) : `${label(r[0])}〜${label(r.at(-1)!)}`,
+    )
+    .join("・");
+}
 
 /** dry: no rain in any chosen part · wet: rain in at least one chosen part. */
 export interface RainCondition {
@@ -182,22 +209,27 @@ export function tempPasses(c: TempCondition, v: number): boolean {
 }
 
 /** The parts of the day that had rain (an hour of 0.5 mm or more), from the day's hourly rows. */
-export function wetParts(hours: WeatherRow[]): Set<Part> {
+export function wetParts(hours: WeatherRow[], where: Where = null): Set<Part> {
   const out = new Set<Part>();
+  if (!hours.length) return out;
+  const byPart = partHours(hours[0].date, where);
   for (const h of hours) {
     const mm = num(h.rain);
     if (mm == null || mm < RAIN_MM) continue;
-    for (const p of PARTS) if (h.n > p.from && h.n <= p.to) out.add(p.id);
+    for (const [id, ns] of byPart) if (ns.includes(h.n)) out.add(id);
   }
   return out;
 }
 
 /** The strongest hour (mm) in the chosen parts, from the day's hourly rows. */
-export function strongestHour(hours: WeatherRow[], parts: readonly Part[]): number {
+export function strongestHour(hours: WeatherRow[], parts: readonly Part[], where: Where = null): number {
   let top = 0;
+  if (!hours.length) return top;
+  const byPart = partHours(hours[0].date, where);
+  const inParts = new Set(parts.flatMap((p) => byPart.get(p) ?? []));
   for (const h of hours) {
     const mm = num(h.rain);
-    if (mm != null && mm > top && PARTS.some((p) => parts.includes(p.id) && h.n > p.from && h.n <= p.to)) top = mm;
+    if (mm != null && mm > top && inParts.has(h.n)) top = mm;
   }
   return top;
 }
@@ -215,7 +247,7 @@ export function needsHours(c: RainCondition, row: WeatherRow): boolean {
  * over the whole day can be read from the day's own strongest hour (the table's 最大1時間降水量)
  * when the record has it. null: the hours are needed.
  */
-export function rainPasses(c: RainCondition, row: WeatherRow, hours: WeatherRow[] | null): boolean | null {
+export function rainPasses(c: RainCondition, row: WeatherRow, hours: WeatherRow[] | null, where: Where = null): boolean | null {
   if (c.mode === "any") return true;
   // 雨の記録がない日（#368）：降ったとも降らなかったとも言えないので、雨の条件ではどちらにも入れない。
   // 0 mm と読むと「降らない」に入ってしまう（取れなかったものを「ない」と見せない）。
@@ -232,9 +264,9 @@ export function rainPasses(c: RainCondition, row: WeatherRow, hours: WeatherRow[
     if (!needsHours(c, row)) return c.mode === "dry";
     return null;
   }
-  const wet = wetParts(hours);
+  const wet = wetParts(hours, where);
   if (c.mode === "dry") return c.parts.every((p) => !wet.has(p));
-  return c.parts.some((p) => wet.has(p)) && (strength === 0 || strongestHour(hours, c.parts) >= strength);
+  return c.parts.some((p) => wet.has(p)) && (strength === 0 || strongestHour(hours, c.parts, where) >= strength);
 }
 
 /** The 台風 test: whether the day was inside a typhoon's 強風域 (null: not known yet). */
@@ -283,6 +315,8 @@ export interface Lookup {
   hours: (date: string) => WeatherRow[] | null;
   /** The typhoon whose 強風域 held the station that day (its number), 0 for none, null while not known. */
   typhoon?: (date: string) => number | null;
+  /** 地点（雨の時間帯の区切りを、その日・その地点の太陽で決める）。 */
+  where?: Where;
 }
 
 export function searchConditions(
@@ -314,7 +348,7 @@ export function searchConditions(
     // The hours are fetched only for days the temperatures already let through.
     let okRain: boolean | null = true;
     if (c.rain.mode !== "any") {
-      okRain = needsHours(c.rain, row) && !(okMax && okMin && okTy) ? false : rainPasses(c.rain, row, look.hours(date));
+      okRain = needsHours(c.rain, row) && !(okMax && okMin && okTy) ? false : rainPasses(c.rain, row, look.hours(date), look.where);
       if (okRain === null) {
         hoursWanted.push(date);
         continue;
@@ -327,8 +361,8 @@ export function searchConditions(
         max,
         min,
         rain: num(row.rain),
-        wet: hours ? wetParts(hours) : null,
-        top: num(row.rainHour) ?? (hours ? strongestHour(hours, PARTS.map((p) => p.id)) : null),
+        wet: hours ? wetParts(hours, look.where) : null,
+        top: num(row.rainHour) ?? (hours ? strongestHour(hours, PARTS.map((p) => p.id), look.where) : null),
         typhoon: ty ? ty : null,
         // Rounded to 0.1 ℃ so equal distances tie (and the newer day comes first).
         distance: Math.round((Math.abs(max - (origin.max ?? max)) + Math.abs(min - (origin.min ?? min))) * 10) / 10,

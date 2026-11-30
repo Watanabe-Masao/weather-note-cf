@@ -11,6 +11,7 @@ import {
   type Conditions,
   candidateDays,
   PARTS,
+  partsText,
   periodStretches,
   type Part,
   RAIN_STRENGTHS,
@@ -33,12 +34,13 @@ import {
 } from "../../shared/conditions";
 import { monthDay, num, weekdayOf, yearMark } from "../design/format";
 import { stationLatLon } from "../../shared/sunTimes";
+import { SUN_DAY } from "../../shared/timeBands";
 import { typhoonDaysAt } from "../../shared/typhoon";
 import { prevDay, unknownStretches } from "../../shared/typhoonRecent";
 import { useTyphoonRecord } from "../data/typhoon";
 import { Priority } from "../data/plan";
 import type { WeatherStore } from "../data/store";
-import { DayLabel, SectionHead, Segmented, Slider } from "./kit";
+import { Button, DayLabel, SectionHead, Segmented, Slider } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 
 interface Props {
@@ -67,6 +69,8 @@ const RAIN_MODES: { id: RainMode; label: string }[] = [
 const SHOWN = 60;
 
 const t1 = (v: number) => v.toFixed(1);
+/** 分 → 「5:23」 */
+const hm = (m: number) => `${Math.floor(Math.round(m) / 60)}:${String(Math.round(m) % 60).padStart(2, "0")}`;
 
 /** 2026年10月8日 */
 const ymdJa = (d: string) => `${+d.slice(0, 4)}年${+d.slice(5, 7)}月${+d.slice(8)}日`;
@@ -80,11 +84,10 @@ function tempText(c: TempCondition): string {
 
 function rainText(c: Conditions["rain"]): string {
   if (c.mode === "any") return "問わない";
-  const parts = PARTS.filter((p) => c.parts.includes(p.id));
-  const where = parts.length === PARTS.length ? "一日中" : parts.map((p) => p.label).join("・") + "に";
+  const all = PARTS.every((p) => c.parts.includes(p.id));
   const strength = c.mode === "wet" && c.strength ? RAIN_STRENGTHS.find((x) => x.mm === c.strength) : null;
-  if (strength) return `${parts.length === PARTS.length ? "" : where}${strength.label}`;
-  return where + (c.mode === "dry" ? "降らない" : "降る");
+  if (strength) return `${all ? "" : partsText(c.parts) + "に"}${strength.label}`;
+  return partsText(c.parts) + (all ? "" : "に") + (c.mode === "dry" ? "降らない" : "降る");
 }
 
 /** The period in dates: 「'23/5/18〜'26/5/16」, or 「11/2〜11/30（'23・'24・'25）」 when it is a stretch a year. */
@@ -206,6 +209,8 @@ function Face({ store, station, target, compareDate, onPick, preset }: Omit<Prop
   }, [cond, originDay?.state, originRow, preset]);
   const c = cond ?? { ...startConditions(null), ...preset };
   const set = (patch: Partial<Conditions>) => setCond({ ...c, ...patch });
+  // 雨の時間帯のボタンの小さい字：基準の日の各区分の始まり（ほかの日は、その日の区切りで数える）。
+  const starts = useMemo(() => new Map(SUN_DAY.bands(target, station).map((b) => [b.id, b.from])), [target, station]);
 
   const [open, setOpen] = useState<Key | null>(preset?.typhoon && preset.typhoon !== "any" ? "typhoon" : "max");
   const toggle = (k: Key) => setOpen((o) => (o === k ? null : k));
@@ -239,6 +244,7 @@ function Face({ store, station, target, compareDate, onPick, preset }: Omit<Prop
   }, [store, station, looked, waitTracks]);
 
   const result = searchConditions(c, origin, looked, {
+    where: station,
     typhoon: (d) => {
       // No copy of the tracks: no day can be told a typhoon day; the line says so.
       if (tracks === "none") return 0;
@@ -308,7 +314,7 @@ function Face({ store, station, target, compareDate, onPick, preset }: Omit<Prop
             />
           )}
           {c.rain.mode !== "any" && (
-            <div className="seg multi" role="group" aria-label="時間帯（いくつでも）">
+            <div className="seg multi cond-parts" role="group" aria-label="時間帯（いくつでも）">
               {PARTS.map((p) => {
                 const on = c.rain.parts.includes(p.id);
                 return (
@@ -320,15 +326,19 @@ function Face({ store, station, target, compareDate, onPick, preset }: Omit<Prop
                       if (parts.length) set({ rain: { ...c.rain, parts } });
                     }}
                   >
-                    {p.label}
-                    <small>
-                      {p.from}–{p.to}
-                    </small>
+                    {p.id === "nightEarly" ? "夜" : p.label}
+                    <small>{p.id === "nightEarly" ? "前の晩から" : `${hm(starts.get(p.id) ?? 0)}–`}</small>
                   </button>
                 );
               })}
             </div>
           )}
+          {c.rain.mode !== "any" && c.rain.parts.length < PARTS.length && (
+            <Button kind="quiet" size="sm" className="cond-all" onClick={() => set({ rain: { ...c.rain, parts: PARTS.map((p) => p.id) } })}>
+              一日（0〜24時）にもどす
+            </Button>
+          )}
+          {c.rain.mode !== "any" && <p className="cond-note">時刻は {monthDay(target)} の始まり。ほかの日は、その日の日の出・薄明で区切ります。</p>}
         </Line>
         <Line
           id="typhoon"
@@ -478,11 +488,12 @@ function Face({ store, station, target, compareDate, onPick, preset }: Omit<Prop
   );
 }
 
-/** The parts that had rain when known (朝昼), else the day's amount; "—" for a dry day; 「記録なし」when the day has no rain record (#368). */
+/** 雨が降った時間帯（昼過ぎ〜夕方）、時間の値がまだ無ければその日の量。降らなかった日は「—」、雨の記録がない日は「記録なし」（#368）。 */
 function rainCell(mm: number | null, wet: Set<Part> | null): string {
   if (mm == null && !(wet && wet.size)) return "記録なし";
-  if (wet && wet.size) return PARTS.filter((p) => wet.has(p.id)).map((p) => p.label).join("");
-  if (mm != null && mm >= 0.5) return wet ? "深夜" : mm.toFixed(1);
+  if (wet && wet.size) return partsText(wet);
+  // 時間の値では 0.5mm に届く時間が無いのに、日の合計は 0.5mm 以上の日（弱い雨が続いた日）：量で書く。
+  if (mm != null && mm >= 0.5) return mm.toFixed(1);
   return "—";
 }
 
