@@ -6432,3 +6432,9 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
   .dg-t b, .dg-v { font-size: var(--size-md); }
   .dg-tile-btn { padding: var(--space-3) var(--space-4); }
 }
+/* 気温のグラフの上の、0・6・12・18・24時の天気（この日は大きく、比べる日は小さく。位置はグラフの時刻と同じ）。 */
+.dg-tw { position: relative; height: 36px; }
+.dg-tw-at { position: absolute; top: 0; transform: translateX(-50%); display: grid; justify-items: center; gap: var(--space-1); }
+.dg-tw-at:first-child { transform: none; }
+.dg-tw-at:last-child { transform: translateX(-100%); }
+.dg-tw-none { font-size: var(--size-xs); color: var(--ink-tertiary); }
