@@ -25,10 +25,32 @@ export interface StartupRecord {
   jsCount: number;
   /** 開いた時に Service Worker が受け持っていたか。 */
   sw: boolean;
+  /** ストアの準備（WeatherStore.start）にかかった時間（ms）。11/30 から。 */
+  storeMs?: number;
+  /** 最初の画面のあとに回した、保存した古い予報の片付けの時間（ms）。11/30 から。 */
+  pruneMs?: number;
 }
 
 let done = false;
 let started: StartupView | null = null;
+/** この起動の記録の時刻（書いたあとに片付けの時間を足すため）と、書く前に届いた分。 */
+let writtenAt: string | null = null;
+const extra: { storeMs?: number; pruneMs?: number } = {};
+
+/** ストアの準備・後の片付けの時間を、この起動の記録に足す（記録を書く前なら書くときに、書いたあとなら書き足す）。 */
+export function noteStartup(part: "store" | "prune", ms: number): void {
+  const key = part === "store" ? "storeMs" : "pruneMs";
+  extra[key] = ms;
+  if (!writtenAt) return;
+  try {
+    const list = readStartup();
+    if (list[0]?.at !== writtenAt) return;
+    list[0] = { ...list[0], [key]: ms };
+    localStorage.setItem(KEY, JSON.stringify(list));
+  } catch {
+    // 覚えられないときは足さない
+  }
+}
 
 /** 開いたときの画面を覚える（最初の1回だけ効く）。 */
 export function startupView(mode: StartupView): void {
@@ -54,9 +76,11 @@ export function markFirstView(mode: StartupView): void {
         jsKb: js.length ? Math.round(js.reduce((t, r) => t + (r.transferSize || 0), 0) / 100) / 10 : null,
         jsCount: js.length,
         sw: !!navigator.serviceWorker?.controller,
+        ...extra,
       };
       const list = [rec, ...readStartup()].slice(0, KEEP);
       localStorage.setItem(KEY, JSON.stringify(list));
+      writtenAt = rec.at;
     } catch {
       // 端末に保存できないとき（プライベートなど）は覚えない。
     }
@@ -80,7 +104,7 @@ export function startupText(list: StartupRecord[] = readStartup()): string {
     "この端末の起動の時間（新しい順、端末にだけ5回分）",
     ...list.map(
       (r) =>
-        `- ${r.at.slice(5, 16).replace("T", " ")}（UTC）${r.mode ? `・${r.mode === "day" ? "1日" : "比較"}` : ""}：最初の描画 ${ms(r.fcp)}・数字が出るまで ${ms(r.view)}・JS ${r.jsCount}本 ${r.jsKb == null ? "—" : r.jsKb === 0 ? "通信なし（端末から）" : `${r.jsKb}kB 通信`}${r.sw ? "" : "・Service Worker なし（初めて／更新直後）"}`,
+        `- ${r.at.slice(5, 16).replace("T", " ")}（UTC）${r.mode ? `・${r.mode === "day" ? "1日" : "比較"}` : ""}：最初の描画 ${ms(r.fcp)}・数字が出るまで ${ms(r.view)}・JS ${r.jsCount}本 ${r.jsKb == null ? "—" : r.jsKb === 0 ? "通信なし（端末から）" : `${r.jsKb}kB 通信`}${r.sw ? "" : "・Service Worker なし（初めて／更新直後）"}${r.storeMs != null ? `・ストアの準備 ${r.storeMs}ms` : ""}${r.pruneMs != null ? `・後の片付け ${r.pruneMs}ms` : ""}`,
     ),
   ].join("\n");
 }

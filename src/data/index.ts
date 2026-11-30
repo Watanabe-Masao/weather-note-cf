@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { openStorage } from "./db";
 import { fetchJson } from "./fetchJson";
 import { WeatherStore } from "./store";
+import { noteStartup } from "../startupTiming";
 
 
 let version = 0;
@@ -27,6 +28,7 @@ export function startStore(): Promise<WeatherStore> {
       fetchJson: (path) => fetchJson(path),
       localStore: local,
       persist: navigator.storage?.persist ? () => navigator.storage.persist() : undefined,
+      onTiming: noteStartup,
     });
     await store.start();
     store.subscribe(() => version++);

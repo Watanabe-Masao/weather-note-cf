@@ -104,7 +104,12 @@ export interface StoreOptions {
   persist?: () => Promise<boolean>;
   /** The corrections ledger (default: shared/corrections.ts; tests pass their own). */
   corrections?: Correction[];
+  /** 起動の時間の記録へ渡す（src/startupTiming.ts）：ストアの準備（start）と、後に回した片付けの長さ（ms）。 */
+  onTiming?: (part: "store" | "prune", ms: number) => void;
 }
+
+/** 保存した古い予報の片付けは、最初の画面のあとに回す（2026-11-30 性能の分析の②）。 */
+export const PRUNE_DELAY_MS = 5_000;
 
 interface Task {
   key: string;
@@ -171,6 +176,8 @@ export class WeatherStore {
   private localStore: StoreOptions["localStore"];
   private persist?: () => Promise<boolean>;
   private corrections: Correction[];
+  private onTiming?: (part: "store" | "prune", ms: number) => void;
+  private pruneTimer: unknown = null;
 
   constructor(options: StoreOptions) {
     this.storage = options.storage;
@@ -181,13 +188,15 @@ export class WeatherStore {
     this.localStore = options.localStore ?? null;
     this.persist = options.persist;
     this.corrections = options.corrections ?? CORRECTIONS;
+    this.onTiming = options.onTiming;
     this.today = jstToday(this.now());
   }
 
   // ---- lifecycle -------------------------------------------------------------------------
 
-  /** Ask the browser to keep our data, remove past forecasts, and note whether stored data vanished. */
+  /** Ask the browser to keep our data, note whether stored data vanished, and remove past forecasts later. */
   async start(): Promise<void> {
+    const t0 = performance.now();
     if (this.persist) {
       try {
         this.persisted = (await this.persist()) ? "granted" : "denied";
@@ -195,13 +204,11 @@ export class WeatherStore {
         this.persisted = "denied";
       }
     }
-    // 古い予報の片付けと、保存した件数の見張りは補助なので、失敗しても起動を続ける（11/29 レビュー：
+    // 保存した件数の見張りは補助なので、失敗しても起動を続ける（11/29 レビュー：
     // 端末の保存領域が一杯で件数が書けないと、起動ごと止まって天気の値が「—」のままになった）。
-    try {
-      await this.prunePastForecasts();
-    } catch {
-      // 次の起動でまた片付ける
-    }
+    // 古い予報の片付けは、起動の前に全件を読まない（2026-11-30 性能の分析の②：保存が増えるほど最初の画面が遅れた）。
+    // 画面に出さないのは読み出しの判定（obsoleteDay・obsoleteHours）が受け持ち、消すのは最初の画面のあとに回す。
+    this.pruneMemory();
     try {
       const { days } = await this.storage.count();
       const previous = Number(this.readLocal(LAST_COUNT_KEY) ?? 0);
@@ -210,6 +217,8 @@ export class WeatherStore {
     } catch {
       // 数えられないときは、消えたかどうかを言わない
     }
+    this.onTiming?.("store", Math.round(performance.now() - t0));
+    this.schedulePrune();
   }
 
   /** 端末の小さな保存（localStorage）。読めない・書けない（一杯・使えない）ときは無いものとして続ける。 */
@@ -281,7 +290,8 @@ export class WeatherStore {
     this.latest.clear();
     this.official.clear();
     this.overlaid.clear();
-    await this.prunePastForecasts();
+    this.pruneMemory();
+    this.schedulePrune();
     this.emit();
     this.sync();
     return true;
@@ -902,24 +912,38 @@ export class WeatherStore {
     }
   }
 
-  private async prunePastForecasts(): Promise<void> {
-    const dayKeys: string[] = [];
-    const hourKeys: string[] = [];
-    for (const [k, r] of this.days) if (obsoleteDay(r, this.today)) dayKeys.push(k);
-    for (const [k, r] of this.hours) if (obsoleteHours(r, this.today)) hourKeys.push(k);
-    dayKeys.forEach((k) => this.days.delete(k));
-    hourKeys.forEach((k) => this.hours.delete(k));
-    // Stored ones too: past forecast days have no value once the day is over.
-    const all = await this.storage.allDayKeys();
-    const stale = (await this.storage.getDays(all.filter((k) => k.slice(k.indexOf("/") + 1) < this.today)))
-      .filter((r) => obsoleteDay(r, this.today))
-      .map((r) => r.key);
-    await this.storage.deleteDays([...new Set([...dayKeys, ...stale])]);
-    const allHours = await this.storage.allHourKeys();
-    const staleHours = (await this.storage.getHours(allHours.filter((k) => k.slice(k.indexOf("/") + 1) < this.today)))
-      .filter((r) => obsoleteHours(r, this.today))
-      .map((r) => r.key);
-    await this.storage.deleteHours([...new Set([...hourKeys, ...staleHours])]);
+  /** 記憶の中の古い予報を外す（すぐ済む。画面に出さないため）。 */
+  private pruneMemory(): void {
+    for (const [k, r] of this.days) if (obsoleteDay(r, this.today)) this.days.delete(k);
+    for (const [k, r] of this.hours) if (obsoleteHours(r, this.today)) this.hours.delete(k);
+  }
+
+  /** 保存した古い予報の片付けを、少しあとに1回だけ（重ねて頼まれたら前の予約を取り消す）。 */
+  private schedulePrune(): void {
+    if (this.pruneTimer != null) this.clearTimer(this.pruneTimer);
+    this.pruneTimer = this.setTimer(() => {
+      this.pruneTimer = null;
+      void this.pruneStored().catch(() => {
+        // 次の起動でまた片付ける（片付けは補助で、画面は読み出しの判定で古い予報を出さない）
+      });
+    }, PRUNE_DELAY_MS);
+  }
+
+  /**
+   * 保存した古い予報を消す。鍵の日付で候補を絞り、読んで判定し、**消す直前にもう一度**同じ判定をしてから消す
+   * （deleteDaysIf・deleteHoursIf）。候補を選んでから消すまでの間に、同じ鍵へ気象庁の値が届いていれば消さない。
+   * 判定の日付は、消す時点の today（日付が変わっていたら新しい日で判定する）。
+   */
+  async pruneStored(): Promise<{ days: number; hours: number }> {
+    const t0 = performance.now();
+    const today = this.today;
+    const past = (k: string) => k.slice(k.indexOf("/") + 1) < today;
+    const dayKeys = (await this.storage.getDays((await this.storage.allDayKeys()).filter(past))).filter((r) => obsoleteDay(r, today)).map((r) => r.key);
+    const days = await this.storage.deleteDaysIf(dayKeys, (r) => obsoleteDay(r, this.today));
+    const hourKeys = (await this.storage.getHours((await this.storage.allHourKeys()).filter(past))).filter((r) => obsoleteHours(r, today)).map((r) => r.key);
+    const hours = await this.storage.deleteHoursIf(hourKeys, (r) => obsoleteHours(r, this.today));
+    this.onTiming?.("prune", Math.round(performance.now() - t0));
+    return { days, hours };
   }
 
   private emit(): void {

@@ -55,6 +55,17 @@ describe("開いた画面（1日・比較）", () => {
     expect(list[0].mode).toBe("compare");
   });
 
+  it("ストアの準備と、あとの片付けの時間を、この起動の記録に足す（書いたあとに届いた片付けも）", async () => {
+    const t = await fresh();
+    t.startupView("day");
+    t.noteStartup("store", 12);
+    t.markFirstView("day");
+    vi.advanceTimersByTime(600);
+    t.noteStartup("prune", 34);
+    expect(t.readStartup()[0]).toMatchObject({ storeMs: 12, pruneMs: 34 });
+    expect(t.startupText()).toContain("・ストアの準備 12ms・後の片付け 34ms");
+  });
+
   it("数字が出る前に別の画面へ移った回は、記録しない（移るまでの時間が入るため）", async () => {
     const t = await fresh();
     t.startupView("compare");
