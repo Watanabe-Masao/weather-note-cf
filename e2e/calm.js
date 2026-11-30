@@ -31,9 +31,19 @@
           if (s !== last) last = s;
           since = now;
         }
-        if (now - since >= quiet || now - t0 >= max) return res(Math.round(now - t0));
+        if (now - since >= quiet || now - t0 >= max) return done(now);
         requestAnimationFrame(tick);
       };
+      // 画面が描かれない間（requestAnimationFrame が止まる）でも、max を過ぎたら必ず返す（11/30：e2e が CI で4回止まった。
+      // 止まった場所はどれも、この待ちか、ページの中で動く確かめの最中。rAF だけで待つと、描画が止まると永遠に返らない）。
+      let finished = false;
+      const done = (now) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(guard);
+        res(Math.round(now - t0));
+      };
+      const guard = setTimeout(() => done(performance.now()), max + 100);
       requestAnimationFrame(tick);
     });
 })();
