@@ -2180,6 +2180,8 @@ with sync_playwright() as p:
         check("YR6a0 終わった月の概要には「向こう1か月の見通し」を出さない", pg.locator(".month-review:not(.year-review) .month-outlook").count() == 0)
         mn = pg.locator(".month-review:not(.year-review) .month-tile-normal").all_inner_texts()
         check("YR6b 月の概要にも平年との差。時間帯で絞ると出さない（日の平年値は時間帯に当てられない）", len(mn) == 3, str(mn))
+        tc = pg.locator(".month-review:not(.year-review) .month-filter [aria-label='時間帯で絞る'] .chip").all_inner_texts()
+        check("YR6a 時間帯は「1日」と太陽の区分8つ", [t.strip() for t in tc] == ["1日", "夜（前の晩から）", "明け方", "朝", "昼前", "昼過ぎ", "夕方", "宵", "夜"], str(tc))
         pg.locator(".month-review:not(.year-review) .month-filter .chip", has_text="朝").first.click(); calm()
         check("YR6c 時間帯で絞ると平年の行は出ない", pg.locator(".month-review:not(.year-review) .month-tile-normal").count() == 0 and pg.locator(".month-review:not(.year-review) .month-normal-note").count() == 0)
         layout_ok("YR6d", "月の概要（平年）")

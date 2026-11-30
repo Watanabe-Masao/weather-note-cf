@@ -154,6 +154,40 @@ export function sunDaytime(date: string, station: Where): Band {
   return { id: "daytime", label: "日中", basis: "sun", from: first.from, to: last.to };
 }
 
+/** その時刻（ms）が入る太陽基準の区分（8つのどれか。一日を覆うので必ずある）。 */
+export function sunBandAt(at: number, station: Where): Band {
+  const iso = new Date(at + 9 * 3_600_000).toISOString();
+  const min = +iso.slice(11, 13) * 60 + +iso.slice(14, 16);
+  const bands = SUN_DAY.bands(iso.slice(0, 10), station);
+  return bands.find((b) => min >= b.from && min < b.to) ?? bands[bands.length - 1];
+}
+
+/** ひとつの時刻の名前（通知の題名など）：「夜（前の晩から）」は、時刻ひとつを言うときは「夜」。 */
+export const sunBandName = (b: { id: string; label: string }) => (b.id === "nightEarly" ? "夜" : b.label);
+
+/**
+ * 太陽基準の区分をいくつか並べて書く（2026-11-30 渡辺さん、docs/time-bands.md 2章）：8つ全部は「一日（0〜24時）」。
+ * 続いている区分は最初と最後を「〜」で（昼過ぎ〜夕方）、離れているところは「・」で（明け方〜昼前・宵）。
+ * ちょうど昼前〜夕方のまとまりは「日中」（sunDaytime）。
+ */
+export function sunBandsText(ids: Iterable<string>): string {
+  const on = new Set(ids);
+  if (SUN_BANDS.every((p) => on.has(p.id))) return "一日（0〜24時）";
+  const runs: SunBandId[][] = [];
+  let run: SunBandId[] = [];
+  for (const p of SUN_BANDS) {
+    if (on.has(p.id)) run.push(p.id);
+    else if (run.length) (runs.push(run), (run = []));
+  }
+  if (run.length) runs.push(run);
+  const label = (id: SunBandId) => SUN_BANDS.find((p) => p.id === id)!.label;
+  return runs
+    .map((r) =>
+      r.length === 3 && r[0] === "forenoon" && r[2] === "evening" ? "日中" : r.length === 1 ? label(r[0]) : `${label(r[0])}〜${label(r.at(-1)!)}`,
+    )
+    .join("・");
+}
+
 export const BAND_SETS: readonly BandSet[] = [CLOCK_DAY, CLOCK_HALF, CLOCK_6H, CLOCK_3H, JMA_MAX, JMA_MIN, JMA_SAIBUN, SUN_DAY];
 
 /** 1つの計算・文・表で使う区切りが、1つの基準だけか（混ぜたら投げる。呼ぶ側の見張り）。 */

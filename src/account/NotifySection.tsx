@@ -4,7 +4,8 @@
 import { useContext, useEffect, useState } from "react";
 import { nudgeBands } from "../flows/screenFlows";
 import { BetaContext } from "../beta/settings";
-import { BAND_ALARMS, bandAt } from "../../shared/dayParts";
+import { BAND_ALARMS } from "../../shared/dayParts";
+import { sunBandAt, sunBandName } from "../../shared/timeBands";
 import { Segmented, Help } from "../ui/kit";
 import { type DeviceState, loadNotify, loadTyphoonNotify, type NotifySettings, saveNotify, saveTyphoonNotify, testNotify, turnOffDevice, turnOnDevice, deviceState, type TyphoonNotifySettings } from "./push";
 
@@ -14,8 +15,8 @@ const DAYS = ["日", "月", "火", "水", "木", "金", "土"];
 const BAND_TIMES = BAND_ALARMS;
 /** Today's moment of a time "HH:MM" (JST). */
 const todayAt = (t: string) => Date.parse(`${new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)}T${t}:00+09:00`);
-/** The 時間帯 a time falls in today, by the sun at the station (none outside the bands). */
-const labelOf = (t: string, station: string) => bandAt(todayAt(t), station)?.label ?? null;
+/** その時刻が今日入る太陽基準の区分（8つのどれか、2026-11-30）。 */
+const labelOf = (t: string, station: string): string | null => sunBandName(sunBandAt(todayAt(t), station));
 
 
 /**
