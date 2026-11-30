@@ -11,6 +11,7 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { Button, Fold } from "../ui/kit";
 import { api } from "./account";
 import { age, clock, digest, fullText, mb, NAME, type Summary, ymd } from "./maintenanceText";
+import { startupText } from "../startupTiming";
 
 async function copy(text: string): Promise<boolean> {
   try {
@@ -103,7 +104,7 @@ export function MaintenanceBody() {
           <Button size="sm" onClick={() => void copy(digest(s)).then((ok) => say("まとめ", ok))}>
             まとめてコピー
           </Button>
-          <Button size="sm" onClick={() => void copy(fullText(s)).then((ok) => say("全部", ok))}>
+          <Button size="sm" onClick={() => void copy(`${fullText(s)}\n\n${startupText()}`).then((ok) => say("全部", ok))}>
             全部コピー
           </Button>
           <Button size="sm" onClick={load}>

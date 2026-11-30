@@ -19,6 +19,7 @@ import { nowValues, summaryLines } from "../daySummaryLines";
 import type { WeatherRow } from "../../shared/types";
 import type { FeelSettings } from "../../shared/feel";
 import { Fragment, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { markFirstView } from "../startupTiming";
 import { clockOf, dayEdges } from "../../shared/dayParts";
 import { hoursOf, SUN_DAY, sunDaytime } from "../../shared/timeBands";
 import { hoursWeather } from "../../shared/dayWeather";
@@ -87,6 +88,10 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const typhoon = ty === "none" || ty === "unknown" ? null : ty;
   // まとめの文：気づきの候補から選ぶ（shared/insights、README 7.5）。1か月の流れに要る日は、後から取りに行く。
   useEffect(() => store?.prefetch(station, insightDates(date), "insights"), [store, station, date]);
+  // 起動の時間：1日の画面に、その日の数字が初めて出たとき（src/startupTiming.ts、管理者の「全部コピー」に付く）。
+  useEffect(() => {
+    if (row) markFirstView();
+  }, [row]);
   const typhoonSay = typhoonSentence(typhoon);
   const dayIn = dayInputOf(store, station, date, today, typhoonSay);
   const picked = pick(dayInsights(dayIn), "day");
