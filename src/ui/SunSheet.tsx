@@ -1,7 +1,8 @@
 // 太陽 (#151): opened from the sun strip under the hour graph. The sun's height through the day
 // against the horizon and the three twilights, and the times they begin and end.
 
-import { clockOf, dayEdges, dayParts, altitudeCurve, twilights, TWILIGHTS } from "../../shared/dayParts";
+import { clockOf, dayEdges, altitudeCurve, twilights, TWILIGHTS } from "../../shared/dayParts";
+import { SUN_DAY } from "../../shared/timeBands";
 import { shownClock, shownDayLength, shownSun } from "../data/sun";
 import { dateLabel, hoursMinutes, num } from "../design/format";
 import { hoursWeather, skyHidden } from "../../shared/dayWeather";
@@ -229,10 +230,10 @@ export function SunSheet({
   }, [sensorState, isToday]);
   // その時刻の太陽と月（分まで。10分ごとの点から拾わない：太陽は10分で約2.5°動く）。
   const altAt = solarAltitude(date, at, ll.lat, ll.lon);
-  // The sun's state in words that never clash with the app's five parts (朝・日中・昼・夕方・夜,
-  // shared/dayParts): those are named beside it, so 19:00 reads 航海薄明 ・ 時間帯は夜.
-  const phase = altAt >= 0 ? "日の出ている間" : altAt >= -6 ? "市民薄明" : altAt >= -12 ? "航海薄明" : altAt >= -18 ? "天文薄明" : "暗い夜空";
-  const part = dayParts(date, place).find((p) => p.id !== "night" && at >= p.from && at < p.to)?.label ?? "夜";
+  // 太陽の状態（広く知られた定義どおり）：日の出ている間は太陽の上端が地平線より上（−0.833°、日の出・日の入りと同じ）、
+  // 薄明は −6°・−12°・−18°。横に太陽基準の区分（shared/timeBands.ts の8つ）を添える（高知 11/30 の 18:00 → 航海薄明 ・ 時間帯は宵）。
+  const phase = altAt >= -0.833 ? "日の出ている間" : altAt >= -6 ? "市民薄明" : altAt >= -12 ? "航海薄明" : altAt >= -18 ? "天文薄明" : "暗い夜空";
+  const part = SUN_DAY.bands(date, place).find((b) => at >= b.from && at < b.to)?.label ?? "夜";
   const skyNow = skies[Math.min(skies.length - 1, Math.round(at / 10))];
   // 空の色の元（11/20）：JMA の時間 n は n−1〜n 時。記録も予報もない時間は晴れの空で描いている。
   const skyFrom = (() => {

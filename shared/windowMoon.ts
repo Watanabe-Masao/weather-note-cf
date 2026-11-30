@@ -4,6 +4,7 @@
 import { moonTimes, moonTopo } from "./moon";
 import { skyEventShown, type SkyEvent } from "./skyEvents";
 import { solarAltitude } from "./sunTimes";
+import { SUN_DAY } from "./timeBands";
 
 const jst = (ms: number) => {
   const d = new Date(ms + 9 * 3_600_000);
@@ -36,8 +37,10 @@ export function windowMoonLine(now: number, event: SkyEvent, lat: number, lon: n
   const rise = today && today.at > j.min ? today : null;
   if (rise && !up) {
     const h = Math.floor(rise.at / 60);
-    // 18時より前は「夕方」（11/21 レビュー：「今夜16時ごろ」と出ていた）。
-    return `${h < 18 ? "夕方" : "今夜"}${h}時ごろ、${dir(rise.azimuth)}の空に${eve ? "満ちかけの月が" : ""}のぼります。`;
+    // 太陽基準（2026-11-30）：宵より前にのぼるなら「夕方」、宵・夜なら「今夜」（11/21 レビュー：「今夜16時ごろ」と出ていた。
+    // いままでは時計で 18時を境にしていた）。宵は市民薄明の終わり（−6°）から。
+    const dusk = SUN_DAY.bands(j.date, { lat, lon }).find((b) => b.id === "dusk")!;
+    return `${rise.at < dusk.from ? "夕方" : "今夜"}${h}時ごろ、${dir(rise.azimuth)}の空に${eve ? "満ちかけの月が" : ""}のぼります。`;
   }
   if (up && !dark) return eve ? "日が暮れたら、東の空に満ちかけの月が見えてきます。" : "日が暮れたら、東の空に同じ月が見えてきます。";
   // 今日の月の出が過ぎて沈んでいる（明け方など）：次の月の出。

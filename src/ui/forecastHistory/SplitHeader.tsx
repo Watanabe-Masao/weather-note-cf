@@ -5,6 +5,7 @@
 
 import { JMA_MAX, JMA_MIN } from "../../../shared/timeBands";
 import { WeatherIcon } from "../WeatherIcon";
+import { isNightAt, shownSunHours } from "../../data/sun";
 import type { ReactNode } from "react";
 import { type ActualDay, rangedTemps } from "./actual";
 import {
@@ -64,6 +65,7 @@ export function SplitHeader({
   a,
   aPrev,
   dayIcon,
+  station,
 }: {
   s: Slot;
   slots: Slot[];
@@ -73,7 +75,11 @@ export function SplitHeader({
   aPrev?: ActualDay | null;
   /** 実績の日の天気の絵（アプリの日の表の天気、DayWeatherIcon） */
   dayIcon?: ReactNode;
+  /** 天気の絵の夜（日の入りから日の出まで）を、その日・その地点の太陽で決める。 */
+  station?: string;
 }) {
+  // 3時間ごとの天気の絵の昼・夜：区切りの真ん中の時刻が日の出より前か日の入りより後なら夜の絵（2026-11-30。いままでは 6時・18時で固定）。
+  const sunH = shownSunHours(day, station ?? null);
   const ok = s.state === "ok" && !!s.values;
   const blanks = ok ? blanksOf(s) : [];
   const v = s.values;
@@ -285,7 +291,7 @@ export function SplitHeader({
                           key={k}
                           text={skyText(t)}
                           size={16}
-                          night={(c * 2 + k) * 3 < 6 || (c * 2 + k) * 3 >= 18}
+                          night={isNightAt((c * 2 + k) * 3 + 1.5, sunH)}
                         />
                       ) : (
                         <span key={k} className="w-none" />
