@@ -52,7 +52,7 @@ const ALLOWED: Record<string, number> = {
   "App.tsx": 4,
   // 項目の帯：仲間の名前と項目のタブ（絵の下に名前の縦組み、role="tab"。Chip の横組み・aria-pressed とは別の部品。11/22）。
   // 1日の「まとめ」（帯の先頭、開いた形と閉じた形、2026-11-24）：仲間の札と同じ作り。
-  "ui/ItemBar.tsx": 4,
+  "ui/ItemBar.tsx": 5, // 狭い幅で、開いた仲間の選んでいる項目1つ（#569、11/30）。ほかの項目のボタンと同じ形の tab
   // 年の概要：目立った日の日付（押すとその月の概要。表の頭の日付と同じ点線のリンク、11/22）。
   "ui/YearReview.tsx": 1,
   "account/AdminSheet.tsx": 12,

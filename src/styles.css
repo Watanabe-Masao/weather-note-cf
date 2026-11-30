@@ -961,6 +961,11 @@ img.event-pic { object-fit: contain; }
 }
 @keyframes ib-open-in { from { transform: scaleX(0.9); } to { transform: none; } }
 /* 閉じた仲間：中の項目の数だけ小さな点 */
+/* 狭い幅（#569、11/30）：開いた仲間は選んでいる項目1つ。押して項目を並べている間だけ、閉じた仲間を細くして場所を空ける
+   （選ぶとすぐ戻る。並べている間は閉じた仲間を押す場面ではない）。 */
+.ib-open.ib-one { padding: 0; margin-top: 0; border: none; background: none; box-shadow: none; flex: 1 1 0; min-width: 44px; }
+.item-bar.ib-spread .ib-cat { min-width: 0; overflow: hidden; }
+.item-bar.ib-spread .ib-cat span { white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .ib-dots { display: flex; gap: var(--space-1); height: var(--space-1); }
 .ib-dots i { width: var(--space-1); height: var(--space-1); border-radius: 50%; background: currentColor; }
 /* 11/25：帯の仲間が5つ（＋まとめ）になったので、開いた仲間の項目は 48px から（押せる範囲 44px 以上、幅 360 で1行に収まる）。 */
