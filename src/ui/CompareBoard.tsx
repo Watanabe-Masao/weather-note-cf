@@ -473,7 +473,14 @@ export function CompareBoard({
           }
         />
         <div className={datesOnly ? "side-body dates-only" : "side-body"}>
-          {!datesOnly && <Labels metric={metric} sun={view.sun} onToggleSun={onToggleSun} />}
+          {/* 日付だけのときも、ラベルの列の幅は残す（帯の列の幅が変わると、表に戻したとき日がずれる。12/1 の CI）。 */}
+          {datesOnly ? (
+            <div className="labels">
+              <span className="label-date">日付</span>
+            </div>
+          ) : (
+            <Labels metric={metric} sun={view.sun} onToggleSun={onToggleSun} />
+          )}
           <div className="strip-wrap" ref={topWrap}>
             <Strip
               id="target"

@@ -6356,7 +6356,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 
 /* 1日の画面の「ひと目」（DayGlance、12/1 渡辺さん。見本は参考、形はデザインシステム 4.12c・4.13a）：
    面はカードの規則（浮いた面 .ds-lead・沈んだ面 .dg-cmp .dg-tile .ds-hours）。 */
-.dg { display: grid; gap: var(--space-4); }
+.dg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .dg-empty { height: 120px; border-radius: var(--radius-lg); }
 .dg-lead { padding: 0; overflow: hidden; }
 .dg-lead-btn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-5); width: 100%; padding: var(--space-6) var(--space-7); text-align: left; color: var(--ink-primary); }
@@ -6365,14 +6365,22 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dg-wx { display: grid; justify-items: center; gap: var(--space-2); }
 .dg-wx svg { width: 44px; height: 44px; }
 .dg-temps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.dg-t { display: grid; gap: var(--space-1); padding-left: var(--space-4); border-left: var(--stroke-hair) solid var(--line-soft); min-width: 0; }
+.dg-t { display: grid; gap: var(--space-1); padding-left: var(--space-3); border-left: var(--stroke-hair) solid var(--line-soft); min-width: 0; }
 .dg-t small { font-size: var(--size-xs); color: var(--ink-secondary); }
 .dg-t b { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-xl); line-height: 1.1; white-space: nowrap; }
 .dg-t-temp b { font-size: var(--size-lg); }
 .dg-t b i { font-style: normal; font-size: var(--size-xs); margin-left: var(--space-1); }
 .dg-head-note { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .dg-head-note.tone-rain { font-size: var(--size-sm); color: var(--data-rain); }
-.dg-pick { display: inline-flex; gap: var(--space-2); }
+.dg-pick { display: inline-flex; gap: var(--space-1); flex: none; }
+.dg-pick .chip { min-width: 0; padding-inline: var(--space-3); }
+.dg-lead-btn { min-width: 0; }
+/* 幅 360 でも1行に収まるように（3つの値と天気の絵、12/1 の CI：はみ出して画面が縮んだ）。 */
+@media (max-width: 370px) {
+  .dg-lead-btn { gap: var(--space-3); padding-inline: var(--space-5); }
+  .dg-t b { font-size: var(--size-lg); }
+  .dg-t-temp b { font-size: var(--size-md); }
+}
 .dg-cmp { display: grid; gap: var(--space-2); }
 .dg-axis { stroke: var(--line-strong); stroke-width: var(--stroke-select); }
 .dg-pt { fill: var(--surface-inset); stroke: var(--ink-secondary); stroke-width: var(--stroke-focus); }
@@ -6389,7 +6397,8 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dg-tile-btn .dg-arrow { width: 30px; height: 30px; }
 .dg-tile-btn .dg-strip, .dg-tile-btn .dg-bar { width: 100%; height: auto; }
 .dg-line { width: 100%; height: auto; }
-.dates-only .cell-stack { grid-template-rows: var(--row-date); grid-auto-rows: 0; }
+.dates-only .cell-stack,
+.dates-only .labels { grid-template-rows: var(--row-date); grid-auto-rows: 0; }
 .dg-tile-head { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); }
 .dg-v { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-lg); white-space: nowrap; }
 .dg-v i { font-style: normal; font-weight: var(--weight-regular); font-size: var(--size-xs); margin-left: var(--space-1); color: var(--ink-secondary); }

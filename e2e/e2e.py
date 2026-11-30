@@ -2281,9 +2281,11 @@ with sync_playwright() as p:
         kv0 = pg.evaluate("[...document.querySelectorAll('.compare-insight .insight-kv')].map(e => e.textContent)")
         check("AI0 比較日のまとめ：先頭の1文の下は短い形（左に何が、右にどうか）。言い回しの印も、サーバーへの依頼も無い",
               len(kv0) >= 1 and pg.locator(".compare-insight .insight-kv .insight-k").first.inner_text() != "" and pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0, str(kv0[:3]))
+        day0 = txt(".side-target .date-button")
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         check("AI1 1日の概要：言い回しの印も「言い回しを比べる」も無い", pg.locator(".day-detail .insight-ai").count() == 0 and pg.locator(".day-detail .dd-links .chip", has_text="言い回し").count() == 0)
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
+        check("AI2 1日のまとめ（日付の帯だけ）から比較に戻しても、選んだ日は変わらない（12/1 の CI）", txt(".side-target .date-button") == day0, (day0, txt(".side-target .date-button")))
     step("AI", ai_)
 
     # MR. 月の概要（もと月の振り返り）: opened from the line under the calendar; one place chooses; the pages follow.
