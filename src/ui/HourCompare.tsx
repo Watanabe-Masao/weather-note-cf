@@ -113,6 +113,12 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
   // 気象庁の予報（府県天気予報の3時間ごとの気温、2026-11-23）：気温のときの対象日だけ。
   const jma = useJmaTemps(station, metricId === "temp" ? date : null);
   const jmaAt = (h: number) => jma?.points.find((p) => p.hour === h)?.v ?? null;
+  // 3時間ごとの間の時刻は、いちばん近い前の時刻の値を、その時刻つきで（12/1 渡辺さん 案1：14時なら「14（12時）」）。
+  // 値を作り足さない（間を埋める計算はしない）。前に点が無ければ「—」。
+  const jmaNear = (h: number) => {
+    const p = (jma?.points ?? []).filter((x) => x.hour <= h).reduce<{ hour: number; v: number } | null>((best, x) => (!best || x.hour > best.hour ? x : best), null);
+    return p == null ? "—" : p.hour === h ? String(p.v) : `${p.v}（${p.hour}時）`;
+  };
   const second = useMemo(() => hourSeries(otherHours?.rows ?? [], metricId, settings, station), [otherHours, metricId, settings]);
   const air = useMemo(() => (metricId === "feel" ? hourSeries(hours?.rows ?? [], "temp", settings) : null), [hours, metricId, settings]);
   // 手前の平均 (src/hourAverage.ts): each day's own weeks before it, hour by hour. Tapping the legend
@@ -266,10 +272,11 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
             b: other ? formatDetail(at(second), metric) : "—",
             diff: other && metric.unit !== "h" ? diffOf(at(main), at(second)) : "",
           },
-          // 気象庁の予報（3時間ごとの時刻だけ値）と、観測との差（観測のある時刻だけ。予報の時間どうしは比べない）。
+          // 気象庁の予報（3時間ごと。間の時刻は前の時刻の値を時刻つき）と、観測との差（同じ時刻の値があって観測のある時刻だけ。
+          // 時刻の違う値どうしは比べない。予報の時間どうしも比べない）。
           ...(jma?.slot
             ? [
-                { key: "jma", label: "気象庁の予報", color, a: jmaAt(shownHour) == null ? "—" : String(jmaAt(shownHour)), b: "—", diff: "" },
+                { key: "jma", label: "気象庁の予報", color, a: jmaNear(shownHour), b: "—", diff: "" },
                 {
                   key: "jmaDiff",
                   label: "予報との差",
