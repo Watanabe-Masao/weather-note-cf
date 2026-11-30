@@ -3719,7 +3719,7 @@ svg.scrub {
 .sun-card,
 .ds-wind,
 .ds-hours,
-.dg-cmp,
+.dg-graph,
 .dg-tile {
   border-radius: var(--radius-md);
   background: var(--surface-inset);
@@ -6354,73 +6354,76 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .ad-warn-list { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: var(--size-sm); color: var(--ink-secondary); }
 .ad-warn-list li { padding: var(--space-1) 0; }
 
-/* 1日の画面の「ひと目」（DayGlance、12/1 渡辺さん。見本は参考、形はデザインシステム 4.12c・4.13a）：
-   面はカードの規則（浮いた面 .ds-lead・沈んだ面 .dg-cmp .dg-tile .ds-hours）。 */
+/* 1日の画面の「ひと目」（DayGlance、12/1 渡辺さんと見本で決めた形。形はデザインシステム 4.12c・4.13a）：
+   1枚の浮いた面（.ds-lead）の中に、天気の面・絵の札7つ（沈んだ面 .dg-tile）・選んだ項目のグラフ（沈んだ面 .dg-graph）。 */
 .dg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .dg-empty { height: 120px; border-radius: var(--radius-lg); }
-.dg-lead { padding: 0; overflow: hidden; }
-.dg-lead-btn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-5); width: 100%; padding: var(--space-6) var(--space-7); text-align: left; color: var(--ink-primary); }
-.dg-lead-btn.btn { min-height: 0; height: auto; justify-content: stretch; font-weight: var(--weight-regular); border: none; background: transparent; border-radius: 0; }
+.dg-lead-btn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-5); width: 100%; min-width: 0; text-align: left; color: var(--ink-primary); }
+.dg-lead-btn.btn { min-height: 0; height: auto; padding: 0; justify-content: stretch; font-weight: var(--weight-regular); border: none; background: transparent; white-space: normal; }
 .dg-lead-btn.btn > svg:last-child { color: var(--ink-tertiary); }
 .dg-wx { display: grid; justify-items: center; gap: var(--space-2); }
 .dg-wx > svg,
-.dg-wx .wx-with-storm > svg { width: 44px; height: 44px; }
-/* 強風・暴風の札は絵の右肩に（12/1：札が絵と同じ大きさになり、見出しに重なっていた）。 */
+.dg-wx .wx-with-storm > svg { width: 40px; height: 40px; }
+/* 強風・暴風の札は絵の右肩に（札が絵と同じ大きさで見出しに重なっていた）。 */
 .dg-wx .wx-with-storm { margin: var(--space-2) var(--space-3) 0 0; }
-.dg-temps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.dg-t { display: grid; gap: var(--space-1); padding-left: var(--space-3); border-left: var(--stroke-hair) solid var(--line-soft); min-width: 0; }
-.dg-t small { font-size: var(--size-xs); color: var(--ink-secondary); }
-.dg-t b { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-xl); line-height: 1.1; white-space: nowrap; }
-.dg-t-temp b { font-size: var(--size-lg); }
-.dg-t b i { font-style: normal; font-size: var(--size-xs); margin-left: var(--space-1); }
-.dg-head-note { font-size: var(--size-xs); color: var(--ink-tertiary); }
-.dg-head-note.tone-rain { font-size: var(--size-sm); color: var(--data-rain); }
-.dg-pick { display: inline-flex; gap: var(--space-1); flex: none; }
-.dg-pick .chip { min-width: 0; padding-inline: var(--space-3); }
-.dg-lead-btn { min-width: 0; }
-/* 幅 360 でも1行に収まるように（3つの値と天気の絵、12/1 の CI：はみ出して画面が縮んだ）。 */
-@media (max-width: 370px) {
-  .dg-lead-btn { gap: var(--space-3); padding-inline: var(--space-5); }
-  .dg-t b { font-size: var(--size-lg); }
-  .dg-t-temp b { font-size: var(--size-md); }
-}
-.dg-cmp { display: grid; gap: var(--space-2); }
-.dg-axis { stroke: var(--line-strong); stroke-width: var(--stroke-select); }
-.dg-pt { fill: var(--surface-inset); stroke: var(--ink-secondary); stroke-width: var(--stroke-focus); }
-.dg-vs { display: grid; gap: var(--space-1); margin: 0; padding: var(--space-3) 0 0; list-style: none; border-top: var(--stroke-hair) solid var(--line-soft); }
-.dg-vs li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto 5.5em; align-items: center; gap: var(--space-3); font-size: var(--size-sm); }
-.dg-vs-mark { width: 14px; height: 14px; }
-.dg-vs-k { color: var(--ink-secondary); }
-.dg-vs-v { font-family: var(--font-numeric); color: var(--ink-primary); }
-.dg-vs-d { font-family: var(--font-numeric); text-align: right; white-space: nowrap; }
-.dg-lead-btn > .dg-wx { grid-row: span 2; }
-.dg-lead-btn.btn > svg:last-child { grid-column: 3; grid-row: 1 / span 2; }
-.dg-lead-sub { grid-column: 2; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--size-sm); }
-.dg-lead-sub b { font-family: var(--font-numeric); }
-.dg-storm { font-size: var(--size-xs); font-weight: var(--weight-bold); color: var(--status-warning); }
-.dg-own { font-size: var(--size-sm); font-weight: var(--weight-bold); font-family: var(--font-numeric); }
-.dg-cmp-foot { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); margin: 0; padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-xs); color: var(--ink-secondary); }
-.dg-cmp-foot b { font-family: var(--font-numeric); font-size: var(--size-base); white-space: nowrap; }
-.chart-night { fill: var(--line-soft); opacity: 0.45; }
+.dg-say { display: grid; gap: var(--space-1); font-size: var(--size-sm); line-height: 1.6; color: var(--ink-secondary); min-width: 0; }
+.dg-storm { font-size: var(--size-xs); color: var(--status-warning); }
 .dg-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .dg-tile { padding: 0; min-width: 0; overflow: hidden; }
+.dg-tile.wide { grid-column: 1 / -1; }
+/* 選んでいる札だけ、その項目の色の縁（デザインシステム 4.12 の「選んでいるものだけ縁」）。 */
+.dg-tile.on { box-shadow: 0 0 0 var(--stroke-select) var(--tile-tone) inset; }
 .dg-tile-btn { display: grid; align-content: start; gap: var(--space-2); width: 100%; height: 100%; padding: var(--space-4) var(--space-5); text-align: left; color: var(--ink-primary); }
 .dg-tile-btn.btn { min-height: 0; justify-content: stretch; font-weight: var(--weight-regular); white-space: normal; border: none; background: transparent; border-radius: 0; }
-.dg-tile-btn .dg-ring { width: 42px; height: 42px; }
-.dg-tile-btn .dg-arrow { width: 30px; height: 30px; }
-.dg-tile-btn .dg-strip, .dg-tile-btn .dg-bar { width: 100%; height: auto; }
-.dg-line { width: 100%; height: auto; }
-.dates-only .cell-stack,
-.dates-only .labels { grid-template-rows: var(--row-date) var(--row-icon); grid-auto-rows: 0; padding-bottom: var(--space-2); }
-.dg-tile-head { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); }
-.dg-v { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-lg); white-space: nowrap; }
-.dg-v i { font-style: normal; font-weight: var(--weight-regular); font-size: var(--size-xs); margin-left: var(--space-1); color: var(--ink-secondary); }
+.dg-tile-head { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); min-width: 0; }
+.dg-tile-head > span:first-child { flex: none; }
+.dg-tile-head > span:last-child { text-align: right; min-width: 0; }
+.dg-temps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.dg-t { display: grid; gap: var(--space-1); min-width: 0; }
+.dg-t small { font-size: var(--size-xs); color: var(--ink-secondary); }
+.dg-t b, .dg-v { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-lg); line-height: 1.1; white-space: nowrap; }
+.dg-t b i, .dg-v i { font-style: normal; font-weight: var(--weight-regular); font-size: var(--size-xs); margin-left: var(--space-1); color: var(--ink-secondary); }
 .dg-row { display: flex; align-items: center; gap: var(--space-3); }
 .dg-s { font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.4; }
 .dg-s-main { color: var(--ink-primary); }
+.dg-tile-btn .dg-ring { width: 38px; height: 38px; flex: none; }
+.dg-tile-btn .dg-arrow { width: 28px; height: 28px; flex: none; }
+.dg-tile-btn .dg-strip, .dg-tile-btn .dg-bar { width: 100%; height: auto; }
 .dg-ring-bg { stroke: var(--line-soft); }
 .dg-track { fill: var(--line-soft); }
-.dg-mark { stroke: var(--status-warning); stroke-width: var(--stroke-focus); }
+.dg-mark { stroke: var(--status-warning); stroke-width: var(--stroke-select); }
+.dg-axis { stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
+.dg-mean { stroke: var(--ink-primary); stroke-width: var(--stroke-focus); }
 .dg-cell { fill: var(--line-soft); }
 .dg-cell.on { fill: var(--data-rain); }
 .dg-cell.none { fill: transparent; stroke: var(--line-soft); }
+.dg-graph { display: grid; gap: var(--space-2); min-width: 0; }
+.dg-graph-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); min-height: 32px; }
+.dg-graph-head > b { font-size: var(--size-base); }
+.dg-pick, .dg-who { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.dg-pick .chip, .dg-who .chip { min-width: 0; padding-inline: var(--space-3); }
+.dg-who { justify-content: center; }
+.dg-pages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; min-width: 0; overscroll-behavior-x: contain; }
+.dg-pages::-webkit-scrollbar { display: none; }
+.dg-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: grid; gap: var(--space-2); }
+.dg-chart { display: block; width: 100%; height: auto; }
+.dg-self { stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.dg-self.fc { stroke-dasharray: 1.5 3.5; }
+.dg-other { stroke-width: var(--stroke-select); stroke-dasharray: 5 4; opacity: 0.6; }
+.dg-other.fc { stroke-dasharray: 1.5 3; }
+.dg-other-bar { stroke-width: var(--stroke-hair); opacity: 0.75; }
+.dg-hatch { stroke-width: var(--stroke-focus); }
+.dg-now { stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
+.dg-bar.fc { stroke-dasharray: 3 2; }
+.dg-bar { stroke-width: var(--stroke-select); }
+.dg-bar-v { fill: var(--ink-primary); font-size: var(--size-xs); font-family: var(--font-numeric); }
+.dg-bar-v.me { font-weight: var(--weight-bold); }
+.dg-trend { stroke: var(--ink-secondary); stroke-dasharray: 4 3; stroke-width: var(--stroke-hair); }
+.dg-bars { margin: 0; padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-soft); display: grid; gap: var(--space-1); }
+.dg-dots { display: flex; justify-content: center; gap: var(--space-2); }
+.dg-dots i { width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--line-strong); }
+.dg-dots i.on { background: var(--ink-secondary); }
+.dg-none { padding: var(--space-6) 0; text-align: center; }
+.chart-night { fill: var(--line-soft); opacity: 0.45; }
+.dates-only .cell-stack,
+.dates-only .labels { grid-template-rows: var(--row-date) var(--row-icon); grid-auto-rows: 0; padding-bottom: var(--space-2); }

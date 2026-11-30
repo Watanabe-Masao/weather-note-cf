@@ -45,7 +45,7 @@ import { addDays } from "../../shared/dates";
 import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
 import { WxChart } from "./WxChart";
 import { RainNowBoard } from "./rainNow/RainNowBoard";
-import { RadarAlert, RadarChip, RadarSay, RainNowCard } from "./rainNow/RainNowCard";
+import { RadarChip, RadarSay, RainNowCard } from "./rainNow/RainNowCard";
 import { ForecastHistoryPanel } from "./forecastHistory/ForecastHistory";
 import { RainWindHistory } from "./forecastHistory/RainWindHistory";
 import { useForecastHistory } from "../data/historyCache";
@@ -266,14 +266,16 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         {tab === "overview" ? (
           <>
           {/* いちばん上は、今からの行動に関わること：雨雲レーダーが雨を見込むときだけ（今日、11/30）。 */}
-          {date === today && <RadarAlert station={station} onOpen={() => setRainOpen(true)} />}
+          {/* 雨雲レーダーの1行は、降水の札の中へ（12/1 渡辺さん「これはここの中に」）。 */}
           {/* 概要はひと目（絵、DayGlance）がメイン。いちばん上の天気を押すと、文字のまとめ（今までの概要）をシートで（12/1 渡辺さん）。 */}
           <DayGlance
             store={store}
             station={station}
             date={date}
             kind={kindLabel(store, station, date)}
+            lead={picked.lead ? (picked.lead.head ?? picked.lead.text) : null}
             onOpenText={() => setTextOpen(true)}
+            onOpenRadar={date === today ? () => setRainOpen(true) : undefined}
             onPickItem={onPickItem}
             onPickAirq={onPickAirq}
             extra={

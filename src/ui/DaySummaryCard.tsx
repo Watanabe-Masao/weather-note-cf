@@ -105,7 +105,7 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
     <ModalSheet title={`${dateLabel(date)}の天気`} label={`${dateLabel(date)}の要約`} onClose={onClose} size="fit" className="day-summary-sheet">
       {/* 1日（比べる日が無い）：大きな最高・最低、要約の文、気温の順位、最高気温の比較、空模様、時間ごと、その日の詳細（12/1 渡辺さんの見本）。 */}
       {/* 1日（比べる日が無い）：1日の画面の「ひと目」と同じ（DayGlance、12/1）。 */}
-      {!other && <DayGlance store={store} station={station} date={date} kind={kind} extra={tyButton} />}
+      {!other && <DayGlance store={store} station={station} date={date} kind={kind} lead={comment[0] ?? null} extra={tyButton} />}
       {/* まとめ（浮いた面）: the day's picture, weather and status, and the numbers in words. */}
       {other && a && (
         <div className="ds-lead">

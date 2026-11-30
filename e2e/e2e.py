@@ -564,8 +564,8 @@ with sync_playwright() as p:
         return t
     # 1日のまとめの文字のまとめ（今までの概要）は、ひと目のいちばん上を押すとシートで開く（12/1）。
     def text_open():
-        if pg.locator(".day-text-sheet").count() == 0 and pg.locator(".dg-lead").count():
-            pg.locator(".dg-lead").first.click(); calm()
+        if pg.locator(".day-text-sheet").count() == 0 and pg.locator(".dg-lead-btn").count():
+            pg.locator(".dg-lead-btn").first.click(); calm()
             settle(lambda: pg.locator(".day-text-sheet .dd-sum-row").count() > 0, 5)
     def text_close():
         if pg.locator(".day-text-sheet").count():
@@ -1518,8 +1518,8 @@ with sync_playwright() as p:
         check("SD1 1日：比較の表と下のシートが消え、1日の画面が出る", pg.locator(".side-compare").count() == 0 and pg.locator(".day-detail").count() == 1 and pg.locator("aside.sheet").count() == 0)
         # 1日を開いたときはいつも「まとめ」から（2026-11-24 渡辺さん）：見出し（天気・一言・出どころ）と、仲間ごとに1行。
         # 数字は上の表だけ（見出しに最高・最低なし、項目の札なし）。行を押すとその仲間の画面。
-        settle(lambda: pg.locator(".dg-lead").count() == 1, 10)
-        glance = pg.locator(".day-detail .dg-tile").count() >= 5 and pg.locator(".day-detail .dg-cmp").count() == 1 and pg.locator(".side-target .cell-value").count() == 0
+        settle(lambda: pg.locator(".dg-lead-btn").count() == 1, 10)
+        glance = pg.locator(".day-detail .dg-tile").count() >= 5 and pg.locator(".day-detail .dg-graph").count() == 1 and pg.locator(".side-target .cell-value").count() == 0
         check("SD1d 1日のまとめはひと目（絵）：表は日付だけ（値の行なし）、気温の比べ・項目の絵。いちばん上を押すと文字のまとめ（12/1）", glance)
         text_open()
         settle(lambda: pg.locator(".dd-hero .dd-kind").count() == 1 and pg.locator(".dd-sum-row").count() == 6, 10)
@@ -1565,13 +1565,13 @@ with sync_playwright() as p:
         pg.locator(".item-bar [data-items='summary']").click(); calm()
         # まとめの2つの面（11/29 渡辺さん「まとめ → 概要 → 発表と実績」）：概要から。発表と実績は畳まずに出る。
         tabs = pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]")
-        closed = tabs.count() == 2 and tabs.nth(0).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .fh").count() == 0 and pg.locator(".day-detail .dg-lead").count() == 1
+        closed = tabs.count() == 2 and tabs.nth(0).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .fh").count() == 0 and pg.locator(".day-detail .dg-lead-btn").count() == 1
         text_open()
         head0 = pg.locator(".dd-change").count() == 1  # 予報の変化のいちばん大事な1つは、文字のまとめに
         text_close()
         tabs.nth(1).click(); calm()
         check("SD4n まとめは「概要」から。「発表と実績」を押すと、発表ごとの移り変わりが畳まずに出る（概要の見出しは引っ込む）",
-              closed and [t.strip() for t in tabs.all_inner_texts()] == ["概要", "発表と実績"] and tabs.nth(1).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .dg-lead").count() == 0)
+              closed and [t.strip() for t in tabs.all_inner_texts()] == ["概要", "発表と実績"] and tabs.nth(1).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .dg-lead-btn").count() == 0)
         # この日の予報の変化（2026-11-24）：予報の移り変わりのいちばん上に、変化を新しい順に3つまで（無ければ「大きく変わっていません」）。
         settle(lambda: pg.locator(".fc-changes").count() == 1, 10)
         fc = pg.evaluate("""() => ({ rows: [...document.querySelectorAll('.fc-changes .fc-change')].map(e => e.innerText.replace(/\\s+/g, ' ')), none: !!document.querySelector('.fc-changes-none'), head: !!document.querySelector('.dd-change') })""")
@@ -1689,7 +1689,7 @@ with sync_playwright() as p:
               "前日 14時までの最新" in pt["say"] and "11時の発表" in pt["say"] and pt["point"] == ["11時"] and pt["after"] >= 1 and "11時" in pt["split"]
               and pg.locator(".fh-drow.point, .fh-drow.after").count() == 0, str(pt)[:200])
         # まとめの見出しの下の1行を押すと、その発表を選んで開く（2026-11-24）。
-        if pg.locator(".dg-lead").count(): text_open()
+        if pg.locator(".dg-lead-btn").count(): text_open()
         if pg.locator(".dd-change").count():
             want = pg.locator(".fc-changes .fc-change").first.inner_text() if pg.locator(".fc-changes .fc-change").count() else ""
             hour = re.search(r"(\d+)時の発表", pg.locator(".dd-change").inner_text())
@@ -1711,7 +1711,7 @@ with sync_playwright() as p:
         # 開いて閉じたら、開く前の位置に戻る（2026-11-18 渡辺さん「戻るときは戻る前の位置が基本」）：1日モードの下の方から開く物。
         back = []
         pg.locator(".item-bar [data-items='summary']").click(); calm()
-        for name, opener in (("文字のまとめ", lambda: pg.locator(".dg-lead").first), ("肌感マップ", lambda: pg.locator(".dd-feel-line").first)):
+        for name, opener in (("文字のまとめ", lambda: pg.locator(".dg-lead-btn").first), ("肌感マップ", lambda: pg.locator(".dd-feel-line").first)):
             if name == "肌感マップ": group("temp"); calm()
             el = opener()
             if not el.count(): continue
@@ -1896,14 +1896,19 @@ with sync_playwright() as p:
         check("RN00 まとめの雨の欄に、情報源ごとの1行（雨雲レーダー／時間ごとの予報）。チップは「雨雲レーダーを見る」", chip.count() == 1 and chip.inner_text() == "雨雲レーダーを見る"
               and len(srcs) == 2 and srcs[0].startswith("雨雲レーダー") and "読み込み中" not in srcs[0] and srcs[1].startswith("時間ごとの予報"), str((srcs, chip.count(), pg.get_attribute(".day-detail", "data-group"), pg.locator(".dd-sum-row").first.inner_text())))
         text_close()
-        alert = pg.locator(".day-detail .dd-alert")
-        check("RN00b いちばん上に、雨雲レーダーが雨を見込むときの1行（時刻と情報源を言う）。押すと雨雲レーダー", alert.count() == 1 and re.search(r"雨雲レーダーでは、.*(時台に雨|ごろ雨|いま雨)", alert.inner_text()) is not None, alert.inner_text() if alert.count() else "none")
-        if alert.count():
-            alert.click(); calm()
-            opened = pg.locator(".rn-board, .sheet").count() >= 1
-            check("RN00c 上の1行を押すと雨雲レーダーが開く", opened)
+        # 12/1：雨雲レーダーの1行は、ひと目の降水の札の中へ。グラフを降水にすると「雨雲レーダー」で開く。
+        rtile = pg.locator(".dg-tile", has_text="降水").first
+        settle(lambda: "レーダー" in rtile.inner_text(), 10)
+        check("RN00b ひと目の降水の札に雨雲レーダーの言葉（時刻）", re.search(r"レーダー：.*(時台に雨|ごろ雨|いま雨)", rtile.inner_text()) is not None, rtile.inner_text())
+        rtile.locator("button").first.click(); calm()
+        rb = pg.locator(".dg-graph-head button", has_text="雨雲レーダー")
+        if rb.count():
+            rb.click(); calm()
+            check("RN00c 降水のグラフの「雨雲レーダー」で雨雲レーダーが開く", pg.locator(".rn-board, .sheet").count() >= 1)
             pg.keyboard.press("Escape"); calm()
             if pg.locator(".sheet .sheet-close, .rn-board button[aria-label*='閉じる']").count(): pg.locator(".sheet .sheet-close, .rn-board button[aria-label*='閉じる']").first.click(); calm()
+        else:
+            check("RN00c 降水のグラフの「雨雲レーダー」で雨雲レーダーが開く", False, "no button")
         pg.locator(".item-bar .ib-cat[data-items^='rain']").click(); calm()
         check("RN0a 雨の見込みの札は雨・風の仲間だけ（まとめには出ない）", no_rain_in_temp)
         settle(lambda: pg.locator(".rn-card .rn-say-item").count() == 2 and "読み込み中" not in txt(".rn-card"), 15)

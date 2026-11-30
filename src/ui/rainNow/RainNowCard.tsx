@@ -13,7 +13,7 @@ import { radarBrief, useLevels, useRainNow } from "./rainNowData";
  * レーダーの言葉はここだけで言う。押すと今と同じく雨の見込みのシート（地図）。
  */
 /** 雨雲レーダーの短い言葉（まとめの雨の欄）。場所の対応が無い地点は null。 */
-function useRadarText(station: string): string | null {
+export function useRadarText(station: string): string | null {
   const [loaded] = useRainNow(station);
   const data = loaded.s === "ok" ? loaded.data : null;
   const all = useMemo(() => (data ? [...data.frames.filter((f) => f.kind !== "hourly"), ...data.hours] : []), [data]);
