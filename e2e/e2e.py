@@ -356,25 +356,55 @@ results = []
 # 止まった所を残す（#595 の続き、11/30 に 3回目）：CI の時間の上限で止まると、faulthandler のスタックは playwright の
 # 中しか見えない（e2e.py の行は greenlet の中で隠れる）。そこで、手順の始まりと、最後に通った確かめを覚えておき、
 # 90秒より長く確かめが進まないときは、それを出力に書く（止まる前に1回、そのあと90秒ごと）。
+# 11/30（CI の見直し）：「進んだ」の印を、確かめだけでなく、ページへの呼び出し（evaluate・calm・押す）が返ったときにも
+# 付ける。遅いだけの手順（手元で CPU を4倍遅くすると TD は約240秒、確かめは最後だけ）を「止まった」と取り違えないため。
+# また、止まっている e2e.py の行（greenlet の中の行）も書く。1つの呼び出しが HANG 秒より長く返らなければ、
+# 止まったとみなして失敗で終える（CI の上限 540秒まで待たない。ふだん1つの呼び出しは長くても calm(9000) の約9秒、
+# 押す・待つの上限は30秒）。
 _trace = {"step": "", "check": "", "at": time.monotonic()}
+HANG = float(os.environ.get("WN_HANG", "180"))
+def _where():
+    """The e2e.py lines the test is waiting in (sync Playwright runs it in a greenlet, so faulthandler does not show them)."""
+    try:
+        import gc, greenlet
+        out = []
+        for g in gc.get_objects():
+            if isinstance(g, greenlet.greenlet):
+                f, st = g.gr_frame, []
+                while f is not None:
+                    if f.f_code.co_filename == __file__: st.append(f"{f.f_lineno}")
+                    f = f.f_back
+                if st: out.append(" < ".join(st))
+        return "e2e.py の行 " + " ／ ".join(out) if out else "行は分からない"
+    except Exception as e:
+        return f"行は分からない（{e}）"
 def _watchdog():
+    warned = 0.0
     while True:
-        time.sleep(30)
+        time.sleep(15)
         idle = time.monotonic() - _trace["at"]
-        if idle > 90:
-            print(f"[watchdog] {idle:.0f}s 進んでいない：手順 {_trace['step']}、最後の確かめ {_trace['check'] or '（まだ無い）'}", flush=True)
-            _trace["at"] = time.monotonic()
+        if idle > 90 and idle - warned >= 90:
+            warned = idle
+            print(f"[watchdog] {idle:.0f}s 返ってこない：手順 {_trace['step']}、最後の確かめ {_trace['check'] or '（まだ無い）'}、{_where()}", flush=True)
+        if idle < 90: warned = 0.0
+        if idle > HANG:
+            ng = [r[1] for r in results if not r[0]]
+            print(f"[watchdog] {HANG:.0f}s 返ってこないので、止まったとみなして失敗で終える（それまでの確かめ {len(results)}、うち NG {len(ng)}{'：' + '、'.join(ng[:5]) if ng else ''}）", flush=True)
+            os._exit(3)
+def _progress():
+    _trace["at"] = time.monotonic()
 threading.Thread(target=_watchdog, daemon=True).start()
 def check(name, cond, detail=""):
     results.append((bool(cond), name, detail))
     _trace["check"] = name
-    _trace["at"] = time.monotonic()
+    _progress()
 
 ONLY = [x for x in os.environ.get("WN_ONLY", "").split(",") if x]
 # WN_PART=1 or 2 (#371, CI の時間)：手順を2つに分けて、CI で並べて走らせる。1 は SPLIT より前、2 は SPLIT から後
 # （どちらも最初の画面 A は走らせる）。分け目は、時間がほぼ半分ずつになる所（AV が長い）。空なら全部。
+# 11/30：J から RN に動かした（J・TH・SD を前半へ）。CI で前半 約140秒・後半 約232秒と偏り、後半が全体の長さを決めていた。
 PART = os.environ.get("WN_PART", "")
-SPLIT = "J"
+SPLIT = "RN"
 _seen_split = [False]
 
 TIMES = []
@@ -481,6 +511,11 @@ with sync_playwright() as p:
         route.fulfill(status=404, content_type="text/plain", body="none") if png is None else route.fulfill(status=200, content_type="image/png", body=png)
     ctx.route("**/api/rain-tile/**", tile)
     pg = ctx.new_page()
+    # 返ったら「進んだ」（見張り、上の _watchdog）。ページの中が止まると evaluate には上限が無く、ここで返らない。
+    _pg_evaluate = pg.evaluate
+    def _evaluate(*a, **k):
+        r = _pg_evaluate(*a, **k); _progress(); return r
+    pg.evaluate = _evaluate
     pg.on("console", lambda m: m.type in ("error", "warning") and errors.append(m.text))
     pg.on("pageerror", lambda e: errors.append("PAGEERROR " + str(e)))
     pg.goto(f"http://127.0.0.1:{PORT}/")
@@ -511,7 +546,8 @@ with sync_playwright() as p:
         except Exception: covered = False
         if covered:
             pg.evaluate("__flick('.sheet-handle',600,120)"); calm()
-        try: return _orig_click(self, *a, **k)
+        try:
+            r = _orig_click(self, *a, **k); _progress(); return r
         finally:
             if covered and pg.locator(".sheet-handle").count() and not pg.locator('.sheet[data-detent="max"]').count():
                 calm(); pg.evaluate("__flick('.sheet-handle',-600,120)"); calm()
