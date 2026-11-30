@@ -6347,3 +6347,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .month-lean-normal { margin: var(--space-1) 0 0; font-size: var(--size-base); color: var(--ink-secondary); }
 /* 発表と実績・比較：先頭の1文（判断）のすぐ下の、元の値。 */
 .insight-lead-rows { display: grid; gap: var(--space-1); }
+
+/* 警報・注意報の電文の一覧（管理者、#412、11/30）：1通1行、等幅でなく本文の字で。 */
+.ad-warn-list { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: var(--size-sm); color: var(--ink-secondary); }
+.ad-warn-list li { padding: var(--space-1) 0; }

@@ -164,6 +164,68 @@ function LongRangePeek() {
     </section>
   );
 }
+/**
+ * 警報・注意報の電文（#412、11/30）：保存した電文（VPWW）を発表の順に、高知市の種類ごとの状態（発表・継続・解除・なし）つきで。
+ * 12/28 に高知地方気象台の「警報・注意報発表状況」（11月分の PDF）と照らす（調査 R13 の手順）。読むだけ。
+ */
+type WarningLines = { first: string | null; count: number; lines: { id: string; line: string }[] };
+function WarningSection() {
+  const [from, setFrom] = useState("2026-11-01");
+  const [to, setTo] = useState("2026-11-30");
+  const [r, setR] = useState<WarningLines | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [say, setSay] = useState<string | null>(null);
+  const load = () => {
+    setBusy(true);
+    setSay(null);
+    api<WarningLines>(`/api/admin/warnings?from=${from}&to=${to}`)
+      .then(setR)
+      .catch((e) => setSay((e as Error).message))
+      .finally(() => setBusy(false));
+  };
+  const text = (x: WarningLines) =>
+    [`警報・注意報の電文（高知市の状態）${from}〜${to}：${x.count}通。保存の最初：${x.first ?? "—"}`, ...x.lines.map((l) => `${l.line}  ${l.id}`)].join("\n");
+  const copyAll = () =>
+    r &&
+    navigator.clipboard.writeText(text(r)).then(
+      () => setSay("コピーしました"),
+      () => setSay("コピーできませんでした"),
+    );
+  return (
+    <section className="set-group" aria-labelledby="ad-warnings">
+      <h3 id="ad-warnings">警報・注意報の電文（12/28 の照らし合わせ用）</h3>
+      <p className="set-lead">保存した電文を発表の順に、高知市の状態（発表・継続・解除・なし）つきで並べます。Ｒ０６ の電文は変わった要素の分だけです。</p>
+      <div className="ad-cases-range">
+        <input type="date" aria-label="はじめの日" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} />
+        <span>〜</span>
+        <input type="date" aria-label="おわりの日" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} />
+        <Button size="sm" busy={busy} disabled={busy} onClick={load}>
+          読む
+        </Button>
+        <Button size="sm" disabled={!r} onClick={() => void copyAll()}>
+          全部コピー
+        </Button>
+      </div>
+      {say ? (
+        <small className="set-help" role="status">
+          {say}
+        </small>
+      ) : null}
+      {r && (
+        <>
+          <small className="set-help">
+            {r.count}通。保存の最初：{r.first ?? "—"}
+          </small>
+          <ul className="ad-warn-list">
+            {r.lines.slice(0, 200).map((l) => (
+              <li key={l.id}>{l.line}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
 
 function TypeCasesSection() {
   const [to, setTo] = useState(() => shift(jstToday(), -3));
@@ -265,6 +327,7 @@ function Body({ store, station }: { store: WeatherStore | null; station: string 
           <ForecastTypesSection />
           <TypeCasesSection />
           <LongRangePeek />
+          <WarningSection />
           <ForecastImportSection />
         </>
       )}
