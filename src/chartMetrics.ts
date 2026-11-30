@@ -1,7 +1,7 @@
 // What the table and the comparison graph can show: one value (or two) per day, for the
 // target days and their partner days. One chip row chooses it for both.
 
-import { minHoursFor } from "../shared/availability";
+import { MIN_HOURS, minHoursFor } from "../shared/availability";
 import { daytimeFeel, type FeelSettings, MJ_PER_HOUR_TO_W, radiationOf } from "../shared/feel";
 import type { WeatherRow } from "../shared/types";
 import type { DataColor } from "./design/tokens";
@@ -101,7 +101,7 @@ const field =
     num(row?.[key]);
 
 /** Hours a day needs before its highest/lowest hourly value is shown (a partial day would mislead). */
-export const EXTREME_MIN_HOURS = 20;
+export const EXTREME_MIN_HOURS = MIN_HOURS.extreme;
 
 /**
  * The day's highest or lowest hourly value of `key` (JMA publishes only the mean sea-level pressure
@@ -130,7 +130,7 @@ export function hourlyMedian(hours: WeatherRow[] | null, key: string): number | 
 export function dailyRadiation(row: WeatherRow | null | undefined, hours: WeatherRow[] | null): number | null {
   const own = num(row?.radiation);
   if (own != null) return own;
-  if (!hours || hours.length < 24) return null;
+  if (!hours || hours.length < MIN_HOURS.fullDay) return null;
   // Night hours are blank (no sunshine), so a missing hour counts as zero once the day is complete.
   const total = hours.reduce((sum, h) => sum + (radiationOf(h) ?? 0) / MJ_PER_HOUR_TO_W, 0);
   return hours.some((h) => radiationOf(h) != null) ? Math.round(total * 100) / 100 : null;

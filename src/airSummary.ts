@@ -6,12 +6,14 @@
 // いちばん多い時刻と値だけを言う。1日の時間がそろっていなければ「取得できた範囲」と添える（thread-rules）。
 // PM2.5 の時間がそろっていない日は「日平均」と言わず「取得できた N時間の平均」と書き、基準の内側・外側も言わない
 // （基準は参考として並べるだけ。11/25 レビュー）。
+import { MIN_HOURS } from "../shared/availability";
 import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import type { Usual } from "../shared/airUsual";
 import { dustHighHours, hourSpans, usualLine } from "./airVerdict";
 
 /** 1日の時間の数。 */
-const DAY_HOURS = 24;
+/** 1日分そろったとみなす時間の数（DS-09、shared/availability.ts MIN_HOURS）。 */
+const DAY_HOURS = MIN_HOURS.fullDay;
 
 /** 環境省の PM2.5 の環境基準（1日平均、µg/m³ 以下）と、注意喚起の暫定的な指針（1日平均がこれを超えるとき）。 */
 export const PM25_STANDARD = 35;

@@ -84,6 +84,13 @@ export function comparable(field: string, a: string | null | undefined, b: strin
   return ma !== "mixed" && mb !== "mixed" && ma === mb;
 }
 
+/**
+ * 何時間そろえば日の値を出すか（docs/data-selection.md DS-09 の表。数は値の性質で決める、ここ1か所）。
+ *   extreme：最高・最低・中央値（気圧・視程）。足りなければ出さない。24 に足りなければ「取得できた範囲」と添える。
+ *   fullDay：平均・合計（湿度・日射・空気質）と「1日分そろった」の判定。
+ */
+export const MIN_HOURS = { extreme: 20, fullDay: 24 } as const;
+
 /** 時別の値から1日の最小・最大・中央値を出すのに要る時間の数。目視の区間は3時間ごと（1日8回）なので7回。 */
 export function minHoursFor(field: string, date: string | undefined, usual: number): number {
   return date && methodOf(field, date) === "visual" ? 7 : usual;
