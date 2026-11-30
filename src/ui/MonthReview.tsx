@@ -7,7 +7,8 @@
 import { type CSSProperties, Fragment, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useDrawnWidth } from "./useDrawnWidth";
 import { addDays } from "../../shared/dates";
-import { dayEdges, dayParts, hoursIn, PARTS, type PartId } from "../../shared/dayParts";
+import { dayEdges, PARTS } from "../../shared/dayParts";
+import { hoursOf, SUN_BANDS, SUN_DAY, sunBandsText, type SunBandId } from "../../shared/timeBands";
 import { SCALE_STEPS } from "../../shared/feel";
 import { stormOfRow } from "../../shared/storm";
 import type { WeatherRow } from "../../shared/types";
@@ -62,12 +63,13 @@ export interface MonthStats {
  * A day's values over the chosen time bands only (from its hours): rain and sunshine added up, the
  * temperature's mean, highest and lowest. All bands chosen: the day's own row, as recorded.
  */
-function rowIn(store: WeatherStore | null, station: string, date: string, parts: ReadonlySet<PartId> | null): WeatherRow | null {
+function rowIn(store: WeatherStore | null, station: string, date: string, parts: ReadonlySet<SunBandId> | null): WeatherRow | null {
   const row = store?.getDay(station, date).row ?? null;
   if (!parts || !row) return row;
   const h = store?.getHours(station, date);
   if (h?.state !== "ready" || !h.rows.length) return null;
-  const want = new Set(dayParts(date, station).filter((p) => parts.has(p.id)).flatMap((p) => hoursIn(p)));
+  // 時間帯は太陽基準の8つ（shared/timeBands.ts、2026-11-30）。1時間の値は hoursOf の決まりで入れるので、8つ全部の和は「1日」と同じ。
+  const want = new Set(SUN_DAY.bands(date, station).filter((b) => parts.has(b.id as SunBandId)).flatMap((b) => hoursOf(b)));
   const hs = h.rows.filter((r) => want.has(r.n));
   const v = (k: string) => hs.map((r) => num(r[k])).filter((x): x is number => x != null);
   const t = v("temp");
@@ -75,7 +77,7 @@ function rowIn(store: WeatherStore | null, station: string, date: string, parts:
   return { ...row, rain: sum(v("rain")), sun: sum(v("sun")), temp: mean(t), max: t.length ? Math.max(...t) : null, min: t.length ? Math.min(...t) : null, humidity: mean(v("humidity")), wind: mean(v("wind")), pressure: mean(v("pressure")) };
 }
 
-export function statsOf(store: WeatherStore | null, station: string, days: string[], parts: ReadonlySet<PartId> | null = null): MonthStats {
+export function statsOf(store: WeatherStore | null, station: string, days: string[], parts: ReadonlySet<SunBandId> | null = null): MonthStats {
   const rows = days.map((d) => rowIn(store, station, d, parts));
   const vals = (k: string) => rows.map((r) => num(r?.[k])).filter((v): v is number => v != null);
   return {
@@ -110,16 +112,16 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, station, month]);
   // 時間帯で絞る: null = all bands (the day as recorded).
-  const [parts, setParts] = useState<ReadonlySet<PartId> | null>(null);
-  const toggle = (id: PartId) => {
-    const next = new Set(parts ?? PARTS.map((p) => p.id));
+  const [parts, setParts] = useState<ReadonlySet<SunBandId> | null>(null);
+  const toggle = (id: SunBandId) => {
+    const next = new Set<SunBandId>(parts ?? SUN_BANDS.map((p) => p.id));
     if (parts == null) {
       next.clear();
       next.add(id);
     } else if (!next.delete(id)) next.add(id);
-    setParts(next.size === 0 || next.size === PARTS.length ? null : next);
+    setParts(next.size === 0 || next.size === SUN_BANDS.length ? null : next);
   };
-  const partsLabel = parts == null ? "1日" : PARTS.filter((p) => parts.has(p.id)).map((p) => p.label).join("・");
+  const partsLabel = parts == null ? "1日" : sunBandsText(parts);
   // 日を選ぶ: the numbers (the line, the tiles, the table, the report) over the chosen days only,
   // against their 前年同曜日; the pictures (graph, calendar, weekdays, 肌感) keep the whole month and
   // frame the chosen days. Empty = the whole month.
@@ -272,7 +274,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
               <Chip size="sm" on={parts == null} onClick={() => setParts(null)}>
                 1日
               </Chip>
-              {PARTS.map((p) => (
+              {SUN_BANDS.map((p) => (
                 <Chip key={p.id} size="sm" on={parts?.has(p.id) ?? false} onClick={() => toggle(p.id)}>
                   {p.label}
                 </Chip>

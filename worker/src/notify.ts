@@ -4,7 +4,8 @@
 // Every slot sent is kept (notify_log), so a report made from a notification can be set beside the
 // time it was asked for (how long people take to answer is part of the analysis).
 
-import { BAND_ALARMS, bandAt } from "../../shared/dayParts";
+import { BAND_ALARMS } from "../../shared/dayParts";
+import { sunBandAt, sunBandName } from "../../shared/timeBands";
 import type { Db, User } from "./accounts";
 import { newVapidKeys, sendPush, type Subscription, type VapidKeys } from "./webpush";
 
@@ -152,9 +153,13 @@ export interface Message {
   tag: string;
 }
 
-/** `station`: the person's (their latest report's), whose sun names the 時間帯; null: Japan's middle. */
+/**
+ * `station`: the person's (their latest report's), whose sun names the 時間帯; null: Japan's middle.
+ * 題名の時間帯は、鳴った時刻が入る太陽基準の区分（shared/timeBands.ts の8つ、2026-11-30）。一日を覆うので、
+ * いつ鳴っても名前がある（いままでは肌感の5つの帯で、夜の3時間のあとは名前が無かった）。
+ */
 export const reportMessage = (at: number, test = false, station: string | null = null): Message => {
-  const band = bandAt(at, station)?.label ?? null;
+  const band = sunBandName(sunBandAt(at, station));
   return {
   title: test ? "通知のテスト" : band ? `${band}の感じ方は？` : "今、外はどう感じますか？",
   body: test ? "この通知を押すと、感じ方の記録が開きます。" : "Weather Note：感じ方を記録しましょう（数秒で終わります）",

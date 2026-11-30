@@ -14,7 +14,7 @@ import { RAIN_MM } from "./brightness";
 import { addDays, daysBetween } from "./dates";
 import type { Where } from "./dayParts";
 import { dayTone } from "./holidays";
-import { hoursOf, SUN_BANDS, SUN_DAY, type SunBandId } from "./timeBands";
+import { hoursOf, SUN_BANDS, SUN_DAY, sunBandsText, type SunBandId } from "./timeBands";
 import type { WeatherRow } from "./types";
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -39,28 +39,8 @@ function partHours(date: string, where: Where): Map<Part, number[]> {
   return new Map(SUN_DAY.bands(date, where).map((b) => [b.id as Part, hoursOf(b)]));
 }
 
-/**
- * 時間帯の書き方（2026-11-30 渡辺さん）：8つ全部は「一日（0〜24時）」。続いている区分は最初と最後を「〜」で
- * （昼過ぎ〜夕方）、離れているところは「・」で（明け方〜昼前・宵）。ちょうど昼前〜夕方のまとまりは「日中」
- * （太陽基準の決まった言葉、shared/timeBands.ts の sunDaytime）。
- */
-export function partsText(parts: Iterable<Part>): string {
-  const on = new Set(parts);
-  if (PARTS.every((p) => on.has(p.id))) return "一日（0〜24時）";
-  const runs: Part[][] = [];
-  let run: Part[] = [];
-  for (const p of PARTS) {
-    if (on.has(p.id)) run.push(p.id);
-    else if (run.length) (runs.push(run), (run = []));
-  }
-  if (run.length) runs.push(run);
-  const label = (id: Part) => PARTS.find((p) => p.id === id)!.label;
-  return runs
-    .map((r) =>
-      r.length === 3 && r[0] === "forenoon" && r[2] === "evening" ? "日中" : r.length === 1 ? label(r[0]) : `${label(r[0])}〜${label(r.at(-1)!)}`,
-    )
-    .join("・");
-}
+/** 時間帯の書き方（shared/timeBands.ts の sunBandsText と同じ）。 */
+export const partsText = (parts: Iterable<Part>): string => sunBandsText(parts);
 
 /** dry: no rain in any chosen part · wet: rain in at least one chosen part. */
 export interface RainCondition {
