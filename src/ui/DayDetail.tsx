@@ -20,7 +20,7 @@ import type { WeatherRow } from "../../shared/types";
 import type { FeelSettings } from "../../shared/feel";
 import { Fragment, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { clockOf, dayEdges } from "../../shared/dayParts";
-import { hoursOf, SUN_DAY } from "../../shared/timeBands";
+import { hoursOf, SUN_DAY, sunDaytime } from "../../shared/timeBands";
 import { hoursWeather } from "../../shared/dayWeather";
 import { provisionalNote } from "../../shared/provisionalNote";
 import { levelOf } from "../../shared/feel";
@@ -240,6 +240,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
     feelWord: dayFeelWord(rows, station, feelSettings),
     nextMin: saysNextMorning ? null : nextMin,
     sun: { rise: shownClock(sunTimes.rise), set: shownClock(sunTimes.set) },
+    daytime: sunDaytime(date, station),
     past: date < today,
     today: date === today,
     hourNow: date === today ? new Date(Date.now() + 9 * 3_600_000).getUTCHours() : undefined,

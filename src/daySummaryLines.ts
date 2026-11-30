@@ -4,12 +4,13 @@
 // 行を押すとその仲間の画面へ（src/ui/DaySummary.tsx）。値はどれも、ほかの画面と同じものから（新しく計算しない）：
 //   気温：日中の肌感（表の肌感と同じ）・明日の朝の最低（表の明日と同じ値と書き方、今日だけ）
 //   雨：1時間ごとの雨（0.5mm 以上の時間の数・いちばん多い時刻）と日の雨の量
-//   風：主な風向（windSummary）と日中（6〜18時）の風速の幅
+//   風：主な風向（windSummary）と日中（太陽基準：昼前＋昼過ぎ＋夕方、2026-11-30）の風速の幅
 //   空・光：日照の時間と日の出・日の入り（計算の値、src/data/sun.ts）
 //   大気：湿度の平均と気圧の幅
 //   空気：見通し（視程）の最小と PM2.5・黄砂（CAMS、11/25）
 import { hourlyExtreme } from "./chartMetrics";
 import { SECTORS, sectorOf, windOf, windSummary } from "../shared/windDirection";
+import { hoursOf } from "../shared/timeBands";
 import type { WeatherRow } from "../shared/types";
 
 export type SummaryGroup = "temp" | "rainwind" | "sky" | "air" | "airq";
@@ -32,6 +33,11 @@ export interface SummaryInput {
   feelWord: string | null;
   /** 明日の朝の最低（表の明日と同じ書き方の文字。今日だけ、無ければ null）。 */
   nextMin: string | null;
+  /**
+   * 日中（太陽基準：昼前＋昼過ぎ＋夕方。shared/timeBands.ts の sunDaytime、その日の 0:00 からの分）。風の行の「日中」はこの範囲
+   * （2026-11-30：「日中」は太陽基準。前の 6〜18時は時計の範囲で、気温の行の「日中」と食い違っていた）。
+   */
+  daytime: { from: number; to: number };
   /** 日の出・日の入り（「6:45」の形）。 */
   sun: { rise: string; set: string };
   /** 過ぎた日か（言い方：「降った」「降りそう」）。 */
@@ -164,11 +170,12 @@ function windLine(x: SummaryInput): string {
   const hours = x.hours ?? [];
   const w = hours.length ? windSummary(hours) : null;
   const dir = w && w.mode != null ? `${SECTORS[w.mode]}の風` : w && w.calm && !w.n ? "風はほとんどない" : null;
-  const day = hours.filter((r) => r.n >= 6 && r.n <= 18).map((r) => num(r.wind)).filter((v): v is number => v != null);
-  // 日中の 13時間（n 6〜18）が欠けていれば、取得できた範囲と添える（雨の行と同じ決まり、2026-11-24）。
+  const want = hoursOf(x.daytime);
+  const day = hours.filter((r) => want.includes(r.n)).map((r) => num(r.wind)).filter((v): v is number => v != null);
+  // 日中（太陽基準）の時間が欠けていれば、取得できた範囲と添える（雨の行と同じ決まり、2026-11-24）。
   // 丸めた上下が同じなら 1 つの値で（「2〜2 m/s」と言わない。11/29 レビュー）
   const [lo, hi] = day.length ? [Math.round(Math.min(...day)), Math.round(Math.max(...day))] : [0, 0];
-  const range = day.length ? `日中は ${lo === hi ? lo : `${lo}〜${hi}`} m/s${day.length < 13 ? `（${PART}）` : ""}` : null;
+  const range = day.length ? `日中は ${lo === hi ? lo : `${lo}〜${hi}`} m/s${day.length < want.length ? `（${PART}）` : ""}` : null;
   const parts = [dir, range].filter(Boolean);
   return parts.length ? parts.join("、") : "—";
 }
