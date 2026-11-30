@@ -2090,58 +2090,14 @@ with sync_playwright() as p:
     step("IN", ins)
 
     def ai_():
-        # まとめの文の言い回し（Workers AI、β、11/29）：設定で選んだときだけ頼む。検査を通った文だけ言い回しで出し、元の文に戻せる。
-        # 言い回しが掛かるのは文で出している所だけ：比較日のまとめは先頭の1文（その下は 11/30 から短い形）。
-        # 「数字を変えた文は落ちる」は端末の検査の単体テスト（test/insights/verify-wire.test.ts）で見る。
-        SEL = ".compare-insight .insight-lead, .compare-insight .insight-section dd > span:not(.insight-kv)"
-        KV = "[...document.querySelectorAll('.compare-insight .insight-kv')].map(e => e.textContent)"
-        reload = lambda: (pg.reload(), pg.wait_for_selector(".app-head"), calm(5000), pg.add_script_tag(path=os.path.join(HERE, "flick.js")), pg.add_script_tag(path=os.path.join(HERE, "layout.js")), pg.add_style_tag(content=WIDE_FONT), calm())
+        # 言い回し（Workers AI、β）は 11/30 に画面から外した（短い形にしたので掛ける文がほとんど無い。渡辺さん「パターンで出力した方が
+        # 正しく出力できる」）。サーバーの仕組み（検査・保存・上限）は、月・年のふりかえりに使うために残してある。
         settle(lambda: pg.locator(".compare-insight .insight-lead").count() == 1, 10)
-        rules = pg.evaluate(f"[...document.querySelectorAll('{SEL}')].map(e => e.textContent)")
-        check("AI0 ふだん（設定は「ルール」）は頼まない：印も無く、サーバーにも送らない", pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0 and len(rules) >= 1, (SUMMARY_AI["posts"], len(rules)))
-        kv0 = pg.evaluate(KV)
-        check("AI0b 比較日のまとめ：先頭の1文の下は短い形（左に何が、右にどうか）", len(kv0) >= 1 and pg.locator(".compare-insight .insight-kv .insight-k").first.inner_text() != "", str(kv0[:3]))
-        # 作り物の言い回し：文の頭に「なお、」。2つ目の文だけ数字を足して壊す（端末の検査で落ちて、元の文のまま出るはず）。
-        SUMMARY_AI["rules"] = rules
-        SUMMARY_AI["lines"] = {r: ("なお、" + r if i != 1 else r.replace("。", "（99℃）。", 1)) for i, r in enumerate(rules)}
-        pg.evaluate("localStorage.setItem('weather-note:summary-ai', '1')")
-        reload()
-        settle(lambda: pg.locator(".compare-insight .insight-ai").count() == 1, 10)
-        shown = pg.evaluate(f"[...document.querySelectorAll('{SEL}')].map(e => e.textContent)")
-        check("AI1 「AI（β）」を選ぶと、文で出している所（先頭の1文）が言い回しで出る。短い形はそのまま。印「AI」が付く",
-              pg.locator(".compare-insight .insight-ai .beta-tag").inner_text().strip() == "AI" and shown[0] == "なお、" + rules[0] and pg.evaluate(KV) == kv0, str(shown[:3]))
-        check("AI1c 横にはみ出さない（言い回しの印）", no_overflow())
-        pg.locator(".compare-insight .insight-ai-btn").dispatch_event("click"); calm()
-        back = pg.evaluate(f"[...document.querySelectorAll('{SEL}')].map(e => e.textContent)")
-        pressed = pg.locator(".compare-insight .insight-ai-btn").get_attribute("aria-pressed")
-        pg.locator(".compare-insight .insight-ai-btn").dispatch_event("click"); calm()
-        check("AI2 「元の文を見る」でルールの文に戻り、もう一度で言い回しに戻る", back == rules and pressed == "true" and pg.locator(".compare-insight .insight-lead").inner_text() == "なお、" + rules[0], str(back[:2]))
-        # 1日の概要：先頭の1文にも言い回しが掛かる（欄の中の短い形は、決まりの形のまま）。
+        kv0 = pg.evaluate("[...document.querySelectorAll('.compare-insight .insight-kv')].map(e => e.textContent)")
+        check("AI0 比較日のまとめ：先頭の1文の下は短い形（左に何が、右にどうか）。言い回しの印も、サーバーへの依頼も無い",
+              len(kv0) >= 1 and pg.locator(".compare-insight .insight-kv .insight-k").first.inner_text() != "" and pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0, str(kv0[:3]))
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
-        settle(lambda: pg.locator(".day-detail .dd-say .insight-lead").count() == 1, 10)
-        day_rule = pg.locator(".day-detail .dd-say .insight-lead").inner_text()
-        SUMMARY_AI["lines"] = {**SUMMARY_AI["lines"], day_rule: "なお、" + day_rule}
-        reload()
-        settle(lambda: pg.locator(".day-detail .dd-say .insight-ai").count() == 1, 10)
-        check("AI2b 1日の概要：先頭の1文に言い回しが掛かり、「元の文を見る」が出る", pg.locator(".day-detail .dd-say .insight-lead").inner_text() == "なお、" + day_rule and pg.locator(".day-detail .dd-say .insight-ai-btn").count() == 1, pg.locator(".day-detail .dd-say .insight-lead").inner_text())
-        layout_ok("AI2c", "言い回しの印と「元の文を見る」（1日の概要）")
-        # 管理者：いま見ている文を、候補のモデルに通して見比べる。
-        # 見比べの作り物：2つ目の文を、1つ目のモデルだけ通らなかったことにする（文が1つの画面でも確かめられるように足す）。
-        extra = "最高気温は昨日より6.3℃低い見込み。"
-        SUMMARY_AI["rules"] = [rules[0], extra, *rules[1:]]
-        SUMMARY_AI["lines"] = {**SUMMARY_AI["lines"], extra: "なお、" + extra}
-        pg.locator(".day-detail .dd-links .chip", has_text="言い回しを比べる").click(); calm()
-        settle(lambda: pg.locator(".sum-cmp-model").count() == 3, 10)
-        cmp_ = pg.evaluate("""() => ({ models: [...document.querySelectorAll('.sum-cmp-model h4')].map(e => e.textContent), meta: document.querySelector('.sum-cmp-model .sum-cmp-meta').textContent,
-          ng: document.querySelectorAll('.sum-cmp-model:first-of-type .sum-cmp-lines li.ng').length, wide: document.querySelector('.sum-cmp').scrollWidth - document.querySelector('.sum-cmp').clientWidth })""")
-        if os.environ.get("WN_SHOT"): pg.screenshot(path=f"{os.environ['WN_SHOT']}-ai-compare.png")
-        check("AI3 管理者の見比べ：候補のモデルが並び、通った文の数・ニューロン・時間と、通らなかった文が分かる。はみ出さない",
-              len(cmp_["models"]) == 3 and "glm" in cmp_["models"][0] and "検査を通った文" in cmp_["meta"] and "ニューロン" in cmp_["meta"] and cmp_["ng"] == 1 and cmp_["wide"] <= 0, str(cmp_))
-        pg.keyboard.press("Escape"); calm()
-        # 元に戻す（ほかの手順はルールの文で見る）
-        SUMMARY_AI["lines"] = None
-        pg.evaluate("localStorage.removeItem('weather-note:summary-ai')")
-        reload()
+        check("AI1 1日の概要：言い回しの印も「言い回しを比べる」も無い", pg.locator(".day-detail .insight-ai").count() == 0 and pg.locator(".day-detail .dd-links .chip", has_text="言い回し").count() == 0)
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
     step("AI", ai_)
 

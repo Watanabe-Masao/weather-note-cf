@@ -29,9 +29,6 @@ import { typhoonSentence } from "../data/dayComment";
 import { dayInputOf, insightDates } from "../data/insightInput";
 import { type Brief, dayInsights, type Insight, pick, type Where, whereOf } from "../../shared/insights";
 import { InsightList } from "./InsightList";
-import { SummaryCompare } from "./SummaryCompare";
-import { useSummaryAi } from "../data/summaryAi";
-import { toWire } from "../../shared/insights/wire";
 import type { WeatherStore } from "../data/store";
 import { useTyphoonOn } from "../data/typhoonDays";
 import { hourSeries } from "../dayDetail";
@@ -149,16 +146,11 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const [tab, setTab] = useState<"overview" | "issue">("overview");
   // まとめを離れたら概要に戻す（帯の「まとめ」を押したときは、いつも概要から。2026-11-24「1日を開いたときはいつもここから」と同じ考え）。
   // 雨・風の「雨の量の予報と実績を見る」は、離れたあとに面を選んでからまとめへ行くので、発表と実績が開く。
-  // 言い回し（AI、β）：まとめの概要を見ているときだけ頼む。台風の文は自由な文なので、台風の日は頼まない（ルールの文のまま）。
-  const wire = group === "summary" && tab === "overview" && row && !typhoonSay ? toWire(dayIn) : null;
-  const sayAi = useSummaryAi(wire);
   // 概要の文は、項目の欄にまとめる（11/30）：気温の話は気温の欄、雨は雨、風は風。先頭の1文だけ、いちばん上に残す。
   // 日差しの文は、空・光の欄の1行がもう同じことを言っているので、欄には足さない（先頭の1文になったときだけ出る）。
-  const [ruleShown, setRuleShown] = useState(false);
-  const sayOf = (text: string) => (sayAi && !ruleShown ? (sayAi.get(text) ?? text) : text);
   const ROW_OF: Record<string, Where> = { 気温: "temp", 雨: "rain", 風: "wind" };
   type KvGroup = { head: string | null; rows: Brief[]; inline: boolean };
-  const rowsOf = (i: Insight): Brief[] => i.rows ?? [{ k: "", v: sayOf(i.text) }];
+  const rowsOf = (i: Insight): Brief[] => i.rows ?? [{ k: "", v: i.text }];
   /** 出すと決まった候補すべて（先頭の1文に出した物も含む：気温の面の比べには全部並べる）。 */
   const shownAll = [...(picked.lead ? [{ i: picked.lead, sec: picked.lead.section }] : []), ...picked.sections.flatMap((sec) => sec.items.map((i) => ({ i, sec: sec.section })))];
   const hereName = date === today ? "今日" : "この日";
@@ -296,7 +288,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           {date === today && <RadarAlert station={station} onOpen={() => setRainOpen(true)} />}
           <div className="dd-hero">
             <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} /> : <span className="skeleton icon" />}</span>
-            {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" ai={sayAi} leadOnly rule={ruleShown} onRule={setRuleShown} /> : <p className="dd-say">…</p>}
+            {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly /> : <p className="dd-say">…</p>}
             <span className="dd-kind">
               {kindLabel(store, station, date)}
               {conf && <Conf value={conf} />}
@@ -397,7 +389,6 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
                   その日の要約{typhoon ? "・台風" : ""}
                 </Chip>
               )}
-              <SummaryCompare wire={wire} />
             </div>
           </>
         ) : (
