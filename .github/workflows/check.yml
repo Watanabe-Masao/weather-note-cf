@@ -8,6 +8,9 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # 止まったまま「実行中」にならないよう上限を置く（2026-11-30：e2e (360, app2) が 11/29 と 11/30 に2回止まり、
+    # 上限が無いので GitHub の6時間まで実行中のままだった。その間に結果を待たずマージした誤りが出た、#594）。ふだんは約1分半。
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,6 +31,8 @@ jobs:
   e2e-width:
     name: e2e (${{ matrix.width }}, ${{ matrix.suite }})
     runs-on: ubuntu-latest
+    # ふだんは約4分。止まったら赤い失敗にする（上の check と同じ理由、2026-11-30）。
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -48,16 +53,21 @@ jobs:
       - run: pip install playwright==1.63.0
       - run: python -m playwright install --with-deps chromium
       - run: npx vite build
+      # 9分で止める：止まった所が分かるよう、Python の今の位置（スタック）をログに出してから終わる（-X faulthandler と SIGABRT）。
       - if: matrix.suite == 'app1'
-        run: WN_PART=1 python3 e2e/e2e.py ${{ matrix.width }}
+        timeout-minutes: 10
+        run: WN_PART=1 timeout -s ABRT 540 python3 -X faulthandler e2e/e2e.py ${{ matrix.width }}
       - if: matrix.suite == 'app2'
-        run: WN_PART=2 python3 e2e/e2e.py ${{ matrix.width }}
+        timeout-minutes: 10
+        run: WN_PART=2 timeout -s ABRT 540 python3 -X faulthandler e2e/e2e.py ${{ matrix.width }}
       # イベントの日の見出し（docs/event-banner.md 6章）：時計を満月の日に合わせて、3テーマで。
       - if: matrix.suite == 'event'
-        run: python3 e2e/event.py ${{ matrix.width }}
+        timeout-minutes: 10
+        run: timeout -s ABRT 540 python3 -X faulthandler e2e/event.py ${{ matrix.width }}
       # The service worker's update flow does not depend on the width: once.
       - if: matrix.width == 390 && matrix.suite == 'event'
-        run: python3 e2e/swupdate.py
+        timeout-minutes: 10
+        run: timeout -s ABRT 540 python3 -X faulthandler e2e/swupdate.py
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
