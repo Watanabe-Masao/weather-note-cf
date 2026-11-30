@@ -280,7 +280,7 @@ export function describe(bands: Band[]): string | null {
   const pick = (label: string) => bands.find((b) => b.label === label)?.level ?? null;
   const morning = pick("朝") ?? pick("朝晩");
   const noon = pick("昼");
-  const night = pick("夜") ?? pick("朝晩");
+  const night = pick("夜のはじめ") ?? pick("夜") ?? pick("朝晩");
   if (morning == null || noon == null || night == null) return null;
   const cold = (l: Level) => l <= 2;
   const hot = (l: Level) => l >= 5;

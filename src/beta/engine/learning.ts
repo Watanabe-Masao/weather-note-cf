@@ -40,7 +40,8 @@ export const TIME_BANDS = [
   { id: "morning", label: "朝", parts: ["morning"] },
   { id: "day", label: "昼前・昼過ぎ", parts: ["forenoon", "noon"] },
   { id: "evening", label: "夕方", parts: ["evening"] },
-  { id: "night", label: "夜", parts: ["night"] },
+  // 暗い時間全部（宵〜明け方）。8つの区分の「夜」（天文薄明の終わりから）より広いので、名前に範囲を添える（2026-11-30）。
+  { id: "night", label: "夜（宵〜明け方）", parts: ["night"] },
 ] as const satisfies readonly { id: string; label: string; parts: readonly PartId[] }[];
 export type TimeBand = (typeof TIME_BANDS)[number]["id"];
 

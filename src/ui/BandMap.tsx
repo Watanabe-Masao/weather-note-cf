@@ -209,7 +209,16 @@ function MapGrid({
       ))}
       {BANDS.map((band, bi) => [
         <span key={band.id} className="band-map-label">
-          {band.label}
+          {/* 「夜のはじめ」は名前の列（38px）に1行で入らないので、「夜の／はじめ」で折る（2026-11-30）。 */}
+          {band.label === "夜のはじめ" ? (
+            <>
+              夜の
+              <br />
+              はじめ
+            </>
+          ) : (
+            band.label
+          )}
           {/* The middle day's times: the days around it differ by a minute or two. */}
           {/* Start and end on their own lines: the pair on one line is wider than the label column. */}
           {targets[mid] &&

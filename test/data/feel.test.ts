@@ -80,7 +80,7 @@ group("five bands", () => {
     const rows = Array.from({ length: 24 }, (_, i) => hour(i + 1, 10 + i));
     rows[6] = { ...rows[6], humidity: null }; // 7:00 cannot be used for the feel
     const bands = hourlyBands(rows, DEFAULT_FEEL, "47893");
-    expect(bands.map((b) => b.label)).toEqual(["朝", "昼前", "昼過ぎ", "夕方", "夜"]);
+    expect(bands.map((b) => b.label)).toEqual(["朝", "昼前", "昼過ぎ", "夕方", "夜のはじめ"]);
     // Kochi, 1 November: 朝 (dawn 5:59) holds 6–8時, 昼 12–15時 (shared/dayParts.ts).
     expect(bands[0].hours).toEqual([6, 7, 8]);
     expect(bands[2].hours).toEqual([12, 13, 14, 15]);
@@ -122,7 +122,7 @@ group("describing the day", () => {
       ["日中", noon],
       ["昼", noon],
       ["夕方", noon],
-      ["夜", night],
+      ["夜のはじめ", night],
     ].map(([label, feel]) => ({ label: label as string, feel: feel as number, temp: null, level: levelOf(feel as number, DEFAULT_FEEL), source: "actual", sunCounted: false }));
 
   it("finds 'cold mornings and evenings, hot midday'", () => {

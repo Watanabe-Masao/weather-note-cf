@@ -29,7 +29,7 @@ export function dayOwn(x: DayInput): Insight[] {
     out.push({ kind: "day.wind", section: "day", must: true, score: P.wind.w, facts: gust != null ? { gust } : {}, text: `${STORM[level].label}${gust != null ? `（最大瞬間${f1(gust)}m/s）` : ""}${fc ? "の見込み" : ""}。` });
   }
   if (max != null && min != null && max - min >= P.diurnal.at)
-    out.push({ kind: "day.diurnal", section: "day", score: P.diurnal.w * cap((max - min) / P.diurnal.at), facts: { range: +(max - min).toFixed(1) }, text: `朝晩と日中の差が${f1(max - min)}℃と大きめ。`, rows: [{ k: "朝晩と日中の差", v: `${f1(max - min)}℃`, d: "大きめ", own: true, fc }] });
+    out.push({ kind: "day.diurnal", section: "day", score: P.diurnal.w * cap((max - min) / P.diurnal.at), facts: { range: +(max - min).toFixed(1) }, text: `最高気温と最低気温の差が${f1(max - min)}℃と大きめ。`, rows: [{ k: "最高気温と最低気温の差", v: `${f1(max - min)}℃`, d: "大きめ", own: true, fc }] });
   return out;
 }
 
