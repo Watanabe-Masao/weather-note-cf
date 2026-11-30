@@ -21,6 +21,7 @@ import {
   type Thresholds,
 } from "../../shared/feel";
 import type { WeatherRow } from "../../shared/types";
+import { dayParts } from "../../shared/dayParts";
 
 const hour = (n: number, temp: number | null, humidity = 60, wind = 2, type: "actual" | "forecast" = "actual"): WeatherRow => ({
   date: "2026-11-01",
@@ -116,14 +117,12 @@ group("estimate from the daily row", () => {
 });
 
 group("describing the day", () => {
-  const bands = (m: number, noon: number, night: number): Band[] =>
-    [
-      ["朝", m],
-      ["日中", noon],
-      ["昼", noon],
-      ["夕方", noon],
-      ["夜のはじめ", night],
-    ].map(([label, feel]) => ({ label: label as string, feel: feel as number, temp: null, level: levelOf(feel as number, DEFAULT_FEEL), source: "actual", sunCounted: false }));
+  // 1時間ごとの値の帯と同じ形（区分の窓つき、名前は dayParts のいまの名前）。名前が変わっても一言が出るかを見る（11/30 の #599 で、
+  // 名前で「昼」を探していて一言が出なくなっていた。手作りの古い名前の帯で試していたので見逃した）。
+  const bands = (m: number, noon: number, night: number): Band[] => {
+    const feels: Record<string, number> = { morning: m, forenoon: noon, noon, evening: noon, night };
+    return dayParts("2026-11-30", "47893").map((w) => ({ label: w.label, window: w, feel: feels[w.id], temp: null, level: levelOf(feels[w.id], DEFAULT_FEEL), source: "actual", sunCounted: false }));
+  };
 
   it("finds 'cold mornings and evenings, hot midday'", () => {
     expect(describe(bands(9, 27, 12))).toBe("朝晩は冷えるが昼は暑い");
