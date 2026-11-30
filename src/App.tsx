@@ -56,6 +56,7 @@ import { type Conditions, PARTS } from "../shared/conditions";
 import { LightTrend } from "./ui/LightTrend";
 import { DaySummaryCard } from "./ui/DaySummaryCard";
 import { DaySummaryContext, type DaySummaryAsk } from "./ui/daySummaryPress";
+import { startupView } from "./startupTiming";
 
 const PREFETCH_IDLE_MS = 1_000;
 const PREFETCH_RADIUS = 14;
@@ -124,6 +125,8 @@ export function App(_: { theme?: string } = {}) {
     setSingle,
     set,
   } = useViewState();
+  // 起動の時間：開いたときの画面（最初の1回だけ効く。src/startupTiming.ts）。
+  startupView(view.single ? "day" : "compare");
   const today = store?.today ?? startToday;
   const [detent, setDetent] = useState<Detent>("mid");
   const [full, setFull] = useState(false);
