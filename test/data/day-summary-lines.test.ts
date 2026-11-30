@@ -7,7 +7,7 @@ const row = (o: Partial<WeatherRow>): WeatherRow => ({ date: "2026-11-24", n: 24
 const hours = Array.from({ length: 24 }, (_, i) =>
   row({ n: i + 1, rain: i >= 7 && i < 15 ? (i === 9 ? 3 : 1) : 0, wind: 2 + (i % 3), direction: 315, visibility: 1.1 + i / 10 }),
 );
-const base = { row: row({ rain: 19, sun: 0.4, humidity: 73.2, max: 16, min: 10 }), hours, feelWord: "肌寒い", nextMin: "5", sun: { rise: "6:45", set: "16:59" }, past: false };
+const base = { row: row({ rain: 19, sun: 0.4, humidity: 73.2, max: 16, min: 10 }), hours, feelWord: "肌寒い", nextMin: "5", sun: { rise: "6:45", set: "16:59" }, daytime: { from: 8 * 60 + 36, to: 17 * 60 + 25 }, past: false };
 const text = (lines: ReturnType<typeof summaryLines>, label: string) => lines.find((l) => l.label === label)!.text;
 
 describe("まとめの行", () => {
@@ -137,6 +137,13 @@ describe("今日の雨の行：欠けのある予報で降り始めを言い切�
 });
 
 describe("風の幅・見通しの最小も、欠けた時間があれば「取得できた範囲」", () => {
+  it("風の「日中」は太陽基準の日中（昼前〜夕方、2026-11-30）：時計の 6〜18時ではない", () => {
+    // 日中 8:36〜17:25 → 9〜17時の値だけ。7時・18時の強い風は入らない。
+    const h = hours.map((x) => ({ ...x, wind: x.n === 7 || x.n === 18 ? 9 : 2 }));
+    expect(text(summaryLines({ ...base, hours: h }), "風")).toBe("北西の風、日中は 2 m/s");
+    // 夏の日中（4:56〜19:48 の昼前〜夕方なら、7時・18時も入る）
+    expect(text(summaryLines({ ...base, hours: h, daytime: { from: 6 * 60 + 40, to: 19 * 60 + 48 } }), "風")).toBe("北西の風、日中は 2〜9 m/s");
+  });
   it("日中の時間が欠けている・見通しが一部だけ", () => {
     const part = hours.map((h) => (h.n === 12 ? { ...h, wind: null, visibility: null } : h));
     const l = summaryLines({ ...base, hours: part });
