@@ -13,6 +13,7 @@
 import { useMemo, useState } from "react";
 import { toTrueNorth } from "../../shared/declination";
 import { solarAltitude, solarAzimuth } from "../../shared/sunTimes";
+import { sunAngleNote } from "../../shared/skyAngle";
 import { Button, Chip } from "../ui/kit";
 import { type Intensity, intensitiesOf, intensityTitle, type Sky, SKIES } from "../../shared/nowWeather";
 import { useAccount } from "./account";
@@ -122,7 +123,8 @@ export function SkyPhotoSection() {
   const fromExif = e?.direction != null && dir == null ? toTrueNorth(e.direction, e.directionRef, place, KOCHI) : null;
   const bearing = app ? (fixDir ?? app.azimuth) : dir != null ? (dir >= 0 ? dir : null) : (fromExif?.deg ?? null);
   const appLow = !!app && ((app.accuracy != null && app.accuracy > 15) || !app.calibrated);
-  const diff = sun && bearing != null ? Math.round((((bearing - sun.az) % 360) + 540) % 360) - 180 : null;
+  // 仰角があれば画面の中心から太陽までの角度（大円距離）、無ければ方位の差だけ（2026-11-30 渡辺さん承認、#569）。方位は直した値を使う。
+  const sunNote = sun ? sunAngleNote(bearing, app?.elevation ?? null, sun) : null;
 
   const save = () => {
     if (!picked || !when || saving) return;
@@ -251,7 +253,7 @@ export function SkyPhotoSection() {
               <dt>撮った時の太陽</dt>
               <dd>
                 {sun ? `高さ ${sun.alt.toFixed(1)}°・方位 ${Math.round(sun.az)}°（${compass16(sun.az)}）${sun.station ? "・高知の観測所で計算" : "・撮った場所で計算"}` : "—"}
-                {diff != null && <small>写した方角との差 {diff > 0 ? "+" : ""}{diff}°{Math.abs(diff) < 20 ? "（太陽のほう。太陽が入ると、まわりが白く飛びます）" : ""}</small>}
+                {sunNote != null && <small>{sunNote}</small>}
               </dd>
               <dt>カメラ</dt>
               <dd>
