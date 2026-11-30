@@ -504,7 +504,7 @@ export function SunSheet({
       </div>
 
       {/* 太陽と月の出入り（11/19 レビュー「6枚のカードを太陽と月の2行に」）：1行ずつ、時刻の順に。月はその日の暦どおり
-          （0時台の月の入りは、前の晩に昇った月）。薄明と昼の長さは畳む（開くと3つの薄明の表）。 */}
+          （0時台の月の入りは、前の晩に昇った月）。薄明と日の長さは畳む（開くと3つの薄明の表）。 */}
       <div className="sun-keys">
         <span className="sun-keys-name">太陽</span>
         {[
@@ -535,7 +535,7 @@ export function SunSheet({
             </div>
           ))}
       </div>
-      <Fold open={twOpen} onToggle={() => setTwOpen(!twOpen)} openLabel={`薄明と昼の長さ（昼 ${hoursMinutes(length)}）`} closeLabel="薄明と昼の長さを閉じる">
+      <Fold open={twOpen} onToggle={() => setTwOpen(!twOpen)} openLabel={`薄明と日の長さ（日の出〜日の入り ${hoursMinutes(length)}）`} closeLabel="薄明と日の長さを閉じる">
       <table className="sun-tw">
         <thead>
           <tr>
@@ -562,7 +562,7 @@ export function SunSheet({
         </tbody>
         <tfoot>
           <tr>
-            <th>昼の長さ</th>
+            <th>日の長さ</th>
             <td colSpan={2}>{hoursMinutes(length)}</td>
           </tr>
         </tfoot>

@@ -5315,10 +5315,10 @@ select.chip.sm {
 }
 
 /* The day's weather by time band in the daily graph's card (PartsWeather): a name column as the
-   rows' labels, then 朝・日中・昼・夕方・夜, the shown day large and the comparison day small beside it. */
+   rows' labels, then the 8 parts of the day (sun basis, 11/30), the shown day large and the comparison day small beside it. */
 .parts-wx {
   display: grid;
-  grid-template-columns: auto repeat(5, minmax(0, 1fr));
+  grid-template-columns: auto repeat(8, minmax(0, 1fr));
   align-items: end;
   gap: 0 var(--space-2);
   margin-top: var(--space-3);

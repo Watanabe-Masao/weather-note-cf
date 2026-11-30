@@ -262,7 +262,8 @@ export function estimatedBands(row: WeatherRow | null, s: FeelSettings = DEFAULT
     source: forecast ? "forecast" : "actual",
     sunCounted: false, // the daily total cannot give a midday value, so the estimate leaves sunshine out
   });
-  return [band("朝晩", low, row.min), band("昼", high, row.max), band("朝晩", low, row.min)];
+  // 時刻は分からないので、時刻の言葉（朝晩・昼）で呼ばない（11/30 の独立レビュー R9）。
+  return [band("最低", low, row.min), band("最高", high, row.max), band("最低", low, row.min)];
 }
 
 // ---- describing the day ----------------------------------------------------------------------
@@ -279,12 +280,12 @@ export function spread(bands: Band[]): number | null {
  */
 export function describe(bands: Band[]): string | null {
   // 1時間ごとの値の帯は、区分の id で選ぶ（名前は変わることがある：11/30 の #599 で 昼→昼過ぎ と変えたとき、名前で
-  // 「昼」を探していて、1時間ごとの値がある日に一言が出なくなっていた）。日別の値からの目安（朝晩・昼）は名前で。
+  // 「昼」を探していて、1時間ごとの値がある日に一言が出なくなっていた）。時刻の言葉の一言は、1時間ごとの値がある日だけ
+  // （日の最低・最高だけの目安では、いつ冷えたかは分からない。11/30 の独立レビュー R9）。
   const byId = (id: string) => bands.find((b) => b.window?.id === id)?.level ?? null;
-  const pick = (label: string) => bands.find((b) => b.label === label)?.level ?? null;
-  const morning = byId("morning") ?? pick("朝") ?? pick("朝晩");
-  const noon = byId("noon") ?? pick("昼");
-  const night = byId("night") ?? pick("朝晩");
+  const morning = byId("morning");
+  const noon = byId("noon");
+  const night = byId("night");
   if (morning == null || noon == null || night == null) return null;
   const cold = (l: Level) => l <= 2;
   const hot = (l: Level) => l >= 5;

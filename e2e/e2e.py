@@ -714,7 +714,8 @@ with sync_playwright() as p:
     def tx():
         fit = pg.evaluate("(()=>{const b=document.querySelector('.sheet-body');return [b.scrollHeight,b.clientHeight]})()")
         check("TX0 日別のグラフはシートに収まる（縦にスクロールしない）", fit[0] <= fit[1] + 1, str(fit))
-        check("TX0b 上のカードに時間帯の天気（朝〜夜の5つ）", pg.locator(".sheet .readout-card .parts-wx-cell").count() == 5)
+        cells = pg.locator(".sheet .readout-card .parts-wx-cell small").all_inner_texts()
+        check("TX0b 上のカードに時間帯の天気（太陽の区分8つ、11/30 R5）", cells == ["夜", "明け方", "朝", "昼前", "昼過ぎ", "夕方", "宵", "夜"], str(cells))
         # 前年同日: the comparison days are the same dates, so one row of dates (the card says the year)
         check("TX0c 比較が同じ日付なら日付の行は1つ", pg.locator(".sheet .chart > svg .chart-x.partner").count() == 0 and pg.locator(".sheet .chart > svg .chart-x-side").count() == 0)
         check("TX0d 線のチップは1行（折り返さない）", pg.evaluate("(()=>{const r=document.querySelector('.sheet .chip-row-scroll');if(!r)return true;const t=[...r.children].map(c=>Math.round(c.getBoundingClientRect().top));return new Set(t).size===1})()"))
