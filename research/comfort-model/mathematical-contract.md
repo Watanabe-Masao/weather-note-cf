@@ -1,4 +1,4 @@
-# βモデルの数学的正本（MATH-01〜08）
+# βモデルの数学的正本（MATH-01〜09）
 
 この文書が、βモデル（肌感の中心とちょうどよい範囲）の**数学的な正本**です。コードはこの文書の実装です。計算の本体は `src/beta/engine/` にあり、この文書の項目ごとにファイルを分けています（`drivers.ts`＝MATH-03、`model.ts`＝MATH-04、`estimation.ts`・`ensemble.ts`・`prediction.ts`＝MATH-05、`observations.ts`＝MATH-02 の判定を使って学習用の記録を作る、`learning.ts`＝MATH-07、`evaluation.ts`＝MATH-08）。コードのコメントは、ここの ID（`MATH-04` など）で参照します。README 8章はこの文書の要約です。
 
