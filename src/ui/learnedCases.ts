@@ -6,7 +6,7 @@
 
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
-import { type Report, SCALE_VERSION } from "../beta/reports";
+import { type Report, reportMoment, SCALE_VERSION } from "../beta/reports";
 import {
   type Case,
   type CaseInputs,
@@ -21,7 +21,6 @@ export const HISTORY_DAYS = 60;
 /** The answer's words −3 … 3 as the seven steps 0 … 6. */
 const SENSATION_OFFSET = 3;
 const HOURS = 24;
-const JST_MS = 9 * 3_600_000;
 
 /** The JMA hour (1–24) and date an answer belongs to: its snapshot's, else from when it was sent. */
 export function placeOf(r: Pick<Report, "snapshot" | "at">): {
@@ -29,8 +28,9 @@ export function placeOf(r: Pick<Report, "snapshot" | "at">): {
   hour: number;
 } {
   if (r.snapshot) return { date: r.snapshot.date, hour: r.snapshot.hour };
-  const jst = new Date(Date.parse(r.at) + JST_MS);
-  return { date: jst.toISOString().slice(0, 10), hour: jst.getUTCHours() + 1 };
+  // 写しの無い答えも、写しと同じ「時計の時（0時台は前の日の24時）」で（docs/data-selection.md DS-02、12/1 渡辺さん）。
+  const m = reportMoment(Date.parse(r.at));
+  return { date: m.day, hour: m.hour };
 }
 
 /** The answers that count: this station, today's words (older words are not the same scale). */

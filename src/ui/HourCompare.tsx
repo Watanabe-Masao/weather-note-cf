@@ -11,7 +11,7 @@ import { daySky, luminanceText, SKY_STEPS, type SkyColour, stepTime } from "../.
 import { hoursWeather } from "../../shared/dayWeather";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
-import { Button, ForecastHatch, GraphReadout, GuideLines, InfoNote, LineSample } from "./kit";
+import { Button, ForecastHatch, GraphReadout, GuideLines, InfoButton, InfoNote, LineSample } from "./kit";
 import { summaryAttr, useDaySummaryPress } from "./daySummaryPress";
 
 /** Which boundaries colour the 肌感 graph: everyone's (the app's settings) or the person's (β, #118). */
@@ -113,12 +113,15 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
   // 気象庁の予報（府県天気予報の3時間ごとの気温、2026-11-23）：気温のときの対象日だけ。
   const jma = useJmaTemps(station, metricId === "temp" ? date : null);
   const jmaAt = (h: number) => jma?.points.find((p) => p.hour === h)?.v ?? null;
-  // 3時間ごとの間の時刻は、いちばん近い時刻の値を、その時刻つきで（12/1 渡辺さん：案1・いちばん近い値。14時なら「15（15時）」）。
+  // 3時間ごとの間の時刻は、いちばん近い時刻の値を、その時刻つきで（12/1 渡辺さん：案1・いちばん近い値。14時なら「15.0（15時）」、DS-05）。
   // ずれはいつも1時間以内で、グラフで目に入る ◇ と同じ値になる。値を作り足さない（間を埋める計算はしない）。点が無ければ「—」。
   const jmaNear = (h: number) => {
     const p = (jma?.points ?? []).reduce<{ hour: number; v: number } | null>((best, x) => (!best || Math.abs(x.hour - h) < Math.abs(best.hour - h) ? x : best), null);
-    return p == null || Math.abs(p.hour - h) > 1 ? "—" : p.hour === h ? String(p.v) : `${p.v}（${p.hour}時）`;
+    // 桁は観測と同じ小数1桁（DS-08、「15.0（15時）」）。
+    return p == null || Math.abs(p.hour - h) > 1 ? "—" : p.hour === h ? p.v.toFixed(1) : `${p.v.toFixed(1)}（${p.hour}時）`;
   };
+  // 予報との差を出さない理由（12/1 渡辺さん：同じ時刻の比べではないので算出していないことを、ⓘ で明示する）。
+  const [diffWhyOpen, setDiffWhyOpen] = useState(false);
   const second = useMemo(() => hourSeries(otherHours?.rows ?? [], metricId, settings, station), [otherHours, metricId, settings]);
   const air = useMemo(() => (metricId === "feel" ? hourSeries(hours?.rows ?? [], "temp", settings) : null), [hours, metricId, settings]);
   // 手前の平均 (src/hourAverage.ts): each day's own weeks before it, hour by hour. Tapping the legend
@@ -273,7 +276,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
             b: other ? formatDetail(at(second), metric) : "—",
             diff: other && metric.unit !== "h" ? diffOf(at(main), at(second)) : "",
           },
-          // 気象庁の予報（3時間ごと。間の時刻は前の時刻の値を時刻つき）と、観測との差（同じ時刻の値があって観測のある時刻だけ。
+          // 気象庁の予報（3時間ごと。間の時刻はいちばん近い時刻の値を時刻つき、DS-05）と、観測との差（同じ時刻の値があって観測のある時刻だけ。
           // 時刻の違う値どうしは比べない。予報の時間どうしも比べない）。
           ...(jma?.slot
             ? [
@@ -281,7 +284,18 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
                 {
                   key: "jmaDiff",
                   label: "予報との差",
-                  a: jmaAt(shownHour) != null && at(main) != null && !main[shownHour - 1]?.forecast ? signedDiff(at(main), jmaAt(shownHour), metric.unit) || "—" : "—",
+                  a:
+                    jmaAt(shownHour) != null && at(main) != null && !main[shownHour - 1]?.forecast ? (
+                      signedDiff(at(main), jmaAt(shownHour), metric.unit) || "—"
+                    ) : jmaAt(shownHour) == null && jmaNear(shownHour) !== "—" && at(main) != null && !main[shownHour - 1]?.forecast ? (
+                      // 予報は近い時刻の値（時刻が違う）：差は出さず、ⓘ で理由を（DS-05）。
+                      <span className="ro-why">
+                        —
+                        <InfoButton open={diffWhyOpen} onToggle={() => setDiffWhyOpen(!diffWhyOpen)} what="予報との差を出さない理由" />
+                      </span>
+                    ) : (
+                      "—"
+                    ),
                   b: "—",
                   diff: "",
                 },
@@ -340,6 +354,11 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
             : []),
         ]}
       />
+      {diffWhyOpen && jma?.slot && (
+        <p className="info-more">
+          予報との差は、同じ時刻の気象庁の予報と観測があるときだけ出します。気象庁の予報は3時間ごと（0・3・6…時）なので、間の時刻は近い時刻の予報を時刻つきで見せていますが、時刻の違う値どうしは比べず、差は算出していません。
+        </p>
+      )}
 
       <div className="hour-chart-wrap">
       <HourChart

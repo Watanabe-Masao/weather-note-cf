@@ -36,8 +36,8 @@ export interface IssueInput {
   changes: { temp: number; rain: number; pairs: number };
 }
 
-/** 気象庁の予報の気温は整数。実績は小数1桁。 */
-const fc = (v: number) => (Number.isInteger(v) ? String(v) : f1(v));
+/** 気象庁の予報の気温も、実績と同じ小数1桁（design-system 3章「20.0」、docs/data-selection.md DS-08、12/1）。 */
+const fc = (v: number) => f1(v);
 const d1 = (a: number, b: number) => +(+a.toFixed(1) - +b.toFixed(1)).toFixed(1);
 /** 「ほぼ予報どおり」「0.9℃低かった」。d は 実績 − 予報。 */
 const hit = (d: number) => (Math.abs(d) < P.issue.hit ? "ほぼ予報どおり" : `予報より${f1(Math.abs(d))}℃${d > 0 ? "高かった" : "低かった"}`);

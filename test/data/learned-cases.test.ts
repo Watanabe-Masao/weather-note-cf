@@ -29,9 +29,10 @@ describe("which answers count", () => {
 });
 
 describe("where an answer sits in time", () => {
-  it("from when it was sent: 0:30 JST is hour 1 of that date; 13:10 JST is hour 14", () => {
-    expect(placeOf(report({ at: "2026-11-14T15:30:00.000Z" }))).toEqual({ date: "2026-11-15", hour: 1 });
-    expect(placeOf(report({ at: "2026-11-15T04:10:00.000Z" }))).toEqual({ date: "2026-11-15", hour: 14 });
+  // 12/1 渡辺さん（docs/data-selection.md DS-02）：写しの無い答えも、写しと同じ「時計の時（0時台は前の日の24時）」。
+  it("from when it was sent, as the snapshot counts: 0:30 JST is the day before's 24時; 13:10 JST is hour 13", () => {
+    expect(placeOf(report({ at: "2026-11-14T15:30:00.000Z" }))).toEqual({ date: "2026-11-14", hour: 24 });
+    expect(placeOf(report({ at: "2026-11-15T04:10:00.000Z" }))).toEqual({ date: "2026-11-15", hour: 13 });
   });
 });
 
