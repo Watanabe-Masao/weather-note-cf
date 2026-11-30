@@ -130,3 +130,16 @@ export function normalOver(normals: ReadonlyMap<string, DayNormal>, days: readon
   const sum = (vs: number[] | null) => (vs ? +vs.reduce((a, v) => a + v, 0).toFixed(1) : null);
   return { temp: mean(all("temp")), max: mean(all("max")), min: mean(all("min")), rain: sum(all("rain")), sun: sum(all("sun")), n: rows.filter(Boolean).length };
 }
+
+/**
+ * 平年と比べた1行（11/30）：上の1文は前年同曜日との比べなので、それだけだと「雨は多め」が、平年よりずっと少ない月でも出る。
+ * 境目は前年との比べと同じ。気象庁の階級（平年並）とは別物なので、「平年並」とは書かず「ほぼ同じ」と書く。
+ */
+export function normalLean(a: { temp: number | null; rain: number | null; sun: number | null }, n: { temp: number | null; rain: number | null; sun: number | null }, th: { temp: number; rain: (normal: number) => number; sun: number }): string[] {
+  const out: string[] = [];
+  if (a.temp != null && n.temp != null) out.push(Math.abs(a.temp - n.temp) < th.temp ? "気温はほぼ同じ" : a.temp > n.temp ? "気温は高め" : "気温は低め");
+  if (a.rain != null && n.rain != null) out.push(Math.abs(a.rain - n.rain) < th.rain(n.rain) ? "雨は同じくらい" : a.rain > n.rain ? "雨は多め" : "雨は少なめ");
+  if (a.sun != null && n.sun != null && n.sun > 0) out.push(a.sun / n.sun > 1 + th.sun ? "日差しは多め" : a.sun / n.sun < 1 - th.sun ? "日差しは少なめ" : "日差しは同じくらい");
+  return out;
+}
+

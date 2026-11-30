@@ -45,7 +45,18 @@ export function InsightList({
   const say = (text: string) => (reworded && !rule ? (ai!.get(text) ?? text) : text);
   return (
     <div className={`insight ${className}`} aria-label={label}>
-      {picked.lead && <p className="insight-lead">{leadOnly && picked.lead.head ? picked.lead.head : say(picked.lead.text)}</p>}
+      {picked.lead && <p className="insight-lead">{(leadOnly || compact) && picked.lead.head ? picked.lead.head : say(picked.lead.text)}</p>}
+      {/* 短い形のとき：先頭の1文（判断）のすぐ下に、その元の値（発表の値・実績の値）。 */}
+      {compact && picked.lead?.head && picked.lead.rows && (
+        <div className="insight-lead-rows">
+          {picked.lead.rows.map((r) => (
+            <span key={r.k} className="insight-kv">
+              <span className="insight-k">{r.k}</span>
+              <span className="insight-v">{emph(r.v)}</span>
+            </span>
+          ))}
+        </div>
+      )}
       {!leadOnly && picked.sections.length > 0 && (
         <dl className="insight-sections">
           {picked.sections.map((s) => (

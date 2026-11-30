@@ -6310,3 +6310,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .mo-text { font-size: var(--size-sm); line-height: 1.6; color: var(--ink-primary); }
 /* 月のふりかえり（AI の試作、管理者）：モデルに渡した事実の一覧。 */
 .review-facts { margin: var(--space-2) 0 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); font-size: var(--size-sm); line-height: 1.6; }
+/* 月・年の概要：平年と比べた1行（前年との1文のすぐ下、同じ大きさで少し控えめに）。 */
+.month-lean-normal { margin: var(--space-1) 0 0; font-size: var(--size-base); color: var(--ink-secondary); }
+/* 発表と実績・比較：先頭の1文（判断）のすぐ下の、元の値。 */
+.insight-lead-rows { display: grid; gap: var(--space-1); }

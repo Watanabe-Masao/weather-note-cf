@@ -16,6 +16,7 @@ import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 import { NormalNote, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { normalLean } from "../../shared/normals";
 import { normalsFor, useNormals } from "../data/normals";
 import { useDrawnWidth } from "./useDrawnWidth";
 
@@ -94,6 +95,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
           {lean.length ? `${lean.join("、")}。` : "読み込んでいます…"}
           <small>（{prev}年の同じ日々（{span}）と比べて）</small>
         </p>
+        {nm && <p className="month-lean-normal">平年と比べると、{normalLean(a, nm, { temp: 0.3, rain: (n) => Math.max(30, n * 0.1), sun: 0.05 }).join("、")}。</p>}
         <div className="month-tiles">
           <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} normal={nm?.temp} />
           <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} normal={nm?.rain} />

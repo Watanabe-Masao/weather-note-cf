@@ -1648,13 +1648,13 @@ with sync_playwright() as p:
         # 発表と実績の結論の文（11/30）：過ぎた日は「選んだ発表は当たったか」が先頭、残りは「発表を通して見ると」。
         is_past = pg.evaluate("""() => { const c = document.querySelector('.day-detail .fh-say'); if (!c) return null; const f = document.querySelector('.day-detail .fh');
           return { lead: c.querySelector('.insight-lead')?.textContent ?? '', heads: [...c.querySelectorAll('dt')].map(e => e.textContent), rest: [...c.querySelectorAll('dd > span')].map(e => e.textContent),
-                   first: f.firstElementChild === c, wide: c.scrollWidth - c.clientWidth } }""")
+                   first: f.firstElementChild === c, wide: c.scrollWidth - c.clientWidth, vals: [...c.querySelectorAll('.insight-lead-rows .insight-kv')].map(e => e.textContent) } }""")
         if shots: pg.locator(".day-detail .fh-say").screenshot(path=f"{shots}-issue-say.png")
         layout_ok("IS1b", "発表と実績の結論の文")
         pg.locator('.date-nav button[aria-label$="1日後へ"]').first.click(); calm()
         is_today = pg.evaluate("""() => { const c = document.querySelector('.day-detail .fh-say'); return c ? { lead: c.querySelector('.insight-lead')?.textContent ?? '', rest: [...c.querySelectorAll('dd > span')].map(e => e.textContent) } : null }""")
-        check("IS1 過ぎた日：発表と実績の先頭に結論の文（選んだ発表の値・実績・当たったか）。残りは「発表を通して見ると」。はみ出さない",
-              is_past and is_past["first"] and re.search(r"^.+時の発表は.*実績.*。.+。$", is_past["lead"]) and is_past["heads"] == ["発表を通して見ると"] and len(is_past["rest"]) >= 1 and is_past["wide"] <= 0, str(is_past))
+        check("IS1 過ぎた日：発表と実績の先頭に結論の1文（当たったか）、すぐ下に発表の値と実績の値。残りは「発表を通して見ると」。はみ出さない",
+              is_past and is_past["first"] and re.search(r"^.+時の発表と比べて、[^。]+。$", is_past["lead"]) and len(is_past["vals"]) == 2 and "発表" in is_past["vals"][0] and is_past["vals"][1].startswith("実績") and is_past["heads"] == ["発表を通して見ると"] and len(is_past["rest"]) >= 1 and is_past["wide"] <= 0, str(is_past))
         check("IS2 今日（昼まで）：まだ「ここまでの実績」は言わず、予報の動きと変わった回数だけ（当たったかは言わない）。先頭の下は短い形",
               is_today and "実績" not in is_today["lead"] and any(t.startswith("最高気温の予報の幅") for t in is_today["rest"]), str(is_today))
         check("RA0 雨・風の画面には行き方だけ。押すとまとめの「発表と実績」が開く。今日、まだ観測が無いときはその一文",
@@ -2154,6 +2154,8 @@ with sync_playwright() as p:
         check("YR2 まとめ：3つの数字・年の値・目立った日", pg.locator(".year-review .month-tile").count() == 3 and pg.locator(".year-standouts li").count() >= 3)
         settle(lambda: pg.locator(".year-review .month-tile-normal").count() == 3, 10)
         nm = pg.locator(".year-review .month-tile-normal").all_inner_texts()
+        ln = pg.locator(".year-review .month-lean-normal")
+        check("YR2c 平年と比べた1行（前年との1文の下）：気温・雨・日差し", ln.count() == 1 and re.match(r"^平年と比べると、気温は(ほぼ同じ|高め|低め)、雨は(同じくらい|多め|少なめ)、日差しは(同じくらい|多め|少なめ)。$", ln.inner_text()) is not None, ln.inner_text() if ln.count() else "none")
         check("YR2b 平年との差（気象庁の平年値）：3つの数字それぞれに「平年 ±…」、下に出どころと比べ方（統計期間）",
               len(nm) == 3 and all(re.match(r"^平年 ([+−]\d+(\.\d)?|±0)$", t) for t in nm) and "気象庁の平年値（1991〜2020年）" in pg.locator(".year-review .month-normal-note").inner_text(), str(nm))
         layout_ok("YR3", "年の概要 まとめ")
