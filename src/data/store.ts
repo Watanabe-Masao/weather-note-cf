@@ -604,6 +604,8 @@ export class WeatherStore {
         addTask(this.forecastTask(station, priority));
         addTask(this.currentTask(station, priority));
       } else if (!this.fresh.has(`hour:${station}:${date}`)) {
+        // 直近2日は、気象庁の時間別の表が出るまでアメダスの速報で埋める（同じ取得は日の値の速報と1つにまとまる）。
+        if (isRecent(date, this.today) && this.hours.get(k)?.source !== "jma") addTask(this.recentTask(station, date, priority));
         const list = pastHours.get(station) ?? [];
         list.push({ date, priority });
         pastHours.set(station, list);
@@ -747,6 +749,9 @@ export class WeatherStore {
         if (!data.daily) throw new Error("速報データがありません");
         // Fills only the columns JMA has not published yet (正本管理: AMeDAS ranks below JMA).
         await this.saveDays([this.dayRecord(ctx, station, date, data.daily, "variable", "recent")], ctx);
+        // 同じ答えの時間ごとの観測も残す（12/1 渡辺さん：日をまたいだ直後、昨日の最後の時間までアメダスで埋める）。
+        // 気象庁の時間別の表が来れば、時間ごとに置き換わる（decideHours。気象庁が上）。
+        if (data.rows?.length) await this.saveHours([this.hourRecord(ctx, station, date, data.rows, "variable", "current")], ctx);
       },
     };
   }
