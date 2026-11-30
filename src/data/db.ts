@@ -50,6 +50,13 @@ export interface Storage {
   putHours(records: HourRecord[]): Promise<void>;
   deleteDays(keys: string[]): Promise<void>;
   deleteHours(keys: string[]): Promise<void>;
+  /**
+   * 消す直前にもう一度読み、`still` が真の行だけを消す（同じ読み書きの取引の中で）。読んでから消すまでの間に、
+   * 同じ鍵へ新しい観測が届いていても消さない（2026-11-30 性能の分析の②：地点・日付だけで後から消すと、
+   * その間に届いた新しい行まで消すおそれ）。消した数を返す。
+   */
+  deleteDaysIf(keys: string[], still: (r: DayRecord) => boolean): Promise<number>;
+  deleteHoursIf(keys: string[], still: (r: HourRecord) => boolean): Promise<number>;
   allDayKeys(): Promise<string[]>;
   allHourKeys(): Promise<string[]>;
   getMeta<T>(key: string): Promise<T | undefined>;
@@ -88,6 +95,22 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
     const tx = db.transaction(store, "readwrite");
     await Promise.all([...records.map((r) => tx.store.put(r)), tx.done]);
   };
+  const deleteIf = async <T>(store: "days" | "hours", keys: string[], still: (r: T) => boolean) => {
+    if (!keys.length) return 0;
+    const tx = db.transaction(store, "readwrite");
+    let n = 0;
+    await Promise.all([
+      ...keys.map(async (k) => {
+        const r = (await tx.store.get(k)) as T | undefined;
+        if (r && still(r)) {
+          await tx.store.delete(k);
+          n++;
+        }
+      }),
+      tx.done,
+    ]);
+    return n;
+  };
   const deleteMany = async (store: "days" | "hours", keys: string[]) => {
     if (!keys.length) return;
     const tx = db.transaction(store, "readwrite");
@@ -100,6 +123,8 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
     putHours: (r) => putMany("hours", r),
     deleteDays: (k) => deleteMany("days", k),
     deleteHours: (k) => deleteMany("hours", k),
+    deleteDaysIf: (k, still) => deleteIf<DayRecord>("days", k, still),
+    deleteHoursIf: (k, still) => deleteIf<HourRecord>("hours", k, still),
     allDayKeys: async () => (await db.getAllKeys("days")) as string[],
     allHourKeys: async () => (await db.getAllKeys("hours")) as string[],
     getMeta: async <T>(key: string) => ((await db.get("meta", key)) as Meta | undefined)?.value as T | undefined,
@@ -131,6 +156,8 @@ export function memoryStorage(): Storage {
     putHours: async (r) => r.forEach((x) => hours.set(x.key, x)),
     deleteDays: async (k) => k.forEach((x) => days.delete(x)),
     deleteHours: async (k) => k.forEach((x) => hours.delete(x)),
+    deleteDaysIf: async (k, still) => k.filter((x) => days.has(x) && still(days.get(x)!) && days.delete(x)).length,
+    deleteHoursIf: async (k, still) => k.filter((x) => hours.has(x) && still(hours.get(x)!) && hours.delete(x)).length,
     allDayKeys: async () => [...days.keys()],
     allHourKeys: async () => [...hours.keys()],
     getMeta: async <T>(key: string) => meta.get(key) as T | undefined,

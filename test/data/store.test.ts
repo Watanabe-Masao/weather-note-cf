@@ -329,6 +329,9 @@ describe("storage", () => {
     now += 86_400_000;
     const next = makeStore(storage, fakeApi(addDays(TODAY, 1)), () => now);
     await next.store.start();
+    // 起動では消さない（11/30 性能の分析の②）。消すのは最初の画面のあとに予約した片付け（test/data/prune.test.ts）。
+    expect(await storage.getDays([`${KOCHI}/${TODAY}`])).toHaveLength(1);
+    await next.store.pruneStored();
     expect(await storage.getDays([`${KOCHI}/${TODAY}`])).toEqual([]);
   });
 
