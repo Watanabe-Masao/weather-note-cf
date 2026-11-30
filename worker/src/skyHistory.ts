@@ -123,7 +123,7 @@ export type SkyHistoryItem = "weather_code" | "rain" | "cover" | "cover_low" | "
 export type SkyHistorySource = "open-meteo-forecast" | "open-meteo-cams";
 export const SKY_HISTORY_UNITS: Record<SkyHistoryItem, string> = {
   weather_code: "WMO",
-  rain: "mm/h",
+  rain: "mm", // 前1時間の合計（Open-Meteo hourly precipitation「Preceding hour sum」、2026-11-30 原文で確認。強さ mm/h ではない）
   cover: "%",
   cover_low: "%",
   cover_mid: "%",
