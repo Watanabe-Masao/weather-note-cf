@@ -5,7 +5,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
 import { openStorage } from "../../src/data/db";
-import { WeatherStore } from "../../src/data/store";
+import { type FetchJson, WeatherStore } from "../../src/data/store";
 import { fakeApi, NOW, TODAY } from "./fake-api";
 
 const ST = "47893";
@@ -29,7 +29,7 @@ describe("昨日の時間ごとの値（気象庁の表が出る前）", () => {
       }
       return base.fetchJson(path);
     };
-    const store = new WeatherStore({ storage: await openStorage(), fetchJson, now: () => NOW, localStore: null });
+    const store = new WeatherStore({ storage: await openStorage(), fetchJson: fetchJson as FetchJson, now: () => NOW, localStore: null });
     store.wantHours(ST, [Y]);
     await store.idle();
     expect(calls.some((c) => c.startsWith(`/api/recent?station=${ST}&date=${Y}`))).toBe(true);
