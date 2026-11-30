@@ -43,7 +43,7 @@ export interface AccountsEnv {
   AI?: Ai;
 }
 
-import { type Ai, SUMMARY_MODEL, summaryCompare, summaryText, WireError } from "./summaryText";
+import { type Ai, SUMMARY_MODEL, summaryCompare, summaryText, WireError, reviewCompare, ReviewWireError } from "./summaryText";
 import {
   checkSettings,
   checkSubscription,
@@ -886,6 +886,15 @@ export async function handleAccounts(req: Request, env: AccountsEnv, now = Date.
           return json(await summaryCompare(db, env.AI, await body(req), now));
         } catch (e) {
           if (e instanceof WireError) throw new Refused(e.message);
+          throw e;
+        }
+      }
+      // 月のふりかえり（AI の試作、11/30）：月の数字から、候補のモデルに2〜3文を書かせて検査する（保存はしない）。
+      if (path === "/api/admin/review-compare" && post) {
+        try {
+          return json(await reviewCompare(db, env.AI, await body(req), now));
+        } catch (e) {
+          if (e instanceof ReviewWireError) throw new Refused(e.message);
           throw e;
         }
       }

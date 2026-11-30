@@ -430,6 +430,12 @@ with sync_playwright() as p:
             return route.fulfill(status=500, content_type="application/json", body=json.dumps({"error": "テスト用の失敗"}))
         u = urlparse(route.request.url)
         if u.path == "/api/me/photos/thumb": return route.fulfill(status=200, content_type="image/png", body=PNG1)
+        if u.path == "/api/admin/review-compare":
+            # 月のふりかえり（AI の試作、管理者）：made-up — 3つのモデルのうち、2つ目だけ検査を通らない（事実に無い数字）。
+            facts = ["2026年11月の10日分（11/10まで）の記録です。", "平均気温は15.0℃。前年同曜日より0.5℃高い。平年と同じ。", "雨の量は12mm（1mm以上の雨の日は2日、前年同曜日は3日）。前年同曜日より8mm少ない。"]
+            runs = [{"model": m, "text": "11月は雨が12mmで、前年同曜日より8mm少なくなりました。平均気温は15.0℃で、平年と同じです。" if n != 1 else "雨は20mmほどでした。", "failed": [] if n != 1 else ["numbers"],
+                     "inTokens": 300, "outTokens": 80, "neurons": 4.6 + n, "ms": 1800} for n, m in enumerate(["@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it", "@cf/mistralai/mistral-small-3.1-24b-instruct"])]
+            return route.fulfill(status=200, content_type="application/json", body=json.dumps({"v": 1, "facts": facts, "results": runs, "used": 20.0, "cap": 5000}))
         if u.path == "/api/me/summary-text" or u.path == "/api/admin/summary-compare":
             # まとめの文の言い回し（AI、β）：made-up — ふだんは「モデル未定」。AI の手順（step AI）が SUMMARY_AI に言い回しを入れる。
             if route.request.method == "GET": body = {"v": 1, "enabled": SUMMARY_AI["lines"] is not None, "model": "@cf/test/model" if SUMMARY_AI["lines"] is not None else None}
@@ -2174,6 +2180,17 @@ with sync_playwright() as p:
               and mo_rows[0].startswith("気温 高い 低い 10% 平年並 30% 高い 60%") and mo_rows[1].startswith("雨の量 平年並か多い") and mo_rows[2].startswith("日照時間 はっきりしない")
               and mo_rows[3].startswith("1週目 11/7〜 高い") and "地点の予報ではありません" in mo.inner_text(), str(mo_rows))
         layout_ok("YR6e", "月の概要（向こう1か月の見通し）")
+        # 月のふりかえり（AI の試作、管理者だけ）：月の数字から、候補のモデルに書かせた文と、検査の結果。
+        trial = pg.locator(".month-review:not(.year-review) .chip", has_text="ふりかえりを AI で試す")
+        check("YR6f 管理者には「ふりかえりを AI で試す」（月まるごとのとき）", trial.count() == 1)
+        if trial.count():
+            trial.click(); calm()
+            settle(lambda: pg.locator(".sum-cmp-model").count() == 3, 10)
+            rv = pg.evaluate("""() => ({ n: document.querySelectorAll('.sum-cmp-model').length, ng: document.querySelectorAll('.sum-cmp-lines li.ng').length, ok: document.querySelectorAll('.sum-cmp-lines li.ok').length,
+              why: document.querySelector('.sum-cmp-lines li.ng small')?.textContent ?? '', facts: document.querySelectorAll('.review-facts li').length, wide: document.querySelector('.sum-cmp').scrollWidth - document.querySelector('.sum-cmp').clientWidth })""")
+            check("YR6g ふりかえりの試作：候補のモデルごとの文、検査を通らなかった文と理由、渡した事実。はみ出さない", rv["n"] == 3 and rv["ng"] == 1 and rv["ok"] == 2 and "事実に無い数字" in rv["why"] and rv["facts"] == 3 and rv["wide"] <= 0, str(rv))
+            pg.locator(".msheet", has=pg.locator(".sum-cmp")).locator(".icon-btn.close").click(); calm()
+            check("YR6h 試作の画面を閉じると、月の概要に戻る", pg.locator(".sum-cmp").count() == 0 and pg.locator(".month-review:not(.year-review)").count() == 1)
         if os.environ.get("WN_SHOT"): pg.locator(".month-review:not(.year-review) .month-outlook").screenshot(path=f"{os.environ['WN_SHOT']}-month-outlook.png")
         pg.locator(".month-review:not(.year-review) .icon-btn.close").click(); calm()
         st = small_text(); check("YR7 11px より小さい文字がない（年の概要）", not st, str(st))

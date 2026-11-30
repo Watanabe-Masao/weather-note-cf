@@ -6308,3 +6308,5 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .mo-classes { display: inline-flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); font-size: var(--size-xs); color: var(--ink-tertiary); font-family: var(--font-numeric); }
 .mo-classes .top { color: var(--ink-primary); }
 .mo-text { font-size: var(--size-sm); line-height: 1.6; color: var(--ink-primary); }
+/* 月のふりかえり（AI の試作、管理者）：モデルに渡した事実の一覧。 */
+.review-facts { margin: var(--space-2) 0 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); font-size: var(--size-sm); line-height: 1.6; }

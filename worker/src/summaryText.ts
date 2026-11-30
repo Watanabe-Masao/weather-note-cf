@@ -11,6 +11,7 @@
 // モデルの名前はここの 1 か所（SUMMARY_MODEL）。採用・変更は、先に渡辺さんの OK（docs/thread-rules.md）。
 import { dayInsights, pairInsights, pick } from "../../shared/insights";
 import { half, verifyAll, type VerifyReason } from "../../shared/insights/verify";
+import { readReviewWire, REVIEW_SYSTEM, reviewFacts, type ReviewReason, ReviewWireError, verifyReview } from "../../shared/reviewText";
 import { fromWire, WireError } from "../../shared/insights/wire";
 import type { Db } from "./accounts";
 
@@ -214,8 +215,8 @@ export interface RunResult {
   error?: string;
 }
 
-/** 1つのモデルに言い換えさせて、検査する（保存はしない。使った量は記録する）。 */
-export async function runModel(db: Db, ai: Ai, model: string, rules: string[], now = Date.now()): Promise<RunResult> {
+/** モデルを1回呼ぶ（考える過程を短くする指定を受け付けなければ、外して呼び直す）。使った量は呼ぶ側が記録する。 */
+export async function askModel(ai: Ai, model: string, system: string, user: string, temperature = 0.2) {
   const t0 = Date.now();
   let raw = "";
   let inTokens = 0;
@@ -227,10 +228,10 @@ export async function runModel(db: Db, ai: Ai, model: string, rules: string[], n
   const c = SUMMARY_CANDIDATES[model];
   const base = {
     messages: [
-      { role: "system", content: SYSTEM },
-      { role: "user", content: rules.map((t, i) => `${i + 1}. ${t}`).join("\n") },
+      { role: "system", content: system },
+      { role: "user", content: user },
     ],
-    temperature: 0.2,
+    temperature,
     [c?.limit ?? "max_tokens"]: MAX_OUT,
   };
   const say = (e: unknown) => (e instanceof Error ? e.message.slice(0, 200) : "AI を呼べませんでした");
@@ -253,17 +254,60 @@ export async function runModel(db: Db, ai: Ai, model: string, rules: string[], n
   } catch (e) {
     error = say(e);
   }
-  const ms = Date.now() - t0;
-  const ais = error ? [] : parseLines(raw, rules.length);
-  const v = verifyAll(rules, ais);
-  const neurons = neuronsOf(model, inTokens, outTokens);
-  const passed = v.lines.filter((x) => x != null).length;
-  const reason = error ? "ai" : passed === rules.length ? null : [...new Set(v.failed)].join(",").slice(0, 80);
-  await db
+  return { raw, inTokens, outTokens, thinking, shape, note, error, ms: Date.now() - t0, neurons: neuronsOf(model, inTokens, outTokens) };
+}
+
+/** 使った量の記録（summary_ai_log）。 */
+const logRun = (db: Db, now: number, model: string, r: { error?: string; inTokens: number; outTokens: number; neurons: number; ms: number }, reason: string | null, lines: number, passed: number) =>
+  db
     .prepare("INSERT INTO summary_ai_log (at, ok, reason, model, in_tokens, out_tokens, neurons, ms, lines, passed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(new Date(now).toISOString(), error ? 0 : 1, reason, model, inTokens, outTokens, neurons, ms, rules.length, passed)
+    .bind(new Date(now).toISOString(), r.error ? 0 : 1, reason, model, r.inTokens, r.outTokens, r.neurons, r.ms, lines, passed)
     .run();
-  return { model, lines: v.lines, failed: v.failed, raw: raw.slice(0, 2000), inTokens, outTokens, neurons, ms, thinking, shape, ...(note ? { note } : {}), ...(error ? { error } : {}) };
+
+/** 1つのモデルに言い換えさせて、検査する（保存はしない。使った量は記録する）。 */
+export async function runModel(db: Db, ai: Ai, model: string, rules: string[], now = Date.now()): Promise<RunResult> {
+  const r = await askModel(ai, model, SYSTEM, rules.map((t, i) => `${i + 1}. ${t}`).join("\n"));
+  const ais = r.error ? [] : parseLines(r.raw, rules.length);
+  const v = verifyAll(rules, ais);
+  const passed = v.lines.filter((x) => x != null).length;
+  const reason = r.error ? "ai" : passed === rules.length ? null : [...new Set(v.failed)].join(",").slice(0, 80);
+  await logRun(db, now, model, r, reason, rules.length, passed);
+  return { model, lines: v.lines, failed: v.failed, raw: r.raw.slice(0, 2000), inTokens: r.inTokens, outTokens: r.outTokens, neurons: r.neurons, ms: r.ms, thinking: r.thinking, shape: r.shape, ...(r.note ? { note: r.note } : {}), ...(r.error ? { error: r.error } : {}) };
+}
+
+export interface ReviewRun {
+  model: string;
+  /** モデルの文（そのまま）。 */
+  text: string;
+  /** 検査で落ちた理由（通れば空）。 */
+  failed: ReviewReason[];
+  inTokens: number;
+  outTokens: number;
+  neurons: number;
+  ms: number;
+  note?: string;
+  error?: string;
+}
+
+/**
+ * 月のふりかえりの見比べ（管理者だけ、試作。shared/reviewText.ts）：受け取った数字から事実の文を作り、候補のモデルに
+ * 2〜3文のふりかえりを書かせて、検査する。保存しない。使った量は言い回しと同じ記録・同じ1日の上限。
+ */
+export async function reviewCompare(db: Db, ai: Ai | undefined, body: unknown, now = Date.now()) {
+  const facts = reviewFacts(readReviewWire(body));
+  if (facts.length < 3) return { v: 1 as const, facts, results: [] as ReviewRun[], reason: "empty" as const };
+  if (!ai) return { v: 1 as const, facts, results: [] as ReviewRun[], reason: "off" as const };
+  await ensureSummarySchema(db);
+  if ((await neuronsToday(db, now)) >= DAILY_NEURONS) return { v: 1 as const, facts, results: [] as ReviewRun[], reason: "cap" as const };
+  const results: ReviewRun[] = [];
+  for (const model of Object.keys(SUMMARY_CANDIDATES)) {
+    const r = await askModel(ai, model, REVIEW_SYSTEM, facts.map((t) => `・${t}`).join("\n"), 0.4);
+    const text = r.raw.trim().slice(0, 1000);
+    const failed = r.error ? [] : verifyReview(facts, text);
+    await logRun(db, now, model, r, r.error ? "ai" : failed.length ? `review:${failed.join(",")}`.slice(0, 80) : "review", 1, !r.error && failed.length === 0 ? 1 : 0);
+    results.push({ model, text, failed, inTokens: r.inTokens, outTokens: r.outTokens, neurons: r.neurons, ms: r.ms, ...(r.note ? { note: r.note } : {}), ...(r.error ? { error: r.error } : {}) });
+  }
+  return { v: 1 as const, facts, results, used: await neuronsToday(db, now), cap: DAILY_NEURONS };
 }
 
 /** POST /api/me/summary-text：言い回しを返す（保存があればそれ、無ければ作る）。 */
@@ -331,4 +375,4 @@ export async function pruneSummary(db: Db, now = Date.now()) {
   await db.batch([db.prepare("DELETE FROM summary_texts WHERE used_at < ?").bind(old), db.prepare("DELETE FROM summary_ai_log WHERE at < ?").bind(old)]);
 }
 
-export { WireError };
+export { ReviewWireError, WireError };
