@@ -1,4 +1,6 @@
-// The parts of a day (時間区分): 朝・日中・昼・夕方・夜, by the sun's altitude, not by the clock.
+// The parts of a day (時間区分): 朝・昼前・昼過ぎ・夕方・夜, by the sun's altitude, not by the clock.
+// 2026-11-30: 日中→昼前・昼→昼過ぎ（「日中」は昼前＋昼過ぎ＋夕方のまとまり）。一日を覆う8つの区分は shared/timeBands.ts
+// （定義書 docs/time-bands.md）。ここの5つは肌感の帯（夜は市民薄明の終わりから3時間、アプリの決め方）として残る。
 //
 // The boundaries are where the sun crosses altitudes that keep their meaning through the year:
 //   夜   the sun more than 6° below the horizon (after civil dusk, before civil dawn);
@@ -21,8 +23,8 @@ import { altitudeCrossing, DEFAULT_LAT_LON, solarAltitude, solarNoon, stationLat
 
 export const PARTS = [
   { id: "morning", label: "朝" },
-  { id: "forenoon", label: "日中" },
-  { id: "noon", label: "昼" },
+  { id: "forenoon", label: "昼前" },
+  { id: "noon", label: "昼過ぎ" },
   { id: "evening", label: "夕方" },
   { id: "night", label: "夜" },
 ] as const;
@@ -133,8 +135,8 @@ export function bandAt(at: number, station: string | null | undefined): PartWind
  */
 export const BAND_ALARMS = [
   { id: "morning", label: "朝", time: "07:00" },
-  { id: "forenoon", label: "日中", time: "10:00" },
-  { id: "noon", label: "昼", time: "13:00" },
+  { id: "forenoon", label: "昼前", time: "10:00" },
+  { id: "noon", label: "昼過ぎ", time: "13:00" },
   { id: "evening", label: "夕方", time: "16:00" },
   { id: "night", label: "夜", time: "19:00" },
 ] as const;

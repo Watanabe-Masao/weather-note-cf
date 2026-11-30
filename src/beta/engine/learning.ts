@@ -38,7 +38,7 @@ export const LEARNING_RULES = {
  */
 export const TIME_BANDS = [
   { id: "morning", label: "朝", parts: ["morning"] },
-  { id: "day", label: "日中・昼", parts: ["forenoon", "noon"] },
+  { id: "day", label: "昼前・昼過ぎ", parts: ["forenoon", "noon"] },
   { id: "evening", label: "夕方", parts: ["evening"] },
   { id: "night", label: "夜", parts: ["night"] },
 ] as const satisfies readonly { id: string; label: string; parts: readonly PartId[] }[];

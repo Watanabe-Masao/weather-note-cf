@@ -176,7 +176,7 @@ function DayBasis({ store, station, date, alpha, feel }: { store: WeatherStore |
           日なた・日かげの差 <b>{signed(minus(sunMean))} ／ {signed(minus(shadeMean))}</b>
         </h4>
         <p className="basis-note">
-          日中・昼・夕方（この日は {span}。太陽の高さで区切ります）の肌感（日なた・日かげ）の平均から基準を引きます。3つの時間帯がそろわないときは出しません。
+          日中（昼前・昼過ぎ・夕方。この日は {span}。太陽の高さで区切ります）の肌感（日なた・日かげ）の平均から基準を引きます。3つの時間帯がそろわないときは出しません。
         </p>
         <div className="basis-scroll">
 <table className="basis-table">

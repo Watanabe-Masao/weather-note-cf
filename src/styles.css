@@ -5648,14 +5648,15 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dd-hint { color: var(--ink-tertiary); font-size: var(--size-xs); }
 .dd-sun { margin: 0 0 var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); color: var(--ink-secondary); font-size: var(--size-sm); }
 .dd-sun b { color: var(--ink-primary); font-variant-numeric: tabular-nums; font-weight: var(--weight-bold); }
-.dd-parts { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-2); }
+.dd-parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+/* 8つの時間帯（2026-11-30）は4つずつ2段。名前（「夜（前の晩から）」）は折り返してよい */
 .dd-part {
   display: grid; justify-items: center; gap: var(--space-1);
   padding: var(--space-2) 0; border-radius: var(--radius-md);
   background: var(--surface-inset); border: var(--stroke-hair) solid transparent; color: var(--ink-primary);
   font-variant-numeric: tabular-nums;
 }
-.dd-part small { color: var(--ink-secondary); font-size: var(--size-xs); }
+.dd-part small { color: var(--ink-secondary); font-size: var(--size-xs); text-align: center; line-height: 1.25; }
 .dd-part b { font-size: var(--size-base); }
 .dd-part[aria-expanded="true"] { border-color: var(--accent-base); background: color-mix(in srgb, var(--accent-base) 14%, var(--surface-inset)); }
 .dd-prob { font-size: var(--size-xs); }

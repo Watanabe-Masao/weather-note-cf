@@ -138,7 +138,7 @@ describe("the scheduled run", () => {
     expect(sent.map((s) => s.endpoint).sort()).toEqual(["https://push.test/a-gone", "https://push.test/a1"]);
     expect(sent[0].url).toBe(`/?report=1&n=${Date.parse("2026-11-12T07:30:00+09:00")}`);
     expect(reportMessage(Date.parse("2026-11-12T07:30:00+09:00")).title).toBe("朝の感じ方は？");
-    expect(reportMessage(Date.parse("2026-11-12T13:00:00+09:00")).title).toBe("昼の感じ方は？");
+    expect(reportMessage(Date.parse("2026-11-12T13:00:00+09:00")).title).toBe("昼過ぎの感じ方は？");
     expect(reportMessage(Date.parse("2026-11-12T22:00:00+09:00")).title).toBe("今、外はどう感じますか？");
     expect(db.raw.prepare("SELECT endpoint FROM push_subscriptions WHERE user_id = 'A'").all()).toEqual([{ endpoint: "https://push.test/a1" }]);
     // The next run (5 minutes later) does not send the same slot again.

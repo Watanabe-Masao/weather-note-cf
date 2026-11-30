@@ -19,7 +19,8 @@ import { nowValues, summaryLines } from "../daySummaryLines";
 import type { WeatherRow } from "../../shared/types";
 import type { FeelSettings } from "../../shared/feel";
 import { Fragment, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
-import { clockOf, dayEdges, dayParts, hoursIn } from "../../shared/dayParts";
+import { clockOf, dayEdges } from "../../shared/dayParts";
+import { hoursOf, SUN_DAY } from "../../shared/timeBands";
 import { hoursWeather } from "../../shared/dayWeather";
 import { provisionalNote } from "../../shared/provisionalNote";
 import { levelOf } from "../../shared/feel";
@@ -520,13 +521,16 @@ function SunLine({ station, date }: { station: string; date: string }) {
   );
 }
 
-/** The five 時間帯 (by the sun): each its weather and mean temperature; a tap opens its hours. */
+/**
+ * 一日を覆う8つの時間帯（太陽基準、shared/timeBands.ts・docs/time-bands.md）：それぞれの天気と平均気温、押すとその1時間ごと。
+ * 1時間の値は hoursOf（n:00 で入れ、始まりちょうどは含めず終わりちょうどは含める。8つで 1〜24時がちょうど1回ずつ）。
+ */
 function Parts({ store, station, date, show }: { store: WeatherStore | null; station: string; date: string; show: "temp" | "prob" }) {
   const feel = useContext(FeelContext);
   const [open, setOpen] = useState<number | null>(null);
   const hours = store?.getHours(station, date);
   const rows = hours?.state === "ready" ? hours.rows : [];
-  const parts = useMemo(() => dayParts(date, station), [date, station]);
+  const parts = useMemo(() => SUN_DAY.bands(date, station), [date, station]);
   const e = useMemo(() => dayEdges(date, station), [date, station]);
   // A new day closes the hours that were open (they were the other day's).
   const [shownFor, setShownFor] = useState(date);
@@ -554,14 +558,14 @@ function Parts({ store, station, date, show }: { store: WeatherStore | null; sta
     <div className="dd-parts-wrap">
       <div className="dd-parts" role="group" aria-label="時間帯（押すと1時間ごと）">
         {parts.map((p, i) => {
-          const ns = hoursIn(p);
+          const ns = hoursOf(p);
           const wx = hoursWeather(rows, ns, station, 1);
           const mid = (p.from + p.to) / 2;
           const t = mean(ns, temp);
           const pr = peak(ns, prob);
           return (
             <button key={p.id} className={open === i ? "dd-part on" : "dd-part"} aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
-              <small>{p.label}</small>
+              <small>{p.label.replace("（", "\u200b（")}</small>
               <span className={wx.estimated ? "weather-estimated" : undefined}>{wx.text ? <WeatherIcon text={wx.text} size={20} night={mid < e.rise || mid > e.set} /> : "—"}</span>
               {show === "temp" ? <b className="tone-temp">{t == null ? "—" : `${Math.round(t)}°`}</b> : <b className="tone-rain">{pr == null ? "—" : `${Math.round(pr)}%`}</b>}
             </button>
@@ -591,7 +595,7 @@ function Parts({ store, station, date, show }: { store: WeatherStore | null; sta
               </tr>
             </thead>
             <tbody>
-              {hoursIn(parts[open]).map((n) => {
+              {hoursOf(parts[open]).map((n) => {
                 const wx = hoursWeather(rows, [n], station, 1);
                 const f = at(feels, n);
                 const level = f == null ? null : levelOf(f, feel);
