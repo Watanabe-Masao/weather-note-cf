@@ -37,10 +37,11 @@ export function windowMoonLine(now: number, event: SkyEvent, lat: number, lon: n
   const rise = today && today.at > j.min ? today : null;
   if (rise && !up) {
     const h = Math.floor(rise.at / 60);
-    // 太陽基準（2026-11-30）：宵より前にのぼるなら「夕方」、宵・夜なら「今夜」（11/21 レビュー：「今夜16時ごろ」と出ていた。
-    // いままでは時計で 18時を境にしていた）。宵は市民薄明の終わり（−6°）から。
-    const dusk = SUN_DAY.bands(j.date, { lat, lon }).find((b) => b.id === "dusk")!;
-    return `${rise.at < dusk.from ? "夕方" : "今夜"}${h}時ごろ、${dir(rise.azimuth)}の空に${eve ? "満ちかけの月が" : ""}のぼります。`;
+    // のぼる時刻の名前は、その時刻が入る太陽基準の区分（8つ、2026-11-30 の独立レビュー R10）：昼過ぎ14時ごろ・夕方17時ごろ・
+    // 宵18時ごろ・夜20時ごろ。満月の前後は日暮れごろにのぼるので、たいてい「夕方」。いままでは宵より前を全部「夕方」と書いていた。
+    const band = SUN_DAY.bands(j.date, { lat, lon }).find((b) => rise.at >= b.from && rise.at < b.to);
+    const name = band ? (band.id === "nightEarly" ? "夜" : band.label) : "";
+    return `${name}${h}時ごろ、${dir(rise.azimuth)}の空に${eve ? "満ちかけの月が" : ""}のぼります。`;
   }
   if (up && !dark) return eve ? "日が暮れたら、東の空に満ちかけの月が見えてきます。" : "日が暮れたら、東の空に同じ月が見えてきます。";
   // 今日の月の出が過ぎて沈んでいる（明け方など）：次の月の出。

@@ -107,7 +107,8 @@ group("estimate from the daily row", () => {
   it("uses the minimum for morning and night and the maximum for midday", () => {
     const row: WeatherRow = { ...hour(1, null), max: 27, min: 11, humidity: 65, wind: 1.5 };
     const bands = estimatedBands(row)!;
-    expect(bands.map((b) => b.label)).toEqual(["朝晩", "昼", "朝晩"]);
+    // 時刻は分からないので「最低」「最高」と呼ぶ（11/30 の独立レビュー R9）。
+    expect(bands.map((b) => b.label)).toEqual(["最低", "最高", "最低"]);
     expect(bands[1].feel!).toBeGreaterThan(bands[0].feel!);
   });
 
@@ -139,13 +140,9 @@ group("describing the day", () => {
     expect(describe(bands(17, 20, 18))).toBe("過ごしやすい一日");
   });
 
-  it("works on the three-segment estimate too", () => {
-    const est: Band[] = [
-      { label: "朝晩", feel: 9, temp: null, level: 0, source: "actual", sunCounted: false },
-      { label: "昼", feel: 27, temp: null, level: 5, source: "actual", sunCounted: false },
-      { label: "朝晩", feel: 9, temp: null, level: 0, source: "actual", sunCounted: false },
-    ];
-    expect(describe(est)).toBe("朝晩は冷えるが昼は暑い");
+  it("日の最低・最高だけの目安では、時刻の言葉の一言を出さない（いつ冷えたかは分からない。R9）", () => {
+    const est = estimatedBands({ ...hour(1, null), max: 27, min: 9, humidity: 65, wind: 1.5 } as WeatherRow)!;
+    expect(describe(est)).toBeNull();
   });
 });
 

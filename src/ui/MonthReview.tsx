@@ -9,7 +9,7 @@ import { useDrawnWidth } from "./useDrawnWidth";
 import { addDays } from "../../shared/dates";
 import { dayEdges, PARTS } from "../../shared/dayParts";
 import { hoursOf, SUN_BANDS, SUN_DAY, sunBandsText, type SunBandId } from "../../shared/timeBands";
-import { SCALE_STEPS } from "../../shared/feel";
+import { DAYTIME_BANDS, levelOf, SCALE_STEPS } from "../../shared/feel";
 import { stormOfRow } from "../../shared/storm";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
@@ -366,7 +366,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
               {metric === "temp" ? (
                 <MonthRange a={full.rows} b={fullB.rows} picked={picked} days={days} focus={focusDay} onFocus={setFocusDay} />
               ) : (
-                // 昼の長さ: the year before lies on the same line (one day's shift), so it is not drawn.
+                // 日の長さ（日の出〜日の入り）: the year before lies on the same line (one day's shift), so it is not drawn.
                 <MonthSeries m={MONTH_METRICS.find((x) => x.id === metric)!} a={seriesA} b={metric === "daylight" ? seriesA.map(() => null) : seriesB} picked={picked} days={days} focus={focusDay} onFocus={setFocusDay} />
               )}
               <MonthLegend kind={metric === "temp" ? "range" : MONTH_METRICS.find((x) => x.id === metric)!.kind} color={DATA[MONTH_METRICS.find((x) => x.id === metric)!.tone]} now={label(month)} then={metric === "daylight" ? "" : "前年同曜日"} />
@@ -667,7 +667,7 @@ const MONTH_METRICS: MonthMetric[] = [
   { id: "wind", label: "風速", key: "wind", unit: "m/s", tone: "wind", kind: "line", zero: true },
   { id: "pressure", label: "気圧", key: "pressure", unit: "hPa", tone: "pressure", kind: "line", zero: false },
   // 日の出・日の入り: worked out from the date and the station (shared/dayParts), not recorded.
-  { id: "daylight", label: "昼の長さ", key: "daylen", unit: "h", tone: "sun", kind: "line", zero: false },
+  { id: "daylight", label: "日の長さ", key: "daylen", unit: "h", tone: "sun", kind: "line", zero: false },
 ];
 
 /** 日の出・日の入り of a day (minutes JST) and the day's length (h), as rows the month's graphs read. */
@@ -852,7 +852,7 @@ function DayCard({ m, date, dateB, a, b }: { m: MonthMetric | null; date: string
     m == null
       ? [one("最高", "max", "℃", DATA.hot), one("最低", "min", "℃", DATA.cold)]
       : m.id === "daylight"
-        ? [time("日の出", "rise", DATA.sun), time("日の入り", "set", DATA.sun), time("昼の長さ", "daylen", DATA.sun, true)]
+        ? [time("日の出", "rise", DATA.sun), time("日の入り", "set", DATA.sun), time("日の長さ", "daylen", DATA.sun, true)]
         : [one(m.label, m.key, m.unit, DATA[m.tone])];
   // The dates are in the columns; the title says the weekday only (a date there does not fit at 360).
   return <GraphReadout title={`${dowName(date)}曜日`} unit="" dates={{ a: md(date), b: dateB ? `’${dateB.slice(2, 4)}/${md(dateB)}` : undefined }} rows={rows} />;
@@ -1004,8 +1004,8 @@ function MonthReport({
     const lastD = md(days[days.length - 1]);
     if (edges.length > 1) {
       sunLines.push(`日の出は ${hm(e0.rise)}（${first}）→ ${hm(e1.rise)}（${lastD}）、日の入りは ${hm(e0.set)} → ${hm(e1.set)}。`);
-      sunLines.push(`昼の長さは ${hLong(len(e0))} → ${hLong(len(e1))}（${dl >= 0 ? "+" : "−"}${Math.abs(dl)}分）。`);
-    } else sunLines.push(`日の出 ${hm(e0.rise)}、日の入り ${hm(e0.set)}、昼の長さ ${hLong(len(e0))}（${first}）。`);
+      sunLines.push(`日の長さは ${hLong(len(e0))} → ${hLong(len(e1))}（${dl >= 0 ? "+" : "−"}${Math.abs(dl)}分）。`);
+    } else sunLines.push(`日の出 ${hm(e0.rise)}、日の入り ${hm(e0.set)}、日の長さ ${hLong(len(e0))}（${first}）。`);
     sunLines.push("日の出入りは日付と場所からの計算値（記録ではない）。");
   }
 
@@ -1087,7 +1087,7 @@ const WEEK_MEASURES: { id: WeekMeasure; label: string; unit: string; tone: keyof
   { id: "rain", label: "降水量", unit: "mm", tone: "rain", digits: 0 },
   { id: "sun", label: "日照", unit: "h", tone: "sun", digits: 1 },
   { id: "sunnyDays", label: "晴れの日", unit: "日", tone: "sun", digits: 0, count: true },
-  { id: "warmNoon", label: "昼の肌感", unit: "日", tone: "feel", digits: 0, count: true },
+  { id: "warmNoon", label: "日中の肌感", unit: "日", tone: "feel", digits: 0, count: true },
 ];
 
 /**
@@ -1122,9 +1122,14 @@ function WeekDetail({
     setGroups(groups.map((ws, i) => (i !== gi ? ws : ws.includes(w) ? ws.filter((x) => x !== w) : [...ws, w].sort())));
   const m = WEEK_MEASURES.find((x) => x.id === measure)!;
   const dow = (d: string) => (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7;
+  // 日中（太陽基準：昼前＋昼過ぎ＋夕方）の肌感の段（11/30 の独立レビュー R6：前は「昼」と呼んで、昼過ぎだけの値だった）。
   const noonLevel = (d: string) => {
-    const f = bandsFor(store, station, d, feelOn(store, station, d, base));
-    return f?.exact ? (f.bands[2]?.level ?? null) : null;
+    const s = feelOn(store, station, d, base);
+    const f = bandsFor(store, station, d, s);
+    if (!f?.exact) return null;
+    const fs = DAYTIME_BANDS.map((id) => f.bands.find((b) => b.window?.id === id)?.feel ?? null);
+    if (fs.some((v) => v == null)) return null;
+    return levelOf((fs as number[]).reduce((a, b) => a + b, 0) / fs.length, s);
   };
   // The days of a weekday, and of 前年同曜日 (same index, 52 weeks back).
   const of = (w: number) => days.map((d, i) => ({ d, a: rows[i], b: rowsB[i], dB: addDays(d, -PREV_SAME_WEEKDAY) })).filter((x) => dow(x.d) === w);
@@ -1234,7 +1239,7 @@ function WeekDetail({
         ) : null}
         太い塗りの棒はこの月、細い枠の棒は前年同曜日。{m.id === "sun" ? "日照は1日あたりの平均。" : ""}
         {m.id === "sunnyDays" ? `晴れの日は日照 ${SUNNY_DAY_H}時間以上。` : ""}
-        {m.id === "warmNoon" ? "昼の肌感が「暖かい」以上の日。" : ""}
+        {m.id === "warmNoon" ? "日中（昼前〜夕方）の肌感が「暖かい」以上の日。" : ""}
         {m.count ? "まとめた曜日は日数の割合。" : ""}
         選んだ曜日は枠で示す（選ぶのは上の「日」から）。
       </p>

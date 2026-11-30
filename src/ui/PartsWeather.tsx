@@ -1,9 +1,9 @@
-// The day's weather by the 肌感 bands (朝・昼前・昼過ぎ・夕方・夜のはじめ), for the readout card of the daily graph: the
+// The day's weather by the 8 parts of the day (sun basis, shared/timeBands.ts), for the readout card of the daily graph: the
 // shown day's picture large and its comparison day's small beside it, as the hours' band of weather
 // (HourCompare) shows them. Estimates (from sunshine and rain, no weather text) are faint.
 
-import { dayEdges, dayParts } from "../../shared/dayParts";
-import { hoursOf } from "../../shared/timeBands";
+import { dayEdges } from "../../shared/dayParts";
+import { hoursOf, SUN_DAY, sunBandName } from "../../shared/timeBands";
 import { hoursWeather } from "../../shared/dayWeather";
 import type { WeatherStore } from "../data/store";
 import { WeatherIcon } from "./WeatherIcon";
@@ -16,9 +16,10 @@ function bandsOf(store: WeatherStore | null, station: string, date: string | nul
   const hours = store?.getHours(station, date);
   if (hours?.state !== "ready" || !hours.rows.length) return null;
   const e = dayEdges(date, station);
-  return dayParts(date, station).map((p) => {
+  // 8つの区分（1日の画面の時間帯の行と同じ、0〜24時を覆う。11/30 の独立レビュー R5：前は肌感の帯の5つで、夜遅くと明け方が無かった）。
+  return SUN_DAY.bands(date, station).map((p) => {
     const mid = (p.from + p.to) / 2;
-    return { label: p.label, wx: hoursWeather(hours.rows, hoursOf(p), station, 1), night: mid < e.rise || mid > e.set };
+    return { label: sunBandName(p), wx: hoursWeather(hours.rows, hoursOf(p), station, 1), night: mid < e.rise || mid > e.set };
   });
 }
 
@@ -45,7 +46,7 @@ export function PartsWeather({ store, station, date, partner }: { store: Weather
     >
       <span className="parts-wx-name">天気</span>
       {parts.map((p, i) => (
-        <span key={p.label} className="parts-wx-cell">
+        <span key={i} className="parts-wx-cell">
           <small>{p.label}</small>
           <span className="parts-wx-icons">
             <Icon w={main?.[i].wx} size={18} night={main?.[i].night ?? false} cls="band-wx-main" />
