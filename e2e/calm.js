@@ -24,8 +24,10 @@
       const t0 = performance.now();
       let last = "";
       let since = t0;
+      const st = (window.__calmState = { t0, tick: null, guard: false, done: false });
       const tick = () => {
         const now = performance.now();
+        st.tick = now;
         const s = sig();
         if (s !== last || running() > 0 || inflight > 0) {
           if (s !== last) last = s;
@@ -40,10 +42,17 @@
       const done = (now) => {
         if (finished) return;
         finished = true;
+        st.done = true;
         clearTimeout(guard);
         res(Math.round(now - t0));
       };
-      const guard = setTimeout(() => done(performance.now()), max + 100);
+      const guard = setTimeout(() => ((st.guard = true), done(performance.now())), max + 100);
       requestAnimationFrame(tick);
     });
+  // 11/30（#624 の続き）：e2e.py は __calm を待ち切らず、始めるだけにして、終わったか（__calmDone）を短い問い合わせで見に行く。
+  // 返らないときに、どこが止まっているかを読めるよう、いまの calm の様子を __calmState に残す。
+  window.__calmStart = (max = 3000) => {
+    window.__calmDone = undefined;
+    window.__calm(max).then((t) => (window.__calmDone = t));
+  };
 })();
