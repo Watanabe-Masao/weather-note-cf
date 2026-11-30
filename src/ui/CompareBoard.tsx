@@ -5,10 +5,6 @@
 import { pairInsights, pick } from "../../shared/insights";
 import { pairInputOf } from "../data/insightInput";
 import { InsightList } from "./InsightList";
-import { SummaryCompare } from "./SummaryCompare";
-import { useSummaryAi } from "../data/summaryAi";
-import { toWirePair } from "../../shared/insights/wire";
-import { needsYear } from "../design/format";
 import { useTyphoonOn } from "../data/typhoonDays";
 import { comparable, whyMissing } from "../../shared/availability";
 import { Incomparable, NoValue, NoValueLegend } from "./NoValue";
@@ -375,8 +371,6 @@ export function CompareBoard({
   const typhoonPair = tyA != null && tyB != null ? { target: tyA, compare: tyB } : null;
   // 比較日のまとめと、その言い回し（AI、β。送るのは数字だけ）。
   const pairIn = compareDate ? pairInputOf(store, station, view.target, compareDate, typhoonPair, today) : null;
-  const pairWire = pairIn && compareDate ? toWirePair(pairIn, dayRole(view.target, today) as "今日" | "明日" | "昨日" | "対象日", needsYear(compareDate, today)) : null;
-  const pairAi = useSummaryAi(pairWire);
 
   // One band through both centre columns: the selected day and its comparison day read as one pair.
   const boardRef = useRef<HTMLElement>(null);
@@ -543,7 +537,7 @@ export function CompareBoard({
           </div>
         </div>
         {/* 比較日のまとめ（README 7.5、2026-11-29）：この比較日が何を教えてくれるか。比較日の表のすぐ下。 */}
-        {compareDate && pairIn && <InsightList picked={pick(pairInsights(pairIn), "pair")} today={false} className="compare-insight" label="比較日のまとめ" compact ai={pairAi} footer={<SummaryCompare wire={pairWire} />} />}
+        {compareDate && pairIn && <InsightList picked={pick(pairInsights(pairIn), "pair")} today={false} className="compare-insight" label="比較日のまとめ" compact />}
       </div>
       )}
 
