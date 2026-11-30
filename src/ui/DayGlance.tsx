@@ -24,16 +24,16 @@ import { airInRange, useAir } from "../data/air";
 import { dayInputOf } from "../data/insightInput";
 import { Priority } from "../data/plan";
 import type { WeatherStore } from "../data/store";
-import { shownDayLength, shownSun } from "../data/sun";
+import { isNightAt, shownDayLength, shownSun, shownSunHours } from "../data/sun";
 import { dateLabel, formatValue, num } from "../design/format";
 import { DATA, STROKE } from "../design/tokens";
 import { dayText } from "../sourceTag";
 import type { MetricId } from "../metrics";
 import { Badge, Button, Chip, confidenceOfRow, Glyph, type Kind } from "./kit";
-import { PartsWeather } from "./PartsWeather";
 import { useRadarText } from "./rainNow/RainNowCard";
 import { TyphoonTag } from "./TyphoonTag";
-import { DayWeatherIcon } from "./WeatherIcon";
+import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
+import { hoursWeather } from "../../shared/dayWeather";
 
 /** 差の書き方：+3.0 ／ −1.2 ／ ±0.0（丸めた値どうしの差）。 */
 const signedText = (d: number, digits = 1) => `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d).toFixed(digits)}`;
@@ -390,21 +390,13 @@ function Graph({
             ))}
           </span>
         )}
+        {/* 雨雲レーダーもチップで（グラフの中の操作はチップにそろえる、12/1 渡辺さん）。 */}
         {item === "rain" && isToday && onOpenRadar && (
-          <Button kind="quiet" size="sm" onClick={onOpenRadar}>
+          <Chip size="sm" tone={DATA.rain} onClick={onOpenRadar}>
             雨雲レーダー
-          </Button>
+          </Chip>
         )}
       </div>
-      <div className="dg-who" role="group" aria-label="比べる日">
-        {WHO.map((w) => (
-          <Chip key={w} size="sm" on={who === w} onClick={() => go(w)}>
-            {nameOf(w)}
-          </Chip>
-        ))}
-      </div>
-      {/* 時間帯の天気は、この日（大）と比べる日（小）を並べる（12/1 渡辺さん「時間帯の天気の比較を入れれば」）。 */}
-      {item === "temp" && <PartsWeather store={store} station={station} date={date} partner={addDays(date, OFFSET[who])} />}
       <div className="dg-pages" ref={pages} onScroll={onScroll}>
         {items.flatMap((it, ii) =>
           WHO.map((w, wi) => {
@@ -416,8 +408,9 @@ function Graph({
               <section key={`${it}-${w}`} className="dg-page" aria-label={`${it === "air" ? "空気" : it}：${nameOf(w)}と比べる`} aria-hidden={i !== at}>
                 {near && (
                   <>
+                    {/* 気温は、0・6・12・18・24時の天気を、この日（大）と比べる日（小）で（12/1 渡辺さん「時間帯の名前は不要、時刻に絞る」）。 */}
+                    {it === "temp" && <TickWeather self={self} other={hoursOf(other)} station={station} date={date} otherDate={other} />}
                     <HourChart item={it} self={self} other={hoursOf(other)} airSelf={airOf.self} airOther={airOf[w]} otherName={nameOf(w)} otherForecast={nameOf(w).endsWith("（予報）")} color={COLOR[it]} now={isToday} night={it === "sun" ? night : null} />
-                    <DayBars item={it} tk={tk} store={store} station={station} date={date} today={today} rowOf={rowOf} airOf={airOf} nameOf={nameOf} color={COLOR[it]} />
                   </>
                 )}
               </section>
@@ -425,11 +418,44 @@ function Graph({
           }),
         )}
       </div>
+      {/* 比べる日はグラフの下に（12/1 渡辺さん）。なぞっても、押しても切り替わる。 */}
+      <div className="dg-who" role="group" aria-label="比べる日">
+        {WHO.map((w) => (
+          <Chip key={w} size="sm" on={who === w} onClick={() => go(w)}>
+            {nameOf(w)}
+          </Chip>
+        ))}
+      </div>
       <div className="dg-dots" aria-hidden>
         {WHO.map((w) => (
           <i key={w} className={who === w ? "on" : ""} />
         ))}
       </div>
+      {/* 日の値の棒は、比べる日を変えても同じ（中身が同じなのに変わったように見えないよう、なぞる面の外に、12/1 渡辺さん）。 */}
+      <DayBars item={item} tk={tk} store={store} station={station} date={date} today={today} rowOf={rowOf} airOf={airOf} nameOf={nameOf} color={color} />
+    </div>
+  );
+}
+
+/** 0・6・12・18・24時の天気（その時刻の前後1時間）：この日は大きく、比べる日は小さく。位置はグラフの時刻の目盛りと同じ。 */
+const TICKS = [0, 6, 12, 18, 24];
+function TickWeather({ self, other, station, date, otherDate }: { self: WeatherRow[]; other: WeatherRow[]; station: string; date: string; otherDate: string }) {
+  const around = (h: number) => [h, h + 1].filter((n) => n >= 1 && n <= 24);
+  const sunA = shownSunHours(date, station);
+  const sunB = shownSunHours(otherDate, station);
+  const pos = (h: number) => `${((L + (h / 24) * (W - L - R)) / W) * 100}%`;
+  const icon = (rows: WeatherRow[], h: number, sun: { rise: number; set: number }, size: number) => {
+    const w = hoursWeather(rows, around(h), station, 1);
+    return w.text ? <WeatherIcon text={w.text} size={size} night={isNightAt(h === 0 ? 0.5 : h - 0.5, sun)} /> : <span className="dg-tw-none">—</span>;
+  };
+  return (
+    <div className="dg-tw" aria-label="0・6・12・18・24時の天気（大きい方がこの日、小さい方が比べる日）">
+      {TICKS.map((h) => (
+        <span key={h} className="dg-tw-at" style={{ left: pos(h) }}>
+          {icon(self, h, sunA, 18)}
+          {icon(other, h, sunB, 12)}
+        </span>
+      ))}
     </div>
   );
 }
