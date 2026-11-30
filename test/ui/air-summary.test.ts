@@ -41,8 +41,8 @@ describe("空気質：まとめの1文", () => {
   it("まとめの「空気」の行に、見通しのあとへ足す（大気の行には入れない）。持っていない日は見通しだけ", () => {
     const base = { row: { date: "2026-11-25", type: "forecast", humidity: 62 } as never, hours: null, feelWord: null, nextMin: null, sun: { rise: "6:45", set: "17:05" }, daytime: { from: 516, to: 1045 }, past: false };
     const l = summaryLines({ ...base, air: "PM2.5 日平均 13・黄砂 最大 15 µg/m³（CAMS の予測）" });
-    expect(l.find((x) => x.label === "大気")!.text).toBe("湿度 平均 62%");
-    expect(l.at(-1)).toEqual({ group: "airq", label: "空気", text: "PM2.5 日平均 13・黄砂 最大 15 µg/m³（CAMS の予測）" });
+    expect(l.find((x) => x.label === "湿度・気圧")!.text).toBe("湿度 平均 62%");
+    expect(l.at(-1)).toEqual({ group: "airq", label: "黄砂・PM2.5・視程", text: "PM2.5 日平均 13・黄砂 最大 15 µg/m³（CAMS の予測）" });
     const vis = Array.from({ length: 24 }, (_, i) => ({ date: "2026-11-25", n: i + 1, type: "forecast", visibility: 20 - i / 10 }) as never);
     expect(summaryLines({ ...base, hours: vis, air: "PM2.5 日平均 13 µg/m³（CAMS の予測）" }).at(-1)!.text).toBe("見通しの最小 17.7km。PM2.5 日平均 13 µg/m³（CAMS の予測）");
     expect(summaryLines({ ...base, air: null }).at(-1)!.text).toBe("—");

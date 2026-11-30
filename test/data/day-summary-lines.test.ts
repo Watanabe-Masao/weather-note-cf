@@ -17,8 +17,8 @@ describe("まとめの行", () => {
       ["雨", "rainwind"],
       ["風", "rainwind"],
       ["空・光", "sky"],
-      ["大気", "air"],
-      ["空気", "airq"],
+      ["湿度・気圧", "air"],
+      ["黄砂・PM2.5・視程", "airq"],
     ]);
   });
   it("数字は表（天気・最高・最低）に無いものだけ：気温の行は肌感と明日の朝の最低", () => {
@@ -37,10 +37,10 @@ describe("まとめの行", () => {
     // 丸めた上下が同じなら 1 つの値で（11/29 レビュー）
     expect(text(summaryLines({ ...base, hours: hours.map((h) => ({ ...h, wind: 2.2 })) }), "風")).toBe("北西の風、日中は 2 m/s");
     expect(text(l, "空・光")).toBe("日差しはほとんどなし。日の出 6:45・日の入り 16:59");
-    expect(text(l, "大気")).toBe("湿度 平均 73%");
-    expect(text(l, "空気")).toBe("見通しの最小 1.1km");
+    expect(text(l, "湿度・気圧")).toBe("湿度 平均 73%");
+    expect(text(l, "黄砂・PM2.5・視程")).toBe("見通しの最小 1.1km");
     const withP = summaryLines({ ...base, hours: hours.map((h, i) => ({ ...h, pressure: 1010 + i / 2 })) });
-    expect(text(withP, "大気")).toBe("湿度 平均 73%・気圧 1010〜1022 hPa");
+    expect(text(withP, "湿度・気圧")).toBe("湿度 平均 73%・気圧 1010〜1022 hPa");
   });
 });
 
@@ -148,6 +148,6 @@ describe("風の幅・見通しの最小も、欠けた時間があれば「取�
     const part = hours.map((h) => (h.n === 12 ? { ...h, wind: null, visibility: null } : h));
     const l = summaryLines({ ...base, hours: part });
     expect(text(l, "風")).toBe("北西の風、日中は 2〜4 m/s（取得できた範囲）");
-    expect(text(l, "空気")).toBe("見通しの最小 1.1km（取得できた範囲）");
+    expect(text(l, "黄砂・PM2.5・視程")).toBe("見通しの最小 1.1km（取得できた範囲）");
   });
 });

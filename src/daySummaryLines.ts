@@ -216,8 +216,9 @@ export function summaryLines(x: SummaryInput): SummaryLine[] {
     { group: "rainwind", label: "雨", text: rainLine(x) },
     { group: "rainwind", label: "風", text: windLine(x) },
     { group: "sky", label: "空・光", text: skyLine(x) },
-    { group: "air", label: "大気", text: airLine(x) },
-    { group: "airq", label: "空気", text: airqLine(x) },
+    // まとめの欄の名前は具体的に（#569、11/30 渡辺さん）。下の帯の名前（大気・空気）は、ボタンが狭いのでそのまま。
+    { group: "air", label: "湿度・気圧", text: airLine(x) },
+    { group: "airq", label: "黄砂・PM2.5・視程", text: airqLine(x) },
   ];
 }
 
