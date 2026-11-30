@@ -1,10 +1,13 @@
 name: research-wpe-prep
 
 # 調査 R5b（PR #601）：気象庁 bosai のアメダスの地点の JSON（高知 74182、2026-11-24 の _09 と _12）を2つだけ取り、
-# research/wpe-prep/ に原本のまま commit する。手動で動かすだけ（schedule なし）。秘密の鍵は使わない。
+# research/wpe-prep/ に原本のまま commit する。このブランチへの push で、このファイルが変わったときだけ動く（schedule なし、11/30 案A）。秘密の鍵は使わない。
 # ログには大きさと時刻の数だけを出す。使い終わったら、このファイルを消す。出典：気象庁ホームページ（アメダス）。
 on:
-  workflow_dispatch:
+  push:
+    branches: [research/wpe-prep]
+    paths:
+      - .github/workflows/research-wpe-prep.yml
 
 jobs:
   fetch:
