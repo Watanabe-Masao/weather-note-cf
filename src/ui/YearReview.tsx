@@ -15,7 +15,8 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { statsOf, Tile, type MonthStats } from "./MonthReview";
+import { NormalNote, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { normalsFor, useNormals } from "../data/normals";
 import { useDrawnWidth } from "./useDrawnWidth";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
@@ -41,6 +42,8 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, station, year]);
   const a = statsOf(store, station, days);
+  const normals = useNormals(station);
+  const nm = normalsFor(normals, days, a.rows);
   const b = statsOf(store, station, daysB);
   const months = MONTHS.map((m) => {
     const ds = days.filter((d) => d.slice(5, 7) === m);
@@ -92,10 +95,11 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
           <small>（{prev}年の同じ日々（{span}）と比べて）</small>
         </p>
         <div className="month-tiles">
-          <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} />
-          <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} />
-          <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} />
+          <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} normal={nm?.temp} />
+          <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} normal={nm?.rain} />
+          <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} normal={nm?.sun} />
         </div>
+        {nm && <NormalNote period={normals?.period ?? null} />}
         {loaded < days.length && <p className="chart-key-note">記録を読み込んでいます（{loaded}/{days.length}日）。</p>}
       </div>
       <div className="month-tabs">

@@ -162,6 +162,10 @@ def api(path, q):
         return RAIN_NOW
     if path == "/api/wxchart-at":
         return {"v": 1, "at": q.get("at", ""), "charts": []}
+    if path == "/api/normals":
+        # 平年値（気象庁、日ごと）：made-up — 毎日 平均15・最高20・最低10℃、雨4mm、日照5.5時間。
+        days = [{"md": f"{m:02d}-{d:02d}", "rain": 4.0, "temp": 15.0, "max": 20.0, "min": 10.0, "sun": 5.5} for m in range(1, 13) for d in range(1, [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1] + 1)]
+        return {"v": 1, "station": q.get("station", ""), "supported": True, "period": "1991〜2020", "days": days}
     if path == "/api/rain-asof":
         # 雨の量（参考）の予報（締め切りは選んだ発表・時点。ここでは見ない）：made-up — 10〜11時に 0.5mm ずつ、ほかは 0。受け取ったのは前日 13:52。
         d = q.get("date", "")
@@ -2133,6 +2137,10 @@ with sync_playwright() as p:
         pg.locator(".cal-month-review", has_text="年の概要").first.click(); calm(6000)
         check("YR1 カレンダーの下の1行で年の概要が開く（カレンダーは閉じる）", pg.locator(".year-review").count() == 1 and pg.locator(".msheet.calendar").count() == 0)
         check("YR2 まとめ：3つの数字・年の値・目立った日", pg.locator(".year-review .month-tile").count() == 3 and pg.locator(".year-standouts li").count() >= 3)
+        settle(lambda: pg.locator(".year-review .month-tile-normal").count() == 3, 10)
+        nm = pg.locator(".year-review .month-tile-normal").all_inner_texts()
+        check("YR2b 平年との差（気象庁の平年値）：3つの数字それぞれに「平年 ±…」、下に出どころと比べ方（統計期間）",
+              len(nm) == 3 and all(re.match(r"^平年 ([+−]\d+(\.\d)?|±0)$", t) for t in nm) and "気象庁の平年値（1991〜2020年）" in pg.locator(".year-review .month-normal-note").inner_text(), str(nm))
         layout_ok("YR3", "年の概要 まとめ")
         for i, name in enumerate(["月ごと", "肌感"]):
             pg.locator(".year-review .month-tabs button").nth(i + 1).click(); calm()
@@ -2141,6 +2149,11 @@ with sync_playwright() as p:
         pg.locator(".year-review .month-tabs button").nth(1).click(); calm()
         pg.locator(".year-month").nth(5).click(); calm()
         check("YR6 月を押すとその月の概要（年の概要の上に）", pg.locator(".month-review:not(.year-review)").count() == 1 and pg.locator(".year-review").count() == 1)
+        mn = pg.locator(".month-review:not(.year-review) .month-tile-normal").all_inner_texts()
+        check("YR6b 月の概要にも平年との差。時間帯で絞ると出さない（日の平年値は時間帯に当てられない）", len(mn) == 3, str(mn))
+        pg.locator(".month-review:not(.year-review) .month-filter .chip", has_text="朝").first.click(); calm()
+        check("YR6c 時間帯で絞ると平年の行は出ない", pg.locator(".month-review:not(.year-review) .month-tile-normal").count() == 0 and pg.locator(".month-review:not(.year-review) .month-normal-note").count() == 0)
+        layout_ok("YR6d", "月の概要（平年）")
         pg.locator(".month-review:not(.year-review) .icon-btn.close").click(); calm()
         st = small_text(); check("YR7 11px より小さい文字がない（年の概要）", not st, str(st))
         pg.click(".year-review .icon-btn.close"); calm()

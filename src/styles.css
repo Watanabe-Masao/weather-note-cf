@@ -6290,3 +6290,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .insight-k { color: var(--ink-secondary); }
 .insight-v { overflow-wrap: anywhere; }
 .insight-v small { margin-left: var(--space-2); color: var(--ink-secondary); font-size: var(--size-xs); }
+/* 月・年の概要：平年との差（気象庁の平年値、11/30）。前年の行の下に同じ形で。出どころは札の下に小さく。 */
+.month-tile-normal { color: var(--ink-tertiary); }
+.month-normal-note { margin: var(--space-2) 0 0; }

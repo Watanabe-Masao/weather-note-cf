@@ -715,6 +715,7 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `GET /api/forecast-history?station=47893&date=2026-11-18` | 予報の履歴：その日を予報した発表（8日前〜その日）と値・取得の記録（D1 の行のまま）。表にない地点は `supported: false`。エッジに10分 |
 | `GET /api/rain-asof?station=47893&date=2026-11-28&cutoff=2026-11-27T05:00:00.000Z` | 雨の量（参考）の予報：対象日の1〜24時の雨の予報（mm）を、締め切り `cutoff`（選んだ発表・時点の時刻。無ければ前日14時）までに受け取った値で（`skyAsOfDay`）。`cutoff` は対象日の8日前から対象日の終わりまでの、過ぎた時刻だけ。今日まで。表にない地点は `supported: false`。締め切りを過ぎた答えは変わらないので、エッジに1日 |
 | `GET /api/me/summary-text`（ログイン） | まとめの文の言い回し（AI、β）が使えるか：`{ enabled, model }`。モデルを決めるまでは `enabled: false` |
+| `GET /api/normals?station=` | 日ごとの平年値（気象庁、1991〜2020年。`shared/normals.ts`）。`{ supported, period, days: [{ md, rain, temp, max, min, sun }] }`。月・年の概要の「平年 ±…」に使う。まだ取れていなければ `supported: false`（画面は平年の行を出さない）。 |
 | `POST /api/me/summary-text`（ログイン） | まとめの文の言い回し（7.6）。送るのは数字だけ（`shared/insights/wire.ts`）。返すのは `{ lines: [{ rule, text }] \| null, model, cached, reason }`。保存があればそれを返し、無ければ Workers AI に言い換えさせて、1文ずつ検査を通った文だけを保存して返す。作れないときは `lines: null` と理由（`off` モデル未定・`cap` 1日の上限・`ai` 失敗・`rejected` 1文も通らず・`empty`） |
 | `POST /api/admin/summary-compare`（管理者） | 同じ文を候補のモデルすべてに通して並べる（モデルを決めるための見比べ）。保存はしない。使った量は数える |
 | `GET /api/wxchart-forecast` | 予想天気図（最新の24・48時間後）。エッジに30分 |
