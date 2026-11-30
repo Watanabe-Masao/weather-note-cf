@@ -26,7 +26,7 @@ export interface IssueInput {
   slots: IssueSlot[];
   /** 選んでいる発表（上の枠と同じ）。 */
   focus: IssueSlot | null;
-  /** 選んでいる発表と同じ範囲の実績（上の枠の右と同じ値。府県：日中の最高・朝の最低、週間：日最高・日最低）。 */
+  /** 選んでいる発表と同じ範囲の実績（上の枠の右と同じ値。府県：最高（9〜18時）・最低（0〜9時）、週間：日最高・日最低）。 */
   actual: { max: number | null; min: number | null } | null;
   /** 発表の種類ごとの、同じ範囲の最高の実績（いちばん近かった発表を選ぶため）。 */
   actualMaxOf: Partial<Record<IssueSlot["kind"], number | null>>;
@@ -67,7 +67,7 @@ export function issueInsights(x: IssueInput): Insight[] {
     if (parts.length) {
       const fcSide = parts.map((p) => p.split("|")[0]).join("・");
       const acSide = parts.map((p) => p.split("|")[1]).join("・");
-      // 府県の実績は、予報と同じ範囲（日中の最高・朝の最低）。日の最高・最低と違うことがあるので、そう書く。
+      // 府県の実績は、予報と同じ範囲（最高（9〜18時）・最低（0〜9時））。日の最高・最低と違うことがあるので、そう書く。
       const range = f.kind === "VPFD51" ? "（9〜18時・0〜9時）" : ""; // 気象庁の範囲は時刻で書く（docs/time-bands.md 2章、11/30）
       const bothHit = says.length === 2 && says.every((t) => t.endsWith("ほぼ予報どおり"));
       const verdict = bothHit ? "最高気温も最低気温もほぼ予報どおり" : says.join("、");

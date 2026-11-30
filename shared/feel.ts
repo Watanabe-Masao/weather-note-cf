@@ -3,7 +3,9 @@
 // 1. Apparent temperature: improved Missenard formula with temperature, humidity and wind.
 // 2. Wind is converted from the anemometer height to a person's height (power law).
 // 3. In the sun, the Australian Bureau of Meteorology's radiation term is added on top.
-// 4. The day is split into five bands, each the average of three hours.
+// 4. The day is split into five bands by the sun (shared/dayParts.ts): 朝・昼前・昼過ぎ・夕方 follow the sun,
+//    夜 is the three hours after dusk (a range for the values, not a part of the day: docs/time-bands.md).
+//    Each band is the average of its hours.
 // 5. Each band gets one of five levels; a phrase describes the day.
 
 import { dayParts, hoursIn, PARTS, type PartWindow } from "./dayParts";

@@ -20,7 +20,10 @@ import { ModalSheet } from "./ModalSheet";
 const valueOf = (e: Estimate | undefined) => (e && "value" in e ? e.value : null);
 const f1 = (v: number | null) => (v == null ? "—" : v.toFixed(1));
 const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(1)}`);
-/** Daytime and night for "unusual" moves (hours JMA-style): 10–16時 by day, 22–5時 by night. */
+/**
+ * 「いつもと違う動き」を見る時刻の範囲（時刻基準、hours JMA-style）：10〜16時と 22〜5時。名前は時刻で書く
+ * （shared/timeBands.ts：アプリが作る時刻基準の区切りに昼・夜の言葉を使わない。2026-11-30）。
+ */
 const DAY_HOURS = [11, 12, 13, 14, 15, 16];
 const NIGHT_HOURS = [23, 24, 1, 2, 3, 4, 5];
 /** A move counts when the 肌感 changes at least this fast against the day's usual way (℃/h). */
@@ -129,7 +132,7 @@ export function ShortHistoryBoard({ store, station, today, onClose }: { store: W
               この日の答え <b>{answers.length}</b> 件
             </span>
             <span>
-              いつもと違う動き：昼に冷えた時間 <b>{unusualDay}</b>・夜に暖まった時間 <b>{unusualNight}</b>
+              いつもと違う動き：10〜16時に冷えた時間 <b>{unusualDay}</b>・22〜5時に暖まった時間 <b>{unusualNight}</b>
             </span>
           </p>
         </div>
