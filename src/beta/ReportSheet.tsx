@@ -8,7 +8,7 @@ import { cachedSun, loadSun } from "../data/sun";
 import { Priority } from "../data/plan";
 import type { WeatherStore } from "../data/store";
 import { FeelContext } from "../ui/FeelBar";
-import { Button, InfoNote, Segmented } from "../ui/kit";
+import { Button, Fold, InfoNote, Segmented } from "../ui/kit";
 import { ModalSheet, useSheetClose } from "../ui/ModalSheet";
 import { departures, historyDays } from "./adaptation";
 import { reportMoment, DRINK_PREFERENCES, type DrinkPreference, PREFERENCE_VERSION, THERMAL_PREFERENCES, type ThermalPreference, SCALE_VERSION, type Exposure, EXPOSURES, newId, RECENT_DAYS, recentDay, type Report, type Sensation, SENSATIONS, type Intensity, intensitiesOf, intensityTitle, type Sky, SKIES, snapshotOf, type WindFelt, WINDS } from "./reports";
@@ -21,6 +21,7 @@ import { baselineOf, baselineStateOf, driversOfDay, historyOf, useBaselineHistor
 import { reports } from "./useReports";
 import { nightAt } from "./engine/observations";
 import { useAccount } from "../account/account";
+import { Research } from "../account/AccountSection";
 import { SkyPhotoSection } from "../account/SkyPhotoSection";
 import { WeatherSurvey } from "../account/WeatherSurvey";
 
@@ -215,20 +216,6 @@ function Body({ store, station, today, onSaved, notifiedAt }: Omit<Props, "onClo
           ))}
         </div>
       </div>
-      {/* #63 P1: what is wanted, apart from what is felt. Optional; tap the chosen one again to clear. */}
-      <div className="set-row">
-        <span className="set-label">
-          今より、どう感じたいですか<small className="set-help">（任意）</small>
-        </span>
-        <Segmented label="今より、どう感じたいか" value={thermal ?? ("" as ThermalPreference)} options={THERMAL_PREFERENCES.map((t) => ({ id: t.id, label: t.label }))} onChange={setThermal} onReselect={() => setThermal(null)} />
-      </div>
-      <div className="set-row">
-        <span className="set-label">
-          今飲むとしたら、どの温度の飲み物を選びますか<small className="set-help">（任意）</small>
-        </span>
-        <Segmented label="今飲むとしたら、どの温度の飲み物か" value={drink ?? ("" as DrinkPreference)} options={DRINK_PREFERENCES.map((d) => ({ id: d.id, label: d.label }))} onChange={setDrink} onReselect={() => setDrink(null)} />
-        <InfoNote more="飲み物の種類や味ではなく、温度だけを考えてください。選んだものをもう一度押すと、答えない状態に戻ります。">温度だけで選んでください。</InfoNote>
-      </div>
       {!night && (
         <div className="set-row">
           <span className="set-label">いる場所</span>
@@ -247,6 +234,24 @@ function Body({ store, station, today, onSaved, notifiedAt }: Omit<Props, "onClo
           <Segmented key={sky} label={intensityTitle(sky)!} value={intensity ?? ("" as Intensity)} options={intensitiesOf(sky)!.map((k) => ({ id: k.id, label: k.label }))} onChange={setIntensity} onReselect={() => setIntensity(null)} />
         )}
         <InfoNote more="その時刻の予報の天気は自動で添えるので、あとで予報と実際を突き合わせられます。雨・雪の強さは、分かれば選んでください（選ばなくても記録できます）。">見たままの空を選んでください。</InfoNote>
+      </div>
+      {/* 必ず答える4つ（感じ方・いる場所・風・今の天気）を上に、任意の2つはその下にまとめる（#569、11/30 渡辺さん）。 */}
+      <div className="report-optional">
+        <span className="report-optional-head">答えられたら<small className="set-help">（任意）</small></span>
+      {/* #63 P1: what is wanted, apart from what is felt. Optional; tap the chosen one again to clear. */}
+      <div className="set-row">
+        <span className="set-label">
+          今より、どう感じたいですか
+        </span>
+        <Segmented label="今より、どう感じたいか" value={thermal ?? ("" as ThermalPreference)} options={THERMAL_PREFERENCES.map((t) => ({ id: t.id, label: t.label }))} onChange={setThermal} onReselect={() => setThermal(null)} />
+      </div>
+      <div className="set-row">
+        <span className="set-label">
+          今飲むとしたら、どの温度の飲み物を選びますか
+        </span>
+        <Segmented label="今飲むとしたら、どの温度の飲み物か" value={drink ?? ("" as DrinkPreference)} options={DRINK_PREFERENCES.map((d) => ({ id: d.id, label: d.label }))} onChange={setDrink} onReselect={() => setDrink(null)} />
+        <InfoNote more="飲み物の種類や味ではなく、温度だけを考えてください。選んだものをもう一度押すと、答えない状態に戻ります。">温度だけで選んでください。</InfoNote>
+      </div>
       </div>
       {waitingFor == null && !quality.trainable && (
         <p className="report-quality warn">この記録は保存しますが、学習には使いません（{quality.reason}）。</p>
@@ -373,17 +378,25 @@ export function ReportSheet(props: Props) {
   const modes = MODES.filter((m) => granted[m.id]);
   const [picked, setMode] = useState<Mode>("feel");
   const mode = modes.some((m) => m.id === picked) ? picked : modes[0]?.id;
+  // 協力していない研究があるとき、その場で「研究への協力」を開く（#569、11/30）。閉じると記録に戻る。
+  const [consentOpen, setConsentOpen] = useState(false);
+  const missingStudy = MODES.some((m) => !granted[m.id]);
   return (
     <ModalSheet title={modes.length > 1 || !mode ? "今を記録 β" : TITLES[mode]} onClose={props.onClose} className="report-sheet" size="fit">
       {modes.length > 1 && <Segmented label="記録するもの" options={modes} value={mode!} onChange={setMode} />}
-      {mode === "photo" ? (
-        <SkyPhotoSection />
-      ) : mode === "weather" ? (
-        <WeatherSurvey station={props.station} />
-      ) : mode === "feel" ? (
-        <Body {...props} />
-      ) : (
-        <p className="set-lead">記録するには、設定のアカウントにある「研究への協力」で、協力する研究（肌感・空の写真・今の天気）を選んでください。選んだものだけ、ここに出ます。</p>
+      {/* 選んでいないタブも閉じるまで残す（#569、11/30：タブを移ると、選んだ写真・メモ・答えが消えていた）。 */}
+      {modes.map((m) => (
+        <div key={m.id} hidden={m.id !== mode} className="report-mode">
+          {m.id === "photo" ? <SkyPhotoSection /> : m.id === "weather" ? <WeatherSurvey station={props.station} /> : <Body {...props} />}
+        </div>
+      ))}
+      {!mode && <p className="set-lead">記録するには、協力する研究（肌感・空の写真・今の天気）を選んでください。選んだものだけ、ここに出ます。</p>}
+      {me && missingStudy && (
+        <div className="report-consent">
+          <Fold open={consentOpen || !mode} onToggle={() => setConsentOpen(!consentOpen)} openLabel="研究への協力を選ぶ" closeLabel="閉じて記録に戻る">
+            <Research />
+          </Fold>
+        </div>
       )}
     </ModalSheet>
   );

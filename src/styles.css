@@ -4865,6 +4865,10 @@ select.chip.sm {
 .predict-sides { font-size: var(--size-base); color: var(--ink-secondary); }
 .predict-sides b { color: var(--ink-primary); }
 .report-quality { margin: 0; font-size: var(--size-base); }
+/* 任意の問い（#569、11/30）：必ず答える4つの下に、細い線と見出しでまとめる。 */
+.report-optional { display: grid; gap: var(--space-5); padding-top: var(--space-4); border-top: var(--stroke-hair) solid var(--line-soft); }
+.report-optional-head { font-size: var(--size-sm); color: var(--ink-secondary); font-weight: var(--weight-bold); }
+.report-consent { margin-top: var(--space-4); }
 .admin-delete { display: grid; gap: var(--space-3); padding: var(--space-4) 0; }
 .admin-delete input { background: var(--surface-inset); border: var(--stroke-hair) solid var(--line-strong); border-radius: var(--radius-md); padding: var(--space-4); font-size: var(--size-input); color: var(--ink-primary); }
 .admin-exports { font-size: var(--size-base); color: var(--ink-secondary); }
