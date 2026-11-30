@@ -15,9 +15,10 @@ export function pick(all: Insight[], kind: "day" | "pair" | "issue"): Picked {
   else {
     // 台風・強風は先頭。ほかは点数のいちばん高い1つ（同点は先に作った物）。
     lead = shown.find((i) => i.kind === "day.typhoon") ?? shown.find((i) => i.kind === "day.wind") ?? null;
-    // その日いちばん目立つ1つ（11/30 渡辺さんの見直し：「明日は今日より4℃高い」のように、読む人の知っている日と結ぶ比べを
-    // 見出しに）。先の日との比べも選ぶ（11/29 の「先の日との比べは先頭にしない」を改めた）。同点は先に作った物＝その日のこと。
-    if (!lead) for (const i of shown) if (!lead || i.score > lead.score) lead = i;
+    // 先頭は、今日（選んでいる日）のこと：先の日が主語になる比べ（明日・来週・この先・次の日の朝）は先頭にしない
+    // （渡辺さん 11/29。11/30 の朝に一度外したが、実機を見て同じ日に戻した：「ここは今日又は選択している日のことを書きましょう」）。
+    // その中でいちばん目立つ1つ。出すのは見出しの形（head：判断1つ）。
+    if (!lead) for (const i of shown) if (i.section !== "ahead" && (!lead || i.score > lead.score)) lead = i;
   }
   const order = kind === "pair" ? PAIR_ORDER : kind === "issue" ? ISSUE_ORDER : DAY_ORDER;
   const sections = order
@@ -43,7 +44,7 @@ export function sectionLabel(section: Section, today: boolean): string {
 /**
  * ひと目で見る面（長押しの「その日の要約」）の文：同じ候補から、大事な順に `limit` 文まで（11/30 渡辺さん）。
  * まとめ（概要）は文の数を切らないが、要約のカードはひと目で読む物なので、数で切る決まりを残す。
- *   1. その日の先頭の1文（概要の先頭と同じ：台風・強風、その日いちばん目立つ1つ。見出しの形があればその形）
+ *   1. その日の先頭の1文（概要の先頭と同じ：台風・強風、その日のことでいちばん目立つ1つ。見出しの形があればその形）
  *   2. 比較日があれば、比べる条件でいちばん大事な1つ（曜日・祝日・台風・実績と予報、雨の有無）
  *   3. 残りは、その日の候補を点数の高い順に
  */
