@@ -47,7 +47,7 @@ export const HALF_SHARE = 0.5;
 
 /** A station (its block number), or a place given by its coordinates (checks, other places). */
 export type Where = string | null | undefined | { lat: number; lon: number };
-const latLonOf = (w: Where) => (w && typeof w === "object" ? w : (stationLatLon(w) ?? DEFAULT_LAT_LON));
+export const latLonOf = (w: Where) => (w && typeof w === "object" ? w : (stationLatLon(w) ?? DEFAULT_LAT_LON));
 
 /** The boundaries of a day (minutes JST): dawn, sunrise, half-up, noon, half-down, sunset, dusk, and the noon altitude. */
 export interface DayEdges {
