@@ -531,10 +531,39 @@ with sync_playwright() as p:
         calm()
     wait = pg.wait_for_timeout
     # Until the page is at rest (e2e/calm.js), at most max_ms: for after a tap or a swipe (#182).
+    # 11/30（#624 の続き）：__calm を evaluate で待つと、返らないとき、どこが止まったか分からない（#617 の保険を入れたあとも
+    # CI で止まった）。そこで、始めるだけにして、終わったかを短い問い合わせで見に行く（20ms おき）。
+    # - 問い合わせ自体が返らない → ページの中の処理が止まっている（b）。そのときは、ここの「終わったかを読む」行で止まる
+    #   （#624 の見張りが行を書く）。wait_for_function の上限は、ページが途中で止まると守られない（手元で確かめた）ので使わない。
+    # - 問い合わせは返るのに max_ms ＋ 5秒たっても終わらない → 何が止まっているかを1行で書いて、その手順を失敗にする。
     def calm(max_ms=3000):
-        t = pg.evaluate(f"__calm({int(max_ms)})")
+        pg.evaluate(f"__calmStart({int(max_ms)})")
+        end = time.monotonic() + (max_ms + 5000) / 1000
+        while True:
+            t = pg.evaluate("window.__calmDone")  # 終わったかを読む（これが返らなければ b）
+            if t is not None: break
+            if time.monotonic() > end:
+                why = calm_diagnose()
+                print(f"[calm] calm({int(max_ms)}) が {int(max_ms) + 5000}ms 終わらない：{why}", flush=True)
+                raise RuntimeError(f"calm が終わらない：{why}")
+            pg.wait_for_timeout(20)
         if os.environ.get("WN_CALM"): print("CALM", t, sys._getframe(1).f_lineno)
         return t
+    def calm_diagnose():
+        """Which part of the page has stopped, in one line: its timers, its drawing (rAF), or neither (the page still answers)."""
+        st = pg.evaluate("""() => { const s = window.__calmState || {}; const now = performance.now();
+          window.__probeT = false; window.__probeR = false;
+          setTimeout(() => window.__probeT = true, 10); requestAnimationFrame(() => window.__probeR = true);
+          return { since: s.t0 == null ? null : Math.round(now - s.t0), tick: s.tick == null ? null : Math.round(now - s.tick),
+                   guard: !!s.guard, done: !!s.done, vis: document.visibilityState }; }""")
+        pg.wait_for_timeout(1000)
+        timers, raf = pg.evaluate("[window.__probeT, window.__probeR]")
+        state = f"calm を始めて {st['since']}ms、最後の rAF {st['tick']}ms 前、保険 {'発火' if st['guard'] else '未発火'}、終わり {'済' if st['done'] else '未'}、表示 {st['vis']}"
+        if not timers:
+            return f"(b) ページのタイマーが動かない（問い合わせには答える）。{state}"
+        if not raf:
+            return f"(a) 描画（rAF）だけが止まっている（タイマーは動く）。{state}"
+        return f"それ以外：タイマーも rAF も動き、問い合わせにも答える。{state}"
     # 最大のシートは画面いっぱい（項目の帯の上から画面の上まで、2026-11-22）。人は引き下げてから下の物を押す。
     # ここでも同じに：押す物がシートに隠れているときは、シートを中の高さに下げて押し、また最大に戻す。
     from playwright.sync_api import Locator as _Loc
