@@ -3,6 +3,7 @@
 // - 下の段：時間帯の表を1つにまとめ、行を「予報」「実績」に分ける。同じ時間帯の列で上下に見比べられる。
 //   府県天気予報は4つの時間帯ごと、週間は「1日」で4列をまたぐ1マス。過ぎた時間帯は斜線の空き枠。
 
+import { JMA_MAX, JMA_MIN } from "../../../shared/timeBands";
 import { WeatherIcon } from "../WeatherIcon";
 import type { ReactNode } from "react";
 import { type ActualDay, rangedTemps } from "./actual";
@@ -93,7 +94,7 @@ export function SplitHeader({
       : null;
   const hours = a?.hours ?? [];
   const done = hours.length >= 24;
-  // 予報と同じ範囲の実績（要件 R4「気温の範囲」）：府県天気予報は 日中 9〜18時の最高・朝 0〜9時の最低を
+  // 予報と同じ範囲の実績（要件 R4「気温の範囲」）：府県天気予報は 最高（9〜18時）・最低（0〜9時）を
   // 1時間ごとの値（毎正時）から数え直す。週間は 0〜24時（日最高・日最低）のまま。
   const ranged = s.kind === "VPFD51";
   const { max: aMax, min: aMin } = rangedTemps(s.kind, a ?? null, aPrev ?? null);
@@ -168,7 +169,7 @@ export function SplitHeader({
               )}
             </span>
             <span className="fh-split-temps">
-              {/* 左の予報と同じ範囲の値（府県：日中・朝、週間：1日） */}
+              {/* 左の予報と同じ範囲の値（府県：最高 9〜18時・最低 0〜9時、週間：1日） */}
               {a && (aMax != null || aMin != null) ? (
                 <>
                   <span className="tone-hot">{fmt(aMax)}</span>
@@ -181,7 +182,7 @@ export function SplitHeader({
           <div className="fh-split-meta">
             <span className="fh-kchip actual">実績</span>
             <span>{md(day)}</span>
-            {ranged && <span className="fh-lead">日中・朝</span>}
+            {ranged && <span className="fh-lead">9〜18時・0〜9時</span>}
             {!done && (
               <span className="fh-lead">
                 {hours.length ? `${hours[hours.length - 1].h}時まで` : "まだ"}
@@ -190,7 +191,7 @@ export function SplitHeader({
             {/* 「—」の理由（2026-11-19）：その範囲がまだ終わっていない（取り損ねではない） */}
             {!done && a && aMax == null && (
               <span className="fh-lead">
-                {ranged ? "日中の最高は18時まで決まらない" : "最高はその日が終わるまで決まらない"}
+                {ranged ? "最高（9〜18時）は18時まで決まらない" : "最高はその日が終わるまで決まらない"}
               </span>
             )}
           </div>
@@ -200,10 +201,10 @@ export function SplitHeader({
             (mx != null || mn != null) &&
             (aMax != null || aMin != null) ? (
               <>
-                <span className="fh-gap-l">{ranged ? "日中" : "最高"}</span>
+                <span className="fh-gap-l">{ranged ? JMA_MAX.label : "最高"}</span>
                 <Gap actual={aMax} fc={mx} tone="hot" />
                 <span className="dd-slash">/</span>
-                <span className="fh-gap-l">{ranged ? "朝" : "最低"}</span>
+                <span className="fh-gap-l">{ranged ? JMA_MIN.label : "最低"}</span>
                 <Gap actual={aMin} fc={mn} tone="cold" />
               </>
             ) : null}

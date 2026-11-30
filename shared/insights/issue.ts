@@ -3,7 +3,7 @@
 //   今日　　：ここまでの実績と、選んだ発表
 //   先の日　：予報がどう動いてきたか（最初の発表から、いちばん新しい発表まで）
 //   どの日も：変わった回数（同じ種類の発表どうし）
-// 材料は、発表ごとの値（shared/forecastHistoryModel.ts）と、画面の上の枠と同じ実績（府県は日中・朝、週間は1日）。
+// 材料は、発表ごとの値（shared/forecastHistoryModel.ts）と、画面の上の枠と同じ実績（府県は最高 9〜18時・最低 0〜9時、週間は1日）。
 // 新しい取得はしない。比べるのは、気象庁の発表の値と気象庁の実績だけ（雨の量は別の枠「雨の量（参考）」）。
 import { P } from "./params";
 import type { Insight } from "./types";
@@ -68,7 +68,7 @@ export function issueInsights(x: IssueInput): Insight[] {
       const fcSide = parts.map((p) => p.split("|")[0]).join("・");
       const acSide = parts.map((p) => p.split("|")[1]).join("・");
       // 府県の実績は、予報と同じ範囲（日中の最高・朝の最低）。日の最高・最低と違うことがあるので、そう書く。
-      const range = f.kind === "VPFD51" ? "（日中・朝）" : "";
+      const range = f.kind === "VPFD51" ? "（9〜18時・0〜9時）" : ""; // 気象庁の範囲は時刻で書く（docs/time-bands.md 2章、11/30）
       const bothHit = says.length === 2 && says.every((t) => t.endsWith("ほぼ予報どおり"));
       const verdict = bothHit ? "最高気温も最低気温もほぼ予報どおり" : says.join("、");
       out.push({
@@ -96,7 +96,7 @@ export function issueInsights(x: IssueInput): Insight[] {
     if (best) out.push({ kind: "issue.closest", section: "issue", score: 1, facts: { a: best.a, f: best.s.max }, text: `最高気温の実績（${f1(best.a)}℃）にいちばん近かったのは、${best.s.word}の発表（${fc(best.s.max)}℃）。`, rows: [{ k: "いちばん近かった発表", v: `${best.s.word}の発表`, d: `予報 ${fc(best.s.max)}℃／実績 ${f1(best.a)}℃` }] });
   }
 
-  // 今日：ここまでの実績と、選んだ発表。日中（15時）を過ぎてから（朝のうちは、最高がまだ出ていない）。
+  // 今日：ここまでの実績と、選んだ発表。15時を過ぎてから（それより前は、最高がまだ出ていない）。
   if (x.when === "today" && x.soFar && x.soFar.upTo >= P.issue.soFarFrom) {
     const head = `${x.soFar.upTo}時までの実績は最高気温${f1(x.soFar.max)}℃。`;
     const d = f?.max != null ? d1(x.soFar.max, f.max) : null;
