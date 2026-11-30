@@ -137,10 +137,10 @@ function LongRangePeek() {
   const run = () => {
     setBusy(true);
     setSay(null);
-    api<{ found: boolean; id?: string; issuedAt?: string | null; head?: string; items?: string[]; bytes?: number }>("/api/admin/longrange-peek?kind=VPCK70")
+    api<{ found: boolean; id?: string; issuedAt?: string | null; head?: string; items?: string[]; timeDefines?: string[]; bytes?: number }>("/api/admin/longrange-peek?kind=VPCK70")
       .then((r) => {
         if (!r.found) return setSay("保存した2週間気温予報の電文が見つかりませんでした。");
-        const text = [`VPCK70 ${r.id}（${r.issuedAt ?? "発表時刻なし"}、全体 ${r.bytes} 文字）`, "--- 見出し ---", r.head ?? "", `--- 「高知」を含む Item（${r.items?.length ?? 0}）---`, ...(r.items ?? [])].join("\n");
+        const text = [`VPCK70 ${r.id}（${r.issuedAt ?? "発表時刻なし"}、全体 ${r.bytes} 文字）`, "--- 見出し ---", r.head ?? "", `--- 「高知」を含む Item（${r.items?.length ?? 0}）---`, ...(r.items ?? []), `--- 日付の定め TimeDefines（${r.timeDefines?.length ?? 0}）---`, ...(r.timeDefines ?? [])].join("\n");
         return navigator.clipboard.writeText(text).then(
           () => setSay(`コピーしました（「高知」を含む Item ${r.items?.length ?? 0}）。メインに貼ってください。`),
           () => setSay("コピーできませんでした"),

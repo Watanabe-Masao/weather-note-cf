@@ -98,7 +98,8 @@ describe("長い先の予報の電文を1通読む（管理者、調査 R12）",
     const db = d1();
     const { b } = bucket();
     const names = ["20261117053000_0_VPCK70_010000"];
-    const body = `<Item><Area><Name>札幌</Name></Area></Item><Item><Area><Name>高知</Name><Code>47893</Code></Area><Kind>最高</Kind></Item>`;
+    const td = `<TimeDefines><TimeDefine timeId="1"><DateTime>2026-11-25T00:00:00+09:00</DateTime><Duration>P5D</Duration></TimeDefine></TimeDefines>`;
+    const body = `<MeteorologicalInfos>${td}<Item><Area><Name>札幌</Name></Area></Item></MeteorologicalInfos><MeteorologicalInfos>${td}<Item><Area><Name>高知</Name><Code>47893</Code></Area><Kind>最高</Kind></Item></MeteorologicalInfos>`;
     const get = async (url: string) =>
       url.includes("/feed/")
         ? { ok: true, status: 200, text: async () => feed(names) }
@@ -108,6 +109,8 @@ describe("長い先の予報の電文を1通読む（管理者、調査 R12）",
     expect(r.found).toBe(true);
     expect(r.head).toContain("２週間気温予報");
     expect(r.items).toEqual(["<Item><Area><Name>高知</Name><Code>47893</Code></Area><Kind>最高</Kind></Item>"]);
+    // refID の日付は Item の外。同じ TimeDefines は1つにまとめて返す。
+    expect(r.timeDefines).toEqual([`<TimeDefines><TimeDefine timeId="1"><DateTime>2026-11-25T00:00:00+09:00</DateTime><Duration>P5D</Duration></TimeDefine></TimeDefines>`]);
     expect((await peekLongRange(db, b, "VPXX99")).found).toBe(false);
   });
 });

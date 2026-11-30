@@ -141,7 +141,7 @@ export async function collectLongRange(db: Db, bucket: Bucket, now = Date.now(),
  * 長い先の予報の電文を1通、中身を確かめるために読む（管理者だけ、読むだけ。2026-11-30、調査 R12：VPCK70 のどこに高知の値が
  * あるかを確かめる）。いちばん新しい1通の、見出し（題名・発表時刻・型）と、「高知」を含む Item だけを返す（全部は約 750KB）。
  */
-export async function peekLongRange(db: Db, bucket: Bucket | undefined, kind: string, word = "高知"): Promise<{ v: 1; kind: string; found: boolean; id?: string; issuedAt?: string | null; head?: string; items?: string[]; bytes?: number }> {
+export async function peekLongRange(db: Db, bucket: Bucket | undefined, kind: string, word = "高知"): Promise<{ v: 1; kind: string; found: boolean; id?: string; issuedAt?: string | null; head?: string; items?: string[]; timeDefines?: string[]; bytes?: number }> {
   if (!(kind in LONG_RANGE_KINDS) || !bucket) return { v: 1, kind, found: false };
   const r = await db.prepare("SELECT id, issued_at, r2_key FROM longrange_telegrams WHERE kind = ? ORDER BY issued_at DESC LIMIT 1").bind(kind).first<{ id: string; issued_at: string | null; r2_key: string }>();
   if (!r) return { v: 1, kind, found: false };
@@ -151,5 +151,7 @@ export async function peekLongRange(db: Db, bucket: Bucket | undefined, kind: st
   const headEnd = xml.indexOf("<Body");
   const head = xml.slice(0, headEnd > 0 ? headEnd : 4000).slice(0, 6000);
   const items = [...xml.matchAll(/<Item>[\s\S]*?<\/Item>/g)].map((m) => m[0]).filter((s) => s.includes(word)).slice(0, 6).map((s) => s.slice(0, 8000));
-  return { v: 1, kind, found: true, id: r.id, issuedAt: r.issued_at, head, items, bytes: xml.length };
+  // refID がどの日（期間）かは、Item の外の TimeDefines に書かれている（調査 R12 の続き、11/30）。同じものは1つにまとめる。
+  const timeDefines = [...new Set([...xml.matchAll(/<TimeDefines>[\s\S]*?<\/TimeDefines>/g)].map((m) => m[0]))].slice(0, 4).map((s) => s.slice(0, 6000));
+  return { v: 1, kind, found: true, id: r.id, issuedAt: r.issued_at, head, items, timeDefines, bytes: xml.length };
 }
