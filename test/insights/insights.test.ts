@@ -61,11 +61,13 @@ describe("1日の候補", () => {
     expect(of(dayInsights(dayIn("2026-11-29")), "day.nextMorning")?.text).toBe("明日の朝は4℃まで下がる見込み。");
     expect(of(dayInsights(dayIn("2026-11-22")), "day.nextMorning")).toBeUndefined();
   });
-  it("先頭の1文は、その日いちばん目立つ1つ（先の日との比べも選ぶ、11/30）。見出しの形は判断1つ", () => {
-    // 11/29：来週との差（7.1℃）が昨日との差（6.3℃）より大きい → この先の比べが先頭。明日はほぼ同じなので、見出しは来週。
+  it("先頭の1文は、今日（選んでいる日）のこと：先の日との比べは先頭にしない。見出しの形は判断1つ", () => {
+    // 11/29：来週との差（7.1℃）が昨日との差（6.3℃）より大きいが、先頭は先の日の話にしない。
     const p = pick(dayInsights(dayIn("2026-11-29")), "day");
-    expect(p.lead?.kind).toBe("day.flowAhead");
-    expect(p.lead?.head).toBe("来週の日曜（12/6）の最高気温は、今日より7.1℃高い見込み。");
+    expect(p.lead?.section).not.toBe("ahead");
+    expect(p.lead?.head).toBe("今日の最高気温は、昨日より6.3℃低い見込み。");
+    for (const d of DAYS) expect(pick(dayInsights(dayIn(d)), "day").lead?.section, d).not.toBe("ahead");
+    expect(of(dayInsights(dayIn("2026-11-29")), "day.flowAhead")?.head).toBe("来週の日曜（12/6）の最高気温は、今日より7.1℃高い見込み。");
     // 昨日・先週の見出しは、差の大きい相手1つ
     expect(of(dayInsights(dayIn("2026-11-29")), "day.flowBack")?.head).toBe("今日の最高気温は、昨日より6.3℃低い見込み。");
     // 明日との差があれば、見出しは明日（近い日を先に）
