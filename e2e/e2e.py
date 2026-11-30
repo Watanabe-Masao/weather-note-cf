@@ -1704,7 +1704,8 @@ with sync_playwright() as p:
             y0 = pg.evaluate("scrollY")
             el.click(); calm()
             if name == "その日の要約" and os.environ.get("WN_D1"):
-                pg.wait_for_timeout(600); pg.locator(".day-summary-sheet").first.screenshot(path=os.environ["WN_D1"])
+                vp = pg.viewport_size; pg.set_viewport_size({"width": vp["width"], "height": 2400}); pg.wait_for_timeout(800)
+                pg.locator(".day-summary-sheet").first.screenshot(path=os.environ["WN_D1"]); pg.set_viewport_size(vp); calm()
             pg.keyboard.press("Escape"); calm()
             back.append((name, y0, pg.evaluate("scrollY")))
         check("SD4k 1日モードから開いた物を閉じると、開く前の位置に戻る", back and all(abs(a - b) < 4 for _, a, b in back), back)
