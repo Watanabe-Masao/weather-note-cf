@@ -801,6 +801,10 @@ img.event-pic { object-fit: contain; }
 .ms-end { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
 .ms-note { max-width: 30em; font-size: var(--size-xs); line-height: 1.6; color: var(--ink-tertiary); }
 @media (prefers-reduced-motion: reduce) {
+  /* 上の帯（#525、12/01 iPhone）：文が横書きで上へ流れるので、上から透明へ薄れる下地だと、「物語をとばす」「止める」「×」の
+     下に字が透けて重なっていた。ボタンの下端の少し下（帯の下端から --space-4 上）までページの夜の色で透けさせず、下端だけ
+     短く薄れる。帯の高さは変えない（止まる所は帯の下にそろえてある、storyStops）。 */
+  .ms-topband { opacity: 1; background: linear-gradient(var(--bk-night-1) calc(100% - var(--space-4)), transparent); }
   .ms-book { height: auto; }
   .ms-book .ms-sticky { position: relative; height: auto; padding: 16svh var(--space-5) var(--space-7); }
   .ms-endbook { height: auto; }
