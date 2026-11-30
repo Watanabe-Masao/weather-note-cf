@@ -61,6 +61,9 @@ const HISTORY_TTL = 10 * 60;
 const ASOF_TTL = 24 * 60 * 60;
 // 空気質（/api/air）：予測は1時間ごとに取り直すので、端では10分だけ共有する。
 const AIR_TTL = 10 * 60;
+// 今の天気（アメダスの速報、/api/current・/api/recent）は、地点ごと・日ごとに端で1分だけ共有する（11/30 渡辺さん、#569）。
+// 「変わりうるものは置かない」の例外。アメダスは10分ごとにしか変わらないので、遅れても1分。開き直しと、気象庁への問い合わせを減らす。
+const CURRENT_TTL = 60;
 // 終わった日の空気質（一昨日まで：終わった日の値が入り、もう変わらない）は、端で1日共有する（11/25 ルールの見直し。
 // 気象庁の確定した日と同じ考え方で、変わらないものは取りに行かない）。昨日は終わった日の値を待つ間があるので10分のまま。
 const AIR_PAST_TTL = 24 * 60 * 60;
@@ -156,12 +159,19 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       const day = q.get("date");
       if (!isDay(day) || day < addDays(today, -2) || day >= today)
         throw new BadRequest("速報値は直近2日分が対象です。");
-      return jsonResponse({ ...(await observations(station, day)), fetchedAt: new Date().toISOString() });
+      return cachedFor(url.origin, `${CACHE_VERSION}/recent/${station.blockNo}/${day}`, CURRENT_TTL, waitUntil, async () => ({
+        ...(await observations(station, day)),
+        fetchedAt: new Date().toISOString(),
+      }));
     }
 
     case "/api/current": {
       const station = findStation(q.get("station"));
-      return jsonResponse({ ...(await observations(station)), fetchedAt: new Date().toISOString() });
+      // 今日のキー：日付が変わったら別のもの（1分の枠でも、0時をまたいで前の日の答えを返さない）。
+      return cachedFor(url.origin, `${CACHE_VERSION}/current/${station.blockNo}/${today}`, CURRENT_TTL, waitUntil, async () => ({
+        ...(await observations(station)),
+        fetchedAt: new Date().toISOString(),
+      }));
     }
 
     case "/api/forecast": {
