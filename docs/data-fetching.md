@@ -27,6 +27,7 @@
 | `src/data/queryClient.ts` | 取り置きの共通の決まり（戻ったとき・つながり直したときの取り直し、失敗の取り直し1回、見ていない取り置きは30分で手放す） |
 | `src/data/historyCache.ts` | 予報の移り変わり（`/api/forecast-history`） |
 | `src/data/summaryAi.ts` | まとめの文の言い回し（`/api/me/summary-text`、ログインして設定で「AI（β）」を選んだときだけ）。同じ文なら答えは変わらないので、開いている間は取り直さない。返ってきた言い回しは端末でも検査する。いま作った言い回しは、見ている途中では出さない |
+| `src/data/monthForecast.ts` | 向こう1か月の見通し（`/api/month-forecast`、気象庁の地方１か月予報のいちばん新しい発表）。発表は週1回、30分は取り直さない |
 | `src/data/normals.ts` | 平年値（`/api/normals`、気象庁の日ごとの平年値）。固定の値なので、一度取れたら取り直さない |
 | `src/data/rainAsOf.ts` | 雨の量（参考）の予報（`/api/rain-asof`、締め切りは選んだ発表・時点）。締め切りを過ぎた答えは変わらないので、一度取れたら古くならない |
 

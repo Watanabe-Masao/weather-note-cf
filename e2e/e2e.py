@@ -162,6 +162,15 @@ def api(path, q):
         return RAIN_NOW
     if path == "/api/wxchart-at":
         return {"v": 1, "at": q.get("at", ""), "charts": []}
+    if path == "/api/month-forecast":
+        # 向こう1か月の見通し（気象庁の地方１か月予報）：made-up — 気温は高い 60%、雨は平年並か多い、日照ははっきりしない。週ごとの気温つき。
+        pr = lambda kind, b, n, a: {"area": "四国地方", "code": "010900", "kind": kind, "below": b, "normal": n, "above": a, "significant": None}
+        wk = lambda name, day, dur, b, n, a: {**pr("気温", b, n, a), "week": name, "from": f"{day}T00:00:00+09:00", "duration": dur}
+        return {"v": 1, "station": q.get("station", ""), "supported": True, "area": "四国地方", "forecast": {
+            "title": "四国地方１か月予報", "reportAt": "2026-11-05T14:30:00+09:00", "from": "2026-11-07T00:00:00+09:00", "duration": "P1M", "area": {"name": "四国地方", "code": "010900"},
+            "headline": "期間の前半は気温がかなり高くなる見込みです。", "general": "平年と同様に晴れの日が多いでしょう。",
+            "whole": [pr("気温", 10, 30, 60), pr("降水量", 20, 40, 40), pr("日照時間", 33, 34, 33)],
+            "weeks": [wk("１週目", "2026-11-07", "P7D", 10, 20, 70), wk("２週目", "2026-11-14", "P7D", 20, 40, 40), wk("３～４週目", "2026-11-21", "P14D", 30, 40, 30)]}}
     if path == "/api/normals":
         # 平年値（気象庁、日ごと）：made-up — 毎日 平均15・最高20・最低10℃、雨4mm、日照5.5時間。
         days = [{"md": f"{m:02d}-{d:02d}", "rain": 4.0, "temp": 15.0, "max": 20.0, "min": 10.0, "sun": 5.5} for m in range(1, 13) for d in range(1, [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1] + 1)]
@@ -2149,11 +2158,23 @@ with sync_playwright() as p:
         pg.locator(".year-review .month-tabs button").nth(1).click(); calm()
         pg.locator(".year-month").nth(5).click(); calm()
         check("YR6 月を押すとその月の概要（年の概要の上に）", pg.locator(".month-review:not(.year-review)").count() == 1 and pg.locator(".year-review").count() == 1)
+        check("YR6a0 終わった月の概要には「向こう1か月の見通し」を出さない", pg.locator(".month-review:not(.year-review) .month-outlook").count() == 0)
         mn = pg.locator(".month-review:not(.year-review) .month-tile-normal").all_inner_texts()
         check("YR6b 月の概要にも平年との差。時間帯で絞ると出さない（日の平年値は時間帯に当てられない）", len(mn) == 3, str(mn))
         pg.locator(".month-review:not(.year-review) .month-filter .chip", has_text="朝").first.click(); calm()
         check("YR6c 時間帯で絞ると平年の行は出ない", pg.locator(".month-review:not(.year-review) .month-tile-normal").count() == 0 and pg.locator(".month-review:not(.year-review) .month-normal-note").count() == 0)
         layout_ok("YR6d", "月の概要（平年）")
+        pg.locator(".month-review:not(.year-review) .icon-btn.close").click(); calm()
+        pg.locator(".year-month").nth(TODAY.month - 1).click(); calm()
+        settle(lambda: pg.locator(".month-review:not(.year-review) .month-outlook").count() == 1, 10)
+        mo = pg.locator(".month-review:not(.year-review) .month-outlook")
+        mo_rows = [re.sub(r"\s+", " ", t) for t in mo.locator(".mo-row").all_inner_texts()] if mo.count() else []
+        check("YR6a 今の月の概要に「向こう1か月の見通し」（気象庁の1か月予報）：地方・期間・発表日、項目ごとの読み方と3つの階級の確率、週ごとの気温、地点の予報ではないこと",
+              mo.count() == 1 and "四国地方・11/7から1か月（気象庁の1か月予報、11/5発表）" in mo.inner_text() and len(mo_rows) == 6
+              and mo_rows[0].startswith("気温 高い 低い 10% 平年並 30% 高い 60%") and mo_rows[1].startswith("雨の量 平年並か多い") and mo_rows[2].startswith("日照時間 はっきりしない")
+              and mo_rows[3].startswith("1週目 11/7〜 高い") and "地点の予報ではありません" in mo.inner_text(), str(mo_rows))
+        layout_ok("YR6e", "月の概要（向こう1か月の見通し）")
+        if os.environ.get("WN_SHOT"): pg.locator(".month-review:not(.year-review) .month-outlook").screenshot(path=f"{os.environ['WN_SHOT']}-month-outlook.png")
         pg.locator(".month-review:not(.year-review) .icon-btn.close").click(); calm()
         st = small_text(); check("YR7 11px より小さい文字がない（年の概要）", not st, str(st))
         pg.click(".year-review .icon-btn.close"); calm()

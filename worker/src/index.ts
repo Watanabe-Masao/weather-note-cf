@@ -32,6 +32,7 @@ import { recordForecastReceipt, saveSkyForecast, skyAsOfDay, dayBeforeCutoff } f
 import type { RainAsOfResponse } from "../../shared/rainAsOf";
 import { readMeasured, saveSoramame } from "./soramame";
 import { collectLongRange } from "./longRangeArchive";
+import { latestMonthForecast } from "./monthForecast";
 import { collectNormals, normalsOf } from "./normals";
 import { health, markStart, timed } from "./health";
 import { claimHealthWatch, watchHealth } from "./healthWatch";
@@ -229,6 +230,12 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       return cachedFor(url.origin, `${CACHE_VERSION}/forecast-history/${station.blockNo}/${day}`, HISTORY_TTL, waitUntil, () =>
         forecastHistory(db, station.blockNo, day),
       );
+    }
+    case "/api/month-forecast": {
+      // 向こう1か月の見通し（11/30）：残してある地方１か月予報（気象庁、週1回）のいちばん新しい発表。端に30分置く。
+      const station = findStation(q.get("station"));
+      if (!db) return jsonResponse({ v: 1, station: station.blockNo, supported: false });
+      return cachedFor(url.origin, `${CACHE_VERSION}/month-forecast/${station.blockNo}`, 30 * 60, waitUntil, () => latestMonthForecast(db, env.ARCHIVE, station.blockNo));
     }
     case "/api/normals": {
       // 平年値（11/30）：その地点の日ごとの平年値（気象庁、1991〜2020年）。固定の値なので、端に1日置く。

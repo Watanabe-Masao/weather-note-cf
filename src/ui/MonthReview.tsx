@@ -21,6 +21,7 @@ import { dayTone } from "../../shared/holidays";
 import { BarSample, Chip, GraphReadout, LineSample, type ReadoutRow, SectionHead, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 import { normalsFor, useNormals } from "../data/normals";
+import { MonthOutlook } from "./MonthOutlook";
 import { summaryAttr, useDaySummaryPress } from "./daySummaryPress";
 import { feelOn } from "../feelSeason";
 import { stationLatLon } from "../../shared/sunTimes";
@@ -312,6 +313,8 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
         </div>
         {tab === "sum" && (
           <>
+            {/* 今の月を見ているときだけ：先の話（気象庁の1か月予報）。終わった月のふりかえりには出さない。 */}
+            {month === today.slice(0, 7) && <MonthOutlook station={station} />}
             <GraphReadout title={`${picked.size ? `${picked.size}日` : "月"}の値${parts == null ? "" : `（${partsLabel}）`}`} unit="" dates={picked.size ? { a: "", b: "前年同曜日" } : monthDates} rows={rows.filter((r) => !["temp", "rain", "sun"].includes(r.key))} />
             <p className="chart-key-note">雨の日は1mm以上、夏日は最高25℃以上、真夏日は30℃以上の日。</p>
             <SectionHead title={picked.size ? `選んだ ${picked.size}日のレポート` : "月のレポート"} />
