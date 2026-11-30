@@ -448,7 +448,7 @@ function comfortOfDay(
   const rows = hours ?? [];
   const sun = daytimeFeel(rows, { ...feel, sun: true }, station);
   const shade = daytimeFeel(rows, { ...feel, sun: false }, station);
-  // The day's values are daytime (日中・昼・夕方, by the sun): the night drivers are off, last night's cold is on.
+  // The day's values are 日中 (昼前・昼過ぎ・夕方, by the sun): the night drivers are off, last night's cold is on.
   const x = driversOfDay(store, station, date, beta.alpha, sun ?? shade ?? 0, num(row?.humidity), { at: date ? Date.parse(`${date}T12:00:00+09:00`) : null });
   if (!x) return null;
   return { base: base.baseline.value, forecastMixed: base.baseline.forecastMixed, st: ensembleState(beta.ens, x), sun, shade };

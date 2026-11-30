@@ -33,8 +33,8 @@ export const LEARNING_RULES = {
 
 /**
  * Bands of the day for how evenly a person's reports cover it (#62 B), made of the parts of the
- * day by the sun's altitude (shared/dayParts.ts): 日中 and 昼 together (the same clothes and
- * activity, the sun high); 夜 is all of the dark, after dusk and before dawn.
+ * day by the sun's altitude (shared/dayParts.ts): 昼前 and 昼過ぎ together (the same clothes and
+ * activity, the sun high); 夜（宵〜明け方） is all of the dark, after dusk and before dawn.
  */
 export const TIME_BANDS = [
   { id: "morning", label: "朝", parts: ["morning"] },

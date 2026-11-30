@@ -7,7 +7,8 @@
 import { useContext, useState } from "react";
 import { BasisSheet } from "../beta/BasisSheet";
 import { muIntervalOf } from "../beta/comfort";
-import { dayParts, hoursIn } from "../../shared/dayParts";
+import { dayParts } from "../../shared/dayParts";
+import { hoursOf } from "../../shared/timeBands";
 import { levelOf, type Level, stepOf } from "../../shared/feel";
 import type { WeatherStore } from "../data/store";
 import { hourSeries } from "../dayDetail";
@@ -49,7 +50,7 @@ export function PartsOutlook({ store, station, date, today }: { store: WeatherSt
   const series = hourSeries(hours.rows, "feel", feel, station);
   const parts = dayParts(date, station).filter((p) => (OUTLOOK_PARTS as readonly string[]).includes(p.id));
   const items = parts.map((part) => {
-    const vs = hoursIn(part)
+    const vs = hoursOf(part)
       .map((n) => series[n - 1]?.v)
       .filter((v): v is number => v != null);
     if (!vs.length) return { part, e: null as number | null };

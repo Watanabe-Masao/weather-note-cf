@@ -155,3 +155,11 @@ describe("定義書", () => {
     expect(doc.slice(a + START.length, b).trim()).toBe(generated());
   });
 });
+
+describe("古い入れ方を使わない（11/30 の独立レビュー）", () => {
+  it("1時間の値を区切りに入れるのは hoursOf だけ（hoursIn は消した）", async () => {
+    const { execSync } = await import("node:child_process");
+    const hits = execSync("grep -rln 'hoursIn(' src shared worker || true", { encoding: "utf8" }).trim();
+    expect(hits).toBe("");
+  });
+});

@@ -6,6 +6,7 @@
 
 import type { PrefLearning, PrefPrediction } from "../beta/preferenceModel";
 import { bandOf, LEARNING_RULES, TIME_BANDS, type TimeBand } from "../beta/engine/learning";
+import { dayParts } from "../../shared/dayParts";
 import type { Cell } from "../research/analysis";
 
 // ---- 選好の表示 -----------------------------------------------------------------------------
@@ -59,8 +60,21 @@ export function preferenceText(
 
 // ---- 通知の勧め -----------------------------------------------------------------------------
 
-/** For each learning band, the notification time suggested for it. */
-export const NUDGE_TIME: Record<TimeBand, string> = { morning: "07:00", day: "13:00", evening: "16:00", night: "19:00" };
+/**
+ * 学習の帯ごとに勧める通知の時刻：その日・その地点の太陽で、帯の中ほど（30分に丸め、帯から外れれば10分に丸める）。
+ * 帯は太陽で決まるので、時計で固定すると季節で外れる（11/30 の独立レビュー：夏の 19:00 は夕方で、夜の通知を足しても
+ * 案内が出続けていた）。夜は暗い時間全部なので、市民薄明の終わりから1時間半あと。
+ */
+export function nudgeTime(band: TimeBand, station: string, day: string): string {
+  const p = Object.fromEntries(dayParts(day, station).map((w) => [w.id, w]));
+  const mid = (a: number, b: number) => (a + b) / 2;
+  const target =
+    band === "morning" ? mid(p.morning.from, p.morning.to) : band === "day" ? p.forenoon.to : band === "evening" ? mid(p.evening.from, p.evening.to) : p.night.from + 90;
+  const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(Math.round(m) % 60).padStart(2, "0")}`;
+  const at = (m: number) => Date.parse(`${day}T${hhmm(m)}:00+09:00`);
+  const r30 = Math.round(target / 30) * 30;
+  return hhmm(bandOf(at(r30), station) === band ? r30 : Math.round(target / 10) * 10);
+}
 export const MAX_NOTIFY_TIMES = 6;
 
 /**
@@ -81,7 +95,7 @@ export function nudgeBands(
     id: b.id,
     label: b.label,
     reports: counts[b.id],
-    time: NUDGE_TIME[b.id],
+    time: nudgeTime(b.id, station, day),
   }));
   return few.length ? { few, full: times.length >= MAX_NOTIFY_TIMES } : null;
 }

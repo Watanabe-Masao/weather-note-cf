@@ -1,8 +1,9 @@
-// The day's weather by time band (朝・日中・昼・夕方・夜), for the readout card of the daily graph: the
+// The day's weather by the 肌感 bands (朝・昼前・昼過ぎ・夕方・夜のはじめ), for the readout card of the daily graph: the
 // shown day's picture large and its comparison day's small beside it, as the hours' band of weather
 // (HourCompare) shows them. Estimates (from sunshine and rain, no weather text) are faint.
 
-import { dayEdges, dayParts, hoursIn } from "../../shared/dayParts";
+import { dayEdges, dayParts } from "../../shared/dayParts";
+import { hoursOf } from "../../shared/timeBands";
 import { hoursWeather } from "../../shared/dayWeather";
 import type { WeatherStore } from "../data/store";
 import { WeatherIcon } from "./WeatherIcon";
@@ -17,7 +18,7 @@ function bandsOf(store: WeatherStore | null, station: string, date: string | nul
   const e = dayEdges(date, station);
   return dayParts(date, station).map((p) => {
     const mid = (p.from + p.to) / 2;
-    return { label: p.label, wx: hoursWeather(hours.rows, hoursIn(p), station, 1), night: mid < e.rise || mid > e.set };
+    return { label: p.label, wx: hoursWeather(hours.rows, hoursOf(p), station, 1), night: mid < e.rise || mid > e.set };
   });
 }
 
