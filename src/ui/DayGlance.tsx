@@ -403,7 +403,8 @@ function Graph({
           </Chip>
         ))}
       </div>
-      {item === "temp" && <PartsWeather store={store} station={station} date={date} partner={null} />}
+      {/* 時間帯の天気は、この日（大）と比べる日（小）を並べる（12/1 渡辺さん「時間帯の天気の比較を入れれば」）。 */}
+      {item === "temp" && <PartsWeather store={store} station={station} date={date} partner={addDays(date, OFFSET[who])} />}
       <div className="dg-pages" ref={pages} onScroll={onScroll}>
         {items.flatMap((it, ii) =>
           WHO.map((w, wi) => {
