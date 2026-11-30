@@ -22,6 +22,8 @@ import { BarSample, Chip, GraphReadout, LineSample, type ReadoutRow, SectionHead
 import { ModalSheet } from "./ModalSheet";
 import { normalsFor, useNormals } from "../data/normals";
 import { MonthOutlook } from "./MonthOutlook";
+import { ReviewTrial } from "./ReviewTrial";
+import type { ReviewWire } from "../../shared/reviewText";
 import { summaryAttr, useDaySummaryPress } from "./daySummaryPress";
 import { feelOn } from "../feelSeason";
 import { stationLatLon } from "../../shared/sunTimes";
@@ -198,6 +200,28 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   if (a.temp != null && b.temp != null) lean.push(Math.abs(a.temp - b.temp) < 0.5 ? "気温は前年並み" : a.temp > b.temp ? "前年より暖かく" : "前年より涼しく");
   if (a.rain != null && b.rain != null) lean.push(Math.abs(a.rain - b.rain) < Math.max(5, b.rain * 0.15) ? "雨は同じくらい" : a.rain > b.rain ? "雨は多め" : "雨は少なめ");
   if (a.sun != null && b.sun != null && b.sun > 0) lean.push(a.sun / b.sun > 1.1 ? "日差しは多め" : a.sun / b.sun < 0.9 ? "日差しは少なめ" : "日差しは同じくらい");
+  // AI のふりかえりの試作に渡す数字（文は渡さない、shared/reviewText.ts）。記録が1日も無ければ渡さない。
+  const dayOf = (label: string) => standouts.find((s) => s.label === label)?.p ?? null;
+  const val = (v: number | null, prev: number | null, normal?: number | null) => (v == null ? undefined : { v, prev, normal: normal ?? null });
+  const reviewWire: ReviewWire | null =
+    a.temp == null || !sel.length
+      ? null
+      : {
+          month,
+          days: a.rows.filter(Boolean).length,
+          upTo: sel[sel.length - 1],
+          temp: val(a.temp, b.temp, nm?.temp),
+          max: val(a.max, b.max),
+          min: val(a.min, b.min),
+          rain: a.rain == null ? undefined : { v: a.rain, prev: b.rain, normal: nm?.rain ?? null, days: a.rainDays, prevDays: b.rainDays },
+          sun: val(a.sun, b.sun, nm?.sun),
+          hot25: a.hot25,
+          hot30: a.hot30,
+          frost: a.frost,
+          hottest: dayOf("いちばん暑い日") ?? undefined,
+          coldest: dayOf("いちばん寒い日") ?? undefined,
+          wettest: dayOf("雨がいちばん多い日") ?? undefined,
+        };
   const [tab, setTab] = useState<"sum" | "days" | "trend" | "feel">("sum");
   const [calOpen, setCalOpen] = useState(false);
   // 台風の日 (shared/typhoon.ts): this month's and 前年同曜日's, from the best track's compact copy and,
@@ -297,6 +321,8 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
             <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} normal={nm?.sun} />
           </div>
           {nm && <NormalNote period={normals?.period ?? null} />}
+          {/* AI のふりかえりの試作（管理者だけ）：月まるごと・1日まるごとのときだけ（選んだ日・時間帯の数字は渡さない）。 */}
+          {picked.size === 0 && parts == null && <ReviewTrial wire={reviewWire} />}
         </div>
         <div className="month-tabs">
           <Segmented
