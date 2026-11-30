@@ -701,10 +701,17 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `GET /api/stations` | 観測地点の一覧 |
 | `GET /api/daily?station=47893&month=2025-11` | 気象庁の日別実績（1か月分） |
 | `GET /api/hourly?station=47893&from=2025-11-01&to=2025-11-07` | 気象庁の時間別実績（最大14日、今日より前） |
-| `GET /api/recent?station=47893&date=2026-11-09` | 一昨日・昨日の速報（アメダス） |
-| `GET /api/current?station=47893` | 今日の観測（アメダス） |
+| `GET /api/recent?station=47893&date=2026-11-09` | 一昨日・昨日の速報（アメダス）。地点・日ごとにエッジに1分 |
+| `GET /api/current?station=47893` | 今日の観測（アメダス）。地点・日ごとにエッジに1分 |
 | `GET /api/forecast?station=47893` | 16日間の予報（今日＋15日）と信頼度（Open-Meteo）。エッジに30分保存 |
 | `GET /api/sun?station=47893&date=2026-11-10` | 日の出・日の入り（今日＋15日まで） |
+| `GET /api/forecast-official?station=` | 予報の出典：今日から先の日ごとの値の、気象庁のいちばん新しい発表と出どころ。エッジに10分 |
+| `GET /api/forecast-issue?station=&id=` | 1つの発表の先の日ぜんぶ（発表の一覧の行から開く「その発表の週間天気予報」）。エッジに10分 |
+| `GET /api/telegram?id=` | 保存した気象庁の予報の電文（防災情報XML）の原文を1通。エッジに1日 |
+| `GET /api/rain-now?station=` ・ `GET /api/rain-tile/…` | 雨の見込み（確認用）：気象庁の一覧から組んだ地図のこま（エッジに1分）と、地点のまわりのタイルの中継 |
+| `GET /api/air?station=&date=` | 空気質（CAMS のモデルの値）：その日の1時間ごとの PM2.5・PM10・黄砂・AOD。地点に空気質の場所が無ければ `supported: false` |
+| `GET /api/air-days?station=&from=&to=` | 比較の空気：1日ごとの PM2.5 の平均・黄砂の最大（CAMS）と介良局の実測の平均 |
+| `GET /api/air-measured?station=&date=` | 大気汚染の実測（環境省 そらまめくん、介良局の1時間値の速報）とふだん。エッジに10分 |
 | `GET /api/forecast-history?station=47893&date=2026-11-18` | 予報の履歴：その日を予報した発表（8日前〜その日）と値・取得の記録（D1 の行のまま）。表にない地点は `supported: false`。エッジに10分 |
 | `GET /api/rain-asof?station=47893&date=2026-11-28&cutoff=2026-11-27T05:00:00.000Z` | 雨の量（参考）の予報：対象日の1〜24時の雨の予報（mm）を、締め切り `cutoff`（選んだ発表・時点の時刻。無ければ前日14時）までに受け取った値で（`skyAsOfDay`）。`cutoff` は対象日の8日前から対象日の終わりまでの、過ぎた時刻だけ。今日まで。表にない地点は `supported: false`。締め切りを過ぎた答えは変わらないので、エッジに1日 |
 | `GET /api/me/summary-text`（ログイン） | まとめの文の言い回し（AI、β）が使えるか：`{ enabled, model }`。モデルを決めるまでは `enabled: false` |
@@ -713,8 +720,10 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `POST /api/me/summary-text`（ログイン） | まとめの文の言い回し（7.6）。送るのは数字だけ（`shared/insights/wire.ts`）。返すのは `{ lines: [{ rule, text }] \| null, model, cached, reason }`。保存があればそれを返し、無ければ Workers AI に言い換えさせて、1文ずつ検査を通った文だけを保存して返す。作れないときは `lines: null` と理由（`off` モデル未定・`cap` 1日の上限・`ai` 失敗・`rejected` 1文も通らず・`empty`） |
 | `POST /api/admin/summary-compare`（管理者） | 同じ文を候補のモデルすべてに通して並べる（モデルを決めるための見比べ）。保存はしない。使った量は数える |
 | `GET /api/wxchart-forecast` | 予想天気図（最新の24・48時間後）。エッジに30分 |
+| `GET /api/wxchart-at?at=` ・ `GET /api/wxchart-file/…` | その発表の時点で出ていた予想天気図（保存した分、エッジに10分）と、保存した天気図の絵（R2、変わらない） |
 | `GET /api/typhoon` | 近づいている台風（気象庁の台風情報）。エッジに30分 |
 | `GET /api/typhoon-recent?from=YYYY-MM-DD` ・ `GET /api/typhoon-telegrams?number=yyNN` | 保存した台風の電文から：その日からの台風／1つの台風の当時の発表 |
+| `POST /api/client-error` ・ `POST /api/csp-report` | 端末のエラーと CSP の違反の報告（数えるだけ、`worker/src/clientErrors.ts`） |
 | `GET /api/health` | 監視と管理：使用量と余裕、保存の量、取れた・取れなかった時刻、毎時の見張りの最後の結果（件数と時刻だけ）。エッジに1分 |
 | `GET /api/auth/me` | ログイン中の人（いなければ `null`）と、初期設定ができるか |
 | `POST /api/auth/login` | `{ loginId, password }` でログイン（Cookie が付く） |
@@ -740,6 +749,15 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `GET/POST /api/admin/forecast-import` | 管理者：予報の記録（shiromatz）の取り込みの状態／`{ month }` で1か月取り込む |
 | `GET /api/admin/archive` ・ `GET /api/admin/typhoon-archive` | 管理者：R2 への写しの進み具合／台風の電文の保存の状態 |
 | `GET/POST /api/me/typhoon-notify` | 台風の目安の通知の設定 |
+| `GET/POST /api/me/weather` ・ `POST /api/me/weather/delete` | 天気の記録（今の天気のアンケート、#553）：自分の記録の一覧・送る・消す |
+| `GET/POST /api/me/photos` ・ `GET /api/me/photos/thumb?id=` ・ `GET /api/me/photos/image?id=` ・ `POST /api/me/photos/delete` | 空の写真（段階 1a）：送るのは研究に同意した人だけ。見る・消すは本人（同意を取り消したあとも）と管理者 |
+| `GET /api/admin/photos` ・ `POST /api/admin/photos/delete` | 管理者：全員の空の写真の一覧・消す |
+| `GET /api/admin/forecast-types` ・ `GET /api/admin/forecast-types/cases` | 管理者：予報が外れやすい型の影の運用の記録と型ごとのこれまで／事例の照らし合わせ（#494、12/9 の判断用）。読むだけ |
+| `GET /api/admin/longrange-peek?kind=VPCK70` | 管理者：長い先の予報の電文を1通、見出し・「高知」を含む Item・日付の定め（TimeDefines）だけ。読むだけ |
+| `GET /api/admin/warnings?from=&to=` | 管理者：警報・注意報の電文（VPWW）を発表の順に、高知市の種類ごとの状態つきで。読むだけ |
+| `GET/POST /api/admin/refetch` | 管理者：今すぐ取り直す（段ごとの様子／1回だけ動かす。1時間に3回まで、記録を残す） |
+| `GET /api/admin/maintenance` ・ `POST /api/admin/dupcheck` ・ `POST /api/admin/audit` | 管理者：データの保守（今の状態・取得の様子・欠け・エラーの記録・大きさ）、重なりの確かめ、表の点検。読むだけ |
+| `POST /api/admin/weekly-audit` | 管理者：週の点検を今すぐ（1分に1回まで、読むだけ） |
 
 エラーは `{ "error": "日本語の文言" }` で返します（入力の誤りは 400、取得の失敗は 502。アカウントでは、ログインが必要 401、権限がない 403、ロック中 429、データベースの準備がない 503）。
 
