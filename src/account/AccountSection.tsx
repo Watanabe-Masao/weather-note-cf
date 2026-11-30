@@ -127,7 +127,8 @@ const STUDIES = [
   },
 ];
 
-function Research() {
+/** 研究への協力（設定のアカウントと、記録のシートの両方から開く。#569、11/30）。 */
+export function Research() {
   const { me } = useAccount();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
