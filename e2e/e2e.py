@@ -1418,9 +1418,17 @@ with sync_playwright() as p:
               and [t.strip() for t in pg.locator(".dd-sum-label").all_inner_texts()] == ["雨", "気温", "風", "空・光", "大気", "空気"] and pg.locator(".day-detail .hour-face").count() == 0,
               str(pg.locator(".dd-sum-label").all_inner_texts()))
         pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-line").click(); calm()
-        settle(lambda: pg.locator(".dd-part").count() == 5)
+        settle(lambda: pg.locator(".dd-part").count() == 8)
         check("SD1b 気温の行を押すと気温の画面：数字は表だけ（見出し・項目の札なし）、グラフは1本", pg.get_attribute(".day-detail", "data-group") == "temp" and pg.locator(".dd-hero").count() == 0 and pg.locator(".dd-temps").count() == 0 and pg.locator(".dd-value").count() == 0 and pg.locator(".ts-curve").count() == 0 and pg.locator(".day-detail .hour-face").count() == 1)
-        check("SD2 時間帯は5つ", pg.locator(".dd-part").count() == 5, pg.locator(".dd-part").count())
+        # 一日を覆う8つの時間帯（太陽基準、2026-11-30、docs/time-bands.md）。名前は 昼前・昼過ぎ（日中・昼から変えた）。
+        sd_names = [t.strip().replace("\u200b", "") for t in pg.locator(".dd-part small").all_inner_texts()]
+        check("SD2 時間帯は8つ（夜（前の晩から）・明け方・朝・昼前・昼過ぎ・夕方・宵・夜）", sd_names == ["夜（前の晩から）", "明け方", "朝", "昼前", "昼過ぎ", "夕方", "宵", "夜"], str(sd_names))
+        sd_hours = []
+        for i in range(8):
+            pg.locator(".dd-part").nth(i).click(); calm()
+            sd_hours += [t.strip() for t in pg.locator(".dd-hours tbody .dd-h").all_inner_texts()]
+        pg.locator(".dd-part").nth(7).click(); calm()
+        check("SD2b 8つの時間帯を合わせると 1〜24時がちょうど1回ずつ", sorted(int(h.rstrip("時")) for h in sd_hours) == list(range(1, 25)), str(sd_hours))
         pg.locator(".dd-part").nth(2).click(); calm()
         check("SD3 時間帯を押すと1時間ごと", pg.locator(".dd-hours tbody tr").count() >= 1, pg.locator(".dd-hours tbody tr").count())
         # 下は帯で選んだ仲間のものだけ（2026-11-24）。気温：グラフ・時間帯の気温・肌感の1行（押すと肌感マップ）。
@@ -1434,7 +1442,7 @@ with sync_playwright() as p:
                           pg.locator(".dd-sun").count(), pg.locator(".dd-feel-line").count(), pg.locator(".day-detail .hour-face").count())
         group("temp"); calm()
         check("SD4m 仲間ごと：雨・風は時間帯の降水確率、空・光は日の出の行、大気はグラフだけ（肌感は気温だけ）",
-              seen["雨・風"][0] == "rainwind" and seen["雨・風"][1] == 5 and seen["雨・風"][2] and seen["雨・風"][4] == 0
+              seen["雨・風"][0] == "rainwind" and seen["雨・風"][1] == 8 and seen["雨・風"][2] and seen["雨・風"][4] == 0
               and seen["空・光"][0] == "sky" and seen["空・光"][3] == 1 and seen["空・光"][1] == 0
               and seen["大気"][0] == "air" and seen["大気"][1] == 0 and seen["大気"][3] == 0 and seen["大気"][5] == 1, str(seen))
         # 根拠と記録は項目ごと（2026-11-24）：気温は自分の記録だけ、予報の移り変わり・天気図・その日の要約はまとめに。

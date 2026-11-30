@@ -678,7 +678,7 @@ function ChartNotes({ metric, range, meanName, spread, feel, mean }: { metric: C
   const notes = [
     range && `棒は${range}まで${mean ? `、白い印は${meanName}` : ""}。`,
     spread && "寒暖差は最高−最低。",
-    feel && "肌感は日中・昼・夕方の平均。",
+    feel && "肌感は日中（昼前・昼過ぎ・夕方）の平均。",
     metric.under?.some((r) => r.key === "probability") && "降水確率は予報の日だけ、雪は降った日だけ。",
     metric.under?.some((r) => r.key === "gust") && "線は平均風速、数字は最大瞬間風速。",
     metric.under?.some((r) => r.key === "sun") && "棒は日射量、数字は日照時間。",
