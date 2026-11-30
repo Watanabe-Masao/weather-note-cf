@@ -12,8 +12,8 @@ jobs:
     # 上限が無いので GitHub の6時間まで実行中のままだった。その間に結果を待たずマージした誤りが出た、#594）。ふだんは約1分半。
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -40,18 +40,20 @@ jobs:
         # app は2つに分けて並べる（#371：e2e.py を1つで走らせると約5分半、分けると約3分ずつ。WN_PART）。
         suite: [app1, app2, event]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: npm ci
       # 手元（作業環境）と同じ版（#371：11/19 に CI の古い Chromium でだけ落ちた。版をそろえて、手元で再現できるように）。
       - run: pip install playwright==1.63.0
-      - run: python -m playwright install --with-deps chromium
+      # 11/27 に3回、ランナーの apt の取得元（packages.microsoft.com）が 403 を返して、ブラウザの準備で落ちた（テストの前、約40秒）。
+      # 取得元の一時的な揺れなので、1回だけ待ってやり直す（テストの中身は変わらない）。
+      - run: python -m playwright install --with-deps chromium || (sleep 30 && python -m playwright install --with-deps chromium)
       - run: npx vite build
       # 9分で止める：止まった所が分かるよう、Python の今の位置（スタック）をログに出してから終わる（-X faulthandler と SIGABRT）。
       - if: matrix.suite == 'app1'
@@ -69,7 +71,7 @@ jobs:
         timeout-minutes: 10
         run: timeout -s ABRT 540 python3 -X faulthandler e2e/swupdate.py
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-shots-${{ matrix.width }}-${{ matrix.suite }}
           path: e2e/shots
