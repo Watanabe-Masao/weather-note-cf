@@ -18,7 +18,13 @@ export type StoryAsset = {
   quality?: number;
 };
 
-export const STORY_ASSET_VERSION = 2;
+/**
+ * 素材の URL の版。/event/ の下は「1 年取っておく、変わらない物」（public/_headers）なので、public/event/story/ の下の絵を
+ * 差し替えたら必ず上げる（上げないと、前に開いた端末は古い絵を使い続ける）。
+ * 3：#530 で A-11（hole-sleep）を外側をぼかした版に替えたのに 2 のままで、iPhone で 8P の幹に古い A-11 の四角い縁が残っていた（#525）。
+ * 上げ忘れは test/data/story-asset-version.test.ts が落とす。
+ */
+export const STORY_ASSET_VERSION = 3;
 
 export const STORY_ASSETS: Record<string, Record<string, StoryAsset>> = {
   // どの満月にも使う物。本棚（11/20 18:50 渡辺さんの絵、1199×1312、外は透けている）。
