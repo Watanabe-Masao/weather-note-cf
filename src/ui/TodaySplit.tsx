@@ -45,7 +45,16 @@ export function TodaySplit({
           </div>
         )}
         <dl className="ts-vals">
-          {group === "temp" ? (
+          {group === "temp" && p.hours.length < 2 ? (
+            // 残りが1時間だけ（23時台の「このあと」）は最高と最低が同じ値になるので、1つだけ（12/1 渡辺さん）。
+            <>
+          <dt>気温</dt>
+          <dd>
+            <b className="tone-hot">{p.max ? fig(p.max) : "—"}</b>
+            <small>{p.max?.n != null ? `${p.max.n}時` : ""}</small>
+          </dd>
+            </>
+          ) : group === "temp" ? (
             <>
           <dt>最高</dt>
           <dd>
