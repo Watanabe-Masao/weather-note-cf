@@ -4,7 +4,7 @@
 
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { collectLongRange, longRangeKey } from "../worker/src/longRangeArchive";
+import { collectLongRange, longRangeKey, peekLongRange } from "../worker/src/longRangeArchive";
 import { type Bucket, gunzip } from "../worker/src/r2Archive";
 import { d1 } from "./d1";
 
@@ -90,5 +90,24 @@ describe("長い先の予報の電文：障害のあと", () => {
       await collectLongRange(db, b, T0 + 31 * 60_000, server(NAMES).get);
       expect(db.raw.prepare("SELECT COUNT(*) AS n, COUNT(DISTINCT id) AS d FROM longrange_telegrams").get()).toEqual({ n: 3, d: 3 });
     }
+  });
+});
+
+describe("長い先の予報の電文を1通読む（管理者、調査 R12）", () => {
+  it("いちばん新しい VPCK70 の見出しと、「高知」を含む Item だけを返す", async () => {
+    const db = d1();
+    const { b } = bucket();
+    const names = ["20261117053000_0_VPCK70_010000"];
+    const body = `<Item><Area><Name>札幌</Name></Area></Item><Item><Area><Name>高知</Name><Code>47893</Code></Area><Kind>最高</Kind></Item>`;
+    const get = async (url: string) =>
+      url.includes("/feed/")
+        ? { ok: true, status: 200, text: async () => feed(names) }
+        : { ok: true, status: 200, text: async () => `<?xml version="1.0"?><Report><Control><Title>２週間気温予報</Title></Control><Head><ReportDateTime>2026-11-17T14:30:00+09:00</ReportDateTime></Head><Body>${body}</Body></Report>` };
+    await collectLongRange(db, b, T0, get);
+    const r = await peekLongRange(db, b, "VPCK70");
+    expect(r.found).toBe(true);
+    expect(r.head).toContain("２週間気温予報");
+    expect(r.items).toEqual(["<Item><Area><Name>高知</Name><Code>47893</Code></Area><Kind>最高</Kind></Item>"]);
+    expect((await peekLongRange(db, b, "VPXX99")).found).toBe(false);
   });
 });
