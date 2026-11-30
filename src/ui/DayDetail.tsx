@@ -15,13 +15,12 @@
 import { dayFigure, dayHighLow, isJmaForecastDay, jmaValue, OM_BIAS_NOTE, rangeSource, SOURCE_TEXT, sourceTag, valueSource } from "../sourceTag";
 import { JmaForecastLink, OpenMeteoCredit } from "./SourceCredit";
 import { SECTORS, windSummary } from "../../shared/windDirection";
-import { nowValues, summaryLines } from "../daySummaryLines";
+import { nowValues } from "../daySummaryLines";
 import type { WeatherRow } from "../../shared/types";
-import type { FeelSettings } from "../../shared/feel";
 import { Fragment, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { markFirstView } from "../startupTiming";
 import { clockOf, dayEdges } from "../../shared/dayParts";
-import { hoursOf, SUN_DAY, sunDaytime } from "../../shared/timeBands";
+import { hoursOf, SUN_DAY } from "../../shared/timeBands";
 import { hoursWeather } from "../../shared/dayWeather";
 import { provisionalNote } from "../../shared/provisionalNote";
 import { levelOf } from "../../shared/feel";
@@ -55,8 +54,7 @@ import { headlineChange, shownChanges } from "../../shared/forecastChanges";
 import { ForecastHistory as HistoryModel } from "../../shared/forecastHistoryModel";
 import { TodaySplit } from "./TodaySplit";
 import { AirQualityCard } from "./AirQualityCard";
-import { airInRange, useAir } from "../data/air";
-import { airGistText } from "../airSummary";
+import { useSummaryLines } from "./useSummaryLines";
 
 interface Props {
   store: WeatherStore | null;
@@ -231,37 +229,9 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const nextRow = next?.state === "ready" ? next.row : null;
   const nextLow = dayHighLow(nextRow).min;
   const nextMin = nextLow == null ? null : dayFigure(nextRow, "min", nextLow);
-  const feelSettings = useContext(FeelContext);
-  const sunTimes = useMemo(() => shownSun(date, station), [date, station]);
   const latest = date === today ? (store?.getLatest(station) ?? null) : null;
-  // 空気（11/25）：まとめの空気の行に PM2.5 の日平均と黄砂の最大（CAMS）。持っていない日は行を出さない。読み込み中・
-  // 取れなかった・無いは、そう言う（無いことを「少ない」とは言わない）。空気の画面は AirQualityCard が読む。
-  const air = useAir(station, date, group === "summary");
-  const airText = !airInRange(date, today) || air.unsupported ? null : air.r ? (airGistText(air.r) ?? "PM2.5・黄砂のデータはありません") : air.failed ? "PM2.5・黄砂を取れませんでした" : "PM2.5・黄砂は読み込み中…";
-  const lines = summaryLines({
-    air: airText,
-    row,
-    hours: rows,
-    feelWord: dayFeelWord(rows, station, feelSettings),
-    nextMin: saysNextMorning ? null : nextMin,
-    sun: { rise: shownClock(sunTimes.rise), set: shownClock(sunTimes.set) },
-    daytime: sunDaytime(date, station),
-    past: date < today,
-    today: date === today,
-    hourNow: date === today ? new Date(Date.now() + 9 * 3_600_000).getUTCHours() : undefined,
-    // 今日は「このあと」の予報の様子（観測だけ先に届いても、予報を待っているなら読み込み中）。
-    hoursState:
-      date === today && store
-        ? store.forecastState(station)
-        : hours?.state === "ready"
-          ? "ready"
-          : hours?.state === "error"
-            ? "error"
-            : store?.hoursComing(station, date)
-              ? "loading"
-              : "none",
-    now: latest ? { temp: typeof latest.temp === "number" ? latest.temp : null, rain: typeof latest.rain === "number" ? latest.rain : null, at: typeof latest.observedAt === "string" ? latest.observedAt : null } : null,
-  });
+  // まとめの6行（src/ui/useSummaryLines.ts、その日の要約と同じ行）。
+  const lines = useSummaryLines(store, station, date, today, { saysNextMorning, air: group === "summary" });
   // 予報の変化のいちばん大事な1つ（まとめの見出しの下、2026-11-24 見本の①）。押すと根拠と記録の「この日の予報の変化」へ。
   const history = useForecastHistory(station, date, group === "summary");
   const headline = useMemo(() => {
@@ -295,7 +265,29 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           {date === today && <RadarAlert station={station} onOpen={() => setRainOpen(true)} />}
           <div className="dd-hero">
             <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} /> : <span className="skeleton icon" />}</span>
-            {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly /> : <p className="dd-say">…</p>}
+            {/* 見出しの文を押すと、その日の要約（12/1 渡辺さん「その日の要約ボタンではなく、二行の見出しをタップで」）。 */}
+            {row && openSummary != null ? (
+              <div
+                className="dd-say-open"
+                role="button"
+                tabIndex={0}
+                aria-label={`その日の要約${typhoon ? "・台風" : ""}を開く`}
+                onClick={() => openSummary({ date, other: null })}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    openSummary({ date, other: null });
+                  }
+                }}
+              >
+                <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly />
+                <Glyph name="next" />
+              </div>
+            ) : row ? (
+              <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly />
+            ) : (
+              <p className="dd-say">…</p>
+            )}
             <span className="dd-kind">
               {kindLabel(store, station, date)}
               {conf && <Conf value={conf} />}
@@ -390,13 +382,6 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             ))}
           </div>
           {rainOpen && <RainNowBoard station={station} onClose={() => setRainOpen(false)} />}
-            <div className="dd-links">
-              {openSummary != null && (
-                <Chip size="sm" onClick={() => openSummary({ date, other: null })}>
-                  その日の要約{typhoon ? "・台風" : ""}
-                </Chip>
-              )}
-            </div>
           </>
         ) : (
           <div className="dd-sec dd-issue">
@@ -476,14 +461,6 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
       )}
     </section>
   );
-}
-
-/** 日中の肌感の言葉（表の肌感・肌感の1行と同じ、chartMetrics の気温の feel）。 */
-function dayFeelWord(rows: WeatherRow[] | null, station: string, feel: FeelSettings): string | null {
-  const temp = METRICS.find((m) => m.id === "temp")!;
-  const s = temp.series.find((x) => x.key === "feel");
-  const v = s && rows?.length ? s.value(null, rows, feel, station) : null;
-  return v == null ? null : levelName(levelOf(v, feel), feel.scale);
 }
 
 function NowCard({ latest, group }: { latest: WeatherRow; group: string }) {

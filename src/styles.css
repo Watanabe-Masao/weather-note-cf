@@ -3718,7 +3718,8 @@ svg.scrub {
 .predict-card,
 .sun-card,
 .ds-wind,
-.ds-hours {
+.ds-hours,
+.d1-cmp {
   border-radius: var(--radius-md);
   background: var(--surface-inset);
   box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset;
@@ -6351,3 +6352,35 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* 警報・注意報の電文の一覧（管理者、#412、11/30）：1通1行、等幅でなく本文の字で。 */
 .ad-warn-list { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: var(--size-sm); color: var(--ink-secondary); }
 .ad-warn-list li { padding: var(--space-1) 0; }
+
+/* 1日のまとめの見出し（12/1 渡辺さん）：見出しの文そのものを押すと、その日の要約。右に › で押せることを示す。 */
+.dd-say-open { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: var(--tap-min); border-radius: var(--radius-md); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dd-say-open:active { background: var(--surface-inset); }
+.dd-say-open > svg { color: var(--ink-tertiary); }
+
+/* 1日の要約（DayOne、12/1 渡辺さん。見本は参考、形はデザインシステム 4.12c）：面はカードの規則（浮いた面 .ds-lead・沈んだ面 .d1-cmp）。 */
+.d1-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-6); align-items: center; }
+.d1-wx { display: grid; justify-items: start; gap: var(--space-2); }
+.d1-wx svg { width: 44px; height: 44px; }
+.d1-temps { display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
+.d1-temps > div { display: grid; gap: var(--space-1); padding-left: var(--space-5); border-left: var(--stroke-hair) solid var(--line-soft); }
+.d1-temps dt { font-size: var(--size-sm); color: var(--ink-secondary); }
+.d1-temps dd { margin: 0; font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-xl); line-height: 1.1; white-space: nowrap; }
+.d1-temps dd small { font-size: var(--size-sm); margin-left: var(--space-1); }
+.d1-items { display: grid; margin: 0; }
+.d1-items div { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: var(--space-4); padding: var(--space-2) 0; }
+.d1-items dt { font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.6; }
+.d1-items dd { margin: 0; font-size: var(--size-sm); line-height: 1.6; color: var(--ink-primary); }
+.d1-pick { display: inline-flex; gap: var(--space-2); }
+.d1-cmp { display: grid; gap: var(--space-3); }
+.d1-cmp-lead { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.d1-cmp-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.d1-cmp-cell { display: grid; gap: var(--space-1); align-content: start; min-width: 0; }
+.d1-cmp-cell small { font-size: var(--size-xs); color: var(--ink-secondary); }
+.d1-cmp-cell b, .d1-cmp-foot b { font-family: var(--font-numeric); font-size: var(--size-lg); color: var(--ink-primary); white-space: nowrap; }
+.d1-cmp-cell b.tone-hot, .d1-cmp-foot b.tone-hot { color: var(--data-hot); }
+.d1-cmp-cell b.tone-cold, .d1-cmp-foot b.tone-cold { color: var(--data-cold); }
+.d1-cmp-cell span { font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.4; }
+.d1-cmp-foot { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); margin: 0; padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-xs); color: var(--ink-secondary); }
+.d1-cmp-foot b { font-size: var(--size-base); }
+.d1-rain-note { font-size: var(--size-sm); color: var(--data-rain); }

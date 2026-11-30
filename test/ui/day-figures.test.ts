@@ -94,7 +94,9 @@ describe("4. 日の値を出す画面は、みな同じ関数を通る", () => {
   const USERS: Record<string, RegExp[]> = {
     "CompareBoard.tsx": [/dayText\(/],
     // 1日の画面は日の数字を出さない（表だけ、2026-11-24）。今日の「このあと」と明日の朝の最低だけ、同じ関数から。
-    "DayDetail.tsx": [/dayHighLow\(row\)/, /dayFigure\(nextRow, "min"/],
+    "DayDetail.tsx": [/dayHighLow\(row\)/],
+    // 明日の朝の最低は、まとめの6行の組み立て（その日の要約と共用、12/1）で同じ関数から。
+    "useSummaryLines.ts": [/dayFigure\(nextRow, "min"/],
     "CompareSummary.tsx": [/dayFigure\(/],
     "DaySummaryCard.tsx": [/dayText\(/],
     "TodaySplit.tsx": [/withDay\(raw, day\)/],

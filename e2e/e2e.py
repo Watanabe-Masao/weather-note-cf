@@ -1695,7 +1695,7 @@ with sync_playwright() as p:
         # 開いて閉じたら、開く前の位置に戻る（2026-11-18 渡辺さん「戻るときは戻る前の位置が基本」）：1日モードの下の方から開く物。
         back = []
         pg.locator(".item-bar [data-items='summary']").click(); calm()
-        for name, opener in (("その日の要約", lambda: pg.locator(".dd-links .chip", has_text="その日の要約").first), ("肌感マップ", lambda: pg.locator(".dd-feel-line").first)):
+        for name, opener in (("その日の要約", lambda: pg.locator(".dd-say-open").first), ("肌感マップ", lambda: pg.locator(".dd-feel-line").first)):
             if name == "肌感マップ": group("temp"); calm()
             el = opener()
             if not el.count(): continue
@@ -1703,6 +1703,8 @@ with sync_playwright() as p:
             el.evaluate("e => e.scrollIntoView({ block: 'center' })"); calm()
             y0 = pg.evaluate("scrollY")
             el.click(); calm()
+            if name == "その日の要約" and os.environ.get("WN_D1"):
+                pg.wait_for_timeout(600); pg.locator(".day-summary-sheet").first.screenshot(path=os.environ["WN_D1"])
             pg.keyboard.press("Escape"); calm()
             back.append((name, y0, pg.evaluate("scrollY")))
         check("SD4k 1日モードから開いた物を閉じると、開く前の位置に戻る", back and all(abs(a - b) < 4 for _, a, b in back), back)

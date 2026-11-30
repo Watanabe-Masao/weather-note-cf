@@ -34,7 +34,8 @@ function runs(points: Point[]): Point[][] {
   return out;
 }
 
-export function MiniDayChart({ rows, otherRows, label }: { rows: WeatherRow[] | null; otherRows: WeatherRow[] | null; label: string }) {
+/** units：目盛りに単位を添える（左上に ℃、時刻に「時」。1日の要約、12/1）。 */
+export function MiniDayChart({ rows, otherRows, label, units = false }: { rows: WeatherRow[] | null; otherRows: WeatherRow[] | null; label: string; units?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const w = useDrawnWidth(ref, [], 320);
   const temp = series(rows, "temp");
@@ -45,11 +46,12 @@ export function MiniDayChart({ rows, otherRows, label }: { rows: WeatherRow[] | 
   if (!values.length) return <div ref={ref} className="mini-day" />;
   const nice = niceTicks(Math.min(...values), Math.max(...values), 3);
   const plotW = w - PAD.left - PAD.right;
-  const plotH = H - PAD.top - PAD.bottom;
+  const top = units ? 18 : PAD.top;
+  const plotH = H - top - PAD.bottom;
   // Hour n is the value at n o'clock (JMA): its point at n on the 0–24 axis.
   const xOf = (h: number) => PAD.left + (h / 24) * plotW;
-  const yOf = (v: number) => PAD.top + ((nice.hi - v) / (nice.hi - nice.lo)) * plotH;
-  const foot = PAD.top + plotH;
+  const yOf = (v: number) => top + ((nice.hi - v) / (nice.hi - nice.lo)) * plotH;
+  const foot = top + plotH;
   const rainH = (mm: number) => Math.min(1, mm / RAIN_TOP) * plotH * RAIN_STRIP;
   const step = plotW / 24;
   const line = (points: Point[], day: "target" | "compare") => {
@@ -91,11 +93,16 @@ export function MiniDayChart({ rows, otherRows, label }: { rows: WeatherRow[] | 
             p.v != null && p.v > 0 ? <path key={`rain-${day}-${p.n}`} d={barPath(xOf(p.n - 1) + step * dx, foot - rainH(p.v), step * 0.42, rainH(p.v))} {...barLook(day, DATA.rain)} /> : null,
           ),
         )}
+        {units && (
+          <text x={PAD.left - 4} y={10} className="chart-tick" textAnchor="end">
+            ℃
+          </text>
+        )}
         {line(tempB, "compare")}
         {line(temp, "target")}
         {HOURS.map((h) => (
           <text key={h} x={xOf(h)} y={H - 3} className="chart-tick" textAnchor={h === 0 ? "start" : h === 24 ? "end" : "middle"}>
-            {h}
+            {units ? `${h}時` : h}
           </text>
         ))}
       </svg>
