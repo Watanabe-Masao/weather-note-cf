@@ -1,0 +1,33 @@
+name: research-wpe-prep
+
+# 調査 R5b（PR #601）：気象庁 bosai のアメダスの地点の JSON（高知 74182、2026-11-24 の _09 と _12）を2つだけ取り、
+# research/wpe-prep/ に原本のまま commit する。手動で動かすだけ（schedule なし）。秘密の鍵は使わない。
+# ログには大きさと時刻の数だけを出す。使い終わったら、このファイルを消す。出典：気象庁ホームページ（アメダス）。
+on:
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/wpe-prep
+      - run: |
+          set -eu
+          for h in 09 12; do
+            f="research/wpe-prep/amedas_74182_20261124_${h}.json"
+            code=$(curl -sS -o "$f" -w '%{http_code}' -A 'weather-note-cf research (PR 601)' "https://www.jma.go.jp/bosai/amedas/data/point/74182/20261124_${h}.json")
+            echo "${h}: HTTP ${code}, $(wc -c < "$f") bytes, $(python3 -c "import json,sys;print(len(json.load(open(sys.argv[1]))))" "$f" 2>/dev/null || echo '?') times"
+            [ "$code" = 200 ] || rm -f "$f"
+          done
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/wpe-prep/amedas_74182_20261124_*.json || true
+          git diff --cached --quiet && { echo "保存するものなし"; exit 0; }
+          git commit -q -m "R5b：アメダス 74182 の 2026-11-24 _09・_12 の JSON（気象庁 bosai、原本のまま）"
+          git push -q origin HEAD:research/wpe-prep
