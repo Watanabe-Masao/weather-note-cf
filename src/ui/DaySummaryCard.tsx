@@ -20,6 +20,7 @@ import { dateLabel, formatValue, monthDay, num, shortDay, signedDiff } from "../
 import { DATA } from "../design/tokens";
 import { Badge, BarSample, confidenceOfRow, GraphReadout, type Kind, LineSample, Num, type ReadoutRow, SectionHead } from "./kit";
 import { MiniDayChart } from "./MiniDayChart";
+import { DayGlance } from "./DayGlance";
 import { PartsWeather } from "./PartsWeather";
 import { useEffect, useState } from "react";
 import { ModalSheet } from "./ModalSheet";
@@ -89,10 +90,24 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   const hoursA = ready(date);
   const hoursB = ready(other);
 
+  // 台風の詳細へ（#220）：1日・比較のどちらの形でも同じ1つ。
+  const tyButton = typhoon && (
+    <button className="ds-typhoon" onClick={() => setTyOpen(true)}>
+      <span>
+        台風{typhoon.number}号の情報
+        <small>進路・{typhoon.area === "warning" ? "今の発表" : "当時の予報"}・地図</small>
+      </span>
+      <span aria-hidden className="ds-typhoon-go">›</span>
+    </button>
+  );
+
   return (
     <ModalSheet title={`${dateLabel(date)}の天気`} label={`${dateLabel(date)}の要約`} onClose={onClose} size="fit" className="day-summary-sheet">
+      {/* 1日（比べる日が無い）：大きな最高・最低、要約の文、気温の順位、最高気温の比較、空模様、時間ごと、その日の詳細（12/1 渡辺さんの見本）。 */}
+      {/* 1日（比べる日が無い）：1日の画面の「ひと目」と同じ（DayGlance、12/1）。 */}
+      {!other && <DayGlance store={store} station={station} date={date} kind={kind} extra={tyButton} />}
       {/* まとめ（浮いた面）: the day's picture, weather and status, and the numbers in words. */}
-      {a && (
+      {other && a && (
         <div className="ds-lead">
           <div className="ds-head">
             <DayWeatherIcon row={a} station={station} size={30} />
@@ -108,29 +123,19 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
             </p>
           )}
           {estimated && <p className="ds-note">天気の「推定」は、日照と降水から決めたもの（気象庁の天気概況がまだ無い日）。</p>}
-          {typhoon && (
-            <button className="ds-typhoon" onClick={() => setTyOpen(true)}>
-              <span>
-                台風{typhoon.number}号の情報
-                <small>進路・{typhoon.area === "warning" ? "今の発表" : "当時の予報"}・地図</small>
-              </span>
-              <span aria-hidden className="ds-typhoon-go">›</span>
-            </button>
-          )}
+          {tyButton}
         </div>
       )}
       {/* 数字を読む所（沈んだ面）: the same readout as every graph. */}
-      <GraphReadout
+      {other && <GraphReadout
         title={storm ? <StormTitle level={storm} /> : "その日の値"}
         unit=""
         dates={{ a: monthDay(date), b: otherName ?? undefined }}
-        // 比べる日が無いとき（1日モード）は、比較・差の列を出さない（11/30 渡辺さんの実機確認：1日なのに比較の画面と同じ形で「—」が並んでいた）。
-        single={!other}
         rows={rows}
         footer={<PartsWeather store={store} station={station} date={date} partner={other} />}
-      />
+      />}
       {/* 時間ごと: the day's temperature beside its comparison day's, and its rain, at a glance. */}
-      {(hoursA || hoursB) && (
+      {other && (hoursA || hoursB) && (
         <>
           <SectionHead title="時間ごと" />
           <div className="ds-hours">

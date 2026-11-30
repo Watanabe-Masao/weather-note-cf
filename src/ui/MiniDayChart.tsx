@@ -34,7 +34,27 @@ function runs(points: Point[]): Point[][] {
   return out;
 }
 
-export function MiniDayChart({ rows, otherRows, label }: { rows: WeatherRow[] | null; otherRows: WeatherRow[] | null; label: string }) {
+/**
+ * 1日の画面（ひと目、12/1）で足すもの：units 目盛りに単位（左上に ℃、時刻に「時」）／night 日の出・日の入り（時、小数）の外を淡く／
+ * extremes その日の時間ごとの最高・最低の点と、その時刻と値（日の最高・最低ではなく、時間の値。日の値はまとめにある）／height 高さ。
+ */
+export function MiniDayChart({
+  rows,
+  otherRows,
+  label,
+  units = false,
+  night,
+  extremes = false,
+  height = H,
+}: {
+  rows: WeatherRow[] | null;
+  otherRows: WeatherRow[] | null;
+  label: string;
+  units?: boolean;
+  night?: { rise: number; set: number } | null;
+  extremes?: boolean;
+  height?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const w = useDrawnWidth(ref, [], 320);
   const temp = series(rows, "temp");
@@ -45,11 +65,12 @@ export function MiniDayChart({ rows, otherRows, label }: { rows: WeatherRow[] | 
   if (!values.length) return <div ref={ref} className="mini-day" />;
   const nice = niceTicks(Math.min(...values), Math.max(...values), 3);
   const plotW = w - PAD.left - PAD.right;
-  const plotH = H - PAD.top - PAD.bottom;
+  const top = units ? 18 : PAD.top;
+  const plotH = height - top - PAD.bottom;
   // Hour n is the value at n o'clock (JMA): its point at n on the 0–24 axis.
   const xOf = (h: number) => PAD.left + (h / 24) * plotW;
-  const yOf = (v: number) => PAD.top + ((nice.hi - v) / (nice.hi - nice.lo)) * plotH;
-  const foot = PAD.top + plotH;
+  const yOf = (v: number) => top + ((nice.hi - v) / (nice.hi - nice.lo)) * plotH;
+  const foot = top + plotH;
   const rainH = (mm: number) => Math.min(1, mm / RAIN_TOP) * plotH * RAIN_STRIP;
   const step = plotW / 24;
   const line = (points: Point[], day: "target" | "compare") => {
@@ -70,7 +91,9 @@ export function MiniDayChart({ rows, otherRows, label }: { rows: WeatherRow[] | 
   };
   return (
     <div ref={ref} className="mini-day">
-      <svg width={w} height={H} role="img" aria-label={label}>
+      <svg width={w} height={height} role="img" aria-label={label}>
+        {night && night.rise > 0 && <rect x={xOf(0)} y={top} width={xOf(night.rise) - xOf(0)} height={plotH} className="chart-night" />}
+        {night && night.set < 24 && <rect x={xOf(night.set)} y={top} width={xOf(24) - xOf(night.set)} height={plotH} className="chart-night" />}
         {nice.ticks
           .filter((t) => t >= nice.lo && t <= nice.hi)
           .map((t) => (
@@ -91,11 +114,34 @@ export function MiniDayChart({ rows, otherRows, label }: { rows: WeatherRow[] | 
             p.v != null && p.v > 0 ? <path key={`rain-${day}-${p.n}`} d={barPath(xOf(p.n - 1) + step * dx, foot - rainH(p.v), step * 0.42, rainH(p.v))} {...barLook(day, DATA.rain)} /> : null,
           ),
         )}
+        {units && (
+          <text x={PAD.left - 4} y={10} className="chart-tick" textAnchor="end">
+            ℃
+          </text>
+        )}
         {line(tempB, "compare")}
         {line(temp, "target")}
+        {extremes &&
+          (() => {
+            const got = temp.filter((p): p is { n: number; v: number } => p.v != null);
+            if (got.length < 2) return null;
+            const hi = got.reduce((a, p) => (p.v > a.v ? p : a));
+            const lo = got.reduce((a, p) => (p.v < a.v ? p : a));
+            return [
+              { p: hi, color: DATA.hot, dy: -7 },
+              { p: lo, color: DATA.cold, dy: 14 },
+            ].map(({ p, color, dy }) => (
+              <g key={`x-${p.n}-${dy}`}>
+                <circle cx={xOf(p.n)} cy={yOf(p.v)} r={3.5} fill={color} />
+                <text x={xOf(p.n)} y={yOf(p.v) + dy} className="chart-tick" textAnchor={p.n < 3 ? "start" : p.n > 21 ? "end" : "middle"} style={{ fill: color }}>
+                  {p.n}時 {p.v.toFixed(1)}
+                </text>
+              </g>
+            ));
+          })()}
         {HOURS.map((h) => (
-          <text key={h} x={xOf(h)} y={H - 3} className="chart-tick" textAnchor={h === 0 ? "start" : h === 24 ? "end" : "middle"}>
-            {h}
+          <text key={h} x={xOf(h)} y={height - 3} className="chart-tick" textAnchor={h === 0 ? "start" : h === 24 ? "end" : "middle"}>
+            {units ? `${h}時` : h}
           </text>
         ))}
       </svg>

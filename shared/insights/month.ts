@@ -1,6 +1,7 @@
 // 1日の候補：前後1か月の中での位置（順位・変化の大きさ）と、流れ（1週間あたりの傾きと、その線からのずれ）。
 import { addDays } from "../dates";
 import { P } from "./params";
+import type { WeatherRow } from "../types";
 import type { DayInput, Insight } from "./types";
 import { cap, diff, f1, n, ord, shown, signed } from "./words";
 
@@ -68,10 +69,8 @@ export function dayMonth(x: DayInput): Insight[] {
     }
   }
   // 流れ：前の30日の最高に直線を当てる。1週間あたりの傾きと、その線からのずれ。
-  const line = fitLine(before.map((r) => n(r.max)!));
-  const perWeek = +(line.slope * 7).toFixed(1);
-  const off = +(max - line.next).toFixed(1);
-  if (Math.abs(perWeek) >= P.month.slope && line.r2 >= P.month.r2) {
+  const { line, perWeek, off, clear } = trendOf(before, max);
+  if (clear) {
     const pos = Math.abs(off) < P.month.off ? `${here}はその流れに沿った気温` : `${here}はその流れより${f1(Math.abs(off))}℃${off > 0 ? "高い" : "低い"}`;
     out.push({
       kind: "day.trend", section: "month", score: P.month.w * cap(Math.max(1, Math.abs(off) / P.month.off)), facts: { perWeek: Math.abs(perWeek), off: Math.abs(off) },
@@ -88,18 +87,33 @@ export function dayMonth(x: DayInput): Insight[] {
     out.push({ kind: "day.trend", section: "month", score: 0.6, facts: { mean: +line.mean.toFixed(1) }, text: `この1か月、最高気温にはっきりした上がり下がりの流れはない。平均は${f1(line.mean)}℃。`, rows: [{ k: "最高気温の流れ", v: "はっきりしない", d: `平均${f1(line.mean)}℃` }] });
   }
   // この先：先の7日の最高の平均を、直前の7日と比べる（今日と先の日だけ）。
-  const a7 = after.slice(0, 7);
-  const b7 = before.slice(-7);
-  if (x.date >= x.today && a7.length >= 5 && b7.length >= 5) {
-    const ma = a7.reduce((s, r) => s + n(r.max)!, 0) / a7.length;
-    const mb = b7.reduce((s, r) => s + n(r.max)!, 0) / b7.length;
-    const d = +(ma - mb).toFixed(1);
+  const ah = aheadOf(x.date, x.today, before, after);
+  if (ah) {
+    const { ma, d, days } = ah;
     out.push({
-      kind: "day.trendAhead", section: "ahead", score: P.month.w * cap(Math.max(0.6, Math.abs(d) / 3)), facts: { meanAhead: +ma.toFixed(1), d: Math.abs(d), days: a7.length },
+      kind: "day.trendAhead", section: "ahead", score: P.month.w * cap(Math.max(0.6, Math.abs(d) / 3)), facts: { meanAhead: +ma.toFixed(1), d: Math.abs(d), days },
       // 1文に判断は1つ：平均の値そのもの（20.8℃）は短い形（気温の面）に。文は、直前の7日との差だけを言う。
-      text: `この先${a7.length}日の最高気温は、直前の7日${Math.abs(d) < 1 ? "と平均でほぼ同じ" : `より平均で${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}見込み。`,
-      rows: [{ k: `この先${a7.length}日の平均`, v: `${f1(ma)}℃`, d: `直前の7日${Math.abs(d) < 1 ? "とほぼ同じ" : `より ${signed(d)}`}`, fc: true }],
+      text: `この先${days}日の最高気温は、直前の7日${Math.abs(d) < 1 ? "と平均でほぼ同じ" : `より平均で${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}見込み。`,
+      rows: [{ k: `この先${days}日の平均`, v: `${f1(ma)}℃`, d: `直前の7日${Math.abs(d) < 1 ? "とほぼ同じ" : `より ${signed(d)}`}`, fc: true }],
     });
   }
   return out;
+}
+
+/** 前の30日の最高（key で最低も）の流れ（1週間あたりの傾き）と、その日の線からのずれ。はっきりした流れか（params.ts の境目）も。 */
+export function trendOf(before: WeatherRow[], max: number, key: "max" | "min" | "temp" = "max") {
+  const line = fitLine(before.map((r) => n(r[key])!));
+  const perWeek = +(line.slope * 7).toFixed(1);
+  const off = +(max - line.next).toFixed(1);
+  return { line, perWeek, off, clear: Math.abs(perWeek) >= P.month.slope && line.r2 >= P.month.r2 };
+}
+
+/** この先7日の最高（key で最低も）の平均と、直前の7日の平均の差（今日と先の日だけ。5日以上そろったとき）。 */
+export function aheadOf(date: string, today: string, before: WeatherRow[], after: WeatherRow[], key: "max" | "min" | "temp" = "max") {
+  const a7 = after.slice(0, 7);
+  const b7 = before.slice(-7);
+  if (!(date >= today && a7.length >= 5 && b7.length >= 5)) return null;
+  const ma = a7.reduce((s, r) => s + n(r[key])!, 0) / a7.length;
+  const mb = b7.reduce((s, r) => s + n(r[key])!, 0) / b7.length;
+  return { ma, d: +(ma - mb).toFixed(1), days: a7.length };
 }

@@ -562,6 +562,15 @@ with sync_playwright() as p:
             pg.wait_for_timeout(20)
         if os.environ.get("WN_CALM"): print("CALM", t, sys._getframe(1).f_lineno)
         return t
+    # 1日のまとめの文字のまとめ（今までの概要）は、ひと目のいちばん上を押すとシートで開く（12/1）。
+    def text_open():
+        if pg.locator(".day-text-sheet").count() == 0 and pg.locator(".dg-lead").count():
+            pg.locator(".dg-lead").first.click(); calm()
+            settle(lambda: pg.locator(".day-text-sheet .dd-sum-row").count() > 0, 5)
+    def text_close():
+        if pg.locator(".day-text-sheet").count():
+            pg.keyboard.press("Escape"); calm()
+            settle(lambda: pg.locator(".day-text-sheet").count() == 0, 5)
     def calm_diagnose():
         """Which part of the page has stopped, in one line: its timers, its drawing (rAF), or neither (the page still answers)."""
         st = pg.evaluate("""() => { const s = window.__calmState || {}; const now = performance.now();
@@ -1509,6 +1518,10 @@ with sync_playwright() as p:
         check("SD1 1日：比較の表と下のシートが消え、1日の画面が出る", pg.locator(".side-compare").count() == 0 and pg.locator(".day-detail").count() == 1 and pg.locator("aside.sheet").count() == 0)
         # 1日を開いたときはいつも「まとめ」から（2026-11-24 渡辺さん）：見出し（天気・一言・出どころ）と、仲間ごとに1行。
         # 数字は上の表だけ（見出しに最高・最低なし、項目の札なし）。行を押すとその仲間の画面。
+        settle(lambda: pg.locator(".dg-lead").count() == 1, 10)
+        glance = pg.locator(".day-detail .dg-tile").count() >= 5 and pg.locator(".day-detail .dg-cmp").count() == 1 and pg.locator(".side-target .cell-value").count() == 0
+        check("SD1d 1日のまとめはひと目（絵）：表は日付だけ（値の行なし）、気温の比べ・項目の絵。いちばん上を押すと文字のまとめ（12/1）", glance)
+        text_open()
         settle(lambda: pg.locator(".dd-hero .dd-kind").count() == 1 and pg.locator(".dd-sum-row").count() == 6, 10)
         if shots: pg.locator(".day-detail").screenshot(path=f"{shots}-day-summary.png")
         check("SD1c 1日はまとめから：帯の先頭の「まとめ」が選ばれ、6行（雨・気温・風・空・光・湿度・気圧・黄砂・PM2.5・視程：雨を先に、11/30。欄の名前は #569 で具体的に）、グラフは無い",
@@ -1552,11 +1565,13 @@ with sync_playwright() as p:
         pg.locator(".item-bar [data-items='summary']").click(); calm()
         # まとめの2つの面（11/29 渡辺さん「まとめ → 概要 → 発表と実績」）：概要から。発表と実績は畳まずに出る。
         tabs = pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]")
-        closed = tabs.count() == 2 and tabs.nth(0).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .fh").count() == 0 and pg.locator(".day-detail .dd-hero").count() == 1
-        head0 = pg.locator(".day-detail .dd-change").count() == 1  # 予報の変化のいちばん大事な1つは、概要に
+        closed = tabs.count() == 2 and tabs.nth(0).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .fh").count() == 0 and pg.locator(".day-detail .dg-lead").count() == 1
+        text_open()
+        head0 = pg.locator(".dd-change").count() == 1  # 予報の変化のいちばん大事な1つは、文字のまとめに
+        text_close()
         tabs.nth(1).click(); calm()
         check("SD4n まとめは「概要」から。「発表と実績」を押すと、発表ごとの移り変わりが畳まずに出る（概要の見出しは引っ込む）",
-              closed and [t.strip() for t in tabs.all_inner_texts()] == ["概要", "発表と実績"] and tabs.nth(1).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .dd-hero").count() == 0)
+              closed and [t.strip() for t in tabs.all_inner_texts()] == ["概要", "発表と実績"] and tabs.nth(1).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .dg-lead").count() == 0)
         # この日の予報の変化（2026-11-24）：予報の移り変わりのいちばん上に、変化を新しい順に3つまで（無ければ「大きく変わっていません」）。
         settle(lambda: pg.locator(".fc-changes").count() == 1, 10)
         fc = pg.evaluate("""() => ({ rows: [...document.querySelectorAll('.fc-changes .fc-change')].map(e => e.innerText.replace(/\\s+/g, ' ')), none: !!document.querySelector('.fc-changes-none'), head: !!document.querySelector('.dd-change') })""")
@@ -1674,10 +1689,11 @@ with sync_playwright() as p:
               "前日 14時までの最新" in pt["say"] and "11時の発表" in pt["say"] and pt["point"] == ["11時"] and pt["after"] >= 1 and "11時" in pt["split"]
               and pg.locator(".fh-drow.point, .fh-drow.after").count() == 0, str(pt)[:200])
         # まとめの見出しの下の1行を押すと、その発表を選んで開く（2026-11-24）。
+        if pg.locator(".dg-lead").count(): text_open()
         if pg.locator(".dd-change").count():
-            want = pg.locator(".fc-changes .fc-change").first.inner_text()
-            pg.evaluate("window.scrollTo(0, 0)"); pg.locator(".dd-change").click(); calm()
+            want = pg.locator(".fc-changes .fc-change").first.inner_text() if pg.locator(".fc-changes .fc-change").count() else ""
             hour = re.search(r"(\d+)時の発表", pg.locator(".dd-change").inner_text())
+            pg.evaluate("window.scrollTo(0, 0)"); pg.locator(".dd-change").click(); calm()
             check("SD4t まとめの変化の1行を押すと、その発表が選ばれる（上の枠がその発表）", bool(hour) and f"{hour.group(1)}時" in txt(".fh-split"), (want[:40], txt(".fh-split")[:40]))
         rotate_ok("SD4r", "1日モード")
         # 仲間の中で項目を切り替えても、グラフの読み取りの枠は動かない（2026-11-18 渡辺さん「切り替えで画面がぶれるのが嫌い」）。
@@ -1695,7 +1711,7 @@ with sync_playwright() as p:
         # 開いて閉じたら、開く前の位置に戻る（2026-11-18 渡辺さん「戻るときは戻る前の位置が基本」）：1日モードの下の方から開く物。
         back = []
         pg.locator(".item-bar [data-items='summary']").click(); calm()
-        for name, opener in (("その日の要約", lambda: pg.locator(".dd-links .chip", has_text="その日の要約").first), ("肌感マップ", lambda: pg.locator(".dd-feel-line").first)):
+        for name, opener in (("文字のまとめ", lambda: pg.locator(".dg-lead").first), ("肌感マップ", lambda: pg.locator(".dd-feel-line").first)):
             if name == "肌感マップ": group("temp"); calm()
             el = opener()
             if not el.count(): continue
@@ -1703,6 +1719,13 @@ with sync_playwright() as p:
             el.evaluate("e => e.scrollIntoView({ block: 'center' })"); calm()
             y0 = pg.evaluate("scrollY")
             el.click(); calm()
+            if name == "文字のまとめ" and os.environ.get("WN_D1"):
+                vp = pg.viewport_size; pg.keyboard.press("Escape"); calm()
+                pg.set_viewport_size({"width": vp["width"], "height": 2600}); pg.evaluate("scrollTo(0, 0)"); pg.wait_for_timeout(800)
+                pg.screenshot(path=os.environ["WN_D1"], full_page=True)
+                el.click(); pg.wait_for_timeout(800)
+                pg.locator(".day-text-sheet").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-text.png"))
+                pg.set_viewport_size(vp); calm()
             pg.keyboard.press("Escape"); calm()
             back.append((name, y0, pg.evaluate("scrollY")))
         check("SD4k 1日モードから開いた物を閉じると、開く前の位置に戻る", back and all(abs(a - b) < 4 for _, a, b in back), back)
@@ -1777,12 +1800,15 @@ with sync_playwright() as p:
         # 暫定の説明 (2026-11-18)：昨日（暫定）にすると、出どころ・待っているもの・確定の見込みが出る。予報の今日には出ない。
         # 出どころは ⓘ で開く（2026-11-18）：予報の日は ⓘ だけ、開くと出どころ（信頼度の意味まで）。暫定の説明は出ない。
         pg.locator(".item-bar [data-items='summary']").click(); calm()
+        text_open()
         closed0 = pg.locator(".dd-prov").count() == 0 and pg.locator(".dd-kind .info-btn").count() == 1
         pg.locator(".dd-kind .info-btn").click(); calm()
         src = pg.locator(".dd-prov").inner_text() if pg.locator(".dd-prov").count() else ""
         pg.locator(".dd-kind .info-btn").click(); calm()
         check("SD7a 予報の日：ⓘ で出どころが項目ごとに開き（気象庁のどの発表か・そのほか Open-Meteo）、暫定の説明は出ない、「根拠と記録」に出どころの行は無い", closed0 and "府県天気予報" in src and "Open-Meteo" in src and "最高・最低" in src and "暫定" not in src and pg.locator(".dd-basis", has_text="出どころ").count() == 0, src[:80])
+        text_close()
         pg.locator("button[aria-label$='1日前へ']").first.click(); calm()
+        text_open()
         settle(lambda: pg.locator(".dd-kind .info-btn").count() == 1, 5)
         check("SD7d 暫定の日：ふだんは「暫定 ⓘ」だけ（説明は閉じている）", pg.locator(".dd-kind .info-btn").count() == 1 and pg.locator(".dd-prov").count() == 0)
         pg.locator(".dd-kind .info-btn").click(); calm()
@@ -1791,6 +1817,7 @@ with sync_playwright() as p:
         check("SD7b 暫定の日：いまの値・待っているもの・確定の見込み（11/12 以降）", all(w in t for w in ("いまの値", "待っているもの", "確定の見込み", "11/12以降")), t[:160])
         layout_ok("SD7c", "暫定の説明")
         if shots: pg.locator(".dd-hero").screenshot(path=f"{shots}-prov-hero.png"); pg.locator(".dd-prov").screenshot(path=f"{shots}-prov.png")
+        text_close()
         pg.locator("button[aria-label$='1日後へ']").first.click(); calm()
         # 表の日はタップでも選べる（2026-11-24 渡辺さん）：押した日が選ばれ、表がその日を真ん中へ滑らせる（指の操作として
         # 扱って、元の日へ戻さない）。
@@ -1800,18 +1827,19 @@ with sync_playwright() as p:
         cols = pg.locator(f"{strip} .strip-col")
         idx = [i for i in range(cols.count()) if "is-center" in (cols.nth(i).get_attribute("class") or "")][0]
         want = cols.nth(idx + 1).locator(".cell-date").inner_text().split("\n")[0].strip()
-        cols.nth(idx + 1).locator(".cell-kind").tap()
+        cols.nth(idx + 1).locator(".cell-date").tap()
         off = lambda: pg.evaluate(f"""() => {{ const s = document.querySelector('{strip}').getBoundingClientRect();
           const c = document.querySelector('{strip} .strip-col.is-center').getBoundingClientRect();
           return Math.abs((c.left + c.width / 2) - (s.left + s.width / 2)); }}""")
         ok = settle(lambda: center_date() == want and off() < 2, 5)
         time.sleep(0.5)
         check("SD8 表の日をタップすると、その日が選ばれて真ん中へ（戻らない）", ok and center_date() == want and off() < 2 and want != before, (before, want, center_date(), off()))
-        cols.nth(idx).locator(".cell-kind").tap()
+        cols.nth(idx).locator(".cell-date").tap()
         settle(lambda: center_date() == before and off() < 2, 5)
         # 空気（11/25「項目を分けませんか」→「いっそのこと統合」）：帯の「空気」は1つの項目（PM2.5・黄砂・視程）。大気は湿度・気圧。
         # まとめに「空気」の行（見通しの最小と、PM2.5・黄砂は CAMS と書く）。押すと空気の画面。実測（そらまめくん）はだれにでも。
         pg.locator('[data-items="summary"]:visible, [data-item="summary"]:visible').first.click(); calm()
+        text_open()
         air_line = pg.locator(".dd-sum .dd-sum-row", has_text="黄砂・PM2.5・視程").first
         settle(lambda: "CAMS" in air_line.inner_text(), 5)
         air_only = pg.locator(".dd-sum .dd-sum-row", has_text="湿度・気圧").first.inner_text()
@@ -1860,12 +1888,14 @@ with sync_playwright() as p:
         # 雨の見込みは雨・風の仲間に（2026-11-24）。気温の仲間には出ない。
         no_rain_in_temp = pg.locator(".rn-card").count() == 0  # 1日はまとめから（まとめは雨雲レーダーのボタンだけ）
         # 11/30：雨の欄の中に、情報源ごとの1行（雨雲レーダー／時間ごとの予報）。チップは開くだけ。読み込み中は雨なしと言わない。
+        text_open()
         chip = pg.locator(".dd-sum-row .chip", has_text="雨雲レーダー")
         src = pg.locator(".dd-sum-row .dd-sum-src")
         settle(lambda: src.count() == 2 and "読み込み中" not in src.first.inner_text(), 15)
         srcs = [re.sub(r"\s+", " ", t) for t in src.all_inner_texts()]
         check("RN00 まとめの雨の欄に、情報源ごとの1行（雨雲レーダー／時間ごとの予報）。チップは「雨雲レーダーを見る」", chip.count() == 1 and chip.inner_text() == "雨雲レーダーを見る"
               and len(srcs) == 2 and srcs[0].startswith("雨雲レーダー") and "読み込み中" not in srcs[0] and srcs[1].startswith("時間ごとの予報"), str((srcs, chip.count(), pg.get_attribute(".day-detail", "data-group"), pg.locator(".dd-sum-row").first.inner_text())))
+        text_close()
         alert = pg.locator(".day-detail .dd-alert")
         check("RN00b いちばん上に、雨雲レーダーが雨を見込むときの1行（時刻と情報源を言う）。押すと雨雲レーダー", alert.count() == 1 and re.search(r"雨雲レーダーでは、.*(時台に雨|ごろ雨|いま雨)", alert.inner_text()) is not None, alert.inner_text() if alert.count() else "none")
         if alert.count():
@@ -2210,24 +2240,25 @@ with sync_playwright() as p:
         pg.evaluate("window.scrollTo(0, 0); document.querySelectorAll('*').forEach(x => { if (x.scrollTop) x.scrollTop = 0 })"); calm()
         pg.evaluate("__flick('.sheet-handle',-600,120)"); calm()
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
-        lead = pg.locator(".day-detail .dd-say .insight-lead")
+        text_open()
+        lead = pg.locator(".dd-say .insight-lead")
         check("IN5 1日のまとめ：いちばん上は先頭の1文だけ。残りは項目の欄の中に、短い形（何と比べて／どうか）で並ぶ",
-              lead.count() == 1 and pg.locator(".day-detail .dd-say .insight-section").count() == 0 and pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-kv").count() >= 2, txt(".day-detail .dd-say") if pg.locator(".day-detail .dd-say").count() else "")
+              lead.count() == 1 and pg.locator(".dd-say .insight-section").count() == 0 and pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-kv").count() >= 2, txt(".dd-say") if pg.locator(".dd-say").count() else "")
         # 11/30 の見直し：雨を先に。気温の欄は「今日の最高気温・明日・その日だけの話」に絞り、昨日・先週・来週・1か月は気温の面に。
         labels = pg.locator(".dd-sum-row .dd-sum-label").all_inner_texts()
         kv = pg.evaluate("[...[...document.querySelectorAll('.dd-sum-row')].find(r => r.querySelector('.dd-sum-label')?.textContent === '気温').querySelectorAll('.dd-sum-kv')].map(e => [e.querySelector('.dd-sum-k').textContent, e.querySelector('.dd-sum-v').textContent, e.querySelectorAll('.dd-sum-v b').length])")
         check("IN6 欄は雨から。気温の欄は「今日の最高気温」と明日に絞る（昨日・先週・1か月は出さない）。数字は太字。「最高」だけでなく「最高気温」と書く",
               labels[:2] == ["雨", "気温"] and kv[0][0] == "今日の最高気温" and any(k.startswith("明日") for k, _, _ in kv) and not any(re.match(r"昨日|先週|来週", k) for k, _, _ in kv)
               and pg.locator(".dd-sum .dd-sum-head").count() == 0 and all(k and v for k, v, _ in kv) and any(b >= 1 for _, _, b in kv)
-              and not re.search(r"最高(?!気温)|最低(?!気温)", txt(".day-detail .dd-say") + " ".join(k + v for k, v, _ in kv)), str((labels, kv)))
+              and not re.search(r"最高(?!気温)|最低(?!気温)", txt(".dd-say") + " ".join(k + v for k, v, _ in kv)), str((labels, kv)))
         box = pg.evaluate("""() => { const r = document.querySelector('.dd-sum-row .dd-sum-line'); const q = s => r.querySelector(s).getBoundingClientRect(); const l = q('.dd-sum-label'), g = q('svg'), b = q('.dd-sum-body'), w = r.getBoundingClientRect();
           return { top: Math.abs(l.top - g.top) < 12 && l.left < g.left, below: b.top >= l.bottom - 1, wide: b.width > w.width * 0.85 } }""")
         check("IN6b 欄の形：項目名は左上、矢印は右上、本文はその下に全幅", box["top"] and box["below"] and box["wide"], str(box))
         layout_ok("IN7", "1日のまとめの文")
-        sizes = pg.evaluate("[...document.querySelectorAll('.day-detail .dd-say.insight *, .day-detail .dd-sum-more *')].map(e => parseFloat(getComputedStyle(e).fontSize))")
+        sizes = pg.evaluate("[...document.querySelectorAll('.dd-say.insight *, .dd-sum-more *')].map(e => parseFloat(getComputedStyle(e).fontSize))")
         check("IN8 11px より小さい文字がない（先頭の1文と、項目の欄の文）", len(sizes) > 0 and min(sizes) >= 11, str(sorted(set(sizes))))
         # 同じことを2回言わない：先頭の1文は、項目の欄で繰り返さない。日差しの文は、空・光の欄の1行が言っているので足さない。
-        dup = pg.evaluate("""() => { const lead = document.querySelector('.day-detail .dd-say .insight-lead')?.textContent; const says = [...document.querySelectorAll('.dd-sum .dd-sum-say, .dd-sum .dd-sum-k')].map(e => e.textContent);
+        dup = pg.evaluate("""() => { const lead = document.querySelector('.dd-say .insight-lead')?.textContent; const says = [...document.querySelectorAll('.dd-sum .dd-sum-say, .dd-sum .dd-sum-k')].map(e => e.textContent);
           const sky = [...document.querySelectorAll('.dd-sum-row')].find(r => r.querySelector('.dd-sum-label')?.textContent === '空・光');
           return { leadAgain: says.includes(lead), twice: says.length !== new Set(says).size, skyMore: sky ? sky.querySelectorAll('.dd-sum-say, .dd-sum-kv').length : -1 } }""")
         check("IN9 同じことを2回言わない（先頭の1文を欄で繰り返さない、空・光の欄に日差しの文を足さない）。欄を押すと気温の面へ",
@@ -2250,9 +2281,11 @@ with sync_playwright() as p:
         kv0 = pg.evaluate("[...document.querySelectorAll('.compare-insight .insight-kv')].map(e => e.textContent)")
         check("AI0 比較日のまとめ：先頭の1文の下は短い形（左に何が、右にどうか）。言い回しの印も、サーバーへの依頼も無い",
               len(kv0) >= 1 and pg.locator(".compare-insight .insight-kv .insight-k").first.inner_text() != "" and pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0, str(kv0[:3]))
+        day0 = txt(".side-target .date-button")
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         check("AI1 1日の概要：言い回しの印も「言い回しを比べる」も無い", pg.locator(".day-detail .insight-ai").count() == 0 and pg.locator(".day-detail .dd-links .chip", has_text="言い回し").count() == 0)
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
+        check("AI2 1日のまとめ（日付の帯だけ）から比較に戻しても、選んだ日は変わらない（12/1 の CI）", txt(".side-target .date-button") == day0, (day0, txt(".side-target .date-button")))
     step("AI", ai_)
 
     # MR. 月の概要（もと月の振り返り）: opened from the line under the calendar; one place chooses; the pages follow.
