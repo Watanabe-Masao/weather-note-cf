@@ -2,7 +2,7 @@
 // temperature feels: the five levels drawn as the same coloured band as the 肌感 bar), 表示 (日なた /
 // 日かげ). Saved data (spec chapter 1), refresh and clear sit folded at the end.
 
-import { AdminPage } from "../account/AdminPage";
+import { AdminPage, BasisSheet } from "./lazyScreens";
 import { type ThemeChoice, useThemeChoice } from "../design/theme";
 import { ModalSheet, useSheetClose } from "./ModalSheet";
 import { EventPreviewSheet } from "./EventPreviewSheet";
@@ -14,7 +14,7 @@ import { jstToday } from "../../shared/dates";
 import { AccountSection } from "../account/AccountSection";
 import { useAccount } from "../account/account";
 import { centreUnknown, LEARNING_LABELS } from "../beta/comfort";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState, Suspense } from "react";
 
 /** A number field that commits when editing ends (blur or Enter), so half-typed values never apply. */
 function NumberField({ value, onCommit, label, ...rest }: { value: number; onCommit: (v: number) => void; label: string; min?: number; max?: number }) {
@@ -47,7 +47,6 @@ import { LEVEL_COLORS } from "./FeelBar";
 import { Button, DangerButton, Glyph, Help, Segmented } from "./kit";
 import { BetaContext } from "../beta/settings";
 import { halfLifeDays, updateRate } from "../beta/adaptation";
-import { BasisSheet } from "../beta/BasisSheet";
 import { toCsv } from "../beta/reports";
 import { reports, useReports } from "../beta/useReports";
 import { inputQuality } from "../beta/quality";
@@ -425,7 +424,7 @@ function SettingsBody({ store, station, onStation, feel, sun, onSun, onClose: _d
           <Button kind="quiet" size="sm" className="start" onClick={() => setBasis(true)}>
             計算の根拠を見る（今日）
           </Button>
-          {basis && store && <BasisSheet store={store} station={station} target={store.today} other={null} onClose={() => setBasis(false)} />}
+          {basis && store && <Suspense fallback={null}><BasisSheet store={store} station={station} target={store.today} other={null} onClose={() => setBasis(false)} /></Suspense>}
         </div>
         <div className="set-row">
           <span className="set-label">
@@ -516,7 +515,7 @@ function AdminEntry({ store, station }: { store: WeatherStore | null; station: s
       <Button block onClick={() => setOpen(true)}>
         管理者ページ（運用・予報・確認用・ユーザー）
       </Button>
-      {open && <AdminPage store={store} station={station} onClose={() => setOpen(false)} />}
+      {open && <Suspense fallback={null}><AdminPage store={store} station={station} onClose={() => setOpen(false)} /></Suspense>}
     </section>
   );
 }

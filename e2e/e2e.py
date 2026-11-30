@@ -1325,6 +1325,8 @@ with sync_playwright() as p:
     # J. settings
     def j():
         pg.click(".app-head .icon-btn"); calm()
+        # 設定は開くときに読む（R9、11/30）：読み終わるのを待つ。
+        settle(lambda: pg.locator(".msheet.settings").count() == 1, 10); calm()
         check("J1 設定が開く", pg.locator(".msheet.settings").count() == 1)
         st = small_text(); check("J1b 11px より小さい文字がない（設定）", not st, str(st))
         layout_ok("J1c", "設定")

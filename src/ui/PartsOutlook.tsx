@@ -4,8 +4,8 @@
 // how sure it is. Otherwise, and for today before the day's first report, the app's levels.
 // Words only: what to wear differs from person to person (渡辺さん, 2026-11-13).
 
-import { useContext, useState } from "react";
-import { BasisSheet } from "../beta/BasisSheet";
+import { useContext, useState, Suspense } from "react";
+import { BasisSheet } from "./lazyScreens";
 import { muIntervalOf } from "../beta/comfort";
 import { dayParts } from "../../shared/dayParts";
 import { hoursOf } from "../../shared/timeBands";
@@ -131,7 +131,7 @@ export function PartsOutlook({ store, station, date, today }: { store: WeatherSt
           計算の根拠を見る
         </Button>
       )}
-      {basis && <BasisSheet store={store} station={station} target={date} other={null} onClose={() => setBasis(false)} />}
+      {basis && <Suspense fallback={null}><BasisSheet store={store} station={station} target={date} other={null} onClose={() => setBasis(false)} /></Suspense>}
     </section>
   );
 }
