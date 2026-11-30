@@ -1430,9 +1430,9 @@ with sync_playwright() as p:
         # 数字は上の表だけ（見出しに最高・最低なし、項目の札なし）。行を押すとその仲間の画面。
         settle(lambda: pg.locator(".dd-hero .dd-kind").count() == 1 and pg.locator(".dd-sum-row").count() == 6, 10)
         if shots: pg.locator(".day-detail").screenshot(path=f"{shots}-day-summary.png")
-        check("SD1c 1日はまとめから：帯の先頭の「まとめ」が選ばれ、6行（雨・気温・風・空・光・大気・空気：雨を先に、11/30）、グラフは無い",
+        check("SD1c 1日はまとめから：帯の先頭の「まとめ」が選ばれ、6行（雨・気温・風・空・光・湿度・気圧・黄砂・PM2.5・視程：雨を先に、11/30。欄の名前は #569 で具体的に）、グラフは無い",
               pg.get_attribute(".day-detail", "data-group") == "summary" and pg.locator(".item-bar [data-item='summary'][aria-selected='true']").count() == 1
-              and [t.strip() for t in pg.locator(".dd-sum-label").all_inner_texts()] == ["雨", "気温", "風", "空・光", "大気", "空気"] and pg.locator(".day-detail .hour-face").count() == 0,
+              and [t.strip() for t in pg.locator(".dd-sum-label").all_inner_texts()] == ["雨", "気温", "風", "空・光", "湿度・気圧", "黄砂・PM2.5・視程"] and pg.locator(".day-detail .hour-face").count() == 0,
               str(pg.locator(".dd-sum-label").all_inner_texts()))
         pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-line").click(); calm()
         settle(lambda: pg.locator(".dd-part").count() == 8)
@@ -1731,9 +1731,9 @@ with sync_playwright() as p:
         # 空気（11/25「項目を分けませんか」→「いっそのこと統合」）：帯の「空気」は1つの項目（PM2.5・黄砂・視程）。大気は湿度・気圧。
         # まとめに「空気」の行（見通しの最小と、PM2.5・黄砂は CAMS と書く）。押すと空気の画面。実測（そらまめくん）はだれにでも。
         pg.locator('[data-items="summary"]:visible, [data-item="summary"]:visible').first.click(); calm()
-        air_line = pg.locator(".dd-sum .dd-sum-row", has_text="空気").first
+        air_line = pg.locator(".dd-sum .dd-sum-row", has_text="黄砂・PM2.5・視程").first
         settle(lambda: "CAMS" in air_line.inner_text(), 5)
-        air_only = pg.locator(".dd-sum .dd-sum-row", has_text="大気").first.inner_text()
+        air_only = pg.locator(".dd-sum .dd-sum-row", has_text="湿度・気圧").first.inner_text()
         check("AQ1 まとめに「空気」の行は要点だけ（11/30：黄砂がふだんの目安を超える時刻、CAMS の予測。数字と基準は空気の面）、大気の行は湿度・気圧だけ", "黄砂は13時ごろ、ふだんの目安を超える見込み" in air_line.inner_text() and "µg" not in air_line.inner_text() and "CAMS の予測" in air_line.inner_text() and "PM2.5" not in air_only and "見通し" not in air_only, (air_line.inner_text(), air_only))
         if os.environ.get("WN_AQSHOT"): (air_line.scroll_into_view_if_needed(), pg.evaluate("document.querySelector('.item-bar').style.visibility='hidden'"), air_line.screenshot(path=os.environ["WN_AQSHOT"] + "-summary.png"), pg.evaluate("document.querySelector('.item-bar').style.visibility=''"))
         air_line.locator("button").first.click(); calm()
