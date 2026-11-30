@@ -93,7 +93,7 @@ describe("weak spots (#118)", () => {
       return { ...r, sensation: y, snapshot: { ...r.snapshot!, hour } } as typeof r;
     });
     const spots = weakSpots(rs);
-    const m = spots.find((s) => s.axis === "時間帯" && s.group === "朝")!;
+    const m = spots.find((s) => s.axis === "時間帯" && s.group === "5〜10時")!;
     expect(m.leaning).toBe(true);
     expect(m.mean).toBeLessThan(0);
     expect(weakSpots(rs.slice(0, MIN_FOR_GROUP - 1)).length).toBe(0);

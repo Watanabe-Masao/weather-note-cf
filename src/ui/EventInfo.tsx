@@ -7,6 +7,7 @@ import { hidesSky, hoursWeather, skyHidden } from "../../shared/dayWeather";
 import { moonLimb, moonNorth, moonPhase, moonTimes, moonTopo } from "../../shared/moon";
 import type { SkyEvent } from "../../shared/skyEvents";
 import { DEFAULT_LAT_LON, solarAltitude } from "../../shared/sunTimes";
+import { hoursOf, sunDaytime } from "../../shared/timeBands";
 import type { WeatherStore } from "../data/store";
 import { Priority } from "../data/plan";
 import type { eventStage } from "../design/eventLogo";
@@ -159,10 +160,11 @@ export function EventNightCard({ event, stage, store, tag }: { event: SkyEvent; 
     }
     const hour = (t: number) => Math.floor(jst(t).min / 60);
     const text = runs.map((r) => `${hour(r.from)}${r.to > r.from ? `〜${hour(r.to)}` : ""}時台 ${r.text}`).join("・");
-    // 昼の天気（その日の 7〜17時）が雨や曇りで、夜は見えそうなとき：日の天気のマーク（雨）と「よく見えそう」が食い違って
-    // 見えないよう、昼と夜を並べて書く（11/23 渡辺さん、11/24 は雨のマークなのに「よく見えそう」）。
-    const day = event.span ? null : hoursWeather(rows, [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], STATION).text;
-    const dayFirst = day && hidesSky(day) && hidden < seen.length ? `昼は${day}、夜は ` : "";
+    // 日中の天気が雨や曇りで、夜は見えそうなとき：日の天気のマーク（雨）と「よく見えそう」が食い違って見えないよう、
+    // 日中と夜を並べて書く（11/23 渡辺さん、11/24 は雨のマークなのに「よく見えそう」）。日中は太陽基準（昼前〜夕方、
+    // shared/timeBands.ts の sunDaytime）の時間で数える（2026-11-30。いままでは時計の 6〜17時を「昼」と呼んでいた）。
+    const day = event.span ? null : hoursWeather(rows, hoursOf(sunDaytime(nightDate, STATION)), STATION).text;
+    const dayFirst = day && hidesSky(day) && hidden < seen.length ? `日中は${day}、夜は ` : "";
     return { verdict, text: dayFirst + text, forecast, good: hidden === 0 };
   }, [rows, nextRows, event.span, event.at, nightDate, lat, lon]);
   const peakAlt = solar ? solarAltitude(date, jst(event.at).min, lat, lon) : moonTopo(event.at, lat, lon).altitude;

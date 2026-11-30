@@ -26,7 +26,8 @@ export const PARTS = [
   { id: "forenoon", label: "昼前" },
   { id: "noon", label: "昼過ぎ" },
   { id: "evening", label: "夕方" },
-  { id: "night", label: "夜" },
+  // 夜は日暮れ（市民薄明の終わり）から3時間の、肌感の値の範囲（区分ではない）。8つの区分の「夜」と分けて「夜のはじめ」（2026-11-30）。
+  { id: "night", label: "夜のはじめ" },
 ] as const;
 
 export type PartId = (typeof PARTS)[number]["id"];
@@ -138,7 +139,7 @@ export const BAND_ALARMS = [
   { id: "forenoon", label: "昼前", time: "10:00" },
   { id: "noon", label: "昼過ぎ", time: "13:00" },
   { id: "evening", label: "夕方", time: "16:00" },
-  { id: "night", label: "夜", time: "19:00" },
+  { id: "night", label: "夜のはじめ", time: "19:00" },
 ] as const;
 
 /**

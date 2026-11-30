@@ -132,7 +132,8 @@ export interface Spot {
   leaning: boolean;
 }
 
-const partOfHour = (h: number) => (h >= 5 && h < 10 ? "朝" : h >= 10 && h < 16 ? "日中" : h >= 16 && h < 19 ? "夕方" : "夜");
+/** 弱い所の時間帯：答えた時刻の時（時刻基準）。名前は時刻で書く（答え方のくせと同じ区切り、2026-11-30）。 */
+const partOfHour = (h: number) => (h >= 5 && h < 10 ? "5〜10時" : h >= 10 && h < 16 ? "10〜16時" : h >= 16 && h < 19 ? "16〜19時" : "19〜5時");
 const PLACE: Record<string, string> = { sun: "日なた", shade: "日かげ", mixed: "半々" };
 const WIND: Record<string, string> = { none: "なし", weak: "弱い", strong: "強い" };
 const SKY: Record<string, string> = { clear: "快晴", sunny: "晴れ", thin: "薄曇り", cloudy: "曇り", rain: "雨", snow: "雪" };

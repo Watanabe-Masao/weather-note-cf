@@ -63,7 +63,7 @@ describe("parts of the day by the sun's altitude", () => {
     expect(partAt(at("2026-06-21T18:30:00+09:00"), KOCHI)).toBe("evening"); // the clock said 夜
     expect(partAt(at("2026-12-22T17:45:00+09:00"), KOCHI)).toBe("night"); // the clock said 夕方
     expect(partAt(at("2026-12-22T03:00:00+09:00"), KOCHI)).toBe("night");
-    expect(bandAt(at("2026-12-22T19:00:00+09:00"), KOCHI)?.label).toBe("夜");
+    expect(bandAt(at("2026-12-22T19:00:00+09:00"), KOCHI)?.label).toBe("夜のはじめ");
     expect(bandAt(at("2026-12-22T22:00:00+09:00"), KOCHI)).toBeNull();
   });
 });

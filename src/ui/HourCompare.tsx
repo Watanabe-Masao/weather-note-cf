@@ -667,7 +667,8 @@ function LightStrip({
         明るさと空
         {usual.main != null || usual.other != null ? (
           <small>
-            {" "}昼は {usualText(usual.main)}{hasOther ? `・比較は ${usualText(usual.other)}` : ""}
+            {/* 太陽が 3°以上の時間（日照のありうる時間、shared/brightness.ts）。8つの区分の「昼前・昼過ぎ」と別物なので「昼」と呼ばない（2026-11-30）。 */}
+            {" "}日差しのある時間は {usualText(usual.main)}{hasOther ? `・比較は ${usualText(usual.other)}` : ""}
           </small>
         ) : null}
       </span>
@@ -1094,7 +1095,13 @@ function HourChart({
           return (
             <g key={p.id}>
               <line x1={xOf(from)} x2={xOf(from)} y1={plotTop} y2={plotBottom} className="day-band-edge" />
-              <text x={xOf((from + to) / 2)} y={plotTop - 6} textAnchor="middle" className="day-band-label">
+              {/* 夜のはじめ（3時間、2026-11-30 の名前）は帯より名前が長いので、帯の始まりから右へ書く（右は名前の無い時間）。 */}
+              <text
+                x={p.id === "night" ? xOf(from) + 2 : xOf((from + to) / 2)}
+                y={plotTop - 6}
+                textAnchor={p.id === "night" ? "start" : "middle"}
+                className="day-band-label"
+              >
                 {p.label}
               </text>
             </g>
