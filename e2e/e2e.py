@@ -1978,6 +1978,21 @@ with sync_playwright() as p:
         pg.click(".today-chip") if pg.locator(".today-chip").count() else None; calm()
     step("K", k)
 
+    # IBN. 狭い幅（320px）の項目の帯（#569、11/30）：開いた仲間は選んでいる項目1つ、押すと並び、選ぶと1つに戻る。帯は1行に収まる。
+    def ibn():
+        pg.set_viewport_size({"width": 320, "height": 844}); calm()
+        try:
+            fits = "(() => { const b = document.querySelector('.item-bar'); return b.scrollWidth <= b.clientWidth + 1; })()"
+            pg.locator(".item-bar .ib-cat", has_text="大気").first.click(); calm()
+            check("IBN1 320px：大気を開くと、選んでいる項目1つだけ（帯は1行に収まる）", pg.locator(".item-bar .ib-one .chip").count() == 1 and pg.evaluate(fits), pg.locator(".item-bar").inner_text())
+            pg.locator(".item-bar .ib-one .chip").click(); calm()
+            check("IBN2 押すと仲間の項目が並ぶ", pg.locator(".item-bar .ib-open .chip").count() == 2 and pg.evaluate(fits))
+            pg.locator(".item-bar .ib-open .chip", has_text="気圧").click(); calm()
+            check("IBN3 選ぶと、その項目1つに戻る", pg.locator(".item-bar .ib-one .chip").inner_text().strip() == "気圧" and pg.evaluate(fits))
+        finally:
+            pg.set_viewport_size({"width": W, "height": 844}); calm()
+    step("IBN", ibn)
+
     # L. 条件から選ぶ
     def l():
         before = txt(".side-compare .date-button")
