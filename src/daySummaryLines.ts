@@ -8,6 +8,7 @@
 //   空・光：日照の時間と日の出・日の入り（計算の値、src/data/sun.ts）
 //   大気：湿度の平均と気圧の幅
 //   空気：見通し（視程）の最小と PM2.5・黄砂（CAMS、11/25）
+import { MIN_HOURS } from "../shared/availability";
 import { hourlyExtreme } from "./chartMetrics";
 import { SECTORS, sectorOf, windOf, windSummary } from "../shared/windDirection";
 import { hoursOf } from "../shared/timeBands";
@@ -72,7 +73,8 @@ function tempLine(x: SummaryInput): string {
 }
 
 /** 1日の時間の数（1〜24時）。 */
-const DAY_HOURS = 24;
+/** 1日分そろったとみなす時間の数（DS-09、shared/availability.ts MIN_HOURS）。 */
+const DAY_HOURS = MIN_HOURS.fullDay;
 
 /**
  * 雨の行：雨のある時間（0.5mm 以上）の数と、いちばん多い時刻、日の量。
