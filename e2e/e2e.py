@@ -353,8 +353,22 @@ def with_quality(o):
     return o
 
 results = []
+# 止まった所を残す（#595 の続き、11/30 に 3回目）：CI の時間の上限で止まると、faulthandler のスタックは playwright の
+# 中しか見えない（e2e.py の行は greenlet の中で隠れる）。そこで、手順の始まりと、最後に通った確かめを覚えておき、
+# 90秒より長く確かめが進まないときは、それを出力に書く（止まる前に1回、そのあと90秒ごと）。
+_trace = {"step": "", "check": "", "at": time.monotonic()}
+def _watchdog():
+    while True:
+        time.sleep(30)
+        idle = time.monotonic() - _trace["at"]
+        if idle > 90:
+            print(f"[watchdog] {idle:.0f}s 進んでいない：手順 {_trace['step']}、最後の確かめ {_trace['check'] or '（まだ無い）'}", flush=True)
+            _trace["at"] = time.monotonic()
+threading.Thread(target=_watchdog, daemon=True).start()
 def check(name, cond, detail=""):
     results.append((bool(cond), name, detail))
+    _trace["check"] = name
+    _trace["at"] = time.monotonic()
 
 ONLY = [x for x in os.environ.get("WN_ONLY", "").split(",") if x]
 # WN_PART=1 or 2 (#371, CI の時間)：手順を2つに分けて、CI で並べて走らせる。1 は SPLIT より前、2 は SPLIT から後
@@ -382,6 +396,9 @@ def step(name, fn):
     if PART and name != "A" and ((PART == "1") == _seen_split[0]):
         return
     t0 = time.monotonic()
+    _trace["step"] = name
+    _trace["at"] = t0
+    print(f"[step {name}] start", flush=True)
     try:
         fn()
     except Exception as e:
