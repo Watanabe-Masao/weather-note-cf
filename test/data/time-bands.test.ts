@@ -95,21 +95,20 @@ describe("混ぜない", () => {
 });
 
 describe("1時間の値の入れ方（hoursOf）", () => {
-  it("区間の値（雨など）は、どの組でも 1〜24時がちょうど1回ずつ入る（区切りの合計＝一日の合計）", () => {
+  it("どの組でも 1〜24時がちょうど1回ずつ入る（区切りの合計＝一日の合計）", () => {
     for (const set of BAND_SETS.filter((s) => s.covers))
       for (const d of ["2026-03-20", "2026-06-21", "2026-11-30", "2026-12-21"]) {
-        const hours = set.bands(d, KOCHI).flatMap((b) => hoursOf(b, "interval"));
+        const hours = set.bands(d, KOCHI).flatMap((b) => hoursOf(b));
         expect(hours.sort((a, b) => a - b), `${set.id} ${d}`).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
       }
   });
-  it("23〜24時の雨（n=24）は、24時まで続く最後の区切りに入る（前の hoursIn では落ちていた）", () => {
-    const last = SUN_DAY.bands("2026-11-30", KOCHI).at(-1)!;
-    expect(hoursOf(last, "interval")).toContain(24);
-    expect(hoursOf(CLOCK_HALF.bands("2026-11-30", KOCHI)[1], "interval")).toEqual([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+  it("24時の値（23〜24時の雨・24時ちょうどの気温）は、その日の最後の区切りに入る（気象庁の日界は24時）", () => {
+    expect(hoursOf(SUN_DAY.bands("2026-11-30", KOCHI).at(-1)!)).toContain(24);
+    expect(hoursOf(CLOCK_HALF.bands("2026-11-30", KOCHI)[1])).toEqual([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+    expect(hoursOf(CLOCK_DAY.bands("2026-11-30", KOCHI)[0])).toContain(24);
   });
-  it("点の値（気温など）は始まりを含み終わりを含まない。24時の値は翌日の0時なので、その日の区切りには入らない", () => {
-    expect(hoursOf(CLOCK_HALF.bands("2026-11-30", KOCHI)[0], "point")).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-    expect(hoursOf(CLOCK_DAY.bands("2026-11-30", KOCHI)[0], "point")).not.toContain(24);
+  it("始まりちょうどは含めず、終わりちょうどは含める：12時の値は午前（気象庁の午前中 0〜12時）", () => {
+    expect(hoursOf(CLOCK_HALF.bands("2026-11-30", KOCHI)[0])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 });
 
