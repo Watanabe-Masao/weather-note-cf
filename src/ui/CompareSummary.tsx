@@ -12,7 +12,7 @@
 
 import { dayFigure } from "../sourceTag";
 import { type SourceTag, sourceTag } from "../sourceTag";
-import { type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 import type { CalendarSide } from "./CalendarModal";
 import { createPortal } from "react-dom";
 import { addDays } from "../../shared/dates";
@@ -37,7 +37,7 @@ import { beyondComfort, comfortRange, centreUnknown, ensembleState, LEARNING_LAB
 import type { BetaSettings } from "../beta/settings";
 import { daytimeFeel, type FeelSettings } from "../../shared/feel";
 import { ReportSheet } from "../beta/ReportSheet";
-import { BasisSheet } from "../beta/BasisSheet";
+import { BasisSheet } from "./lazyScreens";
 import { useCentreVisible } from "../beta/useReports";
 import { FeelContext } from "./FeelBar";
 
@@ -419,7 +419,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     </section>
     </div>
     </div>
-    {basis && <BasisSheet store={store} station={station} target={target} other={other} onClose={() => setBasis(false)} />}
+    {basis && <Suspense fallback={null}><BasisSheet store={store} station={station} target={target} other={other} onClose={() => setBasis(false)} /></Suspense>}
     {reporting && <ReportSheet store={store} station={station} today={today} onClose={() => setReporting(false)} onSaved={() => setSaved(true)} />}
     </>
   );

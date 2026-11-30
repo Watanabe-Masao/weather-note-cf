@@ -2,7 +2,7 @@
 // この専用モーダルに」）。11/20 渡辺さん「全然特別感が伝わってきません」：文字だけの説明をやめ、その日の帯の絵を大きく
 // 見せる → 瞬間の時刻とあと何時間 → 今夜（その日）の見え方（月の出・いちばん高い・月の入り、または食の始め・最大・終わり）
 // と高知の天気 → 呼び名の話と、その年だけのこと → 呼び名のページ、の順にする。観測地は高知（天気も高知の観測所）。
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { BLUE_MOON, fullMoonInfo } from "../../shared/fullMoonNames";
 import { fullMoonAlias, fullMoonsOfYear, moonTopo } from "../../shared/moon";
@@ -16,7 +16,7 @@ import { eventBannerSvg, eventStage } from "../design/eventLogo";
 import { currentTheme } from "../design/tokens";
 import { EventMomentCard, EventNightCard, stageStyle } from "./EventInfo";
 import { factTags, FullMoonSheet } from "./FullMoonSheet";
-import { MoonStory } from "./MoonStory";
+import { MoonStory } from "./lazyScreens";
 import { STARS } from "./eventBits";
 import { ModalSheet } from "./ModalSheet";
 import { Glyph } from "./kit";
@@ -134,7 +134,7 @@ export function EventSheet({ event, onClose, day, store, phase = "tonight" }: { 
         <StoryBookButton event={event} stage={stage} onOpen={() => setStory(event.at)} />
       )}
       <small className="set-help">時刻と見え方は{WHERE}で計算しています。天気は{WHERE}の観測所の記録・予報です。</small>
-      {story != null && createPortal(<MoonStory key={story} at={story} store={store} onClose={() => setStory(null)} onNext={setStory} onList={() => { setStory(null); setNames(true); }} onSky={() => { setStory(null); setSky(true); }} />, document.body)}
+      {story != null && createPortal(<Suspense fallback={null}><MoonStory key={story} at={story} store={store} onClose={() => setStory(null)} onNext={setStory} onList={() => { setStory(null); setNames(true); }} onSky={() => { setStory(null); setSky(true); }} /></Suspense>, document.body)}
       {sky && createPortal(<MoonSheet date={eventNight(event)} station={SKY_STATION} onClose={() => setSky(false)} weather={moonWeather} />, document.body)}
       {names && createPortal(<FullMoonSheet at={event.at} lat={lat} lon={lon} where={WHERE} onClose={() => setNames(false)} />, document.body)}
     </ModalSheet>

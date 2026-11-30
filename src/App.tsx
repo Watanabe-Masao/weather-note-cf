@@ -7,7 +7,7 @@ import { AfterAnswer } from "./beta/AfterAnswer";
 import { useSeasonDays } from "./feelSeason";
 import type { WeatherStore } from "./data/store";
 import { CalendarModal, type CalendarSide } from "./ui/CalendarModal";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense } from "react";
 import { addDays, FIRST_DAY } from "../shared/dates";
 import {
   COMPARE_MODES,
@@ -44,7 +44,7 @@ import { DayDetail } from "./ui/DayDetail";
 import { AirCompareDays } from "./ui/AirCompare";
 import { type Detent, GraphSheet, MIN_HEIGHT, sheetHeights } from "./ui/GraphSheet";
 import { MonthReview } from "./ui/MonthReview";
-import { Settings } from "./ui/Settings";
+import { Settings } from "./ui/lazyScreens";
 import { FeelSheet } from "./ui/FeelSheet";
 import { HourFace } from "./ui/HourFace";
 import { ConditionSheet } from "./ui/ConditionSheet";
@@ -694,6 +694,7 @@ export function App(_: { theme?: string } = {}) {
 
       {settings && (
         <BetaContext.Provider value={beta}>
+          <Suspense fallback={null}>
           <Settings
             store={store}
             station={view.station}
@@ -703,6 +704,7 @@ export function App(_: { theme?: string } = {}) {
             onSun={(v) => set("sun", v)}
             onClose={() => setSettings(false)}
           />
+          </Suspense>
         </BetaContext.Provider>
       )}
 
