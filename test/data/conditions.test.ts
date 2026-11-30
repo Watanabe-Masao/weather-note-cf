@@ -3,6 +3,8 @@ import {
   type Conditions,
   candidateDays,
   needsHours,
+  PARTS,
+  partsText,
   rainPasses,
   sameDateBack,
   searchConditions,
@@ -31,7 +33,7 @@ const hours = (date: string, wet: Record<number, number>): WeatherRow[] =>
 const base: Conditions = {
   max: { mode: "range", lo: 20, hi: 23 },
   min: { mode: "any", lo: 0, hi: 0 },
-  rain: { mode: "any", parts: ["morning", "day", "evening", "night"] },
+  rain: { mode: "any", parts: PARTS.map((p) => p.id) },
   years: 3,
   span: 15,
   weekday: "any",
@@ -54,7 +56,7 @@ describe("conditions: temperatures", () => {
     expect(c.max).toEqual({ mode: "range", lo: 20, hi: 23 });
     expect(c.min).toEqual({ mode: "range", lo: 14.5, hi: 17.5 });
     expect(c.rain.mode).toBe("dry");
-    expect(c.rain.parts).toHaveLength(4);
+    expect(c.rain.parts).toHaveLength(8);
     expect(startConditions(day("2026-11-13", 21, 15, 3)).rain.mode).toBe("any");
     expect(startConditions(null).max.mode).toBe("any");
   });
@@ -68,38 +70,53 @@ describe("conditions: slider scale", () => {
 });
 
 describe("conditions: rain by part of the day", () => {
-  it("places JMA's hour n (ending at n:00) in its part", () => {
-    // 7:00 → 朝 (6–9), 9:00 still 朝, 10:00 昼, 24:00 夜; 3:00 is in none of them.
-    expect([...wetParts(hours("d", { 7: 1 }))]).toEqual(["morning"]);
-    expect([...wetParts(hours("d", { 9: 1 }))]).toEqual(["morning"]);
-    expect([...wetParts(hours("d", { 10: 1 }))]).toEqual(["day"]);
-    expect([...wetParts(hours("d", { 24: 1 }))]).toEqual(["night"]);
-    expect([...wetParts(hours("d", { 3: 5 }))]).toEqual([]);
+  it("その日の太陽の区分（8つ）に、hoursOf の決まりで入れる。0〜24時を全部覆う（2026-11-30）", () => {
+    // 高知 2026-11-30：夜（前の晩から）0:00〜5:23・明け方〜6:24・朝〜8:36・昼前〜11:54・昼過ぎ〜15:12・夕方〜17:25・宵〜18:26・夜〜24:00
+    const d = "2026-11-30";
+    expect([...wetParts(hours(d, { 3: 5 }), "47893")]).toEqual(["nightEarly"]);
+    expect([...wetParts(hours(d, { 6: 1 }), "47893")]).toEqual(["predawn"]);
+    expect([...wetParts(hours(d, { 7: 1 }), "47893")]).toEqual(["morning"]);
+    expect([...wetParts(hours(d, { 12: 1 }), "47893")]).toEqual(["noon"]);
+    expect([...wetParts(hours(d, { 18: 1 }), "47893")]).toEqual(["dusk"]);
+    expect([...wetParts(hours(d, { 24: 1 }), "47893")]).toEqual(["darkNight"]);
+    // 1〜24時のどの時間も、どれか1つの区分に入る（「深夜」のような入らない時間は無い）。
+    const every = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i + 1, 1]));
+    expect(wetParts(hours(d, every), "47893").size).toBe(8);
     // Below what a record shows (0.5 mm) is not rain.
-    expect([...wetParts(hours("d", { 12: 0.4 }))]).toEqual([]);
+    expect([...wetParts(hours(d, { 12: 0.4 }), "47893")]).toEqual([]);
+  });
+
+  it("書き方：全部は「一日（0〜24時）」、続きは「〜」、離れは「・」、昼前〜夕方は「日中」（2026-11-30）", () => {
+    expect(partsText(PARTS.map((p) => p.id))).toBe("一日（0〜24時）");
+    expect(partsText(["noon", "evening"])).toBe("昼過ぎ〜夕方");
+    expect(partsText(["predawn", "morning", "forenoon", "dusk"])).toBe("明け方〜昼前・宵");
+    expect(partsText(["forenoon", "noon", "evening"])).toBe("日中");
+    expect(partsText(["morning", "forenoon", "noon", "evening"])).toBe("朝〜夕方");
+    expect(partsText(["nightEarly"])).toBe("夜（前の晩から）");
+    expect(partsText(["evening", "noon"])).toBe("昼過ぎ〜夕方");
   });
 
   it("needs the hours only for a day with rain", () => {
-    const dry = { mode: "dry", parts: ["day"] } as const;
+    const dry = { mode: "dry", parts: ["forenoon", "noon"] } as const;
     expect(needsHours(dry, day("2025-11-01", 20, 10, 0))).toBe(false);
     expect(rainPasses(dry, day("2025-11-01", 20, 10, 0), null)).toBe(true);
-    expect(rainPasses({ mode: "wet", parts: ["day"] }, day("2025-11-01", 20, 10, 0), null)).toBe(false);
+    expect(rainPasses({ mode: "wet", parts: ["forenoon", "noon"] }, day("2025-11-01", 20, 10, 0), null)).toBe(false);
     expect(rainPasses(dry, day("2025-11-01", 20, 10, 4), null)).toBeNull();
-    // Rained only in the evening: dry in 昼 passes, wet in 昼 fails, wet in 夕 passes.
+    // Rained only at 17:00 (夕方): dry in 昼前・昼過ぎ passes, wet there fails, wet in 昼過ぎ・夕方 passes.
     const h = hours("2025-11-01", { 17: 3 });
     expect(rainPasses(dry, day("2025-11-01", 20, 10, 3), h)).toBe(true);
-    expect(rainPasses({ mode: "wet", parts: ["day"] }, day("2025-11-01", 20, 10, 3), h)).toBe(false);
-    expect(rainPasses({ mode: "wet", parts: ["day", "evening"] }, day("2025-11-01", 20, 10, 3), h)).toBe(true);
+    expect(rainPasses({ mode: "wet", parts: ["forenoon", "noon"] }, day("2025-11-01", 20, 10, 3), h)).toBe(false);
+    expect(rainPasses({ mode: "wet", parts: ["noon", "evening"] }, day("2025-11-01", 20, 10, 3), h)).toBe(true);
     // Hours at hand decide even when the day's total says otherwise.
     expect(rainPasses({ mode: "wet", parts: ["evening"] }, day("2025-11-01", 20, 10, 0), h)).toBe(true);
   });
   it("a day with no rain record is neither dry nor wet (#368: not read as 0 mm)", () => {
     const blank = { ...day("2025-11-01", 20, 10), rain: null } as unknown as WeatherRow;
-    const dry = { mode: "dry" as const, parts: ["morning", "day", "evening", "night"] as const };
+    const dry = { mode: "dry" as const, parts: PARTS.map((p) => p.id) };
     expect(needsHours({ ...dry, parts: [...dry.parts] }, blank)).toBe(false);
     expect(rainPasses({ ...dry, parts: [...dry.parts] }, blank, null)).toBe(false);
-    expect(rainPasses({ mode: "wet", parts: ["day"] }, blank, null)).toBe(false);
-    expect(rainPasses({ mode: "any", parts: ["day"] }, blank, null)).toBe(true);
+    expect(rainPasses({ mode: "wet", parts: ["forenoon", "noon"] }, blank, null)).toBe(false);
+    expect(rainPasses({ mode: "any", parts: ["forenoon", "noon"] }, blank, null)).toBe(true);
   });
 });
 
@@ -146,18 +163,18 @@ describe("searchConditions", () => {
 
   it("asks for hours only of rainy days that pass the temperatures", () => {
     const noHours = { day: look.day, hours: () => null };
-    const r = searchConditions({ ...base, rain: { mode: "dry", parts: ["day"] } }, origin, cands, noHours);
+    const r = searchConditions({ ...base, rain: { mode: "dry", parts: ["forenoon", "noon"] } }, origin, cands, noHours);
     expect(r.hoursWanted).toEqual(["2025-11-10"]);
-    const hot = searchConditions({ ...base, max: { mode: "ge", lo: 24, hi: 0 }, rain: { mode: "dry", parts: ["day"] } }, origin, cands, noHours);
+    const hot = searchConditions({ ...base, max: { mode: "ge", lo: 24, hi: 0 }, rain: { mode: "dry", parts: ["forenoon", "noon"] } }, origin, cands, noHours);
     expect(hot.hoursWanted).toEqual([]);
   });
 
   it("uses the hours once loaded", () => {
-    // Rained at night only: dry 昼 passes, wet 昼 does not.
-    const dry = searchConditions({ ...base, rain: { mode: "dry", parts: ["day"] } }, origin, cands, look);
+    // Rained at 20:00 only (夜): dry 昼前・昼過ぎ passes, wet there does not.
+    const dry = searchConditions({ ...base, rain: { mode: "dry", parts: ["forenoon", "noon"] } }, origin, cands, look);
     expect(dry.matches.map((m) => m.date)).toContain("2025-11-10");
-    expect([...dry.matches.find((m) => m.date === "2025-11-10")!.wet!]).toEqual(["night"]);
-    const wet = searchConditions({ ...base, rain: { mode: "wet", parts: ["day"] } }, origin, cands, look);
+    expect([...dry.matches.find((m) => m.date === "2025-11-10")!.wet!]).toEqual(["darkNight"]);
+    const wet = searchConditions({ ...base, rain: { mode: "wet", parts: ["forenoon", "noon"] } }, origin, cands, look);
     expect(wet.matches).toEqual([]);
   });
 
@@ -177,7 +194,7 @@ describe("weatherGroup (moved to dayWeather)", () => {
 });
 
 describe("conditions: 雨の強さ and 台風 (#220)", () => {
-  const all = ["morning", "day", "evening", "night"] as const;
+  const all = PARTS.map((p) => p.id);
   const wetDay = (rainHour: number | null, total = 60) => ({ ...day("2025-09-04", 28, 24, total), rainHour }) as WeatherRow;
 
   it("reads the strength from the day's own strongest hour when it is over the whole day", () => {
