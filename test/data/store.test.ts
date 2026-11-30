@@ -564,7 +564,9 @@ describe("正本管理 in the store", () => {
     expect(hours.kind).toBe("fixed");
   });
 
-  it("does not show a past day's leftover observations while JMA's table is on its way", async () => {
+  // 2026-12-01 渡辺さん：日をまたいだら、気象庁の時間別の表が出て置き換えるまで、アメダスの観測を出し続ける
+  // （11/11 の「過ぎた日の残りの観測は出さない」を改めた。日付が変わった途端に昨日の時間ごとの値が全部「—」になっていた）。
+  it("keeps showing a past day's AMeDAS observations while JMA's table is on its way", async () => {
     const storage = await openStorage();
     const yesterday = addDays(TODAY, -1);
     const row = { date: yesterday, n: 1, type: "actual" as const, provider: "JMA-amedas", raw: {}, quality: {}, temp: 5 };
@@ -573,7 +575,9 @@ describe("正本管理 in the store", () => {
     const { store } = makeStore(storage, g.api);
     store.wantHours(KOCHI, [yesterday]);
     await g.until(() => g.held.length > 0);
-    expect(store.getHours(KOCHI, yesterday).state).toBe("empty"); // the same rule the pruning uses
+    const h = store.getHours(KOCHI, yesterday);
+    expect(h.state).toBe("ready"); // the same rule the pruning uses: AMeDAS hours are kept, only forecast hours go
+    expect(h.state === "ready" ? h.rows[0].temp : null).toBe(5);
   });
 
   it("fetches a fixed day again when the corrections ledger lists it, and only that period", async () => {

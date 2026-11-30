@@ -981,9 +981,14 @@ export function obsoleteDay(r: Pick<DayRecord, "source" | "date">, today: string
   return r.source === "forecast" && r.date < today;
 }
 
-/** Hours of a past day that are not JMA's table (today's observations and forecast): JMA's replaces them. */
+/**
+ * Hours of a past day kept only for the forecast: nothing left to show. アメダスの観測（source "current"）は残す：
+ * 日付が変わっても、気象庁の時間別の表が出て時間ごとに置き換える（decideHours）まで、昨日の観測を出し続ける
+ * （2026-12-01 0:03 渡辺さんの実機：日をまたいだ途端に昨日の時間ごとの気温が全部「—」になった。気象庁の表は
+ * まだ出ておらず、アメダスの観測を先に捨てていたため）。
+ */
 export function obsoleteHours(r: Pick<HourRecord, "source" | "date">, today: string): boolean {
-  return r.source !== "jma" && r.date < today;
+  return r.source === "forecast" && r.date < today;
 }
 
 /**
