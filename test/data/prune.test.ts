@@ -76,4 +76,22 @@ describe("保存した古い予報の片付け", () => {
     await store.start();
     expect(timers.filter((x) => x.ms === PRUNE_DELAY_MS)).toHaveLength(1);
   });
+
+  it("起動は、持続の願いと件数の見張りを待たない（12/1：iPhone でストアの準備が 170〜280ms）", async () => {
+    const storage = await openStorage();
+    let answer: (ok: boolean) => void = () => {};
+    const store = new WeatherStore({
+      storage,
+      fetchJson: fakeApi().fetchJson,
+      now: () => NOW,
+      setTimer: () => 0,
+      clearTimer: () => {},
+      localStore: null,
+      persist: () => new Promise<boolean>((r) => (answer = r)), // 答えが来ない
+    });
+    await store.start(); // 待たずに終わる
+    const report = store.report();
+    answer(true);
+    expect((await report).persisted).toBe("granted"); // 設定の画面は、答えが来てから見せる
+  });
 });

@@ -154,6 +154,8 @@ export class WeatherStore {
   private hourRequests = new Map<string, Map<string, number>>(); // owner -> hour dayKey -> priority
   private persisted: StorageReport["persisted"] = "unsupported";
   private lostSince: number | null = null;
+  /** 起動の補助（持続の願い・件数の見張り）が済むまで。report() はこれを待つ。 */
+  private aux: Promise<void> = Promise.resolve();
   private countTimer: unknown = null;
 
   readonly queue = new RequestQueue();
@@ -197,26 +199,30 @@ export class WeatherStore {
   /** Ask the browser to keep our data, note whether stored data vanished, and remove past forecasts later. */
   async start(): Promise<void> {
     const t0 = performance.now();
-    if (this.persist) {
-      try {
-        this.persisted = (await this.persist()) ? "granted" : "denied";
-      } catch {
-        this.persisted = "denied";
-      }
-    }
-    // 保存した件数の見張りは補助なので、失敗しても起動を続ける（11/29 レビュー：
-    // 端末の保存領域が一杯で件数が書けないと、起動ごと止まって天気の値が「—」のままになった）。
     // 古い予報の片付けは、起動の前に全件を読まない（2026-11-30 性能の分析の②：保存が増えるほど最初の画面が遅れた）。
     // 画面に出さないのは読み出しの判定（obsoleteDay・obsoleteHours）が受け持ち、消すのは最初の画面のあとに回す。
     this.pruneMemory();
-    try {
-      const { days } = await this.storage.count();
-      const previous = Number(this.readLocal(LAST_COUNT_KEY) ?? 0);
-      if (previous > 0 && days === 0) this.lostSince = previous;
-      this.writeLocal(LAST_COUNT_KEY, String(days));
-    } catch {
-      // 数えられないときは、消えたかどうかを言わない
-    }
+    // 持続の願いと、保存した件数の見張りは補助なので、起動では待たない（12/1：iPhone で「ストアの準備」が 170〜280ms、
+    // その中身がこの2つだった）。件数を数える取引は、ここで先に始めるので、このあとの保存より前の数を数える
+    // （IndexedDB は始めた順に取引を進める）。失敗しても起動は続ける（11/29 レビュー：端末の保存領域が一杯で
+    // 件数が書けないと、起動ごと止まって天気の値が「—」のままになった）。結果は設定のデータの保守（report）で見る。
+    const counted = this.storage.count().then(
+      ({ days }) => {
+        const previous = Number(this.readLocal(LAST_COUNT_KEY) ?? 0);
+        if (previous > 0 && days === 0) this.lostSince = previous;
+        this.writeLocal(LAST_COUNT_KEY, String(days));
+      },
+      () => {
+        // 数えられないときは、消えたかどうかを言わない
+      },
+    );
+    const persisted = this.persist
+      ? this.persist().then(
+          (ok) => void (this.persisted = ok ? "granted" : "denied"),
+          () => void (this.persisted = "denied"),
+        )
+      : Promise.resolve();
+    this.aux = Promise.all([counted, persisted]).then(() => undefined);
     this.onTiming?.("store", Math.round(performance.now() - t0));
     this.schedulePrune();
   }
@@ -326,6 +332,7 @@ export class WeatherStore {
   }
 
   async report(): Promise<StorageReport> {
+    await this.aux;
     const counts = await this.storage.count();
     return {
       ...counts,
