@@ -6293,3 +6293,18 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* 月・年の概要：平年との差（気象庁の平年値、11/30）。前年の行の下に同じ形で。出どころは札の下に小さく。 */
 .month-tile-normal { color: var(--ink-tertiary); }
 .month-normal-note { margin: var(--space-2) 0 0; }
+/* 向こう1か月の見通し（月の概要、気象庁の1か月予報）：左に項目、右に読み方（太字）と3つの階級の確率。 */
+.month-outlook { display: grid; gap: var(--space-2); margin-bottom: var(--space-5); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-inset); }
+.month-outlook p { margin: 0; }
+.mo-when, .mo-sub { font-size: var(--size-xs); color: var(--ink-secondary); }
+.mo-sub { margin-top: var(--space-2); font-weight: var(--weight-bold); }
+.mo-head { font-size: var(--size-base); font-weight: var(--weight-bold); line-height: 1.5; }
+.mo-rows { display: grid; gap: var(--space-2); margin: 0; }
+.mo-row { display: grid; grid-template-columns: minmax(0, 6.5em) minmax(0, 1fr); gap: var(--space-3); align-items: baseline; font-size: var(--size-sm); }
+.mo-row dt { color: var(--ink-secondary); }
+.mo-row dt small { display: block; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.mo-row dd { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.mo-row dd b { font-weight: var(--weight-bold); }
+.mo-classes { display: inline-flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); font-size: var(--size-xs); color: var(--ink-tertiary); font-family: var(--font-numeric); }
+.mo-classes .top { color: var(--ink-primary); }
+.mo-text { font-size: var(--size-sm); line-height: 1.6; color: var(--ink-primary); }
