@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
 import { dayParts } from "../../shared/dayParts";
-import { BAND_SETS, CLOCK_6H, CLOCK_HALF, JMA_MAX, JMA_MIN, oneBasis, SUN_DAY, sunDaytime } from "../../shared/timeBands";
+import { altitudeCrossing, stationLatLon } from "../../shared/sunTimes";
+import { BAND_SETS, CLOCK_6H, CLOCK_DAY, CLOCK_HALF, hoursOf, JMA_MAX, JMA_MIN, oneBasis, SUN_DAY, sunDaytime } from "../../shared/timeBands";
 
 const KOCHI = "47893";
 const hm = (m: number) => `${Math.floor(Math.round(m) / 60)}:${String(Math.round(m) % 60).padStart(2, "0")}`;
@@ -40,22 +41,40 @@ describe("時刻基準", () => {
 });
 
 describe("太陽基準", () => {
-  it("高知 11/30：夜中（前の晩から）・明け方・朝・昼前・昼過ぎ・夕方・夜・夜中（見本と同じ時刻）", () => {
+  it("高知 11/30：夜（前の晩から）・明け方・朝・昼前・昼過ぎ・夕方・宵・夜", () => {
     expect(SUN_DAY.bands("2026-11-30", KOCHI).map((b) => `${b.label} ${hm(b.from)}〜${hm(b.to)}`)).toEqual([
-      "夜中（前の晩から） 0:00〜5:23",
+      "夜（前の晩から） 0:00〜5:23",
       "明け方 5:23〜6:24",
       "朝 6:24〜8:36",
       "昼前 8:36〜11:54",
       "昼過ぎ 11:54〜15:12",
       "夕方 15:12〜17:25",
-      "夜 17:25〜20:25",
-      "夜中 20:25〜24:00",
+      "宵 17:25〜18:26",
+      "夜 18:26〜24:00",
     ]);
   });
-  it("朝〜夜の境目は dayParts と同じ（名前だけ 日中→昼前、昼→昼過ぎ）", () => {
+  it("境目は広く知られた定義どおり：明け方は天文薄明（−18°）から、朝は市民薄明（−6°）から、宵は市民薄明の終わりから天文薄明の終わりまで", () => {
+    const { lat, lon } = stationLatLon(KOCHI)!;
+    for (const d of ["2026-03-20", "2026-06-21", "2026-12-21"]) {
+      const b = Object.fromEntries(SUN_DAY.bands(d, KOCHI).map((x) => [x.id, x]));
+      expect(b.predawn.from, d).toBeCloseTo(altitudeCrossing(d, -18, true, lat, lon)!, 6);
+      expect(b.morning.from, d).toBeCloseTo(altitudeCrossing(d, -6, true, lat, lon)!, 6);
+      expect(b.dusk.from, d).toBeCloseTo(altitudeCrossing(d, -6, false, lat, lon)!, 6);
+      expect(b.darkNight.from, d).toBeCloseTo(altitudeCrossing(d, -18, false, lat, lon)!, 6);
+    }
+  });
+  it("夜が長い：冬は夜（天文薄明の終わり〜始まり）が長く、夏は短い", () => {
+    const nightLen = (d: string) => {
+      const b = SUN_DAY.bands(d, KOCHI);
+      return b[0].to - b[0].from + (b[7].to - b[7].from);
+    };
+    expect(nightLen("2026-12-21") / 60).toBeGreaterThan(10.5);
+    expect(nightLen("2026-06-21") / 60).toBeLessThan(6.5);
+  });
+  it("朝〜夕方の境目は dayParts と同じ（名前だけ 日中→昼前、昼→昼過ぎ）", () => {
     for (const d of ["2026-03-20", "2026-06-21", "2026-12-21"]) {
       const sun = SUN_DAY.bands(d, KOCHI);
-      for (const p of dayParts(d, KOCHI)) expect(sun.find((b) => b.id === p.id), `${d} ${p.id}`).toMatchObject({ from: p.from, to: p.to });
+      for (const p of dayParts(d, KOCHI).filter((x) => x.id !== "night")) expect(sun.find((b) => b.id === p.id), `${d} ${p.id}`).toMatchObject({ from: p.from, to: p.to });
     }
   });
   it("日中は昼前＋昼過ぎ＋夕方（日が出ている時間のまとまり）", () => {
@@ -71,5 +90,24 @@ describe("混ぜない", () => {
     expect(oneBasis(...sun)).toBe("sun");
     expect(oneBasis(...half, ...CLOCK_6H.bands("2026-11-30", KOCHI))).toBe("clock");
     expect(() => oneBasis(half[0], sun[3])).toThrow(/混ぜない/);
+  });
+});
+
+describe("1時間の値の入れ方（hoursOf）", () => {
+  it("区間の値（雨など）は、どの組でも 1〜24時がちょうど1回ずつ入る（区切りの合計＝一日の合計）", () => {
+    for (const set of BAND_SETS.filter((s) => s.covers))
+      for (const d of ["2026-03-20", "2026-06-21", "2026-11-30", "2026-12-21"]) {
+        const hours = set.bands(d, KOCHI).flatMap((b) => hoursOf(b, "interval"));
+        expect(hours.sort((a, b) => a - b), `${set.id} ${d}`).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
+      }
+  });
+  it("23〜24時の雨（n=24）は、24時まで続く最後の区切りに入る（前の hoursIn では落ちていた）", () => {
+    const last = SUN_DAY.bands("2026-11-30", KOCHI).at(-1)!;
+    expect(hoursOf(last, "interval")).toContain(24);
+    expect(hoursOf(CLOCK_HALF.bands("2026-11-30", KOCHI)[1], "interval")).toEqual([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+  });
+  it("点の値（気温など）は始まりを含み終わりを含まない。24時の値は翌日の0時なので、その日の区切りには入らない", () => {
+    expect(hoursOf(CLOCK_HALF.bands("2026-11-30", KOCHI)[0], "point")).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(hoursOf(CLOCK_DAY.bands("2026-11-30", KOCHI)[0], "point")).not.toContain(24);
   });
 });
