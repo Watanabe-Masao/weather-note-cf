@@ -21,6 +21,7 @@ import { dayTone } from "../../shared/holidays";
 import { BarSample, Chip, GraphReadout, LineSample, type ReadoutRow, SectionHead, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 import { normalsFor, useNormals } from "../data/normals";
+import { normalLean } from "../../shared/normals";
 import { MonthOutlook } from "./MonthOutlook";
 import { ReviewTrial } from "./ReviewTrial";
 import type { ReviewWire } from "../../shared/reviewText";
@@ -222,6 +223,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           coldest: dayOf("いちばん寒い日") ?? undefined,
           wettest: dayOf("雨がいちばん多い日") ?? undefined,
         };
+  const leanNormal = nm ? normalLean(a, nm, { temp: 0.5, rain: (n) => Math.max(5, n * 0.15), sun: 0.1 }) : [];
   const [tab, setTab] = useState<"sum" | "days" | "trend" | "feel">("sum");
   const [calOpen, setCalOpen] = useState(false);
   // 台風の日 (shared/typhoon.ts): this month's and 前年同曜日's, from the best track's compact copy and,
@@ -315,6 +317,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
             {parts != null && <small>{partsLabel}　</small>}
             {lean.join("、")}。<small>（前年同曜日と比べて）</small>
           </p>
+          {leanNormal.length > 0 && <p className="month-lean-normal">平年と比べると、{leanNormal.join("、")}。</p>}
           <div className="month-tiles">
             <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} normal={nm?.temp} />
             <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} normal={nm?.rain} />
