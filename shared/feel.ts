@@ -8,7 +8,8 @@
 //    Each band is the average of its hours.
 // 5. Each band gets one of five levels; a phrase describes the day.
 
-import { dayParts, hoursIn, PARTS, type PartWindow } from "./dayParts";
+import { dayParts, PARTS, type PartWindow } from "./dayParts";
+import { hoursOf } from "./timeBands";
 import { sunshineRadiation } from "./mrt";
 import type { WeatherRow } from "./types";
 
@@ -206,7 +207,7 @@ export function hourlyBands(rows: WeatherRow[], s: FeelSettings, station: string
   const byHour = new Map(rows.map((r) => [r.n, r]));
   const date = rows[0]?.date ?? "2026-03-20";
   return dayParts(date, station).map((w) => {
-    const ns = hoursIn(w);
+    const ns = hoursOf(w);
     const hours = ns.map((h) => byHour.get(h)).filter((r): r is WeatherRow => !!r);
     const feels = hours
       .map((r) => feelOf(r.temp, r.humidity, r.wind, r.type === "forecast", s, sunshineRadiation(r, station)))
@@ -227,11 +228,11 @@ export function hourlyBands(rows: WeatherRow[], s: FeelSettings, station: string
   });
 }
 
-/** The bands that stand for "the day" in one number: 日中, 昼, 夕方 (the last three quarters of the daylight). */
+/** The bands that stand for "the day" (日中, sun basis) in one number: 昼前, 昼過ぎ, 夕方. */
 export const DAYTIME_BANDS = ["forenoon", "noon", "evening"] as const;
 
 /**
- * One feel value for the whole day: the mean of the 日中, 昼 and 夕方 band values.
+ * One feel value for 日中 (sun basis): the mean of the 昼前, 昼過ぎ and 夕方 band values.
  * Null unless all three bands have a value (never filled in from part of the day).
  */
 export function daytimeFeel(rows: WeatherRow[], s: FeelSettings, station: string | null): number | null {

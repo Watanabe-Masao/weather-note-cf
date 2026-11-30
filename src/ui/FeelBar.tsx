@@ -132,5 +132,5 @@ export function FeelBar({ store, station, date, today }: { store: WeatherStore |
   );
 }
 
-/** The estimate's three bands (朝・日中・夜 from the daily row): the day's middle a little wider. */
+/** The estimate's three bands (from the daily lowest and highest, no hours): the day's middle a little wider. */
 const ESTIMATE_WIDTHS = [1, 1.4, 1];

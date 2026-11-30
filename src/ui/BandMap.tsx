@@ -4,7 +4,8 @@
 
 import { type CSSProperties, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
-import { clockOf, dayParts, hoursIn } from "../../shared/dayParts";
+import { clockOf, dayParts } from "../../shared/dayParts";
+import { hoursOf } from "../../shared/timeBands";
 import { sunshineRadiation } from "../../shared/mrt";
 import { type Band, BANDS, type FeelSettings, describe, feelOf, hourlyBands, radiationOf, spread } from "../../shared/feel";
 import { dayTone, weekdayOf } from "../../shared/holidays";
@@ -280,7 +281,7 @@ function DetailTable({
   year?: boolean;
 }) {
   const settings = useContext(FeelContext);
-  const hours = hoursIn(dayParts(date, station)[band]);
+  const hours = hoursOf(dayParts(date, station)[band]);
   const rows = (store?.getHours(station, date).rows ?? []).filter((r) => hours.includes(r.n));
   const fmt = (v: unknown, d = 1) => (typeof v === "number" ? v.toFixed(d) : "—");
   return (

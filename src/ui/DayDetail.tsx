@@ -159,7 +159,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const mark = (head: string, list: Brief[]) => (list.some((r) => r.fc) ? `${head}（見込み）` : head);
   /**
    * まとめの欄に出す分（11/30 渡辺さんの共有した見直し：気温の比べが画面の大半を占めて、雨が見落とされる）。
-   * 気温は「その日の最高気温・明日との差・明日の朝・朝晩の差」に絞る。昨日・先週・来週・この先の平均・1か月は、気温の面に全部ある
+   * 気温は「その日の最高気温・明日との差・明日の朝・寒暖差」に絞る。昨日・先週・来週・この先の平均・1か月は、気温の面に全部ある
    * （tempCompare。消さずに、置き場所を変えた）。雨・強風は文のまま。先頭の1文に出した物は繰り返さない。
    */
   const rowMore = (label: string): KvGroup[] => {

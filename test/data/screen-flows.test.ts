@@ -59,13 +59,22 @@ describe("通知の勧め", () => {
   it("suggests the bands with few reports and no notification in them, with a time in each", () => {
     const v = nudgeBands(counts, "learning", ["13:00"], "47893", DAY)!;
     expect(v.few.map((b) => b.id)).toEqual(["morning", "evening"]);
-    expect(v.few.map((b) => b.time)).toEqual(["07:00", "16:00"]);
+    expect(v.few.map((b) => b.time)).toEqual(["07:30", "16:30"]);
     expect(v.few[0].reports).toBe(few);
     // The suggested times fall in their own band (by the sun at Kochi in November).
     for (const b of v.few) expect(bandOf(Date.parse(`${DAY}T${b.time}:00+09:00`), "47893")).toBe(b.id);
     // A notification already in the morning band: the morning is not suggested.
     expect(nudgeBands(counts, "learning", ["07:30"], "47893", DAY)!.few.map((b) => b.id)).toEqual(["evening"]);
     expect(nudgeBands(counts, "learning", ["07:30", "16:30"], "47893", DAY)).toBeNull();
+  });
+  it("勧める時刻はその日の太陽で決める：夏の夜は 21:30（19:00 はまだ夕方で、夜の通知にならない。11/30 の独立レビュー）", () => {
+    const summer = "2026-06-21";
+    const v = nudgeBands({ morning: enough, day: enough, evening: enough, night: few }, "learning", [], "47893", summer)!;
+    expect(v.few.map((b) => [b.id, b.time])).toEqual([["night", "21:30"]]);
+    expect(bandOf(Date.parse(`${summer}T19:00:00+09:00`), "47893")).toBe("evening");
+    for (const d of ["2026-03-20", "2026-06-21", "2026-09-23", "2026-12-21"])
+      for (const b of nudgeBands({ morning: few, day: few, evening: few, night: few }, "learning", [], "47893", d)!.few)
+        expect(bandOf(Date.parse(`${d}T${b.time}:00+09:00`), "47893"), `${d} ${b.id}`).toBe(b.id);
   });
   it("says when the times are full", () => {
     const six = ["12:00", "12:10", "12:20", "12:30", "12:40", "12:50"];

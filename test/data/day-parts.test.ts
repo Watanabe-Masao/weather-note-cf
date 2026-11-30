@@ -6,7 +6,8 @@
 import { readFileSync } from "node:fs";
 import SunCalc from "suncalc";
 import { describe, expect, it } from "vitest";
-import { bandAt, dayEdges, dayParts, hoursIn, partAt } from "../../shared/dayParts";
+import { bandAt, dayEdges, dayParts, partAt } from "../../shared/dayParts";
+import { hoursOf } from "../../shared/timeBands";
 import { altitudeCrossing, solarAltitude, solarTimes, stationLatLon } from "../../shared/sunTimes";
 
 const KOCHI = "47893";
@@ -45,7 +46,7 @@ describe("parts of the day by the sun's altitude", () => {
     for (const st of ["47401", "47893", "47936", "47971"]) // 稚内, 高知, 那覇, 父島
       for (let d = 0; d < 365; d += 7) {
         const date = new Date(Date.UTC(2026, 0, 1 + d)).toISOString().slice(0, 10);
-        for (const p of dayParts(date, st)) expect(hoursIn(p).length, `${st} ${date} ${p.label}`).toBeGreaterThanOrEqual(1);
+        for (const p of dayParts(date, st)) expect(hoursOf(p).length, `${st} ${date} ${p.label}`).toBeGreaterThanOrEqual(1);
       }
   });
 

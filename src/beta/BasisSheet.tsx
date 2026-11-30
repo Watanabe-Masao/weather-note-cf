@@ -4,7 +4,8 @@
 
 import { PreferenceDay } from "./PreferenceDay";
 import { useContext, useMemo, useState } from "react";
-import { clockOf, dayParts, hoursIn } from "../../shared/dayParts";
+import { clockOf, dayParts } from "../../shared/dayParts";
+import { hoursOf } from "../../shared/timeBands";
 import { sunshineRadiation } from "../../shared/mrt";
 import { DAYTIME_BANDS, daytimeFeel, feelOf, type FeelSettings, FORECAST_WIND_HEIGHT, PERSON_HEIGHT, radiationOf, windAtPerson } from "../../shared/feel";
 import type { WeatherRow } from "../../shared/types";
@@ -147,7 +148,7 @@ function DayBasis({ store, station, date, alpha, feel }: { store: WeatherStore |
   const parts = dayParts(date, station);
   const bands = DAYTIME_BANDS.map((id) => {
     const w = parts.find((x) => x.id === id)!;
-    return { label: w.label, window: w, ...bandBasis(rows, hoursIn(w), feel, station) };
+    return { label: w.label, window: w, ...bandBasis(rows, hoursOf(w), feel, station) };
   });
   const span = `${clockOf(bands[0].window.from)}〜${clockOf(bands.at(-1)!.window.to)}`;
   // The totals come from the very functions the summary uses, so the two always agree.
@@ -528,7 +529,7 @@ function ComfortDay({ store, station, date, feel }: { store: WeatherStore | null
       </h4>
       <ul className="basis-list">
         <li>
-          入力：最近の基準 {f1(x.a)}℃、前日の変化 {signed(x.dT1 == null ? null : Math.round(x.dT1 * 10) / 10)}℃、季節の向き {signed(x.trend == null ? null : Math.round(x.trend * 10) / 10)}℃/週、1週間の湿度 {x.h7 == null ? "—" : Math.round(x.h7)}%、前日の湿度 {x.h1 == null ? "—" : Math.round(x.h1)}%、1週間の気温の振れ {f1(x.v7)}℃、前日の日照 {f1(x.sun1)}時間、前日の雨 {f1(x.rain1)}mm、前夜の冷え込み（前日の最低 − 基準） {signed(x.minPrev == null ? null : Math.round(x.minPrev * 10) / 10)}℃、前夜の風（18〜6時の平均） {f1(x.windPrev)}m/s、この日の湿度 {hNow == null ? "—" : Math.round(hNow)}%
+          入力：最近の基準 {f1(x.a)}℃、前日の変化 {signed(x.dT1 == null ? null : Math.round(x.dT1 * 10) / 10)}℃、季節の向き {signed(x.trend == null ? null : Math.round(x.trend * 10) / 10)}℃/週、1週間の湿度 {x.h7 == null ? "—" : Math.round(x.h7)}%、前日の湿度 {x.h1 == null ? "—" : Math.round(x.h1)}%、1週間の気温の振れ {f1(x.v7)}℃、前日の日照 {f1(x.sun1)}時間、前日の雨 {f1(x.rain1)}mm、前夜の冷え込み（前日の最低 − 基準） {signed(x.minPrev == null ? null : Math.round(x.minPrev * 10) / 10)}℃、前夜の風（前日の日の入り〜日の出の平均） {f1(x.windPrev)}m/s、この日の湿度 {hNow == null ? "—" : Math.round(hNow)}%
         </li>
         <li>
           重みで混ぜた中心 μ（暑くも寒くもない） = {f1(st.mu)}、暑くも寒くもないの半分 h = {f1(st.h)}、外の1段階 g = {f1(st.g)}（ちょうどよい範囲 ＝ μ ±（h ＋ g）＝ 涼しい〜暖かい）

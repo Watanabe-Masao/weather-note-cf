@@ -1,21 +1,19 @@
-// The parts of a day (時間区分): 朝・昼前・昼過ぎ・夕方・夜, by the sun's altitude, not by the clock.
+// The 肌感 bands: 朝・昼前・昼過ぎ・夕方・夜のはじめ, by the sun's altitude, not by the clock.
 // 2026-11-30: 日中→昼前・昼→昼過ぎ（「日中」は昼前＋昼過ぎ＋夕方のまとまり）。一日を覆う8つの区分は shared/timeBands.ts
 // （定義書 docs/time-bands.md）。ここの5つは肌感の帯（夜は市民薄明の終わりから3時間、アプリの決め方）として残る。
 //
 // The boundaries are where the sun crosses altitudes that keep their meaning through the year:
-//   夜   the sun more than 6° below the horizon (after civil dusk, before civil dawn);
-//   朝   from civil dawn until the sun reaches half of the day's highest altitude (dawn included);
-//   日中 from there to the sun's highest point (solar noon);
-//   昼   from solar noon until the sun is back down to half its highest altitude;
-//   夕方 from there until civil dusk (dusk included).
+//   朝     from civil dawn until the sun reaches half of the day's highest altitude (dawn included);
+//   昼前   from there to the sun's highest point (solar noon);
+//   昼過ぎ from solar noon until the sun is back down to half its highest altitude;
+//   夕方   from there until civil dusk (dusk included);
+//   夜のはじめ the first three hours after civil dusk (a range for the 肌感 values, not a part of the day).
 // Half of the day's own highest altitude, not a fixed angle: in Kochi the sun stands 33° at noon in
-// December and 80° in June, and a fixed 30° would leave winter almost without 昼. With this rule
-// 日中 and 昼 last about 3.5 hours each all year; 朝 and 夕方 are short in winter and long in summer
+// December and 80° in June, and a fixed 30° would leave winter almost without 昼過ぎ. With this rule
+// 昼前 and 昼過ぎ last about 3.5 hours each all year; 朝 and 夕方 are short in winter and long in summer
 // (Kochi, December: 6:39 / 8:49 / 12:04 / 15:20 / 17:30; June: 4:27 / 8:22 / 12:07 / 15:54 / 19:48).
-// As a band of values (the 肌感 map, the trend), 夜 is the first three hours after dusk, the evening
-// people are out in.
-//
-// Every screen and the model's time bands take the parts from here (decided 2026-11-12, #91).
+// The parts of the whole day (8, covering 0–24) are shared/timeBands.ts (docs/time-bands.md); the screens take them
+// from there. These five stay for the 肌感 values and the β learning bands.
 // The comfort model's own night (comfort-5: no direct sun, sunset to sunrise) is a different
 // question and stays as it is; twilight belongs to 朝 and 夕方 here.
 
@@ -45,7 +43,7 @@ export interface PartWindow {
 
 /** Civil twilight: the sun this far below the horizon (degrees). */
 export const TWILIGHT_DEG = -6;
-/** 朝/日中 and 昼/夕方 meet where the sun stands at this share of the day's highest altitude. */
+/** 朝/昼前 and 昼過ぎ/夕方 meet where the sun stands at this share of the day's highest altitude. */
 export const HALF_SHARE = 0.5;
 
 /** A station (its block number), or a place given by its coordinates (checks, other places). */
@@ -103,8 +101,8 @@ export function altitudeCurve(date: string, station: Where, stepMin = 15): { min
   return Array.from({ length: Math.floor(1440 / stepMin) + 1 }, (_, i) => ({ min: i * stepMin, deg: solarAltitude(date, i * stepMin, lat, lon) }));
 }
 
-/** The JMA hours (n = the value at n:00, 1–24) inside a part. */
-export const hoursIn = (w: PartWindow): number[] => Array.from({ length: 24 }, (_, i) => i + 1).filter((n) => n * 60 >= w.from && n * 60 < w.to);
+// 区切りに入る1時間の値は shared/timeBands.ts の hoursOf（from < n×60 ≤ to、気象庁の日界と同じ向き）。前の hoursIn（[from, to)）は
+// 11/30 の独立レビューを受けて消した（同じ「日中」で、肌感と風が別の入れ方をしていた）。
 
 /** "7:06" from minutes. */
 export const clockOf = (min: number) => {
