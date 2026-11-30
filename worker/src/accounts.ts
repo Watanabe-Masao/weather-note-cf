@@ -70,6 +70,7 @@ import { alertSummary } from "./typhoonWatch";
 import { doneOnce } from "./once";
 import { deleteAllPhotoFiles, deletePhoto, listAllPhotos, listPhotos, photoCount, photoFile, PhotoRefused, type ResearchBucket, savePhoto, SKY_PHOTO_MIGRATIONS, SKY_PHOTO_SCHEMA } from "./skyPhotos";
 import { migrate } from "./migrate";
+import { peekLongRange } from "./longRangeArchive";
 import { isIntensityOf } from "../../shared/nowWeather";
 import { checkSurvey, deleteSurvey, listMine, mirrorFeel, saveSurvey, WEATHER_OBS_MIGRATIONS, WEATHER_OBS_SCHEMA, WeatherObsRefused } from "./weatherObs";
 
@@ -997,6 +998,8 @@ export async function handleAccounts(req: Request, env: AccountsEnv, now = Date.
         return "error" in r ? json(r, 400) : json(r);
       }
       if (path === "/api/admin/archive" && !post) return json(await r2Summary(db));
+      // 長い先の予報の電文を1通、高知を含む所だけ（調査 R12、11/30）。読むだけ。
+      if (path === "/api/admin/longrange-peek" && !post) return json(await peekLongRange(db, env.ARCHIVE, new URL(req.url).searchParams.get("kind") ?? "VPCK70"));
       // 今すぐ取り直す（refetch.ts、#299 P1）：段ごとの様子と、1回だけ動かす（1時間に3回まで、記録を残す）。
       if (path === "/api/admin/refetch" && !post) return json(await refetchSummary(db, now, !!env.ARCHIVE));
       // データの保守（maintenance.ts）：今の状態・取得の様子・欠け・エラーの記録（文言つき）・大きさ。重なりはボタンで（読むだけ）。

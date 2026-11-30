@@ -127,6 +127,44 @@ const shift = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + 
  * 事例の照らし合わせ（#494、12/9 の判断用）：対象日ごと・何日前ごとに、選んだ値と発表、その日に出た発表の一覧、影の運用の記録と
  * 同じか、当てはまった型と大外れ。初めは答え合わせの済んだ直近 7 日（3〜9 日前）。発表の一覧は「全部コピー」と行ごとの「発表を見る」で。
  */
+/**
+ * 長い先の予報の電文を1通（調査 R12、11/30）：2週間気温予報（VPCK70）のどこに高知の値があるかを確かめるため、
+ * いちばん新しい1通の見出しと「高知」を含む Item だけを読んでコピーする（全部は約 750KB）。読むだけ。
+ */
+function LongRangePeek() {
+  const [say, setSay] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = () => {
+    setBusy(true);
+    setSay(null);
+    api<{ found: boolean; id?: string; issuedAt?: string | null; head?: string; items?: string[]; bytes?: number }>("/api/admin/longrange-peek?kind=VPCK70")
+      .then((r) => {
+        if (!r.found) return setSay("保存した2週間気温予報の電文が見つかりませんでした。");
+        const text = [`VPCK70 ${r.id}（${r.issuedAt ?? "発表時刻なし"}、全体 ${r.bytes} 文字）`, "--- 見出し ---", r.head ?? "", `--- 「高知」を含む Item（${r.items?.length ?? 0}）---`, ...(r.items ?? [])].join("\n");
+        return navigator.clipboard.writeText(text).then(
+          () => setSay(`コピーしました（「高知」を含む Item ${r.items?.length ?? 0}）。メインに貼ってください。`),
+          () => setSay("コピーできませんでした"),
+        );
+      })
+      .catch((e) => setSay((e as Error).message))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <section className="set-group" aria-labelledby="ad-longrange">
+      <h3 id="ad-longrange">2週間気温予報の電文（確認用）</h3>
+      <p className="set-lead">保存したいちばん新しい1通から、見出しと「高知」を含む所だけをコピーします（値の読み取りを作る前の確かめ）。</p>
+      <Button size="sm" busy={busy} disabled={busy} onClick={run}>
+        高知の所をコピー
+      </Button>
+      {say ? (
+        <small className="set-help" role="status">
+          {say}
+        </small>
+      ) : null}
+    </section>
+  );
+}
+
 function TypeCasesSection() {
   const [to, setTo] = useState(() => shift(jstToday(), -3));
   const [from, setFrom] = useState(() => shift(jstToday(), -9));
@@ -226,6 +264,7 @@ function Body({ store, station }: { store: WeatherStore | null; station: string 
         <>
           <ForecastTypesSection />
           <TypeCasesSection />
+          <LongRangePeek />
           <ForecastImportSection />
         </>
       )}
