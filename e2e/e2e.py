@@ -378,6 +378,7 @@ def _where():
         return "e2e.py の行 " + " ／ ".join(out) if out else "行は分からない"
     except Exception as e:
         return f"行は分からない（{e}）"
+_spy = {}  # #634：e2e/cdp_spy.py の Spy（CI で、ページが開いたあとにつなぐ）
 def _watchdog():
     warned = 0.0
     while True:
@@ -386,6 +387,10 @@ def _watchdog():
         if idle > 90 and idle - warned >= 90:
             warned = idle
             print(f"[watchdog] {idle:.0f}s 返ってこない：手順 {_trace['step']}、最後の確かめ {_trace['check'] or '（まだ無い）'}、{_where()}", flush=True)
+            if _spy.get("spy") and not _spy.get("dumped"):
+                _spy["dumped"] = True
+                try: _spy["spy"].dump()
+                except Exception as e: print(f"[cdp] 書けなかった：{e}", flush=True)
         if idle < 90: warned = 0.0
         if idle > HANG:
             ng = [r[1] for r in results if not r[0]]
@@ -455,7 +460,10 @@ W = int(sys.argv[1]) if len(sys.argv) > 1 else 390
 with sync_playwright() as p:
     # A given browser (WN_CHROME), else Playwright's own Chromium (CI installs it).
     chrome = os.environ.get("WN_CHROME")
-    b = p.chromium.launch(**({"executable_path": chrome} if chrome else {}), args=["--no-sandbox"])
+    # #634：見張りが鳴ったとき、ページの中でどの関数が回っているかを書く（e2e/cdp_spy.py）。そのためのもう1つの入口。
+    # CI では必ず、手元では WN_SPY=1 のとき。番号はアプリの番号＋1000（並べて走らせても重ならない）。
+    SPY_PORT = PORT + 1000 if (os.environ.get("CI") or os.environ.get("WN_SPY")) else None
+    b = p.chromium.launch(**({"executable_path": chrome} if chrome else {}), args=["--no-sandbox"] + ([f"--remote-debugging-port={SPY_PORT}"] if SPY_PORT else []))
     ctx = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
     ctx.add_init_script("""{const T=Date.parse('2026-11-10T03:00:00Z');const RD=Date;const off=T-RD.now();
       class D extends RD{constructor(...a){super(...(a.length?a:[RD.now()+off]))} static now(){return RD.now()+off}}
@@ -519,6 +527,11 @@ with sync_playwright() as p:
     pg.on("console", lambda m: m.type in ("error", "warning") and errors.append(m.text))
     pg.on("pageerror", lambda e: errors.append("PAGEERROR " + str(e)))
     pg.goto(f"http://127.0.0.1:{PORT}/")
+    if SPY_PORT:
+        sys.path.insert(0, HERE); from cdp_spy import Spy
+        _spy["spy"] = Spy(SPY_PORT, say=lambda m: print(m, flush=True))
+        _spy["spy"].attach(f"http://127.0.0.1:{PORT}/")
+        if _spy["spy"].err: print(f"[cdp] つなげなかった：{_spy['spy'].err}", flush=True)
     pg.wait_for_selector(".app-head"); pg.evaluate("__calm(5000)")
     pg.add_script_tag(path=os.path.join(HERE, "flick.js")); pg.add_script_tag(path=os.path.join(HERE, "layout.js")); pg.add_style_tag(content=WIDE_FONT)
     cdp = ctx.new_cdp_session(pg)
