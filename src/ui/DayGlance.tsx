@@ -13,7 +13,7 @@ import { weekdayOf } from "../../shared/holidays";
 import { aheadOf, trendOf } from "../../shared/insights/month";
 import { P } from "../../shared/insights/params";
 import { diff } from "../../shared/insights/words";
-import { STORM } from "../../shared/storm";
+import { STORM, stormOfRow } from "../../shared/storm";
 import type { WeatherRow } from "../../shared/types";
 import { SECTORS, windSummary } from "../../shared/windDirection";
 import { airDay, PM25_STANDARD } from "../airSummary";
@@ -77,9 +77,7 @@ export function DayGlance({
       <Lead row={row} station={station} date={date} kind={kind} v={v} onOpen={onOpenText} />
       {extra}
       <Compare store={store} station={station} date={date} today={today} row={row} k={key} setK={setKey} />
-      <SectionHead title="1日の流れ">
-        {num(row.rain) != null && <small className="dg-head-note tone-rain">{num(row.rain)! > 0 ? `降水 ${v("rain", "mm")} mm` : "降水なし"}</small>}
-      </SectionHead>
+      <SectionHead title="1日の流れ" />
       <PartsWeather store={store} station={station} date={date} partner={null} />
       {hours && <Flow hours={hours} date={date} station={station} />}
       <SectionHead title="項目ごと">{onPickItem && <small className="dg-head-note">押すとその項目の画面</small>}</SectionHead>
@@ -107,6 +105,18 @@ function Lead({ row, station, date, kind, v, onOpen }: { row: WeatherRow; statio
             </b>
           </span>
         ))}
+      </span>
+      {/* 降水と、強風・暴風の言葉はここに集める（12/1 渡辺さん「降水はここに集約」「強風のバッジは見出し」）。 */}
+      <span className="dg-lead-sub">
+        <span className="tone-rain">
+          降水 <b>{v("rain", "mm")}</b> mm
+        </span>
+        {stormOfRow(row) && (
+          <span className="dg-storm">
+            {STORM[stormOfRow(row)!].label}
+            {row.type === "forecast" ? "の見込み" : ""}（最大瞬間 {v("gust", "m/s")} m/s）
+          </span>
+        )}
       </span>
       {onOpen && <Glyph name="next" />}
     </>
@@ -172,7 +182,7 @@ function Compare({ store, station, date, today, row, k, setK }: { store: Weather
               </p>
             )}
             <p className="ds-note">
-              ● この日 ○ 比べる相手（かっこは この日 − 相手{fc ? "、見込み" : ""}）
+              右の数は この日 − 相手{fc ? "（見込み）" : ""}
             </p>
           </>
         )}
@@ -181,52 +191,69 @@ function Compare({ store, station, date, today, row, k, setK }: { store: Weather
   );
 }
 
-/** 数直線（SVG）：点の名前は上下に交互に置き、重ならないようにする。 */
+/** 相手ごとの印（昨日 ○・1週前 □・1か月の流れ ◇）。数直線の点と、下の一覧で同じ形。 */
+const SHAPES = ["circle", "square", "diamond"] as const;
+function Mark({ shape, x, y, r }: { shape: (typeof SHAPES)[number]; x: number; y: number; r: number }) {
+  if (shape === "square") return <rect x={x - r} y={y - r} width={r * 2} height={r * 2} className="dg-pt" />;
+  if (shape === "diamond") return <path d={`M${x} ${y - r - 1}L${x + r + 1} ${y}L${x} ${y + r + 1}L${x - r - 1} ${y}Z`} className="dg-pt" />;
+  return <circle cx={x} cy={y} r={r} className="dg-pt" />;
+}
+
+/**
+ * 数直線：この日（塗りの大きな点、名前は線の上）と、相手の印。相手の名前と値は、線の下の一覧に（12/1 渡辺さん「間隔が狭いとき見にくい」：
+ * 点の横に名前を書くと、近い値どうしで重なっていた）。
+ */
 function NumberLine({ own, pts, color, label }: { own: number; pts: { label: string; v: number }[]; color: string; label: string }) {
   const W = 320;
   const vals = [own, ...pts.map((p) => p.v)];
   const lo = Math.floor(Math.min(...vals)) - 1;
   const hi = Math.ceil(Math.max(...vals)) + 1;
   const xOf = (q: number) => 16 + ((q - lo) / (hi - lo || 1)) * (W - 32);
-  const sorted = [...pts].sort((a, b) => a.v - b.v);
   const step = hi - lo > 12 ? 4 : 2;
   const ticks: number[] = [];
   for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t);
+  const ox = xOf(own);
   return (
-    <svg className="dg-line" viewBox={`0 0 ${W} 140`} role="img" aria-label={`${label}：この日 ${own.toFixed(1)}℃、${pts.map((p) => `${p.label} ${p.v.toFixed(1)}℃（差 ${signedText(diff(own, p.v))}）`).join("、")}`}>
-      <line x1={16} x2={W - 16} y1={56} y2={56} className="dg-axis" />
-      {ticks.map((t) => (
-        <g key={t}>
-          <line x1={xOf(t)} x2={xOf(t)} y1={52} y2={60} className="dg-axis" />
-          <text x={xOf(t)} y={72} className="chart-tick dg-tick" textAnchor="middle">
-            {t}
-          </text>
-        </g>
-      ))}
-      {sorted.map((p) => (
-        <line key={`band-${p.label}`} x1={xOf(p.v)} x2={xOf(own)} y1={56} y2={56} stroke={color} strokeOpacity={0.25} strokeWidth={6} />
-      ))}
-      {sorted.map((p, i) => {
-        // 相手の名前は線の下に、2段に交互に（この日の名前は線の上）。
-        const y = 90 + (i % 2) * 28;
-        const anchor = xOf(p.v) > W - 50 ? "end" : xOf(p.v) < 50 ? "start" : "middle";
-        return (
-          <g key={p.label}>
-            <circle cx={xOf(p.v)} cy={56} r={5} className="dg-pt" />
-            <text x={xOf(p.v)} y={y} className="chart-tick" textAnchor={anchor}>
-              {p.label}
-            </text>
-            <text x={xOf(p.v)} y={y + 13} className="dg-pt-v" textAnchor={anchor}>
-              {p.v.toFixed(1)}（{signedText(diff(own, p.v))}）
+    <>
+      <svg className="dg-line" viewBox={`0 0 ${W} 64`} role="img" aria-label={`${label}：この日 ${own.toFixed(1)}℃、${pts.map((p) => `${p.label} ${p.v.toFixed(1)}℃（差 ${signedText(diff(own, p.v))}）`).join("、")}`}>
+        <line x1={16} x2={W - 16} y1={34} y2={34} className="dg-axis" />
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={xOf(t)} x2={xOf(t)} y1={30} y2={38} className="dg-axis" />
+            <text x={xOf(t)} y={58} className="chart-tick" textAnchor="middle">
+              {t}
             </text>
           </g>
-        );
-      })}
-      <circle cx={xOf(own)} cy={56} r={8} fill={color} />
-      <text x={Math.min(W - 16, Math.max(16, xOf(own)))} y={36} className="dg-own" textAnchor={xOf(own) > W - 60 ? "end" : xOf(own) < 60 ? "start" : "middle"} style={{ fill: color }}>
-        この日 {own.toFixed(1)}
-      </text>
-    </svg>
+        ))}
+        {pts.map((p) => (
+          <line key={`band-${p.label}`} x1={xOf(p.v)} x2={ox} y1={34} y2={34} stroke={color} strokeOpacity={0.25} strokeWidth={6} />
+        ))}
+        {pts.map((p, i) => (
+          <Mark key={p.label} shape={SHAPES[i % SHAPES.length]} x={xOf(p.v)} y={34} r={5} />
+        ))}
+        <circle cx={ox} cy={34} r={8} fill={color} />
+        <text x={ox} y={16} className="dg-own" textAnchor={ox > W - 60 ? "end" : ox < 60 ? "start" : "middle"} style={{ fill: color }}>
+          この日 {own.toFixed(1)}
+        </text>
+      </svg>
+      <ul className="dg-vs">
+        {pts.map((p, i) => {
+          const d = diff(own, p.v);
+          return (
+            <li key={p.label}>
+              <svg className="dg-vs-mark" viewBox="0 0 14 14" aria-hidden>
+                <Mark shape={SHAPES[i % SHAPES.length]} x={7} y={7} r={5} />
+              </svg>
+              <span className="dg-vs-k">{p.label}</span>
+              <span className="dg-vs-v">{p.v.toFixed(1)}</span>
+              <b className="dg-vs-d" style={{ color: d === 0 ? undefined : d > 0 ? DATA.hot : DATA.cold }}>
+                {signedText(d)}℃
+              </b>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 

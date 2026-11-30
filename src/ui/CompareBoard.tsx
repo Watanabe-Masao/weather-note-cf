@@ -163,6 +163,13 @@ function Column({
         <small>{weekdayOf(date)}</small>
         {date === today && <span className="sr-only">今日</span>}
       </span>
+      {/* 日付の帯（1日のまとめ）でも、天気の絵までは出す（12/1 渡辺さん「スクロールするときに天気のアイコンぐらいは欲しい」）。 */}
+      {datesOnly && (
+        <span className="cell-icon" {...(state === "ready" ? { ...press, ...summaryAttr(date, summaryOther) } : {})}>
+          {state === "ready" ? <DayWeatherIcon row={day?.row} station={station} /> : state === "empty" ? <span className="skeleton icon" /> : null}
+          {state === "ready" && <TyphoonTag date={date} />}
+        </span>
+      )}
       {!datesOnly && (
         <>
       <span className="cell-icon" {...(state === "ready" ? { ...press, ...summaryAttr(date, summaryOther) } : {})}>
@@ -477,6 +484,7 @@ export function CompareBoard({
           {datesOnly ? (
             <div className="labels">
               <span className="label-date">日付</span>
+              <span className="label-icon">天気</span>
             </div>
           ) : (
             <Labels metric={metric} sun={view.sun} onToggleSun={onToggleSun} />
