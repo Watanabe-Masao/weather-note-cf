@@ -32,6 +32,7 @@ import { recordForecastReceipt, saveSkyForecast, skyAsOfDay, dayBeforeCutoff } f
 import type { RainAsOfResponse } from "../../shared/rainAsOf";
 import { readMeasured, saveSoramame } from "./soramame";
 import { collectLongRange } from "./longRangeArchive";
+import { collectNormals, normalsOf } from "./normals";
 import { health, markStart, timed } from "./health";
 import { claimHealthWatch, watchHealth } from "./healthWatch";
 import { claimWeeklyAudit, runWeeklyAudit } from "./weeklyAudit";
@@ -229,6 +230,12 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
         forecastHistory(db, station.blockNo, day),
       );
     }
+    case "/api/normals": {
+      // 平年値（11/30）：その地点の日ごとの平年値（気象庁、1991〜2020年）。固定の値なので、端に1日置く。
+      const station = findStation(q.get("station"));
+      if (!db) return jsonResponse({ v: 1, station: station.blockNo, supported: false });
+      return cachedFor(url.origin, `${CACHE_VERSION}/normals/${station.blockNo}`, 24 * 60 * 60, waitUntil, () => normalsOf(db, station.blockNo));
+    }
     case "/api/rain-asof": {
       // 雨の量（参考）：対象日の1時間ごとの雨の予報を、締め切り（cutoff）までに受け取った値で（skyAsOfDay）。
       // cutoff は選んだ発表・時点の時刻（発表と実績のページ、11/29 渡辺さん「時点は 1 つに固定しない」）。無ければ前日14時（#569）。
@@ -408,7 +415,9 @@ export default {
         // 空の答え合わせのための予報の履歴（skyHistory.ts、#532）：画面と同じ予報の取得を、アプリが開かれていない時間にも1時間に1回まで
         // （AOD は上の空気質の予測の取得で残す）。今日と明日の天気コード・降水量・全雲量・層ごとの雲量・視程を、受け取った回ごとに全部追記（14時の締め切りの直前にも必ず取る）。
         .then(stage("sky history", (d) => saveSkyForecast(d, stations)))
-        .then(stage("soramame", (d) => saveSoramame(d))),
+        .then(stage("soramame", (d) => saveSoramame(d)))
+        // 平年値（normals.ts、11/30）：日ごとの平年値を、まだ無い月・半年たった月だけ、1回に3か月分まで。
+        .then(stage("normals", (d) => collectNormals(d, env.ARCHIVE ?? null, stations))),
     );
     // Files kept in R2 (r2Archive.ts), apart from the rest: the rain radar every 30 minutes first (JMA lists
     // only about 3 hours of it, radarArchive.ts), the day's weather charts, and the telegrams copied as files.
