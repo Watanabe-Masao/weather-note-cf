@@ -90,7 +90,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   useEffect(() => store?.prefetch(station, insightDates(date), "insights"), [store, station, date]);
   // 起動の時間：1日の画面に、その日の数字が初めて出たとき（src/startupTiming.ts、管理者の「全部コピー」に付く）。
   useEffect(() => {
-    if (row) markFirstView();
+    if (row) markFirstView("day");
   }, [row]);
   const typhoonSay = typhoonSentence(typhoon);
   const dayIn = dayInputOf(store, station, date, today, typhoonSay);

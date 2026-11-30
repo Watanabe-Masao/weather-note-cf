@@ -27,6 +27,7 @@ import { FeelBar, FeelContext } from "./FeelBar";
 import { Strip, StripSync } from "./Strip";
 import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
 import { TyphoonTag } from "./TyphoonTag";
+import { markFirstView } from "../startupTiming";
 
 interface Props {
   /** A drum is moving (finger down or settling): switches that change the days wait for it. */
@@ -369,6 +370,13 @@ export function CompareBoard({
   const tyA = isTy(view.target);
   const tyB = compareDate ? isTy(compareDate) : null;
   const typhoonPair = tyA != null && tyB != null ? { target: tyA, compare: tyB } : null;
+  // 起動の時間：比較の画面で、見ている日と比べる日の数字が両方そろったとき（src/startupTiming.ts、1日は DayDetail）。
+  const targetReady = store?.getDay(station, view.target).state === "ready";
+  const compareReady = !compareDate || store?.getDay(station, compareDate).state === "ready";
+  const firstShown = !single && targetReady && compareReady;
+  useEffect(() => {
+    if (firstShown) markFirstView("compare");
+  }, [firstShown]);
   // 比較日のまとめと、その言い回し（AI、β。送るのは数字だけ）。
   const pairIn = compareDate ? pairInputOf(store, station, view.target, compareDate, typhoonPair, today) : null;
 
