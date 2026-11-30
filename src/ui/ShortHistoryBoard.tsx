@@ -8,7 +8,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { addDays } from "../../shared/dates";
 import { stationLatLon } from "../../shared/sunTimes";
 import { useReports } from "../beta/useReports";
-import { SENSATIONS, type Report } from "../beta/reports";
+import { reportMoment, SENSATIONS, type Report } from "../beta/reports";
 import { type Estimate, type Exposure, hourOf, shortHistories } from "../core";
 import { Priority } from "../data/plan";
 import type { WeatherStore } from "../data/store";
@@ -32,8 +32,9 @@ const UNUSUAL_RATE = 0.3;
 /** The JMA hour (1–24) and date of a report: its snapshot's, else from when it was sent. */
 function hourOfReport(r: Report): { date: string; hour: number } {
   if (r.snapshot) return { date: r.snapshot.date, hour: r.snapshot.hour };
-  const jst = new Date(Date.parse(r.at) + 9 * 3_600_000);
-  return { date: jst.toISOString().slice(0, 10), hour: jst.getUTCHours() + 1 };
+  // 写しと同じ「時計の時（0時台は前の日の24時）」で（docs/data-selection.md DS-02、12/1 渡辺さん）。
+  const m = reportMoment(Date.parse(r.at));
+  return { date: m.day, hour: m.hour };
 }
 
 export function ShortHistoryBoard({ store, station, today, onClose }: { store: WeatherStore | null; station: string; today: string; onClose: () => void }) {
