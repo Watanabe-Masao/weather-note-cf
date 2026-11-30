@@ -124,6 +124,8 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
         title={storm ? <StormTitle level={storm} /> : "その日の値"}
         unit=""
         dates={{ a: monthDay(date), b: otherName ?? undefined }}
+        // 比べる日が無いとき（1日モード）は、比較・差の列を出さない（11/30 渡辺さんの実機確認：1日なのに比較の画面と同じ形で「—」が並んでいた）。
+        single={!other}
         rows={rows}
         footer={<PartsWeather store={store} station={station} date={date} partner={other} />}
       />
