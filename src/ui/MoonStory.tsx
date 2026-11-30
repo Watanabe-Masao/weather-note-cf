@@ -178,6 +178,12 @@ export const CAP_OUT = 0.8;
 export const CAP_OUT_DUR = 0.05;
 export const CAP_LEAD = 0.16;
 /**
+ * 本の終わりに画面を覆った空の色（.ms-dive-wrap）を、場面の頭に着いてから溶かす秒（戻ったら同じ秒で覆い直す）。
+ * スクロールに合わせて溶かすと、窓のあとは朗読の速さで進むので約 5.6 秒、淡い白い画面が続いていた（#525、12/01 渡辺さん）。
+ * 秒で決める本の 1 ページ目の最初の字より短くする（覆いが消えきってから字。test/data/story-dive.test.ts）。
+ */
+export const DIVE_FADE_SEC = 0.4;
+/**
  * 一字ずつ出る時刻（コマの中の 0〜1）。朗読の速さのまま（コマの秒数で割る）。lineAt があれば、行ごとにその所から
  * 出しはじめる（前の行が出そろう前には始めない）。行の切れ目は改行（\n）。
  */
@@ -952,19 +958,22 @@ export function MoonStory({
           // 場面のタイムラインはコマの番号（0〜コマ数）で組み、スクロールとは字の数で重みを付けた割合でつなぐ。
           const world = gsap.timeline({ paused: true });
           // 窓の絵（場面の最初の空）から、本当の場面へ溶ける。
-          // 本の終わりに画面を覆った空の色（.ms-book-dive は画面に固定）は、場面が止まってから溶ける。場面が下から
-          // 上がってくる間は覆ったままなので、境目は見えない。
-          world.fromTo(
-            ".ms-dive-wrap",
-            { opacity: 1 },
-            {
-              opacity: 0,
-              ease: "power1.in",
-              duration: 0.3,
-              immediateRender: false,
-            },
-            0,
-          );
+          // 本の終わりに画面を覆った空の色（.ms-book-dive は画面に固定）は、場面の頭に着いたら DIVE_FADE_SEC 秒で溶ける
+          // （スクロールでなく時間で。場面が下から上がってくる間は覆ったままなので、境目は見えない）。場面の頭より上へ
+          // 戻ったら、同じ秒で覆い直す（そこから先は本のタイムラインが .ms-book-dive を消していく）。
+          const diveWrap = el.querySelector<HTMLElement>(".ms-dive-wrap");
+          const diveTo = (opacity: number) =>
+            diveWrap && gsap.to(diveWrap, { opacity, duration: DIVE_FADE_SEC, ease: "power1.out", overwrite: true });
+          ScrollTrigger.create({
+            trigger: el.querySelector(".ms-world"),
+            scroller,
+            start: "top top",
+            endTrigger: el.querySelector("[data-story-end]") ?? el.querySelector(".ms-world"),
+            end: "bottom bottom",
+            onEnter: () => diveTo(0),
+            onEnterBack: () => diveTo(0),
+            onLeaveBack: () => diveTo(1),
+          });
           // 絵本の形のページ（11/21 絵コンテ v0.3）：字は朗読の速さのまま出し、読み終えたあとは rest の秒だけ絵を見せる。
           // 行を出す所が決まっているページ（6 月が昇る）は、絵の動きに合わせて行ごとに。
           const pageTimes = (i: number) =>
