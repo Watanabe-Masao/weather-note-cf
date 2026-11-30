@@ -1,9 +1,10 @@
 // 一日の中の区切りの正本（shared/timeBands.ts、2026-11-30）：時刻基準と太陽基準、どちらも一日を覆う組は覆う。
+import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
 import { dayParts } from "../../shared/dayParts";
 import { altitudeCrossing, stationLatLon } from "../../shared/sunTimes";
-import { BAND_SETS, CLOCK_6H, CLOCK_DAY, CLOCK_HALF, hoursOf, JMA_MAX, JMA_MIN, oneBasis, SUN_DAY, sunDaytime } from "../../shared/timeBands";
+import { BAND_SETS, CLOCK_6H, CLOCK_DAY, CLOCK_HALF, hoursOf, JMA_MAX, JMA_MIN, JMA_SAIBUN, oneBasis, SUN_DAY, sunDaytime } from "../../shared/timeBands";
 
 const KOCHI = "47893";
 const hm = (m: number) => `${Math.floor(Math.round(m) / 60)}:${String(Math.round(m) % 60).padStart(2, "0")}`;
@@ -36,7 +37,7 @@ describe("時刻基準", () => {
   it("気象庁の気温の範囲は時刻で名前を書く（「日中」「朝」と呼ばない）", () => {
     expect(JMA_MAX.bands("2026-11-30", KOCHI)[0]).toMatchObject({ label: "最高（9〜18時）", from: 540, to: 1080 });
     expect(JMA_MIN.bands("2026-11-30", KOCHI)[0]).toMatchObject({ label: "最低（0〜9時）", from: 0, to: 540 });
-    for (const s of BAND_SETS.filter((x) => x.basis === "clock")) for (const b of s.bands("2026-11-30", KOCHI)) expect(b.label).not.toMatch(/日中|朝|昼|夕|夜/);
+    for (const s of BAND_SETS.filter((x) => x.basis === "clock" && !x.source)) for (const b of s.bands("2026-11-30", KOCHI)) expect(b.label).not.toMatch(/日中|朝|昼|夕|夜|宵|明け/);
   });
 });
 
@@ -109,5 +110,49 @@ describe("1時間の値の入れ方（hoursOf）", () => {
   it("点の値（気温など）は始まりを含み終わりを含まない。24時の値は翌日の0時なので、その日の区切りには入らない", () => {
     expect(hoursOf(CLOCK_HALF.bands("2026-11-30", KOCHI)[0], "point")).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(hoursOf(CLOCK_DAY.bands("2026-11-30", KOCHI)[0], "point")).not.toContain(24);
+  });
+});
+
+describe("気象庁の時間細分（外部の定義、2026-11-30 に原文を確認）", () => {
+  it("未明 0〜3時 … 夜遅く 21〜24時。出どころは気象庁と印がある", () => {
+    expect(JMA_SAIBUN.source).toBe("jma");
+    expect(JMA_SAIBUN.bands("2026-11-30", KOCHI).map((b) => `${b.label} ${b.from / 60}〜${b.to / 60}`)).toEqual([
+      "未明 0〜3",
+      "明け方 3〜6",
+      "朝 6〜9",
+      "昼前 9〜12",
+      "昼過ぎ 12〜15",
+      "夕方 15〜18",
+      "夜のはじめ頃 18〜21",
+      "夜遅く 21〜24",
+    ]);
+  });
+});
+
+// 定義書（docs/time-bands.md）の3章の表は、ここから作る。TIME_BANDS_WRITE=1 で書き直す。
+const DOC = "docs/time-bands.md";
+const START = "<!-- 生成：ここから（手で直さない） -->";
+const END = "<!-- 生成：ここまで -->";
+function generated(): string {
+  const d = "2026-11-30";
+  const rows = BAND_SETS.map((s) => {
+    const kind = s.basis === "clock" ? (s.source === "jma" ? "時刻基準（気象庁の定義）" : "時刻基準") : "太陽基準";
+    const bands = s
+      .bands(d, KOCHI)
+      .map((b) => (s.basis === "sun" ? `${b.label}（高知 11/30：${hm(b.from)}〜${hm(b.to)}）` : `${b.label}`))
+      .join("、");
+    return `| \`${s.id}\` | ${s.label} | ${kind} | ${s.covers ? "覆う" : "—"} | ${bands} | ${s.note} |`;
+  });
+  return ["| ID | 名前 | 基準 | 一日を覆うか | 区切り | 定義・出どころ |", "|---|---|---|---|---|---|", ...rows].join("\n");
+}
+describe("定義書", () => {
+  it("docs/time-bands.md の3章の表は、コードの登録と同じ（TIME_BANDS_WRITE=1 で書き直す）", () => {
+    const doc = readFileSync(DOC, "utf8");
+    const a = doc.indexOf(START);
+    const b = doc.indexOf(END);
+    expect(a).toBeGreaterThan(0);
+    const next = `${doc.slice(0, a + START.length)}\n${generated()}\n${doc.slice(b)}`;
+    if (process.env.TIME_BANDS_WRITE) writeFileSync(DOC, next);
+    expect(doc.slice(a + START.length, b).trim()).toBe(generated());
   });
 });

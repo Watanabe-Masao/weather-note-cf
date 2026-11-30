@@ -46,31 +46,60 @@ export interface BandSet {
   basis: Basis;
   label: string;
   covers: boolean;
+  /** 外部の定義（気象庁など）をそのまま写した組。名前は外部の言葉のまま（画面では出どころと範囲を添える）。 */
+  source?: "jma";
+  /** 定義の出どころ・決め方（docs/time-bands.md に載る）。 */
+  note: string;
   bands: (date: string, station: Where) => Band[];
 }
 
 const DAY = 1440;
-const fixed = (id: string, label: string, covers: boolean, list: [string, string, number, number][]): BandSet => ({
+const fixed = (id: string, label: string, covers: boolean, note: string, list: [string, string, number, number][], source?: "jma"): BandSet => ({
   id,
   basis: "clock",
   label,
   covers,
+  note,
+  ...(source ? { source } : {}),
   bands: () => list.map(([bid, bl, from, to]) => ({ id: bid, label: bl, basis: "clock" as const, from: from * 60, to: to * 60 })),
 });
 const everyHours = (h: number): [string, string, number, number][] =>
   Array.from({ length: 24 / h }, (_, i) => [`${i * h}-${(i + 1) * h}`, `${i * h}〜${(i + 1) * h}時`, i * h, (i + 1) * h]);
 
 /** 時刻基準の組。 */
-export const CLOCK_DAY = fixed("clock.day", "一日", true, [["day", "一日（0〜24時）", 0, 24]]);
-export const CLOCK_HALF = fixed("clock.half", "午前・午後", true, [
+export const CLOCK_DAY = fixed("clock.day", "一日", true, "その日の 0〜24時。日の合計・最高・最低", [["day", "一日（0〜24時）", 0, 24]]);
+export const CLOCK_HALF = fixed("clock.half", "午前・午後", true, "気象庁の「午前中」「午後」と同じ（0〜12時／12〜24時）", [
   ["am", "午前", 0, 12],
   ["pm", "午後", 12, 24],
 ]);
-export const CLOCK_6H = fixed("clock.6h", "6時間ごと", true, everyHours(6));
-export const CLOCK_3H = fixed("clock.3h", "3時間ごと", true, everyHours(3));
+export const CLOCK_6H = fixed("clock.6h", "6時間ごと", true, "気象庁の降水確率の区切りと同じ", everyHours(6));
+export const CLOCK_3H = fixed("clock.3h", "3時間ごと", true, "気象庁の3時間ごとの天気・風・気温と同じ", everyHours(3));
 /** 気象庁の府県予報の気温の範囲（最高 9〜18時、最低 0〜9時）。画面では時刻で書く。 */
-export const JMA_MAX = fixed("jma.max", "最高（9〜18時）", false, [["max", "最高（9〜18時）", 9, 18]]);
-export const JMA_MIN = fixed("jma.min", "最低（0〜9時）", false, [["min", "最低（0〜9時）", 0, 9]]);
+export const JMA_MAX = fixed("jma.max", "最高（9〜18時）", false, "気象庁の府県予報の「日中の最高気温」の範囲（予報用語「日中」）", [["max", "最高（9〜18時）", 9, 18]]);
+export const JMA_MIN = fixed("jma.min", "最低（0〜9時）", false, "気象庁の府県予報の「朝の最低気温」の範囲", [["min", "最低（0〜9時）", 0, 9]]);
+
+/**
+ * 気象庁の予報用語「時間細分」（気象庁｜予報用語 時に関する用語、2026-11-30 に原文を確認）。気象庁の予報の文を読む・答え合わせを
+ * するための外部の定義。名前は気象庁の言葉のまま。アプリの太陽基準の区分（明け方・朝・昼前…）と同じ字があるが範囲は別物なので、
+ * 画面では「気象庁の予報：昼過ぎ（12〜15時ごろ）から雨」のように出どころと範囲を添え、太陽基準の区分と同じ表に並べない。
+ */
+export const JMA_SAIBUN = fixed(
+  "jma.saibun",
+  "気象庁の時間細分",
+  true,
+  "気象庁の予報用語（時に関する用語）。気象庁の言葉のまま、範囲はいずれも「ごろ」",
+  [
+    ["mimei", "未明", 0, 3],
+    ["akegata", "明け方", 3, 6],
+    ["asa", "朝", 6, 9],
+    ["hirumae", "昼前", 9, 12],
+    ["hirusugi", "昼過ぎ", 12, 15],
+    ["yugata", "夕方", 15, 18],
+    ["yoruhajime", "夜のはじめ頃", 18, 21],
+    ["yoruosoku", "夜遅く", 21, 24],
+  ],
+  "jma",
+);
 
 /** 天文薄明（太陽が地平線の 18° 下）。朝はここから明け方、夕方の側はここで宵が終わり夜になる。 */
 export const ASTRONOMICAL_DEG = -18;
@@ -97,6 +126,7 @@ export const SUN_DAY: BandSet = {
   basis: "sun",
   label: "太陽の区分",
   covers: true,
+  note: "人の感覚に近い区切り。境目は日の出・日の入り（−50′）、市民薄明 −6°、天文薄明 −18°、南中、南中高度の半分（アプリの決め方）",
   bands: (date, station) => {
     const e = dayEdges(date, station);
     const { lat, lon } = latLonOf(station);
@@ -122,7 +152,7 @@ export function sunDaytime(date: string, station: Where): Band {
   return { id: "daytime", label: "日中", basis: "sun", from: first.from, to: last.to };
 }
 
-export const BAND_SETS: readonly BandSet[] = [CLOCK_DAY, CLOCK_HALF, CLOCK_6H, CLOCK_3H, JMA_MAX, JMA_MIN, SUN_DAY];
+export const BAND_SETS: readonly BandSet[] = [CLOCK_DAY, CLOCK_HALF, CLOCK_6H, CLOCK_3H, JMA_MAX, JMA_MIN, JMA_SAIBUN, SUN_DAY];
 
 /** 1つの計算・文・表で使う区切りが、1つの基準だけか（混ぜたら投げる。呼ぶ側の見張り）。 */
 export function oneBasis(...bands: { basis: Basis }[]): Basis {

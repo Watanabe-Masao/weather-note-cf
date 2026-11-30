@@ -767,12 +767,13 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `src/beta/` | β版：最近の基準（`adaptation.ts`）、肌感の中心とちょうどよい範囲のモデル（`engine/`：正本の項目ごとのファイル。入口は `comfort.ts`）、感じ方の記録（`reports.ts`）、記録の同期（`sync.ts`・`useSync.ts`）、根拠の画面 |
 | `src/account/` | アカウント：ログイン中の人（`account.ts`）、設定のアカウント欄、ユーザー管理の画面 |
 | `worker/src/` | API（Cloudflare Worker）：気象庁・Open-Meteo からの取得と変換、エッジのキャッシュ、アカウントと記録の保存（`accounts.ts`、D1）。定時の処理：予報の電文（`forecastArchive.ts`・読む `forecastParse.ts`・見張り `forecastWatch.ts`・記録の取り込み `forecastImport.ts`）、台風（`typhoonArchive.ts`）、警報（`warningArchive.ts`）、R2（`r2Archive.ts` 電文の写しと天気図、`radarArchive.ts` 雨雲と解析雨量）、監視（`health.ts`・`healthWatch.ts`）。予報の履歴の API（`forecastHistory.ts`） |
-| `shared/` | 画面と API で共有：型、日付、確定の判定、訂正台帳、版数、肌感の式、信頼度、似た日、祝日、太陽の計算（`sunTimes.ts`）、太陽で分けた一日（`dayParts.ts`）、天気の推定（`dayWeather.ts`）、明るさ（`brightness.ts`）と移り変わり（`lightShift.ts`）、観測地点（`stations.json`） |
+| `shared/` | 画面と API で共有：型、日付、確定の判定、訂正台帳、版数、肌感の式、信頼度、似た日、祝日、太陽の計算（`sunTimes.ts`）、太陽で分けた一日（`dayParts.ts`）、一日の中の区切りの正本（`timeBands.ts`）、天気の推定（`dayWeather.ts`）、明るさ（`brightness.ts`）と移り変わり（`lightShift.ts`）、観測地点（`stations.json`） |
 | `public/` | そのまま配るファイル：PWA（manifest・アイコン・Service Worker）、キャッシュの指定（`_headers`） |
 | `research/` | 分析と検証。`comfort-model/`（モデルの数理の正本 `mathematical-contract.md`、合成データでの検証、採用の記録 `experiments/`）、`sun/`（太陽の計算を国立天文台の値と比べる）、`brightness/`（明るさの計算の見直し）、`data/`（研究用データの取り出しと DuckDB での集計：`build.ts`・`check.ts`・`run-models.ts`、作ったデータ `fixture.ts`）、CSV を使う分析（Python） |
 | `e2e/` | ブラウザでの操作テスト（Playwright・Python、13章） |
 | `docs/design-system.md` | 画面の決まり（色・数値・部品・操作・β の表示） |
 | `docs/data-map.md` | 外から取るデータと自前で貯めるデータの一覧・有効区間の地図 |
+| `docs/time-bands.md` | 一日の中の区切りの定義書（時刻基準と太陽基準、気象庁の時間細分、1時間の値の入れ方。表は `shared/timeBands.ts` から作る） |
 | `docs/thread-rules.md` | 作業の進め方（スレッドの役割、PR とコメントでの報告） |
 | `src/ui/forecastHistory/` | 1日モード③「この日の予報の移り変わり」（上の枠・グラフ・発表した日ごとの一覧）。何を出すかは `shared/forecastHistoryModel.ts` |
 | `test/` | 単体テスト（気象庁・Open-Meteo の実データを `fixtures/` に保存） |
