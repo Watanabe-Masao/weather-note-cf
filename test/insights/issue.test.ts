@@ -8,18 +8,18 @@ const base: IssueInput = { when: "past", slots: SLOTS, focus: SLOTS[3], actual: 
 const of = (x: IssueInput, kind: string) => issueInsights(x).find((i) => i.kind === kind)?.text;
 
 describe("発表と実績の結論の文", () => {
-  it("過ぎた日：選んだ発表は当たったか（1℃ 未満は「ほぼ予報どおり」。府県の実績は日中・朝）", () => {
-    expect(of(base, "issue.hit")).toBe("前日17時の発表は最高気温15℃・最低気温6℃、実績（日中・朝）は最高気温15.2℃・最低気温5.1℃。最高気温も最低気温もほぼ予報どおり。");
-    expect(of({ ...base, actual: { max: 17.4, min: 4.5 } }, "issue.hit")).toBe("前日17時の発表は最高気温15℃・最低気温6℃、実績（日中・朝）は最高気温17.4℃・最低気温4.5℃。最高気温は予報より2.4℃高かった、最低気温は予報より1.5℃低かった。");
-    // 週間の発表を選んだとき：実績は1日の値（「日中・朝」と書かない）
+  it("過ぎた日：選んだ発表は当たったか（1℃ 未満は「ほぼ予報どおり」。府県の実績は 9〜18時・0〜9時）", () => {
+    expect(of(base, "issue.hit")).toBe("前日17時の発表は最高気温15℃・最低気温6℃、実績（9〜18時・0〜9時）は最高気温15.2℃・最低気温5.1℃。最高気温も最低気温もほぼ予報どおり。");
+    expect(of({ ...base, actual: { max: 17.4, min: 4.5 } }, "issue.hit")).toBe("前日17時の発表は最高気温15℃・最低気温6℃、実績（9〜18時・0〜9時）は最高気温17.4℃・最低気温4.5℃。最高気温は予報より2.4℃高かった、最低気温は予報より1.5℃低かった。");
+    // 週間の発表を選んだとき：実績は1日の値（時刻の範囲を書かない）
     expect(of({ ...base, focus: SLOTS[0], actual: { max: 15.4, min: 5.1 } }, "issue.hit")).toBe("7日前11時の発表は最高気温18℃・最低気温7℃、実績は最高気温15.4℃・最低気温5.1℃。最高気温は予報より2.6℃低かった、最低気温は予報より1.9℃低かった。");
   });
   it("値が片方しか無ければ、ある方だけ言う。どちらも無ければ言わない（当日の夕方の発表に最高気温は無い）", () => {
-    expect(of({ ...base, focus: s("当日17時", null, 6), actual: { max: 15.2, min: 5.1 } }, "issue.hit")).toBe("当日17時の発表は最低気温6℃、実績（日中・朝）は最低気温5.1℃。最低気温はほぼ予報どおり。");
+    expect(of({ ...base, focus: s("当日17時", null, 6), actual: { max: 15.2, min: 5.1 } }, "issue.hit")).toBe("当日17時の発表は最低気温6℃、実績（9〜18時・0〜9時）は最低気温5.1℃。最低気温はほぼ予報どおり。");
     // 先頭の1文は判断1つ（見出しの形）。発表の値と実績の値は、短い形で下に（11/30）。
     const hit = issueInsights({ ...base, actual: { max: 17.4, min: 4.5 } }).find((i) => i.kind === "issue.hit")!;
     expect(hit.head).toBe("前日17時の発表と比べて、最高気温は予報より2.4℃高かった、最低気温は予報より1.5℃低かった。");
-    expect(hit.rows).toEqual([{ k: "前日17時の発表", v: "最高気温 15℃・最低気温 6℃" }, { k: "実績（日中・朝）", v: "最高気温 17.4℃・最低気温 4.5℃" }]);
+    expect(hit.rows).toEqual([{ k: "前日17時の発表", v: "最高気温 15℃・最低気温 6℃" }, { k: "実績（9〜18時・0〜9時）", v: "最高気温 17.4℃・最低気温 4.5℃" }]);
     expect(issueInsights(base).find((i) => i.kind === "issue.hit")!.head).toBe("前日17時の発表と比べて、最高気温も最低気温もほぼ予報どおり。");
     expect(of({ ...base, focus: s("当日17時", null, null) }, "issue.hit")).toBeUndefined();
     expect(of({ ...base, actual: { max: null, min: null } }, "issue.hit")).toBeUndefined();
@@ -63,7 +63,8 @@ describe("発表と実績の結論の文", () => {
   it("文に出る数字は、どれも材料の値（facts か発表の値）", () => {
     for (const i of issueInsights(base)) {
       const nums = (i.text.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
-      const ok = new Set([15, 6, 15.2, 5.1, 18, 7, 17, 16, 11, 3, 2, 1, 0.9, 0.2]);
+      // 9・18・0 は気象庁の範囲の時刻（「実績（9〜18時・0〜9時）」、docs/time-bands.md 2章）。
+      const ok = new Set([15, 6, 15.2, 5.1, 18, 7, 17, 16, 11, 3, 2, 1, 0.9, 0.2, 9, 0]);
       for (const n of nums) expect(ok.has(n), `${i.kind}: ${n}`).toBe(true);
     }
   });

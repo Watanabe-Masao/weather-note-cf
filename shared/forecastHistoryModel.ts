@@ -496,8 +496,8 @@ export function blanksOf(s: Slot): { item: string; reason: string }[] {
     ["0〜6時", "6〜12時", "12〜18時", "18〜24時"].forEach((n, i) =>
       add(`降水確率 ${n}`, v.pop6![i]),
     );
-  add(s.kind === "VPFW50" ? "最高気温" : "日中の最高気温", v.max);
-  add(s.kind === "VPFW50" ? "最低気温" : "朝の最低気温", v.min);
+  add(s.kind === "VPFW50" ? "最高気温" : "最高気温（9〜18時）", v.max);
+  add(s.kind === "VPFW50" ? "最低気温" : "最低気温（0〜9時）", v.min);
   if (s.kind === "VPFW50") add("信頼度", v.reliability);
   return out;
 }
