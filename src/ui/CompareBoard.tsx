@@ -47,6 +47,8 @@ interface Props {
   metric: Metric;
   /** 1日モード (#247): the target's week only; the comparison table is left out. */
   single?: boolean;
+  /** 日付だけ（1日モードのまとめ、2026-12-01 渡辺さん「これは気温の表なのでここには不要。日付選択部分は必要」）：表の行を出さず、日付と曜日の帯だけ。 */
+  datesOnly?: boolean;
   moveTarget: (date: string) => void;
   moveCompare: (date: string) => void;
   onToggleSun: () => void;
@@ -119,7 +121,9 @@ function Column({
   against,
   summaryOther,
   today,
+  datesOnly = false,
 }: {
+  datesOnly?: boolean;
   store: WeatherStore | null;
   station: string;
   /** Today (JST): its column's weekday is marked, and its 肌感 band rings the band now. */
@@ -159,6 +163,8 @@ function Column({
         <small>{weekdayOf(date)}</small>
         {date === today && <span className="sr-only">今日</span>}
       </span>
+      {!datesOnly && (
+        <>
       <span className="cell-icon" {...(state === "ready" ? { ...press, ...summaryAttr(date, summaryOther) } : {})}>
         {state === "ready" ? <DayWeatherIcon row={day?.row} station={station} /> : state === "empty" ? <span className="skeleton icon" /> : null}
         {state === "ready" && <TyphoonTag date={date} />}
@@ -231,6 +237,8 @@ function Column({
         >
           {state === "outside" ? null : <FeelBar store={store} station={station} date={date} today={today} />}
         </span>
+      )}
+        </>
       )}
     </div>
   );
@@ -336,6 +344,7 @@ export function CompareBoard({
   compareGap = null,
   metric,
   single = false,
+  datesOnly = false,
   moveTarget,
   moveCompare,
   onToggleSun,
@@ -463,8 +472,8 @@ export function CompareBoard({
             </>
           }
         />
-        <div className="side-body">
-          <Labels metric={metric} sun={view.sun} onToggleSun={onToggleSun} />
+        <div className={datesOnly ? "side-body dates-only" : "side-body"}>
+          {!datesOnly && <Labels metric={metric} sun={view.sun} onToggleSun={onToggleSun} />}
           <div className="strip-wrap" ref={topWrap}>
             <Strip
               id="target"
@@ -482,6 +491,7 @@ export function CompareBoard({
                   today={today}
                   date={d}
                   metric={metric}
+                  datesOnly={datesOnly}
                   faded={d < bounds.min || d > bounds.max}
                   onOpenFeel={onOpenFeel}
                   onOpen={() => onOpenDay(d, view.linked ? matchDate(d, view.mode, view.offset) : addDays(view.compare, diffDays(view.target, d)), "target")}

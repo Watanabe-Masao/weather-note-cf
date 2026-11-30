@@ -438,6 +438,8 @@ export function App(_: { theme?: string } = {}) {
               // まとめ・空気では、表は天気・最高・最低（気温の行）。
               metric={inSummary ? metricById("temp") : metric}
               single={view.single}
+              // 1日のまとめでは表を出さず、日付の帯だけ（12/1 渡辺さん「これは気温の表なのでここには不要」）。
+              datesOnly={view.single && inSummary}
               moveTarget={moveTarget}
               moveCompare={moveCompare}
               onToggleSun={() => set("sun", !view.sun)}

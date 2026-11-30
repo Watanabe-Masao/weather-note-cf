@@ -101,7 +101,7 @@ export function dayMonth(x: DayInput): Insight[] {
 }
 
 /** 前の30日の最高（key で最低も）の流れ（1週間あたりの傾き）と、その日の線からのずれ。はっきりした流れか（params.ts の境目）も。 */
-export function trendOf(before: WeatherRow[], max: number, key: "max" | "min" = "max") {
+export function trendOf(before: WeatherRow[], max: number, key: "max" | "min" | "temp" = "max") {
   const line = fitLine(before.map((r) => n(r[key])!));
   const perWeek = +(line.slope * 7).toFixed(1);
   const off = +(max - line.next).toFixed(1);
@@ -109,7 +109,7 @@ export function trendOf(before: WeatherRow[], max: number, key: "max" | "min" = 
 }
 
 /** この先7日の最高（key で最低も）の平均と、直前の7日の平均の差（今日と先の日だけ。5日以上そろったとき）。 */
-export function aheadOf(date: string, today: string, before: WeatherRow[], after: WeatherRow[], key: "max" | "min" = "max") {
+export function aheadOf(date: string, today: string, before: WeatherRow[], after: WeatherRow[], key: "max" | "min" | "temp" = "max") {
   const a7 = after.slice(0, 7);
   const b7 = before.slice(-7);
   if (!(date >= today && a7.length >= 5 && b7.length >= 5)) return null;

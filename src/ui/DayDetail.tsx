@@ -55,6 +55,9 @@ import { ForecastHistory as HistoryModel } from "../../shared/forecastHistoryMod
 import { TodaySplit } from "./TodaySplit";
 import { AirQualityCard } from "./AirQualityCard";
 import { useSummaryLines } from "./useSummaryLines";
+import { DayGlance } from "./DayGlance";
+import { dateLabel } from "../design/format";
+import { ModalSheet } from "./ModalSheet";
 
 interface Props {
   store: WeatherStore | null;
@@ -106,6 +109,8 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   // この日の値の出どころは ⓘ で開く（2026-11-18 渡辺さん「出どころは ⓘ でいい」）。暫定の日は待っているものも。
   // 雨の見込みは「今」のものなので、今日の 1日モードにだけ（RainNowCard）。押すと地図のシート。
   const [rainOpen, setRainOpen] = useState(false);
+  // 文字のまとめ（今までの概要）のシート（12/1）。
+  const [textOpen, setTextOpen] = useState(false);
   // 出どころ（予報の出典、2026-11-23）：予報の日は項目ごとに（気象庁のどの発表か、Open-Meteo か）。実績の日は札の説明。
   const tag = day?.state === "ready" ? sourceTag(row, day.kind) : "";
   // 気象庁の値に手を入れた所（降水確率の選び・寒暖差）は「Weather Note が…」と分けて書く。Open-Meteo はリンクとライセンス（FS-02）。
@@ -260,127 +265,126 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         />
         {tab === "overview" ? (
           <>
-          {/* 見出し：天気と一言と出どころ。数字は上の表だけ（2026-11-24）。 */}
           {/* いちばん上は、今からの行動に関わること：雨雲レーダーが雨を見込むときだけ（今日、11/30）。 */}
           {date === today && <RadarAlert station={station} onOpen={() => setRainOpen(true)} />}
-          <div className="dd-hero">
-            <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} /> : <span className="skeleton icon" />}</span>
-            {/* 見出しの文を押すと、その日の要約（12/1 渡辺さん「その日の要約ボタンではなく、二行の見出しをタップで」）。 */}
-            {row && openSummary != null ? (
-              <div
-                className="dd-say-open"
-                role="button"
-                tabIndex={0}
-                aria-label={`その日の要約${typhoon ? "・台風" : ""}を開く`}
-                onClick={() => openSummary({ date, other: null })}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    openSummary({ date, other: null });
-                  }
-                }}
-              >
-                <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly />
-                <Glyph name="next" />
-              </div>
-            ) : row ? (
-              <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly />
-            ) : (
-              <p className="dd-say">…</p>
-            )}
-            <span className="dd-kind">
-              {kindLabel(store, station, date)}
-              {conf && <Conf value={conf} />}
-              {row && (
-                <button className="info-btn" onClick={() => setProvOpen(!provOpen)} aria-expanded={provOpen} aria-label={provOpen ? "出どころの説明を閉じる" : "出どころの説明を開く"}>
-                  ⓘ
-                </button>
-              )}
-            </span>
-          </div>
-          {!prov && provOpen && row && (
-            <div className="dd-prov plain">
-              <dl>
-                {sources.map(([k, v]) => (
-                  <Fragment key={k}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </Fragment>
-                ))}
-              </dl>
-            </div>
-          )}
-          {prov && provOpen && (
-            <div className="dd-prov">
-              <p className="dd-prov-lead">{tag || "暫定"}：まだ確定していない値です</p>
-              <dl>
-                <dt>いまの値</dt>
-                <dd>{prov.source}</dd>
-                <dt>待っているもの</dt>
-                <dd>
-                  {/* 待っているものは1行に1つ（「、」でつなぐと読み分けにくい、2026-11-18 本番の見た目） */}
-                  {prov.waiting.map((w) => (
-                    <span key={w} className="dd-prov-item">
-                      {w}
-                    </span>
-                  ))}
-                </dd>
-                <dt>確定の見込み</dt>
-                <dd>{prov.when}</dd>
-              </dl>
-            </div>
-          )}
-
-          {/* 仲間ごとに1行。押すとその仲間の画面へ。今日の雨の行には雨雲レーダー。 */}
-          <div className="dd-sum" role="list" aria-label="項目ごとのまとめ">
-            {ordered.map((l) => (
-              <div key={l.label} className="dd-sum-row" role="listitem">
-                <Button
-                  kind="quiet"
-                  className="dd-sum-line"
-                  onClick={() => (l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))}
-                  aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.rows.map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? "の見込み" : ""}`.trim()))].join("、")}。押すと${l.label}の画面`}
-                >
-                  {/* 項目名は欄の左上、矢印は右上、本文はその下に全幅で（11/30：横に並べると本文が狭く、日付や単位が途中で折れる）。 */}
-                  <span className="dd-sum-label">{l.label}</span>
-                  <Glyph name="next" />
-                  <span className="dd-sum-body">
-                    {l.label === "雨" && date === today ? (
-                      <span className="dd-sum-more">
-                        <RadarSay station={station} />
-                        <span className="dd-sum-kv dd-sum-src">
-                          <span className="dd-sum-k">時間ごとの予報</span>
-                          <span className="dd-sum-v">{l.text}</span>
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="dd-sum-text">{l.text}</span>
-                    )}
-                    {kvGroups(rowMore(l.label))}
-                  </span>
+          {/* 概要はひと目（絵、DayGlance）がメイン。いちばん上の天気を押すと、文字のまとめ（今までの概要）をシートで（12/1 渡辺さん）。 */}
+          <DayGlance
+            store={store}
+            station={station}
+            date={date}
+            kind={kindLabel(store, station, date)}
+            onOpenText={() => setTextOpen(true)}
+            onPickItem={onPickItem}
+            onPickAirq={onPickAirq}
+            extra={
+              typhoon && openSummary != null ? (
+                <Button kind="secondary" size="sm" onClick={() => openSummary({ date, other: null })}>
+                  台風{typhoon.number}号の情報
                 </Button>
-                {l.label === "雨" && date === today && <RadarChip station={station} onOpen={() => setRainOpen(true)} />}
-                {headline && changeRow === l.label && (
+              ) : null
+            }
+          />
+          {textOpen && (
+            <ModalSheet title={`${dateLabel(date)}のまとめ`} label={`${dateLabel(date)}の文字のまとめ`} onClose={() => setTextOpen(false)} size="fit" className="day-text-sheet">
+            <div className="dd-hero">
+              <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} /> : <span className="skeleton icon" />}</span>
+              {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly /> : <p className="dd-say">…</p>}
+              <span className="dd-kind">
+                {kindLabel(store, station, date)}
+                {conf && <Conf value={conf} />}
+                {row && (
+                  <button className="info-btn" onClick={() => setProvOpen(!provOpen)} aria-expanded={provOpen} aria-label={provOpen ? "出どころの説明を閉じる" : "出どころの説明を開く"}>
+                    ⓘ
+                  </button>
+                )}
+              </span>
+            </div>
+            {!prov && provOpen && row && (
+              <div className="dd-prov plain">
+                <dl>
+                  {sources.map(([k, v]) => (
+                    <Fragment key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </Fragment>
+                  ))}
+                </dl>
+              </div>
+            )}
+            {prov && provOpen && (
+              <div className="dd-prov">
+                <p className="dd-prov-lead">{tag || "暫定"}：まだ確定していない値です</p>
+                <dl>
+                  <dt>いまの値</dt>
+                  <dd>{prov.source}</dd>
+                  <dt>待っているもの</dt>
+                  <dd>
+                    {/* 待っているものは1行に1つ（「、」でつなぐと読み分けにくい、2026-11-18 本番の見た目） */}
+                    {prov.waiting.map((w) => (
+                      <span key={w} className="dd-prov-item">
+                        {w}
+                      </span>
+                    ))}
+                  </dd>
+                  <dt>確定の見込み</dt>
+                  <dd>{prov.when}</dd>
+                </dl>
+              </div>
+            )}
+
+            {/* 仲間ごとに1行。押すとその仲間の画面へ。今日の雨の行には雨雲レーダー。 */}
+            <div className="dd-sum" role="list" aria-label="項目ごとのまとめ">
+              {ordered.map((l) => (
+                <div key={l.label} className="dd-sum-row" role="listitem">
                   <Button
                     kind="quiet"
-                    className={`dd-change ${headline.kind}`}
-                    onClick={() => {
-                      // その発表を選んで開く（変わる前と後を、上の枠・グラフ・一覧で見比べられるように、2026-11-24）。
-                      pickIssue(station, date, headline.key);
-                      setTab("issue");
-                    }}
+                    className="dd-sum-line"
+                    onClick={() => (setTextOpen(false), l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))}
+                    aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.rows.map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? "の見込み" : ""}`.trim()))].join("、")}。押すと${l.label}の画面`}
                   >
-                    <span>
-                      {headline.when}
-                      <b>{headline.what}</b>
-                    </span>
-                    <small>{headline.detail}</small>
+                    {/* 項目名は欄の左上、矢印は右上、本文はその下に全幅で（11/30：横に並べると本文が狭く、日付や単位が途中で折れる）。 */}
+                    <span className="dd-sum-label">{l.label}</span>
                     <Glyph name="next" />
+                    <span className="dd-sum-body">
+                      {l.label === "雨" && date === today ? (
+                        <span className="dd-sum-more">
+                          <RadarSay station={station} />
+                          <span className="dd-sum-kv dd-sum-src">
+                            <span className="dd-sum-k">時間ごとの予報</span>
+                            <span className="dd-sum-v">{l.text}</span>
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="dd-sum-text">{l.text}</span>
+                      )}
+                      {kvGroups(rowMore(l.label))}
+                    </span>
                   </Button>
-                )}
-              </div>
-            ))}
-          </div>
+                  {l.label === "雨" && date === today && <RadarChip station={station} onOpen={() => setRainOpen(true)} />}
+                  {headline && changeRow === l.label && (
+                    <Button
+                      kind="quiet"
+                      className={`dd-change ${headline.kind}`}
+                      onClick={() => {
+                        // その発表を選んで開く（変わる前と後を、上の枠・グラフ・一覧で見比べられるように、2026-11-24）。
+                        pickIssue(station, date, headline.key);
+                        setTextOpen(false);
+                        setTab("issue");
+                      }}
+                    >
+                      <span>
+                        {headline.when}
+                        <b>{headline.what}</b>
+                      </span>
+                      <small>{headline.detail}</small>
+                      <Glyph name="next" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+            </ModalSheet>
+          )}
           {rainOpen && <RainNowBoard station={station} onClose={() => setRainOpen(false)} />}
           </>
         ) : (
