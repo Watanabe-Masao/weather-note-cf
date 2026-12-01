@@ -43,7 +43,9 @@ def load(path):
         t = dt.datetime(d.year, d.month, d.day) + dt.timedelta(hours=h)
         wind = None if r["wind"] in ("", "×") else float(r["wind"])
         rain = 0.0 if r["rain"] in ("", "--") else float(r["rain"])
-        rows.append(dict(t=t, Ta=float(r["temp"]), Td=float(r["dew"]), u=wind, c=CLOUD.get(r["weather"], 1.0), wx=r["weather"], rain=rain))
+        # 気象台の「0.0」は 0.5mm に足りない降水があった（「--」は降水なし）。気象庁「値欄の記号の説明」
+        rained = r["rain"] not in ("", "--")
+        rows.append(dict(t=t, Ta=float(r["temp"]), Td=float(r["dew"]), u=wind, c=CLOUD.get(r["weather"], 1.0), wx=r["weather"], rain=rain, rained=rained))
     # 欠けた風速は前後の平均
     for i, r in enumerate(rows):
         if r["u"] is None: r["u"] = (rows[i - 1]["u"] + rows[i + 1]["u"]) / 2

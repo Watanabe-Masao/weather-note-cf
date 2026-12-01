@@ -19,7 +19,7 @@ def load_rad(path):
         out[dt.datetime(d.year, d.month, d.day) + dt.timedelta(hours=h)] = float(r["ghi_mj"]) * 1e6 / 3600 if r["ghi_mj"] else 0.0
     return out
 
-def run(rows, rad, morning, model="Prata", fu=0.5, hc=(2.8, 3.0), h_in=H_IN, tau_cab_h=None, cloud_scale=1.0, cabin=True, dt_s=60):
+def run(rows, rad, morning, model="Prata", fu=0.5, hc=(2.8, 3.0), h_in=H_IN, tau_cab_h=None, cloud_scale=1.0, cabin=True, dt_s=60, rain_path=False, store_mm=0.25, trace_mm=0.25):
     mc = MC_CAB if tau_cab_h is None else H_CAB * tau_cab_h * 3600
     t0 = dt.datetime(morning.year, morning.month, morning.day) - dt.timedelta(hours=23)   # 前の日の 1時から（車内も気温と同じから始める）
     t1 = dt.datetime(morning.year, morning.month, morning.day) + dt.timedelta(hours=9)
@@ -33,6 +33,13 @@ def run(rows, rad, morning, model="Prata", fu=0.5, hc=(2.8, 3.0), h_in=H_IN, tau
         u = (a["u"] + (b["u"] - a["u"]) * f) * fu; c = min(1.0, b["c"] * cloud_scale)
         ghi = rad.get(t.replace(minute=0) + dt.timedelta(hours=1), 0.0)   # その時間（n−1〜n 時）の平均
         wet = b["rain"] > 0
+        if rain_path:
+            # 雨の経路（12/2）：降った分をガラスの水分に足す。ガラスに残るのは「たまる量」まで（流れ落ちる分は捨てる）。
+            # 「0.0」（0.5mm 未満の降水あり）は trace_mm 降ったとみなす。乾くのは下の蒸発の式（E）で。
+            wet = False
+            if b["rained"]:
+                mm = b["rain"] if b["rain"] > 0 else trace_mm
+                M = min(max(M, 0.0) + mm * 1000 * dt_s / 3600, store_mm * 1000)
         # 車内
         if cabin:
             Tc += (G_PER_GHI * ghi - H_CAB * (Tc - Ta)) / mc * dt_s
