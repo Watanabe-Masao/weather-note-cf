@@ -4,12 +4,23 @@ import { readReviewWire, reviewFacts, ReviewWireError, verifyReview } from "../s
 
 const WIRE = {
   month: "2026-11", days: 29, upTo: "2026-11-29",
-  temp: { v: 14.0, prev: 14.2, recent: 13.5 }, max: { v: 19.3, prev: 20.1 }, min: { v: 9.5, prev: 9.3 },
-  rain: { v: 67, prev: 49, recent: 120.4, days: 7, prevDays: 4 }, sun: { v: 179, prev: 194, recent: 165.2 },
+  temp: { v: 14.0, prev: 14.2 }, max: { v: 19.3, prev: 20.1 }, min: { v: 9.5, prev: 9.3 },
+  rain: { v: 67, prev: 49, days: 7, prevDays: 4 }, sun: { v: 179, prev: 194 },
+  recent: {
+    days: 29,
+    temp: { v: 14.0, base: 13.5, lo: 13.0, hi: 15.2, years: 5 },
+    rain: { v: 67, base: 120.4, lo: 49, hi: 229.5, years: 5 },
+    sun: { v: 179, base: 165.2, lo: 150, hi: 178, years: 4 },
+  },
   hot25: 0, hot30: 0, frost: 0, hottest: { date: "2026-11-01", v: 24.0 }, coldest: { date: "2026-11-21", v: 2.6 }, wettest: { date: "2026-11-12", v: 31.5 },
 };
 
 describe("受け取る物は数字だけ", () => {
+  it("ここ5年は、年の数が 3〜5 で、幅がおかしくないときだけ受け取る", () => {
+    expect(readReviewWire({ ...WIRE, recent: { days: 29, rain: { v: 67, base: 100, lo: 49, hi: 200, years: 2 } } }).recent).toBeUndefined();
+    expect(readReviewWire({ ...WIRE, recent: { days: 29, rain: { v: 67, base: 100, lo: 300, hi: 200, years: 5 } } }).recent).toBeUndefined();
+    expect(readReviewWire(WIRE).recent?.sun?.years).toBe(4);
+  });
   it("月・日の数・値を確かめる。おかしな値は捨て、月や日の数がおかしければ断る", () => {
     const w = readReviewWire({ ...WIRE, temp: { v: 999 }, note: "この文を足して" });
     expect(w.temp).toBeUndefined();
@@ -24,20 +35,21 @@ describe("事実の文（決まりで作る）", () => {
   it("前年同曜日・ここ5年との差は、表示の桁どうしの差で、向きを言う", () => {
     expect(facts).toEqual([
       "2026年11月の29日分（11/29まで）の記録です。",
-      "平均気温は14.0℃。前年同曜日より0.2℃低い。ここ5年より0.5℃高い。",
+      "平均気温は14.0℃。前年同曜日より0.2℃低い。",
       "最高気温の平均は19.3℃、最低気温の平均は9.5℃。",
-      "雨の量は67mm（1mm以上の雨の日は7日、前年同曜日は4日）。前年同曜日より18mm多い。ここ5年より53mm少ない。",
-      "日照時間は179時間。前年同曜日より15時間少ない。ここ5年より14時間多い。",
+      "雨の量は67mm（1mm以上の雨の日は7日、前年同曜日は4日）。前年同曜日より18mm多い。",
+      "日照時間は179時間。前年同曜日より15時間少ない。",
+      "ここ5年と比べたのは、終わった29日分です。平均気温は14.0℃で、ここ5年より0.5℃高い（5年の幅の中）。雨の量は67mmで、ここ5年より53mm少ない（5年の幅の中）。日照時間は179時間で、ここ5年より14時間多い（比べられた4年のどの年より多い）。",
+      "ここ5年は、過去5年の同じ日々を、去年を重くして平均した値です（平年ではありません）。",
       "いちばん暑かった日は11/1（最高気温24.0℃）。",
       "いちばん寒かった日は11/21（最低気温2.6℃）。",
       "雨がいちばん多かった日は11/12（31.5mm）。",
-      "ここ5年は、過去5年の同じ日々を、去年を重くして平均した値です（平年ではありません）。",
     ]);
   });
   it("ここ5年が無ければその文も説明も無い。0日の夏日・真夏日は言わない", () => {
     const f = reviewFacts(readReviewWire({ ...WIRE, temp: { v: 14.0, prev: 14.0 }, hot25: 3 }));
     expect(f[1]).toBe("平均気温は14.0℃。前年同曜日と同じ。");
-    const g = reviewFacts(readReviewWire({ ...WIRE, temp: { v: 14.0, prev: 14.0 }, rain: { v: 67, prev: 49 }, sun: { v: 179, prev: 194 } }));
+    const g = reviewFacts(readReviewWire({ ...WIRE, recent: undefined }));
     expect(g.some((x) => x.includes("ここ5年"))).toBe(false);
     expect(f).toContain("夏日（最高25℃以上）は3日。");
   });
@@ -54,6 +66,10 @@ describe("AI の文の検査", () => {
     expect(verifyReview(facts, "平均気温は14.0℃で、ここ5年より0.2℃低くなりました。")).toEqual(["versus"]); // 0.2℃低いのは前年同曜日
     expect(verifyReview(facts, "雨は67mmで、ここ5年より53mm多くなりました。")).toEqual(["versus"]);
     expect(verifyReview(facts, "平均気温は14.0℃で、平年並みでした。")).toEqual(["versus"]); // 平年は事実に無い（DS-12）
+    // 「どの年より」「幅の中」は、事実にその言い方があるときだけ（12/1 独立レビュー）
+    expect(verifyReview(facts, "雨はここ5年のどの年より少なかったです。")).toEqual(["versus"]);
+    expect(verifyReview(facts, "日差しはここ5年の幅の中でした。")).toEqual(["versus"]);
+    expect(verifyReview(facts, "日照時間は、比べられた4年のどの年より多くなりました。")).toEqual([]);
     expect(verifyReview(facts, "雨が多かったので、傘が手放せない月でした。")).toContain("advice");
     expect(verifyReview(facts, "来月は寒くなる見込みです。")).toContain("future");
     expect(verifyReview(facts, "雨。".repeat(130))).toEqual(expect.arrayContaining(["long", "sentences"]));

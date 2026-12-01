@@ -2404,11 +2404,11 @@ with sync_playwright() as p:
         ytab = ""
         if yn.count():
             yn.locator(".info-btn").click(); calm(300)
-            ytab = f"rows={yn.locator('.recent-row:not(.head)').count()} " + yn.inner_text()
+            ytab = f"rows={yn.locator('.recent-row:not(.head):not(.foot)').count()} " + yn.inner_text()
             if os.environ.get("WN_D1"): pg.locator(".year-review .month-head").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-recent.png"))
             yn.locator(".info-btn").click(); calm(300)
         check("YR2b ここ5年との差：3つの数字それぞれに「ここ5年 ±…」、下に Weather Note の計算（平年ではない）、ⓘ に5年分の値と重み。平年の言葉は無い",
-              len(nm) == 3 and all(re.match(r"^ここ5年 ([+−]\d+(\.\d)?|±0)$", t) for t in nm) and "Weather Note の計算" in ytab and "気象庁の平年ではありません" in ytab and "rows=5" in ytab and "5/15" in ytab
+              len(nm) == 3 and all(re.match(r"^ここ5年 ([+−]\d+(\.\d)?|±0)$", t) for t in nm) and "Weather Note の計算" in ytab and "気象庁の平年ではありません" in ytab and "rows=5" in ytab and "15（5年）" in ytab and "比べた日：" in ytab and "今日と2/29は入れません" in ytab
               and "平年と比べると" not in pg.locator(".year-review").inner_text(), (nm, ytab[:200]))
         # 資料不足（11/6 の最高、作った値）：年の数字・目立った日に入れず、数を言い、ⓘ に日付と項目（DS-10、ui-9）。
         yin = pg.locator(".year-review .month-ins-note").first

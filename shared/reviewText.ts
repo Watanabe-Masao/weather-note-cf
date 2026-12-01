@@ -14,8 +14,18 @@ export interface ReviewValue {
   v: number;
   /** 前年同曜日の値。 */
   prev?: number | null;
-  /** ここ5年（過去5年の同じ日々の加重平均、去年を重く。shared/recent.ts。12/1 から平年の代わり：DS-12）。 */
-  recent?: number | null;
+}
+/** ここ5年との比べ（shared/recent.ts の recentCompare と同じ数。終わった日だけ・2/29 を除く・項目ごとにそろった年だけ）。 */
+export interface RecentWireItem {
+  /** 比べた日々の値（月の値と違うことがある：今日を入れないため）。 */
+  v: number;
+  /** ここ5年（加重平均）。 */
+  base: number;
+  /** 使えた年のいちばん低い・高い値。 */
+  lo: number;
+  hi: number;
+  /** 使えた年の数（3〜5）。 */
+  years: number;
 }
 export interface ReviewWire {
   /** "2026-11" */
@@ -28,6 +38,8 @@ export interface ReviewWire {
   min?: ReviewValue;
   rain?: ReviewValue & { days?: number; prevDays?: number };
   sun?: ReviewValue;
+  /** ここ5年（12/1 から平年の代わり：DS-12）。比べた日の数と、項目ごとの比べ。 */
+  recent?: { days: number; temp?: RecentWireItem; rain?: RecentWireItem; sun?: RecentWireItem };
   hot25?: number;
   hot30?: number;
   frost?: number;
@@ -52,8 +64,16 @@ export function readReviewWire(body: unknown): ReviewWire {
     const o = x as Record<string, unknown> | undefined;
     if (!o || !isNum(o.v) || o.v < lo || o.v > hi) return undefined;
     const opt = (y: unknown) => (isNum(y) && y >= lo && y <= hi ? y : null);
-    return { v: o.v, prev: opt(o.prev), recent: opt(o.recent) };
+    return { v: o.v, prev: opt(o.prev) };
   };
+  const rec = (x: unknown, lo: number, hi: number): RecentWireItem | undefined => {
+    const o = x as Record<string, unknown> | undefined;
+    const ok = (y: unknown): y is number => isNum(y) && y >= lo && y <= hi;
+    if (!o || !ok(o.v) || !ok(o.base) || !ok(o.lo) || !ok(o.hi) || !isNum(o.years) || o.years < 3 || o.years > 5 || o.lo > o.hi) return undefined;
+    return { v: o.v, base: o.base, lo: o.lo, hi: o.hi, years: Math.round(o.years) };
+  };
+  const rc = b.recent as Record<string, unknown> | undefined;
+  const recent = rc && isNum(rc.days) && rc.days >= 1 && rc.days <= 366 ? { days: Math.round(rc.days), temp: rec(rc.temp, -50, 50), rain: rec(rc.rain, 0, 10000), sun: rec(rc.sun, 0, 5000) } : undefined;
   const count = (x: unknown) => (isNum(x) && x >= 0 && x <= 31 ? Math.round(x) : undefined);
   const day = (x: unknown, lo: number, hi: number) => {
     const o = x as Record<string, unknown> | undefined;
@@ -70,6 +90,7 @@ export function readReviewWire(body: unknown): ReviewWire {
     min: val(b.min, -50, 50),
     rain: rain ? { ...rain, days: count(r?.days), prevDays: count(r?.prevDays) } : undefined,
     sun: val(b.sun, 0, 500),
+    recent: recent && (recent.temp || recent.rain || recent.sun) ? recent : undefined,
     hot25: count(b.hot25),
     hot30: count(b.hot30),
     frost: count(b.frost),
@@ -94,16 +115,28 @@ export function reviewFacts(w: ReviewWire): string[] {
   const out: string[] = [`${label}の${w.days}日分（${md(w.upTo)}まで）の記録です。`];
   const hi: [string, string] = ["高い", "低い"];
   const many: [string, string] = ["多い", "少ない"];
-  if (w.temp) out.push(`平均気温は${f1(w.temp.v)}℃。${versus("前年同曜日", w.temp.v, w.temp.prev, "℃", f1, hi)}${versus("ここ5年", w.temp.v, w.temp.recent, "℃", f1, hi)}`);
+  if (w.temp) out.push(`平均気温は${f1(w.temp.v)}℃。${versus("前年同曜日", w.temp.v, w.temp.prev, "℃", f1, hi)}`);
   if (w.max && w.min) out.push(`最高気温の平均は${f1(w.max.v)}℃、最低気温の平均は${f1(w.min.v)}℃。`);
-  if (w.rain) out.push(`雨の量は${f0(w.rain.v)}mm${w.rain.days != null ? `（1mm以上の雨の日は${w.rain.days}日${w.rain.prevDays != null ? `、前年同曜日は${w.rain.prevDays}日` : ""}）` : ""}。${versus("前年同曜日", w.rain.v, w.rain.prev, "mm", f0, many)}${versus("ここ5年", w.rain.v, w.rain.recent, "mm", f0, many)}`);
-  if (w.sun) out.push(`日照時間は${f0(w.sun.v)}時間。${versus("前年同曜日", w.sun.v, w.sun.prev, "時間", f0, many)}${versus("ここ5年", w.sun.v, w.sun.recent, "時間", f0, many)}`);
+  if (w.rain) out.push(`雨の量は${f0(w.rain.v)}mm${w.rain.days != null ? `（1mm以上の雨の日は${w.rain.days}日${w.rain.prevDays != null ? `、前年同曜日は${w.rain.prevDays}日` : ""}）` : ""}。${versus("前年同曜日", w.rain.v, w.rain.prev, "mm", f0, many)}`);
+  if (w.sun) out.push(`日照時間は${f0(w.sun.v)}時間。${versus("前年同曜日", w.sun.v, w.sun.prev, "時間", f0, many)}`);
+  // ここ5年（shared/recent.ts）：画面と同じ数・同じ丸め。差と幅の言葉はここで決まりから作り、AI はこの文の数と言い方だけを使える。
+  const r = w.recent;
+  if (r && (r.temp || r.rain || r.sun)) {
+    const yw = (n: number) => (n >= 5 ? `${n}年` : `比べられた${n}年`);
+    const one = (name: string, x: RecentWireItem | undefined, unit: string, fmt: (v: number) => string, words: [string, string]) => {
+      if (!x) return "";
+      const a = +fmt(x.v);
+      const place = a > +fmt(x.hi) ? `${yw(x.years)}のどの年より${words[0]}` : a < +fmt(x.lo) ? `${yw(x.years)}のどの年より${words[1]}` : `${yw(x.years)}の幅の中`;
+      return `${name}は${fmt(x.v)}${unit}で、${versus("ここ5年", x.v, x.base, unit, fmt, words).replace(/。$/, "")}（${place}）。`;
+    };
+    out.push(`ここ5年と比べたのは、終わった${r.days}日分です。${one("平均気温", r.temp, "℃", f1, hi)}${one("雨の量", r.rain, "mm", f0, many)}${one("日照時間", r.sun, "時間", f0, many)}`);
+    out.push("ここ5年は、過去5年の同じ日々を、去年を重くして平均した値です（平年ではありません）。");
+  }
   const counts = [w.hot30 != null && w.hot30 > 0 ? `真夏日（最高30℃以上）は${w.hot30}日` : "", w.hot25 != null && w.hot25 > 0 ? `夏日（最高25℃以上）は${w.hot25}日` : "", w.frost != null && w.frost > 0 ? `冬日（最低0℃未満）は${w.frost}日` : ""].filter(Boolean);
   if (counts.length) out.push(`${counts.join("、")}。`);
   if (w.hottest) out.push(`いちばん暑かった日は${md(w.hottest.date)}（最高気温${f1(w.hottest.v)}℃）。`);
   if (w.coldest) out.push(`いちばん寒かった日は${md(w.coldest.date)}（最低気温${f1(w.coldest.v)}℃）。`);
   if (w.wettest && w.wettest.v >= 1) out.push(`雨がいちばん多かった日は${md(w.wettest.date)}（${f1(w.wettest.v)}mm）。`);
-  if ([w.temp, w.rain, w.sun].some((x) => x?.recent != null)) out.push("ここ5年は、過去5年の同じ日々を、去年を重くして平均した値です（平年ではありません）。");
   return out;
 }
 
@@ -139,6 +172,12 @@ export function verifyReview(facts: string[], text: string): ReviewReason[] {
   const ok = new Set(pairs(facts.join("")));
   // 平年は事実に無い（12/1 から ここ5年：DS-12）。「平年並み」のような言い方も相手の取り違え。
   if (pairs(t).some((p) => !ok.has(p)) || /平年/.test(t)) out.push("versus");
+  // 「どの年より」「幅の中」は、事実にその言い方があるときだけ（12/1 独立レビュー：根拠の無い範囲の言葉を通していた）。
+  const facts1 = facts.join("");
+  for (const m of half(t).matchAll(/(気温|雨|日照|日差し)[^。、]{0,12}(どの年より|幅の中)/g)) {
+    const name = m[1] === "日差し" ? "日照" : m[1];
+    if (!new RegExp(`${name}[^。]*?${m[2]}`).test(facts1)) out.push("versus");
+  }
   if (ADVICE.test(t)) out.push("advice");
   if (FUTURE.test(t)) out.push("future");
   if (/[A-Za-z]{3,}/.test(t)) out.push("latin");

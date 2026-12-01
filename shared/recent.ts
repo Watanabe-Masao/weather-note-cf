@@ -1,19 +1,65 @@
 // 「ここ5年」（ui-11、12/1 渡辺さん Q21・Q22・Q23）：月・年の概要で、気象庁の平年の代わりに使う Weather Note の計算。
-// 過去5年の同じ日々（同じ月日、2/29 は 2/28）の値を、去年を重く平均する（去年 5・2年前 4・3年前 3・4年前 2・5年前 1）。
-//   ここ5年 ＝ Σ w(k) × その年の値(k) ÷ Σ w(k)   （k ＝ 1〜5年前。値のそろわない年は外して割り直す）
-// その年の値は、今見ている日々と同じ数え方（気温は平均、雨・日照は合計）。日々が1日でも欠けた年は使わない。3年に満たなければ出さない。
-// 言葉は固定の境目ではなく、5年の幅で言う（Q23）：使えた年のいちばん低い年〜高い年の中なら「幅の中」、外なら「どの年より」。
-//   5年では年ごとの揺れ（高知の月平均気温で標準偏差 約0.7℃）が大きく、固定の 0.5℃ だと半分ほどの月が「高め・低め」になるため。
+// 過去5年の同じ日々の値を、去年を重く平均する（去年 5・2年前 4・3年前 3・4年前 2・5年前 1）。
+//   ここ5年 ＝ Σ w(k) × その年の値(k) ÷ Σ w(k)   （k ＝ 採用した年。重みは詰め直さず、採用した年の重みの和で割る）
 // 気象庁の平年は統計の面だけで使う（DS-12）。
+//
+// 比べ方（12/1 独立レビューの指摘で直した。月の概要・年の概要・管理者の AI のふりかえりが、この1つの計算を読む）：
+//   1. 先に比べる日を決める：終わった日だけ（今日・先の日は入れない）。2/29 は比べる日から外す（どの年にも 1 対 1 で同じ月日がある日だけ）。
+//   2. 項目ごと（気温・雨・日照）に、比べる日が全部そろった年だけを使う：日の行があり、実績で、その項目に値があり、資料不足でない（DS-10）。
+//      0mm・0時間はそろった値。見ている年の側が1日でも欠ければ、その項目の差は出さない（保留）。
+//   3. 気温は日々の平均、雨・日照は合計。採用した年が 3 年に満たなければ出さない（比較の資料不足）。
+//   4. 差と幅の言葉は、項目ごとに決めた表示の桁で丸めてから（画面と AI で同じ数）。幅の端ちょうどは中。
 
 export const RECENT_WEIGHTS = [5, 4, 3, 2, 1] as const;
 export const RECENT_MIN_YEARS = 3;
 
-/** k 年前の同じ月日（"2026-11-10" → "2025-11-10"）。2/29 は 2/28（年の概要の前年と同じ）。 */
+export type RecentKey = "temp" | "rain" | "sun";
+export const RECENT_KEYS: readonly RecentKey[] = ["temp", "rain", "sun"];
+/** 項目ごとの表示の桁（差・幅の言葉・AI の事実の文で同じ）。 */
+export const RECENT_DIGITS: Record<RecentKey, number> = { temp: 1, rain: 0, sun: 0 };
+const AGG: Record<RecentKey, "mean" | "sum"> = { temp: "mean", rain: "sum", sun: "sum" };
+export const roundTo = (v: number, digits: number) => +v.toFixed(digits);
+
+/** k 年前の同じ月日（"2026-11-10" → "2025-11-10"）。2/29 は比べる日に入らない（compareDays が外す）。 */
 export function yearsBack(d: string, k: number): string {
-  const y = `${+d.slice(0, 4) - k}${d.slice(4)}`;
-  const leap = (n: number) => (n % 4 === 0 && n % 100 !== 0) || n % 400 === 0;
-  return y.endsWith("02-29") && !leap(+y.slice(0, 4)) ? y.replace("02-29", "02-28") : y;
+  return `${+d.slice(0, 4) - k}${d.slice(4)}`;
+}
+
+/** 比べる日：今日より前の日だけ、2/29 を外す。 */
+export function compareDays(days: readonly string[], today: string): string[] {
+  return days.filter((d) => d < today && !d.endsWith("-02-29"));
+}
+
+/** 比べに使う日の行の形（WeatherRow のうち、ここで見る所だけ）。 */
+export interface RecentRow {
+  type?: string;
+  quality?: Record<string, string | undefined> | null;
+  [k: string]: unknown;
+}
+
+/** その日のその項目の値：実績で、有限で、資料不足でないときだけ。 */
+export function dayValue(row: RecentRow | null | undefined, key: RecentKey): number | null {
+  if (!row || row.type === "forecast") return null;
+  if (row.quality?.[key] === "insufficient") return null;
+  const v = row[key];
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+/** 日々の値をまとめる（1日でも欠ければ null）。 */
+export function aggregate(rows: readonly (RecentRow | null | undefined)[], key: RecentKey): number | null {
+  if (!rows.length) return null;
+  const vs = rows.map((r) => dayValue(r, key));
+  if (vs.some((v) => v == null)) return null;
+  const s = (vs as number[]).reduce((a, b) => a + b, 0);
+  return AGG[key] === "mean" ? s / vs.length : s;
+}
+
+export interface RecentYear {
+  /** 1＝去年。 */
+  k: number;
+  w: number;
+  /** その年の値。使えなかった年は null。 */
+  v: number | null;
 }
 
 export interface Recent {
@@ -22,8 +68,10 @@ export interface Recent {
   /** 使えた年のいちばん低い・高い値（言葉の幅）。 */
   lo: number;
   hi: number;
-  /** 使えた年（k：1＝去年）と、その値・重み。ⓘ に並べる。 */
+  /** 使えた年（k・値・重み）。 */
   years: { k: number; v: number; w: number }[];
+  /** 採用した年の重みの和（分母）。 */
+  sw: number;
 }
 
 /** values[k-1] ＝ k 年前の値（そろわなければ null）。 */
@@ -33,24 +81,75 @@ export function recentOf(values: readonly (number | null)[]): Recent | null {
   const sw = years.reduce((a, y) => a + y.w, 0);
   const v = years.reduce((a, y) => a + y.w * y.v, 0) / sw;
   const vs = years.map((y) => y.v);
-  return { v, lo: Math.min(...vs), hi: Math.max(...vs), years };
+  return { v, lo: Math.min(...vs), hi: Math.max(...vs), years, sw };
 }
 
 export type RecentPlace = "in" | "above" | "below";
 
-/** 5年の幅のどこか（幅の端ちょうどは中）。比べは表示の桁で（呼ぶ側が丸めた値を渡す）。 */
+/** 幅のどこか（幅の端ちょうどは中）。比べは表示の桁で（呼ぶ側が丸めた値を渡す）。 */
 export const recentPlace = (a: number, r: Pick<Recent, "lo" | "hi">): RecentPlace => (a > r.hi ? "above" : a < r.lo ? "below" : "in");
 
-/** 1行の言葉（「ここ5年と比べると、…」の中身）。 */
-export function recentLean(a: { temp: number | null; rain: number | null; sun: number | null }, r: { temp: Recent | null; rain: Recent | null; sun: Recent | null }, round: { temp: (v: number) => number; rain: (v: number) => number; sun: (v: number) => number }): string[] {
-  const out: string[] = [];
-  const say = (name: string, v: number | null, x: Recent | null, f: (v: number) => number, up: string, down: string) => {
-    if (v == null || !x) return;
-    const p = recentPlace(f(v), { lo: f(x.lo), hi: f(x.hi) });
-    out.push(p === "in" ? `${name}は5年の幅の中` : `${name}は5年のどの年より${p === "above" ? up : down}`);
+export interface RecentItem {
+  /** 見ている日々の値（比べる日だけで）。欠けていれば null（差は出さない）。 */
+  target: number | null;
+  /** ここ5年。採用した年が足りなければ null。 */
+  recent: Recent | null;
+  /** 5年それぞれの値（使えない年は null）。ⓘ の表。 */
+  years: RecentYear[];
+  /** 表示の桁で丸めた差（target − ここ5年）。どちらかが無ければ null。 */
+  diff: number | null;
+  /** 表示の桁で丸めて比べた、幅の中か外か。 */
+  place: RecentPlace | null;
+}
+
+export interface RecentCompare {
+  /** 比べた日（終わった日、2/29 を除く）。 */
+  days: string[];
+  temp: RecentItem;
+  rain: RecentItem;
+  sun: RecentItem;
+}
+
+/**
+ * ここ5年との比べ（月・年の概要と AI が読む1つの計算）。rowOf は日の行（読めていなければ undefined、無い日は null）。
+ * 比べる日の5年前までに、まだ読んでいる日があれば null（読めた年だけで先に出すと、あとから数が変わる）。
+ */
+export function recentCompare(days: readonly string[], today: string, rowOf: (d: string) => RecentRow | null | undefined): RecentCompare | null {
+  const cd = compareDays(days, today);
+  if (!cd.length) return null;
+  const back = RECENT_WEIGHTS.map((_, i) => cd.map((d) => yearsBack(d, i + 1)));
+  if (back.some((ds) => ds.some((d) => rowOf(d) === undefined))) return null;
+  const here = cd.map(rowOf);
+  const item = (key: RecentKey): RecentItem => {
+    const target = aggregate(here, key);
+    const values = back.map((ds) => aggregate(ds.map(rowOf), key));
+    const recent = recentOf(values);
+    const dg = RECENT_DIGITS[key];
+    const ok = target != null && recent != null;
+    return {
+      target,
+      recent,
+      years: RECENT_WEIGHTS.map((w, i) => ({ k: i + 1, w, v: values[i] })),
+      diff: ok ? roundTo(roundTo(target, dg) - roundTo(recent.v, dg), dg) : null,
+      place: ok ? recentPlace(roundTo(target, dg), { lo: roundTo(recent.lo, dg), hi: roundTo(recent.hi, dg) }) : null,
+    };
   };
-  say("気温", a.temp, r.temp, round.temp, "高い", "低い");
-  say("雨", a.rain, r.rain, round.rain, "多い", "少ない");
-  say("日差し", a.sun, r.sun, round.sun, "多い", "少ない");
+  return { days: cd, temp: item("temp"), rain: item("rain"), sun: item("sun") };
+}
+
+/** 何年で比べたか：5 なら「5年」、3・4 なら「比べられた3年」。 */
+export const yearsWord = (n: number) => (n >= RECENT_WEIGHTS.length ? `${n}年` : `比べられた${n}年`);
+
+/** 1行の言葉（「ここ5年と比べると、…」の中身）。差の出せない項目は言わない。 */
+export function recentLean(c: RecentCompare): string[] {
+  const out: string[] = [];
+  const say = (name: string, x: RecentItem, up: string, down: string) => {
+    if (!x.place || !x.recent) return;
+    const n = yearsWord(x.recent.years.length);
+    out.push(x.place === "in" ? `${name}は${n}の幅の中` : `${name}は${n}のどの年より${x.place === "above" ? up : down}`);
+  };
+  say("気温", c.temp, "高い", "低い");
+  say("雨", c.rain, "多い", "少ない");
+  say("日差し", c.sun, "多い", "少ない");
   return out;
 }
