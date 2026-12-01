@@ -1,6 +1,7 @@
 // 気温の立ち位置（#646、DS-11）：順位と統計値の数え方。
 import { describe, expect, it } from "vitest";
-import { placeWord, r1, ranksOf, spreadWord, statsOf } from "../../src/ui/tempStanding";
+import { NORMAL_SPREAD } from "../../shared/normalSpread";
+import { mdIndex, normalWord, placeWord, r1, ranksOf, spreadAt, spreadWord, statsOf } from "../../src/ui/tempStanding";
 
 describe("気温の立ち位置", () => {
   it("統計値：平均・中央値・四分位・母標準偏差", () => {
@@ -40,5 +41,24 @@ describe("気温の立ち位置", () => {
     expect(r1(14.25)).toBe(14.3);
     expect(r1(14.24)).toBe(14.2);
     expect(ranksOf([r1(18.04), r1(17.96)], r1(18.0)).same).toBe(2);
+  });
+});
+
+describe("平年との比べ（inbox-1・Q17）", () => {
+  it("暦の日の位置：2/29 を含む 366 日", () => {
+    expect([mdIndex("01-01"), mdIndex("02-29"), mdIndex("03-01"), mdIndex("12-31")]).toEqual([0, 59, 60, 365]);
+  });
+  it("言葉：50% 点まで「ふつう」、80% 点まで「やや」、95% 点まで「高め・低め」、その先「かなり」。境目ちょうどは内側", () => {
+    const p = [2, 3.5, 5] as const;
+    expect([0, 2, -2, 2.1, -3.5, 3.6, 5, -5.1].map((g) => normalWord(g, p))).toEqual(["ふつう", "ふつう", "ふつう", "やや高め", "やや低め", "高め", "高め", "かなり低い"]);
+  });
+  it("境目の表：高知の 366 日 × 3 つ、点は小さい順で、表に無い地点は null", () => {
+    for (const k of ["max", "min", "temp"] as const) {
+      const t = NORMAL_SPREAD[0].p[k];
+      expect(t).toHaveLength(366);
+      for (const [a, b, c] of t) expect(0 < a && a <= b && b <= c && c < 15).toBe(true);
+    }
+    expect(spreadAt(NORMAL_SPREAD, "47893", "max", "2026-11-10")).toEqual(NORMAL_SPREAD[0].p.max[mdIndex("11-10")]);
+    expect(spreadAt(NORMAL_SPREAD, "00000", "max", "2026-11-10")).toBeNull();
   });
 });

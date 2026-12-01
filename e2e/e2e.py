@@ -1557,6 +1557,21 @@ with sync_playwright() as p:
               ins["n"] == 1 and ins["tag"] == 1 and "6日で比べています（1日は資料不足）" in ins["say"] and ins["note"].startswith("資料不足（1日）")
               and "11/6" in ins_pick and "資料不足（順位・統計値に入れない）" in ins_pick and "この機能に要るデータ" in ins_more and "足りない資料" in ins_more and "11/6" in ins_more,
               (ins, ins_pick, ins_more))
+        # 平年との比べ（inbox-1・Q17）：「ふつう〜かなり」は平年との差（作った平年値は毎日 最高20℃、今日の最高 20.0℃ → 差 0 で「ふつう」）。
+        # 1か月は「季節の流れを含みます」、日付順の棒に平年の線。範囲の中の標準偏差の行は無い。
+        nrow = pg.locator(".dg-stand-normal-row").first.inner_text() if pg.locator(".dg-stand-normal-row").count() else ""
+        no_z = "標準偏差" not in pg.locator(".dg-stand").first.inner_text()
+        pg.locator(".dg-stand .chip", has_text="1か月").click(); calm(300)
+        pg.locator(".dg-stand .chip", has_text="日付順").click(); calm(300)
+        n30 = pg.evaluate("""() => ({ say: document.querySelector('.dg-stand-say')?.textContent ?? '', line: document.querySelectorAll('.dg-stand-normal').length,
+          pick: document.querySelector('.dg-stand-pick')?.textContent ?? '' })""")
+        if os.environ.get("WN_D1"): pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-normal.png"))
+        pg.locator(".dg-stand .chip", has_text="高い順").click(); calm(300)
+        pg.locator(".dg-stand .chip", has_text="1週間").click(); calm(300)
+        check("SD1v 平年との比べ：今日は平年より +0.0℃ →「ふつう」（時季の散らばりの境目と ⓘ）、1か月は季節の流れを含むと添え、日付順に平年の線。標準偏差の行は無い",
+              "平年より" in nrow and "「ふつう」" in nrow and "平年 20.0℃" in nrow and "この時季は" in nrow and no_z
+              and "1か月は季節の流れを含みます" in n30["say"] and n30["line"] == 1 and "平年 20.0℃ より" in n30["pick"],
+              (nrow, no_z, n30))
         check("SD1s 気温の立ち位置は「統計」の面（概要には無い）：直近の日の棒・平均の線・統計値。棒に触ると、その日が下の欄に出る（#646、12/1）", no_stand_in_glance and st0["bars"] >= 2 and st0["mean"] == 1 and st0["stats"] >= 4 and st_ok, str(st0))
         pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="概要").click(); calm()
         text_open()
