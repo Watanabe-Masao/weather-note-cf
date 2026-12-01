@@ -8,3 +8,7 @@ research/brightness/out/
 research/types/out/
 research/typhoon/out/
 research/typhoon/out2/
+
+# Python の実行で出来る写し（研究のスクリプト）
+__pycache__/
+*.pyc
