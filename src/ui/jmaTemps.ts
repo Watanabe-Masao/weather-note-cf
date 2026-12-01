@@ -32,3 +32,13 @@ export function useJmaTemps(station: string, date: string | null): JmaTemps | nu
     return { slot, points: tempPoints(model, slot?.shown ?? null, date), picked: !!picked && slot?.key === picked };
   }, [on, date, r, picked]);
 }
+
+/**
+ * 読み取りの欄の気象庁の予報（DS-05、2026-12-01 渡辺さん：案1・いちばん近い値）：3時間ごとの間の時刻は、いちばん近い時刻の値を
+ * その時刻つきで（14時なら「15.0（15時）」）。ずれは1時間以内だけ。値を作り足さない（間を埋める計算はしない）。無ければ「—」。
+ * 桁は観測と同じ小数1桁（DS-08）。
+ */
+export function jmaNearText(points: readonly { hour: number; v: number }[], h: number): string {
+  const p = points.reduce<{ hour: number; v: number } | null>((best, x) => (!best || Math.abs(x.hour - h) < Math.abs(best.hour - h) ? x : best), null);
+  return p == null || Math.abs(p.hour - h) > 1 ? "—" : p.hour === h ? p.v.toFixed(1) : `${p.v.toFixed(1)}（${p.hour}時）`;
+}
