@@ -207,11 +207,16 @@ export function SplitHeader({
             (mx != null || mn != null) &&
             (aMax != null || aMin != null) ? (
               <>
-                <span className="fh-gap-l">{ranged ? JMA_MAX.label : "最高"}</span>
-                <Gap actual={aMax} fc={mx} tone="hot" />
+                {/* 札と差は1組で折り返さない（狭い画面では組ごと次の行へ。2026-12-01 実機で札が切れた） */}
+                <span className="fh-gap-p">
+                  <span className="fh-gap-l">{ranged ? JMA_MAX.label : "最高"}</span>
+                  <Gap actual={aMax} fc={mx} tone="hot" />
+                </span>
                 <span className="dd-slash">/</span>
-                <span className="fh-gap-l">{ranged ? JMA_MIN.label : "最低"}</span>
-                <Gap actual={aMin} fc={mn} tone="cold" />
+                <span className="fh-gap-p">
+                  <span className="fh-gap-l">{ranged ? JMA_MIN.label : "最低"}</span>
+                  <Gap actual={aMin} fc={mn} tone="cold" />
+                </span>
               </>
             ) : null}
           </div>

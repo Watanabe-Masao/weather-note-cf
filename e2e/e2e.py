@@ -1799,6 +1799,11 @@ with sync_playwright() as p:
                    first: f.firstElementChild === c, wide: c.scrollWidth - c.clientWidth, vals: [...c.querySelectorAll('.insight-lead-rows .insight-kv')].map(e => e.textContent) } }""")
         if shots: pg.locator(".day-detail .fh-say").screenshot(path=f"{shots}-issue-say.png")
         layout_ok("IS1b", "発表と実績の結論の文")
+        # 予報との差の札（「最高（9〜18時）」など）が狭い画面で切れない（12/1 実機）：札と差の組が枠の中に収まる（過ぎた日で見る）
+        gapfit = pg.evaluate("""() => [...document.querySelectorAll('.day-detail .fh-gap')].flatMap(g => { const r = g.getBoundingClientRect();
+          return [...g.querySelectorAll('.fh-gap-p')].map(p => { const q = p.getBoundingClientRect(); return [p.textContent, q.right <= r.right + 0.5 && q.left >= r.left - 0.5]; }); })""")
+        if shots: pg.locator(".day-detail .fh-split").first.screenshot(path=f"{shots}-split-gap.png")
+        check("IS1c 予報との差：札（最高・最低）と差の組が枠に収まる（切れずに組ごと折り返す）", len(gapfit) == 2 and all(ok for _, ok in gapfit), gapfit)
         pg.locator('.date-nav button[aria-label$="1日後へ"]').first.click(); calm()
         is_today = pg.evaluate("""() => { const c = document.querySelector('.day-detail .fh-say'); return c ? { lead: c.querySelector('.insight-lead')?.textContent ?? '', rest: [...c.querySelectorAll('dd > span')].map(e => e.textContent) } : null }""")
         check("IS1 過ぎた日：発表と実績の先頭に結論の1文（当たったか）、すぐ下に発表の値と実績の値。残りは「発表を通して見ると」。はみ出さない",
