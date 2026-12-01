@@ -2,14 +2,16 @@
 // ひと目の気温のグラフの下。［最高｜最低｜平均］に合わせて切り替わる。範囲の日を棒で並べ（高い順／日付順）、
 // 平均・中央値の線と「ふつうの幅」（中央の半分）の帯を重ねる。棒に触る（なぞる）と、その日と前後の日の何番目かが出る。
 // 決まり：docs/data-selection.md DS-11、計算：tempStanding.ts。
+// 資料不足（DS-10、12/1 Q10）：棒は値のまま出して「資料不足」を添え、順位・統計値・文には入れない。ⓘ で要るデータと足りない資料。
 import { useEffect, useMemo, useRef, useState } from "react";
+import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
 import { addDays } from "../../shared/dates";
 import { weekdayOf } from "../../shared/holidays";
 import type { WeatherRow } from "../../shared/types";
 import { Priority } from "../data/plan";
 import type { WeatherStore } from "../data/store";
 import { num } from "../design/format";
-import { Chip } from "./kit";
+import { Chip, InfoNote } from "./kit";
 import { placeWord, r1, ranksOf, spreadWord, statsOf, type StandDay } from "./tempStanding";
 
 type TempKey = "max" | "min" | "temp";
@@ -57,19 +59,23 @@ export function TempStanding({
     const v = num(rowOf(d)?.[tk]);
     return v == null ? null : r1(v);
   };
-  const inRange: StandDay[] = [];
+  // 棒に置く日（資料不足も値のまま置く）と、順位・統計値に使う日（資料不足を外す）。
+  const placed: (StandDay & { ins?: boolean })[] = [];
   let missing = 0;
   for (const d of dates) {
     const v = valueOf(d);
     if (v == null) missing++;
-    else inRange.push({ date: d, v, fc: rowOf(d)?.type === "forecast" });
+    else placed.push({ date: d, v, fc: rowOf(d)?.type === "forecast", ins: isInsufficient(rowOf(d), tk) || undefined });
   }
+  const inRange = placed.filter((x) => !x.ins);
+  const insDays = placed.filter((x) => x.ins);
   const values = inRange.map((x) => x.v);
   const stats = statsOf(values);
   // 範囲の外に置く予報の日：先の日を見ているときはその日、今日を見ているときは明日。平均は予報が無いので置かない（DS-11）。
   const ahead = tk === "temp" ? null : date > today ? date : date === today ? addDays(today, 1) : null;
   const aheadV = ahead ? valueOf(ahead) : null;
   const self = date > today ? null : inRange.find((x) => x.date === date) ?? null;
+  const selfIns = date > today ? null : insDays.find((x) => x.date === date) ?? null;
   if (!stats || stats.n < 2) {
     return (
       <section className="dg-stand" aria-label="この中での立ち位置">
@@ -81,11 +87,11 @@ export function TempStanding({
   const isToday = date === today;
   const selfName = isToday ? "今日" : "この日";
   const aheadName = ahead === addDays(today, 1) ? "明日" : ahead ? md(ahead) : "";
-  const list: (StandDay & { ahead?: boolean })[] = [...inRange];
+  const list: (StandDay & { ahead?: boolean; ins?: boolean })[] = [...placed];
   if (ahead && aheadV != null) list.push({ date: ahead, v: aheadV, fc: true, ahead: true });
   const hiFirst = tk !== "min";
   if (order === "rank") list.sort((a, b) => (hiFirst ? b.v - a.v : a.v - b.v) || (a.date < b.date ? -1 : 1));
-  const picked = pick ?? self?.date ?? (ahead && aheadV != null ? ahead : inRange[inRange.length - 1].date);
+  const picked = pick ?? self?.date ?? selfIns?.date ?? (ahead && aheadV != null ? ahead : inRange[inRange.length - 1].date);
 
   // 描く：棒（範囲の日）、帯（中央の半分）、平均・中央値の線。
   const W = 340;
@@ -128,6 +134,12 @@ export function TempStanding({
         </>
       );
     }
+    if (selfIns)
+      return (
+        <>
+          {selfName}の{NAME[tk]} <b>{selfIns.v.toFixed(1)}℃</b> は<b>{INSUFFICIENT.label}</b>のため、順位・統計値に入れていません
+        </>
+      );
     if (date > today && aheadV != null)
       return (
         <>
@@ -136,20 +148,24 @@ export function TempStanding({
       );
     return <>{selfName}の{NAME[tk]}は、まだありません</>;
   })();
-  const sub =
+  const subs = [
     date === today && tk === "temp"
       ? "明日の平均は予報が無いため出しません"
       : date === today && aheadV != null
         ? `明日（予報）${aheadV.toFixed(1)}℃ は、予報の値なら${placeWord(values, aheadV)}`
-        : null;
+        : null,
+    insDays.length > 0 ? `${stats.n}日で比べています（${insDays.length}日は${INSUFFICIENT.label}）` : null,
+  ].filter((x): x is string => !!x);
 
   const one = (d: string) => {
     if (d === ahead) return aheadV != null ? `${aheadName}（予報）${aheadV.toFixed(1)}℃ 予報の値なら${placeWord(values, aheadV)}` : null;
-    const x = inRange.find((y) => y.date === d);
+    const x = placed.find((y) => y.date === d);
+    if (x?.ins) return `${md(d)} ${x.v.toFixed(1)}℃ ${INSUFFICIENT.label}`;
     return x ? `${md(d)} ${x.v.toFixed(1)}℃ ${placeWord(values, x.v)}` : dates.includes(d) ? `${md(d)} 値なし` : `${md(d)} 範囲の外`;
   };
-  const pv = picked === ahead ? aheadV : inRange.find((x) => x.date === picked)?.v ?? null;
-  const pSame = pv != null && picked !== ahead ? ranksOf(values, pv).same - 1 : 0;
+  const pv = picked === ahead ? aheadV : placed.find((x) => x.date === picked)?.v ?? null;
+  const pIns = picked !== ahead && insDays.some((x) => x.date === picked);
+  const pSame = pv != null && picked !== ahead && !pIns ? ranksOf(values, pv).same - 1 : 0;
   const z = self && stats.sd > 0 ? (self.v - stats.mean) / stats.sd : null;
 
   return (
@@ -166,12 +182,12 @@ export function TempStanding({
       </div>
       <p className="dg-stand-say">
         {head}
-        {sub && (
-          <>
+        {subs.map((t) => (
+          <span key={t}>
             <br />
-            <small>{sub}</small>
-          </>
-        )}
+            <small>{t}</small>
+          </span>
+        ))}
       </p>
       <div className="dg-stand-head">
         <span />
@@ -210,13 +226,20 @@ export function TempStanding({
           const bx = L + j * bw;
           const me = x.date === date;
           const on = x.date === picked;
-          const cls = ["dg-stand-bar", on ? "on" : "", !on && near.has(x.date) ? "near" : "", x.ahead ? "fc" : "", !me && !on && !x.ahead && !near.has(x.date) ? "dim" : ""].filter(Boolean).join(" ");
+          const cls = ["dg-stand-bar", on ? "on" : "", !on && near.has(x.date) ? "near" : "", x.ahead ? "fc" : "", x.ins ? "ins" : "", !me && !on && !x.ahead && !x.ins && !near.has(x.date) ? "dim" : ""].filter(Boolean).join(" ");
           const label = me || x.ahead ? (x.ahead ? aheadName : selfName) : null;
+          // 資料不足の札：棒が広い（1週間）ときは棒の上に。狭いときは棒の形（点線の枠）だけで、選ぶと下の欄に出る。
+          const insTag = x.ins && span === 7 && !label;
           const tick = order === "date" ? (x.ahead || (dates.indexOf(x.date) - (span - 1)) % every === 0) && !(span > 7 && me && ahead) : span === 7;
           return (
             <g key={x.date}>
               <rect x={bx + bw * 0.12} y={Y(x.v)} width={Math.max(1, bw * 0.76)} height={hgt(x.v)} rx={bw > 8 ? 2 : 0} className={cls} style={{ ["--c" as string]: color }} />
               {on && <path d={`M${bx + bw / 2 - 4} ${Y(x.v) - 9} h8 l-4 5z`} className="dg-stand-mark" />}
+              {insTag && (
+                <text x={bx + bw / 2} y={Y(x.v) - (on ? 12 : 4)} className="chart-tick dg-stand-ins" textAnchor="middle">
+                  {INSUFFICIENT.label}
+                </text>
+              )}
               {label && (
                 <text x={bx + bw / 2} y={Y(x.v) - (on ? 12 : 4)} className={on ? "chart-tick dg-stand-me" : "chart-tick"} textAnchor="middle">
                   {label}
@@ -253,7 +276,7 @@ export function TempStanding({
           {pv != null && (
             <>
               {" "}
-              {picked === ahead ? `予報の値なら${placeWord(values, pv)}` : `${placeWord(values, pv)}／${stats.n}日`}
+              {picked === ahead ? `予報の値なら${placeWord(values, pv)}` : pIns ? <span className="dg-stand-ins-tag">{INSUFFICIENT.label}（順位・統計値に入れない）</span> : `${placeWord(values, pv)}／${stats.n}日`}
               {pSame > 0 ? `（同じ値が${pSame}日）` : ""}
             </>
           )}
@@ -291,6 +314,27 @@ export function TempStanding({
           </div>
         )}
       </dl>
+      {insDays.length > 0 && (
+        <InfoNote
+          className="dg-stand-ins-note"
+          more={
+            <>
+              <span className="dg-stand-ins-h">この機能に要るデータ</span>
+              <span>・気象庁の日ごとの値の表（過去の気象データ）：日{NAME[tk]}気温（{md(dates[0])}〜{md(isToday ? addDays(end, -1) : end)}）</span>
+              {isToday && <span>・今日：アメダスの今日の値（ここまで）</span>}
+              <span className="dg-stand-ins-h">足りない資料</span>
+              {insDays.map((x) => (
+                <span key={x.date}>
+                  ・{md(x.date)}（{weekdayOf(x.date)}） 日{NAME[tk]}気温 {x.v.toFixed(1)}℃：{INSUFFICIENT.label}
+                </span>
+              ))}
+              <span>{INSUFFICIENT.note}</span>
+            </>
+          }
+        >
+          {INSUFFICIENT.label}（{insDays.length}日）
+        </InfoNote>
+      )}
       <p className="ds-note">
         範囲：{selfName === "今日" || date > today ? "今日" : "この日"}を含む直近{span}日（{md(dates[0])}〜{md(end)}）{missing > 0 ? `。値の無い${missing}日は置いていない` : ""}。
         {isToday ? "今日はここまでの値。" : ""}

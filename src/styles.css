@@ -6438,6 +6438,13 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dg-stand-bar.near { opacity: 0.6; stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
 .dg-stand-bar.on { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
 .dg-stand-bar.fc { fill: none; stroke: var(--c); stroke-width: var(--stroke-select); stroke-dasharray: 3 2; }
+/* 資料不足（DS-10）：値のまま置くが、点線の枠と札で「計算に入れていない」と分かるように */
+.dg-stand-bar.ins { fill: none; stroke: var(--status-warning); stroke-width: var(--stroke-select); stroke-dasharray: 2 2; }
+.dg-stand-ins { fill: var(--status-warning); }
+.dg-stand-ins-tag { color: var(--status-warning); }
+.dg-stand-ins-note .info-more { display: grid; gap: var(--space-1); }
+.dg-stand-ins-note > p:first-child { color: var(--status-warning); }
+.dg-stand-ins-h { font-weight: var(--weight-bold); color: var(--ink-secondary); margin-top: var(--space-1); }
 .dg-stand-mark { fill: var(--ink-primary); }
 .dg-stand-me { fill: var(--ink-primary); font-weight: var(--weight-bold); }
 .dg-stand-band { fill: var(--ink-secondary); opacity: 0.08; }

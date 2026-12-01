@@ -20,9 +20,12 @@ SKY = ["晴", "曇時々晴", "晴後一時曇", "曇一時雨", "雨後曇", "�
 
 # 2026-11-08 is a 強風 day (as 2024-04-09 in Kochi: 最大風速 14.4, 最大瞬間 24.8) for the summary (#176).
 STORM_DAY = datetime.date(2026, 11, 8)
+# 2026-11-06 の日最高気温は気象庁の表で「]」（資料不足、DS-10・12/1 Q10）：値は出すが、気温の立ち位置の順位・統計値には入れない。
+INS_DAY = datetime.date(2026, 11, 6)
 def row(d, kind="actual"):
     base = row0(d, kind)
     if d == STORM_DAY: base.update(windMax=14.4, gust=24.8)
+    if d == INS_DAY and kind == "actual": base["raw"]["max"] = f"{base['max']}]"; base["quality"] = {"max": "insufficient"}
     return base
 
 def row0(d, kind="actual"):
@@ -345,8 +348,9 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 def with_quality(o):
     """The made-up rows say every number is a 正常値, as JMA's do: the new core takes no unmarked value."""
     if isinstance(o, dict):
-        if "quality" in o and not o["quality"]:
-            o["quality"] = {k: "normal" for k, v in o.items() if isinstance(v, (int, float)) and not isinstance(v, bool) and k != "n"}
+        if "quality" in o and isinstance(o["quality"], dict):
+            for k, v in o.items():
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and k != "n": o["quality"].setdefault(k, "normal")
         for v in o.values(): with_quality(v)
     elif isinstance(o, list):
         for v in o: with_quality(v)
@@ -1538,6 +1542,21 @@ with sync_playwright() as p:
             if os.environ.get("WN_D1"):
                 pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-stand.png"))
             pg.locator(".dg-stand .chip", has_text="高い順").click(); calm(300)
+        # 資料不足の日（11/6 の最高）：棒は値のまま点線の枠で置き、順位・統計値からは外す。数を添え、ⓘ に要るデータと足りない資料（DS-10、12/1 Q10）。
+        ins = pg.evaluate("""() => { const s = document.querySelector('.dg-stand'); const b = s.querySelector('.dg-stand-bar.ins');
+          const r = b ? b.getBoundingClientRect() : null; return { n: s.querySelectorAll('.dg-stand-bar.ins').length, tag: s.querySelectorAll('.dg-stand-ins').length,
+          say: s.querySelector('.dg-stand-say').textContent, note: s.querySelector('.dg-stand-ins-note')?.textContent ?? '', x: r ? r.x + r.width / 2 : 0, y: r ? r.y + r.height - 2 : 0 } }""")
+        ins_pick, ins_more = "", ""
+        if ins["n"] == 1:
+            pg.mouse.click(ins["x"], ins["y"]); calm(300)
+            ins_pick = pg.locator(".dg-stand-pick").first.inner_text()
+            pg.locator(".dg-stand-ins-note .info-btn").click(); calm(300)
+            ins_more = pg.locator(".dg-stand-ins-note .info-more").inner_text()
+            if os.environ.get("WN_D1"): pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-ins.png"))
+        check("SD1u 資料不足の日：棒は値のまま札つき、順位・統計値から外して「6日で比べています（1日は資料不足）」、ⓘ に要るデータと足りない資料",
+              ins["n"] == 1 and ins["tag"] == 1 and "6日で比べています（1日は資料不足）" in ins["say"] and ins["note"].startswith("資料不足（1日）")
+              and "11/6" in ins_pick and "資料不足（順位・統計値に入れない）" in ins_pick and "この機能に要るデータ" in ins_more and "足りない資料" in ins_more and "11/6" in ins_more,
+              (ins, ins_pick, ins_more))
         check("SD1s 気温の立ち位置は「統計」の面（概要には無い）：直近の日の棒・平均の線・統計値。棒に触ると、その日が下の欄に出る（#646、12/1）", no_stand_in_glance and st0["bars"] >= 2 and st0["mean"] == 1 and st0["stats"] >= 4 and st_ok, str(st0))
         pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="概要").click(); calm()
         text_open()

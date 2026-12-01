@@ -25,6 +25,16 @@ export const NO_VALUE: Record<NoValueWhy, { label: string; note: string }> = {
   partial: { label: "一部だけ", note: "一部の時間だけから出した値です" },
 };
 
+/**
+ * 資料不足（DS-10、2026-12-01 渡辺さん Q10）：気象庁の表で「]」の付いた値。値は表のまま出して「資料不足」を添え、
+ * 順位・統計値・まとめの文には使わない。画面は row[field] を計算に使う前にここで確かめる。
+ */
+export const INSUFFICIENT = {
+  label: "資料不足",
+  note: "気象庁の表で「]」の付いた値です。その日の観測の一部が欠けていて、統計には使えません（値は表のまま出します）",
+};
+export const isInsufficient = (row: Pick<WeatherRow, "quality"> | null | undefined, field: string): boolean => row?.quality?.[field] === "insufficient";
+
 /** 比べられない差の名前と説明（空気の内訳の斜線と同じ考え）。 */
 export const INCOMPARABLE = { label: "比べられない", note: "観測の方法が違う日どうしは比べません" };
 
