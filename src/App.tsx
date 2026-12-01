@@ -56,7 +56,7 @@ import { type Conditions, PARTS } from "../shared/conditions";
 import { LightTrend } from "./ui/LightTrend";
 import { DaySummaryCard } from "./ui/DaySummaryCard";
 import { DaySummaryContext, type DaySummaryAsk } from "./ui/daySummaryPress";
-import { startupView } from "./startupTiming";
+import { noteCompareStartup, startupView } from "./startupTiming";
 
 const PREFETCH_IDLE_MS = 1_000;
 const PREFETCH_RADIUS = 14;
@@ -258,6 +258,8 @@ export function App(_: { theme?: string } = {}) {
         }
       }
       store.prefetch(view.station, [...days]);
+      // 比較で開いた起動の記録に、先読みを始めた時刻と日の数を足す（1日で開いた回は何もしない、rv-9）。
+      noteCompareStartup("prefetch", days.size);
     }, PREFETCH_IDLE_MS);
     return () => clearTimeout(t);
   }, [store, view.station, view.target, view.mode]);

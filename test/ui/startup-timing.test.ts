@@ -66,6 +66,31 @@ describe("開いた画面（1日・比較）", () => {
     expect(t.startupText()).toContain("・ストアの準備 12ms・後の片付け 34ms");
   });
 
+  it("比較で開いた回：見ている日・比べる日の数字と、ほかの比べ方の先読みの始まりを足す（それぞれ最初の1回、rv-9）", async () => {
+    const t = await fresh();
+    vi.stubGlobal("performance", { now: () => 700, getEntriesByName: () => [], getEntriesByType: () => [] });
+    t.startupView("compare");
+    t.noteCompareStartup("target");
+    t.noteCompareStartup("compare");
+    t.markFirstView("compare");
+    vi.advanceTimersByTime(600);
+    vi.stubGlobal("performance", { now: () => 1750, getEntriesByName: () => [], getEntriesByType: () => [] });
+    t.noteCompareStartup("prefetch", 58);
+    t.noteCompareStartup("target");
+    expect(t.readStartup()[0]).toMatchObject({ targetMs: 700, compareMs: 700, prefetchMs: 1750, prefetchDays: 58 });
+    expect(t.startupText()).toContain("・見ている日の数字 0.70秒・比べる日の数字 0.70秒・ほかの比べ方の先読み 1.75秒から（58日）");
+  });
+
+  it("1日で開いた回には、比較の中身を足さない", async () => {
+    const t = await fresh();
+    vi.stubGlobal("performance", { now: () => 700, getEntriesByName: () => [], getEntriesByType: () => [] });
+    t.startupView("day");
+    t.noteCompareStartup("prefetch", 58);
+    t.markFirstView("day");
+    vi.advanceTimersByTime(600);
+    expect(t.readStartup()[0].prefetchMs).toBeUndefined();
+  });
+
   it("数字が出る前に別の画面へ移った回は、記録しない（移るまでの時間が入るため）", async () => {
     const t = await fresh();
     t.startupView("compare");

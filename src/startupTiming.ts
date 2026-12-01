@@ -29,23 +29,46 @@ export interface StartupRecord {
   storeMs?: number;
   /** 最初の画面のあとに回した、保存した古い予報の片付けの時間（ms）。11/30 から。 */
   pruneMs?: number;
+  /** 比較で開いたとき：見ている日（今日など）の数字・比べる日（前年など）の数字が出るまで（ms）。12/1 から（③ 比較の先読みの見直し、rv-9）。 */
+  targetMs?: number;
+  compareMs?: number;
+  /** 比較のほかの比べ方の日を先に取りに行き始めた時刻（ms）と、その日の数。12/1 から。 */
+  prefetchMs?: number;
+  prefetchDays?: number;
 }
+
+type Extra = Pick<StartupRecord, "storeMs" | "pruneMs" | "targetMs" | "compareMs" | "prefetchMs" | "prefetchDays">;
 
 let done = false;
 let started: StartupView | null = null;
 /** この起動の記録の時刻（書いたあとに片付けの時間を足すため）と、書く前に届いた分。 */
 let writtenAt: string | null = null;
-const extra: { storeMs?: number; pruneMs?: number } = {};
+const extra: Extra = {};
 
 /** ストアの準備・後の片付けの時間を、この起動の記録に足す（記録を書く前なら書くときに、書いたあとなら書き足す）。 */
 export function noteStartup(part: "store" | "prune", ms: number): void {
-  const key = part === "store" ? "storeMs" : "pruneMs";
-  extra[key] = ms;
+  addExtra({ [part === "store" ? "storeMs" : "pruneMs"]: ms });
+}
+
+/**
+ * 比較で開いたときの中身（rv-9）：見ている日・比べる日の数字が出た時刻と、ほかの比べ方の先読みを始めた時刻。
+ * 起動の最初の1回だけ（同じ項目の2回目からは何もしない）。比較で開いた回でなければ何もしない。
+ */
+export function noteCompareStartup(part: "target" | "compare" | "prefetch", days?: number): void {
+  if (typeof performance === "undefined" || (started != null && started !== "compare")) return;
+  const key = `${part}Ms` as const;
+  if (extra[key] != null) return;
+  const ms = Math.round(performance.now());
+  addExtra(part === "prefetch" ? { prefetchMs: ms, prefetchDays: days ?? 0 } : { [key]: ms });
+}
+
+function addExtra(more: Extra): void {
+  Object.assign(extra, more);
   if (!writtenAt) return;
   try {
     const list = readStartup();
     if (list[0]?.at !== writtenAt) return;
-    list[0] = { ...list[0], [key]: ms };
+    list[0] = { ...list[0], ...more };
     localStorage.setItem(KEY, JSON.stringify(list));
   } catch {
     // 覚えられないときは足さない
@@ -104,7 +127,7 @@ export function startupText(list: StartupRecord[] = readStartup()): string {
     "この端末の起動の時間（新しい順、端末にだけ5回分）",
     ...list.map(
       (r) =>
-        `- ${r.at.slice(5, 16).replace("T", " ")}（UTC）${r.mode ? `・${r.mode === "day" ? "1日" : "比較"}` : ""}：最初の描画 ${ms(r.fcp)}・数字が出るまで ${ms(r.view)}・JS ${r.jsCount}本 ${r.jsKb == null ? "—" : r.jsKb === 0 ? "通信なし（端末から）" : `${r.jsKb}kB 通信`}${r.sw ? "" : "・Service Worker なし（初めて／更新直後）"}${r.storeMs != null ? `・ストアの準備 ${r.storeMs}ms` : ""}${r.pruneMs != null ? `・後の片付け ${r.pruneMs}ms` : ""}`,
+        `- ${r.at.slice(5, 16).replace("T", " ")}（UTC）${r.mode ? `・${r.mode === "day" ? "1日" : "比較"}` : ""}：最初の描画 ${ms(r.fcp)}・数字が出るまで ${ms(r.view)}・JS ${r.jsCount}本 ${r.jsKb == null ? "—" : r.jsKb === 0 ? "通信なし（端末から）" : `${r.jsKb}kB 通信`}${r.sw ? "" : "・Service Worker なし（初めて／更新直後）"}${r.storeMs != null ? `・ストアの準備 ${r.storeMs}ms` : ""}${r.pruneMs != null ? `・後の片付け ${r.pruneMs}ms` : ""}${r.targetMs != null ? `・見ている日の数字 ${ms(r.targetMs)}` : ""}${r.compareMs != null ? `・比べる日の数字 ${ms(r.compareMs)}` : ""}${r.prefetchMs != null ? `・ほかの比べ方の先読み ${ms(r.prefetchMs)}から（${r.prefetchDays ?? 0}日）` : ""}`,
     ),
   ].join("\n");
 }
