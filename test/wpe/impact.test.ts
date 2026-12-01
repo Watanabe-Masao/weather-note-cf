@@ -1,0 +1,70 @@
+// 変わったファイルから WPE への影響を出す（外部レビュー 12/1 ER-05）。
+// WPE_IMPACT_BASE（例 origin/main）があれば、その差分で影響を出して、WPE_IMPACT_OUT（CI では実行のまとめ）か画面に書く（npm run wpe-impact）。
+import { execFileSync } from "node:child_process";
+import { appendFileSync, existsSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { VARS } from "../../shared/wpe/vars";
+import { impactOf, impactText } from "./impact";
+
+const names = (xs: { id?: string; name?: string }[]) => xs.map((x) => x.id ?? x.name);
+
+describe("変わったファイルから影響をたどる（ER-05）", () => {
+  it("取得のコード → 変数 → 演算 → 組み合わせ（気象台の時別の表を変えた）", () => {
+    const im = impactOf(["worker/src/amedas.ts"], {});
+    expect(names(im.vars)).toContain("hour.rain");
+    expect(names(im.vars)).not.toContain("day.max");
+    expect(names(im.ops)).toEqual(expect.arrayContaining(["rain.pattern@1", "hour.change@1", "hour.mean@2", "hour.median@2"]));
+    expect(names(im.ops)).not.toContain("standing.stats@1");
+    expect(names(im.recipes)).toEqual(["recipe.wetCool@1"]);
+  });
+
+  it("日別だけのコードなら、日の演算だけ", () => {
+    const im = impactOf(["worker/src/jma-tables.ts"], {});
+    expect(names(im.ops)).toContain("standing.stats@1");
+    const day = impactOf(["src/data/store.ts"], {});
+    expect(names(day.vars)).toContain("day.max");
+  });
+
+  it("推定のディレクトリ（src/core の中）は、肌感の変数に当たる", () => {
+    expect(names(impactOf(["src/core/estimate/engine.ts"], {}).vars)).toEqual(["hour.feel"]);
+  });
+
+  it("演算のコードとその import（打ち切りの計算）を変えた", () => {
+    const im = impactOf(["shared/wpe/censored.ts"], {});
+    expect(names(im.vars)).toEqual([]);
+    expect(names(im.ops)).toEqual(expect.arrayContaining(["hour.mean@2", "hour.median@2"]));
+    expect(im.ops.find((o) => o.name === "hour.mean@2")?.because).toEqual(["shared/wpe/censored.ts"]);
+    expect(names(impactOf(["shared/wpe/ops/rain.ts"], {}).recipes)).toEqual(["recipe.wetCool@1"]);
+  });
+
+  it("組み合わせのファイルだけを変えた", () => {
+    const im = impactOf(["shared/wpe/recipes.ts"], {});
+    expect(names(im.ops)).toEqual([]);
+    expect(names(im.recipes)).toEqual(["recipe.wetCool@1"]);
+  });
+
+  it("関係の無いファイルは、どれにも当たらない", () => {
+    const im = impactOf(["docs/runbook.md", "src/ui/NoValue.tsx"], {});
+    expect(im).toEqual({ vars: [], ops: [], recipes: [], users: [] });
+    expect(impactText(["docs/runbook.md"], im)).toContain("当たるものはありません");
+  });
+
+  it("使っている所は、影響を受けた演算の分だけ", () => {
+    const im = impactOf(["worker/src/jma-tables.ts"], { "standing.stats@1": ["src/ui/tempStanding.ts"], "hour.mean@2": ["src/hourAverage.ts"] });
+    expect(im.users).toEqual(["src/hourAverage.ts", "src/ui/tempStanding.ts"]);
+    expect(impactText(["worker/src/jma-tables.ts"], im)).toContain("`src/ui/tempStanding.ts`");
+  });
+
+  it("変数の登録の from は、どれも実在するファイルかディレクトリ（登録が古くならない）", () => {
+    for (const v of VARS) for (const f of v.from) expect(existsSync(f), `${v.id} → ${f}`).toBe(true);
+  });
+
+  const base = process.env.WPE_IMPACT_BASE;
+  if (base)
+    it(`差分（${base}...HEAD）の影響を書く`, () => {
+      const changed = execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" }).split("\n").filter(Boolean);
+      const text = impactText(changed, impactOf(changed));
+      if (process.env.WPE_IMPACT_OUT) appendFileSync(process.env.WPE_IMPACT_OUT, `${text}\n`);
+      else console.log(text);
+    });
+});

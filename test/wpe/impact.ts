@@ -1,0 +1,79 @@
+// 変わったファイルから、影響する変数 → 演算 → 組み合わせ → 使っている所を出す（外部レビュー 12/1 ER-05）。
+//   - 取得・正規化のコード：変数の登録（shared/wpe/vars.ts）の from に書いたファイル（ディレクトリなら、その中のどれか）
+//   - 演算のコード：演算のファイルと、そこから相対で import するファイル（指紋と同じ範囲、opSources.ts の closureOf）
+//   - 組み合わせ：shared/wpe/recipes.ts と、使う演算が影響を受けたとき
+// CI は PR の差分でこれを走らせ、結果を実行のまとめに書く（.github/workflows/check.yml、npm run wpe-impact）。
+// 線は「コードがそう書いてある」だけ（A07）。影響が無いと出ても、値が変わらないことを確かめたわけではない。
+import { relative, resolve } from "node:path";
+import { opName } from "../../shared/wpe/op";
+import { RECIPES, recipeName } from "../../shared/wpe/recipes";
+import { OPS } from "../../shared/wpe/registry";
+import { VARS } from "../../shared/wpe/vars";
+import { closureOf, opPrints, opUsers } from "./opSources";
+
+export interface Impact {
+  /** 影響する変数と、そのわけ（変わったファイル）。 */
+  vars: { id: string; because: string[] }[];
+  /** 影響する演算と、そのわけ（変数の id か、変わったファイル）。 */
+  ops: { name: string; because: string[] }[];
+  recipes: { name: string; because: string[] }[];
+  /** 影響する演算を使っている所（src）。 */
+  users: string[];
+}
+
+const hits = (file: string, from: string) => file === from || file.startsWith(`${from.replace(/\/$/, "")}/`);
+
+/** 材料の名前（"hour.*" もある）が変数に当たるか。 */
+const needsVar = (need: string, id: string) => need === id || (need.endsWith(".*") && id.startsWith(need.slice(0, -1)));
+
+export function impactOf(changed: readonly string[], users: Record<string, string[]> = opUsers()): Impact {
+  const files = changed.map((f) => f.replace(/^\.\//, ""));
+  const vars = VARS.map((v) => ({ id: v.id, because: files.filter((f) => v.from.some((x) => hits(f, x))) })).filter((v) => v.because.length);
+  const varIds = new Set(vars.map((v) => v.id));
+  const prints = opPrints();
+  const ops = OPS.map((op) => {
+    const name = opName(op);
+    const file = prints.find((p) => p.name === name)?.file;
+    const code = file ? closureOf(file).map((f) => relative(".", f)) : [];
+    const byVar = [...varIds].filter((id) => op.needs.some((n) => needsVar(n, id)));
+    const byCode = files.filter((f) => code.includes(f) || code.includes(relative(".", resolve(f))));
+    return { name, because: [...byVar, ...byCode] };
+  }).filter((o) => o.because.length);
+  // 演算が演算を使う（uses）とき、使われる側が影響を受ければ使う側も（輪は試験で落とすので、何回かで止まる）。
+  for (let changedOne = true; changedOne; ) {
+    changedOne = false;
+    for (const op of OPS) {
+      const name = opName(op);
+      const from = (op.uses ?? []).filter((u) => ops.some((o) => o.name === u));
+      if (from.length && !ops.some((o) => o.name === name)) (ops.push({ name, because: from }), (changedOne = true));
+    }
+  }
+  const opNames = new Set(ops.map((o) => o.name));
+  const recipeFile = files.includes("shared/wpe/recipes.ts");
+  const recipes = RECIPES.map((r) => ({ name: recipeName(r), because: [...r.uses.filter((u) => opNames.has(u)), ...(recipeFile ? ["shared/wpe/recipes.ts"] : [])] })).filter((r) => r.because.length);
+  return { vars, ops, recipes, users: [...new Set([...opNames].flatMap((n) => users[n] ?? []))].sort() };
+}
+
+/** 実行のまとめに書く文（Markdown）。 */
+export function impactText(changed: readonly string[], im: Impact): string {
+  const list = (xs: { id?: string; name?: string; because: string[] }[]) => xs.map((x) => `- \`${x.id ?? x.name}\`（${x.because.map((b) => `\`${b}\``).join("・")}）`);
+  if (!im.vars.length && !im.ops.length && !im.recipes.length) return `### WPE への影響\n\n変わったファイル ${changed.length} 件のうち、変数の取得・演算・組み合わせのコードに当たるものはありません。\n`;
+  return [
+    "### WPE への影響（ER-05）",
+    "",
+    "変わったファイルから、変数の登録の `from`・演算のコードの範囲（指紋と同じ）・組み合わせの `uses` をたどったもの。コードの上のつながりだけで、値が変わったかは確かめていない。",
+    "",
+    "**変数**",
+    ...(im.vars.length ? list(im.vars) : ["- なし"]),
+    "",
+    "**演算**",
+    ...(im.ops.length ? list(im.ops) : ["- なし"]),
+    "",
+    "**組み合わせ**",
+    ...(im.recipes.length ? list(im.recipes) : ["- なし"]),
+    "",
+    "**使っている所**",
+    ...(im.users.length ? im.users.map((u) => `- \`${u}\``) : ["- なし（画面ではまだ使っていない）"]),
+    "",
+  ].join("\n");
+}
