@@ -7,7 +7,8 @@
 #   - 値：気温は平均、雨・日照は合計。差は表示の桁で丸めた値どうし（気温 0.1、雨・日照 1）。
 #   - 言葉：幅（使えた年のいちばん低い〜高い）の中か外か。外なら「どの年より」。差の向き（多い・少ない）。
 # 3方式：単純平均 1・1・1・1・1／4・4・3・2・2／5・4・3・2・1（今）。重みは k＝1（去年）〜5（5年前）。
-#   python3 research/recent-weights/analyze.py data/kochi_47893_daily_2010-01_2026-11.csv > out/report.md
+#   python3 analyze.py data/kochi_47893_daily_2010-01_2026-11.csv > out/report.md
+#   python3 analyze.py data/kochi_47893_daily_2010-01_2026-11.csv --slide >> out/report.md
 import csv, math, statistics as st, sys, collections, datetime as dt
 
 W = {"単純平均": [1, 1, 1, 1, 1], "4・4・3・2・2": [4, 4, 3, 2, 2], "5・4・3・2・1（今）": [5, 4, 3, 2, 1]}
@@ -88,16 +89,19 @@ def main(path):
 
     P("\n## 2. 画面に出る差の動き（今の 5・4・3・2・1 と比べて）")
     P("「差」は「ここ5年との差」（表示の桁で丸めた値どうし）。幅の中・外（どの年より）は重みで変わらない（使えた年の最小〜最大で決まる）。")
-    P("| 項目 | 方式 | 差の動き 中央値 | 90%点 | 最大 | 向き（多い・少ない／高い・低い）が入れ替わる月 | うち差が ±0 をまたぐだけ |"); P("|---|---|---|---|---|---|---|")
+    BIG = {"temp": 0.5, "rain": 12, "sun": 12}
+    P("| 項目 | 月／年 | 方式 | 差の動き 中央値 | 90%点 | 最大 | 動きが大きい（気温 0.5℃・雨 12mm・日照 12時間 以上） | 向き（多い・少ない／高い・低い）が入れ替わる | うち差が ±0 をまたぐだけ |"); P("|---|---|---|---|---|---|---|---|---|")
     for k in ITEMS:
-        cs = [c for c in sel if c["k"] == k and c["m"] != 0]
+      for yr in (False, True):
+        cs = [c for c in sel if c["k"] == k and (c["m"] == 0) == yr]
         for name in W:
             if name == NOW: continue
             mv = sorted(abs(diff(c, name) - diff(c, NOW)) for c in cs)
             flip = [c for c in cs if sign(diff(c, name)) != sign(diff(c, NOW))]
             zero = [c for c in flip if sign(diff(c, name)) == 0 or sign(diff(c, NOW)) == 0]
             q = lambda p: mv[min(len(mv) - 1, int(round((len(mv) - 1) * p)))]
-            P(f"| {ITEMS[k][0]} | {name} | {q(.5):.4g}{ITEMS[k][2]} | {q(.9):.4g} | {q(1):.4g} | {len(flip)}/{len(cs)} | {len(zero)} |")
+            big = sum(x >= BIG[k] - 1e-9 for x in mv)
+            P(f"| {ITEMS[k][0]} | {'年' if yr else '月'} | {name} | {q(.5):.4g}{ITEMS[k][2]} | {q(.9):.4g} | {q(1):.4g} | {big}/{len(cs)} | {len(flip)}/{len(cs)} | {len(zero)} |")
     P("\n大きく動いた月（今との差の動き、項目ごとに上位5）：")
     for k in ITEMS:
         cs = [c for c in sel if c["k"] == k and c["m"] != 0]
@@ -138,5 +142,26 @@ def main(path):
         P(f"- {ITEMS[c['k']][0]}：実際 {rnd(c['a'], step(c['k'])):.4g}、" + "、".join(f"{n} → ここ5年 {rnd(c['r'][n][0], step(c['k'])):.4g}（差 {diff(c, n):+.4g}）" for n in W) + f"、幅 {rnd(c['r'][NOW][1], step(c['k'])):.4g}〜{rnd(c['r'][NOW][2], step(c['k'])):.4g}（{place(c, NOW)}）")
     print("\n".join(out))
 
-if __name__ == "__main__":
+if __name__ == "__main__" and len(sys.argv) == 2:
     main(sys.argv[1])
+
+def slide(path):
+    # 基準のぶれ：同じ月の「ここ5年」が、1年進むとどれだけ動くか（2017〜2025、前の年も5年そろった月）
+    days = load(path); out = []
+    out.append("\n## 6. 基準のぶれ（同じ月の「ここ5年」が、1年進むと動く量。2017〜2025）")
+    out.append("| 項目 | 方式 | 中央値 | 90%点 | 最大 |"); out.append("|---|---|---|---|---|")
+    for k in ITEMS:
+        for name, w in W.items():
+            mv = []
+            for Y in range(2017, 2026):
+                for m in range(1, 13):
+                    a = [value(days, Y - i, m, k) for i in range(1, 6)]
+                    b = [value(days, Y - 1 - i, m, k) for i in range(1, 6)]
+                    if None in a or None in b: continue
+                    mv.append(abs(recent(a, w)[0] - recent(b, w)[0]))
+            mv.sort(); q = lambda p: mv[min(len(mv) - 1, int(round((len(mv) - 1) * p)))]
+            out.append(f"| {ITEMS[k][0]} | {name} | {q(.5):.3g} | {q(.9):.3g} | {q(1):.3g} |")
+    print("\n".join(out))
+
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[2] == "--slide":
+    slide(sys.argv[1])
