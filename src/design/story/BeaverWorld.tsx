@@ -862,7 +862,9 @@ export function BeaverWorld(): ReactElement {
             height={67}
             opacity={0.85}
           />
-          {/* 上の紅葉の枝（素材） */}
+          {/* 上の紅葉の枝（素材）。素材（branch.png）は太い根もとが右端なので、置いた箱の中心（x=80）で左右を反らし、根もとを
+              左の画面の外へ（moon-11、12/01 渡辺さん「左右反転の方が気になりました」：根もとが空の中ほどで切れて浮き、葉先が
+              左端に来ていた）。反らしてから同じ角度で回すので、枝は左の外から差し込み、葉先が右下へ垂れる。 */}
           <image
             className="bw-maple"
             href={A("branch")}
@@ -870,7 +872,7 @@ export function BeaverWorld(): ReactElement {
             y={40}
             width={240}
             height={148}
-            transform="rotate(18 80 114)"
+            transform="rotate(18 80 114) matrix(-1 0 0 1 160 0)"
           />
         </g>
       </g>
