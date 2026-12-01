@@ -49,7 +49,7 @@ import { levelOf, type Thresholds } from "../../shared/feel";
 import { Segmented } from "./kit";
 import { SunSheet } from "./SunSheet";
 import { hourOf, md, type Slot, type TempPoint } from "../../shared/forecastHistoryModel";
-import { useJmaTemps } from "./jmaTemps";
+import { jmaNearText, useJmaTemps } from "./jmaTemps";
 import { personalThresholds, useDayComfortState } from "../beta/useDayComfort";
 import { feelOn } from "../feelSeason";
 
@@ -115,11 +115,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
   const jmaAt = (h: number) => jma?.points.find((p) => p.hour === h)?.v ?? null;
   // 3時間ごとの間の時刻は、いちばん近い時刻の値を、その時刻つきで（12/1 渡辺さん：案1・いちばん近い値。14時なら「15.0（15時）」、DS-05）。
   // ずれはいつも1時間以内で、グラフで目に入る ◇ と同じ値になる。値を作り足さない（間を埋める計算はしない）。点が無ければ「—」。
-  const jmaNear = (h: number) => {
-    const p = (jma?.points ?? []).reduce<{ hour: number; v: number } | null>((best, x) => (!best || Math.abs(x.hour - h) < Math.abs(best.hour - h) ? x : best), null);
-    // 桁は観測と同じ小数1桁（DS-08、「15.0（15時）」）。
-    return p == null || Math.abs(p.hour - h) > 1 ? "—" : p.hour === h ? p.v.toFixed(1) : `${p.v.toFixed(1)}（${p.hour}時）`;
-  };
+  const jmaNear = (h: number) => jmaNearText(jma?.points ?? [], h);
   // 予報との差を出さない理由（12/1 渡辺さん：同じ時刻の比べではないので算出していないことを、ⓘ で明示する）。
   const [diffWhyOpen, setDiffWhyOpen] = useState(false);
   const second = useMemo(() => hourSeries(otherHours?.rows ?? [], metricId, settings, station), [otherHours, metricId, settings]);
