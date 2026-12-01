@@ -16,6 +16,7 @@ import type { Normals } from "../data/normals";
 import type { WeatherStore } from "../data/store";
 import { num } from "../design/format";
 import { Chip, InfoNote } from "./kit";
+import { NormalWhy } from "./NormalWhy";
 import { NORMAL_STEPS, normalWord, placeWord, r1, ranksOf, spreadAt, statsOf, type StandDay } from "./tempStanding";
 
 type TempKey = "max" | "min" | "temp";
@@ -370,6 +371,7 @@ export function TempStanding({
                       <span>数えたのは {spreadPeriod ?? "—"} の気象庁の値です。順位（何番目）は気温そのもので、平年とは関係なく並べています。</span>
                       <span className="dg-stand-ins-h">「高め」の側に出やすいわけ</span>
                       <span>平年は 1991〜2020年の30年の気温で、その真ん中（2005年ごろ）の姿です。日本の気温は 100年あたり約 1.4℃ のペースで上がっていて、2023〜2025年は観測史上もっとも暑い3年でした（日本の平均で平年より +1.2〜+1.5℃、気象庁）。高知の最高気温も、2022〜2026年は平年より年平均で +0.5〜+1.3℃ 高めでした。そのため今の気温を平年と比べると、「高め」と出る日が多くなります。</span>
+                      <NormalWhy station={station} />
                     </>
                   }
                 >

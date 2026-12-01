@@ -1565,6 +1565,8 @@ with sync_playwright() as p:
         if pg.locator(".dg-stand-normal-note .info-btn").count():
             pg.locator(".dg-stand-normal-note .info-btn").click(); calm(300)
             why = pg.locator(".dg-stand-normal-note .info-more").inner_text()
+            why += f" figs={pg.locator('.dg-stand-normal-note .nw-fig').count()} bars={pg.locator('.dg-stand-normal-note .nw-bar').count()}"
+            if os.environ.get("WN_D1"): pg.locator(".dg-stand-normal-note .nw").first.evaluate("e => e.scrollIntoView({block: \"start\"})"); calm(200); pg.locator(".dg-stand-normal-note .nw").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-why.png"))
             pg.locator(".dg-stand-normal-note .info-btn").click(); calm(300)
         pg.locator(".dg-stand .chip", has_text="1か月").click(); calm(300)
         pg.locator(".dg-stand .chip", has_text="日付順").click(); calm(300)
@@ -1573,8 +1575,8 @@ with sync_playwright() as p:
         if os.environ.get("WN_D1"): pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-normal.png"))
         pg.locator(".dg-stand .chip", has_text="高い順").click(); calm(300)
         pg.locator(".dg-stand .chip", has_text="1週間").click(); calm(300)
-        check("SD1v 平年との比べ：今日は平年より +0.0℃ →「ふつう」（時季の散らばりの境目と ⓘ）、1か月は季節の流れを含むと添え、日付順に平年の線。標準偏差の行は無い",
-              "平年より" in nrow and "「ふつう」" in nrow and "平年 20.0℃" in nrow and "この時季は" in nrow and no_z and "「高め」の側に出やすいわけ" in why and "1991〜2020年" in why
+        check("SD1v 平年との比べ（ⓘ に高めに出やすいわけの図と年ごとのグラフ）：今日は平年より +0.0℃ →「ふつう」（時季の散らばりの境目と ⓘ）、1か月は季節の流れを含むと添え、日付順に平年の線。標準偏差の行は無い",
+              "平年より" in nrow and "「ふつう」" in nrow and "平年 20.0℃" in nrow and "この時季は" in nrow and no_z and "「高め」の側に出やすいわけ" in why and "1991〜2020年" in why and "figs=2" in why and "bars=10" in why
               and "1か月は季節の流れを含みます" in n30["say"] and n30["line"] == 1 and "平年 20.0℃ より" in n30["pick"],
               (nrow, no_z, why, n30))
         check("SD1s 気温の立ち位置は「統計」の面（概要には無い）：直近の日の棒・平均の線・統計値。棒に触ると、その日が下の欄に出る（#646、12/1）", no_stand_in_glance and st0["bars"] >= 2 and st0["mean"] == 1 and st0["stats"] >= 4 and st_ok, str(st0))
