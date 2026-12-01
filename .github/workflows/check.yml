@@ -5,6 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+# 同じ PR に新しく push したら、その PR の古い実行を取り消す（工程表 ops-4、11/30 渡辺さん OK）。
+# 組は workflow と ref ごと（PR は refs/pull/番号/merge、main は refs/heads/main）なので、別の PR や main とは混ざらない。
+# main への push は取り消さない（cancel-in-progress を false：main の実行は最後まで走らせる）。
+# ただし GitHub の concurrency は、同じ組の「待っている実行」を、cancel-in-progress が false でも新しい方に置き換えて取り消す。
+# main に続けて3回マージすると真ん中が取り消されるので、main の組には実行の番号（run_id）も入れて、1回ずつ別の組にする。
+# 取り消された実行は通過ではない（決まり6）。見るのは、新しい方の実行の結果。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
