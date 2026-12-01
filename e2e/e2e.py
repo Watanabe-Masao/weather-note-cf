@@ -1521,7 +1521,9 @@ with sync_playwright() as p:
         settle(lambda: pg.locator(".dg-lead-btn").count() == 1, 10)
         glance = pg.locator(".day-detail .dg-tile").count() >= 5 and pg.locator(".day-detail .dg-graph").count() == 1 and pg.locator(".side-target .cell-value").count() == 0
         check("SD1d 1日のまとめはひと目（絵）：表は日付だけ（値の行なし）、気温の比べ・項目の絵。いちばん上を押すと文字のまとめ（12/1）", glance)
-        # 気温の立ち位置（#646）：直近の日を棒で並べ、平均・中央値の線。棒に触るとその日が下の欄に出る。日付順に並べ替えられる。
+        # 気温の立ち位置（#646）：まとめの「統計」の面（12/1）。直近の日を棒で並べ、平均・中央値の線。棒に触るとその日が下の欄に出る。日付順に並べ替えられる。
+        no_stand_in_glance = pg.locator(".day-detail .dg-stand").count() == 0
+        pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="統計").click(); calm()
         settle(lambda: pg.locator(".dg-stand .dg-stand-bar").count() >= 2, 10)
         st0 = pg.evaluate("""() => ({ bars: document.querySelectorAll('.dg-stand .dg-stand-bar').length, mean: document.querySelectorAll('.dg-stand-mean').length,
           stats: document.querySelectorAll('.dg-stand-stats > div').length, pick: document.querySelector('.dg-stand-pick b')?.textContent ?? '' })""")
@@ -1534,9 +1536,10 @@ with sync_playwright() as p:
             pg.locator(".dg-stand .chip", has_text="日付順").click(); calm(300)
             st_ok = p1 != st0["pick"] or st0["bars"] <= 2
             if os.environ.get("WN_D1"):
-                pg.locator(".dg-graph").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-stand.png"))
+                pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-stand.png"))
             pg.locator(".dg-stand .chip", has_text="高い順").click(); calm(300)
-        check("SD1s 気温の立ち位置：直近の日の棒・平均の線・統計値。棒に触ると、その日が下の欄に出る（#646）", st0["bars"] >= 2 and st0["mean"] == 1 and st0["stats"] >= 4 and st_ok, str(st0))
+        check("SD1s 気温の立ち位置は「統計」の面（概要には無い）：直近の日の棒・平均の線・統計値。棒に触ると、その日が下の欄に出る（#646、12/1）", no_stand_in_glance and st0["bars"] >= 2 and st0["mean"] == 1 and st0["stats"] >= 4 and st_ok, str(st0))
+        pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="概要").click(); calm()
         text_open()
         settle(lambda: pg.locator(".dd-hero .dd-kind").count() == 1 and pg.locator(".dd-sum-row").count() == 6, 10)
         if shots: pg.locator(".day-detail").screenshot(path=f"{shots}-day-summary.png")
@@ -1579,15 +1582,15 @@ with sync_playwright() as p:
         pg.locator(".day-detail .dd-basis-sec > .fold > .fold-btn").click(); calm()
         check("SD4o 気温の根拠と記録は自分の記録だけ（予報の移り変わり・天気図は無い）", temp_basis == (0, 1) and pg.locator(".day-detail .fh").count() == 0, str(temp_basis))
         pg.locator(".item-bar [data-items='summary']").click(); calm()
-        # まとめの2つの面（11/29 渡辺さん「まとめ → 概要 → 発表と実績」）：概要から。発表と実績は畳まずに出る。
+        # まとめの3つの面（11/29 渡辺さん「まとめ → 概要 → 発表と実績」、統計は 12/1）：概要から。発表と実績は畳まずに出る。
         tabs = pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]")
-        closed = tabs.count() == 2 and tabs.nth(0).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .fh").count() == 0 and pg.locator(".day-detail .dg-lead-btn").count() == 1
+        closed = tabs.count() == 3 and tabs.nth(0).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .fh").count() == 0 and pg.locator(".day-detail .dg-lead-btn").count() == 1
         text_open()
         head0 = pg.locator(".dd-change").count() == 1  # 予報の変化のいちばん大事な1つは、文字のまとめに
         text_close()
         tabs.nth(1).click(); calm()
         check("SD4n まとめは「概要」から。「発表と実績」を押すと、発表ごとの移り変わりが畳まずに出る（概要の見出しは引っ込む）",
-              closed and [t.strip() for t in tabs.all_inner_texts()] == ["概要", "発表と実績"] and tabs.nth(1).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .dg-lead-btn").count() == 0)
+              closed and [t.strip() for t in tabs.all_inner_texts()] == ["概要", "発表と実績", "統計"] and tabs.nth(1).get_attribute("aria-selected") == "true" and pg.locator(".day-detail .dg-lead-btn").count() == 0)
         # この日の予報の変化（2026-11-24）：予報の移り変わりのいちばん上に、変化を新しい順に3つまで（無ければ「大きく変わっていません」）。
         settle(lambda: pg.locator(".fc-changes").count() == 1, 10)
         fc = pg.evaluate("""() => ({ rows: [...document.querySelectorAll('.fc-changes .fc-change')].map(e => e.innerText.replace(/\\s+/g, ' ')), none: !!document.querySelector('.fc-changes-none'), head: !!document.querySelector('.dd-change') })""")
