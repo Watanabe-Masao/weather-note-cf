@@ -657,7 +657,8 @@ img.event-pic { object-fit: contain; }
 /* 今夜の情報（16:23「物語の最後には情報も」）：イベントの説明と同じカードを、物語の夜の上に。 */
 .ms-info { gap: var(--space-4); }
 .ms-info .ms-sky-btn { align-self: center; }
-.ms-info h3 { font-family: var(--font-story); font-weight: var(--weight-regular); letter-spacing: 0.1em; }
+.ms-info h3 { font-family: var(--font-story); font-weight: var(--weight-regular); letter-spacing: 0.1em; text-wrap: balance; }
+.ms-info h3 .ms-name { white-space: nowrap; }
 .ms-card { width: 100%; text-align: left; }
 /* 紙を重ねる（11/21）：外が沈み、内が滑り込む。後の紙ほど上に重なる（文書の順に描く）。 */
 .ms-sheet { position: relative; width: 100%; will-change: transform; }
