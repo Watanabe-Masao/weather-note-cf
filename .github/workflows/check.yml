@@ -32,6 +32,10 @@ jobs:
       # データの形の版の見張り（2026-11-25）：PR のとき、main の一覧と比べて、前の版の書き換え・版の上げ忘れを止める。
       - if: github.event_name == 'pull_request'
         run: git fetch --depth=1 origin "${{ github.base_ref }}" && node scripts/check-data-shape.mjs "origin/${{ github.base_ref }}"
+      # WPE への影響（外部レビュー ER-05、2026-12-02）：PR の差分から、影響する変数 → 演算 → 組み合わせ → 使っている所を、実行のまとめに書く。
+      # 知らせるだけで、落とさない（落とすのは版・指紋・golden の試験）。差分を取るため、元の枝との共通の祖先まで取りに行く。
+      - if: github.event_name == 'pull_request'
+        run: git fetch --unshallow --quiet origin || true; git fetch --quiet origin "${{ github.base_ref }}" && WPE_IMPACT_BASE="origin/${{ github.base_ref }}" WPE_IMPACT_OUT="$GITHUB_STEP_SUMMARY" npx vitest run test/wpe/impact.test.ts
 
   # The app in a real browser (e2e/e2e.py): every screen and the main flows, at two phone widths,
   # against the built app with made-up weather. Screenshots are kept when it fails.
