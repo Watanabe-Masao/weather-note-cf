@@ -65,7 +65,8 @@ export const standingStats = defineOp({
   label: "範囲の統計値",
   unit: "℃",
   grain: "1d",
-  needs: ["max", "min", "temp"],
+  needs: ["day.max", "day.min", "day.temp"],
+  kinds: ["max", "min", "mean"],
   params: { minN: { value: 2, unit: "日", basis: "DS-11（1日では散らばりが無い）" } },
   enough: (pts, p) => (pts.length >= p.minN ? null : { have: pts.length, need: p.minN, of: "日" }),
   compute: (pts) => {
@@ -82,7 +83,8 @@ export const standingRank = defineOp({
   label: "範囲の中の順位",
   unit: "位",
   grain: "1d",
-  needs: ["max", "min", "temp"],
+  needs: ["day.max", "day.min", "day.temp"],
+  kinds: ["max", "min", "mean"],
   params: {},
   enough: (pts, _p) => (pts.length ? null : { have: 0, need: 1, of: "日" }),
   compute: (pts, _p, s) => {

@@ -153,7 +153,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
     const span = days.filter((d) => d >= addDays(anchor, -w)); // a prefix: nearest first
     if (!span.length) return null;
     // 視程は中央値（上限 20 で止まり、霞んだ日に引っぱられるため。2026-11-22 渡辺さん承認）、ほかは平均。
-    const m = (metricId === "visibility" ? medianByHour : meanByHour)(series.slice(0, span.length).filter((x): x is HourPoint[] => !!x), span.length);
+    const m = (metricId === "visibility" ? medianByHour : meanByHour)(series.slice(0, span.length).filter((x): x is HourPoint[] => !!x), span.length, metricId);
     return m.some((p) => p.v != null) ? m : null;
   };
   const avgMain = averageOf(daySeriesMain, avgDaysMain, date, avgWindow);

@@ -9,7 +9,7 @@ import { seriesOfDays, valOf } from "../../shared/wpe/series";
 import type { Series, Val } from "../../shared/wpe/types";
 
 const v = (x: number, q: "normal" | "insufficient" = "normal", bound?: "atLeast" | "below"): Val => ({ v: x, unit: "℃", q, src: "JMA", ...(bound ? { bound } : {}) });
-const days = (vals: Val[]): Series => ({ key: "max", unit: "℃", grain: "1d", points: vals.map((val, i) => ({ t: `2026-11-${String(4 + i).padStart(2, "0")}`, val })) });
+const days = (vals: Val[]): Series => ({ var: "day.max", key: "max", unit: "℃", grain: "1d", points: vals.map((val, i) => ({ t: `2026-11-${String(4 + i).padStart(2, "0")}`, val })) });
 
 describe("fixture：正常・欠測・資料不足・境目ちょうど・打ち切り", () => {
   it("正常：統計値と順位（範囲の最後の日）", () => {
@@ -42,7 +42,7 @@ describe("fixture：正常・欠測・資料不足・境目ちょうど・打ち
   });
   it("系列を日の行から作る：品質と出どころを持ち、無い日は absent", () => {
     const rows: Record<string, unknown> = { "2026-11-04": { date: "2026-11-04", n: 4, type: "actual", provider: "JMA", raw: {}, quality: { max: "insufficient" }, max: 21.4 } };
-    const s = seriesOfDays("max", "℃", ["2026-11-04", "2026-11-05"], (d) => (rows[d] as never) ?? null);
+    const s = seriesOfDays("day.max", ["2026-11-04", "2026-11-05"], (d) => (rows[d] as never) ?? null);
     expect(s.points.map((p) => p.val)).toEqual([{ v: 21.4, unit: "℃", q: "insufficient", src: "JMA" }, { none: "absent" }]);
     expect(valOf(null, "max", "℃")).toEqual({ none: "absent" });
   });
@@ -72,19 +72,22 @@ describe("登録（V15-1-03 の最初の形）", () => {
 });
 
 describe("時刻ごとの平均・中央値（hour.mean・hour.median、12時の比べ）", () => {
-  const hrs = (vals: Val[]): Series => ({ key: "visibility", unit: "km", grain: "1h", points: vals.map((val, i) => ({ t: String(i), val })) });
+  const hrs = (vals: Val[]): Series => ({ var: "hour.visibility", key: "visibility", unit: "km", grain: "1h", points: vals.map((val, i) => ({ t: String(i), val })) });
   const km = (x: number, bound?: "atLeast") => ({ v: x, unit: "km", q: "normal" as const, src: "JMA", ...(bound ? { bound } : {}) });
   it("日数の半分（少なくとも2日）に値が無ければ足りない", async () => {
     const { hourMean } = await import("../../shared/wpe/ops/hour");
     expect(run(hourMean, hrs([km(10), { none: "absent" }, { none: "absent" }, { none: "absent" }]), { expected: 4 })).toMatchObject({ short: { have: 1, need: 2 } });
     const ok = run(hourMean, hrs([km(10), km(14), { none: "absent" }, { none: "absent" }]), { expected: 4 });
-    expect("finding" in ok && ok.finding.claim).toEqual({ v: 12, n: 2 });
+    expect("finding" in ok && ok.finding.claim).toEqual({ v: 12, n: 2, censored: 0 });
   });
-  it("中央値は打ち切り（20km 以上）も数に入れ、平均は外す", async () => {
+  it("打ち切り（20km 以上）は区間として持つ：中央値も平均も、確定しなければ下の端だけ（版 2、外部レビュー ER-03・04）", async () => {
     const { hourMean, hourMedian } = await import("../../shared/wpe/ops/hour");
     const s = hrs([km(20, "atLeast"), km(20, "atLeast"), km(8)]);
     const md = run(hourMedian, s, { expected: 3 });
-    expect("finding" in md && md.finding.claim).toEqual({ v: 20, n: 3 });
-    expect(run(hourMean, s, { expected: 3 })).toMatchObject({ short: { have: 1, need: 2 } });
+    expect("finding" in md && md.finding.claim).toEqual({ lo: 20, n: 3, censored: 2 });
+    const mn = run(hourMean, s, { expected: 3 });
+    expect("finding" in mn && mn.finding.claim).toEqual({ lo: 16, uncensored: 8, n: 3, censored: 2 });
+    // 根拠にも打ち切りが残る
+    expect("finding" in md && md.finding.evidence.map((e) => e.bound ?? null)).toEqual(["atLeast", "atLeast", null]);
   });
 });

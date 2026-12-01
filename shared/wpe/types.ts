@@ -27,6 +27,8 @@ export interface AsOf {
 
 /** 時刻つきの値の並び。区切り（午前・午後、直近 N 日）は持たせず、演算の引数で渡す。 */
 export interface Series {
+  /** 変数の登録の id（shared/wpe/vars.ts：day.max・hour.visibility …）。単位・時間の意味・打ち切りは登録が持つ（ER-02）。 */
+  var: string;
   /** WeatherRow の欄（max・min・temp・rain …）。 */
   key: string;
   unit: string;
@@ -43,6 +45,8 @@ export interface Evidence {
   v: number;
   src: string;
   q: Quality;
+  /** 打ち切りの値なら、その向き（ER-03：根拠からも打ち切りを落とさない）。 */
+  bound?: "atLeast" | "below";
 }
 
 /** 演算の結果：何が言えるか（claim の数）と、どの値からか。 */
@@ -53,8 +57,14 @@ export interface Finding {
   /** 文に出してよい数（今の insights の facts に当たる）。 */
   claim: Record<string, number | string>;
   evidence: Evidence[];
-  /** 計算から外した点（資料不足・無い・打ち切り）。 */
+  /** 計算から外した点（資料不足・無い・打ち切り・品質）。 */
   excluded: { t: string; why: string }[];
+  /** 実際に使ったパラメータ（登録の値に呼ぶ側の上書きを重ねたもの。ER-07：同じ演算でも 7日と 30日では意味が違う）。 */
+  params: Record<string, number>;
+  /** 使った変数と、その取得の仕様の版（ER-05・ER-07）。 */
+  var: { id: string; spec: number };
+  /** 使った値の品質ごとの数（ER-12：準正常をいくつ使ったか）。 */
+  quality: Partial<Record<Quality, number>>;
   asOf?: AsOf;
 }
 

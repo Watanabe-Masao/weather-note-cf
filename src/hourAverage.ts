@@ -5,7 +5,8 @@
 import { addDays } from "../shared/dates";
 import { run } from "../shared/wpe/op";
 import { hourMean, hourMedian } from "../shared/wpe/ops/hour";
-import type { HourPoint } from "./dayDetail";
+import { varOf } from "../shared/wpe/vars";
+import type { DetailMetricId, HourPoint } from "./dayDetail";
 
 /** How far back: a week, two weeks, a month. Tapping the legend steps through them. */
 export const AVERAGE_WINDOWS = [7, 14, 30] as const;
@@ -28,8 +29,8 @@ export function daysBefore(day: string, count: number, today: string, first = "1
  * The hour-by-hour mean of the days given. An hour is left empty unless at least half the days
  * (and at least 2) have a value there, so a few days do not stand for the whole span.
  */
-export function meanByHour(days: HourPoint[][], expected: number): HourPoint[] {
-  return byHour(days, expected, hourMean);
+export function meanByHour(days: HourPoint[][], expected: number, metric: DetailMetricId): HourPoint[] {
+  return byHour(days, expected, hourMean, metric);
 }
 
 /**
@@ -37,22 +38,32 @@ export function meanByHour(days: HourPoint[][], expected: number): HourPoint[] {
  * days pull a mean down. Missing values are left out, as for the mean, and each hour keeps how many
  * days it was made from (`n`). A median of 20 still means "20 km or more" (the cap is not undone).
  */
-export function medianByHour(days: HourPoint[][], expected: number): HourPoint[] {
-  return byHour(days, expected, hourMedian);
+export function medianByHour(days: HourPoint[][], expected: number, metric: DetailMetricId): HourPoint[] {
+  return byHour(days, expected, hourMedian, metric);
 }
 
 /**
  * 計算は WPE の演算（shared/wpe/ops/hour.ts、Phase 1）：時刻ごとに「その時刻の、何日分かの値」の系列を作って走らせる。
+ * 系列は変数の登録（hour.<metric>）を持つ。打ち切りのある変数（視程の 20km）は、上限の値に bound を付けて渡す（ER-03）。
  * 足りなければ（日数の半分・少なくとも2日に無い）値は空。n はその時刻に値のあった日の数。
+ * 答えが確定しない（「15以上」のように下の端だけ）ときは、下の端を v に、atLeast を付けて返す（グラフは下の端に点を置く）。
  */
-function byHour(days: HourPoint[][], expected: number, op: typeof hourMean | typeof hourMedian): HourPoint[] {
+function byHour(days: HourPoint[][], expected: number, op: typeof hourMean | typeof hourMedian, metric: DetailMetricId): HourPoint[] {
+  const def = varOf(`hour.${metric}`);
+  if (!def) throw new Error(`hour.${metric} が変数の登録に無い`);
+  const cap = def.censoredAt?.atLeast;
   return Array.from({ length: 24 }, (_, i) => {
     const points = days.map((d, k) => {
       const v = d[i]?.v;
-      return { t: String(k), val: v != null && Number.isFinite(v) ? { v, unit: "", q: "normal" as const, src: "" } : { none: "absent" as const } };
+      if (v == null || !Number.isFinite(v)) return { t: String(k), val: { none: "absent" as const } };
+      return { t: String(k), val: { v, unit: def.unit, q: "normal" as const, src: "", ...(cap != null && v >= cap ? { bound: "atLeast" as const } : {}) } };
     });
-    const out = run(op, { key: "hour", unit: "", grain: "1h", points }, { expected });
+    const out = run(op, { var: def.id, key: metric, unit: def.unit, grain: "1h", points }, { expected });
     const n = points.filter((p) => "v" in p.val).length;
-    return { hour: i + 1, v: "finding" in out ? (out.finding.claim.v as number) : null, forecast: false, n };
+    if (!("finding" in out)) return { hour: i + 1, v: null, forecast: false, n };
+    const c = out.finding.claim as { v?: number; lo?: number; hi?: number };
+    if (c.v != null) return { hour: i + 1, v: c.v, forecast: false, n };
+    // 下の端だけ分かる（「以上」）：下の端を出し、atLeast を付ける。上の端だけ・分からないは空。
+    return c.lo != null && c.hi == null ? { hour: i + 1, v: c.lo, forecast: false, n, atLeast: true } : { hour: i + 1, v: null, forecast: false, n };
   });
 }

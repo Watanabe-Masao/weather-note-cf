@@ -6,31 +6,31 @@
 ```mermaid
 flowchart LR
   subgraph 材料
-    m_max["最高気温（日別）<br><code>max</code>"]
-    m_min["最低気温（日別）<br><code>min</code>"]
-    m_temp["平均気温（日別）<br><code>temp</code>"]
-    m_hourly["時別の値（ある時刻の、何日分か。どの欄でも）<br><code>hourly</code>"]
+    m_day_max["日最高気温（max、℃）<br><code>day.max</code>"]
+    m_day_min["日最低気温（min、℃）<br><code>day.min</code>"]
+    m_day_temp["日平均気温（mean、℃）<br><code>day.temp</code>"]
+    m_hour__["時別の値（ある時刻の、何日分か。受け付ける時間の意味は演算ごと）<br><code>hour.*</code>"]
   end
   subgraph 段1
     standing_stats_1["範囲の統計値<br><code>standing.stats@1</code> 1d<br><small>数：minN</small>"]
     standing_rank_1["範囲の中の順位<br><code>standing.rank@1</code> 1d"]
-    hour_mean_1["時刻ごとの平均（何日分か）<br><code>hour.mean@1</code> 1h<br><small>数：expected</small>"]
-    hour_median_1["時刻ごとの中央値（何日分か）<br><code>hour.median@1</code> 1h<br><small>数：expected</small>"]
+    hour_mean_2["時刻ごとの平均（何日分か）<br><code>hour.mean@2</code> 1h<br><small>数：expected</small>"]
+    hour_median_2["時刻ごとの中央値（何日分か）<br><code>hour.median@2</code> 1h<br><small>数：expected</small>"]
   end
   subgraph 使っている所
     f_src_hourAverage_ts["<code>src/hourAverage.ts</code>"]
     f_src_ui_TempStanding_tsx["<code>src/ui/TempStanding.tsx</code>"]
   end
-  m_max --> standing_stats_1
-  m_min --> standing_stats_1
-  m_temp --> standing_stats_1
-  m_max --> standing_rank_1
-  m_min --> standing_rank_1
-  m_temp --> standing_rank_1
-  m_hourly --> hour_mean_1
-  m_hourly --> hour_median_1
-  hour_mean_1 -.-> f_src_hourAverage_ts
-  hour_median_1 -.-> f_src_hourAverage_ts
+  m_day_max --> standing_stats_1
+  m_day_min --> standing_stats_1
+  m_day_temp --> standing_stats_1
+  m_day_max --> standing_rank_1
+  m_day_min --> standing_rank_1
+  m_day_temp --> standing_rank_1
+  m_hour__ --> hour_mean_2
+  m_hour__ --> hour_median_2
+  hour_mean_2 -.-> f_src_hourAverage_ts
+  hour_median_2 -.-> f_src_hourAverage_ts
   standing_stats_1 -.-> f_src_ui_TempStanding_tsx
 ```
 
@@ -38,10 +38,10 @@ flowchart LR
 
 | 演算 | 何を出すか | 段 | 細かさ | 材料 | 使う演算 | 使っている所 |
 |---|---|---|---|---|---|---|
-| `standing.stats@1` | 範囲の統計値 | 1 | 1d | `max`・`min`・`temp` | — | `src/ui/TempStanding.tsx` |
-| `standing.rank@1` | 範囲の中の順位 | 1 | 1d | `max`・`min`・`temp` | — | （まだ無い） |
-| `hour.mean@1` | 時刻ごとの平均（何日分か） | 1 | 1h | `hourly` | — | `src/hourAverage.ts` |
-| `hour.median@1` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hourly` | — | `src/hourAverage.ts` |
+| `standing.stats@1` | 範囲の統計値 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | `src/ui/TempStanding.tsx` |
+| `standing.rank@1` | 範囲の中の順位 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | （まだ無い） |
+| `hour.mean@2` | 時刻ごとの平均（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
+| `hour.median@2` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 
 ## 境目（V15-1-04）
 

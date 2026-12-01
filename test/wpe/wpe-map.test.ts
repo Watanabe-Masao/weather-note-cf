@@ -66,7 +66,8 @@ const deepFreeze = <T>(o: T): T => {
 };
 
 const sample = (op: Op<string>): Series => ({
-  key: op.needs[0],
+  var: op.needs[0] === "hour.*" ? "hour.temp" : op.needs[0],
+  key: op.needs[0] === "hour.*" ? "temp" : op.needs[0].slice(4),
   unit: "℃",
   grain: op.grain,
   points: [12.3, 15.1, 9.8, 15.1, 11].map((v, i) => ({ t: op.grain === "1d" ? `2026-11-0${i + 1}` : String(i), val: { v, unit: "℃", q: "normal" as const, src: "JMA" } })),
