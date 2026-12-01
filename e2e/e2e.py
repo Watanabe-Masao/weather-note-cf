@@ -37,7 +37,7 @@ def row0(d, kind="actual"):
             "humidity": round(55 + 30 * r.random()), "wind": round(1 + 4 * r.random(), 1),
             "dayWeather": SKY[d.toordinal() % len(SKY)], "snow": (2.0 if (d.year, d.day) == (2025, 8) else 0), "pressure": round(1012 + 8 * r.random(), 1), "gust": round(6 + 6 * r.random(), 1), "humidityMin": round(30 + 20 * r.random()), "sun": round(9 * r.random(), 1), "temp": round(mx - 4, 1), "raw": {"max": str(mx)}, "quality": {}, "unpublished": []}
 
-ME = {"id": "u1", "loginId": "masao", "name": "渡辺", "role": "admin", "research": {"granted": True, "version": 2, "at": 1762800000000}, "consentVersion": 2, "researchWeather": {"granted": True, "version": 1, "at": 1764300000000}, "weatherConsentVersion": 1, "photoCount": 3}
+ME = {"id": "u1", "loginId": "masao", "name": "渡辺", "role": "admin", "research": {"granted": True, "version": 2, "at": 1762800000000}, "consentVersion": 2, "researchWeather": {"granted": True, "version": 1, "at": 1764300000000}, "weatherConsentVersion": 1, "researchFrost": {"granted": True, "version": 1, "at": 1764600000000}, "frostConsentVersion": 1, "photoCount": 3}
 LOGGED_IN = os.environ.get("WN_LOGGED_OUT") != "1"
 
 # 近づいている台風 (/api/typhoon): one made-up typhoon (台風14号 テスト) south of Kochi, its 強風域 holding
@@ -111,6 +111,9 @@ def api(path, q):
         # 自分の写真（段階 1a）：作り物の 3 枚（天気あり・方角が推定・撮影時刻も方角も不明）
         prow = lambda i, t, d, est, sky, inten, look: {"id": i, "taken_at": t, "time_source": "exif", "dir_true": d, "dir_estimated": est, "sun_alt": None, "sun_az": None, "sun_at": None, "sky": sky, "intensity": inten, "look": look, "note": None}
         return {"photos": [prow("p1", "2026-11-15T16:52:00+09:00", 270, 0, "cloudy", None, "西だけ晴れ"), prow("p2", "2026-11-17T16:40:00+09:00", 225, 1, "rain", "para", None), prow("p3", None, None, 1, None, None, None)]}
+    if path == "/api/me/frost":
+        # フロントガラスの記録（12/1、inbox-3）：作り物の 2 件（固めた時計は 11/10）
+        return {"list": [{"date": "2026-11-09", "state": "frozen", "seen": "h6", "shelter": "open", "station": "74181"}, {"date": "2026-11-07", "state": "dry", "seen": None, "shelter": "open", "station": "74181"}]}
     if path == "/api/me/weather":
         return {"list": [{"id": "feel:r1", "source": "feel", "at": "2026-11-10T02:00:00Z", "sky": "rain", "intensity": "para", "station": "74181"}]}
     if path == "/api/push/key":
@@ -2120,7 +2123,24 @@ with sync_playwright() as p:
         fold = pg.locator(".msheet.report-sheet .report-consent .fold-btn")
         check("R17 協力していない研究があるとき「研究への協力を選ぶ」", fold.count() == 1 and "研究への協力を選ぶ" in fold.inner_text())
         fold.click(); calm()
-        check("R18 押すとその場で研究ごとのチェック", pg.locator(".msheet.report-sheet .report-consent .consent-check").count() == 3)
+        check("R18 押すとその場で研究ごとのチェック（4 つ：肌感・空の写真・今の天気・フロントガラス）", pg.locator(".msheet.report-sheet .report-consent .consent-check").count() == 4)
+        fold.click(); calm()
+        # フロントガラスの記録（12/1、inbox-3）：同意した人に「ガラス」のタブ。様子を選ぶまで記録できない。けさ・きのう・おととい・もっと前（14 日前まで）。
+        pg.locator(".msheet.report-sheet .seg button", has_text="ガラス").first.click(); calm()
+        check("R19 ガラスに切り替わる", pg.locator("#fs-now").count() == 1)
+        fb = pg.locator(".msheet.report-sheet section[aria-labelledby='fs-now'] .btn.primary").first
+        days = pg.locator(".msheet.report-sheet [aria-label='いつの朝'] .chip").all_inner_texts()
+        check("R20 いつの朝：けさ・きのう・おととい・もっと前", [d.strip() for d in days] == ["けさ", "きのうの朝", "おとといの朝", "もっと前…"] and fb.is_disabled(), str(days))
+        pg.locator(".msheet.report-sheet [aria-label='いつの朝'] .chip", has_text="もっと前").first.click(); calm()
+        older = pg.locator(".msheet.report-sheet [aria-label='もっと前の朝'] .chip").count()
+        check("R21 もっと前は 14 日前の朝まで（3〜14 日前の 12 日）", older == 12, older)
+        pg.locator(".msheet.report-sheet [aria-label='フロントガラスの様子'] .chip", has_text="凍っていた").first.click(); calm()
+        pg.locator(".msheet.report-sheet [aria-label='見た時刻'] .chip", has_text="6〜7時").first.click(); calm()
+        check("R22 様子を選ぶと記録できる", not fb.is_disabled())
+        check("R23 一覧に自分の記録（日付・様子・見た時刻・置き場所）", "11/9（月）・凍っていた" in txt("section[aria-labelledby='fs-list']") and "6〜7時・屋根なし" in txt("section[aria-labelledby='fs-list']"), txt("section[aria-labelledby='fs-list']")[:120])
+        if os.environ.get("WN_FSHOT"): pg.locator(".msheet.report-sheet").last.screenshot(path=os.environ["WN_FSHOT"])
+        st = small_text(); check("R24 11px より小さい文字がない（フロントガラス）", not st, str(st))
+        layout_ok("R25", "フロントガラス")
         esc()
     step("R", rr)
 

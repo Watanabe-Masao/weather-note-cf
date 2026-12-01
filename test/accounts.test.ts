@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { COOKIE, LOCK_MS, MAX_FAILED, newPassword, PULL_PAGE, RESEARCH_CONSENT_VERSION, SKY_CONSENT_VERSION, WEATHER_CONSENT_VERSION } from "../worker/src/accounts";
+import { COOKIE, LOCK_MS, MAX_FAILED, newPassword, PULL_PAGE, RESEARCH_CONSENT_VERSION, SKY_CONSENT_VERSION, WEATHER_CONSENT_VERSION, FROST_CONSENT_VERSION } from "../worker/src/accounts";
 import worker from "../worker/src/index";
 import { d1 } from "./d1";
 
@@ -266,6 +266,49 @@ describe("研究への協力：空の写真（11/27、研究ごとに選ぶ）",
       { kind: "research-sky", granted: 0 },
     ]);
     expect((await call("/api/me/consent", { body: { granted: true, kind: "other" }, cookie: t })).status).toBe(400);
+  });
+});
+
+describe("フロントガラスの記録（12/1、inbox-3）：同意した人だけ、1 日 1 件、14 日前の朝まで", () => {
+  const jst = (ms: number) => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 10);
+  it("同意は別の答え。同意していなければ送れない（見る・消すはできる）", async () => {
+    const a = await admin();
+    const today = jst(Date.now());
+    expect((await call("/api/me/frost", { body: { date: today, state: "frozen" }, cookie: a.cookie })).status).toBe(403);
+    expect((await call("/api/me/frost", { cookie: a.cookie })).body.list).toEqual([]);
+    const on = await call("/api/me/consent", { body: { granted: true, kind: "frost" }, cookie: a.cookie });
+    expect(on.body.user.researchFrost).toMatchObject({ granted: true, version: FROST_CONSENT_VERSION });
+    expect(on.body.user.researchWeather.granted).toBe(false);
+  });
+  it("同じ朝を送り直すと書き換える。さかのぼって書ける。取り消せる", async () => {
+    const a = await admin();
+    await call("/api/me/consent", { body: { granted: true, kind: "frost" }, cookie: a.cookie });
+    const today = jst(Date.now());
+    const before = jst(Date.now() - 3 * 86_400_000);
+    await call("/api/me/frost", { body: { date: today, state: "wet", seen: "h7", shelter: "open", station: "74181" }, cookie: a.cookie });
+    const r = await call("/api/me/frost", { body: { date: today, state: "frozen", seen: "h6", shelter: "open", station: "74181" }, cookie: a.cookie });
+    await call("/api/me/frost", { body: { date: before, state: "dry", seen: "nope", shelter: "garage" }, cookie: a.cookie });
+    const list = (await call("/api/me/frost", { cookie: a.cookie })).body.list;
+    expect(r.status).toBe(200);
+    expect(list).toEqual([
+      { date: today, state: "frozen", seen: "h6", shelter: "open", station: "74181" },
+      { date: before, state: "dry", seen: null, shelter: null, station: null },
+    ]);
+    const off = await call("/api/me/frost/delete", { body: { date: today }, cookie: a.cookie });
+    expect(off.body.list.map((o: { date: string }) => o.date)).toEqual([before]);
+  });
+  it("おかしな答え・先の日・15 日より前・ログインなしは受けない", async () => {
+    const a = await admin();
+    await call("/api/me/consent", { body: { granted: true, kind: "frost" }, cookie: a.cookie });
+    const bad = [
+      { date: jst(Date.now()), state: "icy" },
+      { date: jst(Date.now() + 2 * 86_400_000), state: "dry" },
+      { date: jst(Date.now() - 20 * 86_400_000), state: "dry" },
+      { date: "12/01", state: "dry" },
+    ];
+    for (const b of bad) expect((await call("/api/me/frost", { body: b, cookie: a.cookie })).status).toBe(400);
+    expect((await call("/api/me/frost", { body: { date: jst(Date.now()), state: "dry" } })).status).toBe(401);
+    expect(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM frost_obs").get()).toEqual({ n: 0 });
   });
 });
 

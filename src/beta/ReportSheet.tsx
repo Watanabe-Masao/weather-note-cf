@@ -23,6 +23,7 @@ import { nightAt } from "./engine/observations";
 import { useAccount } from "../account/account";
 import { Research } from "../account/AccountSection";
 import { SkyPhotoSection } from "../account/SkyPhotoSection";
+import { FrostSurvey } from "../account/FrostSurvey";
 import { WeatherSurvey } from "../account/WeatherSurvey";
 
 interface Props {
@@ -359,13 +360,14 @@ function PredictionCard({ prediction, reported, learning, station }: { predictio
 
 const labelOf = (v: number) => SENSATIONS.find((s) => s.value === v)?.label ?? "";
 
-type Mode = "feel" | "photo" | "weather";
+type Mode = "feel" | "photo" | "weather" | "frost";
 const MODES: { id: Mode; label: string }[] = [
   { id: "feel", label: "肌感" },
   { id: "photo", label: "空の写真" },
   { id: "weather", label: "今の天気" },
+  { id: "frost", label: "ガラス" },
 ];
-const TITLES: Record<Mode, string> = { feel: "今の感じ方を記録 β", photo: "空の写真を記録 β", weather: "今の天気を記録 β" };
+const TITLES: Record<Mode, string> = { feel: "今の感じ方を記録 β", photo: "空の写真を記録 β", weather: "今の天気を記録 β", frost: "フロントガラスを記録 β" };
 
 /**
  * 記録：肌感か、空の写真か、今の天気か（11/27 渡辺さん「記録タブで肌感か写真選択できるように」「ログインしてる他の協力者も送れるように」
@@ -374,7 +376,7 @@ const TITLES: Record<Mode, string> = { feel: "今の感じ方を記録 β", phot
  */
 export function ReportSheet(props: Props) {
   const { me } = useAccount();
-  const granted: Record<Mode, boolean> = { feel: !!me?.research.granted, photo: !!me?.researchSky?.granted, weather: !!me?.researchWeather?.granted };
+  const granted: Record<Mode, boolean> = { feel: !!me?.research.granted, photo: !!me?.researchSky?.granted, weather: !!me?.researchWeather?.granted, frost: !!me?.researchFrost?.granted };
   const modes = MODES.filter((m) => granted[m.id]);
   const [picked, setMode] = useState<Mode>("feel");
   const mode = modes.some((m) => m.id === picked) ? picked : modes[0]?.id;
@@ -387,10 +389,10 @@ export function ReportSheet(props: Props) {
       {/* 選んでいないタブも閉じるまで残す（#569、11/30：タブを移ると、選んだ写真・メモ・答えが消えていた）。 */}
       {modes.map((m) => (
         <div key={m.id} hidden={m.id !== mode} className="report-mode">
-          {m.id === "photo" ? <SkyPhotoSection /> : m.id === "weather" ? <WeatherSurvey station={props.station} /> : <Body {...props} />}
+          {m.id === "photo" ? <SkyPhotoSection /> : m.id === "weather" ? <WeatherSurvey station={props.station} /> : m.id === "frost" ? <FrostSurvey station={props.station} /> : <Body {...props} />}
         </div>
       ))}
-      {!mode && <p className="set-lead">記録するには、協力する研究（肌感・空の写真・今の天気）を選んでください。選んだものだけ、ここに出ます。</p>}
+      {!mode && <p className="set-lead">記録するには、協力する研究（肌感・空の写真・今の天気・フロントガラス）を選んでください。選んだものだけ、ここに出ます。</p>}
       {me && missingStudy && (
         <div className="report-consent">
           <Fold open={consentOpen || !mode} onToggle={() => setConsentOpen(!consentOpen)} openLabel="研究への協力を選ぶ" closeLabel="閉じて記録に戻る">
