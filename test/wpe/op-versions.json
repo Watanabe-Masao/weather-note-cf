@@ -1,6 +1,8 @@
 {
-  "hour.mean@2": "11f56ed60271",
-  "hour.median@2": "132e56faee80",
-  "standing.stats@1": "1623e8a253ea",
-  "standing.rank@1": "a4f0eced3ecb"
+  "hour.change@1": "3c27b5a03897",
+  "hour.mean@2": "500e5a7d6206",
+  "hour.median@2": "f0add4f874ec",
+  "rain.pattern@1": "bf08509d554b",
+  "standing.stats@1": "c307e5fc172b",
+  "standing.rank@1": "442bd9f1ae00"
 }

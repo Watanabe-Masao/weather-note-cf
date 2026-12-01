@@ -9,6 +9,10 @@ flowchart LR
     m_day_max["日最高気温（max、℃）<br><code>day.max</code>"]
     m_day_min["日最低気温（min、℃）<br><code>day.min</code>"]
     m_day_temp["日平均気温（mean、℃）<br><code>day.temp</code>"]
+    m_hour_temp["気温（毎時）（instant、℃）<br><code>hour.temp</code>"]
+    m_hour_rain["降水量（前1時間）（sum、mm）<br><code>hour.rain</code>"]
+    m_hour_humidity["湿度（毎時）（instant、%）<br><code>hour.humidity</code>"]
+    m_hour_pressure["気圧（毎時）（instant、hPa）<br><code>hour.pressure</code>"]
     m_hour__["時別の値（ある時刻の、何日分か。受け付ける時間の意味は演算ごと）<br><code>hour.*</code>"]
   end
   subgraph 段1
@@ -16,6 +20,13 @@ flowchart LR
     standing_rank_1["範囲の中の順位<br><code>standing.rank@1</code> 1d"]
     hour_mean_2["時刻ごとの平均（何日分か）<br><code>hour.mean@2</code> 1h<br><small>数：expected</small>"]
     hour_median_2["時刻ごとの中央値（何日分か）<br><code>hour.median@2</code> 1h<br><small>数：expected</small>"]
+  end
+  subgraph 段2
+    rain_pattern_1["降り方の型（合計・続き・まとまり・集中・強まり）<br><code>rain.pattern@1</code> 1h<br><small>数：expected・cover・wet・gap・burst・build</small>"]
+    hour_change_1["窓の始めと終わりの差<br><code>hour.change@1</code> 1h<br><small>数：k</small>"]
+  end
+  subgraph 組み合わせ
+    recipe_wetCool_1["雨が増え、気温が下がり、湿度が上がった<br><code>recipe.wetCool@1</code>"]
   end
   subgraph 使っている所
     f_src_hourAverage_ts["<code>src/hourAverage.ts</code>"]
@@ -29,6 +40,12 @@ flowchart LR
   m_day_temp --> standing_rank_1
   m_hour__ --> hour_mean_2
   m_hour__ --> hour_median_2
+  m_hour_rain --> rain_pattern_1
+  m_hour_temp --> hour_change_1
+  m_hour_humidity --> hour_change_1
+  m_hour_pressure --> hour_change_1
+  rain_pattern_1 --> recipe_wetCool_1
+  hour_change_1 --> recipe_wetCool_1
   hour_mean_2 -.-> f_src_hourAverage_ts
   hour_median_2 -.-> f_src_hourAverage_ts
   standing_stats_1 -.-> f_src_ui_TempStanding_tsx
@@ -42,6 +59,16 @@ flowchart LR
 | `standing.rank@1` | 範囲の中の順位 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | （まだ無い） |
 | `hour.mean@2` | 時刻ごとの平均（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 | `hour.median@2` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
+| `rain.pattern@1` | 降り方の型（合計・続き・まとまり・集中・強まり） | 2 | 1h | `hour.rain` | — | （まだ無い） |
+| `hour.change@1` | 窓の始めと終わりの差 | 2 | 1h | `hour.temp`・`hour.humidity`・`hour.pressure` | — | （まだ無い） |
+
+## 組み合わせ（ER-08）
+
+登録した演算の結果を合わせて1つのことを言うもの（`shared/wpe/recipes.ts`）。汎用の実行の仕組みは作らず、1つずつ関数で書く。
+
+| 組み合わせ | 何を言うか | 使う演算 |
+|---|---|---|
+| `recipe.wetCool@1` | 雨が増え、気温が下がり、湿度が上がった | `rain.pattern@1`・`hour.change@1` |
 
 ## 境目（V15-1-04）
 

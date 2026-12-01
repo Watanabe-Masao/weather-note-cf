@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { cycleOf, MATERIALS, unknownDeps, wpeEdges, wpeMermaid } from "../../shared/wpe/map";
 import { defineOp, type Op, opName, run } from "../../shared/wpe/op";
 import { OPS } from "../../shared/wpe/registry";
+import { RECIPES, recipeName } from "../../shared/wpe/recipes";
 import type { Series } from "../../shared/wpe/types";
 import { storageSites } from "./boundary";
 import { FIXTURES, seriesFor, varsFor } from "./fixtures";
@@ -38,6 +39,14 @@ function wpeMapDoc(users: Record<string, string[]>): string {
     "| 演算 | 何を出すか | 段 | 細かさ | 材料 | 使う演算 | 使っている所 |",
     "|---|---|---|---|---|---|---|",
     ...rows,
+    "",
+    "## 組み合わせ（ER-08）",
+    "",
+    "登録した演算の結果を合わせて1つのことを言うもの（`shared/wpe/recipes.ts`）。汎用の実行の仕組みは作らず、1つずつ関数で書く。",
+    "",
+    "| 組み合わせ | 何を言うか | 使う演算 |",
+    "|---|---|---|",
+    ...RECIPES.map((r) => `| \`${recipeName(r)}\` | ${r.label} | ${r.uses.map((u) => `\`${u}\``).join("・")} |`),
     "",
     "## 境目（V15-1-04）",
     "",
@@ -70,13 +79,11 @@ const deepFreeze = <T>(o: T): T => {
   return o;
 };
 
-const sample = (op: Op<string>): Series => ({
-  var: op.needs[0] === "hour.*" ? "hour.temp" : op.needs[0],
-  key: op.needs[0] === "hour.*" ? "temp" : op.needs[0].slice(4),
-  unit: "℃",
-  grain: op.grain,
-  points: [12.3, 15.1, 9.8, 15.1, 11].map((v, i) => ({ t: op.grain === "1d" ? `2026-11-0${i + 1}` : String(i), val: { v, unit: "℃", q: "normal" as const, src: "JMA" } })),
-});
+const sample = (op: Op<string>): Series =>
+  seriesFor(
+    varsFor(op)[0],
+    [12.3, 15.1, 9.8, 15.1, 11].map((v) => ({ v, unit: "", q: "normal" as const, src: "JMA" })),
+  );
 
 describe("WPE の依存の図（V15-1-03）", () => {
   const users = opUsers();

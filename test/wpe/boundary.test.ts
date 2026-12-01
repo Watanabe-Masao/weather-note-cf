@@ -6,6 +6,7 @@ import { opName, run } from "../../shared/wpe/op";
 import { OPS, runNamed } from "../../shared/wpe/registry";
 import type { Series, Val } from "../../shared/wpe/types";
 import { storageSites, wpeImports } from "./boundary";
+import { seriesFor, varsFor } from "./fixtures";
 
 const v = (x: number, q: "normal" | "insufficient" = "normal", bound?: "atLeast"): Val => ({ v: x, unit: "℃", q, src: "JMA", ...(bound ? { bound } : {}) });
 /** 型ごとの fixture：正常・欠測・資料不足・境目ちょうど（同じ値）・打ち切り。 */
@@ -33,7 +34,7 @@ describe("画面と Worker の境目（V15-1-04）", () => {
   it("どの演算も、どの fixture でも：JSON を通して名前で走らせた答え ＝ 直接走らせた答え", () => {
     for (const op of OPS)
       for (const [name, vals] of Object.entries(FIXTURES)) {
-        const s = seriesOf(op.grain, vals);
+        const s = seriesFor(varsFor(op)[0], vals);
         const direct = run(op, s, { expected: 4 } as never);
         const named = runNamed(opName(op), json(s), json({ expected: 4 }));
         expect(json(named), `${opName(op)} ${name}`).toEqual(json(direct));
