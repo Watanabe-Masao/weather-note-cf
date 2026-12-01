@@ -151,7 +151,13 @@ with sync_playwright() as p:
               fire('touchstart', x0); let i = 1; const tick = () => { fire('touchmove', x0 + (x1 - x0) * i / 8); if (++i <= 8) setTimeout(tick, 16); else { fire('touchend', x1); res(); } }; setTimeout(tick, 16); })"""
             # 止まったと見るのは、0.4秒ごとに3回続けて動かなかったとき（11/24：朗読の速さで運ぶ途中の一瞬の止まりを、着いたと
             # 取り違えて main の e2e が落ちた。15743 → 14258 → 14258 → 14673）。
-            settle = "new Promise((res) => { const s = document.querySelector('.moon-story'); let p = -1, still = 0; const t = () => { const c = s.scrollTop; if (Math.abs(c - p) < 0.5) { if (++still >= 3) return res(c); } else still = 0; p = c; setTimeout(t, 400); }; setTimeout(t, 400); })"
+            # さらに、その 0.4 秒の間に画面が 6 コマ以上進んでいたときだけ数える（12/01：ページ送りは時刻で位置を決めるので、
+            # 画面の更新が来ない間は運ぶ途中でも scrollTop が動かない。CI でそれを着いたと取り違え、↑ のあと「頭を通って朗読の
+            # 速さで読み進む」途中の所を最後のページと記録して落ちた。main 497d48d の 390：10142, 9924, 9924, 10853、#648 の 360：
+            # 10853, 10853, 10853, 11276）。60 秒たっても止まらなければ、そのときの値を返す（試験は値で落ちる）。
+            settle = "new Promise((res) => { const s = document.querySelector('.moon-story'); let n = 0; const f = () => { n++; requestAnimationFrame(f); }; requestAnimationFrame(f); let p = -1, still = 0, n0 = 0; const t0 = performance.now(); const t = () => { const c = s.scrollTop; if (Math.abs(c - p) < 0.5 && n - n0 >= 6) { if (++still >= 3) return res(c); } else still = 0; if (performance.now() - t0 > 60000) return res(c); p = c; n0 = n; setTimeout(t, 400); }; setTimeout(t, 400); })"
+            # ↑ で最後のページに着いたかを、同じ待ち方で確かめ直してから払う（払いの指が触れると、運ぶ途中ならそこで止まるため）。
+            top1 = pg.evaluate(settle)
             pg.evaluate(swipe, [W - 80, 80]); back = pg.evaluate(settle)
             pg.evaluate(swipe, [8, W - 80]); edge = pg.evaluate(settle)
             pg.evaluate(swipe, [80, W - 80]); fwd = pg.evaluate(settle)
