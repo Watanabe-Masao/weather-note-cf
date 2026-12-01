@@ -22,7 +22,7 @@ import { dayTone } from "../../shared/holidays";
 import { BarSample, Chip, GraphReadout, InfoNote, LineSample, type ReadoutRow, SectionHead, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
-import { type Recent, recentLean, recentOf, RECENT_WEIGHTS, yearsBack } from "../../shared/recent";
+import { RECENT_DIGITS, type RecentCompare, recentCompare, type RecentItem, recentLean, RECENT_WEIGHTS, roundTo, yearsBack, yearsWord } from "../../shared/recent";
 import { MonthOutlook } from "./MonthOutlook";
 import { ReviewTrial } from "./ReviewTrial";
 import type { ReviewWire } from "../../shared/reviewText";
@@ -148,7 +148,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   const b = statsOf(store, station, selB, parts);
   // ここ5年（ui-11、12/1 Q21〜Q23）：1日まるごとのときだけ（時間帯で絞った値は、5年前までの時間別をそろえない）。
   // 選んだ日々と同じ月日の5年分。気象庁の平年は統計の面だけ（DS-12）。
-  const rc = parts == null ? recentStats(store, station, sel) : null;
+  const rc = parts == null ? recentStats(store, station, sel, today) : null;
   const full = picked.size ? statsOf(store, station, days, parts) : a;
   const fullB = picked.size ? statsOf(store, station, daysB, parts) : b;
   /** Choose or drop days: when every one of them is chosen already, they are dropped; else all chosen. */
@@ -221,7 +221,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   if (a.sun != null && b.sun != null && b.sun > 0) lean.push(a.sun / b.sun > 1.1 ? "日差しは多め" : a.sun / b.sun < 0.9 ? "日差しは少なめ" : "日差しは同じくらい");
   // AI のふりかえりの試作に渡す数字（文は渡さない、shared/reviewText.ts）。記録が1日も無ければ渡さない。
   const dayOf = (label: string) => standouts.find((s) => s.label === label)?.p ?? null;
-  const val = (v: number | null, prev: number | null, recent?: number | null) => (v == null ? undefined : { v, prev, recent: recent ?? null });
+  const val = (v: number | null, prev: number | null) => (v == null ? undefined : { v, prev });
   const reviewWire: ReviewWire | null =
     a.temp == null || !sel.length
       ? null
@@ -229,11 +229,12 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           month,
           days: a.rows.filter(Boolean).length,
           upTo: sel[sel.length - 1],
-          temp: val(a.temp, b.temp, rc?.temp?.v),
+          temp: val(a.temp, b.temp),
           max: val(a.max, b.max),
           min: val(a.min, b.min),
-          rain: a.rain == null ? undefined : { v: a.rain, prev: b.rain, recent: rc?.rain?.v ?? null, days: a.rainDays, prevDays: b.rainDays },
-          sun: val(a.sun, b.sun, rc?.sun?.v),
+          rain: a.rain == null ? undefined : { v: a.rain, prev: b.rain, days: a.rainDays, prevDays: b.rainDays },
+          sun: val(a.sun, b.sun),
+          recent: rc ? recentWire(rc) : undefined,
           hot25: a.hot25,
           hot30: a.hot30,
           frost: a.frost,
@@ -241,7 +242,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           coldest: dayOf("いちばん寒い日") ?? undefined,
           wettest: dayOf("雨がいちばん多い日") ?? undefined,
         };
-  const leanRecent = rc ? recentLean(a, rc, RECENT_ROUND) : [];
+  const leanRecent = rc ? recentLean(rc) : [];
   const [tab, setTab] = useState<"sum" | "days" | "trend" | "feel">("sum");
   const [calOpen, setCalOpen] = useState(false);
   // 台風の日 (shared/typhoon.ts): this month's and 前年同曜日's, from the best track's compact copy and,
@@ -337,11 +338,11 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           </p>
           {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
           <div className="month-tiles">
-            <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} recent={rc?.temp?.v} />
-            <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} recent={rc?.rain?.v} />
-            <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun?.v} />
+            <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} recent={rc?.temp} />
+            <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} recent={rc?.rain} />
+            <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun} />
           </div>
-          {rc && <RecentNote rc={rc} first={sel[0]} />}
+          {rc && <RecentNote rc={rc} />}
           <InsufficientNote list={a.insufficient} />
           {/* AI のふりかえりの試作（管理者だけ）：月まるごと・1日まるごとのときだけ（選んだ日・時間帯の数字は渡さない）。 */}
           {picked.size === 0 && parts == null && <ReviewTrial wire={reviewWire} />}
@@ -517,8 +518,8 @@ function FeelMonth({ store, station, days, daysB }: { store: WeatherStore | null
 }
 
 /** A month's number, big, with the year before's difference under it. */
-/** `recent`：ここ5年（同じ日々の過去5年の加重平均、shared/recent.ts）。渡されたときだけ「ここ5年 +0.5」の行を足す（無い物は出さない）。 */
-export function Tile({ name, value, unit, other, digits, color, note, recent }: { name: string; value: number | null; unit: string; other: number | null; digits: number; color: string; note?: string; recent?: number | null }) {
+/** `recent`：ここ5年との比べ（shared/recent.ts の recentCompare）。差が出せるときだけ「ここ5年 +0.5」の行を足す（無い物は出さない）。 */
+export function Tile({ name, value, unit, other, digits, color, note, recent }: { name: string; value: number | null; unit: string; other: number | null; digits: number; color: string; note?: string; recent?: RecentItem | null }) {
   return (
     <div className="month-tile">
       <small>{name}</small>
@@ -529,7 +530,7 @@ export function Tile({ name, value, unit, other, digits, color, note, recent }: 
       <em>
         {note ? `${note}・` : ""}前年 {signedDiff(value, other, unit) || "—"}
       </em>
-      {recent != null && value != null && <em className="month-tile-normal">ここ5年 {signedDiff(value, +recent.toFixed(digits), unit) || "±0"}</em>}
+      {recent?.diff != null && <em className="month-tile-normal">ここ5年 {signedDiff(recent.diff, 0, digits) || "±0"}</em>}
     </div>
   );
 }
@@ -558,62 +559,90 @@ export function InsufficientNote({ list }: { list: MonthStats["insufficient"] })
   );
 }
 
-/** ここ5年の比べの丸め（言葉の幅も表示の桁で比べる）。 */
-export const RECENT_ROUND = { temp: (v: number) => Math.round(v * 10) / 10, rain: (v: number) => Math.round(v), sun: (v: number) => Math.round(v) };
-
 /** 5年前までの同じ日々（取りに行く日）。 */
 export const recentDays = (days: readonly string[]) => RECENT_WEIGHTS.flatMap((_, i) => days.map((d) => yearsBack(d, i + 1)));
 
-/** ここ5年：同じ月日の日々が1日も欠けずにそろった年だけで、気温は平均・雨と日照は合計の加重平均（shared/recent.ts）。 */
-export function recentStats(store: WeatherStore | null, station: string, days: readonly string[]): { temp: Recent | null; rain: Recent | null; sun: Recent | null } | null {
-  if (!days.length) return null;
-  // 5年前までの日をまだ読んでいる間は出さない（読めた年だけで先に出すと、あとから年が足されて数が変わる。12/1：e2e で4年分のときがあった）。
-  // 読めなかった日（失敗・範囲の外）は待たない：その年が欠けた年として外れる。
-  if (RECENT_WEIGHTS.some((_, i) => days.some((d) => store?.getDay(station, yearsBack(d, i + 1)).state === "empty"))) return null;
-  const per = RECENT_WEIGHTS.map((_, i) => {
-    const s = statsOf(store, station, days.map((d) => yearsBack(d, i + 1)));
-    return s.rows.every(Boolean) ? s : null;
-  });
-  const r = { temp: recentOf(per.map((s) => s?.temp ?? null)), rain: recentOf(per.map((s) => s?.rain ?? null)), sun: recentOf(per.map((s) => s?.sun ?? null)) };
-  return r.temp || r.rain || r.sun ? r : null;
+/**
+ * ここ5年との比べ（shared/recent.ts の recentCompare：月・年の概要と AI が同じ計算を読む）。
+ * 比べるのは終わった日だけ（今日・先の日・2/29 を除く）。項目ごとに、比べる日が全部そろった年だけ。読んでいる日があれば null。
+ */
+export function recentStats(store: WeatherStore | null, station: string, days: readonly string[], today: string): RecentCompare | null {
+  const rowOf = (d: string) => {
+    const s = store?.getDay(station, d);
+    if (!s || s.state === "empty") return undefined;
+    return s.state === "ready" ? s.row : null;
+  };
+  const c = recentCompare(days, today, rowOf);
+  return c && (c.temp.recent || c.rain.recent || c.sun.recent) ? c : null;
 }
 
-/** 「ここ5年」の出どころ：Weather Note の計算（気象庁の平年ではない）と、年ごとの値と重み（ⓘ）。 */
-export function RecentNote({ rc, first }: { rc: { temp: Recent | null; rain: Recent | null; sun: Recent | null }; first: string }) {
-  const y0 = +first.slice(0, 4);
-  const years = (rc.temp ?? rc.rain ?? rc.sun)?.years ?? [];
-  const sw = years.reduce((a, y) => a + y.w, 0);
-  const cell = (r: Recent | null, k: number, d: number) => {
-    const v = r?.years.find((y) => y.k === k)?.v;
-    return v == null ? "—" : v.toFixed(d);
+/** AI のふりかえりに渡す、ここ5年の比べ（画面と同じ丸めた数）。 */
+export function recentWire(c: RecentCompare): ReviewWire["recent"] {
+  const one = (x: RecentItem) => (x.target != null && x.recent ? { v: roundTo(x.target, 3), base: roundTo(x.recent.v, 3), lo: x.recent.lo, hi: x.recent.hi, years: x.recent.years.length } : undefined);
+  return { days: c.days.length, temp: one(c.temp), rain: one(c.rain), sun: one(c.sun) };
+}
+
+/** 「ここ5年」の出どころ：Weather Note の計算（気象庁の平年ではない）と、比べた日数・年ごとの値と重み（ⓘ）。 */
+export function RecentNote({ rc }: { rc: RecentCompare }) {
+  const y0 = +rc.days[0].slice(0, 4);
+  const items = [
+    { key: "temp", name: "平均気温", unit: "℃", x: rc.temp },
+    { key: "rain", name: "雨", unit: "mm", x: rc.rain },
+    { key: "sun", name: "日照", unit: "時間", x: rc.sun },
+  ] as const;
+  const cell = (x: RecentItem, k: number, d: number) => {
+    const y = x.years.find((y) => y.k === k);
+    const used = x.recent?.years.some((u) => u.k === k);
+    return y?.v == null || !used ? "—" : y.v.toFixed(d);
   };
+  const sw = (x: RecentItem) => (x.recent ? `${x.recent.sw}` : "—");
+  const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+  const span = rc.days.length > 1 ? `${md(rc.days[0])}〜${md(rc.days[rc.days.length - 1])}` : md(rc.days[0]);
   return (
     <InfoNote
       className="chart-key-note month-normal-note"
       more={
         <span className="recent-more">
-          <span>重みは 去年 5・2年前 4・3年前 3・4年前 2・5年前 1。値のそろわない年は外して、残りの重みで割ります（3年に満たなければ出しません）。</span>
-          <span>ことばは、5年のうちいちばん低い年〜高い年の幅の中か外かで言います（5年では年ごとの揺れが大きく、決まった ℃ の境目では言いすぎるため）。</span>
+          <span>
+            比べた日：{span}の{rc.days.length}日（終わった日だけ。今日と2/29は入れません）。
+          </span>
+          <span>重みは 去年 5・2年前 4・3年前 3・4年前 2・5年前 1。項目ごとに、比べた日が全部そろった年だけを使い、使えた年の重みの和で割ります（3年に満たなければ出しません）。</span>
+          <span>ことばは、使えた年のいちばん低い年〜高い年の幅の中か外かで言います（5年では年ごとの揺れが大きく、決まった ℃ の境目では言いすぎるため）。</span>
           <span className="recent-table" role="table" aria-label="ここ5年の年ごとの値と重み">
             <span role="row" className="recent-row head">
               <span role="columnheader">年</span>
               <span role="columnheader">重み</span>
-              <span role="columnheader">平均気温</span>
-              <span role="columnheader">雨</span>
-              <span role="columnheader">日照</span>
-            </span>
-            {years.map((y) => (
-              <span role="row" key={y.k} className="recent-row">
-                <span role="cell">{y0 - y.k}</span>
-                <span role="cell">
-                  <span className="recent-w" style={{ ["--w" as string]: `${(y.w / 5) * 100}%` }} />
-                  {y.w}/{sw}
+              {items.map((it) => (
+                <span role="columnheader" key={it.key}>
+                  {it.name}
                 </span>
-                <span role="cell">{cell(rc.temp, y.k, 1)}℃</span>
-                <span role="cell">{cell(rc.rain, y.k, 0)}mm</span>
-                <span role="cell">{cell(rc.sun, y.k, 0)}時間</span>
+              ))}
+            </span>
+            {RECENT_WEIGHTS.map((w, i) => (
+              <span role="row" key={i} className="recent-row">
+                <span role="cell">{y0 - (i + 1)}</span>
+                <span role="cell">
+                  <span className="recent-w" style={{ ["--w" as string]: `${(w / 5) * 100}%` }} />
+                  {w}
+                </span>
+                {items.map((it) => (
+                  <span role="cell" key={it.key}>
+                    {cell(it.x, i + 1, RECENT_DIGITS[it.key])}
+                    {it.unit}
+                  </span>
+                ))}
               </span>
             ))}
+            <span role="row" className="recent-row foot">
+              <span role="cell">分母</span>
+              <span role="cell" />
+              {items.map((it) => (
+                <span role="cell" key={it.key}>
+                  {sw(it.x)}
+                  {it.x.recent ? `（${yearsWord(it.x.recent.years.length)}）` : ""}
+                </span>
+              ))}
+            </span>
           </span>
         </span>
       }

@@ -6336,7 +6336,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .recent-more { display: grid; gap: var(--space-1); }
 .recent-table { display: grid; gap: var(--space-1); margin-top: var(--space-1); font-family: var(--font-numeric); }
 .recent-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); align-items: center; }
-.recent-row.head { color: var(--ink-tertiary); font-family: var(--font-family); }
+.recent-row.head, .recent-row.foot { color: var(--ink-tertiary); font-family: var(--font-family); }
 .recent-w { display: block; height: var(--space-1); width: var(--w); background: var(--ink-secondary); border-radius: var(--radius-tick); }
 
 .month-normal-note { margin: var(--space-2) 0 0; }

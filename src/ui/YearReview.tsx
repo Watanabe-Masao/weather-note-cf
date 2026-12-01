@@ -15,7 +15,7 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { InsufficientNote, recentDays, RecentNote, recentStats, RECENT_ROUND, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { InsufficientNote, recentDays, RecentNote, recentStats, statsOf, Tile, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
@@ -31,12 +31,15 @@ const yearBack = (d: string) => {
   const y = `${+d.slice(0, 4) - 1}${d.slice(4)}`;
   return y.endsWith("02-29") ? y.replace("02-29", "02-28") : y;
 };
+/** 前年の同じ日々：2/29 を 2/28 に寄せても、同じ日を2回数えない（12/1 独立レビュー）。 */
+const yearBackDays = (days: readonly string[]) => [...new Set(days.map(yearBack))];
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
 
 export function YearReview({ store, station, year, today, onClose, onMonth }: { store: WeatherStore | null; station: string; year: string; today: string; onClose: () => void; onMonth: (month: string) => void }) {
   const prev = String(+year - 1);
-  const days = daysOfYear(year, today < `${year}-12-31` ? addDays(today, -1) : `${year}-12-31`);
-  const daysB = days.map(yearBack);
+  // 終わった日まで（12/31 当日も、その日はまだ入れない：12/1 独立レビュー）。
+  const days = daysOfYear(year, addDays(today, -1) < `${year}-12-31` ? addDays(today, -1) : `${year}-12-31`);
+  const daysB = yearBackDays(days);
   useEffect(() => {
     store?.prefetch(station, [...days, ...daysB], "year", Priority.Visible);
     // ここ5年（ui-11）：5年前までの同じ日々。見ている年の後で取りに行く。
@@ -49,12 +52,12 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   }, [store, station, year]);
   const a = statsOf(store, station, days);
   // ここ5年（ui-11）：気象庁の平年は統計の面だけ（DS-12）。
-  const rc = recentStats(store, station, days);
-  const leanRecent = rc ? recentLean(a, rc, RECENT_ROUND) : [];
+  const rc = recentStats(store, station, days, today);
+  const leanRecent = rc ? recentLean(rc) : [];
   const b = statsOf(store, station, daysB);
   const months = MONTHS.map((m) => {
     const ds = days.filter((d) => d.slice(5, 7) === m);
-    return { m, a: statsOf(store, station, ds), b: statsOf(store, station, ds.map(yearBack)), n: ds.length };
+    return { m, a: statsOf(store, station, ds), b: statsOf(store, station, yearBackDays(ds)), n: ds.length };
   }).filter((x) => x.n > 0);
   const f1 = (v: number | null) => (v == null ? "—" : v.toFixed(1));
   const cnt = (n: number) => `${n}日`;
@@ -105,11 +108,11 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         </p>
         {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
         <div className="month-tiles">
-          <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} recent={rc?.temp?.v} />
-          <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} recent={rc?.rain?.v} />
-          <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun?.v} />
+          <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} recent={rc?.temp} />
+          <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} recent={rc?.rain} />
+          <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun} />
         </div>
-        {rc && days.length > 0 && <RecentNote rc={rc} first={days[0]} />}
+        {rc && <RecentNote rc={rc} />}
         <InsufficientNote list={a.insufficient} />
         {loaded < days.length && <p className="chart-key-note">記録を読み込んでいます（{loaded}/{days.length}日）。</p>}
       </div>
