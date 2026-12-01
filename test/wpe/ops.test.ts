@@ -70,3 +70,21 @@ describe("登録（V15-1-03 の最初の形）", () => {
     expect(() => run(standingStats, { ...days([v(1), v(2)]), grain: "1h" })).toThrow();
   });
 });
+
+describe("時刻ごとの平均・中央値（hour.mean・hour.median、12時の比べ）", () => {
+  const hrs = (vals: Val[]): Series => ({ key: "visibility", unit: "km", grain: "1h", points: vals.map((val, i) => ({ t: String(i), val })) });
+  const km = (x: number, bound?: "atLeast") => ({ v: x, unit: "km", q: "normal" as const, src: "JMA", ...(bound ? { bound } : {}) });
+  it("日数の半分（少なくとも2日）に値が無ければ足りない", async () => {
+    const { hourMean } = await import("../../shared/wpe/ops/hour");
+    expect(run(hourMean, hrs([km(10), { none: "absent" }, { none: "absent" }, { none: "absent" }]), { expected: 4 })).toMatchObject({ short: { have: 1, need: 2 } });
+    const ok = run(hourMean, hrs([km(10), km(14), { none: "absent" }, { none: "absent" }]), { expected: 4 });
+    expect("finding" in ok && ok.finding.claim).toEqual({ v: 12, n: 2 });
+  });
+  it("中央値は打ち切り（20km 以上）も数に入れ、平均は外す", async () => {
+    const { hourMean, hourMedian } = await import("../../shared/wpe/ops/hour");
+    const s = hrs([km(20, "atLeast"), km(20, "atLeast"), km(8)]);
+    const md = run(hourMedian, s, { expected: 3 });
+    expect("finding" in md && md.finding.claim).toEqual({ v: 20, n: 3 });
+    expect(run(hourMean, s, { expected: 3 })).toMatchObject({ short: { have: 1, need: 2 } });
+  });
+});

@@ -3,6 +3,8 @@
 // was measured), so a forecast comparison day averages fewer days and says how many.
 
 import { addDays } from "../shared/dates";
+import { run } from "../shared/wpe/op";
+import { hourMean, hourMedian } from "../shared/wpe/ops/hour";
 import type { HourPoint } from "./dayDetail";
 
 /** How far back: a week, two weeks, a month. Tapping the legend steps through them. */
@@ -27,7 +29,7 @@ export function daysBefore(day: string, count: number, today: string, first = "1
  * (and at least 2) have a value there, so a few days do not stand for the whole span.
  */
 export function meanByHour(days: HourPoint[][], expected: number): HourPoint[] {
-  return byHour(days, expected, (vs) => vs.reduce((a, b) => a + b, 0) / vs.length);
+  return byHour(days, expected, hourMean);
 }
 
 /**
@@ -36,17 +38,21 @@ export function meanByHour(days: HourPoint[][], expected: number): HourPoint[] {
  * days it was made from (`n`). A median of 20 still means "20 km or more" (the cap is not undone).
  */
 export function medianByHour(days: HourPoint[][], expected: number): HourPoint[] {
-  return byHour(days, expected, (vs) => {
-    const s = [...vs].sort((a, b) => a - b);
-    const m = s.length / 2;
-    return s.length % 2 ? s[Math.floor(m)] : (s[m - 1] + s[m]) / 2;
-  });
+  return byHour(days, expected, hourMedian);
 }
 
-function byHour(days: HourPoint[][], expected: number, of: (vs: number[]) => number): HourPoint[] {
-  const need = Math.max(2, Math.ceil(expected / 2));
+/**
+ * 計算は WPE の演算（shared/wpe/ops/hour.ts、Phase 1）：時刻ごとに「その時刻の、何日分かの値」の系列を作って走らせる。
+ * 足りなければ（日数の半分・少なくとも2日に無い）値は空。n はその時刻に値のあった日の数。
+ */
+function byHour(days: HourPoint[][], expected: number, op: typeof hourMean | typeof hourMedian): HourPoint[] {
   return Array.from({ length: 24 }, (_, i) => {
-    const vs = days.map((d) => d[i]?.v).filter((v): v is number => v != null && Number.isFinite(v));
-    return { hour: i + 1, v: vs.length >= need ? of(vs) : null, forecast: false, n: vs.length };
+    const points = days.map((d, k) => {
+      const v = d[i]?.v;
+      return { t: String(k), val: v != null && Number.isFinite(v) ? { v, unit: "", q: "normal" as const, src: "" } : { none: "absent" as const } };
+    });
+    const out = run(op, { key: "hour", unit: "", grain: "1h", points }, { expected });
+    const n = points.filter((p) => "v" in p.val).length;
+    return { hour: i + 1, v: "finding" in out ? (out.finding.claim.v as number) : null, forecast: false, n };
   });
 }
