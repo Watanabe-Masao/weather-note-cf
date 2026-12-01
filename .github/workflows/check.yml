@@ -62,8 +62,16 @@ jobs:
       # 手元（作業環境）と同じ版（#371：11/19 に CI の古い Chromium でだけ落ちた。版をそろえて、手元で再現できるように）。
       - run: pip install playwright==1.63.0
       # 11/27 に3回、ランナーの apt の取得元（packages.microsoft.com）が 403 を返して、ブラウザの準備で落ちた（テストの前、約40秒）。
-      # 取得元の一時的な揺れなので、1回だけ待ってやり直す（テストの中身は変わらない）。
-      - run: python -m playwright install --with-deps chromium || (sleep 30 && python -m playwright install --with-deps chromium)
+      # 12/1 にも2回（Ubuntu 26.04 で「Unable to locate package fonts-…」、30秒待ったやり直しでも同じ）。apt の一覧が古いまま
+      # だったので、やり直しの前に一覧を取り直し、待つ時間を延ばして3回まで（テストの中身は変わらない）。
+      - run: |
+          for i in 1 2 3; do
+            python -m playwright install --with-deps chromium && exit 0
+            echo "ブラウザの準備に失敗（${i}回目）。apt の一覧を取り直して待つ"
+            sleep $((i * 30))
+            sudo apt-get update -o Acquire::Retries=3 || true
+          done
+          exit 1
       - run: npx vite build
       # 9分で止める：止まった所が分かるよう、Python の今の位置（スタック）をログに出してから終わる（-X faulthandler と SIGABRT）。
       - if: matrix.suite == 'app1'
