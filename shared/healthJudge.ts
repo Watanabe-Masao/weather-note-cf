@@ -15,6 +15,7 @@
 // guess the extension, and without it the GitHub Actions check stops before it asks anything
 // (11/25, test/health-check-node.test.ts).
 
+import { BUDGET } from "./budgets.ts";
 import { airFeed } from "./airSchedule.ts";
 
 export interface Finding {
@@ -78,9 +79,9 @@ export interface HealthView {
     forecastImport?: { lastTaken: string | null; next: string | null };
   };
   room: {
-    d1Size: { percent: number } | null;
+    d1Size: { percent: number; bytes?: number } | null;
     d1WritesMonth: { percent: number };
-    r2: { percentOfFree: number };
+    r2: { percentOfFree: number; bytes?: number };
     cron: { runsLastDay: number; stages: Stage[]; missing?: number; gaps?: { from: string; to: string; n: number }[] };
     /** まとめの文の言い回し（AI、β）の今日の使い方（worker/src/summaryText.ts）。 */
     summaryAi?: { near: boolean; today: { neurons: number; cap: number } } | null;
@@ -92,7 +93,7 @@ export interface HealthView {
   };
   usage?: {
     error?: string;
-    workers?: UsagePart & { cpuP99PercentOfRun?: number; requestsPercent?: number; cpuPercentEstimate?: number };
+    workers?: UsagePart & { cpuP99PercentOfRun?: number; requestsPercent?: number; cpuPercentEstimate?: number; requests?: number; cpuP50Us?: number };
     d1?: UsagePart & { rowsWrittenPercent?: number };
     r2?: UsagePart & { bytesPercentOfFree?: number; classAPercentOfFree?: number };
   };
@@ -208,6 +209,14 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
     if (room.d1Size && room.d1Size.percent >= 50) note("d1Size", `データベースの大きさが上限の ${room.d1Size.percent}%。`);
     if (room.d1WritesMonth.percent >= 50) note("d1Writes", `データベースの書き込み（月の見込み）が込みの量の ${room.d1WritesMonth.percent}%。`);
     if (room.r2.percentOfFree >= 70) note("r2", `R2 が無料枠の ${room.r2.percentOfFree}%。`);
+    // 自前の上限（WPE 1-0・A03、shared/budgets.ts）：Cloudflare の上限よりずっと手前の、作りを見直す合図。
+    const mb = (b: number) => `${Math.round(b / 1e6)}MB`;
+    if (room.d1Size?.bytes != null && room.d1Size.bytes >= BUDGET.d1Bytes) note("budget:d1Size", `データベースの大きさ ${mb(room.d1Size.bytes)} が自前の上限 ${mb(BUDGET.d1Bytes)} を越えた（作りを見直す合図）。`);
+    if (room.d1WritesMonth.percent >= BUDGET.d1WritesPercent) note("budget:d1Writes", `データベースの書き込み（月の見込み）${room.d1WritesMonth.percent}% が自前の上限 ${BUDGET.d1WritesPercent}% を越えた（作りを見直す合図）。`);
+    if (room.r2.bytes != null && room.r2.bytes >= BUDGET.r2Bytes) note("budget:r2", `R2 の保存 ${mb(room.r2.bytes)} が自前の上限 ${mb(BUDGET.r2Bytes)} を越えた（作りを見直す合図）。`);
+    const uw = h.usage?.workers;
+    if (typeof uw?.requests === "number" && uw.requests >= BUDGET.requestsMonth) note("budget:requests", `今月の呼び出し ${uw.requests} 回が自前の上限 ${BUDGET.requestsMonth} 回を越えた（作りを見直す合図）。`);
+    if (typeof uw?.cpuP50Us === "number" && uw.cpuP50Us / 1000 >= BUDGET.cpuP50Ms) note("budget:cpu", `1回の計算時間の代表値（中央値）${Math.round(uw.cpuP50Us / 1000)}ms が自前の上限 ${BUDGET.cpuP50Ms}ms を越えた（作りを見直す合図）。`);
     // まとめの文の言い回し（AI、β）：1日の自前の上限の8割。達したら、その日はルールの文だけ（画面は止まらない）。
     if (room.summaryAi?.near) note("summaryAi", `まとめの文の言い回し（AI）が、今日の上限 ${room.summaryAi.today.cap} ニューロンのうち ${room.summaryAi.today.neurons} を使用。`);
     for (const st of room.cron.stages) if (st.max_ms >= 60_000) note(`cronSlow:${st.stage}`, `定時処理「${st.stage}」が長い（最長 ${Math.round(st.max_ms / 1000)}秒、待ち時間を含む）。`);
