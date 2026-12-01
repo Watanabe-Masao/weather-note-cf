@@ -1,0 +1,134 @@
+// WPE の依存の図と変更差分の検査（Phase 1・V15-1-03、2026-12-01）。
+// docs/wpe-map.md と test/wpe/op-versions.json は、この試験が作る（npm run wpe-map）。手で直さない。
+//   - 図：登録した演算の needs・uses（shared/wpe/map.ts）と、使っている所（構文木で src を読む）から。
+//   - 落とすもの：登録に無い演算を使う・知らない材料・循環（自分自身を含む）・入力や登録を書き換える演算・
+//     段 2・3 の演算を画面で使う・中身を変えたのに版が同じ（指紋が記録と違う）。
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { cycleOf, MATERIALS, unknownDeps, wpeEdges, wpeMermaid } from "../../shared/wpe/map";
+import { defineOp, type Op, opName, run } from "../../shared/wpe/op";
+import { OPS } from "../../shared/wpe/registry";
+import type { Series } from "../../shared/wpe/types";
+import { storageSites } from "./boundary";
+import { opPrints, opUsers } from "./opSources";
+
+const DOC = resolve(__dirname, "../../docs/wpe-map.md");
+const VERSIONS = resolve(__dirname, "op-versions.json");
+const WRITE = !!process.env.WPE_MAP_WRITE;
+
+function wpeMapDoc(users: Record<string, string[]>): string {
+  const rows = OPS.map((o) => `| \`${opName(o)}\` | ${o.label} | ${o.stage} | ${o.grain} | ${o.needs.map((m) => `\`${m}\``).join("・")} | ${(o.uses ?? []).map((u) => `\`${u}\``).join("・") || "—"} | ${(users[opName(o)] ?? []).map((f) => `\`${f}\``).join("<br>") || "（まだ無い）"} |`);
+  return [
+    "# WPE の依存の図",
+    "",
+    "`shared/wpe/map.ts` が、登録した演算（`shared/wpe/registry.ts`）の `needs`・`uses` から作る図（`npm run wpe-map`）。手で直さない。使っている所は、`src` の import を構文木で読んで作る。",
+    "演算を足す・変えると、試験（`test/wpe/wpe-map.test.ts`）がこの文書との違いを知らせる。線があることは、コードがそう書いてあるという意味だけ（実行時の記録は持たない：A07）。",
+    "",
+    "```mermaid",
+    wpeMermaid(OPS, users),
+    "```",
+    "",
+    "## 演算の一覧",
+    "",
+    "| 演算 | 何を出すか | 段 | 細かさ | 材料 | 使う演算 | 使っている所 |",
+    "|---|---|---|---|---|---|---|",
+    ...rows,
+    "",
+    "## 境目（V15-1-04）",
+    "",
+    "- **演算は画面と Worker で同じコード**：`shared/wpe` は `shared` の外を import せず、どちらかにしか無い物（端末の保存・画面・Worker の束縛）を使わない（`test/wpe/boundary.test.ts`）。Worker の型の確かめ（`tsconfig.worker.json`）にも `shared` が入っている。",
+    "- **受け渡しは JSON**：系列と結果は JSON で往復でき、名前で走らせる入口 `runNamed`（`shared/wpe/registry.ts`）は、JSON を通した系列でも同じ答えを出す（同じ fixture で確かめる）。",
+    "- **D1 の表**は `docs/data-map.md`（4章）が正本。演算は D1 を読まない（読むのは呼ぶ側）。",
+    "- **端末に置く物**（下の表、構文木で `src`・`shared` を読んで作る）。演算はどれも端末に置かない。",
+    "",
+    "| 置き場所 | キー・入れ物 | ファイル |",
+    "|---|---|---|",
+    ...storageSites().map((x) => `| ${x.kind} | \`${x.key}\` | \`${x.file}\` |`),
+    "",
+    "## 試験が落とすもの",
+    "",
+    "- 登録に無い演算を `uses` に書く・知らない材料を `needs` に書く（材料の名前は `shared/wpe/map.ts` の `MATERIALS`）",
+    "- 循環（自分自身を使うのも含む）",
+    "- 入力の系列や、演算の登録そのものを書き換える演算",
+    "- 段 2・3（予定の型、A06）の演算を `src` で使う",
+    "- 中身（`defineOp({...})` の文字）を変えたのに版が同じ：`test/wpe/op-versions.json` の指紋と違うと落ちる。結果が変わる直しなら版を上げる。結果が変わらない直し（書き方だけ）なら `npm run wpe-map` で記録し直し、PR にそう書く",
+    "",
+  ].join("\n");
+}
+
+const deepFreeze = <T>(o: T): T => {
+  if (o && typeof o === "object" && !Object.isFrozen(o)) {
+    Object.freeze(o);
+    for (const v of Object.values(o)) deepFreeze(v);
+  }
+  return o;
+};
+
+const sample = (op: Op<string>): Series => ({
+  key: op.needs[0],
+  unit: "℃",
+  grain: op.grain,
+  points: [12.3, 15.1, 9.8, 15.1, 11].map((v, i) => ({ t: op.grain === "1d" ? `2026-11-0${i + 1}` : String(i), val: { v, unit: "℃", q: "normal" as const, src: "JMA" } })),
+});
+
+describe("WPE の依存の図（V15-1-03）", () => {
+  const users = opUsers();
+
+  if (WRITE)
+    it("docs/wpe-map.md と op-versions.json を書く", () => {
+      writeFileSync(DOC, wpeMapDoc(users));
+      writeFileSync(VERSIONS, `${JSON.stringify(Object.fromEntries(opPrints().map((p) => [p.name, p.print])), null, 2)}\n`);
+    });
+
+  it("docs/wpe-map.md が今のコードと同じ（npm run wpe-map）", () => {
+    expect(readFileSync(DOC, "utf8")).toBe(wpeMapDoc(users));
+  });
+
+  it("登録に無い演算・知らない材料を使わない", () => {
+    expect(unknownDeps()).toEqual([]);
+    for (const op of OPS) expect(op.needs.length, opName(op)).toBeGreaterThan(0);
+  });
+
+  it("循環が無い（自分自身を使うのも含む）", () => {
+    expect(cycleOf()).toBeNull();
+  });
+
+  it("検査そのものが効く：未登録・知らない材料・自分自身・輪を見つける", () => {
+    const base = OPS[0];
+    const a = defineOp({ ...base, id: "t.a", uses: ["t.b@1"] });
+    const b = defineOp({ ...base, id: "t.b", uses: ["t.a@1"] });
+    const self = defineOp({ ...base, id: "t.self", uses: ["t.self@1"] });
+    const odd = defineOp({ ...base, id: "t.odd", needs: ["snowDepth"], uses: ["t.none@1"] });
+    expect(cycleOf([a, b])).toEqual(["t.a@1", "t.b@1", "t.a@1"]);
+    expect(cycleOf([self])).toEqual(["t.self@1", "t.self@1"]);
+    expect(unknownDeps([odd])).toEqual(["t.odd@1 → m:snowDepth", "t.odd@1 → t.none@1"]);
+    expect(wpeEdges([odd]).map((e) => e.kind)).toEqual(["material", "op"]);
+    // 入力を書き換える演算は、凍らせた系列で走らせると投げる
+    const bad = defineOp({ ...base, id: "t.bad", compute: (_p, _q, s) => ((s.points as unknown as unknown[]).push(1), {}) });
+    expect(() => run(bad, deepFreeze(sample(bad)))).toThrow();
+  });
+
+  it("入力の系列も、演算の登録も書き換えない（凍らせて走らせる）", () => {
+    for (const op of OPS) {
+      const s = deepFreeze(sample(op));
+      const frozen = deepFreeze({ ...op, params: structuredClone(op.params) });
+      expect(() => run(frozen, s), opName(op)).not.toThrow();
+    }
+  });
+
+  it("段 2・3 の演算を画面で使わない（A06）", () => {
+    for (const op of OPS.filter((o) => o.stage > 1)) expect(users[opName(op)] ?? [], opName(op)).toEqual([]);
+  });
+
+  it("中身を変えたら版を上げる（指紋が test/wpe/op-versions.json と同じ）", () => {
+    const recorded = JSON.parse(readFileSync(VERSIONS, "utf8")) as Record<string, string>;
+    const prints = opPrints();
+    expect(prints.map((p) => p.name).sort()).toEqual(OPS.map(opName).sort());
+    for (const p of prints) expect(p.print, `${p.name}：中身が記録と違う。結果が変わるなら版を上げる。書き方だけなら npm run wpe-map`).toBe(recorded[p.name]);
+  });
+
+  it("材料の名前には言葉がある", () => {
+    for (const [k, v] of Object.entries(MATERIALS)) expect(v, k).toBeTruthy();
+  });
+});

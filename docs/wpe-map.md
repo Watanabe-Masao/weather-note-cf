@@ -1,0 +1,88 @@
+# WPE の依存の図
+
+`shared/wpe/map.ts` が、登録した演算（`shared/wpe/registry.ts`）の `needs`・`uses` から作る図（`npm run wpe-map`）。手で直さない。使っている所は、`src` の import を構文木で読んで作る。
+演算を足す・変えると、試験（`test/wpe/wpe-map.test.ts`）がこの文書との違いを知らせる。線があることは、コードがそう書いてあるという意味だけ（実行時の記録は持たない：A07）。
+
+```mermaid
+flowchart LR
+  subgraph 材料
+    m_max["最高気温（日別）<br><code>max</code>"]
+    m_min["最低気温（日別）<br><code>min</code>"]
+    m_temp["平均気温（日別）<br><code>temp</code>"]
+    m_hourly["時別の値（ある時刻の、何日分か。どの欄でも）<br><code>hourly</code>"]
+  end
+  subgraph 段1
+    standing_stats_1["範囲の統計値<br><code>standing.stats@1</code> 1d<br><small>数：minN</small>"]
+    standing_rank_1["範囲の中の順位<br><code>standing.rank@1</code> 1d"]
+    hour_mean_1["時刻ごとの平均（何日分か）<br><code>hour.mean@1</code> 1h<br><small>数：expected</small>"]
+    hour_median_1["時刻ごとの中央値（何日分か）<br><code>hour.median@1</code> 1h<br><small>数：expected</small>"]
+  end
+  subgraph 使っている所
+    f_src_hourAverage_ts["<code>src/hourAverage.ts</code>"]
+    f_src_ui_TempStanding_tsx["<code>src/ui/TempStanding.tsx</code>"]
+  end
+  m_max --> standing_stats_1
+  m_min --> standing_stats_1
+  m_temp --> standing_stats_1
+  m_max --> standing_rank_1
+  m_min --> standing_rank_1
+  m_temp --> standing_rank_1
+  m_hourly --> hour_mean_1
+  m_hourly --> hour_median_1
+  hour_mean_1 -.-> f_src_hourAverage_ts
+  hour_median_1 -.-> f_src_hourAverage_ts
+  standing_stats_1 -.-> f_src_ui_TempStanding_tsx
+```
+
+## 演算の一覧
+
+| 演算 | 何を出すか | 段 | 細かさ | 材料 | 使う演算 | 使っている所 |
+|---|---|---|---|---|---|---|
+| `standing.stats@1` | 範囲の統計値 | 1 | 1d | `max`・`min`・`temp` | — | `src/ui/TempStanding.tsx` |
+| `standing.rank@1` | 範囲の中の順位 | 1 | 1d | `max`・`min`・`temp` | — | （まだ無い） |
+| `hour.mean@1` | 時刻ごとの平均（何日分か） | 1 | 1h | `hourly` | — | `src/hourAverage.ts` |
+| `hour.median@1` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hourly` | — | `src/hourAverage.ts` |
+
+## 境目（V15-1-04）
+
+- **演算は画面と Worker で同じコード**：`shared/wpe` は `shared` の外を import せず、どちらかにしか無い物（端末の保存・画面・Worker の束縛）を使わない（`test/wpe/boundary.test.ts`）。Worker の型の確かめ（`tsconfig.worker.json`）にも `shared` が入っている。
+- **受け渡しは JSON**：系列と結果は JSON で往復でき、名前で走らせる入口 `runNamed`（`shared/wpe/registry.ts`）は、JSON を通した系列でも同じ答えを出す（同じ fixture で確かめる）。
+- **D1 の表**は `docs/data-map.md`（4章）が正本。演算は D1 を読まない（読むのは呼ぶ側）。
+- **端末に置く物**（下の表、構文木で `src`・`shared` を読んで作る）。演算はどれも端末に置かない。
+
+| 置き場所 | キー・入れ物 | ファイル |
+|---|---|---|
+| IndexedDB | `days` | `src/data/db.ts` |
+| IndexedDB | `hours` | `src/data/db.ts` |
+| IndexedDB | `meta` | `src/data/db.ts` |
+| IndexedDB | `reports` | `src/beta/reports.ts` |
+| localStorage | `（DELETION_NOTE_KEY）` | `src/account/AccountSection.tsx` |
+| localStorage | `（keyOf(s.userId)）` | `src/beta/sync.ts` |
+| localStorage | `（keyOf(userId)）` | `src/beta/sync.ts` |
+| localStorage | `weather-note-account` | `src/account/account.ts` |
+| localStorage | `weather-note-sky-beta` | `src/ui/SunSheet.tsx` |
+| localStorage | `weather-note-theme` | `src/design/theme.ts` |
+| localStorage | `weather-note:admin-tab` | `src/account/AdminPage.tsx` |
+| localStorage | `weather-note:chart-hidden` | `src/ui/Chart.tsx` |
+| localStorage | `weather-note:chart-look` | `src/ui/Chart.tsx` |
+| localStorage | `weather-note:feel` | `src/feelSettings.ts` |
+| localStorage | `weather-note:hour-average` | `src/ui/HourCompare.tsx` |
+| localStorage | `weather-note:light-trend` | `src/ui/LightTrend.tsx` |
+| localStorage | `weather-note:startup` | `src/startupTiming.ts` |
+| localStorage | `weather-note:summary-ai` | `src/data/summaryAi.ts` |
+| localStorage | `weather-note:summary-beta-open` | `src/ui/CompareSummary.tsx` |
+| localStorage | `weather-note:summary-collapsed` | `src/ui/CompareSummary.tsx` |
+| localStorage | `weather-note:view` | `src/state.ts` |
+| localStorage | `wn-deletion-note` | `src/beta/useSync.ts` |
+| localStorage | `wn-event-seen` | `src/ui/Brand.tsx` |
+| localStorage | `wn.hourBands` | `src/ui/HourCompare.tsx` |
+| localStorage | `wn.sunHere` | `src/ui/useHere.ts` |
+| sessionStorage | `weather-note:view-days` | `src/state.ts` |
+
+## 試験が落とすもの
+
+- 登録に無い演算を `uses` に書く・知らない材料を `needs` に書く（材料の名前は `shared/wpe/map.ts` の `MATERIALS`）
+- 循環（自分自身を使うのも含む）
+- 入力の系列や、演算の登録そのものを書き換える演算
+- 段 2・3（予定の型、A06）の演算を `src` で使う
+- 中身（`defineOp({...})` の文字）を変えたのに版が同じ：`test/wpe/op-versions.json` の指紋と違うと落ちる。結果が変わる直しなら版を上げる。結果が変わらない直し（書き方だけ）なら `npm run wpe-map` で記録し直し、PR にそう書く
