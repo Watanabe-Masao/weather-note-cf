@@ -2,7 +2,7 @@
 // ページは作り物（気象庁のページの形に合わせた表。1・2・3・15・29・30日の値は、11/30 に実物のページで見た高知の11月の値）。
 // 実物の HTML はこの環境から取れないので、読めなかったときに「入れない・理由を残す」ことを確かめておく。
 import { describe, expect, it } from "vitest";
-import { normalOver, normalsUrl, parseNormalsPage, type DayNormal } from "../shared/normals";
+import { normalsUrl, parseNormalsPage } from "../shared/normals";
 import { collectNormals, normalsKey, normalsOf } from "../worker/src/normals";
 import type { Bucket } from "../worker/src/r2Archive";
 import type { Station } from "../shared/types";
@@ -55,18 +55,6 @@ describe("平年値のページを読む", () => {
   });
   it("ページの場所", () => {
     expect(normalsUrl(KOCHI, 11)).toBe("https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_d.php?prec_no=74&block_no=47893&year=&month=11&day=&view=");
-  });
-});
-
-describe("日々の平年：気温は平均、雨・日照は合計。1日でも無ければ言わない", () => {
-  const m = new Map<string, DayNormal>(parseNormalsPage(page(11), 11).days.map((d) => [d.md, d]));
-  it("同じ日々どうしで比べる（途中の月でも）", () => {
-    const o = normalOver(m, ["2026-11-01", "2026-11-02", "2026-11-03"]);
-    expect(o).toEqual({ temp: 16.57, max: 21.93, min: 12.07, rain: 13.6, sun: 17.4, n: 3 });
-  });
-  it("平年値の無い日が混ざれば null", () => {
-    expect(normalOver(m, ["2026-11-30", "2026-12-01"])).toMatchObject({ temp: null, rain: null, n: 1 });
-    expect(normalOver(m, [])).toMatchObject({ temp: null, rain: null, n: 0 });
   });
 });
 

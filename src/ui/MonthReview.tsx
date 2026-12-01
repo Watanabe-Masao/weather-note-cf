@@ -209,7 +209,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   if (a.sun != null && b.sun != null && b.sun > 0) lean.push(a.sun / b.sun > 1.1 ? "日差しは多め" : a.sun / b.sun < 0.9 ? "日差しは少なめ" : "日差しは同じくらい");
   // AI のふりかえりの試作に渡す数字（文は渡さない、shared/reviewText.ts）。記録が1日も無ければ渡さない。
   const dayOf = (label: string) => standouts.find((s) => s.label === label)?.p ?? null;
-  const val = (v: number | null, prev: number | null, normal?: number | null) => (v == null ? undefined : { v, prev, normal: normal ?? null });
+  const val = (v: number | null, prev: number | null, recent?: number | null) => (v == null ? undefined : { v, prev, recent: recent ?? null });
   const reviewWire: ReviewWire | null =
     a.temp == null || !sel.length
       ? null
@@ -217,11 +217,11 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           month,
           days: a.rows.filter(Boolean).length,
           upTo: sel[sel.length - 1],
-          temp: val(a.temp, b.temp),
+          temp: val(a.temp, b.temp, rc?.temp?.v),
           max: val(a.max, b.max),
           min: val(a.min, b.min),
-          rain: a.rain == null ? undefined : { v: a.rain, prev: b.rain, normal: null, days: a.rainDays, prevDays: b.rainDays },
-          sun: val(a.sun, b.sun),
+          rain: a.rain == null ? undefined : { v: a.rain, prev: b.rain, recent: rc?.rain?.v ?? null, days: a.rainDays, prevDays: b.rainDays },
+          sun: val(a.sun, b.sun, rc?.sun?.v),
           hot25: a.hot25,
           hot30: a.hot30,
           frost: a.frost,

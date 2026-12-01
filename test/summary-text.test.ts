@@ -195,15 +195,15 @@ describe("言い回し：見比べと見張り", () => {
 
 // 月のふりかえりの見比べ（管理者の試作、11/30）：数字から事実の文を作り、候補のモデルに書かせて検査する。使った量は同じ記録に。
 describe("月のふりかえりの見比べ（reviewCompare）", () => {
-  const REVIEW = { month: "2026-11", days: 29, upTo: "2026-11-29", temp: { v: 14.0, prev: 14.2, normal: 13.5 }, max: { v: 19.3 }, min: { v: 9.5 }, rain: { v: 67, prev: 49, normal: 120.4, days: 7, prevDays: 4 }, sun: { v: 179, prev: 194 } };
+  const REVIEW = { month: "2026-11", days: 29, upTo: "2026-11-29", temp: { v: 14.0, prev: 14.2, recent: 13.5 }, max: { v: 19.3 }, min: { v: 9.5 }, rain: { v: 67, prev: 49, recent: 120.4, days: 7, prevDays: 4 }, sun: { v: 179, prev: 194 } };
   const say = (text: string): Ai => ({ run: async () => ({ response: text, usage: { prompt_tokens: 300, completion_tokens: 80 } }) });
   it("検査を通った文・通らない文が、理由つきで返る。事実の文も返す。使った量を記録する", async () => {
     const db = d1();
-    const ok = await reviewCompare(db, say("11月は雨が67mmで、前年同曜日より18mm多くなりました。平均気温は14.0℃で、平年より0.5℃高めです。"), REVIEW, NOW);
-    expect(ok.facts[1]).toBe("平均気温は14.0℃。前年同曜日より0.2℃低い。平年より0.5℃高い。");
+    const ok = await reviewCompare(db, say("11月は雨が67mmで、前年同曜日より18mm多くなりました。平均気温は14.0℃で、ここ5年より0.5℃高めです。"), REVIEW, NOW);
+    expect(ok.facts[1]).toBe("平均気温は14.0℃。前年同曜日より0.2℃低い。ここ5年より0.5℃高い。");
     expect(ok.results).toHaveLength(Object.keys(SUMMARY_CANDIDATES).length);
     expect(ok.results.every((r) => r.failed.length === 0 && r.neurons > 0)).toBe(true);
-    const bad = await reviewCompare(db, say("雨は70mmで、平年より53mm多くなりました。傘が要る月でした。"), REVIEW, NOW);
+    const bad = await reviewCompare(db, say("雨は70mmで、ここ5年より53mm多くなりました。傘が要る月でした。"), REVIEW, NOW);
     expect(bad.results[0].failed).toEqual(["numbers", "versus", "advice"]);
     const log = await db.prepare("SELECT reason, passed FROM summary_ai_log ORDER BY rowid").all<{ reason: string; passed: number }>();
     expect(log.results[0]).toEqual({ reason: "review", passed: 1 });
