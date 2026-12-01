@@ -1,6 +1,6 @@
 // 値が無いときの理由と観測の方法の区間（shared/availability.ts、2026-11-25）。
 import { describe, expect, it } from "vitest";
-import { comparable, methodOf, whyMissing } from "../shared/availability";
+import { comparable, isInsufficient, methodOf, whyMissing } from "../shared/availability";
 import { hourlyExtreme } from "../src/chartMetrics";
 import type { WeatherRow } from "../shared/types";
 
@@ -43,5 +43,15 @@ describe("観測の方法の区間（視程・天気）", () => {
     const hours = (date: string, ns: number[]) => ns.map((n) => ({ ...row(date), n, visibility: n === 9 ? 4 : 20 }));
     expect(hourlyExtreme(hours("2019-11-08", [3, 6, 9, 12, 15, 18, 21, 24]), "visibility", "min")).toBe(4);
     expect(hourlyExtreme(hours("2025-11-08", [3, 6, 9, 12, 15, 18, 21, 24]), "visibility", "min")).toBeNull();
+  });
+});
+
+describe("資料不足（DS-10、12/1 Q10）", () => {
+  it("気象庁の表の「]」（insufficient）だけを資料不足とする。一部だけ・正常・印なしは違う", () => {
+    expect(isInsufficient({ quality: { max: "insufficient" } }, "max")).toBe(true);
+    expect(isInsufficient({ quality: { max: "insufficient" } }, "min")).toBe(false);
+    expect(isInsufficient({ quality: { max: "partial" } }, "max")).toBe(false);
+    expect(isInsufficient({ quality: {} }, "max")).toBe(false);
+    expect(isInsufficient(null, "max")).toBe(false);
   });
 });
