@@ -22,8 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -37,7 +37,7 @@ jobs:
       - run: npx --yes tsx@4.19.2 research/typhoon/ty01.ts --station "${{ inputs.station }}" --bst "$(ls research/typhoon/out/bst/*.txt | head -1)" --from "${{ inputs.from }}" --to "${{ inputs.to }}" --out research/typhoon/out
       - run: cat research/typhoon/out/ty01-report.md >> "$GITHUB_STEP_SUMMARY"
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: typhoon-${{ inputs.station }}-${{ inputs.from }}-${{ inputs.to }}
           path: |
