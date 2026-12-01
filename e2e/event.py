@@ -163,6 +163,9 @@ with sync_playwright() as p:
             pg.evaluate(swipe, [80, W - 80]); fwd = pg.evaluate(settle)
             check("満月の物語（絵本の形）：横に払っても一つ戻る・進む（右から左で前、左から右で次、端から始めた払いは受けない）",
                   back < top1 - 100 and abs(edge - back) < 3 and abs(fwd - top1) < 4, (top1, back, edge, fwd))
+            # 今夜の情報の見出し（「12/23 の夜のコールドムーン」）：満月の名前は1語で、途中で折り返さない（12/1 実機で「ン」だけ次の行に出た）。
+            nm = pg.evaluate("(() => { const e = document.querySelector('.moon-story .ms-info h3 .ms-name'); return e ? [e.textContent, e.getClientRects().length, e.getBoundingClientRect().right <= innerWidth] : null })()")
+            check("満月の物語：今夜の情報の見出しで、満月の名前を途中で折り返さない（はみ出さない）", nm is not None and nm[1] == 1 and nm[2], nm)
             pg.evaluate("document.querySelector('.moon-story').scrollTo(0, 1e6)"); pg.wait_for_selector(".moon-story .ms-end .btn")
             end = pg.locator(".moon-story .ms-end .btn", has_text="閉じる").count()
             pg.locator(".moon-story .ms-close .icon-btn").click(); pg.wait_for_selector(".moon-story", state="detached")

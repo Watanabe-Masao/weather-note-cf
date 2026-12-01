@@ -1569,7 +1569,13 @@ export function MoonStory({
           食い違っていた）。瞬間の日時は下のカードに。 */}
       {Number(eventNight(event).slice(5, 7))}月{Number(eventNight(event).slice(8))}日の夜
     </small>
-    <h3 className="ms-rise">{when}{title}</h3>
+    {/* 満月の名前は1語として折り返さない（12/1 実機：「12/23 の夜のコールドムー／ン」と「ン」だけ次の行に出た）。
+        入りきらないときは「の夜の」の後で折る。 */}
+    <h3 className="ms-rise">
+      {when}
+      <wbr />
+      <span className="ms-name">{title}</span>
+    </h3>
     {/* 紙を重ねる見せ方（11/21 渡辺さん「おすすめで」）：外の .ms-sheet が奥へ沈み、内の .ms-sheet-in が傾いて滑り込む。 */}
     <div className="ms-sheet">
       <div className="ms-sheet-in ms-card">
