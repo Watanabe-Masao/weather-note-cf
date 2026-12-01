@@ -1561,6 +1561,11 @@ with sync_playwright() as p:
         # 1か月は「季節の流れを含みます」、日付順の棒に平年の線。範囲の中の標準偏差の行は無い。
         nrow = pg.locator(".dg-stand-normal-row").first.inner_text() if pg.locator(".dg-stand-normal-row").count() else ""
         no_z = "標準偏差" not in pg.locator(".dg-stand").first.inner_text()
+        why = ""
+        if pg.locator(".dg-stand-normal-note .info-btn").count():
+            pg.locator(".dg-stand-normal-note .info-btn").click(); calm(300)
+            why = pg.locator(".dg-stand-normal-note .info-more").inner_text()
+            pg.locator(".dg-stand-normal-note .info-btn").click(); calm(300)
         pg.locator(".dg-stand .chip", has_text="1か月").click(); calm(300)
         pg.locator(".dg-stand .chip", has_text="日付順").click(); calm(300)
         n30 = pg.evaluate("""() => ({ say: document.querySelector('.dg-stand-say')?.textContent ?? '', line: document.querySelectorAll('.dg-stand-normal').length,
@@ -1569,9 +1574,9 @@ with sync_playwright() as p:
         pg.locator(".dg-stand .chip", has_text="高い順").click(); calm(300)
         pg.locator(".dg-stand .chip", has_text="1週間").click(); calm(300)
         check("SD1v 平年との比べ：今日は平年より +0.0℃ →「ふつう」（時季の散らばりの境目と ⓘ）、1か月は季節の流れを含むと添え、日付順に平年の線。標準偏差の行は無い",
-              "平年より" in nrow and "「ふつう」" in nrow and "平年 20.0℃" in nrow and "この時季は" in nrow and no_z
+              "平年より" in nrow and "「ふつう」" in nrow and "平年 20.0℃" in nrow and "この時季は" in nrow and no_z and "「高め」の側に出やすいわけ" in why and "1991〜2020年" in why
               and "1か月は季節の流れを含みます" in n30["say"] and n30["line"] == 1 and "平年 20.0℃ より" in n30["pick"],
-              (nrow, no_z, n30))
+              (nrow, no_z, why, n30))
         check("SD1s 気温の立ち位置は「統計」の面（概要には無い）：直近の日の棒・平均の線・統計値。棒に触ると、その日が下の欄に出る（#646、12/1）", no_stand_in_glance and st0["bars"] >= 2 and st0["mean"] == 1 and st0["stats"] >= 4 and st_ok, str(st0))
         pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="概要").click(); calm()
         text_open()
