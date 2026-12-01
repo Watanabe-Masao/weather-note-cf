@@ -4,13 +4,12 @@
 // 実行時の記録（trace）は持たない（A07）。図は「コードがそう書いてある」だけで、効くことが確かめられたという意味ではない。
 import { type Op, opName } from "./op";
 import { OPS } from "./registry";
+import { VARS } from "./vars";
 
-/** 材料（演算が受け取る系列）の名前と言葉。ここに無い名前を needs に書くと試験が落とす。 */
+/** 材料（演算が受け取る系列）の名前と言葉：変数の登録（shared/wpe/vars.ts）から。"hour.*" は時別のどれでも。ここに無い名前を needs に書くと試験が落とす。 */
 export const MATERIALS: Record<string, string> = {
-  max: "最高気温（日別）",
-  min: "最低気温（日別）",
-  temp: "平均気温（日別）",
-  hourly: "時別の値（ある時刻の、何日分か。どの欄でも）",
+  ...Object.fromEntries(VARS.map((v) => [v.id, `${v.label}（${v.kind}、${v.unit}）`])),
+  "hour.*": "時別の値（ある時刻の、何日分か。受け付ける時間の意味は演算ごと）",
 };
 
 export interface WpeEdge {

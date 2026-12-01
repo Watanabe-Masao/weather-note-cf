@@ -2,6 +2,7 @@
 // 品質（資料不足など）と出どころはそのまま持つ。外すかどうかは演算の側（op.ts の usable）が決める。
 import type { WeatherRow } from "../types";
 import type { Series, Val } from "./types";
+import { varOf } from "./vars";
 
 export function valOf(row: WeatherRow | null | undefined, key: string, unit: string): Val {
   const raw = row?.[key];
@@ -10,7 +11,10 @@ export function valOf(row: WeatherRow | null | undefined, key: string, unit: str
   return { v, unit, q: row.quality?.[key] ?? "normal", src: row.provider ?? "" };
 }
 
-/** 日々（古い順）の1つの欄の系列。 */
-export function seriesOfDays(key: string, unit: string, dates: readonly string[], rowOf: (d: string) => WeatherRow | null | undefined): Series {
-  return { key, unit, grain: "1d", points: dates.map((t) => ({ t, val: valOf(rowOf(t), key, unit) })) };
+/** 日々（古い順）の1つの欄の系列。varId は登録の id（"day.max"）、欄の名前はその後ろ。登録に無ければ投げる（呼ぶ側の誤り）。 */
+export function seriesOfDays(varId: string, dates: readonly string[], rowOf: (d: string) => WeatherRow | null | undefined): Series {
+  const def = varOf(varId);
+  if (!def || def.grain !== "1d") throw new Error(`日の変数ではない：${varId}`);
+  const key = varId.slice(4);
+  return { var: varId, key, unit: def.unit, grain: "1d", points: dates.map((t) => ({ t, val: valOf(rowOf(t), key, def.unit) })) };
 }

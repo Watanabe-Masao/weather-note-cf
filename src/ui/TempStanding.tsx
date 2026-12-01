@@ -86,7 +86,7 @@ export function TempStanding({
   const insDays = placed.filter((x) => x.ins);
   const values = inRange.map((x) => x.v);
   // 統計値は WPE の演算（shared/wpe/ops/standing.ts、Phase 1 の最初の使い道）：資料不足・値の無い日は演算の前に共通で外す。
-  const statsRun = run(standingStats, seriesOfDays(tk, "℃", dates, rowOf));
+  const statsRun = run(standingStats, seriesOfDays(`day.${tk}`, dates, rowOf));
   const stats = "finding" in statsRun ? (statsRun.finding.claim as unknown as Stats) : null;
   // 範囲の外に置く予報の日：先の日を見ているときはその日、今日を見ているときは明日。平均は予報が無いので置かない（DS-11）。
   const ahead = tk === "temp" ? null : date > today ? date : date === today ? addDays(today, 1) : null;

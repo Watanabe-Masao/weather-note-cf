@@ -87,6 +87,8 @@ export interface HourPoint {
   forecast: boolean;
   /** For a value made from several days (手前の平均・中央値): how many days had a value at this hour. */
   n?: number;
+  /** その値は下の端（「以上」）：打ち切りのある値（視程の 20km）から作った中央値が確定しないとき（WPE ER-03）。 */
+  atLeast?: boolean;
 }
 
 /** Twenty-four points for one day; missing hours are null (the line breaks, never interpolated). */

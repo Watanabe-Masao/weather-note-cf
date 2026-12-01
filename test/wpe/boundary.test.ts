@@ -17,7 +17,7 @@ const FIXTURES: Record<string, Val[]> = {
   打ち切り: [v(20, "normal", "atLeast"), v(20, "normal", "atLeast"), v(8), v(11)],
   足りない: [v(12.3), { none: "absent" }, { none: "absent" }, { none: "absent" }],
 };
-const seriesOf = (grain: Series["grain"], vals: Val[]): Series => ({ key: "temp", unit: "℃", grain, points: vals.map((val, i) => ({ t: grain === "1d" ? `2026-11-${String(10 + i)}` : String(i), val })) });
+const seriesOf = (grain: Series["grain"], vals: Val[]): Series => ({ var: grain === "1d" ? "day.temp" : "hour.temp", key: "temp", unit: "℃", grain, points: vals.map((val, i) => ({ t: grain === "1d" ? `2026-11-${String(10 + i)}` : String(i), val })) });
 const json = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 describe("画面と Worker の境目（V15-1-04）", () => {
