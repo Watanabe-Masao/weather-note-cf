@@ -1033,6 +1033,15 @@ with sync_playwright() as p:
         check("HC2 太陽の高さは別の帯（太陽）", hc["strip"])
         # 0・3・21・24時 are night all year in Kochi: no sun there; a moon never by day (12時).
         check("HC3 夜に太陽を描かない・昼に月を描かない", all(hc["sky"][i] != "sun" for i in (0, 1, 7, 8)) and hc["sky"][4] != "moon", str(hc["sky"]))
+        # 天気の印が無い時刻は「—」でなく、値が無いときの印（12/2 渡辺さん、11/25 の決まり）。
+        nv = pg.evaluate("""() => ({ dash: [...document.querySelectorAll('.band-wx-cell')].filter(c => c.textContent.trim() === '—').length,
+          marks: [...document.querySelectorAll('.band-wx-cell .no-value')].map(e => e.dataset.why) })""")
+        if os.environ.get("WN_WXSHOT"):
+            pg.locator('.date-nav button[aria-label$="1日前へ"]').first.click(); calm(); calm()
+            print("WXMARKS", pg.evaluate("[...document.querySelectorAll('.band-wx-cell')].map(c => c.querySelector('.no-value')?.dataset.why || (c.querySelector('svg') ? 'icon' : c.textContent.trim()))"))
+            pg.locator(".hour-chart-wrap").first.screenshot(path=os.environ["WN_WXSHOT"])
+            pg.locator('.date-nav button[aria-label$="1日後へ"]').first.click(); calm()
+        check("HC3b 天気の印が無い時刻は「—」でなく理由の印（まだ・欠測）", nv["dash"] == 0 and all(w in ("pending", "absent") for w in nv["marks"]), str(nv))
         # #173: the strip says 空は模式 at its right end, clear of 南中 and inside the plot; the sun line has its dark edge.
         sm = pg.evaluate("""() => { const m = document.querySelector('.day-sun-model'), n = document.querySelector('.day-sun-label:not(.day-sun-model)');
           const a = m && m.getBoundingClientRect(), b = n && n.getBoundingClientRect(), svg = m && m.ownerSVGElement.getBoundingClientRect();
