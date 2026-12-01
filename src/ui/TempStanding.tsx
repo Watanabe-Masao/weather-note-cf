@@ -17,7 +17,10 @@ import type { WeatherStore } from "../data/store";
 import { num } from "../design/format";
 import { Chip, InfoNote } from "./kit";
 import { NormalWhy } from "./NormalWhy";
-import { NORMAL_STEPS, normalWord, placeWord, r1, ranksOf, spreadAt, statsOf, type StandDay } from "./tempStanding";
+import { run } from "../../shared/wpe/op";
+import { standingStats } from "../../shared/wpe/ops/standing";
+import { seriesOfDays } from "../../shared/wpe/series";
+import { NORMAL_STEPS, normalWord, placeWord, r1, ranksOf, spreadAt, type StandDay, type Stats } from "./tempStanding";
 
 type TempKey = "max" | "min" | "temp";
 const NAME: Record<TempKey, string> = { max: "最高", min: "最低", temp: "平均" };
@@ -82,7 +85,9 @@ export function TempStanding({
   const inRange = placed.filter((x) => !x.ins);
   const insDays = placed.filter((x) => x.ins);
   const values = inRange.map((x) => x.v);
-  const stats = statsOf(values);
+  // 統計値は WPE の演算（shared/wpe/ops/standing.ts、Phase 1 の最初の使い道）：資料不足・値の無い日は演算の前に共通で外す。
+  const statsRun = run(standingStats, seriesOfDays(tk, "℃", dates, rowOf));
+  const stats = "finding" in statsRun ? (statsRun.finding.claim as unknown as Stats) : null;
   // 範囲の外に置く予報の日：先の日を見ているときはその日、今日を見ているときは明日。平均は予報が無いので置かない（DS-11）。
   const ahead = tk === "temp" ? null : date > today ? date : date === today ? addDays(today, 1) : null;
   const aheadV = ahead ? valueOf(ahead) : null;
