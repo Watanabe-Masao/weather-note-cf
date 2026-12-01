@@ -35,6 +35,14 @@ export const INSUFFICIENT = {
 };
 export const isInsufficient = (row: Pick<WeatherRow, "quality"> | null | undefined, field: string): boolean => row?.quality?.[field] === "insufficient";
 
+/** 計算・まとめの文に渡す形：資料不足の欄を null にした写し（品質の印は残す）。資料不足が無ければ同じ行を返す。 */
+export function withoutInsufficient<R extends WeatherRow | null>(row: R): R {
+  if (!row) return row;
+  const ins = Object.entries(row.quality ?? {}).filter(([, q]) => q === "insufficient").map(([k]) => k);
+  if (!ins.length) return row;
+  return { ...row, ...Object.fromEntries(ins.map((k) => [k, null])) };
+}
+
 /** 比べられない差の名前と説明（空気の内訳の斜線と同じ考え）。 */
 export const INCOMPARABLE = { label: "比べられない", note: "観測の方法が違う日どうしは比べません" };
 

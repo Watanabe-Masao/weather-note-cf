@@ -2288,6 +2288,11 @@ with sync_playwright() as p:
         check("DS7 カレンダーからも長押しで要約（カレンダーの上に重なる）", pg.locator(".day-summary-sheet").count() == 1 and pg.locator(".msheet.calendar").count() == 1)
         pg.click(".day-summary-sheet .icon-btn.close"); calm()
         check("DS8 要約を閉じてもカレンダーはそのまま", pg.locator(".msheet.calendar").count() == 1 and pg.locator(".day-summary-sheet").count() == 0)
+        # 資料不足（作った値：11/6 の最高）：カレンダーのマスに値と「]」、月の下に印の説明（DS-10、ui-9）。
+        ins_cell = pg.evaluate("""() => { const b = [...document.querySelectorAll('.calendar-grid .cal-day')].find(x => x.querySelector('.cal-n')?.textContent === '6' && !x.disabled);
+          return b ? { mark: b.querySelectorAll('.cal-ins').length, label: b.getAttribute('aria-label') || '' } : null }""")
+        cal_note = pg.locator(".msheet.calendar .cal-note").inner_text() if pg.locator(".msheet.calendar .cal-note").count() else ""
+        check("DS8b カレンダー：資料不足の日は値に「]」を添え、読み上げにも資料不足、月の下に印の説明", ins_cell and ins_cell["mark"] == 1 and "資料不足" in ins_cell["label"] and "「]」は資料不足" in cal_note, (ins_cell, cal_note))
         # The table is not left held as moving by a release that landed on the sheet (Strip).
         check("DS9 長押しの後も表は動いていない扱いにならない", not pg.locator(".side-compare select.mode").is_disabled())
         pg.click(".msheet.calendar .icon-btn.close"); calm()
