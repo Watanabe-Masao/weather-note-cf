@@ -31,6 +31,7 @@ import { dayText } from "../sourceTag";
 import type { MetricId } from "../metrics";
 import { Badge, Button, Chip, confidenceOfRow, Glyph, type Kind } from "./kit";
 import { useRadarText } from "./rainNow/RainNowCard";
+import { TempStanding } from "./TempStanding";
 import { TyphoonTag } from "./TyphoonTag";
 import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
 import { hoursWeather } from "../../shared/dayWeather";
@@ -433,6 +434,8 @@ function Graph({
       </div>
       {/* 日の値の棒は、比べる日を変えても同じ（中身が同じなのに変わったように見えないよう、なぞる面の外に、12/1 渡辺さん）。 */}
       <DayBars item={item} tk={tk} store={store} station={station} date={date} today={today} rowOf={rowOf} airOf={airOf} nameOf={nameOf} color={color} />
+      {/* 気温の立ち位置：直近1週間・1か月・3か月の中でどこか（#646、12/1 渡辺さん）。 */}
+      {item === "temp" && <TempStanding store={store} station={station} date={date} today={today} tk={tk} color={tk === "min" ? DATA.cold : DATA.hot} rowOf={rowOf} />}
     </div>
   );
 }

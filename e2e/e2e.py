@@ -1521,6 +1521,22 @@ with sync_playwright() as p:
         settle(lambda: pg.locator(".dg-lead-btn").count() == 1, 10)
         glance = pg.locator(".day-detail .dg-tile").count() >= 5 and pg.locator(".day-detail .dg-graph").count() == 1 and pg.locator(".side-target .cell-value").count() == 0
         check("SD1d 1日のまとめはひと目（絵）：表は日付だけ（値の行なし）、気温の比べ・項目の絵。いちばん上を押すと文字のまとめ（12/1）", glance)
+        # 気温の立ち位置（#646）：直近の日を棒で並べ、平均・中央値の線。棒に触るとその日が下の欄に出る。日付順に並べ替えられる。
+        settle(lambda: pg.locator(".dg-stand .dg-stand-bar").count() >= 2, 10)
+        st0 = pg.evaluate("""() => ({ bars: document.querySelectorAll('.dg-stand .dg-stand-bar').length, mean: document.querySelectorAll('.dg-stand-mean').length,
+          stats: document.querySelectorAll('.dg-stand-stats > div').length, pick: document.querySelector('.dg-stand-pick b')?.textContent ?? '' })""")
+        fig = pg.locator(".dg-stand-fig").first
+        st_ok = False
+        if fig.count():
+            fig.scroll_into_view_if_needed(); bb = fig.bounding_box()
+            pg.mouse.click(bb["x"] + bb["width"] * 0.06, bb["y"] + bb["height"] * 0.6); calm(300)
+            p1 = pg.locator(".dg-stand-pick b").first.text_content()
+            pg.locator(".dg-stand .chip", has_text="日付順").click(); calm(300)
+            st_ok = p1 != st0["pick"] or st0["bars"] <= 2
+            if os.environ.get("WN_D1"):
+                pg.locator(".dg-graph").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-stand.png"))
+            pg.locator(".dg-stand .chip", has_text="高い順").click(); calm(300)
+        check("SD1s 気温の立ち位置：直近の日の棒・平均の線・統計値。棒に触ると、その日が下の欄に出る（#646）", st0["bars"] >= 2 and st0["mean"] == 1 and st0["stats"] >= 4 and st_ok, str(st0))
         text_open()
         settle(lambda: pg.locator(".dd-hero .dd-kind").count() == 1 and pg.locator(".dd-sum-row").count() == 6, 10)
         if shots: pg.locator(".day-detail").screenshot(path=f"{shots}-day-summary.png")
