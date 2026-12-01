@@ -1,8 +1,7 @@
 // 平年値（2026-11-30）：気象庁の「平年値（日ごとの値）」（過去の気象データ検索、統計期間 1991〜2020年）を地点ごとに読む。
 //
-// 月・年の概要は「前年と比べて」だけだった。平年と比べると、今年が変わっているのか、去年が変わっていたのかが分かる（渡辺さん 11/30）。
-// 日ごとの平年値を持つのは、途中の月（11/1〜11/29）や選んだ日だけでも、同じ日々どうしで比べるため：
-//   気温（平均・最高・最低）＝ その日々の平年値の平均、 雨・日照 ＝ その日々の平年値の合計。
+// 使うのは統計の面（気温の立ち位置、DS-11）だけ。月・年の概要は 12/1 から「ここ5年」（shared/recent.ts、DS-12）。
+// 日ごとの平年値を持つのは、その日の平年と比べるため（11/30 は月・年の概要でも、同じ日々の平均・合計で使った）。
 // 読めない物は推測しない：列の見出しが見つからない・日の数が月と合わない ときは problems に書いて、その月は入れない。
 // 「@」（参考値）や「)」「]」の付いた値は、数字だけ読む（平年差に使えない参考値の列＝雲量は読まない）。
 // 出典：気象庁（過去の気象データ検索 平年値）。
@@ -105,41 +104,3 @@ export function parseNormalsPage(html: string, month: number): { period: string 
   }
   return { period, days: [], problems: ["平年値の表が見つからない"] };
 }
-
-export interface NormalOver {
-  temp: number | null;
-  max: number | null;
-  min: number | null;
-  rain: number | null;
-  sun: number | null;
-  /** 平年値のあった日の数（比べた日の数）。 */
-  n: number;
-}
-
-/**
- * 日々（"2026-11-01" …）の平年：気温は日ごとの平年値の平均、雨・日照は合計。
- * 1日でも平年値の無い日があれば、その項目は null（一部だけで「平年」と言わない）。
- */
-export function normalOver(normals: ReadonlyMap<string, DayNormal>, days: readonly string[]): NormalOver {
-  const rows = days.map((d) => normals.get(d.slice(5)) ?? null);
-  const all = (k: keyof Omit<DayNormal, "md">) => {
-    const vs = rows.map((r) => r?.[k] ?? null);
-    return vs.length > 0 && vs.every((v): v is number => v != null) ? (vs as number[]) : null;
-  };
-  const mean = (vs: number[] | null) => (vs ? +(vs.reduce((a, v) => a + v, 0) / vs.length).toFixed(2) : null);
-  const sum = (vs: number[] | null) => (vs ? +vs.reduce((a, v) => a + v, 0).toFixed(1) : null);
-  return { temp: mean(all("temp")), max: mean(all("max")), min: mean(all("min")), rain: sum(all("rain")), sun: sum(all("sun")), n: rows.filter(Boolean).length };
-}
-
-/**
- * 平年と比べた1行（11/30）：上の1文は前年同曜日との比べなので、それだけだと「雨は多め」が、平年よりずっと少ない月でも出る。
- * 境目は前年との比べと同じ。気象庁の階級（平年並）とは別物なので、「平年並」とは書かず「ほぼ同じ」と書く。
- */
-export function normalLean(a: { temp: number | null; rain: number | null; sun: number | null }, n: { temp: number | null; rain: number | null; sun: number | null }, th: { temp: number; rain: (normal: number) => number; sun: number }): string[] {
-  const out: string[] = [];
-  if (a.temp != null && n.temp != null) out.push(Math.abs(a.temp - n.temp) < th.temp ? "気温はほぼ同じ" : a.temp > n.temp ? "気温は高め" : "気温は低め");
-  if (a.rain != null && n.rain != null) out.push(Math.abs(a.rain - n.rain) < th.rain(n.rain) ? "雨は同じくらい" : a.rain > n.rain ? "雨は多め" : "雨は少なめ");
-  if (a.sun != null && n.sun != null && n.sun > 0) out.push(a.sun / n.sun > 1 + th.sun ? "日差しは多め" : a.sun / n.sun < 1 - th.sun ? "日差しは少なめ" : "日差しは同じくらい");
-  return out;
-}
-
