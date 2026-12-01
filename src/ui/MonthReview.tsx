@@ -22,7 +22,7 @@ import { dayTone } from "../../shared/holidays";
 import { BarSample, Chip, GraphReadout, InfoNote, LineSample, type ReadoutRow, SectionHead, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
-import { RECENT_DIGITS, type RecentCompare, recentCompare, type RecentItem, recentLean, RECENT_WEIGHTS, roundTo, yearsBack, yearsWord } from "../../shared/recent";
+import { RECENT_DIGITS, type RecentCompare, recentCompare, type RecentItem, recentLean, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, roundTo, yearsBack, yearsWord } from "../../shared/recent";
 import { MonthOutlook } from "./MonthOutlook";
 import { ReviewTrial } from "./ReviewTrial";
 import type { ReviewWire } from "../../shared/reviewText";
@@ -606,7 +606,7 @@ export function RecentNote({ rc }: { rc: RecentCompare }) {
           <span>
             比べた日：{span}の{rc.days.length}日（終わった日だけ。今日と2/29は入れません）。
           </span>
-          <span>重みは 去年 5・2年前 4・3年前 3・4年前 2・5年前 1。項目ごとに、比べた日が全部そろった年だけを使い、使えた年の重みの和で割ります（3年に満たなければ出しません）。</span>
+          <span>重みは {RECENT_WEIGHTS_TEXT}。1年だけの多い・少ないに引っぱられないよう、近い2年を同じ重さにしています。項目ごとに、比べた日が全部そろった年だけを使い、使えた年の重みの和で割ります（3年に満たなければ出しません）。</span>
           <span>ことばは、使えた年のいちばん低い年〜高い年の幅の中か外かで言います（5年では年ごとの揺れが大きく、決まった ℃ の境目では言いすぎるため）。</span>
           <span className="recent-table" role="table" aria-label="ここ5年の年ごとの値と重み">
             <span role="row" className="recent-row head">
@@ -622,7 +622,7 @@ export function RecentNote({ rc }: { rc: RecentCompare }) {
               <span role="row" key={i} className="recent-row">
                 <span role="cell">{y0 - (i + 1)}</span>
                 <span role="cell">
-                  <span className="recent-w" style={{ ["--w" as string]: `${(w / 5) * 100}%` }} />
+                  <span className="recent-w" style={{ ["--w" as string]: `${(w / Math.max(...RECENT_WEIGHTS)) * 100}%` }} />
                   {w}
                 </span>
                 {items.map((it) => (
@@ -647,7 +647,7 @@ export function RecentNote({ rc }: { rc: RecentCompare }) {
         </span>
       }
     >
-      ここ5年は Weather Note の計算：過去5年の同じ日々を、去年を重くして平均（気温は平均、雨・日照は合計）。気象庁の平年ではありません。
+      ここ5年は Weather Note の計算：去年から5年前までの同じ日々を、近い年を少し重くして平均（気温は平均、雨・日照は合計）。気象庁の平年ではありません。
     </InfoNote>
   );
 }
