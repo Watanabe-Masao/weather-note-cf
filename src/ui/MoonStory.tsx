@@ -763,6 +763,9 @@ export function MoonStory({
       // 動きを減らす設定では、自動で読むとページごとに読む時間とどまる（reducedAutoHold）ので、そのあいだに案内が出て、
       // 画面いっぱいに並ぶ本文・あとがきの字に重なっていた（基準書 4章：操作の表示と字を重ねない）。
       if (autoOn.current) return;
+      // 動きを減らす設定では、手で送るときも出さない（moon-12、12/01 渡辺さん「Aで」）。その設定では字が画面いっぱいに
+      // 並ぶので、どこに出しても字に重なる。送り方は上の帯のボタンとドットで分かる。
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       // 場面の中では、押しても次へ進むので「タップかスワイプで次へ」（11/21 渡辺さん「スワイプ以外にも」→ 押して進むことを伝える）。
       const w = el.querySelector<HTMLElement>(".ms-world");
       const inWorld = !!w && el.scrollTop >= w.offsetTop - 4 && el.scrollTop < w.offsetTop + w.offsetHeight - el.clientHeight;

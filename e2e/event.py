@@ -196,6 +196,23 @@ with sync_playwright() as p:
     check("コールドムーン：雪の森の場面（9コマ・9ページ・穴のある幹・月は一つ）、表紙の絵と閉じた本の型押し、「物語をとばす」はあとがきへ",
           cw["h2"] == "コールドムーン" and cw["cw"] == 1 and cw["bw"] == 0 and cw["trunk"] == 1 and cw["caps"] == 9 and cw["beats"] == 9 and cw["cover"] == 1 and cw["medal"] and cw["moon"] == 1 and after == "物語のあとがき", (cw, after))
     ctx.close()
+    # 下の案内（「タップかスワイプで次へ」）を数える補助（moon-10・moon-12）：0.1 秒ごとに scrollTop を window.__ys に残し、
+    # 案内が出ていた回数と、そのうち案内の四角が見えている字（本文・あとがき。操作の表示は除く）と重なった回数を
+    # window.__hint に数える。止めるときは clearInterval(window.__rec)。
+    HINT_REC = """() => { const s = document.querySelector('.moon-story'); const h = s.querySelector('.ms-swipe-hint'); window.__ys = []; window.__hint = [0, 0];
+        const over = () => { const r = h.getBoundingClientRect(); const tw = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); let t;
+            while ((t = tw.nextNode())) { const el = t.parentElement; if (!t.textContent.trim() || !el || el.closest('.ms-swipe-hint, .ms-topband, .ms-skip, .ms-close, .ms-auto, .ms-dots, button')) continue;
+                const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity < 0.1) continue;
+                const rg = document.createRange(); rg.selectNodeContents(t);
+                for (const q of rg.getClientRects()) if (q.width > 0 && q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom) return true; }
+            return false; };
+        window.__rec = setInterval(() => { window.__ys.push([performance.now(), s.scrollTop]);
+            if (h.classList.contains('on') && +getComputedStyle(h).opacity > 0.3) { window.__hint[0]++; if (over()) window.__hint[1]++; } }, 100) }"""
+    # 手で送って、ページの区切りに止まるまで待ち、さわらずに wait 秒おく（案内は止まって 3.5 秒で出る作り）。
+    def step_and_idle(pg, wait):
+        pg.keyboard.press("ArrowDown")
+        pg.wait_for_function("(() => { const s = document.querySelector('.moon-story'); const p = window.__ys; return p.length > 12 && p.slice(-12).every((v) => Math.abs(v[1] - s.scrollTop) < 0.5) })()", timeout=30000)
+        pg.wait_for_timeout(wait * 1000)
     # 動きを減らす設定で「自動で読む」（moon-9、12/01 渡辺さん「読むには早い」）：文はページごとに一度に並び、運ぶのは短い
     # （0.45 秒）。ページの文の頭に止まったら、ふだんと同じ読む速さの決まりで、そのページを読む時間だけとどまる
     # （MoonStory.tsx の reducedAutoHold。コールドムーン 1P は約 12 秒、2P は約 11 秒）。前は止まって 0.05 秒で次へ進み、
@@ -209,15 +226,7 @@ with sync_playwright() as p:
         return [0, 1, 2].map((i) => Math.round(s.querySelector(`.ms-cap[data-i="${i}"]`).getBoundingClientRect().top - top - band)) }""")
     # あわせて、下の案内（「タップかスワイプで次へ」）が出ていないか・出ていたら見えている字と重なっていないかを数える
     # （moon-10：ページにとどまる間に、止まって数秒で出る案内が本文・あとがきの字に重なっていた）。
-    pg.evaluate("""() => { const s = document.querySelector('.moon-story'); const h = s.querySelector('.ms-swipe-hint'); window.__ys = []; window.__hint = [0, 0];
-        const over = () => { const r = h.getBoundingClientRect(); const tw = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); let t;
-            while ((t = tw.nextNode())) { const el = t.parentElement; if (!t.textContent.trim() || !el || el.closest('.ms-swipe-hint, .ms-topband, .ms-skip, .ms-close, .ms-auto, .ms-dots, button')) continue;
-                const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity < 0.1) continue;
-                const rg = document.createRange(); rg.selectNodeContents(t);
-                for (const q of rg.getClientRects()) if (q.width > 0 && q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom) return true; }
-            return false; };
-        window.__rec = setInterval(() => { window.__ys.push([performance.now(), s.scrollTop]);
-            if (h.classList.contains('on') && +getComputedStyle(h).opacity > 0.3) { window.__hint[0]++; if (over()) window.__hint[1]++; } }, 100) }""")
+    pg.evaluate(HINT_REC)
     pg.locator(".moon-story .ms-auto .btn").click()
     pg.wait_for_function(f"document.querySelector('.moon-story').scrollTop >= {at[2]} - 2", timeout=90000)
     pg.locator(".moon-story .ms-auto .btn").click()
@@ -230,6 +239,29 @@ with sync_playwright() as p:
     # 自動で読むあいだは案内を出さない（moon-10）。1P・2P にそれぞれ 6 秒以上とどまるので、出す作りなら必ず出る（止まって 3.5 秒）。
     check("満月の物語（動きを減らす設定）：自動で読むあいだは下の案内を出さず、案内と本文の字が重ならない",
           hint == [0, 0], {"出ていた回数": hint[0], "字と重なった回数": hint[1]})
+    ctx.close()
+    # 動きを減らす設定で手で送る（moon-12、12/01 渡辺さん「Aで」）：その設定では、手で送るときも案内を出さない（字が画面
+    # いっぱいに並ぶので、どこに出しても字に重なる）。1P〜3P の区切りに止まって、それぞれ 5 秒さわらずにおく。
+    ctx, pg, asked = page(b, "2026-12-23T11:00:00Z", "navy", reduced=True)
+    pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
+    pg.locator(".event-sheet .fm-book-btn").click(); pg.wait_for_selector(".moon-story.ready", timeout=10000)
+    pg.evaluate(HINT_REC); pg.locator(".moon-story").focus()
+    # 表紙 → 本の終わり → 場面の頭 → 1P・2P・3P
+    for k in range(6): step_and_idle(pg, 5 if k >= 3 else 0.5)
+    y = pg.evaluate("document.querySelector('.moon-story').scrollTop")
+    hint = pg.evaluate("() => { clearInterval(window.__rec); return window.__hint }")
+    check("満月の物語（動きを減らす設定）：手で送って止まっても下の案内を出さず、案内と本文の字が重ならない",
+          hint == [0, 0] and y > 0, {"止まった所": y, "出ていた回数": hint[0], "字と重なった回数": hint[1]})
+    ctx.close()
+    # ふだんの設定（動きを減らさない）では、手で送って止まると今までどおり案内が出る（moon-12 で変えないこと）。
+    ctx, pg, asked = page(b, "2026-12-23T11:00:00Z", "navy")
+    pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
+    pg.locator(".event-sheet .fm-book-btn").click(); pg.wait_for_selector(".moon-story.ready", timeout=10000)
+    pg.evaluate(HINT_REC); pg.locator(".moon-story").focus()
+    step_and_idle(pg, 5)
+    hint = pg.evaluate("() => { clearInterval(window.__rec); return window.__hint }")
+    tap = pg.evaluate("document.querySelector('.ms-swipe-hint').classList.contains('on')")
+    check("満月の物語（ふだんの設定）：手で送って止まると、今までどおり下の案内が出る", hint[0] > 0 and tap, {"出ていた回数": hint[0]})
     ctx.close()
     # 確認ページ（管理者だけ、docs/event-banner.md 5章）：全部の種類の帯（見出しと同じ物）と台帳の状態、これからの1年。
     # 「この日として見出しを表示」で、ふだんの日（11/10）の見出しが 2026/11/24 のビーバームーンの帯になり、元に戻すと戻る。
