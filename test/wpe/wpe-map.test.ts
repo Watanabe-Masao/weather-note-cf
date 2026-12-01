@@ -10,6 +10,7 @@ import { cycleOf, MATERIALS, unknownDeps, wpeEdges, wpeMermaid } from "../../sha
 import { defineOp, type Op, opName, run } from "../../shared/wpe/op";
 import { OPS } from "../../shared/wpe/registry";
 import type { Series } from "../../shared/wpe/types";
+import { storageSites } from "./boundary";
 import { opPrints, opUsers } from "./opSources";
 
 const DOC = resolve(__dirname, "../../docs/wpe-map.md");
@@ -33,6 +34,17 @@ function wpeMapDoc(users: Record<string, string[]>): string {
     "| 演算 | 何を出すか | 段 | 細かさ | 材料 | 使う演算 | 使っている所 |",
     "|---|---|---|---|---|---|---|",
     ...rows,
+    "",
+    "## 境目（V15-1-04）",
+    "",
+    "- **演算は画面と Worker で同じコード**：`shared/wpe` は `shared` の外を import せず、どちらかにしか無い物（端末の保存・画面・Worker の束縛）を使わない（`test/wpe/boundary.test.ts`）。Worker の型の確かめ（`tsconfig.worker.json`）にも `shared` が入っている。",
+    "- **受け渡しは JSON**：系列と結果は JSON で往復でき、名前で走らせる入口 `runNamed`（`shared/wpe/registry.ts`）は、JSON を通した系列でも同じ答えを出す（同じ fixture で確かめる）。",
+    "- **D1 の表**は `docs/data-map.md`（4章）が正本。演算は D1 を読まない（読むのは呼ぶ側）。",
+    "- **端末に置く物**（下の表、構文木で `src`・`shared` を読んで作る）。演算はどれも端末に置かない。",
+    "",
+    "| 置き場所 | キー・入れ物 | ファイル |",
+    "|---|---|---|",
+    ...storageSites().map((x) => `| ${x.kind} | \`${x.key}\` | \`${x.file}\` |`),
     "",
     "## 試験が落とすもの",
     "",

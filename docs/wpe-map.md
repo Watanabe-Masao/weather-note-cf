@@ -43,6 +43,42 @@ flowchart LR
 | `hour.mean@1` | 時刻ごとの平均（何日分か） | 1 | 1h | `hourly` | — | `src/hourAverage.ts` |
 | `hour.median@1` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hourly` | — | `src/hourAverage.ts` |
 
+## 境目（V15-1-04）
+
+- **演算は画面と Worker で同じコード**：`shared/wpe` は `shared` の外を import せず、どちらかにしか無い物（端末の保存・画面・Worker の束縛）を使わない（`test/wpe/boundary.test.ts`）。Worker の型の確かめ（`tsconfig.worker.json`）にも `shared` が入っている。
+- **受け渡しは JSON**：系列と結果は JSON で往復でき、名前で走らせる入口 `runNamed`（`shared/wpe/registry.ts`）は、JSON を通した系列でも同じ答えを出す（同じ fixture で確かめる）。
+- **D1 の表**は `docs/data-map.md`（4章）が正本。演算は D1 を読まない（読むのは呼ぶ側）。
+- **端末に置く物**（下の表、構文木で `src`・`shared` を読んで作る）。演算はどれも端末に置かない。
+
+| 置き場所 | キー・入れ物 | ファイル |
+|---|---|---|
+| IndexedDB | `days` | `src/data/db.ts` |
+| IndexedDB | `hours` | `src/data/db.ts` |
+| IndexedDB | `meta` | `src/data/db.ts` |
+| IndexedDB | `reports` | `src/beta/reports.ts` |
+| localStorage | `（DELETION_NOTE_KEY）` | `src/account/AccountSection.tsx` |
+| localStorage | `（keyOf(s.userId)）` | `src/beta/sync.ts` |
+| localStorage | `（keyOf(userId)）` | `src/beta/sync.ts` |
+| localStorage | `weather-note-account` | `src/account/account.ts` |
+| localStorage | `weather-note-sky-beta` | `src/ui/SunSheet.tsx` |
+| localStorage | `weather-note-theme` | `src/design/theme.ts` |
+| localStorage | `weather-note:admin-tab` | `src/account/AdminPage.tsx` |
+| localStorage | `weather-note:chart-hidden` | `src/ui/Chart.tsx` |
+| localStorage | `weather-note:chart-look` | `src/ui/Chart.tsx` |
+| localStorage | `weather-note:feel` | `src/feelSettings.ts` |
+| localStorage | `weather-note:hour-average` | `src/ui/HourCompare.tsx` |
+| localStorage | `weather-note:light-trend` | `src/ui/LightTrend.tsx` |
+| localStorage | `weather-note:startup` | `src/startupTiming.ts` |
+| localStorage | `weather-note:summary-ai` | `src/data/summaryAi.ts` |
+| localStorage | `weather-note:summary-beta-open` | `src/ui/CompareSummary.tsx` |
+| localStorage | `weather-note:summary-collapsed` | `src/ui/CompareSummary.tsx` |
+| localStorage | `weather-note:view` | `src/state.ts` |
+| localStorage | `wn-deletion-note` | `src/beta/useSync.ts` |
+| localStorage | `wn-event-seen` | `src/ui/Brand.tsx` |
+| localStorage | `wn.hourBands` | `src/ui/HourCompare.tsx` |
+| localStorage | `wn.sunHere` | `src/ui/useHere.ts` |
+| sessionStorage | `weather-note:view-days` | `src/state.ts` |
+
 ## 試験が落とすもの
 
 - 登録に無い演算を `uses` に書く・知らない材料を `needs` に書く（材料の名前は `shared/wpe/map.ts` の `MATERIALS`）
