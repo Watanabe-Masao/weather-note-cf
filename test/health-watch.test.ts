@@ -196,6 +196,22 @@ describe("監視の判断 (shared/healthJudge.ts)", () => {
   });
 });
 
+describe("自前の上限（WPE 1-0・A03、shared/budgets.ts）", () => {
+  it("越えたら注意に出す（作りを見直す合図）。越えていなければ出さない", async () => {
+    const s = await setup();
+    const h = await health(s.db, T0);
+    const keys = (x: typeof h) => judgeHealth(x, T0).notes.map((n) => n.key).filter((k) => k.startsWith("budget:"));
+    expect(keys(h)).toEqual([]);
+    const over = structuredClone(h);
+    over.room.d1Size = { percent: 15, bytes: 1.5e9 };
+    over.room.d1WritesMonth = { ...over.room.d1WritesMonth, percent: 25 };
+    over.room.r2 = { ...over.room.r2, bytes: 1.2e9 };
+    over.usage = { workers: { requests: 400_000, cpuP50Us: 60_000 } } as typeof h.usage;
+    expect(keys(over).sort()).toEqual(["budget:cpu", "budget:d1Size", "budget:d1Writes", "budget:r2", "budget:requests"]);
+    expect(judgeHealth(over, T0).notes.find((n) => n.key === "budget:d1Size")?.text).toContain("1500MB が自前の上限 1000MB");
+  });
+});
+
 describe("毎朝の点検（dailyDigest.ts）", () => {
   const T7 = Date.parse("2026-11-18T07:10:00+09:00");
   it("7時より後の最初の見張りで1通だけ。この24時間の回数と、異常・気づいたことを書く", async () => {

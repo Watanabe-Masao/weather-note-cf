@@ -19,6 +19,19 @@ describe("起動の時間の行", () => {
   });
 });
 
+describe("自前の上限（A03）", () => {
+  it("端末から読んだ回で上限を越えたら添える。通信した回・上限の内は添えない", () => {
+    const t = startupText([
+      { at: "2026-12-01T09:00:00.000Z", mode: "compare", fcp: 400, view: 1300, jsKb: 0, jsCount: 5, sw: true },
+      { at: "2026-12-01T08:59:00.000Z", mode: "day", fcp: 400, view: 1300, jsKb: 300, jsCount: 5, sw: true },
+      { at: "2026-12-01T08:58:00.000Z", mode: "day", fcp: 300, view: 470, jsKb: 0, jsCount: 5, sw: true },
+    ]).split("\n");
+    expect(t[1]).toContain("数字が出るまで 1.30秒（上限 1.2秒を越えた）");
+    expect(t[2]).not.toContain("上限");
+    expect(t[3]).not.toContain("上限");
+  });
+});
+
 describe("開いた画面（1日・比較）", () => {
   it("記録に画面の名前を添える（古い記録には無いので、そのまま）", () => {
     const t = startupText([
