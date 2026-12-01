@@ -125,6 +125,11 @@ const STUDIES = [
     label: "今の天気",
     text: "あなたが選んだ今の天気（晴れ・曇り・雨なら強さ）と時刻・観測所を、名前と切り離して、予報や観測との答え合わせの研究に使います。肌感の記録や空の写真で選んだ天気も、ここに入ります。",
   },
+  {
+    kind: "frost" as const,
+    label: "フロントガラス",
+    text: "朝に見た車のフロントガラスの様子（凍っていた・濡れていた・乾いていた）と、見た時刻のおおよそ・置き場所（屋根の有無）・観測所を、名前と切り離して、凍りそうな日の見込みの答え合わせの研究に使います。",
+  },
 ];
 
 /** 研究への協力（設定のアカウントと、記録のシートの両方から開く。#569、11/30）。 */
@@ -134,8 +139,8 @@ export function Research() {
   const [error, setError] = useState<string | null>(null);
   if (!me) return null;
   const none = { granted: false, version: null, at: null };
-  const state = { feel: me.research, sky: me.researchSky ?? none, weather: me.researchWeather ?? none };
-  const answer = (kind: "feel" | "sky" | "weather", v: boolean) => {
+  const state = { feel: me.research, sky: me.researchSky ?? none, weather: me.researchWeather ?? none, frost: me.researchFrost ?? none };
+  const answer = (kind: "feel" | "sky" | "weather" | "frost", v: boolean) => {
     setBusy(kind);
     setError(null);
     answerResearch(v, kind)

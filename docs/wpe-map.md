@@ -66,6 +66,7 @@ flowchart LR
 | localStorage | `weather-note:chart-hidden` | `src/ui/Chart.tsx` |
 | localStorage | `weather-note:chart-look` | `src/ui/Chart.tsx` |
 | localStorage | `weather-note:feel` | `src/feelSettings.ts` |
+| localStorage | `weather-note:frost-shelter` | `src/account/FrostSurvey.tsx` |
 | localStorage | `weather-note:hour-average` | `src/ui/HourCompare.tsx` |
 | localStorage | `weather-note:light-trend` | `src/ui/LightTrend.tsx` |
 | localStorage | `weather-note:startup` | `src/startupTiming.ts` |

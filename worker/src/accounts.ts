@@ -74,6 +74,7 @@ import { peekLongRange } from "./longRangeArchive";
 import { warningList } from "./warningRead";
 import { isIntensityOf } from "../../shared/nowWeather";
 import { checkSurvey, deleteSurvey, listMine, mirrorFeel, saveSurvey, WEATHER_OBS_MIGRATIONS, WEATHER_OBS_SCHEMA, WeatherObsRefused } from "./weatherObs";
+import { checkFrost, deleteFrost, FROST_OBS_SCHEMA, FrostObsRefused, listFrost, saveFrost } from "./frostObs";
 
 // ---- schema ----------------------------------------------------------------------------------
 
@@ -91,6 +92,12 @@ export const SKY_CONSENT_VERSION = 1;
  * 「今の天気」が出るのは、これに同意した人だけ（肌感の記録の「今の天気」は、同意と関係なく天気の記録に写す。研究に使うのは同意した人の分だけ）。
  */
 export const WEATHER_CONSENT_VERSION = 1;
+/**
+ * フロントガラスの研究への協力（2026-12-01 渡辺さん「記録から始めましょう」、inbox-3）。kind 'research-frost'。
+ * 1：朝に見たフロントガラスの様子（凍っていた・濡れていた・乾いていた）・見た時刻のおおよそ・置き場所（屋根の有無）・観測所を、
+ * 名前と切り離して、凍りそうな日の見込み（理論の計算）の答え合わせに使う。記録を受けるのは同意した人だけ。
+ */
+export const FROST_CONSENT_VERSION = 1;
 
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS schema_version (v INTEGER NOT NULL)",
@@ -245,7 +252,7 @@ export function forResearch(report: Record<string, unknown>): Record<string, unk
 }
 
 const done = new WeakSet<Db>(); // 済んだ印だけを共有する（once.ts）
-const ALL_SCHEMA = [...SCHEMA, ...NOTIFY_SCHEMA, ...TYPHOON_NOTIFY_SCHEMA, ...RESEARCH_SCHEMA, ...WEATHER_OBS_SCHEMA, ...SKY_PHOTO_SCHEMA];
+const ALL_SCHEMA = [...SCHEMA, ...NOTIFY_SCHEMA, ...TYPHOON_NOTIFY_SCHEMA, ...RESEARCH_SCHEMA, ...WEATHER_OBS_SCHEMA, ...SKY_PHOTO_SCHEMA, ...FROST_OBS_SCHEMA];
 
 /** An error as one line: its name, message and cause (what the log of a failure needs). */
 export function describe(e: unknown): string {
@@ -401,7 +408,7 @@ async function body(req: Request): Promise<Record<string, unknown>> {
 async function deleteAccount(db: Db, who: { id: string; research_id: string }, now: number) {
   await db.batch([
     db.prepare("INSERT INTO research_withdrawals (research_id, at, reason) VALUES (?, ?, 'account-deleted')").bind(who.research_id, now),
-    ...["reports", "weather_obs", "sky_photos", "sessions", "consents", "push_subscriptions", "notify_settings", "notify_log", "typhoon_notify_settings", "typhoon_notify_log"].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(who.id)),
+    ...["reports", "weather_obs", "frost_obs", "sky_photos", "sessions", "consents", "push_subscriptions", "notify_settings", "notify_log", "typhoon_notify_settings", "typhoon_notify_log"].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(who.id)),
     db.prepare("DELETE FROM users WHERE id = ?").bind(who.id),
   ]);
 }
@@ -482,7 +489,7 @@ async function skyConsent(db: Db, userId: string): Promise<{ granted: boolean; v
   return consentOf(db, userId, "research-sky");
 }
 
-async function consentOf(db: Db, userId: string, kind: "research-sky" | "research-weather"): Promise<{ granted: boolean; version: number | null; at: number | null }> {
+async function consentOf(db: Db, userId: string, kind: "research-sky" | "research-weather" | "research-frost"): Promise<{ granted: boolean; version: number | null; at: number | null }> {
   const c = await db
     .prepare("SELECT granted, version, at FROM consents WHERE user_id = ? AND kind = ? ORDER BY at DESC, rowid DESC LIMIT 1")
     .bind(userId, kind)
@@ -502,6 +509,8 @@ async function me(db: Db, u: User) {
     skyConsentVersion: SKY_CONSENT_VERSION,
     researchWeather: await consentOf(db, u.id, "research-weather"),
     weatherConsentVersion: WEATHER_CONSENT_VERSION,
+    researchFrost: await consentOf(db, u.id, "research-frost"),
+    frostConsentVersion: FROST_CONSENT_VERSION,
     /** 保存している空の写真の数（設定の「自分の写真」は 1 枚でもあれば出す。同意を取り消した人も）。 */
     photoCount: await photoCount(db, u.id),
   };
@@ -745,6 +754,11 @@ export async function handleAccounts(req: Request, env: AccountsEnv, now = Date.
         await db.prepare("INSERT INTO consents (user_id, kind, version, granted, at) VALUES (?, 'research-weather', ?, ?, ?)").bind(u.id, WEATHER_CONSENT_VERSION, b.granted ? 1 : 0, now).run();
         return json({ user: await me(db, u) });
       }
+      // フロントガラスの研究（kind "frost"、12/1）：これも別の答え。
+      if (b.kind === "frost") {
+        await db.prepare("INSERT INTO consents (user_id, kind, version, granted, at) VALUES (?, 'research-frost', ?, ?, ?)").bind(u.id, FROST_CONSENT_VERSION, b.granted ? 1 : 0, now).run();
+        return json({ user: await me(db, u) });
+      }
       if (b.kind != null && b.kind !== "feel") throw new Refused("同意の種類が正しくありません。");
       // Taking consent back is also told to the exported copies (#45).
       // The person gets a new research ID: the old one stays withdrawn for good, and consenting
@@ -788,6 +802,28 @@ export async function handleAccounts(req: Request, env: AccountsEnv, now = Date.
         throw e;
       }
       return json({ list: await listMine(db, u.id) });
+    }
+    // -- フロントガラスの記録（frostObs.ts、12/1）：送るのは同意した人だけ。見る・消すは本人（同意を取り消したあとも） --
+    if (path === "/api/me/frost") {
+      try {
+        if (post) {
+          if (!(await consentOf(db, u.id, "research-frost")).granted) throw new Refused("フロントガラスの研究への協力を選んでから記録してください。", 403);
+          await saveFrost(db, u.id, checkFrost(await body(req), now), now);
+        }
+        return json({ list: await listFrost(db, u.id) });
+      } catch (e) {
+        if (e instanceof FrostObsRefused) throw new Refused(e.message);
+        throw e;
+      }
+    }
+    if (path === "/api/me/frost/delete" && post) {
+      try {
+        await deleteFrost(db, u.id, (await body(req)).date, now);
+      } catch (e) {
+        if (e instanceof FrostObsRefused) throw new Refused(e.message);
+        throw e;
+      }
+      return json({ list: await listFrost(db, u.id) });
     }
     // -- 空の写真（段階 1a、skyPhotos.ts）。受けるのは同意した人だけ。見る・消すは本人（同意を取り消したあとも）と管理者 --
     if (path === "/api/me/photos" && post) {
