@@ -1,7 +1,7 @@
 // ここ5年（shared/recent.ts、ui-11・Q21〜Q23）：過去5年の同じ日々の加重平均と、幅の言葉。
 // 12/1 独立レビューの受け入れの試験（うるう日・項目ごとの欠測と資料不足・終わった日だけ・有効な年の数・丸め）を含む。
 import { describe, expect, it } from "vitest";
-import { compareDays, type RecentRow, recentCompare, recentLean, recentOf, recentPlace, yearsBack } from "../shared/recent";
+import { compareDays, type RecentRow, recentCompare, recentLean, recentOf, recentPlace, RECENT_WEIGHTS_TEXT, yearsBack } from "../shared/recent";
 
 type Day = { temp?: number | null; rain?: number | null; sun?: number | null; ins?: string[]; forecast?: boolean };
 /** 日の行の表（無い日は null、読んでいる日は書かない＝undefined）。 */
@@ -23,20 +23,21 @@ describe("ここ5年：重み・年の数", () => {
     expect(yearsBack("2026-11-10", 1)).toBe("2025-11-10");
     expect(yearsBack("2024-02-28", 4)).toBe("2020-02-28");
   });
-  it("重みは去年 5・2年前 4・3年前 3・4年前 2・5年前 1", () => {
+  it("重みは去年 4・2年前 4・3年前 3・4年前 2・5年前 2（12/1、調査 #678）", () => {
+    expect(RECENT_WEIGHTS_TEXT).toBe("去年 4・2年前 4・3年前 3・4年前 2・5年前 2");
     const r = recentOf([10, 20, 30, 40, 50])!;
-    expect(r.v).toBeCloseTo((5 * 10 + 4 * 20 + 3 * 30 + 2 * 40 + 1 * 50) / 15);
+    expect(r.v).toBeCloseTo((4 * 10 + 4 * 20 + 3 * 30 + 2 * 40 + 2 * 50) / 15);
     expect([r.lo, r.hi, r.sw]).toEqual([10, 50, 15]);
   });
   it("重みは詰め直さず、採用した年の重みの和で割る。3年に満たなければ出さない", () => {
     const r = recentOf([10, null, 30, null, 50])!;
-    expect(r.v).toBeCloseTo((5 * 10 + 3 * 30 + 1 * 50) / 9);
+    expect(r.v).toBeCloseTo((4 * 10 + 3 * 30 + 2 * 50) / 9);
     expect(r.sw).toBe(9);
     expect(r.years.map((y) => y.k)).toEqual([1, 3, 5]);
     expect(recentOf([10, null, null, null, 50])).toBeNull();
-    // 20・40・60・80・100 は 46.67、去年だけ欠けると 60
-    expect(recentOf([20, 40, 60, 80, 100])!.v).toBeCloseTo(46.667, 2);
-    expect(recentOf([null, 40, 60, 80, 100])!.v).toBeCloseTo(60, 6);
+    // 20・40・60・80・100 は 52、去年だけ欠けると 63.64（重みは詰め直さない）
+    expect(recentOf([20, 40, 60, 80, 100])!.v).toBeCloseTo(52, 6);
+    expect(recentOf([null, 40, 60, 80, 100])!.v).toBeCloseTo(700 / 11, 6);
   });
   it("幅の端ちょうどは中", () => {
     expect([recentPlace(10, { lo: 10, hi: 12 }), recentPlace(12.1, { lo: 10, hi: 12 }), recentPlace(9.9, { lo: 10, hi: 12 })]).toEqual(["in", "above", "below"]);
@@ -55,7 +56,7 @@ describe("比べる日（12/1 独立レビュー）", () => {
     const c = recentCompare(days, "2024-03-10", rowsOf(w))!;
     expect(c.days).toEqual(["2024-02-28"]);
     expect(c.rain.years[0].v).toBe(20); // 40 ではない
-    expect(c.rain.recent!.v).toBeCloseTo((5 * 20) / 15);
+    expect(c.rain.recent!.v).toBeCloseTo((4 * 20) / 15);
   });
   it("月の途中：今日の予報は入れない（終わった日にそろえる）", () => {
     const days = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
@@ -106,16 +107,17 @@ describe("項目ごとにそろった年だけ（12/1 独立レビュー）", ()
     delete loading["2023-11-02"];
     expect(recentCompare(days, "2026-11-10", rowsOf(loading))).toBeNull();
   });
-  it("気温が 1・3・5 年前、雨が 2・3・5 年前：分母は 9 と 8。雨だけで使った年も残る", () => {
+  it("気温が 1・3・5 年前、雨が 2・4・5 年前：分母は 9 と 8。雨だけで使った年も残る", () => {
     const w = world(days, { temp: 12, rain: 5, sun: 5 }, {
       "2025-11-01": { temp: 12, rain: null, sun: 5 },
       "2024-11-01": { temp: null, rain: 5, sun: 5 },
-      "2022-11-01": { temp: null, rain: null, sun: 5 },
+      "2023-11-01": { temp: 12, rain: null, sun: 5 },
+      "2022-11-01": { temp: null, rain: 5, sun: 5 },
     });
     const c = recentCompare(days, "2026-11-10", rowsOf(w))!;
     expect(c.temp.recent!.years.map((y) => y.k)).toEqual([1, 3, 5]);
     expect(c.temp.recent!.sw).toBe(9);
-    expect(c.rain.recent!.years.map((y) => y.k)).toEqual([2, 3, 5]);
+    expect(c.rain.recent!.years.map((y) => y.k)).toEqual([2, 4, 5]);
     expect(c.rain.recent!.sw).toBe(8);
   });
 });

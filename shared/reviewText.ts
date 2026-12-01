@@ -130,7 +130,7 @@ export function reviewFacts(w: ReviewWire): string[] {
       return `${name}は${fmt(x.v)}${unit}で、${versus("ここ5年", x.v, x.base, unit, fmt, words).replace(/。$/, "")}（${place}）。`;
     };
     out.push(`ここ5年と比べたのは、終わった${r.days}日分です。${one("平均気温", r.temp, "℃", f1, hi)}${one("雨の量", r.rain, "mm", f0, many)}${one("日照時間", r.sun, "時間", f0, many)}`);
-    out.push("ここ5年は、過去5年の同じ日々を、去年を重くして平均した値です（平年ではありません）。");
+    out.push("ここ5年は、過去5年の同じ日々を、近い年を少し重くして平均した値です（平年ではありません）。");
   }
   const counts = [w.hot30 != null && w.hot30 > 0 ? `真夏日（最高30℃以上）は${w.hot30}日` : "", w.hot25 != null && w.hot25 > 0 ? `夏日（最高25℃以上）は${w.hot25}日` : "", w.frost != null && w.frost > 0 ? `冬日（最低0℃未満）は${w.frost}日` : ""].filter(Boolean);
   if (counts.length) out.push(`${counts.join("、")}。`);

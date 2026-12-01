@@ -1,5 +1,7 @@
 // 「ここ5年」（ui-11、12/1 渡辺さん Q21・Q22・Q23）：月・年の概要で、気象庁の平年の代わりに使う Weather Note の計算。
-// 過去5年の同じ日々の値を、去年を重く平均する（去年 5・2年前 4・3年前 3・4年前 2・5年前 1）。
+// 過去5年の同じ日々の値を、近い年を少し重くして平均する（去年 4・2年前 4・3年前 3・4年前 2・5年前 2。12/1 渡辺さん、調査 #678 の比べから）。
+// 近い2年を同じ重さにするのは、1年だけの多い・少ないに基準が引っぱられないため（5・4・3・2・1 だと去年1年で基準の 1/3 が決まり、
+// 去年が欠けると雨の基準が最大 216mm 動いた。単純平均は5年前の極端な年で最大 268mm。4・4・3・2・2 は1年進んだときの跳びが最も小さい）。
 //   ここ5年 ＝ Σ w(k) × その年の値(k) ÷ Σ w(k)   （k ＝ 採用した年。重みは詰め直さず、採用した年の重みの和で割る）
 // 気象庁の平年は統計の面だけで使う（DS-12）。
 //
@@ -10,7 +12,9 @@
 //   3. 気温は日々の平均、雨・日照は合計。採用した年が 3 年に満たなければ出さない（比較の資料不足）。
 //   4. 差と幅の言葉は、項目ごとに決めた表示の桁で丸めてから（画面と AI で同じ数）。幅の端ちょうどは中。
 
-export const RECENT_WEIGHTS = [5, 4, 3, 2, 1] as const;
+export const RECENT_WEIGHTS = [4, 4, 3, 2, 2] as const;
+/** ⓘ の言葉（重みから作る）。「去年 4・2年前 4・3年前 3・4年前 2・5年前 2」。 */
+export const RECENT_WEIGHTS_TEXT = RECENT_WEIGHTS.map((w, i) => `${i ? `${i + 1}年前` : "去年"} ${w}`).join("・");
 export const RECENT_MIN_YEARS = 3;
 
 export type RecentKey = "temp" | "rain" | "sun";
@@ -76,7 +80,7 @@ export interface Recent {
 
 /** values[k-1] ＝ k 年前の値（そろわなければ null）。 */
 export function recentOf(values: readonly (number | null)[]): Recent | null {
-  const years = RECENT_WEIGHTS.map((w, i) => ({ k: i + 1, v: values[i] ?? null, w })).filter((y): y is { k: number; v: number; w: 5 | 4 | 3 | 2 | 1 } => y.v != null);
+  const years = RECENT_WEIGHTS.map((w, i) => ({ k: i + 1, v: values[i] ?? null, w })).filter((y): y is { k: number; v: number; w: (typeof RECENT_WEIGHTS)[number] } => y.v != null);
   if (years.length < RECENT_MIN_YEARS) return null;
   const sw = years.reduce((a, y) => a + y.w, 0);
   const v = years.reduce((a, y) => a + y.w * y.v, 0) / sw;
