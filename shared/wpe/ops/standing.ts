@@ -1,0 +1,92 @@
+// 気温の立ち位置の計算（DS-11）を WPE の演算として登録する（Phase 1・V15-1-01 の最初の使い道、12/1 Q30）。
+// 計算の本体は src/ui/tempStanding.ts から移した（画面は言葉だけを持つ）。値の比べは表示の桁（DS-08）。
+import { defineOp } from "../op";
+
+export type Stats = { n: number; mean: number; median: number; q1: number; q3: number; sd: number; lo: number; hi: number };
+
+/** 小数1桁に丸める（DS-08：差・比較は表示の桁で）。 */
+export const r1 = (v: number) => Math.round(v * 10) / 10;
+
+/** 範囲の日の値から統計値。値が無ければ null。四分位は直線で補う（並べた位置 (n-1)p）。標準偏差は母標準偏差。 */
+export function statsOf(values: number[]): Stats | null {
+  const xs = [...values].sort((a, b) => a - b);
+  const n = xs.length;
+  if (!n) return null;
+  const q = (p: number) => {
+    const k = (n - 1) * p;
+    const f = Math.floor(k);
+    const c = Math.ceil(k);
+    return xs[f] + (xs[c] - xs[f]) * (k - f);
+  };
+  const mean = xs.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
+  return { n, mean, median: q(0.5), q1: q(0.25), q3: q(0.75), sd, lo: xs[0], hi: xs[n - 1] };
+}
+
+/** 高い方から何番目と、低い方から何番目（同じ値は同じ順位）。v は範囲に入っていなくてもよい（予報の値なら）。 */
+export function ranksOf(values: number[], v: number): { high: number; low: number; same: number } {
+  return {
+    high: 1 + values.filter((x) => x > v).length,
+    low: 1 + values.filter((x) => x < v).length,
+    same: values.filter((x) => x === v).length,
+  };
+}
+
+/** 暦の日（"MM-DD"）の、表の中の位置（2/29 を含む 366 日、うるう年の 2024 年で数える）。 */
+export function mdIndex(md: string): number {
+  const [m, d] = md.split("-").map(Number);
+  const t = Date.UTC(2024, m - 1, d) - Date.UTC(2024, 0, 1);
+  return Math.round(t / 86_400_000);
+}
+
+export type Spread = readonly [number, number, number];
+
+/** その地点・その日の境目（50%・80%・95% 点）。表に無い地点は null（言葉を出さず、差だけ書く）。 */
+export function spreadAt(table: readonly { station: string; p: Record<string, readonly Spread[]> }[], station: string, key: string, date: string): Spread | null {
+  const t = table.find((x) => x.station === station)?.p[key];
+  return t?.[mdIndex(date.slice(5))] ?? null;
+}
+
+/**
+ * 平年との差（表示の桁に丸めたもの）が、時季の散らばりの境目のどの段か：−3（かなり低い）〜0（ふつう）〜+3（かなり高い）。
+ * 境目ちょうどは内側（ふつう寄り）。言葉は画面の側（src/ui/tempStanding.ts の NORMAL_STEPS）。
+ */
+export function normalStep(gap: number, p: Spread): -3 | -2 | -1 | 0 | 1 | 2 | 3 {
+  const a = Math.abs(gap);
+  const lv = a <= p[0] ? 0 : a <= p[1] ? 1 : a <= p[2] ? 2 : 3;
+  return (gap < 0 ? -lv : lv) as -3 | -2 | -1 | 0 | 1 | 2 | 3;
+}
+
+/** 範囲の日の統計値（平均・中央値・ふつうの幅・母標準偏差・いちばん高い／低い）。2日に満たなければ足りない。 */
+export const standingStats = defineOp({
+  id: "standing.stats",
+  version: 1,
+  stage: 1,
+  label: "範囲の統計値",
+  unit: "℃",
+  grain: "1d",
+  params: { minN: { value: 2, unit: "日", basis: "DS-11（1日では散らばりが無い）" } },
+  enough: (pts, p) => (pts.length >= p.minN ? null : { have: pts.length, need: p.minN, of: "日" }),
+  compute: (pts) => {
+    const s = statsOf(pts.map((x) => r1(x.v)))!;
+    return { ...s };
+  },
+});
+
+/** 範囲の最後の日（見ている日）の順位：高い方から・低い方から・同じ値の日の数。最後の日が使えなければ足りない。 */
+export const standingRank = defineOp({
+  id: "standing.rank",
+  version: 1,
+  stage: 1,
+  label: "範囲の中の順位",
+  unit: "位",
+  grain: "1d",
+  params: {},
+  enough: (pts, _p) => (pts.length ? null : { have: 0, need: 1, of: "日" }),
+  compute: (pts, _p, s) => {
+    const last = s.points[s.points.length - 1]?.t;
+    const self = pts.find((x) => x.t === last) ?? pts[pts.length - 1];
+    const vs = pts.map((x) => r1(x.v));
+    return { t: self.t, v: r1(self.v), n: vs.length, ...ranksOf(vs, r1(self.v)) };
+  },
+});

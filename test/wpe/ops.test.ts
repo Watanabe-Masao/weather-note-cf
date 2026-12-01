@@ -1,0 +1,72 @@
+// WPE の型と演算の登録（Phase 1・V15-1-01／1-03、shared/wpe）。fixture は型ごとに5つ：正常・欠測・資料不足・境目ちょうど・打ち切り。
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { opName, run, usable } from "../../shared/wpe/op";
+import { normalStep, standingRank, standingStats } from "../../shared/wpe/ops/standing";
+import { OPS } from "../../shared/wpe/registry";
+import { seriesOfDays, valOf } from "../../shared/wpe/series";
+import type { Series, Val } from "../../shared/wpe/types";
+
+const v = (x: number, q: "normal" | "insufficient" = "normal", bound?: "atLeast" | "below"): Val => ({ v: x, unit: "℃", q, src: "JMA", ...(bound ? { bound } : {}) });
+const days = (vals: Val[]): Series => ({ key: "max", unit: "℃", grain: "1d", points: vals.map((val, i) => ({ t: `2026-11-${String(4 + i).padStart(2, "0")}`, val })) });
+
+describe("fixture：正常・欠測・資料不足・境目ちょうど・打ち切り", () => {
+  it("正常：統計値と順位（範囲の最後の日）", () => {
+    const s = days([v(20), v(22), v(24)]);
+    const st = run(standingStats, s);
+    expect("finding" in st && st.finding.claim).toMatchObject({ n: 3, mean: 22, median: 22, lo: 20, hi: 24 });
+    const rk = run(standingRank, s);
+    expect("finding" in rk && rk.finding.claim).toMatchObject({ t: "2026-11-06", v: 24, high: 1, low: 3, n: 3 });
+    expect("finding" in rk && rk.finding.op).toBe("standing.rank@1");
+  });
+  it("欠測・資料不足・打ち切りは、演算の前に外して理由を残す", () => {
+    const s = days([v(20), { none: "absent" }, v(30, "insufficient"), v(20, "normal", "atLeast"), v(22)]);
+    const u = usable(s);
+    expect(u.points.map((p) => p.v)).toEqual([20, 22]);
+    expect(u.excluded).toEqual([
+      { t: "2026-11-05", why: "absent" },
+      { t: "2026-11-06", why: "insufficient" },
+      { t: "2026-11-07", why: "bound:atLeast" },
+    ]);
+    const st = run(standingStats, s);
+    expect("finding" in st && st.finding.claim.n).toBe(2);
+  });
+  it("足りないときは投げずに Shortage（外した理由つき）", () => {
+    const st = run(standingStats, days([v(20), v(30, "insufficient")]));
+    expect(st).toEqual({ short: { have: 1, need: 2, of: "日" }, excluded: [{ t: "2026-11-05", why: "insufficient" }] });
+  });
+  it("境目ちょうどは内側（平年との差の段）", () => {
+    const p = [2, 3.5, 5] as const;
+    expect([2, 2.1, 3.5, 3.6, 5, 5.1, -5.1].map((g) => normalStep(g, p))).toEqual([0, 1, 1, 2, 2, 3, -3]);
+  });
+  it("系列を日の行から作る：品質と出どころを持ち、無い日は absent", () => {
+    const rows: Record<string, unknown> = { "2026-11-04": { date: "2026-11-04", n: 4, type: "actual", provider: "JMA", raw: {}, quality: { max: "insufficient" }, max: 21.4 } };
+    const s = seriesOfDays("max", "℃", ["2026-11-04", "2026-11-05"], (d) => (rows[d] as never) ?? null);
+    expect(s.points.map((p) => p.val)).toEqual([{ v: 21.4, unit: "℃", q: "insufficient", src: "JMA" }, { none: "absent" }]);
+    expect(valOf(null, "max", "℃")).toEqual({ none: "absent" });
+  });
+});
+
+describe("登録（V15-1-03 の最初の形）", () => {
+  it("id と版は重ならず、段は 1〜3", () => {
+    const names = OPS.map(opName);
+    expect(new Set(names).size).toBe(names.length);
+    for (const op of OPS) expect([1, 2, 3]).toContain(op.stage);
+  });
+  it("shared/wpe/ops で defineOp した演算は、すべて登録の一覧にある（登録していない演算は使わない）", () => {
+    const dir = join(__dirname, "../../shared/wpe/ops");
+    const defined = readdirSync(dir).flatMap((f) => [...readFileSync(join(dir, f), "utf8").matchAll(/id: "([^"]+)",\s*version: (\d+)/g)].map((m) => `${m[1]}@${m[2]}`));
+    expect(defined.sort()).toEqual(OPS.map(opName).sort());
+  });
+  it("params にはどれも単位と出どころがある", () => {
+    for (const op of OPS) for (const [k, p] of Object.entries(op.params)) expect(p.unit && p.basis, `${opName(op)} ${k}`).toBeTruthy();
+  });
+  it("結果は JSON で往復できる（画面と Worker・将来の MCP）", () => {
+    const st = run(standingStats, days([v(20), v(22, "insufficient"), v(24)]));
+    expect(JSON.parse(JSON.stringify(st))).toEqual(st);
+  });
+  it("系列の細かさが違えば使わない（呼ぶ側の誤り）", () => {
+    expect(() => run(standingStats, { ...days([v(1), v(2)]), grain: "1h" })).toThrow();
+  });
+});
