@@ -7,7 +7,7 @@
 //       雨・風：今日は雨の見込み → 24時間のグラフ → 今日はここまで／このあと（降水・風）→ 時間帯の降水確率
 //       大気：24時間のグラフ
 //     グラフは1本で、見出しはグラフの「24時間」だけ（今日の「ここまで／このあと」の小さい線はやめた）。項目を選ぶのは下の帯だけ（項目の札8つはやめた）。
-//   - まとめは2つの面（11/29）：概要（その日のこと）と、発表と実績（発表ごとの移り変わり・天気図・雨の量（参考）。畳まない）。
+//   - まとめは3つの面（11/29、統計は 12/1）：概要（その日のこと）、発表と実績（発表ごとの移り変わり・天気図・雨の量（参考）。畳まない）、統計（この期間の中での立ち位置）。
 //   - 気温と雨・風の根拠と記録（自分の記録／降水確率と風の予報の移り変わり）は、ふだん畳んでおく。
 // Nothing here is computed anew: the values, hours, parts and words are the ones the comparison
 // screens already use (chartMetrics, dayDetail, dayParts, dayComment).
@@ -39,6 +39,7 @@ import { DaySummaryContext } from "./daySummaryPress";
 import { FeelContext, levelColor, levelName } from "./FeelBar";
 import { HourFace } from "./HourFace";
 import { shownClock, shownDayLength, shownSun } from "../data/sun";
+import { StatsFace } from "./StatsFace";
 import { Button, Chip, Conf, CONF_TEXT, confidenceOfRow, Fold, Glyph, Segmented } from "./kit";
 import { ITEM_GROUPS } from "./ItemBar";
 import { addDays } from "../../shared/dates";
@@ -152,7 +153,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const setBasisOpen = (open: boolean) => setBasisFor(open ? `${group}/${date}` : null);
   // まとめの中の2つの面（11/29 渡辺さん「まとめ → 概要 → 発表と実績」）：概要（その日のこと）と、発表と実績（どの時点の発表が、実績とどうだったか）。
   // まとめにいる間は、日を移っても選んだ面のまま（発表と実績を日ごとに続けて見られるように）。
-  const [tab, setTab] = useState<"overview" | "issue">("overview");
+  const [tab, setTab] = useState<"overview" | "issue" | "stats">("overview");
   // まとめを離れたら概要に戻す（帯の「まとめ」を押したときは、いつも概要から。2026-11-24「1日を開いたときはいつもここから」と同じ考え）。
   // 雨・風の「雨の量の予報と実績を見る」は、離れたあとに面を選んでからまとめへ行くので、発表と実績が開く。
   // 概要の文は、項目の欄にまとめる（11/30）：気温の話は気温の欄、雨は雨、風は風。先頭の1文だけ、いちばん上に残す。
@@ -253,7 +254,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   if (group === "summary")
     return (
       <section className="day-detail" aria-label="1日のまとめ" data-group="summary">
-        {/* まとめの2つの面（11/29）：概要＝その日のこと、発表と実績＝どの時点の発表が実績とどうだったか（今の詳しさのまま、畳まない）。 */}
+        {/* まとめの3つの面（11/29、統計は 12/1）：概要＝その日のこと、発表と実績＝どの時点の発表が実績とどうだったか（今の詳しさのまま、畳まない）、統計＝この期間の中での立ち位置。 */}
         <Segmented
           label="まとめの面"
           value={tab}
@@ -261,6 +262,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           options={[
             { id: "overview", label: "概要" },
             { id: "issue", label: "発表と実績" },
+            { id: "stats", label: "統計" },
           ]}
         />
         {tab === "overview" ? (
@@ -389,6 +391,9 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           )}
           {rainOpen && <RainNowBoard station={station} onClose={() => setRainOpen(false)} />}
           </>
+        ) : tab === "stats" ? (
+          // 統計（12/1 渡辺さん）：気温の立ち位置（直近1週間・1か月・3か月の中でどこか）。
+          <StatsFace store={store} station={station} date={date} today={today} />
         ) : (
           <div className="dd-sec dd-issue">
             <h4 className="dd-sub">この日の発表と実績</h4>

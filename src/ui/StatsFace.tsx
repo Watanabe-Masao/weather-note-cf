@@ -1,0 +1,37 @@
+// まとめの「統計」の面（12/1 渡辺さん「概要・発表と実績・統計 の別タブに」）。いまは気温の立ち位置（TempStanding）だけ。
+// 概要（ひと目）の気温のグラフの下から移した。［最高｜最低｜平均］はここで選ぶ（ひと目の選びとは別）。
+import { useState } from "react";
+import type { WeatherRow } from "../../shared/types";
+import type { WeatherStore } from "../data/store";
+import { DATA } from "../design/tokens";
+import { Chip } from "./kit";
+import { TempStanding } from "./TempStanding";
+
+type TempKey = "max" | "min" | "temp";
+const NAME: Record<TempKey, string> = { max: "最高", min: "最低", temp: "平均" };
+
+export function StatsFace({ store, station, date, today }: { store: WeatherStore | null; station: string; date: string; today: string }) {
+  const [tk, setTk] = useState<TempKey>("max");
+  const rowOf = (d: string): WeatherRow | null => {
+    const v = store?.getDay(station, d);
+    return v?.state === "ready" ? (v.row ?? null) : null;
+  };
+  const color = tk === "min" ? DATA.cold : DATA.hot;
+  return (
+    <div className="dd-sec dd-stats">
+      <div className="dg-graph">
+        <div className="dg-graph-head">
+          <b style={{ color }}>気温</b>
+          <span className="dg-pick" role="group" aria-label="立ち位置を見る気温">
+            {(["max", "min", "temp"] as const).map((k) => (
+              <Chip key={k} size="sm" on={tk === k} tone={k === "min" ? DATA.cold : DATA.hot} onClick={() => setTk(k)}>
+                {NAME[k]}
+              </Chip>
+            ))}
+          </span>
+        </div>
+        <TempStanding store={store} station={station} date={date} today={today} tk={tk} color={color} rowOf={rowOf} />
+      </div>
+    </div>
+  );
+}
