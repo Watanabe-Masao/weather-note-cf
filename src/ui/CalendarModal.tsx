@@ -6,6 +6,7 @@
 // one framed, forecast days hatched. A tap previews (the top line changes); a second tap on the
 // same day, or 決定, confirms. Months move with ‹ › or a sideways swipe; 年 jumps far.
 
+import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
 import { useEffect, useMemo, useState } from "react";
 import { addDays, daysOfMonth, FORECAST_DAYS, monthOf } from "../../shared/dates";
 import { dayTone, holidayName, WEEKDAYS } from "../../shared/holidays";
@@ -255,6 +256,8 @@ function Body(p: Props) {
           const day = enabled ? p.store?.getDay(p.station, d) : null;
           const row = day?.state === "ready" ? day.row : null;
           const max = typeof row?.max === "number" ? Math.round(row.max as number) : null;
+          // 資料不足（気象庁の表の「]」）：値は出し、気象庁の表と同じ「]」を添える（DS-10、ui-9）。
+          const ins = isInsufficient(row, "max");
           const forecast = d >= p.today;
           // Each cell says which of four it is: a value, still loading, failed, or no data that day.
           const status = !enabled ? "outside" : !day || day.state === "empty" ? "loading" : day.state === "error" ? "failed" : max == null ? "none" : "ready";
@@ -269,7 +272,7 @@ function Body(p: Props) {
             `is-${status}`,
           ].join(" ");
           const spoken =
-            status === "outside" ? (d > p.max ? "予報の範囲外" : "選べません") : status === "loading" ? "読み込み中" : status === "failed" ? "取得できませんでした" : status === "none" ? "データなし" : `最高${max}℃`;
+            status === "outside" ? (d > p.max ? "予報の範囲外" : "選べません") : status === "loading" ? "読み込み中" : status === "failed" ? "取得できませんでした" : status === "none" ? "データなし" : `最高${max}℃${ins ? ` ${INSUFFICIENT.label}` : ""}`;
           return (
             <button
               key={d}
@@ -287,6 +290,7 @@ function Body(p: Props) {
               </span>
               <span className="cal-max" aria-hidden>
                 {status === "loading" ? <i className="cal-skel short" /> : status === "failed" || status === "none" ? <span className="cal-none">—</span> : (max ?? "")}
+                {ins && max != null ? <i className="cal-c cal-ins">]</i> : null}
                 {confidenceOfRow(row) === "C" ? <i className="cal-c">C</i> : null}
               </span>
               {d === other && <span className="cal-other">{p.side === "target" ? "比較" : "対象"}</span>}
@@ -300,10 +304,12 @@ function Body(p: Props) {
         const ds = days.filter((d) => d >= p.min && d <= p.max);
         const failed = ds.some((d) => p.store?.getDay(p.station, d).state === "error");
         const beyond = days.some((d) => d > p.max);
-        if (!failed && !beyond) return null;
+        const ins = ds.some((d) => isInsufficient(p.store?.getDay(p.station, d).row, "max"));
+        if (!failed && !beyond && !ins) return null;
         return (
           <p className="cal-note" role="status">
             {beyond && <span>{dateLabel(addDays(p.max, 1))}以降は予報がありません（{FORECAST_DAYS + 1}日先まで）。</span>}
+            {ins && <span>「]」は{INSUFFICIENT.label}（気象庁の表の印）。値は出しますが、月の概要などの計算には入れません。</span>}
             {failed && (
               <span>
                 取得できなかった日があります（—）。

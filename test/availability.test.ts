@@ -1,6 +1,6 @@
 // 値が無いときの理由と観測の方法の区間（shared/availability.ts、2026-11-25）。
 import { describe, expect, it } from "vitest";
-import { comparable, isInsufficient, methodOf, whyMissing } from "../shared/availability";
+import { comparable, isInsufficient, methodOf, whyMissing, withoutInsufficient } from "../shared/availability";
 import { hourlyExtreme } from "../src/chartMetrics";
 import type { WeatherRow } from "../shared/types";
 
@@ -53,5 +53,16 @@ describe("資料不足（DS-10、12/1 Q10）", () => {
     expect(isInsufficient({ quality: { max: "partial" } }, "max")).toBe(false);
     expect(isInsufficient({ quality: {} }, "max")).toBe(false);
     expect(isInsufficient(null, "max")).toBe(false);
+  });
+});
+
+describe("まとめの文の材料から資料不足を外す（ui-9）", () => {
+  it("資料不足の欄だけ null にし、印は残す。無ければ同じ行", () => {
+    const r = row("2026-11-06", { max: 23.4, min: 12.1, quality: { max: "insufficient", min: "normal" } });
+    const w = withoutInsufficient(r)!;
+    expect([w.max, w.min, w.quality.max]).toEqual([null, 12.1, "insufficient"]);
+    const ok = row("2026-11-07", { max: 20 });
+    expect(withoutInsufficient(ok)).toBe(ok);
+    expect(withoutInsufficient(null)).toBeNull();
   });
 });

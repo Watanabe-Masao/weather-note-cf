@@ -4,12 +4,14 @@ import { shortDay } from "../design/format";
 import { addDays } from "../../shared/dates";
 import { dayWeatherOf, weatherGroup } from "../../shared/dayWeather";
 import type { DayInput, PairInput } from "../../shared/insights";
+import { withoutInsufficient } from "../../shared/availability";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "./store";
 
+// まとめの文の材料からは、資料不足の値を外す（DS-10・Q10：値は表に出すが、文の比べには使わない。ui-9）。
 const rowOf = (store: WeatherStore | null, station: string, date: string): WeatherRow | null => {
   const v = store?.getDay(station, date);
-  return v?.state === "ready" ? (v.row ?? null) : null;
+  return v?.state === "ready" ? withoutInsufficient(v.row ?? null) : null;
 };
 const have = (r: WeatherRow | null): r is WeatherRow => r != null;
 
