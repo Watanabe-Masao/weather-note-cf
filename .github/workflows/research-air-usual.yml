@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -27,7 +27,7 @@ jobs:
       - run: npx --yes tsx@4.19.2 research/air-usual/r01.ts --from "${{ inputs.from }}" --to "${{ inputs.to }}" --out research/air-usual/out
       - run: cat research/air-usual/out/r01-report.md >> "$GITHUB_STEP_SUMMARY"
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: air-usual-r01-${{ inputs.from }}-${{ inputs.to }}
           path: research/air-usual/out
