@@ -1,10 +1,13 @@
 // 演算の中身の指紋と、使っている所（WPE V15-1-03、2026-12-01）。構文木（rolldown の parseAst）を読む。
-//   指紋：shared/wpe/ops/*.ts の defineOp({...}) の呼び出しの文字そのものの sha256（先頭12字）。
+//   指紋：shared/wpe/ops/*.ts の defineOp({...}) の文字に、そのファイル全体（defineOp の外の補助関数・定数）と、
+//         そこから相対で import するファイル（共通の前処理・打ち切りの計算・変数の登録・参照表）を足した sha256（先頭12字）。
+//         外部レビュー（12/1 ER-06）：defineOp の文字だけだと、外の needOf や参照表を変えても気づけなかった。
 //         中身を変えたのに版（version）が同じなら、記録（op-versions.json）と違って試験が落ちる（変更差分の検査）。
+//         記録し直してよいのは、決まった fixture での結果（op-golden.json）が変わらないときだけ（試験が確かめる）。
 //   使っている所：src の中で shared/wpe/ops/* から演算を import しているファイル。段 2・3 の演算は画面から使わない（A06）。
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { parseAst } from "rolldown/parseAst";
 import { sourceFiles } from "./calcSites";
 
@@ -20,6 +23,25 @@ function walk(n: unknown, f: (n: Node) => void) {
   for (const v of Object.values(o)) if (v && typeof v === "object") walk(v, f);
 }
 
+/** ファイルと、そこから相対で import するファイル（たどれる限り）。型だけの import も入れる（型が変われば意味が変わりうる）。 */
+export function closureOf(path: string, seen = new Set<string>()): string[] {
+  const p = resolve(path);
+  if (seen.has(p)) return [];
+  seen.add(p);
+  const src = readFileSync(p, "utf8");
+  const deps: string[] = [];
+  walk(parseAst(src, { lang: "ts" }, p), (n) => {
+    if (n.type !== "ImportDeclaration") return;
+    const from = (n.source as Node).value as string;
+    if (!from.startsWith(".")) return;
+    const base = resolve(dirname(p), from);
+    const hit = [`${base}.ts`, `${base}/index.ts`, base].find((x) => existsSync(x) && /\.(ts|json)$/.test(x));
+    if (hit && hit.endsWith(".ts")) deps.push(...closureOf(hit, seen));
+    else if (hit) (seen.add(hit), deps.push(hit));
+  });
+  return [p, ...deps];
+}
+
 const prop = (obj: Node, key: string) => (obj.properties as Node[]).find((p) => (p.key as Node | undefined)?.name === key)?.value as Node | undefined;
 
 /** 演算ごとの指紋と、書いてあるファイル・export の名前。 */
@@ -30,6 +52,10 @@ export function opPrints(dir = OPS_DIR): { name: string; exportAs: string; file:
       const path = join(dir, f);
       const src = readFileSync(path, "utf8");
       const out: { name: string; exportAs: string; file: string; print: string }[] = [];
+      const around = closureOf(path)
+        .sort()
+        .map((f) => `${relative(".", f)}\n${readFileSync(f, "utf8")}`)
+        .join("\n");
       walk(parseAst(src, { lang: "ts" }, path), (n) => {
         if (n.type !== "VariableDeclarator") return;
         const init = n.init as Node | undefined;
@@ -38,7 +64,7 @@ export function opPrints(dir = OPS_DIR): { name: string; exportAs: string; file:
         const id = prop(obj, "id")?.value;
         const version = prop(obj, "version")?.value;
         const text = src.slice(init.start, init.end);
-        out.push({ name: `${id}@${version}`, exportAs: (n.id as Node).name as string, file: path, print: createHash("sha256").update(text).digest("hex").slice(0, 12) });
+        out.push({ name: `${id}@${version}`, exportAs: (n.id as Node).name as string, file: path, print: createHash("sha256").update(`${text}\n${around}`).digest("hex").slice(0, 12) });
       });
       return out;
     });

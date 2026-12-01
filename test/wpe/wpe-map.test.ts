@@ -11,10 +11,14 @@ import { defineOp, type Op, opName, run } from "../../shared/wpe/op";
 import { OPS } from "../../shared/wpe/registry";
 import type { Series } from "../../shared/wpe/types";
 import { storageSites } from "./boundary";
+import { FIXTURES, seriesFor, varsFor } from "./fixtures";
 import { opPrints, opUsers } from "./opSources";
 
 const DOC = resolve(__dirname, "../../docs/wpe-map.md");
 const VERSIONS = resolve(__dirname, "op-versions.json");
+const GOLDEN = resolve(__dirname, "op-golden.json");
+/** 演算ごとの、決まった fixture での結果（JSON の文字）。 */
+const goldenNow = (): Record<string, string> => Object.fromEntries(OPS.map((op) => [opName(op), JSON.stringify(varsFor(op).flatMap((id) => Object.entries(FIXTURES).map(([k, vals]) => [id, k, run(op, seriesFor(id, vals), { expected: 4 } as never)])))]));
 const WRITE = !!process.env.WPE_MAP_WRITE;
 
 function wpeMapDoc(users: Record<string, string[]>): string {
@@ -52,7 +56,8 @@ function wpeMapDoc(users: Record<string, string[]>): string {
     "- 循環（自分自身を使うのも含む）",
     "- 入力の系列や、演算の登録そのものを書き換える演算",
     "- 段 2・3（予定の型、A06）の演算を `src` で使う",
-    "- 中身（`defineOp({...})` の文字）を変えたのに版が同じ：`test/wpe/op-versions.json` の指紋と違うと落ちる。結果が変わる直しなら版を上げる。結果が変わらない直し（書き方だけ）なら `npm run wpe-map` で記録し直し、PR にそう書く",
+    "- 結果を変えたのに版が同じ：決まった fixture（`test/wpe/fixtures.ts`）での結果を `test/wpe/op-golden.json` に記録し、違うと落ちる。結果が変わる直しは版を上げる",
+    "- 中身を変えたのに記録が古い：指紋（`defineOp({...})` の文字に、そのファイル全体と、そこから import する共通の関数・定数・参照表を足したもの）を `test/wpe/op-versions.json` に記録し、違うと落ちる。`npm run wpe-map` で記録し直せるのは、結果（golden）が変わらない演算だけ（変わっていれば記録し直しが止まる：外部レビュー ER-06）",
     "",
   ].join("\n");
 }
@@ -79,6 +84,12 @@ describe("WPE の依存の図（V15-1-03）", () => {
   if (WRITE)
     it("docs/wpe-map.md と op-versions.json を書く", () => {
       writeFileSync(DOC, wpeMapDoc(users));
+      // 記録し直してよいのは、結果（golden）が変わらない演算だけ（ER-06）。結果が変わった演算は版を上げる（名前が変わり、新しく記録される）。
+      const old = JSON.parse(readFileSync(GOLDEN, "utf8")) as Record<string, string>;
+      const g = goldenNow();
+      const changed = Object.keys(g).filter((k) => k in old && old[k] !== g[k]);
+      if (changed.length) throw new Error(`結果が変わった演算は、記録し直せない（版を上げる）：${changed.join("、")}`);
+      writeFileSync(GOLDEN, `${JSON.stringify(g, null, 2)}\n`);
       writeFileSync(VERSIONS, `${JSON.stringify(Object.fromEntries(opPrints().map((p) => [p.name, p.print])), null, 2)}\n`);
     });
 
@@ -122,11 +133,17 @@ describe("WPE の依存の図（V15-1-03）", () => {
     for (const op of OPS.filter((o) => o.stage > 1)) expect(users[opName(op)] ?? [], opName(op)).toEqual([]);
   });
 
-  it("中身を変えたら版を上げる（指紋が test/wpe/op-versions.json と同じ）", () => {
+  it("結果を変えたら版を上げる（決まった fixture での結果が test/wpe/op-golden.json と同じ）", () => {
+    const old = JSON.parse(readFileSync(GOLDEN, "utf8")) as Record<string, string>;
+    const g = goldenNow();
+    for (const [k, v] of Object.entries(g)) expect(v, `${k}：結果が記録と違う。版を上げる（npm run wpe-map で新しい版を記録）`).toBe(old[k]);
+  });
+
+  it("中身を変えたら記録し直す（指紋が test/wpe/op-versions.json と同じ。補助関数・定数・参照表も含む）", () => {
     const recorded = JSON.parse(readFileSync(VERSIONS, "utf8")) as Record<string, string>;
     const prints = opPrints();
     expect(prints.map((p) => p.name).sort()).toEqual(OPS.map(opName).sort());
-    for (const p of prints) expect(p.print, `${p.name}：中身が記録と違う。結果が変わるなら版を上げる。書き方だけなら npm run wpe-map`).toBe(recorded[p.name]);
+    for (const p of prints) expect(p.print, `${p.name}：中身が記録と違う。結果（golden）が同じなら npm run wpe-map で記録し直す（結果が変わるなら版を上げる）`).toBe(recorded[p.name]);
   });
 
   it("材料の名前には言葉がある", () => {

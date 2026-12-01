@@ -1,166 +1,491 @@
 {
-  "src/account/MaintenanceSheet.tsx": {
-    "reduce": 1
+  "src/account/MaintenanceSheet.tsx#MaintenanceBody:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/airBreakdown.ts": {
-    "reduce": 1,
-    "extreme": 1
+  "src/airBreakdown.ts#dayStats:Math.max": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/airSummary.ts": {
-    "reduce": 3
+  "src/airBreakdown.ts#dayStats:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/airVerdict.ts": {
-    "extreme": 1
+  "src/airSummary.ts#airDay:reduce": {
+    "n": 2,
+    "cls": "weather"
   },
-  "src/chartMetrics.ts": {
-    "extreme": 2,
-    "reduce": 1
+  "src/airSummary.ts#measuredMean:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/data/authority.ts": {
-    "extreme": 1
+  "src/airVerdict.ts#latestMeasuredHour:Math.max": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/data/official.ts": {
-    "reduce": 1
+  "src/chartMetrics.ts#dailyRadiation:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/data/store.ts": {
-    "extreme": 1
+  "src/chartMetrics.ts#hourlyExtreme:Math.max": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/dayDetail.ts": {
-    "extreme": 2
+  "src/chartMetrics.ts#hourlyExtreme:Math.min": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/daySummaryLines.ts": {
-    "reduce": 2,
-    "extreme": 3
+  "src/data/authority.ts#decideHours:Math.max": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/design/format.ts": {
-    "extreme": 1
+  "src/data/official.ts#overlayOfficial:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/flows/screenFlows.ts": {
-    "reduce": 3
+  "src/data/store.ts#plan.flush:Math.min": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/startupTiming.ts": {
-    "reduce": 1
+  "src/dayDetail.ts#axisRange:Math.max": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/AirCompare.tsx": {
-    "extreme": 4
+  "src/dayDetail.ts#axisRange:Math.min": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/AirQualityCard.tsx": {
-    "extreme": 2
+  "src/daySummaryLines.ts#hourNowOf:Math.max": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/BandTrend.tsx": {
-    "extreme": 2
+  "src/daySummaryLines.ts#rainLine:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/Chart.tsx": {
-    "extreme": 4,
-    "reduce": 1
+  "src/daySummaryLines.ts#todayRainLine:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/DayDetail.tsx": {
-    "reduce": 1,
-    "extreme": 1,
-    "helper": 1
+  "src/daySummaryLines.ts#windLine:Math.max": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/DayGlance.tsx": {
-    "extreme": 8
+  "src/daySummaryLines.ts#windLine:Math.min": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/EventPath.tsx": {
-    "extreme": 1
+  "src/design/format.ts#axisWidth:Math.max": {
+    "n": 1,
+    "cls": "draw"
   },
-  "src/ui/FeelBar.tsx": {
-    "reduce": 2
+  "src/flows/screenFlows.ts#compareCells.perPerson:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/HistoryCompareBoard.tsx": {
-    "reduce": 1,
-    "extreme": 3
+  "src/flows/screenFlows.ts#compareCells.pooled:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/HourCompare.tsx": {
-    "extreme": 2
+  "src/flows/screenFlows.ts#compareCells:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/LearnedCompareBoard.tsx": {
-    "reduce": 1
+  "src/startupTiming.ts#markFirstView:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/LightTrend.tsx": {
-    "extreme": 4
+  "src/ui/AirCompare.tsx#AirCompareDays:Math.max": {
+    "n": 2,
+    "cls": "weather"
   },
-  "src/ui/MiniDayChart.tsx": {
-    "extreme": 2,
-    "reduce": 2
+  "src/ui/AirCompare.tsx#AirCompareHours:Math.max": {
+    "n": 2,
+    "cls": "weather"
   },
-  "src/ui/MonthOutlook.tsx": {
-    "extreme": 1
+  "src/ui/AirQualityCard.tsx#Panels:Math.max": {
+    "n": 2,
+    "cls": "weather"
   },
-  "src/ui/MonthReview.tsx": {
-    "reduce": 6,
-    "helper": 28,
-    "extreme": 8
+  "src/ui/BandTrend.tsx#BandTrend:Math.max": {
+    "n": 1,
+    "cls": "draw"
   },
-  "src/ui/MoonSheet.tsx": {
-    "extreme": 6
+  "src/ui/BandTrend.tsx#BandTrend:Math.min": {
+    "n": 1,
+    "cls": "draw"
   },
-  "src/ui/MoonStory.tsx": {
-    "reduce": 5,
-    "extreme": 2
+  "src/ui/Chart.tsx#Chart.measure:Math.max": {
+    "n": 1,
+    "cls": "draw"
   },
-  "src/ui/NormalWhy.tsx": {
-    "extreme": 1
+  "src/ui/Chart.tsx#Chart:Math.max": {
+    "n": 2,
+    "cls": "draw"
   },
-  "src/ui/PartsOutlook.tsx": {
-    "reduce": 1
+  "src/ui/Chart.tsx#Chart:Math.min": {
+    "n": 1,
+    "cls": "draw"
   },
-  "src/ui/RainAsOfCard.tsx": {
-    "extreme": 1
+  "src/ui/Chart.tsx#ValueLabels:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/Settings.tsx": {
-    "extreme": 1
+  "src/ui/DayDetail.tsx#Parts.mean:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/ShortHistoryBoard.tsx": {
-    "extreme": 3
+  "src/ui/DayDetail.tsx#Parts.peak:Math.max": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/SunSheet.tsx": {
-    "extreme": 1
+  "src/ui/DayDetail.tsx#Parts:mean": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/SunTestBoard.tsx": {
-    "extreme": 2
+  "src/ui/DayGlance.tsx#DayBars:Math.max": {
+    "n": 2,
+    "cls": "draw"
   },
-  "src/ui/TempStanding.tsx": {
-    "extreme": 2
+  "src/ui/DayGlance.tsx#DayBars:Math.min": {
+    "n": 1,
+    "cls": "draw"
   },
-  "src/ui/TyphoonSheet.tsx": {
-    "reduce": 2
+  "src/ui/DayGlance.tsx#HourChart:Math.max": {
+    "n": 2,
+    "cls": "draw"
   },
-  "src/ui/WindRose.tsx": {
-    "helper": 2,
-    "extreme": 1
+  "src/ui/DayGlance.tsx#HourChart:Math.min": {
+    "n": 1,
+    "cls": "draw"
   },
-  "src/ui/YearReview.tsx": {
-    "helper": 4,
-    "extreme": 3,
-    "reduce": 1
+  "src/ui/DayGlance.tsx#Tiles:Math.max": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/forecastHistory/ForecastHistory.tsx": {
-    "extreme": 2
+  "src/ui/DayGlance.tsx#Tiles:Math.min": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/forecastHistory/IssueWeek.tsx": {
-    "reduce": 2
+  "src/ui/EventPath.tsx#EventPath:Math.max": {
+    "n": 1,
+    "cls": "draw"
   },
-  "src/ui/forecastHistory/SplitHeader.tsx": {
-    "reduce": 1
+  "src/ui/FeelBar.tsx#bandGradient:reduce": {
+    "n": 2,
+    "cls": "weather"
   },
-  "src/ui/forecastHistory/StepChart.tsx": {
-    "extreme": 3
+  "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:Math.max": {
+    "n": 2,
+    "cls": "weather"
   },
-  "src/ui/forecastHistory/actual.ts": {
-    "extreme": 2
+  "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:Math.min": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/jmaTemps.ts": {
-    "reduce": 1
+  "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:reduce": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/rainNow/RainNowBoard.tsx": {
-    "reduce": 2
+  "src/ui/HourCompare.tsx#HourCompare.tick:Math.max": {
+    "n": 1,
+    "cls": "draw"
   },
-  "src/ui/rainNow/RainNowGraph.tsx": {
-    "reduce": 1
+  "src/ui/HourCompare.tsx#HourCompare:Math.min": {
+    "n": 1,
+    "cls": "weather"
   },
-  "src/ui/sheetMotion.ts": {
-    "reduce": 1
+  "src/ui/LearnedCompareBoard.tsx#LearnedCompareBoard:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/LightTrend.tsx#LevelView.win:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/LightTrend.tsx#LevelView.win:Math.min": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/LightTrend.tsx#LevelView:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/LightTrend.tsx#LevelView:Math.min": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MiniDayChart.tsx#MiniDayChart:Math.max": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/MiniDayChart.tsx#MiniDayChart:Math.min": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/MiniDayChart.tsx#MiniDayChart:reduce": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/MonthOutlook.tsx#Classes:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#FeelMonth.bar:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#MonthRange:Math.max": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/MonthReview.tsx#MonthRange:Math.min": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/MonthReview.tsx#MonthReport.tyLine:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#MonthReport:mean": {
+    "n": 4,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#MonthReport:sum": {
+    "n": 4,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#MonthReview:statsOf": {
+    "n": 4,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#MonthSeries:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#MonthSeries:Math.min": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#RecentNote:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "重みの棒の長さ（いちばん大きい重みで割る）"
+  },
+  "src/ui/MonthReview.tsx#WeekDetail.noonLevel:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#WeekDetail.value:mean": {
+    "n": 3,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#WeekDetail.value:sum": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#WeekDetail:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#WeekDetail:Math.min": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#mean:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#rowIn:Math.max": {
+    "n": 1,
+    "cls": "weather",
+    "why": "時間帯の日の最高・最低（気温の計算。名前の見立て row で描画に入っていた）"
+  },
+  "src/ui/MonthReview.tsx#rowIn:Math.min": {
+    "n": 1,
+    "cls": "weather",
+    "why": "時間帯の日の最高・最低（気温の計算。名前の見立て row で描画に入っていた）"
+  },
+  "src/ui/MonthReview.tsx#rowIn:mean": {
+    "n": 4,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#rowIn:sum": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#statsOf:mean": {
+    "n": 3,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#statsOf:sum": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/MonthReview.tsx#sum:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MoonSheet.tsx#MoonSheet:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MoonSheet.tsx#MoonSheet:Math.min": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MoonSheet.tsx#MoonTrend:Math.max": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/MoonSheet.tsx#MoonTrend:Math.min": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/MoonStory.tsx#MoonStory:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MoonStory.tsx#MoonStory:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MoonStory.tsx#beatToProgress:reduce": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/MoonStory.tsx#fitDirected.apply:Math.max": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/MoonStory.tsx#pauseSum:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/MoonStory.tsx#progressToBeat:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/NormalWhy.tsx#NormalWhy:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/PartsOutlook.tsx#PartsOutlook:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/RainAsOfCard.tsx#RainAsOfCard:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/Settings.tsx#SettingsBody:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/ShortHistoryBoard.tsx#ShortHistoryBoard:Math.max": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/ShortHistoryBoard.tsx#ShortHistoryBoard:Math.min": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/SunSheet.tsx#SunSheet:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/SunTestBoard.tsx#SunTestBoard:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/SunTestBoard.tsx#SunTestBoard:Math.min": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/TempStanding.tsx#TempStanding:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/TempStanding.tsx#TempStanding:Math.min": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/TyphoonSheet.tsx#TyphoonSheet:reduce": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/WindRose.tsx#WindRose:Math.max": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/WindRose.tsx#WindRose:sum": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/YearReview.tsx#YearFeel.bar:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/YearReview.tsx#YearMonths:Math.max": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/YearReview.tsx#YearMonths:Math.min": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/YearReview.tsx#YearReview:statsOf": {
+    "n": 4,
+    "cls": "weather"
+  },
+  "src/ui/forecastHistory/ForecastHistory.tsx#ForecastHistoryPanel:Math.max": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/forecastHistory/IssueWeek.tsx#WeekTable:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/forecastHistory/IssueWeek.tsx#popMax:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/forecastHistory/SplitHeader.tsx#SplitHeader:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/forecastHistory/StepChart.tsx#StepChart:Math.max": {
+    "n": 2,
+    "cls": "draw"
+  },
+  "src/ui/forecastHistory/StepChart.tsx#StepChart:Math.min": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/forecastHistory/actual.ts#rangedTemps:Math.max": {
+    "n": 1,
+    "cls": "weather",
+    "why": "時間帯の最高・最低（気温の計算。名前の見立て range で描画に入っていた）"
+  },
+  "src/ui/forecastHistory/actual.ts#rangedTemps:Math.min": {
+    "n": 1,
+    "cls": "weather",
+    "why": "時間帯の最高・最低（気温の計算。名前の見立て range で描画に入っていた）"
+  },
+  "src/ui/jmaTemps.ts#jmaNearText:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/rainNow/RainNowBoard.tsx#aheadItems:reduce": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/rainNow/RainNowGraph.tsx#RainNowGraph.pick:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/sheetMotion.ts#releaseTarget:reduce": {
+    "n": 1,
+    "cls": "weather"
   }
 }

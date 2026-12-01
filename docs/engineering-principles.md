@@ -140,7 +140,7 @@ shadeFeel(hour, { anemometerHeight: 10 }, { windPerson: windPersonSettings(alpha
 - 前の日からの並び（慣れなど）は `series` で受け取る（新しい日が先）。足りるかどうかは計算式の `enough` が数（パラメータ）で決め、足りなければ `tooShort`。`compute` は足りるときだけ呼ばれる
 - **古い版の計算式は消さない**。式の形を変えたら新しい版を足し、古い版は残す（どの記録も、どの版でも計算し直せるように）
 - 依存の図は、コードから作る（`src/core/map.ts` → `docs/core-map.md`、`npm run core-map`）。計算式を足したのに図に入っていない、図が古い、ありもしない入力を使っている、循環している、はテストが知らせる
-- WPE の演算（`shared/wpe`）も同じ：`shared/wpe/map.ts` → `docs/wpe-map.md`（`npm run wpe-map`、V15-1-03）。加えて、演算の中身を変えたのに版が同じ（`test/wpe/op-versions.json` の指紋と違う）・入力や登録を書き換える・段 2・3 の演算を画面で使う、もテストが知らせる
+- WPE の演算（`shared/wpe`）も同じ：`shared/wpe/map.ts` → `docs/wpe-map.md`（`npm run wpe-map`、V15-1-03）。加えて、演算の結果を変えたのに版が同じ（決まった fixture での結果 `test/wpe/op-golden.json` と違う）・中身を変えたのに記録が古い（指紋は演算のファイルと、そこから読む共通の関数・定数・参照表まで。記録し直せるのは結果が同じときだけ）・入力や登録を書き換える・段 2・3 の演算を画面で使う、もテストが知らせる。画面側で気象の値をまとめて計算する場所は、識別子（ファイル#関数:名前）の一覧 `test/wpe/calc-sites.json` で止める（ラチェット：総数が同じでも新しい場所は落ちる。描画の計算は `draw` として分ける。外部レビュー ER-01・ER-06）
 
 ### 学習なし版と学習あり版の違いは、パラメータの出どころ
 | 版 | パラメータ |

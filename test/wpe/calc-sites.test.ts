@@ -1,10 +1,14 @@
 // 画面側で気象の値をまとめて計算している場所を、構文木から数える（WPE V15-1-02・D-03、test/wpe/calcSites.ts）。
-// 最初の版：数えるだけで、増えても落とさない。一覧は test/wpe/calc-sites.json（WPE_WRITE=1 npx vitest run test/wpe/calc-sites.test.ts で書く）。
-// 落とすのは、構文木の読み取りが壊れたとき（D-03 の土台が動かない）だけ。一覧と違えば、違いを出力に書くだけ（ほかのスレッドの作業を止めない）。
+// 外部レビュー（12/1 ER-01）でラチェットにした：場所を「ファイル#関数:名前」の識別子で一覧（calc-sites.json）に持ち、
+//   - 一覧に無い場所が足されたら落とす（総数が同じでも：ほかを消して同じ数だけ足しても見つかる）
+//   - 同じ識別子の数が増えても落とす
+//   - 減った・消えたのはよい（WPE の演算へ移したら一覧から外す：WPE_WRITE=1 で書き直す）
+// 足すのが正しいとき（描画の計算・やむを得ない計算）は、書き直しで cls が "new" になった行を、人が "draw" か "weather" に変え、
+// why に理由を書く（"new" のままだと落ちる）。描画の座標・軸の範囲は "draw" として分け、気象の計算の数に入れない。
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { allSites, countsOf, sitesIn, sourceFiles } from "./calcSites";
+import { allSites, guessClass, keyCounts, type Listed, ratchet, siteKey, sitesIn, sourceFiles } from "./calcSites";
 
 const LIST = join(__dirname, "calc-sites.json");
 
@@ -21,27 +25,61 @@ describe("構文木の土台（D-03）", () => {
     expect(bad).toEqual([]);
   });
 
-  it("数える形を見分ける（reduce・Math.max(...x)・名前の呼び出し）。広げない Math.max は数えない", () => {
+  it("数える形を見分ける（reduce・Math.max(...x)・名前の呼び出し）。広げない Math.max は数えない。囲む関数の名前を持つ", () => {
     const s = sitesIn(
       "x.ts",
-      ["const a = xs.reduce((t, v) => t + v, 0);", "const b = Math.max(...xs);", "const c = Math.max(1, 2);", "const d = mean(xs);", "const e = other(xs);"].join("\n"),
+      ["const a = xs.reduce((t, v) => t + v, 0);", "function axisOf(xs) { return Math.max(...xs); }", "const c = Math.max(1, 2);", "const f = () => mean(xs);", "const e = other(xs);"].join("\n"),
     );
-    expect(s.map((x) => `${x.line}:${x.kind}:${x.name}`)).toEqual(["1:reduce:reduce", "2:extreme:Math.max", "4:helper:mean"]);
+    expect(s.map((x) => `${x.line}:${x.kind}:${x.name}:${x.fn}`)).toEqual(["1:reduce:reduce:(top)", "2:extreme:Math.max:axisOf", "4:helper:mean:f"]);
   });
 });
 
-describe("画面側の計算の場所の一覧（まだ予算にしない）", () => {
-  const now = countsOf(allSites());
-  if (process.env.WPE_WRITE) it("一覧を書く", () => writeFileSync(LIST, JSON.stringify(now, null, 2) + "\n"));
-  it("一覧（calc-sites.json）と違えば、違いを書く（落とさない）", () => {
-    const listed: Record<string, Record<string, number>> = existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {};
-    const files = new Set([...Object.keys(now), ...Object.keys(listed)]);
-    const diff = [...files].flatMap((f) => {
-      const a = JSON.stringify(listed[f] ?? {});
-      const b = JSON.stringify(now[f] ?? {});
-      return a === b ? [] : [`${f}: ${a} → ${b}`];
+describe("ラチェット（ER-01）", () => {
+  it("総数が同じでも、新しい場所を見つける（5 か所消して 5 か所足しても）", () => {
+    const before = sitesIn("src/x.ts", ["function a(xs) { return xs.reduce((t, v) => t + v, 0); }", "function b(xs) { return mean(xs); }"].join("\n"));
+    const after = sitesIn("src/x.ts", ["function a(xs) { return xs.reduce((t, v) => t + v, 0); }", "function sneaky(xs) { return median(xs); }"].join("\n"));
+    const listed = Object.fromEntries(Object.entries(keyCounts(before)).map(([k, n]) => [k, { n }]));
+    expect(after.length).toBe(before.length);
+    expect(ratchet(listed, keyCounts(after))).toEqual({ added: ["src/x.ts#sneaky:median"], grown: [], gone: ["src/x.ts#b:mean"] });
+  });
+  it("同じ関数の中で増えたら見つける。描画の見立て：画面の部品の軸・範囲の Math.max は描画", () => {
+    const one = sitesIn("src/ui/C.tsx", "function axisRange(xs) { return Math.max(...xs); }");
+    const two = sitesIn("src/ui/C.tsx", "function axisRange(xs) { return Math.max(...xs) + Math.max(...xs); }");
+    const listed = Object.fromEntries(Object.entries(keyCounts(one)).map(([k, n]) => [k, { n }]));
+    expect(ratchet(listed, keyCounts(two)).grown).toEqual(["src/ui/C.tsx#axisRange:Math.max"]);
+    expect(guessClass(one[0])).toBe("draw");
+    expect(guessClass(sitesIn("src/ui/C.tsx", "function rainTotal(xs) { return xs.reduce((t, v) => t + v, 0); }")[0])).toBe("weather");
+  });
+
+  const now = keyCounts(allSites());
+  const read = (): Record<string, Listed> => (existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {});
+  if (process.env.WPE_WRITE)
+    it("一覧を書き直す（減った・消えた物を外し、足された物は cls: new で足す。最初の1回だけは名前から見立てる）", () => {
+      const old = read();
+      const first = !Object.values(old).some((x) => typeof x === "object" && "n" in x);
+      const sites = allSites();
+      const out: Record<string, Listed> = {};
+      for (const [k, n] of Object.entries(now)) {
+        const s = sites.find((x) => siteKey(x) === k)!;
+        out[k] = first ? { n, cls: guessClass(s) } : old[k] ? { ...old[k], n } : { n, cls: "new" };
+      }
+      writeFileSync(LIST, JSON.stringify(out, null, 2) + "\n");
     });
-    if (diff.length) console.warn(`画面側の計算の場所が一覧と違う（WPE_WRITE=1 で書き直す）：\n${diff.join("\n")}`);
-    expect(Object.keys(now).length).toBeGreaterThan(0);
+
+  it("一覧に無い場所・数の増えた場所が無い（足すなら一覧に理由つきで）", () => {
+    const listed = read();
+    const r = ratchet(listed, now);
+    expect(r.added, "一覧に無い場所。WPE の演算にするか、WPE_WRITE=1 で足して cls と why を書く").toEqual([]);
+    expect(r.grown, "同じ関数で数が増えた場所").toEqual([]);
+    const pending = Object.entries(listed).filter(([, x]) => x.cls === "new" || (x.cls === "weather" && x.why === "")).map(([k]) => k);
+    expect(pending, "cls が new のまま（draw か weather に変え、why に理由を書く）").toEqual([]);
+    if (r.gone.length) console.warn(`減った・消えた場所（WPE_WRITE=1 で一覧から外す）：\n${r.gone.join("\n")}`);
+  });
+
+  it("気象の計算の数（描画を除く）を出す", () => {
+    const listed = read();
+    const weather = Object.values(listed).filter((x) => x.cls === "weather").reduce((a, x) => a + x.n, 0);
+    const draw = Object.values(listed).filter((x) => x.cls === "draw").reduce((a, x) => a + x.n, 0);
+    expect(weather + draw).toBe(Object.values(now).reduce((a, n) => a + n, 0));
   });
 });
