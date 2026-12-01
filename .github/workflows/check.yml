@@ -62,8 +62,22 @@ jobs:
       # 手元（作業環境）と同じ版（#371：11/19 に CI の古い Chromium でだけ落ちた。版をそろえて、手元で再現できるように）。
       - run: pip install playwright==1.63.0
       # 11/27 に3回、ランナーの apt の取得元（packages.microsoft.com）が 403 を返して、ブラウザの準備で落ちた（テストの前、約40秒）。
-      # 取得元の一時的な揺れなので、1回だけ待ってやり直す（テストの中身は変わらない）。
-      - run: python -m playwright install --with-deps chromium || (sleep 30 && python -m playwright install --with-deps chromium)
+      # 12/1 にも3回。Ubuntu 26.04 で「Unable to locate package fonts-…」、security.ubuntu.com から fonts-wqy-zenhei が
+      # 数分にわたって取れない（やり直しても同じ）。そこで：2回まで、一覧を取り直してやり直す。それでもだめなら、要る部品の一覧を
+      # 出して（--dry-run）、取れない部品を飛ばして入れ（--fix-missing）、ブラウザだけ入れる（取れなかったのは字の部品のことが多い。
+      # 日本語の字は fonts-ipafont-gothic でも出る）。テストの中身は変わらない。
+      - run: |
+          for i in 1 2; do
+            python -m playwright install --with-deps chromium && exit 0
+            echo "ブラウザの準備に失敗（${i}回目）。apt の一覧を取り直して待つ"
+            sleep $((i * 30))
+            sudo apt-get update -o Acquire::Retries=3 || true
+          done
+          echo "取れない部品を飛ばして入れる"
+          pk=$(python -m playwright install-deps --dry-run chromium 2>&1 | sed -n 's/^ *\(lib[a-z0-9.+-]*\|fonts-[a-z0-9.+-]*\|xfonts-[a-z0-9.+-]*\|xvfb\)$/\1/p; s/.*apt-get install -y --no-install-recommends //p' | tr ' ' '\n' | grep -E '^[a-z0-9][a-z0-9.+-]+$' | sort -u)
+          echo "$pk" | head -80
+          [ -n "$pk" ] && sudo apt-get install -y --no-install-recommends --fix-missing -o Acquire::Retries=3 $pk || true
+          python -m playwright install chromium
       - run: npx vite build
       # 9分で止める：止まった所が分かるよう、Python の今の位置（スタック）をログに出してから終わる（-X faulthandler と SIGABRT）。
       - if: matrix.suite == 'app1'
