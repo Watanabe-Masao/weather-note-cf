@@ -6331,6 +6331,13 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .insight-v small { margin-left: var(--space-2); color: var(--ink-secondary); font-size: var(--size-xs); }
 /* 月・年の概要：平年との差（気象庁の平年値、11/30）。前年の行の下に同じ形で。出どころは札の下に小さく。 */
 .month-tile-normal { color: var(--ink-tertiary); }
+/* ここ5年の ⓘ（ui-11）：年ごとの値と重み。重みは細い棒で */
+.recent-more { display: grid; gap: var(--space-1); }
+.recent-table { display: grid; gap: var(--space-1); margin-top: var(--space-1); font-family: var(--font-numeric); }
+.recent-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); align-items: center; }
+.recent-row.head { color: var(--ink-tertiary); font-family: var(--font-family); }
+.recent-w { display: block; height: var(--space-1); width: var(--w); background: var(--ink-secondary); border-radius: var(--radius-tick); }
+
 .month-normal-note { margin: var(--space-2) 0 0; }
 /* 向こう1か月の見通し（月の概要、気象庁の1か月予報）：左に項目、右に読み方（太字）と3つの階級の確率。 */
 .month-outlook { display: grid; gap: var(--space-2); margin-bottom: var(--space-5); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-inset); }

@@ -299,7 +299,7 @@ k は設定の「日差しの強さ」で、控えめ 0.12／標準 0.20／強�
 
 > **2026-11-30：画面からは外しました。** 1日の概要・比較日のまとめ・設定の「まとめの文の言い回し β」・管理者の「言い回しを比べる」は、もう出ません。文を短い形（何が／どうか）にしたので、言い回しを掛ける文がほとんど無くなり、決まり（パターン）で作るほうが正しく、モデルにも左右されないためです（渡辺さん）。サーバーの仕組み（数字だけを送る・検査・保存・1日の上限・見比べ、`worker/src/summaryText.ts`、D1 の `summary_texts`・`summary_ai_log`）と、端末側の部品（`src/data/summaryAi.ts`・`src/ui/SummaryCompare.tsx`）は、月・年のふりかえりで使うために残してあります。下は、その仕組みの説明です。
 >
-> **月のふりかえり（AI の試作、管理者だけ、2026-11-30）：** 月の概要に「ふりかえりを AI で試す（管理者）」。月の数字だけを送り（`shared/reviewText.ts` の `ReviewWire`）、サーバーが決まりで事実の文を作って、候補のモデルに2〜3文のふりかえりを書かせます（`POST /api/admin/review-compare`、`reviewCompare`）。AI の文は検査します：数字は事実にある物だけ、「前年同曜日より／平年より ○○ 高い」の相手・数字・向きは事実と同じ、長さ・文の数・助言や感想・先の話・英字。保存はせず、ほかの人には出ません。良い文になると分かってから、表に出すかを決めます。
+> **月のふりかえり（AI の試作、管理者だけ、2026-11-30）：** 月の概要に「ふりかえりを AI で試す（管理者）」。月の数字だけを送り（`shared/reviewText.ts` の `ReviewWire`）、サーバーが決まりで事実の文を作って、候補のモデルに2〜3文のふりかえりを書かせます（`POST /api/admin/review-compare`、`reviewCompare`）。AI の文は検査します：数字は事実にある物だけ、「前年同曜日より／平年より ○○ 高い」の相手・数字・向きは事実と同じ（12/1 から画面は平年を渡さない：DS-12）、長さ・文の数・助言や感想・先の話・英字。保存はせず、ほかの人には出ません。良い文になると分かってから、表に出すかを決めます。
 
 7.5 のルールの文を、AI が自然な言い回しに整えます。**中身（数字・向き・比べる相手・予報か実績か）はルールの文が決め、AI は変えられません。** ログインした人が、設定で「AI（β）」を選んだときだけ使います（最初は「ルール」）。
 
@@ -718,7 +718,7 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `GET /api/rain-asof?station=47893&date=2026-11-28&cutoff=2026-11-27T05:00:00.000Z` | 雨の量（参考）の予報：対象日の1〜24時の雨の予報（mm）を、締め切り `cutoff`（選んだ発表・時点の時刻。無ければ前日14時）までに受け取った値で（`skyAsOfDay`）。`cutoff` は対象日の8日前から対象日の終わりまでの、過ぎた時刻だけ。今日まで。表にない地点は `supported: false`。締め切りを過ぎた答えは変わらないので、エッジに1日 |
 | `GET /api/me/summary-text`（ログイン） | まとめの文の言い回し（AI、β）が使えるか：`{ enabled, model }`。モデルを決めるまでは `enabled: false` |
 | `GET /api/month-forecast?station=` | 向こう1か月の見通し：残してある地方１か月予報（気象庁 VPCK50、`shared/monthForecast.ts`）のいちばん新しい発表。`{ supported, area, forecast: { reportAt, from, headline, general, whole[], weeks[] } }`。月の概要（今の月）の「向こう1か月の見通し」に使う。まだ無い・読めないときは `supported: false`。 |
-| `GET /api/normals?station=` | 日ごとの平年値（気象庁、1991〜2020年。`shared/normals.ts`）。`{ supported, period, days: [{ md, rain, temp, max, min, sun }] }`。月・年の概要の「平年 ±…」に使う。まだ取れていなければ `supported: false`（画面は平年の行を出さない）。 |
+| `GET /api/normals?station=` | 日ごとの平年値（気象庁、1991〜2020年。`shared/normals.ts`）。`{ supported, period, days: [{ md, rain, temp, max, min, sun }] }`。統計の面（気温の立ち位置、DS-11）の平年に使う（月・年の概要は 12/1 から「ここ5年」で、平年は使わない：DS-12）。まだ取れていなければ `supported: false`（画面は平年の線・言葉を出さない）。 |
 | `POST /api/me/summary-text`（ログイン） | まとめの文の言い回し（7.6）。送るのは数字だけ（`shared/insights/wire.ts`）。返すのは `{ lines: [{ rule, text }] \| null, model, cached, reason }`。保存があればそれを返し、無ければ Workers AI に言い換えさせて、1文ずつ検査を通った文だけを保存して返す。作れないときは `lines: null` と理由（`off` モデル未定・`cap` 1日の上限・`ai` 失敗・`rejected` 1文も通らず・`empty`） |
 | `POST /api/admin/summary-compare`（管理者） | 同じ文を候補のモデルすべてに通して並べる（モデルを決めるための見比べ）。保存はしない。使った量は数える |
 | `GET /api/wxchart-forecast` | 予想天気図（最新の24・48時間後）。エッジに30分 |

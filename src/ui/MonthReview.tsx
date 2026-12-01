@@ -19,10 +19,9 @@ import { barLook, barPath, DATA, FEEL_SCALE_COLORS, feelFillLook, lineLook, RADI
 import { bandsFor, FeelBar, FeelContext } from "./FeelBar";
 import { DayWeatherIcon } from "./WeatherIcon";
 import { dayTone } from "../../shared/holidays";
-import { BarSample, Chip, GraphReadout, LineSample, type ReadoutRow, SectionHead, Segmented } from "./kit";
+import { BarSample, Chip, GraphReadout, InfoNote, LineSample, type ReadoutRow, SectionHead, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { normalsFor, useNormals } from "../data/normals";
-import { normalLean } from "../../shared/normals";
+import { type Recent, recentLean, recentOf, RECENT_WEIGHTS, yearsBack } from "../../shared/recent";
 import { MonthOutlook } from "./MonthOutlook";
 import { ReviewTrial } from "./ReviewTrial";
 import type { ReviewWire } from "../../shared/reviewText";
@@ -108,7 +107,12 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   useEffect(() => {
     store?.prefetch(station, [...days, ...daysB], "month", Priority.Visible);
     store?.wantHours(station, [...days, ...daysB], Priority.Visible, "month");
-    return () => store?.wantHours(station, [], Priority.Visible, "month");
+    // ここ5年（ui-11）：5年前までの同じ日々。見ている月の後で取りに行く。
+    store?.prefetch(station, recentDays(days), "recent", Priority.Ahead);
+    return () => {
+      store?.wantHours(station, [], Priority.Visible, "month");
+      store?.prefetch(station, [], "recent");
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, station, month]);
   // 時間帯で絞る: null = all bands (the day as recorded).
@@ -132,9 +136,9 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   const selB = sel.map((d) => addDays(d, -PREV_SAME_WEEKDAY));
   const a = statsOf(store, station, sel, parts);
   const b = statsOf(store, station, selB, parts);
-  // 平年（11/30）：1日まるごとのときだけ（時間帯で絞った値に、日の平年値は当てられない）。選んだ日々と同じ日々の平年値で比べる。
-  const normals = useNormals(station);
-  const nm = parts == null ? normalsFor(normals, sel, a.rows) : null;
+  // ここ5年（ui-11、12/1 Q21〜Q23）：1日まるごとのときだけ（時間帯で絞った値は、5年前までの時間別をそろえない）。
+  // 選んだ日々と同じ月日の5年分。気象庁の平年は統計の面だけ（DS-12）。
+  const rc = parts == null ? recentStats(store, station, sel) : null;
   const full = picked.size ? statsOf(store, station, days, parts) : a;
   const fullB = picked.size ? statsOf(store, station, daysB, parts) : b;
   /** Choose or drop days: when every one of them is chosen already, they are dropped; else all chosen. */
@@ -213,11 +217,11 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           month,
           days: a.rows.filter(Boolean).length,
           upTo: sel[sel.length - 1],
-          temp: val(a.temp, b.temp, nm?.temp),
+          temp: val(a.temp, b.temp),
           max: val(a.max, b.max),
           min: val(a.min, b.min),
-          rain: a.rain == null ? undefined : { v: a.rain, prev: b.rain, normal: nm?.rain ?? null, days: a.rainDays, prevDays: b.rainDays },
-          sun: val(a.sun, b.sun, nm?.sun),
+          rain: a.rain == null ? undefined : { v: a.rain, prev: b.rain, normal: null, days: a.rainDays, prevDays: b.rainDays },
+          sun: val(a.sun, b.sun),
           hot25: a.hot25,
           hot30: a.hot30,
           frost: a.frost,
@@ -225,7 +229,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           coldest: dayOf("いちばん寒い日") ?? undefined,
           wettest: dayOf("雨がいちばん多い日") ?? undefined,
         };
-  const leanNormal = nm ? normalLean(a, nm, { temp: 0.5, rain: (n) => Math.max(5, n * 0.15), sun: 0.1 }) : [];
+  const leanRecent = rc ? recentLean(a, rc, RECENT_ROUND) : [];
   const [tab, setTab] = useState<"sum" | "days" | "trend" | "feel">("sum");
   const [calOpen, setCalOpen] = useState(false);
   // 台風の日 (shared/typhoon.ts): this month's and 前年同曜日's, from the best track's compact copy and,
@@ -319,13 +323,13 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
             {parts != null && <small>{partsLabel}　</small>}
             {lean.join("、")}。<small>（前年同曜日と比べて）</small>
           </p>
-          {leanNormal.length > 0 && <p className="month-lean-normal">平年と比べると、{leanNormal.join("、")}。</p>}
+          {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
           <div className="month-tiles">
-            <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} normal={nm?.temp} />
-            <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} normal={nm?.rain} />
-            <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} normal={nm?.sun} />
+            <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} recent={rc?.temp?.v} />
+            <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} recent={rc?.rain?.v} />
+            <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun?.v} />
           </div>
-          {nm && <NormalNote period={normals?.period ?? null} />}
+          {rc && <RecentNote rc={rc} first={sel[0]} />}
           {/* AI のふりかえりの試作（管理者だけ）：月まるごと・1日まるごとのときだけ（選んだ日・時間帯の数字は渡さない）。 */}
           {picked.size === 0 && parts == null && <ReviewTrial wire={reviewWire} />}
         </div>
@@ -500,8 +504,8 @@ function FeelMonth({ store, station, days, daysB }: { store: WeatherStore | null
 }
 
 /** A month's number, big, with the year before's difference under it. */
-/** `normal`：平年（同じ日々の平年値の平均・合計）。渡されたときだけ「平年 +0.5」の行を足す（無い物は出さない）。 */
-export function Tile({ name, value, unit, other, digits, color, note, normal }: { name: string; value: number | null; unit: string; other: number | null; digits: number; color: string; note?: string; normal?: number | null }) {
+/** `recent`：ここ5年（同じ日々の過去5年の加重平均、shared/recent.ts）。渡されたときだけ「ここ5年 +0.5」の行を足す（無い物は出さない）。 */
+export function Tile({ name, value, unit, other, digits, color, note, recent }: { name: string; value: number | null; unit: string; other: number | null; digits: number; color: string; note?: string; recent?: number | null }) {
   return (
     <div className="month-tile">
       <small>{name}</small>
@@ -512,14 +516,71 @@ export function Tile({ name, value, unit, other, digits, color, note, normal }: 
       <em>
         {note ? `${note}・` : ""}前年 {signedDiff(value, other, unit) || "—"}
       </em>
-      {normal != null && value != null && <em className="month-tile-normal">平年 {signedDiff(value, normal, unit) || "±0"}</em>}
+      {recent != null && value != null && <em className="month-tile-normal">ここ5年 {signedDiff(value, +recent.toFixed(digits), unit) || "±0"}</em>}
     </div>
   );
 }
 
-/** 「平年」の出どころ：気象庁の平年値と、比べ方（同じ日々の日ごとの平年値）。 */
-export function NormalNote({ period }: { period: string | null }) {
-  return <p className="chart-key-note month-normal-note">平年は、気象庁の平年値{period ? `（${period}年）` : ""}。同じ日々の日ごとの平年値を、気温は平均、雨・日照は合計して比べています。</p>;
+/** ここ5年の比べの丸め（言葉の幅も表示の桁で比べる）。 */
+export const RECENT_ROUND = { temp: (v: number) => Math.round(v * 10) / 10, rain: (v: number) => Math.round(v), sun: (v: number) => Math.round(v) };
+
+/** 5年前までの同じ日々（取りに行く日）。 */
+export const recentDays = (days: readonly string[]) => RECENT_WEIGHTS.flatMap((_, i) => days.map((d) => yearsBack(d, i + 1)));
+
+/** ここ5年：同じ月日の日々が1日も欠けずにそろった年だけで、気温は平均・雨と日照は合計の加重平均（shared/recent.ts）。 */
+export function recentStats(store: WeatherStore | null, station: string, days: readonly string[]): { temp: Recent | null; rain: Recent | null; sun: Recent | null } | null {
+  if (!days.length) return null;
+  const per = RECENT_WEIGHTS.map((_, i) => {
+    const s = statsOf(store, station, days.map((d) => yearsBack(d, i + 1)));
+    return s.rows.every(Boolean) ? s : null;
+  });
+  const r = { temp: recentOf(per.map((s) => s?.temp ?? null)), rain: recentOf(per.map((s) => s?.rain ?? null)), sun: recentOf(per.map((s) => s?.sun ?? null)) };
+  return r.temp || r.rain || r.sun ? r : null;
+}
+
+/** 「ここ5年」の出どころ：Weather Note の計算（気象庁の平年ではない）と、年ごとの値と重み（ⓘ）。 */
+export function RecentNote({ rc, first }: { rc: { temp: Recent | null; rain: Recent | null; sun: Recent | null }; first: string }) {
+  const y0 = +first.slice(0, 4);
+  const years = (rc.temp ?? rc.rain ?? rc.sun)?.years ?? [];
+  const sw = years.reduce((a, y) => a + y.w, 0);
+  const cell = (r: Recent | null, k: number, d: number) => {
+    const v = r?.years.find((y) => y.k === k)?.v;
+    return v == null ? "—" : v.toFixed(d);
+  };
+  return (
+    <InfoNote
+      className="chart-key-note month-normal-note"
+      more={
+        <span className="recent-more">
+          <span>重みは 去年 5・2年前 4・3年前 3・4年前 2・5年前 1。値のそろわない年は外して、残りの重みで割ります（3年に満たなければ出しません）。</span>
+          <span>ことばは、5年のうちいちばん低い年〜高い年の幅の中か外かで言います（5年では年ごとの揺れが大きく、決まった ℃ の境目では言いすぎるため）。</span>
+          <span className="recent-table" role="table" aria-label="ここ5年の年ごとの値と重み">
+            <span role="row" className="recent-row head">
+              <span role="columnheader">年</span>
+              <span role="columnheader">重み</span>
+              <span role="columnheader">平均気温</span>
+              <span role="columnheader">雨</span>
+              <span role="columnheader">日照</span>
+            </span>
+            {years.map((y) => (
+              <span role="row" key={y.k} className="recent-row">
+                <span role="cell">{y0 - y.k}</span>
+                <span role="cell">
+                  <span className="recent-w" style={{ ["--w" as string]: `${(y.w / 5) * 100}%` }} />
+                  {y.w}/{sw}
+                </span>
+                <span role="cell">{cell(rc.temp, y.k, 1)}℃</span>
+                <span role="cell">{cell(rc.rain, y.k, 0)}mm</span>
+                <span role="cell">{cell(rc.sun, y.k, 0)}時間</span>
+              </span>
+            ))}
+          </span>
+        </span>
+      }
+    >
+      ここ5年は Weather Note の計算：過去5年の同じ日々を、去年を重くして平均（気温は平均、雨・日照は合計）。気象庁の平年ではありません。
+    </InfoNote>
+  );
 }
 
 const WEEK = ["月", "火", "水", "木", "金", "土", "日"];

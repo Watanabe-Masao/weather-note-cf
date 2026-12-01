@@ -15,9 +15,8 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { NormalNote, statsOf, Tile, type MonthStats } from "./MonthReview";
-import { normalLean } from "../../shared/normals";
-import { normalsFor, useNormals } from "../data/normals";
+import { recentDays, RecentNote, recentStats, RECENT_ROUND, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
@@ -39,12 +38,18 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const daysB = days.map(yearBack);
   useEffect(() => {
     store?.prefetch(station, [...days, ...daysB], "year", Priority.Visible);
-    return () => store?.prefetch(station, [], "year");
+    // ここ5年（ui-11）：5年前までの同じ日々。見ている年の後で取りに行く。
+    store?.prefetch(station, recentDays(days), "recent", Priority.Ahead);
+    return () => {
+      store?.prefetch(station, [], "year");
+      store?.prefetch(station, [], "recent");
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, station, year]);
   const a = statsOf(store, station, days);
-  const normals = useNormals(station);
-  const nm = normalsFor(normals, days, a.rows);
+  // ここ5年（ui-11）：気象庁の平年は統計の面だけ（DS-12）。
+  const rc = recentStats(store, station, days);
+  const leanRecent = rc ? recentLean(a, rc, RECENT_ROUND) : [];
   const b = statsOf(store, station, daysB);
   const months = MONTHS.map((m) => {
     const ds = days.filter((d) => d.slice(5, 7) === m);
@@ -95,13 +100,13 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
           {lean.length ? `${lean.join("、")}。` : "読み込んでいます…"}
           <small>（{prev}年の同じ日々（{span}）と比べて）</small>
         </p>
-        {nm && <p className="month-lean-normal">平年と比べると、{normalLean(a, nm, { temp: 0.3, rain: (n) => Math.max(30, n * 0.1), sun: 0.05 }).join("、")}。</p>}
+        {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
         <div className="month-tiles">
-          <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} normal={nm?.temp} />
-          <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} normal={nm?.rain} />
-          <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} normal={nm?.sun} />
+          <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} recent={rc?.temp?.v} />
+          <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} recent={rc?.rain?.v} />
+          <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun?.v} />
         </div>
-        {nm && <NormalNote period={normals?.period ?? null} />}
+        {rc && days.length > 0 && <RecentNote rc={rc} first={days[0]} />}
         {loaded < days.length && <p className="chart-key-note">記録を読み込んでいます（{loaded}/{days.length}日）。</p>}
       </div>
       <div className="month-tabs">

@@ -2390,12 +2390,21 @@ with sync_playwright() as p:
         pg.locator(".cal-month-review", has_text="年の概要").first.click(); calm(6000)
         check("YR1 カレンダーの下の1行で年の概要が開く（カレンダーは閉じる）", pg.locator(".year-review").count() == 1 and pg.locator(".msheet.calendar").count() == 0)
         check("YR2 まとめ：3つの数字・年の値・目立った日", pg.locator(".year-review .month-tile").count() == 3 and pg.locator(".year-standouts li").count() >= 3)
-        settle(lambda: pg.locator(".year-review .month-tile-normal").count() == 3, 10)
+        settle(lambda: pg.locator(".year-review .month-tile-normal").count() == 3, 30)
         nm = pg.locator(".year-review .month-tile-normal").all_inner_texts()
         ln = pg.locator(".year-review .month-lean-normal")
-        check("YR2c 平年と比べた1行（前年との1文の下）：気温・雨・日差し", ln.count() == 1 and re.match(r"^平年と比べると、気温は(ほぼ同じ|高め|低め)、雨は(同じくらい|多め|少なめ)、日差しは(同じくらい|多め|少なめ)。$", ln.inner_text()) is not None, ln.inner_text() if ln.count() else "none")
-        check("YR2b 平年との差（気象庁の平年値）：3つの数字それぞれに「平年 ±…」、下に出どころと比べ方（統計期間）",
-              len(nm) == 3 and all(re.match(r"^平年 ([+−]\d+(\.\d)?|±0)$", t) for t in nm) and "気象庁の平年値（1991〜2020年）" in pg.locator(".year-review .month-normal-note").inner_text(), str(nm))
+        # ここ5年（ui-11、12/1 Q21〜Q23）：概要は気象庁の平年でなく、過去5年の同じ日々の加重平均（Weather Note の計算）。言葉は5年の幅で。
+        check("YR2c ここ5年と比べた1行（前年との1文の下）：気温・雨・日差しを5年の幅で", ln.count() == 1 and re.match(r"^ここ5年と比べると、気温は5年(の幅の中|のどの年より(高い|低い))、雨は5年(の幅の中|のどの年より(多い|少ない))、日差しは5年(の幅の中|のどの年より(多い|少ない))。$", ln.inner_text()) is not None, ln.inner_text() if ln.count() else "none")
+        yn = pg.locator(".year-review .month-normal-note").first
+        ytab = ""
+        if yn.count():
+            yn.locator(".info-btn").click(); calm(300)
+            ytab = f"rows={yn.locator('.recent-row:not(.head)').count()} " + yn.inner_text()
+            if os.environ.get("WN_D1"): pg.locator(".year-review .month-head").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-recent.png"))
+            yn.locator(".info-btn").click(); calm(300)
+        check("YR2b ここ5年との差：3つの数字それぞれに「ここ5年 ±…」、下に Weather Note の計算（平年ではない）、ⓘ に5年分の値と重み。平年の言葉は無い",
+              len(nm) == 3 and all(re.match(r"^ここ5年 ([+−]\d+(\.\d)?|±0)$", t) for t in nm) and "Weather Note の計算" in ytab and "気象庁の平年ではありません" in ytab and "rows=5" in ytab and "5/15" in ytab
+              and "平年と比べると" not in pg.locator(".year-review").inner_text(), (nm, ytab[:200]))
         layout_ok("YR3", "年の概要 まとめ")
         for i, name in enumerate(["月ごと", "肌感"]):
             pg.locator(".year-review .month-tabs button").nth(i + 1).click(); calm()
@@ -2405,13 +2414,14 @@ with sync_playwright() as p:
         pg.locator(".year-month").nth(5).click(); calm()
         check("YR6 月を押すとその月の概要（年の概要の上に）", pg.locator(".month-review:not(.year-review)").count() == 1 and pg.locator(".year-review").count() == 1)
         check("YR6a0 終わった月の概要には「向こう1か月の見通し」を出さない", pg.locator(".month-review:not(.year-review) .month-outlook").count() == 0)
+        settle(lambda: pg.locator(".month-review:not(.year-review) .month-tile-normal").count() == 3, 20)
         mn = pg.locator(".month-review:not(.year-review) .month-tile-normal").all_inner_texts()
-        check("YR6b 月の概要にも平年との差。時間帯で絞ると出さない（日の平年値は時間帯に当てられない）", len(mn) == 3, str(mn))
+        check("YR6b 月の概要にもここ5年との差（時間帯で絞ると出さない）", len(mn) == 3 and all(t.startswith("ここ5年 ") for t in mn), str(mn))
         tc = pg.locator(".month-review:not(.year-review) .month-filter [aria-label='時間帯で絞る'] .chip").all_inner_texts()
         check("YR6a 時間帯は「1日」と太陽の区分8つ", [t.strip() for t in tc] == ["1日", "夜（前の晩から）", "明け方", "朝", "昼前", "昼過ぎ", "夕方", "宵", "夜"], str(tc))
         pg.locator(".month-review:not(.year-review) .month-filter .chip", has_text="朝").first.click(); calm()
-        check("YR6c 時間帯で絞ると平年の行は出ない", pg.locator(".month-review:not(.year-review) .month-tile-normal").count() == 0 and pg.locator(".month-review:not(.year-review) .month-normal-note").count() == 0)
-        layout_ok("YR6d", "月の概要（平年）")
+        check("YR6c 時間帯で絞るとここ5年の行は出ない", pg.locator(".month-review:not(.year-review) .month-tile-normal").count() == 0 and pg.locator(".month-review:not(.year-review) .month-normal-note").count() == 0)
+        layout_ok("YR6d", "月の概要（ここ5年）")
         pg.locator(".month-review:not(.year-review) .icon-btn.close").click(); calm()
         pg.locator(".year-month").nth(TODAY.month - 1).click(); calm()
         settle(lambda: pg.locator(".month-review:not(.year-review) .month-outlook").count() == 1, 10)
