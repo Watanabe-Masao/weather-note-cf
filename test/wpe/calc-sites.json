@@ -1,0 +1,173 @@
+{
+  "src/account/MaintenanceSheet.tsx": {
+    "reduce": 1
+  },
+  "src/airBreakdown.ts": {
+    "reduce": 1,
+    "extreme": 1
+  },
+  "src/airSummary.ts": {
+    "reduce": 3
+  },
+  "src/airVerdict.ts": {
+    "extreme": 1
+  },
+  "src/chartMetrics.ts": {
+    "extreme": 2,
+    "reduce": 1
+  },
+  "src/data/authority.ts": {
+    "extreme": 1
+  },
+  "src/data/official.ts": {
+    "reduce": 1
+  },
+  "src/data/store.ts": {
+    "extreme": 1
+  },
+  "src/dayDetail.ts": {
+    "extreme": 2
+  },
+  "src/daySummaryLines.ts": {
+    "reduce": 2,
+    "extreme": 3
+  },
+  "src/design/format.ts": {
+    "extreme": 1
+  },
+  "src/flows/screenFlows.ts": {
+    "reduce": 3
+  },
+  "src/hourAverage.ts": {
+    "reduce": 1
+  },
+  "src/startupTiming.ts": {
+    "reduce": 1
+  },
+  "src/ui/AirCompare.tsx": {
+    "extreme": 4
+  },
+  "src/ui/AirQualityCard.tsx": {
+    "extreme": 2
+  },
+  "src/ui/BandTrend.tsx": {
+    "extreme": 2
+  },
+  "src/ui/Chart.tsx": {
+    "extreme": 4,
+    "reduce": 1
+  },
+  "src/ui/DayDetail.tsx": {
+    "reduce": 1,
+    "extreme": 1,
+    "helper": 1
+  },
+  "src/ui/DayGlance.tsx": {
+    "extreme": 8
+  },
+  "src/ui/EventPath.tsx": {
+    "extreme": 1
+  },
+  "src/ui/FeelBar.tsx": {
+    "reduce": 2
+  },
+  "src/ui/HistoryCompareBoard.tsx": {
+    "reduce": 1,
+    "extreme": 3
+  },
+  "src/ui/HourCompare.tsx": {
+    "extreme": 2
+  },
+  "src/ui/LearnedCompareBoard.tsx": {
+    "reduce": 1
+  },
+  "src/ui/LightTrend.tsx": {
+    "extreme": 4
+  },
+  "src/ui/MiniDayChart.tsx": {
+    "extreme": 2,
+    "reduce": 2
+  },
+  "src/ui/MonthOutlook.tsx": {
+    "extreme": 1
+  },
+  "src/ui/MonthReview.tsx": {
+    "reduce": 6,
+    "helper": 28,
+    "extreme": 8
+  },
+  "src/ui/MoonSheet.tsx": {
+    "extreme": 6
+  },
+  "src/ui/MoonStory.tsx": {
+    "reduce": 5,
+    "extreme": 2
+  },
+  "src/ui/NormalWhy.tsx": {
+    "extreme": 1
+  },
+  "src/ui/PartsOutlook.tsx": {
+    "reduce": 1
+  },
+  "src/ui/RainAsOfCard.tsx": {
+    "extreme": 1
+  },
+  "src/ui/Settings.tsx": {
+    "extreme": 1
+  },
+  "src/ui/ShortHistoryBoard.tsx": {
+    "extreme": 3
+  },
+  "src/ui/SunSheet.tsx": {
+    "extreme": 1
+  },
+  "src/ui/SunTestBoard.tsx": {
+    "extreme": 2
+  },
+  "src/ui/TempStanding.tsx": {
+    "helper": 1,
+    "extreme": 2
+  },
+  "src/ui/TyphoonSheet.tsx": {
+    "reduce": 2
+  },
+  "src/ui/WindRose.tsx": {
+    "helper": 2,
+    "extreme": 1
+  },
+  "src/ui/YearReview.tsx": {
+    "helper": 4,
+    "extreme": 3,
+    "reduce": 1
+  },
+  "src/ui/forecastHistory/ForecastHistory.tsx": {
+    "extreme": 2
+  },
+  "src/ui/forecastHistory/IssueWeek.tsx": {
+    "reduce": 2
+  },
+  "src/ui/forecastHistory/SplitHeader.tsx": {
+    "reduce": 1
+  },
+  "src/ui/forecastHistory/StepChart.tsx": {
+    "extreme": 3
+  },
+  "src/ui/forecastHistory/actual.ts": {
+    "extreme": 2
+  },
+  "src/ui/jmaTemps.ts": {
+    "reduce": 1
+  },
+  "src/ui/rainNow/RainNowBoard.tsx": {
+    "reduce": 2
+  },
+  "src/ui/rainNow/RainNowGraph.tsx": {
+    "reduce": 1
+  },
+  "src/ui/sheetMotion.ts": {
+    "reduce": 1
+  },
+  "src/ui/tempStanding.ts": {
+    "reduce": 2
+  }
+}
