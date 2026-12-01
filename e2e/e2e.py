@@ -2405,6 +2405,14 @@ with sync_playwright() as p:
         check("YR2b ここ5年との差：3つの数字それぞれに「ここ5年 ±…」、下に Weather Note の計算（平年ではない）、ⓘ に5年分の値と重み。平年の言葉は無い",
               len(nm) == 3 and all(re.match(r"^ここ5年 ([+−]\d+(\.\d)?|±0)$", t) for t in nm) and "Weather Note の計算" in ytab and "気象庁の平年ではありません" in ytab and "rows=5" in ytab and "5/15" in ytab
               and "平年と比べると" not in pg.locator(".year-review").inner_text(), (nm, ytab[:200]))
+        # 資料不足（11/6 の最高、作った値）：年の数字・目立った日に入れず、数を言い、ⓘ に日付と項目（DS-10、ui-9）。
+        yin = pg.locator(".year-review .month-ins-note").first
+        yin_t = ""
+        if yin.count():
+            yin.locator(".info-btn").click(); calm(300)
+            yin_t = yin.inner_text()
+            yin.locator(".info-btn").click(); calm(300)
+        check("YR2d 資料不足の値は年の数字に入れず、数と ⓘ（11/6 最高気温）", "資料不足の値（1）は、平均・合計・日数・目立った日に入れていません" in yin_t and "11/6 最高気温：資料不足" in yin_t, yin_t[:160])
         layout_ok("YR3", "年の概要 まとめ")
         for i, name in enumerate(["月ごと", "肌感"]):
             pg.locator(".year-review .month-tabs button").nth(i + 1).click(); calm()
