@@ -77,3 +77,19 @@ export interface Shortage {
 
 /** 演算の答え：結果か、足りないわけ。 */
 export type Outcome = { finding: Finding } | { short: Shortage; excluded: Finding["excluded"] };
+
+/**
+ * 組み合わせの結果（ER-08）：登録した演算の Finding をいくつか合わせて言えること。根拠は parts の Finding が持つ。
+ * 汎用の実行の仕組みは作らない（③）：組み合わせは shared/wpe/recipes.ts に1つずつ書き、uses に使う演算の名前を持つ。
+ */
+export interface Combined {
+  /** "recipe.wetCool@1" */
+  recipe: string;
+  claim: Record<string, number | string>;
+  /** 使った演算の結果（材料の名前 → Finding）。 */
+  parts: Record<string, Finding>;
+  params: Record<string, number>;
+}
+
+/** 組み合わせの答え：結果か、どの材料が足りないか。 */
+export type CombinedOutcome = { combined: Combined } | { short: Shortage; part: string; excluded: Finding["excluded"] };

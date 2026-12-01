@@ -44,8 +44,8 @@ export interface Op<P extends string = string> {
   /** ほかの演算の結果を使うとき、その演算の名前（"standing.stats@1"）。登録に無い名前・循環・自分自身は試験で落とす。 */
   uses?: readonly string[];
   params: Record<P, Param>;
-  /** 足りるか：足りなければ Shortage。 */
-  enough: (points: readonly Point[], p: Record<P, number>) => Shortage | null;
+  /** 足りるか：足りなければ Shortage。s は元の系列（並びの位置で足りるかを決める演算のため。ER-08）。 */
+  enough: (points: readonly Point[], p: Record<P, number>, s: Series) => Shortage | null;
   /** 外したあとの点から、主張の数を出す。 */
   compute: (points: readonly Point[], p: Record<P, number>, s: Series) => Finding["claim"];
 }
@@ -96,7 +96,7 @@ export function run<P extends string>(op: Op<P>, s: Series, over: Partial<Record
   checkSeries(op as Op<string>, s);
   const p = Object.fromEntries(Object.entries(op.params).map(([k, v]) => [k, (over as Record<string, number>)[k] ?? (v as Param).value])) as Record<P, number>;
   const { points, evidence, excluded, quality } = usable(s, op);
-  const short = op.enough(points, p);
+  const short = op.enough(points, p, s);
   if (short) return { short, excluded };
   const from = s.points[0]?.t ?? "";
   const to = s.points[s.points.length - 1]?.t ?? "";

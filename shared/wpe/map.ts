@@ -3,6 +3,7 @@
 // 落とすもの（試験）：登録に無い演算を使う・材料の名前が分からない・循環（自分自身を含む）。
 // 実行時の記録（trace）は持たない（A07）。図は「コードがそう書いてある」だけで、効くことが確かめられたという意味ではない。
 import { type Op, opName } from "./op";
+import { type Recipe, RECIPES, recipeName } from "./recipes";
 import { OPS } from "./registry";
 import { VARS } from "./vars";
 
@@ -18,17 +19,21 @@ export interface WpeEdge {
   kind: "material" | "op";
 }
 
-export function wpeEdges(ops: readonly Op<string>[] = OPS): WpeEdge[] {
-  return ops.flatMap((op) => [
-    ...op.needs.map((m) => ({ from: `m:${m}`, to: opName(op), kind: "material" as const })),
-    ...(op.uses ?? []).map((u) => ({ from: u, to: opName(op), kind: "op" as const })),
-  ]);
+/** 線：材料 → 演算、演算 → 演算（uses）、演算 → 組み合わせ（recipes.ts の uses、ER-08）。 */
+export function wpeEdges(ops: readonly Op<string>[] = OPS, recipes: readonly Recipe[] = ops === OPS ? RECIPES : []): WpeEdge[] {
+  return [
+    ...ops.flatMap((op) => [
+      ...op.needs.map((m) => ({ from: `m:${m}`, to: opName(op), kind: "material" as const })),
+      ...(op.uses ?? []).map((u) => ({ from: u, to: opName(op), kind: "op" as const })),
+    ]),
+    ...recipes.flatMap((r) => r.uses.map((u) => ({ from: u, to: recipeName(r), kind: "op" as const }))),
+  ];
 }
 
 /** 登録に無い演算・知らない材料（"演算の名前 → 使う物" の組）。無ければ []。 */
-export function unknownDeps(ops: readonly Op<string>[] = OPS): string[] {
+export function unknownDeps(ops: readonly Op<string>[] = OPS, recipes: readonly Recipe[] = ops === OPS ? RECIPES : []): string[] {
   const names = new Set(ops.map(opName));
-  return wpeEdges(ops)
+  return wpeEdges(ops, recipes)
     .filter((e) => (e.kind === "op" ? !names.has(e.from) : !(e.from.slice(2) in MATERIALS)))
     .map((e) => `${e.to} → ${e.from}`);
 }
@@ -75,6 +80,12 @@ export function wpeMermaid(ops: readonly Op<string>[] = OPS, users: Record<strin
       const ps = Object.keys(o.params);
       lines.push(`    ${node(opName(o))}["${o.label}<br><code>${opName(o)}</code> ${o.grain}${ps.length ? `<br><small>数：${ps.join("・")}</small>` : ""}"]`);
     }
+    lines.push("  end");
+  }
+  const recipes = ops === OPS ? RECIPES : [];
+  if (recipes.length) {
+    lines.push("  subgraph 組み合わせ");
+    for (const r of recipes) lines.push(`    ${node(recipeName(r))}["${r.label}<br><code>${recipeName(r)}</code>"]`);
     lines.push("  end");
   }
   const files = [...new Set(Object.values(users).flat())].sort();
