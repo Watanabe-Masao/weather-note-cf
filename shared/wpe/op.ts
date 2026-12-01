@@ -26,6 +26,10 @@ export interface Op<P extends string = string> {
   unit: string;
   /** 受け取る系列の細かさ。 */
   grain: Series["grain"];
+  /** 材料：どの値の系列を受け取るか（WeatherRow の欄の名前。時別のどの欄でもよいときは "hourly"）。依存の図（V15-1-03、docs/wpe-map.md）の線になる。 */
+  needs: readonly string[];
+  /** ほかの演算の結果を使うとき、その演算の名前（"standing.stats@1"）。登録に無い名前・循環・自分自身は試験で落とす。 */
+  uses?: readonly string[];
   /** 打ち切りの値（bound）も数に入れるか（中央値など、打ち切りに強い演算だけ）。ふだんは外す。 */
   keepBound?: boolean;
   params: Record<P, Param>;

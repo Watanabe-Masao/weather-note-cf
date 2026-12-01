@@ -140,6 +140,7 @@ shadeFeel(hour, { anemometerHeight: 10 }, { windPerson: windPersonSettings(alpha
 - 前の日からの並び（慣れなど）は `series` で受け取る（新しい日が先）。足りるかどうかは計算式の `enough` が数（パラメータ）で決め、足りなければ `tooShort`。`compute` は足りるときだけ呼ばれる
 - **古い版の計算式は消さない**。式の形を変えたら新しい版を足し、古い版は残す（どの記録も、どの版でも計算し直せるように）
 - 依存の図は、コードから作る（`src/core/map.ts` → `docs/core-map.md`、`npm run core-map`）。計算式を足したのに図に入っていない、図が古い、ありもしない入力を使っている、循環している、はテストが知らせる
+- WPE の演算（`shared/wpe`）も同じ：`shared/wpe/map.ts` → `docs/wpe-map.md`（`npm run wpe-map`、V15-1-03）。加えて、演算の中身を変えたのに版が同じ（`test/wpe/op-versions.json` の指紋と違う）・入力や登録を書き換える・段 2・3 の演算を画面で使う、もテストが知らせる
 
 ### 学習なし版と学習あり版の違いは、パラメータの出どころ
 | 版 | パラメータ |
