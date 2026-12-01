@@ -41,6 +41,9 @@ import {
   visibilityDiff,
 } from "../dayDetail";
 import { barLook, barPath, type DataColor, DATA, LIGHT_LEVELS, LINE, type LineLook, lineLook, onSkyVars } from "../design/tokens";
+import { NoValue } from "./NoValue";
+import type { NoValueWhy } from "../../shared/availability";
+import { wxMissing } from "./wxMissing";
 import { type AverageWindow, AVERAGE_WINDOWS, daysBefore, meanByHour, medianByHour, nextWindow, WINDOW_LABEL } from "../hourAverage";
 import { Priority } from "../data/plan";
 import { axisWidth, dateLabel, niceTicks, shortDay, tickLabel } from "../design/format";
@@ -191,16 +194,17 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
     const around = (h: number) => [h, h + 1].filter((n) => n >= 1 && n <= 24);
     // Hours carry a mean wind in records and forecasts alike (gusts only in forecasts), so an hour's
     // mark reads the mean alone: 12 m/s 強風, 20 m/s 暴風 (shared/storm.ts, the data rule).
-    const tick = (rows: WeatherRow[], h: number): BandWx => {
+    const tick = (rows: WeatherRow[], h: number, day: string): BandWx => {
       const winds = rows.filter((r) => around(h).includes(r.n) && typeof r.wind === "number").map((r) => r.wind as number);
       const top = winds.length ? Math.max(...winds) : null;
-      return { ...hoursWeather(rows, around(h), station, 1), storm: stormLevel(top, null), why: top != null ? `風速 ${top.toFixed(1)} m/s` : undefined };
+      const w = hoursWeather(rows, around(h), station, 1);
+      return { ...w, storm: stormLevel(top, null), why: top != null ? `風速 ${top.toFixed(1)} m/s` : undefined, ...(w.text ? {} : { missing: wxMissing(rows, around(h), day, today) }) };
     };
     return {
-      main: WX_TICKS.map((h) => tick(hours?.rows ?? [], h)),
-      other: other ? WX_TICKS.map((h) => tick(otherHours?.rows ?? [], h)) : null,
+      main: WX_TICKS.map((h) => tick(hours?.rows ?? [], h, date)),
+      other: other ? WX_TICKS.map((h) => tick(otherHours?.rows ?? [], h, other)) : null,
     };
-  }, [hours, otherHours, other]);
+  }, [hours, otherHours, other, date, today]); // eslint-disable-line react-hooks/exhaustive-deps
   // 風速のときだけ、1時間ごとの風向（2026-11-22 渡辺さん）：天気の行の下に、風の吹いていく向きの矢印。静穏は丸。
   const windDirs = useMemo(() => {
     if (metricId !== "wind") return null;
@@ -492,7 +496,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
           </span>
         )}
       </p>
-      <InfoNote more={<>{jma?.slot ? <>◇ は気象庁の府県天気予報の3時間ごとの気温（高知、整数）です。いま重ねているのは気象庁 {jma.slot.kind === "VPFD51" ? "府県天気予報" : "週間天気予報"} {md(jma.slot.at.slice(0, 10))} {hourOf(jma.slot.at)}時発表・高知の値（そのまま）で、予報の移り変わりで選んだ回、選んでいなければその日の朝5時の発表を出します（5時の発表がまだ無ければ、その前の発表）。点だけで、間は埋めません。週間天気予報には3時間ごとの気温がありません。</> : null}時刻の下の天気は、その時刻の前後1時間。大きい方が対象{other ? "・小さい方が比較" : ""}。薄いのは日照と降水からの推定です。「—」は、その時刻の前後に気象庁の天気の記録が無い時間です（取り損ねではありません。夜は日照も無いので推定もしません。先の時間は予報が出ていれば予報の天気）。凡例の線の名前を押すと、その線を薄くできます。</>} />
+      <InfoNote more={<>{jma?.slot ? <>◇ は気象庁の府県天気予報の3時間ごとの気温（高知、整数）です。いま重ねているのは気象庁 {jma.slot.kind === "VPFD51" ? "府県天気予報" : "週間天気予報"} {md(jma.slot.at.slice(0, 10))} {hourOf(jma.slot.at)}時発表・高知の値（そのまま）で、予報の移り変わりで選んだ回、選んでいなければその日の朝5時の発表を出します（5時の発表がまだ無ければ、その前の発表）。点だけで、間は埋めません。週間天気予報には3時間ごとの気温がありません。</> : null}時刻の下の天気は、その時刻の前後1時間。大きい方が対象{other ? "・小さい方が比較" : ""}。薄いのは日照と降水からの推定です。天気の印が無い時刻は、理由の印を出します：砂時計（まだ）は、気象庁の天気の記録がまだ出ていない時間（昨日・今日。日をまたいだ直後の 24時など）、欠けた形（欠測）は、記録が無い時間です（取り損ねではありません。夜は日照も無いので推定もしません。先の時間は予報が出ていれば予報の天気）。凡例の線の名前を押すと、その線を薄くできます。</>} />
       </div>
     </div>
   );
@@ -532,15 +536,15 @@ const PAD = { right: 10, top: 18, bottom: 26 };
 /** The sun's height has its own strip under the plot (degrees, not the item's unit; #151). */
 const SUN_H = 22;
 
-/** One tick's weather, and its 強風／暴風 by the strongest hourly (mean) wind around it (#175). */
-type BandWx = { text: string | null; estimated: boolean; storm?: StormLevel | null; why?: string };
+/** One tick's weather, and its 強風／暴風 by the strongest hourly (mean) wind around it (#175). missing：天気が無いときの理由（値が無いときの印、shared/availability.ts）。 */
+type BandWx = { text: string | null; estimated: boolean; storm?: StormLevel | null; why?: string; missing?: NoValueWhy };
 
 /** The hours of the x axis's labels, under which the weather is shown. */
 const WX_TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
 /** One hour's weather in the readout card: icon and words; faint when estimated. */
 function HourWeather({ w, night = false }: { w: BandWx; night?: boolean }) {
-  if (!w.text) return <>—</>;
+  if (!w.text) return <NoValue why={w.missing ?? "absent"} />;
   return (
     // Icon only: the value columns are narrow (the words are in the title and the label).
     <span className={`ro-wx${w.estimated ? " weather-estimated" : ""}`} title={w.estimated ? `${w.text}（日照と降水からの推定）` : w.text} aria-label={w.estimated ? `${w.text}（推定）` : w.text}>
@@ -559,7 +563,9 @@ function BandWeatherIcons({ main, other, night, otherNight, dates }: { main: Ban
         {w.storm && <StormMark level={w.storm} why={w.why} />}
       </span>
     ) : (
-      <span className={`${cls} none`} aria-label="天気の記録なし（気象庁の記録が無い時間）">—</span>
+      <span className={`${cls} none`}>
+        <NoValue why={w.missing ?? "absent"} detail="この時刻の前後に気象庁の天気の記録が無い" />
+      </span>
     );
   return (
     <>
