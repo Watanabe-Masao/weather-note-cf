@@ -759,6 +759,10 @@ export function MoonStory({
       if (info && el.scrollTop >= info.offsetTop - 4) return;
       // 表紙（いちばん上）には「スクロールでページをひらく」があるので出さない。
       if (el.scrollTop < 8) return;
+      // 自動で読んでいるあいだは出さない（moon-10、12/01 iPhone）。案内は手で送るための手助けで、自動で読むときは要らない。
+      // 動きを減らす設定では、自動で読むとページごとに読む時間とどまる（reducedAutoHold）ので、そのあいだに案内が出て、
+      // 画面いっぱいに並ぶ本文・あとがきの字に重なっていた（基準書 4章：操作の表示と字を重ねない）。
+      if (autoOn.current) return;
       // 場面の中では、押しても次へ進むので「タップかスワイプで次へ」（11/21 渡辺さん「スワイプ以外にも」→ 押して進むことを伝える）。
       const w = el.querySelector<HTMLElement>(".ms-world");
       const inWorld = !!w && el.scrollTop >= w.offsetTop - 4 && el.scrollTop < w.offsetTop + w.offsetHeight - el.clientHeight;

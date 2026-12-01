@@ -207,15 +207,29 @@ with sync_playwright() as p:
     at = pg.evaluate("""() => { const s = document.querySelector('.moon-story'); const band = (s.querySelector('.ms-topband')?.offsetHeight ?? 0) + 8;
         const top = s.getBoundingClientRect().top - s.scrollTop;
         return [0, 1, 2].map((i) => Math.round(s.querySelector(`.ms-cap[data-i="${i}"]`).getBoundingClientRect().top - top - band)) }""")
-    pg.evaluate("() => { const s = document.querySelector('.moon-story'); window.__ys = []; window.__rec = setInterval(() => window.__ys.push([performance.now(), s.scrollTop]), 100) }")
+    # あわせて、下の案内（「タップかスワイプで次へ」）が出ていないか・出ていたら見えている字と重なっていないかを数える
+    # （moon-10：ページにとどまる間に、止まって数秒で出る案内が本文・あとがきの字に重なっていた）。
+    pg.evaluate("""() => { const s = document.querySelector('.moon-story'); const h = s.querySelector('.ms-swipe-hint'); window.__ys = []; window.__hint = [0, 0];
+        const over = () => { const r = h.getBoundingClientRect(); const tw = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); let t;
+            while ((t = tw.nextNode())) { const el = t.parentElement; if (!t.textContent.trim() || !el || el.closest('.ms-swipe-hint, .ms-topband, .ms-skip, .ms-close, .ms-auto, .ms-dots, button')) continue;
+                const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity < 0.1) continue;
+                const rg = document.createRange(); rg.selectNodeContents(t);
+                for (const q of rg.getClientRects()) if (q.width > 0 && q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom) return true; }
+            return false; };
+        window.__rec = setInterval(() => { window.__ys.push([performance.now(), s.scrollTop]);
+            if (h.classList.contains('on') && +getComputedStyle(h).opacity > 0.3) { window.__hint[0]++; if (over()) window.__hint[1]++; } }, 100) }""")
     pg.locator(".moon-story .ms-auto .btn").click()
     pg.wait_for_function(f"document.querySelector('.moon-story').scrollTop >= {at[2]} - 2", timeout=90000)
     pg.locator(".moon-story .ms-auto .btn").click()
     ys = pg.evaluate("() => { clearInterval(window.__rec); return window.__ys }")
+    hint = pg.evaluate("window.__hint")
     # それぞれの止まる所に、何秒とどまったか（その位置から 2px 以内にいた時間）。
     stay = [round(sum(0.1 for _, y in ys if abs(y - a) <= 2), 1) for a in at[:2]]
     check("満月の物語（動きを減らす設定）：「自動で読む」でも、ページの文の頭でそのページを読む時間だけとどまる（1P・2P とも 6 秒以上）",
           stay[0] >= 6 and stay[1] >= 6, (at, stay))
+    # 自動で読むあいだは案内を出さない（moon-10）。1P・2P にそれぞれ 6 秒以上とどまるので、出す作りなら必ず出る（止まって 3.5 秒）。
+    check("満月の物語（動きを減らす設定）：自動で読むあいだは下の案内を出さず、案内と本文の字が重ならない",
+          hint == [0, 0], {"出ていた回数": hint[0], "字と重なった回数": hint[1]})
     ctx.close()
     # 確認ページ（管理者だけ、docs/event-banner.md 5章）：全部の種類の帯（見出しと同じ物）と台帳の状態、これからの1年。
     # 「この日として見出しを表示」で、ふだんの日（11/10）の見出しが 2026/11/24 のビーバームーンの帯になり、元に戻すと戻る。
