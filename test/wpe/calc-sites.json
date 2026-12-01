@@ -38,9 +38,6 @@
   "src/flows/screenFlows.ts": {
     "reduce": 3
   },
-  "src/hourAverage.ts": {
-    "reduce": 1
-  },
   "src/startupTiming.ts": {
     "reduce": 1
   },
@@ -125,7 +122,6 @@
     "extreme": 2
   },
   "src/ui/TempStanding.tsx": {
-    "helper": 1,
     "extreme": 2
   },
   "src/ui/TyphoonSheet.tsx": {
@@ -166,8 +162,5 @@
   },
   "src/ui/sheetMotion.ts": {
     "reduce": 1
-  },
-  "src/ui/tempStanding.ts": {
-    "reduce": 2
   }
 }
