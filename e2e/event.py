@@ -61,8 +61,9 @@ def until(pg, cond, timeout=5.0):
 # 次の「横に払う」の基準 top1 がページの区切りでない所になって、#550・#556 の e2e (event) が落ちた。10287／10180 → 払って進むと 10853）。
 settle_js = "new Promise((res) => { const s = document.querySelector('.moon-story'); let p = -1, still = 0; const t = () => { const c = s.scrollTop; if (Math.abs(c - p) < 0.5) { if (++still >= 3) return res(c); } else still = 0; p = c; setTimeout(t, 400); }; setTimeout(t, 400); })"
 
-def page(b, iso, theme, block=False):
-    ctx = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=2 if SHOTS else 1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo", service_workers="block")
+def page(b, iso, theme, block=False, reduced=False):
+    ctx = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=2 if SHOTS else 1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo", service_workers="block",
+                        reduced_motion="reduce" if reduced else "no-preference")
     ctx.add_init_script(clock(iso))
     ctx.add_init_script(f"try {{ localStorage.setItem('weather-note-theme', '{theme}') }} catch {{}}")
     asked = []
@@ -194,6 +195,27 @@ with sync_playwright() as p:
     after = pg.evaluate("(() => { const s = document.querySelector('.moon-story'); return (s.querySelector('[data-story-end] .ms-paper-kicker') || {}).textContent })()")
     check("コールドムーン：雪の森の場面（9コマ・9ページ・穴のある幹・月は一つ）、表紙の絵と閉じた本の型押し、「物語をとばす」はあとがきへ",
           cw["h2"] == "コールドムーン" and cw["cw"] == 1 and cw["bw"] == 0 and cw["trunk"] == 1 and cw["caps"] == 9 and cw["beats"] == 9 and cw["cover"] == 1 and cw["medal"] and cw["moon"] == 1 and after == "物語のあとがき", (cw, after))
+    ctx.close()
+    # 動きを減らす設定で「自動で読む」（moon-9、12/01 渡辺さん「読むには早い」）：文はページごとに一度に並び、運ぶのは短い
+    # （0.45 秒）。ページの文の頭に止まったら、ふだんと同じ読む速さの決まりで、そのページを読む時間だけとどまる
+    # （MoonStory.tsx の reducedAutoHold。コールドムーン 1P は約 12 秒、2P は約 11 秒）。前は止まって 0.05 秒で次へ進み、
+    # 1P から 9P まで約 5 秒で流れきっていた。1P と 2P で、それぞれ 6 秒以上とどまることを見る。
+    ctx, pg, asked = page(b, "2026-12-23T11:00:00Z", "navy", reduced=True)
+    pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
+    pg.locator(".event-sheet .fm-book-btn").click(); pg.wait_for_selector(".moon-story.ready", timeout=10000)
+    # 1P・2P・3P の文の頭に止まる所（storyStops の reduce と同じ：文の頭から上の帯の高さ＋8px 上）。
+    at = pg.evaluate("""() => { const s = document.querySelector('.moon-story'); const band = (s.querySelector('.ms-topband')?.offsetHeight ?? 0) + 8;
+        const top = s.getBoundingClientRect().top - s.scrollTop;
+        return [0, 1, 2].map((i) => Math.round(s.querySelector(`.ms-cap[data-i="${i}"]`).getBoundingClientRect().top - top - band)) }""")
+    pg.evaluate("() => { const s = document.querySelector('.moon-story'); window.__ys = []; window.__rec = setInterval(() => window.__ys.push([performance.now(), s.scrollTop]), 100) }")
+    pg.locator(".moon-story .ms-auto .btn").click()
+    pg.wait_for_function(f"document.querySelector('.moon-story').scrollTop >= {at[2]} - 2", timeout=90000)
+    pg.locator(".moon-story .ms-auto .btn").click()
+    ys = pg.evaluate("() => { clearInterval(window.__rec); return window.__ys }")
+    # それぞれの止まる所に、何秒とどまったか（その位置から 2px 以内にいた時間）。
+    stay = [round(sum(0.1 for _, y in ys if abs(y - a) <= 2), 1) for a in at[:2]]
+    check("満月の物語（動きを減らす設定）：「自動で読む」でも、ページの文の頭でそのページを読む時間だけとどまる（1P・2P とも 6 秒以上）",
+          stay[0] >= 6 and stay[1] >= 6, (at, stay))
     ctx.close()
     # 確認ページ（管理者だけ、docs/event-banner.md 5章）：全部の種類の帯（見出しと同じ物）と台帳の状態、これからの1年。
     # 「この日として見出しを表示」で、ふだんの日（11/10）の見出しが 2026/11/24 のビーバームーンの帯になり、元に戻すと戻る。

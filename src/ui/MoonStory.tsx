@@ -132,6 +132,15 @@ const AFTER_SEC = { frame: 3.6, epilogue: 5.5, info: 6 } as const;
 /** 自動で読むとき、止まりきってから次へ進むまでの秒（読み終えた文を少し残す）。最後のページは絵だけの時間を長めに。 */
 const AUTO_HOLD = 1.2;
 const AUTO_HOLD_LAST = 3;
+/**
+ * 動きを減らす設定で自動で読むとき、ページの文の頭に止まってから次へ進むまでの秒（moon-9、12/01 渡辺さん「読むには早い」）。
+ * その設定では文がページごとに一度に並び、運ぶのは 0.45 秒なので、ふだんの「運ぶ間に読む」が無い。ふだんと同じ読む速さの
+ * 決まり（readingTimes：一字・読点・句点の秒）で読む時間を取り、出そろってから読む時間（readHold）を足す。動きは減らしても、
+ * 読む時間は減らさない。短いページでも AUTO_HOLD、最後のページは AUTO_HOLD_LAST より短くしない。
+ */
+export function reducedAutoHold(read: number, readHold: number, last = false): number {
+  return Math.max(last ? AUTO_HOLD_LAST : AUTO_HOLD, read + readHold);
+}
 /** 一字ずつの、読みはじめからの時刻（秒）と、読み終わり（秒）。 */
 export function readingTimes(text: string): { at: number[]; total: number } {
   const at: number[] = [];
@@ -1519,7 +1528,22 @@ export function MoonStory({
                 // 秒で決める本のページ（読む時間・絵だけの時間は区間の中にある）だけ、止まったらすぐ次へ。表紙・見開きは今まで
                 // どおり（11/26 コードの独立確認）。
                 const inPages = firstBeat >= 0 && i >= firstBeat && i < firstBeat + dots.length;
-                autoTimer.current = window.setTimeout(() => autoOn.current && pager.current?.step(1), (inPages && directed ? 0.05 : lastBeat ? AUTO_HOLD_LAST : AUTO_HOLD) * 1000);
+                // 動きを減らす設定のページは、そのページの文を読む時間だけとどまる（moon-9。reducedAutoHold）。
+                const p = i - firstBeat;
+                const reducedNow = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                const hold =
+                  inPages && reducedNow
+                    ? reducedAutoHold(
+                        readings[p]?.total ?? 0,
+                        directed ? Math.max(0, directed.times[p].fadeStart - directed.times[p].textFull) : AUTO_HOLD,
+                        lastBeat,
+                      )
+                    : inPages && directed
+                      ? 0.05
+                      : lastBeat
+                        ? AUTO_HOLD_LAST
+                        : AUTO_HOLD;
+                autoTimer.current = window.setTimeout(() => autoOn.current && pager.current?.step(1), hold * 1000);
               }
             }
           }
