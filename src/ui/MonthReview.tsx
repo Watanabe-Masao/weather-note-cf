@@ -21,6 +21,7 @@ import { DayWeatherIcon } from "./WeatherIcon";
 import { dayTone } from "../../shared/holidays";
 import { BarSample, Chip, GraphReadout, InfoNote, LineSample, type ReadoutRow, SectionHead, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
+import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
 import { type Recent, recentLean, recentOf, RECENT_WEIGHTS, yearsBack } from "../../shared/recent";
 import { MonthOutlook } from "./MonthOutlook";
 import { ReviewTrial } from "./ReviewTrial";
@@ -57,6 +58,8 @@ export interface MonthStats {
   hot25: number;
   frost: number;
   storm: number;
+  /** 資料不足（気象庁の表の「]」）で計算から外した値（DS-10、ui-9）：日付と項目。 */
+  insufficient: { date: string; key: string }[];
 }
 /**
  * A day's values over the chosen time bands only (from its hours): rain and sunshine added up, the
@@ -76,9 +79,15 @@ function rowIn(store: WeatherStore | null, station: string, date: string, parts:
   return { ...row, rain: sum(v("rain")), sun: sum(v("sun")), temp: mean(t), max: t.length ? Math.max(...t) : null, min: t.length ? Math.min(...t) : null, humidity: mean(v("humidity")), wind: mean(v("wind")), pressure: mean(v("pressure")) };
 }
 
+/** 月・年の数字に使う項目（資料不足を数える所）。 */
+const INS_KEYS = ["temp", "max", "min", "rain", "sun"] as const;
+const INS_NAME: Record<string, string> = { temp: "平均気温", max: "最高気温", min: "最低気温", rain: "降水量", sun: "日照時間" };
+
 export function statsOf(store: WeatherStore | null, station: string, days: string[], parts: ReadonlySet<SunBandId> | null = null): MonthStats {
   const rows = days.map((d) => rowIn(store, station, d, parts));
-  const vals = (k: string) => rows.map((r) => num(r?.[k])).filter((v): v is number => v != null);
+  // 資料不足の値は出すが、平均・合計・日数には入れない（DS-10、ui-9）。
+  const vals = (k: string) => rows.map((r) => (isInsufficient(r, k) ? null : num(r?.[k]))).filter((v): v is number => v != null);
+  const insufficient = rows.flatMap((r, i) => (r ? INS_KEYS.filter((k) => isInsufficient(r, k)).map((key) => ({ date: days[i], key })) : []));
   return {
     rows,
     temp: mean(vals("temp")),
@@ -91,6 +100,7 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
     hot25: vals("max").filter((v) => v >= 25).length,
     frost: vals("min").filter((v) => v < 0).length,
     storm: rows.filter((r) => stormOfRow(r)).length,
+    insufficient,
   };
 }
 
@@ -189,17 +199,19 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
     return at < 0 ? null : { date: sel[at], v: v! };
   };
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+  // 目立った日も、資料不足の値では選ばない（DS-10、ui-9）。
+  const nv = (r: WeatherRow, k: string) => (isInsufficient(r, k) ? null : num(r[k]));
   const standouts = [
-    { label: "いちばん暑い日", p: pick((r) => num(r.max), "max"), fmt: (v: number) => `最高 ${v.toFixed(1)}℃`, color: DATA.hot },
-    { label: "いちばん寒い日", p: pick((r) => num(r.min), "min"), fmt: (v: number) => `最低 ${v.toFixed(1)}℃`, color: DATA.cold },
-    { label: "寒暖差がいちばん大きい日", p: pick((r) => (num(r.max) != null && num(r.min) != null ? num(r.max)! - num(r.min)! : null), "max"), fmt: (v: number) => `${v.toFixed(1)}℃`, color: DATA.mean },
+    { label: "いちばん暑い日", p: pick((r) => nv(r, "max"), "max"), fmt: (v: number) => `最高 ${v.toFixed(1)}℃`, color: DATA.hot },
+    { label: "いちばん寒い日", p: pick((r) => nv(r, "min"), "min"), fmt: (v: number) => `最低 ${v.toFixed(1)}℃`, color: DATA.cold },
+    { label: "寒暖差がいちばん大きい日", p: pick((r) => (nv(r, "max") != null && nv(r, "min") != null ? nv(r, "max")! - nv(r, "min")! : null), "max"), fmt: (v: number) => `${v.toFixed(1)}℃`, color: DATA.mean },
     {
       label: "前の日からいちばん変わった日",
-      p: pick((r, i) => (i > 0 && a.rows[i - 1] && num(r.max) != null && num(a.rows[i - 1]!.max) != null ? Math.abs(num(r.max)! - num(a.rows[i - 1]!.max)!) : null), "max"),
+      p: pick((r, i) => (i > 0 && a.rows[i - 1] && nv(r, "max") != null && nv(a.rows[i - 1]!, "max") != null ? Math.abs(nv(r, "max")! - nv(a.rows[i - 1]!, "max")!) : null), "max"),
       fmt: (v: number) => `最高が ${v.toFixed(1)}℃ 変化`,
       color: DATA.mean,
     },
-    { label: "雨がいちばん多い日", p: pick((r) => num(r.rain), "max"), fmt: (v: number) => `${v.toFixed(1)}mm`, color: DATA.rain },
+    { label: "雨がいちばん多い日", p: pick((r) => nv(r, "rain"), "max"), fmt: (v: number) => `${v.toFixed(1)}mm`, color: DATA.rain },
   ];
 
   // One line in words, no numbers (the numbers are in the tiles just under it): how the month leaned.
@@ -330,6 +342,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
             <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun?.v} />
           </div>
           {rc && <RecentNote rc={rc} first={sel[0]} />}
+          <InsufficientNote list={a.insufficient} />
           {/* AI のふりかえりの試作（管理者だけ）：月まるごと・1日まるごとのときだけ（選んだ日・時間帯の数字は渡さない）。 */}
           {picked.size === 0 && parts == null && <ReviewTrial wire={reviewWire} />}
         </div>
@@ -521,6 +534,30 @@ export function Tile({ name, value, unit, other, digits, color, note, recent }: 
   );
 }
 
+/** 資料不足で計算から外した値（DS-10、ui-9）：数を言い、ⓘ に日付・項目。無ければ出さない。 */
+export function InsufficientNote({ list }: { list: MonthStats["insufficient"] }) {
+  if (!list.length) return null;
+  const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+  return (
+    <InfoNote
+      className="chart-key-note month-ins-note"
+      more={
+        <span className="recent-more">
+          <span>足りない資料：</span>
+          {list.map((x) => (
+            <span key={`${x.date}-${x.key}`}>
+              ・{md(x.date)} {INS_NAME[x.key] ?? x.key}：{INSUFFICIENT.label}
+            </span>
+          ))}
+          <span>{INSUFFICIENT.note}</span>
+        </span>
+      }
+    >
+      {INSUFFICIENT.label}の値（{list.length}）は、平均・合計・日数・目立った日に入れていません。
+    </InfoNote>
+  );
+}
+
 /** ここ5年の比べの丸め（言葉の幅も表示の桁で比べる）。 */
 export const RECENT_ROUND = { temp: (v: number) => Math.round(v * 10) / 10, rain: (v: number) => Math.round(v), sun: (v: number) => Math.round(v) };
 
@@ -530,6 +567,9 @@ export const recentDays = (days: readonly string[]) => RECENT_WEIGHTS.flatMap((_
 /** ここ5年：同じ月日の日々が1日も欠けずにそろった年だけで、気温は平均・雨と日照は合計の加重平均（shared/recent.ts）。 */
 export function recentStats(store: WeatherStore | null, station: string, days: readonly string[]): { temp: Recent | null; rain: Recent | null; sun: Recent | null } | null {
   if (!days.length) return null;
+  // 5年前までの日をまだ読んでいる間は出さない（読めた年だけで先に出すと、あとから年が足されて数が変わる。12/1：e2e で4年分のときがあった）。
+  // 読めなかった日（失敗・範囲の外）は待たない：その年が欠けた年として外れる。
+  if (RECENT_WEIGHTS.some((_, i) => days.some((d) => store?.getDay(station, yearsBack(d, i + 1)).state === "empty"))) return null;
   const per = RECENT_WEIGHTS.map((_, i) => {
     const s = statsOf(store, station, days.map((d) => yearsBack(d, i + 1)));
     return s.rows.every(Boolean) ? s : null;

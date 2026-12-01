@@ -15,7 +15,8 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { recentDays, RecentNote, recentStats, RECENT_ROUND, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { InsufficientNote, recentDays, RecentNote, recentStats, RECENT_ROUND, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { isInsufficient } from "../../shared/availability";
 import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
 
@@ -58,7 +59,9 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const f1 = (v: number | null) => (v == null ? "—" : v.toFixed(1));
   const cnt = (n: number) => `${n}日`;
   const dn = (x: number, y: number) => `${x - y >= 0 ? "+" : "−"}${Math.abs(x - y)}`;
-  const frost = (st: MonthStats) => st.rows.filter((r) => (num(r?.min) ?? 1) < 0).length;
+  // 資料不足の値は数えず、目立った日にも選ばない（DS-10、ui-9）。
+  const nv = (r: WeatherRow | null | undefined, k: string) => (r && isInsufficient(r, k) ? null : num(r?.[k]));
+  const frost = (st: MonthStats) => st.rows.filter((r) => (nv(r, "min") ?? 1) < 0).length;
   const rows: ReadoutRow[] = [
     { key: "max", label: "最高の平均", unit: "℃", color: DATA.hot, a: f1(a.max), b: f1(b.max), diff: signedDiff(a.max, b.max, "℃") },
     { key: "min", label: "最低の平均", unit: "℃", color: DATA.cold, a: f1(a.min), b: f1(b.min), diff: signedDiff(a.min, b.min, "℃") },
@@ -85,10 +88,10 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     return at < 0 ? null : { date: days[at], v: v! };
   };
   const standouts = [
-    { label: "いちばん暑い日", p: best((r) => num(r.max), true), fmt: (v: number) => `最高 ${v.toFixed(1)}℃`, color: DATA.hot },
-    { label: "いちばん寒い日", p: best((r) => num(r.min), false), fmt: (v: number) => `最低 ${v.toFixed(1)}℃`, color: DATA.cold },
-    { label: "雨がいちばん多い日", p: best((r) => num(r.rain), true), fmt: (v: number) => `${v.toFixed(1)}mm`, color: DATA.rain },
-    { label: "寒暖差がいちばん大きい日", p: best((r) => (num(r.max) != null && num(r.min) != null ? num(r.max)! - num(r.min)! : null), true), fmt: (v: number) => `${v.toFixed(1)}℃`, color: DATA.mean },
+    { label: "いちばん暑い日", p: best((r) => nv(r, "max"), true), fmt: (v: number) => `最高 ${v.toFixed(1)}℃`, color: DATA.hot },
+    { label: "いちばん寒い日", p: best((r) => nv(r, "min"), false), fmt: (v: number) => `最低 ${v.toFixed(1)}℃`, color: DATA.cold },
+    { label: "雨がいちばん多い日", p: best((r) => nv(r, "rain"), true), fmt: (v: number) => `${v.toFixed(1)}mm`, color: DATA.rain },
+    { label: "寒暖差がいちばん大きい日", p: best((r) => (nv(r, "max") != null && nv(r, "min") != null ? nv(r, "max")! - nv(r, "min")! : null), true), fmt: (v: number) => `${v.toFixed(1)}℃`, color: DATA.mean },
   ];
   const [tab, setTab] = useState<"sum" | "months" | "feel">("sum");
   const loaded = a.rows.filter(Boolean).length;
@@ -107,6 +110,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
           <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun?.v} />
         </div>
         {rc && days.length > 0 && <RecentNote rc={rc} first={days[0]} />}
+        <InsufficientNote list={a.insufficient} />
         {loaded < days.length && <p className="chart-key-note">記録を読み込んでいます（{loaded}/{days.length}日）。</p>}
       </div>
       <div className="month-tabs">
