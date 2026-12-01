@@ -51,3 +51,29 @@ export function spreadWord(z: number): string {
   if (a < 2) return z > 0 ? "高め" : "低め";
   return z > 0 ? "かなり高い" : "かなり低い";
 }
+
+// ---- 平年との比べ（inbox-1・Q17、12/1）：「ふつう〜かなり」は平年との差で、境目は時季ごとの散らばり（shared/normalSpread.ts） ----
+
+/** 暦の日（"MM-DD"）の、表の中の位置（2/29 を含む 366 日、うるう年の 2024 年で数える）。 */
+export function mdIndex(md: string): number {
+  const [m, d] = md.split("-").map(Number);
+  const t = Date.UTC(2024, m - 1, d) - Date.UTC(2024, 0, 1);
+  return Math.round(t / 86_400_000);
+}
+
+export type Spread = readonly [number, number, number];
+
+/** その地点・その日の境目（50%・80%・95% 点）。表に無い地点は null（言葉を出さず、差だけ書く）。 */
+export function spreadAt(table: readonly { station: string; p: Record<string, readonly Spread[]> }[], station: string, key: string, date: string): Spread | null {
+  const t = table.find((x) => x.station === station)?.p[key];
+  return t?.[mdIndex(date.slice(5))] ?? null;
+}
+
+export const NORMAL_STEPS = ["かなり低い", "低め", "やや低め", "ふつう", "やや高め", "高め", "かなり高い"] as const;
+
+/** 平年との差（表示の桁に丸めたもの）を、時季の散らばりの境目で言う。境目ちょうどは内側（ふつう寄り）。 */
+export function normalWord(gap: number, p: Spread): (typeof NORMAL_STEPS)[number] {
+  const a = Math.abs(gap);
+  const lv = a <= p[0] ? 0 : a <= p[1] ? 1 : a <= p[2] ? 2 : 3;
+  return NORMAL_STEPS[3 + (gap < 0 ? -lv : lv)];
+}

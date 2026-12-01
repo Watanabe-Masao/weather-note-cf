@@ -2,17 +2,21 @@
 // ひと目の気温のグラフの下。［最高｜最低｜平均］に合わせて切り替わる。範囲の日を棒で並べ（高い順／日付順）、
 // 平均・中央値の線と「ふつうの幅」（中央の半分）の帯を重ねる。棒に触る（なぞる）と、その日と前後の日の何番目かが出る。
 // 決まり：docs/data-selection.md DS-11、計算：tempStanding.ts。
+// 平年との比べ（inbox-1・Q17、12/1）：順位は気温のまま。1か月・3か月は季節の流れを含むと添え、日付順の棒に平年の線。
+// 「ふつう〜かなり」は平年との差で、境目はその時季（前後15日）の散らばり（shared/normalSpread.ts、research/standing-normal）。
 // 資料不足（DS-10、12/1 Q10）：棒は値のまま出して「資料不足」を添え、順位・統計値・文には入れない。ⓘ で要るデータと足りない資料。
 import { useEffect, useMemo, useRef, useState } from "react";
 import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
+import { NORMAL_SPREAD } from "../../shared/normalSpread";
 import { addDays } from "../../shared/dates";
 import { weekdayOf } from "../../shared/holidays";
 import type { WeatherRow } from "../../shared/types";
 import { Priority } from "../data/plan";
+import type { Normals } from "../data/normals";
 import type { WeatherStore } from "../data/store";
 import { num } from "../design/format";
 import { Chip, InfoNote } from "./kit";
-import { placeWord, r1, ranksOf, spreadWord, statsOf, type StandDay } from "./tempStanding";
+import { NORMAL_STEPS, normalWord, placeWord, r1, ranksOf, spreadAt, statsOf, type StandDay } from "./tempStanding";
 
 type TempKey = "max" | "min" | "temp";
 const NAME: Record<TempKey, string> = { max: "最高", min: "最低", temp: "平均" };
@@ -31,6 +35,7 @@ export function TempStanding({
   tk,
   color,
   rowOf,
+  normals = null,
 }: {
   store: WeatherStore | null;
   station: string;
@@ -39,6 +44,8 @@ export function TempStanding({
   tk: TempKey;
   color: string;
   rowOf: (d: string) => WeatherRow | null;
+  /** 平年値（気象庁 1991〜2020）。まだ・地点に無いときは null（平年の線と言葉を出さない）。 */
+  normals?: Normals | null;
 }) {
   const [span, setSpan] = useState<Span>(7);
   const [order, setOrder] = useState<"rank" | "date">("rank");
@@ -55,6 +62,10 @@ export function TempStanding({
   const figRef = useRef<SVGSVGElement>(null);
   const down = useRef(false);
 
+  const normalOf = (d: string) => {
+    const v = normals?.days.get(d.slice(5))?.[tk];
+    return v == null ? null : r1(v);
+  };
   const valueOf = (d: string) => {
     const v = num(rowOf(d)?.[tk]);
     return v == null ? null : r1(v);
@@ -98,7 +109,10 @@ export function TempStanding({
   const L = 8;
   const R = 34;
   const base = 104;
-  const all = list.map((x) => x.v);
+  // 平年の線（日付順のとき）：範囲のすべての日に平年値があるときだけ引く。
+  const normLine = order === "date" ? list.map((x) => normalOf(x.date)) : [];
+  const showNorm = normLine.length > 0 && normLine.every((v) => v != null);
+  const all = [...list.map((x) => x.v), ...(showNorm ? (normLine as number[]) : [])];
   const vmax = Math.max(...all);
   const vmin = Math.min(...all);
   const lo = vmin - (vmax - vmin) * 0.15 - 0.5;
@@ -148,12 +162,21 @@ export function TempStanding({
       );
     return <>{selfName}の{NAME[tk]}は、まだありません</>;
   })();
+  // 季節の流れ（30・90日）：範囲の始まりから終わりまでに平年が何℃動くか
+  const n0 = normalOf(dates[0]);
+  const n1 = normalOf(end);
+  const flow =
+    span > 7 && n0 != null && n1 != null
+      ? `${SPAN_NAME[span]}は季節の流れを含みます（${n1 === n0 ? `この間、平年の${NAME[tk]}は ${n1.toFixed(1)}℃ で動かない` : `この間に平年の${NAME[tk]}は ${n0.toFixed(1)}℃ → ${n1.toFixed(1)}℃ と ${Math.abs(r1(n1 - n0)).toFixed(1)}℃ ${n1 > n0 ? "上がる" : "下がる"}`}）`
+      : null;
+  const spreadPeriod = NORMAL_SPREAD.find((x) => x.station === station)?.period[tk];
   const subs = [
     date === today && tk === "temp"
       ? "明日の平均は予報が無いため出しません"
       : date === today && aheadV != null
         ? `明日（予報）${aheadV.toFixed(1)}℃ は、予報の値なら${placeWord(values, aheadV)}`
         : null,
+    flow,
     insDays.length > 0 ? `${stats.n}日で比べています（${insDays.length}日は${INSUFFICIENT.label}）` : null,
   ].filter((x): x is string => !!x);
 
@@ -166,7 +189,13 @@ export function TempStanding({
   const pv = picked === ahead ? aheadV : placed.find((x) => x.date === picked)?.v ?? null;
   const pIns = picked !== ahead && insDays.some((x) => x.date === picked);
   const pSame = pv != null && picked !== ahead && !pIns ? ranksOf(values, pv).same - 1 : 0;
-  const z = self && stats.sd > 0 ? (self.v - stats.mean) / stats.sd : null;
+  // 平年との差と言葉。資料不足の日・値の無い日・平年値の無い日は言わない。
+  const gapOf = (d: string, v: number | null) => {
+    const n = normalOf(d);
+    return v == null || n == null ? null : { n, gap: r1(v - n), p: spreadAt(NORMAL_SPREAD, station, tk, d) };
+  };
+  const selfGap = self ? gapOf(self.date, self.v) : null;
+  const pGap = pv != null && !pIns ? gapOf(picked, pv) : null;
 
   return (
     <section className="dg-stand" aria-label="この中での立ち位置">
@@ -253,6 +282,14 @@ export function TempStanding({
             </g>
           );
         })}
+        {showNorm && (
+          <>
+            <polyline points={list.map((_, j) => `${L + j * bw + bw / 2},${Y(normLine[j] as number)}`).join(" ")} className="dg-stand-normal" />
+            <text x={W - 2} y={Y(normLine[normLine.length - 1] as number) + 3 + (Math.abs(Y(normLine[normLine.length - 1] as number) - Y(stats.mean)) < 9 ? 10 : 0)} className="chart-tick dg-stand-normal-l" textAnchor="end">
+              平年
+            </text>
+          </>
+        )}
         <line x1={L} x2={W - R} y1={Y(stats.mean)} y2={Y(stats.mean)} className="dg-stand-mean" />
         <text x={W - 2} y={Y(stats.mean) + 3} className="chart-tick dg-stand-me" textAnchor="end">
           平均
@@ -281,6 +318,11 @@ export function TempStanding({
             </>
           )}
         </span>
+        {pGap && (
+          <span>
+            平年 {pGap.n.toFixed(1)}℃ より {sg(pGap.gap)}℃{pGap.p ? ` →「${normalWord(pGap.gap, pGap.p)}」` : ""}
+          </span>
+        )}
         <span className="dg-stand-nb">
           {[addDays(picked, -1), addDays(picked, 1)].map((d, i) => {
             const t = one(d);
@@ -305,12 +347,36 @@ export function TempStanding({
           <dt>いちばん高い・低い</dt>
           <dd>{stats.hi.toFixed(1)}・{stats.lo.toFixed(1)}<small>℃</small></dd>
         </div>
-        {self && z != null && (
-          <div className="wide">
-            <dt>{selfName}は平均より</dt>
+        {self && selfGap && (
+          <div className="wide dg-stand-normal-row">
+            <dt>{selfName}は平年より</dt>
             <dd>
-              {sg(self.v - stats.mean)}℃ <small>ばらつき（標準偏差 {stats.sd.toFixed(1)}℃）の {sg(z)} 個ぶん →「{spreadWord(z)}」</small>
+              {sg(selfGap.gap)}℃{selfGap.p ? <> →「{normalWord(selfGap.gap, selfGap.p)}」</> : null} <small>（平年 {selfGap.n.toFixed(1)}℃）</small>
             </dd>
+            {selfGap.p && (
+              <>
+                <span className="dg-stand-steps" aria-hidden="true">
+                  {NORMAL_STEPS.map((w) => (
+                    <span key={w} className={w === normalWord(selfGap.gap, selfGap.p!) ? "on" : ""}>
+                      {w === "ふつう" ? `ふつう ±${selfGap.p![0].toFixed(1)}` : w}
+                    </span>
+                  ))}
+                </span>
+                <InfoNote
+                  className="dg-stand-normal-note"
+                  more={
+                    <>
+                      <span>平年は気象庁の平年値（1991〜2020年）。境目は、この時季（{md(self.date)} の前後15日）に平年との差がどれだけ出るかから決めています：半分の日は {selfGap.p[0].toFixed(1)}℃ 以内（ふつう）、8割は {selfGap.p[1].toFixed(1)}℃ 以内（やや）、95% は {selfGap.p[2].toFixed(1)}℃ 以内（高め・低め）、その先が「かなり」。</span>
+                      <span>数えたのは {spreadPeriod ?? "—"} の気象庁の値です。順位（何番目）は気温そのもので、平年とは関係なく並べています。</span>
+                      <span className="dg-stand-ins-h">「高め」の側に出やすいわけ</span>
+                      <span>平年は 1991〜2020年の30年の気温で、その真ん中（2005年ごろ）の姿です。日本の気温は 100年あたり約 1.4℃ のペースで上がっていて、2023〜2025年は観測史上もっとも暑い3年でした（日本の平均で平年より +1.2〜+1.5℃、気象庁）。高知の最高気温も、2022〜2026年は平年より年平均で +0.5〜+1.3℃ 高めでした。そのため今の気温を平年と比べると、「高め」と出る日が多くなります。</span>
+                    </>
+                  }
+                >
+                  この時季は、平年との差が {selfGap.p[0].toFixed(1)}℃ 以内の日が半分、{selfGap.p[1].toFixed(1)}℃ 以内が8割
+                </InfoNote>
+              </>
+            )}
           </div>
         )}
       </dl>

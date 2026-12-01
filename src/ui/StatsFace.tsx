@@ -2,6 +2,7 @@
 // 概要（ひと目）の気温のグラフの下から移した。［最高｜最低｜平均］はここで選ぶ（ひと目の選びとは別）。
 import { useState } from "react";
 import type { WeatherRow } from "../../shared/types";
+import { useNormals } from "../data/normals";
 import type { WeatherStore } from "../data/store";
 import { DATA } from "../design/tokens";
 import { Chip } from "./kit";
@@ -12,6 +13,7 @@ const NAME: Record<TempKey, string> = { max: "最高", min: "最低", temp: "平
 
 export function StatsFace({ store, station, date, today }: { store: WeatherStore | null; station: string; date: string; today: string }) {
   const [tk, setTk] = useState<TempKey>("max");
+  const normals = useNormals(station);
   const rowOf = (d: string): WeatherRow | null => {
     const v = store?.getDay(station, d);
     return v?.state === "ready" ? (v.row ?? null) : null;
@@ -30,7 +32,7 @@ export function StatsFace({ store, station, date, today }: { store: WeatherStore
             ))}
           </span>
         </div>
-        <TempStanding store={store} station={station} date={date} today={today} tk={tk} color={color} rowOf={rowOf} />
+        <TempStanding store={store} station={station} date={date} today={today} tk={tk} color={color} rowOf={rowOf} normals={normals} />
       </div>
     </div>
   );
