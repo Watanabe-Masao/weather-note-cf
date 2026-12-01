@@ -90,6 +90,20 @@ for k, series in obs.items():
     ds = sorted(series)
     spans[k] = (ds[0].isoformat(), ds[-1].isoformat(), len(ds))
 
+# 年ごとの「平年との差」の平均（ⓘ のグラフ、ui-10）：1年の 9割以上の日がそろう年と、いちばん新しい年（途中まで）だけ。
+yearly = []
+for y in sorted({d.year for d in obs["max"]}):
+    row = {"year": y}
+    for k in ("max", "min"):
+        gs = [r1(v - normal[d.strftime("%m-%d")][k]) for d, v in obs[k].items() if d.year == y]
+        row[k] = r1(sum(gs) / len(gs)) if gs else None
+        row["n"] = len(gs)
+    last = max(d for d in obs["max"] if d.year == y)
+    row["to"] = last.month
+    yearly.append(row)
+newest = yearly[-1]["year"]
+yearly = [r for r in yearly if r["n"] >= 329 or r["year"] == newest]
+
 with open(OUT, "w", encoding="utf-8") as f:
     f.write("// 自動で作った表（research/standing-normal/build.py）。手で直さない。\n")
     f.write("// 気温の立ち位置の「ふつう〜かなり」の境目（inbox-1・Q17、2026-12-01）：その日の前後15日に入る日の\n")
@@ -99,7 +113,8 @@ with open(OUT, "w", encoding="utf-8") as f:
         f.write(f"//   {k}：実績 {a}〜{b}（{n}日）、1日あたり {counts[k][0]}〜{counts[k][1]}個から\n")
     f.write("// 出典：気象庁 過去の気象データ（高知 47893、日別値・平年値）。\n\n")
     f.write("export interface NormalSpread {\n  station: string;\n  /** 実績の期間（ⓘ に書く）。 */\n  period: Record<\"max\" | \"min\" | \"temp\", string>;\n")
-    f.write("  /** 暦の日（\"01-01\"〜\"12-31\"、2/29 を含む 366 日）の順。[50%, 80%, 95%]。 */\n  p: Record<\"max\" | \"min\" | \"temp\", readonly (readonly [number, number, number])[]>;\n}\n\n")
+    f.write("  /** 暦の日（\"01-01\"〜\"12-31\"、2/29 を含む 366 日）の順。[50%, 80%, 95%]。 */\n  p: Record<\"max\" | \"min\" | \"temp\", readonly (readonly [number, number, number])[]>;\n")
+    f.write("  /** 年ごとの「平年との差」の平均（℃、最高・最低）。to はその年のいちばん新しい月（途中の年は 12 より小さい）。 */\n  yearly: readonly { year: number; to: number; max: number; min: number }[];\n}\n\n")
     f.write("export const NORMAL_SPREAD: readonly NormalSpread[] = [\n  {\n    station: \"47893\",\n    period: {\n")
     for k in ("max", "min", "temp"):
         a, b, _ = spans[k]
@@ -110,5 +125,8 @@ with open(OUT, "w", encoding="utf-8") as f:
         for i in range(0, 366, 6):
             f.write("        " + " ".join(f"[{q[0]}, {q[1]}, {q[2]}]," for q in table[k][i : i + 6]) + "\n")
         f.write("      ],\n")
-    f.write("    },\n  },\n];\n")
+    f.write("    },\n    yearly: [\n")
+    for r in yearly:
+        f.write(f"      {{ year: {r['year']}, to: {r['to']}, max: {r['max']}, min: {r['min']} }},\n")
+    f.write("    ],\n  },\n];\n")
 print("wrote", OUT, counts, spans)

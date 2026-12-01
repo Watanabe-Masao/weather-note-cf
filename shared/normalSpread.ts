@@ -12,6 +12,8 @@ export interface NormalSpread {
   period: Record<"max" | "min" | "temp", string>;
   /** 暦の日（"01-01"〜"12-31"、2/29 を含む 366 日）の順。[50%, 80%, 95%]。 */
   p: Record<"max" | "min" | "temp", readonly (readonly [number, number, number])[]>;
+  /** 年ごとの「平年との差」の平均（℃、最高・最低）。to はその年のいちばん新しい月（途中の年は 12 より小さい）。 */
+  yearly: readonly { year: number; to: number; max: number; min: number }[];
 }
 
 export const NORMAL_SPREAD: readonly NormalSpread[] = [
@@ -213,5 +215,12 @@ export const NORMAL_SPREAD: readonly NormalSpread[] = [
         [1.5, 2.6, 5.2], [1.5, 2.6, 5.2], [1.5, 2.6, 5.2], [1.5, 2.6, 5.2], [1.5, 2.6, 5.2], [1.5, 2.6, 5.2],
       ],
     },
+    yearly: [
+      { year: 2022, to: 12, max: 0.5, min: 0.5 },
+      { year: 2023, to: 12, max: 0.6, min: 0.7 },
+      { year: 2024, to: 12, max: 1.3, min: 1.6 },
+      { year: 2025, to: 12, max: 1.0, min: 0.9 },
+      { year: 2026, to: 10, max: 1.2, min: 1.2 },
+    ],
   },
 ];
