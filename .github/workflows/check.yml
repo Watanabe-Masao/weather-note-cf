@@ -73,10 +73,15 @@ jobs:
             sleep $((i * 30))
             sudo apt-get update -o Acquire::Retries=3 || true
           done
-          echo "取れない部品を飛ばして入れる"
+          # 12/2 0時ごろ：security.ubuntu.com が字の部品をまとめて返さず、飛ばして入れる段も 9 分止まって打ち切られた。
+          # 部品のファイルは archive の鏡（azure.archive.ubuntu.com）にも同じ道筋であるので、取りに行く先を替えてから入れる。
+          # どの apt も、待つのは 20 秒・やり直しは 1 回、全体も 4 分で打ち切る（止まって全部が落ちるのを防ぐ）。
+          echo "取りに行く先を archive の鏡に替え、取れない部品を飛ばして入れる"
+          sudo sed -i 's|http://security.ubuntu.com|http://azure.archive.ubuntu.com|g; s|https://security.ubuntu.com|http://azure.archive.ubuntu.com|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null || true
+          sudo timeout 120 apt-get update -o Acquire::http::Timeout=20 -o Acquire::Retries=1 || true
           pk=$(python -m playwright install-deps --dry-run chromium 2>&1 | sed -n 's/^ *\(lib[a-z0-9.+-]*\|fonts-[a-z0-9.+-]*\|xfonts-[a-z0-9.+-]*\|xvfb\)$/\1/p; s/.*apt-get install -y --no-install-recommends //p' | tr ' ' '\n' | grep -E '^[a-z0-9][a-z0-9.+-]+$' | sort -u)
           echo "$pk" | head -80
-          [ -n "$pk" ] && sudo apt-get install -y --no-install-recommends --fix-missing -o Acquire::Retries=3 $pk || true
+          [ -n "$pk" ] && sudo timeout 240 apt-get install -y --no-install-recommends --fix-missing -o Acquire::http::Timeout=20 -o Acquire::Retries=1 $pk || true
           python -m playwright install chromium
       - run: npx vite build
       # 9分で止める：止まった所が分かるよう、Python の今の位置（スタック）をログに出してから終わる（-X faulthandler と SIGABRT）。
