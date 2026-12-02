@@ -9,7 +9,7 @@
 //    （直ったなら一覧から外す・別の誤りに変わったなら調べる）。新しく見つかった反例は、ここに足すまで試験が落ちる。
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { decideDay, decideHours, type Origin } from "../../src/data/authority";
+import { decideDay, decideHours, fillFrom, type Origin } from "../../src/data/authority";
 import type { DayRecord, HourRecord } from "../../src/data/db";
 import type { WeatherRow } from "../../shared/types";
 
@@ -140,6 +140,30 @@ describe("正本管理の既知の違反（反例ごと：R3-10）", () => {
   it("どの違反にも、不変条件・入力・期待・実際・直す段階がある", () => {
     for (const k of KNOWN) expect(k.invariant && k.input.length && k.fixIn && k.what).toBeTruthy();
     expect(new Set(KNOWN.map((k) => k.id)).size).toBe(KNOWN.length);
+  });
+});
+
+// 付属の情報（品質）の食い違い（不変条件 g）。値の組だけでは書けないので、1行の入出力で書く（形は KNOWN と同じ項目）。
+const KNOWN_ROWS = [
+  {
+    id: "KV-04",
+    invariant: "g（#715 R2-01 の持ち越し）",
+    what: "欠けを埋めたとき、品質の印が古いまま残る：気象庁の行の日照が欠測（×、品質 missing）のところに速報の 6.2 を埋めると、値は 6.2 なのに品質は missing のまま",
+    input: { base: { sun: null, raw: { sun: "×" }, quality: { sun: "missing" } }, fill: { sun: 6.2 } },
+    expected: { sun: 6.2, quality: undefined, origin: "amedas" },
+    actual: { sun: 6.2, quality: "missing", origin: "amedas" },
+    fixIn: "S2（埋めた値の品質を、埋めた候補のものにする。欠けの状態の軸と合わせて）",
+  },
+] as const;
+
+describe("正本管理の既知の違反（1行の付属の情報）", () => {
+  it.each(KNOWN_ROWS)("$id $invariant：$what", (k) => {
+    const base = { date: DATE, type: "actual", provider: "JMA", ...k.input.base } as unknown as WeatherRow;
+    const fill = { date: DATE, type: "actual", provider: "AMeDAS", raw: {}, quality: {}, ...k.input.fill } as unknown as WeatherRow;
+    const out = fillFrom(base, "jma", fill, "amedas");
+    const got = { sun: out.sun, quality: out.quality?.sun, origin: (out.origin as Record<string, string> | undefined)?.sun };
+    expect(got, `${k.id} の本番の答えが変わった（直ったなら KNOWN_ROWS から外す）`).toEqual(k.actual);
+    expect(k.actual).not.toEqual(k.expected);
   });
 });
 
