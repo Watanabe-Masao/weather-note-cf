@@ -11,7 +11,13 @@ const listed = (): Record<string, FrontListed> => JSON.parse(readFileSync(LIST, 
 const read = (p: string) => readFileSync(p, "utf8");
 
 /** 今の場所と、一覧と、Worker の道で、見張りの結果を出す（空の並びならよい）。 */
-function verdict(now: Record<string, number>, list = listed(), routes = workerRoutes()) {
+// 構文木を読むのは重い（src・shared・worker/src の全ファイル）。1回だけ読んで使い回す（main の CI で 5 秒を超えた：12/2）。
+let routesCache: string[] | undefined;
+const routesOnce = () => (routesCache ??= workerRoutes());
+let countsCache: Record<string, number> | undefined;
+const countsOnce = () => (countsCache ??= frontCounts(allFrontSites()));
+
+function verdict(now: Record<string, number>, list = listed(), routes = routesOnce()) {
   const r = ratchet(list, now);
   const keys = Object.keys(now);
   return {
@@ -26,7 +32,7 @@ function verdict(now: Record<string, number>, list = listed(), routes = workerRo
 }
 const OK = { added: [], grown: [], outside: [], dynamicWithoutWhy: [], noRoute: [] };
 
-describe("画面側から取りに行く場所（段階4：画面側の取得経路）", () => {
+describe("画面側から取りに行く場所（段階4：画面側の取得経路）", { timeout: 30_000 }, () => {
   if (process.env.WPE_WRITE)
     it("一覧を書き直す（行き先が (dynamic) の物は、人が why を書く）", () => {
       const old = existsSync(LIST) ? listed() : {};
@@ -37,7 +43,7 @@ describe("画面側から取りに行く場所（段階4：画面側の取得経
   it("一覧に無い場所・数が増えた場所・外へ直接・理由の無い (dynamic)・Worker に無い道が無い", () => {
     const msg =
       "画面から取りに行く場所が変わった。気象の値は Worker を通して取る（画面から外へ直接取りに行かない）。WPE_WRITE=1 で test/wpe/outbound-front.json を書き直し、行き先が (dynamic) なら why を書く";
-    expect(verdict(frontCounts(allFrontSites())), msg).toEqual(OK);
+    expect(verdict(countsOnce()), msg).toEqual(OK);
   });
 
   it("一覧の行き先は、どれも同じ場所か (dynamic)（外の行き先を一覧で許さない）", () => {
@@ -49,12 +55,12 @@ describe("画面側から取りに行く場所（段階4：画面側の取得経
   });
 
   it("Worker の道は、アカウントの道も含めて読めている", () => {
-    const routes = workerRoutes();
+    const routes = routesOnce();
     for (const r of ["/api/rain-now", "/api/sun", "/api/rain-tile/", "/api/me/photos"]) expect(routes, r).toContain(r);
   });
 
   describe("わざと壊すと止まる", () => {
-    const now = () => frontCounts(allFrontSites());
+    const now = () => ({ ...countsOnce() });
 
     it("A 画面から外の気象 API へ直接取りに行く", () => {
       const text = `${read("src/data/air.ts")}\nexport const quick = () => fetch("https://api.open-meteo.com/v1/forecast?latitude=33.5");\n`;
