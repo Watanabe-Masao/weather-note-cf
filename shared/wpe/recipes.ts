@@ -19,6 +19,7 @@
 //   入力の検証（R3-10）：引数の変数の取り違え・地点・期間・観測と予報の別・受け取った時点（asOf）がそろっているか、
 //     レシピのパラメータ（共通の checkParams）。
 //   v2（#695）は最初の雨〜最後の雨を1つの区間にし、いちばん大きな変化だけを見ていた。数（rainRise・tempDrop・humRise・lag・win）は仮。
+import { bandMismatch } from "./bands";
 import { gridOf, isoOf, MS_H } from "./grid";
 import { checkParams, type Param, opName, run, usable } from "./op";
 import { changesOf, runsOf, seriesFeatures } from "./ops/features";
@@ -81,6 +82,9 @@ export function checkWetCoolInput(rain: Series, temp: Series, humidity: Series):
   required((s) => s.origin, "観測・予報の別");
   if (rain.origin === "fc") required((s) => s.asOf?.cutoff, "受け取った時点（asOf。予報では必須）");
   else if (new Set(all.map((s) => s.asOf?.cutoff)).size > 1) throw new Error("recipe.wetCool：3つの系列の受け取った時点（asOf）がそろっていない");
+  // 区切りで切った系列なら、同じ区切り・同じ基準だけ（時刻基準と太陽基準を混ぜない：11/30、Phase 2・V15-2-02）
+  const band = bandMismatch(all);
+  if (band) throw new Error(`recipe.wetCool：${band}`);
 }
 
 const inter = (a: MsSpan, b: MsSpan): MsSpan | null => {

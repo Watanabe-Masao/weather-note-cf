@@ -178,7 +178,9 @@ function full(c: Computed): Pick<Finding, "claim" | "unknown" | "lower" | "upper
 }
 
 /** 演算を1回走らせる。params は登録の値に、呼ぶ側の上書きを重ねる。 */
-export function run<P extends string>(op: Op<P>, s: Series, over: Partial<Record<P, number>> = {}, band?: string): Outcome {
+export function run<P extends string>(op: Op<P>, s: Series, over: Partial<Record<P, number>> = {}, bandName?: string): Outcome {
+  // 区切りで切った系列（shared/wpe/bands.ts）なら、その区切りの名前を結果に残す（Phase 2・V15-2-02）
+  const band = bandName ?? (s.band ? `${s.band.set}:${s.band.id}` : undefined);
   checkSeries(op as Op<string>, s);
   checkParams(op as Op<string>, over as Record<string, unknown>);
   const p = Object.fromEntries(Object.entries(op.params).map(([k, v]) => [k, (over as Record<string, number>)[k] ?? (v as Param).value])) as Record<P, number>;
