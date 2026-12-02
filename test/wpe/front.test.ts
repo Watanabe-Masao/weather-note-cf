@@ -24,12 +24,14 @@ function verdict(now: Record<string, number>, list = listed(), routes = routesOn
     added: r.added,
     grown: r.grown,
     // 同じ場所でない行き先（外へ直接）。"(dynamic)" は一覧に理由があるときだけ。
-    outside: keys.filter((k) => toOf(k) !== "(dynamic)" && !sameOrigin(toOf(k))),
-    dynamicWithoutWhy: keys.filter((k) => toOf(k) === "(dynamic)" && !list[k]?.why),
+    outside: keys.filter((k) => !UNKNOWN.has(toOf(k)) && !sameOrigin(toOf(k))),
+    dynamicWithoutWhy: keys.filter((k) => UNKNOWN.has(toOf(k)) && !list[k]?.why),
     // Worker に無い道
     noRoute: keys.filter((k) => toOf(k).startsWith("/api/") && !routeKnown(toOf(k), routes)),
   };
 }
+/** 行き先の分からない物（行き先の分からない取得と、fetch の別名・渡し）。一覧に理由があるときだけ許す。 */
+const UNKNOWN = new Set(["(dynamic)", "(alias)"]);
 const OK = { added: [], grown: [], outside: [], dynamicWithoutWhy: [], noRoute: [] };
 
 describe("画面側から取りに行く場所（段階4：画面側の取得経路）", { timeout: 30_000 }, () => {
@@ -47,7 +49,7 @@ describe("画面側から取りに行く場所（段階4：画面側の取得経
   });
 
   it("一覧の行き先は、どれも同じ場所か (dynamic)（外の行き先を一覧で許さない）", () => {
-    for (const k of Object.keys(listed())) expect(toOf(k) === "(dynamic)" || sameOrigin(toOf(k)), k).toBe(true);
+    for (const k of Object.keys(listed())) expect(UNKNOWN.has(toOf(k)) || sameOrigin(toOf(k)), k).toBe(true);
   });
 
   it("CSP（public/_headers）は、どのモードの行も、ディレクティブごとの決まった許可値だけ（必要なディレクティブがそろう）", () => {
@@ -139,6 +141,39 @@ export const w4 = () => new window.WebSocket("wss://d.example.test/x");
       expect(cspViolations(base.replace("connect-src 'self'", "connect-src 'self' data:"))).toEqual(["Content-Security-Policy-Report-Only：connect-src data:"]);
       expect(cspViolations(base.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"))).toEqual(["Content-Security-Policy-Report-Only：script-src 'unsafe-inline'"]);
       expect(cspViolations("/*\n  X-Frame-Options: DENY\n")).toEqual(["CSP が無い"]);
+    });
+
+    describe("第5回の反証（R5-T01・T02）", () => {
+      const base = () => read("public/_headers");
+      it("R5-T01 同じディレクティブを重ねる：ブラウザは最初の物を使うので、重なり自体を落とす", () => {
+        const h = base().replace("connect-src 'self';", "connect-src 'self' https://external.example; connect-src 'self';");
+        expect(cspViolations(h)).toEqual(["Content-Security-Policy-Report-Only：connect-src が重なっている", "Content-Security-Policy-Report-Only：connect-src https://external.example"]);
+        // 後ろに外の先を重ねても落ちる
+        expect(cspViolations(base().replace("connect-src 'self';", "connect-src 'self'; connect-src https://external.example;"))).toEqual(["Content-Security-Policy-Report-Only：connect-src が重なっている"]);
+      });
+      it("R5-T01 値の無い connect-src・ヘッダーの名前の大文字小文字", () => {
+        expect(cspViolations(base().replace("connect-src 'self';", "connect-src;"))).toEqual(["Content-Security-Policy-Report-Only：connect-src の値が無い"]);
+        const line = base().split("\n").find((l) => l.includes("Content-Security-Policy-Report-Only:"))!;
+        const lower = line.replace("Content-Security-Policy-Report-Only", "content-security-policy").replace("connect-src 'self'", "connect-src 'self' https://x.example");
+        expect(cspViolations(`${base()}\n${lower}\n`)).toEqual(["Content-Security-Policy：connect-src https://x.example"]);
+      });
+      it("R5-T02 URL として解くと外の先になる行き先（バックスラッシュ・頭が // ）", () => {
+        expect(["/\\evil.example/x", "//evil.example/x", "/\t/evil.example"].map(sameOrigin)).toEqual([false, false, false]); // URL はタブを落とすので、3つ目も "//evil.example" になる
+        expect(["/api/sun", "/data/x.json"].map(sameOrigin)).toEqual([true, true]);
+        const text = `${read("src/data/normals.ts")}\nexport const q5 = () => fetch("/\\\\evil.example/steal");\n`;
+        expect(verdict({ ...now(), ...frontCounts(frontSitesIn("src/data/normals.ts", text)) }).outside).toEqual(["src/data/normals.ts#q5:fetch:/\\evil.example/steal"]);
+      });
+      it("R5-T02 文字で参照した fetch と、fetch の別名", () => {
+        const text = `${read("src/data/normals.ts")}
+export const q6 = () => window["fetch"]("https://a.example/x");
+const request = globalThis.fetch;
+export const q7 = () => request("/api/sun");
+export const q8 = (f: typeof fetch = fetch) => f;
+`;
+        const v = verdict({ ...now(), ...frontCounts(frontSitesIn("src/data/normals.ts", text)) });
+        expect(v.outside).toEqual(["src/data/normals.ts#q6:fetch:https://a.example/x"]);
+        expect(v.dynamicWithoutWhy).toEqual(["src/data/normals.ts#(top):alias:(alias)", "src/data/normals.ts#q8:alias:(alias)"]);
+      });
     });
   });
 });

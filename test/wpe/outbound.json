@@ -1,4 +1,54 @@
 {
+  "shared/healthJudge.ts#checkImport:alias": {
+    "use": "outside",
+    "n": 1,
+    "why": "見張りが、予報の記録（GitHub の zip）があるかを HEAD で確かめる。引数 get の既定値が fetch（呼ぶのは worker/src/healthWatch.ts）。WPE の変数ではない"
+  },
+  "shared/healthJudge.ts#recordZipUrl:host:raw.githubusercontent.com": {
+    "use": "outside",
+    "n": 1,
+    "why": "予報の記録（shiromatz の月ごとの zip）の場所。見張りの HEAD と、管理画面の取り込みが使う。WPE の変数ではない"
+  },
+  "shared/normals.ts#normalsUrl:host:www.data.jma.go.jp": {
+    "use": "outside",
+    "n": 1,
+    "why": "気象庁の平年値（日ごとの値）のページ。worker/src/normals.ts が取る。比べる基準 ref.normals（shared/wpe/reference.ts）の出どころ。WPE の変数ではない"
+  },
+  "shared/radar.ts#(top):host:www.jma.go.jp": {
+    "use": "outside",
+    "n": 2,
+    "why": "雨雲の時刻の一覧（ナウキャスト・降水短時間予報）。worker/src/radarArchive.ts が取る。WPE の変数ではない"
+  },
+  "shared/radar.ts#radarTileUrl:host:www.jma.go.jp": {
+    "use": "outside",
+    "n": 1,
+    "why": "雨雲のタイル（ナウキャスト）。worker/src/radarArchive.ts が取る。WPE の変数ではない"
+  },
+  "shared/radar.ts#rasrfTileUrl:host:www.jma.go.jp": {
+    "use": "outside",
+    "n": 1,
+    "why": "雨雲のタイル（降水短時間予報）。worker/src/radarArchive.ts が取る。WPE の変数ではない"
+  },
+  "shared/rainNow.ts#(top):host:www.jma.go.jp": {
+    "use": "outside",
+    "n": 2,
+    "why": "雨雲の画面のタイルの元の場所（Worker の /api/rain-tile が取る）。WPE の変数ではない"
+  },
+  "shared/wxchart.ts#(top):host:dl.ndl.go.jp": {
+    "use": "outside",
+    "n": 1,
+    "why": "天気図の出典の案内のリンク（国立国会図書館）。取りに行かない"
+  },
+  "shared/wxchart.ts#(top):host:www.data.jma.go.jp": {
+    "use": "outside",
+    "n": 1,
+    "why": "天気図の画像の場所（Worker が取って控える）。WPE の変数ではない"
+  },
+  "shared/wxchart.ts#(top):host:www.jma.go.jp": {
+    "use": "outside",
+    "n": 1,
+    "why": "天気図の画像の場所（防災情報）。Worker が取って控える。WPE の変数ではない"
+  },
   "worker/src/airForecast.ts#(top):retrying": {
     "n": 1,
     "use": "outside",
@@ -92,6 +142,11 @@
     "n": 1,
     "use": "outside",
     "why": "過去の予報の取り込み（外の公開リポジトリ）：予報の履歴"
+  },
+  "worker/src/healthWatch.ts#watchHealth:alias": {
+    "use": "outside",
+    "n": 1,
+    "why": "見張りが checkImport に fetch を渡す（試験では deps.head を渡す）。外の先は shared/healthJudge.ts の recordZipUrl"
   },
   "worker/src/index.ts#handle:fetch": {
     "n": 1,

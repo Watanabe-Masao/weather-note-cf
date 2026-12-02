@@ -5,8 +5,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseNormalsPage } from "../../shared/normals";
-import { RECENT_DIGITS, RECENT_MIN_YEARS, RECENT_REF, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, type RecentRow, recentCompare, yearsBack } from "../../shared/recent";
-import { EXCLUDE, REF_NORMALS, REF_RECENT5, REFERENCES, referenceName } from "../../shared/wpe/reference";
+import { judgeDay, RECENT_DIGITS, RECENT_MIN_YEARS, RECENT_REF, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, type RecentRow, recentCompare, yearsBack } from "../../shared/recent";
+import { EXCLUDE, REF_NORMALS, REF_RECENT5, type ReferenceDef, referenceProblems, REFERENCES, referenceName } from "../../shared/wpe/reference";
 
 const GOLDEN = join(__dirname, "ref-golden.json");
 
@@ -56,7 +56,7 @@ describe("比べる基準の定義と結果（ER-10）", () => {
     expect(RECENT_WEIGHTS_TEXT).toBe("去年 4・2年前 4・3年前 3・4年前 2・5年前 2");
     expect(RECENT_MIN_YEARS).toBe(REF_RECENT5.minYears);
     expect(RECENT_DIGITS).toEqual({ temp: 1, rain: 0, sun: 0 });
-    expect(RECENT_REF).toBe("ref.recent5@1");
+    expect(RECENT_REF).toBe("ref.recent5@2");
     // shared/recent.ts に重みの数字を直に書いていない
     expect(readFileSync("shared/recent.ts", "utf8")).not.toMatch(/\[\s*4\s*,\s*4\s*,\s*3\s*,\s*2\s*,\s*2\s*\]/);
   });
@@ -75,12 +75,12 @@ describe("比べる基準の定義と結果（ER-10）", () => {
 
   it("結果は使った定義の名前を持ち、採用しなかった年にわけを残す", () => {
     const c = fixedResult();
-    expect(c.ref).toBe("ref.recent5@1");
+    expect(c.ref).toBe("ref.recent5@2");
     const why = (key: "temp" | "rain" | "sun") => c[key].ref.years.map((y) => y.why ?? "採用");
     expect(why("temp")).toEqual(["採用", "採用", "採用", EXCLUDE.forecast, EXCLUDE.noRow]);
     expect(why("sun")).toEqual(["採用", EXCLUDE.insufficient, "採用", EXCLUDE.forecast, EXCLUDE.noRow]);
     const t = c.temp.ref;
-    expect(t).toMatchObject({ ref: "ref.recent5@1", key: "temp", days: DAYS, sw: 4 + 4 + 3 });
+    expect(t).toMatchObject({ ref: "ref.recent5@2", key: "temp", days: DAYS, sw: 4 + 4 + 3 });
     expect(t.v).toBeCloseTo((4 * 14.7 + 4 * 14.4 + 3 * 14.1) / 11, 9);
     // 結果は JSON で往復できる
     expect(JSON.parse(JSON.stringify(c))).toEqual(c);
@@ -101,5 +101,65 @@ ${Array.from({ length: 30 }, (_, i) => `<tr class="mtx"><td>${i + 1}日</td>${"<
     const want = REF_NORMALS.period.kind === "fixed" ? `${REF_NORMALS.period.from}〜${REF_NORMALS.period.to}` : "";
     expect(parseNormalsPage(page("1991～2020"), 11).period).toBe(want);
     expect(parseNormalsPage(page("2001～2030"), 11).period).not.toBe(want);
+  });
+
+  describe("第5回の反証（R5-T03〜T05）：定義が計算を本当に決めているか・観測実績だけを採るか", () => {
+    const with_ = (over: Partial<ReferenceDef>, sel: Partial<NonNullable<ReferenceDef["selection"]>> = {}): ReferenceDef => ({ ...REF_RECENT5, ...over, selection: { ...REF_RECENT5.selection!, ...sel } });
+
+    it("R5-T03 期間の年の数と重みの数が合わない・最低の年の数が期間を超える・まとめ方が年ごとの値に使えない：計算の前に断る", () => {
+      expect(referenceProblems(REF_RECENT5)).toEqual([]);
+      expect(referenceProblems(REF_NORMALS)).toEqual([]);
+      const bad1 = with_({ period: { kind: "rolling", years: 6 } });
+      expect(referenceProblems(bad1)).toEqual(["ref.recent5：重みの数 5 が期間の年の数 6 と違う"]);
+      expect(() => recentCompare(DAYS, "2026-11-10", rowsOf(FIXED), bad1)).toThrow(/重みの数 5 が期間の年の数 6 と違う/);
+      expect(referenceProblems(with_({ minYears: 6 }))).toEqual(["ref.recent5：最低の年の数 6 が 1〜5 に無い"]);
+      expect(referenceProblems(with_({ items: { ...REF_RECENT5.items, temp: { agg: "day", digits: 1 } } }))).toEqual(["ref.recent5：temp のまとめ方 day は、年ごとの値に使えない（mean か sum）"]);
+      // 期間を3年・重み3つにすれば、3年だけで計算する（期間の年の数が計算を決める）
+      const three = with_({ period: { kind: "rolling", years: 3 }, weights: [1, 1, 1], minYears: 2 });
+      expect(recentCompare(DAYS, "2026-11-10", rowsOf(FIXED), three)!.temp.ref.years.map((y) => y.k)).toEqual([1, 2, 3]);
+    });
+
+    it("R5-T04 採用の条件を変えると、計算の動きも変わる（言葉だけの条件でない）", () => {
+      const days = ["2024-02-28", "2024-02-29", "2024-03-01"];
+      const w = world(days, () => ({ temp: 5, rain: 1, sun: 1 }));
+      expect(recentCompare(days, "2024-03-01", rowsOf(w))!.days).toEqual(["2024-02-28"]); // 今日と 2/29 を外す
+      expect(recentCompare(days, "2024-03-01", rowsOf(w), with_({}, { leapDay: "include" }))!.days).toEqual(["2024-02-28", "2024-02-29"]);
+      expect(recentCompare(days, "2024-03-01", rowsOf(w), with_({}, { completedDaysOnly: false }))!.days).toEqual(["2024-02-28", "2024-03-01"]);
+      // 資料不足を採る定義にすれば、資料不足の年も採る
+      expect(fixedResult().sun.ref.years[1].why).toBe(EXCLUDE.insufficient);
+      expect(recentCompare(DAYS, "2026-11-10", rowsOf(FIXED), with_({}, { insufficient: "include" }))!.sun.ref.years[1].why).toBeUndefined();
+      // 予報も採る（そんな定義は登録しないが、条件が計算を決めていることの確かめ）
+      const acceptForecast = with_({}, { accept: { ...REF_RECENT5.selection!.accept, types: ["actual", "forecast"] } });
+      expect(recentCompare(DAYS, "2026-11-10", rowsOf(FIXED), acceptForecast)!.temp.ref.years[3].why).toBeUndefined();
+    });
+
+    it("R5-T05 予報・推定・モデル・種別不明・予報で補った欄の値は採らない（観測実績だけ）", () => {
+      const base = { quality: {}, temp: 10, rain: 1, sun: 1 };
+      const why = (row: RecentRow) => {
+        const j = judgeDay(row, "temp");
+        return "why" in j ? j.why : j.v;
+      };
+      expect(why({ ...base, type: "actual", provider: "JMA" })).toBe(10);
+      expect(why({ ...base, type: "actual", provider: "JMA-amedas" })).toBe(10);
+      expect(why({ ...base, type: "actual", provider: "JMA-recent" })).toBe(10);
+      expect(why({ ...base, type: "forecast", provider: "Open-Meteo" })).toBe(EXCLUDE.forecast);
+      expect(why({ ...base, type: "actual", provider: "estimate" })).toBe(EXCLUDE.notObserved); // 推定
+      expect(why({ ...base, type: "actual", provider: "Open-Meteo" })).toBe(EXCLUDE.notObserved); // モデル
+      expect(why({ ...base, type: "interpolated", provider: "JMA" })).toBe(EXCLUDE.notObserved); // 補間など、決めていない種別
+      expect(why({ ...base })).toBe(EXCLUDE.unknownType); // 種別が無い
+      expect(why({ ...base, type: "actual", provider: "JMA", origin: { temp: "forecast" } })).toBe(EXCLUDE.lent); // 欄を予報で補った
+      expect(why({ ...base, type: "actual", provider: "JMA", origin: { temp: "amedas", solar: "forecast" } })).toBe(10); // ほかの欄の補いは関係ない
+      // 互換の決まり：出どころの書いていない実績の行は採る（作る所はどれも provider を書く）。決まりを exclude にすれば採らない
+      expect(why({ ...base, type: "actual" })).toBe(10);
+      const strict = with_({}, { accept: { ...REF_RECENT5.selection!.accept, noProvider: "exclude" } });
+      expect(judgeDay({ ...base, type: "actual" }, "temp", strict)).toEqual({ why: EXCLUDE.unknownType });
+      // 比べの中でも：推定の値の年は採らず、わけを残す
+      const w = world(DAYS, () => ({ temp: 10, rain: 1, sun: 1 }));
+      const rows = (d: string): RecentRow | null | undefined => {
+        const r = rowsOf(w)(d);
+        return r && d.startsWith("2025-") ? { ...r, provider: "estimate" } : r;
+      };
+      expect(recentCompare(DAYS, "2026-11-10", rows)!.temp.ref.years[0]).toMatchObject({ k: 1, v: null, why: EXCLUDE.notObserved });
+    });
   });
 });

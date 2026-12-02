@@ -10,6 +10,10 @@
   "public/sw.js#precache:fetch:/": {
     "n": 1
   },
+  "shared/healthJudge.ts#checkImport:alias:(alias)": {
+    "n": 1,
+    "why": "引数 get の既定値が fetch。呼ぶのは Worker の見張りだけ（画面からは呼ばない）。外の先は Worker 側の一覧（outbound.json）に登録"
+  },
   "src/account/AdminPage.tsx#ForecastTypesSection:api:/api/admin/forecast-types": {
     "n": 1
   },
@@ -164,8 +168,16 @@
   "src/data/air.ts#loadDays:fetch:/api/air-days": {
     "n": 1
   },
+  "src/data/fetchJson.ts#fetchJson:alias:(alias)": {
+    "n": 1,
+    "why": "画面の API の取得のまとめ。引数 fetcher の既定値が fetch。呼ぶ側の fetchJson(…)・this.fetchJson(…) が行き先ごとにこの一覧に載る"
+  },
   "src/data/historyCache.ts#fetchHistory:fetch:/api/forecast-history": {
     "n": 1
+  },
+  "src/data/index.ts#startStore.fetchJson:fetchJson:(dynamic)": {
+    "n": 1,
+    "why": "データの store に渡す取得のまとめ。行き先は src/data/store.ts の this.fetchJson(…) ごとに載る（/api/daily など）"
   },
   "src/data/monthForecast.ts#fetchIt:fetch:/api/month-forecast": {
     "n": 1
@@ -174,6 +186,24 @@
     "n": 1
   },
   "src/data/rainAsOf.ts#fetchAsOf:fetch:/api/rain-asof": {
+    "n": 1
+  },
+  "src/data/store.ts#currentTask.run:fetchJson:/api/current": {
+    "n": 1
+  },
+  "src/data/store.ts#forecastTask.run:fetchJson:/api/forecast": {
+    "n": 1
+  },
+  "src/data/store.ts#hourlyTask.run:fetchJson:/api/hourly": {
+    "n": 1
+  },
+  "src/data/store.ts#monthTask.run:fetchJson:/api/daily": {
+    "n": 1
+  },
+  "src/data/store.ts#officialTask.run:fetchJson:/api/forecast-official": {
+    "n": 1
+  },
+  "src/data/store.ts#recentTask.run:fetchJson:/api/recent": {
     "n": 1
   },
   "src/data/summaryAi.ts#compareSummary:api:/api/admin/summary-compare": {
@@ -192,6 +222,9 @@
     "n": 1
   },
   "src/data/typhoon.ts#loadTyphoonTracks:fetch:/data/typhoon-tracks.json": {
+    "n": 1
+  },
+  "src/data/typhoonNow.ts#useActiveTyphoons.read:fetchJson:/api/typhoon": {
     "n": 1
   },
   "src/ui/ReviewTrial.tsx#ReviewTrial.run:api:/api/admin/review-compare": {

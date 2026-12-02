@@ -14,6 +14,7 @@
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { type Node, sourceFiles, walkWithFns } from "./calcSites";
+import { fetchAliasesIn, isFetchRef } from "./fetchRefs";
 
 export const FRONT_ROOTS = ["src", "shared", "public/sw.js"];
 /** 取りに行く関数を持つ全体の物（window.fetch など）。 */
@@ -29,7 +30,7 @@ const SKIP = [/\.test\.tsx?$/, /\/test\//];
 export interface FrontSite {
   file: string;
   fn: string;
-  kind: "fetch" | "beacon" | "xhr" | "sse" | "ws" | "api";
+  kind: "fetch" | "beacon" | "xhr" | "sse" | "ws" | "api" | "fetchJson" | "alias";
   to: string;
   line: number;
 }
@@ -65,8 +66,11 @@ export function frontSitesIn(path: string, src = readFileSync(path, "utf8")): Fr
     const args = node.arguments as Node[] | undefined;
     if (node.type === "CallExpression") {
       const callee = node.callee as Node;
-      if (globalName(callee) === "fetch") out.push({ file, fn, kind: "fetch", to: target(args?.[0]), line });
+      if (isFetchRef(callee)) out.push({ file, fn, kind: "fetch", to: target(args?.[0]), line });
       if (callee?.type === "Identifier" && callee.name === "api") out.push({ file, fn, kind: "api", to: target(args?.[0]), line });
+      // 画面のデータの取得のまとめ（src/data/fetchJson.ts）：fetchJson(…)・this.fetchJson(…)（第5回 R5-02 で見つけた：これまで行き先が見えていなかった）
+      const wrap = callee?.type === "Identifier" ? callee.name : callee?.type === "MemberExpression" && !callee.computed ? (callee.property as Node)?.name : null;
+      if (wrap === "fetchJson") out.push({ file, fn, kind: "fetchJson", to: target(args?.[0]), line });
       if (callee?.type === "MemberExpression" && (callee.property as Node)?.name === "sendBeacon") out.push({ file, fn, kind: "beacon", to: target(args?.[0]), line });
     }
     if (node.type === "NewExpression") {
@@ -75,6 +79,8 @@ export function frontSitesIn(path: string, src = readFileSync(path, "utf8")): Fr
       if (kind) out.push({ file, fn, kind, to: kind === "xhr" ? "(dynamic)" : target(args?.[0]), line });
     }
   });
+  // fetch を呼ばずに参照する（別名にする・渡す）：行き先が追えないので、一覧に理由が無ければ落とす（R5-02）。
+  for (const a of fetchAliasesIn(path, src)) out.push({ file, fn: a.fn, kind: "alias", to: "(alias)", line: a.line });
   return out;
 }
 
@@ -97,10 +103,19 @@ export interface FrontListed {
 }
 
 /** 識別子の行き先（ファイル#関数:種類: より後。行き先に ":" があってもよい）。 */
-export const toOf = (key: string) => /^[^#]+#[^:]+:[a-z]+:(.*)$/.exec(key)?.[1] ?? key;
+export const toOf = (key: string) => /^[^#]+#[^:]+:[A-Za-z]+:(.*)$/.exec(key)?.[1] ?? key;
 
 /** 自分（同じ場所）への行き先か："/" で始まり、"//" でない。 */
-export const sameOrigin = (to: string) => to.startsWith("/") && !to.startsWith("//");
+export const sameOrigin = (to: string) => {
+  // 第5回 R5-02：文字の頭でなく、URL として解いた origin で比べる（"/\\evil.test" は URL では外の先になる）。
+  if (!to.startsWith("/")) return false;
+  try {
+    return new URL(to, `${SELF}/`).origin === SELF;
+  } catch {
+    return false;
+  }
+};
+const SELF = "https://app.invalid";
 
 /** Worker にある道："/api/…" の文字（"/" で終わる物は頭が合えばよい）。 */
 export function workerRoutes(): string[] {
@@ -138,9 +153,10 @@ export const CSP_POLICY: Record<string, readonly string[]> = {
 export const cspLines = (headers: string) =>
   headers
     .split("\n")
-    .map((l) => /^\s*(Content-Security-Policy(?:-Report-Only)?):\s*(.*)$/.exec(l))
+    // ヘッダーの名前は大文字・小文字を区別しない（第5回 R5-01）。モードの名前はそろえて返す。
+    .map((l) => /^\s*(content-security-policy(-report-only)?)\s*:\s*(.*)$/i.exec(l))
     .filter((m): m is RegExpExecArray => !!m)
-    .map((m) => ({ mode: m[1], csp: m[2] }));
+    .map((m) => ({ mode: m[2] ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy", csp: m[3] }));
 
 /** CSP の、決まりと違う所。どの行も（両方のモードを）見る。空ならよい。 */
 export function cspViolations(headers: string): string[] {
@@ -150,13 +166,20 @@ export function cspViolations(headers: string): string[] {
   for (const { mode, csp } of lines) {
     const dirs = new Map<string, string[]>();
     for (const part of csp.split(";").map((x) => x.trim()).filter(Boolean)) {
-      const [name, ...vals] = part.split(/\s+/);
-      dirs.set(name, vals);
+      const [raw, ...vals] = part.split(/\s+/);
+      const name = raw.toLowerCase();
+      // 同じディレクティブが2回あると、ブラウザは最初のものを使う。検査とずれるので、重なり自体を落とす（第5回 R5-01）。
+      if (dirs.has(name)) bad.push(`${mode}：${name} が重なっている`);
+      else dirs.set(name, vals);
     }
     for (const [name, allowed] of Object.entries(CSP_POLICY)) {
       const vals = dirs.get(name);
       if (!vals) {
         bad.push(`${mode}：${name} が無い`);
+        continue;
+      }
+      if (!vals.length) {
+        bad.push(`${mode}：${name} の値が無い`);
         continue;
       }
       for (const v of vals) if (!allowed.includes(v)) bad.push(`${mode}：${name} ${v}`);
