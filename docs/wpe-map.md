@@ -81,6 +81,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | `ref.recent5@2` | ここ5年（過去5年の同じ日々の加重平均。Weather Note の計算） | Weather Note | 直近 5 年（見る日から数える） | 4・4・3・2・2 | 月の概要・年の概要・管理者の AI のふりかえり | `shared/recent.ts` |
 | `ref.normals@1` | 平年値（気象庁、日ごとの値） | 気象庁 | 1991〜2020 | — | 気温の立ち位置（統計） | `shared/normals.ts` |
+| `ref.sameHourBefore@1` | 同じ時刻の手前の日々（その日を含まない、前の 7・14・30 日。Weather Note の計算） | Weather Note | その日の前の 7・14・30 日 | — | 時刻ごとの比べ（手前の平均） | `src/hourAverage.ts` |
 
 ## 時間の区切り（Phase 2・V15-2-02）
 

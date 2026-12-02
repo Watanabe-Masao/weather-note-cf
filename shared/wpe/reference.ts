@@ -18,7 +18,7 @@ export interface ReferenceDef {
   /** 誰の基準か（気象庁の公式の統計か、Weather Note の自前の計算か）。画面で区別して書く。 */
   provider: "JMA" | "WeatherNote";
   /** 期間の決め方（固定の統計期間か、見る日から数えて動くか）。 */
-  period: { kind: "fixed"; from: number; to: number } | { kind: "rolling"; years: number };
+  period: { kind: "fixed"; from: number; to: number } | { kind: "rolling"; years: number } | { kind: "daysBefore"; windows: readonly number[] };
   /** 年の重み（rolling だけ。[去年, 2年前, …]）。 */
   weights?: readonly number[];
   /** 採用する年がこれに満たなければ出さない。 */
@@ -26,7 +26,9 @@ export interface ReferenceDef {
   /** 採用の条件（機械で読む形。rolling の基準だけ）。言葉の rules と同じことを書く。 */
   selection?: ReferenceSelection;
   /** 項目ごとのまとめ方と表示の桁。 */
-  items: Readonly<Record<string, { agg: "mean" | "sum" | "day"; digits: number }>>;
+  items: Readonly<Record<string, { agg: "mean" | "sum" | "median" | "day"; digits: number }>>;
+  /** 時刻ごとの値を作る条件（daysBefore の基準だけ）：その時刻に値のある日が、窓の日数の minShare 以上かつ minCount 以上。 */
+  perHour?: { minShare: number; minCount: number };
   /** 比べる日・採用する年の条件（言葉）。結果の excluded の why はこの言葉のどれか。 */
   rules: readonly string[];
   /** どこで使うか（画面の面）。 */
@@ -69,6 +71,13 @@ export function referenceProblems(d: ReferenceDef): string[] {
     if (!d.selection) bad.push(`${d.id}：採用の条件（selection）が無い`);
     for (const [k, it] of Object.entries(d.items)) if (it.agg !== "mean" && it.agg !== "sum") bad.push(`${d.id}：${k} のまとめ方 ${it.agg} は、年ごとの値に使えない（mean か sum）`);
     if (d.weights?.some((w) => !(Number.isFinite(w) && w > 0))) bad.push(`${d.id}：重みは正の数`);
+  } else if (d.period.kind === "daysBefore") {
+    const w = d.period.windows;
+    if (!w.length || w.some((x, i) => !(Number.isInteger(x) && x >= 1) || (i > 0 && x <= w[i - 1]))) bad.push(`${d.id}：窓の日数は 1 以上の整数を小さい順に`);
+    if (!d.perHour || !(d.perHour.minShare > 0 && d.perHour.minShare <= 1) || !(Number.isInteger(d.perHour.minCount) && d.perHour.minCount >= 1)) bad.push(`${d.id}：時刻ごとの条件（perHour）が無いか、範囲の外`);
+    if (!d.items["*"]) bad.push(`${d.id}：既定のまとめ方（items の "*"）が無い`);
+    for (const [k, it] of Object.entries(d.items)) if (it.agg !== "mean" && it.agg !== "median") bad.push(`${d.id}：${k} のまとめ方 ${it.agg} は、時刻ごとの値に使えない（mean か median）`);
+    if (d.weights) bad.push(`${d.id}：日の窓の基準に重みは書かない`);
   } else if (d.weights) bad.push(`${d.id}：固定の期間の基準に重みは書かない`);
   return bad;
 }
@@ -148,7 +157,32 @@ export const REF_NORMALS: ReferenceDef = {
   code: "shared/normals.ts",
 };
 
-export const REFERENCES: readonly ReferenceDef[] = [REF_RECENT5, REF_NORMALS];
+/** 「手前の平均」の窓（1週・2週・1か月）。画面の切り替え（src/hourAverage.ts）もここを読む。 */
+export const SAME_HOUR_WINDOWS = [7, 14, 30] as const;
+
+/**
+ * 同じ時刻の、手前の日々（Phase 2・V15-2-03、12/2）：その日を含まない、前の N 日の同じ時刻の値をまとめる。
+ * 時刻ごとの12時の比べ（src/ui/HourCompare.tsx の「手前の平均」）が使う。視程は 20km で止まる値なので中央値（11/22 渡辺さん）。
+ */
+export const REF_SAME_HOUR: ReferenceDef = {
+  id: "ref.sameHourBefore",
+  version: 1,
+  label: "同じ時刻の手前の日々（その日を含まない、前の 7・14・30 日。Weather Note の計算）",
+  provider: "WeatherNote",
+  period: { kind: "daysBefore", windows: SAME_HOUR_WINDOWS },
+  perHour: { minShare: 0.5, minCount: 2 },
+  items: { "*": { agg: "mean", digits: 1 }, visibility: { agg: "median", digits: 1 } },
+  rules: [
+    "その日を含まない、前の N 日（1週・2週・1か月）",
+    "今日から先の日は入れない（測った値だけ）。だから予報の日を見るときは日数が減り、何日分かを言う",
+    "その時刻に値のある日が、窓の日数の半分以上かつ2日以上のときだけ値を出す（数日で全体を代表させない）",
+    "視程は中央値（20km で止まる値。20 は「20km 以上」のまま）。ほかは平均",
+  ],
+  usedIn: ["時刻ごとの比べ（手前の平均）"],
+  code: "src/hourAverage.ts",
+};
+
+export const REFERENCES: readonly ReferenceDef[] = [REF_RECENT5, REF_NORMALS, REF_SAME_HOUR];
 
 /** 比べた年1つ（採用・不採用）。 */
 export interface ReferenceYear {

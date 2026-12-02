@@ -6,7 +6,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseNormalsPage } from "../../shared/normals";
 import { judgeDay, RECENT_DIGITS, RECENT_MIN_YEARS, RECENT_REF, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, type RecentRow, recentCompare, yearsBack } from "../../shared/recent";
-import { EXCLUDE, REF_NORMALS, REF_RECENT5, type ReferenceDef, referenceProblems, REFERENCES, referenceName } from "../../shared/wpe/reference";
+import { byHourFor, meanByHour, medianByHour, AVERAGE_WINDOWS } from "../../src/hourAverage";
+import { run } from "../../shared/wpe/op";
+import { hourMean } from "../../shared/wpe/ops/hour";
+import { EXCLUDE, REF_NORMALS, REF_RECENT5, REF_SAME_HOUR, type ReferenceDef, referenceProblems, REFERENCES, referenceName } from "../../shared/wpe/reference";
 
 const GOLDEN = join(__dirname, "ref-golden.json");
 
@@ -31,10 +34,20 @@ const FIXED = world(DAYS, (k) => ({ temp: 15 - k * 0.3, rain: 3 + k, sun: 6 - k 
   "2021-11-01": null,
 });
 const fixedResult = () => recentCompare(DAYS, "2026-11-10", rowsOf(FIXED))!;
+/** ある時刻の、n 日分の値（12時の気温）。 */
+const sameHourSeries = (n: number) => ({
+  var: "hour.temp",
+  key: "temp",
+  unit: "℃",
+  grain: "1h" as const,
+  points: Array.from({ length: n }, (_, i) => ({ t: String(i), val: { v: 12 + i * 0.4, unit: "℃", q: "normal" as const, src: "JMA" } })),
+});
 /** 定義ごとの、記録する物（定義の中身と、決まった材料での結果）。 */
 const goldenNow = (): Record<string, string> => ({
   [referenceName(REF_RECENT5)]: JSON.stringify({ def: REF_RECENT5, result: fixedResult() }),
   [referenceName(REF_NORMALS)]: JSON.stringify({ def: REF_NORMALS }),
+  // 同じ時刻の手前の日々：7日の窓で、値のある日が 3・4 日のとき（足りない・足りる）
+  [referenceName(REF_SAME_HOUR)]: JSON.stringify({ def: REF_SAME_HOUR, result: [3, 4].map((n) => run(hourMean, sameHourSeries(n), { expected: 7 })) }),
 });
 
 describe("比べる基準の定義と結果（ER-10）", () => {
@@ -160,6 +173,30 @@ ${Array.from({ length: 30 }, (_, i) => `<tr class="mtx"><td>${i + 1}日</td>${"<
         return r && d.startsWith("2025-") ? { ...r, provider: "estimate" } : r;
       };
       expect(recentCompare(DAYS, "2026-11-10", rows)!.temp.ref.years[0]).toMatchObject({ k: 1, v: null, why: EXCLUDE.notObserved });
+    });
+  });
+
+  describe("同じ時刻の手前の日々（ref.sameHourBefore、Phase 2・V15-2-03）：12時の比べが定義から読む", () => {
+    it("定義の整合：窓は小さい順、時刻ごとの条件、既定のまとめ方。画面の窓と同じ物", () => {
+      expect(referenceProblems(REF_SAME_HOUR)).toEqual([]);
+      expect(AVERAGE_WINDOWS).toBe(REF_SAME_HOUR.period.kind === "daysBefore" ? REF_SAME_HOUR.period.windows : null);
+      expect(referenceProblems({ ...REF_SAME_HOUR, period: { kind: "daysBefore", windows: [14, 7] } })).toEqual(["ref.sameHourBefore：窓の日数は 1 以上の整数を小さい順に"]);
+      expect(referenceProblems({ ...REF_SAME_HOUR, perHour: undefined })).toEqual(["ref.sameHourBefore：時刻ごとの条件（perHour）が無いか、範囲の外"]);
+      expect(referenceProblems({ ...REF_SAME_HOUR, items: { "*": { agg: "sum", digits: 1 } } })).toEqual(["ref.sameHourBefore：* のまとめ方 sum は、時刻ごとの値に使えない（mean か median）"]);
+    });
+    it("足りる日数は定義の条件どおり（窓の半分以上かつ2日以上）：7日なら4日、30日なら15日、1日でも2日", () => {
+      const need = (expected: number, n: number) => {
+        const o = run(hourMean, sameHourSeries(n), { expected });
+        return "short" in o ? o.short.need : 0;
+      };
+      expect([need(7, 3), need(30, 14), need(1, 1)]).toEqual([4, 15, 2]);
+      expect("finding" in run(hourMean, sameHourSeries(4), { expected: 7 })).toBe(true);
+    });
+    it("まとめ方は定義から：視程は中央値、ほかは平均", () => {
+      expect(byHourFor("visibility")).toBe(medianByHour);
+      expect(byHourFor("temp")).toBe(meanByHour);
+      // 画面に「視程なら中央値」を直に書いていない
+      expect(readFileSync("src/ui/HourCompare.tsx", "utf8")).not.toMatch(/=== "visibility" \? medianByHour/);
     });
   });
 });

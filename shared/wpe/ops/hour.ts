@@ -10,8 +10,11 @@
 // 円周量（風向）は受け付けない（ER-02、R2-02 で値の性質の軸に）。
 import { intervalMean, intervalMedian, toClaim } from "../censored";
 import { defineOp, rangeOf } from "../op";
+import { REF_SAME_HOUR } from "../reference";
 
-const needOf = (expected: number) => Math.max(2, Math.ceil(expected / 2));
+// 足りる日数の条件は、基準の定義（ref.sameHourBefore の perHour：窓の半分以上かつ2日以上）から読む（V15-2-03）。
+const { minShare, minCount } = REF_SAME_HOUR.perHour!;
+const needOf = (expected: number) => Math.max(minCount, Math.ceil(expected * minShare));
 const EXPECTED = { expected: { value: 7, unit: "日", basis: "手前の平均の窓（1週・2週・1か月、src/hourAverage.ts）", min: 1, max: 366, int: true } };
 
 export const hourMean = defineOp({
