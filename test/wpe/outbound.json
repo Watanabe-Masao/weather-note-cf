@@ -31,18 +31,27 @@
   },
   "worker/src/amedas.ts#observations.answer:host:www.jma.go.jp": {
     "n": 1,
-    "use": "jma.amedas",
-    "why": "アメダスの最新の観測・直近2日の速報"
+    "use": [
+      "jma.amedas",
+      "jma.amedas.daily"
+    ],
+    "why": "アメダスの最新の観測・直近2日の速報（時別の行と、日別の速報の両方を作る）"
   },
   "worker/src/amedas.ts#observations:fetch": {
     "n": 3,
-    "use": "jma.amedas",
-    "why": "アメダスの最新の観測・直近2日の速報"
+    "use": [
+      "jma.amedas",
+      "jma.amedas.daily"
+    ],
+    "why": "アメダスの最新の観測・直近2日の速報（時別の行と、日別の速報の両方を作る）"
   },
   "worker/src/amedas.ts#observations:host:www.jma.go.jp": {
     "n": 4,
-    "use": "jma.amedas",
-    "why": "アメダスの最新の観測・直近2日の速報"
+    "use": [
+      "jma.amedas",
+      "jma.amedas.daily"
+    ],
+    "why": "アメダスの最新の観測・直近2日の速報（時別の行と、日別の速報の両方を作る）"
   },
   "worker/src/amedasArchive.ts#(top):retrying": {
     "n": 1,

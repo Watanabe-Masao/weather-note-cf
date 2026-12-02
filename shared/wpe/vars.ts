@@ -73,6 +73,8 @@ export interface SourceContract {
   quality: readonly Quality[];
   /** 取得の仕様の版。取得の項目・単位・区切り・打ち切り・品質の扱いを変えたら上げる。 */
   spec: number;
+  /** 取りに行く URL に必ず入る指定（単位など。値の範囲だけでは見逃す取り違えを止める：Open-Meteo の風速を m/s で）。 */
+  request?: readonly string[];
   code: SourceCode;
 }
 
@@ -140,8 +142,25 @@ export const SOURCES: readonly SourceContract[] = [
       { "hour.temp": "temp", "hour.rain": "precipitation1h", "hour.humidity": "humidity", "hour.wind": "wind", "hour.sun": "sun1h", "hour.pressure": "normalPressure", "hour.direction": "windDirection" },
       [{ var: "hour.visibility", field: "visibility", censored: { bound: "atLeast", at: 20 } }],
     ),
-    // 天気の番号・日の最高と最低・24時間の降水（直近2日の速報の日の値）。
-    others: ["weather", "maxTemp", "minTemp", "precipitation24h"],
+    // 天気の番号（日の最高・最低・24時間の降水は、日別の速報 jma.amedas.daily）。
+    others: ["weather"],
+    quality: ["normal", "partial"],
+    spec: 1,
+    code: { entry: ["worker/src/amedas.ts"], normalize: ["worker/src/amedas.ts"], select: SELECT },
+  },
+  {
+    // 直近2日の日別の速報（気象庁の日別の表が出るまで）：アメダスの10分値から、日の最高・最低（その日の終わりの記録）と平均を作る。
+    // 気温の立ち位置の順位にも入るので、日の変数の取得元として登録する（12/2 渡辺さん）。
+    id: "jma.amedas.daily",
+    label: "気象庁 アメダス（直近2日の日別の速報）",
+    provider: "JMA-recent",
+    grain: "1d",
+    items: [
+      { var: "day.max", field: "maxTemp" },
+      { var: "day.min", field: "minTemp" },
+      { var: "day.temp", field: "temp" },
+    ],
+    others: ["precipitation24h"],
     quality: ["normal", "partial"],
     spec: 1,
     code: { entry: ["worker/src/amedas.ts"], normalize: ["worker/src/amedas.ts"], select: SELECT },
@@ -166,6 +185,8 @@ export const SOURCES: readonly SourceContract[] = [
     others: ["shortwave_radiation", "wind_gusts_10m", "cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high"],
     quality: ["normal"],
     spec: 1,
+    // 風速は m/s で受け取る（既定は km/h）。値の範囲では km/h の取り違えを見逃すので、URL の指定で確かめる。
+    request: ["wind_speed_unit=ms", "timezone=Asia%2FTokyo"],
     code: { entry: ["worker/src/open-meteo.ts"], normalize: ["worker/src/open-meteo.ts", "src/dayDetail.ts"], select: SELECT },
   },
   {

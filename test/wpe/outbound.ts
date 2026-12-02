@@ -60,8 +60,11 @@ export function allOutSites(): OutSite[] {
 
 export interface OutListed {
   n: number;
-  /** 取得の仕様の id（SOURCES）か、"outside"（WPE の外：通知・控え・使用量・ほかの気象データでまだ変数にしていない物）か、"new"（未分類＝落ちる）。 */
-  use: string;
+  /**
+   * 取得の仕様の id（SOURCES）か、"outside"（WPE の外：通知・控え・使用量・ほかの気象データでまだ変数にしていない物）か、"new"（未分類＝落ちる）。
+   * 1つの取得から2つの取得の仕様を作るとき（アメダスの観測から、時別の行と日別の速報）は並べる。
+   */
+  use: string | string[];
   why?: string;
 }
 
@@ -70,3 +73,6 @@ export function outCounts(sites: OutSite[]): Record<string, number> {
   for (const s of sites) out[outKey(s)] = (out[outKey(s)] ?? 0) + 1;
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
+
+/** 一覧の use を並びに。 */
+export const usesOf = (x: Pick<OutListed, "use">): string[] => (Array.isArray(x.use) ? x.use : [x.use]);

@@ -64,7 +64,7 @@ export function memberNames(src: string, path: string, objects: readonly string[
 /** 取得元ごとの「コードが読む欄」の集め方。新しい取得元を足したら、ここにも足す（無ければ試験が落とす）。 */
 export const READERS: Record<string, { file: string; read: (src: string, path: string) => string[] }> = {
   "jma.daily+jma.hourly": { file: "worker/src/jma-tables.ts", read: (src, p) => objectKeys(src, p, "map") },
-  "jma.amedas": {
+  "jma.amedas+jma.amedas.daily": {
     file: "worker/src/amedas.ts",
     read: (src, p) => [...objectValues(src, p, ["FIELDS"]), ...memberNames(src, p, ["source"], ["closingValue", "samples"])],
   },
@@ -110,8 +110,10 @@ export function grainViolations(rows: readonly WeatherRow[], c: SourceContract):
     const a = sorted[i - 1];
     const b = sorted[i];
     if (c.grain === "1h") {
-      const step = a.date === b.date ? b.n - a.n : null;
-      if (step != null && step !== 1) bad.push(`${c.id}：${a.date} ${a.n}時 → ${b.n}時（1時間ごとでない）`);
+      // 日付をまたいでも時刻で比べる（行 n は n−1〜n 時。24時は翌0時と同じ時刻）：23時 → 24時 → 翌1時は続く、23時 → 翌2時は抜け。
+      const at = (r: WeatherRow) => Date.parse(`${r.date}T00:00:00Z`) + r.n * 3_600_000;
+      const step = (at(b) - at(a)) / 3_600_000;
+      if (step !== 1) bad.push(`${c.id}：${a.date} ${a.n}時 → ${b.date} ${b.n}時（1時間ごとでない）`);
     } else if (c.grain === "1d") {
       const days = (Date.parse(`${b.date}T00:00:00Z`) - Date.parse(`${a.date}T00:00:00Z`)) / 86_400_000;
       if (days !== 1) bad.push(`${c.id}：${a.date} → ${b.date}（1日ごとでない）`);

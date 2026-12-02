@@ -12,13 +12,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { SOURCES, sourceOf } from "../../shared/wpe/vars";
-import { parseLivePoint, type PointData } from "../../worker/src/amedas";
+import { aggregateRecentDay, parseLivePoint, type PointData } from "../../worker/src/amedas";
 import { parseTable } from "../../worker/src/jma-tables";
-import { normalizeForecast } from "../../worker/src/open-meteo";
+import { forecastUrl, normalizeForecast } from "../../worker/src/open-meteo";
 import { ratchet } from "./calcSites";
 import { contractFields, fieldDiff, grainViolations, READERS, readFile, valueViolations } from "./contracts";
 import { impactOf } from "./impact";
-import { allOutSites, outCounts, type OutListed, outSitesIn } from "./outbound";
+import { allOutSites, outCounts, type OutListed, outSitesIn, usesOf } from "./outbound";
 
 const LIST = join(__dirname, "outbound.json");
 const listed = (): Record<string, OutListed> => JSON.parse(readFileSync(LIST, "utf8"));
@@ -30,6 +30,7 @@ const ROWS: Record<string, () => WeatherRow[]> = {
   "jma.daily": () => parseTable(fx("daily.html")).map((r) => ({ ...r, date: `2025-11-${String(r.n).padStart(2, "0")}`, type: "actual", provider: "JMA" }) as WeatherRow),
   "jma.hourly": () => parseTable(fx("hourly.html"), true).map((r) => ({ ...r, date: "2025-11-01", type: "actual", provider: "JMA" }) as WeatherRow),
   "jma.amedas": () => parseLivePoint(JSON.parse(fx("current-observations.json")) as PointData, "2026-11-08").rows,
+  "jma.amedas.daily": () => [aggregateRecentDay({ ...(JSON.parse(fx("current-observations.json")) as PointData), ...(JSON.parse(fx("midnight-observations.json")) as PointData) }, "2026-11-08").daily],
   "open-meteo": () => normalizeForecast(JSON.parse(fx("forecast.json"))).hourlyRows,
 };
 
@@ -44,16 +45,16 @@ describe("外へ出る場所の一覧（R2-05：未登録の取得経路）", ()
 
   it("一覧に無い場所・数が増えた場所・未分類（new）が無い", () => {
     const r = ratchet(listed(), outCounts(allOutSites()));
-    const unclassified = Object.entries(listed()).filter(([, v]) => v.use === "new" || !v.why).map(([k]) => k);
+    const unclassified = Object.entries(listed()).filter(([, v]) => usesOf(v).includes("new") || !v.why).map(([k]) => k);
     const msg = "外へ取りに行く場所が増えた。気象の取得なら shared/wpe/vars.ts の SOURCES に登録し、WPE_WRITE=1 で test/wpe/outbound.json を書き直して use に取得元の id を書く（WPE の外なら outside と理由）";
     expect({ added: r.added, grown: r.grown, unclassified }, msg).toEqual({ added: [], grown: [], unclassified: [] });
   });
 
   it("一覧の use は、取得の仕様の id か outside。取得の仕様の入口（code.entry）と一覧が食い違わない", () => {
     const ids = new Set(SOURCES.map((s) => s.id));
-    for (const [k, v] of Object.entries(listed())) expect(v.use === "outside" || ids.has(v.use), `${k} → ${v.use}`).toBe(true);
+    for (const [k, v] of Object.entries(listed())) for (const u of usesOf(v)) expect(u === "outside" || ids.has(u), `${k} → ${u}`).toBe(true);
     for (const s of SOURCES) {
-      const mine = Object.entries(listed()).filter(([, v]) => v.use === s.id).map(([k]) => k.split("#")[0]);
+      const mine = Object.entries(listed()).filter(([, v]) => usesOf(v).includes(s.id)).map(([k]) => k.split("#")[0]);
       // 入口に書いたファイルには、その取得元として登録した場所がある。登録した場所のファイルは、入口に書いてある。
       for (const f of s.code.entry) expect(mine, `${s.id} の入口 ${f} に、一覧の場所が無い`).toContain(f);
       for (const f of mine) expect(s.code.entry, `${f} は ${s.id} の入口に無い`).toContain(f);
@@ -89,9 +90,9 @@ describe("取得のコードが読む欄と契約（R2-05）", () => {
   });
 
   it("② わざと今の API の取得項目を足すと止まる", () => {
-    const r = READERS["jma.amedas"];
+    const r = READERS["jma.amedas+jma.amedas.daily"];
     const text = readFile(r.file).replace('pressure: "normalPressure",', 'pressure: "normalPressure",\n  dew: "dewPoint",');
-    expect(fieldDiff(r.read(text, r.file), [src("jma.amedas")]).extra).toEqual(["dewPoint"]);
+    expect(fieldDiff(r.read(text, r.file), [src("jma.amedas"), src("jma.amedas.daily")]).extra).toEqual(["dewPoint"]);
     const om = READERS["open-meteo"];
     const t2 = readFile(om.file).replace('  cover: "cloud_cover",', '  cover: "cloud_cover",\n  cape: "cape",');
     expect(fieldDiff(om.read(t2, om.file), [src("open-meteo")]).extra).toEqual(["cape"]);
@@ -115,6 +116,24 @@ describe("行に直した値と時刻が契約どおり（R2-05）", () => {
     expect(valueViolations(pa, src("jma.amedas")).some((x) => x.includes("hour.pressure"))).toBe(true);
     const k = ROWS["jma.daily"]().map((r) => ({ ...r, max: typeof r.max === "number" ? r.max + 273.15 : r.max }));
     expect(valueViolations(k, src("jma.daily")).some((x) => x.includes("day.max"))).toBe(true);
+  });
+
+  it("時別の並びは日付をまたいでも続く：23時 → 24時 → 翌1時は通り、23時 → 翌2時は抜けとして止まる（12/2 渡辺さん）", () => {
+    const row = (date: string, n: number) => ({ date, n, type: "actual", provider: "JMA", raw: {}, quality: {} }) as WeatherRow;
+    const c = src("jma.hourly");
+    expect(grainViolations([row("2026-12-01", 23), row("2026-12-01", 24), row("2026-12-02", 1), row("2026-12-02", 2)], c)).toEqual([]);
+    expect(grainViolations([row("2026-12-01", 23), row("2026-12-02", 2)], c)).toHaveLength(1);
+    expect(grainViolations([row("2026-12-01", 22), row("2026-12-01", 23), row("2026-12-02", 1)], c)).toHaveLength(1);
+  });
+
+  it("取りに行く URL に、契約の指定（単位など）が入る：Open-Meteo の風速は m/s（値の範囲では km/h の取り違えを見逃す）", () => {
+    const st = { blockNo: "47893", name: "高知", lat: 33.567, lon: 133.548 } as unknown as Parameters<typeof forecastUrl>[0];
+    const url = forecastUrl(st);
+    for (const q of src("open-meteo").request ?? []) expect(url, q).toContain(q);
+    expect(src("open-meteo").request).toContain("wind_speed_unit=ms");
+    // わざと外すと止まる
+    const broken = url.replace("wind_speed_unit=ms", "wind_speed_unit=kmh");
+    expect((src("open-meteo").request ?? []).every((q) => broken.includes(q))).toBe(false);
   });
 
   it("④ わざと観測の間隔を変えると止まる（時別を2時間ごとに・日別を1日おきに）", () => {

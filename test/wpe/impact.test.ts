@@ -9,12 +9,13 @@ import { impactOf, impactText } from "./impact";
 const names = (xs: { id?: string; name?: string }[]) => xs.map((x) => x.id ?? x.name);
 
 describe("変わったファイルから影響をたどる（ER-05）", () => {
-  it("取得のコード → 変数 → 演算 → 組み合わせ（気象台の時別の表を変えた）", () => {
+  it("取得のコード → 変数 → 演算 → 組み合わせ（アメダスの取得を変えた）", () => {
     const im = impactOf(["worker/src/amedas.ts"], {});
     expect(names(im.vars)).toContain("hour.rain");
-    expect(names(im.vars)).not.toContain("day.max");
+    // アメダスは直近2日の日別の速報も作る：日の気温（順位の材料）にも影響が出る（12/2 渡辺さん）
+    expect(names(im.vars)).toEqual(expect.arrayContaining(["day.max", "day.min", "day.temp"]));
+    expect(names(im.ops)).toEqual(expect.arrayContaining(["standing.stats@2", "standing.rank@2"]));
     expect(names(im.ops)).toEqual(expect.arrayContaining(["rain.pattern@2", "hour.change@2", "hour.mean@3", "hour.median@3"]));
-    expect(names(im.ops)).not.toContain("standing.stats@2");
     expect(names(im.recipes)).toEqual(["recipe.wetCool@1"]);
   });
 
