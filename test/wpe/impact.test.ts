@@ -15,7 +15,7 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
     // アメダスは直近2日の日別の速報も作る：日の気温（順位の材料）にも影響が出る（12/2 渡辺さん）
     expect(names(im.vars)).toEqual(expect.arrayContaining(["day.max", "day.min", "day.temp"]));
     expect(names(im.ops)).toEqual(expect.arrayContaining(["standing.stats@2", "standing.rank@2"]));
-    expect(names(im.ops)).toEqual(expect.arrayContaining(["series.features@3", "hour.mean@4", "hour.median@4"]));
+    expect(names(im.ops)).toEqual(expect.arrayContaining(["series.features@4", "hour.mean@4", "hour.median@4"]));
     expect(names(im.recipes)).toEqual(["recipe.wetCool@4"]);
   });
 

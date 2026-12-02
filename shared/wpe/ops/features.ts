@@ -20,6 +20,8 @@
 //   推定（estimated）       … 欠測で向きまで変わり得る：平均・変動性・傾き・前後の差・時間の偏り。厳密なパターン判定には使わない
 //   不明（unknown）         … 求められない：期間の合計・集中度 …
 // 版 3（第4回）：上の区別と、対象の期間が win より短いときの集中度（0 にせず不明：R4-01）。
+// 版 4（12/2 渡辺さん）：欠測があるときの出来事の数は、欠測をいちばんつながるように見た数（確かな下限）。確かめた値だけで切った数は eventsObserved（参考）。
+//   欠測の値しだいで出来事の始まり・終わりが広がり得るなら、後半優勢度は求められない。
 // 丸めない（R3-12）：判定は丸める前の値で行い、丸めは表示の側で。−0 は 0 にする（JSON で往復しても同じに）。
 import type { Point } from "../op";
 import { defineOp } from "../op";
@@ -28,6 +30,31 @@ import type { EventSpan, Finding } from "../types";
 import { varOf } from "../vars";
 
 const z = (v: number) => v || 0;
+
+/**
+ * 欠測がどの値でもあり得るとして、出来事のまとまりを最も少なく見たもの（12/2 渡辺さんの指摘「断続」の誤判定）。
+ * 欠測を「超えた」とみなすと、まとまりはいちばんつながる。確かめた「超えた」時間を1つも含まないまとまりは数えない（欠測を超えないとみなせば消える）。
+ * 返すのは、そのまとまりのうち確かめた「超えた」時間を含む物の区間（始まり・終わりのミリ秒）。数は出来事の数の確かな下限。
+ */
+export function eventGroupsMin(g: Grid, at: number, above: boolean, gapH: number): { s: number; e: number }[] {
+  const hit = (v: number | null) => v !== null && (above ? v >= at : v <= at);
+  const out: { s: number; e: number; real: boolean }[] = [];
+  let cur: { s: number; e: number; real: boolean } | null = null;
+  let dryH = 0;
+  for (const x of g.slots) {
+    if (hit(x.v) || x.v === null) {
+      if (!cur || dryH >= gapH) {
+        if (cur) out.push(cur);
+        cur = { s: x.start, e: x.end, real: false };
+      }
+      cur.e = x.end;
+      if (x.v !== null) cur.real = true;
+      dryH = 0;
+    } else dryH += g.stepH;
+  }
+  if (cur) out.push(cur);
+  return out.filter((x) => x.real).map(({ s, e }) => ({ s, e }));
+}
 
 /** 閾値を超える（above＝1 なら以上、0 なら以下）出来事を、格子の上で切り分ける。 */
 export function eventsOf(g: Grid, at: number, above: boolean, gapH: number): EventSpan[] {
@@ -114,7 +141,7 @@ export function runsOf(g: Grid, at: number, above: boolean): { start: number; en
 
 export const seriesFeatures = defineOp({
   id: "series.features",
-  version: 3,
+  version: 4,
   stage: 2,
   label: "時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度）",
   unit: "（系列の単位・時間）",
@@ -143,6 +170,8 @@ export const seriesFeatures = defineOp({
     const obs = g.slots.filter((x): x is { start: number; end: number; v: number } => x.v !== null);
     const complete = g.missingH === 0;
     const events = eventsOf(g, p.at, above, p.gap);
+    // 欠測があると、欠測の値しだいでまとまりがつながり、数が減ることもある（確かめた数は下限にならない）。いちばん少なく見た数を下限にする。
+    const groups = complete ? null : eventGroupsMin(g, p.at, above, p.gap);
     const unknown: NonNullable<Finding["unknown"]> = {};
     const lower: string[] = [];
     const upper: string[] = [];
@@ -156,12 +185,15 @@ export const seriesFeatures = defineOp({
       missingH: g.missingH,
       durationKind: g.kind === "interval" ? "interval" : "samples",
       win: p.win,
-      events: events.length,
+      events: groups ? groups.length : events.length,
       hitH: events.reduce((a, e) => a + e.hitH, 0),
       longestRuns: events.reduce((a, e) => Math.max(a, e.runs), 0),
       longestSpanH: events.reduce((a, e) => Math.max(a, e.spanH), 0),
     };
-    if (!complete) lower.push("events", "hitH", "longestRuns");
+    if (!complete) {
+      lower.push("events", "hitH", "longestRuns");
+      claim.eventsObserved = events.length; // 参考：欠測を「超えない」とみなしたときの数（確かめた値だけで切った数）
+    }
     if (g.kind === "interval") {
       claim.longest = events.reduce((a, e) => Math.max(a, e.continuousH ?? 0), 0);
       if (!complete) lower.push("longest");
@@ -223,7 +255,10 @@ export const seriesFeatures = defineOp({
         const s0 = Date.parse(`${events[0].start}:00Z`);
         const s1 = Date.parse(`${events[events.length - 1].end}:00Z`);
         const inside = g.slots.filter((x) => x.start >= s0 && x.end <= s1);
-        if (inside.some((x) => x.v === null)) unknown.lateShare = "insufficient";
+        // 欠測が出来事の中にあるか、欠測の値しだいで出来事の始まり・終わりが広がり得る（まとまりにつながり得る）なら求められない。
+        const reach = groups?.length ? { s: Math.min(s0, groups[0].s), e: Math.max(s1, groups[groups.length - 1].e) } : { s: s0, e: s1 };
+        const widened = g.slots.some((x) => x.v === null && x.start >= reach.s && x.end <= reach.e);
+        if (inside.some((x) => x.v === null) || widened) unknown.lateShare = "insufficient";
         else {
           const m = (s0 + s1) / 2;
           const sum = (xs: typeof inside) => xs.reduce((a, x) => a + (x.v ?? 0), 0);
