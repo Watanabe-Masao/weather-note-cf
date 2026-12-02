@@ -1,0 +1,27 @@
+name: research-warnings-timeseries
+
+# wpe-21（警報・注意報の時系列 VPWP50 と早期注意情報の下調べ）：気象庁の配信一覧と高知県（390000）の定時の電文を読み、
+# 大きさ・数・中身の形を数える（research/warnings-timeseries/t01.py）。research/warnings-timeseries ブランチへの push だけで動く
+# （定期実行なし）。秘密の鍵は使わない。何も commit しない（結果はこの実行の成果物）。調べ終わったら、このファイルを消す。出典：気象庁。
+on:
+  push:
+    branches: [research/warnings-timeseries]
+    paths:
+      - research/warnings-timeseries/**
+      - .github/workflows/research-warnings-timeseries.yml
+
+jobs:
+  t01:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -q poppler-utils
+      - run: python3 research/warnings-timeseries/t01.py research/warnings-timeseries/out
+      - if: always()
+        run: cat research/warnings-timeseries/out/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: warnings-timeseries-${{ github.run_id }}
+          path: research/warnings-timeseries/out
