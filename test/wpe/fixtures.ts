@@ -19,15 +19,15 @@ export const FIXTURES: Record<string, Val[]> = {
 /** 演算が受け付ける変数ごとの、試す変数（"hour.*" は打ち切りの無い物とある物）。 */
 export const varsFor = (op: Op<string>): string[] => op.needs.flatMap((n) => (n === "hour.*" ? ["hour.temp", "hour.visibility"] : [n]));
 
-/** fixture の系列（単位は変数の登録から）。 */
-export function seriesFor(varId: string, vals: Val[]): Series {
+/** fixture の系列（単位は変数の登録から）。time＝続いた時刻の系列（演算の axis が time のとき）：t を ISO の時刻に。 */
+export function seriesFor(varId: string, vals: Val[], axis?: "time"): Series {
   const def = varOf(varId)!;
   return {
     var: varId,
     key: varId.slice(varId.indexOf(".") + 1),
     unit: def.unit,
     grain: def.grain,
-    points: vals.map((val, i) => ({ t: def.grain === "1d" ? `2026-11-${String(10 + i)}` : String(i), val: "v" in val ? { ...val, unit: def.unit } : val })),
+    points: vals.map((val, i) => ({ t: def.grain === "1d" ? `2026-11-${String(10 + i)}` : axis === "time" ? `2026-11-10T${String(i).padStart(2, "0")}:00` : String(i), val: "v" in val ? { ...val, unit: def.unit } : val })),
   };
 }
 

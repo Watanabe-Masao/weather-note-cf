@@ -45,6 +45,11 @@ export interface Op<P extends string = string> {
   time: readonly TimeMeaning[];
   /** 受け付ける値の性質（R2-02）。書かなければ連続量だけ（円周量の風向を平均に渡すような取り違えを断る）。 */
   nature?: readonly ValueNature[];
+  /**
+   * 系列の並びの意味（第2回 R2-07）：time＝続いた時刻（t は ISO の時刻。持続・変化を時間で数える演算）。
+   * 書かなければ問わない（時刻ごとの平均は「ある時刻の、何日分か」の並びで、t は日の番号でもよい）。
+   */
+  axis?: "time";
   /** 打ち切りの値の扱い（ER-03・04）：exclude＝外す（ふだん）、interval＝区間として持つ（compute が bound を見る）。 */
   censored?: "exclude" | "interval";
   /** 使える品質（ER-12）。省くと正常・準正常・現象なし。資料不足（DS-10）は、ここに書いても使わない。 */
@@ -101,6 +106,11 @@ export function checkSeries(op: Op<string>, s: Series): void {
     const src = sourceOf(s.source);
     if (!src) throw new Error(`${name}：登録に無い取得元 ${s.source}`);
     if (!src.items.some((i) => i.var === s.var)) throw new Error(`${name}：${s.source} は ${s.var} を出さない`);
+  }
+  if (op.axis === "time") {
+    const bad = s.points.find((p) => !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(p.t));
+    if (bad) throw new Error(`${name} は続いた時刻の系列だけ（t は ISO の時刻。${bad.t}）`);
+    for (let i = 1; i < s.points.length; i++) if (s.points[i].t <= s.points[i - 1].t) throw new Error(`${name}：時刻が古い順でない（${s.points[i].t}）`);
   }
   // 値は有限の数だけ（R2-11）。NaN・Infinity は呼ぶ側の誤り。
   const bad = s.points.find((p) => "v" in p.val && !Number.isFinite(p.val.v));

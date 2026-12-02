@@ -6,6 +6,7 @@
 // 線は「コードがそう書いてある」だけ（A07）。影響が無いと出ても、値が変わらないことを確かめたわけではない。
 import { relative, resolve } from "node:path";
 import { opName } from "../../shared/wpe/op";
+import { PATTERN_USES, PATTERNS, patternName } from "../../shared/wpe/patterns";
 import { RECIPES, recipeName } from "../../shared/wpe/recipes";
 import { OPS } from "../../shared/wpe/registry";
 import { codeOf, SOURCES } from "../../shared/wpe/vars";
@@ -17,6 +18,8 @@ export interface Impact {
   /** 影響する演算と、そのわけ（変数の id か、変わったファイル）。 */
   ops: { name: string; because: string[] }[];
   recipes: { name: string; because: string[] }[];
+  /** 影響するパターン（第2層、shared/wpe/patterns.ts の定義）。 */
+  patterns: { name: string; because: string[] }[];
   /** 影響する演算を使っている所（src）。 */
   users: string[];
 }
@@ -62,13 +65,20 @@ export function impactOf(changed: readonly string[], users: Record<string, strin
   const opNames = new Set(ops.map((o) => o.name));
   const recipeFile = files.includes("shared/wpe/recipes.ts");
   const recipes = RECIPES.map((r) => ({ name: recipeName(r), because: [...r.uses.filter((u) => opNames.has(u)), ...(recipeFile ? ["shared/wpe/recipes.ts"] : [])] })).filter((r) => r.because.length);
-  return { vars, ops, recipes, users: [...new Set([...opNames].flatMap((n) => users[n] ?? []))].sort() };
+  // パターン：定義のファイルが変わったか、使う特徴量の演算が影響を受けたとき。変数を出す取得が変わったとき。
+  const patFile = files.includes("shared/wpe/patterns.ts");
+  const varIds2 = new Set(vars.map((v) => v.id));
+  const patterns = PATTERNS.map((d) => ({
+    name: patternName(d),
+    because: [...PATTERN_USES.filter((u) => opNames.has(u)), ...(varIds2.has(d.var) ? [d.var] : []), ...(patFile ? ["shared/wpe/patterns.ts"] : [])],
+  })).filter((x) => x.because.length);
+  return { vars, ops, recipes, patterns, users: [...new Set([...opNames].flatMap((n) => users[n] ?? []))].sort() };
 }
 
 /** 実行のまとめに書く文（Markdown）。 */
 export function impactText(changed: readonly string[], im: Impact): string {
   const list = (xs: { id?: string; name?: string; because: string[] }[]) => xs.map((x) => `- \`${x.id ?? x.name}\`（${x.because.map((b) => `\`${b}\``).join("・")}）`);
-  if (!im.vars.length && !im.ops.length && !im.recipes.length) return `### WPE への影響\n\n変わったファイル ${changed.length} 件のうち、変数の取得・演算・組み合わせのコードに当たるものはありません。\n`;
+  if (!im.vars.length && !im.ops.length && !im.recipes.length && !im.patterns.length) return `### WPE への影響\n\n変わったファイル ${changed.length} 件のうち、変数の取得・演算・組み合わせのコードに当たるものはありません。\n`;
   return [
     "### WPE への影響（ER-05）",
     "",
@@ -82,6 +92,9 @@ export function impactText(changed: readonly string[], im: Impact): string {
     "",
     "**組み合わせ**",
     ...(im.recipes.length ? list(im.recipes) : ["- なし"]),
+    "",
+    "**パターン**",
+    ...(im.patterns.length ? list(im.patterns) : ["- なし"]),
     "",
     "**使っている所**",
     ...(im.users.length ? im.users.map((u) => `- \`${u}\``) : ["- なし（画面ではまだ使っていない）"]),

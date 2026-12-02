@@ -10,7 +10,6 @@ flowchart LR
     m_day_min["日最低気温（min、℃）<br><code>day.min</code>"]
     m_day_temp["日平均気温（mean、℃）<br><code>day.temp</code>"]
     m_hour_temp["気温（毎時）（instant、℃）<br><code>hour.temp</code>"]
-    m_hour_rain["降水量（前1時間）（sum、mm）<br><code>hour.rain</code>"]
     m_hour_humidity["湿度（毎時）（instant、%）<br><code>hour.humidity</code>"]
     m_hour_pressure["気圧（毎時）（instant、hPa）<br><code>hour.pressure</code>"]
     m_hour__["時別の値（ある時刻の、何日分か。受け付ける時間の意味は演算ごと）<br><code>hour.*</code>"]
@@ -22,11 +21,11 @@ flowchart LR
     hour_median_3["時刻ごとの中央値（何日分か）<br><code>hour.median@3</code> 1h<br><small>数：expected</small>"]
   end
   subgraph 段2
-    rain_pattern_2["降り方の型（合計・続き・まとまり・集中・強まり）<br><code>rain.pattern@2</code> 1h<br><small>数：expected・cover・wet・gap・burst・build</small>"]
-    hour_change_2["窓の始めと終わりの差<br><code>hour.change@2</code> 1h<br><small>数：k</small>"]
+    series_features_1["時系列の共通の特徴量（閾値を超える続き・ピーク・変動性・傾き・前後の差・集中度・時間の偏り）<br><code>series.features@1</code> 1h<br><small>数：at・above・gap・win・cover</small>"]
+    hour_change_3["窓の始めと終わりの差<br><code>hour.change@3</code> 1h<br><small>数：k</small>"]
   end
   subgraph 組み合わせ
-    recipe_wetCool_1["雨が増え、気温が下がり、湿度が上がった<br><code>recipe.wetCool@1</code>"]
+    recipe_wetCool_2["雨が増え、気温が下がり、湿度が上がった（同じ時間に）<br><code>recipe.wetCool@2</code>"]
   end
   subgraph 使っている所
     f_src_hourAverage_ts["<code>src/hourAverage.ts</code>"]
@@ -40,12 +39,11 @@ flowchart LR
   m_day_temp --> standing_rank_2
   m_hour__ --> hour_mean_3
   m_hour__ --> hour_median_3
-  m_hour_rain --> rain_pattern_2
-  m_hour_temp --> hour_change_2
-  m_hour_humidity --> hour_change_2
-  m_hour_pressure --> hour_change_2
-  rain_pattern_2 --> recipe_wetCool_1
-  hour_change_2 --> recipe_wetCool_1
+  m_hour__ --> series_features_1
+  m_hour_temp --> hour_change_3
+  m_hour_humidity --> hour_change_3
+  m_hour_pressure --> hour_change_3
+  series_features_1 --> recipe_wetCool_2
   hour_mean_3 -.-> f_src_hourAverage_ts
   hour_median_3 -.-> f_src_hourAverage_ts
   standing_stats_2 -.-> f_src_ui_TempStanding_tsx
@@ -59,8 +57,8 @@ flowchart LR
 | `standing.rank@2` | 範囲の中の順位 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | （まだ無い） |
 | `hour.mean@3` | 時刻ごとの平均（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 | `hour.median@3` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
-| `rain.pattern@2` | 降り方の型（合計・続き・まとまり・集中・強まり） | 2 | 1h | `hour.rain` | — | （まだ無い） |
-| `hour.change@2` | 窓の始めと終わりの差 | 2 | 1h | `hour.temp`・`hour.humidity`・`hour.pressure` | — | （まだ無い） |
+| `series.features@1` | 時系列の共通の特徴量（閾値を超える続き・ピーク・変動性・傾き・前後の差・集中度・時間の偏り） | 2 | 1h | `hour.*` | — | （まだ無い） |
+| `hour.change@3` | 窓の始めと終わりの差 | 2 | 1h | `hour.temp`・`hour.humidity`・`hour.pressure` | — | （まだ無い） |
 
 ## 組み合わせ（ER-08）
 
@@ -68,7 +66,20 @@ flowchart LR
 
 | 組み合わせ | 何を言うか | 使う演算 |
 |---|---|---|
-| `recipe.wetCool@1` | 雨が増え、気温が下がり、湿度が上がった | `rain.pattern@2`・`hour.change@2` |
+| `recipe.wetCool@2` | 雨が増え、気温が下がり、湿度が上がった（同じ時間に） | `series.features@1` |
+
+## パターン（第2層、第2回 R2-08）
+
+共通の特徴量（`series.features`）に当てる、版のある条件の組（`shared/wpe/patterns.ts`）。型は排他にせず、それぞれ「成り立つ・成り立たない・判定できない」と理由を返す。閾値は仮（高知の観測で確かめる）。
+
+| パターン | 何か | 変数 | 条件 |
+|---|---|---|---|
+| `rain.burst@1` | 一時集中（短い時間にまとまって降る） | `hour.rain` | total >= 0.5・concentration >= 0.7 |
+| `rain.steady@1` | 持続（長く続けて降る） | `hour.rain` | longest >= 6 |
+| `rain.intermittent@1` | 断続（降ったりやんだり） | `hour.rain` | events >= 2 |
+| `rain.intensifying@1` | 強まり（降り始めより後で強い） | `hour.rain` | total >= 0.5・build >= 0.4 |
+| `humidity.highPersist@1` | 高湿の持続（湿度 90% 以上が続く） | `hour.humidity` | longest >= 6 |
+| `wind.strongPersist@1` | 強い風の持続（10 m/s 以上が続く） | `hour.wind` | longest >= 3 |
 
 ## 境目（V15-1-04）
 

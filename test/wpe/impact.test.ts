@@ -15,8 +15,8 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
     // アメダスは直近2日の日別の速報も作る：日の気温（順位の材料）にも影響が出る（12/2 渡辺さん）
     expect(names(im.vars)).toEqual(expect.arrayContaining(["day.max", "day.min", "day.temp"]));
     expect(names(im.ops)).toEqual(expect.arrayContaining(["standing.stats@2", "standing.rank@2"]));
-    expect(names(im.ops)).toEqual(expect.arrayContaining(["rain.pattern@2", "hour.change@2", "hour.mean@3", "hour.median@3"]));
-    expect(names(im.recipes)).toEqual(["recipe.wetCool@1"]);
+    expect(names(im.ops)).toEqual(expect.arrayContaining(["series.features@1", "hour.change@3", "hour.mean@3", "hour.median@3"]));
+    expect(names(im.recipes)).toEqual(["recipe.wetCool@2"]);
   });
 
   it("日別だけのコードなら、日の演算だけ", () => {
@@ -35,18 +35,24 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
     expect(names(im.vars)).toEqual([]);
     expect(names(im.ops)).toEqual(expect.arrayContaining(["hour.mean@3", "hour.median@3"]));
     expect(im.ops.find((o) => o.name === "hour.mean@3")?.because).toEqual(["shared/wpe/censored.ts"]);
-    expect(names(impactOf(["shared/wpe/ops/rain.ts"], {}).recipes)).toEqual(["recipe.wetCool@1"]);
+    expect(names(impactOf(["shared/wpe/ops/features.ts"], {}).recipes)).toEqual(["recipe.wetCool@2"]);
+  });
+
+  it("パターンの定義だけを変えた：演算は無く、パターンだけ", () => {
+    const im = impactOf(["shared/wpe/patterns.ts"], {});
+    expect(names(im.ops)).toEqual([]);
+    expect(names(im.patterns)).toEqual(expect.arrayContaining(["rain.burst@1", "humidity.highPersist@1"]));
   });
 
   it("組み合わせのファイルだけを変えた", () => {
     const im = impactOf(["shared/wpe/recipes.ts"], {});
     expect(names(im.ops)).toEqual([]);
-    expect(names(im.recipes)).toEqual(["recipe.wetCool@1"]);
+    expect(names(im.recipes)).toEqual(["recipe.wetCool@2"]);
   });
 
   it("関係の無いファイルは、どれにも当たらない", () => {
     const im = impactOf(["docs/runbook.md", "src/ui/NoValue.tsx"], {});
-    expect(im).toEqual({ vars: [], ops: [], recipes: [], users: [] });
+    expect(im).toEqual({ vars: [], ops: [], recipes: [], patterns: [], users: [] });
     expect(impactText(["docs/runbook.md"], im)).toContain("当たるものはありません");
   });
 

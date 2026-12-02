@@ -3,11 +3,11 @@
 import { type Op, opName, run } from "./op";
 import { hourChange } from "./ops/change";
 import { hourMean, hourMedian } from "./ops/hour";
-import { rainPattern } from "./ops/rain";
+import { seriesFeatures } from "./ops/features";
 import { standingRank, standingStats } from "./ops/standing";
 import type { Outcome, Series } from "./types";
 
-export const OPS: readonly Op<string>[] = [standingStats, standingRank, hourMean, hourMedian, rainPattern, hourChange] as readonly Op<string>[];
+export const OPS: readonly Op<string>[] = [standingStats, standingRank, hourMean, hourMedian, seriesFeatures, hourChange] as readonly Op<string>[];
 
 /**
  * 名前で走らせる（V15-1-04）：画面・Worker・将来の MCP が、JSON で受け取った系列と名前（"standing.stats@1"）から同じ演算を呼ぶ入口。
