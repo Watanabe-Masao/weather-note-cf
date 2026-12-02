@@ -59,11 +59,16 @@ const RAIN_DEFS = PATTERNS.filter((d) => d.var === "hour.rain");
 const short = (id: string) => id.split(".")[1].split("@")[0];
 const TYPES = RAIN_DEFS.map((d) => short(d.id));
 /** 閾値だけを変えた定義の写し（演算は同じ）。 */
-function variant(change: { gap?: number; conc?: number; steady?: number; late?: number }): PatternDef[] {
+function variant(change: { gap?: number; conc?: number; steady?: number; late?: number; burstTotal?: number; burstHit?: number }): PatternDef[] {
   return RAIN_DEFS.map((d) => ({
     ...d,
     features: { ...d.features, ...(change.gap !== undefined ? { gap: change.gap } : {}) },
-    all: d.all.map((c) =>
+    all: [
+      ...(d.id === "rain.burst" && change.burstHit !== undefined ? [{ feature: "hitH", cmp: ">=" as const, value: change.burstHit, basis: "研究：一時集中の下限の候補（雨の時間）" }] : []),
+      ...d.all.map((c) =>
+      d.id === "rain.burst" && c.feature === "totalObserved" && change.burstTotal !== undefined
+        ? { ...c, value: change.burstTotal }
+        :
       c.feature === "concentration" && change.conc !== undefined
         ? { ...c, value: change.conc }
         : c.feature === "longest" && change.steady !== undefined
@@ -72,6 +77,7 @@ function variant(change: { gap?: number; conc?: number; steady?: number; late?: 
             ? { ...c, value: change.late }
             : c,
     ),
+    ],
   }));
 }
 
@@ -215,7 +221,7 @@ const cls = (g: string | null | undefined) => ({
   basic: !!g && /^(大)?雨/.test(g),
 });
 say("\n## 5. 天気概況（昼・夜）との一致");
-const c3Rows: (string | number)[][] = [["period", "gap", "tokidoki_units", "tokidoki_intermittent_match", "tokidoki_unknown", "ichiji_units", "ichiji_intermittent_no", "ichiji_unknown", "basic_units", "basic_steady_match", "ichiji_burst_match"]];
+const c3Rows: (string | number)[][] = [["period", "gap", "tokidoki_units", "tokidoki_intermittent_match", "tokidoki_unknown", "tokidoki2_units", "tokidoki2_intermittent_match", "ichiji_units", "ichiji_intermittent_no", "ichiji_unknown", "basic_units", "basic_steady_match", "ichiji_burst_match"]];
 const outliers: (string | number)[][] = [["kind", "date", "half", "gaikyo", "rain_hours"]];
 for (const period of ["目視（〜2020-02-02）", "自動（2020-02-03〜）"]) {
   const inP = (u: Unit) => (period.startsWith("目視") ? u.date < AUTO : u.date >= AUTO);
@@ -224,21 +230,23 @@ for (const period of ["目視（〜2020-02-02）", "自動（2020-02-03〜）"])
   const rainNoAmount = us.filter((u) => cls(u.gaikyo).rain && !rainy(u.s)).length;
   const amountNoRainWord = us.filter((u) => rainy(u.s) && u.gaikyo && !cls(u.gaikyo).rain).length;
   say(`\n### ${period}：昼・夜 ${us.length}（概況なし ${noG}、概況に雨があるのに 0.5mm の時間が無い ${rainNoAmount}、0.5mm の時間があるのに概況に雨が無い ${amountNoRainWord}）`);
-  say("| 切れ目 gap | 時々雨の数 | うち断続 | 不明 | 一時雨の数 | うち断続でない | 不明 | 基本が雨の数 | うち持続 | 一時雨で一時集中 |");
-  say("|---|---|---|---|---|---|---|---|---|---|");
+  say("| 切れ目 gap | 時々雨の数 | うち断続 | 不明 | 時々雨（0.5mm 以上が2時間以上）の数 | うち断続 | 一時雨の数 | うち断続でない | 不明 | 基本が雨の数 | うち持続 | 一時雨で一時集中 |");
+  say("|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const gap of [1, 2, 3, 4, 6]) {
     const defs = variant({ gap });
     const judged = us.filter((u) => rainy(u.s) && u.gaikyo).map((u) => ({ u, c: cls(u.gaikyo), r: gap === 3 && base.has(u) ? base.get(u)! : judgeAll(u, defs) }));
     const tk = judged.filter((x) => x.c.tokidoki && !x.c.ichiji);
+    const tk2 = tk.filter((x) => valsOf(x.u.s).filter((v) => v !== null && v >= 0.5).length >= 2);
     const ic = judged.filter((x) => x.c.ichiji && !x.c.tokidoki);
     const bs = judged.filter((x) => x.c.basic);
     const st = (xs: typeof judged, ty: string, s: string) => xs.filter((x) => x.r[ty].state === s).length;
-    const row = [period, gap, tk.length, st(tk, "intermittent", "match"), st(tk, "intermittent", "unknown"), ic.length, st(ic, "intermittent", "no"), st(ic, "intermittent", "unknown"), bs.length, st(bs, "steady", "match"), st(ic, "burst", "match")];
+    const row = [period, gap, tk.length, st(tk, "intermittent", "match"), st(tk, "intermittent", "unknown"), tk2.length, st(tk2, "intermittent", "match"), ic.length, st(ic, "intermittent", "no"), st(ic, "intermittent", "unknown"), bs.length, st(bs, "steady", "match"), st(ic, "burst", "match")];
     c3Rows.push(row);
-    say(`| ${gap}${gap === 3 ? "（仮）" : ""} | ${tk.length} | ${st(tk, "intermittent", "match")}（${pct(st(tk, "intermittent", "match"), tk.length)}%） | ${st(tk, "intermittent", "unknown")} | ${ic.length} | ${st(ic, "intermittent", "no")}（${pct(st(ic, "intermittent", "no"), ic.length)}%） | ${st(ic, "intermittent", "unknown")} | ${bs.length} | ${st(bs, "steady", "match")}（${pct(st(bs, "steady", "match"), bs.length)}%） | ${st(ic, "burst", "match")}（${pct(st(ic, "burst", "match"), ic.length)}%） |`);
+    say(`| ${gap}${gap === 3 ? "（仮）" : ""} | ${tk.length} | ${st(tk, "intermittent", "match")}（${pct(st(tk, "intermittent", "match"), tk.length)}%） | ${st(tk, "intermittent", "unknown")} | ${tk2.length} | ${st(tk2, "intermittent", "match")}（${pct(st(tk2, "intermittent", "match"), tk2.length)}%） | ${ic.length} | ${st(ic, "intermittent", "no")}（${pct(st(ic, "intermittent", "no"), ic.length)}%） | ${st(ic, "intermittent", "unknown")} | ${bs.length} | ${st(bs, "steady", "match")}（${pct(st(bs, "steady", "match"), bs.length)}%） | ${st(ic, "burst", "match")}（${pct(st(ic, "burst", "match"), ic.length)}%） |`);
     if (gap === 3) {
       const fmt = (u: Unit) => valsOf(u.s).map((v) => (v === null ? "x" : v)).join(" ");
       for (const x of tk.filter((x) => x.r.intermittent.state === "no").slice(0, 12)) outliers.push(["時々雨で断続でない", x.u.date, x.u.kind === "am" ? "昼" : "夜", x.u.gaikyo ?? "", fmt(x.u)]);
+      for (const x of tk2.filter((x) => x.r.intermittent.state === "no").slice(0, 12)) outliers.push(["時々雨（2時間以上）で断続でない", x.u.date, x.u.kind === "am" ? "昼" : "夜", x.u.gaikyo ?? "", fmt(x.u)]);
       for (const x of ic.filter((x) => x.r.intermittent.state === "match").slice(0, 12)) outliers.push(["一時雨で断続", x.u.date, x.u.kind === "am" ? "昼" : "夜", x.u.gaikyo ?? "", fmt(x.u)]);
     }
   }
@@ -313,6 +321,50 @@ for (const [k, f] of [["A", (c: Cand) => c.A], ["C", (c: Cand) => c.C], ["D", (c
   say(`- ${k} の分布（10・25・50・75・90%）：${[0.1, 0.25, 0.5, 0.75, 0.9].map((p) => q(cands.map(f), p).toFixed(2)).join("・")}`);
 const lates = cands.map((c) => c.late).filter((x): x is number => x !== null);
 say(`- 後半優勢度（いま）の分布：${[0.1, 0.25, 0.5, 0.75, 0.9].map((p) => q(lates, p).toFixed(2)).join("・")}（${lates.length} 日）`);
+
+// ---- 7. 一時集中の内訳（12/2 メイン：雨の時間の長さ・日の合計量ごと）
+say("\n## 7. 一時集中の内訳（日、雨のある日）");
+const hoursOfRain = (u: Unit) => valsOf(u.s).filter((v) => v !== null && v >= 0.5).length;
+const totalOf = (u: Unit) => valsOf(u.s).reduce<number>((a, v) => a + (v ?? 0), 0);
+const binH = (n: number) => (n >= 13 ? "13〜" : n >= 9 ? "9〜12" : n >= 6 ? "6〜8" : String(n));
+const binT = (t: number) => (t < 1 ? "0.5" : t < 2 ? "1〜1.5" : t < 3 ? "2〜2.5" : t < 5 ? "3〜4.5" : t < 10 ? "5〜9.5" : t < 20 ? "10〜19.5" : t < 50 ? "20〜49.5" : "50〜");
+const burstRows: (string | number)[][] = [["by", "bin", "rain_days", "burst_match", "steady_match", "intermittent_match", "intensifying_match"]];
+for (const [by, f, order] of [["雨の時間（0.5mm 以上の時間の数）", (u: Unit) => binH(hoursOfRain(u)), ["1", "2", "3", "4", "5", "6〜8", "9〜12", "13〜"]], ["日の合計（mm）", (u: Unit) => binT(totalOf(u)), ["0.5", "1〜1.5", "2〜2.5", "3〜4.5", "5〜9.5", "10〜19.5", "20〜49.5", "50〜"]]] as const) {
+  say(`\n### ${by}ごと`);
+  say("| 区分 | 雨の日 | 一時集中 | 割合 | 持続 | 断続 | 強まり |");
+  say("|---|---|---|---|---|---|---|");
+  for (const k of order) {
+    const us = rainDays.filter((u) => f(u) === k);
+    const m = (ty: string) => us.filter((u) => base.get(u)![ty].state === "match").length;
+    burstRows.push([by, k, us.length, m("burst"), m("steady"), m("intermittent"), m("intensifying")]);
+    say(`| ${k} | ${us.length} | ${m("burst")} | ${pct(m("burst"), us.length)}% | ${m("steady")} | ${m("intermittent")} | ${m("intensifying")} |`);
+  }
+}
+const shortDays = rainDays.filter((u) => hoursOfRain(u) <= 2);
+say(`- 雨の時間が1〜2時間の日：${shortDays.length} 日、うち一時集中 ${shortDays.filter((u) => base.get(u)!.burst.state === "match").length}。一時集中 ${all.burst.match} 日のうち、雨の時間が1〜2時間の日は ${shortDays.filter((u) => base.get(u)!.burst.state === "match").length}（${pct(shortDays.filter((u) => base.get(u)!.burst.state === "match").length, all.burst.match)}%）`);
+csv("burst_breakdown.csv", burstRows);
+
+// ---- 8. 一時集中の下限の候補（定義の写しの条件だけを変える。演算は同じ）
+say("\n## 8. 一時集中に下限を足したら（日）");
+const lbRows: (string | number)[][] = [["lower", "value", "burst_match", "burst_unknown", "rate", ...[0.5, 0.6, 0.7, 0.8, 0.9].map((c) => `conc_${c}`), "c2_ratio_prev", "c2_ratio_next"]];
+say("| 下限 | 一時集中 | 割合 | 不明 | 集中度 0.5・0.6・0.7・0.8・0.9 の割合 | C2（0.7 の前後 ÷ 中央値） |");
+say("|---|---|---|---|---|---|");
+for (const [name, key, vals] of [["日の合計 ≥（mm）", "burstTotal", [0.5, 1, 2, 3, 5, 10]], ["雨の時間 ≥（時間）", "burstHit", [1, 2, 3, 4]]] as const) {
+  for (const v of vals) {
+    const r = [0.5, 0.6, 0.7, 0.8, 0.9].map((c) => {
+      const defs = variant({ [key]: v, conc: c });
+      const res = rainDays.map((u) => judgeAll(u, defs).burst.state);
+      return { m: res.filter((x) => x === "match").length, unk: res.filter((x) => x === "unknown").length };
+    });
+    const rates = r.map((x) => x.m / rainDays.length);
+    const steps = rates.slice(1).map((x, i) => Math.abs(x - rates[i]));
+    const med = [...steps].sort((a, b) => a - b)[Math.floor(steps.length / 2)];
+    const ratio = [steps[1], steps[2]].map((x) => (med ? (x / med).toFixed(2) : "—"));
+    lbRows.push([key, v, r[2].m, r[2].unk, (100 * rates[2]).toFixed(1), ...rates.map((x) => (100 * x).toFixed(1)), ...ratio]);
+    say(`| ${name.replace("≥", "≥ " + v)} | ${r[2].m} | ${pct(r[2].m, rainDays.length)}% | ${r[2].unk} | ${rates.map((x) => (100 * x).toFixed(1)).join("・")} | ${ratio.join("・")} |`);
+  }
+}
+csv("burst_lower_bound.csv", lbRows);
 
 writeFileSync(join(out, "report.md"), REPORT.join("\n") + "\n");
 console.log(REPORT.join("\n"));
