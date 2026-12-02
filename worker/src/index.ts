@@ -18,6 +18,7 @@ import { runSchedule } from "./notify";
 import { activeTyphoons } from "./typhoon";
 import { collectForecasts } from "./forecastArchive";
 import { collectWarnings } from "./warningArchive";
+import { collectWarningOutlook } from "./warningOutlook";
 import { parseForecasts } from "./forecastParse";
 import { forecastHistory, forecastIssue, forecastOfficial } from "./forecastHistory";
 import { runForecastTypes } from "./forecastTypeWatch";
@@ -406,6 +407,8 @@ export default {
         .then(stage("forecast watch", (d) => watchForecastArchive(d)))
         // 警報・注意報の電文 (高知県, warningArchive.ts): before the reading too — a telegram missed for 7 days cannot be taken again.
         .then(stage("warning archive", (d) => collectWarnings(d)))
+        // 警報の見通しの電文（時系列 VPWP50・早期注意情報、高知県、warningOutlook.ts、12/2 wpe-21）：これも7日で取り戻せなくなる。原本は R2。
+        .then(stage("warning outlook", (d) => collectWarningOutlook(d, env.ARCHIVE)))
         // Then read what was kept: values with their times, for the history (forecastParse.ts).
         .then(stage("forecast parse", (d) => parseForecasts(d)))
         // 予報が外れやすい型の影の運用（forecastTypeWatch.ts、11/24）：日本時間の2時台に1回、判定と答え合わせ。画面には出さない。

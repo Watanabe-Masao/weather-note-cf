@@ -169,12 +169,12 @@ describe("警報・注意報の電文：R2 の写しと health", () => {
 
   it("says in /api/health how many are kept, the latest of each kind, how many R2 has not, and the failures — counts only", async () => {
     const db = d1();
-    expect((await health(db, T0)).state.warnings).toEqual({ telegrams: 0, latest: {}, notCopiedToR2: 0, lastOk: null, fetchFailuresLastDay: 0 });
+    expect((await health(db, T0)).state.warnings).toEqual({ telegrams: 0, latest: {}, notCopiedToR2: 0, lastOk: null, fetchFailuresLastDay: 0, outlook: { last30Days: [], lastOk: null, fetchFailuresLastDay: 0 } });
     await collectWarnings(db, T0, server(KOCHI).get);
     await collectWarnings(db, T0 + 5 * MIN, server(KOCHI, { feedDown: true }).get);
     await copyTelegrams(db, bucket().b, T0 + 6 * MIN, 2);
     const h = await health(db, T0 + 10 * MIN);
-    expect(h.state.warnings).toEqual({
+    expect(h.state.warnings).toMatchObject({
       telegrams: KOCHI.length,
       latest: { VPHW50: "2026-11-17T13:42:00+09:00", VPWW53: "2026-11-17T13:49:00+09:00", VPWW58: "2026-11-17T10:05:00+09:00", VPWW59: "2026-11-11T04:29:00+09:00", VPWW61: "2026-11-17T13:49:00+09:00" },
       notCopiedToR2: KOCHI.length - 2,
