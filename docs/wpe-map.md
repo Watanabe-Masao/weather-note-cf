@@ -83,6 +83,10 @@ flowchart LR
 | `ref.normals@1` | 平年値（気象庁、日ごとの値） | 気象庁 | 1991〜2020 | — | 気温の立ち位置（統計） | `shared/normals.ts` |
 | `ref.sameHourBefore@1` | 同じ時刻の手前の日々（その日を含まない、前の 7・14・30 日。Weather Note の計算） | Weather Note | その日の前の 7・14・30 日 | — | 時刻ごとの比べ（手前の平均） | `src/hourAverage.ts` |
 
+## API の道と定時処理の段（Phase 2・V15-2-01）
+
+Worker の振り分けの形（`switch (url.pathname)` の case・`pathname.startsWith`・`=== "/api/…"`、accounts の入口）から道を作り、定時処理の `stage(…)` の名前とあわせて `test/wpe/api-routes.json` と比べる（`test/wpe/routes.ts`）。足した・消したら一覧を書き直す。画面側の取得経路の照合（`front.test.ts`）は、この道を正本に使う（文字があるだけの道は数えない）。
+
 ## 時間の区切り（Phase 2・V15-2-02）
 
 演算に渡す系列は、`shared/wpe/bands.ts` で区切りに切る。区切りの正本は `shared/timeBands.ts`（`docs/time-bands.md`）。
