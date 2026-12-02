@@ -1,0 +1,202 @@
+// 構造の計測（構造と正本管理の見直し B・段階 S1、2026-12-02）：読み込みの図・循環・層・関数の分岐の数。
+// 計画：Project「構造と正本管理の見直し_計画」4章。気象データの意味は読まない（意味は WPE と正本管理 A が見る）。
+// 解析の土台は WPE と同じ（rolldown の parseAst と walkWithFns、test/wpe/calcSites.ts）。決まりはここに分けて置く（R-02）。
+//
+// 読み込みの種類：
+//   runtime … ふつうの import・export … from・副作用だけの import・後から読む import("…")
+//   type    … import type・export type、名前がすべて type の import（実行時には消える）
+// 解決：相対の指定（./ ../）だけをファイルに解く。パスの別名は使っていない（使い始めたら unresolved に出る）。
+// 解決できない相対の指定は、見逃さずに unresolved として返す（R-22）。パッケージ名は external に分けて数える。
+import { readFileSync, statSync } from "node:fs";
+import { dirname, join, normalize, relative } from "node:path";
+import { parseAst } from "rolldown/parseAst";
+import { type Node, sourceFiles, walkWithFns } from "../wpe/calcSites";
+
+export type EdgeKind = "runtime" | "type";
+export interface Edge {
+  from: string;
+  to: string;
+  kind: EdgeKind;
+  /** 後から読む import("…")。 */
+  lazy?: boolean;
+}
+export interface FileFacts {
+  lines: number;
+  /** 関数ごとの分岐の数（if・三項・&& || ??・case・for・while・catch）。 */
+  branches: Record<string, number>;
+  external: string[];
+}
+export interface Graph {
+  files: string[];
+  edges: Edge[];
+  unresolved: { from: string; spec: string }[];
+  facts: Record<string, FileFacts>;
+}
+
+/** 計測の範囲（段階0 で固定：アプリの本体。試験・研究・e2e は入れない）。 */
+export const STRUCTURE_ROOTS = ["src", "shared", "worker/src"];
+
+const exists = (p: string) => {
+  try {
+    return statSync(p).isFile();
+  } catch {
+    return false;
+  }
+};
+
+/** 相対の指定をファイルに解く。解けなければ null。 */
+export function resolveSpec(from: string, spec: string, known?: Set<string>): string | null {
+  const base = normalize(join(dirname(from), spec));
+  const has = (p: string) => (known ? known.has(p) : exists(p));
+  for (const c of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")]) if (has(c)) return c;
+  // .js と書いて .ts を指す書き方
+  const noJs = base.replace(/\.js$/, "");
+  if (noJs !== base) for (const c of [`${noJs}.ts`, `${noJs}.tsx`]) if (has(c)) return c;
+  return null;
+}
+
+const ASSET = /\.(json|css|webp|png|jpe?g|svg|gif|txt)$/;
+const BRANCH = new Set(["IfStatement", "ConditionalExpression", "ForStatement", "ForInStatement", "ForOfStatement", "WhileStatement", "DoWhileStatement", "CatchClause"]);
+
+/** 1つのファイルの読み込みと事実。 */
+export function analyzeFile(path: string, src: string, known?: Set<string>): { edges: Edge[]; unresolved: string[]; facts: FileFacts } {
+  const ast = parseAst(src, { lang: path.endsWith(".tsx") ? "tsx" : "ts" }, path) as unknown as { body: Node[] };
+  const edges: Edge[] = [];
+  const unresolved: string[] = [];
+  const external = new Set<string>();
+  const add = (spec: unknown, kind: EdgeKind, lazy = false) => {
+    if (typeof spec !== "string") return;
+    if (!spec.startsWith(".")) {
+      external.add(spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0]);
+      return;
+    }
+    const to = resolveSpec(path, spec, known);
+    // コードでない物（json・css・画像）は、ファイルがあれば依存の図に入れない（解析できなかった、にもしない）。
+    if (!to && ASSET.test(spec) && exists(normalize(join(dirname(path), spec)))) return;
+    if (!to) unresolved.push(spec);
+    else edges.push({ from: path, to, kind, ...(lazy ? { lazy: true } : {}) });
+  };
+  for (const n of ast.body) {
+    const source = (n.source as Node | undefined)?.value;
+    if (n.type === "ImportDeclaration") {
+      const specs = (n.specifiers as Node[] | undefined) ?? [];
+      const typeOnly = n.importKind === "type" || (specs.length > 0 && specs.every((s) => s.importKind === "type"));
+      add(source, typeOnly ? "type" : "runtime");
+    } else if (n.type === "ExportAllDeclaration" || (n.type === "ExportNamedDeclaration" && source)) {
+      const specs = (n.specifiers as Node[] | undefined) ?? [];
+      const typeOnly = n.exportKind === "type" || (specs.length > 0 && specs.every((s) => s.exportKind === "type"));
+      add(source, typeOnly ? "type" : "runtime");
+    }
+  }
+  const branches: Record<string, number> = {};
+  walkWithFns(path, src, (node, fn) => {
+    if (node.type === "ImportExpression") {
+      const s = node.source as Node | undefined;
+      if (s?.type === "Literal") add(s.value, "runtime", true);
+      else unresolved.push("(dynamic)");
+      return;
+    }
+    const b =
+      BRANCH.has(node.type ?? "") ||
+      (node.type === "LogicalExpression") ||
+      (node.type === "SwitchCase" && node.test != null);
+    if (b && fn !== "(top)") branches[fn] = (branches[fn] ?? 0) + 1;
+  });
+  return { edges, unresolved, facts: { lines: src.split("\n").length, branches, external: [...external].sort() } };
+}
+
+/** 範囲のファイルから図を作る。 */
+export function buildGraph(files: string[], read: (p: string) => string = (p) => readFileSync(p, "utf8")): Graph {
+  const known = new Set(files);
+  const edges: Edge[] = [];
+  const unresolved: Graph["unresolved"] = [];
+  const facts: Record<string, FileFacts> = {};
+  for (const f of files) {
+    const r = analyzeFile(f, read(f), known);
+    edges.push(...r.edges);
+    unresolved.push(...r.unresolved.map((spec) => ({ from: f, spec })));
+    facts[f] = r.facts;
+  }
+  return { files, edges, unresolved, facts };
+}
+
+export function appGraph(): Graph {
+  const files = STRUCTURE_ROOTS.flatMap((r) => sourceFiles(r)).map((f) => relative(".", f)).sort();
+  return buildGraph(files);
+}
+
+/** 強連結成分（2つ以上のファイル）：循環。kind を渡すとその種類の線だけで見る。 */
+export function cycles(g: Pick<Graph, "files" | "edges">, kind: EdgeKind | "eager" | "all" = "runtime"): string[][] {
+  // eager：後から読む import を除いた、読み込んだ時点の循環（実行時の順番の問題になる物）。
+  const take = (e: Edge) => kind === "all" || (kind === "eager" ? e.kind === "runtime" && !e.lazy : e.kind === kind);
+  const out = new Map<string, string[]>();
+  for (const f of g.files) out.set(f, []);
+  for (const e of g.edges) if (take(e)) out.get(e.from)?.push(e.to);
+  let i = 0;
+  const idx = new Map<string, number>();
+  const low = new Map<string, number>();
+  const stack: string[] = [];
+  const on = new Set<string>();
+  const res: string[][] = [];
+  const visit = (v: string) => {
+    idx.set(v, i);
+    low.set(v, i);
+    i++;
+    stack.push(v);
+    on.add(v);
+    for (const w of out.get(v) ?? []) {
+      if (!idx.has(w)) {
+        visit(w);
+        low.set(v, Math.min(low.get(v)!, low.get(w)!));
+      } else if (on.has(w)) low.set(v, Math.min(low.get(v)!, idx.get(w)!));
+    }
+    if (low.get(v) === idx.get(v)) {
+      const c: string[] = [];
+      let w: string;
+      do {
+        w = stack.pop()!;
+        on.delete(w);
+        c.push(w);
+      } while (w !== v);
+      if (c.length > 1) res.push(c.sort());
+    }
+  };
+  for (const f of g.files) if (!idx.has(f)) visit(f);
+  return res.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+}
+
+/** 循環の中の線（構成で固定するため：R-18）。 */
+export function cycleEdges(g: Pick<Graph, "edges">, members: string[], kind: EdgeKind = "runtime"): string[] {
+  const m = new Set(members);
+  return [...new Set(g.edges.filter((e) => e.kind === kind && m.has(e.from) && m.has(e.to)).map((e) => `${e.from} -> ${e.to}`))].sort();
+}
+
+/** ファイルの層（計画 4章：shared は src・worker を読まない、src と worker は互いに読まない）。 */
+export const layerOf = (f: string) => (f.startsWith("worker/") ? "worker" : f.split("/")[0]);
+const ALLOWED: Record<string, string[]> = { shared: ["shared"], src: ["src", "shared"], worker: ["worker", "shared"] };
+
+/** 層をまたぐ読み込み（型だけの読み込みも数える：設計の上の結びつき）。 */
+export function layerCrossings(g: Pick<Graph, "edges">): string[] {
+  return [
+    ...new Set(
+      g.edges
+        .filter((e) => {
+          const a = layerOf(e.from);
+          const b = layerOf(e.to);
+          return ALLOWED[a] && !ALLOWED[a].includes(b);
+        })
+        .map((e) => `${e.from} -> ${e.to} (${e.kind})`),
+    ),
+  ].sort();
+}
+
+/** 読まれる数・読む数（実行時の線、ファイルの重なりは1回）。 */
+export function fans(g: Pick<Graph, "files" | "edges">): Record<string, { in: number; out: number }> {
+  const r: Record<string, { in: number; out: number }> = Object.fromEntries(g.files.map((f) => [f, { in: 0, out: 0 }]));
+  for (const k of new Set(g.edges.filter((e) => e.kind === "runtime").map((e) => `${e.from}\n${e.to}`))) {
+    const [a, b] = k.split("\n");
+    r[a].out++;
+    r[b].in++;
+  }
+  return r;
+}
