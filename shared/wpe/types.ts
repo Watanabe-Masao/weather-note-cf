@@ -3,6 +3,7 @@
 // 文は持たない：結果は数と根拠だけで、言葉は画面の側で作る。値が無いときは投げずに「無いわけ」を返す。
 import type { NoValueWhy } from "../availability";
 import type { Quality } from "../types";
+import type { SeriesBand } from "./bands";
 import type { Bound, Grain } from "./vars";
 
 /** 1つの値：数（単位・品質・出どころ、打ち切りなら bound）か、無いわけ。 */
@@ -48,6 +49,8 @@ export interface Series {
   /** t は日（"2026-11-10"）か時刻（ISO、日本時間）。古い順。時刻は値の対象区間の終わり（shared/wpe/vars.ts の stamp）。 */
   points: { t: string; val: Val }[];
   asOf?: AsOf;
+  /** 時間の区切りで切った系列の印（shared/wpe/bands.ts、Phase 2・V15-2-02）。結果の subject.band になる。 */
+  band?: SeriesBand;
 }
 
 /** 演算に使った1つの値。 */
