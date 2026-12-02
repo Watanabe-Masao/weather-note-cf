@@ -51,6 +51,9 @@ describe("AMeDAS observations", () => {
     // 確かめていない番号は文字にしない（予報の天気を借りる）。
     const odd = { "20261108210000": { ...evening["20261108210000"], weather: [3, 0] } } as PointData;
     expect(parseLivePoint(odd, "2026-11-08").rows[0].weather).toBeUndefined();
+    // 番号は残す（12/2 0〜1時の天気が無かった件：何の番号かを後で確かめる）。確かめた番号には付けない。
+    expect(parseLivePoint(odd, "2026-11-08").rows[0].raw.weatherCode).toBe("3");
+    expect(rows[0].raw.weatherCode).toBeUndefined();
   });
 
   it("uses the 24:00 closing record for max, min and rain when it is available", () => {
