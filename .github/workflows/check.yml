@@ -109,6 +109,36 @@ jobs:
           name: e2e-shots-${{ matrix.width }}-${{ matrix.suite }}
           path: e2e/shots
 
+  # WPE の演算が、ブラウザ（Chromium と WebKit＝Safari の仕組み）でも Node と同じ答えになるか（外部レビュー第5回 R5-06、wpe-13）。
+  # parityCases() を1つのファイルにまとめて空の頁で走らせ、Node の答えと文字まで比べる（e2e/parity.py）。iPhone の実機の Safari とは同じではない。
+  parity-browsers:
+    name: parity (browsers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: pip install playwright==1.63.0
+      # ブラウザの準備は、e2e と同じく apt の取得元が落ちることがあるので、一覧を取り直して2回までやり直す。
+      - run: |
+          for i in 1 2 3; do
+            timeout 600 python -m playwright install --with-deps chromium webkit && exit 0
+            echo "ブラウザの準備に失敗（${i}回目）。apt の一覧を取り直して待つ"
+            sleep $((i * 30))
+            sudo apt-get update -o Acquire::Retries=3 || true
+          done
+          exit 1
+      - run: WPE_PARITY_OUT=parity-out npx vitest run test/wpe/parity-browser.test.ts
+      - timeout-minutes: 5
+        run: python3 e2e/parity.py parity-out chromium webkit | tee -a "$GITHUB_STEP_SUMMARY"
+
   # The one check named "e2e" (as before the split): passes only when every width and suite passed.
   e2e:
     runs-on: ubuntu-latest
