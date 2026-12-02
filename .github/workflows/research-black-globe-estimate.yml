@@ -32,7 +32,7 @@ jobs:
           ys = []
           for a, b in re.findall(r"\[y(\d{4})(?:-(\d{4}))?\]", m):
               ys += list(range(int(a), int(b or a) + 1))
-          mode = "eval" if "[eval]" in m else ("adjust" if "[adjust]" in m else ("diag" if "[diag]" in m else ("readjust" if "[readjust]" in m else ("night" if "[night]" in m else ("quality" if "[quality]" in m else "")))))
+          mode = "eval" if "[eval]" in m else ("adjust" if "[adjust]" in m else ("diag" if "[diag]" in m else ("readjust" if "[readjust]" in m else ("night" if "[night]" in m else ("quality" if "[quality]" in m else ("qdef" if "[qdef]" in m else ""))))))
           ys = [y for y in ys if (2023 <= y <= 2025 if mode == "eval" else 2018 <= y <= 2022)] if mode else []
           d = re.search(r"\[data=(\d+)\]", m)
           print("years=" + json.dumps(ys)); print("mode=" + mode); print("data=" + (d.group(1) if d else ""))
@@ -85,6 +85,8 @@ jobs:
           path: research/black-globe-estimate/data
           run-id: ${{ needs.plan.outputs.data }}
           github-token: ${{ github.token }}
+      - if: needs.plan.outputs.mode == 'qdef'
+        run: sudo apt-get install -y -q poppler-utils tesseract-ocr tesseract-ocr-jpn && bash research/black-globe-estimate/q02.sh
       - if: needs.plan.outputs.mode == 'quality'
         run: sudo apt-get install -y -q poppler-utils && npx --yes tsx@4.19.2 research/black-globe-estimate/q01.ts --out research/black-globe-estimate/out --kochi research/black-globe-estimate/data
       - if: needs.plan.outputs.mode == 'night'
