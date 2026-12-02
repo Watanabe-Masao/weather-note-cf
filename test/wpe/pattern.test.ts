@@ -389,4 +389,41 @@ describe("第4回の追加の反証試験（R4-T01〜T07）", () => {
     const o2 = runWetCool(r(rv.map((v) => v ?? 0)), t(tv), h(hv), { rainRise: 0.3 });
     expect(o2.state).toBe("no");
   });
+
+  describe("欠測があるとき、量がそろっていることと判定を確定できることを分ける（12/2 渡辺さん、23/24 時間がそろった2例）", () => {
+    it("断続：1, 0, 0, 欠測, 0, 0, 1 mm は、欠測が 1 mm ならまとまり1つ。2つ以上とは言えないので不明", () => {
+      const vals = [...Array(8).fill(0), 1, 0, 0, null, 0, 0, 1, ...Array(9).fill(0)];
+      const f = fin(ser("hour.rain", "rain", "mm", vals));
+      expect(f.claim.coverage).toBeCloseTo(23 / 24);
+      expect(f.claim.eventsObserved).toBe(2); // 欠測を降らなかったとみなせば2つ（参考）
+      expect(f.claim.events).toBe(1); // 確かな下限
+      expect(f.lower).toContain("events");
+      const r = patternsOf(ser("hour.rain", "rain", "mm", vals)).find((x) => x.pattern === "rain.intermittent@3")!;
+      expect(r).toMatchObject({ state: "unknown", reasons: [{ feature: "events", actual: 1, ok: null, why: "lower" }] });
+      // 欠測の位置が離れていて、どの値でもまとまりがつながらないなら、2つと言える
+      const far = [...Array(4).fill(0), 1, ...Array(8).fill(0), 1, ...Array(6).fill(0), null, 0, 0, 0];
+      expect(states(patternsOf(ser("hour.rain", "rain", "mm", far)))["rain.intermittent"]).toBe("match");
+      // 欠測が無ければ、もちろん2つ
+      expect(states(patternsOf(ser("hour.rain", "rain", "mm", vals.map((v) => v ?? 0))))["rain.intermittent"]).toBe("match");
+    });
+
+    it("雨の増減：前半 0 mm×11＋欠測、後半 2 mm×12。確かめた差は +2 mm でも、欠測が 36 mm なら全体は −1 mm。差は参考で、期間全体は確定しない", () => {
+      const vals = [...Array(11).fill(0), null, ...Array(12).fill(2)];
+      const s = ser("hour.rain", "rain", "mm", vals);
+      const f = fin(s);
+      expect(f.claim.coverage).toBeCloseTo(23 / 24);
+      expect(f.claim.rise).toBe(2); // 参考値として残る
+      expect(f.estimated).toEqual(expect.arrayContaining(["rise", "slope", "mean"]));
+      // 欠測が 36 mm だったら、前後の差は逆になる（推定にする理由）
+      expect(fin(ser("hour.rain", "rain", "mm", vals.map((v) => v ?? 36))).claim.rise).toBe(-1);
+      // 欠測は雨の出来事の始まりの隣：その値しだいで出来事が前に広がるので、後半優勢度も求められない
+      expect(f.unknown?.lateShare).toBe("insufficient");
+      const r = patternsOf(s).find((x) => x.pattern === "rain.intensifying@4")!;
+      expect(r.state).toBe("unknown");
+      expect(r.reasons.filter((x) => x.ok === null).map((x) => [x.feature, x.why])).toEqual([
+        ["lateShare", "insufficient"],
+        ["slope", "estimated"],
+      ]);
+    });
+  });
 });

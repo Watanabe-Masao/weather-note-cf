@@ -18,7 +18,7 @@ flowchart LR
     hour_median_4["時刻ごとの中央値（何日分か）<br><code>hour.median@4</code> 1h<br><small>数：expected</small>"]
   end
   subgraph 段2
-    series_features_3["時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度）<br><code>series.features@3</code> 1h<br><small>数：at・above・gap・win・cover</small>"]
+    series_features_4["時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度）<br><code>series.features@4</code> 1h<br><small>数：at・above・gap・win・cover</small>"]
   end
   subgraph 組み合わせ
     recipe_wetCool_4["雨が降り出した時間に、気温が下がり、湿度が上がった（3つに共通の時間がある）<br><code>recipe.wetCool@4</code>"]
@@ -35,8 +35,8 @@ flowchart LR
   m_day_temp --> standing_rank_2
   m_hour__ --> hour_mean_4
   m_hour__ --> hour_median_4
-  m_hour__ --> series_features_3
-  series_features_3 --> recipe_wetCool_4
+  m_hour__ --> series_features_4
+  series_features_4 --> recipe_wetCool_4
   hour_mean_4 -.-> f_src_hourAverage_ts
   hour_median_4 -.-> f_src_hourAverage_ts
   standing_stats_2 -.-> f_src_ui_TempStanding_tsx
@@ -50,7 +50,7 @@ flowchart LR
 | `standing.rank@2` | 範囲の中の順位 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | （まだ無い） |
 | `hour.mean@4` | 時刻ごとの平均（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 | `hour.median@4` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
-| `series.features@3` | 時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度） | 2 | 1h | `hour.*` | — | （まだ無い） |
+| `series.features@4` | 時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度） | 2 | 1h | `hour.*` | — | （まだ無い） |
 
 ## 組み合わせ（ER-08）
 
@@ -58,7 +58,7 @@ flowchart LR
 
 | 組み合わせ | 何を言うか | 使う演算 |
 |---|---|---|
-| `recipe.wetCool@4` | 雨が降り出した時間に、気温が下がり、湿度が上がった（3つに共通の時間がある） | `series.features@3` |
+| `recipe.wetCool@4` | 雨が降り出した時間に、気温が下がり、湿度が上がった（3つに共通の時間がある） | `series.features@4` |
 
 ## パターン（第2層、第2回 R2-08）
 
@@ -68,8 +68,8 @@ flowchart LR
 |---|---|---|---|
 | `rain.burst@2` | 一時集中（短い時間にまとまって降る） | `hour.rain` | totalObserved >= 0.5・concentration >= 0.7 |
 | `rain.steady@2` | 持続（長く続けて降る） | `hour.rain` | longest >= 6 |
-| `rain.intermittent@2` | 断続（降ったりやんだり） | `hour.rain` | events >= 2 |
-| `rain.intensifying@3` | 強まり（後半に多く、増えていく向き。強まりの定義は段階5で確かめる） | `hour.rain` | totalObserved >= 0.5・lateShare >= 0.4・slope > 0 |
+| `rain.intermittent@3` | 断続（降ったりやんだり） | `hour.rain` | events >= 2 |
+| `rain.intensifying@4` | 強まり（後半に多く、増えていく向き。強まりの定義は段階5で確かめる） | `hour.rain` | totalObserved >= 0.5・lateShare >= 0.4・slope > 0 |
 | `humidity.highPersist@2` | 高湿が続けて観測された（毎時の湿度 90% 以上が6回続く。その間ずっとかは分からない） | `hour.humidity` | longestRuns >= 6 |
 | `wind.strongPersist@2` | 強い風が続けて観測された（毎時の前10分平均 10 m/s 以上が3回続く） | `hour.wind` | longestRuns >= 3 |
 
