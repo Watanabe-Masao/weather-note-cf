@@ -1,5 +1,5 @@
 // 変わったファイルから、影響する変数 → 演算 → 組み合わせ → 使っている所を出す（外部レビュー 12/1 ER-05）。
-//   - 取得・正規化のコード：変数の登録（shared/wpe/vars.ts）の from に書いたファイル（ディレクトリなら、その中のどれか）
+//   - 取得・正規化・正本選択のコード：取得の仕様（shared/wpe/vars.ts の SOURCES）の code に書いたファイル（ディレクトリなら、その中のどれか）
 //   - 演算のコード：演算のファイルと、そこから相対で import するファイル（指紋と同じ範囲、opSources.ts の closureOf）
 //   - 組み合わせ：shared/wpe/recipes.ts と、使う演算が影響を受けたとき
 // CI は PR の差分でこれを走らせ、結果を実行のまとめに書く（.github/workflows/check.yml、npm run wpe-impact）。
@@ -8,7 +8,7 @@ import { relative, resolve } from "node:path";
 import { opName } from "../../shared/wpe/op";
 import { RECIPES, recipeName } from "../../shared/wpe/recipes";
 import { OPS } from "../../shared/wpe/registry";
-import { VARS } from "../../shared/wpe/vars";
+import { codeOf, SOURCES } from "../../shared/wpe/vars";
 import { closureOf, opPrints, opUsers } from "./opSources";
 
 export interface Impact {
@@ -28,7 +28,18 @@ const needsVar = (need: string, id: string) => need === id || (need.endsWith(".*
 
 export function impactOf(changed: readonly string[], users: Record<string, string[]> = opUsers()): Impact {
   const files = changed.map((f) => f.replace(/^\.\//, ""));
-  const vars = VARS.map((v) => ({ id: v.id, because: files.filter((f) => v.from.some((x) => hits(f, x))) })).filter((v) => v.because.length);
+  // 取得元の契約（R2-01）：取得のコード（取りに行く・行に直す・正本を選ぶ・補う）が変われば、その取得元が出す変数。
+  const byVar = new Map<string, Set<string>>();
+  for (const s of SOURCES) {
+    const hit = files.filter((f) => codeOf(s).some((x) => hits(f, x)));
+    if (!hit.length) continue;
+    for (const i of s.items) {
+      const set = byVar.get(i.var) ?? new Set<string>();
+      for (const f of hit) set.add(f);
+      byVar.set(i.var, set);
+    }
+  }
+  const vars = [...byVar.entries()].map(([id, set]) => ({ id, because: [...set] }));
   const varIds = new Set(vars.map((v) => v.id));
   const prints = opPrints();
   const ops = OPS.map((op) => {

@@ -12,14 +12,14 @@ import { OPS } from "../../shared/wpe/registry";
 import { RECIPES, recipeName } from "../../shared/wpe/recipes";
 import type { Series } from "../../shared/wpe/types";
 import { storageSites } from "./boundary";
-import { FIXTURES, seriesFor, varsFor } from "./fixtures";
+import { FIXTURES, overFor, seriesFor, varsFor } from "./fixtures";
 import { opPrints, opUsers } from "./opSources";
 
 const DOC = resolve(__dirname, "../../docs/wpe-map.md");
 const VERSIONS = resolve(__dirname, "op-versions.json");
 const GOLDEN = resolve(__dirname, "op-golden.json");
 /** 演算ごとの、決まった fixture での結果（JSON の文字）。 */
-const goldenNow = (): Record<string, string> => Object.fromEntries(OPS.map((op) => [opName(op), JSON.stringify(varsFor(op).flatMap((id) => Object.entries(FIXTURES).map(([k, vals]) => [id, k, run(op, seriesFor(id, vals), { expected: 4 } as never)])))]));
+const goldenNow = (): Record<string, string> => Object.fromEntries(OPS.map((op) => [opName(op), JSON.stringify(varsFor(op).flatMap((id) => Object.entries(FIXTURES).map(([k, vals]) => [id, k, run(op, seriesFor(id, vals), overFor(op) as never)])))]));
 const WRITE = !!process.env.WPE_MAP_WRITE;
 
 function wpeMapDoc(users: Record<string, string[]>): string {
@@ -115,7 +115,7 @@ describe("WPE の依存の図（V15-1-03）", () => {
   });
 
   it("検査そのものが効く：未登録・知らない材料・自分自身・輪を見つける", () => {
-    const base = OPS[0];
+    const base = { ...OPS[0], version: 1 };
     const a = defineOp({ ...base, id: "t.a", uses: ["t.b@1"] });
     const b = defineOp({ ...base, id: "t.b", uses: ["t.a@1"] });
     const self = defineOp({ ...base, id: "t.self", uses: ["t.self@1"] });

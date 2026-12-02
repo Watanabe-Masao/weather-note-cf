@@ -1,5 +1,6 @@
 // 気温の立ち位置の計算（DS-11）を WPE の演算として登録する（Phase 1・V15-1-01 の最初の使い道、12/1 Q30）。
 // 計算の本体は src/ui/tempStanding.ts から移した（画面は言葉だけを持つ）。値の比べは表示の桁（DS-08）。
+// 版 2（12/2 第2回）：計算は同じ。結果の形（Finding.var が取得元とその版を持つ、R2-01）が変わったので上げた（版の基準：結果の形の変更）。
 import { defineOp } from "../op";
 
 export type Stats = { n: number; mean: number; median: number; q1: number; q3: number; sd: number; lo: number; hi: number };
@@ -60,14 +61,14 @@ export function normalStep(gap: number, p: Spread): -3 | -2 | -1 | 0 | 1 | 2 | 3
 /** 範囲の日の統計値（平均・中央値・ふつうの幅・母標準偏差・いちばん高い／低い）。2日に満たなければ足りない。 */
 export const standingStats = defineOp({
   id: "standing.stats",
-  version: 1,
+  version: 2,
   stage: 1,
   label: "範囲の統計値",
   unit: "℃",
   grain: "1d",
   needs: ["day.max", "day.min", "day.temp"],
-  kinds: ["max", "min", "mean"],
-  params: { minN: { value: 2, unit: "日", basis: "DS-11（1日では散らばりが無い）" } },
+  time: ["max", "min", "mean"],
+  params: { minN: { value: 2, unit: "日", basis: "DS-11（1日では散らばりが無い）", min: 1, int: true } },
   enough: (pts, p) => (pts.length >= p.minN ? null : { have: pts.length, need: p.minN, of: "日" }),
   compute: (pts) => {
     const s = statsOf(pts.map((x) => r1(x.v)))!;
@@ -78,13 +79,13 @@ export const standingStats = defineOp({
 /** 範囲の最後の日（見ている日）の順位：高い方から・低い方から・同じ値の日の数。最後の日が使えなければ足りない。 */
 export const standingRank = defineOp({
   id: "standing.rank",
-  version: 1,
+  version: 2,
   stage: 1,
   label: "範囲の中の順位",
   unit: "位",
   grain: "1d",
   needs: ["day.max", "day.min", "day.temp"],
-  kinds: ["max", "min", "mean"],
+  time: ["max", "min", "mean"],
   params: {},
   enough: (pts, _p) => (pts.length ? null : { have: 0, need: 1, of: "日" }),
   compute: (pts, _p, s) => {

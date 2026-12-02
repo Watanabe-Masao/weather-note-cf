@@ -83,7 +83,7 @@ describe("最小の複合 Finding：雨が増え、気温が下がり、湿度�
     expect(o.combined.recipe).toBe("recipe.wetCool@1");
     expect(o.combined.claim).toMatchObject({ match: 1, rise: 6, dT: -2.5, dH: 22.3 });
     expect(Object.keys(o.combined.parts)).toEqual(["rain", "temp", "humidity"]);
-    expect(o.combined.parts.temp.op).toBe("hour.change@1");
+    expect(o.combined.parts.temp.op).toBe("hour.change@2");
     expect(o.combined.parts.rain.evidence).toHaveLength(6);
     expect(JSON.parse(JSON.stringify(o))).toEqual(o);
   });

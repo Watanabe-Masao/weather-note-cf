@@ -3,6 +3,7 @@
 // 文は持たない：結果は数と根拠だけで、言葉は画面の側で作る。値が無いときは投げずに「無いわけ」を返す。
 import type { NoValueWhy } from "../availability";
 import type { Quality } from "../types";
+import type { Bound, Grain } from "./vars";
 
 /** 1つの値：数（単位・品質・出どころ、打ち切りなら bound）か、無いわけ。 */
 export type Val =
@@ -12,8 +13,8 @@ export type Val =
       q: Quality;
       /** 出どころの名前（src/sourceTag.ts と同じ言葉）。 */
       src: string;
-      /** 打ち切り（D-06）：atLeast＝この数以上（視程の約20km止め）、below＝この数より小さい。 */
-      bound?: "atLeast" | "below";
+      /** 打ち切り（D-06・R2-03）：atLeast 以上（視程の約20km止め）・above より上・atMost 以下・below 未満。 */
+      bound?: Bound;
     }
   | { none: NoValueWhy | "insufficient" };
 
@@ -27,12 +28,16 @@ export interface AsOf {
 
 /** 時刻つきの値の並び。区切り（午前・午後、直近 N 日）は持たせず、演算の引数で渡す。 */
 export interface Series {
-  /** 変数の登録の id（shared/wpe/vars.ts：day.max・hour.visibility …）。単位・時間の意味・打ち切りは登録が持つ（ER-02）。 */
+  /** 変数の登録の id（shared/wpe/vars.ts：day.max・hour.visibility …）。単位・値の性質・時間の意味は登録が持つ（ER-02）。 */
   var: string;
   /** WeatherRow の欄（max・min・temp・rain …）。 */
   key: string;
   unit: string;
-  grain: "10m" | "1h" | "1d";
+  grain: Grain;
+  /** 取得の仕様の id（shared/wpe/vars.ts の SOURCES：jma.hourly …）。打ち切りの仕様と版はそこから（R2-01）。混ざる系列は書かない。 */
+  source?: string;
+  /** 観測・予報・推定（R2-01：変数ではなく系列の性質）。混ざるときは書かない。 */
+  origin?: "obs" | "fc" | "est";
   /** t は日（"2026-11-10"）か時刻（ISO、日本時間）。古い順。 */
   points: { t: string; val: Val }[];
   asOf?: AsOf;
@@ -46,7 +51,7 @@ export interface Evidence {
   src: string;
   q: Quality;
   /** 打ち切りの値なら、その向き（ER-03：根拠からも打ち切りを落とさない）。 */
-  bound?: "atLeast" | "below";
+  bound?: Bound;
 }
 
 /** 演算の結果：何が言えるか（claim の数）と、どの値からか。 */
@@ -61,8 +66,8 @@ export interface Finding {
   excluded: { t: string; why: string }[];
   /** 実際に使ったパラメータ（登録の値に呼ぶ側の上書きを重ねたもの。ER-07：同じ演算でも 7日と 30日では意味が違う）。 */
   params: Record<string, number>;
-  /** 使った変数と、その取得の仕様の版（ER-05・ER-07）。 */
-  var: { id: string; spec: number };
+  /** 使った変数と、系列の取得の仕様とその版（ER-05・ER-07・R2-01）。取得元の混ざる系列は source を持たない。 */
+  var: { id: string; source?: { id: string; spec: number }; origin?: Series["origin"] };
   /** 使った値の品質ごとの数（ER-12：準正常をいくつ使ったか）。 */
   quality: Partial<Record<Quality, number>>;
   asOf?: AsOf;

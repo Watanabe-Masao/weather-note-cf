@@ -10,6 +10,7 @@
 //   steady        持続：そのほか
 // 値の無い時刻は、降った・降らないのどちらにも数えない（続きはそこで切れる。まとまりを分ける降らない時刻にも入れない）。
 // 数（gap・burst・build）は仮。高知の観測で確かめる（ER-08 のあと）。wet は気象庁の降水量のいちばん小さい単位。
+// 版 2（12/2 第2回）：計算は同じ。結果の形（Finding.var、R2-01）とパラメータの範囲（R2-11）で上げた。特徴量と型の分け直しは段階3。
 import { defineOp, type Point } from "../op";
 import type { Series } from "../types";
 
@@ -80,20 +81,20 @@ export function rainShape(xs: readonly (number | null)[], p: { wet: number; gap:
 
 export const rainPattern = defineOp({
   id: "rain.pattern",
-  version: 1,
+  version: 2,
   stage: 2,
   label: "降り方の型（合計・続き・まとまり・集中・強まり）",
   unit: "mm",
   grain: "1h",
   needs: ["hour.rain"],
-  kinds: ["sum"],
+  time: ["sum"],
   params: {
-    expected: { value: 24, unit: "時間", basis: "窓の長さ（ER-08 の実証は1日）" },
-    cover: { value: 0.9, unit: "割合", basis: "値のある時刻の割合の下限（仮：1日で 2 時間まで欠けてよい）" },
-    wet: { value: 0.5, unit: "mm", basis: "気象庁の降水量のいちばん小さい単位（0.5mm）" },
-    gap: { value: 3, unit: "時間", basis: "まとまりを分ける、降らない時刻の数（仮。高知の観測で確かめる）" },
-    burst: { value: 0.7, unit: "割合", basis: "3時間に合計のこの割合以上なら一時集中（仮）" },
-    build: { value: 0.4, unit: "割合", basis: "(後半 − 前半)/合計 がこれ以上なら強まり（仮）" },
+    expected: { value: 24, unit: "時間", basis: "窓の長さ（ER-08 の実証は1日）", min: 1, int: true },
+    cover: { value: 0.9, unit: "割合", basis: "値のある時刻の割合の下限（仮：1日で 2 時間まで欠けてよい）", min: 0, max: 1 },
+    wet: { value: 0.5, unit: "mm", basis: "気象庁の降水量のいちばん小さい単位（0.5mm）", min: 0 },
+    gap: { value: 3, unit: "時間", basis: "まとまりを分ける、降らない時刻の数（仮。高知の観測で確かめる）", min: 1, int: true },
+    burst: { value: 0.7, unit: "割合", basis: "3時間に合計のこの割合以上なら一時集中（仮）", min: 0, max: 1 },
+    build: { value: 0.4, unit: "割合", basis: "(後半 − 前半)/合計 がこれ以上なら強まり（仮）", min: -1, max: 1 },
   },
   enough: (pts, p) => {
     const need = Math.ceil(p.expected * p.cover);
