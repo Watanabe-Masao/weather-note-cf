@@ -1,0 +1,5 @@
+kind,n_7days,per_day_scheduled,xml_median_kb,xml_max_kb,gzip_median_kb,gzip_max_kb,per_year,r2_year_mb_median,r2_year_mb_max,xml_year_gb_median
+VPWP50,28,4,981.5,1184.3,24.27,39.74,1460,34.6,56.7,1.37
+VPFD60,21,3,31.9,31.9,1.81,1.82,1095,1.9,1.9,0.03
+VPFD61,21,3,22.3,24.4,1.38,1.43,1095,1.5,1.5,0.02
+VPFW60,14,2,4.4,4.4,0.87,0.87,730,0.6,0.6,0.0
