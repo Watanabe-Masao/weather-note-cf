@@ -71,6 +71,16 @@ describe("降るものの言葉を1か所で（shared/dayWeather.ts、12/2）", 
     expect(hoursWeather([at(1, "曇"), at(2, "みぞれ"), at(3, "曇")], [1, 2, 3], "47893", 1).text).toBe("みぞれ");
     expect(hoursWeather([at(1, "雨"), at(2, "みぞれ")], [1, 2], "47893", 1).text).toBe("みぞれ"); // 雪のなかまを先に
   });
+  it("時間帯は悪いものを優先（重み：雷＞ひょう＞雪＞雨＞霧＞曇＞晴、12/3）", () => {
+    const at = (n: number, weather: string) => ({ date: "2026-12-01", n, type: "actual", raw: {}, quality: {}, weather }) as never;
+    const band = (...ws: string[]) => hoursWeather(ws.map((w, i) => at(i + 1, w)), ws.map((_, i) => i + 1), "47893", 1).text;
+    expect(band("雨", "雨", "雷")).toBe("雷");
+    expect(band("雪", "ひょう", "雪")).toBe("ひょう");
+    expect(band("晴", "晴", "曇")).toBe("曇"); // 多い方でなく、悪い方
+    expect(band("曇", "霧", "曇")).toBe("霧");
+    expect(band("晴", "快晴", "晴")).toBe("晴"); // 同じ重みなら多い方
+    expect(band("雨", "しゅう雨")).toBe("雨"); // 同じ重み・同じ数なら早い方
+  });
   it("空の絵・雨系の分け方も同じ決まり（霧雨は霧でなく雨）", () => {
     expect(skyKindOf("霧雨")).toBe("rain");
     expect(skyKindOf("霧雪")).toBe("snow");

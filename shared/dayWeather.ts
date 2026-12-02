@@ -61,11 +61,12 @@ export function hoursWeather(rows: WeatherRow[], hours: readonly number[], stati
   const lent = (r: WeatherRow) => r.type !== "forecast" && (r.origin as Record<string, string> | undefined)?.weather === "forecast";
   const texts = inBand.map((r) => (typeof r.weather === "string" && r.weather && !lent(r) ? r.weather : null)).filter((t): t is string => t != null);
   if (texts.length) {
-    // Rain or snow in any hour of the band shows; otherwise the most frequent text.
-    const wet = texts.find(isSnowy) ?? texts.find((t) => isRainy(t) || /雷/.test(t));
-    if (wet) return { text: wet, estimated: false };
+    // 時間帯の印は「悪いもの」を優先して出す（12/3 渡辺さん）：帯の中にいちばん悪い天気が1時間でもあれば、それを出す。
+    // 同じ悪さが並べば、多い方、それも同じなら早い方。
+    const worst = Math.max(...texts.map(badness));
+    const top = texts.filter((t) => badness(t) === worst);
     const count = new Map<string, number>();
-    for (const t of texts) count.set(t, (count.get(t) ?? 0) + 1);
+    for (const t of top) count.set(t, (count.get(t) ?? 0) + 1);
     return { text: [...count.entries()].sort((a, b) => b[1] - a[1])[0][0], estimated: false };
   }
   if (inBand.some((r) => r.type === "forecast")) return { text: null, estimated: false };
@@ -96,6 +97,21 @@ export const isSnowy = (t: string): boolean => /雪|みぞれ|細氷/.test(t);
 export const isRainy = (t: string): boolean => /雨|降水|ひょう|あられ/.test(t);
 /** 降るもの（雨・雪のなかま）か、雷。 */
 export const isWet = (t: string): boolean => isSnowy(t) || isRainy(t) || /雷/.test(t);
+
+/**
+ * 天気の悪さ（時間帯の印で、悪いものを優先して出すため。12/3 渡辺さん）。大きいほど悪い。
+ *   6 雷 ＞ 5 ひょう・あられ ＞ 4 雪のなかま（雪・みぞれ・細氷） ＞ 3 雨のなかま（雨・降水・霧雨…）
+ *   ＞ 2 霧のなかま（霧・もや・煙霧） ＞ 1 曇 ＞ 0 晴・そのほか
+ */
+export function badness(t: string): number {
+  if (/雷/.test(t)) return 6;
+  if (/ひょう|あられ/.test(t)) return 5;
+  if (isSnowy(t)) return 4;
+  if (isRainy(t)) return 3;
+  if (/霧|もや/.test(t)) return 2;
+  if (/曇|くもり/.test(t)) return 1;
+  return 0;
+}
 
 /** 晴れ系 / 曇り系 / 雨系 from the JMA daytime summary or the forecast label (the first part decides). */
 export function weatherGroup(text: unknown): "sun" | "cloud" | "rain" | null {
