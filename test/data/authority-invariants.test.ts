@@ -275,6 +275,26 @@ function factsViaHours(cands: readonly FactCand[]): Record<string, Fact> {
   return out;
 }
 
+/** 本番：候補を届いた順に decideDay で合わせ、日の行の事実を読む（日の記録は取得元ごとに source が決まる：気象庁 jma、速報 recent）。 */
+function factsViaDay(cands: readonly FactCand[]): Record<string, Fact> {
+  let held: DayRecord | undefined;
+  for (const c of cands) {
+    const r = factRow(c, 1);
+    delete (r as Record<string, unknown>).n;
+    held = decideDay(held, { key: `47893/${DATE}`, station: "47893", date: DATE, row: r, kind: c.origin === "jma-fixed" ? "fixed" : "variable", source: c.origin === "amedas" ? "recent" : "jma", savedAt: c.fetchedAt, fetchedAt: c.fetchedAt });
+  }
+  const r = held?.row;
+  const own: Cand["origin"] | null = !held ? null : held.source === "recent" ? "amedas" : held.kind === "fixed" ? "jma-fixed" : "jma";
+  const out: Record<string, Fact> = {};
+  for (const f of FIELDS) {
+    const v = (r?.[f] as number | null | undefined) ?? null;
+    const from = v == null ? null : (((r?.origin as Record<string, string> | undefined)?.[f] as Cand["origin"] | undefined) ?? own);
+    const pending = v == null && ((r?.unpublished as string[] | undefined) ?? []).includes(f);
+    out[f] = { v, from, q: v == null ? null : ((r?.quality as Record<string, Quality> | undefined)?.[f] ?? null), pending };
+  }
+  return out;
+}
+
 describe("正本管理の事実の軸（出どころ・品質・未公表：取得元がそれぞれ違う候補）", () => {
   const q = fc.constantFrom<Quality | undefined>(undefined, "normal", "partial", "insufficient");
   const present = fc.integer({ min: -50, max: 400 }).map((x) => x / 10);
@@ -296,6 +316,16 @@ describe("正本管理の事実の軸（出どころ・品質・未公表：取�
       fc.property(cands, (cs) => {
         const want = referenceFacts(cs, FIELDS);
         for (const order of permutations(cs)) expect(factsViaHours(order)).toEqual(want);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("a・g：日の記録でも同じ", () => {
+    fc.assert(
+      fc.property(cands, (cs) => {
+        const want = referenceFacts(cs, FIELDS);
+        for (const order of permutations(cs)) expect(factsViaDay(order)).toEqual(want);
       }),
       { numRuns: 300 },
     );
