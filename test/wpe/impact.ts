@@ -8,6 +8,7 @@ import { relative, resolve } from "node:path";
 import { opName } from "../../shared/wpe/op";
 import { PATTERN_USES, PATTERNS, patternName } from "../../shared/wpe/patterns";
 import { RECIPES, recipeName } from "../../shared/wpe/recipes";
+import { REFERENCES, referenceName } from "../../shared/wpe/reference";
 import { OPS } from "../../shared/wpe/registry";
 import { codeOf, SOURCES } from "../../shared/wpe/vars";
 import { closureOf, opPrints, opUsers } from "./opSources";
@@ -20,6 +21,8 @@ export interface Impact {
   recipes: { name: string; because: string[] }[];
   /** 影響するパターン（第2層、shared/wpe/patterns.ts の定義）。 */
   patterns: { name: string; because: string[] }[];
+  /** 影響する比べる基準（ER-10）：定義のファイルか、その計算のコードが変わったとき。 */
+  refs: { name: string; because: string[] }[];
   /** 影響する演算を使っている所（src）。 */
   users: string[];
 }
@@ -72,13 +75,14 @@ export function impactOf(changed: readonly string[], users: Record<string, strin
     name: patternName(d),
     because: [...PATTERN_USES.filter((u) => opNames.has(u)), ...(varIds2.has(d.var) ? [d.var] : []), ...(patFile ? ["shared/wpe/patterns.ts"] : [])],
   })).filter((x) => x.because.length);
-  return { vars, ops, recipes, patterns, users: [...new Set([...opNames].flatMap((n) => users[n] ?? []))].sort() };
+  const refs = REFERENCES.map((r) => ({ name: referenceName(r), because: files.filter((f) => f === "shared/wpe/reference.ts" || f === r.code) })).filter((x) => x.because.length);
+  return { vars, ops, recipes, patterns, refs, users: [...new Set([...opNames].flatMap((n) => users[n] ?? []))].sort() };
 }
 
 /** 実行のまとめに書く文（Markdown）。 */
 export function impactText(changed: readonly string[], im: Impact): string {
   const list = (xs: { id?: string; name?: string; because: string[] }[]) => xs.map((x) => `- \`${x.id ?? x.name}\`（${x.because.map((b) => `\`${b}\``).join("・")}）`);
-  if (!im.vars.length && !im.ops.length && !im.recipes.length && !im.patterns.length) return `### WPE への影響\n\n変わったファイル ${changed.length} 件のうち、変数の取得・演算・組み合わせのコードに当たるものはありません。\n`;
+  if (!im.vars.length && !im.ops.length && !im.recipes.length && !im.patterns.length && !im.refs.length) return `### WPE への影響\n\n変わったファイル ${changed.length} 件のうち、変数の取得・演算・組み合わせのコードに当たるものはありません。\n`;
   return [
     "### WPE への影響（ER-05）",
     "",
@@ -95,6 +99,9 @@ export function impactText(changed: readonly string[], im: Impact): string {
     "",
     "**パターン**",
     ...(im.patterns.length ? list(im.patterns) : ["- なし"]),
+    "",
+    "**比べる基準**",
+    ...(im.refs.length ? list(im.refs) : ["- なし"]),
     "",
     "**使っている所**",
     ...(im.users.length ? im.users.map((u) => `- \`${u}\``) : ["- なし（画面ではまだ使っていない）"]),

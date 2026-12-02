@@ -11,17 +11,23 @@
 //      0mm・0時間はそろった値。見ている年の側が1日でも欠ければ、その項目の差は出さない（保留）。
 //   3. 気温は日々の平均、雨・日照は合計。採用した年が 3 年に満たなければ出さない（比較の資料不足）。
 //   4. 差と幅の言葉は、項目ごとに決めた表示の桁で丸めてから（画面と AI で同じ数）。幅の端ちょうどは中。
+//
+// 定義（重み・採用する年の数・まとめ方・桁・条件）は WPE の基準の登録 shared/wpe/reference.ts の REF_RECENT5 が正本（ER-10、12/2）。
+// ここはその定義で計算し、結果に使った定義の名前（ref.recent5@版）と、採用しなかった年のわけを残す。
+import { EXCLUDE, type ExcludeWhy, REF_RECENT5, type ReferenceResult, referenceName } from "./wpe/reference";
 
-export const RECENT_WEIGHTS = [4, 4, 3, 2, 2] as const;
+export const RECENT_WEIGHTS: readonly number[] = REF_RECENT5.weights!;
 /** ⓘ の言葉（重みから作る）。「去年 4・2年前 4・3年前 3・4年前 2・5年前 2」。 */
 export const RECENT_WEIGHTS_TEXT = RECENT_WEIGHTS.map((w, i) => `${i ? `${i + 1}年前` : "去年"} ${w}`).join("・");
-export const RECENT_MIN_YEARS = 3;
+export const RECENT_MIN_YEARS = REF_RECENT5.minYears!;
+/** 使った定義の名前（"ref.recent5@1"）。 */
+export const RECENT_REF = referenceName(REF_RECENT5);
 
 export type RecentKey = "temp" | "rain" | "sun";
 export const RECENT_KEYS: readonly RecentKey[] = ["temp", "rain", "sun"];
 /** 項目ごとの表示の桁（差・幅の言葉・AI の事実の文で同じ）。 */
-export const RECENT_DIGITS: Record<RecentKey, number> = { temp: 1, rain: 0, sun: 0 };
-const AGG: Record<RecentKey, "mean" | "sum"> = { temp: "mean", rain: "sum", sun: "sum" };
+export const RECENT_DIGITS: Record<RecentKey, number> = { temp: REF_RECENT5.items.temp.digits, rain: REF_RECENT5.items.rain.digits, sun: REF_RECENT5.items.sun.digits };
+const AGG = (key: RecentKey) => REF_RECENT5.items[key].agg;
 export const roundTo = (v: number, digits: number) => +v.toFixed(digits);
 
 /** k 年前の同じ月日（"2026-11-10" → "2025-11-10"）。2/29 は比べる日に入らない（compareDays が外す）。 */
@@ -55,7 +61,19 @@ export function aggregate(rows: readonly (RecentRow | null | undefined)[], key: 
   const vs = rows.map((r) => dayValue(r, key));
   if (vs.some((v) => v == null)) return null;
   const s = (vs as number[]).reduce((a, b) => a + b, 0);
-  return AGG[key] === "mean" ? s / vs.length : s;
+  return AGG(key) === "mean" ? s / vs.length : s;
+}
+
+/** その年を採用しなかったわけ（aggregate が null のとき）。日の順に見て、最初に当たったもの。 */
+export function whyMissing(rows: readonly (RecentRow | null | undefined)[], key: RecentKey): ExcludeWhy | undefined {
+  for (const r of rows) {
+    if (!r) return EXCLUDE.noRow;
+    if (r.type === "forecast") return EXCLUDE.forecast;
+    if (r.quality?.[key] === "insufficient") return EXCLUDE.insufficient;
+    const v = r[key];
+    if (!(typeof v === "number" && Number.isFinite(v))) return EXCLUDE.noValue;
+  }
+  return rows.length ? undefined : EXCLUDE.noRow;
 }
 
 export interface RecentYear {
@@ -80,7 +98,7 @@ export interface Recent {
 
 /** values[k-1] ＝ k 年前の値（そろわなければ null）。 */
 export function recentOf(values: readonly (number | null)[]): Recent | null {
-  const years = RECENT_WEIGHTS.map((w, i) => ({ k: i + 1, v: values[i] ?? null, w })).filter((y): y is { k: number; v: number; w: (typeof RECENT_WEIGHTS)[number] } => y.v != null);
+  const years = RECENT_WEIGHTS.map((w, i) => ({ k: i + 1, v: values[i] ?? null, w })).filter((y): y is { k: number; v: number; w: number } => y.v != null);
   if (years.length < RECENT_MIN_YEARS) return null;
   const sw = years.reduce((a, y) => a + y.w, 0);
   const v = years.reduce((a, y) => a + y.w * y.v, 0) / sw;
@@ -104,9 +122,13 @@ export interface RecentItem {
   diff: number | null;
   /** 表示の桁で丸めて比べた、幅の中か外か。 */
   place: RecentPlace | null;
+  /** 基準の結果（使った定義の名前・比べた日・採用した年と重み・外した年とわけ）。ER-10 */
+  ref: ReferenceResult;
 }
 
 export interface RecentCompare {
+  /** 使った定義（"ref.recent5@1"）。 */
+  ref: string;
   /** 比べた日（終わった日、2/29 を除く）。 */
   days: string[];
   temp: RecentItem;
@@ -130,15 +152,31 @@ export function recentCompare(days: readonly string[], today: string, rowOf: (d:
     const recent = recentOf(values);
     const dg = RECENT_DIGITS[key];
     const ok = target != null && recent != null;
+    const years = RECENT_WEIGHTS.map((w, i) => {
+      const why = values[i] == null ? whyMissing(back[i].map(rowOf), key) : undefined;
+      return why ? { k: i + 1, w, v: null, why } : { k: i + 1, w, v: values[i] };
+    });
+    const ref: ReferenceResult = {
+      ref: RECENT_REF,
+      key,
+      days: cd,
+      v: recent?.v ?? null,
+      lo: recent?.lo ?? null,
+      hi: recent?.hi ?? null,
+      sw: recent?.sw ?? 0,
+      years,
+      ...(recent ? {} : { why: EXCLUDE.tooFew }),
+    };
     return {
       target,
       recent,
+      ref,
       years: RECENT_WEIGHTS.map((w, i) => ({ k: i + 1, w, v: values[i] })),
       diff: ok ? roundTo(roundTo(target, dg) - roundTo(recent.v, dg), dg) : null,
       place: ok ? recentPlace(roundTo(target, dg), { lo: roundTo(recent.lo, dg), hi: roundTo(recent.hi, dg) }) : null,
     };
   };
-  return { days: cd, temp: item("temp"), rain: item("rain"), sun: item("sun") };
+  return { ref: RECENT_REF, days: cd, temp: item("temp"), rain: item("rain"), sun: item("sun") };
 }
 
 /** 何年で比べたか：5 なら「5年」、3・4 なら「比べられた3年」。 */

@@ -73,6 +73,15 @@ flowchart LR
 | `humidity.highPersist@2` | 高湿が続けて観測された（毎時の湿度 90% 以上が6回続く。その間ずっとかは分からない） | `hour.humidity` | longestRuns >= 6 |
 | `wind.strongPersist@2` | 強い風が続けて観測された（毎時の前10分平均 10 m/s 以上が3回続く） | `hour.wind` | longestRuns >= 3 |
 
+## 比べる基準（ER-10）
+
+基準の定義（`shared/wpe/reference.ts`）。結果は使った定義の名前（id@版）と、採用した年・採用しなかった年のわけを持つ。
+
+| 基準 | 何か | 誰の | 期間 | 重み | 使う所 | 計算 |
+|---|---|---|---|---|---|---|
+| `ref.recent5@1` | ここ5年（過去5年の同じ日々の加重平均。Weather Note の計算） | Weather Note | 直近 5 年（見る日から数える） | 4・4・3・2・2 | 月の概要・年の概要・管理者の AI のふりかえり | `shared/recent.ts` |
+| `ref.normals@1` | 平年値（気象庁、日ごとの値） | 気象庁 | 1991〜2020 | — | 気温の立ち位置（統計） | `shared/normals.ts` |
+
 ## 境目（V15-1-04）
 
 - **演算は画面と Worker で同じコード**：`shared/wpe` は `shared` の外を import せず、どちらかにしか無い物（端末の保存・画面・Worker の束縛）を使わない（`test/wpe/boundary.test.ts`）。Worker の型の確かめ（`tsconfig.worker.json`）にも `shared` が入っている。
