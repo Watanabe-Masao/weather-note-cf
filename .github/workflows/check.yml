@@ -28,7 +28,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
+      # 構造の計測（構造と正本管理の見直し B・S1、12/2）：基準より悪くなった所を Summary に書く（いまは警告だけ）。
+      - run: STRUCTURE_OUT="$GITHUB_STEP_SUMMARY" npm run check
       # データの形の版の見張り（2026-11-25）：PR のとき、main の一覧と比べて、前の版の書き換え・版の上げ忘れを止める。
       - if: github.event_name == 'pull_request'
         run: git fetch --depth=1 origin "${{ github.base_ref }}" && node scripts/check-data-shape.mjs "origin/${{ github.base_ref }}"

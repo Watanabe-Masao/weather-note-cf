@@ -1,0 +1,2551 @@
+{
+ "roots": [
+  "src",
+  "shared",
+  "worker/src"
+ ],
+ "files": 417,
+ "lines": 76853,
+ "edges": {
+  "runtime": 1526,
+  "type": 327
+ },
+ "cycles": [
+  {
+   "members": [
+    "src/account/AdminPage.tsx",
+    "src/ui/Brand.tsx",
+    "src/ui/EventPreviewSheet.tsx",
+    "src/ui/EventSheet.tsx",
+    "src/ui/Settings.tsx",
+    "src/ui/lazyScreens.tsx"
+   ],
+   "edges": [
+    "src/account/AdminPage.tsx -> src/ui/Settings.tsx",
+    "src/ui/Brand.tsx -> src/ui/EventSheet.tsx",
+    "src/ui/EventPreviewSheet.tsx -> src/ui/Brand.tsx",
+    "src/ui/EventPreviewSheet.tsx -> src/ui/EventSheet.tsx",
+    "src/ui/EventSheet.tsx -> src/ui/lazyScreens.tsx",
+    "src/ui/Settings.tsx -> src/ui/EventPreviewSheet.tsx",
+    "src/ui/Settings.tsx -> src/ui/lazyScreens.tsx",
+    "src/ui/lazyScreens.tsx -> src/account/AdminPage.tsx",
+    "src/ui/lazyScreens.tsx -> src/ui/Settings.tsx"
+   ],
+   "why": "後から読む画面のまとめ役（lazyScreens の React.lazy）を経由する輪。読み込んだ時点の輪ではない（eager の循環は 0）。設定→管理画面・お知らせの見本→ブランド→お知らせ→満月の物語の画面のつながり。広げない（2026-12-02 渡辺さん：基準として許す）"
+  }
+ ],
+ "layerCrossings": [],
+ "unresolved": [],
+ "external": [
+  "@tanstack/react-query",
+  "astronomy-engine",
+  "gsap",
+  "idb",
+  "react",
+  "react-dom"
+ ],
+ "perFile": {
+  "shared/airQuality.ts": {
+   "lines": 91,
+   "maxBranches": 0,
+   "in": 0,
+   "out": 0
+  },
+  "shared/airSchedule.ts": {
+   "lines": 79,
+   "maxBranches": 0,
+   "in": 3,
+   "out": 0
+  },
+  "shared/airUsual.ts": {
+   "lines": 97,
+   "maxBranches": 7,
+   "in": 4,
+   "out": 0
+  },
+  "shared/amedasWeather.ts": {
+   "lines": 8,
+   "maxBranches": 2,
+   "in": 1,
+   "out": 0
+  },
+  "shared/availability.ts": {
+   "lines": 147,
+   "maxBranches": 14,
+   "in": 10,
+   "out": 1
+  },
+  "shared/brightness.ts": {
+   "lines": 442,
+   "maxBranches": 10,
+   "in": 10,
+   "out": 2
+  },
+  "shared/budgets.ts": {
+   "lines": 21,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 0
+  },
+  "shared/conditions.ts": {
+   "lines": 367,
+   "maxBranches": 43,
+   "in": 2,
+   "out": 4
+  },
+  "shared/confidence.ts": {
+   "lines": 85,
+   "maxBranches": 5,
+   "in": 1,
+   "out": 0
+  },
+  "shared/corrections.ts": {
+   "lines": 30,
+   "maxBranches": 5,
+   "in": 2,
+   "out": 0
+  },
+  "shared/dates.ts": {
+   "lines": 46,
+   "maxBranches": 2,
+   "in": 67,
+   "out": 0
+  },
+  "shared/dayParts.ts": {
+   "lines": 161,
+   "maxBranches": 7,
+   "in": 23,
+   "out": 1
+  },
+  "shared/dayWeather.ts": {
+   "lines": 119,
+   "maxBranches": 19,
+   "in": 15,
+   "out": 2
+  },
+  "shared/declination.ts": {
+   "lines": 51,
+   "maxBranches": 5,
+   "in": 2,
+   "out": 1
+  },
+  "shared/feel.ts": {
+   "lines": 302,
+   "maxBranches": 18,
+   "in": 21,
+   "out": 3
+  },
+  "shared/fixed.ts": {
+   "lines": 68,
+   "maxBranches": 9,
+   "in": 4,
+   "out": 1
+  },
+  "shared/forecastChanges.ts": {
+   "lines": 163,
+   "maxBranches": 37,
+   "in": 2,
+   "out": 1
+  },
+  "shared/forecastHistory.ts": {
+   "lines": 105,
+   "maxBranches": 0,
+   "in": 3,
+   "out": 1
+  },
+  "shared/forecastHistoryModel.ts": {
+   "lines": 629,
+   "maxBranches": null,
+   "in": 17,
+   "out": 1
+  },
+  "shared/forecastPoint.ts": {
+   "lines": 47,
+   "maxBranches": 6,
+   "in": 2,
+   "out": 2
+  },
+  "shared/forecastShiromatz.ts": {
+   "lines": 223,
+   "maxBranches": 17,
+   "in": 2,
+   "out": 0
+  },
+  "shared/forecastTypes.ts": {
+   "lines": 459,
+   "maxBranches": 33,
+   "in": 1,
+   "out": 2
+  },
+  "shared/forecastXml.ts": {
+   "lines": 295,
+   "maxBranches": 34,
+   "in": 2,
+   "out": 0
+  },
+  "shared/frost.ts": {
+   "lines": 39,
+   "maxBranches": 2,
+   "in": 2,
+   "out": 0
+  },
+  "shared/fullMoonNames.ts": {
+   "lines": 556,
+   "maxBranches": 1,
+   "in": 4,
+   "out": 0
+  },
+  "shared/healthJudge.ts": {
+   "lines": 315,
+   "maxBranches": 87,
+   "in": 4,
+   "out": 2
+  },
+  "shared/holidays.ts": {
+   "lines": 1087,
+   "maxBranches": 3,
+   "in": 13,
+   "out": 0
+  },
+  "shared/insights/day.ts": {
+   "lines": 99,
+   "maxBranches": 35,
+   "in": 1,
+   "out": 4
+  },
+  "shared/insights/index.ts": {
+   "lines": 12,
+   "maxBranches": 0,
+   "in": 6,
+   "out": 6
+  },
+  "shared/insights/issue.ts": {
+   "lines": 133,
+   "maxBranches": 45,
+   "in": 1,
+   "out": 2
+  },
+  "shared/insights/month.ts": {
+   "lines": 120,
+   "maxBranches": 38,
+   "in": 2,
+   "out": 3
+  },
+  "shared/insights/pair.ts": {
+   "lines": 79,
+   "maxBranches": 38,
+   "in": 1,
+   "out": 3
+  },
+  "shared/insights/params.ts": {
+   "lines": 28,
+   "maxBranches": 0,
+   "in": 7,
+   "out": 0
+  },
+  "shared/insights/pick.ts": {
+   "lines": 75,
+   "maxBranches": 16,
+   "in": 1,
+   "out": 1
+  },
+  "shared/insights/types.ts": {
+   "lines": 86,
+   "maxBranches": 0,
+   "in": 0,
+   "out": 0
+  },
+  "shared/insights/verify.ts": {
+   "lines": 93,
+   "maxBranches": 20,
+   "in": 3,
+   "out": 0
+  },
+  "shared/insights/wire.ts": {
+   "lines": 179,
+   "maxBranches": 26,
+   "in": 1,
+   "out": 1
+  },
+  "shared/insights/words.ts": {
+   "lines": 17,
+   "maxBranches": 5,
+   "in": 5,
+   "out": 0
+  },
+  "shared/jmaOfficial.ts": {
+   "lines": 104,
+   "maxBranches": 7,
+   "in": 2,
+   "out": 1
+  },
+  "shared/lightShift.ts": {
+   "lines": 165,
+   "maxBranches": 10,
+   "in": 1,
+   "out": 2
+  },
+  "shared/monthForecast.ts": {
+   "lines": 145,
+   "maxBranches": 20,
+   "in": 2,
+   "out": 0
+  },
+  "shared/moon.ts": {
+   "lines": 291,
+   "maxBranches": 9,
+   "in": 10,
+   "out": 0
+  },
+  "shared/moonLook.ts": {
+   "lines": 287,
+   "maxBranches": 8,
+   "in": 2,
+   "out": 2
+  },
+  "shared/mrt.ts": {
+   "lines": 160,
+   "maxBranches": 10,
+   "in": 6,
+   "out": 5
+  },
+  "shared/normalSpread.ts": {
+   "lines": 227,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 0
+  },
+  "shared/normals.ts": {
+   "lines": 107,
+   "maxBranches": 32,
+   "in": 1,
+   "out": 0
+  },
+  "shared/nowWeather.ts": {
+   "lines": 47,
+   "maxBranches": 2,
+   "in": 7,
+   "out": 0
+  },
+  "shared/provisionalNote.ts": {
+   "lines": 64,
+   "maxBranches": 15,
+   "in": 1,
+   "out": 2
+  },
+  "shared/radar.ts": {
+   "lines": 62,
+   "maxBranches": 2,
+   "in": 2,
+   "out": 1
+  },
+  "shared/rainAsOf.ts": {
+   "lines": 145,
+   "maxBranches": 40,
+   "in": 1,
+   "out": 0
+  },
+  "shared/rainNow.ts": {
+   "lines": 223,
+   "maxBranches": 28,
+   "in": 6,
+   "out": 2
+  },
+  "shared/recent.ts": {
+   "lines": 221,
+   "maxBranches": 13,
+   "in": 2,
+   "out": 1
+  },
+  "shared/reviewText.ts": {
+   "lines": 186,
+   "maxBranches": 22,
+   "in": 1,
+   "out": 1
+  },
+  "shared/runbook.ts": {
+   "lines": 45,
+   "maxBranches": 2,
+   "in": 4,
+   "out": 0
+  },
+  "shared/season.ts": {
+   "lines": 29,
+   "maxBranches": 2,
+   "in": 1,
+   "out": 0
+  },
+  "shared/sky.ts": {
+   "lines": 471,
+   "maxBranches": 16,
+   "in": 3,
+   "out": 2
+  },
+  "shared/skyAngle.ts": {
+   "lines": 32,
+   "maxBranches": 5,
+   "in": 1,
+   "out": 0
+  },
+  "shared/skyEvents.ts": {
+   "lines": 142,
+   "maxBranches": 6,
+   "in": 5,
+   "out": 1
+  },
+  "shared/skyLook.ts": {
+   "lines": 168,
+   "maxBranches": 8,
+   "in": 5,
+   "out": 0
+  },
+  "shared/skyScene.ts": {
+   "lines": 373,
+   "maxBranches": 17,
+   "in": 2,
+   "out": 1
+  },
+  "shared/stationPlaces.ts": {
+   "lines": 33,
+   "maxBranches": 0,
+   "in": 14,
+   "out": 0
+  },
+  "shared/storm.ts": {
+   "lines": 41,
+   "maxBranches": 8,
+   "in": 7,
+   "out": 0
+  },
+  "shared/sunLoad.ts": {
+   "lines": 146,
+   "maxBranches": 8,
+   "in": 2,
+   "out": 2
+  },
+  "shared/sunTimes.ts": {
+   "lines": 105,
+   "maxBranches": 5,
+   "in": 28,
+   "out": 0
+  },
+  "shared/timeBands.ts": {
+   "lines": 199,
+   "maxBranches": 9,
+   "in": 19,
+   "out": 2
+  },
+  "shared/types.ts": {
+   "lines": 55,
+   "maxBranches": 0,
+   "in": 0,
+   "out": 0
+  },
+  "shared/typhoon.ts": {
+   "lines": 305,
+   "maxBranches": 11,
+   "in": 7,
+   "out": 0
+  },
+  "shared/typhoonForecast.ts": {
+   "lines": 212,
+   "maxBranches": 34,
+   "in": 3,
+   "out": 1
+  },
+  "shared/typhoonMap.ts": {
+   "lines": 240,
+   "maxBranches": 11,
+   "in": 2,
+   "out": 1
+  },
+  "shared/typhoonRecent.ts": {
+   "lines": 189,
+   "maxBranches": 14,
+   "in": 5,
+   "out": 1
+  },
+  "shared/typhoonXml.ts": {
+   "lines": 234,
+   "maxBranches": 29,
+   "in": 1,
+   "out": 0
+  },
+  "shared/utci.ts": {
+   "lines": 385,
+   "maxBranches": 0,
+   "in": 1,
+   "out": 0
+  },
+  "shared/versions.ts": {
+   "lines": 9,
+   "maxBranches": 0,
+   "in": 3,
+   "out": 0
+  },
+  "shared/weatherCode.ts": {
+   "lines": 182,
+   "maxBranches": 4,
+   "in": 2,
+   "out": 0
+  },
+  "shared/windDirection.ts": {
+   "lines": 79,
+   "maxBranches": 10,
+   "in": 6,
+   "out": 0
+  },
+  "shared/windowMoon.ts": {
+   "lines": 51,
+   "maxBranches": 20,
+   "in": 1,
+   "out": 4
+  },
+  "shared/wpe/bands.ts": {
+   "lines": 110,
+   "maxBranches": 7,
+   "in": 1,
+   "out": 1
+  },
+  "shared/wpe/censored.ts": {
+   "lines": 159,
+   "maxBranches": 16,
+   "in": 2,
+   "out": 0
+  },
+  "shared/wpe/grid.ts": {
+   "lines": 77,
+   "maxBranches": 12,
+   "in": 2,
+   "out": 1
+  },
+  "shared/wpe/map.ts": {
+   "lines": 101,
+   "maxBranches": 14,
+   "in": 0,
+   "out": 4
+  },
+  "shared/wpe/op.ts": {
+   "lines": 208,
+   "maxBranches": 42,
+   "in": 9,
+   "out": 2
+  },
+  "shared/wpe/ops/features.ts": {
+   "lines": 274,
+   "maxBranches": 37,
+   "in": 3,
+   "out": 3
+  },
+  "shared/wpe/ops/hour.ts": {
+   "lines": 52,
+   "maxBranches": 2,
+   "in": 2,
+   "out": 3
+  },
+  "shared/wpe/ops/standing.ts": {
+   "lines": 98,
+   "maxBranches": 4,
+   "in": 3,
+   "out": 1
+  },
+  "shared/wpe/patterns.ts": {
+   "lines": 198,
+   "maxBranches": 21,
+   "in": 1,
+   "out": 2
+  },
+  "shared/wpe/recipes.ts": {
+   "lines": 182,
+   "maxBranches": 38,
+   "in": 1,
+   "out": 5
+  },
+  "shared/wpe/reference.ts": {
+   "lines": 214,
+   "maxBranches": 29,
+   "in": 3,
+   "out": 0
+  },
+  "shared/wpe/registry.ts": {
+   "lines": 19,
+   "maxBranches": 1,
+   "in": 1,
+   "out": 4
+  },
+  "shared/wpe/series.ts": {
+   "lines": 21,
+   "maxBranches": 7,
+   "in": 1,
+   "out": 1
+  },
+  "shared/wpe/types.ts": {
+   "lines": 155,
+   "maxBranches": 0,
+   "in": 1,
+   "out": 0
+  },
+  "shared/wpe/vars.ts": {
+   "lines": 225,
+   "maxBranches": 2,
+   "in": 6,
+   "out": 0
+  },
+  "shared/wxchart.ts": {
+   "lines": 98,
+   "maxBranches": 5,
+   "in": 4,
+   "out": 1
+  },
+  "src/App.tsx": {
+   "lines": 742,
+   "maxBranches": 75,
+   "in": 1,
+   "out": 39
+  },
+  "src/account/AccountSection.tsx": {
+   "lines": 307,
+   "maxBranches": 10,
+   "in": 3,
+   "out": 4
+  },
+  "src/account/AdminPage.tsx": {
+   "lines": 354,
+   "maxBranches": 14,
+   "in": 1,
+   "out": 7
+  },
+  "src/account/AdminSheet.tsx": {
+   "lines": 372,
+   "maxBranches": 18,
+   "in": 1,
+   "out": 6
+  },
+  "src/account/DirPicker.tsx": {
+   "lines": 68,
+   "maxBranches": 7,
+   "in": 1,
+   "out": 2
+  },
+  "src/account/FrostSurvey.tsx": {
+   "lines": 181,
+   "maxBranches": 14,
+   "in": 1,
+   "out": 5
+  },
+  "src/account/MaintenanceSheet.tsx": {
+   "lines": 419,
+   "maxBranches": 82,
+   "in": 1,
+   "out": 6
+  },
+  "src/account/MyPhotos.tsx": {
+   "lines": 112,
+   "maxBranches": 9,
+   "in": 2,
+   "out": 2
+  },
+  "src/account/NotifySection.tsx": {
+   "lines": 276,
+   "maxBranches": 20,
+   "in": 1,
+   "out": 6
+  },
+  "src/account/ReauthForm.tsx": {
+   "lines": 35,
+   "maxBranches": 3,
+   "in": 2,
+   "out": 1
+  },
+  "src/account/ResearchSheet.tsx": {
+   "lines": 199,
+   "maxBranches": 26,
+   "in": 1,
+   "out": 5
+  },
+  "src/account/SkyCamera.tsx": {
+   "lines": 264,
+   "maxBranches": 42,
+   "in": 1,
+   "out": 4
+  },
+  "src/account/SkyPhotoSection.tsx": {
+   "lines": 338,
+   "maxBranches": 73,
+   "in": 1,
+   "out": 12
+  },
+  "src/account/WeatherSurvey.tsx": {
+   "lines": 133,
+   "maxBranches": 17,
+   "in": 1,
+   "out": 4
+  },
+  "src/account/account.ts": {
+   "lines": 119,
+   "maxBranches": 7,
+   "in": 20,
+   "out": 0
+  },
+  "src/account/exif.ts": {
+   "lines": 128,
+   "maxBranches": 33,
+   "in": 4,
+   "out": 0
+  },
+  "src/account/maintenanceText.ts": {
+   "lines": 120,
+   "maxBranches": 46,
+   "in": 1,
+   "out": 0
+  },
+  "src/account/photos.ts": {
+   "lines": 88,
+   "maxBranches": 8,
+   "in": 2,
+   "out": 3
+  },
+  "src/account/push.ts": {
+   "lines": 73,
+   "maxBranches": 8,
+   "in": 2,
+   "out": 1
+  },
+  "src/account/typeCasesText.ts": {
+   "lines": 83,
+   "maxBranches": 12,
+   "in": 1,
+   "out": 0
+  },
+  "src/airBreakdown.ts": {
+   "lines": 152,
+   "maxBranches": 10,
+   "in": 1,
+   "out": 0
+  },
+  "src/airSummary.ts": {
+   "lines": 141,
+   "maxBranches": 15,
+   "in": 4,
+   "out": 2
+  },
+  "src/airVerdict.ts": {
+   "lines": 104,
+   "maxBranches": 23,
+   "in": 2,
+   "out": 1
+  },
+  "src/beta/AfterAnswer.tsx": {
+   "lines": 96,
+   "maxBranches": 12,
+   "in": 3,
+   "out": 4
+  },
+  "src/beta/BasisSheet.tsx": {
+   "lines": 1092,
+   "maxBranches": 30,
+   "in": 1,
+   "out": 21
+  },
+  "src/beta/PreferenceDay.tsx": {
+   "lines": 83,
+   "maxBranches": 8,
+   "in": 1,
+   "out": 7
+  },
+  "src/beta/ReportSheet.tsx": {
+   "lines": 406,
+   "maxBranches": 28,
+   "in": 2,
+   "out": 22
+  },
+  "src/beta/adaptation.ts": {
+   "lines": 117,
+   "maxBranches": 5,
+   "in": 6,
+   "out": 2
+  },
+  "src/beta/comfort.ts": {
+   "lines": 6,
+   "maxBranches": 0,
+   "in": 12,
+   "out": 1
+  },
+  "src/beta/engine/checks.ts": {
+   "lines": 247,
+   "maxBranches": 26,
+   "in": 2,
+   "out": 6
+  },
+  "src/beta/engine/compareAll.ts": {
+   "lines": 222,
+   "maxBranches": 16,
+   "in": 1,
+   "out": 6
+  },
+  "src/beta/engine/diagnostics.ts": {
+   "lines": 174,
+   "maxBranches": 8,
+   "in": 2,
+   "out": 0
+  },
+  "src/beta/engine/drivers.ts": {
+   "lines": 181,
+   "maxBranches": 20,
+   "in": 3,
+   "out": 0
+  },
+  "src/beta/engine/ensemble.ts": {
+   "lines": 81,
+   "maxBranches": 5,
+   "in": 3,
+   "out": 3
+  },
+  "src/beta/engine/estimation.ts": {
+   "lines": 210,
+   "maxBranches": 14,
+   "in": 3,
+   "out": 1
+  },
+  "src/beta/engine/evaluation.ts": {
+   "lines": 183,
+   "maxBranches": 20,
+   "in": 4,
+   "out": 2
+  },
+  "src/beta/engine/index.ts": {
+   "lines": 45,
+   "maxBranches": 0,
+   "in": 1,
+   "out": 8
+  },
+  "src/beta/engine/learning.ts": {
+   "lines": 134,
+   "maxBranches": 10,
+   "in": 2,
+   "out": 6
+  },
+  "src/beta/engine/model.ts": {
+   "lines": 117,
+   "maxBranches": 3,
+   "in": 9,
+   "out": 1
+  },
+  "src/beta/engine/observations.ts": {
+   "lines": 239,
+   "maxBranches": 14,
+   "in": 8,
+   "out": 4
+  },
+  "src/beta/engine/prediction.ts": {
+   "lines": 206,
+   "maxBranches": 5,
+   "in": 2,
+   "out": 3
+  },
+  "src/beta/engine/util.ts": {
+   "lines": 5,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 0
+  },
+  "src/beta/engine/why.ts": {
+   "lines": 59,
+   "maxBranches": 7,
+   "in": 1,
+   "out": 3
+  },
+  "src/beta/fitWorker.ts": {
+   "lines": 9,
+   "maxBranches": 0,
+   "in": 0,
+   "out": 1
+  },
+  "src/beta/preference.ts": {
+   "lines": 36,
+   "maxBranches": 2,
+   "in": 1,
+   "out": 0
+  },
+  "src/beta/preferenceModel.ts": {
+   "lines": 168,
+   "maxBranches": 8,
+   "in": 2,
+   "out": 3
+  },
+  "src/beta/quality.ts": {
+   "lines": 69,
+   "maxBranches": 21,
+   "in": 4,
+   "out": 0
+  },
+  "src/beta/reports.ts": {
+   "lines": 716,
+   "maxBranches": 36,
+   "in": 18,
+   "out": 9
+  },
+  "src/beta/settings.ts": {
+   "lines": 94,
+   "maxBranches": 7,
+   "in": 10,
+   "out": 3
+  },
+  "src/beta/sync.ts": {
+   "lines": 125,
+   "maxBranches": 15,
+   "in": 2,
+   "out": 0
+  },
+  "src/beta/useBaseline.ts": {
+   "lines": 86,
+   "maxBranches": 17,
+   "in": 6,
+   "out": 5
+  },
+  "src/beta/useDayComfort.ts": {
+   "lines": 54,
+   "maxBranches": 11,
+   "in": 2,
+   "out": 6
+  },
+  "src/beta/useReports.ts": {
+   "lines": 117,
+   "maxBranches": 2,
+   "in": 11,
+   "out": 3
+  },
+  "src/beta/useSync.ts": {
+   "lines": 165,
+   "maxBranches": 6,
+   "in": 2,
+   "out": 4
+  },
+  "src/chartMetrics.ts": {
+   "lines": 296,
+   "maxBranches": 5,
+   "in": 10,
+   "out": 3
+  },
+  "src/clientErrors.ts": {
+   "lines": 31,
+   "maxBranches": 5,
+   "in": 2,
+   "out": 0
+  },
+  "src/compare.ts": {
+   "lines": 152,
+   "maxBranches": 9,
+   "in": 8,
+   "out": 1
+  },
+  "src/core/compare/history.ts": {
+   "lines": 122,
+   "maxBranches": 15,
+   "in": 1,
+   "out": 10
+  },
+  "src/core/constants.ts": {
+   "lines": 8,
+   "maxBranches": 0,
+   "in": 1,
+   "out": 0
+  },
+  "src/core/estimate/ema.ts": {
+   "lines": 23,
+   "maxBranches": 2,
+   "in": 2,
+   "out": 0
+  },
+  "src/core/estimate/engine.ts": {
+   "lines": 184,
+   "maxBranches": 43,
+   "in": 29,
+   "out": 0
+  },
+  "src/core/estimate/feel-rate/formula.ts": {
+   "lines": 20,
+   "maxBranches": 1,
+   "in": 4,
+   "out": 1
+  },
+  "src/core/estimate/feel-rate/params.ts": {
+   "lines": 13,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 2
+  },
+  "src/core/estimate/feel-shade/formula.ts": {
+   "lines": 23,
+   "maxBranches": 0,
+   "in": 4,
+   "out": 2
+  },
+  "src/core/estimate/feel-shade/params.ts": {
+   "lines": 22,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 2
+  },
+  "src/core/estimate/feel-sun/formula.ts": {
+   "lines": 18,
+   "maxBranches": 0,
+   "in": 4,
+   "out": 1
+  },
+  "src/core/estimate/feel-sun/params.ts": {
+   "lines": 20,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 2
+  },
+  "src/core/estimate/history-ema/formula.ts": {
+   "lines": 25,
+   "maxBranches": 0,
+   "in": 5,
+   "out": 2
+  },
+  "src/core/estimate/history-ema/params.ts": {
+   "lines": 16,
+   "maxBranches": 0,
+   "in": 3,
+   "out": 2
+  },
+  "src/core/estimate/history-mean/formula.ts": {
+   "lines": 28,
+   "maxBranches": 1,
+   "in": 5,
+   "out": 1
+  },
+  "src/core/estimate/history-mean/params.ts": {
+   "lines": 14,
+   "maxBranches": 0,
+   "in": 3,
+   "out": 2
+  },
+  "src/core/estimate/history-short/formula.ts": {
+   "lines": 22,
+   "maxBranches": 0,
+   "in": 4,
+   "out": 2
+  },
+  "src/core/estimate/history-short/params.ts": {
+   "lines": 18,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 2
+  },
+  "src/core/estimate/sun/constants.ts": {
+   "lines": 95,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 0
+  },
+  "src/core/estimate/sun/formula.ts": {
+   "lines": 80,
+   "maxBranches": 6,
+   "in": 4,
+   "out": 3
+  },
+  "src/core/estimate/sun/params.ts": {
+   "lines": 27,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 2
+  },
+  "src/core/estimate/sun/position.ts": {
+   "lines": 84,
+   "maxBranches": 1,
+   "in": 1,
+   "out": 1
+  },
+  "src/core/estimate/wind-person/formula.ts": {
+   "lines": 17,
+   "maxBranches": 0,
+   "in": 4,
+   "out": 1
+  },
+  "src/core/estimate/wind-person/params.ts": {
+   "lines": 29,
+   "maxBranches": 0,
+   "in": 3,
+   "out": 2
+  },
+  "src/core/estimate/wind-ten/formula.ts": {
+   "lines": 18,
+   "maxBranches": 0,
+   "in": 4,
+   "out": 1
+  },
+  "src/core/estimate/wind-ten/params.ts": {
+   "lines": 16,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 2
+  },
+  "src/core/evaluate/constants.ts": {
+   "lines": 28,
+   "maxBranches": 0,
+   "in": 5,
+   "out": 0
+  },
+  "src/core/evaluate/prequential.ts": {
+   "lines": 152,
+   "maxBranches": 5,
+   "in": 1,
+   "out": 1
+  },
+  "src/core/evaluate/verdict.ts": {
+   "lines": 29,
+   "maxBranches": 4,
+   "in": 1,
+   "out": 0
+  },
+  "src/core/hypotheses.ts": {
+   "lines": 42,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 1
+  },
+  "src/core/index.ts": {
+   "lines": 48,
+   "maxBranches": 0,
+   "in": 4,
+   "out": 38
+  },
+  "src/core/judge/level7/formula.ts": {
+   "lines": 17,
+   "maxBranches": 0,
+   "in": 5,
+   "out": 1
+  },
+  "src/core/judge/level7/params.ts": {
+   "lines": 14,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 2
+  },
+  "src/core/judge/season-shift/formula.ts": {
+   "lines": 20,
+   "maxBranches": 0,
+   "in": 5,
+   "out": 1
+  },
+  "src/core/judge/season-shift/params.ts": {
+   "lines": 19,
+   "maxBranches": 0,
+   "in": 3,
+   "out": 2
+  },
+  "src/core/learned/climatology.ts": {
+   "lines": 19,
+   "maxBranches": 1,
+   "in": 1,
+   "out": 1
+  },
+  "src/core/learned/constants.ts": {
+   "lines": 14,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 0
+  },
+  "src/core/learned/index.ts": {
+   "lines": 7,
+   "maxBranches": 0,
+   "in": 1,
+   "out": 3
+  },
+  "src/core/learned/optimize.ts": {
+   "lines": 32,
+   "maxBranches": 8,
+   "in": 1,
+   "out": 1
+  },
+  "src/core/learned/ordinal.ts": {
+   "lines": 72,
+   "maxBranches": 7,
+   "in": 1,
+   "out": 4
+  },
+  "src/core/learned/params.ts": {
+   "lines": 29,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 0
+  },
+  "src/core/map.ts": {
+   "lines": 114,
+   "maxBranches": 5,
+   "in": 1,
+   "out": 13
+  },
+  "src/core/material/constants.ts": {
+   "lines": 18,
+   "maxBranches": 0,
+   "in": 3,
+   "out": 0
+  },
+  "src/core/material/fields.ts": {
+   "lines": 40,
+   "maxBranches": 0,
+   "in": 3,
+   "out": 0
+  },
+  "src/core/material/inputs.ts": {
+   "lines": 47,
+   "maxBranches": 7,
+   "in": 5,
+   "out": 1
+  },
+  "src/core/material/material.ts": {
+   "lines": 119,
+   "maxBranches": 6,
+   "in": 1,
+   "out": 2
+  },
+  "src/core/plain/caseInputs.ts": {
+   "lines": 52,
+   "maxBranches": 2,
+   "in": 1,
+   "out": 7
+  },
+  "src/core/plain/feelShade.ts": {
+   "lines": 21,
+   "maxBranches": 1,
+   "in": 4,
+   "out": 5
+  },
+  "src/core/plain/feelSun.ts": {
+   "lines": 56,
+   "maxBranches": 3,
+   "in": 2,
+   "out": 10
+  },
+  "src/core/plain/history.ts": {
+   "lines": 21,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 6
+  },
+  "src/core/plain/predictor.ts": {
+   "lines": 24,
+   "maxBranches": 2,
+   "in": 1,
+   "out": 1
+  },
+  "src/core/plain/shortHistory.ts": {
+   "lines": 43,
+   "maxBranches": 3,
+   "in": 2,
+   "out": 8
+  },
+  "src/data/air.ts": {
+   "lines": 262,
+   "maxBranches": 9,
+   "in": 5,
+   "out": 2
+  },
+  "src/data/authority.ts": {
+   "lines": 212,
+   "maxBranches": 27,
+   "in": 2,
+   "out": 1
+  },
+  "src/data/dayComment.ts": {
+   "lines": 10,
+   "maxBranches": 3,
+   "in": 2,
+   "out": 0
+  },
+  "src/data/db.ts": {
+   "lines": 175,
+   "maxBranches": 3,
+   "in": 2,
+   "out": 1
+  },
+  "src/data/fetchJson.ts": {
+   "lines": 28,
+   "maxBranches": 6,
+   "in": 2,
+   "out": 0
+  },
+  "src/data/forecastPick.ts": {
+   "lines": 34,
+   "maxBranches": 4,
+   "in": 3,
+   "out": 0
+  },
+  "src/data/historyCache.ts": {
+   "lines": 54,
+   "maxBranches": 3,
+   "in": 4,
+   "out": 3
+  },
+  "src/data/index.ts": {
+   "lines": 88,
+   "maxBranches": 5,
+   "in": 1,
+   "out": 4
+  },
+  "src/data/insightInput.ts": {
+   "lines": 43,
+   "maxBranches": 2,
+   "in": 4,
+   "out": 5
+  },
+  "src/data/monthForecast.ts": {
+   "lines": 16,
+   "maxBranches": 2,
+   "in": 1,
+   "out": 0
+  },
+  "src/data/normals.ts": {
+   "lines": 22,
+   "maxBranches": 3,
+   "in": 1,
+   "out": 0
+  },
+  "src/data/observed.ts": {
+   "lines": 56,
+   "maxBranches": 18,
+   "in": 1,
+   "out": 0
+  },
+  "src/data/official.ts": {
+   "lines": 87,
+   "maxBranches": 13,
+   "in": 1,
+   "out": 1
+  },
+  "src/data/plan.ts": {
+   "lines": 75,
+   "maxBranches": 3,
+   "in": 17,
+   "out": 1
+  },
+  "src/data/queryClient.ts": {
+   "lines": 17,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 0
+  },
+  "src/data/queue.ts": {
+   "lines": 105,
+   "maxBranches": 4,
+   "in": 1,
+   "out": 0
+  },
+  "src/data/rainAsOf.ts": {
+   "lines": 21,
+   "maxBranches": 1,
+   "in": 1,
+   "out": 0
+  },
+  "src/data/store.ts": {
+   "lines": 1018,
+   "maxBranches": null,
+   "in": 3,
+   "out": 9
+  },
+  "src/data/summaryAi.ts": {
+   "lines": 105,
+   "maxBranches": 13,
+   "in": 1,
+   "out": 2
+  },
+  "src/data/sun.ts": {
+   "lines": 102,
+   "maxBranches": 8,
+   "in": 8,
+   "out": 4
+  },
+  "src/data/typhoon.ts": {
+   "lines": 54,
+   "maxBranches": 3,
+   "in": 4,
+   "out": 2
+  },
+  "src/data/typhoonDays.ts": {
+   "lines": 77,
+   "maxBranches": 12,
+   "in": 5,
+   "out": 6
+  },
+  "src/data/typhoonNow.ts": {
+   "lines": 45,
+   "maxBranches": 5,
+   "in": 1,
+   "out": 1
+  },
+  "src/dayDetail.ts": {
+   "lines": 149,
+   "maxBranches": 12,
+   "in": 4,
+   "out": 3
+  },
+  "src/daySummaryLines.ts": {
+   "lines": 255,
+   "maxBranches": 28,
+   "in": 2,
+   "out": 4
+  },
+  "src/design/brand.ts": {
+   "lines": 71,
+   "maxBranches": 2,
+   "in": 2,
+   "out": 0
+  },
+  "src/design/contrast.ts": {
+   "lines": 38,
+   "maxBranches": 1,
+   "in": 0,
+   "out": 0
+  },
+  "src/design/eventAssets.ts": {
+   "lines": 119,
+   "maxBranches": 5,
+   "in": 4,
+   "out": 0
+  },
+  "src/design/eventLogo.ts": {
+   "lines": 139,
+   "maxBranches": 11,
+   "in": 3,
+   "out": 1
+  },
+  "src/design/format.ts": {
+   "lines": 149,
+   "maxBranches": 8,
+   "in": 26,
+   "out": 0
+  },
+  "src/design/story/BeaverWorld.tsx": {
+   "lines": 1244,
+   "maxBranches": 14,
+   "in": 1,
+   "out": 2
+  },
+  "src/design/story/Book.tsx": {
+   "lines": 298,
+   "maxBranches": 1,
+   "in": 2,
+   "out": 3
+  },
+  "src/design/story/ColdWorld.tsx": {
+   "lines": 1153,
+   "maxBranches": 6,
+   "in": 1,
+   "out": 3
+  },
+  "src/design/story/beaverDirection.ts": {
+   "lines": 52,
+   "maxBranches": 10,
+   "in": 1,
+   "out": 1
+  },
+  "src/design/story/coldDirection.ts": {
+   "lines": 59,
+   "maxBranches": 17,
+   "in": 2,
+   "out": 1
+  },
+  "src/design/story/direction.ts": {
+   "lines": 178,
+   "maxBranches": 12,
+   "in": 3,
+   "out": 0
+  },
+  "src/design/story/emblems.tsx": {
+   "lines": 557,
+   "maxBranches": 1,
+   "in": 1,
+   "out": 1
+  },
+  "src/design/story/palette.ts": {
+   "lines": 76,
+   "maxBranches": 0,
+   "in": 3,
+   "out": 0
+  },
+  "src/design/story/parts.tsx": {
+   "lines": 182,
+   "maxBranches": 2,
+   "in": 2,
+   "out": 0
+  },
+  "src/design/story/scenes.ts": {
+   "lines": 164,
+   "maxBranches": 0,
+   "in": 1,
+   "out": 6
+  },
+  "src/design/story/storyAssets.ts": {
+   "lines": 168,
+   "maxBranches": 0,
+   "in": 5,
+   "out": 0
+  },
+  "src/design/story/textures.ts": {
+   "lines": 30,
+   "maxBranches": 0,
+   "in": 1,
+   "out": 0
+  },
+  "src/design/theme.ts": {
+   "lines": 44,
+   "maxBranches": 3,
+   "in": 2,
+   "out": 1
+  },
+  "src/design/tokens.ts": {
+   "lines": 888,
+   "maxBranches": 6,
+   "in": 34,
+   "out": 0
+  },
+  "src/feelSeason.ts": {
+   "lines": 36,
+   "maxBranches": 3,
+   "in": 10,
+   "out": 2
+  },
+  "src/feelSettings.ts": {
+   "lines": 88,
+   "maxBranches": 20,
+   "in": 2,
+   "out": 1
+  },
+  "src/flows/screenFlows.ts": {
+   "lines": 134,
+   "maxBranches": 10,
+   "in": 3,
+   "out": 2
+  },
+  "src/hourAverage.ts": {
+   "lines": 82,
+   "maxBranches": 14,
+   "in": 1,
+   "out": 6
+  },
+  "src/light.ts": {
+   "lines": 15,
+   "maxBranches": 2,
+   "in": 2,
+   "out": 2
+  },
+  "src/main.tsx": {
+   "lines": 65,
+   "maxBranches": 3,
+   "in": 0,
+   "out": 7
+  },
+  "src/metrics.ts": {
+   "lines": 16,
+   "maxBranches": 6,
+   "in": 6,
+   "out": 2
+  },
+  "src/pwa.ts": {
+   "lines": 60,
+   "maxBranches": 4,
+   "in": 1,
+   "out": 0
+  },
+  "src/research/analysis.ts": {
+   "lines": 364,
+   "maxBranches": 39,
+   "in": 2,
+   "out": 4
+  },
+  "src/sourceTag.ts": {
+   "lines": 164,
+   "maxBranches": 16,
+   "in": 8,
+   "out": 0
+  },
+  "src/startupTiming.ts": {
+   "lines": 142,
+   "maxBranches": 12,
+   "in": 5,
+   "out": 1
+  },
+  "src/state.ts": {
+   "lines": 176,
+   "maxBranches": 23,
+   "in": 1,
+   "out": 4
+  },
+  "src/todaySplit.ts": {
+   "lines": 90,
+   "maxBranches": 13,
+   "in": 1,
+   "out": 0
+  },
+  "src/ui/AirBreakdownSheet.tsx": {
+   "lines": 222,
+   "maxBranches": 36,
+   "in": 1,
+   "out": 5
+  },
+  "src/ui/AirCompare.tsx": {
+   "lines": 299,
+   "maxBranches": 18,
+   "in": 2,
+   "out": 6
+  },
+  "src/ui/AirQualityCard.tsx": {
+   "lines": 341,
+   "maxBranches": 69,
+   "in": 1,
+   "out": 6
+  },
+  "src/ui/BandMap.tsx": {
+   "lines": 461,
+   "maxBranches": 25,
+   "in": 1,
+   "out": 14
+  },
+  "src/ui/BandTrend.tsx": {
+   "lines": 229,
+   "maxBranches": 24,
+   "in": 1,
+   "out": 10
+  },
+  "src/ui/Brand.tsx": {
+   "lines": 128,
+   "maxBranches": 14,
+   "in": 2,
+   "out": 8
+  },
+  "src/ui/CalendarModal.tsx": {
+   "lines": 356,
+   "maxBranches": 94,
+   "in": 1,
+   "out": 13
+  },
+  "src/ui/Chart.tsx": {
+   "lines": 855,
+   "maxBranches": 121,
+   "in": 1,
+   "out": 12
+  },
+  "src/ui/CompareBoard.tsx": {
+   "lines": 588,
+   "maxBranches": 62,
+   "in": 3,
+   "out": 22
+  },
+  "src/ui/CompareSummary.tsx": {
+   "lines": 613,
+   "maxBranches": 38,
+   "in": 1,
+   "out": 20
+  },
+  "src/ui/CompassTrim.tsx": {
+   "lines": 126,
+   "maxBranches": 12,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/ConditionSheet.tsx": {
+   "lines": 507,
+   "maxBranches": 72,
+   "in": 1,
+   "out": 10
+  },
+  "src/ui/DateNav.tsx": {
+   "lines": 148,
+   "maxBranches": 18,
+   "in": 1,
+   "out": 4
+  },
+  "src/ui/DayDetail.tsx": {
+   "lines": 678,
+   "maxBranches": 90,
+   "in": 1,
+   "out": 44
+  },
+  "src/ui/DayGlance.tsx": {
+   "lines": 784,
+   "maxBranches": 39,
+   "in": 2,
+   "out": 21
+  },
+  "src/ui/DaySummaryCard.tsx": {
+   "lines": 228,
+   "maxBranches": 41,
+   "in": 1,
+   "out": 21
+  },
+  "src/ui/ErrorBoundary.tsx": {
+   "lines": 35,
+   "maxBranches": 3,
+   "in": 1,
+   "out": 2
+  },
+  "src/ui/EventInfo.tsx": {
+   "lines": 253,
+   "maxBranches": 51,
+   "in": 2,
+   "out": 11
+  },
+  "src/ui/EventPath.tsx": {
+   "lines": 181,
+   "maxBranches": 30,
+   "in": 1,
+   "out": 6
+  },
+  "src/ui/EventPreviewSheet.tsx": {
+   "lines": 123,
+   "maxBranches": 12,
+   "in": 1,
+   "out": 10
+  },
+  "src/ui/EventSheet.tsx": {
+   "lines": 203,
+   "maxBranches": 38,
+   "in": 2,
+   "out": 15
+  },
+  "src/ui/FailureSheet.tsx": {
+   "lines": 104,
+   "maxBranches": 4,
+   "in": 1,
+   "out": 2
+  },
+  "src/ui/FeelBar.tsx": {
+   "lines": 137,
+   "maxBranches": 21,
+   "in": 25,
+   "out": 3
+  },
+  "src/ui/FeelSheet.tsx": {
+   "lines": 34,
+   "maxBranches": 2,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/FullMoonSheet.tsx": {
+   "lines": 118,
+   "maxBranches": 15,
+   "in": 3,
+   "out": 6
+  },
+  "src/ui/GraphSheet.tsx": {
+   "lines": 270,
+   "maxBranches": 13,
+   "in": 1,
+   "out": 2
+  },
+  "src/ui/HistoryCompareBoard.tsx": {
+   "lines": 273,
+   "maxBranches": null,
+   "in": 1,
+   "out": 7
+  },
+  "src/ui/HourCompare.tsx": {
+   "lines": 1308,
+   "maxBranches": 108,
+   "in": 3,
+   "out": 27
+  },
+  "src/ui/HourFace.tsx": {
+   "lines": 76,
+   "maxBranches": 15,
+   "in": 2,
+   "out": 9
+  },
+  "src/ui/InsightList.tsx": {
+   "lines": 100,
+   "maxBranches": 24,
+   "in": 3,
+   "out": 2
+  },
+  "src/ui/ItemBar.tsx": {
+   "lines": 131,
+   "maxBranches": 15,
+   "in": 3,
+   "out": 2
+  },
+  "src/ui/LearnedCompareBoard.tsx": {
+   "lines": 212,
+   "maxBranches": 32,
+   "in": 1,
+   "out": 11
+  },
+  "src/ui/LightTrend.tsx": {
+   "lines": 560,
+   "maxBranches": 54,
+   "in": 1,
+   "out": 10
+  },
+  "src/ui/MiniDayChart.tsx": {
+   "lines": 151,
+   "maxBranches": 19,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/ModalSheet.tsx": {
+   "lines": 287,
+   "maxBranches": 24,
+   "in": 32,
+   "out": 4
+  },
+  "src/ui/MonthOutlook.tsx": {
+   "lines": 80,
+   "maxBranches": 8,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/MonthReview.tsx": {
+   "lines": 1379,
+   "maxBranches": 83,
+   "in": 2,
+   "out": 24
+  },
+  "src/ui/MoonSheet.tsx": {
+   "lines": 689,
+   "maxBranches": 41,
+   "in": 2,
+   "out": 17
+  },
+  "src/ui/MoonStory.tsx": {
+   "lines": 2217,
+   "maxBranches": 232,
+   "in": 1,
+   "out": 22
+  },
+  "src/ui/NoValue.tsx": {
+   "lines": 57,
+   "maxBranches": 3,
+   "in": 2,
+   "out": 2
+  },
+  "src/ui/NormalWhy.tsx": {
+   "lines": 86,
+   "maxBranches": 9,
+   "in": 1,
+   "out": 2
+  },
+  "src/ui/PartsOutlook.tsx": {
+   "lines": 138,
+   "maxBranches": 27,
+   "in": 1,
+   "out": 12
+  },
+  "src/ui/PartsWeather.tsx": {
+   "lines": 60,
+   "maxBranches": 6,
+   "in": 2,
+   "out": 4
+  },
+  "src/ui/RainAsOfCard.tsx": {
+   "lines": 152,
+   "maxBranches": 38,
+   "in": 1,
+   "out": 5
+  },
+  "src/ui/ReviewTrial.tsx": {
+   "lines": 96,
+   "maxBranches": 16,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/Settings.tsx": {
+   "lines": 552,
+   "maxBranches": 35,
+   "in": 2,
+   "out": 21
+  },
+  "src/ui/ShortHistoryBoard.tsx": {
+   "lines": 253,
+   "maxBranches": null,
+   "in": 1,
+   "out": 10
+  },
+  "src/ui/SkyCanvas.tsx": {
+   "lines": 43,
+   "maxBranches": 5,
+   "in": 1,
+   "out": 2
+  },
+  "src/ui/SourceCredit.tsx": {
+   "lines": 28,
+   "maxBranches": 0,
+   "in": 3,
+   "out": 1
+  },
+  "src/ui/StatsFace.tsx": {
+   "lines": 40,
+   "maxBranches": 2,
+   "in": 1,
+   "out": 4
+  },
+  "src/ui/StatusBar.tsx": {
+   "lines": 82,
+   "maxBranches": 5,
+   "in": 1,
+   "out": 2
+  },
+  "src/ui/Strip.tsx": {
+   "lines": 278,
+   "maxBranches": 48,
+   "in": 1,
+   "out": 1
+  },
+  "src/ui/SummaryCompare.tsx": {
+   "lines": 99,
+   "maxBranches": 23,
+   "in": 0,
+   "out": 4
+  },
+  "src/ui/SunSheet.tsx": {
+   "lines": 1098,
+   "maxBranches": 122,
+   "in": 1,
+   "out": 25
+  },
+  "src/ui/SunTestBoard.tsx": {
+   "lines": 175,
+   "maxBranches": 14,
+   "in": 1,
+   "out": 7
+  },
+  "src/ui/TempStanding.tsx": {
+   "lines": 419,
+   "maxBranches": 131,
+   "in": 1,
+   "out": 12
+  },
+  "src/ui/TimeBar.tsx": {
+   "lines": 56,
+   "maxBranches": 6,
+   "in": 2,
+   "out": 1
+  },
+  "src/ui/TodaySplit.tsx": {
+   "lines": 99,
+   "maxBranches": 14,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/TyphoonCard.tsx": {
+   "lines": 95,
+   "maxBranches": 22,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/TyphoonSheet.tsx": {
+   "lines": 679,
+   "maxBranches": 83,
+   "in": 2,
+   "out": 6
+  },
+  "src/ui/TyphoonTag.tsx": {
+   "lines": 31,
+   "maxBranches": 5,
+   "in": 5,
+   "out": 1
+  },
+  "src/ui/VisibilityBars.tsx": {
+   "lines": 71,
+   "maxBranches": 7,
+   "in": 1,
+   "out": 2
+  },
+  "src/ui/WeatherIcon.tsx": {
+   "lines": 110,
+   "maxBranches": 15,
+   "in": 14,
+   "out": 3
+  },
+  "src/ui/WindRose.tsx": {
+   "lines": 52,
+   "maxBranches": 14,
+   "in": 1,
+   "out": 2
+  },
+  "src/ui/WxChart.tsx": {
+   "lines": 280,
+   "maxBranches": 28,
+   "in": 1,
+   "out": 4
+  },
+  "src/ui/YearReview.tsx": {
+   "lines": 292,
+   "maxBranches": 26,
+   "in": 1,
+   "out": 13
+  },
+  "src/ui/dayFeelWord.ts": {
+   "lines": 14,
+   "maxBranches": 3,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/daySummaryPress.ts": {
+   "lines": 38,
+   "maxBranches": 4,
+   "in": 6,
+   "out": 1
+  },
+  "src/ui/eventBits.ts": {
+   "lines": 39,
+   "maxBranches": 4,
+   "in": 3,
+   "out": 0
+  },
+  "src/ui/eventPreview.ts": {
+   "lines": 22,
+   "maxBranches": 1,
+   "in": 2,
+   "out": 0
+  },
+  "src/ui/forecastHistory/ChangeList.tsx": {
+   "lines": 35,
+   "maxBranches": 4,
+   "in": 1,
+   "out": 1
+  },
+  "src/ui/forecastHistory/DayRows.tsx": {
+   "lines": 226,
+   "maxBranches": 31,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/forecastHistory/ForecastHistory.tsx": {
+   "lines": 194,
+   "maxBranches": null,
+   "in": 1,
+   "out": 19
+  },
+  "src/ui/forecastHistory/IssueWeek.tsx": {
+   "lines": 181,
+   "maxBranches": 22,
+   "in": 1,
+   "out": 5
+  },
+  "src/ui/forecastHistory/PointPicker.tsx": {
+   "lines": 54,
+   "maxBranches": 9,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/forecastHistory/RainWindHistory.tsx": {
+   "lines": 91,
+   "maxBranches": 10,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/forecastHistory/Sources.tsx": {
+   "lines": 104,
+   "maxBranches": 7,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/forecastHistory/SplitHeader.tsx": {
+   "lines": 360,
+   "maxBranches": 90,
+   "in": 1,
+   "out": 7
+  },
+  "src/ui/forecastHistory/StepChart.tsx": {
+   "lines": 715,
+   "maxBranches": 68,
+   "in": 1,
+   "out": 4
+  },
+  "src/ui/forecastHistory/actual.ts": {
+   "lines": 62,
+   "maxBranches": 8,
+   "in": 2,
+   "out": 1
+  },
+  "src/ui/forecastHistory/issueDays.ts": {
+   "lines": 26,
+   "maxBranches": 7,
+   "in": 1,
+   "out": 1
+  },
+  "src/ui/forecastHistory/parts.tsx": {
+   "lines": 50,
+   "maxBranches": 7,
+   "in": 4,
+   "out": 2
+  },
+  "src/ui/ghostClick.ts": {
+   "lines": 25,
+   "maxBranches": 1,
+   "in": 2,
+   "out": 0
+  },
+  "src/ui/icons.tsx": {
+   "lines": 163,
+   "maxBranches": 6,
+   "in": 9,
+   "out": 0
+  },
+  "src/ui/jmaTemps.ts": {
+   "lines": 45,
+   "maxBranches": 10,
+   "in": 1,
+   "out": 4
+  },
+  "src/ui/kit.tsx": {
+   "lines": 724,
+   "maxBranches": 27,
+   "in": 69,
+   "out": 3
+  },
+  "src/ui/lazyScreens.tsx": {
+   "lines": 10,
+   "maxBranches": 0,
+   "in": 5,
+   "out": 4
+  },
+  "src/ui/learnedCases.ts": {
+   "lines": 93,
+   "maxBranches": 4,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/moonParts.tsx": {
+   "lines": 175,
+   "maxBranches": 13,
+   "in": 6,
+   "out": 1
+  },
+  "src/ui/rainNow/RainNowBoard.tsx": {
+   "lines": 330,
+   "maxBranches": 34,
+   "in": 2,
+   "out": 7
+  },
+  "src/ui/rainNow/RainNowCard.tsx": {
+   "lines": 106,
+   "maxBranches": 5,
+   "in": 2,
+   "out": 4
+  },
+  "src/ui/rainNow/RainNowGraph.tsx": {
+   "lines": 179,
+   "maxBranches": 30,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/rainNow/RainNowMap.tsx": {
+   "lines": 210,
+   "maxBranches": 37,
+   "in": 1,
+   "out": 3
+  },
+  "src/ui/rainNow/rainNowData.ts": {
+   "lines": 171,
+   "maxBranches": 14,
+   "in": 4,
+   "out": 1
+  },
+  "src/ui/sheetMotion.ts": {
+   "lines": 121,
+   "maxBranches": 7,
+   "in": 4,
+   "out": 1
+  },
+  "src/ui/storyPager.ts": {
+   "lines": 517,
+   "maxBranches": 27,
+   "in": 1,
+   "out": 0
+  },
+  "src/ui/tempStanding.ts": {
+   "lines": 34,
+   "maxBranches": 6,
+   "in": 1,
+   "out": 1
+  },
+  "src/ui/useCamera.ts": {
+   "lines": 48,
+   "maxBranches": 6,
+   "in": 1,
+   "out": 0
+  },
+  "src/ui/useDayDrum.ts": {
+   "lines": 106,
+   "maxBranches": 3,
+   "in": 2,
+   "out": 1
+  },
+  "src/ui/useDrawnWidth.ts": {
+   "lines": 49,
+   "maxBranches": 1,
+   "in": 12,
+   "out": 1
+  },
+  "src/ui/useDrumPan.ts": {
+   "lines": 143,
+   "maxBranches": 6,
+   "in": 3,
+   "out": 1
+  },
+  "src/ui/useHere.ts": {
+   "lines": 91,
+   "maxBranches": 7,
+   "in": 1,
+   "out": 0
+  },
+  "src/ui/useSkyLook.ts": {
+   "lines": 178,
+   "maxBranches": 34,
+   "in": 2,
+   "out": 1
+  },
+  "src/ui/useSummaryLines.ts": {
+   "lines": 55,
+   "maxBranches": 24,
+   "in": 1,
+   "out": 9
+  },
+  "src/ui/useSwipeDays.ts": {
+   "lines": 130,
+   "maxBranches": 8,
+   "in": 2,
+   "out": 2
+  },
+  "src/ui/wxMissing.ts": {
+   "lines": 31,
+   "maxBranches": 4,
+   "in": 1,
+   "out": 1
+  },
+  "worker/src/accounts.ts": {
+   "lines": 1089,
+   "maxBranches": 220,
+   "in": 1,
+   "out": 20
+  },
+  "worker/src/airAudit.ts": {
+   "lines": 146,
+   "maxBranches": 8,
+   "in": 2,
+   "out": 3
+  },
+  "worker/src/airForecast.ts": {
+   "lines": 285,
+   "maxBranches": 15,
+   "in": 1,
+   "out": 9
+  },
+  "worker/src/airQuality.ts": {
+   "lines": 162,
+   "maxBranches": 24,
+   "in": 2,
+   "out": 4
+  },
+  "worker/src/amedas.ts": {
+   "lines": 235,
+   "maxBranches": 14,
+   "in": 1,
+   "out": 3
+  },
+  "worker/src/amedasArchive.ts": {
+   "lines": 141,
+   "maxBranches": 9,
+   "in": 1,
+   "out": 4
+  },
+  "worker/src/cache.ts": {
+   "lines": 99,
+   "maxBranches": 4,
+   "in": 1,
+   "out": 0
+  },
+  "worker/src/clientErrors.ts": {
+   "lines": 110,
+   "maxBranches": 16,
+   "in": 2,
+   "out": 1
+  },
+  "worker/src/completeness.ts": {
+   "lines": 299,
+   "maxBranches": 10,
+   "in": 5,
+   "out": 4
+  },
+  "worker/src/config.ts": {
+   "lines": 12,
+   "maxBranches": 0,
+   "in": 2,
+   "out": 1
+  },
+  "worker/src/dailyDigest.ts": {
+   "lines": 228,
+   "maxBranches": 44,
+   "in": 1,
+   "out": 6
+  },
+  "worker/src/errors.ts": {
+   "lines": 4,
+   "maxBranches": 0,
+   "in": 4,
+   "out": 0
+  },
+  "worker/src/forecastArchive.ts": {
+   "lines": 182,
+   "maxBranches": 17,
+   "in": 5,
+   "out": 4
+  },
+  "worker/src/forecastHistory.ts": {
+   "lines": 172,
+   "maxBranches": 6,
+   "in": 1,
+   "out": 3
+  },
+  "worker/src/forecastImport.ts": {
+   "lines": 343,
+   "maxBranches": 20,
+   "in": 2,
+   "out": 5
+  },
+  "worker/src/forecastParse.ts": {
+   "lines": 212,
+   "maxBranches": 4,
+   "in": 2,
+   "out": 3
+  },
+  "worker/src/forecastTypeWatch.ts": {
+   "lines": 355,
+   "maxBranches": 19,
+   "in": 2,
+   "out": 5
+  },
+  "worker/src/forecastWatch.ts": {
+   "lines": 294,
+   "maxBranches": 10,
+   "in": 2,
+   "out": 5
+  },
+  "worker/src/frostObs.ts": {
+   "lines": 83,
+   "maxBranches": 10,
+   "in": 1,
+   "out": 1
+  },
+  "worker/src/health.ts": {
+   "lines": 525,
+   "maxBranches": 47,
+   "in": 5,
+   "out": 13
+  },
+  "worker/src/healthWatch.ts": {
+   "lines": 201,
+   "maxBranches": 15,
+   "in": 1,
+   "out": 9
+  },
+  "worker/src/index.ts": {
+   "lines": 459,
+   "maxBranches": 105,
+   "in": 0,
+   "out": 42
+  },
+  "worker/src/jma-tables.ts": {
+   "lines": 162,
+   "maxBranches": 34,
+   "in": 2,
+   "out": 1
+  },
+  "worker/src/listed.ts": {
+   "lines": 40,
+   "maxBranches": 2,
+   "in": 2,
+   "out": 1
+  },
+  "worker/src/longRangeArchive.ts": {
+   "lines": 158,
+   "maxBranches": 19,
+   "in": 3,
+   "out": 5
+  },
+  "worker/src/maintenance.ts": {
+   "lines": 188,
+   "maxBranches": 6,
+   "in": 1,
+   "out": 5
+  },
+  "worker/src/migrate.ts": {
+   "lines": 40,
+   "maxBranches": 5,
+   "in": 5,
+   "out": 0
+  },
+  "worker/src/monthForecast.ts": {
+   "lines": 32,
+   "maxBranches": 7,
+   "in": 1,
+   "out": 4
+  },
+  "worker/src/normals.ts": {
+   "lines": 111,
+   "maxBranches": 17,
+   "in": 1,
+   "out": 5
+  },
+  "worker/src/notify.ts": {
+   "lines": 221,
+   "maxBranches": 9,
+   "in": 4,
+   "out": 3
+  },
+  "worker/src/offsite.ts": {
+   "lines": 373,
+   "maxBranches": 10,
+   "in": 4,
+   "out": 2
+  },
+  "worker/src/once.ts": {
+   "lines": 15,
+   "maxBranches": 1,
+   "in": 26,
+   "out": 0
+  },
+  "worker/src/open-meteo.ts": {
+   "lines": 284,
+   "maxBranches": 22,
+   "in": 2,
+   "out": 2
+  },
+  "worker/src/r2Archive.ts": {
+   "lines": 238,
+   "maxBranches": 14,
+   "in": 7,
+   "out": 3
+  },
+  "worker/src/radarArchive.ts": {
+   "lines": 167,
+   "maxBranches": 14,
+   "in": 2,
+   "out": 5
+  },
+  "worker/src/rainNow.ts": {
+   "lines": 99,
+   "maxBranches": 13,
+   "in": 1,
+   "out": 1
+  },
+  "worker/src/refetch.ts": {
+   "lines": 169,
+   "maxBranches": 13,
+   "in": 2,
+   "out": 5
+  },
+  "worker/src/retry.ts": {
+   "lines": 41,
+   "maxBranches": 6,
+   "in": 14,
+   "out": 0
+  },
+  "worker/src/skyHistory.ts": {
+   "lines": 481,
+   "maxBranches": 12,
+   "in": 2,
+   "out": 4
+  },
+  "worker/src/skyPhotos.ts": {
+   "lines": 383,
+   "maxBranches": 44,
+   "in": 1,
+   "out": 3
+  },
+  "worker/src/soramame.ts": {
+   "lines": 349,
+   "maxBranches": 23,
+   "in": 2,
+   "out": 8
+  },
+  "worker/src/summaryText.ts": {
+   "lines": 379,
+   "maxBranches": 20,
+   "in": 3,
+   "out": 4
+  },
+  "worker/src/typhoon.ts": {
+   "lines": 55,
+   "maxBranches": 8,
+   "in": 1,
+   "out": 1
+  },
+  "worker/src/typhoonArchive.ts": {
+   "lines": 227,
+   "maxBranches": 13,
+   "in": 8,
+   "out": 3
+  },
+  "worker/src/typhoonNotify.ts": {
+   "lines": 194,
+   "maxBranches": 12,
+   "in": 2,
+   "out": 3
+  },
+  "worker/src/typhoonRecent.ts": {
+   "lines": 103,
+   "maxBranches": 6,
+   "in": 1,
+   "out": 2
+  },
+  "worker/src/typhoonWatch.ts": {
+   "lines": 352,
+   "maxBranches": 23,
+   "in": 5,
+   "out": 5
+  },
+  "worker/src/usage.ts": {
+   "lines": 162,
+   "maxBranches": 16,
+   "in": 1,
+   "out": 0
+  },
+  "worker/src/warningArchive.ts": {
+   "lines": 139,
+   "maxBranches": 14,
+   "in": 2,
+   "out": 3
+  },
+  "worker/src/warningOutlook.ts": {
+   "lines": 162,
+   "maxBranches": 17,
+   "in": 2,
+   "out": 4
+  },
+  "worker/src/warningRead.ts": {
+   "lines": 82,
+   "maxBranches": 8,
+   "in": 1,
+   "out": 0
+  },
+  "worker/src/weatherObs.ts": {
+   "lines": 141,
+   "maxBranches": 20,
+   "in": 1,
+   "out": 1
+  },
+  "worker/src/webpush.ts": {
+   "lines": 108,
+   "maxBranches": 2,
+   "in": 5,
+   "out": 0
+  },
+  "worker/src/weeklyAudit.ts": {
+   "lines": 335,
+   "maxBranches": 15,
+   "in": 5,
+   "out": 2
+  },
+  "worker/src/wxchartSaved.ts": {
+   "lines": 55,
+   "maxBranches": 3,
+   "in": 1,
+   "out": 0
+  }
+ }
+}
