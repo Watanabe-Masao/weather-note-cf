@@ -68,6 +68,14 @@ describe("外へ出る場所の一覧（R2-05：未登録の取得経路）", ()
     expect(r.added).toEqual(["worker/src/jma-tables.ts#fetchCloud:fetch", "worker/src/jma-tables.ts#fetchCloud:host:api.example-weather.test"]);
   });
 
+  it("⑧ 共通のコード（shared）から、fetch を渡して外へ取りに行く（第5回 R5-02 で見つけた形）も止まる", () => {
+    // 今ある物：見張りが予報の記録の zip を HEAD で確かめる（引数の既定値が fetch）。一覧に理由つきで載っている
+    expect(Object.keys(listed())).toEqual(expect.arrayContaining(["shared/healthJudge.ts#checkImport:alias", "shared/healthJudge.ts#recordZipUrl:host:raw.githubusercontent.com"]));
+    const text = `${readFile("shared/normals.ts")}\nexport const pull = (get: typeof fetch = fetch) => get("https://api.example-weather.test/v1");\nexport const pull2 = () => window["fetch"]("https://x.example.test/");\n`;
+    const r = ratchet(listed(), { ...outCounts(allOutSites()), ...outCounts(outSitesIn("shared/normals.ts", text)) });
+    expect([...r.added].sort()).toEqual(["shared/normals.ts#pull2:fetch", "shared/normals.ts#pull2:host:x.example.test", "shared/normals.ts#pull:alias", "shared/normals.ts#pull:host:api.example-weather.test"].sort());
+  });
+
   it("⑦ わざと今の取得の入口を迂回する（別の関数から同じ提供元へ取りに行く）と止まる", () => {
     const text = `${readFile("worker/src/index.ts")}\nasync function quick(day: string) { return fetch(\`https://www.data.jma.go.jp/obd/stats/etrn/view/hourly_s1.php?day=\${day}\`); }\n`;
     const r = ratchet(listed(), { ...outCounts(allOutSites()), ...outCounts(outSitesIn("worker/src/index.ts", text)) });

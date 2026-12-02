@@ -2,6 +2,10 @@
 // 「基準をどう決めるか（定義）」と「その日々で実際に何になったか（結果）」を分ける。
 //   定義（ReferenceDef）：id と版・出どころ・期間・重み・採用する年の条件・まとめ方・表示の桁・外す日。ここに1つだけ書き、計算はここから読む。
 //   結果（ReferenceResult）：使った定義の名前（id@版）・比べた日・採用した年と重み・外した年とそのわけ・値と幅。
+// 第5回 R5-03：採用の条件も、言葉（rules）だけでなく機械で読める形（selection）で持ち、計算はそこから読む。
+//   汎用の実行の仕組みは作らない：計算は固定の関数（shared/recent.ts）のまま、定義と動きが合うことを試験で確かめる。
+//   validateReference が、期間の年の数と重みの数・最低の年の数・まとめ方の対応を確かめ、合わなければ計算の前に断る。
+// 第5回 R5-04：「予報でない」ではなく「観測実績である」値だけを採る（種別・出どころ・欄ごとの出どころを見る）。
 // 版を上げる基準（docs/engineering-principles.md）：定義の中身（重み・期間・条件・まとめ方・桁）が変われば上げる。
 // 定義が同じで結果が変わる直し（計算の誤りの直し）も上げる。試験（test/wpe/reference.test.ts）が、定義と決まった材料での結果を記録と比べる。
 //
@@ -19,6 +23,8 @@ export interface ReferenceDef {
   weights?: readonly number[];
   /** 採用する年がこれに満たなければ出さない。 */
   minYears?: number;
+  /** 採用の条件（機械で読む形。rolling の基準だけ）。言葉の rules と同じことを書く。 */
+  selection?: ReferenceSelection;
   /** 項目ごとのまとめ方と表示の桁。 */
   items: Readonly<Record<string, { agg: "mean" | "sum" | "day"; digits: number }>>;
   /** 比べる日・採用する年の条件（言葉）。結果の excluded の why はこの言葉のどれか。 */
@@ -29,6 +35,49 @@ export interface ReferenceDef {
   code: string;
 }
 
+/** 採用の条件（第5回 R5-03・R5-04）。 */
+export interface ReferenceSelection {
+  /** 終わった日だけ（今日・先の日は入れない）。 */
+  completedDaysOnly: boolean;
+  /** 2/29 を比べる日から外すか。 */
+  leapDay: "exclude" | "include";
+  /** 観測実績として採る値。 */
+  accept: {
+    /** 行の種別（"actual" だけ。予報・種別の無い行は採らない）。 */
+    types: readonly string[];
+    /** 行の出どころ（観測の出どころだけ。推定・モデル・補間・出どころの分からない物は採らない）。 */
+    providers: readonly string[];
+    /** 出どころの書かれていない実績の行の扱い（互換の決まり）。"actual-compat"：種別が実績なら採る。 */
+    noProvider: "actual-compat" | "exclude";
+    /** 欄ごとの出どころ（row.origin）がある値は、これだけ採る（予報で補った欄を採らない）。 */
+    fieldOrigins: readonly string[];
+  };
+  /** 資料不足（DS-10）の値。 */
+  insufficient: "exclude" | "include";
+  /** 年を採る条件：比べる日が全部そろった年だけ（今はこれだけ）。 */
+  completeness: "all-days";
+  /** 欠けた年の重み：詰め直さず、採用した年の重みの和で割る（今はこれだけ）。 */
+  missingYearWeights: "preserve";
+}
+
+/** 定義どうしの整合（第5回 R5-03）。合わない所の言葉の並び（空ならよい）。計算の前に呼ぶ。 */
+export function referenceProblems(d: ReferenceDef): string[] {
+  const bad: string[] = [];
+  if (d.period.kind === "rolling") {
+    if (d.weights?.length !== d.period.years) bad.push(`${d.id}：重みの数 ${d.weights?.length ?? 0} が期間の年の数 ${d.period.years} と違う`);
+    if (!(d.minYears && d.minYears >= 1 && d.minYears <= d.period.years)) bad.push(`${d.id}：最低の年の数 ${d.minYears} が 1〜${d.period.years} に無い`);
+    if (!d.selection) bad.push(`${d.id}：採用の条件（selection）が無い`);
+    for (const [k, it] of Object.entries(d.items)) if (it.agg !== "mean" && it.agg !== "sum") bad.push(`${d.id}：${k} のまとめ方 ${it.agg} は、年ごとの値に使えない（mean か sum）`);
+    if (d.weights?.some((w) => !(Number.isFinite(w) && w > 0))) bad.push(`${d.id}：重みは正の数`);
+  } else if (d.weights) bad.push(`${d.id}：固定の期間の基準に重みは書かない`);
+  return bad;
+}
+
+export function assertReference(d: ReferenceDef): void {
+  const bad = referenceProblems(d);
+  if (bad.length) throw new Error(`基準の定義が合わない：${bad.join("／")}`);
+}
+
 export const referenceName = (d: Pick<ReferenceDef, "id" | "version">) => `${d.id}@${d.version}`;
 
 /** 外したわけ（採用する年の条件）。 */
@@ -37,24 +86,45 @@ export const EXCLUDE = {
   forecast: "予報の日がある（実績でない）",
   insufficient: "資料不足の日がある（DS-10）",
   noValue: "値が無い日がある",
+  unknownType: "種別の分からない日がある",
+  notObserved: "観測実績でない値の日がある（推定・モデル・補間・出どころの分からない物）",
+  lent: "予報で補った値の日がある",
   tooFew: "採用した年が足りない",
 } as const;
 export type ExcludeWhy = (typeof EXCLUDE)[keyof typeof EXCLUDE];
 
 export const REF_RECENT5: ReferenceDef = {
   id: "ref.recent5",
-  version: 1,
+  // 版 2（第5回 R5-03・R5-04）：採用の条件を機械で読む形にし、観測実績の値だけを採る（種別・出どころ・欄ごとの出どころ）。
+  version: 2,
   label: "ここ5年（過去5年の同じ日々の加重平均。Weather Note の計算）",
   provider: "WeatherNote",
   period: { kind: "rolling", years: 5 },
   // 去年 4・2年前 4・3年前 3・4年前 2・5年前 2（12/1 渡辺さん、調査 #678）。重みは詰め直さず、採用した年の重みの和で割る。
   weights: [4, 4, 3, 2, 2],
   minYears: 3,
+  selection: {
+    completedDaysOnly: true,
+    leapDay: "exclude",
+    accept: {
+      types: ["actual"],
+      // 気象庁の日別値（確定・暫定）・アメダス。ほかの出どころ（Open-Meteo・推定 …）は採らない
+      providers: ["JMA", "JMA-amedas", "JMA-recent"],
+      // 実績の行を作る所はどれも provider を書く（worker/src/jma-tables.ts・amedas.ts）。書いていない古い行は、種別が実績なら採る
+      noProvider: "actual-compat",
+      // 欄ごとに予報から補った値（src/data/authority.ts の origin）は採らない
+      fieldOrigins: ["jma-fixed", "jma", "amedas"],
+    },
+    insufficient: "exclude",
+    completeness: "all-days",
+    missingYearWeights: "preserve",
+  },
   items: { temp: { agg: "mean", digits: 1 }, rain: { agg: "sum", digits: 0 }, sun: { agg: "sum", digits: 0 } },
   rules: [
     "比べる日は終わった日だけ（今日・先の日は入れない）",
     "2/29 は比べる日から外す（どの年にも同じ月日がある日だけ）",
-    "項目ごとに、比べる日が全部そろった年だけを使う（日の行があり、実績で、値があり、資料不足でない）。0 はそろった値",
+    "観測実績の値だけを使う：種別が実績で、出どころが気象庁の観測（日別値・アメダス）。予報・推定・モデル・補間・予報で補った欄・種別の分からない行は使わない",
+    "項目ごとに、比べる日が全部そろった年だけを使う（日の行があり、観測実績で、値があり、資料不足でない）。0 はそろった値",
     "見ている年の側が1日でも欠ければ、その項目の差は出さない",
     "差と幅の言葉は、項目ごとの表示の桁で丸めてから。幅の端ちょうどは中",
   ],
