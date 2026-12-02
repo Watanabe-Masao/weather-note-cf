@@ -17,16 +17,19 @@ mkdirSync(out, { recursive: true });
 
 type R = { date: string; n: number; tg: number | null; ta: number | null; rh: number | null; p: number | null; ws: number | null; sun: number | null; radMeas: number | null; radEst: number | null; cosz: number; lit: number; alt: number };
 const files = readdirSync(dataDir).filter((f) => /^bg-\d{4}\.json$/.test(f));
-const years = files.map((f) => Number(f.slice(3, 7))).sort();
+const years = files.map((f) => Number(f.slice(3, 7))).filter((y) => y >= Number(arg("from-year", "0"))).sort();
 if (!EVAL && years.some((y) => y >= 2023)) throw new Error("評価の期間のデータがある。調整では読まない");
 if (EVAL && years.some((y) => y < 2023 || y > 2025)) throw new Error("--eval では評価の期間だけを読む");
-const all: R[] = files.flatMap((f) => (JSON.parse(readFileSync(join(dataDir, f), "utf8")) as { rows: R[] }).rows);
+const all: R[] = files.filter((f) => Number(f.slice(3, 7)) >= Number(arg("from-year", "0"))).flatMap((f) => (JSON.parse(readFileSync(join(dataDir, f), "utf8")) as { rows: R[] }).rows);
 const ok = all.filter((r) => r.tg != null && r.ta != null && r.ws != null && r.rh != null && r.radMeas != null);
 
 // ---- 式
 const SIGMA = 5.6696e-8, MAIR = 28.97, MH2O = 18.015, RGAS = 8314.34, CP = 1003.5;
 const RAIR = RGAS / MAIR, PR = CP / (CP + 1.25 * RAIR);
-const D = 0.15, EG = 0.95, AG = 0.05, ASFC = 0.45;
+// 地面の照り返し：12/3 の調べ（diag.ts）で 0.45 → 0.2 に決め直す案（観測露場の芝・アプリの SolarCal と同じ）。--asfc で指定。
+const PRE = EVAL ? (JSON.parse(readFileSync(paramsFile, "utf8")) as { asfc?: number; kmax?: number }) : {};
+const D = 0.15, EG = 0.95, AG = 0.05, ASFC = PRE.asfc ?? Number(arg("asfc", "0.45"));
+const KMAX = PRE.kmax ?? Number(arg("kmax", "1.5")), FROM = Number(arg("from-year", "0"));
 const visc = (T: number) => (0.0000026693 * Math.sqrt(28.97 * T)) / (13.082689 * (1.2945 - T / 1141.176470588));
 const tcond = (T: number) => (CP + 1.25 * RAIR) * visc(T);
 const esat = (T: number, ps: number) => (T > 273.15 ? 611.21 * Math.exp((17.502 * (T - 273.15)) / (T - 32.18)) * (1.0007 + 3.46e-6 * ps / 100) : 611.15 * Math.exp((22.452 * (T - 273.15)) / (T - 0.6)) * (1.0003 + 4.18e-6 * ps / 100));
@@ -69,9 +72,9 @@ const srOf = (r: R, rad: Rad) => r[rad];
 
 // ---- 組
 const q = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor(p * (xs.length - 1))];
-let params: { s3: number; s4: number; B: Record<Rad, { k: number }>; C: Record<Rad, { a: number; b: number; c: number }>; chosen?: string } = EVAL
+let params: { asfc?: number; kmax?: number; fromYear?: number; s3: number; s4: number; B: Record<Rad, { k: number }>; C: Record<Rad, { a: number; b: number; c: number }>; chosen?: string } = EVAL
   ? JSON.parse(readFileSync(paramsFile, "utf8"))
-  : { s3: +q(ok.map((r) => r.ta!), 0.2).toFixed(1), s4: +q(ok.map((r) => r.ws!), 0.8).toFixed(1), B: {} as never, C: {} as never };
+  : { asfc: ASFC, kmax: KMAX, fromYear: FROM, s3: +q(ok.map((r) => r.ta!), 0.2).toFixed(1), s4: +q(ok.map((r) => r.ws!), 0.8).toFixed(1), B: {} as never, C: {} as never };
 const groups: [string, (r: R) => boolean][] = [
   ["全体", () => true],
   ["昼（太陽の高さ >0°）", (r) => r.alt > 0],
@@ -100,14 +103,14 @@ const stats = (rs: R[], est: (r: R) => number | null) => {
 const L: string[] = [];
 const say = (s = "") => (L.push(s), console.log(s));
 say(`# wpe-22 続き：黒球温度の推定（${EVAL ? "評価" : "調整"}の期間 ${years.join("・")}）`);
-say(`- 時間：${all.length}、黒球と材料（実測の日射）がそろう ${ok.length}`);
+say(`- 時間：${all.length}、黒球と材料（実測の日射）がそろう ${ok.length}。地面の照り返し ${ASFC}、k の上限 ${KMAX}`);
 const okEst = (rad: Rad) => ok.filter((r) => r[rad] != null);
 if (!EVAL) {
   for (const rad of ["radMeas", "radEst"] as Rad[]) {
     const rs = okEst(rad);
     let best = { k: 0, mae: Infinity };
     const scan: string[] = [];
-    for (let k = 0.2; k <= 1.5001; k += 0.05) {
+    for (let k = 0.2; k <= KMAX + 0.0001; k += 0.05) {
       const m = stats(rs, (r) => liljegren(r, srOf(r, rad)!, k)).mae;
       scan.push(`${k.toFixed(2)}→${m.toFixed(2)}`);
       if (m < best.mae) best = { k: +k.toFixed(2), mae: m };
