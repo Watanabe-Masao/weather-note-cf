@@ -26,14 +26,17 @@ const ll = stationLatLon("47893")!;
 const no = year <= 2022 ? 74181 : 74182;
 const u = `https://www.wbgt.env.go.jp/api/v1/getSurveyData?data_type=1&location_type=1&wbgt_nos=${no}&date_from=${year}0401000000&date_to=${year}1101000000`;
 let tg: Record<string, number> = {};
+let qc: Record<string, number> = {};
 for (let k = 0; k < 3; k++) {
   try {
     const r = await fetch(u, { headers: { "User-Agent": "weather-note-cf research (wpe-22)" } });
     const j = (await r.json()) as { status: string; data?: Record<string, unknown>[] };
     if (j.status !== "success") throw new Error(j.status);
     for (const x of j.data ?? []) {
+      // 品質コード（wbgt_WI：4 ＝ 黒球観測あり、3 ＝ 黒球観測なし。説明書 1-2-5）も残す。wbgt_class は地点の種別で、その時刻に測ったかではない。
       if (x.wbgt_Tg == null || x.wbgt_Tg === "" || Number(x.wbgt_class) !== 1) continue;
       tg[String(x.wbgt_date).replace(/\D/g, "").slice(0, 10)] = Number(x.wbgt_Tg);
+      qc[String(x.wbgt_date).replace(/\D/g, "").slice(0, 10)] = Number(x.wbgt_WI);
     }
     break;
   } catch (e) {
@@ -80,6 +83,7 @@ for (let t = Date.parse(`${year}-04-01T00:00:00Z`); t <= Date.parse(`${year}-10-
       date: day,
       n,
       tg: tg[end] ?? null,
+      q: qc[end] ?? null,
       ta: r.temp ?? null,
       rh: r.humidity ?? null,
       p: r.pressure ?? null,

@@ -32,8 +32,9 @@ jobs:
           ys = []
           for a, b in re.findall(r"\[y(\d{4})(?:-(\d{4}))?\]", m):
               ys += list(range(int(a), int(b or a) + 1))
-          mode = "eval" if "[eval]" in m else ("adjust" if "[adjust]" in m else ("diag" if "[diag]" in m else ("readjust" if "[readjust]" in m else ("night" if "[night]" in m else ("quality" if "[quality]" in m else ("qdef" if "[qdef]" in m else ""))))))
-          ys = [y for y in ys if (2023 <= y <= 2025 if mode == "eval" else 2018 <= y <= 2022)] if mode else []
+          mode = "eval" if "[eval]" in m else ("adjust" if "[adjust]" in m else ("diag" if "[diag]" in m else ("readjust" if "[readjust]" in m else ("night" if "[night]" in m else ("quality" if "[quality]" in m else ("qdef" if "[qdef]" in m else ("q4" if "[q4]" in m else ("wind" if "[wind]" in m else ""))))))))
+          lo, hi = {"eval": (2023, 2025), "wind": (2018, 2025), "q4": (2017, 2022)}.get(mode, (2018, 2022))
+          ys = [y for y in ys if lo <= y <= hi] if mode else []
           d = re.search(r"\[data=(\d+)\]", m)
           print("years=" + json.dumps(ys)); print("mode=" + mode); print("data=" + (d.group(1) if d else ""))
           PY
@@ -54,10 +55,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx --yes tsx@4.19.2 research/black-globe-estimate/fetch.ts --year ${{ matrix.year }} --out research/black-globe-estimate/data ${{ needs.plan.outputs.mode == 'eval' && '--eval' || '' }}
+      - if: needs.plan.outputs.mode != 'wind'
+        run: npx --yes tsx@4.19.2 research/black-globe-estimate/fetch.ts --year ${{ matrix.year }} --out research/black-globe-estimate/data ${{ needs.plan.outputs.mode == 'eval' && '--eval' || '' }}
+      - if: needs.plan.outputs.mode == 'wind'
+        run: npx --yes tsx@4.19.2 research/black-globe-estimate/wind.ts --year ${{ matrix.year }} --out research/black-globe-estimate/data
       - uses: actions/upload-artifact@v4
         with:
-          name: bg-data-${{ matrix.year }}
+          name: ${{ needs.plan.outputs.mode == 'wind' && 'wind' || 'bg-data' }}-${{ matrix.year }}
           path: research/black-globe-estimate/data
   analyze:
     needs: [plan, fetch]
@@ -85,6 +89,22 @@ jobs:
           path: research/black-globe-estimate/data
           run-id: ${{ needs.plan.outputs.data }}
           github-token: ${{ github.token }}
+      - if: needs.plan.outputs.mode == 'q4'
+        run: |
+          d=research/black-globe-estimate
+          npx --yes tsx@4.19.2 $d/analyze.ts --data $d/data --out $d/out/a02 --q4 --asfc 0.2 --kmax 1.0
+          npx --yes tsx@4.19.2 $d/analyze.ts --data $d/data --out $d/out/a045 --q4 --asfc 0.45 --kmax 1.0
+          npx --yes tsx@4.19.2 $d/night.ts --data $d/data --out $d/out
+      - if: needs.plan.outputs.mode == 'wind'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: wind-*
+          merge-multiple: true
+          path: research/black-globe-estimate/wind
+      - if: needs.plan.outputs.mode == 'wind'
+        run: |
+          cat research/black-globe-estimate/wind/wind_*.csv | sed 's/^/WIND-ROW /'
+          npx --yes tsx@4.19.2 research/black-globe-estimate/wind.ts --daily --out research/black-globe-estimate/out
       - if: needs.plan.outputs.mode == 'qdef'
         run: sudo apt-get install -y -q poppler-utils python3-pil && bash research/black-globe-estimate/q02.sh
       - if: needs.plan.outputs.mode == 'quality'
