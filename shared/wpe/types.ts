@@ -84,17 +84,23 @@ export interface Shortage {
 export type Outcome = { finding: Finding } | { short: Shortage; excluded: Finding["excluded"] };
 
 /**
- * 組み合わせの結果（ER-08）：登録した演算の Finding をいくつか合わせて言えること。根拠は parts の Finding が持つ。
+ * 組み合わせの結果（ER-08、第2回 R2-09）：登録した演算の Finding をいくつか合わせて言えること。根拠は parts の Finding が持つ。
  * 汎用の実行の仕組みは作らない（③）：組み合わせは shared/wpe/recipes.ts に1つずつ書き、uses に使う演算の名前を持つ。
  */
 export interface Combined {
-  /** "recipe.wetCool@1" */
+  /** "recipe.wetCool@2" */
   recipe: string;
   claim: Record<string, number | string>;
+  /** 条件ごとの、成り立った・成り立たなかった理由。actual は比べた数（時間の重なりのように数でない条件は null）。 */
+  reasons: { what: string; actual: number | null; need: string; ok: boolean }[];
+  /** 材料ごとの現象の区間（始まり・終わり、ISO の時刻）。先行・遅行・包含を後で足すための物（承認の注意③）。 */
+  spans: Record<string, { start: string; end: string }>;
   /** 使った演算の結果（材料の名前 → Finding）。 */
   parts: Record<string, Finding>;
   params: Record<string, number>;
 }
 
-/** 組み合わせの答え：結果か、どの材料が足りないか。 */
-export type CombinedOutcome = { combined: Combined } | { short: Shortage; part: string; excluded: Finding["excluded"] };
+/** 組み合わせの答え：成り立つ・成り立たない（理由つき）か、判定できない（どの材料のデータが足りないか）。 */
+export type CombinedOutcome =
+  | { state: "match" | "no"; combined: Combined }
+  | { state: "unknown"; part: string; short: Shortage; excluded: Finding["excluded"] };

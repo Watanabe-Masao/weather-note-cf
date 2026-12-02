@@ -34,7 +34,7 @@ describe("画面と Worker の境目（V15-1-04）", () => {
   it("どの演算も、どの fixture でも：JSON を通して名前で走らせた答え ＝ 直接走らせた答え", () => {
     for (const op of OPS)
       for (const [name, vals] of Object.entries(FIXTURES)) {
-        const s = seriesFor(varsFor(op)[0], vals);
+        const s = seriesFor(varsFor(op)[0], vals, op.axis);
         const direct = run(op, s, overFor(op) as never);
         const named = runNamed(opName(op), json(s), json(overFor(op)));
         expect(json(named), `${opName(op)} ${name}`).toEqual(json(direct));

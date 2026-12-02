@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { cycleOf, MATERIALS, unknownDeps, wpeEdges, wpeMermaid } from "../../shared/wpe/map";
 import { defineOp, type Op, opName, run } from "../../shared/wpe/op";
 import { OPS } from "../../shared/wpe/registry";
+import { PATTERNS, patternName } from "../../shared/wpe/patterns";
 import { RECIPES, recipeName } from "../../shared/wpe/recipes";
 import type { Series } from "../../shared/wpe/types";
 import { storageSites } from "./boundary";
@@ -19,7 +20,7 @@ const DOC = resolve(__dirname, "../../docs/wpe-map.md");
 const VERSIONS = resolve(__dirname, "op-versions.json");
 const GOLDEN = resolve(__dirname, "op-golden.json");
 /** 演算ごとの、決まった fixture での結果（JSON の文字）。 */
-const goldenNow = (): Record<string, string> => Object.fromEntries(OPS.map((op) => [opName(op), JSON.stringify(varsFor(op).flatMap((id) => Object.entries(FIXTURES).map(([k, vals]) => [id, k, run(op, seriesFor(id, vals), overFor(op) as never)])))]));
+const goldenNow = (): Record<string, string> => Object.fromEntries(OPS.map((op) => [opName(op), JSON.stringify(varsFor(op).flatMap((id) => Object.entries(FIXTURES).map(([k, vals]) => [id, k, run(op, seriesFor(id, vals, op.axis), overFor(op) as never)])))]));
 const WRITE = !!process.env.WPE_MAP_WRITE;
 
 function wpeMapDoc(users: Record<string, string[]>): string {
@@ -47,6 +48,14 @@ function wpeMapDoc(users: Record<string, string[]>): string {
     "| 組み合わせ | 何を言うか | 使う演算 |",
     "|---|---|---|",
     ...RECIPES.map((r) => `| \`${recipeName(r)}\` | ${r.label} | ${r.uses.map((u) => `\`${u}\``).join("・")} |`),
+    "",
+    "## パターン（第2層、第2回 R2-08）",
+    "",
+    "共通の特徴量（`series.features`）に当てる、版のある条件の組（`shared/wpe/patterns.ts`）。型は排他にせず、それぞれ「成り立つ・成り立たない・判定できない」と理由を返す。閾値は仮（高知の観測で確かめる）。",
+    "",
+    "| パターン | 何か | 変数 | 条件 |",
+    "|---|---|---|---|",
+    ...PATTERNS.map((d) => `| \`${patternName(d)}\` | ${d.label} | \`${d.var}\` | ${d.all.map((c) => `${c.feature} ${c.cmp} ${c.value}`).join("・")} |`),
     "",
     "## 境目（V15-1-04）",
     "",
@@ -85,6 +94,7 @@ const sample = (op: Op<string>): Series =>
   seriesFor(
     varsFor(op)[0],
     [12.3, 15.1, 9.8, 15.1, 11].map((v) => ({ v, unit: "", q: "normal" as const, src: "JMA" })),
+    op.axis,
   );
 
 describe("WPE の依存の図（V15-1-03）", () => {
