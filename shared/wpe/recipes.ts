@@ -147,11 +147,14 @@ export function runWetCool(rain: Series, temp: Series, humidity: Series, over: P
   });
   const rainMissing = gr.missingH > 0;
   const hit = perRun.find((x) => x.ok === true);
-  const overall: boolean | null = hit ? true : perRun.some((x) => x.ok === null) || (!runs.length && rainMissing) ? null : false;
+  // 降水に欠測があれば、確かめた雨の区間がどれも成り立たなくても「成り立たない」とは言わない。
+  // 欠測の時間に、別の雨の区間（そこで起きた複合の現象）があるかもしれないため（外部レビュー第4回の承認の条件、R4-T08）。
+  const overall: boolean | null = hit ? true : perRun.some((x) => x.ok === null) || rainMissing ? null : false;
   const best = hit ?? perRun.find((x) => x.ok === null) ?? perRun[0];
   const span = (x: MsSpan): Span => ({ start: isoOf(x.start), end: isoOf(x.end) });
   const reasons = [
     { what: "雨が降っていた区間がある", actual: runs.length, need: "1 つ以上", ok: runs.length ? true : rainMissing ? null : false },
+    { what: "欠測の時間に、ほかの雨の区間が無い", actual: gr.missingH, need: "降水の欠測が 0 時間", ok: rainMissing ? null : true },
     { what: `雨が増えた（その区間の始まりの後 ${p.win} 時間 − 前 ${p.win} 時間）`, actual: best?.inc ?? null, need: `${p.rainRise} mm 以上`, ok: best ? best.increased : null },
     { what: `気温が下がった区間（${p.win}時間で ${p.tempDrop}℃ 以上）`, actual: drops.list.length, need: "1 つ以上", ok: drops.list.length ? true : drops.missing ? null : false },
     { what: `湿度が上がった区間（${p.win}時間で ${p.humRise}% 以上）`, actual: rises.list.length, need: "1 つ以上", ok: rises.list.length ? true : rises.missing ? null : false },

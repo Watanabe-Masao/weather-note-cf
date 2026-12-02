@@ -374,4 +374,19 @@ describe("第4回の追加の反証試験（R4-T01〜T07）", () => {
     expect(f.unknown).toMatchObject({ concentration: "insufficient", peakWin: "insufficient" });
     expect(states(patternsOf(ser("hour.rain", "rain", "mm", [4, 6])))["rain.burst"]).toBe("unknown");
   });
+
+  it("R4-T08 確かめた雨の区間では成り立たないが、降水の欠測の時間に別の複合の現象があり得る：成り立たないとせず不明", () => {
+    // 朝の弱い雨（4〜6時）には気温・湿度の変化が無い。12〜14時は降水が欠測（24時間のうち2時間：量は足りる）で、その間に気温が下がり湿度が上がっている
+    const rv = [0, 0, 0, 0, 0.5, 0.5, ...Array(6).fill(0), null, null, ...Array(10).fill(0)];
+    const tv = [...Array(12).fill(15), 13, 12, ...Array(10).fill(12)];
+    const hv = [...Array(12).fill(60), 75, 85, ...Array(10).fill(85)];
+    const o = runWetCool(r(rv), t(tv), h(hv), { rainRise: 0.3 });
+    expect(o.state).toBe("unknown");
+    if (o.state !== "unknown") throw new Error("unknown のはず");
+    expect(o.combined?.reasons.find((x) => x.what.startsWith("欠測の時間に"))).toMatchObject({ actual: 2, ok: null });
+    expect(o.combined?.candidates?.rainRuns).toHaveLength(1);
+    // 欠測が無く、そこが降っていなかったと確かめられれば「成り立たない」
+    const o2 = runWetCool(r(rv.map((v) => v ?? 0)), t(tv), h(hv), { rainRise: 0.3 });
+    expect(o2.state).toBe("no");
+  });
 });
