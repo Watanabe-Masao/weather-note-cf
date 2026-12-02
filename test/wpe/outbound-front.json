@@ -1,0 +1,231 @@
+{
+  "public/sw.js#(top):fetch:(dynamic)": {
+    "n": 2,
+    "why": "service worker が、画面の出した要求（event.request）をそのまま取り直す。行き先は画面の要求のまま（画面の側をこの一覧と CSP で見張る）"
+  },
+  "public/sw.js#page:fetch:(dynamic)": {
+    "n": 1,
+    "why": "service worker が、開いたページ（自分の場所のナビゲーション）を取り直す"
+  },
+  "public/sw.js#precache:fetch:/": {
+    "n": 1
+  },
+  "src/account/AdminPage.tsx#ForecastTypesSection:api:/api/admin/forecast-types": {
+    "n": 1
+  },
+  "src/account/AdminPage.tsx#LongRangePeek.run:api:/api/admin/longrange-peek": {
+    "n": 1
+  },
+  "src/account/AdminPage.tsx#TypeCasesSection.load:api:/api/admin/forecast-types/cases": {
+    "n": 1
+  },
+  "src/account/AdminPage.tsx#WarningSection.load:api:/api/admin/warnings": {
+    "n": 1
+  },
+  "src/account/AdminSheet.tsx#ExportLog:api:/api/admin/exports": {
+    "n": 1
+  },
+  "src/account/AdminSheet.tsx#ExportToken.ask:api:/api/admin/export-token": {
+    "n": 1
+  },
+  "src/account/AdminSheet.tsx#ExportToken:api:/api/admin/export-token": {
+    "n": 1
+  },
+  "src/account/AdminSheet.tsx#ForecastImport.take:api:/api/admin/forecast-import": {
+    "n": 1
+  },
+  "src/account/AdminSheet.tsx#ForecastImport:api:/api/admin/forecast-import": {
+    "n": 1
+  },
+  "src/account/AdminSheet.tsx#UsersBody.add:api:/api/admin/users": {
+    "n": 1
+  },
+  "src/account/AdminSheet.tsx#UsersBody:api:/api/admin/users": {
+    "n": 1
+  },
+  "src/account/AdminSheet.tsx#UsersBody:api:/api/admin/users/delete": {
+    "n": 1
+  },
+  "src/account/AdminSheet.tsx#UsersBody:api:/api/admin/users/disable": {
+    "n": 1
+  },
+  "src/account/AdminSheet.tsx#UsersBody:api:/api/admin/users/reset": {
+    "n": 1
+  },
+  "src/account/FrostSurvey.tsx#FrostSurvey.send:api:/api/me/frost": {
+    "n": 1
+  },
+  "src/account/FrostSurvey.tsx#FrostSurvey.undo:api:/api/me/frost/delete": {
+    "n": 1
+  },
+  "src/account/FrostSurvey.tsx#FrostSurvey:api:/api/me/frost": {
+    "n": 1
+  },
+  "src/account/MaintenanceSheet.tsx#MaintenanceBody.audit:api:/api/admin/audit": {
+    "n": 1
+  },
+  "src/account/MaintenanceSheet.tsx#MaintenanceBody.dup:api:/api/admin/dupcheck": {
+    "n": 1
+  },
+  "src/account/MaintenanceSheet.tsx#MaintenanceBody.refetch:api:/api/admin/refetch": {
+    "n": 1
+  },
+  "src/account/MaintenanceSheet.tsx#MaintenanceBody.weekly:api:/api/admin/weekly-audit": {
+    "n": 1
+  },
+  "src/account/MaintenanceSheet.tsx#MaintenanceBody:api:/api/admin/maintenance": {
+    "n": 1
+  },
+  "src/account/ReauthForm.tsx#ReauthForm.submit:api:/api/admin/reauth": {
+    "n": 1
+  },
+  "src/account/ResearchSheet.tsx#Body:api:/api/admin/analysis": {
+    "n": 1
+  },
+  "src/account/WeatherSurvey.tsx#WeatherSurvey.send:api:/api/me/weather": {
+    "n": 1
+  },
+  "src/account/WeatherSurvey.tsx#WeatherSurvey.undo:api:/api/me/weather/delete": {
+    "n": 1
+  },
+  "src/account/WeatherSurvey.tsx#WeatherSurvey:api:/api/me/weather": {
+    "n": 1
+  },
+  "src/account/account.ts#answerResearch:api:/api/me/consent": {
+    "n": 1
+  },
+  "src/account/account.ts#api:fetch:(dynamic)": {
+    "n": 1,
+    "why": "アカウントの取得のまとめ。呼ぶ側の api(\"/api/…\") がこの一覧に行き先ごとに載る"
+  },
+  "src/account/account.ts#logIn:api:/api/auth/login": {
+    "n": 1
+  },
+  "src/account/account.ts#logOut:api:/api/auth/logout": {
+    "n": 1
+  },
+  "src/account/account.ts#refreshAccount:api:/api/auth/me": {
+    "n": 1
+  },
+  "src/account/account.ts#setUp:api:/api/auth/setup": {
+    "n": 1
+  },
+  "src/account/photos.ts#fetchPhotos:api:/api/me/photos": {
+    "n": 1
+  },
+  "src/account/photos.ts#removePhoto:api:/api/me/photos/delete": {
+    "n": 1
+  },
+  "src/account/photos.ts#uploadPhoto:fetch:/api/me/photos": {
+    "n": 1
+  },
+  "src/account/push.ts#loadNotify:api:/api/me/notify": {
+    "n": 1
+  },
+  "src/account/push.ts#loadTyphoonNotify:api:/api/me/typhoon-notify": {
+    "n": 1
+  },
+  "src/account/push.ts#saveNotify:api:/api/me/notify": {
+    "n": 1
+  },
+  "src/account/push.ts#saveTyphoonNotify:api:/api/me/typhoon-notify": {
+    "n": 1
+  },
+  "src/account/push.ts#testNotify:api:/api/push/test": {
+    "n": 1
+  },
+  "src/account/push.ts#turnOffDevice:api:/api/push/unsubscribe": {
+    "n": 1
+  },
+  "src/account/push.ts#turnOnDevice:api:/api/push/key": {
+    "n": 1
+  },
+  "src/account/push.ts#turnOnDevice:api:/api/push/subscribe": {
+    "n": 1
+  },
+  "src/beta/useSync.ts#deleteAccountAndLeave:api:/api/me/delete": {
+    "n": 1
+  },
+  "src/beta/useSync.ts#syncNow.post:api:/api/reports/sync": {
+    "n": 1
+  },
+  "src/clientErrors.ts#reportClientError:beacon:/api/client-error": {
+    "n": 1
+  },
+  "src/clientErrors.ts#reportClientError:fetch:/api/client-error": {
+    "n": 1
+  },
+  "src/data/air.ts#(top):fetch:/api/air": {
+    "n": 1
+  },
+  "src/data/air.ts#(top):fetch:/api/air-measured": {
+    "n": 1
+  },
+  "src/data/air.ts#loadDays:fetch:/api/air-days": {
+    "n": 1
+  },
+  "src/data/historyCache.ts#fetchHistory:fetch:/api/forecast-history": {
+    "n": 1
+  },
+  "src/data/monthForecast.ts#fetchIt:fetch:/api/month-forecast": {
+    "n": 1
+  },
+  "src/data/normals.ts#fetchNormals:fetch:/api/normals": {
+    "n": 1
+  },
+  "src/data/rainAsOf.ts#fetchAsOf:fetch:/api/rain-asof": {
+    "n": 1
+  },
+  "src/data/summaryAi.ts#compareSummary:api:/api/admin/summary-compare": {
+    "n": 1
+  },
+  "src/data/summaryAi.ts#useSummaryAi.queryFn:api:/api/me/summary-text": {
+    "n": 1
+  },
+  "src/data/summaryAi.ts#useSummaryAiServer.queryFn:api:/api/me/summary-text": {
+    "n": 1
+  },
+  "src/data/sun.ts#loadSun:fetch:/api/sun": {
+    "n": 1
+  },
+  "src/data/typhoon.ts#loadTyphoonRecord:fetch:/api/typhoon-recent": {
+    "n": 1
+  },
+  "src/data/typhoon.ts#loadTyphoonTracks:fetch:/data/typhoon-tracks.json": {
+    "n": 1
+  },
+  "src/ui/ReviewTrial.tsx#ReviewTrial.run:api:/api/admin/review-compare": {
+    "n": 1
+  },
+  "src/ui/Settings.tsx#SettingsBody:fetch:/api/stations": {
+    "n": 1
+  },
+  "src/ui/TyphoonSheet.tsx#loadCoast:fetch:/data/coast-japan.json": {
+    "n": 1
+  },
+  "src/ui/TyphoonSheet.tsx#loadTelegrams:fetch:/api/typhoon-telegrams": {
+    "n": 1
+  },
+  "src/ui/WxChart.tsx#loadForecast:fetch:/api/wxchart-forecast": {
+    "n": 1
+  },
+  "src/ui/WxChart.tsx#loadSaved:fetch:/api/wxchart-at": {
+    "n": 1
+  },
+  "src/ui/forecastHistory/IssueWeek.tsx#load:fetch:/api/forecast-issue": {
+    "n": 1
+  },
+  "src/ui/forecastHistory/Sources.tsx#TelegramSheet:fetch:/api/telegram": {
+    "n": 1
+  },
+  "src/ui/rainNow/RainNowBoard.tsx#loadCoast:fetch:/data/coast-japan.json": {
+    "n": 1
+  },
+  "src/ui/rainNow/rainNowData.ts#loadList:fetch:/api/rain-now": {
+    "n": 1
+  },
+  "src/ui/rainNow/rainNowData.ts#loadTile:fetch:(dynamic)": {
+    "n": 1,
+    "why": "雨雲のタイル。行き先は tilePath が作る /api/rain-tile/…（Worker の道）"
+  }
+}

@@ -1,0 +1,138 @@
+// 画面側から取りに行く場所の見張り（外部レビュー第2回 6 章・段階4）。くわしくは frontOutbound.ts。
+// わざと壊した入力で止まることも確かめる（Worker 側の ①⑦ と同じ考え方）。
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { ratchet } from "./calcSites";
+import { allFrontSites, cspViolations, FRONT_ROOTS, frontCounts, type FrontListed, frontSitesIn, routeKnown, sameOrigin, toOf, workerRoutes } from "./frontOutbound";
+
+const LIST = join(__dirname, "outbound-front.json");
+const listed = (): Record<string, FrontListed> => JSON.parse(readFileSync(LIST, "utf8"));
+const read = (p: string) => readFileSync(p, "utf8");
+
+/** 今の場所と、一覧と、Worker の道で、見張りの結果を出す（空の並びならよい）。 */
+function verdict(now: Record<string, number>, list = listed(), routes = workerRoutes()) {
+  const r = ratchet(list, now);
+  const keys = Object.keys(now);
+  return {
+    added: r.added,
+    grown: r.grown,
+    // 同じ場所でない行き先（外へ直接）。"(dynamic)" は一覧に理由があるときだけ。
+    outside: keys.filter((k) => toOf(k) !== "(dynamic)" && !sameOrigin(toOf(k))),
+    dynamicWithoutWhy: keys.filter((k) => toOf(k) === "(dynamic)" && !list[k]?.why),
+    // Worker に無い道
+    noRoute: keys.filter((k) => toOf(k).startsWith("/api/") && !routeKnown(toOf(k), routes)),
+  };
+}
+const OK = { added: [], grown: [], outside: [], dynamicWithoutWhy: [], noRoute: [] };
+
+describe("画面側から取りに行く場所（段階4：画面側の取得経路）", () => {
+  if (process.env.WPE_WRITE)
+    it("一覧を書き直す（行き先が (dynamic) の物は、人が why を書く）", () => {
+      const old = existsSync(LIST) ? listed() : {};
+      const out = Object.fromEntries(Object.entries(frontCounts(allFrontSites())).map(([k, n]) => [k, { ...(old[k] ?? {}), n }]));
+      writeFileSync(LIST, `${JSON.stringify(out, null, 2)}\n`);
+    });
+
+  it("一覧に無い場所・数が増えた場所・外へ直接・理由の無い (dynamic)・Worker に無い道が無い", () => {
+    const msg =
+      "画面から取りに行く場所が変わった。気象の値は Worker を通して取る（画面から外へ直接取りに行かない）。WPE_WRITE=1 で test/wpe/outbound-front.json を書き直し、行き先が (dynamic) なら why を書く";
+    expect(verdict(frontCounts(allFrontSites())), msg).toEqual(OK);
+  });
+
+  it("一覧の行き先は、どれも同じ場所か (dynamic)（外の行き先を一覧で許さない）", () => {
+    for (const k of Object.keys(listed())) expect(toOf(k) === "(dynamic)" || sameOrigin(toOf(k)), k).toBe(true);
+  });
+
+  it("CSP（public/_headers）は、どのモードの行も、ディレクティブごとの決まった許可値だけ（必要なディレクティブがそろう）", () => {
+    expect(cspViolations(read("public/_headers"))).toEqual([]);
+  });
+
+  it("Worker の道は、アカウントの道も含めて読めている", () => {
+    const routes = workerRoutes();
+    for (const r of ["/api/rain-now", "/api/sun", "/api/rain-tile/", "/api/me/photos"]) expect(routes, r).toContain(r);
+  });
+
+  describe("わざと壊すと止まる", () => {
+    const now = () => frontCounts(allFrontSites());
+
+    it("A 画面から外の気象 API へ直接取りに行く", () => {
+      const text = `${read("src/data/air.ts")}\nexport const quick = () => fetch("https://api.open-meteo.com/v1/forecast?latitude=33.5");\n`;
+      const v = verdict({ ...now(), ...frontCounts(frontSitesIn("src/data/air.ts", text)) });
+      expect(v.added).toEqual(["src/data/air.ts#quick:fetch:https://api.open-meteo.com/v1/forecast"]);
+      expect(v.outside).toEqual(["src/data/air.ts#quick:fetch:https://api.open-meteo.com/v1/forecast"]);
+    });
+
+    it("B 定数に入れた外の URL から取りに行く（定数を行き先に直す）", () => {
+      const text = `${read("src/data/sun.ts")}\nconst SUN_API = "https://api.sunrise-sunset.org/json";\nexport const quick2 = () => fetch(SUN_API);\n`;
+      expect(verdict({ ...now(), ...frontCounts(frontSitesIn("src/data/sun.ts", text)) }).outside).toEqual(["src/data/sun.ts#quick2:fetch:https://api.sunrise-sunset.org/json"]);
+    });
+
+    it("C Worker に無い道へ取りに行く", () => {
+      const text = `${read("src/data/normals.ts")}\nexport const quick3 = (s: string) => fetch(\`/api/cloud-cover?station=\${s}\`);\n`;
+      expect(verdict({ ...now(), ...frontCounts(frontSitesIn("src/data/normals.ts", text)) }).noRoute).toEqual(["src/data/normals.ts#quick3:fetch:/api/cloud-cover"]);
+    });
+
+    it("D 行き先の分からない取得を足す", () => {
+      const text = `${read("src/data/normals.ts")}\nexport const quick4 = (u: string) => new EventSource(u);\n`;
+      const v = verdict({ ...now(), ...frontCounts(frontSitesIn("src/data/normals.ts", text)) });
+      expect(v.added).toEqual(["src/data/normals.ts#quick4:sse:(dynamic)"]);
+      expect(v.dynamicWithoutWhy).toEqual(["src/data/normals.ts#quick4:sse:(dynamic)"]);
+      // 今ある (dynamic) は、どれも一覧に理由がある
+      expect(verdict(now()).dynamicWithoutWhy).toEqual([]);
+    });
+
+    it("E 同じ関数でもう1回取りに行く（数が増える）", () => {
+      const text = read("src/data/monthForecast.ts").replace("fetch(`/api/month-forecast", 'fetch("/api/month-forecast") && fetch(`/api/month-forecast');
+      expect(verdict({ ...now(), ...frontCounts(frontSitesIn("src/data/monthForecast.ts", text)) }).grown).toEqual(["src/data/monthForecast.ts#fetchIt:fetch:/api/month-forecast"]);
+    });
+
+    it("F CSP に外の取りに行く先を足す", () => {
+      const h = read("public/_headers").replace("connect-src 'self'", "connect-src 'self' https://api.open-meteo.com");
+      expect(cspViolations(h)).toEqual(["Content-Security-Policy-Report-Only：connect-src https://api.open-meteo.com"]);
+    });
+
+    it("G window.fetch・globalThis.fetch・self.fetch・new window.WebSocket でも見つける", () => {
+      const text = `${read("src/data/normals.ts")}
+export const w1 = () => window.fetch("https://a.example.test/x");
+export const w2 = () => globalThis.fetch("https://b.example.test/x");
+export const w3 = () => self.fetch("https://c.example.test/x");
+export const w4 = () => new window.WebSocket("wss://d.example.test/x");
+`;
+      expect(verdict({ ...now(), ...frontCounts(frontSitesIn("src/data/normals.ts", text)) }).outside).toEqual([
+        "src/data/normals.ts#w1:fetch:https://a.example.test/x",
+        "src/data/normals.ts#w2:fetch:https://b.example.test/x",
+        "src/data/normals.ts#w3:fetch:https://c.example.test/x",
+        "src/data/normals.ts#w4:ws:wss://d.example.test/x",
+      ]);
+      // service worker の self.fetch も
+      const sw = `${read("public/sw.js")}\nself.addEventListener("sync", () => self.fetch("https://e.example.test/"));\n`;
+      expect(verdict({ ...now(), ...frontCounts(frontSitesIn("public/sw.js", sw)) }).outside).toEqual(["public/sw.js#(top):fetch:https://e.example.test/"]);
+    });
+
+    it("H 共通のコード（shared）から外へ取りに行く", () => {
+      expect(FRONT_ROOTS).toContain("shared");
+      const text = `${read("shared/wpe/vars.ts")}\nexport const pull = () => fetch("https://api.open-meteo.com/v1/forecast");\n`;
+      expect(verdict({ ...now(), ...frontCounts(frontSitesIn("shared/wpe/vars.ts", text)) }).outside).toEqual(["shared/wpe/vars.ts#pull:fetch:https://api.open-meteo.com/v1/forecast"]);
+    });
+
+    it("I CSP を止めるモードでも足したとき、そちらも見る（両方のモード）", () => {
+      const base = read("public/_headers");
+      const line = base.split("\n").find((l) => l.includes("Content-Security-Policy-Report-Only:"))!;
+      const enforce = line.replace("-Report-Only", "").replace(" report-uri /api/csp-report", "").replace("connect-src 'self'", "connect-src 'self' https://api.open-meteo.com");
+      expect(cspViolations(`${base}\n${enforce}\n`)).toEqual(["Content-Security-Policy：connect-src https://api.open-meteo.com"]);
+      // 正しい止めるモードを足しても、決まりどおりなら空
+      expect(cspViolations(`${base}\n${line.replace("-Report-Only", "")}\n`)).toEqual([]);
+    });
+
+    it("J CSP の必要なディレクティブを消す・ディレクティブの性質に合わない値を足す", () => {
+      const base = read("public/_headers");
+      expect(cspViolations(base.replace(" connect-src 'self';", ""))).toEqual(["Content-Security-Policy-Report-Only：connect-src が無い"]);
+      expect(cspViolations(base.replace(" object-src 'none';", ""))).toEqual(["Content-Security-Policy-Report-Only：object-src が無い"]);
+      // data: は絵には許すが、通信先には許さない
+      expect(cspViolations(base.replace("connect-src 'self'", "connect-src 'self' data:"))).toEqual(["Content-Security-Policy-Report-Only：connect-src data:"]);
+      expect(cspViolations(base.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"))).toEqual(["Content-Security-Policy-Report-Only：script-src 'unsafe-inline'"]);
+      expect(cspViolations("/*\n  X-Frame-Options: DENY\n")).toEqual(["CSP が無い"]);
+    });
+  });
+});
