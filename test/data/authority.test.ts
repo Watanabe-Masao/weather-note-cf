@@ -97,6 +97,67 @@ describe("正本管理: whose copy of a day is kept", () => {
     expect((out.origin as Record<string, string>).weatherCode).toBe("forecast");
   });
 
+  it("a value filled from a lower source yields to a higher source's own value, even when that copy is kept (12/2)", () => {
+    // 昨日の 24時：気象庁の表の天気がまだ空のあいだに、予報の天気と速報の日照で埋めた。あとで表に「晴れ」が出たが、
+    // 新しい写しは日照が空（夜）で「完全さ」で負け、借りた天気が残っていた。
+    const held = row({ weather: "晴", sun: 0, origin: { weather: "forecast", sun: "amedas" } });
+    const next = row({ weather: "晴れ", sun: null });
+    const out = fillFrom(held, "jma", next, "jma");
+    expect(out.weather).toBe("晴れ");
+    expect(out.sun).toBe(0);
+    expect(out.origin).toEqual({ sun: "amedas" });
+    // 同じか下の取得元は、ある値を置き換えない。
+    expect(fillFrom(held, "jma", row({ weather: "曇" }), "forecast").weather).toBe("晴");
+    expect(fillFrom(row({ weather: "晴れ" }), "jma", row({ weather: "曇" }), "amedas").weather).toBe("晴れ");
+  });
+
+  describe("#715 外部レビュー R2-01〜03", () => {
+    it("R2-01: the replaced value's raw text and quality come from the same candidate, or go", () => {
+      const held = row({ sun: 6.2, raw: { sun: "6.2" }, quality: { sun: "normal" }, origin: { sun: "amedas" } });
+      const withMeta = fillFrom(held, "jma", row({ sun: 5.9, raw: { sun: "5.9)" }, quality: { sun: "partial" } }), "jma");
+      expect(withMeta).toMatchObject({ sun: 5.9, raw: { sun: "5.9)" }, quality: { sun: "partial" } });
+      const bare = fillFrom(held, "jma", row({ sun: 5.9 }), "jma");
+      expect(bare.sun).toBe(5.9);
+      expect(bare.raw.sun).toBeUndefined();
+      expect(bare.quality.sun).toBeUndefined();
+    });
+
+    it("R2-02: a value now of the row's own source is not left marked unpublished (it would hide)", () => {
+      const held = row({ sun: 6.2, unpublished: ["sun"], origin: { sun: "amedas" } });
+      const out = fillFrom(held, "jma", row({ sun: 5.9 }), "jma");
+      expect(out.unpublished).toEqual([]);
+      expect(completeness(out)).toBe(completeness(row()));
+      // まだ出ていない欄を下の取得元で埋めたときは、未公表の印も出どころも残す（今までどおり）。
+      const filled = fillFrom(row({ sun: null, unpublished: ["sun"] }), "jma", row({ sun: 6.2 }), "amedas");
+      expect(filled).toMatchObject({ sun: 6.2, unpublished: ["sun"], origin: { sun: "amedas" } });
+    });
+
+    it("R2-03: the rule holds for every value field, not only the weather", () => {
+      const borrowed = row({ sun: 6.2, max: 21, origin: { sun: "amedas", max: "amedas" } });
+      // 下の借りた値 → 上の有効な値：置き換える（天気以外の欄でも）
+      expect(fillFrom(borrowed, "jma", row({ sun: 5.9, max: 20.5 }), "jma")).toMatchObject({ sun: 5.9, max: 20.5 });
+      // 上の有効な値 → 下の値：残す
+      expect(fillFrom(row({ max: 20 }), "jma", row({ max: 25 }), "amedas").max).toBe(20);
+      expect(fillFrom(row({ max: 20 }), "jma-fixed", row({ max: 25 }), "jma").max).toBe(20);
+      // 同じ順位の値：置き換えない（今までどおり：どちらを残すかは verdict が決める）
+      expect(fillFrom(row({ max: 20 }), "jma", row({ max: 25 }), "jma").max).toBe(20);
+      // 下の借りた値 → 上の欠測（null・×）：借りた値を消さない（不正な上書きをしない）
+      const gone = fillFrom(borrowed, "jma", row({ sun: null, max: null, raw: { sun: "×" }, quality: { sun: "missing" } }), "jma");
+      expect(gone).toMatchObject({ sun: 6.2, max: 21, origin: { sun: "amedas", max: "amedas" } });
+    });
+
+    it("R2-03: day records — a kept JMA day takes JMA's later value over an AMeDAS-filled one, nothing else moves", () => {
+      // 気象庁の日の値で日照が未公表 → 速報で埋めた → 新しい気象庁の写しは日照が出たが、ほかの欄が少ない（完全さで負ける）。
+      const held = decideDay(day(row({ sun: null, unpublished: ["sun"] })), day(row({ sun: 6.2, humidity: 70 }), { source: "recent" }));
+      const later = day(row({ max: 20, min: 10, sun: 5.9, humidity: null }), { fetchedAt: 200 });
+      const kept = decideDay(held, later);
+      expect(kept.row).toMatchObject({ max: 20, min: 10, sun: 5.9, humidity: 70, unpublished: [] });
+      expect(kept.row?.origin).toEqual({ humidity: "amedas" });
+      // 速報（下）が後から来ても、気象庁の値は動かない。
+      expect(decideDay(kept, day(row({ sun: 9, max: 30 }), { source: "recent", fetchedAt: 300 })).row).toMatchObject({ sun: 5.9, max: 20 });
+    });
+  });
+
   it("counts filled values as present", () => {
     expect(completeness(row({ sun: 5, unpublished: ["sun"], origin: { sun: "amedas" } }))).toBe(completeness(row()));
   });
@@ -182,5 +243,24 @@ describe("正本管理: hours", () => {
     const stray = hours([h(1), h(0), h(2, { date: "2026-11-09" })], { source: "jma" });
     const merged = decideHours(stray, hours([h(1, { temp: 7 })], { source: "jma", fetchedAt: 200 }));
     expect(merged.rows.map((r) => [r.date, r.n])).toEqual([["2026-11-10", 1]]);
+  });
+});
+
+describe("正本管理: hours — the 12/2 case end to end", () => {
+  const rec = (rows: WeatherRow[], source: HourRecord["source"], fetchedAt: number): HourRecord => ({
+    key: "47893/2026-12-01", station: "47893", date: "2026-12-01", rows, kind: "variable", source, savedAt: 0, fetchedAt,
+  });
+  const r = (n: number, over: Partial<WeatherRow>) => ({ date: "2026-12-01", n, type: "actual", raw: {}, quality: {}, temp: 11.8, ...over }) as WeatherRow;
+  const table = (w24: string | null) => Array.from({ length: 24 }, (_, i) => r(i + 1, { provider: "JMA", weather: i === 23 ? w24 : "晴れ", sun: null }));
+
+  it("yesterday's 24時 takes JMA's weather once the table shows it", () => {
+    let held = rec([r(24, { type: "forecast", weather: "晴", solar: 0 })], "forecast", 1);
+    held = decideHours(held, rec([r(24, { weather: null, sun: 0 })], "current", 2));
+    held = decideHours(held, rec(table(null), "jma", 3));
+    expect(held.rows.find((x) => x.n === 24)?.origin).toMatchObject({ weather: "forecast" });
+    held = decideHours(held, rec(table("晴れ"), "jma", 4));
+    const h24 = held.rows.find((x) => x.n === 24)!;
+    expect(h24.weather).toBe("晴れ");
+    expect((h24.origin as Record<string, string> | undefined)?.weather).toBeUndefined();
   });
 });
