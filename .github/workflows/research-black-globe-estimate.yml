@@ -21,6 +21,8 @@ jobs:
       years: ${{ steps.p.outputs.years }}
       mode: ${{ steps.p.outputs.mode }}
       data: ${{ steps.p.outputs.data }}
+      wjobs: ${{ steps.p.outputs.wjobs }}
+      wdata: ${{ steps.p.outputs.wdata }}
     steps:
       - id: p
         env:
@@ -36,7 +38,17 @@ jobs:
           lo, hi = {"eval": (2023, 2025), "wind": (2018, 2025), "q4": (2017, 2022)}.get(mode, (2018, 2022))
           ys = [y for y in ys if lo <= y <= hi] if mode else []
           d = re.search(r"\[data=(\d+)\]", m)
+          # 12/3 2:47 の差し替え：風の高さの換算の確かめ（[wcal]、黒球温度は使わない）。[st=s:47893,a:XXXX] の地点を 2020〜2025 の 3 月〜翌 2 月で取る。
+          wjobs = []
+          if "[wcal]" in m:
+              mode, ys = "wcal", []
+              st = re.search(r"\[st=([^\]]*)\]", m)
+              for spec in (st.group(1).split(",") if st else []):
+                  for c in range(2020, 2026):
+                      wjobs.append({"spec": spec.strip(), "id": spec.strip().replace(":", ""), "chunk": c})
+          wd = re.search(r"\[wdata=(\d+)\]", m)
           print("years=" + json.dumps(ys)); print("mode=" + mode); print("data=" + (d.group(1) if d else ""))
+          print("wjobs=" + json.dumps(wjobs)); print("wdata=" + (wd.group(1) if wd else ""))
           PY
   fetch:
     needs: plan
@@ -63,9 +75,91 @@ jobs:
         with:
           name: ${{ needs.plan.outputs.mode == 'wind' && 'wind' || 'bg-data' }}-${{ matrix.year }}
           path: research/black-globe-estimate/data
+  wfetch:
+    needs: plan
+    if: needs.plan.outputs.wjobs != '[]' && needs.plan.outputs.wjobs != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      max-parallel: 3
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.wjobs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --yes tsx@4.19.2 research/black-globe-estimate/wcal.ts --fetch --station ${{ matrix.job.spec }} --chunk ${{ matrix.job.chunk }} --data research/black-globe-estimate/wdata
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wc-${{ matrix.job.id }}-${{ matrix.job.chunk }}
+          path: research/black-globe-estimate/wdata
+  wanalyze:
+    needs: [plan, wfetch]
+    if: always() && needs.plan.outputs.mode == 'wcal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: needs.plan.outputs.wjobs != '[]'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: wc-*
+          merge-multiple: true
+          path: research/black-globe-estimate/wdata
+      - if: needs.plan.outputs.wdata != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: wc-*
+          merge-multiple: true
+          path: research/black-globe-estimate/wdata
+          run-id: ${{ needs.plan.outputs.wdata }}
+          github-token: ${{ github.token }}
+      - if: needs.plan.outputs.data != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bg-data-*
+          merge-multiple: true
+          path: research/black-globe-estimate/data
+          run-id: ${{ needs.plan.outputs.data }}
+          github-token: ${{ github.token }}
+      - name: 対照の候補（地点情報履歴）
+        continue-on-error: true
+        run: npx --yes tsx@4.19.2 research/black-globe-estimate/wcal.ts --meta
+      - run: npx --yes tsx@4.19.2 research/black-globe-estimate/wcal.ts --era5 --data research/black-globe-estimate/wdata
+      - run: ls research/black-globe-estimate/wdata && npx --yes tsx@4.19.2 research/black-globe-estimate/wcal.ts --analyze --data research/black-globe-estimate/wdata --out research/black-globe-estimate/out
+      - name: 5. 換算の幅の効き方（調整の期間だけ）
+        if: needs.plan.outputs.data != ''
+        run: |
+          d=research/black-globe-estimate
+          ls $d/data
+          for f in $(python3 -c "
+          ls=[l.split() for l in open('$d/out/scales.txt')]
+          R=float(ls[0][1]); xs=[1.0,R]
+          for l in ls: xs += [float(l[2])/R, float(l[3])/R]
+          print(' '.join(f'{x:.4f}' for x in dict.fromkeys(round(x,4) for x in xs)))"); do
+            echo "SENS-BEGIN $f"
+            npx --yes tsx@4.19.2 $d/analyze.ts --sens --wscale $f --data $d/data --out $d/out/sens_$f --params $d/params.json
+            echo "SENS-END $f"
+          done
+      - if: always()
+        run: cat research/black-globe-estimate/out/wcal_report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wc-out-${{ github.run_id }}
+          path: research/black-globe-estimate/out
   analyze:
     needs: [plan, fetch]
-    if: always() && needs.plan.outputs.mode != ''
+    if: always() && needs.plan.outputs.mode != '' && needs.plan.outputs.mode != 'wcal'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

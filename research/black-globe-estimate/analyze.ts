@@ -10,6 +10,9 @@ const arg = (k: string, d: string) => {
   return i > 0 ? process.argv[i + 1] : d;
 };
 const EVAL = process.argv.includes("--eval");
+// --sens：12/3 の差し替え 5（風の換算の幅の効き方）。調整の期間だけを読み、params.json の数（k・照り返し）のまま、風に --wscale をかけて流す。数は決め直さない。
+const SENS = process.argv.includes("--sens"), WSCALE = Number(process.argv.includes("--wscale") ? process.argv[process.argv.indexOf("--wscale") + 1] : "1");
+const FIXED = EVAL || SENS;
 const dataDir = arg("data", "research/black-globe-estimate/data");
 const out = arg("out", "research/black-globe-estimate/out");
 const paramsFile = arg("params", "research/black-globe-estimate/params.json");
@@ -21,14 +24,15 @@ const years = files.map((f) => Number(f.slice(3, 7))).filter((y) => y >= Number(
 if (!EVAL && years.some((y) => y >= 2023)) throw new Error("評価の期間のデータがある。調整では読まない");
 if (EVAL && years.some((y) => y < 2023 || y > 2025)) throw new Error("--eval では評価の期間だけを読む");
 const all: R[] = files.filter((f) => Number(f.slice(3, 7)) >= Number(arg("from-year", "0"))).flatMap((f) => (JSON.parse(readFileSync(join(dataDir, f), "utf8")) as { rows: R[] }).rows);
-const Q4 = EVAL ? (JSON.parse(readFileSync(paramsFile, "utf8")) as { q4?: boolean }).q4 === true : process.argv.includes("--q4");
+if (WSCALE !== 1) { if (!SENS) throw new Error("--wscale は --sens だけ"); for (const r of all) if (r.ws != null) r.ws *= WSCALE; }
+const Q4 = FIXED ? (JSON.parse(readFileSync(paramsFile, "utf8")) as { q4?: boolean }).q4 === true : process.argv.includes("--q4");
 const ok = all.filter((r) => (!Q4 || r.q === 4) && r.tg != null && r.ta != null && r.ws != null && r.rh != null && r.radMeas != null);
 
 // ---- 式
 const SIGMA = 5.6696e-8, MAIR = 28.97, MH2O = 18.015, RGAS = 8314.34, CP = 1003.5;
 const RAIR = RGAS / MAIR, PR = CP / (CP + 1.25 * RAIR);
 // 地面の照り返し：12/3 の調べ（diag.ts）で 0.45 → 0.2 に決め直す案（観測露場の芝・アプリの SolarCal と同じ）。--asfc で指定。
-const PRE = EVAL ? (JSON.parse(readFileSync(paramsFile, "utf8")) as { asfc?: number; kmax?: number }) : {};
+const PRE = FIXED ? (JSON.parse(readFileSync(paramsFile, "utf8")) as { asfc?: number; kmax?: number }) : {};
 const D = 0.15, EG = 0.95, AG = 0.05, ASFC = PRE.asfc ?? Number(arg("asfc", "0.45"));
 const KMAX = PRE.kmax ?? Number(arg("kmax", "1.5")), FROM = Number(arg("from-year", "0"));
 const visc = (T: number) => (0.0000026693 * Math.sqrt(28.97 * T)) / (13.082689 * (1.2945 - T / 1141.176470588));
@@ -73,7 +77,7 @@ const srOf = (r: R, rad: Rad) => r[rad];
 
 // ---- 組
 const q = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor(p * (xs.length - 1))];
-let params: { q4?: boolean; asfc?: number; kmax?: number; fromYear?: number; s3: number; s4: number; B: Record<Rad, { k: number }>; C: Record<Rad, { a: number; b: number; c: number }>; chosen?: string } = EVAL
+let params: { q4?: boolean; asfc?: number; kmax?: number; fromYear?: number; s3: number; s4: number; B: Record<Rad, { k: number }>; C: Record<Rad, { a: number; b: number; c: number }>; chosen?: string } = FIXED
   ? JSON.parse(readFileSync(paramsFile, "utf8"))
   : { asfc: ASFC, kmax: KMAX, fromYear: FROM, q4: Q4, s3: +q(ok.map((r) => r.ta!), 0.2).toFixed(1), s4: +q(ok.map((r) => r.ws!), 0.8).toFixed(1), B: {} as never, C: {} as never };
 const groups: [string, (r: R) => boolean][] = [
@@ -103,10 +107,10 @@ const stats = (rs: R[], est: (r: R) => number | null) => {
 // ---- 調整：B の k、C の a・b・c を決める（材料ごと）
 const L: string[] = [];
 const say = (s = "") => (L.push(s), console.log(s));
-say(`# wpe-22 続き：黒球温度の推定（${EVAL ? "評価" : "調整"}の期間 ${years.join("・")}）`);
+say(`# wpe-22 続き：黒球温度の推定（${EVAL ? "評価" : SENS ? `調整の期間の感度（風 ×${WSCALE}、数は params.json のまま）` : "調整"}の期間 ${years.join("・")}）`);
 say(`- 時間：${all.length}、黒球と材料（実測の日射）がそろう ${ok.length}${Q4 ? "（品質コード 4 の時刻だけ）" : ""}。地面の照り返し ${ASFC}、k の上限 ${KMAX}`);
 const okEst = (rad: Rad) => ok.filter((r) => r[rad] != null);
-if (!EVAL) {
+if (!FIXED) {
   for (const rad of ["radMeas", "radEst"] as Rad[]) {
     const rs = okEst(rad);
     let best = { k: 0, mae: Infinity };
@@ -163,7 +167,7 @@ for (const rad of ["radMeas", "radEst"] as Rad[]) {
   }
 }
 const winter = (key: string) => groups.filter(([g]) => /^S[1-4]/.test(g)).map(([g]) => table[key][g].mae);
-if (!EVAL) {
+if (!FIXED) {
   const wB = winter("radMeas|(B)"), wC = winter("radMeas|(C)");
   const mB = wB.reduce((a, x) => a + x, 0) / wB.length, mC = wC.reduce((a, x) => a + x, 0) / wC.length;
   params.chosen = mC < mB - 0.2 ? "C" : "B";
@@ -171,6 +175,7 @@ if (!EVAL) {
   writeFileSync(join(out, "params.json"), JSON.stringify(params, null, 2));
   console.log("PARAMS-BEGIN\n" + JSON.stringify(params, null, 2) + "\nPARAMS-END");
 } else {
+  if (SENS) say("\n（感度の確かめ：調整の期間の数。評価ではない）");
   const ch = params.chosen!;
   const T = table[`radMeas|(${ch})`], Ap = table["radMeas|(A+)"], Am = table["radMeas|(A−)"];
   const g = (name: string) => groups.find(([x]) => x.startsWith(name))![0];
