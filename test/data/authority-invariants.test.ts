@@ -211,3 +211,93 @@ function permutations<T>(xs: readonly T[]): T[][] {
   if (xs.length <= 1) return [xs.slice()];
   return xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p]));
 }
+
+// ---- 4. 参照の実装を事実の軸へ広げる（計画 v0.3 3.3：存在・品質・出どころ。R3-02・R3-03） -------------------
+// 値だけでなく、「どの取得元の値か（出どころ）」「品質」「まだ出ていない（未公表）」まで、参照と本番を比べる（不変条件 a・g）。
+// 範囲：取得元が候補ごとに違う候補。未公表は気象庁の暫定の写しだけに付ける（確定は「すべて出た」写しなので付けない）。
+// 取得元が欠測とした値（「×」）は、下の取得元で埋めてよいかがまだ決まっていない（#723 の記録して保留）ので、生成しない。
+
+type Quality = "normal" | "partial" | "insufficient";
+interface FactCand {
+  origin: Cand["origin"];
+  fetchedAt: number;
+  /** 欄ごと：値と品質。値が無い欄は、pending なら「まだ出ていない」。 */
+  fields: Record<string, { v: number | null; q?: Quality; pending?: boolean }>;
+}
+interface Fact {
+  v: number | null;
+  /** 値の出どころ（値が無ければ null）。 */
+  from: Cand["origin"] | null;
+  q: Quality | null;
+  /** 値が無く、いちばん上の取得元がまだ出していない。 */
+  pending: boolean;
+}
+
+/** 参照：欄ごとに、値のある候補のうち仕様の順位がいちばん上の候補の、値・出どころ・品質。品質は選ぶ条件に使わない（R3-03：用途ごとに使う側が決める）。 */
+export function referenceFacts(cands: readonly FactCand[], fields: readonly string[]): Record<string, Fact> {
+  const out: Record<string, Fact> = {};
+  for (const f of fields) {
+    const has = cands.filter((c) => c.fields[f]?.v != null).sort((a, b) => SPEC_RANK[b.origin] - SPEC_RANK[a.origin] || b.fetchedAt - a.fetchedAt);
+    const best = has[0];
+    out[f] = best
+      ? { v: best.fields[f].v, from: best.origin, q: best.fields[f].q ?? null, pending: false }
+      : { v: null, from: null, q: null, pending: cands.some((c) => c.fields[f]?.pending) };
+  }
+  return out;
+}
+
+const factRow = (c: FactCand, n: number): WeatherRow => {
+  const r: Record<string, unknown> = { date: DATE, n, type: "actual", provider: c.origin === "amedas" ? "AMeDAS" : "JMA", raw: {}, quality: {}, unpublished: [] };
+  for (const [f, x] of Object.entries(c.fields)) {
+    r[f] = x.v;
+    if (x.v != null && x.q) (r.quality as Record<string, string>)[f] = x.q;
+    if (x.v == null && x.pending) (r.unpublished as string[]).push(f);
+  }
+  return r as WeatherRow;
+};
+
+/** 本番：候補を届いた順に decideHours で合わせ、1時の行の事実を読む。出どころは欄の origin、無ければ行の from。 */
+function factsViaHours(cands: readonly FactCand[]): Record<string, Fact> {
+  let held: HourRecord | undefined;
+  for (const c of cands) {
+    const rows = c.origin === "amedas" ? [factRow(c, 1)] : Array.from({ length: 24 }, (_, i) => factRow(c, i + 1));
+    held = decideHours(held, { key: `47893/${DATE}`, station: "47893", date: DATE, rows, kind: c.origin === "jma-fixed" ? "fixed" : "variable", source: c.origin === "amedas" ? "current" : "jma", savedAt: c.fetchedAt, fetchedAt: c.fetchedAt });
+  }
+  const r = held?.rows.find((x) => x.n === 1);
+  const out: Record<string, Fact> = {};
+  for (const f of FIELDS) {
+    const v = (r?.[f] as number | null | undefined) ?? null;
+    const own = (r?.from as Cand["origin"] | undefined) ?? null;
+    const from = v == null ? null : (((r?.origin as Record<string, string> | undefined)?.[f] as Cand["origin"] | undefined) ?? own);
+    const pending = v == null && ((r?.unpublished as string[] | undefined) ?? []).includes(f);
+    out[f] = { v, from, q: (v == null ? null : ((r?.quality as Record<string, Quality> | undefined)?.[f] ?? null)), pending };
+  }
+  return out;
+}
+
+describe("正本管理の事実の軸（出どころ・品質・未公表：取得元がそれぞれ違う候補）", () => {
+  const q = fc.constantFrom<Quality | undefined>(undefined, "normal", "partial", "insufficient");
+  const present = fc.integer({ min: -50, max: 400 }).map((x) => x / 10);
+  const cell = (allowPending: boolean) =>
+    fc.oneof(
+      fc.record({ v: present, q }),
+      fc.record({ v: fc.constant(null), pending: allowPending ? fc.boolean() : fc.constant(false) }),
+    );
+  const fieldsOf = (allowPending: boolean, full = false) =>
+    full ? fc.record({ temp: fc.record({ v: present, q }), humidity: fc.record({ v: present, q }), wind: fc.record({ v: present, q }) }) : fc.record({ temp: cell(allowPending), humidity: cell(allowPending), wind: cell(allowPending) });
+  const cands = fc
+    .tuple(fieldsOf(false, true), fieldsOf(true), fieldsOf(false), fc.uniqueArray(fc.integer({ min: 1, max: 5000 }), { minLength: 3, maxLength: 3 }), fc.subarray([0, 1, 2], { minLength: 1 }))
+    .map(([a, b, x, ts, pick]) =>
+      pick.map((i) => [{ origin: "jma-fixed" as const, fetchedAt: ts[0], fields: a }, { origin: "jma" as const, fetchedAt: ts[1], fields: b }, { origin: "amedas" as const, fetchedAt: ts[2], fields: x }][i] as FactCand),
+    );
+
+  it("a・g：値・出どころ・品質・未公表が、届く順に依らず参照と同じ（時間の記録）", () => {
+    fc.assert(
+      fc.property(cands, (cs) => {
+        const want = referenceFacts(cs, FIELDS);
+        for (const order of permutations(cs)) expect(factsViaHours(order)).toEqual(want);
+      }),
+      { numRuns: 300 },
+    );
+  });
+});
