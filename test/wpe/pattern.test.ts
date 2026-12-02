@@ -1,31 +1,38 @@
-// パターン解析の縦断実証（外部レビュー 12/1 ER-08、第2回 R2-07・08・09、承認とマージ判断の注意 2026-12-02）。
-//   第1層 共通の特徴量（series.features）→ 第2層 パターン（版のある定義、同時に成り立つ、3つの答え）→ 第3層 組み合わせ（時間の整合）。
+// パターン解析（外部レビュー 12/1 ER-08、第2回 R2-07〜09、第3回 R3-03〜10・12、2026-12-02）。
+//   時間の格子 → 第1層 共通の特徴量（series.features）→ 第2層 パターン（版のある定義・同時に成り立つ・条件ごとの3値）
+//   → 第3層 組み合わせ（雨の出来事ごとに、気温・湿度の候補区間と時間を合わせる）。
 // データはすべて作った物。合成データで分けられることは、実際の気象での妥当性の証明ではない（条件6）。高知の実データは段階5。
 import { describe, expect, it } from "vitest";
 import { run } from "../../shared/wpe/op";
 import { seriesFeatures } from "../../shared/wpe/ops/features";
-import { judge, PATTERNS, patternsOf, type PatternResult } from "../../shared/wpe/patterns";
+import { and3, judge, judgeOne, PATTERNS, patternsOf, type PatternResult } from "../../shared/wpe/patterns";
 import { runWetCool } from "../../shared/wpe/recipes";
-import type { Series, Val } from "../../shared/wpe/types";
+import type { Finding, Series, Val } from "../../shared/wpe/types";
 
-/** 続いた時刻（start から1時間ごと）。日付をまたげる。 */
-const times = (n: number, start = "2026-12-02T00:00") => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${start}:00Z`) + i * 3_600_000).toISOString().slice(0, 16));
-const ser = (varId: string, key: string, unit: string, vals: (number | null)[], start?: string, src: (i: number) => string = () => "JMA"): Series => ({
-  var: varId,
-  key,
-  unit,
-  grain: "1h",
-  points: times(vals.length, start).map((t, i) => ({ t, val: (vals[i] === null ? { none: "absent" } : { v: vals[i], unit, q: "normal", src: src(i) }) as Val })),
-});
-const rain = (at: Record<number, number>, n = 24, start?: string) => ser("hour.rain", "rain", "mm", Array.from({ length: n }, (_, i) => at[i] ?? 0), start);
-const states = (rs: PatternResult[]) => Object.fromEntries(rs.map((r) => [r.pattern.split("@")[0], r.state]));
-const feat = (s: Series, over: Record<string, number> = {}) => {
-  const o = run(seriesFeatures, s, over);
-  if (!("finding" in o)) throw new Error("足りない");
-  return o.finding.claim;
+const H = 3_600_000;
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16);
+/** n 時間の系列。時刻は区間の終わり（start の1時間後から）、対象の期間は [start, start+n)。null は欠測。 */
+const ser = (varId: string, key: string, unit: string, vals: (number | null)[], start = "2026-12-02T00:00", src = "JMA"): Series => {
+  const t0 = Date.parse(`${start}:00Z`);
+  return {
+    var: varId,
+    key,
+    unit,
+    grain: "1h",
+    frame: { from: start, to: iso(t0 + vals.length * H) },
+    points: vals.map((v, i) => ({ t: iso(t0 + (i + 1) * H), val: (v === null ? { none: "absent" } : { v, unit, q: "normal", src }) as Val })),
+  };
 };
+const rain = (at: Record<number, number | null>, n = 24, start?: string) => ser("hour.rain", "rain", "mm", Array.from({ length: n }, (_, i) => (i in at ? at[i] : 0)), start);
+const states = (rs: PatternResult[]) => Object.fromEntries(rs.map((r) => [r.pattern.split("@")[0], r.state]));
+const fin = (s: Series, over: Record<string, number> = {}): Finding => {
+  const o = run(seriesFeatures, s, over);
+  if (!("finding" in o)) throw new Error(`足りない ${JSON.stringify(o.short)}`);
+  return o.finding;
+};
+const feat = (s: Series, over: Record<string, number> = {}) => fin(s, over).claim;
 
-/** 同じ 12mm の4つの形。 */
+/** 同じ 12mm の4つの形（添字 i は i〜i+1 時の雨）。 */
 const SHAPES = {
   burst: rain({ 10: 8, 11: 3, 12: 1 }),
   steady: rain(Object.fromEntries(Array.from({ length: 12 }, (_, i) => [6 + i, 1]))),
@@ -33,27 +40,28 @@ const SHAPES = {
   intensifying: rain({ 8: 0.5, 9: 0.5, 10: 1, 11: 1, 12: 1.5, 13: 2, 14: 2.5, 15: 3 }),
 };
 
-describe("第1層：共通の特徴量（降水専用ではない）", () => {
-  it("同じ 12mm の4つの形の特徴量（続きの長さは実際の時間）", () => {
-    expect(feat(SHAPES.burst)).toMatchObject({ total: 12, events: 1, longest: 3, peak: 8, peakAt: "2026-12-02T10:00", concentration: 1, start: "2026-12-02T10:00", end: "2026-12-02T13:00" });
-    expect(feat(SHAPES.steady)).toMatchObject({ total: 12, events: 1, longest: 12, hitHours: 12, concentration: 0.25, build: 0 });
-    expect(feat(SHAPES.intermittent)).toMatchObject({ total: 12, events: 3, longest: 2, hitHours: 6 });
-    expect(feat(SHAPES.intensifying)).toMatchObject({ total: 12, events: 1, longest: 8, peak: 3, concentration: 0.63, build: 0.5 });
+describe("第1層：共通の特徴量（時間の格子の上で）", () => {
+  it("同じ 12mm の4つの形：出来事の区間は時刻の意味どおり（10〜11時の雨は 10:00〜11:00）", () => {
+    expect(feat(SHAPES.burst)).toMatchObject({ total: 12, events: 1, longest: 3, peak: 8, peakAt: "2026-12-02T11:00", concentration: 1, start: "2026-12-02T10:00", end: "2026-12-02T13:00" });
+    expect(feat(SHAPES.steady)).toMatchObject({ total: 12, events: 1, longest: 12, hitH: 12, concentration: 0.25, lateShare: 0 });
+    expect(feat(SHAPES.intermittent)).toMatchObject({ total: 12, events: 3, longest: 2, hitH: 6 });
+    expect(feat(SHAPES.intensifying)).toMatchObject({ total: 12, events: 1, longest: 8, peak: 3, concentration: 7.5 / 12, lateShare: 0.5 });
   });
 
-  it("同じ演算で、高湿の持続・強い風の持続も出る（承認の注意②）", () => {
+  it("同じ演算で、高湿・強い風も（瞬間・前10分の値は時間でなく回数で：R3-04）", () => {
     const hum = ser("hour.humidity", "humidity", "%", [70, 75, 85, 91, 93, 95, 96, 96, 95, 94, 92, 91, 88, 80, 75, 70, 70, 70, 70, 70, 70, 70, 70, 70]);
-    expect(feat(hum, { at: 90, above: 1, gap: 1 })).toMatchObject({ events: 1, longest: 9, start: "2026-12-02T03:00", end: "2026-12-02T12:00", maxRise: 21, maxRiseStart: "2026-12-02T00:00" });
+    const f = fin(hum, { at: 90, above: 1, gap: 1 });
+    expect(f.claim).toMatchObject({ durationKind: "samples", events: 1, longestRuns: 9, maxRise: 21 });
+    expect(f.claim).not.toHaveProperty("longest");
+    expect(f.unknown?.longest).toBe("undefined");
     expect(states(patternsOf(hum))["humidity.highPersist"]).toBe("match");
     const wind = ser("hour.wind", "wind", "m/s", [3, 4, 6, 9, 11, 12, 13, 11, 8, 6, ...Array(14).fill(4)]);
-    expect(feat(wind, { at: 10, above: 1, gap: 1 })).toMatchObject({ events: 1, longest: 4, peak: 13 });
+    expect(feat(wind, { at: 10, above: 1, gap: 1 })).toMatchObject({ durationKind: "samples", longestRuns: 4, peak: 13 });
     expect(states(patternsOf(wind))["wind.strongPersist"]).toBe("match");
-    // 区間積算でない変数には、合計・集中度を出さない（意味が無い）
-    expect(feat(hum, { at: 90 })).not.toHaveProperty("concentration");
   });
 });
 
-describe("第2層：パターン（版のある定義・同時に成り立つ・3つの答え・理由）", () => {
+describe("第2層：パターン（版のある定義・同時に成り立つ・条件ごとの3値）", () => {
   it("同じ 12mm の4つは、それぞれの型が成り立つ。合計だけでは分けられない", () => {
     expect(states(patternsOf(SHAPES.burst))).toMatchObject({ "rain.burst": "match", "rain.intermittent": "no", "rain.steady": "no" });
     expect(states(patternsOf(SHAPES.steady))).toMatchObject({ "rain.steady": "match", "rain.burst": "no", "rain.intensifying": "no" });
@@ -64,28 +72,33 @@ describe("第2層：パターン（版のある定義・同時に成り立つ・
   it("成り立った理由と、成り立たなかった理由を条件ごとに残す", () => {
     const r = patternsOf(SHAPES.steady).find((x) => x.pattern === "rain.burst@1")!;
     expect(r.reasons).toEqual([
-      { feature: "total", cmp: ">=", value: 0.5, actual: 12, ok: true },
+      { feature: "totalObserved", cmp: ">=", value: 0.5, actual: 12, ok: true },
       { feature: "concentration", cmp: ">=", value: 0.7, actual: 0.25, ok: false },
     ]);
-    expect(r.features?.op).toBe("series.features@1");
   });
 
-  it("閾値は演算の中に無く、版のある定義にある（定義を変えれば判定が変わる。演算の版は変わらない）", () => {
+  it("閾値は版のある定義にある（定義を変えれば判定が変わる。演算の版は変わらない）", () => {
     const def = PATTERNS.find((d) => d.id === "rain.steady")!;
-    const f = run(seriesFeatures, SHAPES.intensifying, def.features);
-    if (!("finding" in f)) throw new Error("足りない");
-    expect(judge(def, f.finding).state).toBe("match"); // 8時間 ≥ 6時間
-    const longer = { ...def, version: 2, all: [{ ...def.all[0], value: 10 }] };
-    expect(judge(longer, f.finding)).toMatchObject({ pattern: "rain.steady@2", state: "no" });
+    const f = fin(SHAPES.intensifying, def.features);
+    expect(judge(def, f).state).toBe("match");
+    expect(judge({ ...def, version: 2, all: [{ ...def.all[0], value: 10 }] }, f)).toMatchObject({ pattern: "rain.steady@2", state: "no" });
+  });
+
+  it("3値の AND（第3回 R3-08 の表）", () => {
+    expect(and3([true, true])).toBe(true);
+    expect(and3([true, false])).toBe(false);
+    expect(and3([true, null])).toBe(null);
+    expect(and3([false, null])).toBe(false);
+    expect(and3([null, null])).toBe(null);
   });
 });
 
 describe("反証試験（第2回 5.3 の 10 個）", () => {
-  it("1 全時間 0mm：イベントなし（判定できないではなく、見つからない）", () => {
+  it("1 全時間 0mm：見つからない（判定できないではない）。集中度は定義されない", () => {
     const rs = patternsOf(rain({}));
     expect(rs.every((r) => r.state === "no")).toBe(true);
     expect(rs[0].features?.claim).toMatchObject({ events: 0, total: 0, longest: 0 });
-    expect(rs[0].features?.claim).not.toHaveProperty("concentration");
+    expect(rs[0].features?.unknown?.concentration).toBe("undefined");
   });
 
   it("2 全時間欠測：判定できない（データ不足のわけを持つ）", () => {
@@ -93,100 +106,183 @@ describe("反証試験（第2回 5.3 の 10 個）", () => {
     expect(rs.every((r) => r.state === "unknown" && r.short?.have === 0)).toBe(true);
   });
 
-  it("3 降水の途中に欠測：無降水と誤認しない（まとまりは分けない。実際の長さは欠測もはさんだ時間）", () => {
-    const s = ser("hour.rain", "rain", "mm", [0, 2, 2, null, null, 2, 2, 0, ...Array(16).fill(0)]);
-    const c = feat(s, { cover: 0.8 });
-    expect(c).toMatchObject({ events: 1, hitHours: 4, start: "2026-12-02T01:00", end: "2026-12-02T07:00" });
-    // 欠測を 0mm と見なしていたら、2時間の切れ目で… gap 3 なので同じ1つ。gap 2 なら、0mm と誤れば2つに分かれる
-    expect(feat(s, { cover: 0.8, gap: 2 })).toMatchObject({ events: 1 });
+  it("3 降水の途中に欠測：無降水と誤認しない（出来事は分けない）が、続けて降った時間は欠測で切れる", () => {
+    const s = rain({ 1: 2, 2: 2, 3: null, 4: null, 5: 2, 6: 2 });
+    const f = fin(s, { cover: 0.8, gap: 2 });
+    expect(f.claim).toMatchObject({ events: 1, hitH: 4, longest: 2, longestSpanH: 6 });
+    expect(f.events).toEqual([{ start: "2026-12-02T01:00", end: "2026-12-02T07:00", spanH: 6, hitH: 4, continuousH: 2, runs: 2, missingH: 2 }]);
   });
 
-  it("4 観測の間隔：続きの長さは点の数ではなく時刻で数える（時刻の抜けた系列も、抜けた時間を足さない）", () => {
-    const pts = ser("hour.rain", "rain", "mm", [1, 1, 1, 1]);
-    const gap: Series = { ...pts, points: [pts.points[0], pts.points[1], { ...pts.points[2], t: "2026-12-02T05:00" }, { ...pts.points[3], t: "2026-12-02T06:00" }] };
-    // 0・1時と 5・6時：3時間（2〜4時）の値が無い＝続きは2つ（間に降らない時間が無いので gap では分けない……が、時刻の抜けは値の無い時間）
-    expect(feat(gap, { cover: 0.5 })).toMatchObject({ span: 7, covered: 4 });
-    // 足りない割合は、点の数でなく時間で見る（7時間のうち4時間）
-    expect(run(seriesFeatures, gap)).toMatchObject({ finding: { claim: { span: 7 } } });
-  });
-
-  it("5 1時間だけ強い雨：集中度を正しく出し、一時集中が成り立つ", () => {
+  it("5 1時間だけ強い雨：集中度を出し、一時集中が成り立つ", () => {
     const s = rain({ 9: 0.5, 10: 15, 11: 0.5 });
     expect(feat(s)).toMatchObject({ total: 16, peak: 15, concentration: 1 });
     expect(states(patternsOf(s))["rain.burst"]).toBe("match");
   });
 
   it("6 持続しながら強まる雨：持続と強まりが同時に成り立つ", () => {
-    const s = rain(Object.fromEntries(Array.from({ length: 10 }, (_, i) => [6 + i, 0.5 + i * 0.5])));
-    const st = states(patternsOf(s));
-    expect(st["rain.steady"]).toBe("match");
-    expect(st["rain.intensifying"]).toBe("match");
+    const st = states(patternsOf(rain(Object.fromEntries(Array.from({ length: 10 }, (_, i) => [6 + i, 0.5 + i * 0.5])))));
+    expect(st).toMatchObject({ "rain.steady": "match", "rain.intensifying": "match" });
   });
 
-  it("7 日付をまたぐ降水：不必要にイベントを分断しない", () => {
-    const s = rain({ 20: 1, 21: 1, 22: 1, 23: 1, 24: 1, 25: 1, 26: 1 }, 30, "2026-12-01T00:00");
-    expect(feat(s)).toMatchObject({ events: 1, longest: 7, start: "2026-12-01T20:00", end: "2026-12-02T03:00" });
+  it("7 日付をまたぐ降水：分断しない", () => {
+    expect(feat(rain({ 20: 1, 21: 1, 22: 1, 23: 1, 24: 1, 25: 1, 26: 1 }, 30, "2026-12-01T00:00"))).toMatchObject({ events: 1, longest: 7, start: "2026-12-01T20:00", end: "2026-12-02T03:00" });
   });
 
-  it("8 観測と予報の混在：根拠に出どころが残り、系列の観測・予報の別は持たない（混ざると書かない）", () => {
-    const s = ser("hour.rain", "rain", "mm", Array.from({ length: 24 }, (_, i) => (i >= 10 && i < 16 ? 2 : 0)), undefined, (i) => (i < 12 ? "JMA" : "Open-Meteo"));
-    const o = run(seriesFeatures, s);
-    expect("finding" in o).toBe(true);
-    if (!("finding" in o)) return;
-    expect(new Set(o.finding.evidence.map((e) => e.src))).toEqual(new Set(["JMA", "Open-Meteo"]));
-    expect(o.finding.var).toEqual({ id: "hour.rain" });
-    // 取得元を書くと、値の出どころがその取得元と合わなければ断る（第3回 R3-02）。観測だけの系列なら取得元と観測の別を残す
-    expect(() => run(seriesFeatures, { ...s, origin: "obs", source: "jma.hourly" })).toThrow(/出どころ/);
-    const jmaOnly = ser("hour.rain", "rain", "mm", Array.from({ length: 24 }, (_, i) => (i >= 10 && i < 16 ? 2 : 0)));
-    const obs = run(seriesFeatures, { ...jmaOnly, origin: "obs", source: "jma.hourly" });
-    expect("finding" in obs && obs.finding.var).toEqual({ id: "hour.rain", source: { id: "jma.hourly", spec: 1 }, origin: "obs" });
-  });
-
-  const rain6 = (xs: number[], start?: string) => ser("hour.rain", "rain", "mm", xs, start);
-  const temp = (xs: (number | null)[]) => ser("hour.temp", "temp", "℃", xs);
-  const hum = (xs: (number | null)[]) => ser("hour.humidity", "humidity", "%", xs);
-
-  it("9 複合分析で湿度だけ欠測：成り立たないではなく、判定できない", () => {
-    const o = runWetCool(rain6([0, 0, 0, 0, 1, 2, 3, 3]), temp([15, 15, 15, 15, 13, 12, 12, 12]), hum(Array(8).fill(null)));
-    expect(o).toMatchObject({ state: "unknown", part: "humidity", short: { have: 0 } });
-  });
-
-  it("10 気温の下がりと雨の時間が違う：同時と誤認しない（3つとも起きていても成り立たない）", () => {
-    // 気温は 0〜3時に下がり、雨は 8〜11時。湿度の上がりは雨と同じ時間
-    const r = rain6([0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 3]);
-    const t = temp([16, 15, 14, 12, 12, 12, 12, 12, 12, 12, 12, 12]);
-    const h = hum([60, 60, 60, 60, 60, 60, 60, 60, 70, 80, 88, 90]);
-    const o = runWetCool(r, t, h);
-    expect(o.state).toBe("no");
-    if (o.state === "unknown") return;
-    const why = Object.fromEntries(o.combined.reasons.map((x) => [x.what, x.ok]));
-    expect(why).toMatchObject({ "気温が下がった（3時間でいちばん大きな下がり）": true, "気温の下がりが雨の時間と重なる": false, "湿度の上がりが雨の時間と重なる": true });
-    expect(o.combined.spans).toMatchObject({ rain: { start: "2026-12-02T08:00", end: "2026-12-02T12:00" }, temp: { start: "2026-12-02T00:00", end: "2026-12-02T03:00" } });
+  it("8 観測と予報の混在：根拠に出どころが残る。取得元を書くなら出どころが合わないと断る", () => {
+    const s = ser("hour.rain", "rain", "mm", Array.from({ length: 24 }, (_, i) => (i >= 10 && i < 16 ? 2 : 0)));
+    const mixed: Series = { ...s, points: s.points.map((p, i) => (i >= 12 ? { ...p, val: { ...(p.val as { v: number; unit: string; q: "normal"; src: string }), src: "Open-Meteo" } } : p)) };
+    const f = fin(mixed);
+    expect(new Set(f.evidence.map((e) => e.src))).toEqual(new Set(["JMA", "Open-Meteo"]));
+    expect(f.var).toEqual({ id: "hour.rain" });
+    expect(() => run(seriesFeatures, { ...mixed, source: "jma.hourly" })).toThrow(/出どころ/);
+    expect(fin({ ...s, origin: "obs", source: "jma.hourly" }).var).toEqual({ id: "hour.rain", source: { id: "jma.hourly", spec: 1 }, origin: "obs" });
   });
 });
 
-describe("第3層：組み合わせ（recipe.wetCool@2）", () => {
-  const r = ser("hour.rain", "rain", "mm", [0, 0, 0, 0, 1, 2, 3, 3]);
-  const t = ser("hour.temp", "temp", "℃", [15, 15, 15, 15, 13.5, 12.5, 12, 12]);
-  const h = ser("hour.humidity", "humidity", "%", [60, 61, 62, 64, 75, 85, 90, 91]);
+describe("第3回の追加の反証試験（T05〜T14）", () => {
+  it("T05 時刻が欠けた系列のカバレッジ 57.1%：既定の 90% では判定できない（点の数ではなく期間の時間で数える）", () => {
+    const s = ser("hour.rain", "rain", "mm", [1, 1, 1, 1, 1, 1, 1]);
+    const gap: Series = { ...s, points: [s.points[0], s.points[1], s.points[5], s.points[6]] };
+    expect(run(seriesFeatures, gap)).toMatchObject({ short: { have: 4, need: 7, of: "時間（対象の期間のうち）" } });
+    expect(feat(gap, { cover: 0.5 })).toMatchObject({ coverage: 4 / 7, missingH: 3 });
+  });
 
-  it("同じ時間に3つが起きれば成り立つ。区間・理由・根拠の Finding を持ち、JSON で往復できる", () => {
-    const o = runWetCool(r, t, h);
+  it("T06 対象の期間の先頭・末尾の欠測も数える（点が無くても期間にあるはずの時間）", () => {
+    const s = ser("hour.rain", "rain", "mm", Array(24).fill(1));
+    const cut: Series = { ...s, points: s.points.slice(2, 22) };
+    expect(run(seriesFeatures, cut)).toMatchObject({ short: { have: 20, need: 22 } });
+    expect(feat(cut, { cover: 0.8 })).toMatchObject({ coverage: 20 / 24, missingH: 4 });
+  });
+
+  it("T07 前1時間降水量の対象区間：12時の値は 11〜12時の雨", () => {
+    const s = rain({ 11: 3 });
+    expect(s.points[11].t).toBe("2026-12-02T12:00");
+    expect(fin(s).events).toEqual([{ start: "2026-12-02T11:00", end: "2026-12-02T12:00", spanH: 1, hitH: 1, continuousH: 1, runs: 1, missingH: 0 }]);
+    expect(() => run(seriesFeatures, { ...s, points: [...s.points, { t: "2026-12-03T01:00", val: { v: 0, unit: "mm", q: "normal", src: "JMA" } }] })).toThrow(/期間の外/);
+  });
+
+  it("T08 欠測をはさむ出来事：幅 6時間・確かめた雨 4時間・続けて降った 2時間（6時間の持続は不明）", () => {
+    const s = rain({ 1: 2, 2: 2, 3: null, 4: null, 5: 2, 6: 2 });
+    const r = patternsOf(s).find((x) => x.pattern === "rain.steady@1");
+    expect(r).toMatchObject({ state: "unknown", reasons: [{ feature: "longest", actual: 2, ok: null, why: "lower" }] });
+  });
+
+  it("T09 短い無降水をはさむ雨：1つのまとまりだが、続けて降った時間はそこで切れる", () => {
+    const s = rain({ 1: 1, 2: 1, 3: 1, 4: 0, 5: 1, 6: 1, 7: 1 });
+    expect(feat(s)).toMatchObject({ events: 1, longestSpanH: 7, hitH: 6, longest: 3 });
+    expect(states(patternsOf(s))["rain.steady"]).toBe("no");
+  });
+
+  it("T10 瞬間値と区間の値の持続の違い：同じ6回でも、降水は6時間、湿度は「6回続けて観測」", () => {
+    const r = fin(rain({ 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }));
+    const h = fin(ser("hour.humidity", "humidity", "%", [80, 95, 95, 95, 95, 95, 95, ...Array(17).fill(80)]), { at: 90 });
+    expect(r.claim).toMatchObject({ durationKind: "interval", longest: 6, longestRuns: 6 });
+    expect(h.claim).toMatchObject({ durationKind: "samples", longestRuns: 6 });
+    expect(h.claim.longest).toBeUndefined();
+  });
+
+  it("T11 時刻が抜けた系列の3時間変化量：3点先ではなく、ちょうど3時間の区間だけ。幅が刻みの倍数でなければ断る", () => {
+    const s = ser("hour.temp", "temp", "℃", [20, 20, 20, 20, 20, 20, 15, 15]);
+    const gap: Series = { ...s, points: [s.points[0], s.points[1], s.points[2], s.points[6], s.points[7]] };
+    const f = fin(gap, { cover: 0.5 });
+    expect(f.claim.maxFall).toBeUndefined();
+    expect(f.unknown?.maxFall).toBe("insufficient");
+    expect(() => run(seriesFeatures, s, { win: 2.5 })).toThrow(/倍数/);
+  });
+
+  it("T12 欠測を含む積算・集中度：合計は確かめた分の下限、集中度は求められない（判定できない）", () => {
+    const s = rain({ 5: 1, 6: 1, 7: null, 8: null, 10: 1 });
+    const f = fin(s);
+    expect(f.claim).toMatchObject({ totalObserved: 3 });
+    expect(f.claim.total).toBeUndefined();
+    expect(f.unknown).toMatchObject({ total: "insufficient", concentration: "insufficient" });
+    expect(f.lower).toEqual(expect.arrayContaining(["totalObserved", "events", "longest"]));
+    expect(states(patternsOf(s))["rain.burst"]).toBe("unknown");
+  });
+
+  it("T13 丸めの前後で判定が変わる境界：0.696 は 0.7 未満（丸めずに判定する）", () => {
+    const s = rain({ 2: 3.04, 10: 4, 11: 2.96 });
+    expect(feat(s).concentration as number).toBeCloseTo(0.696, 10);
+    expect(states(patternsOf(s))["rain.burst"]).toBe("no");
+  });
+
+  it("T14 特徴量の単位の判定不能：雨はあるが集中度を欠測で求められない → 一時集中は不明（0mm の日は不成立）", () => {
+    const f = fin(rain({ 5: 8, 6: 3, 20: null }));
+    const def = PATTERNS.find((d) => d.id === "rain.burst")!;
+    expect(judge(def, f).state).toBe("unknown");
+    expect(judgeOne(def.all[1], f)).toMatchObject({ actual: null, ok: null, why: "insufficient" });
+    expect(judgeOne(def.all[1], fin(rain({})))).toMatchObject({ actual: null, ok: false, why: "undefined" });
+  });
+});
+
+describe("第3層：組み合わせ（recipe.wetCool@3）と追加の反証試験（T15〜T18）", () => {
+  const r = (xs: (number | null)[]) => ser("hour.rain", "rain", "mm", xs);
+  const t = (xs: (number | null)[]) => ser("hour.temp", "temp", "℃", xs);
+  const h = (xs: (number | null)[]) => ser("hour.humidity", "humidity", "%", xs);
+  const flat = (n: number, v: number) => Array(n).fill(v);
+
+  it("同じ時間に3つが起きれば成り立つ。区間・候補・理由・根拠を持ち、JSON で往復できる", () => {
+    const o = runWetCool(r([0, 0, 0, 0, 1, 2, 3, 3]), t([15, 15, 15, 15, 13.5, 12.5, 12, 12]), h([60, 61, 62, 64, 75, 85, 90, 91]));
     expect(o.state).toBe("match");
     if (o.state === "unknown") return;
-    expect(o.combined.recipe).toBe("recipe.wetCool@2");
-    expect(o.combined.claim).toMatchObject({ match: 1, rise: 2.25, tempFall: 3, humRise: 26 });
+    expect(o.combined.recipe).toBe("recipe.wetCool@3");
     expect(o.combined.reasons.every((x) => x.ok)).toBe(true);
-    expect(Object.keys(o.combined.spans)).toEqual(["rain", "temp", "humidity"]);
-    expect(o.combined.parts.temp.op).toBe("series.features@1");
+    expect(o.combined.spans.rain).toEqual({ start: "2026-12-02T04:00", end: "2026-12-02T08:00" });
     expect(JSON.parse(JSON.stringify(o))).toEqual(o);
   });
 
-  it("どれか1つが足りなければ成り立たない（どれが足りないかを残す）", () => {
-    const flat = ser("hour.temp", "temp", "℃", [15, 15, 15, 15, 14.8, 14.6, 14.5, 14.5]);
-    const o = runWetCool(r, flat, h);
+  it("10（第2回）気温の下がりと雨の時間がずれる：同時と誤認しない", () => {
+    expect(runWetCool(r([0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 3]), t([16, 15, 14, 12, 12, 12, 12, 12, 12, 12, 12, 12]), h([60, 60, 60, 60, 60, 60, 60, 60, 70, 80, 88, 90])).state).toBe("no");
+  });
+
+  it("9（第2回）湿度だけ欠測：判定できない", () => {
+    expect(runWetCool(r([0, 0, 0, 0, 1, 2, 3, 3]), t([15, 15, 15, 15, 13, 12, 12, 12]), h(Array(8).fill(null)))).toMatchObject({ state: "unknown", part: "humidity" });
+  });
+
+  it("T15 離れた2つの雨の間の無降水に気温・湿度の変化があっても、成り立たない（出来事ごとに見る）", () => {
+    // 雨：0〜2時と 14〜16時。気温・湿度の変化：6〜10時ごろ（どちらの雨からも 3 時間以上はなれている）
+    const rv = [1, 1, ...Array(12).fill(0), 1, 1];
+    const tv = [15, 15, 15, 15, 15, 15, 15, 14, 12.5, 12, 12, 12, 12, 12, 12, 12];
+    const hv = [60, 60, 60, 60, 60, 60, 60, 70, 80, 85, 85, 85, 85, 85, 85, 85];
+    const o = runWetCool(r(rv), t(tv), h(hv), { rainRise: 0 });
     expect(o.state).toBe("no");
     if (o.state === "unknown") return;
-    expect(o.combined.reasons.filter((x) => !x.ok).map((x) => x.what)).toEqual(["気温が下がった（3時間でいちばん大きな下がり）"]);
+    expect(o.combined.events?.map((e) => [e.start, e.end])).toEqual([
+      ["2026-12-02T00:00", "2026-12-02T02:00"],
+      ["2026-12-02T14:00", "2026-12-02T16:00"],
+    ]);
+    // 最初の雨の始まり〜最後の雨の終わりを1つの区間にしていた v2 なら、間の変化と重なって成り立っていた
+    expect(o.combined.candidates?.temp.length).toBeGreaterThan(0);
+  });
+
+  it("T16 いちばん大きな変化ではない区間で成り立つ（0〜3時の −5℃ は雨と重ならず、13〜16時の −3℃ が雨と重なる）", () => {
+    const rainV = Array.from({ length: 18 }, (_, i) => (i >= 13 && i < 16 ? 2 : 0));
+    const tempV = [20, 18, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 13, 12, 12];
+    const humV = [60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 70, 80, 85, 85];
+    const o = runWetCool(r(rainV), t(tempV), h(humV), { rainRise: 0 });
+    expect(o.state).toBe("match");
+    if (o.state === "unknown") return;
+    expect(o.combined.candidates?.temp.length).toBeGreaterThan(1);
+    expect(o.combined.spans.temp.start >= "2026-12-02T12:00").toBe(true);
+  });
+
+  it("T17 変数・地点・期間・観測と予報・受け取った時点の取り違えを断る", () => {
+    const a = r(flat(8, 0));
+    const b = t(flat(8, 15));
+    const c = h(flat(8, 60));
+    expect(() => runWetCool(b, a, c)).toThrow(/rain に hour.rain/);
+    expect(() => runWetCool({ ...a, where: "47893" }, { ...b, where: "47891" }, { ...c, where: "47893" })).toThrow(/地点/);
+    expect(() => runWetCool(a, b, ser("hour.humidity", "humidity", "%", flat(8, 60), "2026-12-01T00:00"))).toThrow(/期間/);
+    expect(() => runWetCool({ ...a, origin: "obs" }, { ...b, origin: "fc" }, { ...c, origin: "obs" })).toThrow(/観測・予報/);
+    expect(() => runWetCool({ ...a, asOf: { cutoff: "2026-12-02T05:00" } }, b, c)).toThrow(/asOf/);
+  });
+
+  it("T18 レシピの不正なパラメータを断る（共通の checkParams）", () => {
+    const a = r(flat(8, 0));
+    const b = t(flat(8, 15));
+    const c = h(flat(8, 60));
+    expect(() => runWetCool(a, b, c, { tempDrop: Number.NaN })).toThrow(/有限/);
+    expect(() => runWetCool(a, b, c, { lag: -1 })).toThrow(/以上/);
+    expect(() => runWetCool(a, b, c, { nope: 1 } as never)).toThrow(/無い/);
   });
 });

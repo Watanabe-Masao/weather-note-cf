@@ -1,63 +1,72 @@
-// 第1層：共通の特徴量（外部レビュー第2回 R2-07・08、承認の注意②、マージ判断の注意 2026-12-02）。
+// 第1層：共通の特徴量（外部レビュー第2回 R2-07・08、第3回 R3-03〜07・12、2026-12-02）。
 //
-// 1つの時系列（時刻の古い順）から、どの気象要素にも使える特徴量を出す。降水専用ではない：
-//   閾値を超える続き（spell）… 降水（0.5mm 以上）・高湿（90% 以上）・強風（10 m/s 以上）・視程の低下（2 km 未満）…
-//   形 … ピーク・変動性・変化率（傾き）・前後の差・win 時間のいちばん大きな上がり・下がりとその区間・時間の偏り・集中度（区間積算の変数だけ）
-// 型（集中・持続・強まり …）はここで決めない（第2層 shared/wpe/patterns.ts が、ここの数と版のある定義で決める）。
+// 1つの時系列を時間の格子（shared/wpe/grid.ts）に置き、どの気象要素にも使える特徴量を出す。降水専用ではない。
+// 型（集中・持続 …）はここで決めない（第2層 shared/wpe/patterns.ts）。
 //
-// 時間は点の数ではなく実際の時刻で数える（条件3）：
-//   t は ISO の時刻（"2026-12-02T10:00"、日本時間）。続きの長さは、最初の時刻から最後の時刻まで＋1刻み。
-//   刻み（step）は系列の細かさ（1h・10m）。値の無い時刻は、超えた・超えないのどちらにも数えない
-//   （続きはそこで切れるが、まとまりを分ける「超えない時間」にも入れない。日付をまたいでも、時刻が続けば1つの続き）。
-// 値のある時間の割合が cover に届かなければ足りない（判定できない、条件5）。十分なら、超えた時間が 0 でも「見つからない」は言える。
-//
-// 主張には区間を持つ（承認の注意③：先行・遅行・包含を後で足せるように）：start・end（最初の続きの始まりと最後の続きの終わり）、
-// longestStart・longestEnd（いちばん長い続き）。ピークの時刻 peakAt、時間の偏り bias（超えた時間の重心、窓の始め 0〜終わり 1）。
-import { defineOp, type Point } from "../op";
-import type { Series } from "../types";
+// 時間（第3回）：
+//   - カバレッジは、対象の期間（frame）にあるはずの時間を分母にする（点の数ではない。先頭・末尾の欠測も数える：R3-03）。
+//   - 値の時刻は対象区間の終わり。12時の降水は 11〜12時（R3-04）。
+//   - 区間の値（降水）は「超えた時間」を時間で、瞬間・前10分の値（湿度・風速）は「続けて超えた観測の回数」で言う（R3-04）。
+//     瞬間の値から「その間ずっと超えていた」とは言わないので、continuous（時間）は区間の値のときだけ出す。
+//   - 出来事（閾値を超えるまとまり）ごとに、幅（span：中の欠測・短い切れ目も含む）・確かめた時間（hit）・
+//     確かめられる連続（continuous）を分ける（R3-05）。持続の判定は continuous か、続けて超えた回数（runs）で。
+//   - 変化量・集中度は、格子の上でちょうど win 時間の区間で数える（添字ではない。刻みの倍数でない win は断る：R3-06）。
+// 欠測（R3-07）：特徴量ごとに要るデータの条件を持つ。
+//   - 欠測があれば、回数・時間・合計は「確かめた分」（下限）として lower に入れる。
+//   - 期間の合計・集中度・後半優勢度は、欠測があれば求められない（insufficient）。
+//   - 雨が無いので集中度が無い、は定義されない（undefined）。
+// 丸めない（R3-12）：判定は丸める前の値で行い、丸めは表示の側で。−0 は 0 にする（JSON で往復しても同じに）。
+import type { Point } from "../op";
+import { defineOp } from "../op";
+import { type Grid, gridOf, isoOf, MS_H, slotsFor } from "../grid";
+import type { EventSpan, Finding } from "../types";
 import { varOf } from "../vars";
 
-// 丸め：−0 は 0 に（JSON で往復すると −0 が 0 になり、結果が変わって見えるため）。
-const r1 = (v: number) => Math.round(v * 10) / 10 || 0;
-const r2 = (v: number) => Math.round(v * 100) / 100 || 0;
-const r3 = (v: number) => Math.round(v * 1000) / 1000 || 0;
+const z = (v: number) => v || 0;
 
-const STEP_MIN: Record<Series["grain"], number> = { "10m": 10, "1h": 60, "1d": 1440 };
-const HOUR = 3_600_000;
-
-/** 時刻（ミリ秒）。ISO の時刻でなければ投げる（呼ぶ側の誤り：続きの長さを数えられない）。 */
-function msOf(t: string): number {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(t)) throw new Error(`特徴量の系列の時刻は ISO の時刻だけ（${t}）`);
-  return Date.parse(`${t.slice(0, 16)}:00Z`);
-}
-
-const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16);
-
-export interface Spell {
-  start: string;
-  end: string;
-  /** 実際の長さ（時間）：最初の時刻から最後の時刻＋1刻み。 */
-  hours: number;
-  /** 超えた値の時間（値のある時刻だけ。欠けた時刻は入らない）。 */
-  wetHours: number;
-}
-
-/** 閾値を超える（above＝1 なら以上、0 なら以下）続きを、値の無い時刻をはさんでも切り分ける。 */
-export function spellsOf(pts: readonly { ms: number; v: number | null }[], at: number, above: boolean, gapH: number, stepH: number): Spell[] {
+/** 閾値を超える（above＝1 なら以上、0 なら以下）出来事を、格子の上で切り分ける。 */
+export function eventsOf(g: Grid, at: number, above: boolean, gapH: number): EventSpan[] {
   const hit = (v: number | null) => v !== null && (above ? v >= at : v <= at);
-  const out: { s: number; e: number; wet: number }[] = [];
-  let dryH = Infinity;
-  for (const p of pts) {
-    if (hit(p.v)) {
-      const last = out[out.length - 1];
-      if (last && dryH < gapH) {
-        last.e = p.ms;
-        last.wet += stepH;
-      } else out.push({ s: p.ms, e: p.ms, wet: stepH });
+  type E = { s: number; e: number; hit: number; runs: number; best: number; run: number; cont: number; bestCont: number; missing: number; pendingMissing: number };
+  const out: E[] = [];
+  let cur: E | null = null;
+  let dryH = 0;
+  for (const x of g.slots) {
+    if (hit(x.v)) {
+      if (cur && dryH < gapH) {
+        cur.missing += cur.pendingMissing;
+      } else {
+        if (cur) out.push(cur);
+        cur = { s: x.start, e: x.end, hit: 0, runs: 0, best: 0, run: 0, cont: 0, bestCont: 0, missing: 0, pendingMissing: 0 };
+      }
+      cur.pendingMissing = 0;
+      cur.e = x.end;
+      cur.hit += g.stepH;
+      cur.run += 1;
+      cur.cont += g.stepH;
+      cur.best = Math.max(cur.best, cur.run);
+      cur.bestCont = Math.max(cur.bestCont, cur.cont);
       dryH = 0;
-    } else if (p.v !== null) dryH += stepH;
+    } else {
+      if (cur) {
+        cur.run = 0;
+        cur.cont = 0;
+        if (x.v === null) cur.pendingMissing += g.stepH;
+      }
+      // 値のある「超えない」時間だけが、まとまりを分ける（欠測は分けない：分断しない）。
+      if (x.v !== null) dryH += g.stepH;
+    }
   }
-  return out.map((x) => ({ start: iso(x.s), end: iso(x.e + stepH * HOUR), hours: r2((x.e - x.s) / HOUR + stepH), wetHours: r2(x.wet) }));
+  if (cur) out.push(cur);
+  return out.map((e) => ({
+    start: isoOf(e.s),
+    end: isoOf(e.e),
+    spanH: (e.e - e.s) / MS_H,
+    hitH: e.hit,
+    continuousH: g.kind === "interval" ? e.bestCont : null,
+    runs: e.best,
+    missingH: e.missing,
+  }));
 }
 
 /** 最小二乗の傾き（1時間あたり）。 */
@@ -70,11 +79,23 @@ function slopeOf(xs: { h: number; v: number }[]): number {
   return den ? num / den : 0;
 }
 
+/** ちょうど k 区間の変化（両端の値がある組だけ）。上がり・下がりのいちばん大きなものと、閾値を超えるすべての候補。 */
+export function changesOf(g: Grid, k: number): { d: number; start: number; end: number }[] {
+  const out: { d: number; start: number; end: number }[] = [];
+  for (let i = 0; i + k < g.slots.length; i++) {
+    const a = g.slots[i];
+    const b = g.slots[i + k];
+    // 時刻は区間の終わり：i の終わりから i+k の終わりまでが、ちょうど k 区間（win 時間）。
+    if (a.v !== null && b.v !== null) out.push({ d: b.v - a.v, start: a.end, end: b.end });
+  }
+  return out;
+}
+
 export const seriesFeatures = defineOp({
   id: "series.features",
-  version: 1,
+  version: 2,
   stage: 2,
-  label: "時系列の共通の特徴量（閾値を超える続き・ピーク・変動性・傾き・前後の差・集中度・時間の偏り）",
+  label: "時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度）",
   unit: "（系列の単位・時間）",
   grain: "1h",
   axis: "time",
@@ -83,93 +104,106 @@ export const seriesFeatures = defineOp({
   params: {
     at: { value: 0.5, unit: "（系列の単位）", basis: "閾値：既定は降水の気象庁のいちばん小さい単位（0.5mm）。要素ごとに型の定義が上書きする" },
     above: { value: 1, unit: "1＝以上・0＝以下", basis: "閾値を超える向き", min: 0, max: 1, int: true },
-    gap: { value: 3, unit: "時間", basis: "続きを分ける、超えない時間の長さ（仮。高知の観測で確かめる）", min: 0 },
-    win: { value: 3, unit: "時間", basis: "集中度を見る時間の幅（区間積算の変数だけ）", min: 1 },
-    cover: { value: 0.9, unit: "割合", basis: "値のある時間の割合の下限（仮：1日で 2 時間まで欠けてよい）", min: 0, max: 1 },
+    gap: { value: 3, unit: "時間", basis: "出来事を分ける、値のある「超えない」時間の長さ（仮。高知の観測で確かめる）", min: 0 },
+    win: { value: 3, unit: "時間", basis: "変化量・集中度を見る幅（刻みの倍数だけ。それ以外は断る：R3-06）", min: 1 },
+    cover: { value: 0.9, unit: "割合", basis: "対象の期間のうち値のある時間の割合の下限（仮）", min: 0, max: 1 },
   },
   enough: (pts, p, s) => {
-    const need = Math.ceil(s.points.length * p.cover);
-    return pts.length >= need && pts.length > 0 ? null : { have: pts.length, need: Math.max(need, 1), of: "時刻" };
+    const g = gridOf(s, pts);
+    const n = g.slots.length;
+    const need = Math.ceil(n * p.cover);
+    const have = g.slots.filter((x) => x.v !== null).length;
+    return have >= need && have > 0 ? null : { have: have * g.stepH, need: Math.max(need, 1) * g.stepH, of: "時間（対象の期間のうち）" };
   },
   compute: (pts: readonly Point[], p, s) => {
-    const stepH = STEP_MIN[s.grain] / 60;
-    const at = new Map(pts.map((x) => [x.t, x.v]));
-    const all = s.points.map((x) => ({ ms: msOf(x.t), t: x.t, v: at.get(x.t) ?? null }));
-    const t0 = all[0].ms;
-    const span = (all[all.length - 1].ms - t0) / HOUR + stepH;
-    const vals = all.filter((x): x is { ms: number; t: string; v: number } => x.v !== null);
-    const spells = spellsOf(all, p.at, p.above === 1, p.gap, stepH);
-    const longest = spells.reduce<Spell | null>((a, x) => (!a || x.hours > a.hours ? x : a), null);
-    const hitHours = spells.reduce((a, x) => a + x.wetHours, 0);
-    // ピーク：超える向きの端（以上なら最大、以下なら最小）。
-    const peak = vals.reduce((a, x) => (p.above === 1 ? (x.v > a.v ? x : a) : x.v < a.v ? x : a), vals[0]);
-    const mean = vals.reduce((a, x) => a + x.v, 0) / vals.length;
-    const sd = Math.sqrt(vals.reduce((a, x) => a + (x.v - mean) ** 2, 0) / vals.length);
-    const slope = slopeOf(vals.map((x) => ({ h: (x.ms - t0) / HOUR, v: x.v })));
-    // 前後の差：窓を時刻で半分に分けた、後の半分の平均 − 前の半分の平均。
-    const mid = t0 + (span * HOUR) / 2;
-    const half = (xs: typeof vals) => (xs.length ? xs.reduce((a, x) => a + x.v, 0) / xs.length : null);
-    const early = half(vals.filter((x) => x.ms < mid));
-    const late = half(vals.filter((x) => x.ms >= mid));
-    // 時間の偏り：超えた時刻の重心（窓の始め 0〜終わり 1）。超えた時刻が無ければ持たない。
-    const hits = vals.filter((x) => (p.above === 1 ? x.v >= p.at : x.v <= p.at));
-    const bias = hits.length ? hits.reduce((a, x) => a + (x.ms - t0) / HOUR + stepH / 2, 0) / hits.length / span : null;
-    const claim: Record<string, number | string> = {
-      span: r2(span),
-      covered: r2(vals.length * stepH),
-      events: spells.length,
-      hitHours: r2(hitHours),
-      frequency: r3(hitHours / (vals.length * stepH)),
-      longest: longest ? longest.hours : 0,
-      peak: r2(peak.v),
-      peakAt: peak.t,
-      mean: r2(mean),
-      sd: r2(sd),
-      slope: r3(slope),
-      ...(early != null && late != null ? { rise: r2(r2(late) - r2(early)) } : {}),
-      ...(bias != null ? { bias: r3(bias) } : {}),
-      ...(spells.length ? { start: spells[0].start, end: spells[spells.length - 1].end } : {}),
-      ...(longest ? { longestStart: longest.start, longestEnd: longest.end } : {}),
+    const g = gridOf(s, pts);
+    const above = p.above === 1;
+    const k = slotsFor(g, p.win);
+    const obs = g.slots.filter((x): x is { start: number; end: number; v: number } => x.v !== null);
+    const complete = g.missingH === 0;
+    const events = eventsOf(g, p.at, above, p.gap);
+    const unknown: NonNullable<Finding["unknown"]> = {};
+    const lower: string[] = [];
+    const claim: Finding["claim"] = {
+      frameFrom: isoOf(g.from),
+      frameTo: isoOf(g.to),
+      stepH: g.stepH,
+      coverage: g.coverage,
+      missingH: g.missingH,
+      durationKind: g.kind === "interval" ? "interval" : "samples",
+      win: p.win,
+      events: events.length,
+      hitH: events.reduce((a, e) => a + e.hitH, 0),
+      longestRuns: events.reduce((a, e) => Math.max(a, e.runs), 0),
+      longestSpanH: events.reduce((a, e) => Math.max(a, e.spanH), 0),
     };
-    // いちばん大きな上がり・下がり（win 時間の間の変化、急変）と、その区間（承認の注意③：複合の時間の整合に使う）。
-    {
-      const n = Math.max(1, Math.round(p.win / stepH));
-      let up: { d: number; s: number; e: number } | null = null;
-      let down: { d: number; s: number; e: number } | null = null;
-      for (let i = 0; i + n < all.length; i++) {
-        const a0 = all[i].v;
-        const a1 = all[i + n].v;
-        if (a0 === null || a1 === null) continue;
-        const d = a1 - a0;
-        if (!up || d > up.d) up = { d, s: all[i].ms, e: all[i + n].ms };
-        if (!down || d < down.d) down = { d, s: all[i].ms, e: all[i + n].ms };
-      }
-      if (up) Object.assign(claim, { maxRise: r2(up.d), maxRiseStart: iso(up.s), maxRiseEnd: iso(up.e) });
-      if (down) Object.assign(claim, { maxFall: r2(-down.d), maxFallStart: iso(down.s), maxFallEnd: iso(down.e) });
-    }
-    // 区間積算（降水・日照・日射）だけ：合計と、win 時間のいちばん多い量・その割合（集中度）。
+    if (!complete) lower.push("events", "hitH", "longestRuns");
+    if (g.kind === "interval") {
+      claim.longest = events.reduce((a, e) => Math.max(a, e.continuousH ?? 0), 0);
+      if (!complete) lower.push("longest");
+    } else unknown.longest = "undefined"; // 瞬間の値から、その間ずっと超えていた時間は言わない（R3-04）
+    if (events.length) Object.assign(claim, { start: events[0].start, end: events[events.length - 1].end });
+
+    // ピーク・平均・変動性・傾き（確かめた値から）
+    const peak = obs.reduce((a, x) => (above ? (x.v > a.v ? x : a) : x.v < a.v ? x : a), obs[0]);
+    const mean = obs.reduce((a, x) => a + x.v, 0) / obs.length;
+    Object.assign(claim, {
+      peak: peak.v,
+      peakAt: isoOf(peak.end),
+      mean: z(mean),
+      sd: z(Math.sqrt(obs.reduce((a, x) => a + (x.v - mean) ** 2, 0) / obs.length)),
+      slope: z(slopeOf(obs.map((x) => ({ h: (x.end - g.from) / MS_H, v: x.v })))),
+    });
+    // 前後の差：期間を時間で半分に分けた、後の半分の平均 − 前の半分の平均（両方に値があるとき）
+    const mid = (g.from + g.to) / 2;
+    const half = (xs: typeof obs) => (xs.length ? xs.reduce((a, x) => a + x.v, 0) / xs.length : null);
+    const early = half(obs.filter((x) => x.end <= mid));
+    const late = half(obs.filter((x) => x.end > mid));
+    if (early !== null && late !== null) claim.rise = z(late - early);
+    else unknown.rise = "insufficient";
+    // 時間の偏り：超えた区間の中ほどの重心（期間の始め 0〜終わり 1）
+    const hits = obs.filter((x) => (above ? x.v >= p.at : x.v <= p.at));
+    if (hits.length) claim.bias = z(hits.reduce((a, x) => a + ((x.start + x.end) / 2 - g.from), 0) / hits.length / (g.to - g.from));
+    else unknown.bias = "undefined";
+    // ちょうど win 時間の変化量（R3-06）
+    const ch = changesOf(g, k);
+    if (ch.length) {
+      const up = ch.reduce((a, x) => (x.d > a.d ? x : a));
+      const down = ch.reduce((a, x) => (x.d < a.d ? x : a));
+      Object.assign(claim, { maxRise: z(up.d), maxRiseStart: isoOf(up.start), maxRiseEnd: isoOf(up.end), maxFall: z(-down.d), maxFallStart: isoOf(down.start), maxFallEnd: isoOf(down.end) });
+    } else (unknown.maxRise = "insufficient"), (unknown.maxFall = "insufficient");
+
+    // 区間積算の変数（降水・日照・日射）だけ
     if (varOf(s.var)?.time === "sum") {
-      const total = vals.reduce((a, x) => a + x.v, 0);
-      const n = Math.max(1, Math.round(p.win / stepH));
-      let top = 0;
-      for (let i = 0; i < all.length; i++) {
-        let sum = 0;
-        for (let j = i; j < Math.min(all.length, i + n); j++) sum += all[j].v ?? 0;
-        top = Math.max(top, sum);
+      const observed = obs.reduce((a, x) => a + x.v, 0);
+      claim.totalObserved = z(observed);
+      if (complete) claim.total = z(observed);
+      else (unknown.total = "insufficient"), lower.push("totalObserved");
+      // 集中度：win 時間のいちばん多い量 ÷ 合計。欠測があれば、欠けた時間の雨で変わるので求められない（R3-07）。
+      if (!complete) (unknown.peakWin = "insufficient"), (unknown.concentration = "insufficient");
+      else if (observed <= 0) (unknown.concentration = "undefined"), (claim.peakWin = 0);
+      else {
+        let top = 0;
+        for (let i = 0; i + k <= g.slots.length; i++) top = Math.max(top, g.slots.slice(i, i + k).reduce((a, x) => a + (x.v ?? 0), 0));
+        claim.peakWin = top;
+        claim.concentration = top / observed;
       }
-      claim.total = r1(total);
-      claim.peakWin = r1(top);
-      if (total > 0) claim.concentration = r2(top / total);
-      // 強まり：続き（最初から最後）を時刻で前後に分けた、(後 − 前) / 合計。
-      if (spells.length) {
-        const s0 = msOf(spells[0].start);
-        const s1 = msOf(spells[spells.length - 1].end);
-        const m = (s0 + s1) / 2;
-        const inSpan = vals.filter((x) => x.ms >= s0 && x.ms < s1);
-        const sum = (xs: typeof vals) => xs.reduce((a, x) => a + x.v, 0);
-        if (total > 0) claim.build = r2((sum(inSpan.filter((x) => x.ms >= m)) - sum(inSpan.filter((x) => x.ms < m))) / total);
+      // 後半優勢度（R3-14：強まりそのものではなく、後半に多いか）：最初の出来事の始まり〜最後の出来事の終わりを時間で前後に分けた (後 − 前)/合計。
+      if (!events.length) unknown.lateShare = "undefined";
+      else {
+        const s0 = Date.parse(`${events[0].start}:00Z`);
+        const s1 = Date.parse(`${events[events.length - 1].end}:00Z`);
+        const inside = g.slots.filter((x) => x.start >= s0 && x.end <= s1);
+        if (inside.some((x) => x.v === null)) unknown.lateShare = "insufficient";
+        else {
+          const m = (s0 + s1) / 2;
+          const sum = (xs: typeof inside) => xs.reduce((a, x) => a + (x.v ?? 0), 0);
+          const tot = sum(inside);
+          if (tot > 0) claim.lateShare = z((sum(inside.filter((x) => x.start >= m)) - sum(inside.filter((x) => x.end <= m))) / tot);
+          else unknown.lateShare = "undefined";
+        }
       }
     }
-    return claim;
+    return { __full: true as const, claim, unknown, lower, events };
   },
 });

@@ -38,7 +38,14 @@ export interface Series {
   source?: string;
   /** 観測・予報・推定（R2-01：変数ではなく系列の性質）。混ざるときは書かない。 */
   origin?: "obs" | "fc" | "est";
-  /** t は日（"2026-11-10"）か時刻（ISO、日本時間）。古い順。 */
+  /**
+   * 対象の期間（第3回 R3-03）：[from, to)、ISO の時刻。時間の格子（shared/wpe/grid.ts）は、この期間にあるはずの区間を
+   * 分母にカバレッジを数える（先頭・末尾の欠測も数える）。続いた時刻の演算（axis: time）は必ず持つ。
+   */
+  frame?: { from: string; to: string };
+  /** 地点（気象台の番号など）。組み合わせは同じ地点の系列だけを合わせる（第3回 R3-10）。 */
+  where?: string;
+  /** t は日（"2026-11-10"）か時刻（ISO、日本時間）。古い順。時刻は値の対象区間の終わり（shared/wpe/vars.ts の stamp）。 */
   points: { t: string; val: Val }[];
   asOf?: AsOf;
 }
@@ -71,7 +78,35 @@ export interface Finding {
   /** 使った値の品質ごとの数（ER-12：準正常をいくつ使ったか）。 */
   quality: Partial<Record<Quality, number>>;
   asOf?: AsOf;
+  /**
+   * 主張に無い特徴量と、そのわけ（第3回 R3-07・08）：undefined＝定義されない（雨が無いので集中度が無い）、
+   * insufficient＝データが足りず求められない（欠測があるので集中度を確かめられない）。
+   */
+  unknown?: Record<string, "undefined" | "insufficient">;
+  /** 欠測があるため、本当の値はこれ以上かもしれない特徴量（下限。第3回 R3-07：確認できた分の数・時間・合計）。 */
+  lower?: string[];
+  /** 見つけた出来事（閾値を超えるまとまり）ごとの区間（第3回 R3-05・09：複合は出来事ごとに時間の関係を見る）。 */
+  events?: EventSpan[];
 }
+
+/** 1つの出来事（閾値を超えるまとまり）。時刻は ISO、区間は [start, end)。 */
+export interface EventSpan {
+  start: string;
+  end: string;
+  /** 最初から最後までの幅（時間）。中の欠測・短い切れ目も含む。 */
+  spanH: number;
+  /** 超えたことが確かめられた時間（区間の値）か、確かめられた回数×刻み（瞬間の値）。 */
+  hitH: number;
+  /** 続けて超えたと確かめられるいちばん長い時間（区間の値のときだけ。瞬間の値は null）。 */
+  continuousH: number | null;
+  /** 続けて超えた観測のいちばん多い回数。 */
+  runs: number;
+  /** 中の欠測の時間。 */
+  missingH: number;
+}
+
+/** 演算の答えの中身：主張だけか、主張と、無い特徴量・下限・出来事。 */
+export type Computed = Finding["claim"] | { claim: Finding["claim"]; unknown?: Finding["unknown"]; lower?: string[]; events?: EventSpan[]; __full: true };
 
 /** 系列が足りないとき（今の src/core の engine と同じ形）。 */
 export interface Shortage {
@@ -84,23 +119,26 @@ export interface Shortage {
 export type Outcome = { finding: Finding } | { short: Shortage; excluded: Finding["excluded"] };
 
 /**
- * 組み合わせの結果（ER-08、第2回 R2-09）：登録した演算の Finding をいくつか合わせて言えること。根拠は parts の Finding が持つ。
+ * 組み合わせの結果（ER-08、第2回 R2-09、第3回 R3-09）：登録した演算の Finding をいくつか合わせて言えること。根拠は parts の Finding が持つ。
  * 汎用の実行の仕組みは作らない（③）：組み合わせは shared/wpe/recipes.ts に1つずつ書き、uses に使う演算の名前を持つ。
  */
 export interface Combined {
-  /** "recipe.wetCool@2" */
+  /** "recipe.wetCool@3" */
   recipe: string;
   claim: Record<string, number | string>;
-  /** 条件ごとの、成り立った・成り立たなかった理由。actual は比べた数（時間の重なりのように数でない条件は null）。 */
-  reasons: { what: string; actual: number | null; need: string; ok: boolean }[];
-  /** 材料ごとの現象の区間（始まり・終わり、ISO の時刻）。先行・遅行・包含を後で足すための物（承認の注意③）。 */
+  /** 条件ごとの答え（true 成立・false 不成立・null 不明）と、比べた数。 */
+  reasons: { what: string; actual: number | null; need: string; ok: boolean | null }[];
+  /** 成り立った組み合わせの区間（材料ごと）。先行・遅行・包含を後で足すための物（承認の注意③）。 */
   spans: Record<string, { start: string; end: string }>;
+  /** 雨の出来事ごとの区間と、気温・湿度の候補区間（第3回 R3-09）。 */
+  events?: EventSpan[];
+  candidates?: Record<string, { start: string; end: string }[]>;
   /** 使った演算の結果（材料の名前 → Finding）。 */
   parts: Record<string, Finding>;
   params: Record<string, number>;
 }
 
-/** 組み合わせの答え：成り立つ・成り立たない（理由つき）か、判定できない（どの材料のデータが足りないか）。 */
+/** 組み合わせの答え：成り立つ・成り立たない（理由つき）か、判定できない（データ不足の材料か、欠測で確かめられない条件）。 */
 export type CombinedOutcome =
   | { state: "match" | "no"; combined: Combined }
-  | { state: "unknown"; part: string; short: Shortage; excluded: Finding["excluded"] };
+  | { state: "unknown"; part: string; short: Shortage; excluded: Finding["excluded"]; combined?: Combined };

@@ -29,6 +29,13 @@ export interface Variable {
   nature: ValueNature;
   time: TimeMeaning;
   grain: Grain;
+  /**
+   * 値の対象時間（分、第3回 R3-04）：60＝前1時間の積算・平均、10＝前10分の平均、0＝その時刻の瞬間の値。
+   * サンプリングの間隔（grain）とは別：毎時に取る「前10分の平均風速」は grain 1h・period 10。
+   */
+  period: number;
+  /** 時刻の意味（第3回 R3-04）：end＝値の対象区間の終わり（気象庁の時別値・アメダスと同じ：12時の降水量は 11〜12時）。 */
+  stamp: "end";
   /** 物理的に取り得る範囲（打ち切りの区間を切る、R2-03）。書かない端は無い。 */
   range?: { min?: number; max?: number };
   /** 許容範囲（高知の観測としてあり得る幅）。取得の契約の試験が、行に直した値をこれで確かめる（単位の取り違えを止める、R2 承認の注意①）。 */
@@ -79,21 +86,21 @@ export interface SourceContract {
 }
 
 export const VARS: readonly Variable[] = [
-  { id: "day.max", label: "日最高気温", unit: "℃", nature: "continuous", time: "max", grain: "1d", plausible: { min: -20, max: 45 } },
-  { id: "day.min", label: "日最低気温", unit: "℃", nature: "continuous", time: "min", grain: "1d", plausible: { min: -20, max: 45 } },
-  { id: "day.temp", label: "日平均気温", unit: "℃", nature: "continuous", time: "mean", grain: "1d", plausible: { min: -20, max: 45 } },
-  { id: "hour.temp", label: "気温（毎時）", unit: "℃", nature: "continuous", time: "instant", grain: "1h", plausible: { min: -20, max: 45 } },
-  { id: "hour.rain", label: "降水量（前1時間）", unit: "mm", nature: "continuous", time: "sum", grain: "1h", range: { min: 0 }, plausible: { min: 0, max: 200 } },
-  { id: "hour.snow", label: "降雪（前1時間）", unit: "cm", nature: "continuous", time: "sum", grain: "1h", range: { min: 0 }, plausible: { min: 0, max: 100 } },
-  { id: "hour.probability", label: "降水確率", unit: "%", nature: "continuous", time: "instant", grain: "1h", range: { min: 0, max: 100 }, plausible: { min: 0, max: 100 } },
-  { id: "hour.humidity", label: "湿度（毎時）", unit: "%", nature: "continuous", time: "instant", grain: "1h", range: { min: 0, max: 100 }, plausible: { min: 0, max: 100 } },
-  { id: "hour.visibility", label: "視程（毎時）", unit: "km", nature: "continuous", time: "instant", grain: "1h", range: { min: 0 }, plausible: { min: 0, max: 100 } },
-  { id: "hour.wind", label: "風速（前10分平均、毎時）", unit: "m/s", nature: "continuous", time: "mean", grain: "1h", range: { min: 0 }, plausible: { min: 0, max: 80 } },
-  { id: "hour.radiation", label: "全天日射量（前1時間）", unit: "MJ/㎡", nature: "continuous", time: "sum", grain: "1h", range: { min: 0 }, plausible: { min: 0, max: 5 } },
-  { id: "hour.sun", label: "日照時間（前1時間）", unit: "h", nature: "continuous", time: "sum", grain: "1h", range: { min: 0, max: 1 }, plausible: { min: 0, max: 1 } },
-  { id: "hour.pressure", label: "気圧（毎時）", unit: "hPa", nature: "continuous", time: "instant", grain: "1h", plausible: { min: 870, max: 1090 } },
-  { id: "hour.feel", label: "肌感（推定、毎時）", unit: "肌感", nature: "continuous", time: "instant", grain: "1h", plausible: { min: -10, max: 10 } },
-  { id: "hour.direction", label: "風向（毎時）", unit: "°", nature: "circular", time: "instant", grain: "1h", range: { min: 0, max: 360 }, plausible: { min: 0, max: 360 } },
+  { id: "day.max", label: "日最高気温", unit: "℃", nature: "continuous", time: "max", grain: "1d", period: 1440, stamp: "end", plausible: { min: -20, max: 45 } },
+  { id: "day.min", label: "日最低気温", unit: "℃", nature: "continuous", time: "min", grain: "1d", period: 1440, stamp: "end", plausible: { min: -20, max: 45 } },
+  { id: "day.temp", label: "日平均気温", unit: "℃", nature: "continuous", time: "mean", grain: "1d", period: 1440, stamp: "end", plausible: { min: -20, max: 45 } },
+  { id: "hour.temp", label: "気温（毎時）", unit: "℃", nature: "continuous", time: "instant", grain: "1h", period: 0, stamp: "end", plausible: { min: -20, max: 45 } },
+  { id: "hour.rain", label: "降水量（前1時間）", unit: "mm", nature: "continuous", time: "sum", grain: "1h", period: 60, stamp: "end", range: { min: 0 }, plausible: { min: 0, max: 200 } },
+  { id: "hour.snow", label: "降雪（前1時間）", unit: "cm", nature: "continuous", time: "sum", grain: "1h", period: 60, stamp: "end", range: { min: 0 }, plausible: { min: 0, max: 100 } },
+  { id: "hour.probability", label: "降水確率", unit: "%", nature: "continuous", time: "instant", grain: "1h", period: 0, stamp: "end", range: { min: 0, max: 100 }, plausible: { min: 0, max: 100 } },
+  { id: "hour.humidity", label: "湿度（毎時）", unit: "%", nature: "continuous", time: "instant", grain: "1h", period: 0, stamp: "end", range: { min: 0, max: 100 }, plausible: { min: 0, max: 100 } },
+  { id: "hour.visibility", label: "視程（毎時）", unit: "km", nature: "continuous", time: "instant", grain: "1h", period: 0, stamp: "end", range: { min: 0 }, plausible: { min: 0, max: 100 } },
+  { id: "hour.wind", label: "風速（前10分平均、毎時）", unit: "m/s", nature: "continuous", time: "mean", grain: "1h", period: 10, stamp: "end", range: { min: 0 }, plausible: { min: 0, max: 80 } },
+  { id: "hour.radiation", label: "全天日射量（前1時間）", unit: "MJ/㎡", nature: "continuous", time: "sum", grain: "1h", period: 60, stamp: "end", range: { min: 0 }, plausible: { min: 0, max: 5 } },
+  { id: "hour.sun", label: "日照時間（前1時間）", unit: "h", nature: "continuous", time: "sum", grain: "1h", period: 60, stamp: "end", range: { min: 0, max: 1 }, plausible: { min: 0, max: 1 } },
+  { id: "hour.pressure", label: "気圧（毎時）", unit: "hPa", nature: "continuous", time: "instant", grain: "1h", period: 0, stamp: "end", plausible: { min: 870, max: 1090 } },
+  { id: "hour.feel", label: "肌感（推定、毎時）", unit: "肌感", nature: "continuous", time: "instant", grain: "1h", period: 0, stamp: "end", plausible: { min: -10, max: 10 } },
+  { id: "hour.direction", label: "風向（毎時）", unit: "°", nature: "circular", time: "instant", grain: "1h", period: 10, stamp: "end", range: { min: 0, max: 360 }, plausible: { min: 0, max: 360 } },
 ];
 
 export const varOf = (id: string): Variable | undefined => VARS.find((v) => v.id === id);
