@@ -83,8 +83,15 @@ export interface Finding {
    * insufficient＝データが足りず求められない（欠測があるので集中度を確かめられない）。
    */
   unknown?: Record<string, "undefined" | "insufficient">;
-  /** 欠測があるため、本当の値はこれ以上かもしれない特徴量（下限。第3回 R3-07：確認できた分の数・時間・合計）。 */
+  /** 欠測があるため、本当の値はこれ以上かもしれない特徴量（下限。第3回 R3-07：確認できた分の数・時間・合計・最大）。 */
   lower?: string[];
+  /** 欠測があるため、本当の値はこれ以下かもしれない特徴量（上限。第4回：以下の向きのピーク＝確かめた最小）。 */
+  upper?: string[];
+  /**
+   * 欠測があるため、確かめた値からの推定にとどまる特徴量（第4回 R3-07 継続：平均・変動性・傾き・前後の差・時間の偏り）。
+   * 欠測で向きまで変わり得るので、厳密な判定には使わない（パターンの条件は不明になる）。欠測が無ければ持たない（確定）。
+   */
+  estimated?: string[];
   /** 見つけた出来事（閾値を超えるまとまり）ごとの区間（第3回 R3-05・09：複合は出来事ごとに時間の関係を見る）。 */
   events?: EventSpan[];
 }
@@ -106,7 +113,7 @@ export interface EventSpan {
 }
 
 /** 演算の答えの中身：主張だけか、主張と、無い特徴量・下限・出来事。 */
-export type Computed = Finding["claim"] | { claim: Finding["claim"]; unknown?: Finding["unknown"]; lower?: string[]; events?: EventSpan[]; __full: true };
+export type Computed = Finding["claim"] | { claim: Finding["claim"]; unknown?: Finding["unknown"]; lower?: string[]; upper?: string[]; estimated?: string[]; events?: EventSpan[]; __full: true };
 
 /** 系列が足りないとき（今の src/core の engine と同じ形）。 */
 export interface Shortage {
