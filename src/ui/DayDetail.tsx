@@ -291,7 +291,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           {textOpen && (
             <ModalSheet title={`${dateLabel(date)}のまとめ`} label={`${dateLabel(date)}の文字のまとめ`} onClose={() => setTextOpen(false)} size="fit" className="day-text-sheet">
             <div className="dd-hero">
-              <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} /> : <span className="skeleton icon" />}</span>
+              <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} compound /> : <span className="skeleton icon" />}</span>
               {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly /> : <p className="dd-say">…</p>}
               <span className="dd-kind">
                 {kindLabel(store, station, date)}

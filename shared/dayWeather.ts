@@ -113,6 +113,40 @@ export function badness(t: string): number {
   return 0;
 }
 
+/** 合成の絵の1つの区切り：主の空と、時々・一時で入る従（いちばん悪いもの1つ）。 */
+export interface WxSeg {
+  main: string;
+  sub?: string;
+}
+
+/**
+ * 天気概況・日の予報の言葉を、合成の絵の形に分ける（2026-12-03 渡辺さん）。1日のまとめと日の予報だけに使い、時間帯には使わない。
+ *   - 「後」（のち）で区切り、区切りごとに主の空と、時々・一時の従（同じ扱い）。従が2つ以上なら悪い方（badness）を1つ。
+ *   - 「曇後時々雨」のように区切りの頭が時々・一時なら、主は前の区切りの空。「雨時々止む」の「止む」は空ではないので従にしない。
+ *   - 区切りが4つ以上なら、最初・間でいちばん悪いもの・最後の3つ（omitted: 間を省いた）。
+ *   - 「、雷を伴う」「所により…」は本体から外し、雷・大雨（激しく）は印で添える（本体の絵に雷が出ていれば雷の印は付けない）。
+ */
+export function compoundOf(text: string | null | undefined): { segs: WxSeg[]; omitted: boolean; thunder: boolean; heavy: boolean } {
+  const t = (text ?? "").replace(/くもり/g, "曇").replace(/晴れ/g, "晴").replace(/のち/g, "後").replace(/[\s　​]/g, "");
+  const body = t.split(/、|所により/)[0];
+  const raw: WxSeg[] = [];
+  for (const part of body.split("後").filter(Boolean)) {
+    const [head, ...rest] = part.split(/時々|一時/);
+    const subs = rest.filter((w) => w && !/止む|止み/.test(w));
+    const sub = subs.reduce<string | undefined>((best, w) => (best == null || badness(w) > badness(best) ? w : best), undefined);
+    const main = head || raw[raw.length - 1]?.main || sub || "";
+    if (main) raw.push(sub && sub !== main ? { main, sub } : { main });
+  }
+  let segs = raw;
+  const omitted = raw.length > 3;
+  if (omitted) {
+    const mid = raw.slice(1, -1).reduce((best, s) => (Math.max(badness(s.main), badness(s.sub ?? "")) > Math.max(badness(best.main), badness(best.sub ?? "")) ? s : best));
+    segs = [raw[0], mid, raw[raw.length - 1]];
+  }
+  const drawn = segs.some((s) => /雷/.test(s.main) || /雷/.test(s.sub ?? ""));
+  return { segs, omitted, thunder: /雷/.test(t) && !drawn, heavy: /大雨|激しく/.test(t) };
+}
+
 /** 晴れ系 / 曇り系 / 雨系 from the JMA daytime summary or the forecast label (the first part decides). */
 export function weatherGroup(text: unknown): "sun" | "cloud" | "rain" | null {
   if (typeof text !== "string" || !text) return null;

@@ -6503,3 +6503,20 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dg-tw-at:first-child { transform: none; }
 .dg-tw-at:last-child { transform: translateX(-100%); }
 .dg-tw-none { font-size: var(--size-xs); color: var(--ink-tertiary); }
+
+/* 天気の合成の絵（12/3、src/ui/WeatherIcon.tsx の CompoundWeatherIcon）：のちは「›」で並べ、時々・一時は右上に小さく従、
+   雷・大雨は右下に小さな印。1日のまとめと日の予報だけ（時間帯には使わない）。 */
+.wx-compound { display: inline-flex; align-items: center; }
+.wx-compound-step { display: inline-flex; align-items: center; }
+.wx-compound-then { color: var(--ink-tertiary); font-size: var(--size-xs); margin: 0 var(--space-1); line-height: 1; }
+.wx-compound-seg { position: relative; display: inline-grid; place-items: center; }
+.wx-compound-seg.with-sub { margin-right: calc(var(--wx-sub) * 0.35); }
+.wx-compound-sub { position: absolute; top: calc(var(--wx-sub) * -0.3); right: calc(var(--wx-sub) * -0.55); line-height: 0; padding: var(--space-1); border-radius: 50%; background: var(--surface-base); }
+.wx-compound .wx-compound-sub svg { width: var(--wx-sub); height: var(--wx-sub); }
+.wx-compound .wx-compound-seg > svg { width: var(--wx-size); height: var(--wx-size); }
+.wx-compound-marks { display: inline-flex; gap: var(--space-1); margin-left: var(--space-2); align-self: flex-end; }
+.wx-compound .wx-compound-marks svg { width: 12px; height: 12px; }
+.wx-compound-heavy { font-size: var(--size-xs); font-weight: var(--weight-bold); border: var(--stroke-hair) solid currentColor; border-radius: var(--radius-tick); padding: 0 var(--space-1); line-height: 1.2; }
+/* 合成の絵に強風／暴風の札が付くときは、右上の従と重ならないよう、札を絵の右に並べる。 */
+.wx-with-storm:has(.wx-compound) { display: inline-flex; align-items: flex-start; gap: var(--space-2); }
+.wx-with-storm:has(.wx-compound) .storm-mark { position: static; }

@@ -117,7 +117,7 @@ function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; sta
   const body = (
     <>
       <span className="dg-wx">
-        <DayWeatherIcon row={row} station={station} size={40} />
+        <DayWeatherIcon row={row} station={station} size={40} compound />
         <TyphoonTag date={date} inline />
         {kind && <Badge kind={kind as Kind} confidence={confidenceOfRow(row)} />}
       </span>
