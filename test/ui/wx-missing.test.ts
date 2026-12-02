@@ -15,3 +15,14 @@ describe("天気の印が無い理由", () => {
     expect(wxMissing([row(3, { unpublished: ["weather"] } as Partial<WeatherRow>)], [3, 4], "2026-11-29", "2026-12-02")).toBe("pending");
   });
 });
+
+describe("確かめていない天気の番号（12/2 0〜1時）", () => {
+  it("番号が届いていれば、今日でも「欠測」で、説明に番号を出す", async () => {
+    const { wxMissingDetail } = await import("../../src/ui/wxMissing");
+    const r = row(1, { date: "2026-12-02", raw: { weatherCode: "4" } } as Partial<WeatherRow>);
+    expect(wxMissing([r], [1], "2026-12-02", "2026-12-02")).toBe("absent");
+    expect(wxMissingDetail([r], [1], "absent")).toContain("番号 4");
+    expect(wxMissingDetail([row(1)], [1], "absent")).toBe("この時刻の前後に気象庁の天気の記録が無い");
+    expect(wxMissingDetail([row(1)], [1], "pending")).toBe("気象庁の天気の記録がまだ出ていない");
+  });
+});

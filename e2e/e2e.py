@@ -1040,6 +1040,14 @@ with sync_playwright() as p:
             pg.locator('.date-nav button[aria-label$="1日前へ"]').first.click(); calm(); calm()
             print("WXMARKS", pg.evaluate("[...document.querySelectorAll('.band-wx-cell')].map(c => c.querySelector('.no-value')?.dataset.why || (c.querySelector('svg') ? 'icon' : c.textContent.trim()))"))
             pg.locator(".hour-chart-wrap").first.screenshot(path=os.environ["WN_WXSHOT"])
+            # 読み取りの枠を 24時に（グラフの右端をなぞる）：枠の天気の印が下の行と同じ理由か（12/2）。
+            box = pg.locator(".hour-chart-wrap svg").first.bounding_box()
+            pg.mouse.move(box["x"] + box["width"] * 0.6, box["y"] + box["height"] * 0.4); pg.mouse.down()
+            pg.mouse.move(box["x"] + box["width"] * 0.985, box["y"] + box["height"] * 0.4, steps=8); pg.mouse.up(); calm()
+            cap = pg.locator(".hc-readout-cap").first.bounding_box()
+            band = pg.locator(".band-wx").first.bounding_box()
+            print("ROWHY", pg.evaluate("[...document.querySelectorAll('.no-value')].map(n => n.dataset.why + ':' + n.getAttribute('aria-label'))"))
+            pg.screenshot(path=os.environ["WN_WXSHOT"].replace(".png", "-readout.png"), clip={"x": 0, "y": cap["y"] - 4, "width": pg.viewport_size["width"], "height": band["y"] + band["height"] - cap["y"] + 12})
             pg.locator('.date-nav button[aria-label$="1日後へ"]').first.click(); calm()
         check("HC3b 天気の印が無い時刻は「—」でなく理由の印（まだ・欠測）", nv["dash"] == 0 and all(w in ("pending", "absent") for w in nv["marks"]), str(nv))
         # #173: the strip says 空は模式 at its right end, clear of 南中 and inside the plot; the sun line has its dark edge.

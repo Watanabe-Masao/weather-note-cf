@@ -43,7 +43,7 @@ import {
 import { barLook, barPath, type DataColor, DATA, LIGHT_LEVELS, LINE, type LineLook, lineLook, onSkyVars } from "../design/tokens";
 import { NoValue } from "./NoValue";
 import type { NoValueWhy } from "../../shared/availability";
-import { wxMissing } from "./wxMissing";
+import { wxMissing, wxMissingDetail } from "./wxMissing";
 import { type AverageWindow, AVERAGE_WINDOWS, daysBefore, meanByHour, medianByHour, nextWindow, WINDOW_LABEL } from "../hourAverage";
 import { Priority } from "../data/plan";
 import { axisWidth, dateLabel, niceTicks, shortDay, tickLabel } from "../design/format";
@@ -189,6 +189,15 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
   const skyMain = metricId === "sun" ? skyStrip : [];
   const skyOther = useMemo(() => (metricId === "sun" && other ? skyOf(otherHours?.rows) : null), [otherHours, station, metricId, other, settings.alpha]); // eslint-disable-line react-hooks/exhaustive-deps
   // The weather under each time tick (0, 3, … 24 o'clock): the hour either side of it.
+  const missingWx = (rows: WeatherRow[], hs: number[], day: string) => {
+    const missing = wxMissing(rows, hs, day, today);
+    return { missing, detail: wxMissingDetail(rows, hs, missing) };
+  };
+  // 読み取りの枠の天気（その時間だけ）。無いときの理由は下の天気の行と同じ決め方。
+  const hourWx = (rows: WeatherRow[], n: number, day: string): BandWx => {
+    const w = hoursWeather(rows, [n], station, 1);
+    return w.text ? w : { ...w, ...missingWx(rows, [n], day) };
+  };
   const bandWx = useMemo(() => {
     // JMA hour n covers n−1 to n o'clock: hours h and h + 1 are the hour either side of h o'clock.
     const around = (h: number) => [h, h + 1].filter((n) => n >= 1 && n <= 24);
@@ -198,7 +207,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
       const winds = rows.filter((r) => around(h).includes(r.n) && typeof r.wind === "number").map((r) => r.wind as number);
       const top = winds.length ? Math.max(...winds) : null;
       const w = hoursWeather(rows, around(h), station, 1);
-      return { ...w, storm: stormLevel(top, null), why: top != null ? `風速 ${top.toFixed(1)} m/s` : undefined, ...(w.text ? {} : { missing: wxMissing(rows, around(h), day, today) }) };
+      return { ...w, storm: stormLevel(top, null), why: top != null ? `風速 ${top.toFixed(1)} m/s` : undefined, ...(w.text ? {} : missingWx(rows, around(h), day)) };
     };
     return {
       main: WX_TICKS.map((h) => tick(hours?.rows ?? [], h, date)),
@@ -331,8 +340,9 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
           {
             key: "wx",
             label: "天気",
-            a: <HourWeather w={hoursWeather(hours?.rows ?? [], [shownHour], station, 1)} night={isNightAt(shownHour - 0.5, sunMain)} />,
-            b: other ? <HourWeather w={hoursWeather(otherHours?.rows ?? [], [shownHour], station, 1)} night={!!sunOther && isNightAt(shownHour - 0.5, sunOther)} /> : "—",
+            // 理由の印は下の天気の行と同じ決め方（12/2：上が「欠測」・下が「まだ」と食い違った）。
+            a: <HourWeather w={hourWx(hours?.rows ?? [], shownHour, date)} night={isNightAt(shownHour - 0.5, sunMain)} />,
+            b: other ? <HourWeather w={hourWx(otherHours?.rows ?? [], shownHour, other)} night={!!sunOther && isNightAt(shownHour - 0.5, sunOther)} /> : "—",
           },
           // 日照の言葉（明るさ・外に出たとき・空）は、読み取りの枠ではなく「明るさと空」の帯の下に（2026-11-18、LightWords）。
           ...(metricId === "feel" && personal
@@ -537,14 +547,14 @@ const PAD = { right: 10, top: 18, bottom: 26 };
 const SUN_H = 22;
 
 /** One tick's weather, and its 強風／暴風 by the strongest hourly (mean) wind around it (#175). missing：天気が無いときの理由（値が無いときの印、shared/availability.ts）。 */
-type BandWx = { text: string | null; estimated: boolean; storm?: StormLevel | null; why?: string; missing?: NoValueWhy };
+type BandWx = { text: string | null; estimated: boolean; storm?: StormLevel | null; why?: string; missing?: NoValueWhy; detail?: string };
 
 /** The hours of the x axis's labels, under which the weather is shown. */
 const WX_TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
 /** One hour's weather in the readout card: icon and words; faint when estimated. */
 function HourWeather({ w, night = false }: { w: BandWx; night?: boolean }) {
-  if (!w.text) return <NoValue why={w.missing ?? "absent"} />;
+  if (!w.text) return <NoValue why={w.missing ?? "absent"} detail={w.detail} />;
   return (
     // Icon only: the value columns are narrow (the words are in the title and the label).
     <span className={`ro-wx${w.estimated ? " weather-estimated" : ""}`} title={w.estimated ? `${w.text}（日照と降水からの推定）` : w.text} aria-label={w.estimated ? `${w.text}（推定）` : w.text}>
@@ -564,7 +574,7 @@ function BandWeatherIcons({ main, other, night, otherNight, dates }: { main: Ban
       </span>
     ) : (
       <span className={`${cls} none`}>
-        <NoValue why={w.missing ?? "absent"} detail="この時刻の前後に気象庁の天気の記録が無い" />
+        <NoValue why={w.missing ?? "absent"} detail={w.detail} />
       </span>
     );
   return (

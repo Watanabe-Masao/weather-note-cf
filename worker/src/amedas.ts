@@ -47,11 +47,15 @@ function toRow(key: string, source: Point, day: string): WeatherRow {
   row.direction = dir != null && dir !== 0 ? dir * 22.5 : null;
   if (dir === 0) row.calm = true;
   // 天気（自動観測、気象台など天気を観測する地点の正時だけ）：確かめた番号だけ文字に（shared/amedasWeather.ts）。
-  const wx = amedasWeather(value(source.weather));
+  const code = value(source.weather);
+  const wx = amedasWeather(code);
   if (wx) {
     row.weather = wx;
     row.raw.weather = wx;
     row.quality.weather = "normal";
+  } else if (code != null) {
+    // 確かめていない番号は文字にしないが、番号は残す（12/2 0〜1時の天気が無かった件：何の番号だったかを後で確かめるため）。
+    row.raw.weatherCode = String(code);
   }
   // 視程（m → 過去の気象データの表と同じ km）。視程計のある官署だけ（高知は 74182、KC-04）。
   const vis = value(source.visibility);
