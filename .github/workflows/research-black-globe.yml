@@ -23,7 +23,7 @@ jobs:
       - if: contains(github.event.head_commit.message, '[b01]')
         run: python3 research/black-globe/b01.py research/black-globe/out
       - if: contains(github.event.head_commit.message, '[b02]')
-        run: python3 research/black-globe/b02.py research/black-globe/out
+        run: sudo apt-get install -y -q poppler-utils && python3 research/black-globe/b02.py research/black-globe/out
       - if: contains(github.event.head_commit.message, '[b03]')
         run: npm ci && npx --yes tsx@4.19.2 research/black-globe/b03.ts --out research/black-globe/out
       - if: always()
