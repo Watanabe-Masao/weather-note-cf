@@ -86,7 +86,7 @@ jobs:
           run-id: ${{ needs.plan.outputs.data }}
           github-token: ${{ github.token }}
       - if: needs.plan.outputs.mode == 'qdef'
-        run: sudo apt-get install -y -q poppler-utils tesseract-ocr tesseract-ocr-jpn && bash research/black-globe-estimate/q02.sh
+        run: sudo apt-get install -y -q poppler-utils python3-pil && bash research/black-globe-estimate/q02.sh
       - if: needs.plan.outputs.mode == 'quality'
         run: sudo apt-get install -y -q poppler-utils && npx --yes tsx@4.19.2 research/black-globe-estimate/q01.ts --out research/black-globe-estimate/out --kochi research/black-globe-estimate/data
       - if: needs.plan.outputs.mode == 'night'
