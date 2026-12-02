@@ -21,7 +21,11 @@ const years: Year[] = readdirSync(dataDir)
   .filter((f) => /^kochi-\d{4}\.json$/.test(f))
   .map((f) => JSON.parse(readFileSync(join(dataDir, f), "utf8")) as Year)
   .sort((a, b) => a.year - b.year);
-if (years.some((y) => y.year >= 2023)) throw new Error("評価の期間のデータがある。読まない");
+// 評価の期間（2023〜2025）は --eval のときだけ、評価の期間だけを読む（調整と混ぜない）。--eval でなければ読まない。
+const EVAL = process.argv.includes("--eval");
+if (!EVAL && years.some((y) => y.year >= 2023)) throw new Error("評価の期間のデータがある。読まない");
+if (EVAL && years.some((y) => y.year < 2023 || y.year > 2025)) throw new Error("--eval では評価の期間（2023〜2025）だけを読む");
+if (!years.length) throw new Error("データが無い");
 const hourly: Record<string, Hour[] | null> = Object.assign({}, ...years.map((y) => y.hourly));
 const daily: Year["daily"] = Object.assign({}, ...years.map((y) => y.daily));
 const failedDays = years.flatMap((y) => y.failed);
@@ -106,10 +110,10 @@ const say = (s = "") => REPORT.push(s);
 const csv = (name: string, rows: (string | number)[][]) => {
   const text = rows.map((r) => r.join(",")).join("\n") + "\n";
   writeFileSync(join(out, name), text);
-  console.log(`CSV-BEGIN ${name}\n${text}CSV-END ${name}`);
+  console.log(`CSV-BEGIN ${out}/${name}\n${text}CSV-END ${out}/${name}`);
 };
 
-say(`# wpe-17 段階5 調整の期間（${years[0].year}〜${years[years.length - 1].year}）`);
+say(`# wpe-17 段階5 ${EVAL ? "評価" : "調整"}の期間（${years[0].year}〜${years[years.length - 1].year}）`);
 say(`- 日：${days.length}（時別が取れなかった日 ${failedDays.length}）。雨のある日（0.5mm 以上の時間が1つ以上）：${rainDays.length}`);
 say(`- 定義：${RAIN_DEFS.map((d) => `${d.id}@${d.version}`).join("、")}`);
 
@@ -343,28 +347,6 @@ for (const [by, f, order] of [["雨の時間（0.5mm 以上の時間の数）", 
 const shortDays = rainDays.filter((u) => hoursOfRain(u) <= 2);
 say(`- 雨の時間が1〜2時間の日：${shortDays.length} 日、うち一時集中 ${shortDays.filter((u) => base.get(u)!.burst.state === "match").length}。一時集中 ${all.burst.match} 日のうち、雨の時間が1〜2時間の日は ${shortDays.filter((u) => base.get(u)!.burst.state === "match").length}（${pct(shortDays.filter((u) => base.get(u)!.burst.state === "match").length, all.burst.match)}%）`);
 csv("burst_breakdown.csv", burstRows);
-
-// ---- 8. 一時集中の下限の候補（定義の写しの条件だけを変える。演算は同じ）
-say("\n## 8. 一時集中に下限を足したら（日）");
-const lbRows: (string | number)[][] = [["lower", "value", "burst_match", "burst_unknown", "rate", ...[0.5, 0.6, 0.7, 0.8, 0.9].map((c) => `conc_${c}`), "c2_ratio_prev", "c2_ratio_next"]];
-say("| 下限 | 一時集中 | 割合 | 不明 | 集中度 0.5・0.6・0.7・0.8・0.9 の割合 | C2（0.7 の前後 ÷ 中央値） |");
-say("|---|---|---|---|---|---|");
-for (const [name, key, vals] of [["日の合計 ≥（mm）", "burstTotal", [0.5, 1, 2, 3, 5, 10]], ["雨の時間 ≥（時間）", "burstHit", [1, 2, 3, 4]]] as const) {
-  for (const v of vals) {
-    const r = [0.5, 0.6, 0.7, 0.8, 0.9].map((c) => {
-      const defs = variant({ [key]: v, conc: c });
-      const res = rainDays.map((u) => judgeAll(u, defs).burst.state);
-      return { m: res.filter((x) => x === "match").length, unk: res.filter((x) => x === "unknown").length };
-    });
-    const rates = r.map((x) => x.m / rainDays.length);
-    const steps = rates.slice(1).map((x, i) => Math.abs(x - rates[i]));
-    const med = [...steps].sort((a, b) => a - b)[Math.floor(steps.length / 2)];
-    const ratio = [steps[1], steps[2]].map((x) => (med ? (x / med).toFixed(2) : "—"));
-    lbRows.push([key, v, r[2].m, r[2].unk, (100 * rates[2]).toFixed(1), ...rates.map((x) => (100 * x).toFixed(1)), ...ratio]);
-    say(`| ${name.replace("≥", "≥ " + v)} | ${r[2].m} | ${pct(r[2].m, rainDays.length)}% | ${r[2].unk} | ${rates.map((x) => (100 * x).toFixed(1)).join("・")} | ${ratio.join("・")} |`);
-  }
-}
-csv("burst_lower_bound.csv", lbRows);
 
 writeFileSync(join(out, "report.md"), REPORT.join("\n") + "\n");
 console.log(REPORT.join("\n"));
