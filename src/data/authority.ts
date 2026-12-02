@@ -89,15 +89,29 @@ export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow 
     if (missing(fill, k)) continue;
     // 前に下の取得元から埋めた値は、上の取得元の値が届いたら置き換える（12/2：昨日の 24時の天気に、予報から借りた天気が
     // 残り、あとで気象庁の表に出た「晴れ」が入らなかった。埋めた値も数に入るので、同じ取得元の新しい写しが「完全さで負けて」いた）。
-    if (!missing(base, k) && !(RANK[fieldOrigin(base, k, baseOrigin)] < RANK[fieldOrigin(fill, k, fillOrigin)])) continue;
+    const overriding = !missing(base, k);
+    if (overriding && !(RANK[fieldOrigin(base, k, baseOrigin)] < RANK[fieldOrigin(fill, k, fillOrigin)])) continue;
     if (fillOrigin === "forecast" && measured && (!FORECAST_LENDS.has(k) || base[k] != null || (base.unpublished ?? []).includes(k))) continue;
     out ??= { ...base, raw: { ...base.raw }, quality: { ...base.quality }, origin: { ...((base.origin as object) ?? {}) } };
     out[k] = fill[k];
-    if (fill.raw?.[k] !== undefined) out.raw[k] = fill.raw[k];
-    if (fill.quality?.[k]) out.quality[k] = fill.quality[k];
+    if (overriding) {
+      // 置き換えた値の付属の情報（元の文字・品質）は、新しい値と同じ候補のものにする。無ければ古い分を消す（#715 外部レビュー R2-01）。
+      if (fill.raw?.[k] !== undefined) out.raw[k] = fill.raw[k];
+      else delete out.raw[k];
+      if (fill.quality?.[k]) out.quality[k] = fill.quality[k];
+      else delete out.quality[k];
+    } else {
+      // 欠けを埋めるときは今までどおり（あれば写す）。埋めた値と品質の食い違いは計画 v0.2 の不変条件 g で別に扱う。
+      if (fill.raw?.[k] !== undefined) out.raw[k] = fill.raw[k];
+      if (fill.quality?.[k]) out.quality[k] = fill.quality[k];
+    }
     const from = fieldOrigin(fill, k, fillOrigin);
-    if (from === baseOrigin) delete (out.origin as Record<string, Origin>)[k];
-    else (out.origin as Record<string, Origin>)[k] = from;
+    if (from === baseOrigin) {
+      delete (out.origin as Record<string, Origin>)[k];
+      // 自分の取得元の値になった欄は、その取得元がまだ出していない（unpublished）扱いのまま残さない（R2-02：出どころの印を外すと、
+      // 「未公表で埋めた値も無い」として値が隠れる）。新しい写しでもまだ出ていないなら残す。
+      if (!(fill.unpublished ?? []).includes(k) && (out.unpublished ?? []).includes(k)) out.unpublished = (out.unpublished as string[]).filter((u) => u !== k);
+    } else (out.origin as Record<string, Origin>)[k] = from;
   }
   // 観測の天気がある時間にも、予報の天気を「予報の天気」として横に残す（肌感の記録の「予報は何だったか」のため）。
   if (fillOrigin === "forecast" && measured && typeof fill.weather === "string" && fill.weather && base.weather != null && base.forecastWeather == null) {
