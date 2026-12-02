@@ -79,15 +79,15 @@ describe("時刻ごとの平均・中央値（hour.mean・hour.median、12時の
     const { hourMean } = await import("../../shared/wpe/ops/hour");
     expect(run(hourMean, hrs([km(10), { none: "absent" }, { none: "absent" }, { none: "absent" }]), { expected: 4 })).toMatchObject({ short: { have: 1, need: 2 } });
     const ok = run(hourMean, hrs([km(10), km(14), { none: "absent" }, { none: "absent" }]), { expected: 4 });
-    expect("finding" in ok && ok.finding.claim).toEqual({ v: 12, n: 2, censored: 0 });
+    expect("finding" in ok && ok.finding.claim).toEqual({ state: "exact", v: 12, n: 2, censored: 0 });
   });
   it("打ち切り（20km 以上）は区間として持つ：中央値も平均も、確定しなければ下の端だけ（版 2、外部レビュー ER-03・04）", async () => {
     const { hourMean, hourMedian } = await import("../../shared/wpe/ops/hour");
     const s = hrs([km(20, "atLeast"), km(20, "atLeast"), km(8)]);
     const md = run(hourMedian, s, { expected: 3 });
-    expect("finding" in md && md.finding.claim).toEqual({ lo: 20, loClosed: 1, n: 3, censored: 2 });
+    expect("finding" in md && md.finding.claim).toEqual({ state: "lower", lo: 20, loClosed: 1, n: 3, censored: 2 });
     const mn = run(hourMean, s, { expected: 3 });
-    expect("finding" in mn && mn.finding.claim).toEqual({ lo: 16, loClosed: 1, uncensored: 8, n: 3, censored: 2 });
+    expect("finding" in mn && mn.finding.claim).toEqual({ state: "lower", lo: 16, loClosed: 1, uncensored: 8, n: 3, censored: 2 });
     // 根拠にも打ち切りが残る
     expect("finding" in md && md.finding.evidence.map((e) => e.bound ?? null)).toEqual(["atLeast", "atLeast", null]);
   });

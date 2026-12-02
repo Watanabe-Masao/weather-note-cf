@@ -17,8 +17,8 @@ flowchart LR
   subgraph 段1
     standing_stats_2["範囲の統計値<br><code>standing.stats@2</code> 1d<br><small>数：minN</small>"]
     standing_rank_2["範囲の中の順位<br><code>standing.rank@2</code> 1d"]
-    hour_mean_3["時刻ごとの平均（何日分か）<br><code>hour.mean@3</code> 1h<br><small>数：expected</small>"]
-    hour_median_3["時刻ごとの中央値（何日分か）<br><code>hour.median@3</code> 1h<br><small>数：expected</small>"]
+    hour_mean_4["時刻ごとの平均（何日分か）<br><code>hour.mean@4</code> 1h<br><small>数：expected</small>"]
+    hour_median_4["時刻ごとの中央値（何日分か）<br><code>hour.median@4</code> 1h<br><small>数：expected</small>"]
   end
   subgraph 段2
     series_features_1["時系列の共通の特徴量（閾値を超える続き・ピーク・変動性・傾き・前後の差・集中度・時間の偏り）<br><code>series.features@1</code> 1h<br><small>数：at・above・gap・win・cover</small>"]
@@ -37,15 +37,15 @@ flowchart LR
   m_day_max --> standing_rank_2
   m_day_min --> standing_rank_2
   m_day_temp --> standing_rank_2
-  m_hour__ --> hour_mean_3
-  m_hour__ --> hour_median_3
+  m_hour__ --> hour_mean_4
+  m_hour__ --> hour_median_4
   m_hour__ --> series_features_1
   m_hour_temp --> hour_change_3
   m_hour_humidity --> hour_change_3
   m_hour_pressure --> hour_change_3
   series_features_1 --> recipe_wetCool_2
-  hour_mean_3 -.-> f_src_hourAverage_ts
-  hour_median_3 -.-> f_src_hourAverage_ts
+  hour_mean_4 -.-> f_src_hourAverage_ts
+  hour_median_4 -.-> f_src_hourAverage_ts
   standing_stats_2 -.-> f_src_ui_TempStanding_tsx
 ```
 
@@ -55,8 +55,8 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | `standing.stats@2` | 範囲の統計値 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | `src/ui/TempStanding.tsx` |
 | `standing.rank@2` | 範囲の中の順位 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | （まだ無い） |
-| `hour.mean@3` | 時刻ごとの平均（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
-| `hour.median@3` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
+| `hour.mean@4` | 時刻ごとの平均（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
+| `hour.median@4` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 | `series.features@1` | 時系列の共通の特徴量（閾値を超える続き・ピーク・変動性・傾き・前後の差・集中度・時間の偏り） | 2 | 1h | `hour.*` | — | （まだ無い） |
 | `hour.change@3` | 窓の始めと終わりの差 | 2 | 1h | `hour.temp`・`hour.humidity`・`hour.pressure` | — | （まだ無い） |
 

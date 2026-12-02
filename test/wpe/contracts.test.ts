@@ -144,11 +144,45 @@ describe("行に直した値と時刻が契約どおり（R2-05）", () => {
   });
 });
 
+describe("第3回 R3-11：決まった入力を行に直した期待値（許容範囲では見逃す変換の誤りを止める）", () => {
+  it("アメダス：風速 1.0 m/s・気温 14.0℃・湿度 72%・海面気圧 1029.0 hPa・視程 20000 m → 20 km（21時）", () => {
+    const r = ROWS["jma.amedas"]().find((x) => x.n === 21)!;
+    expect(r).toMatchObject({ wind: 1, temp: 14, humidity: 72, pressure: 1029, visibility: 20 });
+  });
+  it("アメダス：わざと風速 5 m/s を入れると 5 m/s のまま（km/h に直すと 18 になり、許容範囲 0〜80 には入るが期待値で止まる）", () => {
+    const pt = JSON.parse(fx("current-observations.json")) as PointData;
+    const k = Object.keys(pt).sort()[0];
+    const mod = { ...pt, [k]: { ...pt[k], wind: [5, 0] } } as PointData;
+    const r = parseLivePoint(mod, "2026-11-08").rows.find((x) => x.n === 21)!;
+    expect(r.wind).toBe(5);
+    expect(valueViolations([{ ...r, wind: 18 }], src("jma.amedas"))).toEqual([]); // 許容範囲だけでは見逃す
+  });
+  it("Open-Meteo：12時の 気温 18.6℃・風速 1.52 m/s・気圧 1029.3 hPa・日照 3600 秒 → 1 時間", () => {
+    const rows = ROWS["open-meteo"]();
+    const r = rows.find((x) => x.date === "2026-11-08" && x.temp === 18.6)!;
+    expect([r.wind, r.pressure, r.sun]).toEqual([1.52, 1029.3, 1]);
+    expect(rows.some((x) => x.date === "2026-11-08" && x.sun === 1)).toBe(true);
+  });
+  it("気象庁の表：数は表の文字のまま（倍率をかけない）", () => {
+    for (const id of ["jma.daily", "jma.hourly"]) {
+      const rows = ROWS[id]();
+      for (const item of src(id).items) {
+        const key = item.var.slice(item.var.indexOf(".") + 1);
+        for (const r of rows) {
+          const v = r[key];
+          if (typeof v !== "number" || !/\d/.test(String(r.raw[key] ?? ""))) continue; // 「--」（現象なし）などは数でない
+          expect(Number(String(r.raw[key]).replace(/[^\d.-]/g, "")), `${id} ${key} ${r.n}`).toBe(v);
+        }
+      }
+    }
+  });
+});
+
 describe("正本の選び方・欠測の補い方の変更（R2-05：下流への影響）", () => {
   it("⑤ 正本を選ぶ条件（src/data/authority.ts）を変えると、時別の変数とそれを使う演算・組み合わせ・使っている所が出る", () => {
     const im = impactOf(["src/data/authority.ts"]);
     expect(im.vars.map((v) => v.id)).toEqual(expect.arrayContaining(["hour.temp", "hour.rain", "hour.visibility", "day.max"]));
-    expect(im.ops.map((o) => o.name)).toEqual(expect.arrayContaining(["hour.mean@3", "hour.median@3", "standing.stats@2", "series.features@1"]));
+    expect(im.ops.map((o) => o.name)).toEqual(expect.arrayContaining(["hour.mean@4", "hour.median@4", "standing.stats@2", "series.features@1"]));
     expect(im.recipes.map((r) => r.name)).toEqual(["recipe.wetCool@2"]);
     expect(im.users).toEqual(expect.arrayContaining(["src/hourAverage.ts"]));
   });
@@ -156,6 +190,6 @@ describe("正本の選び方・欠測の補い方の変更（R2-05：下流へ�
   it("⑥ 欠測の補い方（src/data/store.ts の速報で埋める・予報が日射を貸す）を変えても、同じく出る", () => {
     const im = impactOf(["src/data/store.ts"]);
     expect(im.vars.length).toBe(new Set(SOURCES.flatMap((s) => s.items.map((i) => i.var))).size);
-    expect(im.ops.map((o) => o.name)).toEqual(expect.arrayContaining(["hour.mean@3", "standing.stats@2"]));
+    expect(im.ops.map((o) => o.name)).toEqual(expect.arrayContaining(["hour.mean@4", "standing.stats@2"]));
   });
 });

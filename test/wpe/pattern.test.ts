@@ -135,7 +135,10 @@ describe("反証試験（第2回 5.3 の 10 個）", () => {
     if (!("finding" in o)) return;
     expect(new Set(o.finding.evidence.map((e) => e.src))).toEqual(new Set(["JMA", "Open-Meteo"]));
     expect(o.finding.var).toEqual({ id: "hour.rain" });
-    const obs = run(seriesFeatures, { ...s, origin: "obs", source: "jma.hourly" });
+    // 取得元を書くと、値の出どころがその取得元と合わなければ断る（第3回 R3-02）。観測だけの系列なら取得元と観測の別を残す
+    expect(() => run(seriesFeatures, { ...s, origin: "obs", source: "jma.hourly" })).toThrow(/出どころ/);
+    const jmaOnly = ser("hour.rain", "rain", "mm", Array.from({ length: 24 }, (_, i) => (i >= 10 && i < 16 ? 2 : 0)));
+    const obs = run(seriesFeatures, { ...jmaOnly, origin: "obs", source: "jma.hourly" });
     expect("finding" in obs && obs.finding.var).toEqual({ id: "hour.rain", source: { id: "jma.hourly", spec: 1 }, origin: "obs" });
   });
 
