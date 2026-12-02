@@ -15,8 +15,8 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
     // アメダスは直近2日の日別の速報も作る：日の気温（順位の材料）にも影響が出る（12/2 渡辺さん）
     expect(names(im.vars)).toEqual(expect.arrayContaining(["day.max", "day.min", "day.temp"]));
     expect(names(im.ops)).toEqual(expect.arrayContaining(["standing.stats@2", "standing.rank@2"]));
-    expect(names(im.ops)).toEqual(expect.arrayContaining(["series.features@1", "hour.change@3", "hour.mean@4", "hour.median@4"]));
-    expect(names(im.recipes)).toEqual(["recipe.wetCool@2"]);
+    expect(names(im.ops)).toEqual(expect.arrayContaining(["series.features@2", "hour.mean@4", "hour.median@4"]));
+    expect(names(im.recipes)).toEqual(["recipe.wetCool@3"]);
   });
 
   it("日別だけのコードなら、日の演算だけ", () => {
@@ -35,19 +35,19 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
     expect(names(im.vars)).toEqual([]);
     expect(names(im.ops)).toEqual(expect.arrayContaining(["hour.mean@4", "hour.median@4"]));
     expect(im.ops.find((o) => o.name === "hour.mean@4")?.because).toEqual(["shared/wpe/censored.ts"]);
-    expect(names(impactOf(["shared/wpe/ops/features.ts"], {}).recipes)).toEqual(["recipe.wetCool@2"]);
+    expect(names(impactOf(["shared/wpe/ops/features.ts"], {}).recipes)).toEqual(["recipe.wetCool@3"]);
   });
 
   it("パターンの定義だけを変えた：演算は無く、パターンだけ", () => {
     const im = impactOf(["shared/wpe/patterns.ts"], {});
     expect(names(im.ops)).toEqual([]);
-    expect(names(im.patterns)).toEqual(expect.arrayContaining(["rain.burst@1", "humidity.highPersist@1"]));
+    expect(names(im.patterns)).toEqual(expect.arrayContaining(["rain.burst@1", "humidity.highPersist@2"]));
   });
 
   it("組み合わせのファイルだけを変えた", () => {
     const im = impactOf(["shared/wpe/recipes.ts"], {});
     expect(names(im.ops)).toEqual([]);
-    expect(names(im.recipes)).toEqual(["recipe.wetCool@2"]);
+    expect(names(im.recipes)).toEqual(["recipe.wetCool@3"]);
   });
 
   it("関係の無いファイルは、どれにも当たらない", () => {

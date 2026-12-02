@@ -9,7 +9,7 @@
 //   ER-12 演算ごとに使える品質を決め、使った品質の数を残す
 import type { Quality } from "../types";
 import type { CPoint, Range } from "./censored";
-import type { Evidence, Finding, Outcome, Series, Shortage } from "./types";
+import type { Computed, Evidence, Finding, Outcome, Series, Shortage } from "./types";
 import { hasV } from "./types";
 import { sourceOf, type TimeMeaning, type ValueNature, varOf } from "./vars";
 
@@ -60,7 +60,7 @@ export interface Op<P extends string = string> {
   /** 足りるか：足りなければ Shortage。s は元の系列（並びの位置で足りるかを決める演算のため。ER-08）。 */
   enough: (points: readonly Point[], p: Record<P, number>, s: Series) => Shortage | null;
   /** 外したあとの点から、主張の数を出す。 */
-  compute: (points: readonly Point[], p: Record<P, number>, s: Series) => Finding["claim"];
+  compute: (points: readonly Point[], p: Record<P, number>, s: Series) => Computed;
 }
 
 export function defineOp<P extends string>(op: Op<P>): Op<P> {
@@ -168,6 +168,15 @@ export function checkParams(op: Pick<Op<string>, "id" | "version" | "params">, o
 /** 系列の変数の物理的な範囲（打ち切りの区間を切る）。 */
 export const rangeOf = (s: Series): Range => varOf(s.var)?.range ?? {};
 
+/** compute の答えを Finding の欄に（主張だけなら claim に）。 */
+function full(c: Computed): Pick<Finding, "claim" | "unknown" | "lower" | "events"> {
+  if ("__full" in c && c.__full === true) {
+    const x = c as Extract<Computed, { __full: true }>;
+    return { claim: x.claim, ...(x.unknown && Object.keys(x.unknown).length ? { unknown: x.unknown } : {}), ...(x.lower?.length ? { lower: x.lower } : {}), ...(x.events ? { events: x.events } : {}) };
+  }
+  return { claim: c as Finding["claim"] };
+}
+
 /** 演算を1回走らせる。params は登録の値に、呼ぶ側の上書きを重ねる。 */
 export function run<P extends string>(op: Op<P>, s: Series, over: Partial<Record<P, number>> = {}, band?: string): Outcome {
   checkSeries(op as Op<string>, s);
@@ -184,7 +193,7 @@ export function run<P extends string>(op: Op<P>, s: Series, over: Partial<Record
     finding: {
       op: opName(op),
       subject: { key: s.key, from, to, ...(band ? { band } : {}) },
-      claim: op.compute(points, p, s),
+      ...full(op.compute(points, p, s)),
       evidence,
       excluded,
       params: { ...p },

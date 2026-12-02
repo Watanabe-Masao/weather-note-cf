@@ -4,6 +4,9 @@
 //   - 特徴量の計算（ops/features.ts）と、型の判定の条件（ここ）を分ける（条件1）。
 //   - 型は排他にしない：定義ごとに独立して判定し、持続と強まりが同時に成り立ってよい（R2-08）。
 //   - 判定は3つ：成り立つ（match）・成り立たない（no）・判定できない（unknown＝データ不足）（条件5）。
+//     第3回 R3-08：条件ごとにも3つ（成立・不成立・不明）。AND は3値の論理（不成立が1つでもあれば不成立、なければ不明が1つでもあれば不明）。
+//     特徴量が無いわけを分ける：定義されない（雨が無い → 集中度が無い）は不成立、データ不足は不明。
+//     欠測で下限になっている特徴量（確かめた分の回数・時間）は、「以上」の条件を満たせば成立、満たさなければ不明。
 //   - 成り立った理由と、成り立たなかった理由を、条件ごとに残す（条件4）。
 //   - 同じ特徴量の演算を、降水・湿度・風に使う（承認の注意②：降水の持続時間の演算を、高湿度・強風の持続時間に）。
 // 閾値の数は仮（高知の観測で確かめる、段階5）。合成データで分けられることは、実際の気象での妥当性の証明ではない（条件6）。
@@ -40,9 +43,12 @@ export interface Reason {
   feature: string;
   cmp: Cmp;
   value: number;
-  /** 特徴量の値（無ければ null：その特徴量が出ない＝例：雨が無いので集中度が無い）。 */
+  /** 特徴量の値（無ければ null）。 */
   actual: number | null;
-  ok: boolean;
+  /** 条件の答え：true 成立・false 不成立・null 不明。 */
+  ok: boolean | null;
+  /** 値が無い・不明のわけ：undefined（定義されない）・insufficient（データ不足）・lower（欠測があり、確かめた分の下限）。 */
+  why?: "undefined" | "insufficient" | "lower";
 }
 
 export type PatternState = "match" | "no" | "unknown";
@@ -70,8 +76,8 @@ export const PATTERNS: readonly PatternDef[] = [
     var: "hour.rain",
     features: RAIN,
     all: [
-      { feature: "total", cmp: ">=", value: 0.5, basis: "雨がある（気象庁のいちばん小さい単位）" },
-      { feature: "concentration", cmp: ">=", value: 0.7, basis: `3時間に合計の7割以上（${B}）` },
+      { feature: "totalObserved", cmp: ">=", value: 0.5, basis: "雨がある（気象庁のいちばん小さい単位）" },
+      { feature: "concentration", cmp: ">=", value: 0.7, basis: `3時間に期間の合計の7割以上（欠測があれば不明。${B}）` },
     ],
   },
   {
@@ -80,7 +86,7 @@ export const PATTERNS: readonly PatternDef[] = [
     label: "持続（長く続けて降る）",
     var: "hour.rain",
     features: RAIN,
-    all: [{ feature: "longest", cmp: ">=", value: 6, basis: `続けて6時間以上（実際の時間、${B}）` }],
+    all: [{ feature: "longest", cmp: ">=", value: 6, basis: `続けて降ったと確かめられる時間が6時間以上（欠測・切れ目をはさまない：R3-05。${B}）` }],
   },
   {
     id: "rain.intermittent",
@@ -91,44 +97,70 @@ export const PATTERNS: readonly PatternDef[] = [
     all: [{ feature: "events", cmp: ">=", value: 2, basis: `3時間以上やんで分かれたまとまりが2つ以上（${B}）` }],
   },
   {
+    // 版 2（第3回 R3-14）：後半優勢度（lateShare）は「後半に多い」で、強まりそのものではない。傾き（増えていく向き）も条件に足した。
+    // 強まりの定義（増加区間の割合・ピーク位置 …）は段階5の研究課題。
     id: "rain.intensifying",
-    version: 1,
-    label: "強まり（降り始めより後で強い）",
+    version: 2,
+    label: "強まり（後半に多く、増えていく向き。強まりの定義は段階5で確かめる）",
     var: "hour.rain",
     features: RAIN,
     all: [
-      { feature: "total", cmp: ">=", value: 0.5, basis: "雨がある" },
-      { feature: "build", cmp: ">=", value: 0.4, basis: `(後半 − 前半)/合計（${B}）` },
+      { feature: "totalObserved", cmp: ">=", value: 0.5, basis: "雨がある" },
+      { feature: "lateShare", cmp: ">=", value: 0.4, basis: `後半優勢度 (後半 − 前半)/合計（${B}）` },
+      { feature: "slope", cmp: ">", value: 0, basis: "期間の中で増えていく向き（傾きが正）" },
     ],
   },
   {
+    // 版 2（第3回 R3-04）：毎時の湿度は瞬間の値。「6時間ずっと」は言えないので、続けて観測された回数で言う。
     id: "humidity.highPersist",
-    version: 1,
-    label: "高湿の持続（湿度 90% 以上が続く）",
+    version: 2,
+    label: "高湿が続けて観測された（毎時の湿度 90% 以上が6回続く。その間ずっとかは分からない）",
     var: "hour.humidity",
     features: { at: 90, above: 1, gap: 1, win: 3 },
-    all: [{ feature: "longest", cmp: ">=", value: 6, basis: `90% 以上が続けて6時間以上（${B}）` }],
+    all: [{ feature: "longestRuns", cmp: ">=", value: 6, basis: `毎時の観測で続けて6回（${B}）` }],
   },
   {
+    // 版 2（第3回 R3-04）：毎時に取る「前10分の平均風速」。1時間全体の強風は言えないので、続けて観測された回数で言う。
     id: "wind.strongPersist",
-    version: 1,
-    label: "強い風の持続（10 m/s 以上が続く）",
+    version: 2,
+    label: "強い風が続けて観測された（毎時の前10分平均 10 m/s 以上が3回続く）",
     var: "hour.wind",
     features: { at: 10, above: 1, gap: 1, win: 3 },
-    all: [{ feature: "longest", cmp: ">=", value: 3, basis: `平均風速 10 m/s 以上が続けて3時間以上（${B}。気象庁の「やや強い風」の下の端）` }],
+    all: [{ feature: "longestRuns", cmp: ">=", value: 3, basis: `毎時の観測で続けて3回（${B}。気象庁の「やや強い風」の下の端）` }],
   },
 ];
 
 const test = (a: number, c: Cmp, b: number) => (c === ">=" ? a >= b : c === ">" ? a > b : c === "<=" ? a <= b : c === "<" ? a < b : a === b);
 
+/** 1つの条件の3値（第3回 R3-08）。 */
+export function judgeOne(c: Condition, f: Finding): Reason {
+  const x = f.claim[c.feature];
+  const actual = typeof x === "number" ? x : null;
+  const base = { feature: c.feature, cmp: c.cmp, value: c.value, actual };
+  if (actual === null) {
+    const why = f.unknown?.[c.feature] ?? "insufficient";
+    return { ...base, ok: why === "undefined" ? false : null, why };
+  }
+  const ok = test(actual, c.cmp, c.value);
+  if (f.lower?.includes(c.feature)) {
+    // 本当の値は actual 以上：「以上・より大きい」は満たせば成立、満たさなければ分からない。「以下・未満」は満たさなければ不成立。
+    const up = c.cmp === ">=" || c.cmp === ">";
+    const down = c.cmp === "<=" || c.cmp === "<";
+    if (up) return { ...base, ok: ok ? true : null, ...(ok ? {} : { why: "lower" as const }) };
+    if (down) return { ...base, ok: ok ? null : false, ...(ok ? { why: "lower" as const } : {}) };
+    return { ...base, ok: null, why: "lower" };
+  }
+  return { ...base, ok };
+}
+
+/** 3値の AND。 */
+export const and3 = (xs: readonly (boolean | null)[]): boolean | null => (xs.some((x) => x === false) ? false : xs.some((x) => x === null) ? null : true);
+
 /** 特徴量の結果に、1つの定義の条件を当てる。 */
 export function judge(def: PatternDef, f: Finding): PatternResult {
-  const reasons: Reason[] = def.all.map((c) => {
-    const x = f.claim[c.feature];
-    const actual = typeof x === "number" ? x : null;
-    return { feature: c.feature, cmp: c.cmp, value: c.value, actual, ok: actual !== null && test(actual, c.cmp, c.value) };
-  });
-  return { pattern: patternName(def), state: reasons.every((r) => r.ok) ? "match" : "no", reasons, features: f };
+  const reasons = def.all.map((c) => judgeOne(c, f));
+  const r = and3(reasons.map((x) => x.ok));
+  return { pattern: patternName(def), state: r === true ? "match" : r === false ? "no" : "unknown", reasons, features: f };
 }
 
 /** 系列に、その変数のパターンをすべて当てる（独立に。同時に成り立ってよい）。特徴量はパラメータの組ごとに1回だけ出す。 */

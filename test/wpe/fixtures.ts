@@ -27,7 +27,9 @@ export function seriesFor(varId: string, vals: Val[], axis?: "time"): Series {
     key: varId.slice(varId.indexOf(".") + 1),
     unit: def.unit,
     grain: def.grain,
-    points: vals.map((val, i) => ({ t: def.grain === "1d" ? `2026-11-${String(10 + i)}` : axis === "time" ? `2026-11-10T${String(i).padStart(2, "0")}:00` : String(i), val: "v" in val ? { ...val, unit: def.unit } : val })),
+    // 続いた時刻の系列：時刻は区間の終わり（1時〜）、対象の期間は 0時から点の数の時間（第3回 R3-03・04）。
+    ...(axis === "time" ? { frame: { from: "2026-11-10T00:00", to: `2026-11-10T${String(vals.length).padStart(2, "0")}:00` } } : {}),
+    points: vals.map((val, i) => ({ t: def.grain === "1d" ? `2026-11-${String(10 + i)}` : axis === "time" ? `2026-11-10T${String(i + 1).padStart(2, "0")}:00` : String(i), val: "v" in val ? { ...val, unit: def.unit } : val })),
   };
 }
 
