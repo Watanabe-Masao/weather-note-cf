@@ -1,7 +1,7 @@
 // 端末のエラーと CSP の違反の報告（worker/src/clientErrors.ts、11/29 レビュー）。
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { cleanMessage, handleClientReport } from "../worker/src/clientErrors";
+import { cleanMessage, cspLast7Days, handleClientReport } from "../worker/src/clientErrors";
 import { d1 } from "./d1";
 
 const post = (path: string, body: unknown, type = "application/json") =>
@@ -34,6 +34,27 @@ describe("端末のエラーの報告", () => {
     const db = d1();
     await handleClientReport(post("/api/csp-report", { "csp-report": { "violated-directive": "img-src", "blocked-uri": "https://evil.test/x.png?u=1" } }, "application/csp-report"), db);
     expect(db.raw.prepare("SELECT kind, place, message FROM client_errors").all()).toEqual([{ kind: "csp", place: "img-src", message: "img-src https://evil.test" }]);
+  });
+});
+
+describe("CSP の違反の 7 日分（強制モードへ移る判断の材料、wpe-12）", () => {
+  it("日・指示・止めた先ごとに数える。CSP 以外と 7 日より前は入れない", async () => {
+    const db = d1();
+    const at = (iso: string) => Date.parse(iso);
+    const csp = (dir: string, uri: string, when: string) => handleClientReport(post("/api/csp-report", { "csp-report": { "effective-directive": dir, "blocked-uri": uri } }, "application/csp-report"), db, at(when));
+    await csp("img-src", "https://a.test/x.png", "2026-12-01T01:00:00Z");
+    await csp("img-src", "https://a.test/y.png", "2026-12-01T02:00:00Z");
+    await csp("connect-src", "https://b.test/api", "2026-12-02T03:00:00Z");
+    await csp("script-src", "inline", "2026-12-02T04:00:00Z");
+    await handleClientReport(post("/api/client-error", { kind: "render", message: "x" }), db, at("2026-12-02T04:00:00Z"));
+    const now = at("2026-12-02T06:00:00Z");
+    expect(await cspLast7Days(db, now)).toEqual([
+      { day: "2026-12-02", directive: "connect-src", blocked: "https://b.test", n: 1 },
+      { day: "2026-12-02", directive: "script-src", blocked: "inline", n: 1 },
+      { day: "2026-12-01", directive: "img-src", blocked: "https://a.test", n: 2 },
+    ]);
+    // 8 日たてば数えない（記録も 7 日で消える）
+    expect(await cspLast7Days(db, at("2026-12-09T03:00:01Z"))).toEqual([{ day: "2026-12-02", directive: "script-src", blocked: "inline", n: 1 }]);
   });
 });
 
