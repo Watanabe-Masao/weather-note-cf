@@ -1,6 +1,6 @@
 // Small weather icons drawn from the JMA summary text (晴 / 曇 / 雨 / 雪) or the forecast label.
 
-import { dayWeatherOf } from "../../shared/dayWeather";
+import { dayWeatherOf, isRainy, isSnowy } from "../../shared/dayWeather";
 import type { WeatherRow } from "../../shared/types";
 import { ICON } from "../design/tokens";
 import { STORM, stormOfRow, stormReason, type StormLevel } from "../../shared/storm";
@@ -10,15 +10,16 @@ export function skyOf(text: string | null | undefined): Sky {
   if (!text) return "none";
   const first = text.split(/後|時々|一時|、/)[0];
   if (/雷/.test(text)) return "thunder";
-  if (/雪/.test(first)) return "snow";
+  // 雨・雪のなかまは shared/dayWeather.ts の1か所で決める（自動観測の「降水」「みぞれ」「ひょう」… も、12/2）。
+  if (isSnowy(first)) return "snow";
   // Rain with sunny spells (#171): 晴時々雨, 雨のち晴 … — the sun and the rain both in the picture.
-  if ((/雨/.test(first) && /晴/.test(text)) || (/晴/.test(first) && /雨/.test(text))) return "sunRain";
-  if (/雨/.test(first)) return "rain";
+  if ((isRainy(first) && /晴/.test(text)) || (/晴/.test(first) && isRainy(text))) return "sunRain";
+  if (isRainy(first)) return "rain";
   if (/霧/.test(first)) return "fog";
   if (/晴/.test(first) && /曇/.test(text)) return "sunCloud";
   if (/晴|快晴/.test(first)) return "sun";
   if (/曇/.test(first)) return /晴/.test(text) ? "sunCloud" : "cloud";
-  if (/雨/.test(text)) return "rain";
+  if (isRainy(text)) return "rain";
   return "cloud";
 }
 

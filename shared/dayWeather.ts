@@ -62,7 +62,7 @@ export function hoursWeather(rows: WeatherRow[], hours: readonly number[], stati
   const texts = inBand.map((r) => (typeof r.weather === "string" && r.weather && !lent(r) ? r.weather : null)).filter((t): t is string => t != null);
   if (texts.length) {
     // Rain or snow in any hour of the band shows; otherwise the most frequent text.
-    const wet = texts.find((t) => /雪/.test(t)) ?? texts.find((t) => /雨|雷/.test(t));
+    const wet = texts.find(isSnowy) ?? texts.find((t) => isRainy(t) || /雷/.test(t));
     if (wet) return { text: wet, estimated: false };
     const count = new Map<string, number>();
     for (const t of texts) count.set(t, (count.get(t) ?? 0) + 1);
@@ -84,18 +84,31 @@ export function hoursWeather(rows: WeatherRow[], hours: readonly number[], stati
   return { text: share >= SUNNY_SHARE ? "晴" : share >= CLOUDY_SHARE ? "曇時々晴" : "曇", estimated: true };
 }
 
+/**
+ * 降るものの言葉（12/2 渡辺さん）：気象庁の天気の言葉のうち、雨のなかま・雪のなかまを1か所で決める（決まり「意味の正本は1つにする」）。
+ * 高知は 2020-02-03 から自動観測で、1時間ごとの天気に「降水」「しゅう雨または止み間のある雨」「みぞれ」「ひょう」「細氷」なども出る
+ * （気象庁「天気欄と記事欄の記号の説明」の自動観測の列）。「雨」「雪」の字が無い言葉も、降るものとして扱う。
+ *   雪のなかま：雪・みぞれ・細氷（霧雪・しゅう雪…も「雪」の字で入る）
+ *   雨のなかま：雨・降水（種類の分からない降水）・ひょう・あられ（霧雨・凍雨・着氷性の雨…も「雨」の字で入る）
+ * 雷は別（雷は雷として見せる）。
+ */
+export const isSnowy = (t: string): boolean => /雪|みぞれ|細氷/.test(t);
+export const isRainy = (t: string): boolean => /雨|降水|ひょう|あられ/.test(t);
+/** 降るもの（雨・雪のなかま）か、雷。 */
+export const isWet = (t: string): boolean => isSnowy(t) || isRainy(t) || /雷/.test(t);
+
 /** 晴れ系 / 曇り系 / 雨系 from the JMA daytime summary or the forecast label (the first part decides). */
 export function weatherGroup(text: unknown): "sun" | "cloud" | "rain" | null {
   if (typeof text !== "string" || !text) return null;
   const first = text.split(/後|時々|一時|、/)[0];
-  if (/雨|雪|雷/.test(first)) return "rain";
+  if (isWet(first)) return "rain";
   if (/晴/.test(first)) return "sun";
   if (/曇|霧/.test(first)) return "cloud";
-  return /雨|雪/.test(text) ? "rain" : null;
+  return isSnowy(text) || isRainy(text) ? "rain" : null;
 }
 
 /** 雲で月や星が見えにくい天気（晴れの入らない曇り・霧・雨・雪・雷）。「曇時々晴」は見える時間があるので入れない。 */
-export const hidesSky = (text: string | null): boolean => !!text && !/晴/.test(text) && /曇|くもり|霧|雨|雪|雷/.test(text);
+export const hidesSky = (text: string | null): boolean => !!text && !/晴/.test(text) && (/曇|くもり|霧/.test(text) || isWet(text));
 
 /** How far (hours) an hour without its own weather looks for a neighbour's (as the sky's colour does, shared/brightness.ts dayLights). */
 export const NEAR_HOURS = 2;

@@ -8,7 +8,7 @@
 import type { SkyColour } from "./sky";
 import type { WeatherRow } from "./types";
 import type { Where } from "./dayParts";
-import { hoursWeather, NEAR_HOURS } from "./dayWeather";
+import { hoursWeather, isRainy, isSnowy, isWet, NEAR_HOURS } from "./dayWeather";
 
 const RAD = Math.PI / 180;
 
@@ -127,10 +127,11 @@ export function skyKindOf(text: string | null): SkyKind | null {
   if (!text) return null;
   const [main, ...rest] = text.split(/後|のち|時々|一時|、/);
   const part = rest.join("");
-  const wet = (t: string) => /雨|雪|雷/.test(t);
+  const wet = isWet;
+  // 降るものを霧より先に見る（「霧雨」「霧雪」は降るもの。12/2：前は霧として扱っていた）。
+  if (isSnowy(main)) return "snow";
+  if (isRainy(main) || /雷/.test(main)) return "rain";
   if (/霧/.test(main)) return "fog";
-  if (/雪/.test(main)) return "snow";
-  if (/雨|雷/.test(main)) return "rain";
   if (/晴/.test(main)) return wet(part) ? "showers" : /曇|くもり/.test(part) ? "partly" : "clear";
   if (/曇|くもり/.test(main)) return wet(part) ? "cloudy" : /晴/.test(part) ? "partly" : "cloudy";
   if (wet(text)) return "rain";
@@ -139,7 +140,7 @@ export function skyKindOf(text: string | null): SkyKind | null {
 }
 
 /** 雨・雪の空か（雲の色を雨の灰にする）。「曇時々雨」は曇りの空に雨の色を少し。 */
-const wetText = (text: string | null) => !!text && /雨|雪|雷/.test(text);
+const wetText = (text: string | null) => !!text && isWet(text);
 
 /** 雲の量のイメージ（天気の言葉から。全雲量が無いとき）。霧は雲の量にしない（null）。 */
 const KIND_AMOUNT: Record<SkyKind, number | null> = { clear: 0.12, partly: 0.5, showers: 0.55, cloudy: 0.9, rain: 1, snow: 1, fog: null };
