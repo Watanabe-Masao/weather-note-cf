@@ -15,6 +15,11 @@
 //   - 欠測があれば、回数・時間・合計は「確かめた分」（下限）として lower に入れる。
 //   - 期間の合計・集中度・後半優勢度は、欠測があれば求められない（insufficient）。
 //   - 雨が無いので集中度が無い、は定義されない（undefined）。
+// 第4回（R3-07 継続）：欠測があるとき、確かめた値から出す数を3つに分ける。
+//   下限・上限（lower・upper）… 数学的に保証できる境界：回数・時間・合計・最大（以上の向きのピーク）・いちばん大きな変化
+//   推定（estimated）       … 欠測で向きまで変わり得る：平均・変動性・傾き・前後の差・時間の偏り。厳密なパターン判定には使わない
+//   不明（unknown）         … 求められない：期間の合計・集中度 …
+// 版 3（第4回）：上の区別と、対象の期間が win より短いときの集中度（0 にせず不明：R4-01）。
 // 丸めない（R3-12）：判定は丸める前の値で行い、丸めは表示の側で。−0 は 0 にする（JSON で往復しても同じに）。
 import type { Point } from "../op";
 import { defineOp } from "../op";
@@ -91,9 +96,25 @@ export function changesOf(g: Grid, k: number): { d: number; start: number; end: 
   return out;
 }
 
+/**
+ * 閾値を超えた区間が続く「ひとまとまり」（第4回 R3-09 継続）：欠測・超えない時間をはさまない、実際に条件を満たした区間。
+ * 出来事（eventsOf）は短い切れ目や欠測をはさんだ外形、こちらはその中で本当に超えていた区間。複合の時間の関係に使う。
+ */
+export function runsOf(g: Grid, at: number, above: boolean): { start: number; end: number; i0: number; i1: number }[] {
+  const hit = (v: number | null) => v !== null && (above ? v >= at : v <= at);
+  const out: { start: number; end: number; i0: number; i1: number }[] = [];
+  g.slots.forEach((x, i) => {
+    if (!hit(x.v)) return;
+    const last = out[out.length - 1];
+    if (last && last.i1 === i - 1) (last.end = x.end), (last.i1 = i);
+    else out.push({ start: x.start, end: x.end, i0: i, i1: i });
+  });
+  return out;
+}
+
 export const seriesFeatures = defineOp({
   id: "series.features",
-  version: 2,
+  version: 3,
   stage: 2,
   label: "時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度）",
   unit: "（系列の単位・時間）",
@@ -124,6 +145,9 @@ export const seriesFeatures = defineOp({
     const events = eventsOf(g, p.at, above, p.gap);
     const unknown: NonNullable<Finding["unknown"]> = {};
     const lower: string[] = [];
+    const upper: string[] = [];
+    // 第4回（R3-07 継続）：欠測があれば、確かめた値から出す数は推定。平均・変動性・傾き・前後の差・時間の偏りは、欠測で向きまで変わり得る。
+    const estimated: string[] = complete ? [] : ["mean", "sd", "slope", "rise", "bias"];
     const claim: Finding["claim"] = {
       frameFrom: isoOf(g.from),
       frameTo: isoOf(g.to),
@@ -165,12 +189,15 @@ export const seriesFeatures = defineOp({
     const hits = obs.filter((x) => (above ? x.v >= p.at : x.v <= p.at));
     if (hits.length) claim.bias = z(hits.reduce((a, x) => a + ((x.start + x.end) / 2 - g.from), 0) / hits.length / (g.to - g.from));
     else unknown.bias = "undefined";
-    // ちょうど win 時間の変化量（R3-06）
+    // ピーク：欠測の時間にもっと大きな（以下の向きならもっと小さな）値があったかもしれない。確かめた最大は本当の最大の下限。
+    if (!complete) (above ? lower : upper).push("peak");
+    // ちょうど win 時間の変化量（R3-06）。確かめた組の最大は、本当の最大の下限（欠けた時間の組にもっと大きな変化があり得る）。
     const ch = changesOf(g, k);
     if (ch.length) {
       const up = ch.reduce((a, x) => (x.d > a.d ? x : a));
       const down = ch.reduce((a, x) => (x.d < a.d ? x : a));
       Object.assign(claim, { maxRise: z(up.d), maxRiseStart: isoOf(up.start), maxRiseEnd: isoOf(up.end), maxFall: z(-down.d), maxFallStart: isoOf(down.start), maxFallEnd: isoOf(down.end) });
+      if (!complete) lower.push("maxRise", "maxFall");
     } else (unknown.maxRise = "insufficient"), (unknown.maxFall = "insufficient");
 
     // 区間積算の変数（降水・日照・日射）だけ
@@ -180,7 +207,9 @@ export const seriesFeatures = defineOp({
       if (complete) claim.total = z(observed);
       else (unknown.total = "insufficient"), lower.push("totalObserved");
       // 集中度：win 時間のいちばん多い量 ÷ 合計。欠測があれば、欠けた時間の雨で変わるので求められない（R3-07）。
-      if (!complete) (unknown.peakWin = "insufficient"), (unknown.concentration = "insufficient");
+      // 第4回 R4-01：対象の期間が win より短いと、win 時間の区間が1つも無い（0 にしない）。
+      if (g.slots.length < k) (unknown.peakWin = "insufficient"), (unknown.concentration = "insufficient");
+      else if (!complete) (unknown.peakWin = "insufficient"), (unknown.concentration = "insufficient");
       else if (observed <= 0) (unknown.concentration = "undefined"), (claim.peakWin = 0);
       else {
         let top = 0;
@@ -204,6 +233,6 @@ export const seriesFeatures = defineOp({
         }
       }
     }
-    return { __full: true as const, claim, unknown, lower, events };
+    return { __full: true as const, claim, unknown, lower, upper, estimated, events };
   },
 });

@@ -169,10 +169,10 @@ export function checkParams(op: Pick<Op<string>, "id" | "version" | "params">, o
 export const rangeOf = (s: Series): Range => varOf(s.var)?.range ?? {};
 
 /** compute の答えを Finding の欄に（主張だけなら claim に）。 */
-function full(c: Computed): Pick<Finding, "claim" | "unknown" | "lower" | "events"> {
+function full(c: Computed): Pick<Finding, "claim" | "unknown" | "lower" | "upper" | "estimated" | "events"> {
   if ("__full" in c && c.__full === true) {
     const x = c as Extract<Computed, { __full: true }>;
-    return { claim: x.claim, ...(x.unknown && Object.keys(x.unknown).length ? { unknown: x.unknown } : {}), ...(x.lower?.length ? { lower: x.lower } : {}), ...(x.events ? { events: x.events } : {}) };
+    return { claim: x.claim, ...(x.unknown && Object.keys(x.unknown).length ? { unknown: x.unknown } : {}), ...(x.lower?.length ? { lower: x.lower } : {}), ...(x.upper?.length ? { upper: x.upper } : {}), ...(x.estimated?.length ? { estimated: x.estimated } : {}), ...(x.events ? { events: x.events } : {}) };
   }
   return { claim: c as Finding["claim"] };
 }

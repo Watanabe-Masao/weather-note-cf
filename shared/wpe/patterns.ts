@@ -6,7 +6,10 @@
 //   - 判定は3つ：成り立つ（match）・成り立たない（no）・判定できない（unknown＝データ不足）（条件5）。
 //     第3回 R3-08：条件ごとにも3つ（成立・不成立・不明）。AND は3値の論理（不成立が1つでもあれば不成立、なければ不明が1つでもあれば不明）。
 //     特徴量が無いわけを分ける：定義されない（雨が無い → 集中度が無い）は不成立、データ不足は不明。
-//     欠測で下限になっている特徴量（確かめた分の回数・時間）は、「以上」の条件を満たせば成立、満たさなければ不明。
+//     欠測で下限になっている特徴量（確かめた分の回数・時間）は、「以上」の条件を満たせば成立、満たさなければ不明（上限は逆）。
+//     欠測で推定にとどまる特徴量（平均・傾き・前後の差 …）は、厳密な判定に使わず不明（第4回 R3-07 継続）。
+//   - 版（第4回）：パターンの id と版だけで意味を識別できるようにする。条件の数・向きを変えたときだけでなく、使う特徴量の意味
+//     （計算・欠測の扱い）が変わったときも上げる（docs/engineering-principles.md の版の基準）。
 //   - 成り立った理由と、成り立たなかった理由を、条件ごとに残す（条件4）。
 //   - 同じ特徴量の演算を、降水・湿度・風に使う（承認の注意②：降水の持続時間の演算を、高湿度・強風の持続時間に）。
 // 閾値の数は仮（高知の観測で確かめる、段階5）。合成データで分けられることは、実際の気象での妥当性の証明ではない（条件6）。
@@ -47,8 +50,8 @@ export interface Reason {
   actual: number | null;
   /** 条件の答え：true 成立・false 不成立・null 不明。 */
   ok: boolean | null;
-  /** 値が無い・不明のわけ：undefined（定義されない）・insufficient（データ不足）・lower（欠測があり、確かめた分の下限）。 */
-  why?: "undefined" | "insufficient" | "lower";
+  /** 値が無い・不明のわけ：undefined（定義されない）・insufficient（データ不足）・lower／upper（欠測があり、確かめた分の下限／上限）・estimated（欠測があり、確かめた値からの推定）。 */
+  why?: "undefined" | "insufficient" | "lower" | "upper" | "estimated";
 }
 
 export type PatternState = "match" | "no" | "unknown";
@@ -70,8 +73,9 @@ const B = "仮（ER-08 の実証。高知の観測で確かめる）";
 /** 登録したパターン。降水の4つと、同じ特徴量の演算を使う湿度・風の持続（承認の注意②）。 */
 export const PATTERNS: readonly PatternDef[] = [
   {
+    // 版 2（第4回）：#697 で「雨がある」を確かめた合計に、集中度を欠測で不明に変えた（意味が変わったので上げる）。
     id: "rain.burst",
-    version: 1,
+    version: 2,
     label: "一時集中（短い時間にまとまって降る）",
     var: "hour.rain",
     features: RAIN,
@@ -81,26 +85,29 @@ export const PATTERNS: readonly PatternDef[] = [
     ],
   },
   {
+    // 版 2（第4回）：#697 で出来事の幅から、続けて降ったと確かめられる時間に変えた（意味が変わったので上げる）。
     id: "rain.steady",
-    version: 1,
+    version: 2,
     label: "持続（長く続けて降る）",
     var: "hour.rain",
     features: RAIN,
     all: [{ feature: "longest", cmp: ">=", value: 6, basis: `続けて降ったと確かめられる時間が6時間以上（欠測・切れ目をはさまない：R3-05。${B}）` }],
   },
   {
+    // 版 2（第4回）：#697 で欠測をまとまりの切れ目に数えず、欠測があれば数を下限にした（意味が変わったので上げる）。
     id: "rain.intermittent",
-    version: 1,
+    version: 2,
     label: "断続（降ったりやんだり）",
     var: "hour.rain",
     features: RAIN,
     all: [{ feature: "events", cmp: ">=", value: 2, basis: `3時間以上やんで分かれたまとまりが2つ以上（${B}）` }],
   },
   {
+    // 版 3（第4回）：欠測があれば傾きは推定で、条件は不明になる（意味が変わったので上げる）。
     // 版 2（第3回 R3-14）：後半優勢度（lateShare）は「後半に多い」で、強まりそのものではない。傾き（増えていく向き）も条件に足した。
     // 強まりの定義（増加区間の割合・ピーク位置 …）は段階5の研究課題。
     id: "rain.intensifying",
-    version: 2,
+    version: 3,
     label: "強まり（後半に多く、増えていく向き。強まりの定義は段階5で確かめる）",
     var: "hour.rain",
     features: RAIN,
@@ -142,14 +149,22 @@ export function judgeOne(c: Condition, f: Finding): Reason {
     return { ...base, ok: why === "undefined" ? false : null, why };
   }
   const ok = test(actual, c.cmp, c.value);
+  const up = c.cmp === ">=" || c.cmp === ">";
+  const down = c.cmp === "<=" || c.cmp === "<";
   if (f.lower?.includes(c.feature)) {
     // 本当の値は actual 以上：「以上・より大きい」は満たせば成立、満たさなければ分からない。「以下・未満」は満たさなければ不成立。
-    const up = c.cmp === ">=" || c.cmp === ">";
-    const down = c.cmp === "<=" || c.cmp === "<";
     if (up) return { ...base, ok: ok ? true : null, ...(ok ? {} : { why: "lower" as const }) };
     if (down) return { ...base, ok: ok ? null : false, ...(ok ? { why: "lower" as const } : {}) };
     return { ...base, ok: null, why: "lower" };
   }
+  if (f.upper?.includes(c.feature)) {
+    // 本当の値は actual 以下：「以下・未満」は満たせば成立、満たさなければ分からない。「以上・より大きい」は満たさなければ不成立。
+    if (down) return { ...base, ok: ok ? true : null, ...(ok ? {} : { why: "upper" as const }) };
+    if (up) return { ...base, ok: ok ? null : false, ...(ok ? { why: "upper" as const } : {}) };
+    return { ...base, ok: null, why: "upper" };
+  }
+  // 推定（欠測で向きまで変わり得る）：厳密な判定には使わない（第4回 R3-07 継続）。
+  if (f.estimated?.includes(c.feature)) return { ...base, ok: null, why: "estimated" };
   return { ...base, ok };
 }
 

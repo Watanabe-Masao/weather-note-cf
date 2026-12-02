@@ -155,6 +155,8 @@ shadeFeel(hour, { anemometerHeight: 10 }, { windPerson: windPersonSettings(alpha
   | 参照の期間・重みの変更 | その Reference の版を上げる |
   | 結果への影響が判断できない変更 | 原則として上げる |
 
+  パターン（`shared/wpe/patterns.ts`）と組み合わせ（`shared/wpe/recipes.ts`）の版は、それだけで意味を識別できるように持つ（外部レビュー第4回、2026-12-02）：条件の数・向き・閾値を変えたときだけでなく、使う特徴量の演算の版が上がって、その特徴量の意味（計算・欠測の扱い）が変わったときも上げる。
+
 - **WPE の取得の契約**（R2-01・R2-05）：変数の意味（`Variable`）と取得の仕様（`SourceContract`）は `shared/wpe/vars.ts`。Worker から外へ取りに行く場所は `test/wpe/outbound.json` に識別子（ファイル#関数:名前）で登録し、取得の仕様の id か WPE の外（outside と理由）に分ける。一覧に無い場所・数の増えた場所は試験が落とす。取得のコードが読む欄・行に直した値の許容範囲・時間の区切りも、契約と突き合わせる（`test/wpe/contracts.test.ts`。わざと壊した7つの変更で止まることも試験にある）
 
 ### 学習なし版と学習あり版の違いは、パラメータの出どころ

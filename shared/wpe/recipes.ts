@@ -1,6 +1,12 @@
 // 第3層：組み合わせ（外部レビュー 12/1 ER-08、第2回 R2-07・09、第3回 R3-09・10、2026-12-02）。
 // 汎用の実行の仕組みは作らない（③）：組み合わせは1つずつ関数で書き、使う演算の名前（uses）を持つ。依存の図にも出る。
 //
+// recipe.wetCool@4（第4回 R3-09・10 継続）：同じ地点・同じ期間で、雨が降り出して（増えて）、その雨の降っている時間に、
+//   気温の下がりと湿度の上がりが共に起きた。時間の関係は「共起（cooccurs）」：実際に雨が降っていた区間（前後 lag 時間まで）・
+//   気温の下がりの区間・湿度の上がりの区間の3つに、共通の時間がある。同じ雨の出来事に別々に重なるだけ（during）では足りない。
+//   雨の増加も、その雨の区間の始まりの前後 win 時間で見る（期間全体の前後の差ではない）。
+//   v3（#697）は、雨の出来事の外形（短い切れ目を含む）に、気温・湿度がそれぞれ重なれば成り立ち、雨の増加は期間全体で見ていた。
+// 以下は v3 の説明（材料と答えの3値・入力の検証は v4 も同じ。入力は地点・期間・観測と予報の別を必須にした）。
 // recipe.wetCool@3：同じ地点・同じ期間で、雨が増え、気温が下がり、湿度が上がった。しかも、それが同じ時間に起きた。
 //   材料：3つの系列に、共通の特徴量の演算（series.features）と時間の格子（shared/wpe/grid.ts）を当てる。
 //     雨   … 期間の前後の差（rise）と、雨の出来事ごとの区間（第3回 R3-09：最初の雨〜最後の雨を1つの区間にしない）
@@ -15,9 +21,9 @@
 //   v2（#695）は最初の雨〜最後の雨を1つの区間にし、いちばん大きな変化だけを見ていた。数（rainRise・tempDrop・humRise・lag・win）は仮。
 import { gridOf, isoOf, MS_H } from "./grid";
 import { checkParams, type Param, opName, run, usable } from "./op";
-import { changesOf, seriesFeatures } from "./ops/features";
+import { changesOf, runsOf, seriesFeatures } from "./ops/features";
 import { and3, PATTERN_USES } from "./patterns";
-import type { CombinedOutcome, EventSpan, Finding, Series } from "./types";
+import type { CombinedOutcome, Finding, Series } from "./types";
 
 export interface Recipe {
   id: string;
@@ -32,14 +38,14 @@ export const recipeName = (r: Pick<Recipe, "id" | "version">) => `${r.id}@${r.ve
 
 export const WET_COOL: Recipe = {
   id: "recipe.wetCool",
-  version: 3,
-  label: "雨が増え、気温が下がり、湿度が上がった（同じ時間に）",
+  version: 4,
+  label: "雨が降り出した時間に、気温が下がり、湿度が上がった（3つに共通の時間がある）",
   uses: [opName(seriesFeatures)],
   params: {
-    rainRise: { value: 1, unit: "mm", basis: "期間の後ろ半分の1時間あたりの雨が、前半分よりこれ以上多い（仮）", min: 0 },
+    rainRise: { value: 1, unit: "mm", basis: "雨の区間の始まりの後 win 時間の雨が、前 win 時間よりこれ以上多い（仮）", min: 0 },
     tempDrop: { value: 2, unit: "℃", basis: "win 時間で気温がこれ以上下がった区間を候補に（仮）", min: 0 },
     humRise: { value: 10, unit: "%", basis: "win 時間で湿度がこれ以上上がった区間を候補に（仮）", min: 0 },
-    lag: { value: 1, unit: "時間", basis: "雨の出来事の前後に、これだけずれても同じ時間とみなす（仮）", min: 0 },
+    lag: { value: 1, unit: "時間", basis: "雨の区間の前後に、これだけずれても同じ時間とみなす（仮）", min: 0 },
     win: { value: 3, unit: "時間", basis: "変化を見る幅（刻みの倍数だけ）", min: 1 },
   },
 };
@@ -51,9 +57,12 @@ export const RECIPE_USES = [...new Set([...RECIPES.flatMap((r) => r.uses), ...PA
 
 type Key = "rainRise" | "tempDrop" | "humRise" | "lag" | "win";
 type Span = { start: string; end: string };
-const ms = (t: string) => Date.parse(`${t.slice(0, 16)}:00Z`);
+type MsSpan = { start: number; end: number };
 
-/** 入力の検証（R3-10）：変数・地点・期間・観測と予報の別・受け取った時点。合わなければ投げる（呼ぶ側の誤り）。 */
+/**
+ * 入力の検証（R3-10、第4回で必須に）：変数・地点・期間・観測と予報の別・受け取った時点。合わなければ投げる（呼ぶ側の誤り）。
+ * 「3つとも書いていない」は「そろっている」ではない：地点・期間・観測と予報の別は必須。予報（fc）なら受け取った時点（asOf）も必須。
+ */
 export function checkWetCoolInput(rain: Series, temp: Series, humidity: Series): void {
   const want: [Series, string, string][] = [
     [rain, "hour.rain", "rain"],
@@ -62,15 +71,23 @@ export function checkWetCoolInput(rain: Series, temp: Series, humidity: Series):
   ];
   for (const [s, v, name] of want) if (s.var !== v) throw new Error(`recipe.wetCool：${name} に ${v} の系列を渡す（${s.var} が来た）`);
   const all = [rain, temp, humidity];
-  const same = (f: (s: Series) => string | undefined, what: string) => {
-    const xs = new Set(all.map(f));
-    if (xs.size > 1) throw new Error(`recipe.wetCool：3つの系列の${what}がそろっていない（${[...xs].map((x) => x ?? "（無し）").join("・")}）`);
+  const required = (f: (s: Series) => string | undefined, what: string) => {
+    const xs = all.map(f);
+    if (xs.some((x) => !x)) throw new Error(`recipe.wetCool：${what}が無い系列がある（必須）`);
+    if (new Set(xs).size > 1) throw new Error(`recipe.wetCool：3つの系列の${what}がそろっていない（${[...new Set(xs)].join("・")}）`);
   };
-  same((s) => s.where, "地点");
-  same((s) => (s.frame ? `${s.frame.from}〜${s.frame.to}` : undefined), "対象の期間");
-  same((s) => s.origin, "観測・予報の別");
-  same((s) => s.asOf?.cutoff, "受け取った時点（asOf）");
+  required((s) => s.where, "地点");
+  required((s) => (s.frame ? `${s.frame.from}〜${s.frame.to}` : undefined), "対象の期間");
+  required((s) => s.origin, "観測・予報の別");
+  if (rain.origin === "fc") required((s) => s.asOf?.cutoff, "受け取った時点（asOf。予報では必須）");
+  else if (new Set(all.map((s) => s.asOf?.cutoff)).size > 1) throw new Error("recipe.wetCool：3つの系列の受け取った時点（asOf）がそろっていない");
 }
+
+const inter = (a: MsSpan, b: MsSpan): MsSpan | null => {
+  const s = Math.max(a.start, b.start);
+  const e = Math.min(a.end, b.end);
+  return s < e ? { start: s, end: e } : null;
+};
 
 /** 雨・気温・湿度の系列（同じ地点・同じ期間）から、recipe.wetCool を出す。 */
 export function runWetCool(rain: Series, temp: Series, humidity: Series, over: Partial<Record<Key, number>> = {}): CombinedOutcome {
@@ -89,51 +106,69 @@ export function runWetCool(rain: Series, temp: Series, humidity: Series, over: P
   }
   const parts = Object.fromEntries(steps.map(([n, o]) => [n, (o as { finding: Finding }).finding])) as Record<"rain" | "temp" | "humidity", Finding>;
 
-  // 候補区間（ちょうど win 時間の変化、閾値を超えるものすべて）
-  const cands = (s: Series, sign: 1 | -1, need: number): { list: Span[]; missing: boolean } => {
+  const gr = gridOf(rain, usable(rain, seriesFeatures).points);
+  const k = Math.round(p.win / gr.stepH);
+  const cands = (s: Series, sign: 1 | -1, need: number): { list: MsSpan[]; missing: boolean } => {
     const g = gridOf(s, usable(s, seriesFeatures).points);
-    const list = changesOf(g, Math.round(p.win / g.stepH))
-      .filter((c) => sign * c.d >= need)
-      .map((c) => ({ start: isoOf(c.start), end: isoOf(c.end) }));
-    return { list, missing: g.missingH > 0 };
+    return { list: changesOf(g, k).filter((c) => sign * c.d >= need).map((c) => ({ start: c.start, end: c.end })), missing: g.missingH > 0 };
   };
   const drops = cands(temp, -1, p.tempDrop);
   const rises = cands(humidity, 1, p.humRise);
-  const events: EventSpan[] = parts.rain.events ?? [];
-  const rainMissing = typeof parts.rain.claim.missingH === "number" && parts.rain.claim.missingH > 0;
-  const overlaps = (a: Span, b: Span) => ms(a.start) - p.lag * MS_H < ms(b.end) && ms(b.start) < ms(a.end) + p.lag * MS_H;
+  // 実際に雨が降っていた区間（欠測・降らない時間をはさまない）。出来事の外形ではない（第4回 反例A）。
+  const runs = runsOf(gr, 0.5, true);
+  const lagMs = p.lag * MS_H;
 
-  // 雨の出来事ごとに、重なる気温の候補・湿度の候補を探す（時間が合う組み合わせ：R3-09）
-  const hits = events.map((e) => ({ e, t: drops.list.find((c) => overlaps(e, c)), h: rises.list.find((c) => overlaps(e, c)) }));
-  const both = hits.find((x) => x.t && x.h);
-  const rise = typeof parts.rain.claim.rise === "number" ? parts.rain.claim.rise : null;
-
-  const three = (found: boolean, missing: boolean): boolean | null => (found ? true : missing ? null : false);
+  // 区間ごとに：雨の増加（始まりの前後 win 時間）と、3つの共通の時間（共起）。どちらも3値。
+  const perRun = runs.map((r) => {
+    const before = gr.slots.slice(Math.max(0, r.i0 - k), r.i0);
+    const after = gr.slots.slice(r.i0, r.i0 + k);
+    const known = before.length === k && after.length === k && [...before, ...after].every((x) => x.v !== null);
+    const sum = (xs: typeof before) => xs.reduce((a, x) => a + (x.v ?? 0), 0);
+    const inc = known ? sum(after) - sum(before) : null;
+    const increased: boolean | null = inc === null ? null : inc >= p.rainRise;
+    const wide = { start: r.start - lagMs, end: r.end + lagMs };
+    let common: MsSpan | null = null;
+    let pair: [MsSpan, MsSpan] | null = null;
+    for (const t of drops.list) {
+      const rt = inter(wide, t);
+      if (!rt) continue;
+      for (const h of rises.list) {
+        const all3 = inter(rt, h);
+        if (all3) {
+          common = all3;
+          pair = [t, h];
+          break;
+        }
+      }
+      if (common) break;
+    }
+    const cooccur: boolean | null = common ? true : drops.missing || rises.missing ? null : false;
+    return { r, inc, increased, cooccur, common, pair, ok: and3([increased, cooccur]) };
+  });
+  const rainMissing = gr.missingH > 0;
+  const hit = perRun.find((x) => x.ok === true);
+  const overall: boolean | null = hit ? true : perRun.some((x) => x.ok === null) || (!runs.length && rainMissing) ? null : false;
+  const best = hit ?? perRun.find((x) => x.ok === null) ?? perRun[0];
+  const span = (x: MsSpan): Span => ({ start: isoOf(x.start), end: isoOf(x.end) });
   const reasons = [
-    { what: "雨が増えた（期間の前後の差）", actual: rise, need: `${p.rainRise} mm 以上`, ok: rise === null ? null : rise >= p.rainRise },
-    { what: `気温が下がった（${p.win}時間で ${p.tempDrop}℃ 以上の区間がある）`, actual: drops.list.length, need: "1 つ以上", ok: three(drops.list.length > 0, drops.missing) },
-    { what: `湿度が上がった（${p.win}時間で ${p.humRise}% 以上の区間がある）`, actual: rises.list.length, need: "1 つ以上", ok: three(rises.list.length > 0, rises.missing) },
-    {
-      what: "同じ雨の出来事に、気温の下がりと湿度の上がりが重なる",
-      actual: hits.filter((x) => x.t && x.h).length,
-      need: `前後 ${p.lag} 時間まで`,
-      ok: three(!!both, rainMissing || drops.missing || rises.missing),
-    },
+    { what: "雨が降っていた区間がある", actual: runs.length, need: "1 つ以上", ok: runs.length ? true : rainMissing ? null : false },
+    { what: `雨が増えた（その区間の始まりの後 ${p.win} 時間 − 前 ${p.win} 時間）`, actual: best?.inc ?? null, need: `${p.rainRise} mm 以上`, ok: best ? best.increased : null },
+    { what: `気温が下がった区間（${p.win}時間で ${p.tempDrop}℃ 以上）`, actual: drops.list.length, need: "1 つ以上", ok: drops.list.length ? true : drops.missing ? null : false },
+    { what: `湿度が上がった区間（${p.win}時間で ${p.humRise}% 以上）`, actual: rises.list.length, need: "1 つ以上", ok: rises.list.length ? true : rises.missing ? null : false },
+    { what: "雨の降っている時間（前後の幅を含む）・気温の下がり・湿度の上がりに共通の時間がある（共起）", actual: perRun.filter((x) => x.cooccur).length, need: `前後 ${p.lag} 時間まで`, ok: best ? best.cooccur : runs.length ? false : null },
   ];
-  const r = and3(reasons.map((x) => x.ok));
-  const spans: Record<string, Span> = both ? { rain: { start: both.e.start, end: both.e.end }, temp: both.t!, humidity: both.h! } : {};
-  if (r === null) return { state: "unknown", part: "時間の整合", short: { have: 0, need: 0, of: "欠測のため候補を確かめられない" }, excluded: [], combined: { recipe: recipeName(WET_COOL), claim: { match: -1 }, reasons, spans, events, candidates: { temp: drops.list, humidity: rises.list }, parts, params: { ...p } } };
-  return {
-    state: r ? "match" : "no",
-    combined: {
-      recipe: recipeName(WET_COOL),
-      claim: { match: r ? 1 : 0, rainEvents: events.length, tempDrops: drops.list.length, humRises: rises.list.length, ...(rise !== null ? { rise } : {}) },
-      reasons,
-      spans,
-      events,
-      candidates: { temp: drops.list, humidity: rises.list },
-      parts,
-      params: { ...p },
-    },
+  const spans: Record<string, Span> =
+    hit && hit.common && hit.pair ? { rain: span(hit.r), temp: span(hit.pair[0]), humidity: span(hit.pair[1]), common: span(hit.common) } : {};
+  const combined = {
+    recipe: recipeName(WET_COOL),
+    claim: { match: overall === true ? 1 : overall === false ? 0 : -1, rainRuns: runs.length, tempDrops: drops.list.length, humRises: rises.list.length },
+    reasons,
+    spans,
+    events: parts.rain.events ?? [],
+    candidates: { rainRuns: runs.map(span), temp: drops.list.map(span), humidity: rises.list.map(span) },
+    parts,
+    params: { ...p },
   };
+  if (overall === null) return { state: "unknown", part: "時間の関係", short: { have: 0, need: 0, of: "欠測のため確かめられない条件がある" }, excluded: [], combined };
+  return { state: overall ? "match" : "no", combined };
 }
