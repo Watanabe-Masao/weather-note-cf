@@ -3,6 +3,7 @@
 // - CSP（今は報告だけのモード、public/_headers）の違反：POST /api/csp-report（ブラウザが送る application/csp-report）
 // 文言は 1 行目の 200 字まで。URL の問い合わせ（? から後）とメールアドレスの形は落とす。
 // だれでも送れるので、10 分に 60 件を超えたら受けても書かない。7 日で消す。数は /api/health の clientErrors（判定はしない）。
+// CSP の違反は、強制モードへ移る判断（工程表 wpe-12、外部レビュー 12/2：正当な通信の違反が 7 日間 0）のため、7 日分を日・指示・止めた先ごとにも出す（cspLast7Days）。
 import type { Db } from "./accounts";
 import { doneOnce } from "./once";
 
@@ -93,4 +94,16 @@ export async function clientErrorCounts(db: Db, now = Date.now()): Promise<{ kin
       .bind(new Date(now - 86_400_000).toISOString())
       .all<{ kind: string; n: number }>()
   ).results;
+}
+
+/** CSP の違反の 7 日分：日（UTC）・指示・止めた先（origin）ごとの数。強制モードへ移る判断の材料（wpe-12）。 */
+export async function cspLast7Days(db: Db, now = Date.now()): Promise<{ day: string; directive: string; blocked: string; n: number }[]> {
+  await ensureClientErrorSchema(db);
+  const rows = (
+    await db
+      .prepare("SELECT substr(at, 1, 10) AS day, place, message, COUNT(*) AS n FROM client_errors WHERE kind = 'csp' AND at >= ? GROUP BY day, place, message ORDER BY day DESC, n DESC")
+      .bind(new Date(now - KEEP_DAYS * 86_400_000).toISOString())
+      .all<{ day: string; place: string; message: string; n: number }>()
+  ).results;
+  return rows.map((r) => ({ day: r.day, directive: r.place, blocked: r.message.startsWith(`${r.place} `) ? r.message.slice(r.place.length + 1) : r.message, n: r.n }));
 }
