@@ -1,6 +1,6 @@
 // Small weather icons drawn from the JMA summary text (晴 / 曇 / 雨 / 雪) or the forecast label.
 
-import { dayWeatherOf, isRainy, isSnowy } from "../../shared/dayWeather";
+import { compoundOf, dayWeatherOf, isRainy, isSnowy } from "../../shared/dayWeather";
 import type { WeatherRow } from "../../shared/types";
 import { ICON } from "../design/tokens";
 import { STORM, stormOfRow, stormReason, type StormLevel } from "../../shared/storm";
@@ -72,17 +72,61 @@ export function WeatherIcon({ text, size = 26, night = false }: { text: string |
   );
 }
 
+/** 合成の絵を出す最小の大きさ（px）。これより小さい所（月のカレンダーなど）は従の絵が見えないので、1つの絵のまま。 */
+export const COMPOUND_MIN_SIZE = 22;
+const BOLT = "M13 2 4 14h7l-1 8 9-12h-7z";
+
+/**
+ * 天気の合成の絵（2026-12-03 渡辺さん）：1日のまとめ・日の予報だけ。時間帯には使わない。
+ * のち（後）は同じ大きさで「›」をはさんで並べ、時々・一時は主の右上に小さく従を乗せる（一時も時々と同じ）。
+ * 雷を伴う・大雨は右下に小さな印。区切りが1つで従も印も無ければ、今までの1つの絵と同じ。言葉の分け方は shared/dayWeather.ts の compoundOf。
+ */
+export function CompoundWeatherIcon({ text, size = 26 }: { text: string | null | undefined; size?: number }) {
+  const { segs, omitted, thunder, heavy } = compoundOf(text);
+  if (size < COMPOUND_MIN_SIZE || !segs.length || (segs.length === 1 && !segs[0].sub && !thunder && !heavy)) return <WeatherIcon text={text} size={size} />;
+  const sub = Math.round(size * 0.55);
+  return (
+    <span className="wx-compound" role="img" aria-label={text ?? ""} data-segs={segs.length} style={{ ["--wx-size" as string]: `${size}px`, ["--wx-sub" as string]: `${sub}px` }}>
+      {segs.map((g, i) => (
+        <span key={i} className="wx-compound-step">
+          {i > 0 && <span className="wx-compound-then" aria-hidden>{omitted && i === segs.length - 1 ? "…›" : "›"}</span>}
+          <span className={`wx-compound-seg${g.sub ? " with-sub" : ""}`} aria-hidden>
+            <WeatherIcon text={g.main} size={size} />
+            {g.sub && (
+              <span className="wx-compound-sub">
+                <WeatherIcon text={g.sub} size={sub} />
+              </span>
+            )}
+          </span>
+        </span>
+      ))}
+      {(thunder || heavy) && (
+        <span className="wx-compound-marks" aria-hidden>
+          {thunder && (
+            <svg className="wx-compound-bolt" viewBox="0 0 24 24" width="12" height="12" fill={ICON.sun} stroke="none">
+              <path d={BOLT} />
+            </svg>
+          )}
+          {heavy && <span className="wx-compound-heavy" style={{ color: ICON.rain }}>大</span>}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /**
  * A day's weather icon: JMA's 天気概況, or — while it is not out yet — the weather estimated from
  * the day's precipitation and sunshine, drawn fainter and labelled as an estimate.
+ * compound：のち・時々・一時を合成の絵で出す（場所に幅のある所だけ、12/3）。
  */
-export function DayWeatherIcon({ row, station, size = 26 }: { row: WeatherRow | null | undefined; station: string | null; size?: number }) {
+export function DayWeatherIcon({ row, station, size = 26, compound = false }: { row: WeatherRow | null | undefined; station: string | null; size?: number; compound?: boolean }) {
   const { text, estimated } = dayWeatherOf(row, station);
+  const Pic = compound ? CompoundWeatherIcon : WeatherIcon;
   const icon = !estimated ? (
-    <WeatherIcon text={text} size={size} />
+    <Pic text={text} size={size} />
   ) : (
     <span className="weather-estimated" title={`${text}（推定：日照と降水から。気象庁の天気概況はまだ）`} aria-label={`${text}（推定）`}>
-      <WeatherIcon text={text} size={size} />
+      <Pic text={text} size={size} />
     </span>
   );
   const storm = stormOfRow(row);

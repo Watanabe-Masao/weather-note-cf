@@ -110,7 +110,7 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
       {other && a && (
         <div className="ds-lead">
           <div className="ds-head">
-            <DayWeatherIcon row={a} station={station} size={30} />
+            <DayWeatherIcon row={a} station={station} size={30} compound />
             <TyphoonTag date={date} inline />
             <b className="ds-word">{word(a)}</b>
             {kind && <Badge kind={kind as Kind} confidence={confidenceOfRow(a)} />}
