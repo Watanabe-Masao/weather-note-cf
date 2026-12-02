@@ -92,6 +92,20 @@ export function usable(s: Series, op: Pick<Op, "censored" | "quality"> = {}): { 
   return { points, evidence, excluded, quality };
 }
 
+/** 正しい日付（YYYY-MM-DD、暦にある日）。 */
+export function validDay(t: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+}
+
+/** 正しい時刻（YYYY-MM-DDTHH:MM、暦にある日、0〜23時・0〜59分）。 */
+export function validTime(t: string): boolean {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::\d{2})?$/.exec(t);
+  return !!m && validDay(m[1]) && +m[2] <= 23 && +m[3] <= 59;
+}
+
 /** 系列が演算に合うか（ER-02）。合わなければ投げる（呼ぶ側の誤り）。 */
 export function checkSeries(op: Op<string>, s: Series): void {
   const def = varOf(s.var);
@@ -108,13 +122,32 @@ export function checkSeries(op: Op<string>, s: Series): void {
     if (!src.items.some((i) => i.var === s.var)) throw new Error(`${name}：${s.source} は ${s.var} を出さない`);
   }
   if (op.axis === "time") {
-    const bad = s.points.find((p) => !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(p.t));
-    if (bad) throw new Error(`${name} は続いた時刻の系列だけ（t は ISO の時刻。${bad.t}）`);
+    const bad = s.points.find((p) => !validTime(p.t));
+    if (bad) throw new Error(`${name} は続いた時刻の系列だけ（t は正しい ISO の時刻。${bad.t}）`);
     for (let i = 1; i < s.points.length; i++) if (s.points[i].t <= s.points[i - 1].t) throw new Error(`${name}：時刻が古い順でない（${s.points[i].t}）`);
   }
-  // 値は有限の数だけ（R2-11）。NaN・Infinity は呼ぶ側の誤り。
-  const bad = s.points.find((p) => "v" in p.val && !Number.isFinite(p.val.v));
-  if (bad) throw new Error(`${name}：有限でない値（${s.var} の ${bad.t}）`);
+  // 日の系列は、正しい日付だけ（第3回 R3-02：2026-99-99 を断る）。
+  if (s.grain === "1d") {
+    const badDay = s.points.find((p) => !validDay(p.t));
+    if (badDay) throw new Error(`${name}：正しくない日付（${badDay.t}）`);
+  }
+  // 1つずつの値（R2-11・第3回 R3-02）：有限・系列と同じ単位・物理的な範囲の中・打ち切りで空の区間にならない・取得元と同じ出どころ。
+  const src = s.source ? sourceOf(s.source) : undefined;
+  const range = def.range ?? {};
+  for (const { t, val } of s.points) {
+    if (!("v" in val)) continue;
+    if (!Number.isFinite(val.v)) throw new Error(`${name}：有限でない値（${s.var} の ${t}）`);
+    if (val.unit !== s.unit) throw new Error(`${name}：${t} の値の単位 ${val.unit} が系列の単位 ${s.unit} と違う`);
+    if ((range.min != null && val.v < range.min) || (range.max != null && val.v > range.max)) throw new Error(`${name}：${t} の値 ${val.v} が物理的な範囲（${range.min ?? "…"}〜${range.max ?? "…"}）の外`);
+    if (val.bound) {
+      const empty =
+        (val.bound === "above" && range.max != null && val.v >= range.max) ||
+        (val.bound === "below" && range.min != null && val.v <= range.min);
+      if (empty) throw new Error(`${name}：${t} の打ち切り（${val.bound} ${val.v}）は物理的な範囲で空の区間になる`);
+      if (src && !src.items.some((i) => i.var === s.var && i.censored?.bound === val.bound)) throw new Error(`${name}：${s.source} の ${s.var} は ${val.bound} で打ち切らない`);
+    }
+    if (src && val.src !== src.provider) throw new Error(`${name}：${t} の値の出どころ ${val.src} が取得元 ${s.source}（${src.provider}）と違う`);
+  }
   const wild = op.needs.filter((n) => n.endsWith(".*")).map((n) => n.slice(0, -1));
   if (!op.needs.includes(s.var) && !wild.some((w) => s.var.startsWith(w))) throw new Error(`${name} の材料に ${s.var} は無い`);
 }

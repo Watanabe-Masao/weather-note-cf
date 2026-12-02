@@ -15,7 +15,7 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
     // アメダスは直近2日の日別の速報も作る：日の気温（順位の材料）にも影響が出る（12/2 渡辺さん）
     expect(names(im.vars)).toEqual(expect.arrayContaining(["day.max", "day.min", "day.temp"]));
     expect(names(im.ops)).toEqual(expect.arrayContaining(["standing.stats@2", "standing.rank@2"]));
-    expect(names(im.ops)).toEqual(expect.arrayContaining(["series.features@1", "hour.change@3", "hour.mean@3", "hour.median@3"]));
+    expect(names(im.ops)).toEqual(expect.arrayContaining(["series.features@1", "hour.change@3", "hour.mean@4", "hour.median@4"]));
     expect(names(im.recipes)).toEqual(["recipe.wetCool@2"]);
   });
 
@@ -33,8 +33,8 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
   it("演算のコードとその import（打ち切りの計算）を変えた", () => {
     const im = impactOf(["shared/wpe/censored.ts"], {});
     expect(names(im.vars)).toEqual([]);
-    expect(names(im.ops)).toEqual(expect.arrayContaining(["hour.mean@3", "hour.median@3"]));
-    expect(im.ops.find((o) => o.name === "hour.mean@3")?.because).toEqual(["shared/wpe/censored.ts"]);
+    expect(names(im.ops)).toEqual(expect.arrayContaining(["hour.mean@4", "hour.median@4"]));
+    expect(im.ops.find((o) => o.name === "hour.mean@4")?.because).toEqual(["shared/wpe/censored.ts"]);
     expect(names(impactOf(["shared/wpe/ops/features.ts"], {}).recipes)).toEqual(["recipe.wetCool@2"]);
   });
 
@@ -57,7 +57,7 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
   });
 
   it("使っている所は、影響を受けた演算の分だけ", () => {
-    const im = impactOf(["worker/src/jma-tables.ts"], { "standing.stats@2": ["src/ui/tempStanding.ts"], "hour.mean@3": ["src/hourAverage.ts"] });
+    const im = impactOf(["worker/src/jma-tables.ts"], { "standing.stats@2": ["src/ui/tempStanding.ts"], "hour.mean@4": ["src/hourAverage.ts"] });
     expect(im.users).toEqual(["src/hourAverage.ts", "src/ui/tempStanding.ts"]);
     expect(impactText(["worker/src/jma-tables.ts"], im)).toContain("`src/ui/tempStanding.ts`");
   });

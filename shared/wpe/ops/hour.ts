@@ -6,6 +6,7 @@
 //   版 1 は打ち切りの値をふつうの数として中央値に入れていた（5・10・20以上・20以上 → 15。正しくは「15以上」）。
 //   版 3（12/2 第2回 R2-03）：端に「含むか」を持たせ（{ v, closed }）、打ち切りの向きを4つに（以上・より上・以下・未満）。
 //   変数の物理的な範囲（湿度 0〜100・視程 0 以上 …）で端を切る。版 2 は「未満」を「以下」として閉じた端にしていた。
+//   版 4（12/2 第3回 R3-01）：同じ数の開いた端・閉じた端の並べ方を、下の端と上の端で逆に。結果に区間の状態（state）を持つ。
 // 円周量（風向）は受け付けない（ER-02、R2-02 で値の性質の軸に）。
 import { intervalMean, intervalMedian, toClaim } from "../censored";
 import { defineOp, rangeOf } from "../op";
@@ -15,7 +16,7 @@ const EXPECTED = { expected: { value: 7, unit: "日", basis: "手前の平均の
 
 export const hourMean = defineOp({
   id: "hour.mean",
-  version: 3,
+  version: 4,
   stage: 1,
   label: "時刻ごとの平均（何日分か）",
   unit: "（系列の単位）",
@@ -33,7 +34,7 @@ export const hourMean = defineOp({
 
 export const hourMedian = defineOp({
   id: "hour.median",
-  version: 3,
+  version: 4,
   stage: 1,
   label: "時刻ごとの中央値（何日分か）",
   unit: "（系列の単位）",
