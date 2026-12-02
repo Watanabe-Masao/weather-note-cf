@@ -122,7 +122,8 @@ if (has("analyze")) {
   }
   const K = series["s:47893"];
   if (!K) throw new Error("高知の時別の風が無い");
-  const controls = Object.keys(series).filter((k) => k !== "s:47893");
+  const controls = Object.keys(series).filter((k) => k !== "s:47893" && [...series[k].values()].some((v) => v.ws != null)).sort();
+  const NAMES: Record<string, string> = { "a:1249": "後免", "a:1476": "南国日章", era5: "ERA5" };
   // 時刻の表
   type H = { key: string; d: string; n: number; m: number; chunk: number; per: "B" | "A" | null; lit: boolean };
   const litOf = (d: string, n: number) => { for (let x = (n - 1) * 60 + 2.5; x < n * 60; x += 5) if (solarAltitude(d, x, ll.lat, ll.lon) > 0) return true; return false; };
@@ -189,7 +190,7 @@ if (has("analyze")) {
   say(`- 前：2020-03-01〜2023-02-28（15.5 m）、後：2023-03-03〜2026-02-28（58.8 m）。移設の 3/1・3/2 は除いた。`);
   say(`- 高知の時別の表（毎正時の前 10 分間の平均風速、品質の印がない値だけ）。比は「同じ月どうし」：Σ_月 後の月平均 ÷ Σ_月 前の月平均（12 か月を同じ重み）。`);
   say(`- 95% の幅は、期間×月の中で日を単位に並べ直す（${B} 回、種は固定）。べき指数 α ＝ ln(比) ÷ ln(58.8/15.5)＝ln(比)÷${f3(H2)}。`);
-  say(`- 対照：${controls.join("、") || "なし"}`);
+  say(`- 対照：${controls.map((c) => NAMES[c] ?? c).join("、") || "なし"}（a:1249 後免・a:1476 南国日章はアメダス、era5 は Open-Meteo の ERA5）`);
   for (const c of controls) { const n = [...series[c].values()].filter((v) => v.ws != null).length; say(`  - ${c}：風速のある時刻 ${n}`); }
   const nK = hours.filter((h) => h.per && kws(h) != null).length;
   say(`- 高知の風速のある時刻：${nK}（前 ${hours.filter((h) => h.per === "B" && kws(h) != null).length}、後 ${hours.filter((h) => h.per === "A" && kws(h) != null).length}）`);
@@ -231,6 +232,12 @@ if (has("analyze")) {
   say("| 分位 | 前 m/s | 後 m/s | 比（95%） | |\n|---|---|---|---|---|");
   csv("wcal_quantile.csv", "p,before,after,ratio,lo,hi");
   PS.forEach((p, i) => { const r = { est: pct(qa0, p) / pct(qb0, p), lo: pct(qd[i], 0.025), hi: pct(qd[i], 0.975) }; csv("wcal_quantile.csv", [p, pct(qb0, p), pct(qa0, p), f3(r.est), f3(r.lo), f3(r.hi)].join(",")); say(`| ${p * 100}% | ${pct(qb0, p).toFixed(1)} | ${pct(qa0, p).toFixed(1)} | ${ci(r)} | ${mark(r)} |`); });
+  {
+    const ps = Array.from({ length: 19 }, (_, i) => (i + 1) * 0.05), xb = ps.map((p) => pct(qb0, p)), ya = ps.map((p) => pct(qa0, p));
+    const mx = xb.reduce((a, x) => a + x, 0) / xb.length, my = ya.reduce((a, x) => a + x, 0) / ya.length;
+    const b = xb.reduce((a, x, i) => a + (x - mx) * (ya[i] - my), 0) / xb.reduce((a, x) => a + (x - mx) ** 2, 0), a0 = my - b * mx;
+    say(`- 分位どうしの直線（5〜95%）：後 ≒ ${f3(b)} × 前 ${a0 >= 0 ? "+" : "−"} ${f3(Math.abs(a0))} m/s（一定の倍率なら切片は 0）。風速の値は 0.1 m/s 刻みなので、分位の幅は粗い。`);
+  }
   const calm = (per: "A" | "B", th: number) => { const xs = hours.filter((h) => h.per === per).map(kws).filter((v): v is number => v != null); return xs.filter((v) => v <= th).length / xs.length; };
   say(`- 静穏（≤0.2 m/s）の割合：前 ${(calm("B", 0.2) * 100).toFixed(1)}% → 後 ${(calm("A", 0.2) * 100).toFixed(1)}%。≤0.5 m/s：前 ${(calm("B", 0.5) * 100).toFixed(1)}% → 後 ${(calm("A", 0.5) * 100).toFixed(1)}%。`);
 
