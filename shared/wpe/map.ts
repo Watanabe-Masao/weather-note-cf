@@ -9,7 +9,7 @@ import { VARS } from "./vars";
 
 /** 材料（演算が受け取る系列）の名前と言葉：変数の登録（shared/wpe/vars.ts）から。"hour.*" は時別のどれでも。ここに無い名前を needs に書くと試験が落とす。 */
 export const MATERIALS: Record<string, string> = {
-  ...Object.fromEntries(VARS.map((v) => [v.id, `${v.label}（${v.kind}、${v.unit}）`])),
+  ...Object.fromEntries(VARS.map((v) => [v.id, `${v.label}（${v.time}${v.nature === "continuous" ? "" : `・${v.nature}`}、${v.unit}）`])),
   "hour.*": "時別の値（ある時刻の、何日分か。受け付ける時間の意味は演算ごと）",
 };
 

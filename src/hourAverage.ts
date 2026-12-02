@@ -3,9 +3,10 @@
 // was measured), so a forecast comparison day averages fewer days and says how many.
 
 import { addDays } from "../shared/dates";
+import { fromClaim, intervalShape } from "../shared/wpe/censored";
 import { run } from "../shared/wpe/op";
 import { hourMean, hourMedian } from "../shared/wpe/ops/hour";
-import { varOf } from "../shared/wpe/vars";
+import { censorOf, varOf } from "../shared/wpe/vars";
 import type { DetailMetricId, HourPoint } from "./dayDetail";
 
 /** How far back: a week, two weeks, a month. Tapping the legend steps through them. */
@@ -51,7 +52,9 @@ export function medianByHour(days: HourPoint[][], expected: number, metric: Deta
 function byHour(days: HourPoint[][], expected: number, op: typeof hourMean | typeof hourMedian, metric: DetailMetricId): HourPoint[] {
   const def = varOf(`hour.${metric}`);
   if (!def) throw new Error(`hour.${metric} が変数の登録に無い`);
-  const cap = def.censoredAt?.atLeast;
+  // 打ち切りは取得元の仕様（視程計の 20km、R2-01）。手前の平均は取得元をまたぐので、変数を出すどれかの取得元の物。
+  const cut = censorOf(def.id);
+  const cap = cut?.bound === "atLeast" ? cut.at : undefined;
   return Array.from({ length: 24 }, (_, i) => {
     const points = days.map((d, k) => {
       const v = d[i]?.v;
@@ -61,9 +64,13 @@ function byHour(days: HourPoint[][], expected: number, op: typeof hourMean | typ
     const out = run(op, { var: def.id, key: metric, unit: def.unit, grain: "1h", points }, { expected });
     const n = points.filter((p) => "v" in p.val).length;
     if (!("finding" in out)) return { hour: i + 1, v: null, forecast: false, n };
-    const c = out.finding.claim as { v?: number; lo?: number; hi?: number };
+    const c = fromClaim(out.finding.claim);
     if (c.v != null) return { hour: i + 1, v: c.v, forecast: false, n };
-    // 下の端だけ分かる（「以上」）：下の端を出し、atLeast を付ける。上の端だけ・分からないは空。
-    return c.lo != null && c.hi == null ? { hour: i + 1, v: c.lo, forecast: false, n, atLeast: true } : { hour: i + 1, v: null, forecast: false, n };
+    // 下の端だけ分かる（「以上」）：下の端を出し、atLeast を付ける。物理的な範囲の上の端（湿度の 100）があっても同じ。
+    // 上の端だけ・分からないは空。
+    const shape = intervalShape(c);
+    const range = varOf(def.id)?.range;
+    const lowOnly = c.lo && (!c.hi || (range?.max != null && c.hi.v === range.max));
+    return lowOnly && (shape === "atLeast" || shape === "range") ? { hour: i + 1, v: c.lo!.v, forecast: false, n, atLeast: true } : { hour: i + 1, v: null, forecast: false, n };
   });
 }

@@ -16,14 +16,14 @@ flowchart LR
     m_hour__["時別の値（ある時刻の、何日分か。受け付ける時間の意味は演算ごと）<br><code>hour.*</code>"]
   end
   subgraph 段1
-    standing_stats_1["範囲の統計値<br><code>standing.stats@1</code> 1d<br><small>数：minN</small>"]
-    standing_rank_1["範囲の中の順位<br><code>standing.rank@1</code> 1d"]
-    hour_mean_2["時刻ごとの平均（何日分か）<br><code>hour.mean@2</code> 1h<br><small>数：expected</small>"]
-    hour_median_2["時刻ごとの中央値（何日分か）<br><code>hour.median@2</code> 1h<br><small>数：expected</small>"]
+    standing_stats_2["範囲の統計値<br><code>standing.stats@2</code> 1d<br><small>数：minN</small>"]
+    standing_rank_2["範囲の中の順位<br><code>standing.rank@2</code> 1d"]
+    hour_mean_3["時刻ごとの平均（何日分か）<br><code>hour.mean@3</code> 1h<br><small>数：expected</small>"]
+    hour_median_3["時刻ごとの中央値（何日分か）<br><code>hour.median@3</code> 1h<br><small>数：expected</small>"]
   end
   subgraph 段2
-    rain_pattern_1["降り方の型（合計・続き・まとまり・集中・強まり）<br><code>rain.pattern@1</code> 1h<br><small>数：expected・cover・wet・gap・burst・build</small>"]
-    hour_change_1["窓の始めと終わりの差<br><code>hour.change@1</code> 1h<br><small>数：k</small>"]
+    rain_pattern_2["降り方の型（合計・続き・まとまり・集中・強まり）<br><code>rain.pattern@2</code> 1h<br><small>数：expected・cover・wet・gap・burst・build</small>"]
+    hour_change_2["窓の始めと終わりの差<br><code>hour.change@2</code> 1h<br><small>数：k</small>"]
   end
   subgraph 組み合わせ
     recipe_wetCool_1["雨が増え、気温が下がり、湿度が上がった<br><code>recipe.wetCool@1</code>"]
@@ -32,35 +32,35 @@ flowchart LR
     f_src_hourAverage_ts["<code>src/hourAverage.ts</code>"]
     f_src_ui_TempStanding_tsx["<code>src/ui/TempStanding.tsx</code>"]
   end
-  m_day_max --> standing_stats_1
-  m_day_min --> standing_stats_1
-  m_day_temp --> standing_stats_1
-  m_day_max --> standing_rank_1
-  m_day_min --> standing_rank_1
-  m_day_temp --> standing_rank_1
-  m_hour__ --> hour_mean_2
-  m_hour__ --> hour_median_2
-  m_hour_rain --> rain_pattern_1
-  m_hour_temp --> hour_change_1
-  m_hour_humidity --> hour_change_1
-  m_hour_pressure --> hour_change_1
-  rain_pattern_1 --> recipe_wetCool_1
-  hour_change_1 --> recipe_wetCool_1
-  hour_mean_2 -.-> f_src_hourAverage_ts
-  hour_median_2 -.-> f_src_hourAverage_ts
-  standing_stats_1 -.-> f_src_ui_TempStanding_tsx
+  m_day_max --> standing_stats_2
+  m_day_min --> standing_stats_2
+  m_day_temp --> standing_stats_2
+  m_day_max --> standing_rank_2
+  m_day_min --> standing_rank_2
+  m_day_temp --> standing_rank_2
+  m_hour__ --> hour_mean_3
+  m_hour__ --> hour_median_3
+  m_hour_rain --> rain_pattern_2
+  m_hour_temp --> hour_change_2
+  m_hour_humidity --> hour_change_2
+  m_hour_pressure --> hour_change_2
+  rain_pattern_2 --> recipe_wetCool_1
+  hour_change_2 --> recipe_wetCool_1
+  hour_mean_3 -.-> f_src_hourAverage_ts
+  hour_median_3 -.-> f_src_hourAverage_ts
+  standing_stats_2 -.-> f_src_ui_TempStanding_tsx
 ```
 
 ## 演算の一覧
 
 | 演算 | 何を出すか | 段 | 細かさ | 材料 | 使う演算 | 使っている所 |
 |---|---|---|---|---|---|---|
-| `standing.stats@1` | 範囲の統計値 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | `src/ui/TempStanding.tsx` |
-| `standing.rank@1` | 範囲の中の順位 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | （まだ無い） |
-| `hour.mean@2` | 時刻ごとの平均（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
-| `hour.median@2` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
-| `rain.pattern@1` | 降り方の型（合計・続き・まとまり・集中・強まり） | 2 | 1h | `hour.rain` | — | （まだ無い） |
-| `hour.change@1` | 窓の始めと終わりの差 | 2 | 1h | `hour.temp`・`hour.humidity`・`hour.pressure` | — | （まだ無い） |
+| `standing.stats@2` | 範囲の統計値 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | `src/ui/TempStanding.tsx` |
+| `standing.rank@2` | 範囲の中の順位 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | （まだ無い） |
+| `hour.mean@3` | 時刻ごとの平均（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
+| `hour.median@3` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
+| `rain.pattern@2` | 降り方の型（合計・続き・まとまり・集中・強まり） | 2 | 1h | `hour.rain` | — | （まだ無い） |
+| `hour.change@2` | 窓の始めと終わりの差 | 2 | 1h | `hour.temp`・`hour.humidity`・`hour.pressure` | — | （まだ無い） |
 
 ## 組み合わせ（ER-08）
 
@@ -68,7 +68,7 @@ flowchart LR
 
 | 組み合わせ | 何を言うか | 使う演算 |
 |---|---|---|
-| `recipe.wetCool@1` | 雨が増え、気温が下がり、湿度が上がった | `rain.pattern@1`・`hour.change@1` |
+| `recipe.wetCool@1` | 雨が増え、気温が下がり、湿度が上がった | `rain.pattern@2`・`hour.change@2` |
 
 ## 境目（V15-1-04）
 

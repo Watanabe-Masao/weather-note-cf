@@ -1,6 +1,7 @@
 // 窓の始めと終わりの差（外部レビュー 12/1 ER-08：複合の Finding の材料）。続いた時刻の系列（grain 1h、古い順）で、
 // 始めの k 時間の平均と、終わりの k 時間の平均の差を出す（気温が下がった・湿度が上がった）。画面はまだ使わない（段 2）。
 // 差は表示の桁どうしの差（DS-08）。両端とも、k 時間のうち半分（少なくとも1つ）に値が無ければ足りない。打ち切りの値（視程）は受け付けない（材料に入れていない）。
+// 版 2（12/2 第2回）：計算は同じ。結果の形（Finding.var、R2-01）とパラメータの範囲（R2-11）で上げた。
 import { defineOp, type Point } from "../op";
 import type { Series } from "../types";
 
@@ -17,14 +18,14 @@ const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 export const hourChange = defineOp({
   id: "hour.change",
-  version: 1,
+  version: 2,
   stage: 2,
   label: "窓の始めと終わりの差",
   unit: "（系列の単位）",
   grain: "1h",
   needs: ["hour.temp", "hour.humidity", "hour.pressure"],
-  kinds: ["instant"],
-  params: { k: { value: 3, unit: "時間", basis: "両端の平均をとる時間（仮：1時間の揺れをならす）" } },
+  time: ["instant"],
+  params: { k: { value: 3, unit: "時間", basis: "両端の平均をとる時間（仮：1時間の揺れをならす）", min: 1, int: true } },
   enough: (pts, p, s) => {
     const { head, tail } = ends(pts, s, p.k);
     const need = Math.max(1, Math.ceil(p.k / 2));

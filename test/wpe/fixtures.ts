@@ -2,9 +2,9 @@
 // 結果の記録（op-golden.json）と、画面と Worker の一致の試験が使う。値を変えたら golden を作り直す（結果が変わったことになる）。
 import type { Op } from "../../shared/wpe/op";
 import type { Series, Val } from "../../shared/wpe/types";
-import { varOf } from "../../shared/wpe/vars";
+import { type Bound, varOf } from "../../shared/wpe/vars";
 
-const v = (x: number, q: "normal" | "partial" | "insufficient" = "normal", bound?: "atLeast" | "below"): Val => ({ v: x, unit: "", q, src: "JMA", ...(bound ? { bound } : {}) });
+const v = (x: number, q: "normal" | "partial" | "insufficient" = "normal", bound?: Bound): Val => ({ v: x, unit: "", q, src: "JMA", ...(bound ? { bound } : {}) });
 
 export const FIXTURES: Record<string, Val[]> = {
   正常: [v(12.3), v(15.1), v(9.8), v(11), v(14.4)],
@@ -30,3 +30,6 @@ export function seriesFor(varId: string, vals: Val[]): Series {
     points: vals.map((val, i) => ({ t: def.grain === "1d" ? `2026-11-${String(10 + i)}` : String(i), val: "v" in val ? { ...val, unit: def.unit } : val })),
   };
 }
+
+/** fixture で走らせるときの上書き：窓の長さ（expected）を持つ演算だけ 4（fixture は 4〜5 点）。持たない演算には渡さない（R2-11 で知らない名前は断る）。 */
+export const overFor = (op: Op<string>): Record<string, number> => ("expected" in op.params ? { expected: 4 } : {});

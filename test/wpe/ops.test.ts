@@ -7,8 +7,9 @@ import { normalStep, standingRank, standingStats } from "../../shared/wpe/ops/st
 import { OPS } from "../../shared/wpe/registry";
 import { seriesOfDays, valOf } from "../../shared/wpe/series";
 import type { Series, Val } from "../../shared/wpe/types";
+import type { Bound } from "../../shared/wpe/vars";
 
-const v = (x: number, q: "normal" | "insufficient" = "normal", bound?: "atLeast" | "below"): Val => ({ v: x, unit: "℃", q, src: "JMA", ...(bound ? { bound } : {}) });
+const v = (x: number, q: "normal" | "insufficient" = "normal", bound?: Bound): Val => ({ v: x, unit: "℃", q, src: "JMA", ...(bound ? { bound } : {}) });
 const days = (vals: Val[]): Series => ({ var: "day.max", key: "max", unit: "℃", grain: "1d", points: vals.map((val, i) => ({ t: `2026-11-${String(4 + i).padStart(2, "0")}`, val })) });
 
 describe("fixture：正常・欠測・資料不足・境目ちょうど・打ち切り", () => {
@@ -18,7 +19,7 @@ describe("fixture：正常・欠測・資料不足・境目ちょうど・打ち
     expect("finding" in st && st.finding.claim).toMatchObject({ n: 3, mean: 22, median: 22, lo: 20, hi: 24 });
     const rk = run(standingRank, s);
     expect("finding" in rk && rk.finding.claim).toMatchObject({ t: "2026-11-06", v: 24, high: 1, low: 3, n: 3 });
-    expect("finding" in rk && rk.finding.op).toBe("standing.rank@1");
+    expect("finding" in rk && rk.finding.op).toBe("standing.rank@2");
   });
   it("欠測・資料不足・打ち切りは、演算の前に外して理由を残す", () => {
     const s = days([v(20), { none: "absent" }, v(30, "insufficient"), v(20, "normal", "atLeast"), v(22)]);
@@ -84,9 +85,9 @@ describe("時刻ごとの平均・中央値（hour.mean・hour.median、12時の
     const { hourMean, hourMedian } = await import("../../shared/wpe/ops/hour");
     const s = hrs([km(20, "atLeast"), km(20, "atLeast"), km(8)]);
     const md = run(hourMedian, s, { expected: 3 });
-    expect("finding" in md && md.finding.claim).toEqual({ lo: 20, n: 3, censored: 2 });
+    expect("finding" in md && md.finding.claim).toEqual({ lo: 20, loClosed: 1, n: 3, censored: 2 });
     const mn = run(hourMean, s, { expected: 3 });
-    expect("finding" in mn && mn.finding.claim).toEqual({ lo: 16, uncensored: 8, n: 3, censored: 2 });
+    expect("finding" in mn && mn.finding.claim).toEqual({ lo: 16, loClosed: 1, uncensored: 8, n: 3, censored: 2 });
     // 根拠にも打ち切りが残る
     expect("finding" in md && md.finding.evidence.map((e) => e.bound ?? null)).toEqual(["atLeast", "atLeast", null]);
   });
