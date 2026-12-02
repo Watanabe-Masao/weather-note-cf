@@ -34,7 +34,7 @@ const feat = (s: Series, over: Record<string, number> = {}) => fin(s, over).clai
 
 /** 同じ 12mm の4つの形（添字 i は i〜i+1 時の雨）。 */
 const SHAPES = {
-  burst: rain({ 10: 8, 11: 3, 12: 1 }),
+  burst: rain({ 9: 0.5, 10: 8, 11: 3, 12: 0.5 }), // 雨の時間 4（rain.burst@3 の下限）
   steady: rain(Object.fromEntries(Array.from({ length: 12 }, (_, i) => [6 + i, 1]))),
   intermittent: rain({ 2: 2, 3: 2, 10: 2, 11: 2, 18: 2, 19: 2 }),
   intensifying: rain({ 8: 0.5, 9: 0.5, 10: 1, 11: 1, 12: 1.5, 13: 2, 14: 2.5, 15: 3 }),
@@ -42,7 +42,8 @@ const SHAPES = {
 
 describe("第1層：共通の特徴量（時間の格子の上で）", () => {
   it("同じ 12mm の4つの形：出来事の区間は時刻の意味どおり（10〜11時の雨は 10:00〜11:00）", () => {
-    expect(feat(SHAPES.burst)).toMatchObject({ total: 12, events: 1, longest: 3, peak: 8, peakAt: "2026-12-02T11:00", concentration: 1, start: "2026-12-02T10:00", end: "2026-12-02T13:00" });
+    expect(feat(SHAPES.burst)).toMatchObject({ total: 12, events: 1, longest: 4, hitH: 4, peak: 8, peakAt: "2026-12-02T11:00", start: "2026-12-02T09:00", end: "2026-12-02T13:00" });
+    expect(feat(SHAPES.burst).concentration as number).toBeCloseTo(11.5 / 12, 10);
     expect(feat(SHAPES.steady)).toMatchObject({ total: 12, events: 1, longest: 12, hitH: 12, concentration: 0.25, lateShare: 0 });
     expect(feat(SHAPES.intermittent)).toMatchObject({ total: 12, events: 3, longest: 2, hitH: 6 });
     expect(feat(SHAPES.intensifying)).toMatchObject({ total: 12, events: 1, longest: 8, peak: 3, concentration: 7.5 / 12, lateShare: 0.5 });
@@ -70,9 +71,10 @@ describe("第2層：パターン（版のある定義・同時に成り立つ・
   });
 
   it("成り立った理由と、成り立たなかった理由を条件ごとに残す", () => {
-    const r = patternsOf(SHAPES.steady).find((x) => x.pattern === "rain.burst@2")!;
+    const r = patternsOf(SHAPES.steady).find((x) => x.pattern === "rain.burst@3")!;
     expect(r.reasons).toEqual([
       { feature: "totalObserved", cmp: ">=", value: 0.5, actual: 12, ok: true },
+      { feature: "hitH", cmp: ">=", value: 4, actual: 12, ok: true },
       { feature: "concentration", cmp: ">=", value: 0.7, actual: 0.25, ok: false },
     ]);
   });
@@ -113,10 +115,25 @@ describe("反証試験（第2回 5.3 の 10 個）", () => {
     expect(f.events).toEqual([{ start: "2026-12-02T01:00", end: "2026-12-02T07:00", spanH: 6, hitH: 4, continuousH: 2, runs: 2, missingH: 2 }]);
   });
 
-  it("5 1時間だけ強い雨：集中度を出し、一時集中が成り立つ", () => {
-    const s = rain({ 9: 0.5, 10: 15, 11: 0.5 });
-    expect(feat(s)).toMatchObject({ total: 16, peak: 15, concentration: 1 });
+  it("5 1時間だけ強い雨：集中度を出し、一時集中が成り立つ（雨の時間が4時間あるとき）", () => {
+    const s = rain({ 8: 0.5, 9: 0.5, 10: 15, 11: 0.5 });
+    expect(feat(s)).toMatchObject({ total: 16.5, peak: 15, hitH: 4 });
+    expect(feat(s).concentration as number).toBeCloseTo(16 / 16.5, 10);
     expect(states(patternsOf(s))["rain.burst"]).toBe("match");
+  });
+
+  it("5b 雨の時間の下限（rain.burst@3、段階5 #713）：3時間以下は集中度が見分けられないので一時集中にしない。4時間から判定する", () => {
+    // 3時間に続けて降れば、集中度は量によらず 1。
+    const three = rain({ 9: 0.5, 10: 15, 11: 0.5 });
+    expect(feat(three)).toMatchObject({ hitH: 3, concentration: 1 });
+    const r3 = patternsOf(three).find((x) => x.pattern === "rain.burst@3")!;
+    expect(r3.state).toBe("no");
+    expect(r3.reasons.find((x) => x.feature === "hitH")).toMatchObject({ actual: 3, ok: false });
+    expect(states(patternsOf(rain({ 10: 0.5 })))["rain.burst"]).toBe("no"); // 1時間だけ 0.5mm の日
+    expect(states(patternsOf(rain({ 8: 0.5, 9: 0.5, 10: 15, 11: 0.5 })))["rain.burst"]).toBe("match");
+    // 欠測で雨の時間が下限（確かめた分）のとき：4 に届いていれば成立、届かなければ不明（集中度も欠測で不明）。
+    const gap = rain({ 9: 1, 10: 1, 20: null });
+    expect(patternsOf(gap).find((x) => x.pattern === "rain.burst@3")!.reasons.find((x) => x.feature === "hitH")).toMatchObject({ actual: 2, ok: null, why: "lower" });
   });
 
   it("6 持続しながら強まる雨：持続と強まりが同時に成り立つ", () => {
@@ -201,7 +218,7 @@ describe("第3回の追加の反証試験（T05〜T14）", () => {
   });
 
   it("T13 丸めの前後で判定が変わる境界：0.696 は 0.7 未満（丸めずに判定する）", () => {
-    const s = rain({ 2: 3.04, 10: 4, 11: 2.96 });
+    const s = rain({ 2: 1.52, 4: 1.52, 10: 4, 11: 2.96 }); // 雨の時間 4（下限で落ちないように）
     expect(feat(s).concentration as number).toBeCloseTo(0.696, 10);
     expect(states(patternsOf(s))["rain.burst"]).toBe("no");
   });
@@ -210,8 +227,9 @@ describe("第3回の追加の反証試験（T05〜T14）", () => {
     const f = fin(rain({ 5: 8, 6: 3, 20: null }));
     const def = PATTERNS.find((d) => d.id === "rain.burst")!;
     expect(judge(def, f).state).toBe("unknown");
-    expect(judgeOne(def.all[1], f)).toMatchObject({ actual: null, ok: null, why: "insufficient" });
-    expect(judgeOne(def.all[1], fin(rain({})))).toMatchObject({ actual: null, ok: false, why: "undefined" });
+    const conc = def.all.find((c) => c.feature === "concentration")!;
+    expect(judgeOne(conc, f)).toMatchObject({ actual: null, ok: null, why: "insufficient" });
+    expect(judgeOne(conc, fin(rain({})))).toMatchObject({ actual: null, ok: false, why: "undefined" });
   });
 });
 
@@ -372,7 +390,10 @@ describe("第4回の追加の反証試験（R4-T01〜T07）", () => {
     expect(f.claim.concentration).toBeUndefined();
     expect(f.claim.peakWin).toBeUndefined();
     expect(f.unknown).toMatchObject({ concentration: "insufficient", peakWin: "insufficient" });
-    expect(states(patternsOf(ser("hour.rain", "rain", "mm", [4, 6])))["rain.burst"]).toBe("unknown");
+    // 雨の時間が2時間なので、集中度が出なくても一時集中は不成立（rain.burst@3 の下限。集中度の条件は不明のまま）。
+    const short = patternsOf(ser("hour.rain", "rain", "mm", [4, 6])).find((x) => x.pattern === "rain.burst@3")!;
+    expect(short.state).toBe("no");
+    expect(short.reasons.find((x) => x.feature === "concentration")).toMatchObject({ ok: null, why: "insufficient" });
   });
 
   it("R4-T08 確かめた雨の区間では成り立たないが、降水の欠測の時間に別の複合の現象があり得る：成り立たないとせず不明", () => {
