@@ -1,0 +1,142 @@
+// 取得の契約と、未登録の取得経路の見張り（外部レビュー第2回 R2-05、承認の注意①「不適切な変更を加えたとき CI が確実に止める」）。
+// 正常なコードで通ることと、わざと壊した変更で止まることの両方を確かめる。わざとの変更は7つ（注意①の表）：
+//   ① 新しい気象 API を足す         → 外へ出る場所の一覧に無い識別子（outbound）
+//   ② 今の API の取得項目を足す     → コードが読む欄と契約の差（fieldDiff）
+//   ③ 取得した値の単位を変える       → 許容範囲・打ち切りの上限から外れる（valueViolations）
+//   ④ 観測の間隔を変える             → 時間の区切りと合わない（grainViolations）
+//   ⑤ 正本を選ぶ条件を変える         → 影響をたどる道具が、変数・演算・使っている所を出す（impactOf）
+//   ⑥ 欠測の補い方を変える           → 同じく影響を出す（補いのコードも取得の仕様の select に入っている）
+//   ⑦ 今の取得の入口を迂回する       → 別の関数からの fetch が、一覧に無い識別子になる（outbound）
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { WeatherRow } from "../../shared/types";
+import { SOURCES, sourceOf } from "../../shared/wpe/vars";
+import { parseLivePoint, type PointData } from "../../worker/src/amedas";
+import { parseTable } from "../../worker/src/jma-tables";
+import { normalizeForecast } from "../../worker/src/open-meteo";
+import { ratchet } from "./calcSites";
+import { contractFields, fieldDiff, grainViolations, READERS, readFile, valueViolations } from "./contracts";
+import { impactOf } from "./impact";
+import { allOutSites, outCounts, type OutListed, outSitesIn } from "./outbound";
+
+const LIST = join(__dirname, "outbound.json");
+const listed = (): Record<string, OutListed> => JSON.parse(readFileSync(LIST, "utf8"));
+const fx = (name: string) => readFileSync(join(__dirname, "..", "fixtures", name), "utf8");
+const src = (id: string) => sourceOf(id)!;
+
+/** 決まった fixture を、取得のコードで行に直したもの（取得元ごと）。 */
+const ROWS: Record<string, () => WeatherRow[]> = {
+  "jma.daily": () => parseTable(fx("daily.html")).map((r) => ({ ...r, date: `2025-11-${String(r.n).padStart(2, "0")}`, type: "actual", provider: "JMA" }) as WeatherRow),
+  "jma.hourly": () => parseTable(fx("hourly.html"), true).map((r) => ({ ...r, date: "2025-11-01", type: "actual", provider: "JMA" }) as WeatherRow),
+  "jma.amedas": () => parseLivePoint(JSON.parse(fx("current-observations.json")) as PointData, "2026-11-08").rows,
+  "open-meteo": () => normalizeForecast(JSON.parse(fx("forecast.json"))).hourlyRows,
+};
+
+describe("外へ出る場所の一覧（R2-05：未登録の取得経路）", () => {
+  if (process.env.WPE_WRITE)
+    it("一覧を書き直す（新しい識別子は use: new。人が取得の仕様の id か outside に変え、why を書く）", () => {
+      const old = existsSync(LIST) ? listed() : {};
+      const now = outCounts(allOutSites());
+      const out = Object.fromEntries(Object.entries(now).map(([k, n]) => [k, { ...(old[k] ?? { use: "new" }), n }]));
+      writeFileSync(LIST, `${JSON.stringify(out, null, 2)}\n`);
+    });
+
+  it("一覧に無い場所・数が増えた場所・未分類（new）が無い", () => {
+    const r = ratchet(listed(), outCounts(allOutSites()));
+    const unclassified = Object.entries(listed()).filter(([, v]) => v.use === "new" || !v.why).map(([k]) => k);
+    const msg = "外へ取りに行く場所が増えた。気象の取得なら shared/wpe/vars.ts の SOURCES に登録し、WPE_WRITE=1 で test/wpe/outbound.json を書き直して use に取得元の id を書く（WPE の外なら outside と理由）";
+    expect({ added: r.added, grown: r.grown, unclassified }, msg).toEqual({ added: [], grown: [], unclassified: [] });
+  });
+
+  it("一覧の use は、取得の仕様の id か outside。取得の仕様の入口（code.entry）と一覧が食い違わない", () => {
+    const ids = new Set(SOURCES.map((s) => s.id));
+    for (const [k, v] of Object.entries(listed())) expect(v.use === "outside" || ids.has(v.use), `${k} → ${v.use}`).toBe(true);
+    for (const s of SOURCES) {
+      const mine = Object.entries(listed()).filter(([, v]) => v.use === s.id).map(([k]) => k.split("#")[0]);
+      // 入口に書いたファイルには、その取得元として登録した場所がある。登録した場所のファイルは、入口に書いてある。
+      for (const f of s.code.entry) expect(mine, `${s.id} の入口 ${f} に、一覧の場所が無い`).toContain(f);
+      for (const f of mine) expect(s.code.entry, `${f} は ${s.id} の入口に無い`).toContain(f);
+    }
+  });
+
+  it("① わざと新しい気象 API を足すと止まる", () => {
+    const text = `${readFile("worker/src/jma-tables.ts")}\nexport async function fetchCloud() { return fetch("https://api.example-weather.test/v1/cloud"); }\n`;
+    const now = outCounts(outSitesIn("worker/src/jma-tables.ts", text));
+    const r = ratchet(listed(), { ...outCounts(allOutSites()), ...now });
+    expect(r.added).toEqual(["worker/src/jma-tables.ts#fetchCloud:fetch", "worker/src/jma-tables.ts#fetchCloud:host:api.example-weather.test"]);
+  });
+
+  it("⑦ わざと今の取得の入口を迂回する（別の関数から同じ提供元へ取りに行く）と止まる", () => {
+    const text = `${readFile("worker/src/index.ts")}\nasync function quick(day: string) { return fetch(\`https://www.data.jma.go.jp/obd/stats/etrn/view/hourly_s1.php?day=\${day}\`); }\n`;
+    const r = ratchet(listed(), { ...outCounts(allOutSites()), ...outCounts(outSitesIn("worker/src/index.ts", text)) });
+    expect(r.added).toEqual(["worker/src/index.ts#quick:fetch", "worker/src/index.ts#quick:host:www.data.jma.go.jp"]);
+    // 同じ関数の中で、もう1回取りに行っても止まる（数が増える）
+    const again = readFile("worker/src/jma-tables.ts").replace("export async function fetchHourlyDay(station: Station, day: string, signal?: AbortSignal) {", "export async function fetchHourlyDay(station: Station, day: string, signal?: AbortSignal) {\n  await fetch(tableUrl(station, 2026, 1, 1));");
+    expect(ratchet(listed(), { ...outCounts(allOutSites()), ...outCounts(outSitesIn("worker/src/jma-tables.ts", again)) }).grown).toEqual(["worker/src/jma-tables.ts#fetchHourlyDay:fetch"]);
+  });
+});
+
+describe("取得のコードが読む欄と契約（R2-05）", () => {
+  it("取得の入口のある取得元は、どれも読む欄の集め方（READERS）を持つ", () => {
+    const covered = new Set(Object.keys(READERS).flatMap((k) => k.split("+")));
+    for (const s of SOURCES.filter((x) => x.code.entry.length)) expect(covered.has(s.id), s.id).toBe(true);
+  });
+
+  it.each(Object.entries(READERS))("%s：コードが読む欄 ＝ 契約の欄（変数にした欄＋していない欄）", (ids, r) => {
+    const cs = ids.split("+").map(src);
+    expect(fieldDiff(r.read(readFile(r.file), r.file), cs)).toEqual({ extra: [], missing: [] });
+  });
+
+  it("② わざと今の API の取得項目を足すと止まる", () => {
+    const r = READERS["jma.amedas"];
+    const text = readFile(r.file).replace('pressure: "normalPressure",', 'pressure: "normalPressure",\n  dew: "dewPoint",');
+    expect(fieldDiff(r.read(text, r.file), [src("jma.amedas")]).extra).toEqual(["dewPoint"]);
+    const om = READERS["open-meteo"];
+    const t2 = readFile(om.file).replace('  cover: "cloud_cover",', '  cover: "cloud_cover",\n  cape: "cape",');
+    expect(fieldDiff(om.read(t2, om.file), [src("open-meteo")]).extra).toEqual(["cape"]);
+    expect(contractFields([src("jma.amedas")])).toContain("visibility");
+  });
+});
+
+describe("行に直した値と時刻が契約どおり（R2-05）", () => {
+  it.each(Object.keys(ROWS))("%s：決まった fixture の値は許容範囲と打ち切りの中、時刻は区切りどおり", (id) => {
+    const rows = ROWS[id]();
+    expect(rows.length).toBeGreaterThan(0);
+    expect(valueViolations(rows, src(id))).toEqual([]);
+    expect(grainViolations(rows, src(id))).toEqual([]);
+  });
+
+  it("③ わざと取得した値の単位を変えると止まる（視程を m のまま・気圧を Pa に・気温を K に）", () => {
+    const rows = ROWS["jma.amedas"]();
+    const m = rows.map((r) => ({ ...r, visibility: typeof r.visibility === "number" ? r.visibility * 1000 : r.visibility }));
+    expect(valueViolations(m, src("jma.amedas")).some((x) => x.includes("hour.visibility"))).toBe(true);
+    const pa = rows.map((r) => ({ ...r, pressure: typeof r.pressure === "number" ? r.pressure * 100 : r.pressure }));
+    expect(valueViolations(pa, src("jma.amedas")).some((x) => x.includes("hour.pressure"))).toBe(true);
+    const k = ROWS["jma.daily"]().map((r) => ({ ...r, max: typeof r.max === "number" ? r.max + 273.15 : r.max }));
+    expect(valueViolations(k, src("jma.daily")).some((x) => x.includes("day.max"))).toBe(true);
+  });
+
+  it("④ わざと観測の間隔を変えると止まる（時別を2時間ごとに・日別を1日おきに）", () => {
+    const h = ROWS["jma.hourly"]().filter((r) => r.n % 2 === 0);
+    expect(grainViolations(h, src("jma.hourly")).length).toBeGreaterThan(0);
+    const d = ROWS["jma.daily"]().filter((r) => r.n % 2 === 1);
+    expect(grainViolations(d, src("jma.daily")).length).toBeGreaterThan(0);
+  });
+});
+
+describe("正本の選び方・欠測の補い方の変更（R2-05：下流への影響）", () => {
+  it("⑤ 正本を選ぶ条件（src/data/authority.ts）を変えると、時別の変数とそれを使う演算・組み合わせ・使っている所が出る", () => {
+    const im = impactOf(["src/data/authority.ts"]);
+    expect(im.vars.map((v) => v.id)).toEqual(expect.arrayContaining(["hour.temp", "hour.rain", "hour.visibility", "day.max"]));
+    expect(im.ops.map((o) => o.name)).toEqual(expect.arrayContaining(["hour.mean@3", "hour.median@3", "standing.stats@2", "rain.pattern@2"]));
+    expect(im.recipes.map((r) => r.name)).toEqual(["recipe.wetCool@1"]);
+    expect(im.users).toEqual(expect.arrayContaining(["src/hourAverage.ts"]));
+  });
+
+  it("⑥ 欠測の補い方（src/data/store.ts の速報で埋める・予報が日射を貸す）を変えても、同じく出る", () => {
+    const im = impactOf(["src/data/store.ts"]);
+    expect(im.vars.length).toBe(new Set(SOURCES.flatMap((s) => s.items.map((i) => i.var))).size);
+    expect(im.ops.map((o) => o.name)).toEqual(expect.arrayContaining(["hour.mean@3", "standing.stats@2"]));
+  });
+});

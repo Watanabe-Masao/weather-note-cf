@@ -34,49 +34,69 @@ export function sourceFiles(dir = ROOT): string[] {
   });
 }
 
-type Node = { type?: string; start?: number; [k: string]: unknown };
+export type Node = { type?: string; start?: number; [k: string]: unknown };
 
-/** 1つのファイルの場所。読めなければ投げる（土台の確かめ：すべてのファイルが読めること）。 */
-export function sitesIn(path: string, src = readFileSync(path, "utf8")): Site[] {
+/**
+ * 構文木を歩き、各ノードを、それを囲む関数の名前（行は動くので識別子に使わない：外部レビュー ER-01）と行とともに渡す。
+ * 関数の名前：function 宣言・変数に入れた関数・メソッド・オブジェクトの関数のプロパティ。名前の無い関数は外側の名前のまま。
+ * 読めなければ投げる（土台の確かめ：すべてのファイルが読めること）。取得の入口の見張り（outbound.ts）も使う。
+ */
+export function walkWithFns(path: string, src: string, visit: (node: Node, fn: string, line: number) => void): void {
   const ast = parseAst(src, { lang: path.endsWith(".tsx") ? "tsx" : "ts" }, path) as unknown as Node;
-  const lineAt = (pos: number) => src.slice(0, pos).split("\n").length;
-  const out: Site[] = [];
-  const file = relative(".", path);
+  // 行の始まりの位置（二分探索で行を出す。ノードごとに文字列を切ると遅い）。
+  const starts = [0];
+  for (let i = 0; i < src.length; i++) if (src.charCodeAt(i) === 10) starts.push(i + 1);
+  const lineAt = (pos: number) => {
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid] <= pos) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo + 1;
+  };
   const fns: string[] = [];
-  // 関数の名前：function 宣言・変数に入れた関数・メソッド・オブジェクトの関数のプロパティ。名前の無い関数は外側の名前のまま。
-  const nameOf = (node: Node, parentKey: string | null): string | null => {
+  const nameOf = (node: Node): string | null => {
     if (node.type === "FunctionDeclaration") return ((node.id as Node | null)?.name as string) ?? null;
     if (node.type === "VariableDeclarator") {
       const init = node.init as Node | undefined;
       return init && /Function|ArrowFunction/.test(init.type ?? "") ? (((node.id as Node).name as string) ?? null) : null;
     }
     if (node.type === "MethodDefinition" || (node.type === "Property" && /Function/.test(((node.value as Node)?.type as string) ?? ""))) return ((node.key as Node)?.name as string) ?? null;
-    return parentKey ? null : null;
+    return null;
   };
   const fnNow = () => fns[fns.length - 1] ?? "(top)";
   const walk = (n: unknown): void => {
     if (!n || typeof n !== "object") return;
     if (Array.isArray(n)) return n.forEach(walk);
     const node = n as Node;
-    const named = nameOf(node, null);
+    const named = nameOf(node);
     if (named) fns.push(fns.length ? `${fnNow()}.${named}` : named);
-    if (node.type === "CallExpression") {
-      const callee = node.callee as Node;
-      const args = (node.arguments as Node[]) ?? [];
-      if (callee?.type === "MemberExpression") {
-        const prop = (callee.property as Node)?.name as string | undefined;
-        const obj = (callee.object as Node)?.name as string | undefined;
-        if (prop === "reduce") out.push({ file, line: lineAt(node.start ?? 0), kind: "reduce", name: "reduce", fn: fnNow() });
-        else if (obj === "Math" && (prop === "max" || prop === "min") && args.some((a) => a?.type === "SpreadElement"))
-          out.push({ file, line: lineAt(node.start ?? 0), kind: "extreme", name: `Math.${prop}`, fn: fnNow() });
-      } else if (callee?.type === "Identifier" && HELPERS.has(callee.name as string)) {
-        out.push({ file, line: lineAt(node.start ?? 0), kind: "helper", name: callee.name as string, fn: fnNow() });
-      }
-    }
+    visit(node, fnNow(), lineAt(node.start ?? 0));
     for (const [k, v] of Object.entries(node)) if (k !== "start" && k !== "end" && k !== "type") walk(v);
     if (named) fns.pop();
   };
   walk(ast);
+}
+
+/** 1つのファイルの場所。読めなければ投げる。 */
+export function sitesIn(path: string, src = readFileSync(path, "utf8")): Site[] {
+  const out: Site[] = [];
+  const file = relative(".", path);
+  walkWithFns(path, src, (node, fn, line) => {
+    if (node.type !== "CallExpression") return;
+    const callee = node.callee as Node;
+    const args = (node.arguments as Node[]) ?? [];
+    if (callee?.type === "MemberExpression") {
+      const prop = (callee.property as Node)?.name as string | undefined;
+      const obj = (callee.object as Node)?.name as string | undefined;
+      if (prop === "reduce") out.push({ file, line, kind: "reduce", name: "reduce", fn });
+      else if (obj === "Math" && (prop === "max" || prop === "min") && args.some((a) => a?.type === "SpreadElement")) out.push({ file, line, kind: "extreme", name: `Math.${prop}`, fn });
+    } else if (callee?.type === "Identifier" && HELPERS.has(callee.name as string)) {
+      out.push({ file, line, kind: "helper", name: callee.name as string, fn });
+    }
+  });
   return out;
 }
 
