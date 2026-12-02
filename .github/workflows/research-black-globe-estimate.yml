@@ -1,0 +1,20 @@
+name: research-black-globe-estimate
+
+# wpe-22 の続き（黒球温度を推定できるか）：research/black-globe-estimate ブランチへの push だけで動く（定期実行なし）。秘密の鍵は使わない。
+# 何も commit しない（結果はこの実行の成果物）。台本はコミットのメッセージ（[e01] など）で選ぶ。調べ終わったら、このファイルを消す。
+# 出典：環境省熱中症予防情報サイト、気象庁。
+on:
+  push:
+    branches: [research/black-globe-estimate]
+    paths:
+      - research/black-globe-estimate/**
+      - .github/workflows/research-black-globe-estimate.yml
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - if: contains(github.event.head_commit.message, '[e01]')
+        run: sudo apt-get install -y -q poppler-utils && python3 research/black-globe-estimate/e01.py
