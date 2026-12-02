@@ -5,7 +5,7 @@
   "worker/src"
  ],
  "files": 417,
- "lines": 76853,
+ "lines": 76875,
  "edges": {
   "runtime": 1526,
   "type": 327
@@ -550,7 +550,7 @@
    "out": 1
   },
   "shared/wpe/patterns.ts": {
-   "lines": 198,
+   "lines": 201,
    "maxBranches": 21,
    "in": 1,
    "out": 2
@@ -1246,8 +1246,8 @@
    "out": 2
   },
   "src/data/authority.ts": {
-   "lines": 212,
-   "maxBranches": 27,
+   "lines": 231,
+   "maxBranches": 32,
    "in": 2,
    "out": 1
   },
