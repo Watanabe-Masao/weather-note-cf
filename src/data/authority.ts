@@ -86,13 +86,18 @@ export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow 
   let out: WeatherRow | null = null;
   const measured = base.type === "actual";
   for (const k of valueFields(fill)) {
-    if (missing(fill, k) || !missing(base, k)) continue;
+    if (missing(fill, k)) continue;
+    // 前に下の取得元から埋めた値は、上の取得元の値が届いたら置き換える（12/2：昨日の 24時の天気に、予報から借りた天気が
+    // 残り、あとで気象庁の表に出た「晴れ」が入らなかった。埋めた値も数に入るので、同じ取得元の新しい写しが「完全さで負けて」いた）。
+    if (!missing(base, k) && !(RANK[fieldOrigin(base, k, baseOrigin)] < RANK[fieldOrigin(fill, k, fillOrigin)])) continue;
     if (fillOrigin === "forecast" && measured && (!FORECAST_LENDS.has(k) || base[k] != null || (base.unpublished ?? []).includes(k))) continue;
     out ??= { ...base, raw: { ...base.raw }, quality: { ...base.quality }, origin: { ...((base.origin as object) ?? {}) } };
     out[k] = fill[k];
     if (fill.raw?.[k] !== undefined) out.raw[k] = fill.raw[k];
     if (fill.quality?.[k]) out.quality[k] = fill.quality[k];
-    (out.origin as Record<string, Origin>)[k] = fieldOrigin(fill, k, fillOrigin);
+    const from = fieldOrigin(fill, k, fillOrigin);
+    if (from === baseOrigin) delete (out.origin as Record<string, Origin>)[k];
+    else (out.origin as Record<string, Origin>)[k] = from;
   }
   // 観測の天気がある時間にも、予報の天気を「予報の天気」として横に残す（肌感の記録の「予報は何だったか」のため）。
   if (fillOrigin === "forecast" && measured && typeof fill.weather === "string" && fill.weather && base.weather != null && base.forecastWeather == null) {
@@ -100,7 +105,7 @@ export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow 
     out.forecastWeather = fill.weather;
     (out.origin as Record<string, Origin>).forecastWeather = "forecast";
   }
-  void baseOrigin;
+  if (out && !Object.keys(out.origin as object).length) delete out.origin;
   return out ?? base;
 }
 

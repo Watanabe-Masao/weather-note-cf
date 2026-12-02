@@ -97,6 +97,20 @@ describe("正本管理: whose copy of a day is kept", () => {
     expect((out.origin as Record<string, string>).weatherCode).toBe("forecast");
   });
 
+  it("a value filled from a lower source yields to a higher source's own value, even when that copy is kept (12/2)", () => {
+    // 昨日の 24時：気象庁の表の天気がまだ空のあいだに、予報の天気と速報の日照で埋めた。あとで表に「晴れ」が出たが、
+    // 新しい写しは日照が空（夜）で「完全さ」で負け、借りた天気が残っていた。
+    const held = row({ weather: "晴", sun: 0, origin: { weather: "forecast", sun: "amedas" } });
+    const next = row({ weather: "晴れ", sun: null });
+    const out = fillFrom(held, "jma", next, "jma");
+    expect(out.weather).toBe("晴れ");
+    expect(out.sun).toBe(0);
+    expect(out.origin).toEqual({ sun: "amedas" });
+    // 同じか下の取得元は、ある値を置き換えない。
+    expect(fillFrom(held, "jma", row({ weather: "曇" }), "forecast").weather).toBe("晴");
+    expect(fillFrom(row({ weather: "晴れ" }), "jma", row({ weather: "曇" }), "amedas").weather).toBe("晴れ");
+  });
+
   it("counts filled values as present", () => {
     expect(completeness(row({ sun: 5, unpublished: ["sun"], origin: { sun: "amedas" } }))).toBe(completeness(row()));
   });
@@ -182,5 +196,24 @@ describe("正本管理: hours", () => {
     const stray = hours([h(1), h(0), h(2, { date: "2026-11-09" })], { source: "jma" });
     const merged = decideHours(stray, hours([h(1, { temp: 7 })], { source: "jma", fetchedAt: 200 }));
     expect(merged.rows.map((r) => [r.date, r.n])).toEqual([["2026-11-10", 1]]);
+  });
+});
+
+describe("正本管理: hours — the 12/2 case end to end", () => {
+  const rec = (rows: WeatherRow[], source: HourRecord["source"], fetchedAt: number): HourRecord => ({
+    key: "47893/2026-12-01", station: "47893", date: "2026-12-01", rows, kind: "variable", source, savedAt: 0, fetchedAt,
+  });
+  const r = (n: number, over: Partial<WeatherRow>) => ({ date: "2026-12-01", n, type: "actual", raw: {}, quality: {}, temp: 11.8, ...over }) as WeatherRow;
+  const table = (w24: string | null) => Array.from({ length: 24 }, (_, i) => r(i + 1, { provider: "JMA", weather: i === 23 ? w24 : "晴れ", sun: null }));
+
+  it("yesterday's 24時 takes JMA's weather once the table shows it", () => {
+    let held = rec([r(24, { type: "forecast", weather: "晴", solar: 0 })], "forecast", 1);
+    held = decideHours(held, rec([r(24, { weather: null, sun: 0 })], "current", 2));
+    held = decideHours(held, rec(table(null), "jma", 3));
+    expect(held.rows.find((x) => x.n === 24)?.origin).toMatchObject({ weather: "forecast" });
+    held = decideHours(held, rec(table("晴れ"), "jma", 4));
+    const h24 = held.rows.find((x) => x.n === 24)!;
+    expect(h24.weather).toBe("晴れ");
+    expect((h24.origin as Record<string, string> | undefined)?.weather).toBeUndefined();
   });
 });
