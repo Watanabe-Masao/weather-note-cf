@@ -102,6 +102,105 @@ export function comparable(field: string, a: string | null | undefined, b: strin
   return ma !== "mixed" && mb !== "mixed" && ma === mb;
 }
 
+// ---- 測り方の変わり目の事実（計算・調査のため。2026-12-03 渡辺さん） --------------------------------------
+//
+// 「画面に出さなくても、内部では分かるようにしておく。自分たちが計算や調査をするうえでの事実の把握」。
+// 上の methods は画面の「比べられない」を決める。こちらは**画面を変えない**：comparable() はここを見ない。
+// 計算（後で肌感の風の補正の分かれ目に使う見込み）・調査のスクリプトは changesOf / changesBetween / anemometerHeightOn で見る。
+// 地点は高知（47893）だけ（ITEMS と同じ前提）。棚卸しは Project の資料「データの品質と測り方の変わり目_棚卸し.md」。
+
+export interface ObsChange {
+  /** この日から変わった（日本時間の日付）。時期が幅でしか分からないときは幅の始まり。 */
+  from: string;
+  /** 時期が幅でしか分からないときの幅の終わり。ちょうどの日が分かっていれば無し。 */
+  to?: string;
+  what: string;
+  /** 気象庁が統計を切断したか（前後を同じ物差しとして扱っていない）。分からなければ無し。 */
+  statCut?: boolean;
+  /** 測器の高さ（m）が変わったとき：前と後。 */
+  height?: { before: number; after: number };
+  /** 高知でそのとおりと確かめたか。false は「全国の変更で、高知の日付は未確認」など。 */
+  confirmed: boolean;
+  source: string;
+}
+
+const MOVE_2023 = "高知地方気象台の風向風速計と日照計の移設（高知市比島町→江陽町）。アメダス番号 74181→74182";
+const SRC_2023 = "気象庁 お知らせ 2023-01-31（www.data.jma.go.jp/add/suishin/oshirase/pdf/20230131.pdf）";
+const SRC_HOMOG = "気象庁 第3章 品質と均質性（www.jma.go.jp/jma/kishou/know/stats/dounyu_3.html）";
+const WIND_2023: ObsChange = {
+  from: "2023-03-02",
+  what: `${MOVE_2023}。風向風速計の高さ 15.5 m → 58.8 m`,
+  statCut: true,
+  height: { before: 15.5, after: 58.8 },
+  confirmed: true,
+  source: SRC_2023,
+};
+const AUTO_2020: ObsChange = {
+  from: AUTO_FROM,
+  what: "目視観測の自動化（天気は自動の判別、視程は視程計。快晴・薄曇が無くなり、降水・もや などが入る。雲量の観測は終わり）",
+  confirmed: true,
+  source: "目視観測通報の自動化のお知らせ（2019-12-26）",
+};
+
+/** 地点そのものの変わり目（どの項目にもかかわる）。 */
+const SITE_CHANGES: ObsChange[] = [
+  {
+    from: "1977-03-01",
+    to: "1977-03-31",
+    what: "高知地方気象台の庁舎が高知市本町へ移転。観測の場所（露場）も移ったかは未確認（2023 年の移設前、風と日照の測器は比島町にあった）",
+    confirmed: false,
+    source: "高知地方気象台 沿革（www.data.jma.go.jp/kochi/enkaku.html）",
+  },
+];
+
+/** 項目（WeatherRow のキー）ごとの変わり目。 */
+const CHANGES: Record<string, ObsChange[]> = {
+  wind: [WIND_2023],
+  windMax: [WIND_2023],
+  gust: [WIND_2023],
+  direction: [WIND_2023],
+  sun: [
+    { from: "1986-01-01", to: "1990-12-31", what: "日照計の型の変更（ジョルダン式→回転式、全国）。高知の日付は未確認。気象庁は補正して統計を続ける", confirmed: false, source: SRC_HOMOG },
+    { from: "2023-03-02", what: `${MOVE_2023}。日照の統計は切断しない。移設で欠測あり`, statCut: false, confirmed: true, source: SRC_2023 },
+  ],
+  max: [{ from: "2003-01-01", to: "2003-12-31", what: "日最高気温のサンプリング間隔の変更（全国、2003 年ほか）。高知の日付は未確認", confirmed: false, source: SRC_HOMOG }],
+  min: [{ from: "2003-01-01", to: "2003-12-31", what: "日最低気温のサンプリング間隔の変更（全国、2003 年ほか）。高知の日付は未確認", confirmed: false, source: SRC_HOMOG }],
+  weather: [AUTO_2020],
+  visibility: [AUTO_2020],
+};
+
+/** その項目の変わり目（古い順）。地点そのものの変わり目も入る。 */
+export function changesOf(field: string): ObsChange[] {
+  return [...SITE_CHANGES, ...(CHANGES[field] ?? [])].sort((a, b) => a.from.localeCompare(b.from));
+}
+
+/**
+ * 2つの日の間にある変わり目（順は問わない）。時期が幅でしか分からない変わり目は、2つの日の間に幅が少しでもかかれば入れる
+ * （またいだかもしれない）。どちらかの日が無ければ空。
+ */
+export function changesBetween(field: string, a: string | null | undefined, b: string | null | undefined): ObsChange[] {
+  if (!a || !b) return [];
+  const [lo, hi] = a <= b ? [a, b] : [b, a];
+  return changesOf(field).filter((c) => lo < (c.to ?? c.from) && c.from <= hi);
+}
+
+/**
+ * その日の高知の風向風速計の高さ（m）。高さの変わり目より前の値は、いつからその高さかを確かめていないので certain: false。
+ * 予報の風（10 m）には使わない。
+ */
+export function anemometerHeightOn(date: string): { height: number; certain: boolean } {
+  const moves = changesOf("wind").filter((c) => c.height);
+  let out = { height: moves[0].height!.before, certain: false };
+  for (const c of moves) if (date >= c.from) out = { height: c.height!.after, certain: c.confirmed };
+  return out;
+}
+
+/**
+ * 疑問値（気象庁の表で「#」の付いた値、2026-12-03 渡辺さん 案A）：印だけ。計算・画面は今のまま（品質は値の様子どおり）。
+ * 気象庁は疑問値を統計に使わない。使うかどうかは使い道ごとに後で決める。元の文字（raw）が正本。
+ */
+export const isDoubtful = (row: Pick<WeatherRow, "raw"> | null | undefined, field: string): boolean => /#/.test(row?.raw?.[field] ?? "");
+
 /**
  * 何時間そろえば日の値を出すか（docs/data-selection.md DS-09 の表。数は値の性質で決める、ここ1か所）。
  *   extreme：最高・最低・中央値（気圧・視程）。足りなければ出さない。24 に足りなければ「取得できた範囲」と添える。
