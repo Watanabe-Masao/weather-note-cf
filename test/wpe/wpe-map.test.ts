@@ -62,7 +62,7 @@ function wpeMapDoc(users: Record<string, string[]>): string {
     "- **演算は画面と Worker で同じコード**：`shared/wpe` は `shared` の外を import せず、どちらかにしか無い物（端末の保存・画面・Worker の束縛）を使わない（`test/wpe/boundary.test.ts`）。Worker の型の確かめ（`tsconfig.worker.json`）にも `shared` が入っている。",
     "- **受け渡しは JSON**：系列と結果は JSON で往復でき、名前で走らせる入口 `runNamed`（`shared/wpe/registry.ts`）は、JSON を通した系列でも同じ答えを出す（同じ fixture で確かめる）。",
     "- **未登録の取得経路**（第2回 R2-05）：Worker から外へ取りに行く場所（fetch・retryingFetch・https の文字）を識別子で `test/wpe/outbound.json` に登録し、取得の仕様の id か outside に分ける。増えたら落ちる。取得のコードが読む欄・値の許容範囲・時間の区切りも契約と突き合わせる（`test/wpe/contracts.test.ts`）",
-    "- **画面側の取得経路**（段階4）：画面（`src`）と service worker から取りに行く場所（fetch・sendBeacon・api・XMLHttpRequest・EventSource・WebSocket）を、行き先つきの識別子で `test/wpe/outbound-front.json` に登録する。外へ直接取りに行く行き先・Worker に無い `/api/…`・理由の無い行き先の分からない取得・数の増えは落ちる。CSP（`public/_headers`）も取りに行く先を自分だけに保つ（`test/wpe/front.test.ts`）。気象の値は Worker を通り、Worker 側は上の一覧で見張る。",
+    "- **画面側の取得経路**（段階4）：画面（`src`）・共通のコード（`shared`）・service worker から取りに行く場所（fetch（window.・globalThis.・self. を付けても）・sendBeacon・api・XMLHttpRequest・EventSource・WebSocket）を、行き先つきの識別子で `test/wpe/outbound-front.json` に登録する。外へ直接取りに行く行き先・Worker に無い `/api/…`・理由の無い行き先の分からない取得・数の増えは落ちる。CSP（`public/_headers`）は、報告だけのモードと止めるモードのどちらの行も、ディレクティブごとの決まった許可値だけにする（必要なディレクティブが無くても落ちる）（`test/wpe/front.test.ts`）。気象の値は Worker を通り、Worker 側は上の一覧で見張る。",
     "- **変更の影響**（ER-05）：変わったファイルから、変数の登録の `from` → 変数 → 演算（指紋と同じコードの範囲も）→ 組み合わせ → 使っている所をたどる（`test/wpe/impact.ts`、`npm run wpe-impact`）。PR では CI が実行のまとめに書く。",
     "- **D1 の表**は `docs/data-map.md`（4章）が正本。演算は D1 を読まない（読むのは呼ぶ側）。",
     "- **端末に置く物**（下の表、構文木で `src`・`shared` を読んで作る）。演算はどれも端末に置かない。",

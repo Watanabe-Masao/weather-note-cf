@@ -1,19 +1,29 @@
 // 画面側から取りに行く場所の見張り（外部レビュー第2回 6 章「後の工程に残す」・段階4、2026-12-02）：
 // 画面（src）と service worker（public/sw.js）が外へ直接取りに行く経路を作らせない。気象の値は Worker を通る（Worker 側は outbound.ts で見張る）。
 //
-// 画面の構文木から、次の「取りに行く場所」を「ファイル#関数:種類:行き先」の識別子で集める：
-//   fetch       … fetch(…)
+// 画面の構文木から、次の「取りに行く場所」を「ファイル#関数:種類:行き先」の識別子で集める（画面と Worker で使う共通のコード shared も）：
+//   fetch       … fetch(…)・window.fetch(…)・globalThis.fetch(…)・self.fetch(…)（service worker の self も）
 //   beacon      … navigator.sendBeacon(…)
-//   xhr・sse・ws … new XMLHttpRequest()・new EventSource(…)・new WebSocket(…)
+//   xhr・sse・ws … new XMLHttpRequest()・new EventSource(…)・new WebSocket(…)（window. などを付けても）
 //   api         … api(…)（アカウントの取得のまとめ、src/account/account.ts）
 // 行き先：1つ目の引数の頭（文字・テンプレートの頭・同じファイルの定数の文字）から ? より前。分からなければ "(dynamic)"。
 // 一覧（outbound-front.json）に無い識別子・数が増えた識別子は試験が落とす。行き先が同じ場所（"/" で始まる）でない物も落とす（"(dynamic)" は理由つきで一覧に）。
-// "/api/…" の行き先は、Worker にその道（worker/src の "/api/…" の文字）があること。ブラウザの側の CSP（public/_headers）も connect-src を自分だけに保つ。
+// "/api/…" の行き先は、Worker にその道（worker/src の "/api/…" の文字）があること。文字があることと道として振り分けていることは同じではない（簡易の照合）。
+// API の道の共通の登録簿を作ったら、そちらを正本にする（外部レビュー #700 の審査、12/2）。
+// ブラウザの側の CSP（public/_headers）は、報告だけのモードと止めるモードのどちらも、ディレクティブごとの決まった許可値だけにする（cspViolations）。
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { type Node, sourceFiles, walkWithFns } from "./calcSites";
 
-export const FRONT_ROOTS = ["src", "public/sw.js"];
+export const FRONT_ROOTS = ["src", "shared", "public/sw.js"];
+/** 取りに行く関数を持つ全体の物（window.fetch など）。 */
+const GLOBALS = new Set(["window", "globalThis", "self"]);
+/** 名前か、window. などを付けた名前。 */
+const globalName = (n: Node | undefined): string | null => {
+  if (n?.type === "Identifier") return n.name as string;
+  if (n?.type === "MemberExpression" && !n.computed && GLOBALS.has((n.object as Node)?.name as string)) return (n.property as Node)?.name as string;
+  return null;
+};
 const SKIP = [/\.test\.tsx?$/, /\/test\//];
 
 export interface FrontSite {
@@ -55,12 +65,12 @@ export function frontSitesIn(path: string, src = readFileSync(path, "utf8")): Fr
     const args = node.arguments as Node[] | undefined;
     if (node.type === "CallExpression") {
       const callee = node.callee as Node;
-      if (callee?.type === "Identifier" && callee.name === "fetch") out.push({ file, fn, kind: "fetch", to: target(args?.[0]), line });
+      if (globalName(callee) === "fetch") out.push({ file, fn, kind: "fetch", to: target(args?.[0]), line });
       if (callee?.type === "Identifier" && callee.name === "api") out.push({ file, fn, kind: "api", to: target(args?.[0]), line });
       if (callee?.type === "MemberExpression" && (callee.property as Node)?.name === "sendBeacon") out.push({ file, fn, kind: "beacon", to: target(args?.[0]), line });
     }
     if (node.type === "NewExpression") {
-      const c = (node.callee as Node)?.name as string | undefined;
+      const c = globalName(node.callee as Node);
       const kind = c === "XMLHttpRequest" ? "xhr" : c === "EventSource" ? "sse" : c === "WebSocket" ? "ws" : null;
       if (kind) out.push({ file, fn, kind, to: kind === "xhr" ? "(dynamic)" : target(args?.[0]), line });
     }
@@ -105,16 +115,52 @@ export function workerRoutes(): string[] {
 
 export const routeKnown = (to: string, routes: readonly string[]) => routes.some((r) => to === r || (r.endsWith("/") && to.startsWith(r)));
 
-/** CSP（public/_headers）の、自分以外を許している指定。空ならよい。 */
-export function cspOutside(headers: string): string[] {
-  const line = headers.split("\n").find((l) => /Content-Security-Policy(-Report-Only)?:/.test(l));
-  if (!line) return ["CSP が無い"];
-  const csp = line.slice(line.indexOf(":") + 1);
+/**
+ * CSP のディレクティブごとの許可値（外部レビュー #700 の審査、12/2：通信先と絵・スクリプトで許す物を分ける）。
+ * どれも必ず書く（無ければ default-src に頼ることになり、意図が変わっても気づけない）。ここに無い値を足すと落ちる。
+ */
+export const CSP_POLICY: Record<string, readonly string[]> = {
+  "default-src": ["'self'"],
+  "connect-src": ["'self'"],
+  "script-src": ["'self'"],
+  "style-src": ["'self'", "'unsafe-inline'"],
+  "img-src": ["'self'", "data:", "blob:"],
+  "media-src": ["'self'", "blob:"],
+  "worker-src": ["'self'", "blob:"],
+  "font-src": ["'self'", "data:"],
+  "object-src": ["'none'"],
+  "base-uri": ["'self'"],
+  "form-action": ["'self'"],
+  "frame-ancestors": ["'none'"],
+};
+
+/** _headers の CSP の行（報告だけのモードと止めるモード）。 */
+export const cspLines = (headers: string) =>
+  headers
+    .split("\n")
+    .map((l) => /^\s*(Content-Security-Policy(?:-Report-Only)?):\s*(.*)$/.exec(l))
+    .filter((m): m is RegExpExecArray => !!m)
+    .map((m) => ({ mode: m[1], csp: m[2] }));
+
+/** CSP の、決まりと違う所。どの行も（両方のモードを）見る。空ならよい。 */
+export function cspViolations(headers: string): string[] {
+  const lines = cspLines(headers);
+  if (!lines.length) return ["CSP が無い"];
   const bad: string[] = [];
-  for (const part of csp.split(";").map((s) => s.trim()).filter(Boolean)) {
-    const [name, ...vals] = part.split(/\s+/);
-    if (!["default-src", "connect-src", "img-src", "script-src", "worker-src", "media-src", "font-src"].includes(name)) continue;
-    for (const v of vals) if (!["'self'", "'none'", "data:", "blob:", "'unsafe-inline'"].includes(v)) bad.push(`${name} ${v}`);
+  for (const { mode, csp } of lines) {
+    const dirs = new Map<string, string[]>();
+    for (const part of csp.split(";").map((x) => x.trim()).filter(Boolean)) {
+      const [name, ...vals] = part.split(/\s+/);
+      dirs.set(name, vals);
+    }
+    for (const [name, allowed] of Object.entries(CSP_POLICY)) {
+      const vals = dirs.get(name);
+      if (!vals) {
+        bad.push(`${mode}：${name} が無い`);
+        continue;
+      }
+      for (const v of vals) if (!allowed.includes(v)) bad.push(`${mode}：${name} ${v}`);
+    }
   }
   return bad;
 }

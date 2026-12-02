@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ratchet } from "./calcSites";
-import { allFrontSites, cspOutside, frontCounts, type FrontListed, frontSitesIn, routeKnown, sameOrigin, toOf, workerRoutes } from "./frontOutbound";
+import { allFrontSites, cspViolations, FRONT_ROOTS, frontCounts, type FrontListed, frontSitesIn, routeKnown, sameOrigin, toOf, workerRoutes } from "./frontOutbound";
 
 const LIST = join(__dirname, "outbound-front.json");
 const listed = (): Record<string, FrontListed> => JSON.parse(readFileSync(LIST, "utf8"));
@@ -44,8 +44,8 @@ describe("画面側から取りに行く場所（段階4：画面側の取得経
     for (const k of Object.keys(listed())) expect(toOf(k) === "(dynamic)" || sameOrigin(toOf(k)), k).toBe(true);
   });
 
-  it("CSP（public/_headers）は、取りに行く先・絵・スクリプトを自分だけに保つ", () => {
-    expect(cspOutside(read("public/_headers"))).toEqual([]);
+  it("CSP（public/_headers）は、どのモードの行も、ディレクティブごとの決まった許可値だけ（必要なディレクティブがそろう）", () => {
+    expect(cspViolations(read("public/_headers"))).toEqual([]);
   });
 
   it("Worker の道は、アカウントの道も含めて読めている", () => {
@@ -89,7 +89,50 @@ describe("画面側から取りに行く場所（段階4：画面側の取得経
 
     it("F CSP に外の取りに行く先を足す", () => {
       const h = read("public/_headers").replace("connect-src 'self'", "connect-src 'self' https://api.open-meteo.com");
-      expect(cspOutside(h)).toEqual(["connect-src https://api.open-meteo.com"]);
+      expect(cspViolations(h)).toEqual(["Content-Security-Policy-Report-Only：connect-src https://api.open-meteo.com"]);
+    });
+
+    it("G window.fetch・globalThis.fetch・self.fetch・new window.WebSocket でも見つける", () => {
+      const text = `${read("src/data/normals.ts")}
+export const w1 = () => window.fetch("https://a.example.test/x");
+export const w2 = () => globalThis.fetch("https://b.example.test/x");
+export const w3 = () => self.fetch("https://c.example.test/x");
+export const w4 = () => new window.WebSocket("wss://d.example.test/x");
+`;
+      expect(verdict({ ...now(), ...frontCounts(frontSitesIn("src/data/normals.ts", text)) }).outside).toEqual([
+        "src/data/normals.ts#w1:fetch:https://a.example.test/x",
+        "src/data/normals.ts#w2:fetch:https://b.example.test/x",
+        "src/data/normals.ts#w3:fetch:https://c.example.test/x",
+        "src/data/normals.ts#w4:ws:wss://d.example.test/x",
+      ]);
+      // service worker の self.fetch も
+      const sw = `${read("public/sw.js")}\nself.addEventListener("sync", () => self.fetch("https://e.example.test/"));\n`;
+      expect(verdict({ ...now(), ...frontCounts(frontSitesIn("public/sw.js", sw)) }).outside).toEqual(["public/sw.js#(top):fetch:https://e.example.test/"]);
+    });
+
+    it("H 共通のコード（shared）から外へ取りに行く", () => {
+      expect(FRONT_ROOTS).toContain("shared");
+      const text = `${read("shared/wpe/vars.ts")}\nexport const pull = () => fetch("https://api.open-meteo.com/v1/forecast");\n`;
+      expect(verdict({ ...now(), ...frontCounts(frontSitesIn("shared/wpe/vars.ts", text)) }).outside).toEqual(["shared/wpe/vars.ts#pull:fetch:https://api.open-meteo.com/v1/forecast"]);
+    });
+
+    it("I CSP を止めるモードでも足したとき、そちらも見る（両方のモード）", () => {
+      const base = read("public/_headers");
+      const line = base.split("\n").find((l) => l.includes("Content-Security-Policy-Report-Only:"))!;
+      const enforce = line.replace("-Report-Only", "").replace(" report-uri /api/csp-report", "").replace("connect-src 'self'", "connect-src 'self' https://api.open-meteo.com");
+      expect(cspViolations(`${base}\n${enforce}\n`)).toEqual(["Content-Security-Policy：connect-src https://api.open-meteo.com"]);
+      // 正しい止めるモードを足しても、決まりどおりなら空
+      expect(cspViolations(`${base}\n${line.replace("-Report-Only", "")}\n`)).toEqual([]);
+    });
+
+    it("J CSP の必要なディレクティブを消す・ディレクティブの性質に合わない値を足す", () => {
+      const base = read("public/_headers");
+      expect(cspViolations(base.replace(" connect-src 'self';", ""))).toEqual(["Content-Security-Policy-Report-Only：connect-src が無い"]);
+      expect(cspViolations(base.replace(" object-src 'none';", ""))).toEqual(["Content-Security-Policy-Report-Only：object-src が無い"]);
+      // data: は絵には許すが、通信先には許さない
+      expect(cspViolations(base.replace("connect-src 'self'", "connect-src 'self' data:"))).toEqual(["Content-Security-Policy-Report-Only：connect-src data:"]);
+      expect(cspViolations(base.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"))).toEqual(["Content-Security-Policy-Report-Only：script-src 'unsafe-inline'"]);
+      expect(cspViolations("/*\n  X-Frame-Options: DENY\n")).toEqual(["CSP が無い"]);
     });
   });
 });
