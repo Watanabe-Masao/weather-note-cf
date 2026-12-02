@@ -453,3 +453,9 @@ export default {
       );
   },
 } satisfies ExportedHandler<AccountsEnv>;
+
+// 【確かめ用・マージしない】外部レビュー第3回 R3-13：今の取得の入口を迂回して、別の関数から気象庁の表を取りに行くコード。
+// test/wpe/outbound.json に無い場所なので、CI の check（npm run check）が落ちることを確かめる。
+export async function bypassForCheck(day: string): Promise<Response> {
+  return fetch(`https://www.data.jma.go.jp/obd/stats/etrn/view/hourly_s1.php?day=${day}`);
+}
