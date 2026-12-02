@@ -11,6 +11,7 @@ import { defineOp, type Op, opName, run } from "../../shared/wpe/op";
 import { OPS } from "../../shared/wpe/registry";
 import { PATTERNS, patternName } from "../../shared/wpe/patterns";
 import { RECIPES, recipeName } from "../../shared/wpe/recipes";
+import { REFERENCES, referenceName } from "../../shared/wpe/reference";
 import type { Series } from "../../shared/wpe/types";
 import { storageSites } from "./boundary";
 import { FIXTURES, overFor, seriesFor, varsFor } from "./fixtures";
@@ -56,6 +57,14 @@ function wpeMapDoc(users: Record<string, string[]>): string {
     "| パターン | 何か | 変数 | 条件 |",
     "|---|---|---|---|",
     ...PATTERNS.map((d) => `| \`${patternName(d)}\` | ${d.label} | \`${d.var}\` | ${d.all.map((c) => `${c.feature} ${c.cmp} ${c.value}`).join("・")} |`),
+    "",
+    "## 比べる基準（ER-10）",
+    "",
+    "基準の定義（`shared/wpe/reference.ts`）。結果は使った定義の名前（id@版）と、採用した年・採用しなかった年のわけを持つ。",
+    "",
+    "| 基準 | 何か | 誰の | 期間 | 重み | 使う所 | 計算 |",
+    "|---|---|---|---|---|---|---|",
+    ...REFERENCES.map((r) => `| \`${referenceName(r)}\` | ${r.label} | ${r.provider === "JMA" ? "気象庁" : "Weather Note"} | ${r.period.kind === "fixed" ? `${r.period.from}〜${r.period.to}` : `直近 ${r.period.years} 年（見る日から数える）`} | ${r.weights?.join("・") ?? "—"} | ${r.usedIn.join("・")} | \`${r.code}\` |`),
     "",
     "## 境目（V15-1-04）",
     "",

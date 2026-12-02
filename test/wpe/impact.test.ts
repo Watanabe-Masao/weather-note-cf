@@ -52,8 +52,14 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
 
   it("関係の無いファイルは、どれにも当たらない", () => {
     const im = impactOf(["docs/runbook.md", "src/ui/NoValue.tsx"], {});
-    expect(im).toEqual({ vars: [], ops: [], recipes: [], patterns: [], users: [] });
+    expect(im).toEqual({ vars: [], ops: [], recipes: [], patterns: [], refs: [], users: [] });
     expect(impactText(["docs/runbook.md"], im)).toContain("当たるものはありません");
+  });
+
+  it("比べる基準：定義のファイルか、その計算のコードを変えた（ER-10）", () => {
+    expect(names(impactOf(["shared/recent.ts"], {}).refs)).toEqual(["ref.recent5@1"]);
+    expect(names(impactOf(["shared/wpe/reference.ts"], {}).refs)).toEqual(["ref.recent5@1", "ref.normals@1"]);
+    expect(names(impactOf(["shared/normals.ts"], {}).refs)).toEqual(["ref.normals@1"]);
   });
 
   it("使っている所は、影響を受けた演算の分だけ", () => {
