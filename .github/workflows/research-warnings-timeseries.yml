@@ -17,11 +17,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get install -y -q poppler-utils
-      - run: python3 research/warnings-timeseries/t01.py research/warnings-timeseries/out
+      - run: python3 research/warnings-timeseries/t02.py research/warnings-timeseries/out2
       - if: always()
-        run: cat research/warnings-timeseries/out/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        run: cat research/warnings-timeseries/out2/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: warnings-timeseries-${{ github.run_id }}
-          path: research/warnings-timeseries/out
+          path: research/warnings-timeseries/out2
