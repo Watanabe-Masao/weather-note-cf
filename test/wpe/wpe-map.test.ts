@@ -64,7 +64,7 @@ function wpeMapDoc(users: Record<string, string[]>): string {
     "",
     "| 基準 | 何か | 誰の | 期間 | 重み | 使う所 | 計算 |",
     "|---|---|---|---|---|---|---|",
-    ...REFERENCES.map((r) => `| \`${referenceName(r)}\` | ${r.label} | ${r.provider === "JMA" ? "気象庁" : "Weather Note"} | ${r.period.kind === "fixed" ? `${r.period.from}〜${r.period.to}` : `直近 ${r.period.years} 年（見る日から数える）`} | ${r.weights?.join("・") ?? "—"} | ${r.usedIn.join("・")} | \`${r.code}\` |`),
+    ...REFERENCES.map((r) => `| \`${referenceName(r)}\` | ${r.label} | ${r.provider === "JMA" ? "気象庁" : "Weather Note"} | ${r.period.kind === "fixed" ? `${r.period.from}〜${r.period.to}` : r.period.kind === "rolling" ? `直近 ${r.period.years} 年（見る日から数える）` : `その日の前の ${r.period.windows.join("・")} 日`} | ${r.weights?.join("・") ?? "—"} | ${r.usedIn.join("・")} | \`${r.code}\` |`),
     "",
     "## 時間の区切り（Phase 2・V15-2-02）",
     "",

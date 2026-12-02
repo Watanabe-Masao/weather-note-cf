@@ -6,11 +6,13 @@ import { addDays } from "../shared/dates";
 import { fromClaim, intervalShape } from "../shared/wpe/censored";
 import { run } from "../shared/wpe/op";
 import { hourMean, hourMedian } from "../shared/wpe/ops/hour";
+import { REF_SAME_HOUR, SAME_HOUR_WINDOWS } from "../shared/wpe/reference";
 import { censorOf, varOf } from "../shared/wpe/vars";
 import type { DetailMetricId, HourPoint } from "./dayDetail";
 
-/** How far back: a week, two weeks, a month. Tapping the legend steps through them. */
-export const AVERAGE_WINDOWS = [7, 14, 30] as const;
+/** How far back: a week, two weeks, a month. Tapping the legend steps through them. The definition is the WPE
+ *  reference ref.sameHourBefore (shared/wpe/reference.ts, V15-2-03): windows, the per-hour minimum, mean or median. */
+export const AVERAGE_WINDOWS = SAME_HOUR_WINDOWS;
 export type AverageWindow = (typeof AVERAGE_WINDOWS)[number];
 export const WINDOW_LABEL: Record<AverageWindow, string> = { 7: "1週", 14: "2週", 30: "1か月" };
 
@@ -25,6 +27,9 @@ export function daysBefore(day: string, count: number, today: string, first = "1
   }
   return out;
 }
+
+/** Mean or median for a metric, as the reference defines it (視程 is the median: its values stop at 20 km). */
+export const byHourFor = (metric: DetailMetricId) => ((REF_SAME_HOUR.items[metric] ?? REF_SAME_HOUR.items["*"]).agg === "median" ? medianByHour : meanByHour);
 
 /**
  * The hour-by-hour mean of the days given. An hour is left empty unless at least half the days
