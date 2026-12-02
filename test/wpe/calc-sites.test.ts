@@ -51,6 +51,16 @@ describe("ラチェット（ER-01）", () => {
     expect(guessClass(sitesIn("src/ui/C.tsx", "function rainTotal(xs) { return xs.reduce((t, v) => t + v, 0); }")[0])).toBe("weather");
   });
 
+  it("外部レビュー第2回 R2-04 の例：同じ関数に独自の最大を足すと止まる（名前を変えても・同じ名前でも）", () => {
+    const before = "function summarize(values: number[]) {\n  const max = Math.max(...values);\n  return max;\n}";
+    const after = "function summarize(values: number[], otherValues: number[]) {\n  const max = Math.max(...values);\n  // 新しく追加された独自演算\n  const anotherMax = Math.max(...otherValues);\n  return max + anotherMax;\n}";
+    const listed = Object.fromEntries(Object.entries(keyCounts(sitesIn("src/ui/S.ts", before))).map(([k, n]) => [k, { n }]));
+    expect(ratchet(listed, keyCounts(sitesIn("src/ui/S.ts", after)))).toEqual({ added: [], grown: ["src/ui/S.ts#summarize:Math.max"], gone: [] });
+    // コメントや行を足しても、識別子は変わらない（行番号に頼らない）
+    const moved = `// 説明\n\n${before}`;
+    expect(ratchet(listed, keyCounts(sitesIn("src/ui/S.ts", moved)))).toEqual({ added: [], grown: [], gone: [] });
+  });
+
   const now = keyCounts(allSites());
   const read = (): Record<string, Listed> => (existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {});
   if (process.env.WPE_WRITE)

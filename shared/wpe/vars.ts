@@ -31,6 +31,8 @@ export interface Variable {
   grain: Grain;
   /** 物理的に取り得る範囲（打ち切りの区間を切る、R2-03）。書かない端は無い。 */
   range?: { min?: number; max?: number };
+  /** 許容範囲（高知の観測としてあり得る幅）。取得の契約の試験が、行に直した値をこれで確かめる（単位の取り違えを止める、R2 承認の注意①）。 */
+  plausible: { min: number; max: number };
 }
 
 /**
@@ -65,29 +67,33 @@ export interface SourceContract {
   provider: string;
   grain: Grain;
   items: readonly SourceItem[];
+  /** 取得のコードが読むが、WPE の変数にしていない欄（天気・露点・突風 …）。読む欄が増えたのに契約に無ければ試験が落とす。 */
+  others: readonly string[];
   /** 提供元が付ける品質の印のうち、この取得で出てくるもの。 */
   quality: readonly Quality[];
   /** 取得の仕様の版。取得の項目・単位・区切り・打ち切り・品質の扱いを変えたら上げる。 */
   spec: number;
+  /** 取りに行く URL に必ず入る指定（単位など。値の範囲だけでは見逃す取り違えを止める：Open-Meteo の風速を m/s で）。 */
+  request?: readonly string[];
   code: SourceCode;
 }
 
 export const VARS: readonly Variable[] = [
-  { id: "day.max", label: "日最高気温", unit: "℃", nature: "continuous", time: "max", grain: "1d" },
-  { id: "day.min", label: "日最低気温", unit: "℃", nature: "continuous", time: "min", grain: "1d" },
-  { id: "day.temp", label: "日平均気温", unit: "℃", nature: "continuous", time: "mean", grain: "1d" },
-  { id: "hour.temp", label: "気温（毎時）", unit: "℃", nature: "continuous", time: "instant", grain: "1h" },
-  { id: "hour.rain", label: "降水量（前1時間）", unit: "mm", nature: "continuous", time: "sum", grain: "1h", range: { min: 0 } },
-  { id: "hour.snow", label: "降雪（前1時間）", unit: "cm", nature: "continuous", time: "sum", grain: "1h", range: { min: 0 } },
-  { id: "hour.probability", label: "降水確率", unit: "%", nature: "continuous", time: "instant", grain: "1h", range: { min: 0, max: 100 } },
-  { id: "hour.humidity", label: "湿度（毎時）", unit: "%", nature: "continuous", time: "instant", grain: "1h", range: { min: 0, max: 100 } },
-  { id: "hour.visibility", label: "視程（毎時）", unit: "km", nature: "continuous", time: "instant", grain: "1h", range: { min: 0 } },
-  { id: "hour.wind", label: "風速（前10分平均、毎時）", unit: "m/s", nature: "continuous", time: "mean", grain: "1h", range: { min: 0 } },
-  { id: "hour.radiation", label: "全天日射量（前1時間）", unit: "MJ/㎡", nature: "continuous", time: "sum", grain: "1h", range: { min: 0 } },
-  { id: "hour.sun", label: "日照時間（前1時間）", unit: "h", nature: "continuous", time: "sum", grain: "1h", range: { min: 0, max: 1 } },
-  { id: "hour.pressure", label: "気圧（毎時）", unit: "hPa", nature: "continuous", time: "instant", grain: "1h" },
-  { id: "hour.feel", label: "肌感（推定、毎時）", unit: "肌感", nature: "continuous", time: "instant", grain: "1h" },
-  { id: "hour.direction", label: "風向（毎時）", unit: "°", nature: "circular", time: "instant", grain: "1h", range: { min: 0, max: 360 } },
+  { id: "day.max", label: "日最高気温", unit: "℃", nature: "continuous", time: "max", grain: "1d", plausible: { min: -20, max: 45 } },
+  { id: "day.min", label: "日最低気温", unit: "℃", nature: "continuous", time: "min", grain: "1d", plausible: { min: -20, max: 45 } },
+  { id: "day.temp", label: "日平均気温", unit: "℃", nature: "continuous", time: "mean", grain: "1d", plausible: { min: -20, max: 45 } },
+  { id: "hour.temp", label: "気温（毎時）", unit: "℃", nature: "continuous", time: "instant", grain: "1h", plausible: { min: -20, max: 45 } },
+  { id: "hour.rain", label: "降水量（前1時間）", unit: "mm", nature: "continuous", time: "sum", grain: "1h", range: { min: 0 }, plausible: { min: 0, max: 200 } },
+  { id: "hour.snow", label: "降雪（前1時間）", unit: "cm", nature: "continuous", time: "sum", grain: "1h", range: { min: 0 }, plausible: { min: 0, max: 100 } },
+  { id: "hour.probability", label: "降水確率", unit: "%", nature: "continuous", time: "instant", grain: "1h", range: { min: 0, max: 100 }, plausible: { min: 0, max: 100 } },
+  { id: "hour.humidity", label: "湿度（毎時）", unit: "%", nature: "continuous", time: "instant", grain: "1h", range: { min: 0, max: 100 }, plausible: { min: 0, max: 100 } },
+  { id: "hour.visibility", label: "視程（毎時）", unit: "km", nature: "continuous", time: "instant", grain: "1h", range: { min: 0 }, plausible: { min: 0, max: 100 } },
+  { id: "hour.wind", label: "風速（前10分平均、毎時）", unit: "m/s", nature: "continuous", time: "mean", grain: "1h", range: { min: 0 }, plausible: { min: 0, max: 80 } },
+  { id: "hour.radiation", label: "全天日射量（前1時間）", unit: "MJ/㎡", nature: "continuous", time: "sum", grain: "1h", range: { min: 0 }, plausible: { min: 0, max: 5 } },
+  { id: "hour.sun", label: "日照時間（前1時間）", unit: "h", nature: "continuous", time: "sum", grain: "1h", range: { min: 0, max: 1 }, plausible: { min: 0, max: 1 } },
+  { id: "hour.pressure", label: "気圧（毎時）", unit: "hPa", nature: "continuous", time: "instant", grain: "1h", plausible: { min: 870, max: 1090 } },
+  { id: "hour.feel", label: "肌感（推定、毎時）", unit: "肌感", nature: "continuous", time: "instant", grain: "1h", plausible: { min: -10, max: 10 } },
+  { id: "hour.direction", label: "風向（毎時）", unit: "°", nature: "circular", time: "instant", grain: "1h", range: { min: 0, max: 360 }, plausible: { min: 0, max: 360 } },
 ];
 
 export const varOf = (id: string): Variable | undefined => VARS.find((v) => v.id === id);
@@ -102,11 +108,13 @@ export const SOURCES: readonly SourceContract[] = [
     label: "気象庁 過去の気象データ（日別値）",
     provider: "JMA",
     grain: "1d",
+    // 欄は行の名前（表の見出しは worker/src/jma-tables.ts の parseTable が見出しの文字で探す）。
     items: [
-      { var: "day.max", field: "最高気温" },
-      { var: "day.min", field: "最低気温" },
-      { var: "day.temp", field: "平均気温" },
+      { var: "day.max", field: "max" },
+      { var: "day.min", field: "min" },
+      { var: "day.temp", field: "temp" },
     ],
+    others: ["rain", "humidity", "humidityMin", "wind", "windMax", "gust", "sun", "pressure", "rainHour", "snow", "snowDepth", "dayWeather", "nightWeather"],
     quality: ["normal", "partial", "insufficient", "none"],
     spec: 1,
     code: { entry: ["worker/src/jma-tables.ts"], normalize: ["worker/src/jma-tables.ts"], select: SELECT },
@@ -117,9 +125,10 @@ export const SOURCES: readonly SourceContract[] = [
     provider: "JMA",
     grain: "1h",
     items: HOURLY_ITEMS(
-      { "hour.temp": "気温", "hour.rain": "降水量", "hour.snow": "降雪", "hour.humidity": "湿度", "hour.wind": "風速", "hour.radiation": "全天日射量", "hour.sun": "日照時間", "hour.pressure": "海面気圧", "hour.direction": "風向" },
-      [{ var: "hour.visibility", field: "視程", censored: { bound: "atLeast", at: 20 } }],
+      { "hour.temp": "temp", "hour.rain": "rain", "hour.snow": "snow", "hour.humidity": "humidity", "hour.wind": "wind", "hour.radiation": "radiation", "hour.sun": "sun", "hour.pressure": "pressure", "hour.direction": "direction" },
+      [{ var: "hour.visibility", field: "visibility", censored: { bound: "atLeast", at: 20 } }],
     ),
+    others: ["dew", "snowDepth", "weather"],
     quality: ["normal", "partial", "insufficient", "none"],
     spec: 1,
     code: { entry: ["worker/src/jma-tables.ts"], normalize: ["worker/src/jma-tables.ts"], select: SELECT },
@@ -133,6 +142,25 @@ export const SOURCES: readonly SourceContract[] = [
       { "hour.temp": "temp", "hour.rain": "precipitation1h", "hour.humidity": "humidity", "hour.wind": "wind", "hour.sun": "sun1h", "hour.pressure": "normalPressure", "hour.direction": "windDirection" },
       [{ var: "hour.visibility", field: "visibility", censored: { bound: "atLeast", at: 20 } }],
     ),
+    // 天気の番号（日の最高・最低・24時間の降水は、日別の速報 jma.amedas.daily）。
+    others: ["weather"],
+    quality: ["normal", "partial"],
+    spec: 1,
+    code: { entry: ["worker/src/amedas.ts"], normalize: ["worker/src/amedas.ts"], select: SELECT },
+  },
+  {
+    // 直近2日の日別の速報（気象庁の日別の表が出るまで）：アメダスの10分値から、日の最高・最低（その日の終わりの記録）と平均を作る。
+    // 気温の立ち位置の順位にも入るので、日の変数の取得元として登録する（12/2 渡辺さん）。
+    id: "jma.amedas.daily",
+    label: "気象庁 アメダス（直近2日の日別の速報）",
+    provider: "JMA-recent",
+    grain: "1d",
+    items: [
+      { var: "day.max", field: "maxTemp" },
+      { var: "day.min", field: "minTemp" },
+      { var: "day.temp", field: "temp" },
+    ],
+    others: ["precipitation24h"],
     quality: ["normal", "partial"],
     spec: 1,
     code: { entry: ["worker/src/amedas.ts"], normalize: ["worker/src/amedas.ts"], select: SELECT },
@@ -149,13 +177,16 @@ export const SOURCES: readonly SourceContract[] = [
       "hour.probability": "precipitation_probability",
       "hour.humidity": "relative_humidity_2m",
       "hour.wind": "wind_speed_10m",
-      "hour.radiation": "shortwave_radiation",
       "hour.sun": "sunshine_duration",
       "hour.pressure": "pressure_msl",
       "hour.direction": "wind_direction_10m",
     }, [{ var: "hour.visibility", field: "visibility", censored: { bound: "atLeast", at: 20 } }]), // 観測にそろえて 20 で止める（open-meteo.ts）
+    // 日射（W/m²）は行の solar に入り、時別の hour.radiation（MJ/㎡、気象台の表だけ）にはならない（体感の推定が借りる）。
+    others: ["shortwave_radiation", "wind_gusts_10m", "cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high"],
     quality: ["normal"],
     spec: 1,
+    // 風速は m/s で受け取る（既定は km/h）。値の範囲では km/h の取り違えを見逃すので、URL の指定で確かめる。
+    request: ["wind_speed_unit=ms", "timezone=Asia%2FTokyo"],
     code: { entry: ["worker/src/open-meteo.ts"], normalize: ["worker/src/open-meteo.ts", "src/dayDetail.ts"], select: SELECT },
   },
   {
@@ -164,6 +195,7 @@ export const SOURCES: readonly SourceContract[] = [
     provider: "estimate",
     grain: "1h",
     items: [{ var: "hour.feel", field: "feel" }],
+    others: [],
     quality: ["normal"],
     spec: 1,
     code: { entry: [], normalize: ["src/core", "src/dayDetail.ts"], select: SELECT },

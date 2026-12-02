@@ -1,0 +1,276 @@
+{
+  "worker/src/airForecast.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "空気質の予測（CAMS、Open-Meteo の空気質 API）：空気の画面。WPE の変数にはまだしていない"
+  },
+  "worker/src/airForecast.ts#airForecastUrl:host:air-quality-api.open-meteo.com": {
+    "n": 1,
+    "use": "outside",
+    "why": "空気質の予測（CAMS、Open-Meteo の空気質 API）：空気の画面。WPE の変数にはまだしていない"
+  },
+  "worker/src/airQuality.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "空気質（CAMS の終わった日）：空気の画面。WPE の変数にはまだしていない"
+  },
+  "worker/src/airQuality.ts#airUrl:host:air-quality-api.open-meteo.com": {
+    "n": 1,
+    "use": "outside",
+    "why": "空気質（CAMS の終わった日）：空気の画面。WPE の変数にはまだしていない"
+  },
+  "worker/src/amedas.ts#amedasStation:fetch": {
+    "n": 1,
+    "use": "jma.amedas",
+    "why": "アメダスの最新の観測・直近2日の速報"
+  },
+  "worker/src/amedas.ts#amedasStation:host:www.jma.go.jp": {
+    "n": 1,
+    "use": "jma.amedas",
+    "why": "アメダスの最新の観測・直近2日の速報"
+  },
+  "worker/src/amedas.ts#observations.answer:host:www.jma.go.jp": {
+    "n": 1,
+    "use": [
+      "jma.amedas",
+      "jma.amedas.daily"
+    ],
+    "why": "アメダスの最新の観測・直近2日の速報（時別の行と、日別の速報の両方を作る）"
+  },
+  "worker/src/amedas.ts#observations:fetch": {
+    "n": 3,
+    "use": [
+      "jma.amedas",
+      "jma.amedas.daily"
+    ],
+    "why": "アメダスの最新の観測・直近2日の速報（時別の行と、日別の速報の両方を作る）"
+  },
+  "worker/src/amedas.ts#observations:host:www.jma.go.jp": {
+    "n": 4,
+    "use": [
+      "jma.amedas",
+      "jma.amedas.daily"
+    ],
+    "why": "アメダスの最新の観測・直近2日の速報（時別の行と、日別の速報の両方を作る）"
+  },
+  "worker/src/amedasArchive.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "アメダスの10分値の原本を R2 に控える（取得の原本の保存。値は jma.amedas と同じ提供元）"
+  },
+  "worker/src/amedasArchive.ts#amedasUrl:host:www.jma.go.jp": {
+    "n": 1,
+    "use": "outside",
+    "why": "アメダスの10分値の原本を R2 に控える（取得の原本の保存。値は jma.amedas と同じ提供元）"
+  },
+  "worker/src/forecastArchive.ts#(top):host:www.data.jma.go.jp": {
+    "n": 2,
+    "use": "outside",
+    "why": "予報の電文の原本（気象庁 XML）：予報の履歴。WPE の変数にはまだしていない"
+  },
+  "worker/src/forecastArchive.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "予報の電文の原本（気象庁 XML）：予報の履歴。WPE の変数にはまだしていない"
+  },
+  "worker/src/forecastImport.ts#checkFetch:fetch": {
+    "n": 1,
+    "use": "outside",
+    "why": "過去の予報の取り込み（外の公開リポジトリ）：予報の履歴"
+  },
+  "worker/src/forecastImport.ts#defaultFetch:fetch": {
+    "n": 1,
+    "use": "outside",
+    "why": "過去の予報の取り込み（外の公開リポジトリ）：予報の履歴"
+  },
+  "worker/src/forecastImport.ts#headCommit:host:github.com": {
+    "n": 1,
+    "use": "outside",
+    "why": "過去の予報の取り込み（外の公開リポジトリ）：予報の履歴"
+  },
+  "worker/src/forecastImport.ts#zipUrl:host:raw.githubusercontent.com": {
+    "n": 1,
+    "use": "outside",
+    "why": "過去の予報の取り込み（外の公開リポジトリ）：予報の履歴"
+  },
+  "worker/src/index.ts#handle:fetch": {
+    "n": 1,
+    "use": "outside",
+    "why": "天気図の一覧（画像の名前）：天気図の画面"
+  },
+  "worker/src/index.ts#handle:host:www.jma.go.jp": {
+    "n": 1,
+    "use": "outside",
+    "why": "天気図の一覧（画像の名前）：天気図の画面"
+  },
+  "worker/src/jma-tables.ts#fetchDailyMonth:fetch": {
+    "n": 1,
+    "use": "jma.daily",
+    "why": "気象庁 過去の気象データの日別値"
+  },
+  "worker/src/jma-tables.ts#fetchHourlyDay:fetch": {
+    "n": 1,
+    "use": "jma.hourly",
+    "why": "気象庁 過去の気象データの時別値（表の URL は日別と共通）"
+  },
+  "worker/src/jma-tables.ts#tableUrl:host:www.data.jma.go.jp": {
+    "n": 1,
+    "use": "jma.hourly",
+    "why": "気象庁 過去の気象データの時別値（表の URL は日別と共通）"
+  },
+  "worker/src/longRangeArchive.ts#(top):host:www.data.jma.go.jp": {
+    "n": 2,
+    "use": "outside",
+    "why": "長い先の予報の電文（1か月予報など）"
+  },
+  "worker/src/longRangeArchive.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "長い先の予報の電文（1か月予報など）"
+  },
+  "worker/src/normals.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "平年値の表（気象庁）：平年は統計の面だけで使う（DS-11）。Reference にするとき（ER-10）に取得の仕様へ"
+  },
+  "worker/src/offsite.ts#api:host:api.github.com": {
+    "n": 1,
+    "use": "outside",
+    "why": "原本の控えを GitHub に置く（外への書き出し、取得ではない）"
+  },
+  "worker/src/offsite.ts#constructor:retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "原本の控えを GitHub に置く（外への書き出し、取得ではない）"
+  },
+  "worker/src/offsite.ts#upload.put:host:uploads.github.com": {
+    "n": 1,
+    "use": "outside",
+    "why": "原本の控えを GitHub に置く（外への書き出し、取得ではない）"
+  },
+  "worker/src/open-meteo.ts#ensembleUrl:host:ensemble-api.open-meteo.com": {
+    "n": 1,
+    "use": "outside",
+    "why": "Open-Meteo のアンサンブル（予報の幅・確からしさ）：WPE の変数にはまだしていない"
+  },
+  "worker/src/open-meteo.ts#fetchConfidence:fetch": {
+    "n": 1,
+    "use": "outside",
+    "why": "Open-Meteo のアンサンブル（予報の幅・確からしさ）：WPE の変数にはまだしていない"
+  },
+  "worker/src/open-meteo.ts#fetchSunTimes:fetch": {
+    "n": 1,
+    "use": "outside",
+    "why": "日の出・日の入りの時刻（天文の値、気象の変数ではない）"
+  },
+  "worker/src/open-meteo.ts#fetchSunTimes:host:api.open-meteo.com": {
+    "n": 1,
+    "use": "outside",
+    "why": "日の出・日の入りの時刻（天文の値、気象の変数ではない）"
+  },
+  "worker/src/open-meteo.ts#fetchSunTimes:host:archive-api.open-meteo.com": {
+    "n": 1,
+    "use": "outside",
+    "why": "日の出・日の入りの時刻（天文の値、気象の変数ではない）"
+  },
+  "worker/src/open-meteo.ts#forecastUrl:host:api.open-meteo.com": {
+    "n": 1,
+    "use": "open-meteo",
+    "why": "Open-Meteo の予報（時別の値）"
+  },
+  "worker/src/open-meteo.ts#plainGet:fetch": {
+    "n": 1,
+    "use": "open-meteo",
+    "why": "Open-Meteo の予報（時別の値）"
+  },
+  "worker/src/r2Archive.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "天気図の画像の原本を R2 に控える"
+  },
+  "worker/src/r2Archive.ts#saveCharts:host:www.jma.go.jp": {
+    "n": 1,
+    "use": "outside",
+    "why": "天気図の画像の原本を R2 に控える"
+  },
+  "worker/src/radarArchive.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "雨雲レーダー・解析雨量の画像の原本"
+  },
+  "worker/src/rainNow.ts#defaultFetch:fetch": {
+    "n": 1,
+    "use": "outside",
+    "why": "いまの雨（レーダーの画像から）"
+  },
+  "worker/src/retry.ts#retryingFetch:fetch": {
+    "n": 1,
+    "use": "outside",
+    "why": "取り直しの仕組みそのもの（呼ぶ側の識別子で分ける）"
+  },
+  "worker/src/soramame.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "大気汚染の実測（環境省 そらまめくん）：空気の画面"
+  },
+  "worker/src/soramame.ts#soramameRecentUrl:host:soramame.env.go.jp": {
+    "n": 1,
+    "use": "outside",
+    "why": "大気汚染の実測（環境省 そらまめくん）：空気の画面"
+  },
+  "worker/src/soramame.ts#soramameUrl:host:soramame.env.go.jp": {
+    "n": 1,
+    "use": "outside",
+    "why": "大気汚染の実測（環境省 そらまめくん）：空気の画面"
+  },
+  "worker/src/typhoon.ts#(top):host:www.jma.go.jp": {
+    "n": 1,
+    "use": "outside",
+    "why": "台風の情報（気象庁）"
+  },
+  "worker/src/typhoon.ts#get:fetch": {
+    "n": 1,
+    "use": "outside",
+    "why": "台風の情報（気象庁）"
+  },
+  "worker/src/typhoonArchive.ts#(top):host:www.data.jma.go.jp": {
+    "n": 2,
+    "use": "outside",
+    "why": "台風の電文の原本"
+  },
+  "worker/src/typhoonArchive.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "台風の電文の原本"
+  },
+  "worker/src/usage.ts#(top):host:api.cloudflare.com": {
+    "n": 1,
+    "use": "outside",
+    "why": "Cloudflare の使用量（運用の見張り）"
+  },
+  "worker/src/usage.ts#monthUsage:fetch": {
+    "n": 1,
+    "use": "outside",
+    "why": "Cloudflare の使用量（運用の見張り）"
+  },
+  "worker/src/usage.ts#scheduledRuns:fetch": {
+    "n": 1,
+    "use": "outside",
+    "why": "Cloudflare の使用量（運用の見張り）"
+  },
+  "worker/src/warningArchive.ts#(top):host:www.data.jma.go.jp": {
+    "n": 2,
+    "use": "outside",
+    "why": "警報・注意報の電文の原本"
+  },
+  "worker/src/warningArchive.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "警報・注意報の電文の原本"
+  },
+  "worker/src/webpush.ts#sendPush:fetch": {
+    "n": 1,
+    "use": "outside",
+    "why": "通知の送信（外への送り出し、取得ではない）"
+  }
+}
