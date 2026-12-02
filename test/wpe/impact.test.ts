@@ -41,7 +41,7 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
   it("パターンの定義だけを変えた：演算は無く、パターンだけ", () => {
     const im = impactOf(["shared/wpe/patterns.ts"], {});
     expect(names(im.ops)).toEqual([]);
-    expect(names(im.patterns)).toEqual(expect.arrayContaining(["rain.burst@2", "humidity.highPersist@2"]));
+    expect(names(im.patterns)).toEqual(expect.arrayContaining(["rain.burst@3", "humidity.highPersist@2"]));
   });
 
   it("組み合わせのファイルだけを変えた", () => {

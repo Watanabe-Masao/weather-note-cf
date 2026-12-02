@@ -28,7 +28,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
+      # 構造の計測（構造と正本管理の見直し B・S1、12/2）：基準より悪くなった所を Summary に書く（いまは警告だけ）。
+      - run: STRUCTURE_OUT="$GITHUB_STEP_SUMMARY" npm run check
       # データの形の版の見張り（2026-11-25）：PR のとき、main の一覧と比べて、前の版の書き換え・版の上げ忘れを止める。
       - if: github.event_name == 'pull_request'
         run: git fetch --depth=1 origin "${{ github.base_ref }}" && node scripts/check-data-shape.mjs "origin/${{ github.base_ref }}"
@@ -126,13 +127,21 @@ jobs:
           python-version: "3.12"
       - run: npm ci
       - run: pip install playwright==1.63.0
-      # ブラウザの準備は、e2e と同じく apt の取得元が落ちることがあるので、一覧を取り直して2回までやり直す。
+      # ブラウザの準備。e2e と同じく apt の取得元が止まることがある（12/2 #712：1回目の apt が10分止まり、打ち切ったあとも
+      # apt-get が残って dpkg の錠を持ったままになり、2・3回目が「Could not get lock」で落ちた）。そこで：
+      #   取りに行く先を最初から archive の鏡に替え、apt の待ちを区切る（e2e の3段目と同じ）。
+      #   やり直す前に、残った apt-get・dpkg を止め、途中の設定を片付ける。
       - run: |
+          sudo sed -i 's|http://security.ubuntu.com|http://azure.archive.ubuntu.com|g; s|https://security.ubuntu.com|http://azure.archive.ubuntu.com|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null || true
+          echo 'Acquire::http::Timeout "20"; Acquire::https::Timeout "20"; Acquire::Retries "2";' | sudo tee /etc/apt/apt.conf.d/99-timeouts >/dev/null
           for i in 1 2 3; do
-            timeout 600 python -m playwright install --with-deps chromium webkit && exit 0
-            echo "ブラウザの準備に失敗（${i}回目）。apt の一覧を取り直して待つ"
-            sleep $((i * 30))
-            sudo apt-get update -o Acquire::Retries=3 || true
+            timeout -k 15 480 python -m playwright install --with-deps chromium webkit && exit 0
+            echo "ブラウザの準備に失敗（${i}回目）。残った apt を止め、一覧を取り直して待つ"
+            sudo pkill -9 -x apt-get || true
+            sudo pkill -9 -x dpkg || true
+            sleep $((i * 20))
+            sudo dpkg --configure -a || true
+            sudo timeout 120 apt-get update || true
           done
           exit 1
       - run: WPE_PARITY_OUT=parity-out npx vitest run test/wpe/parity-browser.test.ts

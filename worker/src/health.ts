@@ -10,6 +10,7 @@
 //   app_errors — failures of the account requests (the log keeps them only 3–7 days, the count here 30).
 
 import { clientErrorCounts, cspLast7Days } from "./clientErrors";
+import { warningOutlookHealth } from "./warningOutlook";
 import { weeklyAuditLastAt } from "./weeklyAudit";
 import { type ArchiveEnv, offsiteConfigured, pendingDays } from "./offsite";
 import { SHIROMATZ_SOURCE } from "../../shared/forecastShiromatz";
@@ -245,6 +246,8 @@ const TABLES: [string, string | null][] = [
   ["typhoon_fetch_log", "at"],
   ["warning_telegrams", "fetched_at"],
   ["warning_fetch_log", "at"],
+  ["warning_outlook_telegrams", "fetched_at"],
+  ["warning_outlook_fetch_log", "at"],
   ["archive_copies", "copied_at"],
   ["wxchart_saved", "fetched_at"],
   ["wxchart_fetch_log", "at"],
@@ -495,6 +498,8 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
         notCopiedToR2: warningNotCopied,
         lastOk: await lastOk("warning_fetch_log"),
         fetchFailuresLastDay: warningFailing?.n ?? 0,
+        // 警報の見通し（時系列・早期注意情報、warningOutlook.ts、12/2）：種類ごとの通数と大きさ（直近30日）。荒天の大きさ・臨時の数を見る
+        outlook: await warningOutlookHealth(db, now),
       },
       kochiLatest: Object.fromEntries(latest.map((l) => [l.kind, l.issued_at])),
       openAlerts: openAlerts.map((a) => ({ key: a.key, since: a.opened_at })),

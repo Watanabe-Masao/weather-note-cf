@@ -66,7 +66,7 @@ flowchart LR
 
 | パターン | 何か | 変数 | 条件 |
 |---|---|---|---|
-| `rain.burst@2` | 一時集中（短い時間にまとまって降る） | `hour.rain` | totalObserved >= 0.5・concentration >= 0.7 |
+| `rain.burst@3` | 一時集中（短い時間にまとまって降る） | `hour.rain` | totalObserved >= 0.5・hitH >= 4・concentration >= 0.7 |
 | `rain.steady@2` | 持続（長く続けて降る） | `hour.rain` | longest >= 6 |
 | `rain.intermittent@3` | 断続（降ったりやんだり） | `hour.rain` | events >= 2 |
 | `rain.intensifying@4` | 強まり（後半に多く、増えていく向き。強まりの定義は段階5で確かめる） | `hour.rain` | totalObserved >= 0.5・lateShare >= 0.4・slope > 0 |
