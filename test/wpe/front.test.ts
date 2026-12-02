@@ -4,7 +4,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ratchet } from "./calcSites";
-import { allFrontSites, cspViolations, FRONT_ROOTS, frontCounts, type FrontListed, frontSitesIn, routeKnown, sameOrigin, toOf, workerRoutes } from "./frontOutbound";
+import { allFrontSites, cspViolations, FRONT_ROOTS, frontCounts, type FrontListed, frontSitesIn, sameOrigin, toOf } from "./frontOutbound";
+import { type ApiRoute, apiRoutes, routeOf } from "./routes";
 
 const LIST = join(__dirname, "outbound-front.json");
 const listed = (): Record<string, FrontListed> => JSON.parse(readFileSync(LIST, "utf8"));
@@ -12,8 +13,9 @@ const read = (p: string) => readFileSync(p, "utf8");
 
 /** 今の場所と、一覧と、Worker の道で、見張りの結果を出す（空の並びならよい）。 */
 // 構文木を読むのは重い（src・shared・worker/src の全ファイル）。1回だけ読んで使い回す（main の CI で 5 秒を超えた：12/2）。
-let routesCache: string[] | undefined;
-const routesOnce = () => (routesCache ??= workerRoutes());
+// Worker の道は、振り分けの形から作った一覧（test/wpe/routes.ts、Phase 2・V15-2-01）を正本にする（第5回：文字があるだけでは道と言えない）。
+let routesCache: ApiRoute[] | undefined;
+const routesOnce = () => (routesCache ??= apiRoutes());
 let countsCache: Record<string, number> | undefined;
 const countsOnce = () => (countsCache ??= frontCounts(allFrontSites()));
 
@@ -27,7 +29,7 @@ function verdict(now: Record<string, number>, list = listed(), routes = routesOn
     outside: keys.filter((k) => !UNKNOWN.has(toOf(k)) && !sameOrigin(toOf(k))),
     dynamicWithoutWhy: keys.filter((k) => UNKNOWN.has(toOf(k)) && !list[k]?.why),
     // Worker に無い道
-    noRoute: keys.filter((k) => toOf(k).startsWith("/api/") && !routeKnown(toOf(k), routes)),
+    noRoute: keys.filter((k) => toOf(k).startsWith("/api/") && !routeOf(toOf(k), routes)),
   };
 }
 /** 行き先の分からない物（行き先の分からない取得と、fetch の別名・渡し）。一覧に理由があるときだけ許す。 */
@@ -58,7 +60,7 @@ describe("画面側から取りに行く場所（段階4：画面側の取得経
 
   it("Worker の道は、アカウントの道も含めて読めている", () => {
     const routes = routesOnce();
-    for (const r of ["/api/rain-now", "/api/sun", "/api/rain-tile/", "/api/me/photos"]) expect(routes, r).toContain(r);
+    for (const r of ["/api/rain-now", "/api/sun", "/api/rain-tile/x", "/api/me/photos"]) expect(routeOf(r, routes), r).toBeTruthy();
   });
 
   describe("わざと壊すと止まる", () => {

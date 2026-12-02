@@ -8,8 +8,8 @@
 //   api         … api(…)（アカウントの取得のまとめ、src/account/account.ts）
 // 行き先：1つ目の引数の頭（文字・テンプレートの頭・同じファイルの定数の文字）から ? より前。分からなければ "(dynamic)"。
 // 一覧（outbound-front.json）に無い識別子・数が増えた識別子は試験が落とす。行き先が同じ場所（"/" で始まる）でない物も落とす（"(dynamic)" は理由つきで一覧に）。
-// "/api/…" の行き先は、Worker にその道（worker/src の "/api/…" の文字）があること。文字があることと道として振り分けていることは同じではない（簡易の照合）。
-// API の道の共通の登録簿を作ったら、そちらを正本にする（外部レビュー #700 の審査、12/2）。
+// "/api/…" の行き先は、Worker にその道があること。道は、振り分けの形から作った一覧（test/wpe/routes.ts、Phase 2・V15-2-01）を正本にする
+// （外部レビュー #700 の審査・第5回：文字があることと道として振り分けていることは同じではない）。
 // ブラウザの側の CSP（public/_headers）は、報告だけのモードと止めるモードのどちらも、ディレクティブごとの決まった許可値だけにする（cspViolations）。
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
@@ -117,18 +117,6 @@ export const sameOrigin = (to: string) => {
 };
 const SELF = "https://app.invalid";
 
-/** Worker にある道："/api/…" の文字（"/" で終わる物は頭が合えばよい）。 */
-export function workerRoutes(): string[] {
-  const out = new Set<string>();
-  for (const f of sourceFiles("worker/src").filter((x) => !SKIP.some((r) => r.test(x)))) {
-    walkWithFns(f, readFileSync(f, "utf8"), (node: Node) => {
-      if (node.type === "Literal" && typeof node.value === "string" && /^\/api\/[a-z0-9/_-]+$/i.test(node.value)) out.add(node.value);
-    });
-  }
-  return [...out].sort();
-}
-
-export const routeKnown = (to: string, routes: readonly string[]) => routes.some((r) => to === r || (r.endsWith("/") && to.startsWith(r)));
 
 /**
  * CSP のディレクティブごとの許可値（外部レビュー #700 の審査、12/2：通信先と絵・スクリプトで許す物を分ける）。
