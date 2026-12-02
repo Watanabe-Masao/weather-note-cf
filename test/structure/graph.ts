@@ -90,6 +90,13 @@ export function analyzeFile(path: string, src: string, known?: Set<string>): { e
   }
   const branches: Record<string, number> = {};
   walkWithFns(path, src, (node, fn) => {
+    // new URL("./x.ts", import.meta.url)：Web Worker などへの参照（knip との比べで見つかった読み落とし、12/2）。
+    if (node.type === "NewExpression" && (node.callee as Node)?.name === "URL") {
+      const [a, b] = (node.arguments as Node[] | undefined) ?? [];
+      const meta = b?.type === "MemberExpression" && (b.object as Node)?.type === "MetaProperty" && (b.property as Node)?.name === "url";
+      if (meta && a?.type === "Literal") add(a.value, "runtime", true);
+      return;
+    }
     if (node.type === "ImportExpression") {
       const s = node.source as Node | undefined;
       if (s?.type === "Literal") add(s.value, "runtime", true);
@@ -106,8 +113,9 @@ export function analyzeFile(path: string, src: string, known?: Set<string>): { e
 }
 
 /** 範囲のファイルから図を作る。 */
-export function buildGraph(files: string[], read: (p: string) => string = (p) => readFileSync(p, "utf8")): Graph {
-  const known = new Set(files);
+export function buildGraph(files: string[], read: (p: string) => string = (p) => readFileSync(p, "utf8"), opts: { disk?: boolean } = {}): Graph {
+  // disk：範囲の外のファイル（試験から読むアプリのファイル）も、ディスクにあれば解く。
+  const known = opts.disk ? undefined : new Set(files);
   const edges: Edge[] = [];
   const unresolved: Graph["unresolved"] = [];
   const facts: Record<string, FileFacts> = {};
@@ -199,4 +207,36 @@ export function fans(g: Pick<Graph, "files" | "edges">): Record<string, { in: nu
     r[b].in++;
   }
   return r;
+}
+
+/** アプリの入口（段階0 で固定）。 */
+export const APP_ENTRIES = ["src/main.tsx", "worker/src/index.ts"];
+/** 試験・研究・台本の範囲（アプリの外から使われているかを見るため）。 */
+export const OUTSIDE_ROOTS = ["test", "research", "scripts"];
+
+/** 入口から線（実行時・型だけ）をたどって届くファイル。 */
+export function reachable(g: Pick<Graph, "edges">, entries: string[]): Set<string> {
+  const out = new Map<string, string[]>();
+  for (const e of g.edges) out.set(e.from, [...(out.get(e.from) ?? []), e.to]);
+  const seen = new Set<string>();
+  const stack = [...entries];
+  while (stack.length) {
+    const f = stack.pop()!;
+    if (seen.has(f)) continue;
+    seen.add(f);
+    stack.push(...(out.get(f) ?? []));
+  }
+  return seen;
+}
+
+/**
+ * アプリの入口から届かないファイルを2つに分ける（未使用の候補、R-21：knip との比べ）：
+ *   onlyOutside … 試験・研究・台本からは届く（アプリでは使っていないが、外では使っている）
+ *   unused      … どこからも届かない（消す候補。消すかは人が決める）
+ */
+export function unusedFiles(app: Pick<Graph, "files" | "edges">, outside: Pick<Graph, "files" | "edges">, entries = APP_ENTRIES): { onlyOutside: string[]; unused: string[] } {
+  const inApp = reachable(app, entries);
+  const fromOutside = reachable({ edges: [...outside.edges, ...app.edges] }, outside.files);
+  const notApp = app.files.filter((f) => !inApp.has(f));
+  return { onlyOutside: notApp.filter((f) => fromOutside.has(f)).sort(), unused: notApp.filter((f) => !fromOutside.has(f)).sort() };
 }

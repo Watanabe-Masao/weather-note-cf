@@ -5,9 +5,9 @@
   "worker/src"
  ],
  "files": 417,
- "lines": 76853,
+ "lines": 76875,
  "edges": {
-  "runtime": 1526,
+  "runtime": 1527,
   "type": 327
  },
  "cycles": [
@@ -35,6 +35,21 @@
   }
  ],
  "layerCrossings": [],
+ "unusedFiles": {
+  "onlyOutside": [
+   "shared/wpe/grid.ts",
+   "shared/wpe/map.ts",
+   "shared/wpe/ops/features.ts",
+   "shared/wpe/patterns.ts",
+   "shared/wpe/recipes.ts",
+   "shared/wpe/registry.ts",
+   "src/design/contrast.ts"
+  ],
+  "unused": [
+   "src/data/summaryAi.ts",
+   "src/ui/SummaryCompare.tsx"
+  ]
+ },
  "unresolved": [],
  "external": [
   "@tanstack/react-query",
@@ -550,7 +565,7 @@
    "out": 1
   },
   "shared/wpe/patterns.ts": {
-   "lines": 198,
+   "lines": 201,
    "maxBranches": 21,
    "in": 1,
    "out": 2
@@ -858,7 +873,7 @@
   "src/beta/fitWorker.ts": {
    "lines": 9,
    "maxBranches": 0,
-   "in": 0,
+   "in": 1,
    "out": 1
   },
   "src/beta/preference.ts": {
@@ -889,7 +904,7 @@
    "lines": 94,
    "maxBranches": 7,
    "in": 10,
-   "out": 3
+   "out": 4
   },
   "src/beta/sync.ts": {
    "lines": 125,
@@ -1246,8 +1261,8 @@
    "out": 2
   },
   "src/data/authority.ts": {
-   "lines": 212,
-   "maxBranches": 27,
+   "lines": 231,
+   "maxBranches": 32,
    "in": 2,
    "out": 1
   },
