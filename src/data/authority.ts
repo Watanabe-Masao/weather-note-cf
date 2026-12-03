@@ -95,7 +95,7 @@ export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow 
     if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && confirmedMissing(base, k)) continue;
     // 確定の写しは写しまるごとで採る：値の無い欄（空欄・欄なし。夜の日照など、意味を特定できないものも）を、観測の下の取得元
     // （暫定・速報）で埋めない（外部レビュー第4回・再審査 R4R-04：速報 → 確定の順だと速報の値が入り、確定 → 速報の順だと空のままで、
-    // 届く順で答えが変わっていた。日の記録は前から埋めていない）。予報から借りる日射・天気（FORECAST_LENDS）は今までどおり。
+    // 届く順で答えが変わっていた。日の記録は前から埋めていない）。予報から借りる日射・天気（FORECAST_LENDS）は下の決まりのまま。
     if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && RANK[fieldOrigin(fill, k, fillOrigin)] >= RANK.amedas) continue;
     // 前に下の取得元から埋めた値は、上の取得元の値が届いたら置き換える（12/2：昨日の 24時の天気に、予報から借りた天気が
     // 残り、あとで気象庁の表に出た「晴れ」が入らなかった。埋めた値も数に入るので、同じ取得元の新しい写しが「完全さで負けて」いた）。
@@ -110,7 +110,10 @@ export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow 
       const fresher = was === now && was !== "jma-fixed" && !!newer?.has(now);
       if (!higher && !fresher) continue;
     }
-    if (fillOrigin === "forecast" && measured && (!FORECAST_LENDS.has(k) || base[k] != null || (base.unpublished ?? []).includes(k))) continue;
+    // 予報が観測の行に貸すのは、観測に無い日射・天気だけ。前に借りた値は、依頼の新しい予報なら新しくする（再審査 R4R-05：
+    // 取得元ごとの依頼の時刻の決まりと同じ。観測の値・未公表の欄は埋めない）。
+    const relend = fieldOrigin(base, k, baseOrigin) === "forecast" && !!newer?.has("forecast");
+    if (fillOrigin === "forecast" && measured && (!FORECAST_LENDS.has(k) || (base[k] != null && !relend) || (base.unpublished ?? []).includes(k))) continue;
     out ??= { ...base, raw: { ...base.raw }, quality: { ...base.quality }, origin: { ...((base.origin as object) ?? {}) } };
     out[k] = fill[k];
     // 値の付属の情報（元の文字・品質）は、値と同じ候補のものにする。無ければ古い分を消す。置き換えたとき（#715 外部レビュー R2-01）も、
