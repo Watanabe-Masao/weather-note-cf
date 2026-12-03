@@ -166,6 +166,9 @@ describe("段階3の差分の試験：基準の実装と答えが同じ（R5-10�
 
   it("基準と今の実装が、同じ関数を出している（比べる相手がそろっている）", () => {
     // 構造の変更で関数を足したり分けたりしたら、ここで分かる。比べる関数を見直してから、この試験を直す。
-    expect(Object.keys(base).sort()).toEqual(Object.keys(now).sort());
+    // 段階3B で足した・消したもの（意味は変えない）：freshness（依頼の時刻の比べ方を1か所に）、completeness（使われていなかった）。
+    const added = ["freshness"];
+    const removed = ["completeness"];
+    expect(Object.keys(base).filter((k) => !removed.includes(k)).sort()).toEqual(Object.keys(now).filter((k) => !added.includes(k)).sort());
   });
 });
