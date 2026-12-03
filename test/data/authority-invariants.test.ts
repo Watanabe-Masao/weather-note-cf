@@ -103,7 +103,7 @@ const KNOWN: Known[] = [
     input: [c("amedas", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), c("amedas", 1005, { temp: 12, humidity: null, wind: 2 })],
     expected: { temp: 12, humidity: 60, wind: 2 },
     actual: { temp: 10, humidity: 60, wind: 2 },
-    fixIn: "S2（保存する版の情報の最小限を反例から決める）",
+    fixIn: "受け入れ（限界として DS-01 に記録、12/3 渡辺さん 案2。保存の形を変えて直すかは外部レビュー第4回で）",
   },
   {
     id: "KV-02",
@@ -113,17 +113,7 @@ const KNOWN: Known[] = [
     input: [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("jma", 1010, { temp: null, humidity: 60, wind: 2 }), c("jma", 1005, { temp: 12, humidity: null, wind: 2 })],
     expected: { temp: 12, humidity: 60, wind: 2 },
     actual: { temp: 10, humidity: 60, wind: 2 },
-    fixIn: "S2",
-  },
-  {
-    id: "KV-03",
-    invariant: "l（R3-13）",
-    what: "訂正のあとに古い版へ戻る：台帳の版 1 で訂正された確定の値（気温 9.8）のあとに、版 0 の写しが新しい依頼の時刻で届くと、訂正前の値（10.1）に戻る",
-    via: "hours",
-    input: [c("jma-fixed", 1000, { temp: 9.8, humidity: 60, wind: 2 }, 1), c("jma-fixed", 1100, { temp: 10.1, humidity: 60, wind: 2 }, 0)],
-    expected: { temp: 9.8, humidity: 60, wind: 2 },
-    actual: { temp: 10.1, humidity: 60, wind: 2 },
-    fixIn: "S2（版の古い写しを断る）",
+    fixIn: "受け入れ（KV-01 と同じ）",
   },
 ];
 
@@ -143,27 +133,42 @@ describe("正本管理の既知の違反（反例ごと：R3-10）", () => {
   });
 });
 
-// 付属の情報（品質）の食い違い（不変条件 g）。値の組だけでは書けないので、1行の入出力で書く（形は KNOWN と同じ項目）。
-const KNOWN_ROWS = [
-  {
-    id: "KV-04",
-    invariant: "g（#715 R2-01 の持ち越し）",
-    what: "欠けを埋めたとき、品質の印が古いまま残る：気象庁の行の日照が欠測（×、品質 missing）のところに速報の 6.2 を埋めると、値は 6.2 なのに品質は missing のまま",
-    input: { base: { sun: null, raw: { sun: "×" }, quality: { sun: "missing" } }, fill: { sun: 6.2 } },
-    expected: { sun: 6.2, quality: undefined, origin: "amedas" },
-    actual: { sun: 6.2, quality: "missing", origin: "amedas" },
-    fixIn: "S2（埋めた値の品質を、埋めた候補のものにする。欠けの状態の軸と合わせて）",
-  },
-] as const;
+// ---- 直した違反（回帰の試験） --------------------------------------------------------------------------
+// 既知の違反から直したもの（cx-3、2026-12-03）。同じ反例で、本番が仕様どおりの答えを出し続けることを確かめる。
 
-describe("正本管理の既知の違反（1行の付属の情報）", () => {
-  it.each(KNOWN_ROWS)("$id $invariant：$what", (k) => {
-    const base = { date: DATE, type: "actual", provider: "JMA", ...k.input.base } as unknown as WeatherRow;
-    const fill = { date: DATE, type: "actual", provider: "AMeDAS", raw: {}, quality: {}, ...k.input.fill } as unknown as WeatherRow;
+describe("直した違反：KV-03 訂正のあとに古い版へ戻らない（不変条件 l）", () => {
+  const input = [c("jma-fixed", 1000, { temp: 9.8, humidity: 60, wind: 2 }, 1), c("jma-fixed", 1100, { temp: 10.1, humidity: 60, wind: 2 }, 0)];
+  const want = { temp: 9.8, humidity: 60, wind: 2 };
+  it("時間：版 1 で訂正された確定のあとに、版 0 の写しが新しい依頼の時刻で届いても、訂正後の値のまま", () => {
+    expect(reference(input, FIELDS)).toEqual(want);
+    expect(viaHours(input)).toEqual(want);
+  });
+  it("日：同じ形でも、訂正後の値のまま", () => {
+    expect(viaDay(input)).toEqual(want);
+  });
+  it("逆の順（古い版が先、訂正があと）では、訂正の値になる", () => {
+    expect(viaHours([...input].reverse())).toEqual(want);
+    expect(viaDay([...input].reverse())).toEqual(want);
+  });
+  it("同じ版どうしなら、今までどおり新しい依頼の時刻の写しが入る", () => {
+    const same = [c("jma-fixed", 1000, { temp: 9.8, humidity: 60, wind: 2 }, 1), c("jma-fixed", 1100, { temp: 10.1, humidity: 60, wind: 2 }, 1)];
+    expect(viaHours(same).temp).toBe(10.1);
+    expect(viaDay(same).temp).toBe(10.1);
+  });
+});
+
+describe("直した違反：KV-04 欠けを埋めた値の付属の情報（不変条件 g）", () => {
+  it("気象庁の行の日照が欠測（×、品質 missing）のところに速報の 6.2 を埋めると、品質と元の文字は埋めた候補のもの（無ければ消える）", () => {
+    const base = { date: DATE, type: "actual", provider: "JMA", sun: null, raw: { sun: "×" }, quality: { sun: "missing" } } as unknown as WeatherRow;
+    const fill = { date: DATE, type: "actual", provider: "AMeDAS", raw: {}, quality: {}, sun: 6.2 } as unknown as WeatherRow;
     const out = fillFrom(base, "jma", fill, "amedas");
-    const got = { sun: out.sun, quality: out.quality?.sun, origin: (out.origin as Record<string, string> | undefined)?.sun };
-    expect(got, `${k.id} の本番の答えが変わった（直ったなら KNOWN_ROWS から外す）`).toEqual(k.actual);
-    expect(k.actual).not.toEqual(k.expected);
+    expect({ sun: out.sun, quality: out.quality?.sun, raw: out.raw?.sun, origin: (out.origin as Record<string, string> | undefined)?.sun }).toEqual({ sun: 6.2, quality: undefined, raw: undefined, origin: "amedas" });
+  });
+  it("埋めた候補に品質があれば、それを持つ", () => {
+    const base = { date: DATE, type: "actual", provider: "JMA", sun: null, raw: { sun: "×" }, quality: { sun: "missing" } } as unknown as WeatherRow;
+    const fill = { date: DATE, type: "actual", provider: "AMeDAS", raw: { sun: "6.2" }, quality: { sun: "normal" }, sun: 6.2 } as unknown as WeatherRow;
+    const out = fillFrom(base, "jma", fill, "amedas");
+    expect({ quality: out.quality?.sun, raw: out.raw?.sun }).toEqual({ quality: "normal", raw: "6.2" });
   });
 });
 
