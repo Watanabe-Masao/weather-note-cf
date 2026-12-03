@@ -1,0 +1,349 @@
+// 段階3の差分の試験のための、基準の実装の写し（計画 v0.4 3.8、外部レビュー第5回 R5-10）。
+// main 2100585（#740 のマージ後、段階2の完了審査の対象）の src/data/authority.ts をそのまま写した。import の道だけを直した。
+// 段階3A・3B の確認が済んだら消す。ここは直さない（直すなら基準の取り直し）。
+// 正本管理: which copy of a day's weather the app keeps when a new one arrives.
+//
+// Sources, from most to least authoritative:
+//   気象庁の確定値 (jma-fixed) ＞ 気象庁の暫定値 (jma) ＞ AMeDAS 速報 (amedas) ＞ 予報 (forecast)
+//
+// A new copy does not win on its source alone. The decision also looks at when it was requested
+// (an answer to an older request never replaces a newer one), how complete it is (a page that came
+// back half-empty never replaces a full one) and whether it is a correction (the same source with
+// the values changed replaces the old values, even when they were fixed). Gaps are filled from a
+// lower source field by field, and each filled field keeps its own source in `origin`, so a day can
+// mix measured temperatures with a forecast radiation without losing where each came from.
+//
+// Pure functions: no storage, no network. The store calls `decide*` for every write.
+
+import { hasAllHours } from "../../../shared/fixed";
+import type { WeatherRow } from "../../../shared/types";
+import type { DayRecord, HourRecord, OriginTimes } from "../../../src/data/db";
+
+/**
+ * "jma-forecast"：気象庁の予報（府県・週間天気予報）の値を予報の日に重ねたもの（src/data/official.ts）。保存はせず、
+ * 画面に出すときに重ねる：観測（amedas）より下、Open-Meteo の予報（forecast）より上。
+ */
+export type Origin = "jma-fixed" | "jma" | "amedas" | "jma-forecast" | "forecast";
+
+export const RANK: Record<Origin, number> = { "jma-fixed": 4, jma: 3, amedas: 2, "jma-forecast": 1.5, forecast: 1 };
+
+/**
+ * What a forecast may lend to a measured row: only values the measuring source does not have at
+ * all (AMeDAS has no solar radiation; 肌感（日なた） needs it). A forecast never stands in for a
+ * measured value that is merely missing: that gap stays a gap. The forecast's weather for an
+ * observed hour is kept too, marked as the forecast's, so a report can set what was forecast beside
+ * what the person saw. AMeDAS reports the weather only where it is observed (気象台, hourly, 2026-11-21):
+ * there the observed weather stays, and the forecast's is kept beside it as `forecastWeather`.
+ */
+const FORECAST_LENDS = new Set(["solar", "weather", "weatherCode"]); // AMeDAS has no radiation; weather only at some points
+
+/** Row keys that describe the row rather than hold a weather value. */
+const META = new Set(["date", "n", "type", "provider", "raw", "quality", "unpublished", "provisional", "origin", "from", "solarSource", "confidence", "spread", "forecastWeather", "jmaSources", "jmaWeatherCode"]);
+
+/** Where a day record as a whole came from. */
+export function dayOrigin(r: Pick<DayRecord, "kind" | "source">): Origin {
+  if (r.source === "forecast") return "forecast";
+  if (r.source === "recent") return "amedas";
+  return r.kind === "fixed" ? "jma-fixed" : "jma";
+}
+
+/**
+ * Where one hourly row came from. Each saved row carries its own source (`from`), because a day's
+ * hours can mix observations and forecast; the record's source is only a summary. Rows saved
+ * before `from` existed fall back to the row type and the record.
+ */
+export function hourOrigin(row: WeatherRow, rec: Pick<HourRecord, "kind" | "source">): Origin {
+  if (typeof row.from === "string" && row.from in RANK) return row.from as Origin;
+  if (row.type === "forecast") return "forecast";
+  if (rec.source === "jma") return rec.kind === "fixed" ? "jma-fixed" : "jma";
+  return "amedas";
+}
+
+/** A field without a value: empty, or still unpublished by its own source and not filled from another. */
+const missing = (row: WeatherRow, k: string) =>
+  row[k] == null || row[k] === "" || ((row.unpublished ?? []).includes(k) && !(row.origin as Record<string, Origin> | undefined)?.[k]);
+
+/** 取得元が欠測とした欄（気象庁の表の「×」「///」。元の文字が残っている）。まだ出ていない空・対象外の空とは分ける。 */
+export const confirmedMissing = (row: WeatherRow, k: string): boolean => row[k] == null && /^(×|\/\/\/)$/.test(String(row.raw?.[k] ?? ""));
+
+/** Value fields of a row (not its description). */
+export function valueFields(row: WeatherRow): string[] {
+  return Object.keys(row).filter((k) => !META.has(k));
+}
+
+/** How many value fields hold a value: a copy with fewer is less complete. */
+export function completeness(row: WeatherRow | null): number {
+  if (!row) return 0;
+  return valueFields(row).filter((k) => !missing(row, k)).length;
+}
+
+/** The source of one field of a row whose own source is `own`. */
+export function fieldOrigin(row: WeatherRow, field: string, own: Origin): Origin {
+  const o = row.origin as Record<string, Origin> | undefined;
+  return o?.[field] ?? own;
+}
+
+/**
+ * `base` with its missing fields filled from `fill` (a lower source). Each filled field records
+ * its source in `origin`. Fields `base` has are never touched.
+ */
+export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow | null, fillOrigin: Origin, newer?: ReadonlySet<Origin>): WeatherRow {
+  if (!fill) return base;
+  let out: WeatherRow | null = null;
+  const measured = base.type === "actual";
+  for (const k of valueFields(fill)) {
+    if (missing(fill, k)) continue;
+    // 気象庁が確定の写しで欠測とした値（「×」「///」）は、下の取得元で埋めない。値が無いこと自体が確定した観測資料の事実
+    // （外部レビュー第4回 R4-06：速報 → 確定の順だと速報で埋まり、確定 → 速報の順だと欠測で、届く順で答えが変わっていた）。
+    if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && confirmedMissing(base, k)) continue;
+    // 確定の写しは写しまるごとで採る：値の無い欄（空欄・欄なし。夜の日照など、意味を特定できないものも）を、観測の下の取得元
+    // （暫定・速報）で埋めない（外部レビュー第4回・再審査 R4R-04：速報 → 確定の順だと速報の値が入り、確定 → 速報の順だと空のままで、
+    // 届く順で答えが変わっていた。日の記録は前から埋めていない）。予報から借りる日射・天気（FORECAST_LENDS）は下の決まりのまま。
+    if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && RANK[fieldOrigin(fill, k, fillOrigin)] >= RANK.amedas) continue;
+    // 前に下の取得元から埋めた値は、上の取得元の値が届いたら置き換える（12/2：昨日の 24時の天気に、予報から借りた天気が
+    // 残り、あとで気象庁の表に出た「晴れ」が入らなかった。埋めた値も数に入るので、同じ取得元の新しい写しが「完全さで負けて」いた）。
+    const overriding = !missing(base, k);
+    if (overriding) {
+      const was = fieldOrigin(base, k, baseOrigin);
+      const now = fieldOrigin(fill, k, fillOrigin);
+      // 上の取得元の値は置き換える。同じ取得元の値は、その取得元の依頼が新しい写しなら置き換える（`newer`：取得元ごとの依頼の時刻で
+      // 比べた結果。外部レビュー第4回・再審査 R4R-01、KV-07・08：気象庁の行の欠けを埋めた速報の値が、依頼の新しい速報で置き換わらなかった）。
+      // 確定の写しは写しまるごとなので、ここでは置き換えない。
+      const higher = RANK[was] < RANK[now];
+      const fresher = was === now && was !== "jma-fixed" && !!newer?.has(now);
+      if (!higher && !fresher) continue;
+    }
+    // 予報が観測の行に貸すのは、観測に無い日射・天気だけ。前に借りた値は、依頼の新しい予報なら新しくする（再審査 R4R-05：
+    // 取得元ごとの依頼の時刻の決まりと同じ。観測の値・未公表の欄は埋めない）。
+    // 予報の決まりは、行の出どころではなく、その欄の実際の出どころで見る（外部レビュー第5回 R5-07：予報から借りた値を持つ速報の
+    // 行から気象庁の行を埋めると、行の出どころが速報なので決まりが効かず、気象庁がまだ出していない日射に予報の値が入っていた）。
+    const lent = fieldOrigin(fill, k, fillOrigin) === "forecast";
+    const relend = fieldOrigin(base, k, baseOrigin) === "forecast" && !!newer?.has("forecast");
+    if (lent && measured && (!FORECAST_LENDS.has(k) || (base[k] != null && !relend) || (base.unpublished ?? []).includes(k))) continue;
+    out ??= { ...base, raw: { ...base.raw }, quality: { ...base.quality }, origin: { ...((base.origin as object) ?? {}) } };
+    out[k] = fill[k];
+    // 値の付属の情報（元の文字・品質）は、値と同じ候補のものにする。無ければ古い分を消す。置き換えたとき（#715 外部レビュー R2-01）も、
+    // 欠けを埋めたとき（不変条件 g、KV-04：欠測「×」の品質 missing が、埋めた値に残っていた）も同じ。
+    if (fill.raw?.[k] !== undefined) out.raw[k] = fill.raw[k];
+    else delete out.raw[k];
+    if (fill.quality?.[k]) out.quality[k] = fill.quality[k];
+    else delete out.quality[k];
+    const from = fieldOrigin(fill, k, fillOrigin);
+    if (from === baseOrigin) {
+      delete (out.origin as Record<string, Origin>)[k];
+      // 自分の取得元の値になった欄は、その取得元がまだ出していない（unpublished）扱いのまま残さない（R2-02：出どころの印を外すと、
+      // 「未公表で埋めた値も無い」として値が隠れる）。新しい写しでもまだ出ていないなら残す。
+      if (!(fill.unpublished ?? []).includes(k) && (out.unpublished ?? []).includes(k)) out.unpublished = (out.unpublished as string[]).filter((u) => u !== k);
+    } else (out.origin as Record<string, Origin>)[k] = from;
+  }
+  // 観測の天気がある時間にも、予報の天気を「予報の天気」として横に残す（肌感の記録の「予報は何だったか」のため）。
+  if (fillOrigin === "forecast" && measured && typeof fill.weather === "string" && fill.weather && base.weather != null && base.forecastWeather == null) {
+    out ??= { ...base, raw: { ...base.raw }, quality: { ...base.quality }, origin: { ...((base.origin as object) ?? {}) } };
+    out.forecastWeather = fill.weather;
+    (out.origin as Record<string, Origin>).forecastWeather = "forecast";
+  }
+  if (out && !Object.keys(out.origin as object).length) delete out.origin;
+  return out ?? base;
+}
+
+export type Verdict =
+  /** Take the new copy (gaps filled from the old one). */
+  | "replace"
+  /** Keep the old copy (gaps filled from the new one). */
+  | "keep";
+
+/**
+ * The rule, for one day (or one hour). `fetched` is when each copy was requested (ms; 0 if unknown).
+ *  - A higher source replaces a lower one.
+ *  - The same source replaces when it was requested no earlier: that is an update, or, for fixed
+ *    data, an official correction. Its gaps are filled from the old copy (R4-01).
+ *  - Otherwise the old copy stays, and only its gaps are filled from the new one.
+ */
+export function verdict(
+  old: { origin: Origin; row: WeatherRow | null; fetched: number },
+  next: { origin: Origin; row: WeatherRow | null; fetched: number },
+): Verdict {
+  if (!old.row) return "replace";
+  if (!next.row) return "keep"; // "no row" never erases a row
+  const a = RANK[old.origin];
+  const b = RANK[next.origin];
+  if (b > a) return "replace";
+  if (b < a) return "keep";
+  if (next.fetched < old.fetched) return "keep"; // answer to an older request
+  // 同じ取得元・同じ依頼の時刻の写し：届いた順では決めず、持っている写しを残す（欠けだけ埋める。再審査 R4R-01-D）。
+  // store は取得ごとに依頼の時刻を増やすので、ふつうは起きない。時刻が分からない（0）どうしは今までどおり新しく届いた方。
+  if (next.fetched === old.fetched && next.fetched > 0) return "keep";
+  // 同じ取得元で依頼が新しい写しは採る（欄の数では比べない：外部レビュー第4回 R4-01。欄の数で比べると、まだ出ていない欄がある
+  // 新しい写しが、値のある欄ごと捨てられていた）。新しい写しに無い欄は、今の写しから埋める（呼ぶ側の fillFrom）。
+  return "replace";
+}
+
+/**
+ * 訂正の版（台帳の rev）を持てるのは、気象庁の表の写しだけ（外部レビュー第4回 R4-02。台帳は気象庁の表の訂正の一覧）。
+ * 速報・予報の写しの rev は版として使わない（null）。取得元の違う版どうしは比べない。
+ */
+type Versioned = { rev?: number; kind?: string; source?: string };
+const revOf = (r: Versioned): number | null => (r.source === "jma" ? (r.rev ?? 0) : null);
+/** 台帳で、持っている写しのあとに訂正が載った（新しい写しが気象庁の表で、版が上）。持っている写しが気象庁の表でなければ版 0 と見る。 */
+const corrected = (old: Versioned, next: Versioned) => {
+  const n = revOf(next);
+  return n != null && n > (revOf(old) ?? 0);
+};
+/**
+ * 訂正の版が古い写し（不変条件 l、KV-03）：台帳で訂正されたあとの気象庁の写しを持っているところに、訂正の前の版の写しが届いた。
+ * 依頼の時刻が新しくても（端末やエッジに残っていた古い写しなど）、訂正の前の値には戻さない。欠けも埋めない：訂正で取り消された値
+ * （空・「×」）を、取り消しの前の値で埋め直さないため（R4-03）。比べるのは気象庁の写しどうしだけ。
+ */
+const stale = (old: Versioned, next: Versioned) => {
+  const o = revOf(old);
+  const n = revOf(next);
+  return o != null && n != null && n < o;
+};
+
+/**
+ * A correction is applied only from a whole JMA page. Empty values on a whole page are what JMA
+ * now publishes (a withdrawn value is a correction too); a page with a missing row or hour is a
+ * broken fetch and never replaces anything, whatever the ledger says.
+ */
+const wholeDay = (r: DayRecord) => r.source === "jma" && !!r.row && r.row.date === r.date;
+const wholeHours = (r: HourRecord) => r.source === "jma" && hasAllHours(r.date, r.rows);
+
+/** Every row records its own source, so it survives saving and reading back. */
+function stamp(rec: HourRecord): HourRecord {
+  if (rec.rows.every((r) => typeof r.from === "string")) return rec;
+  return { ...rec, rows: rec.rows.map((r) => (typeof r.from === "string" ? r : { ...r, from: hourOrigin(r, rec) })) };
+}
+
+/**
+ * 記録の版は、その記録の気象庁の表の写しの版だけ（外部レビュー第4回・再審査 R4R-03）。速報・予報の記録は版を持たない
+ * （store は取得元に関わらず台帳の版を付けて渡すので、ここで外す）。
+ */
+function ownRev<T extends DayRecord | HourRecord>(rec: T): T {
+  if (rec.source === "jma" || rec.rev == null) return rec;
+  const { rev: _rev, ...rest } = rec;
+  return rest as T;
+}
+
+/**
+ * 記録の取得元ごとの依頼の時刻（再審査 R4R-01）。持っていればそれを使う。旧い記録（持っていない）は、取得元が1つなら記録の
+ * 依頼の時刻を使い、取得元が混ざっていれば分からない（空。時刻を作らない：R4R-01-B）。分からない取得元は、次の取得で決まる。
+ */
+export function originTimes(rec: DayRecord | HourRecord): OriginTimes {
+  if (rec.fetchedAtByOrigin) return rec.fetchedAtByOrigin;
+  const seen = new Set<string>();
+  const add = (row: WeatherRow, own: Origin) => {
+    seen.add(own);
+    for (const o of Object.values((row.origin as Record<string, string> | undefined) ?? {})) seen.add(o);
+  };
+  if ("rows" in rec) for (const r of rec.rows) add(r, hourOrigin(r, rec));
+  else {
+    seen.add(dayOrigin(rec));
+    if (rec.row) add(rec.row, dayOrigin(rec));
+  }
+  return seen.size === 1 ? { [[...seen][0]]: rec.fetchedAt ?? 0 } : {};
+}
+const timeOf = (t: OriginTimes, o: Origin) => t[o] ?? 0;
+function mergeTimes(a: OriginTimes, b: OriginTimes): OriginTimes {
+  const out: OriginTimes = { ...a };
+  for (const [o, t] of Object.entries(b)) if (t != null && t > (out[o] ?? -Infinity)) out[o] = t;
+  return out;
+}
+/** 新しい写しの方が依頼の新しい取得元。 */
+function newerOrigins(old: OriginTimes, next: OriginTimes): Set<Origin> {
+  return new Set(Object.entries(next).flatMap(([o, t]) => (t != null && t > (old[o] ?? 0) ? [o as Origin] : [])));
+}
+const sameTimes = (a: OriginTimes | undefined, b: OriginTimes) => !!a && Object.keys(a).length === Object.keys(b).length && Object.entries(b).every(([o, t]) => a[o] === t);
+function withTimes<T extends DayRecord | HourRecord>(rec: T, times: OriginTimes): T {
+  return sameTimes(rec.fetchedAtByOrigin, times) ? rec : { ...rec, fetchedAtByOrigin: times };
+}
+
+/** The day record to keep when `next` arrives while `old` is held. */
+export function decideDay(old: DayRecord | undefined, nextIn: DayRecord): DayRecord {
+  const next = ownRev(nextIn);
+  const nT = originTimes(next);
+  if (!old) return withTimes(next, nT);
+  // A correction listed in the ledger after `old` was saved: JMA's new copy is the authority, even
+  // if it now has fewer values (a value withdrawn is also a correction) — but only from a whole page.
+  if (corrected(old, next)) return wholeDay(next) ? withTimes(next, nT) : old;
+  // 訂正の前の版の写しは、持っている写しを置き換えず、欠けも埋めない（R4-03）。
+  if (stale(old, next)) return old;
+  // 新旧は、取得元ごとの依頼の時刻で比べる（再審査 R4R-01）。
+  const oT = originTimes(old);
+  const o = { origin: dayOrigin(old), row: old.row, fetched: timeOf(oT, dayOrigin(old)) };
+  const n = { origin: dayOrigin(next), row: next.row, fetched: timeOf(nT, dayOrigin(next)) };
+  if (verdict(o, n) === "replace") {
+    // A lower source never lends fields to a fixed copy: fixed means JMA has every value.
+    if (!next.row || next.kind === "fixed") return withTimes(next, nT);
+    return { ...next, row: fillFrom(next.row, n.origin, old.row, o.origin), fetchedAtByOrigin: mergeTimes(oT, nT) };
+  }
+  if (old.kind === "fixed" || !old.row || !next.row) return old; // "no row" tells nothing about the values
+  const times = mergeTimes(oT, nT);
+  const row = fillFrom(old.row, o.origin, next.row, n.origin, newerOrigins(oT, nT));
+  return row === old.row ? withTimes(old, times) : { ...old, row, fetchedAtByOrigin: times };
+}
+
+/** The hour record to keep: decided hour by hour, so observed hours and forecast hours can meet. */
+export function decideHours(old: HourRecord | undefined, nextIn: HourRecord): HourRecord {
+  const next = ownRev(nextIn);
+  const nT = originTimes(next);
+  if (!old) return withTimes(stamp(next), nT);
+  if (corrected(old, next)) return wholeHours(next) ? withTimes(stamp(next), nT) : old;
+  // 訂正の前の版の写しは、確定でも暫定でも、置き換えず欠けも埋めない（R4-02・R4-03）。
+  if (stale(old, next)) return old;
+  const oT = originTimes(old);
+  // Whole-record rule for JMA tables: a fixed day is replaced only by a newer whole fixed copy (a
+  // correction), never by a partial or older one.
+  if (old.kind === "fixed") {
+    // 同じ依頼の時刻（分かっているとき）は、持っている写しを残す（日の記録・verdict と同じ。外部レビュー第5回 R5-02）。
+    // 時刻が分からない（0）どうしは、今までどおりあとから届いた写し。
+    const nt = timeOf(nT, "jma-fixed");
+    const ot = timeOf(oT, "jma-fixed");
+    const replace = next.kind === "fixed" && wholeHours(next) && (nt > ot || (nt === ot && nt === 0));
+    return replace ? withTimes(stamp(next), nT) : old;
+  }
+  const newer = newerOrigins(oT, nT);
+  const byHour = new Map<number, { row: WeatherRow; origin: Origin; fetched: number }>();
+  // Only rows that belong here (this day, hours 1–24) take part: a stray row from a broken page
+  // saved earlier never survives a merge.
+  const belongs = (r: WeatherRow) => r.date === next.date && Number.isInteger(r.n) && r.n >= 1 && r.n <= 24;
+  let changed = old.rows.some((r) => !belongs(r));
+  // 新旧は、行の取得元ごとの依頼の時刻で比べる（再審査 R4R-01、KV-06：記録の時刻が1つだと、間に入った速報の時刻で、
+  // 依頼の新しい気象庁の写しが「古い」とされていた）。
+  for (const row of old.rows) if (belongs(row)) byHour.set(row.n, { row, origin: hourOrigin(row, old), fetched: timeOf(oT, hourOrigin(row, old)) });
+  for (const row of next.rows) {
+    if (!belongs(row)) continue;
+    const cand = { row, origin: hourOrigin(row, next), fetched: timeOf(nT, hourOrigin(row, next)) };
+    const held = byHour.get(row.n);
+    if (!held) {
+      byHour.set(row.n, cand);
+      changed = true;
+      continue;
+    }
+    if (verdict(held, cand) === "replace") {
+      byHour.set(row.n, { ...cand, row: fillFrom(row, cand.origin, held.row, held.origin) });
+      changed = true;
+    } else {
+      const filled = fillFrom(held.row, held.origin, row, cand.origin, newer);
+      if (filled !== held.row) {
+        byHour.set(row.n, { ...held, row: filled });
+        changed = true;
+      }
+    }
+  }
+  if (!changed && next.kind === old.kind) return withTimes(old, mergeTimes(oT, nT));
+  const rows = [...byHour.values()].map((h) => (h.row.from === h.origin ? h.row : { ...h.row, from: h.origin })).sort((a, b) => a.n - b.n);
+  // The record's source is a summary (the best among its rows); each row keeps its own in `from`.
+  const best = Math.max(...[...byHour.values()].map((h) => RANK[h.origin]));
+  const source: HourRecord["source"] = best >= RANK.jma ? "jma" : best === RANK.amedas ? "current" : "forecast";
+  const kind = source === "jma" && next.kind === "fixed" ? "fixed" : "variable";
+  // 依頼の時刻は、確定の写しどうしを比べるのに使う（上の old.kind === "fixed" の分かれ道。ここに来る old は確定でない）。暫定・速報の記録に確定の写しが入って確定の
+  // 記録になったときは、その確定の写しの依頼の時刻にする。暫定の写しの時刻を持ち越すと、あとから届いた依頼の新しい確定の写しが
+  // 「古い」として入らなかった（外部レビュー第4回 R4-04 の試験群 C で見つけた反例 KV-05）。
+  const fetchedAt = kind === "fixed" ? (next.fetchedAt ?? 0) : Math.max(old.fetchedAt ?? 0, next.fetchedAt ?? 0);
+  // 記録の版は、気象庁の表の行の版（R4R-03）。速報・予報の写しを合わせても、持っている気象庁の版を失わない。ここに来るとき、
+  // 両方が気象庁の表なら版は同じ（違えば上の corrected・stale で決まっている）。
+  const rev = source !== "jma" ? undefined : revOf(next) != null ? next.rev : old.rev;
+  const { rev: _rev, ...rest } = next;
+  const fetchedAtByOrigin = kind === "fixed" ? nT : mergeTimes(oT, nT);
+  return { ...rest, rows, source, kind, fetchedAt, fetchedAtByOrigin, ...(rev ? { rev } : {}) };
+}
