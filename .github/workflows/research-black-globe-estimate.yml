@@ -23,6 +23,8 @@ jobs:
       data: ${{ steps.p.outputs.data }}
       wjobs: ${{ steps.p.outputs.wjobs }}
       wdata: ${{ steps.p.outputs.wdata }}
+      wdata2: ${{ steps.p.outputs.wdata2 }}
+      wq: ${{ steps.p.outputs.wq }}
     steps:
       - id: p
         env:
@@ -47,6 +49,8 @@ jobs:
                   for c in range(2020, 2026):
                       wjobs.append({"spec": spec.strip(), "id": spec.strip().replace(":", ""), "chunk": c})
           wd = re.search(r"\[wdata=(\d+)\]", m)
+          wd2 = re.search(r"\[wdata2=(\d+)\]", m)
+          print("wdata2=" + (wd2.group(1) if wd2 else "")); print("wq=" + ("1" if "[wq]" in m else ""))
           print("years=" + json.dumps(ys)); print("mode=" + mode); print("data=" + (d.group(1) if d else ""))
           print("wjobs=" + json.dumps(wjobs)); print("wdata=" + (wd.group(1) if wd else ""))
           PY
@@ -123,6 +127,14 @@ jobs:
           path: research/black-globe-estimate/wdata
           run-id: ${{ needs.plan.outputs.wdata }}
           github-token: ${{ github.token }}
+      - if: needs.plan.outputs.wdata2 != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: wc-*
+          merge-multiple: true
+          path: research/black-globe-estimate/wdata
+          run-id: ${{ needs.plan.outputs.wdata2 }}
+          github-token: ${{ github.token }}
       - if: needs.plan.outputs.data != ''
         uses: actions/download-artifact@v4
         with:
@@ -131,13 +143,23 @@ jobs:
           path: research/black-globe-estimate/data
           run-id: ${{ needs.plan.outputs.data }}
           github-token: ${{ github.token }}
+      - name: 12/3 9:4x の 1〜6（分位の表と換算の形の比べ）
+        if: needs.plan.outputs.wq != ''
+        run: |
+          ls research/black-globe-estimate/wdata
+          npx --yes tsx@4.19.2 research/black-globe-estimate/wq.ts --data research/black-globe-estimate/wdata --out research/black-globe-estimate/out
+          # 高知（地点番号 893）の地上気象観測の地点情報履歴（風向風速計の高さ・測器の記録）
+          curl -sSL -A "weather-note-cf research (GitHub Actions, wpe-22)" -o /tmp/sm.zip https://www.data.jma.go.jp/stats/data/mdrr/chiten/meta/smaster.index.zip && cd /tmp && unzip -o -q sm.zip && for f in $(unzip -Z1 sm.zip); do echo "SMASTER $f"; iconv -f SHIFT_JIS -t UTF-8 "$f" 2>/dev/null | grep -a '^893' || grep -a '^893' "$f"; done || true
       - name: 対照の候補（地点情報履歴）
+        if: needs.plan.outputs.wq == ''
         continue-on-error: true
         run: npx --yes tsx@4.19.2 research/black-globe-estimate/wcal.ts --meta
-      - run: npx --yes tsx@4.19.2 research/black-globe-estimate/wcal.ts --era5 --data research/black-globe-estimate/wdata
-      - run: ls research/black-globe-estimate/wdata && npx --yes tsx@4.19.2 research/black-globe-estimate/wcal.ts --analyze --data research/black-globe-estimate/wdata --out research/black-globe-estimate/out
+      - if: needs.plan.outputs.wq == ''
+        run: npx --yes tsx@4.19.2 research/black-globe-estimate/wcal.ts --era5 --data research/black-globe-estimate/wdata
+      - if: needs.plan.outputs.wq == ''
+        run: ls research/black-globe-estimate/wdata && npx --yes tsx@4.19.2 research/black-globe-estimate/wcal.ts --analyze --data research/black-globe-estimate/wdata --out research/black-globe-estimate/out
       - name: 5. 換算の幅の効き方（調整の期間だけ）
-        if: needs.plan.outputs.data != ''
+        if: needs.plan.outputs.data != '' && needs.plan.outputs.wq == ''
         run: |
           d=research/black-globe-estimate
           ls $d/data
@@ -151,7 +173,7 @@ jobs:
             echo "SENS-END $f"
           done
       - if: always()
-        run: cat research/black-globe-estimate/out/wcal_report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        run: cat research/black-globe-estimate/out/wcal_report.md research/black-globe-estimate/out/wq_report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
