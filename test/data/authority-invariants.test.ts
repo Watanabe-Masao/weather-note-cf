@@ -625,6 +625,9 @@ describe("試験群 D：取得元が混ざる（同じ取得元が2枚あって�
   });
 });
 
+// 何を保証する試験か（再審査 R4R-06）：純関数（decideHours・decideDay）だけの試験。保存して読み戻すのは JSON で模したもので、
+// IndexedDB の構造化複製・旧保存形式・複数タブ・Service Worker の更新・画面の一致は保証しない（段階4）。「別々に合わせてから
+// 合わせ直す」は、合わせ済みの記録を次の写しとして渡す道で、ふだんの取得（新しい写しを1つずつ渡す）とは意味が違いうる。
 describe("まとめ方の道（R4-05、不変条件 k）：保存して読み戻す・別々に合わせてから合わせ直す", () => {
   const cands = fc
     .tuple(times(4), fc.array(fc.tuple(fc.constantFrom<"jma" | "amedas">("jma", "amedas"), values), { minLength: 2, maxLength: 3 }), fc.option(fc.integer({ min: 0, max: 1 }), { nil: undefined }))
