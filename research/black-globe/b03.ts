@@ -67,7 +67,7 @@ for (const [no, t, f, to] of asked) {
     if (x.wbgt_Tg !== null && x.wbgt_Tg !== undefined && x.wbgt_Tg !== "") e.tg++;
     byMonth.set(m, e);
   }
-  say(`- ${no} ${f.slice(0, 8)}〜${to.slice(0, 8)}：${d.length} 件。月ごと（件／実測の印／黒球あり）：${[...byMonth].map(([m, e]) => `${m} ${e.n}/${e.meas}/${e.tg}`).join("、")}`);
+  say(`- ${no} ${f.slice(0, 8)}〜${to.slice(0, 8)}：${d.length} 件。月ごと（件／地点の種別 class=1（その時刻に測ったかではない。12/3 直した）／黒球あり）：${[...byMonth].map(([m, e]) => `${m} ${e.n}/${e.meas}/${e.tg}`).join("、")}`);
 }
 const csvM = ["no,month,rows,class1,tg"];
 {
@@ -146,7 +146,7 @@ for (const r of rows) {
   const hr = hourRadiation(r.date, r.n, "47893", r.sun, r.rain);
   joined.push({ date: r.date, n: r.n, dtg: v.tg - r.ta, meas: tmrtOf(v.tg, r.ta, r.wind) - r.ta, app: hr ? hr.dmrtSun : null, alt, sun: r.sun, rad: r.rad, wind: r.wind, cls: v.cls });
 }
-say(`- 合わせた時刻：${joined.length}（うち実測の印 ${joined.filter((j) => j.cls === 1).length}）`);
+say(`- 合わせた時刻：${joined.length}（うち地点の種別 class=1 ${joined.filter((j) => j.cls === 1).length}）`);
 const stat = (xs: number[]) => {
   if (!xs.length) return "—";
   const s = [...xs].sort((a, b) => a - b);
@@ -185,7 +185,7 @@ const half = day.map((j) => {
 });
 say(`- 参考：風を 0.5 倍にして直したときの差（アプリ − 直した値）：${stat(half)}`);
 // 太陽高度・日射と ΔTg
-say("\n### ΔTg を全天日射（MJ/m²・時）の区分ごとに（昼、実測の印）");
+say("\n### ΔTg を全天日射（MJ/m²・時）の区分ごとに（昼。2025年は品質コード 4＝黒球観測あり、12/3 に確かめた）");
 const csvR = ["rad_bin,n,dtg_mean,wind_mean"];
 for (const [lo, hi] of [[0, 0.5], [0.5, 1], [1, 1.5], [1.5, 2], [2, 2.5], [2.5, 4]]) {
   const g = day.filter((j) => j.rad != null && j.rad >= lo && j.rad < hi);
