@@ -47,7 +47,10 @@ jobs:
     name: e2e (${{ matrix.width }}, ${{ matrix.suite }})
     runs-on: ubuntu-latest
     # ふだんは約4分。止まったら赤い失敗にする（上の check と同じ理由、2026-11-30）。
-    timeout-minutes: 20
+    # 12/4：ブラウザの準備（apt の取得元が遅い日のやり直し）に 16 分かかり、e2e の途中で 20 分に打ち切られて「キャンセル」になった
+    # （main 9c2edd3、e2e (360, app1)。テストは約3分半で進んでいた）。parity と同じく、やり直しの分まで待つ（#744）。
+    # テストが止まったときは、各手順の timeout（e2e は 540 秒・10 分）が先に落とす。
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
