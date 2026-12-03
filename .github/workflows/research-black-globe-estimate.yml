@@ -27,6 +27,7 @@ jobs:
       wq: ${{ steps.p.outputs.wq }}
       wt: ${{ steps.p.outputs.wt }}
       wz: ${{ steps.p.outputs.wz }}
+      wconv: ${{ steps.p.outputs.wconv }}
     steps:
       - id: p
         env:
@@ -52,7 +53,7 @@ jobs:
                       wjobs.append({"spec": spec.strip(), "id": spec.strip().replace(":", ""), "chunk": c})
           wd = re.search(r"\[wdata=(\d+)\]", m)
           wd2 = re.search(r"\[wdata2=(\d+)\]", m)
-          print("wdata2=" + (wd2.group(1) if wd2 else "")); print("wq=" + ("1" if "[wq]" in m or "[wt]" in m or "[wz]" in m else "")); print("wt=" + ("1" if "[wt]" in m else "")); print("wz=" + ("1" if "[wz]" in m else ""))
+          print("wdata2=" + (wd2.group(1) if wd2 else "")); print("wq=" + ("1" if "[wq]" in m or "[wt]" in m or "[wz]" in m or "[wconv]" in m else "")); print("wt=" + ("1" if "[wt]" in m else "")); print("wz=" + ("1" if "[wz]" in m else "")); print("wconv=" + ("1" if "[wconv]" in m else ""))
           print("years=" + json.dumps(ys)); print("mode=" + mode); print("data=" + (d.group(1) if d else ""))
           print("wjobs=" + json.dumps(wjobs)); print("wdata=" + (wd.group(1) if wd else ""))
           PY
@@ -149,6 +150,10 @@ jobs:
         if: needs.plan.outputs.wq != ''
         run: |
           ls research/black-globe-estimate/wdata
+          if [ -n "${{ needs.plan.outputs.wconv }}" ]; then
+            npx --yes tsx@4.19.2 research/black-globe-estimate/wconv.ts --data research/black-globe-estimate/wdata --out research/black-globe-estimate/out/wconv.json
+            exit 0
+          fi
           if [ -n "${{ needs.plan.outputs.wz }}" ]; then
             npx --yes tsx@4.19.2 research/black-globe-estimate/wz.ts --data research/black-globe-estimate/wdata --out research/black-globe-estimate/out
             ls research/black-globe-estimate/data && npx --yes tsx@4.19.2 research/black-globe-estimate/nq.ts --data research/black-globe-estimate/data --out research/black-globe-estimate/out
@@ -242,7 +247,18 @@ jobs:
       - if: needs.plan.outputs.mode == 'adjust'
         run: npx --yes tsx@4.19.2 research/black-globe-estimate/analyze.ts --data research/black-globe-estimate/data --out research/black-globe-estimate/out
       - if: needs.plan.outputs.mode == 'eval'
-        run: npx --yes tsx@4.19.2 research/black-globe-estimate/analyze.ts --eval --data research/black-globe-estimate/data --out research/black-globe-estimate/out --params research/black-globe-estimate/params.json
+        run: |
+          d=research/black-globe-estimate
+          echo "EVAL-MAIN-BEGIN"
+          npx --yes tsx@4.19.2 $d/analyze.ts --eval --data $d/data --out $d/out --params $d/params.json
+          echo "EVAL-MAIN-END"
+          # 参考（12/3 13:21）：換算なし、換算の倍率の幅（気候を除いた 1.523 → ×0.9718、4〜10 月の幅の下の端 1.438 → ×1.0292）
+          for v in "none 1" "wconv 0.9718" "wconv 1.0292"; do
+            set -- $v
+            echo "EVAL-REF-BEGIN $1 $2"
+            npx --yes tsx@4.19.2 $d/analyze.ts --eval --data $d/data --out $d/out/ref_$1_$2 --params $d/params.json --wconv $1 --wscale $2
+            echo "EVAL-REF-END $1 $2"
+          done
       - if: always()
         run: cat research/black-globe-estimate/out/report.md research/black-globe-estimate/out/diag.md research/black-globe-estimate/out/night_sites.md research/black-globe-estimate/out/quality.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - if: always()

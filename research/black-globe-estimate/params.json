@@ -25,5 +25,11 @@
       "c": 1.3286
     }
   },
-  "chosen": "B"
+  "chosen": "B",
+  "wconv": "wconv.json",
+  "night": {
+    "lo": -5.8,
+    "hi": 3.3,
+    "N": 1
+  }
 }

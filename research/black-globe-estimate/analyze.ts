@@ -24,9 +24,32 @@ const years = files.map((f) => Number(f.slice(3, 7))).filter((y) => y >= Number(
 if (!EVAL && years.some((y) => y >= 2023)) throw new Error("評価の期間のデータがある。調整では読まない");
 if (EVAL && years.some((y) => y < 2023 || y > 2025)) throw new Error("--eval では評価の期間だけを読む");
 const all: R[] = files.filter((f) => Number(f.slice(3, 7)) >= Number(arg("from-year", "0"))).flatMap((f) => (JSON.parse(readFileSync(join(dataDir, f), "utf8")) as { rows: R[] }).rows);
-if (WSCALE !== 1) { if (!SENS) throw new Error("--wscale は --sens だけ"); for (const r of all) if (r.ws != null) r.ws *= WSCALE; }
-const Q4 = FIXED ? (JSON.parse(readFileSync(paramsFile, "utf8")) as { q4?: boolean }).q4 === true : process.argv.includes("--q4");
-const ok = all.filter((r) => (!Q4 || r.q === 4) && r.tg != null && r.ta != null && r.ws != null && r.rh != null && r.radMeas != null);
+// 12/3 13:21 の確定：2023-03-02 より後の風を 15.5 m 相当に換算する（wconv.json、(B) 全体の分位の対応表＋区切りごとの高さ）。--wconv none で換算なし（参考）。
+const PJ = FIXED ? (JSON.parse(readFileSync(paramsFile, "utf8")) as { q4?: boolean; wconv?: string; night?: { lo: number; hi: number; N: number } }) : {};
+const WCONV = arg("wconv", PJ.wconv ?? "none");
+const convNote: string[] = [];
+if (EVAL && WCONV !== "none") {
+  const W = JSON.parse(readFileSync(join(paramsFile, "..", WCONV), "utf8")) as { from: string; rLo: number; rHi: number; c: number[]; knots: [number, number][] };
+  const kn = W.knots, g = (x: number) => { if (x <= kn[0][0]) return x / W.rLo; if (x >= kn[kn.length - 1][0]) return x / W.rHi; let i = 1; while (kn[i][0] < x) i++; const t = (x - kn[i - 1][0]) / (kn[i][0] - kn[i - 1][0]); return kn[i - 1][1] + t * (kn[i][1] - kn[i - 1][1]); };
+  const seg = (n: number) => (n >= 8 && n <= 10 ? 0 : n >= 11 && n <= 21 ? 1 : 2);
+  let c = 0, sb = 0, sa = 0;
+  for (const r of all) if (r.ws != null && r.date >= W.from) { const v = r.ws; r.ws = W.c[seg(r.n)] * g(v); sb += v; sa += r.ws; c++; }
+  convNote.push(`風の換算（${WCONV}）：${c} 時刻、平均 ${(sb / c).toFixed(2)} → ${(sa / c).toFixed(2)} m/s`);
+}
+if (WSCALE !== 1) { if (!SENS && !EVAL) throw new Error("--wscale は --sens か --eval（参考）だけ"); for (const r of all) if (r.ws != null) r.ws *= WSCALE; convNote.push(`風にさらに ×${WSCALE}（参考）`); }
+const Q4 = FIXED ? PJ.q4 === true : process.argv.includes("--q4");
+// 12/3 13:21 の確定：夜の測りの異常。品質 4 の夜（太陽の高さ ≤0）の「黒球温度 − 気温」が [lo, hi] の外の時刻は外す。外の時刻がその日の夜に N 時間以上ある日は、昼も含めて丸ごと外す。
+let allx = all;
+if (FIXED && PJ.night) {
+  const { lo, hi, N } = PJ.night;
+  const isOut = (r: R) => (!Q4 || r.q === 4) && r.alt <= 0 && r.tg != null && r.ta != null && (r.tg - r.ta < lo || r.tg - r.ta > hi);
+  const per = new Map<string, number>(); for (const r of all) if (isOut(r)) per.set(r.date, (per.get(r.date) ?? 0) + 1);
+  const days = new Set([...per].filter(([, n]) => n >= N).map(([d]) => d));
+  allx = all.filter((r) => !isOut(r) && !days.has(r.date));
+  const dropped = all.filter((r) => days.has(r.date) && (!Q4 || r.q === 4) && r.tg != null).length;
+  convNote.push(`夜の測りの異常（境 ${lo}〜+${hi} K、日を丸ごと外す N ＝ ${N}）：外の夜の時刻 ${[...per.values()].reduce((a, x) => a + x, 0)}（年ごと ${years.map((y) => `${y} ${[...per].filter(([d]) => d.startsWith(String(y))).reduce((a, [, n]) => a + n, 0)}`).join("・")}）、丸ごと外した日 ${days.size}（${[...days].sort().join("・") || "なし"}）、その日の品質 4 の時刻 ${dropped}`);
+}
+const ok = allx.filter((r) => (!Q4 || r.q === 4) && r.tg != null && r.ta != null && r.ws != null && r.rh != null && r.radMeas != null);
 
 // ---- 式
 const SIGMA = 5.6696e-8, MAIR = 28.97, MH2O = 18.015, RGAS = 8314.34, CP = 1003.5;
@@ -108,6 +131,7 @@ const stats = (rs: R[], est: (r: R) => number | null) => {
 const L: string[] = [];
 const say = (s = "") => (L.push(s), console.log(s));
 say(`# wpe-22 続き：黒球温度の推定（${EVAL ? "評価" : SENS ? `調整の期間の感度（風 ×${WSCALE}、数は params.json のまま）` : "調整"}の期間 ${years.join("・")}）`);
+for (const x of convNote) say(`- ${x}`);
 say(`- 時間：${all.length}、黒球と材料（実測の日射）がそろう ${ok.length}${Q4 ? "（品質コード 4 の時刻だけ）" : ""}。地面の照り返し ${ASFC}、k の上限 ${KMAX}`);
 const okEst = (rad: Rad) => ok.filter((r) => r[rad] != null);
 if (!FIXED) {
