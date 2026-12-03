@@ -7,7 +7,7 @@
 
 // 計算の本体は WPE の演算に移した（shared/wpe/ops/standing.ts、Phase 1）。ここは言葉だけ。
 import { normalStep, ranksOf, type Spread } from "../../shared/wpe/ops/standing";
-export { mdIndex, r1, ranksOf, spreadAt, statsOf, type Spread, type Stats } from "../../shared/wpe/ops/standing";
+export { mdIndex, r1, ranksOf, spreadAt, spreadRefAt, statsOf, type Spread, type Stats } from "../../shared/wpe/ops/standing";
 
 export const NORMAL_STEPS = ["かなり低い", "低め", "やや低め", "ふつう", "やや高め", "高め", "かなり高い"] as const;
 

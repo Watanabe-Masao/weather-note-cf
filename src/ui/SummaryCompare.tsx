@@ -19,6 +19,7 @@ const WHY: Record<string, string> = {
   topic: "無い話題を足した",
   tense: "予報と実績の言い方が違う",
   advice: "助言・感想を足した",
+  judgement: "「異常・記録的」など判定の言葉を足した",
   latin: "英字がまじった",
 };
 const REASON: Record<string, string> = { empty: "比べる文がありません。", off: "このサーバーでは Workers AI をまだ使えません。", cap: "今日の上限に達しました。あす（日本時間の 9時）からまた比べられます。" };

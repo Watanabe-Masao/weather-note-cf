@@ -20,7 +20,7 @@ import { NormalWhy } from "./NormalWhy";
 import { run } from "../../shared/wpe/op";
 import { standingStats } from "../../shared/wpe/ops/standing";
 import { seriesOfDays } from "../../shared/wpe/series";
-import { NORMAL_STEPS, normalWord, placeWord, r1, ranksOf, spreadAt, type StandDay, type Stats } from "./tempStanding";
+import { NORMAL_STEPS, normalWord, placeWord, r1, ranksOf, spreadRefAt, type StandDay, type Stats } from "./tempStanding";
 
 type TempKey = "max" | "min" | "temp";
 const NAME: Record<TempKey, string> = { max: "最高", min: "最低", temp: "平均" };
@@ -175,7 +175,8 @@ export function TempStanding({
     span > 7 && n0 != null && n1 != null
       ? `${SPAN_NAME[span]}は季節の流れを含みます（${n1 === n0 ? `この間、平年の${NAME[tk]}は ${n1.toFixed(1)}℃ で動かない` : `この間に平年の${NAME[tk]}は ${n0.toFixed(1)}℃ → ${n1.toFixed(1)}℃ と ${Math.abs(r1(n1 - n0)).toFixed(1)}℃ ${n1 > n0 ? "上がる" : "下がる"}`}）`
       : null;
-  const spreadPeriod = NORMAL_SPREAD.find((x) => x.station === station)?.period[tk];
+  // 段の物差し（平年の版・散らばりを数えた期間）は境目と一緒に受け取る（ER-13）。
+  const spreadPeriod = spreadRefAt(NORMAL_SPREAD, station, tk, end)?.period;
   const subs = [
     date === today && tk === "temp"
       ? "明日の平均は予報が無いため出しません"
@@ -198,7 +199,7 @@ export function TempStanding({
   // 平年との差と言葉。資料不足の日・値の無い日・平年値の無い日は言わない。
   const gapOf = (d: string, v: number | null) => {
     const n = normalOf(d);
-    return v == null || n == null ? null : { n, gap: r1(v - n), p: spreadAt(NORMAL_SPREAD, station, tk, d) };
+    return v == null || n == null ? null : { n, gap: r1(v - n), p: spreadRefAt(NORMAL_SPREAD, station, tk, d)?.p ?? null };
   };
   const selfGap = self ? gapOf(self.date, self.v) : null;
   const pGap = pv != null && !pIns ? gapOf(picked, pv) : null;

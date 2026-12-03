@@ -10,10 +10,13 @@
 //   話題      雨・雪・風・台風・黄砂・雷・霜・晴れ・くもり は、元の文にあるときだけ。
 //   言い方    予報の文（見込み・予報）を実績のように言っていないか、その逆も。
 //   助言      「上着を」「お出かけ日和」など、根拠が元の文に無い勧めを足していないか。
+//   判定      「異常」「記録的」など、統計の判定の言葉を元の文に無いのに足していないか（DS-13、shared/judgement.ts）。
 //   文の数    1 文を 2 文に増やしていないか。空・長すぎ・英字のまじり。
 // Worker（保存する前）と端末（出す前。保存された文が、表の今の文とまだ合っているか）の両方で同じ検査を掛ける。
 
-export type VerifyReason = "empty" | "long" | "sentences" | "numbers" | "direction" | "who" | "terms" | "topic" | "tense" | "advice" | "latin";
+import { hasStatJudgement } from "../judgement";
+
+export type VerifyReason = "empty" | "long" | "sentences" | "numbers" | "direction" | "who" | "terms" | "topic" | "tense" | "advice" | "judgement" | "latin";
 
 /** 全角の数字・小数点・斜線・符号を半角に。 */
 export const half = (s: string) => s.replace(/[０-９．／－＋]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
@@ -71,6 +74,7 @@ export function verifyLine(rule: string, ai: string): VerifyReason | null {
   for (const [, re] of TOPICS) if (has(a, re) && !has(r, re)) return "topic";
   if (has(r, FORECAST) !== has(a, FORECAST)) return "tense";
   if (has(a, ADVICE) && !has(r, ADVICE)) return "advice";
+  if (hasStatJudgement(a) && !hasStatJudgement(r)) return "judgement";
   // 元の文に無い英字の並び（m/s・mm などは元の文にある）。
   for (const w of a.match(/[A-Za-z]{2,}/g) ?? []) if (!r.includes(w)) return "latin";
   return null;
