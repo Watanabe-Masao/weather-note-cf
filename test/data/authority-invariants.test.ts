@@ -795,3 +795,74 @@ describe("R4R-T02 詳細：取得元ごとの依頼の時刻", () => {
     }
   });
 });
+
+// ---- 8. 再審査 R4R-05：境界の反例（品質だけ違う・予報から借りた値・24時間の途中から別の取得元） -----------------------------
+
+describe("R4R-05：境界の反例", () => {
+  const D8 = DATE;
+  const r = (n: number, v: Record<string, unknown>, type = "actual") => ({ date: D8, n, type, provider: "x", raw: {}, quality: {}, ...v }) as unknown as WeatherRow;
+  const rec = (source: HourRecord["source"], t: number, rows: WeatherRow[]): HourRecord => ({ key: `47893/${D8}`, station: "47893", date: D8, rows, kind: "variable", source, savedAt: t, fetchedAt: t });
+  const fold = (rs: HourRecord[]) => rs.reduce<HourRecord | undefined>((h, x) => decideHours(h, x), undefined)!;
+  const at = (h: HourRecord, n: number) => h.rows.find((x) => x.n === n)!;
+  const dayR = (source: DayRecord["source"], t: number, v: Record<string, unknown>): DayRecord => ({ key: `47893/${D8}`, station: "47893", date: D8, row: { date: D8, type: "actual", provider: "x", raw: {}, quality: {}, ...v } as unknown as WeatherRow, kind: "variable", source, savedAt: t, fetchedAt: t });
+  const foldD = (rs: DayRecord[]) => rs.reduce<DayRecord | undefined>((h, x) => decideDay(h, x), undefined)!;
+
+  describe("値が同じで品質だけ違う", () => {
+    it("同じ取得元の依頼の新しい写しの品質になる（時間・日）", () => {
+      const h = fold([rec("jma", 1000, [r(1, { humidity: 60, quality: { humidity: "partial" } })]), rec("jma", 1010, [r(1, { humidity: 60, quality: { humidity: "normal" } })])]);
+      expect(at(h, 1).quality?.humidity).toBe("normal");
+      const d = foldD([dayR("jma", 1000, { humidity: 60, quality: { humidity: "partial" } }), dayR("jma", 1010, { humidity: 60, quality: { humidity: "normal" } })]);
+      expect(d.row?.quality?.humidity).toBe("normal");
+    });
+    it("上の取得元の行の欠けを埋めた値も、依頼の新しい写しの品質になる", () => {
+      const h = fold([rec("jma", 1000, [r(1, { temp: 10, humidity: null })]), rec("current", 1010, [r(1, { humidity: 60, quality: { humidity: "partial" } })]), rec("current", 1020, [r(1, { humidity: 60, quality: { humidity: "normal" } })])]);
+      expect([at(h, 1).humidity, at(h, 1).quality?.humidity]).toEqual([60, "normal"]);
+    });
+    it("下の取得元の写しは、同じ値でも上の取得元の品質を変えない", () => {
+      const h = fold([rec("jma", 1000, [r(1, { humidity: 60, quality: { humidity: "normal" } })]), rec("current", 1100, [r(1, { humidity: 60, quality: { humidity: "partial" } })])]);
+      expect([at(h, 1).quality?.humidity, (at(h, 1).origin as Record<string, string> | undefined)?.humidity]).toEqual(["normal", undefined]);
+    });
+  });
+
+  describe("予報から借りた値（日射・天気）", () => {
+    const obs = rec("current", 1000, [r(1, { temp: 9 })]);
+    const fc1 = rec("forecast", 1010, [r(1, { temp: 30, solar: 100 }, "forecast")]);
+    const fc2 = rec("forecast", 1020, [r(1, { temp: 31, solar: 120 }, "forecast")]);
+    const fcOld = rec("forecast", 990, [r(1, { temp: 29, solar: 80 }, "forecast")]);
+    it("観測の時間に借りた日射は、依頼の新しい予報で新しくなり、古い予報では戻らない", () => {
+      for (const first of [
+        [obs, fc1],
+        [fc1, obs],
+      ]) {
+        const h = fold([...first, fc2, fcOld]);
+        expect({ temp: at(h, 1).temp, solar: at(h, 1).solar, from: (at(h, 1).origin as Record<string, string>).solar }).toEqual({ temp: 9, solar: 120, from: "forecast" });
+      }
+    });
+    it("予報は、観測の値（気温）も、借りてよい欄の外も埋めない（不変条件 d・h）", () => {
+      const h = fold([rec("current", 1000, [r(1, { temp: 9, humidity: null })]), rec("forecast", 1010, [r(1, { temp: 30, humidity: 80, solar: 100 }, "forecast")])]);
+      expect([at(h, 1).temp, at(h, 1).humidity, at(h, 1).type]).toEqual([9, null, "actual"]);
+    });
+  });
+
+  describe("24時間の途中から別の取得元が入る", () => {
+    const rows = (from: number, to: number, base: number) => Array.from({ length: to - from + 1 }, (_, i) => r(from + i, { temp: base + from + i }));
+    const jma14 = rec("jma", 1000, rows(1, 14, 0));
+    const am = rec("current", 1010, rows(13, 20, 100));
+    const fromOf = (h: HourRecord) => h.rows.map((x) => `${x.n}:${x.from}:${x.temp}`);
+    it("時間ごとに上の取得元が残り、届く順に依らない", () => {
+      const a = fold([jma14, am]);
+      const b = fold([am, jma14]);
+      expect(fromOf(a)).toEqual(fromOf(b));
+      expect(at(a, 14)).toMatchObject({ from: "jma", temp: 14 });
+      expect(at(a, 15)).toMatchObject({ from: "amedas", temp: 115 });
+      expect(a.rows).toHaveLength(20);
+    });
+    it("気象庁の表が進むと、その時間だけ気象庁になり、残りの速報は依頼の新しい速報で新しくなる", () => {
+      const h = fold([jma14, am, rec("jma", 1020, rows(1, 16, 0)), rec("current", 1030, rows(15, 21, 200))]);
+      expect(at(h, 16)).toMatchObject({ from: "jma", temp: 16 });
+      expect(at(h, 17)).toMatchObject({ from: "amedas", temp: 217 });
+      expect(at(h, 21)).toMatchObject({ from: "amedas", temp: 221 });
+      expect(h.fetchedAtByOrigin).toMatchObject({ jma: 1020, amedas: 1030 });
+    });
+  });
+});
