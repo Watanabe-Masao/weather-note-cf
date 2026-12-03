@@ -103,7 +103,7 @@ const KNOWN: Known[] = [
     input: [c("amedas", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), c("amedas", 1005, { temp: 12, humidity: null, wind: 2 })],
     expected: { temp: 12, humidity: 60, wind: 2 },
     actual: { temp: 10, humidity: 60, wind: 2 },
-    fixIn: "S2（保存する版の情報の最小限を反例から決める）",
+    fixIn: "受け入れ（限界として DS-01 に記録、12/3 渡辺さん 案2。保存の形を変えて直すかは外部レビュー第4回で）",
   },
   {
     id: "KV-02",
@@ -113,7 +113,7 @@ const KNOWN: Known[] = [
     input: [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("jma", 1010, { temp: null, humidity: 60, wind: 2 }), c("jma", 1005, { temp: 12, humidity: null, wind: 2 })],
     expected: { temp: 12, humidity: 60, wind: 2 },
     actual: { temp: 10, humidity: 60, wind: 2 },
-    fixIn: "S2",
+    fixIn: "受け入れ（KV-01 と同じ）",
   },
 ];
 
