@@ -60,6 +60,9 @@ export function hourOrigin(row: WeatherRow, rec: Pick<HourRecord, "kind" | "sour
 const missing = (row: WeatherRow, k: string) =>
   row[k] == null || row[k] === "" || ((row.unpublished ?? []).includes(k) && !(row.origin as Record<string, Origin> | undefined)?.[k]);
 
+/** 取得元が欠測とした欄（気象庁の表の「×」「///」。元の文字が残っている）。まだ出ていない空・対象外の空とは分ける。 */
+export const confirmedMissing = (row: WeatherRow, k: string): boolean => row[k] == null && /^(×|\/\/\/)$/.test(String(row.raw?.[k] ?? ""));
+
 /** Value fields of a row (not its description). */
 export function valueFields(row: WeatherRow): string[] {
   return Object.keys(row).filter((k) => !META.has(k));
@@ -87,6 +90,9 @@ export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow 
   const measured = base.type === "actual";
   for (const k of valueFields(fill)) {
     if (missing(fill, k)) continue;
+    // 気象庁が確定の写しで欠測とした値（「×」「///」）は、下の取得元で埋めない。値が無いこと自体が確定した観測資料の事実
+    // （外部レビュー第4回 R4-06：速報 → 確定の順だと速報で埋まり、確定 → 速報の順だと欠測で、届く順で答えが変わっていた）。
+    if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && confirmedMissing(base, k)) continue;
     // 前に下の取得元から埋めた値は、上の取得元の値が届いたら置き換える（12/2：昨日の 24時の天気に、予報から借りた天気が
     // 残り、あとで気象庁の表に出た「晴れ」が入らなかった。埋めた値も数に入るので、同じ取得元の新しい写しが「完全さで負けて」いた）。
     const overriding = !missing(base, k);
@@ -127,8 +133,8 @@ export type Verdict =
 /**
  * The rule, for one day (or one hour). `fetched` is when each copy was requested (ms; 0 if unknown).
  *  - A higher source replaces a lower one.
- *  - The same source replaces when it was requested no earlier and is no less complete: that is an
- *    update, or, for fixed data, an official correction.
+ *  - The same source replaces when it was requested no earlier: that is an update, or, for fixed
+ *    data, an official correction. Its gaps are filled from the old copy (R4-01).
  *  - Otherwise the old copy stays, and only its gaps are filled from the new one.
  */
 export function verdict(
@@ -142,15 +148,32 @@ export function verdict(
   if (b > a) return "replace";
   if (b < a) return "keep";
   if (next.fetched < old.fetched) return "keep"; // answer to an older request
-  return completeness(next.row) >= completeness(old.row) ? "replace" : "keep";
+  // 同じ取得元で依頼が新しい写しは採る（欄の数では比べない：外部レビュー第4回 R4-01。欄の数で比べると、まだ出ていない欄がある
+  // 新しい写しが、値のある欄ごと捨てられていた）。新しい写しに無い欄は、今の写しから埋める（呼ぶ側の fillFrom）。
+  return "replace";
 }
 
-const corrected = (old: { rev?: number }, next: { rev?: number }) => (next.rev ?? 0) > (old.rev ?? 0);
 /**
- * 訂正の版が古い写し（不変条件 l、KV-03）：台帳で訂正されたあとの写しを持っているところに、訂正の前の版の写しが届いた。
- * 依頼の時刻が新しくても（端末やエッジに残っていた古い写しなど）、訂正の前の値には戻さない。
+ * 訂正の版（台帳の rev）を持てるのは、気象庁の表の写しだけ（外部レビュー第4回 R4-02。台帳は気象庁の表の訂正の一覧）。
+ * 速報・予報の写しの rev は版として使わない（null）。取得元の違う版どうしは比べない。
  */
-const stale = (old: { rev?: number }, next: { rev?: number }) => (next.rev ?? 0) < (old.rev ?? 0);
+type Versioned = { rev?: number; kind?: string; source?: string };
+const revOf = (r: Versioned): number | null => (r.source === "jma" ? (r.rev ?? 0) : null);
+/** 台帳で、持っている写しのあとに訂正が載った（新しい写しが気象庁の表で、版が上）。持っている写しが気象庁の表でなければ版 0 と見る。 */
+const corrected = (old: Versioned, next: Versioned) => {
+  const n = revOf(next);
+  return n != null && n > (revOf(old) ?? 0);
+};
+/**
+ * 訂正の版が古い写し（不変条件 l、KV-03）：台帳で訂正されたあとの気象庁の写しを持っているところに、訂正の前の版の写しが届いた。
+ * 依頼の時刻が新しくても（端末やエッジに残っていた古い写しなど）、訂正の前の値には戻さない。欠けも埋めない：訂正で取り消された値
+ * （空・「×」）を、取り消しの前の値で埋め直さないため（R4-03）。比べるのは気象庁の写しどうしだけ。
+ */
+const stale = (old: Versioned, next: Versioned) => {
+  const o = revOf(old);
+  const n = revOf(next);
+  return o != null && n != null && n < o;
+};
 
 /**
  * A correction is applied only from a whole JMA page. Empty values on a whole page are what JMA
@@ -172,12 +195,8 @@ export function decideDay(old: DayRecord | undefined, next: DayRecord): DayRecor
   // A correction listed in the ledger after `old` was saved: JMA's new copy is the authority, even
   // if it now has fewer values (a value withdrawn is also a correction) — but only from a whole page.
   if (corrected(old, next)) return wholeDay(next) ? next : old;
-  // 同じ取得元の、訂正の前の版の写しは、持っている写しを置き換えない（欠けを埋めるだけはする：下の verdict は通さない）。
-  if (stale(old, next) && dayOrigin(old) === dayOrigin(next)) {
-    if (!old.row || !next.row || old.kind === "fixed") return old;
-    const row = fillFrom(old.row, dayOrigin(old), next.row, dayOrigin(next));
-    return row === old.row ? old : { ...old, row };
-  }
+  // 訂正の前の版の写しは、持っている写しを置き換えず、欠けも埋めない（R4-03）。
+  if (stale(old, next)) return old;
   const o = { origin: dayOrigin(old), row: old.row, fetched: old.fetchedAt ?? 0 };
   const n = { origin: dayOrigin(next), row: next.row, fetched: next.fetchedAt ?? 0 };
   if (verdict(o, n) === "replace") {
@@ -194,10 +213,12 @@ export function decideDay(old: DayRecord | undefined, next: DayRecord): DayRecor
 export function decideHours(old: HourRecord | undefined, next: HourRecord): HourRecord {
   if (!old) return stamp(next);
   if (corrected(old, next)) return wholeHours(next) ? stamp(next) : old;
+  // 訂正の前の版の写しは、確定でも暫定でも、置き換えず欠けも埋めない（R4-02・R4-03）。
+  if (stale(old, next)) return old;
   // Whole-record rule for JMA tables: a fixed day is replaced only by a newer whole fixed copy (a
   // correction), never by a partial or older one.
   if (old.kind === "fixed") {
-    const replace = next.kind === "fixed" && wholeHours(next) && !stale(old, next) && (next.fetchedAt ?? 0) >= (old.fetchedAt ?? 0);
+    const replace = next.kind === "fixed" && wholeHours(next) && (next.fetchedAt ?? 0) >= (old.fetchedAt ?? 0);
     return replace ? stamp(next) : old;
   }
   const byHour = new Map<number, { row: WeatherRow; origin: Origin; fetched: number }>();
