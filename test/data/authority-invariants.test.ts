@@ -981,3 +981,17 @@ describe("R5-07：予報から借りた値を持つ行から埋めるときも�
     }
   });
 });
+
+describe("R6-01 の判定器で見つけた合わせ直しの道の反例：合わせ済みの記録が新しい写しとして来ても、持っている依頼の新しい値を残す", () => {
+  // 速報 A（10:00 気温 0）と気象庁 J（10:01、値なし）を先に合わせた記録 M（気温は A の 0、速報の時刻 10:00）を、速報 C（10:02 気温 0.1）を
+  // 持っている所へ合わせる。M は気象庁の行なので行ごと置き換えるが、気温は C の方が依頼が新しい。
+  const a = c("amedas", 1000, { temp: 0, humidity: null, wind: null });
+  const j = c("jma", 1001, { temp: null, humidity: null, wind: null });
+  const cc = c("amedas", 1002, { temp: 0.1, humidity: null, wind: null });
+  it("時間", () => {
+    expect(readHours(decideHours(foldHours([cc]), foldHours([a, j]))).temp).toEqual({ v: 0.1, from: "amedas" });
+  });
+  it("日", () => {
+    expect(readDay(decideDay(foldDay([cc]), foldDay([a, j]))).temp).toEqual({ v: 0.1, from: "amedas" });
+  });
+});

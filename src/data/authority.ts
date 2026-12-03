@@ -271,7 +271,9 @@ export function decideDay(old: DayRecord | undefined, nextIn: DayRecord): DayRec
   if (verdict(o, n) === "replace") {
     // A lower source never lends fields to a fixed copy: fixed means JMA has every value.
     if (!next.row || next.kind === "fixed") return withTimes(next, nT);
-    return { ...next, row: fillFrom(next.row, n.origin, old.row, o.origin), fetchedAtByOrigin: mergeTimes(oT, nT) };
+    // 持っている写しの欄のうち、同じ取得元で依頼が新しいもの（newerOrigins(nT, oT)）は、新しい写しの古い値より優先する。新しい写しが
+    // 合わせ済みの記録のとき（下の取得元の値を持つ）だけ効く（外部レビュー第6回 R6-01 の判定器で見つけた）。
+    return { ...next, row: fillFrom(next.row, n.origin, old.row, o.origin, newerOrigins(nT, oT)), fetchedAtByOrigin: mergeTimes(oT, nT) };
   }
   if (old.kind === "fixed" || !old.row || !next.row) return old; // "no row" tells nothing about the values
   const times = mergeTimes(oT, nT);
@@ -299,6 +301,8 @@ export function decideHours(old: HourRecord | undefined, nextIn: HourRecord): Ho
     return replace ? withTimes(stamp(next), nT) : old;
   }
   const newer = newerOrigins(oT, nT);
+  // 置き換えるときに、持っている行のほうが依頼の新しい取得元（合わせ済みの記録が新しい写しとして来たときだけ起きる。R6-01）。
+  const newerBack = newerOrigins(nT, oT);
   const byHour = new Map<number, { row: WeatherRow; origin: Origin; fetched: number }>();
   // Only rows that belong here (this day, hours 1–24) take part: a stray row from a broken page
   // saved earlier never survives a merge.
@@ -317,7 +321,7 @@ export function decideHours(old: HourRecord | undefined, nextIn: HourRecord): Ho
       continue;
     }
     if (verdict(held, cand) === "replace") {
-      byHour.set(row.n, { ...cand, row: fillFrom(row, cand.origin, held.row, held.origin) });
+      byHour.set(row.n, { ...cand, row: fillFrom(row, cand.origin, held.row, held.origin, newerBack) });
       changed = true;
     } else {
       const filled = fillFrom(held.row, held.origin, row, cand.origin, newer);
