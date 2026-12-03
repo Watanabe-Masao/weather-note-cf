@@ -11,6 +11,7 @@ export const OPS: readonly Op<string>[] = [standingStats, standingRank, hourMean
 /**
  * 名前で走らせる（V15-1-04）：画面・Worker・将来の MCP が、JSON で受け取った系列と名前（"standing.stats@1"）から同じ演算を呼ぶ入口。
  * 登録に無い名前は投げずに null（呼ぶ側が「その演算は無い」と返す）。
+ * 内部の入口：型の合った系列だけを渡す。外（Worker の API・MCP）から来た JSON は、必ず shared/wpe/wire.ts の runRequest を通す（ER-09）。
  */
 export function runNamed(name: string, s: Series, over: Record<string, number> = {}, band?: string): Outcome | null {
   const op = OPS.find((o) => opName(o) === name);
