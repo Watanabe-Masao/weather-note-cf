@@ -253,5 +253,9 @@ export function decideHours(old: HourRecord | undefined, next: HourRecord): Hour
   const best = Math.max(...[...byHour.values()].map((h) => RANK[h.origin]));
   const source: HourRecord["source"] = best >= RANK.jma ? "jma" : best === RANK.amedas ? "current" : "forecast";
   const kind = source === "jma" && next.kind === "fixed" ? "fixed" : "variable";
-  return { ...next, rows, source, kind, fetchedAt: Math.max(old.fetchedAt ?? 0, next.fetchedAt ?? 0) };
+  // 依頼の時刻は、確定の写しどうしを比べるのに使う（上の old.kind === "fixed" の分かれ道。ここに来る old は確定でない）。暫定・速報の記録に確定の写しが入って確定の
+  // 記録になったときは、その確定の写しの依頼の時刻にする。暫定の写しの時刻を持ち越すと、あとから届いた依頼の新しい確定の写しが
+  // 「古い」として入らなかった（外部レビュー第4回 R4-04 の試験群 C で見つけた反例 KV-05）。
+  const fetchedAt = kind === "fixed" ? (next.fetchedAt ?? 0) : Math.max(old.fetchedAt ?? 0, next.fetchedAt ?? 0);
+  return { ...next, rows, source, kind, fetchedAt };
 }

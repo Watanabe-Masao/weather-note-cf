@@ -147,11 +147,13 @@ describe("正本管理: whose copy of a day is kept", () => {
     });
 
     it("R2-03: day records — a kept JMA day takes JMA's later value over an AMeDAS-filled one, nothing else moves", () => {
-      // 気象庁の日の値で日照が未公表 → 速報で埋めた → 新しい気象庁の写しは日照が出たが、ほかの欄が少ない（完全さで負ける）。
+      // 気象庁の日の値で日照が未公表 → 速報で埋めた → 新しい気象庁の写しは日照が出たが、ほかの欄が少ない。
+      // 同じ取得元で依頼が新しい写しは、欄の数で比べずに採り、欠けを持っている写しで埋める（外部レビュー第4回 R4-01）。
       const held = decideDay(day(row({ sun: null, unpublished: ["sun"] })), day(row({ sun: 6.2, humidity: 70 }), { source: "recent" }));
       const later = day(row({ max: 20, min: 10, sun: 5.9, humidity: null }), { fetchedAt: 200 });
       const kept = decideDay(held, later);
-      expect(kept.row).toMatchObject({ max: 20, min: 10, sun: 5.9, humidity: 70, unpublished: [] });
+      expect(kept.row).toMatchObject({ max: 20, min: 10, sun: 5.9, humidity: 70 });
+      expect(kept.row?.unpublished ?? []).not.toContain("sun");
       expect(kept.row?.origin).toEqual({ humidity: "amedas" });
       // 速報（下）が後から来ても、気象庁の値は動かない。
       expect(decideDay(kept, day(row({ sun: 9, max: 30 }), { source: "recent", fetchedAt: 300 })).row).toMatchObject({ sun: 5.9, max: 20 });
@@ -162,11 +164,12 @@ describe("正本管理: whose copy of a day is kept", () => {
     expect(completeness(row({ sun: 5, unpublished: ["sun"], origin: { sun: "amedas" } }))).toBe(completeness(row()));
   });
 
-  it("verdict: higher wins, then newer and no less complete", () => {
+  it("verdict: higher wins; within the same source the newer request wins regardless of how many fields it has (R4-01)", () => {
     const a = { origin: "jma" as const, row: row(), fetched: 100 };
     expect(verdict(a, { ...a, origin: "jma-fixed" })).toBe("replace");
     expect(verdict(a, { ...a, origin: "amedas", fetched: 999 })).toBe("keep");
     expect(verdict(a, { ...a, fetched: 50 })).toBe("keep");
+    expect(verdict(a, { ...a, row: row({ max: null, min: null }), fetched: 200 })).toBe("replace");
   });
 });
 
