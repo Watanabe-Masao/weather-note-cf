@@ -14,7 +14,7 @@
 
 import { hasAllHours } from "../../shared/fixed";
 import type { WeatherRow } from "../../shared/types";
-import type { DayRecord, HourRecord } from "./db";
+import type { DayRecord, HourRecord, OriginTimes } from "./db";
 
 /**
  * "jma-forecast"：気象庁の予報（府県・週間天気予報）の値を予報の日に重ねたもの（src/data/official.ts）。保存はせず、
@@ -84,7 +84,7 @@ export function fieldOrigin(row: WeatherRow, field: string, own: Origin): Origin
  * `base` with its missing fields filled from `fill` (a lower source). Each filled field records
  * its source in `origin`. Fields `base` has are never touched.
  */
-export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow | null, fillOrigin: Origin): WeatherRow {
+export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow | null, fillOrigin: Origin, newer?: ReadonlySet<Origin>): WeatherRow {
   if (!fill) return base;
   let out: WeatherRow | null = null;
   const measured = base.type === "actual";
@@ -100,7 +100,16 @@ export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow 
     // 前に下の取得元から埋めた値は、上の取得元の値が届いたら置き換える（12/2：昨日の 24時の天気に、予報から借りた天気が
     // 残り、あとで気象庁の表に出た「晴れ」が入らなかった。埋めた値も数に入るので、同じ取得元の新しい写しが「完全さで負けて」いた）。
     const overriding = !missing(base, k);
-    if (overriding && !(RANK[fieldOrigin(base, k, baseOrigin)] < RANK[fieldOrigin(fill, k, fillOrigin)])) continue;
+    if (overriding) {
+      const was = fieldOrigin(base, k, baseOrigin);
+      const now = fieldOrigin(fill, k, fillOrigin);
+      // 上の取得元の値は置き換える。同じ取得元の値は、その取得元の依頼が新しい写しなら置き換える（`newer`：取得元ごとの依頼の時刻で
+      // 比べた結果。外部レビュー第4回・再審査 R4R-01、KV-07・08：気象庁の行の欠けを埋めた速報の値が、依頼の新しい速報で置き換わらなかった）。
+      // 確定の写しは写しまるごとなので、ここでは置き換えない。
+      const higher = RANK[was] < RANK[now];
+      const fresher = was === now && was !== "jma-fixed" && !!newer?.has(now);
+      if (!higher && !fresher) continue;
+    }
     if (fillOrigin === "forecast" && measured && (!FORECAST_LENDS.has(k) || base[k] != null || (base.unpublished ?? []).includes(k))) continue;
     out ??= { ...base, raw: { ...base.raw }, quality: { ...base.quality }, origin: { ...((base.origin as object) ?? {}) } };
     out[k] = fill[k];
@@ -152,6 +161,9 @@ export function verdict(
   if (b > a) return "replace";
   if (b < a) return "keep";
   if (next.fetched < old.fetched) return "keep"; // answer to an older request
+  // 同じ取得元・同じ依頼の時刻の写し：届いた順では決めず、持っている写しを残す（欠けだけ埋める。再審査 R4R-01-D）。
+  // store は取得ごとに依頼の時刻を増やすので、ふつうは起きない。時刻が分からない（0）どうしは今までどおり新しく届いた方。
+  if (next.fetched === old.fetched && next.fetched > 0) return "keep";
   // 同じ取得元で依頼が新しい写しは採る（欄の数では比べない：外部レビュー第4回 R4-01。欄の数で比べると、まだ出ていない欄がある
   // 新しい写しが、値のある欄ごと捨てられていた）。新しい写しに無い欄は、今の写しから埋める（呼ぶ側の fillFrom）。
   return "replace";
@@ -203,49 +215,91 @@ function ownRev<T extends DayRecord | HourRecord>(rec: T): T {
   return rest as T;
 }
 
+/**
+ * 記録の取得元ごとの依頼の時刻（再審査 R4R-01）。持っていればそれを使う。旧い記録（持っていない）は、取得元が1つなら記録の
+ * 依頼の時刻を使い、取得元が混ざっていれば分からない（空。時刻を作らない：R4R-01-B）。分からない取得元は、次の取得で決まる。
+ */
+export function originTimes(rec: DayRecord | HourRecord): OriginTimes {
+  if (rec.fetchedAtByOrigin) return rec.fetchedAtByOrigin;
+  const seen = new Set<string>();
+  const add = (row: WeatherRow, own: Origin) => {
+    seen.add(own);
+    for (const o of Object.values((row.origin as Record<string, string> | undefined) ?? {})) seen.add(o);
+  };
+  if ("rows" in rec) for (const r of rec.rows) add(r, hourOrigin(r, rec));
+  else {
+    seen.add(dayOrigin(rec));
+    if (rec.row) add(rec.row, dayOrigin(rec));
+  }
+  return seen.size === 1 ? { [[...seen][0]]: rec.fetchedAt ?? 0 } : {};
+}
+const timeOf = (t: OriginTimes, o: Origin) => t[o] ?? 0;
+function mergeTimes(a: OriginTimes, b: OriginTimes): OriginTimes {
+  const out: OriginTimes = { ...a };
+  for (const [o, t] of Object.entries(b)) if (t != null && t > (out[o] ?? -Infinity)) out[o] = t;
+  return out;
+}
+/** 新しい写しの方が依頼の新しい取得元。 */
+function newerOrigins(old: OriginTimes, next: OriginTimes): Set<Origin> {
+  return new Set(Object.entries(next).flatMap(([o, t]) => (t != null && t > (old[o] ?? 0) ? [o as Origin] : [])));
+}
+const sameTimes = (a: OriginTimes | undefined, b: OriginTimes) => !!a && Object.keys(a).length === Object.keys(b).length && Object.entries(b).every(([o, t]) => a[o] === t);
+function withTimes<T extends DayRecord | HourRecord>(rec: T, times: OriginTimes): T {
+  return sameTimes(rec.fetchedAtByOrigin, times) ? rec : { ...rec, fetchedAtByOrigin: times };
+}
+
 /** The day record to keep when `next` arrives while `old` is held. */
 export function decideDay(old: DayRecord | undefined, nextIn: DayRecord): DayRecord {
   const next = ownRev(nextIn);
-  if (!old) return next;
+  const nT = originTimes(next);
+  if (!old) return withTimes(next, nT);
   // A correction listed in the ledger after `old` was saved: JMA's new copy is the authority, even
   // if it now has fewer values (a value withdrawn is also a correction) — but only from a whole page.
-  if (corrected(old, next)) return wholeDay(next) ? next : old;
+  if (corrected(old, next)) return wholeDay(next) ? withTimes(next, nT) : old;
   // 訂正の前の版の写しは、持っている写しを置き換えず、欠けも埋めない（R4-03）。
   if (stale(old, next)) return old;
-  const o = { origin: dayOrigin(old), row: old.row, fetched: old.fetchedAt ?? 0 };
-  const n = { origin: dayOrigin(next), row: next.row, fetched: next.fetchedAt ?? 0 };
+  // 新旧は、取得元ごとの依頼の時刻で比べる（再審査 R4R-01）。
+  const oT = originTimes(old);
+  const o = { origin: dayOrigin(old), row: old.row, fetched: timeOf(oT, dayOrigin(old)) };
+  const n = { origin: dayOrigin(next), row: next.row, fetched: timeOf(nT, dayOrigin(next)) };
   if (verdict(o, n) === "replace") {
     // A lower source never lends fields to a fixed copy: fixed means JMA has every value.
-    const row = next.row && next.kind !== "fixed" ? fillFrom(next.row, n.origin, old.row, o.origin) : next.row;
-    return { ...next, row };
+    if (!next.row || next.kind === "fixed") return withTimes(next, nT);
+    return { ...next, row: fillFrom(next.row, n.origin, old.row, o.origin), fetchedAtByOrigin: mergeTimes(oT, nT) };
   }
-  if (!old.row || !next.row || old.kind === "fixed") return old;
-  const row = fillFrom(old.row, o.origin, next.row, n.origin);
-  return row === old.row ? old : { ...old, row };
+  if (old.kind === "fixed" || !old.row || !next.row) return old; // "no row" tells nothing about the values
+  const times = mergeTimes(oT, nT);
+  const row = fillFrom(old.row, o.origin, next.row, n.origin, newerOrigins(oT, nT));
+  return row === old.row ? withTimes(old, times) : { ...old, row, fetchedAtByOrigin: times };
 }
 
 /** The hour record to keep: decided hour by hour, so observed hours and forecast hours can meet. */
 export function decideHours(old: HourRecord | undefined, nextIn: HourRecord): HourRecord {
   const next = ownRev(nextIn);
-  if (!old) return stamp(next);
-  if (corrected(old, next)) return wholeHours(next) ? stamp(next) : old;
+  const nT = originTimes(next);
+  if (!old) return withTimes(stamp(next), nT);
+  if (corrected(old, next)) return wholeHours(next) ? withTimes(stamp(next), nT) : old;
   // 訂正の前の版の写しは、確定でも暫定でも、置き換えず欠けも埋めない（R4-02・R4-03）。
   if (stale(old, next)) return old;
+  const oT = originTimes(old);
   // Whole-record rule for JMA tables: a fixed day is replaced only by a newer whole fixed copy (a
   // correction), never by a partial or older one.
   if (old.kind === "fixed") {
-    const replace = next.kind === "fixed" && wholeHours(next) && (next.fetchedAt ?? 0) >= (old.fetchedAt ?? 0);
-    return replace ? stamp(next) : old;
+    const replace = next.kind === "fixed" && wholeHours(next) && timeOf(nT, "jma-fixed") >= timeOf(oT, "jma-fixed");
+    return replace ? withTimes(stamp(next), nT) : old;
   }
+  const newer = newerOrigins(oT, nT);
   const byHour = new Map<number, { row: WeatherRow; origin: Origin; fetched: number }>();
   // Only rows that belong here (this day, hours 1–24) take part: a stray row from a broken page
   // saved earlier never survives a merge.
   const belongs = (r: WeatherRow) => r.date === next.date && Number.isInteger(r.n) && r.n >= 1 && r.n <= 24;
   let changed = old.rows.some((r) => !belongs(r));
-  for (const row of old.rows) if (belongs(row)) byHour.set(row.n, { row, origin: hourOrigin(row, old), fetched: old.fetchedAt ?? 0 });
+  // 新旧は、行の取得元ごとの依頼の時刻で比べる（再審査 R4R-01、KV-06：記録の時刻が1つだと、間に入った速報の時刻で、
+  // 依頼の新しい気象庁の写しが「古い」とされていた）。
+  for (const row of old.rows) if (belongs(row)) byHour.set(row.n, { row, origin: hourOrigin(row, old), fetched: timeOf(oT, hourOrigin(row, old)) });
   for (const row of next.rows) {
     if (!belongs(row)) continue;
-    const cand = { row, origin: hourOrigin(row, next), fetched: next.fetchedAt ?? 0 };
+    const cand = { row, origin: hourOrigin(row, next), fetched: timeOf(nT, hourOrigin(row, next)) };
     const held = byHour.get(row.n);
     if (!held) {
       byHour.set(row.n, cand);
@@ -256,14 +310,14 @@ export function decideHours(old: HourRecord | undefined, nextIn: HourRecord): Ho
       byHour.set(row.n, { ...cand, row: fillFrom(row, cand.origin, held.row, held.origin) });
       changed = true;
     } else {
-      const filled = fillFrom(held.row, held.origin, row, cand.origin);
+      const filled = fillFrom(held.row, held.origin, row, cand.origin, newer);
       if (filled !== held.row) {
         byHour.set(row.n, { ...held, row: filled });
         changed = true;
       }
     }
   }
-  if (!changed && next.kind === old.kind) return old;
+  if (!changed && next.kind === old.kind) return withTimes(old, mergeTimes(oT, nT));
   const rows = [...byHour.values()].map((h) => (h.row.from === h.origin ? h.row : { ...h.row, from: h.origin })).sort((a, b) => a.n - b.n);
   // The record's source is a summary (the best among its rows); each row keeps its own in `from`.
   const best = Math.max(...[...byHour.values()].map((h) => RANK[h.origin]));
@@ -277,5 +331,6 @@ export function decideHours(old: HourRecord | undefined, nextIn: HourRecord): Ho
   // 両方が気象庁の表なら版は同じ（違えば上の corrected・stale で決まっている）。
   const rev = source !== "jma" ? undefined : revOf(next) != null ? next.rev : old.rev;
   const { rev: _rev, ...rest } = next;
-  return { ...rest, rows, source, kind, fetchedAt, ...(rev ? { rev } : {}) };
+  const fetchedAtByOrigin = kind === "fixed" ? nT : mergeTimes(oT, nT);
+  return { ...rest, rows, source, kind, fetchedAt, fetchedAtByOrigin, ...(rev ? { rev } : {}) };
 }

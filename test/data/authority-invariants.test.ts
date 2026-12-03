@@ -115,36 +115,6 @@ const KNOWN: Known[] = [
     actual: { temp: 10, humidity: 60, wind: 2 },
     fixIn: "受け入れ（KV-01 と同じ）",
   },
-  {
-    id: "KV-06",
-    invariant: "a・b・k（再審査 R4R-01）",
-    what: "別の取得元が途中に入ると、同じ取得元が依頼の順でも新しい値が入らない（時間）：気象庁 A（気温 10、10:00）→ 速報 B（湿度 60、10:10）→ 気象庁 C（気温 12、10:05）。記録の依頼の時刻が B の 10:10 になり、C が古いとされる",
-    via: "hours",
-    input: [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), c("jma", 1005, { temp: 12, humidity: null, wind: 2 })],
-    expected: { temp: 12, humidity: 60, wind: 2 },
-    actual: { temp: 10, humidity: 60, wind: 2 },
-    fixIn: "判断待ち（再審査 R4R-01：記録の依頼の時刻を取得元ごとに持つ案。受け入れた限界の外）",
-  },
-  {
-    id: "KV-07",
-    invariant: "a・b（再審査 R4R-01 の調べで見つけた）",
-    what: "上の取得元の行の欠けを埋めた速報の値が、依頼の新しい速報で置き換わらない（時間）：気象庁 A（湿度なし、10:00）→ 速報 B（湿度 60、10:10）→ 速報 D（湿度 62、10:20）。同じ順位の埋めた値は置き換えないため",
-    via: "hours",
-    input: [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), c("amedas", 1020, { temp: null, humidity: 62, wind: 2 })],
-    expected: { temp: 10, humidity: 62, wind: 2 },
-    actual: { temp: 10, humidity: 60, wind: 2 },
-    fixIn: "判断待ち（KV-06 と同じ直し方で直る見込み）",
-  },
-  {
-    id: "KV-08",
-    invariant: "a・b（KV-07 の日の記録）",
-    what: "KV-07 と同じ形が日の記録でも起きる",
-    via: "day",
-    input: [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), c("amedas", 1020, { temp: null, humidity: 62, wind: 2 })],
-    expected: { temp: 10, humidity: 62, wind: 2 },
-    actual: { temp: 10, humidity: 60, wind: 2 },
-    fixIn: "判断待ち（KV-07 と同じ）",
-  },
 ];
 
 describe("正本管理の既知の違反（反例ごと：R3-10）", () => {
@@ -480,7 +450,12 @@ const sDay = (cs: readonly SpecCand[]) => readDay(foldDay(cs));
  * 受け入れた差（KV-01・02）だけを許して比べる：出どころは参照と同じで、値は参照の値か、同じ取得元・同じ版の別の写しの値。
  * 参照に値が無ければ、本番にも無い（値を作らない）。参照に値があれば、本番にもある（値を失わない）。
  */
-function expectAllowed(cands: readonly SpecCand[], got: Record<string, Pick1>, want: Record<string, Pick1>) {
+function expectAllowed(cands: readonly SpecCand[], got: Record<string, Pick1>, want: Record<string, Pick1>, mode: "byArrival" | "strict" | "allowed" = "byArrival") {
+  // 再審査 R4R-01・R4R-T02：どの取得元でも、届いた順（cands の順）が依頼の順なら、受け入れた差は無い（参照と厳密に一致）。
+  if (mode === "strict" || (mode === "byArrival" && requestOrdered(cands))) {
+    expect(got, "取得元ごとに依頼の順に届いた（受け入れた差の外）").toEqual(want);
+    return;
+  }
   for (const f of FIELDS) {
     expect(got[f].from, `${f} の出どころ`).toBe(want[f].from);
     if (want[f].v == null) {
@@ -492,6 +467,25 @@ function expectAllowed(cands: readonly SpecCand[], got: Record<string, Pick1>, w
     const sibling = cands.some((c) => c.origin === want[f].from && c.rev === winner?.rev && c.values[f] === got[f].v);
     expect(sibling, `${f}：${got[f].v} は同じ取得元・同じ版の別の写しの値でない（参照は ${want[f].v}）`).toBe(true);
   }
+}
+
+/**
+ * 届いた順が1つに決まらない道（合わせ済みの記録を合わせ直す）：取得元ごとに写しが1枚なら厳密に、同じ取得元が2枚以上あれば
+ * 受け入れた差（同じ取得元・同じ版の別の写しの値）を許す。
+ */
+function expectAllowedSplit(cands: readonly SpecCand[], got: Record<string, Pick1>, want: Record<string, Pick1>) {
+  const single = new Set(cands.map((c) => c.origin)).size === cands.length;
+  expectAllowed(cands, got, want, single ? "strict" : "allowed");
+}
+
+/** 届いた順（配列の順）が、取得元ごとに依頼の順か（同じ取得元の写しの依頼の時刻が、届いた順に増える）。 */
+function requestOrdered(arrived: readonly SpecCand[]): boolean {
+  const last = new Map<string, number>();
+  for (const c of arrived) {
+    if ((last.get(c.origin) ?? -Infinity) > c.fetchedAt) return false;
+    last.set(c.origin, c.fetchedAt);
+  }
+  return true;
 }
 
 const present1 = fc.integer({ min: -50, max: 400 }).map((x) => x / 10);
@@ -548,8 +542,8 @@ describe("試験群 B：同じ取得元の写しが、どの順でも届く（�
       fc.property(sameSource, (cs) => {
         const want = spec(cs, FIELDS);
         for (const order of permutations(cs)) {
-          expectAllowed(cs, sHours(order), want);
-          expectAllowed(cs, sDay(order), want);
+          expectAllowed(order, sHours(order), want);
+          expectAllowed(order, sDay(order), want);
         }
       }),
       { numRuns: 200 },
@@ -607,8 +601,8 @@ describe("試験群 D：取得元が混ざる（同じ取得元が2枚あって�
       fc.property(cands, (cs) => {
         const want = spec(cs, FIELDS);
         for (const order of permutations(cs)) {
-          expectAllowed(cs, sHours(order), want);
-          expectAllowed(cs, sDay(order), want);
+          expectAllowed(order, sHours(order), want);
+          expectAllowed(order, sDay(order), want);
         }
       }),
       { numRuns: 150 },
@@ -659,8 +653,10 @@ describe("まとめ方の道（R4-05、不変条件 k）：保存して読み戻
           const [first, ...rest] = order;
           const restH = foldHours(rest);
           const restD = foldDay(rest);
-          expectAllowed(cs, readHours(restH ? decideHours(foldHours([first]), restH) : foldHours([first])), want);
-          expectAllowed(cs, readDay(restD ? decideDay(foldDay([first]), restD) : foldDay([first])), want);
+          // 合わせ済みの記録を合わせ直す道は、届いた順が1つに決まらない（R4R-01-E：取得元ごとの時刻だけでは欄ごとの新しさが分からない）ので、
+          // 受け入れた差を許す。
+          expectAllowedSplit(cs, readHours(restH ? decideHours(foldHours([first]), restH) : foldHours([first])), want);
+          expectAllowedSplit(cs, readDay(restD ? decideDay(foldDay([first]), restD) : foldDay([first])), want);
         }
       }),
       { numRuns: 100 },
@@ -715,6 +711,87 @@ describe("再審査 R4R-04：確定の写しの空欄・欄なしを、速報で
     for (const order of permutations([am, fixed])) {
       expect(sHours(order).wind, "時間").toEqual({ v: null, from: null });
       expect(sDay(order).wind, "日").toEqual({ v: null, from: null });
+    }
+  });
+});
+
+// ---- 7. 再審査 R4R-01：取得元ごとの依頼の時刻（R4R-T02 の詳細 01〜12、2026-12-03 渡辺さん承認） -------------------------
+// 記録の単位で、取得元ごとの依頼の時刻を持つ。比べるのは、その欄が実際に持っている取得元の時刻（fieldOrigin）。
+// 保証するのは「同じ取得元の写しが依頼の順に、1つずつ届くとき」。逆の順・合わせ済みの記録の合わせ直しは、受け入れた差（KV-01・02）が残る（R4R-01-E）。
+
+describe("R4R-T02 詳細：取得元ごとの依頼の時刻", () => {
+  const both = (cs: SpecCand[]) => ({ hours: sHours(cs), day: sDay(cs) });
+  it("01 KV-06：別の取得元を挟んでも、気象庁の依頼の新しい値が入る", () => {
+    const cs = [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), c("jma", 1005, { temp: 12, humidity: null, wind: 2 })];
+    const want = spec(cs, FIELDS);
+    expect(both(cs)).toEqual({ hours: want, day: want });
+    expect(want.temp.v).toBe(12);
+  });
+  it("02・03 KV-07・08：気象庁の行の欠けを埋めた速報の値が、依頼の新しい速報で置き換わる（時間・日）", () => {
+    const cs = [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), c("amedas", 1020, { temp: null, humidity: 62, wind: 2 })];
+    const want = spec(cs, FIELDS);
+    expect(want.humidity).toEqual({ v: 62, from: "amedas" });
+    expect(both(cs)).toEqual({ hours: want, day: want });
+  });
+  it("04 気象庁の値は、依頼の新しい速報でも置き換わらない", () => {
+    const cs = [c("jma", 1000, { temp: 10, humidity: 60, wind: 2 }), c("amedas", 1100, { temp: 11, humidity: 61, wind: 3 })];
+    expect(both(cs).hours.temp).toEqual({ v: 10, from: "jma" });
+    expect(both(cs).day.temp).toEqual({ v: 10, from: "jma" });
+  });
+  it("05 遅れて届いた古い速報は、新しい速報の値を置き換えない", () => {
+    const cs = [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1020, { temp: null, humidity: 62, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 })];
+    expect(both(cs).hours.humidity.v).toBe(62);
+    expect(both(cs).day.humidity.v).toBe(62);
+  });
+  it("06 新しい写しの空欄で、持っている値を失わない", () => {
+    const cs = [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), c("amedas", 1020, { temp: null, humidity: null, wind: 2 })];
+    expect(both(cs).hours.humidity).toEqual({ v: 60, from: "amedas" });
+    expect(both(cs).day.humidity).toEqual({ v: 60, from: "amedas" });
+  });
+  it("07 置き換えた値の元の文字・品質・出どころは、新しい写しのもの（無ければ消える）", () => {
+    const withMeta = (cand: SpecCand, raw: Record<string, string>, quality: Record<string, string>) => {
+      const h = hourRec(cand);
+      h.rows = h.rows.map((r) => ({ ...r, raw: { ...raw }, quality: { ...quality } }) as WeatherRow);
+      return h;
+    };
+    const jma = hourRec(c("jma", 1000, { temp: 10, humidity: null, wind: 2 }));
+    const a1 = withMeta(c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), { humidity: "60" }, { humidity: "partial" });
+    const a2 = withMeta(c("amedas", 1020, { temp: null, humidity: 62, wind: 2 }), { humidity: "62" }, {});
+    const r = [jma, a1, a2].reduce<HourRecord | undefined>((h, x) => decideHours(h, x), undefined)!.rows.find((x) => x.n === 1)!;
+    expect({ v: r.humidity, raw: r.raw?.humidity, q: r.quality?.humidity, from: (r.origin as Record<string, string>).humidity }).toEqual({ v: 62, raw: "62", q: undefined, from: "amedas" });
+  });
+  it("08 取得元ごとの時刻が無い旧い記録：取得元が1つなら記録の時刻を使い、混ざっていれば分からないとして、次の取得でそろう", () => {
+    // 取得元が1つの旧い記録（気象庁 10:10）に、依頼の古い気象庁（10:05）が届いても置き換えない。
+    const single: HourRecord = { ...hourRec(c("jma", 1010, { temp: 10, humidity: 60, wind: 2 })), rows: hourRec(c("jma", 1010, { temp: 10, humidity: 60, wind: 2 })).rows.map((r) => ({ ...r, from: "jma" }) as WeatherRow) };
+    expect(readHours(decideHours(single, hourRec(c("jma", 1005, { temp: 12, humidity: 60, wind: 2 })))).temp.v).toBe(10);
+    // 混ざった旧い記録（気象庁の行に速報の湿度、記録の時刻 10:10）：気象庁の時刻は分からないので、気象庁の新しい取得（10:05）を採る。
+    const mixedRows = hourRec(c("jma", 1000, { temp: 10, humidity: 60, wind: 2 })).rows.map((r) => ({ ...r, from: "jma", origin: { humidity: "amedas" } }) as WeatherRow);
+    const mixed: HourRecord = { ...hourRec(c("jma", 1010, { temp: 10, humidity: 60, wind: 2 })), rows: mixedRows };
+    const got = decideHours(mixed, hourRec(c("jma", 1005, { temp: 12, humidity: null, wind: 2 })));
+    expect(readHours(got)).toEqual({ temp: { v: 12, from: "jma" }, humidity: { v: 60, from: "amedas" }, wind: { v: 2, from: "jma" } });
+    expect(got.fetchedAtByOrigin?.jma).toBe(1005);
+    // 日の記録も同じ。
+    const mixedDay: DayRecord = { ...dayRec(c("jma", 1010, { temp: 10, humidity: 60, wind: 2 })), row: { ...specRow(c("jma", 1000, { temp: 10, humidity: 60, wind: 2 })), origin: { humidity: "amedas" } } as WeatherRow };
+    expect(readDay(decideDay(mixedDay, dayRec(c("jma", 1005, { temp: 12, humidity: null, wind: 2 })))).temp.v).toBe(12);
+  });
+  it("09 値が同じでも、取得元ごとの時刻は新しくなる（保存の判定は store の試験）", () => {
+    const first = foldHours([c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 })]);
+    const again = decideHours(first, hourRec(c("amedas", 1020, { temp: null, humidity: 60, wind: 2 })));
+    expect(again.fetchedAtByOrigin).toMatchObject({ jma: 1000, amedas: 1020 });
+  });
+  it("10 同じ取得元・同じ依頼の時刻で値が違う写し：届いた順では決めず、持っている値を残す（欠けだけ埋める）", () => {
+    const a = c("jma", 1000, { temp: 10, humidity: null, wind: 2 });
+    const b = c("jma", 1000, { temp: 12, humidity: 60, wind: 2 });
+    for (const [x, y] of [
+      [a, b],
+      [b, a],
+    ]) {
+      const h = sHours([x, y]);
+      const d = sDay([x, y]);
+      expect(h.temp.v, "時間").toBe(x.values.temp);
+      expect(d.temp.v, "日").toBe(x.values.temp);
+      expect(h.humidity.v).toBe(60);
+      expect(d.humidity.v).toBe(60);
     }
   });
 });

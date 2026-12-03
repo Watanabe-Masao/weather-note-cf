@@ -22,9 +22,17 @@ export interface DayRecord {
   savedAt: number;
   /** When the request that brought it was made (正本管理: an older answer never wins). */
   fetchedAt?: number;
+  /**
+   * 取得元ごとの依頼の時刻（外部レビュー第4回・再審査 R4R-01）。新旧はこちらで比べる（欄の実際の取得元の時刻）。
+   * 無い記録（旧い保存）は、取得元が1つなら fetchedAt、混ざっていれば分からない（authority.ts の originTimes）。
+   */
+  fetchedAtByOrigin?: OriginTimes;
   /** Corrections-ledger revision it reflects (shared/corrections.ts). */
   rev?: number;
 }
+
+/** 取得元（authority.ts の Origin）ごとの依頼の時刻。 */
+export type OriginTimes = Partial<Record<string, number>>;
 
 export interface HourRecord {
   key: string; // station/date
@@ -35,6 +43,8 @@ export interface HourRecord {
   source: "jma" | "current" | "forecast";
   savedAt: number;
   fetchedAt?: number;
+  /** 取得元ごとの依頼の時刻（DayRecord と同じ）。 */
+  fetchedAtByOrigin?: OriginTimes;
   rev?: number;
 }
 

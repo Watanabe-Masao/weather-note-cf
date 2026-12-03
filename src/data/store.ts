@@ -178,6 +178,8 @@ export class WeatherStore {
   private localStore: StoreOptions["localStore"];
   private persist?: () => Promise<boolean>;
   private corrections: Correction[];
+  /** The last request time handed out (strictly increasing). */
+  private lastAt = 0;
   private onTiming?: (part: "store" | "prune", ms: number) => void;
   private pruneTimer: unknown = null;
 
@@ -681,14 +683,18 @@ export class WeatherStore {
 
   private async execute(task: Task): Promise<void> {
     this.requests++;
-    const ctx: RunContext = { at: this.now(), gen: this.gen, session: this.session };
+    // 依頼の時刻は取得ごとに増やす：時計が同じ値でも、同じ取得元・同じ時刻の写しを作らない（再審査 R4R-01-D）。
+    // 新しさの判定（freshAt）は時計の時刻のまま。
+    const wall = this.now();
+    this.lastAt = Math.max(wall, this.lastAt + 1);
+    const ctx: RunContext = { at: this.lastAt, gen: this.gen, session: this.session };
     try {
       await task.run(ctx);
       // Started before a clear (result dropped) or a refresh (saved, but not this session's):
       // the new session asks again on its own.
       if (ctx.gen !== this.gen || ctx.session !== this.session) return;
       this.fresh.add(task.key);
-      this.freshAt.set(task.key, ctx.at);
+      this.freshAt.set(task.key, wall);
       this.blocked.delete(task.key);
       // Clear only this kind's failures: a day's hours arriving says nothing about its daily row.
       const kind = task.key.startsWith("hourly:") ? "h:" : "d:";
@@ -880,7 +886,7 @@ export class WeatherStore {
   /**
    * Every write goes through the 正本管理 rules (authority.ts): the record kept is decided from the
    * held one and the new one. Values that changed are saved and redrawn. When only the bookkeeping
-   * the rules need changed (the correction version `rev`, the request time `fetchedAt`), the record
+   * the rules need changed (the correction version `rev`, the request times `fetchedAt`・`fetchedAtByOrigin`), the record
    * is saved without a redraw, keeping the shown values as they were (外部レビュー第4回・再審査 R4R-02：
    * 値だけを見ていたので、訂正の版が上がっても値が同じだと版 0 のまま残り、毎回取り直し、古い版への逆戻りの守りも効かなかった).
    * Results of requests made before the last 保存データを消去 are dropped.
@@ -982,8 +988,8 @@ export class WeatherStore {
 }
 
 /** The bookkeeping the 正本管理 rules read changed (not the values): the correction version or the request time. */
-function bookkeepingChanged(old: Pick<DayRecord, "rev" | "fetchedAt">, kept: Pick<DayRecord, "rev" | "fetchedAt">): boolean {
-  return (old.rev ?? 0) !== (kept.rev ?? 0) || (old.fetchedAt ?? 0) !== (kept.fetchedAt ?? 0);
+function bookkeepingChanged(old: Pick<DayRecord, "rev" | "fetchedAt" | "fetchedAtByOrigin">, kept: Pick<DayRecord, "rev" | "fetchedAt" | "fetchedAtByOrigin">): boolean {
+  return (old.rev ?? 0) !== (kept.rev ?? 0) || (old.fetchedAt ?? 0) !== (kept.fetchedAt ?? 0) || JSON.stringify(old.fetchedAtByOrigin ?? {}) !== JSON.stringify(kept.fetchedAtByOrigin ?? {});
 }
 
 /** Fill columns the JMA table has not published yet with AMeDAS values (正本管理: kept for callers). */
