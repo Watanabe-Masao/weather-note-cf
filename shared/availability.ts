@@ -186,7 +186,9 @@ export function changesBetween(field: string, a: string | null | undefined, b: s
 
 /**
  * その日の高知の風向風速計の高さ（m）。高さの変わり目より前の値は、いつからその高さかを確かめていないので certain: false。
- * 予報の風（10 m）には使わない。
+ * 予報の風（10 m）には使わない。2023-03-02 の移設は高さと場所（比島町→江陽町）が同時に変わったので、高さだけで風をつなぐことは
+ * できない。前後をそろえるときは「旧観測地点の 15.5 m 相当への統計換算」（#725、research/black-globe-estimate の wconv）として扱い、
+ * 換算は 4〜10 月の風で作ったもの（冬は未検証）と書く（12/3 外部レビュー）。
  */
 export function anemometerHeightOn(date: string): { height: number; certain: boolean } {
   const moves = changesOf("wind").filter((c) => c.height);
