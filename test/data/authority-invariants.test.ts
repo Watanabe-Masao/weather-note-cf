@@ -891,8 +891,10 @@ describe("R5-06：許す差の判定器そのものが、誤った答えを拒�
     const cs = [c("jma", 1010, { temp: 12, humidity: null, wind: 2 }), c("jma", 1005, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1015, { temp: null, humidity: 60, wind: 2 }), c("amedas", 1020, { temp: null, humidity: 62, wind: 2 })];
     expect(judge(cs, { humidity: { v: 60, from: "amedas" } })).not.toBeNull();
   });
-  it("同じ版の別の確定の写しの値は拒む", () => {
-    expect(judge([c("jma-fixed", 1000, { temp: 10, humidity: 60, wind: 2 }), c("jma-fixed", 1010, { temp: 12, humidity: 60, wind: 2 })], { temp: { v: 10, from: "jma-fixed" } })).not.toBeNull();
+  it("同じ版の別の確定の写しの値は拒む（合わせ直しの道でも：確定は写しまるごと）", () => {
+    const cs = [c("jma-fixed", 1000, { temp: 10, humidity: 60, wind: 2 }), c("jma-fixed", 1010, { temp: 12, humidity: 60, wind: 2 })];
+    expect(judge(cs, { temp: { v: 10, from: "jma-fixed" } })).not.toBeNull();
+    expect(judge(cs, { temp: { v: 10, from: "jma-fixed" } }, true)).not.toBeNull();
   });
   it("訂正の前の版の値は拒む", () => {
     expect(judge([c("jma-fixed", 1000, { temp: 10, humidity: 60, wind: 2 }, 0), c("jma-fixed", 900, { temp: 9.8, humidity: 60, wind: 2 }, 1)], { temp: { v: 10, from: "jma-fixed" } })).not.toBeNull();

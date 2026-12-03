@@ -112,8 +112,11 @@ export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow 
     }
     // 予報が観測の行に貸すのは、観測に無い日射・天気だけ。前に借りた値は、依頼の新しい予報なら新しくする（再審査 R4R-05：
     // 取得元ごとの依頼の時刻の決まりと同じ。観測の値・未公表の欄は埋めない）。
+    // 予報の決まりは、行の出どころではなく、その欄の実際の出どころで見る（外部レビュー第5回 R5-07：予報から借りた値を持つ速報の
+    // 行から気象庁の行を埋めると、行の出どころが速報なので決まりが効かず、気象庁がまだ出していない日射に予報の値が入っていた）。
+    const lent = fieldOrigin(fill, k, fillOrigin) === "forecast";
     const relend = fieldOrigin(base, k, baseOrigin) === "forecast" && !!newer?.has("forecast");
-    if (fillOrigin === "forecast" && measured && (!FORECAST_LENDS.has(k) || (base[k] != null && !relend) || (base.unpublished ?? []).includes(k))) continue;
+    if (lent && measured && (!FORECAST_LENDS.has(k) || (base[k] != null && !relend) || (base.unpublished ?? []).includes(k))) continue;
     out ??= { ...base, raw: { ...base.raw }, quality: { ...base.quality }, origin: { ...((base.origin as object) ?? {}) } };
     out[k] = fill[k];
     // 値の付属の情報（元の文字・品質）は、値と同じ候補のものにする。無ければ古い分を消す。置き換えたとき（#715 外部レビュー R2-01）も、
@@ -288,7 +291,11 @@ export function decideHours(old: HourRecord | undefined, nextIn: HourRecord): Ho
   // Whole-record rule for JMA tables: a fixed day is replaced only by a newer whole fixed copy (a
   // correction), never by a partial or older one.
   if (old.kind === "fixed") {
-    const replace = next.kind === "fixed" && wholeHours(next) && timeOf(nT, "jma-fixed") >= timeOf(oT, "jma-fixed");
+    // 同じ依頼の時刻（分かっているとき）は、持っている写しを残す（日の記録・verdict と同じ。外部レビュー第5回 R5-02）。
+    // 時刻が分からない（0）どうしは、今までどおりあとから届いた写し。
+    const nt = timeOf(nT, "jma-fixed");
+    const ot = timeOf(oT, "jma-fixed");
+    const replace = next.kind === "fixed" && wholeHours(next) && (nt > ot || (nt === ot && nt === 0));
     return replace ? withTimes(stamp(next), nT) : old;
   }
   const newer = newerOrigins(oT, nT);
