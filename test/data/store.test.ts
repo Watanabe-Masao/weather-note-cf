@@ -603,6 +603,45 @@ describe("正本管理 in the store", () => {
   });
 });
 
+describe("保存の判定が、正本の管理の情報を落とさない（外部レビュー第4回・再審査 R4R-02）", () => {
+  // 訂正の台帳に載った日を取り直し、値が同じだったとき：正本の判定（decideDay・decideHours）は版 1 の写しを採る。
+  // 保存の判定が値だけを見ると、版 0 のまま残り、版が古いとして毎回取り直し、訂正のあとの逆戻りの守り（stale）も効かない。
+  const ledger = [{ id: 1, from: "2025-06-10", to: "2025-06-12", note: "test" }];
+  it("日：値が同じでも、訂正の版は保存される（画面は描き直さない）", async () => {
+    const storage = await openStorage();
+    const first = makeStore(storage);
+    first.store.setView(KOCHI, ["2025-06-15"]);
+    await first.store.idle();
+    expect((await storage.getDays([`${KOCHI}/2025-06-11`]))[0]?.rev ?? 0).toBe(0);
+    const api = fakeApi();
+    const store = new WeatherStore({ storage, fetchJson: api.fetchJson, now: () => NOW, corrections: ledger });
+    store.setView(KOCHI, ["2025-06-15"]);
+    await store.idle();
+    const shown = store.getDay(KOCHI, "2025-06-11").row;
+    expect((await storage.getDays([`${KOCHI}/2025-06-11`]))[0]?.rev).toBe(1);
+    // もう一度開いても、版が保存されているので取り直さない。
+    const again = fakeApi();
+    const next = new WeatherStore({ storage, fetchJson: again.fetchJson, now: () => NOW, corrections: ledger });
+    next.setView(KOCHI, ["2025-06-15"]);
+    await next.idle();
+    expect(again.calls.some((c) => c.includes("month=2025-06"))).toBe(false);
+    expect(shown).not.toBeNull();
+  });
+  it("時間：値が同じでも、訂正の版は保存される", async () => {
+    const storage = await openStorage();
+    const first = makeStore(storage);
+    first.store.wantHours(KOCHI, ["2025-06-11"]);
+    await first.store.idle();
+    expect((await storage.getHours([`${KOCHI}/2025-06-11`]))[0]?.kind).toBe("fixed");
+    const api = fakeApi();
+    const store = new WeatherStore({ storage, fetchJson: api.fetchJson, now: () => NOW, corrections: ledger });
+    store.wantHours(KOCHI, ["2025-06-11"]);
+    await store.idle();
+    expect(api.calls.some((c) => c.startsWith("/api/hourly") && c.includes("2025-06-11"))).toBe(true);
+    expect((await storage.getHours([`${KOCHI}/2025-06-11`]))[0]?.rev).toBe(1);
+  });
+});
+
 describe("予報の出典：予報の日に気象庁の値を重ねる", () => {
   it("shows JMA's values on a forecast day, each marked as JMA's with the issue it came from", async () => {
     const { store } = makeStore(await openStorage());
