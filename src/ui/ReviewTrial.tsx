@@ -23,6 +23,7 @@ const WHY: Record<ReviewReason, string> = {
   numbers: "事実に無い数字がある",
   versus: "「前年同曜日より／平年より」の相手・数字・向きが事実と違う",
   advice: "助言・感想を足した",
+  judgement: "「異常・記録的」など判定の言葉を足した",
   future: "先のことを書いた",
   latin: "英字がまじった",
 };

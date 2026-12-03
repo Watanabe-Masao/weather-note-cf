@@ -8,6 +8,7 @@
 //      長さ・文の数・助言や感想・英字。通らない文は出さない。
 //   3. まずは管理者の見比べだけ（保存しない・ほかの人には出さない）。良いと分かってから、表に出すかを決める。
 import { half, numbersOf } from "./insights/verify";
+import { hasStatJudgement } from "./judgement";
 
 export interface ReviewValue {
   /** その月（その日々）の値。 */
@@ -146,11 +147,11 @@ export const REVIEW_SYSTEM = [
   "1. 数字は、事実にある数字だけを、そのまま使う。丸めない、計算しない、新しい数字を作らない。",
   "2. 高い・低い、多い・少ない の向きを変えない。「前年同曜日より」「ここ5年より」の相手を取り違えない。「平年」という言葉は使わない（ここ5年は平年ではない）。",
   "3. 目立つ点を選んで書く。事実を全部ならべない。",
-  "4. 助言・感想・あいさつ・絵文字は書かない。事実に無い天気の言葉（台風・雪・猛暑など）を足さない。先のことは書かない。",
+  "4. 助言・感想・あいさつ・絵文字は書かない。事実に無い天気の言葉（台風・雪・猛暑など）や、「異常」「記録的」のような判定の言葉を足さない。先のことは書かない。",
   "5. 「です・ます」で書く。説明や前置き、見出しは書かず、文だけを返す。",
 ].join("\n");
 
-export type ReviewReason = "empty" | "long" | "sentences" | "numbers" | "versus" | "advice" | "latin" | "future";
+export type ReviewReason = "empty" | "long" | "sentences" | "numbers" | "versus" | "advice" | "judgement" | "latin" | "future";
 
 const ADVICE = /上着|傘|お出かけ|日和|注意|気をつけ|ください|ましょう|おすすめ|洗濯|熱中症|体調|暖かくして|快適|過ごしやす|絶好|残念|嬉し|楽し/;
 const FUTURE = /見込み|予報|予想|でしょう|見通し|来月|今後/;
@@ -179,6 +180,8 @@ export function verifyReview(facts: string[], text: string): ReviewReason[] {
     if (!new RegExp(`${name}[^。]*?${m[2]}`).test(facts1)) out.push("versus");
   }
   if (ADVICE.test(t)) out.push("advice");
+  // 統計の判定の言葉（異常・記録的…）は、事実に無ければ足さない（DS-13）。
+  if (hasStatJudgement(t) && !hasStatJudgement(facts1)) out.push("judgement");
   if (FUTURE.test(t)) out.push("future");
   if (/[A-Za-z]{3,}/.test(t)) out.push("latin");
   return out;

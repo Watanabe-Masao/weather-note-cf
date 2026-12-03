@@ -48,6 +48,24 @@ export function spreadAt(table: readonly { station: string; p: Record<string, re
   return t?.[mdIndex(date.slice(5))] ?? null;
 }
 
+/** 平年の版（気象庁の平年値の統計期間）。 */
+export const NORMALS_PERIOD = "1991〜2020";
+
+/**
+ * その地点・その日の境目と、その物差しの参照期間（ER-13、12/3）：「ふつう〜かなり」は記述の段で、統計の判定ではない（DS-13）。
+ * 段がどの物差しで決まったか（平年の版・散らばりを数えた実績の期間）を、境目と一緒に返す。表に無い地点は null。
+ */
+export function spreadRefAt(
+  table: readonly { station: string; period: Record<string, string>; p: Record<string, readonly Spread[]> }[],
+  station: string,
+  key: string,
+  date: string,
+): { p: Spread; normals: typeof NORMALS_PERIOD; period: string } | null {
+  const row = table.find((x) => x.station === station);
+  const p = spreadAt(table, station, key, date);
+  return row && p ? { p, normals: NORMALS_PERIOD, period: row.period[key] } : null;
+}
+
 /**
  * 平年との差（表示の桁に丸めたもの）が、時季の散らばりの境目のどの段か：−3（かなり低い）〜0（ふつう）〜+3（かなり高い）。
  * 境目ちょうどは内側（ふつう寄り）。言葉は画面の側（src/ui/tempStanding.ts の NORMAL_STEPS）。
