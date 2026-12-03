@@ -690,6 +690,74 @@ describe("取得元ごとの時刻だけが変わったときの保存（外部�
   });
 });
 
+describe("保存の前に、保存済みの記録を読む（外部レビュー第6回 R6-02）", () => {
+  // 画面が時間を求めていない（wantHours なし）ときも、今日の観測の取得は今日の時間の記録を保存する。保存済みの記録をまだ読んで
+  // いないと、正本の判定が「持っている記録なし」として行われ、保存済みの気象庁の値が速報で上書きされて消えていた。
+  const k = `${KOCHI}/${TODAY}`;
+  const jmaRows = () =>
+    Array.from({ length: 24 }, (_, i) => ({ date: TODAY, n: i + 1, type: "actual", provider: "JMA", raw: { temp: "5.5" }, quality: {}, temp: 5.5, from: "jma" }) as unknown as import("../../shared/types").WeatherRow);
+  const seed = async (storage: Storage) =>
+    storage.putHours([{ key: k, station: KOCHI, date: TODAY, rows: jmaRows(), kind: "variable", source: "jma", savedAt: NOW - 1, fetchedAt: NOW - 1 }]);
+
+  it("時間：新しい store で wantHours なしに今日の観測を取っても、保存済みの気象庁の値が残る", async () => {
+    const storage = await openStorage();
+    await seed(storage);
+    const { store } = makeStore(storage);
+    store.setView(KOCHI, [TODAY]);
+    await store.idle();
+    const saved = (await storage.getHours([k]))[0]!;
+    const h1 = saved.rows.find((r) => r.n === 1)!;
+    expect({ temp: h1.temp, from: h1.from, source: saved.source }).toEqual({ temp: 5.5, from: "jma", source: "jma" });
+  });
+
+  it("日：画面に出ていない日も、保存済みの記録と比べてから保存する（依頼の新しい保存済みの写しを、古い依頼の取得で置き換えない）", async () => {
+    const storage = await openStorage();
+    const first = makeStore(storage);
+    first.store.setView(KOCHI, ["2026-11-08"]); // 月の表（11月）は、画面に出ていない 11/1 も保存する
+    await first.store.idle();
+    const key = `${KOCHI}/2026-11-01`;
+    const held = (await storage.getDays([key]))[0]!;
+    expect(held).toBeDefined();
+    const future = NOW + 365 * 24 * 3600_000;
+    const origin = held.kind === "fixed" ? "jma-fixed" : "jma";
+    await storage.putDays([{ ...held, fetchedAt: future, fetchedAtByOrigin: { [origin]: future }, row: { ...held.row!, max: 99 } }]);
+    const api = fakeApi();
+    const { store } = makeStore(storage, api);
+    store.setView(KOCHI, ["2026-11-08"]);
+    await store.idle();
+    expect(api.calls.some((c) => c.includes("month=2026-11"))).toBe(true);
+    expect((await storage.getDays([key]))[0]?.row?.max).toBe(99);
+  });
+
+  it("保存の前に読んでいる間に保存データを消去しても、消した記録は戻らない", async () => {
+    const storage = await openStorage();
+    await seed(storage);
+    let release: (() => void) | null = null;
+    const gate = new Promise<void>((go) => (release = go));
+    let blocked = false;
+    const slow: Storage = {
+      ...storage,
+      getHours: async (keys) => {
+        if (keys.includes(k) && !blocked) {
+          blocked = true;
+          await gate;
+        }
+        return storage.getHours(keys);
+      },
+    };
+    const { store } = makeStore(slow);
+    store.setView(KOCHI, [TODAY]);
+    for (let i = 0; i < 200 && !blocked; i++) await new Promise((r) => setTimeout(r, 1));
+    expect(blocked).toBe(true);
+    await store.clear();
+    release!();
+    await store.idle();
+    const after = (await storage.getHours([k]))[0];
+    // 消去のあとに取り直した今日の観測は保存されてよいが、消す前の気象庁の値（5.5）は戻らない。
+    expect(after?.rows.find((r) => r.n === 1)?.temp).not.toBe(5.5);
+  });
+});
+
 describe("予報の出典：予報の日に気象庁の値を重ねる", () => {
   it("shows JMA's values on a forecast day, each marked as JMA's with the issue it came from", async () => {
     const { store } = makeStore(await openStorage());
