@@ -26,6 +26,7 @@ jobs:
       wdata2: ${{ steps.p.outputs.wdata2 }}
       wq: ${{ steps.p.outputs.wq }}
       wt: ${{ steps.p.outputs.wt }}
+      wz: ${{ steps.p.outputs.wz }}
     steps:
       - id: p
         env:
@@ -51,7 +52,7 @@ jobs:
                       wjobs.append({"spec": spec.strip(), "id": spec.strip().replace(":", ""), "chunk": c})
           wd = re.search(r"\[wdata=(\d+)\]", m)
           wd2 = re.search(r"\[wdata2=(\d+)\]", m)
-          print("wdata2=" + (wd2.group(1) if wd2 else "")); print("wq=" + ("1" if "[wq]" in m or "[wt]" in m else "")); print("wt=" + ("1" if "[wt]" in m else ""))
+          print("wdata2=" + (wd2.group(1) if wd2 else "")); print("wq=" + ("1" if "[wq]" in m or "[wt]" in m or "[wz]" in m else "")); print("wt=" + ("1" if "[wt]" in m else "")); print("wz=" + ("1" if "[wz]" in m else ""))
           print("years=" + json.dumps(ys)); print("mode=" + mode); print("data=" + (d.group(1) if d else ""))
           print("wjobs=" + json.dumps(wjobs)); print("wdata=" + (wd.group(1) if wd else ""))
           PY
@@ -148,6 +149,11 @@ jobs:
         if: needs.plan.outputs.wq != ''
         run: |
           ls research/black-globe-estimate/wdata
+          if [ -n "${{ needs.plan.outputs.wz }}" ]; then
+            npx --yes tsx@4.19.2 research/black-globe-estimate/wz.ts --data research/black-globe-estimate/wdata --out research/black-globe-estimate/out
+            ls research/black-globe-estimate/data && npx --yes tsx@4.19.2 research/black-globe-estimate/nq.ts --data research/black-globe-estimate/data --out research/black-globe-estimate/out
+            exit 0
+          fi
           if [ -n "${{ needs.plan.outputs.wt }}" ]; then npx --yes tsx@4.19.2 research/black-globe-estimate/wt.ts --data research/black-globe-estimate/wdata --out research/black-globe-estimate/out; exit 0; fi
           npx --yes tsx@4.19.2 research/black-globe-estimate/wq.ts --data research/black-globe-estimate/wdata --out research/black-globe-estimate/out
           # 高知（地点番号 893）の地上気象観測の地点情報履歴（風向風速計の高さ・測器の記録）
@@ -175,7 +181,7 @@ jobs:
             echo "SENS-END $f"
           done
       - if: always()
-        run: cat research/black-globe-estimate/out/wcal_report.md research/black-globe-estimate/out/wq_report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        run: cat research/black-globe-estimate/out/wcal_report.md research/black-globe-estimate/out/wq_report.md research/black-globe-estimate/out/wz_report.md research/black-globe-estimate/out/nq_report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
