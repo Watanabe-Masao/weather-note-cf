@@ -893,6 +893,10 @@ export class WeatherStore {
    */
   private async saveDays(records: DayRecord[], ctx: RunContext): Promise<void> {
     if (ctx.gen !== this.gen) return;
+    // 保存済みでまだ読んでいない記録を、判定の前に読む（外部レビュー第6回 R6-02：画面が求めていない記録は読まれておらず、
+    // 「持っている記録なし」として判定して、保存済みの上の取得元の値を上書きしていた）。読んでいる間に消去されたら保存しない。
+    await this.hydrate(records.map((r) => r.key), []);
+    if (ctx.gen !== this.gen) return;
     const changed: DayRecord[] = [];
     const quiet: DayRecord[] = [];
     for (const r of records) {
@@ -909,6 +913,8 @@ export class WeatherStore {
   }
 
   private async saveHours(records: HourRecord[], ctx: RunContext): Promise<void> {
+    if (ctx.gen !== this.gen) return;
+    await this.hydrate([], records.map((r) => r.key)); // saveDays と同じ（R6-02）
     if (ctx.gen !== this.gen) return;
     const changed: HourRecord[] = [];
     const quiet: HourRecord[] = [];
