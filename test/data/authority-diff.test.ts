@@ -3,6 +3,12 @@
 // 1 つも変わらないことを確かめる。比べるのは記録の中身すべて：採用値・欠けの状態（未公表・×）・品質・元の文字・出どころ（行・欄）・
 // 版・取得元ごとの時刻・fetchedAt・確定か。KV-01・02 の形も含めて、前後で同じであること（限界を直すなら意味の変更の PR）。
 // 種は固定。性質の試験と違い「仕様と比べる」のではなく「前の実装と比べる」ので、今の挙動を正しいと言うものではない。
+// 運用（外部レビュー第7回 R7-07）：段階3A・3B の間は、基準の写し（baseline/authority.base.ts）も、基準が頼る共通の判定
+// （shared/fixed.ts の hasAllHours など）の意味も変えない。変える必要が出たら構造の変更の PR から分け、基準を取り直す。
+// 比べ方は JSON の文字列（欄の順番まで同じ）と、そのまま返したかどうか（参照の同一性）。undefined・欄なし・NaN の区別は JSON では
+// 見えないので、欠けの状態の意味を変える段階3C では、欄の有無を直接比べる試験を使う（R7-08）。
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as now from "../../src/data/authority";
@@ -61,6 +67,8 @@ const dayCand = fc.tuple(src, time, rev, cells, quals, fc.boolean()).map(([s, t,
 }));
 
 const json = (x: unknown) => JSON.stringify(x);
+/** 基準を取ったときの shared/fixed.ts（R7-07）。 */
+const FIXED_SHA = "0475373b60518aea";
 const OPTS = { seed: 20261204, numRuns: 3000 };
 
 describe("段階3の差分の試験：基準の実装と答えが同じ（R5-10）", () => {
@@ -70,9 +78,11 @@ describe("段階3の差分の試験：基準の実装と答えが同じ（R5-10�
         let a: HourRecord | undefined;
         let b: HourRecord | undefined;
         for (const x of cs) {
+          const [pa, pb] = [a, b];
           a = now.decideHours(a, structuredClone(x));
           b = base.decideHours(b, structuredClone(x));
           expect(json(a)).toBe(json(b));
+          expect(a === pa, "持っている記録をそのまま返したか（参照の同一性、R7-06）").toBe(b === pb);
         }
       }),
       OPTS,
@@ -85,9 +95,11 @@ describe("段階3の差分の試験：基準の実装と答えが同じ（R5-10�
         let a: DayRecord | undefined;
         let b: DayRecord | undefined;
         for (const x of cs) {
+          const [pa, pb] = [a, b];
           a = now.decideDay(a, structuredClone(x));
           b = base.decideDay(b, structuredClone(x));
           expect(json(a)).toBe(json(b));
+          expect(a === pa, "持っている記録をそのまま返したか（参照の同一性、R7-06）").toBe(b === pb);
         }
       }),
       OPTS,
@@ -102,6 +114,54 @@ describe("段階3の差分の試験：基準の実装と答えが同じ（R5-10�
       }),
       { ...OPTS, numRuns: 1000 },
     );
+  });
+
+  it("日の記録の合わせ直しの道も、同じ（R7-04）", () => {
+    fc.assert(
+      fc.property(fc.array(dayCand, { minLength: 2, maxLength: 4 }), fc.array(dayCand, { minLength: 1, maxLength: 3 }), (xs, ys) => {
+        const fold = (impl: typeof now | typeof base, cs: DayRecord[]) => cs.reduce<DayRecord | undefined>((d, x) => impl.decideDay(d, structuredClone(x)), undefined)!;
+        expect(json(now.decideDay(fold(now, xs), fold(now, ys)))).toBe(json(base.decideDay(fold(base, xs), fold(base, ys))));
+      }),
+      { ...OPTS, numRuns: 1000 },
+    );
+  });
+
+  it("fillFrom を直接呼ぶ道（store の mergeRecent）：答え・そのまま返すか・入力を書き換えないか が基準と同じ（R7-05・R7-06）", () => {
+    const origin = fc.constantFrom<Src>("jma-fixed", "jma", "amedas", "forecast");
+    const originMap = fc.option(fc.dictionary(fc.constantFrom(...FIELDS, "forecastWeather"), origin, { maxKeys: 3 }), { nil: undefined });
+    const rowWith = fc.tuple(origin, cells, quals, originMap, fc.option(fc.constantFrom("雨", "曇"), { nil: undefined })).map(([o, c, q, om, fw]) => {
+      const r = rowOf(o, undefined, c, q);
+      if (om && Object.keys(om).length) r.origin = om as Record<string, string>;
+      if (fw) r.forecastWeather = fw;
+      return { o, r };
+    });
+    const newer = fc.option(fc.subarray<Src>(["jma-fixed", "jma", "amedas", "forecast"]), { nil: undefined });
+    fc.assert(
+      fc.property(rowWith, fc.option(rowWith, { nil: null }), newer, (b0, f0, nw) => {
+        const run = (impl: typeof now | typeof base) => {
+          const b = structuredClone(b0.r);
+          const f = f0 ? structuredClone(f0.r) : null;
+          const before = json([b, f]);
+          const out = impl.fillFrom(b, b0.o, f, f0?.o ?? "amedas", nw ? new Set(nw) : undefined);
+          return { out: json(out), same: out === b, untouched: json([b, f]) === before };
+        };
+        const a = run(now);
+        const z = run(base);
+        expect(a.out).toBe(z.out);
+        expect(a.same, "採る欄が無ければ base そのものを返す（R7-06）").toBe(z.same);
+        expect(a.untouched, "入力の行を書き換えない（R7-06）").toBe(true);
+        expect(z.untouched).toBe(true);
+        if (!f0) expect(a.same).toBe(true);
+      }),
+      OPTS,
+    );
+  });
+
+  it("基準が頼る共通の判定（shared/fixed.ts）を、段階3A・3B の間は変えていない（R7-07）", () => {
+    // 基準と今の実装は同じ hasAllHours を使うので、ここを変えると両方が同じ向きに変わり、差分の試験が見逃す。
+    // 変える必要が出たら、構造の変更の PR から分け、基準を取り直してから、この数を直す。
+    const sha = createHash("sha256").update(readFileSync("shared/fixed.ts")).digest("hex").slice(0, 16);
+    expect(sha).toBe(FIXED_SHA);
   });
 
   it("基準と今の実装が、同じ関数を出している（比べる相手がそろっている）", () => {
