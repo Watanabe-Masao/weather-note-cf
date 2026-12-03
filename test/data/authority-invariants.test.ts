@@ -450,42 +450,49 @@ const sDay = (cs: readonly SpecCand[]) => readDay(foldDay(cs));
  * 受け入れた差（KV-01・02）だけを許して比べる：出どころは参照と同じで、値は参照の値か、同じ取得元・同じ版の別の写しの値。
  * 参照に値が無ければ、本番にも無い（値を作らない）。参照に値があれば、本番にもある（値を失わない）。
  */
-function expectAllowed(cands: readonly SpecCand[], got: Record<string, Pick1>, want: Record<string, Pick1>, mode: "byArrival" | "strict" | "allowed" = "byArrival") {
-  // 再審査 R4R-01・R4R-T02：どの取得元でも、届いた順（cands の順）が依頼の順なら、受け入れた差は無い（参照と厳密に一致）。
-  if (mode === "strict" || (mode === "byArrival" && requestOrdered(cands))) {
-    expect(got, "取得元ごとに依頼の順に届いた（受け入れた差の外）").toEqual(want);
-    return;
-  }
+/**
+ * 本番の答え got が、参照 want から、承認済みの限界（KV-01・02）の分だけ違ってよいかを調べる。違反なら説明を返す（よければ null）。
+ * 外部レビュー第5回 R5-04・05：許すかどうかは取得元ごと・欄ごとに決める（ある取得元の逆の順で、別の取得元の差まで許さない）。
+ * - 出どころは参照と同じ。参照に値が無ければ値を作らない、あれば失わない。確定の写しは写しまるごとの決まりと厳密に同じ。
+ * - 値が違ってよいのは、同じ取得元・同じ版の別の写し X の値で、しかも X より依頼の新しい値の写し Y がどれも
+ *   「X のあとに、Y より依頼の新しい・その欄の無い写し Z のあとで届いた」とき（KV-01・02 の形）。届いた順が依頼の順なら、これは起きない。
+ * - arrived が null（合わせ済みの記録を合わせ直す道。届いた順が1つに決まらない）なら、届いた順の条件は見ない（R4R-01-E）。
+ */
+function allowedDiff(cands: readonly SpecCand[], arrived: readonly SpecCand[] | null, got: Record<string, Pick1>, want: Record<string, Pick1>): string | null {
   for (const f of FIELDS) {
-    expect(got[f].from, `${f} の出どころ`).toBe(want[f].from);
-    if (want[f].v == null) {
-      expect(got[f].v, `${f} は値なし`).toBeNull();
+    const w = want[f];
+    const g = got[f];
+    if (g.from !== w.from) return `${f}：出どころ ${g.from}（参照は ${w.from}）`;
+    if (w.v == null) {
+      if (g.v != null) return `${f}：値 ${g.v} を作った`;
       continue;
     }
-    if (got[f].v === want[f].v) continue;
-    const winner = cands.find((c) => c.origin === want[f].from && c.values[f] === want[f].v);
-    const sibling = cands.some((c) => c.origin === want[f].from && c.rev === winner?.rev && c.values[f] === got[f].v);
-    expect(sibling, `${f}：${got[f].v} は同じ取得元・同じ版の別の写しの値でない（参照は ${want[f].v}）`).toBe(true);
+    if (g.v == null) return `${f}：値を失った（参照は ${w.v}）`;
+    if (g.v === w.v) continue;
+    if (w.from === "jma-fixed") return `${f}：確定の写しは写しまるごと（${g.v}、参照は ${w.v}）`;
+    const same = cands.filter((c) => c.origin === w.from);
+    const rev = same.find((c) => c.values[f] === w.v)?.rev;
+    const xs = same.filter((c) => c.rev === rev && c.values[f] === g.v);
+    if (!xs.length) return `${f}：${g.v} は同じ取得元・同じ版の写しの値でない（参照は ${w.v}）`;
+    if (!arrived) continue;
+    const pos = (c: SpecCand) => arrived.indexOf(c);
+    const kv = xs.some((x) =>
+      same
+        .filter((y) => y.values[f] != null && y.fetchedAt > x.fetchedAt)
+        .every((y) => pos(y) > pos(x) && same.some((z) => pos(z) < pos(y) && z.fetchedAt > y.fetchedAt && z.values[f] == null)),
+    );
+    if (!kv) return `${f}：${g.v} は承認済みの限界の外（依頼の新しい値 ${w.v} を受け取れたのに古い値）`;
   }
+  return null;
 }
 
-/**
- * 届いた順が1つに決まらない道（合わせ済みの記録を合わせ直す）：取得元ごとに写しが1枚なら厳密に、同じ取得元が2枚以上あれば
- * 受け入れた差（同じ取得元・同じ版の別の写しの値）を許す。
- */
+function expectAllowed(arrived: readonly SpecCand[], got: Record<string, Pick1>, want: Record<string, Pick1>) {
+  expect(allowedDiff(arrived, arrived, got, want)).toBeNull();
+}
+
+/** 届いた順が1つに決まらない道（合わせ済みの記録を合わせ直す）。 */
 function expectAllowedSplit(cands: readonly SpecCand[], got: Record<string, Pick1>, want: Record<string, Pick1>) {
-  const single = new Set(cands.map((c) => c.origin)).size === cands.length;
-  expectAllowed(cands, got, want, single ? "strict" : "allowed");
-}
-
-/** 届いた順（配列の順）が、取得元ごとに依頼の順か（同じ取得元の写しの依頼の時刻が、届いた順に増える）。 */
-function requestOrdered(arrived: readonly SpecCand[]): boolean {
-  const last = new Map<string, number>();
-  for (const c of arrived) {
-    if ((last.get(c.origin) ?? -Infinity) > c.fetchedAt) return false;
-    last.set(c.origin, c.fetchedAt);
-  }
-  return true;
+  expect(allowedDiff(cands, null, got, want)).toBeNull();
 }
 
 const present1 = fc.integer({ min: -50, max: 400 }).map((x) => x / 10);
@@ -628,18 +635,21 @@ describe("まとめ方の道（R4-05、不変条件 k）：保存して読み戻
     .chain(([ts, rest, fixedRev]) =>
       (fixedRev == null ? fc.constant([] as SpecCand[]) : fixedCand(ts[3], fixedRev).map((f) => [f])).map((fx) => [...rest.map(([o, v], i) => c(o, ts[i], v) as SpecCand), ...fx]),
     );
-  it("合わせるたびに保存して読み戻しても、答え（値・出どころ・版・確定か）は変わらない", () => {
+  it("合わせるたびに保存して読み戻しても、記録の中身（値・出どころ・元の文字・品質・未公表・版・確定か・取得元ごとの時刻）も、次の判定も変わらない（R5-01）", () => {
+    const nextCand = fc.tuple(fc.constantFrom<"jma" | "amedas">("jma", "amedas"), values, fc.integer({ min: 1, max: 6000 })).map(([o, v, t]) => c(o, t, v) as SpecCand);
     fc.assert(
-      fc.property(cands, (cs) => {
+      fc.property(cands, nextCand, (cs, more) => {
         for (const order of permutations(cs)) {
           const h = foldHours(order);
           const hr = foldHours(order, true);
-          expect(readHours(hr)).toEqual(readHours(h));
-          expect({ kind: hr?.kind, rev: hr?.rev }).toEqual({ kind: h?.kind, rev: h?.rev });
+          expect(hr).toEqual(reread(h));
+          expect(hr?.fetchedAtByOrigin).toEqual(h?.fetchedAtByOrigin);
+          expect(reread(decideHours(hr, hourRec(more)))).toEqual(reread(decideHours(h, hourRec(more))));
           const d = foldDay(order);
           const dr = foldDay(order, true);
-          expect(readDay(dr)).toEqual(readDay(d));
-          expect({ kind: dr?.kind, rev: dr?.rev }).toEqual({ kind: d?.kind, rev: d?.rev });
+          expect(dr).toEqual(reread(d));
+          expect(dr?.fetchedAtByOrigin).toEqual(d?.fetchedAtByOrigin);
+          expect(reread(decideDay(dr, dayRec(more)))).toEqual(reread(decideDay(d, dayRec(more))));
         }
       }),
       { numRuns: 100 },
@@ -864,5 +874,82 @@ describe("R4R-05：境界の反例", () => {
       expect(at(h, 21)).toMatchObject({ from: "amedas", temp: 221 });
       expect(h.fetchedAtByOrigin).toMatchObject({ jma: 1020, amedas: 1030 });
     });
+  });
+});
+
+// ---- 9. 外部レビュー第5回（R5、2026-12-04） ---------------------------------------------------------------------
+
+describe("R5-06：許す差の判定器そのものが、誤った答えを拒む", () => {
+  const judge = (arrived: SpecCand[], fake: Partial<Record<string, Pick1>>, split = false) => {
+    const want = spec(arrived, FIELDS);
+    return allowedDiff(arrived, split ? null : arrived, { ...want, ...fake } as Record<string, Pick1>, want);
+  };
+  it("正順で届いた速報の古い値は拒む", () => {
+    expect(judge([c("amedas", 1000, { temp: null, humidity: 60, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 62, wind: 2 })], { humidity: { v: 60, from: "amedas" } })).not.toBeNull();
+  });
+  it("逆の順が起きた取得元とは別の取得元の古い値は拒む", () => {
+    const cs = [c("jma", 1010, { temp: 12, humidity: null, wind: 2 }), c("jma", 1005, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1015, { temp: null, humidity: 60, wind: 2 }), c("amedas", 1020, { temp: null, humidity: 62, wind: 2 })];
+    expect(judge(cs, { humidity: { v: 60, from: "amedas" } })).not.toBeNull();
+  });
+  it("同じ版の別の確定の写しの値は拒む", () => {
+    expect(judge([c("jma-fixed", 1000, { temp: 10, humidity: 60, wind: 2 }), c("jma-fixed", 1010, { temp: 12, humidity: 60, wind: 2 })], { temp: { v: 10, from: "jma-fixed" } })).not.toBeNull();
+  });
+  it("訂正の前の版の値は拒む", () => {
+    expect(judge([c("jma-fixed", 1000, { temp: 10, humidity: 60, wind: 2 }, 0), c("jma-fixed", 900, { temp: 9.8, humidity: 60, wind: 2 }, 1)], { temp: { v: 10, from: "jma-fixed" } })).not.toBeNull();
+  });
+  it("元の候補に無い値・値を作る・値を失うのは拒む", () => {
+    const cs = [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("jma", 1010, { temp: 12, humidity: null, wind: 2 })];
+    expect(judge(cs, { temp: { v: 99, from: "jma" } })).not.toBeNull();
+    expect(judge(cs, { humidity: { v: 50, from: "jma" } })).not.toBeNull();
+    expect(judge(cs, { temp: { v: null, from: null } })).not.toBeNull();
+    expect(judge(cs, { temp: { v: 10, from: "jma" } }, true)).toBeNull(); // 合わせ直しの道では、同じ取得元の別の写しの値を許す
+  });
+  it("下の取得元への逆戻りは拒む（合わせ直しの道でも）", () => {
+    const cs = [c("jma", 1000, { temp: 10, humidity: 60, wind: 2 }), c("amedas", 1010, { temp: 11, humidity: 61, wind: 3 })];
+    expect(judge(cs, { temp: { v: 11, from: "amedas" } })).not.toBeNull();
+    expect(judge(cs, { temp: { v: 11, from: "amedas" } }, true)).not.toBeNull();
+  });
+  it("承認済みの限界（KV-01：新しい欄の無い写しのあとに、依頼の古い値の写しが届く）だけは許す", () => {
+    const kv01 = [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("jma", 1010, { temp: null, humidity: 60, wind: 2 }), c("jma", 1005, { temp: 12, humidity: null, wind: 2 })];
+    expect(judge(kv01, { temp: { v: 10, from: "jma" } })).toBeNull();
+    // 欄の無い写し（10:10）が無ければ、同じ逆の順でも許さない。
+    const noBlank = [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("jma", 1010, { temp: 11, humidity: 60, wind: 2 }), c("jma", 1005, { temp: 12, humidity: null, wind: 2 })];
+    expect(judge(noBlank, { temp: { v: 10, from: "jma" } })).not.toBeNull();
+    // 新しい値を受け取ったあとに古い値へ戻るのは許さない。
+    const regress = [c("jma", 1005, { temp: 12, humidity: null, wind: 2 }), c("jma", 1000, { temp: 10, humidity: null, wind: 2 })];
+    expect(judge(regress, { temp: { v: 10, from: "jma" } })).not.toBeNull();
+  });
+});
+
+describe("R5-02：同じ版・同じ依頼の時刻の確定の写しは、時間・日とも持っている方を残す", () => {
+  const a = c("jma-fixed", 1000, { temp: 10, humidity: 60, wind: 2 });
+  const b = c("jma-fixed", 1000, { temp: 12, humidity: 60, wind: 2 });
+  it.each([
+    ["A→B", [a, b], 10],
+    ["B→A", [b, a], 12],
+  ] as const)("%s", (_, order, first) => {
+    expect(sHours([...order]).temp.v, "時間").toBe(first);
+    expect(sDay([...order]).temp.v, "日").toBe(first);
+  });
+  it("依頼の時刻が分からない（0）どうしは、今までどおりあとから届いた写し（時間・日）", () => {
+    const a0 = c("jma-fixed", 0, { temp: 10, humidity: 60, wind: 2 });
+    const b0 = c("jma-fixed", 0, { temp: 12, humidity: 60, wind: 2 });
+    expect(sHours([a0, b0]).temp.v).toBe(12);
+    expect(sDay([a0, b0]).temp.v).toBe(12);
+  });
+});
+
+describe("R5-07：予報から借りた値を持つ行から埋めるときも、予報の補完の決まりを欄の実際の出どころで守る", () => {
+  const r = (n: number, v: Record<string, unknown>, type = "actual") => ({ date: DATE, n, type, provider: "x", raw: {}, quality: {}, ...v }) as unknown as WeatherRow;
+  const rec = (source: HourRecord["source"], t: number, rows: WeatherRow[]): HourRecord => ({ key: `47893/${DATE}`, station: "47893", date: DATE, rows, kind: "variable", source, savedAt: t, fetchedAt: t });
+  const am = rec("current", 1000, [r(1, { temp: 9, solar: null })]);
+  const fc1 = rec("forecast", 1010, [r(1, { temp: 30, solar: 100, humidity: 80 }, "forecast")]);
+  const jma = rec("jma", 1020, Array.from({ length: 24 }, (_, i) => r(i + 1, { temp: 10, solar: null, humidity: null, unpublished: ["solar"] })));
+  it("気象庁がまだ出していない日射は、どの順でも埋めない", () => {
+    for (const order of permutations([am, fc1, jma])) {
+      const row1 = order.reduce<HourRecord | undefined>((h, x) => decideHours(h, x), undefined)!.rows.find((x) => x.n === 1)!;
+      expect({ solar: row1.solar ?? null, unpublished: row1.unpublished, temp: row1.temp }, order.map((x) => x.source).join("→")).toEqual({ solar: null, unpublished: ["solar"], temp: 10 });
+      expect(row1.humidity ?? null, "予報の湿度は借りない").toBeNull();
+    }
   });
 });

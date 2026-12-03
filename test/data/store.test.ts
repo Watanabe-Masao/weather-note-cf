@@ -660,6 +660,36 @@ describe("取得の依頼の時刻（再審査 R4R-01-C・D）", () => {
   });
 });
 
+describe("取得元ごとの時刻だけが変わったときの保存（外部レビュー第5回 R5-12）", () => {
+  it("記録の依頼の時刻も値も同じで、取得元ごとの時刻だけが新しくなっても保存し、画面は描き直さない", async () => {
+    const storage = await openStorage();
+    const first = makeStore(storage);
+    first.store.setView(KOCHI, [TODAY]);
+    first.store.wantHours(KOCHI, [TODAY]);
+    await first.store.idle();
+    const key = `${KOCHI}/${TODAY}`;
+    const before = (await storage.getHours([key]))[0]!;
+    // 記録の依頼の時刻を先に進めておく（ほかの取得元の時刻で記録の時刻が決まっている状態）。取得元ごとの時刻はそのまま。
+    const ahead = NOW + 10 * 365 * 24 * 3600_000;
+    await storage.putHours([{ ...before, fetchedAt: ahead }]);
+    const { store } = makeStore(storage);
+    await store.start();
+    let redraws = 0;
+    store.wantHours(KOCHI, [TODAY]); // 保存した時間の記録を読んでから取る
+    await store.idle();
+    store.subscribe(() => redraws++);
+    store.refresh();
+    store.wantHours(KOCHI, [TODAY]);
+    await store.idle();
+    const after = (await storage.getHours([key]))[0]!;
+    expect(after.fetchedAt).toBe(ahead);
+    const origins = Object.keys(before.fetchedAtByOrigin ?? {});
+    expect(origins.length).toBeGreaterThan(0);
+    expect(origins.some((o) => (after.fetchedAtByOrigin?.[o] ?? 0) > (before.fetchedAtByOrigin?.[o] ?? 0))).toBe(true);
+    expect(redraws, "値が同じなら描き直さない").toBe(0);
+  });
+});
+
 describe("予報の出典：予報の日に気象庁の値を重ねる", () => {
   it("shows JMA's values on a forecast day, each marked as JMA's with the issue it came from", async () => {
     const { store } = makeStore(await openStorage());
