@@ -989,9 +989,9 @@ describe("R6-01 の判定器で見つけた合わせ直しの道の反例：合�
   const j = c("jma", 1001, { temp: null, humidity: null, wind: null });
   const cc = c("amedas", 1002, { temp: 0.1, humidity: null, wind: null });
   it("時間", () => {
-    expect(readHours(decideHours(foldHours([cc]), foldHours([a, j]))).temp).toEqual({ v: 0.1, from: "amedas" });
+    expect(readHours(decideHours(foldHours([cc]), foldHours([a, j])!)).temp).toEqual({ v: 0.1, from: "amedas" });
   });
   it("日", () => {
-    expect(readDay(decideDay(foldDay([cc]), foldDay([a, j]))).temp).toEqual({ v: 0.1, from: "amedas" });
+    expect(readDay(decideDay(foldDay([cc]), foldDay([a, j])!)).temp).toEqual({ v: 0.1, from: "amedas" });
   });
 });
