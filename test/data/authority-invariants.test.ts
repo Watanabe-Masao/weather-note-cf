@@ -115,6 +115,36 @@ const KNOWN: Known[] = [
     actual: { temp: 10, humidity: 60, wind: 2 },
     fixIn: "受け入れ（KV-01 と同じ）",
   },
+  {
+    id: "KV-06",
+    invariant: "a・b・k（再審査 R4R-01）",
+    what: "別の取得元が途中に入ると、同じ取得元が依頼の順でも新しい値が入らない（時間）：気象庁 A（気温 10、10:00）→ 速報 B（湿度 60、10:10）→ 気象庁 C（気温 12、10:05）。記録の依頼の時刻が B の 10:10 になり、C が古いとされる",
+    via: "hours",
+    input: [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), c("jma", 1005, { temp: 12, humidity: null, wind: 2 })],
+    expected: { temp: 12, humidity: 60, wind: 2 },
+    actual: { temp: 10, humidity: 60, wind: 2 },
+    fixIn: "判断待ち（再審査 R4R-01：記録の依頼の時刻を取得元ごとに持つ案。受け入れた限界の外）",
+  },
+  {
+    id: "KV-07",
+    invariant: "a・b（再審査 R4R-01 の調べで見つけた）",
+    what: "上の取得元の行の欠けを埋めた速報の値が、依頼の新しい速報で置き換わらない（時間）：気象庁 A（湿度なし、10:00）→ 速報 B（湿度 60、10:10）→ 速報 D（湿度 62、10:20）。同じ順位の埋めた値は置き換えないため",
+    via: "hours",
+    input: [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), c("amedas", 1020, { temp: null, humidity: 62, wind: 2 })],
+    expected: { temp: 10, humidity: 62, wind: 2 },
+    actual: { temp: 10, humidity: 60, wind: 2 },
+    fixIn: "判断待ち（KV-06 と同じ直し方で直る見込み）",
+  },
+  {
+    id: "KV-08",
+    invariant: "a・b（KV-07 の日の記録）",
+    what: "KV-07 と同じ形が日の記録でも起きる",
+    via: "day",
+    input: [c("jma", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), c("amedas", 1020, { temp: null, humidity: 62, wind: 2 })],
+    expected: { temp: 10, humidity: 62, wind: 2 },
+    actual: { temp: 10, humidity: 60, wind: 2 },
+    fixIn: "判断待ち（KV-07 と同じ）",
+  },
 ];
 
 describe("正本管理の既知の違反（反例ごと：R3-10）", () => {
@@ -342,13 +372,15 @@ describe("正本管理の事実の軸（出どころ・品質・未公表：取�
 // - 訂正の版は気象庁の表の写しだけが持つ。確定の写しは「写しまるごと」：版が上の写しが勝ち、同じ版なら依頼が新しい写し（R4-02）。
 //   版の古い写しは、依頼の時刻が新しくても使わない。訂正で取り消された値（空）を、取り消しの前の値で埋め直さない（R4-03）。
 // - 確定の写しが欠測（「×」）とした欄は、下の取得元で埋めない（R4-06）。確定があれば下の取得元の値は答えに出ない。
-// 範囲：確定の写しの欄は「値」か「×」だけ（気象庁の確定の表に、値も × も無い空の欄は無い前提。空の欄の扱いは試験していない）。
-//       暫定（気象庁）と速報の版はいつも 0。
+// 範囲：確定の写しの欄は、値・×・空欄・欄なしの 4 つ（再審査 R4R-04 で空欄と欄なしを足した）。暫定（気象庁）と速報の版は、
+//       性質の試験ではいつも 0（版の付いた暫定・速報は、下の「再審査」の固定の反例で見る）。
 // 受け入れた差（KV-01・02）：同じ取得元・同じ版の写しが、依頼と逆の順に届いたときだけ、その取得元の別の写しの値になってよい。
 
 /** 第4回の仕様の候補：確定の写しの × の欄（x）を持つ。 */
 interface SpecCand extends Cand {
   x?: string[];
+  /** 確定の写しで、欄そのものが無い（対象外）。 */
+  absent?: string[];
 }
 interface Pick1 {
   v: number | null;
@@ -381,6 +413,7 @@ const specRow = (c: SpecCand, n?: number): WeatherRow => {
     r[f] = null;
     (r.raw as Record<string, string>)[f] = "×";
   }
+  for (const f of c.absent ?? []) delete r[f];
   return r as WeatherRow;
 };
 const hourRec = (c: SpecCand): HourRecord => ({
@@ -462,15 +495,23 @@ function expectAllowed(cands: readonly SpecCand[], got: Record<string, Pick1>, w
 }
 
 const present1 = fc.integer({ min: -50, max: 400 }).map((x) => x / 10);
-/** 確定の写し：欄ごとに値か × 。 */
-const fixedCell = fc.oneof({ arbitrary: present1.map((v) => ({ v, x: false })), weight: 3 }, { arbitrary: fc.constant({ v: null, x: true }), weight: 1 });
+/**
+ * 確定の写しの欄の 4 つの状態（再審査 R4R-04）：有効な値／明示の欠測（×）／空欄（値も記号も無い。夜の日照など、意味を特定できない）／
+ * 欄が無い（対象外）。確定は写しまるごとで採るので、どの空も下の取得元で埋めない。
+ */
+type FixedState = "value" | "x" | "blank" | "absent";
+const fixedCell = fc.oneof(
+  { arbitrary: present1.map((v) => ({ v, s: "value" as FixedState })), weight: 3 },
+  { arbitrary: fc.constantFrom<FixedState>("x", "blank", "absent").map((s) => ({ v: null, s })), weight: 2 },
+);
 const fixedCand = (fetchedAt: number, rev: number) =>
   fc.record({ temp: fixedCell, humidity: fixedCell, wind: fixedCell }).map((cells): SpecCand => ({
     origin: "jma-fixed",
     rev,
     fetchedAt,
     values: Object.fromEntries(FIELDS.map((f) => [f, cells[f].v])),
-    x: FIELDS.filter((f) => cells[f].x),
+    x: FIELDS.filter((f) => cells[f].s === "x"),
+    absent: FIELDS.filter((f) => cells[f].s === "absent"),
   }));
 const times = (n: number) => fc.uniqueArray(fc.integer({ min: 1, max: 5000 }), { minLength: n, maxLength: n });
 /** 同じ取得元（暫定の気象庁か速報）の写し 2〜4 枚。依頼の順に並べたもの。 */
@@ -584,6 +625,9 @@ describe("試験群 D：取得元が混ざる（同じ取得元が2枚あって�
   });
 });
 
+// 何を保証する試験か（再審査 R4R-06）：純関数（decideHours・decideDay）だけの試験。保存して読み戻すのは JSON で模したもので、
+// IndexedDB の構造化複製・旧保存形式・複数タブ・Service Worker の更新・画面の一致は保証しない（段階4）。「別々に合わせてから
+// 合わせ直す」は、合わせ済みの記録を次の写しとして渡す道で、ふだんの取得（新しい写しを1つずつ渡す）とは意味が違いうる。
 describe("まとめ方の道（R4-05、不変条件 k）：保存して読み戻す・別々に合わせてから合わせ直す", () => {
   const cands = fc
     .tuple(times(4), fc.array(fc.tuple(fc.constantFrom<"jma" | "amedas">("jma", "amedas"), values), { minLength: 2, maxLength: 3 }), fc.option(fc.integer({ min: 0, max: 1 }), { nil: undefined }))
@@ -634,5 +678,43 @@ describe("直した違反：KV-05 暫定の記録に入った確定の写しが�
     expect(want.temp.v).toBe(10.4);
     expect(sHours([j, a, b])).toEqual(want);
     expect(sDay([j, a, b])).toEqual(want);
+  });
+});
+
+// ---- 6. 外部レビュー第4回・再審査（R4R、2026-12-03）の固定の反例 ------------------------------------------------
+// 本番を直す前に落ちることを確かめてから、直した（R4R-07：試験と意味の変更を別のコミットに）。
+
+describe("再審査 R4R-03：記録の版は気象庁の表の写しの版（速報の版が混ざらない・失われない）", () => {
+  it("訂正後の暫定（版 1）→ 速報（版なし）→ 古い表（版 0、依頼は新しい）で、訂正の値のまま（時間・日）", () => {
+    const cs = [c("jma", 1000, { temp: 9.8, humidity: null, wind: 2 }, 1), c("amedas", 1010, { temp: 11, humidity: 70, wind: 3 }), c("jma", 1020, { temp: 10.1, humidity: null, wind: 2 }, 0)];
+    expect(sHours(cs).temp.v).toBe(9.8);
+    expect(sDay(cs).temp.v).toBe(9.8);
+    expect(foldHours(cs.slice(0, 2))?.rev).toBe(1);
+    expect(foldDay(cs.slice(0, 2))?.rev).toBe(1);
+  });
+  it("速報に大きな版の数が付いていても、記録の版にならず、あとの気象庁の新しい写し（版 1）が入る（時間・日）", () => {
+    const cs = [c("jma", 1000, { temp: 9.8, humidity: null, wind: 2 }, 1), c("amedas", 1010, { temp: 11, humidity: 70, wind: 3 }, 5), c("jma", 1020, { temp: 9.9, humidity: null, wind: 2 }, 1)];
+    expect(foldHours(cs.slice(0, 2))?.rev).toBe(1);
+    expect(foldDay(cs.slice(0, 2))?.rev ?? 1).toBe(1);
+    expect(sHours(cs).temp.v).toBe(9.9);
+    expect(sDay(cs).temp.v).toBe(9.9);
+  });
+  it("速報だけの記録には版を持たせない", () => {
+    expect(foldHours([c("amedas", 1010, { temp: 11, humidity: 70, wind: 3 }, 5)])?.rev ?? 0).toBe(0);
+  });
+});
+
+describe("再審査 R4R-04：確定の写しの空欄・欄なしを、速報で埋めない（届く順に依らない）", () => {
+  const am = c("amedas", 1000, { temp: 11, humidity: 61, wind: 3 });
+  const blank: SpecCand = c("jma-fixed", 1100, { temp: 10, humidity: 60, wind: null });
+  const absent: SpecCand = { ...c("jma-fixed", 1100, { temp: 10, humidity: 60, wind: null }), absent: ["wind"] };
+  it.each([
+    ["空欄", blank],
+    ["欄なし", absent],
+  ])("%s：速報 → 確定 と 確定 → 速報 で同じ（値なし）", (_, fixed) => {
+    for (const order of permutations([am, fixed])) {
+      expect(sHours(order).wind, "時間").toEqual({ v: null, from: null });
+      expect(sDay(order).wind, "日").toEqual({ v: null, from: null });
+    }
   });
 });

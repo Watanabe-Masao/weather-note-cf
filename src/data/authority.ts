@@ -93,6 +93,10 @@ export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow 
     // 気象庁が確定の写しで欠測とした値（「×」「///」）は、下の取得元で埋めない。値が無いこと自体が確定した観測資料の事実
     // （外部レビュー第4回 R4-06：速報 → 確定の順だと速報で埋まり、確定 → 速報の順だと欠測で、届く順で答えが変わっていた）。
     if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && confirmedMissing(base, k)) continue;
+    // 確定の写しは写しまるごとで採る：値の無い欄（空欄・欄なし。夜の日照など、意味を特定できないものも）を、観測の下の取得元
+    // （暫定・速報）で埋めない（外部レビュー第4回・再審査 R4R-04：速報 → 確定の順だと速報の値が入り、確定 → 速報の順だと空のままで、
+    // 届く順で答えが変わっていた。日の記録は前から埋めていない）。予報から借りる日射・天気（FORECAST_LENDS）は今までどおり。
+    if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && RANK[fieldOrigin(fill, k, fillOrigin)] >= RANK.amedas) continue;
     // 前に下の取得元から埋めた値は、上の取得元の値が届いたら置き換える（12/2：昨日の 24時の天気に、予報から借りた天気が
     // 残り、あとで気象庁の表に出た「晴れ」が入らなかった。埋めた値も数に入るので、同じ取得元の新しい写しが「完全さで負けて」いた）。
     const overriding = !missing(base, k);
@@ -189,8 +193,19 @@ function stamp(rec: HourRecord): HourRecord {
   return { ...rec, rows: rec.rows.map((r) => (typeof r.from === "string" ? r : { ...r, from: hourOrigin(r, rec) })) };
 }
 
+/**
+ * 記録の版は、その記録の気象庁の表の写しの版だけ（外部レビュー第4回・再審査 R4R-03）。速報・予報の記録は版を持たない
+ * （store は取得元に関わらず台帳の版を付けて渡すので、ここで外す）。
+ */
+function ownRev<T extends DayRecord | HourRecord>(rec: T): T {
+  if (rec.source === "jma" || rec.rev == null) return rec;
+  const { rev: _rev, ...rest } = rec;
+  return rest as T;
+}
+
 /** The day record to keep when `next` arrives while `old` is held. */
-export function decideDay(old: DayRecord | undefined, next: DayRecord): DayRecord {
+export function decideDay(old: DayRecord | undefined, nextIn: DayRecord): DayRecord {
+  const next = ownRev(nextIn);
   if (!old) return next;
   // A correction listed in the ledger after `old` was saved: JMA's new copy is the authority, even
   // if it now has fewer values (a value withdrawn is also a correction) — but only from a whole page.
@@ -210,7 +225,8 @@ export function decideDay(old: DayRecord | undefined, next: DayRecord): DayRecor
 }
 
 /** The hour record to keep: decided hour by hour, so observed hours and forecast hours can meet. */
-export function decideHours(old: HourRecord | undefined, next: HourRecord): HourRecord {
+export function decideHours(old: HourRecord | undefined, nextIn: HourRecord): HourRecord {
+  const next = ownRev(nextIn);
   if (!old) return stamp(next);
   if (corrected(old, next)) return wholeHours(next) ? stamp(next) : old;
   // 訂正の前の版の写しは、確定でも暫定でも、置き換えず欠けも埋めない（R4-02・R4-03）。
@@ -257,5 +273,9 @@ export function decideHours(old: HourRecord | undefined, next: HourRecord): Hour
   // 記録になったときは、その確定の写しの依頼の時刻にする。暫定の写しの時刻を持ち越すと、あとから届いた依頼の新しい確定の写しが
   // 「古い」として入らなかった（外部レビュー第4回 R4-04 の試験群 C で見つけた反例 KV-05）。
   const fetchedAt = kind === "fixed" ? (next.fetchedAt ?? 0) : Math.max(old.fetchedAt ?? 0, next.fetchedAt ?? 0);
-  return { ...next, rows, source, kind, fetchedAt };
+  // 記録の版は、気象庁の表の行の版（R4R-03）。速報・予報の写しを合わせても、持っている気象庁の版を失わない。ここに来るとき、
+  // 両方が気象庁の表なら版は同じ（違えば上の corrected・stale で決まっている）。
+  const rev = source !== "jma" ? undefined : revOf(next) != null ? next.rev : old.rev;
+  const { rev: _rev, ...rest } = next;
+  return { ...rest, rows, source, kind, fetchedAt, ...(rev ? { rev } : {}) };
 }

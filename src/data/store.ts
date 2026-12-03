@@ -867,47 +867,55 @@ export class WeatherStore {
   // ---- saving ----------------------------------------------------------------------------
 
   private dayRecord(ctx: RunContext, station: string, date: string, row: WeatherRow | null, kind: Kind, source: DayRecord["source"]): DayRecord {
-    const rev = correctionRev(station, date, date, this.corrections);
+    // 訂正の版は気象庁の表の写しだけに付ける（外部レビュー第4回 R4-02・再審査 R4R-03）。
+    const rev = source === "jma" ? correctionRev(station, date, date, this.corrections) : 0;
     return { key: dayKey(station, date), station, date, row, kind, source, savedAt: this.now(), fetchedAt: ctx.at, ...(rev ? { rev } : {}) };
   }
 
   private hourRecord(ctx: RunContext, station: string, date: string, rows: WeatherRow[], kind: Kind, source: HourRecord["source"]): HourRecord {
-    const rev = correctionRev(station, date, date, this.corrections);
+    const rev = source === "jma" ? correctionRev(station, date, date, this.corrections) : 0;
     return { key: dayKey(station, date), station, date, rows, kind, source, savedAt: this.now(), fetchedAt: ctx.at, ...(rev ? { rev } : {}) };
   }
 
   /**
    * Every write goes through the 正本管理 rules (authority.ts): the record kept is decided from the
-   * held one and the new one. Save only what changed; unchanged values neither write nor redraw.
+   * held one and the new one. Values that changed are saved and redrawn. When only the bookkeeping
+   * the rules need changed (the correction version `rev`, the request time `fetchedAt`), the record
+   * is saved without a redraw, keeping the shown values as they were (外部レビュー第4回・再審査 R4R-02：
+   * 値だけを見ていたので、訂正の版が上がっても値が同じだと版 0 のまま残り、毎回取り直し、古い版への逆戻りの守りも効かなかった).
    * Results of requests made before the last 保存データを消去 are dropped.
    */
   private async saveDays(records: DayRecord[], ctx: RunContext): Promise<void> {
     if (ctx.gen !== this.gen) return;
     const changed: DayRecord[] = [];
+    const quiet: DayRecord[] = [];
     for (const r of records) {
       const old = this.days.get(r.key);
       const kept = decideDay(old, r);
       if (!old || old.kind !== kept.kind || old.source !== kept.source || !same(old.row, kept.row)) changed.push(kept);
+      else if (bookkeepingChanged(old, kept)) quiet.push({ ...kept, row: old.row });
     }
-    if (!changed.length) return;
-    for (const r of changed) this.days.set(r.key, r);
-    this.emit();
-    await this.storage.putDays(changed);
+    if (!changed.length && !quiet.length) return;
+    for (const r of [...changed, ...quiet]) this.days.set(r.key, r);
+    if (changed.length) this.emit();
+    await this.storage.putDays([...changed, ...quiet]);
     await this.noteSaved();
   }
 
   private async saveHours(records: HourRecord[], ctx: RunContext): Promise<void> {
     if (ctx.gen !== this.gen) return;
     const changed: HourRecord[] = [];
+    const quiet: HourRecord[] = [];
     for (const r of records) {
       const old = this.hours.get(r.key);
       const kept = decideHours(old, r);
       if (!old || old.kind !== kept.kind || old.source !== kept.source || !same(old.rows, kept.rows)) changed.push(kept);
+      else if (bookkeepingChanged(old, kept)) quiet.push({ ...kept, rows: old.rows });
     }
-    if (!changed.length) return;
-    for (const r of changed) this.hours.set(r.key, r);
-    this.emit();
-    await this.storage.putHours(changed);
+    if (!changed.length && !quiet.length) return;
+    for (const r of [...changed, ...quiet]) this.hours.set(r.key, r);
+    if (changed.length) this.emit();
+    await this.storage.putHours([...changed, ...quiet]);
     await this.noteSaved();
   }
 
@@ -971,6 +979,11 @@ export class WeatherStore {
       for (const fn of this.listeners) fn();
     });
   }
+}
+
+/** The bookkeeping the 正本管理 rules read changed (not the values): the correction version or the request time. */
+function bookkeepingChanged(old: Pick<DayRecord, "rev" | "fetchedAt">, kept: Pick<DayRecord, "rev" | "fetchedAt">): boolean {
+  return (old.rev ?? 0) !== (kept.rev ?? 0) || (old.fetchedAt ?? 0) !== (kept.fetchedAt ?? 0);
 }
 
 /** Fill columns the JMA table has not published yet with AMeDAS values (正本管理: kept for callers). */
