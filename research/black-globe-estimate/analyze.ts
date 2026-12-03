@@ -172,6 +172,24 @@ const models = (rad: Rad): [string, (r: R) => number | null][] => [
   [`(B) Liljegren k=${params.B[rad].k}`, (r) => (srOf(r, rad) == null ? null : liljegren(r, srOf(r, rad)!, params.B[rad].k))],
   [`(C) 経験の式`, (r) => (srOf(r, rad) == null ? null : r.ta! + params.C[rad].a * sg(r, srOf(r, rad)!) + params.C[rad].b * Math.sqrt(r.ws!) + params.C[rad].c)],
 ];
+// 12/3 16:31：端と中心の確かめ用に、(B)・実測の日射の毎時の誤差を書き出す（--dump、一時ファイル。リポジトリには置かない）。
+if (FIXED && process.argv.includes("--dump")) {
+  const est = models("radMeas")[2][1];
+  // 式の中での効き方（12/3 16:35 の 6）：材料を少し動かしたときの推定の動き（差分）。日射 +100 W/m²、風 +0.5 m/s（→ 1 m/s あたり）、太陽の高さ +5°（cos 天頂角を合わせて動かす。→ 10° あたり）、湿度 +10%、気温 +1℃（「黒球 − 気温」の動き）。
+  const kB = params.B.radMeas.k, L0 = (r: R) => liljegren(r, r.radMeas!, kB);
+  const rows = okEst("radMeas").map((r) => {
+    const v = est(r); if (v == null) return null;
+    const b = L0(r), D = Math.PI / 180;
+    const sRad = r.alt > 0 && r.cosz > 0 ? L0({ ...r, radMeas: r.radMeas! + 100 }) - b : null;
+    const sWs = (liljegren({ ...r, ws: r.ws! + 0.5 }, r.radMeas!, kB) - b) * 2;
+    const sAlt = r.alt > 0 && r.cosz > 0 ? (liljegren({ ...r, cosz: Math.min(1, Math.sin(Math.asin(Math.min(1, r.cosz)) + 5 * D)), alt: r.alt + 5 }, r.radMeas!, kB) - b) * 2 : null;
+    const sRh = liljegren({ ...r, rh: Math.min(100, r.rh! + 10) }, r.radMeas!, kB) - b;
+    const sTa = liljegren({ ...r, ta: r.ta! + 1 }, r.radMeas!, kB) - b - 1;
+    return { date: r.date, n: r.n, ta: r.ta, rh: r.rh, ws: r.ws, rad: r.radMeas, alt: r.alt, cosz: r.cosz, e: v - r.tg!, dg: r.tg! - r.ta!, m: v - r.ta!, sRad, sWs, sAlt, sRh, sTa };
+  }).filter((x) => x != null);
+  writeFileSync(arg("dump", "/tmp/dump.json"), JSON.stringify(rows));
+  console.log(`DUMP ${rows.length} 時刻 → ${arg("dump", "")}`);
+}
 const csv: string[] = ["rad,model,group,n,mae,bias,rmse"];
 const table: Record<string, Record<string, ReturnType<typeof stats>>> = {};
 for (const rad of ["radMeas", "radEst"] as Rad[]) {

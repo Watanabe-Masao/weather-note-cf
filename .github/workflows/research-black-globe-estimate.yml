@@ -28,6 +28,8 @@ jobs:
       wt: ${{ steps.p.outputs.wt }}
       wz: ${{ steps.p.outputs.wz }}
       wconv: ${{ steps.p.outputs.wconv }}
+      edge: ${{ steps.p.outputs.edge }}
+      edata: ${{ steps.p.outputs.edata }}
     steps:
       - id: p
         env:
@@ -51,9 +53,14 @@ jobs:
               for spec in (st.group(1).split(",") if st else []):
                   for c in range(2020, 2026):
                       wjobs.append({"spec": spec.strip(), "id": spec.strip().replace(":", ""), "chunk": c})
+          if "[edge]" in m:
+              wjobs += [{"spec": "winter", "id": "winter", "chunk": y} for y in range(2017, 2026)]
           wd = re.search(r"\[wdata=(\d+)\]", m)
           wd2 = re.search(r"\[wdata2=(\d+)\]", m)
-          print("wdata2=" + (wd2.group(1) if wd2 else "")); print("wq=" + ("1" if "[wq]" in m or "[wt]" in m or "[wz]" in m or "[wconv]" in m else "")); print("wt=" + ("1" if "[wt]" in m else "")); print("wz=" + ("1" if "[wz]" in m else "")); print("wconv=" + ("1" if "[wconv]" in m else ""))
+          print("wdata2=" + (wd2.group(1) if wd2 else "")); print("wq=" + ("1" if "[wq]" in m or "[wt]" in m or "[wz]" in m or "[wconv]" in m or "[edge]" in m else "")); print("wt=" + ("1" if "[wt]" in m else "")); print("wz=" + ("1" if "[wz]" in m else "")); print("wconv=" + ("1" if "[wconv]" in m else ""))
+          # 12/3 16:31・16:35：端と中心の確かめ（[edge]）。冬（暦の 1・2・12 月、2017〜2025）の材料を取り、評価のデータ（[edata=RUNID]）と調整のデータ（[data=RUNID]）で集計する。
+          ed = re.search(r"\[edata=(\d+)\]", m)
+          print("edge=" + ("1" if "[edge]" in m else "")); print("edata=" + (ed.group(1) if ed else ""))
           print("years=" + json.dumps(ys)); print("mode=" + mode); print("data=" + (d.group(1) if d else ""))
           print("wjobs=" + json.dumps(wjobs)); print("wdata=" + (wd.group(1) if wd else ""))
           PY
@@ -99,7 +106,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx --yes tsx@4.19.2 research/black-globe-estimate/wcal.ts --fetch --station ${{ matrix.job.spec }} --chunk ${{ matrix.job.chunk }} --data research/black-globe-estimate/wdata
+      - run: |
+          if [ "${{ matrix.job.spec }}" = "winter" ]; then
+            npx --yes tsx@4.19.2 research/black-globe-estimate/winter.ts --year ${{ matrix.job.chunk }} --data research/black-globe-estimate/wdata
+          else
+            npx --yes tsx@4.19.2 research/black-globe-estimate/wcal.ts --fetch --station ${{ matrix.job.spec }} --chunk ${{ matrix.job.chunk }} --data research/black-globe-estimate/wdata
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: wc-${{ matrix.job.id }}-${{ matrix.job.chunk }}
@@ -146,8 +158,32 @@ jobs:
           path: research/black-globe-estimate/data
           run-id: ${{ needs.plan.outputs.data }}
           github-token: ${{ github.token }}
+      - if: needs.plan.outputs.edata != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bg-data-*
+          merge-multiple: true
+          path: research/black-globe-estimate/data_eval
+          run-id: ${{ needs.plan.outputs.edata }}
+          github-token: ${{ github.token }}
+      - name: 12/3 16:31・16:35（0 と 1〜7）
+        if: needs.plan.outputs.edge != ''
+        run: |
+          d=research/black-globe-estimate
+          ls $d/data $d/data_eval $d/wdata
+          # 0. 流れなかった参考 2 本（決まりも式も変えず、参考としてだけ）
+          for f in 0.9718 1.0292; do
+            echo "EVAL-REF-BEGIN wconv.json $f"
+            npx --yes tsx@4.19.2 $d/analyze.ts --eval --data $d/data_eval --out $d/out/ref_wconv_$f --params $d/params.json --wscale $f
+            echo "EVAL-REF-END wconv.json $f"
+          done
+          # 毎時の誤差の書き出し（一時ファイル。artifact にもリポジトリにも置かない）
+          npx --yes tsx@4.19.2 $d/analyze.ts --eval --data $d/data_eval --out /tmp/o_eval --params $d/params.json --dump /tmp/dump_eval.json | grep DUMP
+          npx --yes tsx@4.19.2 $d/analyze.ts --sens --data $d/data --out /tmp/o_adj --params $d/params.json --dump /tmp/dump_adj.json | grep DUMP
+          npx --yes tsx@4.19.2 $d/edge.ts --eval /tmp/dump_eval.json --adj /tmp/dump_adj.json --winter $d/wdata --wconv $d/wconv.json --out $d/out
+          npx --yes tsx@4.19.2 $d/terms.ts --eval /tmp/dump_eval.json --adj /tmp/dump_adj.json --out $d/out
       - name: 12/3 9:4x の 1〜6（分位の表と換算の形の比べ）
-        if: needs.plan.outputs.wq != ''
+        if: needs.plan.outputs.wq != '' && needs.plan.outputs.edge == ''
         run: |
           ls research/black-globe-estimate/wdata
           if [ -n "${{ needs.plan.outputs.wconv }}" ]; then
