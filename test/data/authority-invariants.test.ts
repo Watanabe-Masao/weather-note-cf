@@ -351,6 +351,10 @@ interface SpecCand extends Cand {
   x?: string[];
   /** 確定の写しで、欄そのものが無い（対象外）。 */
   absent?: string[];
+  /** 値のある欄の品質（外部レビュー第6回 R6-04：保存・復元の試験に付属の情報を持つ候補を入れる）。 */
+  quality?: Record<string, string>;
+  /** まだ出ていない欄（暫定の写しだけ）。 */
+  pending?: string[];
 }
 interface Pick1 {
   v: number | null;
@@ -384,6 +388,9 @@ const specRow = (c: SpecCand, n?: number): WeatherRow => {
     (r.raw as Record<string, string>)[f] = "×";
   }
   for (const f of c.absent ?? []) delete r[f];
+  for (const [f, q] of Object.entries(c.quality ?? {})) if (r[f] != null) (r.quality as Record<string, string>)[f] = q;
+  const pending = (c.pending ?? []).filter((f) => r[f] == null);
+  if (pending.length) r.unpublished = pending;
   return r as WeatherRow;
 };
 const hourRec = (c: SpecCand): HourRecord => ({
@@ -474,7 +481,15 @@ function allowedDiff(cands: readonly SpecCand[], arrived: readonly SpecCand[] | 
     const rev = same.find((c) => c.values[f] === w.v)?.rev;
     const xs = same.filter((c) => c.rev === rev && c.values[f] === g.v);
     if (!xs.length) return `${f}：${g.v} は同じ取得元・同じ版の写しの値でない（参照は ${w.v}）`;
-    if (!arrived) continue;
+    if (!arrived) {
+      // 外部レビュー第6回 R6-01：届いた順が決まらない道でも、古い値が残ってよいのは情報が失われうるときだけ。X より依頼の新しい値の写し
+      // Y のどれにも、さらに依頼の新しい・その欄の無い同じ取得元・同じ版の写し Z があること（その Z が取得元の時刻を先に進めうる）。
+      const lossy = xs.some((x) =>
+        same.filter((y) => y.values[f] != null && y.fetchedAt > x.fetchedAt).every((y) => same.some((z) => z.rev === rev && z.fetchedAt > y.fetchedAt && z.values[f] == null)),
+      );
+      if (!lossy) return `${f}：${g.v} は合わせ直しでも情報が失われない形なのに古い値（参照は ${w.v}）`;
+      continue;
+    }
     const pos = (c: SpecCand) => arrived.indexOf(c);
     const kv = xs.some((x) =>
       same
@@ -630,10 +645,14 @@ describe("試験群 D：取得元が混ざる（同じ取得元が2枚あって�
 // IndexedDB の構造化複製・旧保存形式・複数タブ・Service Worker の更新・画面の一致は保証しない（段階4）。「別々に合わせてから
 // 合わせ直す」は、合わせ済みの記録を次の写しとして渡す道で、ふだんの取得（新しい写しを1つずつ渡す）とは意味が違いうる。
 describe("まとめ方の道（R4-05、不変条件 k）：保存して読み戻す・別々に合わせてから合わせ直す", () => {
+  const meta = fc.record({ q: fc.constantFrom<string | undefined>(undefined, "normal", "partial", "insufficient"), pending: fc.subarray([...FIELDS]) });
   const cands = fc
-    .tuple(times(4), fc.array(fc.tuple(fc.constantFrom<"jma" | "amedas">("jma", "amedas"), values), { minLength: 2, maxLength: 3 }), fc.option(fc.integer({ min: 0, max: 1 }), { nil: undefined }))
+    .tuple(times(4), fc.array(fc.tuple(fc.constantFrom<"jma" | "amedas">("jma", "amedas"), values, meta), { minLength: 2, maxLength: 3 }), fc.option(fc.integer({ min: 0, max: 1 }), { nil: undefined }))
     .chain(([ts, rest, fixedRev]) =>
-      (fixedRev == null ? fc.constant([] as SpecCand[]) : fixedCand(ts[3], fixedRev).map((f) => [f])).map((fx) => [...rest.map(([o, v], i) => c(o, ts[i], v) as SpecCand), ...fx]),
+      (fixedRev == null ? fc.constant([] as SpecCand[]) : fixedCand(ts[3], fixedRev).map((f) => [f])).map((fx) => [
+        ...rest.map(([o, v, m], i) => ({ ...c(o, ts[i], v), ...(m.q ? { quality: Object.fromEntries(FIELDS.map((f) => [f, m.q!])) } : {}), ...(o === "jma" ? { pending: m.pending } : {}) }) as SpecCand),
+        ...fx,
+      ]),
     );
   it("合わせるたびに保存して読み戻しても、記録の中身（値・出どころ・元の文字・品質・未公表・版・確定か・取得元ごとの時刻）も、次の判定も変わらない（R5-01）", () => {
     const nextCand = fc.tuple(fc.constantFrom<"jma" | "amedas">("jma", "amedas"), values, fc.integer({ min: 1, max: 6000 })).map(([o, v, t]) => c(o, t, v) as SpecCand);
@@ -904,7 +923,14 @@ describe("R5-06：許す差の判定器そのものが、誤った答えを拒�
     expect(judge(cs, { temp: { v: 99, from: "jma" } })).not.toBeNull();
     expect(judge(cs, { humidity: { v: 50, from: "jma" } })).not.toBeNull();
     expect(judge(cs, { temp: { v: null, from: null } })).not.toBeNull();
-    expect(judge(cs, { temp: { v: 10, from: "jma" } }, true)).toBeNull(); // 合わせ直しの道では、同じ取得元の別の写しの値を許す
+    // 合わせ直しの道でも、欄の無い新しい写しが無ければ情報は失われないので、古い値は拒む（外部レビュー第6回 R6-01）。
+    expect(judge(cs, { temp: { v: 10, from: "jma" } }, true)).not.toBeNull();
+    // 欄の無い、さらに新しい写しがあれば、合わせ直しで古い値が残りうる（承認済みの限界）。
+    const lossy = [...cs, c("jma", 1020, { temp: null, humidity: 60, wind: 2 })];
+    expect(judge(lossy, { temp: { v: 10, from: "jma" } }, true)).toBeNull();
+    // 欄の無い写しが、新しい値の写しより古ければ、情報は失われない。
+    const notLossy = [...cs, c("jma", 1005, { temp: null, humidity: 60, wind: 2 })];
+    expect(judge(notLossy, { temp: { v: 10, from: "jma" } }, true)).not.toBeNull();
   });
   it("下の取得元への逆戻りは拒む（合わせ直しの道でも）", () => {
     const cs = [c("jma", 1000, { temp: 10, humidity: 60, wind: 2 }), c("amedas", 1010, { temp: 11, humidity: 61, wind: 3 })];
