@@ -22,7 +22,10 @@ type R = { q?: number | null; date: string; n: number; tg: number | null; ta: nu
 const files = readdirSync(dataDir).filter((f) => /^bg-\d{4}\.json$/.test(f));
 const years = files.map((f) => Number(f.slice(3, 7))).filter((y) => y >= Number(arg("from-year", "0"))).sort();
 if (!EVAL && years.some((y) => y >= 2023)) throw new Error("評価の期間のデータがある。調整では読まない");
-if (EVAL && years.some((y) => y < 2023 || y > 2025)) throw new Error("--eval では評価の期間だけを読む");
+// 12/3 17:25：2026 年 4〜10 月の比べ（--y2026）は 2026 年だけを読む。それ以外の --eval は評価の期間だけ。
+const Y2026 = process.argv.includes("--y2026");
+if (EVAL && !Y2026 && years.some((y) => y < 2023 || y > 2025)) throw new Error("--eval では評価の期間だけを読む");
+if (EVAL && Y2026 && years.some((y) => y !== 2026)) throw new Error("--y2026 では 2026 年だけを読む");
 const all: R[] = files.filter((f) => Number(f.slice(3, 7)) >= Number(arg("from-year", "0"))).flatMap((f) => (JSON.parse(readFileSync(join(dataDir, f), "utf8")) as { rows: R[] }).rows);
 // 12/3 13:21 の確定：2023-03-02 より後の風を 15.5 m 相当に換算する（wconv.json、(B) 全体の分位の対応表＋区切りごとの高さ）。--wconv none で換算なし（参考）。
 const PJ = FIXED ? (JSON.parse(readFileSync(paramsFile, "utf8")) as { q4?: boolean; wconv?: string; night?: { lo: number; hi: number; N: number } }) : {};
