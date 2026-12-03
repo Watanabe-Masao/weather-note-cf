@@ -53,3 +53,41 @@ jobs:
           npx --yes tsx@4.19.2 $d/cmp26.ts --c0 /tmp/dump_c0.json --r3 /tmp/dump_r3.json --rep-c0 /tmp/o_c0/report.md --rep-r3 /tmp/o_r3/report.md --out $d/out
       - if: always()
         run: cat research/black-globe-estimate/out/cmp26_report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+  # 12/3 18:48（外部レビューの 2c）：調整の期間だけで、2017 年 5 月を除いて k を決め直したときの感度（[ksens]）。評価の期間・2026 年は読まない。
+  ksens:
+    if: contains(github.event.head_commit.message, '[ksens]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bg-data-*
+          merge-multiple: true
+          path: research/black-globe-estimate/data
+          run-id: 46923893197
+          github-token: ${{ github.token }}
+      - name: 2017 年 5 月を除いた写し
+        run: |
+          d=research/black-globe-estimate
+          mkdir -p $d/data_no5 && cp $d/data/bg-2020.json $d/data/bg-2021.json $d/data/bg-2022.json $d/data_no5/
+          python3 -c "
+          import json
+          j=json.load(open('$d/data/bg-2017.json')); n=len(j['rows'])
+          j['rows']=[r for r in j['rows'] if not r['date'].startswith('2017-05')]
+          print('2017:', n, '->', len(j['rows']))
+          json.dump(j, open('$d/data_no5/bg-2017.json','w'))"
+          ls $d/data $d/data_no5
+      - name: k の決め直し（上限 1.0 と、参考の上限 1.5）
+        run: |
+          d=research/black-globe-estimate
+          for dd in data data_no5; do for km in 1 1.5; do
+            echo "KSENS-BEGIN $dd kmax=$km"
+            npx --yes tsx@4.19.2 $d/analyze.ts --data $d/$dd --out /tmp/ks_${dd}_$km --asfc 0.2 --kmax $km --q4
+            echo "KSENS-END $dd kmax=$km"
+          done; done
