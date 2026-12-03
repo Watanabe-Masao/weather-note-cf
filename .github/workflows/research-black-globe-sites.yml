@@ -1,0 +1,26 @@
+# wpe-22 の続き（ほかの地点での確かめ）。一時のワークフロー（使い終わったら消す）。
+# [meta]：地点の情報だけ（地点情報履歴と、日射の欄の有無）。黒球の値は取らない。
+name: research-black-globe-sites
+on:
+  push:
+    branches: [research/black-globe-sites]
+    paths: [research/black-globe-sites/**, .github/workflows/research-black-globe-sites.yml]
+permissions:
+  contents: read
+jobs:
+  meta:
+    if: contains(github.event.head_commit.message, '[meta]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --yes tsx@4.19.2 research/black-globe-sites/meta.ts research/black-globe-sites/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sites-meta
+          path: research/black-globe-sites/out
