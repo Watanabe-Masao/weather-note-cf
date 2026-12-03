@@ -15,7 +15,7 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { InsufficientNote, recentDays, RecentNote, recentStats, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { InsufficientNote, recentDays, RecentNote, recentScope, RecentScopeNote, recentStats, statsOf, Tile, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
@@ -53,6 +53,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const a = statsOf(store, station, days);
   // ここ5年（ui-11）：気象庁の平年は統計の面だけ（DS-12）。
   const rc = recentStats(store, station, days, today);
+  const scope = recentScope(days, rc, today);
   const leanRecent = rc ? recentLean(rc) : [];
   const b = statsOf(store, station, daysB);
   const months = MONTHS.map((m) => {
@@ -108,10 +109,11 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         </p>
         {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
         <div className="month-tiles">
-          <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} recent={rc?.temp} />
-          <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} recent={rc?.rain} />
-          <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun} />
+          <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} recent={rc?.temp} mark={!!scope} />
+          <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} recent={rc?.rain} mark={!!scope} />
+          <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
         </div>
+        <RecentScopeNote text={scope} />
         {rc && <RecentNote rc={rc} />}
         <InsufficientNote list={a.insufficient} />
         {loaded < days.length && <p className="chart-key-note">記録を読み込んでいます（{loaded}/{days.length}日）。</p>}

@@ -6520,3 +6520,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* 合成の絵に強風／暴風の札が付くときは、右上の従と重ならないよう、札を絵の右に並べる。 */
 .wx-with-storm:has(.wx-compound) { display: inline-flex; align-items: flex-start; gap: var(--space-2); }
 .wx-with-storm:has(.wx-compound) .storm-mark { position: static; }
+/* 比べた期間（ER-11）：「ここ5年」の ※ と、下の1行。 */
+.month-tile-mark { font-size: var(--size-xs); margin-left: var(--space-1); vertical-align: super; line-height: 0; }
+.month-review .month-scope-note { margin-top: var(--space-3); }

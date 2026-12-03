@@ -149,6 +149,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // ここ5年（ui-11、12/1 Q21〜Q23）：1日まるごとのときだけ（時間帯で絞った値は、5年前までの時間別をそろえない）。
   // 選んだ日々と同じ月日の5年分。気象庁の平年は統計の面だけ（DS-12）。
   const rc = parts == null ? recentStats(store, station, sel, today) : null;
+  const scope = recentScope(sel, rc, today);
   const full = picked.size ? statsOf(store, station, days, parts) : a;
   const fullB = picked.size ? statsOf(store, station, daysB, parts) : b;
   /** Choose or drop days: when every one of them is chosen already, they are dropped; else all chosen. */
@@ -338,10 +339,11 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           </p>
           {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
           <div className="month-tiles">
-            <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} recent={rc?.temp} />
-            <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} recent={rc?.rain} />
-            <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun} />
+            <Tile name="平均気温" value={a.temp} unit="℃" other={b.temp} digits={1} color={DATA.mean} recent={rc?.temp} mark={!!scope} />
+            <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} recent={rc?.rain} mark={!!scope} />
+            <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
           </div>
+          <RecentScopeNote text={scope} />
           {rc && <RecentNote rc={rc} />}
           <InsufficientNote list={a.insufficient} />
           {/* AI のふりかえりの試作（管理者だけ）：月まるごと・1日まるごとのときだけ（選んだ日・時間帯の数字は渡さない）。 */}
@@ -519,7 +521,7 @@ function FeelMonth({ store, station, days, daysB }: { store: WeatherStore | null
 
 /** A month's number, big, with the year before's difference under it. */
 /** `recent`：ここ5年との比べ（shared/recent.ts の recentCompare）。差が出せるときだけ「ここ5年 +0.5」の行を足す（無い物は出さない）。 */
-export function Tile({ name, value, unit, other, digits, color, note, recent }: { name: string; value: number | null; unit: string; other: number | null; digits: number; color: string; note?: string; recent?: RecentItem | null }) {
+export function Tile({ name, value, unit, other, digits, color, note, recent, mark = false }: { name: string; value: number | null; unit: string; other: number | null; digits: number; color: string; note?: string; recent?: RecentItem | null; mark?: boolean }) {
   return (
     <div className="month-tile">
       <small>{name}</small>
@@ -530,9 +532,36 @@ export function Tile({ name, value, unit, other, digits, color, note, recent }: 
       <em>
         {note ? `${note}・` : ""}前年 {signedDiff(value, other, unit) || "—"}
       </em>
-      {recent?.diff != null && <em className="month-tile-normal">ここ5年 {signedDiff(recent.diff, 0, digits) || "±0"}</em>}
+      {recent?.diff != null && (
+        <em className="month-tile-normal">
+          ここ5年 {signedDiff(recent.diff, 0, digits) || "±0"}
+          {mark && <sup className="month-tile-mark">※</sup>}
+        </em>
+      )}
     </div>
   );
+}
+
+/**
+ * 比べた期間（ER-11、2026-12-03 渡辺さん 案C）：上の数字（その日々）と「ここ5年」の比べ（終わった日だけ・2/29 を除く、DS-12）の
+ * 日が違うとき、「ここ5年」に ※ を付け、下に1行で期間を言う。同じなら null（終わった月・年は何も足さない）。
+ */
+export function recentScope(shown: readonly string[], rc: RecentCompare | null, today: string): string | null {
+  if (!rc || !rc.days.length) return null;
+  const compared = new Set(rc.days);
+  const left = shown.filter((d) => !compared.has(d));
+  if (!left.length) return null;
+  const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+  const span = rc.days.length > 1 ? `${md(rc.days[0])}〜${md(rc.days[rc.days.length - 1])} の${rc.days.length}日` : `${md(rc.days[0])} の1日`;
+  const hasToday = left.includes(today);
+  const leap = left.some((d) => d.slice(5) === "02-29");
+  const notes = [hasToday ? "上の数字は今日の途中まで入っています" : null, leap ? "2/29 は比べに入れていません" : null].filter(Boolean);
+  return `※ ここ5年との比べは${hasToday ? `昨日まで（${span}）` : ` ${span}`}。${notes.length ? `${notes.join("。")}。` : ""}`;
+}
+
+/** 比べた期間の1行（recentScope）。 */
+export function RecentScopeNote({ text }: { text: string | null }) {
+  return text ? <p className="chart-key-note month-scope-note">{text}</p> : null;
 }
 
 /** 資料不足で計算から外した値（DS-10、ui-9）：数を言い、ⓘ に日付・項目。無ければ出さない。 */
