@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completeness, decideDay, decideHours, fillFrom, verdict } from "../../src/data/authority";
+import { decideDay, decideHours, fillFrom, verdict } from "../../src/data/authority";
 import type { DayRecord, HourRecord } from "../../src/data/db";
 import type { WeatherRow } from "../../shared/types";
 
@@ -126,7 +126,8 @@ describe("正本管理: whose copy of a day is kept", () => {
       const held = row({ sun: 6.2, unpublished: ["sun"], origin: { sun: "amedas" } });
       const out = fillFrom(held, "jma", row({ sun: 5.9 }), "jma");
       expect(out.unpublished).toEqual([]);
-      expect(completeness(out)).toBe(completeness(row()));
+      // 値がある欄として扱う：下の取得元の値で埋め直さない（段階3B で completeness を消したので、ふるまいで確かめる）。
+      expect(fillFrom(out, "jma", row({ max: 1, min: 1, sun: 1 }), "amedas")).toBe(out);
       // まだ出ていない欄を下の取得元で埋めたときは、未公表の印も出どころも残す（今までどおり）。
       const filled = fillFrom(row({ sun: null, unpublished: ["sun"] }), "jma", row({ sun: 6.2 }), "amedas");
       expect(filled).toMatchObject({ sun: 6.2, unpublished: ["sun"], origin: { sun: "amedas" } });
@@ -161,7 +162,11 @@ describe("正本管理: whose copy of a day is kept", () => {
   });
 
   it("counts filled values as present", () => {
-    expect(completeness(row({ sun: 5, unpublished: ["sun"], origin: { sun: "amedas" } }))).toBe(completeness(row()));
+    // 未公表の欄でも、ほかの取得元で埋めた値は「ある」：同じ順位の取得元の値で埋め直さない。埋めていない未公表の欄は「無い」。
+    // （段階3B で completeness を消したので、ふるまいで確かめる）
+    const filled = row({ sun: 5, unpublished: ["sun"], origin: { sun: "amedas" } });
+    expect(fillFrom(filled, "jma", row({ sun: 9 }), "amedas")).toBe(filled);
+    expect(fillFrom(row({ sun: 5, unpublished: ["sun"] }), "jma", row({ sun: 9 }), "amedas").sun).toBe(9);
   });
 
   it("verdict: higher wins; within the same source the newer request wins regardless of how many fields it has (R4-01)", () => {

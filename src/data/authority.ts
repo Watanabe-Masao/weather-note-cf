@@ -3,10 +3,10 @@
 // Sources, from most to least authoritative:
 //   気象庁の確定値 (jma-fixed) ＞ 気象庁の暫定値 (jma) ＞ AMeDAS 速報 (amedas) ＞ 予報 (forecast)
 //
-// A new copy does not win on its source alone. The decision also looks at when it was requested
-// (an answer to an older request never replaces a newer one), how complete it is (a page that came
-// back half-empty never replaces a full one) and whether it is a correction (the same source with
-// the values changed replaces the old values, even when they were fixed). Gaps are filled from a
+// A new copy does not win on its source alone. The decision also looks at when each source was
+// requested (an answer to an older request never replaces a newer one; `freshness`) and whether it
+// is a correction (a whole JMA page with a newer ledger version replaces the old values, even when
+// they were fixed; a broken page never does). The number of filled fields is not compared (R4-01). Gaps are filled from a
 // lower source field by field, and each filled field keeps its own source in `origin`, so a day can
 // mix measured temperatures with a forecast radiation without losing where each came from.
 //
@@ -68,22 +68,12 @@ export function valueFields(row: WeatherRow): string[] {
   return Object.keys(row).filter((k) => !META.has(k));
 }
 
-/** How many value fields hold a value: a copy with fewer is less complete. */
-export function completeness(row: WeatherRow | null): number {
-  if (!row) return 0;
-  return valueFields(row).filter((k) => !missing(row, k)).length;
-}
-
 /** The source of one field of a row whose own source is `own`. */
 export function fieldOrigin(row: WeatherRow, field: string, own: Origin): Origin {
   const o = row.origin as Record<string, Origin> | undefined;
   return o?.[field] ?? own;
 }
 
-/**
- * `base` with its missing fields filled from `fill` (a lower source). Each filled field records
- * its source in `origin`. Fields `base` has are never touched.
- */
 // ---- 責務2 欄の単位：どの値を採るか（計画 v0.4 3.5） ---------------------------------------------------------------
 
 /**
@@ -94,11 +84,12 @@ function adopts(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow, fillOrig
   if (missing(fill, k)) return false;
   // 気象庁が確定の写しで欠測とした値（「×」「///」）は、下の取得元で埋めない。値が無いこと自体が確定した観測資料の事実
   // （外部レビュー第4回 R4-06：速報 → 確定の順だと速報で埋まり、確定 → 速報の順だと欠測で、届く順で答えが変わっていた）。
-  if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && confirmedMissing(base, k)) return false;
+  const fixedBase = fieldOrigin(base, k, baseOrigin) === "jma-fixed";
+  if (fixedBase && confirmedMissing(base, k)) return false;
   // 確定の写しは写しまるごとで採る：値の無い欄（空欄・欄なし。夜の日照など、意味を特定できないものも）を、観測の下の取得元
   // （暫定・速報）で埋めない（外部レビュー第4回・再審査 R4R-04：速報 → 確定の順だと速報の値が入り、確定 → 速報の順だと空のままで、
   // 届く順で答えが変わっていた。日の記録は前から埋めていない）。予報から借りる日射・天気（FORECAST_LENDS）は下の決まりのまま。
-  if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && RANK[fieldOrigin(fill, k, fillOrigin)] >= RANK.amedas) return false;
+  if (fixedBase && RANK[fieldOrigin(fill, k, fillOrigin)] >= RANK.amedas) return false;
   // 前に下の取得元から埋めた値は、上の取得元の値が届いたら置き換える（12/2：昨日の 24時の天気に、予報から借りた天気が
   // 残り、あとで気象庁の表に出た「晴れ」が入らなかった。埋めた値も数に入るので、同じ取得元の新しい写しが「完全さで負けて」いた）。
   if (!missing(base, k)) {
@@ -166,6 +157,22 @@ export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow 
   return out ?? base;
 }
 
+/**
+ * 依頼の時刻の比べ方（計画 v0.4 3.5「新旧の比べ方は契約で一度だけ定める」、段階3B）。`n` が新しい写し、`o` が持っている写しの、
+ * 同じ取得元の依頼の時刻（ms、0 は分からない）。
+ *  - newer：新しい写しの依頼が新しい
+ *  - older：新しい写しの依頼が古い（古い依頼の返事）
+ *  - same：同じ依頼の時刻（分かっているとき）
+ *  - unknown：どちらも分からない（0 どうし）
+ * どう採るか（記録の単位・確定の時間の記録・欄の単位）は、それぞれの所で決める（外部レビュー第7回 R7-03：決まりは機械的にまとめない）。
+ */
+export type Freshness = "newer" | "older" | "same" | "unknown";
+export function freshness(n: number, o: number): Freshness {
+  if (n > o) return "newer";
+  if (n < o) return "older";
+  return n === 0 ? "unknown" : "same";
+}
+
 export type Verdict =
   /** Take the new copy (gaps filled from the old one). */
   | "replace"
@@ -189,10 +196,11 @@ export function verdict(
   const b = RANK[next.origin];
   if (b > a) return "replace";
   if (b < a) return "keep";
-  if (next.fetched < old.fetched) return "keep"; // answer to an older request
+  const f = freshness(next.fetched, old.fetched);
+  if (f === "older") return "keep"; // answer to an older request
   // 同じ取得元・同じ依頼の時刻の写し：届いた順では決めず、持っている写しを残す（欠けだけ埋める。再審査 R4R-01-D）。
   // store は取得ごとに依頼の時刻を増やすので、ふつうは起きない。時刻が分からない（0）どうしは今までどおり新しく届いた方。
-  if (next.fetched === old.fetched && next.fetched > 0) return "keep";
+  if (f === "same") return "keep";
   // 同じ取得元で依頼が新しい写しは採る（欄の数では比べない：外部レビュー第4回 R4-01。欄の数で比べると、まだ出ていない欄がある
   // 新しい写しが、値のある欄ごと捨てられていた）。新しい写しに無い欄は、今の写しから埋める（呼ぶ側の fillFrom）。
   return "replace";
@@ -270,7 +278,7 @@ function mergeTimes(a: OriginTimes, b: OriginTimes): OriginTimes {
 }
 /** 新しい写しの方が依頼の新しい取得元。 */
 function newerOrigins(old: OriginTimes, next: OriginTimes): Set<Origin> {
-  return new Set(Object.entries(next).flatMap(([o, t]) => (t != null && t > (old[o] ?? 0) ? [o as Origin] : [])));
+  return new Set(Object.entries(next).flatMap(([o, t]) => (t != null && freshness(t, old[o] ?? 0) === "newer" ? [o as Origin] : [])));
 }
 const sameTimes = (a: OriginTimes | undefined, b: OriginTimes) => !!a && Object.keys(a).length === Object.keys(b).length && Object.entries(b).every(([o, t]) => a[o] === t);
 function withTimes<T extends DayRecord | HourRecord>(rec: T, times: OriginTimes): T {
@@ -328,9 +336,8 @@ export function decideHours(old: HourRecord | undefined, nextIn: HourRecord): Ho
   if (old.kind === "fixed") {
     // 同じ依頼の時刻（分かっているとき）は、持っている写しを残す（日の記録・verdict と同じ。外部レビュー第5回 R5-02）。
     // 時刻が分からない（0）どうしは、今までどおりあとから届いた写し。
-    const nt = timeOf(nT, "jma-fixed");
-    const ot = timeOf(oT, "jma-fixed");
-    const replace = next.kind === "fixed" && wholeHours(next) && (nt > ot || (nt === ot && nt === 0));
+    const f = freshness(timeOf(nT, "jma-fixed"), timeOf(oT, "jma-fixed"));
+    const replace = next.kind === "fixed" && wholeHours(next) && (f === "newer" || f === "unknown");
     return replace ? withTimes(stamp(next), nT) : old;
   }
   const newer = newerOrigins(oT, nT);
