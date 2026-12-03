@@ -25,6 +25,7 @@ jobs:
       wdata: ${{ steps.p.outputs.wdata }}
       wdata2: ${{ steps.p.outputs.wdata2 }}
       wq: ${{ steps.p.outputs.wq }}
+      wt: ${{ steps.p.outputs.wt }}
     steps:
       - id: p
         env:
@@ -50,7 +51,7 @@ jobs:
                       wjobs.append({"spec": spec.strip(), "id": spec.strip().replace(":", ""), "chunk": c})
           wd = re.search(r"\[wdata=(\d+)\]", m)
           wd2 = re.search(r"\[wdata2=(\d+)\]", m)
-          print("wdata2=" + (wd2.group(1) if wd2 else "")); print("wq=" + ("1" if "[wq]" in m else ""))
+          print("wdata2=" + (wd2.group(1) if wd2 else "")); print("wq=" + ("1" if "[wq]" in m or "[wt]" in m else "")); print("wt=" + ("1" if "[wt]" in m else ""))
           print("years=" + json.dumps(ys)); print("mode=" + mode); print("data=" + (d.group(1) if d else ""))
           print("wjobs=" + json.dumps(wjobs)); print("wdata=" + (wd.group(1) if wd else ""))
           PY
@@ -147,6 +148,7 @@ jobs:
         if: needs.plan.outputs.wq != ''
         run: |
           ls research/black-globe-estimate/wdata
+          if [ -n "${{ needs.plan.outputs.wt }}" ]; then npx --yes tsx@4.19.2 research/black-globe-estimate/wt.ts --data research/black-globe-estimate/wdata --out research/black-globe-estimate/out; exit 0; fi
           npx --yes tsx@4.19.2 research/black-globe-estimate/wq.ts --data research/black-globe-estimate/wdata --out research/black-globe-estimate/out
           # 高知（地点番号 893）の地上気象観測の地点情報履歴（風向風速計の高さ・測器の記録）
           curl -sSL -A "weather-note-cf research (GitHub Actions, wpe-22)" -o /tmp/sm.zip https://www.data.jma.go.jp/stats/data/mdrr/chiten/meta/smaster.index.zip && cd /tmp && unzip -o -q sm.zip && for f in $(unzip -Z1 sm.zip); do echo "SMASTER $f"; iconv -f SHIFT_JIS -t UTF-8 "$f" 2>/dev/null | grep -a '^893' || grep -a '^893' "$f"; done || true
