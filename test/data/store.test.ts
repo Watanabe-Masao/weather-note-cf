@@ -642,6 +642,24 @@ describe("保存の判定が、正本の管理の情報を落とさない（外�
   });
 });
 
+describe("取得の依頼の時刻（再審査 R4R-01-C・D）", () => {
+  it("同じ時計の値でも、取得ごとに依頼の時刻が増える（同じ取得元・同じ時刻の写しを作らない）", async () => {
+    const storage = await openStorage();
+    const { store } = makeStore(storage); // 時計は止まっている（NOW のまま）
+    store.setView(KOCHI, [TODAY]);
+    await store.idle();
+    const first = (await storage.getHours([`${KOCHI}/${TODAY}`]))[0];
+    store.refresh();
+    store.setView(KOCHI, [TODAY]);
+    await store.idle();
+    const second = (await storage.getHours([`${KOCHI}/${TODAY}`]))[0];
+    expect(first?.fetchedAtByOrigin).toBeDefined();
+    const key = Object.keys(second?.fetchedAtByOrigin ?? {})[0] as keyof NonNullable<typeof second>["fetchedAtByOrigin"];
+    // 値が同じでも、取得元ごとの時刻は新しくなって保存される（09）。
+    expect(second!.fetchedAtByOrigin![key]!).toBeGreaterThan(first!.fetchedAtByOrigin![key]!);
+  });
+});
+
 describe("予報の出典：予報の日に気象庁の値を重ねる", () => {
   it("shows JMA's values on a forecast day, each marked as JMA's with the issue it came from", async () => {
     const { store } = makeStore(await openStorage());
