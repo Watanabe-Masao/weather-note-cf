@@ -103,7 +103,7 @@ const KNOWN: Known[] = [
     input: [c("amedas", 1000, { temp: 10, humidity: null, wind: 2 }), c("amedas", 1010, { temp: null, humidity: 60, wind: 2 }), c("amedas", 1005, { temp: 12, humidity: null, wind: 2 })],
     expected: { temp: 12, humidity: 60, wind: 2 },
     actual: { temp: 10, humidity: 60, wind: 2 },
-    fixIn: "受け入れ（限界として DS-01 に記録、12/3 渡辺さん 案2。保存の形を変えて直すかは外部レビュー第4回で）",
+    fixIn: "受け入れ（同じ取得元の写しが依頼と逆の順に届いたときだけ。DS-01 に記録。12/3 渡辺さん 案2、外部レビュー第4回のあと範囲を絞り直し。依頼の順に届く場合は R4-01 で直し、試験群 A で見張る）",
   },
   {
     id: "KV-02",
@@ -179,9 +179,8 @@ const val = fc.option(fc.integer({ min: -50, max: 400 }).map((x) => x / 10), { n
 const values = fc.record({ temp: val, humidity: val, wind: val });
 
 describe("正本管理の性質（いま守れている範囲：取得元がそれぞれ違う候補）", () => {
-  // 範囲：取得元が候補ごとに違い（同じ取得元の写しどうしは KV-01・02 の範囲外）、版はどれも 0。
-  // 確定の写しは値がそろっている（確定は「気象庁がすべての値を出した」写し。確定の空の欄＝取得元の欠測を下で埋めないことは、
-  // 欠けの状態を参照に入れる次の PR で扱う）。
+  // 範囲：取得元が候補ごとに違い、版はどれも 0。確定の写しは値がそろっている。
+  // 同じ取得元の写しどうし・版の違い・確定の欠測（×）は、下の 5（試験群 A〜D）で見る。
   // この範囲では、上の取得元の値が残ることだけが効くので、届く順に依らず参照と同じになるはず。
   const present = fc.integer({ min: -50, max: 400 }).map((x) => x / 10);
   const full = fc.record({ temp: present, humidity: present, wind: present });
@@ -220,7 +219,7 @@ function permutations<T>(xs: readonly T[]): T[][] {
 // ---- 4. 参照の実装を事実の軸へ広げる（計画 v0.3 3.3：存在・品質・出どころ。R3-02・R3-03） -------------------
 // 値だけでなく、「どの取得元の値か（出どころ）」「品質」「まだ出ていない（未公表）」まで、参照と本番を比べる（不変条件 a・g）。
 // 範囲：取得元が候補ごとに違う候補。未公表は気象庁の暫定の写しだけに付ける（確定は「すべて出た」写しなので付けない）。
-// 取得元が欠測とした値（「×」）は、下の取得元で埋めてよいかがまだ決まっていない（#723 の記録して保留）ので、生成しない。
+// 取得元が欠測とした値（「×」）は、ここでは生成しない（埋めない決まりは 5 の試験群 C・D で見る：外部レビュー第4回 R4-06）。
 
 type Quality = "normal" | "partial" | "insufficient";
 interface FactCand {
@@ -334,5 +333,306 @@ describe("正本管理の事実の軸（出どころ・品質・未公表：取�
       }),
       { numRuns: 300 },
     );
+  });
+});
+
+// ---- 5. 同じ取得元の写しどうし・訂正の版・確定の欠測（外部レビュー第4回 R4-01〜06、2026-12-03） -------------------
+// 仕様（第4回で決めたこと）：
+// - 同じ取得元では、依頼が新しい写しの値を採り、その写しに値の無い欄は前の写しの値を残す（欄の数では比べない：R4-01）。
+// - 訂正の版は気象庁の表の写しだけが持つ。確定の写しは「写しまるごと」：版が上の写しが勝ち、同じ版なら依頼が新しい写し（R4-02）。
+//   版の古い写しは、依頼の時刻が新しくても使わない。訂正で取り消された値（空）を、取り消しの前の値で埋め直さない（R4-03）。
+// - 確定の写しが欠測（「×」）とした欄は、下の取得元で埋めない（R4-06）。確定があれば下の取得元の値は答えに出ない。
+// 範囲：確定の写しの欄は「値」か「×」だけ（気象庁の確定の表に、値も × も無い空の欄は無い前提。空の欄の扱いは試験していない）。
+//       暫定（気象庁）と速報の版はいつも 0。
+// 受け入れた差（KV-01・02）：同じ取得元・同じ版の写しが、依頼と逆の順に届いたときだけ、その取得元の別の写しの値になってよい。
+
+/** 第4回の仕様の候補：確定の写しの × の欄（x）を持つ。 */
+interface SpecCand extends Cand {
+  x?: string[];
+}
+interface Pick1 {
+  v: number | null;
+  from: Cand["origin"] | null;
+}
+
+/** 参照（第4回の仕様）。本番の関数・RANK は使わない。 */
+export function spec(cands: readonly SpecCand[], fields: readonly string[]): Record<string, Pick1> {
+  const out: Record<string, Pick1> = {};
+  const fixed = cands.filter((c) => c.origin === "jma-fixed");
+  if (fixed.length) {
+    const top = Math.max(...fixed.map((c) => c.rev));
+    const best = fixed.filter((c) => c.rev === top).sort((a, b) => b.fetchedAt - a.fetchedAt)[0];
+    for (const f of fields) {
+      const v = best.x?.includes(f) ? null : (best.values[f] ?? null);
+      out[f] = { v, from: v == null ? null : "jma-fixed" };
+    }
+    return out;
+  }
+  for (const f of fields) {
+    const has = cands.filter((c) => c.values[f] != null).sort((a, b) => SPEC_RANK[b.origin] - SPEC_RANK[a.origin] || b.fetchedAt - a.fetchedAt);
+    out[f] = has[0] ? { v: has[0].values[f], from: has[0].origin } : { v: null, from: null };
+  }
+  return out;
+}
+
+const specRow = (c: SpecCand, n?: number): WeatherRow => {
+  const r = row(c, n) as Record<string, unknown>;
+  for (const f of c.x ?? []) {
+    r[f] = null;
+    (r.raw as Record<string, string>)[f] = "×";
+  }
+  return r as WeatherRow;
+};
+const hourRec = (c: SpecCand): HourRecord => ({
+  key: `47893/${DATE}`,
+  station: "47893",
+  date: DATE,
+  rows: c.origin === "amedas" ? [specRow(c, 1)] : Array.from({ length: 24 }, (_, i) => specRow(c, i + 1)),
+  kind: kind(c),
+  source: source(c) as HourRecord["source"],
+  savedAt: c.fetchedAt,
+  fetchedAt: c.fetchedAt,
+  ...(c.rev ? { rev: c.rev } : {}),
+});
+const dayRec = (c: SpecCand): DayRecord => ({
+  key: `47893/${DATE}`,
+  station: "47893",
+  date: DATE,
+  row: specRow(c),
+  kind: kind(c),
+  source: c.origin === "amedas" ? "recent" : "jma",
+  savedAt: c.fetchedAt,
+  fetchedAt: c.fetchedAt,
+  ...(c.rev ? { rev: c.rev } : {}),
+});
+/** 保存して読み戻したのと同じ形（IndexedDB の写しの代わり。関数・undefined の欄は落ちる）。 */
+const reread = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+function readHours(rec: HourRecord | undefined): Record<string, Pick1> {
+  const r = rec?.rows.find((x) => x.n === 1);
+  return Object.fromEntries(
+    FIELDS.map((f) => {
+      const v = (r?.[f] as number | null | undefined) ?? null;
+      const from = v == null ? null : ((((r?.origin as Record<string, string> | undefined)?.[f] ?? r?.from) as Cand["origin"] | undefined) ?? null);
+      return [f, { v, from }];
+    }),
+  );
+}
+function readDay(rec: DayRecord | undefined): Record<string, Pick1> {
+  const own: Cand["origin"] | null = !rec ? null : rec.source === "recent" ? "amedas" : rec.kind === "fixed" ? "jma-fixed" : "jma";
+  return Object.fromEntries(
+    FIELDS.map((f) => {
+      const v = (rec?.row?.[f] as number | null | undefined) ?? null;
+      const from = v == null ? null : ((((rec?.row?.origin as Record<string, string> | undefined)?.[f]) as Cand["origin"] | undefined) ?? own);
+      return [f, { v, from }];
+    }),
+  );
+}
+
+/** 届いた順に1つずつ合わせる（store の saveHours・saveDays と同じ道）。roundtrip なら、合わせるたびに保存して読み戻す。 */
+const foldHours = (cs: readonly SpecCand[], roundtrip = false) =>
+  cs.reduce<HourRecord | undefined>((held, c) => {
+    const out = decideHours(held, hourRec(c));
+    return roundtrip ? reread(out) : out;
+  }, undefined);
+const foldDay = (cs: readonly SpecCand[], roundtrip = false) =>
+  cs.reduce<DayRecord | undefined>((held, c) => {
+    const out = decideDay(held, dayRec(c));
+    return roundtrip ? reread(out) : out;
+  }, undefined);
+const sHours = (cs: readonly SpecCand[]) => readHours(foldHours(cs));
+const sDay = (cs: readonly SpecCand[]) => readDay(foldDay(cs));
+
+/**
+ * 受け入れた差（KV-01・02）だけを許して比べる：出どころは参照と同じで、値は参照の値か、同じ取得元・同じ版の別の写しの値。
+ * 参照に値が無ければ、本番にも無い（値を作らない）。参照に値があれば、本番にもある（値を失わない）。
+ */
+function expectAllowed(cands: readonly SpecCand[], got: Record<string, Pick1>, want: Record<string, Pick1>) {
+  for (const f of FIELDS) {
+    expect(got[f].from, `${f} の出どころ`).toBe(want[f].from);
+    if (want[f].v == null) {
+      expect(got[f].v, `${f} は値なし`).toBeNull();
+      continue;
+    }
+    if (got[f].v === want[f].v) continue;
+    const winner = cands.find((c) => c.origin === want[f].from && c.values[f] === want[f].v);
+    const sibling = cands.some((c) => c.origin === want[f].from && c.rev === winner?.rev && c.values[f] === got[f].v);
+    expect(sibling, `${f}：${got[f].v} は同じ取得元・同じ版の別の写しの値でない（参照は ${want[f].v}）`).toBe(true);
+  }
+}
+
+const present1 = fc.integer({ min: -50, max: 400 }).map((x) => x / 10);
+/** 確定の写し：欄ごとに値か × 。 */
+const fixedCell = fc.oneof({ arbitrary: present1.map((v) => ({ v, x: false })), weight: 3 }, { arbitrary: fc.constant({ v: null, x: true }), weight: 1 });
+const fixedCand = (fetchedAt: number, rev: number) =>
+  fc.record({ temp: fixedCell, humidity: fixedCell, wind: fixedCell }).map((cells): SpecCand => ({
+    origin: "jma-fixed",
+    rev,
+    fetchedAt,
+    values: Object.fromEntries(FIELDS.map((f) => [f, cells[f].v])),
+    x: FIELDS.filter((f) => cells[f].x),
+  }));
+const times = (n: number) => fc.uniqueArray(fc.integer({ min: 1, max: 5000 }), { minLength: n, maxLength: n });
+/** 同じ取得元（暫定の気象庁か速報）の写し 2〜4 枚。依頼の順に並べたもの。 */
+const sameSource = fc
+  .tuple(fc.constantFrom<"jma" | "amedas">("jma", "amedas"), fc.integer({ min: 2, max: 4 }))
+  .chain(([origin, n]) => fc.tuple(times(n), fc.array(values, { minLength: n, maxLength: n })).map(([ts, vs]) => ts.sort((a, b) => a - b).map((t, i) => c(origin, t, vs[i]) as SpecCand)));
+
+describe("試験群 A：同じ取得元の写しが依頼の順に届く（R4-01・R4-04）", () => {
+  it("時間・日とも、参照と同じ（値と出どころ）", () => {
+    fc.assert(
+      fc.property(sameSource, (cs) => {
+        const want = spec(cs, FIELDS);
+        expect(sHours(cs)).toEqual(want);
+        expect(sDay(cs)).toEqual(want);
+      }),
+      { numRuns: 300 },
+    );
+  });
+  it("R4-01 の反例：10:00（気温 10・湿度 60）→ 10:05（気温 12・湿度まだ）で、気温 12・湿度 60", () => {
+    const cs = [c("jma", 1000, { temp: 10, humidity: 60, wind: 2 }), c("jma", 1005, { temp: 12, humidity: null, wind: 2 })];
+    expect(sHours(cs)).toEqual(spec(cs, FIELDS));
+    expect(sDay(cs)).toEqual(spec(cs, FIELDS));
+    expect(sDay(cs).temp.v).toBe(12);
+    expect(sDay(cs).humidity.v).toBe(60);
+    const am = cs.map((x) => ({ ...x, origin: "amedas" as const }));
+    expect(sHours(am).temp.v).toBe(12);
+    expect(sDay(am)).toEqual(spec(am, FIELDS));
+  });
+});
+
+describe("試験群 B：同じ取得元の写しが、どの順でも届く（受け入れた差 KV-01・02 だけを許す）", () => {
+  it("値を失わず、作らず、ほかの取得元の値にならない", () => {
+    fc.assert(
+      fc.property(sameSource, (cs) => {
+        const want = spec(cs, FIELDS);
+        for (const order of permutations(cs)) {
+          expectAllowed(cs, sHours(order), want);
+          expectAllowed(cs, sDay(order), want);
+        }
+      }),
+      { numRuns: 200 },
+    );
+  });
+});
+
+describe("試験群 C：版が違う確定の写し（R4-02・R4-03）", () => {
+  const cands = fc
+    .tuple(times(4), fc.array(fc.integer({ min: 0, max: 2 }), { minLength: 2, maxLength: 3 }), values, values, fc.boolean(), fc.boolean())
+    .chain(([ts, revs, jv, av, withJ, withA]) =>
+      fc.tuple(...revs.map((r, i) => fixedCand(ts[i], r))).map((fixed) => [...fixed, ...(withJ ? [c("jma", ts[2], jv)] : []), ...(withA ? [c("amedas", ts[3], av)] : [])] as SpecCand[]),
+    );
+  it("どの順でも、版のいちばん上（同じ版なら依頼の新しい）確定の写しが、そのまま答え（× も下で埋めない）", () => {
+    fc.assert(
+      fc.property(cands, (cs) => {
+        const want = spec(cs, FIELDS);
+        for (const order of permutations(cs)) {
+          expect(sHours(order)).toEqual(want);
+          expect(sDay(order)).toEqual(want);
+        }
+      }),
+      { numRuns: 150 },
+    );
+  });
+  it("R4-03：訂正で取り消された値は、あとから古い版や速報が届いても戻らない", () => {
+    const before = c("jma-fixed", 1000, { temp: 10, humidity: 60, wind: 2 }, 0);
+    const withdrawn = c("jma-fixed", 1100, { temp: null, humidity: 60, wind: 2 }, 1);
+    const late = c("jma-fixed", 1200, { temp: 10, humidity: 60, wind: 2 }, 0);
+    const amedas = c("amedas", 1300, { temp: 11, humidity: 61, wind: 3 });
+    for (const order of permutations([before, withdrawn, late, amedas])) {
+      expect(sHours(order).temp, order.map((x) => x.fetchedAt).join("→")).toEqual({ v: null, from: null });
+      expect(sDay(order).temp, order.map((x) => x.fetchedAt).join("→")).toEqual({ v: null, from: null });
+    }
+  });
+  it("R4-02：速報の写しに版の数が付いていても、版としては使わない", () => {
+    const fixed = c("jma-fixed", 1000, { temp: 9.8, humidity: 60, wind: 2 }, 1);
+    const am = c("amedas", 1100, { temp: 11, humidity: 61, wind: 3 }, 5);
+    for (const order of permutations([fixed, am])) {
+      expect(sHours(order).temp.v).toBe(9.8);
+      expect(sDay(order).temp.v).toBe(9.8);
+    }
+  });
+});
+
+describe("試験群 D：取得元が混ざる（同じ取得元が2枚あってもよい）", () => {
+  const nonFixed = fc.tuple(fc.constantFrom<"jma" | "amedas">("jma", "amedas"), values);
+  const cands = fc
+    .tuple(times(5), fc.array(nonFixed, { minLength: 1, maxLength: 3 }), fc.option(fc.integer({ min: 0, max: 1 }), { nil: undefined }))
+    .chain(([ts, rest, fixedRev]) =>
+      (fixedRev == null ? fc.constant([] as SpecCand[]) : fixedCand(ts[4], fixedRev).map((f) => [f])).map((fx) => [...fx, ...rest.map(([o, v], i) => c(o, ts[i], v) as SpecCand)]),
+    );
+  it("どの順でも、受け入れた差のほかは参照と同じ（時間・日）", () => {
+    fc.assert(
+      fc.property(cands, (cs) => {
+        const want = spec(cs, FIELDS);
+        for (const order of permutations(cs)) {
+          expectAllowed(cs, sHours(order), want);
+          expectAllowed(cs, sDay(order), want);
+        }
+      }),
+      { numRuns: 150 },
+    );
+  });
+  it("R4-06 の反例：速報 10℃ と確定の欠測（×）は、どちらの順でも欠測", () => {
+    const am = c("amedas", 1000, { temp: 10, humidity: 60, wind: 2 });
+    const fixed: SpecCand = { ...c("jma-fixed", 1100, { temp: null, humidity: 61, wind: 2 }), x: ["temp"] };
+    const jma = c("jma", 1050, { temp: 10.2, humidity: 60, wind: 2 });
+    for (const order of permutations([am, fixed, jma])) {
+      expect(sHours(order).temp).toEqual({ v: null, from: null });
+      expect(sDay(order).temp).toEqual({ v: null, from: null });
+    }
+  });
+});
+
+describe("まとめ方の道（R4-05、不変条件 k）：保存して読み戻す・別々に合わせてから合わせ直す", () => {
+  const cands = fc
+    .tuple(times(4), fc.array(fc.tuple(fc.constantFrom<"jma" | "amedas">("jma", "amedas"), values), { minLength: 2, maxLength: 3 }), fc.option(fc.integer({ min: 0, max: 1 }), { nil: undefined }))
+    .chain(([ts, rest, fixedRev]) =>
+      (fixedRev == null ? fc.constant([] as SpecCand[]) : fixedCand(ts[3], fixedRev).map((f) => [f])).map((fx) => [...rest.map(([o, v], i) => c(o, ts[i], v) as SpecCand), ...fx]),
+    );
+  it("合わせるたびに保存して読み戻しても、答え（値・出どころ・版・確定か）は変わらない", () => {
+    fc.assert(
+      fc.property(cands, (cs) => {
+        for (const order of permutations(cs)) {
+          const h = foldHours(order);
+          const hr = foldHours(order, true);
+          expect(readHours(hr)).toEqual(readHours(h));
+          expect({ kind: hr?.kind, rev: hr?.rev }).toEqual({ kind: h?.kind, rev: h?.rev });
+          const d = foldDay(order);
+          const dr = foldDay(order, true);
+          expect(readDay(dr)).toEqual(readDay(d));
+          expect({ kind: dr?.kind, rev: dr?.rev }).toEqual({ kind: d?.kind, rev: d?.rev });
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+  it("後ろの写しどうしを先に合わせてから、前の記録と合わせ直しても、受け入れた差のほかは参照と同じ", () => {
+    fc.assert(
+      fc.property(cands, (cs) => {
+        const want = spec(cs, FIELDS);
+        for (const order of permutations(cs)) {
+          const [first, ...rest] = order;
+          const restH = foldHours(rest);
+          const restD = foldDay(rest);
+          expectAllowed(cs, readHours(restH ? decideHours(foldHours([first]), restH) : foldHours([first])), want);
+          expectAllowed(cs, readDay(restD ? decideDay(foldDay([first]), restD) : foldDay([first])), want);
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+});
+
+
+describe("直した違反：KV-05 暫定の記録に入った確定の写しが、暫定の依頼の時刻を持ち越す（試験群 C で見つけた）", () => {
+  it("暫定（10:03）→ 確定 A（10:01）→ 確定 B（10:02、同じ版）で、依頼の新しい B になる（時間・日）", () => {
+    const j = c("jma", 1003, { temp: 9, humidity: 59, wind: 1 });
+    const a = c("jma-fixed", 1001, { temp: 10, humidity: 60, wind: 2 });
+    const b = c("jma-fixed", 1002, { temp: 10.4, humidity: 60, wind: 2 });
+    const want = spec([j, a, b], FIELDS);
+    expect(want.temp.v).toBe(10.4);
+    expect(sHours([j, a, b])).toEqual(want);
+    expect(sDay([j, a, b])).toEqual(want);
   });
 });
