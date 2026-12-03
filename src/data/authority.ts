@@ -301,6 +301,16 @@ function byRecord<T extends DayRecord | HourRecord>(old: T | undefined, next: T,
   return null;
 }
 
+/**
+ * 確定の記録を持っているとき（記録の単位、段階3B）：確定の記録は、依頼の新しい（または時刻の分からない）、そろった確定の写しでだけ
+ * 置き換え、ほかの写しでは欄も埋めない（確定は写しまるごと）。同じ依頼の時刻（分かっているとき）は持っている写しを残す（R5-02）。
+ * 時間と日で同じ決まり。「そろった」の見方 `whole`（時間は 24 時間、日は行がある）と、採るときの整え方 `take` だけが違う。
+ */
+function fixedHeld<T extends DayRecord | HourRecord>(old: T, next: T, oT: OriginTimes, nT: OriginTimes, whole: (r: T) => boolean, take: (r: T) => T): T {
+  const f = freshness(timeOf(nT, "jma-fixed"), timeOf(oT, "jma-fixed"));
+  return next.kind === "fixed" && whole(next) && (f === "newer" || f === "unknown") ? withTimes(take(next), nT) : old;
+}
+
 /** The day record to keep when `next` arrives while `old` is held. */
 export function decideDay(old: DayRecord | undefined, nextIn: DayRecord): DayRecord {
   const next = ownRev(nextIn);
@@ -309,6 +319,8 @@ export function decideDay(old: DayRecord | undefined, nextIn: DayRecord): DayRec
   if (decided || !old) return decided ?? next;
   // 新旧は、取得元ごとの依頼の時刻で比べる（再審査 R4R-01）。
   const oT = originTimes(old);
+  // 確定の記録（行がある）：時間の記録と同じ決まり。行の無い確定の記録は、行のある写しで置き換わる（下の verdict）。
+  if (dayOrigin(old) === "jma-fixed" && old.row) return fixedHeld(old, next, oT, nT, (r) => dayOrigin(r) === "jma-fixed" && !!r.row, (r) => r);
   const o = { origin: dayOrigin(old), row: old.row, fetched: timeOf(oT, dayOrigin(old)) };
   const n = { origin: dayOrigin(next), row: next.row, fetched: timeOf(nT, dayOrigin(next)) };
   if (verdict(o, n) === "replace") {
@@ -333,13 +345,7 @@ export function decideHours(old: HourRecord | undefined, nextIn: HourRecord): Ho
   const oT = originTimes(old);
   // Whole-record rule for JMA tables: a fixed day is replaced only by a newer whole fixed copy (a
   // correction), never by a partial or older one.
-  if (old.kind === "fixed") {
-    // 同じ依頼の時刻（分かっているとき）は、持っている写しを残す（日の記録・verdict と同じ。外部レビュー第5回 R5-02）。
-    // 時刻が分からない（0）どうしは、今までどおりあとから届いた写し。
-    const f = freshness(timeOf(nT, "jma-fixed"), timeOf(oT, "jma-fixed"));
-    const replace = next.kind === "fixed" && wholeHours(next) && (f === "newer" || f === "unknown");
-    return replace ? withTimes(stamp(next), nT) : old;
-  }
+  if (old.kind === "fixed") return fixedHeld(old, next, oT, nT, wholeHours, stamp);
   const newer = newerOrigins(oT, nT);
   // 置き換えるときに、持っている行のほうが依頼の新しい取得元（合わせ済みの記録が新しい写しとして来たときだけ起きる。R6-01）。
   const newerBack = newerOrigins(nT, oT);
