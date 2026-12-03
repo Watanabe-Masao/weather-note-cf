@@ -58,6 +58,7 @@ const RAIR = RGAS / MAIR, PR = CP / (CP + 1.25 * RAIR);
 const PRE = FIXED ? (JSON.parse(readFileSync(paramsFile, "utf8")) as { asfc?: number; kmax?: number }) : {};
 const D = 0.15, EG = 0.95, AG = 0.05, ASFC = PRE.asfc ?? Number(arg("asfc", "0.45"));
 const KMAX = PRE.kmax ?? Number(arg("kmax", "1.5")), FROM = Number(arg("from-year", "0"));
+const ASFC_MU = process.argv.includes("--asfc-mu");
 const visc = (T: number) => (0.0000026693 * Math.sqrt(28.97 * T)) / (13.082689 * (1.2945 - T / 1141.176470588));
 const tcond = (T: number) => (CP + 1.25 * RAIR) * visc(T);
 const esat = (T: number, ps: number) => (T > 273.15 ? 611.21 * Math.exp((17.502 * (T - 273.15)) / (T - 32.18)) * (1.0007 + 3.46e-6 * ps / 100) : 611.15 * Math.exp((22.452 * (T - 273.15)) / (T - 0.6)) * (1.0003 + 4.18e-6 * ps / 100));
@@ -79,7 +80,9 @@ const fdirOf = (sr: number, cosz: number, date: string) => {
 function liljegren(r: R, sr: number, k: number): number {
   const T = r.ta! + 273.15, ps = (r.p ?? 1013.25) * 100, u = Math.max(k * r.ws!, 0.13);
   const f = fdirOf(sr, r.cosz, r.date);
-  const c0 = 0.5 * (1 + emisAtm(T, r.rh!, ps)) * T ** 4 + (sr * (1 - AG) * (1 + (r.cosz > 0 ? 0.5 / r.cosz - 1 : 0) * f + ASFC)) / (2 * EG * SIGMA);
+  // 12/3 17:25：候補式 R3（--asfc-mu）は、照り返しを太陽の高さで変える（Briegleb ほか 1986 の形、α₀ ＝ 0.2、d ＝ 0.4）。
+  const asf = ASFC_MU ? (0.2 * 1.4) / (1 + 0.8 * Math.max(r.cosz, 0)) : ASFC;
+  const c0 = 0.5 * (1 + emisAtm(T, r.rh!, ps)) * T ** 4 + (sr * (1 - AG) * (1 + (r.cosz > 0 ? 0.5 / r.cosz - 1 : 0) * f + asf)) / (2 * EG * SIGMA);
   const fn = (x: number) => c0 - (hSphere(0.5 * (T + x), ps, u) / (EG * SIGMA)) * (x - T) - x ** 4;
   let a = T - 50, b = T + 90;
   for (let i = 0; i < 60; i++) {
@@ -130,6 +133,7 @@ const stats = (rs: R[], est: (r: R) => number | null) => {
 // ---- 調整：B の k、C の a・b・c を決める（材料ごと）
 const L: string[] = [];
 const say = (s = "") => (L.push(s), console.log(s));
+if (ASFC_MU) convNote.push("候補式 R3：照り返しを太陽の高さで変える（α ＝ 0.28 ÷ (1 ＋ 0.8 cos 天頂角)）");
 say(`# wpe-22 続き：黒球温度の推定（${EVAL ? "評価" : SENS ? `調整の期間の感度（風 ×${WSCALE}、数は params.json のまま）` : "調整"}の期間 ${years.join("・")}）`);
 for (const x of convNote) say(`- ${x}`);
 say(`- 時間：${all.length}、黒球と材料（実測の日射）がそろう ${ok.length}${Q4 ? "（品質コード 4 の時刻だけ）" : ""}。地面の照り返し ${ASFC}、k の上限 ${KMAX}`);
@@ -185,7 +189,7 @@ if (FIXED && process.argv.includes("--dump")) {
     const sAlt = r.alt > 0 && r.cosz > 0 ? (liljegren({ ...r, cosz: Math.min(1, Math.sin(Math.asin(Math.min(1, r.cosz)) + 5 * D)), alt: r.alt + 5 }, r.radMeas!, kB) - b) * 2 : null;
     const sRh = liljegren({ ...r, rh: Math.min(100, r.rh! + 10) }, r.radMeas!, kB) - b;
     const sTa = liljegren({ ...r, ta: r.ta! + 1 }, r.radMeas!, kB) - b - 1;
-    return { date: r.date, n: r.n, ta: r.ta, rh: r.rh, ws: r.ws, rad: r.radMeas, alt: r.alt, cosz: r.cosz, e: v - r.tg!, dg: r.tg! - r.ta!, m: v - r.ta!, sRad, sWs, sAlt, sRh, sTa };
+    return { date: r.date, n: r.n, ta: r.ta, rh: r.rh, ws: r.ws, rad: r.radMeas, alt: r.alt, cosz: r.cosz, sun: r.sun, e: v - r.tg!, dg: r.tg! - r.ta!, m: v - r.ta!, sRad, sWs, sAlt, sRh, sTa };
   }).filter((x) => x != null);
   writeFileSync(arg("dump", "/tmp/dump.json"), JSON.stringify(rows));
   console.log(`DUMP ${rows.length} 時刻 → ${arg("dump", "")}`);

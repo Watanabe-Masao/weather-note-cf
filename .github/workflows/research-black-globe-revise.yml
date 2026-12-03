@@ -4,7 +4,7 @@ name: research-black-globe-revise
 on:
   push:
     branches: [research/black-globe-estimate]
-    paths: [research/black-globe-estimate/revise.ts, .github/workflows/research-black-globe-revise.yml]
+    paths: [research/black-globe-estimate/revise.ts, research/black-globe-estimate/cmp26.ts, .github/workflows/research-black-globe-revise.yml]
 permissions:
   contents: read
   actions: read
@@ -30,3 +30,25 @@ jobs:
       - run: ls research/black-globe-estimate/data && npx --yes tsx@4.19.2 research/black-globe-estimate/revise.ts --data research/black-globe-estimate/data --out research/black-globe-estimate/out
       - if: always()
         run: cat research/black-globe-estimate/out/revise_report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+  # 12/3 17:25：2026 年 4〜10 月を開き、今の式（C0）と候補式 R3 を同じ時刻で 1 回だけ比べる（[cmp26] のときだけ）。
+  cmp26:
+    if: contains(github.event.head_commit.message, '[cmp26]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 2026 年 4〜10 月を取る（1 回だけ）
+        run: npx --yes tsx@4.19.2 research/black-globe-estimate/fetch.ts --year 2026 --out research/black-globe-estimate/data26 --eval
+      - name: 今の式（C0）と R3
+        run: |
+          d=research/black-globe-estimate
+          echo "C0-BEGIN"; npx --yes tsx@4.19.2 $d/analyze.ts --eval --data $d/data26 --out /tmp/o_c0 --params $d/params.json --dump /tmp/dump_c0.json; echo "C0-END"
+          echo "R3-BEGIN"; npx --yes tsx@4.19.2 $d/analyze.ts --eval --data $d/data26 --out /tmp/o_r3 --params $d/params.json --dump /tmp/dump_r3.json --asfc-mu; echo "R3-END"
+          npx --yes tsx@4.19.2 $d/cmp26.ts --c0 /tmp/dump_c0.json --r3 /tmp/dump_r3.json --rep-c0 /tmp/o_c0/report.md --rep-r3 /tmp/o_r3/report.md --out $d/out
+      - if: always()
+        run: cat research/black-globe-estimate/out/cmp26_report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
