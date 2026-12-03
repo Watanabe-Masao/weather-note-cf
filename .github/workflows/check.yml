@@ -115,7 +115,10 @@ jobs:
   parity-browsers:
     name: parity (browsers)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 12/4：ブラウザの準備（下の3回のやり直し、1回8分まで）が job の 20 分に収まらず、apt の鏡が遅い日（毎秒 100 KB ほど）には
+    # 2回目の途中で job ごと打ち切られて「キャンセル」になっていた（main の 2100585・d7a06b1）。apt が取った部品は回をまたいで残るので、
+    # 3回目まで行けば終わる見込み。やり直しが最後まで走れるよう、job は 40 分にする（ふだんは約5分）。
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
