@@ -84,58 +84,81 @@ export function fieldOrigin(row: WeatherRow, field: string, own: Origin): Origin
  * `base` with its missing fields filled from `fill` (a lower source). Each filled field records
  * its source in `origin`. Fields `base` has are never touched.
  */
+// ---- 責務2 欄の単位：どの値を採るか（計画 v0.4 3.5） ---------------------------------------------------------------
+
+/**
+ * 欄 `k` に、`fill`（出どころ fillOrigin）の値を採るか。`base` は持っている行。`newer` は取得元ごとの依頼の時刻で、`fill` の方が新しい取得元。
+ * 値の有無・欄の実際の出どころ・順位・新旧・確定の写しの扱い・予報の補完の決まりを、ここだけで決める。
+ */
+function adopts(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow, fillOrigin: Origin, k: string, newer: ReadonlySet<Origin> | undefined): boolean {
+  if (missing(fill, k)) return false;
+  // 気象庁が確定の写しで欠測とした値（「×」「///」）は、下の取得元で埋めない。値が無いこと自体が確定した観測資料の事実
+  // （外部レビュー第4回 R4-06：速報 → 確定の順だと速報で埋まり、確定 → 速報の順だと欠測で、届く順で答えが変わっていた）。
+  if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && confirmedMissing(base, k)) return false;
+  // 確定の写しは写しまるごとで採る：値の無い欄（空欄・欄なし。夜の日照など、意味を特定できないものも）を、観測の下の取得元
+  // （暫定・速報）で埋めない（外部レビュー第4回・再審査 R4R-04：速報 → 確定の順だと速報の値が入り、確定 → 速報の順だと空のままで、
+  // 届く順で答えが変わっていた。日の記録は前から埋めていない）。予報から借りる日射・天気（FORECAST_LENDS）は下の決まりのまま。
+  if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && RANK[fieldOrigin(fill, k, fillOrigin)] >= RANK.amedas) return false;
+  // 前に下の取得元から埋めた値は、上の取得元の値が届いたら置き換える（12/2：昨日の 24時の天気に、予報から借りた天気が
+  // 残り、あとで気象庁の表に出た「晴れ」が入らなかった。埋めた値も数に入るので、同じ取得元の新しい写しが「完全さで負けて」いた）。
+  if (!missing(base, k)) {
+    const was = fieldOrigin(base, k, baseOrigin);
+    const now = fieldOrigin(fill, k, fillOrigin);
+    // 上の取得元の値は置き換える。同じ取得元の値は、その取得元の依頼が新しい写しなら置き換える（`newer`：取得元ごとの依頼の時刻で
+    // 比べた結果。外部レビュー第4回・再審査 R4R-01、KV-07・08：気象庁の行の欠けを埋めた速報の値が、依頼の新しい速報で置き換わらなかった）。
+    // 確定の写しは写しまるごとなので、ここでは置き換えない。
+    const higher = RANK[was] < RANK[now];
+    const fresher = was === now && was !== "jma-fixed" && !!newer?.has(now);
+    if (!higher && !fresher) return false;
+  }
+  // 予報が観測の行に貸すのは、観測に無い日射・天気だけ。前に借りた値は、依頼の新しい予報なら新しくする（再審査 R4R-05：
+  // 取得元ごとの依頼の時刻の決まりと同じ。観測の値・未公表の欄は埋めない）。
+  // 予報の決まりは、行の出どころではなく、その欄の実際の出どころで見る（外部レビュー第5回 R5-07：予報から借りた値を持つ速報の
+  // 行から気象庁の行を埋めると、行の出どころが速報なので決まりが効かず、気象庁がまだ出していない日射に予報の値が入っていた）。
+  const lent = fieldOrigin(fill, k, fillOrigin) === "forecast";
+  const relend = fieldOrigin(base, k, baseOrigin) === "forecast" && !!newer?.has("forecast");
+  if (lent && base.type === "actual" && (!FORECAST_LENDS.has(k) || (base[k] != null && !relend) || (base.unpublished ?? []).includes(k))) return false;
+  return true;
+}
+
+// ---- 責務3 記録への反映：採った値と付属の情報をそろえる -------------------------------------------------------------
+
+/** 書き込み先（`base` の写し。元の文字・品質・出どころは別の箱）。 */
+const draft = (base: WeatherRow): WeatherRow => ({ ...base, raw: { ...base.raw }, quality: { ...base.quality }, origin: { ...((base.origin as object) ?? {}) } });
+
+/** 欄 `k` に `fill` の値を書き、元の文字・品質・出どころ・未公表を、その値と同じ候補のものにそろえる。 */
+function writeField(out: WeatherRow, fill: WeatherRow, fillOrigin: Origin, baseOrigin: Origin, k: string): void {
+  out[k] = fill[k];
+  // 値の付属の情報（元の文字・品質）は、値と同じ候補のものにする。無ければ古い分を消す。置き換えたとき（#715 外部レビュー R2-01）も、
+  // 欠けを埋めたとき（不変条件 g、KV-04：欠測「×」の品質 missing が、埋めた値に残っていた）も同じ。
+  if (fill.raw?.[k] !== undefined) out.raw[k] = fill.raw[k];
+  else delete out.raw[k];
+  if (fill.quality?.[k]) out.quality[k] = fill.quality[k];
+  else delete out.quality[k];
+  const from = fieldOrigin(fill, k, fillOrigin);
+  if (from === baseOrigin) {
+    delete (out.origin as Record<string, Origin>)[k];
+    // 自分の取得元の値になった欄は、その取得元がまだ出していない（unpublished）扱いのまま残さない（R2-02：出どころの印を外すと、
+    // 「未公表で埋めた値も無い」として値が隠れる）。新しい写しでもまだ出ていないなら残す。
+    if (!(fill.unpublished ?? []).includes(k) && (out.unpublished ?? []).includes(k)) out.unpublished = (out.unpublished as string[]).filter((u) => u !== k);
+  } else (out.origin as Record<string, Origin>)[k] = from;
+}
+
+/**
+ * `base` に、`fill` から採る欄（`adopts`）を書き入れた行。採る欄が無ければ `base` そのもの。
+ * 埋めた欄・置き換えた欄は、出どころを `origin` に持つ。
+ */
 export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow | null, fillOrigin: Origin, newer?: ReadonlySet<Origin>): WeatherRow {
   if (!fill) return base;
   let out: WeatherRow | null = null;
-  const measured = base.type === "actual";
   for (const k of valueFields(fill)) {
-    if (missing(fill, k)) continue;
-    // 気象庁が確定の写しで欠測とした値（「×」「///」）は、下の取得元で埋めない。値が無いこと自体が確定した観測資料の事実
-    // （外部レビュー第4回 R4-06：速報 → 確定の順だと速報で埋まり、確定 → 速報の順だと欠測で、届く順で答えが変わっていた）。
-    if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && confirmedMissing(base, k)) continue;
-    // 確定の写しは写しまるごとで採る：値の無い欄（空欄・欄なし。夜の日照など、意味を特定できないものも）を、観測の下の取得元
-    // （暫定・速報）で埋めない（外部レビュー第4回・再審査 R4R-04：速報 → 確定の順だと速報の値が入り、確定 → 速報の順だと空のままで、
-    // 届く順で答えが変わっていた。日の記録は前から埋めていない）。予報から借りる日射・天気（FORECAST_LENDS）は下の決まりのまま。
-    if (fieldOrigin(base, k, baseOrigin) === "jma-fixed" && RANK[fieldOrigin(fill, k, fillOrigin)] >= RANK.amedas) continue;
-    // 前に下の取得元から埋めた値は、上の取得元の値が届いたら置き換える（12/2：昨日の 24時の天気に、予報から借りた天気が
-    // 残り、あとで気象庁の表に出た「晴れ」が入らなかった。埋めた値も数に入るので、同じ取得元の新しい写しが「完全さで負けて」いた）。
-    const overriding = !missing(base, k);
-    if (overriding) {
-      const was = fieldOrigin(base, k, baseOrigin);
-      const now = fieldOrigin(fill, k, fillOrigin);
-      // 上の取得元の値は置き換える。同じ取得元の値は、その取得元の依頼が新しい写しなら置き換える（`newer`：取得元ごとの依頼の時刻で
-      // 比べた結果。外部レビュー第4回・再審査 R4R-01、KV-07・08：気象庁の行の欠けを埋めた速報の値が、依頼の新しい速報で置き換わらなかった）。
-      // 確定の写しは写しまるごとなので、ここでは置き換えない。
-      const higher = RANK[was] < RANK[now];
-      const fresher = was === now && was !== "jma-fixed" && !!newer?.has(now);
-      if (!higher && !fresher) continue;
-    }
-    // 予報が観測の行に貸すのは、観測に無い日射・天気だけ。前に借りた値は、依頼の新しい予報なら新しくする（再審査 R4R-05：
-    // 取得元ごとの依頼の時刻の決まりと同じ。観測の値・未公表の欄は埋めない）。
-    // 予報の決まりは、行の出どころではなく、その欄の実際の出どころで見る（外部レビュー第5回 R5-07：予報から借りた値を持つ速報の
-    // 行から気象庁の行を埋めると、行の出どころが速報なので決まりが効かず、気象庁がまだ出していない日射に予報の値が入っていた）。
-    const lent = fieldOrigin(fill, k, fillOrigin) === "forecast";
-    const relend = fieldOrigin(base, k, baseOrigin) === "forecast" && !!newer?.has("forecast");
-    if (lent && measured && (!FORECAST_LENDS.has(k) || (base[k] != null && !relend) || (base.unpublished ?? []).includes(k))) continue;
-    out ??= { ...base, raw: { ...base.raw }, quality: { ...base.quality }, origin: { ...((base.origin as object) ?? {}) } };
-    out[k] = fill[k];
-    // 値の付属の情報（元の文字・品質）は、値と同じ候補のものにする。無ければ古い分を消す。置き換えたとき（#715 外部レビュー R2-01）も、
-    // 欠けを埋めたとき（不変条件 g、KV-04：欠測「×」の品質 missing が、埋めた値に残っていた）も同じ。
-    if (fill.raw?.[k] !== undefined) out.raw[k] = fill.raw[k];
-    else delete out.raw[k];
-    if (fill.quality?.[k]) out.quality[k] = fill.quality[k];
-    else delete out.quality[k];
-    const from = fieldOrigin(fill, k, fillOrigin);
-    if (from === baseOrigin) {
-      delete (out.origin as Record<string, Origin>)[k];
-      // 自分の取得元の値になった欄は、その取得元がまだ出していない（unpublished）扱いのまま残さない（R2-02：出どころの印を外すと、
-      // 「未公表で埋めた値も無い」として値が隠れる）。新しい写しでもまだ出ていないなら残す。
-      if (!(fill.unpublished ?? []).includes(k) && (out.unpublished ?? []).includes(k)) out.unpublished = (out.unpublished as string[]).filter((u) => u !== k);
-    } else (out.origin as Record<string, Origin>)[k] = from;
+    if (!adopts(base, baseOrigin, fill, fillOrigin, k, newer)) continue;
+    out ??= draft(base);
+    writeField(out, fill, fillOrigin, baseOrigin, k);
   }
   // 観測の天気がある時間にも、予報の天気を「予報の天気」として横に残す（肌感の記録の「予報は何だったか」のため）。
-  if (fillOrigin === "forecast" && measured && typeof fill.weather === "string" && fill.weather && base.weather != null && base.forecastWeather == null) {
-    out ??= { ...base, raw: { ...base.raw }, quality: { ...base.quality }, origin: { ...((base.origin as object) ?? {}) } };
+  if (fillOrigin === "forecast" && base.type === "actual" && typeof fill.weather === "string" && fill.weather && base.weather != null && base.forecastWeather == null) {
+    out ??= draft(base);
     out.forecastWeather = fill.weather;
     (out.origin as Record<string, Origin>).forecastWeather = "forecast";
   }
@@ -254,16 +277,28 @@ function withTimes<T extends DayRecord | HourRecord>(rec: T, times: OriginTimes)
   return sameTimes(rec.fetchedAtByOrigin, times) ? rec : { ...rec, fetchedAtByOrigin: times };
 }
 
+// ---- 責務1 記録の単位：候補を採ってよいか（計画 v0.4 3.5） -------------------------------------------------------
+
+/**
+ * 記録の単位で決まる道：持っている記録が無い・訂正・訂正の前の版。決まれば採る記録を返し、欄ごとに合わせるなら null。
+ * 時間と日で同じ決まり（表がそろったかの見方 `whole` と、採るときの整え方 `take`（時間は行ごとの出どころを付ける）だけが違う）。
+ */
+function byRecord<T extends DayRecord | HourRecord>(old: T | undefined, next: T, nT: OriginTimes, whole: (r: T) => boolean, take: (r: T) => T): T | null {
+  if (!old) return withTimes(take(next), nT);
+  // A correction listed in the ledger after `old` was saved: JMA's new copy is the authority, even
+  // if it now has fewer values (a value withdrawn is also a correction) — but only from a whole page.
+  if (corrected(old, next)) return whole(next) ? withTimes(take(next), nT) : old;
+  // 訂正の前の版の写しは、確定でも暫定でも、持っている写しを置き換えず、欠けも埋めない（R4-02・R4-03）。
+  if (stale(old, next)) return old;
+  return null;
+}
+
 /** The day record to keep when `next` arrives while `old` is held. */
 export function decideDay(old: DayRecord | undefined, nextIn: DayRecord): DayRecord {
   const next = ownRev(nextIn);
   const nT = originTimes(next);
-  if (!old) return withTimes(next, nT);
-  // A correction listed in the ledger after `old` was saved: JMA's new copy is the authority, even
-  // if it now has fewer values (a value withdrawn is also a correction) — but only from a whole page.
-  if (corrected(old, next)) return wholeDay(next) ? withTimes(next, nT) : old;
-  // 訂正の前の版の写しは、持っている写しを置き換えず、欠けも埋めない（R4-03）。
-  if (stale(old, next)) return old;
+  const decided = byRecord(old, next, nT, wholeDay, (r) => r);
+  if (decided || !old) return decided ?? next;
   // 新旧は、取得元ごとの依頼の時刻で比べる（再審査 R4R-01）。
   const oT = originTimes(old);
   const o = { origin: dayOrigin(old), row: old.row, fetched: timeOf(oT, dayOrigin(old)) };
@@ -285,10 +320,8 @@ export function decideDay(old: DayRecord | undefined, nextIn: DayRecord): DayRec
 export function decideHours(old: HourRecord | undefined, nextIn: HourRecord): HourRecord {
   const next = ownRev(nextIn);
   const nT = originTimes(next);
-  if (!old) return withTimes(stamp(next), nT);
-  if (corrected(old, next)) return wholeHours(next) ? withTimes(stamp(next), nT) : old;
-  // 訂正の前の版の写しは、確定でも暫定でも、置き換えず欠けも埋めない（R4-02・R4-03）。
-  if (stale(old, next)) return old;
+  const decided = byRecord(old, next, nT, wholeHours, stamp);
+  if (decided || !old) return decided ?? next;
   const oT = originTimes(old);
   // Whole-record rule for JMA tables: a fixed day is replaced only by a newer whole fixed copy (a
   // correction), never by a partial or older one.
