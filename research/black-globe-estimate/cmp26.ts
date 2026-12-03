@@ -51,7 +51,7 @@ const valid = S.filter((s) => s.n > 0), J0 = valid.reduce((a, s) => a + s.mae0, 
 // 風の効きのずれ（出すだけ）
 const ols = (rs: X[], x: (r: X) => number, y: (r: X) => number) => { let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0; for (const r of rs) { const a = x(r), b = y(r); n++; sx += a; sy += b; sxx += a * a; sxy += a * b; } const vx = sxx - (sx * sx) / n; return vx > 1e-6 * n ? (sxy - (sx * sy) / n) / vx : NaN; };
 const gap = (mf: (r: X) => number, f: (r: X) => boolean) => { const s = rows.filter((r) => day(r) && f(r)); return ols(s, (r) => r.ws, mf) - ols(s, (r) => r.ws, (r) => r.dg); };
-say(`\n- J（10 の組の MAE の平均）：今の式 ${J0.toFixed(3)}、R3 ${J3.toFixed(3)}、差 ${f3(J3 - J0)}（95% ${f3(pct(dJ, 0.025))}〜${f3(pct(dJ, 0.975))}）`);
+say(`\n- J（10 の組の MAE の平均）：今の式 ${J0.toFixed(4)}、R3 ${J3.toFixed(4)}、差 ${(J3 - J0).toFixed(4)}（95% ${f3(pct(dJ, 0.025))}〜${f3(pct(dJ, 0.975))}）`);
 say(`- 風の効きのずれ（式 − 実測、K/(m/s)）日射 <600・≥600：今の式 ${sg(gap((r) => r.m, (r) => r.rad < 600))}・${sg(gap((r) => r.m, (r) => r.rad >= 600))}、R3 ${sg(gap((r) => r.m3, (r) => r.rad < 600))}・${sg(gap((r) => r.m3, (r) => r.rad >= 600))}`);
 // ---- 採用の条件 A〜D
 const pass = (f: string) => { const t = readFileSync(f, "utf8"); const m = t.match(/## まとめ：(合格|不合格)（(\d+)\/(\d+) の線を満たす）/); return m ? { ok: m[1] === "合格", n: +m[2], of: +m[3] } : { ok: false, n: 0, of: 9 }; };
@@ -62,8 +62,9 @@ const D = al.mae3 - al.mae0 <= 0.02 && cl.mae3 - cl.mae0 <= 0.05 && Math.abs(cl.
 say("\n## 採用の条件（A〜D、2026 年を開く前にコミット）");
 say(`- A 9 項目の合格：R3 ${pr3.n}/${pr3.of}（今の式 ${pc0.n}/${pc0.of}）→ ${A ? "満たす" : "満たさない"}`);
 say(`- B 太陽の高さ ≥55°：偏りの大きさ ${Math.abs(hs.b0).toFixed(2)} → ${Math.abs(hs.b3).toFixed(2)}（${(Math.abs(hs.b0) - Math.abs(hs.b3)).toFixed(2)} K 小さい、線 0.3）、MAE ${hs.mae0.toFixed(2)} → ${hs.mae3.toFixed(2)} → ${B ? "満たす" : "満たさない"}`);
-say(`- C J：${J0.toFixed(3)} → ${J3.toFixed(3)}（${(J0 - J3).toFixed(3)} K 小さい、線 0.01）→ ${C ? "満たす" : "満たさない"}`);
-say(`- D 悪くなる幅：全体 ${f3(al.mae3 - al.mae0)}（線 +0.02）、晴れの昼 ${f3(cl.mae3 - cl.mae0)}（線 +0.05、偏り ${sg(cl.b3)}、線 ±1.0）、夜 ${f3(ni.mae3 - ni.mae0)}（線 +0.02）→ ${D ? "満たす" : "満たさない"}`);
+// 12/3 18:48：判定に使う数は、判定と同じ精度で出す（丸めて線をまたいで見えないように）。
+say(`- C J：${J0.toFixed(4)} → ${J3.toFixed(4)}（${(J0 - J3).toFixed(4)} K 小さい、線 0.01。判定は丸める前の値）→ ${C ? "満たす" : "満たさない"}`);
+say(`- D 悪くなる幅（判定は丸める前の値）：全体 ${f3(al.mae3 - al.mae0)}（線 +0.02）、晴れの昼 ${f3(cl.mae3 - cl.mae0)}（線 +0.05、偏り ${sg(cl.b3)}、線 ±1.0）、夜 ${f3(ni.mae3 - ni.mae0)}（線 +0.02）→ ${D ? "満たす" : "満たさない"}`);
 say(`- 晴れの昼（参考）：今の式 MAE ${cl.mae0.toFixed(2)}・偏り ${sg(cl.b0)}、R3 MAE ${cl.mae3.toFixed(2)}・偏り ${sg(cl.b3)}`);
 say(`\n## 採用：**${A && B && C && D ? "R3" : "今の式（C0）"}**（${[A, B, C, D].map((x, i) => `${"ABCD"[i]} ${x ? "○" : "×"}`).join("・")}）`);
 writeFileSync(join(out, "cmp26_report.md"), L.join("\n") + "\n");
