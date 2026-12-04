@@ -107,11 +107,26 @@ const field =
 export const EXTREME_MIN_HOURS = MIN_HOURS.extreme;
 
 /**
+ * 日の最高・最低・中央値に使う時間の値。観測の時間が1つでもある日（実績の日・今日）は、観測の時間だけを使う：
+ * 予報の時間（type: "forecast"）と、観測の行に予報から借りた値（origin[key] === "forecast"）は入れない（12/4 監査、優先度 B。
+ * 観測 20 時間 1012 hPa と予報 4 時間 995 hPa で最低が 995 になっていた）。時間の数（minHoursFor）も観測の時間だけで数えるので、
+ * 観測が足りない日は一部の値ではなく空になる。すべて予報の時間の日（予報の日）は、これまでどおり予報の値で出す。
+ */
+function hourValues(hours: WeatherRow[] | null, key: string): number[] {
+  const all = hours ?? [];
+  const forecastDay = all.length > 0 && all.every((h) => h.type === "forecast");
+  const use = forecastDay
+    ? all
+    : all.filter((h) => h.type !== "forecast" && (h.origin as Record<string, string> | undefined)?.[key] !== "forecast");
+  return use.map((h) => num(h[key])).filter((v): v is number => v != null);
+}
+
+/**
  * The day's highest or lowest hourly value of `key` (JMA publishes only the mean sea-level pressure
- * per day, so its extremes come from the hours). Null until enough hours exist.
+ * per day, so its extremes come from the hours). Null until enough hours exist (observed hours only on a day with observations).
  */
 export function hourlyExtreme(hours: WeatherRow[] | null, key: string, pick: "max" | "min"): number | null {
-  const values = (hours ?? []).map((h) => num(h[key])).filter((v): v is number => v != null);
+  const values = hourValues(hours, key);
   if (values.length < minHoursFor(key, hours?.[0]?.date, EXTREME_MIN_HOURS)) return null;
   const v = pick === "max" ? Math.max(...values) : Math.min(...values);
   // 打ち切りのある値（視程の 20 km で止まる）は丸めない：上限か（20 km以上）を、表・文が丸める前の値で見るため（19.97 km を 20 km以上と
@@ -126,7 +141,7 @@ export function hourlyExtreme(hours: WeatherRow[] | null, key: string, pick: "ma
  * 20 km and a few hazy hours pull a mean down, while the median is the day's usual view.
  */
 export function hourlyMedian(hours: WeatherRow[] | null, key: string): number | null {
-  const values = (hours ?? []).map((h) => num(h[key])).filter((v): v is number => v != null).sort((a, b) => a - b);
+  const values = hourValues(hours, key).sort((a, b) => a - b);
   if (values.length < minHoursFor(key, hours?.[0]?.date, EXTREME_MIN_HOURS)) return null;
   const m = values.length / 2;
   const v = values.length % 2 ? values[Math.floor(m)] : (values[m - 1] + values[m]) / 2;
