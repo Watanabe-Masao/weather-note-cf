@@ -962,6 +962,18 @@ with sync_playwright() as p:
         for _ in range(7):
             fwd.click(); calm()
         check("H5 長押しは1週前へ（離したときに1日を足さない）", held != d0 and txt(".side .date-button") == d0, (d0, held, txt(".side .date-button")))
+        # 12/4 レビュー：長押しが途中でキャンセルされた（pointercancel）あと、最初の Enter が無視されていた（二重送りを防ぐ印が残っていた）。
+        pg.evaluate("""() => { const b = document.querySelectorAll('.side .arrow')[0]; const r = b.getBoundingClientRect();
+          const o = { bubbles: true, pointerId: 7, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, pointerType: 'touch', isPrimary: true };
+          b.setPointerCapture = () => {}; // 作った pointer は捕まえられないので（本物のタッチの代わり）
+          b.dispatchEvent(new PointerEvent('pointerdown', o)); window.__arrow = b; window.__o = o; }""")
+        pg.wait_for_timeout(700)
+        pg.evaluate("() => window.__arrow.dispatchEvent(new PointerEvent('pointercancel', window.__o))"); calm()
+        after_cancel = txt(".side .date-button")
+        back.focus(); pg.keyboard.press("Enter"); calm()
+        moved1 = txt(".side .date-button")
+        fwd.click(); calm()
+        check("H6 長押しがキャンセルされたあとも、最初の Enter でちょうど1日前へ（キャンセルでは動かない）", after_cancel == d0 and moved1 != d0 and txt(".side .date-button") == d0, (d0, after_cancel, moved1, txt(".side .date-button")))
     step("H", h)
 
     # G2. a tap that lowers the sheet must not also tap the page behind (iOS sends the click afterwards)
