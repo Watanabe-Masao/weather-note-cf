@@ -11,7 +11,7 @@ const jmaHour = (n: number, over: Partial<WeatherRow> = {}): WeatherRow => {
   return { date: D, n, type: "actual", provider: "JMA", raw: { radiation: day ? "1.0" : "" }, quality: {}, unpublished: [], temp: 15, radiation: day ? 1.0 : null, ...over };
 };
 const day = (rows: (n: number) => WeatherRow) => Array.from({ length: 24 }, (_, i) => rows(i + 1));
-const actualDay: WeatherRow = { date: D, type: "actual", provider: "JMA", raw: {}, quality: {} };
+const actualDay = { date: D, type: "actual", provider: "JMA", raw: {}, quality: {} } as unknown as WeatherRow;
 
 describe("日の日射量：実績の日は観測だけで", () => {
   it("24 時間の観測がそろえば合計を出す（夜の空欄は日射が無い）", () => {
@@ -40,7 +40,7 @@ describe("日の日射量：実績の日は観測だけで", () => {
   });
 
   it("予報の日は、予報としての日射量を出す（今までどおり）", () => {
-    const fcDay: WeatherRow = { date: D, type: "forecast", provider: "OM", raw: {}, quality: {}, radiation: 9.5 };
+    const fcDay = { date: D, type: "forecast", provider: "OM", raw: {}, quality: {}, radiation: 9.5 } as unknown as WeatherRow;
     expect(dailyRadiation(fcDay, null)).toBe(9.5);
   });
 });

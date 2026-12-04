@@ -126,14 +126,43 @@ export function hourlyMedian(hours: WeatherRow[] | null, key: string): number | 
   return Math.round(v * 10) / 10;
 }
 
-/** Daily 全天日射量 (MJ/㎡): the forecast row has it; for observations, the 24 hours added up. */
+/**
+ * Daily 全天日射量 (MJ/㎡): the forecast row has it; for observations, the 24 hours added up.
+ * 実績の日は、24 時間すべてが観測の日射（測った値か、夜の空欄）のときだけ合計する。予報から借りた日射・予報の時間・欠測（×・///）・
+ * 未公表・日射の項目が無い時間が1時間でもあれば出さない（DS-01、計画 3.7「観測の統計に借りた予報値を入れない」。12/4 渡辺さん、案1）。
+ */
 export function dailyRadiation(row: WeatherRow | null | undefined, hours: WeatherRow[] | null): number | null {
   const own = num(row?.radiation);
-  if (own != null) return own;
+  if (own != null && (row?.type === "forecast" || (row?.origin as Record<string, string> | undefined)?.radiation !== "forecast")) return own;
   if (!hours || hours.length < MIN_HOURS.fullDay) return null;
-  // Night hours are blank (no sunshine), so a missing hour counts as zero once the day is complete.
-  const total = hours.reduce((sum, h) => sum + (radiationOf(h) ?? 0) / MJ_PER_HOUR_TO_W, 0);
-  return hours.some((h) => radiationOf(h) != null) ? Math.round(total * 100) / 100 : null;
+  if (row?.type === "forecast") {
+    // 予報の日：予報としての日射量（今までどおり、夜の空欄は 0）。
+    const total = hours.reduce((sum, h) => sum + (radiationOf(h) ?? 0) / MJ_PER_HOUR_TO_W, 0);
+    return hours.some((h) => radiationOf(h) != null) ? Math.round(total * 100) / 100 : null;
+  }
+  let total = 0;
+  let any = false;
+  for (const h of hours) {
+    const mj = observedRadiation(h);
+    if (mj === undefined) return null;
+    if (mj != null) {
+      total += mj;
+      any = true;
+    }
+  }
+  return any ? Math.round(total * 100) / 100 : null;
+}
+
+/** 1時間の観測の日射（MJ/㎡）。夜・日照の無い空欄は null（0 と数える）。観測の日射と言えない時間は undefined。 */
+function observedRadiation(h: WeatherRow): number | null | undefined {
+  const origin = (h.origin as Record<string, string> | undefined) ?? {};
+  if (h.type === "forecast" || origin.solar === "forecast" || h.solarSource === "forecast" || origin.radiation === "forecast") return undefined;
+  if (typeof h.solar === "number") return h.solar / MJ_PER_HOUR_TO_W;
+  const mj = num(h.radiation);
+  if (mj != null) return mj;
+  // 夜の空欄（気象庁の表に日射の項目があり、値も記号も無い、未公表でない）だけを 0 と数える。欠測・未公表・項目なしは数えない。
+  if (!("radiation" in h) || h.raw?.radiation !== "" || (h.unpublished ?? []).includes("radiation")) return undefined;
+  return null;
 }
 
 export const CHART_METRICS: ChartMetric[] = [
