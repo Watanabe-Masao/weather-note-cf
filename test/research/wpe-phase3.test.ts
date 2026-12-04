@@ -1,7 +1,7 @@
 // wpe-29 Phase 3：研究の計算（research/wpe-phase3/lib.ts）の反証試験。外部レビュー（12/5）の T01〜T16。
 // 閾値は試験のための値で、採る値ではない。実データの前に、正常なデータでは見つからない誤りを落とす。
 import { describe, expect, it } from "vitest";
-import { buildBaseline, circDiff, dirOf, mayFetch, median, numOf, type Obs, obsOf, shiftType, surgeType, tempChange, tempType } from "../../research/wpe-phase3/lib";
+import { buildBaseline, circDiff, dirOf, mayFetch, median, numOf, pick, type Obs, obsOf, shiftType, surgeType, tempChange, tempType } from "../../research/wpe-phase3/lib";
 
 /** 1日ずつ、1〜24時の並び。`f(day, n)` で値を作る。 */
 function series(days: string[], f: (d: string, n: number) => Partial<Obs>): Obs[] {
@@ -133,6 +133,21 @@ describe("集計（K2 の段の中央値）", () => {
   it("中央値：数が偶数なら真ん中の2つの平均（大きい方にしない。レビュー 12/5 の指摘）", () => {
     expect(median([4, 1, 3, 2])).toBe(2.5);
     expect(median([3, 1, 2])).toBe(2);
+  });
+});
+
+describe("候補の選び方（6-1 の 5、v3 H4）", () => {
+  it("単純な方を採る（まとまりの差が大きくても、1〜4 を満たしていれば）。同じ単純さならまとまりの差が小さい方。B は採らない。無ければ採用なし", () => {
+    const rows = [
+      { id: "D1", def: "D", k1Block: 0.05 },
+      { id: "A1", def: "A", k1Block: 0.2 },
+      { id: "A2", def: "A", k1Block: 0.1 },
+      { id: "B1", def: "B", k1Block: 0.01 },
+    ];
+    expect(pick(rows)?.id).toBe("A2");
+    expect(pick(rows.filter((r) => r.def !== "A"))?.id).toBe("D1");
+    expect(pick(rows.filter((r) => r.def === "B"))).toBeNull();
+    expect(pick([])).toBeNull();
   });
 });
 

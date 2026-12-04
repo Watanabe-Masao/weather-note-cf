@@ -258,3 +258,15 @@ export const TUNING_LAST_YEAR = { temp: 2022, wind: 2020 } as const;
 export function mayFetch(element: "temp" | "wind", year: number, approved: boolean): boolean {
   return year <= TUNING_LAST_YEAR[element] || approved;
 }
+
+// ---- 候補の選び方（6-1 の 5、v3 H4） ---------------------------------------------------------
+
+/** 単純さの順（小さいほど単純）：A・S-A・強まり ＜ D・S-D。B・S-B は比べるだけで採らない（選ぶ前に外す）。 */
+export const SIMPLE: Record<string, number> = { A: 0, SA: 0, surge: 0, D: 1, SD: 1 };
+
+/** 1〜4 を満たした候補から、いちばん単純なものを。単純さが同じなら、まとまりの差（k1Block）がいちばん小さいもの。無ければ null（採用なし）。 */
+export function pick<T extends { def: string; k1Block: number }>(passing: T[]): T | null {
+  const ok = passing.filter((r) => r.def in SIMPLE && Number.isFinite(r.k1Block));
+  ok.sort((a, b) => SIMPLE[a.def] - SIMPLE[b.def] || a.k1Block - b.k1Block);
+  return ok[0] ?? null;
+}
