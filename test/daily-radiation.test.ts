@@ -19,7 +19,7 @@ const actualDay = { date: D, type: "actual", provider: "JMA", raw: {}, quality: 
 
 describe("日の日射量：実績の日は観測だけで", () => {
   it("24 時間の観測がそろえば合計を出す（夜の空欄は日射が無い）", () => {
-    expect(dailyRadiation(actualDay, day((n) => jmaHour(n)), "47893")).toBe(7);
+    expect(dailyRadiation(actualDay, day((n) => jmaHour(n)), null, "47893")).toBe(7);
   });
 
   it("予報から借りた日射が1時間でもあれば出さない（借りた値が 0 でも）", () => {
@@ -42,11 +42,16 @@ describe("日の日射量：実績の日は観測だけで", () => {
   it("昼の空欄は欠測として扱う：測ったのが1時間だけなら、その値を1日分として出さない（12/4 12:03 の指摘）", () => {
     // 日射を測ったのが 12 時だけ、ほかは空欄（夜の空欄と同じ形）。前は空欄を 0 と数え、1.8 が1日分として出ていた。
     const one = day((n) => (n === 12 ? jmaHour(n, { radiation: 1.8, raw: { radiation: "1.8" } }) : jmaHour(n, { radiation: null, raw: { radiation: "" } })));
-    expect(dailyRadiation(actualDay, one, "47893")).toBeNull();
+    expect(dailyRadiation(actualDay, one, null, "47893")).toBeNull();
   });
 
   it("夜の空欄だけが 0：日の出前・日の入り後の空欄は数えて、合計を出す", () => {
-    expect(dailyRadiation(actualDay, day((n) => jmaHour(n)), "47893")).toBe(7);
+    expect(dailyRadiation(actualDay, day((n) => jmaHour(n)), null, "47893")).toBe(7);
+  });
+
+  it("日が地平線より上にある時間の空欄は夜にしない：18 時の行（17〜18 時。17 時の日の高度は約 +0.45 度）が空欄なら出さない（12/4 12:14 の反例）", () => {
+    const hours = day((n) => (n === 18 ? jmaHour(n, { radiation: null, raw: { radiation: "" } }) : jmaHour(n)));
+    expect(dailyRadiation(actualDay, hours, null, "47893")).toBeNull();
   });
 
   it("24 時間そろわなければ出さない", () => {
