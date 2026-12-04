@@ -27,7 +27,8 @@ interface Origin {
  *   is claimed (12/4、R3-04、画面の「判定できない」と同じ). JMA's 未公表の印 (unpublished) is set from
  *   an empty cell only, so it is blank too. JMA's hourly 日照 is empty at night as well; whether it is
  *   night is for an estimate that knows the sun (never "blank means 0")
- * - notObserved: 欠測 written × or ///, or no value
+ * - notObserved: 欠測 written ×, /// (欠測 or not observed: 気象庁の凡例), or no value — none of them is a value
+ *   (the screen tells × 欠測 from /// 観測値なし; the material needs only that there is no value)
  * - rejected: there is a number, but its quality keeps it out (資料不足値, or no quality mark)
  */
 export type Absence = "notProvided" | "blank" | "notObserved" | "rejected";
