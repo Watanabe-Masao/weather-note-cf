@@ -109,9 +109,9 @@ export const ItemIcon = ({ id, long = false }: { id: string; long?: boolean }) =
 /**
  * 値が無いときの理由のアイコン（2026-11-25 渡辺さん、shared/availability.ts の NoValueWhy）。Lucide の
  * calendar-off（対象外）・archive-x（取れません）・cookie（欠測：かじって欠けた形）・hourglass（まだ）・
- * refresh-cw（取得失敗）・chart-pie（一部だけ）。
+ * refresh-cw（取得失敗）・chart-pie（一部だけ）・circle-help（判定できない、12/4）。
  */
-export const NoValueIcon = ({ why, size = 16 }: { why: "outside" | "gone" | "absent" | "pending" | "failed" | "partial"; size?: number }) => (
+export const NoValueIcon = ({ why, size = 16 }: { why: "outside" | "gone" | "absent" | "pending" | "failed" | "partial" | "undetermined"; size?: number }) => (
   <Line size={size}>
     {why === "outside" && (
       <>
@@ -150,6 +150,13 @@ export const NoValueIcon = ({ why, size = 16 }: { why: "outside" | "gone" | "abs
         <path d="M21 3v5h-5" />
         <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
         <path d="M8 16H3v5" />
+      </>
+    )}
+    {why === "undetermined" && (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+        <path d="M12 17h.01" />
       </>
     )}
     {why === "partial" && (

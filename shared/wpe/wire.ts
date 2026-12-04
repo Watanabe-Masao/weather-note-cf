@@ -22,7 +22,7 @@ export type RunReply = { ok: true; outcome: Outcome } | { ok: false; error: RunE
 export type RunRequest = { name: string; series: Series; params: Record<string, number>; band?: string };
 
 const QUALITY: readonly Quality[] = ["normal", "partial", "insufficient", "none", "missing"];
-const NONE: readonly (NoValueWhy | "insufficient")[] = ["outside", "gone", "absent", "pending", "failed", "partial", "insufficient"];
+const NONE: readonly (NoValueWhy | "insufficient")[] = ["outside", "gone", "absent", "pending", "failed", "partial", "undetermined", "insufficient"];
 const BOUND: readonly Bound[] = ["atLeast", "above", "atMost", "below"];
 const GRAIN: readonly Grain[] = ["10m", "1h", "1d"];
 const ORIGIN: readonly NonNullable<Series["origin"]>[] = ["obs", "fc", "est"];

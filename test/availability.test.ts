@@ -17,8 +17,8 @@ describe("無いときの理由", () => {
     expect(whyMissing({ field: "visibility", date: "1989-03-31", state: "ready", hoursState: "ready", rows: [row("1989-03-31", { visibility: null })] })).toBe("outside");
     expect(whyMissing({ field: "visibility", date: "1989-04-01", state: "ready", hoursState: "ready", rows: [row("1989-04-01", { visibility: null })] })).toBe("absent");
   });
-  it("速報でまだ空の列はまだ、項目そのものが無い行は保存が古い（取得失敗）、空欄は欠測", () => {
-    expect(whyMissing({ field: "sun", date: "2026-11-24", state: "ready", rows: [row("2026-11-24", { sun: null, unpublished: ["sun"] })] })).toBe("pending");
+  it("空欄から立てた未公表の印は「判定できない」（12/4：まだの証拠にしない）、項目そのものが無い行は保存が古い（取得失敗）、値なしは欠測", () => {
+    expect(whyMissing({ field: "sun", date: "2026-11-24", state: "ready", rows: [row("2026-11-24", { sun: null, unpublished: ["sun"] })] })).toBe("undetermined");
     expect(whyMissing({ field: "visibility", date: "2025-11-08", state: "ready", hoursState: "ready", rows: [row("2025-11-08", { temp: 15 })] })).toBe("failed");
     expect(whyMissing({ field: "visibility", date: "2025-11-08", state: "ready", hoursState: "ready", rows: [row("2025-11-08", { visibility: null })] })).toBe("absent");
   });

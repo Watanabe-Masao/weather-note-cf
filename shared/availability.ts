@@ -8,12 +8,13 @@
 //   - 高知の天気・視程：2020-02-03 の昼（12〜15時のどこか）に目視から自動に（目視観測通報の自動化、2019-12-26 のお知らせ）。
 //     それより前は3時間ごとの目視、後は毎時の視程計・自動の天気。値は出すが、またいで比べない（11/25 渡辺さん）。
 //
-// 理由（NoValueWhy）は6つ：対象外・取れません・欠測・まだ・取得失敗・一部だけ（値は出す）。比べられない差は別（comparable）。
+// 理由（NoValueWhy）は7つ：対象外・取れません・欠測・まだ・取得失敗・一部だけ（値は出す）・判定できない（12/4、R3-04）。比べられない差は別（comparable）。
 
 import { FIRST_DAY } from "./dates";
+import { DEFAULT_LAT_LON, nightHour, stationLatLon } from "./sunTimes";
 import type { WeatherRow } from "./types";
 
-export type NoValueWhy = "outside" | "gone" | "absent" | "pending" | "failed" | "partial";
+export type NoValueWhy = "outside" | "gone" | "absent" | "pending" | "failed" | "partial" | "undetermined";
 
 /** 理由ごとの名前と、ⓘ の説明。アイコンは src/ui/NoValue.tsx。 */
 export const NO_VALUE: Record<NoValueWhy, { label: string; note: string }> = {
@@ -23,6 +24,7 @@ export const NO_VALUE: Record<NoValueWhy, { label: string; note: string }> = {
   pending: { label: "まだ", note: "まだ出ていません（出る時刻の前、または速報の途中）" },
   failed: { label: "取得失敗", note: "有るはずの値を取れませんでした。取り直してください" },
   partial: { label: "一部だけ", note: "一部の時間だけから出した値です" },
+  undetermined: { label: "判定できない", note: "提供元の記録が空欄で、まだ出ていないのか、観測していないのかを、記録からは決められません" },
 };
 
 /**
@@ -238,11 +240,19 @@ export interface WhyInput {
   rows?: (WeatherRow | null | undefined)[];
   /** 予報の行か。 */
   forecast?: boolean;
+  /** rows が時別の行か（夜の日照・日射の空欄を見分ける）。 */
+  hourly?: boolean;
+  /** 地点（気象庁の地点番号）。夜かどうかの日の高さに使う。 */
+  station?: string;
 }
 
 /**
  * 値が無いときの理由。読み込み中は null（骨組みを出す）。
- * 順番：取得失敗 → 対象外 → まだ（速報で列がまだ空） → 取得失敗（保存が古い形で項目そのものが無い） → 欠測。
+ * 順番：取得失敗 → 対象外 → 取得失敗（保存が古い形で項目そのものが無い） → 欠測（元の表に × ・///） → 判定できない（空欄） → 欠測。
+ * 12/4（R3-04・R3-11、渡辺さん）：空欄は、まだ出ていないのか観測していないのかを表から決められないので「判定できない」。
+ * 取り込みが空欄から立てる未公表の印（unpublished）も、空欄だったことしか言わないので「まだ」の証拠にしない（日付でも、
+ * 取得した日でも決めない）。印そのものは、取り直しの条件・確定の判定・値の採用が使うので残す。
+ * 時間別の日照・日射の夜の空欄は、夜で現象が無いという理由がある空欄なので、判定できないに数えない（shared/sunTimes.ts nightHour）。
  */
 export function whyMissing(x: WhyInput): NoValueWhy | null {
   if (x.state === "outside" || x.hoursState === "outside") return "outside";
@@ -251,8 +261,26 @@ export function whyMissing(x: WhyInput): NoValueWhy | null {
   if (!x.forecast && x.date < availabilityOf(x.field).from) return "outside";
   const rows = (x.rows ?? []).filter((r): r is WeatherRow => !!r);
   if (!rows.length) return x.forecast ? "outside" : "absent";
-  if (rows.some((r) => r.unpublished?.includes(x.field))) return "pending";
   // 行はあるのに項目そのものが無い：保存が古い形（#509 の視程）か、出どころがその項目を持たない
-  if (!rows.some((r) => x.field in r)) return x.forecast ? "outside" : "failed";
+  if (!rows.some((r) => x.field in r) && !rows.some((r) => r.unpublished?.includes(x.field))) return x.forecast ? "outside" : "failed";
+  const at = stationLatLon(x.station) ?? DEFAULT_LAT_LON;
+  const cells = rows.map((r) => cellWhy(r, x.field, !!x.hourly, at));
+  if (cells.includes("absent")) return "absent";
+  if (cells.includes("undetermined")) return "undetermined";
   return "absent";
+}
+
+/** 時間別の表で、夜は空欄に書く項目（日照・日射）。 */
+const NIGHT_BLANK = new Set(["sun", "radiation"]);
+
+/** 1行のその項目の空き方：元の表に × ・/// → 欠測、空欄（または空欄から立てた未公表の印） → 判定できない。夜の日照・日射の空欄は理由あり。 */
+function cellWhy(r: WeatherRow, field: string, hourly: boolean, at: { lat: number; lon: number }): "absent" | "undetermined" | null {
+  const v = r[field];
+  if (v != null && v !== "") return null;
+  const raw = r.raw?.[field];
+  if (typeof raw === "string" && /×|\/\/\//u.test(raw)) return "absent";
+  const blank = raw === "" || (r.unpublished?.includes(field) ?? false);
+  if (!blank) return null;
+  if (hourly && NIGHT_BLANK.has(field) && !r.unpublished?.includes(field) && nightHour(r.date, r.n, at)) return null;
+  return "undetermined";
 }

@@ -1033,10 +1033,10 @@ with sync_playwright() as p:
         # 値が無いときの印（2026-11-25）：時別が取れない日の視程は「取得失敗」のアイコン（赤）。ⓘ に印の意味。
         pick_item(5); calm()
         whys = pg.evaluate("[...document.querySelectorAll('.strip-col .no-value')].map(e => e.dataset.why)")
-        check("NV1 視程の値が無いマスは理由のアイコン（文字の — ではない）、理由は6つのどれか", len(whys) >= 1 and pg.locator(".strip-col .cell-failed").count() == 0 and set(whys) <= {"outside", "gone", "absent", "pending", "failed", "partial"}, str(whys))
+        check("NV1 視程の値が無いマスは理由のアイコン（文字の — ではない）、理由は7つのどれか", len(whys) >= 1 and pg.locator(".strip-col .cell-failed").count() == 0 and set(whys) <= {"outside", "gone", "absent", "pending", "failed", "partial", "undetermined"}, str(whys))
         pg.locator('.info-btn[aria-label*="値の出どころの説明"]').first.click(); calm()
         legend = txt(".no-value-legend") if pg.locator(".no-value-legend").count() else ""
-        check("NV2 ⓘ に印の意味（対象外・欠測・まだ・取得失敗・比べられない）", all(w in legend for w in ["対象外", "欠測", "まだ", "取得失敗", "比べられない"]), legend[:120])
+        check("NV2 ⓘ に印の意味（対象外・欠測・判定できない・取得失敗・比べられない）", all(w in legend for w in ["対象外", "欠測", "判定できない", "取得失敗", "比べられない"]), legend[:120])
         if os.environ.get("WN_NVSHOT"): (pg.locator(".side-target").first.screenshot(path=os.environ["WN_NVSHOT"]), pg.evaluate("document.querySelector('aside.sheet').style.visibility='hidden'"), pg.locator(".no-value-legend").first.screenshot(path=os.environ["WN_NVSHOT"] + "-legend.png"), pg.evaluate("document.querySelector('aside.sheet').style.visibility=''"))
         pg.locator('.info-btn[aria-label*="値の出どころの説明"]').first.click(); calm()
         pick_item(0); calm()
@@ -1097,7 +1097,7 @@ with sync_playwright() as p:
             print("ROWHY", pg.evaluate("[...document.querySelectorAll('.no-value')].map(n => n.dataset.why + ':' + n.getAttribute('aria-label'))"))
             pg.screenshot(path=os.environ["WN_WXSHOT"].replace(".png", "-readout.png"), clip={"x": 0, "y": cap["y"] - 4, "width": pg.viewport_size["width"], "height": band["y"] + band["height"] - cap["y"] + 12})
             pg.locator('.date-nav button[aria-label$="1日後へ"]').first.click(); calm()
-        check("HC3b 天気の印が無い時刻は「—」でなく理由の印（まだ・欠測）", nv["dash"] == 0 and all(w in ("pending", "absent") for w in nv["marks"]), str(nv))
+        check("HC3b 天気の印が無い時刻は「—」でなく理由の印（判定できない・欠測。日付で「まだ」にしない）", nv["dash"] == 0 and all(w in ("undetermined", "absent") for w in nv["marks"]), str(nv))
         # #173: the strip says 空は模式 at its right end, clear of 南中 and inside the plot; the sun line has its dark edge.
         sm = pg.evaluate("""() => { const m = document.querySelector('.day-sun-model'), n = document.querySelector('.day-sun-label:not(.day-sun-model)');
           const a = m && m.getBoundingClientRect(), b = n && n.getBoundingClientRect(), svg = m && m.ownerSVGElement.getBoundingClientRect();
