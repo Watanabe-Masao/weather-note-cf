@@ -1,7 +1,8 @@
 // What the table and the comparison graph can show: one value (or two) per day, for the
 // target days and their partner days. One chip row chooses it for both.
 
-import { MIN_HOURS, minHoursFor } from "../shared/availability";
+import { isInsufficient, MIN_HOURS, minHoursFor } from "../shared/availability";
+import { hasAllHours } from "../shared/fixed";
 import { daytimeFeel, type FeelSettings, MJ_PER_HOUR_TO_W, radiationOf } from "../shared/feel";
 import type { WeatherRow } from "../shared/types";
 import { DEFAULT_LAT_LON, solarAltitude, stationLatLon } from "../shared/sunTimes";
@@ -141,6 +142,9 @@ export function dailyRadiation(row: WeatherRow | null | undefined, hours: Weathe
     const total = hours.reduce((sum, h) => sum + (radiationOf(h) ?? 0) / MJ_PER_HOUR_TO_W, 0);
     return hours.some((h) => radiationOf(h) != null) ? Math.round(total * 100) / 100 : null;
   }
+  // 1〜24 時がちょうど1回ずつ、その日の行（12/4 12:21 監査 A1：24 行でも重複・別の日の行で 23 時刻のまま合計していた）。
+  const date = row?.date ?? hours[0]?.date;
+  if (!date || !hasAllHours(date, hours)) return null;
   let total = 0;
   let any = false;
   const at = stationLatLon(station) ?? DEFAULT_LAT_LON;
@@ -167,6 +171,8 @@ const isNight = (date: string, n: number, at: { lat: number; lon: number }) => [
 function observedRadiation(h: WeatherRow, at: { lat: number; lon: number }): number | null | undefined {
   const origin = (h.origin as Record<string, string> | undefined) ?? {};
   if (h.type === "forecast" || origin.solar === "forecast" || h.solarSource === "forecast" || origin.radiation === "forecast") return undefined;
+  // 資料不足（]）の時間は統計に入れない（DS-10）。部分合計を1日分にしないので、その日は出さない。準正常（)）は数える。
+  if (isInsufficient(h, "radiation") || isInsufficient(h, "solar")) return undefined;
   if (typeof h.solar === "number") return h.solar / MJ_PER_HOUR_TO_W;
   const mj = num(h.radiation);
   if (mj != null) return mj;
