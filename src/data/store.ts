@@ -39,6 +39,8 @@ export const LIVE_EVERY = 10 * 60_000;
 const LIVE_KEYS = ["current:", "official:", "forecast:"];
 // Per data version: a version change empties the store on purpose, which is not a loss.
 const LAST_COUNT_KEY = `weather-note:last-count:v${DATA_VERSION}`;
+/** 保存した中で最も新しい依頼の時刻（meta）。開き直しても依頼の時刻を戻さないため（段階4 工程2、S4-C1）。 */
+const LAST_AT_KEY = "lastAt";
 
 export type FetchJson = <T>(path: string) => Promise<T>;
 
@@ -187,6 +189,11 @@ export class WeatherStore {
   private corrections: Correction[];
   /** The last request time handed out (strictly increasing). */
   private lastAt = 0;
+  /**
+   * 前の起動で保存した、最も新しい依頼の時刻を読み終えるまで（段階4 工程2、S4-C1）。依頼の時刻は、端末の時計が戻っても、
+   * 保存済みの時刻より必ず大きくする（前は store を作るたびに 0 から始まり、時計が戻ると新しい取得が「古い」と判定されて負け続けた）。
+   */
+  private clockReady: Promise<void>;
   private onTiming?: (part: "store" | "prune", ms: number) => void;
   private pruneTimer: unknown = null;
 
@@ -201,6 +208,10 @@ export class WeatherStore {
     this.corrections = options.corrections ?? CORRECTIONS;
     this.onTiming = options.onTiming;
     this.today = jstToday(this.now());
+    this.clockReady = this.storage.getMeta<number>(LAST_AT_KEY).then(
+      (t) => this.seeAt(t),
+      () => undefined, // 読めなければ、保存から読んだ記録の時刻だけで進める（hydrate）
+    );
   }
 
   // ---- lifecycle -------------------------------------------------------------------------
@@ -687,6 +698,9 @@ export class WeatherStore {
     if (gen !== this.gen) return;
     dk.forEach((k) => this.looked.add(k));
     hk.forEach((k) => this.looked.add("h:" + k));
+    // 保存から読んだ記録の依頼の時刻も見る（meta に時刻が無い、前の版で保存した記録のため。S4-C1）。
+    for (const r of days) this.seeRecord(r);
+    for (const r of hours) this.seeRecord(r);
     let changed = false;
     for (const r of days) {
       if (obsoleteDay(r, this.today) || this.days.has(r.key)) continue;
@@ -703,8 +717,23 @@ export class WeatherStore {
 
   // ---- tasks -----------------------------------------------------------------------------
 
+  /** 保存済みの依頼の時刻を見たら、次の依頼の時刻をそれより大きくする（時刻は増えるだけ。推し量った時刻は書かない）。 */
+  private seeAt(t: number | null | undefined): void {
+    if (typeof t === "number" && Number.isFinite(t) && t > this.lastAt) this.lastAt = t;
+  }
+
+  /**
+   * 新旧は取得元ごとの依頼の時刻で比べる（R4R-01）ので、見るのもそれ。取得元ごとの時刻の無い古い記録（L1）だけ、記録の fetchedAt を見る
+   * （記録の fetchedAt は互換と表示のためで、取得元ごとの時刻より先に進んでいることがある）。
+   */
+  private seeRecord(r: { fetchedAt?: number; fetchedAtByOrigin?: Partial<Record<string, number>> }): void {
+    if (!r.fetchedAtByOrigin) return this.seeAt(r.fetchedAt);
+    for (const t of Object.values(r.fetchedAtByOrigin)) this.seeAt(t);
+  }
+
   private async execute(task: Task): Promise<void> {
     this.requests++;
+    await this.clockReady;
     // 依頼の時刻は取得ごとに増やす：時計が同じ値でも、同じ取得元・同じ時刻の写しを作らない（再審査 R4R-01-D）。
     // 新しさの判定（freshAt）は時計の時刻のまま。
     const wall = this.now();
@@ -983,6 +1012,9 @@ export class WeatherStore {
     const at = this.now();
     if (!(await this.storage.getMeta<number>("firstSavedAt"))) await this.storage.setMeta("firstSavedAt", at);
     await this.storage.setMeta("lastSavedAt", at);
+    // 最も新しい依頼の時刻を残す（開き直しても戻さない。S4-C1）。別のタブが先に大きい時刻を書いていれば小さくしない。
+    const kept = await this.storage.getMeta<number>(LAST_AT_KEY);
+    if (!(typeof kept === "number" && kept >= this.lastAt)) await this.storage.setMeta(LAST_AT_KEY, this.lastAt);
     if (this.localStore && !this.countTimer) {
       this.countTimer = this.setTimer(async () => {
         this.countTimer = null;
