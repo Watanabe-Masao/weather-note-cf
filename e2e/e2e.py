@@ -1112,6 +1112,38 @@ with sync_playwright() as p:
         check("OF1 オフラインの知らせに、気象庁の予報を取った時刻を添える", "オフラインです" in bar and re.search(r"気象庁の予報は \d+/\d+ \d{2}:\d{2} に取得したもの", bar) is not None, bar)
     step("OF", of)
 
+    # SR. 段階4 工程1 の4段目（外部レビュー第8回 R8-06、計画 3.6・R3-14）：本物のブラウザの IndexedDB で、保存あり／なしが同じ。
+    # 取得をすべて失敗させて開き直すと、画面の日の値は保存から読んだもので同じ、保存の中身（日・時間の記録と meta）は1つも変わらない
+    # （読むだけで書かない。メモリーの保存に切り替わっていない）。
+    def sr():
+        dump = """async () => {
+          const db = await new Promise((ok, ng) => { const r = indexedDB.open('weather-note'); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); });
+          const all = (name) => new Promise((ok, ng) => { const t = db.transaction(name).objectStore(name).getAll(); t.onsuccess = () => ok(t.result); t.onerror = () => ng(t.error); });
+          const out = { days: await all('days'), hours: await all('hours'), meta: (await all('meta')).filter((m) => m.key.startsWith('official:')) };
+          db.close();
+          const sort = (xs) => xs.sort((a, b) => (a.key < b.key ? -1 : 1));
+          return JSON.stringify({ days: sort(out.days), hours: sort(out.hours), meta: sort(out.meta) });
+        }"""
+        # 画面に見えている列だけ（帯の先の列は、画面が求めた日だけを保存から読むので、開き直した直後は空のまま。スクロールすれば読む）。
+        cells = """() => [...document.querySelectorAll('.strip-col')].filter((c) => { const r = c.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth; })
+          .flatMap((c) => [...c.querySelectorAll('.cell-value')].map((e) => e.textContent.trim())).join('|')"""
+        before = pg.evaluate(dump)
+        shown = pg.evaluate(cells)
+        n = json.loads(before)
+        FAIL.add("/api/")
+        try:
+            reload()
+            again = pg.evaluate(cells)
+            after = pg.evaluate(dump)
+        finally:
+            FAIL.discard("/api/")
+        check("SR1 保存の中身がある（本物の IndexedDB。日・時間の記録）", len(n["days"]) > 0 and len(n["hours"]) > 0, f"日 {len(n['days'])}・時間 {len(n['hours'])}")
+        diff = [(i, x, y) for i, (x, y) in enumerate(zip(shown.split("|"), again.split("|"))) if x != y]
+        check("SR2 取得できないまま開き直しても、画面の日の値は保存から読んで同じ", shown != "" and again == shown, (len(shown.split("|")), len(again.split("|")), diff[:8]))
+        check("SR3 開き直しても、保存の中身（日・時間の記録と気象庁の予報）は変わらない（読むだけ）", after == before, (len(before), len(after)))
+        reload()
+    step("SR", sr)
+
     # FS. 取得できなかったもの: the status bar's message opens what failed, when and for what
     def fs():
         FAIL.add("/api/hourly")
