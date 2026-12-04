@@ -1,4 +1,4 @@
-// wpe-29 Phase 3（V15-3-03）：気温と風の型の、研究の中だけの計算（評価の決まり v2、research/wpe-phase3/評価の決まり.md）。
+// wpe-29 Phase 3（V15-3-03）：気温と風の型の、研究の中だけの計算（評価の決まり v3、research/wpe-phase3/評価の決まり.md）。
 // 通信しない。shared/wpe は書き換えない（評価の決まり 2章・7章のレビュー）。採ったら main に移すときに、同じ入力で同じ判定になるかを照合する。
 //
 // 時間の扱い（3-1、P3-10）：時刻は「その日の n 時（1〜24）」で、値はその時刻の観測（気温は瞬間、風は前10分）。
@@ -264,9 +264,39 @@ export function mayFetch(element: "temp" | "wind", year: number, approved: boole
 /** 単純さの順（小さいほど単純）：A・S-A・強まり ＜ D・S-D。B・S-B は比べるだけで採らない（選ぶ前に外す）。 */
 export const SIMPLE: Record<string, number> = { A: 0, SA: 0, surge: 0, D: 1, SD: 1 };
 
-/** 1〜4 を満たした候補から、いちばん単純なものを。単純さが同じなら、まとまりの差（k1Block）がいちばん小さいもの。無ければ null（採用なし）。 */
-export function pick<T extends { def: string; k1Block: number }>(passing: T[]): T | null {
+/** 候補の並び（6-1 の 5）：単純さ → まとまりの差（k1Block）が小さい → 成り立つ日が多い → 名前の順。表もこの順に並べる。 */
+export function byPick<T extends { id: string; def: string; k1Block: number; T: number }>(a: T, b: T): number {
+  return (SIMPLE[a.def] ?? 9) - (SIMPLE[b.def] ?? 9) || a.k1Block - b.k1Block || b.T - a.T || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+
+/** 1〜4 を満たした候補から、いちばん単純なものを（byPick の先頭）。無ければ null（採用なし）。 */
+export function pick<T extends { id: string; def: string; k1Block: number; T: number }>(passing: T[]): T | null {
   const ok = passing.filter((r) => r.def in SIMPLE && Number.isFinite(r.k1Block));
-  ok.sort((a, b) => SIMPLE[a.def] - SIMPLE[b.def] || a.k1Block - b.k1Block);
+  ok.sort(byPick);
   return ok[0] ?? null;
+}
+
+/**
+ * K1 の見込み（v3 H4）：評価の期間と同じ長さ L の続いた年のまとまりごとに、まとまりの割合と**残りの年**の割合の差（相対）の最大。
+ * まとまりを含む全体と比べると、差が (1 − L/N) 倍に縮んで甘くなる（v3 のレビュー）。`rateOf` は年の並びの割合。
+ */
+export function k1Block(years: number[], L: number, rateOf: (ys: number[]) => number): number {
+  let worst = 0;
+  for (let i = 0; i + L <= years.length; i++) {
+    const block = years.slice(i, i + L);
+    const rest = years.filter((y) => !block.includes(y));
+    const r = rateOf(rest);
+    worst = Math.max(worst, r ? Math.abs(rateOf(block) - r) / r : Infinity);
+  }
+  return worst;
+}
+
+/** K2（v3 H1）：値が4つ以上の次元だけ。端を選んだら不合格。前後1段の、値あたりの変わり方が、段ごとの中央値の2倍以内か。 */
+export function k2Dim(vals: number[], rates: number[], j: number): { pass: boolean; edge: boolean; near: number[]; med: number } | null {
+  if (vals.length < 4) return null; // K2 で見ない次元
+  const per = rates.slice(1).map((r, i) => Math.abs(r - rates[i]) / (vals[i + 1] - vals[i]));
+  const med = median(per);
+  if (j <= 0 || j >= vals.length - 1) return { pass: false, edge: true, near: [], med };
+  const near = [per[j - 1], per[j]];
+  return { pass: near.every((x) => x <= 2 * med + 1e-12), edge: false, near, med };
 }
