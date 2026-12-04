@@ -2,7 +2,7 @@
 // 取り込み（worker/src/jma-tables.ts）が何を残し、画面の理由（shared/availability.ts whyMissing）と体感モデルの材料
 // （src/core/material）がそれをどう読むかを、通しで固定する。
 // - 空欄・セルが足りない：まだ出ていないのか、観測していないのかを表から決められない → 判定できない
-// - × ・///：欠測
+// - ×：欠測。///：観測値なし（欠測または観測していない、気象庁の凡例）
 // - 列が無い：地点がその項目を観測していないという事実は、行からは古い保存の形（#509）と見分けられない。地点ごとの表で
 //   「対象外」を決めるのは多地点にする前（R4-08）。それまでは空欄と同じ「判定できない」（言えることを言わないだけで、誤りは出ない）。
 import { describe, expect, it } from "vitest";
@@ -36,13 +36,14 @@ describe("気象庁の表の4つの空き方（R3-12）", () => {
     expect(hourOf(r, "47893")!.absent.temp).toBe("blank");
   });
 
-  it("欠測（× ・///）：値なし・元の文字はそのまま・未公表にしない → 画面は欠測、材料は notObserved", () => {
-    for (const mark of ["×", "///"]) {
+  // × は欠測、/// は欠測または観測していない（気象庁の凡例。12/4 17:54 渡辺さんの訂正）。どちらも値は計算に入れない。
+  it("× ・///：値なし・元の文字はそのまま・未公表にしない。画面は × が欠測、/// が観測値なし。材料はどちらも notObserved", () => {
+    for (const [mark, reason] of [["×", "absent"], ["///", "unobserved"]] as const) {
       const [r] = rowsOf(table([full(12, { 4: mark })]));
       expect(r.temp).toBeNull();
       expect(r.raw.temp).toBe(mark);
       expect(r.unpublished).not.toContain("temp");
-      expect(why("temp", r)).toBe("absent");
+      expect(why("temp", r)).toBe(reason);
       expect(hourOf(r, "47893")!.absent.temp).toBe("notObserved");
     }
   });

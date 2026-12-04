@@ -3,7 +3,7 @@
 // （unpublished）も、空欄だったことしか言わないので「まだ」の証拠にしない。元の表に × ・/// があれば「欠測」。
 // 日付（今日か過去か）でも、取得した日でも決めない。未公表の印は、取り直しの条件・確定の判定・値の採用に使うので、残す。
 import { describe, expect, it } from "vitest";
-import { NO_VALUE, whyMissing } from "../shared/availability";
+import { NO_VALUE, noValueName, whyMissing } from "../shared/availability";
 import { isFixedDay } from "../shared/fixed";
 import { fillFrom } from "../src/data/authority";
 import { wxMissing, wxMissingDetail } from "../src/ui/wxMissing";
@@ -34,9 +34,25 @@ describe("理由「判定できない」", () => {
     expect(ready("pressure", "2026-11-20", [day("2026-11-20", { pressure: null, raw: { pressure: "" } })])).toBe("undetermined");
   });
 
-  it("元の表に × ・/// があれば「欠測」", () => {
+  // 12/4 17:54 渡辺さんの訂正：気象庁の凡例で /// は「欠測または観測していない」。× だけが欠測。
+  it("元の表に × があれば「欠測」、/// は「観測値なし」（日の値の欄では「統計値なし」）", () => {
     expect(ready("pressure", "2026-11-20", [day("2026-11-20", { pressure: null, raw: { pressure: "×" }, quality: { pressure: "missing" } })])).toBe("absent");
-    expect(ready("pressure", "2026-12-04", [day("2026-12-04", { pressure: null, raw: { pressure: "///" }, quality: { pressure: "missing" } })])).toBe("absent");
+    expect(ready("pressure", "2026-12-04", [day("2026-12-04", { pressure: null, raw: { pressure: "///" }, quality: { pressure: "missing" } })])).toBe("unobserved");
+    expect(noValueName("unobserved")).toBe("観測値なし");
+    expect(noValueName("unobserved", { stat: true })).toBe("統計値なし");
+    expect(NO_VALUE.unobserved.note).toContain("欠測または未観測");
+    // ほかの理由は、日の値の欄でも名前は同じ
+    expect(noValueName("absent", { stat: true })).toBe("欠測");
+  });
+
+  it("× と /// が混ざれば、はっきり欠測と言える × が先", () => {
+    const rows = [hour("2026-11-20", 12, { radiation: null, raw: { radiation: "///" } }), hour("2026-11-20", 13, { radiation: null, raw: { radiation: "×" } })];
+    expect(ready("radiation", "2026-11-20", rows, true)).toBe("absent");
+  });
+
+  it("/// と空欄が混ざれば「観測値なし」（記号のある方を言う）", () => {
+    const rows = [hour("2026-11-20", 12, { radiation: null, raw: { radiation: "" } }), hour("2026-11-20", 13, { radiation: null, raw: { radiation: "///" } })];
+    expect(ready("radiation", "2026-11-20", rows, true)).toBe("unobserved");
   });
 
   it("時間別：昼の空欄と × が混ざれば「欠測」（明示された欠測が先）", () => {
@@ -68,9 +84,9 @@ describe("天気の印も同じ基準（日付で「まだ」にしない）", (
     expect(wxMissing([hour("2026-11-20", 3, { unpublished: ["weather"] })], [3])).toBe("undetermined");
   });
 
-  it("元の表に × ・/// があれば「欠測」", () => {
+  it("元の表に × があれば「欠測」、/// は「観測値なし」", () => {
     expect(wxMissing([hour("2026-11-20", 3, { weather: null, raw: { weather: "×" } })], [3])).toBe("absent");
-    expect(wxMissing([hour("2026-12-04", 3, { weather: null, raw: { weather: "///" } })], [3, 4])).toBe("absent");
+    expect(wxMissing([hour("2026-12-04", 3, { weather: null, raw: { weather: "///" } })], [3, 4])).toBe("unobserved");
   });
 
   it("番号が届いて文字にできないときは、観測の欠測と言わない", () => {
@@ -82,9 +98,10 @@ describe("天気の印も同じ基準（日付で「まだ」にしない）", (
     expect(detail).not.toContain("欠測");
   });
 
-  it("説明：空欄は決められないこと、欠測は × ・///", () => {
+  it("説明：空欄は決められないこと、欠測は ×、観測値なしは ///（欠測または未観測）", () => {
     expect(wxMissingDetail([hour("2026-11-20", 3)], [3], "undetermined")).toContain("決められません");
-    expect(wxMissingDetail([hour("2026-11-20", 3)], [3], "absent")).toContain("欠測");
+    expect(wxMissingDetail([hour("2026-11-20", 3)], [3], "absent")).toContain("欠測（×）");
+    expect(wxMissingDetail([hour("2026-11-20", 3)], [3], "unobserved")).toContain("欠測または未観測");
   });
 });
 
