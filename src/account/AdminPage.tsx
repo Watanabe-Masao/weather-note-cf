@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { WeatherStore } from "../data/store";
+import { auditText } from "../data/storageAudit";
 import { ModalSheet } from "../ui/ModalSheet";
 import { Button, Fold, Segmented } from "../ui/kit";
 import { EventPreviewSection, ResearchSection } from "../ui/Settings";
@@ -308,6 +309,53 @@ function TypeCasesSection() {
   );
 }
 
+/**
+ * この端末の保存の点検（段階4 工程0、外部レビュー第8回 R8-06）：古い形・すでにある食い違いを、読むだけで数える。
+ * 押したときだけ全件を読む（設定のデータの保守のように毎秒は読まない）。書き換え・消去はしない。数は貼ってメインのスレッドへ。
+ */
+function StorageAuditSection({ store, station }: { store: WeatherStore | null; station: string }) {
+  const [text, setText] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  if (!store) return null;
+  const run = async () => {
+    setBusy(true);
+    try {
+      const today = jstToday();
+      setText(auditText(await store.audit([station]), today));
+    } catch (e) {
+      setText(`数えられませんでした：${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const copyText = async () => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setNote("コピーしました。メインのスレッドに貼れます。");
+    } catch {
+      setNote("コピーできませんでした（ブラウザが許可していません）。");
+    }
+  };
+  return (
+    <section className="set-group" aria-labelledby="ad-storage-audit">
+      <h3 id="ad-storage-audit">この端末の保存の点検（読むだけ）</h3>
+      <p className="set-help">古い形・すでにある食い違いを数えます。保存は書き換えません。</p>
+      <Button block onClick={() => void run()} disabled={busy}>
+        {busy ? "数えています…" : "数える"}
+      </Button>
+      {text && (
+        <>
+          <pre className="set-help audit-text">{text}</pre>
+          <Button block onClick={() => void copyText()}>コピー</Button>
+        </>
+      )}
+      {note && <p className="set-help">{note}</p>}
+    </section>
+  );
+}
+
 function Body({ store, station }: { store: WeatherStore | null; station: string }) {
   const [tab, setTab] = useState<Tab>(savedTab);
   const pick = (t: Tab) => {
@@ -321,7 +369,12 @@ function Body({ store, station }: { store: WeatherStore | null; station: string 
   return (
     <div className="admin-page">
       <Segmented label="管理者ページの中身" options={TABS} value={tab} onChange={pick} />
-      {tab === "ops" && <MaintenanceBody />}
+      {tab === "ops" && (
+        <>
+          <MaintenanceBody />
+          <StorageAuditSection store={store} station={station} />
+        </>
+      )}
       {tab === "forecast" && (
         <>
           <ForecastTypesSection />
