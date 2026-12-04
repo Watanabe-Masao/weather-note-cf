@@ -1385,7 +1385,23 @@ with sync_playwright() as p:
         others = pg.evaluate("""() => ({ dd: [...document.querySelectorAll('.dd-sun b')].slice(0, 2).map(e => e.textContent), cs: (document.querySelector('.cs-sun .cs-a') || {}).textContent || null })""")
         same = (not others["dd"] or others["dd"] == [sheet_rise, sheet_set]) and (others["cs"] is None or others["cs"].strip() == f"{sheet_rise}–{sheet_set}")
         check("SS2o 日の出入りが太陽のシート・1日モード・比較のまとめで同じ", same and (others["dd"] or others["cs"]), (sheet_rise, sheet_set, others))
+        # 時間ごとのグラフの ⓘ（12/4、#769 の続き）：日射のグラフでは「補完」の網の意味を書く。気温のグラフには出さない。
+        HOKAN = "補完の網かけは、日射を観測値ではなく予報値で補った時間です。"
+        def hour_note():
+            hc = pg.locator(".hour-compare").filter(has=pg.locator("svg[aria-label$='の時間ごとのグラフ']")).first
+            if not hc.count(): return (None, "")
+            label = hc.locator("svg[aria-label$='の時間ごとのグラフ']").first.get_attribute("aria-label")
+            btn = hc.locator(".legend-row .info-btn").first
+            if not btn.count(): return (label, "")
+            btn.dispatch_event("click"); calm(300)
+            t = hc.locator(".legend-row .info-more").first.inner_text() if hc.locator(".legend-row .info-more").count() else ""
+            btn.dispatch_event("click"); calm(300)
+            return (label, t)
+        rad_note = hour_note()
         if pg.locator(".item-bar .ib-cat[data-items^='temp']").count(): pg.locator(".item-bar .ib-cat[data-items^='temp']").dispatch_event("click"); calm()
+        temp_note = hour_note()
+        check("SS2p 日射の時間ごとのグラフの ⓘ に「補完」の網の意味、気温のグラフの ⓘ には出ない",
+              rad_note[0] == "日差しの時間ごとのグラフ" and HOKAN in rad_note[1] and temp_note[0] == "気温の時間ごとのグラフ" and temp_note[1] and HOKAN not in temp_note[1], (rad_note[0], rad_note[1][-60:], temp_note[0], temp_note[1][-40:]))
         # 現在地で計算（11/19）：位置を許可すると、太陽と月は現在地（0.01° に丸めた値）で。題に（現在地）、月のこよみは「現在地から見た」。
         # やめると観測所に戻る。ここでは札幌あたりの位置を流す（高知と日の出がはっきり違う）。
         rise0 = pg.locator(".sun-keys:not(.moon) .sun-key b").first.inner_text()
