@@ -41,6 +41,16 @@ export function dirOf(raw: string | undefined | null): Dir {
   return i >= 0 ? ((i + 1) % 16) * 22.5 : null;
 }
 
+/**
+ * 表の1行（元の文字）から観測へ。雨・日照の "--" は「現象なし」（0）、日照の空欄は夜の空欄（0）とアプリと同じに読む
+ * （worker/src/jma-tables.ts の ZERO_WHEN_DASH・NIGHT_BLANK）。そのほかの印は numOf・dirOf のとおり使わない。
+ */
+export function obsOf(date: string, n: number, raw: Record<string, string | null> | undefined): Obs {
+  const r = raw ?? {};
+  const zero = (v: string | null | undefined, blank: boolean) => (v != null && (v.trim() === "--" || (blank && v.trim() === "")) ? 0 : numOf(v));
+  return { date, n, temp: numOf(r.temp), wind: numOf(r.wind), dir: dirOf(r.direction), sun: zero(r.sun, true), rain: zero(r.rain, false) };
+}
+
 /** 円周の上の差（0〜180°）。 */
 export function circDiff(a: number, b: number): number {
   const x = ((a % 360) + 360) % 360;
@@ -70,12 +80,16 @@ function tri(states: Tri[]): Tri {
 /** 期間の並びの中で、終わりが i の、幅 w の組の始まり（i − w）。並びは1時間ごと・抜けなし（欠測は値 null）を前提にする。 */
 const pairs = (obs: Obs[], w: number) => obs.map((_, i) => (i - w >= 0 ? ([i - w, i] as const) : null));
 
+/** 終わりの時刻を選ぶ（K5 の朝・夕、時刻の分布）。選ばない組は数えない。 */
+export type Keep = (b: Obs) => boolean;
+
 /** 日ごとに、終わりがその日の組の状態を集める。 */
-function byDay(obs: Obs[], w: number, state: (a: Obs, b: Obs, ia: number, ib: number) => Tri, days?: Set<string>): Map<string, Tri> {
+function byDay(obs: Obs[], w: number, state: (a: Obs, b: Obs, ia: number, ib: number) => Tri, days?: Set<string>, keep?: Keep): Map<string, Tri> {
   const acc = new Map<string, Tri[]>();
   pairs(obs, w).forEach((p, i) => {
     const b = obs[i];
     if (days && !days.has(b.date)) return;
+    if (keep && !keep(b)) return;
     const list = acc.get(b.date) ?? (acc.set(b.date, []), acc.get(b.date)!);
     if (!p) return void list.push(null); // 期間の先頭：前の値が無い
     list.push(state(obs[p[0]], b, p[0], p[1]));
@@ -136,7 +150,7 @@ export interface TempParams {
 }
 
 /** 気温の急な下がり・上がりを日ごとに。 */
-export function tempType(obs: Obs[], p: TempParams, base?: Baseline, days?: Set<string>): Map<string, Tri> {
+export function tempType(obs: Obs[], p: TempParams, base?: Baseline, days?: Set<string>, keep?: Keep): Map<string, Tri> {
   const s = p.dir === "drop" ? -1 : 1;
   return byDay(
     obs,
@@ -152,6 +166,7 @@ export function tempType(obs: Obs[], p: TempParams, base?: Baseline, days?: Set<
       return p.def === "B" ? dev : phys && dev;
     },
     days,
+    keep,
   );
 }
 
@@ -164,8 +179,8 @@ export interface SurgeParams {
 }
 
 /** 同じ組で「上がり ≥ X」かつ「上がったあと ≥ Y」。組ごとに調べる（いちばん大きな上がりの1組だけを見ない）。 */
-export function surgeType(obs: Obs[], p: SurgeParams, days?: Set<string>): Map<string, Tri> {
-  return byDay(obs, p.w, (a, b) => (a.wind == null || b.wind == null ? null : b.wind - a.wind >= p.X && b.wind >= p.Y), days);
+export function surgeType(obs: Obs[], p: SurgeParams, days?: Set<string>, keep?: Keep): Map<string, Tri> {
+  return byDay(obs, p.w, (a, b) => (a.wind == null || b.wind == null ? null : b.wind - a.wind >= p.X && b.wind >= p.Y), days, keep);
 }
 
 // ---- 風向の変化（2-3、P3-04・P3-16） --------------------------------------------------------
@@ -207,7 +222,7 @@ function steady(obs: Obs[], from: number, to: number, V: number, r: number): Tri
   return resultant(deg) >= r;
 }
 
-export function shiftType(obs: Obs[], p: ShiftParams, base?: Baseline, days?: Set<string>): Map<string, Tri> {
+export function shiftType(obs: Obs[], p: ShiftParams, base?: Baseline, days?: Set<string>, keep?: Keep): Map<string, Tri> {
   return byDay(
     obs,
     p.w,
@@ -229,6 +244,7 @@ export function shiftType(obs: Obs[], p: ShiftParams, base?: Baseline, days?: Se
       return true;
     },
     days,
+    keep,
   );
 }
 

@@ -1,7 +1,7 @@
 // wpe-29 Phase 3：研究の計算（research/wpe-phase3/lib.ts）の反証試験。外部レビュー（12/5）の T01〜T16。
 // 閾値は試験のための値で、採る値ではない。実データの前に、正常なデータでは見つからない誤りを落とす。
 import { describe, expect, it } from "vitest";
-import { buildBaseline, circDiff, dirOf, mayFetch, numOf, type Obs, shiftType, surgeType, tempChange, tempType } from "../../research/wpe-phase3/lib";
+import { buildBaseline, circDiff, dirOf, mayFetch, numOf, type Obs, obsOf, shiftType, surgeType, tempChange, tempType } from "../../research/wpe-phase3/lib";
 
 /** 1日ずつ、1〜24時の並び。`f(day, n)` で値を作る。 */
 function series(days: string[], f: (d: string, n: number) => Partial<Obs>): Obs[] {
@@ -120,6 +120,12 @@ describe("風向の変化（P3-04・P3-16）", () => {
     expect(numOf("12.3#")).toBeNull();
     expect(numOf("×")).toBeNull();
     expect(numOf("12.3")).toBe(12.3);
+  });
+
+  it("T13b 表の1行の読み：雨・日照の -- は 0、日照の空欄（夜）は 0、気温の -- と印のある風向は使わない", () => {
+    const o = obsOf("2018-03-10", 3, { temp: "--", wind: "3.2)", direction: "北]", sun: "", rain: "--" });
+    expect(o).toEqual({ date: "2018-03-10", n: 3, temp: null, wind: null, dir: null, sun: 0, rain: 0 });
+    expect(obsOf("2018-03-10", 12, { temp: "12.1", wind: "4.0", direction: "南", sun: "0.6", rain: "1.5" })).toEqual({ date: "2018-03-10", n: 12, temp: 12.1, wind: 4, dir: 180, sun: 0.6, rain: 1.5 });
   });
 });
 
