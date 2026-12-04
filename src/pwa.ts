@@ -8,6 +8,8 @@
 //    with no sheet open, so nothing in front of the person changes under their hand. The day being
 //    looked at survives the reload (state.ts keeps it for the session).
 
+import { pwaState } from "./appVersion";
+
 const CHECK_GAP = 5 * 60_000;
 const CHECK_EVERY = 30 * 60_000;
 
@@ -21,9 +23,11 @@ export function startPwa(): void {
     sw.register("/sw.js")
       .then((reg) => {
         let lastCheck = Date.now();
+        pwaState.lastCheck = lastCheck; // 登録のときにブラウザが探す
         const check = () => {
           if (Date.now() - lastCheck < CHECK_GAP) return;
           lastCheck = Date.now();
+          pwaState.lastCheck = lastCheck;
           reg.update().catch(() => {
             // Offline: try again next time.
           });
@@ -53,6 +57,7 @@ export function startPwa(): void {
       return;
     }
     pending = true;
+    pwaState.pending = true;
     reloadIfQuiet();
   });
   document.addEventListener("visibilitychange", reloadIfQuiet);

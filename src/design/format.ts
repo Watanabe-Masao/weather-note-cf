@@ -146,3 +146,9 @@ const PHRASE_BREAKS: Record<string, string> = {
   薄明の青: "薄明の|青",
 };
 export const phraseBreak = (v: string) => PHRASE_BREAKS[v]?.replace("|", "\u200b") ?? v;
+
+/** 時刻（日本時間、「12/4 13:05」）。取得した時刻・新しい版を探した時刻など。 */
+export function jstStamp(ms: number): string {
+  const j = new Date(ms + 9 * 3_600_000).toISOString();
+  return `${+j.slice(5, 7)}/${+j.slice(8, 10)} ${j.slice(11, 16)}`;
+}

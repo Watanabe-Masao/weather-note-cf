@@ -2,6 +2,7 @@
 // offline (what is shown is what was saved), something failed (with one 再試行 for all of it), or the
 // selected day is taking long. Nothing at all when everything is fine.
 
+import { jstStamp } from "../design/format";
 import { useEffect, useState } from "react";
 import type { WeatherStore } from "../data/store";
 import { FailureSheet } from "./FailureSheet";
@@ -56,7 +57,7 @@ export function StatusBar({ store, station, days }: { store: WeatherStore | null
         <i aria-hidden />
         <span>
           オフラインです。保存してあるデータを表示しています。
-          {officialAt != null && <> 気象庁の予報は {fetchedLabel(officialAt)} に取得したものです。</>}
+          {officialAt != null && <> 気象庁の予報は {jstStamp(officialAt)} に取得したものです。</>}
         </span>
       </div>
     );
@@ -85,8 +86,4 @@ export function StatusBar({ store, station, days }: { store: WeatherStore | null
 }
 }
 
-/** 取得の時刻（日本時間、「12/4 13:05」）。 */
-function fetchedLabel(ms: number): string {
-  const j = new Date(ms + 9 * 3_600_000).toISOString();
-  return `${+j.slice(5, 7)}/${+j.slice(8, 10)} ${j.slice(11, 16)}`;
-}
+
