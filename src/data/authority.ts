@@ -117,18 +117,21 @@ function adopts(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow, fillOrig
   return true;
 }
 
-/** 行が日射を測っている：測った日射（radiation）があるか、まだ出ていない。 */
+/**
+ * 行が日射を測っている：測った日射（radiation）がある、まだ出ていない、取得元が欠測とした（「×」「///」）。どれも観測の項目があるので、
+ * 予報の日射で埋めない（外部レビュー 12/4 11:43：欠測の行に予報の日射が入っていた）。
+ */
 const measuresRadiation = (r: WeatherRow, own: Origin) =>
-  (typeof r.radiation === "number" && fieldOrigin(r, "radiation", own) !== "forecast") || (r.unpublished ?? []).includes("radiation");
+  (typeof r.radiation === "number" && fieldOrigin(r, "radiation", own) !== "forecast") || (r.unpublished ?? []).includes("radiation") || confirmedMissing(r, "radiation");
 
 /**
- * 持っている行が前に予報から借りた日射（solar）を、測った日射が来た（または前からある）ときに外す（直す前に保存された行も、次に
- * 合わせるときに直る）。新しく貸すかどうかは adopts が決める（ここは持っていた分だけ）。
+ * 合わせたあとの行（out、なければ base）に、予報から借りた日射（solar）と、日射を測っている印（測った値・未公表・欠測）が同居して
+ * いたら、借りた日射を外す。持っていた行の分も、保存行から欠けを埋めたときに一緒に入った分も（外部レビュー 12/4 11:43：前は元の
+ * base を見ていたので、保存行から radiation と solar が一緒に入る道で戻っていた）。新しく貸さないことは adopts が決める。
  */
 function dropLentSolar(out: WeatherRow | null, base: WeatherRow, baseOrigin: Origin): WeatherRow | null {
   const cur = out ?? base;
-  if (base.type !== "actual" || base.solar === undefined || fieldOrigin(base, "solar", baseOrigin) !== "forecast") return out;
-  if (cur.solar === undefined || fieldOrigin(cur, "solar", baseOrigin) !== "forecast" || !measuresRadiation(cur, baseOrigin)) return out;
+  if (cur.type !== "actual" || cur.solar === undefined || fieldOrigin(cur, "solar", baseOrigin) !== "forecast" || !measuresRadiation(cur, baseOrigin)) return out;
   const o = out ?? draft(base);
   delete o.solar;
   delete (o.origin as Record<string, Origin>).solar;
