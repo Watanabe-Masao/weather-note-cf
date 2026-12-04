@@ -85,6 +85,11 @@ export interface HourPoint {
   hour: number;
   v: number | null;
   forecast: boolean;
+  /**
+   * 観測の時間で、値が予報から借りたもの（正本管理が `origin` に予報と記した欄。日射なら solar）。予報の時間（forecast）とは別。
+   * 測った値だけで作るもの（手前の平均）は外し、画面では補った値として見せる（12/4 潜在バグ監査 A3・B）。
+   */
+  lent?: boolean;
   /** For a value made from several days (手前の平均・中央値): how many days had a value at this hour. */
   n?: number;
   /** その値は下の端（「以上」）：打ち切りのある値（視程の 20km）から作った中央値が確定しないとき（WPE ER-03）。 */
@@ -110,7 +115,11 @@ export function hourSeries(rows: WeatherRow[], id: DetailMetricId, s: FeelSettin
             ? null
             : +(radiation / MJ_PER_HOUR_TO_W).toFixed(2)
           : num((r as Record<string, unknown>)[id]);
-    return { hour, v, forecast };
+    const origin = (r.origin as Record<string, string> | undefined) ?? {};
+    const lent =
+      !forecast &&
+      (id === "radiation" ? typeof r.solar === "number" && (origin.solar === "forecast" || r.solarSource === "forecast") : id !== "feel" && origin[id] === "forecast");
+    return { hour, v, forecast, ...(lent ? { lent } : {}) };
   });
 }
 
