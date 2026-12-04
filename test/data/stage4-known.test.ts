@@ -16,7 +16,8 @@ beforeEach(() => {
 
 describe("段階4 工程2 の既知の違反", () => {
   // S4-C1：端末の時計が戻ったあとの取得が、保存済みの（前の時計で付けた）依頼の時刻に負けて、古い値が出続ける。
-  it.fails("S4-C1 時計が1時間戻ったあとの取得でも、新しい答えが採られる", async () => {
+  // 12/4 直した（依頼の時刻を、保存済みの時刻より必ず大きくする）。既知の違反から外した。
+  it("S4-C1 時計が1時間戻ったあとの取得でも、新しい答えが採られる", async () => {
     const storage = await openStorage();
     const date = addDays(TODAY, -2);
     const ahead = NOW + 3_600_000; // 前の起動では時計が1時間進んでいた
@@ -26,7 +27,7 @@ describe("段階4 工程2 の既知の違反", () => {
     store.setView("47893", [date]);
     await store.idle();
     expect(api.calls.some((c) => c.startsWith("/api/daily"))).toBe(true); // 取り直してはいる
-    expect(store.getDay("47893", date).row?.max).toBe(dailyRow(date, TODAY).max); // 今は 99 のまま
+    expect(store.getDay("47893", date).row?.max).toBe(dailyRow(date, TODAY).max); // 直す前は 99 のまま
   });
 
   // S4-V1：古いタブ（同じ保存を開いたまま）があると、版を上げた新しいタブの DB を開く処理が待たされ続ける
@@ -37,5 +38,22 @@ describe("段階4 工程2 の既知の違反", () => {
     const next = openDB("weather-note", DATA_VERSION + 1, { upgrade(db) { if (!db.objectStoreNames.contains("x")) db.createObjectStore("x"); } });
     const r = await Promise.race([next.then(() => "opened"), new Promise((ok) => setTimeout(() => ok("timeout"), 2_000))]);
     expect(r).toBe("opened");
+  });
+
+  // S4-C1 の続き：前の起動の依頼の時刻を覚えていて、保存から読む前の取得（画面が求めていない日の月の取得など）でも負けない。
+  it("S4-C1b 開き直した直後の取得の依頼の時刻は、前の起動で保存した依頼の時刻より大きい", async () => {
+    const storage = await openStorage();
+    const ahead = NOW + 3_600_000;
+    const first = new WeatherStore({ storage, fetchJson: fakeApi().fetchJson, now: () => ahead });
+    first.setView("47893", [addDays(TODAY, -2)]);
+    await first.idle();
+    const saved = Math.max(...(await storage.getDays(await storage.allDayKeys())).map((r) => r.fetchedAt ?? 0));
+    expect(saved).toBeGreaterThanOrEqual(ahead);
+    // 時計が戻った端末で開き直し、別の月（保存から読んでいない日）を取る
+    const second = new WeatherStore({ storage, fetchJson: fakeApi().fetchJson, now: () => NOW });
+    second.setView("47893", ["2025-06-15"]);
+    await second.idle();
+    const june = await storage.getDays(["47893/2025-06-15"]);
+    expect(june[0]?.fetchedAt ?? 0).toBeGreaterThan(saved);
   });
 });

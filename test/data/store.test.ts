@@ -713,9 +713,12 @@ describe("保存の前に、保存済みの記録を読む（外部レビュー�
   it("日：画面に出ていない日も、保存済みの記録と比べてから保存する（依頼の新しい保存済みの写しを、古い依頼の取得で置き換えない）", async () => {
     const storage = await openStorage();
     const first = makeStore(storage);
-    first.store.setView(KOCHI, ["2026-11-08"]); // 月の表（11月）は、画面に出ていない 11/1 も保存する
+    // 月の表（10月）は、画面が求めていない 10/1 も保存する（画面が求める日は 11/8 の前後 17 日＝10/22 から）。
+    // 12/4（段階4 工程2、S4-C1）：依頼の時刻は、保存から読んで見た記録の時刻より大きくする。なので「依頼の新しい保存済みの写し」は、
+    // 画面が求めていない（store がまだ見ていない）日で作る（前は 11/1 で、画面が求める日だったので、見た時刻より新しい取得になる）。
+    first.store.setView(KOCHI, ["2026-11-08"]);
     await first.store.idle();
-    const key = `${KOCHI}/2026-11-01`;
+    const key = `${KOCHI}/2026-10-01`;
     const held = (await storage.getDays([key]))[0]!;
     expect(held).toBeDefined();
     const future = NOW + 365 * 24 * 3600_000;
@@ -725,7 +728,7 @@ describe("保存の前に、保存済みの記録を読む（外部レビュー�
     const { store } = makeStore(storage, api);
     store.setView(KOCHI, ["2026-11-08"]);
     await store.idle();
-    expect(api.calls.some((c) => c.includes("month=2026-11"))).toBe(true);
+    expect(api.calls.some((c) => c.includes("month=2026-10"))).toBe(true);
     expect((await storage.getDays([key]))[0]?.row?.max).toBe(99);
   });
 
