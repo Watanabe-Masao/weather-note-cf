@@ -44,8 +44,13 @@ async function filled(s: Storage): Promise<Storage> {
     hours("2026-11-11", [row("2026-11-11", 3, { weather: "曇り", weatherCode: 3, origin: { weather: "forecast", weatherCode: "forecast" } })], { source: "current" }),
   ]);
   await s.setMeta(`official:${ST}`, { at: 1, days: [{ date: "2026-12-01" }, { date: "2026-12-03" }] }); // L6：期限切れ
-  await s.setMeta("official:99999", { at: 1, days: [{ date: "2026-12-05" }] }); // 今日から先がある
+  await s.setMeta("official:99999", { at: 1, days: [officialDay("2026-12-05", 15)] }); // 今日から先に値がある
   return s;
+}
+
+/** 気象庁の予報の1日。`max` があれば値のある日、無ければ日付だけの空欄（値は1つも無い）。 */
+function officialDay(date: string, max?: number) {
+  return { date, weather: null, max: max == null ? null : { v: max }, min: null, popDay: null, pop6: [null, null, null, null], reliability: null };
 }
 
 const EXPECTED = {
@@ -76,6 +81,32 @@ describe("端末の保存の点検（読むだけ、段階4 工程0）", () => {
     expect(await auditStorage(readOnly(s), [ST, "99999"], TODAY)).toEqual(EXPECTED);
     const after = { days: await s.getDays(await s.allDayKeys()), hours: await s.getHours(await s.allHourKeys()), meta: await s.getMeta(`official:${ST}`) };
     expect(after).toEqual(before);
+  });
+
+  // #779 の L6：本体（officialTask）と同じく「今日から先に気象庁の値が1つでもあるか」で数える。日付だけ見ると、将来の日付が空欄だけの
+  // 保存を「まだ使える」と数え、本体が使わない予報を見落とす（12/5 渡辺さんの指摘）。取り消し（発表はあるのに値の無い応答で、
+  // 空の配列を保存）は期限切れとは別の意味なので数えない（#768）。
+  describe("L6 期限切れの気象庁の予報（本体と同じ判定）", () => {
+    const l6 = async (days: unknown[], today = TODAY) => {
+      const s = memoryStorage();
+      await s.setMeta(`official:${ST}`, { at: 1, days });
+      return (await auditStorage(s, [ST], today)).expiredOfficial;
+    };
+    it("12/4 だけ値があり 12/5〜11 は日付だけの空欄：12/4 は使える、12/5 からは期限切れに数える（指摘の例）", async () => {
+      const days = [officialDay("2026-12-04", 12), ...["05", "06", "07", "08", "09", "10", "11"].map((d) => officialDay(`2026-12-${d}`))];
+      expect(await l6(days, "2026-12-04")).toBe(0);
+      expect(await l6(days, "2026-12-05")).toBe(1);
+      expect(await l6(days, "2026-12-11")).toBe(1);
+    });
+    it("将来の日付はあるが全部空：期限切れに数える", async () => {
+      expect(await l6([officialDay("2026-12-03", 12), officialDay("2026-12-05"), officialDay("2026-12-11")])).toBe(1);
+    });
+    it("将来に値あり：数えない", async () => {
+      expect(await l6([officialDay("2026-12-03", 12), officialDay("2026-12-06", 14)])).toBe(0);
+    });
+    it("取り消し済みで空の配列：期限切れとは別なので数えない", async () => {
+      expect(await l6([])).toBe(0);
+    });
   });
 
   it("貼れる文に L1〜L6 が並ぶ", () => {
