@@ -1124,19 +1124,39 @@ with sync_playwright() as p:
           const sort = (xs) => xs.sort((a, b) => (a.key < b.key ? -1 : 1));
           return JSON.stringify({ days: sort(out.days), hours: sort(out.hours), meta: sort(out.meta) });
         }"""
-        # 画面に見えている列だけ（帯の先の列は、画面が求めた日だけを保存から読むので、開き直した直後は空のまま。スクロールすれば読む）。
+        # 画面に見えている列だけ（見えていない列は SR4 で日付ごとに比べる）。
         cells = """() => [...document.querySelectorAll('.strip-col')].filter((c) => { const r = c.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth; })
           .flatMap((c) => [...c.querySelectorAll('.cell-value')].map((e) => e.textContent.trim())).join('|')"""
+        # 帯の列を日付ごとに（見えていない列も。値のあるものだけ）。SR4 で、開き直したあとと比べる。
+        by_date = """() => Object.fromEntries([...document.querySelectorAll('.side-target .strip .strip-col')].map((c) => {
+            const r = c.getBoundingClientRect();
+            return [c.querySelector('.cell-date')?.innerText.split('\\n')[0].trim(), { seen: r.right > 0 && r.left < innerWidth, v: [...c.querySelectorAll('.cell-value')].map((e) => e.textContent.trim()).join('|') }];
+          }).filter(([d, x]) => d && x.v.replace(/[|—\\s]/g, '') !== ''))"""
         before = pg.evaluate(dump)
         shown = pg.evaluate(cells)
+        cols0 = pg.evaluate(by_date)
         n = json.loads(before)
         FAIL.add("/api/")
         try:
             reload()
             again = pg.evaluate(cells)
+            cols1 = pg.evaluate(by_date)
+            # 帯の端（いちばん前の日）までスクロールしても、値は変わらない（電波の無いときのスクロール）。
+            pg.evaluate("() => { const s = document.querySelector('.side-target .strip'); s.scrollTo({ left: 0, behavior: 'instant' }); }")
+            calm()
+            cols2 = pg.evaluate(by_date)
             after = pg.evaluate(dump)
         finally:
             FAIL.discard("/api/")
+        lost = sorted(d for d in cols0 if cols1.get(d, {}).get("v") != cols0[d]["v"])
+        moved = sorted(d for d in cols0 if d in cols2 and cols2[d]["v"] != cols0[d]["v"])
+        # スクロールで帯が前の日へ広がり、開き直す前には無かった列が出る。取得はすべて失敗させているので、値は保存から読んだもの
+        # （開き直したときに、帯の範囲より広く保存から読んでいる。スクロールの途中で読むのではない。手元で保存を消して確かめた）。
+        stored = {f"{int(r['date'][5:7])}/{int(r['date'][8:10])}" for r in n["days"] if r.get("row")}
+        grown = sorted(d for d in cols2 if d not in cols0)
+        check("SR4 取得できないまま開き直しても、帯の列は見えていない列まで保存から読んで同じ値", len(cols0) >= 14 and not lost, (len(cols0), lost[:6]))
+        check("SR5 取得できないまま帯の端までスクロールしても、新しく出た列は保存の値で出る（前からの列の値は変わらない）", len(grown) >= 1 and set(grown) <= stored and not moved,
+              (grown[:6], sorted(set(grown) - stored)[:6], moved[:6]))
         check("SR1 保存の中身がある（本物の IndexedDB。日・時間の記録）", len(n["days"]) > 0 and len(n["hours"]) > 0, f"日 {len(n['days'])}・時間 {len(n['hours'])}")
         diff = [(i, x, y) for i, (x, y) in enumerate(zip(shown.split("|"), again.split("|"))) if x != y]
         check("SR2 取得できないまま開き直しても、画面の日の値は保存から読んで同じ", shown != "" and again == shown, (len(shown.split("|")), len(again.split("|")), diff[:8]))
