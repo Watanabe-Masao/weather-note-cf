@@ -946,6 +946,22 @@ with sync_playwright() as p:
         # Waits for the strip to come back (a slow runner glides longer than a fixed 500 ms).
         settle(lambda: txt(".side .date-button") == before)
         check("H3 今日へ戻る", txt(".side .date-button") == before, txt(".side .date-button"))
+        # 12/4：短く押す1日送りはボタンの標準の押下（click）。Enter・Space でも、ちょうど1日（前は pointerup だけで、キーでは動かず、
+        # WebKit のタッチで短く押しても動かないことがあった）。長押しは週送りで、離したあとの click で1日足さない。
+        back = pg.locator(".side .arrow").nth(0)
+        fwd = pg.locator(".side .arrow").nth(1)
+        d0 = txt(".side .date-button")
+        for key in ("Enter", " "):
+            back.focus(); pg.keyboard.press(key); calm()
+            d1 = txt(".side .date-button")
+            fwd.click(); calm()
+            check(f"H4 {'Enter' if key == 'Enter' else 'Space'} で ◀ がちょうど1日前へ", d1 != d0 and txt(".side .date-button") == d0, (d0, d1, txt(".side .date-button")))
+        bb = back.bounding_box()
+        pg.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2); pg.mouse.down(); pg.wait_for_timeout(700); pg.mouse.up(); calm()
+        held = txt(".side .date-button")
+        for _ in range(7):
+            fwd.click(); calm()
+        check("H5 長押しは1週前へ（離したときに1日を足さない）", held != d0 and txt(".side .date-button") == d0, (d0, held, txt(".side .date-button")))
     step("H", h)
 
     # G2. a tap that lowers the sheet must not also tap the page behind (iOS sends the click afterwards)
