@@ -7,7 +7,7 @@
 //  - 答え合わせ：対象日が2日以上前になった件に、気象庁の過去の気象データ（日の表）の最高・最低・降水量を付ける。
 // 決まり：予報どうしは混ぜない（材料は気象庁の予報だけ）。答え合わせは気象庁の観測。今は高知だけ。
 
-import { addDays } from "../../shared/dates";
+import { addDays, isDay } from "../../shared/dates";
 import { type HistoryEntry, type HistoryIssue, HISTORY_PLACES } from "../../shared/forecastHistory";
 import {
   bigMiss,
@@ -287,7 +287,6 @@ export async function forecastTypesSummary(db: Db): Promise<ForecastTypesRespons
 
 /** 照らし合わせで一度に見る対象日の数（14 日まで）。 */
 export const CASE_DAYS_MAX = 14;
-const isDay = (d: string | null): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
 
 /**
  * 事例の照らし合わせ（#494、12/9 の判断用、管理者だけ。読むだけ）：対象日 from〜to（14 日まで）の 1〜7 日前ごとに、

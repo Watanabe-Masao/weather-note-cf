@@ -3,7 +3,7 @@
 // 決まり：**文は送らない。** 送るのは、気づきの候補を作る材料になった数字だけ（日付・実績か予報か・最高・最低・雨・日照・風）。
 // Worker は形と範囲を確かめ（外れたら断る）、shared/insights の同じコードでルールの文を作り直してから AI に渡す。
 // 第三者が AI を好きな文で動かす道を作らない。台風の文（自由な文）は送れないので、台風の日は言い回しを頼まない。
-import { addDays } from "../dates";
+import { addDays, isDay } from "../dates";
 import type { WeatherRow } from "../types";
 import type { DayInput, PairInput, Sky } from "./types";
 
@@ -60,7 +60,6 @@ const FIELDS = {
 } as const;
 type Field = keyof typeof FIELDS;
 const NAMES = Object.keys(FIELDS) as Field[];
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SKIES: Sky[] = ["sun", "cloud", "rain", null];
 const ROLES = ["今日", "明日", "昨日", "対象日"] as const;
 const WEEK = "日月火水木金土";
@@ -70,7 +69,6 @@ const bad = (what: string): never => {
   throw new WireError(what);
 };
 
-const isDay = (d: unknown): d is string => typeof d === "string" && DAY.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
 
 /** 端末：表の行から、送る数字だけを取り出す（小数1桁に丸める：表と同じ桁、鍵がぶれない）。 */
 export function toWireDay(row: WeatherRow | null): WireDay | null {
