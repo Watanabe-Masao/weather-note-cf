@@ -1452,6 +1452,7 @@ with sync_playwright() as p:
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         pg.locator(".side-target .date-button").first.click(); calm()
         one_hint = txt(".cal-hint")
+        check("I2a 1日：［決定］は出さない（押す必要が無い）", pg.locator(".calendar-foot").count() == 0)
         pg.locator(".cal-day:not(:disabled)").nth(3).click(); calm()
         check("I2 1日：1回のタップで決まって閉じる（ヒントも1回で移ると言う）", pg.locator(".msheet").count() == 0 and "今日" not in txt(".side-target .date-button") and "もう一度" not in one_hint, (txt(".side-target .date-button"), one_hint))
         pg.click(".today-chip") if pg.locator(".today-chip").count() else None; calm()
