@@ -54,6 +54,19 @@ describe("日の日射量：実績の日は観測だけで", () => {
     expect(dailyRadiation(actualDay, hours, null, "47893")).toBeNull();
   });
 
+  it("24 行あっても 24 時刻がそろわなければ出さない：重複・別の日の行（12/4 12:21 監査 A1）", () => {
+    // 3 時の行を 12 時の重複に置き換える（23 時刻）。前は 8.00 を返した。
+    expect(dailyRadiation(actualDay, day((n) => (n === 3 ? jmaHour(12) : jmaHour(n))), null, "47893")).toBeNull();
+    expect(dailyRadiation(actualDay, day((n) => (n === 3 ? jmaHour(3, { date: "2026-11-09" }) : jmaHour(n))), null, "47893")).toBeNull();
+  });
+
+  it("資料不足（]）の時間があれば出さない。準正常（)）は数える（DS-10：資料不足は統計に入れない）", () => {
+    const ins = day((n) => (n === 12 ? jmaHour(n, { raw: { radiation: "0.6]" }, quality: { radiation: "insufficient" }, radiation: 0.6 }) : jmaHour(n)));
+    expect(dailyRadiation(actualDay, ins, null, "47893")).toBeNull();
+    const part = day((n) => (n === 12 ? jmaHour(n, { raw: { radiation: "1.0)" }, quality: { radiation: "partial" } }) : jmaHour(n)));
+    expect(dailyRadiation(actualDay, part, null, "47893")).toBe(7);
+  });
+
   it("24 時間そろわなければ出さない", () => {
     expect(dailyRadiation(actualDay, day((n) => jmaHour(n)).slice(0, 23))).toBeNull();
   });
