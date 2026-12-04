@@ -88,3 +88,53 @@ describe("複数のタブ（段階4 工程3）", () => {
     expect(a.getHours(ST, H).rows[0]?.temp).toBe(30);
   });
 });
+
+// S4-T2（消去と取得の競合）：タブA で「保存データを消去」したとき、タブB の取得が飛んでいた。B の答えがあとから届いても、
+// 消す前の（B の記憶にある）値を保存に戻さない。消去は「取り直す」ためなので、保存に書くのは取り直した値だけ。
+describe("消去と取得（段階4 工程3）", () => {
+  it("S4-T2 別のタブで消去したあとに届いた答えが、消す前の値を保存に戻さない", async () => {
+    const D = "2025-06-15"; // 確定の月
+    const DK = `${ST}/${D}`;
+    const monthApi = (max: number, gate?: Promise<void>) => {
+      const a = fakeApi();
+      const base = a.fetchJson;
+      a.fetchJson = (async (path: string) => {
+        const r = await base<{ rows?: WeatherRow[] }>(path);
+        if (path.startsWith("/api/daily") && r.rows) {
+          if (gate) await gate;
+          return { ...r, rows: r.rows.map((x) => (x.date === D ? { ...x, max, raw: { ...x.raw, max: String(max) } } : x)) };
+        }
+        return r;
+      }) as typeof a.fetchJson;
+      return a;
+    };
+    const seeded = await openStorage();
+    const old = { ...dailyRow(D, TODAY), max: 10, raw: { ...dailyRow(D, TODAY).raw, max: "10" } };
+    await seeded.putDays([{ key: DK, station: ST, date: D, row: old, kind: "fixed", source: "jma", savedAt: NOW - 10_000, fetchedAt: NOW - 10_000, fetchedAtByOrigin: { "jma-fixed": NOW - 10_000 } }]);
+    // タブB：消す前の確定の記録（10）を読んでいて、同じ月の別の日を頼む。答えは待たされる。
+    let release!: () => void;
+    const gate = new Promise<void>((ok) => (release = ok));
+    const b = new WeatherStore({ storage: await openStorage(), fetchJson: monthApi(20, gate).fetchJson, now: () => NOW });
+    b.setView(ST, [D]);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(b.getDay(ST, D).row?.max).toBe(10);
+    b.setView(ST, [D, "2025-06-16"]);
+    await new Promise((r) => setTimeout(r, 50));
+    // タブA：保存データを消去する
+    const a = new WeatherStore({ storage: await openStorage(), fetchJson: monthApi(20).fetchJson, now: () => NOW + 60_000 });
+    await a.clear();
+    await a.idle();
+    expect(await seeded.getDays([DK])).toEqual([]);
+    // B の答え（取り直した値は 20）があとから届く
+    release();
+    await b.idle();
+    // B は、消す前の記憶（10）ではなく、取り直した値（20）を保存する。B の依頼は記憶の記録より新しい、行のそろった確定の写しなので、
+    // 確定の決まり（新しい確定の写しで置き換わる）で 20 になる。
+    expect((await seeded.getDays([DK]))[0]?.row?.max).toBe(20);
+    expect(b.getDay(ST, D).row?.max).toBe(20);
+    // A がこの日を開くと、取り直した値が出る
+    a.setView(ST, [D]);
+    await a.idle();
+    expect(a.getDay(ST, D).row?.max).toBe(20);
+  });
+});
