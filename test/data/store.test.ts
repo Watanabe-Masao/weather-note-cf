@@ -808,7 +808,8 @@ describe("予報の出典：予報の日に気象庁の値を重ねる", () => {
     empty.fetchJson = (async (path: string) => {
       const r = await fetchJson<{ days?: { date: string }[] }>(path);
       if (!path.startsWith("/api/forecast-official")) return r;
-      return { ...r, days: (r.days ?? []).map((d) => ({ date: d.date, weather: null, max: null, min: null, popDay: null, pop6: [null, null, null, null], reliability: null })) };
+      // 一時的に取れない（使える発表が無い）：available: false。
+      return { ...r, available: false, days: (r.days ?? []).map((d) => ({ date: d.date, weather: null, max: null, min: null, popDay: null, pop6: [null, null, null, null], reliability: null })) };
     }) as typeof empty.fetchJson;
     const second = makeStore(storage, empty, () => now);
     second.store.setView(KOCHI, [TODAY]);
@@ -824,6 +825,48 @@ describe("予報の出典：予報の日に気象庁の値を重ねる", () => {
     await third.store.idle();
     expect([third.store.getDay(KOCHI, addDays(TODAY, 1)).row!.max, third.store.officialFetchedAt(KOCHI)]).toEqual([21, NOW]);
     now = NOW;
+  });
+
+  it("取り消しなどで有効な予報が無くなった（使える発表はあるが値が無い）ときは、保存した予報を使わない（12/4 17:01 のレビュー）", async () => {
+    const storage = await openStorage();
+    const first = makeStore(storage);
+    first.store.setView(KOCHI, [TODAY]);
+    await first.store.idle();
+    const gone = fakeApi();
+    const fetchJson = gone.fetchJson;
+    gone.fetchJson = (async (path: string) => {
+      const r = await fetchJson<{ days?: { date: string }[] }>(path);
+      if (!path.startsWith("/api/forecast-official")) return r;
+      return { ...r, available: true, days: (r.days ?? []).map((d) => ({ date: d.date, weather: null, max: null, min: null, popDay: null, pop6: [null, null, null, null], reliability: null })) };
+    }) as typeof gone.fetchJson;
+    const second = makeStore(storage, gone);
+    second.store.setView(KOCHI, [TODAY]);
+    await second.store.idle();
+    expect(second.store.getDay(KOCHI, addDays(TODAY, 1)).row!.max).toBe(20); // Open-Meteo の値
+    expect(second.store.officialFetchedAt(KOCHI)).toBeNull();
+    // そのあとオフラインで開き直しても、取り消された予報は戻らない。
+    const off = fakeApi();
+    off.failing.add("/api/forecast-official");
+    off.failing.add("/api/forecast?");
+    const third = makeStore(storage, off);
+    third.store.setView(KOCHI, [TODAY]);
+    await third.store.idle();
+    expect(third.store.officialFetchedAt(KOCHI)).toBeNull();
+    expect((third.store.getDay(KOCHI, addDays(TODAY, 1)).row?.origin as Record<string, string> | undefined)?.max).not.toBe("jma-forecast");
+  });
+
+  it("日付が進んで保存分がすべて期限切れなら、オフラインでも使わず、取得時刻も出さない", async () => {
+    const storage = await openStorage();
+    const first = makeStore(storage);
+    first.store.setView(KOCHI, [TODAY]);
+    await first.store.idle();
+    const off = fakeApi();
+    off.failing.add("/api/forecast-official");
+    off.failing.add("/api/forecast?");
+    const later = makeStore(storage, off, () => NOW + 10 * 86_400_000);
+    later.store.setView(KOCHI, [addDays(TODAY, 10)]);
+    await later.store.idle();
+    expect(later.store.officialFetchedAt(KOCHI)).toBeNull();
   });
 });
 

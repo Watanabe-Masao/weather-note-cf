@@ -80,3 +80,19 @@ describe("予報の出典：気象庁の日ごとの値", () => {
     expect(usableIssues(list.filter((i) => i.issue_id !== "e"), "2026-11-17T12:00:00+09:00").map((i) => i.issue_id)).toEqual(["d", "c", "a"]);
   });
 });
+
+describe("予報の出典：一時的に取れないのか、有効な予報が無いのか（12/4 17:01 のレビュー）", () => {
+  it("使える発表があれば available: true（値が全部空でも：取り消しなどで有効な予報が無い）", async () => {
+    const r = await forecastOfficial(await kept(), "47893", "2026-11-17", "2026-11-17T12:00:00+09:00");
+    expect(r.supported && r.available).toBe(true);
+  });
+
+  it("使える発表が1つも無い（取り込みが止まっている・表が無い）ときは available: false（一時的に取れない）", async () => {
+    const empty = d1();
+    await ensureForecastSchema(empty);
+    const r = await forecastOfficial(empty, "47893", "2026-11-17", "2026-11-17T12:00:00+09:00");
+    expect(r.supported && r.available).toBe(false);
+    const noTable = await forecastOfficial(d1(), "47893", "2026-11-17", "2026-11-17T12:00:00+09:00");
+    expect(noTable.supported && noTable.available).toBe(false);
+  });
+});
