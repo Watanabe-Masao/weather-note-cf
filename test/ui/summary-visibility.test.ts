@@ -2,7 +2,7 @@
 // （外部レビュー第8回 R8-04）。判定は日のグラフの表と同じ tableCells（src/ui/chartDiff.ts、#758）で、上限は atLeastCapOf から。
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { atLeastCapOf, summaryCells } from "../../src/ui/chartDiff";
+import { atLeastCapOf, summaryCells, tableCells } from "../../src/ui/chartDiff";
 
 describe("比較のまとめの視程最小の行（上限を保つ）", () => {
   const cap = atLeastCapOf("visibility");
@@ -24,9 +24,16 @@ describe("比較のまとめの視程最小の行（上限を保つ）", () => {
     expect(summaryCells("visibilityMin", 20, 12.04, 1)).toEqual({ a: "20以上", b: "12.0", diff: "+7.9以上" });
   });
 
-  it("20以上／19.97：丸める前の値で上限かを見る（前は 20.0／20.0、±0）", () => {
-    expect(summaryCells("visibilityMin", 20, 19.97, 1)).toEqual({ a: "20以上", b: "20.0", diff: "±0以上" });
-    expect(summaryCells("visibilityMin", 19.97, 20, 1)).toEqual({ a: "20.0", b: "20以上", diff: "±0以下" });
+  // 差の下限が 0 になる境界は「0.0以上／0.0以下」（12/4 19:46 渡辺さん）。分かるのは「差 ≥ 0.03 km」で、小数1桁の安全な下限は 0.0。
+  // 0.1以上にすると本当の差が 0.03 の場合を除くので切り上げない。「±0」は確定した差の書き方と紛れるので使わない。桁は digits に合わせる。
+  it("20以上／19.97：丸める前の値で上限かを見る。差の下限は 0.0以上（前は 20.0／20.0、±0）", () => {
+    expect(summaryCells("visibilityMin", 20, 19.97, 1)).toEqual({ a: "20以上", b: "20.0", diff: "0.0以上" });
+    expect(summaryCells("visibilityMin", 19.97, 20, 1)).toEqual({ a: "20.0", b: "20以上", diff: "0.0以下" });
+  });
+
+  it("下限が 0 の差の桁は digits に合わせる（直書きしない）", () => {
+    expect(tableCells(20, 19.97, 0, () => "", 20).diff).toBe("0以上");
+    expect(tableCells(19.97, 20, 2, () => "", 20).diff).toBe("0.00以下");
   });
 
   it("どちらも上限より下・片方が無いときは、これまでどおり", () => {
