@@ -51,6 +51,19 @@ export function StatusBar({ store, station, days }: { store: WeatherStore | null
   );
 
   function bar() {
+  // 新しい版（12/4 ②・S4-V1）：開き直すまで、この画面は保存に書かない（古い版のタブが開いていて保存を使えないときも）。
+  // 文言は「新しい版が届きました。開き直すと切り替わります。」（12/4 21:48 渡辺さん：保存を休むことは書かない）。
+  const halted = store?.writesStopped ?? (store?.storageMode === "blocked" ? "ほかの画面で古い版のアプリが開いています" : null);
+  if (halted)
+    return (
+      <div className="status-bar version" role="status">
+        <i aria-hidden />
+        <span>{halted}。開き直すと切り替わります。</span>
+        <Button size="sm" onClick={() => location.reload()}>
+          開き直す
+        </Button>
+      </div>
+    );
   if (!online)
     return (
       <div className="status-bar offline" role="status">

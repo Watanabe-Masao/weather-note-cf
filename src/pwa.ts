@@ -10,6 +10,13 @@
 
 import { pwaState } from "./appVersion";
 
+/** 新しい版が受け持ったときに呼ぶもの（store が保存に書くのを止める、12/4 ②）。 */
+const newVersionListeners = new Set<() => void>();
+export function onNewVersion(fn: () => void): () => void {
+  newVersionListeners.add(fn);
+  return () => newVersionListeners.delete(fn);
+}
+
 const CHECK_GAP = 5 * 60_000;
 const CHECK_EVERY = 30 * 60_000;
 
@@ -58,6 +65,8 @@ export function startPwa(): void {
     }
     pending = true;
     pwaState.pending = true;
+
+    for (const fn of newVersionListeners) fn();
     reloadIfQuiet();
   });
   document.addEventListener("visibilitychange", reloadIfQuiet);

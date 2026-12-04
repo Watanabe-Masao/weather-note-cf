@@ -24,7 +24,7 @@ import type { ForecastOfficialResponse } from "../../shared/forecastHistory";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import { overlayObserved } from "./observed";
 import { hasOfficial, overlayOfficial } from "./official";
-import { DATA_VERSION, type DayRecord, type HourRecord, type Kind, type Storage } from "./db";
+import { DATA_VERSION, type DayRecord, type HourRecord, type Kind, type Storage, type StorageMode } from "./db";
 import { type Direction, isRecent, lastDay, Priority, sourceFor, viewPlan } from "./plan";
 import { RequestQueue } from "./queue";
 
@@ -729,6 +729,28 @@ export class WeatherStore {
   private seeRecord(r: { fetchedAt?: number; fetchedAtByOrigin?: Partial<Record<string, number>> }): void {
     if (!r.fetchedAtByOrigin) return this.seeAt(r.fetchedAt);
     for (const t of Object.values(r.fetchedAtByOrigin)) this.seeAt(t);
+  }
+
+  /**
+   * 新しい版が入った（Service Worker が受け持った、または新しい版が DB を開いた）ので、開き直すまで保存に書かない
+   * （12/4 ②・S4-V1）。古いコードの決まりで書いた値が、新しい版の保存に混ざらないため。取得した値は画面には出す（メモリーだけ）。
+   * 理由は画面の知らせに使う。
+   */
+  stopWriting(reason: string): void {
+    if (this.writesStopped) return;
+    this.writesStopped = reason;
+    const s = this.storage;
+    const no = async () => undefined;
+    this.storage = { ...s, putDays: no, putHours: no, setMeta: no, deleteDays: no, deleteHours: no, deleteDaysIf: async () => 0, deleteHoursIf: async () => 0, clear: no, mode: s.mode };
+    this.emit();
+  }
+
+  /** 保存に書くのを止めた理由（止めていなければ null）。 */
+  writesStopped: string | null = null;
+
+  /** 保存の場所（db.ts の StorageMode）。blocked：古いタブに待たされて、メモリーで続けている。 */
+  get storageMode(): StorageMode | undefined {
+    return this.storage.mode;
   }
 
   private async execute(task: Task): Promise<void> {
