@@ -14,8 +14,9 @@ const MEASURED = 1.8 * (1e6 / 3600); // 500 W/m²
 
 describe("測った日射（radiation）がある時間に、予報の日射（solar）を貸さない", () => {
   it("気象庁の行に測った日射があれば、予報の日射を貸さない", () => {
-    const out = fillFrom(jma(), "jma", fc(), "forecast");
-    expect(out.solar).toBeUndefined();
+    const base = jma();
+    const out = fillFrom(base, "jma", fc(), "forecast");
+    expect(out).toBe(base); // 採る欄が無い：持っている行そのもの（貸してから外すのではない）
     expect(radiationOf(out)).toBeCloseTo(MEASURED);
   });
 
@@ -55,5 +56,46 @@ describe("測った日射（radiation）がある時間に、予報の日射（s
       expect(r.solar).toBeUndefined();
       expect(radiationOf(r)).toBeCloseTo(MEASURED);
     }
+  });
+});
+
+describe("外部レビュー（12/4 11:43）の反例：#752 の残り", () => {
+  const rec = (rows: WeatherRow[], t: number, source: HourRecord["source"], over: Partial<HourRecord> = {}): HourRecord => ({ key: "47893/2026-11-10", station: "47893", date: "2026-11-10", rows, kind: "variable", source, savedAt: t, fetchedAt: t, ...over });
+  const missing = (mark: string) => jma({ radiation: null, raw: { radiation: mark }, quality: { radiation: "missing" }, unpublished: [] });
+
+  for (const mark of ["×", "///"]) {
+    it(`日射が「${mark}」（取得元の欠測）の時間に、予報の日射を貸さない`, () => {
+      const base = missing(mark);
+      const out = fillFrom(base, "jma", fc(), "forecast");
+      expect(out).toBe(base); // 採る欄が無い：持っている行そのもの
+      expect(out.solar).toBeUndefined();
+      const h = decideHours(decideHours(undefined, rec([missing(mark)], 100, "jma")), rec([fc()], 200, "forecast"));
+      expect(h.rows.find((x) => x.n === 12)!.solar).toBeUndefined();
+    });
+
+    it(`日射が「${mark}」の行に、前に借りた日射があれば外す`, () => {
+      const saved = jma({ radiation: null, raw: { radiation: mark }, quality: { radiation: "missing" }, solar: 200, origin: { solar: "forecast" } });
+      const out = fillFrom(saved, "jma", fc({ solar: 300 }), "forecast", new Set<Origin>(["forecast"]));
+      expect(out.solar).toBeUndefined();
+      expect(radiationOf(out)).toBeNull();
+    });
+  }
+
+  it("測った日射と借りた日射を両方持つ保存行に、日射が空欄の新しい気象庁の行が来ても、借りた日射は戻らない（fillFrom）", () => {
+    const saved = jma({ solar: 200, origin: { solar: "forecast" } });
+    const next = jma({ radiation: null });
+    const out = fillFrom(next, "jma", saved, "jma", new Set<Origin>(["jma"]));
+    expect(out.radiation).toBe(1.8);
+    expect(out.solar).toBeUndefined();
+    expect(radiationOf(out)).toBeCloseTo(MEASURED);
+  });
+
+  it("同じ反例を、保存行 → 新しい気象庁の行の時間の記録の道で（次に合わせるときに直る）", () => {
+    const saved = rec([jma({ solar: 200, origin: { solar: "forecast" }, from: "jma" })], 100, "jma", { fetchedAtByOrigin: { jma: 100, forecast: 90 } });
+    const h = decideHours(saved, rec([jma({ radiation: null })], 200, "jma"));
+    const r = h.rows.find((x) => x.n === 12)!;
+    expect(r.radiation).toBe(1.8);
+    expect(r.solar).toBeUndefined();
+    expect(radiationOf(r)).toBeCloseTo(MEASURED);
   });
 });
