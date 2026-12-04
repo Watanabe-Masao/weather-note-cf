@@ -6,7 +6,9 @@
 import { isFixedDay, isFixedHourlyDay } from "../../shared/fixed";
 import type { WeatherRow } from "../../shared/types";
 import { consistentSky } from "../../shared/wmoWeather";
+import type { OfficialDay } from "../../shared/jmaOfficial";
 import type { DayRecord, HourRecord, Storage } from "./db";
+import { hasOfficial } from "./official";
 
 export interface StorageAudit {
   /** 数えた記録の数。 */
@@ -25,7 +27,11 @@ export interface StorageAudit {
    * 時間の**候補**）。本当に空欄だった時間（借りてよい）と見分けられないので、候補の数だけ。確定とそれ以外に分ける。
    */
   lentSkyCandidates: { fixed: number; variable: number };
-  /** L6：最後に取った気象庁の予報（meta の official:<地点>）で、今日から先の日が1つも無いもの（期限切れ）。地点の数。 */
+  /**
+   * L6：最後に取った気象庁の予報（meta の official:<地点>）で、今日から先に気象庁の値のある日が1つも無いもの（期限切れ）。地点の数。
+   * 本体（store の officialTask）が使うかどうかと同じ判定（`hasOfficial`）。日付だけの空欄の日は数えない（12/5 渡辺さん：日付だけ
+   * 見ると、将来の日付が空欄だけの保存を「まだ使える」と数えていた）。取り消し（空の配列を保存）は期限切れと別なので数えない（#768）。
+   */
   expiredOfficial: number;
 }
 
@@ -98,8 +104,8 @@ export async function auditStorage(storage: Storage, stations: string[], today: 
     }
   }
   for (const s of stations) {
-    const kept = await storage.getMeta<{ at: number; days: { date: string }[] }>(`official:${s}`);
-    if (kept && kept.days.length > 0 && kept.days.every((d) => d.date < today)) out.expiredOfficial++;
+    const kept = await storage.getMeta<{ at: number; days: OfficialDay[] }>(`official:${s}`);
+    if (kept && kept.days.length > 0 && !kept.days.some((d) => d.date >= today && hasOfficial(d))) out.expiredOfficial++;
   }
   return out;
 }
