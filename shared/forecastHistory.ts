@@ -100,5 +100,18 @@ export type ForecastIssueResponse =
 
 /** 今日から先の日ごとの、気象庁のいちばん新しい値と出どころ（/api/forecast-official、shared/jmaOfficial.ts）。 */
 export type ForecastOfficialResponse =
-  | { v: 1; station: string; today: string; supported: true; places: { office: string; area: string; point: string }; days: OfficialDay[] }
+  | {
+      v: 1;
+      station: string;
+      today: string;
+      supported: true;
+      places: { office: string; area: string; point: string };
+      days: OfficialDay[];
+      /**
+       * 対象の期間に発表（取り消しを含む）が1つでもあったか。false は「一時的に取れない」（取り込みが止まっている・表が無い）で、
+       * 端末は最後に取れた有効な予報を使ってよい。true で値が無いのは「取り消しなどで有効な予報が無い」で、使わない（12/4 レビュー）。
+       * 古い応答には無い（無いときは true と同じ扱い）。
+       */
+      available?: boolean;
+    }
   | { v: 1; station: string; today: string; supported: false };

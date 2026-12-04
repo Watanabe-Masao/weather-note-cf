@@ -163,9 +163,10 @@ export async function forecastOfficial(db: Db, station: string, today: string, n
         .bind(places.office, kinds, from, now, JSON.stringify([places.office, places.area, places.point]), JSON.stringify(OFFICIAL_ELEMENTS), jst(today), until)
         .all<HistoryEntry>()
     ).results;
-    return { v: 1, station, today, supported: true, places, days: officialDays({ issues, entries }, today, now) };
+    // 発表（取り消しを含む）が1つでもあれば、値が無いのは「有効な予報が無い」。1つも無ければ「一時的に取れない」（12/4 レビュー）。
+    return { v: 1, station, today, supported: true, places, days: officialDays({ issues, entries }, today, now), available: issues.length > 0 };
   } catch (e) {
-    if (/no such table/i.test(String(e))) return { v: 1, station, today, supported: true, places, days: officialDays({ issues: [], entries: [] }, today, now) };
+    if (/no such table/i.test(String(e))) return { v: 1, station, today, supported: true, places, days: officialDays({ issues: [], entries: [] }, today, now), available: false };
     throw e;
   }
 }

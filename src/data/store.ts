@@ -824,26 +824,31 @@ export class WeatherStore {
         if (!this.official.has(station)) {
           const kept = await this.storage.getMeta<{ at: number; days: OfficialDay[] }>(`official:${station}`).catch(() => undefined);
           if (ctx.gen !== this.gen || ctx.session !== this.session) return;
-          if (kept?.days?.length && !this.official.has(station)) {
-            this.official.set(station, new Map(kept.days.filter((d) => d.date >= this.today).map((d) => [d.date, d])));
-            this.officialAt.set(station, kept.at);
+          // 今日から先の、値のある日だけ。日付が進んで全部が期限切れなら使わず、取得時刻も出さない（12/4 レビュー）。
+          const live = (kept?.days ?? []).filter((d) => d.date >= this.today && hasOfficial(d));
+          if (live.length && !this.official.has(station)) {
+            this.official.set(station, new Map(live.map((d) => [d.date, d])));
+            this.officialAt.set(station, kept!.at);
             this.emit();
           }
         }
         const data = await this.fetchJson<ForecastOfficialResponse>(`/api/forecast-official?station=${station}`);
         if (ctx.gen !== this.gen || ctx.session !== this.session) return;
         const days = data?.supported ? data.days : [];
-        // 正常な応答でも、日付だけで値が1つも無いときは、一時的に取れなかったものとして、最後に取れた有効な予報と元の取得時刻を残す
-        // （12/4 16:30 のレビュー：前はその応答で上書きし、次のオフラインの起動で補完の値に戻っていた）。値のある応答で無くなった日は、
-        // 期限切れか取り消しなので戻さない（新しい応答をそのまま使う）。
+        // 一時的に取れない（API が available: false：使える発表が1つも無い）ときは、最後に取れた有効な予報と元の取得時刻を残す
+        // （12/4 16:30 のレビュー）。発表はあるのに値が無いのは、取り消しなどで有効な予報が無いので、残さない・保存からも消す
+        // （12/4 17:01 のレビュー：前は両方を同じに扱い、取り消された予報を残していた）。値のある応答で無くなった日も戻さない。
         const valid = days.some((d) => hasOfficial(d));
-        if (data?.supported && !valid && this.official.get(station)?.size) return;
+        if (data?.supported && data.available === false && this.official.get(station)?.size) return;
         const at = this.now();
         // 取得時刻は、重ねる値があるときだけ（無いのに「◯時に取得」と知らせない）。
         if (valid) {
           this.officialAt.set(station, at);
           void this.storage.setMeta(`official:${station}`, { at, days }).catch(() => undefined);
-        } else this.officialAt.delete(station);
+        } else {
+          this.officialAt.delete(station);
+          if (data?.supported && data.available !== false) void this.storage.setMeta(`official:${station}`, { at, days: [] }).catch(() => undefined);
+        }
         const old = this.official.get(station);
         const next = new Map(days.map((d) => [d.date, old?.get(d.date) && JSON.stringify(old.get(d.date)) === JSON.stringify(d) ? old.get(d.date)! : d]));
         const same = old && old.size === next.size && [...next].every(([d, v]) => old.get(d) === v);
