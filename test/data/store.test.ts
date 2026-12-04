@@ -776,6 +776,25 @@ describe("予報の出典：予報の日に気象庁の値を重ねる", () => {
     expect(later.jmaSources).toBeUndefined();
     expect(store.getDay(KOCHI, addDays(TODAY, 1)).row).toBe(tomorrow);
   });
+
+  it("オフラインで開き直しても、最後に取った気象庁の予報を取得時刻つきで使う（補完の値に切り替わらない。12/4 渡辺さん）", async () => {
+    const storage = await openStorage();
+    const first = makeStore(storage);
+    first.store.setView(KOCHI, [TODAY]);
+    await first.store.idle();
+    const at = first.store.officialFetchedAt(KOCHI);
+    expect(at).toBe(NOW);
+    // 開き直し：気象庁の予報も Open-Meteo の予報も取れない（オフライン）。
+    const api = fakeApi();
+    api.failing.add("/api/forecast-official");
+    api.failing.add("/api/forecast?");
+    const next = makeStore(storage, api);
+    next.store.setView(KOCHI, [TODAY]);
+    await next.store.idle();
+    const tomorrow = next.store.getDay(KOCHI, addDays(TODAY, 1)).row!;
+    expect([tomorrow.max, tomorrow.min, (tomorrow.origin as Record<string, string>).max]).toEqual([21, 12, "jma-forecast"]);
+    expect(next.store.officialFetchedAt(KOCHI)).toBe(NOW);
+  });
 });
 
 describe("start when the device's small storage fails (11/29 review)", () => {
