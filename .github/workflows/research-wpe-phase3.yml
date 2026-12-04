@@ -1,0 +1,101 @@
+name: research-wpe-phase3
+
+# wpe-29 WPE Phase 3：高知（47893）の時別の表を元の文字のまま年ごとに取り（research/wpe-phase3/fetch.ts）、気温と風の型の候補を
+# 調整の期間で数える（analyze.ts）。research/wpe-phase3-tuning ブランチへの push だけで動く（定期実行なし）。秘密の鍵は使わない。
+# 取る年はコミットのメッセージで選ぶ：[y2016] や [y2016-2022]。[analyze] で数える。[data=<run id>] で前の実行の成果物を使う。
+# 評価の期間（気温 2023〜、風 2021〜）は、承認の印 research/wpe-phase3/approved-eval.txt が無い限り取らない（評価の決まり 6-3。
+# 計画の段で年を落とし、fetch.ts でも断る）。何も commit しない。調べ終わったら、このファイルを消す。出典：気象庁。
+on:
+  push:
+    branches: [research/wpe-phase3-tuning]
+    paths:
+      - research/wpe-phase3/**
+      - .github/workflows/research-wpe-phase3.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      years: ${{ steps.p.outputs.years }}
+      analyze: ${{ steps.p.outputs.analyze }}
+      data: ${{ steps.p.outputs.data }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, re, json
+          m = os.environ["MSG"]
+          ys = []
+          for a, b in re.findall(r"\[y(\d{4})(?:-(\d{4}))?\]", m):
+              ys += list(range(int(a), int(b or a) + 1))
+          approved = os.path.exists("research/wpe-phase3/approved-eval.txt")
+          ys = [y for y in ys if 2016 <= y <= (2025 if approved else 2022)]
+          print("years=" + json.dumps(ys))
+          print("analyze=" + ("1" if "[analyze]" in m else ""))
+          d = re.search(r"\[data=(\d+)\]", m)
+          print("data=" + (d.group(1) if d else ""))
+          PY
+  fetch:
+    needs: plan
+    if: needs.plan.outputs.years != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        year: ${{ fromJSON(needs.plan.outputs.years) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --yes tsx@4.19.2 research/wpe-phase3/fetch.ts --year ${{ matrix.year }} --out research/wpe-phase3/data
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-data-${{ matrix.year }}
+          path: research/wpe-phase3/data
+  analyze:
+    needs: [plan, fetch]
+    if: always() && needs.plan.outputs.analyze == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: needs.plan.outputs.data != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: phase3-data-*
+          merge-multiple: true
+          path: research/wpe-phase3/data
+          run-id: ${{ needs.plan.outputs.data }}
+          github-token: ${{ github.token }}
+      - if: needs.plan.outputs.years != '[]'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: phase3-data-*
+          merge-multiple: true
+          path: research/wpe-phase3/data
+      - run: ls -la research/wpe-phase3/data
+      - run: npx --yes tsx@4.19.2 research/wpe-phase3/analyze.ts --data research/wpe-phase3/data --out research/wpe-phase3/out
+      - if: always()
+        run: cat research/wpe-phase3/out/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-out-${{ github.run_id }}
+          path: research/wpe-phase3/out
