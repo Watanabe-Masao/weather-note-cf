@@ -135,6 +135,28 @@ export function hourlyExtreme(hours: WeatherRow[] | null, key: string, pick: "ma
   return Math.round(v * 10) / 10;
 }
 
+/** 添え書きで言う、時間から出す日の最高・最低の名前（12/4 16:30 渡辺さん）。 */
+const EXTREME_NOTE_NAME: Record<string, string> = { pressure: "気圧の最高・最低", visibility: "視程の最小・最大" };
+
+export type ExtremeNote = { kind: "waiting"; text: string } | { kind: "partial"; hours: number; text: "観測できた範囲" } | null;
+
+/**
+ * 時間から出す日の最高・最低（hourlyExtreme）に添える言葉（12/4 16:30 渡辺さん）。
+ * - waiting：今日だけ。観測の時間が足りず値が空のとき、理由を 1 行。過去の欠けた日には出さない。観測の値が 1 時間も無いとき
+ *   （その地点に気圧が無い、日付が変わった直後）も出さない（そろう見込みが言えない）。
+ * - partial：20〜23 時間の観測から出した値（今日も過去の日も）。24 時間そろえば何も付けない。目視の区間（3時間ごと）は付けない。
+ * - すべて予報の時間の日（予報の日）は何も付けない。数え方は hourlyExtreme と同じ（hourValues：予報の時間・借りた値は数えない）。
+ */
+export function extremeNote(hours: WeatherRow[] | null, key: string, date: string, today: string): ExtremeNote {
+  const all = hours ?? [];
+  if (!all.length || all.every((h) => h.type === "forecast")) return null;
+  const n = hourValues(all, key).length;
+  const need = minHoursFor(key, date, EXTREME_MIN_HOURS);
+  if (n < need) return date === today && n > 0 ? { kind: "waiting", text: `${EXTREME_NOTE_NAME[key] ?? "最高・最低"}は、観測が${need}時間分そろってから表示します。` } : null;
+  if (need === EXTREME_MIN_HOURS && n < MIN_HOURS.fullDay) return { kind: "partial", hours: n, text: "観測できた範囲" };
+  return null;
+}
+
 /**
  * The day's median of an hourly value (needs EXTREME_MIN_HOURS hours, like the extremes). For 視程 the
  * median, not the mean (2026-11-22 渡辺さん「平均はあまり意味がない、中央値では」): the values stop at

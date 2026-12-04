@@ -8,7 +8,7 @@ import { usualLightOf } from "../light";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { addDays, jstToday } from "../../shared/dates";
 import { dayTone } from "../../shared/holidays";
-import { type ChartMetric, graphSeries } from "../chartMetrics";
+import { type ChartMetric, extremeNote, graphSeries } from "../chartMetrics";
 import { barLook, barPath, DATA, lineLook, RADIUS, SHAPE } from "../design/tokens";
 import { Button, Chip, ForecastHatch, GraphReadout, GuideLines, BarSample, InfoNote, LineSample, RangeSample, Segmented } from "./kit";
 import type { WeatherStore } from "../data/store";
@@ -334,6 +334,23 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
   const shownIndex = scrub ?? BUFFER + 3;
   const shownDay = days[shownIndex];
   const shownPartner = partner(shownDay);
+  // 時間から出す日の最高・最低（気圧・視程）の添え書き（12/4 16:30 渡辺さん、chartMetrics の extremeNote）：今日は観測が
+  // そろうまで空のまま理由を 1 行、20〜23 時間の観測から出した値には「観測できた範囲」。
+  const obsNotes = (() => {
+    if (metric.id !== "pressure" && metric.id !== "visibility") return [];
+    const today = jstToday();
+    const of = (d: string | null) => (d ? extremeNote(store?.getHours(station, d).rows ?? null, metric.id, d, today) : null);
+    const na = of(shownDay);
+    const nb = of(shownPartner);
+    const out: string[] = [];
+    for (const n of [na, nb]) if (n?.kind === "waiting" && !out.includes(n.text)) out.push(n.text);
+    const part = [
+      na?.kind === "partial" ? `${roleOf?.(shownDay) || "対象"} ${na.hours}時間` : null,
+      nb?.kind === "partial" && shownPartner ? `${shortDay(shownPartner, shownDay)} ${nb.hours}時間` : null,
+    ].filter((x): x is string => !!x);
+    if (part.length) out.push(`観測できた範囲の値です（${part.join("・")}）。`);
+    return out;
+  })();
 
   return (
     <div ref={ref} className="chart">
@@ -382,7 +399,16 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
               ...tableCells(a, b, d, signedDiff, atLeastCapOf(metric.id)),
             };
           })}
-        footer={<PartsWeather store={store} station={station} date={shownDay} partner={shownPartner} />}
+        footer={
+          <>
+            {obsNotes.map((t) => (
+              <p key={t} className="chart-note">
+                {t}
+              </p>
+            ))}
+            <PartsWeather store={store} station={station} date={shownDay} partner={shownPartner} />
+          </>
+        }
       />
       {rk && (
         <div className="chart-look">
