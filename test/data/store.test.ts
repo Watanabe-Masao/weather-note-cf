@@ -795,6 +795,36 @@ describe("予報の出典：予報の日に気象庁の値を重ねる", () => {
     expect([tomorrow.max, tomorrow.min, (tomorrow.origin as Record<string, string>).max]).toEqual([21, 12, "jma-forecast"]);
     expect(next.store.officialFetchedAt(KOCHI)).toBe(NOW);
   });
+
+  it("正常な応答でも値が1つも無いときは、最後に取れた有効な予報と元の取得時刻を残す（12/4 16:30 のレビュー）", async () => {
+    const storage = await openStorage();
+    const first = makeStore(storage);
+    first.store.setView(KOCHI, [TODAY]);
+    await first.store.idle();
+    // 値の無い応答：日付はあるが、どの項目も無い。
+    let now = NOW + 3_600_000;
+    const empty = fakeApi();
+    const fetchJson = empty.fetchJson;
+    empty.fetchJson = (async (path: string) => {
+      const r = await fetchJson<{ days?: { date: string }[] }>(path);
+      if (!path.startsWith("/api/forecast-official")) return r;
+      return { ...r, days: (r.days ?? []).map((d) => ({ date: d.date, weather: null, max: null, min: null, popDay: null, pop6: [null, null, null, null], reliability: null })) };
+    }) as typeof empty.fetchJson;
+    const second = makeStore(storage, empty, () => now);
+    second.store.setView(KOCHI, [TODAY]);
+    await second.store.idle();
+    expect(second.store.getDay(KOCHI, addDays(TODAY, 1)).row!.max).toBe(21);
+    expect(second.store.officialFetchedAt(KOCHI)).toBe(NOW);
+    // そのあとオフラインで開き直しても、補完の値に戻らない。
+    const off = fakeApi();
+    off.failing.add("/api/forecast-official");
+    off.failing.add("/api/forecast?");
+    const third = makeStore(storage, off, () => now);
+    third.store.setView(KOCHI, [TODAY]);
+    await third.store.idle();
+    expect([third.store.getDay(KOCHI, addDays(TODAY, 1)).row!.max, third.store.officialFetchedAt(KOCHI)]).toEqual([21, NOW]);
+    now = NOW;
+  });
 });
 
 describe("start when the device's small storage fails (11/29 review)", () => {
