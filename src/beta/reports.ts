@@ -16,6 +16,7 @@ import { sunshineRadiation } from "../../shared/mrt";
 import { addDays } from "../../shared/dates";
 import { dayEdges } from "../../shared/dayParts";
 import type { WeatherRow } from "../../shared/types";
+import { consistentSky } from "../../shared/wmoWeather";
 import { hourOrigin, type Origin } from "../data/authority";
 import { type Baseline, type Departures, halfLifeDays, updateRate } from "./adaptation";
 import type { ComfortPrediction } from "./comfort";
@@ -392,7 +393,9 @@ function forecastSkyOf(rows: WeatherRow[], row: WeatherRow): Pick<Snapshot, "for
   // weatherCode に（予報から借りたもの）残る。
   const sky = typeof source?.weather === "string" ? source.weather : typeof row.forecastWeather === "string" ? row.forecastWeather : null;
   const code = source ? num(source.weatherCode) : origin?.weatherCode === "forecast" ? num(row.weatherCode) : null;
-  return { forecastSky: sky, forecastSkyCode: code };
+  // 文と番号は同じ予報の組（R7-11）。古いデータの食い違った組は、新しい記録に入れない（監査 B。送った記録は変えない）。
+  const fixed = consistentSky(sky, code);
+  return { forecastSky: fixed.text, forecastSkyCode: fixed.code };
 }
 
 /** A past day from its daily row and how the store holds it. */

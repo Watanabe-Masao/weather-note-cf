@@ -31,3 +31,13 @@ export const wmoText = (code: number | null): string | null =>
 
 /** 確かな番号だけの文（表に無い番号は null：推測で文を決めない）。 */
 export const wmoTextIfKnown = (code: unknown): string | null => (typeof code === "number" && WMO_CODES.has(code) ? wmoText(code) : null);
+
+/**
+ * 予報の天気の組（文と WMO の番号）を、食い違わない形にする（12/4 潜在バグ監査 B：#751 の前に保存された組は、文が古い予報・番号が
+ * 新しい予報のことがある）。番号が表にあれば、文は番号から作ったものにそろえる。番号が表に無ければ番号を外す（文だけ）。
+ */
+export function consistentSky(text: string | null, code: number | null): { text: string | null; code: number | null } {
+  if (code == null) return { text, code: null };
+  const t = wmoTextIfKnown(code);
+  return t ? { text: t, code } : { text, code: null };
+}
