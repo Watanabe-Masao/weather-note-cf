@@ -28,8 +28,9 @@ describe("差の 1 文と打ち切りのある値（視程）", () => {
   });
 
   it("上限かは丸める前の値で見る：19.97 km は上限ではない（両日とも 20 km以上と言わない）", () => {
-    expect(diffSentence("最小視程", "km", 20, 19.97, 1, "前年", false, cap)).toBe("最小視程は前年と同じか長い");
-    expect(diffSentence("最小視程", "km", 19.97, 20, 1, "前年", false, cap)).toBe("最小視程は前年と同じか短い");
+    // 20以上 > 19.97 なので向きは分かる。差の大きさは表の桁で言えない（12/4 19:51 渡辺さん：「同じか」は言わない。表は「長い（差は不明）」）。
+    expect(diffSentence("最小視程", "km", 20, 19.97, 1, "前年", false, cap)).toBe("最小視程は前年より長い（差は分かりません）");
+    expect(diffSentence("最小視程", "km", 19.97, 20, 1, "前年", false, cap)).toBe("最小視程は前年より短い（差は分かりません）");
     // 日の最小・最大は、打ち切りのある値（視程）だけ丸めずに渡す。
     const hours = Array.from({ length: 24 }, (_, i) => ({ date: "2026-11-10", n: i + 1, type: "actual", provider: "JMA", raw: {}, quality: {}, visibility: i === 5 ? 19.97 : 20 }) as unknown as WeatherRow);
     expect(hourlyExtreme(hours, "visibility", "min")).toBe(19.97);
@@ -52,5 +53,16 @@ describe("差の 1 文と打ち切りのある値（視程）", () => {
   it("ほかの項目（上限を渡さない）は変わらない", () => {
     expect(diffSentence("最高", "℃", 20, 20, 1, "前年", false)).toBe("最高はどちらも 20.0℃");
     expect(diffSentence("最高", "℃", 20, 12, 1, "前年", false)).toBe("最高は前年より 8.0℃ 高い");
+  });
+
+  it("観測の方法が違う日どうし（目視と自動）：1文も差を言わない（12/4 19:51 渡辺さん）", () => {
+    expect(diffSentence("最小視程", "km", 20, 12, 1, "前年", false, cap, true)).toBe("最小視程は、観測の方法が違う日どうしなので比べません");
+  });
+
+  it("日のグラフは、表と1文に観測の方法の違いを渡す（comparable）", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../../src/ui/Chart.tsx", import.meta.url), "utf8");
+    expect(src).toMatch(/comparable\(/);
+    expect(src).toMatch(/apart/);
   });
 });

@@ -1,6 +1,8 @@
 // 日のグラフの差の 1 文（Chart.tsx の値の表のいちばん上の行）。試験できるよう .tsx から分けた。
 
 import { censorOf } from "../../shared/wpe/vars";
+import { signedDiff } from "../design/format";
+import { comparable, INCOMPARABLE } from "../../shared/availability";
 
 /** 差を言う言葉（単位ごと）：気温は高い・低い、雨は多い・少ない（11/29）。 */
 const MORE_LESS: Record<string, [string, string]> = {
@@ -36,11 +38,13 @@ const floorTo = (x: number, digits: number) => {
  * 上限かは丸める前の値で見る（19.97 km は上限ではない。12/4 レビュー）：どちらも上限なら差は分からない、片方だけなら「少なくとも」で、
  * 差は下の端どうしを表の桁で切り捨てる（言い切れる大きさだけ）。
  */
-export function diffSentence(label: string, unit: string, a: number | null, b: number | null, digits: number, who: string, future: boolean, cap?: number): string | null {
+export function diffSentence(label: string, unit: string, a: number | null, b: number | null, digits: number, who: string, future: boolean, cap?: number, apart = false): string | null {
   const words = MORE_LESS[unit];
   if (!words) return null;
   if (a == null && b == null) return null;
   if (a == null || b == null) return `${b == null ? `${who}の` : "この日の"}${label}を確認できず、差は出せません`;
+  // 観測の方法が違う日どうし（高知の視程・天気は 2020-02-03 に目視から自動に、shared/availability.ts の comparable）は差を言わない（12/4 19:51 渡辺さん）。
+  if (apart) return `${label}は、観測の方法が違う日どうしなので比べません`;
   const capA = cap != null && a >= cap;
   const capB = cap != null && b >= cap;
   const tail = future ? "見込み" : "";
@@ -49,7 +53,8 @@ export function diffSentence(label: string, unit: string, a: number | null, b: n
     // 上限の側は「それ以上」なので、差は少なくともこの大きさ（向きは上限の側が大きい）。
     const word = capA ? words[0] : words[1];
     const least = floorTo(capA ? cap! - b : cap! - a, digits);
-    if (least <= 0) return `${label}は${who}と同じか${word}${tail}`;
+    // 上限の側（20以上）は上限のすぐ下（19.97）より必ず大きいので「同じか」とは言わない。差の大きさは表の桁で言えない（12/4 19:51 渡辺さん）。
+    if (least <= 0) return `${label}は${who}より${word}（差は分かりません）${tail}`;
     return `${label}は、${who}より少なくとも${least.toFixed(digits)} ${unit}${word}${tail}`;
   }
   const ar = Number(a.toFixed(digits));
@@ -63,11 +68,55 @@ export function diffSentence(label: string, unit: string, a: number | null, b: n
  * 値の表の1行（見ている日・比べる日・差）。`cap`（上限）があれば、上の 1 文と同じ判定：上限の値は「20以上」、どちらも上限なら差は
  * 「不明」、片方だけなら下の端どうしの差を切り捨てて「+7.9以上」「−7.9以下」（12/4 レビュー：前は 20.0／20.0、差 ±0 と出ていた）。
  */
-export function tableCells(a: number | null, b: number | null, digits: number, signedDiff: (a: number | null, b: number | null, d: number) => string, cap?: number): { a: string; b: string; diff: string } {
+export function tableCells(
+  a: number | null,
+  b: number | null,
+  digits: number,
+  signedDiff: (a: number | null, b: number | null, d: number) => string,
+  cap?: number,
+  opts: { unit?: string; apart?: boolean } = {},
+): { a: string; b: string; diff: string } {
   const text = (v: number | null) => (v == null ? "—" : cap != null && v >= cap ? `${cap}以上` : v.toFixed(digits));
+  // 観測の方法が違う日どうし（comparable）：両日の値は残し、差だけ「比べられない」（12/4 19:51 渡辺さん）。
+  if (opts.apart && a != null && b != null) return { a: text(a), b: text(b), diff: INCOMPARABLE.label };
   if (cap == null || a == null || b == null || (a < cap && b < cap)) return { a: text(a), b: text(b), diff: signedDiff(a, b, digits) };
   if (a >= cap && b >= cap) return { a: text(a), b: text(b), diff: "不明" };
   const least = floorTo(a >= cap ? cap - b : cap - a, digits);
-  const diff = least <= 0 ? (a >= cap ? "±0以上" : "±0以下") : a >= cap ? `+${least.toFixed(digits)}以上` : `−${least.toFixed(digits)}以下`;
+  // 下限が表の桁で 0 のとき（20以上と 19.97）：向きは分かるが大きさは言えないので「長い（差は不明）」（単位の言葉。12/4 19:51 渡辺さん。
+  // 19:46 の「0.0以上」から変えた。「±0」は確定した差の書き方と紛れる）。
+  const [more, less] = MORE_LESS[opts.unit ?? ""] ?? ["大きい", "小さい"];
+  const diff = least <= 0 ? `${a >= cap ? more : less}（差は不明）` : a >= cap ? `+${least.toFixed(digits)}以上` : `−${least.toFixed(digits)}以下`;
   return { a: text(a), b: text(b), diff };
+}
+
+/**
+ * 比較のまとめ（CompareSummary）の行のうち、上限を保つ行と、その上限を取る項目（外部レビュー第8回 R8-04）。
+ * 視程最小だけ。同じまとまり（大気）の PM2.5・黄砂などには当てない。
+ */
+const SUMMARY_CAPPED: Record<string, string> = { visibilityMin: "visibility" };
+/** その行の単位（差の言葉「長い・短い」を選ぶ）。 */
+const SUMMARY_UNIT: Record<string, string> = { visibilityMin: "km" };
+
+/**
+ * 比較のまとめの1行の文字（見ている日・比べる日・差）。上限のある行（視程最小）は値の表（tableCells）と同じ判定で
+ * 「20以上」「不明」「+7.9以上」「−8.0以下」。ほかの行はこれまでどおり：値は `figure`（まとめは日の値の書き方 dayFigure を渡す）、
+ * 差は表に出す値どうし（signedDiff）。値が無いときは "—"、差が出せないときは ""。
+ */
+export function summaryCells(
+  key: string,
+  a: number | null,
+  b: number | null,
+  digits: number,
+  figure: (v: number, side: "a" | "b") => string = (v) => v.toFixed(digits),
+  opts: { dates?: [string | null | undefined, string | null | undefined] } = {},
+): { a: string; b: string; diff: string } {
+  const fin = (v: number | null) => (v != null && Number.isFinite(v) ? v : null);
+  const x = fin(a);
+  const y = fin(b);
+  const metric = SUMMARY_CAPPED[key];
+  const cap = metric ? atLeastCapOf(metric) : undefined;
+  // 観測の方法が違う日どうし（CompareBoard の差の列と同じ comparable）。方法の変わり目を持つ項目（視程）だけに効く。
+  const apart = !!metric && !!opts.dates && !comparable(metric, opts.dates[0], opts.dates[1]);
+  if (cap != null) return tableCells(x, y, digits, signedDiff, cap, { unit: SUMMARY_UNIT[key], apart });
+  return { a: x == null ? "—" : figure(x, "a"), b: y == null ? "—" : figure(y, "b"), diff: signedDiff(x, y, digits) };
 }

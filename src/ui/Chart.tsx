@@ -19,6 +19,7 @@ import { baselineOf, useBaselineHistory } from "../beta/useBaseline";
 import { useDrumPan } from "./useDrumPan";
 import { PartsWeather } from "./PartsWeather";
 import { atLeastCapOf, diffSentence, tableCells } from "./chartDiff";
+import { comparable } from "../../shared/availability";
 
 interface Props {
   store: WeatherStore | null;
@@ -334,6 +335,8 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
   const shownIndex = scrub ?? BUFFER + 3;
   const shownDay = days[shownIndex];
   const shownPartner = partner(shownDay);
+  // 観測の方法が違う日どうし（高知の視程は 2020-02-03 に目視から自動に。当日は混ざる）：表と1文は差を言わない（12/4 19:51 渡辺さん）。
+  const apart = !!shownPartner && !comparable(metric.id, shownDay, shownPartner);
   // 時間から出す日の最高・最低（気圧・視程）の添え書き（12/4 16:30 渡辺さん、chartMetrics の extremeNote）：今日は観測が
   // そろうまで空のまま理由を 1 行、20〜23 時間の観測から出した値には「観測できた範囲」。
   const obsNotes = (() => {
@@ -380,7 +383,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
           const today = jstToday();
           const cap = atLeastCapOf(metric.id);
           // 上限のある項目（視程）は「最小視程」のように項目の名前まで言う（12/4 レビューの言い方）。
-          return diffSentence(cap != null ? `${first.s.label}${metric.label}` : first.s.label, first.s.unit ?? metric.unit, a, b, digitsOf(first.s.unit ?? metric.unit), who, shownDay > today, cap);
+          return diffSentence(cap != null ? `${first.s.label}${metric.label}` : first.s.label, first.s.unit ?? metric.unit, a, b, digitsOf(first.s.unit ?? metric.unit), who, shownDay > today, cap, apart);
         })()}
         rows={series
           .filter((x) => !x.compare && !x.s.thin)
@@ -396,7 +399,8 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
               ...(s.key === "feel" ? { unit: "" } : {}),
               // 桁は項目ごとに 1 つ、出どころで変えない（src/sourceTag.ts dayText、11/29）。
               // 上限のある項目（視程）は、上の 1 文と同じ判定で「20以上」「不明」「+7.9以上」（12/4 レビュー）。
-              ...tableCells(a, b, d, signedDiff, atLeastCapOf(metric.id)),
+              // 観測の方法が違う日どうし（視程の目視と自動）は、値を残して差だけ「比べられない」（12/4 19:51 渡辺さん）。
+              ...tableCells(a, b, d, signedDiff, atLeastCapOf(metric.id), { unit: s.unit ?? metric.unit, apart }),
             };
           })}
         footer={
