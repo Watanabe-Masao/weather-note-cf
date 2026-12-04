@@ -3,29 +3,10 @@
 import { type Confidence, confidenceOf, ensembleSpreads, type Spread } from "../../shared/confidence";
 import type { Station, WeatherRow } from "../../shared/types";
 import { SourceError } from "./errors";
+import { wmoText } from "../../shared/wmoWeather";
 
-export const weatherCodeText = (code: number | null): string | null =>
-  code == null
-    ? null
-    : code === 0
-      ? "快晴"
-      : code <= 2
-        ? "晴れ時々曇り"
-        : code === 3
-          ? "曇り"
-          : code <= 48
-            ? "霧"
-            : code <= 57
-              ? "霧雨"
-              : code <= 67
-                ? "雨"
-                : code <= 77
-                  ? "雪"
-                  : code <= 82
-                    ? "にわか雨"
-                    : code <= 86
-                      ? "にわか雪"
-                      : "雷雨";
+/** 番号の文（shared/wmoWeather.ts。画面側の正本管理と同じ変換）。 */
+export const weatherCodeText = wmoText;
 
 type Series = Record<string, (number | string | null)[] | undefined>;
 interface ForecastPayload {
