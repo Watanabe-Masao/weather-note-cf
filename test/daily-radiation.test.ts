@@ -5,17 +5,21 @@ import { dailyRadiation } from "../src/chartMetrics";
 import type { WeatherRow } from "../shared/types";
 
 const D = "2026-11-10";
-/** 気象庁の1時間ごとの表の行：昼（9〜15時）は測った日射、ほかは夜の空欄。 */
+/**
+ * 気象庁の1時間ごとの表の行（高知、11月）：日の出から日の入りの時間（7〜18時）は測った日射（9〜15時は 1.0、端は 0.0）、
+ * 夜（日が地平線の下）は空欄。気象庁の表は、日の出・日の入りの時間を「0.0」、夜を空欄で書く。
+ */
 const jmaHour = (n: number, over: Partial<WeatherRow> = {}): WeatherRow => {
-  const day = n >= 9 && n <= 15;
-  return { date: D, n, type: "actual", provider: "JMA", raw: { radiation: day ? "1.0" : "" }, quality: {}, unpublished: [], temp: 15, radiation: day ? 1.0 : null, ...over };
+  const lit = n >= 7 && n <= 18;
+  const v = n >= 9 && n <= 15 ? 1.0 : 0.0;
+  return { date: D, n, type: "actual", provider: "JMA", raw: { radiation: lit ? v.toFixed(1) : "" }, quality: {}, unpublished: [], temp: 15, radiation: lit ? v : null, ...over };
 };
 const day = (rows: (n: number) => WeatherRow) => Array.from({ length: 24 }, (_, i) => rows(i + 1));
 const actualDay = { date: D, type: "actual", provider: "JMA", raw: {}, quality: {} } as unknown as WeatherRow;
 
 describe("日の日射量：実績の日は観測だけで", () => {
   it("24 時間の観測がそろえば合計を出す（夜の空欄は日射が無い）", () => {
-    expect(dailyRadiation(actualDay, day((n) => jmaHour(n)))).toBe(7);
+    expect(dailyRadiation(actualDay, day((n) => jmaHour(n)), "47893")).toBe(7);
   });
 
   it("予報から借りた日射が1時間でもあれば出さない（借りた値が 0 でも）", () => {
@@ -33,6 +37,16 @@ describe("日の日射量：実績の日は観測だけで", () => {
     expect(dailyRadiation(actualDay, day((n) => (n === 12 ? jmaHour(n, { radiation: null, raw: { radiation: "" }, unpublished: ["radiation"] }) : jmaHour(n))))).toBeNull();
     // 速報の行（日射を測っていない）
     expect(dailyRadiation(actualDay, day((n) => (n === 12 ? { date: D, n, type: "actual", provider: "AMeDAS", raw: {}, quality: {}, temp: 15 } : jmaHour(n))))).toBeNull();
+  });
+
+  it("昼の空欄は欠測として扱う：測ったのが1時間だけなら、その値を1日分として出さない（12/4 12:03 の指摘）", () => {
+    // 日射を測ったのが 12 時だけ、ほかは空欄（夜の空欄と同じ形）。前は空欄を 0 と数え、1.8 が1日分として出ていた。
+    const one = day((n) => (n === 12 ? jmaHour(n, { radiation: 1.8, raw: { radiation: "1.8" } }) : jmaHour(n, { radiation: null, raw: { radiation: "" } })));
+    expect(dailyRadiation(actualDay, one, "47893")).toBeNull();
+  });
+
+  it("夜の空欄だけが 0：日の出前・日の入り後の空欄は数えて、合計を出す", () => {
+    expect(dailyRadiation(actualDay, day((n) => jmaHour(n)), "47893")).toBe(7);
   });
 
   it("24 時間そろわなければ出さない", () => {
