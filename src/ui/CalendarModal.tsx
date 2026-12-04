@@ -3,8 +3,8 @@
 // Top: the pair as it will be — 対象 ↔ 比較 and the interval in words (7日前, 前年同曜日 …) — so the
 // choice is seen before it is made. For the comparison day, the presets sit above the month.
 // Each day shows its weather and maximum temperature; the other side's day is marked, the current
-// one framed, forecast days hatched. A tap previews (the top line changes); a second tap on the
-// same day, or 決定, confirms. Months move with ‹ › or a sideways swipe; 年 jumps far.
+// one framed, forecast days hatched. In 比較, a tap previews (the top line changes); a second tap on the
+// same day, or 決定, confirms. In 1日, one tap moves there (12/4 渡辺さん: nothing to check as a pair). Months move with ‹ › or a sideways swipe; 年 jumps far.
 
 import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
 import { useEffect, useMemo, useState } from "react";
@@ -131,6 +131,8 @@ function Body(p: Props) {
     close();
   };
   const tap = (d: string) => {
+    // 「1日」は組み合わせを確かめるものが無いので、1回のタップでその日に移る（12/4 渡辺さん）。
+    if (p.single && p.side === "target") return confirm({ date: d });
     // A second tap on the previewed day confirms it.
     if (cand?.date === d) return confirm(cand);
     setCand({ date: d });
@@ -335,13 +337,15 @@ function Body(p: Props) {
         </p>
       )}
 
-      {/* The one next step here: 決定, across the width once a day is picked. */}
-      <footer className="calendar-foot">
-        <Button kind="primary" block onClick={() => confirm(cand)} disabled={!cand}>
-          決定
-        </Button>
-      </footer>
-      <p className="hint cal-hint">日をタップすると上の{p.single ? "日付" : "組み合わせ"}が変わります。もう一度タップするか［決定］で決まります。</p>
+      {/* The one next step here: 決定, across the width once a day is picked (比較 only: 1日 moves on the tap). */}
+      {!(p.single && p.side === "target") && (
+        <footer className="calendar-foot">
+          <Button kind="primary" block onClick={() => confirm(cand)} disabled={!cand}>
+            決定
+          </Button>
+        </footer>
+      )}
+      <p className="hint cal-hint">{p.single && p.side === "target" ? "日をタップすると、その日に移ります。" : "日をタップすると上の組み合わせが変わります。もう一度タップするか［決定］で決まります。"}</p>
     </>
   );
 }
