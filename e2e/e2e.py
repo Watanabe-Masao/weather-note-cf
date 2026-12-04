@@ -1155,7 +1155,9 @@ with sync_playwright() as p:
         stored = {f"{int(r['date'][5:7])}/{int(r['date'][8:10])}" for r in n["days"] if r.get("row")}
         grown = sorted(d for d in cols2 if d not in cols0)
         check("SR4 取得できないまま開き直しても、帯の列は見えていない列まで保存から読んで同じ値", len(cols0) >= 14 and not lost, (len(cols0), lost[:6]))
-        check("SR5 取得できないまま帯の端までスクロールしても、新しく出た列は保存の値で出る（前からの列の値は変わらない）", len(grown) >= 1 and set(grown) <= stored and not moved,
+        # 第9回 R9-11：SR5 が確かめるのは「新しく出た列の日付が、保存にある日」と「前からある列の値が変わらない」まで。新しい列の値を
+        # 保存の値と1つずつ比べてはいない（それは SR4 の、開き直した直後に見えていない列まで比べる所で見ている）。
+        check("SR5 取得できないまま帯の端までスクロールすると、新しく出た列は保存にある日で、前からの列の値は変わらない", len(grown) >= 1 and set(grown) <= stored and not moved,
               (grown[:6], sorted(set(grown) - stored)[:6], moved[:6]))
         check("SR1 保存の中身がある（本物の IndexedDB。日・時間の記録）", len(n["days"]) > 0 and len(n["hours"]) > 0, f"日 {len(n['days'])}・時間 {len(n['hours'])}")
         diff = [(i, x, y) for i, (x, y) in enumerate(zip(shown.split("|"), again.split("|"))) if x != y]
