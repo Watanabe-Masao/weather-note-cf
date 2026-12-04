@@ -3,6 +3,7 @@
 // is computed differently from the summary; it reads the same functions and lays them open.
 
 import { PreferenceDay } from "./PreferenceDay";
+import { hasLent } from "./lent";
 import { useContext, useMemo, useState } from "react";
 import { clockOf, dayParts } from "../../shared/dayParts";
 import { hoursOf } from "../../shared/timeBands";
@@ -132,6 +133,8 @@ function bandBasis(rows: WeatherRow[], hours: readonly number[], feel: FeelSetti
     windPerson: wind == null ? null : windAtPerson(wind, height, feel.alpha),
     height,
     solar: mean(hs.map((r) => radiationOf(r))),
+    // 観測の時間に予報から借りた日射が入っている（DS-01：借りた値だと分かる印を出す。帯の地図の「実績＊」と同じ）。
+    solarLent: hasLent(hs, "solar"),
     shade: mean(hs.map((r) => feelOf(r.temp, r.humidity, r.wind, r.type === "forecast", { ...feel, sun: false }, sunshineRadiation(r, station)))),
     sun: mean(hs.map((r) => feelOf(r.temp, r.humidity, r.wind, r.type === "forecast", { ...feel, sun: true }, sunshineRadiation(r, station)))),
     forecast,
@@ -203,7 +206,7 @@ function DayBasis({ store, station, date, alpha, feel }: { store: WeatherStore |
                 <td className="num">
                   {f1(b.wind)}→{f1(b.windPerson)}
                 </td>
-                <td className="num">{b.solar == null ? "—" : Math.round(b.solar)}</td>
+                <td className="num">{b.solar == null ? "—" : `${Math.round(b.solar)}${b.solarLent ? "＊" : ""}`}</td>
                 <td className="num">{f1(b.sun)}</td>
                 <td className="num">{f1(b.shade)}</td>
               </tr>
@@ -222,6 +225,7 @@ function DayBasis({ store, station, date, alpha, feel }: { store: WeatherStore |
             </tr>
           </tbody>
         </table>
+        {bands.some((b) => b.solarLent && b.solar != null) && <p className="muted">＊日射は予報の値で補った値。</p>}
 </div>
         <ul className="basis-list">
           <li>
