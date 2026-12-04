@@ -284,7 +284,11 @@ export function snapshotOf(
   const ten = tenMinute(row, live);
   if (ten && (ten.date !== row.date || ten.hour !== row.n)) {
     const same = rows.find((r) => r.date === ten.date && r.n === ten.hour);
-    row = same ? { ...same, temp: row.temp } : { ...row, date: ten.date, n: ten.hour };
+    // その時刻の時間の行が無いときは、前の時間の行の値（日射・湿度・風・日照など）を付け替えない（12/4 監査 A2：12時の値が
+    // 13:10 の記録として保存されていた）。10分の観測の値だけで作り、無い欄は空のまま。
+    row = same
+      ? { ...same, temp: row.temp }
+      : { date: ten.date, n: ten.hour, type: "actual", provider: typeof ten.row.provider === "string" ? ten.row.provider : "JMA-amedas", raw: {}, quality: {}, temp: ten.row.temp, from: "amedas" };
   }
   // Each saved hour carries its own source (正本管理); today's observed hours are AMeDAS otherwise.
   const own = hourOrigin(row, { kind: "variable", source: row.type === "forecast" ? "forecast" : "current" });
