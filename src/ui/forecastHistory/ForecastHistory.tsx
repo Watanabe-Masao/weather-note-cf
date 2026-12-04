@@ -27,6 +27,7 @@ import { ChangeList } from "./ChangeList";
 import { PointPicker } from "./PointPicker";
 import { corrected, latestAt, pointLabel } from "../../../shared/forecastPoint";
 import { RainAsOfCard } from "../RainAsOfCard";
+import { rainReceivedAt, useRainAsOf } from "../../data/rainAsOf";
 import "./forecastHistory.css";
 
 /** 今の日本時間（発表の時刻と同じ書き方、"2026-11-17T23:40:00+09:00"）。 */
@@ -85,6 +86,8 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
   };
   // 時点を選んで、その時刻までの発表が無いとき：上の枠・グラフ・天気図に別の発表を出したままにしない。
   const pointEmpty = !!point && !pointLatest;
+  // 雨の量の予報を、その時点までに受け取った時刻（時点の見出しに、気温・天気の発表と分けて出す。雨の量のカードと同じ問い合わせ）。
+  const rainAtPoint = rainReceivedAt(useRainAsOf(station, date, point).r);
 
   // 実績：その日と前の日（朝 0〜9時の最低の 0時の値）。
   const dayView = store?.getDay(station, date);
@@ -139,7 +142,7 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
     <div className="fh">
       <InsightList picked={say} today={when === "today"} className="fh-say" label="発表と実績のまとめ" compact />
       <ChangeList changes={changes} pairs={pairs} onPick={pickByHand} />
-      <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} />
+      <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} rainAt={rainAtPoint} />
       {pointEmpty && <p className="fh-note">この時点の発表を確かめられません（保存している記録に、この時刻までの発表がない）。</p>}
       {focusSlot && (
         <SplitHeader s={focusSlot} slots={slots} day={date} a={a} aPrev={aPrev} station={station} dayIcon={dayRow && dayRow.type !== "forecast" ? <DayWeatherIcon row={dayRow} station={station} size={32} compound /> : null} />

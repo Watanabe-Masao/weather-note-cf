@@ -9,14 +9,14 @@
 import { useMemo, useState } from "react";
 import { rainAsOf, signed, type RainHour } from "../../shared/rainAsOf";
 import type { WeatherRow } from "../../shared/types";
-import { useRainAsOf } from "../data/rainAsOf";
+import { rainReceivedAt, useRainAsOf } from "../data/rainAsOf";
 import { SOURCE_TEXT, sourceTag, type SourceTag } from "../sourceTag";
 import { Badge, Fold } from "./kit";
 import { OpenMeteoCredit } from "./SourceCredit";
 
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 /** 受け取った日時（日本時間、「11/27 13:52」）。時点が前の日とは限らないので、日付も書く。 */
-const mdhm = (iso: string) => {
+export const mdhm = (iso: string) => {
   const j = new Date(Date.parse(iso) + 9 * 3_600_000).toISOString();
   return `${md(j.slice(0, 10))} ${j.slice(11, 16)}`;
 };
@@ -57,7 +57,7 @@ export function RainAsOfCard({ station, date, today, rows, kind, cutoff, when, f
 
   const tags = actual.map((x) => sourceTag(x, kind)).filter((t): t is SourceTag => WEAK.includes(t as SourceTag));
   const tag = WEAK.find((t) => tags.includes(t)) ?? null;
-  const last = r.hours?.map((h) => h.fetchedAt).filter((x): x is string => !!x).sort().at(-1) ?? null;
+  const last = rainReceivedAt(r);
   const top = Math.max(0.5, ...res.bands.flatMap((b) => [b.fc ?? 0, b.ac ?? 0]));
   const pct = (v: number | null) => `${Math.round(((v ?? 0) / top) * 100)}%`;
   const until = isToday && res.upTo < 24 ? `（${res.upTo}時まで）` : "";
