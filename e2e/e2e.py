@@ -1011,6 +1011,14 @@ with sync_playwright() as p:
         calm()
     step("G2", ghost)
 
+    # OF. オフライン（12/4 渡辺さん）：保存してあるデータを出し、重ねている気象庁の予報をいつ取ったかを添える。
+    def of():
+        pg.context.set_offline(True); calm()
+        bar = txt(".status-bar.offline") if pg.locator(".status-bar.offline").count() else ""
+        pg.context.set_offline(False); calm()
+        check("OF1 オフラインの知らせに、気象庁の予報を取った時刻を添える", "オフラインです" in bar and re.search(r"気象庁の予報は \d+/\d+ \d{2}:\d{2} に取得したもの", bar) is not None, bar)
+    step("OF", of)
+
     # FS. 取得できなかったもの: the status bar's message opens what failed, when and for what
     def fs():
         FAIL.add("/api/hourly")
