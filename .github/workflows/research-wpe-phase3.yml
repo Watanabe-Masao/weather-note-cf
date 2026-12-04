@@ -92,8 +92,11 @@ jobs:
           path: research/wpe-phase3/data
       - run: ls -la research/wpe-phase3/data
       - run: npx --yes tsx@4.19.2 research/wpe-phase3/analyze.ts --data research/wpe-phase3/data --out research/wpe-phase3/out
+      # 成果物を取りに行けない所（作業の端末）からも読めるように、ログにも全部出す。
       - if: always()
-        run: cat research/wpe-phase3/out/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        run: |
+          cat research/wpe-phase3/out/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          echo "=====REPORT=====" && cat research/wpe-phase3/out/report.md && echo "=====CSV=====" && cat research/wpe-phase3/out/candidates.csv && echo "=====END====="
       - if: always()
         uses: actions/upload-artifact@v4
         with:
