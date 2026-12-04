@@ -207,7 +207,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     // 平均は表の「平均」と同じ値（日の行の temp、chartMetrics の気温の平均）。
     { ...r("temp", "temp", "平均", UNIT.temp, num(a?.temp), num(b?.temp), "mean"), minor: true },
     r("rain", "rain", "降水", UNIT.rain, num(a?.rain), num(b?.rain), "rain"),
-    r("radiation", "radiation", "日射", UNIT.radiation, dailyRadiation(a, hoursOf(target)), dailyRadiation(b, hoursOf(other)), "radiation"),
+    r("radiation", "radiation", "日射", UNIT.radiation, dailyRadiation(a, hoursOf(target), null, station), dailyRadiation(b, hoursOf(other), null, station), "radiation"),
     r("sun", "light", "日照", UNIT.hours, num(a?.sun), num(b?.sun), "sun"),
     r("humidity", "humidity", "湿度", UNIT.percent, num(a?.humidity), num(b?.humidity), "humidity"),
     r("wind", "wind", "風速", UNIT.wind, num(a?.wind), num(b?.wind), "wind"),

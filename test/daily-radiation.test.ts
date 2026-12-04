@@ -1,0 +1,78 @@
+// 日の日射量（src/chartMetrics.ts の dailyRadiation。グラフと比較の欄）：実績の日は、24 時間の観測の日射だけで合計する。
+// 予報から借りた日射・予報の時間・欠測・未公表が1時間でも入れば出さない（DS-01、計画 3.7「観測の統計」。12/4 渡辺さんが案1を決定）。
+import { describe, expect, it } from "vitest";
+import { dailyRadiation } from "../src/chartMetrics";
+import type { WeatherRow } from "../shared/types";
+
+const D = "2026-11-10";
+/**
+ * 気象庁の1時間ごとの表の行（高知、11月）：日の出から日の入りの時間（7〜18時）は測った日射（9〜15時は 1.0、端は 0.0）、
+ * 夜（日が地平線の下）は空欄。気象庁の表は、日の出・日の入りの時間を「0.0」、夜を空欄で書く。
+ */
+const jmaHour = (n: number, over: Partial<WeatherRow> = {}): WeatherRow => {
+  const lit = n >= 7 && n <= 18;
+  const v = n >= 9 && n <= 15 ? 1.0 : 0.0;
+  return { date: D, n, type: "actual", provider: "JMA", raw: { radiation: lit ? v.toFixed(1) : "" }, quality: {}, unpublished: [], temp: 15, radiation: lit ? v : null, ...over };
+};
+const day = (rows: (n: number) => WeatherRow) => Array.from({ length: 24 }, (_, i) => rows(i + 1));
+const actualDay = { date: D, type: "actual", provider: "JMA", raw: {}, quality: {} } as unknown as WeatherRow;
+
+describe("日の日射量：実績の日は観測だけで", () => {
+  it("24 時間の観測がそろえば合計を出す（夜の空欄は日射が無い）", () => {
+    expect(dailyRadiation(actualDay, day((n) => jmaHour(n)), null, "47893")).toBe(7);
+  });
+
+  it("予報から借りた日射が1時間でもあれば出さない（借りた値が 0 でも）", () => {
+    expect(dailyRadiation(actualDay, day((n) => (n === 12 ? jmaHour(n, { radiation: null, raw: { radiation: "" }, solar: 300, origin: { solar: "forecast" } }) : jmaHour(n))))).toBeNull();
+    expect(dailyRadiation(actualDay, day((n) => (n === 2 ? jmaHour(n, { solar: 0, origin: { solar: "forecast" } }) : jmaHour(n))))).toBeNull();
+  });
+
+  it("まだ来ていない時間の予報の行が混ざれば出さない", () => {
+    expect(dailyRadiation(actualDay, day((n) => (n >= 20 ? { date: D, n, type: "forecast", provider: "OM", raw: {}, quality: {}, solar: 0 } : jmaHour(n))))).toBeNull();
+  });
+
+  it("欠測（×・///）・未公表・日射の項目が無い時間があれば出さない（0 に置き換えない）", () => {
+    expect(dailyRadiation(actualDay, day((n) => (n === 12 ? jmaHour(n, { radiation: null, raw: { radiation: "×" } }) : jmaHour(n))))).toBeNull();
+    expect(dailyRadiation(actualDay, day((n) => (n === 12 ? jmaHour(n, { radiation: null, raw: { radiation: "///" } }) : jmaHour(n))))).toBeNull();
+    expect(dailyRadiation(actualDay, day((n) => (n === 12 ? jmaHour(n, { radiation: null, raw: { radiation: "" }, unpublished: ["radiation"] }) : jmaHour(n))))).toBeNull();
+    // 速報の行（日射を測っていない）
+    expect(dailyRadiation(actualDay, day((n) => (n === 12 ? { date: D, n, type: "actual", provider: "AMeDAS", raw: {}, quality: {}, temp: 15 } : jmaHour(n))))).toBeNull();
+  });
+
+  it("昼の空欄は欠測として扱う：測ったのが1時間だけなら、その値を1日分として出さない（12/4 12:03 の指摘）", () => {
+    // 日射を測ったのが 12 時だけ、ほかは空欄（夜の空欄と同じ形）。前は空欄を 0 と数え、1.8 が1日分として出ていた。
+    const one = day((n) => (n === 12 ? jmaHour(n, { radiation: 1.8, raw: { radiation: "1.8" } }) : jmaHour(n, { radiation: null, raw: { radiation: "" } })));
+    expect(dailyRadiation(actualDay, one, null, "47893")).toBeNull();
+  });
+
+  it("夜の空欄だけが 0：日の出前・日の入り後の空欄は数えて、合計を出す", () => {
+    expect(dailyRadiation(actualDay, day((n) => jmaHour(n)), null, "47893")).toBe(7);
+  });
+
+  it("日が地平線より上にある時間の空欄は夜にしない：18 時の行（17〜18 時。17 時の日の高度は約 +0.45 度）が空欄なら出さない（12/4 12:14 の反例）", () => {
+    const hours = day((n) => (n === 18 ? jmaHour(n, { radiation: null, raw: { radiation: "" } }) : jmaHour(n)));
+    expect(dailyRadiation(actualDay, hours, null, "47893")).toBeNull();
+  });
+
+  it("24 行あっても 24 時刻がそろわなければ出さない：重複・別の日の行（12/4 12:21 監査 A1）", () => {
+    // 3 時の行を 12 時の重複に置き換える（23 時刻）。前は 8.00 を返した。
+    expect(dailyRadiation(actualDay, day((n) => (n === 3 ? jmaHour(12) : jmaHour(n))), null, "47893")).toBeNull();
+    expect(dailyRadiation(actualDay, day((n) => (n === 3 ? jmaHour(3, { date: "2026-11-09" }) : jmaHour(n))), null, "47893")).toBeNull();
+  });
+
+  it("資料不足（]）の時間があれば出さない。準正常（)）は数える（DS-10：資料不足は統計に入れない）", () => {
+    const ins = day((n) => (n === 12 ? jmaHour(n, { raw: { radiation: "0.6]" }, quality: { radiation: "insufficient" }, radiation: 0.6 }) : jmaHour(n)));
+    expect(dailyRadiation(actualDay, ins, null, "47893")).toBeNull();
+    const part = day((n) => (n === 12 ? jmaHour(n, { raw: { radiation: "1.0)" }, quality: { radiation: "partial" } }) : jmaHour(n)));
+    expect(dailyRadiation(actualDay, part, null, "47893")).toBe(7);
+  });
+
+  it("24 時間そろわなければ出さない", () => {
+    expect(dailyRadiation(actualDay, day((n) => jmaHour(n)).slice(0, 23))).toBeNull();
+  });
+
+  it("予報の日は、予報としての日射量を出す（今までどおり）", () => {
+    const fcDay = { date: D, type: "forecast", provider: "OM", raw: {}, quality: {}, radiation: 9.5 } as unknown as WeatherRow;
+    expect(dailyRadiation(fcDay, null)).toBe(9.5);
+  });
+});

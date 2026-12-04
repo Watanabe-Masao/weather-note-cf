@@ -1,9 +1,11 @@
 // What the table and the comparison graph can show: one value (or two) per day, for the
 // target days and their partner days. One chip row chooses it for both.
 
-import { MIN_HOURS, minHoursFor } from "../shared/availability";
+import { isInsufficient, MIN_HOURS, minHoursFor } from "../shared/availability";
+import { hasAllHours } from "../shared/fixed";
 import { daytimeFeel, type FeelSettings, MJ_PER_HOUR_TO_W, radiationOf } from "../shared/feel";
 import type { WeatherRow } from "../shared/types";
+import { DEFAULT_LAT_LON, solarAltitude, stationLatLon } from "../shared/sunTimes";
 import type { DataColor } from "./design/tokens";
 import { dayBrightness, usualShort } from "../shared/brightness";
 
@@ -126,14 +128,57 @@ export function hourlyMedian(hours: WeatherRow[] | null, key: string): number | 
   return Math.round(v * 10) / 10;
 }
 
-/** Daily 全天日射量 (MJ/㎡): the forecast row has it; for observations, the 24 hours added up. */
-export function dailyRadiation(row: WeatherRow | null | undefined, hours: WeatherRow[] | null): number | null {
+/**
+ * Daily 全天日射量 (MJ/㎡): the forecast row has it; for observations, the 24 hours added up.
+ * 実績の日は、24 時間すべてが観測の日射（測った値か、夜の空欄）のときだけ合計する。予報から借りた日射・予報の時間・欠測（×・///）・
+ * 未公表・日射の項目が無い時間が1時間でもあれば出さない（DS-01、計画 3.7「観測の統計に借りた予報値を入れない」。12/4 渡辺さん、案1）。
+ */
+export function dailyRadiation(row: WeatherRow | null | undefined, hours: WeatherRow[] | null, _feel?: unknown, station?: string | null): number | null {
   const own = num(row?.radiation);
-  if (own != null) return own;
+  if (own != null && (row?.type === "forecast" || (row?.origin as Record<string, string> | undefined)?.radiation !== "forecast")) return own;
   if (!hours || hours.length < MIN_HOURS.fullDay) return null;
-  // Night hours are blank (no sunshine), so a missing hour counts as zero once the day is complete.
-  const total = hours.reduce((sum, h) => sum + (radiationOf(h) ?? 0) / MJ_PER_HOUR_TO_W, 0);
-  return hours.some((h) => radiationOf(h) != null) ? Math.round(total * 100) / 100 : null;
+  if (row?.type === "forecast") {
+    // 予報の日：予報としての日射量（今までどおり、夜の空欄は 0）。
+    const total = hours.reduce((sum, h) => sum + (radiationOf(h) ?? 0) / MJ_PER_HOUR_TO_W, 0);
+    return hours.some((h) => radiationOf(h) != null) ? Math.round(total * 100) / 100 : null;
+  }
+  // 1〜24 時がちょうど1回ずつ、その日の行（12/4 12:21 監査 A1：24 行でも重複・別の日の行で 23 時刻のまま合計していた）。
+  const date = row?.date ?? hours[0]?.date;
+  if (!date || !hasAllHours(date, hours)) return null;
+  let total = 0;
+  let any = false;
+  const at = stationLatLon(station) ?? DEFAULT_LAT_LON;
+  for (const h of hours) {
+    const mj = observedRadiation(h, at);
+    if (mj === undefined) return null;
+    if (mj != null) {
+      total += mj;
+      any = true;
+    }
+  }
+  return any ? Math.round(total * 100) / 100 : null;
+}
+
+/**
+ * 空欄を「夜で日射が無い」と見てよい時間：その1時間（n−1 時〜n 時）のあいだ、日が地平線より上に出ない（始め・中ほど・終わりの高度が
+ * 0 度未満。solarAltitude は屈折補正の前の高度なので、地平線は 0 度。12/4 12:14：1 度にしていて、17 時に +0.45 度の時間を夜としていた）。気象庁の表は、日の出・日の入りの時間を「0.0」、夜を空欄で書くので、昼の空欄は欠測として扱う
+ * （12/4 12:03：空欄を全部 0 と数えると、測ったのが1時間だけでもその値が1日分として出た）。
+ */
+const NIGHT_ALTITUDE = 0;
+const isNight = (date: string, n: number, at: { lat: number; lon: number }) => [0, 30, 60].every((m) => solarAltitude(date, (n - 1) * 60 + m, at.lat, at.lon) < NIGHT_ALTITUDE);
+
+/** 1時間の観測の日射（MJ/㎡）。夜の空欄は null（0 と数える）。観測の日射と言えない時間（昼の空欄を含む）は undefined。 */
+function observedRadiation(h: WeatherRow, at: { lat: number; lon: number }): number | null | undefined {
+  const origin = (h.origin as Record<string, string> | undefined) ?? {};
+  if (h.type === "forecast" || origin.solar === "forecast" || h.solarSource === "forecast" || origin.radiation === "forecast") return undefined;
+  // 資料不足（]）の時間は統計に入れない（DS-10）。部分合計を1日分にしないので、その日は出さない。準正常（)）は数える。
+  if (isInsufficient(h, "radiation") || isInsufficient(h, "solar")) return undefined;
+  if (typeof h.solar === "number") return h.solar / MJ_PER_HOUR_TO_W;
+  const mj = num(h.radiation);
+  if (mj != null) return mj;
+  // 夜の空欄（気象庁の表に日射の項目があり、値も記号も無い、未公表でない）だけを 0 と数える。欠測・未公表・項目なしは数えない。
+  if (!("radiation" in h) || h.raw?.radiation !== "" || (h.unpublished ?? []).includes("radiation")) return undefined;
+  return isNight(h.date, h.n, at) ? null : undefined;
 }
 
 export const CHART_METRICS: ChartMetric[] = [
