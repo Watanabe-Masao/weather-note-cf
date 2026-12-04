@@ -33,9 +33,12 @@ import {
   type DetailMetricId,
   detailMetric,
   formatDetail,
+  hatchRuns,
   type HourPoint,
   hourSeries,
   initialHour,
+  lentMark,
+  lentNote,
   signedDiff,
   VISIBILITY_TOP,
   visibilityDiff,
@@ -281,8 +284,9 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
             key: "main",
             label: metric.label,
             color,
-            a: formatDetail(at(main), metric),
-            b: other ? formatDetail(at(second), metric) : "—",
+            // 観測の時間で予報から借りた値（日射）は「＊」：測った値ではない（下の注記、12/4 潜在バグ監査 B）。
+            a: formatDetail(at(main), metric) + lentMark(main[shownHour - 1]),
+            b: other ? formatDetail(at(second), metric) + lentMark(second[shownHour - 1]) : "—",
             diff: other && metric.unit !== "h" ? diffOf(at(main), at(second)) : "",
           },
           // 気象庁の予報（3時間ごと。間の時刻はいちばん近い時刻の値を時刻つき、DS-05）と、観測との差（同じ時刻の値があって観測のある時刻だけ。
@@ -363,6 +367,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
             ? [{ key: "chance", label: "降水確率", color: DATA.rain, unit: "%", a: at(chance) == null ? "—" : String(Math.round(at(chance)!)) }]
             : []),
         ]}
+        footer={lentMark(main[shownHour - 1]) || (other && lentMark(second[shownHour - 1])) ? <small className="muted">{lentNote(metric)}</small> : undefined}
       />
       {diffWhyOpen && jma?.slot && (
         <p className="info-more">
@@ -1085,21 +1090,18 @@ function HourChart({
         <defs>
           <ForecastHatch id="fc-hours" />
         </defs>
-        {/* Forecast hours (of either day): hatched, 予報 over the first of them. */}
-        {Array.from({ length: 24 }, (_, i) => i + 1).map((h) => {
-          const fc = (k: number) => !!main[k - 1]?.forecast || !!second?.[k - 1]?.forecast;
-          if (!fc(h)) return null;
-          return (
-            <g key={`fc-${h}`}>
-              <rect x={xOf(h - 1)} width={Math.max(0, xOf(h) - xOf(h - 1))} y={PAD.top} height={H - PAD.top - PAD.bottom} fill="url(#fc-hours)" className="chart-forecast" />
-              {(h === 1 || !fc(h - 1)) && (
-                <text x={xOf(h - 1) + 4} y={PAD.top + 12} className="chart-forecast-label">
-                  予報
-                </text>
-              )}
-            </g>
-          );
-        })}
+        {/* Forecast hours (of either day): hatched, 予報 over the first of them. 観測の時間で値を予報から借りた時間（日射）も
+            同じ網（値が予報から来た印）で、名前は「補完」（12/4 潜在バグ監査 B。dayDetail.ts hourHatch）。 */}
+        {hatchRuns(main, second).map(({ hour: h, kind, first }) => (
+          <g key={`fc-${h}`} data-hatch={kind}>
+            <rect x={xOf(h - 1)} width={Math.max(0, xOf(h) - xOf(h - 1))} y={PAD.top} height={H - PAD.top - PAD.bottom} fill="url(#fc-hours)" className="chart-forecast" />
+            {first && (
+              <text x={xOf(h - 1) + 4} y={PAD.top + 12} className="chart-forecast-label">
+                {kind === "lent" ? "補完" : "予報"}
+              </text>
+            )}
+          </g>
+        ))}
         {/* Night and twilight are read from the 太陽 strip's sky under the plot, not shaded here (#151:
             the face of a graph carries the forecast hatching only). */}
         {/* The 太陽 strip: the sky's colour every 10 minutes (as in 明るさと空), the sun's height over it. */}

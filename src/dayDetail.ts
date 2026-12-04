@@ -123,6 +123,36 @@ export function hourSeries(rows: WeatherRow[], id: DetailMetricId, s: FeelSettin
   });
 }
 
+/** 時間ごとのグラフの面の網かけ：予報の時間（"forecast"）か、観測の時間で値を予報から借りたもの（"lent"、補完）。 */
+export type HourHatch = "forecast" | "lent";
+
+/**
+ * その時間（1–24）の網かけ。どちらかの日が予報の時間なら予報、そうでなく、どちらかの日の値が予報から借りたものなら補完。
+ * 網かけは「値が予報から来た」の印（design-system「背景は予報だけ」）：借りた値も同じ網で、上端の名前だけ「補完」（12/4 潜在バグ監査 B）。
+ */
+export function hourHatch(main: HourPoint[], second: HourPoint[] | null, hour: number): HourHatch | null {
+  const pts = [main[hour - 1], second?.[hour - 1]];
+  if (pts.some((p) => p?.forecast)) return "forecast";
+  if (pts.some((p) => p?.lent && p.v != null)) return "lent";
+  return null;
+}
+
+/** 網かけのある時間と、その名前（予報・補完）を書くか（同じ種類が続くときは最初の時間だけ）。 */
+export function hatchRuns(main: HourPoint[], second: HourPoint[] | null): { hour: number; kind: HourHatch; first: boolean }[] {
+  const out: { hour: number; kind: HourHatch; first: boolean }[] = [];
+  for (let h = 1; h <= 24; h++) {
+    const kind = hourHatch(main, second, h);
+    if (kind) out.push({ hour: h, kind, first: h === 1 || hourHatch(main, second, h - 1) !== kind });
+  }
+  return out;
+}
+
+/** 読み取りの欄の値の後ろの印：予報から借りた値は「＊」（下に lentNote）。 */
+export const lentMark = (p: HourPoint | undefined): string => (p?.lent && p.v != null ? "＊" : "");
+
+/** 借りた値の注記（BandMap・根拠のシートと同じ言い方。日差しの値は日射）。 */
+export const lentNote = (m: DetailMetric): string => `＊${m.id === "radiation" ? "日射" : m.label}は予報の値で補った値`;
+
 
 /** The hour to point at first: the latest observed hour today, otherwise the warmest hour. */
 export function initialHour(points: HourPoint[], isToday: boolean, nowHour: number): number {
