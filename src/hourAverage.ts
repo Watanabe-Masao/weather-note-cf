@@ -63,7 +63,9 @@ function byHour(days: HourPoint[][], expected: number, op: typeof hourMean | typ
   return Array.from({ length: 24 }, (_, i) => {
     const points = days.map((d, k) => {
       // 測った値だけ（REF_SAME_HOUR の決まり）：予報の時間と、予報から借りた値は、日数を数える前に外す（12/4 監査 A3）。
+      // 資料不足（DS-10）の値も外す。要る日数（expected）は変えない（外部レビュー第8回 R8-05）。
       const p = d[i];
+      if (p?.insufficient && p.v != null && !p.forecast && !p.lent) return { t: String(k), val: { none: "insufficient" as const } };
       const v = p && !p.forecast && !p.lent ? p.v : null;
       if (v == null || !Number.isFinite(v)) return { t: String(k), val: { none: "absent" as const } };
       return { t: String(k), val: { v, unit: def.unit, q: "normal" as const, src: "", ...(cap != null && v >= cap ? { bound: "atLeast" as const } : {}) } };

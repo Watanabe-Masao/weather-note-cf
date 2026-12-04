@@ -118,7 +118,8 @@ function hourValues(hours: WeatherRow[] | null, key: string): number[] {
   const use = forecastDay
     ? all
     : all.filter((h) => h.type !== "forecast" && (h.origin as Record<string, string> | undefined)?.[key] !== "forecast");
-  return use.map((h) => num(h[key])).filter((v): v is number => v != null);
+  // 資料不足（「]」）の時間は統計に入れない（DS-10、外部レビュー第8回 R8-05）。要る時間数は変えないので、外した分だけ足りなくなる。
+  return use.filter((h) => !isInsufficient(h, key)).map((h) => num(h[key])).filter((v): v is number => v != null);
 }
 
 /**

@@ -3,6 +3,7 @@
 // Two views: 実測 (the published values: temperature, rain, humidity, wind, sunshine) and
 // 肌感 (this app's 肌感（日なた） / 肌感（日かげ）, with the five feel levels behind it).
 
+import { isInsufficient } from "../shared/availability";
 import { type FeelSettings, feelOf, MJ_PER_HOUR_TO_W, radiationOf } from "../shared/feel";
 import { sunshineRadiation } from "../shared/mrt";
 import type { WeatherRow } from "../shared/types";
@@ -90,6 +91,11 @@ export interface HourPoint {
    * 測った値だけで作るもの（手前の平均）は外し、画面では補った値として見せる（12/4 潜在バグ監査 A3・B）。
    */
   lent?: boolean;
+  /**
+   * 値が資料不足（「]」、DS-10）の観測から来たもの。体感は気温・湿度・風速のどれか、日射は日射の欄。点の値は残し（グラフ・表は
+   * 今までどおり）、統計（手前の平均・中央値）は外す（外部レビュー第8回 R8-05）。
+   */
+  insufficient?: boolean;
   /** For a value made from several days (手前の平均・中央値): how many days had a value at this hour. */
   n?: number;
   /** その値は下の端（「以上」）：打ち切りのある値（視程の 20km）から作った中央値が確定しないとき（WPE ER-03）。 */
@@ -119,7 +125,8 @@ export function hourSeries(rows: WeatherRow[], id: DetailMetricId, s: FeelSettin
     const lent =
       !forecast &&
       (id === "radiation" ? typeof r.solar === "number" && (origin.solar === "forecast" || r.solarSource === "forecast") : id !== "feel" && origin[id] === "forecast");
-    return { hour, v, forecast, ...(lent ? { lent } : {}) };
+    const rough = (id === "feel" ? ["temp", "humidity", "wind"] : id === "radiation" ? ["radiation", "solar"] : [id]).some((k) => isInsufficient(r, k));
+    return { hour, v, forecast, ...(lent ? { lent } : {}), ...(rough ? { insufficient: true } : {}) };
   });
 }
 
