@@ -52,7 +52,7 @@ describe("予報の天気の文と番号は1つのまとまり（R7-11）", () =
   });
 
   it("文と番号が食い違う組は採らない（前の組のまま）", () => {
-    const out = fillFrom(observedWithRain(), "amedas", fc({ weather: "晴れ時々曇り", weatherCode: 61 }), "forecast", NEWER);
+    const out = fillFrom(observedWithRain(), "amedas", fc({ weather: "曇り", weatherCode: 1 }), "forecast", NEWER);
     expect([out.forecastWeather, out.weatherCode]).toEqual(["雨", 61]);
   });
 

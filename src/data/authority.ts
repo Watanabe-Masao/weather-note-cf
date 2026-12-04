@@ -13,6 +13,7 @@
 // Pure functions: no storage, no network. The store calls `decide*` for every write.
 
 import { hasAllHours } from "../../shared/fixed";
+import { wmoTextIfKnown } from "../../shared/wmoWeather";
 import type { WeatherRow } from "../../shared/types";
 import type { DayRecord, HourRecord, OriginTimes } from "./db";
 
@@ -32,7 +33,7 @@ export const RANK: Record<Origin, number> = { "jma-fixed": 4, jma: 3, amedas: 2,
  * what the person saw. AMeDAS reports the weather only where it is observed (気象台, hourly, 2026-11-21):
  * there the observed weather stays, and the forecast's is kept beside it as `forecastWeather`.
  */
-const FORECAST_LENDS = new Set(["solar", "weather", "weatherCode"]); // AMeDAS has no radiation; weather only at some points
+const FORECAST_LENDS = new Set(["solar"]); // AMeDAS has no radiation. 天気の文と番号は forecastSky（R7-11）
 
 /** Row keys that describe the row rather than hold a weather value. */
 const META = new Set(["date", "n", "type", "provider", "raw", "quality", "unpublished", "provisional", "origin", "from", "solarSource", "confidence", "spread", "forecastWeather", "jmaSources", "jmaWeatherCode"]);
@@ -82,6 +83,8 @@ export function fieldOrigin(row: WeatherRow, field: string, own: Origin): Origin
  */
 function adopts(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow, fillOrigin: Origin, k: string, newer: ReadonlySet<Origin> | undefined): boolean {
   if (missing(fill, k)) return false;
+  // 観測の行に予報から貸す天気の文と番号は、1つのまとまりとして forecastSky で決める（R7-11）。
+  if (base.type === "actual" && SKY.has(k) && fieldOrigin(fill, k, fillOrigin) === "forecast") return false;
   // 気象庁が確定の写しで欠測とした値（「×」「///」）は、下の取得元で埋めない。値が無いこと自体が確定した観測資料の事実
   // （外部レビュー第4回 R4-06：速報 → 確定の順だと速報で埋まり、確定 → 速報の順だと欠測で、届く順で答えが変わっていた）。
   const fixedBase = fieldOrigin(base, k, baseOrigin) === "jma-fixed";
@@ -110,6 +113,94 @@ function adopts(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow, fillOrig
   const relend = fieldOrigin(base, k, baseOrigin) === "forecast" && !!newer?.has("forecast");
   if (lent && base.type === "actual" && (!FORECAST_LENDS.has(k) || (base[k] != null && !relend) || (base.unpublished ?? []).includes(k))) return false;
   return true;
+}
+
+// ---- 予報の天気の文と番号（DS-01、R5-15・R7-11、12/4 決定。段階3C） -------------------------------------------------
+
+/** 予報の天気のまとまり：文と番号。 */
+const SKY = new Set(["weather", "weatherCode"]);
+type Sky = { text: string | null; code: number | null };
+
+/** 行が持っている予報の天気の組（文は、借りた weather か、観測の天気の横の forecastWeather）。 */
+function skyOf(r: WeatherRow, own: Origin): Sky {
+  const text =
+    fieldOrigin(r, "weather", own) === "forecast" && typeof r.weather === "string" && r.weather
+      ? r.weather
+      : typeof r.forecastWeather === "string" && r.forecastWeather
+        ? r.forecastWeather
+        : null;
+  const code = fieldOrigin(r, "weatherCode", own) === "forecast" && typeof r.weatherCode === "number" ? r.weatherCode : null;
+  return { text, code };
+}
+
+/**
+ * 新しい候補の組を、採ってよい形にする（DS-01 の採り方の表）。そろっていて食い違わない → そのまま。番号だけ → 決まった変換（WMO）で
+ * 文が決まれば組にする。文だけ → 番号は分からない（文から番号は決められない）。食い違う・何も無い → 採らない（null）。
+ */
+function usableSky(c: Sky): Sky | null {
+  if (c.code != null) {
+    const t = wmoTextIfKnown(c.code);
+    if (!t) return null;
+    if (c.text != null && c.text !== t) return null;
+    return { text: t, code: c.code };
+  }
+  return c.text != null ? { text: c.text, code: null } : null;
+}
+
+/**
+ * 観測の行（out、なければ base）に、予報の天気の組を置く。文の置き場所は、観測の天気が無ければ weather、観測の天気がある・
+ * まだ出ていない・確定の欠測なら forecastWeather（観測の天気は上書きしない）。組は、まだ持っていなければ採り、持っていれば
+ * 依頼の新しい予報でだけ一緒に新しくする。違う予報の文と番号を混ぜない。借りた天気の上に観測の天気が来たら、組を横に移す
+ * （観測 → 予報の順と同じ答えにする：届く順から独立、不変条件 b）。変えるものが無ければ out をそのまま返す。
+ */
+function forecastSky(out: WeatherRow | null, base: WeatherRow, baseOrigin: Origin, fill: WeatherRow, fillOrigin: Origin, newer: ReadonlySet<Origin> | undefined): WeatherRow | null {
+  if (base.type !== "actual") return out;
+  const held = skyOf(base, baseOrigin);
+  const has = held.text != null || held.code != null;
+  const cand = usableSky(skyOf(fill, fillOrigin));
+  const want = cand && (!has || !!newer?.has("forecast")) ? cand : held;
+  const cur = out ?? base;
+  const wOrigin = fieldOrigin(cur, "weather", baseOrigin);
+  const observed = cur.weather != null && cur.weather !== "" && wOrigin !== "forecast";
+  const blocked = (cur.unpublished ?? []).includes("weather") || (wOrigin === "jma-fixed" && confirmedMissing(cur, "weather"));
+  const slot = observed || blocked ? "forecastWeather" : "weather";
+  const now = skyOf(cur, baseOrigin);
+  const inSlot = slot === "weather" ? wOrigin === "forecast" && cur.weather === want.text : cur.forecastWeather === want.text && !(wOrigin === "forecast" && cur.weather != null);
+  if (now.text === want.text && now.code === want.code && (want.text == null || inSlot)) return out;
+  const o = out ?? draft(base);
+  const origin = o.origin as Record<string, Origin>;
+  const fromFill = cand != null && want === cand && fill.weather === want.text && fieldOrigin(fill, "weather", fillOrigin) === "forecast";
+  if (slot === "weather") {
+    if (want.text != null) {
+      o.weather = want.text;
+      origin.weather = "forecast";
+      if (fromFill && fill.raw?.weather !== undefined) o.raw.weather = fill.raw.weather;
+      else delete o.raw.weather;
+      if (fromFill && fill.quality?.weather) o.quality.weather = fill.quality.weather;
+      else delete o.quality.weather;
+    } else if (wOrigin === "forecast") {
+      o.weather = null;
+      delete origin.weather;
+      delete o.raw.weather;
+      delete o.quality.weather;
+    }
+    delete o.forecastWeather;
+    delete origin.forecastWeather;
+  } else if (want.text != null) {
+    o.forecastWeather = want.text;
+    origin.forecastWeather = "forecast";
+  } else {
+    delete o.forecastWeather;
+    delete origin.forecastWeather;
+  }
+  if (want.code != null) {
+    o.weatherCode = want.code;
+    origin.weatherCode = "forecast";
+  } else if (fieldOrigin(o, "weatherCode", baseOrigin) === "forecast") {
+    delete o.weatherCode;
+    delete origin.weatherCode;
+  }
+  return o;
 }
 
 // ---- 責務3 記録への反映：採った値と付属の情報をそろえる -------------------------------------------------------------
@@ -147,12 +238,9 @@ export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow 
     out ??= draft(base);
     writeField(out, fill, fillOrigin, baseOrigin, k);
   }
-  // 観測の天気がある時間にも、予報の天気を「予報の天気」として横に残す（肌感の記録の「予報は何だったか」のため）。
-  if (fillOrigin === "forecast" && base.type === "actual" && typeof fill.weather === "string" && fill.weather && base.weather != null && base.forecastWeather == null) {
-    out ??= draft(base);
-    out.forecastWeather = fill.weather;
-    (out.origin as Record<string, Origin>).forecastWeather = "forecast";
-  }
+  // 予報の天気の文と番号は1つのまとまり（R7-11）。観測の天気がある時間は、文を「予報の天気」として横に残す（肌感の記録の
+  // 「予報は何だったか」のため）。
+  out = forecastSky(out, base, baseOrigin, fill, fillOrigin, newer);
   if (out && !Object.keys(out.origin as object).length) delete out.origin;
   return out ?? base;
 }

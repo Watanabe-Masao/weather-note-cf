@@ -105,7 +105,9 @@ describe("正本管理: whose copy of a day is kept", () => {
     const out = fillFrom(held, "jma", next, "jma");
     expect(out.weather).toBe("晴れ");
     expect(out.sun).toBe(0);
-    expect(out.origin).toEqual({ sun: "amedas" });
+    // 借りていた予報の天気は、観測の天気の横（forecastWeather）に移して残す（R7-11：観測 → 予報の順と同じ答え）。
+    expect(out.origin).toEqual({ sun: "amedas", forecastWeather: "forecast" });
+    expect(out.forecastWeather).toBe("晴");
     // 同じか下の取得元は、ある値を置き換えない。
     expect(fillFrom(held, "jma", row({ weather: "曇" }), "forecast").weather).toBe("晴");
     expect(fillFrom(row({ weather: "晴れ" }), "jma", row({ weather: "曇" }), "amedas").weather).toBe("晴れ");
