@@ -974,6 +974,18 @@ with sync_playwright() as p:
         moved1 = txt(".side .date-button")
         fwd.click(); calm()
         check("H6 長押しがキャンセルされたあとも、最初の Enter でちょうど1日前へ（キャンセルでは動かない）", after_cancel == d0 and moved1 != d0 and txt(".side .date-button") == d0, (d0, after_cancel, moved1, txt(".side .date-button")))
+        # 12/4 レビュー：長押しの直後（0.4 秒以内）の別のキーボード操作も捨てない。捨てるのは長押しと同じ操作から来た click だけ。
+        # 長押しを離したが click が来なかった（指がずれた・その端末が click を出さない）直後に Enter。
+        pg.evaluate("""() => { const b = document.querySelectorAll('.side .arrow')[0]; const r = b.getBoundingClientRect();
+          const o = { bubbles: true, pointerId: 8, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, pointerType: 'touch', isPrimary: true };
+          b.setPointerCapture = () => {}; b.dispatchEvent(new PointerEvent('pointerdown', o)); window.__arrow = b; window.__o = o; }""")
+        pg.wait_for_timeout(600)
+        pg.evaluate("() => { window.__arrow.dispatchEvent(new PointerEvent('pointerup', window.__o)); window.__arrow.focus(); }")
+        pg.keyboard.press("Enter"); calm()
+        week_and_day = txt(".side .date-button")
+        for _ in range(8):
+            fwd.click(); calm()
+        check("H7 長押しの直後の Enter も1日動く（1週と1日で、8回 ▶ で元の日）", txt(".side .date-button") == d0, (d0, week_and_day, txt(".side .date-button")))
     step("H", h)
 
     # G2. a tap that lowers the sheet must not also tap the page behind (iOS sends the click afterwards)
