@@ -3,7 +3,7 @@
 // weeks, more the farther the finger goes; the badge shows the day it will land on. Slide back up to cancel.
 // Tap the date: open the calendar.
 
-import { type PointerEvent, type ReactNode, useRef, useState } from "react";
+import { type MouseEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
 import { weekSteps } from "../compare";
 import { dateLabel, shortDay } from "../design/format";
@@ -45,9 +45,11 @@ function Arrow({
   onPreview: (weeks: number | null) => void;
 }) {
   const press = useRef<{ x: number; y: number; timer: number; long: boolean } | null>(null);
-  // 長押しを離した直後に来るボタンの click だけを捨てる（短く押したときの1日送りは click だけが行う）。時刻で持つので、click が
-  // 来なかったとき（キャンセル・指がずれた）に印が残って、次の別の押下（Enter・Space）を捨てることはない（12/4 レビュー）。
-  const afterLong = useRef(0);
+  // 長押しを離した直後に来る、その長押しと同じ操作（指・マウス）から来た click だけを捨てる（短く押したときの1日送りは click だけ
+  // が行う）。キーボードの click（detail が 0）は捨てない。印は長押しを離したときだけ付き、時刻つきなので、click が来なかったとき
+  // （キャンセル・指がずれた）に残っても、次の別の押下を捨てない（12/4 レビュー：前は起動から 0.4 秒の押下や、長押しの直後の
+  // Enter も捨てていた）。
+  const afterLong = useRef<number | null>(null);
   const [weeks, setWeeksState] = useState<number | null>(null);
   const setWeeks = (w: number | null) => {
     setWeeksState(w);
@@ -57,15 +59,16 @@ function Arrow({
   // 短く押す：ボタンの標準の押下（click。タッチ・マウス・Enter・Space のどれでも）で、ちょうど1日（12/4：WebKit のタッチで
   // 短く押しても動かないことがあり、Enter・Space でも動かなかった。前は pointerup で1日送りしていた）。
   // 長押し：pointer の時間で週送り（今までどおり）。
-  const click = () => {
-    const recent = performance.now() - afterLong.current < LONG_CLICK_MS;
-    afterLong.current = 0;
-    if (recent || disabled) return;
+  const click = (e: MouseEvent<HTMLButtonElement>) => {
+    const at = afterLong.current;
+    afterLong.current = null;
+    const fromLong = at != null && e.detail > 0 && performance.now() - at < LONG_CLICK_MS;
+    if (fromLong || disabled) return;
     onStep(dir);
   };
   const down = (e: PointerEvent<HTMLButtonElement>) => {
     if (disabled) return;
-    afterLong.current = 0;
+    afterLong.current = null;
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = { x: e.clientX, y: e.clientY, timer: 0, long: false };
     p.timer = window.setTimeout(() => {
@@ -98,7 +101,7 @@ function Arrow({
   const cancel = () => {
     // キャンセルのあとは click が来ないので、印は付けない（付けると次の Enter・Space が捨てられていた）。
     if (press.current) window.clearTimeout(press.current.timer);
-    afterLong.current = 0;
+    afterLong.current = null;
     press.current = null;
     setWeeks(null);
   };
