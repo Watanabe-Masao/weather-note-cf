@@ -57,14 +57,10 @@ interface Method {
 interface Availability {
   /** 実績（観測）の値が有るはずの最初の日。1日の値を時別から出す項目は、時別の始まり。 */
   from: string;
-  /** 観測の方法の区間（古い順）。区間をまたぐ日どうしは比べない。境の日（切り替わった日）はどちらとも比べない。 */
-  methods?: Method[];
 }
 
 const HOURLY_EXTRA_FROM = "1989-04-01";
-const VISUAL: Method = { from: "1989-04-01", id: "visual", note: "目視（3時間ごと）" };
 const AUTO_FROM = "2020-02-03";
-const AUTO: Method = { from: AUTO_FROM, id: "auto", note: "視程計・自動の天気（毎時）" };
 
 /** 行の項目（WeatherRow のキー）ごと。書いていない項目は FIRST_DAY から、方法の区間なし。 */
 const ITEMS: Record<string, Availability> = {
@@ -72,15 +68,26 @@ const ITEMS: Record<string, Availability> = {
   radiation: { from: HOURLY_EXTRA_FROM },
   snow: { from: FIRST_DAY },
   snowDepth: { from: FIRST_DAY },
-  weather: { from: HOURLY_EXTRA_FROM, methods: [VISUAL, AUTO] },
-  visibility: { from: HOURLY_EXTRA_FROM, methods: [VISUAL, AUTO] },
+  weather: { from: HOURLY_EXTRA_FROM },
+  visibility: { from: HOURLY_EXTRA_FROM },
 };
 
 export const availabilityOf = (field: string): Availability => ITEMS[field] ?? { from: FIRST_DAY };
 
+/**
+ * 観測の方法の区間（古い順）。区間をまたぐ日どうしは比べない。境の日（切り替わった日）はどちらとも比べない。
+ * 方法の変わり目の事実は、下の変わり目（CHANGES の `method`）の1か所に持つ（外部レビュー第4回 R4-09：前は同じ 2020-02-03 の
+ * 自動化を、ここの methods と CHANGES の2か所に書いていた）。最初の区間は、その項目の値が有るはずの最初の日から。
+ */
+function methodsOf(field: string): Method[] | undefined {
+  const cs = changesOf(field).filter((c) => c.method);
+  if (!cs.length) return undefined;
+  return [{ from: availabilityOf(field).from, ...cs[0].method!.before }, ...cs.map((c) => ({ from: c.from, ...c.method!.after }))];
+}
+
 /** その日の観測の方法（区間の id）。切り替わった日は "mixed"、区間が無い項目は null。 */
 export function methodOf(field: string, date: string): string | null {
-  const ms = availabilityOf(field).methods;
+  const ms = methodsOf(field);
   if (!ms) return null;
   if (ms.some((m, i) => i > 0 && m.from === date)) return "mixed";
   let id: string | null = null;
@@ -91,12 +98,12 @@ export function methodOf(field: string, date: string): string | null {
 export const methodNote = (field: string, date: string): string | null => {
   const id = methodOf(field, date);
   if (id === "mixed") return "観測の方法が切り替わった日";
-  return availabilityOf(field).methods?.find((m) => m.id === id)?.note ?? null;
+  return methodsOf(field)?.find((m) => m.id === id)?.note ?? null;
 };
 
 /** 2つの日の値を比べてよいか（観測の方法が同じ区間か）。片方が無ければ true（比べる値が無いだけ）。 */
 export function comparable(field: string, a: string | null | undefined, b: string | null | undefined): boolean {
-  if (!a || !b || !availabilityOf(field).methods) return true;
+  if (!a || !b || !methodsOf(field)) return true;
   const ma = methodOf(field, a);
   const mb = methodOf(field, b);
   return ma !== "mixed" && mb !== "mixed" && ma === mb;
@@ -105,7 +112,8 @@ export function comparable(field: string, a: string | null | undefined, b: strin
 // ---- 測り方の変わり目の事実（計算・調査のため。2026-12-03 渡辺さん） --------------------------------------
 //
 // 「画面に出さなくても、内部では分かるようにしておく。自分たちが計算や調査をするうえでの事実の把握」。
-// 上の methods は画面の「比べられない」を決める。こちらは**画面を変えない**：comparable() はここを見ない。
+// 変わり目のうち `method`（観測の方法）を持つものだけが、上の methodOf・comparable（画面の「比べられない」）に効く。ほかは**画面を
+// 変えない**。
 // 計算（後で肌感の風の補正の分かれ目に使う見込み）・調査のスクリプトは changesOf / changesBetween / anemometerHeightOn で見る。
 // 地点は高知（47893）だけ（ITEMS と同じ前提）。棚卸しは Project の資料「データの品質と測り方の変わり目_棚卸し.md」。
 
@@ -119,6 +127,8 @@ export interface ObsChange {
   statCut?: boolean;
   /** 測器の高さ（m）が変わったとき：前と後。 */
   height?: { before: number; after: number };
+  /** 観測の方法が変わったとき：前と後（画面の「比べられない」に使う。methodOf・comparable）。 */
+  method?: { before: Omit<Method, "from">; after: Omit<Method, "from"> };
   /** 高知でそのとおりと確かめたか。false は「全国の変更で、高知の日付は未確認」など。 */
   confirmed: boolean;
   source: string;
@@ -138,6 +148,7 @@ const WIND_2023: ObsChange = {
 const AUTO_2020: ObsChange = {
   from: AUTO_FROM,
   what: "目視観測の自動化（天気は自動の判別、視程は視程計。快晴・薄曇が無くなり、降水・もや などが入る。雲量の観測は終わり）",
+  method: { before: { id: "visual", note: "目視（3時間ごと）" }, after: { id: "auto", note: "視程計・自動の天気（毎時）" } },
   confirmed: true,
   source: "目視観測通報の自動化のお知らせ（2019-12-26）",
 };
