@@ -14,6 +14,9 @@ import { pwaState } from "./appVersion";
 const newVersionListeners = new Set<() => void>();
 export function onNewVersion(fn: () => void): () => void {
   newVersionListeners.add(fn);
+  // 登録の前にもう受け持っていたら、今知らせる（第9回 R9-04：store の準備は DB を開くのを待つので、その間に新しい版が
+  // 受け持つと、知らせを受け取れず、古いコードで保存に書き続けていた）。
+  if (pwaState.pending) fn();
   return () => newVersionListeners.delete(fn);
 }
 
