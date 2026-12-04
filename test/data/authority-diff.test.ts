@@ -7,6 +7,9 @@
 // （shared/fixed.ts の hasAllHours など）の意味も変えない。変える必要が出たら構造の変更の PR から分け、基準を取り直す。
 // 比べ方は JSON の文字列（欄の順番まで同じ）と、そのまま返したかどうか（参照の同一性）。undefined・欄なし・NaN の区別は JSON では
 // 見えないので、欠けの状態の意味を変える段階3C では、欄の有無を直接比べる試験を使う（R7-08）。
+// 段階3C（意味の変更）の間は、変える道を候補から外して、変えない道が基準と同じことを確かめ続ける（計画 3.8、12/4）。
+// 外したもの：予報の天気の文と番号（R7-11）：予報の写しの天気の欄、予報の天気（forecastWeather）、天気・予報の天気の出どころが予報の欄。
+// 3C で別の意味を変えるときは、その道もここで外してから変える。基準の写しは 3C が終わったら消す。
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import fc from "fast-check";
@@ -31,6 +34,7 @@ const rowOf = (src: Src, n: number | undefined, cells: Record<string, { v: numbe
   const r: Record<string, unknown> = { date: DATE, ...(n ? { n } : {}), type: src === "forecast" ? "forecast" : "actual", provider: src === "amedas" ? "AMeDAS" : src === "forecast" ? "OM" : "JMA", raw: {}, quality: {} };
   const unpublished: string[] = [];
   for (const f of FIELDS) {
+    if (src === "forecast" && f === "weather") continue; // 3C で変える道（R7-11）
     const c = cells[f];
     if (c.s === "absent") continue;
     r[f] = c.v;
@@ -128,11 +132,14 @@ describe("段階3の差分の試験：基準の実装と答えが同じ（R5-10�
 
   it("fillFrom を直接呼ぶ道（store の mergeRecent）：答え・そのまま返すか・入力を書き換えないか が基準と同じ（R7-05・R7-06）", () => {
     const origin = fc.constantFrom<Src>("jma-fixed", "jma", "amedas", "forecast");
-    const originMap = fc.option(fc.dictionary(fc.constantFrom(...FIELDS, "forecastWeather"), origin, { maxKeys: 3 }), { nil: undefined });
-    const rowWith = fc.tuple(origin, cells, quals, originMap, fc.option(fc.constantFrom("雨", "曇"), { nil: undefined })).map(([o, c, q, om, fw]) => {
+    // 天気の欄の出どころは予報にしない・予報の天気は持たせない（3C で変える道、R7-11）。
+    const originMap = fc.option(fc.dictionary(fc.constantFrom(...FIELDS), origin, { maxKeys: 3 }), { nil: undefined }).map((om) => {
+      if (om?.weather === "forecast") delete om.weather;
+      return om;
+    });
+    const rowWith = fc.tuple(origin, cells, quals, originMap).map(([o, c, q, om]) => {
       const r = rowOf(o, undefined, c, q);
       if (om && Object.keys(om).length) r.origin = om as Record<string, string>;
-      if (fw) r.forecastWeather = fw;
       return { o, r };
     });
     const newer = fc.option(fc.subarray<Src>(["jma-fixed", "jma", "amedas", "forecast"]), { nil: undefined });
