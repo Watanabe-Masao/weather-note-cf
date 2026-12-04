@@ -55,4 +55,36 @@ describe("複数のタブ（段階4 工程3）", () => {
     expect((await seeded.getDays([KEY]))[0]?.row?.max).toBe(30);
     expect(a.getDay(ST, DATE).row?.max).toBe(30); // A の画面も保存の最新に合う
   });
+
+  it("S4-T1h 時間の記録でも同じ：先に頼んだタブの答えが、あとから頼んだタブの保存を上書きしない", async () => {
+    const H = "2025-06-11";
+    const HKEY = `${ST}/${H}`;
+    const hourApi = (temp: number, gate?: Promise<void>) => {
+      const a = fakeApi();
+      const base = a.fetchJson;
+      a.fetchJson = (async (path: string) => {
+        const r = await base<{ days?: { date: string; rows: WeatherRow[] }[] }>(path);
+        if (path.startsWith("/api/hourly") && r.days) {
+          if (gate) await gate;
+          return { ...r, days: r.days.map((d) => (d.date === H ? { ...d, rows: d.rows.map((x) => ({ ...x, temp, raw: { ...x.raw, temp: String(temp) } })) } : d)) };
+        }
+        return r;
+      }) as typeof a.fetchJson;
+      return a;
+    };
+    let release!: () => void;
+    const gate = new Promise<void>((ok) => (release = ok));
+    const a = new WeatherStore({ storage: await openStorage(), fetchJson: hourApi(20, gate).fetchJson, now: () => NOW });
+    a.wantHours(ST, [H]);
+    await new Promise((r) => setTimeout(r, 50));
+    const b = new WeatherStore({ storage: await openStorage(), fetchJson: hourApi(30).fetchJson, now: () => NOW + 60_000 });
+    b.wantHours(ST, [H]);
+    await b.idle();
+    const seeded = await openStorage();
+    expect((await seeded.getHours([HKEY]))[0]?.rows[0]?.temp).toBe(30);
+    release();
+    await a.idle();
+    expect((await seeded.getHours([HKEY]))[0]?.rows[0]?.temp).toBe(30);
+    expect(a.getHours(ST, H).rows[0]?.temp).toBe(30);
+  });
 });
