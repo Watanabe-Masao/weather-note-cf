@@ -1,7 +1,7 @@
 // wpe-29 Phase 3：研究の計算（research/wpe-phase3/lib.ts）の反証試験。外部レビュー（12/5）の T01〜T16。
 // 閾値は試験のための値で、採る値ではない。実データの前に、正常なデータでは見つからない誤りを落とす。
 import { describe, expect, it } from "vitest";
-import { buildBaseline, circDiff, dirOf, mayFetch, median, numOf, pick, type Obs, obsOf, shiftType, surgeType, tempChange, tempType } from "../../research/wpe-phase3/lib";
+import { buildBaseline, circDiff, dirOf, k1Block, k2Dim, mayFetch, median, numOf, pick, type Obs, obsOf, shiftType, surgeType, tempChange, tempType } from "../../research/wpe-phase3/lib";
 
 /** 1日ずつ、1〜24時の並び。`f(day, n)` で値を作る。 */
 function series(days: string[], f: (d: string, n: number) => Partial<Obs>): Obs[] {
@@ -139,15 +139,32 @@ describe("集計（K2 の段の中央値）", () => {
 describe("候補の選び方（6-1 の 5、v3 H4）", () => {
   it("単純な方を採る（まとまりの差が大きくても、1〜4 を満たしていれば）。同じ単純さならまとまりの差が小さい方。B は採らない。無ければ採用なし", () => {
     const rows = [
-      { id: "D1", def: "D", k1Block: 0.05 },
-      { id: "A1", def: "A", k1Block: 0.2 },
-      { id: "A2", def: "A", k1Block: 0.1 },
-      { id: "B1", def: "B", k1Block: 0.01 },
+      { id: "D1", def: "D", k1Block: 0.05, T: 50 },
+      { id: "A1", def: "A", k1Block: 0.2, T: 50 },
+      { id: "A2", def: "A", k1Block: 0.1, T: 40 },
+      { id: "A3", def: "A", k1Block: 0.1, T: 60 },
+      { id: "B1", def: "B", k1Block: 0.01, T: 50 },
     ];
-    expect(pick(rows)?.id).toBe("A2");
+    expect(pick(rows)?.id).toBe("A3"); // まとまりの差が同じなら成り立つ日が多い方
     expect(pick(rows.filter((r) => r.def !== "A"))?.id).toBe("D1");
     expect(pick(rows.filter((r) => r.def === "B"))).toBeNull();
     expect(pick([])).toBeNull();
+  });
+});
+
+describe("K1 の見込みと K2（v3 H1・H4）", () => {
+  it("K1 の見込み：まとまりを、まとまりを含む全体ではなく残りの年と比べる（全体と比べると甘くなる）", () => {
+    const r: Record<number, number> = { 2016: 0.1, 2017: 0.1, 2018: 0.1, 2019: 0.1, 2020: 0.15, 2021: 0.15, 2022: 0.15 };
+    const rateOf = (ys: number[]) => ys.reduce((a, y) => a + r[y], 0) / ys.length;
+    // 2020〜2022（0.15）と残り（0.10）の差は 50%。全体（0.121）と比べると 23.5% に縮んで ±30% に入ってしまう。
+    expect(k1Block([2016, 2017, 2018, 2019, 2020, 2021, 2022], 3, rateOf)).toBeCloseTo(0.5, 6);
+  });
+
+  it("K2：値が3つ以下の次元は見ない。端は不合格。前後1段が中央値の2倍を超えたら不合格", () => {
+    expect(k2Dim([1, 2, 3], [0.1, 0.2, 0.3], 1)).toBeNull();
+    expect(k2Dim([1, 2, 3, 4], [0.1, 0.2, 0.3, 0.4], 0)?.edge).toBe(true);
+    expect(k2Dim([1, 2, 3, 4, 5], [0.1, 0.11, 0.12, 0.3, 0.31], 2)?.pass).toBe(false);
+    expect(k2Dim([1, 2, 3, 4, 5], [0.1, 0.11, 0.12, 0.13, 0.14], 2)?.pass).toBe(true);
   });
 });
 
