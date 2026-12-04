@@ -12,12 +12,12 @@
 
 import { dayFigure } from "../sourceTag";
 import { type SourceTag, sourceTag } from "../sourceTag";
-import { type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
+import { Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 import type { CalendarSide } from "./CalendarModal";
 import { createPortal } from "react-dom";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
-import { dailyRadiation, hourlyExtreme } from "../chartMetrics";
+import { dailyRadiation, extremeNote, hourlyExtreme } from "../chartMetrics";
 import type { WeatherStore } from "../data/store";
 import { shownClock, shownSun } from "../data/sun";
 import { lineLabel, lineValues, num, signedDiff, UNIT, yearMark } from "../design/format";
@@ -286,8 +286,36 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   );
   const sunRow = textRow("sun-times", "日の出", `${shownClock(sunA.rise)}–${shownClock(sunA.set)}`, sunB ? `${shownClock(sunB.rise)}–${shownClock(sunB.set)}` : null, minutes(sunA.rise, sunB?.rise ?? null));
   const dirRow = textRow("wind-dir", "主な風向", dir(target), dir(other), "");
+  // 時間から出す日の最高・最低（気圧・視程）の添え書き（12/4 16:30 渡辺さん、chartMetrics の extremeNote）：その項目の最後の行の下に、
+  // 20〜23 時間の観測から出した側は「観測できた範囲」、今日で観測がそろう前は理由を 1 行。
+  const NOTE_AFTER: Record<string, string> = { pMin: "pressure", visibilityMin: "visibility" };
+  const obsNote = (r: Row) => {
+    const key = NOTE_AFTER[r.key];
+    if (!key) return null;
+    const na = extremeNote(hoursOf(target), key, target, today);
+    const nb = other ? extremeNote(hoursOf(other), key, other, today) : null;
+    const waiting = [...new Set([na, nb].flatMap((n) => (n?.kind === "waiting" ? [n.text] : [])))];
+    const partial = na?.kind === "partial" || nb?.kind === "partial";
+    return (
+      <>
+        {partial && (
+          <div className="cs-row cs-sun cs-partial">
+            <span className="cs-val cs-a">{na?.kind === "partial" ? na.text : ""}</span>
+            <span className="cs-mid" />
+            <span className="cs-val cs-b">{nb?.kind === "partial" ? nb.text : ""}</span>
+          </div>
+        )}
+        {waiting.map((t) => (
+          <p key={t} className="compare-gap cs-waiting" style={{ gridColumn: "1 / -1" }}>
+            {t}
+          </p>
+        ))}
+      </>
+    );
+  };
   const numRow = (r: Row) => (
-    <div key={r.key} className={r.metric === metric ? "cs-row chosen" : "cs-row"}>
+    <Fragment key={r.key}>
+    <div className={r.metric === metric ? "cs-row chosen" : "cs-row"}>
       <span className={`cs-val cs-a${r.tone ? ` tone-${r.tone}` : ""}`}>{value(r.a, r, a)}</span>
       {/* The unit once, after the name (as in the readouts); the difference right-aligned in its column. */}
       <span className="cs-mid cs-grid">
@@ -299,6 +327,8 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       </span>
       <span className={`cs-val cs-b${r.tone ? ` tone-${r.tone}` : ""}`}>{value(r.b, r, b)}</span>
     </div>
+    {obsNote(r)}
+    </Fragment>
   );
   const extra = (id: string) => (id === "sky" ? [sunRow] : id === "rainwind" ? [dirRow] : []);
   const otherGroups = ITEM_GROUPS.filter((g) => g !== group);
