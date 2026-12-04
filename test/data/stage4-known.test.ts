@@ -85,15 +85,17 @@ describe("段階4 工程2 の既知の違反", () => {
 describe("新しい版が入ったら、古いコードは保存に書かない（12/4 ②）", () => {
   it("store.stopWriting のあとは、取得した値を画面に出しても、保存には書かない", async () => {
     const storage = await openStorage();
-    let writes = 0;
-    const spy = { ...storage, putDays: async (r: Parameters<typeof storage.putDays>[0]) => { writes++; return storage.putDays(r); }, putHours: async (r: Parameters<typeof storage.putHours>[0]) => { writes++; return storage.putHours(r); }, setMeta: async (k: string, v: unknown) => { writes++; return storage.setMeta(k, v); } };
-    const store = new WeatherStore({ storage: spy, fetchJson: fakeApi().fetchJson, now: () => NOW });
+    // 保存の中身で比べる（書き込みの入口は #791 で mergeDays・mergeHours・raiseMeta に変わった。呼び出しを数えると素通りしうる）。
+    const dump = async () => JSON.stringify({ d: await storage.getDays(await storage.allDayKeys()), h: await storage.getHours(await storage.allHourKeys()), at: await storage.getMeta("lastAt"), saved: await storage.getMeta("lastSavedAt") });
+    const before = await dump();
+    const store = new WeatherStore({ storage, fetchJson: fakeApi().fetchJson, now: () => NOW });
     store.stopWriting("新しい版");
     expect(store.writesStopped).toBe("新しい版");
     const date = addDays(TODAY, -2);
     store.setView("47893", [date]);
+    store.wantHours("47893", [date]);
     await store.idle();
     expect(store.getDay("47893", date).row).not.toBeNull();
-    expect(writes).toBe(0);
+    expect(await dump()).toBe(before);
   });
 });
