@@ -187,7 +187,7 @@ function Column({
             : "";
         // 桁は項目ごとに 1 つ、出どころで変えない（src/sourceTag.ts dayText、11/29）。
         const text = dayText(day?.row, s.key, raw);
-        // 値が無いときの理由（2026-11-25）：対象外・欠測・まだ・取得失敗 をアイコンで（意味は ⓘ）。
+        // 値が無いときの理由（2026-11-25）：対象外・欠測・判定できない・取得失敗 をアイコンで（意味は ⓘ。12/4：空欄は「まだ」でなく「判定できない」）。
         const hv = metric.needsHours ? store?.getHours(station, date) : undefined;
         const why =
           state === "ready" && (!text || text === "—") && !COMPUTED.has(s.key) && !(s.forecastOnly && day?.row?.type !== "forecast")
@@ -198,6 +198,8 @@ function Column({
                 hoursState: hv?.state,
                 rows: metric.needsHours ? (hv?.rows ?? []) : [day?.row],
                 forecast: day?.row?.type === "forecast",
+                hourly: !!metric.needsHours,
+                station,
               })
             : null;
         return (
@@ -326,7 +328,7 @@ function SourceLegend({ station }: { station: string }) {
         </div>
       </dl>
       <p className="no-value-head">値が無いときの印</p>
-      <NoValueLegend shown={["outside", "absent", "pending", "failed"]} incomparable />
+      <NoValueLegend shown={["outside", "absent", "undetermined", "failed"]} incomparable />
       <p>
         補完・点線の値：<OpenMeteoCredit />。気象庁の予報：<JmaForecastLink />。寒暖差は最高−最低を Weather Note が計算。{OM_BIAS_NOTE[station] ? `補完の日の目安：${OM_BIAS_NOTE[station]}。` : ""}日を押すと、値ごとにどの発表の値かが見られます（1日の画面の ⓘ）。
       </p>

@@ -56,6 +56,17 @@ export function solarAltitude(date: string, minJst: number, lat: number, lon: nu
 }
 
 /**
+ * 気象庁の時間別の表で、日照・日射の空欄を「夜で現象が無い」と見てよい時間：その1時間（n−1 時〜n 時）のあいだ、日が地平線より
+ * 上に出ない（始め・中ほど・終わりの高度が 0 度未満。solarAltitude は屈折補正の前の高度なので、地平線は 0 度。12/4 12:14：1 度に
+ * していて、17 時に +0.45 度の時間を夜としていた）。表は日の出・日の入りの時間を「0.0」、夜を空欄で書く。昼の空欄は決められない。
+ * 日の合計（src/chartMetrics.ts）と、値が無い理由（shared/availability.ts）の両方がこの決まりを使う。
+ */
+export const NIGHT_ALTITUDE = 0;
+export function nightHour(date: string, n: number, at: { lat: number; lon: number }): boolean {
+  return [0, 30, 60].every((m) => solarAltitude(date, (n - 1) * 60 + m, at.lat, at.lon) < NIGHT_ALTITUDE);
+}
+
+/**
  * The sun's azimuth (degrees from north, east 90°) at a moment of a date (minutes after 0:00 JST):
  * the same angles as solarAltitude (3D天球, 2026-11-18). Checked against Astronomy Engine within 0.3°
  * (test/data/sun-azimuth.test.ts).

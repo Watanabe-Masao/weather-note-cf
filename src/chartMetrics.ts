@@ -6,7 +6,7 @@ import { hasAllHours } from "../shared/fixed";
 import { daytimeFeel, type FeelSettings, MJ_PER_HOUR_TO_W, radiationOf } from "../shared/feel";
 import type { WeatherRow } from "../shared/types";
 import { censorOf } from "../shared/wpe/vars";
-import { DEFAULT_LAT_LON, solarAltitude, stationLatLon } from "../shared/sunTimes";
+import { DEFAULT_LAT_LON, nightHour, stationLatLon } from "../shared/sunTimes";
 import type { DataColor } from "./design/tokens";
 import { dayBrightness, usualShort } from "../shared/brightness";
 
@@ -201,13 +201,8 @@ export function dailyRadiation(row: WeatherRow | null | undefined, hours: Weathe
   return any ? Math.round(total * 100) / 100 : null;
 }
 
-/**
- * 空欄を「夜で日射が無い」と見てよい時間：その1時間（n−1 時〜n 時）のあいだ、日が地平線より上に出ない（始め・中ほど・終わりの高度が
- * 0 度未満。solarAltitude は屈折補正の前の高度なので、地平線は 0 度。12/4 12:14：1 度にしていて、17 時に +0.45 度の時間を夜としていた）。気象庁の表は、日の出・日の入りの時間を「0.0」、夜を空欄で書くので、昼の空欄は欠測として扱う
- * （12/4 12:03：空欄を全部 0 と数えると、測ったのが1時間だけでもその値が1日分として出た）。
- */
-const NIGHT_ALTITUDE = 0;
-const isNight = (date: string, n: number, at: { lat: number; lon: number }) => [0, 30, 60].every((m) => solarAltitude(date, (n - 1) * 60 + m, at.lat, at.lon) < NIGHT_ALTITUDE);
+/** 夜の空欄の決まりは shared/sunTimes.ts の nightHour（値が無い理由と同じ）。昼の空欄は欠測として扱う（12/4 12:03：空欄を全部 0 と数えると、測ったのが1時間だけでもその値が1日分として出た）。 */
+const isNight = nightHour;
 
 /** 1時間の観測の日射（MJ/㎡）。夜の空欄は null（0 と数える）。観測の日射と言えない時間（昼の空欄を含む）は undefined。 */
 function observedRadiation(h: WeatherRow, at: { lat: number; lon: number }): number | null | undefined {

@@ -192,29 +192,29 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
   const skyMain = metricId === "sun" ? skyStrip : [];
   const skyOther = useMemo(() => (metricId === "sun" && other ? skyOf(otherHours?.rows) : null), [otherHours, station, metricId, other, settings.alpha]); // eslint-disable-line react-hooks/exhaustive-deps
   // The weather under each time tick (0, 3, … 24 o'clock): the hour either side of it.
-  const missingWx = (rows: WeatherRow[], hs: number[], day: string) => {
-    const missing = wxMissing(rows, hs, day, today);
+  const missingWx = (rows: WeatherRow[], hs: number[]) => {
+    const missing = wxMissing(rows, hs);
     return { missing, detail: wxMissingDetail(rows, hs, missing) };
   };
   // 読み取りの枠の天気（その時間だけ）。無いときの理由は下の天気の行と同じ決め方。
-  const hourWx = (rows: WeatherRow[], n: number, day: string): BandWx => {
+  const hourWx = (rows: WeatherRow[], n: number): BandWx => {
     const w = hoursWeather(rows, [n], station, 1);
-    return w.text ? w : { ...w, ...missingWx(rows, [n], day) };
+    return w.text ? w : { ...w, ...missingWx(rows, [n]) };
   };
   const bandWx = useMemo(() => {
     // JMA hour n covers n−1 to n o'clock: hours h and h + 1 are the hour either side of h o'clock.
     const around = (h: number) => [h, h + 1].filter((n) => n >= 1 && n <= 24);
     // Hours carry a mean wind in records and forecasts alike (gusts only in forecasts), so an hour's
     // mark reads the mean alone: 12 m/s 強風, 20 m/s 暴風 (shared/storm.ts, the data rule).
-    const tick = (rows: WeatherRow[], h: number, day: string): BandWx => {
+    const tick = (rows: WeatherRow[], h: number): BandWx => {
       const winds = rows.filter((r) => around(h).includes(r.n) && typeof r.wind === "number").map((r) => r.wind as number);
       const top = winds.length ? Math.max(...winds) : null;
       const w = hoursWeather(rows, around(h), station, 1);
-      return { ...w, storm: stormLevel(top, null), why: top != null ? `風速 ${top.toFixed(1)} m/s` : undefined, ...(w.text ? {} : missingWx(rows, around(h), day)) };
+      return { ...w, storm: stormLevel(top, null), why: top != null ? `風速 ${top.toFixed(1)} m/s` : undefined, ...(w.text ? {} : missingWx(rows, around(h))) };
     };
     return {
-      main: WX_TICKS.map((h) => tick(hours?.rows ?? [], h, date)),
-      other: other ? WX_TICKS.map((h) => tick(otherHours?.rows ?? [], h, other)) : null,
+      main: WX_TICKS.map((h) => tick(hours?.rows ?? [], h)),
+      other: other ? WX_TICKS.map((h) => tick(otherHours?.rows ?? [], h)) : null,
     };
   }, [hours, otherHours, other, date, today]); // eslint-disable-line react-hooks/exhaustive-deps
   // 風速のときだけ、1時間ごとの風向（2026-11-22 渡辺さん）：天気の行の下に、風の吹いていく向きの矢印。静穏は丸。
@@ -345,8 +345,8 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
             key: "wx",
             label: "天気",
             // 理由の印は下の天気の行と同じ決め方（12/2：上が「欠測」・下が「まだ」と食い違った）。
-            a: <HourWeather w={hourWx(hours?.rows ?? [], shownHour, date)} night={isNightAt(shownHour - 0.5, sunMain)} />,
-            b: other ? <HourWeather w={hourWx(otherHours?.rows ?? [], shownHour, other)} night={!!sunOther && isNightAt(shownHour - 0.5, sunOther)} /> : "—",
+            a: <HourWeather w={hourWx(hours?.rows ?? [], shownHour)} night={isNightAt(shownHour - 0.5, sunMain)} />,
+            b: other ? <HourWeather w={hourWx(otherHours?.rows ?? [], shownHour)} night={!!sunOther && isNightAt(shownHour - 0.5, sunOther)} /> : "—",
           },
           // 日照の言葉（明るさ・外に出たとき・空）は、読み取りの枠ではなく「明るさと空」の帯の下に（2026-11-18、LightWords）。
           ...(metricId === "feel" && personal
