@@ -70,15 +70,16 @@ describe("quality marks decide what goes in (principles 4)", () => {
     expect(h.absent.temp).toBe("rejected");
   });
 
-  it("a value not out yet is unpublished, not missing", () => {
-    expect(hourOf(row({ unpublished: ["sun"], raw: { sun: "" } }), "47893")!.absent.sunshine).toBe("unpublished");
+  // 12/4（R3-04、#772 と同じ基準）：未公表の印は空欄から立てているだけなので「まだ」と言わず、空欄（判定できない）と言う。
+  it("a cell marked unpublished is blank: the mark only says the cell was empty", () => {
+    expect(hourOf(row({ unpublished: ["sun"], raw: { sun: "" } }), "47893")!.absent.sunshine).toBe("blank");
   });
 
-  it("a number the source calls unpublished is not taken: unpublished comes first", () => {
+  it("a number the source calls unpublished is not taken: the mark comes first", () => {
     const h = hourOf(row({ unpublished: ["temp", "humidity"] }), "47893")!;
     expect(h.values.temp).toBeNull();
     expect(h.values.humidity).toBeNull();
-    expect(h.absent).toMatchObject({ temp: "unpublished", humidity: "unpublished" });
+    expect(h.absent).toMatchObject({ temp: "blank", humidity: "blank" });
     expect(h.rough).toEqual([]);
   });
 
@@ -90,15 +91,16 @@ describe("quality marks decide what goes in (principles 4)", () => {
     }
   });
 
-  it("欠測 written × is not observed, day or night; an empty 気温 is not observed", () => {
+  it("欠測 written × is not observed, day or night; an empty 気温 is blank (the table does not say why)", () => {
     expect(hourOf(row({ raw: { sun: "×" }, quality: { sun: "missing" } }), "47893")!.absent.sunshine).toBe("notObserved");
+    expect(hourOf(row({ raw: { sun: "///" }, quality: { sun: "missing" } }), "47893")!.absent.sunshine).toBe("notObserved");
     const h = hourOf(row({ temp: null, raw: { temp: "" }, quality: { temp: "missing" } }), "47893")!;
-    expect(h.absent.temp).toBe("notObserved");
+    expect(h.absent.temp).toBe("blank");
   });
 
-  it("a day's empty 日照 is not observed: only the hourly table leaves it blank", () => {
+  it("a day's empty 日照 is blank too (12/4：空欄はどの表でも判定できない)", () => {
     const d = dayOf(row({ n: 1, raw: { sun: "" }, quality: { sun: "missing" } }), "47893");
-    expect(d.absent.sunshine).toBe("notObserved");
+    expect(d.absent.sunshine).toBe("blank");
   });
 
   it("an hour outside 1–24 is not an hour", () => {
