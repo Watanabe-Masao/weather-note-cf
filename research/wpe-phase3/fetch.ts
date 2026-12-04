@@ -53,15 +53,15 @@ for (let t = Date.parse(`${year - 1}-12-31T00:00:00Z`); t <= Date.parse(`${year}
   hourly[day] = got ? got.rows.map(slim) : null;
   if (!got) failed.push(day);
 }
-// 外の物差し（参考だけ、4章の4）：日最大瞬間風速。風を取ってよい年だけ。
-const gust: Record<string, string | null> = {};
+// 日別の表（4章・5章の今ある指標と外の物差し）：日最高・日最低気温（気温の年）、日最大風速・日最大瞬間風速（風を取ってよい年だけ）。
+const DAILY = ["max", "min", "sun", ...(wind ? (["windMax", "gust"] as const) : [])];
+const daily: Record<string, Record<string, string | null>> = {};
 const failedMonths: string[] = [];
-if (wind)
-  for (let m = 1; m <= 12; m++) {
-    const month = `${year}-${String(m).padStart(2, "0")}`;
-    const got = await tryThree(month, () => fetchDailyMonth(station, month, "2099-01-01"));
-    if (!got) failedMonths.push(month);
-    else for (const r of got.rows) gust[r.date] = (r as { raw?: Record<string, string> }).raw?.gust ?? null;
-  }
-writeFileSync(join(out, `kochi-${year}.json`), JSON.stringify({ station: "47893", year, elements: { temp, wind }, keep: KEEP, hourly, gust, failed, failedMonths }));
+for (let m = 1; m <= 12; m++) {
+  const month = `${year}-${String(m).padStart(2, "0")}`;
+  const got = await tryThree(month, () => fetchDailyMonth(station, month, "2099-01-01"));
+  if (!got) failedMonths.push(month);
+  else for (const r of got.rows) daily[r.date] = Object.fromEntries(DAILY.map((k) => [k, (r as { raw?: Record<string, string> }).raw?.[k] ?? null]));
+}
+writeFileSync(join(out, `kochi-${year}.json`), JSON.stringify({ station: "47893", year, elements: { temp, wind }, keep: KEEP, hourly, daily, failed, failedMonths }));
 console.log(`${year}: 時別 ${Object.keys(hourly).length} 日（取れなかった ${failed.length}）、気温 ${temp ? "取る" : "取らない"}、風 ${wind ? "取る" : "捨てた"}`);

@@ -3,7 +3,9 @@
 // 評価の期間の値は読まない：気温は 2022 年まで、風は 2020 年まで（mayFetch と同じ線。ファイルにあっても使わない）。
 //
 // 決まりで足りないところは、この研究での読み方として下に書き、結果の文書にも書く：
-//  - K5 の晴れて穏やかな日は、日最大風速が要るので、風を見てよい 2016〜2020 年から選ぶ（気温の型も同じ日で見る）。
+//  - K5 の晴れて穏やかな日は、日最大風速が要るので、風を見てよい 2016〜2020 年から選ぶ（気温の型も同じ日で見る。承認の対象）。
+//  - 日較差・日最大風速・日照時間・日最大瞬間風速は、日別の表の値（毎時の値からは作らない。レビュー 12/5 の 2）。
+//  - K1 の見込みは、評価の期間と同じ長さ（気温3年・風2年）の続いた年のまとまりの割合と、調整の期間全体の割合の差も出す（レビュー 12/5 の 3）。
 //  - K2 の「段」は X・Y・θ・V・n・r。win は閾値の段ではない（X の意味が win で変わる）ので、K2 の次元にしない。
 //  - K1 は評価の期間の基準。ここでは「見込み」として、1年ずつ外した年の割合と、残りの年の割合の差を出す（±30% に入る年の数）。
 import { readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
@@ -13,6 +15,7 @@ import { hoursOf } from "../../shared/timeBands";
 import {
   type Baseline,
   buildBaseline,
+  median,
   dirChange,
   flagged,
   type Keep,
@@ -44,20 +47,28 @@ type Raw = Record<string, string | null>;
 interface File {
   year: number;
   hourly: Record<string, { n: number; raw: Raw }[] | null>;
-  gust?: Record<string, string | null>;
+  daily?: Record<string, Record<string, string | null>>;
 }
 const files = readdirSync(dataDir)
   .filter((f) => /^kochi-\d{4}\.json$/.test(f))
   .map((f) => JSON.parse(readFileSync(join(dataDir, f), "utf-8")) as File)
   .sort((a, b) => a.year - b.year);
 const rowsOf = new Map<string, { n: number; raw: Raw }[] | null>();
-const gustOf = new Map<string, number | null>();
+const dailyOf = new Map<string, Record<string, string | null>>();
 for (const f of files)
   for (const [d, rows] of Object.entries(f.hourly)) {
     const own = Number(d.slice(0, 4)) === f.year;
     if (own || !rowsOf.has(d)) rowsOf.set(d, rows); // 前の年の 12/31 は、その年のファイルが無いときだけ
   }
-for (const f of files) for (const [d, g] of Object.entries(f.gust ?? {})) gustOf.set(d, numOf(g));
+for (const f of files) for (const [d, g] of Object.entries(f.daily ?? {})) dailyOf.set(d, g);
+/** 日別の表の値（印があれば使わない。日照の "--" は 0）。要素の見てよい年を越えたら null。 */
+const dayVal = (d: string, k: string) => {
+  const y = Number(d.slice(0, 4));
+  if ((k === "windMax" || k === "gust") && y > TUNING_LAST_YEAR.wind) return null;
+  if (y > TUNING_LAST_YEAR.temp) return null;
+  const v = dailyOf.get(d)?.[k];
+  return k === "sun" && v?.trim() === "--" ? 0 : numOf(v);
+};
 
 const addDay = (d: string, k: number) => new Date(Date.parse(`${d}T00:00:00Z`) + k * 86_400_000).toISOString().slice(0, 10);
 const allDates = [...rowsOf.keys()].sort();
@@ -87,7 +98,7 @@ const windDays = daysIn(windYears);
 
 // ---- 品質の印の内訳（4章の5） ---------------------------------------------------------------
 function marks(key: string, ys: number[]) {
-  const c: Record<string, number> = { 正常: 0, ")": 0, "]": 0, "#": 0, "×": 0, "///": 0, 空欄: 0, 取れなかった日: 0 };
+  const c: Record<string, number> = { 正常: 0, "--（現象なし）": 0, ")": 0, "]": 0, "#": 0, "×": 0, "///": 0, 空欄: 0, 取れなかった日: 0 };
   for (const d of dates) {
     if (!ys.includes(yearOf(d))) continue;
     const rows = rowsOf.get(d);
@@ -98,6 +109,7 @@ function marks(key: string, ys: number[]) {
     for (const r of rows) {
       const v = r.raw[key];
       if (v == null || v.trim() === "") c.空欄++;
+      else if (v.trim() === "--") c["--（現象なし）"]++;
       else if (v.includes("///")) c["///"]++;
       else if (v.includes("×")) c["×"]++;
       else if (v.includes("#")) c["#"]++;
@@ -185,13 +197,11 @@ function complete(c: Cand, d: string): boolean {
 
 /** K6 の今ある指標（日）。気温は日較差、強まりは日最大風速、風向は R（低いほど「まとまっていない」＝上位にあたる）。 */
 const range = (d: string) => {
-  const t = (byDate.get(d) ?? []).map((o) => o.temp);
-  return t.some((x) => x == null) ? null : Math.max(...(t as number[])) - Math.min(...(t as number[]));
+  const hi = dayVal(d, "max");
+  const lo = dayVal(d, "min");
+  return hi == null || lo == null ? null : hi - lo;
 };
-const maxWind = (d: string) => {
-  const t = (byDate.get(d) ?? []).map((o) => o.wind);
-  return t.some((x) => x == null) ? null : Math.max(...(t as number[]));
-};
+const maxWind = (d: string) => dayVal(d, "windMax");
 const dayR = (d: string) => {
   const hs = byDate.get(d) ?? [];
   if (hs.some((o) => o.dir == null)) return null;
@@ -212,10 +222,7 @@ const topR = top10(windDays, dayR);
 const topOf = (c: Cand) => (c.kind === "temp" ? topTemp : c.kind === "surge" ? topWind : topR);
 
 // ---- K5：晴れて穏やかな日（型の結果を使わずに選ぶ） --------------------------------------------
-const sunTotal = (d: string) => {
-  const s = (byDate.get(d) ?? []).map((o) => o.sun);
-  return s.some((x) => x == null) ? null : (s as number[]).reduce((a, b) => a + b, 0);
-};
+const sunTotal = (d: string) => dayVal(d, "sun");
 const calmDays = (() => {
   const byMonth = new Map<string, number[]>();
   for (const d of windDays) {
@@ -228,8 +235,9 @@ const calmDays = (() => {
       const hs = byDate.get(d) ?? [];
       const s = sunTotal(d);
       if (s == null || s < q3.get(d.slice(5, 7))!) return false;
-      if (hs.some((o) => o.rain == null || o.wind == null)) return false;
-      return hs.every((o) => o.rain! < 0.5) && Math.max(...hs.map((o) => o.wind!)) < 5;
+      const mw = maxWind(d);
+      if (mw == null || hs.some((o) => o.rain == null)) return false;
+      return hs.every((o) => o.rain! < 0.5) && mw < 5;
     }),
   );
 })();
@@ -258,9 +266,11 @@ interface Row {
   years: Record<number, number>;
   k1Years: number; // 1年ずつ外した年の割合が、残りの年の割合の ±30% に入った年の数
   k1Max: number; // その差の最大（相対）
+  k1Block: number; // 評価の期間と同じ長さの続いた年のまとまりの割合と、全体の割合の差の最大（相対）
   loyoMax: number | null; // 外した年で作った表と、全部で作った表の、その年の割合の差の最大（相対）
   k5Morning: number;
   k5Evening: number;
+  k5All: number; // 参考：晴れて穏やかな日の全部の時刻
   k6: number;
   trueDays: Set<string>;
   k2?: string;
@@ -318,7 +328,14 @@ function measure(c: Cand): Row {
     if (rel <= 0.3) k1Years++;
     k1Max = Math.max(k1Max, rel);
   }
-  const k5 = (keep: Keep) => rate(run(c, base, calmDays, keep)).r;
+  const L = c.kind === "temp" ? 3 : 2;
+  const whole = rate(m).r;
+  let k1Block = 0;
+  for (let i = 0; i + L <= ys.length; i++) {
+    const r = rate(m, daysIn(ys.slice(i, i + L))).r;
+    k1Block = Math.max(k1Block, whole ? Math.abs(r - whole) / whole : Infinity);
+  }
+  const k5 = (keep?: Keep) => rate(run(c, base, calmDays, keep)).r;
   const top = topOf(c);
   return {
     id: idOf(c),
@@ -334,9 +351,11 @@ function measure(c: Cand): Row {
     years,
     k1Years,
     k1Max,
+    k1Block,
     loyoMax,
     k5Morning: k5(morning),
     k5Evening: k5(evening),
+    k5All: k5(),
     k6: T ? [...trueDays].filter((d) => top.has(d)).length / T : NaN,
     trueDays,
   };
@@ -363,7 +382,7 @@ for (const r of rows) {
   for (const [dim, vals] of dimsOf(r.c)) {
     const series = vals.map((v) => index.get(idOf({ ...r.c, p: { ...r.c.p, [dim]: v } } as Cand))!);
     const per = series.slice(1).map((s, i) => Math.abs(s.rate - series[i].rate) / (vals[i + 1] - vals[i]));
-    const med = [...per].sort((a, b) => a - b)[per.length >> 1];
+    const med = median(per);
     const j = vals.indexOf((r.c.p as unknown as Record<string, number>)[dim]);
     if (j === 0 || j === vals.length - 1) {
       pass = false;
@@ -400,7 +419,7 @@ lines.push(`- 気温：${tempYears[0]}〜${tempYears[tempYears.length - 1]}（${
 lines.push(`- 晴れて穏やかな日（K5）：${calmDays.size} 日（${windYears[0]}〜${windYears[windYears.length - 1]} から選んだ）`);
 lines.push(`- 候補 ${rows.length}。合否は 意味・K3・K4・K5・K2・K6（K1 は評価の期間の基準。ここは1年ずつ外した見込み）`, "");
 lines.push("## 品質の印（調整の期間、時刻の数）", "");
-lines.push("| 要素 | " + Object.keys(marks("temp", tempYears)).join(" | ") + " |", "|---|" + "---|".repeat(8));
+lines.push("| 要素 | " + Object.keys(marks("temp", tempYears)).join(" | ") + " |", "|---|" + "---|".repeat(9));
 for (const [k, ys] of [["temp", tempYears], ["wind", windYears], ["direction", windYears], ["sun", tempYears], ["rain", tempYears]] as const)
   lines.push(`| ${k} | ${Object.values(marks(k, [...ys])).join(" | ")} |`);
 lines.push("");
@@ -419,12 +438,12 @@ lines.push("");
 
 for (const t of types) {
   const rs = rows.filter((r) => r.type === t);
-  const passing = rs.filter((r) => Object.values(checks(r)).every(Boolean)).sort((a, b) => b.k1Years - a.k1Years || a.k1Max - b.k1Max || simple(a) - simple(b));
+  const passing = rs.filter((r) => Object.values(checks(r)).every(Boolean)).sort((a, b) => a.k1Block - b.k1Block || simple(a) - simple(b));
   lines.push(`## ${t}（候補 ${rs.length}、全部を満たす ${passing.length}）`, "");
-  const head = "| 候補 | 成り立つ日 | 割合 | 不明（全部／そろった日） | 年ごと | K1 見込み（±30% の年／最大） | 1年外した表の差 | K5 朝／夕 | K6 | K2 |";
+  const head = "| 候補 | 成り立つ日 | 割合 | 不明（全部／そろった日） | 年ごと | K1 見込み：まとまり（最大）／1年ずつ（±30% の年／最大） | 1年外した表の差 | K5 朝／夕（参考：全部の時刻） | K6 | K2 |";
   lines.push(head, "|---|---|---|---|---|---|---|---|---|---|");
   const show = (r: Row) =>
-    `| ${r.id} | ${r.T} | ${pct(r.rate)} | ${pct(r.unknownAll)}／${pct(r.unknownComplete)} | ${Object.values(r.years).map((x) => pct(x)).join(" ")} | ${r.k1Years}/${Object.keys(r.years).length}／${pct(r.k1Max)} | ${r.loyoMax == null ? "—" : pct(r.loyoMax)} | ${pct(r.k5Morning)}／${pct(r.k5Evening)} | ${pct(r.k6)} | ${r.k2} |`;
+    `| ${r.id} | ${r.T} | ${pct(r.rate)} | ${pct(r.unknownAll)}／${pct(r.unknownComplete)} | ${Object.values(r.years).map((x) => pct(x)).join(" ")} | ${pct(r.k1Block)}／${r.k1Years}/${Object.keys(r.years).length}・${pct(r.k1Max)} | ${r.loyoMax == null ? "—" : pct(r.loyoMax)} | ${pct(r.k5Morning)}／${pct(r.k5Evening)}（${pct(r.k5All)}） | ${pct(r.k6)} | ${r.k2} |`;
   for (const r of passing) lines.push(show(r));
   lines.push("");
   // 合格の無い定義も見えるように、定義ごとに満たさない基準の数を
@@ -441,7 +460,7 @@ for (const r of rows.filter((r) => r.type === "wind.surge")) {
   const m = run(r.c, undefined, windDays);
   const acc: Record<string, [number, number]> = { "<10": [0, 0], "10-15": [0, 0], "15-20": [0, 0], "≥20": [0, 0] };
   for (const [d, s] of m) {
-    const g = gustOf.get(d);
+    const g = dayVal(d, "gust");
     if (g == null || s == null) continue;
     acc[cls(g)][1]++;
     if (s) acc[cls(g)][0]++;
@@ -449,8 +468,8 @@ for (const r of rows.filter((r) => r.type === "wind.surge")) {
   lines.push(`| ${r.id} | ${Object.values(acc).map(([a, b]) => `${pct(b ? a / b : NaN)}（${b}）`).join(" | ")} |`);
 }
 lines.push("");
-lines.push("## 参考：月の境目（いつもの変化を使う候補、全部を満たすもの）：月の最後の3日と次の月の最初の3日の割合", "");
-for (const r of rows.filter((r) => usesBase(r.c) && Object.values(checks(r)).every(Boolean))) {
+lines.push("## 参考：月の境目（全部を満たす候補。いつもの変化を使わない A・S-A も比べる相手として並べる）：月の最後の3日と次の月の最初の3日の割合", "");
+for (const r of rows.filter((r) => Object.values(checks(r)).every(Boolean))) {
   const m = run(r.c, baseFor(r.c), daysFor(r.c));
   const last = new Set([...daysFor(r.c)].filter((d) => addDay(d, 3).slice(5, 7) !== d.slice(5, 7)));
   const first = new Set([...daysFor(r.c)].filter((d) => Number(d.slice(8, 10)) <= 3));
@@ -459,17 +478,17 @@ for (const r of rows.filter((r) => usesBase(r.c) && Object.values(checks(r)).eve
 lines.push("");
 lines.push("## 参考：時刻の分布（型ごとに、全部を満たす候補のうち K1 見込みがいちばんよいもの）：成り立った組の終わりの時刻", "");
 for (const t of types) {
-  const best = rows.filter((r) => r.type === t && Object.values(checks(r)).every(Boolean)).sort((a, b) => b.k1Years - a.k1Years || a.k1Max - b.k1Max || simple(a) - simple(b))[0];
-  if (!best) continue;
+  for (const best of rows.filter((r) => r.type === t && Object.values(checks(r)).every(Boolean)).sort((a, b) => a.k1Block - b.k1Block || simple(a) - simple(b)).slice(0, 3)) {
   const per = Array.from({ length: 24 }, (_, i) => rate(run(best.c, baseFor(best.c), daysFor(best.c), (b) => b.n === i + 1)).r);
   lines.push(`- ${best.id}：` + per.map((x, i) => `${i + 1}時 ${pct(x)}`).join("、"));
+  }
 }
 lines.push("");
 
 writeFileSync(join(outDir, "report.md"), lines.join("\n"));
-const csvHead = "id,type,def,T,F,N,rate,unknownAll,unknownComplete,k1Years,k1Max,loyoMax,k5Morning,k5Evening,k6,k2pass," + tempYears.map((y) => `y${y}`).join(",");
+const csvHead = "id,type,def,T,F,N,rate,unknownAll,unknownComplete,k1Years,k1Max,k1Block,loyoMax,k5Morning,k5Evening,k5All,k6,k2pass,k2," + tempYears.map((y) => `y${y}`).join(",");
 writeFileSync(
   join(outDir, "candidates.csv"),
-  [csvHead, ...rows.map((r) => [r.id, r.type, r.def, r.T, r.F, r.N, r.rate, r.unknownAll, r.unknownComplete, r.k1Years, r.k1Max, r.loyoMax ?? "", r.k5Morning, r.k5Evening, r.k6, r.k2pass, ...tempYears.map((y) => r.years[y] ?? "")].join(","))].join("\n"),
+  [csvHead, ...rows.map((r) => [r.id, r.type, r.def, r.T, r.F, r.N, r.rate, r.unknownAll, r.unknownComplete, r.k1Years, r.k1Max, r.k1Block, r.loyoMax ?? "", r.k5Morning, r.k5Evening, r.k5All, r.k6, r.k2pass, `"${r.k2}"`, ...tempYears.map((y) => r.years[y] ?? "")].join(","))].join("\n"),
 );
 console.log(lines.slice(0, 40).join("\n"));
