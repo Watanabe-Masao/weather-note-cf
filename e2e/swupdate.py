@@ -53,6 +53,9 @@ with sync_playwright() as p:
     check("新しい版を自動で取りに行き、入れ替わる", True)
     pg.wait_for_timeout(500)  # 再読み込みが起きないことを確かめるので、わざと固定の待ち
     check("画面に出ている間は再読み込みしない", pg.evaluate("window.__marker") == 1)
+    # 12/4 ②：新しい版が受け持ったら、開き直すまでこの画面は保存に書かない。状態の行で新しい版を知らせる（開き直すボタンつき。文言は 21:48 渡辺さん）。
+    bar = pg.locator(".status-bar.version")
+    check("新しい版が届いたことを知らせる（開き直すボタンつき）", bar.count() == 1 and "新しい版が届きました。開き直すと切り替わります。" in bar.inner_text() and "開き直す" in bar.inner_text(), bar.inner_text() if bar.count() else "")
 
     # Go to the background.
     with pg.expect_navigation(timeout=10000):

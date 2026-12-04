@@ -1,5 +1,6 @@
 // The app's single store instance, and a React hook to read it.
 
+import { onNewVersion } from "../pwa";
 import { useSyncExternalStore } from "react";
 import { openStorage } from "./db";
 import { fetchJson } from "./fetchJson";
@@ -15,7 +16,9 @@ let starting: Promise<WeatherStore> | null = null;
  * 失敗したら覚えておかない（次に呼ばれたときにやり直す。11/29 レビュー：失敗した起動を持ち続け、開き直すまで直らなかった）。 */
 export function startStore(): Promise<WeatherStore> {
   starting ??= (async () => {
-    const storage = await openStorage();
+    // 新しい版が保存を使い始めたら（DB の版を上げた）、こちらは接続を閉じて道を譲り、保存に書くのを止める（S4-V1）。
+    let made: WeatherStore | null = null;
+    const storage = await openStorage(undefined, { onClosed: () => made?.stopWriting("新しい版のアプリが保存を使い始めました") });
     const local = (() => {
       try {
         return globalThis.localStorage ?? null;
@@ -30,6 +33,9 @@ export function startStore(): Promise<WeatherStore> {
       persist: navigator.storage?.persist ? () => navigator.storage.persist() : undefined,
       onTiming: noteStartup,
     });
+    made = store;
+    // 新しい版が届いて受け持った（Service Worker）。開き直すまで、古いコードは保存に書かない（12/4 ②）。
+    onNewVersion(() => store.stopWriting("新しい版が届きました"));
     await store.start();
     store.subscribe(() => version++);
     // A new day starts a new session; otherwise only today's observations are asked again, and

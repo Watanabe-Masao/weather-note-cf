@@ -73,41 +73,83 @@ export interface Storage {
   setMeta(key: string, value: unknown): Promise<void>;
   count(): Promise<{ days: number; hours: number }>;
   clear(): Promise<void>;
+  /**
+   * どこに保存しているか（段階4 工程2、S4-V1）：indexeddb／memory（IndexedDB が使えない）／blocked（古いタブに待たされて、
+   * メモリーで続けている）／closed（新しい版に道を譲った。書かず、読みは空）。無ければ indexeddb か memory。
+   */
+  readonly mode?: StorageMode;
 }
 
-/** IndexedDB-backed storage. If IndexedDB is unavailable, falls back to memory only. */
-export async function openStorage(factory: IDBFactory | undefined = globalThis.indexedDB): Promise<Storage> {
+export type StorageMode = "indexeddb" | "memory" | "blocked" | "closed";
+
+export interface OpenOptions {
+  /** DB の版（試験で版を上げた新しいタブを作るため）。ふだんは DATA_VERSION。 */
+  version?: number;
+  /** 古いタブに待たされたとき、メモリーの保存に切り替えるまでの時間（ms）。 */
+  timeoutMs?: number;
+  /** 新しい版がこの DB を開こうとして、こちらが道を譲った（接続を閉じた）とき。 */
+  onClosed?: () => void;
+}
+
+/** 古いタブに待たされたときに、メモリーの保存に切り替えるまで（S4-V1）。 */
+export const OPEN_TIMEOUT_MS = 4_000;
+
+/**
+ * IndexedDB-backed storage. If IndexedDB is unavailable, falls back to memory only.
+ * 段階4 工程2（S4-V1、12/4）：
+ *  - 新しい版（DB の版が上）がこの DB を開こうとしたら、こちらは接続を閉じて道を譲り（`onClosed` で知らせる）、そのあとは書かない・読みは空。
+ *  - こちらが古いタブ（閉じない、直す前の版）に待たされたら、`timeoutMs` でメモリーの保存に切り替える（mode: "blocked"）。起動を止めない。
+ * 注：idb は大域の indexedDB を開く。`factory` は「有るか」にだけ使う（試験は大域を入れ替える）。
+ */
+export async function openStorage(factory: IDBFactory | undefined = globalThis.indexedDB, opts: OpenOptions = {}): Promise<Storage> {
   if (!factory) return memoryStorage();
-  let db: IDBPDatabase;
+  let db: IDBPDatabase | null = null;
+  let closed = false;
+  const yieldTo = () => {
+    if (closed) return;
+    closed = true;
+    db?.close();
+    opts.onClosed?.();
+  };
+  const opening = openDB(DB_NAME, opts.version ?? DATA_VERSION, {
+    upgrade(database) {
+      // Weather records are dropped and fetched again; meta (when saving began) survives,
+      // so watching whether the browser keeps the data carries on across versions.
+      for (const name of ["days", "hours"]) if (database.objectStoreNames.contains(name)) database.deleteObjectStore(name);
+      database.createObjectStore("days", { keyPath: "key" });
+      database.createObjectStore("hours", { keyPath: "key" });
+      if (!database.objectStoreNames.contains("meta")) database.createObjectStore("meta", { keyPath: "key" });
+    },
+    blocking: yieldTo,
+    terminated: yieldTo,
+  });
   try {
-    // idb uses the global indexedDB; tests install fake-indexeddb globally.
-    db = await openDB(DB_NAME, DATA_VERSION, {
-      upgrade(database) {
-        // Weather records are dropped and fetched again; meta (when saving began) survives,
-        // so watching whether the browser keeps the data carries on across versions.
-        for (const name of ["days", "hours"]) if (database.objectStoreNames.contains(name)) database.deleteObjectStore(name);
-        database.createObjectStore("days", { keyPath: "key" });
-        database.createObjectStore("hours", { keyPath: "key" });
-        if (!database.objectStoreNames.contains("meta")) database.createObjectStore("meta", { keyPath: "key" });
-      },
-    });
+    const timedOut = Symbol("timeout");
+    const got = await Promise.race([opening, new Promise<typeof timedOut>((ok) => setTimeout(() => ok(timedOut), opts.timeoutMs ?? OPEN_TIMEOUT_MS))]);
+    if (got === timedOut) {
+      // あとで開けても使わない（こちらはメモリーで始めている）。開けたら閉じる。
+      void opening.then((d) => d.close()).catch(() => undefined);
+      return { ...memoryStorage(), mode: "blocked" };
+    }
+    db = got;
   } catch {
     return memoryStorage();
   }
+  const open = db;
   const getMany = async <T>(store: "days" | "hours", keys: string[]) => {
-    const tx = db.transaction(store);
+    const tx = open.transaction(store);
     const found = await Promise.all(keys.map((k) => tx.store.get(k)));
     await tx.done;
     return found.filter(Boolean) as T[];
   };
   const putMany = async (store: "days" | "hours", records: unknown[]) => {
     if (!records.length) return;
-    const tx = db.transaction(store, "readwrite");
+    const tx = open.transaction(store, "readwrite");
     await Promise.all([...records.map((r) => tx.store.put(r)), tx.done]);
   };
   const deleteIf = async <T>(store: "days" | "hours", keys: string[], still: (r: T) => boolean) => {
     if (!keys.length) return 0;
-    const tx = db.transaction(store, "readwrite");
+    const tx = open.transaction(store, "readwrite");
     let n = 0;
     await Promise.all([
       ...keys.map(async (k) => {
@@ -123,10 +165,10 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
   };
   const deleteMany = async (store: "days" | "hours", keys: string[]) => {
     if (!keys.length) return;
-    const tx = db.transaction(store, "readwrite");
+    const tx = open.transaction(store, "readwrite");
     await Promise.all([...keys.map((k) => tx.store.delete(k)), tx.done]);
   };
-  return {
+  const live: Storage = {
     getDays: (keys) => getMany<DayRecord>("days", keys),
     getHours: (keys) => getMany<HourRecord>("hours", keys),
     putDays: (r) => putMany("days", r),
@@ -135,15 +177,15 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
     deleteHours: (k) => deleteMany("hours", k),
     deleteDaysIf: (k, still) => deleteIf<DayRecord>("days", k, still),
     deleteHoursIf: (k, still) => deleteIf<HourRecord>("hours", k, still),
-    allDayKeys: async () => (await db.getAllKeys("days")) as string[],
-    allHourKeys: async () => (await db.getAllKeys("hours")) as string[],
-    getMeta: async <T>(key: string) => ((await db.get("meta", key)) as Meta | undefined)?.value as T | undefined,
+    allDayKeys: async () => (await open.getAllKeys("days")) as string[],
+    allHourKeys: async () => (await open.getAllKeys("hours")) as string[],
+    getMeta: async <T>(key: string) => ((await open.get("meta", key)) as Meta | undefined)?.value as T | undefined,
     setMeta: async (key, value) => {
-      await db.put("meta", { key, value });
+      await open.put("meta", { key, value });
     },
-    count: async () => ({ days: await db.count("days"), hours: await db.count("hours") }),
+    count: async () => ({ days: await open.count("days"), hours: await open.count("hours") }),
     clear: async () => {
-      const tx = db.transaction(["days", "hours", "meta"], "readwrite");
+      const tx = open.transaction(["days", "hours", "meta"], "readwrite");
       await Promise.all([
         tx.objectStore("days").clear(),
         tx.objectStore("hours").clear(),
@@ -151,6 +193,43 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
         tx.done,
       ]);
     },
+  };
+  // 道を譲ったあと（closed）は書かない・読みは空（閉じた接続に触れると投げるので、ここで止める）。
+  const gone: Storage = {
+    getDays: async () => [],
+    getHours: async () => [],
+    putDays: async () => undefined,
+    putHours: async () => undefined,
+    deleteDays: async () => undefined,
+    deleteHours: async () => undefined,
+    deleteDaysIf: async () => 0,
+    deleteHoursIf: async () => 0,
+    allDayKeys: async () => [],
+    allHourKeys: async () => [],
+    getMeta: async () => undefined,
+    setMeta: async () => undefined,
+    count: async () => ({ days: 0, hours: 0 }),
+    clear: async () => undefined,
+  };
+  const pick = () => (closed ? gone : live);
+  return {
+    get mode(): StorageMode {
+      return closed ? "closed" : "indexeddb";
+    },
+    getDays: (k) => pick().getDays(k),
+    getHours: (k) => pick().getHours(k),
+    putDays: (r) => pick().putDays(r),
+    putHours: (r) => pick().putHours(r),
+    deleteDays: (k) => pick().deleteDays(k),
+    deleteHours: (k) => pick().deleteHours(k),
+    deleteDaysIf: (k, still) => pick().deleteDaysIf(k, still),
+    deleteHoursIf: (k, still) => pick().deleteHoursIf(k, still),
+    allDayKeys: () => pick().allDayKeys(),
+    allHourKeys: () => pick().allHourKeys(),
+    getMeta: <T>(key: string) => pick().getMeta<T>(key),
+    setMeta: (key, value) => pick().setMeta(key, value),
+    count: () => pick().count(),
+    clear: () => pick().clear(),
   };
 }
 
@@ -160,6 +239,7 @@ export function memoryStorage(): Storage {
   const hours = new Map<string, HourRecord>();
   const meta = new Map<string, unknown>();
   return {
+    mode: "memory",
     getDays: async (keys) => keys.flatMap((k) => (days.has(k) ? [days.get(k)!] : [])),
     getHours: async (keys) => keys.flatMap((k) => (hours.has(k) ? [hours.get(k)!] : [])),
     putDays: async (r) => r.forEach((x) => days.set(x.key, x)),

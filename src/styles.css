@@ -4517,6 +4517,11 @@ select.chip.sm {
   background: var(--status-provisional);
 }
 
+/* 新しい版（12/4 ②・S4-V1）：開き直すまで保存を休む。 */
+.status-bar.version > i {
+  background: var(--status-provisional);
+}
+
 .status-bar > span:not(.state-spinner) {
   flex: 1;
   min-width: 0;
