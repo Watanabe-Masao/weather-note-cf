@@ -23,11 +23,18 @@ export function atLeastCapOf(metricId: string): number | undefined {
   return cut?.bound === "atLeast" ? cut.at : undefined;
 }
 
+/** 上限つきの値の下の端どうしの差を、表の桁で切り捨てる（下限は切り上げない：20 km以上と 12.04 km は 7.9。12/4 レビュー）。 */
+const floorTo = (x: number, digits: number) => {
+  const k = 10 ** digits;
+  return Math.floor(x * k + 1e-9) / k;
+};
+
 /**
  * 差の 1 文（11/29 渡辺さんの言葉の案）：値の表のいちばん上の行（気温なら最高）で言う。
  * 差は表に出す桁に丸めた値どうし。0 なら「どちらも」、片方が無ければ「確認できず」。見ている日が今日より先なら「見込み」。
- * `cap`（上限、視程の 20）を渡すと、上限の値は「それ以上」の下の端として扱う（時間ごとの visibilityDiff と同じ考え方）：
- * どちらも上限なら差は分からない、片方だけなら「少なくとも」。
+ * `cap`（上限、視程の 20）を渡すと、上限の値は「それ以上」の下の端として扱う（時間ごとの visibilityDiff と同じ考え方）。
+ * 上限かは丸める前の値で見る（19.97 km は上限ではない。12/4 レビュー）：どちらも上限なら差は分からない、片方だけなら「少なくとも」で、
+ * 差は下の端どうしを表の桁で切り捨てる（言い切れる大きさだけ）。
  */
 export function diffSentence(label: string, unit: string, a: number | null, b: number | null, digits: number, who: string, future: boolean, cap?: number): string | null {
   const words = MORE_LESS[unit];
@@ -36,17 +43,31 @@ export function diffSentence(label: string, unit: string, a: number | null, b: n
   if (a == null || b == null) return `${b == null ? `${who}の` : "この日の"}${label}を確認できず、差は出せません`;
   const capA = cap != null && a >= cap;
   const capB = cap != null && b >= cap;
-  if (capA && capB) return `${label}はどちらも ${cap!.toFixed(digits)}${unit}以上で、差は分かりません`;
-  const ar = Number((capA ? cap! : a).toFixed(digits));
-  const br = Number((capB ? cap! : b).toFixed(digits));
-  const d = Number((ar - br).toFixed(digits));
   const tail = future ? "見込み" : "";
+  if (capA && capB) return `${label}は両日とも${cap} ${unit}以上。差は分かりません`;
   if (capA || capB) {
     // 上限の側は「それ以上」なので、差は少なくともこの大きさ（向きは上限の側が大きい）。
     const word = capA ? words[0] : words[1];
-    if (d === 0) return `${label}は${who}と同じか${word}${tail}`;
-    return `${label}は${who}より 少なくとも ${Math.abs(d).toFixed(digits)}${unit} ${word}${tail}`;
+    const least = floorTo(capA ? cap! - b : cap! - a, digits);
+    if (least <= 0) return `${label}は${who}と同じか${word}${tail}`;
+    return `${label}は、${who}より少なくとも${least.toFixed(digits)} ${unit}${word}${tail}`;
   }
+  const ar = Number(a.toFixed(digits));
+  const br = Number(b.toFixed(digits));
+  const d = Number((ar - br).toFixed(digits));
   if (d === 0) return `${label}はどちらも ${ar.toFixed(digits)}${unit}`;
   return `${label}は${who}より ${Math.abs(d).toFixed(digits)}${unit} ${d > 0 ? words[0] : words[1]}${tail}`;
+}
+
+/**
+ * 値の表の1行（見ている日・比べる日・差）。`cap`（上限）があれば、上の 1 文と同じ判定：上限の値は「20以上」、どちらも上限なら差は
+ * 「不明」、片方だけなら下の端どうしの差を切り捨てて「+7.9以上」「−7.9以下」（12/4 レビュー：前は 20.0／20.0、差 ±0 と出ていた）。
+ */
+export function tableCells(a: number | null, b: number | null, digits: number, signedDiff: (a: number | null, b: number | null, d: number) => string, cap?: number): { a: string; b: string; diff: string } {
+  const text = (v: number | null) => (v == null ? "—" : cap != null && v >= cap ? `${cap}以上` : v.toFixed(digits));
+  if (cap == null || a == null || b == null || (a < cap && b < cap)) return { a: text(a), b: text(b), diff: signedDiff(a, b, digits) };
+  if (a >= cap && b >= cap) return { a: text(a), b: text(b), diff: "不明" };
+  const least = floorTo(a >= cap ? cap - b : cap - a, digits);
+  const diff = least <= 0 ? (a >= cap ? "±0以上" : "±0以下") : a >= cap ? `+${least.toFixed(digits)}以上` : `−${least.toFixed(digits)}以下`;
+  return { a: text(a), b: text(b), diff };
 }

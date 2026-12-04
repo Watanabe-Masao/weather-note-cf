@@ -18,7 +18,7 @@ import { BetaContext } from "../beta/settings";
 import { baselineOf, useBaselineHistory } from "../beta/useBaseline";
 import { useDrumPan } from "./useDrumPan";
 import { PartsWeather } from "./PartsWeather";
-import { atLeastCapOf, diffSentence } from "./chartDiff";
+import { atLeastCapOf, diffSentence, tableCells } from "./chartDiff";
 
 interface Props {
   store: WeatherStore | null;
@@ -361,7 +361,9 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
           const b = pick(first.s.key, true).points[shownIndex].v;
           const who = nounOf?.(shownDay) ?? shortDay(shownPartner, shownDay, { weekday: true });
           const today = jstToday();
-          return diffSentence(first.s.label, first.s.unit ?? metric.unit, a, b, digitsOf(first.s.unit ?? metric.unit), who, shownDay > today, atLeastCapOf(metric.id));
+          const cap = atLeastCapOf(metric.id);
+          // 上限のある項目（視程）は「最小視程」のように項目の名前まで言う（12/4 レビューの言い方）。
+          return diffSentence(cap != null ? `${first.s.label}${metric.label}` : first.s.label, first.s.unit ?? metric.unit, a, b, digitsOf(first.s.unit ?? metric.unit), who, shownDay > today, cap);
         })()}
         rows={series
           .filter((x) => !x.compare && !x.s.thin)
@@ -376,9 +378,8 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
               // 肌感 is an index, not a temperature (D18): no ℃ on its row.
               ...(s.key === "feel" ? { unit: "" } : {}),
               // 桁は項目ごとに 1 つ、出どころで変えない（src/sourceTag.ts dayText、11/29）。
-              a: a == null ? "—" : a.toFixed(d),
-              b: b == null ? "—" : b.toFixed(d),
-              diff: signedDiff(a, b, d),
+              // 上限のある項目（視程）は、上の 1 文と同じ判定で「20以上」「不明」「+7.9以上」（12/4 レビュー）。
+              ...tableCells(a, b, d, signedDiff, atLeastCapOf(metric.id)),
             };
           })}
         footer={<PartsWeather store={store} station={station} date={shownDay} partner={shownPartner} />}
