@@ -36,6 +36,8 @@ export function StatusBar({ store, station, days }: { store: WeatherStore | null
   }, [loading, days.join()]);
 
   const failed = store?.failedDays() ?? 0;
+  // オフラインで重ねている気象庁の予報が、いつ取ったものか（12/4 渡辺さん：数字が変わった理由をつかみやすく）。
+  const officialAt = store?.officialFetchedAt(station) ?? null;
   // The message opens what failed: which day, which values, why, when, and for what.
   const [details, setDetails] = useState(false);
   // The sheet stays open while what failed comes in (it then says nothing is missing).
@@ -52,7 +54,10 @@ export function StatusBar({ store, station, days }: { store: WeatherStore | null
     return (
       <div className="status-bar offline" role="status">
         <i aria-hidden />
-        <span>オフラインです。保存してあるデータを表示しています。</span>
+        <span>
+          オフラインです。保存してあるデータを表示しています。
+          {officialAt != null && <> 気象庁の予報は {fetchedLabel(officialAt)} に取得したものです。</>}
+        </span>
       </div>
     );
   if (failed)
@@ -78,4 +83,10 @@ export function StatusBar({ store, station, days }: { store: WeatherStore | null
     );
   return null;
 }
+}
+
+/** 取得の時刻（日本時間、「12/4 13:05」）。 */
+function fetchedLabel(ms: number): string {
+  const j = new Date(ms + 9 * 3_600_000).toISOString();
+  return `${+j.slice(5, 7)}/${+j.slice(8, 10)} ${j.slice(11, 16)}`;
 }

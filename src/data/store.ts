@@ -135,8 +135,14 @@ export class WeatherStore {
   private looked = new Set<string>(); // day/hour keys already looked up in storage
   private fresh = new Set<string>(); // task keys completed in this session
   private freshAt = new Map<string, number>(); // when each was asked (for refreshLive)
-  /** 気象庁の予報の日ごとの値（/api/forecast-official）：地点ごと、日付ごと。保存しない（src/data/official.ts）。 */
+  /**
+   * 気象庁の予報の日ごとの値（/api/forecast-official）：地点ごと、日付ごと（src/data/official.ts）。日の記録には保存しないが、
+   * 最後に取ったものを取得時刻つきで端末の meta に残し、取れないとき（オフラインで開き直した）はそれを使う（12/4 渡辺さん：
+   * オフラインで開き直すと府県予報の最高・最低が補完の値に切り替わっていた）。
+   */
   private official = new Map<string, Map<string, OfficialDay>>();
+  /** 気象庁の予報を取った時刻（地点ごと、ms）。 */
+  private officialAt = new Map<string, number>();
   /** getDay が重ねた行（同じ記録・同じ気象庁の値なら同じ行を返す：画面の再描画を増やさない）。 */
   private overlaid = new Map<string, { row: WeatherRow; day: OfficialDay; out: WeatherRow }>();
   /** getDay が今日に観測を重ねた行（同じ行・同じ時間の記録なら同じ行、src/data/observed.ts）。 */
@@ -297,6 +303,7 @@ export class WeatherStore {
     this.blocked.clear();
     this.latest.clear();
     this.official.clear();
+    this.officialAt.clear();
     this.overlaid.clear();
     this.pruneMemory();
     this.schedulePrune();
@@ -326,6 +333,7 @@ export class WeatherStore {
     this.blocked.clear();
     this.latest.clear();
     this.official.clear();
+    this.officialAt.clear();
     this.overlaid.clear();
     this.writeLocal(LAST_COUNT_KEY, "0");
     this.lostSince = null;
@@ -431,6 +439,11 @@ export class WeatherStore {
   }
 
   /** 気象庁の予報の、ある日の値（出どころつき）。無ければ null。 */
+  /** いま重ねている気象庁の予報を取った時刻（ms）。まだ無ければ null。 */
+  officialFetchedAt(station: string): number | null {
+    return this.officialAt.get(station) ?? null;
+  }
+
   officialDay(station: string, date: string): OfficialDay | null {
     return this.official.get(station)?.get(date) ?? null;
   }
@@ -807,9 +820,22 @@ export class WeatherStore {
       priority,
       days: [],
       run: async (ctx) => {
+        // まだ重ねていなければ、最後に取ったもの（端末の meta）を先に使う。取れればすぐ新しいものに替わる。
+        if (!this.official.has(station)) {
+          const kept = await this.storage.getMeta<{ at: number; days: OfficialDay[] }>(`official:${station}`).catch(() => undefined);
+          if (ctx.gen !== this.gen || ctx.session !== this.session) return;
+          if (kept?.days?.length && !this.official.has(station)) {
+            this.official.set(station, new Map(kept.days.filter((d) => d.date >= this.today).map((d) => [d.date, d])));
+            this.officialAt.set(station, kept.at);
+            this.emit();
+          }
+        }
         const data = await this.fetchJson<ForecastOfficialResponse>(`/api/forecast-official?station=${station}`);
         if (ctx.gen !== this.gen || ctx.session !== this.session) return;
         const days = data?.supported ? data.days : [];
+        const at = this.now();
+        this.officialAt.set(station, at);
+        void this.storage.setMeta(`official:${station}`, { at, days }).catch(() => undefined);
         const old = this.official.get(station);
         const next = new Map(days.map((d) => [d.date, old?.get(d.date) && JSON.stringify(old.get(d.date)) === JSON.stringify(d) ? old.get(d.date)! : d]));
         const same = old && old.size === next.size && [...next].every(([d, v]) => old.get(d) === v);
