@@ -10,8 +10,8 @@ import { dateLabel, shortDay } from "../design/format";
 import { ChevronIcon } from "./icons";
 
 const LONG_PRESS_MS = 400;
-/** 長押しを離してから、捨てる click が来るまでの猶予。 */
-const LONG_CLICK_MS = 500;
+/** 長押しを離してから、捨てる click が来るまでの猶予（長押しの長さと同じ。click は離した直後に来る）。 */
+const LONG_CLICK_MS = LONG_PRESS_MS;
 
 interface Props {
   label: string;
