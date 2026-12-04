@@ -386,22 +386,75 @@ def _where():
     except Exception as e:
         return f"行は分からない（{e}）"
 _spy = {}  # #634：e2e/cdp_spy.py の Spy（CI で、ページが開いたあとにつなぐ）
+# ops-2（外部レビュー第8回 R8-07）：TD でまれに止まる。原因は決めずに、次に止まったとき原因を分けられる記録を残す。
+# どれも記録だけで、確かめの名前・数・結果は変えない。出力に外のアドレスを出さない（_mask）。
+#  - どの道を通ったか（押す物がシートに隠れていてシートを下げた道、[covered]）と、その道のどこにいたか（_trace["sub"]）
+#  - 見張りが鳴ったら、cdp の入口から画面を撮り（e2e/shots/hang-*.png）、溜めた console・pageerror を書き出す
+#  - ページのプロセスが落ちた・切れた（[proc]）
+import collections
+_T0 = time.monotonic()
+_console = collections.deque(maxlen=300)  # console（種類を問わず）と pageerror。止まったときに書き出す（_errors とは別）
+_diag = {"proc": [], "closing": False, "covered": collections.Counter()}
+_trace["sub"] = ""; _trace["iter"] = ""
+_EXTERNAL = re.compile(r"(https?|wss?)://(?!(?:127\.0\.0\.1|localhost)[:/])[^\s/'\"<>)]+")
+def _mask(s):
+    """Hosts other than this machine's become a placeholder (the app's address must not reach the CI log)."""
+    return _EXTERNAL.sub(r"\1://<外のホスト>", str(s))
+def _since_step():
+    return f"+{time.monotonic() - _trace.get('t0', _T0):.1f}s"
+def _proc_event(what):
+    if _diag["closing"]: return
+    line = f"[proc] {_mask(what)[:240]}（手順 {_trace['step']} {_since_step()}）"
+    _diag["proc"].append(line); print(line, flush=True)
+def _hang_dump(tag):
+    """When the watchdog fires: a picture through the second entry (cdp), and the console kept so far. Never raises."""
+    name = f"hang-{globals().get('W', 0)}-{_trace['step'] or 'none'}-{tag}"
+    d = os.path.join(HERE, "shots")
+    try: os.makedirs(d, exist_ok=True)
+    except Exception: pass
+    spy = _spy.get("spy")
+    try:
+        if not spy or not spy.ws:
+            print(f"[diag] 画面：cdp の入口が無いので撮らない（{(spy.err if spy else '') or 'CI か WN_SPY=1 のときだけつなぐ'}）", flush=True)
+        else:
+            r = spy._call("Page.captureScreenshot", {"format": "png"}, timeout=10)
+            if r is None: print("[diag] 画面：10秒で返らない（撮れなかった）", flush=True)
+            elif "error" in r: print(f"[diag] 画面：撮れなかった（{_mask(r['error'].get('message', ''))[:120]}）", flush=True)
+            else:
+                import base64
+                with open(os.path.join(d, name + ".png"), "wb") as f: f.write(base64.b64decode(r["result"]["data"]))
+                print(f"[diag] 画面：e2e/shots/{name}.png", flush=True)
+    except Exception as e:
+        print(f"[diag] 画面：撮れなかった（{type(e).__name__}: {_mask(e)[:120]}）", flush=True)
+    try:
+        lines = list(_console)
+        with open(os.path.join(d, name + "-console.txt"), "w") as f:
+            f.write("\n".join(lines + ["", "# ページのプロセス"] + (_diag["proc"] or ["（知らせなし）"])) + "\n")
+        print(f"[diag] console・pageerror {len(lines)} 行（e2e/shots/{name}-console.txt）。最後の10行：", flush=True)
+        for l in lines[-10:]: print(f"[diag]   {l}", flush=True)
+        print(f"[diag] ページのプロセス：{'、'.join(_diag['proc']) if _diag['proc'] else '落ちた・切れたの知らせなし'}", flush=True)
+    except Exception as e:
+        print(f"[diag] console を書けなかった：{type(e).__name__}: {_mask(e)[:120]}", flush=True)
 def _watchdog():
     warned = 0.0
     while True:
         time.sleep(15)
         idle = time.monotonic() - _trace["at"]
         if idle > 90 and idle - warned >= 90:
+            first = warned == 0.0
             warned = idle
-            print(f"[watchdog] {idle:.0f}s 返ってこない：手順 {_trace['step']}、最後の確かめ {_trace['check'] or '（まだ無い）'}、{_where()}", flush=True)
+            print(f"[watchdog] {idle:.0f}s 返ってこない：手順 {_trace['step']}、最後の確かめ {_trace['check'] or '（まだ無い）'}、{_where()}"
+                  f"{'、通っていた道 ' + _trace['sub'] if _trace['sub'] else ''}", flush=True)
             if _spy.get("spy") and not _spy.get("dumped"):
                 _spy["dumped"] = True
                 try: _spy["spy"].dump()
                 except Exception as e: print(f"[cdp] 書けなかった：{e}", flush=True)
+            if first: _hang_dump("1")
         if idle < 90: warned = 0.0
         if idle > HANG:
             ng = [r[1] for r in results if not r[0]]
             print(f"[watchdog] {HANG:.0f}s 返ってこないので、止まったとみなして失敗で終える（それまでの確かめ {len(results)}、うち NG {len(ng)}{'：' + '、'.join(ng[:5]) if ng else ''}）", flush=True)
+            _hang_dump("2")
             os._exit(3)
 def _progress():
     _trace["at"] = time.monotonic()
@@ -440,6 +493,7 @@ def step(name, fn):
     t0 = time.monotonic()
     _trace["step"] = name
     _trace["at"] = t0
+    _trace["t0"] = t0; _trace["sub"] = ""; _trace["iter"] = ""
     print(f"[step {name}] start", flush=True)
     try:
         fn()
@@ -533,12 +587,41 @@ with sync_playwright() as p:
     pg.evaluate = _evaluate
     pg.on("console", lambda m: m.type in ("error", "warning") and errors.append(m.text))
     pg.on("pageerror", lambda e: errors.append("PAGEERROR " + str(e)))
+    # ops-2：止まったときに書き出す分（種類を問わず、最後の300件）。確かめ（errors）には使わない。
+    pg.on("console", lambda m: _console.append(f"{_since_step()} [{_trace['step']}] {m.type}: {_mask(m.text)[:300]}"))
+    pg.on("pageerror", lambda e: _console.append(f"{_since_step()} [{_trace['step']}] pageerror: {_mask(e)[:300]}"))
+    # ops-2：ページのプロセスが落ちた・閉じた・ブラウザと切れた（Playwright の側から見た知らせ）。
+    pg.on("crash", lambda _: _proc_event("Playwright：ページのプロセスが落ちた（crash）"))
+    pg.on("close", lambda _: _proc_event("Playwright：ページが閉じた（close）"))
+    b.on("disconnected", lambda _: _proc_event("Playwright：ブラウザと切れた（disconnected）"))
     pg.goto(f"http://127.0.0.1:{PORT}/")
     if SPY_PORT:
         sys.path.insert(0, HERE); from cdp_spy import Spy
-        _spy["spy"] = Spy(SPY_PORT, say=lambda m: print(m, flush=True))
+        class _Spy(Spy):
+            """Spy（#634）に、ページのプロセスの知らせ（Inspector.targetCrashed・detached、入口が切れた）を足す（ops-2）。"""
+            def _reader(self):
+                try:
+                    while True:
+                        d = json.loads(self.ws.recv())
+                        m = d.get("method", "")
+                        if m.startswith("Inspector.") or m.startswith("Target.detached") or m == "Target.targetCrashed":
+                            _proc_event(f"cdp：{m} {json.dumps(d.get('params', {}), ensure_ascii=False)}")
+                        if "id" in d and d["id"] in self.waiting:
+                            ev, box = self.waiting.pop(d["id"]); box.append(d); ev.set()
+                        elif m == "Debugger.scriptParsed":
+                            p = d["params"]; self.scripts[p["scriptId"]] = p.get("url") or "(eval)"
+                        elif m == "Debugger.paused":
+                            self.paused = d["params"]; self.paused_ev.set()
+                except Exception as e:
+                    self.err = f"reader: {e}"
+                    _proc_event(f"cdp：入口が切れた（{type(e).__name__}: {e}）")
+        _spy["spy"] = _Spy(SPY_PORT, say=lambda m: print(m, flush=True))
         _spy["spy"].attach(f"http://127.0.0.1:{PORT}/")
         if _spy["spy"].err: print(f"[cdp] つなげなかった：{_spy['spy'].err}", flush=True)
+        else:
+            try:
+                if _spy["spy"]._call("Inspector.enable", timeout=10) is None: print("[cdp] Inspector.enable が返らない（落ちた知らせは Playwright の側だけ）", flush=True)
+            except Exception as e: print(f"[cdp] Inspector.enable できない：{e}", flush=True)
     pg.wait_for_selector(".app-head"); pg.evaluate("__calm(5000)")
     pg.add_script_tag(path=os.path.join(HERE, "flick.js")); pg.add_script_tag(path=os.path.join(HERE, "layout.js")); pg.add_style_tag(content=WIDE_FONT)
     cdp = ctx.new_cdp_session(pg)
@@ -603,12 +686,22 @@ with sync_playwright() as p:
         try: covered = self.first.evaluate(COVERED, timeout=3000) if not k.get("force") else False
         except Exception: covered = False
         if covered:
-            pg.evaluate("__flick('.sheet-handle',600,120)"); calm()
+            # ops-2：この道を通ったことを1行（成功した run でも分かるように）。止まったときは見張りが _trace["sub"] を書く。
+            _diag["covered"][_trace["step"]] += 1
+            try: sel = getattr(self._impl_obj, "_selector", "") or ""
+            except Exception: sel = ""
+            print(f"[covered] 手順 {_trace['step']}{' ' + _trace['iter'] if _trace['iter'] else ''} {_since_step()}：シートに隠れていたので下げて押す（{_mask(sel)[:120]}）", flush=True)
+            _trace["sub"] = "covered：下げる（__flick 600）"; pg.evaluate("__flick('.sheet-handle',600,120)")
+            _trace["sub"] = "covered：下げたあとの calm"; calm()
         try:
+            if covered: _trace["sub"] = "covered：押す"
             r = _orig_click(self, *a, **k); _progress(); return r
         finally:
             if covered and pg.locator(".sheet-handle").count() and not pg.locator('.sheet[data-detent="max"]').count():
-                calm(); pg.evaluate("__flick('.sheet-handle',-600,120)"); calm()
+                _trace["sub"] = "covered：戻す前の calm"; calm()
+                _trace["sub"] = "covered：戻す（__flick -600）"; pg.evaluate("__flick('.sheet-handle',-600,120)")
+                _trace["sub"] = "covered：戻したあとの calm"; calm()
+            if covered: _trace["sub"] = ""
     _Loc.click = _click
     pg.click = lambda sel, **k: pg.locator(sel).first.click(**k)
     # 項目の帯は仲間に分かれ、選んでいる仲間だけが開く（2026-11-22）。i 番目の項目を選ぶ：閉じた仲間なら仲間を押してから。
@@ -2772,11 +2865,29 @@ with sync_playwright() as p:
     def td():
         esc() if pg.locator(".msheet").count() else None
         pg.evaluate("window.scrollTo(0, 0)")
+        # ops-2：Service Worker がページを受け持っているか、登録の scriptURL のパス（ホスト名は書かない）。記録だけ。
+        try:
+            sw = pg.evaluate("""() => Promise.race([new Promise(r => setTimeout(() => r({ timeout: true }), 2000)), (async () => {
+              const s = navigator.serviceWorker; if (!s) return { api: false };
+              const p = (u) => { try { return new URL(u).pathname } catch { return '?' } };
+              const regs = await s.getRegistrations();
+              return { api: true, controller: s.controller ? p(s.controller.scriptURL) : null,
+                       regs: regs.map(r => { const w = r.active || r.waiting || r.installing; return { script: w ? p(w.scriptURL) : null, state: w ? w.state : null, scope: p(r.scope) }; }) };
+            })()])""")
+            print(f"[sw] 手順 TD の始め：{_mask(json.dumps(sw, ensure_ascii=False))}", flush=True)
+        except Exception as e:
+            print(f"[sw] 読めなかった：{type(e).__name__}: {_mask(str(e).splitlines()[0] if str(e) else '')[:120]}", flush=True)
         fwd = pg.locator(".side-target button[aria-label$='1日後へ']").first
-        for _ in range(30):
+        n_fwd, cov0 = 0, _diag["covered"]["TD"]
+        for k in range(30):
             if fwd.is_disabled(): break
+            _trace["iter"] = f"1日後へ {k + 1} 回目"
             fwd.click(); calm()
-        last = pg.locator(".side-target .date-button").first.get_attribute("aria-label")
+            n_fwd = k + 1
+            if n_fwd % 5 == 0: print(f"[TD] 1日後へ {n_fwd} 回目まで済 {_since_step()}（隠れていた {_diag['covered']['TD'] - cov0} 回）", flush=True)
+        _trace["iter"] = ""
+        print(f"[TD] 1日後へ 計 {n_fwd} 回 {_since_step()}（隠れていた {_diag['covered']['TD'] - cov0} 回）", flush=True)
+        last =pg.locator(".side-target .date-button").first.get_attribute("aria-label")
         pg.locator("select.chip.mode").first.select_option("nextWeek"); calm()
         after_mode = pg.locator(".side-target .date-button").first.get_attribute("aria-label")
         gap = txt(".compare-gap") if pg.locator(".compare-gap").count() else ""
@@ -2859,11 +2970,13 @@ with sync_playwright() as p:
     # So are the tiles RN answers 404 (取れなかったこま).
     errors = [e for e in errors if not (TILES_404 and "status of 404" in e)]
     check("Z コンソールのエラーなし", not errors, "; ".join(errors[:5]))
+    _diag["closing"] = True  # これから閉じる：閉じた・切れたの知らせは書かない
     b.close()
 srv.shutdown()
 ok = sum(r[0] for r in results)
 print(f"WIDTH {W}{f' part {PART}' if PART else ''}: {ok}/{len(results)} passed")
 # Where the time goes (#CI): the slowest steps, so a slow run can be read from its log.
+print("COVERED " + (" ".join(f"{n}={c}" for n, c in _diag["covered"].most_common()) or "なし") + "（押す物がシートに隠れていてシートを下げた回数、ops-2）")
 print("STEPS " + " ".join(f"{n}={t:.1f}s" for n, t in sorted(TIMES, key=lambda x: -x[1])[:12]) + f" (all {sum(t for _, t in TIMES):.0f}s)")
 for r in results:
     if not r[0] or os.environ.get("WN_ALL"): print("  NG" if not r[0] else "  ok", r[1], r[2][:80])
