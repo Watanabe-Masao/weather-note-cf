@@ -18,3 +18,9 @@ export function useRainAsOf(station: string, date: string, cutoff: string | null
   const q = useQuery({ queryKey: ["rain-asof", station, date, cutoff], queryFn: () => fetchAsOf(station, date, cutoff!), staleTime: Infinity, enabled: cutoff != null });
   return { r: q.data ?? null, failed: q.isError };
 }
+
+/** その時点までにアプリが雨の量の予報を受け取った最後の時刻（ISO）。予報が無ければ null（時点の見出しと雨の量のカードで同じ）。 */
+export function rainReceivedAt(r: RainAsOfState["r"]): string | null {
+  if (!r?.supported) return null;
+  return r.hours?.map((h) => h.fetchedAt).filter((x): x is string => !!x).sort().at(-1) ?? null;
+}
