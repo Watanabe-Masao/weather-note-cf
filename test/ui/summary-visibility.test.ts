@@ -45,7 +45,6 @@ describe("比較のまとめの視程最小の行（上限を保つ）", () => {
     const src = readFileSync(new URL("../../src/ui/CompareSummary.tsx", import.meta.url), "utf8");
     expect(src).toMatch(/summaryCells\(/);
     expect(src).not.toMatch(/signedDiff\(r\.a/);
-    expect(src).not.toMatch(/dayFigure\(/);
     expect(src).not.toMatch(/v\.toFixed\(r\.digits\)/);
   });
 });

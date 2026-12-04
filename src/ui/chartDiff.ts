@@ -1,6 +1,7 @@
 // 日のグラフの差の 1 文（Chart.tsx の値の表のいちばん上の行）。試験できるよう .tsx から分けた。
 
 import { censorOf } from "../../shared/wpe/vars";
+import { signedDiff } from "../design/format";
 
 /** 差を言う言葉（単位ごと）：気温は高い・低い、雨は多い・少ない（11/29）。 */
 const MORE_LESS: Record<string, [string, string]> = {
@@ -70,4 +71,31 @@ export function tableCells(a: number | null, b: number | null, digits: number, s
   const least = floorTo(a >= cap ? cap - b : cap - a, digits);
   const diff = least <= 0 ? (a >= cap ? "±0以上" : "±0以下") : a >= cap ? `+${least.toFixed(digits)}以上` : `−${least.toFixed(digits)}以下`;
   return { a: text(a), b: text(b), diff };
+}
+
+/**
+ * 比較のまとめ（CompareSummary）の行のうち、上限を保つ行と、その上限を取る項目（外部レビュー第8回 R8-04）。
+ * 視程最小だけ。同じまとまり（大気）の PM2.5・黄砂などには当てない。
+ */
+const SUMMARY_CAPPED: Record<string, string> = { visibilityMin: "visibility" };
+
+/**
+ * 比較のまとめの1行の文字（見ている日・比べる日・差）。上限のある行（視程最小）は値の表（tableCells）と同じ判定で
+ * 「20以上」「不明」「+7.9以上」「−8.0以下」。ほかの行はこれまでどおり：値は `figure`（まとめは日の値の書き方 dayFigure を渡す）、
+ * 差は表に出す値どうし（signedDiff）。値が無いときは "—"、差が出せないときは ""。
+ */
+export function summaryCells(
+  key: string,
+  a: number | null,
+  b: number | null,
+  digits: number,
+  figure: (v: number, side: "a" | "b") => string = (v) => v.toFixed(digits),
+): { a: string; b: string; diff: string } {
+  const fin = (v: number | null) => (v != null && Number.isFinite(v) ? v : null);
+  const x = fin(a);
+  const y = fin(b);
+  const metric = SUMMARY_CAPPED[key];
+  const cap = metric ? atLeastCapOf(metric) : undefined;
+  if (cap != null) return tableCells(x, y, digits, signedDiff, cap);
+  return { a: x == null ? "—" : figure(x, "a"), b: y == null ? "—" : figure(y, "b"), diff: signedDiff(x, y, digits) };
 }

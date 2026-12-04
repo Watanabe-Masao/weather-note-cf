@@ -10,7 +10,6 @@
 // then docks under the sheet's head (outside the scrolling area, covering nothing); tapping it
 // scrolls back up.
 
-import { dayFigure } from "../sourceTag";
 import { type SourceTag, sourceTag } from "../sourceTag";
 import { Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 import type { CalendarSide } from "./CalendarModal";
@@ -20,7 +19,9 @@ import type { WeatherRow } from "../../shared/types";
 import { dailyRadiation, extremeNote, hourlyExtreme } from "../chartMetrics";
 import type { WeatherStore } from "../data/store";
 import { shownClock, shownSun } from "../data/sun";
+import { dayFigure } from "../sourceTag";
 import { lineLabel, lineValues, num, signedDiff, UNIT, yearMark } from "../design/format";
+import { summaryCells } from "./chartDiff";
 import type { DataColor } from "../design/tokens";
 import { Badge, Button, CheckGlyph, confidenceOfRow, DayLabel, Glyph, SwipeHint } from "./kit";
 import type { MetricId } from "../metrics";
@@ -215,21 +216,23 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     { ...r("pmMean", "visibility", "PM2.5 平均", "µg/m³", airOf(target)?.pmMean ?? null, airOf(other)?.pmMean ?? null, "pm25"), digits: 0 },
     { ...r("dustMax", "visibility", "黄砂 最大", "µg/m³", airOf(target)?.dustMax ?? null, airOf(other)?.dustMax ?? null, "dust"), digits: 0 },
     { ...r("measuredPm", "visibility", "実測 PM2.5", "µg/m³", airOf(target)?.measuredMean ?? null, airOf(other)?.measuredMean ?? null), digits: 0 },
-    // 視程は表と同じ最小（chartMetrics の視程、1時間の値のいちばん小さいもの）。
+    // 視程は表と同じ最小（chartMetrics の視程、1時間の値のいちばん小さいもの）。上限（20 km以上）は値と差で保つ（summaryCells、R8-04）。
     r("visibilityMin", "visibility", "視程最小", "km", hourlyExtreme(hoursOf(target), "visibility", "min"), hourlyExtreme(hoursOf(other), "visibility", "min"), "visibility"),
     r("pMax", "pressure", "気圧最高", UNIT.pressure, hourlyExtreme(hoursOf(target), "pressure", "max"), hourlyExtreme(hoursOf(other), "pressure", "max"), "pressureHigh"),
     r("pMin", "pressure", "気圧最低", UNIT.pressure, hourlyExtreme(hoursOf(target), "pressure", "min"), hourlyExtreme(hoursOf(other), "pressure", "min"), "pressureLow"),
   ];
 
-  // 日の値の書き方は表と同じ（桁は項目ごとに 1 つ、src/sourceTag.ts dayFigure、2026-11-24・11/29）。
-  const value = (v: number | null, row: Row, day: WeatherRow | null) =>
+  // 日の値と差の書き方は表と同じ（桁は項目ごとに 1 つ、src/sourceTag.ts dayFigure、2026-11-24・11/29）。上限のある行（視程最小）は「20以上」「不明」
+  // 「+7.9以上」で、日のグラフの表と同じ判定（src/ui/chartDiff.ts summaryCells、R8-04）。広げた表示・畳んだ1行・固定表示で同じ。
+  const cells = (row: Row) => summaryCells(row.key, row.a, row.b, row.digits, (v, side) => dayFigure(side === "a" ? a : b, row.key, v, row.digits));
+  const value = (v: number | null, text: string) =>
     v == null ? (
       <span className="cs-none">—</span>
     ) : (
       // The number alone, in a box of one width (#151 grid): right-aligned, so the decimal points
       // stand in one line down each side.
       <span className="cs-num">
-        {dayFigure(day, row.key, v, row.digits)}
+        {text}
       </span>
     );
 
@@ -316,16 +319,16 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   const numRow = (r: Row) => (
     <Fragment key={r.key}>
     <div className={r.metric === metric ? "cs-row chosen" : "cs-row"}>
-      <span className={`cs-val cs-a${r.tone ? ` tone-${r.tone}` : ""}`}>{value(r.a, r, a)}</span>
+      <span className={`cs-val cs-a${r.tone ? ` tone-${r.tone}` : ""}`}>{value(r.a, cells(r).a)}</span>
       {/* The unit once, after the name (as in the readouts); the difference right-aligned in its column. */}
       <span className="cs-mid cs-grid">
         <span className="cs-label">
           {r.label}
           <small className="unit">{r.unit}</small>
         </span>
-        <span className="cs-diff">{signedDiff(r.a, r.b, r.digits)}</span>
+        <span className="cs-diff">{cells(r).diff}</span>
       </span>
-      <span className={`cs-val cs-b${r.tone ? ` tone-${r.tone}` : ""}`}>{value(r.b, r, b)}</span>
+      <span className={`cs-val cs-b${r.tone ? ` tone-${r.tone}` : ""}`}>{value(r.b, cells(r).b)}</span>
     </div>
     {obsNote(r)}
     </Fragment>
@@ -336,7 +339,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   // The line for the chosen item: its row(s) only, in one unit and two at most (format.ts lineValues).
   const chosen = rows.filter((r) => r.metric === (metric ?? "temp") && !r.minor);
   const lineRows = lineValues(chosen.length ? chosen : rows);
-  const short = (v: number | null, r: Row) => (v == null ? "—" : v.toFixed(r.digits));
+  const short = (side: "a" | "b", r: Row) => cells(r)[side];
   const line = (pinned: boolean) => (
     <section
       className={pinned ? "compare-summary collapsed pinned" : "compare-summary collapsed"}
@@ -371,20 +374,20 @@ export function CompareSummary({ store, station, target, other, today, metric, o
         {lineRows.map((r, i) => (
           <span key={r.key} className={r.tone ? `tone-${r.tone}` : undefined}>
             {i > 0 && <span className="cs-slash">/</span>}
-            {short(r.a, r)}
+            {short("a", r)}
           </span>
         ))}
         <small>{lineRows[0].unit}</small>
       </span>
       <span className="cs-mid cs-line-mid">
         <span className="cs-label">{lineLabel(lineRows.map((r) => r.label))}</span>
-        <span className="cs-diff">{lineRows.map((r) => signedDiff(r.a, r.b, r.digits) || "—").join(" / ")}</span>
+        <span className="cs-diff">{lineRows.map((r) => cells(r).diff || "—").join(" / ")}</span>
       </span>
       <span className="cs-line cs-b">
         {lineRows.map((r, i) => (
           <span key={r.key} className={r.tone ? `tone-${r.tone}` : undefined}>
             {i > 0 && <span className="cs-slash">/</span>}
-            {short(r.b, r)}
+            {short("b", r)}
           </span>
         ))}
         <small>{lineRows[0].unit}</small>
