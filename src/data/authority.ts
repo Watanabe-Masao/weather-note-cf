@@ -13,7 +13,7 @@
 // Pure functions: no storage, no network. The store calls `decide*` for every write.
 
 import { hasAllHours } from "../../shared/fixed";
-import { wmoTextIfKnown } from "../../shared/wmoWeather";
+import { consistentSky, wmoTextIfKnown } from "../../shared/wmoWeather";
 import type { WeatherRow } from "../../shared/types";
 import type { DayRecord, HourRecord, OriginTimes } from "./db";
 
@@ -183,7 +183,8 @@ function forecastSky(out: WeatherRow | null, base: WeatherRow, baseOrigin: Origi
   const held = skyOf(base, baseOrigin);
   const has = held.text != null || held.code != null;
   const cand = usableSky(skyOf(fill, fillOrigin));
-  const want = cand && (!has || !!newer?.has("forecast")) ? cand : held;
+  // 持っている組は、食い違っていれば直してから使う（古いデータ：監査 B）。新しい候補が採れないときも、食い違った組のまま残さない。
+  const want = cand && (!has || !!newer?.has("forecast")) ? cand : consistentSky(held.text, held.code);
   const cur = out ?? base;
   const wOrigin = fieldOrigin(cur, "weather", baseOrigin);
   const observed = cur.weather != null && cur.weather !== "" && wOrigin !== "forecast";
