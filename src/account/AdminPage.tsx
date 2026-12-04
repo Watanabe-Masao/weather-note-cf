@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { WeatherStore } from "../data/store";
 import { auditText } from "../data/storageAudit";
+import { currentVersionLine } from "../appVersion";
 import { ModalSheet } from "../ui/ModalSheet";
 import { Button, Fold, Segmented } from "../ui/kit";
 import { EventPreviewSection, ResearchSection } from "../ui/Settings";
@@ -322,7 +323,7 @@ function StorageAuditSection({ store, station }: { store: WeatherStore | null; s
     setBusy(true);
     try {
       const today = jstToday();
-      setText(auditText(await store.audit([station]), today));
+      setText(`アプリの版：${currentVersionLine()}\n${auditText(await store.audit([station]), today)}`);
     } catch (e) {
       setText(`数えられませんでした：${(e as Error).message}`);
     } finally {

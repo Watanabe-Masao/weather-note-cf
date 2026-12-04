@@ -2,6 +2,7 @@
 // temperature feels: the five levels drawn as the same coloured band as the 肌感 bar), 表示 (日なた /
 // 日かげ). Saved data (spec chapter 1), refresh and clear sit folded at the end.
 
+import { currentVersionLine } from "../appVersion";
 import { AdminPage, BasisSheet } from "./lazyScreens";
 import { type ThemeChoice, useThemeChoice } from "../design/theme";
 import { ModalSheet, useSheetClose } from "./ModalSheet";
@@ -473,6 +474,8 @@ function SettingsBody({ store, station, onStation, feel, sun, onSun, onClose: _d
           <dd>{PERSISTED[report?.persisted ?? "unsupported"]}</dd>
           <dt>この起動での通信</dt>
           <dd>{store?.requests ?? 0}回</dd>
+          <dt>アプリの版</dt>
+          <dd>{currentVersionLine()}</dd>
         </dl>
         {report?.lostSince ? <p className="warn">保存データが消えていました（前回 {report.lostSince}件）</p> : null}
       </details>
