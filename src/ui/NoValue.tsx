@@ -2,12 +2,15 @@
 // 入れれない時はアイコンのみで」）。理由は shared/availability.ts の whyMissing。意味は ⓘ の NoValueLegend にまとめる。
 // 色だけで分けない（形と、読み上げの名前）。色を付けるのは取得失敗だけ（こちらの不具合で、取り直せる）。
 
-import { INCOMPARABLE, NO_VALUE, type NoValueWhy } from "../../shared/availability";
+import { INCOMPARABLE, NO_VALUE, noValueName, type NoValueWhy } from "../../shared/availability";
 import { NoValueIcon } from "./icons";
 
-/** 理由の印。label：アイコンの下に名前を出す（場所があるとき）。detail：その日の理由（読み上げと押したときの説明に足す）。 */
-export function NoValue({ why, label = false, detail }: { why: NoValueWhy; label?: boolean; detail?: string }) {
-  const name = NO_VALUE[why].label;
+/**
+ * 理由の印。label：アイコンの下に名前を出す（場所があるとき）。detail：その日の理由（読み上げと押したときの説明に足す）。
+ * stat：日の値（統計値）の欄（「観測値なし」を「統計値なし」と言う）。
+ */
+export function NoValue({ why, label = false, detail, stat = false }: { why: NoValueWhy; label?: boolean; detail?: string; stat?: boolean }) {
+  const name = noValueName(why, { stat });
   return (
     <span className={`no-value why-${why}${label ? " with-label" : ""}`} role="img" aria-label={detail ? `${name}：${detail}` : name} data-why={why}>
       <NoValueIcon why={why} />
@@ -26,8 +29,8 @@ export function Incomparable({ label = false }: { label?: boolean }) {
   );
 }
 
-/** ⓘ に出す、印の意味。shown：その表に出ている理由だけ（無ければ全部）。 */
-export function NoValueLegend({ shown, incomparable = false }: { shown?: NoValueWhy[]; incomparable?: boolean }) {
+/** ⓘ に出す、印の意味。shown：その表に出ている理由だけ（無ければ全部）。stat：日の値（統計値）の表。 */
+export function NoValueLegend({ shown, incomparable = false, stat = false }: { shown?: NoValueWhy[]; incomparable?: boolean; stat?: boolean }) {
   const list = (shown?.length ? shown : (Object.keys(NO_VALUE) as NoValueWhy[])).filter((w, i, a) => a.indexOf(w) === i);
   return (
     <dl className="no-value-legend">
@@ -37,7 +40,7 @@ export function NoValueLegend({ shown, incomparable = false }: { shown?: NoValue
             <span className={`no-value why-${w}`} aria-hidden>
               <NoValueIcon why={w} />
             </span>
-            <span>{NO_VALUE[w].label}</span>
+            <span>{noValueName(w, { stat })}</span>
           </dt>
           <dd>{NO_VALUE[w].note}</dd>
         </div>
