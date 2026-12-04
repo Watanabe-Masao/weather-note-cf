@@ -69,7 +69,8 @@ export function tableCells(a: number | null, b: number | null, digits: number, s
   if (cap == null || a == null || b == null || (a < cap && b < cap)) return { a: text(a), b: text(b), diff: signedDiff(a, b, digits) };
   if (a >= cap && b >= cap) return { a: text(a), b: text(b), diff: "不明" };
   const least = floorTo(a >= cap ? cap - b : cap - a, digits);
-  const diff = least <= 0 ? (a >= cap ? "±0以上" : "±0以下") : a >= cap ? `+${least.toFixed(digits)}以上` : `−${least.toFixed(digits)}以下`;
+  // 下限が 0 のときは「0.0以上／0.0以下」（桁は digits）。「±0」は確定した差の書き方と紛れるので使わない（12/4 19:46 渡辺さん）。
+  const diff = least <= 0 ? `${(0).toFixed(digits)}${a >= cap ? "以上" : "以下"}` : a >= cap ? `+${least.toFixed(digits)}以上` : `−${least.toFixed(digits)}以下`;
   return { a: text(a), b: text(b), diff };
 }
 

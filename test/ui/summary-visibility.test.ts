@@ -33,7 +33,8 @@ describe("比較のまとめの視程最小の行（上限を保つ）", () => {
 
   it("下限が 0 の差の桁は digits に合わせる（直書きしない）", () => {
     expect(tableCells(20, 19.97, 0, () => "", 20).diff).toBe("0以上");
-    expect(tableCells(19.97, 20, 2, () => "", 20).diff).toBe("0.00以下");
+    expect(tableCells(19.997, 20, 2, () => "", 20).diff).toBe("0.00以下");
+    expect(tableCells(19.97, 20, 2, () => "", 20).diff).toBe("−0.03以下");
   });
 
   it("どちらも上限より下・片方が無いときは、これまでどおり", () => {
