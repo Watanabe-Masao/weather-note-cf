@@ -1448,6 +1448,14 @@ with sync_playwright() as p:
         had = pg.locator(".today-chip").count()
         pg.click(".today-chip") if had else None; calm()
         check("I 今日ボタンで今日に戻る", had and "今日" in txt(".side .date-button") and "11/10" in txt(".side .date-button"), f"chip {had} → {txt('.side .date-button')}")
+        # 12/4 渡辺さん：「1日」のカレンダーは1回のタップでその日に移る（組み合わせを確かめる比較だけ、仮選択と決定を残す）。
+        pg.locator(".app-head .seg button", has_text="1日").click(); calm()
+        pg.locator(".side-target .date-button").first.click(); calm()
+        one_hint = txt(".cal-hint")
+        pg.locator(".cal-day:not(:disabled)").nth(3).click(); calm()
+        check("I2 1日：1回のタップで決まって閉じる（ヒントも1回で移ると言う）", pg.locator(".msheet").count() == 0 and "今日" not in txt(".side-target .date-button") and "もう一度" not in one_hint, (txt(".side-target .date-button"), one_hint))
+        pg.click(".today-chip") if pg.locator(".today-chip").count() else None; calm()
+        pg.locator(".app-head .seg button", has_text="比較").click(); calm()
     step("I", i_)
 
     # J. settings
