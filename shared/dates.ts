@@ -33,8 +33,13 @@ export function daysOfMonth(month: string): string[] {
   return daysBetween(month + "-01", lastDayOfMonth(month));
 }
 
-export const isDay = (s: unknown): s is string =>
-  typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + "T00:00:00Z"));
+/** "YYYY-MM-DD" で、しかも暦にある日（2026-02-29・2026-04-31 は通さない）。
+ * Date.parse は無い日を翌月へ繰り越すことがあるので、読み直した年月日が元の文字列と同じかを見る。 */
+export const isDay = (s: unknown): s is string => {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const t = Date.parse(s + "T00:00:00Z");
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
+};
 
 export const isMonth = (s: unknown): s is string =>
   typeof s === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
