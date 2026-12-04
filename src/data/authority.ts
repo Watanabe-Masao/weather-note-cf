@@ -112,7 +112,32 @@ function adopts(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow, fillOrig
   const lent = fieldOrigin(fill, k, fillOrigin) === "forecast";
   const relend = fieldOrigin(base, k, baseOrigin) === "forecast" && !!newer?.has("forecast");
   if (lent && base.type === "actual" && (!FORECAST_LENDS.has(k) || (base[k] != null && !relend) || (base.unpublished ?? []).includes(k))) return false;
+  // 日射は、行が測った日射（radiation、気象庁の表は MJ/㎡）を持つ・まだ出ていないときは貸さない（欄の名前が違うだけで観測の値。12/4）。
+  if (lent && base.type === "actual" && k === "solar" && measuresRadiation(base, baseOrigin)) return false;
   return true;
+}
+
+/**
+ * 行が日射を測っている：測った日射（radiation）がある、まだ出ていない、取得元が欠測とした（「×」「///」）。どれも観測の項目があるので、
+ * 予報の日射で埋めない（外部レビュー 12/4 11:43：欠測の行に予報の日射が入っていた）。
+ */
+const measuresRadiation = (r: WeatherRow, own: Origin) =>
+  (typeof r.radiation === "number" && fieldOrigin(r, "radiation", own) !== "forecast") || (r.unpublished ?? []).includes("radiation") || confirmedMissing(r, "radiation");
+
+/**
+ * 合わせたあとの行（out、なければ base）に、予報から借りた日射（solar）と、日射を測っている印（測った値・未公表・欠測）が同居して
+ * いたら、借りた日射を外す。持っていた行の分も、保存行から欠けを埋めたときに一緒に入った分も（外部レビュー 12/4 11:43：前は元の
+ * base を見ていたので、保存行から radiation と solar が一緒に入る道で戻っていた）。新しく貸さないことは adopts が決める。
+ */
+function dropLentSolar(out: WeatherRow | null, base: WeatherRow, baseOrigin: Origin): WeatherRow | null {
+  const cur = out ?? base;
+  if (cur.type !== "actual" || cur.solar === undefined || fieldOrigin(cur, "solar", baseOrigin) !== "forecast" || !measuresRadiation(cur, baseOrigin)) return out;
+  const o = out ?? draft(base);
+  delete o.solar;
+  delete (o.origin as Record<string, Origin>).solar;
+  delete o.raw.solar;
+  delete o.quality.solar;
+  return o;
 }
 
 // ---- 予報の天気の文と番号（DS-01、R5-15・R7-11、12/4 決定。段階3C） -------------------------------------------------
@@ -241,6 +266,7 @@ export function fillFrom(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow 
   // 予報の天気の文と番号は1つのまとまり（R7-11）。観測の天気がある時間は、文を「予報の天気」として横に残す（肌感の記録の
   // 「予報は何だったか」のため）。
   out = forecastSky(out, base, baseOrigin, fill, fillOrigin, newer);
+  out = dropLentSolar(out, base, baseOrigin);
   if (out && !Object.keys(out.origin as object).length) delete out.origin;
   return out ?? base;
 }
