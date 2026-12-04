@@ -24,7 +24,7 @@ import type { ForecastOfficialResponse } from "../../shared/forecastHistory";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import { overlayObserved } from "./observed";
 import { hasOfficial, overlayOfficial } from "./official";
-import { DATA_VERSION, type DayRecord, type HourRecord, type Kind, type Storage, type StorageMode } from "./db";
+import { DATA_VERSION, type DayRecord, type HourRecord, type Kind, type Merged, type Storage, type StorageMode } from "./db";
 import { type Direction, isRecent, lastDay, Priority, sourceFor, viewPlan } from "./plan";
 import { RequestQueue } from "./queue";
 
@@ -741,7 +741,7 @@ export class WeatherStore {
     this.writesStopped = reason;
     const s = this.storage;
     const no = async () => undefined;
-    this.storage = { ...s, putDays: no, putHours: no, setMeta: no, deleteDays: no, deleteHours: no, deleteDaysIf: async () => 0, deleteHoursIf: async () => 0, clear: no, mode: s.mode };
+    this.storage = { ...s, putDays: no, putHours: no, setMeta: no, deleteDays: no, deleteHours: no, deleteDaysIf: async () => 0, deleteHoursIf: async () => 0, clear: no, raiseMeta: no, mergeDays: async (rs, d) => rs.map((r) => d(undefined, r).kept), mergeHours: async (rs, d) => rs.map((r) => d(undefined, r).kept), mode: s.mode };
     this.emit();
   }
 
@@ -991,82 +991,87 @@ export class WeatherStore {
    * Results of requests made before the last 保存データを消去 are dropped.
    */
   /**
-   * 判定の前に、保存にある最新の記録を読む（鍵ごと）。外部レビュー第6回 R6-02（保存済みでまだ読んでいない記録）に加えて、
-   * 段階4 工程3 S4-T1（12/4）：もう読んだ記録でも読み直す。別のタブが、こちらの取得の最中に、あとから頼んだ取得の値を保存して
-   * いることがあるので、先に読んだ（古い）記録と比べると、その値を上書きしてしまう。読みは鍵の数だけの1つの取引。
-   * 保存に書くのを止めている（stopWriting）ときは、保存よりこちらの記憶が新しいので読まない。古い予報は読まない（hydrate と同じ）。
+   * 保存の判定（正本管理）を、保存にある最新の記録と比べて行う。外部レビュー第6回 R6-02（保存済みでまだ読んでいない記録）、
+   * 段階4 工程3 S4-T1（もう読んだ記録でも、別のタブがあとから頼んだ取得の値を保存していることがある）に加えて、
+   * 第9回 R9-01（12/5）：最新を読む・判定する・書くを**同じ読み書きの取引の中で**行う（`mergeDays`・`mergeHours`）。読み直しと
+   * 書き込みの間に別のタブが書いた新しい値を、先に読んだ古い記録で判定して上書きしないため。
+   * 第9回 R9-02（12/5 渡辺さん、案A）：判定の元は保存にある記録だけ。保存に無いのは、別のタブが消去した・古い予報を片付けた・
+   * まだ一度も保存していない、のどれかなので、こちらの記憶（消す前の値かもしれない）を混ぜない。記憶を元にするのは、保存に書くのを
+   * 止めている（stopWriting）ときだけ（そのときは記憶が手元の最新）。古い予報は元にしない・確定は今の決まりで確かめ直す（hydrate と同じ）。
+   * 消去の前に頼んだ取得の答えは捨てる（gen）。
    */
-  private async latestDays(keys: string[]): Promise<Map<string, DayRecord>> {
-    if (this.writesStopped) return new Map();
-    const got = await this.storage.getDays(keys);
-    const out = new Map<string, DayRecord>();
-    for (const r of got) {
-      this.seeRecord(r);
-      if (!obsoleteDay(r, this.today)) out.set(r.key, checkedDay(r, this.today));
-    }
-    return out;
-  }
-
-  private async latestHours(keys: string[]): Promise<Map<string, HourRecord>> {
-    if (this.writesStopped) return new Map();
-    const got = await this.storage.getHours(keys);
-    const out = new Map<string, HourRecord>();
-    for (const r of got) {
-      this.seeRecord(r);
-      if (!obsoleteHours(r, this.today)) out.set(r.key, checkedHours(r, this.today));
-    }
-    return out;
-  }
-
-  private async saveDays(records: DayRecord[], ctx: RunContext): Promise<void> {
+  private async saveRecords<R extends DayRecord | HourRecord>(
+    records: R[],
+    ctx: RunContext,
+    k: {
+      mem: Map<string, R>;
+      looked: (key: string) => string;
+      decide: (old: R | undefined, next: R) => R;
+      obsolete: (r: R, today: string) => boolean;
+      checked: (r: R, today: string) => R;
+      values: (r: R) => unknown;
+      withValues: (r: R, from: R) => R;
+      merge: (rs: R[], decide: (stored: R | undefined, next: R) => Merged<R>) => Promise<R[]>;
+    },
+  ): Promise<void> {
     if (ctx.gen !== this.gen) return;
-    // 保存にある最新の記録を、判定の前に読む（R6-02・S4-T1）。読んでいる間に消去されたら保存しない。
-    const stored = await this.latestDays(records.map((r) => r.key));
-    if (ctx.gen !== this.gen) return;
-    const put: DayRecord[] = [];
+    for (const r of records) this.looked.add(k.looked(r.key));
+    const differs = (a: R, b: R) => a.kind !== b.kind || a.source !== b.source || !same(k.values(a), k.values(b));
+    let wrote = false;
+    let kept: R[];
+    if (this.writesStopped) kept = records.map((r) => k.decide(k.mem.get(r.key), r));
+    else {
+      kept = await k.merge(records, (stored, r) => {
+        // 取引が始まる前に消去された（取引がどれだけ遅れても）：消去の前に頼んだ答えは書かない。
+        if (ctx.gen !== this.gen) return { kept: stored ?? r, write: null };
+        if (stored) this.seeRecord(stored);
+        const base = stored && !k.obsolete(stored, this.today) ? k.checked(stored, this.today) : undefined;
+        const next = k.decide(base, r);
+        // 保存：保存にある記録から値か管理の情報が変わったら書く（管理の情報だけなら、値は保存のまま。R4R-02）。
+        const write = !base || differs(base, next) ? next : bookkeepingChanged(base, next) ? k.withValues(next, base) : null;
+        if (write) wrote = true;
+        return { kept: write ?? base ?? next, write };
+      });
+      // 取引の間に消去された（取引は消去の前に始まっているので、書いた値は消去で消える）。記憶にも入れない。
+      if (ctx.gen !== this.gen) return;
+    }
     let shown = false;
-    for (const r of records) {
-      this.looked.add(r.key);
-      const mem = this.days.get(r.key);
-      const base = stored.get(r.key) ?? mem;
-      const kept = decideDay(base, r);
-      // 保存：保存にある記録から値か管理の情報が変わったら書く（管理の情報だけなら、値は保存のまま。R4R-02）。
-      if (!base || base.kind !== kept.kind || base.source !== kept.source || !same(base.row, kept.row)) put.push(kept);
-      else if (bookkeepingChanged(base, kept)) put.push({ ...kept, row: base.row });
+    for (const next of kept) {
       // 画面：こちらの記憶から値が変わったら描き直す（別のタブが保存した値に合わせるときも）。
-      if (!mem || mem.kind !== kept.kind || mem.source !== kept.source || !same(mem.row, kept.row)) {
-        this.days.set(r.key, kept);
+      const mem = k.mem.get(next.key);
+      if (!mem || differs(mem, next)) {
+        k.mem.set(next.key, next);
         shown = true;
-      } else if (bookkeepingChanged(mem, kept)) this.days.set(r.key, { ...kept, row: mem.row });
+      } else if (bookkeepingChanged(mem, next)) k.mem.set(next.key, k.withValues(next, mem));
     }
     if (shown) this.emit();
-    if (!put.length) return;
-    await this.storage.putDays(put);
-    await this.noteSaved();
+    if (wrote) await this.noteSaved();
   }
 
-  private async saveHours(records: HourRecord[], ctx: RunContext): Promise<void> {
-    if (ctx.gen !== this.gen) return;
-    const stored = await this.latestHours(records.map((r) => r.key)); // saveDays と同じ（R6-02・S4-T1）
-    if (ctx.gen !== this.gen) return;
-    const put: HourRecord[] = [];
-    let shown = false;
-    for (const r of records) {
-      this.looked.add("h:" + r.key);
-      const mem = this.hours.get(r.key);
-      const base = stored.get(r.key) ?? mem;
-      const kept = decideHours(base, r);
-      if (!base || base.kind !== kept.kind || base.source !== kept.source || !same(base.rows, kept.rows)) put.push(kept);
-      else if (bookkeepingChanged(base, kept)) put.push({ ...kept, rows: base.rows });
-      if (!mem || mem.kind !== kept.kind || mem.source !== kept.source || !same(mem.rows, kept.rows)) {
-        this.hours.set(r.key, kept);
-        shown = true;
-      } else if (bookkeepingChanged(mem, kept)) this.hours.set(r.key, { ...kept, rows: mem.rows });
-    }
-    if (shown) this.emit();
-    if (!put.length) return;
-    await this.storage.putHours(put);
-    await this.noteSaved();
+  private saveDays(records: DayRecord[], ctx: RunContext): Promise<void> {
+    return this.saveRecords(records, ctx, {
+      mem: this.days,
+      looked: (key) => key,
+      decide: decideDay,
+      obsolete: obsoleteDay,
+      checked: checkedDay,
+      values: (r) => r.row,
+      withValues: (r, from) => ({ ...r, row: from.row }),
+      merge: (rs, decide) => this.storage.mergeDays(rs, decide),
+    });
+  }
+
+  private saveHours(records: HourRecord[], ctx: RunContext): Promise<void> {
+    return this.saveRecords(records, ctx, {
+      mem: this.hours,
+      looked: (key) => "h:" + key,
+      decide: decideHours,
+      obsolete: obsoleteHours,
+      checked: checkedHours,
+      values: (r) => r.rows,
+      withValues: (r, from) => ({ ...r, rows: from.rows }),
+      merge: (rs, decide) => this.storage.mergeHours(rs, decide),
+    });
   }
 
   private async noteSaved(): Promise<void> {
@@ -1074,8 +1079,8 @@ export class WeatherStore {
     if (!(await this.storage.getMeta<number>("firstSavedAt"))) await this.storage.setMeta("firstSavedAt", at);
     await this.storage.setMeta("lastSavedAt", at);
     // 最も新しい依頼の時刻を残す（開き直しても戻さない。S4-C1）。別のタブが先に大きい時刻を書いていれば小さくしない。
-    const kept = await this.storage.getMeta<number>(LAST_AT_KEY);
-    if (!(typeof kept === "number" && kept >= this.lastAt)) await this.storage.setMeta(LAST_AT_KEY, this.lastAt);
+    // 読むのと書くのは同じ取引の中で（第9回 R9-03：別々だと、間に別のタブが書いた大きい時刻を小さい値で上書きしうる）。
+    await this.storage.raiseMeta(LAST_AT_KEY, this.lastAt);
     if (this.localStore && !this.countTimer) {
       this.countTimer = this.setTimer(async () => {
         this.countTimer = null;
