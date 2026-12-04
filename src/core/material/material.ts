@@ -23,14 +23,14 @@ interface Origin {
  * Why a material is not there (principles 2). A failed fetch never reaches the core: it arrives as
  * no row at all.
  * - notProvided: the source has no such column (アメダスの速報に最大瞬間風速はない)
- * - unpublished: the column exists, the value is not out yet
- * - blank: an empty cell that the table does not explain — JMA's hourly 日照 is empty both at
- *   night (not measured) and for an hour not out yet. The material cannot tell which; whether it
- *   is night is for an estimate that knows the sun (never "blank means 0")
- * - notObserved: 欠測, or no value
+ * - blank: an empty cell — not out yet, or not observed: the table does not say which, so neither
+ *   is claimed (12/4、R3-04、画面の「判定できない」と同じ). JMA's 未公表の印 (unpublished) is set from
+ *   an empty cell only, so it is blank too. JMA's hourly 日照 is empty at night as well; whether it is
+ *   night is for an estimate that knows the sun (never "blank means 0")
+ * - notObserved: 欠測 written × or ///, or no value
  * - rejected: there is a number, but its quality keeps it out (資料不足値, or no quality mark)
  */
-export type Absence = "notProvided" | "unpublished" | "blank" | "notObserved" | "rejected";
+export type Absence = "notProvided" | "blank" | "notObserved" | "rejected";
 
 export interface Material<F extends string> extends Origin {
   /** A number, or null exactly when `absent` names the field. */
@@ -63,21 +63,20 @@ export function admits(q: Quality | undefined): "yes" | "rough" | "no" {
 /**
  * Why a field is not taken, in this order (principles 4):
  * 1. the row has no such column → notProvided
- * 2. the source says it is not out yet → unpublished, even if a number is there: a value the source
- *    has not published is not a value yet (the two never meet in JMA's parser; the rule is for a
- *    row that says both)
+ * 2. the source marked the cell as not out (it was empty) → blank, even if a number is there: such a
+ *    number is not a value yet (the two never meet in JMA's parser; the rule is for a row that says both)
  * 3. a number whose quality keeps it out → rejected
- * 4. an empty cell the table does not explain → blank; anything else → notObserved
+ * 4. an empty cell → blank; × ・/// or anything else → notObserved
  */
-function absence(row: WeatherRow, f: FieldDef, hourly: boolean, isNumber: boolean): Absence {
+function absence(row: WeatherRow, f: FieldDef, isNumber: boolean): Absence {
   if (!(f.wire in row)) return "notProvided";
-  if (row.unpublished?.includes(f.wire)) return "unpublished";
+  if (row.unpublished?.includes(f.wire)) return "blank";
   if (isNumber) return "rejected";
-  if (hourly && f.blankAmbiguous && row.raw?.[f.wire] === "") return "blank";
+  if (row.raw?.[f.wire] === "") return "blank";
   return "notObserved";
 }
 
-function read<F extends string>(row: WeatherRow, fields: readonly (FieldDef & { id: F })[], hourly: boolean) {
+function read<F extends string>(row: WeatherRow, fields: readonly (FieldDef & { id: F })[]) {
   const values = {} as Record<F, number | null>;
   const absent: Partial<Record<F, Absence>> = {};
   const rough: F[] = [];
@@ -90,7 +89,7 @@ function read<F extends string>(row: WeatherRow, fields: readonly (FieldDef & { 
       if (ok === "rough") rough.push(f.id);
     } else {
       values[f.id] = null;
-      absent[f.id] = absence(row, f, hourly, isNumber);
+      absent[f.id] = absence(row, f, isNumber);
     }
   }
   return { values, absent, rough };
@@ -109,10 +108,10 @@ function origin(row: WeatherRow, station: string): Origin {
 /** One hourly row as material; null when the row is not a valid hour. */
 export function hourOf(row: WeatherRow, station: string): MaterialHour | null {
   if (!Number.isInteger(row.n) || row.n < HOUR_FIRST || row.n > HOUR_LAST) return null;
-  return { ...origin(row, station), hour: row.n, ...read(row, HOUR_FIELDS, true) };
+  return { ...origin(row, station), hour: row.n, ...read(row, HOUR_FIELDS) };
 }
 
 /** One daily row as material. */
 export function dayOf(row: WeatherRow, station: string): MaterialDay {
-  return { ...origin(row, station), ...read(row, DAY_FIELDS, false) };
+  return { ...origin(row, station), ...read(row, DAY_FIELDS) };
 }
