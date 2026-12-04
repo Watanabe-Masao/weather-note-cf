@@ -14,6 +14,7 @@
 //      screen they are asked again when they are LIVE_EVERY old (refreshLive), so an app left open
 //      or brought back from the background does not keep showing the afternoon as forecast.
 
+import { auditStorage, type StorageAudit } from "./storageAudit";
 import { addDays, daysBetween, FIRST_DAY, jstToday, lastDayOfMonth, monthOf } from "../../shared/dates";
 import { type Correction, CORRECTIONS, correctionRev } from "../../shared/corrections";
 import { inRevalidation, isFixedDay, isFixedHourlyDay } from "../../shared/fixed";
@@ -339,6 +340,14 @@ export class WeatherStore {
     this.lostSince = null;
     this.emit();
     this.sync();
+  }
+
+  /**
+   * 端末の保存の点検（段階4 工程0、外部レビュー第8回 R8-06）：古い形・すでにある食い違いを読むだけで数える。
+   * 書き換え・消去・描き直しはしない。管理者ページの「運用」から呼ぶ。
+   */
+  audit(stations: string[]): Promise<StorageAudit> {
+    return auditStorage(this.storage, stations, this.today);
   }
 
   async report(): Promise<StorageReport> {

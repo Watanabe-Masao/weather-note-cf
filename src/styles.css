@@ -4041,6 +4041,7 @@ select.chip.sm {
 .set-row.inline { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); }
 .set-label { display: grid; gap: var(--space-1); font-size: var(--size-base); color: var(--ink-secondary); }
 .set-help { font-size: var(--size-sm); color: var(--ink-tertiary); line-height: 1.5; }
+.audit-text { white-space: pre-wrap; margin: 0; }
 /* Help: the first sentence, and the rest under ⓘ (#151). */
 .help { display: grid; gap: var(--space-2); }
 .help-more { color: var(--ink-secondary); }
