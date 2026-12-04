@@ -990,43 +990,82 @@ export class WeatherStore {
    * 値だけを見ていたので、訂正の版が上がっても値が同じだと版 0 のまま残り、毎回取り直し、古い版への逆戻りの守りも効かなかった).
    * Results of requests made before the last 保存データを消去 are dropped.
    */
+  /**
+   * 判定の前に、保存にある最新の記録を読む（鍵ごと）。外部レビュー第6回 R6-02（保存済みでまだ読んでいない記録）に加えて、
+   * 段階4 工程3 S4-T1（12/4）：もう読んだ記録でも読み直す。別のタブが、こちらの取得の最中に、あとから頼んだ取得の値を保存して
+   * いることがあるので、先に読んだ（古い）記録と比べると、その値を上書きしてしまう。読みは鍵の数だけの1つの取引。
+   * 保存に書くのを止めている（stopWriting）ときは、保存よりこちらの記憶が新しいので読まない。古い予報は読まない（hydrate と同じ）。
+   */
+  private async latestDays(keys: string[]): Promise<Map<string, DayRecord>> {
+    if (this.writesStopped) return new Map();
+    const got = await this.storage.getDays(keys);
+    const out = new Map<string, DayRecord>();
+    for (const r of got) {
+      this.seeRecord(r);
+      if (!obsoleteDay(r, this.today)) out.set(r.key, checkedDay(r, this.today));
+    }
+    return out;
+  }
+
+  private async latestHours(keys: string[]): Promise<Map<string, HourRecord>> {
+    if (this.writesStopped) return new Map();
+    const got = await this.storage.getHours(keys);
+    const out = new Map<string, HourRecord>();
+    for (const r of got) {
+      this.seeRecord(r);
+      if (!obsoleteHours(r, this.today)) out.set(r.key, checkedHours(r, this.today));
+    }
+    return out;
+  }
+
   private async saveDays(records: DayRecord[], ctx: RunContext): Promise<void> {
     if (ctx.gen !== this.gen) return;
-    // 保存済みでまだ読んでいない記録を、判定の前に読む（外部レビュー第6回 R6-02：画面が求めていない記録は読まれておらず、
-    // 「持っている記録なし」として判定して、保存済みの上の取得元の値を上書きしていた）。読んでいる間に消去されたら保存しない。
-    await this.hydrate(records.map((r) => r.key), []);
+    // 保存にある最新の記録を、判定の前に読む（R6-02・S4-T1）。読んでいる間に消去されたら保存しない。
+    const stored = await this.latestDays(records.map((r) => r.key));
     if (ctx.gen !== this.gen) return;
-    const changed: DayRecord[] = [];
-    const quiet: DayRecord[] = [];
+    const put: DayRecord[] = [];
+    let shown = false;
     for (const r of records) {
-      const old = this.days.get(r.key);
-      const kept = decideDay(old, r);
-      if (!old || old.kind !== kept.kind || old.source !== kept.source || !same(old.row, kept.row)) changed.push(kept);
-      else if (bookkeepingChanged(old, kept)) quiet.push({ ...kept, row: old.row });
+      this.looked.add(r.key);
+      const mem = this.days.get(r.key);
+      const base = stored.get(r.key) ?? mem;
+      const kept = decideDay(base, r);
+      // 保存：保存にある記録から値か管理の情報が変わったら書く（管理の情報だけなら、値は保存のまま。R4R-02）。
+      if (!base || base.kind !== kept.kind || base.source !== kept.source || !same(base.row, kept.row)) put.push(kept);
+      else if (bookkeepingChanged(base, kept)) put.push({ ...kept, row: base.row });
+      // 画面：こちらの記憶から値が変わったら描き直す（別のタブが保存した値に合わせるときも）。
+      if (!mem || mem.kind !== kept.kind || mem.source !== kept.source || !same(mem.row, kept.row)) {
+        this.days.set(r.key, kept);
+        shown = true;
+      } else if (bookkeepingChanged(mem, kept)) this.days.set(r.key, { ...kept, row: mem.row });
     }
-    if (!changed.length && !quiet.length) return;
-    for (const r of [...changed, ...quiet]) this.days.set(r.key, r);
-    if (changed.length) this.emit();
-    await this.storage.putDays([...changed, ...quiet]);
+    if (shown) this.emit();
+    if (!put.length) return;
+    await this.storage.putDays(put);
     await this.noteSaved();
   }
 
   private async saveHours(records: HourRecord[], ctx: RunContext): Promise<void> {
     if (ctx.gen !== this.gen) return;
-    await this.hydrate([], records.map((r) => r.key)); // saveDays と同じ（R6-02）
+    const stored = await this.latestHours(records.map((r) => r.key)); // saveDays と同じ（R6-02・S4-T1）
     if (ctx.gen !== this.gen) return;
-    const changed: HourRecord[] = [];
-    const quiet: HourRecord[] = [];
+    const put: HourRecord[] = [];
+    let shown = false;
     for (const r of records) {
-      const old = this.hours.get(r.key);
-      const kept = decideHours(old, r);
-      if (!old || old.kind !== kept.kind || old.source !== kept.source || !same(old.rows, kept.rows)) changed.push(kept);
-      else if (bookkeepingChanged(old, kept)) quiet.push({ ...kept, rows: old.rows });
+      this.looked.add("h:" + r.key);
+      const mem = this.hours.get(r.key);
+      const base = stored.get(r.key) ?? mem;
+      const kept = decideHours(base, r);
+      if (!base || base.kind !== kept.kind || base.source !== kept.source || !same(base.rows, kept.rows)) put.push(kept);
+      else if (bookkeepingChanged(base, kept)) put.push({ ...kept, rows: base.rows });
+      if (!mem || mem.kind !== kept.kind || mem.source !== kept.source || !same(mem.rows, kept.rows)) {
+        this.hours.set(r.key, kept);
+        shown = true;
+      } else if (bookkeepingChanged(mem, kept)) this.hours.set(r.key, { ...kept, rows: mem.rows });
     }
-    if (!changed.length && !quiet.length) return;
-    for (const r of [...changed, ...quiet]) this.hours.set(r.key, r);
-    if (changed.length) this.emit();
-    await this.storage.putHours([...changed, ...quiet]);
+    if (shown) this.emit();
+    if (!put.length) return;
+    await this.storage.putHours(put);
     await this.noteSaved();
   }
 
