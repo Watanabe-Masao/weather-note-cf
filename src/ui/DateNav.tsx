@@ -43,14 +43,27 @@ function Arrow({
   onPreview: (weeks: number | null) => void;
 }) {
   const press = useRef<{ x: number; y: number; timer: number; long: boolean } | null>(null);
+  // 長押しのあとに来るボタンの click は捨てる（短く押したときの1日送りは click だけが行う）。
+  const afterLong = useRef(false);
   const [weeks, setWeeksState] = useState<number | null>(null);
   const setWeeks = (w: number | null) => {
     setWeeksState(w);
     onPreview(w);
   };
 
+  // 短く押す：ボタンの標準の押下（click。タッチ・マウス・Enter・Space のどれでも）で、ちょうど1日（12/4：WebKit のタッチで
+  // 短く押しても動かないことがあり、Enter・Space でも動かなかった。前は pointerup で1日送りしていた）。
+  // 長押し：pointer の時間で週送り（今までどおり）。
+  const click = () => {
+    if (afterLong.current) {
+      afterLong.current = false;
+      return;
+    }
+    if (!disabled) onStep(dir);
+  };
   const down = (e: PointerEvent<HTMLButtonElement>) => {
     if (disabled) return;
+    afterLong.current = false;
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = { x: e.clientX, y: e.clientY, timer: 0, long: false };
     p.timer = window.setTimeout(() => {
@@ -74,12 +87,17 @@ function Arrow({
     press.current = null;
     if (!p) return;
     window.clearTimeout(p.timer);
-    if (!p.long) onStep(dir);
-    else if (weeks) onStep(dir * 7 * weeks);
+    if (p.long) {
+      afterLong.current = true;
+      if (weeks) onStep(dir * 7 * weeks);
+    }
     setWeeks(null);
   };
   const cancel = () => {
-    if (press.current) window.clearTimeout(press.current.timer);
+    if (press.current) {
+      window.clearTimeout(press.current.timer);
+      if (press.current.long) afterLong.current = true;
+    }
     press.current = null;
     setWeeks(null);
   };
@@ -95,6 +113,7 @@ function Arrow({
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={cancel}
+        onClick={click}
         onContextMenu={(e) => e.preventDefault()}
       >
         <ChevronIcon dir={dir < 0 ? "left" : "right"} />
