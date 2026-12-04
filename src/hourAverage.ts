@@ -62,7 +62,9 @@ function byHour(days: HourPoint[][], expected: number, op: typeof hourMean | typ
   const cap = cut?.bound === "atLeast" ? cut.at : undefined;
   return Array.from({ length: 24 }, (_, i) => {
     const points = days.map((d, k) => {
-      const v = d[i]?.v;
+      // 測った値だけ（REF_SAME_HOUR の決まり）：予報の時間と、予報から借りた値は、日数を数える前に外す（12/4 監査 A3）。
+      const p = d[i];
+      const v = p && !p.forecast && !p.lent ? p.v : null;
       if (v == null || !Number.isFinite(v)) return { t: String(k), val: { none: "absent" as const } };
       return { t: String(k), val: { v, unit: def.unit, q: "normal" as const, src: "", ...(cap != null && v >= cap ? { bound: "atLeast" as const } : {}) } };
     });
