@@ -22,7 +22,7 @@ import { decideDay, decideHours, fillFrom } from "./authority";
 import type { ForecastOfficialResponse } from "../../shared/forecastHistory";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import { overlayObserved } from "./observed";
-import { overlayOfficial } from "./official";
+import { hasOfficial, overlayOfficial } from "./official";
 import { DATA_VERSION, type DayRecord, type HourRecord, type Kind, type Storage } from "./db";
 import { type Direction, isRecent, lastDay, Priority, sourceFor, viewPlan } from "./plan";
 import { RequestQueue } from "./queue";
@@ -833,9 +833,17 @@ export class WeatherStore {
         const data = await this.fetchJson<ForecastOfficialResponse>(`/api/forecast-official?station=${station}`);
         if (ctx.gen !== this.gen || ctx.session !== this.session) return;
         const days = data?.supported ? data.days : [];
+        // 正常な応答でも、日付だけで値が1つも無いときは、一時的に取れなかったものとして、最後に取れた有効な予報と元の取得時刻を残す
+        // （12/4 16:30 のレビュー：前はその応答で上書きし、次のオフラインの起動で補完の値に戻っていた）。値のある応答で無くなった日は、
+        // 期限切れか取り消しなので戻さない（新しい応答をそのまま使う）。
+        const valid = days.some((d) => hasOfficial(d));
+        if (data?.supported && !valid && this.official.get(station)?.size) return;
         const at = this.now();
-        this.officialAt.set(station, at);
-        void this.storage.setMeta(`official:${station}`, { at, days }).catch(() => undefined);
+        // 取得時刻は、重ねる値があるときだけ（無いのに「◯時に取得」と知らせない）。
+        if (valid) {
+          this.officialAt.set(station, at);
+          void this.storage.setMeta(`official:${station}`, { at, days }).catch(() => undefined);
+        } else this.officialAt.delete(station);
         const old = this.official.get(station);
         const next = new Map(days.map((d) => [d.date, old?.get(d.date) && JSON.stringify(old.get(d.date)) === JSON.stringify(d) ? old.get(d.date)! : d]));
         const same = old && old.size === next.size && [...next].every(([d, v]) => old.get(d) === v);
