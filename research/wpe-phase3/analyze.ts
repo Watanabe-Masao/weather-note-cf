@@ -1,13 +1,13 @@
-// wpe-29 Phase 3：調整の期間で、気温と風の型の候補を走査し、K1〜K9 の数を出す（評価の決まり v2）。
+// wpe-29 Phase 3：調整の期間で、気温と風の型の候補を走査し、K1〜K9 の数を出す（評価の決まり v3：H1〜H6 の直し）。
 // 入力：fetch.ts の kochi-<年>.json。出力：report.md と candidates.csv（成果物。リポジトリには結果の文書だけを書く）。
 // 評価の期間の値は読まない：気温は 2022 年まで、風は 2020 年まで（mayFetch と同じ線。ファイルにあっても使わない）。
 //
 // 決まりで足りないところは、この研究での読み方として下に書き、結果の文書にも書く：
 //  - K5 の晴れて穏やかな日は、日最大風速が要るので、風を見てよい 2016〜2020 年から選ぶ（気温の型も同じ日で見る。承認の対象）。
 //  - 日較差・日最大風速・日照時間・日最大瞬間風速は、日別の表の値（毎時の値からは作らない。レビュー 12/5 の 2）。
-//  - K1 の見込みは、評価の期間と同じ長さ（気温3年・風2年）の続いた年のまとまりの割合と、調整の期間全体の割合の差も出す（レビュー 12/5 の 3）。
-//  - K2 の「段」は X・Y・θ・V・n・r。win は閾値の段ではない（X の意味が win で変わる）ので、K2 の次元にしない。
-//  - K1 は評価の期間の基準。ここでは「見込み」として、1年ずつ外した年の割合と、残りの年の割合の差を出す（±30% に入る年の数）。
+//  - K1 の見込み（v3 H4）：評価の期間と同じ長さ（気温3年・風2年）の続いた年のまとまりの割合と、残りの年の割合の差（lib の k1Block）。1年ずつは参考。
+//  - K2（v3 H1）：走査する値が4つ以上の次元だけ（lib の k2Dim）。win は閾値の段ではない（X の意味が win で変わる）ので次元にしない。
+//  - K6 の風向の物差し R は、日別の表に無いので毎時の風向から作る（v3 のレビュー）。
 import { readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dayEdges } from "../../shared/dayParts";
@@ -20,6 +20,10 @@ import {
   flagged,
   type Keep,
   numOf,
+  byPick,
+  k1Block as k1BlockOf,
+  k2Dim,
+  pick,
   type Obs,
   obsOf,
   resultant,
@@ -135,15 +139,17 @@ for (const dir of ["drop", "rise"] as const)
     for (const Y of TEMP_Y) cands.push({ kind: "temp", p: { def: "B", dir, w, X: 0, Y } });
     for (const X of TEMP_X[w]) for (const Y of TEMP_Y) cands.push({ kind: "temp", p: { def: "D", dir, w, X, Y } });
   }
-for (const X of [2, 3, 4, 5]) for (const Y of [5, 7, 10]) cands.push({ kind: "surge", p: { w: 1, X, Y } });
+const SURGE_Y = [5, 6, 7, 8, 9, 10]; // v3：v2 の範囲（5〜10）を変えずに等しい間隔で
+for (const X of [2, 3, 4, 5]) for (const Y of SURGE_Y) cands.push({ kind: "surge", p: { w: 1, X, Y } });
 const THETA = [67.5, 90, 112.5, 135];
-const V = [1, 2, 3];
+const V = [1, 1.5, 2, 2.5, 3];
+const R_ = [0.7, 0.8, 0.9]; // v2 のまま。2回の向き（16方位）では 0.7・0.8・0.9 が 90°・67.5°・45° にあたり、間の値は結果が変わらない（v3 のレビュー）
 for (const w of [1, 2, 3])
   for (const theta of THETA)
     for (const v of V) {
       cands.push({ kind: "shift", p: { def: "SA", w, theta, V: v } });
       cands.push({ kind: "shift", p: { def: "SB", w, theta, V: v, dev: 0 } });
-      for (const n of [2, 3]) for (const r of [0.7, 0.8, 0.9]) cands.push({ kind: "shift", p: { def: "SD", w, theta, V: v, n, r } });
+      for (const n of [2, 3]) for (const r of R_) cands.push({ kind: "shift", p: { def: "SD", w, theta, V: v, n, r } });
     }
 
 const typeOf = (c: Cand) => (c.kind === "temp" ? `temp.${c.p.dir}` : c.kind === "surge" ? "wind.surge" : "wind.shift");
@@ -329,12 +335,7 @@ function measure(c: Cand): Row {
     k1Max = Math.max(k1Max, rel);
   }
   const L = c.kind === "temp" ? 3 : 2;
-  const whole = rate(m).r;
-  let k1Block = 0;
-  for (let i = 0; i + L <= ys.length; i++) {
-    const r = rate(m, daysIn(ys.slice(i, i + L))).r;
-    k1Block = Math.max(k1Block, whole ? Math.abs(r - whole) / whole : Infinity);
-  }
+  const k1Block = k1BlockOf(ys, L, (yy) => rate(m, daysIn(yy)).r);
   const k5 = (keep?: Keep) => rate(run(c, base, calmDays, keep)).r;
   const top = topOf(c);
   return {
@@ -366,10 +367,11 @@ const rows = cands.map(measure);
 console.log(`候補 ${rows.length}、${((Date.now() - t0) / 1000).toFixed(0)} 秒`);
 
 // ---- K2：前後1段 -----------------------------------------------------------------------------
-const dimsOf = (c: Cand): [string, number[]][] => {
+// v3 H1：K2 で見る次元は、走査する値が4つ以上あるものだけ（k2Dim が3つ以下を外す）。
+const dimsAll = (c: Cand): [string, number[]][] => {
   if (c.kind === "temp") return [...(c.p.def !== "B" ? [["X", TEMP_X[c.p.w]] as [string, number[]]] : []), ...(c.p.def !== "A" ? [["Y", TEMP_Y] as [string, number[]]] : [])];
-  if (c.kind === "surge") return [["X", [2, 3, 4, 5]], ["Y", [5, 7, 10]]];
-  return [["theta", THETA], ["V", V], ...(c.p.def === "SD" ? ([["n", [2, 3]], ["r", [0.7, 0.8, 0.9]]] as [string, number[]][]) : [])];
+  if (c.kind === "surge") return [["X", [2, 3, 4, 5]], ["Y", SURGE_Y]];
+  return [["theta", THETA], ["V", V], ...(c.p.def === "SD" ? ([["n", [2, 3]], ["r", R_]] as [string, number[]][]) : [])];
 };
 const index = new Map(rows.map((r) => [r.id, r]));
 const jaccard = (a: Set<string>, b: Set<string>) => {
@@ -379,21 +381,19 @@ const jaccard = (a: Set<string>, b: Set<string>) => {
 for (const r of rows) {
   const notes: string[] = [];
   let pass = true;
-  for (const [dim, vals] of dimsOf(r.c)) {
+  for (const [dim, vals] of dimsAll(r.c)) {
     const series = vals.map((v) => index.get(idOf({ ...r.c, p: { ...r.c.p, [dim]: v } } as Cand))!);
-    const per = series.slice(1).map((s, i) => Math.abs(s.rate - series[i].rate) / (vals[i + 1] - vals[i]));
-    const med = median(per);
     const j = vals.indexOf((r.c.p as unknown as Record<string, number>)[dim]);
-    if (j === 0 || j === vals.length - 1) {
+    const k = k2Dim(vals, series.map((x) => x.rate), j);
+    if (!k) continue; // 値が3つ以下：K2 で見ない（v3 H1）
+    if (k.edge) {
       pass = false;
       notes.push(`${dim}:端`);
       continue;
     }
-    const near = [per[j - 1], per[j]];
-    const ok = near.every((x) => x <= 2 * med + 1e-12);
-    if (!ok) pass = false;
+    if (!k.pass) pass = false;
     const jac = [jaccard(series[j - 1].trueDays, r.trueDays), jaccard(r.trueDays, series[j + 1].trueDays)];
-    notes.push(`${dim}:${ok ? "可" : "否"}(${near.map((x) => (x / (med || 1e-12)).toFixed(1)).join("・")}倍, 重なり ${jac.map((x) => (x * 100).toFixed(0)).join("・")}%)`);
+    notes.push(`${dim}:${k.pass ? "可" : "否"}(${k.near.map((x) => (x / (k.med || 1e-12)).toFixed(1)).join("・")}倍, 重なり ${jac.map((x) => (x * 100).toFixed(0)).join("・")}%)`);
   }
   r.k2 = notes.join(" ");
   r.k2pass = pass;
@@ -401,23 +401,29 @@ for (const r of rows) {
 
 // ---- 合否と並び -------------------------------------------------------------------------------
 const pct = (x: number) => (Number.isFinite(x) ? `${(x * 100).toFixed(1)}%` : "—");
-const k5ok = (r: Row) => r.type === "wind.surge" || (r.k5Morning <= 0.1 && r.k5Evening <= 0.1);
+const k5ok = (r: Row) => r.type === "wind.surge" || r.k5All <= 0.1; // v3 H3：全部の時刻
 const checks = (r: Row) => ({
   意味: !(r.def === "B" || r.def === "SB"), // B・S-B は比べるだけ（単独では採らない）
   K3: r.unknownComplete <= 0.05,
   K4: r.T >= 30 && r.rate > 0,
   K5: k5ok(r),
   K2: !!r.k2pass,
+  K1見込み: r.k1Block <= 0.3, // v3 H4：評価の期間と同じ長さのまとまり
   K6: r.k6 <= 0.5,
 });
-const simple = (r: Row) => ({ A: 0, surge: 0, SA: 0, D: 1, SD: 1, B: 2, SB: 2 })[r.def] ?? 9;
 const types = ["temp.drop", "temp.rise", "wind.surge", "wind.shift"];
 
 const lines: string[] = [];
 lines.push("# WPE Phase 3 調整の期間の結果（自動で作った表）", "");
 lines.push(`- 気温：${tempYears[0]}〜${tempYears[tempYears.length - 1]}（${tempDays.size} 日）、風：${windYears[0]}〜${windYears[windYears.length - 1]}（${windDays.size} 日）`);
 lines.push(`- 晴れて穏やかな日（K5）：${calmDays.size} 日（${windYears[0]}〜${windYears[windYears.length - 1]} から選んだ）`);
-lines.push(`- 候補 ${rows.length}。合否は 意味・K3・K4・K5・K2・K6（K1 は評価の期間の基準。ここは1年ずつ外した見込み）`, "");
+lines.push(`- 候補 ${rows.length}。評価の決まり v3。合否は 意味・K3・K4・K5（全部の時刻）・K2（値が4つ以上の次元）・K1 の見込み（まとまり ±30%）・K6`, "");
+lines.push("", "## 選んだ候補（6-1、v3：1〜4 を満たす中でいちばん単純なもの、同じ単純さならまとまりの差が小さいもの）", "");
+for (const t of ["temp.drop", "temp.rise", "wind.surge", "wind.shift"]) {
+  const p = pick(rows.filter((r) => r.type === t && Object.values(checks(r)).every(Boolean)));
+  lines.push(`- ${t}：${p ? `**${p.id}**（成り立つ日 ${p.T}、割合 ${pct(p.rate)}、まとまり ${pct(p.k1Block)}、K5 全部の時刻 ${pct(p.k5All)}、K6 ${pct(p.k6)}）` : "**今回は採用なし**"}`);
+}
+lines.push("");
 lines.push("## 品質の印（調整の期間、時刻の数）", "");
 lines.push("| 要素 | " + Object.keys(marks("temp", tempYears)).join(" | ") + " |", "|---|" + "---|".repeat(9));
 for (const [k, ys] of [["temp", tempYears], ["wind", windYears], ["direction", windYears], ["sun", tempYears], ["rain", tempYears]] as const)
@@ -438,7 +444,7 @@ lines.push("");
 
 for (const t of types) {
   const rs = rows.filter((r) => r.type === t);
-  const passing = rs.filter((r) => Object.values(checks(r)).every(Boolean)).sort((a, b) => a.k1Block - b.k1Block || simple(a) - simple(b));
+  const passing = rs.filter((r) => Object.values(checks(r)).every(Boolean)).sort(byPick);
   lines.push(`## ${t}（候補 ${rs.length}、全部を満たす ${passing.length}）`, "");
   const head = "| 候補 | 成り立つ日 | 割合 | 不明（全部／そろった日） | 年ごと | K1 見込み：まとまり（最大）／1年ずつ（±30% の年／最大） | 1年外した表の差 | K5 朝／夕（参考：全部の時刻） | K6 | K2 |";
   lines.push(head, "|---|---|---|---|---|---|---|---|---|---|");
@@ -478,7 +484,7 @@ for (const r of rows.filter((r) => Object.values(checks(r)).every(Boolean))) {
 lines.push("");
 lines.push("## 参考：時刻の分布（型ごとに、全部を満たす候補のうち K1 見込みがいちばんよいもの）：成り立った組の終わりの時刻", "");
 for (const t of types) {
-  for (const best of rows.filter((r) => r.type === t && Object.values(checks(r)).every(Boolean)).sort((a, b) => a.k1Block - b.k1Block || simple(a) - simple(b)).slice(0, 3)) {
+  for (const best of rows.filter((r) => r.type === t && Object.values(checks(r)).every(Boolean)).sort(byPick).slice(0, 3)) {
   const per = Array.from({ length: 24 }, (_, i) => rate(run(best.c, baseFor(best.c), daysFor(best.c), (b) => b.n === i + 1)).r);
   lines.push(`- ${best.id}：` + per.map((x, i) => `${i + 1}時 ${pct(x)}`).join("、"));
   }
