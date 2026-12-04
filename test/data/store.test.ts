@@ -732,7 +732,8 @@ describe("保存の前に、保存済みの記録を読む（外部レビュー�
     expect((await storage.getDays([key]))[0]?.row?.max).toBe(99);
   });
 
-  it("保存の前に読んでいる間に保存データを消去しても、消した記録は戻らない", async () => {
+  // 第9回 R9-01 のあとは、保存の前の読み直しは保存の取引（mergeHours）の中。その取引が消去より遅れても、消去の前に頼んだ答えは書かない。
+  it("保存の取引の前に保存データを消去しても、消した記録は戻らない", async () => {
     const storage = await openStorage();
     await seed(storage);
     let release: (() => void) | null = null;
@@ -740,14 +741,21 @@ describe("保存の前に、保存済みの記録を読む（外部レビュー�
     let blocked = false;
     const slow: Storage = {
       ...storage,
-      getHours: async (keys) => {
-        if (keys.includes(k) && !blocked) {
+      mergeHours: async (records, decide) => {
+        if (records.some((r) => r.key === k) && !blocked) {
           blocked = true;
           await gate;
+          // 消去の前に頼んだ答えの取引：何も書かないこと（あとの取り直しで上書きされて見えなくなるので、ここで数える）。
+          return storage.mergeHours(records, (stored, next) => {
+            const m = decide(stored, next);
+            if (m.write) staleWrites++;
+            return m;
+          });
         }
-        return storage.getHours(keys);
+        return storage.mergeHours(records, decide);
       },
     };
+    let staleWrites = 0;
     const { store } = makeStore(slow);
     store.setView(KOCHI, [TODAY]);
     for (let i = 0; i < 200 && !blocked; i++) await new Promise((r) => setTimeout(r, 1));
@@ -758,6 +766,7 @@ describe("保存の前に、保存済みの記録を読む（外部レビュー�
     const after = (await storage.getHours([k]))[0];
     // 消去のあとに取り直した今日の観測は保存されてよいが、消す前の気象庁の値（5.5）は戻らない。
     expect(after?.rows.find((r) => r.n === 1)?.temp).not.toBe(5.5);
+    expect(staleWrites).toBe(0);
   });
 });
 

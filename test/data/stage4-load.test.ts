@@ -6,7 +6,7 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
-import { openStorage, type DayRecord, type HourRecord, type Storage } from "../../src/data/db";
+import { type Merged, openStorage, type DayRecord, type HourRecord, type Storage } from "../../src/data/db";
 import { LIVE_EVERY, WeatherStore } from "../../src/data/store";
 import { fakeApi, NOW, TODAY } from "./fake-api";
 
@@ -45,6 +45,18 @@ function counted(s: Storage, t: { now: Tally }): Storage {
       else t.now.same++;
     }
   };
+  const tally = <R extends DayRecord | HourRecord>(b: R | undefined, m: Merged<R>): Merged<R> => {
+    const r = m.write;
+    if (!r) return m;
+    const values = (x: R) => JSON.stringify({ kind: x.kind, source: x.source, row: "row" in x ? x.row : (x as HourRecord).rows });
+    const books = (x: R) => JSON.stringify({ f: x.fetchedAt, o: x.fetchedAtByOrigin, rev: x.rev });
+    t.now.bytes += JSON.stringify(r).length;
+    if (!b) t.now.added++;
+    else if (values(b) !== values(r)) t.now.changed++;
+    else if (books(b) !== books(r)) t.now.bookkeeping++;
+    else t.now.same++;
+    return m;
+  };
   return {
     ...s,
     getDays: async (k) => (t.now.reads++, (t.now.readKeys += k.length), s.getDays(k)),
@@ -53,6 +65,18 @@ function counted(s: Storage, t: { now: Tally }): Storage {
     putDays: async (rs) => (t.now.writes++, await classify(rs, (k) => s.getDays(k)), s.putDays(rs)),
     putHours: async (rs) => (t.now.writes++, await classify(rs, (k) => s.getHours(k)), s.putHours(rs)),
     setMeta: async (k, v) => (t.now.writes++, t.now.meta++, s.setMeta(k, v)),
+    raiseMeta: async (k, v) => (t.now.writes++, t.now.meta++, s.raiseMeta(k, v)),
+    // 第9回 R9-01 のあとの保存：読む・決める・書くが1つの取引。読みの鍵の数と、書いた記録を分けて数える（取引は書きの1つとして数える）。
+    mergeDays: async (rs, decide) => {
+      t.now.writes++;
+      t.now.readKeys += rs.length;
+      return s.mergeDays(rs, (stored, next) => tally(stored, decide(stored, next)));
+    },
+    mergeHours: async (rs, decide) => {
+      t.now.writes++;
+      t.now.readKeys += rs.length;
+      return s.mergeHours(rs, (stored, next) => tally(stored, decide(stored, next)));
+    },
     mode: s.mode,
   };
 }
@@ -69,7 +93,7 @@ async function scene(rows: [string, Tally][], name: string, t: { now: Tally }, r
 
 function report(rows: [string, Tally][]) {
   if (!process.env.WN_LOAD) return;
-  const head = "| 場面 | 読み（取引／鍵） | 書き（取引） | 記録：新しい | 値が変わった | 管理の情報だけ | 何も変わらない | meta | 書いた大きさ（文字） |";
+  const head = "| 場面 | 読み（取引／鍵） | 書き（取引。保存の読み直しを含む） | 記録：新しい | 値が変わった | 管理の情報だけ | 何も変わらない | meta | 書いた大きさ（文字） |";
   const line = "|---|---|---|---|---|---|---|---|---|";
   const body = rows.map(([n, x]) => `| ${n} | ${x.reads}／${x.readKeys} | ${x.writes} | ${x.added} | ${x.changed} | ${x.bookkeeping} | ${x.same} | ${x.meta} | ${x.bytes.toLocaleString()} |`);
   console.log(["", head, line, ...body, ""].join("\n"));

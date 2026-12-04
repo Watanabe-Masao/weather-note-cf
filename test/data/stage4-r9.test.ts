@@ -5,7 +5,8 @@ import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
-import { openStorage, type Storage } from "../../src/data/db";
+import { type DayRecord, type HourRecord, openStorage, type Storage } from "../../src/data/db";
+import { decideDay, decideHours } from "../../src/data/authority";
 import { WeatherStore } from "../../src/data/store";
 import { dailyRow, fakeApi, NOW, TODAY } from "./fake-api";
 
@@ -125,24 +126,28 @@ describe("第9回の必須（既知の違反）", () => {
     const seeded = await openStorage();
     await seeded.setMeta("lastAt", NOW - 10_000);
     const g = gate();
-    let aRead = false;
+    let aReached = false;
     const aStorage = await openStorage();
+    // A の lastAt の書き込みを、B が書き終わるまで遅らせる（直す前は、読む・書くが別の取引だったので、読んだあとで止めた）。
     const held: Storage = {
       ...aStorage,
       getMeta: async <T,>(k: string) => {
-        const v = await aStorage.getMeta<T>(k);
-        if (k === "lastAt") aRead = true;
-        return v;
+        if (k === "lastAt" && aStorage.mode) aReached = true;
+        return aStorage.getMeta<T>(k);
       },
       setMeta: async (k, v) => {
         if (k === "lastAt") await g.p;
         return aStorage.setMeta(k, v);
       },
+      raiseMeta: async (k, v) => {
+        if (k === "lastAt") (aReached = true), await g.p;
+        return aStorage.raiseMeta(k, v);
+      },
       mode: aStorage.mode,
     };
     const a = new WeatherStore({ storage: held, fetchJson: dayApi(20).fetchJson, now: () => NOW });
     a.setView(ST, [DATE]);
-    await until(() => aRead);
+    await until(() => aReached && a.getDay(ST, DATE).row?.max === 20);
     const b = new WeatherStore({ storage: await openStorage(), fetchJson: dayApi(30).fetchJson, now: () => NOW + 60_000 });
     b.setView(ST, [DATE]);
     await b.idle();
@@ -151,5 +156,29 @@ describe("第9回の必須（既知の違反）", () => {
     g.open();
     await a.idle();
     expect(await seeded.getMeta<number>("lastAt")).toBe(bAt);
+  });
+
+  // 保存の入口そのもの：あとから頼んだ（新しい）写しの取引を先に、先に頼んだ（古い）写しの取引をすぐあとに始める。読む・決める・書くが
+  // 1つの取引なら、古い写しの取引は新しい写しを読んでから決めるので、新しい値が残る。別々の取引なら、両方が古い保存を読み、古い写しが
+  // あとから書いて新しい値を消す。
+  it("R9-01s 保存の入口：同時に始めた2つの取引で、新しい依頼の値が残る（日・時間）", async () => {
+    const s = await openStorage();
+    const t = await openStorage();
+    const day = (max: number, at: number): DayRecord => ({ key: KEY, station: ST, date: DATE, row: { ...dailyRow(DATE, TODAY), max, raw: { max: String(max) } }, kind: "variable" as const, source: "jma" as const, savedAt: at, fetchedAt: at, fetchedAtByOrigin: { jma: at } });
+    await s.putDays([day(10, NOW - 10_000)]);
+    const decide = (stored: DayRecord | undefined, next: DayRecord) => {
+      const k = decideDay(stored, next);
+      return { kept: k, write: k };
+    };
+    await Promise.all([s.mergeDays([day(30, NOW + 60_000)], decide), t.mergeDays([day(20, NOW)], decide)]);
+    expect((await s.getDays([KEY]))[0]?.row?.max).toBe(30);
+    const hour = (temp: number, at: number): HourRecord => ({ key: HKEY, station: ST, date: H, rows: [{ ...dailyRow(H, TODAY), n: 9, type: "actual", temp, raw: { temp: String(temp) } } as WeatherRow], kind: "variable" as const, source: "jma" as const, savedAt: at, fetchedAt: at, fetchedAtByOrigin: { jma: at } });
+    await s.putHours([hour(10, NOW - 10_000)]);
+    const decideH = (stored: HourRecord | undefined, next: HourRecord) => {
+      const k = decideHours(stored, next);
+      return { kept: k, write: k };
+    };
+    await Promise.all([s.mergeHours([hour(30, NOW + 60_000)], decideH), t.mergeHours([hour(20, NOW)], decideH)]);
+    expect((await s.getHours([HKEY]))[0]?.rows.find((r) => r.n === 9)?.temp).toBe(30);
   });
 });

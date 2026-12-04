@@ -74,6 +74,15 @@ export interface Storage {
   count(): Promise<{ days: number; hours: number }>;
   clear(): Promise<void>;
   /**
+   * 外部レビュー第9回 R9-01・R9-02：鍵ごとに、保存にある記録を読み、`decide`（同期）で決め、書くものだけを書く。読む・決める・書くを
+   * **同じ読み書きの取引の中で**行う。別のタブが間に書いた新しい値を、先に読んだ古い記録で判定して上書きしないため。
+   * 返すのは、鍵ごとに決めた記録（書かなかったものも。`records` と同じ順）。
+   */
+  mergeDays(records: DayRecord[], decide: (stored: DayRecord | undefined, next: DayRecord) => Merged<DayRecord>): Promise<DayRecord[]>;
+  mergeHours(records: HourRecord[], decide: (stored: HourRecord | undefined, next: HourRecord) => Merged<HourRecord>): Promise<HourRecord[]>;
+  /** 第9回 R9-03：meta の数を、同じ取引の中で、保存の値より大きいときだけ書く（逆戻りしない）。 */
+  raiseMeta(key: string, value: number): Promise<void>;
+  /**
    * どこに保存しているか（段階4 工程2、S4-V1）：indexeddb／memory（IndexedDB が使えない）／blocked（古いタブに待たされて、
    * メモリーで続けている）／closed（新しい版に道を譲った。書かず、読みは空）。無ければ indexeddb か memory。
    */
@@ -81,6 +90,15 @@ export interface Storage {
 }
 
 export type StorageMode = "indexeddb" | "memory" | "blocked" | "closed";
+
+/** mergeDays・mergeHours の決め方の答え：手元に持つ記録と、保存に書く記録（書かないなら null）。 */
+export interface Merged<R> {
+  kept: R;
+  write: R | null;
+}
+
+/** 数の meta を大きくするか（保存に数が無いか、小さいとき）。 */
+const raises = (stored: unknown, value: number) => !(typeof stored === "number" && stored >= value);
 
 export interface OpenOptions {
   /** DB の版（試験で版を上げた新しいタブを作るため）。ふだんは DATA_VERSION。 */
@@ -163,6 +181,20 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
     ]);
     return n;
   };
+  const mergeMany = async <R extends { key: string }>(store: "days" | "hours", records: R[], decide: (stored: R | undefined, next: R) => Merged<R>) => {
+    if (!records.length) return [];
+    const tx = open.transaction(store, "readwrite");
+    const out: R[] = new Array(records.length);
+    await Promise.all([
+      ...records.map(async (r, i) => {
+        const m = decide((await tx.store.get(r.key)) as R | undefined, r);
+        out[i] = m.kept;
+        if (m.write) await tx.store.put(m.write);
+      }),
+      tx.done,
+    ]);
+    return out;
+  };
   const deleteMany = async (store: "days" | "hours", keys: string[]) => {
     if (!keys.length) return;
     const tx = open.transaction(store, "readwrite");
@@ -184,6 +216,14 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
       await open.put("meta", { key, value });
     },
     count: async () => ({ days: await open.count("days"), hours: await open.count("hours") }),
+    mergeDays: (r, decide) => mergeMany<DayRecord>("days", r, decide),
+    mergeHours: (r, decide) => mergeMany<HourRecord>("hours", r, decide),
+    raiseMeta: async (key, value) => {
+      const tx = open.transaction("meta", "readwrite");
+      const got = (await tx.store.get(key)) as Meta | undefined;
+      if (raises(got?.value, value)) await tx.store.put({ key, value });
+      await tx.done;
+    },
     clear: async () => {
       const tx = open.transaction(["days", "hours", "meta"], "readwrite");
       await Promise.all([
@@ -210,6 +250,9 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
     setMeta: async () => undefined,
     count: async () => ({ days: 0, hours: 0 }),
     clear: async () => undefined,
+    mergeDays: async (r, decide) => r.map((x) => decide(undefined, x).kept),
+    mergeHours: async (r, decide) => r.map((x) => decide(undefined, x).kept),
+    raiseMeta: async () => undefined,
   };
   const pick = () => (closed ? gone : live);
   return {
@@ -230,7 +273,16 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
     setMeta: (key, value) => pick().setMeta(key, value),
     count: () => pick().count(),
     clear: () => pick().clear(),
+    mergeDays: (r, decide) => pick().mergeDays(r, decide),
+    mergeHours: (r, decide) => pick().mergeHours(r, decide),
+    raiseMeta: (key, value) => pick().raiseMeta(key, value),
   };
+}
+
+function merge<R extends { key: string }>(map: Map<string, R>, next: R, decide: (stored: R | undefined, next: R) => Merged<R>): R {
+  const m = decide(map.get(next.key), next);
+  if (m.write) map.set(m.write.key, m.write);
+  return m.kept;
 }
 
 /** Used when IndexedDB is missing or blocked: the app still works, it just forgets on reload. */
@@ -259,6 +311,11 @@ export function memoryStorage(): Storage {
       days.clear();
       hours.clear();
       meta.clear();
+    },
+    mergeDays: async (r, decide) => r.map((x) => merge(days, x, decide)),
+    mergeHours: async (r, decide) => r.map((x) => merge(hours, x, decide)),
+    raiseMeta: async (key, value) => {
+      if (raises(meta.get(key), value)) meta.set(key, value);
     },
   };
 }
