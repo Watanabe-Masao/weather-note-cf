@@ -109,7 +109,8 @@ export interface Baseline {
   table: Map<string, number | null>;
 }
 
-const median = (xs: number[]) => {
+/** 中央値（数が偶数なら真ん中の2つの平均）。 */
+export const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
