@@ -188,7 +188,9 @@ function forecastSky(out: WeatherRow | null, base: WeatherRow, baseOrigin: Origi
   const cur = out ?? base;
   const wOrigin = fieldOrigin(cur, "weather", baseOrigin);
   const observed = cur.weather != null && cur.weather !== "" && wOrigin !== "forecast";
-  const blocked = (cur.unpublished ?? []).includes("weather") || (wOrigin === "jma-fixed" && confirmedMissing(cur, "weather"));
+  // 観測の表が天気を書いていない（未公表の印）か、× ・/// と書いた時間は、予報の組を観測の欄に入れず横に置く。確定の写しに限らず、
+  // 暫定の写しの記号も守る（外部レビュー第8回 R8-01：暫定の × ・/// が予報の天気で埋まり、元の記号も消えていた）。
+  const blocked = (cur.unpublished ?? []).includes("weather") || confirmedMissing(cur, "weather");
   const slot = observed || blocked ? "forecastWeather" : "weather";
   const now = skyOf(cur, baseOrigin);
   const inSlot = slot === "weather" ? wOrigin === "forecast" && cur.weather === want.text : cur.forecastWeather === want.text && !(wOrigin === "forecast" && cur.weather != null);
