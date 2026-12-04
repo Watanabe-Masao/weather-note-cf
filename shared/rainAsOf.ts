@@ -72,16 +72,18 @@ const BANDS = [0, 6, 12, 18];
  * 予報（24時間分、無い時間は null）と実績（そろっている時間だけ。欠測は null）から。
  * when：時点の言葉（「前日 14時」「11/27 5時の発表の時点」）。時点は 1 つに固定しない（11/29 渡辺さん）。
  * fromHour：時点が当日のとき、その時刻（それより前の時間は、その時点ではもう過ぎていたので比べない。気象庁の表の斜線と同じ考え）。
- * today：当日か（当日は、1時からつながってそろっている時刻までで比べる。過ぎた日は 24 時まで）。
+ * today：当日か（当日は、比べ始めの次の時刻からつながってそろっている時刻までで比べる。過ぎた日は 24 時まで）。
  */
 export function rainAsOf(forecast: RainHour[], actual: RainHour[], today: boolean, when = "前日14時", fromHour = 0): RainAsOf {
   const fcH = new Map(forecast.map((h) => [h.n, h.value]));
   const acH = new Map(actual.map((h) => [h.n, h.value]));
-  // 観測がそろった時刻：1時からつながって行がある所まで（欠測の時も行はある＝「そろった」の中の欠測）。
-  let upTo = 0;
+  const f0 = Math.min(24, Math.max(0, fromHour));
+  // 観測がそろった時刻：比べ始め（時点が当日ならその時刻、そうでなければ 0）の次の時刻から、つながって行がある所まで
+  // （欠測の時も行はある＝「そろった」の中の欠測）。比べない時間（時点より前）の行が無くても止めない（A4）。
+  // 比べる範囲の中で行が無い時刻は、そこで止まる（飛ばして先を数えない）。
+  let upTo = today ? f0 : 0;
   while (upTo < 24 && acH.has(upTo + 1)) upTo++;
   if (!today && upTo < 24) upTo = 24; // 過ぎた日は一日で比べる（足りない時間は欠測として扱う）
-  const f0 = Math.min(24, Math.max(0, fromHour));
   const fc = upTo > f0 ? sum(fcH, f0, upTo) : null;
   const ac = upTo > f0 ? sum(acH, f0, upTo) : null;
   const diff = fc != null && ac != null ? r1(ac - fc) : null;
