@@ -5,6 +5,7 @@ import { isInsufficient, MIN_HOURS, minHoursFor } from "../shared/availability";
 import { hasAllHours } from "../shared/fixed";
 import { daytimeFeel, type FeelSettings, MJ_PER_HOUR_TO_W, radiationOf } from "../shared/feel";
 import type { WeatherRow } from "../shared/types";
+import { censorOf } from "../shared/wpe/vars";
 import { DEFAULT_LAT_LON, solarAltitude, stationLatLon } from "../shared/sunTimes";
 import type { DataColor } from "./design/tokens";
 import { dayBrightness, usualShort } from "../shared/brightness";
@@ -112,7 +113,11 @@ export const EXTREME_MIN_HOURS = MIN_HOURS.extreme;
 export function hourlyExtreme(hours: WeatherRow[] | null, key: string, pick: "max" | "min"): number | null {
   const values = (hours ?? []).map((h) => num(h[key])).filter((v): v is number => v != null);
   if (values.length < minHoursFor(key, hours?.[0]?.date, EXTREME_MIN_HOURS)) return null;
-  return Math.round((pick === "max" ? Math.max(...values) : Math.min(...values)) * 10) / 10;
+  const v = pick === "max" ? Math.max(...values) : Math.min(...values);
+  // 打ち切りのある値（視程の 20 km で止まる）は丸めない：上限か（20 km以上）を、表・文が丸める前の値で見るため（19.97 km を 20 km以上と
+  // 取り違えない。12/4 レビュー）。表示の桁は表と文が決める。
+  if (censorOf(`hour.${key}`)?.bound === "atLeast") return v;
+  return Math.round(v * 10) / 10;
 }
 
 /**

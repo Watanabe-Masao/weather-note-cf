@@ -18,6 +18,7 @@ import { BetaContext } from "../beta/settings";
 import { baselineOf, useBaselineHistory } from "../beta/useBaseline";
 import { useDrumPan } from "./useDrumPan";
 import { PartsWeather } from "./PartsWeather";
+import { atLeastCapOf, diffSentence, tableCells } from "./chartDiff";
 
 interface Props {
   store: WeatherStore | null;
@@ -40,33 +41,8 @@ interface Props {
   nounOf?: (day: string) => string | null;
 }
 
-/** 差を言う言葉（単位ごと）：気温は高い・低い、雨は多い・少ない（11/29）。 */
-const MORE_LESS: Record<string, [string, string]> = {
-  "℃": ["高い", "低い"],
-  mm: ["多い", "少ない"],
-  cm: ["多い", "少ない"],
-  "%": ["高い", "低い"],
-  "m/s": ["強い", "弱い"],
-  h: ["長い", "短い"],
-  hPa: ["高い", "低い"],
-  km: ["長い", "短い"],
-};
-
-/**
- * 差の 1 文（11/29 渡辺さんの言葉の案）：値の表のいちばん上の行（気温なら最高）で言う。
- * 差は表に出す桁に丸めた値どうし。0 なら「どちらも」、片方が無ければ「確認できず」。見ている日が今日より先なら「見込み」。
- */
-export function diffSentence(label: string, unit: string, a: number | null, b: number | null, digits: number, who: string, future: boolean): string | null {
-  const words = MORE_LESS[unit];
-  if (!words) return null;
-  if (a == null && b == null) return null;
-  if (a == null || b == null) return `${b == null ? `${who}の` : "この日の"}${label}を確認できず、差は出せません`;
-  const ar = Number(a.toFixed(digits));
-  const br = Number(b.toFixed(digits));
-  const d = Number((ar - br).toFixed(digits));
-  if (d === 0) return `${label}はどちらも ${ar.toFixed(digits)}${unit}`;
-  return `${label}は${who}より ${Math.abs(d).toFixed(digits)}${unit} ${d > 0 ? words[0] : words[1]}${future ? "見込み" : ""}`;
-}
+// 差の 1 文は chartDiff.ts（試験のため .ts に分けた）。これまでの読み込み先のために、ここからも出す。
+export { diffSentence } from "./chartDiff";
 
 /** Data colours from the design tokens. */
 const COLORS = DATA;
@@ -385,7 +361,9 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
           const b = pick(first.s.key, true).points[shownIndex].v;
           const who = nounOf?.(shownDay) ?? shortDay(shownPartner, shownDay, { weekday: true });
           const today = jstToday();
-          return diffSentence(first.s.label, first.s.unit ?? metric.unit, a, b, digitsOf(first.s.unit ?? metric.unit), who, shownDay > today);
+          const cap = atLeastCapOf(metric.id);
+          // 上限のある項目（視程）は「最小視程」のように項目の名前まで言う（12/4 レビューの言い方）。
+          return diffSentence(cap != null ? `${first.s.label}${metric.label}` : first.s.label, first.s.unit ?? metric.unit, a, b, digitsOf(first.s.unit ?? metric.unit), who, shownDay > today, cap);
         })()}
         rows={series
           .filter((x) => !x.compare && !x.s.thin)
@@ -400,9 +378,8 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
               // 肌感 is an index, not a temperature (D18): no ℃ on its row.
               ...(s.key === "feel" ? { unit: "" } : {}),
               // 桁は項目ごとに 1 つ、出どころで変えない（src/sourceTag.ts dayText、11/29）。
-              a: a == null ? "—" : a.toFixed(d),
-              b: b == null ? "—" : b.toFixed(d),
-              diff: signedDiff(a, b, d),
+              // 上限のある項目（視程）は、上の 1 文と同じ判定で「20以上」「不明」「+7.9以上」（12/4 レビュー）。
+              ...tableCells(a, b, d, signedDiff, atLeastCapOf(metric.id)),
             };
           })}
         footer={<PartsWeather store={store} station={station} date={shownDay} partner={shownPartner} />}
