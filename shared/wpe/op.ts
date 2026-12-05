@@ -54,6 +54,8 @@ export interface Op<P extends string = string> {
   censored?: "exclude" | "interval";
   /** 使える品質（ER-12）。省くと正常・準正常・現象なし。資料不足（DS-10）は、ここに書いても使わない。 */
   quality?: readonly Quality[];
+  /** 疑問値（#）の扱い（WPE Phase 3 レビュー R3-05）：exclude＝使わない。省くと使う（2026-12-03 案A：今の計算は変えない）。 */
+  doubtful?: "exclude";
   /** ほかの演算の結果を使うとき、その演算の名前（"standing.stats@1"）。登録に無い名前・循環・自分自身は試験で落とす。 */
   uses?: readonly string[];
   params: Record<P, Param>;
@@ -72,7 +74,7 @@ export const opName = (op: Pick<Op, "id" | "version">) => `${op.id}@${op.version
 const DEFAULT_QUALITY: readonly Quality[] = ["normal", "partial", "none"];
 
 /** 外す物を外す（無い・資料不足・品質の条件・打ち切り）。 */
-export function usable(s: Series, op: Pick<Op, "censored" | "quality"> = {}): { points: Point[]; evidence: Evidence[]; excluded: Finding["excluded"]; quality: Finding["quality"] } {
+export function usable(s: Series, op: Pick<Op, "censored" | "quality" | "doubtful"> = {}): { points: Point[]; evidence: Evidence[]; excluded: Finding["excluded"]; quality: Finding["quality"] } {
   const ok = new Set((op.quality ?? DEFAULT_QUALITY).filter((q) => q !== "insufficient"));
   const points: Point[] = [];
   const evidence: Evidence[] = [];
@@ -83,6 +85,7 @@ export function usable(s: Series, op: Pick<Op, "censored" | "quality"> = {}): { 
     else if (val.q === "insufficient") excluded.push({ t, why: "insufficient" });
     else if (!ok.has(val.q)) excluded.push({ t, why: `quality:${val.q}` });
     else if (val.bound && op.censored !== "interval") excluded.push({ t, why: `bound:${val.bound}` });
+    else if (val.doubt && op.doubtful === "exclude") excluded.push({ t, why: "doubtful" });
     else {
       points.push({ t, v: val.v, ...(val.bound ? { bound: val.bound } : {}) });
       evidence.push({ key: s.key, t, v: val.v, src: val.src, q: val.q, ...(val.bound ? { bound: val.bound } : {}) });

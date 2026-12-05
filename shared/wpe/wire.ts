@@ -60,7 +60,11 @@ function readVal(x: unknown, at: string): Val {
   const o = obj(x, at);
   if ("none" in o) return { none: oneOf(o.none, NONE, `${at}.none`) };
   const bound = opt(o, "bound", (b, a) => oneOf(b, BOUND, a), at);
-  return { v: num(o.v, `${at}.v`), unit: text(o.unit, `${at}.unit`), q: oneOf(o.q, QUALITY, `${at}.q`), src: text(o.src, `${at}.src`), ...(bound ? { bound } : {}) };
+  const doubt = opt(o, "doubt", (d, a) => {
+    if (d !== true) throw new Error(`${a}：疑問値の印は true だけ`);
+    return true as const;
+  }, at);
+  return { v: num(o.v, `${at}.v`), unit: text(o.unit, `${at}.unit`), q: oneOf(o.q, QUALITY, `${at}.q`), src: text(o.src, `${at}.src`), ...(bound ? { bound } : {}), ...(doubt ? { doubt } : {}) };
 }
 
 function readBand(x: unknown, at: string): SeriesBand {

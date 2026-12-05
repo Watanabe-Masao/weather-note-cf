@@ -39,6 +39,11 @@ export interface PatternDef {
   features: Record<string, number>;
   /** 特徴量の演算（省くと series.features）。気温の変化は temp.change（wpe-30）。 */
   op?: Op<string>;
+  /**
+   * 日の型にするとき、その日の 0時より前に借りる時間（WPE Phase 3 レビュー R3-04）。変化の組の始まりが前日にあってよい型（気温の変化）は
+   * win と同じ。省くと 0（その日の中だけ：雨の4型・持続）。patternsOfDay が、型ごとにこの期間で系列を切る。
+   */
+  dayLookbackH?: number;
   /** すべて満たせば成り立つ。 */
   all: readonly Condition[];
 }
@@ -145,24 +150,27 @@ export const PATTERNS: readonly PatternDef[] = [
   },
   {
     // WPE Phase 3（wpe-30）：研究で確かめた（評価の決まり v3、調整 2016〜2022 で 7.9%・評価 2023〜2025 で 7.6%、K1 −4.2%）。
-    // 日の型にするときは、対象の期間を「その日の 0時の 2時間前〜24時」にする。日の入りのあとの冷え込み（18〜19時）が山で、画面での言い方は別に決める。
+    // 版 2（12/5 外部レビュー）：0.1℃ に丸めて比べる・疑問値を使わない（temp.change@2）。日の型は patternsOfDay で（その日に終わる組だけ）。
+    // 日の入りのあとの冷え込み（18〜19時）が山。画面での言い方は別に決める（R3-12）。
     id: "temp.fallSharp",
-    version: 1,
+    version: 2,
     label: "気温の急な下がり（2時間で 3.5℃ 以上下がった組がある）",
     var: "hour.temp",
     op: tempChange as Op<string>,
     features: { win: 2, x: 0 },
+    dayLookbackH: 2,
     all: [{ feature: "maxFall", cmp: ">=", value: 3.5, basis: "研究 wpe-29：A/w2/X3.5（research/wpe-phase3/固定するもの.md）" }],
   },
   {
     // WPE Phase 3（wpe-30）：研究で確かめた（調整 9.0%・評価 7.7%、K1 −14.7%）。いつもの上がりは高知の表だけ（ほかの地点は判定できない）。
-    // 日の型にするときは、対象の期間を「その日の 0時の 1時間前〜24時」にする。
+    // 版 2（12/5 外部レビュー）：temp.change@2。日の型は patternsOfDay で。
     id: "temp.riseUnusual",
-    version: 1,
+    version: 2,
     label: "気温の急な上がり（1時間で 2℃ 以上上がり、しかもその月・時刻のいつもの上がりより 2℃ 以上大きい組がある）",
     var: "hour.temp",
     op: tempChange as Op<string>,
     features: { win: 1, x: 2 },
+    dayLookbackH: 1,
     all: [{ feature: "riseDev", cmp: ">=", value: 2, basis: "研究 wpe-29：D/w1/X2/Y2（いつもの上がりは 2016〜2022 の月・時刻の中央値。research/wpe-phase3/固定するもの.md）" }],
   },
 ];
@@ -220,6 +228,33 @@ export function patternsOf(s: Series, defs: readonly PatternDef[] = PATTERNS): P
     if ("short" in o) return { pattern: patternName(d), state: "unknown", reasons: [], short: o.short };
     return judge(d, o.finding);
   });
+}
+
+/**
+ * 日の型（WPE Phase 3 レビュー R3-04）：その日（YYYY-MM-DD）に終わる区間・組だけで判定する。型ごとに、系列を
+ * 「その日の 0時の dayLookbackH 時間前〜翌日 0時」に切ってから当てる（時間の幅の違う型を同じ系列に当てて、前日の変化を当日に入れない）。
+ * 渡す系列は、その日と、借りる時間を含んでいればよい（足りない時間は欠測として数える）。時別（1h）の系列だけ。
+ */
+export function patternsOfDay(s: Series, date: string, defs: readonly PatternDef[] = PATTERNS): PatternResult[] {
+  if (s.grain !== "1h") throw new Error(`日の型は時別の系列だけ（${s.var} は ${s.grain}）`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`日付の形が違う：${date}`);
+  const d0 = Date.parse(`${date}T00:00:00Z`);
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16);
+  return defs
+    .filter((d) => d.var === s.var)
+    .flatMap((d) => {
+      const from = d0 - (d.dayLookbackH ?? 0) * 3_600_000;
+      const to = d0 + 24 * 3_600_000;
+      const cut: Series = {
+        ...s,
+        frame: { from: iso(from), to: iso(to) },
+        points: s.points.filter((p) => {
+          const t = Date.parse(`${p.t.slice(0, 16)}:00Z`);
+          return t > from && t <= to;
+        }),
+      };
+      return patternsOf(cut, [d]);
+    });
 }
 
 /** パターンが使う演算（依存の図に出す）。 */
