@@ -126,3 +126,37 @@ describe("気温の急な上がり（temp.riseUnusual@1：1時間で 2℃ 以上
     expect("finding" in r && r.finding.unknown?.riseDev).toBe("insufficient");
   });
 });
+
+describe("疑問値（#）が、元の文字から判定まで失われずに伝わる（R3-05 の再審査）", () => {
+  // 元の文字 → numericCell → valOf → wire（JSON の往復）→ usable → 気温の変化の判定。既存の演算は今のまま使う。
+  it("10.0# は値 10.0・品質は正常・印 doubt。wire を往復しても印が残り、temp.change@2 は使わず、series.features@4 は使う", async () => {
+    const { numericCell } = await import("../../worker/src/jma-tables");
+    const { valOf } = await import("../../shared/wpe/series");
+    const { readRunRequest, runRequest } = await import("../../shared/wpe/wire");
+    const raw = (n: number) => (n === 19 ? "10.0#" : "15.0"); // 下がりは 19時の疑問値だけで起きる
+    const d0 = Date.parse("2018-03-10T00:00:00Z");
+    const points = Array.from({ length: 26 }, (_, i) => {
+      const n = i - 1; // −1・0 は前日の 23・24時
+      const r = raw(n);
+      const c = numericCell(r, "temp");
+      return { t: iso(d0 + (i - 1) * H), val: valOf({ temp: c.value, quality: { temp: c.quality }, raw: { temp: r }, provider: "JMA" } as never, "temp", "℃") };
+    });
+    // 1. 読み取りと valOf
+    expect(numericCell("10.0#", "temp")).toEqual({ value: 10, quality: "normal" });
+    expect(points[20].val).toMatchObject({ v: 10, q: "normal", doubt: true });
+    const series = { var: "hour.temp", key: "temp", unit: "℃", grain: "1h" as const, where: "47893", origin: "obs" as const, frame: { from: iso(d0 - 2 * H), to: iso(d0 + 24 * H) }, points };
+    // 2. wire の往復
+    const read = readRunRequest(JSON.parse(JSON.stringify({ name: "temp.change@2", series, params: { win: 2, x: 0 } })));
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(read.req.series.points[20].val).toMatchObject({ doubt: true });
+    // 3. temp.change@2 は使わない（19時の 10.0 を外す）。疑問値だけで成り立つ下がりは、判定できない
+    const mine = runRequest(JSON.parse(JSON.stringify({ name: "temp.change@2", series, params: { win: 2, x: 0 } })));
+    expect(mine.ok && "finding" in mine.outcome && mine.outcome.finding.excluded).toEqual([{ t: "2018-03-10T19:00", why: "doubtful" }]);
+    expect(patternsOfDay(read.req.series, "2018-03-10").find((r) => r.pattern.startsWith("temp.fallSharp@"))!.state).toBe("unknown");
+    // 4. 既存の演算（series.features@4）は今のまま使う（2026-12-03 案A）
+    const old = runRequest(JSON.parse(JSON.stringify({ name: "series.features@4", series, params: { win: 2 } })));
+    expect(old.ok && "finding" in old.outcome && old.outcome.finding.excluded).toEqual([]);
+    expect(old.ok && "finding" in old.outcome && old.outcome.finding.claim.maxFall).toBe(5);
+  });
+});
