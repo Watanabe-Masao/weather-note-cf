@@ -46,3 +46,67 @@ if (mode === "baseline") {
   console.log("=====END=====");
   console.log(`かぎ ${b.table.size}、数が足りない ${[...b.table.values()].filter((v) => v == null).length}`);
 }
+
+if (mode === "parity") {
+  // 本体の入力は、アプリと同じ読み方（worker/src/jma-tables.ts の parseTable）で元の文字から作る：
+  //   ] は資料不足、) は準正常、-- は現象なし、×・///・空欄は値なし、それ以外の数は正常（# は印にならない＝本体と研究が違いうる所）。
+  const { patternsOf } = await import("../../shared/wpe/patterns");
+  const H = 3_600_000;
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16);
+  const valOf = (raw: string | null | undefined) => {
+    const r = (raw ?? "").trim();
+    if (/^(|×|\/\/\/|--)$/u.test(r)) return { none: "absent" } as const;
+    const v = parseFloat(r);
+    if (!Number.isFinite(v)) return { none: "absent" } as const;
+    const q = r.includes("]") ? "insufficient" : r.includes(")") ? "partial" : "normal";
+    return { v, unit: "℃", q, src: "JMA" } as const;
+  };
+  const rawAt = (date: string, n: number) => (mayUse("temp", date, true) ? rowsOf.get(date)?.find((x) => x.n === n)?.raw?.temp : null);
+  const series = (date: string, w: number) => {
+    const d0 = Date.parse(`${date}T00:00:00Z`);
+    const from = d0 - w * H;
+    return {
+      var: "hour.temp",
+      key: "temp",
+      unit: "℃",
+      grain: "1h" as const,
+      where: "47893",
+      origin: "obs" as const,
+      frame: { from: iso(from), to: iso(d0 + 24 * H) },
+      points: Array.from({ length: 24 + w }, (_, i) => {
+        const end = from + (i + 1) * H;
+        const hh = new Date(end).getUTCHours();
+        const d = hh === 0 ? new Date(end - H).toISOString().slice(0, 10) : new Date(end).toISOString().slice(0, 10);
+        return { t: iso(end), val: valOf(rawAt(d, hh === 0 ? 24 : hh)) };
+      }),
+    };
+  };
+  const lib = await import("./lib");
+  const base = lib.buildBaseline(
+    obs.filter((o) => Number(o.date.slice(0, 4)) >= 2016 && Number(o.date.slice(0, 4)) <= 2022),
+    [1],
+    [2016, 2017, 2018, 2019, 2020, 2021, 2022],
+    tempChange,
+  );
+  const days = new Set(dates.filter((d) => d >= "2016-01-01" && d <= "2025-12-31"));
+  const research = {
+    "temp.fallSharp": lib.tempType(obs, { def: "A", dir: "drop", w: 2, X: 3.5, Y: 0 }, undefined, days),
+    "temp.riseUnusual": lib.tempType(obs, { def: "D", dir: "rise", w: 1, X: 2, Y: 2 }, base, days),
+  } as const;
+  const W = { "temp.fallSharp": 2, "temp.riseUnusual": 1 } as const;
+  const toState = (t: boolean | null | undefined) => (t === true ? "match" : t === false ? "no" : "unknown");
+  console.log("=====PARITY=====");
+  for (const id of Object.keys(W) as (keyof typeof W)[]) {
+    const tally: Record<string, number> = {};
+    const diffs: string[] = [];
+    for (const d of days) {
+      const mine = patternsOf(series(d, W[id]) as never).find((r) => r.pattern.startsWith(`${id}@`))!.state;
+      const theirs = toState(research[id].get(d));
+      tally[`${theirs}→${mine}`] = (tally[`${theirs}→${mine}`] ?? 0) + 1;
+      if (mine !== theirs) diffs.push(`${d} 研究 ${theirs} 本体 ${mine}（${Array.from({ length: 24 }, (_, i) => rawAt(d, i + 1)).join(" ")}）`);
+    }
+    console.log(`${id}：日 ${days.size}、違い ${diffs.length}。${Object.entries(tally).map(([k, v]) => `${k} ${v}`).join("、")}`);
+    for (const x of diffs.slice(0, 20)) console.log(`  ${x}`);
+  }
+  console.log("=====END=====");
+}
