@@ -11,6 +11,7 @@ import {
   assertCounts,
   assertTuningOnly,
   daysBetween,
+  fingerprint,
   isDate,
   loadDays,
   openAccess,
@@ -25,6 +26,7 @@ const STUDY = {
     temp: { tuning: { from: "2016-01-01", to: "2022-12-31" }, eval: { from: "2023-01-01", to: "2025-12-31" } },
   },
 };
+const FIXED_FILES = ["research/h/study.json", "research/h/固定するもの.md", "research/h/fixed-files.json", "research/h/evaluate.ts", "research/h/lib.ts"];
 const tmp = (p: string) => mkdtempSync(join(tmpdir(), p));
 const put = (dir: string, name: string, v: unknown) => {
   const p = join(dir, name);
@@ -42,6 +44,8 @@ function repo() {
   put(dir, "research/h/固定するもの.md", "# 固定するもの\n閾値 20 ポイント\n");
   put(dir, "research/h/evaluate.ts", "export const THRESHOLD = 20;\n");
   put(dir, "research/h/lib.ts", "export const round = (x: number) => Math.round(x);\n");
+  // 固定するファイルの一覧も F で固定する（V4R-04）。
+  put(dir, "research/h/fixed-files.json", FIXED_FILES);
   git("add", ".");
   git("commit", "-q", "-m", "F");
   const F = git("rev-parse", "HEAD");
@@ -50,7 +54,6 @@ function repo() {
     stage: "S3",
     elements: { humidity: { from: "2023-01-01", to: "2025-12-31" } },
     fixed: F,
-    fixedFiles: ["research/h/study.json", "research/h/固定するもの.md", "research/h/evaluate.ts", "research/h/lib.ts"],
     approvedBy: "渡辺さん",
     approvedAt: "2026-12-21",
   };
@@ -176,9 +179,12 @@ describe("承認の印の照らし合わせ（V4-11〜V4-13）", () => {
     r.git("commit", "-q", "-m", "A");
     expect(() => r.open()).toThrow(/同じコミット|2つのコミット/);
   });
-  it("固定するファイルの一覧に、研究の設定と固定するもの.md が無ければ断る", () => {
+  it("F の固定するファイルの一覧に、研究の設定・固定するもの.md・一覧そのものが無ければ断る", () => {
     const r = repo();
-    r.commitApproval({ ...r.approval, fixedFiles: ["research/h/evaluate.ts"] });
+    put(r.dir, "research/h/fixed-files.json", ["research/h/evaluate.ts"]);
+    r.git("add", ".");
+    r.git("commit", "-q", "--amend", "--no-edit");
+    r.commitApproval({ ...r.approval, fixed: r.git("rev-parse", "HEAD") });
     expect(() => r.open()).toThrow(/固定するファイル/);
   });
   it("印の日付が実在しなければ断る（V4-T06）", () => {
@@ -270,5 +276,134 @@ describe("数（D-04）", () => {
     expect(() => assertCounts(c, c)).not.toThrow();
     expect(() => assertCounts({ ...c, match: 204 }, c)).toThrow();
     expect(() => assertCounts({ ...c, version: "temp.fallSharp@3" }, c)).toThrow();
+  });
+});
+
+// v4 の第2回の審査（94 点・条件付き承認）の追加の反証試験 V4-T13〜T20：確かめた内容と、実際に使う内容が同じであること。
+describe("承認の印そのものの確定（V4R-03）", () => {
+  it("承認の印がコミットされていなければ断る（V4-T13）", () => {
+    const r = repo();
+    put(r.dir, "research/h/approved-S3.json", r.approval);
+    expect(() => r.open()).toThrow(/コミットされていない/);
+  });
+  it("承認の印にコミットしていない変更があれば断る（V4-T14）", () => {
+    const r = repo();
+    r.commitApproval({ ...r.approval, elements: { humidity: { from: "2023-01-01", to: "2023-01-02" } } });
+    put(r.dir, "research/h/approved-S3.json", { ...r.approval, elements: { humidity: { from: "2023-01-01", to: "2023-12-31" } } });
+    expect(() => r.open()).toThrow(/コミットしていない変更/);
+  });
+  it("承認の印をあとのコミットで書き換えたら断る（承認し直すときは、新しい固定のコミットから）", () => {
+    const r = repo();
+    r.commitApproval({ ...r.approval, elements: { humidity: { from: "2023-01-01", to: "2023-01-02" } } });
+    r.commitApproval({ ...r.approval, elements: { humidity: { from: "2023-01-01", to: "2023-12-31" } } });
+    expect(() => r.open()).toThrow(/書き換/);
+    // 承認し直す：新しい固定のコミット F'（中身はそのまま）と、それを指す印のコミット
+    r.git("commit", "-q", "--allow-empty", "-m", "F'");
+    const F2 = r.git("rev-parse", "HEAD");
+    r.commitApproval({ ...r.approval, fixed: F2, elements: { humidity: { from: "2023-01-01", to: "2023-12-31" } } });
+    expect(r.open().allowed("humidity", "2023-12-31")).toBe(true);
+  });
+});
+
+describe("固定するファイルの一覧も F で固定する（V4R-04）", () => {
+  it("F の一覧から評価のコードを外して、そのコードを変えたら断る（V4-T15）", () => {
+    const r = repo();
+    r.commitApproval();
+    put(r.dir, "research/h/fixed-files.json", FIXED_FILES.filter((f) => !f.endsWith("evaluate.ts")));
+    put(r.dir, "research/h/evaluate.ts", "export const THRESHOLD = 15;\n");
+    r.git("commit", "-q", "-am", "一覧から外して変える");
+    expect(() => r.open()).toThrow(/fixed-files\.json/);
+  });
+  it("承認の印に一覧を書くなら、F の一覧と同じでなければ断る", () => {
+    const r = repo();
+    r.commitApproval({ ...r.approval, fixedFiles: FIXED_FILES.filter((f) => !f.endsWith("lib.ts")) });
+    expect(() => r.open()).toThrow(/一覧/);
+  });
+});
+
+describe("確かめたあとの設定を変えられない（V4R-05）", () => {
+  const tryWrite = (f: () => void) => {
+    try {
+      f();
+    } catch {
+      /* 凍っているので書けない */
+    }
+  };
+  it("Access を受け取ったあとで調整の期間を書き換えても、期間は広がらない（V4-T16）", () => {
+    const dir = tmp("wpe-frozen-");
+    const a = openAccess({ repo: dir, study: put(dir, "study.json", STUDY), stage: "S2" });
+    tryWrite(() => ((a.study.elements.humidity.tuning as { to: string }).to = "2025-12-31"));
+    tryWrite(() => ((a.study.elements as Record<string, unknown>).wind = { tuning: { from: "2016-01-01", to: "2025-12-31" } }));
+    expect(a.allowed("humidity", "2025-12-31")).toBe(false);
+    expect(a.allowed("wind", "2018-01-01")).toBe(false);
+    expect(a.study.elements.humidity.tuning.to).toBe("2022-12-31");
+  });
+  it("Access を受け取ったあとで承認の期間を書き換えても、期間は広がらない（V4-T17）", () => {
+    const r = repo();
+    r.commitApproval({ ...r.approval, elements: { humidity: { from: "2023-01-01", to: "2023-01-02" } } });
+    const a = r.open();
+    tryWrite(() => ((a.approval!.elements.humidity as { to: string }).to = "2025-12-31"));
+    tryWrite(() => ((a.approval!.elements as Record<string, unknown>).temp = { from: "2023-01-01", to: "2025-12-31" }));
+    expect(a.allowed("humidity", "2023-12-31")).toBe(false);
+    expect(a.allowed("temp", "2023-01-01")).toBe(false);
+  });
+  it("実行の記録（研究の設定のコミットと、コミットしていない変更があるか）を持つ", () => {
+    const r = repo();
+    const a = r.open("S2");
+    expect(a.record.commit).toBe(r.F);
+    expect(a.record.studyClean).toBe(true);
+    put(r.dir, "research/h/study.json", { ...STUDY, s1: { ...STUDY.s1, note: "書きかけ" } });
+    expect(r.open("S2").record.studyClean).toBe(false);
+  });
+});
+
+describe("要素ごとの取得の記録と、行の形（V4R-06）", () => {
+  it("要る要素の、その日の使う許し・取得の記録が無ければ、要素ごとの検査で止める（V4-T18）", () => {
+    const r = repo();
+    r.commitApproval(); // 評価の期間は humidity だけ
+    put(r.dir, "data/kochi-2023.json", { hourly: { "2023-01-01": full(), "2023-01-02": full() } });
+    const got = loadDays(join(r.dir, "data"), { humidity: "humidity", temp: "temp" }, r.open());
+    expect(() => assertComplete(got, "2023-01-01", "2023-01-02")).not.toThrow(); // 日付だけなら通る
+    expect(() => assertComplete(got, "2023-01-01", "2023-01-02", ["humidity"])).not.toThrow();
+    expect(() => assertComplete(got, "2023-01-01", "2023-01-02", ["humidity", "temp"])).toThrow(/temp/);
+  });
+  it("取れなかった日・行が0の日は、どの要素でも記録ありとして通る", () => {
+    const dir = tmp("wpe-need-");
+    const a = openAccess({ repo: dir, study: put(dir, "study.json", STUDY), stage: "S2" });
+    put(dir, "data/kochi-2020.json", { hourly: { "2020-01-01": null, "2020-01-02": [] } });
+    const got = loadDays(join(dir, "data"), { humidity: "humidity", temp: "temp" }, a);
+    expect(() => assertComplete(got, "2020-01-01", "2020-01-02", ["humidity", "temp"])).not.toThrow();
+  });
+  it("観測の行が配列でも null でもない・行の形が違うなら断る（V4-T19）", () => {
+    const load = (rows: unknown) => {
+      const dir = tmp("wpe-shape-");
+      const a = openAccess({ repo: dir, study: put(dir, "study.json", STUDY), stage: "S2" });
+      put(dir, "data/kochi-2020.json", { hourly: { "2020-01-01": rows } });
+      return () => loadDays(join(dir, "data"), { humidity: "humidity" }, a);
+    };
+    expect(load({})).toThrow(/形/);
+    expect(load("80")).toThrow(/形/);
+    expect(load([{ raw: { humidity: "80" } }])).toThrow(/時刻/);
+    expect(load([{ n: 1, raw: "80" }])).toThrow(/形/);
+    expect(load([{ n: 1, raw: { humidity: 80 } }])).toThrow(/形/);
+    expect(load([{ n: 1, raw: { humidity: "80" } }])).not.toThrow();
+  });
+});
+
+describe("入口の検査（V4R-07）", () => {
+  it("allowed に実在しない日付を渡したら断る。決まっていない段階を断る（V4-T20）", () => {
+    const dir = tmp("wpe-entry-");
+    const study = put(dir, "study.json", STUDY);
+    const a = openAccess({ repo: dir, study, stage: "S2" });
+    expect(() => a.allowed("humidity", "2020-02-30")).toThrow(/日付/);
+    expect(() => openAccess({ repo: dir, study, stage: "S9" as "S2" })).toThrow(/段階/);
+  });
+});
+
+describe("指紋（V4R-08）", () => {
+  it("かぎの順に関わらず同じ中身なら同じ SHA-256、違えば違う", () => {
+    expect(fingerprint({ a: 1, b: [1, 2] })).toBe(fingerprint({ b: [1, 2], a: 1 }));
+    expect(fingerprint({ a: 1 })).not.toBe(fingerprint({ a: 2 }));
+    expect(fingerprint({ a: 1 })).toMatch(/^[0-9a-f]{64}$/);
   });
 });
