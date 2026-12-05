@@ -15,5 +15,5 @@
 - 仕組み・データの扱い・計算・API：`README.md`
 - 見た目と操作：`docs/design-system.md`／一日の中の区切り：`docs/time-bands.md`
 - データの地図と表の置き場所：`docs/data-map.md`／知らせと障害の手引き：`docs/runbook.md`
-- 計算の決まり：`docs/engineering-principles.md`
+- 計算の決まり：`docs/engineering-principles.md`／WPE の型の研究の手順と基準：`docs/wpe-research-rules.md`
 - 満月の物語：作り方 `docs/moon-story.md`、合否 `docs/moon-story-quality-standard.md`、手順 `docs/moon-story-quality-process.md`
