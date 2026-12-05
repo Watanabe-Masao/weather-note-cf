@@ -23,6 +23,7 @@ jobs:
       years: ${{ steps.p.outputs.years }}
       analyze: ${{ steps.p.outputs.analyze }}
       evaluate: ${{ steps.p.outputs.evaluate }}
+      stage2: ${{ steps.p.outputs.stage2 }}
       data: ${{ steps.p.outputs.data }}
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +42,7 @@ jobs:
           print("years=" + json.dumps(ys))
           print("analyze=" + ("1" if "[analyze]" in m else ""))
           print("evaluate=" + ("1" if "[evaluate]" in m and approved else ""))
+          print("stage2=" + ("1" if "[stage2]" in m and os.path.exists("research/wpe-phase3/approved-stage2.txt") else ""))
           d = re.search(r"\[data=(\d+)\]", m)
           print("data=" + (d.group(1) if d else ""))
           PY
@@ -68,7 +70,7 @@ jobs:
           path: research/wpe-phase3/data
   analyze:
     needs: [plan, fetch]
-    if: always() && (needs.plan.outputs.analyze == '1' || needs.plan.outputs.evaluate == '1')
+    if: always() && (needs.plan.outputs.analyze == '1' || needs.plan.outputs.evaluate == '1' || needs.plan.outputs.stage2 == '1')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -98,6 +100,9 @@ jobs:
       # 評価の期間は一度だけ（承認の印があるときだけ。evaluate.ts も印を確かめる）
       - if: needs.plan.outputs.evaluate == '1'
         run: npx --yes tsx@4.19.2 research/wpe-phase3/evaluate.ts --data research/wpe-phase3/data --out research/wpe-phase3/out
+      # 風の第2段（移設のあと）も一度だけ（第2段の承認の印があるときだけ）
+      - if: needs.plan.outputs.stage2 == '1'
+        run: npx --yes tsx@4.19.2 research/wpe-phase3/evaluate.ts --stage 2 --data research/wpe-phase3/data --out research/wpe-phase3/out
       # 成果物を取りに行けない所（作業の端末）からも読めるように、ログにも全部出す。
       - if: always() && needs.plan.outputs.analyze == '1'
         run: |

@@ -5,23 +5,27 @@
 // 候補を選び直さない：数えるのは固定した3つだけ（ほかの候補は評価の期間で数えない）。
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildBaseline, EVAL_LAST, mayUse, numOf, type Obs, obsOf, resultant, shiftType, tempChange, tempType, type Tri } from "./lib";
+import { buildBaseline, EVAL_LAST, mayUse, STAGE2, numOf, type Obs, obsOf, resultant, shiftType, tempChange, tempType, type Tri } from "./lib";
 
 const arg = (k: string, d: string) => {
   const i = process.argv.indexOf(`--${k}`);
   return i > 0 ? process.argv[i + 1] : d;
 };
 if (!existsSync("research/wpe-phase3/approved-eval.txt")) throw new Error("承認の印（approved-eval.txt）が無いので、評価の期間は数えない");
+// --stage 2：風の第2段（移設のあと、7-2）。第1段で固定した風向の変化をそのまま当てる。印 approved-stage2.txt が要る。
+const stage = Number(arg("stage", "1"));
+const stage2 = stage === 2;
+if (stage2 && !existsSync("research/wpe-phase3/approved-stage2.txt")) throw new Error("第2段の承認の印（approved-stage2.txt）が無いので、移設のあとは数えない");
 const dataDir = arg("data", "research/wpe-phase3/data");
 const outDir = arg("out", "research/wpe-phase3/out");
 mkdirSync(outDir, { recursive: true });
 
 // ---- 固定したもの（固定するもの.md と同じ。変えるときは版を上げる） ------------------------------------
 const FIXED = [
-  { type: "temp.drop", kind: "temp" as const, p: { def: "A" as const, dir: "drop" as const, w: 2, X: 3.5, Y: 0 }, tune: { years: [2016, 2017, 2018, 2019, 2020, 2021, 2022] }, evalFrom: "2023-01-01", evalTo: EVAL_LAST.temp },
-  { type: "temp.rise", kind: "temp" as const, p: { def: "D" as const, dir: "rise" as const, w: 1, X: 2, Y: 2 }, tune: { years: [2016, 2017, 2018, 2019, 2020, 2021, 2022] }, evalFrom: "2023-01-01", evalTo: EVAL_LAST.temp },
-  { type: "wind.shift", kind: "shift" as const, p: { def: "SA" as const, w: 3, theta: 112.5, V: 2.5 }, tune: { years: [2016, 2017, 2018, 2019, 2020] }, evalFrom: "2021-01-01", evalTo: EVAL_LAST.wind },
-];
+  { type: "temp.drop", kind: "temp" as const, p: { def: "A" as const, dir: "drop" as const, w: 2, X: 3.5, Y: 0 }, tune: { years: [2016, 2017, 2018, 2019, 2020, 2021, 2022] }, evalFrom: "2023-01-01" as string, evalTo: EVAL_LAST.temp as string },
+  { type: "temp.rise", kind: "temp" as const, p: { def: "D" as const, dir: "rise" as const, w: 1, X: 2, Y: 2 }, tune: { years: [2016, 2017, 2018, 2019, 2020, 2021, 2022] }, evalFrom: "2023-01-01" as string, evalTo: EVAL_LAST.temp as string },
+  { type: "wind.shift", kind: "shift" as const, p: { def: "SA" as const, w: 3, theta: 112.5, V: 2.5 }, tune: { years: [2016, 2017, 2018, 2019, 2020] }, evalFrom: "2021-01-01" as string, evalTo: EVAL_LAST.wind as string },
+].flatMap((c) => (!stage2 ? [c] : c.kind === "shift" ? [{ ...c, evalFrom: STAGE2.from as string, evalTo: STAGE2.to as string }] : []));
 
 // ---- 読み込み（日ごとに mayUse で、使ってよい値だけ） ----------------------------------------------------
 type Raw = Record<string, string | null>;
@@ -48,8 +52,8 @@ const obs: Obs[] = dates.flatMap((date) => {
   const rows = rowsOf.get(date);
   return Array.from({ length: 24 }, (_, i) => {
     const o = obsOf(date, i + 1, rows?.find((r) => r.n === i + 1)?.raw);
-    if (!mayUse("temp", date, true)) (o.temp = null), (o.sun = null), (o.rain = null);
-    if (!mayUse("wind", date, true)) (o.wind = null), (o.dir = null);
+    if (!mayUse("temp", date, true, stage2)) (o.temp = null), (o.sun = null), (o.rain = null);
+    if (!mayUse("wind", date, true, stage2)) (o.wind = null), (o.dir = null);
     return o;
   });
 });
@@ -77,7 +81,7 @@ const count = (m: Map<string, Tri>, only?: Set<string>) => {
   return { t, f, n, r: t + f ? t / (t + f) : NaN };
 };
 
-const lines: string[] = ["# WPE Phase 3 評価の期間の結果（一度だけ。自動で作った表）", ""];
+const lines: string[] = [stage2 ? "# WPE Phase 3 風の第2段（移設のあと）の結果（一度だけ。自動で作った表）" : "# WPE Phase 3 評価の期間の結果（一度だけ。自動で作った表）", ""];
 lines.push("| 型 | 候補 | 調整：成り立つ日／割合 | 評価：成り立つ日／割合 | K1（評価÷調整−1） | K4 | K3（そろった日の不明） | K6（評価の期間） | 評価の年ごと |", "|---|---|---|---|---|---|---|---|---|");
 const detail: string[] = [];
 for (const c of FIXED) {
@@ -104,7 +108,7 @@ for (const c of FIXED) {
     if (c.kind === "temp") {
       const hi = dayVal(d, "max");
       const lo = dayVal(d, "min");
-      return hi == null || lo == null || !mayUse("temp", d, true) ? null : hi - lo;
+      return hi == null || lo == null || !mayUse("temp", d, true, stage2) ? null : hi - lo;
     }
     const hs = byDate.get(d) ?? [];
     if (hs.some((o) => o.dir == null)) return null;
@@ -135,5 +139,5 @@ for (const c of FIXED) {
   detail.push(`### ${id}`, "", `- 評価の期間：${c.evalFrom}〜${c.evalTo}（${evalDays.size} 日、判定できない ${e.n} 日）`, `- 時刻の分布（評価）：${hours.map((x, i) => `${i + 1}時 ${x}`).join("、")}`, `- 月ごと（成り立つ日／判定できた日）：${months.join("、")}`, "");
 }
 lines.push("", "- K1 は評価の期間の割合が調整の期間の割合の ±30% に入るか。K4 は調整・評価のどちらかで成り立つ日が 30 日未満なら K1 を保留。K5・K2 は調整の期間だけで見る基準（評価の期間では数えない）。", "", ...detail);
-writeFileSync(join(outDir, "evaluation.md"), lines.join("\n"));
+writeFileSync(join(outDir, stage2 ? "stage2.md" : "evaluation.md"), lines.join("\n"));
 console.log("=====EVAL=====\n" + lines.join("\n") + "\n=====END=====");

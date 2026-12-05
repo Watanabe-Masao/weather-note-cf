@@ -20,6 +20,7 @@ const arg = (k: string, d: string) => {
 const year = Number(arg("year", "2016"));
 const out = arg("out", "research/wpe-phase3/data");
 const approved = existsSync("research/wpe-phase3/approved-eval.txt");
+const stage2 = existsSync("research/wpe-phase3/approved-stage2.txt"); // 風の第2段（移設のあと）の承認の印
 const temp = mayFetch("temp", year, approved);
 const wind = mayFetch("wind", year, approved);
 if (!temp && !wind) throw new Error(`評価の期間（${year}）は、承認の印（approved-eval.txt）が無い限り取らない`);
@@ -46,7 +47,7 @@ async function tryThree<T>(what: string, f: () => Promise<T>): Promise<T | null>
 const TEMP_KEYS = ["temp", "sun", "rain", "pressure"];
 const WIND_KEYS = ["wind", "direction"];
 const KEEP = [...TEMP_KEYS, ...WIND_KEYS];
-const keysFor = (day: string) => [...(mayUse("temp", day, approved) ? TEMP_KEYS : []), ...(mayUse("wind", day, approved) ? WIND_KEYS : [])];
+const keysFor = (day: string) => [...(mayUse("temp", day, approved, stage2) ? TEMP_KEYS : []), ...(mayUse("wind", day, approved, stage2) ? WIND_KEYS : [])];
 const slim = (day: string) => (r: { n: number }) => ({ n: r.n, raw: Object.fromEntries(keysFor(day).map((k) => [k, (r as { raw?: Record<string, string> }).raw?.[k] ?? null])) });
 
 const hourly: Record<string, ReturnType<ReturnType<typeof slim>>[] | null> = {};
@@ -58,7 +59,7 @@ for (let t = Date.parse(`${year - 1}-12-31T00:00:00Z`); t <= Date.parse(`${year}
   if (!got) failed.push(day);
 }
 // 日別の表（4章・5章の今ある指標と外の物差し）：日最高・日最低気温（気温の年）、日最大風速・日最大瞬間風速（風を取ってよい年だけ）。
-const dailyKeys = (day: string) => [...(mayUse("temp", day, approved) ? ["max", "min", "sun"] : []), ...(mayUse("wind", day, approved) ? ["windMax", "gust"] : [])];
+const dailyKeys = (day: string) => [...(mayUse("temp", day, approved, stage2) ? ["max", "min", "sun"] : []), ...(mayUse("wind", day, approved, stage2) ? ["windMax", "gust"] : [])];
 const daily: Record<string, Record<string, string | null>> = {};
 const failedMonths: string[] = [];
 for (let m = 1; m <= 12; m++) {

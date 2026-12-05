@@ -262,9 +262,16 @@ export function mayFetch(element: "temp" | "wind", year: number, approved: boole
 /** 評価の期間の終わり（7章）。風は第1段（移設の前）だけ：移設の日 2023-03-02 と第2段（2023-03-03〜）は、別の承認まで使わない。 */
 export const EVAL_LAST = { temp: "2025-12-31", wind: "2023-03-01" } as const;
 
-/** その日のその要素の値を、使って（保存して）よいか。調整の期間はいつでも。評価の期間は承認の印があり、終わりより前のときだけ。 */
-export function mayUse(element: "temp" | "wind", date: string, approved: boolean): boolean {
+/** 風の第2段（移設のあと、7-2）。移設の日 2023-03-02 は第1段にも第2段にも入れない。 */
+export const STAGE2 = { from: "2023-03-03", to: "2025-12-31" } as const;
+
+/**
+ * その日のその要素の値を、使って（保存して）よいか。調整の期間はいつでも。評価の期間は承認の印があり、終わりより前のときだけ。
+ * 風の第2段は、第2段の承認の印（approved-stage2.txt）があるときだけ。
+ */
+export function mayUse(element: "temp" | "wind", date: string, approved: boolean, stage2 = false): boolean {
   if (Number(date.slice(0, 4)) <= TUNING_LAST_YEAR[element]) return true;
+  if (element === "wind" && stage2 && date >= STAGE2.from && date <= STAGE2.to) return true;
   return approved && date <= EVAL_LAST[element];
 }
 
