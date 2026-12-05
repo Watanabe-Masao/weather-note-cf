@@ -170,14 +170,18 @@ describe("承認の印の照らし合わせ（V4-11〜V4-13）", () => {
   });
   it("承認の印を固定と同じコミットで足したら断る（V4-11：2つのコミットに分ける）", () => {
     const r = repo();
-    put(r.dir, "research/h/approved-S3.json", { ...r.approval, fixed: r.F }); // 固定のコミットに印も入れてしまった
-    r.git("add", ".");
-    r.git("commit", "-q", "--amend", "--no-edit");
-    const F2 = r.git("rev-parse", "HEAD");
-    put(r.dir, "research/h/approved-S3.json", { ...r.approval, fixed: F2 });
-    r.git("add", ".");
-    r.git("commit", "-q", "-m", "A");
-    expect(() => r.open()).toThrow(/同じコミット|2つのコミット/);
+    // 印を、評価のコードを変えたのと同じコミットで足し、その前のコミットを固定と呼ぶ
+    put(r.dir, "research/h/evaluate.ts", "export const THRESHOLD = 15;\n");
+    r.commitApproval({ ...r.approval, fixed: r.F });
+    expect(() => r.open()).toThrow(/evaluate\.ts/);
+    // 固定のコミットそのものに印を入れた（F のあとで印を足したコミットが無い）
+    const s = repo();
+    put(s.dir, "research/h/approved-S3.json", s.approval);
+    s.git("add", ".");
+    s.git("commit", "-q", "-m", "F と印を一緒に");
+    put(s.dir, "research/h/approved-S3.json", { ...s.approval, fixed: s.git("rev-parse", "HEAD") });
+    s.git("commit", "-q", "--amend", "-a", "--no-edit");
+    expect(() => openAccess({ repo: s.dir, study: "research/h/study.json", stage: "S3", approval: "research/h/approved-S3.json" })).toThrow(/固定のコミット|2つのコミット/);
   });
   it("F の固定するファイルの一覧に、研究の設定・固定するもの.md・一覧そのものが無ければ断る", () => {
     const r = repo();
