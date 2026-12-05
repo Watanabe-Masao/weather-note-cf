@@ -244,6 +244,48 @@ for (const [k, v] of [...kinds].sort((a, b) => b[1] - a[1])) say(`| ${k} | ${v} 
 say();
 say("- 風向・風速は 2016〜2020 だけ（2021〜2022 の成立日は、風の条件では分けられない）。");
 
+// 4b. 時刻をそろえた比べ：成立日のいちばん大きな下がりの組と、同じ月・同じ終わりの時刻の「成り立たなかった日」の同じ時刻の組で、
+//     雨・気圧の上がり・風向の変化がどれくらい起きているか（夕方の気圧の日変化・海陸風の切り替わりなど、時刻だけで起きることを除く）。
+say();
+say("## 4b. 時刻をそろえた比べ（成立日の組 と 同じ月・同じ時刻の、成り立たなかった日の組）");
+say();
+const feats = (date: string, end: number) => {
+  const start = end - 2 * H;
+  const rainNear = sumRain(start - H, end + H);
+  const p0 = valAt(start, "pressure");
+  const p1 = valAt(end, "pressure");
+  const w0 = valAt(start, "direction");
+  const w1 = valAt(end, "direction");
+  const u0 = valAt(start, "wind");
+  const u1 = valAt(end, "wind");
+  return {
+    rain: rainNear == null ? null : rainNear >= 0.5,
+    press: p0 == null || p1 == null ? null : p1 - p0 >= 1,
+    turn: Number(date.slice(0, 4)) > 2020 || w0 == null || w1 == null || u0 == null || u1 == null ? null : u0 >= 2 && u1 >= 2 && circDiff(w0, w1) >= 90,
+  };
+};
+const tally = { rain: [0, 0, 0, 0], press: [0, 0, 0, 0], turn: [0, 0, 0, 0] } as Record<string, number[]>; // [成立の当たり, 成立の数, 対照の当たり, 対照の数]
+const noDays = judged.filter((x) => x.state === "no");
+for (const x of hit.filter((x) => x.end)) {
+  const f = feats(x.date, x.end!);
+  const d0 = Date.parse(`${x.date}T00:00:00Z`);
+  const off = x.end! - d0;
+  const ctrl = noDays.filter((y) => y.month === x.month).map((y) => feats(y.date, Date.parse(`${y.date}T00:00:00Z`) + off));
+  for (const k of ["rain", "press", "turn"] as const) {
+    if (f[k] == null) continue;
+    const cs = ctrl.filter((c) => c[k] != null);
+    if (!cs.length) continue;
+    tally[k][0] += f[k] ? 1 : 0;
+    tally[k][1] += 1;
+    tally[k][2] += cs.filter((c) => c[k]).length / cs.length; // 1日ぶんの重みで足す
+    tally[k][3] += 1;
+  }
+}
+say("| 組の前後で起きたこと | 成立日の組 | 同じ月・同じ時刻の、成り立たなかった日の組 |");
+say("|---|---|---|");
+for (const [k, l] of [["rain", "雨（組の前後1時間に 0.5mm 以上）"], ["press", "気圧の上がり（2時間で 1hPa 以上）"], ["turn", "風向の変化（90° 以上、前後とも 2 m/s 以上。2016〜2020）"]] as const)
+  say(`| ${l} | ${pct(tally[k][0], tally[k][1])}（${tally[k][1]} 日） | ${pct(tally[k][2], tally[k][3])} |`);
+
 // 5. 持続：組の終わりのあと 1・2・3時間の気温（終わりの気温との差）
 say();
 say("## 5. 冷え込みの持続：いちばん大きな下がりの組の終わりからの気温の差（成立日、中央値と四分位）");
