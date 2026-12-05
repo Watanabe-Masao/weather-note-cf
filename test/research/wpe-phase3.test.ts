@@ -55,9 +55,11 @@ describe("気温（P3-01・02）", () => {
     expect(got.get(D1)).toBe(false);
   });
 
-  it("T14 表示用に丸めると閾値を超えて見える値（2.96℃ の下がり）でも、丸める前の値で判定する", () => {
-    const day = withPrev((_, n) => ({ temp: n < 12 ? 10 : 7.04 }));
-    expect(tempType(day, { def: "A", dir: "drop", w: 1, X: 3, Y: 0 }).get(D1)).toBe(false);
+  it("T14（版 2、レビュー R3-18）観測の刻み（0.1℃）どおりに判定する：5.1→1.6 は 3.5℃ の下がり（計算の誤差の 3.4999… で外さない）。3.4℃ は外す", () => {
+    expect(5.1 - 1.6).toBeLessThan(3.5); // 丸めないとこうなる
+    const at = (hi: number, lo: number) => withPrev((_, n) => ({ temp: n < 12 ? hi : lo }));
+    expect(tempType(at(5.1, 1.6), { def: "A", dir: "drop", w: 1, X: 3.5, Y: 0 }).get(D1)).toBe(true);
+    expect(tempType(at(5.1, 1.7), { def: "A", dir: "drop", w: 1, X: 3.5, Y: 0 }).get(D1)).toBe(false);
   });
 
   it("T16 いつもの変化を、評価の期間の値で作り直そうとしたら止める", () => {

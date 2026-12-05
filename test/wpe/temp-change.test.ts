@@ -1,7 +1,7 @@
 // wpe-30：気温の変化（temp.change@1）と、気温の急な下がり・上がりのパターン。研究（research/wpe-phase3、T01〜T16）と同じ反例を本体でも。
 // 実データでの照らし合わせ（2016〜2025 の全部の日で研究と同じ判定）は research/wpe-phase3/port.ts parity。
 import { describe, expect, it } from "vitest";
-import { patternsOf } from "../../shared/wpe/patterns";
+import { patternsOf, patternsOfDay } from "../../shared/wpe/patterns";
 import { monthHourOf, normalRise, tempChange } from "../../shared/wpe/ops/tempChange";
 import { run } from "../../shared/wpe/op";
 import { TEMP_RISE_NORMAL_W1 } from "../../shared/wpe/tempNormals";
@@ -12,7 +12,7 @@ const H = 3_600_000;
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16);
 
 /** その日の型の系列：対象の期間は「0時の w 時間前〜24時」（研究の 3-1）。f(n) は n 時（1〜24、前日の分は 0 以下）の気温。 */
-function day(date: string, w: number, f: (n: number) => number | null, q: (n: number) => Quality = () => "normal", where = "47893"): Series {
+function day(date: string, w: number, f: (n: number) => number | null, q: (n: number) => Quality = () => "normal", where = "47893", doubt: (n: number) => boolean = () => false): Series {
   const d0 = Date.parse(`${date}T00:00:00Z`);
   const from = d0 - w * H;
   const n = 24 + w;
@@ -27,12 +27,13 @@ function day(date: string, w: number, f: (n: number) => number | null, q: (n: nu
     points: Array.from({ length: n }, (_, i) => {
       const hr = i + 1 - w; // 1〜24 がその日、0 以下は前日
       const v = f(hr);
-      const val: Val = v === null ? ({ none: "absent" } as Val) : ({ v, unit: "℃", q: q(hr), src: "JMA" } as Val);
+      const val: Val = v === null ? ({ none: "absent" } as Val) : ({ v, unit: "℃", q: q(hr), src: "JMA", ...(doubt(hr) ? { doubt: true } : {}) } as Val);
       return { t: iso(from + (i + 1) * H), val };
     }),
   };
 }
-const state = (s: Series, id: string) => patternsOf(s).find((r) => r.pattern.startsWith(`${id}@`))!.state;
+/** 日の型の入口（patternsOfDay）で判定する。系列は前日を多めに含めて渡す（型ごとに入口が切る）。 */
+const state = (s: Series, id: string, date = "2018-03-10") => patternsOfDay(s, date).find((r) => r.pattern.startsWith(`${id}@`))!.state;
 
 describe("気温の急な下がり（temp.fallSharp@1：2時間で 3.5℃ 以上）", () => {
   it("2時間で 4℃ 下がる日は成り立つ。3.4℃ では成り立たない", () => {
@@ -40,8 +41,19 @@ describe("気温の急な下がり（temp.fallSharp@1：2時間で 3.5℃ 以上
     expect(state(day("2018-03-10", 2, (n) => (n < 18 ? 15 : 11.6)), "temp.fallSharp")).toBe("no");
   });
 
-  it("T14 丸めると 3.5 に見える 3.46℃ の下がりは成り立たない（丸める前の値で）", () => {
-    expect(state(day("2018-03-10", 2, (n) => (n < 18 ? 10 : 6.54)), "temp.fallSharp")).toBe("no");
+  it("T14（版 2、R3-18）観測の刻みどおり：5.1→1.6 は 3.5℃ の下がり（計算の誤差 3.4999… で外さない）。5.1→1.7 は外す", () => {
+    expect(5.1 - 1.6).toBeLessThan(3.5);
+    expect(state(day("2018-03-10", 2, (n) => (n < 18 ? 5.1 : 1.6)), "temp.fallSharp")).toBe("match");
+    expect(state(day("2018-03-10", 2, (n) => (n < 18 ? 5.1 : 1.7)), "temp.fallSharp")).toBe("no");
+  });
+
+  it("R3-05 疑問値（#）は使わない：その値だけで成り立つ下がりは成り立たない（欠測と同じで判定できない）", () => {
+    expect(state(day("2018-03-10", 2, (n) => (n === 19 ? 10 : 15), () => "normal", "47893", (n) => n === 19), "temp.fallSharp")).toBe("unknown");
+  });
+
+  it("R3-07 いちばん大きな下がりの始まりと終わりを返す", () => {
+    const r = patternsOfDay(day("2018-03-10", 2, (n) => (n < 18 ? 15 : 10)), "2018-03-10").find((x) => x.pattern.startsWith("temp.fallSharp@"))!;
+    expect(r.features?.claim).toMatchObject({ maxFall: 5, maxFallStart: "2018-03-10T16:00", maxFallEnd: "2018-03-10T18:00" });
   });
 
   it("T12 日付の境目：前日 23時→当日 1時の下がりは当日の型（対象の期間に前日の 2時間を入れる）", () => {
@@ -93,9 +105,17 @@ describe("気温の急な上がり（temp.riseUnusual@1：1時間で 2℃ 以上
     expect(state(day("2018-03-10", 1, (n) => (n === 5 ? null : 10)), "temp.riseUnusual")).toBe("unknown");
   });
 
-  it("下がりと上がりは別の演算の組（win）で、同じ系列に両方を当てても互いに影響しない", () => {
-    const s = day("2018-03-10", 2, (n) => (n < 22 ? 10 : 15));
-    const r = run(tempChange, s, { win: 2, x: 0 });
-    expect("finding" in r && r.finding.unknown?.riseDev).toBe("insufficient"); // win 2 のいつもの値は無い
+  it("R3-04（レビューの反例）前日 23時→24時の +5℃ を、当日の上がりにしない：同じ系列（2時間前から）に両方の型を当てても", () => {
+    const s = day("2018-03-10", 2, (n) => (n <= -1 ? 10 : 15)); // 前日 23時 10℃、前日 24時から 15℃
+    expect(state(s, "temp.riseUnusual")).toBe("no");
+    // 前の入口（系列をそのまま当てる）なら、前日の変化を当日に入れていた
+    expect(patternsOf(s).find((r) => r.pattern.startsWith("temp.riseUnusual@"))!.state).toBe("match");
+    // 下がりの型は、同じ系列から前日 23時→当日 1時の組を数えられる
+    expect(state(day("2018-03-10", 2, (n) => (n <= -1 ? 15 : 10)), "temp.fallSharp")).toBe("match");
+  });
+
+  it("win 2 のいつもの値は無い（上がりのずれは求めない）", () => {
+    const r = run(tempChange, day("2018-03-10", 2, (n) => (n < 22 ? 10 : 15)), { win: 2, x: 0 });
+    expect("finding" in r && r.finding.unknown?.riseDev).toBe("insufficient");
   });
 });
