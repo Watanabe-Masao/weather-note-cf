@@ -1,6 +1,8 @@
 // 湿度の急変 S2-1（wpe-39）：観測の契約の入口の点検（S1 4-1、外部レビュー HS1-07・HS1-09）。調整の期間（2016〜2022）だけ。
 // **急変の閾値を決めるための探索ではない。** 年ごとの表を並べ、段差があれば止めて報告する（閾値も候補も見ない）。
 // 読み込みは openAccess（S2）→ loadDays → assertComplete（共通の決まり v4 3章）。結果はログに出す（成果物はリポジトリに入れない）。
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { assertComplete, fingerprint, loadDays, openAccess } from "../wpe-common/access";
 import { delta, obsSeries, type Obs } from "./lib";
 
@@ -133,3 +135,14 @@ for (const y of years) {
 const temps = (o: Obs[]) => o.flatMap((x) => (x.temp == null ? [] : [x.temp]));
 const all = temps(obs);
 console.log(`\n参考：気温 0℃ 以下の時刻 ${share(all.filter((t) => t <= 0).length, all.length)}（${all.filter((t) => t <= 0).length} / ${all.length}）`);
+
+// 日別の表の欄（12/6 渡辺さん：列が無いことと空欄を分ける）。取得の前に見出しを確かめるようにした（#810）が、すでに取った物も
+// 空欄の数を数えて確かめる（列が無かったなら、その月の全部の日が空欄になる）。許された日だけ数える。
+console.log("\n## 8. 日別の表の欄の空欄（日の数）");
+head(["年", "日", "湿度 平均", "湿度 最小", "最高気温", "最低気温", "降水量", "日照", "最大風速"]);
+for (const f of readdirSync(dir).filter((x) => /^kochi-\d{4}\.json$/.test(x)).sort()) {
+  const data = JSON.parse(readFileSync(join(dir, f), "utf-8")) as { year: number; daily?: Record<string, Record<string, string | null>> };
+  const ds = Object.entries(data.daily ?? {}).filter(([d]) => access.allowed("humidity", d));
+  const blank = (k: string) => ds.filter(([, v]) => v[k] == null || v[k] === "").length;
+  row([data.year, ds.length, blank("humidity"), blank("humidityMin"), blank("max"), blank("min"), blank("rain"), blank("sun"), blank("windMax")]);
+}
