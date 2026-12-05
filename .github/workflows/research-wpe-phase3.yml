@@ -22,6 +22,7 @@ jobs:
     outputs:
       years: ${{ steps.p.outputs.years }}
       analyze: ${{ steps.p.outputs.analyze }}
+      evaluate: ${{ steps.p.outputs.evaluate }}
       data: ${{ steps.p.outputs.data }}
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +40,7 @@ jobs:
           ys = [y for y in ys if 2016 <= y <= (2025 if approved else 2022)]
           print("years=" + json.dumps(ys))
           print("analyze=" + ("1" if "[analyze]" in m else ""))
+          print("evaluate=" + ("1" if "[evaluate]" in m and approved else ""))
           d = re.search(r"\[data=(\d+)\]", m)
           print("data=" + (d.group(1) if d else ""))
           PY
@@ -66,7 +68,7 @@ jobs:
           path: research/wpe-phase3/data
   analyze:
     needs: [plan, fetch]
-    if: always() && needs.plan.outputs.analyze == '1'
+    if: always() && (needs.plan.outputs.analyze == '1' || needs.plan.outputs.evaluate == '1')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -91,9 +93,13 @@ jobs:
           merge-multiple: true
           path: research/wpe-phase3/data
       - run: ls -la research/wpe-phase3/data
-      - run: npx --yes tsx@4.19.2 research/wpe-phase3/analyze.ts --data research/wpe-phase3/data --out research/wpe-phase3/out
+      - if: needs.plan.outputs.analyze == '1'
+        run: npx --yes tsx@4.19.2 research/wpe-phase3/analyze.ts --data research/wpe-phase3/data --out research/wpe-phase3/out
+      # 評価の期間は一度だけ（承認の印があるときだけ。evaluate.ts も印を確かめる）
+      - if: needs.plan.outputs.evaluate == '1'
+        run: npx --yes tsx@4.19.2 research/wpe-phase3/evaluate.ts --data research/wpe-phase3/data --out research/wpe-phase3/out
       # 成果物を取りに行けない所（作業の端末）からも読めるように、ログにも全部出す。
-      - if: always()
+      - if: always() && needs.plan.outputs.analyze == '1'
         run: |
           cat research/wpe-phase3/out/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           echo "=====REPORT=====" && cat research/wpe-phase3/out/report.md && echo "=====CSV=====" && cat research/wpe-phase3/out/candidates.csv && echo "=====END====="
