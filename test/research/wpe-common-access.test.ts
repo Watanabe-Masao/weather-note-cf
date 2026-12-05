@@ -252,6 +252,7 @@ describe("いつもの値（参照値）は調整の期間だけで作る（V4-T
     const r = repo();
     r.commitApproval();
     const a = r.open();
+    put(r.dir, "data/kochi-2022.json", { hourly: { "2022-12-31": full() } });
     put(r.dir, "data/kochi-2023.json", { hourly: { "2022-12-31": full(), "2023-01-01": full() } });
     const analyze = loadDays(join(r.dir, "data"), { humidity: "humidity" }, a);
     const baseline = loadDays(join(r.dir, "data"), { humidity: "humidity" }, a, "baseline");
