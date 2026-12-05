@@ -82,7 +82,7 @@ const count = (m: Map<string, Tri>, only?: Set<string>) => {
 };
 
 const lines: string[] = [stage2 ? "# WPE Phase 3 風の第2段（移設のあと）の結果（一度だけ。自動で作った表）" : "# WPE Phase 3 評価の期間の結果（一度だけ。自動で作った表）", ""];
-lines.push("| 型 | 候補 | 調整：成り立つ日／割合 | 評価：成り立つ日／割合 | K1（評価÷調整−1） | K4 | K3（そろった日の不明） | K6（評価の期間） | 評価の年ごと |", "|---|---|---|---|---|---|---|---|---|");
+lines.push("| 型 | 候補 | 調整：成り立つ日／割合 | 評価：成り立つ日／割合 | K1（評価÷調整−1） | K4 | K3（全対象日の不明） | K6（評価の期間） | 評価の年ごと |", "|---|---|---|---|---|---|---|---|---|");
 const detail: string[] = [];
 for (const c of FIXED) {
   const tuneDays = new Set(dates.filter((d) => c.tune.years.includes(yearOf(d))));
@@ -95,14 +95,9 @@ for (const c of FIXED) {
   const e = count(me);
   const k1 = t.r ? e.r / t.r - 1 : NaN;
   const k4 = t.t >= 30 && e.t >= 30 && e.r > 0;
-  // K3：判定に要る観測（前日の最後の w 時刻も）がそろった日のうちの不明
-  const need = (o: Obs) => (c.kind === "temp" ? o.temp != null : o.wind != null && o.dir != null);
-  let comp = 0;
-  let unk = 0;
-  for (const [d, s] of me) {
-    const hs = [...(byDate.get(addDay(d, -1)) ?? []).slice(24 - c.p.w), ...(byDate.get(d) ?? [])];
-    if (hs.length === 24 + c.p.w && hs.every(need)) (comp++, s === null && unk++);
-  }
+  // K3（外部レビュー R3-01 で訂正）：全対象日のうちの不明。そろった日だけを分母にすると、ほぼ必ず 0% になる。
+  const comp = evalDays.size;
+  const unk = e.n;
   // K6：評価の期間の中での上位 10%（気温は日較差、風向は R の下位 10%）
   const ind = (d: string): number | null => {
     if (c.kind === "temp") {
