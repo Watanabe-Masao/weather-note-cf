@@ -1,0 +1,92 @@
+name: research-wpe-humidity
+
+# wpe-39 湿度の急変 S2-1：高知（47893）の時別・日別の表を元の文字のまま年ごとに取り（research/wpe-humidity/fetch.ts）、
+# 観測の契約の入口の点検をする（inspect.ts）。research/wpe-humidity-tuning ブランチへの push だけで動く（定期実行なし）。秘密の鍵は使わない。
+# 取る年はコミットのメッセージで選ぶ：[y2016] や [y2016-2022]。[inspect] で点検する。[data=<run id>] で前の実行の成果物を使う。
+# 取れるのは調整の期間（2016〜2022）だけ：計画の段で年を落とし、fetch.ts（openAccess の S2 と研究の設定）でも断る。
+# 何も commit しない。S2 が済んだら、このファイルを消す。出典：気象庁。
+on:
+  push:
+    branches: [research/wpe-humidity-tuning]
+    paths:
+      - research/wpe-humidity/**
+      - research/wpe-common/**
+      - .github/workflows/research-wpe-humidity.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      years: ${{ steps.p.outputs.years }}
+      inspect: ${{ steps.p.outputs.inspect }}
+      data: ${{ steps.p.outputs.data }}
+    steps:
+      - id: p
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, re, json
+          m = os.environ["MSG"]
+          ys = []
+          for a, b in re.findall(r"\[y(\d{4})(?:-(\d{4}))?\]", m):
+              ys += list(range(int(a), int(b or a) + 1))
+          ys = [y for y in ys if 2016 <= y <= 2022]
+          print("years=" + json.dumps(ys))
+          print("inspect=" + ("1" if "[inspect]" in m else ""))
+          d = re.search(r"\[data=(\d+)\]", m)
+          print("data=" + (d.group(1) if d else ""))
+          PY
+  fetch:
+    needs: plan
+    if: needs.plan.outputs.years != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        year: ${{ fromJSON(needs.plan.outputs.years) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --yes tsx@4.19.2 research/wpe-humidity/fetch.ts --year ${{ matrix.year }} --out research/wpe-humidity/data
+      - uses: actions/upload-artifact@v4
+        with:
+          name: humidity-data-${{ matrix.year }}
+          path: research/wpe-humidity/data
+  inspect:
+    needs: [plan, fetch]
+    if: always() && needs.plan.outputs.inspect == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: needs.plan.outputs.data != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: humidity-data-*
+          merge-multiple: true
+          path: research/wpe-humidity/data
+          run-id: ${{ needs.plan.outputs.data }}
+          github-token: ${{ github.token }}
+      - if: needs.plan.outputs.data == ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: humidity-data-*
+          merge-multiple: true
+          path: research/wpe-humidity/data
+      - run: npx --yes tsx@4.19.2 research/wpe-humidity/inspect.ts research/wpe-humidity/data
