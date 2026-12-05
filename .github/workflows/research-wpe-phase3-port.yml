@@ -1,0 +1,49 @@
+name: research-wpe-phase3-port
+
+# wpe-30 WPE Phase 3 の気温の2つを shared/wpe に移す：いつもの変化の表を研究と同じ作り方で出し（[baseline]）、
+# 研究の判定と本体の判定が全部の日で同じかを照らし合わせる（[parity]）。データは前の実行の成果物（調整・評価の期間）を使う。
+# wpe-phase3-port ブランチへの push だけで動く。何も commit しない。照らし合わせが済んだら、このファイルを消す。出典：気象庁。
+on:
+  push:
+    branches: [wpe-phase3-port]
+    paths:
+      - research/wpe-phase3/**
+      - shared/wpe/**
+      - .github/workflows/research-wpe-phase3-port.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  port:
+    if: contains(github.event.head_commit.message, '[baseline]') || contains(github.event.head_commit.message, '[parity]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # 調整の期間（2016〜2022、run 47414329082）と、評価の期間（2021〜2025、run 47471025098。2021・2022 はこちらで上書き）
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: phase3-data-*
+          merge-multiple: true
+          path: research/wpe-phase3/data
+          run-id: 47414329082
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: phase3-data-*
+          merge-multiple: true
+          path: research/wpe-phase3/data
+          run-id: 47471025098
+          github-token: ${{ github.token }}
+      - run: ls -la research/wpe-phase3/data
+      - if: contains(github.event.head_commit.message, '[baseline]')
+        run: npx --yes tsx@4.19.2 research/wpe-phase3/port.ts baseline --data research/wpe-phase3/data
+      - if: contains(github.event.head_commit.message, '[parity]')
+        run: npx --yes tsx@4.19.2 research/wpe-phase3/port.ts parity --data research/wpe-phase3/data
