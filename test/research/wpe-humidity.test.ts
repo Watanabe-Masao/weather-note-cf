@@ -3,7 +3,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { openAccess } from "../../research/wpe-common/access";
-import { baseKey, buildM, delta, esat, type Obs, obsSeries, planYear, rhOf, typeOfDays, vaporPressure, judgePair, type HumDef } from "../../research/wpe-humidity/lib";
+import { baseKey, buildM, DAILY, delta, rowsWithColumns, TableFormatError, esat, type Obs, obsSeries, planYear, rhOf, typeOfDays, vaporPressure, judgePair, type HumDef } from "../../research/wpe-humidity/lib";
 
 const ROOT = join(__dirname, "..", "..");
 const access = () => openAccess({ repo: ROOT, study: "research/wpe-humidity/study.json", stage: "S2" });
@@ -165,5 +165,32 @@ describe("S2 では評価の期間を取らない・読まない（H-T15）", ()
     expect(a.study.elements.humidity.eval).toEqual({ from: "2023-01-01", to: "2025-12-31" });
     expect(a.study.elements.wind.eval).toBeUndefined();
     expect(a.allowed("humidity", "2023-01-01")).toBe(false);
+  });
+});
+
+// 表の見出しの確かめ（12/6 渡辺さん）：列なし・空欄・品質の印つき・正常の4つを、人工の表で分ける。
+describe("表の見出しの確かめ（列が無いことと、空欄を分ける）", () => {
+  const hourlyHtml = (withHumidity: boolean, cell: string) =>
+    `<table id="tablefix1"><tr><th>時</th><th>降水量</th><th>気温</th>${withHumidity ? "<th>湿度</th>" : ""}<th>風速</th><th>日照時間</th></tr>` +
+    `<tr><td>1</td><td>--</td><td>10.0</td>${withHumidity ? `<td>${cell}</td>` : ""}<td>2.0</td><td></td></tr></table>`;
+  const keys = ["humidity", "temp", "rain", "sun", "wind"];
+  it("列が無ければ、取れなかった日にせず止める（列なし）", () => {
+    expect(() => rowsWithColumns(hourlyHtml(false, ""), true, keys, "2020-01-01")).toThrow(TableFormatError);
+    expect(() => rowsWithColumns(hourlyHtml(false, ""), true, keys, "2020-01-01")).toThrow(/humidity/);
+  });
+  it("列があれば、空欄・品質の印・正常の値を元の文字のまま残す（空欄・品質印付き・正常値）", () => {
+    expect(rowsWithColumns(hourlyHtml(true, ""), true, keys, "d")[0].raw.humidity).toBe("");
+    expect(rowsWithColumns(hourlyHtml(true, "80)"), true, keys, "d")[0].raw.humidity).toBe("80)");
+    expect(rowsWithColumns(hourlyHtml(true, "×"), true, keys, "d")[0].raw.humidity).toBe("×");
+    expect(rowsWithColumns(hourlyHtml(true, "80"), true, keys, "d")[0]).toEqual({ n: 1, raw: { humidity: "80", temp: "10.0", rain: "--", sun: "", wind: "2.0" } });
+  });
+  it("日別の表も、平均・最小の湿度の見出しが無ければ止める", () => {
+    const daily = (minHead: boolean) =>
+      `<table id="tablefix1"><tr><th rowspan="2">日</th><th>降水量</th><th colspan="3">気温</th><th colspan="${minHead ? 2 : 1}">湿度</th><th>最大風速</th><th rowspan="2">日照時間</th></tr>` +
+      `<tr><th>合計</th><th>平均</th><th>最高</th><th>最低</th><th>平均</th>${minHead ? "<th>最小</th>" : ""}<th>風速</th></tr>` +
+      `<tr><td>1</td><td>--</td><td>8.0</td><td>12.0</td><td>4.0</td><td>65</td>${minHead ? "<td>30</td>" : ""}<td>5.0</td><td>9.1</td></tr></table>`;
+    const need = [...DAILY.humidity, ...DAILY.temp, ...DAILY.rain, ...DAILY.sun, ...DAILY.wind];
+    expect(rowsWithColumns(daily(true), false, need, "2020-01")[0].raw).toEqual({ humidity: "65", humidityMin: "30", max: "12.0", min: "4.0", rain: "--", sun: "9.1", windMax: "5.0" });
+    expect(() => rowsWithColumns(daily(false), false, need, "2020-01")).toThrow(/humidityMin/);
   });
 });
