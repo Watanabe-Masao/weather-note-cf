@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { patternsOf, patternsOfDay } from "../../shared/wpe/patterns";
 import { monthHourOf, normalRise, tempChange } from "../../shared/wpe/ops/tempChange";
 import { run } from "../../shared/wpe/op";
-import { TEMP_RISE_NORMAL_W1 } from "../../shared/wpe/tempNormals";
+import { createHash } from "node:crypto";
+import { TEMP_RISE_NORMAL_META, TEMP_RISE_NORMAL_N, TEMP_RISE_NORMAL_W1 } from "../../shared/wpe/tempNormals";
 import type { Series, Val } from "../../shared/wpe/types";
 import type { Quality } from "../../shared/types";
 
@@ -77,6 +78,12 @@ describe("気温の急な上がり（temp.riseUnusual@1：1時間で 2℃ 以上
   it("いつもの値の表は 12か月×24時刻で、どのかぎもある（調整の期間で 30 個以上）", () => {
     expect(TEMP_RISE_NORMAL_W1).toHaveLength(12);
     expect(TEMP_RISE_NORMAL_W1.every((r) => r.length === 24 && r.every((v) => typeof v === "number"))).toBe(true);
+  });
+
+  it("R3-17 いつもの値の表の版・数・指紋：中身を変えたら版を上げてここを書き直す（黙って変えない）", () => {
+    expect(TEMP_RISE_NORMAL_META.version).toBe(2);
+    expect(TEMP_RISE_NORMAL_N.every((r) => r.length === 24 && r.every((n) => n >= 30))).toBe(true);
+    expect(createHash("sha256").update(JSON.stringify(TEMP_RISE_NORMAL_W1)).digest("hex").slice(0, 16)).toBe("086a204afcdbb48e");
   });
 
   it("月と時刻：0時は前日の 24時（いつもの値を前日の月・24時で引く）", () => {
