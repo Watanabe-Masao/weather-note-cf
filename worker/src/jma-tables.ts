@@ -30,6 +30,17 @@ export interface ParsedRow {
 }
 
 /** Parse the "tablefix1" table of a daily or hourly page into rows keyed by day / hour. */
+/**
+ * 数の1マスの読み方（値と品質）。表の読み取りと、研究の照らし合わせ（research/wpe-phase3/port.ts、WPE 外部レビュー R3-06）が同じ関数を使う。
+ * 疑問値の # は品質にしない（2026-12-03 案A：印だけ。使うかは使い道ごと：shared/availability.ts の isDoubtful）。
+ */
+export function numericCell(raw: string, key: string): { value: number | null; quality: Quality } {
+  const num = raw === "--" && ZERO_WHEN_DASH.has(key) ? 0 : parseFloat(raw);
+  const value = Number.isFinite(num) ? num : null;
+  const quality: Quality = raw.includes("]") ? "insufficient" : raw.includes(")") ? "partial" : raw === "--" ? "none" : value == null ? "missing" : "normal";
+  return { value, quality };
+}
+
 export function parseTable(html: string, hourly = false): ParsedRow[] {
   const table = html.match(/<table[^>]*id=['"]tablefix1['"][^>]*>([\s\S]*?)<\/table>/i)?.[1];
   if (!table) throw new SourceError("気象庁の表を読み取れませんでした。時間をおいて再取得してください。");
@@ -107,18 +118,9 @@ export function parseTable(html: string, hourly = false): ParsedRow[] {
       }
       // Hourly sunshine and radiation are blank at night by design, not unpublished.
       if (i >= 0 && raw === "" && !(hourly && NIGHT_BLANK.has(key))) row.unpublished.push(key);
-      const num = raw === "--" && ZERO_WHEN_DASH.has(key) ? 0 : parseFloat(raw);
-      row[key] = Number.isFinite(num) ? num : null;
-      const q: Quality = raw.includes("]")
-        ? "insufficient"
-        : raw.includes(")")
-          ? "partial"
-          : raw === "--"
-            ? "none"
-            : row[key] == null
-              ? "missing"
-              : "normal";
-      row.quality[key] = q;
+      const cell = numericCell(raw, key);
+      row[key] = cell.value;
+      row.quality[key] = cell.quality;
     }
     out.push(row);
   }

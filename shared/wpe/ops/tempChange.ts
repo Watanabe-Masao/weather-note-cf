@@ -11,14 +11,19 @@
 // いつもより大きい上がり（riseDev）：上がりが x 以上の組の中で、（上がり − その月・終わりの時刻のいつもの上がり）のいちばん大きなもの。
 //   いつもの上がりは高知（47893）の 2016〜2022 の表（tempNormals.ts、win 1 だけ）。ほかの地点・ほかの win では求めない（insufficient）。
 //   研究と同じく、いつもの値が無い組（30 個未満）があれば下限にする。上がりが x 以上の組が無く、欠測も無ければ「定義されない」（不成立）。
-// 丸めない（R3-12）：研究と同じ数で判定する。
+// 版 2（12/5 外部レビュー）：変化は観測の刻みどおり 0.1℃ に、いつもからのずれは 0.01℃ に丸めて比べる（R3-18：5.1−1.6 が 3.4999… で
+//   「3.5 以上」を外さない）。疑問値（#）は使わない（R3-05）。いちばん大きな上がり・下がり・ずれの始まりと終わりを返す（R3-07。
+//   条件を満たしたすべての組は Phase 5 の前に）。日の型は patterns.ts の patternsOfDay で（R3-04：その日に終わる組だけ）。
 import { defineOp, type Point } from "../op";
-import { type Grid, gridOf, MS_H, slotsFor } from "../grid";
+import { type Grid, gridOf, isoOf, MS_H, slotsFor } from "../grid";
 import type { Finding } from "../types";
 import { changesOf } from "./features";
 import { TEMP_RISE_NORMAL_STATION, TEMP_RISE_NORMAL_W1 } from "../tempNormals";
 
 const z = (v: number) => v || 0;
+/** 0.1℃・0.01℃ の刻み（研究の lib.ts の round1・round2 と同じ）。 */
+export const round1 = (x: number) => Math.round(x * 10) / 10;
+export const round2 = (x: number) => Math.round(x * 100) / 100;
 
 /** 終わりの時刻（ミリ秒、日本時間をそのまま UTC として持つ）の、月（1〜12）と時刻（1〜24。0時は前日の 24時）。 */
 export function monthHourOf(endMs: number): { month: number; hour: number } {
@@ -37,7 +42,7 @@ export function normalRise(where: string | undefined, win: number, endMs: number
 
 export const tempChange = defineOp({
   id: "temp.change",
-  version: 1,
+  version: 2,
   stage: 2,
   label: "気温の変化（ちょうど win 時間の組ごと：いちばん大きな上がり・下がり、いつもより大きい上がり）",
   unit: "℃",
@@ -46,6 +51,7 @@ export const tempChange = defineOp({
   time: ["instant"],
   axis: "time",
   quality: ["normal"],
+  doubtful: "exclude",
   params: {
     win: { value: 1, unit: "時間", basis: "変化を見る幅（研究の win。刻みの倍数だけ）", min: 1, max: 6, int: true },
     x: { value: 2, unit: "℃", basis: "いつもより大きい上がりを見る組の、実際の上がりの下限（研究の D の X）", min: 0 },
@@ -55,21 +61,21 @@ export const tempChange = defineOp({
     const g: Grid = gridOf(s, pts);
     const k = slotsFor(g, p.win);
     const complete = g.missingH === 0;
-    const pairs = changesOf(g, k);
+    const pairs = changesOf(g, k).map((x) => ({ ...x, d: round1(x.d) }));
     const unknown: NonNullable<Finding["unknown"]> = {};
     const lower: string[] = [];
     const claim: Finding["claim"] = { frameFrom: s.frame!.from, frameTo: s.frame!.to, win: p.win, pairs: pairs.length, missingH: g.missingH };
     if (pairs.length) {
       const up = pairs.reduce((a, x) => (x.d > a.d ? x : a));
       const down = pairs.reduce((a, x) => (x.d < a.d ? x : a));
-      Object.assign(claim, { maxRise: z(up.d), maxFall: z(-down.d) });
+      Object.assign(claim, { maxRise: z(up.d), maxRiseStart: isoOf(up.start), maxRiseEnd: isoOf(up.end), maxFall: z(-down.d), maxFallStart: isoOf(down.start), maxFallEnd: isoOf(down.end) });
       if (!complete) lower.push("maxRise", "maxFall");
     } else (unknown.maxRise = "insufficient"), (unknown.maxFall = "insufficient");
 
     // いつもより大きい上がり
     if (normalRise(s.where, p.win, g.to) === undefined) unknown.riseDev = "insufficient";
     else {
-      let best: number | null = null;
+      let best: { dev: number; start: number; end: number } | null = null;
       let unsure = !complete;
       for (const x of pairs) {
         const m = normalRise(s.where, p.win, x.end);
@@ -77,10 +83,11 @@ export const tempChange = defineOp({
           unsure = true; // 研究と同じ：いつもの値が無い組は分からない
           continue;
         }
-        if (x.d >= p.x) best = best === null ? x.d - m : Math.max(best, x.d - m);
+        const dev = round2(x.d - m);
+        if (x.d >= p.x && (best === null || dev > best.dev)) best = { dev, start: x.start, end: x.end };
       }
       if (best !== null) {
-        claim.riseDev = z(best);
+        Object.assign(claim, { riseDev: z(best.dev), riseDevStart: isoOf(best.start), riseDevEnd: isoOf(best.end) });
         if (unsure) lower.push("riseDev");
       } else unknown.riseDev = unsure ? "insufficient" : "undefined";
     }

@@ -137,7 +137,12 @@ export function buildBaseline(obs: Obs[], ws: number[], allowed: number[], value
   return { years: [...years].sort(), table };
 }
 
-export const tempChange = (a: Obs, b: Obs) => (a.temp == null || b.temp == null ? null : b.temp - a.temp);
+/** 0.1℃・0.01℃ の刻みに丸める（WPE Phase 3 レビュー R3-18：10.1 − 6.6 が 3.4999… になって「3.5 以上」を外さないように。観測の刻みどおりに判定する）。 */
+export const round1 = (x: number) => Math.round(x * 10) / 10;
+export const round2 = (x: number) => Math.round(x * 100) / 100;
+
+/** 気温の変化（0.1℃ に丸める。版 2、12/5 レビュー R3-18）。 */
+export const tempChange = (a: Obs, b: Obs) => (a.temp == null || b.temp == null ? null : round1(b.temp - a.temp));
 
 // ---- 気温（2-1、P3-01） -----------------------------------------------------------------
 
@@ -163,7 +168,7 @@ export function tempType(obs: Obs[], p: TempParams, base?: Baseline, days?: Set<
       if (p.def === "A") return phys;
       const m = base?.table.get(baseKey(b.date, b.n, p.w));
       if (m == null) return null; // いつもの変化が無い：推し量らない
-      const dev = s * (dT - m) >= p.Y;
+      const dev = round2(s * (dT - m)) >= p.Y; // いつもの値は 0.05℃ の刻み（中央値）なので 0.01℃ に丸める
       return p.def === "B" ? dev : phys && dev;
     },
     days,

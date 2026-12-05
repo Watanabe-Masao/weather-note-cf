@@ -16,6 +16,8 @@ export type Val =
       src: string;
       /** 打ち切り（D-06・R2-03）：atLeast 以上（視程の約20km止め）・above より上・atMost 以下・below 未満。 */
       bound?: Bound;
+      /** 気象庁の疑問値（元の文字に #）。品質とは別の印（2026-12-03 案A）。使うかは演算ごと（Op.doubtful、WPE Phase 3 レビュー R3-05）。 */
+      doubt?: true;
     }
   | { none: NoValueWhy | "insufficient" };
 
