@@ -9,6 +9,7 @@ flowchart LR
     m_day_max["日最高気温（max、℃）<br><code>day.max</code>"]
     m_day_min["日最低気温（min、℃）<br><code>day.min</code>"]
     m_day_temp["日平均気温（mean、℃）<br><code>day.temp</code>"]
+    m_hour_temp["気温（毎時）（instant、℃）<br><code>hour.temp</code>"]
     m_hour__["時別の値（ある時刻の、何日分か。受け付ける時間の意味は演算ごと）<br><code>hour.*</code>"]
   end
   subgraph 段1
@@ -19,6 +20,7 @@ flowchart LR
   end
   subgraph 段2
     series_features_4["時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度）<br><code>series.features@4</code> 1h<br><small>数：at・above・gap・win・cover</small>"]
+    temp_change_1["気温の変化（ちょうど win 時間の組ごと：いちばん大きな上がり・下がり、いつもより大きい上がり）<br><code>temp.change@1</code> 1h<br><small>数：win・x</small>"]
   end
   subgraph 組み合わせ
     recipe_wetCool_4["雨が降り出した時間に、気温が下がり、湿度が上がった（3つに共通の時間がある）<br><code>recipe.wetCool@4</code>"]
@@ -36,6 +38,7 @@ flowchart LR
   m_hour__ --> hour_mean_4
   m_hour__ --> hour_median_4
   m_hour__ --> series_features_4
+  m_hour_temp --> temp_change_1
   series_features_4 --> recipe_wetCool_4
   hour_mean_4 -.-> f_src_hourAverage_ts
   hour_median_4 -.-> f_src_hourAverage_ts
@@ -51,6 +54,7 @@ flowchart LR
 | `hour.mean@4` | 時刻ごとの平均（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 | `hour.median@4` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 | `series.features@4` | 時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度） | 2 | 1h | `hour.*` | — | （まだ無い） |
+| `temp.change@1` | 気温の変化（ちょうど win 時間の組ごと：いちばん大きな上がり・下がり、いつもより大きい上がり） | 2 | 1h | `hour.temp` | — | （まだ無い） |
 
 ## 組み合わせ（ER-08）
 
@@ -72,6 +76,8 @@ flowchart LR
 | `rain.intensifying@4` | 強まり（後半に多く、増えていく向き。強まりの定義は段階5で確かめる） | `hour.rain` | totalObserved >= 0.5・lateShare >= 0.4・slope > 0 |
 | `humidity.highPersist@2` | 高湿が続けて観測された（毎時の湿度 90% 以上が6回続く。その間ずっとかは分からない） | `hour.humidity` | longestRuns >= 6 |
 | `wind.strongPersist@2` | 強い風が続けて観測された（毎時の前10分平均 10 m/s 以上が3回続く） | `hour.wind` | longestRuns >= 3 |
+| `temp.fallSharp@1` | 気温の急な下がり（2時間で 3.5℃ 以上下がった組がある） | `hour.temp` | maxFall >= 3.5 |
+| `temp.riseUnusual@1` | 気温の急な上がり（1時間で 2℃ 以上上がり、しかもその月・時刻のいつもの上がりより 2℃ 以上大きい組がある） | `hour.temp` | riseDev >= 2 |
 
 ## 比べる基準（ER-10）
 

@@ -13,8 +13,9 @@
 //   - 成り立った理由と、成り立たなかった理由を、条件ごとに残す（条件4）。
 //   - 同じ特徴量の演算を、降水・湿度・風に使う（承認の注意②：降水の持続時間の演算を、高湿度・強風の持続時間に）。
 // 閾値の数は仮（高知の観測で確かめる、段階5）。合成データで分けられることは、実際の気象での妥当性の証明ではない（条件6）。
-import { opName, run } from "./op";
+import { type Op, opName, run } from "./op";
 import { seriesFeatures } from "./ops/features";
+import { tempChange } from "./ops/tempChange";
 import type { Finding, Series, Shortage } from "./types";
 
 export type Cmp = ">=" | ">" | "<=" | "<" | "==";
@@ -34,8 +35,10 @@ export interface PatternDef {
   label: string;
   /** 使う変数（系列の var）。 */
   var: string;
-  /** 特徴量の演算に渡す閾値など（series.features のパラメータの上書き）。 */
+  /** 特徴量の演算に渡す閾値など（演算のパラメータの上書き）。 */
   features: Record<string, number>;
+  /** 特徴量の演算（省くと series.features）。気温の変化は temp.change（wpe-30）。 */
+  op?: Op<string>;
   /** すべて満たせば成り立つ。 */
   all: readonly Condition[];
 }
@@ -140,6 +143,28 @@ export const PATTERNS: readonly PatternDef[] = [
     features: { at: 10, above: 1, gap: 1, win: 3 },
     all: [{ feature: "longestRuns", cmp: ">=", value: 3, basis: `毎時の観測で続けて3回（${B}。気象庁の「やや強い風」の下の端）` }],
   },
+  {
+    // WPE Phase 3（wpe-30）：研究で確かめた（評価の決まり v3、調整 2016〜2022 で 7.9%・評価 2023〜2025 で 7.6%、K1 −4.2%）。
+    // 日の型にするときは、対象の期間を「その日の 0時の 2時間前〜24時」にする。日の入りのあとの冷え込み（18〜19時）が山で、画面での言い方は別に決める。
+    id: "temp.fallSharp",
+    version: 1,
+    label: "気温の急な下がり（2時間で 3.5℃ 以上下がった組がある）",
+    var: "hour.temp",
+    op: tempChange as Op<string>,
+    features: { win: 2, x: 0 },
+    all: [{ feature: "maxFall", cmp: ">=", value: 3.5, basis: "研究 wpe-29：A/w2/X3.5（research/wpe-phase3/固定するもの.md）" }],
+  },
+  {
+    // WPE Phase 3（wpe-30）：研究で確かめた（調整 9.0%・評価 7.7%、K1 −14.7%）。いつもの上がりは高知の表だけ（ほかの地点は判定できない）。
+    // 日の型にするときは、対象の期間を「その日の 0時の 1時間前〜24時」にする。
+    id: "temp.riseUnusual",
+    version: 1,
+    label: "気温の急な上がり（1時間で 2℃ 以上上がり、しかもその月・時刻のいつもの上がりより 2℃ 以上大きい組がある）",
+    var: "hour.temp",
+    op: tempChange as Op<string>,
+    features: { win: 1, x: 2 },
+    all: [{ feature: "riseDev", cmp: ">=", value: 2, basis: "研究 wpe-29：D/w1/X2/Y2（いつもの上がりは 2016〜2022 の月・時刻の中央値。research/wpe-phase3/固定するもの.md）" }],
+  },
 ];
 
 const test = (a: number, c: Cmp, b: number) => (c === ">=" ? a >= b : c === ">" ? a > b : c === "<=" ? a <= b : c === "<" ? a < b : a === b);
@@ -188,8 +213,9 @@ export function patternsOf(s: Series, defs: readonly PatternDef[] = PATTERNS): P
   const mine = defs.filter((d) => d.var === s.var);
   const cache = new Map<string, ReturnType<typeof run>>();
   return mine.map((d) => {
-    const key = JSON.stringify(d.features);
-    if (!cache.has(key)) cache.set(key, run(seriesFeatures, s, d.features));
+    const op = d.op ?? seriesFeatures;
+    const key = `${opName(op)} ${JSON.stringify(d.features)}`;
+    if (!cache.has(key)) cache.set(key, run(op, s, d.features));
     const o = cache.get(key)!;
     if ("short" in o) return { pattern: patternName(d), state: "unknown", reasons: [], short: o.short };
     return judge(d, o.finding);
@@ -197,4 +223,4 @@ export function patternsOf(s: Series, defs: readonly PatternDef[] = PATTERNS): P
 }
 
 /** パターンが使う演算（依存の図に出す）。 */
-export const PATTERN_USES = [opName(seriesFeatures)];
+export const PATTERN_USES = [opName(seriesFeatures), opName(tempChange)];
