@@ -259,6 +259,15 @@ export function mayFetch(element: "temp" | "wind", year: number, approved: boole
   return year <= TUNING_LAST_YEAR[element] || approved;
 }
 
+/** 評価の期間の終わり（7章）。風は第1段（移設の前）だけ：移設の日 2023-03-02 と第2段（2023-03-03〜）は、別の承認まで使わない。 */
+export const EVAL_LAST = { temp: "2025-12-31", wind: "2023-03-01" } as const;
+
+/** その日のその要素の値を、使って（保存して）よいか。調整の期間はいつでも。評価の期間は承認の印があり、終わりより前のときだけ。 */
+export function mayUse(element: "temp" | "wind", date: string, approved: boolean): boolean {
+  if (Number(date.slice(0, 4)) <= TUNING_LAST_YEAR[element]) return true;
+  return approved && date <= EVAL_LAST[element];
+}
+
 // ---- 候補の選び方（6-1 の 5、v3 H4） ---------------------------------------------------------
 
 /** 単純さの順（小さいほど単純）：A・S-A・強まり ＜ D・S-D。B・S-B は比べるだけで採らない（選ぶ前に外す）。 */

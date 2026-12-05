@@ -1,7 +1,7 @@
 // wpe-29 Phase 3：研究の計算（research/wpe-phase3/lib.ts）の反証試験。外部レビュー（12/5）の T01〜T16。
 // 閾値は試験のための値で、採る値ではない。実データの前に、正常なデータでは見つからない誤りを落とす。
 import { describe, expect, it } from "vitest";
-import { buildBaseline, circDiff, dirOf, k1Block, k2Dim, mayFetch, median, numOf, pick, type Obs, obsOf, shiftType, surgeType, tempChange, tempType } from "../../research/wpe-phase3/lib";
+import { buildBaseline, circDiff, dirOf, k1Block, k2Dim, mayFetch, mayUse, median, numOf, pick, type Obs, obsOf, shiftType, surgeType, tempChange, tempType } from "../../research/wpe-phase3/lib";
 
 /** 1日ずつ、1〜24時の並び。`f(day, n)` で値を作る。 */
 function series(days: string[], f: (d: string, n: number) => Partial<Obs>): Obs[] {
@@ -175,5 +175,16 @@ describe("取ってよい期間（P3-12）", () => {
     expect(mayFetch("wind", 2020, false)).toBe(true);
     expect(mayFetch("wind", 2021, false)).toBe(false);
     expect(mayFetch("wind", 2021, true)).toBe(true);
+  });
+
+  it("T15b 承認のあとも、評価の期間の終わりより後は使わない：風は第1段の 2023-03-01 まで（移設の日 2023-03-02 と第2段は使わない）、気温は 2025-12-31 まで", () => {
+    expect(mayUse("wind", "2020-12-31", false)).toBe(true);
+    expect(mayUse("wind", "2021-01-01", false)).toBe(false);
+    expect(mayUse("wind", "2023-03-01", true)).toBe(true);
+    expect(mayUse("wind", "2023-03-02", true)).toBe(false);
+    expect(mayUse("wind", "2024-06-01", true)).toBe(false);
+    expect(mayUse("temp", "2023-01-01", false)).toBe(false);
+    expect(mayUse("temp", "2025-12-31", true)).toBe(true);
+    expect(mayUse("temp", "2026-01-01", true)).toBe(false);
   });
 });
