@@ -1,0 +1,37 @@
+name: research-wpe-phase3-character
+
+# wpe-33 工程D：気温の急な下がりの性質を、調整の期間（2016〜2022）だけで数える（research/wpe-phase3/character.ts）。
+# データは run 47414329082 の成果物（調整の期間）だけを使う。評価の期間のデータは取らない・読まない。
+# wpe-33-character ブランチへの push だけで動く。何も commit しない。調べ終わったら、このファイルを消す。出典：気象庁。
+on:
+  push:
+    branches: [wpe-33-character]
+    paths:
+      - research/wpe-phase3/**
+      - .github/workflows/research-wpe-phase3-character.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  character:
+    if: contains(github.event.head_commit.message, '[character]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: phase3-data-*
+          merge-multiple: true
+          path: research/wpe-phase3/data
+          run-id: 47414329082
+          github-token: ${{ github.token }}
+      - run: ls -la research/wpe-phase3/data
+      - run: npx --yes tsx@4.19.2 research/wpe-phase3/character.ts --data research/wpe-phase3/data

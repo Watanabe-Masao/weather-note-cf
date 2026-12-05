@@ -62,6 +62,7 @@ const daily = (d: string, k: string) => {
   return k === "sun" && v?.trim() === "--" ? 0 : numOf(v);
 };
 
+const PATTERN = "temp.fallSharp@2";
 const days: string[] = [];
 for (let d = "2016-01-01"; d <= "2022-12-31"; d = addDay(d, 1)) days.push(d);
 
@@ -91,7 +92,9 @@ for (const date of days) {
     return { t: iso(end), val: valOf({ temp: c.value, quality: { temp: c.quality }, raw: { temp: r }, provider: "JMA" } as never, "temp", "℃") };
   });
   const s = { var: "hour.temp", key: "temp", unit: "℃", grain: "1h" as const, where: "47893", origin: "obs" as const, frame: { from: iso(d0 - 2 * H), to: iso(d0 + 24 * H) }, points };
-  const r = patternsOfDay(s as never, date).find((x) => x.pattern.startsWith("temp.fallSharp@"))!;
+  // D-04：版を明示する（版 3 ができても、この記録は版 2 で数える）
+  const r = patternsOfDay(s as never, date).find((x) => x.pattern === PATTERN);
+  if (!r) throw new Error(`${PATTERN} が登録に無い（版が変わった？）`);
   const claim = r.features?.claim ?? {};
   const e = dayEdges(date, "47893");
   const rains = Array.from({ length: 24 }, (_, i) => valAt(d0 + (i + 1) * H, "rain"));
@@ -111,6 +114,10 @@ for (const date of days) {
 }
 const judged = out.filter((x) => x.state !== "unknown");
 const hit = judged.filter((x) => x.state === "match");
+// D-04：記録と同じ数で数えていることを確かめる（違えば止める）
+const EXPECT = { days: 2557, match: 203, unknown: 5 };
+if (out.length !== EXPECT.days || hit.length !== EXPECT.match || out.length - judged.length !== EXPECT.unknown)
+  throw new Error(`数が記録と違う：日 ${out.length}・成立 ${hit.length}・不明 ${out.length - judged.length}（${JSON.stringify(EXPECT)} のはず）`);
 const pct = (a: number, b: number) => (b ? `${((100 * a) / b).toFixed(1)}%` : "—");
 const L: string[] = [];
 const say = (s = "") => L.push(s);
@@ -212,37 +219,71 @@ const sumRain = (from: number, to: number) => {
   }
   return s;
 };
-const kind = (x: Day) => {
+// D-01：分類に使う要素をそろえる。7年（2016〜2022）は気温・降水・日照・気圧、5年（2016〜2020）は風速・風向も足す。
+const isNight = (x: Day, endH: number) => endH > x.sunsetH + 3 || endH <= x.sunriseH;
+const kindOf = (x: Day, withWind: boolean) => {
   const d0 = Date.parse(`${x.date}T00:00:00Z`);
   const endH = (x.end! - d0) / H;
   const rainNear = sumRain(x.start! - H, x.end! + H);
   if (rainNear != null && rainNear >= 0.5) return "雨を伴う（組の前後1時間に 0.5mm 以上）";
-  const windMax = Number(x.date.slice(0, 4)) <= 2020 ? numOf(dailyOf.get(x.date)?.windMax) : null;
-  const calm = x.sun != null && x.sun >= sunQ3.get(x.month)! && (x.rainDay ?? 1) === 0 && windMax != null && windMax < 5;
-  if (calm && Math.abs(endH - x.sunsetH) <= 3) return "晴れて穏やかな日の夕方（日の入り ±3時間）";
+  const windMax = withWind ? numOf(dailyOf.get(x.date)?.windMax) : null;
+  const sunny = x.sun != null && x.sun >= sunQ3.get(x.month)! && (x.rainDay ?? 1) === 0;
+  const calm = withWind ? sunny && windMax != null && windMax < 5 : sunny;
+  if (calm && Math.abs(endH - x.sunsetH) <= 3) return withWind ? "晴れて穏やかな日の夕方（日の入り ±3時間、風も弱い）" : "よく晴れて雨の無い日の夕方（日の入り ±3時間。風は見ない）";
   const p0 = valAt(x.start!, "pressure");
   const p1 = valAt(x.end!, "pressure");
-  const w0 = valAt(x.start!, "direction");
-  const w1 = valAt(x.end!, "direction");
-  const u0 = valAt(x.start!, "wind");
-  const u1 = valAt(x.end!, "wind");
   const dp = p0 != null && p1 != null ? p1 - p0 : null;
-  const dturn = w0 != null && w1 != null && (u0 ?? 0) >= 2 && (u1 ?? 0) >= 2 ? circDiff(w0, w1) : null;
-  if ((dp != null && dp >= 1) || (dturn != null && dturn >= 90)) return "気圧の上がり（1hPa 以上）か風向の変化（90° 以上）を伴う";
-  if (endH > x.sunsetH + 3 || endH <= x.sunriseH) return "夜（日の入り 3時間後〜日の出）";
+  let dturn: number | null = null;
+  if (withWind) {
+    const w0 = valAt(x.start!, "direction");
+    const w1 = valAt(x.end!, "direction");
+    const u0 = valAt(x.start!, "wind");
+    const u1 = valAt(x.end!, "wind");
+    dturn = w0 != null && w1 != null && (u0 ?? 0) >= 2 && (u1 ?? 0) >= 2 ? circDiff(w0, w1) : null;
+  }
+  if ((dp != null && dp >= 1) || (dturn != null && dturn >= 90)) return withWind ? "気圧の上がり（1hPa 以上）か風向の変化（90° 以上）を伴う" : "気圧の上がり（1hPa 以上）を伴う";
+  if (isNight(x, endH)) return "夜（日の入り 3時間後〜日の出）";
   if (endH >= x.sunriseH + 4 && endH <= x.sunsetH - 3) return "日中（日の出 4時間後〜日の入り 3時間前）";
   return "上のどれにも当たらない";
 };
+const kind = (x: Day) => kindOf(x, false);
+const table = (title: string, xs: Day[], withWind: boolean) => {
+  say();
+  say(title);
+  say();
+  const m = new Map<string, number>();
+  for (const x of xs.filter((x) => x.end)) m.set(kindOf(x, withWind), (m.get(kindOf(x, withWind)) ?? 0) + 1);
+  say("| 種類 | 成立日 | 割合 |");
+  say("|---|---|---|");
+  for (const [k, v] of [...m].sort((a, b) => b[1] - a[1])) say(`| ${k} | ${v} | ${pct(v, xs.length)} |`);
+};
 say();
 say("## 4. 成立日の種類分け（先に当たったものに入れる。原因の特定ではない）");
+table(`### 4-1. 7年（2016〜2022、成立 ${hit.length} 日）：気温・降水・日照・気圧で`, hit, false);
+const hit5 = hit.filter((x) => Number(x.date.slice(0, 4)) <= 2020);
+table(`### 4-2. 5年（2016〜2020、成立 ${hit5.length} 日）：風速・風向も足して`, hit5, true);
+
+// D-02：夜の3つの数を分ける
 say();
-const kinds = new Map<string, number>();
-for (const x of hit.filter((x) => x.end)) kinds.set(kind(x), (kinds.get(kind(x)) ?? 0) + 1);
-say("| 種類 | 成立日 | 割合 |");
+say("### 4-3. 夜（日の入り 3時間後〜日の出）の3つの数");
+say();
+const nightEnd = hit.filter((x) => x.end && isNight(x, (x.end - Date.parse(`${x.date}T00:00:00Z`)) / H)).length;
+const anyNight = hit.filter((x) => {
+  const d0 = Date.parse(`${x.date}T00:00:00Z`);
+  for (let k = 1; k <= 24; k++) {
+    const end = d0 + k * H;
+    const a = valAt(end - 2 * H, "temp");
+    const b = valAt(end, "temp");
+    if (a != null && b != null && round1(a - b) >= 3.5 && isNight(x, k)) return true;
+  }
+  return false;
+}).length;
+const nightKind = hit.filter((x) => x.end && kindOf(x, false) === "夜（日の入り 3時間後〜日の出）").length;
+say("| 数 | 成立日 | 割合 |");
 say("|---|---|---|");
-for (const [k, v] of [...kinds].sort((a, b) => b[1] - a[1])) say(`| ${k} | ${v} | ${pct(v, hit.length)} |`);
-say();
-say("- 風向・風速は 2016〜2020 だけ（2021〜2022 の成立日は、風の条件では分けられない）。");
+say(`| いちばん大きな下がりの組の終わりが夜 | ${nightEnd} | ${pct(nightEnd, hit.length)} |`);
+say(`| 条件を満たす組（2時間で 3.5℃ 以上）が夜に1つでもある | ${anyNight} | ${pct(anyNight, hit.length)} |`);
+say(`| 先に当たったものに入れる種類分け（4-1）で「夜」 | ${nightKind} | ${pct(nightKind, hit.length)} |`);
 
 // 4b. 時刻をそろえた比べ：成立日のいちばん大きな下がりの組と、同じ月・同じ終わりの時刻の「成り立たなかった日」の同じ時刻の組で、
 //     雨・気圧の上がり・風向の変化がどれくらい起きているか（夕方の気圧の日変化・海陸風の切り替わりなど、時刻だけで起きることを除く）。
@@ -296,13 +337,39 @@ const q = (v: number[], p: number) => {
 };
 say("| 何時間後 | 日数 | 下の四分位 | 中央値 | 上の四分位 | 1℃ 以上戻った割合 |");
 say("|---|---|---|---|---|---|");
+const noDays5 = judged.filter((x) => x.state === "no");
+const after = (date: string, end: number, k: number) => {
+  const a = valAt(end, "temp");
+  const b = valAt(end + k * H, "temp");
+  return a == null || b == null ? null : round1(b - a);
+};
 for (const k of [1, 2, 3]) {
   const v = hit.filter((x) => x.end).flatMap((x) => {
-    const a = valAt(x.end!, "temp");
-    const b = valAt(x.end! + k * H, "temp");
-    return a == null || b == null ? [] : [round1(b - a)];
+    const d = after(x.date, x.end!, k);
+    return d == null ? [] : [d];
   });
   say(`| ${k} | ${v.length} | ${q(v, 0.25)} | ${q(v, 0.5)} | ${q(v, 0.75)} | ${pct(v.filter((x) => x >= 1).length, v.length)} |`);
+}
+// D-03：同じ月・同じ時刻の、成り立たなかった日の同じ時刻からの変化（対照）
+say();
+say("対照：同じ月・同じ時刻の、成り立たなかった日（成立日 1 日につき、その月の成り立たなかった日すべての中央値をとり、それをまた中央値に）");
+say();
+say("| 何時間後 | 成立日 | 対照の中央値の中央値 | 対照で 1℃ 以上戻った割合（平均） |");
+say("|---|---|---|---|");
+for (const k of [1, 2, 3]) {
+  const meds: number[] = [];
+  const back: number[] = [];
+  for (const x of hit.filter((x) => x.end)) {
+    const off = x.end! - Date.parse(`${x.date}T00:00:00Z`);
+    const c = noDays5.filter((y) => y.month === x.month).flatMap((y) => {
+      const d = after(y.date, Date.parse(`${y.date}T00:00:00Z`) + off, k);
+      return d == null ? [] : [d];
+    });
+    if (!c.length) continue;
+    meds.push(q(c, 0.5));
+    back.push(c.filter((z) => z >= 1).length / c.length);
+  }
+  say(`| ${k} | ${meds.length} | ${q(meds, 0.5)} | ${pct(back.reduce((a, b) => a + b, 0), back.length)} |`);
 }
 
 // 6. 日較差・最低気温との違い：成立日のうち、日較差が上位 10% に入らない日・下がりのあとが日の最低気温にならない日
