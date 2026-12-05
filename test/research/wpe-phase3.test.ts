@@ -187,4 +187,15 @@ describe("取ってよい期間（P3-12）", () => {
     expect(mayUse("temp", "2025-12-31", true)).toBe(true);
     expect(mayUse("temp", "2026-01-01", true)).toBe(false);
   });
+
+  it("T15c 風の第2段（移設のあと）は、第2段の承認の印があるときだけ 2023-03-03〜2025-12-31。移設の日 2023-03-02 はどちらでも使わない", () => {
+    expect(mayUse("wind", "2023-03-03", true)).toBe(false);
+    expect(mayUse("wind", "2023-03-03", true, true)).toBe(true);
+    expect(mayUse("wind", "2025-12-31", true, true)).toBe(true);
+    expect(mayUse("wind", "2023-03-02", true, true)).toBe(false);
+    expect(mayUse("wind", "2026-01-01", true, true)).toBe(false);
+    expect(mayUse("wind", "2023-03-01", true, true)).toBe(true);
+    expect(mayUse("wind", "2024-01-01", false, true)).toBe(true); // 第2段の承認だけでも第2段は使える（第1段の評価の期間は使わない）
+    expect(mayUse("wind", "2022-01-01", false, true)).toBe(false);
+  });
 });
