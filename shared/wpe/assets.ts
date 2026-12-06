@@ -33,10 +33,11 @@ export type AssetKind = "op" | "pattern" | "recipe" | "reference";
 export interface AssetMeta {
   verification: Verification;
   /**
-   * 研究済み（validated）のとき、確かめた条件：地点（ブロック番号）と取得の仕様（vars.ts の SOURCES の id）。
+   * 研究済み（validated）のとき、確かめた条件：地点（ブロック番号）と取得の仕様（vars.ts の SOURCES の id）とその版。
+   * 取得の仕様の版が変われば、確かめた範囲の外になる（公開の入口が断る。中間審査 MI-13）。
    * 時間の意味・品質・時間の幅は、定義（演算の time・quality、パターンの features）が持つので、ここに二重に書かない。
    */
-  scope?: { where: readonly string[]; source: string };
+  scope?: { where: readonly string[]; source: string; spec: number };
   /**
    * 研究で選んだ閾値だけ（定義の features・条件の名前 → 値）。単位や集計の幅のような一般のパラメータは入れない（MD-10）。
    * 呼ぶときに、これと違う値に上書きした結果は、研究済みとして扱わない（PR 5 で入口が確かめる）。試験は、定義の値と同じかを見張る。
@@ -56,7 +57,7 @@ export interface AssetMeta {
 
 const PHASE3 = ["research/wpe-phase3/評価の結果.md", "research/wpe-phase3/固定するもの.md"] as const;
 const STAGE5 = ["research/wpe-stage5/評価の結果.md", "research/wpe-stage5/評価の決まり.md"] as const;
-const KOCHI_HOURLY = { where: ["47893"], source: "jma.hourly" } as const;
+const KOCHI_HOURLY = { where: ["47893"], source: "jma.hourly", spec: 1 } as const;
 const QUALITY = "品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる";
 const RAIN_LIMITS = "高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない";
 

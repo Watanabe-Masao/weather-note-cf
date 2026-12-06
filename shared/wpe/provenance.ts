@@ -54,16 +54,26 @@ export type Reproducibility =
 /** 入力の出どころ（呼ぶ側が言う）。 */
 export type InputOrigin =
   | { kind: "fixture"; ref: string }
-  | { kind: "saved-research"; ref: string; saved: boolean; why?: string }
+  /**
+   * 保存した研究のデータ（中間審査 MI-11：呼ぶ側の申告だけにしない）。保存を確かめた側が、保存した入力の指紋（入力の名前 → 全体の指紋）と
+   * コードの版（コミット）を根拠として渡す。今の入力の指紋と1つでも違えば、再現できるとは言わない。
+   */
+  | { kind: "saved-research"; ref: string; saved: boolean; commit?: string; digests?: Readonly<Record<string, string>>; why?: string }
   | { kind: "production" }
   | { kind: "lost"; why: string };
 
-export function reproducibilityOf(o: InputOrigin): Reproducibility {
+export function reproducibilityOf(o: InputOrigin, inputs?: readonly Pick<InputRef, "name" | "digest">[]): Reproducibility {
   switch (o.kind) {
     case "fixture":
       return { kind: "reproducible", basis: "fixture", ref: o.ref };
-    case "saved-research":
-      return o.saved ? { kind: "reproducible", basis: "saved-research", ref: o.ref } : { kind: "not-reproducible", why: o.why ?? `研究のデータの実体が保存されていない（${o.ref}）` };
+    case "saved-research": {
+      if (!o.saved) return { kind: "not-reproducible", why: o.why ?? `研究のデータの実体が保存されていない（${o.ref}）` };
+      if (!o.commit) return { kind: "not-reproducible", why: `コードの版（コミット）が分からない（${o.ref}）` };
+      if (!o.digests || !inputs?.length) return { kind: "not-reproducible", why: `保存した入力の指紋が無く、今の入力と同じか確かめられない（${o.ref}）` };
+      const differ = inputs.filter((i) => o.digests![i.name] !== i.digest.digest).map((i) => i.name);
+      if (differ.length) return { kind: "not-reproducible", why: `保存した入力と、今の入力の指紋が違う（${differ.join("・")}）` };
+      return { kind: "reproducible", basis: "saved-research", ref: `${o.ref}@${o.commit}` };
+    }
     case "production":
       return { kind: "traceable" };
     case "lost":
@@ -115,13 +125,14 @@ export function inputRef(name: string, s: Series, fetched?: FetchState[]): Input
 
 /** 由来を付ける（演算・パターン・組み合わせで共通）。 */
 export function provenanceOf(asset: string, params: Record<string, number>, inputs: Record<string, Series>, origin: InputOrigin, fetched: Record<string, FetchState[]> = {}, components?: ComponentRef[]): Provenance {
+  const refs = Object.entries(inputs).map(([name, s]) => inputRef(name, s, fetched[name]));
   return {
     contract: PROVENANCE_CONTRACT,
     asset,
     ...(components?.length ? { components: components.map((c) => ({ ...c, ...(c.params ? { params: { ...c.params } } : {}) })) } : {}),
     params: { ...params },
-    inputs: Object.entries(inputs).map(([name, s]) => inputRef(name, s, fetched[name])),
-    reproducibility: reproducibilityOf(origin),
+    inputs: refs,
+    reproducibility: reproducibilityOf(origin, refs),
   };
 }
 
