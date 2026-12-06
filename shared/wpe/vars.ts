@@ -55,6 +55,13 @@ export interface SourceItem {
   field: string;
   /** 打ち切り：提供元がこの数で止める（視程計の 20km：それより遠くも 20）。 */
   censored?: { bound: Bound; at: number };
+  /**
+   * 換算（docs/engineering-principles.md「解析の取得の決まり」）：提供元の値が、変数と同じ量を別の単位・時間の意味で持つとき。
+   * 行は提供元の値のまま `row` の欄に持ち（数の正本 N2：丸めずに保持）、系列に入れるときに1回だけ `factor` を掛けて変数の単位にする
+   * （shared/wpe/series.ts の valOfItem だけが行う）。厳密に同じ量になる換算だけを書く（瞬間値と平均のように意味が違えば別の変数）。
+   * `ref` は単位と時間の意味の根拠（提供元の文書）。
+   */
+  convert?: { row: string; unit: string; time: TimeMeaning; factor: number; ref: string };
 }
 
 /** 取得のコードの役割（R2 第2回 5章①：正本の選び方・欠測の補い方の変更も、下流への影響として出す）。 */
@@ -187,11 +194,19 @@ export const SOURCES: readonly SourceContract[] = [
       "hour.sun": "sunshine_duration",
       "hour.pressure": "pressure_msl",
       "hour.direction": "wind_direction_10m",
-    }, [{ var: "hour.visibility", field: "visibility", censored: { bound: "atLeast", at: 20 } }]), // 観測にそろえて 20 で止める（open-meteo.ts）
-    // 日射（W/m²）は行の solar に入り、時別の hour.radiation（MJ/㎡、気象台の表だけ）にはならない（体感の推定が借りる）。
-    others: ["shortwave_radiation", "wind_gusts_10m", "cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high"],
+    }, [
+      { var: "hour.visibility", field: "visibility", censored: { bound: "atLeast", at: 20 } }, // 観測にそろえて 20 で止める（open-meteo.ts）
+      // 日射（12/6 渡辺さん「変数は1つ・換算を契約に」）：前1時間の平均 W/m² × 3600 s ÷ 10⁶ ＝ 前1時間の積算 MJ/㎡（気象庁の時別と同じ量・同じ区間）。
+      // 行は W/m² のまま solar に入る（体感の推定・日の合計の予報の道が読む）。系列にするときだけ換算する。
+      {
+        var: "hour.radiation",
+        field: "shortwave_radiation",
+        convert: { row: "solar", unit: "W/㎡", time: "mean", factor: 3600 / 1e6, ref: "Open-Meteo Forecast API の文書：shortwave_radiation は「Preceding hour mean」、W/m²（2026-12-06 確認）" },
+      },
+    ]),
+    others: ["wind_gusts_10m", "cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high"],
     quality: ["normal"],
-    spec: 1,
+    spec: 2, // 2：日射を hour.radiation として契約に入れた（換算つき、12/6）
     // 風速は m/s で受け取る（既定は km/h）。値の範囲では km/h の取り違えを見逃すので、URL の指定で確かめる。
     request: ["wind_speed_unit=ms", "timezone=Asia%2FTokyo"],
     code: { entry: ["worker/src/open-meteo.ts"], normalize: ["worker/src/open-meteo.ts", "src/dayDetail.ts"], select: SELECT },

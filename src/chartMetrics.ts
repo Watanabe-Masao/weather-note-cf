@@ -7,7 +7,7 @@ import { daytimeFeel, type FeelSettings, MJ_PER_HOUR_TO_W, radiationOf } from ".
 import type { WeatherRow } from "../shared/types";
 import { run } from "../shared/wpe/op";
 import { radiationMidday } from "../shared/wpe/ops/radiation";
-import { valOf } from "../shared/wpe/series";
+import { valOfItem } from "../shared/wpe/series";
 import type { Series } from "../shared/wpe/types";
 import { censorOf } from "../shared/wpe/vars";
 import { DEFAULT_LAT_LON, radiationNightHour, stationLatLon } from "../shared/sunTimes";
@@ -212,13 +212,21 @@ export function dailyRadiation(row: WeatherRow | null | undefined, hours: Weathe
 }
 
 /**
- * 平均日射（10〜14時、W/㎡）：WPE の演算 radiation.midday@1（shared/wpe/ops/radiation.ts、12/6 外部審査）。実績の日と、今日の観測の分（予報はまだ）。
- * 1時間ごとの行を、気象庁の時別の全天日射量の系列にして渡す。気象庁の観測でない値（予報から借りた・予報の時間・速報）は「値なし」にするので、
- * 窓の4時間に1つでもあれば足りず「—」。品質・疑問値・資料不足の扱いは演算が決める。
+ * 平均日射（10〜14時、W/㎡）：WPE の演算 radiation.midday@1（shared/wpe/ops/radiation.ts、12/6 外部審査）。
+ * 1時間ごとの行から、1つの出どころだけの系列を作って渡す（観測と予報を混ぜない、審査 ⑤⑥）：
+ *   - 観測：気象庁の時別の全天日射量（MJ/㎡）。日の行が予報でも（今日）、窓の4時間が観測なら出る。
+ *     気象庁の観測でない時間（予報から借りた・予報の時間・速報）は「値なし」。
+ *   - 予報：観測の系列で出せず、窓の4時間がすべて Open-Meteo の予報の行なら、その日射（W/m²、前1時間の平均）を、取得の契約の換算で
+ *     MJ/㎡ にした系列（12/6 渡辺さん「変数は1つ・換算を契約に」。換算は shared/wpe/series.ts の valOfItem だけ）。
+ *     今日の朝のように窓の一部がもう観測なら、予報の系列も観測の系列も4つそろわないので出さない。
+ * 品質・疑問値・資料不足の扱いは演算が決める。
  */
 export function middayRadiation(row: WeatherRow | null | undefined, hours: WeatherRow[] | null): number | null {
-  // 日の行が予報（今日は府県天気予報の行）でも、10〜14時の4時間が気象庁の観測でそろえば出す（12/6 渡辺さん：今日の分が出ていなかった）。
-  // 予報の日の時間は予報の行なので「値なし」になり、出ない（予報の値はまだ）。
+  return middayRadiationOf(row, hours)?.mean ?? null;
+}
+
+/** 平均日射（10〜14時）と、その出どころ（obs：気象庁の観測、fc：Open-Meteo の予報）。出せなければ null。 */
+export function middayRadiationOf(row: WeatherRow | null | undefined, hours: WeatherRow[] | null): { mean: number; origin: "obs" | "fc" } | null {
   if (!row || !hours?.length) return null;
   const date = row.date ?? hours[0]?.date;
   if (!date) return null;
@@ -227,19 +235,35 @@ export function middayRadiation(row: WeatherRow | null | undefined, hours: Weath
   const own = hours.filter((h) => h.date === date && Number.isInteger(h.n) && h.n >= 1 && h.n <= 24).sort((a, b) => a.n - b.n);
   // 同じ時刻の行が2つあれば、どちらが正しいか分からないので出さない
   if (new Set(own.map((h) => h.n)).size !== own.length) return null;
+  const frame = { from: `${date}T00:00`, to: `${next}T00:00` };
+  const meanOf = (s: Series) => {
+    const r = run(radiationMidday, s);
+    return "finding" in r && typeof r.finding.claim.mean === "number" ? r.finding.claim.mean : null;
+  };
   const observed = (h: WeatherRow) => h.type !== "forecast" && h.provider === "JMA" && (h.origin as Record<string, string> | undefined)?.radiation !== "forecast";
-  const s: Series = {
+  const obs = meanOf({
     var: "hour.radiation",
     key: "radiation",
     unit: "MJ/㎡",
     grain: "1h",
     source: "jma.hourly",
     origin: "obs",
-    frame: { from: `${date}T00:00`, to: `${next}T00:00` },
-    points: own.map((h) => ({ t: stamp(h.n), val: observed(h) ? valOf(h, "radiation", "MJ/㎡") : { none: "absent" } })),
-  };
-  const r = run(radiationMidday, s);
-  return "finding" in r && typeof r.finding.claim.mean === "number" ? r.finding.claim.mean : null;
+    frame,
+    points: own.map((h) => ({ t: stamp(h.n), val: observed(h) ? valOfItem(h, "jma.hourly", "hour.radiation") : { none: "absent" } })),
+  });
+  if (obs != null) return { mean: obs, origin: "obs" };
+  const forecast = (h: WeatherRow) => h.type === "forecast" && h.provider === "Open-Meteo";
+  const fc = meanOf({
+    var: "hour.radiation",
+    key: "radiation",
+    unit: "MJ/㎡",
+    grain: "1h",
+    source: "open-meteo",
+    origin: "fc",
+    frame,
+    points: own.map((h) => ({ t: stamp(h.n), val: forecast(h) ? valOfItem(h, "open-meteo", "hour.radiation") : { none: "absent" } })),
+  });
+  return fc != null ? { mean: fc, origin: "fc" } : null;
 }
 
 /**
@@ -333,7 +357,7 @@ export const CHART_METRICS: ChartMetric[] = [
     series: [
       { key: "radiation", label: "日射量", tone: "radiation", value: dailyRadiation },
       // 平均日射（10〜14時、12/6 渡辺さん・外部審査）：正午に近い4時間の平均の強さ。表の行だけ（グラフは日射量の棒）。
-      { key: "radiationMidday", label: "平均日射（10〜14時）", tableLabel: "10〜14", tone: "radiation", value: (r, h) => middayRadiation(r, h), observedValue: (r, h) => middayRadiation(r, h) != null, tableOnly: true, minor: true, unit: "W/㎡" },
+      { key: "radiationMidday", label: "平均日射（10〜14時）", tableLabel: "10〜14", tone: "radiation", value: (r, h) => middayRadiation(r, h), observedValue: (r, h) => middayRadiationOf(r, h)?.origin === "obs", tableOnly: true, minor: true, unit: "W/㎡" },
     ],
   },
   {

@@ -90,9 +90,12 @@ export function valueViolations(rows: readonly WeatherRow[], c: SourceContract):
       bad.push(`${c.id}：登録に無い変数 ${item.var}`);
       continue;
     }
-    const key = item.var.slice(item.var.indexOf(".") + 1);
+    // 換算のある項目は、提供元の欄（convert.row）の値に換算を掛けて、変数の許容範囲と比べる（取り違えた単位を止める）。
+    const key = item.convert?.row ?? item.var.slice(item.var.indexOf(".") + 1);
+    const factor = item.convert?.factor ?? 1;
     for (const r of rows) {
-      const x = r[key];
+      const x0 = r[key];
+      const x = typeof x0 === "number" ? x0 * factor : x0;
       if (typeof x !== "number") continue;
       if (!Number.isFinite(x) || x < v.plausible.min || x > v.plausible.max) bad.push(`${c.id} ${item.var}＝${x}（許容 ${v.plausible.min}〜${v.plausible.max}、${r.date} ${r.n}）`);
       const cut = item.censored;
