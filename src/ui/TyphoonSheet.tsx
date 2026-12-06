@@ -11,6 +11,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import stations from "../../shared/stations.json";
+import { formatNumber } from "../../shared/numbers";
 import { stationLatLon } from "../../shared/sunTimes";
 import { type Storm } from "../../shared/typhoon";
 import type { TyphoonNow } from "../../shared/typhoonForecast";
@@ -171,7 +172,7 @@ export function TyphoonSheet({
     ? record === "loading"
       ? "進路を読み込み中…"
       : "この台風の進路はまだ記録に入っていません。"
-    : `${name}は${maxLevel === 2 ? "暴風域" : maxLevel === 1 ? "強風域" : "域の外"}${nearest ? `（いちばん近く ${nearest.km.toFixed(0)}km${nearest.pressure ? `・${nearest.pressure.toFixed(0)}hPa` : ""}）` : ""}`;
+    : `${name}は${maxLevel === 2 ? "暴風域" : maxLevel === 1 ? "強風域" : "域の外"}${nearest ? `（いちばん近く ${nearest.km.toFixed(0)}km${nearest.pressure ? `・${formatNumber(nearest.pressure, 0)}hPa` : ""}）` : ""}`;
 
   return (
     <ModalSheet
@@ -300,7 +301,7 @@ export function TyphoonSheet({
           (hour ? (
             <>
               <b>{mdh(hour.t)}</b>：中心は{name}から約{hour.km.toFixed(0)}km
-              {hour.pressure ? `、${hour.pressure.toFixed(0)}hPa` : ""}。{name}
+              {hour.pressure ? `、${formatNumber(hour.pressure, 0)}hPa` : ""}。{name}
               は
               <strong className={hour.level ? "in" : undefined}>
                 {hour.level === 2

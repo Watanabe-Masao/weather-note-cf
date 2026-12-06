@@ -1030,8 +1030,9 @@
   "n": 2
  },
  "src/ui/AirBreakdownSheet.tsx#pick:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "押した位置から時（0〜23）を選ぶ"
  },
  "src/ui/AirCompare.tsx#nice:Math.ceil": {
   "kind": "unclassified",
@@ -1050,28 +1051,19 @@
   "n": 2
  },
  "src/ui/AirQualityCard.tsx#nice:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/AirQualityCard.tsx#r0:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/AirQualityCard.tsx#r1:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの縦軸の上端をきりのよい数に"
  },
  "src/ui/AirQualityCard.tsx#path:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の線の座標"
  },
  "src/ui/AirQualityCard.tsx#pick:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/AirQualityCard.tsx#guide:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "押した位置から時（0〜23）を選ぶ"
  },
  "src/ui/BandMap.tsx#signed:Math.round": {
   "kind": "unclassified",
@@ -1182,28 +1174,19 @@
   "n": 1
  },
  "src/ui/CompassTrim.tsx#CompassTrim:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/ConditionSheet.tsx#t1:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "方位の目盛り（5°ごと）の始まり"
  },
  "src/ui/ConditionSheet.tsx#hm:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分を「時:分」に"
  },
  "src/ui/ConditionSheet.tsx#hm:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/ConditionSheet.tsx#Face:toFixed": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/ConditionSheet.tsx#rainCell:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 2,
+  "why": "分を「時:分」に"
  },
  "src/ui/DayDetail.tsx#DayDetail:toFixed": {
   "kind": "unclassified",
@@ -1314,20 +1297,19 @@
   "n": 3
  },
  "src/ui/FailureSheet.tsx#ago:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "何秒前か"
  },
  "src/ui/FailureSheet.tsx#ago:Math.floor": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "何分前・何時間前か"
  },
  "src/ui/FeelBar.tsx#pct:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/FeelBar.tsx#FeelBar:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "帯のグラデーションの位置（%）"
  },
  "src/ui/GraphSheet.tsx#sheetHeights:Math.round": {
   "kind": "unclassified",
@@ -1598,12 +1580,14 @@
   "n": 2
  },
  "src/ui/MoonSheet.tsx#MoonTrend:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの縦軸の下端"
  },
  "src/ui/MoonSheet.tsx#MoonTrend:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの縦軸の上端"
  },
  "src/ui/MoonSheet.tsx#MoonTrend:toFixed": {
   "kind": "unclassified",
@@ -1626,12 +1610,14 @@
   "n": 1
  },
  "src/ui/MoonSheet.tsx#seg:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の線の座標"
  },
  "src/ui/MoonSheet.tsx#MoonDay:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の位置（transform）"
  },
  "src/ui/MoonStory.tsx#tateNum:Math.floor": {
   "kind": "unclassified",
@@ -1654,8 +1640,9 @@
   "n": 1
  },
  "src/ui/MoonStory.tsx#daysTo:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "次の物語までの日数"
  },
  "src/ui/MoonStory.tsx#entry:Math.round": {
   "kind": "unclassified",
@@ -1726,8 +1713,9 @@
   "n": 4
  },
  "src/ui/SkyCanvas.tsx#SkyCanvas:Math.ceil": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "描画の格子の数"
  },
  "src/ui/SummaryCompare.tsx#SummaryCompare:toFixed": {
   "kind": "unclassified",
@@ -1738,16 +1726,17 @@
   "n": 2
  },
  "src/ui/SunSheet.tsx#SunSheet:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの縦軸の上端（10°ごと）"
  },
  "src/ui/SunSheet.tsx#SunSheet:toFixed": {
   "kind": "unclassified",
-  "n": 6
+  "n": 5
  },
  "src/ui/SunSheet.tsx#SunSheet:Math.round": {
   "kind": "unclassified",
-  "n": 15
+  "n": 14
  },
  "src/ui/SunSheet.tsx#onTap:Math.round": {
   "kind": "unclassified",
@@ -1762,8 +1751,9 @@
   "n": 3
  },
  "src/ui/SunSheet.tsx#pathOf:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の線の座標"
  },
  "src/ui/SunSheet.tsx#pick:Math.round": {
   "kind": "unclassified",
@@ -1786,40 +1776,37 @@
   "n": 9
  },
  "src/ui/SunSheet.tsx#line:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の線の座標"
  },
  "src/ui/SunSheet.tsx#SkyWindow:Math.floor": {
   "kind": "unclassified",
   "n": 1
  },
  "src/ui/SunSheet.tsx#edge:toFixed": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "geom",
+  "n": 3,
+  "why": "SVG の矢印の位置と向き"
  },
  "src/ui/SunSheet.tsx#SkyWindow:Math.round": {
   "kind": "unclassified",
   "n": 5
  },
- "src/ui/SunTestBoard.tsx#f1:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/ui/SunTestBoard.tsx#SunTestBoard:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの縦軸の下端（5ごと）"
  },
  "src/ui/SunTestBoard.tsx#SunTestBoard:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの縦軸の上端（5ごと）"
  },
  "src/ui/SunTestBoard.tsx#path:toFixed": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/SunTestBoard.tsx#SunTestBoard:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の線の座標"
  },
  "src/ui/TempStanding.tsx#sg:toFixed": {
   "kind": "unclassified",
@@ -1854,12 +1841,13 @@
   "n": 1
  },
  "src/ui/TyphoonSheet.tsx#dayStart:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "日本時間の日の始まり"
  },
  "src/ui/TyphoonSheet.tsx#TyphoonSheet:toFixed": {
   "kind": "unclassified",
-  "n": 4
+  "n": 2
  },
  "src/ui/VisibilityBars.tsx#km:toFixed": {
   "kind": "unclassified",
