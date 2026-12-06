@@ -59,6 +59,7 @@ import { useSummaryLines } from "./useSummaryLines";
 import { DayGlance } from "./DayGlance";
 import { dateLabel } from "../design/format";
 import { ModalSheet } from "./ModalSheet";
+import { formatNumber } from "../../shared/numbers";
 
 interface Props {
   store: WeatherStore | null;
@@ -561,7 +562,7 @@ function Parts({ store, station, date, show }: { store: WeatherStore | null; sta
             <button key={p.id} className={open === i ? "dd-part on" : "dd-part"} aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
               <small>{p.label.replace("（", "\u200b（")}</small>
               <span className={wx.estimated ? "weather-estimated" : undefined}>{wx.text ? <WeatherIcon text={wx.text} size={20} night={mid < e.rise || mid > e.set} /> : "—"}</span>
-              {show === "temp" ? <b className="tone-temp">{t == null ? "—" : `${Math.round(t)}°`}</b> : <b className="tone-rain">{pr == null ? "—" : `${Math.round(pr)}%`}</b>}
+              {show === "temp" ? <b className="tone-temp">{t == null ? "—" : `${formatNumber(t, 0)}°`}</b> : <b className="tone-rain">{pr == null ? "—" : `${Math.round(pr)}%`}</b>}
             </button>
           );
         })}

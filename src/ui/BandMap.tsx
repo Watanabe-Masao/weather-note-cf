@@ -4,6 +4,7 @@
 
 import { type CSSProperties, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
+import { formatNumber, roundJma } from "../../shared/numbers";
 import { clockOf, dayParts } from "../../shared/dayParts";
 import { hoursOf } from "../../shared/timeBands";
 import { sunshineRadiation } from "../../shared/mrt";
@@ -43,14 +44,14 @@ const BUFFER = 4;
 const DRUM = Array.from({ length: 7 + 2 * BUFFER }, (_, i) => i - 3 - BUFFER);
 /** Whole degrees with a sign, rounded first so a small difference reads "±0", never "−0". */
 const signed = (v: number) => {
-  const r = Math.round(v);
+  const r = roundJma(v, 0);
   return r === 0 ? "±0" : `${r > 0 ? "+" : "−"}${Math.abs(r)}`;
 };
 
 /** Per-band difference a − b in 肌感（日なた/日かげ）, null where either side is missing. */
 function bandDiffs(a: Band[] | null, b: Band[] | null): (number | null)[] {
   // The difference of the values as shown (whole numbers), so 17 and 21 read −4, never −5.
-  return BANDS.map((_, i) => (a?.[i]?.feel != null && b?.[i]?.feel != null ? Math.round(a[i].feel!) - Math.round(b[i].feel!) : null));
+  return BANDS.map((_, i) => (a?.[i]?.feel != null && b?.[i]?.feel != null ? roundJma(a[i].feel!, 0) - roundJma(b[i].feel!, 0) : null));
 }
 
 function useExactBands(store: WeatherStore | null, station: string, date: string | null): Band[] | null {
@@ -104,8 +105,8 @@ function Summary({ store, station, target, partner }: Props) {
       </p>
       {feelSpread != null && (
         <p className="band-spread">
-          寒暖差（{name}） <b>{feelSpread.toFixed(0)}</b>
-          {tempSpread != null && <small>　寒暖差（気温） {tempSpread.toFixed(1)}℃</small>}
+          寒暖差（{name}） <b>{formatNumber(feelSpread, 0)}</b>
+          {tempSpread != null && <small>　寒暖差（気温） {formatNumber(tempSpread, 1)}℃</small>}
         </p>
       )}
       {most >= 0 && vs[most] !== 0 && !same && (
@@ -192,7 +193,7 @@ function MapGrid({
     if (c.state === "error" || !cell || cell.feel == null) return <span className={cls + " none"}>—</span>;
     return (
       <span className={cls} style={cellLook(levelColor(cell.level!, settings.scale))}>
-        {side === "a" ? <b>{cell.feel.toFixed(0)}</b> : <small>{cell.feel.toFixed(0)}</small>}
+        {side === "a" ? <b>{formatNumber(cell.feel, 0)}</b> : <small>{formatNumber(cell.feel, 0)}</small>}
       </span>
     );
   };
@@ -238,7 +239,7 @@ function MapGrid({
           const cb = b.bands?.[bi];
           const isSelected = selected?.date === a.date && selected.band === bi;
           const pickable = !!a.date && a.state !== "error" && (!a.estimate || !b.estimate);
-          const diff = ca?.feel != null && cb?.feel != null ? Math.round(ca.feel) - Math.round(cb.feel) : null;
+          const diff = ca?.feel != null && cb?.feel != null ? roundJma(ca.feel, 0) - roundJma(cb.feel, 0) : null;
           if (a.state === "error")
             return (
               <button key={bi + "-" + i} className="band-cell bm-day error" onClick={() => a.date && store?.retryDay(station, a.date)}>
@@ -251,8 +252,8 @@ function MapGrid({
               className={["band-cell bm-day", i === mid ? "center" : "", isSelected ? "selected" : ""].join(" ")}
               disabled={!pickable}
               onClick={() => a.date && onSelect({ date: a.date, partner: b.date, band: bi })}
-              aria-label={`${a.date} ${band.label} 対象 ${ca?.feel != null ? `${levelName(ca.level!, settings.scale)} ${ca.feel.toFixed(0)}` : "なし"}、比較 ${
-                cb?.feel != null ? `${levelName(cb.level!, settings.scale)} ${cb.feel.toFixed(0)}` : "なし"
+              aria-label={`${a.date} ${band.label} 対象 ${ca?.feel != null ? `${levelName(ca.level!, settings.scale)} ${formatNumber(ca.feel, 0)}` : "なし"}、比較 ${
+                cb?.feel != null ? `${levelName(cb.level!, settings.scale)} ${formatNumber(cb.feel, 0)}` : "なし"
               }${diff != null ? `、差 ${signed(diff)}` : ""}`}
             >
               {half(a, bi, "a")}
@@ -283,7 +284,7 @@ function DetailTable({
   const settings = useContext(FeelContext);
   const hours = hoursOf(dayParts(date, station)[band]);
   const rows = (store?.getHours(station, date).rows ?? []).filter((r) => hours.includes(r.n));
-  const fmt = (v: unknown, d = 1) => (typeof v === "number" ? v.toFixed(d) : "—");
+  const fmt = (v: unknown, d = 1) => (typeof v === "number" && Number.isFinite(v) ? formatNumber(v, d) : "—");
   return (
     <>
       <p className="band-detail-day">
@@ -313,7 +314,7 @@ function DetailTable({
                   <td>{fmt(r.temp)}</td>
                   <td>{fmt(r.humidity, 0)}</td>
                   <td>{fmt(r.wind)}</td>
-                  <td>{solar == null ? "—" : Math.round(solar)}</td>
+                  <td>{solar == null ? "—" : formatNumber(solar, 0)}</td>
                   <td className="muted">{r.type === "forecast" ? "予報" : (r.origin as Record<string, string> | undefined)?.solar === "forecast" || r.solarSource === "forecast" ? "実績＊" : "実績"}</td>
                 </tr>
               );

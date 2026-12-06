@@ -7,6 +7,7 @@ import type { WeatherRow } from "../../shared/types";
 import { WeatherIcon } from "./WeatherIcon";
 
 import { fig, restWord, splitToday, t1, withDay, type Shown, type SplitGroup } from "../todaySplit";
+import { formatNumber } from "../../shared/numbers";
 
 
 export function TodaySplit({
@@ -71,7 +72,7 @@ export function TodaySplit({
             <>
           <dt>降水</dt>
           <dd>
-            <b className="tone-rain">{p.rain == null ? "—" : p.rain.toFixed(1)}</b>
+            <b className="tone-rain">{p.rain == null ? "—" : formatNumber(p.rain, 1)}</b>
             <small>mm</small>
           </dd>
           <dt>風</dt>

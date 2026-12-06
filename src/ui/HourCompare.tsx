@@ -58,6 +58,7 @@ import { hourOf, md, type Slot, type TempPoint } from "../../shared/forecastHist
 import { jmaNearText, useJmaTemps } from "./jmaTemps";
 import { personalThresholds, useDayComfortState } from "../beta/useDayComfort";
 import { feelOn } from "../feelSeason";
+import { formatNumber } from "../../shared/numbers";
 
 /** The colour of an hourly item: the same for both days (they differ by solid / dashed). */
 export const HOUR_TONE: Record<DetailMetricId, DataColor> = {
@@ -210,7 +211,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
       const winds = rows.filter((r) => around(h).includes(r.n) && typeof r.wind === "number").map((r) => r.wind as number);
       const top = winds.length ? Math.max(...winds) : null;
       const w = hoursWeather(rows, around(h), station, 1);
-      return { ...w, storm: stormLevel(top, null), why: top != null ? `風速 ${top.toFixed(1)} m/s` : undefined, ...(w.text ? {} : missingWx(rows, around(h))) };
+      return { ...w, storm: stormLevel(top, null), why: top != null ? `風速 ${formatNumber(top, 1)} m/s` : undefined, ...(w.text ? {} : missingWx(rows, around(h))) };
     };
     return {
       main: WX_TICKS.map((h) => tick(hours?.rows ?? [], h)),
@@ -452,7 +453,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
               />
               {bands === "you" && personal && (
                 <p className="basis-note">
-                  色はあなたの記録から学んだ段（ちょうどよい＝涼しい〜暖かい {personal[1].toFixed(1)}〜{personal[4].toFixed(1)}）。点線は従来版の境目（同じく {dayFeel.thresholds[1]}〜{dayFeel.thresholds[4]}、季節で動く）。β は検証中の計算です。
+                  色はあなたの記録から学んだ段（ちょうどよい＝涼しい〜暖かい {formatNumber(personal[1], 1)}〜{formatNumber(personal[4], 1)}）。点線は従来版の境目（同じく {dayFeel.thresholds[1]}〜{dayFeel.thresholds[4]}、季節で動く）。β は検証中の計算です。
                 </p>
               )}
             </>

@@ -6,6 +6,7 @@
 
 import { useContext, useEffect, useMemo, useState } from "react";
 import { addDays } from "../../shared/dates";
+import { formatNumber } from "../../shared/numbers";
 import { type ComparedDay, compareLongHistory, dayOf, type Estimate, hourOf, LEVEL_NAMES, level7Settings, windPersonSettings } from "../core";
 import { Priority } from "../data/plan";
 import type { WeatherStore } from "../data/store";
@@ -27,8 +28,8 @@ const MONTH_GAP = 26;
 const MONTH_END = 16;
 
 const valueOf = (e: Estimate) => ("value" in e ? e.value : null);
-const f1 = (v: number | null) => (v == null ? "—" : v.toFixed(1));
-const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(1)}`);
+const f1 = (v: number | null) => (v == null ? "—" : formatNumber(v, 1));
+const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${formatNumber(Math.abs(v), 1)}`);
 const REASON: Record<string, string> = { tooShort: "前の日が足りない", missingInput: "材料がない", outOfDomain: "範囲の外", noRow: "行がない" };
 const reasonText = (k: string) => k.replace(/\b(tooShort|missingInput|outOfDomain|noRow)\b/g, (m) => REASON[m] ?? m);
 

@@ -10,6 +10,7 @@ import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
 import { NORMAL_SPREAD } from "../../shared/normalSpread";
 import { addDays } from "../../shared/dates";
 import { weekdayOf } from "../../shared/holidays";
+import { formatNumber } from "../../shared/numbers";
 import type { WeatherRow } from "../../shared/types";
 import { Priority } from "../data/plan";
 import type { Normals } from "../data/normals";
@@ -29,7 +30,7 @@ type Span = (typeof SPANS)[number];
 const SPAN_NAME: Record<Span, string> = { 7: "1週間", 30: "1か月", 90: "3か月" };
 
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
-const sg = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`;
+const sg = (v: number) => `${v >= 0 ? "+" : "−"}${formatNumber(Math.abs(v), 1)}`;
 
 export function TempStanding({
   store,
@@ -149,7 +150,7 @@ export function TempStanding({
       const same = ranksOf(values, self.v).same - 1;
       return (
         <>
-          {selfName}の{NAME[tk]} <b>{self.v.toFixed(1)}℃</b>{isToday ? "（ここまで）" : ""} は、この{SPAN_NAME[span]}で <b>{placeWord(values, self.v)}</b>
+          {selfName}の{NAME[tk]} <b>{formatNumber(self.v, 1)}℃</b>{isToday ? "（ここまで）" : ""} は、この{SPAN_NAME[span]}で <b>{placeWord(values, self.v)}</b>
           {same > 0 && <small>（同じ値が{same}日）</small>}
         </>
       );
@@ -157,13 +158,13 @@ export function TempStanding({
     if (selfIns)
       return (
         <>
-          {selfName}の{NAME[tk]} <b>{selfIns.v.toFixed(1)}℃</b> は<b>{INSUFFICIENT.label}</b>のため、順位・統計値に入れていません
+          {selfName}の{NAME[tk]} <b>{formatNumber(selfIns.v, 1)}℃</b> は<b>{INSUFFICIENT.label}</b>のため、順位・統計値に入れていません
         </>
       );
     if (date > today && aheadV != null)
       return (
         <>
-          {md(date)}の{NAME[tk]}（予報）<b>{aheadV.toFixed(1)}℃</b> は、今日までの{SPAN_NAME[span]}の値に入れると <b>{placeWord(values, aheadV)}</b>
+          {md(date)}の{NAME[tk]}（予報）<b>{formatNumber(aheadV, 1)}℃</b> は、今日までの{SPAN_NAME[span]}の値に入れると <b>{placeWord(values, aheadV)}</b>
         </>
       );
     return <>{selfName}の{NAME[tk]}は、まだありません</>;
@@ -173,7 +174,7 @@ export function TempStanding({
   const n1 = normalOf(end);
   const flow =
     span > 7 && n0 != null && n1 != null
-      ? `${SPAN_NAME[span]}は季節の流れを含みます（${n1 === n0 ? `この間、平年の${NAME[tk]}は ${n1.toFixed(1)}℃ で動かない` : `この間に平年の${NAME[tk]}は ${n0.toFixed(1)}℃ → ${n1.toFixed(1)}℃ と ${Math.abs(r1(n1 - n0)).toFixed(1)}℃ ${n1 > n0 ? "上がる" : "下がる"}`}）`
+      ? `${SPAN_NAME[span]}は季節の流れを含みます（${n1 === n0 ? `この間、平年の${NAME[tk]}は ${formatNumber(n1, 1)}℃ で動かない` : `この間に平年の${NAME[tk]}は ${formatNumber(n0, 1)}℃ → ${formatNumber(n1, 1)}℃ と ${formatNumber(Math.abs(r1(n1 - n0)), 1)}℃ ${n1 > n0 ? "上がる" : "下がる"}`}）`
       : null;
   // 段の物差し（平年の版・散らばりを数えた期間）は境目と一緒に受け取る（ER-13）。
   const spreadPeriod = spreadRefAt(NORMAL_SPREAD, station, tk, end)?.period;
@@ -181,17 +182,17 @@ export function TempStanding({
     date === today && tk === "temp"
       ? "明日の平均は予報が無いため出しません"
       : date === today && aheadV != null
-        ? `明日（予報）${aheadV.toFixed(1)}℃ は、予報の値なら${placeWord(values, aheadV)}`
+        ? `明日（予報）${formatNumber(aheadV, 1)}℃ は、予報の値なら${placeWord(values, aheadV)}`
         : null,
     flow,
     insDays.length > 0 ? `${stats.n}日で比べています（${insDays.length}日は${INSUFFICIENT.label}）` : null,
   ].filter((x): x is string => !!x);
 
   const one = (d: string) => {
-    if (d === ahead) return aheadV != null ? `${aheadName}（予報）${aheadV.toFixed(1)}℃ 予報の値なら${placeWord(values, aheadV)}` : null;
+    if (d === ahead) return aheadV != null ? `${aheadName}（予報）${formatNumber(aheadV, 1)}℃ 予報の値なら${placeWord(values, aheadV)}` : null;
     const x = placed.find((y) => y.date === d);
-    if (x?.ins) return `${md(d)} ${x.v.toFixed(1)}℃ ${INSUFFICIENT.label}`;
-    return x ? `${md(d)} ${x.v.toFixed(1)}℃ ${placeWord(values, x.v)}` : dates.includes(d) ? `${md(d)} 値なし` : `${md(d)} 範囲の外`;
+    if (x?.ins) return `${md(d)} ${formatNumber(x.v, 1)}℃ ${INSUFFICIENT.label}`;
+    return x ? `${md(d)} ${formatNumber(x.v, 1)}℃ ${placeWord(values, x.v)}` : dates.includes(d) ? `${md(d)} 値なし` : `${md(d)} 範囲の外`;
   };
   const pv = picked === ahead ? aheadV : placed.find((x) => x.date === picked)?.v ?? null;
   const pIns = picked !== ahead && insDays.some((x) => x.date === picked);
@@ -315,7 +316,7 @@ export function TempStanding({
       <div className="dg-stand-pick" aria-live="polite">
         <span>
           <b>
-            {picked === ahead ? `${aheadName}（予報）` : `${md(picked)}（${weekdayOf(picked)}）${picked === date ? `・${selfName}` : ""}`} {pv != null ? `${pv.toFixed(1)}℃` : "値なし"}
+            {picked === ahead ? `${aheadName}（予報）` : `${md(picked)}（${weekdayOf(picked)}）${picked === date ? `・${selfName}` : ""}`} {pv != null ? `${formatNumber(pv, 1)}℃` : "値なし"}
           </b>
           {pv != null && (
             <>
@@ -327,7 +328,7 @@ export function TempStanding({
         </span>
         {pGap && (
           <span>
-            平年 {pGap.n.toFixed(1)}℃ より {sg(pGap.gap)}℃{pGap.p ? ` →「${normalWord(pGap.gap, pGap.p)}」` : ""}
+            平年 {formatNumber(pGap.n, 1)}℃ より {sg(pGap.gap)}℃{pGap.p ? ` →「${normalWord(pGap.gap, pGap.p)}」` : ""}
           </span>
         )}
         <span className="dg-stand-nb">
@@ -340,32 +341,32 @@ export function TempStanding({
       <dl className="dg-stand-stats">
         <div>
           <dt>平均</dt>
-          <dd>{stats.mean.toFixed(1)}<small>℃</small></dd>
+          <dd>{formatNumber(stats.mean, 1)}<small>℃</small></dd>
         </div>
         <div>
           <dt>中央値</dt>
-          <dd>{stats.median.toFixed(1)}<small>℃</small></dd>
+          <dd>{formatNumber(stats.median, 1)}<small>℃</small></dd>
         </div>
         <div>
           <dt>ふつうの幅（中央の半分）</dt>
-          <dd>{stats.q1.toFixed(1)}〜{stats.q3.toFixed(1)}<small>℃</small></dd>
+          <dd>{formatNumber(stats.q1, 1)}〜{formatNumber(stats.q3, 1)}<small>℃</small></dd>
         </div>
         <div>
           <dt>いちばん高い・低い</dt>
-          <dd>{stats.hi.toFixed(1)}・{stats.lo.toFixed(1)}<small>℃</small></dd>
+          <dd>{formatNumber(stats.hi, 1)}・{formatNumber(stats.lo, 1)}<small>℃</small></dd>
         </div>
         {self && selfGap && (
           <div className="wide dg-stand-normal-row">
             <dt>{selfName}は平年より</dt>
             <dd>
-              {sg(selfGap.gap)}℃{selfGap.p ? <> →「{normalWord(selfGap.gap, selfGap.p)}」</> : null} <small>（平年 {selfGap.n.toFixed(1)}℃）</small>
+              {sg(selfGap.gap)}℃{selfGap.p ? <> →「{normalWord(selfGap.gap, selfGap.p)}」</> : null} <small>（平年 {formatNumber(selfGap.n, 1)}℃）</small>
             </dd>
             {selfGap.p && (
               <>
                 <span className="dg-stand-steps" aria-hidden="true">
                   {NORMAL_STEPS.map((w) => (
                     <span key={w} className={w === normalWord(selfGap.gap, selfGap.p!) ? "on" : ""}>
-                      {w === "ふつう" ? `ふつう ±${selfGap.p![0].toFixed(1)}` : w}
+                      {w === "ふつう" ? `ふつう ±${formatNumber(selfGap.p![0], 1)}` : w}
                     </span>
                   ))}
                 </span>
@@ -373,7 +374,7 @@ export function TempStanding({
                   className="dg-stand-normal-note"
                   more={
                     <>
-                      <span>平年は気象庁の平年値（1991〜2020年）。境目は、この時季（{md(self.date)} の前後15日）に平年との差がどれだけ出るかから決めています：半分の日は {selfGap.p[0].toFixed(1)}℃ 以内（ふつう）、8割は {selfGap.p[1].toFixed(1)}℃ 以内（やや）、95% は {selfGap.p[2].toFixed(1)}℃ 以内（高め・低め）、その先が「かなり」。</span>
+                      <span>平年は気象庁の平年値（1991〜2020年）。境目は、この時季（{md(self.date)} の前後15日）に平年との差がどれだけ出るかから決めています：半分の日は {formatNumber(selfGap.p[0], 1)}℃ 以内（ふつう）、8割は {formatNumber(selfGap.p[1], 1)}℃ 以内（やや）、95% は {formatNumber(selfGap.p[2], 1)}℃ 以内（高め・低め）、その先が「かなり」。</span>
                       <span>数えたのは {spreadPeriod ?? "—"} の気象庁の値です。順位（何番目）は気温そのもので、平年とは関係なく並べています。</span>
                       <span className="dg-stand-ins-h">「高め」の側に出やすいわけ</span>
                       <span>平年は 1991〜2020年の30年の気温で、その真ん中（2005年ごろ）の姿です。日本の気温は 100年あたり約 1.4℃ のペースで上がっていて、2023〜2025年は観測史上もっとも暑い3年でした（日本の平均で平年より +1.2〜+1.5℃、気象庁）。高知の最高気温も、2022〜2026年は平年より年平均で +0.5〜+1.3℃ 高めでした。そのため今の気温を平年と比べると、「高め」と出る日が多くなります。</span>
@@ -381,7 +382,7 @@ export function TempStanding({
                     </>
                   }
                 >
-                  この時季は、平年との差が {selfGap.p[0].toFixed(1)}℃ 以内の日が半分、{selfGap.p[1].toFixed(1)}℃ 以内が8割
+                  この時季は、平年との差が {formatNumber(selfGap.p[0], 1)}℃ 以内の日が半分、{formatNumber(selfGap.p[1], 1)}℃ 以内が8割
                 </InfoNote>
               </>
             )}
@@ -399,7 +400,7 @@ export function TempStanding({
               <span className="dg-stand-ins-h">足りない資料</span>
               {insDays.map((x) => (
                 <span key={x.date}>
-                  ・{md(x.date)}（{weekdayOf(x.date)}） 日{NAME[tk]}気温 {x.v.toFixed(1)}℃：{INSUFFICIENT.label}
+                  ・{md(x.date)}（{weekdayOf(x.date)}） 日{NAME[tk]}気温 {formatNumber(x.v, 1)}℃：{INSUFFICIENT.label}
                 </span>
               ))}
               <span>{INSUFFICIENT.note}</span>

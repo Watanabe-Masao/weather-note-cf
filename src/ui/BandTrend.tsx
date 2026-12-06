@@ -16,6 +16,7 @@ import { niceTicks, signedDiff, tickLabel, monthDay, dateLabel } from "../design
 import { Chip, ForecastHatch, GraphReadout, GuideLines, Mark, MarkIcon, LineSample, LevelScale } from "./kit";
 import { FeelContext, levelRanges } from "./FeelBar";
 import { DRUM_BUFFER, drumOffsets, useDayDrum } from "./useDayDrum";
+import { formatNumber } from "../../shared/numbers";
 
 export const BAND_COLORS = BAND_LINES;
 export const MAX_COMPARED_BANDS = 3;
@@ -94,7 +95,7 @@ export function BandTrend({ store, station, target, partner, onStep }: Props) {
 
   const centre = DRUM_BUFFER + 3;
   const shownDay = touch ?? centre;
-  const fmt = (v: number | null) => (v == null ? "—" : v.toFixed(0));
+  const fmt = (v: number | null) => (v == null ? "—" : formatNumber(v, 0));
   const forecastDay = (k: number) => mine[k]?.some((b) => b && b.source !== "actual") ?? false;
   const otherDate = partner(dates[shownDay]);
 
@@ -184,7 +185,7 @@ export function BandTrend({ store, station, target, partner, onStep }: Props) {
             top={PAD.top}
             bottom={H - PAD.bottom}
             left={PAD.left}
-            points={chosen.flatMap((i) => (mine[touch]?.[i]?.feel != null ? [{ y: y(mine[touch]![i].feel!), color: BAND_COLORS[i], label: mine[touch]![i].feel!.toFixed(0) }] : []))}
+            points={chosen.flatMap((i) => (mine[touch]?.[i]?.feel != null ? [{ y: y(mine[touch]![i].feel!), color: BAND_COLORS[i], label: formatNumber(mine[touch]![i].feel!, 0) }] : []))}
           />
         )}
         {lines.map(({ band, compare, points }) =>

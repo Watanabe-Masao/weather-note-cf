@@ -19,6 +19,7 @@ import { InsufficientNote, recentDays, RecentNote, recentScope, RecentScopeNote,
 import { isInsufficient } from "../../shared/availability";
 import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
+import { formatNumber } from "../../shared/numbers";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
 const daysOfYear = (year: string, until: string) => {
@@ -60,7 +61,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     const ds = days.filter((d) => d.slice(5, 7) === m);
     return { m, a: statsOf(store, station, ds), b: statsOf(store, station, yearBackDays(ds)), n: ds.length };
   }).filter((x) => x.n > 0);
-  const f1 = (v: number | null) => (v == null ? "—" : v.toFixed(1));
+  const f1 = (v: number | null) => (v == null ? "—" : formatNumber(v, 1));
   const cnt = (n: number) => `${n}日`;
   const dn = (x: number, y: number) => `${x - y >= 0 ? "+" : "−"}${Math.abs(x - y)}`;
   // 資料不足の値は数えず、目立った日にも選ばない（DS-10、ui-9）。
@@ -92,10 +93,10 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     return at < 0 ? null : { date: days[at], v: v! };
   };
   const standouts = [
-    { label: "いちばん暑い日", p: best((r) => nv(r, "max"), true), fmt: (v: number) => `最高 ${v.toFixed(1)}℃`, color: DATA.hot },
-    { label: "いちばん寒い日", p: best((r) => nv(r, "min"), false), fmt: (v: number) => `最低 ${v.toFixed(1)}℃`, color: DATA.cold },
-    { label: "雨がいちばん多い日", p: best((r) => nv(r, "rain"), true), fmt: (v: number) => `${v.toFixed(1)}mm`, color: DATA.rain },
-    { label: "寒暖差がいちばん大きい日", p: best((r) => (nv(r, "max") != null && nv(r, "min") != null ? nv(r, "max")! - nv(r, "min")! : null), true), fmt: (v: number) => `${v.toFixed(1)}℃`, color: DATA.mean },
+    { label: "いちばん暑い日", p: best((r) => nv(r, "max"), true), fmt: (v: number) => `最高 ${formatNumber(v, 1)}℃`, color: DATA.hot },
+    { label: "いちばん寒い日", p: best((r) => nv(r, "min"), false), fmt: (v: number) => `最低 ${formatNumber(v, 1)}℃`, color: DATA.cold },
+    { label: "雨がいちばん多い日", p: best((r) => nv(r, "rain"), true), fmt: (v: number) => `${formatNumber(v, 1)}mm`, color: DATA.rain },
+    { label: "寒暖差がいちばん大きい日", p: best((r) => (nv(r, "max") != null && nv(r, "min") != null ? nv(r, "max")! - nv(r, "min")! : null), true), fmt: (v: number) => `${formatNumber(v, 1)}℃`, color: DATA.mean },
   ];
   const [tab, setTab] = useState<"sum" | "months" | "feel">("sum");
   const loaded = a.rows.filter(Boolean).length;
