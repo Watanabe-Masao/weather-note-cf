@@ -32,6 +32,19 @@ const RESEARCHED: Record<string, AssetMeta["verification"]> = {
   "recipe.wetCool@4": "provisional",
 };
 
+/**
+ * 研究で確かめた範囲と、研究で選んだ閾値の名前（研究の文書から。中間審査 MI-13）。登録の scope がこれより広い・閾値の名前が欠けると落ちる。
+ * 研究で範囲を広げたら、研究の文書・ここ・登録を同じ PR で直す。
+ */
+const RESEARCH_SCOPE: Record<string, { where: string[]; source: string; spec: number; params: string[] }> = {
+  "temp.fallSharp@2": { where: ["47893"], source: "jma.hourly", spec: 1, params: ["win", "maxFall"] },
+  "temp.riseUnusual@2": { where: ["47893"], source: "jma.hourly", spec: 1, params: ["win", "x", "riseDev"] },
+  "rain.burst@3": { where: ["47893"], source: "jma.hourly", spec: 1, params: ["hitH", "concentration"] },
+  "rain.steady@2": { where: ["47893"], source: "jma.hourly", spec: 1, params: ["longest"] },
+  "rain.intermittent@3": { where: ["47893"], source: "jma.hourly", spec: 1, params: ["gap", "events"] },
+  "rain.intensifying@4": { where: ["47893"], source: "jma.hourly", spec: 1, params: ["lateShare"] },
+};
+
 /** 登録の値（パターンの features と条件の値）。研究で選んだ閾値は、ここと同じでなければならない。 */
 const definitionValues = (name: string): Record<string, number> => {
   const d = PATTERNS.find((p) => patternName(p) === name);
@@ -56,6 +69,15 @@ function metaProblems(list: readonly Asset[], researched = RESEARCHED): string[]
       else {
         for (const w of m.scope.where) if (!stationIds.has(w)) out.push(`${a.name}：地点 ${w} が地点の一覧に無い`);
         if (!sourceIds.has(m.scope.source)) out.push(`${a.name}：取得の仕様 ${m.scope.source} が登録に無い`);
+        const rs = RESEARCH_SCOPE[a.name];
+        if (!rs) out.push(`${a.name}：研究で確かめた範囲（RESEARCH_SCOPE）が無い`);
+        else {
+          for (const w of m.scope.where) if (!rs.where.includes(w)) out.push(`${a.name}：地点 ${w} は研究で確かめた範囲の外（無断の拡大）`);
+          if (m.scope.source !== rs.source || m.scope.spec !== rs.spec) out.push(`${a.name}：取得の仕様 ${m.scope.source}@${m.scope.spec} は研究で確かめたもの（${rs.source}@${rs.spec}）と違う`);
+          const sp = SOURCES.find((x) => x.id === rs.source)?.spec;
+          if (sp !== rs.spec) out.push(`${a.name}：取得の仕様 ${rs.source} の版が変わった（研究は ${rs.spec}、今 ${sp}）。確かめ直すまで研究済みとして公開しない`);
+          for (const k of rs.params) if (m.researchParams?.[k] === undefined) out.push(`${a.name}：研究で選んだ閾値 ${k} が登録に無い（省略）`);
+        }
       }
       if (!m.evidence?.length) out.push(`${a.name}：研究済みなのに、根拠の文書が無い`);
       if (!m.researchParams || !Object.keys(m.researchParams).length) out.push(`${a.name}：研究済みなのに、研究で選んだ閾値が無い`);
@@ -94,7 +116,11 @@ describe("解析資産の登録（M1a PR 1）", () => {
     expect(broken({ evidence: [] }).join()).toContain("根拠の文書が無い");
     expect(broken({ evidence: ["research/無い.md"] }).join()).toContain("research/無い.md が無い");
     expect(broken({ researchParams: { win: 2, maxFall: 4 } }).join()).toContain("maxFall=4 が定義の値（3.5）と違う");
-    expect(broken({ scope: { where: ["99999"], source: "jma.hourly" } }).join()).toContain("地点 99999");
+    expect(broken({ scope: { where: ["99999"], source: "jma.hourly", spec: 1 } }).join()).toContain("地点 99999");
+    // MI-13：実在する地点でも、研究で確かめていない地点を足す（無断の拡大）・閾値を省く・取得の仕様の版を変える
+    expect(broken({ scope: { where: ["47893", "47898"], source: "jma.hourly", spec: 1 } }).join()).toContain("47898 は研究で確かめた範囲の外");
+    expect(broken({ researchParams: { maxFall: 3.5 } }).join()).toContain("閾値 win が登録に無い");
+    expect(broken({ scope: { where: ["47893"], source: "jma.hourly", spec: 2 } }).join()).toContain("研究で確かめたもの");
     expect(broken({ scope: undefined }).join()).toContain("scope");
     expect(metaProblems([{ ...fall, meta: undefined }])).toEqual(["temp.fallSharp@2：資産の情報が無い"]);
   });

@@ -133,8 +133,19 @@ describe("再現の区分：指紋があっても、実体が無ければ再現�
     expect(reproducibilityOf({ kind: "fixture", ref: "test/wpe/fixtures.ts" })).toEqual({ kind: "reproducible", basis: "fixture", ref: "test/wpe/fixtures.ts" });
     expect(reproducibilityOf({ kind: "production" })).toEqual({ kind: "traceable" });
     expect(reproducibilityOf({ kind: "saved-research", ref: "research/x", saved: false }).kind).toBe("not-reproducible");
-    expect(reproducibilityOf({ kind: "saved-research", ref: "research/x", saved: true }).kind).toBe("reproducible");
+    // MI-11：保存したと申告するだけでは再現できるとしない（コミットと、保存した入力の指紋が今の入力と同じこと）
+    expect(reproducibilityOf({ kind: "saved-research", ref: "research/x", saved: true }).kind).toBe("not-reproducible");
     expect(reproducibilityOf({ kind: "lost", why: "元のデータが無い" })).toEqual({ kind: "not-reproducible", why: "元のデータが無い" });
+  });
+
+  it("MI-11：保存した研究のデータは、コミットと保存した指紋が今の入力と一致したときだけ再現できる", () => {
+    const d = inputDigest(s).digest;
+    const ok = provenanceOf("temp.change@2", {}, { series: s }, { kind: "saved-research", ref: "research/x", saved: true, commit: "abc123", digests: { series: d } });
+    expect(ok.reproducibility).toEqual({ kind: "reproducible", basis: "saved-research", ref: "research/x@abc123" });
+    const other = provenanceOf("temp.change@2", {}, { series: s }, { kind: "saved-research", ref: "research/x", saved: true, commit: "abc123", digests: { series: "0".repeat(64) } });
+    expect(other.reproducibility).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("指紋が違う") });
+    const noCommit = provenanceOf("temp.change@2", {}, { series: s }, { kind: "saved-research", ref: "research/x", saved: true, digests: { series: d } });
+    expect(noCommit.reproducibility).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("コミット") });
   });
 
   it("本番のデータの由来は、指紋を持っていても traceable のまま", () => {
