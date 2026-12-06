@@ -1,9 +1,11 @@
 // 画面（ブラウザ）・Node・Worker で、演算が同じ答えを出すかの材料（外部レビュー 12/1 ER-15・段階4、2026-12-02）。
 // 同じ関数 parityCases() を Node の試験と Worker（workerd、test/wpe/parity-worker.ts）の両方で走らせ、出た JSON の文字が同じかを比べる（parity.test.ts）。
-// 中身：登録した演算すべての、決まった fixture での結果（golden と同じ）・JSON を通して名前で走らせた結果・パターン・組み合わせ。
+// 中身：登録した演算すべての、決まった fixture での結果（golden と同じ）・JSON を通して名前で走らせた結果・パターン・組み合わせ・入力の指紋（M1a PR 2）。
+import { inputDigest, sha256 } from "../../shared/wpe/digest";
 import { opName, run } from "../../shared/wpe/op";
 import { patternsOf } from "../../shared/wpe/patterns";
 import { runWetCool } from "../../shared/wpe/recipes";
+import { runTraced } from "../../shared/wpe/provenance";
 import { OPS, runNamed } from "../../shared/wpe/registry";
 import type { Series, Val } from "../../shared/wpe/types";
 import { FIXTURES, overFor, seriesFor, varsFor } from "./fixtures";
@@ -52,5 +54,9 @@ export function parityCases(): Record<string, string> {
   const hv = [...Array<number>(10).fill(62), 70, 84, 90, ...Array<number>(11).fill(91)];
   out["recipe wetCool"] = JSON.stringify(runWetCool(hourly("hour.rain", "rain", "mm", RAIN.burst), hourly("hour.temp", "temp", "℃", tv), hourly("hour.humidity", "humidity", "%", hv)));
   out["recipe wetCool gaps"] = JSON.stringify(runWetCool(hourly("hour.rain", "rain", "mm", RAIN.gaps), hourly("hour.temp", "temp", "℃", tv), hourly("hour.humidity", "humidity", "%", hv)));
+  // 入力の指紋（M1a PR 2）：SHA-256 と正規化が、Node・Worker・ブラウザで同じ
+  out["digest sha256"] = JSON.stringify(["", "abc", "気温 18.4℃ 🌧", "\u001f\n", "a".repeat(1000)].map(sha256));
+  out["digest rain"] = JSON.stringify(Object.entries(RAIN).map(([k, vals]) => [k, inputDigest(hourly("hour.rain", "rain", "mm", vals))]));
+  out["digest traced"] = JSON.stringify(runTraced(OPS[OPS.length - 1], hourly("hour.temp", "temp", "℃", tv), { kind: "production" }).provenance);
   return out;
 }
