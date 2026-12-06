@@ -91,3 +91,48 @@ export function opUsers(root = "src"): Record<string, string[]> {
   for (const k of Object.keys(users)) users[k] = [...new Set(users[k])].sort();
   return users;
 }
+
+// ── 間接の使用（WPE M1a PR 1、設計審査 M1A-13・MD-16）────────────────────────────
+// 画面（src）から import をたどって届く shared のファイル。型だけの import（import type）は数えない（実行で使わない）。
+// 直接の import だけを見る opUsers と違い、共通のファイル（shared/xxx.ts → shared/wpe/…）を経由しても見つける。
+
+/** ファイルから、相対の値の import・re-export をたどって届くファイル（.ts・.tsx）。 */
+export function reachOf(path: string, seen = new Set<string>()): string[] {
+  const p = resolve(path);
+  if (seen.has(p)) return [];
+  seen.add(p);
+  const out = [p];
+  const ast = parseAst(readFileSync(p, "utf8"), { lang: p.endsWith(".tsx") ? "tsx" : "ts" }, p) as unknown as { body: Node[] };
+  for (const n of ast.body) {
+    if (n.type !== "ImportDeclaration" && n.type !== "ExportNamedDeclaration" && n.type !== "ExportAllDeclaration") continue;
+    const source = n.source as Node | null | undefined;
+    if (!source || n.importKind === "type" || n.exportKind === "type") continue;
+    const from = source.value as string;
+    if (!from.startsWith(".")) continue;
+    const base = resolve(dirname(p), from);
+    const hit = [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, base].find((x) => existsSync(x) && /\.tsx?$/.test(x));
+    if (hit) out.push(...reachOf(hit, seen));
+  }
+  return out;
+}
+
+/** 入口のファイルの並びから届く、shared/wpe のファイル（リポジトリの相対パス）→ そこへ届く入口のファイル。 */
+export function wpeReach(entries: readonly string[]): Record<string, string[]> {
+  const hits: Record<string, Set<string>> = {};
+  for (const f of entries) for (const d of reachOf(f)) {
+    const r = relative(".", d);
+    if (r.startsWith("shared/wpe/")) (hits[r] ??= new Set()).add(relative(".", f));
+  }
+  return Object.fromEntries(Object.entries(hits).map(([k, v]) => [k, [...v].sort()]));
+}
+
+/** ファイルの文字から、shared/wpe/ops/* から値として import している演算の export の名前（"tempChange" など）。 */
+export function importedOpExports(src: string, path = "x.ts"): string[] {
+  const out: string[] = [];
+  walk(parseAst(src, { lang: "ts" }, path), (n) => {
+    if (n.type !== "ImportDeclaration" || n.importKind === "type") return;
+    if (!/(^|\/)ops\/\w+$/.test((n.source as Node).value as string)) return;
+    for (const s of n.specifiers as Node[]) if (s.importKind !== "type") out.push(((s.imported as Node | undefined)?.name ?? "") as string);
+  });
+  return out;
+}
