@@ -101,10 +101,10 @@ flowchart LR
 |---|---|---|---|---|---|---|---|---|---|---|
 | `standing.stats@2` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
 | `standing.rank@2` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。画面（src/ui/tempStanding.ts）は、この演算の計算（ranksOf）を直に使っている（12/6 完了審査の補修 1 で、名前ごとの見張りが見つけた。今の画面の利用を止めないため公開のまま：MD-11） | — |
-| `hour.mean@4` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
-| `hour.median@4` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
+| `hour.mean@4` | 演算 | 研究は要らない | — | — | past-observed | fact | する | `ref.sameHourBefore@1` | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
+| `hour.median@4` | 演算 | 研究は要らない | — | — | past-observed | fact | する | `ref.sameHourBefore@1` | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
 | `series.features@4` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。段 2（予定の型） | — |
-| `temp.change@2` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。段 2（予定の型） | — |
+| `temp.change@2` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | `ref.tempRiseNormal@2` | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。段 2（予定の型） | — |
 | `rain.burst@3` | パターン | 研究・検証済み | 47893・`jma.hourly` | hitH 4・concentration 0.7 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
 | `rain.steady@2` | パターン | 研究・検証済み | 47893・`jma.hourly` | longest 6 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
 | `rain.intermittent@3` | パターン | 研究・検証済み | 47893・`jma.hourly` | gap 3・events 2 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない。天気概況の「時々雨」との対応は不合格（C3：55 事例中 13、23.6%）。3時間以上やんで降り直したことは言えるが、「時々」とは言えない。言わない：時々雨（天気概況の「時々」と同じものとは言えない） | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
@@ -118,6 +118,7 @@ flowchart LR
 | `ref.recent5@2` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | Weather Note の計算（加重平均）。重みは ER-14 の毎年の確かめで見る | — |
 | `ref.normals@1` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | 気象庁の平年値（1991〜2020） | — |
 | `ref.sameHourBefore@1` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | その日の前の 7・14・30 日の同じ時刻 | — |
+| `ref.tempRiseNormal@2` | 基準 | 研究は要らない | — | — | past-observed | fact | しない | — | Phase 3 の研究で作った表（高知 47893 の 2016〜2022）。temp.change@2 の riseDev の材料だけ。ほかの地点には当てない（表が無い地点は判定できない） | `research/wpe-phase3/評価の結果.md`・`research/wpe-phase3/固定するもの.md` |
 
 ## API の道と定時処理の段（Phase 2・V15-2-01）
 

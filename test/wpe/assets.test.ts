@@ -11,7 +11,10 @@ import { type Asset, type AssetMeta, ASSET_META, assetDepProblems, assetsOf, dep
 import { opName } from "../../shared/wpe/op";
 import { PATTERNS, PATTERN_USES, patternName } from "../../shared/wpe/patterns";
 import { RECIPES } from "../../shared/wpe/recipes";
+import { OP_REFS } from "../../shared/wpe/opRefs";
+import { REFERENCES } from "../../shared/wpe/reference";
 import { OPS } from "../../shared/wpe/registry";
+import { REF_TEMP_RISE_NORMAL, TEMP_RISE_NORMAL_META } from "../../shared/wpe/tempNormals";
 import { SOURCES } from "../../shared/wpe/vars";
 import { sourceFiles } from "./calcSites";
 import { importedOpModules, opPrints, opsReached, opUsers, wpeReach } from "./opSources";
@@ -100,9 +103,9 @@ describe("解析資産の登録（M1a PR 1）", () => {
     expect(new Set(list.map((a) => a.name)).size).toBe(list.length);
   });
 
-  it("今の数：演算 6・パターン 8・組み合わせ 2・基準 3（数を固定するのではなく、登録の漏れを見つけるため。足したら直す）", () => {
+  it("今の数：演算 6・パターン 8・組み合わせ 2・基準 4（数を固定するのではなく、登録の漏れを見つけるため。足したら直す）", () => {
     const count = (k: Asset["kind"]) => list.filter((a) => a.kind === k).length;
-    expect([count("op"), count("pattern"), count("recipe"), count("reference")]).toEqual([6, 8, 2, 3]);
+    expect([count("op"), count("pattern"), count("recipe"), count("reference")]).toEqual([6, 8, 2, 4]);
   });
 
   it("研究記録どおりの検証状態・確かめた条件・研究で選んだ閾値・根拠の文書（MD-07〜10）", () => {
@@ -128,7 +131,7 @@ describe("解析資産の登録（M1a PR 1）", () => {
 
   it("依存は登録にあり、輪が無い（演算・パターン・組み合わせ・基準をまとめて）", () => {
     expect(assetDepProblems(list)).toEqual([]);
-    expect(depsClosure(list, "temp.fallSharp@2")).toEqual(["temp.change@2"]);
+    expect(depsClosure(list, "temp.fallSharp@2")).toEqual(["temp.change@2", "ref.tempRiseNormal@2"]);
   });
 
   it("わざと壊す（MD-T02）：登録に無い依存・輪・自分自身を見つける", () => {
@@ -142,7 +145,8 @@ describe("解析資産の登録（M1a PR 1）", () => {
     const users = opUsers();
     for (const name of Object.keys(users)) expect(ASSET_META[name]?.published, `${name} は画面（${users[name].join("・")}）で使っている`).toBe(true);
     const reach = wpeReach(sourceFiles("src"));
-    if (reach["shared/wpe/reference.ts"]) for (const a of list.filter((x) => x.kind === "reference")) expect(a.meta?.published, a.name).toBe(true);
+    const inRefFile = new Set(REFERENCES.map((r) => `${r.id}@${r.version}`));
+    if (reach["shared/wpe/reference.ts"]) for (const a of list.filter((x) => x.kind === "reference" && inRefFile.has(x.name))) expect(a.meta?.published, a.name).toBe(true);
   }, 120_000);
 });
 
@@ -182,7 +186,7 @@ function guardedFiles(list: readonly Asset[]): Record<string, string[]> {
     if (a.meta?.published) continue;
     if (a.kind === "pattern") add("shared/wpe/patterns.ts", a.name);
     if (a.kind === "recipe") add(RECIPES.find((r) => `${r.id}@${r.version}` === a.name)?.file ?? "shared/wpe/recipes.ts", a.name);
-    if (a.kind === "reference") add("shared/wpe/reference.ts", a.name);
+    if (a.kind === "reference") add(a.name.startsWith("ref.tempRiseNormal@") ? "shared/wpe/tempNormals.ts" : "shared/wpe/reference.ts", a.name);
   }
   // 台帳そのもの（assets.ts）は、すべての登録を import する。画面からは読まない（公開の入口は PR 5 で決める）。
   add("shared/wpe/assets.ts", "（資産の台帳）");
@@ -212,9 +216,9 @@ describe("段 2・3 の演算と公開していない資産を、画面から（
     writeFileSync(join(tmp, "shared/onlyType.ts"), `import type { PatternDef } from "${toRepo("shared/wpe/patterns.ts")}";\nexport type T = PatternDef;\n`);
     writeFileSync(join(tmp, "src/screen.tsx"), `import { w } from "../shared/wrap";\nexport const S = () => <div>{String(w)}</div>;\n`);
     writeFileSync(join(tmp, "src/typed.ts"), `import type { T } from "../shared/onlyType";\nimport { x } from "../shared/onlyType";\nexport const y: T | null = x ?? null;\n`);
-    // パターンのファイルと、その先の段 2 の演算（series.features・temp.change）の3つに届く
+    // パターンのファイルと、その先の段 2 の演算（series.features・temp.change）と、未公開の基準の表（tempNormals）に届く
     const hit = forbiddenReach([join(tmp, "src/screen.tsx")], list).map((x) => x.split(" → ")[1].split("（")[0]).sort();
-    expect(hit).toEqual(["shared/wpe/ops/features.ts", "shared/wpe/ops/tempChange.ts", "shared/wpe/patterns.ts"]);
+    expect(hit).toEqual(["shared/wpe/ops/features.ts", "shared/wpe/ops/tempChange.ts", "shared/wpe/patterns.ts", "shared/wpe/tempNormals.ts"]);
     // 値の import はあっても、patterns.ts へは型だけでつながる → 届かない
     expect(forbiddenReach([join(tmp, "src/typed.ts")], list)).toEqual([]);
   });
@@ -275,5 +279,44 @@ describe("宣言した依存（uses・patterns）と、実際に import して�
     expect(undeclared(rc, ["series.features@4"])).toEqual(["temp.change@2"]);
     // 型だけの import は依存に数えない
     expect(opsImportedBy(`import type { tempChange } from "./ops/tempChange";\n`)).toEqual([]);
+  });
+});
+
+// ── 演算が使う基準（完了審査 MC-05、補修 2）──────────────────────────────────────────
+/** 演算のファイルが値として import している基準の名前（reference.ts の REF_* と、tempNormals.ts の表）。 */
+const refsImportedBy = (src: string): string[] => {
+  const out = new Set<string>();
+  const byExport = new Map<string, string>([
+    ...REFERENCES.map((r): [string, string] => [Object.entries(REF_EXPORTS).find(([, v]) => v === r)?.[0] ?? "", `${r.id}@${r.version}`]),
+    ["TEMP_RISE_NORMAL_W1", `${REF_TEMP_RISE_NORMAL.id}@${REF_TEMP_RISE_NORMAL.version}`],
+    ["TEMP_RISE_NORMAL_STATION", `${REF_TEMP_RISE_NORMAL.id}@${REF_TEMP_RISE_NORMAL.version}`],
+  ]);
+  for (const m of src.matchAll(/import\s+\{([^}]*)\}\s+from\s+"\.\.\/(reference|tempNormals)"/g))
+    for (const name of m[1].split(",").map((x) => x.trim()).filter((x) => x && !x.startsWith("type "))) {
+      const ref = byExport.get(name);
+      if (ref) out.add(ref);
+    }
+  return [...out].sort();
+};
+import * as REF_EXPORTS from "../../shared/wpe/reference";
+
+describe("演算が使う基準（MC-05）：宣言（opRefs.ts）と実際の import が同じ。台帳の依存に入る", () => {
+  it("演算のファイルが import している基準 ＝ そのファイルの演算の OP_REFS", () => {
+    for (const p of opPrints()) {
+      const src = readFileSync(p.file, "utf8");
+      expect([...(OP_REFS[p.name] ?? [])].sort(), p.name).toEqual(refsImportedBy(src));
+    }
+  });
+
+  it("基準の版は、表の版と同じ。演算の依存（deps）に基準が入り、基準は登録にある", () => {
+    expect(REF_TEMP_RISE_NORMAL.version).toBe(TEMP_RISE_NORMAL_META.version);
+    const list = assetsOf();
+    for (const [op, refs] of Object.entries(OP_REFS)) for (const r of refs) expect(list.find((a) => a.name === op)?.deps, op).toContain(r);
+    expect(assetDepProblems(list)).toEqual([]);
+  });
+
+  it("わざと壊す：基準を import しているのに宣言に無いと見つける", () => {
+    expect(refsImportedBy(`import { REF_SAME_HOUR } from "../reference";\nimport { TEMP_RISE_NORMAL_W1 } from "../tempNormals";`)).toEqual(["ref.sameHourBefore@1", "ref.tempRiseNormal@2"]);
+    expect(refsImportedBy(`import type { ReferenceDef } from "../reference";`)).toEqual([]);
   });
 });

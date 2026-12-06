@@ -183,6 +183,7 @@ export const REF_SAME_HOUR: ReferenceDef = {
 };
 
 export const REFERENCES: readonly ReferenceDef[] = [REF_RECENT5, REF_NORMALS, REF_SAME_HOUR];
+// WPE の演算だけが使う基準（ref.tempRiseNormal）は、表と同じ shared/wpe/tempNormals.ts に置く（画面から届く reference.ts に置かない：画面は使わず、公開もしていないため）。
 
 /** 比べた年1つ（採用・不採用）。 */
 export interface ReferenceYear {

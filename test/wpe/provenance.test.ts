@@ -2,11 +2,15 @@
 // 守ること：SHA-256 が公表の値・node:crypto と同じ／正規化（数の書き方・欄の順・欠測）／日の振り分け（0:00 は前の日）／
 //   値・品質・疑問値・出どころ・欠測の理由の訂正を見つけ、どの日かまで絞る（T05）／指紋があっても実体が無ければ再現できるとは言わない（T06）／
 //   データ不足でも由来が残る（T07）／由来を付けても結果は run と同じ（今の golden を弱めない、MD-18）。
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { canonicalPoint, compareDigest, DIGEST_FORMAT, dayOfPoint, inputDigest, sha256 } from "../../shared/wpe/digest";
 import { opName, run } from "../../shared/wpe/op";
-import { PROVENANCE_CONTRACT, provenanceOf, reproducibilityOf, runTraced } from "../../shared/wpe/provenance";
+import { verifySaved } from "../../research/wpe-common/verify";
+import { type InputOrigin, PROVENANCE_CONTRACT, provenanceOf, type ReproEvidence, reproducibilityOf, runTraced } from "../../shared/wpe/provenance";
 import { OPS } from "../../shared/wpe/registry";
 import type { Series, Val } from "../../shared/wpe/types";
 import { FIXTURES, overFor, seriesFor, varsFor } from "./fixtures";
@@ -127,25 +131,83 @@ describe("入力の指紋：訂正を見つけ、どの日かまで絞る（MD-T
   });
 });
 
-describe("再現の区分：指紋があっても、実体が無ければ再現できるとは言わない（MD-T06）", () => {
+const HEAD = execFileSync("git", ["rev-parse", "HEAD"]).toString().trim();
+/** 確かめる側を通した fixture の出どころ（固定の fixture も、保存した研究のデータと同じ道を通す。完了審査 MF-01）。 */
+const fixtureOrigin = (asset: string, s: Series, ref = "test/wpe/fixtures.ts"): InputOrigin => {
+  const v = verifySaved({ basis: "fixture", file: ref, commit: HEAD, assets: [asset], load: () => ({ series: s }) });
+  if (!v.ok) throw new Error(v.why);
+  return { kind: "verified", evidence: v.evidence };
+};
+
+describe("再現の区分：確かめる側の証拠が無ければ、再現できるとは言わない（MD-T06、完了審査 MC-04・MF-01）", () => {
   const s = twoDays();
-  it("固定の fixture は再現できる・本番の日々のデータは追跡まで・保存していない研究のデータは再現できない", () => {
-    expect(reproducibilityOf({ kind: "fixture", ref: "test/wpe/fixtures.ts" })).toEqual({ kind: "reproducible", basis: "fixture", ref: "test/wpe/fixtures.ts" });
+  it("本番の日々のデータは追跡まで・失ったデータは再現できない", () => {
     expect(reproducibilityOf({ kind: "production" })).toEqual({ kind: "traceable" });
-    expect(reproducibilityOf({ kind: "saved-research", ref: "research/x", saved: false }).kind).toBe("not-reproducible");
-    // MI-11：保存したと申告するだけでは再現できるとしない（コミットと、保存した入力の指紋が今の入力と同じこと）
-    expect(reproducibilityOf({ kind: "saved-research", ref: "research/x", saved: true }).kind).toBe("not-reproducible");
     expect(reproducibilityOf({ kind: "lost", why: "元のデータが無い" })).toEqual({ kind: "not-reproducible", why: "元のデータが無い" });
   });
 
-  it("MI-11：保存した研究のデータは、コミットと保存した指紋が今の入力と一致したときだけ再現できる", () => {
+  it("確かめる側の証拠（保存物の実体・コミット・資産の版・入力の指紋）があり、今の入力と同じときだけ再現できる", () => {
+    const o = fixtureOrigin("temp.change@2", s);
+    expect(provenanceOf("temp.change@2", {}, { series: s }, o).reproducibility).toEqual({ kind: "reproducible", basis: "fixture", ref: `test/wpe/fixtures.ts@${HEAD}` });
+    // 入力が違う
+    const other = twoDays().points.map((p, i) => (i === 3 && "v" in p.val ? { ...p, val: { ...p.val, v: p.val.v + 0.1 } } : p));
+    expect(provenanceOf("temp.change@2", {}, { series: { ...s, points: other } }, o).reproducibility).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("指紋が違う") });
+    // 証拠が確かめていない資産
+    expect(provenanceOf("hour.mean@4", {}, { series: s }, o).reproducibility).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("確かめていない") });
+  });
+
+  it("呼ぶ側が同じ形で書いた証拠（偽物）は、証拠としない。確かめた証拠は書き換えられない", () => {
     const d = inputDigest(s).digest;
-    const ok = provenanceOf("temp.change@2", {}, { series: s }, { kind: "saved-research", ref: "research/x", saved: true, commit: "abc123", digests: { series: d } });
-    expect(ok.reproducibility).toEqual({ kind: "reproducible", basis: "saved-research", ref: "research/x@abc123" });
-    const other = provenanceOf("temp.change@2", {}, { series: s }, { kind: "saved-research", ref: "research/x", saved: true, commit: "abc123", digests: { series: "0".repeat(64) } });
-    expect(other.reproducibility).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("指紋が違う") });
-    const noCommit = provenanceOf("temp.change@2", {}, { series: s }, { kind: "saved-research", ref: "research/x", saved: true, digests: { series: d } });
-    expect(noCommit.reproducibility).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("コミット") });
+    const fake: ReproEvidence = { basis: "saved-research", ref: "research/x", sha256: "0".repeat(64), commit: HEAD, digests: { series: d }, assets: ["temp.change@2"] };
+    expect(reproducibilityOf({ kind: "verified", evidence: fake }, [{ name: "series", digest: inputDigest(s) }])).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("証拠ではない") });
+    const o = fixtureOrigin("temp.change@2", s);
+    expect(() => {
+      (o as { evidence: { digests: Record<string, string> } }).evidence.digests.series = "x";
+    }).toThrow();
+  });
+
+  it("確かめる側が断る：保存物が無い・中身が記録と違う・コミットが無い・資産の版が無い・中身から入力を作れない", () => {
+    const base = { basis: "saved-research" as const, file: "research/wpe-prep/amedas_74182_20261124_12.json", commit: HEAD, assets: ["temp.change@2"], load: () => ({ series: s }) };
+    expect(verifySaved({ ...base, file: "research/wpe-prep/無い.json" })).toEqual({ ok: false, why: expect.stringContaining("保存物が無い") });
+    expect(verifySaved({ ...base, sha256: "0".repeat(64) })).toEqual({ ok: false, why: expect.stringContaining("記録と違う") });
+    expect(verifySaved({ ...base, commit: "0123456789abcdef0123456789abcdef01234567" })).toEqual({ ok: false, why: expect.stringContaining("コードの版") });
+    expect(verifySaved({ ...base, commit: "HEAD; rm -rf /" })).toEqual({ ok: false, why: expect.stringContaining("コードの版") });
+    expect(verifySaved({ ...base, assets: ["temp.change@1"] })).toEqual({ ok: false, why: expect.stringContaining("台帳に無い") });
+    expect(verifySaved({ ...base, load: () => { throw new Error("形が違う"); } })).toEqual({ ok: false, why: expect.stringContaining("形が違う") });
+    expect(verifySaved(base)).toMatchObject({ ok: true, evidence: { basis: "saved-research", commit: HEAD } });
+  });
+
+  it("保存した研究のデータ（research/wpe-prep のアメダス）を、保存物の中身から読んで確かめる。ファイルの記録が変われば断る", () => {
+    const file = "research/wpe-prep/amedas_74182_20261124_12.json";
+    const load = (bytes: Buffer) => {
+      const raw = JSON.parse(bytes.toString("utf8")) as Record<string, { temp?: [number, number] }>;
+      const keys = Object.keys(raw).filter((k) => k.slice(10, 12) === "00").sort();
+      const iso = (k: string) => `${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6, 8)}T${k.slice(8, 10)}:00`;
+      const points = keys.map((k) => ({ t: iso(k), val: (raw[k].temp ? { v: raw[k].temp![0], unit: "℃", q: "normal", src: "JMA-amedas" } : { none: "absent" }) as Val }));
+      return { series: { var: "hour.temp", key: "temp", unit: "℃", grain: "1h", where: "74182", origin: "obs", points } as Series };
+    };
+    const v = verifySaved({ basis: "saved-research", file, commit: HEAD, assets: ["temp.change@2"], load });
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    const series = load(readFileSync(file)).series;
+    expect(provenanceOf("temp.change@2", {}, { series }, { kind: "verified", evidence: v.evidence }).reproducibility).toMatchObject({ kind: "reproducible", basis: "saved-research" });
+    // 記録した SHA-256 で確かめ直すと、同じ中身なら通る
+    expect(verifySaved({ basis: "saved-research", file, sha256: v.evidence.sha256, commit: HEAD, assets: ["temp.change@2"], load }).ok).toBe(true);
+  });
+
+  it("証拠を作る関数（issueEvidence）を import してよいのは、確かめる側（research/wpe-common/verify.ts）だけ", () => {
+    const files: string[] = [];
+    const walk = (d: string) => {
+      for (const n of readdirSync(d)) {
+        const p = join(d, n);
+        if (n === "node_modules" || n.startsWith(".")) continue;
+        if (statSync(p).isDirectory()) walk(p);
+        else if (/\.tsx?$/.test(n)) files.push(p);
+      }
+    };
+    for (const r of ["src", "shared", "worker", "research", "test", "scripts"]) walk(r);
+    const users = files.filter((f) => /\bissueEvidence\b/.test(readFileSync(f, "utf8")) && f !== "shared/wpe/provenance.ts" && f !== "test/wpe/provenance.test.ts");
+    expect(users).toEqual(["research/wpe-common/verify.ts"]);
   });
 
   it("本番のデータの由来は、指紋を持っていても traceable のまま", () => {
@@ -164,7 +226,7 @@ describe("由来を付けても、結果は今と同じ。データ不足でも�
       for (const id of varsFor(op))
         for (const [k, vals] of Object.entries(FIXTURES)) {
           const s = seriesFor(id, vals, op.axis);
-          const t = runTraced(op, s, { kind: "fixture", ref: `test/wpe/fixtures.ts#${k}` }, overFor(op) as never);
+          const t = runTraced(op, s, fixtureOrigin(opName(op), s, "test/wpe/fixtures.ts"), overFor(op) as never);
           expect(t.result, `${opName(op)} ${id} ${k}`).toEqual(run(op, s, overFor(op) as never));
           expect(t.provenance.asset).toBe(opName(op));
         }
@@ -177,6 +239,17 @@ describe("由来を付けても、結果は今と同じ。データ不足でも�
     expect("short" in t.result).toBe(true);
     expect(t.provenance.inputs.map((i) => [i.name, i.var, i.digest.points])).toEqual([["series", "hour.temp", 4]]);
     expect(Object.keys(t.provenance.params).length).toBeGreaterThan(0);
+  });
+
+  it("MC-05：演算が使う基準の名前と版が、由来の構成資産に残る。asOf の受け取りの一覧は写す（元を書き換えても由来は変わらない）", () => {
+    const tc = runTraced(OPS.find((o) => opName(o) === "temp.change@2")!, twoDays(), { kind: "production" });
+    expect(tc.provenance.components).toEqual([{ asset: "ref.tempRiseNormal@2", kind: "reference" }]);
+    const hm = runTraced(OPS.find((o) => opName(o) === "hour.mean@4")!, twoDays(), { kind: "production" });
+    expect(hm.provenance.components).toEqual([{ asset: "ref.sameHourBefore@1", kind: "reference" }]);
+    const receipts = ["2026-12-05T05:00", "2026-12-05T11:00"];
+    const p = provenanceOf("temp.change@2", {}, { series: { ...twoDays(), asOf: { cutoff: "2026-12-05T11:00", receipts } } }, { kind: "production" });
+    receipts.push("2026-12-05T17:00");
+    expect(p.inputs[0].asOf?.receipts).toEqual(["2026-12-05T05:00", "2026-12-05T11:00"]);
   });
 
   it("上書きしたパラメータは、実際の値として由来に残る", () => {
