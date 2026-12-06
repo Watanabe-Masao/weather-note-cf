@@ -530,10 +530,6 @@
   "n": 2,
   "why": "重みのそろい（%）"
  },
- "src/beta/BasisSheet.tsx#show:toFixed": {
-  "kind": "unclassified",
-  "n": 9
- },
  "src/beta/BasisSheet.tsx#ComfortBasis:Math.round": {
   "kind": "ratio",
   "n": 9,
@@ -677,10 +673,6 @@
   "n": 1
  },
  "src/beta/engine/util.ts#r2:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/beta/engine/why.ts#fmt:toFixed": {
   "kind": "unclassified",
   "n": 1
  },
