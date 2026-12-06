@@ -14,7 +14,8 @@ import { RECIPES } from "../../shared/wpe/recipes";
 import { OPS } from "../../shared/wpe/registry";
 import { SOURCES } from "../../shared/wpe/vars";
 import { sourceFiles } from "./calcSites";
-import { importedOpModules, opPrints, opUsers, wpeReach } from "./opSources";
+import { importedOpModules, opPrints, opsReached, opUsers, wpeReach } from "./opSources";
+import { NOT_PUBLIC } from "../../shared/wpe/gate";
 
 /**
  * 研究記録で確かめた検証状態（12/6 の設計審査 MD-07・08 と渡辺さんの承認）。登録がこれと違えば落ちる（MD-T01）。
@@ -145,6 +146,32 @@ describe("解析資産の登録（M1a PR 1）", () => {
   }, 120_000);
 });
 
+describe("公開の印の決まり（完了審査の補修 1、MC-03・MF-03・MF-07）", () => {
+  const list = assetsOf();
+
+  it("段 2・3 の演算は公開の印を持たない（直接は公開しない。材料として使うなら componentOf）", () => {
+    expect(list.filter((a) => a.kind === "op" && (a.stage ?? 1) > 1 && a.meta?.published).map((a) => a.name)).toEqual([]);
+  });
+
+  it("研究の状態が failed・on-hold・superseded の資産は公開の印を持たない", () => {
+    expect(list.filter((a) => a.meta && NOT_PUBLIC.includes(a.meta.verification) && a.meta.published).map((a) => a.name)).toEqual([]);
+  });
+
+  it("componentOf に書いた資産は登録にあり、その資産が（たどって）実際に使っている", () => {
+    for (const a of list)
+      for (const owner of a.meta?.componentOf ?? []) {
+        expect(list.map((x) => x.name), `${a.name} → ${owner}`).toContain(owner);
+        expect(depsClosure(list, owner), `${owner} は ${a.name} を使っていない`).toContain(a.name);
+      }
+  });
+
+  it("MC-03：画面から（共通のファイル経由・補助関数も）使う演算は、名前ごとに公開した段 1 の演算だけ", () => {
+    const used = opsReached(sourceFiles("src"));
+    const bad = Object.entries(used).filter(([n]) => { const a = list.find((x) => x.name === n); return !a?.meta?.published || (a.stage ?? 1) > 1; }).map(([n, f]) => `${n}（${f.join("・")}）`);
+    expect(bad).toEqual([]);
+  }, 120_000);
+});
+
 // ── 間接の使用（MD-16・M1A-13、反証 MD-T03）────────────────────────────────────
 /** 資産を定義しているファイル（リポジトリの相対パス）→ そこで定義した資産。演算は段 2・3 だけを見る（段 1 の公開は opUsers で名前ごとに見る）。 */
 function guardedFiles(list: readonly Asset[]): Record<string, string[]> {
@@ -190,6 +217,19 @@ describe("段 2・3 の演算と公開していない資産を、画面から（
     expect(hit).toEqual(["shared/wpe/ops/features.ts", "shared/wpe/ops/tempChange.ts", "shared/wpe/patterns.ts"]);
     // 値の import はあっても、patterns.ts へは型だけでつながる → 届かない
     expect(forbiddenReach([join(tmp, "src/typed.ts")], list)).toEqual([]);
+  });
+
+  it("わざと壊す（MC-03）：画面 → 共通のファイル → 段 1 の演算の補助関数（未公開の演算の計算）を、名前で見つける", () => {
+    mkdirSync(join(tmp, "shared"), { recursive: true });
+    mkdirSync(join(tmp, "src"), { recursive: true });
+    const toRepo = (f: string) => relative(join(tmp, "shared"), resolve(__dirname, "../..", f)).replace(/\.ts$/, "");
+    writeFileSync(join(tmp, "shared/wrapRank.ts"), `import { ranksOf } from "${toRepo("shared/wpe/ops/standing.ts")}";\nexport const rk = ranksOf;\n`);
+    writeFileSync(join(tmp, "shared/wrapStats.ts"), `export { statsOf } from "${toRepo("shared/wpe/ops/standing.ts")}";\n`);
+    writeFileSync(join(tmp, "src/rank.ts"), `import { rk } from "../shared/wrapRank";\nexport const x = rk;\n`);
+    writeFileSync(join(tmp, "src/stats.ts"), `import { statsOf } from "../shared/wrapStats";\nexport const y = statsOf;\n`);
+    expect(Object.keys(opsReached([join(tmp, "src/rank.ts")]))).toEqual(["standing.rank@2"]);
+    // re-export の経由も、使う演算の名前で見つける（statsOf は standing.stats@2 の計算）
+    expect(Object.keys(opsReached([join(tmp, "src/stats.ts")]))).toEqual(["standing.stats@2"]);
   });
 });
 
