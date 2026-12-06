@@ -2,6 +2,7 @@
 // 同じ関数 parityCases() を Node の試験と Worker（workerd、test/wpe/parity-worker.ts）の両方で走らせ、出た JSON の文字が同じかを比べる（parity.test.ts）。
 // 中身：登録した演算すべての、決まった fixture での結果（golden と同じ）・JSON を通して名前で走らせた結果・パターン・組み合わせ・入力の指紋（M1a PR 2）。
 import { inputDigest, sha256 } from "../../shared/wpe/digest";
+import { relateAll, spanOf } from "../../shared/wpe/intervals";
 import { opName, run } from "../../shared/wpe/op";
 import { patternsOf } from "../../shared/wpe/patterns";
 import { runWetCool } from "../../shared/wpe/recipes";
@@ -58,5 +59,17 @@ export function parityCases(): Record<string, string> {
   out["digest sha256"] = JSON.stringify(["", "abc", "気温 18.4℃ 🌧", "\u001f\n", "a".repeat(1000)].map(sha256));
   out["digest rain"] = JSON.stringify(Object.entries(RAIN).map(([k, vals]) => [k, inputDigest(hourly("hour.rain", "rain", "mm", vals))]));
   out["digest traced"] = JSON.stringify(runTraced(OPS[OPS.length - 1], hourly("hour.temp", "temp", "℃", tv), { kind: "production" }).provenance);
+  // 時間区間と関係（M1a PR 3）
+  const sp = (s: string, e: string, m: "accumulation" | "betweenObservations") => spanOf(`2026-12-05T${s}`, `2026-12-05T${e}`, m);
+  out["intervals relateAll"] = JSON.stringify(
+    (["overlaps", "precedes", "follows"] as const).map((rel) =>
+      relateAll(
+        [{ span: sp("03:00", "05:00", "accumulation"), ok: true }, { span: sp("14:00", "16:00", "accumulation"), ok: true }],
+        [{ span: sp("02:00", "04:00", "betweenObservations"), ok: true }, { span: sp("15:00", "17:00", "betweenObservations"), ok: null, why: "欠測" }, { span: sp("16:00", "18:00", "betweenObservations"), ok: false }],
+        rel,
+        { beforeH: 1, afterH: 1.5 },
+      ),
+    ),
+  );
   return out;
 }
