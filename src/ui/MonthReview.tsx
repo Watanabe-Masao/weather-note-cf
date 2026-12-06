@@ -32,6 +32,7 @@ import { stationLatLon } from "../../shared/sunTimes";
 import { typhoonDaysAt, type TyphoonDay } from "../../shared/typhoon";
 import { useTyphoonRecord } from "../data/typhoon";
 import { type TyphoonRecord, unknownStretches, usesTelegrams } from "../../shared/typhoonRecent";
+import { formatNumber } from "../../shared/numbers";
 
 /** 前年同曜日: 52 weeks back. */
 const PREV_SAME_WEEKDAY = 364;
@@ -159,7 +160,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
     else ds.forEach((d) => next.add(d));
     setPicked(next);
   };
-  const f1 = (v: number | null, u = "") => (v == null ? "—" : `${v.toFixed(1)}${u}`);
+  const f1 = (v: number | null, u = "") => (v == null ? "—" : `${formatNumber(v, 1)}${u}`);
   const d1 = (x: number | null, y: number | null, unit: string) => signedDiff(x, y, unit);
   const cnt = (n: number) => `${n}日`;
   const monthDates = { a: `’${month.slice(2, 4)}/${+month.slice(5)}`, b: "前年同曜日" };
@@ -177,12 +178,12 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   const words: string[] = [];
   if (a.temp != null && b.temp != null) {
     const dt = a.temp - b.temp;
-    words.push(Math.abs(dt) < 0.5 ? `平均気温は ${a.temp.toFixed(1)}℃ で、${label(before)}とほぼ同じ。` : `平均気温は ${a.temp.toFixed(1)}℃ で、${label(before)}より ${Math.abs(dt).toFixed(1)}℃ ${dt > 0 ? "高い" : "低い"}。`);
+    words.push(Math.abs(dt) < 0.5 ? `平均気温は ${formatNumber(a.temp, 1)}℃ で、${label(before)}とほぼ同じ。` : `平均気温は ${formatNumber(a.temp, 1)}℃ で、${label(before)}より ${formatNumber(Math.abs(dt), 1)}℃ ${dt > 0 ? "高い" : "低い"}。`);
   }
-  if (a.rain != null && b.rain != null) words.push(`雨は ${a.rainDays}日・${a.rain.toFixed(0)}mm（${label(before)}は ${b.rainDays}日・${b.rain.toFixed(0)}mm）。`);
+  if (a.rain != null && b.rain != null) words.push(`雨は ${a.rainDays}日・${formatNumber(a.rain, 0)}mm（${label(before)}は ${b.rainDays}日・${formatNumber(b.rain, 0)}mm）。`);
   if (a.sun != null && b.sun != null && b.sun > 0) {
     const r = a.sun / b.sun;
-    words.push(r > 1.1 ? `日差しは多め（日照 ${a.sun.toFixed(0)}時間、${r.toFixed(1)}倍）。` : r < 0.9 ? `日差しは少なめ（日照 ${a.sun.toFixed(0)}時間、${r.toFixed(1)}倍）。` : `日差しは同じくらい（日照 ${a.sun.toFixed(0)}時間）。`);
+    words.push(r > 1.1 ? `日差しは多め（日照 ${formatNumber(a.sun, 0)}時間、${r.toFixed(1)}倍）。` : r < 0.9 ? `日差しは少なめ（日照 ${formatNumber(a.sun, 0)}時間、${r.toFixed(1)}倍）。` : `日差しは同じくらい（日照 ${formatNumber(a.sun, 0)}時間）。`);
   }
   // The days that stood out.
   const pick = (score: (r: WeatherRow, i: number) => number | null, best: "max" | "min") => {
@@ -203,16 +204,16 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // 目立った日も、資料不足の値では選ばない（DS-10、ui-9）。
   const nv = (r: WeatherRow, k: string) => (isInsufficient(r, k) ? null : num(r[k]));
   const standouts = [
-    { label: "いちばん暑い日", p: pick((r) => nv(r, "max"), "max"), fmt: (v: number) => `最高 ${v.toFixed(1)}℃`, color: DATA.hot },
-    { label: "いちばん寒い日", p: pick((r) => nv(r, "min"), "min"), fmt: (v: number) => `最低 ${v.toFixed(1)}℃`, color: DATA.cold },
-    { label: "寒暖差がいちばん大きい日", p: pick((r) => (nv(r, "max") != null && nv(r, "min") != null ? nv(r, "max")! - nv(r, "min")! : null), "max"), fmt: (v: number) => `${v.toFixed(1)}℃`, color: DATA.mean },
+    { label: "いちばん暑い日", p: pick((r) => nv(r, "max"), "max"), fmt: (v: number) => `最高 ${formatNumber(v, 1)}℃`, color: DATA.hot },
+    { label: "いちばん寒い日", p: pick((r) => nv(r, "min"), "min"), fmt: (v: number) => `最低 ${formatNumber(v, 1)}℃`, color: DATA.cold },
+    { label: "寒暖差がいちばん大きい日", p: pick((r) => (nv(r, "max") != null && nv(r, "min") != null ? nv(r, "max")! - nv(r, "min")! : null), "max"), fmt: (v: number) => `${formatNumber(v, 1)}℃`, color: DATA.mean },
     {
       label: "前の日からいちばん変わった日",
       p: pick((r, i) => (i > 0 && a.rows[i - 1] && nv(r, "max") != null && nv(a.rows[i - 1]!, "max") != null ? Math.abs(nv(r, "max")! - nv(a.rows[i - 1]!, "max")!) : null), "max"),
-      fmt: (v: number) => `最高が ${v.toFixed(1)}℃ 変化`,
+      fmt: (v: number) => `最高が ${formatNumber(v, 1)}℃ 変化`,
       color: DATA.mean,
     },
-    { label: "雨がいちばん多い日", p: pick((r) => nv(r, "rain"), "max"), fmt: (v: number) => `${v.toFixed(1)}mm`, color: DATA.rain },
+    { label: "雨がいちばん多い日", p: pick((r) => nv(r, "rain"), "max"), fmt: (v: number) => `${formatNumber(v, 1)}mm`, color: DATA.rain },
   ];
 
   // One line in words, no numbers (the numbers are in the tiles just under it): how the month leaned.
@@ -526,7 +527,7 @@ export function Tile({ name, value, unit, other, digits, color, note, recent, ma
     <div className="month-tile">
       <small>{name}</small>
       <b style={{ color }}>
-        {value == null ? "—" : value.toFixed(digits)}
+        {value == null ? "—" : formatNumber(value, digits)}
         <span className="unit">{unit}</span>
       </b>
       <em>
@@ -622,7 +623,7 @@ export function RecentNote({ rc }: { rc: RecentCompare }) {
   const cell = (x: RecentItem, k: number, d: number) => {
     const y = x.years.find((y) => y.k === k);
     const used = x.recent?.years.some((u) => u.k === k);
-    return y?.v == null || !used ? "—" : y.v.toFixed(d);
+    return y?.v == null || !used ? "—" : formatNumber(y.v, d);
   };
   const sw = (x: RecentItem) => (x.recent ? `${x.recent.sw}` : "—");
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
@@ -721,13 +722,13 @@ function MonthCalendar({
         <span className={`month-cal-date tone-${dayTone(d)}`}>{+d.slice(8)}</span>
         <span className="month-cal-icon">{r ? <DayWeatherIcon row={r} station={station} size={18} /> : null}</span>
         <span className="month-cal-temp">
-          <i style={{ color: DATA.hot }}>{mx == null ? "—" : mx.toFixed(0)}</i>
-          <i style={{ color: DATA.cold }}>{mn == null ? "—" : mn.toFixed(0)}</i>
+          <i style={{ color: DATA.hot }}>{mx == null ? "—" : formatNumber(mx, 0)}</i>
+          <i style={{ color: DATA.cold }}>{mn == null ? "—" : formatNumber(mn, 0)}</i>
         </span>
         <span className="month-cal-feel">
           <FeelBar store={store} station={station} date={d} />
         </span>
-        <span className="month-cal-rain">{rain != null && rain >= 1 ? rain.toFixed(0) : ""}</span>
+        <span className="month-cal-rain">{rain != null && rain >= 1 ? formatNumber(rain, 0) : ""}</span>
         {typhoons?.get(d)?.gale && (
           // 台風: outlined inside the 強風域, filled inside the 暴風域 (as the 強風／暴風 tag on the table).
           <span className={`month-cal-ty${typhoons.get(d)!.violent ? " violent" : ""}`} title={`台風${typhoons.get(d)!.storm.number}号 ${typhoons.get(d)!.violent ? "暴風域" : "強風域"}`}>
@@ -997,7 +998,7 @@ function DayCard({ m, date, dateB, a, b }: { m: MonthMetric | null; date: string
     const va = num(a?.[key]);
     const vb = num(b?.[key]);
     const d = unit === "%" || unit === "hPa" ? 0 : 1;
-    return { key, label, unit, color, a: va == null ? "—" : va.toFixed(d), b: vb == null ? "—" : vb.toFixed(d), diff: signedDiff(va, vb, unit) };
+    return { key, label, unit, color, a: va == null ? "—" : formatNumber(va, d), b: vb == null ? "—" : formatNumber(vb, d), diff: signedDiff(va, vb, unit) };
   };
   const time = (label: string, key: string, color: string, long = false): ReadoutRow => {
     const va = num(a?.[key]);
@@ -1081,14 +1082,14 @@ function MonthReport({
     const b = third(rowsB, lo, hi);
     return { name, max: mean(vals(a, "max")), maxB: mean(vals(b, "max")), min: mean(vals(a, "min")), minB: mean(vals(b, "min")), rain: sum(vals(a, "rain")), rainB: sum(vals(b, "rain")), sun: sum(vals(a, "sun")), sunB: sum(vals(b, "sun")) };
   });
-  const f1 = (v: number | null) => (v == null ? "—" : v.toFixed(1));
-  const f0 = (v: number | null) => (v == null ? "—" : v.toFixed(0));
+  const f1 = (v: number | null) => (v == null ? "—" : formatNumber(v, 1));
+  const f0 = (v: number | null) => (v == null ? "—" : formatNumber(v, 0));
   const d1 = (x: number | null, y: number | null, u: string) => signedDiff(x, y, u) || "—";
 
   // 気温: how the month went from its start to its end, and its extremes.
   const first = thirds[0].max;
   const last = thirds[2].max;
-  const trend = first == null || last == null ? null : Math.abs(last - first) < 1 ? "月を通して大きな変化はなかった" : last < first ? `上旬から下旬へ ${(first - last).toFixed(1)}℃ 下がった` : `上旬から下旬へ ${(last - first).toFixed(1)}℃ 上がった`;
+  const trend = first == null || last == null ? null : Math.abs(last - first) < 1 ? "月を通して大きな変化はなかった" : last < first ? `上旬から下旬へ ${formatNumber(first - last, 1)}℃ 下がった` : `上旬から下旬へ ${formatNumber(last - first, 1)}℃ 上がった`;
   const hot = vals(rows, "max").filter((v) => v >= 25).length;
   const hotB = vals(rowsB, "max").filter((v) => v >= 25).length;
   const spread = rows.map((r, i) => ({ d: days[i], v: num(r?.max) != null && num(r?.min) != null ? num(r!.max)! - num(r!.min)! : null })).filter((x) => x.v != null) as { d: string; v: number }[];
@@ -1121,7 +1122,7 @@ function MonthReport({
     const inside = ts.filter((t) => t.gale);
     const near = ts.reduce((x, t) => (t.nearestKm < x.nearestKm ? t : x));
     const area = areaOf(ts);
-    return `台風${ts[0].storm.number}号：${span(inside.length ? inside : ts)} ${area ? `${area}に入った` : "近づいた（域の外）"}（いちばん近く ${near.nearestKm.toFixed(0)}km${near.pressure ? `・${near.pressure.toFixed(0)}hPa` : ""}）。`;
+    return `台風${ts[0].storm.number}号：${span(inside.length ? inside : ts)} ${area ? `${area}に入った` : "近づいた（域の外）"}（いちばん近く ${near.nearestKm.toFixed(0)}km${near.pressure ? `・${formatNumber(near.pressure, 0)}hPa` : ""}）。`;
   };
   const tys = byStorm(typhoons, days);
   const tysB = byStorm(typhoonsB, days.map((d) => addDays(d, -PREV_SAME_WEEKDAY)));
@@ -1321,7 +1322,7 @@ function WeekDetail({
   const lo = m.count || measure === "rain" || measure === "sun" ? 0 : Math.floor(Math.min(...all) - 1);
   const hi = Math.max(lo + 1, ...all);
   const pct = (v: number | null) => (v == null ? 0 : ((v - lo) / (hi - lo)) * 100);
-  const fmt = (v: number | null) => (v == null ? "—" : m.count ? `${v.toFixed(0)}` : v.toFixed(m.digits));
+  const fmt = (v: number | null) => (v == null ? "—" : m.count ? `${v.toFixed(0)}` : formatNumber(v, m.digits));
   const ranked = cols.filter((c) => c.a != null).sort((x, y) => y.a! - x.a!);
   const top = ranked[0];
   const bottom = ranked[ranked.length - 1];
@@ -1333,7 +1334,7 @@ function WeekDetail({
     return { a: per(value(g, "a"), g.length), b: per(value(g, "b"), g.length) };
   };
   const groupVals = groups.map((ws) => pooled(ws));
-  const show = (v: number | null) => (v == null ? "—" : m.count ? `${v.toFixed(0)}%` : `${v.toFixed(m.digits)}${m.unit}`);
+  const show = (v: number | null) => (v == null ? "—" : m.count ? `${v.toFixed(0)}%` : `${formatNumber(v, m.digits)}${m.unit}`);
   return (
     <div className="week-detail">
       <div className="chip-row chip-row-scroll" role="group" aria-label="曜日の傾向の項目">

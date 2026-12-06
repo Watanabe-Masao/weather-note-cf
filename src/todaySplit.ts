@@ -1,5 +1,6 @@
 // 今日の「ここまで（観測）／このあと（予報）」の値の分け方（画面は src/ui/TodaySplit.tsx）。
 // 値は日の値にそろえる（withDay、2026-11-24 渡辺さん「揃えてください」）。テストから読めるように .ts に分けた。
+import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 
 export const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -49,9 +50,9 @@ export type Fig = { v: number; n: number | null };
 export type Shown = Omit<Part, "max" | "min"> & { max: Fig | null; min: Fig | null };
 export type Split = NonNullable<ReturnType<typeof splitToday>>;
 
-export const t1 = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(1));
+export const t1 = (v: number | null | undefined) => (v == null ? "—" : formatNumber(v, 1));
 /** 時間の値も日の行の値も小数1桁（表と同じ書き方。11/29 から気象庁の日の値も「20.0」）。 */
-export const fig = (m: { v: number; n: number | null }) => m.v.toFixed(1);
+export const fig = (m: { v: number; n: number | null }) => formatNumber(m.v, 1);
 
 /**
  * 「このあと」の最高・最低を、その日の値（表と同じ日の行、2026-11-24 渡辺さん「揃えてください」）にそろえる：
@@ -76,12 +77,12 @@ export function restWord(s: { obs: Part; fc: Shown }, group: SplitGroup = "temp"
   const out: string[] = [];
   if (group === "temp") {
     if (s.obs.max && s.fc.max) {
-      if (s.obs.max.v >= s.fc.max.v) out.push(`今日の最高は${s.obs.max.n}時の ${s.obs.max.v.toFixed(1)}℃ で、もう過ぎました`);
+      if (s.obs.max.v >= s.fc.max.v) out.push(`今日の最高は${s.obs.max.n}時の ${formatNumber(s.obs.max.v, 1)}℃ で、もう過ぎました`);
       else out.push(`最高はこのあと${s.fc.max.n != null ? ` ${s.fc.max.n}時ごろ` : ""} ${fig(s.fc.max)}℃ の見込み`);
     }
     if (nextMin != null) out.push(`明日の朝は ${nextMin}℃ まで下がりそう`);
   } else {
-    if ((s.fc.rain ?? 0) >= 0.5) out.push(`このあと雨 ${(s.fc.rain ?? 0).toFixed(1)}mm の予報`);
+    if ((s.fc.rain ?? 0) >= 0.5) out.push(`このあと雨 ${formatNumber(s.fc.rain ?? 0, 1)}mm の予報`);
     else if ((s.obs.rain ?? 0) >= 0.5) out.push("このあと雨の予報はありません");
   }
   return out.join("。") + (out.length ? "。" : "");

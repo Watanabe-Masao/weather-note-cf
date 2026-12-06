@@ -10,6 +10,7 @@
 // 説明・出典は ⓘ に畳む。
 import { type ReactNode, useId } from "react";
 import { addDays } from "../../shared/dates";
+import { formatNumber } from "../../shared/numbers";
 import { dayTone } from "../../shared/holidays";
 import { hourlyExtreme } from "../chartMetrics";
 import { useAir, useAirDays, useMeasured } from "../data/air";
@@ -26,7 +27,7 @@ const nice = (v: number, min: number) => {
   const step = top <= 10 ? 5 : top <= 50 ? 10 : top <= 100 ? 20 : 50;
   return Math.ceil(top / step) * step;
 };
-const fmt = (v: number | null, digits: number) => (v == null ? "" : digits ? v.toFixed(digits) : String(Math.round(v)));
+const fmt = (v: number | null, digits: number) => (v == null ? "" : formatNumber(v, digits));
 const WD = ["日", "月", "火", "水", "木", "金", "土"];
 const dayOfWeek = (d: string) => WD[new Date(`${d}T00:00:00Z`).getUTCDay()];
 

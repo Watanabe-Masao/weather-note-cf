@@ -20,6 +20,7 @@ import { useDrumPan } from "./useDrumPan";
 import { PartsWeather } from "./PartsWeather";
 import { atLeastCapOf, diffSentence, tableCells } from "./chartDiff";
 import { comparable } from "../../shared/availability";
+import { formatNumber, roundJma } from "../../shared/numbers";
 
 interface Props {
   store: WeatherStore | null;
@@ -282,7 +283,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
       const a = pick("max", compare).points[i].v;
       const b = pick("min", compare).points[i].v;
       // From the values as shown (one decimal each), so 最高 − 最低 on screen adds up.
-      return a == null || b == null ? "—" : (+a.toFixed(1) - +b.toFixed(1)).toFixed(1);
+      return a == null || b == null ? "—" : formatNumber(roundJma(a, 1) - roundJma(b, 1), 1);
     };
     under.push({ label: "寒暖差", cells: days.map((_, i) => gap(false, i)) }, { label: "", cells: days.map((_, i) => gap(true, i)), muted: true });
   }
@@ -602,7 +603,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
               .filter((x) => !x.compare && !x.s.thin)
               .flatMap(({ s, points }) => {
                 const v = points[scrub].v;
-                return v == null ? [] : [{ y: yOf(v), color: COLORS[s.tone], label: v.toFixed(digitsOf(s.unit ?? metric.unit)) }];
+                return v == null ? [] : [{ y: yOf(v), color: COLORS[s.tone], label: formatNumber(v, digitsOf(s.unit ?? metric.unit)) }];
               })}
           />
         )}
@@ -781,7 +782,7 @@ function ValueLabels({
           else if (!up && base > bottom - 1) base = y - above;
           return (
             <text key={`${key}-${i}`} x={p.x + dx} y={base} textAnchor="middle" className="chart-value" fill={color}>
-              {p.v.toFixed(digits)}
+              {formatNumber(p.v, digits)}
             </text>
           );
         }),

@@ -34,9 +34,10 @@ import { useRadarText } from "./rainNow/RainNowCard";
 import { TyphoonTag } from "./TyphoonTag";
 import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
 import { hoursWeather } from "../../shared/dayWeather";
+import { formatNumber } from "../../shared/numbers";
 
 /** 差の書き方：+3.0 ／ −1.2 ／ ±0.0（丸めた値どうしの差）。 */
-const signedText = (d: number, digits = 1) => `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d).toFixed(digits)}`;
+const signedText = (d: number, digits = 1) => `${d > 0 ? "+" : d < 0 ? "−" : "±"}${formatNumber(Math.abs(d), digits)}`;
 
 type Item = "temp" | "rain" | "sun" | "wind" | "humidity" | "pressure" | "air";
 type TempKey = "max" | "min" | "temp";
@@ -248,7 +249,7 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
               <i>m/s</i>
             </b>
           </span>
-          <Bar value={windMax} max={25} color={DATA.wind} marks={[STORM.strong.mean, STORM.storm.mean]} label={`最大風速 ${windMax == null ? "—" : windMax.toFixed(1)}。強風 ${STORM.strong.mean}・暴風 ${STORM.storm.mean}`} />
+          <Bar value={windMax} max={25} color={DATA.wind} marks={[STORM.strong.mean, STORM.storm.mean]} label={`最大風速 ${windMax == null ? "—" : formatNumber(windMax, 1)}。強風 ${STORM.strong.mean}・暴風 ${STORM.storm.mean}`} />
         </>,
       )}
       {tile(
@@ -273,7 +274,7 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
         </>,
         <>
           <b className="dg-v tone-pressure">
-            {pLo == null || pHi == null ? "—" : `${pLo.toFixed(0)}〜${pHi.toFixed(0)}`}
+            {pLo == null || pHi == null ? "—" : `${formatNumber(pLo, 0)}〜${formatNumber(pHi, 0)}`}
             <i>hPa</i>
           </b>
           <Range lo={pLo} hi={pHi} min={980} max={1040} mark={1013} color={DATA.pressure} />
@@ -287,9 +288,9 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
             <span>{air.r ? (air.r.kind === "forecast" ? "CAMS の予測" : "CAMS のモデル") : ""}</span>
           </>,
           <>
-            <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${Math.round(pm.pmMean)} µg/m³` : air.failed ? "取れませんでした" : air.r ? "なし" : "読み込み中"}</small>
+            <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³` : air.failed ? "取れませんでした" : air.r ? "なし" : "読み込み中"}</small>
             <Bar value={pm?.pmMean ?? null} max={PM25_STANDARD * 2} color={DATA.humidityLow} marks={[PM25_STANDARD]} label={`環境基準 ${PM25_STANDARD}`} />
-            <small className="dg-s">見通しの最小 {visMin == null ? "—" : `${visMin.toFixed(1)} km`}</small>
+            <small className="dg-s">見通しの最小 {visMin == null ? "—" : `${formatNumber(visMin, 1)} km`}</small>
           </>,
         )}
     </div>
@@ -684,7 +685,7 @@ function DayBars({
             <g key={b.w}>
               <rect x={cx - 20} y={y(b.v)} width={40} height={Math.max(1, base - y(b.v))} rx={3} fill={me ? color : b.fc ? `url(#dg-bh-${item})` : "none"} stroke={color} className={b.fc && !me ? "dg-bar fc" : "dg-bar"} />
               <text x={cx} y={y(b.v) - 4} className={me ? "dg-bar-v me" : "dg-bar-v"} textAnchor="middle" style={me ? { fill: color } : undefined}>
-                {b.v.toFixed(digits)}
+                {formatNumber(b.v, digits)}
               </text>
               {d != null && (
                 <text x={cx} y={y(b.v) - 16} className="chart-tick" textAnchor="middle" style={{ fill: d > 0 ? DATA.hot : d < 0 ? DATA.cold : undefined }}>

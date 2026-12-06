@@ -6,6 +6,7 @@
 
 import { useContext, useEffect, useMemo, useState } from "react";
 import { addDays } from "../../shared/dates";
+import { formatNumber } from "../../shared/numbers";
 import { stationLatLon } from "../../shared/sunTimes";
 import { useReports } from "../beta/useReports";
 import { reportMoment, SENSATIONS, type Report } from "../beta/reports";
@@ -18,8 +19,8 @@ import { Glyph, SectionHead, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 
 const valueOf = (e: Estimate | undefined) => (e && "value" in e ? e.value : null);
-const f1 = (v: number | null) => (v == null ? "—" : v.toFixed(1));
-const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(1)}`);
+const f1 = (v: number | null) => (v == null ? "—" : formatNumber(v, 1));
+const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${formatNumber(Math.abs(v), 1)}`);
 /**
  * 「いつもと違う動き」を見る時刻の範囲（時刻基準、hours JMA-style）：10〜16時と 22〜5時。名前は時刻で書く
  * （shared/timeBands.ts：アプリが作る時刻基準の区切りに昼・夜の言葉を使わない。2026-11-30）。

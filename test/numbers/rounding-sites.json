@@ -911,38 +911,20 @@
   "kind": "unclassified",
   "n": 1
  },
- "src/todaySplit.ts#t1:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/todaySplit.ts#fig:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/todaySplit.ts#restWord:toFixed": {
-  "kind": "unclassified",
-  "n": 2
- },
  "src/ui/AirBreakdownSheet.tsx#pick:Math.floor": {
   "kind": "geom",
   "n": 1,
   "why": "押した位置から時（0〜23）を選ぶ"
  },
  "src/ui/AirCompare.tsx#nice:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/AirCompare.tsx#fmt:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/AirCompare.tsx#fmt:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの縦軸の上端を刻みに切り上げる"
  },
  "src/ui/AirCompare.tsx#line:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の線の座標"
  },
  "src/ui/AirQualityCard.tsx#nice:Math.ceil": {
   "kind": "geom",
@@ -959,14 +941,6 @@
   "n": 1,
   "why": "押した位置から時（0〜23）を選ぶ"
  },
- "src/ui/BandMap.tsx#signed:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/BandMap.tsx#bandDiffs:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
  "src/ui/BandMap.tsx#diffRow:Math.round": {
   "kind": "unclassified",
   "n": 1
@@ -975,41 +949,10 @@
   "kind": "unclassified",
   "n": 1
  },
- "src/ui/BandMap.tsx#Summary:toFixed": {
-  "kind": "unclassified",
-  "n": 2
- },
  "src/ui/BandMap.tsx#MapGrid:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/BandMap.tsx#half:toFixed": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/BandMap.tsx#MapGrid:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/BandMap.tsx#MapGrid:toFixed": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/BandMap.tsx#fmt:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/BandMap.tsx#DetailTable:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/BandTrend.tsx#fmt:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/BandTrend.tsx#BandTrend:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "真ん中の列の番号"
  },
  "src/ui/Brand.tsx#Brand:Math.floor": {
   "kind": "unclassified",
@@ -1024,28 +967,19 @@
   "n": 1
  },
  "src/ui/Chart.tsx#measure:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "表の高さ（画素）"
  },
  "src/ui/Chart.tsx#measure:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "表の高さ（画素）"
  },
  "src/ui/Chart.tsx#dayAt:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/Chart.tsx#gap:toFixed": {
-  "kind": "unclassified",
-  "n": 3
- },
- "src/ui/Chart.tsx#Chart:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/Chart.tsx#ValueLabels:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "触れた位置から列の番号"
  },
  "src/ui/CompareSummary.tsx#minutes:Math.round": {
   "kind": "time",
@@ -1076,16 +1010,14 @@
   "n": 1
  },
  "src/ui/DayDetail.tsx#SunLine:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "昼の長さの時間と分"
  },
  "src/ui/DayDetail.tsx#Parts:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/DayGlance.tsx#signedText:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "ratio",
+  "n": 1,
+  "why": "降水確率（%）"
  },
  "src/ui/DayGlance.tsx#Tiles:Math.floor": {
   "kind": "unclassified",
@@ -1096,36 +1028,39 @@
   "n": 1
  },
  "src/ui/DayGlance.tsx#Tiles:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/DayGlance.tsx#Tiles:toFixed": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "ratio",
+  "n": 1,
+  "why": "昼の長さに対する日照の割合（%）"
  },
  "src/ui/DayGlance.tsx#onScroll:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "横送りの位置からページの番号"
  },
  "src/ui/DayGlance.tsx#onScroll:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "ページの番号から項目の番号"
  },
  "src/ui/DayGlance.tsx#Graph:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "横送りの位置からページの番号"
  },
  "src/ui/DayGlance.tsx#HourChart:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/DayGlance.tsx#HourChart:Math.ceil": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/DayGlance.tsx#HourChart:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "グラフの目盛りの値と目盛りの文字"
  },
  "src/ui/DayGlance.tsx#valueOf:Math.round": {
   "kind": "unclassified",
@@ -1137,15 +1072,17 @@
  },
  "src/ui/DayGlance.tsx#DayBars:toFixed": {
   "kind": "unclassified",
-  "n": 2
+  "n": 1
  },
  "src/ui/DayGlance.tsx#DayBars:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/DayGlance.tsx#DayBars:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/EventInfo.tsx#EventNightCard:Math.floor": {
   "kind": "unclassified",
@@ -1191,240 +1128,238 @@
   "why": "帯のグラデーションの位置（%）"
  },
  "src/ui/GraphSheet.tsx#sheetHeights:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/HistoryCompareBoard.tsx#f1:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/HistoryCompareBoard.tsx#signed:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 2,
+  "why": "シートの高さ（画素）"
  },
  "src/ui/HistoryCompareBoard.tsx#pick:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "触れた位置から日の番号"
  },
  "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:Math.ceil": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/HistoryCompareBoard.tsx#path:toFixed": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/HourCompare.tsx#tick:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の線の座標"
  },
  "src/ui/HourCompare.tsx#HourCompare:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/HourCompare.tsx#HourCompare:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "ratio",
+  "n": 1,
+  "why": "降水確率（%）"
  },
  "src/ui/HourCompare.tsx#levelFill:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "明るさの段の番号"
  },
  "src/ui/HourCompare.tsx#levelFill:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "グラデーションの位置（%）"
  },
  "src/ui/HourCompare.tsx#pick:Math.floor": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "触れた位置から時と刻み"
  },
  "src/ui/HourCompare.tsx#LightStrip:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "明るさの段の番号"
  },
  "src/ui/HourCompare.tsx#LightStrip:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "太陽の高度（角度）"
  },
  "src/ui/HourCompare.tsx#pickAt:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "触れた位置から時"
  },
  "src/ui/HourCompare.tsx#pickAt:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "触れた位置から時"
  },
  "src/ui/HourCompare.tsx#HourChart:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "南中高度（角度）"
  },
  "src/ui/LearnedCompareBoard.tsx#f3:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "学習の採点（RPS）。気象の値ではない"
  },
  "src/ui/LearnedCompareBoard.tsx#signed3:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "学習の採点（RPS）の差。気象の値ではない"
  },
  "src/ui/LearnedCompareBoard.tsx#pct:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "ratio",
+  "n": 1,
+  "why": "件数の割合（%）"
  },
  "src/ui/LearnedCompareBoard.tsx#LearnedCompareBoard:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "日数"
  },
  "src/ui/LightTrend.tsx#clock:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から時刻"
  },
  "src/ui/LightTrend.tsx#clock:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から時刻"
  },
  "src/ui/LightTrend.tsx#hours:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から時間と分"
  },
  "src/ui/LightTrend.tsx#hours:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から時間と分"
  },
  "src/ui/LightTrend.tsx#minutes:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分のずれ"
  },
  "src/ui/LightTrend.tsx#pts:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の線の座標"
  },
  "src/ui/LightTrend.tsx#TimeView:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "分のずれ"
  },
  "src/ui/LightTrend.tsx#win:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端（分）"
  },
  "src/ui/LightTrend.tsx#win:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端（分）"
  },
  "src/ui/LightTrend.tsx#LevelView:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "分のずれ"
  },
  "src/ui/LightTrend.tsx#LevelView:Math.floor": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "グラフの目盛りの数と範囲の端（分）"
  },
  "src/ui/LightTrend.tsx#LevelView:Math.ceil": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "グラフの目盛りの範囲の端（分）"
  },
  "src/ui/LightTrend.tsx#line:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の線の座標"
  },
  "src/ui/LightTrend.tsx#path:toFixed": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/MiniDayChart.tsx#MiniDayChart:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/MonthReview.tsx#f1:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の線の座標"
  },
  "src/ui/MonthReview.tsx#MonthReview:toFixed": {
-  "kind": "unclassified",
-  "n": 10
- },
- "src/ui/MonthReview.tsx#fmt:toFixed": {
-  "kind": "unclassified",
-  "n": 7
+  "kind": "ratio",
+  "n": 2,
+  "why": "日照の前年比（倍）"
  },
  "src/ui/MonthReview.tsx#MonthRange:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/MonthReview.tsx#MonthRange:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/MonthReview.tsx#Tile:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/MonthReview.tsx#cell:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/MonthReview.tsx#day:toFixed": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/MonthReview.tsx#hm:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から時刻"
  },
  "src/ui/MonthReview.tsx#hm:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "分から時刻"
  },
  "src/ui/MonthReview.tsx#hLong:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から時間と分"
  },
  "src/ui/MonthReview.tsx#hLong:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "分から時間と分"
  },
  "src/ui/MonthReview.tsx#at:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/MonthReview.tsx#one:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 1,
+  "why": "触れた位置から日の番号"
  },
  "src/ui/MonthReview.tsx#time:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/MonthReview.tsx#f0:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/MonthReview.tsx#MonthReport:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 1,
+  "why": "時刻・昼の長さの差（分）"
  },
  "src/ui/MonthReview.tsx#tyLine:toFixed": {
   "kind": "unclassified",
-  "n": 2
+  "n": 1
  },
  "src/ui/MonthReview.tsx#MonthReport:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "昼の長さの差（分）"
  },
  "src/ui/MonthReview.tsx#WeekDetail:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
+ },
+ "src/ui/MonthReview.tsx#fmt:toFixed": {
+  "kind": "other",
+  "n": 1,
+  "why": "日数の項目（count）の数"
  },
  "src/ui/MonthReview.tsx#show:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "ratio",
+  "n": 1,
+  "why": "日数の項目（count）の割合（%）"
  },
  "src/ui/MonthReview.tsx#WeekDetail:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "ratio",
+  "n": 1,
+  "why": "日数の項目（count）の割合の差（%）"
  },
  "src/ui/MoonSheet.tsx#MoonSheet:Math.floor": {
   "kind": "unclassified",
@@ -1537,7 +1472,7 @@
  },
  "src/ui/PartsOutlook.tsx#PartsOutlook:toFixed": {
   "kind": "unclassified",
-  "n": 2
+  "n": 1
  },
  "src/ui/RainAsOfCard.tsx#pct:Math.round": {
   "kind": "geom",
@@ -1545,8 +1480,9 @@
   "why": "棒の幅（%）"
  },
  "src/ui/ReviewTrial.tsx#ReviewTrial:toFixed": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "other",
+  "n": 3,
+  "why": "AI の使用量（ニューロン）と秒"
  },
  "src/ui/Settings.tsx#moveThreshold:Math.round": {
   "kind": "unclassified",
@@ -1564,25 +1500,20 @@
   "kind": "unclassified",
   "n": 3
  },
- "src/ui/ShortHistoryBoard.tsx#f1:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/ShortHistoryBoard.tsx#signed:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/ui/ShortHistoryBoard.tsx#ShortHistoryBoard:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/ShortHistoryBoard.tsx#ShortHistoryBoard:Math.ceil": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/ShortHistoryBoard.tsx#path:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の線の座標"
  },
  "src/ui/SkyCanvas.tsx#SkyCanvas:toFixed": {
   "kind": "unclassified",
@@ -1685,31 +1616,16 @@
   "n": 2,
   "why": "SVG の線の座標"
  },
- "src/ui/TempStanding.tsx#sg:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/ui/TempStanding.tsx#hit:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/TempStanding.tsx#TempStanding:toFixed": {
-  "kind": "unclassified",
-  "n": 24
- },
- "src/ui/TempStanding.tsx#one:toFixed": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "geom",
+  "n": 1,
+  "why": "触れた位置から棒の番号"
  },
  "src/ui/TimeBar.tsx#TimeBar:Math.ceil": {
   "kind": "unclassified",
   "n": 1
  },
  "src/ui/TimeBar.tsx#TimeBar:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/TodaySplit.tsx#cell:toFixed": {
   "kind": "unclassified",
   "n": 1
  },
@@ -1742,25 +1658,20 @@
   "kind": "unclassified",
   "n": 1
  },
- "src/ui/YearReview.tsx#f1:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/YearReview.tsx#fmt:toFixed": {
-  "kind": "unclassified",
-  "n": 4
- },
  "src/ui/YearReview.tsx#YearMonths:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/YearReview.tsx#YearMonths:Math.ceil": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/YearReview.tsx#YearMonths:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの刻み"
  },
  "src/ui/chartDiff.ts#floorTo:Math.floor": {
   "kind": "other",
@@ -1772,56 +1683,53 @@
   "n": 6
  },
  "src/ui/forecastHistory/ForecastHistory.tsx#fromHourOf:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/forecastHistory/SplitHeader.tsx#fmt:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/forecastHistory/SplitHeader.tsx#Gap:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/forecastHistory/SplitHeader.tsx#Gap:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "時刻から時"
  },
  "src/ui/forecastHistory/SplitHeader.tsx#SplitHeader:Math.round": {
   "kind": "unclassified",
   "n": 1
  },
  "src/ui/forecastHistory/StepChart.tsx#cell:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "色の混ぜる割合（%）"
  },
  "src/ui/forecastHistory/StepChart.tsx#StepChart:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/forecastHistory/StepChart.tsx#StepChart:Math.ceil": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "geom",
+  "n": 3,
+  "why": "グラフの目盛りの範囲の端とマスの高さ（画素）"
  },
  "src/ui/forecastHistory/StepChart.tsx#fade:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "色の混ぜる割合（%）"
  },
  "src/ui/forecastHistory/StepChart.tsx#path:toFixed": {
-  "kind": "unclassified",
-  "n": 6
+  "kind": "geom",
+  "n": 6,
+  "why": "SVG の線の座標"
  },
  "src/ui/forecastHistory/StepChart.tsx#nearest:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "触れた位置から列の番号"
  },
  "src/ui/forecastHistory/StepChart.tsx#StepChart:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "色の混ぜる割合（%）"
  },
  "src/ui/forecastHistory/StepChart.tsx#StepChart:toFixed": {
-  "kind": "unclassified",
-  "n": 8
+  "kind": "geom",
+  "n": 8,
+  "why": "SVG の線の座標"
  },
  "src/ui/jmaTemps.ts#jmaNearText:toFixed": {
   "kind": "unclassified",
@@ -1844,8 +1752,9 @@
   "n": 1
  },
  "src/ui/rainNow/RainNowGraph.tsx#RainNowGraph:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "時間の軸の目盛り"
  },
  "src/ui/rainNow/RainNowMap.tsx#RainNowMap:Math.floor": {
   "kind": "unclassified",

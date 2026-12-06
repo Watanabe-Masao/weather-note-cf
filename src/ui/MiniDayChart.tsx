@@ -8,6 +8,7 @@ import { useDrawnWidth } from "./useDrawnWidth";
 import type { WeatherRow } from "../../shared/types";
 import { barLook, barPath, DATA, lineLook } from "../design/tokens";
 import { niceTicks, num, tickLabel } from "../design/format";
+import { formatNumber } from "../../shared/numbers";
 
 const H = 110;
 const PAD = { left: 26, right: 6, top: 8, bottom: 22 };
@@ -134,7 +135,7 @@ export function MiniDayChart({
               <g key={`x-${p.n}-${dy}`}>
                 <circle cx={xOf(p.n)} cy={yOf(p.v)} r={3.5} fill={color} />
                 <text x={xOf(p.n)} y={yOf(p.v) + dy} className="chart-tick" textAnchor={p.n < 3 ? "start" : p.n > 21 ? "end" : "middle"} style={{ fill: color }}>
-                  {p.n}時 {p.v.toFixed(1)}
+                  {p.n}時 {formatNumber(p.v, 1)}
                 </text>
               </g>
             ));

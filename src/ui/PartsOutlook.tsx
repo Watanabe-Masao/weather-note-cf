@@ -19,6 +19,7 @@ import { dateLabel } from "../design/format";
 import { feelOn } from "../feelSeason";
 import { FeelContext, levelColor, levelName } from "./FeelBar";
 import { Button, Glyph, SectionHead } from "./kit";
+import { formatNumber } from "../../shared/numbers";
 
 const OUTLOOK_PARTS = ["morning", "evening"] as const;
 /** The next level is named when it has at least this probability. */
@@ -103,7 +104,7 @@ export function PartsOutlook({ store, station, date, today }: { store: WeatherSt
                 <i style={{ background: levelColor(lv, feel.scale) }} />
                 {levelName(lv, feel.scale)}
               </span>
-              <span className="outlook-sure">肌感 {e.toFixed(1)}</span>
+              <span className="outlook-sure">肌感 {formatNumber(e, 1)}</span>
             </div>
           );
         })}

@@ -21,11 +21,12 @@ import {
 } from "../../../shared/forecastHistoryModel";
 import { Wx } from "./parts";
 import { InfoNote } from "../kit";
+import { formatNumber, roundJma } from "../../../shared/numbers";
 
 type Num = { s: string; v?: unknown } | null | undefined;
 const numOf = (x: Num) => (x && x.s === "value" ? Number(x.v) : null);
 // 予報と実績を並べる所なので、桁をそろえる（小数1桁。11/29 渡辺さん「20 と 20.3 ではなく 20.0」）。
-const fmt = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(1));
+const fmt = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "—" : formatNumber(v, 1));
 
 function Delta({ now, before }: { now: number | null; before: number | null }) {
   if (now == null || before == null || now === before) return null;
@@ -50,11 +51,11 @@ function Gap({
   tone: "hot" | "cold";
 }) {
   if (actual == null || fc == null) return <span className="fh-gap-v">—</span>;
-  const d = Math.round((actual - fc) * 10) / 10;
+  const d = roundJma(actual - fc, 1);
   const txt =
     Math.abs(d) < 0.05
       ? "±0°"
-      : `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}°`;
+      : `${d > 0 ? "+" : "−"}${formatNumber(Math.abs(d), 1)}°`;
   return <span className={`fh-gap-v tone-${tone}`}>{txt}</span>;
 }
 
