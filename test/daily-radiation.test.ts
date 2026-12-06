@@ -1,7 +1,7 @@
 // 日の日射量（src/chartMetrics.ts の dailyRadiation。グラフと比較の欄）：実績の日は、24 時間の観測の日射だけで合計する。
 // 予報から借りた日射・予報の時間・欠測・未公表が1時間でも入れば出さない（DS-01、計画 3.7「観測の統計」。12/4 渡辺さんが案1を決定）。
 import { describe, expect, it } from "vitest";
-import { dailyRadiation } from "../src/chartMetrics";
+import { dailyRadiation, middayRadiation } from "../src/chartMetrics";
 import { fillFrom } from "../src/data/authority";
 import { radiationNightHour, radiationObsWindow, stationLatLon } from "../shared/sunTimes";
 import type { WeatherRow } from "../shared/types";
@@ -146,5 +146,21 @@ describe("観測時間の境目と、日射の列の無い行（12/6 渡辺さ�
     expect(dailyRadiation(dayRow(d), kochiDay(d, { 2: { columns: ["temp"] } }), null, K)).toBeNull();
     // 列のある夜の空欄なら 0（これまでどおり）
     expect(dailyRadiation(dayRow(d), kochiDay(d, { 2: { columns: ["temp", "radiation"] } }), null, K)).toBe(7);
+  });
+});
+
+describe("平均日射（10〜14時）の表の値（radiation.midday@1 を通す）", () => {
+  it("11〜14 時の4つの観測の平均（W/㎡）。窓の外の欠けは関係しない", () => {
+    // jmaHour：9〜15 時は 1.0 MJ/㎡ → 1e6/3600 W/㎡
+    expect(middayRadiation(actualDay, day((n) => jmaHour(n)))).toBeCloseTo(1e6 / 3600, 9);
+    expect(middayRadiation(actualDay, day((n) => (n === 18 ? jmaHour(n, { radiation: null, raw: { radiation: "×" } }) : jmaHour(n))))).toBeCloseTo(1e6 / 3600, 9);
+  });
+
+  it("窓の中に予報から借りた・予報の時間・欠測・同じ時刻の重なりがあれば出さない。予報の日は出さない（まだ）", () => {
+    expect(middayRadiation(actualDay, day((n) => (n === 12 ? jmaHour(n, { origin: { radiation: "forecast" } }) : jmaHour(n))))).toBeNull();
+    expect(middayRadiation(actualDay, day((n) => (n === 13 ? ({ date: D, n, type: "forecast", provider: "OM", raw: {}, quality: {}, solar: 300 } as WeatherRow) : jmaHour(n))))).toBeNull();
+    expect(middayRadiation(actualDay, day((n) => (n === 11 ? jmaHour(n, { radiation: null, raw: { radiation: "///" } }) : jmaHour(n))))).toBeNull();
+    expect(middayRadiation(actualDay, [...day((n) => jmaHour(n)), jmaHour(12)])).toBeNull();
+    expect(middayRadiation({ ...actualDay, type: "forecast" } as WeatherRow, day((n) => jmaHour(n)))).toBeNull();
   });
 });
