@@ -412,98 +412,111 @@
   "n": 1
  },
  "src/App.tsx#hourHeight:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの高さ（画素）"
  },
  "src/App.tsx#chartHeight:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの高さ（画素）"
  },
  "src/App.tsx#measure:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "下の帯の高さ・上の余白（画素）"
  },
  "src/account/AdminPage.tsx#pct:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "ratio",
+  "n": 1,
+  "why": "件数の割合（%）"
  },
  "src/account/AdminPage.tsx#ForecastTypesSection:Math.round": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "ratio",
+  "n": 4,
+  "why": "大外れの率・向きの割合（%）"
  },
  "src/account/AdminPage.tsx#ForecastTypesSection:toFixed": {
-  "kind": "unclassified",
-  "n": 6
+  "kind": "other",
+  "n": 6,
+  "why": "大外れの倍率と区間（気象の値ではない）"
  },
  "src/account/DirPicker.tsx#norm:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "方位の角度（度）。気象の値ではない"
  },
  "src/account/DirPicker.tsx#DirPicker:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "センサーの方位の角度（度）"
  },
  "src/account/MaintenanceSheet.tsx#MaintenanceBody:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "月の書き込みの見込み（万行）"
  },
  "src/account/SkyCamera.tsx#round2:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "撮った位置を 0.01 度（約 1 km）に丸める（細かい位置を残さない）"
  },
  "src/account/SkyCamera.tsx#shoot:Math.round": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "other",
+  "n": 3,
+  "why": "カメラの方位・仰角・傾き（度）を 0.1 度で記録"
  },
  "src/account/SkyCamera.tsx#SkyCamera:Math.round": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "other",
+  "n": 4,
+  "why": "カメラの方位・仰角・傾き・精度（度）の表示"
  },
  "src/account/SkyPhotoSection.tsx#norm:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "方位の角度（度）を 0.1 度に"
  },
  "src/account/SkyPhotoSection.tsx#round2:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "写真の位置を 0.01 度（約 1 km）に丸める（細かい位置を残さない）"
  },
  "src/account/SkyPhotoSection.tsx#SkyPhotoSection:Math.round": {
-  "kind": "unclassified",
-  "n": 11
+  "kind": "other",
+  "n": 11,
+  "why": "方位・高度・傾きの角度（度）、露出（秒）の表示。気象の値ではない"
  },
  "src/account/SkyPhotoSection.tsx#SkyPhotoSection:toFixed": {
-  "kind": "unclassified",
-  "n": 7
+  "kind": "other",
+  "n": 7,
+  "why": "偏角・太陽の高さ（度）、絞り・焦点距離、位置（度）、ファイルの大きさ（MB）。気象の値ではない"
  },
  "src/account/exif.ts#compass16:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "16方位の区分の番号"
  },
  "src/account/maintenanceText.ts#age:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "何時間前・何日前"
  },
  "src/account/maintenanceText.ts#mb:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "データの大きさ（MB）"
  },
  "src/account/maintenanceText.ts#fullText:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "月の書き込みの見込み（万行）"
  },
  "src/account/photos.ts#draw:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "描き直す写真の幅・高さ（画素）"
  },
  "src/airSummary.ts#airGistText:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/airVerdict.ts#usualLine:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/airVerdict.ts#r0:Math.round": {
   "kind": "unclassified",
   "n": 1
  },
@@ -516,10 +529,6 @@
   "kind": "ratio",
   "n": 2,
   "why": "重みのそろい（%）"
- },
- "src/beta/BasisSheet.tsx#show:toFixed": {
-  "kind": "unclassified",
-  "n": 9
  },
  "src/beta/BasisSheet.tsx#ComfortBasis:Math.round": {
   "kind": "ratio",
@@ -582,12 +591,14 @@
   "why": "範囲の中の位置と、段の幅（気象の値ではない）"
  },
  "src/beta/adaptation.ts#updateRate:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "α から出す前日の重み（係数）。気象の値ではない"
  },
  "src/beta/adaptation.ts#halfLifeDays:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "半減期（日数）"
  },
  "src/beta/adaptation.ts#runningMean:Math.round": {
   "kind": "unclassified",
@@ -598,52 +609,64 @@
   "n": 1
  },
  "src/beta/engine/compareAll.ts#adoptionOn:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "other",
+  "n": 2,
+  "why": "評価の指標（対数損失）。気象の値ではない"
  },
  "src/beta/engine/diagnostics.ts#pitHistogram:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "PIT の区間の番号"
  },
  "src/beta/engine/diagnostics.ts#pairedDifference:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "ブートストラップで選ぶ日の番号"
  },
  "src/beta/engine/diagnostics.ts#q:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "分位の順位（配列の番号）"
  },
  "src/beta/engine/diagnostics.ts#adoptionCheck:toFixed": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "other",
+  "n": 2,
+  "why": "RPS の差の区間（評価の指標）。気象の値ではない"
  },
  "src/beta/engine/estimation.ts#confoundedPairs:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "要因どうしの相関係数（小数2桁）。気象の値ではない"
  },
  "src/beta/engine/evaluation.ts#mean:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "評価の指標（対数損失・当たり・段のずれ）の平均。気象の値ではない"
  },
  "src/beta/engine/evaluation.ts#recordOf:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "other",
+  "n": 2,
+  "why": "評価の指標（改善の割合・直近の段の偏り）。気象の値ではない"
  },
  "src/beta/engine/evaluation.ts#round3:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "評価の指標（RPS）を小数3桁に。気象の値ではない"
  },
  "src/beta/engine/learning.ts#bandCounts:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "重みを付けた答えの件数（小数2桁）。気象の値ではない"
  },
  "src/beta/engine/observations.ts#dayOfYear:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "年の何日目"
  },
  "src/beta/engine/prediction.ts#predictComfort:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分の番号（同じ分は同じ乱数の種）"
  },
  "src/beta/engine/util.ts#r1:Math.round": {
   "kind": "unclassified",
@@ -653,25 +676,25 @@
   "kind": "unclassified",
   "n": 1
  },
- "src/beta/engine/why.ts#fmt:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/beta/preferenceModel.ts#predictPreference:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "分位の順位（配列の番号）"
  },
  "src/beta/preferenceModel.ts#predictPreference:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "分位の順位（配列の番号）"
  },
  "src/beta/preferenceModel.ts#preferenceLearning:toFixed": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "other",
+  "n": 2,
+  "why": "重みを付けた答えの件数と、選好の指数の幅。気象の値ではない"
  },
  "src/beta/quality.ts#inputQuality:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "観測と記録の時刻のずれ（分・時間）"
  },
  "src/beta/reports.ts#meanOf:Math.round": {
   "kind": "unclassified",
@@ -690,16 +713,18 @@
   "n": 1
  },
  "src/beta/reports.ts#toCsv:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "答えの段と予測の期待値の差（段）。気象の値ではない"
  },
  "src/chartMetrics.ts#hourlyExtreme:Math.round": {
   "kind": "unclassified",
   "n": 1
  },
  "src/chartMetrics.ts#hourlyMedian:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "中央の番号（配列の番号）"
  },
  "src/chartMetrics.ts#hourlyMedian:Math.round": {
   "kind": "unclassified",
@@ -714,68 +739,73 @@
   "n": 1
  },
  "src/chartMetrics.ts#format:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/chartMetrics.ts#format:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "ratio",
+  "n": 1,
+  "why": "降水確率（%）"
  },
  "src/compare.ts#diffDays:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "日数"
  },
  "src/compare.ts#centerIndex:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "横送りの位置から列の番号"
  },
  "src/compare.ts#weekSteps:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "引いた距離（画素）から週の数"
  },
  "src/core/estimate/sun/position.ts#dayOfYear:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "年の何日目"
  },
  "src/core/evaluate/prequential.ts#compareScores:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "ブートストラップで選ぶ区切りの番号"
  },
  "src/core/evaluate/prequential.ts#q:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "分位の順位（配列の番号）"
  },
  "src/data/store.ts#start:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "かかった時間（ミリ秒）"
  },
  "src/data/store.ts#pruneStored:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "かかった時間（ミリ秒）"
  },
  "src/data/sun.ts#shownDayLength:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "日の出・日の入りの時刻（分）"
  },
  "src/dayDetail.ts#hourSeries:toFixed": {
   "kind": "unclassified",
   "n": 1
  },
- "src/dayDetail.ts#formatDetail:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/design/eventLogo.ts#blossom:toFixed": {
-  "kind": "unclassified",
-  "n": 5
+  "kind": "geom",
+  "n": 5,
+  "why": "SVG の座標と大きさ"
  },
  "src/design/eventLogo.ts#maple:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の座標"
  },
  "src/design/eventLogo.ts#flake:toFixed": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "geom",
+  "n": 4,
+  "why": "SVG の座標"
  },
  "src/design/format.ts#niceTicks:Math.floor": {
   "kind": "geom",
@@ -808,108 +838,129 @@
   "why": "分から時間を取り出す"
  },
  "src/design/story/BeaverWorld.tsx#Lodge:toFixed": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "geom",
+  "n": 4,
+  "why": "SVG の座標"
  },
  "src/design/story/BeaverWorld.tsx#BeaverCoverArt:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の座標"
  },
  "src/design/story/BeaverWorld.tsx#DamArt:toFixed": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "geom",
+  "n": 4,
+  "why": "SVG の座標"
  },
  "src/design/story/BeaverWorld.tsx#BeaverWindow:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "SVG の座標・回転の角度"
  },
  "src/design/story/BeaverWorld.tsx#BeaverWorld:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の座標"
  },
  "src/design/story/Book.tsx#Medallion:toFixed": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "geom",
+  "n": 4,
+  "why": "SVG の座標"
  },
  "src/design/story/ColdWorld.tsx#limbShape:toFixed": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "geom",
+  "n": 4,
+  "why": "SVG の座標"
  },
  "src/design/story/ColdWorld.tsx#(top):Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "星の位置（座標）"
  },
  "src/design/story/ColdWorld.tsx#MainBirch:toFixed": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "geom",
+  "n": 3,
+  "why": "SVG の座標・回転の角度"
  },
  "src/design/story/ColdWorld.tsx#ColdWorld:toFixed": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "geom",
+  "n": 4,
+  "why": "SVG の座標・回転の角度"
  },
  "src/design/tokens.ts#lineLook:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "線の太さ（画素）"
  },
  "src/design/tokens.ts#n:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "SVG の棒の座標"
  },
  "src/flows/screenFlows.ts#signed:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "選好の指数（気象の値ではない）"
  },
  "src/flows/screenFlows.ts#pct:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "ratio",
+  "n": 1,
+  "why": "確率の割合（%）"
  },
  "src/flows/screenFlows.ts#hhmm:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分を「時:分」に"
  },
  "src/flows/screenFlows.ts#hhmm:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分を「時:分」に"
  },
  "src/flows/screenFlows.ts#nudgeTime:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "時刻を 30 分・10 分の刻みに"
  },
  "src/flows/screenFlows.ts#round3:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "評価の指標（RPS）を小数3桁に。気象の値ではない"
  },
  "src/research/analysis.ts#quantile:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "分位の順位（配列の番号）"
  },
  "src/research/analysis.ts#r3:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "研究の表の成績（RPS・割合・段のずれ）を小数3桁に。気象の値ではない"
  },
  "src/research/analysis.ts#analyse:Math.round": {
-  "kind": "unclassified",
-  "n": 4
- },
- "src/sourceTag.ts#dayFigure:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "ratio",
+  "n": 4,
+  "why": "較正の区間の確率（%）"
  },
  "src/startupTiming.ts#noteCompareStartup:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "かかった時間（ミリ秒）"
  },
  "src/startupTiming.ts#markFirstView:Math.round": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "time",
+  "n": 3,
+  "why": "かかった時間（ミリ秒）と、読み込んだ量（KB）"
  },
  "src/startupTiming.ts#over:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "上限の秒"
  },
  "src/startupTiming.ts#ms:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "かかった時間（秒）"
  },
  "src/ui/AirBreakdownSheet.tsx#pick:Math.floor": {
   "kind": "geom",

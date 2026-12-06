@@ -7,6 +7,7 @@
 // Terms that change with each other (慣れ and 季節の向き) are not separated more finely than this;
 // the detail is in 計算の根拠.
 
+import { formatNumber, roundJma } from "../../../shared/numbers";
 import { type DriverKey, DRIVERS, type Drivers } from "./drivers";
 import { type Ensemble, weightsAt } from "./ensemble";
 import { PRIOR, usable } from "./model";
@@ -47,7 +48,11 @@ export const WHY_MIN = 0.3;
 /** One line: the two largest terms, in words ("" when none is large enough). */
 export function whyLine(terms: WhyTerm[]): string {
   const big = terms.filter((t) => Math.abs(t.effect) >= WHY_MIN).slice(0, 2);
-  const fmt = (v: number) => `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`;
+  // 符号つきの値を先に丸めてから、符号と文字を作る（12/7 渡辺さん・レビュー：絶対値を先に丸めると −0.35 が −0.4 になる）
+  const fmt = (v: number) => {
+    const r = roundJma(v, 1);
+    return `${r > 0 ? "+" : "−"}${formatNumber(Math.abs(r), 1)}`;
+  };
   return big
     .map((t) =>
       t.key === "personal"

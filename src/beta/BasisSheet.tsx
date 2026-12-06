@@ -32,6 +32,15 @@ import { COMMON_MIN_COVERAGE, compareStored, type LearnState } from "./engine/co
 
 const LEARN_SHORT: Record<LearnState, string> = { learned: "学習済み", few: "少ない", priorOnly: "事前のまま", unknown: "記録なし" };
 import { BetaContext } from "./settings";
+
+/**
+ * 係数の表示（12/7 渡辺さん：モデルの係数も、画面に出すときは正本の関数で整える。桁は量ごとに今のまま）。
+ * 符号は、符号つきの値を先に丸めてから付ける（絶対値を先に丸めると、−0.35 が −0.3 でなく −0.4 になる）。推定・計算・保存には元の値を使う。
+ */
+const coefSigned = (v: number, digits: number): string => {
+  const r = roundJma(v, digits);
+  return `${r >= 0 ? "+" : ""}${formatNumber(r, digits)}`;
+};
 import { baselineStateOf, driversOfDay } from "./useBaseline";
 
 interface Props {
@@ -252,23 +261,23 @@ function describeParam(name: string): { what: string; show: (v: number) => strin
   const d = key ? DRIVERS[key as DriverKey] : null;
   switch (kind) {
     case "m0":
-      return { what: "中心（どの要因もふつうのとき）", show: (v) => v.toFixed(1), effect: false };
+      return { what: "中心（どの要因もふつうのとき）", show: (v) => formatNumber(v, 1), effect: false };
     case "l0":
-      return { what: "範囲の半分の幅（ふつうのとき）", show: (v) => Math.exp(v).toFixed(1), effect: false };
+      return { what: "範囲の半分の幅（ふつうのとき）", show: (v) => formatNumber(Math.exp(v), 1), effect: false };
     case "q0":
-      return { what: "範囲の外の1段階の幅", show: (v) => Math.exp(v).toFixed(1), effect: false };
+      return { what: "範囲の外の1段階の幅", show: (v) => formatNumber(Math.exp(v), 1), effect: false };
     case "r0":
-      return { what: "境目のぼやけ", show: (v) => Math.exp(v).toFixed(2), effect: false };
+      return { what: "境目のぼやけ", show: (v) => formatNumber(Math.exp(v), 2), effect: false };
     case "wS":
-      return { what: "風が強いときのその場の肌感のずれ", show: (v) => v.toFixed(1), effect: true };
+      return { what: "風が強いときのその場の肌感のずれ", show: (v) => formatNumber(v, 1), effect: true };
     case "wN":
-      return { what: "風がないときのその場の肌感のずれ", show: (v) => v.toFixed(1), effect: true };
+      return { what: "風がないときのその場の肌感のずれ", show: (v) => formatNumber(v, 1), effect: true };
     case "中心":
-      return { what: `${d!.label}（${d!.unit}ごとの中心の動き）`, show: (v) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}`, effect: true };
+      return { what: `${d!.label}（${d!.unit}ごとの中心の動き）`, show: (v) => coefSigned(v, 2), effect: true };
     case "範囲":
-      return { what: `${d!.label}（${d!.unit}ごとの範囲の幅の倍率）`, show: (v) => `×${Math.exp(v).toFixed(2)}`, effect: true };
+      return { what: `${d!.label}（${d!.unit}ごとの範囲の幅の倍率）`, show: (v) => `×${formatNumber(Math.exp(v), 2)}`, effect: true };
     default:
-      return { what: `${d!.label}（${d!.unit}ごとのその場の肌感の上がり）`, show: (v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`, effect: true };
+      return { what: `${d!.label}（${d!.unit}ごとのその場の肌感の上がり）`, show: (v) => coefSigned(v, 1), effect: true };
   }
 }
 

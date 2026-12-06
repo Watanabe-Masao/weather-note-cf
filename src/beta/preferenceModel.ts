@@ -13,6 +13,7 @@
 // compared on synthetic people; research/comfort-model/preference-synth.ts). Not shown in the app
 // yet (P4): fitting and evaluation, and when an index may be shown, are decided separately.
 
+import { formatNumber } from "../../shared/numbers";
 import { bfgs, burstWeights, drawsOf, laplace, type ModelFit, placeTempOf } from "./comfort";
 import { PREFERENCE_SCORE, type PreferenceScore } from "./preference";
 import { type Report, teaches } from "./reports";
@@ -136,7 +137,7 @@ export function preferenceLearning(obs: PrefObs[], fit: PrefFit, at: PrefPredict
   const fitOk = fit.nEff >= PREF_RULES.minFitEff && cats >= PREF_RULES.minCategories;
   if (fit.nEff < PREF_RULES.minShowEff) missing.push(`答え（今 ${fit.nEff.toFixed(1)}件分、${PREF_RULES.minShowEff}件分以上）`);
   if (cats < PREF_RULES.minCategories) missing.push("2種類以上の答え");
-  if (span < PREF_RULES.minSpan) missing.push(`温度の幅（今 ${span.toFixed(1)}℃、${PREF_RULES.minSpan}℃以上）`);
+  if (span < PREF_RULES.minSpan) missing.push(`温度の幅（今 ${formatNumber(span, 1)}℃、${PREF_RULES.minSpan}℃以上）`);
   if (at && at.indexInterval[1] - at.indexInterval[0] > PREF_RULES.maxIndexWidth)
     missing.push(`指数の幅（今 ${(at.indexInterval[1] - at.indexInterval[0]).toFixed(2)}、${PREF_RULES.maxIndexWidth}以下）`);
   return { fit: fitOk, show: fitOk && missing.length === 0, missing };

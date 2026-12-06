@@ -2,6 +2,8 @@
 // (independent review, 2026-11-13). Pure functions; the screens come later (#118).
 // Contract: research/comfort-model/mathematical-contract.md (MATH-08).
 
+import { formatNumber } from "../../../shared/numbers";
+
 /** A small seeded generator, so a check gives the same numbers every time it runs. */
 export function seeded(seed: number): () => number {
   let a = seed >>> 0;
@@ -166,7 +168,7 @@ export function adoptionCheck(c: AdoptionInput): { ok: boolean; reasons: string[
   if (d.days < ADOPTION.days) reasons.push(`日数が ${d.days} 日（${ADOPTION.days} 日以上が要る）`);
   if (c.seasonal) {
     const gap = c.seasonMin != null && c.seasonMax != null ? c.seasonMax - c.seasonMin : 0;
-    if (gap < ADOPTION.seasonGap) reasons.push(`季節の幅が ${gap.toFixed(1)}℃（1か月の平均で ${ADOPTION.seasonGap}℃ 以上違う時期を含むことが要る）`);
+    if (gap < ADOPTION.seasonGap) reasons.push(`季節の幅が ${formatNumber(gap, 1)}℃（1か月の平均で ${ADOPTION.seasonGap}℃ 以上違う時期を含むことが要る）`);
   }
   if (!(d.lo > 0)) reasons.push(`差の95%区間 ${d.lo.toFixed(4)}〜${d.hi.toFixed(4)} が 0 を含む（または候補の方が悪い）`);
   return { ok: reasons.length === 0, reasons };
