@@ -52,6 +52,11 @@ export interface ChartSeries {
   tableOnly?: boolean;
   /** A secondary table row, set smaller. */
   minor?: boolean;
+  /**
+   * The value is the day's own observation even on a forecast day (today's 10〜14時 radiation once JMA has measured it):
+   * no Open-Meteo mark (the dotted line, omValue) on that cell.
+   */
+  observedValue?: (row: WeatherRow | null | undefined, hours: WeatherRow[] | null) => boolean;
   /** Unit when it differs from the item's (snow in cm under rain in mm). */
   unit?: string;
   /** Only forecasts have it: past days leave the cell empty instead of "—". */
@@ -207,12 +212,14 @@ export function dailyRadiation(row: WeatherRow | null | undefined, hours: Weathe
 }
 
 /**
- * 平均日射（10〜14時、W/㎡）：WPE の演算 radiation.midday@1（shared/wpe/ops/radiation.ts、12/6 外部審査）。実績の日だけ（予報はまだ）。
+ * 平均日射（10〜14時、W/㎡）：WPE の演算 radiation.midday@1（shared/wpe/ops/radiation.ts、12/6 外部審査）。実績の日と、今日の観測の分（予報はまだ）。
  * 1時間ごとの行を、気象庁の時別の全天日射量の系列にして渡す。気象庁の観測でない値（予報から借りた・予報の時間・速報）は「値なし」にするので、
  * 窓の4時間に1つでもあれば足りず「—」。品質・疑問値・資料不足の扱いは演算が決める。
  */
 export function middayRadiation(row: WeatherRow | null | undefined, hours: WeatherRow[] | null): number | null {
-  if (!row || row.type === "forecast" || !hours?.length) return null;
+  // 日の行が予報（今日は府県天気予報の行）でも、10〜14時の4時間が気象庁の観測でそろえば出す（12/6 渡辺さん：今日の分が出ていなかった）。
+  // 予報の日の時間は予報の行なので「値なし」になり、出ない（予報の値はまだ）。
+  if (!row || !hours?.length) return null;
   const date = row.date ?? hours[0]?.date;
   if (!date) return null;
   const next = new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
@@ -326,7 +333,7 @@ export const CHART_METRICS: ChartMetric[] = [
     series: [
       { key: "radiation", label: "日射量", tone: "radiation", value: dailyRadiation },
       // 平均日射（10〜14時、12/6 渡辺さん・外部審査）：正午に近い4時間の平均の強さ。表の行だけ（グラフは日射量の棒）。
-      { key: "radiationMidday", label: "平均日射（10〜14時）", tableLabel: "10〜14", tone: "radiation", value: (r, h) => middayRadiation(r, h), tableOnly: true, minor: true, unit: "W/㎡" },
+      { key: "radiationMidday", label: "平均日射（10〜14時）", tableLabel: "10〜14", tone: "radiation", value: (r, h) => middayRadiation(r, h), observedValue: (r, h) => middayRadiation(r, h) != null, tableOnly: true, minor: true, unit: "W/㎡" },
     ],
   },
   {

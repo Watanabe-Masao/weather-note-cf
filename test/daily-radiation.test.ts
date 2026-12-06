@@ -1,7 +1,7 @@
 // 日の日射量（src/chartMetrics.ts の dailyRadiation。グラフと比較の欄）：実績の日は、24 時間の観測の日射だけで合計する。
 // 予報から借りた日射・予報の時間・欠測・未公表が1時間でも入れば出さない（DS-01、計画 3.7「観測の統計」。12/4 渡辺さんが案1を決定）。
 import { describe, expect, it } from "vitest";
-import { dailyRadiation, middayRadiation } from "../src/chartMetrics";
+import { chartMetricById, dailyRadiation, middayRadiation, tableSeries } from "../src/chartMetrics";
 import { fillFrom } from "../src/data/authority";
 import { radiationNightHour, radiationObsWindow, stationLatLon } from "../shared/sunTimes";
 import type { WeatherRow } from "../shared/types";
@@ -161,6 +161,17 @@ describe("平均日射（10〜14時）の表の値（radiation.midday@1 を通�
     expect(middayRadiation(actualDay, day((n) => (n === 13 ? ({ date: D, n, type: "forecast", provider: "OM", raw: {}, quality: {}, solar: 300 } as WeatherRow) : jmaHour(n))))).toBeNull();
     expect(middayRadiation(actualDay, day((n) => (n === 11 ? jmaHour(n, { radiation: null, raw: { radiation: "///" } }) : jmaHour(n))))).toBeNull();
     expect(middayRadiation(actualDay, [...day((n) => jmaHour(n)), jmaHour(12)])).toBeNull();
-    expect(middayRadiation({ ...actualDay, type: "forecast" } as WeatherRow, day((n) => jmaHour(n)))).toBeNull();
+    // 予報の日：時間も予報の行なので出さない（予報の値はまだ）
+    expect(middayRadiation({ ...actualDay, type: "forecast" } as WeatherRow, day((n) => ({ date: D, n, type: "forecast", provider: "OM", raw: {}, quality: {}, solar: 300 }) as WeatherRow))).toBeNull();
+  });
+
+  it("今日（日の行は府県天気予報）でも、10〜14時が気象庁の観測でそろえば出す。表では観測の値として点線の印を付けない（12/6 渡辺さん）", () => {
+    const today = { ...actualDay, type: "forecast", jmaSources: { max: { kind: "VPFD51" } } } as unknown as WeatherRow;
+    const hours = day((n) => (n > 15 ? ({ date: D, n, type: "forecast", provider: "OM", raw: {}, quality: {}, solar: 0 } as WeatherRow) : jmaHour(n)));
+    expect(middayRadiation(today, hours)).toBeCloseTo(1e6 / 3600, 9);
+    const s = tableSeries(chartMetricById("radiation")).find((x) => x.key === "radiationMidday")!;
+    expect(s.observedValue?.(today, hours)).toBe(true);
+    // 13時がまだ（予報の行）なら出さない
+    expect(middayRadiation(today, day((n) => (n >= 13 ? ({ date: D, n, type: "forecast", provider: "OM", raw: {}, quality: {}, solar: 300 } as WeatherRow) : jmaHour(n))))).toBeNull();
   });
 });
