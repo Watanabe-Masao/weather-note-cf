@@ -78,6 +78,7 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
   "standing.rank@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。画面（src/ui/tempStanding.ts）は、この演算の計算（ranksOf）を直に使っている（12/6 完了審査の補修 1 で、名前ごとの見張りが見つけた。今の画面の利用を止めないため公開のまま：MD-11）` },
   "hour.mean@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: QUALITY },
   "hour.median@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: QUALITY },
+  "radiation.midday@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。日本時間 10〜14時の水平面の全天日射の平均（W/㎡）。朝夕・1日全体・瞬間最大・直射光だけの強さは表さない。予報はまだ（外部審査 12/6）` },
   "series.features@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, limits: `${QUALITY}。段 2（予定の型）` },
   "temp.change@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, limits: `${QUALITY}。段 2（予定の型）` },
 

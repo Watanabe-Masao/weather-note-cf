@@ -103,9 +103,9 @@ describe("解析資産の登録（M1a PR 1）", () => {
     expect(new Set(list.map((a) => a.name)).size).toBe(list.length);
   });
 
-  it("今の数：演算 6・パターン 8・組み合わせ 2・基準 4（数を固定するのではなく、登録の漏れを見つけるため。足したら直す）", () => {
+  it("今の数：演算 7・パターン 8・組み合わせ 2・基準 4（数を固定するのではなく、登録の漏れを見つけるため。足したら直す）", () => {
     const count = (k: Asset["kind"]) => list.filter((a) => a.kind === k).length;
-    expect([count("op"), count("pattern"), count("recipe"), count("reference")]).toEqual([6, 8, 2, 4]);
+    expect([count("op"), count("pattern"), count("recipe"), count("reference")]).toEqual([7, 8, 2, 4]);
   });
 
   it("研究記録どおりの検証状態・確かめた条件・研究で選んだ閾値・根拠の文書（MD-07〜10）", () => {

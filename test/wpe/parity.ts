@@ -59,7 +59,7 @@ export function parityCases(): Record<string, string> {
   // 入力の指紋（M1a PR 2）：SHA-256 と正規化が、Node・Worker・ブラウザで同じ
   out["digest sha256"] = JSON.stringify(["", "abc", "気温 18.4℃ 🌧", "\u001f\n", "a".repeat(1000)].map(sha256));
   out["digest rain"] = JSON.stringify(Object.entries(RAIN).map(([k, vals]) => [k, inputDigest(hourly("hour.rain", "rain", "mm", vals))]));
-  out["digest traced"] = JSON.stringify(runTraced(OPS[OPS.length - 1], hourly("hour.temp", "temp", "℃", tv), { kind: "production" }).provenance);
+  out["digest traced"] = JSON.stringify(runTraced(OPS.find((o) => opName(o) === "temp.change@2")!, hourly("hour.temp", "temp", "℃", tv), { kind: "production" }).provenance);
   // 雨と冷え込み（M1a PR 4）：結果と由来
   {
     const temp = hourly("hour.temp", "temp", "℃", Array.from({ length: 26 }, (_, j) => (j === 14 ? 18 : j === 16 ? 14.5 : j === 9 ? null : 15)), "2026-12-04T22:00");

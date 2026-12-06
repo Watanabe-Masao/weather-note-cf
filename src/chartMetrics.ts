@@ -5,6 +5,10 @@ import { isInsufficient, MIN_HOURS, minHoursFor } from "../shared/availability";
 import { hasAllHours } from "../shared/fixed";
 import { daytimeFeel, type FeelSettings, MJ_PER_HOUR_TO_W, radiationOf } from "../shared/feel";
 import type { WeatherRow } from "../shared/types";
+import { run } from "../shared/wpe/op";
+import { radiationMidday } from "../shared/wpe/ops/radiation";
+import { valOf } from "../shared/wpe/series";
+import type { Series } from "../shared/wpe/types";
 import { censorOf } from "../shared/wpe/vars";
 import { DEFAULT_LAT_LON, radiationNightHour, stationLatLon } from "../shared/sunTimes";
 import type { DataColor } from "./design/tokens";
@@ -203,6 +207,35 @@ export function dailyRadiation(row: WeatherRow | null | undefined, hours: Weathe
 }
 
 /**
+ * 平均日射（10〜14時、W/㎡）：WPE の演算 radiation.midday@1（shared/wpe/ops/radiation.ts、12/6 外部審査）。実績の日だけ（予報はまだ）。
+ * 1時間ごとの行を、気象庁の時別の全天日射量の系列にして渡す。気象庁の観測でない値（予報から借りた・予報の時間・速報）は「値なし」にするので、
+ * 窓の4時間に1つでもあれば足りず「—」。品質・疑問値・資料不足の扱いは演算が決める。
+ */
+export function middayRadiation(row: WeatherRow | null | undefined, hours: WeatherRow[] | null): number | null {
+  if (!row || row.type === "forecast" || !hours?.length) return null;
+  const date = row.date ?? hours[0]?.date;
+  if (!date) return null;
+  const next = new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const stamp = (n: number) => (n === 24 ? `${next}T00:00` : `${date}T${String(n).padStart(2, "0")}:00`);
+  const own = hours.filter((h) => h.date === date && Number.isInteger(h.n) && h.n >= 1 && h.n <= 24).sort((a, b) => a.n - b.n);
+  // 同じ時刻の行が2つあれば、どちらが正しいか分からないので出さない
+  if (new Set(own.map((h) => h.n)).size !== own.length) return null;
+  const observed = (h: WeatherRow) => h.type !== "forecast" && h.provider === "JMA" && (h.origin as Record<string, string> | undefined)?.radiation !== "forecast";
+  const s: Series = {
+    var: "hour.radiation",
+    key: "radiation",
+    unit: "MJ/㎡",
+    grain: "1h",
+    source: "jma.hourly",
+    origin: "obs",
+    frame: { from: `${date}T00:00`, to: `${next}T00:00` },
+    points: own.map((h) => ({ t: stamp(h.n), val: observed(h) ? valOf(h, "radiation", "MJ/㎡") : { none: "absent" } })),
+  };
+  const r = run(radiationMidday, s);
+  return "finding" in r && typeof r.finding.claim.mean === "number" ? r.finding.claim.mean : null;
+}
+
+/**
  * 観測時間の外の空欄の決まりは shared/sunTimes.ts の radiationNightHour（値が無い理由と同じ）：その1時間が、気象庁の日射の観測時間
  * （日の出の 30 分前〜日の入りの 30 分後）と少しも重ならないときだけ 0 と数える（12/6 渡辺さん・外部審査 7-2。前は太陽が地平線の下なら
  * 夜としていて、観測時間に重なる 17〜18 時の空欄も 0 にしていた）。昼の空欄は欠測として扱う（12/4 12:03）。
@@ -292,6 +325,8 @@ export const CHART_METRICS: ChartMetric[] = [
     needsHours: true,
     series: [
       { key: "radiation", label: "日射量", tone: "radiation", value: dailyRadiation },
+      // 平均日射（10〜14時、12/6 渡辺さん・外部審査）：正午に近い4時間の平均の強さ。表の行だけ（グラフは日射量の棒）。
+      { key: "radiationMidday", label: "平均日射（10〜14時）", tableLabel: "10〜14", tone: "radiation", value: (r, h) => middayRadiation(r, h), tableOnly: true, minor: true, unit: "W/㎡" },
     ],
   },
   {

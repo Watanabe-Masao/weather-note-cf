@@ -10,6 +10,7 @@ flowchart LR
     m_day_min["日最低気温（min、℃）<br><code>day.min</code>"]
     m_day_temp["日平均気温（mean、℃）<br><code>day.temp</code>"]
     m_hour_temp["気温（毎時）（instant、℃）<br><code>hour.temp</code>"]
+    m_hour_radiation["全天日射量（前1時間）（sum、MJ/㎡）<br><code>hour.radiation</code>"]
     m_hour__["時別の値（ある時刻の、何日分か。受け付ける時間の意味は演算ごと）<br><code>hour.*</code>"]
   end
   subgraph 段1
@@ -17,6 +18,7 @@ flowchart LR
     standing_rank_2["範囲の中の順位<br><code>standing.rank@2</code> 1d"]
     hour_mean_4["時刻ごとの平均（何日分か）<br><code>hour.mean@4</code> 1h<br><small>数：expected</small>"]
     hour_median_4["時刻ごとの中央値（何日分か）<br><code>hour.median@4</code> 1h<br><small>数：expected</small>"]
+    radiation_midday_1["平均日射（10〜14時）<br><code>radiation.midday@1</code> 1h"]
   end
   subgraph 段2
     series_features_4["時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度）<br><code>series.features@4</code> 1h<br><small>数：at・above・gap・win・cover</small>"]
@@ -27,6 +29,7 @@ flowchart LR
     recipe_rainCool_1["雨の積算区間と、気温の急な下がり（観測の間の区間）が、時間の上で重なった<br><code>recipe.rainCool@1</code>"]
   end
   subgraph 使っている所
+    f_src_chartMetrics_ts["<code>src/chartMetrics.ts</code>"]
     f_src_hourAverage_ts["<code>src/hourAverage.ts</code>"]
     f_src_ui_TempStanding_tsx["<code>src/ui/TempStanding.tsx</code>"]
   end
@@ -40,9 +43,11 @@ flowchart LR
   m_hour__ --> hour_median_4
   m_hour__ --> series_features_4
   m_hour_temp --> temp_change_2
+  m_hour_radiation --> radiation_midday_1
   series_features_4 --> recipe_wetCool_4
   series_features_4 --> recipe_rainCool_1
   temp_change_2 --> recipe_rainCool_1
+  radiation_midday_1 -.-> f_src_chartMetrics_ts
   hour_mean_4 -.-> f_src_hourAverage_ts
   hour_median_4 -.-> f_src_hourAverage_ts
   standing_stats_2 -.-> f_src_ui_TempStanding_tsx
@@ -58,6 +63,7 @@ flowchart LR
 | `hour.median@4` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 | `series.features@4` | 時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度） | 2 | 1h | `hour.*` | — | （まだ無い） |
 | `temp.change@2` | 気温の変化（ちょうど win 時間の組ごと：いちばん大きな上がり・下がり、いつもより大きい上がり） | 2 | 1h | `hour.temp` | — | （まだ無い） |
+| `radiation.midday@1` | 平均日射（10〜14時） | 1 | 1h | `hour.radiation` | — | `src/chartMetrics.ts` |
 
 ## 組み合わせ（ER-08）
 
@@ -105,6 +111,7 @@ flowchart LR
 | `hour.median@4` | 演算 | 研究は要らない | — | — | past-observed | fact | する | `ref.sameHourBefore@1` | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
 | `series.features@4` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。段 2（予定の型） | — |
 | `temp.change@2` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | `ref.tempRiseNormal@2` | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。段 2（予定の型） | — |
+| `radiation.midday@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。日本時間 10〜14時の水平面の全天日射の平均（W/㎡）。朝夕・1日全体・瞬間最大・直射光だけの強さは表さない。予報はまだ（外部審査 12/6） | — |
 | `rain.burst@3` | パターン | 研究・検証済み | 47893・`jma.hourly` | hitH 4・concentration 0.7 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
 | `rain.steady@2` | パターン | 研究・検証済み | 47893・`jma.hourly` | longest 6 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
 | `rain.intermittent@3` | パターン | 研究・検証済み | 47893・`jma.hourly` | gap 3・events 2 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない。天気概況の「時々雨」との対応は不合格（C3：55 事例中 13、23.6%）。3時間以上やんで降り直したことは言えるが、「時々」とは言えない。言わない：時々雨（天気概況の「時々」と同じものとは言えない） | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |

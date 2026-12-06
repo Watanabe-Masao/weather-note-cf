@@ -2,12 +2,13 @@
 // 段 2・3（予定の型、A06）の演算も登録はできるが、画面からは呼ばない。
 import { type Op, opName, run } from "./op";
 import { hourMean, hourMedian } from "./ops/hour";
+import { radiationMidday } from "./ops/radiation";
 import { seriesFeatures } from "./ops/features";
 import { tempChange } from "./ops/tempChange";
 import { standingRank, standingStats } from "./ops/standing";
 import type { Outcome, Series } from "./types";
 
-export const OPS: readonly Op<string>[] = [standingStats, standingRank, hourMean, hourMedian, seriesFeatures, tempChange] as readonly Op<string>[];
+export const OPS: readonly Op<string>[] = [standingStats, standingRank, hourMean, hourMedian, seriesFeatures, tempChange, radiationMidday] as readonly Op<string>[];
 
 /**
  * 名前で走らせる（V15-1-04）：画面・Worker・将来の MCP が、JSON で受け取った系列と名前（"standing.stats@1"）から同じ演算を呼ぶ入口。
