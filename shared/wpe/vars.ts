@@ -158,7 +158,7 @@ export const SOURCES: readonly SourceContract[] = [
       [{
         var: "hour.direction",
         field: "windDirection",
-        // 16方位の区分の中心の角度にしている（0 は静穏で角度なし、calm）。区分を角度にした代表値で、厳密に同じ量かは判断待ち（決まりの 2）。
+        // 16方位の区分の中心の角度にする（0 は静穏で角度なし、calm）。区分を角度にした代表値を、同じ量（hour.direction）として扱う（12/7 渡辺さん承認、決まりの 2）。
         convert: { at: "row", row: "direction", unit: "16方位の番号（1 北北東 … 16 北）", time: "instant", factor: 22.5, ref: "気象庁アメダスの JSON の風向（16方位の番号）。公開の仕様書は無く未確認（worker/src/amedas.ts）" },
       }, {
         var: "hour.visibility",
