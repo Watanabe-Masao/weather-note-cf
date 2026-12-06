@@ -1418,9 +1418,9 @@
   "why": "グラフの縦軸の上端"
  },
  "src/ui/MoonSheet.tsx#MoonTrend:toFixed": {
-  "kind": "geom",
+  "kind": "other",
   "n": 8,
-  "why": "SVG の座標と、月の見かけの大きさ（°）の目盛り・文字"
+  "why": "座標と天体値の表示が混在：SVG の座標と、月の見かけの角直径（°）の目盛り・読み上げ"
  },
  "src/ui/MoonSheet.tsx#pick:Math.round": {
   "kind": "geom",
@@ -1557,9 +1557,9 @@
   "why": "グラフの縦軸の上端（10°ごと）"
  },
  "src/ui/SunSheet.tsx#SunSheet:toFixed": {
-  "kind": "geom",
+  "kind": "other",
   "n": 5,
-  "why": "SVG の線の座標と、月齢の小数1桁（天体の値）"
+  "why": "座標と天体値の表示が混在：SVG の線の座標と、月齢の小数1桁"
  },
  "src/ui/SunSheet.tsx#SunSheet:Math.round": {
   "kind": "other",
