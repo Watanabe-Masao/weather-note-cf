@@ -1,0 +1,200 @@
+// 解析資産の登録の試験（WPE M1a PR 1、設計 第3版 4章、設計審査 MD-07〜11・MD-16・M1A-13、反証 MD-T01〜T04）。
+// 守ること：登録と資産の情報が1対1・研究記録どおりの検証状態（研究済みを暫定に戻さない）・研究で選んだ閾値が定義と同じ・
+//   確かめた条件が実在の地点と取得の仕様・根拠の文書がある・依存が登録にあり輪が無い・今の画面の利用を止めない（公開のまま）・
+//   画面から、共通のファイルを経由しても、段 2・3 の演算や公開していないパターン・組み合わせに届かない・宣言した依存と実際の import が同じ。
+// 「わざと壊す」は、ここで偽の登録・偽のファイル・書き換えた文字を作って、検査が落とすことを確かめる。
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import stations from "../../shared/stations.json";
+import { type Asset, type AssetMeta, ASSET_META, assetDepProblems, assetsOf, depsClosure } from "../../shared/wpe/assets";
+import { opName } from "../../shared/wpe/op";
+import { PATTERNS, PATTERN_USES, patternName } from "../../shared/wpe/patterns";
+import { RECIPES, RECIPE_USES } from "../../shared/wpe/recipes";
+import { OPS } from "../../shared/wpe/registry";
+import { SOURCES } from "../../shared/wpe/vars";
+import { sourceFiles } from "./calcSites";
+import { importedOpExports, opPrints, opUsers, wpeReach } from "./opSources";
+
+/**
+ * 研究記録で確かめた検証状態（12/6 の設計審査 MD-07・08 と渡辺さんの承認）。登録がこれと違えば落ちる（MD-T01）。
+ * 研究の結果が変わったら、研究の文書とここと登録を、同じ PR で直す。
+ */
+const RESEARCHED: Record<string, AssetMeta["verification"]> = {
+  "temp.fallSharp@2": "validated", // Phase 3：固定・時期別の確かめ・本体と研究の 3,653 日の一致
+  "temp.riseUnusual@2": "validated",
+  "rain.burst@3": "validated", // 段階5：C1・C2・C4 合格
+  "rain.steady@2": "validated",
+  "rain.intermittent@3": "validated", // C3 の不合格は「時々雨」との対応だけ（claimsNot・限界に残す）
+  "rain.intensifying@4": "validated", // C3 は当てていない。量の重心は改善の候補で、検証状態を下げる理由にしない
+  "humidity.highPersist@2": "provisional", // 閾値の研究の記録が無い
+  "wind.strongPersist@2": "provisional",
+  "recipe.wetCool@4": "provisional",
+};
+
+/** 登録の値（パターンの features と条件の値）。研究で選んだ閾値は、ここと同じでなければならない。 */
+const definitionValues = (name: string): Record<string, number> => {
+  const d = PATTERNS.find((p) => patternName(p) === name);
+  return d ? { ...d.features, ...Object.fromEntries(d.all.map((c) => [c.feature, c.value])) } : {};
+};
+
+/** 資産の情報の誤り（試験と「わざと壊す」で同じ検査を使う）。 */
+function metaProblems(list: readonly Asset[], researched = RESEARCHED): string[] {
+  const out: string[] = [];
+  const stationIds = new Set(stations.map((s) => s.blockNo));
+  const sourceIds = new Set(SOURCES.map((s) => s.id));
+  for (const a of list) {
+    const m = a.meta;
+    if (!m) {
+      out.push(`${a.name}：資産の情報が無い`);
+      continue;
+    }
+    if (researched[a.name] && researched[a.name] !== m.verification) out.push(`${a.name}：研究記録は ${researched[a.name]}、登録は ${m.verification}`);
+    if (!m.dataUses.length || !m.claimUses.length) out.push(`${a.name}：用途が無い`);
+    if (m.verification === "validated") {
+      if (!m.scope) out.push(`${a.name}：研究済みなのに、確かめた条件（scope）が無い`);
+      else {
+        for (const w of m.scope.where) if (!stationIds.has(w)) out.push(`${a.name}：地点 ${w} が地点の一覧に無い`);
+        if (!sourceIds.has(m.scope.source)) out.push(`${a.name}：取得の仕様 ${m.scope.source} が登録に無い`);
+      }
+      if (!m.evidence?.length) out.push(`${a.name}：研究済みなのに、根拠の文書が無い`);
+      if (!m.researchParams || !Object.keys(m.researchParams).length) out.push(`${a.name}：研究済みなのに、研究で選んだ閾値が無い`);
+    }
+    for (const e of m.evidence ?? []) if (!existsSync(resolve(__dirname, "../..", e))) out.push(`${a.name}：根拠の文書 ${e} が無い`);
+    const def = definitionValues(a.name);
+    for (const [k, v] of Object.entries(m.researchParams ?? {})) if (def[k] !== v) out.push(`${a.name}：研究で選んだ ${k}=${v} が定義の値（${def[k]}）と違う`);
+  }
+  return out;
+}
+
+describe("解析資産の登録（M1a PR 1）", () => {
+  const list = assetsOf();
+
+  it("登録したすべての資産に情報があり、登録に無い名前の情報は無い（1対1）", () => {
+    expect(list.filter((a) => !a.meta).map((a) => a.name)).toEqual([]);
+    const names = new Set(list.map((a) => a.name));
+    expect(Object.keys(ASSET_META).filter((k) => !names.has(k))).toEqual([]);
+    expect(new Set(list.map((a) => a.name)).size).toBe(list.length);
+  });
+
+  it("今の数：演算 6・パターン 8・組み合わせ 1・基準 3（数を固定するのではなく、登録の漏れを見つけるため。足したら直す）", () => {
+    const count = (k: Asset["kind"]) => list.filter((a) => a.kind === k).length;
+    expect([count("op"), count("pattern"), count("recipe"), count("reference")]).toEqual([6, 8, 1, 3]);
+  });
+
+  it("研究記録どおりの検証状態・確かめた条件・研究で選んだ閾値・根拠の文書（MD-07〜10）", () => {
+    expect(metaProblems(list)).toEqual([]);
+    for (const name of Object.keys(RESEARCHED)) expect(list.some((a) => a.name === name), name).toBe(true);
+  });
+
+  it("わざと壊す（MD-T01）：研究済みの気温の型を暫定に・根拠を外す・閾値を変える・地点を変えると落ちる", () => {
+    const fall = list.find((a) => a.name === "temp.fallSharp@2")!;
+    const broken = (meta: Partial<AssetMeta>) => metaProblems([{ ...fall, meta: { ...fall.meta!, ...meta } }]);
+    expect(broken({ verification: "provisional" })).toEqual(["temp.fallSharp@2：研究記録は validated、登録は provisional"]);
+    expect(broken({ evidence: [] }).join()).toContain("根拠の文書が無い");
+    expect(broken({ evidence: ["research/無い.md"] }).join()).toContain("research/無い.md が無い");
+    expect(broken({ researchParams: { win: 2, maxFall: 4 } }).join()).toContain("maxFall=4 が定義の値（3.5）と違う");
+    expect(broken({ scope: { where: ["99999"], source: "jma.hourly" } }).join()).toContain("地点 99999");
+    expect(broken({ scope: undefined }).join()).toContain("scope");
+    expect(metaProblems([{ ...fall, meta: undefined }])).toEqual(["temp.fallSharp@2：資産の情報が無い"]);
+  });
+
+  it("依存は登録にあり、輪が無い（演算・パターン・組み合わせ・基準をまとめて）", () => {
+    expect(assetDepProblems(list)).toEqual([]);
+    expect(depsClosure(list, "temp.fallSharp@2")).toEqual(["temp.change@2"]);
+  });
+
+  it("わざと壊す（MD-T02）：登録に無い依存・輪・自分自身を見つける", () => {
+    const a = (name: string, deps: string[]): Asset => ({ kind: "recipe", name, label: name, deps, meta: undefined });
+    expect(assetDepProblems([a("x@1", ["none@1"])])).toEqual(["x@1 → none@1（登録に無い）"]);
+    expect(assetDepProblems([a("x@1", ["y@1"]), a("y@1", ["x@1"])])).toEqual(["循環：x@1 → y@1 → x@1"]);
+    expect(assetDepProblems([a("x@1", ["x@1"])])).toEqual(["循環：x@1 → x@1"]);
+  });
+
+  it("今の画面の利用を止めない：画面が使う演算・基準は公開のまま（MD-11）", () => {
+    const users = opUsers();
+    for (const name of Object.keys(users)) expect(ASSET_META[name]?.published, `${name} は画面（${users[name].join("・")}）で使っている`).toBe(true);
+    const reach = wpeReach(sourceFiles("src"));
+    if (reach["shared/wpe/reference.ts"]) for (const a of list.filter((x) => x.kind === "reference")) expect(a.meta?.published, a.name).toBe(true);
+  }, 120_000);
+});
+
+// ── 間接の使用（MD-16・M1A-13、反証 MD-T03）────────────────────────────────────
+/** 資産を定義しているファイル（リポジトリの相対パス）→ そこで定義した資産。演算は段 2・3 だけを見る（段 1 の公開は opUsers で名前ごとに見る）。 */
+function guardedFiles(list: readonly Asset[]): Record<string, string[]> {
+  const byFile: Record<string, string[]> = {};
+  const add = (f: string, n: string) => (byFile[f] ??= []).push(n);
+  for (const p of opPrints()) if ((OPS.find((o) => opName(o) === p.name)?.stage ?? 1) > 1) add(relative(".", p.file), p.name);
+  for (const a of list) {
+    if (a.meta?.published) continue;
+    if (a.kind === "pattern") add("shared/wpe/patterns.ts", a.name);
+    if (a.kind === "recipe") add("shared/wpe/recipes.ts", a.name);
+    if (a.kind === "reference") add("shared/wpe/reference.ts", a.name);
+  }
+  // 台帳そのもの（assets.ts）は、すべての登録を import する。画面からは読まない（公開の入口は PR 5 で決める）。
+  add("shared/wpe/assets.ts", "（資産の台帳）");
+  return byFile;
+}
+
+/** 入口のファイルから届いてはいけないファイル（届いた入口つき）。 */
+function forbiddenReach(entries: readonly string[], list: readonly Asset[]): string[] {
+  const reach = wpeReach(entries);
+  return Object.entries(guardedFiles(list)).flatMap(([f, names]) => (reach[f] ? [`${reach[f].join("・")} → ${f}（${names.join("・")}）`] : []));
+}
+
+describe("段 2・3 の演算と公開していない資産を、画面から（経由しても）使わない（MD-16）", () => {
+  const list = assetsOf();
+  const tmp = resolve(__dirname, ".reach-tmp");
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+  it("src から届く shared のファイル（共通のファイル経由も）に、段 2・3 の演算・公開していないパターンと組み合わせ・台帳が無い", () => {
+    expect(forbiddenReach(sourceFiles("src"), list)).toEqual([]);
+  }, 120_000);
+
+  it("わざと壊す（MD-T03）：画面 → 共通のファイル → パターン（段 2 の演算を使う）を見つける。型だけの import は数えない", () => {
+    mkdirSync(join(tmp, "shared"), { recursive: true });
+    mkdirSync(join(tmp, "src"), { recursive: true });
+    const toRepo = (f: string) => relative(join(tmp, "shared"), resolve(__dirname, "../..", f)).replace(/\.ts$/, "");
+    writeFileSync(join(tmp, "shared/wrap.ts"), `import { patternsOf } from "${toRepo("shared/wpe/patterns.ts")}";\nexport const w = patternsOf;\n`);
+    writeFileSync(join(tmp, "shared/onlyType.ts"), `import type { PatternDef } from "${toRepo("shared/wpe/patterns.ts")}";\nexport type T = PatternDef;\n`);
+    writeFileSync(join(tmp, "src/screen.tsx"), `import { w } from "../shared/wrap";\nexport const S = () => <div>{String(w)}</div>;\n`);
+    writeFileSync(join(tmp, "src/typed.ts"), `import type { T } from "../shared/onlyType";\nimport { x } from "../shared/onlyType";\nexport const y: T | null = x ?? null;\n`);
+    // パターンのファイルと、その先の段 2 の演算（series.features・temp.change）の3つに届く
+    const hit = forbiddenReach([join(tmp, "src/screen.tsx")], list).map((x) => x.split(" → ")[1].split("（")[0]).sort();
+    expect(hit).toEqual(["shared/wpe/ops/features.ts", "shared/wpe/ops/tempChange.ts", "shared/wpe/patterns.ts"]);
+    // 値の import はあっても、patterns.ts へは型だけでつながる → 届かない
+    expect(forbiddenReach([join(tmp, "src/typed.ts")], list)).toEqual([]);
+  });
+});
+
+// ── 宣言した依存と、実際の import（MD-16・M1A-13、反証 MD-T04）─────────────────────
+/** ファイルが実際に import している演算の名前（id@版）。 */
+const opsImportedBy = (src: string): string[] => {
+  const byExport = new Map(opPrints().map((p) => [p.exportAs, p.name]));
+  return [...new Set(importedOpExports(src).flatMap((e) => (byExport.has(e) ? [byExport.get(e)!] : [])))].sort();
+};
+/** 宣言に無い、実際の依存（無ければ []）。 */
+const undeclared = (src: string, declared: readonly string[]) => opsImportedBy(src).filter((n) => !declared.includes(n));
+
+describe("宣言した依存（uses）と、実際に import している演算が同じ（MD-T04）", () => {
+  const patternsSrc = readFileSync(resolve(__dirname, "../../shared/wpe/patterns.ts"), "utf8");
+  const recipesSrc = readFileSync(resolve(__dirname, "../../shared/wpe/recipes.ts"), "utf8");
+
+  it("パターン：import している演算 ＝ PATTERN_USES、どのパターンの演算も PATTERN_USES にある", () => {
+    expect(opsImportedBy(patternsSrc)).toEqual([...PATTERN_USES].sort());
+    for (const a of assetsOf().filter((x) => x.kind === "pattern")) for (const d of a.deps) expect(PATTERN_USES, a.name).toContain(d);
+  });
+
+  it("組み合わせ：import している演算は、組み合わせの uses（とパターンの分）に宣言してある", () => {
+    expect(undeclared(recipesSrc, RECIPE_USES)).toEqual([]);
+    expect(opsImportedBy(recipesSrc)).toEqual([...new Set(RECIPES.flatMap((r) => r.uses))].sort());
+  });
+
+  it("わざと壊す：宣言から実際の依存を消す・宣言に無い演算を import すると見つける", () => {
+    expect(undeclared(recipesSrc, [])).toEqual(["series.features@4"]);
+    const extra = `import { tempChange } from "./ops/tempChange";\n${recipesSrc}`;
+    expect(undeclared(extra, RECIPES.flatMap((r) => r.uses))).toEqual(["temp.change@2"]);
+    // 型だけの import は依存に数えない
+    expect(opsImportedBy(`import type { tempChange } from "./ops/tempChange";\n`)).toEqual([]);
+  });
+});

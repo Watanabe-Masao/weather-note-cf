@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { type Asset, assetsOf } from "../../shared/wpe/assets";
 import { cycleOf, MATERIALS, unknownDeps, wpeEdges, wpeMermaid } from "../../shared/wpe/map";
 import { defineOp, type Op, opName, run } from "../../shared/wpe/op";
 import { OPS } from "../../shared/wpe/registry";
@@ -66,6 +67,14 @@ function wpeMapDoc(users: Record<string, string[]>): string {
     "|---|---|---|---|---|---|---|",
     ...REFERENCES.map((r) => `| \`${referenceName(r)}\` | ${r.label} | ${r.provider === "JMA" ? "気象庁" : "Weather Note"} | ${r.period.kind === "fixed" ? `${r.period.from}〜${r.period.to}` : r.period.kind === "rolling" ? `直近 ${r.period.years} 年（見る日から数える）` : `その日の前の ${r.period.windows.join("・")} 日`} | ${r.weights?.join("・") ?? "—"} | ${r.usedIn.join("・")} | \`${r.code}\` |`),
     "",
+    "## 解析資産の台帳（M1a・計画 3-4）",
+    "",
+    "`shared/wpe/assets.ts` の登録から作る（手で直さない）。検証状態は、確かめた条件（地点・取得の仕様）と研究で選んだ閾値と組で持つ。研究済みでも、公開の承認が無ければ画面・API に出さない。「研究は要らない」は「試験なしで公開してよい」ではない。",
+    "",
+    "| 資産 | 種類 | 検証状態 | 確かめた条件 | 研究で選んだ閾値 | データ | 主張 | 公開 | 使う資産 | 限界・言わないこと | 根拠 |",
+    "|---|---|---|---|---|---|---|---|---|---|---|",
+    ...assetsOf().map(ledgerRow),
+    "",
     "## API の道と定時処理の段（Phase 2・V15-2-01）",
     "",
     "Worker の振り分けの形（`switch (url.pathname)` の case・`pathname.startsWith`・`=== \"/api/…\"`、accounts の入口）から道を作り、定時処理の `stage(…)` の名前とあわせて `test/wpe/api-routes.json` と比べる（`test/wpe/routes.ts`）。足した・消したら一覧を書き直す。画面側の取得経路の照合（`front.test.ts`）は、この道を正本に使う（文字があるだけの道は数えない）。",
@@ -101,10 +110,33 @@ function wpeMapDoc(users: Record<string, string[]>): string {
     "- 循環（自分自身を使うのも含む）",
     "- 入力の系列や、演算の登録そのものを書き換える演算",
     "- 段 2・3（予定の型、A06）の演算を `src` で使う",
+    "- 画面（`src`）から、共通のファイルを経由しても、段 2・3 の演算・公開していないパターンと組み合わせ・資産の台帳に届く（型だけの import は数えない。`test/wpe/assets.test.ts`）",
+    "- 資産の情報が登録と1対1でない・研究記録と違う検証状態（研究済みを暫定に戻すのも）・研究で選んだ閾値が定義と違う・確かめた条件の地点や取得の仕様が無い・根拠の文書が無い・資産の依存が登録に無いか輪になる・画面で使う演算や基準が公開でない・宣言した依存（uses）と実際に import している演算が違う（`test/wpe/assets.test.ts`）",
     "- 結果を変えたのに版が同じ：決まった fixture（`test/wpe/fixtures.ts`）での結果を `test/wpe/op-golden.json` に記録し、違うと落ちる。結果が変わる直しは版を上げる",
     "- 中身を変えたのに記録が古い：指紋（`defineOp({...})` の文字に、そのファイル全体と、そこから import する共通の関数・定数・参照表を足したもの）を `test/wpe/op-versions.json` に記録し、違うと落ちる。`npm run wpe-map` で記録し直せるのは、結果（golden）が変わらない演算だけ（変わっていれば記録し直しが止まる：外部レビュー ER-06）",
     "",
   ].join("\n");
+}
+
+const KIND: Record<Asset["kind"], string> = { op: "演算", pattern: "パターン", recipe: "組み合わせ", reference: "基準" };
+const VER: Record<string, string> = { "no-research": "研究は要らない", provisional: "暫定", validated: "研究・検証済み", failed: "評価不合格", "on-hold": "保留", superseded: "旧版" };
+function ledgerRow(a: Asset): string {
+  const m = a.meta;
+  if (!m) return `| \`${a.name}\` | ${KIND[a.kind]} | （登録が無い） | | | | | | | | |`;
+  const cell = (xs: readonly string[] | undefined) => (xs?.length ? xs.join("・") : "—");
+  return [
+    `\`${a.name}\``,
+    KIND[a.kind],
+    VER[m.verification],
+    m.scope ? `${m.scope.where.join("・")}・\`${m.scope.source}\`` : "—",
+    m.researchParams ? Object.entries(m.researchParams).map(([k, v]) => `${k} ${v}`).join("・") : "—",
+    cell(m.dataUses),
+    cell(m.claimUses),
+    m.published ? "する" : "しない",
+    cell(a.deps.map((d) => `\`${d}\``)),
+    [m.limits, ...(m.claimsNot ?? []).map((c) => `言わない：${c}`)].filter(Boolean).join("。"),
+    cell(m.evidence?.map((e) => `\`${e}\``)),
+  ].join(" | ").replace(/^/, "| ").replace(/$/, " |");
 }
 
 const deepFreeze = <T>(o: T): T => {

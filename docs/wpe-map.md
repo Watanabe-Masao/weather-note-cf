@@ -89,6 +89,31 @@ flowchart LR
 | `ref.normals@1` | 平年値（気象庁、日ごとの値） | 気象庁 | 1991〜2020 | — | 気温の立ち位置（統計） | `shared/normals.ts` |
 | `ref.sameHourBefore@1` | 同じ時刻の手前の日々（その日を含まない、前の 7・14・30 日。Weather Note の計算） | Weather Note | その日の前の 7・14・30 日 | — | 時刻ごとの比べ（手前の平均） | `src/hourAverage.ts` |
 
+## 解析資産の台帳（M1a・計画 3-4）
+
+`shared/wpe/assets.ts` の登録から作る（手で直さない）。検証状態は、確かめた条件（地点・取得の仕様）と研究で選んだ閾値と組で持つ。研究済みでも、公開の承認が無ければ画面・API に出さない。「研究は要らない」は「試験なしで公開してよい」ではない。
+
+| 資産 | 種類 | 検証状態 | 確かめた条件 | 研究で選んだ閾値 | データ | 主張 | 公開 | 使う資産 | 限界・言わないこと | 根拠 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `standing.stats@2` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
+| `standing.rank@2` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。画面ではまだ使っていない | — |
+| `hour.mean@4` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
+| `hour.median@4` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
+| `series.features@4` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。段 2（予定の型） | — |
+| `temp.change@2` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。段 2（予定の型） | — |
+| `rain.burst@3` | パターン | 研究・検証済み | 47893・`jma.hourly` | hitH 4・concentration 0.7 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
+| `rain.steady@2` | パターン | 研究・検証済み | 47893・`jma.hourly` | longest 6 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
+| `rain.intermittent@3` | パターン | 研究・検証済み | 47893・`jma.hourly` | gap 3・events 2 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない。天気概況の「時々雨」との対応は不合格（C3：55 事例中 13、23.6%）。3時間以上やんで降り直したことは言えるが、「時々」とは言えない。言わない：時々雨（天気概況の「時々」と同じものとは言えない） | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
+| `rain.intensifying@4` | パターン | 研究・検証済み | 47893・`jma.hourly` | lateShare 0.4 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない。天気概況との対応（C3）は当てていない。量の重心 ≥0.6 は、定義を見直すときの改善の候補（今の定義の検証状態を下げる理由にしない） | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
+| `humidity.highPersist@2` | パターン | 暫定 | — | — | past-observed | fact | しない | `series.features@4` | 閾値（90%・6回）は仮。研究の記録が無い。湿度の急変の研究（保留中）とは別の型 | — |
+| `wind.strongPersist@2` | パターン | 暫定 | — | — | past-observed | fact | しない | `series.features@4` | 閾値（10 m/s・3回）は仮。研究の記録が無い。2023-03-02 に風速計の場所と高さが変わった | — |
+| `temp.fallSharp@2` | パターン | 研究・検証済み | 47893・`jma.hourly` | win 2・maxFall 3.5 | past-observed | fact | しない | `temp.change@2` | 高知（47893）の気象庁の時別観測。時期別の確かめ（K1 の内：−3.5%）は版 2 での数え直しで、新しい独立の評価ではない。前向きの評価はまだ。予報・ほかの地点では確かめていない。日の入りのあとの冷え込みが山（画面での言い方は別に決める）。言わない：寒冷前線の通過。言わない：雨による冷え込み（原因） | `research/wpe-phase3/評価の結果.md`・`research/wpe-phase3/固定するもの.md` |
+| `temp.riseUnusual@2` | パターン | 研究・検証済み | 47893・`jma.hourly` | win 1・x 2・riseDev 2 | past-observed | fact | しない | `temp.change@2` | 高知（47893）の気象庁の時別観測。いつもの上がりは高知の表だけ（ほかの地点は判定できない）。時期別の確かめ（K1 の内：−17.7%）は版 2 での数え直し。前向きの評価はまだ。予報では確かめていない | `research/wpe-phase3/評価の結果.md`・`research/wpe-phase3/固定するもの.md` |
+| `recipe.wetCool@4` | 組み合わせ | 暫定 | — | — | past-observed | fact | しない | `series.features@4` | 数（rainRise・tempDrop・humRise・lag・win）は仮。材料の演算 series.features の品質の保証とは別に、組み合わせとしての妥当さは確かめていない。言わない：前線の通過。言わない：雨が冷やした（原因） | — |
+| `ref.recent5@2` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | Weather Note の計算（加重平均）。重みは ER-14 の毎年の確かめで見る | — |
+| `ref.normals@1` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | 気象庁の平年値（1991〜2020） | — |
+| `ref.sameHourBefore@1` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | その日の前の 7・14・30 日の同じ時刻 | — |
+
 ## API の道と定時処理の段（Phase 2・V15-2-01）
 
 Worker の振り分けの形（`switch (url.pathname)` の case・`pathname.startsWith`・`=== "/api/…"`、accounts の入口）から道を作り、定時処理の `stage(…)` の名前とあわせて `test/wpe/api-routes.json` と比べる（`test/wpe/routes.ts`）。足した・消したら一覧を書き直す。画面側の取得経路の照合（`front.test.ts`）は、この道を正本に使う（文字があるだけの道は数えない）。
@@ -150,5 +175,7 @@ Worker の振り分けの形（`switch (url.pathname)` の case・`pathname.star
 - 循環（自分自身を使うのも含む）
 - 入力の系列や、演算の登録そのものを書き換える演算
 - 段 2・3（予定の型、A06）の演算を `src` で使う
+- 画面（`src`）から、共通のファイルを経由しても、段 2・3 の演算・公開していないパターンと組み合わせ・資産の台帳に届く（型だけの import は数えない。`test/wpe/assets.test.ts`）
+- 資産の情報が登録と1対1でない・研究記録と違う検証状態（研究済みを暫定に戻すのも）・研究で選んだ閾値が定義と違う・確かめた条件の地点や取得の仕様が無い・根拠の文書が無い・資産の依存が登録に無いか輪になる・画面で使う演算や基準が公開でない・宣言した依存（uses）と実際に import している演算が違う（`test/wpe/assets.test.ts`）
 - 結果を変えたのに版が同じ：決まった fixture（`test/wpe/fixtures.ts`）での結果を `test/wpe/op-golden.json` に記録し、違うと落ちる。結果が変わる直しは版を上げる
 - 中身を変えたのに記録が古い：指紋（`defineOp({...})` の文字に、そのファイル全体と、そこから import する共通の関数・定数・参照表を足したもの）を `test/wpe/op-versions.json` に記録し、違うと落ちる。`npm run wpe-map` で記録し直せるのは、結果（golden）が変わらない演算だけ（変わっていれば記録し直しが止まる：外部レビュー ER-06）
