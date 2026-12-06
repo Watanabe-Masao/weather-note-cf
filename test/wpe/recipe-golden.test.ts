@@ -9,8 +9,9 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type CombinedOutcome } from "../../shared/wpe/types";
+import { runRainCool } from "../../shared/wpe/rainCool";
 import { RECIPES, recipeName, runWetCool } from "../../shared/wpe/recipes";
+import type { CombinedOutcome } from "../../shared/wpe/types";
 import { hourly } from "./parity";
 
 const FILE = resolve(__dirname, "recipe-golden.json");
@@ -78,12 +79,39 @@ const WETCOOL: Record<string, () => CombinedOutcome> = {
     ),
 };
 
+/** recipe.rainCool@1 の決まった事例（対象の期間は 2026-12-05。気温は前の日の 22時から）。 */
+const DAY = { from: "2026-12-05T00:00", to: "2026-12-06T00:00" };
+const tDay = (base: number, set: Record<number, number | null> = {}) => {
+  const v: (number | null)[] = Array.from({ length: 26 }, () => base);
+  for (const [h, x] of Object.entries(set)) v[Number(h) + 1] = x;
+  return hourly("hour.temp", "temp", "℃", v, "2026-12-04T22:00");
+};
+const rDay = (set: Record<number, number | null> = {}, base: number | null = 0) => {
+  const v: (number | null)[] = Array.from({ length: 24 }, () => base);
+  for (const [h, x] of Object.entries(set)) v[Number(h) - 1] = x;
+  return hourly("hour.rain", "rain", "mm", v, "2026-12-05T00:00");
+};
+const RAINCOOL: Record<string, () => unknown> = {
+  match: () => runRainCool(rDay({ 14: 2, 15: 3 }), tDay(15, { 13: 18, 14: 17, 15: 14.5 }), DAY),
+  morningDropOnly: () => runRainCool(rDay({ 14: 2, 15: 3 }), tDay(15, { 6: 15, 7: 12, 8: 10 }), DAY),
+  twoMatches: () => runRainCool(rDay({ 3: 1, 4: 1, 15: 2 }), tDay(15, { 2: 18, 4: 14, 13: 19, 15: 15 }), DAY),
+  roundingEdge: () => runRainCool(rDay({ 11: 1, 12: 1 }), tDay(5.1, { 11: 3.4, 12: 1.6 }), DAY),
+  belowEdge: () => runRainCool(rDay({ 11: 1, 12: 1 }), tDay(5.1, { 11: 3.4, 12: 1.7 }), DAY),
+  touchOnly: () => runRainCool(rDay({ 10: 1 }), tDay(15, { 10: 15, 12: 11 }), DAY),
+  touchLag1: () => runRainCool(rDay({ 10: 1 }), tDay(15, { 10: 15, 12: 11 }), DAY, { lag: 1 }),
+  tempGap: () => runRainCool(rDay({ 14: 2, 15: 3 }), tDay(15, { 13: 18, 15: null }), DAY),
+  rainAllZeroTempGap: () => runRainCool(rDay(), tDay(15, { 14: null, 16: null }), DAY),
+  rainAllMissing: () => runRainCool(rDay({}, null), tDay(15, { 13: 18, 15: 14 }), DAY),
+  prevDayBorrow: () => runRainCool(rDay({}, 1), tDay(10, { [-1]: 14, 0: 12, 1: 10 }), DAY),
+};
+
 /** 登録した組み合わせ（id@版）→ 事例。新しい組み合わせ・版は、ここに足す。 */
-const GOLDEN: Record<string, Record<string, () => CombinedOutcome>> = { "recipe.wetCool@4": WETCOOL };
+const GOLDEN: Record<string, Record<string, () => unknown>> = { "recipe.wetCool@4": WETCOOL, "recipe.rainCool@1": RAINCOOL };
 
 /** 境目の事例の意図（名前と実際の境目がずれないように：MI-06）。 */
 const reason = (o: CombinedOutcome, i: number) => o.combined?.reasons[i];
-const INTENT: Record<string, (o: CombinedOutcome) => void> = {
+type RC = { state: string; complete: boolean; matches: { drop: { start: string } ; by?: string }[] };
+const INTENT: Record<string, (o: CombinedOutcome & RC) => void> = {
   // reasons の並び：0 雨が降っていた区間・1 欠測の時間にほかの雨が隠れていないか・2 雨の増加・3 気温の下がりの候補・4 湿度の上がりの候補・5 共通の時間（共起）
   "recipe.wetCool@4/lagTouch": (o) => expect([o.state, reason(o, 3)?.ok, reason(o, 4)?.ok, reason(o, 5)?.ok]).toEqual(["no", true, true, false]),
   "recipe.wetCool@4/rainRiseExact": (o) => expect([o.state, reason(o, 2)?.actual, reason(o, 2)?.ok]).toEqual(["match", 1, true]),
@@ -92,6 +120,16 @@ const INTENT: Record<string, (o: CombinedOutcome) => void> = {
   // 部分（湿度）のデータ不足で全体が止まるのではなく、候補の段で確かめられない
   "recipe.wetCool@4/humidityGaps": (o) => expect([o.state, o.combined !== undefined]).toEqual(["unknown", true]),
   "recipe.wetCool@4/matchPlusUnknown": (o) => expect([o.state, o.combined !== undefined]).toEqual(["match", true]),
+  "recipe.rainCool@1/morningDropOnly": (o) => expect(o.state).toBe("no"),
+  "recipe.rainCool@1/twoMatches": (o) => expect([o.state, o.matches.length]).toEqual(["match", 2]),
+  "recipe.rainCool@1/roundingEdge": (o) => expect(o.state).toBe("match"),
+  "recipe.rainCool@1/belowEdge": (o) => expect(o.state).toBe("no"),
+  "recipe.rainCool@1/touchOnly": (o) => expect(o.state).toBe("no"),
+  "recipe.rainCool@1/touchLag1": (o) => expect([o.state, o.matches[0]?.by]).toEqual(["match", "tolerance"]),
+  "recipe.rainCool@1/tempGap": (o) => expect([o.state, o.complete]).toEqual(["unknown", false]),
+  "recipe.rainCool@1/rainAllZeroTempGap": (o) => expect([o.state, o.complete]).toEqual(["no", true]),
+  "recipe.rainCool@1/rainAllMissing": (o) => expect([o.state, o.complete]).toEqual(["unknown", false]),
+  "recipe.rainCool@1/prevDayBorrow": (o) => expect(o.matches.some((m) => m.drop.start === "2026-12-04T23:00")).toBe(true),
 };
 
 type Record2 = Record<string, Record<string, string>>;
@@ -139,13 +177,15 @@ describe("組み合わせの golden（資産・版・事例ごと）", () => {
   it("境目の事例は、名前のとおりの境目を確かめている（MI-06）", () => {
     for (const [key, check] of Object.entries(INTENT)) {
       const [name, k] = key.split("/");
-      check(GOLDEN[name][k]());
+      check(GOLDEN[name][k]() as CombinedOutcome & RC);
     }
   });
 
   it("事例が、成立・不成立・不明をそれぞれ含む（固定の範囲が偏っていない）", () => {
-    const states = new Set(Object.values(WETCOOL).map((f) => f().state));
-    expect([...states].sort()).toEqual(["match", "no", "unknown"]);
+    for (const [name, cases] of Object.entries(GOLDEN)) {
+      const states = new Set(Object.values(cases).map((f) => (f() as { state: string }).state));
+      expect([...states].sort(), name).toEqual(["match", "no", "unknown"]);
+    }
   });
 
   it("わざと壊す（MI-07）：答えの変化・事例の削除は落とし、事例・版の追加は足せるものとして分ける", () => {

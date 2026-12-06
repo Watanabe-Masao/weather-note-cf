@@ -7,6 +7,7 @@ import { opName, run } from "../../shared/wpe/op";
 import { patternsOf } from "../../shared/wpe/patterns";
 import { runWetCool } from "../../shared/wpe/recipes";
 import { runTraced } from "../../shared/wpe/provenance";
+import { runRainCoolTraced } from "../../shared/wpe/rainCool";
 import { OPS, runNamed } from "../../shared/wpe/registry";
 import type { Series, Val } from "../../shared/wpe/types";
 import { FIXTURES, overFor, seriesFor, varsFor } from "./fixtures";
@@ -59,6 +60,12 @@ export function parityCases(): Record<string, string> {
   out["digest sha256"] = JSON.stringify(["", "abc", "気温 18.4℃ 🌧", "\u001f\n", "a".repeat(1000)].map(sha256));
   out["digest rain"] = JSON.stringify(Object.entries(RAIN).map(([k, vals]) => [k, inputDigest(hourly("hour.rain", "rain", "mm", vals))]));
   out["digest traced"] = JSON.stringify(runTraced(OPS[OPS.length - 1], hourly("hour.temp", "temp", "℃", tv), { kind: "production" }).provenance);
+  // 雨と冷え込み（M1a PR 4）：結果と由来
+  {
+    const temp = hourly("hour.temp", "temp", "℃", Array.from({ length: 26 }, (_, j) => (j === 14 ? 18 : j === 16 ? 14.5 : j === 9 ? null : 15)), "2026-12-04T22:00");
+    const rain = hourly("hour.rain", "rain", "mm", Array.from({ length: 24 }, (_, i) => (i === 13 ? 2 : i === 14 ? 3 : i === 20 ? null : 0)), "2026-12-05T00:00");
+    out["rainCool traced"] = JSON.stringify(runRainCoolTraced(rain, temp, { from: "2026-12-05T00:00", to: "2026-12-06T00:00" }, { kind: "production" }));
+  }
   // 時間区間と関係（M1a PR 3）
   const sp = (s: string, e: string, m: "accumulation" | "betweenObservations") => spanOf(`2026-12-05T${s}`, `2026-12-05T${e}`, m);
   out["intervals relateAll"] = JSON.stringify(

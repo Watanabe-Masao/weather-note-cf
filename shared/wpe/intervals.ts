@@ -208,6 +208,9 @@ export function analysisFrame(series: Readonly<Record<string, Series>>, target: 
   const asOf = one((s) => s.asOf?.cutoff, "受け取った時点（asOf）", origin === "fc");
   const band = bandMismatch(all.map(([, s]) => s));
   if (band) throw new Error(`${who}：${band}`);
+  // 区切りの本当の境目（その日の 0:00 からの分）・端に寄せたかも同じか（中間審査 MI-04：同じ区切りの名前でも、境目が違えば合わせない）
+  const edges = new Set(all.map(([, s]) => (s.band ? JSON.stringify([s.band.fromMin, s.band.toMin, s.band.snapped === true]) : "")));
+  if (edges.size > 1) throw new Error(`${who}：系列の区切りの本当の境目がそろっていない（${[...edges].join("・")}）`);
   // 対象の期間も入力の系列の期間も、区間と同じ厳しい読み方で（中間審査 MI-02）
   const read = (t: string, what: string) => {
     try {

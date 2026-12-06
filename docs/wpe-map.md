@@ -24,6 +24,7 @@ flowchart LR
   end
   subgraph 組み合わせ
     recipe_wetCool_4["雨が降り出した時間に、気温が下がり、湿度が上がった（3つに共通の時間がある）<br><code>recipe.wetCool@4</code>"]
+    recipe_rainCool_1["雨の積算区間と、気温の急な下がり（観測の間の区間）が、時間の上で重なった<br><code>recipe.rainCool@1</code>"]
   end
   subgraph 使っている所
     f_src_hourAverage_ts["<code>src/hourAverage.ts</code>"]
@@ -40,6 +41,8 @@ flowchart LR
   m_hour__ --> series_features_4
   m_hour_temp --> temp_change_2
   series_features_4 --> recipe_wetCool_4
+  series_features_4 --> recipe_rainCool_1
+  temp_change_2 --> recipe_rainCool_1
   hour_mean_4 -.-> f_src_hourAverage_ts
   hour_median_4 -.-> f_src_hourAverage_ts
   standing_stats_2 -.-> f_src_ui_TempStanding_tsx
@@ -63,6 +66,7 @@ flowchart LR
 | 組み合わせ | 何を言うか | 使う演算 |
 |---|---|---|
 | `recipe.wetCool@4` | 雨が降り出した時間に、気温が下がり、湿度が上がった（3つに共通の時間がある） | `series.features@4` |
+| `recipe.rainCool@1` | 雨の積算区間と、気温の急な下がり（観測の間の区間）が、時間の上で重なった | `series.features@4`・`temp.change@2` |
 
 ## パターン（第2層、第2回 R2-08）
 
@@ -110,6 +114,7 @@ flowchart LR
 | `temp.fallSharp@2` | パターン | 研究・検証済み | 47893・`jma.hourly` | win 2・maxFall 3.5 | past-observed | fact | しない | `temp.change@2` | 高知（47893）の気象庁の時別観測。時期別の確かめ（K1 の内：−3.5%）は版 2 での数え直しで、新しい独立の評価ではない。前向きの評価はまだ。予報・ほかの地点では確かめていない。日の入りのあとの冷え込みが山（画面での言い方は別に決める）。言わない：寒冷前線の通過。言わない：雨による冷え込み（原因） | `research/wpe-phase3/評価の結果.md`・`research/wpe-phase3/固定するもの.md` |
 | `temp.riseUnusual@2` | パターン | 研究・検証済み | 47893・`jma.hourly` | win 1・x 2・riseDev 2 | past-observed | fact | しない | `temp.change@2` | 高知（47893）の気象庁の時別観測。いつもの上がりは高知の表だけ（ほかの地点は判定できない）。時期別の確かめ（K1 の内：−17.7%）は版 2 での数え直し。前向きの評価はまだ。予報では確かめていない | `research/wpe-phase3/評価の結果.md`・`research/wpe-phase3/固定するもの.md` |
 | `recipe.wetCool@4` | 組み合わせ | 暫定 | — | — | past-observed | fact | しない | `series.features@4` | 数（rainRise・tempDrop・humRise・lag・win）は仮。材料の演算 series.features の品質の保証とは別に、組み合わせとしての妥当さは確かめていない。言わない：前線の通過。言わない：雨が冷やした（原因） | — |
+| `recipe.rainCool@1` | 組み合わせ | 暫定 | — | — | past-observed | fact | しない | `series.features@4`・`temp.change@2`・`temp.fallSharp@2` | 言うのは「雨の積算区間と、気温が下がった観測の間の区間が、時間の上で重なった」だけ（区間の関係）。下がりの定義は研究済みの temp.fallSharp@2（高知の時別観測）、その検証状態は材料のまま。組み合わせとしての意味（雨の時間の気温の下がりとして何を拾うか）は確かめていない。rainAt・lag は仮。M1a の見本（M1a PR 4）。言わない：雨と冷え込みが同時に起きた。言わない：雨が冷やした（原因）。言わない：前線の通過 | — |
 | `ref.recent5@2` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | Weather Note の計算（加重平均）。重みは ER-14 の毎年の確かめで見る | — |
 | `ref.normals@1` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | 気象庁の平年値（1991〜2020） | — |
 | `ref.sameHourBefore@1` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | その日の前の 7・14・30 日の同じ時刻 | — |
@@ -179,6 +184,7 @@ Worker の振り分けの形（`switch (url.pathname)` の case・`pathname.star
 - 入力の指紋（`shared/wpe/digest.ts`）の SHA-256 が公表の値・node:crypto と違う・値や品質や疑問値や欠測の理由の訂正を見落とす・文字の中の区切りや配列の境目で違う入力が同じ指紋になる・時間の区切りの違いを見落とす（書式 2）・0:00 の値を前の日に振らない・指紋があるだけで「再現できる」と言う・由来を付けると結果が変わる・データ不足で由来が消える（`test/wpe/provenance.test.ts`）。指紋は Node・Worker・ブラウザで同じ（parity）
 - 時間区間と関係（`shared/wpe/intervals.ts`）：接するだけを重なりにする・許す差で広げた区間を実際の共通の時間として返す・3値の積の順を誤る・不明の組を捨てる・成立と不明が並ぶのに complete にする・欠測があるだけで不成立を不明にする・地点や観測と予報や asOf や区切りのそろわない系列を合わせる・存在しない日付や後ろに余計な文字のある時刻を読む（区間・対象の期間・入力の期間で同じ読み方 `strictMsOf`）・候補が空のときに不正な関係や許す差や候補を「不成立」として返す（`test/wpe/intervals.test.ts`）
 - 組み合わせの答えが、資産・版・事例ごとの記録（`test/wpe/recipe-golden.json`）と違う・記録のある事例が消える・まだ記録の無い事例がある（`npm run wpe-map` で足す）・登録した組み合わせに事例が無い・境目の事例が名前のとおりの境目を確かめていない。答えが変わるなら版を上げる（`test/wpe/recipe-golden.test.ts`）
-- 資産の情報が登録と1対1でない・研究記録と違う検証状態（研究済みを暫定に戻すのも）・研究で選んだ閾値が定義と違う・確かめた条件の地点や取得の仕様が無い・根拠の文書が無い・資産の依存が登録に無いか輪になる・画面で使う演算や基準が公開でない・宣言した依存（uses）と実際に import している演算が違う（`test/wpe/assets.test.ts`）
+- 雨と冷え込み（`recipe.rainCool@1`、`shared/wpe/rainCool.ts`）：研究済みの気温の計算（`tempChangePairs`：中の欠測は両端があれば計算・端の欠測は不明）と `temp.fallSharp@2` の閾値を使わない・前の日に終わった変化を数える・雨の欠測を「降っていない」にする（正常な 0 mm と区別しない）・区切りの本当の境目が違う系列を合わせる・由来に構成資産と値が残らない（`test/wpe/rainCool.test.ts`）
+- 資産の情報が登録と1対1でない・研究記録と違う検証状態（研究済みを暫定に戻すのも）・研究で選んだ閾値が定義と違う・確かめた条件の地点や取得の仕様が無い・根拠の文書が無い・資産の依存が登録に無いか輪になる・画面で使う演算や基準が公開でない・宣言した依存（uses・patterns）と、組み合わせごとのファイルが実際に import している演算（補助関数も）が違う（`test/wpe/assets.test.ts`）
 - 結果を変えたのに版が同じ：決まった fixture（`test/wpe/fixtures.ts`）での結果を `test/wpe/op-golden.json` に記録し、違うと落ちる。結果が変わる直しは版を上げる
 - 中身を変えたのに記録が古い：指紋（`defineOp({...})` の文字に、そのファイル全体と、そこから import する共通の関数・定数・参照表を足したもの）を `test/wpe/op-versions.json` に記録し、違うと落ちる。`npm run wpe-map` で記録し直せるのは、結果（golden）が変わらない演算だけ（変わっていれば記録し直しが止まる：外部レビュー ER-06）
