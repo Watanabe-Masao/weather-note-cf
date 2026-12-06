@@ -16,9 +16,9 @@ import { addDays, daysBetween } from "../../shared/dates";
 import { dayTone, weekdayOf } from "../../shared/holidays";
 import { dayRole, diffDays, matchDate, needsRewindow, stripWindow } from "../compare";
 import type { WeatherStore } from "../data/store";
-import { tableSeries } from "../chartMetrics";
+import { type ChartSeries, tableSeries } from "../chartMetrics";
 import { dayText, OM_BIAS_NOTE, omValue, SOURCE_TAGS, SOURCE_TEXT, sourceTag } from "../sourceTag";
-import { formatValue, type Metric } from "../metrics";
+import { formatValue, type Metric, metricById } from "../metrics";
 import type { ViewState } from "../state";
 import type { CalendarSide } from "./CalendarModal";
 import { DateNav } from "./DateNav";
@@ -47,7 +47,10 @@ interface Props {
   metric: Metric;
   /** 1日モード (#247): the target's week only; the comparison table is left out. */
   single?: boolean;
-  /** 日付だけ（1日モードのまとめ、2026-12-01 渡辺さん「これは気温の表なのでここには不要。日付選択部分は必要」）：表の行を出さず、日付と曜日の帯だけ。 */
+  /**
+   * 1日モードのまとめの表（2026-12-06 渡辺さん）：天気・出どころの札・最高・最低・降水の行（`SUMMARY_ROWS`）。
+   * 12/1 は日付と天気の絵の帯だけだった（名前はそのときのもの。App.tsx が渡すので据え置き）。
+   */
   datesOnly?: boolean;
   moveTarget: (date: string) => void;
   moveCompare: (date: string) => void;
@@ -98,6 +101,30 @@ export const seriesField = (key: string) => SERIES_FIELD[key] ?? key;
 /** 行の項目ではなく、計算で出す系列（無いときは理由を付けず、今までどおり空ける）。 */
 const COMPUTED = new Set(["range", "feel", "baseline", "usualLight"]);
 
+/** 表の値の行1つ：系列と、その単位（桁は単位で決まる、formatValue）・時別から出すか。 */
+interface BoardRow {
+  s: ChartSeries;
+  unit: string;
+  hourly: boolean;
+}
+/** 項目の表の行（比較の表・1日の気温などの表）。 */
+const rowsOf = (metric: Metric, past = false): BoardRow[] =>
+  tableSeries(metric, past).map((s) => ({ s, unit: s.unit ?? metric.unit, hourly: !!metric.needsHours }));
+/**
+ * 1日のまとめの表の行（2026-12-06 渡辺さん）：気温の表の最高・最低と、降水の表の降水量。系列は各項目の表と同じ物
+ * （値・桁・点線の印が同じになる）。降水は単位が気温と違うので、名前の下に mm（降雪の cm と同じ書き方）。
+ */
+const SUMMARY_ROWS: BoardRow[] = (() => {
+  const temp = metricById("temp");
+  const rain = metricById("rain");
+  return [
+    ...rowsOf(temp).filter((r) => r.s.key === "max" || r.s.key === "min"),
+    ...rowsOf(rain)
+      .filter((r) => r.s.key === "rain")
+      .map((r) => ({ ...r, s: { ...r.s, tableLabel: "降水", unit: rain.unit } })),
+  ];
+})();
+
 function GridNum({ text }: { text: string }) {
   return !text || text === "—" ? <span className="grid-none">{text}</span> : <>{text}</>;
 }
@@ -116,14 +143,17 @@ function Column({
   metric,
   faded = false,
   onOpen,
-  past = false,
   onOpenFeel,
   against,
   summaryOther,
   today,
-  datesOnly = false,
+  rows,
+  feelRow,
 }: {
-  datesOnly?: boolean;
+  /** 値の行（項目の表の行か、1日のまとめの行）。 */
+  rows: BoardRow[];
+  /** 肌感の行を出すか（気温の表だけ。1日のまとめの表には出さない）。 */
+  feelRow: boolean;
   store: WeatherStore | null;
   station: string;
   /** Today (JST): its column's weekday is marked, and its 肌感 band rings the band now. */
@@ -132,7 +162,6 @@ function Column({
   metric: Metric;
   faded?: boolean;
   onOpen?: () => void;
-  past?: boolean;
   onOpenFeel?: () => void;
   /** The target day this comparison column is read against: adds the 差 rows. */
   against?: string | null;
@@ -163,15 +192,6 @@ function Column({
         <small>{weekdayOf(date)}</small>
         {date === today && <span className="sr-only">今日</span>}
       </span>
-      {/* 日付の帯（1日のまとめ）でも、天気の絵までは出す（12/1 渡辺さん「スクロールするときに天気のアイコンぐらいは欲しい」）。 */}
-      {datesOnly && (
-        <span className="cell-icon" {...(state === "ready" ? { ...press, ...summaryAttr(date, summaryOther) } : {})}>
-          {state === "ready" ? <DayWeatherIcon row={day?.row} station={station} /> : state === "empty" ? <span className="skeleton icon" /> : null}
-          {state === "ready" && <TyphoonTag date={date} />}
-        </span>
-      )}
-      {!datesOnly && (
-        <>
       <span className="cell-icon" {...(state === "ready" ? { ...press, ...summaryAttr(date, summaryOther) } : {})}>
         {state === "ready" ? <DayWeatherIcon row={day?.row} station={station} /> : state === "empty" ? <span className="skeleton icon" /> : null}
         {state === "ready" && <TyphoonTag date={date} />}
@@ -180,15 +200,15 @@ function Column({
         {state === "outside" ? "範囲外" : state === "error" ? "取得失敗" : kindLabel(store, station, date)}
         {state === "ready" && confidenceOfRow(day?.row) && <Conf value={confidenceOfRow(day?.row)!} />}
       </span>
-      {tableSeries(metric, past).map((s) => {
+      {rows.map(({ s, unit, hourly }) => {
         const raw =
           state === "ready" && !(s.forecastOnly && day?.row?.type !== "forecast")
-            ? formatValue(s.value(day?.row, metric.needsHours ? (store?.getHours(station, date).rows ?? null) : null, feel, station), s.unit ?? metric.unit)
+            ? formatValue(s.value(day?.row, hourly ? (store?.getHours(station, date).rows ?? null) : null, feel, station), unit)
             : "";
         // 桁は項目ごとに 1 つ、出どころで変えない（src/sourceTag.ts dayText、11/29）。
         const text = dayText(day?.row, s.key, raw);
         // 値が無いときの理由（2026-11-25）：対象外・欠測・統計値なし・判定できない・取得失敗 をアイコンで（意味は ⓘ。12/4：空欄は「まだ」でなく「判定できない」、/// は「統計値なし」）。
-        const hv = metric.needsHours ? store?.getHours(station, date) : undefined;
+        const hv = hourly ? store?.getHours(station, date) : undefined;
         const why =
           state === "ready" && (!text || text === "—") && !COMPUTED.has(s.key) && !(s.forecastOnly && day?.row?.type !== "forecast")
             ? whyMissing({
@@ -196,9 +216,9 @@ function Column({
                 date,
                 state,
                 hoursState: hv?.state,
-                rows: metric.needsHours ? (hv?.rows ?? []) : [day?.row],
+                rows: hourly ? (hv?.rows ?? []) : [day?.row],
                 forecast: day?.row?.type === "forecast",
-                hourly: !!metric.needsHours,
+                hourly,
                 station,
               })
             : null;
@@ -231,7 +251,7 @@ function Column({
             </span>
           );
         })}
-      {metric.id === "temp" && (
+      {feelRow && (
         <span
           className={onOpenFeel && state !== "outside" ? "cell-feel tappable-feel" : "cell-feel"}
           onClick={
@@ -247,8 +267,6 @@ function Column({
           {state === "outside" ? null : <FeelBar store={store} station={station} date={date} today={today} />}
         </span>
       )}
-        </>
-      )}
     </div>
   );
 }
@@ -258,13 +276,15 @@ const diffSeries = (metric: Metric) => tableSeries(metric, true).filter((s) => !
 
 function Labels({
   metric,
-  past = false,
+  rows,
+  feelRow,
   sun,
   onToggleSun,
   diffs = false,
 }: {
   metric: Metric;
-  past?: boolean;
+  rows: BoardRow[];
+  feelRow: boolean;
   sun: boolean;
   onToggleSun: () => void;
   diffs?: boolean;
@@ -274,9 +294,9 @@ function Labels({
       <span className="label-date">日付</span>
       <span className="label-icon">天気</span>
       {/* The table's unit, once, at the head of the value rows (#151). A row whose unit differs
-          (降雪 cm, 明るい 時間) names its own under its label. */}
+          (降雪 cm, 明るい 時間, まとめの降水 mm) names its own under its label. */}
       <span className="label-kind label-unit">{metric.unit}</span>
-      {tableSeries(metric, past).map((s) => (
+      {rows.map(({ s }) => (
         <span key={s.key} className={`label-value${s.minor ? " minor" : ""}`}>
           {s.tableLabel ?? s.label}
           {s.unit && s.unit !== metric.unit && <small className="unit">{s.unit}</small>}
@@ -289,7 +309,7 @@ function Labels({
             {all.length > 1 ? `${s.tableLabel ?? s.label}差` : "差"}
           </span>
         ))}
-      {metric.id === "temp" && (
+      {feelRow && (
         // 肌感 and the sky it is read under: ☀ 日なた / ☁ 日かげ, one line like every other row.
         <button
           className={sun ? "label-feel sun" : "label-feel shade"}
@@ -381,6 +401,10 @@ export function CompareBoard({
   // (翌週, or a カスタム interval into the future).
   const comparePast = !(compareDate && compareDate >= today);
   const partner = (d: string) => (view.linked ? matchDate(d, view.mode, view.offset) : d);
+  // 対象の表の行：1日のまとめは天気・札・最高・最低・降水（12/6）、ほかは項目の表の行（肌感は気温の表だけ）。
+  const targetRows = datesOnly ? SUMMARY_ROWS : rowsOf(metric);
+  const targetFeel = !datesOnly && metric.id === "temp";
+  const compareRows = rowsOf(metric, comparePast);
   const station = view.station;
   // 比較日のまとめ：片方だけが台風の日なら、比べる条件として言う（分からない日は言わない）。
   const typhoonOn = useTyphoonOn();
@@ -488,16 +512,8 @@ export function CompareBoard({
             </>
           }
         />
-        <div className={datesOnly ? "side-body dates-only" : "side-body"}>
-          {/* 日付だけのときも、ラベルの列の幅は残す（帯の列の幅が変わると、表に戻したとき日がずれる。12/1 の CI）。 */}
-          {datesOnly ? (
-            <div className="labels">
-              <span className="label-date">日付</span>
-              <span className="label-icon">天気</span>
-            </div>
-          ) : (
-            <Labels metric={metric} sun={view.sun} onToggleSun={onToggleSun} />
-          )}
+        <div className="side-body" data-rows={datesOnly ? "summary" : metric.id}>
+          <Labels metric={metric} rows={targetRows} feelRow={targetFeel} sun={view.sun} onToggleSun={onToggleSun} />
           <div className="strip-wrap" ref={topWrap}>
             <Strip
               id="target"
@@ -515,7 +531,8 @@ export function CompareBoard({
                   today={today}
                   date={d}
                   metric={metric}
-                  datesOnly={datesOnly}
+                  rows={targetRows}
+                  feelRow={targetFeel}
                   faded={d < bounds.min || d > bounds.max}
                   onOpenFeel={onOpenFeel}
                   onOpen={() => onOpenDay(d, view.linked ? matchDate(d, view.mode, view.offset) : addDays(view.compare, diffDays(view.target, d)), "target")}
@@ -543,7 +560,7 @@ export function CompareBoard({
           </p>
         )}
         <div className="side-body">
-          <Labels metric={metric} past={comparePast} sun={view.sun} onToggleSun={onToggleSun} diffs />
+          <Labels metric={metric} rows={compareRows} feelRow={metric.id === "temp"} sun={view.sun} onToggleSun={onToggleSun} diffs />
           <div className="strip-wrap" ref={lowWrap}>
             {/* 連動 and 個別 lay this strip out differently (the target's days vs its own): switching
                 builds it anew, standing on the comparison day at once — no glide through other days. */}
@@ -564,7 +581,8 @@ export function CompareBoard({
                   today={today}
                   date={partner(d)}
                   metric={metric}
-                  past={comparePast}
+                  rows={compareRows}
+                  feelRow={metric.id === "temp"}
                   onOpenFeel={onOpenFeel}
                   against={view.linked ? d : addDays(view.target, diffDays(view.compare, d))}
                   faded={view.linked ? d < bounds.min || d > bounds.max : d < "1977-01-01" || d > last}

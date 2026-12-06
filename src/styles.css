@@ -6496,8 +6496,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dg-dots i.on { background: var(--ink-secondary); }
 .dg-none { padding: var(--space-6) 0; text-align: center; }
 .chart-night { fill: var(--line-soft); opacity: 0.45; }
-.dates-only .cell-stack,
-.dates-only .labels { grid-template-rows: var(--row-date) var(--row-icon); grid-auto-rows: 0; padding-bottom: var(--space-2); }
 /* 幅 370 以下：札の値を一段小さく（気圧の「1015〜1015 hPa」が札からはみ出した、12/1）。 */
 @media (max-width: 370px) {
   .dg-t b, .dg-v { font-size: var(--size-md); }
