@@ -46,6 +46,26 @@ describe("正規化と日の振り分け", () => {
     expect(canonicalPoint("t", a)).toBe(canonicalPoint("t", v(1)));
   });
 
+  it("MI-09：文字の中の区切りや配列の境目で、違う入力が同じ行・同じ指紋にならない（書式 2）", () => {
+    expect(canonicalPoint("t", v(1, { src: "JMA" }))).not.toBe(canonicalPoint("t", v(1, { src: "J\u001fMA" })));
+    expect(canonicalPoint("t", v(1, { src: "a,b" }))).not.toBe(canonicalPoint("t", v(1, { src: "a" })));
+    const s = twoDays();
+    const r1 = inputDigest({ ...s, asOf: { cutoff: "x", receipts: ["a,b", "c"] } });
+    const r2 = inputDigest({ ...s, asOf: { cutoff: "x", receipts: ["a", "b,c"] } });
+    expect(r1.digest).not.toBe(r2.digest);
+    expect(DIGEST_FORMAT).toBe(2);
+  });
+
+  it("MI-08：時間の区切り（組・区切り・基準・日・本当の境目・端に寄せたか）が違えば、指紋が違う。表示名だけの違いは同じ", () => {
+    const s = twoDays();
+    const am = { set: "clock.half", id: "am", label: "午前", basis: "clock" as const, date: "2026-12-04", fromMin: 0, toMin: 720, snapped: false };
+    const d = (b: typeof am | undefined) => inputDigest({ ...s, band: b }).digest;
+    const base = d(am);
+    expect(d(undefined)).not.toBe(base);
+    for (const ch of [{ set: "sun.day" }, { id: "pm" }, { basis: "sun" as const }, { date: "2026-12-05" }, { fromMin: 30 }, { toMin: 690 }, { snapped: true }]) expect(d({ ...am, ...ch } as typeof am), JSON.stringify(ch)).not.toBe(base);
+    expect(d({ ...am, label: "ごぜん" })).toBe(base);
+  });
+
   it("欠測も、理由つきで入れる（欠測と無い点は違う）", () => {
     expect(canonicalPoint("t", { none: "absent" })).not.toBe(canonicalPoint("t", { none: "pending" }));
   });

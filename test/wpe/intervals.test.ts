@@ -62,6 +62,34 @@ describe("端点と許す差（MD-02、反証 T10・T11）", () => {
   });
 });
 
+describe("入口の検査（中間審査 MI-01・MI-02）", () => {
+  const ok = [c(acc("12:00", "13:00"), true)];
+  it("MI-01：候補が空でも、知らない関係・負や欠けた許す差・不正な候補を、不成立にせず投げる", () => {
+    expect(() => relateAll([], [], "during" as never)).toThrow(/関係/);
+    expect(() => relateAll([], ok, "overlaps", { beforeH: -1, afterH: 0 })).toThrow(/許す差/);
+    expect(() => relateAll([], [], "overlaps", { beforeH: 1 } as never)).toThrow(/afterH/);
+    expect(() => relateAll([], [], "overlaps", { afterH: 1 } as never)).toThrow(/beforeH/);
+    expect(() => relateAll([], [], "overlaps", { beforeH: "1", afterH: 0 } as never)).toThrow(/beforeH/);
+    expect(() => relateAll([], [{ span: { start: MS_H, end: MS_H, meaning: "accumulation" }, ok: true }], "overlaps")).toThrow(/長さが 0/);
+    expect(() => relateAll(ok, [{ span: acc("12:00", "13:00"), ok: "yes" as never }], "overlaps")).toThrow(/ok/);
+    expect(() => relateAll(ok, [null as never], "overlaps")).toThrow(/候補/);
+    expect(() => relate(acc("12:00", "13:00"), acc("12:00", "13:00"), "overlaps", { beforeH: 1 } as never)).toThrow(/afterH/);
+    // 正しい呼び出しで候補が空なら、不成立（気象の答え）
+    expect(relateAll([], [], "overlaps", { beforeH: 0, afterH: 1 })).toMatchObject({ state: "no", complete: true });
+  });
+
+  it("MI-02：後ろに余計な文字・存在しない日付・24:00 を、区間でも対象の期間でも入力の系列の期間でも投げる。+09:00 つきは同じ時刻", () => {
+    expect(() => spanOf("2026-12-05T12:00garbage", "2026-12-05T13:00", "accumulation")).toThrow(/読めない/);
+    expect(() => spanOf("2026-12-05T24:00", "2026-12-06T01:00", "accumulation")).toThrow(/読めない/);
+    expect(spanOf("2026-12-05T12:00+09:00", "2026-12-05T13:00:00", "accumulation")).toEqual(acc("12:00", "13:00"));
+    const t = hourly("hour.temp", "temp", "℃", Array<number>(24).fill(10), "2026-12-05T00:00");
+    const target = { from: "2026-12-05T00:00", to: "2026-12-06T00:00" };
+    expect(() => analysisFrame({ t }, { from: "2026-12-05T00:00x", to: target.to })).toThrow(/対象の期間/);
+    expect(() => analysisFrame({ t: { ...t, frame: { from: "2026-02-30T00:00", to: "2026-12-06T00:00" } } }, target)).toThrow(/t の期間/);
+    expect(() => analysisFrame({ t: { ...t, frame: { from: "2026-12-05T00:00", to: "2026-12-06T00:00junk" } } }, target)).toThrow(/t の期間/);
+  });
+});
+
 describe("3値とすべての組（MD-03・04、反証 T08・T09・T13・T14）", () => {
   it("組の答えは3値の積（設計審査の表）", () => {
     expect(and3(true, true, true)).toBe(true);
@@ -131,7 +159,9 @@ describe("解析の共通の条件（MD-05、反証 T15）", () => {
     const fc = { ...t, origin: "fc" as const, asOf: { cutoff: "2026-12-04T14:00" } };
     expect(() => analysisFrame({ a: fc, b: { ...fc, asOf: { cutoff: "2026-12-04T17:00" } } }, target)).toThrow(/asOf/);
     expect(() => analysisFrame({ a: fc, b: { ...fc, asOf: undefined } }, target)).toThrow(/asOf/);
-    expect(() => analysisFrame({ a: t, b: { ...t, band: { set: "hour", id: "am", base: "clock" } } as never }, target)).toThrow();
+    const am = { set: "clock.half", id: "am", label: "午前", basis: "clock" as const, date: "2026-12-05", fromMin: 0, toMin: 720, snapped: false };
+    expect(() => analysisFrame({ a: { ...t, band: am }, b: { ...t, band: { ...am, id: "pm", label: "午後", fromMin: 720, toMin: 1440 } } }, target)).toThrow();
+    expect(() => analysisFrame({ a: { ...t, band: am }, b: t }, target)).toThrow();
     expect(() => analysisFrame({ a: t, b: base(Array<number>(12).fill(10)) }, target)).toThrow(/覆っていない/);
     expect(() => analysisFrame({ a: t, b: { ...t, frame: undefined } }, target)).toThrow(/frame/);
     expect(() => analysisFrame({ a: t }, { from: "2026-12-06T00:00", to: "2026-12-05T00:00" })).toThrow(/逆転/);

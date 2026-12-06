@@ -11,14 +11,15 @@
 //             実際の共通の時間（common）は by: actual のときだけ返し、広げた区間を返さない。
 //   precedes：A の終わり ≦ B の始まり（接するのは差 0 の先行）。許す差（afterH）を渡せば、差がそれ以下のときだけ。
 //   follows ：A の始まり ≧ B の終わり。許す差（beforeH）を渡せば、差がそれ以下のときだけ。
-//   負の差・NaN・無限・逆転した区間・読めない時刻は、入口で投げる（呼ぶ側の誤り）。
+//   負の差・NaN・無限・欠けた許す差・逆転した区間・読めない時刻（後ろに余計な文字・存在しない日付）は、入口で投げる（呼ぶ側の誤り）。
+//   relateAll は総当たりの前に、関係・許す差・すべての候補を確かめる（候補が空でも：中間審査 MI-01）。時刻は grid.ts の strictMsOf だけで読む（MI-02）。
 //
 // 3値とすべての組（MD-03・04・06）：候補は「成立・不成立・不明（欠測で判定できなくなった候補の区間）」。組の答えは3値の論理の積
 //   （どれかが不成立なら不成立、そうでなく不明があれば不明）。全体は、成り立つ組が1つでもあれば成立、無く不明が残れば不明、ほかは不成立。
 //   これとは別に complete（不明の組が残らない＝成り立つ組をすべて見つけた）を持つ。単純な総当たり（1日〜数日の範囲）。
 //   返すのは、成り立った組・不明の組・数。時間の離れた不成立の組は数だけ（M1A-05）。長い期間の高速化は M1b。
 import { bandMismatch } from "./bands";
-import { isoOf, MS_H, msOf } from "./grid";
+import { MS_H, strictMsOf } from "./grid";
 import type { Series } from "./types";
 
 export type SpanMeaning = "accumulation" | "betweenObservations";
@@ -30,21 +31,15 @@ export interface TimeSpan {
   meaning: SpanMeaning;
 }
 
-/** 時刻の文字を読む。存在しない日付（2月30日など。Date.parse は翌月へ繰り越す）も投げる。 */
-const strictMs = (t: string): number => {
-  const ms = msOf(t);
-  if (!Number.isFinite(ms) || isoOf(ms) !== t.slice(0, 16)) throw new Error(`区間の時刻が読めない（${t}）`);
-  return ms;
-};
-
 /** 区間を作る（時刻の文字から）。読めない・存在しない日付・逆転・長さ 0 は投げる。 */
 export function spanOf(start: string, end: string, meaning: SpanMeaning): TimeSpan {
-  const s = { start: strictMs(start), end: strictMs(end), meaning };
+  const s = { start: strictMsOf(start), end: strictMsOf(end), meaning };
   checkSpan(s);
   return s;
 }
 
 export function checkSpan(s: TimeSpan): void {
+  if (!s || typeof s !== "object") throw new Error(`区間ではない（${String(s)}）`);
   if (!Number.isFinite(s.start) || !Number.isFinite(s.end)) throw new Error(`区間の時刻が読めない（${s.start}〜${s.end}）`);
   if (s.end <= s.start) throw new Error(`区間が逆転しているか長さが 0（${s.start}〜${s.end}）`);
   if (s.meaning !== "accumulation" && s.meaning !== "betweenObservations") throw new Error(`区間の意味が分からない（${String(s.meaning)}）`);
@@ -58,9 +53,26 @@ export interface Tolerance {
   afterH: number;
 }
 
+const RELATIONS: readonly Relation[] = ["overlaps", "precedes", "follows"];
+
+function checkRelation(rel: Relation): void {
+  if (!RELATIONS.includes(rel)) throw new Error(`関係が分からない（${String(rel)}）`);
+}
+
+/** 許す差：渡すなら beforeH・afterH の両方が 0 以上の有限の数（型によらず確かめる：中間審査 MI-01）。 */
 function checkTolerance(t: Tolerance | undefined): void {
-  if (!t) return;
-  for (const [k, x] of Object.entries(t)) if (!Number.isFinite(x) || x < 0) throw new Error(`許す差 ${k} は 0 以上の数（${x}）`);
+  if (t === undefined) return;
+  if (t === null || typeof t !== "object") throw new Error(`許す差は { beforeH, afterH }（${String(t)}）`);
+  for (const k of ["beforeH", "afterH"] as const) {
+    const x = (t as unknown as Record<string, unknown>)[k];
+    if (typeof x !== "number" || !Number.isFinite(x) || x < 0) throw new Error(`許す差 ${k} は 0 以上の数（${String(x)}）`);
+  }
+}
+
+function checkCandidate(c: Candidate, side: string, i: number): void {
+  if (!c || typeof c !== "object") throw new Error(`${side}[${i}]：候補ではない`);
+  checkSpan(c.span);
+  if (c.ok !== true && c.ok !== false && c.ok !== null) throw new Error(`${side}[${i}]：ok は true・false・null（${String(c.ok)}）`);
 }
 
 export interface Related {
@@ -76,6 +88,7 @@ export interface Related {
 
 /** 2つの区間の関係。 */
 export function relate(a: TimeSpan, b: TimeSpan, rel: Relation, tol?: Tolerance): Related {
+  checkRelation(rel);
   checkSpan(a);
   checkSpan(b);
   checkTolerance(tol);
@@ -138,6 +151,12 @@ export interface RelateAll {
 
 /** 候補のすべての組の関係（単純な総当たり）。 */
 export function relateAll(as: readonly Candidate[], bs: readonly Candidate[], rel: Relation, tol?: Tolerance): RelateAll {
+  // 入口の検査は、総当たりの前に1回。候補が空でも、不正な呼び出しを気象の「不成立」として返さない（中間審査 MI-01）。
+  checkRelation(rel);
+  checkTolerance(tol);
+  if (!Array.isArray(as) || !Array.isArray(bs)) throw new Error("候補は配列で渡す");
+  as.forEach((c, i) => checkCandidate(c, "as", i));
+  bs.forEach((c, i) => checkCandidate(c, "bs", i));
   const matches: Pair[] = [];
   const unknown: Pair[] = [];
   let no = 0;
@@ -189,16 +208,24 @@ export function analysisFrame(series: Readonly<Record<string, Series>>, target: 
   const asOf = one((s) => s.asOf?.cutoff, "受け取った時点（asOf）", origin === "fc");
   const band = bandMismatch(all.map(([, s]) => s));
   if (band) throw new Error(`${who}：${band}`);
-  const ok = (t: string) => Number.isFinite(msOf(t)) && isoOf(msOf(t)) === t.slice(0, 16);
-  const tf = msOf(target.from);
-  const tt = msOf(target.to);
-  if (!ok(target.from) || !ok(target.to) || tt <= tf) throw new Error(`${who}：対象の期間が読めないか逆転（${target.from}〜${target.to}）`);
+  // 対象の期間も入力の系列の期間も、区間と同じ厳しい読み方で（中間審査 MI-02）
+  const read = (t: string, what: string) => {
+    try {
+      return strictMsOf(t);
+    } catch {
+      throw new Error(`${who}：${what}の時刻が読めない（${String(t)}）`);
+    }
+  };
+  const tf = read(target.from, "対象の期間");
+  const tt = read(target.to, "対象の期間");
+  if (tt <= tf) throw new Error(`${who}：対象の期間が読めないか逆転（${target.from}〜${target.to}）`);
   let from = Number.POSITIVE_INFINITY;
   let to = Number.NEGATIVE_INFINITY;
   for (const [k, s] of all) {
     if (!s.frame) throw new Error(`${who}：${k} に期間（frame）が無い`);
-    const f = msOf(s.frame.from);
-    const t = msOf(s.frame.to);
+    const f = read(s.frame.from, `${k} の期間`);
+    const t = read(s.frame.to, `${k} の期間`);
+    if (t <= f) throw new Error(`${who}：${k} の期間が逆転（${s.frame.from}〜${s.frame.to}）`);
     if (!(f <= tf && t >= tt)) throw new Error(`${who}：${k} の期間（${s.frame.from}〜${s.frame.to}）が対象の期間（${target.from}〜${target.to}）を覆っていない`);
     from = Math.min(from, f);
     to = Math.max(to, t);

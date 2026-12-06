@@ -18,6 +18,19 @@ const STEP_MIN: Record<Series["grain"], number> = { "10m": 10, "1h": 60, "1d": 1
 export const msOf = (t: string): number => Date.parse(`${t.slice(0, 16)}:00Z`);
 export const isoOf = (ms: number): string => new Date(ms).toISOString().slice(0, 16);
 
+/**
+ * 時刻の文字を厳しく読む（WPE M1a、中間審査 MI-02）：区間・対象の期間・入力の期間の入口は、すべてこれで読む。
+ * 受けるのは日本時間の壁時計の "YYYY-MM-DDTHH:MM"（後ろに ":00"・"+09:00" が付いてもよい）だけ。後ろに余計な文字があるもの・
+ * 存在しない日付（2月30日。Date.parse は翌月へ繰り越す）・24:00 は投げる。読みは msOf と同じ（+09:00 の有無で値は変わらない）。
+ */
+const STRICT_T = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::00)?(?:\+09:00)?$/;
+export function strictMsOf(t: string): number {
+  const m = typeof t === "string" ? STRICT_T.exec(t) : null;
+  const ms = m ? msOf(m[1]) : Number.NaN;
+  if (!m || !Number.isFinite(ms) || isoOf(ms) !== m[1]) throw new Error(`時刻が読めない（${String(t)}）`);
+  return ms;
+}
+
 export interface Slot {
   /** 区間 [start, end)、ミリ秒。 */
   start: number;
