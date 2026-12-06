@@ -22,10 +22,16 @@ describe("天気の言葉を読める形に（weatherWords、2026-12-06）", () 
     expect(weatherWords(weatherWords("雨後曇"))).toBe("雨のち曇り");
   });
 
+  it("予報の日の「くもり」も「曇り」にそろえる（12/7 渡辺さん）", () => {
+    expect(weatherWords("くもり時々雨")).toBe("曇り時々雨");
+    expect(weatherWords("晴れ時々くもり")).toBe("晴れ時々曇り");
+    expect(weatherWords("くもり後晴れ")).toBe("曇りのち晴れ");
+    expect(weatherWords(weatherWords("くもり"))).toBe("曇り");
+  });
+
   it("知らない文字はそのまま。快晴は晴れにしない", () => {
     expect(weatherWords("雪")).toBe("雪");
     expect(weatherWords("みぞれ")).toBe("みぞれ");
-    expect(weatherWords("くもり時々雨")).toBe("くもり時々雨");
     expect(weatherWords("快晴")).toBe("快晴");
   });
 
