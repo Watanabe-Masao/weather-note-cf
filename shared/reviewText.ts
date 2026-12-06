@@ -9,6 +9,7 @@
 //   3. まずは管理者の見比べだけ（保存しない・ほかの人には出さない）。良いと分かってから、表に出すかを決める。
 import { half, numbersOf } from "./insights/verify";
 import { hasStatJudgement } from "./judgement";
+import { formatNumber } from "./numbers";
 
 export interface ReviewValue {
   /** その月（その日々）の値。 */
@@ -101,8 +102,8 @@ export function readReviewWire(body: unknown): ReviewWire {
   };
 }
 
-const f1 = (v: number) => v.toFixed(1);
-const f0 = (v: number) => v.toFixed(0);
+const f1 = (v: number) => formatNumber(v, 1);
+const f0 = (v: number) => formatNumber(v, 0);
 /** 「前年同曜日より0.2℃低い。」（差が表示の桁で 0 なら「…と同じ。」）。 */
 function versus(who: string, v: number, other: number | null | undefined, unit: string, fmt: (v: number) => string, words: [string, string]): string {
   if (other == null) return "";

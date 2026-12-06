@@ -13,6 +13,7 @@ import { rainReceivedAt, useRainAsOf } from "../data/rainAsOf";
 import { SOURCE_TEXT, sourceTag, type SourceTag } from "../sourceTag";
 import { Badge, Fold } from "./kit";
 import { OpenMeteoCredit } from "./SourceCredit";
+import { formatNumber } from "../../shared/numbers";
 
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 /** 受け取った日時（日本時間、「11/27 13:52」）。時点が前の日とは限らないので、日付も書く。 */
@@ -20,7 +21,7 @@ export const mdhm = (iso: string) => {
   const j = new Date(Date.parse(iso) + 9 * 3_600_000).toISOString();
   return `${md(j.slice(0, 10))} ${j.slice(11, 16)}`;
 };
-const f1 = (v: number | null) => (v == null ? "—" : v.toFixed(1));
+const f1 = (v: number | null) => (v == null ? "—" : formatNumber(v, 1));
 /** 札の弱い順（いちばん弱い札を一日の札に：1時間でも速報なら速報）。 */
 const WEAK: SourceTag[] = ["速報", "暫定", "確定"];
 

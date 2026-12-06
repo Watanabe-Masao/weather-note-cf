@@ -13,6 +13,7 @@ import { hourlyExtreme } from "./chartMetrics";
 import { SECTORS, sectorOf, windOf, windSummary } from "../shared/windDirection";
 import { hoursOf } from "../shared/timeBands";
 import type { WeatherRow } from "../shared/types";
+import { formatNumber, roundJma } from "../shared/numbers";
 
 export type SummaryGroup = "temp" | "rainwind" | "sky" | "air" | "airq";
 
@@ -67,7 +68,7 @@ export interface SummaryInput {
 /** 気温の行。 */
 function tempLine(x: SummaryInput): string {
   // 今日は、いちばん先に今の気温を1つだけ（観測の時刻つき）。湿度・風などの今の値は項目の画面で（2026-11-24 渡辺さん）。
-  const now = x.now?.temp != null ? `いま ${x.now.temp.toFixed(1)}℃${x.now.at ? `（${x.now.at}観測）` : ""}` : null;
+  const now = x.now?.temp != null ? `いま ${formatNumber(x.now.temp, 1)}℃${x.now.at ? `（${x.now.at}観測）` : ""}` : null;
   const parts = [now, x.feelWord ? `日中は${x.feelWord}` : null, x.nextMin != null ? `明日の朝は ${x.nextMin}℃ まで` : null].filter(Boolean);
   return parts.length ? parts.join("。") : "—";
 }
@@ -90,11 +91,11 @@ function rainLine(x: SummaryInput): string {
   const part = known.length < DAY_HOURS ? `（${known.length}時間分）` : "";
   if (wet.length) {
     const top = wet.reduce((a, b) => ((num(b.rain) ?? 0) > (num(a.rain) ?? 0) ? b : a));
-    const amount = total != null ? `・${total.toFixed(1)}mm` : "";
+    const amount = total != null ? `・${formatNumber(total, 1)}mm` : "";
     return `雨は${wet.length}時間${amount}${part}。多いのは${top.n - 1}時台`;
   }
   if (!known.length) {
-    if (total != null) return total >= 0.5 ? `雨 ${total.toFixed(1)}mm` : x.past ? "雨は降らなかった" : "雨の見込みはありません";
+    if (total != null) return total >= 0.5 ? `雨 ${formatNumber(total, 1)}mm` : x.past ? "雨は降らなかった" : "雨の見込みはありません";
     return x.hoursState === "loading" ? "読み込み中…" : x.hoursState === "error" ? "雨のデータを取れませんでした" : "雨のデータがありません";
   }
   if (part) return `${known.length}時間分だけ分かっています（その中では雨なし）`;
@@ -146,7 +147,7 @@ function todayRainLine(x: SummaryInput): string {
   const missing = known.length < slots.length;
   const wet = known.filter((s) => (s.rain ?? 0) >= 0.5);
   const sum = wet.reduce((a, s) => a + (s.rain ?? 0), 0);
-  const rest = wet.length ? `このあと ${wet.length}時間・${sum.toFixed(1)}mm の見込み${missing ? `、${PART}` : ""}` : null;
+  const rest = wet.length ? `このあと ${wet.length}時間・${formatNumber(sum, 1)}mm の見込み${missing ? `、${PART}` : ""}` : null;
   const raining = (x.now?.rain ?? 0) >= 0.5;
   const seen = raining ? `雨を観測（${x.now?.at ?? "いま"}時点）` : null;
   if (!slots.length) return seen ?? "今日の残りの時間はありません";
@@ -176,8 +177,10 @@ function windLine(x: SummaryInput): string {
   const day = hours.filter((r) => want.includes(r.n)).map((r) => num(r.wind)).filter((v): v is number => v != null);
   // 日中（太陽基準）の時間が欠けていれば、取得できた範囲と添える（雨の行と同じ決まり、2026-11-24）。
   // 丸めた上下が同じなら 1 つの値で（「2〜2 m/s」と言わない。11/29 レビュー）
-  const [lo, hi] = day.length ? [Math.round(Math.min(...day)), Math.round(Math.max(...day))] : [0, 0];
-  const range = day.length ? `日中は ${lo === hi ? lo : `${lo}〜${hi}`} m/s${day.length < want.length ? `（${PART}）` : ""}` : null;
+  // 有限でない数は丸めない（roundJma は投げるので、その行は出さない）。
+  const r0 = (v: number) => (Number.isFinite(v) ? roundJma(v, 0) : null);
+  const [lo, hi] = day.length ? [r0(Math.min(...day)), r0(Math.max(...day))] : [null, null];
+  const range = lo != null && hi != null ? `日中は ${lo === hi ? lo : `${lo}〜${hi}`} m/s${day.length < want.length ? `（${PART}）` : ""}` : null;
   const parts = [dir, range].filter(Boolean);
   return parts.length ? parts.join("、") : "—";
 }
@@ -185,7 +188,7 @@ function windLine(x: SummaryInput): string {
 /** 空・光の行：日照の時間と、日の出・日の入り。 */
 function skyLine(x: SummaryInput): string {
   const sun = num(x.row?.sun);
-  const light = sun == null ? null : sun < 1 ? "日差しはほとんどなし" : `日照 ${sun.toFixed(1)}時間`;
+  const light = sun == null ? null : sun < 1 ? "日差しはほとんどなし" : `日照 ${formatNumber(sun, 1)}時間`;
   return [light, `日の出 ${x.sun.rise}・日の入り ${x.sun.set}`].filter(Boolean).join("。");
 }
 
@@ -195,7 +198,7 @@ function airLine(x: SummaryInput): string {
   const pLo = hourlyExtreme(x.hours, "pressure", "min");
   const pHi = hourlyExtreme(x.hours, "pressure", "max");
   const pKnown = (x.hours ?? []).filter((r) => num(r.pressure) != null).length;
-  const parts = [hum != null ? `湿度 平均 ${Math.round(hum)}%` : null, pLo != null && pHi != null ? `気圧 ${Math.round(pLo) === Math.round(pHi) ? Math.round(pLo) : `${Math.round(pLo)}〜${Math.round(pHi)}`} hPa${pKnown < DAY_HOURS ? `（${PART}）` : ""}` : null].filter(Boolean);
+  const parts = [hum != null ? `湿度 平均 ${formatNumber(hum, 0)}%` : null, pLo != null && pHi != null ? `気圧 ${formatNumber(pLo, 0) === formatNumber(pHi, 0) ? formatNumber(pLo, 0) : `${formatNumber(pLo, 0)}〜${formatNumber(pHi, 0)}`} hPa${pKnown < DAY_HOURS ? `（${PART}）` : ""}` : null].filter(Boolean);
   return parts.length ? parts.join("・") : "—";
 }
 
@@ -207,7 +210,7 @@ function airqLine(x: SummaryInput): string {
   const vis = hourlyExtreme(x.hours, "visibility", "min");
   // 最小は欠けた時間にあったかもしれないので、24時間そろっていなければ取得できた範囲と添える。
   const visKnown = (x.hours ?? []).filter((r) => num(r.visibility) != null).length;
-  const parts = [vis != null ? `見通しの最小 ${vis.toFixed(1)}km${visKnown < DAY_HOURS ? `（${PART}）` : ""}` : null, x.air ?? null].filter(Boolean);
+  const parts = [vis != null ? `見通しの最小 ${formatNumber(vis, 1)}km${visKnown < DAY_HOURS ? `（${PART}）` : ""}` : null, x.air ?? null].filter(Boolean);
   return parts.length ? parts.join("。") : "—";
 }
 
@@ -247,7 +250,7 @@ export function nowValues(latest: WeatherRow, group: string) {
   const items = (NOW_ITEMS[group] ?? [])
     .map((x) => {
       const v = num(latest[x.key]);
-      return { ...x, v, text: v == null ? "" : v.toFixed(x.digits), note: x.key === "wind" && w != null ? (w === "calm" ? "静穏" : SECTORS[sectorOf(w)]) : "" };
+      return { ...x, v, text: v == null ? "" : formatNumber(v, x.digits), note: x.key === "wind" && w != null ? (w === "calm" ? "静穏" : SECTORS[sectorOf(w)]) : "" };
     })
     .filter((x) => x.v != null);
   return { at: typeof latest.observedAt === "string" ? latest.observedAt : null, items };

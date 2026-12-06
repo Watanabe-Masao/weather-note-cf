@@ -156,8 +156,9 @@
   "n": 1
  },
  "shared/insights/pair.ts#pairInsights:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "日の数の閾値（個数）"
  },
  "shared/insights/wire.ts#toWireDay:Math.round": {
   "kind": "unclassified",
@@ -166,14 +167,6 @@
  "shared/insights/wire.ts#rowOf:Math.round": {
   "kind": "unclassified",
   "n": 1
- },
- "shared/insights/words.ts#f1:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "shared/insights/words.ts#diff:toFixed": {
-  "kind": "unclassified",
-  "n": 3
  },
  "shared/lightShift.ts#factorAt:Math.floor": {
   "kind": "unclassified",
@@ -215,14 +208,6 @@
   "kind": "unclassified",
   "n": 1
  },
- "shared/rainAsOf.ts#mm:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "shared/rainAsOf.ts#signed:toFixed": {
-  "kind": "unclassified",
-  "n": 2
- },
  "shared/rainNow.ts#minutesBetween:Math.round": {
   "kind": "unclassified",
   "n": 1
@@ -236,24 +221,19 @@
   "n": 1
  },
  "shared/reviewText.ts#rec:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "比べた年の数（個数）"
  },
  "shared/reviewText.ts#readReviewWire:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "other",
+  "n": 2,
+  "why": "日の数（個数）"
  },
  "shared/reviewText.ts#count:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "shared/reviewText.ts#f1:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "shared/reviewText.ts#f0:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "日の数（個数）"
  },
  "shared/reviewText.ts#versus:toFixed": {
   "kind": "unclassified",
@@ -330,10 +310,6 @@
  "shared/skyScene.ts#sceneTrace:Math.round": {
   "kind": "unclassified",
   "n": 3
- },
- "shared/storm.ts#stormReason:toFixed": {
-  "kind": "unclassified",
-  "n": 2
  },
  "shared/sunLoad.ts#projectedArea:Math.floor": {
   "kind": "unclassified",
@@ -519,19 +495,7 @@
   "kind": "unclassified",
   "n": 2
  },
- "src/airSummary.ts#airSummaryText:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
  "src/airSummary.ts#airGistText:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/airSummary.ts#pmReading:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/airSummary.ts#dustReading:Math.round": {
   "kind": "unclassified",
   "n": 1
  },
@@ -543,117 +507,79 @@
   "kind": "unclassified",
   "n": 1
  },
- "src/beta/AfterAnswer.tsx#sign:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/beta/AfterAnswer.tsx#AfterAnswer:toFixed": {
-  "kind": "unclassified",
-  "n": 4
- },
- "src/beta/BasisSheet.tsx#f1:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/beta/BasisSheet.tsx#signed:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/beta/BasisSheet.tsx#BaselineBasis:toFixed": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "other",
+  "n": 3,
+  "why": "α（重みの係数）と重みの割合（%）。気象の値ではない"
  },
  "src/beta/BasisSheet.tsx#BaselineBasis:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/beta/BasisSheet.tsx#minus:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/beta/BasisSheet.tsx#DayBasis:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "ratio",
+  "n": 2,
+  "why": "重みのそろい（%）"
  },
  "src/beta/BasisSheet.tsx#show:toFixed": {
   "kind": "unclassified",
   "n": 9
  },
  "src/beta/BasisSheet.tsx#ComfortBasis:Math.round": {
-  "kind": "unclassified",
-  "n": 9
+  "kind": "ratio",
+  "n": 9,
+  "why": "重み・当たり・改善・確率の割合（%）"
  },
  "src/beta/BasisSheet.tsx#ComfortBasis:toFixed": {
-  "kind": "unclassified",
-  "n": 12
- },
- "src/beta/BasisSheet.tsx#place:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/beta/BasisSheet.tsx#ComfortDay:Math.round": {
-  "kind": "unclassified",
-  "n": 6
+  "kind": "other",
+  "n": 12,
+  "why": "評価の指標（RPS・対数損失・α・段のずれ）。気象の値ではない"
  },
  "src/beta/BasisSheet.tsx#pct:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "ratio",
+  "n": 1,
+  "why": "件数の割合（%）"
  },
  "src/beta/BasisSheet.tsx#CheckBasis:toFixed": {
-  "kind": "unclassified",
-  "n": 17
+  "kind": "other",
+  "n": 17,
+  "why": "評価の指標（RPS・差・傾き・外れの位置）と図の座標。気象の値ではない"
  },
  "src/beta/BasisSheet.tsx#CheckBasis:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "ratio",
+  "n": 2,
+  "why": "対象の割合（%）"
  },
  "src/beta/BasisSheet.tsx#Stacking:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "ratio",
+  "n": 2,
+  "why": "重みの割合（%）"
  },
  "src/beta/BasisSheet.tsx#Habits:Math.round": {
-  "kind": "unclassified",
-  "n": 3
- },
- "src/beta/BasisSheet.tsx#PriorEffect:toFixed": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "ratio",
+  "n": 3,
+  "why": "答えの割合（%）"
  },
  "src/beta/BasisSheet.tsx#WeakSpots:toFixed": {
-  "kind": "unclassified",
-  "n": 3
- },
- "src/beta/BasisSheet.tsx#sign:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/beta/BasisSheet.tsx#WeekChange:toFixed": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "other",
+  "n": 3,
+  "why": "係数の推定と区間（統計の値）。気象の値ではない"
  },
  "src/beta/BasisSheet.tsx#TryIt:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/beta/BasisSheet.tsx#TryIt:toFixed": {
-  "kind": "unclassified",
-  "n": 3
- },
- "src/beta/PreferenceDay.tsx#PreferenceDay:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "ratio",
+  "n": 1,
+  "why": "段の確率（%）"
  },
  "src/beta/ReportSheet.tsx#pct:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "ratio",
+  "n": 1,
+  "why": "確率（%）"
  },
  "src/beta/ReportSheet.tsx#PredictionCard:Math.round": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "ratio",
+  "n": 3,
+  "why": "確率（%）"
  },
  "src/beta/ReportSheet.tsx#PredictionCard:toFixed": {
-  "kind": "unclassified",
-  "n": 8
+  "kind": "other",
+  "n": 5,
+  "why": "範囲の中の位置と、段の幅（気象の値ではない）"
  },
  "src/beta/adaptation.ts#updateRate:Math.round": {
   "kind": "unclassified",
@@ -836,38 +762,6 @@
   "n": 1
  },
  "src/dayDetail.ts#formatDetail:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/daySummaryLines.ts#tempLine:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/daySummaryLines.ts#rainLine:toFixed": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/daySummaryLines.ts#todayRainLine:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/daySummaryLines.ts#windLine:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/daySummaryLines.ts#skyLine:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/daySummaryLines.ts#airLine:Math.round": {
-  "kind": "unclassified",
-  "n": 6
- },
- "src/daySummaryLines.ts#airqLine:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/daySummaryLines.ts#nowValues:toFixed": {
   "kind": "unclassified",
   "n": 1
  },
@@ -1154,20 +1048,9 @@
   "n": 1
  },
  "src/ui/CompareSummary.tsx#minutes:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/CompareSummary.tsx#signed:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/CompareSummary.tsx#where:Math.round": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/CompareSummary.tsx#show:toFixed": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "time",
+  "n": 2,
+  "why": "日の出・日の入りの時刻（分）の差"
  },
  "src/ui/CompassTrim.tsx#round1:Math.round": {
   "kind": "unclassified",
@@ -1261,10 +1144,6 @@
   "n": 1
  },
  "src/ui/DayGlance.tsx#DayBars:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/DaySummaryCard.tsx#Meter:toFixed": {
   "kind": "unclassified",
   "n": 1
  },
@@ -1660,13 +1539,10 @@
   "kind": "unclassified",
   "n": 2
  },
- "src/ui/RainAsOfCard.tsx#f1:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/ui/RainAsOfCard.tsx#pct:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "棒の幅（%）"
  },
  "src/ui/ReviewTrial.tsx#ReviewTrial:toFixed": {
   "kind": "unclassified",
@@ -1718,8 +1594,9 @@
   "why": "描画の格子の数"
  },
  "src/ui/SummaryCompare.tsx#SummaryCompare:toFixed": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "other",
+  "n": 3,
+  "why": "AI の使用量（ニューロン）とかかった秒。気象の値ではない"
  },
  "src/ui/SunSheet.tsx#own:Math.floor": {
   "kind": "unclassified",

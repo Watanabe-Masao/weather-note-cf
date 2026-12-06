@@ -7,6 +7,7 @@
 // PM2.5 の時間がそろっていない日は「日平均」と言わず「取得できた N時間の平均」と書き、基準の内側・外側も言わない
 // （基準は参考として並べるだけ。11/25 レビュー）。
 import { MIN_HOURS } from "../shared/availability";
+import { formatNumber } from "../shared/numbers";
 import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import type { Usual } from "../shared/airUsual";
 import { dustHighHours, hourSpans, usualLine } from "./airVerdict";
@@ -57,10 +58,10 @@ export function airSummaryText(r: { kind: "past" | "forecast"; hours: AirHour[];
   // 基準値も添える（11/25 渡辺さん「ふだんより多いだけではなく基準値が欲しい」）。PM2.5 は環境省の環境基準（日平均 35 以下）を、
   // 24時間そろった日平均にだけ（1時間ごと・途中の平均とは比べない）。黄砂には環境省・気象庁の µg/m³ の基準が無いので、
   // 「ふだんより多い」の境目（ふだんの 90% の値、Weather Note の集計）を「ふだんの目安」として、超えた時と並べる。
-  const pm = d.pmMean != null ? `PM2.5 ${d.pmHours < DAY_HOURS ? "平均" : "日平均"} ${Math.round(d.pmMean)} µg/m³${d.pmHours < DAY_HOURS ? "" : `（環境基準は ${PM25_STANDARD} 以下）`}` : null;
+  const pm = d.pmMean != null ? `PM2.5 ${d.pmHours < DAY_HOURS ? "平均" : "日平均"} ${formatNumber(d.pmMean, 0)} µg/m³${d.pmHours < DAY_HOURS ? "" : `（環境基準は ${PM25_STANDARD} 以下）`}` : null;
   const hi = dustHighHours(r.hours, r.usual);
   const du = r.usual?.items?.dust;
-  const dust = d.dustMax ? `黄砂 最大 ${Math.round(d.dustMax.v)} µg/m³${du ? `（ふだんの目安 ${usualLine(du)}${hi.length ? `、超えたのは ${hourSpans(hi)}` : ""}）` : ""}` : null;
+  const dust = d.dustMax ? `黄砂 最大 ${formatNumber(d.dustMax.v, 0)} µg/m³${du ? `（ふだんの目安 ${usualLine(du)}${hi.length ? `、超えたのは ${hourSpans(hi)}` : ""}）` : ""}` : null;
   const parts = [pm, dust].filter(Boolean);
   if (!parts.length) return null;
   return `${parts.join("・")}。${camsWord(r.kind)}${part(Math.min(d.pmHours || DAY_HOURS, d.dustHours || DAY_HOURS))}`;
@@ -98,7 +99,7 @@ export const airAt = (hours: AirHour[], h: number): AirHour | null => hours.find
 /** PM2.5 の日平均の読み方（環境省の基準と並べる）。1日そろっていなければ、取得できた時間の平均として基準は参考にとどめる。 */
 export function pmReading(d: AirDay, kind: "past" | "forecast"): string | null {
   if (d.pmMean == null) return null;
-  const v = Math.round(d.pmMean);
+  const v = formatNumber(d.pmMean, 0);
   const about = kind === "forecast" ? " くらい" : "";
   if (d.pmHours < DAY_HOURS)
     return `${camsWord(kind)}で、取得できた ${d.pmHours}時間の平均 ${v} µg/m³${about}。1日分そろっていないので日平均ではなく、環境省の基準（日平均 35 以下）は参考です。`;
@@ -109,7 +110,7 @@ export function pmReading(d: AirDay, kind: "past" | "forecast"): string | null {
 /** 黄砂の読み方：いちばん多い時刻と値だけ（多い・少ないは言わない）。 */
 export function dustReading(d: AirDay, kind: "past" | "forecast"): string | null {
   if (!d.dustMax) return null;
-  return `${camsWord(kind)}で、いちばん多いのは ${d.dustMax.h}時ごろ ${Math.round(d.dustMax.v)} µg/m³${d.dustHours < DAY_HOURS ? "（取得できた範囲）" : ""}`;
+  return `${camsWord(kind)}で、いちばん多いのは ${d.dustMax.h}時ごろ ${formatNumber(d.dustMax.v, 0)} µg/m³${d.dustHours < DAY_HOURS ? "（取得できた範囲）" : ""}`;
 }
 
 /** 実測：いちばん新しい PM2.5 のある時間（その1時間の終わりの時）と値。 */
