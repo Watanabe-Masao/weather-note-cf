@@ -2,10 +2,10 @@
 // 完了審査の補修 1（12/6、MC-02・03、MF-02・03・06・07、渡辺さんの条件）：用途・地点・取得の仕様を入力の事実から導く。
 import { describe, expect, it } from "vitest";
 import { type Asset, type AssetMeta, assetsOf } from "../../shared/wpe/assets";
-import { checkUse, dataUseOf, runPublic, type UseRequest } from "../../shared/wpe/gate";
+import { checkUse, dataUseOf, frameProblem, runPublic, type UseRequest } from "../../shared/wpe/gate";
 import { opName, run } from "../../shared/wpe/op";
 import { OPS } from "../../shared/wpe/registry";
-import type { Series } from "../../shared/wpe/types";
+import type { Series, Val } from "../../shared/wpe/types";
 import { opUsers } from "./opSources";
 import { hourly } from "./parity";
 
@@ -60,6 +60,60 @@ describe("用途は入力から導く（渡辺さんの条件、MC-02・MF-02）
   it("許していない主張の用途（珍しさ・原因）を断る", () => {
     expect(checkUse("hour.mean@4", pub({ claimUse: "rarity" }))).toMatchObject({ ok: false, refused: "claim-use" });
     expect(checkUse("hour.mean@4", pub())).toMatchObject({ ok: true, effective: "no-research" });
+  });
+});
+
+describe("言った期間と、実際に計算する点が同じ（12/6 22:16 渡辺さんの指摘）", () => {
+  const val = (v: number): Val => ({ v, unit: "℃", q: "normal", src: "JMA" });
+  /** 架空の日の観測：12/1〜3 が 10℃、12/6 が 30℃。期間の終わりだけを 12/4 0時と書いた系列。 */
+  const days = (withLate: boolean): Series => ({
+    var: "day.temp",
+    key: "temp",
+    unit: "℃",
+    grain: "1d",
+    source: "jma.daily",
+    where: "47893",
+    origin: "obs",
+    frame: { from: "2026-12-01T00:00", to: "2026-12-04T00:00" },
+    points: [
+      { t: "2026-12-01", val: val(10) },
+      { t: "2026-12-02", val: val(10) },
+      { t: "2026-12-03", val: val(10) },
+      ...(withLate ? [{ t: "2026-12-06", val: val(30) }] : []),
+    ],
+  });
+  const req = { dataUse: "past-observed" as const, claimUse: "fact" as const, fetchedAt: "2026-12-05T14:00", now: NOW };
+
+  it("期間の外の点（12/6）があれば、計算の前に断り、結果を返さない（前は「過去の観測」と判定し、平均は 15℃ になっていた）", () => {
+    expect(frameProblem(days(true))).toContain("2026-12-06");
+    expect(checkUse("standing.stats@2", pub({ inputs: [days(true)], fetchedAt: "2026-12-05T14:00" }))).toMatchObject({ ok: false, refused: "frame" });
+    expect(checkUse("standing.stats@2", internal({ inputs: [days(true)] }))).toMatchObject({ ok: false, refused: "frame" });
+    expect(runPublic("standing.stats@2", days(true), req)).toEqual({ answer: expect.objectContaining({ ok: false, refused: "frame" }) });
+  });
+
+  it("期間の中の点だけなら使え、平均は期間の中の 10℃", () => {
+    const r = runPublic("standing.stats@2", days(false), req);
+    expect(r.answer.ok).toBe(true);
+    expect((r.result as { finding?: { claim: { mean: number; n: number } } }).finding?.claim).toMatchObject({ n: 3, mean: 10 });
+  });
+
+  it("1時間の積算を区間の終わりに記録した正しい点は落とさない：期間の最後（to ちょうど＝23〜24時）は中、始まり ちょうど（前の時間の値）は外", () => {
+    const rain = { ...hourly("hour.rain", "rain", "mm", Array<number>(24).fill(0.5), "2026-12-03T00:00"), source: "jma.hourly" } as Series;
+    expect(rain.points.at(-1)?.t).toBe("2026-12-04T00:00");
+    expect(frameProblem(rain)).toBeNull();
+    expect(checkUse("hour.mean@4", pub({ inputs: [rain], fetchedAt: "2026-12-05T14:00" }))).toMatchObject({ ok: true });
+    const early = { ...rain, points: [{ t: "2026-12-03T00:00", val: { v: 0.5, unit: "mm", q: "normal", src: "JMA" } as Val }, ...rain.points] };
+    expect(frameProblem(early)).toContain("2026-12-03T00:00");
+    const late = { ...rain, points: [...rain.points, { t: "2026-12-04T01:00", val: { v: 0.5, unit: "mm", q: "normal", src: "JMA" } as Val }] };
+    expect(frameProblem(late)).toContain("2026-12-04T01:00");
+  });
+
+  it("日の点は、その日の 0時〜翌日 0時が期間に収まるときだけ中", () => {
+    const one = (t: string, frame: { from: string; to: string }) => frameProblem({ ...days(false), frame, points: [{ t, val: val(10) }] });
+    expect(one("2026-12-03", { from: "2026-12-03T00:00", to: "2026-12-04T00:00" })).toBeNull();
+    expect(one("2026-12-03", { from: "2026-12-03T00:00", to: "2026-12-03T23:00" })).toContain("外");
+    expect(one("2026-12-02", { from: "2026-12-03T00:00", to: "2026-12-04T00:00" })).toContain("外");
+    expect(frameProblem({ ...days(false), frame: { from: "2026-12-04T00:00", to: "2026-12-04T00:00" } })).toContain("前でない");
   });
 });
 
