@@ -13,6 +13,7 @@
 import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import type { UsualItem } from "../shared/airUsual";
 import type { WeatherRow } from "../shared/types";
+import { formatNumber } from "../shared/numbers";
 
 const DAY = 24;
 const finite = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
@@ -52,7 +53,7 @@ export function visibilityRow(hours: WeatherRow[] | null | undefined): HeatRow |
   return any ? { key: "visibility", name: "視程", unit: "km", digits: 1, values, usual: null, scale: "vis" } : null;
 }
 
-export const fmt = (v: number, digits: number) => (digits ? v.toFixed(digits) : String(Math.round(v)));
+export const fmt = (v: number, digits: number) => formatNumber(v, digits);
 
 const byHour = <T>(rows: T[], h: (r: T) => number, v: (r: T) => number | null): (number | null)[] => {
   const out: (number | null)[] = Array(DAY).fill(null);

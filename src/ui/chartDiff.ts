@@ -3,6 +3,7 @@
 import { censorOf } from "../../shared/wpe/vars";
 import { signedDiff } from "../design/format";
 import { comparable, INCOMPARABLE } from "../../shared/availability";
+import { formatNumber, roundJma } from "../../shared/numbers";
 
 /** 差を言う言葉（単位ごと）：気温は高い・低い、雨は多い・少ない（11/29）。 */
 const MORE_LESS: Record<string, [string, string]> = {
@@ -55,13 +56,14 @@ export function diffSentence(label: string, unit: string, a: number | null, b: n
     const least = floorTo(capA ? cap! - b : cap! - a, digits);
     // 上限の側（20以上）は上限のすぐ下（19.97）より必ず大きいので「同じか」とは言わない。差の大きさは表の桁で言えない（12/4 19:51 渡辺さん）。
     if (least <= 0) return `${label}は${who}より${word}（差は分かりません）${tail}`;
-    return `${label}は、${who}より少なくとも${least.toFixed(digits)} ${unit}${word}${tail}`;
+    return `${label}は、${who}より少なくとも${formatNumber(least, digits)} ${unit}${word}${tail}`;
   }
-  const ar = Number(a.toFixed(digits));
-  const br = Number(b.toFixed(digits));
-  const d = Number((ar - br).toFixed(digits));
-  if (d === 0) return `${label}はどちらも ${ar.toFixed(digits)}${unit}`;
-  return `${label}は${who}より ${Math.abs(d).toFixed(digits)}${unit} ${d > 0 ? words[0] : words[1]}${tail}`;
+  // 画面用の差（N9）：表に出す値どうしの差。
+  const ar = roundJma(a, digits);
+  const br = roundJma(b, digits);
+  const d = roundJma(ar - br, digits);
+  if (d === 0) return `${label}はどちらも ${formatNumber(ar, digits)}${unit}`;
+  return `${label}は${who}より ${formatNumber(Math.abs(d), digits)}${unit} ${d > 0 ? words[0] : words[1]}${tail}`;
 }
 
 /**
@@ -76,7 +78,7 @@ export function tableCells(
   cap?: number,
   opts: { unit?: string; apart?: boolean } = {},
 ): { a: string; b: string; diff: string } {
-  const text = (v: number | null) => (v == null ? "—" : cap != null && v >= cap ? `${cap}以上` : v.toFixed(digits));
+  const text = (v: number | null) => (v == null ? "—" : cap != null && v >= cap ? `${cap}以上` : formatNumber(v, digits));
   // 観測の方法が違う日どうし（comparable）：両日の値は残し、差だけ「比べられない」（12/4 19:51 渡辺さん）。
   if (opts.apart && a != null && b != null) return { a: text(a), b: text(b), diff: INCOMPARABLE.label };
   if (cap == null || a == null || b == null || (a < cap && b < cap)) return { a: text(a), b: text(b), diff: signedDiff(a, b, digits) };
@@ -85,7 +87,7 @@ export function tableCells(
   // 下限が表の桁で 0 のとき（20以上と 19.97）：向きは分かるが大きさは言えないので「長い（差は不明）」（単位の言葉。12/4 19:51 渡辺さん。
   // 19:46 の「0.0以上」から変えた。「±0」は確定した差の書き方と紛れる）。
   const [more, less] = MORE_LESS[opts.unit ?? ""] ?? ["大きい", "小さい"];
-  const diff = least <= 0 ? `${a >= cap ? more : less}（差は不明）` : a >= cap ? `+${least.toFixed(digits)}以上` : `−${least.toFixed(digits)}以下`;
+  const diff = least <= 0 ? `${a >= cap ? more : less}（差は不明）` : a >= cap ? `+${formatNumber(least, digits)}以上` : `−${formatNumber(least, digits)}以下`;
   return { a: text(a), b: text(b), diff };
 }
 
@@ -107,7 +109,7 @@ export function summaryCells(
   a: number | null,
   b: number | null,
   digits: number,
-  figure: (v: number, side: "a" | "b") => string = (v) => v.toFixed(digits),
+  figure: (v: number, side: "a" | "b") => string = (v) => formatNumber(v, digits),
   opts: { dates?: [string | null | undefined, string | null | undefined] } = {},
 ): { a: string; b: string; diff: string } {
   const fin = (v: number | null) => (v != null && Number.isFinite(v) ? v : null);

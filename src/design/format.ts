@@ -1,5 +1,6 @@
 // How numbers, units, differences and dates are written — everywhere the same.
 // Rules: docs/design-system.md, "数値と日付".
+import { formatNumber, roundJma } from "../../shared/numbers";
 
 /** Units as they are written (always after the number, small). */
 export const UNIT = {
@@ -26,11 +27,11 @@ export const num = (v: unknown): number | null => (typeof v === "number" && Numb
 /** "19.7", "62", "1016" — or "—" when there is no value. */
 export function formatValue(v: unknown, unit: string, hourly = false): string {
   const n = num(v);
-  return n == null ? "—" : n.toFixed(digitsOf(unit, hourly));
+  return n == null ? "—" : formatNumber(n, digitsOf(unit, hourly));
 }
 
 /** Hourly sunshine reads as minutes ("40分"); a day's sunshine as hours. */
-export const sunshineMinutes = (h: number | null) => (h == null ? "—" : `${Math.round(h * 60)}分`);
+export const sunshineMinutes = (h: number | null) => (h == null ? "—" : `${formatNumber(h * 60, 0)}分`);
 
 /**
  * Difference a − b with its sign: "+1.2", "−0.4", "±0"; "" when either side is missing.
@@ -41,10 +42,10 @@ export function signedDiff(a: unknown, b: unknown, unitOrDigits: string | number
   const y = num(b);
   if (x == null || y == null) return "";
   const digits = typeof unitOrDigits === "number" ? unitOrDigits : digitsOf(unitOrDigits);
-  // The difference of the values as shown (each rounded first), so the numbers on screen add up:
-  // 22.1 and 21.3 give +0.8, not the +0.7 of the unrounded 22.14 and 21.36.
-  const d = +(+x.toFixed(digits) - +y.toFixed(digits)).toFixed(digits);
-  return d === 0 ? "±0" : d > 0 ? `+${d.toFixed(digits)}` : `−${Math.abs(d).toFixed(digits)}`;
+  // 画面用の差（数と単位の正本 N9）：表示の値どうしの差（それぞれを先に丸める）。画面の数が足し算で合う：
+  // 22.14 と 21.36 は 22.1 と 21.3 の差 +0.8（丸める前の差 +0.78 の +0.8 とは別の量）。解析の差には使わない。
+  const d = roundJma(roundJma(x, digits) - roundJma(y, digits), digits);
+  return d === 0 ? "±0" : d > 0 ? `+${formatNumber(d, digits)}` : `−${formatNumber(-d, digits)}`;
 }
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];

@@ -4,6 +4,7 @@
 import { type ButtonHTMLAttributes, type CSSProperties, Fragment, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { dayTone } from "../../shared/holidays";
 import type { Confidence } from "../../shared/confidence";
+import { formatNumber } from "../../shared/numbers";
 import { type BandMark, barLook, barPath, type DataColor, type LineDay, type LineKind, type LineLook, lineLook, RADIUS, SHAPE } from "../design/tokens";
 import { dateLabel, digitsOf, monthDay, num, phraseBreak, weekdayOf } from "../design/format";
 
@@ -290,7 +291,7 @@ export function Num({
   if (v == null) return <span className="num none">—</span>;
   return (
     <span className={`num${tone ? ` tone-${tone}` : ""}`}>
-      {v.toFixed(digitsOf(unit, hourly))}
+      {formatNumber(v, digitsOf(unit, hourly))}
       {showUnit && <small className="unit">{unit}</small>}
     </span>
   );
