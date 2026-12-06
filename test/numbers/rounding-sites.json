@@ -1,0 +1,2202 @@
+{
+ "shared/airUsual.ts#quantile:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/airUsual.ts#quantile:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/brightness.ts#luxOf:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/brightness.ts#brightnessLevel:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/brightness.ts#luxText:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/brightness.ts#luxText:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/brightness.ts#luxShort:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "shared/brightness.ts#luxShort:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/brightness.ts#brightnessRatio:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/brightness.ts#brightnessRatio:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/brightness.ts#dayBrightness:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/brightness.ts#usualText:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/brightness.ts#usualText:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/brightness.ts#usualShort:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/brightness.ts#usualShort:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/conditions.ts#tempScale:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/conditions.ts#tempScale:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/conditions.ts#roundStep:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/conditions.ts#searchConditions:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/confidence.ts#spreadOf:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "shared/dayParts.ts#altitudeCurve:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/dayParts.ts#clockOf:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/dayParts.ts#clockOf:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/feel.ts#daytimeFeel:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/forecastHistoryModel.ts#dayDiff:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/forecastPoint.ts#pointLabel:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/forecastPoint.ts#pointOptions:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/forecastShiromatz.ts#dayIndex:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/forecastShiromatz.ts#shortEntries:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/healthJudge.ts#hours:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/healthJudge.ts#judgeHealth:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/healthJudge.ts#mb:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/healthJudge.ts#judgeHealth:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/insights/day.ts#dayOwn:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/insights/issue.ts#d1:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "shared/insights/month.ts#dayMonth:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/insights/month.ts#trendOf:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/insights/month.ts#aheadOf:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/insights/pair.ts#pairInsights:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/insights/pair.ts#pairInsights:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/insights/wire.ts#toWireDay:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/insights/wire.ts#rowOf:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/insights/words.ts#f1:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/insights/words.ts#diff:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "shared/lightShift.ts#factorAt:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/lightShift.ts#lightSpan:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/moon.ts#moonShapeName:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/moon.ts#dms:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/moon.ts#dms:Math.floor": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/moon.ts#moonTint:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/moonLook.ts#mixHex:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/mrt.ts#dayOfYear:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/radar.ts#tileOf:Math.floor": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/rainAsOf.ts#r1:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/rainAsOf.ts#mm:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/rainAsOf.ts#signed:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/rainNow.ts#minutesBetween:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/rainNow.ts#pixelOf:Math.floor": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "shared/recent.ts#roundTo:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/reviewText.ts#rec:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/reviewText.ts#readReviewWire:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/reviewText.ts#count:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/reviewText.ts#f1:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/reviewText.ts#f0:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/reviewText.ts#versus:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/season.ts#shifted:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/sky.ts#clearTint:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/sky.ts#hexOf:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/sky.ts#compute:toFixed": {
+  "kind": "unclassified",
+  "n": 12
+ },
+ "shared/sky.ts#compute:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/sky.ts#luminanceText:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/sky.ts#luminanceText:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/sky.ts#luminanceText:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/skyAngle.ts#azimuthDiff:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/skyAngle.ts#sunAngleNote:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/skyScene.ts#skyHours:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/skyScene.ts#skyHours:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/skyScene.ts#rainLine:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/skyScene.ts#skyBasis:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/skyScene.ts#coverText:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/skyScene.ts#noise3:Math.floor": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "shared/skyScene.ts#sceneSeed:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/skyScene.ts#sceneTrace:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "shared/storm.ts#stormReason:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/sunLoad.ts#projectedArea:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/typhoon.ts#hourly:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/typhoon.ts#packRadius:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/typhoon.ts#compactTracks:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "shared/typhoonMap.ts#coastPath:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/typhoonMap.ts#warningHours:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "shared/typhoonRecent.ts#radiusAroundCentre:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/typhoonRecent.ts#pack:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/typhoonRecent.ts#stormsOfTelegrams:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "shared/windDirection.ts#sectorOf:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/windDirection.ts#windSummary:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/windowMoon.ts#windowMoonLine:Math.floor": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "shared/wpe/censored.ts#medianEnd:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/wpe/digest.ts#sha256:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/wpe/digest.ts#sha256:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/wpe/ops/features.ts#enough:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/wpe/ops/hour.ts#needOf:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/wpe/ops/standing.ts#r1:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/wpe/ops/standing.ts#q:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/wpe/ops/standing.ts#q:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/wpe/ops/standing.ts#mdIndex:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/wpe/ops/tempChange.ts#round1:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/wpe/ops/tempChange.ts#round2:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/wpe/rainCool.ts#runRainCool:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "shared/wpe/recipes.ts#runWetCool:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/App.tsx#hourHeight:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/App.tsx#chartHeight:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/App.tsx#measure:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/account/AdminPage.tsx#pct:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/account/AdminPage.tsx#ForecastTypesSection:Math.round": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/account/AdminPage.tsx#ForecastTypesSection:toFixed": {
+  "kind": "unclassified",
+  "n": 6
+ },
+ "src/account/DirPicker.tsx#norm:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/account/DirPicker.tsx#DirPicker:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/account/MaintenanceSheet.tsx#MaintenanceBody:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/account/SkyCamera.tsx#round2:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/account/SkyCamera.tsx#shoot:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/account/SkyCamera.tsx#SkyCamera:Math.round": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/account/SkyPhotoSection.tsx#norm:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/account/SkyPhotoSection.tsx#round2:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/account/SkyPhotoSection.tsx#SkyPhotoSection:Math.round": {
+  "kind": "unclassified",
+  "n": 11
+ },
+ "src/account/SkyPhotoSection.tsx#SkyPhotoSection:toFixed": {
+  "kind": "unclassified",
+  "n": 7
+ },
+ "src/account/exif.ts#compass16:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/account/maintenanceText.ts#age:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/account/maintenanceText.ts#mb:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/account/maintenanceText.ts#fullText:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/account/photos.ts#draw:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/airBreakdown.ts#fmt:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/airBreakdown.ts#fmt:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/airSummary.ts#airSummaryText:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/airSummary.ts#airGistText:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/airSummary.ts#pmReading:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/airSummary.ts#dustReading:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/airVerdict.ts#usualLine:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/airVerdict.ts#r0:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/AfterAnswer.tsx#sign:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/AfterAnswer.tsx#AfterAnswer:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/beta/BasisSheet.tsx#f1:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/BasisSheet.tsx#signed:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/BasisSheet.tsx#BaselineBasis:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/beta/BasisSheet.tsx#BaselineBasis:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/beta/BasisSheet.tsx#minus:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/BasisSheet.tsx#DayBasis:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/beta/BasisSheet.tsx#show:toFixed": {
+  "kind": "unclassified",
+  "n": 9
+ },
+ "src/beta/BasisSheet.tsx#ComfortBasis:Math.round": {
+  "kind": "unclassified",
+  "n": 9
+ },
+ "src/beta/BasisSheet.tsx#ComfortBasis:toFixed": {
+  "kind": "unclassified",
+  "n": 12
+ },
+ "src/beta/BasisSheet.tsx#place:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/beta/BasisSheet.tsx#ComfortDay:Math.round": {
+  "kind": "unclassified",
+  "n": 6
+ },
+ "src/beta/BasisSheet.tsx#pct:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/BasisSheet.tsx#CheckBasis:toFixed": {
+  "kind": "unclassified",
+  "n": 17
+ },
+ "src/beta/BasisSheet.tsx#CheckBasis:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/beta/BasisSheet.tsx#Stacking:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/beta/BasisSheet.tsx#Habits:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/beta/BasisSheet.tsx#PriorEffect:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/beta/BasisSheet.tsx#WeakSpots:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/beta/BasisSheet.tsx#sign:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/BasisSheet.tsx#WeekChange:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/beta/BasisSheet.tsx#TryIt:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/beta/BasisSheet.tsx#TryIt:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/beta/PreferenceDay.tsx#PreferenceDay:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/beta/ReportSheet.tsx#pct:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/ReportSheet.tsx#PredictionCard:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/beta/ReportSheet.tsx#PredictionCard:toFixed": {
+  "kind": "unclassified",
+  "n": 8
+ },
+ "src/beta/adaptation.ts#updateRate:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/adaptation.ts#halfLifeDays:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/adaptation.ts#runningMean:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/adaptation.ts#minus:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/engine/compareAll.ts#adoptionOn:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/beta/engine/diagnostics.ts#pitHistogram:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/engine/diagnostics.ts#pairedDifference:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/engine/diagnostics.ts#q:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/engine/diagnostics.ts#adoptionCheck:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/beta/engine/estimation.ts#confoundedPairs:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/engine/evaluation.ts#mean:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/engine/evaluation.ts#recordOf:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/beta/engine/evaluation.ts#round3:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/engine/learning.ts#bandCounts:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/engine/observations.ts#dayOfYear:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/engine/prediction.ts#predictComfort:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/engine/util.ts#r1:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/engine/util.ts#r2:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/engine/why.ts#fmt:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/preferenceModel.ts#predictPreference:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/preferenceModel.ts#predictPreference:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/preferenceModel.ts#preferenceLearning:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/beta/quality.ts#inputQuality:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/beta/reports.ts#meanOf:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/reports.ts#round1:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/reports.ts#snapshotOf:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/beta/reports.ts#radDayOf:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/beta/reports.ts#toCsv:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/chartMetrics.ts#hourlyExtreme:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/chartMetrics.ts#hourlyMedian:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/chartMetrics.ts#hourlyMedian:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/chartMetrics.ts#dailyRadiation:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/chartMetrics.ts#value:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/chartMetrics.ts#format:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/chartMetrics.ts#format:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/compare.ts#diffDays:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/compare.ts#centerIndex:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/compare.ts#weekSteps:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/core/estimate/sun/position.ts#dayOfYear:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/core/evaluate/prequential.ts#compareScores:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/core/evaluate/prequential.ts#q:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/data/store.ts#start:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/data/store.ts#pruneStored:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/data/sun.ts#shownDayLength:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/dayDetail.ts#hourSeries:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/dayDetail.ts#formatDetail:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/daySummaryLines.ts#tempLine:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/daySummaryLines.ts#rainLine:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/daySummaryLines.ts#todayRainLine:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/daySummaryLines.ts#windLine:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/daySummaryLines.ts#skyLine:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/daySummaryLines.ts#airLine:Math.round": {
+  "kind": "unclassified",
+  "n": 6
+ },
+ "src/daySummaryLines.ts#airqLine:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/daySummaryLines.ts#nowValues:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/design/eventLogo.ts#blossom:toFixed": {
+  "kind": "unclassified",
+  "n": 5
+ },
+ "src/design/eventLogo.ts#maple:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/design/eventLogo.ts#flake:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/design/format.ts#formatValue:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/design/format.ts#sunshineMinutes:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/design/format.ts#signedDiff:toFixed": {
+  "kind": "unclassified",
+  "n": 5
+ },
+ "src/design/format.ts#niceTicks:Math.floor": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/design/format.ts#niceTicks:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/design/format.ts#niceTicks:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/design/format.ts#tickLabel:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/design/format.ts#hoursMinutes:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/design/format.ts#hoursMinutes:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/design/story/BeaverWorld.tsx#Lodge:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/design/story/BeaverWorld.tsx#BeaverCoverArt:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/design/story/BeaverWorld.tsx#DamArt:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/design/story/BeaverWorld.tsx#BeaverWindow:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/design/story/BeaverWorld.tsx#BeaverWorld:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/design/story/Book.tsx#Medallion:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/design/story/ColdWorld.tsx#limbShape:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/design/story/ColdWorld.tsx#(top):Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/design/story/ColdWorld.tsx#MainBirch:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/design/story/ColdWorld.tsx#ColdWorld:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/design/tokens.ts#lineLook:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/design/tokens.ts#n:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/flows/screenFlows.ts#signed:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/flows/screenFlows.ts#pct:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/flows/screenFlows.ts#hhmm:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/flows/screenFlows.ts#hhmm:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/flows/screenFlows.ts#nudgeTime:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/flows/screenFlows.ts#round3:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/research/analysis.ts#quantile:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/research/analysis.ts#r3:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/research/analysis.ts#analyse:Math.round": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/sourceTag.ts#dayFigure:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/startupTiming.ts#noteCompareStartup:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/startupTiming.ts#markFirstView:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/startupTiming.ts#over:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/startupTiming.ts#ms:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/todaySplit.ts#t1:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/todaySplit.ts#fig:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/todaySplit.ts#restWord:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/AirBreakdownSheet.tsx#pick:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/AirCompare.tsx#nice:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/AirCompare.tsx#fmt:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/AirCompare.tsx#fmt:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/AirCompare.tsx#line:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/AirQualityCard.tsx#nice:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/AirQualityCard.tsx#r0:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/AirQualityCard.tsx#r1:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/AirQualityCard.tsx#path:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/AirQualityCard.tsx#pick:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/AirQualityCard.tsx#guide:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/BandMap.tsx#signed:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/BandMap.tsx#bandDiffs:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/BandMap.tsx#diffRow:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/BandMap.tsx#Summary:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/BandMap.tsx#Summary:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/BandMap.tsx#MapGrid:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/BandMap.tsx#half:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/BandMap.tsx#MapGrid:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/BandMap.tsx#MapGrid:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/BandMap.tsx#fmt:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/BandMap.tsx#DetailTable:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/BandTrend.tsx#fmt:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/BandTrend.tsx#BandTrend:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/Brand.tsx#Brand:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/CalendarModal.tsx#intervalLabel:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/CalendarModal.tsx#Body:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/Chart.tsx#measure:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/Chart.tsx#measure:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/Chart.tsx#dayAt:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/Chart.tsx#gap:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/Chart.tsx#Chart:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/Chart.tsx#ValueLabels:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/CompareSummary.tsx#minutes:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/CompareSummary.tsx#signed:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/CompareSummary.tsx#where:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/CompareSummary.tsx#show:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/ui/CompassTrim.tsx#round1:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/CompassTrim.tsx#CompassTrim:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/ConditionSheet.tsx#t1:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/ConditionSheet.tsx#hm:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/ConditionSheet.tsx#hm:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/ConditionSheet.tsx#Face:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/ConditionSheet.tsx#rainCell:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayDetail.tsx#DayDetail:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayDetail.tsx#SunLine:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayDetail.tsx#Parts:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/DayGlance.tsx#signedText:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayGlance.tsx#Tiles:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayGlance.tsx#Tiles:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayGlance.tsx#Tiles:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/DayGlance.tsx#Tiles:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/ui/DayGlance.tsx#onScroll:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayGlance.tsx#onScroll:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayGlance.tsx#Graph:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayGlance.tsx#HourChart:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayGlance.tsx#HourChart:Math.ceil": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/DayGlance.tsx#HourChart:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/DayGlance.tsx#valueOf:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayGlance.tsx#valueOf:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayGlance.tsx#DayBars:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/DayGlance.tsx#DayBars:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DayGlance.tsx#DayBars:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/DaySummaryCard.tsx#Meter:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/EventInfo.tsx#EventNightCard:Math.floor": {
+  "kind": "unclassified",
+  "n": 5
+ },
+ "src/ui/EventInfo.tsx#hour:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/EventInfo.tsx#EventNightCard:Math.round": {
+  "kind": "unclassified",
+  "n": 7
+ },
+ "src/ui/EventPath.tsx#lookOf:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/EventPath.tsx#EventPath:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/ui/EventPath.tsx#EventPath:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/EventSheet.tsx#EventSheet:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/FailureSheet.tsx#ago:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/FailureSheet.tsx#ago:Math.floor": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/FeelBar.tsx#pct:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/FeelBar.tsx#FeelBar:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/GraphSheet.tsx#sheetHeights:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/HistoryCompareBoard.tsx#f1:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/HistoryCompareBoard.tsx#signed:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/HistoryCompareBoard.tsx#pick:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:Math.ceil": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/HistoryCompareBoard.tsx#path:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/HourCompare.tsx#tick:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/HourCompare.tsx#HourCompare:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/HourCompare.tsx#HourCompare:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/HourCompare.tsx#levelFill:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/HourCompare.tsx#levelFill:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/HourCompare.tsx#pick:Math.floor": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/HourCompare.tsx#LightStrip:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/HourCompare.tsx#LightStrip:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/HourCompare.tsx#pickAt:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/HourCompare.tsx#pickAt:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/HourCompare.tsx#HourChart:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/LearnedCompareBoard.tsx#f3:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/LearnedCompareBoard.tsx#signed3:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/LearnedCompareBoard.tsx#pct:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/LearnedCompareBoard.tsx#LearnedCompareBoard:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/LightTrend.tsx#clock:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/LightTrend.tsx#clock:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/LightTrend.tsx#hours:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/LightTrend.tsx#hours:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/LightTrend.tsx#minutes:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/LightTrend.tsx#pts:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/LightTrend.tsx#TimeView:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/LightTrend.tsx#win:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/LightTrend.tsx#win:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/LightTrend.tsx#LevelView:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/LightTrend.tsx#LevelView:Math.floor": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/LightTrend.tsx#LevelView:Math.ceil": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/LightTrend.tsx#line:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/LightTrend.tsx#path:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MiniDayChart.tsx#MiniDayChart:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MonthReview.tsx#f1:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MonthReview.tsx#MonthReview:toFixed": {
+  "kind": "unclassified",
+  "n": 10
+ },
+ "src/ui/MonthReview.tsx#fmt:toFixed": {
+  "kind": "unclassified",
+  "n": 7
+ },
+ "src/ui/MonthReview.tsx#MonthRange:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MonthReview.tsx#MonthRange:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MonthReview.tsx#Tile:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MonthReview.tsx#cell:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MonthReview.tsx#day:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/MonthReview.tsx#hm:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MonthReview.tsx#hm:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MonthReview.tsx#hLong:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MonthReview.tsx#hLong:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MonthReview.tsx#at:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MonthReview.tsx#one:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MonthReview.tsx#time:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MonthReview.tsx#f0:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MonthReview.tsx#MonthReport:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MonthReview.tsx#tyLine:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MonthReview.tsx#MonthReport:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MonthReview.tsx#WeekDetail:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MonthReview.tsx#show:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MonthReview.tsx#WeekDetail:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MoonSheet.tsx#MoonSheet:Math.floor": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MoonSheet.tsx#skyOfMin:Math.floor": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MoonSheet.tsx#skyOfMin:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MoonSheet.tsx#ev:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MoonSheet.tsx#MoonSheet:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/MoonSheet.tsx#MoonSheet:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/MoonSheet.tsx#MoonDaySheet:Math.round": {
+  "kind": "unclassified",
+  "n": 6
+ },
+ "src/ui/MoonSheet.tsx#MoonDaySheet:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MoonSheet.tsx#MoonTrend:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MoonSheet.tsx#MoonTrend:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MoonSheet.tsx#MoonTrend:toFixed": {
+  "kind": "unclassified",
+  "n": 8
+ },
+ "src/ui/MoonSheet.tsx#pick:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MoonSheet.tsx#MoonObserve:Math.round": {
+  "kind": "unclassified",
+  "n": 6
+ },
+ "src/ui/MoonSheet.tsx#MoonObserve:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MoonSheet.tsx#clockDir:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MoonSheet.tsx#seg:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MoonSheet.tsx#MoonDay:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MoonStory.tsx#tateNum:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MoonStory.tsx#beatToProgress:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MoonStory.tsx#apply:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MoonStory.tsx#storyStops:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/MoonStory.tsx#MoonStory:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MoonStory.tsx#daysTo:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/MoonStory.tsx#entry:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/NormalWhy.tsx#sgn:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/NormalWhy.tsx#NormalWhy:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/PartsOutlook.tsx#PartsOutlook:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/RainAsOfCard.tsx#f1:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/RainAsOfCard.tsx#pct:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/ReviewTrial.tsx#ReviewTrial:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/Settings.tsx#moveThreshold:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/Settings.tsx#LevelBand:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/Settings.tsx#SettingsBody:toFixed": {
+  "kind": "unclassified",
+  "n": 10
+ },
+ "src/ui/Settings.tsx#SettingsBody:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/ShortHistoryBoard.tsx#f1:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/ShortHistoryBoard.tsx#signed:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/ShortHistoryBoard.tsx#ShortHistoryBoard:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/ShortHistoryBoard.tsx#ShortHistoryBoard:Math.ceil": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/ShortHistoryBoard.tsx#path:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/SkyCanvas.tsx#SkyCanvas:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/ui/SkyCanvas.tsx#SkyCanvas:Math.ceil": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/SummaryCompare.tsx#SummaryCompare:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/SunSheet.tsx#own:Math.floor": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/SunSheet.tsx#SunSheet:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/SunSheet.tsx#SunSheet:toFixed": {
+  "kind": "unclassified",
+  "n": 6
+ },
+ "src/ui/SunSheet.tsx#SunSheet:Math.round": {
+  "kind": "unclassified",
+  "n": 15
+ },
+ "src/ui/SunSheet.tsx#onTap:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/SunSheet.tsx#sg:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/SunSheet.tsx#SunSheet:Math.floor": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/SunSheet.tsx#pathOf:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/SunSheet.tsx#pick:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/SunSheet.tsx#SkyPan:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/SunSheet.tsx#SkyPan:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/SunSheet.tsx#clampZoom:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/SunSheet.tsx#SkyWindow:toFixed": {
+  "kind": "unclassified",
+  "n": 9
+ },
+ "src/ui/SunSheet.tsx#line:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/SunSheet.tsx#SkyWindow:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/SunSheet.tsx#edge:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/SunSheet.tsx#SkyWindow:Math.round": {
+  "kind": "unclassified",
+  "n": 5
+ },
+ "src/ui/SunTestBoard.tsx#f1:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/SunTestBoard.tsx#SunTestBoard:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/SunTestBoard.tsx#SunTestBoard:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/SunTestBoard.tsx#path:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/SunTestBoard.tsx#SunTestBoard:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/TempStanding.tsx#sg:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/TempStanding.tsx#hit:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/TempStanding.tsx#TempStanding:toFixed": {
+  "kind": "unclassified",
+  "n": 24
+ },
+ "src/ui/TempStanding.tsx#one:toFixed": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/TimeBar.tsx#TimeBar:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/TimeBar.tsx#TimeBar:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/TodaySplit.tsx#cell:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/TyphoonCard.tsx#TyphoonCard:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/TyphoonSheet.tsx#dayStart:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/TyphoonSheet.tsx#TyphoonSheet:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/ui/VisibilityBars.tsx#km:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/WeatherIcon.tsx#CompoundWeatherIcon:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/WindRose.tsx#p:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/WindRose.tsx#WindRose:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/YearReview.tsx#f1:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/YearReview.tsx#fmt:toFixed": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/ui/YearReview.tsx#YearMonths:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/YearReview.tsx#YearMonths:Math.ceil": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/YearReview.tsx#YearMonths:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/chartDiff.ts#floorTo:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/chartDiff.ts#diffSentence:toFixed": {
+  "kind": "unclassified",
+  "n": 6
+ },
+ "src/ui/chartDiff.ts#text:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/chartDiff.ts#tableCells:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/chartDiff.ts#summaryCells:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/eventBits.ts#countdown:Math.floor": {
+  "kind": "unclassified",
+  "n": 6
+ },
+ "src/ui/forecastHistory/ForecastHistory.tsx#fromHourOf:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/forecastHistory/SplitHeader.tsx#fmt:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/forecastHistory/SplitHeader.tsx#Gap:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/forecastHistory/SplitHeader.tsx#Gap:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/forecastHistory/SplitHeader.tsx#SplitHeader:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/forecastHistory/StepChart.tsx#cell:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/forecastHistory/StepChart.tsx#StepChart:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/forecastHistory/StepChart.tsx#StepChart:Math.ceil": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/forecastHistory/StepChart.tsx#fade:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/forecastHistory/StepChart.tsx#path:toFixed": {
+  "kind": "unclassified",
+  "n": 6
+ },
+ "src/ui/forecastHistory/StepChart.tsx#nearest:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/forecastHistory/StepChart.tsx#StepChart:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/forecastHistory/StepChart.tsx#StepChart:toFixed": {
+  "kind": "unclassified",
+  "n": 8
+ },
+ "src/ui/jmaTemps.ts#jmaNearText:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/kit.tsx#Num:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/moonParts.tsx#dirName:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/moonParts.tsx#MoonGlyph:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/moonParts.tsx#MoonSphere:Math.round": {
+  "kind": "unclassified",
+  "n": 3
+ },
+ "src/ui/rainNow/RainNowBoard.tsx#ageOf:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/rainNow/RainNowGraph.tsx#RainNowGraph:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/rainNow/RainNowMap.tsx#RainNowMap:Math.floor": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/ui/rainNow/RainNowMap.tsx#RainNowMap:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/rainNow/RainNowMap.tsx#prefetchFrame:Math.floor": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "src/ui/rainNow/rainNowData.ts#span:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/sheetMotion.ts#moveDuration:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/useDayDrum.ts#dayAt:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/useDrumPan.ts#end:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "src/ui/useHere.ts#round:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "src/ui/useHere.ts#latLonText:toFixed": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "worker/src/airAudit.ts#auditSoramame:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/amedas.ts#set:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/amedas.ts#observations:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/amedasArchive.ts#dueBlocks:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/cache.ts#cachedFor:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/completeness.ts#scheduledTimes:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/completeness.ts#auditRadar:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/completeness.ts#auditRadar:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/dailyDigest.ts#digestExtra:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/forecastTypeWatch.ts#blockCi:Math.floor": {
+  "kind": "unclassified",
+  "n": 4
+ },
+ "worker/src/forecastWatch.ts#span:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/forecastWatch.ts#span:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/forecastWatch.ts#scheduledBefore:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/health.ts#markStart:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "worker/src/health.ts#cronGaps:Math.floor": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "worker/src/health.ts#pct:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/health.ts#health:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "worker/src/health.ts#health:Math.floor": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "worker/src/index.ts#handle:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/offsite.ts#header:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/offsite.ts#tar:Math.ceil": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "worker/src/offsite.ts#bundleDay:Math.ceil": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/offsite.ts#bundleDay:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/offsite.ts#offsiteLine:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/open-meteo.ts#fill:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/open-meteo.ts#normalizeForecast:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "worker/src/open-meteo.ts#total:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/skyPhotos.ts#round2:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/skyPhotos.ts#range:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/skyPhotos.ts#checkMeta:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/summaryText.ts#summaryAiHealth:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "worker/src/typhoonWatch.ts#minutes:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/typhoonWatch.ts#minutes:Math.round": {
+  "kind": "unclassified",
+  "n": 2
+ },
+ "worker/src/weatherObs.ts#round:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/webpush.ts#vapidAuth:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/weeklyAudit.ts#auditSeries:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/wxchartSaved.ts#forecastChartsAt:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ }
+}
