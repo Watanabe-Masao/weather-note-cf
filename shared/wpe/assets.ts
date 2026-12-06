@@ -45,8 +45,16 @@ export interface AssetMeta {
   researchParams?: Readonly<Record<string, number>>;
   dataUses: readonly DataUse[];
   claimUses: readonly ClaimUse[];
-  /** 公開の承認（共通の決まり v4 の S6）。研究済みでも false なら、画面・API に出さない。今の画面の利用は true のまま保つ（MD-11）。 */
+  /**
+   * 公開の承認（共通の決まり v4 の S6）：それ自身を、公開の経路で直接使ってよい。研究済みでも false なら、画面・API に出さない。
+   * 今の画面の利用は true のまま保つ（MD-11）。段 2・3 の演算と、研究の状態が failed・on-hold・superseded の資産は true にしない（試験が見張る。補修 1、MF-03・07）。
+   */
   published: boolean;
+  /**
+   * 承認した資産の中でだけ使ってよい（補修 1、MF-03）：直接は公開しないが、ここに書いた資産（id@版）が公開の経路で使うときの材料にはなる。
+   * 公開の入口は、依存がすべて「公開」か「その資産の componentOf に入っている」かを確かめる。
+   */
+  componentOf?: readonly string[];
   /** 限界・まだ確かめていないこと。 */
   limits?: string;
   /** 認めていない言い方・主張（例：断続を「時々雨」と言い換える）。 */
@@ -65,7 +73,7 @@ const RAIN_LIMITS = "高知（47893）の気象庁の時別観測で、2016〜20
 export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
   // 演算（研究は要らない。観測した数の計算）
   "standing.stats@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: QUALITY },
-  "standing.rank@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, limits: `${QUALITY}。画面ではまだ使っていない` },
+  "standing.rank@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。画面（src/ui/tempStanding.ts）は、この演算の計算（ranksOf）を直に使っている（12/6 完了審査の補修 1 で、名前ごとの見張りが見つけた。今の画面の利用を止めないため公開のまま：MD-11）` },
   "hour.mean@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: QUALITY },
   "hour.median@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: QUALITY },
   "series.features@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, limits: `${QUALITY}。段 2（予定の型）` },
@@ -147,6 +155,8 @@ export interface Asset {
   label: string;
   /** 使う資産の名前（演算の uses、パターンの演算、組み合わせの uses）。 */
   deps: readonly string[];
+  /** 演算の段（A06）。演算だけ。 */
+  stage?: 1 | 2 | 3;
   meta: AssetMeta | undefined;
 }
 
@@ -161,7 +171,7 @@ export function assetsOf(
   meta: Readonly<Record<string, AssetMeta>> = ASSET_META,
 ): Asset[] {
   return [
-    ...ops.map((o) => ({ kind: "op" as const, name: opName(o), label: o.label, deps: [...(o.uses ?? [])], meta: meta[opName(o)] })),
+    ...ops.map((o) => ({ kind: "op" as const, name: opName(o), label: o.label, deps: [...(o.uses ?? [])], stage: o.stage, meta: meta[opName(o)] })),
     ...patterns.map((d) => ({ kind: "pattern" as const, name: patternName(d), label: d.label, deps: [patternOp(d)], meta: meta[patternName(d)] })),
     ...recipes.map((r) => ({ kind: "recipe" as const, name: recipeName(r), label: r.label, deps: [...r.uses, ...(r.patterns ?? [])], meta: meta[recipeName(r)] })),
     ...refs.map((r) => ({ kind: "reference" as const, name: referenceName(r), label: r.label, deps: [], meta: meta[referenceName(r)] })),

@@ -1,15 +1,23 @@
 // 公開の入口と用途の制御（WPE M1a PR 5、設計 第3版 5章、設計審査 MD-06・09・10・14・15、中間審査 MI-13・14、反証 T18〜T20、2026-12-06）。
+// 完了審査の補修 1（12/6、MC-02・03、MF-02・03・06・07・10、渡辺さんの条件）：保証は、呼ぶ側の言葉ではなく、確かめられる事実から導く。
+//   - データの用途は、入力の系列から導く（観測・予報・推定の別、対象の期間の終わりと取得の時刻）。呼ぶ側の指定は、それと照らす入口でしかない。
+//   - 地点・取得の仕様も、入力の系列から読む（呼ぶ側が言わない）。
+//   - 段 2・3 の演算は、公開の印に関係なく、直接は公開しない。依存は「公開」か「承認した資産の中でだけ使ってよい（componentOf）」のどちらか。
+//   - 研究の状態が failed・on-hold・superseded の資産は、公開の経路で使わない。
 //
 // 解析の資産を、利用者に結果を出す経路（公開：Worker の API・将来の MCP・名前での実行）から使うときは、ここを通す。
-// 研究と内部の試験からの実行は、別の経路として残す（channel: "internal"。断らないが、検証状態は実際の条件で下げる）。
+// 研究と内部の試験からの実行（channel: "internal"）は、公開の承認・段・状態では断らない。
+//   ただし、データの用途（入力の事実）と、主張の用途は、経路によらず確かめて断る。検証状態は実際の条件（範囲・値）で下げる。
 // 画面（src）は今、段 1 の公開した演算を直接 import している。それが公開したものだけかは、試験（assets.test.ts の届く範囲）が見張る。
 //   画面からこの入口を呼ぶには、台帳（assets.ts）が段 2 のコードまで import しないよう分ける必要がある（M3a で画面につなぐときに）。
 //
 // 答えは、気象の3値（成立・不成立・不明）の外側に置く（MD-06・M1A-06：使えないことを「不成立」にしない）：
-//   - refused（断る）：許していないデータの用途・主張の用途、公開の経路で未公開の資産（とその依存）、研究済みの資産を確かめた範囲の外で公開に使う。
+//   - refused（断る）：入力から導いた用途と合わない・許していない用途、公開の経路で未公開・段 2 以上・使わない状態の資産、
+//     公開していない依存、研究済みの資産（依存を含む）を確かめた範囲の外で公開に使う。
 //   - ok：使ってよい。effective は、実際の条件での検証状態（確かめた範囲の外・研究で選んだ閾値と違う値なら provisional に下げる）。
-//   - 登録に無い資産：呼ぶ側の誤りとして投げる。
+//   - 登録に無い資産・入力の無い呼び出し・知らない経路：呼ぶ側の誤りとして投げる。
 import { type Asset, type AssetMeta, assetsOf, type ClaimUse, type DataUse, depsClosure, type Verification } from "./assets";
+import { isoOf, MS_H, strictMsOf } from "./grid";
 import { opName, run } from "./op";
 import { OPS } from "./registry";
 import type { Outcome, Series } from "./types";
@@ -18,30 +26,76 @@ import { sourceOf } from "./vars";
 export interface UseRequest {
   /** public：利用者に出す（Worker・MCP・名前での実行）。internal：研究・内部の試験。 */
   channel: "public" | "internal";
+  /** 呼ぶ側の言う用途。入力から導いた用途（dataUseOf）と違えば断る。 */
   dataUse: DataUse;
   claimUse: ClaimUse;
-  /** 入力の地点（ブロック番号）と取得の仕様（vars.ts の SOURCES の id）。研究済みの資産の確かめた範囲と照らす。 */
-  where?: string;
-  source?: string;
+  /** 入力の系列（1つ以上）。用途・地点・取得の仕様は、ここから読む。 */
+  inputs: readonly Series[];
+  /** 取得の時刻（日本時間の ISO。正本管理の応答の fetchedAt）。実行の時刻と、系列の asOf.cutoff と合わせ、いちばん早いものを使う。 */
+  fetchedAt?: string;
+  /** 実行の時刻（日本時間の ISO）。試験のため。書かなければ今。 */
+  now?: string;
   /** 実際に使うパラメータ（研究で選んだ閾値と照らす）。 */
   params?: Readonly<Record<string, number>>;
 }
 
-export type UseRefusal = "data-use" | "claim-use" | "unpublished" | "unpublished-dependency" | "out-of-scope";
+export type UseRefusal = "data-use" | "claim-use" | "unpublished" | "stage" | "status" | "unpublished-dependency" | "out-of-scope";
 
 export type UseAnswer =
   | { ok: true; asset: string; verification: Verification; effective: Verification; notes: string[] }
   | { ok: false; asset: string; refused: UseRefusal; why: string };
 
 const ASSETS = (): Asset[] => assetsOf();
+/** 公開の経路で使わない研究の状態（MF-07）。 */
+export const NOT_PUBLIC: readonly Verification[] = ["failed", "on-hold", "superseded"];
 
-/** 研究済みの資産が、確かめた範囲（地点・取得の仕様とその版）の中で使われるか。範囲が無い資産は true。 */
-function inScope(m: AssetMeta, req: UseRequest): { ok: boolean; why?: string } {
+/** 今の日本時間（ISO、分まで）。 */
+export const jstNow = (): string => isoOf(Date.now() + 9 * MS_H);
+
+/** 系列の対象の期間の終わり（ms、日本時間を UTC として数えた値）。frame が無ければ、点の時刻（日は翌日の 0 時、時刻はその時刻＝区間の終わり）のいちばん遅いもの。 */
+function endOf(s: Series): number | null {
+  if (s.frame) return strictMsOf(s.frame.to);
+  let end: number | null = null;
+  for (const p of s.points) {
+    const e = /^\d{4}-\d{2}-\d{2}$/.test(p.t) ? strictMsOf(`${p.t}T00:00`) + 24 * MS_H : strictMsOf(p.t);
+    if (end === null || e > end) end = e;
+  }
+  return end;
+}
+
+/**
+ * 入力の系列から、データの用途を導く（渡辺さんの条件・MC-02・MF-02）。導けなければ理由。
+ * - 予報（fc）だけ → forecast。観測（obs）だけ → 対象の期間が取得の時刻までに終わっていれば past-observed、終わっていなければ today-partial。
+ * - 推定（est）・出どころ不明（origin が無い）・観測と予報の混ざり・期間の分からない系列は、どの用途にもしない。
+ * 取得の時刻は、呼ぶ側の fetchedAt・系列の asOf.cutoff・実行の時刻のうち、いちばん早いもの（遅い時刻を言われても、確定日に広げない）。
+ */
+export function dataUseOf(inputs: readonly Series[], fetchedAt?: string, now: string = jstNow()): { use: DataUse } | { why: string } {
+  if (!inputs.length) return { why: "入力の系列が無い" };
+  const origins = new Set(inputs.map((s) => s.origin ?? "unknown"));
+  if (origins.has("unknown")) return { why: `出どころ（観測・予報・推定）の分からない系列がある（${inputs.filter((s) => !s.origin).map((s) => s.var).join("・")}）` };
+  if (origins.has("est")) return { why: `推定の系列がある（${inputs.filter((s) => s.origin === "est").map((s) => s.var).join("・")}）` };
+  if (origins.size > 1) return { why: "観測と予報の系列が混ざっている" };
+  if (origins.has("fc")) return { use: "forecast" };
+  const times = [now, fetchedAt, ...inputs.map((s) => s.asOf?.cutoff)].filter((x): x is string => !!x).map(strictMsOf);
+  const at = Math.min(...times);
+  let latest = -Infinity;
+  for (const s of inputs) {
+    const e = endOf(s);
+    if (e === null) return { why: `対象の期間が分からない系列がある（${s.var}：frame も点も無い）` };
+    latest = Math.max(latest, e);
+  }
+  return { use: latest <= at ? "past-observed" : "today-partial" };
+}
+
+/** 資産を、確かめた範囲（地点・取得の仕様とその版）の中で使うか。地点と取得の仕様は入力の系列から読む。範囲が無い資産は true。 */
+function inScope(name: string, m: AssetMeta, inputs: readonly Series[]): { ok: boolean; why?: string } {
   if (!m.scope) return { ok: true };
-  if (req.where === undefined || !m.scope.where.includes(req.where)) return { ok: false, why: `地点 ${req.where ?? "（無し）"} は確かめた範囲（${m.scope.where.join("・")}）の外` };
-  if (req.source !== m.scope.source) return { ok: false, why: `取得の仕様 ${req.source ?? "（無し）"} は確かめた範囲（${m.scope.source}）の外` };
+  for (const s of inputs) {
+    if (s.where === undefined || !m.scope.where.includes(s.where)) return { ok: false, why: `${name}：地点 ${s.where ?? "（無し）"} は確かめた範囲（${m.scope.where.join("・")}）の外` };
+    if (s.source !== m.scope.source) return { ok: false, why: `${name}：取得の仕様 ${s.source ?? "（無し）"} は確かめた範囲（${m.scope.source}）の外` };
+  }
   const spec = sourceOf(m.scope.source)?.spec;
-  if (spec !== m.scope.spec) return { ok: false, why: `取得の仕様 ${m.scope.source} の版が、確かめた版（${m.scope.spec}）から変わった（今 ${spec}）` };
+  if (spec !== m.scope.spec) return { ok: false, why: `${name}：取得の仕様 ${m.scope.source} の版が、確かめた版（${m.scope.spec}）から変わった（今 ${spec}）` };
   return { ok: true };
 }
 
@@ -54,32 +108,46 @@ function sameParams(m: AssetMeta, req: UseRequest): { ok: boolean; why?: string 
   return { ok: true };
 }
 
-/** 資産をこの用途で使ってよいか。登録に無い資産は投げる。 */
+/** 資産をこの用途で使ってよいか。登録に無い資産・入力の無い呼び出しは投げる。 */
 export function checkUse(asset: string, req: UseRequest, list: readonly Asset[] = ASSETS()): UseAnswer {
   const a = list.find((x) => x.name === asset);
   if (!a?.meta) throw new Error(`登録に無い資産：${asset}`);
   const m = a.meta;
   if (req.channel !== "public" && req.channel !== "internal") throw new Error(`経路が分からない：${String(req.channel)}`);
-  if (!m.dataUses.includes(req.dataUse)) return { ok: false, asset, refused: "data-use", why: `データの用途 ${req.dataUse} は許していない（${m.dataUses.join("・")}）` };
+  if (!req.inputs?.length) throw new Error(`${asset}：入力の系列が無い（用途は入力から確かめる）`);
+  const derived = dataUseOf(req.inputs, req.fetchedAt, req.now);
+  if ("why" in derived) return { ok: false, asset, refused: "data-use", why: derived.why };
+  if (derived.use !== req.dataUse) return { ok: false, asset, refused: "data-use", why: `入力は ${derived.use}（言われた用途は ${req.dataUse}）` };
+  if (!m.dataUses.includes(derived.use)) return { ok: false, asset, refused: "data-use", why: `データの用途 ${derived.use} は許していない（${m.dataUses.join("・")}）` };
   if (!m.claimUses.includes(req.claimUse)) return { ok: false, asset, refused: "claim-use", why: `主張の用途 ${req.claimUse} は許していない（${m.claimUses.join("・")}）` };
-  const scope = inScope(m, req);
+  // 自分と依存の、確かめた範囲（MF-06：依存の資産の範囲も照らす）
+  const deps = depsClosure(list, asset).map((d) => ({ name: d, a: list.find((x) => x.name === d) }));
+  const scopes = [{ name: asset, m }, ...deps.flatMap((d) => (d.a?.meta ? [{ name: d.name, m: d.a.meta }] : []))].map((x) => ({ ...x, r: inScope(x.name, x.m, req.inputs) }));
   const params = sameParams(m, req);
   if (req.channel === "public") {
+    if (a.kind === "op" && (a.stage ?? 1) > 1) return { ok: false, asset, refused: "stage", why: `段 ${a.stage} の演算は、直接は公開しない` };
+    if (NOT_PUBLIC.includes(m.verification)) return { ok: false, asset, refused: "status", why: `研究の状態が ${m.verification}` };
     if (!m.published) return { ok: false, asset, refused: "unpublished", why: "公開の承認が無い" };
-    const hidden = depsClosure(list, asset).filter((d) => !list.find((x) => x.name === d)?.meta?.published);
+    const hidden = deps.filter((d) => !d.a?.meta || NOT_PUBLIC.includes(d.a.meta.verification) || !(d.a.meta.published && (d.a.kind !== "op" || (d.a.stage ?? 1) === 1) || d.a.meta.componentOf?.includes(asset))).map((d) => d.name);
     if (hidden.length) return { ok: false, asset, refused: "unpublished-dependency", why: `公開していない資産を使う（${hidden.join("・")}）` };
-    if (m.verification === "validated" && !scope.ok) return { ok: false, asset, refused: "out-of-scope", why: scope.why! };
+    const out = scopes.find((x) => x.m.verification === "validated" && !x.r.ok);
+    if (out) return { ok: false, asset, refused: "out-of-scope", why: out.r.why! };
   }
-  const notes = [scope.why, params.why].filter((x): x is string => !!x);
-  const effective: Verification = m.verification === "validated" && (!scope.ok || !params.ok) ? "provisional" : m.verification;
+  const notes = [...scopes.map((x) => x.r.why), params.why].filter((x): x is string => !!x);
+  const effective: Verification = m.verification === "validated" && (scopes.some((x) => !x.r.ok) || !params.ok) ? "provisional" : m.verification;
   return { ok: true, asset, verification: m.verification, effective, notes };
 }
 
-/** 名前で演算を実行する公開の入口：用途・公開・依存を確かめてから走らせる。断ったら結果を返さない（気象の答えにしない）。 */
-export function runPublic(name: string, s: Series, req: Omit<UseRequest, "channel" | "where" | "source" | "params">, over: Record<string, number> = {}): { answer: UseAnswer; result?: Outcome } {
+/** 名前で演算を実行する公開の入口：用途（入力から）・公開・段・依存を確かめてから走らせる。断ったら結果を返さない（気象の答えにしない）。 */
+export function runPublic(
+  name: string,
+  s: Series,
+  req: Pick<UseRequest, "dataUse" | "claimUse" | "fetchedAt" | "now">,
+  over: Record<string, number> = {},
+): { answer: UseAnswer; result?: Outcome } {
   const op = OPS.find((o) => opName(o) === name);
   if (!op) throw new Error(`登録に無い演算：${name}`);
-  const answer = checkUse(name, { ...req, channel: "public", where: s.where, source: s.source, params: { ...Object.fromEntries(Object.entries(op.params).map(([k, p]) => [k, p.value])), ...over } });
+  const answer = checkUse(name, { ...req, channel: "public", inputs: [s], params: { ...Object.fromEntries(Object.entries(op.params).map(([k, p]) => [k, p.value])), ...over } });
   if (!answer.ok) return { answer };
   return { answer, result: run(op, s, over) };
 }

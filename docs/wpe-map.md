@@ -100,7 +100,7 @@ flowchart LR
 | 資産 | 種類 | 検証状態 | 確かめた条件 | 研究で選んだ閾値 | データ | 主張 | 公開 | 使う資産 | 限界・言わないこと | 根拠 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `standing.stats@2` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
-| `standing.rank@2` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。画面ではまだ使っていない | — |
+| `standing.rank@2` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。画面（src/ui/tempStanding.ts）は、この演算の計算（ranksOf）を直に使っている（12/6 完了審査の補修 1 で、名前ごとの見張りが見つけた。今の画面の利用を止めないため公開のまま：MD-11） | — |
 | `hour.mean@4` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
 | `hour.median@4` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
 | `series.features@4` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。段 2（予定の型） | — |

@@ -147,3 +147,66 @@ export function importedOpExports(src: string, path = "x.ts"): string[] {
   });
   return out;
 }
+
+// ── 名前ごとの使用（完了審査 MC-03、補修 1）──────────────────────────────────────────
+// 届く範囲の見張り（wpeReach）はファイルの単位で、段 1 の演算のファイル（ops/standing.ts）には公開と未公開の演算が同居する。
+// そこで、入口から届くファイルが ops/* から値として取り込む名前を、演算の名前に直す：
+//   演算そのもの（standingStats）→ その演算。補助関数（ranksOf）→ その関数を定義の中で使う演算（standing.rank@2）。
+//   どの演算も使わない補助関数（型・定数・ほかの用途の関数）は、演算の使用に数えない。
+
+/** 演算ごとの、定義（defineOp(...)）の文字。 */
+function opBodies(dir = OPS_DIR): { name: string; exportAs: string; module: string; text: string }[] {
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".ts"))
+    .flatMap((f) => {
+      const path = join(dir, f);
+      const src = readFileSync(path, "utf8");
+      const out: { name: string; exportAs: string; module: string; text: string }[] = [];
+      walk(parseAst(src, { lang: "ts" }, path), (n) => {
+        if (n.type !== "VariableDeclarator") return;
+        const init = n.init as Node | undefined;
+        if (init?.type !== "CallExpression" || (init.callee as Node).name !== "defineOp") return;
+        const obj = (init.arguments as Node[])[0];
+        out.push({ name: `${prop(obj, "id")?.value}@${prop(obj, "version")?.value}`, exportAs: (n.id as Node).name as string, module: resolve(path), text: src.slice(init.start, init.end) });
+      });
+      return out;
+    });
+}
+
+/** 取り込んだ名前（module の export）が、どの演算の使用になるか。 */
+export function opsOfImport(module: string, names: readonly string[], bodies = opBodies()): string[] {
+  const mine = bodies.filter((b) => b.module === resolve(module));
+  return [
+    ...new Set(
+      names.flatMap((nm) => {
+        const own = mine.find((b) => b.exportAs === nm);
+        return own ? [own.name] : mine.filter((b) => new RegExp(`\\b${nm}\\b`).test(b.text)).map((b) => b.name);
+      }),
+    ),
+  ].sort();
+}
+
+/** 入口のファイルから届くファイルが、値として使う演算の名前 → 使っているファイル（共通のファイル経由も、補助関数も）。 */
+export function opsReached(entries: readonly string[]): Record<string, string[]> {
+  const bodies = opBodies();
+  const out: Record<string, Set<string>> = {};
+  const files = new Set(entries.flatMap((e) => reachOf(e)));
+  for (const p of files) {
+    const ast = parseAst(readFileSync(p, "utf8"), { lang: p.endsWith(".tsx") ? "tsx" : "ts" }, p) as unknown as { body: Node[] };
+    for (const n of ast.body) {
+      if (n.type !== "ImportDeclaration" && n.type !== "ExportNamedDeclaration") continue;
+      const source = n.source as Node | null | undefined;
+      if (!source || n.importKind === "type" || n.exportKind === "type") continue;
+      const from = source.value as string;
+      if (!from.startsWith(".")) continue;
+      const mod = `${resolve(dirname(p), from)}.ts`;
+      if (!mod.startsWith(resolve(OPS_DIR) + "/")) continue;
+      const names = ((n.specifiers as Node[]) ?? [])
+        .filter((s) => s.importKind !== "type" && s.exportKind !== "type")
+        .map((s) => ((s.imported ?? s.local) as Node | undefined)?.name as string)
+        .filter(Boolean);
+      for (const op of opsOfImport(mod, names, bodies)) (out[op] ??= new Set()).add(relative(".", p));
+    }
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort()]));
+}
