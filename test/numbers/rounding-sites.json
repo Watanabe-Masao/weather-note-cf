@@ -1441,7 +1441,7 @@
  "src/ui/MoonSheet.tsx#MoonSheet:Math.round": {
   "kind": "other",
   "n": 2,
-  "why": "明るい部分の割合（%）と時の番号（南中の高さは showAs）"
+  "why": "明るい部分の割合（%）と 10 分ごとの番号（南中の高さは showAs）"
  },
  "src/ui/MoonSheet.tsx#MoonDaySheet:Math.round": {
   "kind": "other",
