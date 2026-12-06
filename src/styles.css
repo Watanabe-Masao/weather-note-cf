@@ -2315,7 +2315,32 @@ svg.scrub {
 
 .cs-head-state {
   display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   min-height: 18px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* その日の天気の言葉（雨のち曇り、12/6）：札の横に、狭いときは札の下に。対象は真ん中寄せに合わせて右へ。 */
+.cs-head.cs-a .cs-head-state {
+  justify-content: flex-end;
+  text-align: end;
+}
+
+.cs-head-words {
+  font-size: var(--size-xs);
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+
+/* 天気の言葉は「のち・時々・一時」の前でだけ折り返す（幅のない空白は shared/weatherWords.ts の breakBeforeTurns）。
+   それでも収まらない長い言葉は、はみ出さずに中で折る。 */
+.wx-words {
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .cs-head svg {
@@ -6386,6 +6411,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dg-wx .wx-with-storm { margin: var(--space-2) var(--space-3) 0 0; }
 .dg-say { display: grid; gap: var(--space-1); font-size: var(--size-sm); line-height: 1.6; color: var(--ink-secondary); min-width: 0; }
 .dg-storm { font-size: var(--size-xs); color: var(--status-warning); }
+.dg-words { font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-primary); }
 .dg-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .dg-tile { padding: 0; min-width: 0; overflow: hidden; }
 .dg-tile.wide { grid-column: 1 / -1; }

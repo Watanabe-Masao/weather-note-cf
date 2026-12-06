@@ -29,6 +29,8 @@ import type { MetricId } from "../metrics";
 import { useSwipeDays } from "./useSwipeDays";
 import { TyphoonTag } from "./TyphoonTag";
 import { DayWeatherIcon } from "./WeatherIcon";
+import { dayWeatherOf } from "../../shared/dayWeather";
+import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { useAirDays } from "../data/air";
 import { ITEM_GROUPS } from "./ItemBar";
 import { SECTORS, windSummary } from "../../shared/windDirection";
@@ -242,6 +244,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     if (!d) return <span className="cs-none">該当日なし</span>;
     const rel = relative(d, today);
     const kind = kindOf(store, station, d);
+    const words = dayWeatherWords(dayWeatherOf(r, station));
     return (
       // Always two lines, whatever the day: the date (and 今日, the sky) above, the data's state under
       // it. Each side leans toward the middle, as its numbers below do, so a long and a short day
@@ -253,7 +256,11 @@ export function CompareSummary({ store, station, target, other, today, metric, o
           <DayWeatherIcon row={r} station={station} />
           {d && <TyphoonTag date={d} inline />}
         </span>
-        <span className="cs-head-state">{kind && <Badge kind={kind} confidence={confidenceOfRow(r)} />}</span>
+        {/* 札の横に天気の言葉（雨のち曇り、推定は（推定）。12/6 渡辺さん）。絵と同じ元（dayWeatherOf）。無い日は何も出さない。 */}
+        <span className="cs-head-state">
+          {kind && <Badge kind={kind} confidence={confidenceOfRow(r)} />}
+          {words && <span className="cs-head-words wx-words">{breakBeforeTurns(words)}</span>}
+        </span>
       </span>
     );
   };
