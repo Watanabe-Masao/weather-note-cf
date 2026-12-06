@@ -8,6 +8,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { addDays } from "../../shared/dates";
 import { feelOf, FORECAST_WIND_HEIGHT } from "../../shared/feel";
 import { feel3, hourRadiation, sunshineRadiation, utciWind } from "../../shared/mrt";
+import { formatNumber } from "../../shared/numbers";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
 import { Priority } from "../data/plan";
@@ -15,7 +16,7 @@ import { FeelContext } from "./FeelBar";
 import { ModalSheet } from "./ModalSheet";
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const f1 = (v: number | null) => (v == null ? "—" : v.toFixed(1));
+const f1 = (v: number | null) => (v == null ? "—" : formatNumber(v, 1));
 
 const LINES = [
   { key: "s1", label: "今の日かげ（feel-1s）", color: "var(--ink-secondary)", dash: "4 3" },
@@ -146,7 +147,7 @@ export function SunTestBoard({ store, station, today, onClose }: { store: Weathe
                   {hours.map((h) => (
                     <tr key={h.n} className={h.forecast ? "fc" : undefined}>
                       <td>{h.n}</td>
-                      <td>{h.sun == null ? "—" : h.sun.toFixed(1)}</td>
+                      <td>{h.sun == null ? "—" : formatNumber(h.sun, 1)}</td>
                       <td>{f1(h.temp)}</td>
                       <td>{f1(h.wind)}</td>
                       <td>

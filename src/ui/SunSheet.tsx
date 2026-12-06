@@ -15,6 +15,7 @@ import { moonLimb, moonNorth, moonPhase, moonPosition, moonTimes, moonTopo } fro
 import { moonSeen } from "../../shared/moonLook";
 import { DEFAULT_LAT_LON, solarAltitude, solarAzimuth, stationLatLon } from "../../shared/sunTimes";
 import { jstToday } from "../../shared/dates";
+import { formatNumber } from "../../shared/numbers";
 import { azDiff, magneticDeclination, project, tapCorrection } from "../../shared/skyLook";
 import { cloudAmount, moonOutlook, moonVeil, type SceneInput, sceneSeed, sceneTrace, skyBasis, skyHours, skyWeatherFrom, type SkyWeather } from "../../shared/skyScene";
 import { SkyCanvas } from "./SkyCanvas";
@@ -243,7 +244,7 @@ export function SunSheet({
     const wx = hoursWeather(rows ?? [], [n], station, 1).text;
     const sun = num(row.sun);
     const rain = num(row.rain);
-    const parts = [wx, altAt > 0 && sun != null ? `日照 ${Math.round(sun * 60)}分` : null, rain != null ? `雨 ${rain.toFixed(1)}mm` : "雨 記録なし"].filter(Boolean);
+    const parts = [wx, altAt > 0 && sun != null ? `日照 ${formatNumber(sun * 60, 0)}分` : null, rain != null ? `雨 ${formatNumber(rain, 1)}mm` : "雨 記録なし"].filter(Boolean);
     return `空の色：${n - 1}時台 ${parts.join("・")}（${row.type === "forecast" ? "予報" : "実績"}）`;
   })();
   const moonCloud = rows?.length ? skyHidden(rows, Math.min(24, Math.floor(at / 60) + 1), station) : null;

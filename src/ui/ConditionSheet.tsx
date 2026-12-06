@@ -35,6 +35,7 @@ import {
 import { monthDay, num, weekdayOf, yearMark } from "../design/format";
 import { stationLatLon } from "../../shared/sunTimes";
 import { SUN_DAY } from "../../shared/timeBands";
+import { formatNumber } from "../../shared/numbers";
 import { typhoonDaysAt } from "../../shared/typhoon";
 import { prevDay, unknownStretches } from "../../shared/typhoonRecent";
 import { useTyphoonRecord } from "../data/typhoon";
@@ -68,7 +69,7 @@ const RAIN_MODES: { id: RainMode; label: string }[] = [
 /** The table lists this many days at most. */
 const SHOWN = 60;
 
-const t1 = (v: number) => v.toFixed(1);
+const t1 = (v: number) => formatNumber(v, 1);
 /** 分 → 「5:23」 */
 const hm = (m: number) => `${Math.floor(Math.round(m) / 60)}:${String(Math.round(m) % 60).padStart(2, "0")}`;
 
@@ -433,7 +434,7 @@ function Face({ store, station, target, compareDate, onPick, preset }: Omit<Prop
                   <span className={origin.max == null ? "num tone-hot" : "num grid tone-hot"}>{origin.max == null ? "—" : t1(origin.max)}</span>
                   <span className={origin.min == null ? "num tone-cold" : "num grid tone-cold"}>{origin.min == null ? "—" : t1(origin.min)}</span>
                   <span className="num tone-rain">{rainCell(num(originRow?.rain), null)}</span>
-                  {(c.rain.strength ?? 0) > 0 && c.rain.mode === "wet" && <span className="num tone-rain">{num(originRow?.rainHour) == null ? "—" : num(originRow?.rainHour)!.toFixed(0)}</span>}
+                  {(c.rain.strength ?? 0) > 0 && c.rain.mode === "wet" && <span className="num tone-rain">{num(originRow?.rainHour) == null ? "—" : formatNumber(num(originRow?.rainHour)!, 0)}</span>}
                   {typhoonOn && <span className="num">—</span>}
                 </div>
               </div>
@@ -455,7 +456,7 @@ function Face({ store, station, target, compareDate, onPick, preset }: Omit<Prop
                   <span className="num grid tone-hot">{t1(m.max)}</span>
                   <span className="num grid tone-cold">{t1(m.min)}</span>
                   <span className="num tone-rain">{rainCell(m.rain, m.wet)}</span>
-                  {(c.rain.strength ?? 0) > 0 && c.rain.mode === "wet" && <span className="num tone-rain">{m.top == null ? "—" : m.top.toFixed(0)}</span>}
+                  {(c.rain.strength ?? 0) > 0 && c.rain.mode === "wet" && <span className="num tone-rain">{m.top == null ? "—" : formatNumber(m.top, 0)}</span>}
                   {typhoonOn && <span className="num cond-ty">{m.typhoon ? `${m.typhoon}号` : "—"}</span>}
                 </button>
               ))}
@@ -493,7 +494,7 @@ function rainCell(mm: number | null, wet: Set<Part> | null): string {
   if (mm == null && !(wet && wet.size)) return "記録なし";
   if (wet && wet.size) return partsText(wet);
   // 時間の値では 0.5mm に届く時間が無いのに、日の合計は 0.5mm 以上の日（弱い雨が続いた日）：量で書く。
-  if (mm != null && mm >= 0.5) return mm.toFixed(1);
+  if (mm != null && mm >= 0.5) return formatNumber(mm, 1);
   return "—";
 }
 

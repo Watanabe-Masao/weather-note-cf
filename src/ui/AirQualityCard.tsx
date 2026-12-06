@@ -16,6 +16,7 @@ import { airVerdict } from "../airVerdict";
 import { hourlyExtreme } from "../chartMetrics";
 import { airInRange, useAir, useMeasured } from "../data/air";
 import type { AirHour, MeasuredHour } from "../../shared/airQuality";
+import { formatNumber } from "../../shared/numbers";
 import type { WeatherRow } from "../../shared/types";
 import { AirBreakdownSheet } from "./AirBreakdownSheet";
 import { Button, InfoNote } from "./kit";
@@ -45,8 +46,8 @@ const nice = (v: number, min: number) => {
   const step = top <= 10 ? 5 : top <= 50 ? 10 : top <= 100 ? 20 : 50;
   return Math.ceil(top / step) * step;
 };
-const r0 = (v: number | null | undefined) => (v == null ? "—" : String(Math.round(v)));
-const r1 = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(1));
+const r0 = (v: number | null | undefined) => (v == null ? "—" : formatNumber(v, 0));
+const r1 = (v: number | null | undefined) => (v == null ? "—" : formatNumber(v, 1));
 
 interface Vis {
   x: number;
@@ -105,7 +106,7 @@ function Panels({ hours, measured, vis, usual, nowH, sel, onSel }: { hours: AirH
       <g>
         <line x1={LEFT} x2={W - RIGHT} y1={y(panel, v, top)} y2={y(panel, v, top)} className={left ? "aq-usual measured" : "aq-usual"} />
         <text x={left ? LEFT + 2 : W - RIGHT} y={y(panel, v, top) - 3} className={left ? "aq-usual-l start" : "aq-usual-l"}>
-          {who}の目安 {Math.round(v)}
+          {who}の目安 {formatNumber(v, 0)}
         </text>
       </g>
     );

@@ -3,6 +3,7 @@
 // the borders under a thin divider; forecast bands hatched; today's band now ringed (FEEL_BAND).
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { formatNumber } from "../../shared/numbers";
 import {
   type Band,
   DEFAULT_FEEL,
@@ -106,7 +107,7 @@ export function FeelBar({ store, station, date, today }: { store: WeatherStore |
   const title = [
     describe(bands) ?? "",
     `${name}${exact ? "" : "（日別の値からの目安）"}`,
-    ...bands.map((b, i) => `${b.label} ${b.level == null ? "—" : levelName(b.level, settings.scale)}${b.feel == null ? "" : ` ${b.feel.toFixed(0)}`}${i === now ? "（今）" : ""}`),
+    ...bands.map((b, i) => `${b.label} ${b.level == null ? "—" : levelName(b.level, settings.scale)}${b.feel == null ? "" : ` ${formatNumber(b.feel, 0)}`}${i === now ? "（今）" : ""}`),
   ]
     .filter(Boolean)
     .join("\n");
