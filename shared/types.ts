@@ -22,6 +22,11 @@ export interface WeatherRow {
   quality: Record<string, Quality>;
   /** Columns that exist in the table but had no value yet (not yet published). */
   unpublished?: string[];
+  /**
+   * 取得元の表にあった数の列（気象庁の表だけ。12/6 外部審査 7-3）。列が無い欄も、値なし・元の文字は空になる（R4-08）ので、
+   * 「列はあるが空欄（夜の日射など）」と「列が無い」を、行の形では見分けられない。これで見分ける。無い行（古い保存行・ほかの取得元）は「分からない」。
+   */
+  columns?: string[];
   provisional?: boolean;
   [field: string]: unknown;
 }

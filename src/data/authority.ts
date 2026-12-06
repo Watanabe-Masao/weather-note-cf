@@ -36,7 +36,7 @@ export const RANK: Record<Origin, number> = { "jma-fixed": 4, jma: 3, amedas: 2,
 const FORECAST_LENDS = new Set(["solar"]); // AMeDAS has no radiation. 天気の文と番号は forecastSky（R7-11）
 
 /** Row keys that describe the row rather than hold a weather value. */
-const META = new Set(["date", "n", "type", "provider", "raw", "quality", "unpublished", "provisional", "origin", "from", "solarSource", "confidence", "spread", "forecastWeather", "jmaSources", "jmaWeatherCode"]);
+const META = new Set(["date", "n", "type", "provider", "raw", "quality", "unpublished", "provisional", "origin", "from", "solarSource", "confidence", "spread", "forecastWeather", "jmaSources", "jmaWeatherCode", "columns"]);
 
 /** Where a day record as a whole came from. */
 export function dayOrigin(r: Pick<DayRecord, "kind" | "source">): Origin {
@@ -118,11 +118,18 @@ function adopts(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow, fillOrig
 }
 
 /**
- * 行が日射を測っている：測った日射（radiation）がある、まだ出ていない、取得元が欠測とした（「×」「///」）。どれも観測の項目があるので、
- * 予報の日射で埋めない（外部レビュー 12/4 11:43：欠測の行に予報の日射が入っていた）。
+ * 行が日射を測っている：測った日射（radiation）がある、まだ出ていない、取得元が欠測とした（「×」「///」）、
+ * 気象庁の1時間ごとの表に日射の列があり（行の columns）、その時間が空欄で未公表でないもの（取得は夜の空欄を未公表にしない：
+ *   worker/src/jma-tables.ts の NIGHT_BLANK。日の出・日の入りのまわりの扱いは観測の側＝chartMetrics の observedRadiation が決める）。
+ *   列があったか分からない行（columns の無い古い保存行・ほかの取得元）は、測っているとは言わない（これまでどおり借りる）。
+ * どれも観測の項目があるので、予報の日射で埋めない（外部レビュー 12/4 11:43：欠測の行に予報の日射が入っていた。
+ * 12/6 22:03 渡辺さん：暫定の日の夜に予報の日射が貸され、日の日射量が出なかった）。速報（アメダス）の行は日射の項目を持たないので、これまでどおり借りる。
  */
 const measuresRadiation = (r: WeatherRow, own: Origin) =>
-  (typeof r.radiation === "number" && fieldOrigin(r, "radiation", own) !== "forecast") || (r.unpublished ?? []).includes("radiation") || confirmedMissing(r, "radiation");
+  (typeof r.radiation === "number" && fieldOrigin(r, "radiation", own) !== "forecast") ||
+  (r.unpublished ?? []).includes("radiation") ||
+  confirmedMissing(r, "radiation") ||
+  (r.radiation == null && r.raw?.radiation === "" && Array.isArray(r.columns) && r.columns.includes("radiation") && fieldOrigin(r, "radiation", own) !== "forecast");
 
 /**
  * 合わせたあとの行（out、なければ base）に、予報から借りた日射（solar）と、日射を測っている印（測った値・未公表・欠測）が同居して
