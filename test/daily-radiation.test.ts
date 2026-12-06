@@ -1,7 +1,7 @@
 // 日の日射量（src/chartMetrics.ts の dailyRadiation。グラフと比較の欄）：実績の日は、24 時間の観測の日射だけで合計する。
 // 予報から借りた日射・予報の時間・欠測・未公表が1時間でも入れば出さない（DS-01、計画 3.7「観測の統計」。12/4 渡辺さんが案1を決定）。
 import { describe, expect, it } from "vitest";
-import { chartMetricById, dailyRadiation, middayRadiation, tableSeries } from "../src/chartMetrics";
+import { chartMetricById, dailyRadiation, middayRadiation, middayRadiationOf, tableSeries } from "../src/chartMetrics";
 import { fillFrom } from "../src/data/authority";
 import { radiationNightHour, radiationObsWindow, stationLatLon } from "../shared/sunTimes";
 import type { WeatherRow } from "../shared/types";
@@ -156,13 +156,37 @@ describe("平均日射（10〜14時）の表の値（radiation.midday@1 を通�
     expect(middayRadiation(actualDay, day((n) => (n === 18 ? jmaHour(n, { radiation: null, raw: { radiation: "×" } }) : jmaHour(n))))).toBeCloseTo(1e6 / 3600, 9);
   });
 
-  it("窓の中に予報から借りた・予報の時間・欠測・同じ時刻の重なりがあれば出さない。予報の日は出さない（まだ）", () => {
+  it("窓の中に予報から借りた・予報の時間・欠測・同じ時刻の重なりがあれば出さない", () => {
     expect(middayRadiation(actualDay, day((n) => (n === 12 ? jmaHour(n, { origin: { radiation: "forecast" } }) : jmaHour(n))))).toBeNull();
     expect(middayRadiation(actualDay, day((n) => (n === 13 ? ({ date: D, n, type: "forecast", provider: "OM", raw: {}, quality: {}, solar: 300 } as WeatherRow) : jmaHour(n))))).toBeNull();
     expect(middayRadiation(actualDay, day((n) => (n === 11 ? jmaHour(n, { radiation: null, raw: { radiation: "///" } }) : jmaHour(n))))).toBeNull();
     expect(middayRadiation(actualDay, [...day((n) => jmaHour(n)), jmaHour(12)])).toBeNull();
-    // 予報の日：時間も予報の行なので出さない（予報の値はまだ）
-    expect(middayRadiation({ ...actualDay, type: "forecast" } as WeatherRow, day((n) => ({ date: D, n, type: "forecast", provider: "OM", raw: {}, quality: {}, solar: 300 }) as WeatherRow))).toBeNull();
+  });
+
+  const omHour = (n: number, solar: number | null, over: Partial<WeatherRow> = {}) => ({ date: D, n, type: "forecast", provider: "Open-Meteo", raw: {}, quality: {}, solar, ...over }) as WeatherRow;
+  const fcDay = { ...actualDay, type: "forecast" } as WeatherRow;
+
+  it("予報の日：Open-Meteo の日射（前1時間の平均 W/m²）を、取得の契約の換算で MJ/㎡ にして同じ演算に通す（12/6 渡辺さん）", () => {
+    expect(middayRadiationOf(fcDay, day((n) => omHour(n, n >= 11 && n <= 14 ? 300 : 0)))).toEqual({ mean: expect.closeTo(300, 9), origin: "fc" });
+    // 窓の外の値は関係しない。窓の4時間の平均
+    expect(middayRadiation(fcDay, day((n) => omHour(n, ({ 11: 100, 12: 200, 13: 300, 14: 400 } as Record<number, number>)[n] ?? 999)))).toBeCloseTo(250, 9);
+    // 予報の欠けは 0 で埋めない（審査 ⑤）
+    expect(middayRadiation(fcDay, day((n) => omHour(n, n === 12 ? null : 300)))).toBeNull();
+    // 予報の表は点線の印のまま（観測ではない）
+    const s = tableSeries(chartMetricById("radiation")).find((x) => x.key === "radiationMidday")!;
+    expect(s.observedValue?.(fcDay, day((n) => omHour(n, 300)))).toBe(false);
+  });
+
+  it("MJ/㎡ の観測と W/m² の予報で、同じ量なら同じ結果（設計審査の反例）", () => {
+    const mj = 1.08; // = 300 W/m² × 3600 s ÷ 10⁶
+    const obs = middayRadiation(actualDay, day((n) => jmaHour(n, n >= 11 && n <= 14 ? { radiation: mj, raw: { radiation: String(mj) } } : {})));
+    const fc = middayRadiation(fcDay, day((n) => omHour(n, 300)));
+    expect(obs).toBeCloseTo(300, 9);
+    expect(fc).toBeCloseTo(obs!, 9);
+  });
+
+  it("観測と予報を1つの系列に混ぜない：今日の朝のように窓の一部が観測・残りが予報なら出さない", () => {
+    expect(middayRadiation(fcDay, day((n) => (n <= 12 ? jmaHour(n) : omHour(n, 300))))).toBeNull();
   });
 
   it("今日（日の行は府県天気予報）でも、10〜14時が気象庁の観測でそろえば出す。表では観測の値として点線の印を付けない（12/6 渡辺さん）", () => {

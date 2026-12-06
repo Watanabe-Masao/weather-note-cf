@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { SOURCES, sourceOf } from "../../shared/wpe/vars";
+import { valOfItem } from "../../shared/wpe/series";
 import { aggregateRecentDay, parseLivePoint, type PointData } from "../../worker/src/amedas";
 import { parseTable } from "../../worker/src/jma-tables";
 import { forecastUrl, normalizeForecast } from "../../worker/src/open-meteo";
@@ -124,6 +125,64 @@ describe("行に直した値と時刻が契約どおり（R2-05）", () => {
     expect(valueViolations(pa, src("jma.amedas")).some((x) => x.includes("hour.pressure"))).toBe(true);
     const k = ROWS["jma.daily"]().map((r) => ({ ...r, max: typeof r.max === "number" ? r.max + 273.15 : r.max }));
     expect(valueViolations(k, src("jma.daily")).some((x) => x.includes("day.max"))).toBe(true);
+  });
+
+  it("換算のある項目（Open-Meteo の日射 W/m² → hour.radiation MJ/㎡）：系列にするときに1回だけ換算する。わざと kW/m² や MJ のまま入れると許容範囲で止まる", () => {
+    // 決まった fixture には日射が無いので、同じ応答に shortwave_radiation（W/m²）を足して行に直す
+    const json = JSON.parse(fx("forecast.json"));
+    json.hourly.shortwave_radiation = (json.hourly.time as string[]).map((t) => (+t.slice(11, 13) === 12 ? 500 : 0));
+    const rows = normalizeForecast(json).hourlyRows;
+    expect(valueViolations(rows, src("open-meteo"))).toEqual([]);
+    const r = rows.find((x) => x.solar === 500)!;
+    const v = valOfItem(r, "open-meteo", "hour.radiation");
+    expect(v).toMatchObject({ unit: "MJ/㎡", src: "Open-Meteo" });
+    expect("v" in v && v.v).toBeCloseTo(1.8, 12); // 500 W/m² × 3600 s ÷ 10⁶
+    // 換算の無い項目は欄をそのまま読む
+    expect(valOfItem(r, "open-meteo", "hour.temp")).toMatchObject({ v: r.temp, unit: "℃" });
+    // わざと単位を取り違える：W/m² を 1000 倍（mW）にすると、換算後に許容範囲（0〜5 MJ/㎡）を超えて止まる
+    const wrong = rows.map((x) => ({ ...x, solar: typeof x.solar === "number" ? (x.solar as number) * 1000 : x.solar }));
+    expect(valueViolations(wrong, src("open-meteo")).some((x) => x.includes("hour.radiation"))).toBe(true);
+    expect(() => valOfItem(r, "open-meteo", "hour.rainHour")).toThrow();
+  });
+
+  it("契約に書いていない換算は無い：行の値＝提供元の値 ×（行に直すときの換算の係数、無ければ 1）。Open-Meteo とアメダス（12/6 渡辺さん）", () => {
+    const close = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
+    // Open-Meteo：応答の時別の配列と、行に直した値
+    const json = JSON.parse(fx("forecast.json"));
+    json.hourly.visibility = (json.hourly.time as string[]).map((_t, i) => [24140, 8000, 15550][i % 3]);
+    const rows = normalizeForecast(json).hourlyRows;
+    const om = src("open-meteo");
+    const bad: string[] = [];
+    rows.forEach((r, i) => {
+      for (const item of om.items) {
+        const raw = (json.hourly[item.field] as (number | null)[] | undefined)?.[i];
+        if (typeof raw !== "number") continue;
+        const row = item.convert?.at === "row" ? item.convert : undefined;
+        const key = item.convert?.at === "series" ? item.convert.row : item.var.slice(item.var.indexOf(".") + 1);
+        let want = raw * (row?.factor ?? 1);
+        if (item.censored?.bound === "atLeast") want = Math.min(item.censored.at, want); // 打ち切り
+        // 視程は 0.1 km に丸める（記録して保留）。それ以外は同じ数
+        const tol = item.var === "hour.visibility" ? 0.05 + 1e-9 : 1e-9;
+        if (typeof r[key] !== "number" || !close(r[key] as number, want, tol)) bad.push(`${item.var} ${i}：行 ${String(r[key])}、提供元 ${raw} → ${want}`);
+      }
+    });
+    expect(bad).toEqual([]);
+    // アメダス：最初の時刻の値
+    const pt = JSON.parse(fx("current-observations.json")) as PointData;
+    const k = Object.keys(pt).sort()[0];
+    const r = parseLivePoint(pt, "2026-11-08").rows.find((x) => x.n === 21)!;
+    for (const item of src("jma.amedas").items) {
+      const raw = (pt[k] as unknown as Record<string, [number | null, number] | undefined>)[item.field]?.[0];
+      if (typeof raw !== "number") continue;
+      const want = raw * (item.convert?.at === "row" ? item.convert.factor : 1);
+      expect(r[item.var.slice(item.var.indexOf(".") + 1)], item.var).toBeCloseTo(want, 9);
+    }
+    // わざと換算を契約から外すと止まる（日照の秒→時間）
+    const noSun = { ...om, items: om.items.map((i) => (i.var === "hour.sun" ? { var: i.var, field: i.field } : i)) };
+    const sunItem = noSun.items.find((i) => i.var === "hour.sun")!;
+    const j = rows.findIndex((x) => typeof x.sun === "number" && (x.sun as number) > 0);
+    expect(j).toBeGreaterThanOrEqual(0);
+    expect(close(rows[j].sun as number, json.hourly[sunItem.field][j] * 1, 1e-9)).toBe(false);
   });
 
   it("時別の並びは日付をまたいでも続く：23時 → 24時 → 翌1時は通り、23時 → 翌2時は抜けとして止まる（12/2 渡辺さん）", () => {

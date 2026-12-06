@@ -9,7 +9,8 @@
 //   0 は値（日が出ていても曇りで 0.0 のことがある）。窓の外の欠けは関係しない。
 // 品質（12/6 渡辺さん承認）：正常・準正常（「)」）は使う。資料不足（「]」）・疑問値（「#」）は使わない。
 // 丸め（数と単位の正本 N0）：結果は計算値のまま返す（丸めない）。表示の桁は表示の側。
-// 予報（Open-Meteo の shortwave_radiation、前1時間の平均 W/㎡）は、取得の契約に変数を足してから別の版で受ける（今は観測だけ）。
+// 予報：Open-Meteo の shortwave_radiation（前1時間の平均 W/㎡）は、取得の契約の換算（× 3600 ÷ 10⁶）で同じ hour.radiation（MJ/㎡）になって入る
+//   （12/6 渡辺さん「変数は1つ・換算を契約に」）。演算は変わらない。系列は出どころ（origin）を1つだけ持つので、観測と予報は別々の系列で渡す（chartMetrics.ts の middayRadiationOf）。
 import { MS_H, strictMsOf, isoOf } from "../grid";
 import { defineOp } from "../op";
 
