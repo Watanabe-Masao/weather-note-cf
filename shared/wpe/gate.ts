@@ -39,7 +39,7 @@ export interface UseRequest {
   params?: Readonly<Record<string, number>>;
 }
 
-export type UseRefusal = "data-use" | "claim-use" | "unpublished" | "stage" | "status" | "unpublished-dependency" | "out-of-scope";
+export type UseRefusal = "data-use" | "frame" | "claim-use" | "unpublished" | "stage" | "status" | "unpublished-dependency" | "out-of-scope";
 
 export type UseAnswer =
   | { ok: true; asset: string; verification: Verification; effective: Verification; notes: string[] }
@@ -87,6 +87,31 @@ export function dataUseOf(inputs: readonly Series[], fetchedAt?: string, now: st
   return { use: latest <= at ? "past-observed" : "today-partial" };
 }
 
+/**
+ * 系列の点が、言った対象の期間（frame：[from, to)）の中にあるか（12/6 22:16 渡辺さん：期間の終わりだけを早く書くと、
+ * 期間の外の点が残ったまま「過去の観測」と判定され、計算にも入っていた）。中に無い点があれば、最初のその点のわけを返す。
+ *   - 時刻の点：値の時刻は区間の終わり（vars.ts の stamp: end。12時の降水量は 11〜12時）なので、from < t ≦ to が中。
+ *     to ちょうどの点（期間の最後の1時間）は中、from ちょうどの点（前の時間の値）は外。
+ *   - 日の点（YYYY-MM-DD）：その日の 0時〜翌日 0時が、期間の中に収まれば中。
+ * frame の無い系列は、点そのものが期間なので確かめない。
+ */
+export function frameProblem(s: Series): string | null {
+  if (!s.frame) return null;
+  const from = strictMsOf(s.frame.from);
+  const to = strictMsOf(s.frame.to);
+  if (!(from < to)) return `${s.var}：対象の期間の始まり（${s.frame.from}）が終わり（${s.frame.to}）より前でない`;
+  for (const p of s.points) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p.t)) {
+      const d0 = strictMsOf(`${p.t}T00:00`);
+      if (d0 < from || d0 + 24 * MS_H > to) return `${s.var}：日 ${p.t} は対象の期間（${s.frame.from}〜${s.frame.to}）の外`;
+    } else {
+      const t = strictMsOf(p.t);
+      if (t <= from || t > to) return `${s.var}：点 ${p.t} は対象の期間（${s.frame.from}〜${s.frame.to}、値の時刻は区間の終わり）の外`;
+    }
+  }
+  return null;
+}
+
 /** 資産を、確かめた範囲（地点・取得の仕様とその版）の中で使うか。地点と取得の仕様は入力の系列から読む。範囲が無い資産は true。 */
 function inScope(name: string, m: AssetMeta, inputs: readonly Series[]): { ok: boolean; why?: string } {
   if (!m.scope) return { ok: true };
@@ -115,6 +140,11 @@ export function checkUse(asset: string, req: UseRequest, list: readonly Asset[] 
   const m = a.meta;
   if (req.channel !== "public" && req.channel !== "internal") throw new Error(`経路が分からない：${String(req.channel)}`);
   if (!req.inputs?.length) throw new Error(`${asset}：入力の系列が無い（用途は入力から確かめる）`);
+  // 言った期間と、実際に計算する点が同じか（計算の前に。経路によらない）
+  for (const s of req.inputs) {
+    const why = frameProblem(s);
+    if (why) return { ok: false, asset, refused: "frame", why };
+  }
   const derived = dataUseOf(req.inputs, req.fetchedAt, req.now);
   if ("why" in derived) return { ok: false, asset, refused: "data-use", why: derived.why };
   if (derived.use !== req.dataUse) return { ok: false, asset, refused: "data-use", why: `入力は ${derived.use}（言われた用途は ${req.dataUse}）` };
