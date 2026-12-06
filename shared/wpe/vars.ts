@@ -57,11 +57,12 @@ export interface SourceItem {
   censored?: { bound: Bound; at: number };
   /**
    * 換算（docs/engineering-principles.md「解析の取得の決まり」）：提供元の値が、変数と同じ量を別の単位・時間の意味で持つとき。
-   * 行は提供元の値のまま `row` の欄に持ち（数の正本 N2：丸めずに保持）、系列に入れるときに1回だけ `factor` を掛けて変数の単位にする
-   * （shared/wpe/series.ts の valOfItem だけが行う）。厳密に同じ量になる換算だけを書く（瞬間値と平均のように意味が違えば別の変数）。
-   * `ref` は単位と時間の意味の根拠（提供元の文書）。
+   * 換算は契約に書き、1か所で1回だけ（`factor` を掛ける。厳密に同じ量になる換算だけ。意味が違えば別の変数）。場所は `at`：
+   *   - "row"：取得のコードが行に直すときに換算する（行の欄 `row` は、もう変数の単位。画面も同じ欄を読む）。
+   *   - "series"：行は提供元の値のまま `row` の欄に持ち、系列に入れるときに shared/wpe/series.ts の valOfItem が換算する。
+   * `unit`・`time` は提供元の単位と時間の意味、`ref` はその根拠（提供元の文書。確かめられなかったことは「未確認」と書く）。
    */
-  convert?: { row: string; unit: string; time: TimeMeaning; factor: number; ref: string };
+  convert?: { at: "row" | "series"; row: string; unit: string; time: TimeMeaning; factor: number; ref: string };
 }
 
 /** 取得のコードの役割（R2 第2回 5章①：正本の選び方・欠測の補い方の変更も、下流への影響として出す）。 */
@@ -153,13 +154,23 @@ export const SOURCES: readonly SourceContract[] = [
     provider: "JMA-amedas",
     grain: "1h",
     items: HOURLY_ITEMS(
-      { "hour.temp": "temp", "hour.rain": "precipitation1h", "hour.humidity": "humidity", "hour.wind": "wind", "hour.sun": "sun1h", "hour.pressure": "normalPressure", "hour.direction": "windDirection" },
-      [{ var: "hour.visibility", field: "visibility", censored: { bound: "atLeast", at: 20 } }],
+      { "hour.temp": "temp", "hour.rain": "precipitation1h", "hour.humidity": "humidity", "hour.wind": "wind", "hour.sun": "sun1h", "hour.pressure": "normalPressure" },
+      [{
+        var: "hour.direction",
+        field: "windDirection",
+        // 16方位の区分の中心の角度にしている（0 は静穏で角度なし、calm）。区分を角度にした代表値で、厳密に同じ量かは判断待ち（決まりの 2）。
+        convert: { at: "row", row: "direction", unit: "16方位の番号（1 北北東 … 16 北）", time: "instant", factor: 22.5, ref: "気象庁アメダスの JSON の風向（16方位の番号）。公開の仕様書は無く未確認（worker/src/amedas.ts）" },
+      }, {
+        var: "hour.visibility",
+        field: "visibility",
+        censored: { bound: "atLeast", at: 20 },
+        convert: { at: "row", row: "visibility", unit: "m", time: "instant", factor: 1 / 1000, ref: "気象庁アメダスの JSON の視程（m）。公開の仕様書は無く未確認（値 20000 と視程計の上限 約20 km が合う。worker/src/amedas.ts）" },
+      }],
     ),
     // 天気の番号（日の最高・最低・24時間の降水は、日別の速報 jma.amedas.daily）。
     others: ["weather"],
     quality: ["normal", "partial"],
-    spec: 1,
+    spec: 2, // 2：視程の換算（m→km）を契約に書いた（12/6）
     code: { entry: ["worker/src/amedas.ts"], normalize: ["worker/src/amedas.ts"], select: SELECT },
   },
   {
@@ -191,22 +202,32 @@ export const SOURCES: readonly SourceContract[] = [
       "hour.probability": "precipitation_probability",
       "hour.humidity": "relative_humidity_2m",
       "hour.wind": "wind_speed_10m",
-      "hour.sun": "sunshine_duration",
       "hour.pressure": "pressure_msl",
       "hour.direction": "wind_direction_10m",
     }, [
-      { var: "hour.visibility", field: "visibility", censored: { bound: "atLeast", at: 20 } }, // 観測にそろえて 20 で止める（open-meteo.ts）
+      {
+        var: "hour.sun",
+        field: "sunshine_duration",
+        convert: { at: "row", row: "sun", unit: "s", time: "sum", factor: 1 / 3600, ref: "Open-Meteo の文書：sunshine_duration は秒（日別・15分ごとの表。時別の表には記載が無く、時別の単位は未確認。値の上限 3600 と合う）" },
+      },
+      {
+        var: "hour.visibility",
+        field: "visibility",
+        censored: { bound: "atLeast", at: 20 }, // 観測にそろえて 20 で止める（open-meteo.ts）
+        // 換算のあと 0.1 km に丸めている（open-meteo.ts の normalizeForecast。数の正本 N2 とずれる：記録して保留）
+        convert: { at: "row", row: "visibility", unit: "m", time: "instant", factor: 1 / 1000, ref: "Open-Meteo の文書：visibility は「Instant」、meters（2026-12-06 確認）" },
+      },
       // 日射（12/6 渡辺さん「変数は1つ・換算を契約に」）：前1時間の平均 W/m² × 3600 s ÷ 10⁶ ＝ 前1時間の積算 MJ/㎡（気象庁の時別と同じ量・同じ区間）。
       // 行は W/m² のまま solar に入る（体感の推定・日の合計の予報の道が読む）。系列にするときだけ換算する。
       {
         var: "hour.radiation",
         field: "shortwave_radiation",
-        convert: { row: "solar", unit: "W/㎡", time: "mean", factor: 3600 / 1e6, ref: "Open-Meteo Forecast API の文書：shortwave_radiation は「Preceding hour mean」、W/m²（2026-12-06 確認）" },
+        convert: { at: "series", row: "solar", unit: "W/㎡", time: "mean", factor: 3600 / 1e6, ref: "Open-Meteo Forecast API の文書：shortwave_radiation は「Preceding hour mean」、W/m²（2026-12-06 確認）" },
       },
     ]),
     others: ["wind_gusts_10m", "cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high"],
     quality: ["normal"],
-    spec: 2, // 2：日射を hour.radiation として契約に入れた（換算つき、12/6）
+    spec: 2, // 2：日射を hour.radiation として契約に入れ、日照・視程の換算を契約に書いた（12/6）
     // 風速は m/s で受け取る（既定は km/h）。値の範囲では km/h の取り違えを見逃すので、URL の指定で確かめる。
     request: ["wind_speed_unit=ms", "timezone=Asia%2FTokyo"],
     code: { entry: ["worker/src/open-meteo.ts"], normalize: ["worker/src/open-meteo.ts", "src/dayDetail.ts"], select: SELECT },

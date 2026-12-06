@@ -91,8 +91,9 @@ export function valueViolations(rows: readonly WeatherRow[], c: SourceContract):
       continue;
     }
     // 換算のある項目は、提供元の欄（convert.row）の値に換算を掛けて、変数の許容範囲と比べる（取り違えた単位を止める）。
-    const key = item.convert?.row ?? item.var.slice(item.var.indexOf(".") + 1);
-    const factor = item.convert?.factor ?? 1;
+    const series = item.convert?.at === "series";
+    const key = series ? item.convert!.row : item.var.slice(item.var.indexOf(".") + 1);
+    const factor = series ? item.convert!.factor : 1;
     for (const r of rows) {
       const x0 = r[key];
       const x = typeof x0 === "number" ? x0 * factor : x0;
