@@ -1769,6 +1769,7 @@ with sync_playwright() as p:
                   and sum_labels == ["最高", "最低", "降水"] and pg.locator(".side-target .labels .label-feel").count() == 0
                   and pg.locator(".side-target .strip-col.is-center .cell-kind").count() == 1)
         check("SD1d 1日のまとめはひと目（絵）：表は天気・札・最高・最低・降水（肌感なし、12/6）、気温の比べ・項目の絵。いちばん上を押すと文字のまとめ", glance, sum_labels)
+        if shots: pg.screenshot(path=f"{shots}-day-summary-table.png")  # まとめの表（画面の上、12/7 確認用）
         # 気温の立ち位置（#646）：まとめの「統計」の面（12/1）。直近の日を棒で並べ、平均・中央値の線。棒に触るとその日が下の欄に出る。日付順に並べ替えられる。
         no_stand_in_glance = pg.locator(".day-detail .dg-stand").count() == 0
         pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="統計").click(); calm()

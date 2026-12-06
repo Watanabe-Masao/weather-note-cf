@@ -49,9 +49,9 @@ interface Props {
   single?: boolean;
   /**
    * 1日モードのまとめの表（2026-12-06 渡辺さん）：天気・出どころの札・最高・最低・降水の行（`SUMMARY_ROWS`）。
-   * 12/1 は日付と天気の絵の帯だけだった（名前はそのときのもの。App.tsx が渡すので据え置き）。
+   * 12/1 は日付と天気の絵の帯だけだった。
    */
-  datesOnly?: boolean;
+  summaryTable?: boolean;
   moveTarget: (date: string) => void;
   moveCompare: (date: string) => void;
   onToggleSun: () => void;
@@ -373,7 +373,7 @@ export function CompareBoard({
   compareGap = null,
   metric,
   single = false,
-  datesOnly = false,
+  summaryTable = false,
   moveTarget,
   moveCompare,
   onToggleSun,
@@ -402,8 +402,8 @@ export function CompareBoard({
   const comparePast = !(compareDate && compareDate >= today);
   const partner = (d: string) => (view.linked ? matchDate(d, view.mode, view.offset) : d);
   // 対象の表の行：1日のまとめは天気・札・最高・最低・降水（12/6）、ほかは項目の表の行（肌感は気温の表だけ）。
-  const targetRows = datesOnly ? SUMMARY_ROWS : rowsOf(metric);
-  const targetFeel = !datesOnly && metric.id === "temp";
+  const targetRows = summaryTable ? SUMMARY_ROWS : rowsOf(metric);
+  const targetFeel = !summaryTable && metric.id === "temp";
   const compareRows = rowsOf(metric, comparePast);
   const station = view.station;
   // 比較日のまとめ：片方だけが台風の日なら、比べる条件として言う（分からない日は言わない）。
@@ -512,7 +512,7 @@ export function CompareBoard({
             </>
           }
         />
-        <div className="side-body" data-rows={datesOnly ? "summary" : metric.id}>
+        <div className="side-body" data-rows={summaryTable ? "summary" : metric.id}>
           <Labels metric={metric} rows={targetRows} feelRow={targetFeel} sun={view.sun} onToggleSun={onToggleSun} />
           <div className="strip-wrap" ref={topWrap}>
             <Strip
