@@ -2,9 +2,14 @@
 // 図：平年は 1991〜2020年の30年の平均＝真ん中（2005年ごろ）の姿。気温は上がり続けるので、今は平年より高い所にいる（考え方の図で、目盛りは無い）。
 // グラフ：高知の年ごとの「平年との差」の平均（最高・最低）。数は research/standing-normal/build.py が気象庁の値から作る（shared/normalSpread.ts）。
 import { NORMAL_SPREAD } from "../../shared/normalSpread";
+import { formatNumber, roundJma } from "../../shared/numbers";
 import { DATA } from "../design/tokens";
 
-const sgn = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`;
+// 符号は表示の値（小数1桁に丸めた値）で決める：−0.04 は「+0.0」（前は「−0.0」）。
+const sgn = (v: number) => {
+  const r = roundJma(v, 1);
+  return `${r >= 0 ? "+" : "−"}${formatNumber(Math.abs(r), 1)}`;
+};
 
 export function NormalWhy({ station }: { station: string }) {
   const yearly = NORMAL_SPREAD.find((x) => x.station === station)?.yearly ?? [];
@@ -48,7 +53,7 @@ export function NormalWhy({ station }: { station: string }) {
         </text>
       </svg>
       {yearly.length > 0 && (
-        <svg viewBox="0 0 320 120" className="nw-fig" role="img" aria-label={`高知の年ごとの平年との差：${yearly.map((r) => `${r.year}年 最高${r.max >= 0 ? "+" : ""}${r.max.toFixed(1)} 最低${r.min >= 0 ? "+" : ""}${r.min.toFixed(1)}`).join("、")}`}>
+        <svg viewBox="0 0 320 120" className="nw-fig" role="img" aria-label={`高知の年ごとの平年との差：${yearly.map((r) => `${r.year}年 最高${r.max >= 0 ? "+" : ""}${formatNumber(r.max, 1)} 最低${r.min >= 0 ? "+" : ""}${formatNumber(r.min, 1)}`).join("、")}`}>
           <text x={20} y={12} className="chart-tick">
             高知の平年との差（年の平均、℃）
           </text>

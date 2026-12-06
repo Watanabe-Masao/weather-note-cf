@@ -12,6 +12,7 @@ import { HistoryCompareBoard } from "./HistoryCompareBoard";
 import { ShortHistoryBoard } from "./ShortHistoryBoard";
 import { LearnedCompareBoard } from "./LearnedCompareBoard";
 import { jstToday } from "../../shared/dates";
+import { formatNumber } from "../../shared/numbers";
 import { AccountSection } from "../account/AccountSection";
 import { useAccount } from "../account/account";
 import { centreUnknown, LEARNING_LABELS } from "../beta/comfort";
@@ -123,7 +124,7 @@ function LevelBand({ thresholds, onChange }: { thresholds: SavedFeel["thresholds
         ))}
         {thresholds.map((t, i) => (
           <span key={i} className="level-handle" style={{ left: `${pct(t)}%` }} aria-hidden>
-            <b>{t % 1 ? t.toFixed(1) : t}</b>
+            <b>{t % 1 ? formatNumber(t, 1) : t}</b>
           </span>
         ))}
       </div>
@@ -146,7 +147,7 @@ function LevelBand({ thresholds, onChange }: { thresholds: SavedFeel["thresholds
               <button onClick={() => onChange(moveThreshold(thresholds, i, t - STEP))} aria-label={`${LEVELS[i]}と${LEVELS[i + 1]}の境目を0.5度下げる`}>
                 <Glyph name="minus" size="12px" />
               </button>
-              <output aria-live="polite">{t.toFixed(1)}</output>
+              <output aria-live="polite">{formatNumber(t, 1)}</output>
               <button onClick={() => onChange(moveThreshold(thresholds, i, t + STEP))} aria-label={`${LEVELS[i]}と${LEVELS[i + 1]}の境目を0.5度上げる`}>
                 <Glyph name="plus" size="12px" />
               </button>
@@ -388,7 +389,7 @@ function SettingsBody({ store, station, onStation, feel, sun, onSun, onClose: _d
                 return ` 学習に使った記録 ${live.length - out.length}件、使わなかった記録 ${out.length}件（${why}）。`;
               })()}
               {beta.learning.muInterval && !centreUnknown(beta.learning.state)
-                ? ` 暑くも寒くもない肌感（最新の記録の条件）：95% ${beta.learning.muInterval[0].toFixed(1)}〜${beta.learning.muInterval[1].toFixed(1)}。`
+                ? ` 暑くも寒くもない肌感（最新の記録の条件）：95% ${formatNumber(beta.learning.muInterval[0], 1)}〜${formatNumber(beta.learning.muInterval[1], 1)}。`
                 : ""}
             </small>
           </span>
