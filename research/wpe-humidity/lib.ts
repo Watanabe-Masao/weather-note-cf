@@ -6,6 +6,7 @@
 // 品質（K7）：元の文字に ) ] # × /// のある値、空欄・-- は使わない。範囲の外（0〜100 の外）は止める（S1 4章）。
 // 3値（HS1-14）：A は両端の RH が使えれば判定。D は ①両端 ②向き（逆なら成り立たない）③いつもの値 M ④ずれ、の順。
 // 丸め（HS1-17）：ΔRH は観測のまま（整数なら整数）。M は 0.01 で丸めて持ち、ΔRH − M も 0.01 で丸めて比べる。
+import { columnMap, parseTable } from "../../worker/src/jma-tables";
 import { type Access, daysBetween, type Day, isDate } from "../wpe-common/access";
 
 export type Tri = true | false | null;
@@ -194,4 +195,24 @@ export function planYear(access: Access, year: number): Map<string, string[]> {
     if (keys.length) plan.set(date, keys);
   }
   return plan;
+}
+
+// ---- 表の見出しの確かめ（12/6 渡辺さん：列が無いことと、列はあるが空欄であることを分ける） -----------------
+
+/** 気象庁の表の形式が違う（要る列が見出しに無い）。取得の失敗（null）にせず、取得を止める。 */
+export class TableFormatError extends Error {}
+
+/** 日別の表で、要素ごとに要る欄（K5・K6）。 */
+export const DAILY: Record<string, string[]> = { humidity: ["humidity", "humidityMin"], temp: ["max", "min"], rain: ["rain"], sun: ["sun"], wind: ["windMax"] };
+
+/**
+ * 表の HTML から、`keys` の欄の元の文字を行ごとに取り出す。**保存の前に、要る欄の見出しがあるかを確かめ、無ければ止める**
+ * （TableFormatError）。見出しがある欄の空欄・品質の印（`)` `]` `#` `×` `///`）は、元の文字のまま残す（読み方は loadDays のあと）。
+ * 表の読み方そのものはアプリと同じ（worker/src/jma-tables.ts の columnMap・parseTable）。
+ */
+export function rowsWithColumns(html: string, hourly: boolean, keys: readonly string[], where: string): { n: number; raw: Record<string, string> }[] {
+  const cols = columnMap(html, hourly);
+  const lack = keys.filter((k) => !(k in cols) || cols[k] < 0);
+  if (lack.length) throw new TableFormatError(`${where}：気象庁の表の形式が違う（見出しに ${lack.join("・")} の列が無い）。取得を止める`);
+  return parseTable(html, hourly).map((r) => ({ n: r.n, raw: Object.fromEntries(keys.map((k) => [k, r.raw[k]])) }));
 }

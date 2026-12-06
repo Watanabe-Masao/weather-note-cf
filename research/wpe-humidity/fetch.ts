@@ -6,13 +6,15 @@
 // - 日ごとに、許された要素の欄だけを書く。許された要素が無い日は取らない。その年に許された日が無ければ止める。
 // - 取れなかった日は hourly に null と書く（取得の記録。access の loadDays・assertComplete が読む）。
 // 時別は1秒に1日。失敗したら 5秒待って3回まで（Phase 3 の fetch.ts と同じ）。
+// 表の見出しに要る列が無いとき（表の形式が違う）は、取れなかった日にせず、取得全体を止める（12/6 渡辺さん）。
+// 列はあるが空欄の値・品質の印は、元の文字のまま残す。
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import stations from "../../shared/stations.json";
 import type { Station } from "../../shared/types";
-import { fetchDailyMonth, fetchHourlyDay } from "../../worker/src/jma-tables";
+import { tableUrl } from "../../worker/src/jma-tables";
 import { fingerprint, openAccess, type Stage } from "../wpe-common/access";
-import { FIELDS, planYear } from "./lib";
+import { DAILY, FIELDS, planYear, rowsWithColumns, TableFormatError } from "./lib";
 
 const arg = (k: string, d: string) => {
   const i = process.argv.indexOf(`--${k}`);
@@ -37,6 +39,7 @@ async function tryThree<T>(what: string, f: () => Promise<T>): Promise<T | null>
       await sleep(1000);
       return v;
     } catch (e) {
+      if (e instanceof TableFormatError) throw e; // 形式が違うのは、待っても直らない
       console.error(what, String(e));
       await sleep(5000);
     }
@@ -44,34 +47,41 @@ async function tryThree<T>(what: string, f: () => Promise<T>): Promise<T | null>
   return null;
 }
 
-const rawOf = (r: unknown, k: string): string | null => ((r as { raw?: Record<string, string> }).raw?.[k] ?? null) as string | null;
+async function getHtml(url: string): Promise<string> {
+  const r = await fetch(url, { signal: AbortSignal.timeout(25_000) });
+  if (!r.ok) throw new Error(`気象庁への接続に失敗（${r.status}）`);
+  return r.text();
+}
 
 // 時別：許された要素の欄だけ（欄の名前は jma-tables の hourly の名前と同じ：FIELDS）。
 const hourly: Record<string, { n: number; raw: Record<string, string | null> }[] | null> = {};
 const failed: string[] = [];
 for (const [day, els] of plan) {
   const keys = els.map((el) => FIELDS[el as keyof typeof FIELDS]);
-  const got = await tryThree(day, () => fetchHourlyDay(station, day));
-  hourly[day] = got ? got.rows.map((r) => ({ n: r.n, raw: Object.fromEntries(keys.map((k) => [k, rawOf(r, k)])) })) : null;
+  const [y, m, d] = day.split("-").map(Number);
+  const got = await tryThree(day, async () => rowsWithColumns(await getHtml(tableUrl(station, y, m, d)), true, keys, day));
+  hourly[day] = got;
   if (!got) failed.push(day);
 }
 
 // 日別：K5（日照・日降水・日最大風速）と K6（日平均湿度・日最小湿度）。許された要素の欄だけ、その年の日だけ。
-const DAILY: Record<string, string[]> = { humidity: ["humidity", "humidityMin"], temp: ["max", "min"], rain: ["rain"], sun: ["sun"], wind: ["windMax"] };
 const daily: Record<string, Record<string, string | null>> = {};
 const failedMonths: string[] = [];
 for (let m = 1; m <= 12; m++) {
   const month = `${year}-${String(m).padStart(2, "0")}`;
   if (![...plan.keys()].some((d) => d.startsWith(month))) continue;
-  const got = await tryThree(month, () => fetchDailyMonth(station, month, "2099-01-01"));
+  // その月に要る日別の欄（許された要素の欄の和）。見出しが無ければ止める。
+  const need = [...new Set([...plan].filter(([d]) => d.startsWith(month)).flatMap(([, els]) => els.flatMap((el) => DAILY[el] ?? [])))];
+  const got = await tryThree(month, async () => rowsWithColumns(await getHtml(tableUrl(station, year, m)), false, need, month));
   if (!got) {
     failedMonths.push(month);
     continue;
   }
-  for (const r of got.rows) {
-    const els = plan.get(r.date);
+  for (const r of got) {
+    const date = `${month}-${String(r.n).padStart(2, "0")}`;
+    const els = plan.get(date);
     if (!els) continue;
-    daily[r.date] = Object.fromEntries(els.flatMap((el) => DAILY[el] ?? []).map((k) => [k, rawOf(r, k)]));
+    daily[date] = Object.fromEntries(els.flatMap((el) => DAILY[el] ?? []).map((k) => [k, r.raw[k]]));
   }
 }
 

@@ -41,7 +41,7 @@ export function numericCell(raw: string, key: string): { value: number | null; q
   return { value, quality };
 }
 
-export function parseTable(html: string, hourly = false): ParsedRow[] {
+function readTable(html: string, hourly: boolean): { rows: string[]; map: Record<string, number> } {
   const table = html.match(/<table[^>]*id=['"]tablefix1['"][^>]*>([\s\S]*?)<\/table>/i)?.[1];
   if (!table) throw new SourceError("気象庁の表を読み取れませんでした。時間をおいて再取得してください。");
   const rows = [...table.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((x) => x[1]);
@@ -99,6 +99,19 @@ export function parseTable(html: string, hourly = false): ParsedRow[] {
         dayWeather: find(/天気概況/, /昼/),
         nightWeather: find(/天気概況/, /夜/),
       };
+  return { rows, map };
+}
+
+/**
+ * 表の見出しから、欄の名前 → 列の番号（見つからなければ −1）。parseTable と、研究の取得の見出しの確かめ
+ * （research/wpe-humidity/fetch.ts：列が無いことと、列はあるが空欄であることを分ける）が同じ関数を使う。
+ */
+export function columnMap(html: string, hourly = false): Record<string, number> {
+  return readTable(html, hourly).map;
+}
+
+export function parseTable(html: string, hourly = false): ParsedRow[] {
+  const { rows, map } = readTable(html, hourly);
   if (map.temp < 0 || map.rain < 0)
     throw new SourceError("気象庁の表の形式が変わりました。列の対応を確認する必要があります。");
 
