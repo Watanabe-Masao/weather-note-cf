@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { dailyRadiation } from "../src/chartMetrics";
 import { fillFrom } from "../src/data/authority";
+import { radiationNightHour, radiationObsWindow, stationLatLon } from "../shared/sunTimes";
 import type { WeatherRow } from "../shared/types";
 
 const D = "2026-11-10";
@@ -104,5 +105,46 @@ describe("夜の空欄に予報の日射を貸さない（12/6 22:03：暫定の
     const lent = fillFrom(am(12), "amedas", { ...fc(12), solar: 300 }, "forecast");
     expect(lent.solar).toBe(300);
     expect(dailyRadiation(actualDay, day((n) => fillFrom(am(n), "amedas", fc(n), "forecast")))).toBeNull();
+  });
+});
+
+describe("観測時間の境目と、日射の列の無い行（12/6 渡辺さん、気象観測統計指針：日の出の 30 分前〜日の入りの 30 分後）", () => {
+  const K = "47893";
+  /** 高知 date の1日。観測時間に重なる時間は測った値（既定 0.00、日中 1.00）、重ならない時間は空欄。over で時刻ごとに差し替える。 */
+  const kochiDay = (date: string, over: Record<number, Partial<WeatherRow>> = {}) => {
+    const at = stationLatLon(K)!;
+    const w = radiationObsWindow(date, at);
+    return Array.from({ length: 24 }, (_, i) => {
+      const n = i + 1;
+      const inObs = (n - 1) * 60 < w.to && n * 60 > w.from;
+      const v = n >= 9 && n <= 15 ? 1 : 0;
+      return { date, n, type: "actual", provider: "JMA", raw: { radiation: inObs ? v.toFixed(2) : "" }, quality: {}, unpublished: [], columns: ["temp", "radiation"], temp: 15, radiation: inObs ? v : null, ...over[n] } as WeatherRow;
+    });
+  };
+  const dayRow = (date: string) => ({ date, type: "actual", provider: "JMA", raw: {}, quality: {} }) as unknown as WeatherRow;
+
+  it("高知 12/4・12/5 の 18 時（17〜18 時）は観測時間（17:27 ごろまで）と重なる。19 時は重ならない", () => {
+    const at = stationLatLon(K)!;
+    for (const d of ["2026-12-04", "2026-12-05"]) {
+      const w = radiationObsWindow(d, at);
+      expect(w.to / 60, d).toBeGreaterThan(17.4);
+      expect(w.to / 60, d).toBeLessThan(17.5);
+      expect(radiationNightHour(d, 18, at), d).toBe(false);
+      expect(radiationNightHour(d, 19, at), d).toBe(true);
+    }
+  });
+
+  it("観測時間に重なる 18 時の空欄は分からない（日の合計を出さない）。測った 0.0 なら 0 として合計する", () => {
+    const d = "2026-12-04";
+    expect(dailyRadiation(dayRow(d), kochiDay(d), null, K)).toBe(7);
+    expect(dailyRadiation(dayRow(d), kochiDay(d, { 18: { radiation: null, raw: { radiation: "" } } }), null, K)).toBeNull();
+    expect(dailyRadiation(dayRow(d), kochiDay(d, { 18: { radiation: 0, raw: { radiation: "0.00" } } }), null, K)).toBe(7);
+  });
+
+  it("日射の列そのものが無い行は、予報も無ければ観測の日の合計を出さない（夜の空欄と同じ 0 にしない）", () => {
+    const d = "2026-12-04";
+    expect(dailyRadiation(dayRow(d), kochiDay(d, { 2: { columns: ["temp"] } }), null, K)).toBeNull();
+    // 列のある夜の空欄なら 0（これまでどおり）
+    expect(dailyRadiation(dayRow(d), kochiDay(d, { 2: { columns: ["temp", "radiation"] } }), null, K)).toBe(7);
   });
 });

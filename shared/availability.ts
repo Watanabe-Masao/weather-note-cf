@@ -11,7 +11,7 @@
 // 理由（NoValueWhy）は8つ：対象外・取れません・欠測・まだ・取得失敗・一部だけ（値は出す）・判定できない（12/4、R3-04）・観測値なし（///、12/4）。比べられない差は別（comparable）。
 
 import { FIRST_DAY } from "./dates";
-import { DEFAULT_LAT_LON, nightHour, stationLatLon } from "./sunTimes";
+import { DEFAULT_LAT_LON, nightHour, radiationNightHour, stationLatLon } from "./sunTimes";
 import type { WeatherRow } from "./types";
 
 export type NoValueWhy = "outside" | "gone" | "absent" | "pending" | "failed" | "partial" | "undetermined" | "unobserved";
@@ -296,6 +296,8 @@ function cellWhy(r: WeatherRow, field: string, hourly: boolean, at: { lat: numbe
   if (typeof raw === "string" && raw.includes("///")) return "unobserved";
   const blank = raw === "" || (r.unpublished?.includes(field) ?? false);
   if (!blank) return null;
-  if (hourly && NIGHT_BLANK.has(field) && !r.unpublished?.includes(field) && nightHour(r.date, r.n, at)) return null;
+  // 日射は観測時間（日の出の 30 分前〜日の入りの 30 分後）の外だけ、日照は太陽が地平線の下だけを「理由あり」とする（12/6）。
+  const night = field === "radiation" ? radiationNightHour(r.date, r.n, at) : nightHour(r.date, r.n, at);
+  if (hourly && NIGHT_BLANK.has(field) && !r.unpublished?.includes(field) && night) return null;
   return "undetermined";
 }
