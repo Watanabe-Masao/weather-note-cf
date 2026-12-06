@@ -1434,29 +1434,19 @@
   "why": "分から 10 分ごとの番号"
  },
  "src/ui/MoonSheet.tsx#ev:Math.round": {
-  "kind": "other",
-  "n": 2,
-  "why": "出入りの時刻（分）と方位（°、天体の位置）の整数"
- },
- "src/ui/MoonSheet.tsx#MoonSheet:toFixed": {
-  "kind": "other",
-  "n": 3,
-  "why": "月齢・月の明るさ（等級）の小数1桁（天体の値）"
+  "kind": "time",
+  "n": 1,
+  "why": "出入りの時刻（分）の整数（方位は showAs）"
  },
  "src/ui/MoonSheet.tsx#MoonSheet:Math.round": {
   "kind": "other",
-  "n": 3,
-  "why": "明るい部分の割合（%）と南中の高さ（°、天体の位置）"
+  "n": 2,
+  "why": "明るい部分の割合（%）と時の番号（南中の高さは showAs）"
  },
  "src/ui/MoonSheet.tsx#MoonDaySheet:Math.round": {
   "kind": "other",
-  "n": 6,
-  "why": "月の出入りの時刻（分）・方位と高さ（°）・大きさの平均との差（%）"
- },
- "src/ui/MoonSheet.tsx#MoonDaySheet:toFixed": {
-  "kind": "other",
-  "n": 2,
-  "why": "月齢と月までの距離（万km）（天体の値）"
+  "n": 3,
+  "why": "月の出入りの時刻（分）・大きさの平均との差（%）（方位と高さは showAs）"
  },
  "src/ui/MoonSheet.tsx#MoonTrend:Math.floor": {
   "kind": "geom",
@@ -1469,9 +1459,9 @@
   "why": "グラフの縦軸の上端"
  },
  "src/ui/MoonSheet.tsx#MoonTrend:toFixed": {
-  "kind": "other",
-  "n": 8,
-  "why": "座標と天体値の表示が混在：SVG の座標と、月の見かけの角直径（°）の目盛り・読み上げ"
+  "kind": "geom",
+  "n": 5,
+  "why": "SVG の座標（月の角直径の目盛り・読み上げは showAs）"
  },
  "src/ui/MoonSheet.tsx#pick:Math.round": {
   "kind": "geom",
@@ -1480,8 +1470,8 @@
  },
  "src/ui/MoonSheet.tsx#MoonObserve:Math.round": {
   "kind": "other",
-  "n": 6,
-  "why": "月の絵の大きさ（px）・大きさの割合（%）・高さ（°）・距離（万km）・時刻（分）"
+  "n": 3,
+  "why": "月の絵の大きさ（px）・大きさの割合（%）・時刻（分）（高さ・距離は showAs）"
  },
  "src/ui/MoonSheet.tsx#MoonObserve:toFixed": {
   "kind": "ratio",
@@ -1557,11 +1547,6 @@
   "n": 1,
   "why": "肌感の境目を設定の刻み（0.5）にそろえる（入力の刻み）"
  },
- "src/ui/Settings.tsx#SettingsBody:toFixed": {
-  "kind": "other",
-  "n": 8,
-  "why": "学習のモデルの評価の値（α・RPS・対数損失・偏りと平均のずれ（段階））"
- },
  "src/ui/Settings.tsx#SettingsBody:Math.round": {
   "kind": "ratio",
   "n": 3,
@@ -1608,14 +1593,14 @@
   "why": "グラフの縦軸の上端（10°ごと）"
  },
  "src/ui/SunSheet.tsx#SunSheet:toFixed": {
-  "kind": "other",
-  "n": 5,
-  "why": "座標と天体値の表示が混在：SVG の線の座標と、月齢の小数1桁"
+  "kind": "geom",
+  "n": 4,
+  "why": "SVG の線の座標（月齢は showAs）"
  },
  "src/ui/SunSheet.tsx#SunSheet:Math.round": {
   "kind": "other",
-  "n": 14,
-  "why": "時刻（10 分）・方位と高さ（°、天体の位置）・明るい部分の割合（%）"
+  "n": 4,
+  "why": "時刻（10 分）・補正の 0.1 刻み・明るい部分の割合（%）（方位と高さは showAs）"
  },
  "src/ui/SunSheet.tsx#onTap:Math.round": {
   "kind": "geom",
@@ -1641,11 +1626,6 @@
   "kind": "geom",
   "n": 1,
   "why": "触れた位置から時刻（10 分）"
- },
- "src/ui/SunSheet.tsx#SkyPan:Math.round": {
-  "kind": "geom",
-  "n": 1,
-  "why": "方位・高さ（°）の整数と倍率"
  },
  "src/ui/SunSheet.tsx#SkyPan:toFixed": {
   "kind": "geom",
@@ -1679,8 +1659,8 @@
  },
  "src/ui/SunSheet.tsx#SkyWindow:Math.round": {
   "kind": "geom",
-  "n": 5,
-  "why": "向けた方位・高さ（°）の整数と倍率"
+  "n": 1,
+  "why": "拡大の倍率の整数（方位・高さは showAs）"
  },
  "src/ui/SunTestBoard.tsx#SunTestBoard:Math.floor": {
   "kind": "geom",

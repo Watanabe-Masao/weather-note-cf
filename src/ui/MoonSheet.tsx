@@ -13,7 +13,7 @@ import { fullMoonInfo } from "../../shared/fullMoonNames";
 import { dms, fullMoonName, MOON_MEAN_DIAMETER, moonDistance, moonLimb, moonMagnitude, moonNorth, moonPhase, moonQuarters, moonShapeName, moonTimes, moonTint, moonTopo, QUARTER_NAME, SHAPE_NOTE } from "../../shared/moon";
 import { DEFAULT_LAT_LON, stationLatLon } from "../../shared/sunTimes";
 import { moonSeen } from "../../shared/moonLook";
-import { dateLabel } from "../design/format";
+import { dateLabel, showAs } from "../design/format";
 import { Button, Glyph, IconButton, InfoNote, Segmented } from "./kit";
 import { ICON, onSkyVars, SKY_ICON } from "../design/tokens";
 import { svgTextSize, useDrawnWidth } from "./useDrawnWidth";
@@ -150,7 +150,7 @@ export function MoonSheet({ date, station, here, onHere, onClose, weather }: { d
     <div className="sun-key">
       <small>{label}</small>
       <b>{e ? clockOf(Math.round(e.at)) : "—"}</b>
-      <small>{e ? (note ?? `${dirName(e.azimuth)} ${Math.round(e.azimuth)}°`) : "この日は無し"}</small>
+      <small>{e ? (note ?? `${dirName(e.azimuth)} ${showAs("天体の角度", e.azimuth)}°`) : "この日は無し"}</small>
     </div>
   );
   return (
@@ -164,7 +164,7 @@ export function MoonSheet({ date, station, here, onHere, onClose, weather }: { d
             {old && <span className="moon-old">{old}</span>}
           </b>
           <span>
-            月齢 {noon.age.toFixed(1)}・明るい部分 {Math.round(noon.illuminated * 100)}%
+            月齢 {showAs("月齢", noon.age)}・明るい部分 {Math.round(noon.illuminated * 100)}%
           </span>
           <InfoNote className="moon-note" more={
             <>
@@ -174,7 +174,7 @@ export function MoonSheet({ date, station, here, onHere, onClose, weather }: { d
               {" 月の計算：Astronomy Engine（国立天文台の暦と照らし合わせ済み）。"}
             </>
           }>
-            明るさ {mag.toFixed(1).replace("-", "−")} 等
+            明るさ {showAs("等級", mag).replace("-", "−")} 等
           </InfoNote>
         </div>
       </div>
@@ -188,7 +188,7 @@ export function MoonSheet({ date, station, here, onHere, onClose, weather }: { d
         {/* 時刻の順に（11/19：0時台の月の入りは前の晩に昇った月。出・南中・入りの順だと翌日と読み違えやすい）。 */}
         {[
           { at: t.rise?.at, node: ev("月の出", t.rise) },
-          { at: t.transit?.at, node: ev("南中", t.transit, t.transit ? `高さ ${Math.round(t.transit.altitude)}°` : undefined) },
+          { at: t.transit?.at, node: ev("南中", t.transit, t.transit ? `高さ ${showAs("天体の角度", t.transit.altitude)}°` : undefined) },
           { at: t.set?.at, node: ev("月の入り", t.set) },
         ]
           .sort((a, b) => (a.at ?? 9e9) - (b.at ?? 9e9))
@@ -234,7 +234,7 @@ export function MoonSheet({ date, station, here, onHere, onClose, weather }: { d
                 type="button"
                 className={d === sel ? "moon-cal-day on" : "moon-cal-day"}
                 aria-pressed={d === sel}
-                aria-label={`${dateLabel(d)}${marks.get(d) ? `、${QUARTER_NAME[marks.get(d)!.kind]}` : ""}、月齢 ${cp.age.toFixed(1)}、明るい部分 ${Math.round(cp.illuminated * 100)}%`}
+                aria-label={`${dateLabel(d)}${marks.get(d) ? `、${QUARTER_NAME[marks.get(d)!.kind]}` : ""}、月齢 ${showAs("月齢", cp.age)}、明るい部分 ${Math.round(cp.illuminated * 100)}%`}
                 onClick={() => {
                   pickDay(d);
                   setInfo(d);
@@ -299,9 +299,9 @@ function MoonDaySheet({ date, lat, lon, where, mark, onClose, onNames }: { date:
   const pct = Math.round((dist.diameter / MOON_MEAN_DIAMETER - 1) * 1000) / 10;
   const full = mark?.kind === 2 ? fullMoonName(mark.at) : null;
   const rows = [
-    { label: "月の出", e: t.rise, note: t.rise ? `${dirName(t.rise.azimuth)} ${Math.round(t.rise.azimuth)}°` : null },
-    { label: "南中", e: t.transit, note: t.transit ? `高さ ${Math.round(t.transit.altitude)}°` : null },
-    { label: "月の入り", e: t.set, note: t.set ? `${dirName(t.set.azimuth)} ${Math.round(t.set.azimuth)}°` : null },
+    { label: "月の出", e: t.rise, note: t.rise ? `${dirName(t.rise.azimuth)} ${showAs("天体の角度", t.rise.azimuth)}°` : null },
+    { label: "南中", e: t.transit, note: t.transit ? `高さ ${showAs("天体の角度", t.transit.altitude)}°` : null },
+    { label: "月の入り", e: t.set, note: t.set ? `${dirName(t.set.azimuth)} ${showAs("天体の角度", t.set.azimuth)}°` : null },
   ].sort((a, b) => (a.e?.at ?? 9e9) - (b.e?.at ?? 9e9));
   return (
     <ModalSheet title={`${dateLabel(date)}の月`} onClose={onClose} className="moon-day-sheet" size="fit">
@@ -321,7 +321,7 @@ function MoonDaySheet({ date, lat, lon, where, mark, onClose, onNames }: { date:
           {full && fullMoonInfo(full.name) && <small>{fullMoonInfo(full.name)!.short}</small>}
           {!mark && name.old && <small>{name.old}</small>}
           <small>
-            月齢 {p.age.toFixed(1)}・明るい部分 {Math.round(p.illuminated * 100)}%（正午、暦）
+            月齢 {showAs("月齢", p.age)}・明るい部分 {Math.round(p.illuminated * 100)}%（正午、暦）
           </small>
         </div>
       </div>
@@ -335,7 +335,7 @@ function MoonDaySheet({ date, lat, lon, where, mark, onClose, onNames }: { date:
         ))}
       </div>
       <p className="moon-day-size">
-        大きさ {dms(dist.diameter)}（平均より {pct >= 0 ? `+${pct}` : `${pct}`}%）・距離 {(dist.km / 10000).toFixed(1)}万km（正午）
+        大きさ {dms(dist.diameter)}（平均より {pct >= 0 ? `+${pct}` : `${pct}`}%）・距離 {showAs("月までの距離", dist.km / 10000)}万km（正午）
       </p>
       <small className="set-help">月の出・南中・月の入りは{where}から見た時刻です。</small>
       {mark?.kind === 2 && (
@@ -409,7 +409,7 @@ function MoonTrend({ cells, sel, onPick }: { cells: { d: string; p: ReturnType<t
         data-no-sheet-drag
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={`この月の満ち欠けと見かけの大きさ。見かけの大きさ ${Math.min(...sizes).toFixed(2)}°〜${Math.max(...sizes).toFixed(2)}°。押すとその日を選びます`}
+        aria-label={`この月の満ち欠けと見かけの大きさ。見かけの大きさ ${showAs("月の角直径", Math.min(...sizes))}°〜${showAs("月の角直径", Math.max(...sizes))}°。押すとその日を選びます`}
         onPointerDown={(e) => {
           e.stopPropagation();
           drag.current = true;
@@ -430,7 +430,7 @@ function MoonTrend({ cells, sel, onPick }: { cells: { d: string; p: ReturnType<t
         ))}
         {[lo, (lo + hi) / 2, hi].map((v) => (
           <text key={v} x={L - 4} y={yS(v) + 4} textAnchor="end" className="sun-tick" fontSize={fs}>
-            {v.toFixed(2)}°
+            {showAs("月の角直径", v)}°
           </text>
         ))}
         <path d={area} className="moon-trend-lit" />
@@ -493,7 +493,7 @@ function MoonObserve({ ms, min, lat, lon, where, sel, rise, here, onHere, sky, c
           // 月の後ろはその時刻の空の色（11/20）：天頂から地平へ。線と文字は空の上の色（テーマによらない）。
           style={{ ...(onSkyVars() as CSSProperties), background: `linear-gradient(${sky.zenith}, ${sky.horizon})` }}
           role="img"
-          aria-label={up ? `${clockOf(min)}の月：${dirName(topo.azimuth)} 高さ ${Math.round(topo.altitude)}°、光っている側は ${clockDir(limb)} の向き、大きさは平均の ${(ratio * 100).toFixed(1)}%${look === "whole" ? "（暗い側も描いた月の全体）" : ""}${cloud ? `。${cloudWhy(cloud)}` : ""}` : `${clockOf(min)}は月が地平線の下で見えません`}
+          aria-label={up ? `${clockOf(min)}の月：${dirName(topo.azimuth)} 高さ ${showAs("天体の角度", topo.altitude)}°、光っている側は ${clockDir(limb)} の向き、大きさは平均の ${(ratio * 100).toFixed(1)}%${look === "whole" ? "（暗い側も描いた月の全体）" : ""}${cloud ? `。${cloudWhy(cloud)}` : ""}` : `${clockOf(min)}は月が地平線の下で見えません`}
         >
           <svg className="moon-obs-ring" width={STAGE} height={STAGE} viewBox={`0 0 ${STAGE} ${STAGE}`} aria-hidden>
             <circle cx={STAGE / 2} cy={STAGE / 2} r={BASE / 2} />
@@ -538,7 +538,7 @@ function MoonObserve({ ms, min, lat, lon, where, sel, rise, here, onHere, sky, c
         {up ? (
           <>
             <b>
-              {dirName(topo.azimuth)} 高さ {Math.round(topo.altitude)}°
+              {dirName(topo.azimuth)} 高さ {showAs("天体の角度", topo.altitude)}°
             </b>
             <span>
               傾き：光っている側は <b>{clockDir(limb)}</b> の向き
@@ -546,7 +546,7 @@ function MoonObserve({ ms, min, lat, lon, where, sel, rise, here, onHere, sky, c
             <span>
               大きさ {dms(topo.diameter)}（平均より {pct >= 0 ? `+${pct}` : `${pct}`}%）
             </span>
-            <span>距離 {Math.round(topo.km / 1000) / 10}万km</span>
+            <span>距離 {showAs("月までの距離", topo.km / 10000)}万km</span>
           </>
         ) : (
           <>
