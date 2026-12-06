@@ -15,7 +15,8 @@ const OPTIONAL_HOURLY_NAMES = ["snowfall", "wind_gusts_10m", "visibility", "clou
 import { aggregateRecentDay, parseLivePoint } from "../worker/src/amedas";
 import { fixture } from "./fixture";
 
-const META = new Set(["date", "n", "type", "provider", "raw", "quality", "unpublished", "provisional"]);
+// columns（表にあった列、12/6）は値の項目ではなく行の印。無い古い行は「分からない」として扱うので、版を上げなくても「—」にならない。
+const META = new Set(["date", "n", "type", "provider", "raw", "quality", "unpublished", "provisional", "columns"]);
 const fields = (rows: unknown[]) => [...new Set((rows as WeatherRow[]).flatMap((r) => Object.keys(r).filter((k) => !META.has(k))))].sort();
 
 /** 版ごとの、行に出てくる項目。版を上げたら、ここに新しい版を足す（古い版は消さない＝いつ何が変わったかの記録）。 */

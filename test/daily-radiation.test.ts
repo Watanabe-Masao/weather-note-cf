@@ -13,7 +13,7 @@ const D = "2026-11-10";
 const jmaHour = (n: number, over: Partial<WeatherRow> = {}): WeatherRow => {
   const lit = n >= 7 && n <= 18;
   const v = n >= 9 && n <= 15 ? 1.0 : 0.0;
-  return { date: D, n, type: "actual", provider: "JMA", raw: { radiation: lit ? v.toFixed(1) : "" }, quality: {}, unpublished: [], temp: 15, radiation: lit ? v : null, ...over };
+  return { date: D, n, type: "actual", provider: "JMA", raw: { radiation: lit ? v.toFixed(1) : "" }, quality: {}, unpublished: [], columns: ["temp", "radiation"], temp: 15, radiation: lit ? v : null, ...over };
 };
 const day = (rows: (n: number) => WeatherRow) => Array.from({ length: 24 }, (_, i) => rows(i + 1));
 const actualDay = { date: D, type: "actual", provider: "JMA", raw: {}, quality: {} } as unknown as WeatherRow;
@@ -90,6 +90,13 @@ describe("夜の空欄に予報の日射を貸さない（12/6 22:03：暫定の
   it("予報の行と合わせても、24 時間の観測がそろえば日の日射量を出す", () => {
     const rows = day((n) => fillFrom(jmaHour(n), "jma", fc(n), "forecast"));
     expect(dailyRadiation(actualDay, rows, null, "47893")).toBe(7);
+  });
+
+  it("日射の列が無い表（日射を測っていない地点）・列があったか分からない古い行は、測っているとは言わず、これまでどおり借りる", () => {
+    const noCol = fillFrom(jmaHour(12, { radiation: null, raw: { radiation: "" }, columns: ["temp"] }), "jma", { ...fc(12), solar: 300 }, "forecast");
+    expect(noCol.solar).toBe(300);
+    const old = fillFrom(jmaHour(2, { columns: undefined }), "jma", fc(2), "forecast");
+    expect(old.solar).toBe(0);
   });
 
   it("速報（アメダス）の行は日射の項目を持たないので、これまでどおり予報の日射を借りる（日の日射量は出さない）", () => {

@@ -121,7 +121,7 @@ export function parseTable(html: string, hourly = false): ParsedRow[] {
     const cells = [...r.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => text(c[1]));
     const n = +cells[0];
     if (!Number.isInteger(n) || n < 1 || n > (hourly ? 24 : 31)) continue;
-    const row: ParsedRow = { n, raw: {}, quality: {}, unpublished: [] };
+    const row: ParsedRow = { n, raw: {}, quality: {}, unpublished: [], columns: Object.entries(map).filter(([k, i]) => i >= 0 && !TEXT_KEY.test(k)).map(([k]) => k) };
     for (const [key, i] of Object.entries(map)) {
       const raw = i < 0 ? "" : cells[i] ?? "";
       row.raw[key] = raw;
