@@ -1,8 +1,8 @@
 // 入力の指紋（WPE M1a PR 2、設計 第3版 6章、2026-12-06 渡辺さん「A」）。
 // 何のため：解析の結果を出したあとで、使った入力（気象庁の値など）が直されたら見つける（追跡）。古い値は残らない（再現ではない）。
 // どう作るか：
-//   1. 正規化：系列の見出し（変数・取得の仕様・地点・期間・観測か予報か・asOf）と、点ごとの欄（時刻・値・単位・品質・出どころ・
-//      疑問値・打ち切り、または欠測とその理由）を、決まった順・決まった書き方の1行にする。欄を変えたら DIGEST_FORMAT を上げる。
+//   1. 正規化：系列の見出し（変数・取得の仕様・地点・期間・観測か予報か・asOf・時間の区切り）と、点ごとの欄（時刻・値・単位・品質・出どころ・
+//      疑問値・打ち切り、または欠測とその理由）を、決まった順の JSON の配列の1行にする。欄を変えたら DIGEST_FORMAT を上げる。
 //   2. 日ごとの指紋：気象庁の1日（時別は区間の終わりの時刻なので、0:00 の値は前の日）ごとの行を SHA-256 にかける。
 //   3. 全体の指紋：見出しと、日ごとの指紋を並べて、もう一度 SHA-256（小さなマークル木：違えば、どの日かまで絞れる）。
 // SHA-256 をここに書く理由：画面（ブラウザ）・Worker（workerd）・試験（Node）の3つで、待たずに（同期で）同じ値を出すため。
@@ -11,7 +11,7 @@
 import type { Series, Val } from "./types";
 
 /** 正規化の書式の版。指紋に入れる欄・書き方を変えたら上げる（古い指紋とは比べられない）。 */
-export const DIGEST_FORMAT = 1;
+export const DIGEST_FORMAT = 2;
 
 // ── SHA-256（FIPS 180-4）─────────────────────────────────────────────
 const K = new Uint32Array([
@@ -69,37 +69,39 @@ export function sha256(text: string): string {
 }
 
 // ── 正規化 ─────────────────────────────────────────────────────────
+// 書式 2（中間審査 MI-08・MI-09、2026-12-06）：欄を固定の順の JSON の配列にする（文字の中の区切りと、欄の境目を取り違えない。
+//   書式 1 は区切りの文字を消していたので、違う入力が同じ行になりえた）。見出しに時間の区切り（band）を足した。
+// 何の同一性か（MI-10）：取得した入力そのものの識別。同じ意味でも表記が違えば（"+09:00" の有無など）違う指紋になる。
+//   区切りの表示名（label）は意味ではないので入れない。
 /** 数の書き方を1つに：JavaScript の最短の往復表記。-0 は 0。NaN・無限は投げる（入力の値として来ない約束）。 */
 const num = (x: number): string => {
   if (!Number.isFinite(x)) throw new Error(`指紋に入れられない数：${x}`);
   return Object.is(x, -0) ? "0" : String(x);
 };
-/** 欄の区切り（値の中に出ない文字）。 */
-const SEP = "\u001f";
-const field = (x: string | undefined): string => (x ?? "").replaceAll(SEP, "");
+const str = (x: string | undefined): string | null => (x === undefined ? null : String(x));
 
 /** 点1つの正規化した行。欄の順は固定（ここを変えたら DIGEST_FORMAT を上げる）。 */
 export function canonicalPoint(t: string, val: Val): string {
-  if ("none" in val) return ["none", field(t), field(val.none)].join(SEP);
-  return ["v", field(t), num(val.v), field(val.unit), field(val.q), field(val.src), val.doubt ? "#" : "", field(val.bound)].join(SEP);
+  if ("none" in val) return JSON.stringify(["none", str(t), str(val.none)]);
+  return JSON.stringify(["v", str(t), num(val.v), str(val.unit), str(val.q), str(val.src), val.doubt === true, str(val.bound)]);
 }
 
 /** 系列の見出しの正規化した行。 */
 export function canonicalHead(s: Series): string {
-  return [
+  const b = s.band;
+  return JSON.stringify([
     `f${DIGEST_FORMAT}`,
-    field(s.var),
-    field(s.key),
-    field(s.unit),
-    field(s.grain),
-    field(s.source),
-    field(s.origin),
-    field(s.where),
-    field(s.frame?.from),
-    field(s.frame?.to),
-    field(s.asOf?.cutoff),
-    (s.asOf?.receipts ?? []).map(field).join(","),
-  ].join(SEP);
+    str(s.var),
+    str(s.key),
+    str(s.unit),
+    str(s.grain),
+    str(s.source),
+    str(s.origin),
+    str(s.where),
+    s.frame ? [str(s.frame.from), str(s.frame.to)] : null,
+    s.asOf ? [str(s.asOf.cutoff), (s.asOf.receipts ?? []).map((r) => String(r))] : null,
+    b ? [str(b.set), str(b.id), str(b.basis), str(b.date), num(b.fromMin), num(b.toMin), b.snapped === true] : null,
+  ]);
 }
 
 /**
@@ -138,7 +140,7 @@ export function inputDigest(s: Series): InputDigest {
   }
   const days = [...byDay.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([date, rows]) => ({ date, digest: sha256(rows.join("\n")), points: rows.length }));
   const head = canonicalHead(s);
-  const digest = sha256([head, ...days.map((d) => `${d.date}${SEP}${d.digest}`)].join("\n"));
+  const digest = sha256(JSON.stringify([head, days.map((d) => [d.date, d.digest])]));
   return { format: DIGEST_FORMAT, digest, head: sha256(head), days, points: s.points.length };
 }
 
