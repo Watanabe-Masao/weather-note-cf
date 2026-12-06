@@ -1,3 +1,4 @@
+import type { ReferenceDef } from "./reference";
 // 気温の1時間の変化の「いつもの値」（WPE Phase 3、wpe-30・wpe-32）。月（1〜12）× 終わりの時刻（1〜24）ごとの、1時間の気温の変化の中央値（℃）。
 // 作り方：research/wpe-phase3/lib.ts の buildBaseline と同じ（変化は 0.1℃ に丸める：外部レビュー R3-18）。高知（47893）の気象庁の時別の気温、
 //   調整の期間 2016〜2022 だけ。品質の印のある値は使わない。月・時刻ごとに 30 個以上（TEMP_RISE_NORMAL_N）。評価の期間の値では作り直さない。
@@ -41,3 +42,24 @@ export const TEMP_RISE_NORMAL_N: readonly (readonly number[])[] = [
   [210, 210, 210, 209, 209, 210, 210, 210, 210, 210, 210, 210, 210, 210, 210, 210, 210, 210, 210, 210, 210, 210, 210, 210],
   [217, 217, 217, 217, 217, 217, 217, 217, 217, 216, 216, 216, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217, 217],
 ];
+
+/**
+ * 気温の1時間の上がりの「いつもの値」（WPE M1a 完了審査の補修 2、12/6、MC-05）。中身はこのファイルの表（Phase 3、wpe-30・wpe-32）。
+ * temp.change@2 の riseDev（いつもの上がりとの差）が使う。版は表の版（TEMP_RISE_NORMAL_META.version）。
+ */
+export const REF_TEMP_RISE_NORMAL: ReferenceDef = {
+  id: "ref.tempRiseNormal",
+  version: TEMP_RISE_NORMAL_META.version,
+  label: "気温の1時間の上がりのいつもの値（高知 47893、月×時刻の中央値。Weather Note の計算）",
+  provider: "WeatherNote",
+  period: { kind: "fixed", from: 2016, to: 2022 },
+  items: { temp: { agg: "median", digits: 2 } },
+  rules: [
+    "高知（47893）の気象庁の時別の気温、調整の期間 2016〜2022 だけ（評価の期間の値では作り直さない）",
+    "月（1〜12）× 終わりの時刻（1〜24）ごとの、1時間の気温の変化（0.1℃ に丸めた値）の中央値",
+    "品質の印のある値は使わない。月・時刻ごとに 30 個以上",
+    "ほかの地点・ほかの時間幅には当てない",
+  ],
+  usedIn: ["temp.change@2 の riseDev（temp.riseUnusual@2 の判定）"],
+  code: "shared/wpe/tempNormals.ts",
+};

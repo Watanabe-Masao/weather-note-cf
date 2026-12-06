@@ -128,7 +128,10 @@ export function checkUse(asset: string, req: UseRequest, list: readonly Asset[] 
     if (a.kind === "op" && (a.stage ?? 1) > 1) return { ok: false, asset, refused: "stage", why: `段 ${a.stage} の演算は、直接は公開しない` };
     if (NOT_PUBLIC.includes(m.verification)) return { ok: false, asset, refused: "status", why: `研究の状態が ${m.verification}` };
     if (!m.published) return { ok: false, asset, refused: "unpublished", why: "公開の承認が無い" };
-    const hidden = deps.filter((d) => !d.a?.meta || NOT_PUBLIC.includes(d.a.meta.verification) || !(d.a.meta.published && (d.a.kind !== "op" || (d.a.stage ?? 1) === 1) || d.a.meta.componentOf?.includes(asset))).map((d) => d.name);
+    // 依存の材料は「公開した段 1」か、「componentOf に書いた資産が、この実行で使う資産（自分か依存）の中にある」もの
+    //   （材料の材料：temp.fallSharp → temp.change → ref.tempRiseNormal。依存はどれも同じ確かめを受けるので、輪の外へは広がらない）。
+    const inRun = new Set([asset, ...deps.map((d) => d.name)]);
+    const hidden = deps.filter((d) => !d.a?.meta || NOT_PUBLIC.includes(d.a.meta.verification) || !((d.a.meta.published && (d.a.kind !== "op" || (d.a.stage ?? 1) === 1)) || d.a.meta.componentOf?.some((c) => inRun.has(c)))).map((d) => d.name);
     if (hidden.length) return { ok: false, asset, refused: "unpublished-dependency", why: `公開していない資産を使う（${hidden.join("・")}）` };
     const out = scopes.find((x) => x.m.verification === "validated" && !x.r.ok);
     if (out) return { ok: false, asset, refused: "out-of-scope", why: out.r.why! };

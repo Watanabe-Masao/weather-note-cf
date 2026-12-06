@@ -12,7 +12,9 @@ import { type Op, opName } from "./op";
 import { PATTERNS, type PatternDef, patternName, PATTERN_USES } from "./patterns";
 import { type Recipe, RECIPES, recipeName } from "./recipes";
 import { type ReferenceDef, REFERENCES, referenceName } from "./reference";
+import { OP_REFS } from "./opRefs";
 import { OPS } from "./registry";
+import { REF_TEMP_RISE_NORMAL } from "./tempNormals";
 
 /** 研究の検証状態（計画 3-4）。 */
 export type Verification =
@@ -145,6 +147,15 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
   // 比べる基準（今の画面で使っている：β の報告・時刻ごとの比べ・気温の立ち位置）
   "ref.recent5@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: "Weather Note の計算（加重平均）。重みは ER-14 の毎年の確かめで見る" },
   "ref.normals@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: "気象庁の平年値（1991〜2020）" },
+  "ref.tempRiseNormal@2": {
+    verification: "no-research",
+    dataUses: ["past-observed"],
+    claimUses: ["fact"],
+    published: false,
+    componentOf: ["temp.change@2"],
+    limits: "Phase 3 の研究で作った表（高知 47893 の 2016〜2022）。temp.change@2 の riseDev の材料だけ。ほかの地点には当てない（表が無い地点は判定できない）",
+    evidence: PHASE3,
+  },
   "ref.sameHourBefore@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: "その日の前の 7・14・30 日の同じ時刻" },
 };
 
@@ -153,7 +164,7 @@ export interface Asset {
   /** id@版 */
   name: string;
   label: string;
-  /** 使う資産の名前（演算の uses、パターンの演算、組み合わせの uses）。 */
+  /** 使う資産の名前（演算の uses と基準（opRefs.ts）、パターンの演算、組み合わせの uses）。 */
   deps: readonly string[];
   /** 演算の段（A06）。演算だけ。 */
   stage?: 1 | 2 | 3;
@@ -167,11 +178,11 @@ export function assetsOf(
   ops: readonly Op<string>[] = OPS,
   patterns: readonly PatternDef[] = PATTERNS,
   recipes: readonly Recipe[] = RECIPES,
-  refs: readonly ReferenceDef[] = REFERENCES,
+  refs: readonly ReferenceDef[] = [...REFERENCES, REF_TEMP_RISE_NORMAL],
   meta: Readonly<Record<string, AssetMeta>> = ASSET_META,
 ): Asset[] {
   return [
-    ...ops.map((o) => ({ kind: "op" as const, name: opName(o), label: o.label, deps: [...(o.uses ?? [])], stage: o.stage, meta: meta[opName(o)] })),
+    ...ops.map((o) => ({ kind: "op" as const, name: opName(o), label: o.label, deps: [...(o.uses ?? []), ...(OP_REFS[opName(o)] ?? [])], stage: o.stage, meta: meta[opName(o)] })),
     ...patterns.map((d) => ({ kind: "pattern" as const, name: patternName(d), label: d.label, deps: [patternOp(d)], meta: meta[patternName(d)] })),
     ...recipes.map((r) => ({ kind: "recipe" as const, name: recipeName(r), label: r.label, deps: [...r.uses, ...(r.patterns ?? [])], meta: meta[recipeName(r)] })),
     ...refs.map((r) => ({ kind: "reference" as const, name: referenceName(r), label: r.label, deps: [], meta: meta[referenceName(r)] })),
