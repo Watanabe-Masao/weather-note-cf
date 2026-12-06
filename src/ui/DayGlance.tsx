@@ -33,7 +33,8 @@ import { Badge, Button, Chip, confidenceOfRow, Glyph, type Kind } from "./kit";
 import { useRadarText } from "./rainNow/RainNowCard";
 import { TyphoonTag } from "./TyphoonTag";
 import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
-import { hoursWeather } from "../../shared/dayWeather";
+import { dayWeatherOf, hoursWeather } from "../../shared/dayWeather";
+import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { formatNumber } from "../../shared/numbers";
 
 /** 差の書き方：+3.0 ／ −1.2 ／ ±0.0（丸めた値どうしの差）。 */
@@ -115,6 +116,7 @@ export function DayGlance({
 /** 天気の面：天気の絵・出どころ・強風／暴風と、要約の1文。押すと文字のまとめ。 */
 function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; station: string; date: string; kind: string; lead: string | null; onOpen?: () => void }) {
   const storm = stormOfRow(row);
+  const words = dayWeatherWords(dayWeatherOf(row, station));
   const body = (
     <>
       <span className="dg-wx">
@@ -123,6 +125,8 @@ function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; sta
         {kind && <Badge kind={kind as Kind} confidence={confidenceOfRow(row)} />}
       </span>
       <span className="dg-say">
+        {/* 天気の言葉（雨のち曇り、推定は（推定）。12/6 渡辺さん）。絵と同じ元（dayWeatherOf）。無い日は何も出さない。 */}
+        {words && <b className="dg-words wx-words">{breakBeforeTurns(words)}</b>}
         {storm && (
           <b className="dg-storm">
             {STORM[storm].label}
