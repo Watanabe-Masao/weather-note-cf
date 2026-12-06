@@ -1,7 +1,7 @@
 // 変わったファイルから、影響する変数 → 演算 → 組み合わせ → 使っている所を出す（外部レビュー 12/1 ER-05）。
 //   - 取得・正規化・正本選択のコード：取得の仕様（shared/wpe/vars.ts の SOURCES）の code に書いたファイル（ディレクトリなら、その中のどれか）
 //   - 演算のコード：演算のファイルと、そこから相対で import するファイル（指紋と同じ範囲、opSources.ts の closureOf）
-//   - 組み合わせ：shared/wpe/recipes.ts と、使う演算が影響を受けたとき
+//   - 組み合わせ：自分のファイル（Recipe.file、無ければ shared/wpe/recipes.ts）と、使う演算が影響を受けたとき
 // CI は PR の差分でこれを走らせ、結果を実行のまとめに書く（.github/workflows/check.yml、npm run wpe-impact）。
 // 線は「コードがそう書いてある」だけ（A07）。影響が無いと出ても、値が変わらないことを確かめたわけではない。
 import { relative, resolve } from "node:path";
@@ -66,8 +66,6 @@ export function impactOf(changed: readonly string[], users: Record<string, strin
     }
   }
   const opNames = new Set(ops.map((o) => o.name));
-  const recipeFile = files.includes("shared/wpe/recipes.ts");
-  const recipes = RECIPES.map((r) => ({ name: recipeName(r), because: [...r.uses.filter((u) => opNames.has(u)), ...(recipeFile ? ["shared/wpe/recipes.ts"] : [])] })).filter((r) => r.because.length);
   // パターン：定義のファイルが変わったか、使う特徴量の演算が影響を受けたとき。変数を出す取得が変わったとき。
   const patFile = files.includes("shared/wpe/patterns.ts");
   const varIds2 = new Set(vars.map((v) => v.id));
@@ -75,6 +73,12 @@ export function impactOf(changed: readonly string[], users: Record<string, strin
     name: patternName(d),
     because: [...PATTERN_USES.filter((u) => opNames.has(u)), ...(varIds2.has(d.var) ? [d.var] : []), ...(patFile ? ["shared/wpe/patterns.ts"] : [])],
   })).filter((x) => x.because.length);
+  // 組み合わせは、使う演算・借りるパターンが影響を受けたときと、自分のファイル（file、無ければ recipes.ts）を変えたとき（M1a：ファイルごと）
+  const patNames = new Set(patterns.map((x) => x.name));
+  const recipes = RECIPES.map((r) => {
+    const own = r.file ?? "shared/wpe/recipes.ts";
+    return { name: recipeName(r), because: [...r.uses.filter((u) => opNames.has(u)), ...(r.patterns ?? []).filter((n) => patNames.has(n)), ...(files.includes(own) ? [own] : [])] };
+  }).filter((r) => r.because.length);
   const refs = REFERENCES.map((r) => ({ name: referenceName(r), because: files.filter((f) => f === "shared/wpe/reference.ts" || f === r.code) })).filter((x) => x.because.length);
   return { vars, ops, recipes, patterns, refs, users: [...new Set([...opNames].flatMap((n) => users[n] ?? []))].sort() };
 }

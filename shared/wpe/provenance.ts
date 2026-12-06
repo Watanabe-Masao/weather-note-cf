@@ -12,7 +12,7 @@ import type { Outcome, Series } from "./types";
 import { sourceOf } from "./vars";
 
 /** 出力の契約の版（由来の形を変えたら上げる）。計算の値の版（演算の版）とは別。 */
-export const PROVENANCE_CONTRACT = 1;
+export const PROVENANCE_CONTRACT = 2;
 
 /** 取得の状態（呼ぶ側が、正本管理の応答から渡す）。 */
 export interface FetchState {
@@ -71,11 +71,21 @@ export function reproducibilityOf(o: InputOrigin): Reproducibility {
   }
 }
 
-/** 解析の由来（結果の外側に1回だけ）。 */
+/** 使った構成資産（演算・研究済みのパターン・参照値）と、その時の条件（中間審査 MI-12）。台帳が変わっても、当時の名前と版が残る。 */
+export interface ComponentRef {
+  asset: string;
+  kind: "op" | "pattern" | "reference";
+  /** その構成資産に実際に効いた値（研究で選んだ閾値など）。 */
+  params?: Record<string, number>;
+}
+
+/** 解析の由来（結果の外側に1回だけ）。契約 2（M1a PR 4）：components を足した。 */
 export interface Provenance {
   contract: number;
   /** 資産の名前（id@版）。台帳は shared/wpe/assets.ts。 */
   asset: string;
+  /** 使った構成資産（演算・パターン・参照値）。演算だけの解析では無い。 */
+  components?: ComponentRef[];
   /** 実際に使ったパラメータ（登録の値に呼ぶ側の上書きを重ねたもの）。研究で選んだ値と同じかは、公開の入口が確かめる（PR 5）。 */
   params: Record<string, number>;
   inputs: InputRef[];
@@ -104,10 +114,11 @@ export function inputRef(name: string, s: Series, fetched?: FetchState[]): Input
 }
 
 /** 由来を付ける（演算・パターン・組み合わせで共通）。 */
-export function provenanceOf(asset: string, params: Record<string, number>, inputs: Record<string, Series>, origin: InputOrigin, fetched: Record<string, FetchState[]> = {}): Provenance {
+export function provenanceOf(asset: string, params: Record<string, number>, inputs: Record<string, Series>, origin: InputOrigin, fetched: Record<string, FetchState[]> = {}, components?: ComponentRef[]): Provenance {
   return {
     contract: PROVENANCE_CONTRACT,
     asset,
+    ...(components?.length ? { components: components.map((c) => ({ ...c, ...(c.params ? { params: { ...c.params } } : {}) })) } : {}),
     params: { ...params },
     inputs: Object.entries(inputs).map(([name, s]) => inputRef(name, s, fetched[name])),
     reproducibility: reproducibilityOf(origin),

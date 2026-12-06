@@ -24,6 +24,7 @@ import { gridOf, isoOf, MS_H } from "./grid";
 import { checkParams, type Param, opName, run, usable } from "./op";
 import { changesOf, runsOf, seriesFeatures } from "./ops/features";
 import { and3, PATTERN_USES } from "./patterns";
+import { RAIN_COOL } from "./rainCool";
 import type { CombinedOutcome, Finding, Series } from "./types";
 
 export interface Recipe {
@@ -32,6 +33,10 @@ export interface Recipe {
   label: string;
   /** 使う演算の名前（"series.features@2"）。登録に無い名前は試験で落とす。 */
   uses: readonly string[];
+  /** 定義を借りる研究済みのパターンの名前（"temp.fallSharp@2"）。資産の依存に入る（M1a、中間審査 MI-12・14）。 */
+  patterns?: readonly string[];
+  /** 定義と計算を置いたファイル（リポジトリの相対パス）。無ければ shared/wpe/recipes.ts。影響の範囲と、宣言した依存の照合をファイルごとに（MI-14）。 */
+  file?: string;
   params: Record<string, Param>;
 }
 
@@ -51,7 +56,7 @@ export const WET_COOL: Recipe = {
   },
 };
 
-export const RECIPES: readonly Recipe[] = [WET_COOL];
+export const RECIPES: readonly Recipe[] = [WET_COOL, RAIN_COOL];
 
 /** 組み合わせが使う演算すべて（パターンの分も。依存の図）。 */
 export const RECIPE_USES = [...new Set([...RECIPES.flatMap((r) => r.uses), ...PATTERN_USES])];

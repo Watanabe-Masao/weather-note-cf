@@ -127,6 +127,17 @@ export function wpeReach(entries: readonly string[]): Record<string, string[]> {
 }
 
 /** ファイルの文字から、shared/wpe/ops/* から値として import している演算の export の名前（"tempChange" など）。 */
+/** ファイルの文字から、値として import している shared/wpe/ops/* のモジュール（"tempChange"・"features" …）。演算の補助関数（changesOf など）も数える。 */
+export function importedOpModules(src: string, path = "x.ts"): string[] {
+  const out = new Set<string>();
+  walk(parseAst(src, { lang: "ts" }, path), (n) => {
+    if (n.type !== "ImportDeclaration" || n.importKind === "type") return;
+    const m = /(?:^|\/)ops\/(\w+)$/.exec((n.source as Node).value as string);
+    if (m && (n.specifiers as Node[]).some((s) => s.importKind !== "type")) out.add(m[1]);
+  });
+  return [...out].sort();
+}
+
 export function importedOpExports(src: string, path = "x.ts"): string[] {
   const out: string[] = [];
   walk(parseAst(src, { lang: "ts" }, path), (n) => {

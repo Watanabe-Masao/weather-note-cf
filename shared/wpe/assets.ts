@@ -123,6 +123,16 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
   // 組み合わせ
   "recipe.wetCool@4": { verification: "provisional", dataUses: ["past-observed"], claimUses: ["fact"], published: false, limits: "数（rainRise・tempDrop・humRise・lag・win）は仮。材料の演算 series.features の品質の保証とは別に、組み合わせとしての妥当さは確かめていない", claimsNot: ["前線の通過", "雨が冷やした（原因）"] },
 
+  "recipe.rainCool@1": {
+    verification: "provisional",
+    dataUses: ["past-observed"],
+    claimUses: ["fact"],
+    published: false,
+    limits:
+      "言うのは「雨の積算区間と、気温が下がった観測の間の区間が、時間の上で重なった」だけ（区間の関係）。下がりの定義は研究済みの temp.fallSharp@2（高知の時別観測）、その検証状態は材料のまま。組み合わせとしての意味（雨の時間の気温の下がりとして何を拾うか）は確かめていない。rainAt・lag は仮。M1a の見本（M1a PR 4）",
+    claimsNot: ["雨と冷え込みが同時に起きた", "雨が冷やした（原因）", "前線の通過"],
+  },
+
   // 比べる基準（今の画面で使っている：β の報告・時刻ごとの比べ・気温の立ち位置）
   "ref.recent5@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: "Weather Note の計算（加重平均）。重みは ER-14 の毎年の確かめで見る" },
   "ref.normals@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: "気象庁の平年値（1991〜2020）" },
@@ -152,7 +162,7 @@ export function assetsOf(
   return [
     ...ops.map((o) => ({ kind: "op" as const, name: opName(o), label: o.label, deps: [...(o.uses ?? [])], meta: meta[opName(o)] })),
     ...patterns.map((d) => ({ kind: "pattern" as const, name: patternName(d), label: d.label, deps: [patternOp(d)], meta: meta[patternName(d)] })),
-    ...recipes.map((r) => ({ kind: "recipe" as const, name: recipeName(r), label: r.label, deps: [...r.uses], meta: meta[recipeName(r)] })),
+    ...recipes.map((r) => ({ kind: "recipe" as const, name: recipeName(r), label: r.label, deps: [...r.uses, ...(r.patterns ?? [])], meta: meta[recipeName(r)] })),
     ...refs.map((r) => ({ kind: "reference" as const, name: referenceName(r), label: r.label, deps: [], meta: meta[referenceName(r)] })),
   ];
 }

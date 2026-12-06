@@ -16,7 +16,7 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
     expect(names(im.vars)).toEqual(expect.arrayContaining(["day.max", "day.min", "day.temp"]));
     expect(names(im.ops)).toEqual(expect.arrayContaining(["standing.stats@2", "standing.rank@2"]));
     expect(names(im.ops)).toEqual(expect.arrayContaining(["series.features@4", "hour.mean@4", "hour.median@4"]));
-    expect(names(im.recipes)).toEqual(["recipe.wetCool@4"]);
+    expect(names(im.recipes)).toEqual(["recipe.wetCool@4", "recipe.rainCool@1"]);
   });
 
   it("日別だけのコードなら、日の演算だけ", () => {
@@ -35,19 +35,23 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
     expect(names(im.vars)).toEqual([]);
     expect(names(im.ops)).toEqual(expect.arrayContaining(["hour.mean@4", "hour.median@4"]));
     expect(im.ops.find((o) => o.name === "hour.mean@4")?.because).toEqual(["shared/wpe/censored.ts"]);
-    expect(names(impactOf(["shared/wpe/ops/features.ts"], {}).recipes)).toEqual(["recipe.wetCool@4"]);
+    expect(names(impactOf(["shared/wpe/ops/features.ts"], {}).recipes)).toEqual(["recipe.wetCool@4", "recipe.rainCool@1"]);
+    // 気温の変化の計算だけを変えた：temp.change を使う雨と冷え込みだけ（wetCool は使わない）
+    expect(names(impactOf(["shared/wpe/ops/tempChange.ts"], {}).recipes)).toEqual(["recipe.rainCool@1"]);
   });
 
-  it("パターンの定義だけを変えた：演算は無く、パターンだけ", () => {
+  it("パターンの定義だけを変えた：演算は無く、パターンと、その定義を借りる組み合わせ（雨と冷え込み）", () => {
     const im = impactOf(["shared/wpe/patterns.ts"], {});
     expect(names(im.ops)).toEqual([]);
+    expect(names(im.recipes)).toEqual(["recipe.rainCool@1"]);
     expect(names(im.patterns)).toEqual(expect.arrayContaining(["rain.burst@3", "humidity.highPersist@2"]));
   });
 
-  it("組み合わせのファイルだけを変えた", () => {
+  it("組み合わせのファイルだけを変えた（ファイルごと：recipes.ts は wetCool、rainCool.ts は雨と冷え込み）", () => {
     const im = impactOf(["shared/wpe/recipes.ts"], {});
     expect(names(im.ops)).toEqual([]);
     expect(names(im.recipes)).toEqual(["recipe.wetCool@4"]);
+    expect(names(impactOf(["shared/wpe/rainCool.ts"], {}).recipes)).toEqual(["recipe.rainCool@1"]);
   });
 
   it("関係の無いファイルは、どれにも当たらない", () => {

@@ -17,7 +17,6 @@
 import { defineOp, type Point } from "../op";
 import { type Grid, gridOf, isoOf, MS_H, slotsFor } from "../grid";
 import type { Finding } from "../types";
-import { changesOf } from "./features";
 import { TEMP_RISE_NORMAL_STATION, TEMP_RISE_NORMAL_W1 } from "../tempNormals";
 
 const z = (v: number) => v || 0;
@@ -38,6 +37,23 @@ export function normalRise(where: string | undefined, win: number, endMs: number
   if (where !== TEMP_RISE_NORMAL_STATION || win !== 1) return undefined;
   const { month, hour } = monthHourOf(endMs);
   return TEMP_RISE_NORMAL_W1[month - 1]?.[hour - 1] ?? null;
+}
+
+/**
+ * 気温の変化の共通の計算（M1a PR 4、設計審査 MD-17）：ちょうど k 区間（win 時間）の、すべての組。両端の値があれば 0.1℃ に丸めた差、
+ * 一方でも欠けていれば d は null（欠けた端の時刻つき）。中の欠測は、両端があれば計算する（T12）。
+ * 格子は、この演算の前処理（usable：正常値だけ・疑問値を除く）を通った点で作る。temp.change のいちばん大きな変化と、
+ * 組み合わせ（recipe.rainCool）のすべての候補の両方が、これを使う（閾値だけ同じにした別の計算を作らない）。
+ */
+export function tempChangePairs(g: Grid, k: number): { d: number | null; start: number; end: number; missing: number[] }[] {
+  const out: { d: number | null; start: number; end: number; missing: number[] }[] = [];
+  for (let i = 0; i + k < g.slots.length; i++) {
+    const a = g.slots[i];
+    const b = g.slots[i + k];
+    const missing = [...(a.v === null ? [a.end] : []), ...(b.v === null ? [b.end] : [])];
+    out.push({ d: a.v !== null && b.v !== null ? round1(b.v - a.v) : null, start: a.end, end: b.end, missing });
+  }
+  return out;
 }
 
 export const tempChange = defineOp({
@@ -61,7 +77,7 @@ export const tempChange = defineOp({
     const g: Grid = gridOf(s, pts);
     const k = slotsFor(g, p.win);
     const complete = g.missingH === 0;
-    const pairs = changesOf(g, k).map((x) => ({ ...x, d: round1(x.d) }));
+    const pairs = tempChangePairs(g, k).flatMap((x) => (x.d === null ? [] : [{ d: x.d, start: x.start, end: x.end }]));
     const unknown: NonNullable<Finding["unknown"]> = {};
     const lower: string[] = [];
     const claim: Finding["claim"] = { frameFrom: s.frame!.from, frameTo: s.frame!.to, win: p.win, pairs: pairs.length, missingH: g.missingH };

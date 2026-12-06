@@ -191,7 +191,7 @@ describe("正本の選び方・欠測の補い方の変更（R2-05：下流へ�
     const im = impactOf(["src/data/authority.ts"]);
     expect(im.vars.map((v) => v.id)).toEqual(expect.arrayContaining(["hour.temp", "hour.rain", "hour.visibility", "day.max"]));
     expect(im.ops.map((o) => o.name)).toEqual(expect.arrayContaining(["hour.mean@4", "hour.median@4", "standing.stats@2", "series.features@4"]));
-    expect(im.recipes.map((r) => r.name)).toEqual(["recipe.wetCool@4"]);
+    expect(im.recipes.map((r) => r.name)).toEqual(["recipe.wetCool@4", "recipe.rainCool@1"]);
     expect(im.users).toEqual(expect.arrayContaining(["src/hourAverage.ts"]));
   });
 

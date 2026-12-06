@@ -10,11 +10,11 @@ import stations from "../../shared/stations.json";
 import { type Asset, type AssetMeta, ASSET_META, assetDepProblems, assetsOf, depsClosure } from "../../shared/wpe/assets";
 import { opName } from "../../shared/wpe/op";
 import { PATTERNS, PATTERN_USES, patternName } from "../../shared/wpe/patterns";
-import { RECIPES, RECIPE_USES } from "../../shared/wpe/recipes";
+import { RECIPES } from "../../shared/wpe/recipes";
 import { OPS } from "../../shared/wpe/registry";
 import { SOURCES } from "../../shared/wpe/vars";
 import { sourceFiles } from "./calcSites";
-import { importedOpExports, opPrints, opUsers, wpeReach } from "./opSources";
+import { importedOpModules, opPrints, opUsers, wpeReach } from "./opSources";
 
 /**
  * 研究記録で確かめた検証状態（12/6 の設計審査 MD-07・08 と渡辺さんの承認）。登録がこれと違えば落ちる（MD-T01）。
@@ -77,9 +77,9 @@ describe("解析資産の登録（M1a PR 1）", () => {
     expect(new Set(list.map((a) => a.name)).size).toBe(list.length);
   });
 
-  it("今の数：演算 6・パターン 8・組み合わせ 1・基準 3（数を固定するのではなく、登録の漏れを見つけるため。足したら直す）", () => {
+  it("今の数：演算 6・パターン 8・組み合わせ 2・基準 3（数を固定するのではなく、登録の漏れを見つけるため。足したら直す）", () => {
     const count = (k: Asset["kind"]) => list.filter((a) => a.kind === k).length;
-    expect([count("op"), count("pattern"), count("recipe"), count("reference")]).toEqual([6, 8, 1, 3]);
+    expect([count("op"), count("pattern"), count("recipe"), count("reference")]).toEqual([6, 8, 2, 3]);
   });
 
   it("研究記録どおりの検証状態・確かめた条件・研究で選んだ閾値・根拠の文書（MD-07〜10）", () => {
@@ -128,7 +128,7 @@ function guardedFiles(list: readonly Asset[]): Record<string, string[]> {
   for (const a of list) {
     if (a.meta?.published) continue;
     if (a.kind === "pattern") add("shared/wpe/patterns.ts", a.name);
-    if (a.kind === "recipe") add("shared/wpe/recipes.ts", a.name);
+    if (a.kind === "recipe") add(RECIPES.find((r) => `${r.id}@${r.version}` === a.name)?.file ?? "shared/wpe/recipes.ts", a.name);
     if (a.kind === "reference") add("shared/wpe/reference.ts", a.name);
   }
   // 台帳そのもの（assets.ts）は、すべての登録を import する。画面からは読まない（公開の入口は PR 5 で決める）。
@@ -168,32 +168,45 @@ describe("段 2・3 の演算と公開していない資産を、画面から（
 });
 
 // ── 宣言した依存と、実際の import（MD-16・M1A-13、反証 MD-T04）─────────────────────
-/** ファイルが実際に import している演算の名前（id@版）。 */
+/** ファイルが実際に import している演算の名前（id@版）。演算のモジュールから値を1つでも import したら、そのモジュールの演算に依存する（補助関数も）。 */
 const opsImportedBy = (src: string): string[] => {
-  const byExport = new Map(opPrints().map((p) => [p.exportAs, p.name]));
-  return [...new Set(importedOpExports(src).flatMap((e) => (byExport.has(e) ? [byExport.get(e)!] : [])))].sort();
+  const byModule = new Map<string, string[]>();
+  for (const p of opPrints()) {
+    const m = /(?:^|\/)ops\/(\w+)\.ts$/.exec(p.file)?.[1];
+    if (m) byModule.set(m, [...(byModule.get(m) ?? []), p.name]);
+  }
+  return [...new Set(importedOpModules(src).flatMap((m) => byModule.get(m) ?? []))].sort();
 };
 /** 宣言に無い、実際の依存（無ければ []）。 */
 const undeclared = (src: string, declared: readonly string[]) => opsImportedBy(src).filter((n) => !declared.includes(n));
+const fileOf = (r: (typeof RECIPES)[number]) => r.file ?? "shared/wpe/recipes.ts";
+const srcOf = (f: string) => readFileSync(resolve(__dirname, "../..", f), "utf8");
 
-describe("宣言した依存（uses）と、実際に import している演算が同じ（MD-T04）", () => {
-  const patternsSrc = readFileSync(resolve(__dirname, "../../shared/wpe/patterns.ts"), "utf8");
-  const recipesSrc = readFileSync(resolve(__dirname, "../../shared/wpe/recipes.ts"), "utf8");
+describe("宣言した依存（uses・patterns）と、実際に import している演算が同じ（MD-T04・MI-14：組み合わせごと）", () => {
+  const patternsSrc = srcOf("shared/wpe/patterns.ts");
 
   it("パターン：import している演算 ＝ PATTERN_USES、どのパターンの演算も PATTERN_USES にある", () => {
     expect(opsImportedBy(patternsSrc)).toEqual([...PATTERN_USES].sort());
     for (const a of assetsOf().filter((x) => x.kind === "pattern")) for (const d of a.deps) expect(PATTERN_USES, a.name).toContain(d);
   });
 
-  it("組み合わせ：import している演算は、組み合わせの uses（とパターンの分）に宣言してある", () => {
-    expect(undeclared(recipesSrc, RECIPE_USES)).toEqual([]);
-    expect(opsImportedBy(recipesSrc)).toEqual([...new Set(RECIPES.flatMap((r) => r.uses))].sort());
+  it("組み合わせごと：自分のファイルが import している演算 ＝ 自分の uses。借りるパターンは登録にある。ファイルは組み合わせごとに別", () => {
+    const files = RECIPES.map(fileOf);
+    for (const r of RECIPES) {
+      const name = `${r.id}@${r.version}`;
+      expect(opsImportedBy(srcOf(fileOf(r))), name).toEqual([...r.uses].sort());
+      for (const p of r.patterns ?? []) expect(PATTERNS.map(patternName), `${name} → ${p}`).toContain(p);
+    }
+    // 1つのファイルに組み合わせを2つ置くと、ファイルの import では組み合わせごとの依存を分けられない（置くなら照らし方を変える）
+    expect(new Set(files).size).toBe(files.length);
   });
 
-  it("わざと壊す：宣言から実際の依存を消す・宣言に無い演算を import すると見つける", () => {
-    expect(undeclared(recipesSrc, [])).toEqual(["series.features@4"]);
-    const extra = `import { tempChange } from "./ops/tempChange";\n${recipesSrc}`;
-    expect(undeclared(extra, RECIPES.flatMap((r) => r.uses))).toEqual(["temp.change@2"]);
+  it("わざと壊す：宣言から実際の依存を消す・宣言に無い演算（補助関数でも）を import すると見つける", () => {
+    const wet = srcOf("shared/wpe/recipes.ts");
+    expect(undeclared(wet, [])).toEqual(["series.features@4"]);
+    expect(undeclared(`import { tempChangePairs } from "./ops/tempChange";\n${wet}`, ["series.features@4"])).toEqual(["temp.change@2"]);
+    const rc = srcOf("shared/wpe/rainCool.ts");
+    expect(undeclared(rc, ["series.features@4"])).toEqual(["temp.change@2"]);
     // 型だけの import は依存に数えない
     expect(opsImportedBy(`import type { tempChange } from "./ops/tempChange";\n`)).toEqual([]);
   });
