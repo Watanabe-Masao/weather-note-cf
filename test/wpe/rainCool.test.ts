@@ -116,6 +116,34 @@ describe("入口と由来（MI-04・MI-12）", () => {
     expect(() => runRainCool(tempDay(10), rainDay(), DAY)).toThrow(/hour.rain/);
   });
 
+  it("補修 3（MF-04・N5）：雨は正の量で rainAt 以上。rainAt は 0 より大きい数だけ。観測の刻みの倍数でなくてよい", () => {
+    expect(() => runRainCool(rainDay(), tempDay(10), DAY, { rainAt: 0 })).toThrow(/0 より大きい/);
+    expect(() => runRainCool(rainDay(), tempDay(10), DAY, { rainAt: -0.5 })).toThrow();
+    // 0.3 mm（0.5 の倍数でない）でもよい：0.5 の雨は雨の区間になる
+    const r = runRainCool(rainDay({ 14: 0.5 }), tempDay(15, { 13: 18, 15: 14.5 }), DAY, { rainAt: 0.3 });
+    expect(r.counts.rain).toBe(1);
+    // 条件に届かない（0.5 < 1）は候補にしない。0 mm も候補にしない
+    expect(runRainCool(rainDay({ 14: 0.5 }), tempDay(15, { 13: 18, 15: 14.5 }), DAY, { rainAt: 1 }).counts.rain).toBe(0);
+    expect(runRainCool(rainDay(), tempDay(15, { 13: 18, 15: 14.5 }), DAY).state).toBe("no");
+  });
+
+  it("補修 3（MC-01）：雨と気温は既存の入力の契約を通す（単位の違い・有限でない値は断る）", () => {
+    const bad = rainDay({ 14: 2 });
+    expect(() => runRainCool({ ...bad, unit: "cm" }, tempDay(10), DAY)).toThrow();
+    expect(() => runRainCool(at(rainDay(), "2026-12-05T14:00", { v: Number.NaN, unit: "mm", q: "normal", src: "JMA" } as Val), tempDay(10), DAY)).toThrow(/有限/);
+  });
+
+  it("補修 3（MF-05・MF-09）：対象の期間の端は格子にそろったものだけ。時刻は厳しく読む", () => {
+    expect(() => runRainCool(rainDay(), tempDay(10), { from: "2026-12-05T10:30", to: "2026-12-06T00:00" })).toThrow();
+    expect(() => runRainCool(rainDay(), tempDay(10), { from: "2026-12-05T00:00", to: "2026-12-05T25:00" })).toThrow();
+    expect(() => runRainCool(rainDay(), tempDay(10), { from: "2026-12-05T00:00", to: "2026-12-05T18:00" })).not.toThrow();
+  });
+
+  it("補修 3（MF-08）：24時（翌日 0:00）の雨はその日の 23〜24時。前の日の 24時（その日の 0:00）の値は数えない", () => {
+    const r = runRainCool(rainDay({ 24: 2 }), tempDay(15, { 22: 18, 24: 14.5 }), DAY);
+    expect(r.matches.map((m) => [m.rain.start, m.rain.end])).toEqual([["2026-12-05T23:00", "2026-12-06T00:00"]]);
+  });
+
   it("MI-12：由来に、構成資産（演算・研究済みのパターン）とその時の値・入力の指紋が残る（契約 2）", () => {
     const t = runRainCoolTraced(rainDay({ 14: 2, 15: 3 }), tempDay(15, { 13: 18, 15: 14.5 }), DAY, { kind: "production" });
     expect(t.provenance).toMatchObject({ contract: PROVENANCE_CONTRACT, asset: "recipe.rainCool@1", params: { rainAt: 0.5, lag: 0 }, reproducibility: { kind: "traceable" } });

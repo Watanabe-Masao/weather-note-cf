@@ -10,11 +10,16 @@
 // 欠測（MD-03・中間審査 7章）：
 //   - 気温：両端の一方が欠けた組は「不明」の候補（中の欠測は、両端があれば計算する：T12）。
 //   - 雨：値のある時間で、at 以上なら雨の候補（成立）、at 未満なら候補にしない。欠測の時間は「降ったかもしれない」不明の候補。
+//   - 雨の意味（M1a 完了審査 MF-04、数と単位の正本 N5、補修 3）：雨の区間は「1時間の降水量が正（0 mm より多い）で、rainAt 以上の時間」。
+//     rainAt は正の数だけ（0 や負は断る：0 mm の「降水なし」を雨にしない）。観測の刻み（気象庁の 0.5 mm）の倍数にする制限は付けない。
+//     at 未満の正の量は「条件に届かない」で、「降水なし」とは別（どちらも候補にしないが、意味を混ぜない）。
+// 入口（MC-01・MF-05・MF-09）：雨と気温は既存の入力の契約（checkSeries：単位・粒度・有限・時刻・取得元）を通す。
+//   時刻は厳しく読む（strictMsOf）。対象の期間の端は、系列の時間の格子（刻み）にそろったものだけ。
 //     雨がすべて正常な 0 mm なら候補が無く、不成立と決まる。雨がすべて欠測なら、気温しだいで不明。
 // 全体の答えと一覧の完全さは relateAll（intervals.ts）で分ける。
-import { MS_H, gridOf, isoOf } from "./grid";
+import { MS_H, gridOf, isoOf, strictMsOf } from "./grid";
 import { analysisFrame, type AnalysisFrame, type Candidate, type Pair, relateAll, type Tolerance } from "./intervals";
-import { opName, type Param, usable } from "./op";
+import { checkSeries, type Op, opName, type Param, usable } from "./op";
 import { seriesFeatures } from "./ops/features";
 import { tempChange, tempChangePairs } from "./ops/tempChange";
 import { PATTERNS, patternName } from "./patterns";
@@ -33,7 +38,8 @@ export const RAIN_COOL: Recipe = {
   patterns: [RAIN_COOL_DROP],
   file: "shared/wpe/rainCool.ts",
   params: {
-    rainAt: { value: 0.5, unit: "mm", basis: "1時間の降水がこれ以上の時間を雨の区間に（気象庁のいちばん小さい単位。仮）", min: 0 },
+    // 下限は意味で決める：雨は正の量（0 mm の降水なしは雨でない）。rainAt は 0 より大きい数だけ（runRainCool の入口で確かめる）。
+    rainAt: { value: 0.5, unit: "mm", basis: "雨の区間＝1時間の降水量が正で、これ以上の時間。既定の 0.5 は気象庁の観測のいちばん小さい単位（観測ではこれより少ない正の量は記録されない。予報の刻みは未確認）。仮" },
     lag: { value: 0, unit: "時間", basis: "雨の区間の前後に、これだけずれても重なりとみなす許す差（0＝実際の重なりだけ。仮）", min: 0, max: 6 },
   },
 };
@@ -86,18 +92,25 @@ export function runRainCool(rain: Series, temp: Series, target: { from: string; 
   for (const [k, v] of Object.entries(over)) {
     const def = (RAIN_COOL.params as Record<string, Param>)[k];
     if (!def) throw new Error(`recipe.rainCool：知らないパラメータ ${k}`);
-    if (typeof v !== "number" || !Number.isFinite(v) || (def.min !== undefined && v < def.min) || (def.max !== undefined && v > def.max)) throw new Error(`recipe.rainCool：${k} の値が範囲の外（${v}）`);
+    if (typeof v !== "number" || !Number.isFinite(v) || (def.min !== undefined && v < def.min) || (def.max !== undefined && v > def.max)) throw new Error(`recipe.rainCool：${k} の値が範囲の外（${v}）`);    if (k === "rainAt" && !(v > 0)) throw new Error(`recipe.rainCool：rainAt は 0 より大きい数（0 mm の「降水なし」を雨にしない。${v}）`);
   }
+  // 既存の入力の契約（MC-01）：単位・粒度・有限・時刻・取得元・材料の変数
+  checkSeries(seriesFeatures as Op<string>, rain);
+  checkSeries(tempChange as Op<string>, temp);
   const frame = analysisFrame({ rain, temp }, target, "recipe.rainCool");
   const p = { rainAt: RAIN_COOL.params.rainAt.value, lag: RAIN_COOL.params.lag.value, ...over } as Record<Key, number>;
   const { win, maxFall } = dropDef();
-  const from = Date.parse(`${target.from.slice(0, 16)}:00Z`);
-  const to = Date.parse(`${target.to.slice(0, 16)}:00Z`);
+  const from = strictMsOf(target.from);
+  const to = strictMsOf(target.to);
 
   // 雨の候補：対象の期間の中の時間。at 以上が続く時間を1つの区間に。欠測の時間は不明の候補。
   const ru = usable(rain, seriesFeatures);
   const rg = gridOf(rain, ru.points);
-  const rainWhy = new Map(ru.excluded.map((x) => [Date.parse(`${x.t.slice(0, 16)}:00Z`), x.why]));
+  // 対象の期間の端は、雨の時間の格子にそろったものだけ（MF-05：10:30 のような端で、区間の途中から数えない）
+  for (const [what, ms] of [["始まり", from], ["終わり", to]] as const) {
+    if (!rg.slots.some((x) => x.start === ms || x.end === ms)) throw new Error(`recipe.rainCool：対象の期間の${what}（${iso(ms)}）が雨の時間の格子（${rg.stepH} 時間ごと）にそろっていない`);
+  }
+  const rainWhy = new Map(ru.excluded.map((x) => [strictMsOf(x.t), x.why]));
   const rainC: Candidate[] = [];
   let run: { start: number; end: number } | null = null;
   const flush = () => {
@@ -106,7 +119,8 @@ export function runRainCool(rain: Series, temp: Series, target: { from: string; 
   };
   for (const s of rg.slots) {
     if (s.start < from || s.end > to) continue;
-    if (s.v !== null && s.v >= p.rainAt) {
+    // 雨＝正の量で rainAt 以上（rainAt は正なので、0 mm は届かない）
+    if (s.v !== null && s.v > 0 && s.v >= p.rainAt) {
       if (run && run.end === s.start) run.end = s.end;
       else (flush(), (run = { start: s.start, end: s.end }));
       continue;
@@ -121,8 +135,8 @@ export function runRainCool(rain: Series, temp: Series, target: { from: string; 
   const tg = gridOf(temp, tu.points);
   const k = Math.round(win / tg.stepH);
   if (Math.abs(k * tg.stepH - win) > 1e-9) throw new Error(`recipe.rainCool：気温の刻み（${tg.stepH} 時間）が幅 ${win} 時間に合わない`);
-  if (Date.parse(`${temp.frame!.from.slice(0, 16)}:00Z`) > from - win * MS_H) throw new Error(`recipe.rainCool：temp の期間は、対象の期間の ${win} 時間前から（前の日を借りる。${temp.frame!.from}）`);
-  const tempWhy = new Map(tu.excluded.map((x) => [Date.parse(`${x.t.slice(0, 16)}:00Z`), x.why]));
+  if (strictMsOf(temp.frame!.from) > from - win * MS_H) throw new Error(`recipe.rainCool：temp の期間は、対象の期間の ${win} 時間前から（前の日を借りる。${temp.frame!.from}）`);
+  const tempWhy = new Map(tu.excluded.map((x) => [strictMsOf(x.t), x.why]));
   const pairs = tempChangePairs(tg, k).filter((x) => x.end > from && x.end <= to);
   const dropC: Candidate[] = [];
   const dropD: (number | null)[] = [];
@@ -158,7 +172,7 @@ export function runRainCool(rain: Series, temp: Series, target: { from: string; 
     for (let t = a.start + MS_H; t <= a.end; t += MS_H) rainT.add(t);
     tempT.add(dropC[q.b].span.start).add(dropC[q.b].span.end);
   }
-  const msT = (t: string) => Date.parse(`${t.slice(0, 16)}:00Z`);
+  const msT = strictMsOf;
   const evidence = [...ru.evidence.filter((e) => rainT.has(msT(e.t))), ...tu.evidence.filter((e) => tempT.has(msT(e.t)))];
 
   return {
