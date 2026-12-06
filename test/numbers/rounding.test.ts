@@ -63,6 +63,11 @@ describe("formatNumber：表示の文字", () => {
     expect(formatNumber(2, 1)).toBe("2.0");
     expect(formatNumber(1.005, 2)).toBe("1.01");
   });
+
+  it("有限でない数は「—」（値が無い）。投げない（画面を止めない）・0 にしない。桁の誤りは投げる", () => {
+    expect([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY].map((v) => formatNumber(v, 1))).toEqual(["—", "—", "—"]);
+    expect(() => formatNumber(1, 1.5)).toThrow(/桁/);
+  });
 });
 
 // ── 正本を通らない丸めの見張り（ラチェット。審査 9-3 の推奨：件数だけでなく場所を識別する）──────────────

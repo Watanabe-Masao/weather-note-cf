@@ -27,7 +27,15 @@ export function roundJma(v: number, digits: number): number {
   return r === 0 ? 0 : decimal(r);
 }
 
-/** 表示の文字：roundJma で丸め、小数 digits 桁で書く（"19.7"・"-2.4"・"0.0"。−0 は出さない）。桁は表示の規約から渡す。 */
+/** 表示で、値が無いことの書き方（src/design/format.ts の formatValue と同じ）。 */
+export const NO_VALUE = "—";
+
+/**
+ * 表示の文字：roundJma で丸め、小数 digits 桁で書く（"19.7"・"-2.4"・"0.0"。−0 は出さない）。桁は表示の規約から渡す。
+ * 有限でない数（NaN・Infinity）は "—"（値が無い）と書く。表示で投げると画面が止まるため（12/6、第2段の置き換えで分かった：
+ *   前の toFixed は "NaN" と出していた）。0 にはしない。計算の roundJma は投げる（欠測を計算に混ぜない）。
+ */
 export function formatNumber(v: number, digits: number): string {
+  if (!Number.isFinite(v)) return NO_VALUE;
   return roundJma(v, digits).toFixed(digits);
 }
