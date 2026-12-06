@@ -10,6 +10,8 @@
 // 暴風 as well: Typhoon No.14 (2022) gave Kochi a mean of 11.6 but a gust of 23.0, and the low of
 // 9 April 2024 a mean of 14.4 and a gust of 24.8 (高知地方気象台).
 
+import { formatNumber } from "./numbers";
+
 export type StormLevel = "strong" | "storm";
 
 export const STORM = {
@@ -36,5 +38,5 @@ export const stormOfRow = (row: Record<string, unknown> | null | undefined): Sto
 export function stormReason(windMax: unknown, gust: unknown): string {
   const m = num(windMax);
   const g = num(gust);
-  return [m != null ? `最大風速 ${m.toFixed(1)} m/s` : null, g != null ? `最大瞬間 ${g.toFixed(1)} m/s` : null].filter(Boolean).join("・");
+  return [m != null ? `最大風速 ${formatNumber(m, 1)} m/s` : null, g != null ? `最大瞬間 ${formatNumber(g, 1)} m/s` : null].filter(Boolean).join("・");
 }

@@ -9,6 +9,8 @@
 //   - 午前・午後は 0〜12時と 12〜24時のどちらに多く降ったか（11/29）。
 // ここは計算と文だけ（画面は src/ui/RainAsOfCard.tsx）。
 
+import { formatNumber } from "./numbers";
+
 /** 1時間の値（n は JMA の時の書き方：n 時までの1時間、1〜24）。予報・実績とも、無ければ null。 */
 export interface RainHour {
   n: number;
@@ -54,7 +56,7 @@ export interface RainAsOf {
 
 /** 小数1桁に丸める（0.05 の誤差で 0.1 にならないよう、10 倍して丸める）。 */
 const r1 = (v: number) => Math.round(v * 10 + 1e-9) / 10;
-export const mm = (v: number) => `${v.toFixed(1)}mm`;
+export const mm = (v: number) => `${formatNumber(v, 1)}mm`;
 
 const sum = (hours: Map<number, number | null>, from: number, to: number): number | null => {
   let s = 0;
@@ -129,7 +131,7 @@ export function rainAsOf(forecast: RainHour[], actual: RainHour[], today: boolea
 }
 
 /** 差の書き方（+3.0・−0.5・±0.0）。 */
-export const signed = (v: number) => (v > 0 ? `+${v.toFixed(1)}` : v < 0 ? `−${Math.abs(v).toFixed(1)}` : "±0.0");
+export const signed = (v: number) => (v > 0 ? `+${formatNumber(v, 1)}` : v < 0 ? `−${formatNumber(Math.abs(v), 1)}` : "±0.0");
 
 /** /api/rain-asof の答え：締め切り（選んだ時点）までに受け取った、対象日の1時間ごとの雨の予報（mm）。 */
 export interface RainAsOfResponse {

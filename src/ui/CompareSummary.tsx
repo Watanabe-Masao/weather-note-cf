@@ -13,6 +13,7 @@
 import { type SourceTag, sourceTag } from "../sourceTag";
 import { Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 import type { CalendarSide } from "./CalendarModal";
+import { formatNumber, roundJma } from "../../shared/numbers";
 import { createPortal } from "react-dom";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
@@ -539,14 +540,15 @@ function BetaRows({
   onBasis?: () => void;
   saved?: boolean;
 }) {
-  const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(1)}`;
+  // 表示の差（小数1桁）。有限でない数は「—」（roundJma は投げるので）。
+  const signed = (v: number) => (Number.isFinite(v) ? ((r) => `${r > 0 ? "+" : r < 0 ? "−" : "±"}${formatNumber(Math.abs(r), 1)}`)(roundJma(v, 1)) : "—");
   const where = (d: DayComfort, e: number | null) => {
     if (e == null) return <span className="cs-none">—</span>;
     const out = beyondComfort(d.st, e);
     return (
       <>
-        {signed(Math.round((e - d.st.mu) * 10) / 10)}
-        <small className={out === 0 ? "beta-in" : "beta-out"}>{out === 0 ? "範囲内" : `外 ${signed(Math.round(out * 10) / 10)}`}</small>
+        {signed(e - d.st.mu)}
+        <small className={out === 0 ? "beta-in" : "beta-out"}>{out === 0 ? "範囲内" : `外 ${signed(out)}`}</small>
       </>
     );
   };
@@ -557,7 +559,7 @@ function BetaRows({
       value: (d) => d.base,
       show: (d) => (
         <>
-          {d.base.toFixed(1)}
+          {formatNumber(d.base, 1)}
           <small className="unit">℃</small>
           {d.forecastMixed && <small className="beta-fc">予報含む</small>}
         </>
@@ -569,7 +571,7 @@ function BetaRows({
       value: (d) => d.st.mu,
       show: (d) => (
         <>
-          {d.st.mu.toFixed(1)}
+          {formatNumber(d.st.mu, 1)}
         </>
       ),
     },
@@ -579,7 +581,7 @@ function BetaRows({
       value: (d) => (d.st.h + d.st.g) * 2,
       show: (d) => (
         <span className="beta-range">
-          {comfortRange(d.st)[0].toFixed(1)}〜{comfortRange(d.st)[1].toFixed(1)}
+          {formatNumber(comfortRange(d.st)[0], 1)}〜{formatNumber(comfortRange(d.st)[1], 1)}
         </span>
       ),
     },

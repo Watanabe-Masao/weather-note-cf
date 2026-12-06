@@ -10,6 +10,7 @@ import { hoursOf } from "../../shared/timeBands";
 import { sunshineRadiation } from "../../shared/mrt";
 import { DAYTIME_BANDS, daytimeFeel, feelOf, type FeelSettings, FORECAST_WIND_HEIGHT, PERSON_HEIGHT, radiationOf, windAtPerson } from "../../shared/feel";
 import type { WeatherRow } from "../../shared/types";
+import { formatNumber, roundJma } from "../../shared/numbers";
 import type { WeatherStore } from "../data/store";
 import { dateLabel, monthDay } from "../design/format";
 import { RADIUS } from "../design/tokens";
@@ -42,8 +43,10 @@ interface Props {
 }
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const f1 = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(1));
-const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(1)}`);
+const f1 = (v: number | null | undefined) => (v == null ? "—" : formatNumber(v, 1));
+/** 表示の差（小数1桁）。有限でない数は null（「—」）にする（roundJma は投げるので）。 */
+const r1 = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? null : roundJma(v, 1));
+const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${formatNumber(Math.abs(v), 1)}`);
 const mean = (vs: (number | null)[]) => {
   const xs = vs.filter((v): v is number => v != null);
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
@@ -157,7 +160,7 @@ function DayBasis({ store, station, date, alpha, feel }: { store: WeatherStore |
   // The totals come from the very functions the summary uses, so the two always agree.
   const sunMean = daytimeFeel(rows, { ...feel, sun: true }, station);
   const shadeMean = daytimeFeel(rows, { ...feel, sun: false }, station);
-  const minus = (v: number | null) => (v == null || base == null ? null : Math.round((v - base) * 10) / 10);
+  const minus = (v: number | null) => (v == null || base == null ? null : r1(v - base));
   const dayMean = num(row?.temp);
   return (
     <>
@@ -202,11 +205,11 @@ function DayBasis({ store, station, date, alpha, feel }: { store: WeatherStore |
                   {b.label} <small>{clockOf(b.window.from)}–{clockOf(b.window.to)}{b.forecast ? "・予報" : ""}</small>
                 </td>
                 <td className="num">{f1(b.temp)}</td>
-                <td className="num">{b.humidity == null ? "—" : Math.round(b.humidity)}</td>
+                <td className="num">{b.humidity == null ? "—" : formatNumber(b.humidity, 0)}</td>
                 <td className="num">
                   {f1(b.wind)}→{f1(b.windPerson)}
                 </td>
-                <td className="num">{b.solar == null ? "—" : `${Math.round(b.solar)}${b.solarLent ? "＊" : ""}`}</td>
+                <td className="num">{b.solar == null ? "—" : `${formatNumber(b.solar, 0)}${b.solarLent ? "＊" : ""}`}</td>
                 <td className="num">{f1(b.sun)}</td>
                 <td className="num">{f1(b.shade)}</td>
               </tr>
@@ -525,7 +528,7 @@ function ComfortDay({ store, station, date, feel }: { store: WeatherStore | null
   const [muLo, muHi] = interval(best, (t) => stateOf(best.model, t, x).mu);
   const [hLo, hHi] = interval(best, (t) => Math.log(stateOf(best.model, t, x).h)).map(Math.exp);
   const place = (e: number | null) =>
-    e == null ? "—" : `${signed(Math.round((e - st.mu) * 10) / 10)}（${beyondComfort(st, e) === 0 ? "ちょうどよい範囲の中" : `ちょうどよい範囲の外 ${signed(Math.round(beyondComfort(st, e) * 10) / 10)}`}）`;
+    e == null ? "—" : `${signed(r1(e - st.mu))}（${beyondComfort(st, e) === 0 ? "ちょうどよい範囲の中" : `ちょうどよい範囲の外 ${signed(r1(beyondComfort(st, e)))}`}）`;
   return (
     <section className="basis-sec" aria-labelledby="basis-cday">
       <h4 id="basis-cday">
@@ -533,7 +536,7 @@ function ComfortDay({ store, station, date, feel }: { store: WeatherStore | null
       </h4>
       <ul className="basis-list">
         <li>
-          入力：最近の基準 {f1(x.a)}℃、前日の変化 {signed(x.dT1 == null ? null : Math.round(x.dT1 * 10) / 10)}℃、季節の向き {signed(x.trend == null ? null : Math.round(x.trend * 10) / 10)}℃/週、1週間の湿度 {x.h7 == null ? "—" : Math.round(x.h7)}%、前日の湿度 {x.h1 == null ? "—" : Math.round(x.h1)}%、1週間の気温の振れ {f1(x.v7)}℃、前日の日照 {f1(x.sun1)}時間、前日の雨 {f1(x.rain1)}mm、前夜の冷え込み（前日の最低 − 基準） {signed(x.minPrev == null ? null : Math.round(x.minPrev * 10) / 10)}℃、前夜の風（前日の日の入り〜日の出の平均） {f1(x.windPrev)}m/s、この日の湿度 {hNow == null ? "—" : Math.round(hNow)}%
+          入力：最近の基準 {f1(x.a)}℃、前日の変化 {signed(r1(x.dT1))}℃、季節の向き {signed(r1(x.trend))}℃/週、1週間の湿度 {x.h7 == null ? "—" : formatNumber(x.h7, 0)}%、前日の湿度 {x.h1 == null ? "—" : formatNumber(x.h1, 0)}%、1週間の気温の振れ {f1(x.v7)}℃、前日の日照 {f1(x.sun1)}時間、前日の雨 {f1(x.rain1)}mm、前夜の冷え込み（前日の最低 − 基準） {signed(r1(x.minPrev))}℃、前夜の風（前日の日の入り〜日の出の平均） {f1(x.windPrev)}m/s、この日の湿度 {hNow == null ? "—" : formatNumber(hNow, 0)}%
         </li>
         <li>
           重みで混ぜた中心 μ（暑くも寒くもない） = {f1(st.mu)}、暑くも寒くもないの半分 h = {f1(st.h)}、外の1段階 g = {f1(st.g)}（ちょうどよい範囲 ＝ μ ±（h ＋ g）＝ 涼しい〜暖かい）
@@ -867,10 +870,10 @@ function PriorEffect() {
               <tr key={r.label}>
                 <td>{r.label}</td>
                 <td className="num">
-                  {r.mu.toFixed(1)}
-                  {r !== base && <small>（{r.mu - base.mu >= 0 ? "+" : "−"}{Math.abs(r.mu - base.mu).toFixed(1)}）</small>}
+                  {formatNumber(r.mu, 1)}
+                  {r !== base && <small>（{r.mu - base.mu >= 0 ? "+" : "−"}{formatNumber(Math.abs(r.mu - base.mu), 1)}）</small>}
                 </td>
-                <td className="num">{r.h.toFixed(1)}</td>
+                <td className="num">{formatNumber(r.h, 1)}</td>
               </tr>
             ))}
           </tbody>
@@ -946,7 +949,7 @@ function WeekChange() {
   const latest = live.at(-1);
   if (!week.length || !before || !latest) return null;
   const a = momentUnder(before, latest), b = momentUnder(beta.ens, latest);
-  const sign = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(1)}`;
+  const sign = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${formatNumber(Math.abs(v), 1)}`;
   return (
     <>
       <h5>この1週間で変わったこと</h5>
@@ -960,13 +963,13 @@ function WeekChange() {
               <tr>
                 <td>中心（暑くも寒くもない）</td>
                 <td className="num">
-                  {a.mu.toFixed(1)} → <b>{b.mu.toFixed(1)}</b>（{sign(b.mu - a.mu)}）
+                  {formatNumber(a.mu, 1)} → <b>{formatNumber(b.mu, 1)}</b>（{sign(b.mu - a.mu)}）
                 </td>
               </tr>
               <tr>
                 <td>暑くも寒くもないの半分</td>
                 <td className="num">
-                  {a.h.toFixed(1)} → <b>{b.h.toFixed(1)}</b>
+                  {formatNumber(a.h, 1)} → <b>{formatNumber(b.h, 1)}</b>
                 </td>
               </tr>
               <tr>
@@ -1011,7 +1014,7 @@ function TryIt({ store, station }: { store: WeatherStore | null; station: string
     <>
       <h5>試す：風と場所を変えたら</h5>
       <p className="basis-note">
-        いちばん新しい答えの時刻（{new Date(latest.at).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}、気温 {s.temp.toFixed(1)}℃・湿度 {Math.round(s.humidity)}%）で、風と場所だけを変えて計算します。答えは変えません。
+        いちばん新しい答えの時刻（{new Date(latest.at).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}、気温 {formatNumber(s.temp, 1)}℃・湿度 {formatNumber(s.humidity, 0)}%）で、風と場所だけを変えて計算します。答えは変えません。
       </p>
       <div className="try-it">
         <Segmented
@@ -1025,7 +1028,7 @@ function TryIt({ store, station }: { store: WeatherStore | null; station: string
         />
         <label className="try-wind">
           <span>
-            風（観測所） <b>{w.toFixed(1)}</b> m/s
+            風（観測所） <b>{formatNumber(w, 1)}</b> m/s
           </span>
           <input type="range" min={0} max={8} step={0.5} value={w} onChange={(ev) => setWind(Number(ev.target.value))} />
         </label>
@@ -1034,7 +1037,7 @@ function TryIt({ store, station }: { store: WeatherStore | null; station: string
             <tbody>
               <tr>
                 <td>肌感</td>
-                <td className="num">{e == null ? "—" : e.toFixed(1)}</td>
+                <td className="num">{e == null ? "—" : formatNumber(e, 1)}</td>
               </tr>
               <tr>
                 <td>従来版の段</td>

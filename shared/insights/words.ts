@@ -1,12 +1,13 @@
 import type { WeatherRow } from "../types";
+import { formatNumber, roundJma } from "../numbers";
 
 export const n = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
-export const f1 = (v: number) => v.toFixed(1);
+export const f1 = (v: number) => formatNumber(v, 1);
 export const cap = (v: number) => Math.min(3, v);
 /** 表と同じ書き方：予報の整数は整数のまま、ほかは小数1桁。 */
 export const shown = (row: WeatherRow, v: number) => (row.type === "forecast" && Number.isInteger(v) ? String(v) : f1(v));
-/** 表の差と同じ丸め（小数1桁どうしの差）。 */
-export const diff = (a: number, b: number) => +(+a.toFixed(1) - +b.toFixed(1)).toFixed(1);
+/** 画面用の差（数と単位の正本 N9）：表の差（src/design/format.ts signedDiff）と同じ、小数1桁に丸めた値どうしの差。解析の差には使わない。 */
+export const diff = (a: number, b: number) => roundJma(roundJma(a, 1) - roundJma(b, 1), 1);
 /** 短い形の差：「+4.0℃」「−2.1℃」。same 未満は「ほぼ同じ」。 */
 export const signed = (d: number, same = 0) => (Math.abs(d) < same || d === 0 ? "ほぼ同じ" : `${d > 0 ? "+" : "−"}${f1(Math.abs(d))}℃`);
 export const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;

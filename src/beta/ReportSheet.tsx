@@ -25,6 +25,7 @@ import { Research } from "../account/AccountSection";
 import { SkyPhotoSection } from "../account/SkyPhotoSection";
 import { FrostSurvey } from "../account/FrostSurvey";
 import { WeatherSurvey } from "../account/WeatherSurvey";
+import { formatNumber } from "../../shared/numbers";
 
 interface Props {
   store: WeatherStore | null;
@@ -332,8 +333,8 @@ function PredictionCard({ prediction, reported, learning, station }: { predictio
         <p className="predict-sub">まだ足りないもの：{learning.missing.join("、")}。</p>
       ) : (
         <p className="predict-sub">
-          暑くも寒くもない肌感 {st.mu.toFixed(1)}
-          {prediction.muInterval ? `（95%：${prediction.muInterval[0].toFixed(1)}〜${prediction.muInterval[1].toFixed(1)}）` : ""}
+          暑くも寒くもない肌感 {formatNumber(st.mu, 1)}
+          {prediction.muInterval ? `（95%：${formatNumber(prediction.muInterval[0], 1)}〜${formatNumber(prediction.muInterval[1], 1)}）` : ""}
           。今は{placeWords(prediction.offset, st.h, st.g)}
           {prediction.zInterval ? `（位置 ${prediction.z?.toFixed(1)}、95%：${prediction.zInterval[0].toFixed(1)}〜${prediction.zInterval[1].toFixed(1)}。±1が暑くも寒くもないの端）` : ""}。
         </p>

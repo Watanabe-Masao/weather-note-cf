@@ -16,6 +16,7 @@ import { useCentreVisible, useReports } from "./useReports";
 import { baselineOf } from "./useBaseline";
 import { BetaContext } from "./settings";
 import { preferenceText } from "../flows/screenFlows";
+import { formatNumber } from "../../shared/numbers";
 
 const DAY = 86_400_000;
 /** "Before" for the comparison with oneself: answers older than this many days. */
@@ -73,7 +74,7 @@ export function PreferenceDay({ store, station, date, feel }: { store: WeatherSt
             ))}
           </ul>
           <p className="basis-note">
-            日中の肌感（日なた） {e.toFixed(1)}・最近の基準 {base.value.toFixed(1)}℃ のときの予測です。指数は「暖かい方を選ぶ確率 − 涼しい・冷たい方を選ぶ確率」（−1〜+1）。天気だけから出したもので、感じ方とは別に学んでいます。
+            日中の肌感（日なた） {formatNumber(e, 1)}・最近の基準 {formatNumber(base.value, 1)}℃ のときの予測です。指数は「暖かい方を選ぶ確率 − 涼しい・冷たい方を選ぶ確率」（−1〜+1）。天気だけから出したもので、感じ方とは別に学んでいます。
           </p>
         </>
       )}

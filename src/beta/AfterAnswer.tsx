@@ -10,6 +10,7 @@ import type { Report } from "./reports";
 import { BetaContext } from "./settings";
 import { FeelContext, levelName } from "../ui/FeelBar";
 import type { Level } from "../../shared/feel";
+import { formatNumber } from "../../shared/numbers";
 
 interface Pending {
   report: Report;
@@ -62,7 +63,7 @@ export function AfterAnswer() {
   const a = momentUnder(p.before, p.report);
   const b = momentUnder(beta.ens, p.report);
   const name = (y: number) => levelName((y + 3) as Level, feel.scale ?? 7);
-  const sign = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(1)}`;
+  const sign = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${formatNumber(Math.abs(v), 1)}`;
   const taught = beta.ens.n > p.before.n;
   return (
     <div className="after-answer" role="status">
@@ -75,10 +76,10 @@ export function AfterAnswer() {
       {taught && a && b ? (
         <ul>
           <li>
-            中心（暑くも寒くもない） {a.mu.toFixed(1)} → <b>{b.mu.toFixed(1)}</b>（{sign(b.mu - a.mu)}）
+            中心（暑くも寒くもない） {formatNumber(a.mu, 1)} → <b>{formatNumber(b.mu, 1)}</b>（{sign(b.mu - a.mu)}）
           </li>
           <li>
-            暑くも寒くもないの半分 {a.h.toFixed(1)} → <b>{b.h.toFixed(1)}</b>
+            暑くも寒くもないの半分 {formatNumber(a.h, 1)} → <b>{formatNumber(b.h, 1)}</b>
           </li>
           <li>
             この時刻の予測 {name(a.mode)} → <b>{name(b.mode)}</b>（答え {name(p.report.sensation as number)}）
