@@ -519,14 +519,6 @@
   "kind": "unclassified",
   "n": 2
  },
- "src/airBreakdown.ts#fmt:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/airBreakdown.ts#fmt:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/airSummary.ts#airSummaryText:Math.round": {
   "kind": "unclassified",
   "n": 2
@@ -891,41 +883,35 @@
   "kind": "unclassified",
   "n": 4
  },
- "src/design/format.ts#formatValue:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/design/format.ts#sunshineMinutes:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/design/format.ts#signedDiff:toFixed": {
-  "kind": "unclassified",
-  "n": 5
- },
  "src/design/format.ts#niceTicks:Math.floor": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "グラフの目盛りの刻み（1・2・2.5・5×10ⁿ）を選ぶ計算。気象の値ではない"
  },
  "src/design/format.ts#niceTicks:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/design/format.ts#niceTicks:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "目盛りを足し上げたときの小数の誤差を消す（6桁）"
  },
  "src/design/format.ts#tickLabel:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "目盛りの文字（目盛りはきりのよい数で、丸めで値は変わらない）"
  },
  "src/design/format.ts#hoursMinutes:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分を整数の分に（10時間41分の書き方）"
  },
  "src/design/format.ts#hoursMinutes:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から時間を取り出す"
  },
  "src/design/story/BeaverWorld.tsx#Lodge:toFixed": {
   "kind": "unclassified",
@@ -1912,24 +1898,9 @@
   "n": 1
  },
  "src/ui/chartDiff.ts#floorTo:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/chartDiff.ts#diffSentence:toFixed": {
-  "kind": "unclassified",
-  "n": 6
- },
- "src/ui/chartDiff.ts#text:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/chartDiff.ts#tableCells:toFixed": {
-  "kind": "unclassified",
-  "n": 2
- },
- "src/ui/chartDiff.ts#summaryCells:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "上限つきの値（視程 20 km以上）の下の端どうしの差を、表の桁で切り捨てる。端の意味を保つため四捨五入にしない（設計 第2版 N6）"
  },
  "src/ui/eventBits.ts#countdown:Math.floor": {
   "kind": "unclassified",
@@ -1990,10 +1961,6 @@
  "src/ui/jmaTemps.ts#jmaNearText:toFixed": {
   "kind": "unclassified",
   "n": 2
- },
- "src/ui/kit.tsx#Num:toFixed": {
-  "kind": "unclassified",
-  "n": 1
  },
  "src/ui/moonParts.tsx#dirName:Math.round": {
   "kind": "unclassified",
