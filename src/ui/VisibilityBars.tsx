@@ -3,6 +3,7 @@
 // 中央値（その日のふつうの見通し）は棒の上の印。20 km は視程計の上限（それより遠くも 20）。
 
 import type { WeatherStore } from "../data/store";
+import { formatNumber } from "../../shared/numbers";
 import { hourlyExtreme, hourlyMedian } from "../chartMetrics";
 import { shortDate } from "./HourCompare";
 
@@ -18,7 +19,7 @@ export const VIS_GUIDE = [
 ] as const;
 export const visGuideOf = (v: number | null) => (v == null ? null : v >= TOP ? "良好" : (VIS_GUIDE.find((g) => v < g.to)?.name ?? "良好"));
 const pct = (v: number) => `${(Math.min(TOP, Math.max(0, v)) / TOP) * 100}%`;
-const km = (v: number | null) => (v == null ? "—" : `${v.toFixed(1)}${v >= TOP ? "+" : ""}`);
+const km = (v: number | null) => (v == null ? "—" : `${formatNumber(v, 1)}${v >= TOP ? "+" : ""}`);
 
 export function VisibilityBars({ store, station, date, other }: { store: WeatherStore | null; station: string; date: string; other: string | null }) {
   const day = (d: string) => {

@@ -1006,16 +1006,14 @@
   "why": "真ん中の列の番号"
  },
  "src/ui/Brand.tsx#Brand:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "夜明け（5時）で替わる日の番号"
  },
  "src/ui/CalendarModal.tsx#intervalLabel:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/CalendarModal.tsx#Body:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "2つの日の間の年数"
  },
  "src/ui/Chart.tsx#measure:Math.ceil": {
   "kind": "geom",
@@ -1038,8 +1036,9 @@
   "why": "日の出・日の入りの時刻（分）の差"
  },
  "src/ui/CompassTrim.tsx#round1:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "方位の補正（°）を 0.1 刻みにそろえる"
  },
  "src/ui/CompassTrim.tsx#CompassTrim:Math.ceil": {
   "kind": "geom",
@@ -1136,32 +1135,39 @@
   "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/EventInfo.tsx#EventNightCard:Math.floor": {
-  "kind": "unclassified",
-  "n": 5
+  "kind": "time",
+  "n": 5,
+  "why": "時刻から時の番号・1時間の区切り"
  },
  "src/ui/EventInfo.tsx#hour:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から時"
  },
  "src/ui/EventInfo.tsx#EventNightCard:Math.round": {
-  "kind": "unclassified",
-  "n": 7
+  "kind": "other",
+  "n": 7,
+  "why": "出入りの時刻（分）と月の高さ（°、天体の位置）の整数"
  },
  "src/ui/EventPath.tsx#lookOf:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から時の番号（雲の時間の値を引く）"
  },
  "src/ui/EventPath.tsx#EventPath:toFixed": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "geom",
+  "n": 4,
+  "why": "SVG の線の座標"
  },
  "src/ui/EventPath.tsx#EventPath:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から時"
  },
  "src/ui/EventSheet.tsx#EventSheet:Math.round": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "other",
+  "n": 3,
+  "why": "天体の高さ（°）の整数と、欠ける割合（%）"
  },
  "src/ui/FailureSheet.tsx#ago:Math.round": {
   "kind": "time",
@@ -1413,36 +1419,44 @@
   "why": "日数の項目（count）の割合の差（%）"
  },
  "src/ui/MoonSheet.tsx#MoonSheet:Math.floor": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "時刻を 10 分・時の区切りに"
  },
  "src/ui/MoonSheet.tsx#skyOfMin:Math.floor": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "分から時と 10 分の番号"
  },
  "src/ui/MoonSheet.tsx#skyOfMin:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から 10 分ごとの番号"
  },
  "src/ui/MoonSheet.tsx#ev:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "other",
+  "n": 2,
+  "why": "出入りの時刻（分）と方位（°、天体の位置）の整数"
  },
  "src/ui/MoonSheet.tsx#MoonSheet:toFixed": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "other",
+  "n": 3,
+  "why": "月齢・月の明るさ（等級）の小数1桁（天体の値）"
  },
  "src/ui/MoonSheet.tsx#MoonSheet:Math.round": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "other",
+  "n": 3,
+  "why": "明るい部分の割合（%）と南中の高さ（°、天体の位置）"
  },
  "src/ui/MoonSheet.tsx#MoonDaySheet:Math.round": {
-  "kind": "unclassified",
-  "n": 6
+  "kind": "other",
+  "n": 6,
+  "why": "月の出入りの時刻（分）・方位と高さ（°）・大きさの平均との差（%）"
  },
  "src/ui/MoonSheet.tsx#MoonDaySheet:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "other",
+  "n": 2,
+  "why": "月齢と月までの距離（万km）（天体の値）"
  },
  "src/ui/MoonSheet.tsx#MoonTrend:Math.floor": {
   "kind": "geom",
@@ -1455,24 +1469,29 @@
   "why": "グラフの縦軸の上端"
  },
  "src/ui/MoonSheet.tsx#MoonTrend:toFixed": {
-  "kind": "unclassified",
-  "n": 8
+  "kind": "other",
+  "n": 8,
+  "why": "座標と天体値の表示が混在：SVG の座標と、月の見かけの角直径（°）の目盛り・読み上げ"
  },
  "src/ui/MoonSheet.tsx#pick:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "触れた位置から日の番号・時刻（10 分）"
  },
  "src/ui/MoonSheet.tsx#MoonObserve:Math.round": {
-  "kind": "unclassified",
-  "n": 6
+  "kind": "other",
+  "n": 6,
+  "why": "月の絵の大きさ（px）・大きさの割合（%）・高さ（°）・距離（万km）・時刻（分）"
  },
  "src/ui/MoonSheet.tsx#MoonObserve:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "ratio",
+  "n": 1,
+  "why": "大きさの平均に対する割合（%）"
  },
  "src/ui/MoonSheet.tsx#clockDir:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "角度から時計の向き（12 方向）"
  },
  "src/ui/MoonSheet.tsx#seg:toFixed": {
   "kind": "geom",
@@ -1485,24 +1504,29 @@
   "why": "SVG の位置（transform）"
  },
  "src/ui/MoonStory.tsx#tateNum:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "数字を漢数字にするときの十の位"
  },
  "src/ui/MoonStory.tsx#beatToProgress:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "other",
+  "n": 1,
+  "why": "場面の時間からコマの番号"
  },
  "src/ui/MoonStory.tsx#apply:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "縦書きの列に入る字数"
  },
  "src/ui/MoonStory.tsx#storyStops:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "スクロールの止まる位置（px）"
  },
  "src/ui/MoonStory.tsx#MoonStory:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から時の番号（雲の時間の値を引く）"
  },
  "src/ui/MoonStory.tsx#daysTo:Math.round": {
   "kind": "time",
@@ -1510,16 +1534,9 @@
   "why": "次の物語までの日数"
  },
  "src/ui/MoonStory.tsx#entry:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/NormalWhy.tsx#sgn:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/NormalWhy.tsx#NormalWhy:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 1,
+  "why": "スクロールの位置（px）"
  },
  "src/ui/PartsOutlook.tsx#PartsOutlook:toFixed": {
   "kind": "unclassified",
@@ -1536,20 +1553,19 @@
   "why": "AI の使用量（ニューロン）と秒"
  },
  "src/ui/Settings.tsx#moveThreshold:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/Settings.tsx#LevelBand:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "other",
+  "n": 1,
+  "why": "肌感の境目を設定の刻み（0.5）にそろえる（入力の刻み）"
  },
  "src/ui/Settings.tsx#SettingsBody:toFixed": {
-  "kind": "unclassified",
-  "n": 10
+  "kind": "other",
+  "n": 8,
+  "why": "学習のモデルの評価の値（α・RPS・対数損失・偏りと平均のずれ（段階））"
  },
  "src/ui/Settings.tsx#SettingsBody:Math.round": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "ratio",
+  "n": 3,
+  "why": "モデルの重み・改善・当たりの割合（%）"
  },
  "src/ui/ShortHistoryBoard.tsx#ShortHistoryBoard:Math.floor": {
   "kind": "geom",
@@ -1567,8 +1583,9 @@
   "why": "SVG の線の座標"
  },
  "src/ui/SkyCanvas.tsx#SkyCanvas:toFixed": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "geom",
+  "n": 4,
+  "why": "描き直しの判定に使う向き・高さ・焦点距離の刻み"
  },
  "src/ui/SkyCanvas.tsx#SkyCanvas:Math.ceil": {
   "kind": "geom",
@@ -1581,8 +1598,9 @@
   "why": "AI の使用量（ニューロン）とかかった秒。気象の値ではない"
  },
  "src/ui/SunSheet.tsx#own:Math.floor": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "time",
+  "n": 2,
+  "why": "分から時と 10 分の番号"
  },
  "src/ui/SunSheet.tsx#SunSheet:Math.ceil": {
   "kind": "geom",
@@ -1590,24 +1608,29 @@
   "why": "グラフの縦軸の上端（10°ごと）"
  },
  "src/ui/SunSheet.tsx#SunSheet:toFixed": {
-  "kind": "unclassified",
-  "n": 5
+  "kind": "other",
+  "n": 5,
+  "why": "座標と天体値の表示が混在：SVG の線の座標と、月齢の小数1桁"
  },
  "src/ui/SunSheet.tsx#SunSheet:Math.round": {
-  "kind": "unclassified",
-  "n": 14
+  "kind": "other",
+  "n": 14,
+  "why": "時刻（10 分）・方位と高さ（°、天体の位置）・明るい部分の割合（%）"
  },
  "src/ui/SunSheet.tsx#onTap:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "触れた位置から時刻（10 分）"
  },
  "src/ui/SunSheet.tsx#sg:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "方位・高さの補正（°）の文字"
  },
  "src/ui/SunSheet.tsx#SunSheet:Math.floor": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "time",
+  "n": 3,
+  "why": "分から時の番号"
  },
  "src/ui/SunSheet.tsx#pathOf:toFixed": {
   "kind": "geom",
@@ -1615,24 +1638,29 @@
   "why": "SVG の線の座標"
  },
  "src/ui/SunSheet.tsx#pick:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "触れた位置から時刻（10 分）"
  },
  "src/ui/SunSheet.tsx#SkyPan:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "方位・高さ（°）の整数と倍率"
  },
  "src/ui/SunSheet.tsx#SkyPan:toFixed": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "拡大の倍率の小数1桁"
  },
  "src/ui/SunSheet.tsx#clampZoom:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "拡大の倍率を 0.1 刻みに"
  },
  "src/ui/SunSheet.tsx#SkyWindow:toFixed": {
-  "kind": "unclassified",
-  "n": 9
+  "kind": "geom",
+  "n": 9,
+  "why": "SVG の位置と回転"
  },
  "src/ui/SunSheet.tsx#line:toFixed": {
   "kind": "geom",
@@ -1640,8 +1668,9 @@
   "why": "SVG の線の座標"
  },
  "src/ui/SunSheet.tsx#SkyWindow:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "高さの格子の数"
  },
  "src/ui/SunSheet.tsx#edge:toFixed": {
   "kind": "geom",
@@ -1649,8 +1678,9 @@
   "why": "SVG の矢印の位置と向き"
  },
  "src/ui/SunSheet.tsx#SkyWindow:Math.round": {
-  "kind": "unclassified",
-  "n": 5
+  "kind": "geom",
+  "n": 5,
+  "why": "向けた方位・高さ（°）の整数と倍率"
  },
  "src/ui/SunTestBoard.tsx#SunTestBoard:Math.floor": {
   "kind": "geom",
@@ -1673,12 +1703,14 @@
   "why": "触れた位置から棒の番号"
  },
  "src/ui/TimeBar.tsx#TimeBar:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "時刻を 10 分の刻みに"
  },
  "src/ui/TimeBar.tsx#TimeBar:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "時刻を 10 分の刻みに"
  },
  "src/ui/TyphoonCard.tsx#TyphoonCard:Math.round": {
   "kind": "unclassified",
@@ -1693,17 +1725,15 @@
   "kind": "unclassified",
   "n": 2
  },
- "src/ui/VisibilityBars.tsx#km:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/ui/WeatherIcon.tsx#CompoundWeatherIcon:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "小さいアイコンの大きさ（px）"
  },
  "src/ui/WindRose.tsx#p:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の座標"
  },
  "src/ui/WindRose.tsx#WindRose:toFixed": {
   "kind": "unclassified",
@@ -1730,8 +1760,9 @@
   "why": "上限つきの値（視程 20 km以上）の下の端どうしの差を、表の桁で切り捨てる。端の意味を保つため四捨五入にしない（設計 第2版 N6）"
  },
  "src/ui/eventBits.ts#countdown:Math.floor": {
-  "kind": "unclassified",
-  "n": 6
+  "kind": "time",
+  "n": 6,
+  "why": "残り・経過の日・時間・分・秒"
  },
  "src/ui/forecastHistory/ForecastHistory.tsx#fromHourOf:Math.ceil": {
   "kind": "time",
@@ -1782,25 +1813,25 @@
   "n": 8,
   "why": "SVG の線の座標"
  },
- "src/ui/jmaTemps.ts#jmaNearText:toFixed": {
-  "kind": "unclassified",
-  "n": 2
- },
  "src/ui/moonParts.tsx#dirName:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "方位（°）から 16 方位の番号"
  },
  "src/ui/moonParts.tsx#MoonGlyph:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "SVG の回転の角度"
  },
  "src/ui/moonParts.tsx#MoonSphere:Math.round": {
-  "kind": "unclassified",
-  "n": 3
+  "kind": "geom",
+  "n": 3,
+  "why": "描画の画素の数と、模様の画像の画素の位置"
  },
  "src/ui/rainNow/RainNowBoard.tsx#ageOf:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "経過の分"
  },
  "src/ui/rainNow/RainNowGraph.tsx#RainNowGraph:Math.ceil": {
   "kind": "time",
@@ -1808,40 +1839,49 @@
   "why": "時間の軸の目盛り"
  },
  "src/ui/rainNow/RainNowMap.tsx#RainNowMap:Math.floor": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "geom",
+  "n": 4,
+  "why": "地図のタイルの番号"
  },
  "src/ui/rainNow/RainNowMap.tsx#RainNowMap:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "描画の高さ（px）"
  },
  "src/ui/rainNow/RainNowMap.tsx#prefetchFrame:Math.floor": {
-  "kind": "unclassified",
-  "n": 4
+  "kind": "geom",
+  "n": 4,
+  "why": "地図のタイルの番号"
  },
  "src/ui/rainNow/rainNowData.ts#span:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "分から時間と分"
  },
  "src/ui/sheetMotion.ts#moveDuration:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "time",
+  "n": 1,
+  "why": "動きの長さ（ミリ秒）"
  },
  "src/ui/useDayDrum.ts#dayAt:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "触れた位置から日の番号"
  },
  "src/ui/useDrumPan.ts#end:Math.round": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "送る日数と動きの長さ（ミリ秒）"
  },
  "src/ui/useHere.ts#round:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+  "kind": "geom",
+  "n": 1,
+  "why": "現在地の緯度・経度を小数2桁に（位置をぼかす）"
  },
  "src/ui/useHere.ts#latLonText:toFixed": {
-  "kind": "unclassified",
-  "n": 2
+  "kind": "geom",
+  "n": 2,
+  "why": "緯度・経度の小数2桁の文字"
  },
  "worker/src/airAudit.ts#auditSoramame:Math.floor": {
   "kind": "unclassified",

@@ -9,6 +9,7 @@
 import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
 import { useEffect, useMemo, useState } from "react";
 import { addDays, daysOfMonth, FORECAST_DAYS, monthOf } from "../../shared/dates";
+import { roundJma } from "../../shared/numbers";
 import { dayTone, holidayName, WEEKDAYS } from "../../shared/holidays";
 import { COMPARE_MODES, type CompareMode, diffDays, matchDate } from "../compare";
 import type { WeatherStore } from "../data/store";
@@ -257,7 +258,7 @@ function Body(p: Props) {
           const enabled = d >= p.min && d <= p.max;
           const day = enabled ? p.store?.getDay(p.station, d) : null;
           const row = day?.state === "ready" ? day.row : null;
-          const max = typeof row?.max === "number" ? Math.round(row.max as number) : null;
+          const max = typeof row?.max === "number" && Number.isFinite(row.max) ? roundJma(row.max as number, 0) : null;
           // 資料不足（気象庁の表の「]」）：値は出し、気象庁の表と同じ「]」を添える（DS-10、ui-9）。
           const ins = isInsufficient(row, "max");
           const forecast = d >= p.today;
