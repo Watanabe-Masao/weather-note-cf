@@ -6,7 +6,7 @@ import { hasAllHours } from "../shared/fixed";
 import { daytimeFeel, type FeelSettings, MJ_PER_HOUR_TO_W, radiationOf } from "../shared/feel";
 import type { WeatherRow } from "../shared/types";
 import { censorOf } from "../shared/wpe/vars";
-import { DEFAULT_LAT_LON, nightHour, stationLatLon } from "../shared/sunTimes";
+import { DEFAULT_LAT_LON, radiationNightHour, stationLatLon } from "../shared/sunTimes";
 import type { DataColor } from "./design/tokens";
 import { dayBrightness, usualShort } from "../shared/brightness";
 
@@ -202,8 +202,12 @@ export function dailyRadiation(row: WeatherRow | null | undefined, hours: Weathe
   return any ? Math.round(total * 100) / 100 : null;
 }
 
-/** 夜の空欄の決まりは shared/sunTimes.ts の nightHour（値が無い理由と同じ）。昼の空欄は欠測として扱う（12/4 12:03：空欄を全部 0 と数えると、測ったのが1時間だけでもその値が1日分として出た）。 */
-const isNight = nightHour;
+/**
+ * 観測時間の外の空欄の決まりは shared/sunTimes.ts の radiationNightHour（値が無い理由と同じ）：その1時間が、気象庁の日射の観測時間
+ * （日の出の 30 分前〜日の入りの 30 分後）と少しも重ならないときだけ 0 と数える（12/6 渡辺さん・外部審査 7-2。前は太陽が地平線の下なら
+ * 夜としていて、観測時間に重なる 17〜18 時の空欄も 0 にしていた）。昼の空欄は欠測として扱う（12/4 12:03）。
+ */
+const isNight = radiationNightHour;
 
 /** 1時間の観測の日射（MJ/㎡）。夜の空欄は null（0 と数える）。観測の日射と言えない時間（昼の空欄を含む）は undefined。 */
 function observedRadiation(h: WeatherRow, at: { lat: number; lon: number }): number | null | undefined {
@@ -216,6 +220,8 @@ function observedRadiation(h: WeatherRow, at: { lat: number; lon: number }): num
   if (mj != null) return mj;
   // 夜の空欄（気象庁の表に日射の項目があり、値も記号も無い、未公表でない）だけを 0 と数える。欠測・未公表・項目なしは数えない。
   if (!("radiation" in h) || h.raw?.radiation !== "" || (h.unpublished ?? []).includes("radiation")) return undefined;
+  // 日射の列が無い表（行の columns に無い、12/6）：空欄は「日射が無い」ではなく、その項目が無い。数えない（日の合計を出さない）。
+  if (Array.isArray(h.columns) && !h.columns.includes("radiation")) return undefined;
   return isNight(h.date, h.n, at) ? null : undefined;
 }
 

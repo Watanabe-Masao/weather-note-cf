@@ -67,6 +67,28 @@ export function nightHour(date: string, n: number, at: { lat: number; lon: numbe
 }
 
 /**
+ * 全天日射量の観測時間（気象庁「気象観測統計指針」：日の出の 30 分前から日の入りの 30 分後まで。12/6 渡辺さん・外部審査 7-2）。
+ * 日の出・日の入りはアプリの計算（solarTimes：上の縁が地平線、屈折 −0.833°）。分（日本時間）。
+ */
+export const RADIATION_OBS_MARGIN_MIN = 30;
+export function radiationObsWindow(date: string, at: { lat: number; lon: number }): { from: number; to: number } {
+  const { rise, set } = solarTimes(date, at.lat, at.lon);
+  return { from: rise - RADIATION_OBS_MARGIN_MIN, to: set + RADIATION_OBS_MARGIN_MIN };
+}
+
+/**
+ * 気象庁の時間別の表で、日射の空欄を「観測時間の外で日射が無い」と見てよい時間：その1時間（n−1 時〜n 時）が、観測時間と少しも重ならない。
+ * 少しでも重なる時間（例：高知 12/4 の 18 時＝17〜18 時、観測は 17:27 ごろまで）の空欄は、夜でも「分からない」（測った 0.0 なら 0）。
+ * 日照の空欄は、これまでどおり nightHour（太陽が地平線の下）で見る。
+ */
+export function radiationNightHour(date: string, n: number, at: { lat: number; lon: number }): boolean {
+  const w = radiationObsWindow(date, at);
+  const start = (n - 1) * 60;
+  const end = n * 60;
+  return !(start < w.to && end > w.from);
+}
+
+/**
  * The sun's azimuth (degrees from north, east 90°) at a moment of a date (minutes after 0:00 JST):
  * the same angles as solarAltitude (3D天球, 2026-11-18). Checked against Astronomy Engine within 0.3°
  * (test/data/sun-azimuth.test.ts).
