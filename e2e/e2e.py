@@ -1763,8 +1763,13 @@ with sync_playwright() as p:
         # 1日を開いたときはいつも「まとめ」から（2026-11-24 渡辺さん）：見出し（天気・一言・出どころ）と、仲間ごとに1行。
         # 数字は上の表だけ（見出しに最高・最低なし、項目の札なし）。行を押すとその仲間の画面。
         settle(lambda: pg.locator(".dg-lead-btn").count() == 1, 10)
-        glance = pg.locator(".day-detail .dg-tile").count() >= 5 and pg.locator(".day-detail .dg-graph").count() == 1 and pg.locator(".side-target .cell-value").count() == 0
-        check("SD1d 1日のまとめはひと目（絵）：表は日付だけ（値の行なし）、気温の比べ・項目の絵。いちばん上を押すと文字のまとめ（12/1）", glance)
+        # 表は天気・札・最高・最低・降水（12/6 渡辺さん。12/1 は日付と絵の帯だけで、値の行は 0 を見ていた）。
+        sum_labels = pg.evaluate("[...document.querySelectorAll('.side-target .labels .label-value')].map(e => e.firstChild.textContent.trim())")
+        glance = (pg.locator(".day-detail .dg-tile").count() >= 5 and pg.locator(".day-detail .dg-graph").count() == 1
+                  and sum_labels == ["最高", "最低", "降水"] and pg.locator(".side-target .labels .label-feel").count() == 0
+                  and pg.locator(".side-target .strip-col.is-center .cell-kind").count() == 1)
+        check("SD1d 1日のまとめはひと目（絵）：表は天気・札・最高・最低・降水（肌感なし、12/6）、気温の比べ・項目の絵。いちばん上を押すと文字のまとめ", glance, sum_labels)
+        if shots: pg.screenshot(path=f"{shots}-day-summary-table.png")  # まとめの表（画面の上、12/7 確認用）
         # 気温の立ち位置（#646）：まとめの「統計」の面（12/1）。直近の日を棒で並べ、平均・中央値の線。棒に触るとその日が下の欄に出る。日付順に並べ替えられる。
         no_stand_in_glance = pg.locator(".day-detail .dg-stand").count() == 0
         pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="統計").click(); calm()
@@ -2620,7 +2625,7 @@ with sync_playwright() as p:
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         check("AI1 1日の概要：言い回しの印も「言い回しを比べる」も無い", pg.locator(".day-detail .insight-ai").count() == 0 and pg.locator(".day-detail .dd-links .chip", has_text="言い回し").count() == 0)
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
-        check("AI2 1日のまとめ（日付の帯だけ）から比較に戻しても、選んだ日は変わらない（12/1 の CI）", txt(".side-target .date-button") == day0, (day0, txt(".side-target .date-button")))
+        check("AI2 1日のまとめ（天気・最高・最低・降水の表）から比較に戻しても、選んだ日は変わらない（12/1 の CI）", txt(".side-target .date-button") == day0, (day0, txt(".side-target .date-button")))
     step("AI", ai_)
 
     # MR. 月の概要（もと月の振り返り）: opened from the line under the calendar; one place chooses; the pages follow.
