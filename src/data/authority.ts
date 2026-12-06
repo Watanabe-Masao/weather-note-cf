@@ -118,11 +118,16 @@ function adopts(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow, fillOrig
 }
 
 /**
- * 行が日射を測っている：測った日射（radiation）がある、まだ出ていない、取得元が欠測とした（「×」「///」）。どれも観測の項目があるので、
- * 予報の日射で埋めない（外部レビュー 12/4 11:43：欠測の行に予報の日射が入っていた）。
+ * 行が日射を測っている：測った日射（radiation）がある、まだ出ていない、取得元が欠測とした（「×」「///」）、
+ * 気象庁の1時間ごとの表の夜の空欄（日が地平線の下で日射が無い。表の項目はある：worker/src/jma-tables.ts の NIGHT_BLANK）。
+ * どれも観測の項目があるので、予報の日射で埋めない（外部レビュー 12/4 11:43：欠測の行に予報の日射が入っていた。
+ * 12/6 22:03 渡辺さん：暫定の日の夜に予報の日射が貸され、日の日射量が出なかった）。速報（アメダス）の行は日射の項目を持たないので、これまでどおり借りる。
  */
 const measuresRadiation = (r: WeatherRow, own: Origin) =>
-  (typeof r.radiation === "number" && fieldOrigin(r, "radiation", own) !== "forecast") || (r.unpublished ?? []).includes("radiation") || confirmedMissing(r, "radiation");
+  (typeof r.radiation === "number" && fieldOrigin(r, "radiation", own) !== "forecast") ||
+  (r.unpublished ?? []).includes("radiation") ||
+  confirmedMissing(r, "radiation") ||
+  (r.radiation == null && r.raw?.radiation === "" && fieldOrigin(r, "radiation", own) !== "forecast");
 
 /**
  * 合わせたあとの行（out、なければ base）に、予報から借りた日射（solar）と、日射を測っている印（測った値・未公表・欠測）が同居して

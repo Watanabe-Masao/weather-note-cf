@@ -2,6 +2,7 @@
 // 予報から借りた日射・予報の時間・欠測・未公表が1時間でも入れば出さない（DS-01、計画 3.7「観測の統計」。12/4 渡辺さんが案1を決定）。
 import { describe, expect, it } from "vitest";
 import { dailyRadiation } from "../src/chartMetrics";
+import { fillFrom } from "../src/data/authority";
 import type { WeatherRow } from "../shared/types";
 
 const D = "2026-11-10";
@@ -74,5 +75,27 @@ describe("日の日射量：実績の日は観測だけで", () => {
   it("予報の日は、予報としての日射量を出す（今までどおり）", () => {
     const fcDay = { date: D, type: "forecast", provider: "OM", raw: {}, quality: {}, radiation: 9.5 } as unknown as WeatherRow;
     expect(dailyRadiation(fcDay, null)).toBe(9.5);
+  });
+});
+
+describe("夜の空欄に予報の日射を貸さない（12/6 22:03：暫定の日の日の日射量が出なかった）", () => {
+  const fc = (n: number): WeatherRow => ({ date: D, n, type: "forecast", provider: "OM", raw: {}, quality: {}, solar: 0 }) as WeatherRow;
+
+  it("気象庁の表の夜の空欄（日射の項目があり、日が無い）は測った行：予報の日射を借りない", () => {
+    const night = fillFrom(jmaHour(2), "jma", fc(2), "forecast");
+    expect(night.solar).toBeUndefined();
+    expect((night.origin as Record<string, string> | undefined)?.solar).toBeUndefined();
+  });
+
+  it("予報の行と合わせても、24 時間の観測がそろえば日の日射量を出す", () => {
+    const rows = day((n) => fillFrom(jmaHour(n), "jma", fc(n), "forecast"));
+    expect(dailyRadiation(actualDay, rows, null, "47893")).toBe(7);
+  });
+
+  it("速報（アメダス）の行は日射の項目を持たないので、これまでどおり予報の日射を借りる（日の日射量は出さない）", () => {
+    const am = (n: number): WeatherRow => ({ date: D, n, type: "actual", provider: "AMeDAS", raw: { temp: "15" }, quality: {}, temp: 15 }) as WeatherRow;
+    const lent = fillFrom(am(12), "amedas", { ...fc(12), solar: 300 }, "forecast");
+    expect(lent.solar).toBe(300);
+    expect(dailyRadiation(actualDay, day((n) => fillFrom(am(n), "amedas", fc(n), "forecast")))).toBeNull();
   });
 });
