@@ -4,6 +4,7 @@
 
 import { useMemo } from "react";
 import { HISTORY_PLACES } from "../../shared/forecastHistory";
+import { formatNumber } from "../../shared/numbers";
 import { ForecastHistory as Model, OWN_FROM, type Slot, type TempPoint, tempPoints, tempSlot } from "../../shared/forecastHistoryModel";
 import { usePickedIssue } from "../data/forecastPick";
 import { useForecastHistory } from "../data/historyCache";
@@ -40,5 +41,5 @@ export function useJmaTemps(station: string, date: string | null): JmaTemps | nu
  */
 export function jmaNearText(points: readonly { hour: number; v: number }[], h: number): string {
   const p = points.reduce<{ hour: number; v: number } | null>((best, x) => (!best || Math.abs(x.hour - h) < Math.abs(best.hour - h) ? x : best), null);
-  return p == null || Math.abs(p.hour - h) > 1 ? "—" : p.hour === h ? p.v.toFixed(1) : `${p.v.toFixed(1)}（${p.hour}時）`;
+  return p == null || Math.abs(p.hour - h) > 1 ? "—" : p.hour === h ? formatNumber(p.v, 1) : `${formatNumber(p.v, 1)}（${p.hour}時）`;
 }
