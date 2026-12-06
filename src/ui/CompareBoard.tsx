@@ -203,7 +203,7 @@ function Column({
               })
             : null;
         return (
-        <span key={s.key} className={`cell-value tone-${s.tone}${s.minor ? " minor" : ""}${longValue(text) ? " long" : ""}${state === "ready" && omValue(day?.row, s.key) ? " om" : ""}`}>
+        <span key={s.key} className={`cell-value tone-${s.tone}${s.minor ? " minor" : ""}${longValue(text) ? " long" : ""}${state === "ready" && omValue(day?.row, s.key) && !s.observedValue?.(day?.row, hv?.rows ?? null) ? " om" : ""}`}>
           {why ? (
             <NoValue why={why} stat />
           ) : state === "ready" ? (
