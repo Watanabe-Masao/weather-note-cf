@@ -4,6 +4,7 @@
 import { isInsufficient, MIN_HOURS, minHoursFor } from "../shared/availability";
 import { hasAllHours } from "../shared/fixed";
 import { daytimeFeel, type FeelSettings, MJ_PER_HOUR_TO_W, radiationOf } from "../shared/feel";
+import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 import { run } from "../shared/wpe/op";
 import { radiationMidday } from "../shared/wpe/ops/radiation";
@@ -11,6 +12,7 @@ import { valOfItem } from "../shared/wpe/series";
 import type { Series } from "../shared/wpe/types";
 import { censorOf } from "../shared/wpe/vars";
 import { DEFAULT_LAT_LON, radiationNightHour, stationLatLon } from "../shared/sunTimes";
+import { digitsOf } from "./design/format";
 import type { DataColor } from "./design/tokens";
 import { dayBrightness, usualShort } from "../shared/brightness";
 
@@ -427,7 +429,7 @@ export const CHART_METRICS: ChartMetric[] = [
       { key: "wind", label: "平均", tone: "wind", value: field("wind"), valueLabel: "auto" },
       { key: "gust", label: "最大瞬間", tableLabel: "瞬間", tone: "gust", value: field("gust"), tableOnly: true, minor: true },
     ],
-    under: [{ key: "gust", label: "瞬間", format: (v) => v.toFixed(1), compare: true }],
+    under: [{ key: "gust", label: "瞬間", format: (v) => formatNumber(v, digitsOf("m/s")), compare: true }],
   },
   {
     // Like temperature: the day's highest and lowest (from the hours) with the mean as a thin line.

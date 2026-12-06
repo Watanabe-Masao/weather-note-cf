@@ -9,6 +9,7 @@
 
 import type { Observed } from "./data/observed";
 import type { JmaSource, JmaSources } from "./data/official";
+import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 
 export type SourceTag = "確定" | "暫定" | "速報" | "府県" | "週間" | "補完";
@@ -125,7 +126,7 @@ export const dayText = (_row: WeatherRow | null | undefined, _key: string, text:
 
 /** dayText の数から：v を digits 桁で書く。 */
 export const dayFigure = (_row: WeatherRow | null | undefined, _key: string, v: number | null | undefined, digits = 1) =>
-  v == null || !Number.isFinite(v) ? "—" : v.toFixed(digits);
+  v == null || !Number.isFinite(v) ? "—" : formatNumber(v, digits);
 
 /**
  * その日の最高・最低（日の行の値。どの画面もここから：2026-11-24）。今日も同じで、1時間ごとの観測と予報から

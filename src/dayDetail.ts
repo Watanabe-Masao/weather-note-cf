@@ -6,6 +6,7 @@
 import { isInsufficient } from "../shared/availability";
 import { type FeelSettings, feelOf, MJ_PER_HOUR_TO_W, radiationOf } from "../shared/feel";
 import { sunshineRadiation } from "../shared/mrt";
+import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 import type { MetricId } from "./metrics";
 import { formatValue, signedDiff, sunshineMinutes } from "./design/format";
@@ -186,7 +187,7 @@ export function axisRange(values: number[], m: DetailMetric): { lo: number; hi: 
 export function formatDetail(v: number | null, m: DetailMetric): string {
   if (m.unit === "h") return sunshineMinutes(v);
   // 視程の 20 は「20 km 以上」（視程計の上限で止まった値）：実際の 20 と区別して「20.0+」。
-  if (m.id === "visibility" && v != null && v >= VISIBILITY_TOP) return `${VISIBILITY_TOP.toFixed(1)}+`;
+  if (m.id === "visibility" && v != null && v >= VISIBILITY_TOP) return `${formatNumber(VISIBILITY_TOP, 1)}+`;
   return formatValue(v, m.unit, true);
 }
 

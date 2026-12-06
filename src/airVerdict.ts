@@ -13,6 +13,7 @@
 //   それぞれ 20時間以上あるときだけ（データがそろわないのに「違いは無い」と言わない、thread-rules）。そうでなければ「比べる値がそろっていません」。
 import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import { dayValue, type Usual, type UsualItem, usualLevel } from "../shared/airUsual";
+import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 
 const MANY = 3;
@@ -36,7 +37,7 @@ export const dustHighHours = (hours: AirHour[], usual?: Usual): number[] => hour
  * 「ふだんより多い」の境目（ふだんの 90% の値、Weather Note の集計）を数字で（11/25 渡辺さん「基準値が欲しい」）。
  * 環境省の基準ではないので「ふだんの目安」と書く（design-system 4.0a）。
  */
-export const usualLine = (u: UsualItem | null | undefined): string => (u ? String(Math.round(u.q[2])) : "—");
+export const usualLine = (u: UsualItem | null | undefined): string => (u ? formatNumber(u.q[2], 0) : "—");
 
 export interface AirFact {
   key: "dust" | "pm" | "vis";
@@ -56,7 +57,7 @@ export function airVerdict(cams: { hours: AirHour[]; usual?: Usual } | null, mea
   const facts: AirFact[] = [];
   const ch = cams?.hours ?? [];
   const cd = cams?.usual?.days;
-  const r0 = (v: number) => String(Math.round(v));
+  const r0 = (v: number) => formatNumber(v, 0);
   const many = (hs: number[], suffix = "時") => (hs.length ? `（多いのは ${hourSpans(hs, suffix)}）` : "");
   // 黄砂（CAMS）：その日の最大を、手前30日の日最大の 90% と比べる。多い日だけ、1時間の目安を超えた時間を添える。
   const dustDay = dayValue(ch.map((h) => h.dust), "max");
