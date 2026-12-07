@@ -21,7 +21,11 @@ import { isoOf, MS_H, strictMsOf } from "./grid";
 import { opName, run } from "./op";
 import { OPS } from "./registry";
 import type { Outcome, Series } from "./types";
+
 import { sourceOf } from "./vars";
+
+/** 出どころとして知っているもの（shared/wpe/types.ts の Series.origin）。これ以外は断る。 */
+const KNOWN_ORIGINS: ReadonlySet<string> = new Set(["obs", "fc", "est"]);
 
 export interface UseRequest {
   /** public：利用者に出す（Worker・MCP・名前での実行）。internal：研究・内部の試験。 */
@@ -71,13 +75,26 @@ function endOf(s: Series): number | null {
  */
 export function dataUseOf(inputs: readonly Series[], fetchedAt?: string, now: string = jstNow()): { use: DataUse } | { why: string } {
   if (!inputs.length) return { why: "入力の系列が無い" };
-  const origins = new Set(inputs.map((s) => s.origin ?? "unknown"));
-  if (origins.has("unknown")) return { why: `出どころ（観測・予報・推定）の分からない系列がある（${inputs.filter((s) => !s.origin).map((s) => s.var).join("・")}）` };
+  // 出どころは知っている3つ（obs・fc・est）を列挙して判定し、それ以外は断る（12/7 M1a 限定の確認 MR-03：型だけに頼ると、
+  // 知らない文字が過去の観測として通った）。既定で通さない。
+  const unknown = inputs.filter((s) => !KNOWN_ORIGINS.has(s.origin as string));
+  if (unknown.length) return { why: `出どころ（観測・予報・推定）の分からない系列がある（${unknown.map((s) => `${s.var}：${String(s.origin ?? "無し")}`).join("・")}）` };
+  const origins = new Set(inputs.map((s) => s.origin as string));
   if (origins.has("est")) return { why: `推定の系列がある（${inputs.filter((s) => s.origin === "est").map((s) => s.var).join("・")}）` };
   if (origins.size > 1) return { why: "観測と予報の系列が混ざっている" };
   if (origins.has("fc")) return { use: "forecast" };
   const times = [now, fetchedAt, ...inputs.map((s) => s.asOf?.cutoff)].filter((x): x is string => !!x).map(strictMsOf);
   const at = Math.min(...times);
+  // 観測の点は、取得の時刻（fetchedAt・cutoff・実行の時刻のいちばん早いもの）より後であってはいけない（MR-03：
+  // 取得のあとの時刻の観測値が混ざっていても today-partial として通っていた）。
+  //   時刻の点：値の時刻（区間の終わり）が取得の時刻以下。日の点：その日が取得の時刻までに始まっている（今日の途中の日は可）。
+  for (const s of inputs) {
+    for (const p of s.points) {
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(p.t);
+      const t = strictMsOf(day ? `${p.t}T00:00` : p.t);
+      if (day ? t >= at : t > at) return { why: `${s.var}：観測の点 ${p.t} が取得の時刻（${isoOf(at)}）より後` };
+    }
+  }
   let latest = -Infinity;
   for (const s of inputs) {
     const e = endOf(s);
