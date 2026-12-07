@@ -32,7 +32,7 @@ export function Val({ v, unit, tone, changed }: { v: V | null | undefined; unit?
 }
 
 /** 天気の名前は「のち・時々・一時」の前でだけ折り返す（曇りの｜ち雨 と切らない）。「後」は前の書き方（念のため残す）。 */
-export const breakable = (name: string) => name.replace(/(のち|後|時々|一時)/g, "​$1");
+export const breakable = (name: string) => name.replace(/(のち|(?<!午)後|時々|一時)/g, "​$1");
 
 const weatherOf = (s: Slot) => (s.values?.weather.s === "value" ? (s.values.weather as V & { name?: string; partial?: string | null }) : null);
 
