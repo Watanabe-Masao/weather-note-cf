@@ -1,0 +1,22 @@
+[
+  {
+    "id": "fixture.temp-change.normal",
+    "basis": "fixture",
+    "file": "test/wpe/saved/temp.change@2_hour.temp_normal.json",
+    "sha256": "490b41f58422541b6091c542c8f2d7242b04ce8d93f7abe797173da0290db873",
+    "reader": "wpe-case@1",
+    "commit": "9a26337bd54e752414479edee6fdaba6f224199b",
+    "assets": ["temp.change@2", "ref.tempRiseNormal@2"],
+    "prints": { "temp.change@2": "a201187ac2be" }
+  },
+  {
+    "id": "research.amedas-74182-20261124",
+    "basis": "saved-research",
+    "file": "research/wpe-prep/amedas_74182_20261124_12.json",
+    "sha256": "7be1c44c47633e63505141107cab3164798864921318fd1f0daaf0e9883c8035",
+    "reader": "amedas-hourly-temp@1",
+    "commit": "9a26337bd54e752414479edee6fdaba6f224199b",
+    "assets": ["temp.change@2", "ref.tempRiseNormal@2"],
+    "prints": { "temp.change@2": "a201187ac2be" }
+  }
+]

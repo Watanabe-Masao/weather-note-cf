@@ -68,13 +68,17 @@ export interface ReproEvidence {
   commit: string;
   /** 保存物から読んだ入力の名前 → 全体の指紋。 */
   digests: Readonly<Record<string, string>>;
-  /** 計算に使う資産（演算・パターン・組み合わせ・基準）の名前と版。今の台帳にあると確かめた。 */
+  /** 計算に使う資産（演算・パターン・組み合わせ・基準）の名前と版。今の台帳にあり、構成資産・参照値も全部書いてあると確かめた。 */
   assets: readonly string[];
+  /** 演算の名前 → 指紋。記録と今の実行コードが同じと確かめた（限定の確認 MR-02）。 */
+  prints: Readonly<Record<string, string>>;
+  /** 保存物から読んだ計算の条件（実際のパラメータ）。 */
+  params: Readonly<Record<string, number>>;
 }
 const ISSUED = new WeakSet<object>();
 /** 証拠を作る（確かめる側だけが呼ぶ）。中身は凍らせる（あとで書き換えられないように）。 */
 export function issueEvidence(e: ReproEvidence): ReproEvidence {
-  const frozen = Object.freeze({ ...e, digests: Object.freeze({ ...e.digests }), assets: Object.freeze([...e.assets]) });
+  const frozen = Object.freeze({ ...e, digests: Object.freeze({ ...e.digests }), assets: Object.freeze([...e.assets]), prints: Object.freeze({ ...e.prints }), params: Object.freeze({ ...e.params }) });
   ISSUED.add(frozen);
   return frozen;
 }
@@ -82,7 +86,11 @@ export function issueEvidence(e: ReproEvidence): ReproEvidence {
 /** 入力の出どころ（呼ぶ側が言う）。再現できると言えるのは、確かめる側の証拠がある verified だけ。 */
 export type InputOrigin = { kind: "verified"; evidence: ReproEvidence } | { kind: "production" } | { kind: "lost"; why: string };
 
-export function reproducibilityOf(o: InputOrigin, inputs?: readonly Pick<InputRef, "name" | "digest">[], asset?: string): Reproducibility {
+/**
+ * 再現の区分を決める。components：この実行で使った構成資産（演算・パターン・参照値）。証拠が確かめていない物が1つでもあれば、
+ * 入力と計算の根拠はたどれるが、当時と同じ条件での再現は言えないので traceable（限定の確認 MR-02）。
+ */
+export function reproducibilityOf(o: InputOrigin, inputs?: readonly Pick<InputRef, "name" | "digest">[], asset?: string, components?: readonly Pick<ComponentRef, "asset">[]): Reproducibility {
   switch (o.kind) {
     case "verified": {
       const e = o.evidence;
@@ -91,6 +99,7 @@ export function reproducibilityOf(o: InputOrigin, inputs?: readonly Pick<InputRe
       const differ = inputs.filter((i) => e.digests[i.name] !== i.digest.digest).map((i) => i.name);
       if (differ.length) return { kind: "not-reproducible", why: `保存物（${e.ref}）の入力と、今の入力の指紋が違う（${differ.join("・")}）` };
       if (asset && !e.assets.includes(asset)) return { kind: "not-reproducible", why: `証拠は ${asset} を確かめていない（${e.assets.join("・")}）` };
+      if (components?.some((c) => !e.assets.includes(c.asset))) return { kind: "traceable" };
       return { kind: "reproducible", basis: e.basis, ref: `${e.ref}@${e.commit}` };
     }
     case "production":
@@ -151,7 +160,7 @@ export function provenanceOf(asset: string, params: Record<string, number>, inpu
     ...(components?.length ? { components: components.map((c) => ({ ...c, ...(c.params ? { params: { ...c.params } } : {}) })) } : {}),
     params: { ...params },
     inputs: refs,
-    reproducibility: reproducibilityOf(origin, refs, asset),
+    reproducibility: reproducibilityOf(origin, refs, asset, components),
   };
 }
 
