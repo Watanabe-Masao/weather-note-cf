@@ -19,7 +19,7 @@ describe("fixture：正常・欠測・資料不足・境目ちょうど・打ち
     expect("finding" in st && st.finding.claim).toMatchObject({ n: 3, mean: 22, median: 22, lo: 20, hi: 24 });
     const rk = run(standingRank, s);
     expect("finding" in rk && rk.finding.claim).toMatchObject({ t: "2026-11-06", v: 24, high: 1, low: 3, n: 3 });
-    expect("finding" in rk && rk.finding.op).toBe("standing.rank@2");
+    expect("finding" in rk && rk.finding.op).toBe("standing.rank@3");
   });
   it("欠測・資料不足・打ち切りは、演算の前に外して理由を残す", () => {
     const s = days([v(20), { none: "absent" }, v(30, "insufficient"), v(20, "normal", "atLeast"), v(22)]);
@@ -33,6 +33,16 @@ describe("fixture：正常・欠測・資料不足・境目ちょうど・打ち
     const st = run(standingStats, s);
     expect("finding" in st && st.finding.claim.n).toBe(2);
   });
+  it("standing.rank@3：最後の日（見ている日）が欠測・資料不足なら足りない。前の日の順位を返さない（12/7 M1a 限定の確認 6章）", () => {
+    // 12/4〜12/7、最後の 12/7 が欠測：@2 は 12/6 の順位を返していた
+    expect(run(standingRank, days([v(20), v(22), v(24), { none: "absent" }]))).toEqual({ short: { have: 0, need: 1, of: "最後の日" }, excluded: [{ t: "2026-11-07", why: "absent" }] });
+    expect(run(standingRank, days([v(20), v(22), v(24), v(30, "insufficient")]))).toMatchObject({ short: { of: "最後の日" } });
+    expect(run(standingRank, days([v(20), v(22), v(24), v(30, "normal", "atLeast")]))).toMatchObject({ short: { of: "最後の日" } });
+    // 途中の欠測は数えないだけで、最後の日の順位は出る
+    const ok = run(standingRank, days([v(20), { none: "absent" }, v(24), v(22)]));
+    expect("finding" in ok && ok.finding.claim).toMatchObject({ t: "2026-11-07", v: 22, n: 3, high: 2, low: 2 });
+  });
+
   it("足りないときは投げずに Shortage（外した理由つき）", () => {
     const st = run(standingStats, days([v(20), v(30, "insufficient")]));
     expect(st).toEqual({ short: { have: 1, need: 2, of: "日" }, excluded: [{ t: "2026-11-05", why: "insufficient" }] });
