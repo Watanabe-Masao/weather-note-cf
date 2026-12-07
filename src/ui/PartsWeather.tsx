@@ -6,7 +6,7 @@ import { dayEdges } from "../../shared/dayParts";
 import { hoursOf, SUN_DAY, sunBandName } from "../../shared/timeBands";
 import { hoursWeather } from "../../shared/dayWeather";
 import type { WeatherStore } from "../data/store";
-import { WeatherIcon } from "./WeatherIcon";
+import { WeatherIcon, wxMarkClass } from "./WeatherIcon";
 
 type Wx = { text: string | null; estimated: boolean };
 
@@ -26,7 +26,7 @@ function bandsOf(store: WeatherStore | null, station: string, date: string | nul
 function Icon({ w, size, night, cls }: { w: Wx | undefined; size: number; night: boolean; cls: string }) {
   if (!w?.text) return <span className={`${cls} none`}>—</span>;
   return (
-    <span className={`${cls}${w.estimated ? " weather-estimated" : ""}`} title={w.estimated ? `${w.text}（推定：日照と降水から）` : w.text}>
+    <span className={`${cls}${wxMarkClass(w)}`} title={w.estimated ? `${w.text}（推定：日照と降水から）` : w.text}>
       <WeatherIcon text={w.text} size={size} night={night} />
     </span>
   );

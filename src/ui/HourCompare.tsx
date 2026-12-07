@@ -24,7 +24,7 @@ const readBands = (): Bands => {
     return "shared";
   }
 };
-import { StormMark, WeatherIcon } from "./WeatherIcon";
+import { StormMark, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { stormLevel, type StormLevel } from "../../shared/storm";
 import { windOf } from "../../shared/windDirection";
 import { isNightAt, shownSunHours } from "../data/sun";
@@ -553,7 +553,7 @@ const PAD = { right: 10, top: 18, bottom: 26 };
 const SUN_H = 22;
 
 /** One tick's weather, and its 強風／暴風 by the strongest hourly (mean) wind around it (#175). missing：天気が無いときの理由（値が無いときの印、shared/availability.ts）。 */
-type BandWx = { text: string | null; estimated: boolean; storm?: StormLevel | null; why?: string; missing?: NoValueWhy; detail?: string };
+type BandWx = { text: string | null; estimated: boolean; forecast?: boolean; storm?: StormLevel | null; why?: string; missing?: NoValueWhy; detail?: string };
 
 /** The hours of the x axis's labels, under which the weather is shown. */
 const WX_TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
@@ -563,7 +563,7 @@ function HourWeather({ w, night = false }: { w: BandWx; night?: boolean }) {
   if (!w.text) return <NoValue why={w.missing ?? "absent"} detail={w.detail} />;
   return (
     // Icon only: the value columns are narrow (the words are in the title and the label).
-    <span className={`ro-wx${w.estimated ? " weather-estimated" : ""}`} title={w.estimated ? `${w.text}（日照と降水からの推定）` : w.text} aria-label={w.estimated ? `${w.text}（推定）` : w.text}>
+    <span className={`ro-wx${wxMarkClass(w)}`} title={w.estimated ? `${w.text}（日照と降水からの推定）` : w.text} aria-label={w.estimated ? `${w.text}（推定）` : w.text}>
       <WeatherIcon text={w.text} size={20} night={night} />
     </span>
   );
@@ -574,7 +574,7 @@ function BandWeatherIcons({ main, other, night, otherNight, dates }: { main: Ban
   // Each picture opens its own day's summary on a long press (#176): the comparison day's beside the target.
   const icon = (w: BandWx, size: number, cls: string, night: boolean, day: string | null, against: string | null) =>
     w.text ? (
-      <span className={`${cls}${w.estimated ? " weather-estimated" : ""}${w.storm ? " wx-with-storm" : ""}`} title={w.estimated ? `${w.text}（推定：日照と降水から）` : w.text} {...summaryAttr(day, against)}>
+      <span className={`${cls}${wxMarkClass(w)}${w.storm ? " wx-with-storm" : ""}`} title={w.estimated ? `${w.text}（推定：日照と降水から）` : w.text} {...summaryAttr(day, against)}>
         <WeatherIcon text={w.text} size={size} night={night} />
         {w.storm && <StormMark level={w.storm} why={w.why} />}
       </span>
@@ -1265,7 +1265,7 @@ function HourChart({
         />
       )}
       {bandWx && (
-        <div className="band-wx" {...wxPress} aria-label="時刻ごとの天気（その前後1時間。上が対象日、下が比較日。薄いものは日照と降水からの推定）">
+        <div className="band-wx" {...wxPress} aria-label="時刻ごとの天気（その前後1時間。上が対象日、下が比較日。下に点のあるものは日照と降水からの推定、点線は予報）">
           {/* Each row named in the axis column: 対象 above, 比較 below. */}
           <span className="band-wx-name main" style={{ width: left - 13 }}>対象</span>
           {bandWx.other && <span className="band-wx-name other" style={{ width: left - 13 }}>比較</span>}
