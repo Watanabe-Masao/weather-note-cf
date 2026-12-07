@@ -1,4 +1,5 @@
-// まとめの「統計」の面（12/1 渡辺さん「概要・発表と実績・統計 の別タブに」）。いまは気温の立ち位置（TempStanding）だけ。
+// まとめの「統計」の面（12/1 渡辺さん「概要・発表と実績・統計 の別タブに」）。気温の立ち位置（TempStanding）と、
+// 降水と気温の下がりが重なった時間（RainCoolOverlap、WPE M3a、12/7 渡辺さん「統計の面に枠を足す」）。
 // 概要（ひと目）の気温のグラフの下から移した。［最高｜最低｜平均］はここで選ぶ（ひと目の選びとは別）。
 import { useState } from "react";
 import type { WeatherRow } from "../../shared/types";
@@ -6,6 +7,7 @@ import { useNormals } from "../data/normals";
 import type { WeatherStore } from "../data/store";
 import { DATA } from "../design/tokens";
 import { Chip } from "./kit";
+import { RainCoolOverlap } from "./RainCoolOverlap";
 import { TempStanding } from "./TempStanding";
 
 type TempKey = "max" | "min" | "temp";
@@ -34,6 +36,7 @@ export function StatsFace({ store, station, date, today }: { store: WeatherStore
         </div>
         <TempStanding store={store} station={station} date={date} today={today} tk={tk} color={color} rowOf={rowOf} normals={normals} />
       </div>
+      <RainCoolOverlap store={store} station={station} date={date} today={today} />
     </div>
   );
 }

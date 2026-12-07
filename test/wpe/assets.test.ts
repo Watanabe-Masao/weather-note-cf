@@ -17,7 +17,7 @@ import { OPS } from "../../shared/wpe/registry";
 import { REF_TEMP_RISE_NORMAL, TEMP_RISE_NORMAL_META } from "../../shared/wpe/tempNormals";
 import { SOURCES } from "../../shared/wpe/vars";
 import { sourceFiles } from "./calcSites";
-import { importedOpModules, opPrints, opsReached, opUsers, unnamedOpRefs, wpeReach } from "./opSources";
+import { importedOpModules, opPrints, opsReached, opUsers, PUBLIC_ENTRY, unnamedOpRefs, wpeReach } from "./opSources";
 import { NOT_PUBLIC } from "../../shared/wpe/gate";
 
 /**
@@ -254,6 +254,61 @@ describe("段 2・3 の演算と公開していない資産を、画面から（
     expect(unnamedOpRefs([join(tmp, "src/ns.ts")])).toEqual([expect.stringMatching(/nsAll\.ts：import \* as st from/)]);
     expect(unnamedOpRefs([join(tmp, "src/re.ts")])).toEqual([expect.stringMatching(/reAll\.ts：export \* from/)]);
     expect(unnamedOpRefs([join(tmp, "src/named.ts")])).toEqual([]);
+  });
+});
+
+// ── 公開の入口（WPE M3a、12/7）─────────────────────────────────────────────
+describe("公開の入口（shared/wpe/public.ts）：画面は、ここを通るときだけ未公開の材料に届く", () => {
+  const list = assetsOf();
+  const src = readFileSync(PUBLIC_ENTRY, "utf8");
+  const tmp = resolve(__dirname, ".public-tmp");
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+  it("入口の関数は、どれも checkUse を通し、断ったら結果を返さない", () => {
+    const fns = [...src.matchAll(/^export function (\w+)\([\s\S]*?\n}\n/gm)];
+    expect(fns.length).toBeGreaterThan(0);
+    const names = fns.map((f) => f[1]);
+    for (const [body, name] of fns) {
+      // 入口を自分で通すか、入口を通すほかの関数だけを呼ぶ（系列を作ってから渡すもの）
+      const via = names.filter((n) => n !== name && body.includes(`${n}(`));
+      if (via.length) {
+        expect(body, name).not.toMatch(/run\w*Traced\(|runRainCool\(/);
+        continue;
+      }
+      expect(body, name).toMatch(/checkUse\(/);
+      expect(body, name).toMatch(/channel: "public"/);
+      expect(body, name).toMatch(/if \(!answer\.ok\) return \{ answer \};/);
+      expect(body.indexOf("checkUse("), name).toBeLessThan(body.indexOf("if (!answer.ok)"));
+    }
+  });
+
+  it("入口が出す資産は公開で、材料は公開した段 1 か、その資産の中でだけ使うもの（componentOf）", () => {
+    const exposed = list.filter((a) => a.kind === "recipe" && a.meta?.published);
+    expect(exposed.map((a) => a.name)).toEqual(["recipe.rainCool@1"]);
+    for (const a of exposed) {
+      const inRun = new Set([a.name, ...depsClosure(list, a.name)]);
+      for (const d of depsClosure(list, a.name)) {
+        const m = list.find((x) => x.name === d)!;
+        const ok = (m.meta?.published && (m.kind !== "op" || (m.stage ?? 1) === 1)) || m.meta?.componentOf?.some((c) => inRun.has(c));
+        expect(ok, `${a.name} の材料 ${d}`).toBe(true);
+      }
+    }
+  });
+
+  it("わざと壊す：画面 → 共通のファイル → 組み合わせのファイルを直に使うと見つける。入口を通せば見つけない", () => {
+    mkdirSync(join(tmp, "shared"), { recursive: true });
+    mkdirSync(join(tmp, "src"), { recursive: true });
+    const toRepo = (f: string) => relative(join(tmp, "shared"), resolve(__dirname, "../..", f)).replace(/\.ts$/, "");
+    writeFileSync(join(tmp, "shared/direct.ts"), `import { runRainCool } from "${toRepo("shared/wpe/rainCool.ts")}";\nexport const d = runRainCool;\n`);
+    writeFileSync(join(tmp, "shared/viaEntry.ts"), `import { rainCoolPublic } from "${toRepo("shared/wpe/public.ts")}";\nexport const p = rainCoolPublic;\n`);
+    writeFileSync(join(tmp, "src/direct.ts"), `import { d } from "../shared/direct";\nexport const x = d;\n`);
+    writeFileSync(join(tmp, "src/viaEntry.ts"), `import { p } from "../shared/viaEntry";\nexport const y = p;\n`);
+    const direct = wpeReach([join(tmp, "src/direct.ts")]);
+    expect(direct["shared/wpe/ops/tempChange.ts"]).toBeDefined();
+    expect(Object.keys(opsReached([join(tmp, "src/direct.ts")]))).toEqual(expect.arrayContaining(["series.features@4", "temp.change@2"]));
+    const via = wpeReach([join(tmp, "src/viaEntry.ts")]);
+    expect(Object.keys(via)).toEqual(["shared/wpe/public.ts"]);
+    expect(opsReached([join(tmp, "src/viaEntry.ts")])).toEqual({});
   });
 });
 

@@ -6556,3 +6556,15 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* 比べた期間（ER-11）：「ここ5年」の ※ と、下の1行。 */
 .month-tile-mark { font-size: var(--size-xs); margin-left: var(--space-1); vertical-align: super; line-height: 0; }
 .month-review .month-scope-note { margin-top: var(--space-3); }
+
+/* 降水と気温の下がりが重なった時間（WPE M3a、RainCoolOverlap） */
+.rain-cool { margin-top: var(--space-3); }
+.rain-cool-tag { font-size: var(--size-xs); color: var(--ink-secondary); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-pill); padding: 0 var(--space-2); white-space: nowrap; }
+.rain-cool-line { margin: var(--space-2) 0 0; }
+.rain-cool-unknown, .rain-cool-note { margin: var(--space-2) 0 0; color: var(--ink-secondary); font-size: var(--size-sm); }
+.rain-cool .fold { margin-top: var(--space-2); }
+.rain-cool-basis { font-size: var(--size-sm); }
+.rain-cool-basis dl { margin: 0 0 var(--space-2); }
+.rain-cool-basis dt { font-weight: var(--weight-bold); }
+.rain-cool-basis dd { margin: 0; }
+.rain-cool-rules { margin: var(--space-2) 0 0; padding-left: 1.2em; color: var(--ink-secondary); }
