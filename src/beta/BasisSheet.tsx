@@ -12,7 +12,7 @@ import { DAYTIME_BANDS, daytimeFeel, feelOf, type FeelSettings, FORECAST_WIND_HE
 import type { WeatherRow } from "../../shared/types";
 import { formatNumber, roundJma } from "../../shared/numbers";
 import type { WeatherStore } from "../data/store";
-import { dateLabel, monthDay } from "../design/format";
+import { dateLabel, monthDay, showAs } from "../design/format";
 import { RADIUS } from "../design/tokens";
 import { FeelContext } from "../ui/FeelBar";
 import { Segmented } from "../ui/kit";
@@ -41,6 +41,11 @@ const coefSigned = (v: number, digits: number): string => {
   const r = roundJma(v, digits);
   return `${r >= 0 ? "+" : ""}${formatNumber(r, digits)}`;
 };
+
+/** 学習のモデルの評価の値（無ければ「—」）。桁は量と用途の名前（src/design/format.ts の SHOW_DIGITS）。 */
+const opt = (what: Parameters<typeof showAs>[0], v: number | null | undefined) => (v == null ? "—" : showAs(what, v));
+/** 正なら「+」を付ける。丸めた表示の値で決める（0.04 を「+0.0」にしない）。 */
+const plusIf = (shown: string) => (Number(shown) > 0 ? `+${shown}` : shown);
 import { baselineStateOf, driversOfDay } from "./useBaseline";
 
 interface Props {
@@ -86,7 +91,7 @@ function BaselineBasis({ store, station, date, alpha }: { store: WeatherStore | 
         A = Σ w<sub>k</sub>·T<sub>k</sub> ÷ Σ w<sub>k</sub>　w<sub>k</sub> = (1−α)·α<sup>k−1</sup>
       </p>
       <p className="basis-note">
-        T<sub>k</sub> は k 日前の日平均気温。α = {alpha.toFixed(2)}（半減期 {halfLifeDays(alpha)}日・前日の重み {updateRate(alpha)}）。過去{HISTORY_DAYS}日を見て、データのある日の重みで割り直します（欠けた日を推測で埋めない）。前日があり、重みの{Math.round(MIN_COVERAGE * 100)}%以上がそろったときだけ計算します。根拠：EN 16798-1 の屋外気温の移動平均（θrm）。
+        T<sub>k</sub> は k 日前の日平均気温。α = {showAs("学習のα", alpha)}（半減期 {halfLifeDays(alpha)}日・前日の重み {updateRate(alpha)}）。過去{HISTORY_DAYS}日を見て、データのある日の重みで割り直します（欠けた日を推測で埋めない）。前日があり、重みの{Math.round(MIN_COVERAGE * 100)}%以上がそろったときだけ計算します。根拠：EN 16798-1 の屋外気温の移動平均（θrm）。
       </p>
       <p className="basis-note">
         そろっている重み：<b>{Math.round((have / total) * 100)}%</b>
@@ -343,7 +348,7 @@ function ComfortBasis() {
                     <td className="num">{Math.round(ens.weights[i] * 100)}%</td>
                     {/* Records the model could learn from: a model missing an input in every record stays at its prior (#117). */}
                     <td className={`num${f.n === 0 && ens.n > 0 ? " warn" : ""}`}>{f.n === 0 && ens.n > 0 ? "0件（事前のまま）" : `${f.n}件`}</td>
-                    <td className="num">{rec && rec.n ? `RPS ${rec.rps?.toFixed(3)}・損失 ${rec.logLoss?.toFixed(2)}` : "—"}</td>
+                    <td className="num">{rec && rec.n ? `RPS ${opt("RPS", rec.rps)}・損失 ${opt("対数損失", rec.logLoss)}` : "—"}</td>
                   </tr>
                 );
               })}
@@ -352,14 +357,14 @@ function ComfortBasis() {
         </div>
         <p className="basis-note">
           M6（暦の季節）は確認用です。気温の履歴のモデル（M4 など）より強い証拠を得たら、春と秋の違いは気温の履歴だけでは説明しきれない（服装や日の長さなど）ことになります。
-          {ens.n < beta.minForAlpha ? ` α は記録が${beta.minForAlpha}件たまってから選びます（今は標準の0.8）。` : ` α（${ens.alpha.toFixed(2)}・半減期 ${halfLifeDays(ens.alpha)}日）は記録の当てはまりで選んでいます。`}
+          {ens.n < beta.minForAlpha ? ` α は記録が${beta.minForAlpha}件たまってから選びます（今は標準の0.8）。` : ` α（${showAs("学習のα", ens.alpha)}・半減期 ${halfLifeDays(ens.alpha)}日）は記録の当てはまりで選んでいます。`}
         </p>
         <p className="basis-note">
           混ぜた予測の成績（送信した時点の予測だけ。後から学習し直した値ではありません）：
           {r.n === 0
             ? "まだ記録がありません。"
-            : `${r.n}件、RPS ${r.rps?.toFixed(3)}（基準＝それまでの答えの割合 ${r.refRps?.toFixed(3)}、改善 ${r.skill != null ? Math.round(r.skill * 100) : "—"}%）、対数損失 ${r.logLoss?.toFixed(2)}（当てずっぽうは 1.95）、当たり ${Math.round((r.hit ?? 0) * 100)}%、偏り ${r.bias! > 0 ? "+" : ""}${r.bias?.toFixed(1)}、平均のずれ ${r.mae?.toFixed(1)}段階（直近10件 ${r.recentMae?.toFixed(1)}）。`}
-          {r.drifting ? ` 直近10件の平均のずれが ${r.recentBias?.toFixed(1)}段で、感じ方が変わった可能性があります。` : ""}
+            : `${r.n}件、RPS ${opt("RPS", r.rps)}（基準＝それまでの答えの割合 ${opt("RPS", r.refRps)}、改善 ${r.skill != null ? Math.round(r.skill * 100) : "—"}%）、対数損失 ${opt("対数損失", r.logLoss)}（当てずっぽうは 1.95）、当たり ${Math.round((r.hit ?? 0) * 100)}%、偏り ${plusIf(opt("段階のずれ", r.bias))}、平均のずれ ${opt("段階のずれ", r.mae)}段階（直近10件 ${opt("段階のずれ", r.recentMae)}）。`}
+          {r.drifting ? ` 直近10件の平均のずれが ${opt("段階のずれ", r.recentBias)}段で、感じ方が変わった可能性があります。` : ""}
         </p>
         {r.n > 0 && (
           <>
@@ -408,8 +413,8 @@ function ComfortBasis() {
                         {x.from.slice(5, 10).replace("-", "/")}〜{x.to.slice(5, 10).replace("-", "/")}
                       </td>
                       <td className="num">{x.n}</td>
-                      <td className="num">{x.rps.toFixed(3)}</td>
-                      <td className="num">{x.refRps.toFixed(3)}</td>
+                      <td className="num">{showAs("RPS", x.rps)}</td>
+                      <td className="num">{showAs("RPS", x.refRps)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -593,8 +598,8 @@ function CheckBasis({ store, station }: { store: WeatherStore | null; station: s
             <tbody>
               <tr>
                 <td>RPS（小さいほど良い）</td>
-                <td className="num">出発点 {c.base.rpsBase.toFixed(3)}</td>
-                <td className="num">β {c.base.rpsBeta.toFixed(3)}</td>
+                <td className="num">出発点 {showAs("RPS", c.base.rpsBase)}</td>
+                <td className="num">β {showAs("RPS", c.base.rpsBeta)}</td>
               </tr>
               {d && (
                 <tr>
@@ -687,8 +692,8 @@ function CheckBasis({ store, station }: { store: WeatherStore | null; station: s
                 <tr key={k.id} className={k.state === "priorOnly" ? "warn" : undefined}>
                   <td className="wrap">{k.label}</td>
                   <td className="num">{Math.round(k.coverage * 100)}%</td>
-                  <td className="num">{k.rps == null ? (k.rpsOwn == null ? "—" : <small>({k.rpsOwn.toFixed(3)})</small>) : k.rps.toFixed(3)}</td>
-                  <td className="num">{k.logLoss == null ? "—" : k.logLoss.toFixed(2)}</td>
+                  <td className="num">{k.rps == null ? (k.rpsOwn == null ? "—" : <small>({showAs("RPS", k.rpsOwn)})</small>) : showAs("RPS", k.rps)}</td>
+                  <td className="num">{k.logLoss == null ? "—" : showAs("対数損失", k.logLoss)}</td>
                   <td className="wrap">
                     <small>{!k.inCommon ? "比べない" : k.id === "shared" ? "学ばない" : LEARN_SHORT[k.state]}</small>
                   </td>
