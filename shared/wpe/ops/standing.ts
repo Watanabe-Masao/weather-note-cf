@@ -94,10 +94,15 @@ export const standingStats = defineOp({
   },
 });
 
-/** 範囲の最後の日（見ている日）の順位：高い方から・低い方から・同じ値の日の数。最後の日が使えなければ足りない。 */
+/**
+ * 範囲の最後の日（見ている日）の順位：高い方から・低い方から・同じ値の日の数。最後の日が使えなければ足りない。
+ * @3（12/7 M1a 限定の確認 6章）：最後の日が欠測・資料不足などで使えないとき、前の日へ下がらず「足りない」にする
+ * （@2 は「最後の日が使えなければ」の説明と違い、使える最後の点の順位を返していた）。欠測の扱いの変更なので版を上げた。
+ * 画面（src/ui/tempStanding.ts）は ranksOf を直に使う（予報の値を過去の日々の中に置く順位）。そちらは変えない。
+ */
 export const standingRank = defineOp({
   id: "standing.rank",
-  version: 2,
+  version: 3,
   stage: 1,
   label: "範囲の中の順位",
   unit: "位",
@@ -105,10 +110,14 @@ export const standingRank = defineOp({
   needs: ["day.max", "day.min", "day.temp"],
   time: ["max", "min", "mean"],
   params: {},
-  enough: (pts, _p) => (pts.length ? null : { have: 0, need: 1, of: "日" }),
-  compute: (pts, _p, s) => {
+  // 最後の日（系列の最後の点）が、使える点の中に無ければ足りない（前の日へ下がらない）
+  enough: (pts, _p, s) => {
     const last = s.points[s.points.length - 1]?.t;
-    const self = pts.find((x) => x.t === last) ?? pts[pts.length - 1];
+    return last != null && pts.some((x) => x.t === last) ? null : { have: 0, need: 1, of: "最後の日" };
+  },
+  compute: (pts, _p, s) => {
+    const last = s.points[s.points.length - 1]!.t;
+    const self = pts.find((x) => x.t === last)!;
     const vs = pts.map((x) => r1(x.v));
     return { t: self.t, v: r1(self.v), n: vs.length, ...ranksOf(vs, r1(self.v)) };
   },
