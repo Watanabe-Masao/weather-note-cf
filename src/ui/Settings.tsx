@@ -2,6 +2,7 @@
 // temperature feels: the five levels drawn as the same coloured band as the 肌感 bar), 表示 (日なた /
 // 日かげ). Saved data (spec chapter 1), refresh and clear sit folded at the end.
 
+import { showAs } from "../design/format";
 import { currentVersionLine } from "../appVersion";
 import { AdminPage, BasisSheet } from "./lazyScreens";
 import { type ThemeChoice, useThemeChoice } from "../design/theme";
@@ -403,7 +404,7 @@ function SettingsBody({ store, station, onStation, feel, sun, onSun, onClose: _d
           </span>
           <p className="beta-alpha" role="status">
             <b>
-              {beta.alpha.toFixed(2)}
+              {showAs("学習のα", beta.alpha)}
               <small>
                 半減期 {halfLifeDays(beta.alpha)}日・前日の重み {updateRate(beta.alpha)}
               </small>
@@ -438,8 +439,8 @@ function SettingsBody({ store, station, onStation, feel, sun, onSun, onClose: _d
               <span>まだ記録がありません。</span>
             ) : (
               <span>
-                {beta.record.n}件　RPS {beta.record.rps?.toFixed(3)}（基準 {beta.record.refRps?.toFixed(3)}、改善 {beta.record.skill != null ? `${Math.round(beta.record.skill * 100)}%` : "—"}）・対数損失 {beta.record.logLoss?.toFixed(2)}（当てずっぽう 1.95）・当たり {Math.round((beta.record.hit ?? 0) * 100)}%・偏り {beta.record.bias! > 0 ? "+" : ""}
-                {beta.record.bias?.toFixed(1)}・平均のずれ {beta.record.mae?.toFixed(1)}段階（直近10件 {beta.record.recentMae?.toFixed(1)}）
+                {beta.record.n}件　RPS {beta.record.rps == null ? "—" : showAs("RPS", beta.record.rps)}（基準 {beta.record.refRps == null ? "—" : showAs("RPS", beta.record.refRps)}、改善 {beta.record.skill != null ? `${Math.round(beta.record.skill * 100)}%` : "—"}）・対数損失 {beta.record.logLoss == null ? "—" : showAs("対数損失", beta.record.logLoss)}（当てずっぽう 1.95）・当たり {Math.round((beta.record.hit ?? 0) * 100)}%・偏り {beta.record.bias != null && Number(showAs("段階のずれ", beta.record.bias)) > 0 ? "+" : ""}
+                {beta.record.bias == null ? "—" : showAs("段階のずれ", beta.record.bias)}・平均のずれ {beta.record.mae == null ? "—" : showAs("段階のずれ", beta.record.mae)}段階（直近10件 {beta.record.recentMae == null ? "—" : showAs("段階のずれ", beta.record.recentMae)}）
                 {beta.record.otherScale ? `。前の言葉の尺度で答えた ${beta.record.otherScale}件は含めていません` : ""}
               </span>
             )}
@@ -447,7 +448,7 @@ function SettingsBody({ store, station, onStation, feel, sun, onSun, onClose: _d
           {beta.record.drifting && (
             <p className="warn" role="status">
               最近{beta.record.recentBias! < 0 ? "寒い" : "暑い"}側に答えることが続いています（直近10件の平均 {beta.record.recentBias! > 0 ? "+" : ""}
-              {beta.record.recentBias?.toFixed(1)}段）。感じ方が変わったか、季節の変わり目かもしれません。記録が増えると、モデルが追いつきます。
+              {beta.record.recentBias == null ? "—" : showAs("段階のずれ", beta.record.recentBias)}段）。感じ方が変わったか、季節の変わり目かもしれません。記録が増えると、モデルが追いつきます。
             </p>
           )}
         </div>

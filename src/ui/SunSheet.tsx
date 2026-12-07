@@ -4,7 +4,7 @@
 import { clockOf, dayEdges, altitudeCurve, twilights, TWILIGHTS } from "../../shared/dayParts";
 import { SUN_DAY } from "../../shared/timeBands";
 import { shownClock, shownDayLength, shownSun } from "../data/sun";
-import { dateLabel, hoursMinutes, num } from "../design/format";
+import { dateLabel, hoursMinutes, num, showAs } from "../design/format";
 import { hoursWeather, skyHidden } from "../../shared/dayWeather";
 import type { WeatherRow } from "../../shared/types";
 import { skyAt, type SkyColour } from "../../shared/sky";
@@ -325,9 +325,9 @@ export function SunSheet({
           controls={
             <>
               <p className="sky-full-read">
-                <b>{clockOf(at)}</b> {sensorLook ? `${dirName(sensorLook.azimuth)} ${Math.round(sensorLook.azimuth)}°・${sensorLook.altitude >= 0 ? `上へ ${Math.round(sensorLook.altitude)}°` : `下へ ${Math.round(-sensorLook.altitude)}°`}` : "なぞって向きを回す"}
+                <b>{clockOf(at)}</b> {sensorLook ? `${dirName(sensorLook.azimuth)} ${showAs("天体の角度", sensorLook.azimuth)}°・${sensorLook.altitude >= 0 ? `上へ ${showAs("天体の角度", sensorLook.altitude)}°` : `下へ ${showAs("天体の角度", -sensorLook.altitude)}°`}` : "なぞって向きを回す"}
                 <small>
-                  太陽 {altAt >= 0 ? `${dirName(sunAzAt)} ${Math.round(altAt)}°` : "地平線の下"}・月 {moonAt.altitude >= 0 ? `${dirName(moonAt.azimuth)} ${Math.round(moonAt.altitude)}°` : "地平線の下"}
+                  太陽 {altAt >= 0 ? `${dirName(sunAzAt)} ${showAs("天体の角度", altAt)}°` : "地平線の下"}・月 {moonAt.altitude >= 0 ? `${dirName(moonAt.azimuth)} ${showAs("天体の角度", moonAt.altitude)}°` : "地平線の下"}
                 </small>
               </p>
               <TimeBar value={at} onChange={move} ticks={[rise, set]} valueText={clockOf(at)} follow={isToday ? follow : undefined} onFollow={() => (follow ? setFollow(false) : (setPlaying(false), setFollow(true)))} playing={playing} onPlay={play} />
@@ -466,7 +466,7 @@ export function SunSheet({
           </small>
         </span>
         <span className="sun-now-alt">
-          {altAt >= 0 ? `地平線の上 ${Math.round(altAt)}°` : `地平線の下 ${Math.round(-altAt)}°`}
+          {altAt >= 0 ? `地平線の上 ${showAs("天体の角度", altAt)}°` : `地平線の下 ${showAs("天体の角度", -altAt)}°`}
           <small>{dirName(sunAzAt)}</small>
         </span>
       </div>
@@ -485,7 +485,7 @@ export function SunSheet({
         )}
         <span className="sun-now-phase">
           <span>
-            月 {moonAt.altitude >= 0 ? `地平線の上 ${Math.round(moonAt.altitude)}°・${dirName(moonAt.azimuth)}` : "地平線の下"}
+            月 {moonAt.altitude >= 0 ? `地平線の上 ${showAs("天体の角度", moonAt.altitude)}°・${dirName(moonAt.azimuth)}` : "地平線の下"}
             {/* 雲で見えにくい（11/20 渡辺さん）：月が出ていて、その時間の天気が晴れの入らない曇り・雨など。 */}
             {moonAt.altitude >= 0 && moonCloud?.hidden && (
               <em className="sun-now-cloud" aria-label={cloudWhy(moonCloud)}>
@@ -494,7 +494,7 @@ export function SunSheet({
             )}
           </span>
           <small>
-            月齢 {phaseAt.age.toFixed(1)}・明るい部分 {Math.round(phaseAt.illuminated * 100)}%
+            月齢 {showAs("月齢", phaseAt.age)}・明るい部分 {Math.round(phaseAt.illuminated * 100)}%
           </small>
         </span>
         <Button size="sm" className="moon-open" onClick={() => setMoonOpen(true)}>
@@ -510,7 +510,7 @@ export function SunSheet({
         <span className="sun-keys-name">太陽</span>
         {[
           { label: "日の出", time: shown.rise, none: true },
-          { label: "南中", time: e.noon, note: `${Math.round(e.noonAltitude)}°` },
+          { label: "南中", time: e.noon, note: `${showAs("天体の角度", e.noonAltitude)}°` },
           { label: "日の入り", time: shown.set, none: true },
         ].map((k) => (
           <div key={k.label} className="sun-key">
@@ -524,7 +524,7 @@ export function SunSheet({
         <span className="sun-keys-name">月</span>
         {[
           { label: "月の出", ev: sky3.times.rise },
-          { label: "南中", ev: sky3.times.transit, note: sky3.times.transit ? `${Math.round(sky3.times.transit.altitude)}°` : undefined },
+          { label: "南中", ev: sky3.times.transit, note: sky3.times.transit ? `${showAs("天体の角度", sky3.times.transit.altitude)}°` : undefined },
           { label: "月の入り", ev: sky3.times.set },
         ]
           .sort((a, b) => (a.ev?.at ?? 9e9) - (b.ev?.at ?? 9e9))
@@ -636,7 +636,7 @@ function SkyPan({ w, h, zoom, onZoom, view, onView, full, ...p }: Omit<SkyProps,
       data-no-sheet-drag
       tabIndex={0}
       role="group"
-      aria-label={`空を見上げた窓：${dirName(look.azimuth)}・高さ${Math.round(look.altitude)}°・${zoom.toFixed(1)}倍。なぞると向きが回り、2本指でつまむと拡大`}
+      aria-label={`空を見上げた窓：${dirName(look.azimuth)}・高さ${showAs("天体の角度", look.altitude)}°・${zoom.toFixed(1)}倍。なぞると向きが回り、2本指でつまむと拡大`}
       onPointerDown={(e) => {
         // 窓の上の − ＋ は押すだけ（つかまない：つかむと押した印がボタンに届かない）
         if ((e.target as Element).closest?.("button")) return;
@@ -933,7 +933,7 @@ function SkyWindow({ look, sunAlt, sunAz, moon, phase, sunTrack, moonTrack, sky,
         }}
         viewBox={`0 0 ${w} ${h}`}
         preserveAspectRatio="xMidYMid slice"
-        role="img" aria-label={`端末を向けた方向の空：${dirName(look.azimuth)}・高さ${Math.round(look.altitude)}°`}>
+        role="img" aria-label={`端末を向けた方向の空：${dirName(look.azimuth)}・高さ${showAs("天体の角度", look.altitude)}°`}>
         <defs>
           <linearGradient id="sky-window-bg" x1="0" y1="0" x2="0" y2="1" gradientTransform={tilt ? `rotate(${tilt.toFixed(1)} 0.5 0.5)` : undefined}>
             <stop offset="0" stopColor={sky.zenith} />
@@ -1007,7 +1007,7 @@ function SkyWindow({ look, sunAlt, sunAz, moon, phase, sunTrack, moonTrack, sky,
         {!together && edge(moon.azimuth, moon.altitude, "月")}
         {!full && (
           <text x={8} y={18} className="sun-tick sky-heading">
-            {dirName(look.azimuth)} {Math.round(look.azimuth)}°・{look.altitude >= 0 ? `上へ ${Math.round(look.altitude)}°` : `下へ ${Math.round(-look.altitude)}°`}
+            {dirName(look.azimuth)} {showAs("天体の角度", look.azimuth)}°・{look.altitude >= 0 ? `上へ ${showAs("天体の角度", look.altitude)}°` : `下へ ${showAs("天体の角度", -look.altitude)}°`}
           </text>
         )}
       </svg>

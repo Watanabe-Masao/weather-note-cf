@@ -22,6 +22,31 @@ const DIGITS: Record<string, number> = { "℃": 1, 肌感: 1, mm: 1, cm: 1, "%":
 
 export const digitsOf = (unit: string, hourly = false) => (hourly && unit === "MJ/㎡" ? 2 : (DIGITS[unit] ?? 1));
 
+/**
+ * 気象の値でない量の表示の桁（量と用途ごと。12/7 渡辺さん・レビュー：単位だけでは決めきれないので名前で持つ。今の画面の桁をそのまま移した）。
+ * 丸め方は shared/numbers.ts（formatNumber）。推定・計算・保存には元の値を使い、文字を作るところでだけ使う。
+ * RPS の差・信頼区間など、ここに無い用途は別に扱う（一律にそろえない）。
+ */
+export const SHOW_DIGITS = {
+  /** 太陽・月の高さ・方位のふつうの表示（°） */
+  天体の角度: 0,
+  /** 月の見かけの角直径の目盛り・読み上げ（°） */
+  月の角直径: 2,
+  月齢: 1,
+  等級: 1,
+  /** 月までの距離（万km） */
+  月までの距離: 1,
+  /** 学習の α */
+  学習のα: 2,
+  RPS: 3,
+  対数損失: 2,
+  /** 段階の尺度で示す偏り・平均のずれ */
+  段階のずれ: 1,
+} as const;
+
+/** 気象の値でない量を、量と用途の名前で決めた桁の文字にする（有限でなければ「—」）。 */
+export const showAs = (what: keyof typeof SHOW_DIGITS, v: number): string => formatNumber(v, SHOW_DIGITS[what]);
+
 export const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** "19.7", "62", "1016" — or "—" when there is no value. */
