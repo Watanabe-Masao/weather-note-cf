@@ -168,7 +168,15 @@ describe("予報の履歴：天気の言葉（12/7 渡辺さん：ほかの画�
       .map((s) => (s.values!.weather as { name?: string }).name ?? "");
     expect(names.some((n) => n.includes("曇り"))).toBe(true); // 曇りの日の発表を含む（空の確かめにしない）
     for (const n of names) {
-      expect(n).not.toMatch(/くもり|後/);
+      expect(n).not.toMatch(/くもり|(?<!午)後/); // 天気の順の「後」は「のち」に（「午後」は残す）
     }
+  });
+});
+
+describe("予報の履歴：天気の番号 125（晴午後は雷雨）", () => {
+  it("言葉は「晴れ午後は雷雨」（午後は残す）", async () => {
+    const { weatherCodeLabel } = await import("../shared/weatherCode");
+    const { weatherWords } = await import("../shared/weatherWords");
+    expect(weatherWords(weatherCodeLabel("125"))).toBe("晴れ午後は雷雨");
   });
 });

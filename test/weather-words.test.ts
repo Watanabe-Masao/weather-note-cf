@@ -29,6 +29,13 @@ describe("天気の言葉を読める形に（weatherWords、2026-12-06）", () 
     expect(weatherWords(weatherWords("くもり"))).toBe("曇り");
   });
 
+  it("「午後」は残し、天気の順の「後」だけを「のち」に（12/7 渡辺さん：天気の番号 125「晴午後は雷雨」が「晴れ午のちは雷雨」になっていた）", () => {
+    expect(weatherWords("晴午後は雷雨")).toBe("晴れ午後は雷雨");
+    expect(weatherWords("雨後曇")).toBe("雨のち曇り");
+    expect(weatherWords("朝の内雨後晴")).toBe("朝の内雨のち晴れ");
+    expect(weatherWords(weatherWords("晴午後は雷雨"))).toBe("晴れ午後は雷雨");
+  });
+
   it("知らない文字はそのまま。快晴は晴れにしない", () => {
     expect(weatherWords("雪")).toBe("雪");
     expect(weatherWords("みぞれ")).toBe("みぞれ");
