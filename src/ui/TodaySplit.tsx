@@ -4,7 +4,7 @@
 // 出す値は帯で選んだ仲間のもの：気温は最高・最低、雨・風は降水・風。
 import { hoursWeather } from "../../shared/dayWeather";
 import type { WeatherRow } from "../../shared/types";
-import { WeatherIcon } from "./WeatherIcon";
+import { WeatherIcon, wxMarkClass } from "./WeatherIcon";
 
 import { fig, restWord, splitToday, t1, withDay, type Shown, type SplitGroup } from "../todaySplit";
 import { formatNumber } from "../../shared/numbers";
@@ -29,7 +29,8 @@ export function TodaySplit({
   // 値（ここまで／このあと・言葉）は日の値にそろえ、線は時間の値のまま。
   const s = withDay(raw, day);
   const cell = (p: Shown, kind: "obs" | "fc") => {
-    const wx = hoursWeather(s.rows, p.hours, station).text;
+    const w = hoursWeather(s.rows, p.hours, station);
+    const wx = w.text;
     return (
       <div className={`ts-cell ${kind}`}>
         <p className="ts-cap">
@@ -41,7 +42,9 @@ export function TodaySplit({
         </p>
         {wx && (
           <div className="ts-wx">
-            <WeatherIcon text={wx} size={22} />
+            <span className={wxMarkClass(w).trim() || undefined}>
+              <WeatherIcon text={wx} size={22} />
+            </span>
             <span>{wx}</span>
           </div>
         )}

@@ -32,7 +32,7 @@ import type { MetricId } from "../metrics";
 import { Badge, Button, Chip, confidenceOfRow, Glyph, type Kind } from "./kit";
 import { useRadarText } from "./rainNow/RainNowCard";
 import { TyphoonTag } from "./TyphoonTag";
-import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
+import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { dayWeatherOf, hoursWeather } from "../../shared/dayWeather";
 import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { formatNumber } from "../../shared/numbers";
@@ -451,7 +451,14 @@ function TickWeather({ self, other, station, date, otherDate }: { self: WeatherR
   const pos = (h: number) => `${((L + (h / 24) * (W - L - R)) / W) * 100}%`;
   const icon = (rows: WeatherRow[], h: number, sun: { rise: number; set: number }, size: number) => {
     const w = hoursWeather(rows, around(h), station, 1);
-    return w.text ? <WeatherIcon text={w.text} size={size} night={isNightAt(h === 0 ? 0.5 : h - 0.5, sun)} /> : <span className="dg-tw-none">—</span>;
+    return w.text ? (
+      // 推定は下に点・予報は点線（Q177 B、wxMarkClass）
+      <span className={`dg-tw-icon${wxMarkClass(w)}`}>
+        <WeatherIcon text={w.text} size={size} night={isNightAt(h === 0 ? 0.5 : h - 0.5, sun)} />
+      </span>
+    ) : (
+      <span className="dg-tw-none">—</span>
+    );
   };
   return (
     <div className="dg-tw" aria-label="0・6・12・18・24時の天気（大きい方がこの日、小さい方が比べる日）">

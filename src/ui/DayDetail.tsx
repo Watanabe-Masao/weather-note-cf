@@ -597,7 +597,7 @@ function Parts({ store, station, date, show }: { store: WeatherStore | null; sta
                 return (
                   <tr key={n}>
                     <td className="dd-h">{n}時</td>
-                    <td>{wx.text ? <WeatherIcon text={wx.text} size={18} night={n * 60 < e.rise || n * 60 > e.set} /> : "—"}</td>
+                    <td>{wx.text ? <span className={wxMarkClass(wx).trim() || undefined}><WeatherIcon text={wx.text} size={18} night={n * 60 < e.rise || n * 60 > e.set} /></span> : "—"}</td>
                     <td className="tone-temp">{formatValue(at(temp, n), "℃")}</td>
                     <td className="tone-rain">{formatValue(at(rain, n), "mm")}</td>
                     {anyProb && <td className="tone-rain">{at(prob, n) == null ? "—" : `${at(prob, n)}%`}</td>}
