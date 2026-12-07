@@ -17,7 +17,7 @@ import { OPS } from "../../shared/wpe/registry";
 import { REF_TEMP_RISE_NORMAL, TEMP_RISE_NORMAL_META } from "../../shared/wpe/tempNormals";
 import { SOURCES } from "../../shared/wpe/vars";
 import { sourceFiles } from "./calcSites";
-import { importedOpModules, opPrints, opsReached, opUsers, wpeReach } from "./opSources";
+import { importedOpModules, opPrints, opsReached, opUsers, unnamedOpRefs, wpeReach } from "./opSources";
 import { NOT_PUBLIC } from "../../shared/wpe/gate";
 
 /**
@@ -174,6 +174,10 @@ describe("公開の印の決まり（完了審査の補修 1、MC-03・MF-03・M
     const bad = Object.entries(used).filter(([n]) => { const a = list.find((x) => x.name === n); return !a?.meta?.published || (a.stage ?? 1) > 1; }).map(([n, f]) => `${n}（${f.join("・")}）`);
     expect(bad).toEqual([]);
   }, 120_000);
+
+  it("MR-04：画面から届くファイルに、演算のファイルへの名前の分からない参照（import * as・既定の import・export *）が無い", () => {
+    expect(unnamedOpRefs(sourceFiles("src"))).toEqual([]);
+  }, 120_000);
 });
 
 // ── 間接の使用（MD-16・M1A-13、反証 MD-T03）────────────────────────────────────
@@ -234,6 +238,22 @@ describe("段 2・3 の演算と公開していない資産を、画面から（
     expect(Object.keys(opsReached([join(tmp, "src/rank.ts")]))).toEqual(["standing.rank@2"]);
     // re-export の経由も、使う演算の名前で見つける（statsOf は standing.stats@2 の計算）
     expect(Object.keys(opsReached([join(tmp, "src/stats.ts")]))).toEqual(["standing.stats@2"]);
+  });
+
+  it("わざと壊す（MR-04）：演算のファイルを import * as・export * で取り込むと見つける。名前付きと型だけは数えない", () => {
+    mkdirSync(join(tmp, "shared"), { recursive: true });
+    mkdirSync(join(tmp, "src"), { recursive: true });
+    const toRepo = (f: string) => relative(join(tmp, "shared"), resolve(__dirname, "../..", f)).replace(/\.ts$/, "");
+    const ops = toRepo("shared/wpe/ops/standing.ts");
+    writeFileSync(join(tmp, "shared/nsAll.ts"), `import * as st from "${ops}";\nexport const all = st;\n`);
+    writeFileSync(join(tmp, "shared/reAll.ts"), `export * from "${ops}";\n`);
+    writeFileSync(join(tmp, "shared/named.ts"), `import { ranksOf } from "${ops}";\nimport type * as T from "${ops}";\nexport const r = ranksOf;\nexport type X = typeof T;\n`);
+    writeFileSync(join(tmp, "src/ns.ts"), `import { all } from "../shared/nsAll";\nexport const a = all;\n`);
+    writeFileSync(join(tmp, "src/re.ts"), `import { statsOf } from "../shared/reAll";\nexport const b = statsOf;\n`);
+    writeFileSync(join(tmp, "src/named.ts"), `import { r } from "../shared/named";\nexport const c = r;\n`);
+    expect(unnamedOpRefs([join(tmp, "src/ns.ts")])).toEqual([expect.stringMatching(/nsAll\.ts：import \* as st from/)]);
+    expect(unnamedOpRefs([join(tmp, "src/re.ts")])).toEqual([expect.stringMatching(/reAll\.ts：export \* from/)]);
+    expect(unnamedOpRefs([join(tmp, "src/named.ts")])).toEqual([]);
   });
 });
 
