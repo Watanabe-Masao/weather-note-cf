@@ -8,6 +8,7 @@
 
 import type { HistoryEntry, HistoryFetchLog, HistoryIssue } from "./forecastHistory";
 import { weatherCodeLabel } from "./weatherCode";
+import { weatherWords } from "./weatherWords";
 
 export type IssueRow = HistoryIssue;
 export type EntryRow = HistoryEntry;
@@ -33,7 +34,7 @@ export const KIND_SHORT: Record<Kind, string> = {
 export const OWN_FROM = "2026-11-10";
 
 /**
- * 天気の名前は shared/weatherCode.ts の weatherCodeLabel（気象庁の表、画面用の書き方）。表にない番号は推測せず「番号 N」と出す。
+ * 天気の名前は shared/weatherCode.ts の weatherCodeLabel（気象庁の表）を、天気の言葉の正本 shared/weatherWords.ts で書き方だけ直したもの（曇り・のち）。表にない番号は推測せず「番号 N」と出す。
  */
 /** WeatherIcon（skyOf）は漢字の 晴・曇・雨 で読むので、名前をその形にして渡す。 */
 export const skyText = (name: string | null) =>
@@ -186,7 +187,8 @@ export class ForecastHistory {
       code.s === "value"
         ? {
             ...code,
-            name: weatherCodeLabel(String(code.v)) ?? `番号 ${code.v}`,
+            // 画面の言葉は天気の言葉の正本（weatherWords）にそろえる：くもり→曇り、後→のち（12/7 渡辺さん：予報の変わりの一覧も「曇り」に）
+            name: weatherWords(weatherCodeLabel(String(code.v))) ?? `番号 ${code.v}`,
             sentence,
             partial,
           }
@@ -399,7 +401,7 @@ const weatherName = (s: Slot) =>
 
 /**
  * R6-2 の一文：実データから決まった形だけで作る（理由は言わない）。同じ種類の中の変化だけを言い、最大3文。
- * 例：「3日前（10/22 11時の週間）：くもり→くもり時々雨、降水確率 50%→70%」
+ * 例：「3日前（10/22 11時の週間）：曇り→曇り時々雨、降水確率 50%→70%」
  */
 export function summarize(slots: Slot[]): string[] {
   const okSlots = slots.filter((s) => s.state === "ok");
