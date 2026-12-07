@@ -8,7 +8,11 @@
 //   4. 計算に使う資産（演算・パターン・組み合わせ・基準）の名前と版が、今の台帳にある。資産が使う構成資産・参照値（依存をたどった全部）も、
 //      すべて書いてある（MR-02）。
 //   5. 記録した演算の指紋が、今の実行コードの指紋と同じ（MR-02）。コミットの文字だけでは、実行するコードが同じとは言えない。
-//   6. 保存物の中身から、登録した読み取りで入力（と条件）を作り、その指紋を証拠に入れる。今の入力と同じかは、由来を作るとき（reproducibilityOf）に照らす。
+//   6. 保存物の中身から、登録した読み取りで入力（と条件）を作り、その入力と条件で演算を実際に走らせられることを確かめる（最終確認 最終-02）。
+//      入力の指紋と条件を証拠に入れる。今の入力・実際の条件と同じかは、由来を作るとき（reproducibilityOf）に照らす（条件は既定を補って比べる、最終-01）。
+// 演算の指紋の記録（saved.json の prints）を書き直すのは、新しいコードで保存物の再現を確かめ直したときだけ（最終確認 5章①）。
+//   上書きではなく「確かめ直した」記録として扱い、何を確かめたかを PR に書く（当初の記録は Git の履歴に残る）。
+//   「古いコミットそのものを実行して確かめた」とは言わない（確かめるのは、記録した指紋 = 今の実行コード まで）。
 // 固定の fixture も、保存した研究のデータも、同じ道を通す。証拠を作る issueEvidence は、ここからしか呼ばない（試験が見張る）。
 // 登録した保存物の一覧は saved.json（何を・どの読み取りで・どのコードで確かめるか）。verifyRegistered はそこから読む。
 import { execFileSync } from "node:child_process";
@@ -17,7 +21,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { assetsOf, depsClosure } from "../../shared/wpe/assets";
 import { inputDigest } from "../../shared/wpe/digest";
+import { opName, run } from "../../shared/wpe/op";
 import { issueEvidence, type ReproEvidence } from "../../shared/wpe/provenance";
+import { OPS } from "../../shared/wpe/registry";
 import type { Series, Val } from "../../shared/wpe/types";
 import { opPrints } from "./opPrints";
 
@@ -70,6 +76,8 @@ function seriesOf(x: unknown, name: string): Series {
  * - wpe-case@1：固定の fixture の事例（`test/wpe/saved/`）。資産・事例の名前・条件・入力の系列を、そのまま JSON で持つ。
  * - amedas-hourly-temp@1：アメダスの地点の時別の保存物（`research/wpe-prep/amedas_*.json`、キーは YYYYMMDDhhmmss、temp は [値, 品質]）。
  *     正時の気温だけを 1 時間の系列にする（研究で使った読み方と同じ）。地点はファイルの名前から。
+ *     保存物に対象の期間（frame）の記録が無いので、時間で数える演算（temp.change など）は走らない。再現を実証するまで、
+ *     このデータは一覧（saved.json）に載せず、本番と同じく traceable のまま（最終確認 最終-02 の B）。
  */
 const READERS: Readonly<Record<string, (bytes: Buffer, file: string) => Restored>> = {
   "wpe-case@1": (bytes) => {
@@ -145,6 +153,17 @@ export function verifySaved(x: SavedEntry): Verified {
     restored = restore(x.reader, bytes, x.file);
   } catch (e) {
     return { ok: false, why: `保存物から入力を作れない（${(e as Error).message}）` };
+  }
+  // 戻した入力と条件で、演算を実際に走らせられる（最終確認 最終-02）。対象の期間が無い・条件が範囲の外などで走らないなら、証拠を作らない。
+  for (const a of ops) {
+    const op = OPS.find((o) => opName(o) === a)!;
+    const series = restored.inputs.series;
+    if (!series) return { ok: false, why: `保存物から ${a} の入力（series）を作れない` };
+    try {
+      run(op, series, restored.params as never);
+    } catch (e) {
+      return { ok: false, why: `保存物から ${a} を実行できない（${(e as Error).message}）` };
+    }
   }
   const digests = Object.fromEntries(Object.entries(restored.inputs).map(([k, s]) => [k, inputDigest(s).digest]));
   return {

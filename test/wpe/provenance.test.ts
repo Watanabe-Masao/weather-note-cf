@@ -133,7 +133,17 @@ describe("入力の指紋：訂正を見つけ、どの日かまで絞る（MD-T
 
 const HEAD = execFileSync("git", ["rev-parse", "HEAD"]).toString().trim();
 const FIX = "fixture.temp-change.normal";
-const AMEDAS = "research.amedas-74182-20261124";
+/** アメダスの保存データ（research/wpe-prep）。対象の期間の記録が無く演算が走らないので、一覧（saved.json）には載せない（最終確認 最終-02 の B）。 */
+const AMEDAS_ENTRY: SavedEntry = {
+  id: "research.amedas-74182-20261124",
+  basis: "saved-research",
+  file: "research/wpe-prep/amedas_74182_20261124_12.json",
+  sha256: "7be1c44c47633e63505141107cab3164798864921318fd1f0daaf0e9883c8035",
+  reader: "amedas-hourly-temp@1",
+  commit: "9a26337bd54e752414479edee6fdaba6f224199b",
+  assets: ["temp.change@2", "ref.tempRiseNormal@2"],
+  prints: { "temp.change@2": "a201187ac2be" },
+};
 const entry = (id: string): SavedEntry => savedEntries().find((e) => e.id === id)!;
 /** 登録した保存物から、登録した読み取りで、今の入力と条件を作る（呼ぶ側が別の系列を差し込まない）。 */
 const restored = (id: string) => {
@@ -207,7 +217,7 @@ describe("再現の区分：確かめる側の証拠が無ければ、再現で�
   });
 
   it("確かめる側が断る：保存物が無い・中身が記録と違う・記録が無い・コミットが無い・資産の版が無い・中身から入力を作れない", () => {
-    const base = entry(AMEDAS);
+    const base = AMEDAS_ENTRY;
     expect(verifySaved({ ...base, file: "research/wpe-prep/無い.json" })).toEqual({ ok: false, why: expect.stringContaining("保存物が無い") });
     expect(verifySaved({ ...base, sha256: "0".repeat(64) })).toEqual({ ok: false, why: expect.stringContaining("記録と違う") });
     expect(verifySaved({ ...base, sha256: "" })).toEqual({ ok: false, why: expect.stringContaining("SHA-256 の記録が無い") });
@@ -220,7 +230,7 @@ describe("再現の区分：確かめる側の証拠が無ければ、再現で�
   });
 
   it("MR-01：読み取りは登録した物だけ。呼ぶ側の関数は受け取らず、無関係な保存ファイルから証拠を作れない", () => {
-    const base = entry(AMEDAS);
+    const base = entry(FIX);
     expect(verifySaved({ ...base, reader: "my-loader" })).toEqual({ ok: false, why: expect.stringContaining("登録していない読み取り") });
     expect(verifySaved({ ...base, reader: "constructor" })).toEqual({ ok: false, why: expect.stringContaining("登録していない読み取り") });
     // 呼ぶ側が load を添えても使わない（型の外から渡しても、読むのは登録した読み取り）
@@ -228,7 +238,7 @@ describe("再現の区分：確かめる側の証拠が無ければ、再現で�
     const v = verifySaved(sneaky);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.evidence.digests.series).toBe(inputDigest(restored(AMEDAS).inputs.series).digest);
+    expect(v.evidence.digests.series).toBe(inputDigest(restored(FIX).inputs.series).digest);
     expect(v.evidence.digests.series).not.toBe(inputDigest(s).digest);
     // 無関係な保存ファイル（このリポジトリの package.json）：中身の記録を合わせても、登録した読み取りで入力を作れない
     const sha = createHash("sha256").update(readFileSync("package.json")).digest("hex");
@@ -245,14 +255,40 @@ describe("再現の区分：確かめる側の証拠が無ければ、再現で�
     for (const e of savedEntries()) for (const [a, p] of Object.entries(e.prints)) expect(p, `${e.id} ${a}`).toBe(versions[a]);
   });
 
-  it("保存した研究のデータ（research/wpe-prep のアメダス）を、登録した読み取りで中身から読んで確かめる", () => {
-    const v = verifyRegistered(AMEDAS);
+  it("最終-02：アメダスの保存データは、読めても演算が走らない（対象の期間が無い）ので証拠を作らない。本番と同じく traceable のまま", () => {
+    const v = verifySaved(AMEDAS_ENTRY);
+    expect(v).toEqual({ ok: false, why: expect.stringMatching(/temp\.change@2 を実行できない.*frame/) });
+    const { series } = restore(AMEDAS_ENTRY.reader, readFileSync(AMEDAS_ENTRY.file), AMEDAS_ENTRY.file).inputs;
+    expect(series).toMatchObject({ var: "hour.temp", where: "74182", origin: "obs" });
+    expect(series.frame).toBeUndefined();
+    expect(provenanceOf("temp.change@2", {}, { series }, { kind: "production" }).reproducibility).toEqual({ kind: "traceable" });
+    // 一覧に載っている保存物は、どれも演算が実際に走る（確かめる側が走らせてから証拠を作る）
+    for (const e of savedEntries()) {
+      const { inputs, params } = restored(e.id);
+      for (const a of e.assets) {
+        const op = OPS.find((o) => opName(o) === a);
+        if (op) expect(() => run(op, inputs.series, params as never), `${e.id} ${a}`).not.toThrow();
+      }
+    }
+  });
+
+  it("最終-01：保存した条件と、実際に使った条件を、既定を補って照らす。同じ証拠で win を 1 → 2 にすると再現できるとは言わない", () => {
+    const v = verifyRegistered(FIX);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    const { series } = restored(AMEDAS).inputs;
-    expect(series).toMatchObject({ var: "hour.temp", where: "74182", origin: "obs" });
-    expect(series.points.length).toBeGreaterThan(0);
-    expect(provenanceOf("temp.change@2", {}, { series }, { kind: "verified", evidence: v.evidence }).reproducibility).toMatchObject({ kind: "reproducible", basis: "saved-research" });
+    const o: InputOrigin = { kind: "verified", evidence: v.evidence };
+    const { series } = restored(FIX).inputs;
+    const op = OPS.find((x) => opName(x) === "temp.change@2")!;
+    expect(v.evidence.params).toEqual({});
+    // 保存した {} と、実行の { win: 1, x: 2 }（既定を全部書いたもの）は同じ条件
+    expect(runTraced(op, series, o).provenance.params).toEqual({ win: 1, x: 2 });
+    expect(runTraced(op, series, o).provenance.reproducibility).toMatchObject({ kind: "reproducible" });
+    expect(runTraced(op, series, o, { win: 1, x: 2 } as never).provenance.reproducibility).toMatchObject({ kind: "reproducible" });
+    // 条件を変えると、結果も変わり、再現できるとは言わない
+    const w2 = runTraced(op, series, o, { win: 2 } as never);
+    expect(w2.result).not.toEqual(run(op, series));
+    expect(w2.provenance.reproducibility).toEqual({ kind: "not-reproducible", why: expect.stringContaining("条件が違う（win）") });
+    expect(runTraced(op, series, o, { x: 3 } as never).provenance.reproducibility).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("（x）") });
   });
 
   it("証拠を作る関数（issueEvidence）を import してよいのは、確かめる側（research/wpe-common/verify.ts）だけ", () => {

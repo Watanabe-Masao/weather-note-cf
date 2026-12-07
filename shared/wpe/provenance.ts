@@ -9,6 +9,7 @@
 import { type InputDigest, inputDigest } from "./digest";
 import { type Op, opName, run } from "./op";
 import { OP_REFS } from "./opRefs";
+import { OPS } from "./registry";
 import type { Outcome, Series } from "./types";
 import { sourceOf } from "./vars";
 
@@ -86,11 +87,35 @@ export function issueEvidence(e: ReproEvidence): ReproEvidence {
 /** 入力の出どころ（呼ぶ側が言う）。再現できると言えるのは、確かめる側の証拠がある verified だけ。 */
 export type InputOrigin = { kind: "verified"; evidence: ReproEvidence } | { kind: "production" } | { kind: "lost"; why: string };
 
+/** 資産の既定のパラメータ（演算は登録の値）。演算でなければ空（呼ぶ側が全部の値を渡す）。 */
+function defaultParams(asset: string): Record<string, number> {
+  const op = OPS.find((o) => opName(o) === asset);
+  return op ? Object.fromEntries(Object.entries(op.params).map(([k, v]) => [k, (v as { value: number }).value])) : {};
+}
+
+/** 実効のパラメータ（既定に、書いてある値を重ねる）。{} と既定の値を全部書いたものは同じ条件（最終確認 最終-01）。 */
+export function effectiveParams(asset: string, params: Readonly<Record<string, number>>): Record<string, number> {
+  return { ...defaultParams(asset), ...params };
+}
+
+/** 実効のパラメータの違い（名前の並び）。片方にしか無い名前も違いとする。 */
+function paramsDiffer(asset: string, a: Readonly<Record<string, number>>, b: Readonly<Record<string, number>>): string[] {
+  const ea = effectiveParams(asset, a);
+  const eb = effectiveParams(asset, b);
+  return [...new Set([...Object.keys(ea), ...Object.keys(eb)])].filter((k) => !Object.is(ea[k], eb[k])).sort();
+}
+
 /**
  * 再現の区分を決める。components：この実行で使った構成資産（演算・パターン・参照値）。証拠が確かめていない物が1つでもあれば、
  * 入力と計算の根拠はたどれるが、当時と同じ条件での再現は言えないので traceable（限定の確認 MR-02）。
  */
-export function reproducibilityOf(o: InputOrigin, inputs?: readonly Pick<InputRef, "name" | "digest">[], asset?: string, components?: readonly Pick<ComponentRef, "asset">[]): Reproducibility {
+export function reproducibilityOf(
+  o: InputOrigin,
+  inputs?: readonly Pick<InputRef, "name" | "digest">[],
+  asset?: string,
+  components?: readonly Pick<ComponentRef, "asset">[],
+  params?: Readonly<Record<string, number>>,
+): Reproducibility {
   switch (o.kind) {
     case "verified": {
       const e = o.evidence;
@@ -100,6 +125,11 @@ export function reproducibilityOf(o: InputOrigin, inputs?: readonly Pick<InputRe
       if (differ.length) return { kind: "not-reproducible", why: `保存物（${e.ref}）の入力と、今の入力の指紋が違う（${differ.join("・")}）` };
       if (asset && !e.assets.includes(asset)) return { kind: "not-reproducible", why: `証拠は ${asset} を確かめていない（${e.assets.join("・")}）` };
       if (components?.some((c) => !e.assets.includes(c.asset))) return { kind: "traceable" };
+      // 実際に使った条件が、保存物の条件と同じか（最終確認 最終-01）。既定を補ってから比べる（{} と { win: 1, x: 2 } は同じ）。
+      if (asset) {
+        const differ = paramsDiffer(asset, e.params, params ?? {});
+        if (differ.length) return { kind: "not-reproducible", why: `保存物（${e.ref}）の条件と、実際に使った条件が違う（${differ.join("・")}）` };
+      }
       return { kind: "reproducible", basis: e.basis, ref: `${e.ref}@${e.commit}` };
     }
     case "production":
@@ -160,7 +190,7 @@ export function provenanceOf(asset: string, params: Record<string, number>, inpu
     ...(components?.length ? { components: components.map((c) => ({ ...c, ...(c.params ? { params: { ...c.params } } : {}) })) } : {}),
     params: { ...params },
     inputs: refs,
-    reproducibility: reproducibilityOf(origin, refs, asset, components),
+    reproducibility: reproducibilityOf(origin, refs, asset, components, params),
   };
 }
 
