@@ -79,8 +79,8 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
   "hour.mean@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: QUALITY },
   "hour.median@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: QUALITY },
   "radiation.midday@1": { verification: "no-research", dataUses: ["past-observed", "today-partial", "forecast"], claimUses: ["fact"], published: true, limits: `${QUALITY}。日本時間 10〜14時の水平面の全天日射の平均（W/㎡）。朝夕・1日全体・瞬間最大・直射光だけの強さは表さない。予報は Open-Meteo の日射（前1時間の平均）を取得の契約の換算で受け、観測と混ぜない（外部審査 12/6）` },
-  "series.features@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, limits: `${QUALITY}。段 2（予定の型）` },
-  "temp.change@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, limits: `${QUALITY}。段 2（予定の型）` },
+  "series.features@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1"], limits: `${QUALITY}。段 2（予定の型）` },
+  "temp.change@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1"], limits: `${QUALITY}。段 2（予定の型）` },
 
   // パターン：雨の4型（段階5。12/6 渡辺さん：validated、断続と「時々雨」の対応の不合格は限界として残す）
   "rain.burst@3": { verification: "validated", scope: KOCHI_HOURLY, researchParams: { hitH: 4, concentration: 0.7 }, dataUses: ["past-observed"], claimUses: ["fact"], published: false, limits: RAIN_LIMITS, evidence: STAGE5 },
@@ -119,6 +119,7 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
     published: false,
     limits: "高知（47893）の気象庁の時別観測。時期別の確かめ（K1 の内：−3.5%）は版 2 での数え直しで、新しい独立の評価ではない。前向きの評価はまだ。予報・ほかの地点では確かめていない。日の入りのあとの冷え込みが山（画面での言い方は別に決める）",
     claimsNot: ["寒冷前線の通過", "雨による冷え込み（原因）"],
+    componentOf: ["recipe.rainCool@1"],
     evidence: PHASE3,
   },
   "temp.riseUnusual@2": {
@@ -139,9 +140,10 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
     verification: "provisional",
     dataUses: ["past-observed"],
     claimUses: ["fact"],
-    published: false,
+    // 公開（12/7 渡辺さん、M3a）：画面に「仮の決まり」と出したうえで。入口は shared/wpe/public.ts の rainCoolPublic だけ。材料はこの中でだけ使う（componentOf）
+    published: true,
     limits:
-      "言うのは「雨の積算区間と、気温が下がった観測の間の区間が、時間の上で重なった」だけ（区間の関係）。下がりの定義は研究済みの temp.fallSharp@2（高知の時別観測）、その検証状態は材料のまま。組み合わせとしての意味（雨の時間の気温の下がりとして何を拾うか）は確かめていない。rainAt・lag は仮。M1a の見本（M1a PR 4）",
+      "言うのは「雨の積算区間と、気温が下がった観測の間の区間が、時間の上で重なった」だけ（区間の関係）。下がりの定義は研究済みの temp.fallSharp@2（高知の時別観測）、その検証状態は材料のまま。組み合わせとしての意味（雨の時間の気温の下がりとして何を拾うか）は確かめていない。rainAt・lag は仮（画面には「仮の決まり」と出す）。M1a の見本（M1a PR 4）。12/7 公開（M3a、入口は shared/wpe/public.ts）",
     claimsNot: ["雨と冷え込みが同時に起きた", "雨が冷やした（原因）", "前線の通過"],
   },
 

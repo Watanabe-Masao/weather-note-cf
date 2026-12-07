@@ -55,6 +55,12 @@ function dropDef(): { win: number; maxFall: number } {
   return { win, maxFall: cond.value };
 }
 
+/** 構成資産に実際に効く値（公開の入口が、依存の研究済みの値と照らす。MF-06）。 */
+export function rainCoolComponentParams(): Record<string, Record<string, number>> {
+  const { win, maxFall } = dropDef();
+  return { [RAIN_COOL_DROP]: { win, maxFall }, [opName(tempChange)]: { win } };
+}
+
 export interface RainCoolPair {
   rain: { start: string; end: string; ok: boolean | null; why?: string };
   drop: { start: string; end: string; d: number | null; ok: boolean | null; why?: string };
