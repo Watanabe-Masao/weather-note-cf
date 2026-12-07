@@ -520,25 +520,20 @@
   "kind": "unclassified",
   "n": 1
  },
- "src/beta/BasisSheet.tsx#BaselineBasis:toFixed": {
-  "kind": "other",
-  "n": 3,
-  "why": "α（重みの係数）と重みの割合（%）。気象の値ではない"
- },
  "src/beta/BasisSheet.tsx#BaselineBasis:Math.round": {
   "kind": "ratio",
   "n": 2,
   "why": "重みのそろい（%）"
  },
+ "src/beta/BasisSheet.tsx#BaselineBasis:toFixed": {
+  "kind": "ratio",
+  "n": 2,
+  "why": "重みの割合（%）（α は showAs）"
+ },
  "src/beta/BasisSheet.tsx#ComfortBasis:Math.round": {
   "kind": "ratio",
   "n": 9,
   "why": "重み・当たり・改善・確率の割合（%）"
- },
- "src/beta/BasisSheet.tsx#ComfortBasis:toFixed": {
-  "kind": "other",
-  "n": 12,
-  "why": "評価の指標（RPS・対数損失・α・段のずれ）。気象の値ではない"
  },
  "src/beta/BasisSheet.tsx#pct:Math.round": {
   "kind": "ratio",
@@ -547,8 +542,8 @@
  },
  "src/beta/BasisSheet.tsx#CheckBasis:toFixed": {
   "kind": "other",
-  "n": 17,
-  "why": "評価の指標（RPS・差・傾き・外れの位置）と図の座標。気象の値ではない"
+  "n": 12,
+  "why": "RPS の差・信頼区間・傾き・外れの位置と図の座標（用途が別なので一律にそろえない。RPS・対数損失そのものは showAs）"
  },
  "src/beta/BasisSheet.tsx#CheckBasis:Math.round": {
   "kind": "ratio",
