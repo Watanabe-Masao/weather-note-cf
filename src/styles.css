@@ -4946,9 +4946,12 @@ select.chip.sm {
 .research-table tr.small { opacity: 0.55; }
 
 /* A day's weather estimated from sunshine and precipitation (JMA's summary not out yet). */
-.weather-estimated { display: inline-flex; opacity: var(--effect-estimated); }
-/* Estimated is told by a dotted line, never by fading (同じ強さ、形で区別, #241). */
-.weather-estimated svg[data-sky] path:not(.icon-veil) { stroke-dasharray: 2.2 2.6; }
+/* 推定（日照と降水から）：線はふつうのまま、絵の下に小さな点（Q177 B、12/7 渡辺さん。形で分け、薄さに頼らない）。 */
+.weather-estimated { display: inline-flex; position: relative; }
+.weather-estimated::after { content: ""; position: absolute; left: 50%; bottom: calc(-1 * var(--space-1)); width: var(--space-1); height: var(--space-1); border-radius: 50%; background: var(--ink-secondary); transform: translateX(-50%); pointer-events: none; }
+/* 予報の天気の絵は点線（点線は予報だけ、Q177 B）。 */
+.weather-forecast { display: inline-flex; }
+.weather-forecast svg[data-sky] path:not(.icon-veil) { stroke-dasharray: 2.2 2.6; }
 
 /* The weather of each band above the hourly graph: the day's icon, the partner day's smaller. */
 .band-wx { position: relative; height: 34px; margin-top: 0; }
@@ -4970,7 +4973,6 @@ select.chip.sm {
 .band-wx-other { opacity: var(--effect-quiet); }
 /* The comparison day's icon: the same picture in a finer line (the main day 1.9). */
 .band-wx-other svg[data-sky] { stroke-width: 1.65; }
-.band-wx-other.weather-estimated { opacity: var(--effect-estimated-quiet); }
 .band-wx .none { font-size: var(--size-sm); color: var(--ink-secondary); }
 
 /* Bands with few reports, and a notification to add for each (#62 B). */

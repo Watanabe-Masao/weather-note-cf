@@ -54,3 +54,23 @@ describe("review: a band half observed, half forecast", () => {
     expect(hoursWeather([obs, fc], [12, 13], "47893", 1)).toEqual({ text: "晴", estimated: true });
   });
 });
+
+describe("Q177 B（12/7 渡辺さん）：点線は予報だけ、推定は下に点", () => {
+  it("予報の日・予報の時間の天気には forecast を付ける（観測が1時間でもあれば付けない）", async () => {
+    const { hoursWeather } = await import("../../shared/dayWeather");
+    const fcDay = { date: "2026-11-13", type: "forecast", provider: "JMA", dayWeather: "曇時々雨", raw: {}, quality: {} } as unknown as WeatherRow;
+    expect(dayWeatherOf(fcDay, "47893")).toEqual({ text: "曇時々雨", estimated: false, forecast: true });
+    const fc = (n: number) => ({ date: "2026-11-13", n, type: "forecast", provider: "Open-Meteo", weather: "雨", raw: {}, quality: {} }) as unknown as WeatherRow;
+    expect(hoursWeather([fc(12), fc(13)], [12, 13], "47893", 1)).toEqual({ text: "雨", estimated: false, forecast: true });
+    const obs = { date: "2026-11-13", n: 12, type: "actual", provider: "JMA", weather: "曇", raw: {}, quality: {} } as unknown as WeatherRow;
+    expect(hoursWeather([obs, fc(13)], [12, 13], "47893", 1)).toEqual({ text: "曇", estimated: false });
+  });
+
+  it("印の class：推定は weather-estimated、予報は weather-forecast、観測は無し", async () => {
+    const { wxMarkClass } = await import("../../src/ui/WeatherIcon");
+    expect(wxMarkClass({ estimated: true })).toBe(" weather-estimated");
+    expect(wxMarkClass({ estimated: false, forecast: true })).toBe(" weather-forecast");
+    expect(wxMarkClass({ estimated: false })).toBe("");
+    expect(wxMarkClass(null)).toBe("");
+  });
+});

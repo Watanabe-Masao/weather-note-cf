@@ -116,14 +116,21 @@ export function CompoundWeatherIcon({ text, size = 26 }: { text: string | null |
 
 /**
  * A day's weather icon: JMA's 天気概況, or — while it is not out yet — the weather estimated from
- * the day's precipitation and sunshine, drawn fainter and labelled as an estimate.
+ * the day's precipitation and sunshine, marked with a small dot below and labelled as an estimate.
+ * 予報の日の絵は点線（点線は予報だけ、Q177 B、12/7 渡辺さん）。
  * compound：のち・時々・一時を合成の絵で出す（場所に幅のある所だけ、12/3）。
  */
 export function DayWeatherIcon({ row, station, size = 26, compound = false }: { row: WeatherRow | null | undefined; station: string | null; size?: number; compound?: boolean }) {
-  const { text, estimated } = dayWeatherOf(row, station);
+  const { text, estimated, forecast } = dayWeatherOf(row, station);
   const Pic = compound ? CompoundWeatherIcon : WeatherIcon;
   const icon = !estimated ? (
-    <Pic text={text} size={size} />
+    forecast ? (
+      <span className="weather-forecast">
+        <Pic text={text} size={size} />
+      </span>
+    ) : (
+      <Pic text={text} size={size} />
+    )
   ) : (
     <span className="weather-estimated" title={`${text}（推定：日照と降水から。気象庁の天気概況はまだ）`} aria-label={`${text}（推定）`}>
       <Pic text={text} size={size} />
@@ -152,3 +159,7 @@ export function StormMark({ level, why }: { level: StormLevel; why?: string }) {
     </span>
   );
 }
+
+/** 天気の絵の印の class：推定は下に点（weather-estimated）、予報は点線（weather-forecast）。Q177 B（12/7 渡辺さん）。 */
+export const wxMarkClass = (w: { estimated?: boolean; forecast?: boolean } | null | undefined) =>
+  w?.estimated ? " weather-estimated" : w?.forecast ? " weather-forecast" : "";

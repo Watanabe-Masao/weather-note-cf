@@ -43,7 +43,7 @@ import { StatsFace } from "./StatsFace";
 import { Button, Chip, Conf, CONF_TEXT, confidenceOfRow, Fold, Glyph, Segmented } from "./kit";
 import { ITEM_GROUPS } from "./ItemBar";
 import { addDays } from "../../shared/dates";
-import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
+import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { WxChart } from "./WxChart";
 import { RainNowBoard } from "./rainNow/RainNowBoard";
 import { RadarChip, RadarSay, RainNowCard } from "./rainNow/RainNowCard";
@@ -561,7 +561,7 @@ function Parts({ store, station, date, show }: { store: WeatherStore | null; sta
           return (
             <button key={p.id} className={open === i ? "dd-part on" : "dd-part"} aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
               <small>{p.label.replace("（", "\u200b（")}</small>
-              <span className={wx.estimated ? "weather-estimated" : undefined}>{wx.text ? <WeatherIcon text={wx.text} size={20} night={mid < e.rise || mid > e.set} /> : "—"}</span>
+              <span className={wxMarkClass(wx).trim() || undefined}>{wx.text ? <WeatherIcon text={wx.text} size={20} night={mid < e.rise || mid > e.set} /> : "—"}</span>
               {show === "temp" ? <b className="tone-temp">{t == null ? "—" : `${formatNumber(t, 0)}°`}</b> : <b className="tone-rain">{pr == null ? "—" : `${Math.round(pr)}%`}</b>}
             </button>
           );

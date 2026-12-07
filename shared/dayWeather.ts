@@ -37,11 +37,14 @@ export function estimateDayWeather(row: WeatherRow, station: Where): string | nu
   return share >= SUNNY_SHARE ? "晴" : share >= CLOUDY_SHARE ? "曇時々晴" : "曇";
 }
 
-/** What to show for a day's weather: JMA's summary, or else the estimate (marked). */
-export function dayWeatherOf(row: WeatherRow | null | undefined, station: Where): { text: string | null; estimated: boolean } {
+/**
+ * What to show for a day's weather: JMA's summary, or else the estimate (marked).
+ * forecast：予報の日の天気（点線で描く。点線は予報だけ、Q177 B、12/7 渡辺さん）。推定は estimated（下に点の印）。
+ */
+export function dayWeatherOf(row: WeatherRow | null | undefined, station: Where): { text: string | null; estimated: boolean; forecast?: boolean } {
   if (!row) return { text: null, estimated: false };
   const jma = typeof row.dayWeather === "string" && row.dayWeather ? row.dayWeather : null;
-  if (jma) return { text: jma, estimated: false };
+  if (jma) return { text: jma, estimated: false, ...(row.type === "forecast" ? { forecast: true } : {}) };
   const guess = estimateDayWeather(row, station);
   return { text: guess, estimated: guess != null };
 }
@@ -51,7 +54,7 @@ export function dayWeatherOf(row: WeatherRow | null | undefined, station: Where)
  * carry (JMA's hourly 天気, or the forecast's), else an estimate from precipitation and sunshine
  * in daylight. Null when neither is there (e.g. a night band without weather text).
  */
-export function hoursWeather(rows: WeatherRow[], hours: readonly number[], station: Where, minSun = 2): { text: string | null; estimated: boolean } {
+export function hoursWeather(rows: WeatherRow[], hours: readonly number[], station: Where, minSun = 2): { text: string | null; estimated: boolean; forecast?: boolean } {
   const all = rows.filter((r) => hours.includes(r.n));
   if (!all.length) return { text: null, estimated: false };
   // Hours already observed speak for the band: a forecast's text for the rest would be shown as if seen.
@@ -67,7 +70,8 @@ export function hoursWeather(rows: WeatherRow[], hours: readonly number[], stati
     const top = texts.filter((t) => badness(t) === worst);
     const count = new Map<string, number>();
     for (const t of top) count.set(t, (count.get(t) ?? 0) + 1);
-    return { text: [...count.entries()].sort((a, b) => b[1] - a[1])[0][0], estimated: false };
+    // 観測の時間が1つも無ければ、予報の天気（点線で描く、Q177 B）
+    return { text: [...count.entries()].sort((a, b) => b[1] - a[1])[0][0], estimated: false, ...(observed.length ? {} : { forecast: true }) };
   }
   if (inBand.some((r) => r.type === "forecast")) return { text: null, estimated: false };
   const rain = inBand.map((r) => num(r.rain)).filter((v): v is number => v != null);
