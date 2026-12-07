@@ -158,3 +158,17 @@ describe("予報の履歴：風（2026-11-24 渡辺さん「予報の移り変�
     expect(d11.changed.has("wind")).toBe(!!p.values?.wind && !!d11.values?.wind && p.values.wind.text !== d11.values.wind.text);
   });
 });
+
+describe("予報の履歴：天気の言葉（12/7 渡辺さん：ほかの画面と同じ「曇り」「のち」に）", () => {
+  it("気象庁の天気の番号の言葉を、天気の言葉の正本で書き方だけ直す（くもり→曇り、後→のち）", async () => {
+    const h = await day("2026-11-18");
+    const names = h
+      .slots("2026-11-18")
+      .filter((s) => s.values?.weather.s === "value")
+      .map((s) => (s.values!.weather as { name?: string }).name ?? "");
+    expect(names.some((n) => n.includes("曇り"))).toBe(true); // 曇りの日の発表を含む（空の確かめにしない）
+    for (const n of names) {
+      expect(n).not.toMatch(/くもり|後/);
+    }
+  });
+});
