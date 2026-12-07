@@ -22,7 +22,11 @@ jobs:
     # 上限が無いので GitHub の6時間まで実行中のままだった。その間に結果を待たずマージした誤りが出た、#594）。ふだんは約1分半。
     timeout-minutes: 15
     steps:
+      # 履歴を全部取る（12/7 M1a 限定の確認 MR-02）：再現の証拠は、記録したコードの版（main のコミット）がリポジトリにあるかを確かめる
+      # （research/wpe-common/verify.ts）。浅い取得では、その時点のコミットが無く、証拠を作れない。
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22

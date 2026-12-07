@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { canonicalPoint, compareDigest, DIGEST_FORMAT, dayOfPoint, inputDigest, sha256 } from "../../shared/wpe/digest";
 import { opName, run } from "../../shared/wpe/op";
-import { verifySaved } from "../../research/wpe-common/verify";
+import { READER_NAMES, restore, type SavedEntry, savedEntries, verifyRegistered, verifySaved } from "../../research/wpe-common/verify";
 import { type InputOrigin, PROVENANCE_CONTRACT, provenanceOf, type ReproEvidence, reproducibilityOf, runTraced } from "../../shared/wpe/provenance";
 import { OPS } from "../../shared/wpe/registry";
 import type { Series, Val } from "../../shared/wpe/types";
@@ -132,67 +132,127 @@ describe("入力の指紋：訂正を見つけ、どの日かまで絞る（MD-T
 });
 
 const HEAD = execFileSync("git", ["rev-parse", "HEAD"]).toString().trim();
-/** 確かめる側を通した fixture の出どころ（固定の fixture も、保存した研究のデータと同じ道を通す。完了審査 MF-01）。 */
-const fixtureOrigin = (asset: string, s: Series, ref = "test/wpe/fixtures.ts"): InputOrigin => {
-  const v = verifySaved({ basis: "fixture", file: ref, commit: HEAD, assets: [asset], load: () => ({ series: s }) });
+const FIX = "fixture.temp-change.normal";
+const AMEDAS = "research.amedas-74182-20261124";
+const entry = (id: string): SavedEntry => savedEntries().find((e) => e.id === id)!;
+/** 登録した保存物から、登録した読み取りで、今の入力と条件を作る（呼ぶ側が別の系列を差し込まない）。 */
+const restored = (id: string) => {
+  const e = entry(id);
+  return restore(e.reader, readFileSync(e.file), e.file);
+};
+const originOf = (id: string): InputOrigin => {
+  const v = verifyRegistered(id);
   if (!v.ok) throw new Error(v.why);
   return { kind: "verified", evidence: v.evidence };
 };
 
-describe("再現の区分：確かめる側の証拠が無ければ、再現できるとは言わない（MD-T06、完了審査 MC-04・MF-01）", () => {
+describe("再現の区分：確かめる側の証拠が無ければ、再現できるとは言わない（MD-T06、完了審査 MC-04・MF-01、限定の確認 MR-01・MR-02）", () => {
   const s = twoDays();
   it("本番の日々のデータは追跡まで・失ったデータは再現できない", () => {
     expect(reproducibilityOf({ kind: "production" })).toEqual({ kind: "traceable" });
     expect(reproducibilityOf({ kind: "lost", why: "元のデータが無い" })).toEqual({ kind: "not-reproducible", why: "元のデータが無い" });
   });
 
-  it("確かめる側の証拠（保存物の実体・コミット・資産の版・入力の指紋）があり、今の入力と同じときだけ再現できる", () => {
-    const o = fixtureOrigin("temp.change@2", s);
-    expect(provenanceOf("temp.change@2", {}, { series: s }, o).reproducibility).toEqual({ kind: "reproducible", basis: "fixture", ref: `test/wpe/fixtures.ts@${HEAD}` });
-    // 入力が違う
-    const other = twoDays().points.map((p, i) => (i === 3 && "v" in p.val ? { ...p, val: { ...p.val, v: p.val.v + 0.1 } } : p));
-    expect(provenanceOf("temp.change@2", {}, { series: { ...s, points: other } }, o).reproducibility).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("指紋が違う") });
+  it("登録した保存物は、どれも今のコードで確かめられる", () => {
+    for (const e of savedEntries()) expect(verifySaved(e), e.id).toMatchObject({ ok: true });
+  });
+
+  it("確かめる側の証拠があり、保存物から読んだ入力が今の入力と同じで、構成資産も証拠にあるときだけ再現できる", () => {
+    const o = originOf(FIX);
+    const { series } = restored(FIX).inputs;
+    expect(provenanceOf("temp.change@2", {}, { series }, o, {}, [{ asset: "ref.tempRiseNormal@2", kind: "reference" }]).reproducibility).toEqual({
+      kind: "reproducible",
+      basis: "fixture",
+      ref: `${entry(FIX).file}@${entry(FIX).commit}`,
+    });
+    // 入力が違う（呼ぶ側が、別の系列で同じ証拠を使う）
+    expect(provenanceOf("temp.change@2", {}, { series: s }, o).reproducibility).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("指紋が違う") });
     // 証拠が確かめていない資産
-    expect(provenanceOf("hour.mean@4", {}, { series: s }, o).reproducibility).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("確かめていない") });
+    expect(provenanceOf("hour.mean@4", {}, { series }, o).reproducibility).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("確かめていない") });
+    // 証拠に無い構成資産を使った → 追跡まで（MR-02）
+    expect(provenanceOf("temp.change@2", {}, { series }, o, {}, [{ asset: "ref.sameHourBefore@1", kind: "reference" }]).reproducibility).toEqual({ kind: "traceable" });
+  });
+
+  it("MR-01：保存実体から固定 fixture の入力と条件を復元し、同じ結果（op-golden.json の記録）を得る", () => {
+    const e = entry(FIX);
+    const raw = JSON.parse(readFileSync(e.file, "utf8")) as { asset: string; case: [string, string] };
+    const v = verifyRegistered(FIX);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    const { inputs, params } = restored(FIX);
+    const op = OPS.find((o) => opName(o) === raw.asset)!;
+    const t = runTraced(op, inputs.series, { kind: "verified", evidence: v.evidence }, v.evidence.params as never);
+    expect(t.provenance.reproducibility).toMatchObject({ kind: "reproducible", basis: "fixture" });
+    expect(params).toEqual(v.evidence.params);
+    const golden = JSON.parse((JSON.parse(readFileSync(join(__dirname, "op-golden.json"), "utf8")) as Record<string, string>)[raw.asset]) as [string, string, unknown][];
+    const want = golden.find(([id, k]) => id === raw.case[0] && k === raw.case[1]);
+    expect(want, `${raw.asset} ${raw.case.join(" ")} の記録`).toBeDefined();
+    expect(JSON.parse(JSON.stringify(t.result))).toEqual(want![2]);
   });
 
   it("呼ぶ側が同じ形で書いた証拠（偽物）は、証拠としない。確かめた証拠は書き換えられない", () => {
     const d = inputDigest(s).digest;
-    const fake: ReproEvidence = { basis: "saved-research", ref: "research/x", sha256: "0".repeat(64), commit: HEAD, digests: { series: d }, assets: ["temp.change@2"] };
+    const fake: ReproEvidence = { basis: "saved-research", ref: "research/x", sha256: "0".repeat(64), commit: HEAD, digests: { series: d }, assets: ["temp.change@2"], prints: {}, params: {} };
     expect(reproducibilityOf({ kind: "verified", evidence: fake }, [{ name: "series", digest: inputDigest(s) }])).toMatchObject({ kind: "not-reproducible", why: expect.stringContaining("証拠ではない") });
-    const o = fixtureOrigin("temp.change@2", s);
+    const o = originOf(FIX) as { evidence: { digests: Record<string, string>; prints: Record<string, string>; params: Record<string, number> } };
     expect(() => {
-      (o as { evidence: { digests: Record<string, string> } }).evidence.digests.series = "x";
+      o.evidence.digests.series = "x";
+    }).toThrow();
+    expect(() => {
+      o.evidence.prints["temp.change@2"] = "x";
+    }).toThrow();
+    expect(() => {
+      o.evidence.params.win = 9;
     }).toThrow();
   });
 
-  it("確かめる側が断る：保存物が無い・中身が記録と違う・コミットが無い・資産の版が無い・中身から入力を作れない", () => {
-    const base = { basis: "saved-research" as const, file: "research/wpe-prep/amedas_74182_20261124_12.json", commit: HEAD, assets: ["temp.change@2"], load: () => ({ series: s }) };
+  it("確かめる側が断る：保存物が無い・中身が記録と違う・記録が無い・コミットが無い・資産の版が無い・中身から入力を作れない", () => {
+    const base = entry(AMEDAS);
     expect(verifySaved({ ...base, file: "research/wpe-prep/無い.json" })).toEqual({ ok: false, why: expect.stringContaining("保存物が無い") });
     expect(verifySaved({ ...base, sha256: "0".repeat(64) })).toEqual({ ok: false, why: expect.stringContaining("記録と違う") });
+    expect(verifySaved({ ...base, sha256: "" })).toEqual({ ok: false, why: expect.stringContaining("SHA-256 の記録が無い") });
     expect(verifySaved({ ...base, commit: "0123456789abcdef0123456789abcdef01234567" })).toEqual({ ok: false, why: expect.stringContaining("コードの版") });
     expect(verifySaved({ ...base, commit: "HEAD; rm -rf /" })).toEqual({ ok: false, why: expect.stringContaining("コードの版") });
     expect(verifySaved({ ...base, assets: ["temp.change@1"] })).toEqual({ ok: false, why: expect.stringContaining("台帳に無い") });
-    expect(verifySaved({ ...base, load: () => { throw new Error("形が違う"); } })).toEqual({ ok: false, why: expect.stringContaining("形が違う") });
-    expect(verifySaved(base)).toMatchObject({ ok: true, evidence: { basis: "saved-research", commit: HEAD } });
+    // 別の形の保存物を、違う読み取りで読む → 作れない
+    expect(verifySaved({ ...base, reader: "wpe-case@1" })).toEqual({ ok: false, why: expect.stringContaining("保存物から入力を作れない") });
+    expect(verifyRegistered("無い")).toEqual({ ok: false, why: expect.stringContaining("登録していない保存物") });
   });
 
-  it("保存した研究のデータ（research/wpe-prep のアメダス）を、保存物の中身から読んで確かめる。ファイルの記録が変われば断る", () => {
-    const file = "research/wpe-prep/amedas_74182_20261124_12.json";
-    const load = (bytes: Buffer) => {
-      const raw = JSON.parse(bytes.toString("utf8")) as Record<string, { temp?: [number, number] }>;
-      const keys = Object.keys(raw).filter((k) => k.slice(10, 12) === "00").sort();
-      const iso = (k: string) => `${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6, 8)}T${k.slice(8, 10)}:00`;
-      const points = keys.map((k) => ({ t: iso(k), val: (raw[k].temp ? { v: raw[k].temp![0], unit: "℃", q: "normal", src: "JMA-amedas" } : { none: "absent" }) as Val }));
-      return { series: { var: "hour.temp", key: "temp", unit: "℃", grain: "1h", where: "74182", origin: "obs", points } as Series };
-    };
-    const v = verifySaved({ basis: "saved-research", file, commit: HEAD, assets: ["temp.change@2"], load });
+  it("MR-01：読み取りは登録した物だけ。呼ぶ側の関数は受け取らず、無関係な保存ファイルから証拠を作れない", () => {
+    const base = entry(AMEDAS);
+    expect(verifySaved({ ...base, reader: "my-loader" })).toEqual({ ok: false, why: expect.stringContaining("登録していない読み取り") });
+    expect(verifySaved({ ...base, reader: "constructor" })).toEqual({ ok: false, why: expect.stringContaining("登録していない読み取り") });
+    // 呼ぶ側が load を添えても使わない（型の外から渡しても、読むのは登録した読み取り）
+    const sneaky = { ...base, load: () => ({ series: s }) } as SavedEntry;
+    const v = verifySaved(sneaky);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    const series = load(readFileSync(file)).series;
+    expect(v.evidence.digests.series).toBe(inputDigest(restored(AMEDAS).inputs.series).digest);
+    expect(v.evidence.digests.series).not.toBe(inputDigest(s).digest);
+    // 無関係な保存ファイル（このリポジトリの package.json）：中身の記録を合わせても、登録した読み取りで入力を作れない
+    const sha = createHash("sha256").update(readFileSync("package.json")).digest("hex");
+    for (const reader of READER_NAMES) expect(verifySaved({ ...base, file: "package.json", sha256: sha, reader }).ok, reader).toBe(false);
+  });
+
+  it("MR-02：構成資産・参照値が書かれていない・演算の指紋の記録が無い・記録と今の指紋が違う、は断る", () => {
+    const base = entry(FIX);
+    expect(verifySaved({ ...base, assets: ["temp.change@2"] })).toEqual({ ok: false, why: expect.stringContaining("構成資産・参照値が書かれていない：ref.tempRiseNormal@2") });
+    expect(verifySaved({ ...base, prints: {} })).toEqual({ ok: false, why: expect.stringContaining("指紋の記録が無い：temp.change@2") });
+    expect(verifySaved({ ...base, prints: { "temp.change@2": "000000000000" } })).toEqual({ ok: false, why: expect.stringContaining("今の実行コードの指紋が違う") });
+    // 記録の指紋は、試験の記録（op-versions.json）と同じ（コードを変えて記録し直すと、ここも合わせることになる）
+    const versions = JSON.parse(readFileSync(join(__dirname, "op-versions.json"), "utf8")) as Record<string, string>;
+    for (const e of savedEntries()) for (const [a, p] of Object.entries(e.prints)) expect(p, `${e.id} ${a}`).toBe(versions[a]);
+  });
+
+  it("保存した研究のデータ（research/wpe-prep のアメダス）を、登録した読み取りで中身から読んで確かめる", () => {
+    const v = verifyRegistered(AMEDAS);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    const { series } = restored(AMEDAS).inputs;
+    expect(series).toMatchObject({ var: "hour.temp", where: "74182", origin: "obs" });
+    expect(series.points.length).toBeGreaterThan(0);
     expect(provenanceOf("temp.change@2", {}, { series }, { kind: "verified", evidence: v.evidence }).reproducibility).toMatchObject({ kind: "reproducible", basis: "saved-research" });
-    // 記録した SHA-256 で確かめ直すと、同じ中身なら通る
-    expect(verifySaved({ basis: "saved-research", file, sha256: v.evidence.sha256, commit: HEAD, assets: ["temp.change@2"], load }).ok).toBe(true);
   });
 
   it("証拠を作る関数（issueEvidence）を import してよいのは、確かめる側（research/wpe-common/verify.ts）だけ", () => {
@@ -226,7 +286,7 @@ describe("由来を付けても、結果は今と同じ。データ不足でも�
       for (const id of varsFor(op))
         for (const [k, vals] of Object.entries(FIXTURES)) {
           const s = seriesFor(id, vals, op.axis);
-          const t = runTraced(op, s, fixtureOrigin(opName(op), s, "test/wpe/fixtures.ts"), overFor(op) as never);
+          const t = runTraced(op, s, { kind: "production" }, overFor(op) as never);
           expect(t.result, `${opName(op)} ${id} ${k}`).toEqual(run(op, s, overFor(op) as never));
           expect(t.provenance.asset).toBe(opName(op));
         }
