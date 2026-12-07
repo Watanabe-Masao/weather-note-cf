@@ -13,6 +13,11 @@ import { hourly } from "./parity";
 const temp = (over: Partial<Series> = {}): Series => ({ ...hourly("hour.temp", "temp", "℃", Array.from({ length: 24 }, (_, i) => 10 + (i % 5))), source: "jma.hourly", ...over });
 /** 実行の時刻：対象の日（12/2）より後。 */
 const NOW = "2026-12-06T10:00";
+/** その時刻までの点だけ（今日の途中の系列：取得の時刻より後の観測の点は持たない）。 */
+const upTo = (iso: string, over: Partial<Series> = {}): Series => {
+  const s = temp(over);
+  return { ...s, points: s.points.filter((p) => p.t <= iso) };
+};
 const pub = (r: Partial<UseRequest> = {}): UseRequest => ({ channel: "public", dataUse: "past-observed", claimUse: "fact", inputs: [temp()], now: NOW, ...r });
 const internal = (r: Partial<UseRequest> = {}): UseRequest => pub({ channel: "internal", ...r });
 /** 試験のために、台帳の情報を書き換えたもの（本物の登録は変えない）。 */
@@ -38,17 +43,41 @@ describe("用途は入力から導く（渡辺さんの条件、MC-02・MF-02）
 
   it("確定日か今日の途中かを、対象の期間の終わりと取得の時刻で決める。呼ぶ側の指定と違えば断る", () => {
     // 対象の期間（12/2 0時〜12/3 0時）が終わる前の実行 → 今日の途中
-    expect(dataUseOf([temp()], undefined, "2026-12-02T15:00")).toEqual({ use: "today-partial" });
+    expect(dataUseOf([upTo("2026-12-02T15:00")], undefined, "2026-12-02T15:00")).toEqual({ use: "today-partial" });
     expect(dataUseOf([temp()], undefined, "2026-12-03T00:00")).toEqual({ use: "past-observed" });
     // 実行は後でも、取得が期間の途中なら今日の途中（遅い時刻を言われても確定日に広げない）
-    expect(dataUseOf([temp()], "2026-12-02T15:00", NOW)).toEqual({ use: "today-partial" });
-    expect(dataUseOf([temp({ asOf: { cutoff: "2026-12-02T20:00" } })], undefined, NOW)).toEqual({ use: "today-partial" });
+    expect(dataUseOf([upTo("2026-12-02T15:00")], "2026-12-02T15:00", NOW)).toEqual({ use: "today-partial" });
+    expect(dataUseOf([upTo("2026-12-02T20:00", { asOf: { cutoff: "2026-12-02T20:00" } })], undefined, NOW)).toEqual({ use: "today-partial" });
     // 「過去の観測」と言っても、途中の日なら断る
-    expect(checkUse("hour.mean@4", pub({ now: "2026-12-02T15:00" }))).toMatchObject({ ok: false, refused: "data-use", why: expect.stringContaining("today-partial") });
+    expect(checkUse("hour.mean@4", pub({ inputs: [upTo("2026-12-02T15:00")], now: "2026-12-02T15:00" }))).toMatchObject({ ok: false, refused: "data-use", why: expect.stringContaining("today-partial") });
     // 日の番号の点（t が日）は、その日の終わり（翌日 0 時）で決める
     const days: Series = { ...temp(), frame: undefined, points: [{ t: "2026-12-05", val: { v: 1, unit: "℃", q: "normal", src: "JMA" } }] };
     expect(dataUseOf([days], undefined, "2026-12-05T23:00")).toEqual({ use: "today-partial" });
     expect(dataUseOf([days], undefined, "2026-12-06T00:00")).toEqual({ use: "past-observed" });
+  });
+
+  it("MR-03（12/7 限定の確認）：取得の時刻より後の観測の点があれば断る。予報は取得の後の時刻を持ってよい", () => {
+    // 12/2 15時に取った（実行も 15時）のに、16時以降の観測の点がある
+    expect(dataUseOf([temp()], undefined, "2026-12-02T15:00")).toEqual({ why: expect.stringMatching(/取得の時刻.*より後/) });
+    expect(dataUseOf([temp()], "2026-12-02T15:00", NOW)).toEqual({ why: expect.stringMatching(/取得の時刻.*より後/) });
+    expect(dataUseOf([temp({ asOf: { cutoff: "2026-12-02T20:00" } })], undefined, NOW)).toEqual({ why: expect.stringContaining("2026-12-02T21:00") });
+    expect(checkUse("hour.mean@4", pub({ now: "2026-12-02T15:00" }))).toMatchObject({ ok: false, refused: "data-use" });
+    expect(runPublic("hour.mean@4", temp(), { dataUse: "today-partial", claimUse: "fact", now: "2026-12-02T15:00" })).toEqual({ answer: expect.objectContaining({ ok: false, refused: "data-use" }) });
+    // ちょうど取得の時刻の点（15時＝14〜15時の値）はよい
+    expect(dataUseOf([upTo("2026-12-02T15:00")], undefined, "2026-12-02T15:00")).toEqual({ use: "today-partial" });
+    // 日の点：取得の時刻までに始まっている日はよい（今日の途中）、まだ始まっていない日は断る
+    const day = (t: string): Series => ({ ...temp(), frame: undefined, points: [{ t, val: { v: 1, unit: "℃", q: "normal", src: "JMA" } }] });
+    expect(dataUseOf([day("2026-12-05")], undefined, "2026-12-05T08:00")).toEqual({ use: "today-partial" });
+    expect(dataUseOf([day("2026-12-06")], undefined, "2026-12-05T23:00")).toEqual({ why: expect.stringMatching(/取得の時刻.*より後/) });
+    // 予報は先の時刻の点を持つもの
+    expect(dataUseOf([temp({ origin: "fc" })], undefined, "2026-12-01T12:00")).toEqual({ use: "forecast" });
+  });
+
+  it("MR-03：出どころは obs・fc・est だけ。知らない文字・無しは、型をすり抜けても断る", () => {
+    for (const origin of ["observed", "OBS", "", "past"] as const) {
+      expect(dataUseOf([temp({ origin: origin as never })], undefined, NOW), origin).toEqual({ why: expect.stringContaining("出どころ") });
+      expect(checkUse("hour.mean@4", pub({ inputs: [temp({ origin: origin as never })] })), origin).toMatchObject({ ok: false, refused: "data-use" });
+    }
   });
 
   it("入力の無い呼び出し・登録に無い資産・知らない経路は、呼ぶ側の誤りとして投げる", () => {

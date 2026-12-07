@@ -210,3 +210,33 @@ export function opsReached(entries: readonly string[]): Record<string, string[]>
   }
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort()]));
 }
+
+/**
+ * 演算のファイル（ops/*）への、名前の分からない参照（12/7 M1a 限定の確認 MR-04）：`import * as x`・`import x`（既定）・
+ * `export * from`・`export * as x from`。名前ごとの見張り（opsReached）は名前で演算を決めるので、これらがあると
+ * 公開と未公開の演算が同じファイルにあるとき区別できない。入口から届くファイルでは、名前付きの import・export だけを許す。
+ * 返すのは「ファイル：形」の並び（空ならよい）。
+ */
+export function unnamedOpRefs(entries: readonly string[]): string[] {
+  const out: string[] = [];
+  const files = new Set(entries.flatMap((e) => reachOf(e)));
+  for (const p of files) {
+    const ast = parseAst(readFileSync(p, "utf8"), { lang: p.endsWith(".tsx") ? "tsx" : "ts" }, p) as unknown as { body: Node[] };
+    for (const n of ast.body) {
+      const source = n.source as Node | null | undefined;
+      if (!source) continue;
+      const from = source.value as string;
+      if (!from.startsWith(".")) continue;
+      const mod = `${resolve(dirname(p), from)}.ts`;
+      if (!mod.startsWith(resolve(OPS_DIR) + "/")) continue;
+      if (n.type === "ExportAllDeclaration" && n.exportKind !== "type") out.push(`${relative(".", p)}：export * from "${from}"`);
+      if (n.type === "ImportDeclaration" && n.importKind !== "type") {
+        for (const sp of (n.specifiers as Node[]) ?? []) {
+          if (sp.type === "ImportNamespaceSpecifier") out.push(`${relative(".", p)}：import * as ${(sp.local as Node).name} from "${from}"`);
+          if (sp.type === "ImportDefaultSpecifier") out.push(`${relative(".", p)}：import ${(sp.local as Node).name} from "${from}"`);
+        }
+      }
+    }
+  }
+  return out.sort();
+}
