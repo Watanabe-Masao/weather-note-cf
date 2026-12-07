@@ -151,7 +151,7 @@ export function importedOpExports(src: string, path = "x.ts"): string[] {
 // ── 名前ごとの使用（完了審査 MC-03、補修 1）──────────────────────────────────────────
 // 届く範囲の見張り（wpeReach）はファイルの単位で、段 1 の演算のファイル（ops/standing.ts）には公開と未公開の演算が同居する。
 // そこで、入口から届くファイルが ops/* から値として取り込む名前を、演算の名前に直す：
-//   演算そのもの（standingStats）→ その演算。補助関数（ranksOf）→ その関数を定義の中で使う演算（standing.rank@2）。
+//   演算そのもの（standingStats）→ その演算。補助関数（ranksOf）→ その関数を定義の中で使う演算（standing.rank@3）。
 //   どの演算も使わない補助関数（型・定数・ほかの用途の関数）は、演算の使用に数えない。
 
 /** 演算ごとの、定義（defineOp(...)）の文字。 */

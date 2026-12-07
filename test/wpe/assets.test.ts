@@ -235,7 +235,7 @@ describe("段 2・3 の演算と公開していない資産を、画面から（
     writeFileSync(join(tmp, "shared/wrapStats.ts"), `export { statsOf } from "${toRepo("shared/wpe/ops/standing.ts")}";\n`);
     writeFileSync(join(tmp, "src/rank.ts"), `import { rk } from "../shared/wrapRank";\nexport const x = rk;\n`);
     writeFileSync(join(tmp, "src/stats.ts"), `import { statsOf } from "../shared/wrapStats";\nexport const y = statsOf;\n`);
-    expect(Object.keys(opsReached([join(tmp, "src/rank.ts")]))).toEqual(["standing.rank@2"]);
+    expect(Object.keys(opsReached([join(tmp, "src/rank.ts")]))).toEqual(["standing.rank@3"]);
     // re-export の経由も、使う演算の名前で見つける（statsOf は standing.stats@2 の計算）
     expect(Object.keys(opsReached([join(tmp, "src/stats.ts")]))).toEqual(["standing.stats@2"]);
   });

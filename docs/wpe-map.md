@@ -15,7 +15,7 @@ flowchart LR
   end
   subgraph 段1
     standing_stats_2["範囲の統計値<br><code>standing.stats@2</code> 1d<br><small>数：minN</small>"]
-    standing_rank_2["範囲の中の順位<br><code>standing.rank@2</code> 1d"]
+    standing_rank_3["範囲の中の順位<br><code>standing.rank@3</code> 1d"]
     hour_mean_4["時刻ごとの平均（何日分か）<br><code>hour.mean@4</code> 1h<br><small>数：expected</small>"]
     hour_median_4["時刻ごとの中央値（何日分か）<br><code>hour.median@4</code> 1h<br><small>数：expected</small>"]
     radiation_midday_1["平均日射（10〜14時）<br><code>radiation.midday@1</code> 1h"]
@@ -36,9 +36,9 @@ flowchart LR
   m_day_max --> standing_stats_2
   m_day_min --> standing_stats_2
   m_day_temp --> standing_stats_2
-  m_day_max --> standing_rank_2
-  m_day_min --> standing_rank_2
-  m_day_temp --> standing_rank_2
+  m_day_max --> standing_rank_3
+  m_day_min --> standing_rank_3
+  m_day_temp --> standing_rank_3
   m_hour__ --> hour_mean_4
   m_hour__ --> hour_median_4
   m_hour__ --> series_features_4
@@ -58,7 +58,7 @@ flowchart LR
 | 演算 | 何を出すか | 段 | 細かさ | 材料 | 使う演算 | 使っている所 |
 |---|---|---|---|---|---|---|
 | `standing.stats@2` | 範囲の統計値 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | `src/ui/TempStanding.tsx` |
-| `standing.rank@2` | 範囲の中の順位 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | （まだ無い） |
+| `standing.rank@3` | 範囲の中の順位 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | （まだ無い） |
 | `hour.mean@4` | 時刻ごとの平均（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 | `hour.median@4` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 | `series.features@4` | 時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度） | 2 | 1h | `hour.*` | — | （まだ無い） |
@@ -106,7 +106,7 @@ flowchart LR
 | 資産 | 種類 | 検証状態 | 確かめた条件 | 研究で選んだ閾値 | データ | 主張 | 公開 | 使う資産 | 限界・言わないこと | 根拠 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `standing.stats@2` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
-| `standing.rank@2` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。画面（src/ui/tempStanding.ts）は、この演算の計算（ranksOf）を直に使っている（12/6 完了審査の補修 1 で、名前ごとの見張りが見つけた。今の画面の利用を止めないため公開のまま：MD-11） | — |
+| `standing.rank@3` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。画面（src/ui/tempStanding.ts）は、この演算の計算（ranksOf）を直に使っている（12/6 完了審査の補修 1 で、名前ごとの見張りが見つけた。今の画面の利用を止めないため公開のまま：MD-11。12/7 限定の確認で方針を承認。@3 で最後の日が使えなければ足りないに） | — |
 | `hour.mean@4` | 演算 | 研究は要らない | — | — | past-observed | fact | する | `ref.sameHourBefore@1` | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
 | `hour.median@4` | 演算 | 研究は要らない | — | — | past-observed | fact | する | `ref.sameHourBefore@1` | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる | — |
 | `series.features@4` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。段 2（予定の型） | — |
