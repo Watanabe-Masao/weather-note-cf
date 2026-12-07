@@ -127,7 +127,9 @@ export const CSP_POLICY: Record<string, readonly string[]> = {
   "connect-src": ["'self'"],
   "script-src": ["'self'"],
   "style-src": ["'self'", "'unsafe-inline'"],
-  "img-src": ["'self'", "data:", "blob:"],
+  // 天気図の PNG を気象庁から直に読む（12/7 渡辺さん 案 A：画像だけ気象庁の2つの場所を足す。通信・スクリプトは広げない）。
+  //   www.data.jma.go.jp：実況天気図（/yoho/data/wxchart/quick/）、www.jma.go.jp：予想天気図（/bosai/weather_map/data/png）。shared/wxchart.ts
+  "img-src": ["'self'", "data:", "blob:", "https://www.data.jma.go.jp", "https://www.jma.go.jp"],
   "media-src": ["'self'", "blob:"],
   "worker-src": ["'self'", "blob:"],
   "font-src": ["'self'", "data:"],

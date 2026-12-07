@@ -74,7 +74,15 @@ export async function handleClientReport(req: Request, db: Db | undefined, now =
       } catch {
         blocked = "";
       }
-      await keepClientError(db, "csp", directive || "csp", cleanMessage(`${directive} ${blocked}`), now);
+      // どのファイルから来たか（source-file）は、場所（origin）だけを残す（12/7：eval の出どころを見るため。道・問い合わせは残さない）。
+      // 拡張機能などは「chrome-extension」のような名前だけにする。
+      let from = typeof r["source-file"] === "string" ? (r["source-file"] as string) : "";
+      try {
+        from = /^https?:/.test(from) ? new URL(from).origin : (from.split(":")[0] ?? "").slice(0, 30);
+      } catch {
+        from = "";
+      }
+      await keepClientError(db, "csp", directive || "csp", cleanMessage(`${directive} ${blocked}${from ? ` ← ${from}` : ""}`), now);
     } else {
       const kind = typeof body.kind === "string" && KINDS.has(body.kind) && body.kind !== "csp" ? body.kind : "error";
       await keepClientError(db, kind, cleanMessage(body.place, 80) || "app", cleanMessage(body.message), now);
@@ -97,7 +105,7 @@ export async function clientErrorCounts(db: Db, now = Date.now()): Promise<{ kin
 }
 
 /** CSP の違反の 7 日分：日（UTC）・指示・止めた先（origin）ごとの数。強制モードへ移る判断の材料（wpe-12）。 */
-export async function cspLast7Days(db: Db, now = Date.now()): Promise<{ day: string; directive: string; blocked: string; n: number }[]> {
+export async function cspLast7Days(db: Db, now = Date.now()): Promise<{ day: string; directive: string; blocked: string; from?: string; n: number }[]> {
   await ensureClientErrorSchema(db);
   const rows = (
     await db
@@ -105,5 +113,10 @@ export async function cspLast7Days(db: Db, now = Date.now()): Promise<{ day: str
       .bind(new Date(now - KEEP_DAYS * 86_400_000).toISOString())
       .all<{ day: string; place: string; message: string; n: number }>()
   ).results;
-  return rows.map((r) => ({ day: r.day, directive: r.place, blocked: r.message.startsWith(`${r.place} `) ? r.message.slice(r.place.length + 1) : r.message, n: r.n }));
+  return rows.map((r) => {
+    const rest = r.message.startsWith(`${r.place} `) ? r.message.slice(r.place.length + 1) : r.message;
+    // 「止めた先 ← どこから来たか」（12/7 から）。前の行には「← 」が無い
+    const [blocked, from] = rest.split(" ← ");
+    return { day: r.day, directive: r.place, blocked: blocked ?? "", ...(from ? { from } : {}), n: r.n };
+  });
 }

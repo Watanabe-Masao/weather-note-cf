@@ -56,6 +56,27 @@ describe("CSP の違反の 7 日分（強制モードへ移る判断の材料、
     // 8 日たてば数えない（記録も 7 日で消える）
     expect(await cspLast7Days(db, at("2026-12-09T03:00:01Z"))).toEqual([{ day: "2026-12-02", directive: "script-src", blocked: "inline", n: 1 }]);
   });
+
+  it("どのファイルから来たか（source-file）は場所だけを残し、止めた先と分けて数える（12/7、eval の出どころ）", async () => {
+    const db = d1();
+    const at = (iso: string) => Date.parse(iso);
+    const csp = (body: Record<string, unknown>) => handleClientReport(post("/api/csp-report", { "csp-report": body }, "application/csp-report"), db, at("2026-12-07T01:00:00Z"));
+    await csp({ "effective-directive": "script-src", "blocked-uri": "eval", "source-file": "chrome-extension://abcdef/content.js" });
+    await csp({ "effective-directive": "script-src", "blocked-uri": "eval", "source-file": "https://example.test/a/b.js?x=1" });
+    await csp({ "effective-directive": "img-src", "blocked-uri": "https://www.data.jma.go.jp/yoho/x.png" });
+    expect(db.raw.prepare("SELECT message FROM client_errors ORDER BY rowid").all()).toEqual([
+      { message: "script-src eval ← chrome-extension" },
+      { message: "script-src eval ← https://example.test" },
+      { message: "img-src https://www.data.jma.go.jp" },
+    ]);
+    // 同じ件数の行の順番は決まっていないので、並べ替えて比べる
+    const rows = (await cspLast7Days(db, at("2026-12-07T02:00:00Z"))).sort((x, y) => `${x.directive}${x.from ?? ""}`.localeCompare(`${y.directive}${y.from ?? ""}`));
+    expect(rows).toEqual([
+      { day: "2026-12-07", directive: "img-src", blocked: "https://www.data.jma.go.jp", n: 1 },
+      { day: "2026-12-07", directive: "script-src", blocked: "eval", from: "chrome-extension", n: 1 },
+      { day: "2026-12-07", directive: "script-src", blocked: "eval", from: "https://example.test", n: 1 },
+    ]);
+  });
 });
 
 describe("安全のためのヘッダー（public/_headers）", () => {
