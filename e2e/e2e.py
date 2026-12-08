@@ -2759,6 +2759,7 @@ with sync_playwright() as p:
         pg.locator(".cal-month-review", has_text="月の概要").click(); calm()
         check("MR1 カレンダーの下の1行で月の概要が開く（カレンダーは閉じる）", pg.locator(".month-review").count() == 1 and pg.locator(".msheet.calendar").count() == 0)
         check("MR2 ページは4つ（まとめ・日ごと・曜日・肌感）", pg.locator(".month-tabs button").count() == 4, txt(".month-tabs"))
+        check("MR2b 終わった月の概要には「今日は途中」の 1 行を出さない（P5-0）", "途中なので入れていません" not in txt(".month-review"))
         check("MR3b 台風の日：レポートに台風◯号と出典", "台風99号" in txt(".month-report") and "ベストトラック" in txt(".month-report"), txt(".month-report")[-200:])
         check("MR3 まとめに月の値とレポート（前年同曜日と比べる）", pg.locator(".month-review .readout-card").count() >= 1 and pg.locator(".month-report-part").count() >= 3 and "前年同曜日" in txt(".month-review"))
         pg.locator(".month-filter-days .chip").nth(6).click(); calm()  # 土
@@ -2776,6 +2777,14 @@ with sync_playwright() as p:
         st = small_text(); check("MR8 11px より小さい文字がない（月の概要）", not st, str(st))
         pg.click(".month-review .icon-btn.close"); calm()
         check("MR9 閉じると元の画面", pg.locator(".month-review").count() == 0)
+        # P5-0（WPE M6 Phase 7、集計の契約 Q6）：今月の概要は終わった日だけ。今日を入れていないことを 1 行で言う。
+        pg.locator(".side-target .date-button").click(); calm()
+        pg.locator(".cal-month-review", has_text="月の概要").click(); calm()
+        y = TODAY - datetime.timedelta(days=1)
+        want = f"{y.month}/{y.day} までの {y.day}日です。今日（{TODAY.month}/{TODAY.day}）は途中なので入れていません。"
+        check("MR10 今月の概要は昨日まで。今日は途中なので入れないと 1 行で言う（P5-0）", want in txt(".month-review"), txt(".month-review .month-head")[:200])
+        layout_ok("MR10s", "月の概要 今月")
+        pg.click(".month-review .icon-btn.close"); calm()
     step("MR", mr)
 
     # YR. 年の概要（2026-11-22）：カレンダーの下の1行から。3つのページ、月を押すとその月の概要。
