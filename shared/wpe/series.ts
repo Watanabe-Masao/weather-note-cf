@@ -39,6 +39,97 @@ export function seriesOfDays(varId: string, dates: readonly string[], rowOf: (d:
   return { var: varId, key, unit: def.unit, grain: "1d", points: dates.map((t) => ({ t, val: valOf(rowOf(t), key, def.unit) })) };
 }
 
+/** 日の系列に渡す1日分（日の値の行と、その日の事実）。fixed：確定した日か。fetchedAt：その日の値を受け取った時刻（日本時間の ISO）。 */
+export interface DayRow {
+  date: string;
+  row: WeatherRow | null | undefined;
+  fixed: boolean;
+  fetchedAt?: string;
+}
+
+/** 日の系列（seriesOfDayRows）を作ったときの、日の種類ごとの事実。集計は、確定前の日の数を結果に持つ（設計 第3版 2-2）。 */
+export interface DayFacts {
+  fixed: string[];
+  provisional: string[];
+  /** 使わなかった日とわけ（行が無い・予報の行・取得の時刻が分からない・取得より前の日）。 */
+  excluded: { date: string; why: string }[];
+}
+
+/**
+ * 日の値の系列（WPE M6 Phase 7 P0b、集計の契約 設計 第3版 2-2・設計審査 M6-P7D-15）。seriesOfDays と違い、出どころ・期間・地点・取得の時刻を、
+ * 実際の行と日ごとの事実から付ける（呼ぶ側に申告させない。engineering-principles 8 章「入力ごとの事実を保つ」）。
+ *   - 期間 frame は [from, to)（日付。to の日は含まない）。期間の日ごとに 1 点（行の無い日は欠測）。
+ *   - それぞれの日を、その日の取得の時刻で確かめる：取得の時刻が分からない日・その日が取得の時刻より後に始まる日は、値を使わない（判定できない）。
+ *   - 予報の行（今日・先の日）は使わない（「まだ」）。月の集計は終わった日だけにする（Q6）ので、ふつうは渡されない。
+ *   - 確定前の観測の日は使う（過去の観測）。どの日が確定前かは DayFacts に返す。
+ *   - origin：使った行がすべて観測なら obs。source：提供元から日の取得の契約を 1 つに決められるときだけ。asOf：使った日の取得の時刻のいちばん遅いもの。
+ */
+export function seriesOfDayRows(varId: string, days: readonly DayRow[], frame: { from: string; to: string }, opts: { where?: string } = {}): { series: Series; facts: DayFacts } {
+  const def = varOf(varId);
+  if (!def || def.grain !== "1d") throw new Error(`日の変数ではない：${varId}`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(frame.from) || !/^\d{4}-\d{2}-\d{2}$/.test(frame.to) || !(frame.to > frame.from)) throw new Error(`対象の期間が日付でない：${frame.from}〜${frame.to}`);
+  const key = varId.slice(varId.indexOf(".") + 1);
+  const byDate = new Map<string, DayRow>();
+  for (const d of days) {
+    if (byDate.has(d.date)) throw new Error(`同じ日が 2 つある：${d.date}`);
+    byDate.set(d.date, d);
+  }
+  const facts: DayFacts = { fixed: [], provisional: [], excluded: [] };
+  const kinds = new Set<string>();
+  const providers = new Set<string>();
+  const used: string[] = [];
+  const points: Series["points"] = [];
+  for (let t = frame.from; t < frame.to; t = nextDate(t)) {
+    const d = byDate.get(t);
+    const row = d?.row;
+    const skip = (none: "absent" | "pending" | "undetermined", why: string) => {
+      points.push({ t, val: { none } });
+      facts.excluded.push({ date: t, why });
+    };
+    if (!d || !row) {
+      skip("absent", "行が無い");
+      continue;
+    }
+    if (row.type === "forecast") {
+      skip("pending", "予報の行");
+      continue;
+    }
+    // 取得の時刻が分からない日は、取得の時点で有ったと確かめられない（dayInputs と同じ）。その日が取得の時刻より後に始まる日も使わない
+    if (!d.fetchedAt) {
+      skip("undetermined", "取得の時刻が分からない");
+      continue;
+    }
+    if (`${t}T00:00` >= d.fetchedAt.slice(0, 16)) {
+      skip("undetermined", "その日が取得の時刻より後に始まる");
+      continue;
+    }
+    kinds.add(row.type);
+    providers.add(row.provider);
+    used.push(d.fetchedAt.slice(0, 16));
+    (d.fixed ? facts.fixed : facts.provisional).push(t);
+    const src = SOURCES.find((x) => x.grain === "1d" && x.provider === row.provider && x.items.some((i) => i.var === varId));
+    points.push({ t, val: src ? valOfItem(row, src.id, varId) : valOf(row, key, def.unit) });
+  }
+  const kind = kinds.size === 1 ? [...kinds][0] : null;
+  const origin = kind === "actual" ? "obs" : undefined;
+  const sources = [...providers].map((p) => SOURCES.find((x) => x.grain === "1d" && x.provider === p && x.items.some((i) => i.var === varId))?.id);
+  const source = sources.length === 1 && sources[0] ? sources[0] : undefined;
+  const cutoff = used.sort().at(-1);
+  const series: Series = {
+    var: varId,
+    key,
+    unit: def.unit,
+    grain: "1d",
+    ...(source ? { source } : {}),
+    ...(origin ? { origin } : {}),
+    frame: { from: `${frame.from}T00:00`, to: `${frame.to}T00:00` },
+    ...(opts.where ? { where: opts.where } : {}),
+    points,
+    ...(cutoff ? { asOf: { cutoff } } : {}),
+  };
+  return { series, facts };
+}
+
 /** 時別の値の行を持つ1日（画面の store の getHours・正本管理の応答の days）。行の n は 1〜24（時刻は区間の終わり、24 は翌日の 0 時）。 */
 export interface HourDay {
   date: string;
