@@ -2288,7 +2288,7 @@ with sync_playwright() as p:
         check("TF2 ⓘ：比べ方・日没後も含む・原因と異常かは判定しない", "日没後など、自然な日々の気温変化も含まれます" in txt(".temp-fall .temp-fall-about") and "原因" in txt(".temp-fall .temp-fall-about"))
         pg.locator(".temp-fall .fold-btn").click(); calm(300)
         basis = re.sub(r"\s+", " ", txt(".temp-fall .temp-fall-basis"))
-        check("TF3 詳しい結果：該当した区間すべて（両端の値つき）と条件・最終取得時刻", "18〜20時 −6.5℃" in basis and "18時 17.7℃ → 20時 11.2℃" in basis and "19〜21時 −4.5℃" in basis and "使用データの最終取得時刻：" in basis, basis[:400])
+        check("TF3 詳しい結果：該当した区間すべて（両端の値つき）と条件・最終取得時刻", "18〜20時 −6.5℃" in basis and "18時 17.7℃ → 20時 11.2℃" in basis and "19〜21時 −4.5℃" in basis and "使用データの最終取得時刻：" in basis and "判定方法：第2版" in basis and "temp.fallSharp" not in basis, basis[:400])
         over = pg.evaluate("() => ({ doc: document.scrollingElement.scrollWidth - innerWidth, box: document.querySelector('.temp-fall').getBoundingClientRect().right - innerWidth })")
         check("TF4 横にはみ出さない", over["doc"] <= 0 and over["box"] <= 0, over)
         if shots: pg.locator(".day-detail .hour-face").screenshot(path=f"{shots}-temp-fall.png")

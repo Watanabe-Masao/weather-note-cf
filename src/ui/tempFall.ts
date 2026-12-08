@@ -89,7 +89,9 @@ export function wordsOf(r: TempFallResult, date: string): Pick<Extract<TempFallV
     // 代表の選び方は M3a と同じ（選ぶだけ。値は作らない）
     const [rep] = [...falls].sort(biggestDropFirst);
     line = `${spanLabel(rep!.start, rep!.end, date)}に ${deg(-(rep!.d ?? 0))} 低下${falls.length > 1 ? `（ほか ${falls.length - 1} 区間）` : ""}${unknown.length ? "・判定できない区間あり" : ""}`;
-  } else line = unknown.length ? "該当なし（判定できない区間あり）" : "該当なし";
+  } else if (!unknown.length) line = "該当なし";
+  // 3 値（M3b 完了審査 F01）：判定できた区間に該当が無いだけなら、その日全体を「該当なし」とは言わない
+  else line = unknown.length === r.drops.length ? "判定できません" : "確認できた範囲では該当なし";
   return {
     line,
     falls: falls.map((x) => {

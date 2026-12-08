@@ -77,6 +77,8 @@ export function TempFallNote({ view, date }: { view: TempFallView; date: string 
             <p className="temp-fall-rules">
               {view.rule}気温は観測時刻どうしの差で、印は区間をつないで描いています。日付をまたぐ区間は、その日の分だけ印にしています。値：気象庁 過去の気象データ（時別値）。
               {view.fetchedAt ? `使用データの最終取得時刻：${at(view.fetchedAt)}。` : ""}
+              {/* 判定方法の版（完了審査 5 章：資産名と版は結果にある。内部の記号は M3a と同じく画面に出さず data-asset に） */}
+              <span data-asset={view.answer.asset}>{`判定方法：第${view.answer.asset.split("@")[1] ?? "?"}版`}</span>
             </p>
           </div>
         </Fold>
