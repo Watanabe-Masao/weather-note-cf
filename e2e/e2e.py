@@ -2991,6 +2991,11 @@ with sync_playwright() as p:
         except Exception as e:
             print(f"[sw] 読めなかった：{type(e).__name__}: {_mask(str(e).splitlines()[0] if str(e) else '')[:120]}", flush=True)
         fwd = pg.locator(".side-target button[aria-label$='1日後へ']").first
+        # ops-2（12/8 渡辺さん、案 b）：「1日後へ」がシートに隠れるなら、ループの前に一度だけ下げ、終わりに一度だけ戻す。
+        # 押すたびに下げて戻す道（_click の covered）では、CI で描画の側が止まることがあった（6 回、スクリプトの外。#634 は開いたまま）。
+        try: lowered = bool(fwd.evaluate(COVERED, timeout=3000))
+        except Exception: lowered = False
+        if lowered: pg.evaluate("__flick('.sheet-handle',600,120)"); calm()
         n_fwd, cov0 = 0, _diag["covered"]["TD"]
         for k in range(30):
             if fwd.is_disabled(): break
@@ -2999,7 +3004,8 @@ with sync_playwright() as p:
             n_fwd = k + 1
             if n_fwd % 5 == 0: print(f"[TD] 1日後へ {n_fwd} 回目まで済 {_since_step()}（隠れていた {_diag['covered']['TD'] - cov0} 回）", flush=True)
         _trace["iter"] = ""
-        print(f"[TD] 1日後へ 計 {n_fwd} 回 {_since_step()}（隠れていた {_diag['covered']['TD'] - cov0} 回）", flush=True)
+        print(f"[TD] 1日後へ 計 {n_fwd} 回 {_since_step()}（シートを先に下げた：{lowered}、隠れていた {_diag['covered']['TD'] - cov0} 回）", flush=True)
+        check("TD0 「1日後へ」を押すあいだ、シートに隠れて下げ直す道を通らない（ops-2）", _diag["covered"]["TD"] - cov0 == 0, (lowered, _diag["covered"]["TD"] - cov0))
         last =pg.locator(".side-target .date-button").first.get_attribute("aria-label")
         pg.locator("select.chip.mode").first.select_option("nextWeek"); calm()
         after_mode = pg.locator(".side-target .date-button").first.get_attribute("aria-label")
@@ -3013,6 +3019,7 @@ with sync_playwright() as p:
         check("TD2 前日に戻すと理由は消え、対象日はそのまま", pg.locator(".compare-gap").count() == 0 and pg.locator(".side-target .date-button").first.get_attribute("aria-label") == last)
         pg.locator("select.chip.mode").first.select_option("sameDate"); calm()
         if pg.locator(".side-target .today-chip").count(): pg.locator(".side-target .today-chip").first.click(); calm()
+        if lowered and pg.locator(".sheet-handle").count(): pg.evaluate("__flick('.sheet-handle',-600,120)"); calm()
     step("TD", td)
 
     # TY. 近づいている台風: a card at the top while a typhoon concerns the station; from it, the past typhoon days.
