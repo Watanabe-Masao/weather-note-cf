@@ -2276,8 +2276,14 @@ with sync_playwright() as p:
         settle(lambda: pg.locator(".temp-fall").count() == 1, 15)
         line = re.sub(r"\s+", " ", txt(".temp-fall .temp-fall-line"))
         check("TF1 該当の日：グラフに薄い青の帯（重なる区間は 1 本）、一文は代表の観測間隔つき。「急変」「異常」「警戒」と言わない",
-              pg.locator("[data-fall='fall']").count() >= 1 and pg.locator("[data-fall='unknown']").count() == 0
-              and re.search(r"2時間で 3\.5℃ 以上の低下 ?：18〜20時に 6\.5℃ 低下（ほか \d+ 区間）", line) is not None and not any(w in line for w in ["急変", "異常", "警戒"]), line)
+              pg.locator("[data-fall='fall']").count() == 1 and pg.locator("[data-fall='unknown']").count() == 0
+              and re.search(r"2時間で 3\.5℃ 以上の低下 ?：18〜20時に 6\.5℃ 低下（ほか 3 区間）", line) is not None and not any(w in line for w in ["急変", "異常", "警戒"]), line)
+        # 帯の位置と長さ（グラフの横軸の時刻で）
+        geo = """(sel) => { const b = document.querySelector(sel).getBoundingClientRect();
+          const plot = document.querySelector('.hour-chart-wrap svg rect[fill*="-zenith"]').getBoundingClientRect();  // 太陽の帯：0〜24時の幅
+          const step = plot.width / 24; return { hours: b.width / step, from: (b.left - plot.left) / step }; }"""
+        g = pg.evaluate(geo, "[data-fall='fall']")
+        check("TF1b 帯は 16〜21時（始まりと長さ）", abs(g["from"] - 16) < 0.1 and abs(g["hours"] - 5) < 0.1, g)
         pg.locator(".temp-fall .info-btn").click(); calm(200)
         check("TF2 ⓘ：比べ方・日没後も含む・原因と異常かは判定しない", "日没後など、自然な日々の気温変化も含まれます" in txt(".temp-fall .temp-fall-about") and "原因" in txt(".temp-fall .temp-fall-about"))
         pg.locator(".temp-fall .fold-btn").click(); calm(300)
@@ -2293,6 +2299,9 @@ with sync_playwright() as p:
         check("TF5 判定できない区間のある日：斜線の帯（色だけで分けない）、一文に「判定できない区間あり」。日付を変えると開いていた詳しい結果は閉じる",
               pg.locator("[data-fall='unknown']").count() == 1 and "判定できない区間あり" in line
               and pg.locator(".temp-fall .fold-btn[aria-expanded=false]").count() == 1, line)
+        g = pg.evaluate(geo, "[data-fall='unknown']")
+        check("TF5b 判定できない帯は 18〜22時（20時の欠測を端に持つ 2 組）", abs(g["from"] - 18) < 0.1 and abs(g["hours"] - 4) < 0.1, g)
+        if shots: pg.locator(".day-detail .hour-face").screenshot(path=f"{shots}-temp-fall-unknown.png")
         pg.locator(".temp-fall .fold-btn").click(); calm(300)
         unk = re.sub(r"\s+", "", txt(".temp-fall .temp-fall-basis"))
         check("TF6 判定できない区間（本来の 2 時間）とわけ", "18〜20時：20時の気温の観測値がありません。" in unk and "20〜22時：20時の気温の観測値がありません。" in unk, unk[:300])

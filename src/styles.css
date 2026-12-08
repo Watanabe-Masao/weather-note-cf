@@ -6582,7 +6582,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .temp-fall-text { flex: 1; min-width: 0; }
 .temp-fall-line b { font-weight: var(--weight-regular); color: var(--ink-primary); }
 .temp-fall-key { display: inline-flex; gap: var(--space-1); padding-top: var(--space-1); }
-.temp-fall-key i.off { visibility: hidden; }
 .temp-fall-key i { display: inline-block; width: var(--space-4); height: var(--space-3); border-radius: var(--radius-sm); }
 .temp-fall-key i.fall { background: color-mix(in srgb, var(--data-cold) 16%, transparent); }
 .temp-fall-key i.unknown { background: repeating-linear-gradient(45deg, var(--ink-tertiary) 0 var(--stroke-select), transparent var(--stroke-select) var(--space-1)); }

@@ -1,9 +1,9 @@
 // 1日の気温グラフの「2時間で 3.5℃ 以上の低下」（src/ui/tempFall.ts、WPE M3b 3 段目）：帯・言葉・出す日と出さない日。
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import type { TempFallDrop } from "../../shared/wpe/tempFall";
 import type { HourInput } from "../../src/ui/rainCool";
-import { bandsOf, FALL_ABOUT, hourOnDay, tempFallView } from "../../src/ui/tempFall";
+import { bandsOf, fallAbout, fallRule, fallTitle, hourOnDay, tempFallView } from "../../src/ui/tempFall";
 
 const row = (date: string, n: number, o: Partial<WeatherRow> = {}): WeatherRow => ({ date, n, type: "actual", provider: "JMA", raw: {}, quality: { temp: "normal", rain: "normal" }, ...o });
 const rows = (date: string, temp: (h: number) => number | null) => Array.from({ length: 24 }, (_, i) => row(date, i + 1, temp(i + 1) === null ? {} : { temp: temp(i + 1)! }));
@@ -57,8 +57,13 @@ describe("言葉と出す日（M3b）", () => {
       { span: "20〜22時", why: ["22時の気温の観測値がありません。"] },
       { span: "22〜24時", why: ["22時の気温の観測値がありません。"] },
     ]);
-    // 説明（FALL_ABOUT）は「異常な変化であるかは判定していません」と否定で言う（設計審査の推奨の文）ので、ここでは見ない
-    expect(FALL_ABOUT).toContain("異常な変化であるかは判定していません");
+    // 見出し・説明・条件の数は、WPE の結果の定義（幅・閾値）から作る（ここに数を書かない）
+    expect([v.title, v.about, v.rule]).toEqual([fallTitle(v.result.params), fallAbout(v.result.params), fallRule(v.result.params)]);
+    expect(v.title).toBe("2時間で 3.5℃ 以上の低下");
+    expect(fallTitle({ win: 3, maxFall: 5 })).toBe("3時間で 5.0℃ 以上の低下");
+    expect(fallAbout({ win: 3, maxFall: 5 })).toContain("3時間離れた観測時刻の気温を比較し、5.0℃以上下がった区間");
+    // 説明は「異常な変化であるかは判定していません」と否定で言う（設計審査の推奨の文）ので、言わない言葉の確かめからは外す
+    expect(v.about).toContain("異常な変化であるかは判定していません");
     for (const w of [v.line, ...v.falls.map((f) => f.span)]) for (const b of BANNED) expect(w).not.toContain(b);
   });
   it("該当なしの日は帯を出さず、一文は「該当なし」", () => {
@@ -72,5 +77,16 @@ describe("言葉と出す日（M3b）", () => {
     expect(tempFallView("47893", D, TODAY, hoursOf(day, "variable"), NOW).kind).toBe("hidden");
     expect(tempFallView("44132", D, TODAY, hoursOf(day), NOW).kind).toBe("hidden");
     expect(tempFallView("47893", D, TODAY, () => ({ state: "empty", rows: [], kind: null }), NOW).kind).toBe("hidden");
+  });
+  it("研究済み（validated）のまま通ったときだけ出す：入口が暫定に下げた答えでは出さない", async () => {
+    vi.resetModules();
+    vi.doMock("../../shared/wpe/public", async (orig) => {
+      const m = await orig<typeof import("../../shared/wpe/public")>();
+      return { ...m, tempFallOfDay: (...a: Parameters<typeof m.tempFallOfDay>) => ((r) => (r.answer.ok ? { ...r, answer: { ...r.answer, effective: "provisional" as const } } : r))(m.tempFallOfDay(...a)) };
+    });
+    const mod = await import("../../src/ui/tempFall");
+    expect(mod.tempFallView("47893", D, TODAY, hoursOf(day), NOW).kind).toBe("hidden");
+    vi.doUnmock("../../shared/wpe/public");
+    vi.resetModules();
   });
 });

@@ -10,12 +10,18 @@ import type { UseAnswer } from "../../shared/wpe/gate";
 import { tempFallOfDay } from "../../shared/wpe/public";
 import type { TempFallDrop, TempFallResult } from "../../shared/wpe/tempFall";
 import { formatValue } from "../design/format";
-import { type HourInput, hourLabel, reasonText, spanLabel } from "./rainCool";
+import { biggestDropFirst, type HourInput, hourLabel, reasonText, spanLabel } from "./rainCool";
 
-export const FALL_TITLE = "2時間で 3.5℃ 以上の低下";
-/** ⓘ の中の説明（設計審査 3 章の推奨のまま）。 */
-export const FALL_ABOUT =
-  "2時間離れた観測時刻の気温を比較し、3.5℃以上下がった区間を示しています。日没後など、自然な日々の気温変化も含まれます。気温が下がった原因や、平年より異常な変化であるかは判定していません。";
+/** 見出し・説明・条件の文は、WPE の結果の定義（幅・閾値）から作る（数をここに書かない）。 */
+const hours = (p: TempFallResult["params"]) => `${p.win}時間`;
+const fallBy = (p: TempFallResult["params"]) => formatValue(p.maxFall, "℃", true);
+export const fallTitle = (p: TempFallResult["params"]) => `${hours(p)}で ${fallBy(p)}℃ 以上の低下`;
+/** ⓘ の中の説明（設計審査 3 章の推奨の文。数だけ定義から）。 */
+export const fallAbout = (p: TempFallResult["params"]) =>
+  `${hours(p)}離れた観測時刻の気温を比較し、${fallBy(p)}℃以上下がった区間を示しています。日没後など、自然な日々の気温変化も含まれます。気温が下がった原因や、平年より異常な変化であるかは判定していません。`;
+/** 詳しい結果の条件の文。検証状態は入口の答え（研究済みのときだけ出すので「研究済み」）。 */
+export const fallRule = (p: TempFallResult["params"]) =>
+  `条件（研究済み）：${hours(p)}離れた観測時刻の気温が ${fallBy(p)}℃ 以上低下。高知の気象庁の時別観測で、この条件の抽出を検証しました（原因は確かめていません）。`;
 
 /** グラフの帯 1 本（その日の 0〜24 時の中の時刻。範囲の外は切る）。 */
 export interface FallBand {
@@ -32,6 +38,9 @@ export type TempFallView =
       answer: Extract<UseAnswer, { ok: true }>;
       fetchedAt?: string;
       bands: FallBand[];
+      title: string;
+      about: string;
+      rule: string;
       /** グラフの下の短い一文。 */
       line: string;
       /** 詳しい結果：該当した区間すべて（両端の値つき）。 */
@@ -77,8 +86,8 @@ export function wordsOf(r: TempFallResult, date: string): Pick<Extract<TempFallV
     .map((x) => ({ span: spanLabel(x.start, x.end, date), why: (x.missing ?? []).map((m) => reasonText({ what: "temp", ...m }, date)) }));
   let line: string;
   if (falls.length) {
-    // 選ぶだけ（値は作らない）：下がりの大きい順（d の小さい順）、同じなら時刻の早い順
-    const [rep] = [...falls].sort((a, b) => ((a.d ?? 0) < (b.d ?? 0) ? -1 : (a.d ?? 0) > (b.d ?? 0) ? 1 : a.start < b.start ? -1 : 1));
+    // 代表の選び方は M3a と同じ（選ぶだけ。値は作らない）
+    const [rep] = [...falls].sort(biggestDropFirst);
     line = `${spanLabel(rep!.start, rep!.end, date)}に ${deg(-(rep!.d ?? 0))} 低下${falls.length > 1 ? `（ほか ${falls.length - 1} 区間）` : ""}${unknown.length ? "・判定できない区間あり" : ""}`;
   } else line = unknown.length ? "該当なし（判定できない区間あり）" : "該当なし";
   return {
@@ -108,6 +117,8 @@ export function tempFallView(station: string, date: string, today: string, hours
   if (day.state !== "ready" || prev.state !== "ready" || day.kind !== "fixed") return { kind: "hidden" };
   const dh = (h: HourInput) => ({ rows: h.rows, fixed: h.kind === "fixed", ...(h.fetchedAt === undefined ? {} : { fetchedAt: h.fetchedAt }) });
   const { answer, result, fetchedAt } = tempFallOfDay(station, date, { prev: dh(prev), day: dh(day) }, now ? { now } : {});
-  if (!answer.ok || !result) return { kind: "hidden" };
-  return { kind: "result", result, answer, ...(fetchedAt ? { fetchedAt } : {}), bands: bandsOf(result.drops, date), ...wordsOf(result, date) };
+  // 研究済み（validated）のまま通ったときだけ出す（許す条件を書く：範囲の外・値の違いで暫定に下がったら、研究済みの表示にしない）
+  if (!answer.ok || !result || answer.effective !== "validated") return { kind: "hidden" };
+  const p = result.params;
+  return { kind: "result", result, answer, ...(fetchedAt ? { fetchedAt } : {}), bands: bandsOf(result.drops, date), title: fallTitle(p), about: fallAbout(p), rule: fallRule(p), ...wordsOf(result, date) };
 }
