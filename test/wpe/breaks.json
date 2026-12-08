@@ -1,5 +1,5 @@
 {
-  "about": "WPE M6 試験 D：設計上の約束を「わざと壊すと落ちる・戻すと通る」で確かめる一覧（npm run wpe-breaks）。from を to に置き換え（ファイルの中でちょうど 1 回）、tests を走らせて expect の名前の試験が落ちることを見て、元に戻して通ることを見る。Phase 8 では固定した SHA でこれをやり直す。",
+  "about": "WPE M6 試験 D・B：設計上の約束を「わざと壊すと落ちる・戻すと通る」で確かめる一覧（npm run wpe-breaks）。from を to に置き換え（ファイルの中でちょうど 1 回）、tests を走らせて expect の名前の試験が落ちることを見て、元に戻して通ることを見る。Phase 8 では固定した SHA でこれをやり直す。",
   "breaks": [
     {
       "id": "D-01",
@@ -147,6 +147,39 @@
         "test/wpe/m6-break.test.ts"
       ],
       "expect": "降水確率"
+    },
+    {
+      "id": "B-01",
+      "kind": "取得：列を見出しで探さず、位置で読む（列の順番が変わると取り違える）",
+      "file": "worker/src/jma-tables.ts",
+      "from": "        temp: find(/気温/),\n        rain: find(/降水/),",
+      "to": "        temp: 4,\n        rain: 3,",
+      "tests": [
+        "test/wpe/m6-format.test.ts"
+      ],
+      "expect": "B-01"
+    },
+    {
+      "id": "B-03",
+      "kind": "取得：必須の欄（気温・降水量）が無い表を読む",
+      "file": "worker/src/jma-tables.ts",
+      "from": "if (map.temp < 0 || map.rain < 0)",
+      "to": "if (false && (map.temp < 0 || map.rain < 0))",
+      "tests": [
+        "test/wpe/m6-format.test.ts"
+      ],
+      "expect": "B-03"
+    },
+    {
+      "id": "B-04",
+      "kind": "取得：無くなった列を値 0 として読む",
+      "file": "worker/src/jma-tables.ts",
+      "from": "const raw = i < 0 ? \"\" : cells[i] ?? \"\";",
+      "to": "const raw = i < 0 ? \"0\" : cells[i] ?? \"\";",
+      "tests": [
+        "test/wpe/m6-format.test.ts"
+      ],
+      "expect": "B-04"
     }
   ]
 }
