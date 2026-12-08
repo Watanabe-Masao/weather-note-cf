@@ -23,10 +23,6 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/data/official.ts#overlayOfficial:reduce": {
-    "n": 1,
-    "cls": "weather"
-  },
   "src/data/store.ts#plan.flush:Math.min": {
     "n": 1,
     "cls": "weather"
@@ -427,10 +423,6 @@
     "cls": "weather"
   },
   "src/ui/forecastHistory/IssueWeek.tsx#WeekTable:reduce": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/ui/forecastHistory/IssueWeek.tsx#popMax:reduce": {
     "n": 1,
     "cls": "weather"
   },

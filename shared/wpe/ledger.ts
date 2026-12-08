@@ -56,6 +56,14 @@ export const DATA_MEANINGS: readonly DataMeaning[] = [
     movedFrom: ["src/airBreakdown.ts#dayStats:Math.max", "src/airBreakdown.ts#dayStats:reduce", "src/airSummary.ts#airDay:reduce", "src/airSummary.ts#measuredMean:reduce"],
     tests: ["test/data/air-day.test.ts", "test/data/m6-pre.test.ts"],
   },
+  {
+    id: "pop.dayMax",
+    label: "日の降水確率（6 時間ごとのいちばん大きい値。予報の行・発表の表のマス・前日の発表の比べ）",
+    at: "shared/popDay.ts#popDayMax",
+    stage: "P2",
+    movedFrom: ["src/data/official.ts#overlayOfficial:reduce", "src/ui/forecastHistory/IssueWeek.tsx#popMax:reduce"],
+    tests: ["test/data/pop-day.test.ts"],
+  },
 ];
 
 /**
@@ -70,7 +78,6 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/chartMetrics.ts#hourlyExtreme:Math.max": { plan: "P10a" },
   "src/chartMetrics.ts#hourlyExtreme:Math.min": { plan: "P10a" },
   "src/data/authority.ts#decideHours:Math.max": { keep: "データの層の正本（出どころの順位と確定の判断）。分類表 第2版 #10" },
-  "src/data/official.ts#overlayOfficial:reduce": { plan: "P2" },
   "src/data/store.ts#plan.flush:Math.min": { out: "D WPE の対象外（分類表 第2版）" },
   "src/dayDetail.ts#axisRange:Math.max": { keep: "C 表示処理（分類表 第2版）" },
   "src/dayDetail.ts#axisRange:Math.min": { keep: "C 表示処理（分類表 第2版）" },
@@ -153,7 +160,6 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/ui/YearReview.tsx#YearReview:statsOf": { plan: "P5a" },
   "src/ui/forecastHistory/ForecastHistory.tsx#ForecastHistoryPanel:Math.max": { plan: "P9a・P9b" },
   "src/ui/forecastHistory/IssueWeek.tsx#WeekTable:reduce": { keep: "C 表示処理（分類表 第2版）" },
-  "src/ui/forecastHistory/IssueWeek.tsx#popMax:reduce": { plan: "P2" },
   "src/ui/forecastHistory/SplitHeader.tsx#SplitHeader:reduce": { plan: "P10b" },
   "src/ui/forecastHistory/actual.ts#rangedTemps:Math.max": { plan: "P9a" },
   "src/ui/forecastHistory/actual.ts#rangedTemps:Math.min": { plan: "P9a" },

@@ -6,6 +6,7 @@ import { Fragment, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ForecastIssueResponse } from "../../../shared/forecastHistory";
 import { hourOf, jstDate, KIND_NAME, KIND_SHORT, type Kind, md, type DayValues, weekday, skyText, type IssueRow } from "../../../shared/forecastHistoryModel";
+import { popDayMax } from "../../../shared/popDay";
 import { ModalSheet } from "../ModalSheet";
 import { WeatherIcon } from "../WeatherIcon";
 import { breakable, Val } from "./parts";
@@ -77,11 +78,11 @@ export function IssueWeekSheet({ station, issue, day, onClose }: { station: stri
 }
 
 /** 府県は 6時間ごとの降水確率のいちばん大きい値（表の1マスに入れるため。全部は下の欄に）。 */
-const popMax = (v: DayValues) => {
+export const popMax = (v: DayValues) => {
   if (v.popDay) return v.popDay;
-  const vals = (v.pop6 ?? []).filter((p): p is NonNullable<typeof p> => p !== null && p.s === "value");
-  if (!vals.length) return (v.pop6 ?? []).find((p) => p !== null) ?? null;
-  return vals.reduce((a, b) => (Number((b as { v: number }).v) > Number((a as { v: number }).v) ? b : a));
+  // 日の値は 6 時間ごとのいちばん大きい値（shared/popDay.ts の正本、P2）。値が無ければ、値なし・項目なしの印をそのまま。
+  const top = popDayMax(v.pop6 ?? [], (p) => (p.s === "value" ? Number(p.v) : null));
+  return top ? top.slot : ((v.pop6 ?? []).find((p) => p !== null) ?? null);
 };
 
 /**

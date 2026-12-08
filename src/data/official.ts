@@ -8,6 +8,7 @@
 
 import type { OfficialDay, OfficialSource } from "../../shared/jmaOfficial";
 import type { WeatherRow } from "../../shared/types";
+import { popDayMax } from "../../shared/popDay";
 import { weatherCodeText } from "../../shared/weatherCode";
 
 /** 1つの項目の出どころ（気象庁の発表）。降水確率が府県天気予報の6時間ごとから来たときは、その区切りすべて。 */
@@ -72,7 +73,8 @@ export function overlayOfficial(row: WeatherRow, day: OfficialDay | undefined): 
   } else {
     const slots = day.pop6.map((p, k) => (p ? { hour: k * 6, v: p.v, issuedAt: p.from.issuedAt, from: p.from } : null)).filter((p) => p != null);
     if (slots.length) {
-      const top = slots.reduce((a, b) => (b.v > a.v ? b : a));
+      // 日の値は 6 時間ごとのいちばん大きい値（shared/popDay.ts の正本、P2）。同点は先の枠。
+      const top = popDayMax(slots, (s) => s.v)!.slot;
       set("probability", top.v);
       sources.probability = { ...top.from, pop6: slots.map(({ hour, v, issuedAt }) => ({ hour, v, issuedAt })) };
     }
