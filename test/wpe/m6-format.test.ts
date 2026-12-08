@@ -88,9 +88,7 @@ describe("試験 B：気象庁の時別の表（worker/src/jma-tables.ts）", ()
     expect([rows[0].temp, rows[0].raw.temp]).toEqual([null, "11.6&"]);
   });
 
-  it.fails("【既知の失敗】B-06b 知らない書き方のマスの、値が無いわけは「判定できない」（欠測と言い切らない。今は「欠測」）", () => {
-    // 直すには shared/availability.ts の cellWhy を変える。そのファイルは WPE の演算の指紋（ファイル全体）に入っているので、
-    // 変えると指紋と保存した証拠が変わる（試験 C で、指紋の粒度とあわせて扱う）。
+  it("B-06b 知らない書き方のマスの、値が無いわけは「判定できない」（欠測と言い切らない。#874 で演算の指紋から availability.ts を外してから直した）", () => {
     const rows = parseTable(HOURLY.replace(/<td class="data_0_0">11\.6<\/td>/, '<td class="data_0_0">11.6&amp;</td>'), true).map((r) => ({ ...r, date: "2025-11-01", type: "actual", provider: "JMA" }) as WeatherRow);
     expect(whyMissing({ field: "temp", date: "2025-11-01", state: "ready", rows: [rows[0]], hourly: true, station: "47893" })).toBe("undetermined");
   });
