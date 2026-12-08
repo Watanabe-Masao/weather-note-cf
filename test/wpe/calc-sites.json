@@ -3,22 +3,6 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/airBreakdown.ts#dayStats:Math.max": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/airBreakdown.ts#dayStats:reduce": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/airSummary.ts#airDay:reduce": {
-    "n": 2,
-    "cls": "weather"
-  },
-  "src/airSummary.ts#measuredMean:reduce": {
-    "n": 1,
-    "cls": "weather"
-  },
   "src/airVerdict.ts#latestMeasuredHour:Math.max": {
     "n": 1,
     "cls": "weather"

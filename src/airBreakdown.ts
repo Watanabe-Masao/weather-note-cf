@@ -10,6 +10,7 @@
 // - 光化学オキシダントの環境基準は 8時間値（オゾンとして 0.07 ppm 以下、2025年の改正）なので、1時間値とは比べない。
 // - PM10・黄砂・AOD には日本の基準が無い：多い・少ないは「ふだんと比べて」だけで言う。
 // 出典：環境省「大気汚染に係る環境基準」（https://www.env.go.jp/kijun/taiki.html）、「微小粒子状物質による大気の汚染に係る環境基準」。
+import { airDayStats } from "../shared/airDay";
 import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import type { UsualItem } from "../shared/airUsual";
 import type { WeatherRow } from "../shared/types";
@@ -104,8 +105,9 @@ interface DayStats {
   max: number | null;
 }
 export const dayStats = (values: (number | null)[]): DayStats => {
-  const v = values.filter(finite);
-  return { n: v.length, mean: v.length ? v.reduce((a, x) => a + x, 0) / v.length : null, max: v.length ? Math.max(...v) : null };
+  // 1 日の値は shared/airDay.ts の正本で（P1a、移すだけ）。
+  const { n, mean, max } = airDayStats(values);
+  return { n, mean, max };
 };
 
 const daily = (s: DayStats, limit: number) =>

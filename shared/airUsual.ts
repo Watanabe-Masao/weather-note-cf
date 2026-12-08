@@ -5,6 +5,8 @@
 // 同じ値が並ぶ項目（SO2 のように 0.001 が続く）でも、同じ値は「ふだん」になるよう境目は「以下」で比べる。
 // 手前の時間が 7日分（168時間）に届かない項目は比べない（null）。
 
+import { airDayStats } from "./airDay";
+
 export const USUAL_DAYS = 30;
 export const USUAL_MIN_HOURS = 7 * 24;
 /** 段の境目の分位（10%・75%・90%・98%）。 */
@@ -44,9 +46,9 @@ export const DAY_USUAL_MIN = 7;
 
 /** 1日の値：PM2.5 は平均、黄砂は最大。時間が足りなければ null。 */
 export function dayValue(values: (number | null | undefined)[], how: "mean" | "max"): number | null {
-  const v = values.filter((x): x is number => x != null && Number.isFinite(x));
-  if (v.length < DAY_MIN_HOURS) return null;
-  return how === "mean" ? v.reduce((a, b) => a + b, 0) / v.length : Math.max(...v);
+  // 1 日の値は shared/airDay.ts の正本で（P1a、移すだけ）。要る時間はふだんの物差しの 20 時間。
+  const s = airDayStats(values, DAY_MIN_HOURS);
+  return how === "mean" ? s.mean : s.max;
 }
 
 /** 日ごとの1時間値（日 → 値）から、1日の値のふだん。日が足りなければ null。 */

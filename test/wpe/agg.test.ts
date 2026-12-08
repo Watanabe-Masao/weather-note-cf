@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import { MEANINGS, PLANNED } from "../../shared/wpe/ledger";
+import { DATA_MEANINGS, MEANINGS, PLANNED } from "../../shared/wpe/ledger";
 import { opName, run } from "../../shared/wpe/op";
 import { aggCount, aggMean, aggSum } from "../../shared/wpe/ops/agg";
 import { type AggDay, aggregateOf } from "../../shared/wpe/public";
@@ -111,7 +111,15 @@ describe("意味の台帳と見張り（集計の契約 4 章：照らし 1・2�
       expect(op, m.id).toBeDefined();
       expect(op!.needs, m.id).toContain(m.var);
     }
-    expect(new Set(MEANINGS.map((m) => m.id)).size).toBe(MEANINGS.length);
+    expect(new Set([...MEANINGS, ...DATA_MEANINGS].map((m) => m.id)).size).toBe(MEANINGS.length + DATA_MEANINGS.length);
+  });
+  it("照らし 2（データの層の正本、K2・K3）：正本の export が実在し、移し替え前の場所は calc-sites から消えている（移した）", () => {
+    for (const m of DATA_MEANINGS) {
+      const [file, name] = m.at.split("#");
+      expect(readFileSync(join(__dirname, "../..", file), "utf8"), m.id).toMatch(new RegExp(`export (function|const) ${name}\\b`));
+      expect(m.movedFrom.filter((k) => k in calc), m.id).toEqual([]);
+      expect(m.movedFrom.filter((k) => k in PLANNED), m.id).toEqual([]);
+    }
   });
   it("見張り：画面・文（src）は集計の演算（agg.*）を直に使わない（公開の入口 aggregateOf だけ）", () => {
     const users = opUsers();
