@@ -1,0 +1,76 @@
+// 1日の気温グラフの「2時間で 3.5℃ 以上の低下」（src/ui/tempFall.ts、WPE M3b 3 段目）：帯・言葉・出す日と出さない日。
+import { describe, expect, it } from "vitest";
+import type { WeatherRow } from "../../shared/types";
+import type { TempFallDrop } from "../../shared/wpe/tempFall";
+import type { HourInput } from "../../src/ui/rainCool";
+import { bandsOf, FALL_ABOUT, hourOnDay, tempFallView } from "../../src/ui/tempFall";
+
+const row = (date: string, n: number, o: Partial<WeatherRow> = {}): WeatherRow => ({ date, n, type: "actual", provider: "JMA", raw: {}, quality: { temp: "normal", rain: "normal" }, ...o });
+const rows = (date: string, temp: (h: number) => number | null) => Array.from({ length: 24 }, (_, i) => row(date, i + 1, temp(i + 1) === null ? {} : { temp: temp(i + 1)! }));
+const FETCHED = Date.parse("2026-12-07T00:00:00Z");
+const ready = (r: WeatherRow[], kind: "fixed" | "variable" = "fixed"): HourInput => ({ state: "ready", rows: r, kind, fetchedAt: FETCHED });
+const D = "2026-12-05";
+const P = "2026-12-04";
+const TODAY = "2026-12-07";
+const NOW = "2026-12-07T10:00";
+// 前の日 23時 19℃ → 1時 15℃、18〜20時 17.7 → 11.2（19〜21時も 15.7 → 11.2）、22時が欠測
+const day = rows(D, (h) => (h === 1 ? 15 : h === 22 ? null : h <= 18 ? 17.7 : h === 19 ? 15.7 : 11.2));
+const prev = rows(P, (h) => (h === 23 ? 19 : 18));
+const hoursOf = (d0: WeatherRow[], kind: "fixed" | "variable" = "fixed") => (d: string): HourInput => (d === D ? ready(d0, kind) : d === P ? ready(prev) : { state: "empty", rows: [], kind: null });
+const BANNED = ["急変", "異常", "警戒", "冷え込み", "前線", "雨"];
+
+describe("帯（表示のまとめ。区間の判定は変えない）", () => {
+  const drop = (start: string, end: string, ok: boolean | null): TempFallDrop => ({ start, end, d: ok ? -4 : ok === false ? -1 : null, ok });
+  it("前の日の時刻はグラフの 0時に、次の日の 0時は 24時に", () => {
+    expect([hourOnDay("2026-12-04T23:00", D), hourOnDay("2026-12-05T13:00", D), hourOnDay("2026-12-06T00:00", D)]).toEqual([0, 13, 24]);
+  });
+  it("時間で重なる区間は 1 本に。判定できない区間は別の帯（種類ごと）。該当しない区間は帯にしない", () => {
+    const b = bandsOf(
+      [drop("2026-12-04T23:00", "2026-12-05T01:00", true), drop("2026-12-05T18:00", "2026-12-05T20:00", true), drop("2026-12-05T19:00", "2026-12-05T21:00", true), drop("2026-12-05T10:00", "2026-12-05T12:00", false), drop("2026-12-05T20:00", "2026-12-05T22:00", null), drop("2026-12-05T22:00", "2026-12-06T00:00", null)],
+      D,
+    );
+    expect(b).toEqual([
+      { from: 0, to: 1, kind: "fall" },
+      { from: 18, to: 21, kind: "fall" },
+      { from: 20, to: 24, kind: "unknown" },
+    ]);
+  });
+});
+
+describe("言葉と出す日（M3b）", () => {
+  it("確定した過去の日：帯・一文（代表の値には観測間隔を添える）・該当した区間すべて（日付をまたぐ区間は本来の間隔と両端の値）・判定できない区間とわけ", () => {
+    const v = tempFallView("47893", D, TODAY, hoursOf(day), NOW);
+    if (v.kind !== "result") throw new Error(v.kind);
+    expect(v.answer).toMatchObject({ ok: true, asset: "temp.fallSharp@2", effective: "validated" });
+    expect(v.bands).toEqual([
+      { from: 0, to: 1, kind: "fall" },
+      { from: 18, to: 21, kind: "fall" },
+      { from: 20, to: 24, kind: "unknown" },
+    ]);
+    expect(v.line).toBe("18〜20時に 6.5℃ 低下（ほか 2 区間）・判定できない区間あり");
+    expect(v.falls).toEqual([
+      { span: "前日23時〜1時", d: "−4.0℃", ends: "前日23時 19.0℃ → 1時 15.0℃" },
+      { span: "18〜20時", d: "−6.5℃", ends: "18時 17.7℃ → 20時 11.2℃" },
+      { span: "19〜21時", d: "−4.5℃", ends: "19時 15.7℃ → 21時 11.2℃" },
+    ]);
+    expect(v.unknown).toEqual([
+      { span: "20〜22時", why: ["22時の気温の観測値がありません。"] },
+      { span: "22〜24時", why: ["22時の気温の観測値がありません。"] },
+    ]);
+    // 説明（FALL_ABOUT）は「異常な変化であるかは判定していません」と否定で言う（設計審査の推奨の文）ので、ここでは見ない
+    expect(FALL_ABOUT).toContain("異常な変化であるかは判定していません");
+    for (const w of [v.line, ...v.falls.map((f) => f.span)]) for (const b of BANNED) expect(w).not.toContain(b);
+  });
+  it("該当なしの日は帯を出さず、一文は「該当なし」", () => {
+    const flat = (d: string) => rows(d, () => 15);
+    const v = tempFallView("47893", D, TODAY, (d) => ready(flat(d)), NOW);
+    if (v.kind !== "result") throw new Error(v.kind);
+    expect([v.bands, v.line, v.falls]).toEqual([[], "該当なし", []]);
+  });
+  it("今日・先の日・確定していない日・ほかの地点は何も出さない（対象外・未確定）", () => {
+    expect(tempFallView("47893", TODAY, TODAY, hoursOf(day), NOW).kind).toBe("hidden");
+    expect(tempFallView("47893", D, TODAY, hoursOf(day, "variable"), NOW).kind).toBe("hidden");
+    expect(tempFallView("44132", D, TODAY, hoursOf(day), NOW).kind).toBe("hidden");
+    expect(tempFallView("47893", D, TODAY, () => ({ state: "empty", rows: [], kind: null }), NOW).kind).toBe("hidden");
+  });
+});

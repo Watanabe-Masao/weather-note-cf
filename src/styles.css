@@ -6573,3 +6573,22 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .rain-cool-rep { margin-left: var(--space-2); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); }
 .rain-cool-about { margin: 0; color: var(--ink-secondary); }
 .rain-cool-rules { margin: var(--space-2) 0 0; padding-left: 1.2em; color: var(--ink-secondary); }
+
+/* 気温の下がり（WPE M3b、12/8 設計審査）：該当は薄い青系の面、判定できないは上の細い斜線。グラフが主役なので淡く。 */
+.chart-fall { fill: color-mix(in srgb, var(--data-cold) 16%, transparent); }
+.chart-fall-hatch { stroke: var(--ink-tertiary); stroke-width: var(--stroke-select); }
+.temp-fall { margin-top: var(--space-2); font-size: var(--size-sm); color: var(--ink-secondary); }
+.temp-fall-line { margin: 0; display: flex; align-items: flex-start; gap: var(--space-2); }
+.temp-fall-text { flex: 1; min-width: 0; }
+.temp-fall-line b { font-weight: var(--weight-regular); color: var(--ink-primary); }
+.temp-fall-key { display: inline-flex; gap: var(--space-1); padding-top: var(--space-1); }
+.temp-fall-key i.off { visibility: hidden; }
+.temp-fall-key i { display: inline-block; width: var(--space-4); height: var(--space-3); border-radius: var(--radius-sm); }
+.temp-fall-key i.fall { background: color-mix(in srgb, var(--data-cold) 16%, transparent); }
+.temp-fall-key i.unknown { background: repeating-linear-gradient(45deg, var(--ink-tertiary) 0 var(--stroke-select), transparent var(--stroke-select) var(--space-1)); }
+.temp-fall-about { margin: var(--space-1) 0 0; }
+.temp-fall .fold { margin-top: var(--space-1); }
+.temp-fall-basis h4 { margin: var(--space-2) 0 var(--space-1); font-size: var(--size-sm); }
+.temp-fall-basis ul { margin: 0; padding-left: var(--space-4); }
+.temp-fall-nw { white-space: nowrap; }
+.temp-fall-rules { margin: var(--space-2) 0 0; font-size: var(--size-xs); }
