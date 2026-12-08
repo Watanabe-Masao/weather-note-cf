@@ -50,9 +50,9 @@ export interface DataMeaning {
 export const DATA_MEANINGS: readonly DataMeaning[] = [
   {
     id: "air.dayStats",
-    label: "空気質の 1 日の値（時間の数・平均・最大。要る時間は呼ぶ側が渡す）",
+    label: "空気質の 1 日の値（時間の数・平均・最大。要る時間は呼ぶ側が渡す。画面の 3 つ・ふだんの物差し・Worker の比較の空気が呼ぶ）",
     at: "shared/airDay.ts#airDayStats",
-    stage: "P1a",
+    stage: "P1a・P1b",
     movedFrom: ["src/airBreakdown.ts#dayStats:Math.max", "src/airBreakdown.ts#dayStats:reduce", "src/airSummary.ts#airDay:reduce", "src/airSummary.ts#measuredMean:reduce"],
     tests: ["test/data/air-day.test.ts", "test/data/m6-pre.test.ts"],
   },

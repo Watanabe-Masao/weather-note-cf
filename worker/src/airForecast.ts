@@ -12,6 +12,7 @@
 // どれもモデルの値で、観測ではない（画面では「CAMS の予測」と書く。design-system 4.0a）。
 // 出典：Open-Meteo.com（CC BY 4.0）、Copernicus Atmosphere Monitoring Service（CAMS）。
 
+import { airDayStats } from "../../shared/airDay";
 import { addDays } from "../../shared/dates";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { Db } from "./accounts";
@@ -224,6 +225,50 @@ export async function camsUsual(db: Db, station: string, date: string, today: st
   };
 }
 
+/** 1 時間の行（日本時間の日・時・PM2.5・黄砂）。 */
+export interface AirDayRow {
+  d: string;
+  h: number;
+  pm2_5: number | null;
+  dust: number | null;
+}
+
+/**
+ * 比較の空気の日ごとのまとめ（readAirDays の D1 を読まない部分、WPE M6 Phase 7 P1b：関数に出して試験で固定する）。
+ * 過ぎた日は終わった日の値（past）、今日と先の日・終わった日の値がまだ無い日は予測（fc）。1 日の値は shared/airDay.ts の正本で。
+ */
+export function airDaysOf(past: readonly AirDayRow[], fc: readonly AirDayRow[], meas: ReadonlyMap<string, readonly number[]>, from: string, to: string, today: string): AirDay[] {
+  const byDay = (rows: readonly AirDayRow[]) => {
+    const out = new Map<string, AirDayRow[]>();
+    for (const r of rows) if (r.pm2_5 != null || r.dust != null) out.set(r.d, [...(out.get(r.d) ?? []), r]);
+    return out;
+  };
+  const p = byDay(past);
+  const f = byDay(fc);
+  const days: AirDay[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    let kind: AirDay["kind"] = "none";
+    let rows: AirDayRow[] = [];
+    if (d < today && p.get(d)?.length) [kind, rows] = ["past", p.get(d)!];
+    else if (f.get(d)?.length) [kind, rows] = ["forecast", f.get(d)!];
+    const pm = airDayStats(rows.map((r) => r.pm2_5));
+    const dust = airDayStats(rows.map((r) => r.dust));
+    const mv = airDayStats(meas.get(d) ?? []);
+    days.push({
+      date: d,
+      kind,
+      pmMean: pm.mean,
+      pmHours: pm.n,
+      dustMax: dust.max,
+      dustMaxH: dust.max == null ? null : rows[dust.maxAt].h,
+      dustHours: dust.n,
+      measuredMean: mv.mean,
+      measuredHours: mv.n,
+    });
+  }
+  return days;
+}
+
 /** 比較で一度に読む日の数の上限。 */
 export const AIR_DAYS_MAX = 45;
 
@@ -234,12 +279,11 @@ export const AIR_DAYS_MAX = 45;
 export async function readAirDays(db: Db, station: string, measuredStation: string | null, from: string, to: string, today: string): Promise<AirDaysResponse> {
   await ensureAirSchema(db);
   await ensureAirForecastSchema(db);
-  type R = { d: string; h: number; pm2_5: number | null; dust: number | null };
   const q = (table: string) =>
     db
       .prepare(`SELECT substr(valid_at, 1, 10) AS d, CAST(substr(valid_at, 12, 2) AS INTEGER) AS h, pm2_5, dust FROM ${table} WHERE station = ? AND valid_at >= ? AND valid_at < ?`)
       .bind(station, `${from}T00:00:00+09:00`, `${addDays(to, 1)}T00:00:00+09:00`)
-      .all<R>();
+      .all<AirDayRow>();
   const past = (await q("air_quality_hourly")).results;
   const fc = (await q("air_quality_forecast")).results;
   const meas = new Map<string, number[]>();
@@ -251,34 +295,6 @@ export async function readAirDays(db: Db, station: string, measuredStation: stri
       .all<{ date: string; pm2_5: number }>();
     for (const r of m.results) meas.set(r.date, [...(meas.get(r.date) ?? []), r.pm2_5]);
   }
-  const byDay = (rows: R[]) => {
-    const out = new Map<string, R[]>();
-    for (const r of rows) if (r.pm2_5 != null || r.dust != null) out.set(r.d, [...(out.get(r.d) ?? []), r]);
-    return out;
-  };
-  const p = byDay(past);
-  const f = byDay(fc);
-  const days: AirDay[] = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) {
-    let kind: AirDay["kind"] = "none";
-    let rows: R[] = [];
-    if (d < today && p.get(d)?.length) [kind, rows] = ["past", p.get(d)!];
-    else if (f.get(d)?.length) [kind, rows] = ["forecast", f.get(d)!];
-    const pm = rows.map((r) => r.pm2_5).filter((v): v is number => v != null);
-    const dust = rows.filter((r) => r.dust != null);
-    const top = dust.reduce<R | null>((a, r) => (a == null || r.dust! > a.dust! ? r : a), null);
-    const mv = meas.get(d) ?? [];
-    days.push({
-      date: d,
-      kind,
-      pmMean: pm.length ? pm.reduce((a, v) => a + v, 0) / pm.length : null,
-      pmHours: pm.length,
-      dustMax: top ? top.dust : null,
-      dustMaxH: top ? top.h : null,
-      dustHours: dust.length,
-      measuredMean: mv.length ? mv.reduce((a, v) => a + v, 0) / mv.length : null,
-      measuredHours: mv.length,
-    });
-  }
+  const days = airDaysOf(past, fc, meas, from, to, today);
   return { v: 1, station, from, to, days };
 }

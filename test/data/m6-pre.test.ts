@@ -57,7 +57,7 @@ describe("前段 P1：空気質の日の値の 4 つの実装の差（設計審�
     expect(PM25_STANDARD).toBe(35);
     expect(readFileSync("src/airBreakdown.ts", "utf8")).not.toMatch(/pm2_5, 35\)/);
   });
-  // 差 7（予測の行の取得の回の違い）と、Worker の readAirDays の日の値は、D1 を読む関数の中にあり、ここでは呼べない（P1b で関数に出してから固定する）。
+  // 差 7（予測の行の取得の回の違い）は D1 を読む所の違いで、ここでは呼べない。Worker の readAirDays の日の値は P1b で airDaysOf に出し、test/data/air-day.test.ts で固定した。
 });
 
 describe("前段 P5：月の集計に入る日（設計審査 M6-P7D-02、Q6）", () => {
