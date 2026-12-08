@@ -897,7 +897,7 @@ function HourChart({
   onPlotLeft,
   fallBands,
 }: {
-  /** 気温の下がりの帯（WPE M3b、1日の気温だけ）：該当は薄い青、判定できないは上の細い斜線（重なっても両方見える）。 */
+  /** 気温の下がりの区間（WPE M3b、1日の気温だけ）：グラフの上の端に細い印。該当は青の塗り、判定できないは点線の枠（2 段）。 */
   fallBands?: readonly FallBand[];
   /** The comparison day's sunrise and sunset (hours), for its own night pictures. */
   otherSun?: { rise: number; set: number } | null;
@@ -1100,20 +1100,19 @@ function HourChart({
           )}
         <defs>
           <ForecastHatch id="fc-hours" />
-          {fallBands?.some((b) => b.kind === "unknown") && (
-            <pattern id="fall-unknown" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <line x1={0} y1={0} x2={0} y2={6} className="chart-fall-hatch" />
-            </pattern>
-          )}
         </defs>
-        {/* 気温の下がり（WPE M3b）：該当は面の帯、判定できないは面の上の細い帯（斜線）。線より下に描く（グラフが主役） */}
-        {fallBands?.map((b) =>
-          b.kind === "fall" ? (
-            <rect key={`fall-${b.from}`} data-fall="fall" x={xOf(b.from)} width={Math.max(0, xOf(b.to) - xOf(b.from))} y={PAD.top} height={Math.max(0, H - PAD.top - PAD.bottom)} className="chart-fall" />
-          ) : (
-            <rect key={`unk-${b.from}`} data-fall="unknown" x={xOf(b.from)} width={Math.max(0, xOf(b.to) - xOf(b.from))} y={PAD.top} height={7} fill="url(#fall-unknown)" className="chart-fall-unknown" />
-          ),
-        )}
+        {/* 気温の下がり（WPE M3b）：面は塗らず、グラフの上の端に細い区間の印（該当＝塗り、判定できない＝点線の枠。2 段なので重なっても両方見える） */}
+        {fallBands?.map((b) => (
+          <rect
+            key={`${b.kind}-${b.from}`}
+            data-fall={b.kind}
+            x={xOf(b.from)}
+            width={Math.max(0, xOf(b.to) - xOf(b.from))}
+            y={PAD.top + (b.kind === "fall" ? 0 : 6)}
+            height={4}
+            className={b.kind === "fall" ? "chart-fall" : "chart-fall-unknown"}
+          />
+        ))}
         {/* Forecast hours (of either day): hatched, 予報 over the first of them. 観測の時間で値を予報から借りた時間（日射）も
             同じ網（値が予報から来た印）で、名前は「補完」（12/4 潜在バグ監査 B。dayDetail.ts hourHatch）。 */}
         {hatchRuns(main, second).map(({ hour: h, kind, first }) => (

@@ -51,7 +51,7 @@ export function TempFallNote({ view, date }: { view: TempFallView; date: string 
           <div className="temp-fall-basis">
             {view.falls.length > 0 && (
               <>
-                <h4>条件に該当した区間（薄い青の帯）</h4>
+                <h4>条件に該当した区間（グラフの上の青い印）</h4>
                 <ul>
                   {view.falls.map((f) => (
                     <li key={f.span}>
@@ -64,7 +64,7 @@ export function TempFallNote({ view, date }: { view: TempFallView; date: string 
             )}
             {view.unknown.length > 0 && (
               <>
-                <h4>判定できない区間（斜線）</h4>
+                <h4>判定できない区間（グラフの上の点線の印）</h4>
                 <ul>
                   {view.unknown.map((u) => (
                     <li key={u.span}>
@@ -75,7 +75,7 @@ export function TempFallNote({ view, date }: { view: TempFallView; date: string 
               </>
             )}
             <p className="temp-fall-rules">
-              {view.rule}気温は観測時刻どうしの差で、帯は区間をつないで描いています。日付をまたぐ区間は、その日の分だけ帯にしています。値：気象庁 過去の気象データ（時別値）。
+              {view.rule}気温は観測時刻どうしの差で、印は区間をつないで描いています。日付をまたぐ区間は、その日の分だけ印にしています。値：気象庁 過去の気象データ（時別値）。
               {view.fetchedAt ? `使用データの最終取得時刻：${at(view.fetchedAt)}。` : ""}
             </p>
           </div>

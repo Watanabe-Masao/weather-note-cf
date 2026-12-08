@@ -2263,7 +2263,7 @@ with sync_playwright() as p:
         pg.evaluate("window.scrollTo(0, 0)")
     step("RC", rc)
 
-    # TF. 1日の気温グラフの「2時間で 3.5℃ 以上の低下」（WPE M3b 3 段目、12/8）：確定した過去の日だけ。該当は薄い青の帯、判定できないは斜線。
+    # TF. 1日の気温グラフの「2時間で 3.5℃ 以上の低下」（WPE M3b 3 段目、12/8）：確定した過去の日だけ。グラフの上の端に細い印（該当＝青の塗り、判定できない＝点線の枠、12/8 案 B）。
     # 見本の日（RC_DAY）：18〜20時 −6.5℃・19〜21時 −4.5℃（帯は 1 本）。判定できない日（RC_UNKNOWN_DAY）：20時の気温が欠測。今日は出さない。
     def tf():
         shots = os.environ.get("WN_SHOT")
@@ -2275,15 +2275,15 @@ with sync_playwright() as p:
             pg.locator("button[aria-label$='1日前へ']").first.click(); calm()
         settle(lambda: pg.locator(".temp-fall").count() == 1, 15)
         line = re.sub(r"\s+", " ", txt(".temp-fall .temp-fall-line"))
-        check("TF1 該当の日：グラフに薄い青の帯（重なる区間は 1 本）、一文は代表の観測間隔つき。「急変」「異常」「警戒」と言わない",
+        check("TF1 該当の日：グラフの上の端に青い印（重なる区間は 1 本）、面は塗らない、一文は代表の観測間隔つき。「急変」「異常」「警戒」と言わない",
               pg.locator("[data-fall='fall']").count() == 1 and pg.locator("[data-fall='unknown']").count() == 0
               and re.search(r"2時間で 3\.5℃ 以上の低下 ?：18〜20時に 6\.5℃ 低下（ほか 3 区間）", line) is not None and not any(w in line for w in ["急変", "異常", "警戒"]), line)
         # 帯の位置と長さ（グラフの横軸の時刻で）
         geo = """(sel) => { const b = document.querySelector(sel).getBoundingClientRect();
           const plot = document.querySelector('.hour-chart-wrap svg rect[fill*="-zenith"]').getBoundingClientRect();  // 太陽の帯：0〜24時の幅
-          const step = plot.width / 24; return { hours: b.width / step, from: (b.left - plot.left) / step }; }"""
+          const step = plot.width / 24; return { hours: b.width / step, from: (b.left - plot.left) / step, h: b.height }; }"""
         g = pg.evaluate(geo, "[data-fall='fall']")
-        check("TF1b 帯は 16〜21時（始まりと長さ）", abs(g["from"] - 16) < 0.1 and abs(g["hours"] - 5) < 0.1, g)
+        check("TF1b 印は 16〜21時（始まりと長さ）。細い印で、面は塗らない（高さ 6px 以下）", abs(g["from"] - 16) < 0.1 and abs(g["hours"] - 5) < 0.1 and g["h"] <= 6, g)
         pg.locator(".temp-fall .info-btn").click(); calm(200)
         check("TF2 ⓘ：比べ方・日没後も含む・原因と異常かは判定しない", "日没後など、自然な日々の気温変化も含まれます" in txt(".temp-fall .temp-fall-about") and "原因" in txt(".temp-fall .temp-fall-about"))
         pg.locator(".temp-fall .fold-btn").click(); calm(300)
@@ -2296,11 +2296,11 @@ with sync_playwright() as p:
             pg.locator("button[aria-label$='1日前へ']").first.click(); calm()
         settle(lambda: "判定できない" in txt(".temp-fall") if pg.locator(".temp-fall").count() else False, 15)
         line = re.sub(r"\s+", " ", txt(".temp-fall .temp-fall-line"))
-        check("TF5 判定できない区間のある日：斜線の帯（色だけで分けない）、一文に「判定できない区間あり」。日付を変えると開いていた詳しい結果は閉じる",
+        check("TF5 判定できない区間のある日：点線の枠の印（色だけで分けない）、一文に「判定できない区間あり」。日付を変えると開いていた詳しい結果は閉じる",
               pg.locator("[data-fall='unknown']").count() == 1 and "判定できない区間あり" in line
               and pg.locator(".temp-fall .fold-btn[aria-expanded=false]").count() == 1, line)
         g = pg.evaluate(geo, "[data-fall='unknown']")
-        check("TF5b 判定できない帯は 18〜22時（20時の欠測を端に持つ 2 組）", abs(g["from"] - 18) < 0.1 and abs(g["hours"] - 4) < 0.1, g)
+        check("TF5b 判定できない印は 18〜22時（20時の欠測を端に持つ 2 組）", abs(g["from"] - 18) < 0.1 and abs(g["hours"] - 4) < 0.1 and g["h"] <= 6, g)
         if shots: pg.locator(".day-detail .hour-face").screenshot(path=f"{shots}-temp-fall-unknown.png")
         pg.locator(".temp-fall .fold-btn").click(); calm(300)
         unk = re.sub(r"\s+", "", txt(".temp-fall .temp-fall-basis"))

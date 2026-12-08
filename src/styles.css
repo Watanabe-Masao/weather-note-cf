@@ -6575,16 +6575,16 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .rain-cool-rules { margin: var(--space-2) 0 0; padding-left: 1.2em; color: var(--ink-secondary); }
 
 /* 気温の下がり（WPE M3b、12/8 設計審査）：該当は薄い青系の面、判定できないは上の細い斜線。グラフが主役なので淡く。 */
-.chart-fall { fill: color-mix(in srgb, var(--data-cold) 16%, transparent); }
-.chart-fall-hatch { stroke: var(--ink-tertiary); stroke-width: var(--stroke-select); }
+.chart-fall { fill: var(--data-cold); }
+.chart-fall-unknown { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); stroke-dasharray: 2 2; }
 .temp-fall { margin-top: var(--space-2); font-size: var(--size-sm); color: var(--ink-secondary); }
 .temp-fall-line { margin: 0; display: flex; align-items: flex-start; gap: var(--space-2); }
 .temp-fall-text { flex: 1; min-width: 0; }
 .temp-fall-line b { font-weight: var(--weight-regular); color: var(--ink-primary); }
 .temp-fall-key { display: inline-flex; gap: var(--space-1); padding-top: var(--space-1); }
-.temp-fall-key i { display: inline-block; width: var(--space-4); height: var(--space-3); border-radius: var(--radius-sm); }
-.temp-fall-key i.fall { background: color-mix(in srgb, var(--data-cold) 16%, transparent); }
-.temp-fall-key i.unknown { background: repeating-linear-gradient(45deg, var(--ink-tertiary) 0 var(--stroke-select), transparent var(--stroke-select) var(--space-1)); }
+.temp-fall-key i { display: inline-block; width: var(--space-4); height: var(--space-1); }
+.temp-fall-key i.fall { background: var(--data-cold); }
+.temp-fall-key i.unknown { border: var(--stroke-hair) dashed var(--ink-secondary); }
 .temp-fall-about { margin: var(--space-1) 0 0; }
 .temp-fall .fold { margin-top: var(--space-1); }
 .temp-fall-basis h4 { margin: var(--space-2) 0 var(--space-1); font-size: var(--size-sm); }
