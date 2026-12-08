@@ -180,7 +180,7 @@ export function rainCoolView(station: string, date: string, today: string, hours
   const day = hours(date);
   const prev = hours(prevDate);
   if (day.state !== "ready" || prev.state !== "ready") return { kind: "hidden" };
-  if (day.kind !== "fixed") return { kind: "note", text: "この日の値が確定してから見ます（速報の値では判定しません）。" };
+  if (day.kind !== "fixed") return { kind: "note", text: "この日の値はまだ暫定です。確定してから見ます（暫定の値では判定しません）。" };
   const dh = (h: HourInput) => ({ rows: h.rows, fixed: h.kind === "fixed", ...(h.fetchedAt === undefined ? {} : { fetchedAt: h.fetchedAt }) });
   const { answer, traced, fetchedAt } = rainCoolOfDay(station, date, { prev: dh(prev), day: dh(day) }, now ? { now } : {});
   if (!answer.ok || !traced) return { kind: "note", text: refusalText(answer as Extract<UseAnswer, { ok: false }>) };
