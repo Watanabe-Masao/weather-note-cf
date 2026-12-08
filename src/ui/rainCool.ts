@@ -1,8 +1,8 @@
-// 降水と気温の下がりが重なった時間（WPE M3a、12/7 渡辺さん：まとめの「統計」の面・重なりの無い日も短く・見出しは事実だけ・仮の決まりと出して公開）。
+// 降水と気温低下の重なり（WPE M3a、12/7 渡辺さん：まとめの「統計」の面・重なりの無い日も短く・見出しは事実だけ・暫定と出して公開。
+// 12/8 言葉と意味の外部レビュー：見出しを短く（LW-01）・観測間隔と降水の積算区間の重なりと言う（LW-02）・暫定判定に札をそろえる（LW-07）ほか）。
 // 計算は WPE の公開の入口（shared/wpe/public.ts の rainCoolPublic）だけ。ここは、その結果を言葉にするだけ（新しい値は作らない）。
 // 言わないこと（recipe.rainCool@1 の claimsNot、temp.fallSharp@2 の limits）：原因（雨が冷やした）・前線・夕立・「冷え込み」「急な」。
 // 決まり：Project「WPE/M3a_雨と気温の重なり_設計（案）」2 章。
-import { INSUFFICIENT, NO_VALUE, type NoValueWhy } from "../../shared/availability";
 import type { WeatherRow } from "../../shared/types";
 import type { UseAnswer } from "../../shared/wpe/gate";
 import { RAIN_COOL_NAME, rainCoolOfDay } from "../../shared/wpe/public";
@@ -10,13 +10,15 @@ import type { RainCoolPair, RainCoolResult } from "../../shared/wpe/rainCool";
 import type { Evidence } from "../../shared/wpe/types";
 import { formatValue } from "../design/format";
 
-export const TITLE = "降水と気温の下がりが重なった時間";
+export const TITLE = "降水と気温低下の重なり";
+/** 札（LW-07）：判定方法の検証状態（観測値の信頼性ではない）。 */
+export const TAG = "暫定判定";
 
 /** 画面に出すもの。hidden は何も出さない（今日・先の日・まだ届いていない）。 */
 export type RainCoolView =
   | { kind: "hidden" }
   | { kind: "note"; text: string }
-  | { kind: "result"; result: RainCoolResult; answer: Extract<UseAnswer, { ok: true }>; fetchedAt?: string; lines: string[]; unknown: string[] };
+  | { kind: "result"; result: RainCoolResult; answer: Extract<UseAnswer, { ok: true }>; fetchedAt?: string } & Words;
 
 const addDay = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 /** 時刻（ISO、区間の終わり）を、その日から見た「14時」「24時」「前日23時」に。 */
@@ -46,13 +48,34 @@ export function rainsIn(pair: RainCoolPair, evidence: readonly Evidence[]): Evid
   return evidence.filter((e) => e.key === "rain" && e.t > c.start && e.t <= c.end);
 }
 
-/** 値を使えないわけ（演算の usable の理由の記号）を、画面の名前に。知らない記号は「使えない値」。 */
-export function whyWord(code: string): string {
-  if (code === "insufficient") return INSUFFICIENT.label;
-  if (code === "pending") return "確定前";
-  if (code in NO_VALUE) return NO_VALUE[code as NoValueWhy].label;
-  if (code === "doubtful") return "疑問値";
-  return "使えない値";
+/** 判定できないわけ 1 つ（WPE の理由の文字から読む。M1b 候補 B で構造にするまでの読み方）。 */
+export interface Reason {
+  what: "temp" | "rain";
+  t: string;
+  code: string;
+}
+
+/** WPE の理由の文字（「気温の端が使えない：<時刻>（<記号>）・…」「<時刻> の雨が使えない（<記号>）」）を、わけの並びに。 */
+export function reasonsOf(why: string): Reason[] {
+  const out: Reason[] = [];
+  const what = why.startsWith("気温") ? "temp" : why.includes("の雨が使えない") ? "rain" : null;
+  if (!what) return out;
+  for (const m of why.matchAll(/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})\s*(?:の雨が使えない)?（([^）]+)）/g)) out.push({ what, t: m[1]!, code: m[2]! });
+  return out;
+}
+
+/** わけ 1 つを、利用者に分かる文に（LW-06）。「端」など演算の言葉は使わない。確定していない・取得時刻が分からないは「確認できない」にまとめる。 */
+export function reasonText(r: Reason, date: string): string {
+  const h = hourLabel(r.t, date);
+  const pending = r.code === "pending";
+  if (r.what === "temp") {
+    if (r.code === "absent" || r.code === "欠測") return `${h}の気温の観測値がありません。`;
+    if (pending) return `${h}の気温の値を確認できません（前日の値が確定していない、または取得時刻を確認できない）。`;
+    return `${h}の気温は、品質上判定に使えない観測値です。`;
+  }
+  if (r.code === "absent" || r.code === "欠測") return `${h}までの1時間の降水量が不明です。`;
+  if (pending) return `${h}までの1時間の降水量を確認できません。`;
+  return `${h}までの1時間の降水量は、品質上判定に使えない観測値です。`;
 }
 
 /**
@@ -81,26 +104,54 @@ export function groupsOf(matches: readonly RainCoolPair[]): { rep: RainCoolPair;
   });
 }
 
-/** 結果を言葉に（2 章の表）。重なりは、まとまりごとに代表の 1 文（groupsOf）。 */
-export function linesOf(r: RainCoolResult, date: string): { lines: string[]; unknown: string[] } {
-  const lines =
-    r.state === "match"
-      ? groupsOf(r.matches).map(
-          ({ rep: m, others }) =>
-            `${spanLabel(m.drop.start, m.drop.end, date)}に気温が ${deg(-(m.drop.d ?? 0))} 下がり、同じ時間に降水がありました（${rainsIn(m, r.evidence)
-              .map((e) => `${hourLabel(e.t, date)}\u00a0${mm(e.v)}`)
-              .join("・")}）。${others ? `同じまとまりに、ほか ${others} 組の判定結果があります（根拠に全部）。` : ""}`,
-        )
-      : r.state === "no"
-        ? [`この日は、${r.params.win}時間で ${deg(r.params.maxFall)} 以上の気温の下がりと、1時間 ${mm(r.params.rainAt)} 以上の降水が重なった時間はありません。`]
-        : [];
-  const reasons = [...new Set(r.unknown.flatMap((u) => [u.rain.why, u.drop.why].filter((x): x is string => !!x)))].map((w) =>
-    w.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/g, (t) => hourLabel(t, date)).replace(/（([\w:]+)）/g, (_, code: string) => `（${whyWord(code)}）`),
-  );
-  const unknown = reasons.length
-    ? [`${r.state === "match" ? "ほかに、" : ""}使えない値があるため、重なりを判定できない時間があります（${reasons.slice(0, 3).join("・")}${reasons.length > 3 ? " ほか" : ""}）。`]
+/** 区間の中の 1時間ごとの降水量に、それぞれの 1時間（「19〜20時」）を添える（積算の区間。前の点の時刻から。足し合わせない）。 */
+export function rainHours(start: string, end: string, evidence: readonly Evidence[], date: string): { span: string; v: number; t: string }[] {
+  const pts = evidence.filter((e) => e.key === "rain" && e.t > start && e.t <= end);
+  return pts.map((e, i) => ({ span: spanLabel(i ? pts[i - 1]!.t : start, e.t, date), v: e.v, t: e.t }));
+}
+
+/** 画面の言葉（本文と、畳んだ中の詳しい結果）。 */
+export interface Words {
+  /** 本文：まとまりごとの代表の文。 */
+  lines: string[];
+  /** 本文の添え（重なりの意味の限り・重なりなしの条件）。 */
+  notes: string[];
+  /** 本文の判定できないこと（短く。全部は unknownAll）。 */
+  unknown: string[];
+  /** 詳しい結果：判定できないわけの全部。 */
+  unknownAll: string[];
+}
+
+/** 結果を言葉に（LW-02・04・05・06）。重なりは、まとまりごとに代表の文（groupsOf）。 */
+export function linesOf(r: RainCoolResult, date: string): Words {
+  const lines: string[] = [];
+  const notes: string[] = [];
+  if (r.state === "match") {
+    for (const { rep: m, others } of groupsOf(r.matches)) {
+      const c = m.common ?? { start: m.rain.start, end: m.rain.end };
+      const rh = rainHours(c.start, c.end, r.evidence, date);
+      const rain =
+        rh.length === 1 ? `そのうち${rh[0]!.span}には ${mm(rh[0]!.v)} の降水が記録されています。` : `そのうち${spanLabel(c.start, c.end, date)}には降水が記録されています（${rh.map((x) => `${x.span}\u00a0${mm(x.v)}`).join("・")}）。`;
+      lines.push(`${spanLabel(m.drop.start, m.drop.end, date)}の間に気温が ${deg(-(m.drop.d ?? 0))} 下がりました。${rain}${others ? `近い時間帯に、ほか ${others} 組の該当区間があります。` : ""}`);
+    }
+    notes.push("時間の重なりを示すもので、雨によって気温が下がったかは分かりません。");
+  } else if (r.state === "no") {
+    lines.push("条件に該当する時間はありません。");
+    notes.push(`${r.params.win}時間で ${deg(r.params.maxFall)} 以上低下・1時間の降水量 ${mm(r.params.rainAt)} 以上`);
+  }
+  const seen = new Set<string>();
+  const unknownAll: string[] = [];
+  for (const u of r.unknown)
+    for (const w of [u.rain.why, u.drop.why])
+      for (const x of w ? reasonsOf(w) : []) {
+        const t = reasonText(x, date);
+        if (!seen.has(t)) (seen.add(t), unknownAll.push(t));
+      }
+  if (r.unknown.length && !unknownAll.length) unknownAll.push("観測値の一部を判定に使えませんでした。");
+  const unknown = unknownAll.length
+    ? [`${r.state === "match" ? "ほかに、" : ""}判定できない時間があります。${unknownAll.slice(0, 2).join("")}${unknownAll.length > 2 ? `ほか ${unknownAll.length - 2} 件は詳しい結果に。` : ""}`]
     : [];
-  return { lines, unknown };
+  return { lines, notes, unknown, unknownAll };
 }
 
 /** 断られたわけを、短い言葉に。 */

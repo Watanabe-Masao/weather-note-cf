@@ -1,6 +1,7 @@
-// 降水と気温の下がりが重なった時間（WPE M3a、12/7 渡辺さん）：まとめの「統計」の面、気温の立ち位置の下。
+// 降水と気温低下の重なり（WPE M3a、12/7 渡辺さん。12/8 言葉と意味の外部レビューで言葉を直した）：まとめの「統計」の面、気温の立ち位置の下。
 // 過去の日だけ。言葉は rainCool.ts、計算は WPE の公開の入口（shared/wpe/public.ts）。
-// 根拠（畳んだ中）：重なった組ごとの 1時間ごとの降水量と、気温の両端の観測値、決まり（仮の決まりはそう書く）、取得元と取得の時刻。
+// 詳しい結果（畳んだ中）：条件に該当したすべての区間（気温の両端・重なった降水・降水条件を満たした時間）、判定できなかった理由の全部、
+// この判定について（暫定判定の意味・条件ごとの検証状態・観測の意味の限り）、取得元と使用データの最終取得時刻（LW-06・07・08・09・10）。
 // 元の観測値から画面の言葉までたどれること（M3a の完了の条件 2）。
 import { useEffect, useState } from "react";
 import { addDays } from "../../shared/dates";
@@ -8,7 +9,7 @@ import { Priority } from "../data/plan";
 import type { WeatherStore } from "../data/store";
 import { formatValue } from "../design/format";
 import { Fold } from "./kit";
-import { hourLabel, rainCoolView, spanLabel, TITLE } from "./rainCool";
+import { groupsOf, hourLabel, rainCoolView, rainHours, spanLabel, TAG, TITLE } from "./rainCool";
 
 export function RainCoolOverlap({ store, station, date, today }: { store: WeatherStore | null; station: string; date: string; today: string }) {
   const [open, setOpen] = useState(false);
@@ -23,11 +24,13 @@ export function RainCoolOverlap({ store, station, date, today }: { store: Weathe
   if (!store) return null;
   const view = rainCoolView(station, date, today, (d) => store.getHours(station, d));
   if (view.kind === "hidden") return null;
+  const reps = new Set(view.kind === "result" ? groupsOf(view.result.matches).map((g) => g.rep) : []);
+  const at = (iso: string) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)} ${iso.slice(11)}`;
   return (
     <section className="dg-graph rain-cool" aria-label={TITLE}>
       <div className="dg-graph-head">
         <b>{TITLE}</b>
-        <span className="rain-cool-tag">仮の決まり</span>
+        <span className="rain-cool-tag">{TAG}</span>
       </div>
       {view.kind === "note" ? (
         <p className="rain-cool-note">{view.text}</p>
@@ -38,20 +41,31 @@ export function RainCoolOverlap({ store, station, date, today }: { store: Weathe
               {l}
             </p>
           ))}
+          {view.notes.map((l) => (
+            <p key={l} className="rain-cool-note">
+              {l}
+            </p>
+          ))}
           {view.unknown.map((l) => (
             <p key={l} className="rain-cool-unknown">
               {l}
             </p>
           ))}
-          {view.result.state !== "no" && <p className="rain-cool-note">原因（雨が冷やしたか・前線か）は判定していません。</p>}
-          <Fold open={open} onToggle={() => setOpen(!open)} openLabel="根拠と決まりを見る" closeLabel="根拠と決まりを閉じる">
+          <Fold open={open} onToggle={() => setOpen(!open)} openLabel="詳しい結果と判定条件" closeLabel="詳しい結果と判定条件を閉じる">
             <div className="rain-cool-basis">
+              {view.result.matches.length > 0 && <h4>条件に該当したすべての区間</h4>}
               {view.result.matches.map((m) => {
-                const rains = view.result.evidence.filter((e) => e.key === "rain" && e.t > m.rain.start && e.t <= m.rain.end);
                 const ends = view.result.evidence.filter((e) => e.key === "temp" && (e.t === m.drop.start || e.t === m.drop.end));
+                const c = m.common ?? { start: m.rain.start, end: m.rain.end };
+                const over = rainHours(c.start, c.end, view.result.evidence, date);
+                const all = rainHours(m.rain.start, m.rain.end, view.result.evidence, date);
                 return (
                   <dl key={`${m.drop.start}-${m.rain.start}`}>
-                    <dt>{spanLabel(m.drop.start, m.drop.end, date)}</dt>
+                    <dt>
+                      {spanLabel(m.drop.start, m.drop.end, date)}
+                      <span className="rain-cool-nw">{`　−${formatValue(-(m.drop.d ?? 0), "℃", true)}℃`}</span>
+                      {reps.has(m) && <span className="rain-cool-rep">本文に出した区間</span>}
+                    </dt>
                     <dd>
                       気温：
                       {ends.map((e, i) => (
@@ -62,26 +76,53 @@ export function RainCoolOverlap({ store, station, date, today }: { store: Weathe
                       ))}
                     </dd>
                     <dd>
-                      降水の続いた時間の降水量（1時間ごと）：
-                      {rains.map((e, i) => (
-                        <span key={e.t}>
+                      重なった降水：
+                      {over.map((x, i) => (
+                        <span key={x.t}>
                           {i ? "・" : ""}
-                          <span className="rain-cool-nw">{`${hourLabel(e.t, date)} ${formatValue(e.v, "mm", true)} mm`}</span>
+                          <span className="rain-cool-nw">{`${x.span} ${formatValue(x.v, "mm", true)} mm`}</span>
                         </span>
                       ))}
                     </dd>
+                    {all.length > over.length && (
+                      <dd>
+                        降水条件を満たした時間：{spanLabel(m.rain.start, m.rain.end, date)}（
+                        {all.map((x, i) => (
+                          <span key={x.t}>
+                            {i ? "・" : ""}
+                            <span className="rain-cool-nw">{`${x.span} ${formatValue(x.v, "mm", true)} mm`}</span>
+                          </span>
+                        ))}
+                        ）
+                      </dd>
+                    )}
                   </dl>
                 );
               })}
+              {view.unknownAll.length > 0 && (
+                <>
+                  <h4>判定できなかった理由</h4>
+                  <ul className="rain-cool-rules">
+                    {view.unknownAll.map((l) => (
+                      <li key={l}>{l}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <h4>この判定について（{TAG}）</h4>
+              <p className="rain-cool-about">観測値は実際の記録です。特徴を見つける判定方法は検証中です（「暫定」は判定方法の検証状態で、観測値の信頼性ではありません）。</p>
               <ul className="rain-cool-rules">
                 <li>
-                  気温の下がり：{view.result.params.win}時間で {formatValue(view.result.params.maxFall, "℃", true)}℃ 以上（研究で確かめた型。高知の気象庁の時別観測）
+                  気温低下の条件（研究済み）：{view.result.params.win}時間で {formatValue(view.result.params.maxFall, "℃", true)}℃ 以上低下。高知の気象庁の時別観測を対象に、この条件で抽出することを検証しました（現象の起こり方や原因を確かめたものではありません）。
                 </li>
-                <li>降水：1時間 {formatValue(view.result.params.rainAt, "mm", true)} mm 以上（仮の決まり）</li>
-                <li>重なり：時間が実際に重なったときだけ（前後のずれは許さない。仮の決まり）</li>
-                <li>この判定は、時間が重なったことだけを言います。原因（雨が冷やしたか・前線か）は判定していません。</li>
+                <li>降水の条件（暫定）：1時間の降水量 {formatValue(view.result.params.rainAt, "mm", true)} mm 以上。</li>
+                <li>重なりの条件（暫定）：気温の観測間隔と、降水の積算区間が重なること。</li>
+                <li>気温は観測時刻どうしの差、降水量は1時間の積算値です。気温が下がった瞬間と雨が降った瞬間が一致したかは分かりません。</li>
+                <li>気温は雨がなくても、日没後などに下がることがあります。この判定では、気温が下がった原因を区別していません。</li>
+                <li>気温の変化を見る区間を1時間ずつずらして判定するため、同じ気温低下が複数の区間に含まれることがあります。</li>
+                <li>気温の変化が終わった日を判定の対象にします。日付をまたぐときは、前日の観測値も使います。</li>
                 <li>
-                  値：気象庁 過去の気象データ（時別値）{view.fetchedAt ? `、${view.fetchedAt.slice(5, 10).replace("-", "/")} ${view.fetchedAt.slice(11)} に取得` : ""}。判定の名前 {view.answer.asset}（{view.answer.verification === "provisional" ? "暫定" : view.answer.verification}）
+                  値：気象庁 過去の気象データ（時別値）。{view.fetchedAt ? `使用データの最終取得時刻：${at(view.fetchedAt)}。` : ""}判定方法：{view.answer.asset}
                 </li>
               </ul>
             </div>

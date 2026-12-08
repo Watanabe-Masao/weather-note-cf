@@ -2197,7 +2197,7 @@ with sync_playwright() as p:
         pg.evaluate("window.scrollTo(0, 0)")
     step("SD", sd)
 
-    # RC. 降水と気温の下がりが重なった時間（WPE M3a、12/8）：まとめの「統計」の面の一番下。過去の日だけ。
+    # RC. 降水と気温低下の重なり（WPE M3a、12/8。言葉は 12/8 の言葉と意味の外部レビューのあと）：まとめの「統計」の面の一番下。過去の日だけ。
     # 見本の日（RC_DAY）は重なりあり（時間で重なる 2 組 → 本文は代表の 1 文）、その前の日は重なりなし、今日は出さない。
     # 根拠の開け閉め（位置）・日付を変えたときに前の結果が残らないこと・横にはみ出さないこと（M3a 第1回実装審査 7 章）。
     def rc():
@@ -2211,26 +2211,28 @@ with sync_playwright() as p:
         card = pg.locator(".rain-cool")
         settle(lambda: card.count() == 1 and pg.locator(".rain-cool .rain-cool-line").count() >= 1, 15)
         lines = [re.sub(r"\s+", " ", t) for t in pg.locator(".rain-cool .rain-cool-line").all_inner_texts()]
-        check("RC1 重なりあり：見出し・仮の決まり・代表の 1 文（18〜20時に 6.5℃、同じまとまりに ほか 1 組）・原因は判定しない",
-              "降水と気温の下がりが重なった時間" in txt(".rain-cool") and "仮の決まり" in txt(".rain-cool .rain-cool-tag")
-              and len(lines) == 1 and re.match(r"^18〜20時に気温が 6\.5℃ 下がり、同じ時間に降水がありました（20時 1\.5 mm）。同じまとまりに、ほか 1 組の判定結果があります（根拠に全部）。$", lines[0]) is not None
-              and "原因（雨が冷やしたか・前線か）は判定していません" in txt(".rain-cool"), str(lines))
+        check("RC1 重なりあり：見出し・暫定判定・代表の文（気温の観測間隔と、重なった降水の積算区間を分けて言う）・近い時間帯のほかの区間・原因は分からない（12/8 言葉のレビュー）",
+              "降水と気温低下の重なり" in txt(".rain-cool") and txt(".rain-cool .rain-cool-tag") == "暫定判定"
+              and len(lines) == 1 and re.match(r"^18〜20時の間に気温が 6\.5℃ 下がりました。そのうち19〜20時には 1\.5 mm の降水が記録されています。近い時間帯に、ほか 1 組の該当区間があります。$", lines[0]) is not None
+              and "時間の重なりを示すもので、雨によって気温が下がったかは分かりません。" in txt(".rain-cool") and "前線" not in txt(".rain-cool"), str(lines))
         card.scroll_into_view_if_needed(); calm(300)
         top0 = card.bounding_box()["y"]
         pg.locator(".rain-cool .fold-btn").click(); calm(300)
         basis = re.sub(r"\s+", " ", txt(".rain-cool .rain-cool-basis"))
         top1 = card.bounding_box()["y"]
-        check("RC2 根拠：組ごとの気温の両端と 1時間ごとの降水量（全部の組）、決まり・取得・判定の名前。開いても枠の位置は動かない",
-              basis.count("気温：") == 2 and "18時 17.7℃ → 20時 11.2℃" in basis and "19時 15.7℃ → 21時 11.2℃" in basis and "20時 1.5 mm・21時 1.5 mm" in basis
-              and "仮の決まり" in basis and "recipe.rainCool@1（暫定）" in basis and abs(top1 - top0) < 2, (basis[:400], top0, top1))
+        check("RC2 詳しい結果：該当したすべての区間（気温の両端・重なった降水・降水条件を満たした時間）、暫定判定の意味、条件ごとの検証状態、最終取得時刻。開いても枠の位置は動かない",
+              "条件に該当したすべての区間" in basis and basis.count("気温：") == 2 and "18時 17.7℃ → 20時 11.2℃" in basis and "19時 15.7℃ → 21時 11.2℃" in basis
+              and "重なった降水：19〜20時 1.5 mm" in basis and "降水条件を満たした時間：19〜21時（19〜20時 1.5 mm・20〜21時 1.5 mm）" in basis and basis.count("本文に出した区間") == 1
+              and "気温低下の条件（研究済み）" in basis and "降水の条件（暫定）" in basis and "重なりの条件（暫定）" in basis and "観測値の信頼性ではありません" in basis
+              and "使用データの最終取得時刻：" in basis and "判定方法：recipe.rainCool@1" in basis and "気温の変化が終わった日" in basis and abs(top1 - top0) < 2, (basis[:600], top0, top1))
         over = pg.evaluate("() => ({ doc: document.scrollingElement.scrollWidth - innerWidth, card: document.querySelector('.rain-cool').getBoundingClientRect().right - innerWidth })")
         check("RC3 横にはみ出さない（画面・枠）", over["doc"] <= 0 and over["card"] <= 0, over)
         if shots: card.screenshot(path=f"{shots}-rain-cool.png")
         pg.locator(".rain-cool .fold-btn").click(); calm(300)
         pg.locator("button[aria-label$='1日前へ']").first.click(); calm()
-        settle(lambda: "重なった時間はありません" in txt(".rain-cool"), 15)
-        check("RC4 日付を変えると前の日の結果は残らない：重なりなしの短い文、根拠は閉じている",
-              "重なった時間はありません" in txt(".rain-cool") and "18〜20時に気温が" not in txt(".rain-cool") and pg.locator(".rain-cool .fold-btn[aria-expanded=false]").count() == 1, txt(".rain-cool"))
+        settle(lambda: "条件に該当する時間はありません" in txt(".rain-cool"), 15)
+        check("RC4 日付を変えると前の日の結果は残らない：重なりなしは結果と条件を分けた短い文、詳しい結果は閉じている",
+              "条件に該当する時間はありません。" in txt(".rain-cool") and "2時間で 3.5℃ 以上低下・1時間の降水量 0.5 mm 以上" in re.sub(r"\s+", " ", txt(".rain-cool")) and "18〜20時の間に" not in txt(".rain-cool") and pg.locator(".rain-cool .fold-btn[aria-expanded=false]").count() == 1, txt(".rain-cool"))
         for _ in range((TODAY - RC_DAY).days + 1):
             pg.locator("button[aria-label$='1日後へ']").first.click(); calm()
         check("RC5 今日に戻ると出ない", pg.locator(".rain-cool").count() == 0)

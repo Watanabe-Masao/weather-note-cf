@@ -6569,4 +6569,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .rain-cool-basis dd { margin: 0; }
 /* 「20時 1.5 mm」の中で改行しない（時刻と値と単位がばらけない） */
 .rain-cool-nw { white-space: nowrap; }
+.rain-cool-basis h4 { margin: var(--space-3) 0 var(--space-1); font-size: var(--size-sm); }
+.rain-cool-rep { margin-left: var(--space-2); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.rain-cool-about { margin: 0; color: var(--ink-secondary); }
 .rain-cool-rules { margin: var(--space-2) 0 0; padding-left: 1.2em; color: var(--ink-secondary); }
