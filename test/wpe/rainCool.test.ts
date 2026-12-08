@@ -185,8 +185,9 @@ describe("判定できないわけの構造（M1b B、12/8）：構造が正本�
     consistent(r);
     const rr = runRainCool(rainDay({}, null), tempDay(15, { 13: 18, 15: 14 }), DAY);
     const ru = rr.unknown.find((x) => x.rain.end === "2026-12-05T14:00")!;
-    expect(ru.rain.missing).toEqual([{ t: "2026-12-05T14:00", code: ru.rain.missing![0]!.code }]);
-    expect(ru.rain.why).toBe(`2026-12-05T14:00 の雨が使えない（${ru.rain.missing![0]!.code}）`);
+    // 期待する記号を明示する（返った値を期待値に使わない：M1b B 実装審査の推奨）。欠測の点は none: "absent"（test/wpe/parity.ts の hourly）
+    expect(ru.rain.missing).toEqual([{ t: "2026-12-05T14:00", code: "absent" }]);
+    expect(ru.rain.why).toBe("2026-12-05T14:00 の雨が使えない（absent）");
     consistent(rr);
   });
   it("成り立った組・不成立の日には付かない", () => {
