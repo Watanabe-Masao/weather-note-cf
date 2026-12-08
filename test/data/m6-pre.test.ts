@@ -2,7 +2,7 @@
 // 本番のコードは変えない。ここに書いた「今の動き」は、移し替えの PR で
 //   - 移設のみの PR：同じ結果のまま（この試験は通ったまま）
 //   - 意味修正の PR：意図した所だけが変わる（この試験の期待を、承認した形に書き換える）
-// として使う。今の main が約束を破っている所は it.fails（既知の失敗）にする（直す段：P1c・P5c・P10b）。
+// として使う。今の main が約束を破っている所は it.fails（既知の失敗）にする（直す段：P1c・P5-0・P10b）。直した段で普通の試験に戻す（P5-0 は月の画面の monthDays）。
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { AirHour, MeasuredHour } from "../../shared/airQuality";
@@ -13,7 +13,7 @@ import { dayStats, measuredRows } from "../../src/airBreakdown";
 import { airDay, airGistText, measuredMean, PM25_STANDARD, pmReading } from "../../src/airSummary";
 import type { WeatherStore } from "../../src/data/store";
 import { type Part, restWord, type Shown } from "../../src/todaySplit";
-import { statsOf } from "../../src/ui/MonthReview";
+import { monthDays, statsOf } from "../../src/ui/MonthReview";
 
 const cams = (vals: (number | null)[], dust: (number | null)[] = vals.map(() => null)): AirHour[] => vals.map((v, h) => ({ h, pm2_5: v, pm10: null, dust: dust[h] ?? null, aod: null }));
 
@@ -76,9 +76,15 @@ describe("前段 P5：月の集計に入る日（設計審査 M6-P7D-02、Q6）"
     expect([s.rain, s.rainDays, s.temp]).toEqual([30, 1, (10 + 10 + 20) / 3]);
   });
 
-  it.fails("【既知の失敗】予報の行（今日の分）は、月の平均・合計・日数に入れない（DS-01：観測の統計に予報の値を入れない。直すのは P5c）", () => {
-    const s = statsOf(store, "47893", days);
+  it("P5-0：月の画面が数える日は終わった日だけ。今日の予報の行は、月の平均・合計・日数に入らない（DS-01、集計の契約 Q6。前段の既知の失敗を戻した）", () => {
+    expect(monthDays("2026-12", "2026-12-03")).toEqual(["2026-12-01", "2026-12-02"]);
+    const s = statsOf(store, "47893", monthDays("2026-12", "2026-12-03"));
     expect([s.rain, s.rainDays, s.temp]).toEqual([0, 0, 10]);
+  });
+  it("P5-0：月の 1 日は数える日が無い。終わった月は月末まで", () => {
+    expect(monthDays("2026-12", "2026-12-01")).toEqual([]);
+    expect(monthDays("2026-11", "2026-12-01")).toHaveLength(30);
+    expect(monthDays("2027-01", "2026-12-09")).toEqual([]);
   });
 });
 

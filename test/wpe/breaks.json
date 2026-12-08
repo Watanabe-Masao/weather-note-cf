@@ -335,6 +335,17 @@
         "test/wpe/agg.test.ts"
       ],
       "expect": "見張り"
+    },
+    {
+      "id": "P5-0",
+      "kind": "月の画面：今日（予報の行）を月の平均・合計・日数に入れる",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "export const monthDays = (month: string, today: string) => daysOf(month).filter((d) => d < today);",
+      "to": "export const monthDays = (month: string, today: string) => daysOf(month).filter((d) => d <= today);",
+      "tests": [
+        "test/data/m6-pre.test.ts"
+      ],
+      "expect": "P5-0"
     }
   ]
 }

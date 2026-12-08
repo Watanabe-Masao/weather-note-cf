@@ -42,6 +42,11 @@ const daysOf = (month: string) => {
   for (let d = first; d.startsWith(month); d = addDays(d, 1)) out.push(d);
   return out;
 };
+/**
+ * 月の概要が数える日：終わった日だけ（今日より前。WPE M6 Phase 7 P5-0、集計の契約 Q6・2-2）。
+ * 今日は途中で、今日の行は予報の値なので、観測の月の数字に入れない（DS-01）。年の概要と同じ（12/1 独立レビュー）。
+ */
+export const monthDays = (month: string, today: string) => daysOf(month).filter((d) => d < today);
 const yearBefore = (month: string) => `${+month.slice(0, 4) - 1}${month.slice(4)}`;
 const label = (month: string) => `${+month.slice(0, 4)}年${+month.slice(5)}月`;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -105,13 +110,14 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
   };
 }
 
-/** `today`: the month runs up to it (this month's later days have no records yet). */
 /** A legend's round bar (最高〜最低 の見本): 6 wide, its ends a full half-circle. */
 const PILL_W = 6;
 
 export function MonthReview({ store, station, month, today, onClose }: { store: WeatherStore | null; station: string; month: string; today: string; onClose: () => void }) {
   const before = yearBefore(month);
-  const days = daysOf(month).filter((d) => d <= today);
+  // 終わった日だけ（P5-0）。今月を見ているときは、今日を入れていないことを上で 1 行言う。
+  const days = monthDays(month, today);
+  const thisMonth = month === today.slice(0, 7);
   // 前年同曜日 everywhere (2026-11-16): each day against the day 52 weeks before, so a Saturday
   // always meets a Saturday — the month, the chosen days, the graphs and the day's card alike.
   const daysB = days.map((d) => addDays(d, -PREV_SAME_WEEKDAY));
@@ -282,6 +288,13 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   /** Exactly these days chosen (a quick button), or the whole month again when they already are. */
   const seriesA = metric === "daylight" ? days.map((d) => sunRow(d, station)) : full.rows;
   const seriesB = metric === "daylight" ? daysB.map((d) => sunRow(d, station)) : fullB.rows;
+  // 月の 1 日：終わった日がまだ無い。数字もグラフも出さず、そう言うだけ（0 日・0 mm と言わない）。
+  if (!days.length)
+    return (
+      <ModalSheet title={`${label(month)}の概要`} label={`${label(month)}の概要`} onClose={onClose} size="full" className="day-summary-sheet month-review">
+        <p className="month-empty">{label(month)}は、まだ終わった日がありません。月の概要は終わった日だけで数えるので、明日から見られます。</p>
+      </ModalSheet>
+    );
     return (
       <ModalSheet title={`${label(month)}の概要`} label={`${label(month)}の概要`} onClose={onClose} size="full" className="day-summary-sheet month-review">
         {/* 上は どのページでも同じ（絞り込み・まとめの数字）、下をページに。
@@ -344,6 +357,11 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
             <Tile name="雨" value={a.rain} unit="mm" other={b.rain} digits={0} color={DATA.rain} note={`${a.rainDays}日`} recent={rc?.rain} mark={!!scope} />
             <Tile name="日照" value={a.sun} unit="時間" other={b.sun} digits={0} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
           </div>
+          {thisMonth && (
+            <p className="chart-key-note month-scope-note">
+              {md(days[days.length - 1])} までの {days.length}日です。今日（{md(today)}）は途中なので入れていません。
+            </p>
+          )}
           <RecentScopeNote text={scope} />
           {rc && <RecentNote rc={rc} />}
           <InsufficientNote list={a.insufficient} />

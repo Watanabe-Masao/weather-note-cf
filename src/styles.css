@@ -6556,6 +6556,8 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* 比べた期間（ER-11）：「ここ5年」の ※ と、下の1行。 */
 .month-tile-mark { font-size: var(--size-xs); margin-left: var(--space-1); vertical-align: super; line-height: 0; }
 .month-review .month-scope-note { margin-top: var(--space-3); }
+/* 月の 1 日（終わった日がまだ無い、P5-0）：数字の代わりの 1 文。 */
+.month-empty { margin: var(--space-4) 0; font-size: var(--size-base); color: var(--ink-secondary); }
 
 /* 降水と気温の下がりが重なった時間（WPE M3a、RainCoolOverlap） */
 .rain-cool { margin-top: var(--space-3); }
