@@ -1,6 +1,6 @@
 // 空気質の 1 日の値（時間の数・平均・最大）の正本（WPE M6 Phase 7 P1a、集計の契約 設計 第3版 K2・K3）。
 // 画面の 3 つ（airSummary の airDay・measuredMean、airBreakdown の dayStats）と、ふだんの物差し（airUsual の dayValue）が、
-// ここだけを呼ぶ。P1b で Worker の airForecast も同じ関数を呼ぶ（データの層なので、集計の公開入口は通さない）。
+// ここだけを呼ぶ。Worker の比較の空気（worker/src/airForecast.ts の airDaysOf、P1b）も同じ関数を呼ぶ（データの層なので、集計の公開入口は通さない）。
 // P1a は移すだけ：結果は今のまま（要る時間の数は呼ぶ側が渡す。今は 0 か 20）。要る時間を用途ごとに決め直すのは P1c。
 
 export interface AirDayStats {

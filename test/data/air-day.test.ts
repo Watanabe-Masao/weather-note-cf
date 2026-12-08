@@ -1,7 +1,9 @@
-// 空気質の 1 日の値の正本（shared/airDay.ts、WPE M6 Phase 7 P1a：移すだけ）。
+// 空気質の 1 日の値の正本（shared/airDay.ts、WPE M6 Phase 7 P1a・P1b：移すだけ）。
 // 移す前の 4 つの式をここに写して、乱数で作った並び（欠け・NaN・Infinity・同点を混ぜる）で、移した後と同じ結果かを確かめる。
 import { describe, expect, it } from "vitest";
 import { airDayStats } from "../../shared/airDay";
+import { addDays } from "../../shared/dates";
+import { type AirDayRow, airDaysOf } from "../../worker/src/airForecast";
 import type { AirHour, MeasuredHour } from "../../shared/airQuality";
 import { DAY_MIN_HOURS, dayValue } from "../../shared/airUsual";
 import { dayStats } from "../../src/airBreakdown";
@@ -70,5 +72,55 @@ describe("空気質の 1 日の値（airDayStats）", () => {
       compared += 5;
     }
     expect(compared).toBe(10000);
+  });
+});
+
+describe("Worker の比較の空気の日ごとのまとめ（airDaysOf、P1b：関数に出して同じ正本を呼ぶ。移すだけ）", () => {
+  type R = AirDayRow;
+  /** 移す前（readAirDays の中）の式。 */
+  const beforeDays = (past: R[], fc: R[], meas: Map<string, number[]>, from: string, to: string, today: string) => {
+    const byDay = (rows: R[]) => {
+      const out = new Map<string, R[]>();
+      for (const r of rows) if (r.pm2_5 != null || r.dust != null) out.set(r.d, [...(out.get(r.d) ?? []), r]);
+      return out;
+    };
+    const p = byDay(past);
+    const f = byDay(fc);
+    const days = [];
+    for (let d = from; d <= to; d = addDays(d, 1)) {
+      let kind: "past" | "forecast" | "none" = "none";
+      let rows: R[] = [];
+      if (d < today && p.get(d)?.length) [kind, rows] = ["past", p.get(d)!];
+      else if (f.get(d)?.length) [kind, rows] = ["forecast", f.get(d)!];
+      const pm = rows.map((r) => r.pm2_5).filter((v): v is number => v != null);
+      const dust = rows.filter((r) => r.dust != null);
+      const top = dust.reduce<R | null>((a, r) => (a == null || r.dust! > a.dust! ? r : a), null);
+      const mv = meas.get(d) ?? [];
+      days.push({ date: d, kind, pmMean: pm.length ? pm.reduce((a, v) => a + v, 0) / pm.length : null, pmHours: pm.length, dustMax: top ? top.dust : null, dustMaxH: top ? top.h : null, dustHours: dust.length, measuredMean: mv.length ? mv.reduce((a, v) => a + v, 0) / mv.length : null, measuredHours: mv.length });
+    }
+    return days;
+  };
+
+  it("過ぎた日は終わった日の値、今日と先の日・終わった日の値がまだ無い日は予測、どちらも無ければ none（今の動きを固定）", () => {
+    const row = (d: string, h: number, pm: number | null, dust: number | null = null): R => ({ d, h, pm2_5: pm, dust });
+    const days = airDaysOf([row("2026-12-07", 1, 10, 5)], [row("2026-12-07", 1, 99), row("2026-12-08", 3, 20, 7), row("2026-12-09", 2, 30)], new Map([["2026-12-07", [8, 12]]]), "2026-12-06", "2026-12-09", "2026-12-09");
+    expect(days.map((x) => [x.date, x.kind, x.pmMean, x.dustMaxH, x.measuredMean])).toEqual([
+      ["2026-12-06", "none", null, null, null],
+      ["2026-12-07", "past", 10, 1, 10],
+      ["2026-12-08", "forecast", 20, 3, null],
+      ["2026-12-09", "forecast", 30, null, null],
+    ]);
+  });
+
+  it("移すだけ：移す前の式と、乱数の行 500 通りで同じ結果（種 20261209。D1 の値は数か null だけ：NaN・Infinity は SQLite・JSON から来ない）", () => {
+    const r = rng(20261209);
+    const val = () => (r() < 0.2 ? null : r() < 0.4 ? Math.floor(r() * 4) * 10 : Math.round(r() * 60 * 10) / 10);
+    const ds = ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"];
+    for (let k = 0; k < 500; k++) {
+      const rows = () => Array.from({ length: Math.floor(r() * 40) }, () => ({ d: ds[Math.floor(r() * ds.length)], h: Math.floor(r() * 24), pm2_5: val(), dust: val() }));
+      const meas = new Map(ds.filter(() => r() < 0.5).map((d) => [d, Array.from({ length: Math.floor(r() * 24) }, () => Math.round(r() * 50))]));
+      const [past, fc] = [rows(), rows()];
+      expect(airDaysOf(past, fc, meas, ds[0], ds[4], "2026-12-08")).toEqual(beforeDays(past, fc, meas, ds[0], ds[4], "2026-12-08"));
+    }
   });
 });
