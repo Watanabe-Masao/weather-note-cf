@@ -78,6 +78,10 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
   "standing.rank@3": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。画面（src/ui/tempStanding.ts）は、この演算の計算（ranksOf）を直に使っている（12/6 完了審査の補修 1 で、名前ごとの見張りが見つけた。今の画面の利用を止めないため公開のまま：MD-11。12/7 限定の確認で方針を承認。@3 で最後の日が使えなければ足りないに）` },
   "hour.mean@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: QUALITY },
   "hour.median@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: QUALITY },
+  // 期間の集計（M6 Phase 7 P0c）。画面・文は公開の入口（public.ts の aggregateOf）だけから使う（見張り：test/wpe/agg.test.ts）
+  "agg.mean@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。月・年・曜日・選んだ日々の、日の値の平均。欠けがあれば推定（estimated）、欠けが予定の日数の 10% を超えたら札（over）を付け、差・言葉・順位には使わない（集計の契約 Q7 B2）` },
+  "agg.sum@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。日の値の合計。欠けがあれば下限（lower）で、「合計」とは言わない（集計の契約 Q2）。負にならない量だけ` },
+  "agg.count@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。閾値以上の日の数。欠けた日は不明として数え、成立の日数は下限（集計の契約 2-5 の 3 値）` },
   "radiation.midday@1": { verification: "no-research", dataUses: ["past-observed", "today-partial", "forecast"], claimUses: ["fact"], published: true, limits: `${QUALITY}。日本時間 10〜14時の水平面の全天日射の平均（W/㎡）。朝夕・1日全体・瞬間最大・直射光だけの強さは表さない。予報は Open-Meteo の日射（前1時間の平均）を取得の契約の換算で受け、観測と混ぜない（外部審査 12/6）` },
   "series.features@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1"], limits: `${QUALITY}。段 2（予定の型）` },
   "temp.change@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1", "temp.fallSharp@2"], limits: `${QUALITY}。段 2（予定の型）。直接は公開しない（12/8 M3b 設計審査：temp.fallSharp@2 の構成資産としてだけ使う）` },

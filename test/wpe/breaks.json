@@ -291,6 +291,50 @@
         "test/wpe/m6-version.test.ts"
       ],
       "expect": "C-08b"
+    },
+    {
+      "id": "P0-1",
+      "kind": "集計：欠けが 10% を超えても札を付けない",
+      "file": "shared/wpe/ops/agg.ts",
+      "from": "const over = c.missing > allowedMissing(c.expected, p.maxMissingShare) ? 1 : 0;",
+      "to": "const over = 0;",
+      "tests": [
+        "test/wpe/agg.test.ts"
+      ],
+      "expect": "10%"
+    },
+    {
+      "id": "P0-2",
+      "kind": "集計：欠けのある合計を下限と言わない（合計として出す）",
+      "file": "shared/wpe/ops/agg.ts",
+      "from": "return { claim: { v, ...c }, ...(c.missing ? { lower: [\"v\"] } : {}), __full: true };",
+      "to": "return { claim: { v, ...c }, __full: true };",
+      "tests": [
+        "test/wpe/agg.test.ts"
+      ],
+      "expect": "下限"
+    },
+    {
+      "id": "P0-3",
+      "kind": "集計：台帳に移し替えの予定も理由も無い計算の場所を残す",
+      "file": "shared/wpe/ledger.ts",
+      "from": "  \"src/ui/WindRose.tsx#WindRose:sum\": { plan: \"P13\" },\n",
+      "to": "",
+      "tests": [
+        "test/wpe/agg.test.ts"
+      ],
+      "expect": "照らし 1"
+    },
+    {
+      "id": "P0-4",
+      "kind": "集計：画面が集計の演算を入口を通さず直に使う",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "import { type CSSProperties, Fragment, useContext, useEffect, useMemo, useRef, useState } from \"react\";",
+      "to": "import { aggMean } from \"../../shared/wpe/ops/agg\";\nexport const __aggDirect = aggMean;\nimport { type CSSProperties, Fragment, useContext, useEffect, useMemo, useRef, useState } from \"react\";",
+      "tests": [
+        "test/wpe/agg.test.ts"
+      ],
+      "expect": "見張り"
     }
   ]
 }

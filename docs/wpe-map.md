@@ -9,6 +9,8 @@ flowchart LR
     m_day_max["日最高気温（max、℃）<br><code>day.max</code>"]
     m_day_min["日最低気温（min、℃）<br><code>day.min</code>"]
     m_day_temp["日平均気温（mean、℃）<br><code>day.temp</code>"]
+    m_day_rain["日降水量（sum、mm）<br><code>day.rain</code>"]
+    m_day_sun["日照時間（日）（sum、h）<br><code>day.sun</code>"]
     m_hour_temp["気温（毎時）（instant、℃）<br><code>hour.temp</code>"]
     m_hour_radiation["全天日射量（前1時間）（sum、MJ/㎡）<br><code>hour.radiation</code>"]
     m_hour__["時別の値（ある時刻の、何日分か。受け付ける時間の意味は演算ごと）<br><code>hour.*</code>"]
@@ -19,6 +21,9 @@ flowchart LR
     hour_mean_4["時刻ごとの平均（何日分か）<br><code>hour.mean@4</code> 1h<br><small>数：expected</small>"]
     hour_median_4["時刻ごとの中央値（何日分か）<br><code>hour.median@4</code> 1h<br><small>数：expected</small>"]
     radiation_midday_1["平均日射（10〜14時）<br><code>radiation.midday@1</code> 1h"]
+    agg_mean_1["期間の平均<br><code>agg.mean@1</code> 1d<br><small>数：maxMissingShare・minDays</small>"]
+    agg_sum_1["期間の合計<br><code>agg.sum@1</code> 1d"]
+    agg_count_1["閾値以上の日の数<br><code>agg.count@1</code> 1d<br><small>数：atLeast</small>"]
   end
   subgraph 段2
     series_features_4["時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度）<br><code>series.features@4</code> 1h<br><small>数：at・above・gap・win・cover</small>"]
@@ -44,6 +49,15 @@ flowchart LR
   m_hour__ --> series_features_4
   m_hour_temp --> temp_change_2
   m_hour_radiation --> radiation_midday_1
+  m_day_temp --> agg_mean_1
+  m_day_max --> agg_mean_1
+  m_day_min --> agg_mean_1
+  m_day_rain --> agg_sum_1
+  m_day_sun --> agg_sum_1
+  m_day_rain --> agg_count_1
+  m_day_sun --> agg_count_1
+  m_day_max --> agg_count_1
+  m_day_min --> agg_count_1
   series_features_4 --> recipe_wetCool_4
   series_features_4 --> recipe_rainCool_1
   temp_change_2 --> recipe_rainCool_1
@@ -64,6 +78,9 @@ flowchart LR
 | `series.features@4` | 時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度） | 2 | 1h | `hour.*` | — | （まだ無い） |
 | `temp.change@2` | 気温の変化（ちょうど win 時間の組ごと：いちばん大きな上がり・下がり、いつもより大きい上がり） | 2 | 1h | `hour.temp` | — | （まだ無い） |
 | `radiation.midday@1` | 平均日射（10〜14時） | 1 | 1h | `hour.radiation` | — | `src/chartMetrics.ts` |
+| `agg.mean@1` | 期間の平均 | 1 | 1d | `day.temp`・`day.max`・`day.min` | — | （まだ無い） |
+| `agg.sum@1` | 期間の合計 | 1 | 1d | `day.rain`・`day.sun` | — | （まだ無い） |
+| `agg.count@1` | 閾値以上の日の数 | 1 | 1d | `day.rain`・`day.sun`・`day.max`・`day.min` | — | （まだ無い） |
 
 ## 組み合わせ（ER-08）
 
@@ -112,6 +129,9 @@ flowchart LR
 | `series.features@4` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。段 2（予定の型） | — |
 | `temp.change@2` | 演算 | 研究は要らない | — | — | past-observed | fact | しない | `ref.tempRiseNormal@2` | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。段 2（予定の型）。直接は公開しない（12/8 M3b 設計審査：temp.fallSharp@2 の構成資産としてだけ使う） | — |
 | `radiation.midday@1` | 演算 | 研究は要らない | — | — | past-observed・today-partial・forecast | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。日本時間 10〜14時の水平面の全天日射の平均（W/㎡）。朝夕・1日全体・瞬間最大・直射光だけの強さは表さない。予報は Open-Meteo の日射（前1時間の平均）を取得の契約の換算で受け、観測と混ぜない（外部審査 12/6） | — |
+| `agg.mean@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。月・年・曜日・選んだ日々の、日の値の平均。欠けがあれば推定（estimated）、欠けが予定の日数の 10% を超えたら札（over）を付け、差・言葉・順位には使わない（集計の契約 Q7 B2） | — |
+| `agg.sum@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。日の値の合計。欠けがあれば下限（lower）で、「合計」とは言わない（集計の契約 Q2）。負にならない量だけ | — |
+| `agg.count@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。閾値以上の日の数。欠けた日は不明として数え、成立の日数は下限（集計の契約 2-5 の 3 値） | — |
 | `rain.burst@3` | パターン | 研究・検証済み | 47893・`jma.hourly` | hitH 4・concentration 0.7 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
 | `rain.steady@2` | パターン | 研究・検証済み | 47893・`jma.hourly` | longest 6 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
 | `rain.intermittent@3` | パターン | 研究・検証済み | 47893・`jma.hourly` | gap 3・events 2 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない。天気概況の「時々雨」との対応は不合格（C3：55 事例中 13、23.6%）。3時間以上やんで降り直したことは言えるが、「時々」とは言えない。言わない：時々雨（天気概況の「時々」と同じものとは言えない） | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |

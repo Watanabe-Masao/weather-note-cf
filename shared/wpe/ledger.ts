@@ -1,0 +1,143 @@
+// 意味の台帳（WPE M6 Phase 7 P0c、集計の契約 設計 第3版 4 章、設計審査 M6-P7D-17：既にある登録に無い欄だけ）。
+// 既にあるもの（ここに書かない）：使っている所（shared/wpe/map.ts が import から作り docs/wpe-map.md に出す）・用途・限界・根拠（ASSET_META）・
+// 品質の条件と時間の意味（演算の定義）・正本と入口（registry.ts・public.ts）。
+// ここに書くのは、足りない 3 つだけ：意味の名前 → 演算（と変数・事実の判定の閾値）、移し替え前の場所（calc-sites の識別子）、試験の ID。
+// 演算は台帳を読まない（演算の指紋に入れない）。数や閾値の値は、演算のパラメータとして結果の params に残る（ここは呼ぶときの値を持つだけ）。
+
+/** 1 つの意味：画面が「月の平均気温」のように言うもの。入口（public.ts の aggregateOf）は、ここにある意味の名前だけを受ける。 */
+export interface Meaning {
+  id: string;
+  label: string;
+  /** 演算の名前（id@版）。 */
+  op: string;
+  /** 材料の変数（登録の id）。 */
+  var: string;
+  /** 呼ぶときのパラメータ（事実の判定の閾値：雨の日 1 mm など。集計の契約 2-6）。 */
+  params?: Readonly<Record<string, number>>;
+  /** 移し替え前の場所（calc-sites の識別子）。 */
+  movedFrom: readonly string[];
+  /** 確かめる試験の ID。 */
+  tests: readonly string[];
+}
+
+export const MEANINGS: readonly Meaning[] = [
+  { id: "period.tempMean", label: "期間の平均気温（日平均気温の平均）", op: "agg.mean@1", var: "day.temp", movedFrom: ["src/ui/MonthReview.tsx#statsOf:mean"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.maxMean", label: "期間の最高気温の平均", op: "agg.mean@1", var: "day.max", movedFrom: ["src/ui/MonthReview.tsx#statsOf:mean"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.minMean", label: "期間の最低気温の平均", op: "agg.mean@1", var: "day.min", movedFrom: ["src/ui/MonthReview.tsx#statsOf:mean"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.rainTotal", label: "期間の降水量の合計", op: "agg.sum@1", var: "day.rain", movedFrom: ["src/ui/MonthReview.tsx#statsOf:sum"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.sunTotal", label: "期間の日照時間の合計", op: "agg.sum@1", var: "day.sun", movedFrom: ["src/ui/MonthReview.tsx#statsOf:sum"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.rainDays", label: "雨の日の数（日降水量 1 mm 以上）", op: "agg.count@1", var: "day.rain", params: { atLeast: 1 }, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.hot30Days", label: "真夏日の数（最高気温 30℃ 以上）", op: "agg.count@1", var: "day.max", params: { atLeast: 30 }, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.hot25Days", label: "夏日の数（最高気温 25℃ 以上）", op: "agg.count@1", var: "day.max", params: { atLeast: 25 }, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
+];
+
+export const meaningOf = (id: string): Meaning | undefined => MEANINGS.find((m) => m.id === id);
+
+/**
+ * 分類表（第2版、計 101 の識別子）の、移し替えの予定（集計の契約 設計 第3版 5-2）。試験（照らし 1）が、calc-sites の cls=weather の識別子が
+ * ここか MEANINGS の movedFrom にあるか（理由なしで残らないか）、ここに calc-sites に無い識別子が残っていないかを見張る。移したら、ここから外す。
+ *   plan：移す段（P1a〜P13）。keep：残す理由（C 表示処理・データの層の正本）。out：WPE の対象外の理由（D）。
+ */
+export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string } | { out: string }>> = {
+  "src/account/MaintenanceSheet.tsx#MaintenanceBody:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/airBreakdown.ts#dayStats:Math.max": { plan: "P1a" },
+  "src/airBreakdown.ts#dayStats:reduce": { plan: "P1a" },
+  "src/airSummary.ts#airDay:reduce": { plan: "P1a" },
+  "src/airSummary.ts#measuredMean:reduce": { plan: "P1a" },
+  "src/airVerdict.ts#latestMeasuredHour:Math.max": { plan: "P9b" },
+  "src/chartMetrics.ts#dailyRadiation:reduce": { plan: "P8" },
+  "src/chartMetrics.ts#hourlyExtreme:Math.max": { plan: "P10a" },
+  "src/chartMetrics.ts#hourlyExtreme:Math.min": { plan: "P10a" },
+  "src/data/authority.ts#decideHours:Math.max": { keep: "データの層の正本（出どころの順位と確定の判断）。分類表 第2版 #10" },
+  "src/data/official.ts#overlayOfficial:reduce": { plan: "P2" },
+  "src/data/store.ts#plan.flush:Math.min": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/dayDetail.ts#axisRange:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/dayDetail.ts#axisRange:Math.min": { keep: "C 表示処理（分類表 第2版）" },
+  "src/daySummaryLines.ts#hourNowOf:Math.max": { plan: "P9b" },
+  "src/daySummaryLines.ts#rainLine:reduce": { plan: "P10a" },
+  "src/daySummaryLines.ts#todayRainLine:reduce": { plan: "P10b" },
+  "src/daySummaryLines.ts#windLine:Math.max": { plan: "P10a" },
+  "src/daySummaryLines.ts#windLine:Math.min": { plan: "P10a" },
+  "src/flows/screenFlows.ts#compareCells.perPerson:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/flows/screenFlows.ts#compareCells.pooled:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/flows/screenFlows.ts#compareCells:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/startupTiming.ts#markFirstView:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/AirCompare.tsx#AirCompareDays:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/AirCompare.tsx#AirCompareHours:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/AirQualityCard.tsx#Panels:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/Chart.tsx#ValueLabels:reduce": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/DayDetail.tsx#Parts.mean:reduce": { plan: "P7" },
+  "src/ui/DayDetail.tsx#Parts.peak:Math.max": { plan: "P7" },
+  "src/ui/DayDetail.tsx#Parts:mean": { plan: "P7" },
+  "src/ui/DayGlance.tsx#Tiles:Math.max": { plan: "P12" },
+  "src/ui/DayGlance.tsx#Tiles:Math.min": { plan: "P12" },
+  "src/ui/FeelBar.tsx#bandGradient:reduce": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:Math.max": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:Math.min": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/HourCompare.tsx#HourCompare:Math.min": { plan: "P13" },
+  "src/ui/LearnedCompareBoard.tsx#LearnedCompareBoard:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/LightTrend.tsx#LevelView.win:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/LightTrend.tsx#LevelView.win:Math.min": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/LightTrend.tsx#LevelView:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/LightTrend.tsx#LevelView:Math.min": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/MiniDayChart.tsx#MiniDayChart:reduce": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/MonthOutlook.tsx#Classes:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/MonthReview.tsx#FeelMonth.bar:reduce": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/MonthReview.tsx#MonthReport.tyLine:reduce": { plan: "P3" },
+  "src/ui/MonthReview.tsx#MonthReport:mean": { plan: "P5b" },
+  "src/ui/MonthReview.tsx#MonthReport:sum": { plan: "P5b" },
+  "src/ui/MonthReview.tsx#MonthReview:statsOf": { plan: "P5a" },
+  "src/ui/MonthReview.tsx#MonthSeries:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/MonthReview.tsx#MonthSeries:Math.min": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/MonthReview.tsx#WeekDetail.noonLevel:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/MonthReview.tsx#WeekDetail.value:mean": { plan: "P6" },
+  "src/ui/MonthReview.tsx#WeekDetail.value:sum": { plan: "P6" },
+  "src/ui/MonthReview.tsx#WeekDetail:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/MonthReview.tsx#WeekDetail:Math.min": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/MonthReview.tsx#mean:reduce": { plan: "P5a" },
+  "src/ui/MonthReview.tsx#rowIn:Math.max": { plan: "P7" },
+  "src/ui/MonthReview.tsx#rowIn:Math.min": { plan: "P7" },
+  "src/ui/MonthReview.tsx#rowIn:mean": { plan: "P7" },
+  "src/ui/MonthReview.tsx#rowIn:sum": { plan: "P7" },
+  "src/ui/MonthReview.tsx#statsOf:mean": { plan: "P5a" },
+  "src/ui/MonthReview.tsx#statsOf:sum": { plan: "P5a" },
+  "src/ui/MonthReview.tsx#sum:reduce": { plan: "P5a" },
+  "src/ui/MoonSheet.tsx#MoonSheet:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/MoonSheet.tsx#MoonSheet:Math.min": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/MoonSheet.tsx#MoonTrend:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/MoonSheet.tsx#MoonTrend:Math.min": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/MoonStory.tsx#MoonStory:Math.max": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/MoonStory.tsx#MoonStory:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/MoonStory.tsx#beatToProgress:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/MoonStory.tsx#pauseSum:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/MoonStory.tsx#progressToBeat:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/NormalWhy.tsx#NormalWhy:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/PartsOutlook.tsx#PartsOutlook:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/RainAsOfCard.tsx#RainAsOfCard:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/Settings.tsx#SettingsBody:Math.max": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/ShortHistoryBoard.tsx#ShortHistoryBoard:Math.max": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/ShortHistoryBoard.tsx#ShortHistoryBoard:Math.min": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/SunSheet.tsx#SunSheet:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/SunTestBoard.tsx#SunTestBoard:Math.max": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/SunTestBoard.tsx#SunTestBoard:Math.min": { out: "D WPE の対象外（分類表 第2版）" },
+  "src/ui/TempStanding.tsx#TempStanding:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/TempStanding.tsx#TempStanding:Math.min": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/TyphoonSheet.tsx#TyphoonSheet:reduce": { plan: "P3" },
+  "src/ui/WindRose.tsx#WindRose:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/WindRose.tsx#WindRose:sum": { plan: "P13" },
+  "src/ui/YearReview.tsx#YearFeel.bar:reduce": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/YearReview.tsx#YearMonths:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/YearReview.tsx#YearMonths:Math.min": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/YearReview.tsx#YearReview:statsOf": { plan: "P5a" },
+  "src/ui/forecastHistory/ForecastHistory.tsx#ForecastHistoryPanel:Math.max": { plan: "P9a・P9b" },
+  "src/ui/forecastHistory/IssueWeek.tsx#WeekTable:reduce": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/forecastHistory/IssueWeek.tsx#popMax:reduce": { plan: "P2" },
+  "src/ui/forecastHistory/SplitHeader.tsx#SplitHeader:reduce": { plan: "P10b" },
+  "src/ui/forecastHistory/actual.ts#rangedTemps:Math.max": { plan: "P9a" },
+  "src/ui/forecastHistory/actual.ts#rangedTemps:Math.min": { plan: "P9a" },
+  "src/ui/jmaTemps.ts#jmaNearText:reduce": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/rainNow/RainNowBoard.tsx#aheadItems:reduce": { plan: "P13" },
+  "src/ui/rainNow/RainNowGraph.tsx#RainNowGraph.pick:reduce": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/sheetMotion.ts#releaseTarget:reduce": { out: "D WPE の対象外（分類表 第2版）" },
+};

@@ -6,7 +6,11 @@ import { checkUse, dataUseOf, type UseAnswer, type UseRequest } from "./gate";
 import type { FetchState, Traced } from "./provenance";
 import { RAIN_COOL, rainCoolComponentParams, type RainCoolResult, runRainCoolTraced } from "./rainCool";
 import type { WeatherRow } from "../types";
-import { type HourDay, seriesOfHours } from "./series";
+import { meaningOf } from "./ledger";
+import { OPS } from "./registry";
+import { type DayFacts, type DayRow, type HourDay, seriesOfDayRows, seriesOfHours } from "./series";
+import { opName, run } from "./op";
+import type { Outcome } from "./types";
 import { runTempFall, TEMP_FALL, tempFallDef, type TempFallResult } from "./tempFall";
 import type { Series } from "./types";
 
@@ -132,3 +136,37 @@ export function tempFallOfDay(
   const temp = seriesOfHours("hour.temp", d.days, { from: `${d.prevDate}T22:00`, to: d.target.to }, d.opts);
   return { ...tempFallPublic(temp, d.target, { dataUse: "past-observed", claimUse: "fact", fetchedAt: d.fetchedAt, ...req }), fetchedAt: d.fetchedAt };
 }
+
+/** 期間の集計に渡す 1 日（画面の store の getDay）。fetchedAt は取得の時刻（ms）、fixed はその日の値が確定しているか。 */
+export interface AggDay {
+  date: string;
+  row: WeatherRow | null | undefined;
+  fixed: boolean;
+  fetchedAt?: number;
+}
+
+/**
+ * 期間の集計の公開の入口（WPE M6 Phase 7 P0c、集計の契約 設計 第3版 3 章・設計審査 M6-P7D-08）：意味の台帳の名前（shared/wpe/ledger.ts）だけを受け、
+ * 台帳に無い名前は断る（変数と集め方を自由に受けない）。データは呼ぶ側が日の行・確定・取得の時刻を渡し、系列は実際の行から作る（seriesOfDayRows）。
+ * 期間 frame は [from, to)（日付）。月の画面は「終わった日まで」を渡す（集計の契約 Q6）。予報の行は使わない。
+ * 入口（checkUse）を通してから走らせる。断ったら結果を返さない。facts は日の種類ごとの日（確定・確定前・使わなかった日とわけ）。
+ */
+export function aggregateOf(
+  meaning: string,
+  where: string,
+  days: readonly AggDay[],
+  frame: { from: string; to: string },
+  req: Pick<UseRequest, "now"> = {},
+): { answer: UseAnswer; result?: Outcome; facts?: DayFacts } {
+  const m = meaningOf(meaning);
+  if (!m) return { answer: { ok: false, asset: meaning, refused: "unknown-meaning", why: `意味の台帳に無い：${meaning}` } };
+  const op = OPS.find((o) => opName(o) === m.op);
+  if (!op) throw new Error(`台帳の演算が登録に無い：${m.op}`);
+  const rows: DayRow[] = days.map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, ...(jst(d.fetchedAt) ? { fetchedAt: jst(d.fetchedAt)! } : {}) }));
+  const { series, facts } = seriesOfDayRows(m.var, rows, frame, { where });
+  const params = { ...Object.fromEntries(Object.entries(op.params).map(([k, p]) => [k, (p as { value: number }).value])), ...(m.params ?? {}) };
+  const answer = checkUse(m.op, { channel: "public", dataUse: "past-observed", claimUse: "fact", inputs: [series], params, ...req });
+  if (!answer.ok) return { answer };
+  return { answer, result: run(op, series, (m.params ?? {}) as never), facts };
+}
+
