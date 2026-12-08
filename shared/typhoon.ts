@@ -14,6 +14,8 @@
 // built by scripts/typhoon-tracks.ts) and by the check that chose the shape (research/typhoon, TY-01).
 // 出典：気象庁 RSMC Tokyo ベストトラック。強風域・暴風域に入ったかの判定は Weather Note による。
 
+import { formatNumber } from "./numbers";
+
 export interface TrackPoint {
   /** UTC, ms. */
   t: number;
@@ -302,3 +304,23 @@ export function tracksEnd(storms: Storm[]): string | null {
   for (const s of storms) for (const p of s.points) if (p.t > t) t = p.t;
   return Number.isFinite(t) ? new Date(t + 9 * 3_600_000).toISOString().slice(0, 10) : null;
 }
+
+// ── 期間のまとめ（WPE M6 Phase 7 P3：月の概要の tyLine と台風の画面の 2 つから移した。移すだけ） ──
+
+/** 域の段：2 暴風域・1 強風域・0 域の外。 */
+export type ZoneLevel = 0 | 1 | 2;
+/** 日の印（暴風域・強風域に入ったか）から域の段。 */
+export const zoneLevelOf = (t: Pick<TyphoonDay, "gale" | "violent">): ZoneLevel => (t.violent ? 2 : t.gale ? 1 : 0);
+/** 期間で入った域のいちばん強い段（何も無ければ 0）。 */
+export const strongestZone = (levels: readonly number[]): number => levels.reduce((m, l) => Math.max(m, l), 0);
+/** 段の名前（域の外は null）。 */
+export const zoneName = (level: number): "暴風域" | "強風域" | null => (level === 2 ? "暴風域" : level === 1 ? "強風域" : null);
+
+/** 期間でいちばん近づいたとき（同点は先）。無ければ null。 */
+export function nearestOf<T>(items: readonly T[], km: (t: T) => number): T | null {
+  return items.length ? items.reduce((a, b) => (km(b) < km(a) ? b : a)) : null;
+}
+
+/** 「いちばん近く 120km・985hPa」（月の概要と台風の画面で同じ文。km は toFixed(0) のまま：移すだけ）。 */
+export const nearestText = (km: number, pressure: number | null | undefined): string =>
+  `いちばん近く ${km.toFixed(0)}km${pressure ? `・${formatNumber(pressure, 0)}hPa` : ""}`;

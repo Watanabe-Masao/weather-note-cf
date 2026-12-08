@@ -64,6 +64,22 @@ export const DATA_MEANINGS: readonly DataMeaning[] = [
     movedFrom: ["src/data/official.ts#overlayOfficial:reduce", "src/ui/forecastHistory/IssueWeek.tsx#popMax:reduce"],
     tests: ["test/data/pop-day.test.ts"],
   },
+  {
+    id: "typhoon.nearest",
+    label: "台風が期間でいちばん近づいたとき（同点は先）と、その文「いちばん近く ○km・○hPa」（月の概要・台風の画面）",
+    at: "shared/typhoon.ts#nearestOf",
+    stage: "P3",
+    movedFrom: ["src/ui/MonthReview.tsx#MonthReport.tyLine:reduce", "src/ui/TyphoonSheet.tsx#TyphoonSheet:reduce"],
+    tests: ["test/data/typhoon-summary.test.ts"],
+  },
+  {
+    id: "typhoon.strongestZone",
+    label: "台風の期間で入った域のいちばん強い段（暴風域・強風域・域の外。月の概要・台風の画面）",
+    at: "shared/typhoon.ts#strongestZone",
+    stage: "P3",
+    movedFrom: ["src/ui/TyphoonSheet.tsx#TyphoonSheet:reduce"],
+    tests: ["test/data/typhoon-summary.test.ts"],
+  },
 ];
 
 /**
@@ -112,7 +128,6 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/ui/MiniDayChart.tsx#MiniDayChart:reduce": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/MonthOutlook.tsx#Classes:Math.max": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/MonthReview.tsx#FeelMonth.bar:reduce": { keep: "C 表示処理（分類表 第2版）" },
-  "src/ui/MonthReview.tsx#MonthReport.tyLine:reduce": { plan: "P3" },
   "src/ui/MonthReview.tsx#MonthReport:mean": { plan: "P5b" },
   "src/ui/MonthReview.tsx#MonthReport:sum": { plan: "P5b" },
   "src/ui/MonthReview.tsx#MonthReview:statsOf": { plan: "P5a" },
@@ -151,7 +166,6 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/ui/SunTestBoard.tsx#SunTestBoard:Math.min": { out: "D WPE の対象外（分類表 第2版）" },
   "src/ui/TempStanding.tsx#TempStanding:Math.max": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/TempStanding.tsx#TempStanding:Math.min": { keep: "C 表示処理（分類表 第2版）" },
-  "src/ui/TyphoonSheet.tsx#TyphoonSheet:reduce": { plan: "P3" },
   "src/ui/WindRose.tsx#WindRose:Math.max": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/WindRose.tsx#WindRose:sum": { plan: "P13" },
   "src/ui/YearReview.tsx#YearFeel.bar:reduce": { keep: "C 表示処理（分類表 第2版）" },

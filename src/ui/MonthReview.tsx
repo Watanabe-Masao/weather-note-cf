@@ -29,7 +29,7 @@ import type { ReviewWire } from "../../shared/reviewText";
 import { summaryAttr, useDaySummaryPress } from "./daySummaryPress";
 import { feelOn } from "../feelSeason";
 import { stationLatLon } from "../../shared/sunTimes";
-import { typhoonDaysAt, type TyphoonDay } from "../../shared/typhoon";
+import { nearestOf, nearestText, strongestZone, typhoonDaysAt, type TyphoonDay, zoneLevelOf, zoneName } from "../../shared/typhoon";
 import { useTyphoonRecord } from "../data/typhoon";
 import { type TyphoonRecord, unknownStretches, usesTelegrams } from "../../shared/typhoonRecent";
 import { formatNumber } from "../../shared/numbers";
@@ -1135,12 +1135,13 @@ function MonthReport({
     return [...by.values()];
   };
   const span = (ts: TyphoonDay[]) => (ts.length > 1 ? `${md(ts[0].date)}〜${md(ts[ts.length - 1].date)}` : md(ts[0].date));
-  const areaOf = (ts: TyphoonDay[]) => (ts.some((t) => t.violent) ? "暴風域" : ts.some((t) => t.gale) ? "強風域" : null);
+  // 域のいちばん強い段・いちばん近づいたとき・その文は shared/typhoon.ts の正本で（P3、移すだけ）。
+  const areaOf = (ts: TyphoonDay[]) => zoneName(strongestZone(ts.map(zoneLevelOf)));
   const tyLine = (ts: TyphoonDay[]) => {
     const inside = ts.filter((t) => t.gale);
-    const near = ts.reduce((x, t) => (t.nearestKm < x.nearestKm ? t : x));
+    const near = nearestOf(ts, (t) => t.nearestKm)!;
     const area = areaOf(ts);
-    return `台風${ts[0].storm.number}号：${span(inside.length ? inside : ts)} ${area ? `${area}に入った` : "近づいた（域の外）"}（いちばん近く ${near.nearestKm.toFixed(0)}km${near.pressure ? `・${formatNumber(near.pressure, 0)}hPa` : ""}）。`;
+    return `台風${ts[0].storm.number}号：${span(inside.length ? inside : ts)} ${area ? `${area}に入った` : "近づいた（域の外）"}（${nearestText(near.nearestKm, near.pressure)}）。`;
   };
   const tys = byStorm(typhoons, days);
   const tysB = byStorm(typhoonsB, days.map((d) => addDays(d, -PREV_SAME_WEEKDAY)));

@@ -327,6 +327,10 @@
   "kind": "unclassified",
   "n": 3
  },
+ "shared/typhoon.ts#nearestText:toFixed": {
+  "kind": "unclassified",
+  "n": 1
+ },
  "shared/typhoonMap.ts#coastPath:toFixed": {
   "kind": "unclassified",
   "n": 2
@@ -1385,10 +1389,6 @@
   "n": 1,
   "why": "時刻・昼の長さの差（分）"
  },
- "src/ui/MonthReview.tsx#tyLine:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/ui/MonthReview.tsx#MonthReport:Math.round": {
   "kind": "time",
   "n": 1,
@@ -1699,7 +1699,7 @@
  },
  "src/ui/TyphoonSheet.tsx#TyphoonSheet:toFixed": {
   "kind": "unclassified",
-  "n": 2
+  "n": 1
  },
  "src/ui/WeatherIcon.tsx#CompoundWeatherIcon:Math.round": {
   "kind": "geom",

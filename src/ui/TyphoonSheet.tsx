@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import stations from "../../shared/stations.json";
 import { formatNumber } from "../../shared/numbers";
 import { stationLatLon } from "../../shared/sunTimes";
-import { type Storm } from "../../shared/typhoon";
+import { nearestOf, nearestText, type Storm, strongestZone, zoneName } from "../../shared/typhoon";
 import type { TyphoonNow } from "../../shared/typhoonForecast";
 import {
   type Announcement,
@@ -163,16 +163,15 @@ export function TyphoonSheet({
   const near = hours.filter((h) => h.km <= 500 || h.level > 0);
   const from = near.length ? dayStart(near[0].t) : null;
   const to = near.length ? dayStart(near[near.length - 1].t) + 24 * H : null;
-  const nearest = hours.length
-    ? hours.reduce((a, b) => (b.km < a.km ? b : a))
-    : null;
-  const maxLevel = hours.reduce((m, h) => Math.max(m, h.level), 0);
+  // いちばん近づいたとき・域のいちばん強い段・その文は shared/typhoon.ts の正本で（P3、移すだけ）。
+  const nearest = nearestOf(hours, (h) => h.km);
+  const maxLevel = strongestZone(hours.map((h) => h.level));
 
   const sub = !storm
     ? record === "loading"
       ? "進路を読み込み中…"
       : "この台風の進路はまだ記録に入っていません。"
-    : `${name}は${maxLevel === 2 ? "暴風域" : maxLevel === 1 ? "強風域" : "域の外"}${nearest ? `（いちばん近く ${nearest.km.toFixed(0)}km${nearest.pressure ? `・${formatNumber(nearest.pressure, 0)}hPa` : ""}）` : ""}`;
+    : `${name}は${zoneName(maxLevel) ?? "域の外"}${nearest ? `（${nearestText(nearest.km, nearest.pressure)}）` : ""}`;
 
   return (
     <ModalSheet
