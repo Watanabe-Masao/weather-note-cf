@@ -2070,6 +2070,10 @@ with sync_playwright() as p:
         af_btn = pg.locator(".day-detail .asof .fold-btn")
         af_closed = af_btn.get_attribute("aria-expanded") == "false"
         af_btn.click(); calm()
+        # 12/8 実機：出どころの 2 行と差の説明は見出しの ⓘ の中（ふだんは一文と数字だけ）
+        af_compact = pg.locator(".day-detail .asof .asof-info").count() == 0 and pg.locator(".day-detail .asof .asof-src").count() == 0
+        pg.locator(".day-detail .asof .asof-title .info-btn").click(); calm(300)
+        check("RA0 雨の量（参考）：出どころと差の説明は ⓘ の中（閉じているときは出さない）", af_compact and pg.locator(".day-detail .asof .asof-src").count() == 1, (af_compact, pg.locator(".day-detail .asof .asof-src").count(), pg.locator(".day-detail .asof .asof-title .info-btn").count()))
         af = pg.evaluate("""() => { const c = document.querySelector('.day-detail .asof'); const r = c.getBoundingClientRect(); return {
           title: c.querySelector('.asof-title').textContent.replace(/\\s+/g, ' ').trim(),
           src: [...c.querySelectorAll('.asof-src > span')].map(e => e.textContent), lead: c.querySelector('.asof-lead').textContent,
