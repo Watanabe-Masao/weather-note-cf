@@ -11,6 +11,7 @@
 // 理由（NoValueWhy）は8つ：対象外・取れません・欠測・まだ・取得失敗・一部だけ（値は出す）・判定できない（12/4、R3-04）・観測値なし（///、12/4）。比べられない差は別（comparable）。
 
 import { FIRST_DAY } from "./dates";
+import { neededHours } from "./wpe/needed";
 import { isKnownCell } from "./jmaCell";
 import { DEFAULT_LAT_LON, nightHour, radiationNightHour, stationLatLon } from "./sunTimes";
 import type { NoValueWhy, WeatherRow } from "./types";
@@ -230,16 +231,12 @@ export function anemometerHeightOn(date: string): { height: number; certain: boo
  */
 export const isDoubtful = (row: Pick<WeatherRow, "raw"> | null | undefined, field: string): boolean => /#/.test(row?.raw?.[field] ?? "");
 
-/**
- * 何時間そろえば日の値を出すか（docs/data-selection.md DS-09 の表。数は値の性質で決める、ここ1か所）。
- *   extreme：最高・最低・中央値（気圧・視程）。足りなければ出さない。24 に足りなければ「取得できた範囲」と添える。
- *   fullDay：平均・合計（湿度・日射・空気質）と「1日分そろった」の判定。
- */
-export const MIN_HOURS = { extreme: 20, fullDay: 24 } as const;
+/** 何時間そろえば日の値を出すか（DS-09）。数の正本は shared/wpe/needed.ts（WPE の演算も読むので小さなファイルに：M6 集計の契約 案A）。 */
+export { MIN_HOURS } from "./wpe/needed";
 
-/** 時別の値から1日の最小・最大・中央値を出すのに要る時間の数。目視の区間は3時間ごと（1日8回）なので7回。 */
+/** 時別の値から1日の最小・最大・中央値を出すのに要る時間の数。目視の区間は3時間ごと（1日8回）なので7回。観測の方法はここで決める。 */
 export function minHoursFor(field: string, date: string | undefined, usual: number): number {
-  return date && methodOf(field, date) === "visual" ? 7 : usual;
+  return neededHours(usual, !!date && methodOf(field, date) === "visual");
 }
 
 export interface WhyInput {
