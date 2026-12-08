@@ -180,6 +180,50 @@
         "test/wpe/m6-format.test.ts"
       ],
       "expect": "B-04"
+    },
+    {
+      "id": "B-06",
+      "kind": "取得：知らない書き方のマス（11.6&）を値として読む",
+      "file": "worker/src/jma-tables.ts",
+      "from": "if (!isKnownCell(raw)) return { value: null, quality: \"missing\" };",
+      "to": "",
+      "tests": [
+        "test/wpe/m6-format.test.ts"
+      ],
+      "expect": "B-06"
+    },
+    {
+      "id": "B-07",
+      "kind": "取得：見出しの合う列が 2 つ以上でも、最初の列を読む",
+      "file": "worker/src/jma-tables.ts",
+      "from": "return hits.length === 1 ? hits[0] : -1;",
+      "to": "return hits.length ? hits[0] : -1;",
+      "tests": [
+        "test/wpe/m6-format.test.ts"
+      ],
+      "expect": "B-07"
+    },
+    {
+      "id": "B-08",
+      "kind": "取得：見出しの単位を見ない",
+      "file": "worker/src/jma-tables.ts",
+      "from": "if (want && got != null && got !== want) map[key] = -1;",
+      "to": "",
+      "tests": [
+        "test/wpe/m6-format.test.ts"
+      ],
+      "expect": "B-08"
+    },
+    {
+      "id": "B-13",
+      "kind": "取得：Open-Meteo の返した単位を見ない",
+      "file": "worker/src/open-meteo.ts",
+      "from": "if (OM_UNITS[k] && u !== OM_UNITS[k]) delete (out as Series)[k];",
+      "to": "if (false) delete (out as Series)[k];",
+      "tests": [
+        "test/wpe/m6-format.test.ts"
+      ],
+      "expect": "B-13"
     }
   ]
 }
