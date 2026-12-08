@@ -1,0 +1,93 @@
+// WPE M6 Phase 7 前段（集計の契約 設計 第2版 5-1、設計審査 12/9 M6-P7D-02・04・07）：移し替えの前に、今の差を試験で固定する。
+// 本番のコードは変えない。ここに書いた「今の動き」は、移し替えの PR で
+//   - 移設のみの PR：同じ結果のまま（この試験は通ったまま）
+//   - 意味修正の PR：意図した所だけが変わる（この試験の期待を、承認した形に書き換える）
+// として使う。今の main が約束を破っている所は it.fails（既知の失敗）にする（直す段：P1c・P5c・P10b）。
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { AirHour, MeasuredHour } from "../../shared/airQuality";
+import { DAY_MIN_HOURS, dayValue } from "../../shared/airUsual";
+import { MIN_HOURS } from "../../shared/availability";
+import type { WeatherRow } from "../../shared/types";
+import { dayStats, measuredRows } from "../../src/airBreakdown";
+import { airDay, airGistText, measuredMean, PM25_STANDARD, pmReading } from "../../src/airSummary";
+import type { WeatherStore } from "../../src/data/store";
+import { type Part, restWord, type Shown } from "../../src/todaySplit";
+import { statsOf } from "../../src/ui/MonthReview";
+
+const cams = (vals: (number | null)[], dust: (number | null)[] = vals.map(() => null)): AirHour[] => vals.map((v, h) => ({ h, pm2_5: v, pm10: null, dust: dust[h] ?? null, aod: null }));
+
+describe("前段 P1：空気質の日の値の 4 つの実装の差（設計審査 M6-P7D-07 の 8 種類のうち、関数で呼べるもの）", () => {
+  it("差 1・2：要る時間の数。airDay・dayStats・measuredMean は 1 時間でも平均を出す（時間の数を返すだけ）。airUsual の dayValue は 20 時間（DAY_MIN_HOURS）。画面の「そろった」は 24 時間（MIN_HOURS.fullDay）", () => {
+    const ten = Array.from({ length: 10 }, () => 20);
+    expect(airDay(cams(ten))).toMatchObject({ pmMean: 20, pmHours: 10 });
+    expect(dayStats(ten)).toEqual({ n: 10, mean: 20, max: 20 });
+    expect(measuredMean(ten.map((v, i) => ({ hour: i + 1, pm2_5: v }) as MeasuredHour))).toEqual({ mean: 20, n: 10 });
+    expect(dayValue(ten, "mean")).toBeNull();
+    expect(dayValue(Array.from({ length: 20 }, () => 20), "mean")).toBe(20);
+    expect([DAY_MIN_HOURS, MIN_HOURS.fullDay]).toEqual([20, 24]);
+  });
+
+  it("差 3：基準との比べの丸め。日平均 35.3 を、要点の文（airGistText）は丸めてから比べて「内側」、読み方（pmReading）は丸めずに比べて「超える」と言う", () => {
+    const d = airDay(cams(Array.from({ length: 24 }, (_, i) => (i < 3 ? 37.4 : 35))));
+    expect(d.pmMean).toBeCloseTo(35.3, 6);
+    expect(airGistText({ kind: "past", hours: cams(Array.from({ length: 24 }, (_, i) => (i < 3 ? 37.4 : 35)), Array(24).fill(1)), usual: { items: { dust: { q: [0, 1, 50, 100, 200] } } } as never })).toContain("PM2.5 は環境基準の内側");
+    expect(pmReading(d, "past")).toContain("環境基準（日平均 35 以下）を超える値");
+  });
+
+  it("差 4：時の数え方。CAMS は 0〜23 時（その時ちょうど）、実測は 1 時間の終わり（1〜24）から 1 を引いてマスに置く（airBreakdown）", () => {
+    const rows = measuredRows([{ hour: 24, pm2_5: 9 } as MeasuredHour], undefined);
+    expect(rows.find((r) => r.key === "pm2_5")!.values[23]).toBe(9);
+    expect(cams([1, 2])[1].h).toBe(1);
+  });
+
+  it("差 5：黄砂の最大の同点は、並び順で先の時刻（時刻の早い方ではない）", () => {
+    const hours: AirHour[] = [
+      { h: 15, pm2_5: null, pm10: null, dust: 40, aod: null },
+      { h: 9, pm2_5: null, pm10: null, dust: 40, aod: null },
+    ];
+    expect(airDay(hours).dustMax).toEqual({ h: 15, v: 40 });
+  });
+
+  it("差 6：同じ関数で、PM2.5 のほか黄砂の日最大・SPM・NO2・SO2 の日平均と 1 時間値の最大も出す（dayStats）", () => {
+    expect(dayStats([0.02, 0.06, null])).toEqual({ n: 2, mean: 0.04, max: 0.06 });
+  });
+
+  it.fails("【既知の失敗】差 8：PM2.5 の環境基準（35）は 1 か所（今は airSummary の定数と、airBreakdown の直書き）", () => {
+    expect(PM25_STANDARD).toBe(35);
+    expect(readFileSync("src/airBreakdown.ts", "utf8")).not.toMatch(/pm2_5, 35\)/);
+  });
+  // 差 7（予測の行の取得の回の違い）と、Worker の readAirDays の日の値は、D1 を読む関数の中にあり、ここでは呼べない（P1b で関数に出してから固定する）。
+});
+
+describe("前段 P5：月の集計に入る日（設計審査 M6-P7D-02、Q6）", () => {
+  const day = (date: string, o: Partial<WeatherRow>): WeatherRow => ({ date, n: 0, type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 10, max: 15, min: 5, rain: 0, sun: 5, ...o });
+  const rows: Record<string, WeatherRow> = {
+    "2026-12-01": day("2026-12-01", {}),
+    "2026-12-02": day("2026-12-02", {}),
+    // 今日の行は予報の行（今日の平均・降水量・日照は予報の値）
+    "2026-12-03": day("2026-12-03", { type: "forecast", provider: "Open-Meteo", temp: 20, rain: 30, sun: 0 }),
+  };
+  const store = { getDay: (_s: string, d: string) => ({ row: rows[d] ?? null }), getHours: () => ({ state: "empty", rows: [] }) } as unknown as WeatherStore;
+  const days = Object.keys(rows);
+
+  it("今の動き：月の集計は、渡された日の行を種類を見ずに全部入れる", () => {
+    const s = statsOf(store, "47893", days);
+    expect([s.rain, s.rainDays, s.temp]).toEqual([30, 1, (10 + 10 + 20) / 3]);
+  });
+
+  it.fails("【既知の失敗】予報の行（今日の分）は、月の平均・合計・日数に入れない（DS-01：観測の統計に予報の値を入れない。直すのは P5c）", () => {
+    const s = statsOf(store, "47893", days);
+    expect([s.rain, s.rainDays, s.temp]).toEqual([0, 0, 10]);
+  });
+});
+
+describe("前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3）", () => {
+  const part = (o: Partial<Part>): Part => ({ from: 0, to: 12, hours: [], max: null, min: null, rain: null, wind: null, ...o });
+  it("そろっていて雨が無いなら「このあと雨の予報はありません」と言ってよい", () => {
+    expect(restWord({ obs: part({ rain: 3 }), fc: { ...part({ rain: 0 }), max: null, min: null } as Shown }, "rainwind")).toBe("このあと雨の予報はありません。");
+  });
+  it.fails("【既知の失敗】このあとの雨が分からない（予報の値が無い）のに「このあと雨の予報はありません」と言わない（今は null を 0 とみなす。直すのは P10b）", () => {
+    expect(restWord({ obs: part({ rain: 3 }), fc: { ...part({ rain: null }), max: null, min: null } as Shown }, "rainwind")).not.toContain("ありません");
+  });
+});
