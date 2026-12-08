@@ -67,7 +67,7 @@ describe("試験 C：研究成果の更新（試験用の版で）", () => {
     expect(r.answer).toMatchObject({ ok: true, asset: OLD });
   });
 
-  it.fails("【既知の失敗】C-08 演算の指紋は、演算の意味に関係の無いファイルの変更で変わらない（今は shared/availability.ts 全体が入り、値が無いわけの文を直しても、すべての演算の指紋と保存した証拠が変わる。#872）", () => {
+  it("C-08 演算の指紋に、値が無いわけの文のファイル（shared/availability.ts）は入らない（#872 で、そこを直すだけで全部の指紋と保存した証拠が変わった。入口は WPE の結果の型が読む NoValueWhy の型だけだったので、型を shared/types.ts へ移した：#874）", () => {
     for (const f of readdirSync("shared/wpe/ops")) {
       const files = closureOf(`shared/wpe/ops/${f}`).map((p) => relative(".", p));
       expect(files, f).not.toContain("shared/availability.ts");

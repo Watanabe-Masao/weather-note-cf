@@ -258,6 +258,17 @@
         "test/wpe/wpe-map.test.ts"
       ],
       "expect": "結果を変えたら版を上げる"
+    },
+    {
+      "id": "C-08",
+      "kind": "版：WPE の演算が、意味に関係の無い大きなファイル（availability.ts）を読み、指紋に入れる",
+      "file": "shared/wpe/types.ts",
+      "from": "import type { NoValueWhy } from \"../types\";",
+      "to": "import type { NoValueWhy } from \"../availability\";",
+      "tests": [
+        "test/wpe/m6-version.test.ts"
+      ],
+      "expect": "C-08"
     }
   ]
 }

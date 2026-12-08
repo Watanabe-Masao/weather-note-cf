@@ -1,7 +1,7 @@
 // WPE の共通の型（Phase 1・V15-1-01、2026-12-01。案は Project の「claude/WPE/Phase1_型の案.md」）。
 // 画面と Worker の両方から使う。JSON で往復できる形だけ（日付は文字列、関数・Map・undefined を値に入れない）。
 // 文は持たない：結果は数と根拠だけで、言葉は画面の側で作る。値が無いときは投げずに「無いわけ」を返す。
-import type { NoValueWhy } from "../availability";
+import type { NoValueWhy } from "../types";
 import type { Quality } from "../types";
 import type { SeriesBand } from "./bands";
 import type { Bound, Grain } from "./vars";
