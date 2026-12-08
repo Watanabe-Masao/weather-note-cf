@@ -7,7 +7,9 @@ import { opName, run } from "../../shared/wpe/op";
 import { patternsOf } from "../../shared/wpe/patterns";
 import { runWetCool } from "../../shared/wpe/recipes";
 import { runTraced } from "../../shared/wpe/provenance";
+import { rainCoolOfDay } from "../../shared/wpe/public";
 import { runRainCoolTraced } from "../../shared/wpe/rainCool";
+import type { WeatherRow } from "../../shared/types";
 import { OPS, runNamed } from "../../shared/wpe/registry";
 import type { Series, Val } from "../../shared/wpe/types";
 import { FIXTURES, overFor, seriesFor, varsFor } from "./fixtures";
@@ -65,6 +67,23 @@ export function parityCases(): Record<string, string> {
     const temp = hourly("hour.temp", "temp", "℃", Array.from({ length: 26 }, (_, j) => (j === 14 ? 18 : j === 16 ? 14.5 : j === 9 ? null : 15)), "2026-12-04T22:00");
     const rain = hourly("hour.rain", "rain", "mm", Array.from({ length: 24 }, (_, i) => (i === 13 ? 2 : i === 14 ? 3 : i === 20 ? null : 0)), "2026-12-05T00:00");
     out["rainCool traced"] = JSON.stringify(runRainCoolTraced(rain, temp, { from: "2026-12-05T00:00", to: "2026-12-06T00:00" }, { kind: "production" }));
+  }
+  // 公開の入口（M3a、12/8）：時別の行から系列を作り、入口を通して、重なりあり・なし・前の日が確定していない・取得の時刻が無い（M3a 品質確認票 10）
+  {
+    const at = Date.parse("2026-12-07T00:00:00Z");
+    const rows = (date: string, temp: (h: number) => number, rain: (h: number) => number): WeatherRow[] =>
+      Array.from({ length: 24 }, (_, i) => ({ date, n: i + 1, type: "actual", provider: "JMA", raw: {}, quality: { temp: "normal", rain: "normal" }, temp: temp(i + 1), rain: rain(i + 1) }));
+    const prev = rows("2026-12-04", (h) => 18 - h / 10, () => 0);
+    const wet = rows("2026-12-05", (h) => (h <= 18 ? 17.7 : h === 19 ? 15.7 : 11.2), (h) => (h === 20 || h === 21 ? 1.5 : 0));
+    const dry = rows("2026-12-05", (h) => 15 - h / 10, () => 0);
+    const req = { now: "2026-12-07T10:00" };
+    const cases = [
+      rainCoolOfDay("47893", "2026-12-05", { prev: { rows: prev, fetchedAt: at, fixed: true }, day: { rows: wet, fetchedAt: at, fixed: true } }, req),
+      rainCoolOfDay("47893", "2026-12-05", { prev: { rows: prev, fetchedAt: at, fixed: true }, day: { rows: dry, fetchedAt: at, fixed: true } }, req),
+      rainCoolOfDay("47893", "2026-12-05", { prev: { rows: prev, fetchedAt: at, fixed: false }, day: { rows: wet, fetchedAt: at, fixed: true } }, req),
+      rainCoolOfDay("47893", "2026-12-05", { prev: { rows: prev, fixed: true }, day: { rows: wet, fixed: true } }, req),
+    ];
+    out["public rainCoolOfDay"] = JSON.stringify(cases);
   }
   // 時間区間と関係（M1a PR 3）
   const sp = (s: string, e: string, m: "accumulation" | "betweenObservations") => spanOf(`2026-12-05T${s}`, `2026-12-05T${e}`, m);

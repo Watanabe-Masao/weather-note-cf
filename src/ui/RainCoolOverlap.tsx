@@ -53,10 +53,22 @@ export function RainCoolOverlap({ store, station, date, today }: { store: Weathe
                   <dl key={`${m.drop.start}-${m.rain.start}`}>
                     <dt>{spanLabel(m.drop.start, m.drop.end, date)}</dt>
                     <dd>
-                      気温：{ends.map((e) => `${hourLabel(e.t, date)}\u00a0${formatValue(e.v, "℃", true)}℃`).join(" → ")}
+                      気温：
+                      {ends.map((e, i) => (
+                        <span key={e.t}>
+                          {i ? " → " : ""}
+                          <span className="rain-cool-nw">{`${hourLabel(e.t, date)} ${formatValue(e.v, "℃", true)}℃`}</span>
+                        </span>
+                      ))}
                     </dd>
                     <dd>
-                      降水の続いた時間の降水量（1時間ごと）：{rains.map((e) => `${hourLabel(e.t, date)}\u00a0${formatValue(e.v, "mm", true)}\u00a0mm`).join("・")}
+                      降水の続いた時間の降水量（1時間ごと）：
+                      {rains.map((e, i) => (
+                        <span key={e.t}>
+                          {i ? "・" : ""}
+                          <span className="rain-cool-nw">{`${hourLabel(e.t, date)} ${formatValue(e.v, "mm", true)} mm`}</span>
+                        </span>
+                      ))}
                     </dd>
                   </dl>
                 );

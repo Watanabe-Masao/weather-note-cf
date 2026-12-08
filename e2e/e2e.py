@@ -16,6 +16,7 @@ WIDE_FONT = ":root{--font-numeric:'DejaVu Sans',sans-serif!important;--font-fami
 DIST = os.environ.get("WN_DIST", os.path.join(HERE, "..", "dist", "client"))
 OUT = os.environ.get("WN_SHOTS", os.path.join(HERE, "shots"))
 TODAY = datetime.date(2026, 11, 10)
+RC_DAY = TODAY - datetime.timedelta(days=3)  # WPE M3a の見本の日（降水と気温の下がりが重なる。hourly の作りものの値）
 SKY = ["晴", "曇時々晴", "晴後一時曇", "曇一時雨", "雨後曇", "快晴", "曇"]
 
 # 2026-11-08 is a 強風 day (as 2024-04-09 in Kochi: 最大風速 14.4, 最大瞬間 24.8) for the summary (#176).
@@ -302,6 +303,9 @@ def api(path, q):
                 for n in range(1, 25):
                     f = (1 - math.cos((n - 5) / 24 * 2 * math.pi)) / 2 if 5 <= n <= 29 else 0
                     t = round(base["min"] + (base["max"] - base["min"]) * (math.sin(math.pi * max(0, min(1, (n - 5) / 14)))), 1)
+                    # 降水と気温の下がりが重なった時間（WPE M3a、RC）の見本の日：3日前の 20・21時（雨 1.5 mm の時間）だけ気温を 4.5℃ 下げる。
+                    # 18〜20時に 6.5℃・19〜21時に 4.5℃ の下がりが、雨と重なる（時間で重なる 2 組 → 本文は代表の 1 文）。
+                    if d == RC_DAY and n in (20, 21): t = round(t - 4.5, 1)
                     rows.append({"date": d.isoformat(), "n": n, "type": ("forecast" if (d > TODAY or (d == TODAY and n > 12)) else "actual"), "provider": "JMA", "temp": t,
                                  "humidity": 80 - (t - base["min"]) * 2, "pressure": round(base["pressure"] + 3 * math.sin(n / 4), 1), "wind": 1.5 + (n % 5) * 0.4,
                                  "sun": round(max(0, min(1, 1.1 * math.sin(math.pi * (n - 6) / 12))), 1) if 6 < n < 18 else 0, "rain": 1.5 if n in (20, 21) else 0, "radiation": round(max(0, 2.2 * math.sin(math.pi * (n - 6) / 12)), 2) if 6 < n < 18 else None,
@@ -2192,6 +2196,45 @@ with sync_playwright() as p:
         check("SD6 比較に戻すと比較の表が戻る", pg.locator(".side-compare").count() == 1 and pg.locator(".day-detail").count() == 0)
         pg.evaluate("window.scrollTo(0, 0)")
     step("SD", sd)
+
+    # RC. 降水と気温の下がりが重なった時間（WPE M3a、12/8）：まとめの「統計」の面の一番下。過去の日だけ。
+    # 見本の日（RC_DAY）は重なりあり（時間で重なる 2 組 → 本文は代表の 1 文）、その前の日は重なりなし、今日は出さない。
+    # 根拠の開け閉め（位置）・日付を変えたときに前の結果が残らないこと・横にはみ出さないこと（M3a 第1回実装審査 7 章）。
+    def rc():
+        shots = os.environ.get("WN_SHOT")
+        pg.locator(".app-head .seg button", has_text="1日").click(); calm()
+        tab = pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="統計")
+        if tab.count(): tab.click(); calm()
+        check("RC0 今日は出さない", pg.locator(".rain-cool").count() == 0)
+        for _ in range((TODAY - RC_DAY).days):
+            pg.locator("button[aria-label$='1日前へ']").first.click(); calm()
+        card = pg.locator(".rain-cool")
+        settle(lambda: card.count() == 1 and pg.locator(".rain-cool .rain-cool-line").count() >= 1, 15)
+        lines = [re.sub(r"\s+", " ", t) for t in pg.locator(".rain-cool .rain-cool-line").all_inner_texts()]
+        check("RC1 重なりあり：見出し・仮の決まり・代表の 1 文（18〜20時に 6.5℃、同じまとまりに ほか 1 組）・原因は判定しない",
+              "降水と気温の下がりが重なった時間" in txt(".rain-cool") and "仮の決まり" in txt(".rain-cool .rain-cool-tag")
+              and len(lines) == 1 and re.match(r"^18〜20時に気温が 6\.5℃ 下がり、同じ時間に降水がありました（20時 1\.5 mm）。同じまとまりに、ほか 1 組の判定結果があります（根拠に全部）。$", lines[0]) is not None
+              and "原因（雨が冷やしたか・前線か）は判定していません" in txt(".rain-cool"), str(lines))
+        card.scroll_into_view_if_needed(); calm(300)
+        top0 = card.bounding_box()["y"]
+        pg.locator(".rain-cool .fold-btn").click(); calm(300)
+        basis = re.sub(r"\s+", " ", txt(".rain-cool .rain-cool-basis"))
+        top1 = card.bounding_box()["y"]
+        check("RC2 根拠：組ごとの気温の両端と 1時間ごとの降水量（全部の組）、決まり・取得・判定の名前。開いても枠の位置は動かない",
+              basis.count("気温：") == 2 and "18時 17.7℃ → 20時 11.2℃" in basis and "19時 15.7℃ → 21時 11.2℃" in basis and "20時 1.5 mm・21時 1.5 mm" in basis
+              and "仮の決まり" in basis and "recipe.rainCool@1（暫定）" in basis and abs(top1 - top0) < 2, (basis[:400], top0, top1))
+        over = pg.evaluate("() => ({ doc: document.scrollingElement.scrollWidth - innerWidth, card: document.querySelector('.rain-cool').getBoundingClientRect().right - innerWidth })")
+        check("RC3 横にはみ出さない（画面・枠）", over["doc"] <= 0 and over["card"] <= 0, over)
+        if shots: card.screenshot(path=f"{shots}-rain-cool.png")
+        pg.locator(".rain-cool .fold-btn").click(); calm(300)
+        pg.locator("button[aria-label$='1日前へ']").first.click(); calm()
+        settle(lambda: "重なった時間はありません" in txt(".rain-cool"), 15)
+        check("RC4 日付を変えると前の日の結果は残らない：重なりなしの短い文、根拠は閉じている",
+              "重なった時間はありません" in txt(".rain-cool") and "18〜20時に気温が" not in txt(".rain-cool") and pg.locator(".rain-cool .fold-btn[aria-expanded=false]").count() == 1, txt(".rain-cool"))
+        for _ in range((TODAY - RC_DAY).days + 1):
+            pg.locator("button[aria-label$='1日後へ']").first.click(); calm()
+        check("RC5 今日に戻ると出ない", pg.locator(".rain-cool").count() == 0)
+    step("RC", rc)
 
     # RN. 雨の見込み（確認用）: 本物の形のこまとタイル（作ったもの）で、地図・グラフ・取れなかったこま・再生。
     def rn():
