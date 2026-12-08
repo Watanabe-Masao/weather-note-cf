@@ -269,6 +269,17 @@
         "test/wpe/m6-version.test.ts"
       ],
       "expect": "C-08"
+    },
+    {
+      "id": "B-06b",
+      "kind": "取得：知らない書き方のマスの値が無いわけを「欠測」と言い切る",
+      "file": "shared/availability.ts",
+      "from": "  if (typeof raw === \"string\" && !isKnownCell(raw)) return \"undetermined\";\n",
+      "to": "",
+      "tests": [
+        "test/wpe/m6-format.test.ts"
+      ],
+      "expect": "B-06b"
     }
   ]
 }

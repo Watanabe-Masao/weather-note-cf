@@ -11,6 +11,7 @@
 // 理由（NoValueWhy）は8つ：対象外・取れません・欠測・まだ・取得失敗・一部だけ（値は出す）・判定できない（12/4、R3-04）・観測値なし（///、12/4）。比べられない差は別（comparable）。
 
 import { FIRST_DAY } from "./dates";
+import { isKnownCell } from "./jmaCell";
 import { DEFAULT_LAT_LON, nightHour, radiationNightHour, stationLatLon } from "./sunTimes";
 import type { NoValueWhy, WeatherRow } from "./types";
 
@@ -29,7 +30,7 @@ export const NO_VALUE: Record<NoValueWhy, { label: string; note: string; statLab
   pending: { label: "まだ", note: "まだ出ていません（出る時刻の前、または速報の途中）" },
   failed: { label: "取得失敗", note: "有るはずの値を取れませんでした。取り直してください" },
   partial: { label: "一部だけ", note: "一部の時間だけから出した値です" },
-  undetermined: { label: "判定できない", note: "提供元の記録が空欄で、まだ出ていないのか、観測していないのかを、記録からは決められません" },
+  undetermined: { label: "判定できない", note: "提供元の記録が空欄（または、このアプリが読めない書き方）で、まだ出ていないのか、観測していないのかを、記録からは決められません" },
   // 気象庁の凡例で /// は「欠測、または観測していない」（12/4 17:54 渡辺さんの訂正：欠測とは言い切らない）。
   unobserved: { label: "観測値なし", statLabel: "統計値なし", note: "欠測または未観測を示す記号（///）です" },
 };
@@ -295,6 +296,8 @@ function cellWhy(r: WeatherRow, field: string, hourly: boolean, at: { lat: numbe
   const raw = r.raw?.[field];
   if (typeof raw === "string" && raw.includes("×")) return "absent";
   if (typeof raw === "string" && raw.includes("///")) return "unobserved";
+  // 知らない書き方のマス（表の書き方が変わった合図。取得は値として使わない、shared/jmaCell.ts）：欠測とは言い切れないので「判定できない」（M6 試験 B-06b）
+  if (typeof raw === "string" && !isKnownCell(raw)) return "undetermined";
   const blank = raw === "" || (r.unpublished?.includes(field) ?? false);
   if (!blank) return null;
   // 日射は観測時間（日の出の 30 分前〜日の入りの 30 分後）の外だけ、日照は太陽が地平線の下だけを「理由あり」とする（12/6）。
