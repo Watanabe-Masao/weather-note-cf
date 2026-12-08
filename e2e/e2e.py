@@ -2234,6 +2234,11 @@ with sync_playwright() as p:
         for _ in range((TODAY - RC_DAY).days + 1):
             pg.locator("button[aria-label$='1日後へ']").first.click(); calm()
         check("RC5 今日に戻ると出ない", pg.locator(".rain-cool").count() == 0)
+        # 次の手順のために、SD の終わりと同じ形へ戻す（まとめは「概要」の面・比較・いちばん上）
+        ov = pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="概要")
+        if ov.count(): ov.click(); calm()
+        pg.locator(".app-head .seg button", has_text="比較").click(); calm()
+        pg.evaluate("window.scrollTo(0, 0)")
     step("RC", rc)
 
     # RN. 雨の見込み（確認用）: 本物の形のこまとタイル（作ったもの）で、地図・グラフ・取れなかったこま・再生。
