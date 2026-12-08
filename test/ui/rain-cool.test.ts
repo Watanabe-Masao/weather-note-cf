@@ -44,33 +44,43 @@ describe("出す日と出さない日", () => {
 });
 
 describe("言葉（入口を通した結果から）", () => {
-  it("重なりあり：時間・下がり・降水量（重なった時間の計）。言わない言葉を使わない", () => {
+  it("重なりあり：気温の観測間隔と、重なった降水の積算区間を分けて言う（LW-02）。言わない言葉を使わない", () => {
     const v = rainCoolView("47893", D, TODAY, hoursOf(wet), NOW);
     expect(v).toMatchObject({ kind: "result", answer: { ok: true, asset: "recipe.rainCool@1", verification: "provisional" }, fetchedAt: "2026-12-07T09:00" });
     if (v.kind !== "result") return;
-    expect(v.lines).toEqual(["13〜15時に気温が 4.2℃ 下がり、同じ時間に降水がありました（14時\u00a02.0\u00a0mm・15時\u00a08.5\u00a0mm）。"]);
+    expect(v.lines).toEqual(["13〜15時の間に気温が 4.2℃ 下がりました。そのうち13〜15時には降水が記録されています（13〜14時\u00a02.0\u00a0mm・14〜15時\u00a08.5\u00a0mm）。"]);
+    expect(v.notes).toEqual(["時間の重なりを示すもので、雨によって気温が下がったかは分かりません。"]);
     expect(v.unknown).toEqual([]);
+    for (const l of v.notes) expect(l).not.toContain("前線");
     for (const l of v.lines) for (const w of BANNED) expect(l, w).not.toContain(w);
   });
 
-  it("重なりなし：決まりを添えて短く", () => {
+  it("重なりなし：結果と条件を分ける（LW-04）。数は結果の params から", () => {
     const v = rainCoolView("47893", D, TODAY, hoursOf(dry), NOW);
     if (v.kind !== "result") throw new Error(v.kind);
     expect(v.result.state).toBe("no");
-    expect(v.lines).toEqual(["この日は、2時間で 3.5℃ 以上の気温の下がりと、1時間 0.5\u00a0mm 以上の降水が重なった時間はありません。"]);
+    expect(v.lines).toEqual(["条件に該当する時間はありません。"]);
+    expect(v.notes).toEqual(["2時間で 3.5℃ 以上低下・1時間の降水量 0.5\u00a0mm 以上"]);
   });
 
-  it("判定できない：欠測の時刻を「14時」の形で添える。重なりがあれば「ほかに」", () => {
+  it("判定できない：わけを利用者の言葉で（LW-06、「端」と言わない）。本文は 2 件まで、全部は詳しい結果に。重なりがあれば「ほかに」", () => {
     const gap = rows(D, (h) => (h === 14 ? null : 18), () => 1);
     const v = rainCoolView("47893", D, TODAY, hoursOf(gap), NOW);
     if (v.kind !== "result") throw new Error(v.kind);
     expect(v.result.state).toBe("unknown");
     expect(v.lines).toEqual([]);
-    expect(v.unknown).toEqual([expect.stringMatching(/^使えない値があるため、重なりを判定できない時間があります（気温の端が使えない：14時（欠測）/)]);
+    expect(v.unknownAll).toEqual(["14時の気温の観測値がありません。"]);
+    expect(v.unknown).toEqual(["判定できない時間があります。14時の気温の観測値がありません。"]);
+    for (const l of [...v.unknown, ...v.unknownAll]) expect(l).not.toContain("端");
+    const many = rows(D, (h) => ([10, 14, 18, 22].includes(h) ? null : 18), () => 1);
+    const m = rainCoolView("47893", D, TODAY, hoursOf(many), NOW);
+    if (m.kind !== "result") throw new Error(m.kind);
+    expect(m.unknownAll).toHaveLength(4);
+    expect(m.unknown[0]).toMatch(/ほか 2 件は詳しい結果に。$/);
     const both = rows(D, (h) => (h === 20 ? null : h <= 13 ? 18 : h === 14 ? 16 : 13.8), (h) => (h === 15 ? 8.5 : h === 14 ? 2 : h >= 19 ? 1 : 0));
     const w = rainCoolView("47893", D, TODAY, hoursOf(both), NOW);
     if (w.kind !== "result") throw new Error(w.kind);
-    expect(linesOf(w.result, D).unknown[0]).toMatch(/^ほかに、使えない値があるため/);
+    expect(linesOf(w.result, D).unknown[0]).toMatch(/^ほかに、判定できない時間があります。20時の気温の観測値がありません。/);
   });
 });
 
@@ -99,7 +109,7 @@ describe("複数の組の出し方（M3a 第1回実装審査 2 章）：時間�
     if (v.kind !== "result") throw new Error(v.kind);
     expect(v.result.matches.length).toBeGreaterThan(1);
     expect(v.lines).toHaveLength(1);
-    expect(v.lines[0]).toMatch(/^18〜20時に気温が 5\.0℃ 下がり、同じ時間に降水がありました（19時\u00a02\.0\u00a0mm・20時\u00a02\.0\u00a0mm）。同じまとまりに、ほか \d 組の判定結果があります（根拠に全部）。$/);
+    expect(v.lines[0]).toMatch(/^18〜20時の間に気温が 5\.0℃ 下がりました。そのうち18〜20時には降水が記録されています（18〜19時\u00a02\.0\u00a0mm・19〜20時\u00a02\.0\u00a0mm）。近い時間帯に、ほか \d 組の該当区間があります。$/);
   });
 });
 
@@ -126,7 +136,7 @@ describe("取得の時刻と確定（M3a 第1回実装審査 R02・R03）", () =
     if (v.kind !== "result") throw new Error(v.kind);
     expect(v.fetchedAt).toBe("2026-12-07T09:00");
     expect(v.lines.every((l) => !l.startsWith("前日"))).toBe(true);
-    expect(v.unknown[0]).toContain("確定前");
+    expect(v.unknown[0]).toContain("値を確認できません");
   });
 
   it("前の日が確定していなければ、前の日の値は使わない：0〜1時の下がりは「確定前」で判定できない。その日の中の重なりは出す", () => {
@@ -135,11 +145,11 @@ describe("取得の時刻と確定（M3a 第1回実装審査 R02・R03）", () =
     const warmPrev = rows(PREV, () => 20);
     const fixedPrev = view(early(PREV, warmPrev, "2026-12-06T09:00"), early(D, night, "2026-12-07T09:00"));
     if (fixedPrev.kind !== "result") throw new Error(fixedPrev.kind);
-    expect(fixedPrev.lines.some((l) => l.startsWith("前日23時〜1時") || l.startsWith("0〜1時") || l.startsWith("前日24時"))).toBe(true);
+    expect(fixedPrev.lines.some((l) => l.startsWith("前日23時〜1時の間に"))).toBe(true);
     const unfixed = view(early(PREV, warmPrev, "2026-12-06T09:00", "variable"), early(D, night, "2026-12-07T09:00"));
     if (unfixed.kind !== "result") throw new Error(unfixed.kind);
     expect(unfixed.lines.every((l) => !l.startsWith("前日"))).toBe(true);
-    expect(unfixed.lines.some((l) => l.startsWith("13〜15時"))).toBe(true);
-    expect(unfixed.unknown[0]).toContain("確定前");
+    expect(unfixed.lines.some((l) => l.startsWith("13〜15時の間に"))).toBe(true);
+    expect(unfixed.unknown[0]).toContain("値を確認できません");
   });
 });
