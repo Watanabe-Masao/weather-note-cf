@@ -54,10 +54,20 @@ export function opUsers(root = "src"): Record<string, string[]> {
 // 直接の import だけを見る opUsers と違い、共通のファイル（shared/xxx.ts → shared/wpe/…）を経由しても見つける。
 
 /** ファイルから、相対の値の import・re-export をたどって届くファイル（.ts・.tsx）。 */
+/**
+ * 公開の入口（WPE M3a、12/7 渡辺さん「画面の中で」）：画面は、ここを通るときだけ、未公開の材料（段 2 の演算・研究済みの型・台帳）に届いてよい。
+ * 入口の先は、実行のたびに gate の checkUse が確かめる（公開した資産と、その中でだけ使う材料＝componentOf）。
+ * 画面からの届く範囲の見張り（reachOf を使うもの）は、この入口の先をたどらない。入口そのものは、試験（assets.test.ts）が別に見張る。
+ */
+export const PUBLIC_ENTRY = resolve("shared/wpe/public.ts");
+
 export function reachOf(path: string, seen = new Set<string>()): string[] {
   const p = resolve(path);
   if (seen.has(p)) return [];
+  const first = seen.size === 0;
   seen.add(p);
+  // 公開の入口から先はたどらない（入口から見張りを始めたときは、たどる）
+  if (p === PUBLIC_ENTRY && !first) return [p];
   const out = [p];
   const ast = parseAst(readFileSync(p, "utf8"), { lang: p.endsWith(".tsx") ? "tsx" : "ts" }, p) as unknown as { body: Node[] };
   for (const n of ast.body) {
