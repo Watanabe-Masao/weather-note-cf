@@ -10,7 +10,7 @@ import type { UseAnswer } from "../../shared/wpe/gate";
 import { tempFallOfDay } from "../../shared/wpe/public";
 import type { TempFallDrop, TempFallResult } from "../../shared/wpe/tempFall";
 import { formatValue } from "../design/format";
-import { biggestDropFirst, type HourInput, hourLabel, reasonText, spanLabel } from "./rainCool";
+import { biggestDropFirst, dayHoursOf, type HourInput, hourLabel, reasonText, spanLabel } from "./rainCool";
 
 /** 見出し・説明・条件の文は、WPE の結果の定義（幅・閾値）から作る（数をここに書かない）。 */
 const hours = (p: TempFallResult["params"]) => `${p.win}時間`;
@@ -114,9 +114,9 @@ export function tempFallView(station: string, date: string, today: string, hours
   if (date >= today) return { kind: "hidden" };
   const day = hours(date);
   const prev = hours(addDay(date, -1));
-  if (day.state !== "ready" || prev.state !== "ready" || day.kind !== "fixed") return { kind: "hidden" };
-  const dh = (h: HourInput) => ({ rows: h.rows, fixed: h.kind === "fixed", ...(h.fetchedAt === undefined ? {} : { fetchedAt: h.fetchedAt }) });
-  const { answer, result, fetchedAt } = tempFallOfDay(station, date, { prev: dh(prev), day: dh(day) }, now ? { now } : {});
+  // その日の値が確定していなければ出さない。前の日は、来ていない・取得に失敗しても止めない（その値に頼る組だけ「判定できない」：12/8 指摘）
+  if (day.state !== "ready" || day.kind !== "fixed") return { kind: "hidden" };
+  const { answer, result, fetchedAt } = tempFallOfDay(station, date, { prev: dayHoursOf(prev), day: dayHoursOf(day) }, now ? { now } : {});
   // 研究済み（validated）のまま通ったときだけ出す（許す条件を書く：範囲の外・値の違いで暫定に下がったら、研究済みの表示にしない）
   if (!answer.ok || !result || answer.effective !== "validated") return { kind: "hidden" };
   const p = result.params;

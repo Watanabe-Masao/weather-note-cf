@@ -160,6 +160,15 @@ function refusalText(a: Extract<UseAnswer, { ok: false }>): string {
   return `この日は見られません（${a.why}）。`;
 }
 
+/**
+ * 画面の時別の値を、公開の入口に渡す形に。来ていない・取得に失敗した日は、行の無い「確定していない日」として渡す
+ * （入口はその日の値を使わず、それに頼る組を「判定できない」にする。前の日の取得の失敗で、その日の結果を丸ごと消さない：12/8 指摘）。
+ */
+export function dayHoursOf(h: HourInput): { rows: readonly WeatherRow[]; fixed: boolean; fetchedAt?: number } {
+  if (h.state !== "ready") return { rows: [], fixed: false };
+  return { rows: h.rows, fixed: h.kind === "fixed", ...(h.fetchedAt === undefined ? {} : { fetchedAt: h.fetchedAt }) };
+}
+
 export interface HourInput {
   state: "empty" | "ready" | "error" | "outside";
   rows: readonly WeatherRow[];
@@ -178,10 +187,10 @@ export function rainCoolView(station: string, date: string, today: string, hours
   const prevDate = addDay(date, -1);
   const day = hours(date);
   const prev = hours(prevDate);
-  if (day.state !== "ready" || prev.state !== "ready") return { kind: "hidden" };
+  // その日の値が来ていなければ出さない。前の日は、来ていない・取得に失敗しても止めない（その値に頼る組だけ「判定できない」：12/8 指摘）
+  if (day.state !== "ready") return { kind: "hidden" };
   if (day.kind !== "fixed") return { kind: "note", text: "この日の値はまだ暫定です。確定してから見ます（暫定の値では判定しません）。" };
-  const dh = (h: HourInput) => ({ rows: h.rows, fixed: h.kind === "fixed", ...(h.fetchedAt === undefined ? {} : { fetchedAt: h.fetchedAt }) });
-  const { answer, traced, fetchedAt } = rainCoolOfDay(station, date, { prev: dh(prev), day: dh(day) }, now ? { now } : {});
+  const { answer, traced, fetchedAt } = rainCoolOfDay(station, date, { prev: dayHoursOf(prev), day: dayHoursOf(day) }, now ? { now } : {});
   if (!answer.ok || !traced) return { kind: "note", text: refusalText(answer as Extract<UseAnswer, { ok: false }>) };
   return { kind: "result", result: traced.result, answer, ...(fetchedAt ? { fetchedAt } : {}), ...linesOf(traced.result, date) };
 }
