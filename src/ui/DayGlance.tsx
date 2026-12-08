@@ -36,6 +36,7 @@ import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { dayWeatherOf, hoursWeather } from "../../shared/dayWeather";
 import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { formatNumber } from "../../shared/numbers";
+import { meets, TH } from "../../shared/weatherThresholds";
 
 /** 差の書き方：+3.0 ／ −1.2 ／ ±0.0（丸めた値どうしの差）。 */
 const signedText = (d: number, digits = 1) => `${d > 0 ? "+" : d < 0 ? "−" : "±"}${formatNumber(Math.abs(d), digits)}`;
@@ -210,7 +211,7 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
         "rain",
         <>
           <span>降水</span>
-          <span className="tone-rain">{date === today && radar ? `レーダー：${/雨$/.test(radar) && radar !== "いま雨" ? `${radar}の見込み` : radar}` : rain == null ? "" : rain > 0 ? "雨あり" : "雨なし"}</span>
+          <span className="tone-rain">{date === today && radar ? `レーダー：${/雨$/.test(radar) && radar !== "いま雨" ? `${radar}の見込み` : radar}` : rain == null ? "" : meets(TH.dayRainAny, rain) ? "雨あり" : "雨なし"}</span>
         </>,
         <>
           <b className="dg-v tone-rain">

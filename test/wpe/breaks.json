@@ -459,6 +459,39 @@
         "test/data/typhoon-summary.test.ts"
       ],
       "expect": "同点|移すだけ"
+    },
+    {
+      "id": "P4a-1",
+      "kind": "雨の日の閾値の値を黙って変える（1 → 0.5 mm。意味の rev を上げない）",
+      "file": "shared/weatherThresholds.ts",
+      "from": "    cmp: \">=\",\n    value: 1,\n    unit: \"mm\",\n    kind: \"fact\",",
+      "to": "    cmp: \">=\",\n    value: 0.5,\n    unit: \"mm\",\n    kind: \"fact\",",
+      "tests": [
+        "test/wpe/thresholds.test.ts"
+      ],
+      "expect": "記録|移す前"
+    },
+    {
+      "id": "P4a-2",
+      "kind": "冬日の向きを黙って変える（0℃ 未満 → 0℃ 以下）",
+      "file": "shared/weatherThresholds.ts",
+      "from": "var: \"day.min\", period: \"day\", cmp: \"<\", value: 0,",
+      "to": "var: \"day.min\", period: \"day\", cmp: \"<=\", value: 0,",
+      "tests": [
+        "test/wpe/thresholds.test.ts"
+      ],
+      "expect": "境界|記録"
+    },
+    {
+      "id": "P4a-3",
+      "kind": "画面で雨の日の閾値を直書きに戻す",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "rainDays: vals(\"rain\").filter((v) => meets(TH.rainDay, v)).length,",
+      "to": "rainDays: vals(\"rain\").filter((v) => v >= 1).length,",
+      "tests": [
+        "test/wpe/m6-break.test.ts"
+      ],
+      "expect": "0 か所"
     }
   ]
 }

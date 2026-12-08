@@ -20,6 +20,8 @@ import { isInsufficient } from "../../shared/availability";
 import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
 import { formatNumber } from "../../shared/numbers";
+import { meets, TH } from "../../shared/weatherThresholds";
+import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
 const daysOfYear = (year: string, until: string) => {
@@ -66,7 +68,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const dn = (x: number, y: number) => `${x - y >= 0 ? "+" : "−"}${Math.abs(x - y)}`;
   // 資料不足の値は数えず、目立った日にも選ばない（DS-10、ui-9）。
   const nv = (r: WeatherRow | null | undefined, k: string) => (r && isInsufficient(r, k) ? null : num(r?.[k]));
-  const frost = (st: MonthStats) => st.rows.filter((r) => (nv(r, "min") ?? 1) < 0).length;
+  const frost = (st: MonthStats) => st.rows.filter((r) => { const v = nv(r, "min"); return v != null && meets(TH.winterDay, v); }).length;
   const rows: ReadoutRow[] = [
     { key: "max", label: "最高の平均", unit: "℃", color: DATA.hot, a: f1(a.max), b: f1(b.max), diff: signedDiff(a.max, b.max, "℃") },
     { key: "min", label: "最低の平均", unit: "℃", color: DATA.cold, a: f1(a.min), b: f1(b.min), diff: signedDiff(a.min, b.min, "℃") },
@@ -77,9 +79,9 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     { key: "storm", label: "嵐の日", text: true, unit: "", a: cnt(a.storm), b: cnt(b.storm), diff: dn(a.storm, b.storm) },
   ];
   const lean: string[] = [];
-  if (a.temp != null && b.temp != null) lean.push(Math.abs(a.temp - b.temp) < 0.3 ? "気温は前年並み" : a.temp > b.temp ? "前年より暖かく" : "前年より涼しく");
-  if (a.rain != null && b.rain != null) lean.push(Math.abs(a.rain - b.rain) < Math.max(30, b.rain * 0.1) ? "雨は同じくらい" : a.rain > b.rain ? "雨は多め" : "雨は少なめ");
-  if (a.sun != null && b.sun != null && b.sun > 0) lean.push(a.sun / b.sun > 1.05 ? "日差しは多め" : a.sun / b.sun < 0.95 ? "日差しは少なめ" : "日差しは同じくらい");
+  if (a.temp != null && b.temp != null) lean.push(Math.abs(a.temp - b.temp) < WORD_BOUNDS.tempSame.year ? "気温は前年並み" : a.temp > b.temp ? "前年より暖かく" : "前年より涼しく");
+  if (a.rain != null && b.rain != null) lean.push(Math.abs(a.rain - b.rain) < Math.max(WORD_BOUNDS.rainSame.year.mm, b.rain * WORD_BOUNDS.rainSame.year.share) ? "雨は同じくらい" : a.rain > b.rain ? "雨は多め" : "雨は少なめ");
+  if (a.sun != null && b.sun != null && b.sun > 0) lean.push(a.sun / b.sun > WORD_BOUNDS.sunRatio.year.more ? "日差しは多め" : a.sun / b.sun < WORD_BOUNDS.sunRatio.year.less ? "日差しは少なめ" : "日差しは同じくらい");
   const best = (score: (r: WeatherRow) => number | null, hi: boolean) => {
     let at = -1;
     let v: number | null = null;

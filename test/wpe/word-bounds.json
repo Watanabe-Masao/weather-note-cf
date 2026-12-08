@@ -1,0 +1,28 @@
+{
+ "tempSame": {
+  "month": 0.5,
+  "year": 0.3
+ },
+ "rainSame": {
+  "month": {
+   "mm": 5,
+   "share": 0.15
+  },
+  "year": {
+   "mm": 30,
+   "share": 0.1
+  }
+ },
+ "sunRatio": {
+  "month": {
+   "more": 1.1,
+   "less": 0.9
+  },
+  "year": {
+   "more": 1.05,
+   "less": 0.95
+  }
+ },
+ "sunLittle": 1,
+ "trendFlat": 1
+}

@@ -15,6 +15,7 @@ import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import { dayValue, type Usual, type UsualItem, usualLevel } from "../shared/airUsual";
 import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
+import { meets, TH } from "../shared/weatherThresholds";
 
 const MANY = 3;
 
@@ -91,8 +92,8 @@ export function airVerdict(cams: { hours: AirHour[]; usual?: Usual } | null, mea
       }
     }
   }
-  const low = (visRows ?? []).filter((r) => r.type === "actual" && typeof r.visibility === "number" && r.visibility < 5 && r.n >= 0 && r.n < 24).map((r) => r.n);
-  if (low.length) facts.push({ key: "vis", text: `見通しが 5km 未満（${hourSpans(low)}）`, who: "気象台の観測" });
+  const low = (visRows ?? []).filter((r) => r.type === "actual" && typeof r.visibility === "number" && meets(TH.visPoor, r.visibility) && r.n >= 0 && r.n < 24).map((r) => r.n);
+  if (low.length) facts.push({ key: "vis", text: `見通しが ${TH.visPoor.value}km 未満（${hourSpans(low)}）`, who: "気象台の観測" });
   if (facts.length) return { facts, quiet: null };
   return { facts, quiet: pmOk && dustOk ? "ふだんと大きな違いはありません" : "ふだんと比べる値がそろっていません" };
 }

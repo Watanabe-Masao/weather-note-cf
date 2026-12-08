@@ -2,6 +2,7 @@
 // 値は日の値にそろえる（withDay、2026-11-24 渡辺さん「揃えてください」）。テストから読めるように .ts に分けた。
 import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
+import { meets, TH } from "../shared/weatherThresholds";
 
 export const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -82,8 +83,9 @@ export function restWord(s: { obs: Part; fc: Shown }, group: SplitGroup = "temp"
     }
     if (nextMin != null) out.push(`明日の朝は ${nextMin}℃ まで下がりそう`);
   } else {
-    if ((s.fc.rain ?? 0) >= 0.5) out.push(`このあと雨 ${formatNumber(s.fc.rain ?? 0, 1)}mm の予報`);
-    else if ((s.obs.rain ?? 0) >= 0.5) out.push("このあと雨の予報はありません");
+    // 1 時間の雨の判定は shared/weatherThresholds.ts の正本（P4a、移すだけ）。
+    if (meets(TH.hourRainLikely, s.fc.rain ?? 0)) out.push(`このあと雨 ${formatNumber(s.fc.rain ?? 0, 1)}mm の予報`);
+    else if (meets(TH.hourRainLikely, s.obs.rain ?? 0)) out.push("このあと雨の予報はありません");
   }
   return out.join("。") + (out.length ? "。" : "");
 }

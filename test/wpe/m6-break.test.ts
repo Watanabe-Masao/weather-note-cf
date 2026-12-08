@@ -17,7 +17,7 @@
 //   D-P7-10 shared/ に置くだけで正本扱い     … calc-sites の範囲（既知の失敗）
 //   D-P7-11 描画の目盛りを実績として言う     … DayGlance は画面の中（移し替えで）。決まり：engineering-principles 8章
 //   D-P7-12 入口より厳しい条件を画面で足す   … test/ui/temp-fall.test.ts・test/ui/rain-cool.test.ts の「前の日が無くても消さない」（#866）
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MIN_HOURS } from "../../shared/availability";
 import type { OfficialDay } from "../../shared/jmaOfficial";
@@ -58,18 +58,19 @@ describe("D-P7-02 日射の「夜の空欄は 0」を日中に広げない", () 
 });
 
 describe("D-P7-04 雨の日の判定条件（1 mm 以上）を複製しない", () => {
-  // 「雨の日」を数える式（値 >= 1 を数える）が書かれている場所。正本は 1 か所であるべき。
-  // 式の形（"rain").filter((x) => x >= 1).length）で探すので、同じ意味の別の書き方は拾わない（その限界は D-P7-09 と同じ。補完策は追加棚卸し 5 章）。
+  // P4a（12/9）：雨の日の 1 mm は shared/weatherThresholds.ts の rainDay だけ。画面は meets(TH.rainDay, v) で読む。
+  // 閉じる条件（P4 設計審査 12/9）の 7 つのうち「画面に独自の閾値を足すと落ちる」は、構文の閾値の見張り（P4b）で初めてできるので、
+  // それまでは既知の失敗のまま。正規表現の数えは移す前の形（"rain").filter((x) => x >= 1).length）しか拾わない（限界）。
   const places = () =>
     sourceFiles()
       .flatMap((f) => readFileSync(f, "utf8").split("\n").map((l, i) => ({ f, i: i + 1, l })))
       .filter(({ l }) => /"rain"\)\.filter\(\((\w+)\) => \1 >= 1\)\.length/.test(l))
       .map(({ f, i }) => `${f}:${i}`);
-  it("今の場所を記録する（増えたら気づく）", () => {
-    expect(places().length).toBeGreaterThan(0);
+  it("P4a：移す前の形の直書きは 0 か所（rainDay の定義を読む）", () => {
+    expect(places()).toEqual([]);
   });
-  it.fails("【既知の失敗】雨の日の判定は 1 か所だけ（今は MonthReview の statsOf・WeekDetail ほか）", () => {
-    expect(places().length).toBe(1);
+  it.fails("【既知の失敗】構文の閾値の見張りで、画面に雨の日の閾値を足すと落ちる（P4b で作る：test/wpe/threshold-sites.json）", () => {
+    expect(existsSync("test/wpe/threshold-sites.json")).toBe(true);
   });
 });
 

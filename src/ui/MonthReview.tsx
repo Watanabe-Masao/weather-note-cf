@@ -33,6 +33,8 @@ import { nearestOf, nearestText, strongestZone, typhoonDaysAt, type TyphoonDay, 
 import { useTyphoonRecord } from "../data/typhoon";
 import { type TyphoonRecord, unknownStretches, usesTelegrams } from "../../shared/typhoonRecent";
 import { formatNumber } from "../../shared/numbers";
+import { meets, TH } from "../../shared/weatherThresholds";
+import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 
 /** 前年同曜日: 52 weeks back. */
 const PREV_SAME_WEEKDAY = 364;
@@ -100,11 +102,12 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
     max: mean(vals("max")),
     min: mean(vals("min")),
     rain: sum(vals("rain")),
-    rainDays: vals("rain").filter((v) => v >= 1).length,
+    // 判定条件は shared/weatherThresholds.ts の正本（P4a、移すだけ）。
+    rainDays: vals("rain").filter((v) => meets(TH.rainDay, v)).length,
     sun: sum(vals("sun")),
-    hot30: vals("max").filter((v) => v >= 30).length,
-    hot25: vals("max").filter((v) => v >= 25).length,
-    frost: vals("min").filter((v) => v < 0).length,
+    hot30: vals("max").filter((v) => meets(TH.midsummerDay, v)).length,
+    hot25: vals("max").filter((v) => meets(TH.summerDay, v)).length,
+    frost: vals("min").filter((v) => meets(TH.winterDay, v)).length,
     storm: rows.filter((r) => stormOfRow(r)).length,
     insufficient,
   };
@@ -224,9 +227,9 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
 
   // One line in words, no numbers (the numbers are in the tiles just under it): how the month leaned.
   const lean: string[] = [];
-  if (a.temp != null && b.temp != null) lean.push(Math.abs(a.temp - b.temp) < 0.5 ? "気温は前年並み" : a.temp > b.temp ? "前年より暖かく" : "前年より涼しく");
-  if (a.rain != null && b.rain != null) lean.push(Math.abs(a.rain - b.rain) < Math.max(5, b.rain * 0.15) ? "雨は同じくらい" : a.rain > b.rain ? "雨は多め" : "雨は少なめ");
-  if (a.sun != null && b.sun != null && b.sun > 0) lean.push(a.sun / b.sun > 1.1 ? "日差しは多め" : a.sun / b.sun < 0.9 ? "日差しは少なめ" : "日差しは同じくらい");
+  if (a.temp != null && b.temp != null) lean.push(Math.abs(a.temp - b.temp) < WORD_BOUNDS.tempSame.month ? "気温は前年並み" : a.temp > b.temp ? "前年より暖かく" : "前年より涼しく");
+  if (a.rain != null && b.rain != null) lean.push(Math.abs(a.rain - b.rain) < Math.max(WORD_BOUNDS.rainSame.month.mm, b.rain * WORD_BOUNDS.rainSame.month.share) ? "雨は同じくらい" : a.rain > b.rain ? "雨は多め" : "雨は少なめ");
+  if (a.sun != null && b.sun != null && b.sun > 0) lean.push(a.sun / b.sun > WORD_BOUNDS.sunRatio.month.more ? "日差しは多め" : a.sun / b.sun < WORD_BOUNDS.sunRatio.month.less ? "日差しは少なめ" : "日差しは同じくらい");
   // AI のふりかえりの試作に渡す数字（文は渡さない、shared/reviewText.ts）。記録が1日も無ければ渡さない。
   const dayOf = (label: string) => standouts.find((s) => s.label === label)?.p ?? null;
   const val = (v: number | null, prev: number | null) => (v == null ? undefined : { v, prev });
@@ -746,7 +749,7 @@ function MonthCalendar({
         <span className="month-cal-feel">
           <FeelBar store={store} station={station} date={d} />
         </span>
-        <span className="month-cal-rain">{rain != null && rain >= 1 ? formatNumber(rain, 0) : ""}</span>
+        <span className="month-cal-rain">{rain != null && meets(TH.calendarRainShown, rain) ? formatNumber(rain, 0) : ""}</span>
         {typhoons?.get(d)?.gale && (
           // 台風: outlined inside the 強風域, filled inside the 暴風域 (as the 強風／暴風 tag on the table).
           <span className={`month-cal-ty${typhoons.get(d)!.violent ? " violent" : ""}`} title={`台風${typhoons.get(d)!.storm.number}号 ${typhoons.get(d)!.violent ? "暴風域" : "強風域"}`}>
@@ -1044,7 +1047,6 @@ const THIRDS: [string, number, number][] = [
   ["下旬", 21, 31],
 ];
 /** A day counts as 晴れ with this much sunshine (h), as the hours' estimate leans (shared/dayWeather). */
-const SUNNY_DAY_H = 6;
 
 /** The longest run of days that pass `test`: its length and its first and last date. */
 function longestRun(days: string[], rows: (WeatherRow | null)[], test: (r: WeatherRow) => boolean) {
@@ -1107,18 +1109,18 @@ function MonthReport({
   // 気温: how the month went from its start to its end, and its extremes.
   const first = thirds[0].max;
   const last = thirds[2].max;
-  const trend = first == null || last == null ? null : Math.abs(last - first) < 1 ? "月を通して大きな変化はなかった" : last < first ? `上旬から下旬へ ${formatNumber(first - last, 1)}℃ 下がった` : `上旬から下旬へ ${formatNumber(last - first, 1)}℃ 上がった`;
-  const hot = vals(rows, "max").filter((v) => v >= 25).length;
-  const hotB = vals(rowsB, "max").filter((v) => v >= 25).length;
+  const trend = first == null || last == null ? null : Math.abs(last - first) < WORD_BOUNDS.trendFlat ? "月を通して大きな変化はなかった" : last < first ? `上旬から下旬へ ${formatNumber(first - last, 1)}℃ 下がった` : `上旬から下旬へ ${formatNumber(last - first, 1)}℃ 上がった`;
+  const hot = vals(rows, "max").filter((v) => meets(TH.summerDay, v)).length;
+  const hotB = vals(rowsB, "max").filter((v) => meets(TH.summerDay, v)).length;
   const spread = rows.map((r, i) => ({ d: days[i], v: num(r?.max) != null && num(r?.min) != null ? num(r!.max)! - num(r!.min)! : null })).filter((x) => x.v != null) as { d: string; v: number }[];
-  const bigSpread = spread.filter((x) => x.v >= 10).length;
+  const bigSpread = spread.filter((x) => meets(TH.wideRangeDay, x.v)).length;
 
   // 雨と日差し: the longest wet and sunny runs, the wettest third.
-  const wet = longestRun(days, rows, (r) => (num(r.rain) ?? 0) >= 1);
-  const sunny = longestRun(days, rows, (r) => (num(r.sun) ?? 0) >= SUNNY_DAY_H);
+  const wet = longestRun(days, rows, (r) => meets(TH.rainDay, num(r.rain) ?? 0));
+  const sunny = longestRun(days, rows, (r) => meets(TH.sunnyDay, num(r.sun) ?? 0));
   const wettest = [...thirds].sort((x, y) => (y.rain ?? 0) - (x.rain ?? 0))[0];
-  const sunnyDays = vals(rows, "sun").filter((v) => v >= SUNNY_DAY_H).length;
-  const sunnyDaysB = vals(rowsB, "sun").filter((v) => v >= SUNNY_DAY_H).length;
+  const sunnyDays = vals(rows, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
+  const sunnyDaysB = vals(rowsB, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
 
   // 強風・暴風 (shared/storm.ts, the marks on the table): the days that reached them.
   const storms = rows.filter((r) => stormOfRow(r)).length;
@@ -1194,14 +1196,14 @@ function MonthReport({
       [
         trend ? `最高気温は${trend}（上旬 ${f1(first)}℃ → 下旬 ${f1(last)}℃）。` : "",
         `夏日（25℃以上）は ${hot}日、前年同曜日は ${hotB}日。`,
-        bigSpread ? `寒暖差 10℃以上の日が ${bigSpread}日。` : "",
+        bigSpread ? `寒暖差 ${TH.wideRangeDay.value}℃以上の日が ${bigSpread}日。` : "",
       ],
     ],
     [
       "雨と日差し",
       [
         wet.n ? `雨（1mm以上）がいちばん続いたのは ${wet.n}日（${md(wet.from)}${wet.n > 1 ? `〜${md(wet.to)}` : ""}）。雨がいちばん多かったのは${wettest.name}（${f0(wettest.rain)}mm）。` : "雨の日はなかった。",
-        `日照 ${SUNNY_DAY_H}時間以上の晴れの日は ${sunnyDays}日（前年同曜日 ${sunnyDaysB}日）${sunny.n > 1 ? `、いちばん続いたのは ${sunny.n}日（${md(sunny.from)}〜${md(sunny.to)}）` : ""}。`,
+        `日照 ${TH.sunnyDay.value}時間以上の晴れの日は ${sunnyDays}日（前年同曜日 ${sunnyDaysB}日）${sunny.n > 1 ? `、いちばん続いたのは ${sunny.n}日（${md(sunny.from)}〜${md(sunny.to)}）` : ""}。`,
       ],
     ],
     ["目立った日", [...standouts, storms || stormsB ? `強風・暴風（風の目安）の日は ${storms}日${tyStorm ? `（うち台風 ${tyStorm}日）` : ""}、前年同曜日は ${stormsB}日。` : ""]],
@@ -1322,13 +1324,13 @@ function WeekDetail({
       case "min":
         return mean(v("min"));
       case "rainDays":
-        return v("rain").filter((x) => x >= 1).length;
+        return v("rain").filter((x) => meets(TH.rainDay, x)).length;
       case "rain":
         return sum(v("rain"));
       case "sun":
         return mean(v("sun"));
       case "sunnyDays":
-        return v("sun").filter((x) => x >= SUNNY_DAY_H).length;
+        return v("sun").filter((x) => meets(TH.sunnyDay, x)).length;
       case "warmNoon":
         return ds.map(noonLevel).filter((l) => l != null && l >= 4).length;
     }
@@ -1417,7 +1419,7 @@ function WeekDetail({
           </>
         ) : null}
         太い塗りの棒はこの月、細い枠の棒は前年同曜日。{m.id === "sun" ? "日照は1日あたりの平均。" : ""}
-        {m.id === "sunnyDays" ? `晴れの日は日照 ${SUNNY_DAY_H}時間以上。` : ""}
+        {m.id === "sunnyDays" ? `晴れの日は日照 ${TH.sunnyDay.value}時間以上。` : ""}
         {m.id === "warmNoon" ? "日中（昼前〜夕方）の肌感が「暖かい」以上の日。" : ""}
         {m.count ? "まとめた曜日は日数の割合。" : ""}
         選んだ曜日は枠で示す（選ぶのは上の「日」から）。

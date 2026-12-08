@@ -5,6 +5,8 @@
 // 演算は台帳を読まない（演算の指紋に入れない）。数や閾値の値は、演算のパラメータとして結果の params に残る（ここは呼ぶときの値を持つだけ）。
 
 /** 1 つの意味：画面が「月の平均気温」のように言うもの。入口（public.ts の aggregateOf）は、ここにある意味の名前だけを受ける。 */
+import { TH } from "../weatherThresholds";
+
 export interface Meaning {
   id: string;
   label: string;
@@ -12,8 +14,15 @@ export interface Meaning {
   op: string;
   /** 材料の変数（登録の id）。 */
   var: string;
-  /** 呼ぶときのパラメータ（事実の判定の閾値：雨の日 1 mm など。集計の契約 2-6）。 */
+  /** 呼ぶときのパラメータ（事実の判定の閾値：雨の日 1 mm など。集計の契約 2-6）。閾値は shared/weatherThresholds.ts を参照し、写さない。 */
   params?: Readonly<Record<string, number>>;
+  /** params の閾値の定義（shared/weatherThresholds.ts の id）。agg.count の atLeast は向き ">=" の定義だけ（照らし 2）。 */
+  threshold?: string;
+  /**
+   * 意味の版（P4a、設計審査 M6-P4-01：解析条件の指紋）。演算・変数・params・閾値の向きと単位は test/wpe/meaning-conditions.json に固定し、
+   * 変えたら記録との比べで落ちる。変えるときは rev を上げて記録を書き直す（演算の版とは別。演算のコードが同じでも条件が変われば上げる）。
+   */
+  rev: number;
   /** 移し替え前の場所（calc-sites の識別子）。 */
   movedFrom: readonly string[];
   /** 確かめる試験の ID。 */
@@ -21,14 +30,14 @@ export interface Meaning {
 }
 
 export const MEANINGS: readonly Meaning[] = [
-  { id: "period.tempMean", label: "期間の平均気温（日平均気温の平均）", op: "agg.mean@1", var: "day.temp", movedFrom: ["src/ui/MonthReview.tsx#statsOf:mean"], tests: ["test/wpe/agg.test.ts"] },
-  { id: "period.maxMean", label: "期間の最高気温の平均", op: "agg.mean@1", var: "day.max", movedFrom: ["src/ui/MonthReview.tsx#statsOf:mean"], tests: ["test/wpe/agg.test.ts"] },
-  { id: "period.minMean", label: "期間の最低気温の平均", op: "agg.mean@1", var: "day.min", movedFrom: ["src/ui/MonthReview.tsx#statsOf:mean"], tests: ["test/wpe/agg.test.ts"] },
-  { id: "period.rainTotal", label: "期間の降水量の合計", op: "agg.sum@1", var: "day.rain", movedFrom: ["src/ui/MonthReview.tsx#statsOf:sum"], tests: ["test/wpe/agg.test.ts"] },
-  { id: "period.sunTotal", label: "期間の日照時間の合計", op: "agg.sum@1", var: "day.sun", movedFrom: ["src/ui/MonthReview.tsx#statsOf:sum"], tests: ["test/wpe/agg.test.ts"] },
-  { id: "period.rainDays", label: "雨の日の数（日降水量 1 mm 以上）", op: "agg.count@1", var: "day.rain", params: { atLeast: 1 }, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
-  { id: "period.hot30Days", label: "真夏日の数（最高気温 30℃ 以上）", op: "agg.count@1", var: "day.max", params: { atLeast: 30 }, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
-  { id: "period.hot25Days", label: "夏日の数（最高気温 25℃ 以上）", op: "agg.count@1", var: "day.max", params: { atLeast: 25 }, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.tempMean", label: "期間の平均気温（日平均気温の平均）", op: "agg.mean@1", var: "day.temp", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:mean"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.maxMean", label: "期間の最高気温の平均", op: "agg.mean@1", var: "day.max", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:mean"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.minMean", label: "期間の最低気温の平均", op: "agg.mean@1", var: "day.min", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:mean"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.rainTotal", label: "期間の降水量の合計", op: "agg.sum@1", var: "day.rain", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:sum"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.sunTotal", label: "期間の日照時間の合計", op: "agg.sum@1", var: "day.sun", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:sum"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.rainDays", label: "雨の日の数（日降水量 1 mm 以上）", op: "agg.count@1", var: "day.rain", params: { atLeast: TH.rainDay.value }, threshold: "rainDay", rev: 1, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.hot30Days", label: "真夏日の数（最高気温 30℃ 以上）", op: "agg.count@1", var: "day.max", params: { atLeast: TH.midsummerDay.value }, threshold: "midsummerDay", rev: 1, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.hot25Days", label: "夏日の数（最高気温 25℃ 以上）", op: "agg.count@1", var: "day.max", params: { atLeast: TH.summerDay.value }, threshold: "summerDay", rev: 1, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
 ];
 
 export const meaningOf = (id: string): Meaning | undefined => MEANINGS.find((m) => m.id === id);
@@ -182,3 +191,22 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/ui/rainNow/RainNowGraph.tsx#RainNowGraph.pick:reduce": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/sheetMotion.ts#releaseTarget:reduce": { out: "D WPE の対象外（分類表 第2版）" },
 };
+
+/**
+ * 言葉の境目（集計の契約 2-6、P4a）：数を言葉に分ける境目。気象の判定条件（shared/weatherThresholds.ts）とも、研究済みの型の条件とも別。
+ * 変えると利用者の受け取る言葉が変わるが、集計の結果は変わらない。演算は読まない。
+ * 月と年の値の違い（M6-P4-03）：既存の月・年の比べの表示で使っていた境目を、互換のため変えずに移した。期間ごとに違う境目の統計的な
+ * 妥当性は未検証。過去の気象データの分布で確かめて見直す（「期間が長いほど同じ割合の差は珍しい」は確かめる前の仮説）。
+ */
+export const WORD_BOUNDS = {
+  /** 「気温は前年並み」：平均気温の差（℃）がこれ未満。 */
+  tempSame: { month: 0.5, year: 0.3 },
+  /** 「雨は同じくらい」：降水量の差（mm）が、mm と前年の割合の大きい方より小さい。 */
+  rainSame: { month: { mm: 5, share: 0.15 }, year: { mm: 30, share: 0.1 } },
+  /** 「日差しは多め・少なめ」：日照時間の比（今年 ÷ 前年）が more より大きい・less より小さい。 */
+  sunRatio: { month: { more: 1.1, less: 0.9 }, year: { more: 1.05, less: 0.95 } },
+  /** 「日差しはほとんどなし」：その日の日照時間（時間）がこれ未満（まとめの文）。 */
+  sunLittle: 1,
+  /** 月の報告の「月を通して大きな変化はなかった」：上旬と下旬の最高気温の平均の差（℃）がこれ未満。 */
+  trendFlat: 1,
+} as const;
