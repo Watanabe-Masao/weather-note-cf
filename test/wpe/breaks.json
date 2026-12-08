@@ -1,0 +1,152 @@
+{
+  "about": "WPE M6 試験 D：設計上の約束を「わざと壊すと落ちる・戻すと通る」で確かめる一覧（npm run wpe-breaks）。from を to に置き換え（ファイルの中でちょうど 1 回）、tests を走らせて expect の名前の試験が落ちることを見て、元に戻して通ることを見る。Phase 8 では固定した SHA でこれをやり直す。",
+  "breaks": [
+    {
+      "id": "D-01",
+      "kind": "疑問値を使う",
+      "file": "shared/wpe/op.ts",
+      "from": "else if (val.doubt && op.doubtful === \"exclude\") excluded.push",
+      "to": "else if (false && val.doubt && op.doubtful === \"exclude\") excluded.push",
+      "tests": [
+        "test/wpe/temp-change.test.ts"
+      ],
+      "expect": "疑問値"
+    },
+    {
+      "id": "D-02",
+      "kind": "不明を不成立に",
+      "file": "shared/wpe/tempFall.ts",
+      "from": "{ start: x.start, end: x.end, d: null, ok: null, missing:",
+      "to": "{ start: x.start, end: x.end, d: null, ok: false, missing:",
+      "tests": [
+        "test/wpe/tempFall.test.ts",
+        "test/wpe/tempFallPublic.test.ts"
+      ],
+      "expect": "不明"
+    },
+    {
+      "id": "D-03",
+      "kind": "研究で確かめた範囲の外（ほかの地点など）を研究済みとして公開",
+      "file": "shared/wpe/gate.ts",
+      "from": "if (out) return { ok: false, asset, refused: \"out-of-scope\"",
+      "to": "if (false && out) return { ok: false, asset, refused: \"out-of-scope\"",
+      "tests": [
+        "test/wpe/gate.test.ts",
+        "test/wpe/tempFallPublic.test.ts"
+      ],
+      "expect": "地点"
+    },
+    {
+      "id": "D-04",
+      "kind": "研究で選んだ閾値を上書きしても研究済みのまま",
+      "file": "shared/wpe/gate.ts",
+      "from": "(scopes.some((x) => !x.r.ok) || !params.ok || comp.differ.length > 0)",
+      "to": "(scopes.some((x) => !x.r.ok) || comp.differ.length > 0)",
+      "tests": [
+        "test/wpe/gate.test.ts"
+      ],
+      "expect": "閾値"
+    },
+    {
+      "id": "D-05",
+      "kind": "今日の途中・取得より前の日を過去の観測として扱う",
+      "file": "shared/wpe/gate.ts",
+      "from": "return { use: latest <= at ? \"past-observed\" : \"today-partial\" };",
+      "to": "return { use: \"past-observed\" };",
+      "tests": [
+        "test/wpe/gate.test.ts",
+        "test/wpe/public.test.ts"
+      ],
+      "expect": "today-partial|今日の途中"
+    },
+    {
+      "id": "D-06",
+      "kind": "単位の取り違えを通す",
+      "file": "shared/wpe/op.ts",
+      "from": "if (s.unit !== def.unit) throw new Error(",
+      "to": "if (false && s.unit !== def.unit) throw new Error(",
+      "tests": [
+        "test/wpe/rainCool.test.ts"
+      ],
+      "expect": "MC-01"
+    },
+    {
+      "id": "D-07",
+      "kind": "欠けた時間を足りているとして計算（欠測を 0 と同じに）",
+      "file": "shared/wpe/ops/radiation.ts",
+      "from": "return have === want.length ? null : { have, need: want.length, of: \"10〜14時の1時間値\" };",
+      "to": "return null;",
+      "tests": [
+        "test/wpe/radiation.test.ts"
+      ],
+      "expect": "欠測"
+    },
+    {
+      "id": "D-08",
+      "kind": "入口より厳しい条件を画面で足す（前の日が無いと当日も隠す、#866）",
+      "file": "src/ui/tempFall.ts",
+      "from": "if (day.state !== \"ready\" || day.kind !== \"fixed\") return { kind: \"hidden\" };",
+      "to": "if (day.state !== \"ready\" || day.kind !== \"fixed\" || prev.state !== \"ready\") return { kind: \"hidden\" };",
+      "tests": [
+        "test/ui/temp-fall.test.ts"
+      ],
+      "expect": "前の日"
+    },
+    {
+      "id": "D-09",
+      "kind": "許していない用途（珍しさ・原因の主張）で呼ぶ",
+      "file": "shared/wpe/gate.ts",
+      "from": "if (!m.claimUses.includes(req.claimUse)) return",
+      "to": "if (false && !m.claimUses.includes(req.claimUse)) return",
+      "tests": [
+        "test/wpe/gate.test.ts"
+      ],
+      "expect": "主張の用途"
+    },
+    {
+      "id": "D-P7-03",
+      "kind": "資料不足を月の集計に混ぜる",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "(isInsufficient(r, k) ? null : num(r?.[k]))",
+      "to": "num(r?.[k])",
+      "tests": [
+        "test/data/m6-break-ui.test.ts"
+      ],
+      "expect": "資料不足"
+    },
+    {
+      "id": "D-P7-05",
+      "kind": "行があっても値の無い時間を数える",
+      "file": "src/chartMetrics.ts",
+      "from": "const values = hourValues(hours, key);\n  if (values.length < minHoursFor(key, hours?.[0]?.date, EXTREME_MIN_HOURS)) return null;",
+      "to": "const values = hourValues(hours, key);\n  if ((hours?.length ?? 0) < minHoursFor(key, hours?.[0]?.date, EXTREME_MIN_HOURS)) return null;",
+      "tests": [
+        "test/wpe/m6-break.test.ts"
+      ],
+      "expect": "値のある時間"
+    },
+    {
+      "id": "D-P7-06",
+      "kind": "府県の時間帯の気温を、欠けたままの時間帯で出す",
+      "file": "src/ui/forecastHistory/actual.ts",
+      "from": "return t.length === want.length ? t : null;",
+      "to": "return t.length ? t : null;",
+      "tests": [
+        "test/wpe/m6-break.test.ts",
+        "test/forecast-history-actual.test.ts"
+      ],
+      "expect": "時間帯"
+    },
+    {
+      "id": "D-P7-07",
+      "kind": "降水確率の日の値と出どころの発表がずれる",
+      "file": "src/data/official.ts",
+      "from": "sources.probability = { ...top.from, pop6:",
+      "to": "sources.probability = { ...slots[0].from, pop6:",
+      "tests": [
+        "test/wpe/m6-break.test.ts"
+      ],
+      "expect": "降水確率"
+    }
+  ]
+}

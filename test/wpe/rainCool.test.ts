@@ -130,6 +130,9 @@ describe("入口と由来（MI-04・MI-12）", () => {
   it("補修 3（MC-01）：雨と気温は既存の入力の契約を通す（単位の違い・有限でない値は断る）", () => {
     const bad = rainDay({ 14: 2 });
     expect(() => runRainCool({ ...bad, unit: "cm" }, tempDay(10), DAY)).toThrow();
+    // M6 試験 D（D-06）：系列も値もそろって違う単位（すべて cm）でも断る。値ごとの単位の照らしだけでは見つからない（系列の単位を契約と照らす）
+    const allCm = { ...bad, unit: "cm", points: bad.points.map((p) => ({ ...p, val: { ...p.val, unit: "cm" } })) } as typeof bad;
+    expect(() => runRainCool(allCm, tempDay(10), DAY)).toThrow(/単位/);
     expect(() => runRainCool(at(rainDay(), "2026-12-05T14:00", { v: Number.NaN, unit: "mm", q: "normal", src: "JMA" } as Val), tempDay(10), DAY)).toThrow(/有限/);
   });
 
