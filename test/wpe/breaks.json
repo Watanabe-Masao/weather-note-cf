@@ -349,10 +349,10 @@
     },
     {
       "id": "P1a",
-      "kind": "空気質の 1 日の値：最大の同点を並びの後の時刻にする（正本の決まりを変える）",
+      "kind": "空気質の 1 日の値：最大の同点を遅い時刻にする（正本の決まりを変える）",
       "file": "shared/airDay.ts",
-      "from": "if (max == null || v > max) {",
-      "to": "if (max == null || v >= max) {",
+      "from": "(v === max && hours != null && hours[i] < hours[maxAt])",
+      "to": "(v === max && hours != null && hours[i] > hours[maxAt])",
       "tests": [
         "test/data/air-day.test.ts",
         "test/data/m6-pre.test.ts"
@@ -402,6 +402,41 @@
         "test/data/air-standards.test.ts"
       ],
       "expect": "記録と同じ"
+    },
+    {
+      "id": "P1c-2a",
+      "kind": "基準との比べを丸めずにする（見せる桁と言葉が食い違う）",
+      "file": "src/airSummary.ts",
+      "from": "export const overShown = (v: number, limit: number, digits = 0) => roundJma(v, digits) > limit;",
+      "to": "export const overShown = (v: number, limit: number, digits = 0) => v > limit;",
+      "tests": [
+        "test/data/m6-pre.test.ts",
+        "test/data/air-standards.test.ts"
+      ],
+      "expect": "差 3|記録と同じ"
+    },
+    {
+      "id": "P1c-2b",
+      "kind": "実測の日平均に要る時間を 24 に戻す（集計の契約 Q5 を破る）",
+      "file": "shared/airDay.ts",
+      "from": "export const AIR_DAY_HOURS = { measuredDone: 20, cams: 24, usual: 20 } as const;",
+      "to": "export const AIR_DAY_HOURS = { measuredDone: 24, cams: 24, usual: 20 } as const;",
+      "tests": [
+        "test/data/air-day.test.ts",
+        "test/data/air-standards.test.ts"
+      ],
+      "expect": "要る時間|記録と同じ"
+    },
+    {
+      "id": "P1c-2c",
+      "kind": "Worker の比較の空気で、黄砂の同点を並びの先に戻す（時刻を渡さない）",
+      "file": "worker/src/airForecast.ts",
+      "from": "const dust = airDayStats(rows.map((r) => r.dust), 0, rows.map((r) => r.h));",
+      "to": "const dust = airDayStats(rows.map((r) => r.dust));",
+      "tests": [
+        "test/data/air-day.test.ts"
+      ],
+      "expect": "移すだけ"
     }
   ]
 }

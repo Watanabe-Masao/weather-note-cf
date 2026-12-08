@@ -19,7 +19,9 @@ const dayNear = (r: () => number, centers: number[], spread: number, digits: num
   const c = centers[Math.floor(r() * centers.length)];
   return () => (r() < 0.02 ? null : Math.round((c + (r() - 0.5) * 2 * spread) * 10 ** digits) / 10 ** digits);
 };
-const row = (key: string, values: (number | null)[]): HeatRow => ({ key, name: key, unit: "", digits: 1, values }) as unknown as HeatRow;
+/** 行の桁は画面の行と同じ（src/airBreakdown.ts の CAMS・実測の項目：µg/m³ は整数、ppm・mg/m³ は小数 3 桁、AOD は 2 桁）。 */
+const DIGITS: Record<string, number> = { pm2_5: 0, pm10: 0, dust: 0, aod: 2, ox: 3, spm: 3, no2: 3, so2: 3 };
+const row = (key: string, values: (number | null)[]): HeatRow => ({ key, name: key, unit: "", digits: DIGITS[key], values }) as unknown as HeatRow;
 
 function outputs() {
   const r = rng(20261209);
@@ -46,7 +48,8 @@ function outputs() {
       reading: pmReading(airDay(hours), kind),
       summary: airSummaryText({ kind, hours, usual }),
       gist: airGistText({ kind, hours, usual }),
-      notes: notes(cams, measured),
+      // 終わった日か（P1c-2 で足した引数）。乱数の並びを変えないように、日の番号で交互に。
+      notes: notes(cams, measured, k % 2 === 0),
     });
   }
   return out;

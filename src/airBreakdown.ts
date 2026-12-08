@@ -10,12 +10,13 @@
 // - 光化学オキシダントの環境基準は 8時間値（オゾンとして 0.07 ppm 以下、2025年の改正）なので、1時間値とは比べない。
 // - PM10・黄砂・AOD には日本の基準が無い：多い・少ないは「ふだんと比べて」だけで言う。
 // 出典：環境省「大気汚染に係る環境基準」（https://www.env.go.jp/kijun/taiki.html）、「微小粒子状物質による大気の汚染に係る環境基準」。
-import { airDayStats } from "../shared/airDay";
+import { AIR_DAY_HOURS, airDayStats } from "../shared/airDay";
 import { AIR_STANDARDS as S } from "../shared/airStandards";
 import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import type { UsualItem } from "../shared/airUsual";
 import type { WeatherRow } from "../shared/types";
-import { formatNumber } from "../shared/numbers";
+import { formatNumber, roundJma } from "../shared/numbers";
+import { overShown } from "./airSummary";
 
 const DAY = 24;
 const finite = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
@@ -111,8 +112,12 @@ export const dayStats = (values: (number | null)[]): DayStats => {
   return { n, mean, max };
 };
 
-const daily = (s: DayStats, limit: number) =>
-  s.mean == null ? "" : s.n < DAY ? "（1日分そろっていないので、この日の日平均は参考）" : `（この日の日平均は${s.mean > limit ? "基準を超えています" : "基準の内側"}）`;
+/**
+ * この日の日平均を基準と比べる（P1c-2）。`need`：日平均と言うのに要る時間（CAMS 24、実測は終わった日で 20：AIR_DAY_HOURS、集計の契約 Q5）。
+ * 比べは見せる桁（その項目の digits）に丸めてから（12/9 渡辺さん、airSummary の overShown）。
+ */
+const daily = (s: DayStats, limit: number, digits: number, need: number) =>
+  s.mean == null ? "" : s.n < need ? "（1日分そろっていないので、この日の日平均は参考）" : `（この日の日平均は${overShown(s.mean, limit, digits) ? "基準を超えています" : "基準の内側"}）`;
 const hourlyOk = (s: DayStats, limit: number, digits: number) =>
   s.max == null ? "" : s.max > limit ? `（1時間値が ${fmt(limit, digits)} を超えた時間があります）` : `（${s.n < DAY ? `取得できた ${s.n}時間の` : ""}1時間値はどれも ${fmt(limit, digits)} 以下）`;
 
@@ -122,12 +127,20 @@ export interface Note {
   standard: string;
 }
 
-/** 基準と用語（畳んだ欄に出す）。実測の行が無ければ CAMS の項目だけ。 */
-export function notes(cams: HeatRow[], measured: HeatRow[] | null): Note[] {
+/**
+ * 基準と用語（畳んだ欄に出す）。実測の行が無ければ CAMS の項目だけ。
+ * `done`：終わった日か（今日より前）。実測は終わった日で 20 時間あれば日平均と言う（今日は途中なので 24 時間のまま＝言わない）。
+ */
+export function notes(cams: HeatRow[], measured: HeatRow[] | null, done: boolean): Note[] {
   const c = Object.fromEntries(cams.map((r) => [r.key, dayStats(r.values)]));
   const m = measured ? Object.fromEntries(measured.map((r) => [r.key, dayStats(r.values)])) : null;
+  const dg = (rows: HeatRow[] | null, key: string) => rows?.find((r) => r.key === key)?.digits ?? 0;
+  const camsNeed = AIR_DAY_HOURS.cams;
+  const measNeed = done ? AIR_DAY_HOURS.measuredDone : DAY;
   const pm = S.pm25.dayMean;
-  const pmWho = m ? `CAMS${daily(c.pm2_5, pm) || "（値なし）"}、実測${daily(m.pm2_5, pm) || "（値なし）"}。` : `CAMS${daily(c.pm2_5, pm) || "（値なし）"}。`;
+  const pmWho = m
+    ? `CAMS${daily(c.pm2_5, pm, dg(cams, "pm2_5"), camsNeed) || "（値なし）"}、実測${daily(m.pm2_5, pm, dg(measured, "pm2_5"), measNeed) || "（値なし）"}。`
+    : `CAMS${daily(c.pm2_5, pm, dg(cams, "pm2_5"), camsNeed) || "（値なし）"}。`;
   const out: Note[] = [
     { name: "PM2.5", about: "直径 2.5 µm 以下のとても小さな粒子。", standard: `環境基準は 1日平均 ${pm} µg/m³ 以下。${pmWho}` },
     { name: "PM10", about: "直径 10 µm 以下の粒子（PM2.5 も含む）。", standard: "日本の基準は SPM（mg/m³）で決まっていて、PM10 の基準はありません。" },
@@ -138,18 +151,21 @@ export function notes(cams: HeatRow[], measured: HeatRow[] | null): Note[] {
     const no2 =
       m.no2.mean == null
         ? ""
-        : m.no2.n < DAY
+        : m.no2.n < measNeed
           ? "（1日分そろっていないので、この日の日平均は参考）"
-          : `（この日の日平均は${m.no2.mean > S.no2.zoneHigh ? "ゾーンを超えています" : m.no2.mean >= S.no2.zoneLow ? "ゾーンの内" : "ゾーンより下"}）`;
+          : (() => {
+              const v = roundJma(m.no2.mean, dg(measured, "no2"));
+              return `（この日の日平均は${v > S.no2.zoneHigh ? "ゾーンを超えています" : v >= S.no2.zoneLow ? "ゾーンの内" : "ゾーンより下"}）`;
+            })();
     out.push(
       {
         name: "オキシダント",
         about: "光化学オキシダント。日差しで排気ガスなどから生まれるオゾンなど。昼に増えやすい。",
         standard: `環境基準は 8時間値（オゾンとして ${fmt(S.ox.eightHour, 2)} ppm 以下）で、1時間値とは比べません。注意報の目安は 1時間値 ${fmt(S.ox.alertHour, 2)} ppm 以上。`,
       },
-      { name: "SPM", about: "浮遊粒子状物質。直径 10 µm 以下の粒子の重さ。", standard: `環境基準は 1日平均 ${fmt(S.spm.dayMean, 2)} mg/m³ 以下${daily(m.spm, S.spm.dayMean)}、かつ1時間値 ${fmt(S.spm.hour, 2)} mg/m³ 以下${hourlyOk(m.spm, S.spm.hour, 2)}。` },
+      { name: "SPM", about: "浮遊粒子状物質。直径 10 µm 以下の粒子の重さ。", standard: `環境基準は 1日平均 ${fmt(S.spm.dayMean, 2)} mg/m³ 以下${daily(m.spm, S.spm.dayMean, dg(measured, "spm"), measNeed)}、かつ1時間値 ${fmt(S.spm.hour, 2)} mg/m³ 以下${hourlyOk(m.spm, S.spm.hour, 2)}。` },
       { name: "NO2", about: "二酸化窒素。車や工場の燃焼から出る気体。", standard: `環境基準は 1日平均 ${fmt(S.no2.zoneLow, 2)}〜${fmt(S.no2.zoneHigh, 2)} ppm のゾーン内か、それ以下${no2}。` },
-      { name: "SO2", about: "二酸化硫黄。石炭・石油などの硫黄分の燃焼から出る気体。", standard: `環境基準は 1日平均 ${fmt(S.so2.dayMean, 2)} ppm 以下${daily(m.so2, S.so2.dayMean)}、かつ1時間値 ${fmt(S.so2.hour, 1)} ppm 以下${hourlyOk(m.so2, S.so2.hour, 1)}。` },
+      { name: "SO2", about: "二酸化硫黄。石炭・石油などの硫黄分の燃焼から出る気体。", standard: `環境基準は 1日平均 ${fmt(S.so2.dayMean, 2)} ppm 以下${daily(m.so2, S.so2.dayMean, dg(measured, "so2"), measNeed)}、かつ1時間値 ${fmt(S.so2.hour, 1)} ppm 以下${hourlyOk(m.so2, S.so2.hour, 1)}。` },
     );
   }
   return out;

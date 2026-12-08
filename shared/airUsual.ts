@@ -5,7 +5,7 @@
 // 同じ値が並ぶ項目（SO2 のように 0.001 が続く）でも、同じ値は「ふだん」になるよう境目は「以下」で比べる。
 // 手前の時間が 7日分（168時間）に届かない項目は比べない（null）。
 
-import { airDayStats } from "./airDay";
+import { AIR_DAY_HOURS, airDayStats } from "./airDay";
 
 export const USUAL_DAYS = 30;
 export const USUAL_MIN_HOURS = 7 * 24;
@@ -40,7 +40,7 @@ export interface DayUsual {
 }
 
 /** 1日の値を出すのに要る時間の数（1日の値は、20時間以上ある日だけ）。 */
-export const DAY_MIN_HOURS = 20;
+export const DAY_MIN_HOURS = AIR_DAY_HOURS.usual;
 /** 1日の値のふだんを出すのに要る日の数。 */
 export const DAY_USUAL_MIN = 7;
 

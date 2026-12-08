@@ -11,7 +11,7 @@
 //   5. 基準と出典：1行にして、ⓘ で開く。
 // CAMS の値が無い日（2023年より前・6日先から）でも、視程は出す。
 import { type PointerEvent, type ReactNode, useRef, useState } from "react";
-import { airDay, latestMeasured, measuredMean, measuredMissing, PM25_ALERT, PM25_STANDARD } from "../airSummary";
+import { airDay, latestMeasured, measuredLabel, measuredMean, measuredMissing, PM25_ALERT, PM25_STANDARD } from "../airSummary";
 import { airVerdict } from "../airVerdict";
 import { hourlyExtreme } from "../chartMetrics";
 import { airInRange, useAir, useMeasured } from "../data/air";
@@ -259,7 +259,7 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
               <Val label={d.pmHours && d.pmHours < 24 ? `PM2.5 ${d.pmHours}時間の平均` : "PM2.5 日平均"} value={r0(d.pmMean)} unit="µg/m³" tone="pm25" who={camsWho || "—"} />
               <Val label="黄砂 最大" value={r0(d.dustMax?.v)} unit="µg/m³" tone="dust" who={d.dustMax ? `${camsWho}・${d.dustMax.h}時` : camsWho || "—"} />
               <Val label="視程 最小" value={r1(visMin)} unit="km" tone="visibility" who={visWho} />
-              {date <= today && <Val label={meanM && meanM.n < 24 ? `実測 PM2.5 ${meanM.n}時間の平均` : "実測 PM2.5 日平均"} value={r0(meanM?.mean)} unit="µg/m³" who={meanM ? "介良局" : measuredWho} />}
+              {date <= today && <Val label={measuredLabel(meanM, date < today)} value={r0(meanM?.mean)} unit="µg/m³" who={meanM ? "介良局" : measuredWho} />}
             </>
           )}
         </div>

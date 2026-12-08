@@ -252,7 +252,7 @@ export function airDaysOf(past: readonly AirDayRow[], fc: readonly AirDayRow[], 
     if (d < today && p.get(d)?.length) [kind, rows] = ["past", p.get(d)!];
     else if (f.get(d)?.length) [kind, rows] = ["forecast", f.get(d)!];
     const pm = airDayStats(rows.map((r) => r.pm2_5));
-    const dust = airDayStats(rows.map((r) => r.dust));
+    const dust = airDayStats(rows.map((r) => r.dust), 0, rows.map((r) => r.h)); // 同点は早い時刻（P1c-2）
     const mv = airDayStats(meas.get(d) ?? []);
     days.push({
       date: d,
