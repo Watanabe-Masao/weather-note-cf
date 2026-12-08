@@ -1,14 +1,17 @@
 // 解析の公開の入口（WPE M3a、12/7）：利用者に結果を出す経路は、ここだけを呼ぶ。資産ごとの関数を1つずつ置く（汎用の実行の仕組みは作らない）。
 // どれも、入口（gate.ts の checkUse：用途は入力から・公開の承認・段・状態・依存・確かめた範囲・構成資産の値）を通してから走らせ、
 // 断ったら結果を返さない（気象の答えにしない）。由来は本番の日々のデータとして付ける（traceable。再現の証拠は作らない）。
+import { MS_H, strictMsOf } from "./grid";
 import { checkUse, dataUseOf, type UseAnswer, type UseRequest } from "./gate";
 import type { FetchState, Traced } from "./provenance";
 import { RAIN_COOL, rainCoolComponentParams, type RainCoolResult, runRainCoolTraced } from "./rainCool";
 import type { WeatherRow } from "../types";
 import { type HourDay, seriesOfHours } from "./series";
+import { runTempFall, TEMP_FALL, tempFallDef, type TempFallResult } from "./tempFall";
 import type { Series } from "./types";
 
 export const RAIN_COOL_NAME = `${RAIN_COOL.id}@${RAIN_COOL.version}`;
+export const TEMP_FALL_NAME = TEMP_FALL;
 
 /**
  * 降水と気温の下がりの重なり（recipe.rainCool@1）を、公開の経路で走らせる。パラメータは登録の値だけ（画面からは変えない）。
@@ -93,4 +96,39 @@ export function rainCoolOfDay(
   const rain = seriesOfHours("hour.rain", d.days, d.target, d.opts);
   const temp = seriesOfHours("hour.temp", d.days, { from: `${d.prevDate}T22:00`, to: d.target.to }, d.opts);
   return { ...rainCoolPublic(rain, temp, d.target, { dataUse: "past-observed", claimUse: "fact", fetchedAt: d.fetchedAt, ...req }), fetchedAt: d.fetchedAt };
+}
+
+/**
+ * 気温の下がり（temp.fallSharp@2、研究済みの型）を、公開の経路で、その日に終わる組すべてで求める（WPE M3b、12/8 設計審査）。
+ * temp：対象の期間の 2 時間前から終わりまでの時別の気温（seriesOfHours で、実際の行から作ったもの）。
+ * 入口で、実際に使う幅と閾値を定義から読み、研究で選んだ値と照らす（M3b-P01）。材料の temp.change@2 は未公開のまま、構成資産としてだけ使う。
+ */
+export function tempFallPublic(
+  temp: Series,
+  target: { from: string; to: string },
+  req: Pick<UseRequest, "dataUse" | "claimUse" | "fetchedAt" | "now">,
+): { answer: UseAnswer; result?: TempFallResult } {
+  // 系列が対象の期間（と、その前の幅の分）を覆わなければ走らせない（M3b-P03：少ない候補だけで「該当しない」にしない）
+  const { win } = tempFallDef();
+  const covers = !!temp.frame && strictMsOf(temp.frame.from) <= strictMsOf(target.from) - win * MS_H && strictMsOf(temp.frame.to) >= strictMsOf(target.to);
+  if (!covers) return { answer: { ok: false, asset: TEMP_FALL_NAME, refused: "frame", why: `気温の期間（${temp.frame?.from ?? "?"}〜${temp.frame?.to ?? "?"}）が、対象の期間（${target.from}〜${target.to}）と前の ${win} 時間を覆っていない` } };
+  const answer = checkUse(TEMP_FALL_NAME, { ...req, channel: "public", inputs: [temp], params: tempFallDef() });
+  if (!answer.ok) return { answer };
+  return { answer, result: runTempFall(temp, target) };
+}
+
+/**
+ * その日（確定した過去の観測）の気温の下がり（1日の画面の気温グラフ、M3b）。その日と前の日の確かめは dayInputs（M3a と共通）。
+ * 前の日は、2時間の変化を求めるために借りる（前の日の 22時〜）。前の日が確定していなければ、その値に頼る組は判定できない。
+ */
+export function tempFallOfDay(
+  where: string,
+  date: string,
+  hours: { prev: DayHours; day: DayHours },
+  req: Pick<UseRequest, "now"> = {},
+): { answer: UseAnswer; result?: TempFallResult; fetchedAt?: string } {
+  const d = dayInputs(where, date, hours, ["hour.temp"], req);
+  if ("why" in d) return { answer: { ok: false, asset: TEMP_FALL_NAME, refused: "data-use", why: d.why } };
+  const temp = seriesOfHours("hour.temp", d.days, { from: `${d.prevDate}T22:00`, to: d.target.to }, d.opts);
+  return { ...tempFallPublic(temp, d.target, { dataUse: "past-observed", claimUse: "fact", fetchedAt: d.fetchedAt, ...req }), fetchedAt: d.fetchedAt };
 }

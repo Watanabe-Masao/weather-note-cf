@@ -7,7 +7,7 @@ import { opName, run } from "../../shared/wpe/op";
 import { patternsOf } from "../../shared/wpe/patterns";
 import { runWetCool } from "../../shared/wpe/recipes";
 import { runTraced } from "../../shared/wpe/provenance";
-import { rainCoolOfDay } from "../../shared/wpe/public";
+import { rainCoolOfDay, tempFallOfDay } from "../../shared/wpe/public";
 import { runRainCoolTraced } from "../../shared/wpe/rainCool";
 import type { WeatherRow } from "../../shared/types";
 import { OPS, runNamed } from "../../shared/wpe/registry";
@@ -84,6 +84,14 @@ export function parityCases(): Record<string, string> {
       rainCoolOfDay("47893", "2026-12-05", { prev: { rows: prev, fixed: true }, day: { rows: wet, fixed: true } }, req),
     ];
     out["public rainCoolOfDay"] = JSON.stringify(cases);
+    // 気温の下がり（M3b、12/8）：下がりあり・なし・前の日が確定していない・その日の気温の欠測
+    const gap = rows("2026-12-05", (h) => (h === 20 ? Number.NaN : h <= 18 ? 17.7 : h === 19 ? 15.7 : 11.2), () => 0).map((r) => (Number.isNaN(r.temp) ? { ...r, temp: undefined } : r));
+    out["public tempFallOfDay"] = JSON.stringify([
+      tempFallOfDay("47893", "2026-12-05", { prev: { rows: prev, fetchedAt: at, fixed: true }, day: { rows: wet, fetchedAt: at, fixed: true } }, req),
+      tempFallOfDay("47893", "2026-12-05", { prev: { rows: prev, fetchedAt: at, fixed: true }, day: { rows: dry, fetchedAt: at, fixed: true } }, req),
+      tempFallOfDay("47893", "2026-12-05", { prev: { rows: prev, fetchedAt: at, fixed: false }, day: { rows: wet, fetchedAt: at, fixed: true } }, req),
+      tempFallOfDay("47893", "2026-12-05", { prev: { rows: prev, fetchedAt: at, fixed: true }, day: { rows: gap, fetchedAt: at, fixed: true } }, req),
+    ]);
   }
   // 時間区間と関係（M1a PR 3）
   const sp = (s: string, e: string, m: "accumulation" | "betweenObservations") => spanOf(`2026-12-05T${s}`, `2026-12-05T${e}`, m);
