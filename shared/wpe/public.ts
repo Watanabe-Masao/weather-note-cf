@@ -37,37 +37,37 @@ export interface DayHours {
 const nextDay = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const jst = (ms: number | undefined) => (typeof ms === "number" && Number.isFinite(ms) ? new Date(ms + 9 * 3_600_000).toISOString().slice(0, 16) : undefined);
 
+/** その日の入力を確かめた結果（dayInputs）。断るときは why だけ。 */
+type DayInputs =
+  | { why: string }
+  | { target: { from: string; to: string }; prevDate: string; days: HourDay[]; fetchedAt: string; opts: { where: string; fetchedAt: string; pending?: string[] } };
+
 /**
- * その日（確定した過去の観測）の、降水と気温の下がりの重なり。画面は時別の行を渡すだけで、系列は実際の行から作る（seriesOfHours）。
- * 前の日は、2時間の下がりを求めるために借りる（前の日の 22時〜）。
+ * その日（確定した過去の観測）と前の日の時別の値を、それぞれの日の事実で確かめる（M3a と M3b の共通。12/8 M3b 設計審査 M3b-D02）。
+ * 前の日は、2時間の変化を求めるために借りる（前の日の 22時〜）。vars は確かめる変数（雨と気温・気温だけ）。
  * 取得の時刻（M3a 第1回実装審査 R02）：それぞれの日の値を、その日の取得の時刻で確かめる（取得より後の観測の点は断る）。
  *   両方がそろった時刻（遅い方）を、組み合わせの基準の時刻にする。早い方を共通にすると、前の日だけ先に取っていたとき正しい値まで断ってしまう。
  * 前の日が確定していなければ（R03）、前の日の値は使わず「まだ」にする（その値に頼る組は判定できない）。その日は確定していなければ断る。
  * 取得の時刻が分からない値は、取得の時点で有ったと確かめられないので、その日なら断り、前の日なら確定していないときと同じく使わない
  *   （画面の store は、取得した値には取得の時刻を付ける。付いていない値を、実行の時刻で確かめたことにしない）。
+ * 観測でも取得の時刻での確かめは要る（区間ごとの asOf の契約に広げないだけ）。
  */
-export function rainCoolOfDay(
-  where: string,
-  date: string,
-  hours: { prev: DayHours; day: DayHours },
-  req: Pick<UseRequest, "now"> = {},
-): { answer: UseAnswer; traced?: Traced<RainCoolResult>; fetchedAt?: string } {
+function dayInputs(where: string, date: string, hours: { prev: DayHours; day: DayHours }, vars: readonly string[], req: Pick<UseRequest, "now">): DayInputs {
   const prevDate = nextDay(date, -1);
   const target = { from: `${date}T00:00`, to: `${nextDay(date, 1)}T00:00` };
-  const refuse = (why: string): { answer: UseAnswer } => ({ answer: { ok: false, asset: RAIN_COOL_NAME, refused: "data-use", why } });
-  if (!hours.day.fixed) return refuse(`${date} の値が確定していない`);
+  if (!hours.day.fixed) return { why: `${date} の値が確定していない` };
   // 取得の時刻が分からない値は、取得の時点で有ったと確かめられない（第1回実装審査の対応確認 2 章）：その日なら断る、前の日なら使わない（判定できない）
   const dayAt = jst(hours.day.fetchedAt);
-  if (!dayAt) return refuse(`${date} の値の取得の時刻が分からない`);
+  if (!dayAt) return { why: `${date} の値の取得の時刻が分からない` };
   const prevAt = hours.prev.fixed ? jst(hours.prev.fetchedAt) : undefined;
   // それぞれの日を、その日の取得の時刻で確かめる
   const parts: { label: string; days: HourDay[]; frame: { from: string; to: string }; fetchedAt: string }[] = [{ label: date, days: [{ date, rows: hours.day.rows }], frame: target, fetchedAt: dayAt }];
   if (prevAt) parts.push({ label: prevDate, days: [{ date: prevDate, rows: hours.prev.rows }], frame: { from: `${prevDate}T22:00`, to: target.from }, fetchedAt: prevAt });
   for (const p of parts)
-    for (const v of ["hour.rain", "hour.temp"]) {
+    for (const v of vars) {
       const s = seriesOfHours(v, p.days, p.frame, { where, fetchedAt: p.fetchedAt });
       const u = req.now ? dataUseOf([s], undefined, req.now) : dataUseOf([s]);
-      if (!("use" in u) || u.use !== "past-observed") return refuse(`${p.label} の値：${"why" in u ? u.why : `用途が ${u.use}`}`);
+      if (!("use" in u) || u.use !== "past-observed") return { why: `${p.label} の値：${"why" in u ? u.why : `用途が ${u.use}`}` };
     }
   // 両方がそろった時刻（遅い方）を、組み合わせの基準にする
   const fetchedAt = parts.map((p) => p.fetchedAt).sort().at(-1)!;
@@ -75,8 +75,22 @@ export function rainCoolOfDay(
     { date: prevDate, rows: hours.prev.rows },
     { date, rows: hours.day.rows },
   ];
-  const opts = { where, fetchedAt, ...(prevAt ? {} : { pending: [prevDate] }) };
-  const rain = seriesOfHours("hour.rain", days, target, opts);
-  const temp = seriesOfHours("hour.temp", days, { from: `${prevDate}T22:00`, to: target.to }, opts);
-  return { ...rainCoolPublic(rain, temp, target, { dataUse: "past-observed", claimUse: "fact", fetchedAt, ...req }), fetchedAt };
+  return { target, prevDate, days, fetchedAt, opts: { where, fetchedAt, ...(prevAt ? {} : { pending: [prevDate] }) } };
+}
+
+/**
+ * その日（確定した過去の観測）の、降水と気温の下がりの重なり。画面は時別の行を渡すだけで、系列は実際の行から作る（seriesOfHours）。
+ * その日と前の日の確かめは dayInputs（M3b と共通）。
+ */
+export function rainCoolOfDay(
+  where: string,
+  date: string,
+  hours: { prev: DayHours; day: DayHours },
+  req: Pick<UseRequest, "now"> = {},
+): { answer: UseAnswer; traced?: Traced<RainCoolResult>; fetchedAt?: string } {
+  const d = dayInputs(where, date, hours, ["hour.rain", "hour.temp"], req);
+  if ("why" in d) return { answer: { ok: false, asset: RAIN_COOL_NAME, refused: "data-use", why: d.why } };
+  const rain = seriesOfHours("hour.rain", d.days, d.target, d.opts);
+  const temp = seriesOfHours("hour.temp", d.days, { from: `${d.prevDate}T22:00`, to: d.target.to }, d.opts);
+  return { ...rainCoolPublic(rain, temp, d.target, { dataUse: "past-observed", claimUse: "fact", fetchedAt: d.fetchedAt, ...req }), fetchedAt: d.fetchedAt };
 }

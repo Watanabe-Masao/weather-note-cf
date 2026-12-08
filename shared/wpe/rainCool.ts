@@ -21,14 +21,14 @@ import { MS_H, gridOf, isoOf, strictMsOf } from "./grid";
 import { analysisFrame, type AnalysisFrame, type Candidate, type Pair, relateAll, type Tolerance } from "./intervals";
 import { checkSeries, type Op, opName, type Param, usable } from "./op";
 import { seriesFeatures } from "./ops/features";
-import { tempChange, tempChangePairs } from "./ops/tempChange";
-import { PATTERNS, patternName } from "./patterns";
+import { tempChange } from "./ops/tempChange";
+import { type Missing, TEMP_FALL, tempFallCandidates, tempFallDef, tempWhyText } from "./tempFall";
 import { type FetchState, type InputOrigin, provenanceOf, type Traced } from "./provenance";
 import type { Recipe } from "./recipes";
 import type { Evidence, Series } from "./types";
 
-/** 気温の下がりの定義を借りる研究済みの型（名前と版で固定。版が変われば、この組み合わせも版を上げる）。 */
-export const RAIN_COOL_DROP = "temp.fallSharp@2";
+/** 気温の下がりの定義を借りる研究済みの型（名前と版で固定。版が変われば、この組み合わせも版を上げる）。候補を作るのは tempFall.ts（M3b と共通）。 */
+export const RAIN_COOL_DROP = TEMP_FALL;
 
 export const RAIN_COOL: Recipe = {
   id: "recipe.rainCool",
@@ -46,14 +46,8 @@ export const RAIN_COOL: Recipe = {
 
 type Key = "rainAt" | "lag";
 
-/** 研究済みの型の、下がりの幅と閾値。 */
-function dropDef(): { win: number; maxFall: number } {
-  const d = PATTERNS.find((p) => patternName(p) === RAIN_COOL_DROP);
-  const cond = d?.all.find((c) => c.feature === "maxFall");
-  const win = d?.features?.win;
-  if (!d || !cond || typeof win !== "number") throw new Error(`recipe.rainCool：${RAIN_COOL_DROP} の定義が無い`);
-  return { win, maxFall: cond.value };
-}
+/** 研究済みの型の、下がりの幅と閾値（tempFall.ts の定義の読み方を使う）。 */
+const dropDef = tempFallDef;
 
 /** 構成資産に実際に効く値（公開の入口が、依存の研究済みの値と照らす。MF-06）。 */
 export function rainCoolComponentParams(): Record<string, Record<string, number>> {
@@ -61,21 +55,11 @@ export function rainCoolComponentParams(): Record<string, Record<string, number>
   return { [RAIN_COOL_DROP]: { win, maxFall }, [opName(tempChange)]: { win } };
 }
 
-/**
- * 判定できないわけ 1 つ（M1b B、12/8 渡辺さん）：どの観測時刻の値が、どの記号で使えなかったか。
- * 正本はこの構造。理由の文字（why）は、この構造から rainWhyText・tempWhyText で作る（別々に作らない）。
- * code は WPE が外した理由の記号そのまま（absent・欠測・quality:… など。op.ts の usable の excluded）。
- */
-export interface Missing {
-  t: string;
-  code: string;
-}
+export type { Missing } from "./tempFall";
+export { tempWhyText } from "./tempFall";
 
 /** 雨の時間の理由の文字（構造から作る。M1a からの文字と同じ）。 */
 export const rainWhyText = (m: readonly Missing[]) => m.map((x) => `${x.t} の雨が使えない（${x.code}）`).join("・");
-/** 気温の端の理由の文字（構造から作る。M1a からの文字と同じ）。 */
-export const tempWhyText = (m: readonly Missing[]) => `気温の端が使えない：${m.map((x) => `${x.t}（${x.code}）`).join("・")}`;
-
 export interface RainCoolPair {
   /** missing：判定できない側だけに付く（why と同じ時に付く。足した欄：M1b B、版は @1 のまま）。 */
   rain: { start: string; end: string; ok: boolean | null; why?: string; missing?: Missing[] };
@@ -158,24 +142,14 @@ export function runRainCool(rain: Series, temp: Series, target: { from: string; 
   }
   flush();
 
-  // 気温の候補：temp.change@2 の共通の計算。対象の期間に終わる組だけ（前の日の値は借りるだけ）。
-  const tu = usable(temp, tempChange);
-  const tg = gridOf(temp, tu.points);
-  const k = Math.round(win / tg.stepH);
-  if (Math.abs(k * tg.stepH - win) > 1e-9) throw new Error(`recipe.rainCool：気温の刻み（${tg.stepH} 時間）が幅 ${win} 時間に合わない`);
-  if (strictMsOf(temp.frame!.from) > from - win * MS_H) throw new Error(`recipe.rainCool：temp の期間は、対象の期間の ${win} 時間前から（前の日を借りる。${temp.frame!.from}）`);
-  const tempWhy = new Map(tu.excluded.map((x) => [strictMsOf(x.t), x.why]));
-  const pairs = tempChangePairs(tg, k).filter((x) => x.end > from && x.end <= to);
+  // 気温の候補：temp.fallSharp@2 の定義と temp.change@2 の共通の計算（tempFall.ts、M3b と共通）。対象の期間に終わる組だけ（前の日の値は借りるだけ）。
   const dropC: Candidate[] = [];
   const dropD: (number | null)[] = [];
   const dropM: (Missing[] | undefined)[] = [];
-  for (const x of pairs) {
+  for (const x of tempFallCandidates(temp, from, to, "recipe.rainCool")) {
     const span = { start: x.start, end: x.end, meaning: "betweenObservations" as const };
-    if (x.d === null) {
-      const m = x.missing.map((ms) => ({ t: iso(ms), code: tempWhy.get(ms) ?? "欠測" }));
-      dropC.push({ span, ok: null, why: tempWhyText(m) });
-      dropM.push(m);
-    } else (dropC.push({ span, ok: -x.d >= maxFall }), dropM.push(undefined));
+    dropC.push(x.missing ? { span, ok: null, why: tempWhyText(x.missing) } : { span, ok: x.ok });
+    dropM.push(x.missing);
     dropD.push(x.d);
   }
 
@@ -203,6 +177,8 @@ export function runRainCool(rain: Series, temp: Series, target: { from: string; 
     tempT.add(dropC[q.b].span.start).add(dropC[q.b].span.end);
   }
   const msT = strictMsOf;
+  // 気温の根拠の点は、候補を作ったのと同じ読み方（usable、temp.change@2 の品質の扱い）から取る
+  const tu = usable(temp, tempChange);
   const evidence = [...ru.evidence.filter((e) => rainT.has(msT(e.t))), ...tu.evidence.filter((e) => tempT.has(msT(e.t)))];
 
   return {
