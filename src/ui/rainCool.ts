@@ -74,6 +74,12 @@ export function reasonText(r: Reason, date: string): string {
 }
 
 /**
+ * 代表の選び方（M3a の本文・M3b のグラフの一文で同じ）：下がりの大きい順（d の小さい順）、同じなら時刻の早い順。選ぶだけで、値は作らない。
+ */
+export const biggestDropFirst = (a: { d: number | null; start: string }, b: { d: number | null; start: string }) =>
+  (a.d ?? 0) < (b.d ?? 0) ? -1 : (a.d ?? 0) > (b.d ?? 0) ? 1 : a.start < b.start ? -1 : a.start > b.start ? 1 : 0;
+
+/**
  * 画面の本文のための組のまとまり（M3a 第1回実装審査 2 章）。表示のためのまとめで、現象の回数を推し量るものではない（解析の結果は変えない）。
  * 2時間の区間を 1時間ずつずらして見るので、同じ下がりが重なった組として何度も出る。気温の下がりの区間が時間で重なる組は 1 つにまとめ、
  * いちばん大きな下がり（同じなら時刻の早い方）を代表にする。時間で離れた組は、別に出す。根拠には全部の組を省かずに出す。
@@ -93,8 +99,7 @@ export function groupsOf(matches: readonly RainCoolPair[]): { rep: RainCoolPair;
     }
   }
   return groups.map((g) => {
-    // 下がりの大きい順（d の小さい順）、同じなら時刻の早い順に並べた先頭（選ぶだけ。値は作らない）
-    const [rep] = [...g].sort((a, b) => ((a.drop.d ?? 0) < (b.drop.d ?? 0) ? -1 : (a.drop.d ?? 0) > (b.drop.d ?? 0) ? 1 : a.drop.start < b.drop.start ? -1 : 1));
+    const [rep] = [...g].sort((a, b) => biggestDropFirst(a.drop, b.drop));
     return { rep: rep!, others: g.length - 1 };
   });
 }

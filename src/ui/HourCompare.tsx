@@ -1,6 +1,8 @@
 // The 24 hours of one day next to its partner day, for one hourly item.
 // Shared by the day detail and the sheet's 時間帯 tab, so both look and behave the same.
 
+import type { FallBand } from "./tempFall";
+import { TempFallNote, useTempFall } from "./TempFallNote";
 import { type CSSProperties, type ReactNode, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDrawnWidth } from "./useDrawnWidth";
 import { addDays, jstHour } from "../../shared/dates";
@@ -116,6 +118,8 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
     want: (d: string | null) => store?.wantHours(station, d ? [d] : [], Priority.Visible, "moon-sheet"),
   };
 
+  // 気温の下がりの帯（WPE M3b、12/8）：1日の気温のときだけ（比べる日があるとき・肌感のときは出さない）
+  const fall = useTempFall(store, station, date, today, metricId === "temp" && !other);
   const main = useMemo(() => hourSeries(hours?.rows ?? [], metricId, settings, station), [hours, metricId, settings]);
   // 気象庁の予報（府県天気予報の3時間ごとの気温、2026-11-23）：気温のときの対象日だけ。
   const jma = useJmaTemps(station, metricId === "temp" ? date : null);
@@ -407,6 +411,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
         onPlotLeft={setPlotLeft}
         bandDates={[date, other ?? null]}
         onSun={() => setSunOpen(true)}
+        {...(fall.kind === "result" ? { fallBands: fall.bands } : {})}
       />
       {sunOpen && <SunSheet date={date} station={station} hour={shownHour} sky={skyStrip} alpha={settings.alpha} rows={hours?.rows} weather={moonWeather} onClose={() => setSunOpen(false)} />}
       <HourStatus state={hours?.state} error={hours?.error} onRetry={() => store?.retryDay(station, date)} />
@@ -514,6 +519,8 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
       </p>
       <InfoNote more={<>{jma?.slot ? <>◇ は気象庁の府県天気予報の3時間ごとの気温（高知、整数）です。いま重ねているのは気象庁 {jma.slot.kind === "VPFD51" ? "府県天気予報" : "週間天気予報"} {md(jma.slot.at.slice(0, 10))} {hourOf(jma.slot.at)}時発表・高知の値（そのまま）で、予報の移り変わりで選んだ回、選んでいなければその日の朝5時の発表を出します（5時の発表がまだ無ければ、その前の発表）。点だけで、間は埋めません。週間天気予報には3時間ごとの気温がありません。</> : null}時刻の下の天気は、その時刻の前後1時間。大きい方が対象{other ? "・小さい方が比較" : ""}。薄いのは日照と降水からの推定です。天気の印が無い時刻は、理由の印を出します：砂時計（まだ）は、気象庁の天気の記録がまだ出ていない時間（昨日・今日。日をまたいだ直後の 24時など）、欠けた形（欠測）は、記録が無い時間です（取り損ねではありません。夜は日照も無いので推定もしません。先の時間は予報が出ていれば予報の天気）。凡例の線の名前を押すと、その線を薄くできます。{metricId === "radiation" ? "補完の網かけは、日射を観測値ではなく予報値で補った時間です。" : null}</>} />
       </div>
+      {/* 気温の下がり（WPE M3b）：グラフと凡例の下に小さく（グラフが主役） */}
+      <TempFallNote view={fall} date={date} />
     </div>
   );
 }
@@ -888,7 +895,10 @@ function HourChart({
   otherSun,
   bandDates = ["", null],
   onPlotLeft,
+  fallBands,
 }: {
+  /** 気温の下がりの区間（WPE M3b、1日の気温だけ）：グラフの上の端に細い印。該当は青の塗り、判定できないは点線の枠（2 段）。 */
+  fallBands?: readonly FallBand[];
   /** The comparison day's sunrise and sunset (hours), for its own night pictures. */
   otherSun?: { rise: number; set: number } | null;
   /** Where the plot begins (the axis column's width), for the parts drawn under it. */
@@ -1091,6 +1101,18 @@ function HourChart({
         <defs>
           <ForecastHatch id="fc-hours" />
         </defs>
+        {/* 気温の下がり（WPE M3b）：面は塗らず、グラフの上の端に細い区間の印（該当＝塗り、判定できない＝点線の枠。2 段なので重なっても両方見える） */}
+        {fallBands?.map((b) => (
+          <rect
+            key={`${b.kind}-${b.from}`}
+            data-fall={b.kind}
+            x={xOf(b.from)}
+            width={Math.max(0, xOf(b.to) - xOf(b.from))}
+            y={PAD.top + (b.kind === "fall" ? 0 : 6)}
+            height={4}
+            className={b.kind === "fall" ? "chart-fall" : "chart-fall-unknown"}
+          />
+        ))}
         {/* Forecast hours (of either day): hatched, 予報 over the first of them. 観測の時間で値を予報から借りた時間（日射）も
             同じ網（値が予報から来た印）で、名前は「補完」（12/4 潜在バグ監査 B。dayDetail.ts hourHatch）。 */}
         {hatchRuns(main, second).map(({ hour: h, kind, first }) => (
