@@ -57,3 +57,6 @@ export interface HourlyResponse {
 export interface ApiError {
   error: string;
 }
+
+/** 値が無いわけの種類（言葉と説明は shared/availability.ts の NO_VALUE）。WPE の結果の型（shared/wpe/types.ts）も使う。 */
+export type NoValueWhy = "outside" | "gone" | "absent" | "pending" | "failed" | "partial" | "undetermined" | "unobserved";

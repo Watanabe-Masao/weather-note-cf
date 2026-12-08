@@ -6,7 +6,7 @@
 //   2. 量の上限：点の数・文字の長さ・パラメータの数（RUN_LIMITS）。越えたら走らせない。
 //   3. 意味の検査：変数の登録・単位・物理的な範囲・パラメータの範囲（checkSeries・checkParams、run の中）。投げずに答えにする。
 // 答えはいつも { ok } の形で、例外を外に出さない。
-import type { NoValueWhy } from "../availability";
+import type { NoValueWhy } from "../types";
 import type { Quality } from "../types";
 import type { SeriesBand } from "./bands";
 import { OPS, runNamed } from "./registry";

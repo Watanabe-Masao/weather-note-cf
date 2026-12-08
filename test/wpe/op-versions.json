@@ -1,9 +1,9 @@
 {
-  "series.features@4": "4e58c4facc32",
-  "hour.mean@4": "e4295f662515",
-  "hour.median@4": "80490fd52035",
-  "radiation.midday@1": "6a96af5f4382",
-  "standing.stats@2": "2d200dd17b71",
-  "standing.rank@3": "4e5398389ac4",
-  "temp.change@2": "a201187ac2be"
+  "series.features@4": "7c15b243836b",
+  "hour.mean@4": "a714bf22768e",
+  "hour.median@4": "ccb7eaf7d417",
+  "radiation.midday@1": "8c78fb35942d",
+  "standing.stats@2": "625ba0c8dcc2",
+  "standing.rank@3": "2a4ab2f6193b",
+  "temp.change@2": "74d705b90da1"
 }

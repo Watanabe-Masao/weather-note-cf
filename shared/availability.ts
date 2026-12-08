@@ -12,9 +12,10 @@
 
 import { FIRST_DAY } from "./dates";
 import { DEFAULT_LAT_LON, nightHour, radiationNightHour, stationLatLon } from "./sunTimes";
-import type { WeatherRow } from "./types";
+import type { NoValueWhy, WeatherRow } from "./types";
 
-export type NoValueWhy = "outside" | "gone" | "absent" | "pending" | "failed" | "partial" | "undetermined" | "unobserved";
+// 値が無いわけの種類（型の本体は shared/types.ts。WPE の結果の型が読むので、このファイル全体を演算の指紋に入れないため：M6 試験 C-08）。
+export type { NoValueWhy } from "./types";
 
 /** 理由ごとの名前と、ⓘ の説明。アイコンは src/ui/NoValue.tsx。 */
 /** statLabel：日の値（統計値）の欄で使う名前（無ければ label）。 */
