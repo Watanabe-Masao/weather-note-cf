@@ -82,6 +82,17 @@ describe("言葉（入口を通した結果から）", () => {
     if (w.kind !== "result") throw new Error(w.kind);
     expect(linesOf(w.result, D).unknown[0]).toMatch(/^ほかに、判定できない時間があります。20時の気温の観測値がありません。/);
   });
+  it("M1b B：わけは WPE の構造（missing）から読み、理由の文字（why）の言い回しには頼らない", () => {
+    const gap = rows(D, (h) => (h === 14 ? null : 18), () => 1);
+    const v = rainCoolView("47893", D, TODAY, hoursOf(gap), NOW);
+    if (v.kind !== "result") throw new Error(v.kind);
+    // 演算の側の言い回しが変わっても（ここではわざと消す）、画面の言葉は変わらない
+    const reworded = { ...v.result, unknown: v.result.unknown.map((u) => ({ ...u, why: "x", rain: { ...u.rain, ...(u.rain.why ? { why: "x" } : {}) }, drop: { ...u.drop, ...(u.drop.why ? { why: "x" } : {}) } })) };
+    expect(linesOf(reworded, D).unknownAll).toEqual(["14時の気温の観測値がありません。"]);
+    // 構造が無ければ、わけは言えない（文字から推し量らない）
+    const bare = { ...v.result, unknown: v.result.unknown.map((u) => ({ ...u, rain: { ...u.rain, missing: undefined }, drop: { ...u.drop, missing: undefined } })) };
+    expect(linesOf(bare, D).unknownAll).toEqual(["観測値の一部を判定に使えませんでした。"]);
+  });
 });
 
 describe("複数の組の出し方（M3a 第1回実装審査 2 章）：時間で重なる組はまとめ、代表はいちばん大きな下がり", () => {

@@ -16,6 +16,11 @@ import { hourly } from "./parity";
 
 const FILE = resolve(__dirname, "recipe-golden.json");
 const WRITE = !!process.env.WPE_MAP_WRITE;
+/**
+ * 足すだけの変更（12/8 渡辺さん、engineering-principles 8章 5）：「資産の id@版:欄,欄」。記録し直すときだけ使う。
+ * 例：WPE_GOLDEN_ADDED="recipe.rainCool@1:missing" npm run wpe-map
+ */
+const ADDED = process.env.WPE_GOLDEN_ADDED ?? "";
 
 const z = (n: number) => Array<number>(n).fill(0);
 const flat = (n: number, x: number) => Array<number>(n).fill(x);
@@ -136,6 +141,26 @@ type Record2 = Record<string, Record<string, string>>;
 const now = (): Record2 => Object.fromEntries(Object.entries(GOLDEN).map(([name, cases]) => [name, Object.fromEntries(Object.entries(cases).map(([k, f]) => [k, JSON.stringify(f())]))]));
 const recorded = (): Record2 => (existsSync(FILE) ? (JSON.parse(readFileSync(FILE, "utf8")) as Record2) : {});
 
+/** 答え（JSON の文字）から、名前の欄をどの深さでも除いた文字（足した欄を除いて、記録と完全に一致するかを見る）。 */
+export function withoutFields(json: string, fields: readonly string[]): string {
+  const drop = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(drop) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => !fields.includes(k)).map(([k, x]) => [k, drop(x)])) : v;
+  return JSON.stringify(drop(JSON.parse(json)));
+}
+
+/**
+ * 足すだけの変更の確かめ：変わった事例が、すべて名前の資産のもので、足した欄を除けば記録と完全に一致するか。
+ * 記録にもう有る欄・値の変わった欄・名前の無い欄・ほかの資産の変化は、ひとつでもあれば断る（ok=false）。
+ */
+export function additiveOnly(rec: Record2, cur: Record2, changed: readonly string[], asset: string, fields: readonly string[]): { ok: boolean; bad: string[] } {
+  const bad = changed.filter((key) => {
+    const i = key.lastIndexOf("/");
+    const [name, k] = [key.slice(0, i), key.slice(i + 1)];
+    return name !== asset || !fields.length || withoutFields(cur[name][k], fields) !== rec[name][k];
+  });
+  return { ok: bad.length === 0, bad };
+}
+
 /** 記録と今の差：変わった事例・消えた事例（落とす）、足された事例（書けば足せる）。 */
 export function goldenDiff(rec: Record2, cur: Record2): { changed: string[]; removed: string[]; added: string[] } {
   const changed: string[] = [];
@@ -161,7 +186,12 @@ describe("組み合わせの golden（資産・版・事例ごと）", () => {
       const rec = recorded();
       const cur = now();
       const d = goldenDiff(rec, cur);
-      if (d.changed.length || d.removed.length) throw new Error(`記録し直せない（変わった：${d.changed.join("・") || "なし"}／消えた：${d.removed.join("・") || "なし"}）。意味や答えが変わったなら版を上げる`);
+      // 足すだけの変更（名前の資産・欄だけ）：足した欄を除いて記録と完全に一致するなら、版を上げずに記録し直してよい
+      const [asset, fl] = ADDED.split(":");
+      const add = ADDED ? additiveOnly(rec, cur, d.changed, asset ?? "", (fl ?? "").split(",").filter(Boolean)) : { ok: false, bad: d.changed };
+      if (d.removed.length || (d.changed.length && !add.ok))
+        throw new Error(`記録し直せない（変わった：${add.bad.join("・") || "なし"}／消えた：${d.removed.join("・") || "なし"}）。意味や答えが変わったなら版を上げる。欄を足しただけなら WPE_GOLDEN_ADDED="id@版:欄"`);
+      if (d.changed.length) console.log(`足すだけの変更として記録し直す（${asset}：${fl}）：${d.changed.join("・")}`);
       const merged: Record2 = {};
       for (const name of [...new Set([...Object.keys(rec), ...Object.keys(cur)])].sort()) merged[name] = { ...rec[name], ...cur[name] };
       writeFileSync(FILE, `${JSON.stringify(merged, null, 2)}\n`);
@@ -193,5 +223,23 @@ describe("組み合わせの golden（資産・版・事例ごと）", () => {
     expect(goldenDiff(rec, { "r@1": { a: "1", b: "X" } })).toEqual({ changed: ["r@1/b"], removed: [], added: [] });
     expect(goldenDiff(rec, { "r@1": { a: "1" } })).toEqual({ changed: [], removed: ["r@1/b"], added: [] });
     expect(goldenDiff(rec, { "r@1": { a: "1", b: "2", c: "3" }, "r@2": { a: "9" } })).toEqual({ changed: [], removed: [], added: ["r@1/c", "r@2/a"] });
+  });
+
+  it("わざと壊す（足すだけの変更）：足した欄を除いて完全に一致するときだけ通し、値の変化・名前の無い欄・ほかの資産は断る", () => {
+    const old = { "r@1": { a: JSON.stringify({ s: "unknown", u: [{ why: "x", ok: null }] }) }, "q@1": { a: JSON.stringify({ s: "no" }) } };
+    const added = { ...old, "r@1": { a: JSON.stringify({ s: "unknown", u: [{ why: "x", ok: null, missing: [{ t: "T", code: "absent" }] }] }) } };
+    expect(additiveOnly(old, added, ["r@1/a"], "r@1", ["missing"])).toEqual({ ok: true, bad: [] });
+    // 足した欄に加えて、既存の欄の値も変わった
+    const changed = { ...old, "r@1": { a: JSON.stringify({ s: "unknown", u: [{ why: "y", ok: null, missing: [] }] }) } };
+    expect(additiveOnly(old, changed, ["r@1/a"], "r@1", ["missing"]).ok).toBe(false);
+    // 名前に無い欄を足した
+    const other = { ...old, "r@1": { a: JSON.stringify({ s: "unknown", u: [{ why: "x", ok: null, extra: 1 }] }) } };
+    expect(additiveOnly(old, other, ["r@1/a"], "r@1", ["missing"]).ok).toBe(false);
+    // ほかの資産の変化は、名前の資産の足すだけの変更として通さない
+    expect(additiveOnly(old, { ...added, "q@1": { a: JSON.stringify({ s: "match" }) } }, ["r@1/a", "q@1/a"], "r@1", ["missing"]).bad).toEqual(["q@1/a"]);
+    // 欄の名前が空なら通さない
+    expect(additiveOnly(old, added, ["r@1/a"], "r@1", []).ok).toBe(false);
+    // 欄の並びは変えない（除けば前と同じ文字）
+    expect(withoutFields(added["r@1"].a, ["missing"])).toBe(old["r@1"].a);
   });
 });
