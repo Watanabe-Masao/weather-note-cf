@@ -280,6 +280,17 @@
         "test/wpe/m6-format.test.ts"
       ],
       "expect": "B-06b"
+    },
+    {
+      "id": "C-08b",
+      "kind": "版：WPE の演算が、許した一覧に無い WPE の外のファイル（dates.ts）を読む",
+      "file": "shared/wpe/op.ts",
+      "from": "import type { Quality } from \"../types\";",
+      "to": "import type { Quality } from \"../types\";\nimport \"../dates\";",
+      "tests": [
+        "test/wpe/m6-version.test.ts"
+      ],
+      "expect": "C-08b"
     }
   ]
 }

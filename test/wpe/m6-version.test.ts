@@ -73,4 +73,22 @@ describe("試験 C：研究成果の更新（試験用の版で）", () => {
       expect(files, f).not.toContain("shared/availability.ts");
     }
   });
+
+  // 設計審査 M6-P7D-01・決まり（engineering-principles 8章「WPE の演算が読むのは、意味に関わる小さなファイルだけ」）：
+  // 演算が読んでよい WPE の外のファイルを並べて書く（許すものを書く）。足すときは、そのファイルが小さく、演算の意味に関わるかを PR で確かめる。
+  const ALLOWED_OUTSIDE = [
+    "shared/types.ts", // 行と値が無いわけの型
+    "shared/timeBands.ts", // 一日の中の区切り（演算の意味に関わる）
+    "shared/sunTimes.ts", // 区切りが使う太陽の計算
+    "shared/dayParts.ts", // 区切りが使う昼と夜の端
+    "shared/stations.json", // 区切りが使う地点の緯度経度
+  ];
+  it("C-08b 演算が読む WPE の外のファイルは、許した一覧の中だけ（一覧に無いファイルを読むと落ちる）", () => {
+    for (const f of readdirSync("shared/wpe/ops")) {
+      const outside = closureOf(`shared/wpe/ops/${f}`)
+        .map((p) => relative(".", p))
+        .filter((p) => !p.startsWith("shared/wpe/"));
+      expect(outside.filter((p) => !ALLOWED_OUTSIDE.includes(p)), f).toEqual([]);
+    }
+  });
 });
