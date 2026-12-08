@@ -157,7 +157,7 @@ function sameParams(m: AssetMeta, req: UseRequest): { ok: boolean; why?: string 
 
 /**
  * 依存の研究済みの値と、構成資産に実際に効いた値が同じか（MF-06）。
- * missing：研究で選んだ値を持つのに、実際の値を書いていない依存。differ：値が違う依存（理由つき）。
+ * missing：研究で選んだ値を持つのに、実際の値を書いていない依存（値の名前が1つでも無い・有限の数でないものも）。differ：値が分かっていて、違う依存（理由つき）。
  */
 function componentParamsOf(deps: readonly { name: string; a?: Asset }[], req: UseRequest): { missing: string[]; differ: string[] } {
   const missing: string[] = [];
@@ -166,11 +166,13 @@ function componentParamsOf(deps: readonly { name: string; a?: Asset }[], req: Us
     const rp = d.a?.meta?.researchParams;
     if (!rp || !Object.keys(rp).length) continue;
     const got = req.componentParams?.[d.name];
-    if (!got) {
-      missing.push(d.name);
+    // 研究で選んだ値の名前が、どれも有限の数で書いてあること。1つでも無い・数でないなら「分からない」（違う、とは別：M3a 第1回実装審査 R01）
+    const unknown = Object.keys(rp).filter((k) => typeof got?.[k] !== "number" || !Number.isFinite(got[k]));
+    if (!got || unknown.length) {
+      missing.push(got ? `${d.name}（${unknown.join("・")}）` : d.name);
       continue;
     }
-    for (const [k, v] of Object.entries(rp)) if (!Object.is(got[k], v)) differ.push(`${d.name} の ${k}=${got[k] ?? "（無し）"} は研究で選んだ値（${v}）と違う`);
+    for (const [k, v] of Object.entries(rp)) if (!Object.is(got[k], v)) differ.push(`${d.name} の ${k}=${got[k]} は研究で選んだ値（${v}）と違う`);
   }
   return { missing, differ };
 }

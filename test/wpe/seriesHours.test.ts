@@ -72,6 +72,13 @@ describe("時別の系列：性質は実際の行から付ける", () => {
     expect(seriesOfHours("hour.temp", [wrong], DAY).points.every((p) => "none" in p.val)).toBe(true);
   });
 
+  it("同じ時刻の行が 2 つあれば投げる（後の行で黙って上書きしない）", () => {
+    const dup: HourDay = { date: "2026-12-05", rows: [...today.rows, { ...today.rows[14], temp: 99 }] };
+    expect(() => seriesOfHours("hour.temp", [dup], DAY)).toThrow("同じ時刻の行が 2 つある：2026-12-05T15:00");
+    // 前の日の 24 時と、その日の 0 時は別の行（日付が違えば使わない）
+    expect(() => seriesOfHours("hour.temp", [prev, today], WITH_PREV)).not.toThrow();
+  });
+
   it("日の変数・時刻の格子にそろわない期間は投げる（呼ぶ側の誤り）", () => {
     expect(() => seriesOfHours("day.max", [today], DAY)).toThrow("時別の変数ではない");
     expect(() => seriesOfHours("hour.temp", [today], { from: "2026-12-05T00:30", to: "2026-12-06T00:00" })).toThrow("格子");

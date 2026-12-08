@@ -61,6 +61,7 @@ export function hourOfRow(r: Pick<WeatherRow, "date" | "n">): string | null {
  *   - source：行の提供元（provider）から、時別の取得の契約を1つに決められるときだけ書く。混ざるなら書かない。
  *   - asOf：取得の時刻（fetchedAt、日本時間の ISO）を渡されたら cutoff にする。
  * 行の無い時間は欠測（absent）。値の読み方（換算・品質・疑問値）は取得の契約どおり（valOfItem）。
+ * 同じ時刻の行が 2 つあれば投げる（正本管理・画面の store は 1 時刻 1 行の前提。前提が崩れたら黙って選ばない）。
  */
 export function seriesOfHours(varId: string, days: readonly HourDay[], frame: { from: string; to: string }, opts: { where?: string; fetchedAt?: string } = {}): Series {
   const def = varOf(varId);
@@ -70,7 +71,10 @@ export function seriesOfHours(varId: string, days: readonly HourDay[], frame: { 
   for (const d of days)
     for (const r of d.rows) {
       const t = hourOfRow(r);
-      if (t && r.date === d.date) byT.set(t, r);
+      if (!t || r.date !== d.date) continue;
+      // 同じ時刻の行が 2 つあれば、どちらを使うかを決めない（後の行で黙って上書きしない。M3a 第1回実装審査 3 章）。正本管理は重ならない前提
+      if (byT.has(t)) throw new Error(`同じ時刻の行が 2 つある：${t}`);
+      byT.set(t, r);
     }
   const from = Date.parse(`${frame.from}:00Z`);
   const to = Date.parse(`${frame.to}:00Z`);

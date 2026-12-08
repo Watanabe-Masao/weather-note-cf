@@ -51,6 +51,14 @@ describe("公開の入口：降水と気温の下がりの重なり", () => {
     expect(rainCoolPublic(a.rain, a.temp, DAY, REQ)).toEqual({ answer: expect.objectContaining({ ok: false, refused: "out-of-scope" }) });
   });
 
+  it("振る舞い：断ったときは計算を走らせない（走らせると投げる入力でも、断りだけが返る。M3a 第1回実装審査 6 章）", () => {
+    const fc = { prev: day("2026-12-04", () => 18, () => 0, { type: "forecast" }), today: day("2026-12-05", () => 18, () => 0, { type: "forecast" }) };
+    const f = series(fc);
+    const bad = { from: "2026-12-05T00:30", to: "2026-12-06T00:00" }; // 格子にそろわない対象の期間：走らせれば runRainCool が投げる
+    expect(() => runRainCool(f.rain, f.temp, bad)).toThrow();
+    expect(rainCoolPublic(f.rain, f.temp, bad, REQ)).toEqual({ answer: expect.objectContaining({ ok: false, refused: "data-use" }) });
+  });
+
   it("公開したのは組み合わせだけ。材料（研究済みの型・段 2 の演算）は、この組み合わせの中でだけ使う", () => {
     const list = assetsOf();
     const meta = (n: string) => list.find((a) => a.name === n)!.meta!;
