@@ -19,6 +19,7 @@
 import type { HistoryEntry, HistoryIssue } from "./forecastHistory";
 import { ForecastHistory, jstDate, type V } from "./forecastHistoryModel";
 import { usableIssues } from "./jmaOfficial";
+import { popDayMax } from "./popDay";
 
 export const TYPES_FROZEN_AT = "2026-11-24";
 
@@ -350,7 +351,8 @@ export function leadExplain(rows: { issues: HistoryIssue[]; entries: HistoryEntr
     if (wx && wx.v!.weather.s === "value") (out.wx = CAT[String(wx.v!.weather.v)[0]] ?? null), (chosen.wx = wx.issue.issue_id);
     if (L === 1) {
       const p = vals.find((x) => x.issue.kind === "VPFD51" && (x.v!.pop6 ?? []).filter((q) => num(q) != null).length >= 3);
-      if (p) (out.pop = Math.max(...p.v!.pop6!.map((q) => num(q)).filter((n): n is number => n != null))), (chosen.pop = p.issue.issue_id);
+      // 日の値は 6 時間ごとのいちばん大きい値（shared/popDay.ts の正本、P2）。3 枠以上ある発表だけを選ぶのは、ここの決まり。
+      if (p) (out.pop = popDayMax(p.v!.pop6!, num)!.v), (chosen.pop = p.issue.issue_id);
     } else {
       const p = vals.find((x) => x.issue.kind === "VPFW50" && num(x.v!.popDay) != null);
       if (p) (out.pop = num(p.v!.popDay)), (chosen.pop = p.issue.issue_id);

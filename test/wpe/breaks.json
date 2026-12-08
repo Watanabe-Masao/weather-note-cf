@@ -437,6 +437,17 @@
         "test/data/air-day.test.ts"
       ],
       "expect": "移すだけ"
+    },
+    {
+      "id": "P2",
+      "kind": "日の降水確率：同点を後の枠にする（正本の決まりを変える）",
+      "file": "shared/popDay.ts",
+      "from": "if (best == null || v > best.v) best = { slot, v, at };",
+      "to": "if (best == null || v >= best.v) best = { slot, v, at };",
+      "tests": [
+        "test/data/pop-day.test.ts"
+      ],
+      "expect": "同点|移すだけ"
     }
   ]
 }
