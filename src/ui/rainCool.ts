@@ -49,20 +49,47 @@ export function rainsIn(pair: RainCoolPair, evidence: readonly Evidence[]): Evid
 /** 値を使えないわけ（演算の usable の理由の記号）を、画面の名前に。知らない記号は「使えない値」。 */
 export function whyWord(code: string): string {
   if (code === "insufficient") return INSUFFICIENT.label;
+  if (code === "pending") return "確定前";
   if (code in NO_VALUE) return NO_VALUE[code as NoValueWhy].label;
   if (code === "doubtful") return "疑問値";
   return "使えない値";
 }
 
-/** 結果を言葉に（2 章の表）。 */
+/**
+ * 画面の本文のための組のまとまり（M3a 第1回実装審査 2 章）。表示のためのまとめで、現象の回数を推し量るものではない（解析の結果は変えない）。
+ * 2時間の区間を 1時間ずつずらして見るので、同じ下がりが重なった組として何度も出る。気温の下がりの区間が時間で重なる組は 1 つにまとめ、
+ * いちばん大きな下がり（同じなら時刻の早い方）を代表にする。時間で離れた組は、別に出す。根拠には全部の組を省かずに出す。
+ */
+export function groupsOf(matches: readonly RainCoolPair[]): { rep: RainCoolPair; others: number }[] {
+  const sorted = [...matches].sort((a, b) => (a.drop.start < b.drop.start ? -1 : a.drop.start > b.drop.start ? 1 : 0));
+  const groups: RainCoolPair[][] = [];
+  let end = "";
+  for (const m of sorted) {
+    const g = groups.at(-1);
+    if (g && m.drop.start < end) {
+      g.push(m);
+      if (m.drop.end > end) end = m.drop.end;
+    } else {
+      groups.push([m]);
+      end = m.drop.end;
+    }
+  }
+  return groups.map((g) => {
+    // 下がりの大きい順（d の小さい順）、同じなら時刻の早い順に並べた先頭（選ぶだけ。値は作らない）
+    const [rep] = [...g].sort((a, b) => ((a.drop.d ?? 0) < (b.drop.d ?? 0) ? -1 : (a.drop.d ?? 0) > (b.drop.d ?? 0) ? 1 : a.drop.start < b.drop.start ? -1 : 1));
+    return { rep: rep!, others: g.length - 1 };
+  });
+}
+
+/** 結果を言葉に（2 章の表）。重なりは、まとまりごとに代表の 1 文（groupsOf）。 */
 export function linesOf(r: RainCoolResult, date: string): { lines: string[]; unknown: string[] } {
   const lines =
     r.state === "match"
-      ? r.matches.map(
-          (m) =>
+      ? groupsOf(r.matches).map(
+          ({ rep: m, others }) =>
             `${spanLabel(m.drop.start, m.drop.end, date)}に気温が ${deg(-(m.drop.d ?? 0))} 下がり、同じ時間に降水がありました（${rainsIn(m, r.evidence)
               .map((e) => `${hourLabel(e.t, date)}\u00a0${mm(e.v)}`)
-              .join("・")}）。`,
+              .join("・")}）。${others ? `この時間と重なる組が、ほかに ${others} つあります（根拠に全部）。` : ""}`,
         )
       : r.state === "no"
         ? [`この日は、${r.params.win}時間で ${deg(r.params.maxFall)} 以上の気温の下がりと、1時間 ${mm(r.params.rainAt)} 以上の降水が重なった時間はありません。`]
@@ -71,7 +98,7 @@ export function linesOf(r: RainCoolResult, date: string): { lines: string[]; unk
     w.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/g, (t) => hourLabel(t, date)).replace(/（([\w:]+)）/g, (_, code: string) => `（${whyWord(code)}）`),
   );
   const unknown = reasons.length
-    ? [`${r.state === "match" ? "ほかに、" : ""}欠測があるため、重なりを判定できない時間があります（${reasons.slice(0, 3).join("・")}${reasons.length > 3 ? " ほか" : ""}）。`]
+    ? [`${r.state === "match" ? "ほかに、" : ""}使えない値があるため、重なりを判定できない時間があります（${reasons.slice(0, 3).join("・")}${reasons.length > 3 ? " ほか" : ""}）。`]
     : [];
   return { lines, unknown };
 }
@@ -93,6 +120,7 @@ export interface HourInput {
 /**
  * その日の重なりを、公開の入口（rainCoolOfDay）で求めて、画面に出すものにする。
  * 出すのは過去の日だけ（今日・先の日は何も出さない）。その日の時別の値が確定していなければ、短く断る。
+ * 前の日が確定していなければ、前の日の値は使わない（その値に頼る組は「判定できない」になる。R03）。
  * hours(d)：その日の時別の値（store の getHours）。前の日は、2時間の下がりを求めるために借りる。
  */
 export function rainCoolView(station: string, date: string, today: string, hours: (d: string) => HourInput, now?: string): RainCoolView {
@@ -102,7 +130,8 @@ export function rainCoolView(station: string, date: string, today: string, hours
   const prev = hours(prevDate);
   if (day.state !== "ready" || prev.state !== "ready") return { kind: "hidden" };
   if (day.kind !== "fixed") return { kind: "note", text: "この日の値が確定してから見ます（速報の値では判定しません）。" };
-  const { answer, traced, fetchedAt } = rainCoolOfDay(station, date, { prev, day }, now ? { now } : {});
+  const dh = (h: HourInput) => ({ rows: h.rows, fixed: h.kind === "fixed", ...(h.fetchedAt === undefined ? {} : { fetchedAt: h.fetchedAt }) });
+  const { answer, traced, fetchedAt } = rainCoolOfDay(station, date, { prev: dh(prev), day: dh(day) }, now ? { now } : {});
   if (!answer.ok || !traced) return { kind: "note", text: refusalText(answer as Extract<UseAnswer, { ok: false }>) };
   return { kind: "result", result: traced.result, answer, ...(fetchedAt ? { fetchedAt } : {}), ...linesOf(traced.result, date) };
 }

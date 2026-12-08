@@ -61,9 +61,15 @@ export function hourOfRow(r: Pick<WeatherRow, "date" | "n">): string | null {
  *   - source：行の提供元（provider）から、時別の取得の契約を1つに決められるときだけ書く。混ざるなら書かない。
  *   - asOf：取得の時刻（fetchedAt、日本時間の ISO）を渡されたら cutoff にする。
  * 行の無い時間は欠測（absent）。値の読み方（換算・品質・疑問値）は取得の契約どおり（valOfItem）。
+ * pending：確定していない日（その日の行の値は使わず「まだ」にする。確定した値だけで解析するため）。
  * 同じ時刻の行が 2 つあれば投げる（正本管理・画面の store は 1 時刻 1 行の前提。前提が崩れたら黙って選ばない）。
  */
-export function seriesOfHours(varId: string, days: readonly HourDay[], frame: { from: string; to: string }, opts: { where?: string; fetchedAt?: string } = {}): Series {
+export function seriesOfHours(
+  varId: string,
+  days: readonly HourDay[],
+  frame: { from: string; to: string },
+  opts: { where?: string; fetchedAt?: string; pending?: readonly string[] } = {},
+): Series {
   const def = varOf(varId);
   if (!def || def.grain !== "1h") throw new Error(`時別の変数ではない：${varId}`);
   const key = varId.slice(varId.indexOf(".") + 1);
@@ -87,6 +93,11 @@ export function seriesOfHours(varId: string, days: readonly HourDay[], frame: { 
     const row = byT.get(t);
     if (!row) {
       points.push({ t, val: { none: "absent" } });
+      continue;
+    }
+    // 確定していない日の行は、値を使わない（まだ：速報の途中）。性質も、使う行だけで決める（M3a 第1回実装審査 R03）
+    if (opts.pending?.includes(row.date)) {
+      points.push({ t, val: { none: "pending" } });
       continue;
     }
     kinds.add(row.type);

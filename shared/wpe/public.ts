@@ -1,7 +1,7 @@
 // 解析の公開の入口（WPE M3a、12/7）：利用者に結果を出す経路は、ここだけを呼ぶ。資産ごとの関数を1つずつ置く（汎用の実行の仕組みは作らない）。
 // どれも、入口（gate.ts の checkUse：用途は入力から・公開の承認・段・状態・依存・確かめた範囲・構成資産の値）を通してから走らせ、
 // 断ったら結果を返さない（気象の答えにしない）。由来は本番の日々のデータとして付ける（traceable。再現の証拠は作らない）。
-import { checkUse, type UseAnswer, type UseRequest } from "./gate";
+import { checkUse, dataUseOf, type UseAnswer, type UseRequest } from "./gate";
 import type { FetchState, Traced } from "./provenance";
 import { RAIN_COOL, rainCoolComponentParams, type RainCoolResult, runRainCoolTraced } from "./rainCool";
 import type { WeatherRow } from "../types";
@@ -27,17 +27,22 @@ export function rainCoolPublic(
   return { answer, traced: runRainCoolTraced(rain, temp, target, { kind: "production" }, {}, fetched) };
 }
 
-/** 1日の時別の値（画面の store の getHours）。fetchedAt は取得の時刻（ms）。 */
+/** 1日の時別の値（画面の store の getHours）。fetchedAt は取得の時刻（ms）、fixed はその日の値が確定しているか。 */
 export interface DayHours {
   rows: readonly WeatherRow[];
   fetchedAt?: number;
+  fixed: boolean;
 }
 
 const nextDay = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const jst = (ms: number | undefined) => (typeof ms === "number" && Number.isFinite(ms) ? new Date(ms + 9 * 3_600_000).toISOString().slice(0, 16) : undefined);
 
 /**
  * その日（確定した過去の観測）の、降水と気温の下がりの重なり。画面は時別の行を渡すだけで、系列は実際の行から作る（seriesOfHours）。
- * 前の日は、2時間の下がりを求めるために借りる（前の日の 22時〜）。取得の時刻は、2日のうちの早い方（遅い時刻で確定日に広げない）。
+ * 前の日は、2時間の下がりを求めるために借りる（前の日の 22時〜）。
+ * 取得の時刻（M3a 第1回実装審査 R02）：それぞれの日の値を、その日の取得の時刻で確かめる（取得より後の観測の点は断る）。
+ *   両方がそろった時刻（遅い方）を、組み合わせの基準の時刻にする。早い方を共通にすると、前の日だけ先に取っていたとき正しい値まで断ってしまう。
+ * 前の日が確定していなければ（R03）、前の日の値は使わず「まだ」にする（その値に頼る組は判定できない）。その日は確定していなければ断る。
  */
 export function rainCoolOfDay(
   where: string,
@@ -46,14 +51,28 @@ export function rainCoolOfDay(
   req: Pick<UseRequest, "now"> = {},
 ): { answer: UseAnswer; traced?: Traced<RainCoolResult>; fetchedAt?: string } {
   const prevDate = nextDay(date, -1);
-  const times = [hours.prev.fetchedAt, hours.day.fetchedAt].filter((x): x is number => typeof x === "number" && Number.isFinite(x));
-  const fetchedAt = times.length ? new Date(Math.min(...times) + 9 * 3_600_000).toISOString().slice(0, 16) : undefined;
   const target = { from: `${date}T00:00`, to: `${nextDay(date, 1)}T00:00` };
+  const refuse = (why: string): { answer: UseAnswer } => ({ answer: { ok: false, asset: RAIN_COOL_NAME, refused: "data-use", why } });
+  if (!hours.day.fixed) return refuse(`${date} の値が確定していない`);
+  // それぞれの日を、その日の取得の時刻で確かめる
+  const parts: { label: string; days: HourDay[]; frame: { from: string; to: string }; fetchedAt?: string }[] = [
+    { label: date, days: [{ date, rows: hours.day.rows }], frame: target, fetchedAt: jst(hours.day.fetchedAt) },
+  ];
+  if (hours.prev.fixed) parts.push({ label: prevDate, days: [{ date: prevDate, rows: hours.prev.rows }], frame: { from: `${prevDate}T22:00`, to: target.from }, fetchedAt: jst(hours.prev.fetchedAt) });
+  for (const p of parts)
+    for (const v of ["hour.rain", "hour.temp"]) {
+      const s = seriesOfHours(v, p.days, p.frame, { where, ...(p.fetchedAt ? { fetchedAt: p.fetchedAt } : {}) });
+      const u = req.now ? dataUseOf([s], undefined, req.now) : dataUseOf([s]);
+      if (!("use" in u) || u.use !== "past-observed") return refuse(`${p.label} の値：${"why" in u ? u.why : `用途が ${u.use}`}`);
+    }
+  // 両方がそろった時刻（遅い方）を、組み合わせの基準にする
+  const times = parts.map((p) => p.fetchedAt).filter((x): x is string => !!x);
+  const fetchedAt = times.length === parts.length && times.length ? [...times].sort().at(-1) : undefined;
   const days: HourDay[] = [
     { date: prevDate, rows: hours.prev.rows },
     { date, rows: hours.day.rows },
   ];
-  const opts = { where, ...(fetchedAt ? { fetchedAt } : {}) };
+  const opts = { where, ...(fetchedAt ? { fetchedAt } : {}), ...(hours.prev.fixed ? {} : { pending: [prevDate] }) };
   const rain = seriesOfHours("hour.rain", days, target, opts);
   const temp = seriesOfHours("hour.temp", days, { from: `${prevDate}T22:00`, to: target.to }, opts);
   return { ...rainCoolPublic(rain, temp, target, { dataUse: "past-observed", claimUse: "fact", ...(fetchedAt ? { fetchedAt } : {}), ...req }), ...(fetchedAt ? { fetchedAt } : {}) };
