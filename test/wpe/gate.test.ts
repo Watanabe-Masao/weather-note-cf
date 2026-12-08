@@ -199,9 +199,30 @@ describe("確かめた範囲と研究の値（MD-09・10、MI-13、MF-06、反�
       "temp.change@2": { componentOf: ["recipe.rainCool@1"] },
       "series.features@4": { componentOf: ["recipe.rainCool@1"] },
     });
-    expect(checkUse("recipe.rainCool@1", pub({ inputs: [rain, temp()] }), both)).toMatchObject({ ok: true, verification: "provisional" });
-    expect(checkUse("recipe.rainCool@1", pub({ inputs: [{ ...rain, where: "47898" }, temp({ where: "47898" })] }), both)).toMatchObject({ ok: false, refused: "out-of-scope", why: expect.stringContaining("temp.fallSharp@2") });
-    expect(checkUse("recipe.rainCool@1", internal({ inputs: [{ ...rain, where: "47898" }, temp({ where: "47898" })] }), both)).toMatchObject({ ok: true, notes: [expect.stringContaining("temp.fallSharp@2")] });
+    const cp = { "temp.fallSharp@2": { win: 2, maxFall: 3.5 }, "temp.change@2": { win: 2 } };
+    expect(checkUse("recipe.rainCool@1", pub({ inputs: [rain, temp()], componentParams: cp }), both)).toMatchObject({ ok: true, verification: "provisional" });
+    expect(checkUse("recipe.rainCool@1", pub({ inputs: [{ ...rain, where: "47898" }, temp({ where: "47898" })], componentParams: cp }), both)).toMatchObject({ ok: false, refused: "out-of-scope", why: expect.stringContaining("temp.fallSharp@2") });
+    expect(checkUse("recipe.rainCool@1", internal({ inputs: [{ ...rain, where: "47898" }, temp({ where: "47898" })], componentParams: cp }), both)).toMatchObject({ ok: true, notes: [expect.stringContaining("temp.fallSharp@2")] });
+  });
+
+  it("MF-06（M3a で閉じる）：構成資産の研究済みの値も照らす。公開の経路で実際の値を書かなければ断る。違えば使えるが理由つき（内部は注記だけ）", () => {
+    const rain = { ...hourly("hour.rain", "rain", "mm", Array<number>(24).fill(0)), source: "jma.hourly" } as Series;
+    const inputs = [rain, temp()];
+    // 実際の値を書かない（既定で通さない）
+    expect(checkUse("recipe.rainCool@1", pub({ inputs }))).toMatchObject({ ok: false, refused: "component-params", why: expect.stringContaining("temp.fallSharp@2") });
+    expect(checkUse("recipe.rainCool@1", pub({ inputs, componentParams: { "temp.change@2": { win: 2 } } }))).toMatchObject({ ok: false, refused: "component-params" });
+    // 研究の値と違う：使えるが、どの値が違うかを残す
+    expect(checkUse("recipe.rainCool@1", pub({ inputs, componentParams: { "temp.fallSharp@2": { win: 2, maxFall: 3 } } }))).toMatchObject({ ok: true, notes: [expect.stringContaining("maxFall=3")] });
+    // 一部の値だけ・空・数でない：値が違うのではなく「分からない」ので断る（R01）
+    for (const fs of [{ win: 2 }, {}, { win: 2, maxFall: Number.NaN }, { win: 2, maxFall: Number.POSITIVE_INFINITY }, { win: 3 }])
+      expect(checkUse("recipe.rainCool@1", pub({ inputs, componentParams: { "temp.fallSharp@2": fs as Record<string, number> } })), JSON.stringify(fs)).toMatchObject({
+        ok: false,
+        refused: "component-params",
+        why: expect.stringMatching(/temp\.fallSharp@2（(win・)?maxFall）|temp\.fallSharp@2（win・maxFall）/),
+      });
+    expect(checkUse("recipe.rainCool@1", pub({ inputs, componentParams: { "temp.fallSharp@2": { win: 2, maxFall: 3.5 } } }))).toMatchObject({ ok: true, notes: [] });
+    // 内部の経路は断らず、照らしていないことを注記する
+    expect(checkUse("recipe.rainCool@1", internal({ inputs }))).toMatchObject({ ok: true, notes: [expect.stringContaining("照らしていない")] });
   });
 
   it("取得の仕様の版が、研究で確かめた版から変わったら、範囲の外", () => {

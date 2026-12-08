@@ -41,9 +41,14 @@ export interface UseRequest {
   now?: string;
   /** 実際に使うパラメータ（研究で選んだ閾値と照らす）。 */
   params?: Readonly<Record<string, number>>;
+  /**
+   * 構成資産（依存）に実際に効いた値（資産の名前 → 値。組み合わせが借りる研究済みのパターンの閾値など）。
+   * 研究で選んだ値を持つ依存は、ここと照らす（M1a 完了審査 MF-06 の残り、M3a で閉じる）。公開の経路で書いていなければ断る（既定で通さない）。
+   */
+  componentParams?: Readonly<Record<string, Readonly<Record<string, number>>>>;
 }
 
-export type UseRefusal = "data-use" | "frame" | "claim-use" | "unpublished" | "stage" | "status" | "unpublished-dependency" | "out-of-scope";
+export type UseRefusal = "data-use" | "frame" | "claim-use" | "unpublished" | "stage" | "status" | "unpublished-dependency" | "out-of-scope" | "component-params";
 
 export type UseAnswer =
   | { ok: true; asset: string; verification: Verification; effective: Verification; notes: string[] }
@@ -150,6 +155,28 @@ function sameParams(m: AssetMeta, req: UseRequest): { ok: boolean; why?: string 
   return { ok: true };
 }
 
+/**
+ * 依存の研究済みの値と、構成資産に実際に効いた値が同じか（MF-06）。
+ * missing：研究で選んだ値を持つのに、実際の値を書いていない依存（値の名前が1つでも無い・有限の数でないものも）。differ：値が分かっていて、違う依存（理由つき）。
+ */
+function componentParamsOf(deps: readonly { name: string; a?: Asset }[], req: UseRequest): { missing: string[]; differ: string[] } {
+  const missing: string[] = [];
+  const differ: string[] = [];
+  for (const d of deps) {
+    const rp = d.a?.meta?.researchParams;
+    if (!rp || !Object.keys(rp).length) continue;
+    const got = req.componentParams?.[d.name];
+    // 研究で選んだ値の名前が、どれも有限の数で書いてあること。1つでも無い・数でないなら「分からない」（違う、とは別：M3a 第1回実装審査 R01）
+    const unknown = Object.keys(rp).filter((k) => typeof got?.[k] !== "number" || !Number.isFinite(got[k]));
+    if (!got || unknown.length) {
+      missing.push(got ? `${d.name}（${unknown.join("・")}）` : d.name);
+      continue;
+    }
+    for (const [k, v] of Object.entries(rp)) if (!Object.is(got[k], v)) differ.push(`${d.name} の ${k}=${got[k]} は研究で選んだ値（${v}）と違う`);
+  }
+  return { missing, differ };
+}
+
 /** 資産をこの用途で使ってよいか。登録に無い資産・入力の無い呼び出しは投げる。 */
 export function checkUse(asset: string, req: UseRequest, list: readonly Asset[] = ASSETS()): UseAnswer {
   const a = list.find((x) => x.name === asset);
@@ -171,6 +198,7 @@ export function checkUse(asset: string, req: UseRequest, list: readonly Asset[] 
   const deps = depsClosure(list, asset).map((d) => ({ name: d, a: list.find((x) => x.name === d) }));
   const scopes = [{ name: asset, m }, ...deps.flatMap((d) => (d.a?.meta ? [{ name: d.name, m: d.a.meta }] : []))].map((x) => ({ ...x, r: inScope(x.name, x.m, req.inputs) }));
   const params = sameParams(m, req);
+  const comp = componentParamsOf(deps, req);
   if (req.channel === "public") {
     if (a.kind === "op" && (a.stage ?? 1) > 1) return { ok: false, asset, refused: "stage", why: `段 ${a.stage} の演算は、直接は公開しない` };
     if (NOT_PUBLIC.includes(m.verification)) return { ok: false, asset, refused: "status", why: `研究の状態が ${m.verification}` };
@@ -182,9 +210,10 @@ export function checkUse(asset: string, req: UseRequest, list: readonly Asset[] 
     if (hidden.length) return { ok: false, asset, refused: "unpublished-dependency", why: `公開していない資産を使う（${hidden.join("・")}）` };
     const out = scopes.find((x) => x.m.verification === "validated" && !x.r.ok);
     if (out) return { ok: false, asset, refused: "out-of-scope", why: out.r.why! };
+    if (comp.missing.length) return { ok: false, asset, refused: "component-params", why: `研究で選んだ値を持つ構成資産の、実際の値が分からない（${comp.missing.join("・")}）` };
   }
-  const notes = [...scopes.map((x) => x.r.why), params.why].filter((x): x is string => !!x);
-  const effective: Verification = m.verification === "validated" && (scopes.some((x) => !x.r.ok) || !params.ok) ? "provisional" : m.verification;
+  const notes = [...scopes.map((x) => x.r.why), params.why, ...comp.differ, ...comp.missing.map((n) => `${n} の実際の値は照らしていない`)].filter((x): x is string => !!x);
+  const effective: Verification = m.verification === "validated" && (scopes.some((x) => !x.r.ok) || !params.ok || comp.differ.length > 0) ? "provisional" : m.verification;
   return { ok: true, asset, verification: m.verification, effective, notes };
 }
 
