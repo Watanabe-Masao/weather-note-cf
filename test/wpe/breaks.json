@@ -358,6 +358,17 @@
         "test/data/m6-pre.test.ts"
       ],
       "expect": "同点|差 5"
+    },
+    {
+      "id": "P1b",
+      "kind": "Worker の比較の空気：黄砂の最大の時刻を、最大の行でなく日の最初の行から取る",
+      "file": "worker/src/airForecast.ts",
+      "from": "dustMaxH: dust.max == null ? null : rows[dust.maxAt].h,",
+      "to": "dustMaxH: dust.max == null ? null : rows[0].h,",
+      "tests": [
+        "test/data/air-day.test.ts"
+      ],
+      "expect": "airDaysOf|移すだけ"
     }
   ]
 }
