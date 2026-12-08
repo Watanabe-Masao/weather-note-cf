@@ -2782,7 +2782,7 @@ with sync_playwright() as p:
         pg.locator(".cal-month-review", has_text="月の概要").click(); calm()
         y = TODAY - datetime.timedelta(days=1)
         want = f"{y.month}/{y.day} までの {y.day}日です。今日（{TODAY.month}/{TODAY.day}）は途中なので入れていません。"
-        check("MR10 今月の概要は昨日まで。今日は途中なので入れないと 1 行で言う（P5-0）", want in txt(".month-review"), txt(".month-review .month-head")[:200])
+        check("MR10 今月の概要は昨日まで。今日は途中なので入れないと 1 行で言う（P5-0）", want in txt(".month-review"), txt(".month-review")[:300])
         layout_ok("MR10s", "月の概要 今月")
         pg.click(".month-review .icon-btn.close"); calm()
     step("MR", mr)

@@ -292,7 +292,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   if (!days.length)
     return (
       <ModalSheet title={`${label(month)}の概要`} label={`${label(month)}の概要`} onClose={onClose} size="full" className="day-summary-sheet month-review">
-        <p className="month-empty">{label(month)}は、まだ終わった日がありません。明日から、昨日までの日で見られます。</p>
+        <p className="month-empty">{label(month)}は、まだ終わった日がありません。月の概要は終わった日だけで数えるので、明日から見られます。</p>
       </ModalSheet>
     );
     return (
