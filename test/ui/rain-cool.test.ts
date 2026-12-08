@@ -95,6 +95,22 @@ describe("言葉（入口を通した結果から）", () => {
   });
 });
 
+describe("前の日の時別の値が無いとき（12/8 指摘）", () => {
+  it("前の日が来ていない・取得に失敗しても、その日の結果は消さない。前の日に頼る組だけ判定できない、取得が戻れば判定し直す", () => {
+    // 18時 18℃ → 20時 14℃、19・20時に雨。前の日の 23時は 19℃（取れれば 23時 → 1時 の下がりも見る。雨が無いので重ならない）
+    const d0 = rows(D, (h) => (h === 1 ? 15 : h <= 18 ? 18 : h === 19 ? 16 : 14), (h) => (h === 19 || h === 20 ? 1.5 : 0));
+    for (const bad of [{ state: "error", rows: [], kind: null }, { state: "empty", rows: [], kind: null }] as HourInput[]) {
+      const v = rainCoolView("47893", D, TODAY, (d) => (d === D ? ready(d0) : bad), NOW);
+      if (v.kind !== "result") throw new Error(`${bad.state}: ${v.kind}`);
+      expect(v.result.state).toBe("match");
+      expect(v.lines[0]).toMatch(/^18〜20時の間に気温が 4\.0℃ 下がりました。/);
+    }
+    const back = rainCoolView("47893", D, TODAY, (d) => (d === D ? ready(d0) : ready(flat)), NOW);
+    if (back.kind !== "result") throw new Error(back.kind);
+    expect(back.result.state).toBe("match");
+  });
+});
+
 describe("複数の組の出し方（M3a 第1回実装審査 2 章）：時間で重なる組はまとめ、代表はいちばん大きな下がり", () => {
   const pair = (s: string, e: string, d: number): RainCoolPair =>
     ({ rain: { start: s, end: e, state: "yes" }, drop: { start: s, end: e, state: "yes", d }, relation: "overlap", common: { start: s, end: e } }) as unknown as RainCoolPair;

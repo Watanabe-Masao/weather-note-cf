@@ -89,4 +89,23 @@ describe("言葉と出す日（M3b）", () => {
     vi.doUnmock("../../shared/wpe/public");
     vi.resetModules();
   });
+  it("前の日の時別の値が来ていない・取得に失敗しても、その日の結果は消さない。前の日に頼る組だけ「判定できない」、取得が戻ればその組だけ判定し直す（12/8 指摘）", () => {
+    // 18時 18℃ → 20時 14℃（−4.0）。前の日の 23時は 19℃（取れれば 23時 → 1時 も −4.0）
+    const d0 = rows(D, (h) => (h === 1 ? 15 : h <= 18 ? 18 : h === 19 ? 16 : 14));
+    for (const bad of [{ state: "error", rows: [], kind: null }, { state: "empty", rows: [], kind: null }] as HourInput[]) {
+      const v = tempFallView("47893", D, TODAY, (d) => (d === D ? ready(d0) : bad), NOW);
+      if (v.kind !== "result") throw new Error(`${bad.state}: ${v.kind}`);
+      expect(v.falls.map((f) => f.span)).toEqual(["18〜20時"]);
+      expect(v.unknown.map((u) => u.span)).toEqual(["前日23時〜1時", "0〜2時"]);
+      expect(v.bands).toEqual([
+        { from: 18, to: 20, kind: "fall" },
+        { from: 0, to: 2, kind: "unknown" },
+      ]);
+    }
+    // 取得が戻ると、日付をまたぐ組だけ判定し直す（18〜20時はそのまま）
+    const back = tempFallView("47893", D, TODAY, (d) => (d === D ? ready(d0) : ready(prev)), NOW);
+    if (back.kind !== "result") throw new Error(back.kind);
+    expect(back.falls.map((f) => f.span)).toEqual(["前日23時〜1時", "18〜20時"]);
+    expect(back.unknown).toEqual([]);
+  });
 });
