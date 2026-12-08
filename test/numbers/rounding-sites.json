@@ -371,6 +371,11 @@
   "kind": "unclassified",
   "n": 1
  },
+ "shared/wpe/needed.ts#allowedMissing:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "欠けてよい日の数（個数、予定の日数の 10% を切り捨て：集計の契約 Q7）"
+ },
  "shared/wpe/ops/features.ts#enough:Math.ceil": {
   "kind": "unclassified",
   "n": 1

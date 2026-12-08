@@ -21,3 +21,12 @@ export const VISUAL_MIN_OBS = 7;
 
 /** 時別の値から1日の最小・最大・中央値を出すのに要る時間の数（観測の方法は呼ぶ側が決めて渡す）。 */
 export const neededHours = (usual: number, visual: boolean): number => (visual ? VISUAL_MIN_OBS : usual);
+
+/**
+ * 日 → 期間の平均に要る日数（集計の契約 Q7、2026-12-09 渡辺さん B2）：欠けてよいのは予定の日数の 10% まで（切り捨て）。
+ * 超えたら値は出すが「資料不足（N 日中 M 日）」の札を付け、差・言葉・順位には使わない。出す下限は 2 日（立ち位置と同じ）。
+ */
+export const PERIOD_DAYS = { maxMissingShare: 0.1, minDays: 2 } as const;
+
+/** 予定の日数のうち、欠けてよい日数（切り捨て）。 */
+export const allowedMissing = (expected: number, share: number): number => Math.floor(expected * share + 1e-9);

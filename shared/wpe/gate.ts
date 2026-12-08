@@ -48,7 +48,7 @@ export interface UseRequest {
   componentParams?: Readonly<Record<string, Readonly<Record<string, number>>>>;
 }
 
-export type UseRefusal = "data-use" | "frame" | "claim-use" | "unpublished" | "stage" | "status" | "unpublished-dependency" | "out-of-scope" | "component-params";
+export type UseRefusal = "data-use" | "frame" | "claim-use" | "unpublished" | "stage" | "status" | "unpublished-dependency" | "out-of-scope" | "component-params" | "unknown-meaning";
 
 export type UseAnswer =
   | { ok: true; asset: string; verification: Verification; effective: Verification; notes: string[] }
