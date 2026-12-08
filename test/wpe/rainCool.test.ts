@@ -4,7 +4,7 @@ import { gridOf } from "../../shared/wpe/grid";
 import { usable } from "../../shared/wpe/op";
 import { tempChange, tempChangePairs } from "../../shared/wpe/ops/tempChange";
 import { PROVENANCE_CONTRACT } from "../../shared/wpe/provenance";
-import { runRainCool, runRainCoolTraced } from "../../shared/wpe/rainCool";
+import { rainWhyText, runRainCool, runRainCoolTraced, tempWhyText, type RainCoolResult } from "../../shared/wpe/rainCool";
 import type { Series, Val } from "../../shared/wpe/types";
 import { hourly } from "./parity";
 
@@ -155,5 +155,44 @@ describe("入口と由来（MI-04・MI-12）", () => {
     ]);
     expect(t.provenance.inputs.map((i) => [i.name, i.var, i.digest.points])).toEqual([["rain", "hour.rain", 24], ["temp", "hour.temp", 26]]);
     expect(t.result.state).toBe("match");
+  });
+});
+
+describe("判定できないわけの構造（M1b B、12/8）：構造が正本、文字は構造から作る", () => {
+  /** すべての組で：why と missing は一緒に付き、why は missing から作った文字と同じ。成り立った組・確かめられた側には付かない。 */
+  const consistent = (r: RainCoolResult) => {
+    for (const u of [...r.matches, ...r.unknown]) {
+      for (const [side, text] of [[u.rain, rainWhyText], [u.drop, tempWhyText]] as const) {
+        expect(side.why === undefined, JSON.stringify(side)).toBe(side.missing === undefined);
+        if (side.missing) expect(side.why).toBe(text(side.missing));
+        if (side.ok !== null) expect(side.missing).toBeUndefined();
+      }
+    }
+  };
+  it("気温の端が欠測：欠けた時刻と記号（absent）。2 つ欠ければ 2 つ。文字は M1a からと同じ", () => {
+    const r = runRainCool(rainDay({ 14: 2 }), tempDay(15, { 13: 18, 15: null }), DAY);
+    const u = r.unknown.find((x) => x.drop.start === "2026-12-05T13:00")!;
+    expect(u.drop.missing).toEqual([{ t: "2026-12-05T15:00", code: "absent" }]);
+    expect(u.drop.why).toBe("気温の端が使えない：2026-12-05T15:00（absent）");
+    const two = runRainCool(rainDay({ 14: 2 }), tempDay(15, { 13: null, 15: null }), DAY).unknown.find((x) => x.drop.start === "2026-12-05T13:00")!;
+    expect(two.drop.missing).toEqual([{ t: "2026-12-05T13:00", code: "absent" }, { t: "2026-12-05T15:00", code: "absent" }]);
+    consistent(r);
+  });
+  it("疑問値の端：記号は doubtful。雨の欠測：雨の時間の終わりの時刻と記号", () => {
+    const doubt = at(tempDay(5.1, { 11: 3.4, 12: 1.6 }), "2026-12-05T12:00", { v: 1.6, unit: "℃", q: "normal", src: "JMA", doubt: true });
+    const r = runRainCool(rainDay({ 11: 1, 12: 1 }), doubt, DAY);
+    expect(r.unknown.some((u) => u.drop.missing?.some((m) => m.t === "2026-12-05T12:00" && m.code === "doubtful"))).toBe(true);
+    consistent(r);
+    const rr = runRainCool(rainDay({}, null), tempDay(15, { 13: 18, 15: 14 }), DAY);
+    const ru = rr.unknown.find((x) => x.rain.end === "2026-12-05T14:00")!;
+    expect(ru.rain.missing).toEqual([{ t: "2026-12-05T14:00", code: ru.rain.missing![0]!.code }]);
+    expect(ru.rain.why).toBe(`2026-12-05T14:00 の雨が使えない（${ru.rain.missing![0]!.code}）`);
+    consistent(rr);
+  });
+  it("成り立った組・不成立の日には付かない", () => {
+    const r = runRainCool(rainDay({ 14: 2 }), tempDay(15, { 13: 18, 15: 14 }), DAY);
+    expect(r.state).toBe("match");
+    consistent(r);
+    expect(JSON.stringify(r)).not.toContain("missing");
   });
 });

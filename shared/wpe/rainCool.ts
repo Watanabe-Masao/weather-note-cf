@@ -61,9 +61,25 @@ export function rainCoolComponentParams(): Record<string, Record<string, number>
   return { [RAIN_COOL_DROP]: { win, maxFall }, [opName(tempChange)]: { win } };
 }
 
+/**
+ * 判定できないわけ 1 つ（M1b B、12/8 渡辺さん）：どの観測時刻の値が、どの記号で使えなかったか。
+ * 正本はこの構造。理由の文字（why）は、この構造から rainWhyText・tempWhyText で作る（別々に作らない）。
+ * code は WPE が外した理由の記号そのまま（absent・欠測・quality:… など。op.ts の usable の excluded）。
+ */
+export interface Missing {
+  t: string;
+  code: string;
+}
+
+/** 雨の時間の理由の文字（構造から作る。M1a からの文字と同じ）。 */
+export const rainWhyText = (m: readonly Missing[]) => m.map((x) => `${x.t} の雨が使えない（${x.code}）`).join("・");
+/** 気温の端の理由の文字（構造から作る。M1a からの文字と同じ）。 */
+export const tempWhyText = (m: readonly Missing[]) => `気温の端が使えない：${m.map((x) => `${x.t}（${x.code}）`).join("・")}`;
+
 export interface RainCoolPair {
-  rain: { start: string; end: string; ok: boolean | null; why?: string };
-  drop: { start: string; end: string; d: number | null; ok: boolean | null; why?: string };
+  /** missing：判定できない側だけに付く（why と同じ時に付く。足した欄：M1b B、版は @1 のまま）。 */
+  rain: { start: string; end: string; ok: boolean | null; why?: string; missing?: Missing[] };
+  drop: { start: string; end: string; d: number | null; ok: boolean | null; why?: string; missing?: Missing[] };
   by?: "actual" | "tolerance";
   common?: { start: string; end: string };
   why?: string;
@@ -118,9 +134,11 @@ export function runRainCool(rain: Series, temp: Series, target: { from: string; 
   }
   const rainWhy = new Map(ru.excluded.map((x) => [strictMsOf(x.t), x.why]));
   const rainC: Candidate[] = [];
+  /** 候補ごとの判定できないわけ（rainC と同じ並び）。 */
+  const rainM: (Missing[] | undefined)[] = [];
   let run: { start: number; end: number } | null = null;
   const flush = () => {
-    if (run) rainC.push({ span: { start: run.start, end: run.end, meaning: "accumulation" }, ok: true });
+    if (run) (rainC.push({ span: { start: run.start, end: run.end, meaning: "accumulation" }, ok: true }), rainM.push(undefined));
     run = null;
   };
   for (const s of rg.slots) {
@@ -132,7 +150,11 @@ export function runRainCool(rain: Series, temp: Series, target: { from: string; 
       continue;
     }
     flush();
-    if (s.v === null) rainC.push({ span: { start: s.start, end: s.end, meaning: "accumulation" }, ok: null, why: `${iso(s.end)} の雨が使えない（${rainWhy.get(s.end) ?? "欠測"}）` });
+    if (s.v === null) {
+      const m = [{ t: iso(s.end), code: rainWhy.get(s.end) ?? "欠測" }];
+      rainC.push({ span: { start: s.start, end: s.end, meaning: "accumulation" }, ok: null, why: rainWhyText(m) });
+      rainM.push(m);
+    }
   }
   flush();
 
@@ -146,12 +168,14 @@ export function runRainCool(rain: Series, temp: Series, target: { from: string; 
   const pairs = tempChangePairs(tg, k).filter((x) => x.end > from && x.end <= to);
   const dropC: Candidate[] = [];
   const dropD: (number | null)[] = [];
+  const dropM: (Missing[] | undefined)[] = [];
   for (const x of pairs) {
     const span = { start: x.start, end: x.end, meaning: "betweenObservations" as const };
     if (x.d === null) {
-      const which = x.missing.map((ms) => `${iso(ms)}（${tempWhy.get(ms) ?? "欠測"}）`).join("・");
-      dropC.push({ span, ok: null, why: `気温の端が使えない：${which}` });
-    } else dropC.push({ span, ok: -x.d >= maxFall });
+      const m = x.missing.map((ms) => ({ t: iso(ms), code: tempWhy.get(ms) ?? "欠測" }));
+      dropC.push({ span, ok: null, why: tempWhyText(m) });
+      dropM.push(m);
+    } else (dropC.push({ span, ok: -x.d >= maxFall }), dropM.push(undefined));
     dropD.push(x.d);
   }
 
@@ -161,8 +185,8 @@ export function runRainCool(rain: Series, temp: Series, target: { from: string; 
     const a = rainC[q.a];
     const b = dropC[q.b];
     return {
-      rain: { start: iso(a.span.start), end: iso(a.span.end), ok: a.ok, ...(a.why ? { why: a.why } : {}) },
-      drop: { start: iso(b.span.start), end: iso(b.span.end), d: dropD[q.b], ok: b.ok, ...(b.why ? { why: b.why } : {}) },
+      rain: { start: iso(a.span.start), end: iso(a.span.end), ok: a.ok, ...(a.why ? { why: a.why } : {}), ...(rainM[q.a] ? { missing: rainM[q.a] } : {}) },
+      drop: { start: iso(b.span.start), end: iso(b.span.end), d: dropD[q.b], ok: b.ok, ...(b.why ? { why: b.why } : {}), ...(dropM[q.b] ? { missing: dropM[q.b] } : {}) },
       ...(q.related.by ? { by: q.related.by } : {}),
       ...(q.related.common ? { common: { start: iso(q.related.common.start), end: iso(q.related.common.end) } } : {}),
       ...(q.why ? { why: q.why } : {}),

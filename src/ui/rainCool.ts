@@ -1,4 +1,5 @@
 // 降水と気温低下の重なり（WPE M3a、12/7 渡辺さん：まとめの「統計」の面・重なりの無い日も短く・見出しは事実だけ・暫定と出して公開。
+// 12/8 M1b B：判定できないわけは WPE の構造（missing）から読む（理由の文字を読み解かない）。
 // 12/8 言葉と意味の外部レビュー：見出しを短く（LW-01）・観測間隔と降水の積算区間の重なりと言う（LW-02）・暫定判定に札をそろえる（LW-07）ほか）。
 // 計算は WPE の公開の入口（shared/wpe/public.ts の rainCoolPublic）だけ。ここは、その結果を言葉にするだけ（新しい値は作らない）。
 // 言わないこと（recipe.rainCool@1 の claimsNot、temp.fallSharp@2 の limits）：原因（雨が冷やした）・前線・夕立・「冷え込み」「急な」。
@@ -6,7 +7,7 @@
 import type { WeatherRow } from "../../shared/types";
 import type { UseAnswer } from "../../shared/wpe/gate";
 import { RAIN_COOL_NAME, rainCoolOfDay } from "../../shared/wpe/public";
-import type { RainCoolPair, RainCoolResult } from "../../shared/wpe/rainCool";
+import type { Missing, RainCoolPair, RainCoolResult } from "../../shared/wpe/rainCool";
 import type { Evidence } from "../../shared/wpe/types";
 import { formatValue } from "../design/format";
 
@@ -48,20 +49,14 @@ export function rainsIn(pair: RainCoolPair, evidence: readonly Evidence[]): Evid
   return evidence.filter((e) => e.key === "rain" && e.t > c.start && e.t <= c.end);
 }
 
-/** 判定できないわけ 1 つ（WPE の理由の文字から読む。M1b 候補 B で構造にするまでの読み方）。 */
-export interface Reason {
+/** 判定できないわけ 1 つ：WPE の構造（RainCoolPair の missing）に、気温か雨かを添えたもの（M1b B：理由の文字は読まない）。 */
+export interface Reason extends Missing {
   what: "temp" | "rain";
-  t: string;
-  code: string;
 }
 
-/** WPE の理由の文字（「気温の端が使えない：<時刻>（<記号>）・…」「<時刻> の雨が使えない（<記号>）」）を、わけの並びに。 */
-export function reasonsOf(why: string): Reason[] {
-  const out: Reason[] = [];
-  const what = why.startsWith("気温") ? "temp" : why.includes("の雨が使えない") ? "rain" : null;
-  if (!what) return out;
-  for (const m of why.matchAll(/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})\s*(?:の雨が使えない)?（([^）]+)）/g)) out.push({ what, t: m[1]!, code: m[2]! });
-  return out;
+/** 判定できない組から、わけの並びに（気温の端・雨の時間の順。WPE の構造をそのまま使う）。 */
+export function reasonsOf(u: RainCoolPair): Reason[] {
+  return [...(u.rain.missing ?? []).map((m) => ({ what: "rain" as const, ...m })), ...(u.drop.missing ?? []).map((m) => ({ what: "temp" as const, ...m }))];
 }
 
 /** わけ 1 つを、利用者に分かる文に（LW-06）。「端」など演算の言葉は使わない。確定していない・取得時刻が分からないは「確認できない」にまとめる。 */
@@ -142,11 +137,10 @@ export function linesOf(r: RainCoolResult, date: string): Words {
   const seen = new Set<string>();
   const unknownAll: string[] = [];
   for (const u of r.unknown)
-    for (const w of [u.rain.why, u.drop.why])
-      for (const x of w ? reasonsOf(w) : []) {
-        const t = reasonText(x, date);
-        if (!seen.has(t)) (seen.add(t), unknownAll.push(t));
-      }
+    for (const x of reasonsOf(u)) {
+      const t = reasonText(x, date);
+      if (!seen.has(t)) (seen.add(t), unknownAll.push(t));
+    }
   if (r.unknown.length && !unknownAll.length) unknownAll.push("観測値の一部を判定に使えませんでした。");
   const unknown = unknownAll.length
     ? [`${r.state === "match" ? "ほかに、" : ""}判定できない時間があります。${unknownAll.slice(0, 2).join("")}${unknownAll.length > 2 ? `ほか ${unknownAll.length - 2} 件は詳しい結果に。` : ""}`]
