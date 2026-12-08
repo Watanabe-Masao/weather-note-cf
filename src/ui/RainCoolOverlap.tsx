@@ -3,6 +3,7 @@
 // 詳しい結果（畳んだ中）：条件に該当したすべての区間（気温の両端・重なった降水・降水条件を満たした時間）、判定できなかった理由の全部、
 // この判定について（暫定判定の意味・条件ごとの検証状態・観測の意味の限り）、取得元と使用データの最終取得時刻（LW-06・07・08・09・10）。
 // 元の観測値から画面の言葉までたどれること（M3a の完了の条件 2）。
+// 12/8 渡辺さん実機：判定条件は 5 行にまとめ、判定方法は「第1版」と言う（資産の記号は data-asset に残す）。
 import { useEffect, useState } from "react";
 import { addDays } from "../../shared/dates";
 import { Priority } from "../data/plan";
@@ -10,6 +11,12 @@ import type { WeatherStore } from "../data/store";
 import { formatValue } from "../design/format";
 import { Fold } from "./kit";
 import { groupsOf, hourLabel, rainCoolView, rainHours, spanLabel, TAG, TITLE } from "./rainCool";
+
+/** 判定方法の版を、利用者の言葉に（「recipe.rainCool@1」→「第1版」。12/8 渡辺さん実機：内部の記号は画面に出さない。記号は data-asset に残してたどれるようにする）。 */
+const versionOf = (asset: string) => {
+  const v = asset.split("@")[1];
+  return v ? `第${v}版` : "—";
+};
 
 export function RainCoolOverlap({ store, station, date, today }: { store: WeatherStore | null; station: string; date: string; today: string }) {
   const [open, setOpen] = useState(false);
@@ -111,18 +118,15 @@ export function RainCoolOverlap({ store, station, date, today }: { store: Weathe
               )}
               <h4>この判定について（{TAG}）</h4>
               <p className="rain-cool-about">観測値は実際の記録です。特徴を見つける判定方法は検証中です（「暫定」は判定方法の検証状態で、観測値の信頼性ではありません）。</p>
-              <ul className="rain-cool-rules">
+              <ul className="rain-cool-rules" data-asset={view.answer.asset}>
                 <li>
-                  気温低下の条件（研究済み）：{view.result.params.win}時間で {formatValue(view.result.params.maxFall, "℃", true)}℃ 以上低下。高知の気象庁の時別観測を対象に、この条件で抽出することを検証しました（現象の起こり方や原因を確かめたものではありません）。
+                  気温低下の条件（研究済み）：{view.result.params.win}時間で {formatValue(view.result.params.maxFall, "℃", true)}℃ 以上低下。高知の気象庁の時別観測で、この条件の抽出を検証しました（原因は確かめていません）。
                 </li>
                 <li>降水の条件（暫定）：1時間の降水量 {formatValue(view.result.params.rainAt, "mm", true)} mm 以上。</li>
-                <li>重なりの条件（暫定）：気温の観測間隔と、降水の積算区間が重なること。</li>
-                <li>気温は観測時刻どうしの差、降水量は1時間の積算値です。気温が下がった瞬間と雨が降った瞬間が一致したかは分かりません。</li>
-                <li>気温は雨がなくても、日没後などに下がることがあります。この判定では、気温が下がった原因を区別していません。</li>
-                <li>気温の変化を見る区間を1時間ずつずらして判定するため、同じ気温低下が複数の区間に含まれることがあります。</li>
-                <li>気温の変化が終わった日を判定の対象にします。日付をまたぐときは、前日の観測値も使います。</li>
+                <li>重なりの条件（暫定）：気温の観測間隔と、降水の1時間の積算区間が重なること。下がった瞬間と降った瞬間が一致したかは分かりません。</li>
+                <li>気温は日没後など、雨がなくても下がります。区間を1時間ずつずらして見るので、同じ低下が複数の区間に入ることがあります。気温の変化が終わった日に数えます（日付をまたぐときは前日の値も使います）。</li>
                 <li>
-                  値：気象庁 過去の気象データ（時別値）。{view.fetchedAt ? `使用データの最終取得時刻：${at(view.fetchedAt)}。` : ""}判定方法：{view.answer.asset}
+                  値：気象庁 過去の気象データ（時別値）。{view.fetchedAt ? `使用データの最終取得時刻：${at(view.fetchedAt)}。` : ""}判定方法：{versionOf(view.answer.asset)}
                 </li>
               </ul>
             </div>

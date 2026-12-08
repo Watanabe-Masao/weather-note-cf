@@ -2228,7 +2228,7 @@ with sync_playwright() as p:
               "条件に該当したすべての区間" in basis and basis.count("気温：") == 2 and "18時 17.7℃ → 20時 11.2℃" in basis and "19時 15.7℃ → 21時 11.2℃" in basis
               and "重なった降水：19〜20時 1.5 mm" in basis and "降水条件を満たした時間：19〜21時（19〜20時 1.5 mm・20〜21時 1.5 mm）" in basis and basis.count("本文に出した区間") == 1
               and "気温低下の条件（研究済み）" in basis and "降水の条件（暫定）" in basis and "重なりの条件（暫定）" in basis and "観測値の信頼性ではありません" in basis
-              and "使用データの最終取得時刻：" in basis and "判定方法：recipe.rainCool@1" in basis and "気温の変化が終わった日" in basis and abs(top1 - top0) < 2, (basis[:600], top0, top1))
+              and "使用データの最終取得時刻：" in basis and "判定方法：第1版" in basis and "recipe.rainCool" not in basis and pg.locator(".rain-cool-rules[data-asset='recipe.rainCool@1']").count() == 1 and basis.count("気温の変化が終わった日") == 1 and abs(top1 - top0) < 2, (basis[:600], top0, top1))
         over = pg.evaluate("() => ({ doc: document.scrollingElement.scrollWidth - innerWidth, card: document.querySelector('.rain-cool').getBoundingClientRect().right - innerWidth })")
         check("RC3 横にはみ出さない（画面・枠）", over["doc"] <= 0 and over["card"] <= 0, over)
         if shots: card.screenshot(path=f"{shots}-rain-cool.png")
