@@ -1,5 +1,5 @@
 {
-  "about": "WPE M6 試験 D・B：設計上の約束を「わざと壊すと落ちる・戻すと通る」で確かめる一覧（npm run wpe-breaks）。from を to に置き換え（ファイルの中でちょうど 1 回）、tests を走らせて expect の名前の試験が落ちることを見て、元に戻して通ることを見る。Phase 8 では固定した SHA でこれをやり直す。",
+  "about": "WPE M6 試験 D・B・C：設計上の約束を「わざと壊すと落ちる・戻すと通る」で確かめる一覧（npm run wpe-breaks）。from を to に置き換え（ファイルの中でちょうど 1 回）、tests を走らせて expect の名前の試験が落ちることを見て、元に戻して通ることを見る。Phase 8 では固定した SHA でこれをやり直す。",
   "breaks": [
     {
       "id": "D-01",
@@ -224,6 +224,40 @@
         "test/wpe/m6-format.test.ts"
       ],
       "expect": "B-13"
+    },
+    {
+      "id": "C-04",
+      "kind": "版：研究で選んだ閾値（気温の低下 3.5℃）を、版を上げずに変える",
+      "file": "shared/wpe/patterns.ts",
+      "from": "all: [{ feature: \"maxFall\", cmp: \">=\", value: 3.5,",
+      "to": "all: [{ feature: \"maxFall\", cmp: \">=\", value: 4.0,",
+      "tests": [
+        "test/wpe/assets.test.ts",
+        "test/wpe/recipe-golden.test.ts"
+      ],
+      "expect": "研究記録どおり|golden|記録"
+    },
+    {
+      "id": "C-06",
+      "kind": "版：演算のファイルを変えて、指紋を記録し直さない（中身を変えたのに版が同じ）",
+      "file": "shared/wpe/ops/tempChange.ts",
+      "from": "export const round1 = (x: number) => Math.round(x * 10) / 10;",
+      "to": "export const round1 = (x: number) => Math.round(x * 10) / 10; // 変更",
+      "tests": [
+        "test/wpe/wpe-map.test.ts"
+      ],
+      "expect": "指紋"
+    },
+    {
+      "id": "C-07",
+      "kind": "版：演算の結果を変えて、版を上げない（丸めを 0.1℃ から 1℃ に）",
+      "file": "shared/wpe/ops/tempChange.ts",
+      "from": "export const round1 = (x: number) => Math.round(x * 10) / 10;",
+      "to": "export const round1 = (x: number) => Math.round(x);",
+      "tests": [
+        "test/wpe/wpe-map.test.ts"
+      ],
+      "expect": "結果を変えたら版を上げる"
     }
   ]
 }
