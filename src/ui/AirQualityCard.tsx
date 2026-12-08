@@ -11,7 +11,7 @@
 //   5. 基準と出典：1行にして、ⓘ で開く。
 // CAMS の値が無い日（2023年より前・6日先から）でも、視程は出す。
 import { type PointerEvent, type ReactNode, useRef, useState } from "react";
-import { airDay, latestMeasured, measuredMean, measuredMissing } from "../airSummary";
+import { airDay, latestMeasured, measuredMean, measuredMissing, PM25_ALERT, PM25_STANDARD } from "../airSummary";
 import { airVerdict } from "../airVerdict";
 import { hourlyExtreme } from "../chartMetrics";
 import { airInRange, useAir, useMeasured } from "../data/air";
@@ -224,7 +224,7 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
             <>
               Weather Note の判定です。PM2.5 は日平均、黄砂は日最大を、手前30日の同じ1日の値の 90% と比べ、超えた日を「ふだんより多い日」としています（介良局の実測が20時間以上あれば実測、なければ CAMS）。
               「多いのは」の時間は、手前30日の1時間値の 90%（グラフの点線）を超えた時間です。「ふだんの目安」はどれも Weather Note の集計です（環境省の基準ではありません）。黄砂には環境省・気象庁の µg/m³ の基準がありません。
-              PM2.5 の環境省の環境基準は 1日平均 35 µg/m³ 以下で、1時間ごとの値とは比べません。
+              PM2.5 の環境省の環境基準は 1日平均 {PM25_STANDARD} µg/m³ 以下で、1時間ごとの値とは比べません。
               PM2.5 は介良局の実測があれば実測で、無ければ CAMS で見ます。視程は、気象庁が黄砂の観測で使う見通しの区分で 5km 未満の時間です（観測だけ）。
             </>
           }
@@ -330,7 +330,7 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
               </span>
             )}
             <span className="aq-src-line">視程：気象庁（高知の気象台の観測）。予報の時間は Open-Meteo の値。気象庁は黄砂の強さを見通しで伝えています。</span>
-            <span className="aq-src-line">基準：環境省の PM2.5 の環境基準は 1日平均 35 µg/m³ 以下、注意喚起の目安は 1日平均 70 µg/m³ を超えるとき（1時間ごとの値とは比べません）。黄砂には µg/m³ の目安がありません。</span>
+            <span className="aq-src-line">基準：環境省の PM2.5 の環境基準は 1日平均 {PM25_STANDARD} µg/m³ 以下、注意喚起の目安は 1日平均 {PM25_ALERT} µg/m³ を超えるとき（1時間ごとの値とは比べません）。黄砂には µg/m³ の目安がありません。</span>
           </>
         }
       >

@@ -369,6 +369,39 @@
         "test/data/air-day.test.ts"
       ],
       "expect": "airDaysOf|移すだけ"
+    },
+    {
+      "id": "P1c-1a",
+      "kind": "空気質の基準値を画面の文に直書きに戻す（PM2.5 の 35）",
+      "file": "src/airBreakdown.ts",
+      "from": "const pm = S.pm25.dayMean;",
+      "to": "const pm = 35;",
+      "tests": [
+        "test/data/m6-pre.test.ts"
+      ],
+      "expect": "差 8"
+    },
+    {
+      "id": "P1c-1b",
+      "kind": "空気質の基準値を画面の文に直書きに戻す（SO2 の 1 時間値 0.1 ppm）",
+      "file": "src/airBreakdown.ts",
+      "from": "${fmt(S.so2.hour, 1)} ppm 以下${hourlyOk(m.so2, S.so2.hour, 1)}",
+      "to": "0.1 ppm 以下${hourlyOk(m.so2, 0.1, 1)}",
+      "tests": [
+        "test/data/m6-pre.test.ts"
+      ],
+      "expect": "差 8"
+    },
+    {
+      "id": "P1c-1c",
+      "kind": "基準値の正本の数を変える（文と判定が記録と変わる）",
+      "file": "shared/airStandards.ts",
+      "from": "pm25: { dayMean: 35, alertDayMean: 70 },",
+      "to": "pm25: { dayMean: 36, alertDayMean: 70 },",
+      "tests": [
+        "test/data/air-standards.test.ts"
+      ],
+      "expect": "記録と同じ"
     }
   ]
 }

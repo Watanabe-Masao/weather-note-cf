@@ -11,6 +11,7 @@
 // - PM10・黄砂・AOD には日本の基準が無い：多い・少ないは「ふだんと比べて」だけで言う。
 // 出典：環境省「大気汚染に係る環境基準」（https://www.env.go.jp/kijun/taiki.html）、「微小粒子状物質による大気の汚染に係る環境基準」。
 import { airDayStats } from "../shared/airDay";
+import { AIR_STANDARDS as S } from "../shared/airStandards";
 import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import type { UsualItem } from "../shared/airUsual";
 import type { WeatherRow } from "../shared/types";
@@ -125,9 +126,10 @@ export interface Note {
 export function notes(cams: HeatRow[], measured: HeatRow[] | null): Note[] {
   const c = Object.fromEntries(cams.map((r) => [r.key, dayStats(r.values)]));
   const m = measured ? Object.fromEntries(measured.map((r) => [r.key, dayStats(r.values)])) : null;
-  const pmWho = m ? `CAMS${daily(c.pm2_5, 35) || "（値なし）"}、実測${daily(m.pm2_5, 35) || "（値なし）"}。` : `CAMS${daily(c.pm2_5, 35) || "（値なし）"}。`;
+  const pm = S.pm25.dayMean;
+  const pmWho = m ? `CAMS${daily(c.pm2_5, pm) || "（値なし）"}、実測${daily(m.pm2_5, pm) || "（値なし）"}。` : `CAMS${daily(c.pm2_5, pm) || "（値なし）"}。`;
   const out: Note[] = [
-    { name: "PM2.5", about: "直径 2.5 µm 以下のとても小さな粒子。", standard: `環境基準は 1日平均 35 µg/m³ 以下。${pmWho}` },
+    { name: "PM2.5", about: "直径 2.5 µm 以下のとても小さな粒子。", standard: `環境基準は 1日平均 ${pm} µg/m³ 以下。${pmWho}` },
     { name: "PM10", about: "直径 10 µm 以下の粒子（PM2.5 も含む）。", standard: "日本の基準は SPM（mg/m³）で決まっていて、PM10 の基準はありません。" },
     { name: "黄砂", about: "大陸から運ばれる砂の粒子（CAMS の dust）。", standard: "気象庁は黄砂の強さを見通し（視程）で伝えていて、µg/m³ の目安はありません。" },
     { name: "AOD", about: "エアロゾルの光学的厚さ（550 nm）。空気中の粒子で光がどれだけ弱まるか。大きいほど空がかすむ。単位なし。", standard: "基準はありません。" },
@@ -138,16 +140,16 @@ export function notes(cams: HeatRow[], measured: HeatRow[] | null): Note[] {
         ? ""
         : m.no2.n < DAY
           ? "（1日分そろっていないので、この日の日平均は参考）"
-          : `（この日の日平均は${m.no2.mean > 0.06 ? "ゾーンを超えています" : m.no2.mean >= 0.04 ? "ゾーンの内" : "ゾーンより下"}）`;
+          : `（この日の日平均は${m.no2.mean > S.no2.zoneHigh ? "ゾーンを超えています" : m.no2.mean >= S.no2.zoneLow ? "ゾーンの内" : "ゾーンより下"}）`;
     out.push(
       {
         name: "オキシダント",
         about: "光化学オキシダント。日差しで排気ガスなどから生まれるオゾンなど。昼に増えやすい。",
-        standard: "環境基準は 8時間値（オゾンとして 0.07 ppm 以下）で、1時間値とは比べません。注意報の目安は 1時間値 0.12 ppm 以上。",
+        standard: `環境基準は 8時間値（オゾンとして ${fmt(S.ox.eightHour, 2)} ppm 以下）で、1時間値とは比べません。注意報の目安は 1時間値 ${fmt(S.ox.alertHour, 2)} ppm 以上。`,
       },
-      { name: "SPM", about: "浮遊粒子状物質。直径 10 µm 以下の粒子の重さ。", standard: `環境基準は 1日平均 0.10 mg/m³ 以下${daily(m.spm, 0.1)}、かつ1時間値 0.20 mg/m³ 以下${hourlyOk(m.spm, 0.2, 2)}。` },
-      { name: "NO2", about: "二酸化窒素。車や工場の燃焼から出る気体。", standard: `環境基準は 1日平均 0.04〜0.06 ppm のゾーン内か、それ以下${no2}。` },
-      { name: "SO2", about: "二酸化硫黄。石炭・石油などの硫黄分の燃焼から出る気体。", standard: `環境基準は 1日平均 0.04 ppm 以下${daily(m.so2, 0.04)}、かつ1時間値 0.1 ppm 以下${hourlyOk(m.so2, 0.1, 1)}。` },
+      { name: "SPM", about: "浮遊粒子状物質。直径 10 µm 以下の粒子の重さ。", standard: `環境基準は 1日平均 ${fmt(S.spm.dayMean, 2)} mg/m³ 以下${daily(m.spm, S.spm.dayMean)}、かつ1時間値 ${fmt(S.spm.hour, 2)} mg/m³ 以下${hourlyOk(m.spm, S.spm.hour, 2)}。` },
+      { name: "NO2", about: "二酸化窒素。車や工場の燃焼から出る気体。", standard: `環境基準は 1日平均 ${fmt(S.no2.zoneLow, 2)}〜${fmt(S.no2.zoneHigh, 2)} ppm のゾーン内か、それ以下${no2}。` },
+      { name: "SO2", about: "二酸化硫黄。石炭・石油などの硫黄分の燃焼から出る気体。", standard: `環境基準は 1日平均 ${fmt(S.so2.dayMean, 2)} ppm 以下${daily(m.so2, S.so2.dayMean)}、かつ1時間値 ${fmt(S.so2.hour, 1)} ppm 以下${hourlyOk(m.so2, S.so2.hour, 1)}。` },
     );
   }
   return out;
