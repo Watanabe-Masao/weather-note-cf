@@ -2,15 +2,16 @@
 // 吸収してよい変更（列の順番・同じ意味の書き方・契約どおりの単位の換算）は同じ行になり、
 // 吸収してはいけない変更（単位や意味が契約と違う・知らない品質の記号・必須の欄が無い・欄の取り違え）は、
 // 正常な値として黙って通さないことを確かめる。
-// 今の取得のコードが約束を破っている所は it.fails（既知の失敗）にする（直すのは別の変更：engineering-principles 8章「移すだけの変更と意味を変える変更を混ぜない」と同じく、
+// #871 で既知の失敗にした 4 件（B-06・07・08・13）は #872 で直した（知らない書き方・まぎらわしい列・単位の違う列・単位の違う欄を通さない）。直す前は it.fails にしていた（直すのは別の変更：engineering-principles 8章「移すだけの変更と意味を変える変更を混ぜない」と同じく、
 // 断り方を変える直しは差を固定してから）。わざと壊すと落ちることは test/wpe/breaks.json（npm run wpe-breaks）。
 // 既存の取得の契約の試験（test/wpe/contracts.test.ts の ①〜⑦：新しい API・欄の足し・値の範囲・間隔・正本の選び・補い・迂回）と組で読む。
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { sourceOf } from "../../shared/wpe/vars";
-import { numericCell, parseTable } from "../../worker/src/jma-tables";
-import { normalizeForecast } from "../../worker/src/open-meteo";
+import { whyMissing } from "../../shared/availability";
+import { sourceOf, varOf } from "../../shared/wpe/vars";
+import { HEAD_UNIT, numericCell, parseTable } from "../../worker/src/jma-tables";
+import { normalizeForecast, OM_UNITS } from "../../worker/src/open-meteo";
 import { valueViolations } from "./contracts";
 import type { WeatherRow } from "../../shared/types";
 
@@ -80,11 +81,21 @@ describe("試験 B：気象庁の時別の表（worker/src/jma-tables.ts）", ()
     expect(numericCell("×", "temp")).toEqual({ value: null, quality: "missing" });
   });
 
-  it.fails("【既知の失敗】B-06 知らない品質の記号（例：11.6&）は、正常な値として黙って通さない（今は 11.6・正常になる）", () => {
-    expect(numericCell("11.6&", "temp").quality).not.toBe("normal");
+  it("B-06 知らない品質の記号（例：11.6&）は、値として使わない（欠測と同じ扱い・元の文字は残す）。元の文字は raw に残す", () => {
+    expect(numericCell("11.6&", "temp")).toEqual({ value: null, quality: "missing" });
+    expect(numericCell("--)", "snow")).toEqual({ value: null, quality: "partial" }); // 日別の表に実際にある書き方（知っている形）
+    const rows = parseTable(HOURLY.replace(/<td class="data_0_0">11\.6<\/td>/, '<td class="data_0_0">11.6&amp;</td>'), true).map((r) => ({ ...r, date: "2025-11-01", type: "actual", provider: "JMA" }) as WeatherRow);
+    expect([rows[0].temp, rows[0].raw.temp]).toEqual([null, "11.6&"]);
   });
 
-  it.fails("【既知の失敗】B-07 見出しにまぎらわしい新しい列（気温の平年差）が気温の前に足されたら、どちらが気温か決めずに断る（今は新しい列を気温として読む）", () => {
+  it.fails("【既知の失敗】B-06b 知らない書き方のマスの、値が無いわけは「判定できない」（欠測と言い切らない。今は「欠測」）", () => {
+    // 直すには shared/availability.ts の cellWhy を変える。そのファイルは WPE の演算の指紋（ファイル全体）に入っているので、
+    // 変えると指紋と保存した証拠が変わる（試験 C で、指紋の粒度とあわせて扱う）。
+    const rows = parseTable(HOURLY.replace(/<td class="data_0_0">11\.6<\/td>/, '<td class="data_0_0">11.6&amp;</td>'), true).map((r) => ({ ...r, date: "2025-11-01", type: "actual", provider: "JMA" }) as WeatherRow);
+    expect(whyMissing({ field: "temp", date: "2025-11-01", state: "ready", rows: [rows[0]], hourly: true, station: "47893" })).toBe("undetermined");
+  });
+
+  it("B-07 見出しにまぎらわしい新しい列（気温の平年差）が気温の前に足されたら、どちらが気温か決めずに断る（必須でない欄なら列なし）", () => {
     const html = editTable(HOURLY, {
       th: (c) => insert(c, TH.temp, '<th rowspan="2" scope="col">気温の平年差<br />(℃)</th>'),
       td: (c) => insert(c, TD.temp, '<td class="data_0_0">0.5</td>'),
@@ -99,7 +110,7 @@ describe("試験 B：気象庁の時別の表（worker/src/jma-tables.ts）", ()
     expect(rows === null || pick(rows).every((r, i) => r.temp === pick(base)[i].temp)).toBe(true);
   });
 
-  it.fails("【既知の失敗】B-08 見出しの単位が契約と違う（気温が °F）表は、範囲の中の値でも断る（今は見出しの単位を見ず、値の範囲の見張りも 35.6°F を通す）", () => {
+  it("B-08 見出しの単位が契約と違う（気温が °F）表は、範囲の中の値（冬の日の 35.6°F）でも断る（必須でない欄なら列なし）", () => {
     // 冬の日（2℃）の表が °F で来た：35.6°F は気温のありうる範囲の中なので、値の範囲の見張りでは見つからない。
     const toF = (c: string) => c.replace(/>(-?\d+(?:\.\d+)?)</, ">35.6<");
     const html = editTable(HOURLY.replace("気温<br />(℃)", "気温<br />(°F)"), { th: (c) => c, td: (c) => c.map((x, i) => (i === TD.temp ? toF(x) : x)) });
@@ -129,7 +140,7 @@ describe("試験 B：Open-Meteo の予報（worker/src/open-meteo.ts）", () => 
     expect(base.every((r) => r.sun == null || (typeof r.sun === "number" && r.sun >= 0 && r.sun <= 1))).toBe(true);
   });
 
-  it.fails("【既知の失敗】B-13 返ってきた単位（hourly_units）が契約と違う（風速が km/h）なら、正常な値として通さない（今は単位の欄を見ない）", () => {
+  it("B-13 返ってきた単位（hourly_units）が契約と違う（風速が km/h）なら、その欄は値として使わない（ほかの欄はそのまま）", () => {
     const kmh = { ...data, hourly_units: { ...data.hourly_units, wind_speed_10m: "km/h" }, hourly: { ...data.hourly, wind_speed_10m: (data.hourly.wind_speed_10m as number[]).map((v) => v * 3.6) } };
     let refused = false;
     let rows: WeatherRow[] = [];
@@ -146,3 +157,22 @@ describe("試験 B：Open-Meteo の予報（worker/src/open-meteo.ts）", () => 
     expect(normalizeForecast({ ...data, hourly: rest }).hourlyRows).toEqual([]);
   });
 });
+
+describe("試験 B：期待する単位は、取得の契約の単位と同じ（正本を 2 つにしない）", () => {
+  const same = (u: string) => u.replace("℃", "°C").replace("㎡", "m²").replace("％", "%");
+  it("気象庁の表の見出しの単位（HEAD_UNIT）は、契約の変数の単位と同じ", () => {
+    for (const id of ["jma.hourly", "jma.daily"]) {
+      for (const item of sourceOf(id)!.items) {
+        const want = HEAD_UNIT[item.field];
+        if (want) expect([item.field, same(want)]).toEqual([item.field, same(varOf(item.var)!.unit)]);
+      }
+    }
+  });
+  it("Open-Meteo の期待する単位（OM_UNITS）は、契約の単位（換算のある欄は換算の前の単位）と同じ", () => {
+    for (const item of sourceOf("open-meteo")!.items) {
+      const want = OM_UNITS[item.field];
+      if (want) expect([item.field, same(want)]).toEqual([item.field, same(item.convert?.unit ?? varOf(item.var)!.unit)]);
+    }
+  });
+});
+

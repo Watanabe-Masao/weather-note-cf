@@ -12,6 +12,8 @@ type Series = Record<string, (number | string | null)[] | undefined>;
 interface ForecastPayload {
   hourly?: Series & { time?: string[] };
   daily?: Series & { time?: string[]; sunrise?: string[]; sunset?: string[] };
+  hourly_units?: Record<string, string>;
+  daily_units?: Record<string, string>;
 }
 
 const num = (arr: unknown[] | undefined, i: number): number | null => {
@@ -69,9 +71,27 @@ const DAILY_FIELDS = {
  * Normalise an Open-Meteo forecast into JMA-shaped rows.
  * Hourly rows use JMA's convention: hour n covers (n-1):00–n:00, and 00:00 is hour 24 of the previous day.
  */
+/**
+ * 受け取る欄の単位（Open-Meteo の書き方。M6 試験 B-13）：返ってきた単位（hourly_units・daily_units）がこれと違う欄は、
+ * 値として使わない（欠測と同じ扱い）。取得の URL で単位を指定していても、返ってきた物で確かめる（知らないものは既定で通さない）。
+ * ここに書くのは、実際の応答（test/fixtures/forecast.json）で書き方を確かめた欄だけ。ほかの欄（降水確率・風向・日射・降雪・突風・
+ * 視程・雲量）は、書き方を確かめるまで照らさない（思い込みの書き方の違いで正しい値を落とさないため。記録して保留）。
+ * 時別の欄は、取得の契約（shared/wpe/vars.ts の open-meteo）の単位と同じであることを試験（test/wpe/m6-format.test.ts）で確かめる。
+ */
+export const OM_UNITS: Record<string, string> = {
+  temperature_2m: "°C", relative_humidity_2m: "%", precipitation: "mm", wind_speed_10m: "m/s", sunshine_duration: "s", pressure_msl: "hPa",
+  temperature_2m_mean: "°C", temperature_2m_max: "°C", temperature_2m_min: "°C", precipitation_sum: "mm",
+};
+/** 返ってきた単位が OM_UNITS と違う欄を除いた写し（単位の書かれていない欄はそのまま）。 */
+function withKnownUnits<T extends Series>(series: T | undefined, units: Record<string, string> | undefined): T {
+  const out = { ...(series ?? {}) } as T;
+  for (const [k, u] of Object.entries(units ?? {})) if (OM_UNITS[k] && u !== OM_UNITS[k]) delete (out as Series)[k];
+  return out;
+}
+
 export function normalizeForecast(data: ForecastPayload): { rows: WeatherRow[]; hourlyRows: WeatherRow[] } {
-  const hourly = data.hourly ?? {};
-  const daily = data.daily ?? {};
+  const hourly = withKnownUnits(data.hourly, data.hourly_units);
+  const daily = withKnownUnits(data.daily, data.daily_units);
   const hourlyRows: WeatherRow[] = (hourly.time ?? []).map((time, i) => {
     const code = num(hourly.weather_code, i);
     let date = time.slice(0, 10);

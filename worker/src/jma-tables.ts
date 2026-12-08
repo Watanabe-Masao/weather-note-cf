@@ -2,6 +2,7 @@
 // Daily tables: one page per month. Hourly tables: one page per day.
 
 import type { Quality, Station, WeatherRow } from "../../shared/types";
+import { isKnownCell } from "../../shared/jmaCell";
 import { SourceError } from "./errors";
 
 const text = (s: string): string =>
@@ -18,6 +19,20 @@ const text = (s: string): string =>
 const TEXT_KEY = /Weather|weather|direction/;
 // "--" means the phenomenon did not occur: no rain, no sunshine, no snow.
 const ZERO_WHEN_DASH = new Set(["rain", "rainHour", "sun", "snow", "snowDepth"]);
+/**
+ * 見出しの単位（括弧の中）の期待（M6 試験 B-08）。見出しに単位が書かれていて、これと違えば、その列は読まない（気温・降水量なら表を断る）。
+ * 契約（shared/wpe/vars.ts）に変数がある欄は、変数の単位と同じであることを試験（test/wpe/m6-format.test.ts）で確かめる。
+ */
+export const HEAD_UNIT: Record<string, string> = {
+  temp: "℃", max: "℃", min: "℃", dew: "℃",
+  rain: "mm", rainHour: "mm",
+  humidity: "%", humidityMin: "%",
+  wind: "m/s", windMax: "m/s", gust: "m/s",
+  sun: "h", radiation: "MJ/㎡", pressure: "hPa",
+  snow: "cm", snowDepth: "cm", visibility: "km",
+};
+const unitOf = (label: string): string | null => label.replace(/[（]/g, "(").replace(/[）]/g, ")").match(/\(([^)]*)\)/)?.[1]?.replace(/％/g, "%") ?? null;
+
 // Hourly columns that are blank by design (no sun at night; snow only noted when it is observed).
 const NIGHT_BLANK = new Set(["sun", "radiation", "snow", "snowDepth"]);
 
@@ -35,6 +50,10 @@ export interface ParsedRow {
  * 疑問値の # は品質にしない（2026-12-03 案A：印だけ。使うかは使い道ごと：shared/availability.ts の isDoubtful）。
  */
 export function numericCell(raw: string, key: string): { value: number | null; quality: Quality } {
+  // 知っている書き方だけを読む（M6 試験 B-06、engineering-principles 8章「知らないものは既定で通さない」）：数に、品質の印
+  // （) 準正常・] 資料不足・# 疑問値）が付いたもの、または記号だけのマス（空欄・×・///・--。印が付くこともある：--) は日別の表にある）。それ以外の文字が付いたマス
+  // （例：11.6&）は、表の書き方が変わった合図なので、値として使わない（品質は欠測と同じ扱い、元の文字は raw に残る）。
+  if (!isKnownCell(raw)) return { value: null, quality: "missing" };
   const num = raw === "--" && ZERO_WHEN_DASH.has(key) ? 0 : parseFloat(raw);
   const value = Number.isFinite(num) ? num : null;
   const quality: Quality = raw.includes("]") ? "insufficient" : raw.includes(")") ? "partial" : raw === "--" ? "none" : value == null ? "missing" : "normal";
@@ -62,14 +81,18 @@ function readTable(html: string, hourly: boolean): { rows: string[]; map: Record
   });
   const width = Math.max(...grid.map((x) => x.length));
   const labels = Array.from({ length: width }, (_, i) => [...new Set(grid.map((r) => r[i] ?? ""))].join(" "));
-  const find = (...rs: RegExp[]) => labels.findIndex((l) => rs.every((r) => r.test(l)));
+  // 見出しで列を探す。合う列が 2 つ以上あれば、どちらか決めずに「列なし」にする（M6 試験 B-07：まぎらわしい新しい列を取り違えない）。
+  const find = (...rs: RegExp[]) => {
+    const hits = labels.flatMap((l, i) => (rs.every((r) => r.test(l)) ? [i] : []));
+    return hits.length === 1 ? hits[0] : -1;
+  };
 
   const map: Record<string, number> = hourly
     ? {
         temp: find(/気温/),
         rain: find(/降水/),
         humidity: find(/湿度/),
-        wind: find(/風速/),
+        wind: find(/風速/, /風速$/),
         sun: find(/日照/),
         pressure: find(/気圧/, /海面/),
         dew: find(/露点/),
@@ -99,6 +122,12 @@ function readTable(html: string, hourly: boolean): { rows: string[]; map: Record
         dayWeather: find(/天気概況/, /昼/),
         nightWeather: find(/天気概況/, /夜/),
       };
+  // 見出しの単位が期待と違う列は読まない（列なし）。気温・降水量は parseTable が表を断る。
+  for (const [key, i] of Object.entries(map)) {
+    const want = HEAD_UNIT[key];
+    const got = i >= 0 ? unitOf(labels[i]) : null;
+    if (want && got != null && got !== want) map[key] = -1;
+  }
   return { rows, map };
 }
 
