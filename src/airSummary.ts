@@ -9,6 +9,7 @@
 import { MIN_HOURS } from "../shared/availability";
 import { formatNumber } from "../shared/numbers";
 import { airDayStats } from "../shared/airDay";
+import { AIR_STANDARDS } from "../shared/airStandards";
 import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import type { Usual } from "../shared/airUsual";
 import { dustHighHours, hourSpans, usualLine } from "./airVerdict";
@@ -18,8 +19,9 @@ import { dustHighHours, hourSpans, usualLine } from "./airVerdict";
 const DAY_HOURS = MIN_HOURS.fullDay;
 
 /** 環境省の PM2.5 の環境基準（1日平均、µg/m³ 以下）と、注意喚起の暫定的な指針（1日平均がこれを超えるとき）。 */
-export const PM25_STANDARD = 35;
-export const PM25_ALERT = 70;
+/** 基準値は shared/airStandards.ts の正本から（P1c-1）。 */
+export const PM25_STANDARD = AIR_STANDARDS.pm25.dayMean;
+export const PM25_ALERT = AIR_STANDARDS.pm25.alertDayMean;
 
 export interface AirDay {
   /** PM2.5 の日平均（値のある時間の平均、無ければ null）と、その時間の数。 */
@@ -103,8 +105,8 @@ export function pmReading(d: AirDay, kind: "past" | "forecast"): string | null {
   const v = formatNumber(d.pmMean, 0);
   const about = kind === "forecast" ? " くらい" : "";
   if (d.pmHours < DAY_HOURS)
-    return `${camsWord(kind)}で、取得できた ${d.pmHours}時間の平均 ${v} µg/m³${about}。1日分そろっていないので日平均ではなく、環境省の基準（日平均 35 以下）は参考です。`;
-  const where = d.pmMean > PM25_ALERT ? "注意喚起の目安（日平均 70 を超える）に当たる値" : d.pmMean > PM25_STANDARD ? "環境基準（日平均 35 以下）を超える値" : "環境基準（日平均 35 以下）の内側";
+    return `${camsWord(kind)}で、取得できた ${d.pmHours}時間の平均 ${v} µg/m³${about}。1日分そろっていないので日平均ではなく、環境省の基準（日平均 ${PM25_STANDARD} 以下）は参考です。`;
+  const where = d.pmMean > PM25_ALERT ? `注意喚起の目安（日平均 ${PM25_ALERT} を超える）に当たる値` : d.pmMean > PM25_STANDARD ? `環境基準（日平均 ${PM25_STANDARD} 以下）を超える値` : `環境基準（日平均 ${PM25_STANDARD} 以下）の内側`;
   return `${camsWord(kind)}で日平均 ${v} µg/m³${about}。環境省の${where}です。`;
 }
 

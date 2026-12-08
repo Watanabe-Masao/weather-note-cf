@@ -12,6 +12,7 @@ import { type ReactNode, useId } from "react";
 import { addDays } from "../../shared/dates";
 import { formatNumber } from "../../shared/numbers";
 import { dayTone } from "../../shared/holidays";
+import { PM25_STANDARD } from "../airSummary";
 import { hourlyExtreme } from "../chartMetrics";
 import { useAir, useAirDays, useMeasured } from "../data/air";
 import type { WeatherStore } from "../data/store";
@@ -178,7 +179,7 @@ export function AirCompareDays({
   const viB = partners.map(vis);
   const pmMax = Math.max(0, ...[...pmA, ...pmB].filter((v): v is number => v != null));
   const panels: PanelSpec[] = [
-    { key: "pm", label: "PM2.5（1日の平均）µg/m³", color: DATA.pm25, digits: 0, top: nice(pmMax * 1.2, 20), a: pmA, b: pmB, guide: pmMax > 25 ? { v: 35, text: "環境基準 35" } : undefined },
+    { key: "pm", label: "PM2.5（1日の平均）µg/m³", color: DATA.pm25, digits: 0, top: nice(pmMax * 1.2, 20), a: pmA, b: pmB, guide: pmMax > 25 ? { v: PM25_STANDARD, text: `環境基準 ${PM25_STANDARD}` } : undefined },
     { key: "dust", label: "黄砂（1日の最大）µg/m³", color: DATA.dust, digits: 0, top: nice(Math.max(0, ...[...duA, ...duB].filter((v): v is number => v != null)) * 1.2, 10), a: duA, b: duB },
     { key: "vis", label: "視程（1日の最小）km", color: DATA.visibility, digits: 1, top: 20, a: viA, b: viB, skip: (v) => v >= 20 },
   ];
@@ -226,7 +227,7 @@ export function AirCompareDays({
           <>
             <span className="aq-src-line">PM2.5 は1日の1時間値の平均、黄砂は1日のいちばん多い値（どちらも CAMS のモデルの値、約45km の格子）。先の日は予測です。</span>
             <span className="aq-src-line">視程は1日の1時間値のいちばん小さい値で、表の「視程最小」と同じです（気象庁。予報の時間は Open-Meteo）。</span>
-            <span className="aq-src-line">環境基準の線（日平均 35 µg/m³ 以下）は、日の平均どうしで比べるために、値が 25 を超える日があるときだけ引きます。</span>
+            <span className="aq-src-line">環境基準の線（日平均 {PM25_STANDARD} µg/m³ 以下）は、日の平均どうしで比べるために、値が 25 を超える日があるときだけ引きます。</span>
             <span className="aq-src-line">出典：CAMS・Open-Meteo.com（CC BY 4.0）、気象庁。基準：環境省。</span>
           </>
         }

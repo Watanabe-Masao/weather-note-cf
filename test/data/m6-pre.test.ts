@@ -2,7 +2,7 @@
 // 本番のコードは変えない。ここに書いた「今の動き」は、移し替えの PR で
 //   - 移設のみの PR：同じ結果のまま（この試験は通ったまま）
 //   - 意味修正の PR：意図した所だけが変わる（この試験の期待を、承認した形に書き換える）
-// として使う。今の main が約束を破っている所は it.fails（既知の失敗）にする（直す段：P1c・P5-0・P10b）。直した段で普通の試験に戻す（P5-0 は月の画面の monthDays）。
+// として使う。今の main が約束を破っている所は it.fails（既知の失敗）にする（直す段：P1c・P5-0・P10b）。直した段で普通の試験に戻す（P5-0 は月の画面の monthDays、差 8 は P1c-1 の shared/airStandards.ts）。
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { AirHour, MeasuredHour } from "../../shared/airQuality";
@@ -53,9 +53,15 @@ describe("前段 P1：空気質の日の値の 4 つの実装の差（設計審�
     expect(dayStats([0.02, 0.06, null])).toEqual({ n: 2, mean: 0.04, max: 0.06 });
   });
 
-  it.fails("【既知の失敗】差 8：PM2.5 の環境基準（35）は 1 か所（今は airSummary の定数と、airBreakdown の直書き）", () => {
+  it("差 8（P1c-1 で戻した）：空気質の基準値は shared/airStandards.ts の 1 か所。画面と文のファイルに基準値の直書きが無い", () => {
     expect(PM25_STANDARD).toBe(35);
-    expect(readFileSync("src/airBreakdown.ts", "utf8")).not.toMatch(/pm2_5, 35\)/);
+    for (const f of ["src/airSummary.ts", "src/airBreakdown.ts", "src/ui/AirQualityCard.tsx", "src/ui/AirCompare.tsx"]) {
+      // 注釈と、基準値でない数の行（欄の高さ PANEL の 70）を除いて、基準値の数がどの形でも出てこない。
+      const code = readFileSync(f, "utf8")
+        .replace(/^\s*(\/\/|\*|\/\*).*$/gm, "")
+        .replace(/^const PANEL = \{.*$/m, "");
+      expect(code.match(/\b(35|70)\b|\b0\.(04|06|07|1|10|12|2|20)\b/g), f).toBeNull();
+    }
   });
   // 差 7（予測の行の取得の回の違い）は D1 を読む所の違いで、ここでは呼べない。Worker の readAirDays の日の値は P1b で airDaysOf に出し、test/data/air-day.test.ts で固定した。
 });
