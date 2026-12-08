@@ -17,6 +17,9 @@ DIST = os.environ.get("WN_DIST", os.path.join(HERE, "..", "dist", "client"))
 OUT = os.environ.get("WN_SHOTS", os.path.join(HERE, "shots"))
 TODAY = datetime.date(2026, 11, 10)
 RC_DAY = TODAY - datetime.timedelta(days=3)  # WPE M3a の見本の日（降水と気温の下がりが重なる。hourly の作りものの値）
+# WPE M3a の品質の残り G（12/8）：判定できない状態の専用の日。この日の 20時の気温だけ欠測（hourly の作りもの）。
+# ほかの手順の期待値に響かないよう、ほかの見本の日（11/6・11/7・11/8）と分け、日の値（row）は変えない。
+RC_UNKNOWN_DAY = TODAY - datetime.timedelta(days=5)
 SKY = ["晴", "曇時々晴", "晴後一時曇", "曇一時雨", "雨後曇", "快晴", "曇"]
 
 # 2026-11-08 is a 強風 day (as 2024-04-09 in Kochi: 最大風速 14.4, 最大瞬間 24.8) for the summary (#176).
@@ -306,7 +309,7 @@ def api(path, q):
                     # 降水と気温の下がりが重なった時間（WPE M3a、RC）の見本の日：3日前の 20・21時（雨 1.5 mm の時間）だけ気温を 4.5℃ 下げる。
                     # 18〜20時に 6.5℃・19〜21時に 4.5℃ の下がりが、雨と重なる（時間で重なる 2 組 → 本文は代表の 1 文）。
                     if d == RC_DAY and n in (20, 21): t = round(t - 4.5, 1)
-                    rows.append({"date": d.isoformat(), "n": n, "type": ("forecast" if (d > TODAY or (d == TODAY and n > 12)) else "actual"), "provider": "JMA", "temp": t,
+                    rows.append({"date": d.isoformat(), "n": n, "type": ("forecast" if (d > TODAY or (d == TODAY and n > 12)) else "actual"), "provider": "JMA", **({} if d == RC_UNKNOWN_DAY and n == 20 else {"temp": t}),
                                  "humidity": 80 - (t - base["min"]) * 2, "pressure": round(base["pressure"] + 3 * math.sin(n / 4), 1), "wind": 1.5 + (n % 5) * 0.4,
                                  "sun": round(max(0, min(1, 1.1 * math.sin(math.pi * (n - 6) / 12))), 1) if 6 < n < 18 else 0, "rain": 1.5 if n in (20, 21) else 0, "radiation": round(max(0, 2.2 * math.sin(math.pi * (n - 6) / 12)), 2) if 6 < n < 18 else None,
                                  # 視程（km、11/25）：ふだん 20、前日の 9〜11時だけ黄砂のように下がる
@@ -2237,7 +2240,20 @@ with sync_playwright() as p:
         settle(lambda: "条件に該当する時間はありません" in txt(".rain-cool"), 15)
         check("RC4 日付を変えると前の日の結果は残らない：重なりなしは結果と条件を分けた短い文、詳しい結果は閉じている",
               "条件に該当する時間はありません。" in txt(".rain-cool") and "2時間で 3.5℃ 以上低下・1時間の降水量 0.5 mm 以上" in re.sub(r"\s+", " ", txt(".rain-cool")) and "18〜20時の間に" not in txt(".rain-cool") and pg.locator(".rain-cool .fold-btn[aria-expanded=false]").count() == 1, txt(".rain-cool"))
-        for _ in range((TODAY - RC_DAY).days + 1):
+        # G（12/8）：判定できない日（専用の日、20時の気温が欠測）。本文は「判定できない時間があります」とわけ、重なりの文は出さない。詳しい結果にわけの全部
+        for _ in range((RC_DAY - RC_UNKNOWN_DAY).days - 1):
+            pg.locator("button[aria-label$='1日前へ']").first.click(); calm()
+        settle(lambda: "判定できない時間があります" in txt(".rain-cool"), 15)
+        body = re.sub(r"\s+", " ", txt(".rain-cool"))
+        check("RC6 判定できない日：本文はわけを利用者の言葉で（「端」と言わない）。重なりの文・重なりなしの文は出さない。前の日の結果は残らない",
+              pg.locator(".rain-cool .rain-cool-unknown").count() == 1 and txt(".rain-cool .rain-cool-unknown").strip() == "判定できない時間があります。20時の気温の観測値がありません。"
+              and pg.locator(".rain-cool .rain-cool-line").count() == 0 and "条件に該当する時間はありません" not in body and "下がりました" not in body and "端" not in body, body[:400])
+        pg.locator(".rain-cool .fold-btn").click(); calm(300)
+        basis = re.sub(r"\s+", " ", txt(".rain-cool .rain-cool-basis"))
+        check("RC7 判定できない日の詳しい結果：「判定できなかった理由」にわけ、該当した区間は無い、判定の条件は出る",
+              "判定できなかった理由 20時の気温の観測値がありません。" in basis and "条件に該当したすべての区間" not in basis and "気温低下の条件（研究済み）" in basis, basis[:400])
+        pg.locator(".rain-cool .fold-btn").click(); calm(300)
+        for _ in range((TODAY - RC_UNKNOWN_DAY).days):
             pg.locator("button[aria-label$='1日後へ']").first.click(); calm()
         check("RC5 今日に戻ると出ない", pg.locator(".rain-cool").count() == 0)
         # 次の手順のために、SD の終わりと同じ形へ戻す（まとめは「概要」の面・比較・いちばん上）
