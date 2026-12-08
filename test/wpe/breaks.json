@@ -448,6 +448,17 @@
         "test/data/pop-day.test.ts"
       ],
       "expect": "同点|移すだけ"
+    },
+    {
+      "id": "P3",
+      "kind": "台風のいちばん近づいたとき：同点を後にする（正本の決まりを変える）",
+      "file": "shared/typhoon.ts",
+      "from": "return items.length ? items.reduce((a, b) => (km(b) < km(a) ? b : a)) : null;",
+      "to": "return items.length ? items.reduce((a, b) => (km(b) <= km(a) ? b : a)) : null;",
+      "tests": [
+        "test/data/typhoon-summary.test.ts"
+      ],
+      "expect": "同点|移すだけ"
     }
   ]
 }
