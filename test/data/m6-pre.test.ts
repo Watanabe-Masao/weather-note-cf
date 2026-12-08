@@ -18,7 +18,7 @@ import { monthDays, statsOf } from "../../src/ui/MonthReview";
 const cams = (vals: (number | null)[], dust: (number | null)[] = vals.map(() => null)): AirHour[] => vals.map((v, h) => ({ h, pm2_5: v, pm10: null, dust: dust[h] ?? null, aod: null }));
 
 describe("前段 P1：空気質の日の値の 4 つの実装の差（設計審査 M6-P7D-07 の 8 種類のうち、関数で呼べるもの）", () => {
-  it("差 1・2：要る時間の数。airDay・dayStats・measuredMean は 1 時間でも平均を出す（時間の数を返すだけ）。airUsual の dayValue は 20 時間（DAY_MIN_HOURS）。画面の「そろった」は 24 時間（MIN_HOURS.fullDay）", () => {
+  it("差 1・2（P1c-2 で、実測の日平均・内訳の基準は用途ごとの要る時間に：test/data/air-day.test.ts）：要る時間の数。airDay・dayStats・measuredMean は 1 時間でも平均を出す（時間の数を返すだけ）。airUsual の dayValue は 20 時間（DAY_MIN_HOURS）。画面の「そろった」は 24 時間（MIN_HOURS.fullDay）", () => {
     const ten = Array.from({ length: 10 }, () => 20);
     expect(airDay(cams(ten))).toMatchObject({ pmMean: 20, pmHours: 10 });
     expect(dayStats(ten)).toEqual({ n: 10, mean: 20, max: 20 });
@@ -28,11 +28,12 @@ describe("前段 P1：空気質の日の値の 4 つの実装の差（設計審�
     expect([DAY_MIN_HOURS, MIN_HOURS.fullDay]).toEqual([20, 24]);
   });
 
-  it("差 3：基準との比べの丸め。日平均 35.3 を、要点の文（airGistText）は丸めてから比べて「内側」、読み方（pmReading）は丸めずに比べて「超える」と言う", () => {
+  it("差 3（P1c-2 で決めた形、12/9 渡辺さん）：基準との比べは見せる桁で。日平均 35.3 は、要点の文も読み方も「35・内側」、35.5 は「36・超える」", () => {
     const d = airDay(cams(Array.from({ length: 24 }, (_, i) => (i < 3 ? 37.4 : 35))));
     expect(d.pmMean).toBeCloseTo(35.3, 6);
     expect(airGistText({ kind: "past", hours: cams(Array.from({ length: 24 }, (_, i) => (i < 3 ? 37.4 : 35)), Array(24).fill(1)), usual: { items: { dust: { q: [0, 1, 50, 100, 200] } } } as never })).toContain("PM2.5 は環境基準の内側");
-    expect(pmReading(d, "past")).toContain("環境基準（日平均 35 以下）を超える値");
+    expect(pmReading(d, "past")).toContain("日平均 35 µg/m³。環境省の環境基準（日平均 35 以下）の内側");
+    expect(pmReading(airDay(cams(Array.from({ length: 24 }, () => 35.5))), "past")).toContain("日平均 36 µg/m³。環境省の環境基準（日平均 35 以下）を超える値");
   });
 
   it("差 4：時の数え方。CAMS は 0〜23 時（その時ちょうど）、実測は 1 時間の終わり（1〜24）から 1 を引いてマスに置く（airBreakdown）", () => {
@@ -41,12 +42,12 @@ describe("前段 P1：空気質の日の値の 4 つの実装の差（設計審�
     expect(cams([1, 2])[1].h).toBe(1);
   });
 
-  it("差 5：黄砂の最大の同点は、並び順で先の時刻（時刻の早い方ではない）", () => {
+  it("差 5（P1c-2 で決めた形、12/9 渡辺さん）：黄砂の最大の同点は早い時刻（並び順に左右されない）", () => {
     const hours: AirHour[] = [
       { h: 15, pm2_5: null, pm10: null, dust: 40, aod: null },
       { h: 9, pm2_5: null, pm10: null, dust: 40, aod: null },
     ];
-    expect(airDay(hours).dustMax).toEqual({ h: 15, v: 40 });
+    expect(airDay(hours).dustMax).toEqual({ h: 9, v: 40 });
   });
 
   it("差 6：同じ関数で、PM2.5 のほか黄砂の日最大・SPM・NO2・SO2 の日平均と 1 時間値の最大も出す（dayStats）", () => {

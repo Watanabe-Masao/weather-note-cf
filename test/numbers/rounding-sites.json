@@ -521,10 +521,6 @@
   "n": 2,
   "why": "描き直す写真の幅・高さ（画素）"
  },
- "src/airSummary.ts#airGistText:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/beta/BasisSheet.tsx#BaselineBasis:Math.round": {
   "kind": "ratio",
   "n": 2,

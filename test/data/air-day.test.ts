@@ -1,21 +1,22 @@
 // 空気質の 1 日の値の正本（shared/airDay.ts、WPE M6 Phase 7 P1a・P1b：移すだけ）。
 // 移す前の 4 つの式をここに写して、乱数で作った並び（欠け・NaN・Infinity・同点を混ぜる）で、移した後と同じ結果かを確かめる。
 import { describe, expect, it } from "vitest";
-import { airDayStats } from "../../shared/airDay";
+import { AIR_DAY_HOURS, airDayStats } from "../../shared/airDay";
 import { addDays } from "../../shared/dates";
 import { type AirDayRow, airDaysOf } from "../../worker/src/airForecast";
 import type { AirHour, MeasuredHour } from "../../shared/airQuality";
 import { DAY_MIN_HOURS, dayValue } from "../../shared/airUsual";
 import { dayStats } from "../../src/airBreakdown";
-import { airDay, measuredMean } from "../../src/airSummary";
+import { airDay, measuredLabel, measuredMean } from "../../src/airSummary";
 
 const finite = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
-/** 移す前（#880 の main）の式。 */
+/** 移す前（#880 の main）の式。黄砂の同点だけは P1c-2 で決めた形（早い時刻）に合わせた。 */
 const before = {
   airDay(hours: AirHour[]) {
     const pm = hours.filter((x) => finite(x.pm2_5));
     const dust = hours.filter((x) => finite(x.dust));
-    const top = dust.reduce<AirHour | null>((a, x) => (a == null || x.dust! > a.dust! ? x : a), null);
+    // 同点は早い時刻（P1c-2 で決めた形に合わせた。移す前は並びの先）
+    const top = dust.reduce<AirHour | null>((a, x) => (a == null || x.dust! > a.dust! || (x.dust === a.dust && x.h < a.h) ? x : a), null);
     return { pmMean: pm.length ? pm.reduce((a, x) => a + x.pm2_5!, 0) / pm.length : null, pmHours: pm.length, dustMax: top ? { h: top.h, v: top.dust! } : null, dustHours: dust.length };
   },
   dayStats(values: (number | null)[]) {
@@ -94,7 +95,8 @@ describe("Worker の比較の空気の日ごとのまとめ（airDaysOf、P1b：
       else if (f.get(d)?.length) [kind, rows] = ["forecast", f.get(d)!];
       const pm = rows.map((r) => r.pm2_5).filter((v): v is number => v != null);
       const dust = rows.filter((r) => r.dust != null);
-      const top = dust.reduce<R | null>((a, r) => (a == null || r.dust! > a.dust! ? r : a), null);
+      // 同点は早い時刻（P1c-2 で決めた形に合わせた）
+      const top = dust.reduce<R | null>((a, r) => (a == null || r.dust! > a.dust! || (r.dust === a.dust && r.h < a.h) ? r : a), null);
       const mv = meas.get(d) ?? [];
       days.push({ date: d, kind, pmMean: pm.length ? pm.reduce((a, v) => a + v, 0) / pm.length : null, pmHours: pm.length, dustMax: top ? top.dust : null, dustMaxH: top ? top.h : null, dustHours: dust.length, measuredMean: mv.length ? mv.reduce((a, v) => a + v, 0) / mv.length : null, measuredHours: mv.length });
     }
@@ -122,5 +124,23 @@ describe("Worker の比較の空気の日ごとのまとめ（airDaysOf、P1b：
       const [past, fc] = [rows(), rows()];
       expect(airDaysOf(past, fc, meas, ds[0], ds[4], "2026-12-08")).toEqual(beforeDays(past, fc, meas, ds[0], ds[4], "2026-12-08"));
     }
+  });
+});
+
+describe("空気質の 1 日の値の要る時間と、実測のラベル（P1c-2、集計の契約 Q5）", () => {
+  it("用途ごとの要る時間：実測は終わった日で 20 時間、CAMS は 24 時間、ふだんの物差しは 20 時間", () => {
+    expect(AIR_DAY_HOURS).toEqual({ measuredDone: 20, cams: 24, usual: 20 });
+    expect(DAY_MIN_HOURS).toBe(AIR_DAY_HOURS.usual);
+  });
+  it("実測の PM2.5：終わった日で 20 時間以上なら日平均（24 時間に満たなければ時間の数を添える）。今日と 20 時間に満たない日は N 時間の平均", () => {
+    expect(measuredLabel({ n: 24 }, true)).toBe("実測 PM2.5 日平均");
+    expect(measuredLabel({ n: 21 }, true)).toBe("実測 PM2.5 日平均（21時間）");
+    expect(measuredLabel({ n: 19 }, true)).toBe("実測 PM2.5 19時間の平均");
+    expect(measuredLabel({ n: 21 }, false)).toBe("実測 PM2.5 21時間の平均");
+    expect(measuredLabel(null, true)).toBe("実測 PM2.5 日平均");
+  });
+  it("最大の同点：時刻を渡せば早い時刻、渡さなければ並びの先", () => {
+    expect(airDayStats([5, 7, 7], 0, [3, 9, 1]).maxAt).toBe(2);
+    expect(airDayStats([5, 7, 7]).maxAt).toBe(1);
   });
 });

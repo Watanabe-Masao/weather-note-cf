@@ -195,7 +195,7 @@ export function AirBreakdownSheet({
         </Button>
         {open && (
           <dl className="ahm-notes">
-            {notes(cams, hasMeas ? meas : null).map((n) => (
+            {notes(cams, hasMeas ? meas : null, date < today).map((n) => (
               <div key={n.name}>
                 <dt>{n.name}</dt>
                 <dd>

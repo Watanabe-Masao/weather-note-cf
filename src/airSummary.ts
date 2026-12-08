@@ -7,8 +7,8 @@
 // PM2.5 の時間がそろっていない日は「日平均」と言わず「取得できた N時間の平均」と書き、基準の内側・外側も言わない
 // （基準は参考として並べるだけ。11/25 レビュー）。
 import { MIN_HOURS } from "../shared/availability";
-import { formatNumber } from "../shared/numbers";
-import { airDayStats } from "../shared/airDay";
+import { formatNumber, roundJma } from "../shared/numbers";
+import { AIR_DAY_HOURS, airDayStats } from "../shared/airDay";
 import { AIR_STANDARDS } from "../shared/airStandards";
 import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import type { Usual } from "../shared/airUsual";
@@ -19,6 +19,11 @@ import { dustHighHours, hourSpans, usualLine } from "./airVerdict";
 const DAY_HOURS = MIN_HOURS.fullDay;
 
 /** 環境省の PM2.5 の環境基準（1日平均、µg/m³ 以下）と、注意喚起の暫定的な指針（1日平均がこれを超えるとき）。 */
+/**
+ * 日平均を基準と比べる：見せる桁（整数、気象庁の四捨五入 roundJma）に丸めてから比べる（P1c-2、12/9 渡辺さん。DS-11「比べは表示の桁で」）。
+ * 35.3 は「35・内側」、35.5 は「36・超える」。数字と言葉が食い違わない。
+ */
+export const overShown = (v: number, limit: number, digits = 0) => roundJma(v, digits) > limit;
 /** 基準値は shared/airStandards.ts の正本から（P1c-1）。 */
 export const PM25_STANDARD = AIR_STANDARDS.pm25.dayMean;
 export const PM25_ALERT = AIR_STANDARDS.pm25.alertDayMean;
@@ -35,9 +40,9 @@ export interface AirDay {
 const finite = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
 export function airDay(hours: AirHour[]): AirDay {
-  // 1 日の値は shared/airDay.ts の正本で（P1a、移すだけ）。黄砂の最大の同点は並びの先の時刻（前段 差 5）。
+  // 1 日の値は shared/airDay.ts の正本で（P1a）。黄砂の最大の同点は早い時刻（P1c-2、12/9 渡辺さん。前は並びの先：前段 差 5）。
   const pm = airDayStats(hours.map((x) => x.pm2_5));
-  const dust = airDayStats(hours.map((x) => x.dust));
+  const dust = airDayStats(hours.map((x) => x.dust), 0, hours.map((x) => x.h));
   return {
     pmMean: pm.mean,
     pmHours: pm.n,
@@ -85,7 +90,7 @@ export function airGistText(r: { kind: "past" | "forecast"; hours: AirHour[]; us
   const who = `（${camsWord(r.kind)}${part(Math.min(d.pmHours || DAY_HOURS, d.dustHours || DAY_HOURS))}）`;
   const hi = dustHighHours(r.hours, r.usual);
   const pmFull = d.pmMean != null && d.pmHours >= DAY_HOURS;
-  const pmOver = pmFull && Math.round(d.pmMean!) > PM25_STANDARD;
+  const pmOver = pmFull && overShown(d.pmMean!, PM25_STANDARD);
   const said = [
     hi.length ? `黄砂は${hourSpans(hi)}ごろ、ふだんの目安を${fc ? "超える見込み" : "超えた"}` : null,
     pmOver ? `PM2.5 の日平均は環境基準（${PM25_STANDARD}）を${fc ? "超える見込み" : "超えた"}` : null,
@@ -106,7 +111,7 @@ export function pmReading(d: AirDay, kind: "past" | "forecast"): string | null {
   const about = kind === "forecast" ? " くらい" : "";
   if (d.pmHours < DAY_HOURS)
     return `${camsWord(kind)}で、取得できた ${d.pmHours}時間の平均 ${v} µg/m³${about}。1日分そろっていないので日平均ではなく、環境省の基準（日平均 ${PM25_STANDARD} 以下）は参考です。`;
-  const where = d.pmMean > PM25_ALERT ? `注意喚起の目安（日平均 ${PM25_ALERT} を超える）に当たる値` : d.pmMean > PM25_STANDARD ? `環境基準（日平均 ${PM25_STANDARD} 以下）を超える値` : `環境基準（日平均 ${PM25_STANDARD} 以下）の内側`;
+  const where = overShown(d.pmMean, PM25_ALERT) ? `注意喚起の目安（日平均 ${PM25_ALERT} を超える）に当たる値` : overShown(d.pmMean, PM25_STANDARD) ? `環境基準（日平均 ${PM25_STANDARD} 以下）を超える値` : `環境基準（日平均 ${PM25_STANDARD} 以下）の内側`;
   return `${camsWord(kind)}で日平均 ${v} µg/m³${about}。環境省の${where}です。`;
 }
 
@@ -119,6 +124,16 @@ export function dustReading(d: AirDay, kind: "past" | "forecast"): string | null
 /** 実測：いちばん新しい PM2.5 のある時間（その1時間の終わりの時）と値。 */
 export function latestMeasured(hours: MeasuredHour[]): MeasuredHour | null {
   return [...hours].reverse().find((x) => finite(x.pm2_5)) ?? null;
+}
+
+/**
+ * 実測の PM2.5 の平均のラベル（P1c-2、集計の契約 Q5）：終わった日で延べ 20 時間以上なら「日平均」（24 時間に満たなければ時間の数を添える）。
+ * 今日（途中）と 20 時間に満たない日は「N時間の平均」。値が無いときは「日平均」（値は —）。
+ */
+export function measuredLabel(m: { n: number } | null, done: boolean): string {
+  if (!m) return "実測 PM2.5 日平均";
+  if (done && m.n >= AIR_DAY_HOURS.measuredDone) return m.n < MIN_HOURS.fullDay ? `実測 PM2.5 日平均（${m.n}時間）` : "実測 PM2.5 日平均";
+  return `実測 PM2.5 ${m.n}時間の平均`;
 }
 
 /** 実測の PM2.5 の日平均（値のある時間）と、その時間の数。 */
