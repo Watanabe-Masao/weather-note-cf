@@ -8,6 +8,7 @@
 // （基準は参考として並べるだけ。11/25 レビュー）。
 import { MIN_HOURS } from "../shared/availability";
 import { formatNumber } from "../shared/numbers";
+import { airDayStats } from "../shared/airDay";
 import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import type { Usual } from "../shared/airUsual";
 import { dustHighHours, hourSpans, usualLine } from "./airVerdict";
@@ -32,14 +33,14 @@ export interface AirDay {
 const finite = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
 export function airDay(hours: AirHour[]): AirDay {
-  const pm = hours.filter((x) => finite(x.pm2_5));
-  const dust = hours.filter((x) => finite(x.dust));
-  const top = dust.reduce<AirHour | null>((a, x) => (a == null || x.dust! > a.dust! ? x : a), null);
+  // 1 日の値は shared/airDay.ts の正本で（P1a、移すだけ）。黄砂の最大の同点は並びの先の時刻（前段 差 5）。
+  const pm = airDayStats(hours.map((x) => x.pm2_5));
+  const dust = airDayStats(hours.map((x) => x.dust));
   return {
-    pmMean: pm.length ? pm.reduce((a, x) => a + x.pm2_5!, 0) / pm.length : null,
-    pmHours: pm.length,
-    dustMax: top ? { h: top.h, v: top.dust! } : null,
-    dustHours: dust.length,
+    pmMean: pm.mean,
+    pmHours: pm.n,
+    dustMax: dust.max == null ? null : { h: hours[dust.maxAt].h, v: dust.max },
+    dustHours: dust.n,
   };
 }
 
@@ -120,8 +121,8 @@ export function latestMeasured(hours: MeasuredHour[]): MeasuredHour | null {
 
 /** 実測の PM2.5 の日平均（値のある時間）と、その時間の数。 */
 export function measuredMean(hours: MeasuredHour[]): { mean: number; n: number } | null {
-  const v = hours.map((x) => x.pm2_5).filter(finite);
-  return v.length ? { mean: v.reduce((a, x) => a + x, 0) / v.length, n: v.length } : null;
+  const s = airDayStats(hours.map((x) => x.pm2_5));
+  return s.mean == null ? null : { mean: s.mean, n: s.n };
 }
 
 /** "YYYY-MM-DD HH"（HH はその1時間の終わり）を「11/24 21時台」に。 */

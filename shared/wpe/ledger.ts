@@ -34,16 +34,37 @@ export const MEANINGS: readonly Meaning[] = [
 export const meaningOf = (id: string): Meaning | undefined => MEANINGS.find((m) => m.id === id);
 
 /**
+ * データの層の正本（集計の契約 K2・K3）：集計の公開入口（aggregateOf）を通さず、画面と Worker が同じ純粋な関数を呼ぶ意味。
+ * `at` は正本の「ファイル#export の名前」。移し替え前の場所は、移した段で calc-sites から消えている（照らし 1 が見張る）。
+ */
+export interface DataMeaning {
+  id: string;
+  label: string;
+  at: string;
+  /** 移した段。 */
+  stage: string;
+  movedFrom: readonly string[];
+  tests: readonly string[];
+}
+
+export const DATA_MEANINGS: readonly DataMeaning[] = [
+  {
+    id: "air.dayStats",
+    label: "空気質の 1 日の値（時間の数・平均・最大。要る時間は呼ぶ側が渡す）",
+    at: "shared/airDay.ts#airDayStats",
+    stage: "P1a",
+    movedFrom: ["src/airBreakdown.ts#dayStats:Math.max", "src/airBreakdown.ts#dayStats:reduce", "src/airSummary.ts#airDay:reduce", "src/airSummary.ts#measuredMean:reduce"],
+    tests: ["test/data/air-day.test.ts", "test/data/m6-pre.test.ts"],
+  },
+];
+
+/**
  * 分類表（第2版、計 101 の識別子）の、移し替えの予定（集計の契約 設計 第3版 5-2）。試験（照らし 1）が、calc-sites の cls=weather の識別子が
  * ここか MEANINGS の movedFrom にあるか（理由なしで残らないか）、ここに calc-sites に無い識別子が残っていないかを見張る。移したら、ここから外す。
  *   plan：移す段（P1a〜P13）。keep：残す理由（C 表示処理・データの層の正本）。out：WPE の対象外の理由（D）。
  */
 export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string } | { out: string }>> = {
   "src/account/MaintenanceSheet.tsx#MaintenanceBody:reduce": { out: "D WPE の対象外（分類表 第2版）" },
-  "src/airBreakdown.ts#dayStats:Math.max": { plan: "P1a" },
-  "src/airBreakdown.ts#dayStats:reduce": { plan: "P1a" },
-  "src/airSummary.ts#airDay:reduce": { plan: "P1a" },
-  "src/airSummary.ts#measuredMean:reduce": { plan: "P1a" },
   "src/airVerdict.ts#latestMeasuredHour:Math.max": { plan: "P9b" },
   "src/chartMetrics.ts#dailyRadiation:reduce": { plan: "P8" },
   "src/chartMetrics.ts#hourlyExtreme:Math.max": { plan: "P10a" },

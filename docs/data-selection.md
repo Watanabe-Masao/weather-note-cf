@@ -136,7 +136,7 @@
 | 値 | 要る時間 | 足りないとき | コード |
 |---|---|---|---|
 | 最高・最低・中央値（気圧・視程） | 20時間 | 出さない。24時間に足りなければ「取得できた範囲」と添える | `src/chartMetrics.ts`（`EXTREME_MIN_HOURS`・`minHoursFor`）、`src/daySummaryLines.ts` |
-| 平均（湿度・日射・空気質） | 24時間 | 出さない | `src/airSummary.ts`・`src/airBreakdown.ts`、Open-Meteo の日の値（空気のふだんの物差しは 20 時間：`shared/airUsual.ts`。空気質の要る時間は用途ごとに決める：WPE M6 集計の契約 Q5、移し替え P1c） |
+| 平均（湿度・日射・空気質） | 24時間 | 出さない | 空気質は `shared/airDay.ts`（`airDayStats`：時間の数・平均・最大の正本。画面の `src/airSummary.ts`・`src/airBreakdown.ts` とふだんの物差し `shared/airUsual.ts` がここを呼ぶ：WPE M6 P1a）、Open-Meteo の日の値（空気のふだんの物差しは 20 時間。空気質の要る時間は用途ごとに決める：WPE M6 集計の契約 Q5、移し替え P1c） |
 | 発表と実績の気温 | 範囲の時間の全部 | 出さない | `src/ui/forecastHistory/actual.ts` |
 | 今日の途中の最高・最低 | 1時間から | 「ここまで」と言う | `src/data/observed.ts` |
 

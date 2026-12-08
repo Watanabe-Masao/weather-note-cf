@@ -346,6 +346,18 @@
         "test/data/m6-pre.test.ts"
       ],
       "expect": "P5-0"
+    },
+    {
+      "id": "P1a",
+      "kind": "空気質の 1 日の値：最大の同点を並びの後の時刻にする（正本の決まりを変える）",
+      "file": "shared/airDay.ts",
+      "from": "if (max == null || v > max) {",
+      "to": "if (max == null || v >= max) {",
+      "tests": [
+        "test/data/air-day.test.ts",
+        "test/data/m6-pre.test.ts"
+      ],
+      "expect": "同点|差 5"
     }
   ]
 }
