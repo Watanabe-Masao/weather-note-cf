@@ -99,7 +99,7 @@ describe("複数の組の出し方（M3a 第1回実装審査 2 章）：時間�
     if (v.kind !== "result") throw new Error(v.kind);
     expect(v.result.matches.length).toBeGreaterThan(1);
     expect(v.lines).toHaveLength(1);
-    expect(v.lines[0]).toMatch(/^18〜20時に気温が 5\.0℃ 下がり、同じ時間に降水がありました（19時\u00a02\.0\u00a0mm・20時\u00a02\.0\u00a0mm）。この時間と重なる組が、ほかに \d つあります（根拠に全部）。$/);
+    expect(v.lines[0]).toMatch(/^18〜20時に気温が 5\.0℃ 下がり、同じ時間に降水がありました（19時\u00a02\.0\u00a0mm・20時\u00a02\.0\u00a0mm）。同じまとまりに、ほか \d 組の判定結果があります（根拠に全部）。$/);
   });
 });
 
@@ -115,6 +115,18 @@ describe("取得の時刻と確定（M3a 第1回実装審査 R02・R03）", () =
   it("取得より後の観測の点があれば断る：その日を、その日が終わる前に取っていた／前の日を、前の日が終わる前に取っていた", () => {
     expect(view(early(PREV, flat, "2026-12-05T03:00"), early(D, wet, "2026-12-05T20:00"))).toEqual({ kind: "note", text: expect.stringContaining("そろってから") });
     expect(view(early(PREV, flat, "2026-12-04T23:30"), early(D, wet, "2026-12-07T09:00"))).toEqual({ kind: "note", text: expect.stringContaining("そろってから") });
+  });
+
+  it("取得の時刻が分からない：その日なら断る。前の日なら使わない（判定できない）。実行の時刻で確かめたことにしない", () => {
+    const noAt = (d: string, rs: WeatherRow[]): [string, HourInput] => [d, { state: "ready", rows: rs, kind: "fixed" }];
+    expect(view(early(PREV, flat, "2026-12-06T09:00"), noAt(D, wet))).toEqual({ kind: "note", text: expect.stringContaining("そろってから") });
+    expect(view(noAt(PREV, flat), noAt(D, wet))).toEqual({ kind: "note", text: expect.stringContaining("そろってから") });
+    const night = rows(D, (h) => (h === 1 ? 15 : h <= 13 ? 15 : h === 14 ? 13 : 11), (h) => (h === 1 || h === 15 ? 3 : 0));
+    const v = view(noAt(PREV, rows(PREV, () => 20)), early(D, night, "2026-12-07T09:00"));
+    if (v.kind !== "result") throw new Error(v.kind);
+    expect(v.fetchedAt).toBe("2026-12-07T09:00");
+    expect(v.lines.every((l) => !l.startsWith("前日"))).toBe(true);
+    expect(v.unknown[0]).toContain("確定前");
   });
 
   it("前の日が確定していなければ、前の日の値は使わない：0〜1時の下がりは「確定前」で判定できない。その日の中の重なりは出す", () => {

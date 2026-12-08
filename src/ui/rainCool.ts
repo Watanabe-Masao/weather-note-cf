@@ -89,7 +89,7 @@ export function linesOf(r: RainCoolResult, date: string): { lines: string[]; unk
           ({ rep: m, others }) =>
             `${spanLabel(m.drop.start, m.drop.end, date)}に気温が ${deg(-(m.drop.d ?? 0))} 下がり、同じ時間に降水がありました（${rainsIn(m, r.evidence)
               .map((e) => `${hourLabel(e.t, date)}\u00a0${mm(e.v)}`)
-              .join("・")}）。${others ? `この時間と重なる組が、ほかに ${others} つあります（根拠に全部）。` : ""}`,
+              .join("・")}）。${others ? `同じまとまりに、ほか ${others} 組の判定結果があります（根拠に全部）。` : ""}`,
         )
       : r.state === "no"
         ? [`この日は、${r.params.win}時間で ${deg(r.params.maxFall)} 以上の気温の下がりと、1時間 ${mm(r.params.rainAt)} 以上の降水が重なった時間はありません。`]
