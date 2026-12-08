@@ -7,10 +7,11 @@
 //   - 判定できないわけ：構造（Missing）が正本。文字（tempWhyText）は構造から作る（M1b B）。
 // rainCool.ts から移しただけ（M3a の golden は変わらない）。
 import { MS_H, gridOf, isoOf, strictMsOf } from "./grid";
+import { analysisFrame, type AnalysisFrame } from "./intervals";
 import { checkSeries, type Op, usable } from "./op";
 import { tempChange, tempChangePairs } from "./ops/tempChange";
 import { PATTERNS, patternName } from "./patterns";
-import type { Series } from "./types";
+import type { Evidence, Series } from "./types";
 
 /** 気温の下がりの定義を借りる研究済みの型（名前と版で固定）。 */
 export const TEMP_FALL = "temp.fallSharp@2";
@@ -69,4 +70,57 @@ export function tempFallCandidates(temp: Series, from: number, to: number, who: 
         ? { start: x.start, end: x.end, d: null, ok: null, missing: x.missing.map((ms) => ({ t: isoOf(ms), code: tempWhy.get(ms) ?? "欠測" })) }
         : { start: x.start, end: x.end, d: x.d, ok: -x.d >= maxFall },
     );
+}
+
+/** 気温の下がりの候補 1 つ（結果の形。時刻は ISO）。why は missing から作った文字（M1b B：構造が正本）。 */
+export interface TempFallDrop {
+  start: string;
+  end: string;
+  d: number | null;
+  ok: boolean | null;
+  why?: string;
+  missing?: Missing[];
+}
+
+/** その日の気温の下がり（temp.fallSharp@2 を、すべての組で）。 */
+export interface TempFallResult {
+  asset: string;
+  frame: AnalysisFrame;
+  params: { win: number; maxFall: number };
+  /** その日に終わる組すべて（成立・不成立・不明）。時刻の順。 */
+  drops: TempFallDrop[];
+  counts: { fall: number; no: number; unknown: number };
+  /** 不明の組が無い（成り立つ組をすべて見つけた）。 */
+  complete: boolean;
+  /** 成り立った組の両端の観測の点（詳細で両端の値を示す：M3b-D03）。 */
+  evidence: Evidence[];
+}
+
+/**
+ * その日の気温の下がりを、すべての組で求める（M3b）。temp は対象の期間の win 時間前から終わりまで（analysisFrame で、期間を覆うことを確かめる：M3b-P03）。
+ * 期間の中で値の無い時刻は、格子の上で欠けた時刻になり、その時刻を端に持つ組は「不明」になる（少ない候補だけで「該当しない」にしない）。
+ */
+export function runTempFall(temp: Series, target: { from: string; to: string }): TempFallResult {
+  if (temp.var !== "hour.temp") throw new Error(`${TEMP_FALL}：hour.temp の系列を渡す（${temp.var} が来た）`);
+  const frame = analysisFrame({ temp }, target, TEMP_FALL);
+  const c = tempFallCandidates(temp, strictMsOf(target.from), strictMsOf(target.to), TEMP_FALL);
+  const drops: TempFallDrop[] = c.map((x) => ({
+    start: isoOf(x.start),
+    end: isoOf(x.end),
+    d: x.d,
+    ok: x.ok,
+    ...(x.missing ? { why: tempWhyText(x.missing), missing: x.missing } : {}),
+  }));
+  const ends = new Set(c.filter((x) => x.ok === true).flatMap((x) => [x.start, x.end]));
+  const evidence = usable(temp, tempChange).evidence.filter((e) => ends.has(strictMsOf(e.t)));
+  const unknown = drops.filter((x) => x.ok === null).length;
+  return {
+    asset: TEMP_FALL,
+    frame,
+    params: tempFallDef(),
+    drops,
+    counts: { fall: drops.filter((x) => x.ok === true).length, no: drops.filter((x) => x.ok === false).length, unknown },
+    complete: unknown === 0,
+    evidence,
+  };
 }

@@ -80,7 +80,7 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
   "hour.median@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: QUALITY },
   "radiation.midday@1": { verification: "no-research", dataUses: ["past-observed", "today-partial", "forecast"], claimUses: ["fact"], published: true, limits: `${QUALITY}。日本時間 10〜14時の水平面の全天日射の平均（W/㎡）。朝夕・1日全体・瞬間最大・直射光だけの強さは表さない。予報は Open-Meteo の日射（前1時間の平均）を取得の契約の換算で受け、観測と混ぜない（外部審査 12/6）` },
   "series.features@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1"], limits: `${QUALITY}。段 2（予定の型）` },
-  "temp.change@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1"], limits: `${QUALITY}。段 2（予定の型）` },
+  "temp.change@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1", "temp.fallSharp@2"], limits: `${QUALITY}。段 2（予定の型）。直接は公開しない（12/8 M3b 設計審査：temp.fallSharp@2 の構成資産としてだけ使う）` },
 
   // パターン：雨の4型（段階5。12/6 渡辺さん：validated、断続と「時々雨」の対応の不合格は限界として残す）
   "rain.burst@3": { verification: "validated", scope: KOCHI_HOURLY, researchParams: { hitH: 4, concentration: 0.7 }, dataUses: ["past-observed"], claimUses: ["fact"], published: false, limits: RAIN_LIMITS, evidence: STAGE5 },
@@ -116,7 +116,8 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
     researchParams: { win: 2, maxFall: 3.5 },
     dataUses: ["past-observed"],
     claimUses: ["fact"],
-    published: false,
+    // 12/8 M3b 設計審査で公開（1日の画面の気温グラフ。入口は shared/wpe/public.ts の tempFallOfDay）
+    published: true,
     limits: "高知（47893）の気象庁の時別観測。時期別の確かめ（K1 の内：−3.5%）は版 2 での数え直しで、新しい独立の評価ではない。前向きの評価はまだ。予報・ほかの地点では確かめていない。日の入りのあとの冷え込みが山（画面での言い方は別に決める）",
     claimsNot: ["寒冷前線の通過", "雨による冷え込み（原因）"],
     componentOf: ["recipe.rainCool@1"],

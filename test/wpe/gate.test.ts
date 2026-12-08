@@ -148,8 +148,11 @@ describe("言った期間と、実際に計算する点が同じ（12/6 22:16 �
 
 describe("公開・段・状態・依存（MD-15、MC-03・MF-03・MF-07）", () => {
   it("公開の経路で、未公開の資産を断る。内部の経路（研究・試験）では使える", () => {
-    expect(checkUse("temp.fallSharp@2", pub())).toMatchObject({ ok: false, refused: "unpublished" });
-    expect(checkUse("temp.fallSharp@2", internal())).toMatchObject({ ok: true, verification: "validated", effective: "validated" });
+    // temp.fallSharp@2 は 12/8 に公開した（M3b）。未公開の研究済みの型の例は temp.riseUnusual@2
+    expect(checkUse("temp.riseUnusual@2", pub())).toMatchObject({ ok: false, refused: "unpublished" });
+    expect(checkUse("temp.riseUnusual@2", internal())).toMatchObject({ ok: true, verification: "validated" });
+    // 公開を外せば、temp.fallSharp@2 も同じく断る（公開の印で決まる）
+    expect(checkUse("temp.fallSharp@2", pub(), withMeta({ "temp.fallSharp@2": { published: false } }))).toMatchObject({ ok: false, refused: "unpublished" });
   });
 
   it("段 2 の演算は、公開の印があっても直接は公開しない（印と独立の決まり）", () => {
@@ -158,9 +161,10 @@ describe("公開・段・状態・依存（MD-15、MC-03・MF-03・MF-07）", ()
   });
 
   it("依存は「公開」か「その資産の中でだけ使ってよい（componentOf）」。段 2 の依存は公開の印では通らない", () => {
-    const list = publishing(["temp.fallSharp@2"]);
-    expect(checkUse("temp.fallSharp@2", pub(), list)).toMatchObject({ ok: false, refused: "unpublished-dependency", why: expect.stringContaining("temp.change@2") });
-    expect(checkUse("temp.fallSharp@2", pub(), publishing(["temp.fallSharp@2", "temp.change@2"]))).toMatchObject({ ok: false, refused: "unpublished-dependency" });
+    // 材料の利用の許可（componentOf）から temp.fallSharp@2 を外すと、公開の型でも断る（12/8 M3b：許可は登録にだけある）
+    const noPermit = { "temp.fallSharp@2": { published: true }, "temp.change@2": { componentOf: ["recipe.rainCool@1"] } };
+    expect(checkUse("temp.fallSharp@2", pub(), withMeta(noPermit))).toMatchObject({ ok: false, refused: "unpublished-dependency", why: expect.stringContaining("temp.change@2") });
+    expect(checkUse("temp.fallSharp@2", pub(), withMeta({ ...noPermit, "temp.change@2": { componentOf: ["recipe.rainCool@1"], published: true } }))).toMatchObject({ ok: false, refused: "unpublished-dependency" });
     const component = withMeta({ "temp.fallSharp@2": { published: true }, "temp.change@2": { componentOf: ["temp.fallSharp@2"] } });
     expect(checkUse("temp.fallSharp@2", pub(), component)).toMatchObject({ ok: true });
     // componentOf は書いた資産の中だけ：別の資産（temp.riseUnusual）の材料としては通らない

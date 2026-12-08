@@ -59,14 +59,16 @@ describe("公開の入口：降水と気温の下がりの重なり", () => {
     expect(rainCoolPublic(f.rain, f.temp, bad, REQ)).toEqual({ answer: expect.objectContaining({ ok: false, refused: "data-use" }) });
   });
 
-  it("公開したのは組み合わせだけ。材料（研究済みの型・段 2 の演算）は、この組み合わせの中でだけ使う", () => {
+  it("公開したのは組み合わせと、研究済みの型 temp.fallSharp@2（12/8 M3b）だけ。段 2 の演算は、許した資産の中でだけ使う", () => {
     const list = assetsOf();
     const meta = (n: string) => list.find((a) => a.name === n)!.meta!;
     expect(meta(RAIN_COOL_NAME)).toMatchObject({ published: true, verification: "provisional" });
-    for (const n of ["temp.fallSharp@2", "temp.change@2", "series.features@4"]) expect(meta(n), n).toMatchObject({ published: false, componentOf: expect.arrayContaining([RAIN_COOL_NAME]) });
-    // 材料を直接、公開の経路で使うことはできない
+    expect(meta("temp.fallSharp@2")).toMatchObject({ published: true, verification: "validated", componentOf: [RAIN_COOL_NAME] });
+    for (const n of ["temp.change@2", "series.features@4"]) expect(meta(n), n).toMatchObject({ published: false, componentOf: expect.arrayContaining([RAIN_COOL_NAME]) });
+    // temp.change@2 は temp.fallSharp@2 の材料としても許すが、直接は公開しない
+    expect(meta("temp.change@2").componentOf).toEqual([RAIN_COOL_NAME, "temp.fallSharp@2"]);
     const { temp } = series({ prev, today });
-    expect(checkUse("temp.fallSharp@2", { channel: "public", dataUse: "past-observed", claimUse: "fact", inputs: [temp], now: REQ.now })).toMatchObject({ ok: false, refused: "unpublished" });
+    expect(checkUse("temp.change@2", { channel: "public", dataUse: "past-observed", claimUse: "fact", inputs: [temp], now: REQ.now })).toMatchObject({ ok: false });
     // 入口が渡す構成資産の値は、研究で選んだ値と同じ
     expect(rainCoolComponentParams()).toEqual({ "temp.fallSharp@2": { win: 2, maxFall: 3.5 }, "temp.change@2": { win: 2 } });
   });
