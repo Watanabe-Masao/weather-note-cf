@@ -108,4 +108,19 @@ describe("言葉と出す日（M3b）", () => {
     expect(back.falls.map((f) => f.span)).toEqual(["前日23時〜1時", "18〜20時"]);
     expect(back.unknown).toEqual([]);
   });
+  it("M3b-F01：判定できた区間に該当が無く一部が不明なら「確認できた範囲では該当なし」、全部が不明なら「判定できません」、全部が不成立なら「該当なし」", () => {
+    const some = rows(D, (h) => (h === 20 ? null : 15));
+    const flatPrev = rows(P, () => 15);
+    const a = tempFallView("47893", D, TODAY, (d) => (d === D ? ready(some) : ready(flatPrev)), NOW);
+    if (a.kind !== "result") throw new Error(a.kind);
+    expect([a.line, a.falls.length, a.unknown.length]).toEqual(["確認できた範囲では該当なし", 0, 2]);
+    // その日の気温が 23時だけ（ほかは欠測）：どの組も端が欠けるので、全部が不明
+    const b = tempFallView("47893", D, TODAY, (d) => (d === D ? ready(rows(D, (h) => (h === 23 ? 15 : null))) : ready(rows(P, () => null))), NOW);
+    if (b.kind !== "result") throw new Error(b.kind);
+    expect([b.line, b.result.counts.fall, b.result.counts.no]).toEqual(["判定できません", 0, 0]);
+    const c = tempFallView("47893", D, TODAY, (d) => ready(rows(d, () => 15)), NOW);
+    if (c.kind !== "result") throw new Error(c.kind);
+    expect(c.line).toBe("該当なし");
+  });
 });
+
