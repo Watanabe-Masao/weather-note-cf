@@ -25,8 +25,9 @@ describe("月の報告と資料不足（P5b）", () => {
     expect(t).not.toContain("前年同曜日は 0日");
     expect(t).not.toContain("前年同曜日 0日");
   });
-  it("いちばん続いた雨の日・晴れの日は、資料不足の日で切れる（値の無い日と同じ。「少なくとも」と言うのは P5c）", () => {
-    expect(t).toContain("雨（1mm以上）がいちばん続いたのは 5日（8/6〜8/10）");
+  it("いちばん続いた雨の日・晴れの日は、資料不足の日で切れる（値の無い日と同じ）。雨は、そろっていないので「少なくとも」（M-01）", () => {
+    expect(t).toContain("雨（1mm以上）がいちばん続いたのは 少なくとも 5日（8/6〜8/10）");
+    expect(t).not.toContain("雨がいちばん多かったのは");
     expect(t).toContain("いちばん続いたのは 5日（8/6〜8/10）");
   });
   it("資料不足が無ければ今のまま（全部の日）", () => {
@@ -34,5 +35,34 @@ describe("月の報告と資料不足（P5b）", () => {
     expect(all).toContain("上旬 29.0 — 22.0 — 20 — 70 —");
     expect(all).toContain("夏日（25℃以上）は 10日。");
     expect(all).toContain("いちばん続いたのは 10日（8/1〜8/10）");
+  });
+});
+
+describe("否定の文と 0 日は、そろったときだけ（全体レビュー M-01、DS-10 の 3）", () => {
+  const wind = (o: Partial<WeatherRow> = {}) => ({ windMax: 5, gust: 9, ...o });
+  const rep = (rows: (WeatherRow | null)[], rowsB: (WeatherRow | null)[]) =>
+    renderToStaticMarkup(createElement(MonthReport, { station: "47893", days, rows, rowsB, picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null }))
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ");
+  it("読み込み中（行が 1 つも無い）なら「雨の日はなかった」と言わない", () => {
+    expect(rep(days.map(() => null), days.map(() => null))).not.toContain("雨の日はなかった");
+  });
+  it("10 日中 6 日の行が無く、残りに雨が無ければ「取れた 4日の中では」と範囲を言う", () => {
+    const t = rep(days.map((d, i) => (i < 6 ? null : row(d, { rain: 0 }))), days.map(() => null));
+    expect(t).not.toContain("雨の日はなかった。");
+    expect(t).toContain("取れた 4日の中では、雨（1mm以上）の日はなかった。");
+  });
+  it("雨が全部の日にそろって降っていなければ「雨の日はなかった」", () => {
+    expect(rep(days.map((d) => row(d, { rain: 0 })), days.map(() => null))).toContain("雨の日はなかった。");
+  });
+  it("前年同曜日の行が無いのに「前年同曜日は 0日」と言わない。そろえば言う", () => {
+    const a = days.map((d, i) => row(d, wind(i === 2 ? { windMax: 16 } : {})));
+    expect(rep(a, days.map(() => null))).toContain("強風・暴風（風の目安）の日は 1日。");
+    expect(rep(a, days.map(() => null))).not.toContain("前年同曜日は 0日");
+    expect(rep(a, days.map((d) => row(`2025-${d.slice(5)}`, wind())))).toContain("強風・暴風（風の目安）の日は 1日、前年同曜日は 0日。");
+  });
+  it("今月の風に欠けがあれば「少なくとも」", () => {
+    const a = days.map((d, i) => (i === 0 ? null : row(d, wind(i === 2 ? { windMax: 16 } : {}))));
+    expect(rep(a, days.map(() => null))).toContain("強風・暴風（風の目安）の日は 少なくとも 1日。");
   });
 });

@@ -679,6 +679,28 @@
         "test/data/month-marks.test.ts"
       ],
       "expect": "雨（整数）は整数の差"
+    },
+    {
+      "id": "R-M01a",
+      "kind": "雨の値がそろっていないのに「雨の日はなかった」と言う",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "        whole(rows, \"rain\")\n          ? wet.n",
+      "to": "        true\n          ? wet.n",
+      "tests": [
+        "test/data/month-report.test.ts"
+      ],
+      "expect": "「取れた 4日の中では」と範囲を言う"
+    },
+    {
+      "id": "R-M01b",
+      "kind": "前年同曜日の風がそろっていないのに「前年同曜日は 0日」と言う",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "${wb ? `、前年同曜日は ${stormsB}日` : \"\"}",
+      "to": "${true ? `、前年同曜日は ${stormsB}日` : \"\"}",
+      "tests": [
+        "test/data/month-report.test.ts"
+      ],
+      "expect": "前年同曜日の行が無いのに"
     }
   ]
 }
