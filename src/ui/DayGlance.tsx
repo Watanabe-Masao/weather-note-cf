@@ -8,6 +8,7 @@
 // 見せ方：この日の観測は実線・塗り、予報は細かい点線・斜線、比べる日は点線・枠。目盛り・基準は今ある決まり（気象庁の強風・暴風、
 // 環境基準、標準気圧）だけ。新しい天気の値は作らない（差は丸めた値どうし、DS-08）。
 // 気温の順位は、データの選び方の土台ができてから。入れるときは気温のグラフの面に、［最高｜最低｜平均］に連動させる。
+import { dayStateOf, missingText } from "../data/dayStates";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { addDays, jstToday } from "../../shared/dates";
 import { weekdayOf } from "../../shared/holidays";
@@ -97,7 +98,11 @@ export function DayGlance({
   const airOn = airInRange(date, today);
   // グラフを左右になぞる順：項目ごとに 昨日 → 先週 → 明日、続けて次の項目へ（12/1 渡辺さん「気温の明日の次は降水の昨日」）。
   const items: Item[] = ["temp", "rain", "sun", "wind", "humidity", "pressure", ...(airOn ? (["air"] as const) : [])];
-  if (!row) return <div className="dg-empty skeleton" />;
+  // 行が無いわけ（S-03）：読み込み中だけを骨組みに。失敗・記録なしは、そう言う。
+  if (!row) {
+    const why = missingText(dayStateOf(store, station, date), "day", date > today);
+    return why ? <p className="dg-empty dd-hint">{why}</p> : <div className="dg-empty skeleton" />;
+  }
   const pick = (it: Item) => {
     if (it !== item) return setItem(it);
     if (it === "air") onPickAirq?.();

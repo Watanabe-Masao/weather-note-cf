@@ -43,6 +43,7 @@ import { StatsFace } from "./StatsFace";
 import { Button, Chip, Conf, CONF_TEXT, confidenceOfRow, Fold, Glyph, Segmented } from "./kit";
 import { ITEM_GROUPS } from "./ItemBar";
 import { addDays } from "../../shared/dates";
+import { dayStateOf, hoursStateOf, missingText } from "../data/dayStates";
 import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { WxChart } from "./WxChart";
 import { RainNowBoard } from "./rainNow/RainNowBoard";
@@ -85,6 +86,8 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const openSummary = useContext(DaySummaryContext);
   const day = store?.getDay(station, date);
   const row = day?.state === "ready" ? (day.row ?? null) : null;
+  // 行が無いわけ（S-03）：読み込み中だけを「…」に。失敗・記録なしは、そう言う。
+  const dayMissing = row ? null : missingText(dayStateOf(store, station, date), "day", date > today);
   const hours = store?.getHours(station, date);
   const rows = hours?.state === "ready" ? hours.rows : null;
   const ty = useTyphoonOn()(date);
@@ -292,8 +295,8 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           {textOpen && (
             <ModalSheet title={`${dateLabel(date)}のまとめ`} label={`${dateLabel(date)}の文字のまとめ`} onClose={() => setTextOpen(false)} size="fit" className="day-text-sheet">
             <div className="dd-hero">
-              <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} compound /> : <span className="skeleton icon" />}</span>
-              {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly /> : <p className="dd-say">…</p>}
+              <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} compound /> : dayMissing ? null : <span className="skeleton icon" />}</span>
+              {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly /> : <p className="dd-say">{dayMissing ?? "…"}</p>}
               <span className="dd-kind">
                 {kindLabel(store, station, date)}
                 {conf && <Conf value={conf} />}
@@ -431,7 +434,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         <HourFace store={store} station={station} target={date} compareDate={null} metric={metric} today={today} height={200} summary={false} onToggleSun={onToggleSun} />
         {windNote && <p className="dd-note">{windNote}</p>}
         {date === today && (group === "temp" || group === "rainwind") && <TodaySplit rows={rows} station={station} day={{ max, min }} group={group} nextMin={nextMin} />}
-        {(group === "temp" || group === "rainwind") && <Parts store={store} station={station} date={date} show={group === "temp" ? "temp" : "prob"} />}
+        {(group === "temp" || group === "rainwind") && <Parts store={store} station={station} date={date} today={today} show={group === "temp" ? "temp" : "prob"} />}
         {group === "temp" && <FeelLine rows={rows} station={station} onOpen={onOpenFeel} />}
         {group === "temp" && tempCompare().length > 0 && (
           <div className="dd-cmp" aria-label="最高気温の比べ">
@@ -520,7 +523,7 @@ function SunLine({ station, date }: { station: string; date: string }) {
  * 一日を覆う8つの時間帯（太陽基準、shared/timeBands.ts・docs/time-bands.md）：それぞれの天気と平均気温、押すとその1時間ごと。
  * 1時間の値は hoursOf（n:00 で入れ、始まりちょうどは含めず終わりちょうどは含める。8つで 1〜24時がちょうど1回ずつ）。
  */
-function Parts({ store, station, date, show }: { store: WeatherStore | null; station: string; date: string; show: "temp" | "prob" }) {
+function Parts({ store, station, date, today, show }: { store: WeatherStore | null; station: string; date: string; today: string; show: "temp" | "prob" }) {
   const feel = useContext(FeelContext);
   const [open, setOpen] = useState<number | null>(null);
   const hours = store?.getHours(station, date);
@@ -533,7 +536,7 @@ function Parts({ store, station, date, show }: { store: WeatherStore | null; sta
     setShownFor(date);
     setOpen(null);
   }
-  if (!rows.length) return <p className="dd-hint">時間ごとの値を読み込み中…</p>;
+  if (!rows.length) return <p className="dd-hint">{missingText(hoursStateOf(store, station, date), "hours", date > today) ?? "時間ごとの値を読み込み中…"}</p>;
   const temp = hourSeries(rows, "temp", feel, station);
   const prob = hourSeries(rows, "probability", feel, station);
   const rain = hourSeries(rows, "rain", feel, station);
