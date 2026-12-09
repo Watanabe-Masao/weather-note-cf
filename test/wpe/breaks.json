@@ -833,6 +833,17 @@
         "test/data/pair-cell.test.ts"
       ],
       "expect": "組が欠けていれば"
+    },
+    {
+      "id": "R-W01",
+      "kind": "アプリの 10% の札に、気象庁の「資料不足」の言葉を使う",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "return o ? `${o.expected}日中${o.used}日の平均` : null;",
+      "to": "return o ? `資料不足（${o.expected} 日中 ${o.used} 日）` : null;",
+      "tests": [
+        "test/data/month-marks.test.ts"
+      ],
+      "expect": "30日中26日の平均"
     }
   ]
 }
