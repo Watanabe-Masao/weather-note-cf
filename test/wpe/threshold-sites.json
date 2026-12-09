@@ -1,0 +1,147 @@
+{
+ "shared/availability.ts#methodOf:callback": {
+  "cls": "not-threshold",
+  "why": "配列の位置",
+  "n": 1
+ },
+ "shared/brightness.ts#usualRatio:callback": {
+  "cls": "not-threshold",
+  "why": "有効な値の守り（0 より大きい値だけで比を出す）",
+  "n": 1
+ },
+ "shared/dayWeather.ts#estimateDayWeather:field": {
+  "cls": "kept",
+  "why": "台帳に無い shared の気象の解釈（候補、正本ではない）：天気の値の推定の雪 > 0。天気の値と雲量の段（P11、K1）で扱う",
+  "n": 1
+ },
+ "shared/dayWeather.ts#hoursWeather:field": {
+  "cls": "kept",
+  "why": "台帳に無い shared の気象の解釈（候補、正本ではない）：時間の値から日の天気を推す雪 > 0・雨の合計 0.5 mm 以上。P11（K1）で扱う",
+  "n": 2
+ },
+ "shared/forecastTypes.ts#bigMiss:field": {
+  "cls": "kept",
+  "why": "台帳に無い shared の気象の解釈（候補、正本ではない）：発表の比べの「降水確率 50% 未満で降った」。発表の比べの研究の条件（P4 の外）",
+  "n": 1
+ },
+ "shared/forecastTypes.ts#summerCloudy:field": {
+  "cls": "kept",
+  "why": "台帳に無い shared の気象の解釈（候補、正本ではない）：発表の比べの型「夏のくもりの降水確率 30〜40%」。発表の比べの研究の条件（P4 の外）",
+  "n": 2
+ },
+ "shared/insights/day.ts#dayOwn:field": {
+  "cls": "kept",
+  "why": "台帳に無い shared の言葉の境目（候補）：気づきの文の「晴れ間もあり」（日照 5 時間以上）。気づきの文を移す段で WORD_BOUNDS に",
+  "n": 1
+ },
+ "shared/insights/issue.ts#issueInsights:field": {
+  "cls": "not-threshold",
+  "why": "件数が 0 より大きいか",
+  "n": 1
+ },
+ "shared/insights/pair.ts#pairInsights:callback": {
+  "cls": "not-threshold",
+  "why": "差の符号（上がった・下がった）",
+  "n": 2
+ },
+ "shared/monthForecast.ts#leanOf:callback": {
+  "cls": "not-threshold",
+  "why": "配列の位置",
+  "n": 1
+ },
+ "shared/normals.ts#parseNormalsPage:field": {
+  "cls": "not-threshold",
+  "why": "読み取った平年値の範囲の確かめ（表の読み違いを見つける。気象の判定ではない）",
+  "n": 5
+ },
+ "shared/sky.ts#daySky:field": {
+  "cls": "not-threshold",
+  "why": "時刻の分（720 分＝正午）",
+  "n": 1
+ },
+ "shared/sky.ts#inGamut:field": {
+  "cls": "not-threshold",
+  "why": "色の範囲（色空間の外か）",
+  "n": 1
+ },
+ "shared/typhoonForecast.ts#stationOnTyphoon:callback": {
+  "cls": "not-threshold",
+  "why": "配列の位置",
+  "n": 1
+ },
+ "shared/windDirection.ts#windSummary:callback": {
+  "cls": "not-threshold",
+  "why": "配列の位置",
+  "n": 1
+ },
+ "shared/wpe/reference.ts#referenceProblems:callback": {
+  "cls": "not-threshold",
+  "why": "参照の定義の確かめ（重み・数・位置）",
+  "n": 3
+ },
+ "src/ui/Chart.tsx#Chart:callback": {
+  "cls": "display",
+  "why": "グラフの行を出すか・「値がありません」の注記：0 より大きい値が 1 つでもあるか（表示の選別）",
+  "n": 2
+ },
+ "src/ui/ConditionSheet.tsx#Face:field": {
+  "cls": "display",
+  "why": "条件の画面で、雨の強さが 0 より大きいときだけ強さの項目を出す（表示の選別）",
+  "n": 3
+ },
+ "src/ui/DayGlance.tsx#TickWeather.around:callback": {
+  "cls": "not-threshold",
+  "why": "時の番号の範囲（1〜24）",
+  "n": 2
+ },
+ "src/ui/HourCompare.tsx#HourCompare.around:callback": {
+  "cls": "not-threshold",
+  "why": "時の番号の範囲（1〜24）",
+  "n": 2
+ },
+ "src/ui/MonthReview.tsx#MonthReview:field": {
+  "cls": "not-threshold",
+  "why": "割り算の守り（前年の日照が 0 より大きいときだけ比を出す）",
+  "n": 2
+ },
+ "src/ui/MonthReview.tsx#WeekDetail.value:callback": {
+  "cls": "kept",
+  "why": "週の画面の「昼の明るさの段 4 以上の日」の数：気象の判定。WeekDetail.value を移す段（P6）で判定条件の定義に",
+  "n": 1
+ },
+ "src/ui/NormalWhy.tsx#NormalWhy:field": {
+  "cls": "not-threshold",
+  "why": "符号の書き方（0 以上なら「+」を付ける）",
+  "n": 2
+ },
+ "src/ui/rainNow/RainNowBoard.tsx#aheadItems:callback": {
+  "cls": "not-threshold",
+  "why": "配列の位置（いまより先の枠）",
+  "n": 1
+ },
+ "src/ui/rainNow/RainNowBoard.tsx#Board:callback": {
+  "cls": "not-threshold",
+  "why": "配列の位置（見つからないときの -1 を除く）",
+  "n": 1
+ },
+ "src/ui/SunSheet.tsx#SkyWindow:field": {
+  "cls": "not-threshold",
+  "why": "空の図の角度（太陽と月が重なって見えるか）",
+  "n": 1
+ },
+ "src/ui/SunSheet.tsx#SunSheet:field": {
+  "cls": "not-threshold",
+  "why": "時刻の分（720 分＝正午）",
+  "n": 1
+ },
+ "src/ui/SunTestBoard.tsx#SunTestBoard:field": {
+  "cls": "kept",
+  "why": "体感モデルの研究のテスト板（アプリの肌感を変えない画面）の、空の明るさの入力の雨 0.5 mm。研究の側で扱う（P4 の外）",
+  "n": 1
+ },
+ "src/ui/YearReview.tsx#YearReview:field": {
+  "cls": "not-threshold",
+  "why": "割り算の守り（前年の日照が 0 より大きいときだけ比を出す）",
+  "n": 1
+ }
+}

@@ -492,6 +492,28 @@
         "test/wpe/m6-break.test.ts"
       ],
       "expect": "0 か所"
+    },
+    {
+      "id": "P4b-1",
+      "kind": "日の画面で「雨あり」の判定を直書きに戻す（rain > 0）",
+      "file": "src/ui/DayGlance.tsx",
+      "from": "meets(TH.dayRainAny, rain) ? \"雨あり\"",
+      "to": "rain > 0 ? \"雨あり\"",
+      "tests": [
+        "test/wpe/thresholds-watch.test.ts"
+      ],
+      "expect": "増えた場所"
+    },
+    {
+      "id": "P4b-2",
+      "kind": "閾値でない比べの理由を消す（理由の無い not-threshold）",
+      "file": "test/wpe/threshold-sites.json",
+      "from": "\"why\": \"符号の書き方（0 以上なら「+」を付ける）\"",
+      "to": "\"why\": \"\"",
+      "tests": [
+        "test/wpe/thresholds-watch.test.ts"
+      ],
+      "expect": "分類と理由"
     }
   ]
 }
