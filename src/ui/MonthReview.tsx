@@ -721,8 +721,9 @@ export function Tile({ name, a, b, k, unit, digits, color, note, recent, mark = 
       </b>
       {tag && <span className="month-tile-tag">{tag}</span>}
       <em>
-        {/* 前年の差：組でそろえた差を渡されたらそれ（P5c-2。組が欠けていれば「（N日で）」）、無ければ印の無い値どうし。 */}
-        {note ? `${note}・` : ""}前年 {pair !== undefined ? `${pairShown(pair, unit)}${pair && pair.pairs < pair.expected ? `（${pair.pairs}日で）` : ""}` : signedDiff(cmpOf(a, k), cmpOf(b, k), unit) || "—"}
+        {/* 前年の差：組でそろえた差を渡されたらそれ（P5c-2。組が欠けていれば「（N日で）」）、無ければ印の無い値どうし。
+            桁はタイルの値と同じ（12/9 渡辺さん：雨 100mm に「前年 +99.5」と桁が違っていた。見えている数どうしの差、N9）。 */}
+        {note ? `${note}・` : ""}前年 {pair !== undefined ? `${pairShown(pair, digits)}${pair && pair.pairs < pair.expected ? `（${pair.pairs}日で）` : ""}` : signedDiff(cmpOf(a, k), cmpOf(b, k), digits) || "—"}
       </em>
       {recent?.diff != null && (
         <em className="month-tile-normal">
