@@ -14,6 +14,8 @@ import { SECTORS, sectorOf, windOf, windSummary } from "../shared/windDirection"
 import { hoursOf } from "../shared/timeBands";
 import type { WeatherRow } from "../shared/types";
 import { formatNumber, roundJma } from "../shared/numbers";
+import { meets, TH } from "../shared/weatherThresholds";
+import { WORD_BOUNDS } from "../shared/wpe/ledger";
 
 export type SummaryGroup = "temp" | "rainwind" | "sky" | "air" | "airq";
 
@@ -86,7 +88,8 @@ function rainLine(x: SummaryInput): string {
   if (x.today) return todayRainLine(x);
   const hours = x.hours ?? [];
   const known = hours.filter((r) => num(r.rain) != null);
-  const wet = known.filter((r) => (num(r.rain) ?? 0) >= 0.5);
+  // 1 時間の雨の判定は shared/weatherThresholds.ts の正本（P4a、移すだけ）。
+  const wet = known.filter((r) => meets(TH.hourRainLikely, num(r.rain) ?? 0));
   const total = num(x.row?.rain);
   const part = known.length < DAY_HOURS ? `（${known.length}時間分）` : "";
   if (wet.length) {
@@ -145,10 +148,10 @@ function todayRainLine(x: SummaryInput): string {
   }
   const known = slots.filter((s) => s.rain != null);
   const missing = known.length < slots.length;
-  const wet = known.filter((s) => (s.rain ?? 0) >= 0.5);
+  const wet = known.filter((s) => meets(TH.hourRainLikely, s.rain ?? 0));
   const sum = wet.reduce((a, s) => a + (s.rain ?? 0), 0);
   const rest = wet.length ? `このあと ${wet.length}時間・${formatNumber(sum, 1)}mm の見込み${missing ? `、${PART}` : ""}` : null;
-  const raining = (x.now?.rain ?? 0) >= 0.5;
+  const raining = meets(TH.hourRainLikely, x.now?.rain ?? 0);
   const seen = raining ? `雨を観測（${x.now?.at ?? "いま"}時点）` : null;
   if (!slots.length) return seen ?? "今日の残りの時間はありません";
   if (!known.length) {
@@ -156,8 +159,8 @@ function todayRainLine(x: SummaryInput): string {
       x.hoursState === "loading" ? "このあとの雨の予報を読み込み中…" : x.hoursState === "error" ? "このあとの雨の予報を取れませんでした" : "このあとの雨の予報データがありません";
     return [seen, why].filter(Boolean).join("。");
   }
-  const light = known.find((s) => (s.rain ?? 0) > 0 && (s.rain ?? 0) < 0.5);
-  const lightNote = !wet.length && light ? `。${light.n - 1}時台に少し降るかも（0.5mm 未満）` : "";
+  const light = known.find((s) => meets(TH.hourRainAny, s.rain ?? 0) && !meets(TH.hourRainLikely, s.rain ?? 0));
+  const lightNote = !wet.length && light ? `。${light.n - 1}時台に少し降るかも（${TH.hourRainLikely.value}mm 未満）` : "";
   if (raining) return [seen, rest ?? (missing ? `このあと ${known.length}時間分だけ分かっています（その中では雨なし）` : "このあと 24時までの雨の見込みはなし")].join("。") + lightNote;
   if (wet.length) {
     const first = wet[0];
@@ -188,7 +191,7 @@ function windLine(x: SummaryInput): string {
 /** 空・光の行：日照の時間と、日の出・日の入り。 */
 function skyLine(x: SummaryInput): string {
   const sun = num(x.row?.sun);
-  const light = sun == null ? null : sun < 1 ? "日差しはほとんどなし" : `日照 ${formatNumber(sun, 1)}時間`;
+  const light = sun == null ? null : sun < WORD_BOUNDS.sunLittle ? "日差しはほとんどなし" : `日照 ${formatNumber(sun, 1)}時間`;
   return [light, `日の出 ${x.sun.rise}・日の入り ${x.sun.set}`].filter(Boolean).join("。");
 }
 

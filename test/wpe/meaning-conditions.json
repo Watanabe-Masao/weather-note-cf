@@ -1,0 +1,79 @@
+{
+ "period.tempMean": {
+  "rev": 1,
+  "op": "agg.mean@1",
+  "var": "day.temp",
+  "params": null,
+  "threshold": null
+ },
+ "period.maxMean": {
+  "rev": 1,
+  "op": "agg.mean@1",
+  "var": "day.max",
+  "params": null,
+  "threshold": null
+ },
+ "period.minMean": {
+  "rev": 1,
+  "op": "agg.mean@1",
+  "var": "day.min",
+  "params": null,
+  "threshold": null
+ },
+ "period.rainTotal": {
+  "rev": 1,
+  "op": "agg.sum@1",
+  "var": "day.rain",
+  "params": null,
+  "threshold": null
+ },
+ "period.sunTotal": {
+  "rev": 1,
+  "op": "agg.sum@1",
+  "var": "day.sun",
+  "params": null,
+  "threshold": null
+ },
+ "period.rainDays": {
+  "rev": 1,
+  "op": "agg.count@1",
+  "var": "day.rain",
+  "params": {
+   "atLeast": 1
+  },
+  "threshold": {
+   "id": "rainDay",
+   "cmp": ">=",
+   "value": 1,
+   "unit": "mm"
+  }
+ },
+ "period.hot30Days": {
+  "rev": 1,
+  "op": "agg.count@1",
+  "var": "day.max",
+  "params": {
+   "atLeast": 30
+  },
+  "threshold": {
+   "id": "midsummerDay",
+   "cmp": ">=",
+   "value": 30,
+   "unit": "℃"
+  }
+ },
+ "period.hot25Days": {
+  "rev": 1,
+  "op": "agg.count@1",
+  "var": "day.max",
+  "params": {
+   "atLeast": 25
+  },
+  "threshold": {
+   "id": "summerDay",
+   "cmp": ">=",
+   "value": 25,
+   "unit": "℃"
+  }
+ }
+}
