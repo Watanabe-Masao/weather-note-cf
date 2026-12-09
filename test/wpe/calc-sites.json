@@ -272,10 +272,6 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/MonthReview.tsx#periodMean:mean": {
-    "n": 1,
-    "cls": "weather"
-  },
   "src/ui/MonthReview.tsx#rowIn:Math.max": {
     "n": 1,
     "cls": "weather",
@@ -291,10 +287,6 @@
     "cls": "weather"
   },
   "src/ui/MonthReview.tsx#rowIn:sum": {
-    "n": 2,
-    "cls": "weather"
-  },
-  "src/ui/MonthReview.tsx#statsOf:sum": {
     "n": 2,
     "cls": "weather"
   },

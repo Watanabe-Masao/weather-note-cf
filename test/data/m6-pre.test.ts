@@ -13,7 +13,7 @@ import { dayStats, measuredRows } from "../../src/airBreakdown";
 import { airDay, airGistText, measuredMean, PM25_STANDARD, pmReading } from "../../src/airSummary";
 import type { WeatherStore } from "../../src/data/store";
 import { type Part, restWord, type Shown } from "../../src/todaySplit";
-import { monthDays, periodMean, statsOf } from "../../src/ui/MonthReview";
+import { monthDays, statsOf } from "../../src/ui/MonthReview";
 
 const cams = (vals: (number | null)[], dust: (number | null)[] = vals.map(() => null)): AirHour[] => vals.map((v, h) => ({ h, pm2_5: v, pm10: null, dust: dust[h] ?? null, aod: null }));
 
@@ -75,12 +75,14 @@ describe("前段 P5：月の集計に入る日（設計審査 M6-P7D-02、Q6）"
     // 今日の行は予報の行（今日の平均・降水量・日照は予報の値）
     "2026-12-03": day("2026-12-03", { type: "forecast", provider: "Open-Meteo", temp: 20, rain: 30, sun: 0 }),
   };
-  const store = { getDay: (_s: string, d: string) => ({ row: rows[d] ?? null }), getHours: () => ({ state: "empty", rows: [] }) } as unknown as WeatherStore;
+  // 本物の getDay と同じく、確定か・取得時刻も返す（#890）。
+  const store = { getDay: (_s: string, d: string) => ({ row: rows[d] ?? null, kind: "fixed", fetchedAt: Date.parse("2026-12-09T00:00:00Z") }), getHours: () => ({ state: "empty", rows: [] }) } as unknown as WeatherStore;
   const days = Object.keys(rows);
 
-  it("今の動き：月の集計は、渡された日の行を種類を見ずに全部入れる", () => {
+  it("P5a：月の平均・合計は集計の入口を通るので、予報の行を渡しても入らない（前は種類を見ずに入れていた）。日数は P5b・P5c で移すまで今の式（予報の行も数える）", () => {
+    // 画面では起きない：今日の行は P5-0 で渡さず、過ぎた日に予報の行は残らない（DS：過ぎた日で捨てるのは予報だけ）。
     const s = statsOf(store, "47893", days);
-    expect([s.rain, s.rainDays, s.temp]).toEqual([30, 1, (10 + 10 + 20) / 3]);
+    expect([s.rain, s.temp, s.rainDays]).toEqual([0, 10, 1]);
   });
 
   it("P5-0：月の画面が数える日は終わった日だけ。今日の予報の行は、月の平均・合計・日数に入らない（DS-01、集計の契約 Q6。前段の既知の失敗を戻した）", () => {
@@ -93,7 +95,6 @@ describe("前段 P5：月の集計に入る日（設計審査 M6-P7D-02、Q6）"
     expect([one.temp, one.max, one.min, one.rain, one.rainDays]).toEqual([null, null, null, 0, 0]);
     const two = statsOf(store, "47893", monthDays("2026-12", "2026-12-03"));
     expect([two.temp, two.max, two.min]).toEqual([10, 15, 5]);
-    expect([periodMean([3]), periodMean([3, 5])]).toEqual([null, 4]);
   });
   it("P5-0：月の 1 日は数える日が無い。終わった月は月末まで", () => {
     expect(monthDays("2026-12", "2026-12-01")).toEqual([]);
