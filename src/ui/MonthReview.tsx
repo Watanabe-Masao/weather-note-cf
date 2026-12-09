@@ -73,7 +73,7 @@ export interface MonthStats {
    * 値の印（P5c-1、集計の契約 Q2・Q7・2-5）：lower＝欠けた日があり、取れた日の分（「少なくとも」。下限 0 は「—」）。
    * over＝欠けが予定の日数の 10% を超えた平均（値は出して札、差・言葉・順位・AI には使わない：Q7 の B2）。
    */
-  q: Partial<Record<StatKey, { lower?: true; over?: { expected: number; used: number } }>>;
+  q: Partial<Record<StatKey, { lower?: true; over?: { expected: number; used: number }; est?: { expected: number; used: number } }>>;
   /** まだ読み込んでいない日がある（集計の契約：読み込み中の日があれば値を出さない。平均・合計・日数は「—」）。 */
   loading: boolean;
 }
@@ -141,7 +141,7 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
   const q: MonthStats["q"] = {};
   // 読み込み中の日があれば、平均・合計・日数を出さない（欠けと取り違えない：P5c-1）。
   const loading = days.some((d) => store?.getDay(station, d).state === "empty");
-  const mark = (k: StatKey, m: { lower?: true; over?: { expected: number; used: number } }) => (q[k] = { ...q[k], ...m });
+  const mark = (k: StatKey, m: MonthStats["q"][StatKey]) => (q[k] = { ...q[k], ...m });
   // 平均・合計：値と印（P5c-1）。
   const agg = (meaning: string, k: StatKey): number | null => {
     if (!frame || loading) return null;
@@ -150,6 +150,8 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
     const f = r.result.finding;
     if (f.lower?.length) mark(k, { lower: true });
     if (f.claim.over === 1) mark(k, { over: { expected: f.claim.expected as number, used: f.claim.used as number } });
+    // 欠けた日を除いた平均（10% まで、札なし）：AI に渡す事実に「30日中29日の平均」と書くため（P5c-2b）。
+    else if (f.estimated?.length) mark(k, { est: { expected: f.claim.expected as number, used: f.claim.used as number } });
     return f.claim.v as number;
   };
   // 日数（P5c-1、集計の契約 2-5 の 3 値）：欠けた日があれば成立の日数は下限。数えられる日が無ければ 0 の下限（「—」）。
@@ -314,7 +316,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   const cb = (k: StatKey) => cmpOf(b, k);
   // The month in words: from the numbers above only.
   const words: string[] = [];
-  const [ta, tb, ra, rb, sa, sb] = [ca("temp"), cb("temp"), ca("rain"), cb("rain"), ca("sun"), cb("sun")];
+  const [ta, ra, rb, sa] = [ca("temp"), ca("rain"), cb("rain"), ca("sun")];
   // 差の言葉は組でそろえた差から。組が欠けていれば「（N 日で比べて）」を添える（P5c-2）。
   const nDays = (p: PairDiff) => (p.pairs < p.expected ? `（${p.pairs} 日で比べて）` : "");
   if (ta != null && pr.temp) {
@@ -366,23 +368,32 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   if (ps && ps.b > 0) lean.push(ps.a / ps.b > WORD_BOUNDS.sunRatio.month.more ? "日差しは多め" : ps.a / ps.b < WORD_BOUNDS.sunRatio.month.less ? "日差しは少なめ" : "日差しは同じくらい");
   // AI のふりかえりの試作に渡す数字（文は渡さない、shared/reviewText.ts）。記録が1日も無ければ渡さない。
   const dayOf = (label: string) => standouts.find((s) => s.label === label)?.p ?? null;
-  const val = (v: number | null, prev: number | null) => (v == null ? undefined : { v, prev });
+  // AI に渡す数字（P5c-2b、集計の契約 2-5）：印を付けて渡す。下限は lower（事実の文は「少なくとも」）、欠けた日を除いた平均は
+  // used・of、前年との比べは組でそろえた値（pair）。札のある平均と下限 0 は渡さない。前年の値そのもの（prev）は渡さない。
+  const pairW = (k: StatKey) => {
+    const p = pr[k];
+    return p ? { pair: { a: p.a, b: p.b, days: p.pairs, of: p.expected } } : {};
+  };
+  const est = (k: StatKey) => (a.q[k]?.est ? { used: a.q[k]!.est!.used, of: a.q[k]!.est!.expected } : {});
+  const meanW = (k: "temp" | "max" | "min") => (a[k] == null || a.q[k]?.over ? undefined : { v: a[k] as number, ...est(k), ...pairW(k) });
+  const totalW = (k: "rain" | "sun") => (a[k] == null || (a.q[k]?.lower && a[k] === 0) ? undefined : { v: a[k] as number, ...(a.q[k]?.lower ? { lower: true as const } : {}), ...pairW(k) });
+  const rainW = totalW("rain");
   const reviewWire: ReviewWire | null =
-    ta == null || !sel.length
+    meanW("temp") == null || !sel.length
       ? null
       : {
           month,
           days: a.rows.filter(Boolean).length,
           upTo: sel[sel.length - 1],
-          // 印のある値は渡さない（P5c-1。印をつけて渡すのは P5c-2）。
-          temp: val(ta, tb),
-          max: val(ca("max"), cb("max")),
-          min: val(ca("min"), cb("min")),
-          rain: ra == null || ca("rainDays") == null ? undefined : { v: ra, prev: rb, days: a.rainDays, prevDays: cb("rainDays") ?? undefined },
-          sun: val(sa, sb),
+          temp: meanW("temp"),
+          max: meanW("max"),
+          min: meanW("min"),
+          rain: rainW && { ...rainW, ...(a.q.rainDays?.lower ? (a.rainDays > 0 ? { days: a.rainDays, daysLower: true as const } : {}) : { days: a.rainDays }), ...(cb("rainDays") != null ? { prevDays: b.rainDays } : {}) },
+          sun: totalW("sun"),
           recent: rc ? recentWire(rc) : undefined,
-          hot25: ca("hot25") ?? 0,
-          hot30: ca("hot30") ?? 0,
+          // 夏日・真夏日は下限なら渡さない（0 と取り違えない。事実の文は 1 日以上のときだけ）。
+          ...(ca("hot25") != null ? { hot25: a.hot25 } : {}),
+          ...(ca("hot30") != null ? { hot30: a.hot30 } : {}),
           frost: a.frost,
           hottest: dayOf("いちばん暑い日") ?? undefined,
           coldest: dayOf("いちばん寒い日") ?? undefined,

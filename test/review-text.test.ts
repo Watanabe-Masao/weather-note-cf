@@ -77,3 +77,34 @@ describe("AI の文の検査", () => {
     expect(verifyReview(facts, "November は雨が67mmでした。")).toContain("latin");
   });
 });
+
+describe("欠けのある値の印（P5c-2b、集計の契約 2-5）", () => {
+  const W = {
+    ...WIRE,
+    temp: { v: 14.0, used: 27, of: 30, pair: { a: 14.0, b: 12.0, days: 27, of: 30 } },
+    rain: { v: 54, lower: true, days: 6, daysLower: true, pair: { a: 54, b: 40, days: 27, of: 30 } },
+    sun: { v: 179, pair: { a: 179, b: 194, days: 30, of: 30 } },
+  };
+  const facts = reviewFacts(readReviewWire(W));
+  const line = (head: string) => facts.find((f) => f.startsWith(head));
+  it("下限は「少なくとも」、欠けた日を除いた平均は「30日中27日の平均」、組で比べた差は「27日で比べて」", () => {
+    expect(line("平均気温")).toBe("平均気温は14.0℃（30日中27日の平均）。前年同曜日より2.0℃高い（両方の年に値のある27日で比べて）。");
+    expect(line("雨の量")).toBe("雨の量は少なくとも54mm（1mm以上の雨の日は少なくとも6日）。前年同曜日より14mm多い（両方の年に値のある27日で比べて）。");
+    expect(line("日照時間")).toBe("日照時間は179時間。前年同曜日より15時間少ない。");
+  });
+  it("下限の数を、合計や確定の数として言い換えたら落とす（「少なくとも」か「以上」が要る）", () => {
+    expect(verifyReview(facts, "雨の量は54mmでした。")).toContain("lower");
+    expect(verifyReview(facts, "雨の量は少なくとも54mmでした。")).not.toContain("lower");
+    expect(verifyReview(facts, "雨は54mm以上降りました。")).not.toContain("lower");
+    expect(verifyReview(facts, "雨の日は6日でした。")).toContain("lower");
+  });
+  it("組で比べた差を使うなら、「日で比べ」の断りも残す", () => {
+    expect(verifyReview(facts, "平均気温は前年同曜日より2.0℃高い月でした。")).toContain("lower");
+    expect(verifyReview(facts, "27日で比べると、平均気温は前年同曜日より2.0℃高い月でした。")).not.toContain("lower");
+    expect(verifyReview(facts, "日照時間は前年同曜日より15時間少なくなりました。")).not.toContain("lower");
+  });
+  it("おかしな印は受け取らない（組の日が予定より多い・lower が true でない）", () => {
+    const w = readReviewWire({ ...W, temp: { v: 14, pair: { a: 14, b: 12, days: 31, of: 30 } }, rain: { v: 54, lower: "yes" } });
+    expect([w.temp?.pair, w.rain?.lower]).toEqual([undefined, undefined]);
+  });
+});

@@ -646,6 +646,28 @@
         "test/wpe/pair-diff.test.ts"
       ],
       "expect": "両側それぞれの取得の時刻で確かめる"
+    },
+    {
+      "id": "P5c-2e",
+      "kind": "下限の合計を、事実の文で「少なくとも」を付けずに言う",
+      "file": "shared/reviewText.ts",
+      "from": "const low = (on: true | undefined) => (on ? \"少なくとも\" : \"\");",
+      "to": "const low = (_on: true | undefined) => \"\";",
+      "tests": [
+        "test/review-text.test.ts"
+      ],
+      "expect": "下限は「少なくとも」"
+    },
+    {
+      "id": "P5c-2f",
+      "kind": "AI の文が下限を合計と言い換えても通す",
+      "file": "shared/reviewText.ts",
+      "from": "      out.push(\"lower\");\n      break;",
+      "to": "      break;",
+      "tests": [
+        "test/review-text.test.ts"
+      ],
+      "expect": "合計や確定の数として言い換えたら落とす"
     }
   ]
 }
