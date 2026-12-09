@@ -701,6 +701,28 @@
         "test/data/month-report.test.ts"
       ],
       "expect": "前年同曜日の行が無いのに"
+    },
+    {
+      "id": "R-M03a",
+      "kind": "欠けた日を冬日でないと数え、そろったように言う",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "s.whole[k] ? `${s[k]}日`",
+      "to": "true ? `${s[k]}日`",
+      "tests": [
+        "test/data/year-counts.test.ts"
+      ],
+      "expect": "最低気温の欠け"
+    },
+    {
+      "id": "R-M03b",
+      "kind": "片側に欠けがあっても冬日・嵐の日の差を出す",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "a.whole[k] && b.whole[k] && !a.loading",
+      "to": "!a.loading",
+      "tests": [
+        "test/data/year-counts.test.ts"
+      ],
+      "expect": "最低気温の欠け"
     }
   ]
 }
