@@ -635,6 +635,17 @@
         "test/data/month-marks.test.ts"
       ],
       "expect": "タイルは組の差と"
+    },
+    {
+      "id": "P5c-2d",
+      "kind": "両側を 1 回で確かめる（前年の側の取得の時刻を今の側に当てて断る）",
+      "file": "shared/wpe/public.ts",
+      "from": "const answer = ask(sa);\n  if (!answer.ok) return { answer };\n  const answerB = ask(sb);\n  if (!answerB.ok) return { answer: answerB };",
+      "to": "const answer = checkUse(m.op, { channel: \"public\", dataUse: \"past-observed\", claimUse: \"fact\", inputs: [sa, sb], params, ...req });\n  if (!answer.ok) return { answer };",
+      "tests": [
+        "test/wpe/pair-diff.test.ts"
+      ],
+      "expect": "両側それぞれの取得の時刻で確かめる"
     }
   ]
 }

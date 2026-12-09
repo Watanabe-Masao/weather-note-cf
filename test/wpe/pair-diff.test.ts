@@ -41,6 +41,12 @@ describe("組でそろえた差（P5c-2）", () => {
     const a = side(A, [], (_d, i) => (i === 0 ? { quality: { temp: "insufficient" } } as Partial<WeatherRow> : {}));
     expect(pair("period.tempMean", a, side(B)).result).toMatchObject({ pairs: 29, expected: 30 });
   });
+  it("前年の側を今の側より前に取っていても、両側それぞれの取得の時刻で確かめる（本番で差が全部「—」になった：#896 の直し）", () => {
+    const early = Date.parse("2025-12-05T00:00:00Z");
+    const b = side(B).map((d) => ({ ...d, fetchedAt: early }));
+    const r = pair("period.tempMean", side(A, [], () => ({ temp: 12 })), b);
+    expect([r.answer.ok, r.result]).toEqual([true, { a: 12, b: 10, d: 2, pairs: 30, expected: 30 }]);
+  });
   it("台帳に無い意味は断る。日の数が違えば投げる", () => {
     expect(pair("period.tempSum", side(A), side(B)).answer).toMatchObject({ ok: false, refused: "unknown-meaning" });
     expect(() => pair("period.tempMean", side(A), side(B).slice(1))).toThrow();

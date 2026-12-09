@@ -213,8 +213,13 @@ export function pairDiffOf(
   const sb = seriesOfDayRows(m.var, rows(days.b), frames.b, { where, dates: days.b.map((d) => d.date) }).series;
   if (sa.points.length !== sb.points.length) throw new Error(`組でそろえた差：期間の日の数が違う（${sa.points.length} と ${sb.points.length}）`);
   const params = { ...Object.fromEntries(Object.entries(op.params).map(([k, p]) => [k, (p as { value: number }).value])), ...(m.params ?? {}) };
-  const answer = checkUse(m.op, { channel: "public", dataUse: "past-observed", claimUse: "fact", inputs: [sa, sb], params, ...req });
+  // 両側を別々に確かめる（P5c-2 の直し、12/9）：1 回で 2 つを渡すと、取得の時刻のいちばん早いもの（前年の側を取った時刻）が
+  // 今の側の日にも当てられ、今の側の日を「取得より後」として断っていた（前年の月は、今の月より前に取っていることが多い）。
+  const ask = (s: Series) => checkUse(m.op, { channel: "public", dataUse: "past-observed", claimUse: "fact", inputs: [s], params, ...req });
+  const answer = ask(sa);
   if (!answer.ok) return { answer };
+  const answerB = ask(sb);
+  if (!answerB.ok) return { answer: answerB };
   const okA = new Set(usable(sa, op).points.map((p) => p.t));
   const okB = new Set(usable(sb, op).points.map((p) => p.t));
   const paired = sa.points.map((p, i) => okA.has(p.t) && okB.has(sb.points[i].t));
