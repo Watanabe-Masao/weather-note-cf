@@ -19,6 +19,7 @@ import { countDiff, countShown, leanWords, soFar, OverNote, PairNote, pairShown,
 import { isInsufficient } from "../../shared/availability";
 import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
+import { dayStateCounts, dayStateNote } from "../data/dayStates";
 import { formatNumber } from "../../shared/numbers";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
@@ -102,7 +103,8 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     { label: "寒暖差がいちばん大きい日", p: best((r) => (nv(r, "max") != null && nv(r, "min") != null ? nv(r, "max")! - nv(r, "min")! : null), true), fmt: (v: number) => `${formatNumber(v, 1)}℃`, color: DATA.mean },
   ];
   const [tab, setTab] = useState<"sum" | "months" | "feel">("sum");
-  const loaded = a.rows.filter(Boolean).length;
+  // 状態の 1 行（S-02）：読み込み中は empty の日だけ。失敗・記録なしは読み込みが終わってから別に言う。
+  const stateNote = dayStateNote(dayStateCounts(store, station, days), days.length);
   const span = days.length ? `${md(days[0])}〜${md(days[days.length - 1])}` : "";
   return (
     <ModalSheet title={`${year}年の概要`} label={`${year}年の概要`} onClose={onClose} size="full" className="day-summary-sheet month-review year-review">
@@ -120,7 +122,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         <RecentScopeNote text={scope} />
         {rc && <RecentNote rc={rc} />}
         <InsufficientNote list={a.insufficient} />
-        {loaded < days.length && <p className="chart-key-note">記録を読み込んでいます（{loaded}/{days.length}日）。</p>}
+        {stateNote && <p className="chart-key-note">{stateNote}</p>}
       </div>
       <div className="month-tabs">
         <Segmented
