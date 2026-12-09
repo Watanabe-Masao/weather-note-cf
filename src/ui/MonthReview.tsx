@@ -71,6 +71,8 @@ export interface MonthStats {
    * 冬日は最低気温（資料不足は欠け）、嵐は最大風速か最大瞬間風速のどちらか（月のレポートと同じ）。false なら日数は下限。
    */
   whole: { frost: boolean; storm: boolean };
+  /** 記録の取得に失敗した日の数（時間帯で絞っているときは時間ごとの記録も）。欠けとして数えている（S-01）。 */
+  failed: number;
   /** 資料不足（気象庁の表の「]」）で計算から外した値（DS-10、ui-9）：日付と項目。 */
   insufficient: { date: string; key: string }[];
   /**
@@ -150,7 +152,11 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
   const frame = days.length ? { from: [...days].sort()[0], to: addDays([...days].sort().at(-1)!, 1) } : null;
   const q: MonthStats["q"] = {};
   // 読み込み中の日があれば、平均・合計・日数を出さない（欠けと取り違えない：P5c-1）。
-  const loading = days.some((d) => store?.getDay(station, d).state === "empty");
+  // 時間帯で絞っているときは、時間ごとの記録がまだ届いていない日も読み込み中（全体レビュー S-01）：届く前の日を欠けとして数え、
+  // 「資料不足（30 日中 15 日）」「少なくとも」を出してから数が動くことの無いように。届くかどうかは保存の層の hoursComing で見る。
+  const loading = days.some((d) => store?.getDay(station, d).state === "empty" || (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)));
+  // 取得に失敗した日（日の記録、時間帯で絞っているときは時間ごとの記録も）：欠けに数え、わけを 1 行で言う（S-01）。
+  const failed = days.filter((d) => store?.getDay(station, d).state === "error" || (parts != null && store?.getDay(station, d).row != null && store.getHours(station, d).state === "error")).length;
   const mark = (k: StatKey, m: MonthStats["q"][StatKey]) => (q[k] = { ...q[k], ...m });
   // 平均・合計：値と印（P5c-1）。
   const agg = (meaning: string, k: StatKey): number | null => {
@@ -190,6 +196,7 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
     hot25: count("period.hot25Days", "hot25"),
     frost: vals("min").filter((v) => meets(TH.winterDay, v)).length,
     storm: rows.filter((r) => stormOfRow(r)).length,
+    failed,
     whole: {
       frost: !loading && rows.length > 0 && rows.every((r) => r != null && !isInsufficient(r, "min") && num(r.min) != null),
       storm: !loading && rows.length > 0 && rows.every((r) => r != null && (num(r.windMax) != null || num(r.gust) != null)),
@@ -549,6 +556,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           <RecentScopeNote text={scope} />
           {rc && <RecentNote rc={rc} />}
           <InsufficientNote list={a.insufficient} />
+          {a.failed + b.failed > 0 && <p className="chart-key-note">記録を取得できなかった日があります（{[a.failed ? `この月 ${a.failed}日` : "", b.failed ? `前年同曜日 ${b.failed}日` : ""].filter(Boolean).join("・")}）。欠けとして数えています。</p>}
           {/* AI のふりかえりの試作（管理者だけ）：月まるごと・1日まるごとのときだけ（選んだ日・時間帯の数字は渡さない）。 */}
           {picked.size === 0 && parts == null && <ReviewTrial wire={reviewWire} />}
         </div>
