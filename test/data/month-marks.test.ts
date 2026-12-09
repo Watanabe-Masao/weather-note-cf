@@ -42,3 +42,16 @@ describe("欠けのある月の値の印（P5c-1）", () => {
     expect(tile(four, "temp")).toBe("x 15 u 資料不足（30 日中 26 日） 前年 —");
   });
 });
+
+describe("選んだ日だけの集計（P5c-1 の直し）：予定の日は選んだ日（間の日を欠けと数えない）", () => {
+  const store = storeOf(Object.fromEntries(days.map((d) => [d, row(d)])));
+  const sat = ["2026-11-07", "2026-11-14", "2026-11-21", "2026-11-28"];
+  it("土曜日だけを選んでも、そろっていれば印は無い", () => {
+    const s = statsOf(store, "47893", sat);
+    expect([s.temp, s.rain, s.rainDays, s.q]).toEqual([15, 8, 4, {}]);
+  });
+  it("選んだ日の中に欠けがあれば、その日だけが欠け（4 日中 3 日）", () => {
+    const s = statsOf(storeOf(Object.fromEntries(days.map((d) => [d, d === "2026-11-14" ? null : row(d)]))), "47893", sat);
+    expect([s.rain, s.q.rain, overTag(s, "temp")]).toEqual([6, { lower: true }, "資料不足（4 日中 3 日）"]);
+  });
+});

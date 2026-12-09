@@ -163,7 +163,8 @@ export function aggregateOf(
   const op = OPS.find((o) => opName(o) === m.op);
   if (!op) throw new Error(`台帳の演算が登録に無い：${m.op}`);
   const rows: DayRow[] = days.map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, ...(jst(d.fetchedAt) ? { fetchedAt: jst(d.fetchedAt)! } : {}) }));
-  const { series, facts } = seriesOfDayRows(m.var, rows, frame, { where });
+  // 予定の日は渡された日（選んだ日々の間の日を欠けと数えない：P5c-1 の直し）。
+  const { series, facts } = seriesOfDayRows(m.var, rows, frame, { where, dates: days.map((d) => d.date) });
   const params = { ...Object.fromEntries(Object.entries(op.params).map(([k, p]) => [k, (p as { value: number }).value])), ...(m.params ?? {}) };
   const answer = checkUse(m.op, { channel: "public", dataUse: "past-observed", claimUse: "fact", inputs: [series], params, ...req });
   if (!answer.ok) return { answer };

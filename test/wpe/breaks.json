@@ -591,6 +591,17 @@
         "test/data/month-report.test.ts"
       ],
       "expect": "0 日と言わない"
+    },
+    {
+      "id": "P5c-1d",
+      "kind": "選んだ日々の間の日を欠けと数える（土曜日だけで「資料不足」）",
+      "file": "shared/wpe/public.ts",
+      "from": "seriesOfDayRows(m.var, rows, frame, { where, dates: days.map((d) => d.date) })",
+      "to": "seriesOfDayRows(m.var, rows, frame, { where })",
+      "tests": [
+        "test/data/month-marks.test.ts"
+      ],
+      "expect": "そろっていれば印は無い"
     }
   ]
 }

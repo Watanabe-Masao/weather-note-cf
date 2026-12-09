@@ -64,7 +64,7 @@ export interface DayFacts {
  *   - 確定前の観測の日は使う（過去の観測）。どの日が確定前かは DayFacts に返す。
  *   - origin：使った行がすべて観測なら obs。source：提供元から日の取得の契約を 1 つに決められるときだけ。asOf：使った日の取得の時刻のいちばん遅いもの。
  */
-export function seriesOfDayRows(varId: string, days: readonly DayRow[], frame: { from: string; to: string }, opts: { where?: string } = {}): { series: Series; facts: DayFacts } {
+export function seriesOfDayRows(varId: string, days: readonly DayRow[], frame: { from: string; to: string }, opts: { where?: string; dates?: readonly string[] } = {}): { series: Series; facts: DayFacts } {
   const def = varOf(varId);
   if (!def || def.grain !== "1d") throw new Error(`日の変数ではない：${varId}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(frame.from) || !/^\d{4}-\d{2}-\d{2}$/.test(frame.to) || !(frame.to > frame.from)) throw new Error(`対象の期間が日付でない：${frame.from}〜${frame.to}`);
@@ -79,7 +79,13 @@ export function seriesOfDayRows(varId: string, days: readonly DayRow[], frame: {
   const providers = new Set<string>();
   const used: string[] = [];
   const points: Series["points"] = [];
-  for (let t = frame.from; t < frame.to; t = nextDate(t)) {
+  // 予定の日（P5c-1 の直し、12/9）：dates を渡せばその日だけ（選んだ日々：土曜日だけなど。間の日を欠けと数えない）。無ければ期間の毎日。
+  const want = opts.dates ? [...new Set(opts.dates)].filter((t) => t >= frame.from && t < frame.to).sort() : null;
+  const each = function* () {
+    if (want) yield* want;
+    else for (let t = frame.from; t < frame.to; t = nextDate(t)) yield t;
+  };
+  for (const t of each()) {
     const d = byDate.get(t);
     const row = d?.row;
     const skip = (none: "absent" | "pending" | "undetermined", why: string) => {
