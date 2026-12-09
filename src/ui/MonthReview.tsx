@@ -32,7 +32,7 @@ import { stationLatLon } from "../../shared/sunTimes";
 import { nearestOf, nearestText, strongestZone, typhoonDaysAt, type TyphoonDay, zoneLevelOf, zoneName } from "../../shared/typhoon";
 import { useTyphoonRecord } from "../data/typhoon";
 import { type TyphoonRecord, unknownStretches, usesTelegrams } from "../../shared/typhoonRecent";
-import { formatNumber } from "../../shared/numbers";
+import { formatNumber, roundJma } from "../../shared/numbers";
 import { meets, TH } from "../../shared/weatherThresholds";
 import { type AggDay, aggregateOf, type PairDiff, pairDiffOf } from "../../shared/wpe/public";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
@@ -50,7 +50,6 @@ const daysOf = (month: string) => {
  * 今日は途中で、今日の行は予報の値なので、観測の月の数字に入れない（DS-01）。年の概要と同じ（12/1 独立レビュー）。
  */
 export const monthDays = (month: string, today: string) => daysOf(month).filter((d) => d < today);
-const yearBefore = (month: string) => `${+month.slice(0, 4) - 1}${month.slice(4)}`;
 const label = (month: string) => `${+month.slice(0, 4)}年${+month.slice(5)}月`;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const sum = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) : null);
@@ -201,6 +200,37 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
   };
 }
 
+/**
+ * 前年との寄りの言葉（「前年より暖かく」「雨は多め」「日差しは少なめ」）。判定は、タイルに見せている差でする（12/9 渡辺さん、
+ * 統計の相談 R-01）：言葉は画面の数の言い換えなので、境目の近くで「+0.3 なのに前年並み」と食い違わないように、
+ * 両側をタイルの桁（気温 1、雨・日照 0）に丸めてから比べる（signedDiff と同じ丸め、数と単位の正本 N9）。
+ * 境目（WORD_BOUNDS）は言葉の解像度の取り決めで、意味のある差の線ではない。
+ */
+export function leanWords(pr: Pairs, kind: "month" | "year"): string[] {
+  const out: string[] = [];
+  const shown = (p: PairDiff, digits: number) => {
+    const [a, b] = [roundJma(p.a, digits), roundJma(p.b, digits)];
+    return { a, b, d: roundJma(a - b, digits) };
+  };
+  if (pr.temp) {
+    const t = shown(pr.temp, 1);
+    out.push(Math.abs(t.d) < WORD_BOUNDS.tempSame[kind] ? "気温は前年並み" : t.d > 0 ? "前年より暖かく" : "前年より涼しく");
+  }
+  if (pr.rain) {
+    const r = shown(pr.rain, 0);
+    const same = WORD_BOUNDS.rainSame[kind];
+    out.push(Math.abs(r.d) < Math.max(same.mm, r.b * same.share) ? "雨は同じくらい" : r.d > 0 ? "雨は多め" : "雨は少なめ");
+  }
+  if (pr.sun) {
+    const u = shown(pr.sun, 0);
+    const ratio = WORD_BOUNDS.sunRatio[kind];
+    if (u.b > 0) out.push(u.a / u.b > ratio.more ? "日差しは多め" : u.a / u.b < ratio.less ? "日差しは少なめ" : "日差しは同じくらい");
+  }
+  return out;
+}
+/** 途中の期間の言葉の主語（12/9 渡辺さん、統計の相談）：月・年の途中では、寄りの言葉が期間全体の性質に読めないよう「〇/〇 までは、」と期間を主語にする。 */
+export const soFar = (lastDay: string) => `${+lastDay.slice(5, 7)}/${+lastDay.slice(8)} までは、`;
+
 /** 組でそろえた差（P5c-2、集計の契約 Q8・2-5 の 1）：項目ごとの差。null は、欠けた組が 10% を超えた・数えられない（差は「—」）。 */
 export type Pairs = Partial<Record<StatKey, PairDiff | null>>;
 const PAIR_MEANINGS: Record<StatKey, string> = {
@@ -259,7 +289,6 @@ export function PairNote({ pairs, keys }: { pairs: Pairs; keys: StatKey[] }) {
 const PILL_W = 6;
 
 export function MonthReview({ store, station, month, today, onClose }: { store: WeatherStore | null; station: string; month: string; today: string; onClose: () => void }) {
-  const before = yearBefore(month);
   // 終わった日だけ（P5-0）。今月を見ているときは、今日を入れていないことを上で 1 行言う。
   const days = monthDays(month, today);
   const thisMonth = month === today.slice(0, 7);
@@ -329,20 +358,6 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // 差・言葉・AI に使う値（印があれば null）。
   const ca = (k: StatKey) => cmpOf(a, k);
   const cb = (k: StatKey) => cmpOf(b, k);
-  // The month in words: from the numbers above only.
-  const words: string[] = [];
-  const [ta, ra, rb, sa] = [ca("temp"), ca("rain"), cb("rain"), ca("sun")];
-  // 差の言葉は組でそろえた差から。組が欠けていれば「（N 日で比べて）」を添える（P5c-2）。
-  const nDays = (p: PairDiff) => (p.pairs < p.expected ? `（${p.pairs} 日で比べて）` : "");
-  if (ta != null && pr.temp) {
-    const dt = pr.temp.d;
-    words.push(Math.abs(dt) < 0.5 ? `平均気温は ${formatNumber(ta, 1)}℃ で、${label(before)}とほぼ同じ${nDays(pr.temp)}。` : `平均気温は ${formatNumber(ta, 1)}℃ で、${label(before)}より ${formatNumber(Math.abs(dt), 1)}℃ ${dt > 0 ? "高い" : "低い"}${nDays(pr.temp)}。`);
-  }
-  if (ra != null && rb != null && ca("rainDays") != null && cb("rainDays") != null) words.push(`雨は ${a.rainDays}日・${formatNumber(ra, 0)}mm（${label(before)}は ${b.rainDays}日・${formatNumber(rb, 0)}mm）。`);
-  if (sa != null && pr.sun && pr.sun.b > 0) {
-    const r = pr.sun.a / pr.sun.b;
-    words.push(r > 1.1 ? `日差しは多め（日照 ${formatNumber(sa, 0)}時間、${r.toFixed(1)}倍）。` : r < 0.9 ? `日差しは少なめ（日照 ${formatNumber(sa, 0)}時間、${r.toFixed(1)}倍）。` : `日差しは同じくらい（日照 ${formatNumber(sa, 0)}時間）。`);
-  }
   // The days that stood out.
   const pick = (score: (r: WeatherRow, i: number) => number | null, best: "max" | "min") => {
     let at = -1;
@@ -377,10 +392,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // One line in words, no numbers (the numbers are in the tiles just under it): how the month leaned.
   const lean: string[] = [];
   // 寄りの言葉も組でそろえた値から（P5c-2）。
-  const [pt, prn, ps] = [pr.temp, pr.rain, pr.sun];
-  if (pt) lean.push(Math.abs(pt.d) < WORD_BOUNDS.tempSame.month ? "気温は前年並み" : pt.d > 0 ? "前年より暖かく" : "前年より涼しく");
-  if (prn) lean.push(Math.abs(prn.d) < Math.max(WORD_BOUNDS.rainSame.month.mm, prn.b * WORD_BOUNDS.rainSame.month.share) ? "雨は同じくらい" : prn.d > 0 ? "雨は多め" : "雨は少なめ");
-  if (ps && ps.b > 0) lean.push(ps.a / ps.b > WORD_BOUNDS.sunRatio.month.more ? "日差しは多め" : ps.a / ps.b < WORD_BOUNDS.sunRatio.month.less ? "日差しは少なめ" : "日差しは同じくらい");
+  lean.push(...leanWords(pr, "month"));
   // AI のふりかえりの試作に渡す数字（文は渡さない、shared/reviewText.ts）。記録が1日も無ければ渡さない。
   const dayOf = (label: string) => standouts.find((s) => s.label === label)?.p ?? null;
   // AI に渡す数字（P5c-2b、集計の契約 2-5）：印を付けて渡す。下限は lower（事実の文は「少なくとも」）、欠けた日を除いた平均は
@@ -517,6 +529,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
             {parts != null && <small>{partsLabel}　</small>}
             {lean.length > 0 && (
               <>
+                {thisMonth && picked.size === 0 ? soFar(days[days.length - 1]) : ""}
                 {lean.join("、")}。<small>（前年同曜日と比べて）</small>
               </>
             )}

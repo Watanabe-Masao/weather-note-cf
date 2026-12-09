@@ -99,11 +99,6 @@
   "why": "時の番号の範囲（1〜24）",
   "n": 2
  },
- "src/ui/MonthReview.tsx#MonthReview:field": {
-  "cls": "not-threshold",
-  "why": "組の数と予定の組の数の比べ（「N 日で比べて」を添えるか。P5c-2）。閾値ではない",
-  "n": 1
- },
  "src/ui/MonthReview.tsx#WeekDetail.value:callback": {
   "cls": "kept",
   "why": "週の画面の「昼の明るさの段 4 以上の日」の数：気象の判定。WeekDetail.value を移す段（P6）で判定条件の定義に",
