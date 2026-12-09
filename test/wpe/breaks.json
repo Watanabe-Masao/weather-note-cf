@@ -822,6 +822,17 @@
         "test/data/split-header-lead.test.ts"
       ],
       "expect": "過ぎた日"
+    },
+    {
+      "id": "R-B208",
+      "kind": "組が欠けた差を、日数を添えずに「±0」と出す",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "...(p.pairs < p.expected ? { diffNote: `${p.pairs}日で` } : {})",
+      "to": "...({})",
+      "tests": [
+        "test/data/pair-cell.test.ts"
+      ],
+      "expect": "組が欠けていれば"
     }
   ]
 }

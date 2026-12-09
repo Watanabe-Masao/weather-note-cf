@@ -15,7 +15,7 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { countDiff, countShown, leanWords, soFar, OverNote, PairNote, pairShown, pairsOf, InsufficientNote, overTag, recentDays, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, pairsOf, InsufficientNote, overTag, recentDays, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
@@ -71,11 +71,11 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const nv = (r: WeatherRow | null | undefined, k: string) => (r && isInsufficient(r, k) ? null : num(r?.[k]));
   const rows: ReadoutRow[] = [
     // 欠けのある値（P5c-1、月の概要と同じ）：下限は「少なくとも」、札のある平均は札、差はどちらかに印があれば「—」。
-    { key: "max", label: "最高の平均", unit: "℃", color: DATA.hot, a: avgShown(a, "max"), b: avgShown(b, "max"), diff: pairShown(pr.max, "℃") },
-    { key: "min", label: "最低の平均", unit: "℃", color: DATA.cold, a: avgShown(a, "min"), b: avgShown(b, "min"), diff: pairShown(pr.min, "℃") },
-    { key: "rainDays", label: "雨の日", text: true, unit: "", a: shownOf(a, "rainDays", 0, "日"), b: shownOf(b, "rainDays", 0, "日"), diff: pairShown(pr.rainDays, 0) },
-    { key: "hot25", label: "夏日", text: true, unit: "", a: shownOf(a, "hot25", 0, "日"), b: shownOf(b, "hot25", 0, "日"), diff: pairShown(pr.hot25, 0) },
-    { key: "hot30", label: "真夏日", text: true, unit: "", a: shownOf(a, "hot30", 0, "日"), b: shownOf(b, "hot30", 0, "日"), diff: pairShown(pr.hot30, 0) },
+    { key: "max", label: "最高の平均", unit: "℃", color: DATA.hot, a: avgShown(a, "max"), b: avgShown(b, "max"), ...pairCell(pr.max, "℃") },
+    { key: "min", label: "最低の平均", unit: "℃", color: DATA.cold, a: avgShown(a, "min"), b: avgShown(b, "min"), ...pairCell(pr.min, "℃") },
+    { key: "rainDays", label: "雨の日", text: true, unit: "", a: shownOf(a, "rainDays", 0, "日"), b: shownOf(b, "rainDays", 0, "日"), ...pairCell(pr.rainDays, 0) },
+    { key: "hot25", label: "夏日", text: true, unit: "", a: shownOf(a, "hot25", 0, "日"), b: shownOf(b, "hot25", 0, "日"), ...pairCell(pr.hot25, 0) },
+    { key: "hot30", label: "真夏日", text: true, unit: "", a: shownOf(a, "hot30", 0, "日"), b: shownOf(b, "hot30", 0, "日"), ...pairCell(pr.hot30, 0) },
     { key: "frost", label: "冬日", text: true, unit: "", a: countShown(a, "frost"), b: countShown(b, "frost"), diff: countDiff(a, b, "frost") },
     { key: "storm", label: "嵐の日", text: true, unit: "", a: countShown(a, "storm"), b: countShown(b, "storm"), diff: countDiff(a, b, "storm") },
   ];
