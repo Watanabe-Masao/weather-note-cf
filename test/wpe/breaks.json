@@ -778,6 +778,17 @@
         "test/data/lean-words.test.ts"
       ],
       "expect": "気温：見せる差"
+    },
+    {
+      "id": "R-S01",
+      "kind": "時間帯で絞った月で、時間ごとの記録が届く前の日を欠けとして数える",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "|| (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)));",
+      "to": "|| false);",
+      "tests": [
+        "test/data/month-hours-loading.test.ts"
+      ],
+      "expect": "時間ごとの記録がまだ届いていない日があれば読み込み中"
     }
   ]
 }
