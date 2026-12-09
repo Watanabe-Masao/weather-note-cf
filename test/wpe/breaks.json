@@ -734,6 +734,17 @@
         "test/data/day-summary-lines.test.ts"
       ],
       "expect": "文に値を入れず"
+    },
+    {
+      "id": "R-L02",
+      "kind": "前年の側の月を、この年の並びの番号で分ける",
+      "file": "src/ui/YearReview.tsx",
+      "from": "export const monthDaysOf = (ds: readonly string[], m: string) => ds.filter((d) => d.slice(5, 7) === m);",
+      "to": "export const monthDaysOf = (ds: readonly string[], m: string) => ds.filter((_, i) => addDays(ds[0].slice(0, 4) === \"2023\" ? \"2024-01-01\" : ds[0], i).slice(5, 7) === m);",
+      "tests": [
+        "test/data/year-feel-months.test.ts"
+      ],
+      "expect": "うるう年（2024）を見ても"
     }
   ]
 }

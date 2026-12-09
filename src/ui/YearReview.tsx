@@ -34,7 +34,9 @@ const yearBack = (d: string) => {
   return y.endsWith("02-29") ? y.replace("02-29", "02-28") : y;
 };
 /** 前年の同じ日々：2/29 を 2/28 に寄せても、同じ日を2回数えない（12/1 独立レビュー）。 */
-const yearBackDays = (days: readonly string[]) => [...new Set(days.map(yearBack))];
+export const yearBackDays = (days: readonly string[]) => [...new Set(days.map(yearBack))];
+/** 前年の側の、その月の日（全体レビュー L-02）：並びの番号でなく、前年の日付の月で分ける（うるう年は前年の側が 1 日短い）。 */
+export const monthDaysOf = (ds: readonly string[], m: string) => ds.filter((d) => d.slice(5, 7) === m);
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
 
 export function YearReview({ store, station, year, today, onClose, onMonth }: { store: WeatherStore | null; station: string; year: string; today: string; onClose: () => void; onMonth: (month: string) => void }) {
@@ -272,9 +274,9 @@ function YearFeel({ store, station, days, daysB }: { store: WeatherStore | null;
   return (
     <div className="ds-hours month-feel">
       {MONTHS.map((m) => {
-        const ds = days.filter((d) => d.slice(5, 7) === m);
+        const ds = monthDaysOf(days, m);
         if (!ds.length) return null;
-        const dsB = daysB.filter((_, i) => days[i].slice(5, 7) === m);
+        const dsB = monthDaysOf(daysB, m);
         return (
           <div key={m} className="month-feel-row">
             <span className="month-feel-name">{+m}月</span>
