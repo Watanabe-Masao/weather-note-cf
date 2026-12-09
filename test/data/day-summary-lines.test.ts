@@ -151,3 +151,16 @@ describe("風の幅・見通しの最小も、欠けた時間があれば「取�
     expect(text(l, "黄砂・PM2.5・視程")).toBe("見通しの最小 1.1km（取得できた範囲）");
   });
 });
+
+describe("資料不足の値（DS-10、全体レビュー D-02）", () => {
+  const ins = row({ rain: 12.5, sun: 0.3, humidity: 60, quality: { rain: "insufficient", sun: "insufficient", humidity: "insufficient" } });
+  const lines = summaryLines({ ...base, past: true, row: ins, hours: [] });
+  it("文に値を入れず、資料不足と言う（雨は降らなかった・日差しはほとんどなし、とも言わない）", () => {
+    expect(text(lines, "雨")).toBe("雨の量は資料不足");
+    expect(text(lines, "空・光")).toBe("日照は資料不足。日の出 6:45・日の入り 16:59");
+    expect(text(lines, "湿度・気圧")).toBe("湿度は資料不足");
+  });
+  it("時間ごとの雨がそろえば、時間の数は言い、資料不足の量は添えない", () => {
+    expect(text(summaryLines({ ...base, row: ins }), "雨")).toBe("雨は8時間。多いのは9時台");
+  });
+});
