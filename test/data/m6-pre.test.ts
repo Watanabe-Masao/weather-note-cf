@@ -13,7 +13,7 @@ import { dayStats, measuredRows } from "../../src/airBreakdown";
 import { airDay, airGistText, measuredMean, PM25_STANDARD, pmReading } from "../../src/airSummary";
 import type { WeatherStore } from "../../src/data/store";
 import { type Part, restWord, type Shown } from "../../src/todaySplit";
-import { monthDays, statsOf } from "../../src/ui/MonthReview";
+import { monthDays, periodMean, statsOf } from "../../src/ui/MonthReview";
 
 const cams = (vals: (number | null)[], dust: (number | null)[] = vals.map(() => null)): AirHour[] => vals.map((v, h) => ({ h, pm2_5: v, pm10: null, dust: dust[h] ?? null, aod: null }));
 
@@ -87,6 +87,13 @@ describe("前段 P5：月の集計に入る日（設計審査 M6-P7D-02、Q6）"
     expect(monthDays("2026-12", "2026-12-03")).toEqual(["2026-12-01", "2026-12-02"]);
     const s = statsOf(store, "47893", monthDays("2026-12", "2026-12-03"));
     expect([s.rain, s.rainDays, s.temp]).toEqual([0, 0, 10]);
+  });
+  it("P5a-0：期間の平均は、使える日が 2 日以上あるときだけ（集計の契約 Q7。月の 2 日は終わった日が 1 日なので「—」）。合計と日数は 1 日でも出す", () => {
+    const one = statsOf(store, "47893", monthDays("2026-12", "2026-12-02"));
+    expect([one.temp, one.max, one.min, one.rain, one.rainDays]).toEqual([null, null, null, 0, 0]);
+    const two = statsOf(store, "47893", monthDays("2026-12", "2026-12-03"));
+    expect([two.temp, two.max, two.min]).toEqual([10, 15, 5]);
+    expect([periodMean([3]), periodMean([3, 5])]).toEqual([null, 4]);
   });
   it("P5-0：月の 1 日は数える日が無い。終わった月は月末まで", () => {
     expect(monthDays("2026-12", "2026-12-01")).toEqual([]);
