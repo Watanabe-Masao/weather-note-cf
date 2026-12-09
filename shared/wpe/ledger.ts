@@ -30,9 +30,9 @@ export interface Meaning {
 }
 
 export const MEANINGS: readonly Meaning[] = [
-  { id: "period.tempMean", label: "期間の平均気温（日平均気温の平均）", op: "agg.mean@1", var: "day.temp", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:mean"], tests: ["test/wpe/agg.test.ts"] },
-  { id: "period.maxMean", label: "期間の最高気温の平均", op: "agg.mean@1", var: "day.max", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:mean"], tests: ["test/wpe/agg.test.ts"] },
-  { id: "period.minMean", label: "期間の最低気温の平均", op: "agg.mean@1", var: "day.min", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:mean"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.tempMean", label: "期間の平均気温（日平均気温の平均）", op: "agg.mean@1", var: "day.temp", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#periodMean:mean"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.maxMean", label: "期間の最高気温の平均", op: "agg.mean@1", var: "day.max", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#periodMean:mean"], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.minMean", label: "期間の最低気温の平均", op: "agg.mean@1", var: "day.min", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#periodMean:mean"], tests: ["test/wpe/agg.test.ts"] },
   { id: "period.rainTotal", label: "期間の降水量の合計", op: "agg.sum@1", var: "day.rain", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:sum"], tests: ["test/wpe/agg.test.ts"] },
   { id: "period.sunTotal", label: "期間の日照時間の合計", op: "agg.sum@1", var: "day.sun", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:sum"], tests: ["test/wpe/agg.test.ts"] },
   { id: "period.rainDays", label: "雨の日の数（日降水量 1 mm 以上）", op: "agg.count@1", var: "day.rain", params: { atLeast: TH.rainDay.value }, threshold: "rainDay", rev: 1, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
@@ -152,7 +152,7 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/ui/MonthReview.tsx#rowIn:Math.min": { plan: "P7" },
   "src/ui/MonthReview.tsx#rowIn:mean": { plan: "P7" },
   "src/ui/MonthReview.tsx#rowIn:sum": { plan: "P7" },
-  "src/ui/MonthReview.tsx#statsOf:mean": { plan: "P5a" },
+  "src/ui/MonthReview.tsx#periodMean:mean": { plan: "P5a" },
   "src/ui/MonthReview.tsx#statsOf:sum": { plan: "P5a" },
   "src/ui/MonthReview.tsx#sum:reduce": { plan: "P5a" },
   "src/ui/MoonSheet.tsx#MoonSheet:Math.max": { keep: "C 表示処理（分類表 第2版）" },

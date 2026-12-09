@@ -34,6 +34,7 @@ import { useTyphoonRecord } from "../data/typhoon";
 import { type TyphoonRecord, unknownStretches, usesTelegrams } from "../../shared/typhoonRecent";
 import { formatNumber } from "../../shared/numbers";
 import { meets, TH } from "../../shared/weatherThresholds";
+import { PERIOD_DAYS } from "../../shared/wpe/needed";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 
 /** 前年同曜日: 52 weeks back. */
@@ -53,6 +54,8 @@ const yearBefore = (month: string) => `${+month.slice(0, 4) - 1}${month.slice(4)
 const label = (month: string) => `${+month.slice(0, 4)}年${+month.slice(5)}月`;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const sum = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) : null);
+/** 期間の平均（月・年の概要の平均気温など）：使える日が PERIOD_DAYS.minDays（2）日に満たなければ出さない。 */
+export const periodMean = (xs: number[]) => (xs.length >= PERIOD_DAYS.minDays ? mean(xs) : null);
 
 export interface MonthStats {
   rows: (WeatherRow | null)[];
@@ -98,9 +101,10 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
   const insufficient = rows.flatMap((r, i) => (r ? INS_KEYS.filter((k) => isInsufficient(r, k)).map((key) => ({ date: days[i], key })) : []));
   return {
     rows,
-    temp: mean(vals("temp")),
-    max: mean(vals("max")),
-    min: mean(vals("min")),
+    // 期間の平均は、使える日が 2 日以上あるときだけ（P5a-0、集計の契約 Q7「出す下限は 2 日」12/9 渡辺さん。集計の入口 agg.mean と同じ）。
+    temp: periodMean(vals("temp")),
+    max: periodMean(vals("max")),
+    min: periodMean(vals("min")),
     rain: sum(vals("rain")),
     // 判定条件は shared/weatherThresholds.ts の正本（P4a、移すだけ）。
     rainDays: vals("rain").filter((v) => meets(TH.rainDay, v)).length,

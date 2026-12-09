@@ -514,6 +514,17 @@
         "test/wpe/thresholds-watch.test.ts"
       ],
       "expect": "分類と理由"
+    },
+    {
+      "id": "P5a-0",
+      "kind": "月・年の概要の平均を、使える日が 1 日でも出す（Q7 の出す下限 2 日を破る）",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "export const periodMean = (xs: number[]) => (xs.length >= PERIOD_DAYS.minDays ? mean(xs) : null);",
+      "to": "export const periodMean = (xs: number[]) => mean(xs);",
+      "tests": [
+        "test/data/m6-pre.test.ts"
+      ],
+      "expect": "P5a-0"
     }
   ]
 }
