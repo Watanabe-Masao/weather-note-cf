@@ -745,6 +745,28 @@
         "test/data/year-feel-months.test.ts"
       ],
       "expect": "うるう年（2024）を見ても"
+    },
+    {
+      "id": "R-P01",
+      "kind": "途中の月・選んだ日でも、雨がいちばん多かった旬を言う",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "const wettest = monthDone ?",
+      "to": "const wettest = true ?",
+      "tests": [
+        "test/data/month-report.test.ts"
+      ],
+      "expect": "途中の月（12/8 まで）では"
+    },
+    {
+      "id": "R-G01",
+      "kind": "旬の表の雨の差を、値と違う桁で出す",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "<em>{d1(t.rain, t.rainB, 0)}</em>",
+      "to": "<em>{d1(t.rain, t.rainB, 1)}</em>",
+      "tests": [
+        "test/data/month-report.test.ts"
+      ],
+      "expect": "旬の表の差の桁は値の桁と同じ"
     }
   ]
 }

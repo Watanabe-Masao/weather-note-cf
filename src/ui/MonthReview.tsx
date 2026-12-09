@@ -1293,12 +1293,12 @@ export function MonthReport({
   });
   const f1 = (v: number | null) => (v == null ? "—" : formatNumber(v, 1));
   const f0 = (v: number | null) => (v == null ? "—" : formatNumber(v, 0));
-  const d1 = (x: number | null, y: number | null, u: string) => signedDiff(x, y, u) || "—";
+  // 差の桁は、値の桁にそろえる（#900 と同じ。雨・日照は整数で見せるので差も整数）。
+  const d1 = (x: number | null, y: number | null, digits: number) => signedDiff(x, y, digits) || "—";
 
-  // 気温: how the month went from its start to its end, and its extremes.
-  const first = thirds[0].max;
-  const last = thirds[2].max;
-  const trend = first == null || last == null ? null : Math.abs(last - first) < WORD_BOUNDS.trendFlat ? "月を通して大きな変化はなかった" : last < first ? `上旬から下旬へ ${formatNumber(first - last, 1)}℃ 下がった` : `上旬から下旬へ ${formatNumber(last - first, 1)}℃ 上がった`;
+  // 気温：上旬から下旬への向きの文（「下がった」「大きな変化はなかった」）は言わない（12/9 渡辺さん、統計の相談）。
+  // 1℃ は 10 日の平均の偶然の揺れの中の見込みで、季節の進みで予想される変化。「変化はなかった」は差が無い証拠のように読める。
+  // 旬の値は上の表の数で見せる。ここ5年の同じ時期の変わり方（物差し）を数えたら、それと並べる形で戻す。
   const hot = vals(rows, "max").filter((v) => meets(TH.summerDay, v)).length;
   const hotB = vals(rowsB, "max").filter((v) => meets(TH.summerDay, v)).length;
   // 日数の文（P5c-1、集計の契約 2-5）：欠けた日があれば今月の側は「少なくとも」、前年同曜日の側は数を言わない（そろっていないのに 0 日と言わない）。
@@ -1312,7 +1312,12 @@ export function MonthReport({
   // 資料不足の日は、値の無い日と同じく続きを切る（「少なくとも N 日」と言うのは P5c）。
   const wet = longestRun(days, rows, (r) => meets(TH.rainDay, val(r, "rain") ?? 0));
   const sunny = longestRun(days, rows, (r) => meets(TH.sunnyDay, val(r, "sun") ?? 0));
-  const wettest = [...thirds].sort((x, y) => (y.rain ?? 0) - (x.rain ?? 0))[0];
+  // いちばん雨の多かった旬（統計の相談 12/9）：3 つの旬が全部終わった月だけ（途中の旬・選んだ日は比べの相手にならない）。
+  // 旬は気象庁の取り決めの区切りで、合計どうしで比べる。日数の違う旬（下旬 8〜11 日）は日数を添える。
+  const last = days.at(-1);
+  const monthDone = !picked && last != null && addDays(last, 1).slice(5, 7) !== last.slice(5, 7) && days.length === +last.slice(8);
+  const wettest = monthDone ? [...thirds].sort((x, y) => (y.rain ?? 0) - (x.rain ?? 0))[0] : null;
+  const thirdDays = (name: string) => THIRDS.filter(([n]) => n === name).map(([, lo, hi]) => days.filter((d) => +d.slice(8) >= lo && +d.slice(8) <= hi).length)[0] ?? 0;
   const sunnyDays = vals(rows, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
   const sunnyDaysB = vals(rowsB, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
 
@@ -1397,7 +1402,6 @@ export function MonthReport({
     [
       "気温",
       [
-        trend ? `最高気温は${trend}（上旬 ${f1(first)}℃ → 下旬 ${f1(last)}℃）。` : "",
         `夏日（25℃以上）は ${nDays(hot, rows, "max")}${prevDays(hotB, "max", "、前年同曜日は ")}。`,
         bigSpread ? `寒暖差 ${TH.wideRangeDay.value}℃以上の日が ${bigSpread}日。` : "",
       ],
@@ -1409,7 +1413,7 @@ export function MonthReport({
         // 欠けがあれば、続いた日数は「少なくとも」、雨の日が見つからなければ「取れた N 日の中では」と範囲を言う。読めた日が無ければ言わない。
         whole(rows, "rain")
           ? wet.n
-            ? `雨（1mm以上）がいちばん続いたのは ${wet.n}日（${md(wet.from)}${wet.n > 1 ? `〜${md(wet.to)}` : ""}）。雨がいちばん多かったのは${wettest.name}（${f0(wettest.rain)}mm）。`
+            ? `雨（1mm以上）がいちばん続いたのは ${wet.n}日（${md(wet.from)}${wet.n > 1 ? `〜${md(wet.to)}` : ""}）。${wettest ? `雨がいちばん多かったのは${wettest.name}（${thirdDays(wettest.name) === 10 ? "" : `${thirdDays(wettest.name)}日で `}${f0(wettest.rain)}mm）。` : ""}`
             : "雨の日はなかった。"
           : wet.n
             ? `雨（1mm以上）がいちばん続いたのは 少なくとも ${wet.n}日（${md(wet.from)}${wet.n > 1 ? `〜${md(wet.to)}` : ""}）。`
@@ -1439,19 +1443,19 @@ export function MonthReport({
             <b>{t.name}</b>
             <span>
               <i style={{ color: DATA.hot }}>{f1(t.max)}</i>
-              <em>{d1(t.max, t.maxB, "℃")}</em>
+              <em>{d1(t.max, t.maxB, 1)}</em>
             </span>
             <span>
               <i style={{ color: DATA.cold }}>{f1(t.min)}</i>
-              <em>{d1(t.min, t.minB, "℃")}</em>
+              <em>{d1(t.min, t.minB, 1)}</em>
             </span>
             <span>
               <i style={{ color: DATA.rain }}>{f0(t.rain)}</i>
-              <em>{d1(t.rain, t.rainB, "mm")}</em>
+              <em>{d1(t.rain, t.rainB, 0)}</em>
             </span>
             <span>
               <i style={{ color: DATA.sun }}>{f0(t.sun)}</i>
-              <em>{d1(t.sun, t.sunB, "h")}</em>
+              <em>{d1(t.sun, t.sunB, 0)}</em>
             </span>
           </Fragment>
         ))}
@@ -1487,10 +1491,10 @@ const WEEK_MEASURES: { id: WeekMeasure; label: string; unit: string; tone: keyof
 /**
  * The weekdays in detail: one measure at a time (最高・最低・雨の日・降水量・日照・晴れの日・昼の肌感),
  * a bar per weekday (this month filled, 前年同曜日 as an outline mark), its value and the difference,
- * the dates' weather beside it, two groups of weekdays the viewer puts together, and a line naming
- * the highest and lowest weekday. The days are chosen at the top only (one place); a chosen weekday is framed.
+ * the dates' weather beside it, and two groups of weekdays the viewer puts together (no line ranking the
+ * weekdays: 12/9). The days are chosen at the top only (one place); a chosen weekday is framed.
  */
-function WeekDetail({
+export function WeekDetail({
   store,
   station,
   days,
@@ -1557,9 +1561,6 @@ function WeekDetail({
   const hi = Math.max(lo + 1, ...all);
   const pct = (v: number | null) => (v == null ? 0 : ((v - lo) / (hi - lo)) * 100);
   const fmt = (v: number | null) => (v == null ? "—" : m.count ? `${v.toFixed(0)}` : formatNumber(v, m.digits));
-  const ranked = cols.filter((c) => c.a != null).sort((x, y) => y.a! - x.a!);
-  const top = ranked[0];
-  const bottom = ranked[ranked.length - 1];
   const color = DATA[m.tone];
   // 平日 and 土日 side by side: the days pooled, not the weekdays' values averaged.
   const pooled = (ws: number[]) => {
@@ -1592,9 +1593,9 @@ function WeekDetail({
               <span className="week-detail-num">
                 <i style={{ color }}>
                   {fmt(c.a)}
-                  {m.count ? <small>/{c.g.length}</small> : null}
+                  {m.count ? <small>/{c.g.length}</small> : m.id === "rain" ? <small>（{c.g.length}日）</small> : null}
                 </i>
-                <small>{c.a != null && c.b != null ? (m.count ? `${c.a - c.b >= 0 ? "+" : "−"}${Math.abs(c.a - c.b)}` : signedDiff(c.a, c.b, m.unit)) : "—"}</small>
+                <small>{c.a != null && c.b != null ? (m.count ? `${c.a - c.b >= 0 ? "+" : "−"}${Math.abs(c.a - c.b)}` : signedDiff(c.a, c.b, m.digits)) : "—"}</small>
               </span>
               <span className="week-detail-icons">
                 {c.g.map((x) => (
@@ -1618,19 +1619,13 @@ function WeekDetail({
             <span className="week-group-val">
               <b style={{ color }}>{ws.length ? show(groupVals[gi].a) : "—"}</b>
               <small>前年同曜日 {ws.length ? show(groupVals[gi].b) : "—"}</small>
-              <small>{ws.length && groupVals[gi].a != null && groupVals[gi].b != null ? `差 ${m.count ? `${groupVals[gi].a! - groupVals[gi].b! >= 0 ? "+" : "−"}${Math.abs(groupVals[gi].a! - groupVals[gi].b!).toFixed(0)}%` : signedDiff(groupVals[gi].a, groupVals[gi].b, m.unit)}` : ""}</small>
+              <small>{ws.length && groupVals[gi].a != null && groupVals[gi].b != null ? `差 ${m.count ? `${groupVals[gi].a! - groupVals[gi].b! >= 0 ? "+" : "−"}${Math.abs(groupVals[gi].a! - groupVals[gi].b!).toFixed(0)}%` : signedDiff(groupVals[gi].a, groupVals[gi].b, m.digits)}` : ""}</small>
             </span>
           </div>
         ))}
       </div>
       <p className="week-detail-note">
-        {top && bottom && top !== bottom ? (
-          <>
-            {m.label}がいちばん{m.id === "min" || m.id === "max" ? "高い" : "多い"}のは<b>{top.name}</b>（{fmt(top.a)}
-            {m.count ? "日" : m.unit}）、いちばん{m.id === "min" || m.id === "max" ? "低い" : "少ない"}のは<b>{bottom.name}</b>（{fmt(bottom.a)}
-            {m.count ? "日" : m.unit}）。
-          </>
-        ) : null}
+        {/* 「いちばん多いのは〇曜」の文は言わない（12/9 渡辺さん、統計の相談）：曜日は天気に意味の無い区切りで、7 つから選ぶいちばんは偶然でも出る。数と棒（この月に起きたこと）だけを見せる。 */}
         太い塗りの棒はこの月、細い枠の棒は前年同曜日。{m.id === "sun" ? "日照は1日あたりの平均。" : ""}
         {m.id === "sunnyDays" ? `晴れの日は日照 ${TH.sunnyDay.value}時間以上。` : ""}
         {m.id === "warmNoon" ? "日中（昼前〜夕方）の肌感が「暖かい」以上の日。" : ""}
