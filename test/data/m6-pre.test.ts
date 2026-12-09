@@ -79,10 +79,10 @@ describe("前段 P5：月の集計に入る日（設計審査 M6-P7D-02、Q6）"
   const store = { getDay: (_s: string, d: string) => ({ row: rows[d] ?? null, kind: "fixed", fetchedAt: Date.parse("2026-12-09T00:00:00Z") }), getHours: () => ({ state: "empty", rows: [] }) } as unknown as WeatherStore;
   const days = Object.keys(rows);
 
-  it("P5a：月の平均・合計は集計の入口を通るので、予報の行を渡しても入らない（前は種類を見ずに入れていた）。日数は P5b・P5c で移すまで今の式（予報の行も数える）", () => {
+  it("P5a・P5c-1：月の平均・合計・日数は集計の入口を通るので、予報の行を渡しても入らない（前は種類を見ずに入れていた）。予報の行の日は欠けとして下限の印", () => {
     // 画面では起きない：今日の行は P5-0 で渡さず、過ぎた日に予報の行は残らない（DS：過ぎた日で捨てるのは予報だけ）。
     const s = statsOf(store, "47893", days);
-    expect([s.rain, s.temp, s.rainDays]).toEqual([0, 10, 1]);
+    expect([s.rain, s.temp, s.rainDays, s.q.rain?.lower, s.q.rainDays?.lower]).toEqual([0, 10, 0, true, true]);
   });
 
   it("P5-0：月の画面が数える日は終わった日だけ。今日の予報の行は、月の平均・合計・日数に入らない（DS-01、集計の契約 Q6。前段の既知の失敗を戻した）", () => {

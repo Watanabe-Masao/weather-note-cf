@@ -1,0 +1,44 @@
+// 月・年の概要の欠けのある値（WPE M6 Phase 7 P5c-1、集計の契約 Q2・Q7・2-5、見せ方は案 A：12/9 渡辺さん）。
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { WeatherRow } from "../../shared/types";
+import type { WeatherStore } from "../../src/data/store";
+import { cmpOf, diffDays, overTag, shownOf, statsOf, Tile } from "../../src/ui/MonthReview";
+
+const days = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
+const row = (d: string, o: Partial<WeatherRow> = {}) => ({ date: d, n: +d.slice(8), type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 15, max: 20, min: 10, rain: 2, sun: 5, ...o }) as WeatherRow;
+const storeOf = (rows: Record<string, WeatherRow | null>) =>
+  ({ getDay: (_s: string, d: string) => ({ row: rows[d] ?? null, kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z") }), getHours: () => ({ state: "empty", rows: [] }) }) as unknown as WeatherStore;
+const month = (missing: string[], o: (d: string) => Partial<WeatherRow> = () => ({})) => statsOf(storeOf(Object.fromEntries(days.map((d) => [d, missing.includes(d) ? null : row(d, o(d))]))), "47893", days);
+const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+
+describe("欠けのある月の値の印（P5c-1）", () => {
+  const full = month([]);
+  const three = month(["2026-11-12", "2026-11-13", "2026-11-14"]);
+  const four = month(["2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"]);
+  it("そろった月は印が無く、今までどおり", () => {
+    expect([full.rain, full.rainDays, full.q]).toEqual([60, 30, {}]);
+    expect([shownOf(full, "rain", 0, "mm"), shownOf(full, "rainDays", 0, "日"), overTag(full, "temp")]).toEqual(["60mm", "30日", null]);
+  });
+  it("欠けた日があれば、合計と日数は下限（「少なくとも」）。差・言葉・AI には使わない", () => {
+    expect([three.rain, three.rainDays, three.q.rain, three.q.rainDays]).toEqual([54, 27, { lower: true }, { lower: true }]);
+    expect([shownOf(three, "rain", 0, "mm"), shownOf(three, "rainDays", 0, "日")]).toEqual(["少なくとも 54mm", "少なくとも 27日"]);
+    expect([cmpOf(three, "rain"), diffDays(three, full, "rainDays")]).toEqual([null, "—"]);
+  });
+  it("平均：欠けが予定の日数の 10% まで（30 日なら 3 日）は札なし。超えたら値は出して札「資料不足（30 日中 26 日）」、差には使わない（Q7 の B2）", () => {
+    expect([three.temp, overTag(three, "temp"), cmpOf(three, "temp")]).toEqual([15, null, 15]);
+    expect([four.temp, overTag(four, "temp"), cmpOf(four, "temp")]).toEqual([15, "資料不足（30 日中 26 日）", null]);
+  });
+  it("下限が 0 なら「—」（無かったと読めるため）。真夏日のような 0 になりやすい日数も同じ", () => {
+    const dry = month(["2026-11-12"], () => ({ rain: 0 }));
+    expect([dry.rain, shownOf(dry, "rain", 0, "mm"), shownOf(dry, "hot30", 0, "日")]).toEqual([0, "—", "—"]);
+    expect([shownOf(full, "hot30", 0, "日")]).toEqual(["0日"]);
+  });
+  it("タイル：下限は「少なくとも」、札は値の下、前年の差はどちらかに印があれば「—」", () => {
+    const tile = (a: typeof full, k: "temp" | "rain") => text(renderToStaticMarkup(createElement(Tile, { name: "x", a, b: full, k, unit: "u", digits: 0, color: "#000" })));
+    expect(tile(full, "rain")).toBe("x 60 u 前年 ±0");
+    expect(tile(three, "rain")).toBe("x 少なくとも 54 u 前年 —");
+    expect(tile(four, "temp")).toBe("x 15 u 資料不足（30 日中 26 日） 前年 —");
+  });
+});

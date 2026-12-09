@@ -558,6 +558,39 @@
         "test/data/month-report.test.ts"
       ],
       "expect": "資料不足"
+    },
+    {
+      "id": "P5c-1a",
+      "kind": "下限の値を差に使う（印を見ない）",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "export const cmpOf = (s: MonthStats, k: StatKey): number | null => (s.q[k]?.lower || s.q[k]?.over ? null : (s[k] as number | null));",
+      "to": "export const cmpOf = (s: MonthStats, k: StatKey): number | null => s[k] as number | null;",
+      "tests": [
+        "test/data/month-marks.test.ts"
+      ],
+      "expect": "差"
+    },
+    {
+      "id": "P5c-1b",
+      "kind": "下限 0 を「少なくとも 0」と言う（無かったと読める）",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "if (s.q[k]?.lower) return v === 0 ? \"—\" : `少なくとも ${formatNumber(v, digits)}${unit}`;",
+      "to": "if (s.q[k]?.lower) return `少なくとも ${formatNumber(v, digits)}${unit}`;",
+      "tests": [
+        "test/data/month-marks.test.ts"
+      ],
+      "expect": "下限が 0"
+    },
+    {
+      "id": "P5c-1c",
+      "kind": "前年同曜日がそろっていないのに日数を言う（0 日と言う）",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "const prevDays = (n: number, k: string, lead: string, tail = \"\") => (whole(rowsB, k) ? `${lead}${n}日${tail}` : \"\");",
+      "to": "const prevDays = (n: number, k: string, lead: string, tail = \"\") => `${lead}${n}日${tail}`;",
+      "tests": [
+        "test/data/month-report.test.ts"
+      ],
+      "expect": "0 日と言わない"
     }
   ]
 }
