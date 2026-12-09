@@ -429,7 +429,8 @@ export class WeatherStore {
     if (!this.inRange(date)) return { date, state: "outside", row: null, kind: null };
     const k = dayKey(station, date);
     const rec = this.days.get(k);
-    if (rec) return { date, state: "ready", row: this.withObserved(k, date, this.withOfficial(k, station, date, rec.row)), kind: rec.kind };
+    // 取得時刻も返す（時間の行の getHours と同じ。WPE M6 Phase 7 P5a の前：集計の入口は取得時刻の分からない日を使わない）。
+    if (rec) return { date, state: "ready", row: this.withObserved(k, date, this.withOfficial(k, station, date, rec.row)), kind: rec.kind, ...(rec.fetchedAt === undefined ? {} : { fetchedAt: rec.fetchedAt }) };
     const error = this.errors.get("d:" + k)?.message;
     return { date, state: error ? "error" : "empty", row: null, kind: null, error };
   }
