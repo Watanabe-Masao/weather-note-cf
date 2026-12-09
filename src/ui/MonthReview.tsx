@@ -1303,6 +1303,15 @@ export function MonthReport({
   // 強風・暴風 (shared/storm.ts, the marks on the table): the days that reached them.
   const storms = rows.filter((r) => stormOfRow(r)).length;
   const stormsB = rowsB.filter((r) => stormOfRow(r)).length;
+  // 風の値（最大風速か最大瞬間）が全部の日にあるときだけ、日数を確定の数で言う（M-01、DS-10 の 3：0 日・否定はそろったときだけ）。
+  const windWhole = (rs: (WeatherRow | null)[]) => rs.length > 0 && rs.every((r) => val(r, "windMax") != null || val(r, "gust") != null);
+  // 台風の日数（tyStorm）は下で決まるので、文は呼んだときに作る。
+  const stormLine = () => {
+    const [wa, wb] = [windWhole(rows), windWhole(rowsB)];
+    if (!storms && !(stormsB && wb)) return "";
+    const a = wa ? `${storms}日` : storms ? `少なくとも ${storms}日` : "取れた日の中では無し";
+    return `強風・暴風（風の目安）の日は ${a}${storms && tyStorm ? `（うち台風 ${tyStorm}日）` : ""}${wb ? `、前年同曜日は ${stormsB}日` : ""}。`;
+  };
 
   // 台風: each typhoon of the (chosen) days — its days inside the 強風域 / 暴風域, or only near (within
   // 500 km), the nearest it came and its pressure then — and how many 強風・暴風 days were its.
@@ -1380,11 +1389,21 @@ export function MonthReport({
     [
       "雨と日差し",
       [
-        wet.n ? `雨（1mm以上）がいちばん続いたのは ${wet.n}日（${md(wet.from)}${wet.n > 1 ? `〜${md(wet.to)}` : ""}）。雨がいちばん多かったのは${wettest.name}（${f0(wettest.rain)}mm）。` : "雨の日はなかった。",
+        // 雨の文（M-01、DS-10 の 3）：「雨の日はなかった」と、いちばん多かった旬は、雨の値が全部の日にそろったときだけ。
+        // 欠けがあれば、続いた日数は「少なくとも」、雨の日が見つからなければ「取れた N 日の中では」と範囲を言う。読めた日が無ければ言わない。
+        whole(rows, "rain")
+          ? wet.n
+            ? `雨（1mm以上）がいちばん続いたのは ${wet.n}日（${md(wet.from)}${wet.n > 1 ? `〜${md(wet.to)}` : ""}）。雨がいちばん多かったのは${wettest.name}（${f0(wettest.rain)}mm）。`
+            : "雨の日はなかった。"
+          : wet.n
+            ? `雨（1mm以上）がいちばん続いたのは 少なくとも ${wet.n}日（${md(wet.from)}${wet.n > 1 ? `〜${md(wet.to)}` : ""}）。`
+            : vals(rows, "rain").length
+              ? `取れた ${vals(rows, "rain").length}日の中では、雨（1mm以上）の日はなかった。`
+              : "",
         `日照 ${TH.sunnyDay.value}時間以上の晴れの日は ${nDays(sunnyDays, rows, "sun")}${prevDays(sunnyDaysB, "sun", "（前年同曜日 ", "）")}${sunny.n > 1 ? `、いちばん続いたのは ${sunny.n}日（${md(sunny.from)}〜${md(sunny.to)}）` : ""}。`,
       ],
     ],
-    ["目立った日", [...standouts, storms || stormsB ? `強風・暴風（風の目安）の日は ${storms}日${tyStorm ? `（うち台風 ${tyStorm}日）` : ""}、前年同曜日は ${stormsB}日。` : ""]],
+    ["目立った日", [...standouts, stormLine()]],
     ["台風", tyLines],
     [
       "日の出・日の入り",
