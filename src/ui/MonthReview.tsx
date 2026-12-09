@@ -67,6 +67,11 @@ export interface MonthStats {
   hot25: number;
   frost: number;
   storm: number;
+  /**
+   * 冬日・嵐の日を言い切ってよいか（全体レビュー M-03、継-1）：読み込み済みで、全部の日に値がある。
+   * 冬日は最低気温（資料不足は欠け）、嵐は最大風速か最大瞬間風速のどちらか（月のレポートと同じ）。false なら日数は下限。
+   */
+  whole: { frost: boolean; storm: boolean };
   /** 資料不足（気象庁の表の「]」）で計算から外した値（DS-10、ui-9）：日付と項目。 */
   insufficient: { date: string; key: string }[];
   /**
@@ -87,6 +92,12 @@ export const shownOf = (s: MonthStats, k: StatKey, digits: number, unit = ""): s
   if (s.q[k]?.lower) return v === 0 ? "—" : `少なくとも ${formatNumber(v, digits)}${unit}`;
   return `${formatNumber(v, digits)}${unit}`;
 };
+/** 冬日・嵐の日の見せ方（M-03）：そろえば「N日」、欠けがあれば「少なくとも N日」、0 の下限と読み込み中は「—」。 */
+export const countShown = (s: MonthStats, k: "frost" | "storm"): string =>
+  s.loading ? "—" : s.whole[k] ? `${s[k]}日` : s[k] ? `少なくとも ${s[k]}日` : "—";
+/** 冬日・嵐の日の差（M-03）：両方の側がそろったときだけ。 */
+export const countDiff = (a: MonthStats, b: MonthStats, k: "frost" | "storm"): string =>
+  a.whole[k] && b.whole[k] && !a.loading && !b.loading ? `${a[k] - b[k] >= 0 ? "+" : "−"}${Math.abs(a[k] - b[k])}` : "—";
 /** 平均の札（Q7 の B2）：「資料不足（30 日中 26 日）」。札が無ければ null。 */
 export const overTag = (s: MonthStats, k: StatKey): string | null => {
   const o = s.q[k]?.over;
@@ -180,6 +191,10 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
     hot25: count("period.hot25Days", "hot25"),
     frost: vals("min").filter((v) => meets(TH.winterDay, v)).length,
     storm: rows.filter((r) => stormOfRow(r)).length,
+    whole: {
+      frost: !loading && rows.length > 0 && rows.every((r) => r != null && !isInsufficient(r, "min") && num(r.min) != null),
+      storm: !loading && rows.length > 0 && rows.every((r) => r != null && (num(r.windMax) != null || num(r.gust) != null)),
+    },
     insufficient,
     q,
     loading,
@@ -394,7 +409,8 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           // 夏日・真夏日は下限なら渡さない（0 と取り違えない。事実の文は 1 日以上のときだけ）。
           ...(ca("hot25") != null ? { hot25: a.hot25 } : {}),
           ...(ca("hot30") != null ? { hot30: a.hot30 } : {}),
-          frost: a.frost,
+          // 冬日も、そろったときだけ渡す（M-03：欠けた日を「冬日でない」と数えない）。
+          ...(a.whole.frost ? { frost: a.frost } : {}),
           hottest: dayOf("いちばん暑い日") ?? undefined,
           coldest: dayOf("いちばん寒い日") ?? undefined,
           wettest: dayOf("雨がいちばん多い日") ?? undefined,

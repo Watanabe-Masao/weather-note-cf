@@ -15,12 +15,11 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { OverNote, PairNote, pairShown, pairsOf, InsufficientNote, overTag, recentDays, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { countDiff, countShown, OverNote, PairNote, pairShown, pairsOf, InsufficientNote, overTag, recentDays, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
 import { formatNumber } from "../../shared/numbers";
-import { meets, TH } from "../../shared/weatherThresholds";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
@@ -66,11 +65,8 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     return { m, a: statsOf(store, station, ds), b: statsOf(store, station, yearBackDays(ds)), n: ds.length };
   }).filter((x) => x.n > 0);
   const avgShown = (s: MonthStats, k: StatKey) => `${shownOf(s, k, 1)}${overTag(s, k) ? "※" : ""}`;
-  const cnt = (n: number) => `${n}日`;
-  const dn = (x: number, y: number) => `${x - y >= 0 ? "+" : "−"}${Math.abs(x - y)}`;
   // 資料不足の値は数えず、目立った日にも選ばない（DS-10、ui-9）。
   const nv = (r: WeatherRow | null | undefined, k: string) => (r && isInsufficient(r, k) ? null : num(r?.[k]));
-  const frost = (st: MonthStats) => st.rows.filter((r) => { const v = nv(r, "min"); return v != null && meets(TH.winterDay, v); }).length;
   const rows: ReadoutRow[] = [
     // 欠けのある値（P5c-1、月の概要と同じ）：下限は「少なくとも」、札のある平均は札、差はどちらかに印があれば「—」。
     { key: "max", label: "最高の平均", unit: "℃", color: DATA.hot, a: avgShown(a, "max"), b: avgShown(b, "max"), diff: pairShown(pr.max, "℃") },
@@ -78,8 +74,8 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     { key: "rainDays", label: "雨の日", text: true, unit: "", a: shownOf(a, "rainDays", 0, "日"), b: shownOf(b, "rainDays", 0, "日"), diff: pairShown(pr.rainDays, 0) },
     { key: "hot25", label: "夏日", text: true, unit: "", a: shownOf(a, "hot25", 0, "日"), b: shownOf(b, "hot25", 0, "日"), diff: pairShown(pr.hot25, 0) },
     { key: "hot30", label: "真夏日", text: true, unit: "", a: shownOf(a, "hot30", 0, "日"), b: shownOf(b, "hot30", 0, "日"), diff: pairShown(pr.hot30, 0) },
-    { key: "frost", label: "冬日", text: true, unit: "", a: cnt(frost(a)), b: cnt(frost(b)), diff: dn(frost(a), frost(b)) },
-    { key: "storm", label: "嵐の日", text: true, unit: "", a: cnt(a.storm), b: cnt(b.storm), diff: dn(a.storm, b.storm) },
+    { key: "frost", label: "冬日", text: true, unit: "", a: countShown(a, "frost"), b: countShown(b, "frost"), diff: countDiff(a, b, "frost") },
+    { key: "storm", label: "嵐の日", text: true, unit: "", a: countShown(a, "storm"), b: countShown(b, "storm"), diff: countDiff(a, b, "storm") },
   ];
   const lean: string[] = [];
   // 言葉は印の無い値どうしだけ（P5c-1、集計の契約 2-5）。
