@@ -8,7 +8,7 @@
 //   D-P7-01 6時間・時間帯の雨の欠け         … splitToday（既知の失敗）。SplitHeader は画面の中（移し替えで）
 //   D-P7-02 日射の夜の例外を日中に広げない   … dailyRadiation の予報の日（既知の失敗）。実績の日は test/daily-radiation.test.ts
 //   D-P7-03 資料不足を月の集計に混ぜない     … statsOf（守っている。画面の部品のファイルなので test/data/m6-break-ui.test.ts）。WeekDetail.value は画面の中（既知の違い、移し替えで）
-//   D-P7-04 雨の日の閾値を複製しない         … 定義の場所を数える（既知の失敗）
+//   D-P7-04 雨の日の閾値を複製しない         … 定義の場所を数える・閾値の見張り（P4a・P4b で閉じた）
 //   D-P7-05 行はあるが値が欠測               … hourlyExtreme（守っている）・splitToday（D-P7-01 と同じ既知の失敗）
 //   D-P7-06 府県の時間帯の気温の実績         … rangedTemps（守っている）
 //   D-P7-07 降水確率の採用元                 … overlayOfficial（守っている）。test/ui/source-tag.test.ts も
@@ -60,7 +60,7 @@ describe("D-P7-02 日射の「夜の空欄は 0」を日中に広げない", () 
 describe("D-P7-04 雨の日の判定条件（1 mm 以上）を複製しない", () => {
   // P4a（12/9）：雨の日の 1 mm は shared/weatherThresholds.ts の rainDay だけ。画面は meets(TH.rainDay, v) で読む。
   // 閉じる条件（P4 設計審査 12/9）の 7 つのうち「画面に独自の閾値を足すと落ちる」は、構文の閾値の見張り（P4b）で初めてできるので、
-  // それまでは既知の失敗のまま。正規表現の数えは移す前の形（"rain").filter((x) => x >= 1).length）しか拾わない（限界）。
+  // P4b で閉じた。正規表現の数えは移す前の形（"rain").filter((x) => x >= 1).length）しか拾わない（限界）。
   const places = () =>
     sourceFiles()
       .flatMap((f) => readFileSync(f, "utf8").split("\n").map((l, i) => ({ f, i: i + 1, l })))
@@ -69,7 +69,7 @@ describe("D-P7-04 雨の日の判定条件（1 mm 以上）を複製しない", 
   it("P4a：移す前の形の直書きは 0 か所（rainDay の定義を読む）", () => {
     expect(places()).toEqual([]);
   });
-  it.fails("【既知の失敗】構文の閾値の見張りで、画面に雨の日の閾値を足すと落ちる（P4b で作る：test/wpe/threshold-sites.json）", () => {
+  it("P4b（D-P7-04 を閉じた）：構文の閾値の見張りがある。画面に雨の日の閾値を足すと落ちる（test/wpe/thresholds-watch.test.ts）。閉じる条件の 7 つは P4b の PR の本文に", () => {
     expect(existsSync("test/wpe/threshold-sites.json")).toBe(true);
   });
 });
