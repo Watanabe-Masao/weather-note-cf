@@ -99,11 +99,6 @@
   "why": "時の番号の範囲（1〜24）",
   "n": 2
  },
- "src/ui/MonthReview.tsx#MonthReview:field": {
-  "cls": "not-threshold",
-  "why": "割り算の守り（前年の日照が 0 より大きいときだけ比を出す）",
-  "n": 2
- },
  "src/ui/MonthReview.tsx#WeekDetail.value:callback": {
   "cls": "kept",
   "why": "週の画面の「昼の明るさの段 4 以上の日」の数：気象の判定。WeekDetail.value を移す段（P6）で判定条件の定義に",
@@ -137,11 +132,6 @@
  "src/ui/SunTestBoard.tsx#SunTestBoard:field": {
   "cls": "kept",
   "why": "体感モデルの研究のテスト板（アプリの肌感を変えない画面）の、空の明るさの入力の雨 0.5 mm。研究の側で扱う（P4 の外）",
-  "n": 1
- },
- "src/ui/YearReview.tsx#YearReview:field": {
-  "cls": "not-threshold",
-  "why": "割り算の守り（前年の日照が 0 より大きいときだけ比を出す）",
   "n": 1
  }
 }
