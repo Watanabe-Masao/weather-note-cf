@@ -789,6 +789,17 @@
         "test/data/month-hours-loading.test.ts"
       ],
       "expect": "時間ごとの記録がまだ届いていない日があれば読み込み中"
+    },
+    {
+      "id": "R-S02",
+      "kind": "失敗・記録なしの日も読み込み中に数える",
+      "file": "src/data/dayStates.ts",
+      "from": "if (!v || v.state === \"empty\") c.loading++;",
+      "to": "if (!v || v.state !== \"ready\" || !v.row) c.loading++;",
+      "tests": [
+        "test/data/day-states.test.ts"
+      ],
+      "expect": "読み込みが終われば"
     }
   ]
 }

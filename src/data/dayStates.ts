@@ -1,0 +1,34 @@
+// 日の記録の状態の数え方（全体レビュー S-02・S-03・FH-01）：読み込み中・取れなかった・記録が無い・そろった、を分ける。
+// 保存の層の決まり（store.ts の DayView）：empty＝まだ読み込んでいない、ready で row が null＝提供元に記録が無い、error＝直近の取得に失敗、
+// outside＝範囲の外（読み込まない）。「読み込み中」と言ってよいのは empty の日だけ（失敗・記録なしを読み込み中と言わない）。
+import type { WeatherStore } from "./store";
+
+export interface DayStateCounts {
+  /** まだ読み込んでいない日。 */
+  loading: number;
+  /** 直近の取得に失敗した日。 */
+  failed: number;
+  /** 読み込んだが、提供元に記録が無い日（範囲の外も含む）。 */
+  none: number;
+  /** 記録のある日。 */
+  ready: number;
+}
+
+export function dayStateCounts(store: WeatherStore | null, station: string, days: readonly string[]): DayStateCounts {
+  const c: DayStateCounts = { loading: 0, failed: 0, none: 0, ready: 0 };
+  for (const d of days) {
+    const v = store?.getDay(station, d);
+    if (!v || v.state === "empty") c.loading++;
+    else if (v.state === "error") c.failed++;
+    else if (v.state === "ready" && v.row) c.ready++;
+    else c.none++;
+  }
+  return c;
+}
+
+/** 状態の 1 行（年・月の概要の下）：読み込み中があれば読み込み中だけを言い、終わってから取れなかった日・記録の無い日を言う。何も無ければ null。 */
+export function dayStateNote(c: DayStateCounts, total: number): string | null {
+  if (c.loading > 0) return `記録を読み込んでいます（${total - c.loading}/${total}日）。`;
+  const parts = [c.failed ? `取得できなかった日 ${c.failed}日` : "", c.none ? `記録の無い日 ${c.none}日` : ""].filter(Boolean);
+  return parts.length ? `${parts.join("・")}があります（欠けとして数えています）。` : null;
+}
