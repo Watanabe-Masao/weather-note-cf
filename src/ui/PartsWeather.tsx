@@ -37,7 +37,8 @@ export function PartsWeather({ store, station, date, partner }: { store: Weather
   const other = bandsOf(store, station, partner);
   const parts = main ?? other;
   if (!parts) return null;
-  const say = (b: { label: string; wx: Wx }[] | null, i: number) => b?.[i]?.wx.text ?? "なし";
+  // 値の無い時間帯は「値なし」（「なし」は天気が無いと読めるため。DS-10、全体レビュー X-01）。
+  const say = (b: { label: string; wx: Wx }[] | null, i: number) => b?.[i]?.wx.text ?? "値なし";
   return (
     <div
       className="parts-wx"

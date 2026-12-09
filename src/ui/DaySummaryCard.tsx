@@ -213,7 +213,7 @@ function Meter({ label, tone, value, max, marks }: { label: string; tone: "wind"
         {label}
         <Num value={value} unit="m/s" tone={tone} />
       </span>
-      <span className="ds-meter-bar" role="img" aria-label={`${label} ${value == null ? "なし" : `${formatNumber(value, 1)} m/s`}。強風 ${marks[0]}、暴風 ${marks[1]}`}>
+      <span className="ds-meter-bar" role="img" aria-label={`${label} ${value == null ? "値なし" : `${formatNumber(value, 1)} m/s`}。強風 ${marks[0]}、暴風 ${marks[1]}`}>
         {value != null && <i className={`ds-meter-fill fill-${tone}`} style={{ width: pos(value) }} />}
         {marks.map((m, k) => (
           <i key={m} className="ds-meter-tick" style={{ left: pos(m) }}>
