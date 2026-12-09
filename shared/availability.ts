@@ -260,7 +260,7 @@ export interface WhyInput {
 /**
  * 値が無いときの理由。読み込み中は null（骨組みを出す）。
  * 順番：取得失敗 → 対象外 → 取得失敗（保存が古い形で項目そのものが無い） → 欠測（元の表に ×） → 観測値なし（///：欠測または未観測）
- * → 判定できない（空欄） → 欠測。
+ * → 判定できない（空欄・行の無い日・値はあるのに出せないとき。欠測と言うのは元の表に × のときだけ：S-05）。
  * 12/4（R3-04・R3-11、渡辺さん）：空欄は、まだ出ていないのか観測していないのかを表から決められないので「判定できない」。
  * 取り込みが空欄から立てる未公表の印（unpublished）も、空欄だったことしか言わないので「まだ」の証拠にしない（日付でも、
  * 取得した日でも決めない）。印そのものは、取り直しの条件・確定の判定・値の採用が使うので残す。
@@ -272,7 +272,8 @@ export function whyMissing(x: WhyInput): NoValueWhy | null {
   if (x.state === "empty" || x.hoursState === "empty") return null;
   if (!x.forecast && x.date < availabilityOf(x.field).from) return "outside";
   const rows = (x.rows ?? []).filter((r): r is WeatherRow => !!r);
-  if (!rows.length) return x.forecast ? "outside" : "absent";
+  // 行の無い過ぎた日は、元の表に × があったとは言えないので「判定できない」（全体レビュー S-05。欠測は × のときだけ）。
+  if (!rows.length) return x.forecast ? "outside" : "undetermined";
   // 行はあるのに項目そのものが無い：保存が古い形（#509 の視程）か、出どころがその項目を持たない
   if (!rows.some((r) => x.field in r) && !rows.some((r) => r.unpublished?.includes(x.field))) return x.forecast ? "outside" : "failed";
   const at = stationLatLon(x.station) ?? DEFAULT_LAT_LON;
@@ -280,7 +281,9 @@ export function whyMissing(x: WhyInput): NoValueWhy | null {
   if (cells.includes("absent")) return "absent";
   if (cells.includes("unobserved")) return "unobserved";
   if (cells.includes("undetermined")) return "undetermined";
-  return "absent";
+  // 値の無いマスがある（元の表の書き方が残っていない）は今までどおり欠測。どのマスにも値があるのに値が出せない
+  // （今日の気圧で時間が足りない等）は、× ではないので「判定できない」（S-05）。
+  return rows.some((r) => r[x.field] == null || r[x.field] === "") ? "absent" : "undetermined";
 }
 
 /** 時間別の表で、夜は空欄に書く項目（日照・日射）。 */

@@ -844,6 +844,17 @@
         "test/data/month-marks.test.ts"
       ],
       "expect": "30日中26日の平均"
+    },
+    {
+      "id": "R-S05",
+      "kind": "行の無い過ぎた日を「欠測」と言う",
+      "file": "shared/availability.ts",
+      "from": "if (!rows.length) return x.forecast ? \"outside\" : \"undetermined\";",
+      "to": "if (!rows.length) return x.forecast ? \"outside\" : \"absent\";",
+      "tests": [
+        "test/availability.test.ts"
+      ],
+      "expect": "行の無い過ぎた日"
     }
   ]
 }
