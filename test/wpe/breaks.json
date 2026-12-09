@@ -811,6 +811,17 @@
         "test/data/day-states.test.ts"
       ],
       "expect": "この先も届かない日は読み込み中にしない"
+    },
+    {
+      "id": "R-FH01",
+      "kind": "過ぎた日の欠けを「N時まで」「まだ」と今日のように言う",
+      "file": "src/ui/forecastHistory/SplitHeader.tsx",
+      "from": "if (when === \"today\") return lastHour",
+      "to": "if (true) return lastHour",
+      "tests": [
+        "test/data/split-header-lead.test.ts"
+      ],
+      "expect": "過ぎた日"
     }
   ]
 }

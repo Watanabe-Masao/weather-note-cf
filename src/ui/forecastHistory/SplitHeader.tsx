@@ -3,6 +3,7 @@
 // - 下の段：時間帯の表を1つにまとめ、行を「予報」「実績」に分ける。同じ時間帯の列で上下に見比べられる。
 //   府県天気予報は4つの時間帯ごと、週間は「1日」で4列をまたぐ1マス。過ぎた時間帯は斜線の空き枠。
 
+import type { OneState } from "../../data/dayStates";
 import { JMA_MAX, JMA_MIN } from "../../../shared/timeBands";
 import { WeatherIcon } from "../WeatherIcon";
 import { isNightAt, shownSunHours } from "../../data/sun";
@@ -59,6 +60,15 @@ function Gap({
   return <span className={`fh-gap-v tone-${tone}`}>{txt}</span>;
 }
 
+/** 実績の時間ごとの値が 24 時間そろわないときの一言（FH-01）。 */
+export function actualLead(when: "past" | "today" | "ahead", state: OneState, lastHour: number | null, count: number): string {
+  if (when === "today") return lastHour != null ? `${lastHour}時まで` : state === "loading" ? "読み込み中" : "観測はこれから";
+  if (state === "loading") return "読み込み中";
+  if (state === "failed") return "時間ごとの値を取得できませんでした";
+  if (count > 0) return `${count}時間分（欠けあり）`;
+  return "時間ごとの記録はありません";
+}
+
 export function SplitHeader({
   s,
   slots,
@@ -67,10 +77,16 @@ export function SplitHeader({
   aPrev,
   dayIcon,
   station,
+  hoursState = "ready",
+  when = "past",
 }: {
   s: Slot;
   slots: Slot[];
   day: string;
+  /** 実績の時間ごとの値の状態（S-03 と同じ分け方、src/data/dayStates.ts）。「まだ」の代わりに、わけを言う（FH-01）。 */
+  hoursState?: OneState;
+  /** この日が今日か（今日は「N時まで」、過ぎた日は欠けたわけ）。 */
+  when?: "past" | "today" | "ahead";
   a: ActualDay | null | undefined;
   /** 前の日の実績（朝の最低 0〜9時 の 0時の値＝前の日の24時の値のため） */
   aPrev?: ActualDay | null;
@@ -190,15 +206,13 @@ export function SplitHeader({
             <span className="fh-kchip actual">実績</span>
             <span>{md(day)}</span>
             {ranged && <span className="fh-lead">9〜18時・0〜9時</span>}
-            {!done && (
-              <span className="fh-lead">
-                {hours.length ? `${hours[hours.length - 1].h}時まで` : "まだ"}
-              </span>
-            )}
-            {/* 「—」の理由（2026-11-19）：その範囲がまだ終わっていない（取り損ねではない） */}
+            {/* 実績のそろい具合（FH-01）：「まだ」は使わない（shared/availability.ts の予約の言葉）。今日は「N時まで」、
+                過ぎた日は、読み込み中・取得できなかった・時間が欠けた・記録が無い、を分けて言う。 */}
+            {!done && <span className="fh-lead">{actualLead(when, hoursState, hours.length ? hours[hours.length - 1].h : null, hours.length)}</span>}
+            {/* 「—」の理由（2026-11-19）：今日はその範囲がまだ終わっていない。過ぎた日は時間ごとの値がそろわない */}
             {!done && a && aMax == null && (
               <span className="fh-lead">
-                {ranged ? "最高（9〜18時）は18時まで決まらない" : "最高はその日が終わるまで決まらない"}
+                {when === "today" ? (ranged ? "最高（9〜18時）は18時まで決まらない" : "最高はその日が終わるまで決まらない") : "最高は時間ごとの値がそろわず決められない"}
               </span>
             )}
           </div>
