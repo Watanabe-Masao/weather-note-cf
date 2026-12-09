@@ -1069,14 +1069,6 @@
   "n": 1,
   "why": "降水確率（%）"
  },
- "src/ui/DayGlance.tsx#Tiles:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/DayGlance.tsx#Tiles:Math.ceil": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/ui/DayGlance.tsx#Tiles:Math.round": {
   "kind": "ratio",
   "n": 1,
@@ -1111,14 +1103,6 @@
   "kind": "geom",
   "n": 2,
   "why": "グラフの目盛りの値と目盛りの文字"
- },
- "src/ui/DayGlance.tsx#valueOf:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
- "src/ui/DayGlance.tsx#valueOf:toFixed": {
-  "kind": "unclassified",
-  "n": 1
  },
  "src/ui/DayGlance.tsx#DayBars:toFixed": {
   "kind": "unclassified",

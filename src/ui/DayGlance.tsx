@@ -36,7 +36,7 @@ import { TyphoonTag } from "./TyphoonTag";
 import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { dayWeatherOf, hoursWeather } from "../../shared/dayWeather";
 import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
-import { formatNumber } from "../../shared/numbers";
+import { formatNumber, roundJma } from "../../shared/numbers";
 import { meets, TH } from "../../shared/weatherThresholds";
 
 /** 差の書き方：+3.0 ／ −1.2 ／ ±0.0（丸めた値どうしの差）。 */
@@ -176,8 +176,9 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
   const month = [...x.before, row];
   const lows = month.map((r) => num(r.min)).filter((q): q is number => q != null);
   const highs = month.map((r) => num(r.max)).filter((q): q is number => q != null);
-  const mLo = lows.length ? Math.floor(Math.min(...lows)) : null;
-  const mHi = highs.length ? Math.ceil(Math.max(...highs)) : null;
+  // 範囲の端は切り捨て・切り上げをせず、表示の桁（0.1℃）で言う（全体レビュー D-07、engineering-principles の例）。
+  const mLo = lows.length ? Math.min(...lows) : null;
+  const mHi = highs.length ? Math.max(...highs) : null;
 
   const tile = (it: Item, head: ReactNode, body: ReactNode, wide = false) => (
     <div key={it} className={`dg-tile${wide ? " wide" : ""}${item === it ? " on" : ""}`} style={{ ["--tile-tone" as string]: COLOR[it] }}>
@@ -194,7 +195,7 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
         "temp",
         <>
           <span>気温</span>
-          <span>{mLo != null && mHi != null ? `この1か月 ${mLo}〜${mHi}℃ の中` : ""}</span>
+          <span>{mLo != null && mHi != null ? `この1か月 ${formatNumber(mLo, 1)}〜${formatNumber(mHi, 1)}℃ の中` : ""}</span>
         </>,
         <>
           <span className="dg-temps">
@@ -298,8 +299,9 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
             <span>{air.r ? (air.r.kind === "forecast" ? "CAMS の予測" : "CAMS のモデル") : ""}</span>
           </>,
           <>
-            <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³` : air.failed ? "取れませんでした" : air.r ? "なし" : "読み込み中"}</small>
-            <Bar value={pm?.pmMean ?? null} max={PM25_STANDARD * 2} color={DATA.humidityLow} marks={[PM25_STANDARD]} label={`環境基準 ${PM25_STANDARD}`} />
+            <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³${pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` : air.failed ? "取れませんでした" : air.r ? "値なし" : "読み込み中"}</small>
+            {/* 環境基準（日平均 35）と並べるのは、24 時間そろった日平均だけ（airSummary.ts の決まり、全体レビュー S-04） */}
+            <Bar value={pm?.pmMean ?? null} max={PM25_STANDARD * 2} color={DATA.humidityLow} marks={pm && pm.pmHours >= 24 ? [PM25_STANDARD] : []} label={pm && pm.pmHours >= 24 ? `環境基準 ${PM25_STANDARD}` : "PM2.5"} />
             <small className="dg-s">見通しの最小 {visMin == null ? "—" : `${formatNumber(visMin, 1)} km`}</small>
           </>,
         )}
@@ -638,15 +640,16 @@ function DayBars({
     if (item === "air") {
       const h = airOf[w];
       const d = h.length ? airDay(h) : null;
-      return d?.pmMean != null ? Math.round(d.pmMean) : null;
+      return d?.pmMean != null ? roundJma(d.pmMean, 0) : null;
     }
     const r = rowOf(w === "self" ? date : addDays(date, OFFSET[w]));
     const v = num(r?.[key]);
-    return v == null ? null : +v.toFixed(digits);
+    return v == null ? null : roundJma(v, digits);
   };
   const bars: { w: Who | "self"; name: string; v: number | null; fc: boolean }[] = [
-    { w: "week", name: nameOf("week").replace("（予報）", ""), v: valueOf("week"), fc: false },
-    { w: "prev", name: nameOf("prev").replace("（予報）", ""), v: valueOf("prev"), fc: false },
+    // 予報か実績かは行の種類で決める（全体レビュー C-06）：先の日を見ているとき、前の日も予報の日になる。
+    { w: "week", name: nameOf("week"), v: valueOf("week"), fc: rowOf(addDays(date, OFFSET.week))?.type === "forecast" || addDays(date, OFFSET.week) > today },
+    { w: "prev", name: nameOf("prev"), v: valueOf("prev"), fc: rowOf(addDays(date, OFFSET.prev))?.type === "forecast" || addDays(date, OFFSET.prev) > today },
     { w: "self", name: date === today ? "今日" : "この日", v: valueOf("self"), fc: rowOf(date)?.type === "forecast" },
     { w: "next", name: nameOf("next"), v: valueOf("next"), fc: rowOf(addDays(date, 1))?.type === "forecast" || addDays(date, 1) > today },
   ];
@@ -681,7 +684,7 @@ function DayBars({
         日の値（色の数は この日 − その日）{trend != null ? "・点線は1か月の流れ" : ""}
         {fit ? "・目盛りは0からではない" : ""}
       </figcaption>
-      <svg viewBox={`0 0 ${BW} 98`} className="dg-chart" role="img" aria-label={bars.map((b) => `${b.name} ${b.v == null ? "なし" : b.v}`).join("、")}>
+      <svg viewBox={`0 0 ${BW} 98`} className="dg-chart" role="img" aria-label={bars.map((b) => `${b.name} ${b.v == null ? "値なし" : b.v}`).join("、")}>
         <defs>
           <pattern id={`dg-bh-${item}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="5" stroke={color} className="dg-hatch" />
