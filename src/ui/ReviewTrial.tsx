@@ -26,6 +26,7 @@ const WHY: Record<ReviewReason, string> = {
   judgement: "「異常・記録的」など判定の言葉を足した",
   future: "先のことを書いた",
   latin: "英字がまじった",
+  lower: "下限（少なくとも）の数を合計と言い換えた・組で比べた断りが無い",
 };
 const REASON: Record<string, string> = { empty: "ふりかえる材料が足りません。", off: "このサーバーでは Workers AI をまだ使えません。", cap: "今日の上限に達しました。あす（UTC の日付が変わってから）もう一度試してください。" };
 

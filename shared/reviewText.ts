@@ -14,8 +14,15 @@ import { formatNumber } from "./numbers";
 export interface ReviewValue {
   /** その月（その日々）の値。 */
   v: number;
-  /** 前年同曜日の値。 */
+  /** 前年同曜日の値（古い形。今の端末は pair を送る）。 */
   prev?: number | null;
+  /** v は下限（欠けた日があり、取れた日の分。合計だけ：P5c-2b、集計の契約 2-5）。事実の文は「少なくとも」。 */
+  lower?: true;
+  /** 平均が欠けた日を除いた推定のとき：使えた日と予定の日（「30日中29日の平均」）。 */
+  used?: number;
+  of?: number;
+  /** 前年同曜日との組でそろえた比べ（P5c-2）：両方の年に値のある days 日での両側の値。days < of なら事実の文に「N日で比べて」。 */
+  pair?: { a: number; b: number; days: number; of: number };
 }
 /** ここ5年との比べ（shared/recent.ts の recentCompare と同じ数。終わった日だけ・2/29 を除く・項目ごとにそろった年だけ）。 */
 export interface RecentWireItem {
@@ -38,7 +45,7 @@ export interface ReviewWire {
   temp?: ReviewValue;
   max?: ReviewValue;
   min?: ReviewValue;
-  rain?: ReviewValue & { days?: number; prevDays?: number };
+  rain?: ReviewValue & { days?: number; daysLower?: true; prevDays?: number };
   sun?: ReviewValue;
   /** ここ5年（12/1 から平年の代わり：DS-12）。比べた日の数と、項目ごとの比べ。 */
   recent?: { days: number; temp?: RecentWireItem; rain?: RecentWireItem; sun?: RecentWireItem };
@@ -66,7 +73,20 @@ export function readReviewWire(body: unknown): ReviewWire {
     const o = x as Record<string, unknown> | undefined;
     if (!o || !isNum(o.v) || o.v < lo || o.v > hi) return undefined;
     const opt = (y: unknown) => (isNum(y) && y >= lo && y <= hi ? y : null);
-    return { v: o.v, prev: opt(o.prev) };
+    const nDays = (y: unknown) => (isNum(y) && Number.isInteger(y) && y >= 1 && y <= 366 ? y : undefined);
+    const used = nDays(o.used);
+    const of = nDays(o.of);
+    const pr = o.pair as Record<string, unknown> | undefined;
+    const pd = pr ? nDays(pr.days) : undefined;
+    const pof = pr ? nDays(pr.of) : undefined;
+    const pair = pr && opt(pr.a) != null && opt(pr.b) != null && pd != null && pof != null && pd <= pof ? { a: pr.a as number, b: pr.b as number, days: pd, of: pof } : undefined;
+    return {
+      v: o.v,
+      prev: opt(o.prev),
+      ...(o.lower === true ? { lower: true as const } : {}),
+      ...(used != null && of != null && used < of ? { used, of } : {}),
+      ...(pair ? { pair } : {}),
+    };
   };
   const rec = (x: unknown, lo: number, hi: number): RecentWireItem | undefined => {
     const o = x as Record<string, unknown> | undefined;
@@ -90,7 +110,7 @@ export function readReviewWire(body: unknown): ReviewWire {
     temp: val(b.temp, -50, 50),
     max: val(b.max, -50, 50),
     min: val(b.min, -50, 50),
-    rain: rain ? { ...rain, days: count(r?.days), prevDays: count(r?.prevDays) } : undefined,
+    rain: rain ? { ...rain, days: count(r?.days), ...(r?.daysLower === true ? { daysLower: true as const } : {}), prevDays: count(r?.prevDays) } : undefined,
     sun: val(b.sun, 0, 500),
     recent: recent && (recent.temp || recent.rain || recent.sun) ? recent : undefined,
     hot25: count(b.hot25),
@@ -111,16 +131,33 @@ function versus(who: string, v: number, other: number | null | undefined, unit: 
   return d === 0 ? `${who}と同じ。` : `${who}より${fmt(Math.abs(d))}${unit}${d > 0 ? words[0] : words[1]}。`;
 }
 
+/**
+ * 前年同曜日との比べの文（P5c-2b）：組でそろえた比べ（pair）があればそれで、組が欠けていれば「（両方の年に値のある N日で比べて）」を添える。
+ * pair が無く prev だけなら古い形（そろった値どうし）。どちらも無ければ比べない。
+ */
+function versusPrev(x: ReviewValue, unit: string, fmt: (v: number) => string, words: [string, string]): string {
+  if (x.pair) {
+    const s = versus("前年同曜日", x.pair.a, x.pair.b, unit, fmt, words);
+    return x.pair.days < x.pair.of ? s.replace(/。$/, `（両方の年に値のある${x.pair.days}日で比べて）。`) : s;
+  }
+  return versus("前年同曜日", x.v, x.prev, unit, fmt, words);
+}
+/** 平均の推定の注（「30日中29日の平均」）。 */
+const estOf = (x: ReviewValue) => (x.used != null && x.of != null ? `（${x.of}日中${x.used}日の平均）` : "");
+/** 下限の印（事実の文の「少なくとも」）。 */
+const low = (on: true | undefined) => (on ? "少なくとも" : "");
+
 /** 事実の文（決まりで作る）。AI に渡すのも、検査の元にするのも、画面に並べるのも、この文。 */
 export function reviewFacts(w: ReviewWire): string[] {
   const label = `${+w.month.slice(0, 4)}年${+w.month.slice(5)}月`;
   const out: string[] = [`${label}の${w.days}日分（${md(w.upTo)}まで）の記録です。`];
   const hi: [string, string] = ["高い", "低い"];
   const many: [string, string] = ["多い", "少ない"];
-  if (w.temp) out.push(`平均気温は${f1(w.temp.v)}℃。${versus("前年同曜日", w.temp.v, w.temp.prev, "℃", f1, hi)}`);
-  if (w.max && w.min) out.push(`最高気温の平均は${f1(w.max.v)}℃、最低気温の平均は${f1(w.min.v)}℃。`);
-  if (w.rain) out.push(`雨の量は${f0(w.rain.v)}mm${w.rain.days != null ? `（1mm以上の雨の日は${w.rain.days}日${w.rain.prevDays != null ? `、前年同曜日は${w.rain.prevDays}日` : ""}）` : ""}。${versus("前年同曜日", w.rain.v, w.rain.prev, "mm", f0, many)}`);
-  if (w.sun) out.push(`日照時間は${f0(w.sun.v)}時間。${versus("前年同曜日", w.sun.v, w.sun.prev, "時間", f0, many)}`);
+  // 下限（欠けた日がある合計・日数）は「少なくとも」、欠けた日を除いた平均は「30日中29日の平均」（P5c-2b、集計の契約 2-5）。
+  if (w.temp) out.push(`平均気温は${f1(w.temp.v)}℃${estOf(w.temp)}。${versusPrev(w.temp, "℃", f1, hi)}`);
+  if (w.max && w.min) out.push(`最高気温の平均は${f1(w.max.v)}℃${estOf(w.max)}、最低気温の平均は${f1(w.min.v)}℃${estOf(w.min)}。`);
+  if (w.rain) out.push(`雨の量は${low(w.rain.lower)}${f0(w.rain.v)}mm${w.rain.days != null ? `（1mm以上の雨の日は${low(w.rain.daysLower)}${w.rain.days}日${w.rain.prevDays != null ? `、前年同曜日は${w.rain.prevDays}日` : ""}）` : ""}。${versusPrev(w.rain, "mm", f0, many)}`);
+  if (w.sun) out.push(`日照時間は${low(w.sun.lower)}${f0(w.sun.v)}時間。${versusPrev(w.sun, "時間", f0, many)}`);
   // ここ5年（shared/recent.ts）：画面と同じ数・同じ丸め。差と幅の言葉はここで決まりから作り、AI はこの文の数と言い方だけを使える。
   const r = w.recent;
   if (r && (r.temp || r.rain || r.sun)) {
@@ -152,7 +189,7 @@ export const REVIEW_SYSTEM = [
   "5. 「です・ます」で書く。説明や前置き、見出しは書かず、文だけを返す。",
 ].join("\n");
 
-export type ReviewReason = "empty" | "long" | "sentences" | "numbers" | "versus" | "advice" | "judgement" | "latin" | "future";
+export type ReviewReason = "empty" | "long" | "sentences" | "numbers" | "versus" | "lower" | "advice" | "judgement" | "latin" | "future";
 
 const ADVICE = /上着|傘|お出かけ|日和|注意|気をつけ|ください|ましょう|おすすめ|洗濯|熱中症|体調|暖かくして|快適|過ごしやす|絶好|残念|嬉し|楽し/;
 const FUTURE = /見込み|予報|予想|でしょう|見通し|来月|今後/;
@@ -180,6 +217,22 @@ export function verifyReview(facts: string[], text: string): ReviewReason[] {
     const name = m[1] === "日差し" ? "日照" : m[1];
     if (!new RegExp(`${name}[^。]*?${m[2]}`).test(facts1)) out.push("versus");
   }
+  // 下限（「少なくとも」の付いた数）を、合計や確定の数として言い換えない（P5c-2b、集計の契約 2-5）：
+  // 事実で「少なくとも」の付いた数を AI が使うなら、すぐ前に「少なくとも」か、すぐ後に「以上」が要る。
+  const lowers = new Set([...half(facts1).matchAll(/少なくとも(\d+(?:\.\d+)?)/g)].map((m) => m[1]));
+  const ht = half(t);
+  for (const m of ht.matchAll(/\d+(?:\.\d+)?/g)) {
+    if (!lowers.has(m[0]) || /[\d.]/.test(ht[m.index! - 1] ?? "")) continue;
+    const before = ht.slice(Math.max(0, m.index! - 8), m.index!);
+    const after = ht.slice(m.index! + m[0].length, m.index! + m[0].length + 6);
+    if (!/少なくとも\s*$/.test(before) && !/^\s*(mm|時間|日)?\s*以上/.test(after)) {
+      out.push("lower");
+      break;
+    }
+  }
+  // 組で比べた差（「N日で比べて」の付いた比べ）を使うなら、その断り（「日で比べ」）も残す。
+  const narrowed = facts.filter((f) => /日で比べて/.test(f)).flatMap((f) => pairs(f));
+  if (narrowed.length && pairs(t).some((p) => narrowed.includes(p)) && !/日で比べ/.test(t)) out.push("lower");
   if (ADVICE.test(t)) out.push("advice");
   // 統計の判定の言葉（異常・記録的…）は、事実に無ければ足さない（DS-13）。
   if (hasStatJudgement(t) && !hasStatJudgement(facts1)) out.push("judgement");
