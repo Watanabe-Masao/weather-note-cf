@@ -3,6 +3,7 @@
 // outlined) and lighter. Forecast days are a hatched background with 予報 at the top.
 // Missing values break the line (never interpolated).
 
+import { dayStateOf, hoursStateOf } from "../data/dayStates";
 import type { DataColor } from "../design/tokens";
 import { usualLightOf } from "../light";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -380,6 +381,9 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
           if (!first) return null;
           const a = first.points[shownIndex].v;
           const b = pick(first.s.key, true).points[shownIndex].v;
+          // 読み込み中の側があれば、差の文は出さない（「確認できず」は、読み終わって値が無いときだけ。全体レビュー C-05）。
+          const loadingOf = (d: string) => dayStateOf(store, station, d) === "loading" || (!!metric.needsHours && hoursStateOf(store, station, d) === "loading");
+          if ((a == null && loadingOf(shownDay)) || (b == null && loadingOf(shownPartner))) return null;
           const who = nounOf?.(shownDay) ?? shortDay(shownPartner, shownDay, { weekday: true });
           const today = jstToday();
           const cap = atLeastCapOf(metric.id);

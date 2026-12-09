@@ -22,6 +22,11 @@ describe("無いときの理由", () => {
     expect(whyMissing({ field: "visibility", date: "2025-11-08", state: "ready", hoursState: "ready", rows: [row("2025-11-08", { temp: 15 })] })).toBe("failed");
     expect(whyMissing({ field: "visibility", date: "2025-11-08", state: "ready", hoursState: "ready", rows: [row("2025-11-08", { visibility: null })] })).toBe("absent");
   });
+  it("行の無い過ぎた日と、どのマスにも値があるのに出せない値は「判定できない」（欠測は × のときだけ：全体レビュー S-05）", () => {
+    expect(whyMissing({ field: "temp", date: "2025-11-08", state: "ready", rows: [null] })).toBe("undetermined");
+    expect(whyMissing({ field: "pressure", date: "2026-11-24", state: "ready", hoursState: "ready", hourly: true, rows: [row("2026-11-24", { pressure: 1012 }), row("2026-11-24", { pressure: 1013 })] })).toBe("undetermined");
+    expect(whyMissing({ field: "temp", date: "2026-11-24", state: "ready", rows: [null], forecast: true })).toBe("outside");
+  });
 });
 
 describe("観測の方法の区間（視程・天気）", () => {
