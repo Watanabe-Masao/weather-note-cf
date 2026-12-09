@@ -547,6 +547,17 @@
         "test/wpe/calc-sites.test.ts"
       ],
       "expect": "増えた"
+    },
+    {
+      "id": "P5b",
+      "kind": "月の報告で資料不足の値を外さない（DS-10 を破る）",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "  const val = (r: WeatherRow | null, k: string) => (isInsufficient(r, k) ? null : num(r?.[k]));",
+      "to": "  const val = (r: WeatherRow | null, k: string) => num(r?.[k]);",
+      "tests": [
+        "test/data/month-report.test.ts"
+      ],
+      "expect": "資料不足"
     }
   ]
 }

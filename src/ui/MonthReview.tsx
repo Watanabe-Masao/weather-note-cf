@@ -1083,7 +1083,7 @@ function longestRun(days: string[], rows: (WeatherRow | null)[], test: (r: Weath
  * The month as a report: the thirds of the month (上旬・中旬・下旬) beside 前年同曜日, then a few lines per
  * topic (気温, 雨と日差し, 目立った日, 日の出・日の入り). 曜日 and 肌感 have their own pages.
  */
-function MonthReport({
+export function MonthReport({
   station,
   days,
   rows,
@@ -1107,7 +1107,9 @@ function MonthReport({
   typhoonKnown: { none: boolean; record: TyphoonRecord | null } | null;
 }) {
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
-  const vals = (rs: (WeatherRow | null)[], k: string) => rs.map((r) => num(r?.[k])).filter((v): v is number => v != null);
+  // 資料不足の値は外す（DS-10。月の集計の statsOf と同じ：P5b、意味修正）。
+  const val = (r: WeatherRow | null, k: string) => (isInsufficient(r, k) ? null : num(r?.[k]));
+  const vals = (rs: (WeatherRow | null)[], k: string) => rs.map((r) => val(r, k)).filter((v): v is number => v != null);
   // By the day of the month (the days may be a choice, not the whole month).
   const third = (rs: (WeatherRow | null)[], lo: number, hi: number) => rs.filter((_, i) => +days[i].slice(8) >= lo && +days[i].slice(8) <= hi);
   const thirds = THIRDS.map(([name, lo, hi]) => {
@@ -1125,12 +1127,13 @@ function MonthReport({
   const trend = first == null || last == null ? null : Math.abs(last - first) < WORD_BOUNDS.trendFlat ? "月を通して大きな変化はなかった" : last < first ? `上旬から下旬へ ${formatNumber(first - last, 1)}℃ 下がった` : `上旬から下旬へ ${formatNumber(last - first, 1)}℃ 上がった`;
   const hot = vals(rows, "max").filter((v) => meets(TH.summerDay, v)).length;
   const hotB = vals(rowsB, "max").filter((v) => meets(TH.summerDay, v)).length;
-  const spread = rows.map((r, i) => ({ d: days[i], v: num(r?.max) != null && num(r?.min) != null ? num(r!.max)! - num(r!.min)! : null })).filter((x) => x.v != null) as { d: string; v: number }[];
+  const spread = rows.map((r, i) => ({ d: days[i], v: val(r, "max") != null && val(r, "min") != null ? val(r, "max")! - val(r, "min")! : null })).filter((x) => x.v != null) as { d: string; v: number }[];
   const bigSpread = spread.filter((x) => meets(TH.wideRangeDay, x.v)).length;
 
   // 雨と日差し: the longest wet and sunny runs, the wettest third.
-  const wet = longestRun(days, rows, (r) => meets(TH.rainDay, num(r.rain) ?? 0));
-  const sunny = longestRun(days, rows, (r) => meets(TH.sunnyDay, num(r.sun) ?? 0));
+  // 資料不足の日は、値の無い日と同じく続きを切る（「少なくとも N 日」と言うのは P5c）。
+  const wet = longestRun(days, rows, (r) => meets(TH.rainDay, val(r, "rain") ?? 0));
+  const sunny = longestRun(days, rows, (r) => meets(TH.sunnyDay, val(r, "sun") ?? 0));
   const wettest = [...thirds].sort((x, y) => (y.rain ?? 0) - (x.rain ?? 0))[0];
   const sunnyDays = vals(rows, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
   const sunnyDaysB = vals(rowsB, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
