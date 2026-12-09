@@ -602,6 +602,39 @@
         "test/data/month-marks.test.ts"
       ],
       "expect": "そろっていれば印は無い"
+    },
+    {
+      "id": "P5c-2a",
+      "kind": "組をそろえずに差を出す（片側だけの日の相手の値が差に入る）",
+      "file": "shared/wpe/public.ts",
+      "from": "const masked = (s: Series): Series => ({ ...s, points: s.points.map((p, i) => (paired[i] ? p : { t: p.t, val: { none: \"undetermined\" as const } })) });",
+      "to": "const masked = (s: Series): Series => s;",
+      "tests": [
+        "test/wpe/pair-diff.test.ts"
+      ],
+      "expect": "外した日の相手の値は差に入らない"
+    },
+    {
+      "id": "P5c-2b",
+      "kind": "欠けた組が 10% を超えても差を出す",
+      "file": "shared/wpe/public.ts",
+      "from": "if (expected - pairs > allowedMissing(expected, PAIR_DAYS.maxMissingShare) || pairs < PAIR_DAYS.minDays)",
+      "to": "if (pairs < PAIR_DAYS.minDays)",
+      "tests": [
+        "test/wpe/pair-diff.test.ts"
+      ],
+      "expect": "10% を超えたら差は出さない"
+    },
+    {
+      "id": "P5c-2c",
+      "kind": "組が欠けているのに「N 日で比べて」を添えない",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "${pair && pair.pairs < pair.expected ? `（${pair.pairs}日で）` : \"\"}",
+      "to": "",
+      "tests": [
+        "test/data/month-marks.test.ts"
+      ],
+      "expect": "タイルは組の差と"
     }
   ]
 }

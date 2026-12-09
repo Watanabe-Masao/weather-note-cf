@@ -9,7 +9,8 @@ import type { WeatherRow } from "../types";
 import { meaningOf } from "./ledger";
 import { OPS } from "./registry";
 import { type DayFacts, type DayRow, type HourDay, seriesOfDayRows, seriesOfHours } from "./series";
-import { opName, run } from "./op";
+import { opName, run, usable } from "./op";
+import { allowedMissing, PERIOD_DAYS } from "./needed";
 import type { Outcome } from "./types";
 import { runTempFall, TEMP_FALL, tempFallDef, type TempFallResult } from "./tempFall";
 import type { Series } from "./types";
@@ -171,3 +172,64 @@ export function aggregateOf(
   return { answer, result: run(op, series, (m.params ?? {}) as never), facts };
 }
 
+
+/**
+ * 組でそろえた差の線（集計の契約 Q8）：欠けた組は予定の組の 10% まで（切り捨て）、下限 2 組。期間の平均の線（PERIOD_DAYS、Q7）と同じ数なので、
+ * 同じ定数を使う（needed.ts に新しい定数を足すと、それを読む演算すべての指紋が動くため。数を分けたくなったら、そのときに足す）。
+ */
+const PAIR_DAYS = PERIOD_DAYS;
+
+/** 組でそろえた差の答え（pairDiffOf）。a・b は組だけで数えた両側の値（平均・合計・日数）、d は a − b。pairs は組の数、expected は予定の組の数。 */
+export interface PairDiff {
+  a: number;
+  b: number;
+  d: number;
+  pairs: number;
+  expected: number;
+}
+
+/**
+ * 組でそろえた差の公開の入口（WPE M6 Phase 7 P5c-2、集計の契約 Q8・2-5 の 1）：見ている日々と比べる日々を、並びの順で 1 日ずつ組にし
+ * （月の画面なら前年同曜日）、両側に使える値のある組だけで、台帳の意味（平均・合計・日数）を両側に数えて差を返す。
+ * 使える値かは演算と同じ決まり（op.ts の usable：欠測・資料不足・品質の外を外す）。片側だけ使える日は、両側とも外す（none: "undetermined"）。
+ * 欠けた組が予定の組の 10%（切り捨て）を超えるか、組が 2 つに満たなければ、差は返さない（short）。
+ * 新しい演算は足さない：組をそろえるのは入口の仕事で、数えるのは台帳の意味の演算（agg.mean・agg.sum・agg.count）のまま
+ * （同じ組の上での平均の差＝差の平均、合計・日数の差も同じ）。設計 2-7 の agg.pairDiff@1 の代わり（P5c-2 の PR に書く）。
+ */
+export function pairDiffOf(
+  meaning: string,
+  where: string,
+  days: { a: readonly AggDay[]; b: readonly AggDay[] },
+  frames: { a: { from: string; to: string }; b: { from: string; to: string } },
+  req: Pick<UseRequest, "now"> = {},
+): { answer: UseAnswer; result?: PairDiff | { short: { pairs: number; expected: number } } } {
+  const m = meaningOf(meaning);
+  if (!m) return { answer: { ok: false, asset: meaning, refused: "unknown-meaning", why: `意味の台帳に無い：${meaning}` } };
+  const op = OPS.find((o) => opName(o) === m.op);
+  if (!op) throw new Error(`台帳の演算が登録に無い：${m.op}`);
+  if (days.a.length !== days.b.length) throw new Error(`組でそろえた差：日の数が違う（${days.a.length} と ${days.b.length}）`);
+  const rows = (ds: readonly AggDay[]): DayRow[] => ds.map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, ...(jst(d.fetchedAt) ? { fetchedAt: jst(d.fetchedAt)! } : {}) }));
+  const sa = seriesOfDayRows(m.var, rows(days.a), frames.a, { where, dates: days.a.map((d) => d.date) }).series;
+  const sb = seriesOfDayRows(m.var, rows(days.b), frames.b, { where, dates: days.b.map((d) => d.date) }).series;
+  if (sa.points.length !== sb.points.length) throw new Error(`組でそろえた差：期間の日の数が違う（${sa.points.length} と ${sb.points.length}）`);
+  const params = { ...Object.fromEntries(Object.entries(op.params).map(([k, p]) => [k, (p as { value: number }).value])), ...(m.params ?? {}) };
+  const answer = checkUse(m.op, { channel: "public", dataUse: "past-observed", claimUse: "fact", inputs: [sa, sb], params, ...req });
+  if (!answer.ok) return { answer };
+  const okA = new Set(usable(sa, op).points.map((p) => p.t));
+  const okB = new Set(usable(sb, op).points.map((p) => p.t));
+  const paired = sa.points.map((p, i) => okA.has(p.t) && okB.has(sb.points[i].t));
+  const pairs = paired.filter(Boolean).length;
+  const expected = sa.points.length;
+  if (expected - pairs > allowedMissing(expected, PAIR_DAYS.maxMissingShare) || pairs < PAIR_DAYS.minDays) return { answer, result: { short: { pairs, expected } } };
+  // 片側だけの日は「判定できない」として外す（組にできない。types.ts に新しい理由を足すと、それを読む演算すべての指紋が動くので、既にある理由を使う）。
+  const masked = (s: Series): Series => ({ ...s, points: s.points.map((p, i) => (paired[i] ? p : { t: p.t, val: { none: "undetermined" as const } })) });
+  const valueOf = (s: Series): number => {
+    const o = run(op, masked(s), (m.params ?? {}) as never);
+    if (!("finding" in o)) throw new Error(`組でそろえた差：${meaning} が数えられない（組は ${pairs}）`);
+    const c = o.finding.claim;
+    return (typeof c.v === "number" ? c.v : c.n) as number;
+  };
+  const a = valueOf(sa);
+  const b = valueOf(sb);
+  return { answer, result: { a, b, d: a - b, pairs, expected } };
+}

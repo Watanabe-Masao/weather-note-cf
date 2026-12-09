@@ -9,13 +9,13 @@ import { SCALE_STEPS } from "../../shared/feel";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
 import { Priority } from "../data/plan";
-import { num, signedDiff } from "../design/format";
+import { num } from "../design/format";
 import { DATA, FEEL_SCALE_COLORS, feelFillLook, RADIUS } from "../design/tokens";
 import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { cmpOf, diffDays, OverNote, InsufficientNote, overTag, recentDays, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { OverNote, PairNote, pairShown, pairsOf, InsufficientNote, overTag, recentDays, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
@@ -59,6 +59,8 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const scope = recentScope(days, rc, today);
   const leanRecent = rc ? recentLean(rc) : [];
   const b = statsOf(store, station, daysB);
+  // 前年との差は、両方の年に値のある日の組だけで（P5c-2）。
+  const pr = pairsOf(store, station, days, daysB);
   const months = MONTHS.map((m) => {
     const ds = days.filter((d) => d.slice(5, 7) === m);
     return { m, a: statsOf(store, station, ds), b: statsOf(store, station, yearBackDays(ds)), n: ds.length };
@@ -71,20 +73,20 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const frost = (st: MonthStats) => st.rows.filter((r) => { const v = nv(r, "min"); return v != null && meets(TH.winterDay, v); }).length;
   const rows: ReadoutRow[] = [
     // 欠けのある値（P5c-1、月の概要と同じ）：下限は「少なくとも」、札のある平均は札、差はどちらかに印があれば「—」。
-    { key: "max", label: "最高の平均", unit: "℃", color: DATA.hot, a: avgShown(a, "max"), b: avgShown(b, "max"), diff: signedDiff(cmpOf(a, "max"), cmpOf(b, "max"), "℃") },
-    { key: "min", label: "最低の平均", unit: "℃", color: DATA.cold, a: avgShown(a, "min"), b: avgShown(b, "min"), diff: signedDiff(cmpOf(a, "min"), cmpOf(b, "min"), "℃") },
-    { key: "rainDays", label: "雨の日", text: true, unit: "", a: shownOf(a, "rainDays", 0, "日"), b: shownOf(b, "rainDays", 0, "日"), diff: diffDays(a, b, "rainDays") },
-    { key: "hot25", label: "夏日", text: true, unit: "", a: shownOf(a, "hot25", 0, "日"), b: shownOf(b, "hot25", 0, "日"), diff: diffDays(a, b, "hot25") },
-    { key: "hot30", label: "真夏日", text: true, unit: "", a: shownOf(a, "hot30", 0, "日"), b: shownOf(b, "hot30", 0, "日"), diff: diffDays(a, b, "hot30") },
+    { key: "max", label: "最高の平均", unit: "℃", color: DATA.hot, a: avgShown(a, "max"), b: avgShown(b, "max"), diff: pairShown(pr.max, "℃") },
+    { key: "min", label: "最低の平均", unit: "℃", color: DATA.cold, a: avgShown(a, "min"), b: avgShown(b, "min"), diff: pairShown(pr.min, "℃") },
+    { key: "rainDays", label: "雨の日", text: true, unit: "", a: shownOf(a, "rainDays", 0, "日"), b: shownOf(b, "rainDays", 0, "日"), diff: pairShown(pr.rainDays, 0) },
+    { key: "hot25", label: "夏日", text: true, unit: "", a: shownOf(a, "hot25", 0, "日"), b: shownOf(b, "hot25", 0, "日"), diff: pairShown(pr.hot25, 0) },
+    { key: "hot30", label: "真夏日", text: true, unit: "", a: shownOf(a, "hot30", 0, "日"), b: shownOf(b, "hot30", 0, "日"), diff: pairShown(pr.hot30, 0) },
     { key: "frost", label: "冬日", text: true, unit: "", a: cnt(frost(a)), b: cnt(frost(b)), diff: dn(frost(a), frost(b)) },
     { key: "storm", label: "嵐の日", text: true, unit: "", a: cnt(a.storm), b: cnt(b.storm), diff: dn(a.storm, b.storm) },
   ];
   const lean: string[] = [];
   // 言葉は印の無い値どうしだけ（P5c-1、集計の契約 2-5）。
-  const [ta, tb, ra, rb, sa, sb] = [cmpOf(a, "temp"), cmpOf(b, "temp"), cmpOf(a, "rain"), cmpOf(b, "rain"), cmpOf(a, "sun"), cmpOf(b, "sun")];
-  if (ta != null && tb != null) lean.push(Math.abs(ta - tb) < WORD_BOUNDS.tempSame.year ? "気温は前年並み" : ta > tb ? "前年より暖かく" : "前年より涼しく");
-  if (ra != null && rb != null) lean.push(Math.abs(ra - rb) < Math.max(WORD_BOUNDS.rainSame.year.mm, rb * WORD_BOUNDS.rainSame.year.share) ? "雨は同じくらい" : ra > rb ? "雨は多め" : "雨は少なめ");
-  if (sa != null && sb != null && sb > 0) lean.push(sa / sb > WORD_BOUNDS.sunRatio.year.more ? "日差しは多め" : sa / sb < WORD_BOUNDS.sunRatio.year.less ? "日差しは少なめ" : "日差しは同じくらい");
+  const [pt, prn, ps] = [pr.temp, pr.rain, pr.sun];
+  if (pt) lean.push(Math.abs(pt.d) < WORD_BOUNDS.tempSame.year ? "気温は前年並み" : pt.d > 0 ? "前年より暖かく" : "前年より涼しく");
+  if (prn) lean.push(Math.abs(prn.d) < Math.max(WORD_BOUNDS.rainSame.year.mm, prn.b * WORD_BOUNDS.rainSame.year.share) ? "雨は同じくらい" : prn.d > 0 ? "雨は多め" : "雨は少なめ");
+  if (ps && ps.b > 0) lean.push(ps.a / ps.b > WORD_BOUNDS.sunRatio.year.more ? "日差しは多め" : ps.a / ps.b < WORD_BOUNDS.sunRatio.year.less ? "日差しは少なめ" : "日差しは同じくらい");
   const best = (score: (r: WeatherRow) => number | null, hi: boolean) => {
     let at = -1;
     let v: number | null = null;
@@ -115,9 +117,9 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         </p>
         {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
         <div className="month-tiles">
-          <Tile name="平均気温" a={a} b={b} k="temp" unit="℃" digits={1} color={DATA.mean} recent={rc?.temp} mark={!!scope} />
-          <Tile name="雨" a={a} b={b} k="rain" unit="mm" digits={0} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
-          <Tile name="日照" a={a} b={b} k="sun" unit="時間" digits={0} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
+          <Tile name="平均気温" a={a} b={b} k="temp" pair={pr.temp} unit="℃" digits={1} color={DATA.mean} recent={rc?.temp} mark={!!scope} />
+          <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} unit="mm" digits={0} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
+          <Tile name="日照" a={a} b={b} k="sun" pair={pr.sun} unit="時間" digits={0} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
         </div>
         <RecentScopeNote text={scope} />
         {rc && <RecentNote rc={rc} />}
@@ -140,6 +142,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         <>
           <GraphReadout title="年の値" unit="" dates={{ a: `’${year.slice(2)}`, b: `’${prev.slice(2)}` }} rows={rows} />
           <OverNote a={a} b={b} keys={["max", "min"]} />
+          <PairNote pairs={pr} keys={["temp", "max", "min", "rain", "rainDays", "sun", "hot25", "hot30"]} />
           <p className="chart-key-note">雨の日は1mm以上、夏日は最高25℃以上、真夏日は30℃以上、冬日は最低0℃未満の日。</p>
           <ul className="year-standouts">
             {standouts.map((x) =>

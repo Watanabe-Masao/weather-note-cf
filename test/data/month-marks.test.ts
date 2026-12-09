@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../../src/data/store";
-import { cmpOf, diffDays, overTag, shownOf, statsOf, Tile } from "../../src/ui/MonthReview";
+import { cmpOf, diffDays, overTag, PairNote, pairShown, pairsOf, shownOf, statsOf, Tile } from "../../src/ui/MonthReview";
 
 const days = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
 const row = (d: string, o: Partial<WeatherRow> = {}) => ({ date: d, n: +d.slice(8), type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 15, max: 20, min: 10, rain: 2, sun: 5, ...o }) as WeatherRow;
@@ -53,5 +53,32 @@ describe("選んだ日だけの集計（P5c-1 の直し）：予定の日は選�
   it("選んだ日の中に欠けがあれば、その日だけが欠け（4 日中 3 日）", () => {
     const s = statsOf(storeOf(Object.fromEntries(days.map((d) => [d, d === "2026-11-14" ? null : row(d)]))), "47893", sat);
     expect([s.rain, s.q.rain, overTag(s, "temp")]).toEqual([6, { lower: true }, "資料不足（4 日中 3 日）"]);
+  });
+});
+
+describe("前年との差は組でそろえて（P5c-2、集計の契約 Q8）", () => {
+  const prev = days.map((d) => `2025-${d.slice(5)}`);
+  const both = (missingA: string[], missingB: string[], o: (d: string) => Partial<WeatherRow> = () => ({})) =>
+    storeOf({ ...Object.fromEntries(days.map((d) => [d, missingA.includes(d) ? null : row(d, o(d))])), ...Object.fromEntries(prev.map((d) => [d, missingB.includes(d) ? null : row(d)])) });
+  it("今年の雨が 3 日欠けても、前年の同じ 3 日を外した 27 日で差を出す（下限の合計でも差は出る）", () => {
+    const st = both(["2026-11-12", "2026-11-13", "2026-11-14"], [], () => ({ rain: 3 }));
+    const p = pairsOf(st, "47893", days, prev);
+    expect(p.rain).toMatchObject({ a: 81, b: 54, d: 27, pairs: 27, expected: 30 });
+    expect([pairShown(p.rain, "mm"), pairShown(p.rainDays, 0)]).toEqual(["+27.0", "±0"]);
+  });
+  it("欠けた組が 10% を超えたら差は「—」", () => {
+    const p = pairsOf(both(["2026-11-01", "2026-11-02"], ["2025-11-20", "2025-11-21"]), "47893", days, prev);
+    expect([p.temp, pairShown(p.temp, "℃")]).toEqual([null, "—"]);
+  });
+  it("タイルは組の差と「（N日で）」。注記に、組で比べた項目と日数", () => {
+    const st = both(["2026-11-12"], []);
+    const a = statsOf(st, "47893", days);
+    const b = statsOf(st, "47893", prev);
+    const p = pairsOf(st, "47893", days, prev);
+    const tile = text(renderToStaticMarkup(createElement(Tile, { name: "x", a, b, k: "rain", unit: "mm", digits: 0, color: "#000", pair: p.rain })));
+    expect(tile).toBe("x 少なくとも 58 mm 前年 ±0（29日で）");
+    const note = text(renderToStaticMarkup(createElement(PairNote, { pairs: p, keys: ["temp", "rain"] })));
+    expect(note).toBe("前年との差は、両方の年に値のある日どうしで比べています（平均気温 29 日・降水の合計 29 日／30 日）。");
+    expect(renderToStaticMarkup(createElement(PairNote, { pairs: pairsOf(both([], []), "47893", days, prev), keys: ["temp"] }))).toBe("");
   });
 });
