@@ -800,6 +800,17 @@
         "test/data/day-states.test.ts"
       ],
       "expect": "読み込みが終われば"
+    },
+    {
+      "id": "R-S03",
+      "kind": "この先も届かない時間ごとの値を、読み込み中と言い続ける",
+      "file": "src/data/dayStates.ts",
+      "from": "return store.hoursComing(station, date) ? \"loading\" : \"none\";",
+      "to": "return \"loading\";",
+      "tests": [
+        "test/data/day-states.test.ts"
+      ],
+      "expect": "この先も届かない日は読み込み中にしない"
     }
   ]
 }

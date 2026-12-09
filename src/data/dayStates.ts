@@ -32,3 +32,30 @@ export function dayStateNote(c: DayStateCounts, total: number): string | null {
   const parts = [c.failed ? `取得できなかった日 ${c.failed}日` : "", c.none ? `記録の無い日 ${c.none}日` : ""].filter(Boolean);
   return parts.length ? `${parts.join("・")}があります（欠けとして数えています）。` : null;
 }
+
+/** 1 日の状態（S-03）：loading＝まだ読み込んでいない、failed＝取得に失敗、none＝記録・予報が無い（範囲の外も）、ready＝ある。 */
+export type OneState = "loading" | "failed" | "none" | "ready";
+
+export function dayStateOf(store: WeatherStore | null, station: string, date: string): OneState {
+  const v = store?.getDay(station, date);
+  if (!v || v.state === "empty") return "loading";
+  if (v.state === "error") return "failed";
+  return v.state === "ready" && v.row ? "ready" : "none";
+}
+
+/** 時間ごとの状態：まだ届いていなくても、この先も届かない日（hoursComing が false）は読み込み中にしない（EventSheet・HourCompare と同じ見方）。 */
+export function hoursStateOf(store: WeatherStore | null, station: string, date: string): OneState {
+  const h = store?.getHours(station, date);
+  if (!h || !store) return "loading";
+  if (h.state === "error") return "failed";
+  if (h.state === "empty") return store.hoursComing(station, date) ? "loading" : "none";
+  return h.state === "ready" && h.rows.length ? "ready" : "none";
+}
+
+/** 値の無いときの言い方（読み込み中は null：骨組みや「…」のまま）。future は今日より先の日（記録でなく予報）。 */
+export function missingText(state: OneState, what: "day" | "hours", future: boolean): string | null {
+  const thing = what === "day" ? (future ? "この日の予報" : "この日の記録") : future ? "時間ごとの予報" : "時間ごとの値";
+  if (state === "failed") return `${thing}を取得できませんでした`;
+  if (state === "none") return `${thing}はありません`;
+  return null;
+}

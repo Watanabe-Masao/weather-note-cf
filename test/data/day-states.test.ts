@@ -1,6 +1,6 @@
 // 日の記録の状態（全体レビュー S-02）：読み込み中は empty の日だけ。失敗・記録なしを読み込み中と言わない。
 import { describe, expect, it } from "vitest";
-import { dayStateCounts, dayStateNote } from "../../src/data/dayStates";
+import { dayStateCounts, dayStateNote, dayStateOf, hoursStateOf, missingText } from "../../src/data/dayStates";
 import type { WeatherStore } from "../../src/data/store";
 
 const days = ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"];
@@ -20,5 +20,27 @@ describe("日の記録の状態の 1 行（S-02）", () => {
   it("全部そろえば何も言わない", () => {
     const c = dayStateCounts(storeOf(Object.fromEntries(days.map((d) => [d, "ready" as const]))), "47893", days);
     expect(dayStateNote(c, 4)).toBeNull();
+  });
+});
+
+describe("1 日の状態と言い方（S-03）", () => {
+  const one = (day: string, hours: string, coming: boolean) =>
+    ({
+      getDay: () => ({ state: day === "none" ? "ready" : day, row: day === "ready" ? {} : null }),
+      getHours: () => ({ state: hours === "none" ? "ready" : hours, rows: hours === "ready" ? [{}] : [] }),
+      hoursComing: () => coming,
+    }) as unknown as WeatherStore;
+  it("日：読み込み中は言わない（骨組み・「…」のまま）。失敗と記録なしは、そう言う。先の日は「予報」", () => {
+    expect(missingText(dayStateOf(one("empty", "empty", true), "s", "d"), "day", false)).toBeNull();
+    expect(missingText(dayStateOf(one("error", "empty", true), "s", "d"), "day", false)).toBe("この日の記録を取得できませんでした");
+    expect(missingText(dayStateOf(one("none", "empty", true), "s", "d"), "day", false)).toBe("この日の記録はありません");
+    expect(missingText(dayStateOf(one("outside", "empty", true), "s", "d"), "day", true)).toBe("この日の予報はありません");
+  });
+  it("時間ごと：まだ届かなくても、この先も届かない日は読み込み中にしない", () => {
+    expect(hoursStateOf(one("ready", "empty", true), "s", "d")).toBe("loading");
+    expect(hoursStateOf(one("ready", "empty", false), "s", "d")).toBe("none");
+    expect(missingText(hoursStateOf(one("ready", "empty", false), "s", "d"), "hours", false)).toBe("時間ごとの値はありません");
+    expect(missingText(hoursStateOf(one("ready", "error", false), "s", "d"), "hours", false)).toBe("時間ごとの値を取得できませんでした");
+    expect(hoursStateOf(one("ready", "ready", false), "s", "d")).toBe("ready");
   });
 });
