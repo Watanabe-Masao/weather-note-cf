@@ -8,7 +8,7 @@
 //   空・光：日照の時間と日の出・日の入り（計算の値、src/data/sun.ts）
 //   大気：湿度の平均と気圧の幅
 //   空気：見通し（視程）の最小と PM2.5・黄砂（CAMS、11/25）
-import { MIN_HOURS } from "../shared/availability";
+import { INSUFFICIENT, isInsufficient, MIN_HOURS, withoutInsufficient } from "../shared/availability";
 import { hourlyExtreme } from "./chartMetrics";
 import { SECTORS, sectorOf, windOf, windSummary } from "../shared/windDirection";
 import { hoursOf } from "../shared/timeBands";
@@ -99,6 +99,7 @@ function rainLine(x: SummaryInput): string {
   }
   if (!known.length) {
     if (total != null) return total >= 0.5 ? `雨 ${formatNumber(total, 1)}mm` : x.past ? "雨は降らなかった" : "雨の見込みはありません";
+    if (isInsufficient(x.row, "rain")) return `雨の量は${INSUFFICIENT.label}`;
     return x.hoursState === "loading" ? "読み込み中…" : x.hoursState === "error" ? "雨のデータを取れませんでした" : "雨のデータがありません";
   }
   if (part) return `${known.length}時間分だけ分かっています（その中では雨なし）`;
@@ -191,7 +192,7 @@ function windLine(x: SummaryInput): string {
 /** 空・光の行：日照の時間と、日の出・日の入り。 */
 function skyLine(x: SummaryInput): string {
   const sun = num(x.row?.sun);
-  const light = sun == null ? null : sun < WORD_BOUNDS.sunLittle ? "日差しはほとんどなし" : `日照 ${formatNumber(sun, 1)}時間`;
+  const light = sun == null ? (isInsufficient(x.row, "sun") ? `日照は${INSUFFICIENT.label}` : null) : sun < WORD_BOUNDS.sunLittle ? "日差しはほとんどなし" : `日照 ${formatNumber(sun, 1)}時間`;
   return [light, `日の出 ${x.sun.rise}・日の入り ${x.sun.set}`].filter(Boolean).join("。");
 }
 
@@ -201,7 +202,7 @@ function airLine(x: SummaryInput): string {
   const pLo = hourlyExtreme(x.hours, "pressure", "min");
   const pHi = hourlyExtreme(x.hours, "pressure", "max");
   const pKnown = (x.hours ?? []).filter((r) => num(r.pressure) != null).length;
-  const parts = [hum != null ? `湿度 平均 ${formatNumber(hum, 0)}%` : null, pLo != null && pHi != null ? `気圧 ${formatNumber(pLo, 0) === formatNumber(pHi, 0) ? formatNumber(pLo, 0) : `${formatNumber(pLo, 0)}〜${formatNumber(pHi, 0)}`} hPa${pKnown < DAY_HOURS ? `（${PART}）` : ""}` : null].filter(Boolean);
+  const parts = [hum != null ? `湿度 平均 ${formatNumber(hum, 0)}%` : isInsufficient(x.row, "humidity") ? `湿度は${INSUFFICIENT.label}` : null, pLo != null && pHi != null ? `気圧 ${formatNumber(pLo, 0) === formatNumber(pHi, 0) ? formatNumber(pLo, 0) : `${formatNumber(pLo, 0)}〜${formatNumber(pHi, 0)}`} hPa${pKnown < DAY_HOURS ? `（${PART}）` : ""}` : null].filter(Boolean);
   return parts.length ? parts.join("・") : "—";
 }
 
@@ -218,7 +219,9 @@ function airqLine(x: SummaryInput): string {
 }
 
 /** まとめの6行（気温・雨・風・空・光・大気・空気）。雨と風は帯では同じ仲間（雨・風）。 */
-export function summaryLines(x: SummaryInput): SummaryLine[] {
+export function summaryLines(input: SummaryInput): SummaryLine[] {
+  // 資料不足の値（気象庁の表の「]」）は、まとめの文に入れない（DS-10、全体レビュー D-02）。品質の印は残るので、行は「資料不足」と言える。
+  const x = { ...input, row: withoutInsufficient(input.row) };
   return [
     { group: "temp", label: "気温", text: tempLine(x) },
     { group: "rainwind", label: "雨", text: rainLine(x) },

@@ -723,6 +723,17 @@
         "test/data/year-counts.test.ts"
       ],
       "expect": "最低気温の欠け"
+    },
+    {
+      "id": "R-D02",
+      "kind": "資料不足の値を、1日のまとめの文に入れる",
+      "file": "src/daySummaryLines.ts",
+      "from": "row: withoutInsufficient(input.row) }",
+      "to": "row: input.row }",
+      "tests": [
+        "test/data/day-summary-lines.test.ts"
+      ],
+      "expect": "文に値を入れず"
     }
   ]
 }
