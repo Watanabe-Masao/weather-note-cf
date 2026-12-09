@@ -517,10 +517,10 @@
     },
     {
       "id": "P5a-0",
-      "kind": "月・年の概要の平均を、使える日が 1 日でも出す（Q7 の出す下限 2 日を破る）",
-      "file": "src/ui/MonthReview.tsx",
-      "from": "export const periodMean = (xs: number[]) => (xs.length >= PERIOD_DAYS.minDays ? mean(xs) : null);",
-      "to": "export const periodMean = (xs: number[]) => mean(xs);",
+      "kind": "期間の平均を 1 日でも出す（Q7 の出す下限 2 日の正本を変える）",
+      "file": "shared/wpe/needed.ts",
+      "from": "export const PERIOD_DAYS = { maxMissingShare: 0.1, minDays: 2 } as const;",
+      "to": "export const PERIOD_DAYS = { maxMissingShare: 0.1, minDays: 1 } as const;",
       "tests": [
         "test/data/m6-pre.test.ts"
       ],
@@ -536,6 +536,17 @@
         "test/data/day-fetched-at.test.ts"
       ],
       "expect": "取得時刻"
+    },
+    {
+      "id": "P5a",
+      "kind": "月の概要の雨の合計を、画面で計算し直す（集計の入口を通らない）",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "    rain: agg(\"period.rainTotal\"),",
+      "to": "    rain: sum(vals(\"rain\")),",
+      "tests": [
+        "test/wpe/calc-sites.test.ts"
+      ],
+      "expect": "増えた"
     }
   ]
 }

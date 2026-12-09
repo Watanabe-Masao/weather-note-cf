@@ -34,7 +34,7 @@ import { useTyphoonRecord } from "../data/typhoon";
 import { type TyphoonRecord, unknownStretches, usesTelegrams } from "../../shared/typhoonRecent";
 import { formatNumber } from "../../shared/numbers";
 import { meets, TH } from "../../shared/weatherThresholds";
-import { PERIOD_DAYS } from "../../shared/wpe/needed";
+import { type AggDay, aggregateOf } from "../../shared/wpe/public";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 
 /** 前年同曜日: 52 weeks back. */
@@ -54,8 +54,6 @@ const yearBefore = (month: string) => `${+month.slice(0, 4) - 1}${month.slice(4)
 const label = (month: string) => `${+month.slice(0, 4)}年${+month.slice(5)}月`;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const sum = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) : null);
-/** 期間の平均（月・年の概要の平均気温など）：使える日が PERIOD_DAYS.minDays（2）日に満たなければ出さない。 */
-export const periodMean = (xs: number[]) => (xs.length >= PERIOD_DAYS.minDays ? mean(xs) : null);
 
 export interface MonthStats {
   rows: (WeatherRow | null)[];
@@ -98,17 +96,28 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
   const rows = days.map((d) => rowIn(store, station, d, parts));
   // 資料不足の値は出すが、平均・合計・日数には入れない（DS-10、ui-9）。
   const vals = (k: string) => rows.map((r) => (isInsufficient(r, k) ? null : num(r?.[k]))).filter((v): v is number => v != null);
+  // 集計の入口に渡す日（行・確定か・取得時刻）。時間帯の行（parts）は rowIn が作った行のまま（P7 で移す）。
+  const aggDays: AggDay[] = days.map((date, i) => {
+    const v = store?.getDay(station, date);
+    return { date, row: rows[i], fixed: v?.kind === "fixed", ...(v?.fetchedAt === undefined ? {} : { fetchedAt: v.fetchedAt }) };
+  });
+  const frame = days.length ? { from: [...days].sort()[0], to: addDays([...days].sort().at(-1)!, 1) } : null;
+  const agg = (meaning: string): number | null => {
+    if (!frame) return null;
+    const r = aggregateOf(meaning, station, aggDays, frame);
+    return r.result && "finding" in r.result ? (r.result.finding.claim.v as number) : null;
+  };
   const insufficient = rows.flatMap((r, i) => (r ? INS_KEYS.filter((k) => isInsufficient(r, k)).map((key) => ({ date: days[i], key })) : []));
   return {
     rows,
-    // 期間の平均は、使える日が 2 日以上あるときだけ（P5a-0、集計の契約 Q7「出す下限は 2 日」12/9 渡辺さん。集計の入口 agg.mean と同じ）。
-    temp: periodMean(vals("temp")),
-    max: periodMean(vals("max")),
-    min: periodMean(vals("min")),
-    rain: sum(vals("rain")),
+    // 期間の平均と合計は、集計の公開入口（意味の台帳の名前）で出す（P5a、移すだけ：結果は今の式と同じ。test/data/month-agg.test.ts）。
+    temp: agg("period.tempMean"),
+    max: agg("period.maxMean"),
+    min: agg("period.minMean"),
+    rain: agg("period.rainTotal"),
     // 判定条件は shared/weatherThresholds.ts の正本（P4a、移すだけ）。
     rainDays: vals("rain").filter((v) => meets(TH.rainDay, v)).length,
-    sun: sum(vals("sun")),
+    sun: agg("period.sunTotal"),
     hot30: vals("max").filter((v) => meets(TH.midsummerDay, v)).length,
     hot25: vals("max").filter((v) => meets(TH.summerDay, v)).length,
     frost: vals("min").filter((v) => meets(TH.winterDay, v)).length,
