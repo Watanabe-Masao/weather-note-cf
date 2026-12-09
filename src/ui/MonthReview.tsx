@@ -99,10 +99,13 @@ export const countShown = (s: MonthStats, k: "frost" | "storm"): string =>
 /** 冬日・嵐の日の差（M-03）：両方の側がそろったときだけ。 */
 export const countDiff = (a: MonthStats, b: MonthStats, k: "frost" | "storm"): string =>
   a.whole[k] && b.whole[k] && !a.loading && !b.loading ? `${a[k] - b[k] >= 0 ? "+" : "−"}${Math.abs(a[k] - b[k])}` : "—";
-/** 平均の札（Q7 の B2）：「資料不足（30 日中 26 日）」。札が無ければ null。 */
+/**
+ * 平均の札（Q7 の B2）：「30日中26日の平均」。札が無ければ null。
+ * 「資料不足」は気象庁の表の「]」の言葉なので、アプリの 10% の線の札には使わない（全体レビュー W-01、12/9 渡辺さん）。
+ */
 export const overTag = (s: MonthStats, k: StatKey): string | null => {
   const o = s.q[k]?.over;
-  return o ? `資料不足（${o.expected} 日中 ${o.used} 日）` : null;
+  return o ? `${o.expected}日中${o.used}日の平均` : null;
 };
 /** 表の「※」の注記（P5c-1）：札のある平均を、表の下に 1 行で言う。無ければ何も出さない。 */
 export function OverNote({ a, b, keys }: { a: MonthStats; b: MonthStats; keys: StatKey[] }) {
@@ -153,7 +156,7 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
   const q: MonthStats["q"] = {};
   // 読み込み中の日があれば、平均・合計・日数を出さない（欠けと取り違えない：P5c-1）。
   // 時間帯で絞っているときは、時間ごとの記録がまだ届いていない日も読み込み中（全体レビュー S-01）：届く前の日を欠けとして数え、
-  // 「資料不足（30 日中 15 日）」「少なくとも」を出してから数が動くことの無いように。届くかどうかは保存の層の hoursComing で見る。
+  // 「30日中15日の平均」「少なくとも」を出してから数が動くことの無いように。届くかどうかは保存の層の hoursComing で見る。
   const loading = days.some((d) => store?.getDay(station, d).state === "empty" || (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)));
   // 取得に失敗した日（日の記録、時間帯で絞っているときは時間ごとの記録も）：欠けに数え、わけを 1 行で言う（S-01）。
   const failed = days.filter((d) => store?.getDay(station, d).state === "error" || (parts != null && store?.getDay(station, d).row != null && store.getHours(station, d).state === "error")).length;
