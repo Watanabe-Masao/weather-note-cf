@@ -668,6 +668,17 @@
         "test/review-text.test.ts"
       ],
       "expect": "合計や確定の数として言い換えたら落とす"
+    },
+    {
+      "id": "P5c-2g",
+      "kind": "タイルの前年の差を、値と違う桁で出す（雨 100mm に +99.5）",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "${pairShown(pair, digits)}",
+      "to": "${pairShown(pair, unit)}",
+      "tests": [
+        "test/data/month-marks.test.ts"
+      ],
+      "expect": "雨（整数）は整数の差"
     }
   ]
 }

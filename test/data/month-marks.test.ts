@@ -82,3 +82,14 @@ describe("前年との差は組でそろえて（P5c-2、集計の契約 Q8）",
     expect(renderToStaticMarkup(createElement(PairNote, { pairs: pairsOf(both([], []), "47893", days, prev), keys: ["temp"] }))).toBe("");
   });
 });
+
+describe("タイルの前年の差は、タイルの値と同じ桁（12/9 渡辺さん：雨 100mm に「前年 +99.5」と出ていた）", () => {
+  const prev = days.map((d) => `2025-${d.slice(5)}`);
+  it("雨（整数）は整数の差、気温（小数 1 桁）は小数 1 桁の差", () => {
+    const st = storeOf({ ...Object.fromEntries(days.map((d, i) => [d, row(d, { rain: i === 0 ? 99.9 : 0, temp: 15.04 })])), ...Object.fromEntries(prev.map((d, i) => [d, row(d, { rain: i === 0 ? 0.4 : 0, temp: 14.0 })])) });
+    const [a, b, p] = [statsOf(st, "47893", days), statsOf(st, "47893", prev), pairsOf(st, "47893", days, prev)];
+    const tile = (k: "rain" | "temp", digits: number) => text(renderToStaticMarkup(createElement(Tile, { name: "x", a, b, k, unit: "u", digits, color: "#000", pair: p[k] })));
+    expect(tile("rain", 0)).toBe("x 100 u 前年 +100");
+    expect(tile("temp", 1)).toBe("x 15.0 u 前年 +1.0");
+  });
+});
