@@ -1344,11 +1344,6 @@
   "n": 2,
   "why": "SVG の線の座標"
  },
- "src/ui/MonthReview.tsx#MonthReview:toFixed": {
-  "kind": "ratio",
-  "n": 2,
-  "why": "日照の前年比（倍）"
- },
  "src/ui/MonthReview.tsx#MonthRange:Math.floor": {
   "kind": "geom",
   "n": 1,

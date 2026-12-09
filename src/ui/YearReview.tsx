@@ -15,12 +15,11 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { countDiff, countShown, OverNote, PairNote, pairShown, pairsOf, InsufficientNote, overTag, recentDays, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { countDiff, countShown, leanWords, soFar, OverNote, PairNote, pairShown, pairsOf, InsufficientNote, overTag, recentDays, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
 import { formatNumber } from "../../shared/numbers";
-import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
 const daysOfYear = (year: string, until: string) => {
@@ -81,10 +80,9 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   ];
   const lean: string[] = [];
   // 言葉は印の無い値どうしだけ（P5c-1、集計の契約 2-5）。
-  const [pt, prn, ps] = [pr.temp, pr.rain, pr.sun];
-  if (pt) lean.push(Math.abs(pt.d) < WORD_BOUNDS.tempSame.year ? "気温は前年並み" : pt.d > 0 ? "前年より暖かく" : "前年より涼しく");
-  if (prn) lean.push(Math.abs(prn.d) < Math.max(WORD_BOUNDS.rainSame.year.mm, prn.b * WORD_BOUNDS.rainSame.year.share) ? "雨は同じくらい" : prn.d > 0 ? "雨は多め" : "雨は少なめ");
-  if (ps && ps.b > 0) lean.push(ps.a / ps.b > WORD_BOUNDS.sunRatio.year.more ? "日差しは多め" : ps.a / ps.b < WORD_BOUNDS.sunRatio.year.less ? "日差しは少なめ" : "日差しは同じくらい");
+  lean.push(...leanWords(pr, "year"));
+  // 年の途中（12/31 より前まで）は、期間を主語に（月と同じ、12/9 渡辺さん）。
+  const yearSoFar = days.length > 0 && days[days.length - 1] < `${year}-12-31` ? soFar(days[days.length - 1]) : "";
   const best = (score: (r: WeatherRow) => number | null, hi: boolean) => {
     let at = -1;
     let v: number | null = null;
@@ -110,7 +108,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     <ModalSheet title={`${year}年の概要`} label={`${year}年の概要`} onClose={onClose} size="full" className="day-summary-sheet month-review year-review">
       <div className="ds-lead month-head">
         <p className="month-lean">
-          {lean.length ? `${lean.join("、")}。` : a.loading || b.loading ? "読み込んでいます…" : ""}
+          {lean.length ? `${yearSoFar}${lean.join("、")}。` : a.loading || b.loading ? "読み込んでいます…" : ""}
           <small>（{prev}年の同じ日々（{span}）と比べて）</small>
         </p>
         {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}

@@ -767,6 +767,17 @@
         "test/data/month-report.test.ts"
       ],
       "expect": "旬の表の差の桁は値の桁と同じ"
+    },
+    {
+      "id": "R-R01",
+      "kind": "寄りの言葉を、見せる差でなく丸める前の値で判定する",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "return { a, b, d: roundJma(a - b, digits) };",
+      "to": "return { a, b, d: p.d };",
+      "tests": [
+        "test/data/lean-words.test.ts"
+      ],
+      "expect": "気温：見せる差"
     }
   ]
 }
