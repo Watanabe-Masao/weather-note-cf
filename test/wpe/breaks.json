@@ -525,6 +525,17 @@
         "test/data/m6-pre.test.ts"
       ],
       "expect": "P5a-0"
+    },
+    {
+      "id": "P5a-pre",
+      "kind": "日の行の取得時刻を返さない（集計の入口が全部の日を外す）",
+      "file": "src/data/store.ts",
+      "from": "kind: rec.kind, ...(rec.fetchedAt === undefined ? {} : { fetchedAt: rec.fetchedAt }) };",
+      "to": "kind: rec.kind };",
+      "tests": [
+        "test/data/day-fetched-at.test.ts"
+      ],
+      "expect": "取得時刻"
     }
   ]
 }
