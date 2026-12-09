@@ -2199,6 +2199,8 @@ button.label-feel:active { transform: scale(0.97); }
   font-size: var(--size-base);
   color: var(--ink-primary);
 }
+/* 差の下の小さな 1 行（比べた日数、B2-08）。 */
+.ro-diff-note { display: block; font-size: var(--size-xs); color: var(--ink-tertiary); white-space: nowrap; }
 
 /* 明るさと空の言葉（帯の下、日ごとに1行）。1行に収め、入らなければ省く（高さを変えない）。 */
 .light-words { display: grid; gap: var(--space-1); margin: var(--space-3) 0 var(--space-2); min-width: 0; }

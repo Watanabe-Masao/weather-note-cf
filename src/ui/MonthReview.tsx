@@ -277,6 +277,12 @@ export function pairsOf(store: WeatherStore | null, station: string, days: strin
 }
 /** 差の文字（P5c-2）：組でそろえた差。出せなければ「—」。日数は整数。 */
 export const pairShown = (p: PairDiff | null | undefined, unit: string | number): string => (p ? signedDiff(p.a, p.b, unit) : "—");
+/**
+ * 表の差の欄（全体レビュー B2-08）：組が欠けていれば、その行の差の下に「N日で」と比べた日数を添える（差の欄の幅は広げない）。
+ * 片側が「—」（下限 0）や「少なくとも」なのに差だけが「±0」と出て、「両年とも 0 日」と読まれないように。
+ */
+export const pairCell = (p: PairDiff | null | undefined, unit: string | number): { diff: string; diffNote?: string } =>
+  p ? { diff: signedDiff(p.a, p.b, unit), ...(p.pairs < p.expected ? { diffNote: `${p.pairs}日で` } : {}) } : { diff: "—" };
 /** 組が欠けた項目の注記（P5c-2）：「前年との差は、両方の年に値のある日どうしで比べています（平均気温 28 日…／30 日）」。欠けが無ければ何も出さない。 */
 export function PairNote({ pairs, keys }: { pairs: Pairs; keys: StatKey[] }) {
   const part = keys.flatMap((k) => {
@@ -353,14 +359,14 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // 欠けのある値（P5c-1、案 A 12/9 渡辺さん）：下限は「少なくとも」、札のある平均は値に札。差はどちらかに印があれば「—」（そろえた日の差は P5c-2）。
   const avgShown = (s: MonthStats, k: StatKey) => `${shownOf(s, k, 1)}${overTag(s, k) ? "※" : ""}`;
   const rows: ReadoutRow[] = [
-    { key: "temp", label: "平均気温", unit: "℃", color: DATA.mean, a: avgShown(a, "temp"), b: avgShown(b, "temp"), diff: pairShown(pr.temp, "℃") },
-    { key: "max", label: "最高の平均", unit: "℃", color: DATA.hot, a: avgShown(a, "max"), b: avgShown(b, "max"), diff: pairShown(pr.max, "℃") },
-    { key: "min", label: "最低の平均", unit: "℃", color: DATA.cold, a: avgShown(a, "min"), b: avgShown(b, "min"), diff: pairShown(pr.min, "℃") },
-    { key: "rain", label: "降水の合計", unit: "mm", color: DATA.rain, a: shownOf(a, "rain", 1), b: shownOf(b, "rain", 1), diff: pairShown(pr.rain, "mm") },
-    { key: "rainDays", label: "雨の日", text: true, unit: "", a: shownOf(a, "rainDays", 0, "日"), b: shownOf(b, "rainDays", 0, "日"), diff: pairShown(pr.rainDays, 0) },
-    { key: "sun", label: "日照の合計", unit: "h", color: DATA.sun, a: shownOf(a, "sun", 1), b: shownOf(b, "sun", 1), diff: pairShown(pr.sun, "h") },
-    { key: "hot25", label: "夏日", text: true, unit: "", a: shownOf(a, "hot25", 0, "日"), b: shownOf(b, "hot25", 0, "日"), diff: pairShown(pr.hot25, 0) },
-    { key: "hot30", label: "真夏日", text: true, unit: "", a: shownOf(a, "hot30", 0, "日"), b: shownOf(b, "hot30", 0, "日"), diff: pairShown(pr.hot30, 0) },
+    { key: "temp", label: "平均気温", unit: "℃", color: DATA.mean, a: avgShown(a, "temp"), b: avgShown(b, "temp"), ...pairCell(pr.temp, "℃") },
+    { key: "max", label: "最高の平均", unit: "℃", color: DATA.hot, a: avgShown(a, "max"), b: avgShown(b, "max"), ...pairCell(pr.max, "℃") },
+    { key: "min", label: "最低の平均", unit: "℃", color: DATA.cold, a: avgShown(a, "min"), b: avgShown(b, "min"), ...pairCell(pr.min, "℃") },
+    { key: "rain", label: "降水の合計", unit: "mm", color: DATA.rain, a: shownOf(a, "rain", 1), b: shownOf(b, "rain", 1), ...pairCell(pr.rain, "mm") },
+    { key: "rainDays", label: "雨の日", text: true, unit: "", a: shownOf(a, "rainDays", 0, "日"), b: shownOf(b, "rainDays", 0, "日"), ...pairCell(pr.rainDays, 0) },
+    { key: "sun", label: "日照の合計", unit: "h", color: DATA.sun, a: shownOf(a, "sun", 1), b: shownOf(b, "sun", 1), ...pairCell(pr.sun, "h") },
+    { key: "hot25", label: "夏日", text: true, unit: "", a: shownOf(a, "hot25", 0, "日"), b: shownOf(b, "hot25", 0, "日"), ...pairCell(pr.hot25, 0) },
+    { key: "hot30", label: "真夏日", text: true, unit: "", a: shownOf(a, "hot30", 0, "日"), b: shownOf(b, "hot30", 0, "日"), ...pairCell(pr.hot30, 0) },
   ];
   // 差・言葉・AI に使う値（印があれば null）。
   const ca = (k: StatKey) => cmpOf(a, k);

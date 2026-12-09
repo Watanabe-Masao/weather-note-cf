@@ -416,6 +416,8 @@ export interface ReadoutRow {
   a: ReactNode;
   b?: ReactNode;
   diff?: string;
+  /** 差の下に小さく添える 1 行（「312日で」：比べた日数。全体レビュー B2-08）。差の欄の幅を広げないため 2 行目に置く。 */
+  diffNote?: string;
   /** Words, not numbers (明るさ, 空): smaller, and may take two lines rather than run into the next column. */
   text?: boolean;
 }
@@ -498,7 +500,12 @@ export function GraphReadout({
             {words(r.b ?? "—")}
           </span>
         )}
-        {!single && <span className="ro-v ro-diff">{r.diff || "—"}</span>}
+        {!single && (
+          <span className="ro-v ro-diff">
+            {r.diff || "—"}
+            {r.diffNote && <small className="ro-diff-note">{r.diffNote}</small>}
+          </span>
+        )}
       </Fragment>
     );
   };
