@@ -4729,7 +4729,11 @@ select.chip.sm {
 /* β②: recording how it feels. Neutral buttons (the 肌感 colours stay with 肌感). */
 .report-form { display: grid; gap: var(--space-5); padding-bottom: var(--space-3); }
 /* Seven steps in one row: cold on the left, hot on the right, as on the scale. */
-.report-scale { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+/* 感じ方の 7 つは 4 つと 3 つの 2 行（改善レビュー 12/10 R-05、12/10 渡辺さん A）：1 行に 7 つだと「暑くも寒くもない」が 3 行に折れて読みにくい。
+   8 列に 2 列ずつ置き、2 行目の 3 つは真ん中に寄せる（並びの順は寒い→暑いのまま）。 */
+.report-scale { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.report-scale .report-pick { grid-column: span 2; }
+.report-scale .report-pick:nth-child(5) { grid-column: 2 / span 2; }
 .report-pick {
   min-height: 52px;
   padding: var(--space-2) 1px;
