@@ -42,5 +42,5 @@ export const ReportSheet = suspended(() => import("../beta/ReportSheet").then((m
 export function preloadSheets() {
   const run = () => loaders.forEach((load) => load().catch(() => {}));
   if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 3000 });
-  else setTimeout(run, 1500);
+  else setTimeout(run); // requestIdleCallback の無いブラウザ（Safari）：描いたあとすぐ
 }
