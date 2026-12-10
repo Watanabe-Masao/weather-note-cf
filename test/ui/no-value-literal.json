@@ -259,12 +259,8 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
-  "src/ui/DayGlance.tsx#TickWeather.icon": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
   "src/ui/DayGlance.tsx#Tiles": {
-    "n": 3,
+    "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
   "src/ui/DaySummaryCard.tsx#DaySummaryCard": {
