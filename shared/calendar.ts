@@ -32,7 +32,7 @@ export interface CalendarEntry {
 
 /** 比べの登録（設計審査の 3 章の表と L-01 の 6 か所）。段を進めたら leapNow と stage を書き換える。 */
 export const CALENDAR_REGISTRY: readonly CalendarEntry[] = [
-  { what: "年の概要の前年差・前年の列・冬日と嵐の差・肌感・冒頭の文・取りに行く日", kind: "boxes", where: "src/ui/YearReview.tsx（shared/prevYear.ts の sameDatePairs）", leapNow: "2/29 を外し、同じ日付どうしの 365 組", stage: 2 },
+  { what: "年の概要の前年差・前年の列・冬日と嵐の差・肌感・冒頭の文・取りに行く日", kind: "boxes", where: "src/ui/YearReview.tsx（shared/prevYear.ts の sameDatePairs）", leapNow: "暦どおりの期間（366 日と 365 日）。同じ日付どうしの組に、2/29 を値があれば足す（段 2、12/10）", stage: null },
   { what: "ここ5年（月・年まるごと、途中まで）", kind: "boxes", where: "shared/recent.ts（recentCompare）", leapNow: "2/29 を比べる日から外す（REF_RECENT5 の leapDay）", stage: 3 },
   { what: "ここ5年（選んだ日々）", kind: "dayPairs", where: "shared/recent.ts（recentCompare）", leapNow: "2/29 を比べる日から外す", stage: 3 },
   { what: "年の概要の月ごとの 2 月", kind: "boxes", where: "src/ui/YearReview.tsx（monthDaysOf）", leapNow: "暦の 2 月どうし（棒グラフのみ、言葉なし）", stage: 4 },

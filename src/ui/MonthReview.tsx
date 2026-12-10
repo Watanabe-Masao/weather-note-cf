@@ -36,7 +36,7 @@ import { type TyphoonRecord, unknownStretches, usesTelegrams } from "../../share
 import { formatNumber, roundJma } from "../../shared/numbers";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import { meets, TH } from "../../shared/weatherThresholds";
-import { type AggDay, aggregateOf, type PairDiff, pairDiffOf } from "../../shared/wpe/public";
+import { type AggDay, aggregateOf, type PairDiff, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/public";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 
 /** 前年同曜日: 52 weeks back. */
@@ -279,6 +279,26 @@ export function pairsOf(store: WeatherStore | null, station: string, days: strin
   }
   return out;
 }
+/**
+ * 組でそろえた差に、相手の無い日（2/29）を足す（暦の決まり 段 2、決定 a、設計審査 L-03）。年の概要が使う。
+ * 組の部分は pairsOf と同じ。相手の無い日は、使える値があればその側に足して数え直す（公開の入口 pairDiffWithOnlyOf）。
+ */
+export function pairsWithOnlyOf(store: WeatherStore | null, station: string, days: string[], daysB: string[], onlyA: string[], onlyB: string[]): Pairs {
+  if (!onlyA.length && !onlyB.length) return pairsOf(store, station, days, daysB);
+  if (!days.length || days.length !== daysB.length) return {};
+  if ([...days, ...daysB, ...onlyA, ...onlyB].some((d) => store?.getDay(station, d).state === "empty")) return {};
+  const side = (ds: string[]): AggDay[] =>
+    ds.map((date) => {
+      const v = store?.getDay(station, date);
+      return { date, row: rowIn(store, station, date, null), fixed: v?.kind === "fixed", ...(v?.fetchedAt === undefined ? {} : { fetchedAt: v.fetchedAt }) };
+    });
+  const out: Pairs = {};
+  for (const k of Object.keys(PAIR_MEANINGS) as StatKey[]) {
+    const r = pairDiffWithOnlyOf(PAIR_MEANINGS[k], station, { a: side(days), b: side(daysB) }, { a: side(onlyA), b: side(onlyB) });
+    out[k] = r.result && "d" in r.result ? r.result : null;
+  }
+  return out;
+}
 /** 差の文字（P5c-2）：組でそろえた差。出せなければ「—」。日数は整数。 */
 export const pairShown = (p: PairDiff | null | undefined, unit: string | number): string => (p ? signedDiff(p.a, p.b, unit) : "—");
 /**
@@ -293,11 +313,16 @@ export function PairNote({ pairs, keys }: { pairs: Pairs; keys: StatKey[] }) {
     const p = pairs[k];
     return p && p.pairs < p.expected ? [{ k, p }] : [];
   });
-  if (!part.length) return null;
+  // 相手の無い日（2/29、暦の決まり 段 2・設計審査 L-03）：値が無くて入れなかった項目（項目ごと）。
+  const noLeap = keys.filter((k) => pairs[k]?.only && [...pairs[k]!.only!.a, ...pairs[k]!.only!.b].some((x) => !x.used));
+  const leapNote = noLeap.length ? `2/29 は${noLeap.map((k) => PAIR_NAME[k]).join("・")}の値が無く、入れていません。` : "";
+  if (!part.length) return leapNote ? <p className="chart-key-note">{leapNote}</p> : null;
   const of = part[0].p.expected;
+  // 2/29 を足した項目があれば、「両方の年に値のある日どうし」だけではない（審査 L-03）。
+  const withLeap = part.some(({ p }) => p.only && [...p.only.a, ...p.only.b].some((x) => x.used));
   return (
     <p className="chart-key-note">
-      前年との差は、両方の年に値のある日どうしで比べています（{part.map(({ k, p }) => `${PAIR_NAME[k]} ${p.pairs} 日`).join("・")}／{of} 日）。
+      前年との差は、両方の年に値のある日どうし{withLeap ? "に 2/29 を足して" : "で"}比べています（{part.map(({ k, p }) => `${PAIR_NAME[k]} ${p.pairs} 日`).join("・")}／{of} 日）。{leapNote}
     </p>
   );
 }

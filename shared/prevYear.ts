@@ -2,7 +2,8 @@
 // 前年のどの日と比べるかを、ここ 1 か所で決める。画面・集計・ここ5年は、ここを通して前年の日を引く。
 // 決まり（12/9 渡辺さん 案B）：
 // - 同じ曜日：いつも 364 日前（52 週前）。2/29 にも相手がある（前年の 3/1 か 3/2）。旬・曜日・月の概要・比べる画面で同じ。
-// - 同じ日付：前年の同じ月日。2/29 には相手が無い（null）。年の概要は 2/29 を前年との比べに入れず、そう添える（年の合計は 366 日のまま）。
+// - 同じ日付：前年の同じ月日。2/29 には相手が無い（null）。
+// - 年の概要（暦の決まり 段 2、12/10）：暦どおりの期間で比べる（366 日と 365 日）。2/29 は相手の無い日として、値があれば足す。
 import { addDays } from "./dates";
 
 /** 前年同曜日：52 週前（364 日前）。月の概要・旬・曜日のページが使う。 */
@@ -20,17 +21,43 @@ export function prevYearCompare(target: string, mode: "sameDate" | "sameWeekday"
 }
 
 /**
- * 年の概要の前年の組（全体レビュー L-01）：見ている日々から 2/29 を外し、残りを前年の同じ日付に 1 日ずつ対応させる。
- * a と b は同じ数・同じ順なので、組でそろえた差（pairsOf）に使える。leap は 2/29 を外したか（見ている側か前年の側に 2/29 がある）。
+ * k 年前の同じ期間（暦の決まり、12/10 渡辺さん「記録は暦で」、設計審査 L-02）：とびの無い日々（月・年まるごと、途中まで）の
+ * 始まり〜終わりの月日を k 年前の年に当て、その年の暦の日をすべて返す。2/29 はその年にあれば入る。
+ * 終わりがその月の末日なら、k 年前もその月の末日まで（平年の 2/28 まで → うるう年の 2/29 まで）。
  */
-export function sameDatePairs(days: readonly string[]): { a: string[]; b: string[]; leap: boolean } {
-  const a = days.filter((d) => d.slice(5) !== "02-29");
-  const b = a.map((d) => sameDateBack(d)!);
-  const prevLeap = (d: string) => { const y = +d.slice(0, 4) - 1; return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; };
-  // 前年の側に 2/29 があり、見ている日々がその前後（2/28 以前と 3/1 以降）をまたぐなら、前年の 2/29 は比べから外れている。
-  const spans = a.some((d) => d.slice(5) <= "02-28") && a.some((d) => d.slice(5) >= "03-01");
-  const leap = a.length !== days.length || (a.length > 0 && prevLeap(a[0]) && spans);
-  return { a, b, leap };
+export function sameRangeBack(days: readonly string[], k: number): string[] {
+  if (!days.length) return [];
+  const s = [...days].sort();
+  const [first, last] = [s[0], s[s.length - 1]];
+  const y = +first.slice(0, 4) - k;
+  const monthEnd = (d: string) => addDays(d, 1).slice(8) === "01";
+  const toMd = monthEnd(last) ? `${last.slice(5, 7)}-31` : last.slice(5);
+  const out: string[] = [];
+  for (let d = `${y}-${first.slice(5) === "02-29" ? "03-01" : first.slice(5)}`; d.startsWith(String(y)) && d.slice(5) <= toMd; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
+/**
+ * 年の概要の前年の組（全体レビュー L-01、暦の決まり 段 2）：見ている日々と、前年の同じ期間（暦の日すべて、sameRangeBack）。
+ * a と b は同じ日付どうしの組（同じ数・同じ順。pairsOf の組）。onlyA・onlyB は相手の無い日（2/29）：欠けではないので、
+ * 値があればその側に足して比べる（決定 a）。prevDays は前年の側の暦の日すべて（前年の列の値に使う）。leap は相手の無い日があるか。
+ */
+export function sameDatePairs(days: readonly string[]): { a: string[]; b: string[]; onlyA: string[]; onlyB: string[]; prevDays: string[]; leap: boolean } {
+  const prevDays = sameRangeBack(days, 1);
+  const prevSet = new Set(prevDays);
+  const a: string[] = [];
+  const b: string[] = [];
+  const onlyA: string[] = [];
+  for (const d of days) {
+    const back = sameDateBack(d);
+    if (back && prevSet.has(back)) {
+      a.push(d);
+      b.push(back);
+    } else onlyA.push(d);
+  }
+  const bSet = new Set(b);
+  const onlyB = prevDays.filter((d) => !bSet.has(d));
+  return { a, b, onlyA, onlyB, prevDays, leap: onlyA.length + onlyB.length > 0 };
 }
 
 /** k 年前の同じ月日（shared/recent.ts から移した。"2026-11-10" → "2025-11-10"）。2/29 は比べる日に入らない（compareDays が外す）。 */

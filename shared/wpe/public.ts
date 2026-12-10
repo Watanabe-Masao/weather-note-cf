@@ -186,6 +186,11 @@ export interface PairDiff {
   d: number;
   pairs: number;
   expected: number;
+  /**
+   * 相手の無い日（暦の決まり、12/10 渡辺さん 決定 a・設計審査 L-03）：片側にしかない日（2/29）。値があれば a・b に入っている（used）。
+   * 組だけの値（matched）は、2/29 を除くと言葉が変わるかの確かめ（内訳）に使う。無ければ組だけの差。
+   */
+  only?: { a: { date: string; used: boolean }[]; b: { date: string; used: boolean }[]; matched: { a: number; b: number } };
 }
 
 /**
@@ -238,3 +243,63 @@ export function pairDiffOf(
   const b = valueOf(sb);
   return { answer, result: { a, b, d: a - b, pairs, expected } };
 }
+
+/**
+ * 組でそろえた差に、相手の無い日を足す入口（暦の決まり、12/10 渡辺さん「記録は暦で」決定 a、設計審査 L-03）。
+ * 組の部分は pairDiffOf と同じ（同じ確かめ・同じ 10% の線。線は組の数で見る）。組が足りなければ（short）、相手の無い日も足さない。
+ * 相手の無い日（2/29）は欠けではない：使える値があれば、その側に足して、台帳の意味の演算で数え直す（平均は日数で割り直す）。
+ * 使える値が無ければ（欠測・資料不足）入れず、used: false と返す（注で「値が無く、入れていません」と言うため）。
+ */
+export function pairDiffWithOnlyOf(
+  meaning: string,
+  where: string,
+  days: { a: readonly AggDay[]; b: readonly AggDay[] },
+  only: { a: readonly AggDay[]; b: readonly AggDay[] },
+  req: Pick<UseRequest, "now"> = {},
+): { answer: UseAnswer; result?: PairDiff | { short: { pairs: number; expected: number } } } {
+  const frameOf = (ds: readonly AggDay[]) => {
+    const s = ds.map((d) => d.date).sort();
+    const next = new Date(`${s[s.length - 1]}T00:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    return { from: s[0], to: next.toISOString().slice(0, 10) };
+  };
+  const base = pairDiffOf(meaning, where, days, { a: frameOf(days.a), b: frameOf(days.b) }, req);
+  if (!base.result || !("d" in base.result) || (!only.a.length && !only.b.length)) return base;
+  const m = meaningOf(meaning)!;
+  const op = OPS.find((o) => opName(o) === m.op)!;
+  const rows = (ds: readonly AggDay[]): DayRow[] => ds.map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, ...(jst(d.fetchedAt) ? { fetchedAt: jst(d.fetchedAt)! } : {}) }));
+  const ser = (ds: readonly AggDay[]) => seriesOfDayRows(m.var, rows(ds), frameOf(ds), { where, dates: ds.map((d) => d.date) }).series;
+  // 組の部分の、使える組（pairDiffOf と同じ決め方）
+  const sa = ser(days.a);
+  const sb = ser(days.b);
+  const okA = new Set(usable(sa, op).points.map((p) => p.t));
+  const okB = new Set(usable(sb, op).points.map((p) => p.t));
+  const paired = new Set(days.a.flatMap((d, i) => (okA.has(sa.points[i].t) && okB.has(sb.points[i].t) ? [d.date, days.b[i].date] : [])));
+  const side = (ds: readonly AggDay[], extra: readonly AggDay[]) => {
+    const all = [...ds, ...extra].sort((x, y) => (x.date < y.date ? -1 : 1));
+    const s = ser(all);
+    const ok = new Set(usable(s, op).points.map((p) => p.t));
+    const extraSet = new Set(extra.map((d) => d.date));
+    const used: { date: string; used: boolean }[] = [];
+    const masked: Series = {
+      ...s,
+      points: s.points.map((p, i) => {
+        const date = all[i].date;
+        if (extraSet.has(date)) {
+          used.push({ date, used: ok.has(p.t) });
+          return ok.has(p.t) ? p : { t: p.t, val: { none: "undetermined" as const } };
+        }
+        return paired.has(date) ? p : { t: p.t, val: { none: "undetermined" as const } };
+      }),
+    };
+    const o = run(op, masked, (m.params ?? {}) as never);
+    if (!("finding" in o)) throw new Error(`相手の無い日を足した差：${meaning} が数えられない`);
+    const c = o.finding.claim;
+    return { v: (typeof c.v === "number" ? c.v : c.n) as number, used };
+  };
+  const A = side(days.a, only.a);
+  const B = side(days.b, only.b);
+  const r = base.result;
+  return { answer: base.answer, result: { a: A.v, b: B.v, d: A.v - B.v, pairs: r.pairs, expected: r.expected, only: { a: A.used, b: B.used, matched: { a: r.a, b: r.b } } } };
+}
+

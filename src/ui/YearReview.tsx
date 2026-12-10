@@ -1,11 +1,11 @@
-// 年の概要（2026-11-22 渡辺さん「その年の概要画面は作れますか」）：その年を前の年の同じ日々と比べる。記録（実績）だけ。
+// 年の概要（2026-11-22 渡辺さん「その年の概要画面は作れますか」）：その年を前の年の同じ期間（暦どおり、12/10 暦の決まり）と比べる。記録（実績）だけ。
 // 今年は今日まで（前の年も同じ日付まで）。上は どのページでも同じ（ひとことと3つの数字）、下をページに：
 //   まとめ（数字と目立った日）・月ごと（12か月の棒、押すとその月の概要）・肌感（月ごとの日中の肌感）。
 // カレンダーの下の1行から開く（月の概要の隣）。
 
 import { type CSSProperties, useContext, useEffect, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
-import { sameDatePairs } from "../../shared/prevYear";
+import { sameDatePairs, sameRangeBack } from "../../shared/prevYear";
 import { SCALE_STEPS } from "../../shared/feel";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
@@ -16,12 +16,13 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, pairsOf, InsufficientNote, overTag, recentDays, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, type Pairs, pairsWithOnlyOf, InsufficientNote, overTag, recentDays, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
 import { dayStateCounts, dayStateNote } from "../data/dayStates";
 import { formatNumber } from "../../shared/numbers";
+import type { PairDiff } from "../../shared/wpe/public";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
 const daysOfYear = (year: string, until: string) => {
@@ -29,19 +30,30 @@ const daysOfYear = (year: string, until: string) => {
   for (let d = `${year}-01-01`; d.startsWith(year) && d <= until; d = addDays(d, 1)) out.push(d);
   return out;
 };
-/** 前年の同じ日々（前年の対応の正本 shared/prevYear.ts、案B）：2/29 は相手が無いので外す。 */
-export const yearBackDays = (days: readonly string[]) => sameDatePairs(days).b;
+/** 前年の同じ期間（暦の決まり 段 2、12/10 渡辺さん「記録は暦で」）：前年の暦の日すべて。前年がうるう年なら 2/29 も入る。 */
+export const yearBackDays = (days: readonly string[]) => sameRangeBack(days, 1);
 /** 前年の側の、その月の日（全体レビュー L-02）：並びの番号でなく、前年の日付の月で分ける（うるう年は前年の側が 1 日短い）。 */
 export const monthDaysOf = (ds: readonly string[], m: string) => ds.filter((d) => d.slice(5, 7) === m);
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+/** 内訳（暦の決まり ①A）：言葉を変えた 2/29 の値。「2/29 に 19.5mm」「前年の 2/29 は平均 9.3℃」。 */
+function leapBreakdown(store: WeatherStore | null, station: string, k: "temp" | "rain" | "sun", only: NonNullable<PairDiff["only"]>): string {
+  const one = (date: string, prevSide: boolean) => {
+    const v = num(store?.getDay(station, date).row?.[k]);
+    if (v == null) return null;
+    const at = prevSide ? "前年の 2/29" : "2/29";
+    return k === "temp" ? `${at}は平均 ${formatNumber(v, 1)}℃` : `${at}に ${formatNumber(v, 1)}${k === "rain" ? "mm" : "時間"}`;
+  };
+  return [...only.a.filter((x) => x.used).map((x) => one(x.date, false)), ...only.b.filter((x) => x.used).map((x) => one(x.date, true))].filter(Boolean).join("、");
+}
 
 export function YearReview({ store, station, year, today, onClose, onMonth }: { store: WeatherStore | null; station: string; year: string; today: string; onClose: () => void; onMonth: (month: string) => void }) {
   const prev = String(+year - 1);
   // 終わった日まで（12/31 当日も、その日はまだ入れない：12/1 独立レビュー）。
   const days = daysOfYear(year, addDays(today, -1) < `${year}-12-31` ? addDays(today, -1) : `${year}-12-31`);
-  // 前年との組（全体レビュー L-01）：2/29 を外した日々と、前年の同じ日付を 1 日ずつ。見ている年の値は 366 日のまま。
+  // 前年との比べ（暦の決まり 段 2、設計審査 L-01・L-03）：前年の同じ期間の暦の日すべて（daysB）。差は同じ日付どうしの組に、
+  // 相手の無い日（2/29）を値があれば足す（決定 a）。前年の列・冬日と嵐・肌感・月ごとも、同じ daysB から。
   const pairDays = sameDatePairs(days);
-  const daysB = pairDays.b;
+  const daysB = pairDays.prevDays;
   useEffect(() => {
     store?.prefetch(station, [...days, ...daysB], "year", Priority.Visible);
     // ここ5年（ui-11）：5年前までの同じ日々。見ている年の後で取りに行く。
@@ -58,8 +70,8 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const scope = recentScope(days, rc, today);
   const leanRecent = rc ? recentLean(rc) : [];
   const b = statsOf(store, station, daysB);
-  // 前年との差は、両方の年に値のある日の組だけで（P5c-2）。
-  const pr = pairsOf(store, station, pairDays.a, daysB);
+  // 前年との差は、両方の年に値のある日の組（P5c-2）に、相手の無い日（2/29）を足して。
+  const pr = pairsWithOnlyOf(store, station, pairDays.a, pairDays.b, pairDays.onlyA, pairDays.onlyB);
   const months = MONTHS.map((m) => {
     const ds = days.filter((d) => d.slice(5, 7) === m);
     return { m, a: statsOf(store, station, ds), b: statsOf(store, station, yearBackDays(ds)), n: ds.length };
@@ -78,8 +90,14 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     { key: "storm", label: "嵐の日", text: true, unit: "", a: countShown(a, "storm"), b: countShown(b, "storm"), diff: countDiff(a, b, "storm") },
   ];
   const lean: string[] = [];
-  // 言葉は印の無い値どうしだけ（P5c-1、集計の契約 2-5）。
-  lean.push(...leanWords(pr, "year"));
+  // 言葉は印の無い値どうしだけ（P5c-1、集計の契約 2-5）。2/29 を除くと言葉が変わる項目は、内訳を添える（暦の決まり ①A、12/10）。
+  for (const k of ["temp", "rain", "sun"] as const) {
+    const w = leanWords({ [k]: pr[k] }, "year");
+    if (!w.length) continue;
+    const p = pr[k];
+    const m = p?.only ? leanWords({ [k]: { ...p, a: p.only.matched.a, b: p.only.matched.b, d: p.only.matched.a - p.only.matched.b } } as Pairs, "year") : w;
+    lean.push(m[0] !== w[0] && p?.only ? `${w[0]}（${leapBreakdown(store, station, k, p.only)}）` : w[0]);
+  }
   // 年の途中（12/31 より前まで）は、期間を主語に（月と同じ、12/9 渡辺さん）。
   const yearSoFar = days.length > 0 && days[days.length - 1] < `${year}-12-31` ? soFar(days[days.length - 1]) : "";
   const best = (score: (r: WeatherRow) => number | null, hi: boolean) => {
@@ -103,13 +121,13 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const [tab, setTab] = useState<"sum" | "months" | "feel">("sum");
   // 状態の 1 行（S-02）：読み込み中は empty の日だけ。失敗・記録なしは読み込みが終わってから別に言う。
   const stateNote = dayStateNote(dayStateCounts(store, station, days), days.length);
-  const span = days.length ? `${md(days[0])}〜${md(days[days.length - 1])}` : "";
+  const spanB = daysB.length ? `${md(daysB[0])}〜${md(daysB[daysB.length - 1])}` : "";
   return (
     <ModalSheet title={`${year}年の概要`} label={`${year}年の概要`} onClose={onClose} size="full" className="day-summary-sheet month-review year-review">
       <div className="ds-lead month-head">
         <p className="month-lean">
           {lean.length ? `${yearSoFar}${lean.join("、")}。` : a.loading || b.loading ? "読み込んでいます…" : ""}
-          <small>（{prev}年の同じ日々（{span}）と比べて）</small>
+          <small>（{prev}年の{spanB}と比べて{days.length !== daysB.length ? `。${days.length}日と${daysB.length}日` : ""}）</small>
         </p>
         {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
         <div className="month-tiles">
@@ -120,7 +138,6 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         <RecentScopeNote text={scope} />
         {rc && <RecentNote rc={rc} />}
         <InsufficientNote list={a.insufficient} />
-        {pairDays.leap && <p className="chart-key-note">2/29 は前年との比べに入れていません（同じ日付の相手が無いため）。年の値には入っています。</p>}
         {stateNote && <p className="chart-key-note">{stateNote}</p>}
       </div>
       <div className="month-tabs">
@@ -242,7 +259,7 @@ function YearMonths({ months, year, prev, onMonth }: { months: { m: string; a: M
         </svg>
       </div>
       <p className="chart-key-note">
-        塗りが{year}年、線が{prev}年の同じ日々。{metric === "temp" ? "棒は最高の平均〜最低の平均。" : `棒は月の合計（${metric === "rain" ? "mm" : "時間"}）。`}月を押すとその月の概要。
+        塗りが{year}年、線が{prev}年の同じ月（暦どおり。うるう年の 2 月は 29 日）。{metric === "temp" ? "棒は最高の平均〜最低の平均。" : `棒は月の合計（${metric === "rain" ? "mm" : "時間"}）。`}月を押すとその月の概要。
       </p>
     </div>
   );

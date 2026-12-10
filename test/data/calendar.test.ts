@@ -40,6 +40,7 @@ const KNOWN = [
   "shared/calendar.ts", // 入口
   "shared/prevYear.ts", // 前年の日の正本
   "shared/recent.ts", // compareDays（入口を通す）と注釈
+  "shared/wpe/public.ts", // 相手の無い日を足す入口 pairDiffWithOnlyOf（段 2）
   "shared/wpe/reference.ts", // REF_RECENT5 の leapDay（段 3 で置き換え）
   "shared/reviewText.ts", // AI の注釈（段 3）
   "shared/conditions.ts", // 似た条件の日（入口の foldLeapDayYearsBack を通す。季節の線）
