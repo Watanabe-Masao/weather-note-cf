@@ -33,12 +33,12 @@ import { nearestOf, nearestText, strongestZone, typhoonDaysAt, type TyphoonDay, 
 import { useTyphoonRecord } from "../data/typhoon";
 import { type TyphoonRecord, unknownStretches, usesTelegrams } from "../../shared/typhoonRecent";
 import { formatNumber, roundJma } from "../../shared/numbers";
+import { sameWeekdayBack } from "../../shared/prevYear";
 import { meets, TH } from "../../shared/weatherThresholds";
 import { type AggDay, aggregateOf, type PairDiff, pairDiffOf } from "../../shared/wpe/public";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 
 /** 前年同曜日: 52 weeks back. */
-const PREV_SAME_WEEKDAY = 364;
 const daysOf = (month: string) => {
   const first = `${month}-01`;
   const out: string[] = [];
@@ -310,7 +310,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   const thisMonth = month === today.slice(0, 7);
   // 前年同曜日 everywhere (2026-11-16): each day against the day 52 weeks before, so a Saturday
   // always meets a Saturday — the month, the chosen days, the graphs and the day's card alike.
-  const daysB = days.map((d) => addDays(d, -PREV_SAME_WEEKDAY));
+  const daysB = days.map((d) => sameWeekdayBack(d));
   useEffect(() => {
     store?.prefetch(station, [...days, ...daysB], "month", Priority.Visible);
     store?.wantHours(station, [...days, ...daysB], Priority.Visible, "month");
@@ -340,7 +340,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   const sel = picked.size ? days.filter((d) => picked.has(d)) : days;
   // Chosen days are set against the same weekday a year before (前年同曜日: 364 days back, the app's
   // pairing), so 土日 meets 土日; the whole month against the same month.
-  const selB = sel.map((d) => addDays(d, -PREV_SAME_WEEKDAY));
+  const selB = sel.map((d) => sameWeekdayBack(d));
   const a = statsOf(store, station, sel, parts);
   const b = statsOf(store, station, selB, parts);
   // 前年との差は、両方の年に値のある日の組だけで（P5c-2、集計の契約 Q8）。
@@ -977,7 +977,7 @@ function MonthCalendar({
     );
     return pickable ? (
       // A long press opens the day's summary (#176, as everywhere a day's picture is), beside 前年同曜日.
-      <button key={d} className={`month-cal-day${chosen ? " picked" : picked?.size ? " muted" : ""}`} onClick={() => onPick!([d])} aria-pressed={!!chosen} {...summaryAttr(d, addDays(d, -PREV_SAME_WEEKDAY))}>
+      <button key={d} className={`month-cal-day${chosen ? " picked" : picked?.size ? " muted" : ""}`} onClick={() => onPick!([d])} aria-pressed={!!chosen} {...summaryAttr(d, sameWeekdayBack(d))}>
         {body}
       </button>
     ) : (
@@ -1384,7 +1384,7 @@ export function MonthReport({
     return `台風${ts[0].storm.number}号：${span(inside.length ? inside : ts)} ${area ? `${area}に入った` : "近づいた（域の外）"}（${nearestText(near.nearestKm, near.pressure)}）。`;
   };
   const tys = byStorm(typhoons, days);
-  const tysB = byStorm(typhoonsB, days.map((d) => addDays(d, -PREV_SAME_WEEKDAY)));
+  const tysB = byStorm(typhoonsB, days.map((d) => sameWeekdayBack(d)));
   const tyStorm = rows.filter((r, i) => stormOfRow(r) && typhoons.get(days[i])?.gale).length;
   // Not read, or days no source reaches yet (up to the last day with a record): say so, not "no typhoon".
   const recorded = days.filter((_, i) => rows[i]);
@@ -1560,7 +1560,7 @@ export function WeekDetail({
     return levelOf((fs as number[]).reduce((a, b) => a + b, 0) / fs.length, s);
   };
   // The days of a weekday, and of 前年同曜日 (same index, 52 weeks back).
-  const of = (w: number) => days.map((d, i) => ({ d, a: rows[i], b: rowsB[i], dB: addDays(d, -PREV_SAME_WEEKDAY) })).filter((x) => dow(x.d) === w);
+  const of = (w: number) => days.map((d, i) => ({ d, a: rows[i], b: rowsB[i], dB: sameWeekdayBack(d) })).filter((x) => dow(x.d) === w);
   const value = (g: { a: WeatherRow | null; d: string }[] | { b: WeatherRow | null; dB: string }[], side: "a" | "b"): number | null => {
     const rs = (g as { a?: WeatherRow | null; b?: WeatherRow | null }[]).map((x) => (side === "a" ? x.a : x.b) ?? null);
     const ds = (g as { d?: string; dB?: string }[]).map((x) => (side === "a" ? x.d : x.dB)!);

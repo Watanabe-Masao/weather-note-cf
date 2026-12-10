@@ -5,6 +5,7 @@
 
 import { type CSSProperties, useContext, useEffect, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
+import { yearBackDate } from "../../shared/prevYear";
 import { SCALE_STEPS } from "../../shared/feel";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
@@ -28,13 +29,8 @@ const daysOfYear = (year: string, until: string) => {
   for (let d = `${year}-01-01`; d.startsWith(year) && d <= until; d = addDays(d, 1)) out.push(d);
   return out;
 };
-/** The same date a year before (2/29 → 2/28). */
-const yearBack = (d: string) => {
-  const y = `${+d.slice(0, 4) - 1}${d.slice(4)}`;
-  return y.endsWith("02-29") ? y.replace("02-29", "02-28") : y;
-};
 /** 前年の同じ日々：2/29 を 2/28 に寄せても、同じ日を2回数えない（12/1 独立レビュー）。 */
-export const yearBackDays = (days: readonly string[]) => [...new Set(days.map(yearBack))];
+export const yearBackDays = (days: readonly string[]) => [...new Set(days.map(yearBackDate))];
 /** 前年の側の、その月の日（全体レビュー L-02）：並びの番号でなく、前年の日付の月で分ける（うるう年は前年の側が 1 日短い）。 */
 export const monthDaysOf = (ds: readonly string[], m: string) => ds.filter((d) => d.slice(5, 7) === m);
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
