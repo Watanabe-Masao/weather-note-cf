@@ -8,7 +8,9 @@
 // 見せ方：この日の観測は実線・塗り、予報は細かい点線・斜線、比べる日は点線・枠。目盛り・基準は今ある決まり（気象庁の強風・暴風、
 // 環境基準、標準気圧）だけ。新しい天気の値は作らない（差は丸めた値どうし、DS-08）。
 // 気温の順位は、データの選び方の土台ができてから。入れるときは気温のグラフの面に、［最高｜最低｜平均］に連動させる。
-import { dayStateOf, missingText } from "../data/dayStates";
+import { dayStateOf, hoursStateOf, missingText, type OneState } from "../data/dayStates";
+import { NoValue } from "./NoValue";
+import { wxMissing, wxMissingDetail } from "./wxMissing";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { addDays, jstToday } from "../../shared/dates";
 import { weekdayOf } from "../../shared/holidays";
@@ -153,11 +155,20 @@ function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; sta
   );
 }
 
+/**
+ * 時間ごとの記録から作る札の値が無いときの短い言い方（改善レビュー 12/10 R-01、全体レビュー S-03 と同じ直し）。
+ * 読み込み中・取れなかった・記録が無いを分ける（取れなかったものを無いと見せない）。空気の札の言い方（読み込み中・取れませんでした・値なし）にそろえる。
+ */
+const hoursShort = (s: OneState): string => (s === "loading" ? "読み込み中" : s === "failed" ? "取れませんでした" : "値なし");
+/** 丸めた最小と最大が同じなら 1 つだけ（R-07：「1015〜1015」と言わない）。 */
+const rangeText = (lo: number, hi: number, digits: number) => (formatNumber(lo, digits) === formatNumber(hi, digits) ? formatNumber(lo, digits) : `${formatNumber(lo, digits)}〜${formatNumber(hi, digits)}`);
+
 /** 絵の札7つ。押すと下のグラフがその項目に。 */
 function Tiles({ store, row, station, date, today, item, onPick }: { store: WeatherStore | null; row: WeatherRow; station: string; date: string; today: string; item: Item; onPick: (it: Item) => void }) {
   const v = (k: string, unit: string) => dayText(row, k, formatValue(row[k], unit));
   const hv = store?.getHours(station, date);
   const hours = hv?.state === "ready" && hv.rows.length ? hv.rows : null;
+  const hs = hoursStateOf(store, station, date);
   const rain = num(row.rain);
   const sun = num(row.sun);
   const dayLen = shownDayLength(shownSun(date, station)) / 60;
@@ -285,8 +296,8 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
         </>,
         <>
           <b className="dg-v tone-pressure">
-            {pLo == null || pHi == null ? "—" : `${formatNumber(pLo, 0)}〜${formatNumber(pHi, 0)}`}
-            <i>hPa</i>
+            {pLo == null || pHi == null ? <small className="dg-s">{hoursShort(hs)}</small> : rangeText(pLo, pHi, 0)}
+            {pLo != null && pHi != null && <i>hPa</i>}
           </b>
           <Range lo={pLo} hi={pHi} min={980} max={1040} mark={1013} color={DATA.pressure} />
         </>,
@@ -302,7 +313,7 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
             <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³${pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` : air.failed ? "取れませんでした" : air.r ? "値なし" : "読み込み中"}</small>
             {/* 環境基準（日平均 35）と並べるのは、24 時間そろった日平均だけ（airSummary.ts の決まり、全体レビュー S-04） */}
             <Bar value={pm?.pmMean ?? null} max={PM25_STANDARD * 2} color={DATA.humidityLow} marks={pm && pm.pmHours >= 24 ? [PM25_STANDARD] : []} label={pm && pm.pmHours >= 24 ? `環境基準 ${PM25_STANDARD}` : "PM2.5"} />
-            <small className="dg-s">見通しの最小 {visMin == null ? "—" : `${formatNumber(visMin, 1)} km`}</small>
+            <small className="dg-s">見通しの最小 {visMin == null ? hoursShort(hs) : `${formatNumber(visMin, 1)} km`}</small>
           </>,
         )}
     </div>
@@ -389,6 +400,7 @@ function Graph({
     return s.rise != null && s.set != null ? { rise: s.rise / 60, set: s.set / 60 } : null;
   }, [date, station]);
   const self = hoursOf(date);
+  const stateOf = (d: string) => hoursStateOf(store, station, d);
 
   return (
     <div className="dg-graph">
@@ -422,8 +434,8 @@ function Graph({
                 {near && (
                   <>
                     {/* 気温は、0・6・12・18・24時の天気を、この日（大）と比べる日（小）で（12/1 渡辺さん「時間帯の名前は不要、時刻に絞る」）。 */}
-                    {it === "temp" && <TickWeather self={self} other={hoursOf(other)} station={station} date={date} otherDate={other} />}
-                    <HourChart item={it} self={self} other={hoursOf(other)} airSelf={airOf.self} airOther={airOf[w]} otherName={nameOf(w)} otherForecast={nameOf(w).endsWith("（予報）")} color={COLOR[it]} now={isToday} night={it === "sun" ? night : null} />
+                    {it === "temp" && <TickWeather self={self} other={hoursOf(other)} station={station} date={date} otherDate={other} selfState={stateOf(date)} otherState={stateOf(other)} />}
+                    <HourChart item={it} selfState={it === "air" ? (air.failed ? "failed" : air.r ? "ready" : "loading") : stateOf(date)} future={date > today} self={self} other={hoursOf(other)} airSelf={airOf.self} airOther={airOf[w]} otherName={nameOf(w)} otherForecast={nameOf(w).endsWith("（予報）")} color={COLOR[it]} now={isToday} night={it === "sun" ? night : null} />
                   </>
                 )}
               </section>
@@ -452,28 +464,32 @@ function Graph({
 
 /** 0・6・12・18・24時の天気（その時刻の前後1時間）：この日は大きく、比べる日は小さく。位置はグラフの時刻の目盛りと同じ。 */
 const TICKS = [0, 6, 12, 18, 24];
-function TickWeather({ self, other, station, date, otherDate }: { self: WeatherRow[]; other: WeatherRow[]; station: string; date: string; otherDate: string }) {
+function TickWeather({ self, other, station, date, otherDate, selfState, otherState }: { self: WeatherRow[]; other: WeatherRow[]; station: string; date: string; otherDate: string; selfState: OneState; otherState: OneState }) {
   const around = (h: number) => [h, h + 1].filter((n) => n >= 1 && n <= 24);
   const sunA = shownSunHours(date, station);
   const sunB = shownSunHours(otherDate, station);
   const pos = (h: number) => `${((L + (h / 24) * (W - L - R)) / W) * 100}%`;
-  const icon = (rows: WeatherRow[], h: number, sun: { rise: number; set: number }, size: number) => {
+  const icon = (rows: WeatherRow[], h: number, sun: { rise: number; set: number }, size: number, state: OneState) => {
+    // 時間ごとの記録の状態で分ける（R-01）：読み込み中は何も出さない（骨組み）。取れなかったは「取得失敗」、記録が無い日は出さない（下のグラフの文が言う）。
+    if (state === "loading" || state === "none") return <span className="dg-tw-none" />;
+    if (state === "failed") return <NoValue why="failed" />;
     const w = hoursWeather(rows, around(h), station, 1);
+    const why = w.text ? null : wxMissing(rows, around(h));
     return w.text ? (
       // 推定は下に点・予報は点線（Q177 B、wxMarkClass）
       <span className={`dg-tw-icon${wxMarkClass(w)}`}>
         <WeatherIcon text={w.text} size={size} night={isNightAt(h === 0 ? 0.5 : h - 0.5, sun)} />
       </span>
     ) : (
-      <span className="dg-tw-none">—</span>
+      <NoValue why={why!} detail={wxMissingDetail(rows, around(h), why!)} />
     );
   };
   return (
     <div className="dg-tw" aria-label="0・6・12・18・24時の天気（大きい方がこの日、小さい方が比べる日）">
       {TICKS.map((h) => (
         <span key={h} className="dg-tw-at" style={{ left: pos(h) }}>
-          {icon(self, h, sunA, 18)}
-          {icon(other, h, sunB, 12)}
+          {icon(self, h, sunA, 18, selfState)}
+          {icon(other, h, sunB, 12, otherState)}
         </span>
       ))}
     </div>
@@ -500,6 +516,8 @@ const B = 20;
 
 function HourChart({
   item,
+  selfState,
+  future,
   self,
   other,
   airSelf,
@@ -511,6 +529,9 @@ function HourChart({
   night,
 }: {
   item: Item;
+  /** この日の時間ごとの記録の状態（空気は CAMS の状態）。値が無いときの文を分ける（R-01）。 */
+  selfState: OneState;
+  future: boolean;
   self: WeatherRow[];
   other: WeatherRow[];
   airSelf: AirHour[];
@@ -529,7 +550,10 @@ function HourChart({
   const a = item === "air" ? airPts(airSelf) : pts(self);
   const b = item === "air" ? airPts(airOther) : pts(other);
   const all = [...a, ...b].map((p) => p.v);
-  if (!a.length) return <p className="ds-note dg-none">この日の時間ごとの値がまだありません。</p>;
+  if (!a.length) {
+    const why = selfState === "ready" ? null : missingText(selfState, "hours", future);
+    return <p className="ds-note dg-none">{selfState === "loading" ? "時間ごとの値を読み込んでいます…" : why ? `この日の${why}。` : `この日の${item === "air" ? "空気の" : ""}時間ごとの値はありません。`}</p>;
+  }
   let lo = s.lo ?? Math.floor(Math.min(...all) - 1);
   let hi = s.hi ?? Math.ceil(Math.max(...all) * (s.kind === "bar" ? 1.25 : 1) + 1);
   if (item === "wind") hi = Math.max(8, Math.ceil(Math.max(...all) * 1.3));

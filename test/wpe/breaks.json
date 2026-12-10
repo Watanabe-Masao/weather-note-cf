@@ -921,6 +921,17 @@
         "test/data/year-feb-note.test.ts"
       ],
       "expect": "うるう年を見るとき"
+    },
+    {
+      "id": "R-GL01",
+      "kind": "ひと目の札で、時間ごとの記録の読み込み中・取れなかったを「—」にまとめる（R-01）",
+      "file": "src/ui/DayGlance.tsx",
+      "from": "const hoursShort = (s: OneState): string => (s === \"loading\" ? \"読み込み中\" : s === \"failed\" ? \"取れませんでした\" : \"値なし\");",
+      "to": "const hoursShort = (s: OneState): string => (s ? \"—\" : \"—\");",
+      "tests": [
+        "test/data/day-glance-states.test.ts"
+      ],
+      "expect": "読み込み中"
     }
   ]
 }
