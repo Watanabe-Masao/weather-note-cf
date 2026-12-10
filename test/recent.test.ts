@@ -2,6 +2,7 @@
 // 12/1 独立レビューの受け入れの試験（うるう日・項目ごとの欠測と資料不足・終わった日だけ・有効な年の数・丸め）を含む。
 import { describe, expect, it } from "vitest";
 import { compareDays, type RecentRow, recentCompare, recentLean, recentOf, recentPlace, RECENT_WEIGHTS_TEXT, yearsBack } from "../shared/recent";
+import { REF_RECENT5 } from "../shared/wpe/reference";
 
 type Day = { temp?: number | null; rain?: number | null; sun?: number | null; ins?: string[]; forecast?: boolean };
 /** 日の行の表（無い日は null、読んでいる日は書かない＝undefined）。 */
@@ -58,6 +59,32 @@ describe("比べる日（12/1 独立レビュー）", () => {
     expect(c.days).toEqual(["2024-02-28", "2024-02-29"]);
     expect(c.rain.years[0].v).toBe(20); // 2023：2/28 だけ（40 ではない）
     expect(c.rain.years[3].v).toBe(7); // 2020：2/28（0）と 2/29（7）
+  });
+  it("日照の 1 日あたり（ref.recent5@4、段 3c・審査 L-05）：2 月は日数の違う年の合計を見ている年の日数に直す。雨は直さない", () => {
+    const days = Array.from({ length: 28 }, (_, i) => `2025-02-${String(i + 1).padStart(2, "0")}`);
+    const w = world(days, { temp: 8, rain: 1, sun: 5 }, { "2024-02-29": { temp: 8, rain: 30, sun: 5 }, "2020-02-29": { temp: 8, rain: 1, sun: 5 } });
+    const c = recentCompare(days, "2025-03-10", rowsOf(w))!;
+    expect(c.sun.years[0].v).toBeCloseTo((29 * 5 * 28) / 29, 9); // 145 時間を 28 日に直して 140
+    expect(c.sun.years[1].v).toBe(140);
+    expect(c.sun.scaledTo).toBe(28);
+    expect(c.rain.years[0].v).toBe(28 + 30); // 雨は暦どおりの合計
+    expect(c.rain.scaledTo).toBeUndefined();
+    // 11 月（直す期間でない）は直さない
+    const nov = Array.from({ length: 30 }, (_, i) => `2025-11-${String(i + 1).padStart(2, "0")}`);
+    expect(recentCompare(nov, "2025-12-10", rowsOf(world(nov, { temp: 8, rain: 1, sun: 5 })))!.sun.scaledTo).toBeUndefined();
+  });
+  it("2/29 を除くと幅の言葉が変わる項目は、内訳を添える（①A、段 3c）", () => {
+    const days = Array.from({ length: 29 }, (_, i) => `2024-02-${String(i + 1).padStart(2, "0")}`);
+    // 2024 の 2/29 だけ大雨：暦どおりならどの年より多い、外すと幅の中
+    const over: Record<string, { temp: number; rain: number; sun: number }> = { "2024-02-29": { temp: 8, rain: 50, sun: 5 }, "2020-02-29": { temp: 8, rain: 0, sun: 5 } };
+    for (let k = 1; k <= 5; k++) over[`${2024 - k}-02-10`] = { temp: 8, rain: k * 2, sun: 5 };
+    over["2024-02-10"] = { temp: 8, rain: 5, sun: 5 };
+    const w = world(days.filter((d) => d !== "2024-02-29"), { temp: 8, rain: 0, sun: 5 }, over);
+    const rows = rowsOf(w);
+    const c = recentCompare(days, "2024-03-10", rows)!;
+    const x = recentCompare(days, "2024-03-10", rows, { ...REF_RECENT5, selection: { ...REF_RECENT5.selection!, leapDay: "exclude" } })!;
+    expect(recentLean(c, x).find((t) => t.startsWith("雨"))).toBe("雨は5年のどの年より多い（2/29 を除くと幅の中）");
+    expect(recentLean(c).find((t) => t.startsWith("雨"))).toBe("雨は5年のどの年より多い");
   });
   it("2025年2月まるごと（2/1〜2/28、月の末日まで）：2024年は2/29まで入る（審査 L-02 の逆向き）", () => {
     const days = Array.from({ length: 28 }, (_, i) => `2025-02-${String(i + 1).padStart(2, "0")}`);

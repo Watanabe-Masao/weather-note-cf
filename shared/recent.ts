@@ -22,7 +22,11 @@ export const RECENT_WEIGHTS: readonly number[] = REF_RECENT5.weights!;
 /** ⓘ の言葉（重みから作る）。「去年 4・2年前 4・3年前 3・4年前 2・5年前 2」。 */
 export const RECENT_WEIGHTS_TEXT = RECENT_WEIGHTS.map((w, i) => `${i ? `${i + 1}年前` : "去年"} ${w}`).join("・");
 export const RECENT_MIN_YEARS = REF_RECENT5.minYears!;
-/** 使った定義の名前（"ref.recent5@3"）。 */
+/** 2/29 の当て方（定義の leapDay。画面が取りに行く日を同じ当て方で作るため）。 */
+export const RECENT_LEAP = REF_RECENT5.selection!.leapDay;
+/** 2/29 をどの年からも外した定義（暦の決まり ①A の内訳の確かめだけに使う。画面の数は REF_RECENT5 のまま）。 */
+export const RECENT_WITHOUT_2_29: ReferenceDef = { ...REF_RECENT5, selection: { ...REF_RECENT5.selection!, leapDay: "exclude" } };
+/** 使った定義の名前（"ref.recent5@4"）。 */
 export const RECENT_REF = referenceName(REF_RECENT5);
 
 export type RecentKey = "temp" | "rain" | "sun";
@@ -35,7 +39,7 @@ export const roundTo = (v: number, digits: number) => +v.toFixed(digits);
 // k 年前の同じ月日は、前年の対応の正本（shared/prevYear.ts）から（全体レビュー L-01）。
 export { yearsBack } from "./prevYear";
 // 2/29 の扱いと、ほかの年の同じ期間の当て方は、暦の決まりの入口（shared/calendar.ts）から。
-import { recentDaysBack, recentOwnDays } from "./calendar";
+import { perDayPeriod, recentDaysBack, recentOwnDays } from "./calendar";
 
 /** 比べる日：今日より前の日だけ（completedDaysOnly）。2/29 は、とびのある日々（選んだ日）だけ外す（leapDay "calendar"、暦の決まり 段 3）。 */
 export function compareDays(days: readonly string[], today: string, def: ReferenceDef = REF_RECENT5): string[] {
@@ -146,10 +150,12 @@ export interface RecentItem {
   place: RecentPlace | null;
   /** 基準の結果（使った定義の名前・比べた日・採用した年と重み・外した年とわけ）。ER-10 */
   ref: ReferenceResult;
+  /** 日数の違う年の合計を、見ている年の日数（この数）に直して比べた（段 3c）。ⓘ で言う。 */
+  scaledTo?: number;
 }
 
 export interface RecentCompare {
-  /** 使った定義（"ref.recent5@3"）。 */
+  /** 使った定義（"ref.recent5@4"）。 */
   ref: string;
   /** 比べた日（終わった日、2/29 を除く）。 */
   days: string[];
@@ -173,7 +179,12 @@ export function recentCompare(days: readonly string[], today: string, rowOf: (d:
   const here = cd.map(rowOf);
   const item = (key: RecentKey): RecentItem => {
     const target = aggregate(here, key, def);
-    const values = back.map((ds) => aggregate(ds.map(rowOf), key, def));
+    // 日数の違う年（段 3c、審査 L-05）：perDay の期間なら、その年の合計を見ている年の日数に直す（言葉と差を決める数を 1 つに）
+    const scale = def.items[key].agg === "sum" && perDayPeriod(def.items[key].perDay, cd);
+    const values = back.map((ds) => {
+      const v = aggregate(ds.map(rowOf), key, def);
+      return v != null && scale && ds.length !== cd.length ? (v * cd.length) / ds.length : v;
+    });
     const recent = recentOf(values, def);
     const dg = def.items[key].digits;
     const ok = target != null && recent != null;
@@ -199,6 +210,7 @@ export function recentCompare(days: readonly string[], today: string, rowOf: (d:
       years: def.weights!.map((w, i) => ({ k: i + 1, w, v: values[i] })),
       diff: ok ? roundTo(roundTo(target, dg) - roundTo(recent.v, dg), dg) : null,
       place: ok ? recentPlace(roundTo(target, dg), { lo: roundTo(recent.lo, dg), hi: roundTo(recent.hi, dg) }) : null,
+      ...(scale && back.some((ds) => ds.length !== cd.length) ? { scaledTo: cd.length } : {}),
     };
   };
   return { ref: name, days: cd, temp: item("temp"), rain: item("rain"), sun: item("sun") };
@@ -207,13 +219,20 @@ export function recentCompare(days: readonly string[], today: string, rowOf: (d:
 /** 何年で比べたか：5 なら「5年」、3・4 なら「比べられた3年」。 */
 export const yearsWord = (n: number) => (n >= RECENT_WEIGHTS.length ? `${n}年` : `比べられた${n}年`);
 
-/** 1行の言葉（「ここ5年と比べると、…」の中身）。差の出せない項目は言わない。 */
-export function recentLean(c: RecentCompare): string[] {
+/**
+ * 1行の言葉（「ここ5年と比べると、…」の中身）。差の出せない項目は言わない。
+ * without2_29（暦の決まり ①A、段 3c）：2/29 をどの年からも外して比べた結果。幅の言葉が変わる項目は「（2/29 を除くと幅の中）」と添える。
+ */
+export function recentLean(c: RecentCompare, without2_29: RecentCompare | null = null): string[] {
   const out: string[] = [];
+  const placeWord = (p: RecentPlace, up: string, down: string) => (p === "in" ? "幅の中" : p === "above" ? `どの年より${up}` : `どの年より${down}`);
   const say = (name: string, x: RecentItem, up: string, down: string) => {
     if (!x.place || !x.recent) return;
     const n = yearsWord(x.recent.years.length);
-    out.push(x.place === "in" ? `${name}は${n}の幅の中` : `${name}は${n}のどの年より${x.place === "above" ? up : down}`);
+    const key = name === "気温" ? "temp" : name === "雨" ? "rain" : "sun";
+    const other = without2_29?.[key];
+    const note = other?.place && other.place !== x.place ? `（2/29 を除くと${placeWord(other.place, up, down)}）` : "";
+    out.push(`${name}は${n}の${placeWord(x.place, up, down)}${note}`);
   };
   say("気温", c.temp, "高い", "低い");
   say("雨", c.rain, "多い", "少ない");

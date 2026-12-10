@@ -26,7 +26,11 @@ export interface ReferenceDef {
   /** 採用の条件（機械で読む形。rolling の基準だけ）。言葉の rules と同じことを書く。 */
   selection?: ReferenceSelection;
   /** 項目ごとのまとめ方と表示の桁。 */
-  items: Readonly<Record<string, { agg: "mean" | "sum" | "median" | "day"; digits: number }>>;
+  /**
+   * perDay（合計だけ）：日数の違う年が混ざる期間で、言葉と差を「見ている年の日数に直した値」で決める（暦の決まり 段 3c、設計審査 L-05）。
+   * "feb-and-early-year"：2 月の中の日々、または 1/1 から 3/31 までの日々（高知で、1 日ぶんが前年差のふだんの揺れの 1 割を超えた期間。research/calendar）。
+   */
+  items: Readonly<Record<string, { agg: "mean" | "sum" | "median" | "day"; digits: number; perDay?: "feb-and-early-year" }>>;
   /** 時刻ごとの値を作る条件（daysBefore の基準だけ）：その時刻に値のある日が、窓の日数の minShare 以上かつ minCount 以上。 */
   perHour?: { minShare: number; minCount: number };
   /** 比べる日・採用する年の条件（言葉）。結果の excluded の why はこの言葉のどれか。 */
@@ -110,7 +114,9 @@ export const REF_RECENT5: ReferenceDef = {
   // 版 2（第5回 R5-03・R5-04）：採用の条件を機械で読む形にし、観測実績の値だけを採る（種別・出どころ・欄ごとの出どころ）。
   // 版 3（12/10 渡辺さん「記録は暦で、季節は連続で」、暦の決まり 段 3・設計審査 L-02・L-07）：月・年まるごと（とびの無い日々）は、
   // 各年の同じ期間の暦の日すべてで比べる（2/29 を外さない。366 日の年と 365 日の年が混ざってよい）。
-  version: 3,
+  // 版 4（暦の決まり 段 3c、設計審査 L-05）：日照は、2 月と 1〜3 月の途中までの期間で、日数の違う年の合計を見ている年の日数に直してから比べる
+  // （言葉を決める数を 1 つに：合計 × 見ている年の日数 ÷ その年の日数）。
+  version: 4,
   label: "ここ5年（過去5年の同じ日々の加重平均。Weather Note の計算）",
   provider: "WeatherNote",
   period: { kind: "rolling", years: 5 },
@@ -133,10 +139,11 @@ export const REF_RECENT5: ReferenceDef = {
     completeness: "all-days",
     missingYearWeights: "preserve",
   },
-  items: { temp: { agg: "mean", digits: 1 }, rain: { agg: "sum", digits: 0 }, sun: { agg: "sum", digits: 0 } },
+  items: { temp: { agg: "mean", digits: 1 }, rain: { agg: "sum", digits: 0 }, sun: { agg: "sum", digits: 0, perDay: "feb-and-early-year" } },
   rules: [
     "比べる日は終わった日だけ（今日・先の日は入れない）",
     "期間（とびの無い日々）は、各年の同じ期間の暦の日すべてで比べる（2/29 のある年は入る。日数が違ってよい）。選んだ日々（とびのある日々）は 1 日ずつ同じ月日で、2/29 は相手の無い年があるので外す",
+    "日照は、2 月の中の日々と 1/1〜3/31 までの日々で日数の違う年があれば、その年の合計を見ている年の日数に直してから比べる（合計 × 見ている年の日数 ÷ その年の日数。ⓘ の表も直した値）",
     "観測実績の値だけを使う：種別が実績で、出どころが気象庁の観測（日別値・アメダス）。予報・推定・モデル・補間・予報で補った欄・種別の分からない行は使わない",
     "項目ごとに、比べる日が全部そろった年だけを使う（日の行があり、観測実績で、値があり、資料不足でない）。0 はそろった値",
     "見ている年の側が1日でも欠ければ、その項目の差は出さない",

@@ -61,8 +61,8 @@ describe("変わったファイルから影響をたどる（ER-05）", () => {
   });
 
   it("比べる基準：定義のファイルか、その計算のコードを変えた（ER-10）", () => {
-    expect(names(impactOf(["shared/recent.ts"], {}).refs)).toEqual(["ref.recent5@3"]);
-    expect(names(impactOf(["shared/wpe/reference.ts"], {}).refs)).toEqual(["ref.recent5@3", "ref.normals@1", "ref.sameHourBefore@1"]);
+    expect(names(impactOf(["shared/recent.ts"], {}).refs)).toEqual(["ref.recent5@4"]);
+    expect(names(impactOf(["shared/wpe/reference.ts"], {}).refs)).toEqual(["ref.recent5@4", "ref.normals@1", "ref.sameHourBefore@1"]);
     expect(names(impactOf(["src/hourAverage.ts"], {}).refs)).toEqual(["ref.sameHourBefore@1"]);
     expect(names(impactOf(["shared/normals.ts"], {}).refs)).toEqual(["ref.normals@1"]);
   });

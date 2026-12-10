@@ -22,9 +22,9 @@ import { dayTone } from "../../shared/holidays";
 import { BarSample, Chip, GraphReadout, InfoNote, LineSample, type ReadoutRow, SectionHead, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
-import { RECENT_DIGITS, type RecentCompare, recentCompare, type RecentItem, recentLean, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, roundTo, yearsWord } from "../../shared/recent";
+import { RECENT_DIGITS, type RecentCompare, recentCompare, type RecentItem, recentLean, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, RECENT_LEAP, RECENT_WITHOUT_2_29, roundTo, yearsWord } from "../../shared/recent";
 import { isContiguous, recentDaysBack, recentFetchDays } from "../../shared/calendar";
-import { REF_RECENT5 } from "../../shared/wpe/reference";
+import type { ReferenceDef } from "../../shared/wpe/reference";
 import { MonthOutlook } from "./MonthOutlook";
 import { ReviewTrial } from "./ReviewTrial";
 import type { ReviewWire } from "../../shared/reviewText";
@@ -472,7 +472,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           coldest: dayOf("いちばん寒い日") ?? undefined,
           wettest: dayOf("雨がいちばん多い日") ?? undefined,
         };
-  const leanRecent = rc ? recentLean(rc) : [];
+  const leanRecent = recentLeanOf(store, station, sel, today, rc);
   const [tab, setTab] = useState<"sum" | "days" | "trend" | "feel">("sum");
   const [calOpen, setCalOpen] = useState(false);
   // 台風の日 (shared/typhoon.ts): this month's and 前年同曜日's, from the best track's compact copy and,
@@ -857,21 +857,30 @@ export function InsufficientNote({ list }: { list: MonthStats["insufficient"] })
 }
 
 /** 5年前までの同じ日々（取りに行く日）。 */
-export const recentDays = (days: readonly string[]) => recentFetchDays([...days].sort(), RECENT_WEIGHTS.length, REF_RECENT5.selection!.leapDay);
+export const recentDays = (days: readonly string[]) => recentFetchDays([...days].sort(), RECENT_WEIGHTS.length, RECENT_LEAP);
 
 /**
  * ここ5年との比べ（shared/recent.ts の recentCompare：月・年の概要と AI が同じ計算を読む）。
  * 比べるのは終わった日だけ（今日・先の日を除く。2/29 は、期間なら各年の暦どおりに入り、選んだ日々なら外す：ref.recent5@3）。
  * 項目ごとに、比べる日が全部そろった年だけ。読んでいる日があれば null。
  */
-export function recentStats(store: WeatherStore | null, station: string, days: readonly string[], today: string): RecentCompare | null {
+export function recentStats(store: WeatherStore | null, station: string, days: readonly string[], today: string, def?: ReferenceDef): RecentCompare | null {
   const rowOf = (d: string) => {
     const s = store?.getDay(station, d);
     if (!s || s.state === "empty") return undefined;
     return s.state === "ready" ? s.row : null;
   };
-  const c = recentCompare(days, today, rowOf);
+  const c = recentCompare(days, today, rowOf, def);
   return c && (c.temp.recent || c.rain.recent || c.sun.recent) ? c : null;
+}
+/**
+ * ここ5年の 1 行の言葉（段 3c）：2/29 を外すと幅の言葉が変わる項目に「（2/29 を除くと…）」を添える。
+ * 2/29 が比べに入らない期間（2 月の終わりを含まない）では、外した比べを作らない。
+ */
+export function recentLeanOf(store: WeatherStore | null, station: string, days: readonly string[], today: string, rc: RecentCompare | null): string[] {
+  if (!rc) return [];
+  const touches = days.some((d) => d.slice(5) >= "02-28" && d.slice(5) <= "03-01");
+  return recentLean(rc, touches ? recentStats(store, station, days, today, RECENT_WITHOUT_2_29) : null);
 }
 
 /** AI のふりかえりに渡す、ここ5年の比べ（画面と同じ丸めた数）。 */
@@ -897,7 +906,7 @@ export function RecentNote({ rc }: { rc: RecentCompare }) {
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
   const span = rc.days.length > 1 ? `${md(rc.days[0])}〜${md(rc.days[rc.days.length - 1])}` : md(rc.days[0]);
   // 暦の箱（とびの無い日々、ref.recent5@3）：年ごとの日数（日数の違う年だけ、年の欄に添える。審査 L-02）。
-  const mode = REF_RECENT5.selection!.leapDay;
+  const mode = RECENT_LEAP;
   const boxes = mode === "calendar" && isContiguous(rc.days);
   const daysIn = (k: number) => recentDaysBack(rc.days, k, mode).length;
   return (
@@ -908,6 +917,7 @@ export function RecentNote({ rc }: { rc: RecentCompare }) {
           <span>
             比べた日：{span}の{rc.days.length}日（{boxes ? "終わった日だけ。ほかの年も同じ期間の暦の日すべてで、2/29 のある年は 2/29 も入ります" : "終わった日だけ。今日と2/29は入れません"}）。
           </span>
+          {rc.sun.scaledTo && <span>日照は、日数の違う年の合計を {rc.sun.scaledTo}日に直して比べています（下の表も直した値。2/29 のある年と無い年を同じ日数で比べるため）。</span>}
           <span>重みは {RECENT_WEIGHTS_TEXT}。1年だけの多い・少ないに引っぱられないよう、近い2年を同じ重さにしています。項目ごとに、比べた日が全部そろった年だけを使い、使えた年の重みの和で割ります（3年に満たなければ出しません）。</span>
           <span>ことばは、使えた年のいちばん低い年〜高い年の幅の中か外かで言います（5年では年ごとの揺れが大きく、決まった ℃ の境目では言いすぎるため）。</span>
           <span className="recent-table" role="table" aria-label="ここ5年の年ごとの値と重み">

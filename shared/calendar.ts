@@ -73,6 +73,14 @@ export function recentDaysBack(days: readonly string[], k: number, mode: RecentL
   return withoutLeapDay(days).map((d) => yearsBack(d, k));
 }
 
+/** 1 日あたりに直す期間か（REF の items.perDay、段 3c）："feb-and-early-year" は 2 月の中の日々、または 1/1 から 3/31 までの日々。 */
+export function perDayPeriod(rule: "feb-and-early-year" | undefined, days: readonly string[]): boolean {
+  if (!rule || !days.length) return false;
+  const [first, last] = [days[0], days[days.length - 1]];
+  const inFeb = days.every((d) => d.slice(5, 7) === "02");
+  return inFeb || (first.slice(5) === "01-01" && last.slice(5) <= "03-31");
+}
+
 /** ここ5年のために取りに行く日（月・年の概要）：比べに使う日と同じ当て方（暦に無い日 "2023-02-29" は並ばない）。 */
 export const recentFetchDays = (days: readonly string[], years: number, mode: RecentLeap = "exclude"): string[] =>
   Array.from({ length: years }, (_, i) => recentDaysBack(days, i + 1, mode)).flat();

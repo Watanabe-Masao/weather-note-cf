@@ -888,6 +888,28 @@
         "test/recent.test.ts"
       ],
       "expect": "2024年は2/29まで入る"
+    },
+    {
+      "id": "R-REC4",
+      "kind": "日照の 2 月で、日数の違う年の合計をそのまま比べる（言葉と表の数が食い違う。ref.recent5@4 の前に戻る）",
+      "file": "shared/recent.ts",
+      "from": "      return v != null && scale && ds.length !== cd.length ? (v * cd.length) / ds.length : v;",
+      "to": "      return v;",
+      "tests": [
+        "test/recent.test.ts"
+      ],
+      "expect": "日照の 1 日あたり"
+    },
+    {
+      "id": "R-LEAN1",
+      "kind": "2/29 を除くと幅の言葉が変わるのに、内訳を添えない",
+      "file": "shared/recent.ts",
+      "from": "    const note = other?.place && other.place !== x.place ? `（2/29 を除くと${placeWord(other.place, up, down)}）` : \"\";",
+      "to": "    const note = \"\";",
+      "tests": [
+        "test/recent.test.ts"
+      ],
+      "expect": "内訳を添える"
     }
   ]
 }
