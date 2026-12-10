@@ -311,8 +311,11 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
   // The axis fits the seven days shown and one beside each (what a swipe of a day reveals): the days
   // drawn further out for a long swipe would stretch it (a cold day four days off once took the
   // axis to 0 and left a third of the graph empty).
+  // 量の棒（降水・日照など）は見えている 7 日だけで決める（12/10 渡辺さん A）：日による差が大きく、見えない隣の日の大雨
+  // （80mm）が目盛りを決めると、見ている日の棒がつぶれる（12/10 22:46 の画面）。線は今までどおり隣の日まで。
+  const edge = metric.chart === "bar" ? 0 : 1;
   const values = series
-    .flatMap((x) => x.points.filter((_, i) => i >= BUFFER - 1 && i <= BUFFER + 7).map((p) => p.v))
+    .flatMap((x) => x.points.filter((_, i) => i >= BUFFER - edge && i <= BUFFER + 6 + edge).map((p) => p.v))
     .filter((v): v is number => v != null);
   let lo = values.length ? Math.min(...values) : 0;
   let hi = values.length ? Math.max(...values) : 1;
