@@ -1,42 +1,93 @@
 // 開いたときにだけ描く大きい画面は、開くときに読む（#569 の保留、調査 R9・11/30）。最初の読み込み（1つの塊で約 1.5MB）を減らす。
 // 1回目：満月の物語・設定・管理者の画面・β の根拠の画面（合わせて約 344kB、gzip 約 101kB）。
 // Service Worker が assets を先に入れるので、2回目からは端末から読む。読んでいる間は何も出さない（シートの開く動きの間に終わる）。
-import { lazy, Suspense, useState, type ComponentType } from "react";
+import { lazy, useEffect, useState, type ComponentType } from "react";
+import { ModalSheet } from "./ModalSheet";
+import { Button } from "./kit";
 
 export const MoonStory = lazy(() => import("./MoonStory").then((m) => ({ default: m.MoonStory })));
 export const Settings = lazy(() => import("./Settings").then((m) => ({ default: m.Settings })));
 export const AdminPage = lazy(() => import("../account/AdminPage").then((m) => ({ default: m.AdminPage })));
 export const BasisSheet = lazy(() => import("../beta/BasisSheet").then((m) => ({ default: m.BasisSheet })));
 
-// 2回目（改善レビュー 12/10 R-03）：開いたときだけ使うシート。1 つずつ最初の読み込みから外して大きさを測った（PR の説明）。
-// 読み込みを待つ間は何も出さない。呼ぶ側に Suspense を置かなくてよいよう、ここで包む。
-// 最初の画面を描いたあと、手が空いたときに先に読んでおく（preloadSheets）。読み終えたものは、押したその場で描く
-// （lazy のままだと、読み終えていても 1 回は待ちが入り、開くのが一拍遅れるため）。まだ読めていなければ、読むのを待って描く。
+// 2回目（改善レビュー 12/10 R-03）：開いたときだけ使うシート。1 つずつ最初の読み込みから外して大きさを測った（#930 の説明）。
+// 最初の画面を描いたあと、手が空いたときに先に読んでおく（preloadSheets）。読み終えたものは、押したその場で描く。
+// まだ読めていないときは、そのシートの場所に「読み込んでいます」、読めなかったときは「読み込めませんでした」と
+// 「もう一度」を出す（外部の確かめ 12/10：前は読み込みに失敗するとアプリ全体がエラーになった）。閉じるボタンはいつも押せる。
 const loaders: (() => Promise<unknown>)[] = [];
-function suspended<P extends object>(load: () => Promise<ComponentType<P>>) {
+function suspended<P extends object>(title: string, load: () => Promise<ComponentType<P>>) {
   let ready: ComponentType<P> | null = null;
-  const loadOnce = () => load().then((c) => (ready = c));
+  let pending: Promise<ComponentType<P>> | null = null;
+  const waiters = new Set<() => void>();
+  // 読み込み中は 1 回だけ読む。失敗したら次の「もう一度」で読み直せるよう、覚えておかない。
+  const loadOnce = () =>
+    (pending ??= load().then(
+      (c) => {
+        ready = c;
+        waiters.forEach((w) => w());
+        waiters.clear();
+        return c;
+      },
+      (e: unknown) => {
+        pending = null;
+        throw e;
+      },
+    ));
   loaders.push(loadOnce);
-  const C = lazy(() => loadOnce().then((c) => ({ default: c })));
-  return function Suspended(props: P) {
-    // 開いた時点で決めて、開いている間は変えない（途中で読み終えても、描き直して状態を失わないように）。
-    const [Ready] = useState(() => ready);
-    if (Ready) return <Ready {...props} />;
+  function Suspended(props: P) {
+    // 開いた時点で読めていればその場で描く。開いている間に読み終えたら、そこで本物に替える。
+    const [C, setC] = useState<ComponentType<P> | null>(() => ready);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      if (C || failed) return;
+      let live = true;
+      loadOnce().then(
+        (c) => live && setC(() => c),
+        () => live && setFailed(true),
+      );
+      return () => {
+        live = false;
+      };
+    }, [C, failed]);
+    if (C) return <C {...props} />;
+    const onClose = (props as { onClose?: () => void }).onClose ?? (() => {});
     return (
-      <Suspense fallback={null}>
-        <C {...props} />
-      </Suspense>
+      <ModalSheet title={title} size="fit" onClose={onClose} className="sheet-loading">
+        {failed ? (
+          <div className="sheet-loading-body" role="alert">
+            <p>読み込めませんでした。電波のよい所で、もう一度試してください。</p>
+            <Button onClick={() => setFailed(false)}>もう一度</Button>
+          </div>
+        ) : (
+          <p className="sheet-loading-body" role="status">
+            読み込んでいます…
+          </p>
+        )}
+      </ModalSheet>
     );
+  }
+  /**
+   * 読み終えたら（もう一度で読めたときも）呼ぶ。読み終えていれば、すぐ呼ぶ。戻り値で取り消す。
+   * 通知から開いた記録が、開けるまで通知の時刻を手放さないために（App）。
+   */
+  const whenReady = (cb: () => void) => {
+    if (ready) {
+      cb();
+      return () => {};
+    }
+    waiters.add(cb);
+    return () => void waiters.delete(cb);
   };
+  return Object.assign(Suspended, { whenReady });
 }
-export const YearReview = suspended(() => import("./YearReview").then((m) => m.YearReview));
-export const MonthReview = suspended(() => import("./MonthReview").then((m) => m.MonthReview));
-export const CalendarModal = suspended(() => import("./CalendarModal").then((m) => m.CalendarModal));
-export const ConditionSheet = suspended(() => import("./ConditionSheet").then((m) => m.ConditionSheet));
-export const FeelSheet = suspended(() => import("./FeelSheet").then((m) => m.FeelSheet));
-export const DaySummaryCard = suspended(() => import("./DaySummaryCard").then((m) => m.DaySummaryCard));
-export const TyphoonSheet = suspended(() => import("./TyphoonSheet").then((m) => m.TyphoonSheet));
-export const ReportSheet = suspended(() => import("../beta/ReportSheet").then((m) => m.ReportSheet));
+export const YearReview = suspended("年のふり返り", () => import("./YearReview").then((m) => m.YearReview));
+export const MonthReview = suspended("月のふり返り", () => import("./MonthReview").then((m) => m.MonthReview));
+export const CalendarModal = suspended("日付を選ぶ", () => import("./CalendarModal").then((m) => m.CalendarModal));
+export const ConditionSheet = suspended("比べる日の条件", () => import("./ConditionSheet").then((m) => m.ConditionSheet));
+export const FeelSheet = suspended("肌感マップ", () => import("./FeelSheet").then((m) => m.FeelSheet));
+export const DaySummaryCard = suspended("その日の要約", () => import("./DaySummaryCard").then((m) => m.DaySummaryCard));
+export const TyphoonSheet = suspended("台風", () => import("./TyphoonSheet").then((m) => m.TyphoonSheet));
+export const ReportSheet = suspended("今を記録 β", () => import("../beta/ReportSheet").then((m) => m.ReportSheet));
 
 /** 開いたときだけ使うシートを、手が空いたときに先に読む（最初の読み込みには入れない）。失敗しても、開くときにもう一度読む。 */
 export function preloadSheets() {

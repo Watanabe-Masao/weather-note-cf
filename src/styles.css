@@ -2415,6 +2415,9 @@ svg.scrub {
 .cs-grid .cs-diff { text-align: right; white-space: nowrap; }
 /* 上限つきの差の「以上」「以下」（12/10 渡辺さん A）：小さくして同じ行に。 */
 .cs-bound { font-size: var(--size-xs); color: var(--ink-secondary); }
+/* 開いたときだけ読むシートの、読み込み中・失敗（src/ui/lazyScreens.tsx）。 */
+.sheet-loading-body { display: grid; gap: var(--space-4); justify-items: start; padding: var(--space-4) 0 var(--space-6); color: var(--ink-secondary); }
+.sheet-loading-body p { margin: 0; }
 /* 両方とも値が無い行（12/10 渡辺さん A）：行は残し、名前を薄く。 */
 .cs-row.empty .cs-label { color: var(--ink-disabled); }
 
