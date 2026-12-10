@@ -5516,6 +5516,8 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .month-thirds > span { display: grid; justify-items: end; font-family: var(--font-numeric); line-height: 1.2; }
 .month-thirds i { font-style: normal; font-size: var(--size-md); }
 .month-thirds em { font-style: normal; font-size: var(--size-xs); color: var(--ink-tertiary); }
+/* 欠けた日のある旬の合計（M-02）：取れた日の分なので「少なくとも」を値の上に小さく。 */
+.month-thirds-lower { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .month-report-part { display: grid; grid-template-columns: 72px 1fr; gap: var(--space-4); border-top: var(--stroke-hair) solid var(--line-soft); padding-top: var(--space-4); }
 .month-report-part b { font-size: var(--size-sm); color: var(--ink-secondary); font-weight: var(--weight-bold); }
 .month-report-part p { margin: 0; display: grid; gap: 3px; font-size: var(--size-sm); line-height: 1.55; color: var(--ink-primary); }
