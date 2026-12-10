@@ -69,7 +69,7 @@ describe("比べる基準の定義と結果（ER-10）", () => {
     expect(RECENT_WEIGHTS_TEXT).toBe("去年 4・2年前 4・3年前 3・4年前 2・5年前 2");
     expect(RECENT_MIN_YEARS).toBe(REF_RECENT5.minYears);
     expect(RECENT_DIGITS).toEqual({ temp: 1, rain: 0, sun: 0 });
-    expect(RECENT_REF).toBe("ref.recent5@2");
+    expect(RECENT_REF).toBe("ref.recent5@3");
     // shared/recent.ts に重みの数字を直に書いていない
     expect(readFileSync("shared/recent.ts", "utf8")).not.toMatch(/\[\s*4\s*,\s*4\s*,\s*3\s*,\s*2\s*,\s*2\s*\]/);
   });
@@ -88,12 +88,12 @@ describe("比べる基準の定義と結果（ER-10）", () => {
 
   it("結果は使った定義の名前を持ち、採用しなかった年にわけを残す", () => {
     const c = fixedResult();
-    expect(c.ref).toBe("ref.recent5@2");
+    expect(c.ref).toBe("ref.recent5@3");
     const why = (key: "temp" | "rain" | "sun") => c[key].ref.years.map((y) => y.why ?? "採用");
     expect(why("temp")).toEqual(["採用", "採用", "採用", EXCLUDE.forecast, EXCLUDE.noRow]);
     expect(why("sun")).toEqual(["採用", EXCLUDE.insufficient, "採用", EXCLUDE.forecast, EXCLUDE.noRow]);
     const t = c.temp.ref;
-    expect(t).toMatchObject({ ref: "ref.recent5@2", key: "temp", days: DAYS, sw: 4 + 4 + 3 });
+    expect(t).toMatchObject({ ref: "ref.recent5@3", key: "temp", days: DAYS, sw: 4 + 4 + 3 });
     expect(t.v).toBeCloseTo((4 * 14.7 + 4 * 14.4 + 3 * 14.1) / 11, 9);
     // 結果は JSON で往復できる
     expect(JSON.parse(JSON.stringify(c))).toEqual(c);
@@ -135,9 +135,10 @@ ${Array.from({ length: 30 }, (_, i) => `<tr class="mtx"><td>${i + 1}日</td>${"<
     it("R5-T04 採用の条件を変えると、計算の動きも変わる（言葉だけの条件でない）", () => {
       const days = ["2024-02-28", "2024-02-29", "2024-03-01"];
       const w = world(days, () => ({ temp: 5, rain: 1, sun: 1 }));
-      expect(recentCompare(days, "2024-03-01", rowsOf(w))!.days).toEqual(["2024-02-28"]); // 今日と 2/29 を外す
-      expect(recentCompare(days, "2024-03-01", rowsOf(w), with_({}, { leapDay: "include" }))!.days).toEqual(["2024-02-28", "2024-02-29"]);
-      expect(recentCompare(days, "2024-03-01", rowsOf(w), with_({}, { completedDaysOnly: false }))!.days).toEqual(["2024-02-28", "2024-03-01"]);
+      // @3（暦の決まり 段 3）：とびの無い日々は 2/29 も入れる（今日は外す）。"exclude"（@2 まで）なら 2/29 を外す
+      expect(recentCompare(days, "2024-03-01", rowsOf(w))!.days).toEqual(["2024-02-28", "2024-02-29"]);
+      expect(recentCompare(days, "2024-03-01", rowsOf(w), with_({}, { leapDay: "exclude" }))!.days).toEqual(["2024-02-28"]);
+      expect(recentCompare(days, "2024-03-01", rowsOf(w), with_({}, { completedDaysOnly: false }))!.days).toEqual(["2024-02-28", "2024-02-29", "2024-03-01"]);
       // 資料不足を採る定義にすれば、資料不足の年も採る
       expect(fixedResult().sun.ref.years[1].why).toBe(EXCLUDE.insufficient);
       expect(recentCompare(DAYS, "2026-11-10", rowsOf(FIXED), with_({}, { insufficient: "include" }))!.sun.ref.years[1].why).toBeUndefined();

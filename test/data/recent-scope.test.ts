@@ -16,9 +16,13 @@ describe("recentScope", () => {
     const nov = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
     expect(recentScope(nov, rcOf(nov), "2026-12-03")).toBeNull();
   });
-  it("2/29 を含むとき（うるう年）", () => {
+  it("2/29 を含むとき（うるう年）：期間なら 2/29 も比べるので、注は足さない（ref.recent5@3）", () => {
     const feb = Array.from({ length: 29 }, (_, i) => `2028-02-${String(i + 1).padStart(2, "0")}`);
-    expect(recentScope(feb, rcOf(feb.slice(0, 28)), "2028-03-10")).toBe("※ ここ5年との比べは 2/1〜2/28 の28日。2/29 は比べに入れていません。");
+    expect(recentScope(feb, rcOf(feb), "2028-03-10")).toBeNull();
+  });
+  it("選んだ日々に 2/29 があるとき：相手の無い年があるので外し、そう言う", () => {
+    const sel = ["2028-02-22", "2028-02-29"];
+    expect(recentScope(sel, rcOf(["2028-02-22"]), "2028-03-10")).toBe("※ ここ5年との比べは 2/22 の1日。2/29 は比べに入れていません（相手の無い年があるため）。");
   });
   it("比べが無ければ何も出さない", () => {
     expect(recentScope(["2026-12-01"], null, "2026-12-01")).toBeNull();

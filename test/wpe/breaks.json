@@ -869,14 +869,25 @@
     },
     {
       "id": "R-CAL01",
-      "kind": "暦の入口で、ここ5年の比べる日から 2/29 を外さない（段 1 は今の動きのまま）",
+      "kind": "選んだ日々のここ5年で 2/29 を外さない（相手の無い年があるのに比べてしまう）",
       "file": "shared/calendar.ts",
       "from": "export const withoutLeapDay = (days: readonly string[]): string[] => days.filter((d) => !isLeapDay(d));",
       "to": "export const withoutLeapDay = (days: readonly string[]): string[] => [...days];",
       "tests": [
         "test/data/calendar.test.ts"
       ],
-      "expect": "ここ5年の比べる日から外す"
+      "expect": "2/29 を見分ける"
+    },
+    {
+      "id": "R-REC3",
+      "kind": "ここ5年の期間（とびの無い日々）で 2/29 を外し、ほかの年を暦どおりに当てない（ref.recent5@3 の前に戻る）",
+      "file": "shared/calendar.ts",
+      "from": "  if (mode === \"calendar\" && isContiguous(days)) return sameRangeBack(days, k);",
+      "to": "",
+      "tests": [
+        "test/recent.test.ts"
+      ],
+      "expect": "2024年は2/29まで入る"
     }
   ]
 }

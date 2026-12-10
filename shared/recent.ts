@@ -6,7 +6,8 @@
 // 気象庁の平年は統計の面だけで使う（DS-12）。
 //
 // 比べ方（12/1 独立レビューの指摘で直した。月の概要・年の概要・管理者の AI のふりかえりが、この1つの計算を読む）：
-//   1. 先に比べる日を決める：終わった日だけ（今日・先の日は入れない）。2/29 は比べる日から外す（どの年にも 1 対 1 で同じ月日がある日だけ）。
+//   1. 先に比べる日を決める：終わった日だけ（今日・先の日は入れない）。月・年まるごと（とびの無い日々）は、各年の同じ期間の暦の日すべて
+//      （2/29 も入る。12/10 暦の決まり 段 3）。選んだ日々（とびのある日々）は 1 日ずつ同じ月日で、2/29 は外す。
 //   2. 項目ごと（気温・雨・日照）に、比べる日が全部そろった年だけを使う：日の行があり、実績で、その項目に値があり、資料不足でない（DS-10）。
 //      0mm・0時間はそろった値。見ている年の側が1日でも欠ければ、その項目の差は出さない（保留）。
 //   3. 気温は日々の平均、雨・日照は合計。採用した年が 3 年に満たなければ出さない（比較の資料不足）。
@@ -21,7 +22,7 @@ export const RECENT_WEIGHTS: readonly number[] = REF_RECENT5.weights!;
 /** ⓘ の言葉（重みから作る）。「去年 4・2年前 4・3年前 3・4年前 2・5年前 2」。 */
 export const RECENT_WEIGHTS_TEXT = RECENT_WEIGHTS.map((w, i) => `${i ? `${i + 1}年前` : "去年"} ${w}`).join("・");
 export const RECENT_MIN_YEARS = REF_RECENT5.minYears!;
-/** 使った定義の名前（"ref.recent5@2"）。 */
+/** 使った定義の名前（"ref.recent5@3"）。 */
 export const RECENT_REF = referenceName(REF_RECENT5);
 
 export type RecentKey = "temp" | "rain" | "sun";
@@ -34,13 +35,13 @@ export const roundTo = (v: number, digits: number) => +v.toFixed(digits);
 // k 年前の同じ月日は、前年の対応の正本（shared/prevYear.ts）から（全体レビュー L-01）。
 export { yearsBack } from "./prevYear";
 // 2/29 の扱いと、ほかの年の同じ期間の当て方は、暦の決まりの入口（shared/calendar.ts）から。
-import { recentDaysBack, withoutLeapDay } from "./calendar";
+import { recentDaysBack, recentOwnDays } from "./calendar";
 
-/** 比べる日：今日より前の日だけ（completedDaysOnly）、2/29 を外す（leapDay）。 */
+/** 比べる日：今日より前の日だけ（completedDaysOnly）。2/29 は、とびのある日々（選んだ日）だけ外す（leapDay "calendar"、暦の決まり 段 3）。 */
 export function compareDays(days: readonly string[], today: string, def: ReferenceDef = REF_RECENT5): string[] {
   const s = sel(def);
   const done = days.filter((d) => !s.completedDaysOnly || d < today);
-  return s.leapDay === "include" ? done : withoutLeapDay(done);
+  return recentOwnDays(done, s.leapDay);
 }
 
 /** 比べに使う日の行の形（WeatherRow のうち、ここで見る所だけ）。 */
@@ -148,7 +149,7 @@ export interface RecentItem {
 }
 
 export interface RecentCompare {
-  /** 使った定義（"ref.recent5@2"）。 */
+  /** 使った定義（"ref.recent5@3"）。 */
   ref: string;
   /** 比べた日（終わった日、2/29 を除く）。 */
   days: string[];
@@ -167,7 +168,7 @@ export function recentCompare(days: readonly string[], today: string, rowOf: (d:
   const cd = compareDays(days, today, def);
   if (!cd.length) return null;
   const n = def.period.kind === "rolling" ? def.period.years : 0;
-  const back = Array.from({ length: n }, (_, i) => recentDaysBack(cd, i + 1));
+  const back = Array.from({ length: n }, (_, i) => recentDaysBack(cd, i + 1, sel(def).leapDay));
   if (back.some((ds) => ds.some((d) => rowOf(d) === undefined))) return null;
   const here = cd.map(rowOf);
   const item = (key: RecentKey): RecentItem => {
