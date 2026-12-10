@@ -4724,6 +4724,12 @@ select.chip.sm {
 .cs-beta-chev { display: inline-flex; align-items: center; color: var(--accent-base); }
 .cs-beta.folded .cs-beta-head { align-items: center; }
 .cs-row.beta .cs-val { font-size: var(--size-base); }
+/* β の行は、上の行と同じ数の大きさ・同じ幅の箱で小数点をそろえる（#151 の格子。箱の幅は文字の大きさで決まるため）。
+   名前が長いので、まん中の列の幅は上の行で決め、β の行は折り返す（開いても上の表が横に動かない、12/10 17:49 の画面）。 */
+.cs-row.beta .cs-num { font-size: var(--size-md); }
+.cs-row.beta .cs-mid { contain: inline-size; flex-wrap: wrap; text-align: center; }
+.cs-row.beta .cs-label { word-break: keep-all; }
+.cs-row.beta .cs-nobreak { white-space: nowrap; }
 .beta-fc { display: block; font-size: var(--size-xs); color: var(--status-forecast); line-height: 1.1; }
 .beta-short { font-size: var(--size-sm); }
 
