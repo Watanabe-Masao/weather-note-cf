@@ -1,12 +1,12 @@
 // Weather Note: compare a target day with a comparison day, around a 7-day centre-fixed strip.
 
 import { Brand } from "./ui/Brand";
+import { CalendarModal, ConditionSheet, DaySummaryCard, FeelSheet, MonthReview, preloadSheets, ReportSheet, Settings, TyphoonSheet, YearReview } from "./ui/lazyScreens";
 import { ItemBar } from "./ui/ItemBar";
-import { YearReview } from "./ui/YearReview";
 import { AfterAnswer } from "./beta/AfterAnswer";
 import { useSeasonDays } from "./feelSeason";
 import type { WeatherStore } from "./data/store";
-import { CalendarModal, type CalendarSide } from "./ui/CalendarModal";
+import { type CalendarSide } from "./ui/CalendarModal";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense } from "react";
 import { addDays, FIRST_DAY } from "../shared/dates";
 import {
@@ -22,7 +22,6 @@ import { metricById } from "./metrics";
 import { useFeelSettings } from "./feelSettings";
 import { BetaContext, useBetaSettings } from "./beta/settings";
 import { useAutoSync } from "./beta/useSync";
-import { ReportSheet } from "./beta/ReportSheet";
 import { useAccount } from "./account/account";
 import { useViewState } from "./state";
 import { FeelContext } from "./ui/FeelBar";
@@ -43,19 +42,13 @@ import stationList from "../shared/stations.json";
 import { DayDetail } from "./ui/DayDetail";
 import { AirCompareDays } from "./ui/AirCompare";
 import { type Detent, GraphSheet, MIN_HEIGHT, sheetHeights } from "./ui/GraphSheet";
-import { MonthReview } from "./ui/MonthReview";
-import { Settings } from "./ui/lazyScreens";
-import { FeelSheet } from "./ui/FeelSheet";
 import { CompareSummary } from "./ui/CompareSummary";
 import { HourFace } from "./ui/HourFace";
-import { ConditionSheet } from "./ui/ConditionSheet";
 import { TyphoonCard } from "./ui/TyphoonCard";
-import { TyphoonSheet } from "./ui/TyphoonSheet";
 import { useActiveTyphoons } from "./data/typhoonNow";
 import { TyphoonDaysContext, useTyphoonDays } from "./data/typhoonDays";
 import { type Conditions, PARTS } from "../shared/conditions";
 import { LightTrend } from "./ui/LightTrend";
-import { DaySummaryCard } from "./ui/DaySummaryCard";
 import { DaySummaryContext, type DaySummaryAsk } from "./ui/daySummaryPress";
 import { noteCompareStartup, startupView } from "./startupTiming";
 
@@ -192,6 +185,8 @@ export function App(_: { theme?: string } = {}) {
   // While a drum moves, the switches that change which days are shown wait (rule: 動いている間).
   const [moving, setMoving] = useState(false);
   const [feelMap, setFeelMap] = useState(false);
+  // 開いたときだけ使うシートは、最初の画面のあと手が空いたときに読む（R-03）。
+  useEffect(() => preloadSheets(), []);
   const [conditions, setConditions] = useState(false);
   // 前の台風の日と比べる (TyphoonCard): 条件から選ぶ opened on the typhoon days, any temperature or rain.
   const [conditionsPreset, setConditionsPreset] = useState<Partial<Conditions> | undefined>(undefined);

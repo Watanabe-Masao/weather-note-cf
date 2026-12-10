@@ -40,8 +40,7 @@ import type { BaselineState } from "../beta/adaptation";
 import { beyondComfort, comfortRange, centreUnknown, ensembleState, LEARNING_LABELS, type LearningView, type State } from "../beta/comfort";
 import type { BetaSettings } from "../beta/settings";
 import { daytimeFeel, type FeelSettings } from "../../shared/feel";
-import { ReportSheet } from "../beta/ReportSheet";
-import { BasisSheet } from "./lazyScreens";
+import { BasisSheet, ReportSheet } from "./lazyScreens";
 import { useCentreVisible } from "../beta/useReports";
 import { FeelContext } from "./FeelBar";
 
