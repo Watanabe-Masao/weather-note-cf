@@ -36,7 +36,7 @@ export const CALENDAR_REGISTRY: readonly CalendarEntry[] = [
   { what: "年の概要の前年差・前年の列・冬日と嵐の差・肌感・冒頭の文・取りに行く日", kind: "boxes", where: "src/ui/YearReview.tsx（shared/prevYear.ts の sameDatePairs）", leapNow: "暦どおりの期間（366 日と 365 日）。同じ日付どうしの組に、2/29 を値があれば足す（段 2、12/10）", stage: null },
   { what: "ここ5年（月・年まるごと、途中まで）", kind: "boxes", where: "shared/recent.ts（recentCompare）", leapNow: "各年の同じ期間の暦の日すべて（ref.recent5@3、段 3、12/10）", stage: null },
   { what: "ここ5年（選んだ日々）", kind: "dayPairs", where: "shared/recent.ts（recentCompare）", leapNow: "1 日ずつ同じ月日。2/29 は相手の無い年があるので外し、注で言う", stage: null },
-  { what: "年の概要の月ごとの 2 月", kind: "boxes", where: "src/ui/YearReview.tsx（monthDaysOf）", leapNow: "暦の 2 月どうし（棒グラフのみ、言葉なし）", stage: 4 },
+  { what: "年の概要の月ごとの 2 月", kind: "boxes", where: "src/ui/YearReview.tsx（monthDaysOf）", leapNow: "暦の 2 月どうし。日数が違えば棒グラフの注に日数と 2/29 の値（段 4、12/10）", stage: null },
   { what: "月の概要の前年差・旬・曜日", kind: "dayPairs", where: "shared/prevYear.ts（sameWeekdayBack）", leapNow: "364 日前。2/29 にも相手がある", stage: null },
   { what: "比べる画面の前年の同じ日付・同じ曜日", kind: "dayPairs", where: "shared/prevYear.ts（prevYearCompare）", leapNow: "同じ日付は 2/29 に相手なし（見ている側の値は出す）。同じ曜日は 364 日前", stage: null },
   { what: "平年の幅・立ち位置", kind: "seasonLine", where: "shared/normalSpread.ts・shared/wpe/ops/standing.ts・shared/normals.ts", leapNow: "366 日。2/29 は気象庁の表の 2/29 の行と、自分の 31 日窓", stage: null },
