@@ -95,6 +95,11 @@ function chartHeight(
 }
 
 /** `theme`: only so a change of theme draws everything again (src/main.tsx). */
+/** 通知から開いたときの ?report=1&n=… を URL から消す（記録が開けた・閉じた・ログインへ回したとき）。 */
+function dropReportQuery() {
+  if (new URLSearchParams(location.search).get("report") === "1") history.replaceState(null, "", location.pathname);
+}
+
 export function App(_: { theme?: string } = {}) {
   const store = useWeatherStore();
   const [calendar, setCalendar] = useState<CalendarSide | null>(null);
@@ -158,7 +163,8 @@ export function App(_: { theme?: string } = {}) {
     const q = new URLSearchParams(location.search);
     if (q.get("report") !== "1") return null;
     const n = Number(q.get("n"));
-    history.replaceState(null, "", location.pathname); // a reload does not open it again
+    // 通知の時刻つきの URL は、記録の画面が開けたとき・閉じたときに消す（下の effect）。読み込みに失敗して
+    // 再読み込みしても、通知の時刻つきの記録に戻れるように（外部の確かめ 12/10）。
     return { notifiedAt: Number.isFinite(n) && n > 0 ? n : undefined };
   });
   useEffect(() => {
@@ -170,9 +176,17 @@ export function App(_: { theme?: string } = {}) {
   useEffect(() => {
     if (!asked || account.status !== "ready") return;
     if (account.me) setReportFrom(asked);
-    else setSettings(true);
+    else {
+      setSettings(true);
+      dropReportQuery();
+    }
     setAsked(null);
   }, [asked, account.status, account.me]);
+  // 記録の画面が読めたら、通知の URL を消す（a reload does not open it again）。読めなかったら残す。
+  useEffect(() => {
+    if (!reportFrom) return;
+    return ReportSheet.whenReady(dropReportQuery);
+  }, [reportFrom]);
   useEffect(() => {
     if (!reportSaved) return;
     const t = setTimeout(() => setReportSaved(false), 2500);
@@ -300,10 +314,12 @@ export function App(_: { theme?: string } = {}) {
   useEffect(() => {
     if (!store) return;
     // 1日モード: the day told below the week wants its hours first, always.
-    const open = view.single || (face === "hours" && sheetDetent !== "min");
+    // 比較の「まとめ」も、気圧・視程・風向などを時間ごとの値から作るので、開いている間は 2 日の時間を先に読む
+    // （外部の確かめ 12/10：別の画面で時間を読んだかに左右されていた）。
+    const open = view.single || ((face === "hours" || compareSummary) && sheetDetent !== "min");
     const days = [view.target, compareDate].filter((d): d is string => !!d);
     store.wantHours(view.station, open ? days : [], 0, "sheet");
-  }, [store, face, sheetDetent, view.station, view.target, compareDate, view.single]);
+  }, [store, face, sheetDetent, view.station, view.target, compareDate, view.single, compareSummary]);
 
   // The item bar at the bottom (its height lifts the graph sheet).
   const metricsRef = useRef<HTMLElement>(null);
@@ -707,7 +723,10 @@ export function App(_: { theme?: string } = {}) {
               station={view.station}
               today={today}
               notifiedAt={reportFrom.notifiedAt}
-              onClose={() => setReportFrom(null)}
+              onClose={() => {
+                dropReportQuery();
+                setReportFrom(null);
+              }}
               onSaved={() => setReportSaved(true)}
             />
           </FeelContext.Provider>

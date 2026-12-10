@@ -183,7 +183,8 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   // ほかの仲間の項目（ふだん畳む、2026-11-24）。
   const [more, setMore] = useState(false);
   // 空気（11/25）：PM2.5 の平均・黄砂の最大（CAMS）・介良局の実測の平均。空気の仲間のとき・ほかの項目を開いたときだけ読む。
-  const airDays = useAirDays(station, [target, other], metric === "visibility" || more);
+  // 比較の「まとめ」（all）は全部の項目を並べるので、はじめから読む（外部の確かめ 12/10：先に「空気」を開かないと「—」のままだった）。
+  const airDays = useAirDays(station, [target, other], all || metric === "visibility" || more);
   const airOf = (d: string | null) => (d ? (airDays.get(d) ?? null) : null);
   const [basis, setBasis] = useState(false);
   const [saved, setSaved] = useState(false);

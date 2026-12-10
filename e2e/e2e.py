@@ -841,6 +841,80 @@ with sync_playwright() as p:
         check("FO 初めて開くと 1日モード（見かたを覚えていない端末）", sel == "1日", (sel, saved))
     step("FO", fo)
 
+    # CS. 比較の「まとめ」を、まっさらな端末で直接開く（外部の確かめ 12/10：先に「空気」を開かないと PM2.5・黄砂が「—」、
+    # 気圧は別の画面で時間ごとの値を読んだかに左右されていた）。帯は「雨・風」（時間ごとの値を表のために読まない項目）から。
+    def cs_fresh():
+        c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
+        c2.add_init_script(path=os.path.join(HERE, "calm.js"))
+        c2.add_init_script("try { localStorage.setItem('weather-note:view', JSON.stringify({ single: false, metric: 'rain' })) } catch {}")
+        c2.route("**/api/**", handle)
+        p2 = c2.new_page()
+        p2.goto(f"http://127.0.0.1:{PORT}/")
+        p2.wait_for_selector(".item-bar .ib-sum", timeout=15000)
+        # 前の日（今日は観測がそろうまで気圧の最高・最低を出さない決まりなので、そろった日で見る）。
+        p2.locator(".side .arrow").nth(0).click(); p2.wait_for_timeout(600)
+        p2.locator(".item-bar .ib-sum").click()
+        row = lambda name: p2.evaluate("""(name) => {
+          const lab = [...document.querySelectorAll('aside.sheet .compare-summary.compact .cs-row .cs-label')].find(e => e.firstChild && e.firstChild.textContent.trim() === name);
+          if (!lab) return null;
+          const mid = lab.closest('.cs-mid');
+          return [mid.previousElementSibling.textContent.trim(), mid.querySelector('.cs-diff').textContent.trim(), mid.nextElementSibling.textContent.trim()];
+        }""", name)
+        ok = lambda r: r is not None and r[0] != "—" and r[2] != "—"
+        got = {}
+        for _ in range(60):
+            got = {n: row(n) for n in ("PM2.5 平均", "黄砂 最大", "気圧最高", "気圧最低")}
+            if all(ok(r) for r in got.values()) and got["PM2.5 平均"][1]:
+                break
+            p2.wait_for_timeout(250)
+        c2.close()
+        check("CS1 まっさらな端末で比較の「まとめ」を直接開く：両日の PM2.5・黄砂と差、気圧の最高・最低が出る",
+              all(ok(r) for r in got.values()) and bool(got["PM2.5 平均"][1]) and bool(got["気圧最高"][1]), str(got))
+    step("CS", cs_fresh)
+
+    # RF. 通知から「今を記録」を開く：記録の画面の読み込みが遅い・失敗するとき（外部の確かめ 12/10、#930 のあと）。
+    # 失敗してもアプリ全体はエラーにせず、その場所に「読み込めませんでした」と「もう一度」。開けるか閉じるまで、通知の時刻つきの URL を残す。
+    def rf():
+        c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo", service_workers="block")
+        c2.add_init_script(path=os.path.join(HERE, "calm.js"))
+        c2.add_init_script("try { localStorage.setItem('weather-note:view', JSON.stringify({ single: false })) } catch {}")
+        c2.route("**/api/**", handle)
+        mode = {"v": "fail"}
+        held = []
+        def chunk(route):
+            if mode["v"] == "fail": return route.abort()
+            if mode["v"] == "hold": return held.append(route)  # 遅い：あとで手で通す
+            return route.continue_()
+        c2.route("**/assets/ReportSheet-*.js", chunk)
+        p2 = c2.new_page()
+        errors = []
+        p2.on("pageerror", lambda e: errors.append(str(e)))
+        url = f"http://127.0.0.1:{PORT}/?report=1&n=1762743600000"
+        p2.goto(url)
+        p2.wait_for_selector(".msheet.sheet-loading [role='alert']", timeout=15000)
+        failed = p2.locator(".msheet.sheet-loading").first.inner_text()
+        kept = "report=1" in p2.url and "n=1762743600000" in p2.url
+        board = p2.locator(".compare-board, .side").count() > 0
+        check("RF1 記録の画面が読めない：その場所に「読み込めませんでした」と「読み込み直す」、アプリの残りはそのまま、通知の URL は残る",
+              "読み込めませんでした" in failed and "読み込み直す" in failed and kept and board, (failed[:60], p2.url, board, errors[:2]))
+        p2.reload(); p2.wait_for_selector(".msheet.sheet-loading [role='alert']", timeout=15000)
+        check("RF2 再読み込みしても、通知の時刻つきの記録の画面へ戻る（まだ読めないので、また「読み込み直す」）", "report=1" in p2.url, p2.url)
+        mode["v"] = "hold"
+        p2.locator(".msheet.sheet-loading button", has_text="読み込み直す").click()
+        p2.wait_for_selector(".msheet.sheet-loading [role='status']", timeout=5000)
+        p2.wait_for_timeout(500)
+        loading = p2.locator(".msheet.sheet-loading").first.inner_text()
+        mode["v"] = "pass"
+        for r in held:
+            try: r.continue_()
+            except Exception: pass  # 読み込み直す前の要求（もう無い）
+        p2.wait_for_selector(".msheet.report-sheet", timeout=15000)
+        p2.wait_for_timeout(300)
+        check("RF3 遅いときは「読み込んでいます」、読めたら記録の画面になり、通知の URL を消す",
+              "読み込んでいます" in loading and p2.locator(".msheet.report-sheet").count() == 1 and "report=1" not in p2.url, (loading[:40], p2.url))
+        c2.close()
+    step("RF", rf)
+
     # A. first view
     def a():
         # 比較の「まとめ」（12/10 渡辺さん a、改善レビュー R-04）：帯の先頭に 1日と同じ「まとめ」。押すと全部の項目を仲間ごとに（帯と同じ順）。
