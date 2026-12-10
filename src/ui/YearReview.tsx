@@ -16,9 +16,8 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, type Pairs, pairsWithOnlyOf, InsufficientNote, overTag, recentDays, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, type MonthStats } from "./MonthReview";
+import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, type Pairs, pairsWithOnlyOf, InsufficientNote, overTag, recentDays, recentLeanOf, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
-import { recentLean } from "../../shared/recent";
 import { useDrawnWidth } from "./useDrawnWidth";
 import { dayStateCounts, dayStateNote } from "../data/dayStates";
 import { formatNumber } from "../../shared/numbers";
@@ -68,7 +67,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   // ここ5年（ui-11）：気象庁の平年は統計の面だけ（DS-12）。
   const rc = recentStats(store, station, days, today);
   const scope = recentScope(days, rc, today);
-  const leanRecent = rc ? recentLean(rc) : [];
+  const leanRecent = recentLeanOf(store, station, days, today, rc);
   const b = statsOf(store, station, daysB);
   // 前年との差は、両方の年に値のある日の組（P5c-2）に、相手の無い日（2/29）を足して。
   const pr = pairsWithOnlyOf(store, station, pairDays.a, pairDays.b, pairDays.onlyA, pairDays.onlyB);

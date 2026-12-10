@@ -153,7 +153,7 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
   },
 
   // 比べる基準（今の画面で使っている：β の報告・時刻ごとの比べ・気温の立ち位置）
-  "ref.recent5@3": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: "Weather Note の計算（加重平均）。重みは ER-14 の毎年の確かめで見る" },
+  "ref.recent5@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: "Weather Note の計算（加重平均）。重みは ER-14 の毎年の確かめで見る" },
   "ref.normals@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: "気象庁の平年値（1991〜2020）" },
   "ref.tempRiseNormal@2": {
     verification: "no-research",

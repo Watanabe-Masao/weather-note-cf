@@ -69,7 +69,7 @@ describe("比べる基準の定義と結果（ER-10）", () => {
     expect(RECENT_WEIGHTS_TEXT).toBe("去年 4・2年前 4・3年前 3・4年前 2・5年前 2");
     expect(RECENT_MIN_YEARS).toBe(REF_RECENT5.minYears);
     expect(RECENT_DIGITS).toEqual({ temp: 1, rain: 0, sun: 0 });
-    expect(RECENT_REF).toBe("ref.recent5@3");
+    expect(RECENT_REF).toBe("ref.recent5@4");
     // shared/recent.ts に重みの数字を直に書いていない
     expect(readFileSync("shared/recent.ts", "utf8")).not.toMatch(/\[\s*4\s*,\s*4\s*,\s*3\s*,\s*2\s*,\s*2\s*\]/);
   });
@@ -88,12 +88,12 @@ describe("比べる基準の定義と結果（ER-10）", () => {
 
   it("結果は使った定義の名前を持ち、採用しなかった年にわけを残す", () => {
     const c = fixedResult();
-    expect(c.ref).toBe("ref.recent5@3");
+    expect(c.ref).toBe("ref.recent5@4");
     const why = (key: "temp" | "rain" | "sun") => c[key].ref.years.map((y) => y.why ?? "採用");
     expect(why("temp")).toEqual(["採用", "採用", "採用", EXCLUDE.forecast, EXCLUDE.noRow]);
     expect(why("sun")).toEqual(["採用", EXCLUDE.insufficient, "採用", EXCLUDE.forecast, EXCLUDE.noRow]);
     const t = c.temp.ref;
-    expect(t).toMatchObject({ ref: "ref.recent5@3", key: "temp", days: DAYS, sw: 4 + 4 + 3 });
+    expect(t).toMatchObject({ ref: "ref.recent5@4", key: "temp", days: DAYS, sw: 4 + 4 + 3 });
     expect(t.v).toBeCloseTo((4 * 14.7 + 4 * 14.4 + 3 * 14.1) / 11, 9);
     // 結果は JSON で往復できる
     expect(JSON.parse(JSON.stringify(c))).toEqual(c);

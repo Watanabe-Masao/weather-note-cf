@@ -3,10 +3,10 @@
   "agg.sum@1": "4922dfe6c10d",
   "agg.count@1": "444af489f972",
   "series.features@4": "afbeb16196d1",
-  "hour.mean@4": "6af04dc71e07",
-  "hour.median@4": "5eda9f0a8f53",
+  "hour.mean@4": "5a3f8c185981",
+  "hour.median@4": "009f0c62a08c",
   "radiation.midday@1": "44a222bd84e9",
   "standing.stats@2": "199febad83e8",
   "standing.rank@3": "59c0e477bcad",
-  "temp.change@2": "6864329b2528"
+  "temp.change@2": "5c793b9ff064"
 }

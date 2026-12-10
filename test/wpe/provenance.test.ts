@@ -142,7 +142,7 @@ const AMEDAS_ENTRY: SavedEntry = {
   reader: "amedas-hourly-temp@1",
   commit: "9a26337bd54e752414479edee6fdaba6f224199b",
   assets: ["temp.change@2", "ref.tempRiseNormal@2"],
-  prints: { "temp.change@2": "6864329b2528" },
+  prints: { "temp.change@2": "5c793b9ff064" },
 };
 const entry = (id: string): SavedEntry => savedEntries().find((e) => e.id === id)!;
 /** 登録した保存物から、登録した読み取りで、今の入力と条件を作る（呼ぶ側が別の系列を差し込まない）。 */
