@@ -309,3 +309,45 @@ P("")
 print("# 暦の決まり（2/29）の数え：結果\n")
 print(f"材料：{sys.argv[1]}（{len(D)} 日）。線と候補は README.md（数える前に決めた）。\n")
 print("\n".join(out))
+
+# ---------- 追加の数え（結果を見たあとに足した。README の「変えた記録」）：数え 3 を月ごとに ----------
+# 審査 L-14 の 1：前は別のスクリプトで出して消していた。ここから出るようにした。
+def by_month():
+    res = {}
+    for k in ("temp", "sun"):
+        for w in (1, 5, 7, 11, 15):
+            h = (w - 1) // 2
+            cnt, bias = defaultdict(lambda: [0, 0]), defaultdict(list)
+            for T in range(1983, 2026):
+                for x in days_of(T):
+                    v = D.get(x, {}).get(k)
+                    if v is None:
+                        continue
+                    c = dt.date.fromisoformat(x)
+                    ref = []
+                    for yy in range(T - 5, T):
+                        try:
+                            cc = c.replace(year=yy)
+                        except ValueError:
+                            cc = dt.date(yy, 2, 28)
+                        for o in range(-h, h + 1):
+                            rv = D.get((cc + dt.timedelta(o)).isoformat(), {}).get(k)
+                            if rv is not None:
+                                ref.append(rv)
+                    if len(ref) < 3:
+                        continue
+                    cnt[c.month][0] += q(ref, 0.1) <= v <= q(ref, 0.9)
+                    cnt[c.month][1] += 1
+                    bias[c.month].append(v - st.median(ref))
+            res[(k, w)] = ({m: 100 * a / b for m, (a, b) in cnt.items()}, {m: st.mean(b) for m, b in bias.items()})
+    lines = ["\n## 追加の数え（結果を見たあとに足した）：数え 3 を月ごとに\n", "物差しは直さない（季節の線からのずれに直さない）。上段：10〜90% に入る割合。下段：翌年の値 − 物差しの中央 の平均（窓で季節がずれると、春は＋、秋は−に出る）。\n"]
+    for k in ("temp", "sun"):
+        lines.append(f"\n**{k}**\n\n| 幅 | " + " | ".join(f"{m}月" for m in range(1, 13)) + " |\n|---|" + "---|" * 12)
+        for w in (1, 5, 7, 11, 15):
+            inc, b = res[(k, w)]
+            lines.append(f"| {w}（入る） | " + " | ".join(f"{inc[m]:.0f}" for m in range(1, 13)) + " |")
+            lines.append(f"| {w}（ずれ） | " + " | ".join(f"{b[m]:+.2f}" for m in range(1, 13)) + " |")
+    print("\n".join(lines))
+
+
+by_month()
