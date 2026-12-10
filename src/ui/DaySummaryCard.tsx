@@ -4,6 +4,7 @@
 // by the hour (temperature and rain, a small graph).
 
 import { dayText } from "../sourceTag";
+import { TyphoonSheet } from "./lazyScreens";
 import { dayWeatherOf } from "../../shared/dayWeather";
 import { STORM, stormOfRow, type StormLevel } from "../../shared/storm";
 import type { WeatherRow } from "../../shared/types";
@@ -27,7 +28,6 @@ import { ModalSheet } from "./ModalSheet";
 import { DayWeatherIcon, StormMark } from "./WeatherIcon";
 import { useTyphoonOn } from "../data/typhoonDays";
 import type { TyphoonInfo } from "../data/typhoonNow";
-import { TyphoonSheet } from "./TyphoonSheet";
 import { TyphoonTag } from "./TyphoonTag";
 import { formatNumber } from "../../shared/numbers";
 
