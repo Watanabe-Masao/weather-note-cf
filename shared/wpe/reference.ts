@@ -41,8 +41,11 @@ export interface ReferenceDef {
 export interface ReferenceSelection {
   /** 終わった日だけ（今日・先の日は入れない）。 */
   completedDaysOnly: boolean;
-  /** 2/29 を比べる日から外すか。 */
-  leapDay: "exclude" | "include";
+  /**
+   * 2/29 の扱い（暦の決まり、shared/calendar.ts の RecentLeap）。"calendar"：とびの無い日々は暦の箱どうし（各年の同じ期間の暦の日すべて。
+   * 2/29 も入る）、とびのある日々は 1 日ずつで 2/29 を外す。"exclude"：2/29 を比べる日から外す（@2 まで）。
+   */
+  leapDay: "calendar" | "exclude";
   /** 観測実績として採る値。 */
   accept: {
     /** 行の種別（"actual" だけ。予報・種別の無い行は採らない）。 */
@@ -105,7 +108,9 @@ export type ExcludeWhy = (typeof EXCLUDE)[keyof typeof EXCLUDE];
 export const REF_RECENT5: ReferenceDef = {
   id: "ref.recent5",
   // 版 2（第5回 R5-03・R5-04）：採用の条件を機械で読む形にし、観測実績の値だけを採る（種別・出どころ・欄ごとの出どころ）。
-  version: 2,
+  // 版 3（12/10 渡辺さん「記録は暦で、季節は連続で」、暦の決まり 段 3・設計審査 L-02・L-07）：月・年まるごと（とびの無い日々）は、
+  // 各年の同じ期間の暦の日すべてで比べる（2/29 を外さない。366 日の年と 365 日の年が混ざってよい）。
+  version: 3,
   label: "ここ5年（過去5年の同じ日々の加重平均。Weather Note の計算）",
   provider: "WeatherNote",
   period: { kind: "rolling", years: 5 },
@@ -114,7 +119,7 @@ export const REF_RECENT5: ReferenceDef = {
   minYears: 3,
   selection: {
     completedDaysOnly: true,
-    leapDay: "exclude",
+    leapDay: "calendar",
     accept: {
       types: ["actual"],
       // 気象庁の日別値（確定・暫定）・アメダス。ほかの出どころ（Open-Meteo・推定 …）は採らない
@@ -131,7 +136,7 @@ export const REF_RECENT5: ReferenceDef = {
   items: { temp: { agg: "mean", digits: 1 }, rain: { agg: "sum", digits: 0 }, sun: { agg: "sum", digits: 0 } },
   rules: [
     "比べる日は終わった日だけ（今日・先の日は入れない）",
-    "2/29 は比べる日から外す（どの年にも同じ月日がある日だけ）",
+    "期間（とびの無い日々）は、各年の同じ期間の暦の日すべてで比べる（2/29 のある年は入る。日数が違ってよい）。選んだ日々（とびのある日々）は 1 日ずつ同じ月日で、2/29 は相手の無い年があるので外す",
     "観測実績の値だけを使う：種別が実績で、出どころが気象庁の観測（日別値・アメダス）。予報・推定・モデル・補間・予報で補った欄・種別の分からない行は使わない",
     "項目ごとに、比べる日が全部そろった年だけを使う（日の行があり、観測実績で、値があり、資料不足でない）。0 はそろった値",
     "見ている年の側が1日でも欠ければ、その項目の差は出さない",

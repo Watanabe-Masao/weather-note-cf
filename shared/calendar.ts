@@ -7,7 +7,8 @@
 // - ここ（shared/calendar.ts）：数ごとの比べの登録（下の表）と、ほかの年の同じ期間の当て方（ここ5年）、
 //   季節の比べで 2/29 を寄せる日付の計算。
 // - ここ5年の定義（重み・採る条件・leapDay 欄）の正本は shared/wpe/reference.ts の REF_RECENT5。段 1 では触らない（審査 L-07）。
-import { yearsBack } from "./prevYear";
+import { addDays } from "./dates";
+import { sameRangeBack, yearsBack } from "./prevYear";
 
 /**
  * 比べの種類（審査 L-11）。
@@ -33,8 +34,8 @@ export interface CalendarEntry {
 /** 比べの登録（設計審査の 3 章の表と L-01 の 6 か所）。段を進めたら leapNow と stage を書き換える。 */
 export const CALENDAR_REGISTRY: readonly CalendarEntry[] = [
   { what: "年の概要の前年差・前年の列・冬日と嵐の差・肌感・冒頭の文・取りに行く日", kind: "boxes", where: "src/ui/YearReview.tsx（shared/prevYear.ts の sameDatePairs）", leapNow: "暦どおりの期間（366 日と 365 日）。同じ日付どうしの組に、2/29 を値があれば足す（段 2、12/10）", stage: null },
-  { what: "ここ5年（月・年まるごと、途中まで）", kind: "boxes", where: "shared/recent.ts（recentCompare）", leapNow: "2/29 を比べる日から外す（REF_RECENT5 の leapDay）", stage: 3 },
-  { what: "ここ5年（選んだ日々）", kind: "dayPairs", where: "shared/recent.ts（recentCompare）", leapNow: "2/29 を比べる日から外す", stage: 3 },
+  { what: "ここ5年（月・年まるごと、途中まで）", kind: "boxes", where: "shared/recent.ts（recentCompare）", leapNow: "各年の同じ期間の暦の日すべて（ref.recent5@3、段 3、12/10）", stage: null },
+  { what: "ここ5年（選んだ日々）", kind: "dayPairs", where: "shared/recent.ts（recentCompare）", leapNow: "1 日ずつ同じ月日。2/29 は相手の無い年があるので外し、注で言う", stage: null },
   { what: "年の概要の月ごとの 2 月", kind: "boxes", where: "src/ui/YearReview.tsx（monthDaysOf）", leapNow: "暦の 2 月どうし（棒グラフのみ、言葉なし）", stage: 4 },
   { what: "月の概要の前年差・旬・曜日", kind: "dayPairs", where: "shared/prevYear.ts（sameWeekdayBack）", leapNow: "364 日前。2/29 にも相手がある", stage: null },
   { what: "比べる画面の前年の同じ日付・同じ曜日", kind: "dayPairs", where: "shared/prevYear.ts（prevYearCompare）", leapNow: "同じ日付は 2/29 に相手なし（見ている側の値は出す）。同じ曜日は 364 日前", stage: null },
@@ -49,18 +50,32 @@ export const isLeapDay = (d: string): boolean => d.slice(5) === "02-29";
 /** 2/29 を外した日々（ここ5年の比べる日。REF_RECENT5 の leapDay が "exclude" のとき）。 */
 export const withoutLeapDay = (days: readonly string[]): string[] => days.filter((d) => !isLeapDay(d));
 
-/**
- * ここ5年の、k 年前の同じ期間の日（段 1：今の動きのまま。見ている側の比べる日を、1 日ずつ k 年前の同じ月日へ）。
- * 段 3 で、とびの無い範囲は各年の暦の日すべて、選んだ日々は 1 日ずつ、に分ける（審査 L-02）。
- */
-export const recentDaysBack = (days: readonly string[], k: number): string[] => days.map((d) => yearsBack(d, k));
+/** とびの無い日々か（1 日ずつ続いている。月・年まるごと、途中まで）。 */
+export const isContiguous = (days: readonly string[]): boolean => days.every((d, i) => i === 0 || addDays(days[i - 1], 1) === d);
 
 /**
- * ここ5年のために取りに行く日（月・年の概要。段 1：今の動きのまま）。
- * 今は 2/29 を外さずに k 年前へ写すので、"2023-02-29" のような暦に無い日も並ぶ（段 2・3 で直す。審査 L-01）。
+ * ここ5年の当て方（REF_RECENT5 の leapDay）。"calendar"（@3、暦の決まり 段 3・審査 L-02）：とびの無い日々は暦の箱どうし、
+ * とびのある日々（選んだ日）は 1 日ずつの組。"exclude"（@2 まで）：どちらも 2/29 を外して 1 日ずつ。
  */
-export const recentFetchDays = (days: readonly string[], years: number): string[] =>
-  Array.from({ length: years }, (_, i) => days.map((d) => yearsBack(d, i + 1))).flat();
+export type RecentLeap = "calendar" | "exclude";
+
+/** ここ5年の比べる日（見ている側）から、2/29 を外すか。暦の箱（とびの無い日々）なら外さない。 */
+export const recentOwnDays = (done: readonly string[], mode: RecentLeap): string[] => (mode === "calendar" && isContiguous(done) ? [...done] : withoutLeapDay(done));
+
+/**
+ * ここ5年の、k 年前の同じ期間の日（審査 L-02）。
+ * - 暦の箱（mode "calendar" で、とびの無い日々）：k 年前の同じ期間の暦の日すべて（sameRangeBack：その年に 2/29 があれば入る。
+ *   終わりが月の末日なら、その年の月の末日まで）。年ごとに日数が違ってよい（366 日と 365 日、29 日と 28 日）。
+ * - 1 日ずつの組（とびのある日々、または "exclude"）：1 日ずつ k 年前の同じ月日。2/29 は相手の無い年があるので外す。
+ */
+export function recentDaysBack(days: readonly string[], k: number, mode: RecentLeap = "exclude"): string[] {
+  if (mode === "calendar" && isContiguous(days)) return sameRangeBack(days, k);
+  return withoutLeapDay(days).map((d) => yearsBack(d, k));
+}
+
+/** ここ5年のために取りに行く日（月・年の概要）：比べに使う日と同じ当て方（暦に無い日 "2023-02-29" は並ばない）。 */
+export const recentFetchDays = (days: readonly string[], years: number, mode: RecentLeap = "exclude"): string[] =>
+  Array.from({ length: years }, (_, i) => recentDaysBack(days, i + 1, mode)).flat();
 
 /** 季節の比べ（似た条件の日）：`years` 年前の同じ月日。2/29 は、その年に無ければ 2/28 に寄せる（shared/conditions.ts から移した）。 */
 export function foldLeapDayYearsBack(day: string, years: number): string {

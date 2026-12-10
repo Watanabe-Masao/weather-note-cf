@@ -23,7 +23,8 @@ import { BarSample, Chip, GraphReadout, InfoNote, LineSample, type ReadoutRow, S
 import { ModalSheet } from "./ModalSheet";
 import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
 import { RECENT_DIGITS, type RecentCompare, recentCompare, type RecentItem, recentLean, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, roundTo, yearsWord } from "../../shared/recent";
-import { recentFetchDays } from "../../shared/calendar";
+import { isContiguous, recentDaysBack, recentFetchDays } from "../../shared/calendar";
+import { REF_RECENT5 } from "../../shared/wpe/reference";
 import { MonthOutlook } from "./MonthOutlook";
 import { ReviewTrial } from "./ReviewTrial";
 import type { ReviewWire } from "../../shared/reviewText";
@@ -306,7 +307,9 @@ export const pairShown = (p: PairDiff | null | undefined, unit: string | number)
  * 片側が「—」（下限 0）や「少なくとも」なのに差だけが「±0」と出て、「両年とも 0 日」と読まれないように。
  */
 export const pairCell = (p: PairDiff | null | undefined, unit: string | number): { diff: string; diffNote?: string } =>
-  p ? { diff: signedDiff(p.a, p.b, unit), ...(p.pairs < p.expected ? { diffNote: `${p.pairs}日で` } : {}) } : { diff: "—" };
+  p ? { diff: signedDiff(p.a, p.b, unit), ...(p.pairs < p.expected ? { diffNote: pairDaysText(p) } : {}) } : { diff: "—" };
+/** 比べた日数の言葉（組が欠けたとき）：「364日で」。2/29（相手の無い日）を足していれば「364日と2/29で」（12/10 渡辺さん、画面で気づいた）。 */
+export const pairDaysText = (p: PairDiff): string => `${p.pairs}日${p.only && [...p.only.a, ...p.only.b].some((x) => x.used) ? "と2/29" : ""}で`;
 /** 組が欠けた項目の注記（P5c-2）：「前年との差は、両方の年に値のある日どうしで比べています（平均気温 28 日…／30 日）」。欠けが無ければ何も出さない。 */
 export function PairNote({ pairs, keys }: { pairs: Pairs; keys: StatKey[] }) {
   const part = keys.flatMap((k) => {
@@ -795,7 +798,7 @@ export function Tile({ name, a, b, k, unit, digits, color, note, recent, mark = 
       <em>
         {/* 前年の差：組でそろえた差を渡されたらそれ（P5c-2。組が欠けていれば「（N日で）」）、無ければ印の無い値どうし。
             桁はタイルの値と同じ（12/9 渡辺さん：雨 100mm に「前年 +99.5」と桁が違っていた。見えている数どうしの差、N9）。 */}
-        {note ? `${note}・` : ""}前年 {pair !== undefined ? `${pairShown(pair, digits)}${pair && pair.pairs < pair.expected ? `（${pair.pairs}日で）` : ""}` : signedDiff(cmpOf(a, k), cmpOf(b, k), digits) || "—"}
+        {note ? `${note}・` : ""}前年 {pair !== undefined ? `${pairShown(pair, digits)}${pair && pair.pairs < pair.expected ? `（${pairDaysText(pair)}）` : ""}` : signedDiff(cmpOf(a, k), cmpOf(b, k), digits) || "—"}
       </em>
       {recent?.diff != null && (
         <em className="month-tile-normal">
@@ -820,7 +823,7 @@ export function recentScope(shown: readonly string[], rc: RecentCompare | null, 
   const span = rc.days.length > 1 ? `${md(rc.days[0])}〜${md(rc.days[rc.days.length - 1])} の${rc.days.length}日` : `${md(rc.days[0])} の1日`;
   const hasToday = left.includes(today);
   const leap = left.some((d) => d.slice(5) === "02-29");
-  const notes = [hasToday ? "上の数字は今日の途中まで入っています" : null, leap ? "2/29 は比べに入れていません" : null].filter(Boolean);
+  const notes = [hasToday ? "上の数字は今日の途中まで入っています" : null, leap ? "2/29 は比べに入れていません（相手の無い年があるため）" : null].filter(Boolean);
   return `※ ここ5年との比べは${hasToday ? `昨日まで（${span}）` : ` ${span}`}。${notes.length ? `${notes.join("。")}。` : ""}`;
 }
 
@@ -854,11 +857,12 @@ export function InsufficientNote({ list }: { list: MonthStats["insufficient"] })
 }
 
 /** 5年前までの同じ日々（取りに行く日）。 */
-export const recentDays = (days: readonly string[]) => recentFetchDays(days, RECENT_WEIGHTS.length);
+export const recentDays = (days: readonly string[]) => recentFetchDays([...days].sort(), RECENT_WEIGHTS.length, REF_RECENT5.selection!.leapDay);
 
 /**
  * ここ5年との比べ（shared/recent.ts の recentCompare：月・年の概要と AI が同じ計算を読む）。
- * 比べるのは終わった日だけ（今日・先の日・2/29 を除く）。項目ごとに、比べる日が全部そろった年だけ。読んでいる日があれば null。
+ * 比べるのは終わった日だけ（今日・先の日を除く。2/29 は、期間なら各年の暦どおりに入り、選んだ日々なら外す：ref.recent5@3）。
+ * 項目ごとに、比べる日が全部そろった年だけ。読んでいる日があれば null。
  */
 export function recentStats(store: WeatherStore | null, station: string, days: readonly string[], today: string): RecentCompare | null {
   const rowOf = (d: string) => {
@@ -892,13 +896,17 @@ export function RecentNote({ rc }: { rc: RecentCompare }) {
   const sw = (x: RecentItem) => (x.recent ? `${x.recent.sw}` : "—");
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
   const span = rc.days.length > 1 ? `${md(rc.days[0])}〜${md(rc.days[rc.days.length - 1])}` : md(rc.days[0]);
+  // 暦の箱（とびの無い日々、ref.recent5@3）：年ごとの日数（日数の違う年だけ、年の欄に添える。審査 L-02）。
+  const mode = REF_RECENT5.selection!.leapDay;
+  const boxes = mode === "calendar" && isContiguous(rc.days);
+  const daysIn = (k: number) => recentDaysBack(rc.days, k, mode).length;
   return (
     <InfoNote
       className="chart-key-note month-normal-note"
       more={
         <span className="recent-more">
           <span>
-            比べた日：{span}の{rc.days.length}日（終わった日だけ。今日と2/29は入れません）。
+            比べた日：{span}の{rc.days.length}日（{boxes ? "終わった日だけ。ほかの年も同じ期間の暦の日すべてで、2/29 のある年は 2/29 も入ります" : "終わった日だけ。今日と2/29は入れません"}）。
           </span>
           <span>重みは {RECENT_WEIGHTS_TEXT}。1年だけの多い・少ないに引っぱられないよう、近い2年を同じ重さにしています。項目ごとに、比べた日が全部そろった年だけを使い、使えた年の重みの和で割ります（3年に満たなければ出しません）。</span>
           <span>ことばは、使えた年のいちばん低い年〜高い年の幅の中か外かで言います（5年では年ごとの揺れが大きく、決まった ℃ の境目では言いすぎるため）。</span>
@@ -914,7 +922,10 @@ export function RecentNote({ rc }: { rc: RecentCompare }) {
             </span>
             {RECENT_WEIGHTS.map((w, i) => (
               <span role="row" key={i} className="recent-row">
-                <span role="cell">{y0 - (i + 1)}</span>
+                <span role="cell">
+                  {y0 - (i + 1)}
+                  {daysIn(i + 1) !== rc.days.length && <small>（{daysIn(i + 1)}日）</small>}
+                </span>
                 <span role="cell">
                   <span className="recent-w" style={{ ["--w" as string]: `${(w / Math.max(...RECENT_WEIGHTS)) * 100}%` }} />
                   {w}

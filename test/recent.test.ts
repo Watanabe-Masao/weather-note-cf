@@ -45,18 +45,26 @@ describe("ここ5年：重み・年の数", () => {
 });
 
 describe("比べる日（12/1 独立レビュー）", () => {
-  it("今日と先の日、2/29 は入れない", () => {
-    expect(compareDays(["2024-02-27", "2024-02-28", "2024-02-29"], "2024-03-05")).toEqual(["2024-02-27", "2024-02-28"]);
+  it("今日と先の日は入れない。2/29 は、期間（とびの無い日々）なら入れ、選んだ日々（とびのある日々）なら外す（ref.recent5@3、暦の決まり 段 3）", () => {
+    expect(compareDays(["2024-02-27", "2024-02-28", "2024-02-29"], "2024-03-05")).toEqual(["2024-02-27", "2024-02-28", "2024-02-29"]);
     expect(compareDays(["2026-11-29", "2026-11-30"], "2026-11-30")).toEqual(["2026-11-29"]);
-    expect(compareDays(["2024-02-29"], "2024-03-01")).toEqual([]);
+    expect(compareDays(["2024-02-29"], "2024-03-01")).toEqual(["2024-02-29"]);
+    expect(compareDays(["2024-02-22", "2024-02-29"], "2024-03-05")).toEqual(["2024-02-22"]);
   });
-  it("2024年2/28・2/29：どの年も2/28を1回だけ（2023年の2/28を2回数えない）", () => {
+  it("2024年2/28・2/29（期間）：ほかの年は同じ期間の暦の日すべて。2023年は2/28を1回だけ（2回数えない）、2020年は2/29も入る", () => {
     const days = ["2024-02-28", "2024-02-29"];
-    const w = world(days, { temp: 8, rain: 0, sun: 5 }, { "2023-02-28": { temp: 8, rain: 20, sun: 6 } });
+    const w = world(days, { temp: 8, rain: 0, sun: 5 }, { "2023-02-28": { temp: 8, rain: 20, sun: 6 }, "2020-02-29": { temp: 8, rain: 7, sun: 6 } });
     const c = recentCompare(days, "2024-03-10", rowsOf(w))!;
-    expect(c.days).toEqual(["2024-02-28"]);
-    expect(c.rain.years[0].v).toBe(20); // 40 ではない
-    expect(c.rain.recent!.v).toBeCloseTo((4 * 20) / 15);
+    expect(c.days).toEqual(["2024-02-28", "2024-02-29"]);
+    expect(c.rain.years[0].v).toBe(20); // 2023：2/28 だけ（40 ではない）
+    expect(c.rain.years[3].v).toBe(7); // 2020：2/28（0）と 2/29（7）
+  });
+  it("2025年2月まるごと（2/1〜2/28、月の末日まで）：2024年は2/29まで入る（審査 L-02 の逆向き）", () => {
+    const days = Array.from({ length: 28 }, (_, i) => `2025-02-${String(i + 1).padStart(2, "0")}`);
+    const w = world(days, { temp: 8, rain: 1, sun: 5 }, { "2024-02-29": { temp: 8, rain: 30, sun: 5 }, "2020-02-29": { temp: 8, rain: 1, sun: 5 } });
+    const c = recentCompare(days, "2025-03-10", rowsOf(w))!;
+    expect(c.rain.years[0].v).toBe(28 + 30);
+    expect(c.rain.years[1].v).toBe(28);
   });
   it("月の途中：今日の予報は入れない（終わった日にそろえる）", () => {
     const days = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);

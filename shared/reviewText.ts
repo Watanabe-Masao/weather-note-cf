@@ -24,7 +24,7 @@ export interface ReviewValue {
   /** 前年同曜日との組でそろえた比べ（P5c-2）：両方の年に値のある days 日での両側の値。days < of なら事実の文に「N日で比べて」。 */
   pair?: { a: number; b: number; days: number; of: number };
 }
-/** ここ5年との比べ（shared/recent.ts の recentCompare と同じ数。終わった日だけ・2/29 を除く・項目ごとにそろった年だけ）。 */
+/** ここ5年との比べ（shared/recent.ts の recentCompare と同じ数。終わった日だけ・期間は各年の暦の日すべて（2/29 も入る、ref.recent5@3）・項目ごとにそろった年だけ）。days は見ている側の比べた日の数。 */
 export interface RecentWireItem {
   /** 比べた日々の値（月の値と違うことがある：今日を入れないため）。 */
   v: number;

@@ -112,7 +112,7 @@ flowchart LR
 
 | 基準 | 何か | 誰の | 期間 | 重み | 使う所 | 計算 |
 |---|---|---|---|---|---|---|
-| `ref.recent5@2` | ここ5年（過去5年の同じ日々の加重平均。Weather Note の計算） | Weather Note | 直近 5 年（見る日から数える） | 4・4・3・2・2 | 月の概要・年の概要・管理者の AI のふりかえり | `shared/recent.ts` |
+| `ref.recent5@3` | ここ5年（過去5年の同じ日々の加重平均。Weather Note の計算） | Weather Note | 直近 5 年（見る日から数える） | 4・4・3・2・2 | 月の概要・年の概要・管理者の AI のふりかえり | `shared/recent.ts` |
 | `ref.normals@1` | 平年値（気象庁、日ごとの値） | 気象庁 | 1991〜2020 | — | 気温の立ち位置（統計） | `shared/normals.ts` |
 | `ref.sameHourBefore@1` | 同じ時刻の手前の日々（その日を含まない、前の 7・14・30 日。Weather Note の計算） | Weather Note | その日の前の 7・14・30 日 | — | 時刻ごとの比べ（手前の平均） | `src/hourAverage.ts` |
 
@@ -142,7 +142,7 @@ flowchart LR
 | `temp.riseUnusual@2` | パターン | 研究・検証済み | 47893・`jma.hourly` | win 1・x 2・riseDev 2 | past-observed | fact | しない | `temp.change@2` | 高知（47893）の気象庁の時別観測。いつもの上がりは高知の表だけ（ほかの地点は判定できない）。時期別の確かめ（K1 の内：−17.7%）は版 2 での数え直し。前向きの評価はまだ。予報では確かめていない | `research/wpe-phase3/評価の結果.md`・`research/wpe-phase3/固定するもの.md` |
 | `recipe.wetCool@4` | 組み合わせ | 暫定 | — | — | past-observed | fact | しない | `series.features@4` | 数（rainRise・tempDrop・humRise・lag・win）は仮。材料の演算 series.features の品質の保証とは別に、組み合わせとしての妥当さは確かめていない。言わない：前線の通過。言わない：雨が冷やした（原因） | — |
 | `recipe.rainCool@1` | 組み合わせ | 暫定 | — | — | past-observed | fact | する | `series.features@4`・`temp.change@2`・`temp.fallSharp@2` | 言うのは「雨の積算区間と、気温が下がった観測の間の区間が、時間の上で重なった」だけ（区間の関係）。下がりの定義は研究済みの temp.fallSharp@2（高知の時別観測）、その検証状態は材料のまま。組み合わせとしての意味（雨の時間の気温の下がりとして何を拾うか）は確かめていない。rainAt・lag は仮（画面には「仮の決まり」と出す）。M1a の見本（M1a PR 4）。12/7 公開（M3a、入口は shared/wpe/public.ts）。言わない：雨と冷え込みが同時に起きた。言わない：雨が冷やした（原因）。言わない：前線の通過 | — |
-| `ref.recent5@2` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | Weather Note の計算（加重平均）。重みは ER-14 の毎年の確かめで見る | — |
+| `ref.recent5@3` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | Weather Note の計算（加重平均）。重みは ER-14 の毎年の確かめで見る | — |
 | `ref.normals@1` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | 気象庁の平年値（1991〜2020） | — |
 | `ref.sameHourBefore@1` | 基準 | 研究は要らない | — | — | past-observed | fact | する | — | その日の前の 7・14・30 日の同じ時刻 | — |
 | `ref.tempRiseNormal@2` | 基準 | 研究は要らない | — | — | past-observed | fact | しない | — | Phase 3 の研究で作った表（高知 47893 の 2016〜2022）。temp.change@2 の riseDev の材料だけ。ほかの地点には当てない（表が無い地点は判定できない） | `research/wpe-phase3/評価の結果.md`・`research/wpe-phase3/固定するもの.md` |
