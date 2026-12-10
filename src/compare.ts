@@ -1,6 +1,7 @@
 // Comparison dates and the arithmetic behind the date strips. Pure functions, tested in test/data/compare.test.ts.
 
 import { addDays, FIRST_DAY } from "../shared/dates";
+import { prevYearCompare } from "../shared/prevYear";
 
 export type CompareMode = "sameDate" | "sameWeekday" | "yesterday" | "lastWeek" | "nextWeek" | "custom";
 
@@ -59,17 +60,9 @@ export function matchDate(target: string, mode: CompareMode, customOffset = 0): 
     case "custom":
       return addDays(target, customOffset);
     case "sameDate":
-    case "sameWeekday": {
-      const t = new Date(toTime(target));
-      const p = new Date(Date.UTC(t.getUTCFullYear() - 1, t.getUTCMonth(), t.getUTCDate()));
-      if (p.getUTCMonth() !== t.getUTCMonth()) return null;
-      if (mode === "sameWeekday") {
-        let shift = (t.getUTCDay() - p.getUTCDay() + 7) % 7;
-        if (shift > 3) shift -= 7;
-        p.setUTCDate(p.getUTCDate() + shift);
-      }
-      return p.toISOString().slice(0, 10);
-    }
+    case "sameWeekday":
+      // 前年の対応は shared/prevYear.ts の 1 か所で決める（全体レビュー L-01）。
+      return prevYearCompare(target, mode);
   }
 }
 

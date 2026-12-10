@@ -7,6 +7,7 @@
 import stationList from "../shared/stations.json";
 import { useCallback, useEffect, useState } from "react";
 import { addDays, FIRST_DAY, isDay, jstToday } from "../shared/dates";
+import { sameWeekdayBack } from "../shared/prevYear";
 import { clampDay, compareGap, type CompareMode, matchDate, offsetOf, presetOf } from "./compare";
 import { lastDay } from "./data/plan";
 import { knownMetric, type MetricId } from "./metrics";
@@ -81,7 +82,7 @@ function load(today: string): ViewState {
   } catch {
     // Not kept: start from today.
   }
-  return { ...base, target: today, compare: matchDate(today, base.mode, base.offset) ?? addDays(today, -364) };
+  return { ...base, target: today, compare: matchDate(today, base.mode, base.offset) ?? sameWeekdayBack(today) };
 }
 
 export function useViewState() {
@@ -138,7 +139,7 @@ export function useViewState() {
       if (linked === v.linked) return v;
       // Linking keeps the pair on screen; it stays under its preset's name when it is one (前日 stays 前日).
       if (linked) return { ...v, linked, mode: presetOf(v.target, v.compare) ?? "custom", offset: offsetOf(v.target, v.compare) };
-      return { ...v, linked, compare: matchDate(v.target, v.mode, v.offset) ?? addDays(v.target, -364) };
+      return { ...v, linked, compare: matchDate(v.target, v.mode, v.offset) ?? sameWeekdayBack(v.target) };
     });
   }, []);
 

@@ -31,10 +31,9 @@ export const RECENT_DIGITS: Record<RecentKey, number> = { temp: REF_RECENT5.item
 const sel = (def: ReferenceDef) => def.selection!;
 export const roundTo = (v: number, digits: number) => +v.toFixed(digits);
 
-/** k 年前の同じ月日（"2026-11-10" → "2025-11-10"）。2/29 は比べる日に入らない（compareDays が外す）。 */
-export function yearsBack(d: string, k: number): string {
-  return `${+d.slice(0, 4) - k}${d.slice(4)}`;
-}
+// k 年前の同じ月日は、前年の対応の正本（shared/prevYear.ts）から（全体レビュー L-01）。
+export { yearsBack } from "./prevYear";
+import { yearsBack } from "./prevYear";
 
 /** 比べる日：今日より前の日だけ（completedDaysOnly）、2/29 を外す（leapDay）。 */
 export function compareDays(days: readonly string[], today: string, def: ReferenceDef = REF_RECENT5): string[] {
