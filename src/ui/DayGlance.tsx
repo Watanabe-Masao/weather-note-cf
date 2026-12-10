@@ -60,6 +60,7 @@ export function DayGlance({
   date,
   kind,
   lead,
+  leadNote,
   onOpenText,
   onPickItem,
   onPickAirq,
@@ -73,6 +74,8 @@ export function DayGlance({
   kind: string;
   /** 要約の1文（概要の見出しと同じ）。 */
   lead?: string | null;
+  /** 先頭の文の条件（下の小さい行に、R-08）。 */
+  leadNote?: string;
   /** 天気の面を押したとき（文字のまとめを開く）。無ければ押せない。 */
   onOpenText?: () => void;
   /** 選んでいる札をもう一度押したとき（その項目の画面へ）。 */
@@ -113,7 +116,7 @@ export function DayGlance({
 
   return (
     <div className="ds-lead dg">
-      <Lead row={row} station={station} date={date} kind={kind} lead={lead ?? null} onOpen={onOpenText} />
+      <Lead row={row} station={station} date={date} kind={kind} lead={lead ?? null} note={leadNote} onOpen={onOpenText} />
       {extra}
       <Tiles store={store} row={row} station={station} date={date} today={today} item={item} onPick={pick} />
       <Graph store={store} station={station} date={date} today={today} items={items} item={item} setItem={setItem} tk={tk} setTk={setTk} who={who} setWho={setWho} onOpenRadar={onOpenRadar} />
@@ -122,7 +125,7 @@ export function DayGlance({
 }
 
 /** 天気の面：天気の絵・出どころ・強風／暴風と、要約の1文。押すと文字のまとめ。 */
-function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; station: string; date: string; kind: string; lead: string | null; onOpen?: () => void }) {
+function Lead({ row, station, date, kind, lead, note, onOpen }: { row: WeatherRow; station: string; date: string; kind: string; lead: string | null; note?: string; onOpen?: () => void }) {
   const storm = stormOfRow(row);
   const words = dayWeatherWords(dayWeatherOf(row, station));
   const body = (
@@ -142,6 +145,7 @@ function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; sta
           </b>
         )}
         {lead && <span>{lead}</span>}
+        {lead && note && <small className="dg-lead-note">{note}</small>}
       </span>
       {onOpen && <Glyph name="next" />}
     </>
@@ -228,9 +232,11 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
         "rain",
         <>
           <span>降水</span>
-          <span className="tone-rain">{date === today && radar ? `レーダー：${/雨$/.test(radar) && radar !== "いま雨" ? `${radar}の見込み` : radar}` : rain == null ? "" : meets(TH.dayRainAny, rain) ? "雨あり" : "雨なし"}</span>
+          {!(date === today && radar) && <span className="tone-rain">{rain == null ? "" : meets(TH.dayRainAny, rain) ? "雨あり" : "雨なし"}</span>}
         </>,
         <>
+          {/* レーダーの一言は、名前の横ではなく下の行に（改善レビュー R-06、12/10 渡辺さん A）：横だと 2 行に折れて窮屈。 */}
+          {date === today && radar && <span className="dg-radar tone-rain">レーダー：{/雨$/.test(radar) && radar !== "いま雨" ? `${radar}の見込み` : radar}</span>}
           <b className="dg-v tone-rain">
             {v("rain", "mm")}
             <i>mm</i>

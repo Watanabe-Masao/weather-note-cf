@@ -36,6 +36,8 @@ export function dayMonth(x: DayInput): Insight[] {
   const here = x.date === x.today ? "今日" : "この日";
   const anyFc = fc || after.some((r) => r.type === "forecast");
   const span = `前後1か月（${before.length + after.length + 1}日分${anyFc ? "、先は7日先の予報まで" : ""}）`;
+  // 見出しの形では、括弧を文の真ん中に置かず、下の小さい行に（R-08）。
+  const spanNote = `前後1か月：${before.length + after.length + 1}日分${anyFc ? "。先は7日先の予報まで" : ""}`;
 
   // 位置：最高・最低が、低いほう／高いほうから何番目か。
   for (const [name, key] of [["最高気温", "max"], ["最低気温", "min"]] as const) {
@@ -49,6 +51,8 @@ export function dayMonth(x: DayInput): Insight[] {
       out.push({
         kind: `day.monthRank.${key}`, section: "month", score: P.month.w * (1 + (P.month.rank - k) * 0.4), facts: { [key]: v, rank: k, days: all.length + 1 },
         text: `${name}${shown(row, v)}℃は、${span}で${ord(k)}${low <= high ? "低い" : "高い"}${fc ? "見込み" : ""}。`,
+        head: `${name}${shown(row, v)}℃は、前後1か月で${ord(k)}${low <= high ? "低い" : "高い"}${fc ? "見込み" : ""}。`,
+        note: spanNote,
         rows: [{ k: `${name} ${shown(row, v)}℃`, v: `${ord(k)}${low <= high ? "低い" : "高い"}`, d: span, fc }],
       });
   }

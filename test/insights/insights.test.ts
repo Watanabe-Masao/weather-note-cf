@@ -82,6 +82,10 @@ describe("1日の候補", () => {
 describe("1か月の中での位置と流れ", () => {
   it("最低気温がこの1か月でいちばん低い日（11/23、2.1℃）", () => {
     expect(of(dayInsights(dayIn("2026-11-23")), "day.monthRank.min")?.text).toBe("最低気温2.1℃は、前後1か月（44日分、先は7日先の予報まで）でいちばん低い。");
+    // 見出しの形は言い切り、条件は下の小さい行（改善レビュー R-08、12/10 渡辺さん A）。文（text）は条件まで含めたまま。
+    const rank = of(dayInsights(dayIn("2026-11-23")), "day.monthRank.min");
+    expect(rank?.head).toBe("最低気温2.1℃は、前後1か月でいちばん低い。");
+    expect(rank?.note).toBe("前後1か月：44日分。先は7日先の予報まで");
   });
   it("1日前からの下がり幅・上がり幅が、この1か月でいちばん大きい日", () => {
     expect(of(dayInsights(dayIn("2026-11-29")), "day.monthStep")?.text).toBe("1日前からの下がり幅（6.3℃）は、この1か月でいちばん大きい見込み。");
