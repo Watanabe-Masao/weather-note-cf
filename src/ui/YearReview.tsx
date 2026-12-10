@@ -5,7 +5,7 @@
 
 import { type CSSProperties, useContext, useEffect, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
-import { yearBackDate } from "../../shared/prevYear";
+import { sameDatePairs } from "../../shared/prevYear";
 import { SCALE_STEPS } from "../../shared/feel";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
@@ -29,8 +29,8 @@ const daysOfYear = (year: string, until: string) => {
   for (let d = `${year}-01-01`; d.startsWith(year) && d <= until; d = addDays(d, 1)) out.push(d);
   return out;
 };
-/** 前年の同じ日々：2/29 を 2/28 に寄せても、同じ日を2回数えない（12/1 独立レビュー）。 */
-export const yearBackDays = (days: readonly string[]) => [...new Set(days.map(yearBackDate))];
+/** 前年の同じ日々（前年の対応の正本 shared/prevYear.ts、案B）：2/29 は相手が無いので外す。 */
+export const yearBackDays = (days: readonly string[]) => sameDatePairs(days).b;
 /** 前年の側の、その月の日（全体レビュー L-02）：並びの番号でなく、前年の日付の月で分ける（うるう年は前年の側が 1 日短い）。 */
 export const monthDaysOf = (ds: readonly string[], m: string) => ds.filter((d) => d.slice(5, 7) === m);
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
@@ -39,7 +39,9 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const prev = String(+year - 1);
   // 終わった日まで（12/31 当日も、その日はまだ入れない：12/1 独立レビュー）。
   const days = daysOfYear(year, addDays(today, -1) < `${year}-12-31` ? addDays(today, -1) : `${year}-12-31`);
-  const daysB = yearBackDays(days);
+  // 前年との組（全体レビュー L-01）：2/29 を外した日々と、前年の同じ日付を 1 日ずつ。見ている年の値は 366 日のまま。
+  const pairDays = sameDatePairs(days);
+  const daysB = pairDays.b;
   useEffect(() => {
     store?.prefetch(station, [...days, ...daysB], "year", Priority.Visible);
     // ここ5年（ui-11）：5年前までの同じ日々。見ている年の後で取りに行く。
@@ -57,7 +59,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const leanRecent = rc ? recentLean(rc) : [];
   const b = statsOf(store, station, daysB);
   // 前年との差は、両方の年に値のある日の組だけで（P5c-2）。
-  const pr = pairsOf(store, station, days, daysB);
+  const pr = pairsOf(store, station, pairDays.a, daysB);
   const months = MONTHS.map((m) => {
     const ds = days.filter((d) => d.slice(5, 7) === m);
     return { m, a: statsOf(store, station, ds), b: statsOf(store, station, yearBackDays(ds)), n: ds.length };
@@ -118,6 +120,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         <RecentScopeNote text={scope} />
         {rc && <RecentNote rc={rc} />}
         <InsufficientNote list={a.insufficient} />
+        {pairDays.leap && <p className="chart-key-note">2/29 は前年との比べに入れていません（同じ日付の相手が無いため）。年の値には入っています。</p>}
         {stateNote && <p className="chart-key-note">{stateNote}</p>}
       </div>
       <div className="month-tabs">

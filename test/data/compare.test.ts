@@ -115,7 +115,8 @@ describe("対象日は比較のしかたから独立（2026-11-24 渡辺さん�
   });
   it("前年に2月29日が無い・記録の始まりより前", () => {
     expect(compareGap(matchDate("2028-02-29", "sameDate"), "sameDate", last)).toBe("前年に同じ日（2月29日）がありません");
-    expect(compareGap(matchDate("2028-02-29", "sameWeekday"), "sameWeekday", last)).toBe("前年に同じ日（2月29日）がありません");
+    // 案B（12/9）：同じ曜日はいつも 364 日前なので、2/29 にも相手がある
+    expect(matchDate("2028-02-29", "sameWeekday")).toBe("2027-03-02");
     expect(compareGap(matchDate("1977-01-03", "lastWeek"), "lastWeek", last)).toBe("1977年より前の記録はありません");
   });
 });

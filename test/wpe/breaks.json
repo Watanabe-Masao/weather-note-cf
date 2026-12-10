@@ -855,6 +855,17 @@
         "test/availability.test.ts"
       ],
       "expect": "行の無い過ぎた日"
+    },
+    {
+      "id": "R-L01",
+      "kind": "年の概要で 2/29 を外さず、前年の組の数がずれる（うるう年に差が全部「—」）",
+      "file": "shared/prevYear.ts",
+      "from": "const a = days.filter((d) => d.slice(5) !== \"02-29\");",
+      "to": "const a = [...days];",
+      "tests": [
+        "test/data/prev-year.test.ts"
+      ],
+      "expect": "2/29 を外したと言う"
     }
   ]
 }
