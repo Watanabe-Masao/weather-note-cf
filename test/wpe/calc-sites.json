@@ -223,13 +223,10 @@
     "n": 1,
     "cls": "draw"
   },
-  "src/ui/MonthReview.tsx#MonthReport:mean": {
-    "n": 4,
-    "cls": "weather"
-  },
-  "src/ui/MonthReview.tsx#MonthReport:sum": {
-    "n": 4,
-    "cls": "weather"
+  "src/ui/MonthReview.tsx#MonthReport:statsOf": {
+    "n": 1,
+    "cls": "weather",
+    "why": "旬の値（M-02）：月の表と同じ集計の入口（statsOf → aggregateOf）を通す。前は画面の中で mean・sum を 4 つずつ数えていた"
   },
   "src/ui/MonthReview.tsx#MonthReview:statsOf": {
     "n": 4,

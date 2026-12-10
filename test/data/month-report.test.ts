@@ -4,11 +4,22 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { MonthReport } from "../../src/ui/MonthReview";
+import type { WeatherStore } from "../../src/data/store";
+import { sameWeekdayBack } from "../../shared/prevYear";
+
+// 旬の表は月の表と同じ入口（statsOf・pairsOf）を通す（M-02）：行を日付で引ける小さな store を作る。前年同曜日は 364 日前。
+type Props = Omit<Parameters<typeof MonthReport>[0], "store" | "daysB" | "parts">;
+const mr = (p: Props) => {
+  const daysB = p.days.map((d) => sameWeekdayBack(d));
+  const by = new Map<string, WeatherRow | null>([...p.days.map((d, i) => [d, p.rows[i]] as const), ...daysB.map((d, i) => [d, p.rowsB[i] ? { ...p.rowsB[i]!, date: d } : null] as const)]);
+  const store = { getDay: (_s: string, d: string) => ({ date: d, state: "ready", row: by.get(d) ?? null, kind: "fixed", fetchedAt: Date.parse("2027-02-01T00:00:00Z") }) } as unknown as WeatherStore;
+  return createElement(MonthReport, { ...p, store, daysB, parts: null });
+};
 
 const days = Array.from({ length: 10 }, (_, i) => `2026-08-${String(i + 1).padStart(2, "0")}`);
 const row = (d: string, o: Partial<WeatherRow> = {}) => ({ date: d, n: +d.slice(8), type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 25, max: 29, min: 22, rain: 2, sun: 7, ...o }) as WeatherRow;
 const text = (rows: (WeatherRow | null)[]) =>
-  renderToStaticMarkup(createElement(MonthReport, { station: "47893", days, rows, rowsB: days.map(() => null), picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null }))
+  renderToStaticMarkup(mr({ station: "47893", days, rows, rowsB: days.map(() => null), picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null }))
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ");
 
@@ -16,8 +27,8 @@ describe("月の報告と資料不足（P5b）", () => {
   // 8/5 は最高 40℃・雨 99 mm・日照 0 時間だが、どれも資料不足。
   const rows = days.map((d) => (d === "2026-08-05" ? row(d, { max: 40, min: 20, rain: 99, sun: 0, quality: { max: "insufficient", rain: "insufficient", sun: "insufficient" } }) : row(d)));
   const t = text(rows);
-  it("旬の平均・合計は資料不足の値を外す（最高の平均 29.0℃、雨 18 mm、日照 63 時間。最低は資料不足でないので入る）", () => {
-    expect(t).toContain("上旬 29.0 — 21.8 — 18 — 63 —");
+  it("旬の平均・合計は資料不足の値を外す（最高の平均 29.0℃、雨 18 mm、日照 63 時間。最低は資料不足でないので入る）。合計は取れた日の分なので「少なくとも」（M-02、月の表と同じ入口）", () => {
+    expect(t).toContain("上旬 29.0 — 21.8 — 少なくとも 18 — 少なくとも 63 —");
   });
   it("日数（夏日・晴れの日）は資料不足の日を数えない。資料不足の日があるので「少なくとも」（P5c-1）。前年同曜日の行が無いので前年の日数は言わない（0 日と言わない）", () => {
     expect(t).toContain("夏日（25℃以上）は 少なくとも 9日。");
@@ -41,7 +52,7 @@ describe("月の報告と資料不足（P5b）", () => {
 describe("否定の文と 0 日は、そろったときだけ（全体レビュー M-01、DS-10 の 3）", () => {
   const wind = (o: Partial<WeatherRow> = {}) => ({ windMax: 5, gust: 9, ...o });
   const rep = (rows: (WeatherRow | null)[], rowsB: (WeatherRow | null)[]) =>
-    renderToStaticMarkup(createElement(MonthReport, { station: "47893", days, rows, rowsB, picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null }))
+    renderToStaticMarkup(mr({ station: "47893", days, rows, rowsB, picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null }))
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ");
   it("読み込み中（行が 1 つも無い）なら「雨の日はなかった」と言わない", () => {
@@ -71,7 +82,7 @@ describe("旬の言い方（統計の相談 12/9）", () => {
   const month = (n: number, y = "2026", m = "11") => Array.from({ length: n }, (_, i) => `${y}-${m}-${String(i + 1).padStart(2, "0")}`);
   const r = (d: string, o: Partial<WeatherRow> = {}) => ({ date: d, n: +d.slice(8), type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 15, max: 20 - +d.slice(8) / 5, min: 10, rain: 0, sun: 7, ...o }) as WeatherRow;
   const rep = (ds: string[], rows: (WeatherRow | null)[], picked = false) =>
-    renderToStaticMarkup(createElement(MonthReport, { station: "47893", days: ds, rows, rowsB: ds.map(() => null), picked, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null }))
+    renderToStaticMarkup(mr({ station: "47893", days: ds, rows, rowsB: ds.map(() => null), picked, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null }))
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ");
   const wetDays = (ds: string[]) => ds.map((d) => r(d, { rain: d.endsWith("-06") ? 73.5 : d.endsWith("-25") ? 20 : 0 }));
@@ -84,7 +95,8 @@ describe("旬の言い方（統計の相談 12/9）", () => {
   it("終わった月なら言う。10 日でない旬は日数を添える（11 月の下旬は 10 日、12 月の下旬は 11 日）", () => {
     const nov = month(30);
     expect(rep(nov, wetDays(nov))).toContain("雨がいちばん多かったのは上旬（74mm）");
-    const dec = month(31, "2026", "12");
+    // 前年の 12 月（集計の入口は、今より先の日を実績として数えないので、終わった過去の月で）。
+    const dec = month(31, "2025", "12");
     const rows = dec.map((d) => r(d, { rain: d.endsWith("-25") ? 90 : 0 }));
     expect(rep(dec, rows)).toContain("雨がいちばん多かったのは下旬（11日で 90mm）");
   });
@@ -98,11 +110,19 @@ describe("旬の言い方（統計の相談 12/9）", () => {
     expect(t).not.toMatch(/上旬から下旬へ|大きな変化はなかった/);
     expect(t).toContain("上旬");
   });
+  it("旬の表の差は前年同曜日（364 日前）の日を日付で組にした差。欠けた組があれば「N日で」（M-02）", () => {
+    const ds = month(10);
+    const rows = ds.map((d) => r(d, { rain: 10, sun: 5 }));
+    const rowsB = ds.map((d, i) => (i === 3 ? null : r(d, { rain: 1, sun: 7 })));
+    const t = renderToStaticMarkup(mr({ station: "47893", days: ds, rows, rowsB, picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    // 雨：今年 100（10 日、そろう）。差は組のそろった 9 日どうし：90 − 9 = +81、「9日で」。
+    expect(t).toContain("100 +81 9日で");
+  });
   it("旬の表の差の桁は値の桁と同じ（雨・日照は整数）", () => {
     const ds = month(10);
     const rows = ds.map((d) => r(d, { rain: 10.3, sun: 4.6 }));
     const rowsB = ds.map((d) => r(d, { rain: 0.4, sun: 7.2 }));
-    const t = renderToStaticMarkup(createElement(MonthReport, { station: "47893", days: ds, rows, rowsB, picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const t = renderToStaticMarkup(mr({ station: "47893", days: ds, rows, rowsB, picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(t).toContain("103 +99 46 −26");
   });
 });

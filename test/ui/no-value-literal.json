@@ -351,15 +351,7 @@
     "n": 2,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
-  "src/ui/MonthReview.tsx#MonthReport.d1": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
   "src/ui/MonthReview.tsx#MonthReport.f0": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#MonthReport.f1": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },

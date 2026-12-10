@@ -620,7 +620,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
             <PairNote pairs={pr} keys={["temp", "max", "min", "rain", "rainDays", "sun", "hot25", "hot30"]} />
             <p className="chart-key-note">雨の日は1mm以上、夏日は最高25℃以上、真夏日は30℃以上の日。</p>
             <SectionHead title={picked.size ? `選んだ ${picked.size}日のレポート` : "月のレポート"} />
-            <MonthReport station={station} days={sel} rows={a.rows} rowsB={b.rows} picked={picked.size > 0} typhoons={typhoons} typhoonsB={typhoonsB} typhoonKnown={typhoonKnown} standouts={standouts.map((x) => (x.p ? `${x.label}は ${md(x.p.date)}（${x.fmt(x.p.v)}）。` : ""))} />
+            <MonthReport store={store} station={station} days={sel} daysB={selB} parts={parts} rows={a.rows} rowsB={b.rows} picked={picked.size > 0} typhoons={typhoons} typhoonsB={typhoonsB} typhoonKnown={typhoonKnown} standouts={standouts.map((x) => (x.p ? `${x.label}は ${md(x.p.date)}（${x.fmt(x.p.v)}）。` : ""))} />
           </>
         )}
         {tab === "days" && (
@@ -1305,6 +1305,8 @@ function DayCard({ m, date, dateB, a, b }: { m: MonthMetric | null; date: string
 const dowName = (d: string) => WEEK[(new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7];
 
 // ---- 月のレポート（まとめ） ---------------------------------------------------------------------------
+/** 旬の表の列（項目・桁・色）。 */
+const THIRD_COLS = [["max", 1, DATA.hot], ["min", 1, DATA.cold], ["rain", 0, DATA.rain], ["sun", 0, DATA.sun]] as const;
 const THIRDS: [string, number, number][] = [
   ["上旬", 1, 10],
   ["中旬", 11, 20],
@@ -1335,8 +1337,11 @@ function longestRun(days: string[], rows: (WeatherRow | null)[], test: (r: Weath
  * topic (気温, 雨と日差し, 目立った日, 日の出・日の入り). 曜日 and 肌感 have their own pages.
  */
 export function MonthReport({
+  store,
   station,
   days,
+  daysB,
+  parts,
   rows,
   rowsB,
   picked,
@@ -1345,8 +1350,12 @@ export function MonthReport({
   typhoonsB,
   typhoonKnown,
 }: {
+  store: WeatherStore | null;
   station: string;
   days: string[];
+  /** 比べる日（前年同曜日、days と同じ数・同じ順。旬の組は日付で引く：M-02）。 */
+  daysB: string[];
+  parts: ReadonlySet<SunBandId> | null;
   rows: (WeatherRow | null)[];
   rowsB: (WeatherRow | null)[];
   picked: boolean;
@@ -1361,17 +1370,18 @@ export function MonthReport({
   // 資料不足の値は外す（DS-10。月の集計の statsOf と同じ：P5b、意味修正）。
   const val = (r: WeatherRow | null, k: string) => (isInsufficient(r, k) ? null : num(r?.[k]));
   const vals = (rs: (WeatherRow | null)[], k: string) => rs.map((r) => val(r, k)).filter((v): v is number => v != null);
-  // By the day of the month (the days may be a choice, not the whole month).
-  const third = (rs: (WeatherRow | null)[], lo: number, hi: number) => rs.filter((_, i) => +days[i].slice(8) >= lo && +days[i].slice(8) <= hi);
+  // 旬の値と前年同曜日との差（M-02、P5b の続き）：月の表と同じ入口を通す。値は statsOf（欠けた日があれば「少なくとも」、
+  // 読み込み中は「—」）、差は pairsOf（前年同曜日の日を日付で組にし、両側に値のある日どうし。欠けた組があれば「N日で」）。
   const thirds = THIRDS.map(([name, lo, hi]) => {
-    const a = third(rows, lo, hi);
-    const b = third(rowsB, lo, hi);
-    return { name, max: mean(vals(a, "max")), maxB: mean(vals(b, "max")), min: mean(vals(a, "min")), minB: mean(vals(b, "min")), rain: sum(vals(a, "rain")), rainB: sum(vals(b, "rain")), sun: sum(vals(a, "sun")), sunB: sum(vals(b, "sun")) };
+    const idx = days.flatMap((d, i) => (+d.slice(8) >= lo && +d.slice(8) <= hi ? [i] : []));
+    const tDays = idx.map((i) => days[i]);
+    const tDaysB = idx.map((i) => daysB[i]);
+    const st = statsOf(store, station, tDays, parts);
+    const pr = pairsOf(store, station, tDays, tDaysB, parts);
+    // 文（いちばん雨の多かった旬）が使う合計：そろったときだけ（下限・読み込み中は使わない）。
+    return { name, n: tDays.length, st, pr, rain: tDays.length ? cmpOf(st, "rain") : null };
   });
-  const f1 = (v: number | null) => (v == null ? "—" : formatNumber(v, 1));
   const f0 = (v: number | null) => (v == null ? "—" : formatNumber(v, 0));
-  // 差の桁は、値の桁にそろえる（#900 と同じ。雨・日照は整数で見せるので差も整数）。
-  const d1 = (x: number | null, y: number | null, digits: number) => signedDiff(x, y, digits) || "—";
 
   // 気温：上旬から下旬への向きの文（「下がった」「大きな変化はなかった」）は言わない（12/9 渡辺さん、統計の相談）。
   // 1℃ は 10 日の平均の偶然の揺れの中の見込みで、季節の進みで予想される変化。「変化はなかった」は差が無い証拠のように読める。
@@ -1393,7 +1403,7 @@ export function MonthReport({
   // 旬は気象庁の取り決めの区切りで、合計どうしで比べる。日数の違う旬（下旬 8〜11 日）は日数を添える。
   const last = days.at(-1);
   const monthDone = !picked && last != null && addDays(last, 1).slice(5, 7) !== last.slice(5, 7) && days.length === +last.slice(8);
-  const wettest = monthDone ? [...thirds].sort((x, y) => (y.rain ?? 0) - (x.rain ?? 0))[0] : null;
+  const wettest = monthDone && thirds.every((t) => t.rain != null) ? [...thirds].sort((x, y) => (y.rain ?? 0) - (x.rain ?? 0))[0] : null;
   const thirdDays = (name: string) => THIRDS.filter(([n]) => n === name).map(([, lo, hi]) => days.filter((d) => +d.slice(8) >= lo && +d.slice(8) <= hi).length)[0] ?? 0;
   const sunnyDays = vals(rows, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
   const sunnyDaysB = vals(rowsB, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
@@ -1518,22 +1528,19 @@ export function MonthReport({
         {thirds.map((t) => (
           <Fragment key={t.name}>
             <b>{t.name}</b>
-            <span>
-              <i style={{ color: DATA.hot }}>{f1(t.max)}</i>
-              <em>{d1(t.max, t.maxB, 1)}</em>
-            </span>
-            <span>
-              <i style={{ color: DATA.cold }}>{f1(t.min)}</i>
-              <em>{d1(t.min, t.minB, 1)}</em>
-            </span>
-            <span>
-              <i style={{ color: DATA.rain }}>{f0(t.rain)}</i>
-              <em>{d1(t.rain, t.rainB, 0)}</em>
-            </span>
-            <span>
-              <i style={{ color: DATA.sun }}>{f0(t.sun)}</i>
-              <em>{d1(t.sun, t.sunB, 0)}</em>
-            </span>
+            {THIRD_COLS.map(([k, digits, color]) => {
+              const shown = shownOf(t.st, k, digits); // 日の無い旬（選んだ日）も statsOf が null を返し「—」
+              const lower = shown.startsWith("少なくとも ");
+              const cell = pairCell(t.pr[k], digits);
+              return (
+                <span key={k}>
+                  {lower && <small className="month-thirds-lower">少なくとも</small>}
+                  <i style={{ color }}>{lower ? shown.slice("少なくとも ".length) : shown}</i>
+                  <em>{cell.diff}</em>
+                  {cell.diffNote && <em>{cell.diffNote}</em>}
+                </span>
+              );
+            })}
           </Fragment>
         ))}
       </div>
