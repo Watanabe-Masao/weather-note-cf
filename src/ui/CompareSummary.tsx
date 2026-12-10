@@ -581,7 +581,7 @@ function BetaRows({
     },
     {
       key: "mu",
-      label: "暑くも寒くもない肌感",
+      label: "暑くも寒くもない|肌感",
       value: (d) => d.st.mu,
       show: (d) => (
 <span className="cs-num">{formatNumber(d.st.mu, 1)}</span>
@@ -589,7 +589,7 @@ function BetaRows({
     },
     {
       key: "range",
-      label: "ちょうどよい範囲",
+      label: "ちょうどよい|範囲",
       value: (d) => (d.st.h + d.st.g) * 2,
       show: (d) => (
         <span className="beta-range">
@@ -597,8 +597,8 @@ function BetaRows({
         </span>
       ),
     },
-    { key: "sun", label: "日なた 中心から", value: (d) => (d.sun == null ? null : d.sun - d.st.mu), show: (d) => where(d, d.sun) },
-    { key: "shade", label: "日かげ 中心から", value: (d) => (d.shade == null ? null : d.shade - d.st.mu), show: (d) => where(d, d.shade) },
+    { key: "sun", label: "日なた |中心から", value: (d) => (d.sun == null ? null : d.sun - d.st.mu), show: (d) => where(d, d.sun) },
+    { key: "shade", label: "日かげ |中心から", value: (d) => (d.shade == null ? null : d.shade - d.st.mu), show: (d) => where(d, d.shade) },
   ];
   // The person's centre is not known yet (未学習・情報不足): only the 最近の基準 (from the weather)
   // is shown; a centre the reports have not given is not drawn as if it were known.
@@ -648,9 +648,21 @@ function BetaRows({
             <span className="cs-val cs-a">{cell(a, r, loadingA, hidden?.a)}</span>
             <span className="cs-mid">
               {/* 上の行と同じく、単位は名前のあとに 1 回（#151 の格子。値の側は数だけで、小数点を上の行とそろえる）。 */}
+              {/* 折り返すのは「|」の所だけ（語の途中で折らない）。最後の語と単位は離さない。 */}
               <span className="cs-label">
-                {r.label}
-                <small className="unit">℃</small>
+                {r.label.split("|").map((w, i, all) =>
+                  i < all.length - 1 ? (
+                    <Fragment key={i}>
+                      {w}
+                      <wbr />
+                    </Fragment>
+                  ) : (
+                    <span key={i} className="cs-nobreak">
+                      {w}
+                      <small className="unit">℃</small>
+                    </span>
+                  ),
+                )}
               </span>
               <span className="cs-diff">{r.key === "range" ? (x != null && y != null ? `幅 ${signedDiff(x, y, 1) || "±0"}` : "") : signedDiff(x, y, 1)}</span>
             </span>
