@@ -910,6 +910,17 @@
         "test/recent.test.ts"
       ],
       "expect": "内訳を添える"
+    },
+    {
+      "id": "R-FEB1",
+      "kind": "2 月の日数が違うのに、月ごとの注で言わない",
+      "file": "src/ui/YearReview.tsx",
+      "from": "  if (!f || f.a === f.b) return null;",
+      "to": "  if (f || !f) return null;",
+      "tests": [
+        "test/data/year-feb-note.test.ts"
+      ],
+      "expect": "うるう年を見るとき"
     }
   ]
 }

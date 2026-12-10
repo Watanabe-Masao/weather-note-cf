@@ -75,6 +75,11 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     const ds = days.filter((d) => d.slice(5, 7) === m);
     return { m, a: statsOf(store, station, ds), b: statsOf(store, station, yearBackDays(ds)), n: ds.length };
   }).filter((x) => x.n > 0);
+  // 2 月の日数の注（段 4）：見ている年と前年の 2 月の日数が違えば、2/29 の側とその日の行。
+  const febA = days.filter((d) => d.slice(5, 7) === "02");
+  const febB = yearBackDays(febA);
+  const leapDay = [...febA, ...febB].find((d) => d.slice(5) === "02-29");
+  const feb: FebNote | null = febA.length ? { a: febA.length, b: febB.length, leap: leapDay ? { side: leapDay.startsWith(year) ? "a" : "b", row: store?.getDay(station, leapDay).row ?? null } : null } : null;
   const avgShown = (s: MonthStats, k: StatKey) => `${shownOf(s, k, 1)}${overTag(s, k) ? "※" : ""}`;
   // 資料不足の値は数えず、目立った日にも選ばない（DS-10、ui-9）。
   const nv = (r: WeatherRow | null | undefined, k: string) => (r && isInsufficient(r, k) ? null : num(r?.[k]));
@@ -172,7 +177,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
           </ul>
         </>
       )}
-      {tab === "months" && <YearMonths months={months} year={year} prev={prev} onMonth={onMonth} />}
+      {tab === "months" && <YearMonths months={months} year={year} prev={prev} onMonth={onMonth} feb={feb} />}
       {tab === "feel" && <YearFeel store={store} station={station} days={days} daysB={daysB} />}
     </ModalSheet>
   );
@@ -186,7 +191,31 @@ const METRICS: { id: Metric; label: string }[] = [
 ];
 
 /** The 12 months: 気温 as 最高〜最低の平均 bars, 降水・日照 as totals; this year filled, the year before outlined. Tap a month: its 概要. */
-function YearMonths({ months, year, prev, onMonth }: { months: { m: string; a: MonthStats; b: MonthStats }[]; year: string; prev: string; onMonth: (month: string) => void }) {
+/** 2 月の日数の注（暦の決まり 段 4、設計審査 L-04・12/10 渡辺さん「棒グラフに注 1 行」）：両方の年の 2 月の日数と、2/29 の値。 */
+export interface FebNote {
+  a: number;
+  b: number;
+  /** 2/29 のある側（"a"＝見ている年、"b"＝前年）と、その日の行。 */
+  leap: { side: "a" | "b"; row: WeatherRow | null } | null;
+}
+/** 注の文：「2 月は 2024年 29日・2023年 28日（2/29 の雨 15.5mm）。」。日数が同じなら null。 */
+export function febNoteText(f: FebNote | null, metric: "temp" | "rain" | "sun", year: string, prev: string): string | null {
+  if (!f || f.a === f.b) return null;
+  const r = f.leap?.row;
+  const at = f.leap?.side === "b" ? `${prev}年の 2/29` : "2/29";
+  const v = (k: string) => (r && !isInsufficient(r, k) ? num(r[k]) : null);
+  const value =
+    metric === "temp"
+      ? v("max") != null && v("min") != null
+        ? `${at} は最高 ${formatNumber(v("max")!, 1)}℃・最低 ${formatNumber(v("min")!, 1)}℃`
+        : null
+      : v(metric) != null
+        ? `${at} の${metric === "rain" ? "雨" : "日照"} ${formatNumber(v(metric)!, 1)}${metric === "rain" ? "mm" : "時間"}`
+        : `${at} は値が無い`;
+  return `2 月は ${year}年 ${f.a}日・${prev}年 ${f.b}日${value ? `（${value}）` : ""}。`;
+}
+
+function YearMonths({ months, year, prev, onMonth, feb }: { months: { m: string; a: MonthStats; b: MonthStats }[]; year: string; prev: string; onMonth: (month: string) => void; feb: FebNote | null }) {
   const [metric, setMetric] = useState<Metric>("temp");
   const ref = useRef<HTMLDivElement>(null);
   const w = useDrawnWidth(ref, [], 320);
@@ -259,6 +288,7 @@ function YearMonths({ months, year, prev, onMonth }: { months: { m: string; a: M
       </div>
       <p className="chart-key-note">
         塗りが{year}年、線が{prev}年の同じ月（暦どおり。うるう年の 2 月は 29 日）。{metric === "temp" ? "棒は最高の平均〜最低の平均。" : `棒は月の合計（${metric === "rain" ? "mm" : "時間"}）。`}月を押すとその月の概要。
+        {febNoteText(feb, metric, year, prev) ?? ""}
       </p>
     </div>
   );
