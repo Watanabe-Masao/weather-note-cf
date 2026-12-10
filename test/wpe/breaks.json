@@ -865,7 +865,7 @@
       "tests": [
         "test/data/prev-year.test.ts"
       ],
-      "expect": "365"
+      "expect": "2/29 を外したと言う"
     }
   ]
 }
