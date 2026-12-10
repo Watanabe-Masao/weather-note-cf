@@ -562,7 +562,7 @@ function BetaRows({
     const out = beyondComfort(d.st, e);
     return (
       <>
-        {signed(e - d.st.mu)}
+        <span className="cs-num">{signed(e - d.st.mu)}</span>
         <small className={out === 0 ? "beta-in" : "beta-out"}>{out === 0 ? "範囲内" : `外 ${signed(out)}`}</small>
       </>
     );
@@ -574,8 +574,7 @@ function BetaRows({
       value: (d) => d.base,
       show: (d) => (
         <>
-          {formatNumber(d.base, 1)}
-          <small className="unit">℃</small>
+          <span className="cs-num">{formatNumber(d.base, 1)}</span>
           {d.forecastMixed && <small className="beta-fc">予報含む</small>}
         </>
       ),
@@ -585,9 +584,7 @@ function BetaRows({
       label: "暑くも寒くもない肌感",
       value: (d) => d.st.mu,
       show: (d) => (
-        <>
-          {formatNumber(d.st.mu, 1)}
-        </>
+<span className="cs-num">{formatNumber(d.st.mu, 1)}</span>
       ),
     },
     {
@@ -626,7 +623,7 @@ function BetaRows({
           <span className="cs-beta-chev" aria-hidden="true"><Glyph name={open ? "up" : "down"} size="10px" /></span>
         </button>
         {open && <small>
-          {unknown ? `暑くも寒くもない肌感は記録からまだ特定できません（${learning?.missing.join("、")}）` : "中心も範囲も、最近の気温への慣れや湿度で動きます。記録から学ぶ研究中の推定です"}
+          {unknown ? `暑くも寒くもない肌感は記録からまだ特定できません（${learning?.missing.join("、")}）。` : "中心も範囲も、最近の気温への慣れや湿度で動きます。記録から学ぶ研究中の推定です。"}
         </small>}
         {(onBasis || onReport) && (
           <span className="cs-beta-actions">
@@ -650,7 +647,11 @@ function BetaRows({
           <div key={r.key} className="cs-row beta">
             <span className="cs-val cs-a">{cell(a, r, loadingA, hidden?.a)}</span>
             <span className="cs-mid">
-              <span className="cs-label">{r.label}</span>
+              {/* 上の行と同じく、単位は名前のあとに 1 回（#151 の格子。値の側は数だけで、小数点を上の行とそろえる）。 */}
+              <span className="cs-label">
+                {r.label}
+                <small className="unit">℃</small>
+              </span>
               <span className="cs-diff">{r.key === "range" ? (x != null && y != null ? `幅 ${signedDiff(x, y, 1) || "±0"}` : "") : signedDiff(x, y, 1)}</span>
             </span>
             <span className="cs-val cs-b">{cell(b, r, loadingB, hidden?.b)}</span>
