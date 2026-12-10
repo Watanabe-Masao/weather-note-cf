@@ -18,9 +18,17 @@ describe("年の肌感：前年の側の月（L-02）", () => {
     expect([mar[0], mar.at(-1), mar.length]).toEqual(["2023-03-01", "2023-03-31", 31]);
     expect(monthDaysOf(b, "12").length).toBe(31);
   });
-  it("うるう年の翌年（2025）を見るとき、前年の 2/29 は同じ日付の相手が無いので入らない（2/29 の扱いは L-01 の前年の対応で決める）", () => {
+  it("うるう年の翌年（2025）を見るとき、前年の 2 月は 2/29 まで（暦の決まり 段 2：記録は暦で。前は 2/29 を外していた）", () => {
     const feb = monthDaysOf(yearBackDays(yearDays("2025")), "02");
-    expect(feb.at(-1)).toBe("2024-02-28");
-    expect(feb.length).toBe(28);
+    expect(feb.at(-1)).toBe("2024-02-29");
+    expect(feb.length).toBe(29);
+    expect(yearBackDays(yearDays("2025")).length).toBe(366);
+  });
+  it("前年の同じ期間：途中まで（2025-03-10 まで）は前年も 3/10 まで。平年の 2 月末まで見るときは、前年のうるう年の 2/29 まで", () => {
+    const upTo = (y: string, last: string) => yearDays(y).filter((d) => d <= last);
+    expect(yearBackDays(upTo("2025", "2025-03-10")).at(-1)).toBe("2024-03-10");
+    expect(yearBackDays(upTo("2025", "2025-02-28")).at(-1)).toBe("2024-02-29");
+    expect(yearBackDays(upTo("2024", "2024-02-29")).at(-1)).toBe("2023-02-28");
+    expect(yearBackDays(upTo("2024", "2024-02-28")).at(-1)).toBe("2023-02-28");
   });
 });
