@@ -22,9 +22,9 @@ import { dayTone } from "../../shared/holidays";
 import { BarSample, Chip, GraphReadout, InfoNote, LineSample, type ReadoutRow, SectionHead, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
-import { RECENT_DIGITS, type RecentCompare, recentCompare, type RecentItem, recentLean, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, roundTo, yearsWord } from "../../shared/recent";
+import { RECENT_DIGITS, type RecentCompare, recentCompare, type RecentItem, recentLean, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, RECENT_LEAP, RECENT_WITHOUT_2_29, roundTo, yearsWord } from "../../shared/recent";
 import { isContiguous, recentDaysBack, recentFetchDays } from "../../shared/calendar";
-import { REF_RECENT5, type ReferenceDef } from "../../shared/wpe/reference";
+import type { ReferenceDef } from "../../shared/wpe/reference";
 import { MonthOutlook } from "./MonthOutlook";
 import { ReviewTrial } from "./ReviewTrial";
 import type { ReviewWire } from "../../shared/reviewText";
@@ -857,14 +857,14 @@ export function InsufficientNote({ list }: { list: MonthStats["insufficient"] })
 }
 
 /** 5年前までの同じ日々（取りに行く日）。 */
-export const recentDays = (days: readonly string[]) => recentFetchDays([...days].sort(), RECENT_WEIGHTS.length, REF_RECENT5.selection!.leapDay);
+export const recentDays = (days: readonly string[]) => recentFetchDays([...days].sort(), RECENT_WEIGHTS.length, RECENT_LEAP);
 
 /**
  * ここ5年との比べ（shared/recent.ts の recentCompare：月・年の概要と AI が同じ計算を読む）。
  * 比べるのは終わった日だけ（今日・先の日を除く。2/29 は、期間なら各年の暦どおりに入り、選んだ日々なら外す：ref.recent5@3）。
  * 項目ごとに、比べる日が全部そろった年だけ。読んでいる日があれば null。
  */
-export function recentStats(store: WeatherStore | null, station: string, days: readonly string[], today: string, def: ReferenceDef = REF_RECENT5): RecentCompare | null {
+export function recentStats(store: WeatherStore | null, station: string, days: readonly string[], today: string, def?: ReferenceDef): RecentCompare | null {
   const rowOf = (d: string) => {
     const s = store?.getDay(station, d);
     if (!s || s.state === "empty") return undefined;
@@ -873,8 +873,6 @@ export function recentStats(store: WeatherStore | null, station: string, days: r
   const c = recentCompare(days, today, rowOf, def);
   return c && (c.temp.recent || c.rain.recent || c.sun.recent) ? c : null;
 }
-/** 2/29 をどの年からも外した定義（暦の決まり ①A の内訳の確かめだけに使う。画面の数は REF_RECENT5 のまま）。 */
-const RECENT_WITHOUT_2_29: ReferenceDef = { ...REF_RECENT5, selection: { ...REF_RECENT5.selection!, leapDay: "exclude" } };
 /**
  * ここ5年の 1 行の言葉（段 3c）：2/29 を外すと幅の言葉が変わる項目に「（2/29 を除くと…）」を添える。
  * 2/29 が比べに入らない期間（2 月の終わりを含まない）では、外した比べを作らない。
@@ -908,7 +906,7 @@ export function RecentNote({ rc }: { rc: RecentCompare }) {
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
   const span = rc.days.length > 1 ? `${md(rc.days[0])}〜${md(rc.days[rc.days.length - 1])}` : md(rc.days[0]);
   // 暦の箱（とびの無い日々、ref.recent5@3）：年ごとの日数（日数の違う年だけ、年の欄に添える。審査 L-02）。
-  const mode = REF_RECENT5.selection!.leapDay;
+  const mode = RECENT_LEAP;
   const boxes = mode === "calendar" && isContiguous(rc.days);
   const daysIn = (k: number) => recentDaysBack(rc.days, k, mode).length;
   return (

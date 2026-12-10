@@ -22,6 +22,10 @@ export const RECENT_WEIGHTS: readonly number[] = REF_RECENT5.weights!;
 /** ⓘ の言葉（重みから作る）。「去年 4・2年前 4・3年前 3・4年前 2・5年前 2」。 */
 export const RECENT_WEIGHTS_TEXT = RECENT_WEIGHTS.map((w, i) => `${i ? `${i + 1}年前` : "去年"} ${w}`).join("・");
 export const RECENT_MIN_YEARS = REF_RECENT5.minYears!;
+/** 2/29 の当て方（定義の leapDay。画面が取りに行く日を同じ当て方で作るため）。 */
+export const RECENT_LEAP = REF_RECENT5.selection!.leapDay;
+/** 2/29 をどの年からも外した定義（暦の決まり ①A の内訳の確かめだけに使う。画面の数は REF_RECENT5 のまま）。 */
+export const RECENT_WITHOUT_2_29: ReferenceDef = { ...REF_RECENT5, selection: { ...REF_RECENT5.selection!, leapDay: "exclude" } };
 /** 使った定義の名前（"ref.recent5@4"）。 */
 export const RECENT_REF = referenceName(REF_RECENT5);
 
