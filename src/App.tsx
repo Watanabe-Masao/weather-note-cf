@@ -139,8 +139,16 @@ export function App(_: { theme?: string } = {}) {
   const inSummary = view.single && daySummary;
   // 比較の「まとめ」（12/10 渡辺さん a、見本）：帯の先頭。1日と同じ位置にそろえる。
   const [compareSummary, setCompareSummary] = useState(false);
-  // まとめを開く前のシートの高さ（まとめは全部の項目を並べるので、いちばん高く開く）。
-  const summaryDetent = useRef<Detent | null>(null);
+  // 下の帯を押したときのシートの高さ（12/10 渡辺さん）：別のものを開いたときはいちばん高く。
+  // 開いているものをもう一度押すと、いちばん低く。もう一度で、またいちばん高く。
+  const barOpen = () => {
+    setFull(false);
+    setDetent("max");
+  };
+  const barAgain = () => {
+    if (!full && detent === "max") setDetent("min");
+    else barOpen();
+  };
   const [settings, setSettings] = useState(false);
   const placeName = (stationList as { blockNo: string; name: string }[]).find((x) => x.blockNo === view.station)?.name ?? "";
   // 記録: from the header at any time, or from a notification (?report=1&n=<when it was due>).
@@ -731,14 +739,12 @@ export function App(_: { theme?: string } = {}) {
         metric={view.metric}
         onPick={(id) => {
           setDaySummary(false);
-          // 比較のまとめから項目へ戻るときは、まとめを開く前のシートの高さに戻す。
-          if (compareSummary && summaryDetent.current) setDetent(summaryDetent.current);
-          summaryDetent.current = null;
+          if (!view.single) (!compareSummary && id === view.metric ? barAgain : barOpen)();
           setCompareSummary(false);
           set("metric", id as typeof view.metric);
         }}
         barRef={metricsRef}
-        summary={view.single ? { on: daySummary, onPick: () => setDaySummary(true) } : { on: compareSummary, onPick: () => { if (!compareSummary) summaryDetent.current = detent; setCompareSummary(true); setDetent("max"); } }}
+        summary={view.single ? { on: daySummary, onPick: () => setDaySummary(true) } : { on: compareSummary, onPick: () => { (compareSummary ? barAgain : barOpen)(); setCompareSummary(true); } }}
       />
 
       {/* その日の要約 (#176): over whatever it was opened from (the table, the calendar, the hours). */}

@@ -847,7 +847,23 @@ with sync_playwright() as p:
         pg.locator(".item-bar .ib-sum").click(); calm()
         heads = [t.strip() for t in pg.locator("aside.sheet .cs-group-head").all_inner_texts()]
         check("A0 比較のまとめ：帯の先頭から開き、見出しは「まとめ」、仲間は帯と同じ順", pg.locator(".item-bar [data-item='summary'][aria-selected='true']").count() == 1 and heads == ["気温", "空・光", "雨・風", "大気", "空気"] and "まとめ" in pg.locator("aside.sheet .sheet-head-title").first.inner_text(), str(heads))
+        det = lambda: pg.evaluate("document.querySelector('aside.sheet').dataset.detent")
+        d0 = det()
         pg.locator(".item-bar .ib-cat[data-items^='temp']").dispatch_event("click"); calm()
+        # 下の帯（12/10 渡辺さん）：別のものを開くといちばん高く、開いているものをもう一度押すといちばん低く、もう一度でまた高く。
+        d1 = det()
+        pg.locator(".item-bar [data-item='temp']").dispatch_event("click"); calm()
+        d2 = det()
+        pg.locator(".item-bar [data-item='temp']").dispatch_event("click"); calm()
+        d3 = det()
+        pg.locator(".item-bar .ib-sum").dispatch_event("click"); calm()
+        d4 = det()
+        pg.locator(".item-bar [data-item='summary']").dispatch_event("click"); calm()
+        d5 = det()
+        pg.locator(".item-bar .ib-cat[data-items^='temp']").dispatch_event("click"); calm()
+        pg.locator(".item-bar [data-item='temp']").dispatch_event("click"); calm()
+        check("A0b 下の帯：開くといちばん高く、同じものをもう一度でいちばん低く、もう一度で高く（まとめも同じ）",
+              [d0, d1, d2, d3, d4, d5, det()] == ["max", "max", "min", "max", "max", "min", "min"], [d0, d1, d2, d3, d4, d5, det()])
         check("A1 表が対象・比較の2つ", pg.locator(".side").count() == 2)
         check("A2 対象日の見出し（今日 11/10（火）、11/29）", "今日" in txt(".side .date-button") and "11/10（火）" in txt(".side .date-button"), txt(".side .date-button"))
         pl = pg.evaluate("(document.querySelector('.place-line') || {}).textContent || ''")
@@ -893,6 +909,9 @@ with sync_playwright() as p:
 
     # C. sheet heights
     def c():
+        # 項目を選び直すとシートはいちばん高く開く（12/10）。同じ項目をもう一度押して低くしてから弾く。
+        if pg.evaluate("document.querySelector('aside.sheet').dataset.detent") == "max":
+            pg.locator(".item-bar .chip.item.on").first.dispatch_event("click"); calm()
         h0 = sheet_h()
         pg.evaluate("__flick('.sheet-handle',-600,120)"); calm()
         h1 = sheet_h()
