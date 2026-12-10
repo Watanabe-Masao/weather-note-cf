@@ -57,6 +57,8 @@ interface Props {
   onStep?: (days: number) => void;
   /** Tap a date to pick it from the calendar. */
   pick?: (side: CalendarSide) => void;
+  /** 比較の「まとめ」（12/10 渡辺さん a、見本）：仲間ごとに見出しを付けて、全部の項目を並べる。 */
+  all?: boolean;
 }
 
 
@@ -118,7 +120,7 @@ function useCollapsed(): [boolean, (v: boolean) => void] {
   ];
 }
 
-export function CompareSummary({ store, station, target, other, today, metric, onStep, pick }: Props) {
+export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, all = false }: Props) {
   const swipe = useSwipeDays(onStep);
   /** A date that opens its calendar when tapped (a button only when picking is offered). */
   const dateButton = (side: "target" | "compare", children: ReactNode) =>
@@ -448,13 +450,19 @@ export function CompareSummary({ store, station, target, other, today, metric, o
         {toggle}
       </div>
 
-      {inGroup.map(numRow)}
-      {extra(group.id)}
-      <Button size="sm" className="cs-more" aria-expanded={more} onClick={() => setMore(!more)}>
+      {all &&
+        ITEM_GROUPS.map((g) => [
+          <p key={`h-${g.id}`} className="cs-group-head">{g.label}</p>,
+          ...rows.filter((r) => g.items.includes(r.metric)).map(numRow),
+          ...extra(g.id),
+        ])}
+      {!all && inGroup.map(numRow)}
+      {!all && extra(group.id)}
+      {!all && <Button size="sm" className="cs-more" aria-expanded={more} onClick={() => setMore(!more)}>
         <Glyph name={more ? "up" : "down"} size="12px" />
         {more ? "ほかの項目を閉じる" : "ほかの項目も見る"}
-      </Button>
-      {more &&
+      </Button>}
+      {!all && more &&
         otherGroups.map((g) => [...others.filter((r) => g.items.includes(r.metric)).map(numRow), ...extra(g.id)])}
 
       {beta.enabled && group.id === "temp" && <BetaRows a={depA} b={depB} loadingA={stA.state === "loading"} loadingB={stB.state === "loading"} onReport={target === today ? () => setReporting(true) : undefined} onBasis={() => setBasis(true)} saved={saved} learning={beta.learning} hidden={{ a: !centreVisible(target), b: other != null && !centreVisible(other) }} />}

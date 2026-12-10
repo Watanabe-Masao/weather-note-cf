@@ -843,6 +843,11 @@ with sync_playwright() as p:
 
     # A. first view
     def a():
+        # 比較の「まとめ」（12/10 渡辺さん a、改善レビュー R-04）：帯の先頭に 1日と同じ「まとめ」。押すと全部の項目を仲間ごとに（帯と同じ順）。
+        pg.locator(".item-bar .ib-sum").click(); calm()
+        heads = [t.strip() for t in pg.locator("aside.sheet .cs-group-head").all_inner_texts()]
+        check("A0 比較のまとめ：帯の先頭から開き、見出しは「まとめ」、仲間は帯と同じ順", pg.locator(".item-bar [data-item='summary'][aria-selected='true']").count() == 1 and heads == ["気温", "空・光", "雨・風", "大気", "空気"] and "まとめ" in pg.locator("aside.sheet .sheet-head-title").first.inner_text(), str(heads))
+        pg.locator(".item-bar .ib-cat[data-items^='temp']").dispatch_event("click"); calm()
         check("A1 表が対象・比較の2つ", pg.locator(".side").count() == 2)
         check("A2 対象日の見出し（今日 11/10（火）、11/29）", "今日" in txt(".side .date-button") and "11/10（火）" in txt(".side .date-button"), txt(".side .date-button"))
         pl = pg.evaluate("(document.querySelector('.place-line') || {}).textContent || ''")
@@ -1838,7 +1843,7 @@ with sync_playwright() as p:
         if shots: pg.locator(".day-detail").screenshot(path=f"{shots}-day-summary.png")
         check("SD1c 1日はまとめから：帯の先頭の「まとめ」が選ばれ、6行（雨・気温・風・空・光・湿度・気圧・黄砂・PM2.5・視程：雨を先に、11/30。欄の名前は #569 で具体的に）、グラフは無い",
               pg.get_attribute(".day-detail", "data-group") == "summary" and pg.locator(".item-bar [data-item='summary'][aria-selected='true']").count() == 1
-              and [t.strip() for t in pg.locator(".dd-sum-label").all_inner_texts()] == ["雨", "気温", "風", "空・光", "湿度・気圧", "黄砂・PM2.5・視程"] and pg.locator(".day-detail .hour-face").count() == 0,
+              and [t.strip() for t in pg.locator(".dd-sum-label").all_inner_texts()] == ["気温", "空・光", "雨", "風", "湿度・気圧", "黄砂・PM2.5・視程"] and pg.locator(".day-detail .hour-face").count() == 0,
               str(pg.locator(".dd-sum-label").all_inner_texts()))
         pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-line").click(); calm()
         settle(lambda: pg.locator(".dd-part").count() == 8)
@@ -2711,8 +2716,8 @@ with sync_playwright() as p:
         # 11/30 の見直し：雨を先に。気温の欄は「今日の最高気温・明日・その日だけの話」に絞り、昨日・先週・来週・1か月は気温の面に。
         labels = pg.locator(".dd-sum-row .dd-sum-label").all_inner_texts()
         kv = pg.evaluate("[...[...document.querySelectorAll('.dd-sum-row')].find(r => r.querySelector('.dd-sum-label')?.textContent === '気温').querySelectorAll('.dd-sum-kv')].map(e => [e.querySelector('.dd-sum-k').textContent, e.querySelector('.dd-sum-v').textContent, e.querySelectorAll('.dd-sum-v b').length])")
-        check("IN6 欄は雨から。気温の欄は「今日の最高気温」と明日に絞る（昨日・先週・1か月は出さない）。数字は太字。「最高」だけでなく「最高気温」と書く",
-              labels[:2] == ["雨", "気温"] and kv[0][0] == "今日の最高気温" and any(k.startswith("明日") for k, _, _ in kv) and not any(re.match(r"昨日|先週|来週", k) for k, _, _ in kv)
+        check("IN6 欄は下の帯と同じ順（気温・空・光・雨…、12/10）。気温の欄は「今日の最高気温」と明日に絞る（昨日・先週・1か月は出さない）。数字は太字。「最高」だけでなく「最高気温」と書く",
+              labels[:3] == ["気温", "空・光", "雨"] and kv[0][0] == "今日の最高気温" and any(k.startswith("明日") for k, _, _ in kv) and not any(re.match(r"昨日|先週|来週", k) for k, _, _ in kv)
               and pg.locator(".dd-sum .dd-sum-head").count() == 0 and all(k and v for k, v, _ in kv) and any(b >= 1 for _, _, b in kv)
               and not re.search(r"最高(?!気温)|最低(?!気温)", txt(".dd-say") + " ".join(k + v for k, v, _ in kv)), str((labels, kv)))
         box = pg.evaluate("""() => { const r = document.querySelector('.dd-sum-row .dd-sum-line'); const q = s => r.querySelector(s).getBoundingClientRect(); const l = q('.dd-sum-label'), g = q('svg'), b = q('.dd-sum-body'), w = r.getBoundingClientRect();

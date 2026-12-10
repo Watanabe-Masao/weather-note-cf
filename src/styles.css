@@ -6602,3 +6602,4 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .temp-fall-basis ul { margin: 0; padding-left: var(--space-4); }
 .temp-fall-nw { white-space: nowrap; }
 .temp-fall-rules { margin: var(--space-2) 0 0; font-size: var(--size-xs); }
+.cs-group-head { grid-column: 1 / -1; margin: var(--space-3) 0 var(--space-1); font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-secondary); }
