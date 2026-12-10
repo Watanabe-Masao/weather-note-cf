@@ -212,8 +212,8 @@ function Body({ store, station, today, onSaved, notifiedAt }: Omit<Props, "onClo
               className={sensation === s.value ? "report-pick on" : "report-pick"}
               onClick={() => pick(s.value)}
             >
-              {/* Two lines where the word is long, so seven fit a phone's width. */}
-              {s.label.replace("暑くも寒くもない", "暑くも\n寒くも\nない").replace("少し暑い", "少し\n暑い")}
+              {/* 4 つと 3 つの 2 行（R-05）：長い「暑くも寒くもない」だけ 2 行に。 */}
+              {s.label.replace("暑くも寒くもない", "暑くも\n寒くもない")}
             </button>
           ))}
         </div>
