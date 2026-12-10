@@ -13,13 +13,15 @@ export const BasisSheet = lazy(() => import("../beta/BasisSheet").then((m) => ({
 // 2回目（改善レビュー 12/10 R-03）：開いたときだけ使うシート。1 つずつ最初の読み込みから外して大きさを測った（#930 の説明）。
 // 最初の画面を描いたあと、手が空いたときに先に読んでおく（preloadSheets）。読み終えたものは、押したその場で描く。
 // まだ読めていないときは、そのシートの場所に「読み込んでいます」、読めなかったときは「読み込めませんでした」と
-// 「もう一度」を出す（外部の確かめ 12/10：前は読み込みに失敗するとアプリ全体がエラーになった）。閉じるボタンはいつも押せる。
+// 「読み込み直す」を出す（外部の確かめ 12/10：前は読み込みに失敗するとアプリ全体がエラーになった）。閉じるボタンはいつも押せる。
+// 一度失敗した読み込みはブラウザが覚えていて、同じ画面のままもう一度読んでもすぐ失敗する（CI の Chromium で確かめた）ので、
+// 直すときは画面ごと読み込み直す。通知から開いた記録は URL に時刻が残っているので、読み込み直すと同じ記録が開く。
 const loaders: (() => Promise<unknown>)[] = [];
 function suspended<P extends object>(title: string, load: () => Promise<ComponentType<P>>) {
   let ready: ComponentType<P> | null = null;
   let pending: Promise<ComponentType<P>> | null = null;
   const waiters = new Set<() => void>();
-  // 読み込み中は 1 回だけ読む。失敗したら次の「もう一度」で読み直せるよう、覚えておかない。
+  // 読み込み中は 1 回だけ読む。失敗したら覚えておかない（次に開いたときにもう一度試す）。
   const loadOnce = () =>
     (pending ??= load().then(
       (c) => {
@@ -55,8 +57,8 @@ function suspended<P extends object>(title: string, load: () => Promise<Componen
       <ModalSheet title={title} size="fit" onClose={onClose} className="sheet-loading">
         {failed ? (
           <div className="sheet-loading-body" role="alert">
-            <p>読み込めませんでした。電波のよい所で、もう一度試してください。</p>
-            <Button onClick={() => setFailed(false)}>もう一度</Button>
+            <p>読み込めませんでした。電波のよい所で、画面を読み込み直してください。</p>
+            <Button onClick={() => location.reload()}>読み込み直す</Button>
           </div>
         ) : (
           <p className="sheet-loading-body" role="status">
@@ -67,7 +69,7 @@ function suspended<P extends object>(title: string, load: () => Promise<Componen
     );
   }
   /**
-   * 読み終えたら（もう一度で読めたときも）呼ぶ。読み終えていれば、すぐ呼ぶ。戻り値で取り消す。
+   * 読み終えたら呼ぶ。読み終えていれば、すぐ呼ぶ。戻り値で取り消す。
    * 通知から開いた記録が、開けるまで通知の時刻を手放さないために（App）。
    */
   const whenReady = (cb: () => void) => {

@@ -895,17 +895,19 @@ with sync_playwright() as p:
         failed = p2.locator(".msheet.sheet-loading").first.inner_text()
         kept = "report=1" in p2.url and "n=1762743600000" in p2.url
         board = p2.locator(".compare-board, .side").count() > 0
-        check("RF1 記録の画面が読めない：その場所に「読み込めませんでした」と「もう一度」、アプリの残りはそのまま、通知の URL は残る",
-              "読み込めませんでした" in failed and "もう一度" in failed and kept and board, (failed[:60], p2.url, board, errors[:2]))
+        check("RF1 記録の画面が読めない：その場所に「読み込めませんでした」と「読み込み直す」、アプリの残りはそのまま、通知の URL は残る",
+              "読み込めませんでした" in failed and "読み込み直す" in failed and kept and board, (failed[:60], p2.url, board, errors[:2]))
         p2.reload(); p2.wait_for_selector(".msheet.sheet-loading [role='alert']", timeout=15000)
-        check("RF2 再読み込みしても、通知の時刻つきの記録の画面へ戻る（まだ読めないので、また「もう一度」）", "report=1" in p2.url, p2.url)
+        check("RF2 再読み込みしても、通知の時刻つきの記録の画面へ戻る（まだ読めないので、また「読み込み直す」）", "report=1" in p2.url, p2.url)
         mode["v"] = "hold"
-        p2.locator(".msheet.sheet-loading button", has_text="もう一度").click()
+        p2.locator(".msheet.sheet-loading button", has_text="読み込み直す").click()
         p2.wait_for_selector(".msheet.sheet-loading [role='status']", timeout=5000)
         p2.wait_for_timeout(500)
         loading = p2.locator(".msheet.sheet-loading").first.inner_text()
         mode["v"] = "pass"
-        for r in held: r.continue_()
+        for r in held:
+            try: r.continue_()
+            except Exception: pass  # 読み込み直す前の要求（もう無い）
         p2.wait_for_selector(".msheet.report-sheet", timeout=15000)
         p2.wait_for_timeout(300)
         check("RF3 遅いときは「読み込んでいます」、読めたら記録の画面になり、通知の URL を消す",
