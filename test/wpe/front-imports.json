@@ -1,0 +1,66 @@
+{
+  "src/chartMetrics.ts -> shared/wpe/op.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/chartMetrics.ts -> shared/wpe/ops/radiation.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/chartMetrics.ts -> shared/wpe/series.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/chartMetrics.ts -> shared/wpe/vars.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/daySummaryLines.ts -> shared/wpe/ledger.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/hourAverage.ts -> shared/wpe/censored.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/hourAverage.ts -> shared/wpe/op.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/hourAverage.ts -> shared/wpe/ops/hour.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/hourAverage.ts -> shared/wpe/reference.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/hourAverage.ts -> shared/wpe/vars.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx -> shared/wpe/ledger.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/TempStanding.tsx -> shared/wpe/op.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/TempStanding.tsx -> shared/wpe/ops/standing.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/TempStanding.tsx -> shared/wpe/series.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/chartDiff.ts -> shared/wpe/vars.ts": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/tempStanding.ts -> shared/wpe/ops/standing.ts": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  }
+}
