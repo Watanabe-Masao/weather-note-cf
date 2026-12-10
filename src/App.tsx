@@ -46,6 +46,7 @@ import { type Detent, GraphSheet, MIN_HEIGHT, sheetHeights } from "./ui/GraphShe
 import { MonthReview } from "./ui/MonthReview";
 import { Settings } from "./ui/lazyScreens";
 import { FeelSheet } from "./ui/FeelSheet";
+import { CompareSummary } from "./ui/CompareSummary";
 import { HourFace } from "./ui/HourFace";
 import { ConditionSheet } from "./ui/ConditionSheet";
 import { TyphoonCard } from "./ui/TyphoonCard";
@@ -136,6 +137,10 @@ export function App(_: { theme?: string } = {}) {
   const daySummary = dayPanel === "summary";
   const setDaySummary = (on: boolean) => setDayPanel(on ? "summary" : null);
   const inSummary = view.single && daySummary;
+  // 比較の「まとめ」（12/10 渡辺さん a、見本）：帯の先頭。1日と同じ位置にそろえる。
+  const [compareSummary, setCompareSummary] = useState(false);
+  // まとめを開く前のシートの高さ（まとめは全部の項目を並べるので、いちばん高く開く）。
+  const summaryDetent = useRef<Detent | null>(null);
   const [settings, setSettings] = useState(false);
   const placeName = (stationList as { blockNo: string; name: string }[]).find((x) => x.blockNo === view.station)?.name ?? "";
   // 記録: from the header at any time, or from a notification (?report=1&n=<when it was due>).
@@ -522,7 +527,12 @@ export function App(_: { theme?: string } = {}) {
             tabs={
               // The item bar stays visible under the sheet, so the sheet only says what it shows.
               <div className="sheet-head">
-                {shownFace === "trend" ? (
+                {compareSummary ? (
+                  <>
+                    <span className="sheet-head-title"><ItemIcon id="summary" /><span className="sheet-head-text">まとめ</span></span>
+                    <span className="sheet-head-end">{modeSelect}</span>
+                  </>
+                ) : shownFace === "trend" ? (
                   <>
                     <button className="back-btn" onClick={() => setFace("chart")} aria-label="日別に戻る">
                       <ChevronIcon />
@@ -561,7 +571,9 @@ export function App(_: { theme?: string } = {}) {
               </div>
             }
           >
-            {shownFace === "trend" ? (
+            {compareSummary ? (
+              <CompareSummary store={store} station={view.station} target={view.target} other={compareDate} today={today} all onStep={(n) => moveTarget(addDays(view.target, n))} pick={setCalendar} />
+            ) : shownFace === "trend" ? (
               <LightTrend
                 store={store}
                 station={view.station}
@@ -719,10 +731,14 @@ export function App(_: { theme?: string } = {}) {
         metric={view.metric}
         onPick={(id) => {
           setDaySummary(false);
+          // 比較のまとめから項目へ戻るときは、まとめを開く前のシートの高さに戻す。
+          if (compareSummary && summaryDetent.current) setDetent(summaryDetent.current);
+          summaryDetent.current = null;
+          setCompareSummary(false);
           set("metric", id as typeof view.metric);
         }}
         barRef={metricsRef}
-        summary={view.single ? { on: daySummary, onPick: () => setDaySummary(true) } : undefined}
+        summary={view.single ? { on: daySummary, onPick: () => setDaySummary(true) } : { on: compareSummary, onPick: () => { if (!compareSummary) summaryDetent.current = detent; setCompareSummary(true); setDetent("max"); } }}
       />
 
       {/* その日の要約 (#176): over whatever it was opened from (the table, the calendar, the hours). */}

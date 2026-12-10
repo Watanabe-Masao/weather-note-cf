@@ -250,8 +250,10 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
     return headlineChange(shownChanges(new HistoryModel(history.r).slots(date, now)));
   }, [history.r, date]);
 
-  // まとめの欄の並び：雨を先に（今からの行動に関わる。気温の下にあると見落とされる、11/30）。
-  const ordered = [...lines].sort((p, q) => Number(q.label === "雨") - Number(p.label === "雨"));
+  // まとめの欄の並び：下の帯と同じ順（気温→空・光→雨・風→大気→空気）。比較のまとめも同じ順（12/10 渡辺さん「並びを同じにすると
+  // 認知的負荷が小さくなる。変えるなら両方」、改善レビュー R-04）。前は雨を先にしていた（11/30：今からの行動に関わるため）。
+  const groupAt = (g: string) => ITEM_GROUPS.findIndex((x) => x.id === g);
+  const ordered = [...lines].sort((p, q) => groupAt(p.group) - groupAt(q.group));
   /** 予報の変化のいちばん大事な1つは、その項目の欄から（雨の有無・降水確率は雨の欄、最高・最低は気温の欄）。 */
   const changeRow = headline ? (/^(rain|pop)/.test(headline.kind) ? "雨" : "気温") : null;
 
