@@ -27,6 +27,8 @@ export interface Insight {
   rows?: Brief[];
   /** 見出しの形（11/30）：先頭の1文に選ばれたときに出す、その候補の中でいちばん目立つ比べ1つ。無ければ text。 */
   head?: string;
+  /** 見出しの形に添える条件（改善レビュー R-08、12/10 渡辺さん A）：見出しは言い切り、条件は下の小さい行に。text は条件まで含めたまま。 */
+  note?: string;
 }
 
 export interface Brief {

@@ -282,6 +282,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             date={date}
             kind={kindLabel(store, station, date)}
             lead={picked.lead ? (picked.lead.head ?? picked.lead.text) : null}
+            leadNote={picked.lead?.head ? picked.lead.note : undefined}
             onOpenText={() => setTextOpen(true)}
             onOpenRadar={date === today ? () => setRainOpen(true) : undefined}
             onPickItem={onPickItem}

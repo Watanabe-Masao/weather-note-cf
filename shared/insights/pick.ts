@@ -56,7 +56,8 @@ export function glance(day: Insight[], pair: Insight[] | null, limit = 3): strin
   return [d.lead, premise, ...rest]
     .filter((i): i is Insight => i != null)
     .slice(0, limit)
-    .map((i, n) => (n === 0 && i === d.lead ? (i.head ?? i.text) : i.text));
+    // 条件を下の行に分けた見出し（note あり）は、1 行で読む要約のカードでは、条件まで含めた文（text）で。
+    .map((i, n) => (n === 0 && i === d.lead && !i.note ? (i.head ?? i.text) : i.text));
 }
 
 /** 文が入る項目の欄（1日のまとめの概要：気温の話は気温の欄に、11/30）。欄を押すと、その数字の面へ移る。 */

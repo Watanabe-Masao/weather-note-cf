@@ -46,6 +46,8 @@ export function InsightList({
   return (
     <div className={`insight ${className}`} aria-label={label}>
       {picked.lead && <p className="insight-lead">{(leadOnly || compact) && picked.lead.head ? picked.lead.head : say(picked.lead.text)}</p>}
+      {/* 見出しの形に添えた条件（R-08）：短い形の値の行が無いときは、見出しのすぐ下に小さく。 */}
+      {picked.lead?.note && (leadOnly || compact) && picked.lead.head && !(compact && picked.lead.rows) && <p className="insight-lead-note">{picked.lead.note}</p>}
       {/* 短い形のとき：先頭の1文（判断）のすぐ下に、その元の値（発表の値・実績の値）。 */}
       {compact && picked.lead?.head && picked.lead.rows && (
         <div className="insight-lead-rows">

@@ -288,7 +288,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     return w && (w.n || w.calm) ? (w.mode != null ? SECTORS[w.mode] : "定まらない") : null;
   };
   const textRow = (key: string, label: string, ta: string | null, tb: string | null, diff: string) => (
-    <div key={key} className="cs-row cs-sun">
+    <div key={key} className={`cs-row cs-sun${ta == null && (!other || tb == null) ? " empty" : ""}`}>
       <span className="cs-val cs-a">{ta ?? "—"}</span>
       <span className="cs-mid cs-grid">
         <span className="cs-label">{label}</span>
@@ -326,9 +326,22 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       </>
     );
   };
+  // 上限つきの差（「−18.3以下」）：「以上」「以下」は小さく同じ行に（12/10 渡辺さん A）。言葉は変えない。
+  const bounded = (d: string) => {
+    const m = /^(.*?)(以上|以下)$/.exec(d);
+    return m ? (
+      <>
+        {m[1]}
+        <small className="cs-bound">{m[2]}</small>
+      </>
+    ) : (
+      d
+    );
+  };
   const numRow = (r: Row) => (
     <Fragment key={r.key}>
-    <div className={r.metric === metric ? "cs-row chosen" : "cs-row"}>
+    {/* 両方とも値が無い行は、行を残したまま名前を薄く（日を替えても行の位置が動かない。12/10 渡辺さん A）。 */}
+    <div className={`cs-row${r.metric === metric ? " chosen" : ""}${r.a == null && r.b == null ? " empty" : ""}`}>
       <span className={`cs-val cs-a${r.tone ? ` tone-${r.tone}` : ""}`}>{value(r.a, cells(r).a)}</span>
       {/* The unit once, after the name (as in the readouts); the difference right-aligned in its column. */}
       <span className="cs-mid cs-grid">
@@ -336,7 +349,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
           {r.label}
           <small className="unit">{r.unit}</small>
         </span>
-        <span className="cs-diff">{cells(r).diff}</span>
+        <span className="cs-diff">{bounded(cells(r).diff)}</span>
       </span>
       <span className={`cs-val cs-b${r.tone ? ` tone-${r.tone}` : ""}`}>{value(r.b, cells(r).b)}</span>
     </div>
@@ -580,7 +593,7 @@ function BetaRows({
     },
     {
       key: "mu",
-      label: "暑くも寒くもない|肌感",
+      label: "中心",
       value: (d) => d.st.mu,
       show: (d) => (
 <span className="cs-num">{formatNumber(d.st.mu, 1)}</span>
@@ -588,7 +601,7 @@ function BetaRows({
     },
     {
       key: "range",
-      label: "ちょうどよい|範囲",
+      label: "範囲",
       value: (d) => (d.st.h + d.st.g) * 2,
       show: (d) => (
         <span className="beta-range">
@@ -596,8 +609,8 @@ function BetaRows({
         </span>
       ),
     },
-    { key: "sun", label: "日なた |中心から", value: (d) => (d.sun == null ? null : d.sun - d.st.mu), show: (d) => where(d, d.sun) },
-    { key: "shade", label: "日かげ |中心から", value: (d) => (d.shade == null ? null : d.shade - d.st.mu), show: (d) => where(d, d.shade) },
+    { key: "sun", label: "日なた", value: (d) => (d.sun == null ? null : d.sun - d.st.mu), show: (d) => where(d, d.sun) },
+    { key: "shade", label: "日かげ", value: (d) => (d.shade == null ? null : d.shade - d.st.mu), show: (d) => where(d, d.shade) },
   ];
   // The person's centre is not known yet (未学習・情報不足): only the 最近の基準 (from the weather)
   // is shown; a centre the reports have not given is not drawn as if it were known.
@@ -622,7 +635,7 @@ function BetaRows({
           <span className="cs-beta-chev" aria-hidden="true"><Glyph name={open ? "up" : "down"} size="10px" /></span>
         </button>
         {open && <small>
-          {unknown ? `暑くも寒くもない肌感は記録からまだ特定できません（${learning?.missing.join("、")}）。` : "中心も範囲も、最近の気温への慣れや湿度で動きます。記録から学ぶ研究中の推定です。"}
+          {unknown ? `暑くも寒くもない肌感は記録からまだ特定できません（${learning?.missing.join("、")}）。` : "中心も範囲も、最近の気温への慣れや湿度で動きます。記録から学ぶ研究中の推定です。日なた・日かげは、中心からの差です。"}
         </small>}
         {(onBasis || onReport) && (
           <span className="cs-beta-actions">
@@ -645,23 +658,11 @@ function BetaRows({
         return (
           <div key={r.key} className="cs-row beta">
             <span className="cs-val cs-a">{cell(a, r, loadingA, hidden?.a)}</span>
-            <span className="cs-mid">
-              {/* 上の行と同じく、単位は名前のあとに 1 回（#151 の格子。値の側は数だけで、小数点を上の行とそろえる）。 */}
-              {/* 折り返すのは「|」の所だけ（語の途中で折らない）。最後の語と単位は離さない。 */}
+            {/* 上の行と同じ格子（#151）：名前と単位、差は右の列（名前は見出しが言う「中心」「範囲」に短く、12/10 渡辺さん A）。 */}
+            <span className="cs-mid cs-grid">
               <span className="cs-label">
-                {r.label.split("|").map((w, i, all) =>
-                  i < all.length - 1 ? (
-                    <Fragment key={i}>
-                      {w}
-                      <wbr />
-                    </Fragment>
-                  ) : (
-                    <span key={i} className="cs-nobreak">
-                      {w}
-                      <small className="unit">℃</small>
-                    </span>
-                  ),
-                )}
+                {r.label}
+                <small className="unit">℃</small>
               </span>
               <span className="cs-diff">{r.key === "range" ? (x != null && y != null ? `幅 ${signedDiff(x, y, 1) || "±0"}` : "") : signedDiff(x, y, 1)}</span>
             </span>
