@@ -1,0 +1,570 @@
+{
+  "src/account/AdminPage.tsx#ForecastTypesSection": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/AdminPage.tsx#WarningSection": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/AdminPage.tsx#WarningSection.text": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/AdminPage.tsx#pct": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/AdminSheet.tsx#UsersBody": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/AdminSheet.tsx#day": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/MaintenanceSheet.tsx#MaintenanceBody": {
+    "n": 3,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/ResearchSheet.tsx#day": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/ResearchSheet.tsx#show": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/SkyPhotoSection.tsx#SkyPhotoSection": {
+    "n": 4,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/maintenanceText.ts#age": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/maintenanceText.ts#digest": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/maintenanceText.ts#fullText": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/maintenanceText.ts#ymd": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/typeCasesText.ts#candidateText": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/typeCasesText.ts#n": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/airVerdict.ts#usualLine": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx#CheckBasis": {
+    "n": 4,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx#ComfortBasis": {
+    "n": 4,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx#ComfortDay": {
+    "n": 3,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx#ComfortDay.place": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx#DayBasis": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx#Stacking": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx#TryIt": {
+    "n": 3,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx#WeakSpots": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx#f1": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx#opt": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx#pct": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx#signed": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/data/sun.ts#clock": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/daySummaryLines.ts#airLine": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/daySummaryLines.ts#airqLine": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/daySummaryLines.ts#tempLine": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/daySummaryLines.ts#windLine": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/design/format.ts#formatValue": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/design/format.ts#sunshineMinutes": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/sourceTag.ts#dayFigure": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/startupTiming.ts#startupText": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/startupTiming.ts#startupText.ms": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/todaySplit.ts#t1": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/AirBreakdownSheet.tsx#AirBreakdownSheet.row": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/AirQualityCard.tsx#AirQualityCard": {
+    "n": 4,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/AirQualityCard.tsx#r0": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/AirQualityCard.tsx#r1": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/BandMap.tsx#DetailTable": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/BandMap.tsx#DetailTable.fmt": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/BandMap.tsx#MapGrid": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/BandMap.tsx#MapGrid.half": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/BandMap.tsx#Summary.diffRow": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/BandTrend.tsx#BandTrend.fmt": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/CalendarModal.tsx#Body": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/Chart.tsx#Chart.gap": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/CompareBoard.tsx#Column": {
+    "n": 3,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/CompareBoard.tsx#GridNum": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/CompareSummary.tsx#BetaRows.signed": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/CompareSummary.tsx#BetaRows.where": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/CompareSummary.tsx#CompareSummary.line": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/CompareSummary.tsx#CompareSummary.textRow": {
+    "n": 3,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/CompareSummary.tsx#CompareSummary.value": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/ConditionSheet.tsx#Face": {
+    "n": 6,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/ConditionSheet.tsx#rainCell": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/DayDetail.tsx#DayDetail": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/DayDetail.tsx#FeelLine": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/DayDetail.tsx#Parts": {
+    "n": 6,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/DayGlance.tsx#DayBars": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/DayGlance.tsx#TickWeather.icon": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/DayGlance.tsx#Tiles": {
+    "n": 3,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/DaySummaryCard.tsx#DaySummaryCard": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/DaySummaryCard.tsx#DaySummaryCard.v": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/DaySummaryCard.tsx#DaySummaryCard.word": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/EventInfo.tsx#EventNightCard": {
+    "n": 3,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/FeelBar.tsx#FeelBar": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard": {
+    "n": 6,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/HistoryCompareBoard.tsx#f1": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/HistoryCompareBoard.tsx#signed": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/HourCompare.tsx#HourCompare": {
+    "n": 15,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/HourCompare.tsx#LightWords": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/HourCompare.tsx#SkyWord": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/LearnedCompareBoard.tsx#LearnedCompareBoard": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/LearnedCompareBoard.tsx#LearnedCompareBoard.interval": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/LearnedCompareBoard.tsx#f3": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/LearnedCompareBoard.tsx#pct": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/LearnedCompareBoard.tsx#signed3": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/LightTrend.tsx#LevelView": {
+    "n": 8,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/LightTrend.tsx#TimeView": {
+    "n": 4,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/LightTrend.tsx#TimeView.name": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#DayCard.one": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#DayCard.time.f": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#MonthCalendar.day": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#MonthReport.d1": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#MonthReport.f0": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#MonthReport.f1": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#MonthReport.nDays": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#RecentNote.cell": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#RecentNote.sw": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#Tile": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#WeekDetail": {
+    "n": 3,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#WeekDetail.fmt": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#WeekDetail.show": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#countDiff": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#countShown": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#diffDays": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#hm": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#pairCell": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#pairShown": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#shownOf": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MoonSheet.tsx#MoonDaySheet": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MoonSheet.tsx#MoonSheet.ev": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/PartsOutlook.tsx#PartsOutlook": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/PartsWeather.tsx#Icon": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/RainAsOfCard.tsx#RainAsOfCard": {
+    "n": 3,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/RainAsOfCard.tsx#f1": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/RainCoolOverlap.tsx#versionOf": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/Settings.tsx#SettingsBody": {
+    "n": 8,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/Settings.tsx#time": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/ShortHistoryBoard.tsx#ShortHistoryBoard.label": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/ShortHistoryBoard.tsx#f1": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/ShortHistoryBoard.tsx#signed": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/SunSheet.tsx#SunSheet": {
+    "n": 4,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/SunTestBoard.tsx#SunTestBoard": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/SunTestBoard.tsx#f1": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/TempStanding.tsx#TempStanding": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/TodaySplit.tsx#TodaySplit.cell": {
+    "n": 4,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/TyphoonSheet.tsx#TyphoonSheet": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/VisibilityBars.tsx#km": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/WeatherIcon.tsx#WeatherIcon": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/WindRose.tsx#WindRose": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/chartDiff.ts#summaryCells": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/chartDiff.ts#tableCells.text": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/forecastHistory/DayRows.tsx#Row": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/forecastHistory/IssueWeek.tsx#Pop": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/forecastHistory/IssueWeek.tsx#WeekTable": {
+    "n": 3,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/forecastHistory/RainWindHistory.tsx#cell": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/forecastHistory/Sources.tsx#TelegramSheet.jst": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/forecastHistory/SplitHeader.tsx#Gap": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/forecastHistory/SplitHeader.tsx#fmt": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/forecastHistory/parts.tsx#Val": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/forecastHistory/parts.tsx#Wx": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/jmaTemps.ts#jmaNearText": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/kit.tsx#GraphReadout.line": {
+    "n": 3,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/kit.tsx#Num": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/rainNow/RainNowBoard.tsx#Diag": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  }
+}

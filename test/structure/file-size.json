@@ -1,0 +1,62 @@
+{
+  "src/styles.css": {
+    "lines": 6600,
+    "why": "アプリ全体の見た目を 1 枚に置いている（design-system の正本）。分けるかは別に決める"
+  },
+  "e2e/e2e.py": {
+    "lines": 3182,
+    "why": "画面の確かめを 1 本の流れで持っている（手順ごとに分けるかは別に決める）"
+  },
+  "src/ui/MoonStory.tsx": {
+    "lines": 2216,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx": {
+    "lines": 1693,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/HourCompare.tsx": {
+    "lines": 1332,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/design/story/BeaverWorld.tsx": {
+    "lines": 1243,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/data/store.ts": {
+    "lines": 1189,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/design/story/ColdWorld.tsx": {
+    "lines": 1152,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/beta/BasisSheet.tsx": {
+    "lines": 1112,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/SunSheet.tsx": {
+    "lines": 1098,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "worker/src/accounts.ts": {
+    "lines": 1088,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "shared/holidays.ts": {
+    "lines": 1086,
+    "why": "祝日の表（データ）"
+  },
+  "src/design/tokens.ts": {
+    "lines": 887,
+    "why": "見た目の値の表（データ）"
+  },
+  "src/ui/Chart.tsx": {
+    "lines": 866,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/DayGlance.tsx": {
+    "lines": 804,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  }
+}
