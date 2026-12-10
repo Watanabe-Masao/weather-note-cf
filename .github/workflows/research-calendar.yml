@@ -1,0 +1,29 @@
+name: research-calendar
+
+# 暦の決まり（2/29）の数え用の一時ワークフロー。research/calendar ブランチへの push だけで動く（main では動かない）。
+on:
+  push:
+    branches: [research/calendar]
+    paths:
+      - research/calendar/fetch.ts
+      - .github/workflows/research-calendar.yml
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --yes tsx@4.19.2 research/calendar/fetch.ts --station 47893 --from 1977-01 --to 2026-11 --out research/calendar/data
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/calendar/data
+          git commit -m "research/calendar：高知の日別値 1977-01〜2026-11（fetch.ts）" || echo "no change"
+          git push
