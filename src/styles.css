@@ -2410,7 +2410,8 @@ svg.scrub {
   min-width: 0;
 }
 .cs-grid .cs-label { white-space: nowrap; }
-.cs-grid .cs-label .unit { margin-left: 3px; }
+.cs-grid .cs-label .unit,
+.cs-row.beta .cs-label .unit { margin-left: 3px; }
 .cs-grid .cs-diff { text-align: right; }
 
 .cs-mid {
