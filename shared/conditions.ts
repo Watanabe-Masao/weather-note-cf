@@ -11,6 +11,7 @@
 // 1時間の値は hoursOf の決まり（始まりちょうどは含めず終わりちょうどは含める）で入れる。8つで 0〜24時を覆う。
 
 import { RAIN_MM } from "./brightness";
+import { foldLeapDayYearsBack } from "./calendar";
 import { addDays, daysBetween } from "./dates";
 import type { Where } from "./dayParts";
 import { dayTone } from "./holidays";
@@ -130,13 +131,8 @@ export function startConditions(origin: WeatherRow | null | undefined): Conditio
 /** 通年: half a year and a day either side, so the years join without a gap (a leap year's day too). */
 const ALL_YEAR = 183;
 
-/** The same month and day `years` earlier; 29 February falls back to the 28th. */
-export function sameDateBack(day: string, years: number): string {
-  const [y, m, d] = day.split("-").map(Number);
-  const target = new Date(Date.UTC(y - years, m - 1, d));
-  if (target.getUTCMonth() !== m - 1) target.setUTCDate(0);
-  return target.toISOString().slice(0, 10);
-}
+/** The same month and day `years` earlier; 29 February falls back to the 28th（暦の決まりの入口 shared/calendar.ts へ移した。季節の比べ）. */
+export const sameDateBack = foldLeapDayYearsBack;
 
 const weekday = (d: string) => new Date(d + "T00:00:00Z").getUTCDay();
 

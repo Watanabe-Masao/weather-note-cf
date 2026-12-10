@@ -866,6 +866,17 @@
         "test/data/prev-year.test.ts"
       ],
       "expect": "2/29 を外したと言う"
+    },
+    {
+      "id": "R-CAL01",
+      "kind": "暦の入口で、ここ5年の比べる日から 2/29 を外さない（段 1 は今の動きのまま）",
+      "file": "shared/calendar.ts",
+      "from": "export const withoutLeapDay = (days: readonly string[]): string[] => days.filter((d) => !isLeapDay(d));",
+      "to": "export const withoutLeapDay = (days: readonly string[]): string[] => [...days];",
+      "tests": [
+        "test/data/calendar.test.ts"
+      ],
+      "expect": "ここ5年の比べる日から外す"
     }
   ]
 }
