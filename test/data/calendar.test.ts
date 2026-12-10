@@ -1,0 +1,67 @@
+// 暦の決まりの入口（shared/calendar.ts、段 1：移すだけ）。今の動きを固定する。段 2・3 で意味を変えるときは、この試験を書き換える。
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { CALENDAR_REGISTRY, foldLeapDayYearsBack, isLeapDay, recentDaysBack, recentFetchDays, withoutLeapDay } from "../../shared/calendar";
+import { sameDateBack } from "../../shared/conditions";
+import { compareDays } from "../../shared/recent";
+import { recentDays } from "../../src/ui/MonthReview";
+
+describe("暦の決まりの入口（段 1：今の動き）", () => {
+  it("2/29 を見分け、ここ5年の比べる日から外す（REF_RECENT5 の leapDay は exclude のまま）", () => {
+    expect(isLeapDay("2024-02-29")).toBe(true);
+    expect(isLeapDay("2024-02-28")).toBe(false);
+    expect(withoutLeapDay(["2024-02-28", "2024-02-29", "2024-03-01"])).toEqual(["2024-02-28", "2024-03-01"]);
+    expect(compareDays(["2024-02-28", "2024-02-29", "2024-03-01"], "2026-12-10")).toEqual(["2024-02-28", "2024-03-01"]);
+  });
+  it("ここ5年の k 年前の日は、1 日ずつ同じ月日（今の動き）", () => {
+    expect(recentDaysBack(["2025-02-27", "2025-02-28"], 1)).toEqual(["2024-02-27", "2024-02-28"]);
+  });
+  it("取りに行く日は 2/29 も写す（今は暦に無い日 2023-02-29 も並ぶ。審査 L-01、段 2・3 で直す）", () => {
+    expect(recentFetchDays(["2024-02-29"], 2)).toEqual(["2023-02-29", "2022-02-29"]);
+    expect(recentDays(["2024-02-29"])).toEqual(["2023-02-29", "2022-02-29", "2021-02-29", "2020-02-29", "2019-02-29"]);
+  });
+  it("似た条件の日の中心は、2/29 が無い年では 2/28 に寄せる（conditions.ts から移した）", () => {
+    expect(foldLeapDayYearsBack("2028-02-29", 1)).toBe("2027-02-28");
+    expect(foldLeapDayYearsBack("2028-02-29", 4)).toBe("2024-02-29");
+    expect(sameDateBack).toBe(foldLeapDayYearsBack);
+  });
+  it("登録は 4 種類の比べのどれかで、意味を変える段は 2〜4", () => {
+    for (const e of CALENDAR_REGISTRY) {
+      expect(["boxes", "dayPairs", "seasonLine", "outside"]).toContain(e.kind);
+      expect([2, 3, 4, null]).toContain(e.stage);
+    }
+  });
+});
+
+// 見張り（審査 L-10）：2/29 を扱うコードが、登録の外に増えないように。文字（02-29・2/29・2月29日・29 February）に加え、
+// 日付の繰り上がりで月末に寄せる書き方（setUTCDate(0)）も探す。探し方の限界：別名の関数や、日数の計算で 2/29 を飛ばす書き方は拾わない。
+const KNOWN = [
+  "shared/calendar.ts", // 入口
+  "shared/prevYear.ts", // 前年の日の正本
+  "shared/recent.ts", // compareDays（入口を通す）と注釈
+  "shared/wpe/reference.ts", // REF_RECENT5 の leapDay（段 3 で置き換え）
+  "shared/reviewText.ts", // AI の注釈（段 3）
+  "shared/conditions.ts", // 似た条件の日（入口の foldLeapDayYearsBack を通す。季節の線）
+  "shared/dates.ts", // 暦にある日かの確かめ（2026-02-29 を通さない）
+  "shared/normals.ts", // 平年値の 2/29 の行（季節の線）
+  "shared/normalSpread.ts", // 366 日の表（季節の線）
+  "shared/wpe/ops/standing.ts", // 366 日の表の位置（季節の線）
+  "src/compare.ts", // 比べる画面の 2/29 の文（1 日ずつの組）
+  "src/ui/MonthReview.tsx", // ここ5年の注（段 3）
+  "src/ui/YearReview.tsx", // 年の概要の注（段 2）
+];
+const PATTERN = /02-29|2\/29|2月29日|29 February|setUTCDate\(0\)/;
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) return n === "node_modules" ? [] : files(p);
+    return /\.(ts|tsx)$/.test(n) && !/\.test\./.test(n) ? [p] : [];
+  });
+}
+describe("暦の見張り", () => {
+  it("2/29 を扱うファイルは、知っている物だけ", () => {
+    const hit = ["src", "shared", "worker"].flatMap(files).filter((p) => PATTERN.test(readFileSync(p, "utf8"))).map((p) => p.replace(/\\/g, "/")).sort();
+    expect(hit).toEqual([...KNOWN].sort());
+  });
+});

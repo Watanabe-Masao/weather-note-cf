@@ -33,12 +33,14 @@ export const roundTo = (v: number, digits: number) => +v.toFixed(digits);
 
 // k 年前の同じ月日は、前年の対応の正本（shared/prevYear.ts）から（全体レビュー L-01）。
 export { yearsBack } from "./prevYear";
-import { yearsBack } from "./prevYear";
+// 2/29 の扱いと、ほかの年の同じ期間の当て方は、暦の決まりの入口（shared/calendar.ts）から。
+import { recentDaysBack, withoutLeapDay } from "./calendar";
 
 /** 比べる日：今日より前の日だけ（completedDaysOnly）、2/29 を外す（leapDay）。 */
 export function compareDays(days: readonly string[], today: string, def: ReferenceDef = REF_RECENT5): string[] {
   const s = sel(def);
-  return days.filter((d) => (!s.completedDaysOnly || d < today) && (s.leapDay === "include" || !d.endsWith("-02-29")));
+  const done = days.filter((d) => !s.completedDaysOnly || d < today);
+  return s.leapDay === "include" ? done : withoutLeapDay(done);
 }
 
 /** 比べに使う日の行の形（WeatherRow のうち、ここで見る所だけ）。 */
@@ -165,7 +167,7 @@ export function recentCompare(days: readonly string[], today: string, rowOf: (d:
   const cd = compareDays(days, today, def);
   if (!cd.length) return null;
   const n = def.period.kind === "rolling" ? def.period.years : 0;
-  const back = Array.from({ length: n }, (_, i) => cd.map((d) => yearsBack(d, i + 1)));
+  const back = Array.from({ length: n }, (_, i) => recentDaysBack(cd, i + 1));
   if (back.some((ds) => ds.some((d) => rowOf(d) === undefined))) return null;
   const here = cd.map(rowOf);
   const item = (key: RecentKey): RecentItem => {

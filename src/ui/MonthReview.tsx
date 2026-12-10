@@ -22,7 +22,8 @@ import { dayTone } from "../../shared/holidays";
 import { BarSample, Chip, GraphReadout, InfoNote, LineSample, type ReadoutRow, SectionHead, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
-import { RECENT_DIGITS, type RecentCompare, recentCompare, type RecentItem, recentLean, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, roundTo, yearsBack, yearsWord } from "../../shared/recent";
+import { RECENT_DIGITS, type RecentCompare, recentCompare, type RecentItem, recentLean, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, roundTo, yearsWord } from "../../shared/recent";
+import { recentFetchDays } from "../../shared/calendar";
 import { MonthOutlook } from "./MonthOutlook";
 import { ReviewTrial } from "./ReviewTrial";
 import type { ReviewWire } from "../../shared/reviewText";
@@ -828,7 +829,7 @@ export function InsufficientNote({ list }: { list: MonthStats["insufficient"] })
 }
 
 /** 5年前までの同じ日々（取りに行く日）。 */
-export const recentDays = (days: readonly string[]) => RECENT_WEIGHTS.flatMap((_, i) => days.map((d) => yearsBack(d, i + 1)));
+export const recentDays = (days: readonly string[]) => recentFetchDays(days, RECENT_WEIGHTS.length);
 
 /**
  * ここ5年との比べ（shared/recent.ts の recentCompare：月・年の概要と AI が同じ計算を読む）。
