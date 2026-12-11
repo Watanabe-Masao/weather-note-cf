@@ -52,7 +52,7 @@ describe("手前の平均", () => {
     expect(formatDetail(20, detailMetric("humidity"))).toBe("20");
     expect(visibilityDiff(12, 20)).toBe("−8.0以下");
     expect(visibilityDiff(20, 14)).toBe("+6.0以上");
-    expect(visibilityDiff(20, 20)).toBe("");
+    expect(visibilityDiff(20, 20)).toBe("不明"); // 12/12 R-01：値の表と同じ決まり
     expect(visibilityDiff(12, 9.5)).toBe("+2.5");
   });
 

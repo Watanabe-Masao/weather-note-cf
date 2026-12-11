@@ -3,6 +3,7 @@
 import { censorOf } from "../../shared/wpe/vars";
 import { signedDiff } from "../design/format";
 import { comparable, INCOMPARABLE } from "../../shared/availability";
+import { cappedDiff } from "../dayDetail";
 import { formatNumber, roundJma } from "../../shared/numbers";
 
 /** 差を言う言葉（単位ごと）：気温は高い・低い、雨は多い・少ない（11/29）。 */
@@ -82,13 +83,9 @@ export function tableCells(
   // 観測の方法が違う日どうし（comparable）：両日の値は残し、差だけ「比べられない」（12/4 19:51 渡辺さん）。
   if (opts.apart && a != null && b != null) return { a: text(a), b: text(b), diff: INCOMPARABLE.label };
   if (cap == null || a == null || b == null || (a < cap && b < cap)) return { a: text(a), b: text(b), diff: signedDiff(a, b, digits) };
-  if (a >= cap && b >= cap) return { a: text(a), b: text(b), diff: "不明" };
-  const least = floorTo(a >= cap ? cap - b : cap - a, digits);
-  // 下限が表の桁で 0 のとき（20以上と 19.97）：向きは分かるが大きさは言えないので「長い（差は不明）」（単位の言葉。12/4 19:51 渡辺さん。
-  // 19:46 の「0.0以上」から変えた。「±0」は確定した差の書き方と紛れる）。
-  const [more, less] = MORE_LESS[opts.unit ?? ""] ?? ["大きい", "小さい"];
-  const diff = least <= 0 ? `${a >= cap ? more : less}（差は不明）` : a >= cap ? `+${formatNumber(least, digits)}以上` : `−${formatNumber(least, digits)}以下`;
-  return { a: text(a), b: text(b), diff };
+  // 上限がからむ差の決まりは cappedDiff（src/dayDetail.ts、時刻ごとの読み取りと同じ 1 か所。12/12 R-01）。
+  // 下限が表の桁で 0 のとき（20以上と 19.97）は「長い（差は不明）」（12/4 19:51 渡辺さん。「±0」は確定した差の書き方と紛れる）。
+  return { a: text(a), b: text(b), diff: cappedDiff(a, b, digits, cap, MORE_LESS[opts.unit ?? ""] ?? ["大きい", "小さい"]) };
 }
 
 /**
