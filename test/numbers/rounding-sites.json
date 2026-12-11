@@ -758,6 +758,11 @@
   "n": 1,
   "why": "引いた距離（画素）から週の数"
  },
+ "src/compareSummaryRead.ts#sunMinutes:Math.round": {
+  "kind": "time",
+  "n": 2,
+  "why": "日の出・日の入りの時刻（分）の差（CompareSummary から移しただけ、12/11 段1 比べ rd-1a）"
+ },
  "src/core/estimate/sun/position.ts#dayOfYear:Math.round": {
   "kind": "time",
   "n": 1,
@@ -1029,11 +1034,6 @@
   "kind": "geom",
   "n": 1,
   "why": "触れた位置から列の番号"
- },
- "src/ui/CompareSummary.tsx#minutes:Math.round": {
-  "kind": "time",
-  "n": 2,
-  "why": "日の出・日の入りの時刻（分）の差"
  },
  "src/ui/CompassTrim.tsx#round1:Math.round": {
   "kind": "geom",

@@ -34,6 +34,7 @@ import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { useAirDays } from "../data/air";
 import { ITEM_GROUPS } from "./ItemBar";
 import { SECTORS, windSummary } from "../../shared/windDirection";
+import { chosenRows, extremeNoteParts, otherYear, relativeDay, splitBound, sunMinutes, windDirWord } from "../compareSummaryRead";
 import { BetaContext } from "../beta/settings";
 import { baselineStateOf, driversOfDay, useBaselineHistory } from "../beta/useBaseline";
 import type { BaselineState } from "../beta/adaptation";
@@ -69,20 +70,7 @@ function kindOf(store: WeatherStore | null, station: string, date: string): Sour
   return sourceTag(day.row, day.kind) || null;
 }
 
-function relative(date: string, today: string): "今日" | "昨日" | "明日" | null {
-  if (date === today) return "今日";
-  if (date === addDays(today, -1)) return "昨日";
-  if (date === addDays(today, 1)) return "明日";
-  return null;
-}
-
-
-/** Sunrise difference in minutes, "+7分" / "−3分" / "±0"：表に出す丸めた時刻どうしの差。 */
-function minutes(a: number | null, b: number | null): string {
-  if (a == null || b == null) return "";
-  const d = Math.round(a) - Math.round(b);
-  return d === 0 ? "±0" : d > 0 ? `+${d}分` : `−${-d}分`;
-}
+// 日の呼び方・日の出の差・主な風向・極値の添え書き・上限つきの差・並べる行は src/compareSummaryRead.ts（段1 比べ、12/11 に移した）。
 
 interface Row {
   key: string;
@@ -169,7 +157,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   // 日の出・日の入りは計算の値（src/data/sun.ts shownSun、2026-11-19）。
   const sunA = shownSun(target, station);
   const sunB = other ? shownSun(other, station) : null;
-  const years = !!other && other.slice(0, 4) !== target.slice(0, 4);
+  const years = otherYear(target, other);
   // β: each day against its own recent past (最近の基準), in the air, in the sun and in the shade.
   const beta = useContext(BetaContext);
   const feelSettings = useContext(FeelContext);
@@ -244,7 +232,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
 
   const head = (d: string | null, r: WeatherRow | null, side: "a" | "b") => {
     if (!d) return <span className="cs-none">該当日なし</span>;
-    const rel = relative(d, today);
+    const rel = relativeDay(d, today);
     const kind = kindOf(store, station, d);
     const words = dayWeatherWords(dayWeatherOf(r, station));
     return (
@@ -286,7 +274,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   const dir = (d: string | null) => {
     const h = hoursOf(d);
     const w = h?.length ? windSummary(h) : null;
-    return w && (w.n || w.calm) ? (w.mode != null ? SECTORS[w.mode] : "定まらない") : null;
+    return windDirWord(w, SECTORS);
   };
   const textRow = (key: string, label: string, ta: string | null, tb: string | null, diff: string) => (
     <div key={key} className={`cs-row cs-sun${ta == null && (!other || tb == null) ? " empty" : ""}`}>
@@ -298,7 +286,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       <span className="cs-val cs-b">{other ? (tb ?? "—") : "—"}</span>
     </div>
   );
-  const sunRow = textRow("sun-times", "日の出", `${shownClock(sunA.rise)}–${shownClock(sunA.set)}`, sunB ? `${shownClock(sunB.rise)}–${shownClock(sunB.set)}` : null, minutes(sunA.rise, sunB?.rise ?? null));
+  const sunRow = textRow("sun-times", "日の出", `${shownClock(sunA.rise)}–${shownClock(sunA.set)}`, sunB ? `${shownClock(sunB.rise)}–${shownClock(sunB.set)}` : null, sunMinutes(sunA.rise, sunB?.rise ?? null));
   const dirRow = textRow("wind-dir", "主な風向", dir(target), dir(other), "");
   // 時間から出す日の最高・最低（気圧・視程）の添え書き（12/4 16:30 渡辺さん、chartMetrics の extremeNote）：その項目の最後の行の下に、
   // 20〜23 時間の観測から出した側は「観測できた範囲」、今日で観測がそろう前は理由を 1 行。
@@ -308,15 +296,14 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     if (!key) return null;
     const na = extremeNote(hoursOf(target), key, target, today);
     const nb = other ? extremeNote(hoursOf(other), key, other, today) : null;
-    const waiting = [...new Set([na, nb].flatMap((n) => (n?.kind === "waiting" ? [n.text] : [])))];
-    const partial = na?.kind === "partial" || nb?.kind === "partial";
+    const { partial, waiting } = extremeNoteParts(na, nb);
     return (
       <>
         {partial && (
           <div className="cs-row cs-sun cs-partial">
-            <span className="cs-val cs-a">{na?.kind === "partial" ? na.text : ""}</span>
+            <span className="cs-val cs-a">{partial.a}</span>
             <span className="cs-mid" />
-            <span className="cs-val cs-b">{nb?.kind === "partial" ? nb.text : ""}</span>
+            <span className="cs-val cs-b">{partial.b}</span>
           </div>
         )}
         {waiting.map((t) => (
@@ -329,11 +316,11 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   };
   // 上限つきの差（「−18.3以下」）：「以上」「以下」は小さく同じ行に（12/10 渡辺さん A）。言葉は変えない。
   const bounded = (d: string) => {
-    const m = /^(.*?)(以上|以下)$/.exec(d);
-    return m ? (
+    const { head, bound } = splitBound(d);
+    return bound ? (
       <>
-        {m[1]}
-        <small className="cs-bound">{m[2]}</small>
+        {head}
+        <small className="cs-bound">{bound}</small>
       </>
     ) : (
       d
@@ -361,8 +348,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   const otherGroups = ITEM_GROUPS.filter((g) => g !== group);
 
   // The line for the chosen item: its row(s) only, in one unit and two at most (format.ts lineValues).
-  const chosen = rows.filter((r) => r.metric === (metric ?? "temp") && !r.minor);
-  const lineRows = lineValues(chosen.length ? chosen : rows);
+  const lineRows = lineValues(chosenRows(rows, metric));
   const short = (side: "a" | "b", r: Row) => cells(r)[side];
   const line = (pinned: boolean) => (
     <section
@@ -375,7 +361,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       <span className="cs-line-dates">
         <span className="cs-line-date">
           <small className="cs-side">対象</small>
-          {relative(target, today) && <Badge kind={relative(target, today)!} />}
+          {relativeDay(target, today) && <Badge kind={relativeDay(target, today)!} />}
           {dateButton("target", <DayLabel date={target} />)}
           <DayWeatherIcon row={a} station={station} />
           <TyphoonTag date={target} inline />
