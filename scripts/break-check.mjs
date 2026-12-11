@@ -156,6 +156,17 @@ const everyFail = ranMutations.length > 1 ? [...failedBy].filter(([, ms]) => ms.
 const summary = { ledger: ledgerPath, head: execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repo, encoding: "utf8" }).trim(), at: new Date().toISOString(), results, restoredAndGreen: afterFail.length === 0, afterFail, failsOnEveryMutation: everyFail };
 const text = JSON.stringify(summary, null, 1);
 if (outPath) writeFileSync(outPath, text + "\n");
+// 穴（パッケージの「確かめられないこと」）：所ごとに、埋まっていない穴を見せる。必須の決まりに関わる穴が残れば、所は済みにしない
+const holes = (ledger.holes ?? []).map((h) => {
+  const verdicts = (h.filledBy ?? []).flatMap((id) => results.filter((r) => r.rule === id).map((r) => r.verdict));
+  const filled = (h.filledBy ?? []).length > 0 && verdicts.length > 0 && verdicts.every((v) => v === "守られている") && !h.open;
+  return { ...h, state: filled ? "埋まっている" : (h.filledBy ?? []).length ? "一部" : "空いている" };
+});
+summary.holes = holes;
+summary.areaDone = results.every((r) => r.verdict === "守られている") && !holes.some((h) => h.must && h.state !== "埋まっている");
+if (outPath) writeFileSync(outPath, JSON.stringify(summary, null, 1) + "\n");
 for (const r of results) console.log(`${r.mutation.padEnd(8)} ${r.verdict}${r.wrong !== undefined ? `（誤答 ${JSON.stringify(r.wrong)}）` : ""}${r.detail ? `：${r.detail.join(" / ")}` : ""}`);
 console.log(`戻したあと正常に通る：${summary.restoredAndGreen ? "はい" : `いいえ（${afterFail.join("、")}）`}`);
 if (everyFail.length) console.log(`どの壊し方でも落ちた試験（数えない・調べる候補）：${everyFail.join("、")}`);
+for (const h of holes.filter((h) => h.state !== "埋まっている")) console.log(`穴（${h.package}${h.must ? "・必須" : ""}）${h.state}：${h.hole}${h.open ? `（${h.open}）` : ""}`);
+console.log(`所が済んだか：${summary.areaDone ? "はい" : "いいえ（守られていない決まりか、必須の穴が残っている）"}`);
