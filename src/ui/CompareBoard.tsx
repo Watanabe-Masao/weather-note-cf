@@ -10,7 +10,7 @@ import { comparable, whyMissing } from "../../shared/availability";
 import { Incomparable, NoValue, NoValueLegend } from "./NoValue";
 import { Conf, confidenceOfRow, InfoButton } from "./kit";
 import { summaryAttr, useDaySummaryPress } from "./daySummaryPress";
-import { signedDiff } from "../design/format";
+import { boardDiffCell, cellNeedsWhy, cellShowsValue, columnState, comparePastOf, seriesField } from "../compareBoardRead";
 import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { addDays, daysBetween } from "../../shared/dates";
 import { dayTone, weekdayOf } from "../../shared/holidays";
@@ -88,18 +88,8 @@ function useWindow(center: string, min: string, max: string) {
  * A number for the grid (#151): right-aligned in its column (every row of a column has the same
  * decimals, so the points line up); "—" (no value) sits in the middle of the column instead.
  */
-/** 表の行（系列）が読む行の項目。1日の値を時別から出す系列は、その時別の項目。 */
-const SERIES_FIELD: Record<string, string> = {
-  visibilityMin: "visibility",
-  visibilityMax: "visibility",
-  visibilityMedian: "visibility",
-  pressureMax: "pressure",
-  pressureMin: "pressure",
-  brightHours: "sun",
-};
-export const seriesField = (key: string) => SERIES_FIELD[key] ?? key;
-/** 行の項目ではなく、計算で出す系列（無いときは理由を付けず、今までどおり空ける）。 */
-const COMPUTED = new Set(["range", "feel", "baseline", "usualLight"]);
+// 列の状態・値を出すか・無いわけ・差の欄は src/compareBoardRead.ts（段1 比べ、12/11 に移した）。
+export { seriesField } from "../compareBoardRead";
 
 /** 表の値の行1つ：系列と、その単位（桁は単位で決まる、formatValue）・時別から出すか。 */
 interface BoardRow {
@@ -180,7 +170,7 @@ function Column({
     );
   const day = store?.getDay(station, date);
   const tone = dayTone(date);
-  const state = faded && day?.state !== "ready" ? "outside" : (day?.state ?? "empty");
+  const state = columnState(faded, day?.state);
   return (
     <div
       className={`cell-stack state-${state}${faded ? " state-outside" : ""}${onOpen && !faded ? " tappable" : ""}`}
@@ -202,7 +192,7 @@ function Column({
       </span>
       {rows.map(({ s, unit, hourly }) => {
         const raw =
-          state === "ready" && !(s.forecastOnly && day?.row?.type !== "forecast")
+          cellShowsValue(state, s.forecastOnly, day?.row?.type)
             ? formatValue(s.value(day?.row, hourly ? (store?.getHours(station, date).rows ?? null) : null, feel, station), unit)
             : "";
         // 桁は項目ごとに 1 つ、出どころで変えない（src/sourceTag.ts dayText、11/29）。
@@ -210,7 +200,7 @@ function Column({
         // 値が無いときの理由（2026-11-25）：対象外・欠測・統計値なし・判定できない・取得失敗 をアイコンで（意味は ⓘ。12/4：空欄は「まだ」でなく「判定できない」、/// は「統計値なし」）。
         const hv = hourly ? store?.getHours(station, date) : undefined;
         const why =
-          state === "ready" && (!text || text === "—") && !COMPUTED.has(s.key) && !(s.forecastOnly && day?.row?.type !== "forecast")
+          cellNeedsWhy(state, text, s.key, s.forecastOnly, day?.row?.type)
             ? whyMissing({
                 field: seriesField(s.key),
                 date,
@@ -242,9 +232,8 @@ function Column({
           const hoursOf = (d: string) => (metric.needsHours ? (store?.getHours(station, d).rows ?? null) : null);
           const a = against ? s.value(store?.getDay(station, against).row, hoursOf(against), feel, station) : null;
           const b = s.value(day?.row, hoursOf(date), feel, station);
-          const text = signedDiff(a, b, unit) || "—";
-          // 観測の方法が違う日どうし（2020-02-03 までの目視の視程など）は、差を出さずに「比べられない」（11/25 渡辺さん）。
-          const apart = a != null && b != null && !comparable(seriesField(s.key), against, date);
+          // 観測の方法が違う日どうしは「比べられない」（boardDiffCell）。比べられるかは availability.ts の comparable。
+          const { text, apart } = boardDiffCell(a, b, unit, () => comparable(seriesField(s.key), against!, date));
           return (
             <span key={"diff-" + s.key} className={`cell-value cell-diff${longValue(text) ? " long" : ""}`}>
               {apart ? <Incomparable /> : <GridNum text={text} />}
@@ -399,7 +388,7 @@ export function CompareBoard({
   const columns = wide ? 9 : 7;
   // The comparison table drops forecast-only rows (降水確率) — unless its day is a forecast day
   // (翌週, or a カスタム interval into the future).
-  const comparePast = !(compareDate && compareDate >= today);
+  const comparePast = comparePastOf(compareDate, today);
   const partner = (d: string) => (view.linked ? matchDate(d, view.mode, view.offset) : d);
   // 対象の表の行：1日のまとめは天気・札・最高・最低・降水（12/6）、ほかは項目の表の行（肌感は気温の表だけ）。
   const targetRows = summaryTable ? SUMMARY_ROWS : rowsOf(metric);
