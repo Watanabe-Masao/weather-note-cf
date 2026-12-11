@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/compare.json",
- "head": "8b42bdad",
- "at": "2026-12-11T16:57:43.537Z",
+ "head": "387db025",
+ "at": "2026-12-11T16:58:08.127Z",
  "results": [
   {
    "rule": "C01",
@@ -48,16 +48,16 @@
      "test": "signedDiff（format.ts）",
      "found": 2,
      "failed": 1,
-     "message": "AssertionError: expected [ …(3) ] to deeply equal []",
-     "reason": "誤答を含まない失敗"
+     "message": "AssertionError: expected 'D-2 22.14 と 21.26 の差は +0.8 のはずが \"+0.9…' to be '' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/quality/packages.test.ts",
      "test": "boardDiffCell（比べる表の差の欄）",
      "found": 2,
      "failed": 1,
-     "message": "AssertionError: expected [ …(3) ] to deeply equal []",
-     "reason": "誤答を含まない失敗"
+     "message": "AssertionError: expected 'D-2 22.14 と 21.26 の差は +0.8 のはずが \"+0.9…' to be '' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/data/format.test.ts",
@@ -82,8 +82,8 @@
      "wrong": "+12.5",
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected [ …(8) ] to deeply equal []",
-     "reason": "誤答を含まない失敗"
+     "message": "AssertionError: expected 'C-a 右が欠け（null）なら \"\" のはずが \"+12.5\"\\nC-a…' to be '' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/ui/hour-compare-read.test.ts",
