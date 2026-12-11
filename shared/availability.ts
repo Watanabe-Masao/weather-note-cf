@@ -151,13 +151,22 @@ export interface ObsChange {
   source: string;
 }
 
+// 高知の変わり目の正本は、気象庁の「地上気象観測 統計切断情報ファイル」（discnt_sfc.csv）と「地点情報履歴ファイル」（smaster.index）。
+// 2026-12-11 に取り、高知の行を research/station-history/ に置いた（道B、渡辺さん A：原本を機械で読んでから直す）。statCut は、
+// 統計切断情報の要素ごとの判定（1 切断／2 接続／4 器差補正／5 接続・移転補正値のためデータ蓄積中）で、1 のときだけ true。
+// アプリの研究の区切り（12/9 の決まり：観測方法の変わり目で区切る）は statCut によらない。気象庁が接続とした変わり目でも区切る。
+const SRC_DISCNT = "気象庁 地上気象観測 統計切断情報ファイル discnt_sfc.csv（2026-12-11 取得、research/station-history/discnt_47893.csv）";
+const SRC_SMASTER = "気象庁 地上気象観測 地点情報履歴ファイル smaster.index（2026-12-11 取得）";
 const MOVE_2023 = "高知地方気象台の風向風速計と日照計の移設（高知市比島町→江陽町）。アメダス番号 74181→74182";
-const SRC_2023 = "気象庁 お知らせ 2023-01-31（www.data.jma.go.jp/add/suishin/oshirase/pdf/20230131.pdf）";
+const SRC_2023 = `気象庁 お知らせ 2023-01-31（www.data.jma.go.jp/add/suishin/oshirase/pdf/20230131.pdf）・${SRC_DISCNT}`;
 const SRC_HOMOG = "気象庁 第3章 品質と均質性（www.jma.go.jp/jma/kishou/know/stats/dounyu_3.html）";
 const WIND_2023: ObsChange = {
   from: "2023-03-02",
-  what: `${MOVE_2023}。風向風速計の高さ 15.5 m → 58.8 m`,
-  statCut: true,
+  what:
+    `${MOVE_2023}。風向風速計の高さ 15.5 m → 58.8 m。気象庁の統計切断情報では接続（平均風速は区分 5：移転補正値を出すためのデータをためている途中。` +
+    "最大風速・最大瞬間風速・最多風向は接続）。お知らせ（2023-01-31・02-13）は風の統計の切断としていたが、統計切断情報ファイルに合わせる。" +
+    "前後で高さと場所が違うので、研究では区切る（12/9 の決まり）",
+  statCut: false,
   height: { before: 15.5, after: 58.8 },
   confirmed: true,
   source: SRC_2023,
@@ -173,26 +182,42 @@ const AUTO_2020: ObsChange = {
 /** 地点そのものの変わり目（どの項目にもかかわる）。 */
 const SITE_CHANGES: ObsChange[] = [
   {
-    from: "1977-03-01",
-    to: "1977-03-31",
-    what: "高知地方気象台の庁舎が高知市本町へ移転。観測の場所（露場）も移ったかは未確認（2023 年の移設前、風と日照の測器は比島町にあった）",
-    confirmed: false,
-    source: "高知地方気象台 沿革（www.data.jma.go.jp/kochi/enkaku.html）",
+    from: "1977-04-11",
+    what:
+      "観測所の移転（統計切断情報：南西へ約 1.9 km、露場は約 50 m）。気象庁は全要素を接続（統計を切らない）。地点情報履歴では、緯度・経度と" +
+      "風向風速計・気圧計の高さが 1977-06-21 から変わる。庁舎の本町への移転は 1977 年 3 月（沿革）",
+    statCut: false,
+    confirmed: true,
+    source: `${SRC_DISCNT}・${SRC_SMASTER}・高知地方気象台 沿革（www.data.jma.go.jp/kochi/enkaku.html）`,
   },
 ];
+
+const SAMPLING_NOTE = "統計切断情報ファイルに高知の行は無い（2026-12-11 確認）";
 
 /** 項目（WeatherRow のキー）ごとの変わり目。 */
 const CHANGES: Record<string, ObsChange[]> = {
   wind: [WIND_2023],
-  windMax: [WIND_2023],
-  gust: [WIND_2023],
+  windMax: [
+    { from: "2008-06-25", what: "日最大風速のサンプリング間隔の変更（10 分→1 分）。気象庁は接続", statCut: false, confirmed: true, source: SRC_DISCNT },
+    WIND_2023,
+  ],
+  gust: [
+    { from: "2007-12-04", what: "瞬間風速の観測方法の変更（0.25 秒→3 秒）。気象庁は接続", statCut: false, confirmed: true, source: SRC_DISCNT },
+    WIND_2023,
+  ],
   direction: [WIND_2023],
   sun: [
-    { from: "1986-01-01", to: "1990-12-31", what: "日照計の型の変更（ジョルダン式→回転式、全国）。高知の日付は未確認。気象庁は補正して統計を続ける", confirmed: false, source: SRC_HOMOG },
-    { from: "2023-03-02", what: `${MOVE_2023}。日照の統計は切断しない。移設で欠測あり`, statCut: false, confirmed: true, source: SRC_2023 },
+    { from: "1987-01-01", what: "日照計の変更（ジョルダン式→回転式）。気象庁は器差補正をして統計を続ける（区分 4）", statCut: false, confirmed: true, source: SRC_DISCNT },
+    {
+      from: "2023-03-02",
+      what: `${MOVE_2023}。日照計の高さ 8.6 m → 57.4 m。日照時間は接続（区分 5：移転補正値を出すためのデータをためている途中）。移設で欠測あり`,
+      statCut: false,
+      confirmed: true,
+      source: SRC_2023,
+    },
   ],
-  max: [{ from: "2003-01-01", to: "2003-12-31", what: "日最高気温のサンプリング間隔の変更（全国、2003 年ほか）。高知の日付は未確認", confirmed: false, source: SRC_HOMOG }],
-  min: [{ from: "2003-01-01", to: "2003-12-31", what: "日最低気温のサンプリング間隔の変更（全国、2003 年ほか）。高知の日付は未確認", confirmed: false, source: SRC_HOMOG }],
+  max: [{ from: "2003-01-01", to: "2003-12-31", what: `日最高気温のサンプリング間隔の変更（全国、2003 年ほか）。高知の日付は未確認。${SAMPLING_NOTE}`, confirmed: false, source: SRC_HOMOG }],
+  min: [{ from: "2003-01-01", to: "2003-12-31", what: `日最低気温のサンプリング間隔の変更（全国、2003 年ほか）。高知の日付は未確認。${SAMPLING_NOTE}`, confirmed: false, source: SRC_HOMOG }],
   weather: [AUTO_2020],
   visibility: [AUTO_2020],
 };
@@ -213,15 +238,26 @@ export function changesBetween(field: string, a: string | null | undefined, b: s
 }
 
 /**
- * その日の高知の風向風速計の高さ（m）。高さの変わり目より前の値は、いつからその高さかを確かめていないので certain: false。
+ * 高知の風向風速計の高さ（m）の履歴。地点情報履歴ファイル（smaster.index、高さは 1971-01-01 から記録）の区間の始まりと高さ。
+ * 0.1〜0.2 m の小さな変化は変わり目（CHANGES）には入れない。2023-03-02 は WIND_2023 と同じ。
+ */
+const ANEMOMETER_HEIGHTS: { from: string; height: number }[] = [
+  { from: "1971-01-01", height: 14.6 },
+  { from: "1977-06-21", height: 15.4 },
+  { from: "1999-12-21", height: 15.3 },
+  { from: "2012-12-13", height: 15.5 },
+  { from: WIND_2023.from, height: WIND_2023.height!.after },
+];
+
+/**
+ * その日の高知の風向風速計の高さ（m）。地点情報履歴に記録の無い 1971 年より前は、最初の記録の高さを certain: false で返す。
  * 予報の風（10 m）には使わない。2023-03-02 の移設は高さと場所（比島町→江陽町）が同時に変わったので、高さだけで風をつなぐことは
  * できない。前後をそろえるときは「旧観測地点の 15.5 m 相当への統計換算」（#725、research/black-globe-estimate の wconv）として扱い、
  * 換算は 4〜10 月の風で作ったもの（冬は未検証）と書く（12/3 外部レビュー）。
  */
 export function anemometerHeightOn(date: string): { height: number; certain: boolean } {
-  const moves = changesOf("wind").filter((c) => c.height);
-  let out = { height: moves[0].height!.before, certain: false };
-  for (const c of moves) if (date >= c.from) out = { height: c.height!.after, certain: c.confirmed };
+  let out = { height: ANEMOMETER_HEIGHTS[0].height, certain: false };
+  for (const h of ANEMOMETER_HEIGHTS) if (date >= h.from) out = { height: h.height, certain: true };
   return out;
 }
 
