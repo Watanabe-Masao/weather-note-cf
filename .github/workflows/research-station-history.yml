@@ -1,0 +1,64 @@
+name: research-station-history
+
+# 道B：高知（47893）の観測の変わり目を、気象庁の統計切断情報と地点情報履歴の原本で確かめるための一時ワークフロー。
+# research/station-history ブランチへの push だけで動く（main では動かない）。公開の資料を取って、そのまま置く。
+on:
+  push:
+    branches: [research/station-history]
+    paths:
+      - .github/workflows/research-station-history.yml
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: 原本を取る
+        run: |
+          set -eu
+          D=research/station-history/raw
+          mkdir -p "$D"
+          B=https://www.data.jma.go.jp
+          curl -fsSL -o "$D/kansoku_gaiyou.html" "$B/obd/stats/data/mdrr/man/kansoku_gaiyou.html"
+          curl -fsSL -o "$D/discnt_sfc.csv" "$B/stats/data/mdrr/chiten/meta/discnt_sfc.csv"
+          curl -fsSL -o "$D/surface_discon_format.pdf" "$B/stats/data/mdrr/man/surface_discon_format.pdf"
+          # 掲載ページから、地点情報履歴と書式表のリンクを拾って取る
+          grep -oiE 'href="[^"]+\.(zip|pdf|csv)"' "$D/kansoku_gaiyou.html" | sed -E 's/^href="//; s/"$//' | sort -u > "$D/links.txt"
+          cat "$D/links.txt"
+          while read -r L; do
+            case "$L" in http*) U="$L";; /*) U="$B$L";; *) U="$B/obd/stats/data/mdrr/man/$L";; esac
+            N=$(basename "$L")
+            case "$N" in *smaster*|*chiten*|*format*|*discon*|*discnt*) curl -fsSL -o "$D/$N" "$U" || echo "取れなかった：$U";; esac
+          done < "$D/links.txt"
+          ls -la "$D"
+      - name: 高知の行を UTF-8 で抜き出す
+        run: |
+          set -eu
+          D=research/station-history
+          to8() { if iconv -f UTF-8 -t UTF-8 "$1" >/dev/null 2>&1; then cat "$1"; else iconv -f CP932 -t UTF-8 "$1"; fi; }
+          to8 "$D/raw/discnt_sfc.csv" | head -1 > "$D/discnt_47893.csv"
+          to8 "$D/raw/discnt_sfc.csv" | grep -E '^"?47893' >> "$D/discnt_47893.csv" || true
+          wc -l "$D/discnt_47893.csv"
+          for z in "$D"/raw/*.zip; do
+            [ -e "$z" ] || continue
+            mkdir -p "$D/unzipped"
+            unzip -o -q "$z" -d "$D/unzipped"
+          done
+          if [ -d "$D/unzipped" ]; then
+            ls -la "$D/unzipped"
+            for f in "$D"/unzipped/*; do
+              n=$(basename "$f")
+              to8 "$f" | head -1 > "$D/smaster_47893_$n.txt" || true
+              to8 "$f" | grep -E '47893' >> "$D/smaster_47893_$n.txt" || true
+            done
+            rm -rf "$D/unzipped"
+          fi
+          ls -la "$D"
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/station-history
+          git commit -m "research/station-history：統計切断情報・地点情報履歴の原本と高知の行" || echo "no change"
+          git push
