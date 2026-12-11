@@ -65,9 +65,11 @@ export function SeasonWalk({
     return () => store?.prefetch(station, [], "season");
   }, [store, station, baseDates, cmpDates, today]);
 
-  const dayOf = (d: string | null, md: string): SeasonDay => {
+  // 平年と帯は、その年に暦の日があれば引く（今年の先の日・予報の日にも。12/11 渡辺さん：予報も平年と比べられるように）。
+  // 値は観測だけ（useValue が false の日と予報の日は null）。数は観測の日だけで数える。
+  const dayOf = (d: string | null, md: string, useValue = true): SeasonDay => {
     const n0 = normals?.days.get(md)?.[tk];
-    const row = d ? rowOf(d) : null;
+    const row = d && useValue ? rowOf(d) : null;
     const v0 = num(row?.[tk]);
     const isFc = row?.type === "forecast";
     return {
@@ -78,7 +80,7 @@ export function SeasonWalk({
       ins: isInsufficient(row, tk) || undefined,
     };
   };
-  const base = grid.map((md, i) => dayOf(baseDates[i] && baseDates[i]! <= end ? baseDates[i] : null, md));
+  const base = grid.map((md, i) => dayOf(baseDates[i], md, !!baseDates[i] && baseDates[i]! <= end));
   const cmp = grid.map((md, i) => dayOf(cmpDates[i], md));
   const fc = grid.map((_md, i) => {
     const d = baseDates[i];
@@ -92,6 +94,10 @@ export function SeasonWalk({
   const ext = [...base, ...cmp].flatMap((d) => [...(d.v != null ? [d.v] : []), ...(d.n != null && d.p ? [d.n - d.p[1], d.n + d.p[1]] : [])]);
   for (const v of fc) if (v != null) ext.push(v);
   const scale: [number, number] = ext.length ? [Math.floor((Math.min(...ext) - 1) / 5) * 5, Math.ceil((Math.max(...ext) + 1) / 5) * 5] : [0, 10];
+  // 通算のずれ：今年は今日まで、比べる年は季節まるごと。目盛りは 2 つの図で同じ（両方の線が収まる幅、1℃ 刻み、少なくとも ±3℃）。
+  const runBase = runningGap(base.slice(0, same));
+  const runCmp = runningGap(cmp);
+  const runSpan = Math.max(3, Math.ceil(Math.max(0, ...[...runBase, ...runCmp].map((v) => (v == null ? 0 : Math.abs(v))))));
   const baseS = yearStats(base.slice(0, same));
   const cmpS = yearStats(cmp.slice(0, same));
   const cmpAll = yearStats(cmp);
@@ -108,7 +114,7 @@ export function SeasonWalk({
   }
   return (
     <div className="sw">
-      <Chart title={`今年（${span(season.startYear)}）`} sub={`${mdLabel(endMd)} まで・点線は予報`} days={base} upTo={endIdx} fc={fc} color={color} grid={grid} scale={scale} now />
+      <Chart title={`今年（${span(season.startYear)}）`} sub={`${mdLabel(endMd)} まで・点線は予報`} days={base} upTo={endIdx} fc={fc} color={color} grid={grid} scale={scale} run={runBase} runSpan={runSpan} now />
       <YearStrip
         history={hist.data}
         loading={hist.loading}
@@ -145,7 +151,7 @@ export function SeasonWalk({
             <Glyph name="next" />
           </IconButton>
         </div>
-        <Chart title="" sub="" days={cmp} upTo={endIdx} fc={null} color={color} grid={grid} scale={scale} />
+        <Chart title="" sub="" days={cmp} upTo={endIdx} fc={null} color={color} grid={grid} scale={scale} run={runCmp} runSpan={runSpan} />
       </div>
       <div className="sw-tw">
         <table className="sw-tb">
@@ -209,9 +215,15 @@ function Chart({
   color,
   grid,
   scale,
+  run,
+  runSpan,
   now,
 }: {
   scale: [number, number];
+  /** 通算のずれ（親で数える：2 つの図で同じ目盛りにするため）。 */
+  run: (number | null)[];
+  /** 通算のずれの目盛りの幅（±runSpan ℃。2 つの図で同じ）。 */
+  runSpan: number;
   title: string;
   sub: string;
   days: SeasonDay[];
@@ -252,8 +264,9 @@ function Chart({
   const ticks: number[] = [];
   for (let v = lo; v <= hi; v += 5) ticks.push(v);
   const monthStarts = grid.map((md, i) => (md.endsWith("-01") ? i : -1)).filter((i) => i >= 0);
-  const run = runningGap(days.slice(0, now ? upTo + 1 : days.length));
-  const cy = (v: number) => 4 + ((CH - 16) * (3 - Math.max(-3, Math.min(3, v)))) / 6;
+  const cy = (v: number) => 4 + ((CH - 16) * (runSpan - v)) / (2 * runSpan);
+  const half = Math.floor(runSpan / 2);
+  const runTicks = runSpan <= 3 ? [-2, 2] : [-runSpan, -half, half, runSpan];
   const lastRun = run[Math.min(upTo, run.length - 1)];
   return (
     <figure className="sw-fig" style={{ ["--c" as string]: color }}>
@@ -290,12 +303,14 @@ function Chart({
       </svg>
       <svg viewBox={`0 0 ${W} ${CH}`} role="img" aria-label="通算のずれ（季節の始まりからその日までの、平年との差の平均）">
         <line className="sw-normal" x1={L} x2={W - R} y1={cy(0)} y2={cy(0)} />
-        {[-2, 2].map((v) => (
+        {runTicks.map((v) => (
           <g key={v}>
             <line className="sw-grid" x1={L} x2={W - R} y1={cy(v)} y2={cy(v)} />
-            <text className="sw-ax" x={L - 3} y={cy(v) + 3} textAnchor="end">
-              {v > 0 ? `+${v}` : `−${-v}`}
-            </text>
+            {(runSpan <= 3 || Math.abs(v) === runSpan) && (
+              <text className="sw-ax" x={L - 3} y={cy(v) + 3} textAnchor="end">
+                {v > 0 ? `+${v}` : `−${-v}`}
+              </text>
+            )}
           </g>
         ))}
         {!now && <path className="sw-val faint" d={runPath(run, upTo, run.length - 1, x, cy)} />}
