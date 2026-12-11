@@ -213,7 +213,7 @@ function Column({
               })
             : null;
         return (
-        <span key={s.key} className={`cell-value tone-${s.tone}${s.minor ? " minor" : ""}${longValue(text) ? " long" : ""}${state === "ready" && omValue(day?.row, s.key) && !s.observedValue?.(day?.row, hv?.rows ?? null) ? " om" : ""}`}>
+        <span key={s.key} className={`cell-value tone-${s.tone}${s.minor ? " minor" : ""}${sizeClass(text)}${state === "ready" && omValue(day?.row, s.key) && !s.observedValue?.(day?.row, hv?.rows ?? null) ? " om" : ""}`}>
           {why ? (
             <NoValue why={why} stat />
           ) : state === "ready" ? (
@@ -235,7 +235,7 @@ function Column({
           // 観測の方法が違う日どうしは「比べられない」（boardDiffCell）。比べられるかは availability.ts の comparable。
           const { text, apart } = boardDiffCell(a, b, unit, () => comparable(seriesField(s.key), against!, date));
           return (
-            <span key={"diff-" + s.key} className={`cell-value cell-diff${longValue(text) ? " long" : ""}`}>
+            <span key={"diff-" + s.key} className={`cell-value cell-diff${sizeClass(text)}`}>
               {apart ? <Incomparable /> : <GridNum text={text} />}
             </span>
           );
@@ -348,6 +348,9 @@ function SourceLegend({ station }: { station: string }) {
 /** A value of five characters or more (−10.7, 1016) steps down one size so it keeps to its column. */
 // Five characters or more (−10.7), or four digits (1023 hPa: at full size it ran into the next day's).
 const longValue = (text: string) => text.replace(/[^\d.−+\-]/g, "").length >= 5 || text.replace(/\D/g, "").length >= 4;
+/** Six characters or more (1016.4 hPa, 12/12 で気圧を 0.1 hPa に)：もう一段下げる。 */
+const longerValue = (text: string) => text.replace(/[^\d.−+\-]/g, "").length >= 6;
+const sizeClass = (text: string) => (longerValue(text) ? " long longer" : longValue(text) ? " long" : "");
 
 export function CompareBoard({
   onMoving,

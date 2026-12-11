@@ -63,7 +63,7 @@ describe("day detail", () => {
     expect(formatDetail(62.4, detailMetric("humidity"))).toBe("62");
     expect(formatDetail(null, detailMetric("temp"))).toBe("—");
     expect(signedDiff(20, 18.8)).toBe("+1.2");
-    expect(signedDiff(18, 18.04)).toBe("±0");
+    expect(signedDiff(18, 18.04)).toBe("±0.0");
     expect(signedDiff(10, 12.5)).toBe("−2.5");
     expect(signedDiff(10, null)).toBe("");
     expect(hourOfDay("2026-11-10T06:45")).toBe(6.75);

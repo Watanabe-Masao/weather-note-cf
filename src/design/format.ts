@@ -18,7 +18,9 @@ export const UNIT = {
  * Decimals per unit. One exception, on purpose: hourly radiation has two decimals because an hour's
  * value is small (0.5 MJ/㎡); the day's total keeps one.
  */
-const DIGITS: Record<string, number> = { "℃": 1, 肌感: 1, mm: 1, cm: 1, "%": 0, "m/s": 1, hPa: 0, "MJ/㎡": 1, "W/㎡": 0, h: 1, 時間: 0 };
+// 桁は量の定義から（気象庁の日の値・時の値の桁。12/12 渡辺さん：表とまとめで同じ差が違って出たので、比べの表・まとめ・文はこの 1 つの表だけを使う）。
+// 湿度は 1%、気圧は 0.1 hPa、PM2.5・黄砂は µg/m³ の整数、視程は 0.1 km。
+const DIGITS: Record<string, number> = { "℃": 1, 肌感: 1, mm: 1, cm: 1, "%": 0, "m/s": 1, hPa: 1, "MJ/㎡": 1, "W/㎡": 0, h: 1, 時間: 0, "µg/m³": 0, km: 1 };
 
 export const digitsOf = (unit: string, hourly = false) => (hourly && unit === "MJ/㎡" ? 2 : (DIGITS[unit] ?? 1));
 
@@ -59,7 +61,8 @@ export function formatValue(v: unknown, unit: string, hourly = false): string {
 export const sunshineMinutes = (h: number | null) => (h == null ? "—" : `${formatNumber(h * 60, 0)}分`);
 
 /**
- * Difference a − b with its sign: "+1.2", "−0.4", "±0"; "" when either side is missing.
+ * Difference a − b with its sign: "+1.2", "−0.4", "±0.0"; "" when either side is missing.
+ * 差が 0 のときも桁をそろえる（1 桁なら ±0.0、整数なら ±0。12/12 渡辺さん：並べた数の小数点をそろえる）。
  * Digits follow the unit (or are given).
  */
 export function signedDiff(a: unknown, b: unknown, unitOrDigits: string | number = 1): string {
@@ -70,7 +73,7 @@ export function signedDiff(a: unknown, b: unknown, unitOrDigits: string | number
   // 画面用の差（数と単位の正本 N9）：表示の値どうしの差（それぞれを先に丸める）。画面の数が足し算で合う：
   // 22.14 と 21.36 は 22.1 と 21.3 の差 +0.8（丸める前の差 +0.78 の +0.8 とは別の量）。解析の差には使わない。
   const d = roundJma(roundJma(x, digits) - roundJma(y, digits), digits);
-  return d === 0 ? "±0" : d > 0 ? `+${formatNumber(d, digits)}` : `−${formatNumber(-d, digits)}`;
+  return d === 0 ? `±${formatNumber(0, digits)}` : d > 0 ? `+${formatNumber(d, digits)}` : `−${formatNumber(-d, digits)}`;
 }
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];

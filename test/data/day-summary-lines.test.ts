@@ -40,7 +40,7 @@ describe("まとめの行", () => {
     expect(text(l, "湿度・気圧")).toBe("湿度 平均 73%");
     expect(text(l, "黄砂・PM2.5・視程")).toBe("見通しの最小 1.1km");
     const withP = summaryLines({ ...base, hours: hours.map((h, i) => ({ ...h, pressure: 1010 + i / 2 })) });
-    expect(text(withP, "湿度・気圧")).toBe("湿度 平均 73%・気圧 1010〜1022 hPa");
+    expect(text(withP, "湿度・気圧")).toBe("湿度 平均 73%・気圧 1010.0〜1021.5 hPa");
   });
 });
 

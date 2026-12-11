@@ -1314,9 +1314,13 @@ button.label-feel:active { transform: scale(0.97); }
 .cell-value.long {
   font-size: var(--size-base);
 }
+/* Six characters or more (1016.4 hPa): one more step down, so the decimal the quantity is defined to keeps its column. */
+.cell-value.longer { font-size: var(--size-sm); }
 @media (max-width: 374px) {
   .cell-value.long,
   .cell-value.cell-diff.long { font-size: var(--size-sm); }
+  .cell-value.longer,
+  .cell-value.cell-diff.longer { font-size: var(--size-xs); }
 }
 
 .cell-feel {
