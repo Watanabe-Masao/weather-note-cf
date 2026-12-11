@@ -34,6 +34,7 @@ import type { RainAsOfResponse } from "../../shared/rainAsOf";
 import { readMeasured, saveSoramame } from "./soramame";
 import { collectLongRange } from "./longRangeArchive";
 import { latestMonthForecast } from "./monthForecast";
+import { collectDailyHistory } from "./dailyHistory";
 import { collectNormals, normalsOf } from "./normals";
 import { health, markStart, timed } from "./health";
 import { claimHealthWatch, watchHealth } from "./healthWatch";
@@ -437,7 +438,9 @@ export default {
         .then(stage("sky history", (d) => saveSkyForecast(d, stations)))
         .then(stage("soramame", (d) => saveSoramame(d)))
         // 平年値（normals.ts、11/30）：日ごとの平年値を、まだ無い月・半年たった月だけ、1回に3か月分まで。
-        .then(stage("normals", (d) => collectNormals(d, env.ARCHIVE ?? null, stations))),
+        .then(stage("normals", (d) => collectNormals(d, env.ARCHIVE ?? null, stations)))
+        // 日ごとの記録の表（dailyHistory.ts、12/11 道B の年の並び）：1978 年からの月を、1回に6か月分まで。今の季節の月が先。
+        .then(stage("daily history", (d) => collectDailyHistory(d, env.ARCHIVE ?? null, stations))),
     );
     // Files kept in R2 (r2Archive.ts), apart from the rest: the rain radar every 30 minutes first (JMA lists
     // only about 3 hours of it, radarArchive.ts), the day's weather charts, and the telegrams copied as files.

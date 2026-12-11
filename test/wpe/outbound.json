@@ -113,6 +113,11 @@
     "use": "outside",
     "why": "アメダスの10分値の原本を R2 に控える（取得の原本の保存。値は jma.amedas と同じ提供元）"
   },
+  "worker/src/dailyHistory.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "日ごとの記録の表（道B の年の並び）：/api/daily と同じ気象庁の日別の表を、1978 年から月ごとに D1 へ残す。読み方は parseTable（jma.daily と同じ）。WPE の材料にするとき（年の並び・季節の線の研究）に取得の仕様の入口へ"
+  },
   "worker/src/forecastArchive.ts#(top):host:www.data.jma.go.jp": {
     "n": 2,
     "use": "outside",
