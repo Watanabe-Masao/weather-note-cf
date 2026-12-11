@@ -343,6 +343,16 @@
     "n": 1,
     "cls": "weather"
   },
+  "src/ui/SeasonWalk.tsx#SeasonWalk:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "季節の歩みの図の目盛りの範囲（2 つの図で同じにする）。気象の計算は shared/seasonWalk.ts"
+  },
+  "src/ui/SeasonWalk.tsx#SeasonWalk:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "季節の歩みの図の目盛りの範囲（2 つの図で同じにする）。気象の計算は shared/seasonWalk.ts"
+  },
   "src/ui/Settings.tsx#SettingsBody:Math.max": {
     "n": 1,
     "cls": "weather"
