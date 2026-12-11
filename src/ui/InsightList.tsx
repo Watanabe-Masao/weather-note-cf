@@ -5,9 +5,11 @@
 import { type ReactNode, useState } from "react";
 import { type Picked, sectionLabel } from "../../shared/insights";
 import { Button } from "./kit";
+import { emphParts, isReworded, leadNoteShown, leadRowsShown, leadUsesHead, listEmpty, sayText, sentenceItems } from "../insightListRead";
 
 /** 数字（と単位・符号）を太く：拾い読みで数字に目が行くように（1日のまとめの欄と同じ）。 */
-const emph = (v: string) => v.split(/([+−]?\d+(?:\.\d+)?(?:〜\d+(?:\.\d+)?)?(?:℃|mm|時間|回|日)|雨なし)/).map((p, n) => (n % 2 ? <b key={n}>{p}</b> : p));
+// 出す文・言い回し・太くする所の決め方は src/insightListRead.ts（段1 比べ、12/12 に移した）。
+const emph = (v: string) => emphParts(v).map((p, n) => (n % 2 ? <b key={n}>{p}</b> : p));
 
 export function InsightList({
   picked,
@@ -38,18 +40,17 @@ export function InsightList({
   const [ruleIn, setRuleIn] = useState(false);
   const rule = ruleOut ?? ruleIn;
   const setRule = onRule ?? setRuleIn;
-  if (!picked.lead && picked.sections.length === 0) return null;
-  // 言い回し（AI）が掛かるのは、文で出している所だけ（短い形で出す候補には掛からない）。
-  const all = [...(picked.lead ? [picked.lead] : []), ...(leadOnly ? [] : picked.sections.flatMap((s) => s.items).filter((i) => !(compact && i.rows)))];
-  const reworded = !!ai && all.some((i) => ai.has(i.text));
-  const say = (text: string) => (reworded && !rule ? (ai!.get(text) ?? text) : text);
+  if (listEmpty(picked)) return null;
+  const mode = { leadOnly, compact };
+  const reworded = isReworded(ai, sentenceItems(picked, mode));
+  const say = (text: string) => sayText(text, ai, reworded, rule);
   return (
     <div className={`insight ${className}`} aria-label={label}>
-      {picked.lead && <p className="insight-lead">{(leadOnly || compact) && picked.lead.head ? picked.lead.head : say(picked.lead.text)}</p>}
+      {picked.lead && <p className="insight-lead">{leadUsesHead(picked.lead, mode) ? picked.lead.head : say(picked.lead.text)}</p>}
       {/* 見出しの形に添えた条件（R-08）：短い形の値の行が無いときは、見出しのすぐ下に小さく。 */}
-      {picked.lead?.note && (leadOnly || compact) && picked.lead.head && !(compact && picked.lead.rows) && <p className="insight-lead-note">{picked.lead.note}</p>}
+      {picked.lead && leadNoteShown(picked.lead, mode) && <p className="insight-lead-note">{picked.lead.note}</p>}
       {/* 短い形のとき：先頭の1文（判断）のすぐ下に、その元の値（発表の値・実績の値）。 */}
-      {compact && picked.lead?.head && picked.lead.rows && (
+      {picked.lead && leadRowsShown(picked.lead, mode) && picked.lead.rows && (
         <div className="insight-lead-rows">
           {picked.lead.rows.map((r) => (
             <span key={r.k} className="insight-kv">
