@@ -29,7 +29,12 @@ const SENTENCE_TARGETS: { name: string; say: (a: number | null, b: number | null
 ];
 
 describe("層 2 型「値から文」", () => {
-  for (const t of SENTENCE_TARGETS) it(`${t.name}：${SENTENCE.checks.length} つの確かめ`, () => expect(checkSentence(t.say).join("\n")).toBe(""));
+  // 文は長いので、expect の比べ（途中で「…」に切られる）ではなく、外れた所をそのまま知らせる（壊して確かめるとき、誤答が見えるように）。
+  for (const t of SENTENCE_TARGETS)
+    it(`${t.name}：${SENTENCE.checks.length} つの確かめ`, () => {
+      const errors = checkSentence(t.say);
+      if (errors.length) throw new Error(errors.join("\n"));
+    });
 });
 
 describe("層 1 共通 C-a（欠けを 0 として扱わない）", () => {
