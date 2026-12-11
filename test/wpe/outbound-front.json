@@ -188,6 +188,9 @@
   "src/data/rainAsOf.ts#fetchAsOf:fetch:/api/rain-asof": {
     "n": 1
   },
+  "src/data/seasonHistory.ts#fetchSeasonHistory:fetch:/api/season-history": {
+    "n": 1
+  },
   "src/data/store.ts#currentTask.run:fetchJson:/api/current": {
     "n": 1
   },

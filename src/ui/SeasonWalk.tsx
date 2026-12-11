@@ -1,7 +1,7 @@
 // 季節の歩み（「気温の立ち位置」の範囲［この季節］、12/11 渡辺さん 見本 v6 で OK）。上が基準の年（今の季節）、下が比べる年。
 // 2 つの図は同じ目盛り・同じ平年の線と「ふつうの幅」の帯。比べる年は横のスワイプ（と ‹ ›）で替える。
 // 比べる年は、今年と同じ日々を濃く、そのあとを薄く描く。数は図の下の 1 つの表（今年・比べる年の同じ日々・差・比べる年の季節まるごと）。
-// 言葉の判定（「去年より暖かい」など）はしない。計算と決まりは shared/seasonWalk.ts。年の並び（1978 年から）は次の段（データの持ち方を決めてから）。
+// 言葉の判定（「去年より暖かい」など）はしない。計算と決まりは shared/seasonWalk.ts。年の並び（1978 年から、YearStrip.tsx）は今年の図と比べる年の図の間。
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isInsufficient } from "../../shared/availability";
 import { NORMAL_SPREAD } from "../../shared/normalSpread";
@@ -14,6 +14,8 @@ import type { Normals } from "../data/normals";
 import type { WeatherStore } from "../data/store";
 import { num } from "../design/format";
 import { Glyph, IconButton } from "./kit";
+import { useSeasonHistory } from "../data/seasonHistory";
+import { YearStrip } from "./YearStrip";
 
 type TempKey = "max" | "min" | "temp";
 /** 比べる年を、今の季節から何年前までさかのぼれるか（日ごとの値は 1977 年から。季節まるごとは 1978 年から）。 */
@@ -46,6 +48,7 @@ export function SeasonWalk({
   const grid = useMemo(() => seasonGrid(season.startMonth), [season.startMonth]);
   const maxBack = season.startYear - FIRST_SEASON_YEAR;
   const [back, setBack] = useState(1);
+  const hist = useSeasonHistory(station, season.startMonth);
   const k = Math.min(back, Math.max(1, maxBack));
   const cmpYear = season.startYear - k;
   const endMd = end.slice(5);
@@ -106,6 +109,21 @@ export function SeasonWalk({
   return (
     <div className="sw">
       <Chart title={`今年（${span(season.startYear)}）`} sub={`${mdLabel(endMd)} まで・点線は予報`} days={base} upTo={endIdx} fc={fc} color={color} grid={grid} scale={scale} now />
+      <YearStrip
+        history={hist.data}
+        loading={hist.loading}
+        station={station}
+        tk={tk}
+        grid={grid}
+        endIdx={endIdx}
+        startMonth={season.startMonth}
+        baseYear={season.startYear}
+        baseGap={baseS.gap}
+        cmpYear={cmpYear}
+        color={color}
+        normals={normals}
+        onPick={(y) => setBack(Math.max(1, season.startYear - y))}
+      />
       <div
         className="sw-cmp"
         onPointerDown={(e) => (sx.current = e.clientX)}

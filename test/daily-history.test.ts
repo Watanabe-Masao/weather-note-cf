@@ -70,3 +70,26 @@ describe("1 回の起動", () => {
     expect(files.has(dailyHistoryKey("47893", "2025-11"))).toBe(true);
   });
 });
+
+describe("季節の各年の値（/api/season-history の中身）", () => {
+  it("冬は 12 月の年でまとめ、資料不足の印を持つ。表が空なら supported: false", async () => {
+    const { seasonHistoryOf } = await import("../worker/src/dailyHistory");
+    const db = d1();
+    expect((await seasonHistoryOf(db, "47893", 12)).supported).toBe(false);
+    const put = (date: string, max: number | null, q: Record<string, string> = {}) =>
+      db
+        .prepare("INSERT INTO daily_history (station, date, temp, max, min, rain, sun, row, fixed, parser, fetched_at) VALUES ('47893', ?, NULL, ?, NULL, NULL, NULL, ?, 1, 1, 'x')")
+        .bind(date, max, JSON.stringify({ date, quality: q }))
+        .run();
+    await put("2024-12-01", 18.1);
+    await put("2025-01-15", 10.2, { max: "insufficient" });
+    await put("2025-03-01", 15.0); // 春なので冬には入らない
+    await put("2025-12-01", 17.0);
+    const r = await seasonHistoryOf(db, "47893", 12);
+    expect(r.years?.map((y) => y.year)).toEqual([2024, 2025]);
+    expect(r.years?.[0].days).toEqual([
+      ["12-01", 18.1, null, null, 0],
+      ["01-15", 10.2, null, null, 1],
+    ]);
+  });
+});

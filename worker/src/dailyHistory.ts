@@ -12,6 +12,7 @@
 // 出典：気象庁（過去の気象データ検索 日ごとの値）。
 import { addDays, daysOfMonth } from "../../shared/dates";
 import { FIXED_AFTER_DAYS, isFixedMonth } from "../../shared/fixed";
+import { type HistoryDay, INS_BIT, type SeasonHistoryResponse, type SeasonStart, seasonMonths } from "../../shared/seasonHistory";
 import type { Station, WeatherRow } from "../../shared/types";
 import type { Db } from "./accounts";
 import { parseTable, tableUrl } from "./jma-tables";
@@ -166,4 +167,32 @@ export async function collectDailyHistory(
     }
   }
   return { fetched, failed, left: Math.max(0, want.length - PER_RUN) };
+}
+
+/** 画面へ：ある季節の各年の日ごとの値（入っている日だけ）。表に 1 日も無ければ supported: false。 */
+export async function seasonHistoryOf(db: Db, station: string, start: SeasonStart): Promise<SeasonHistoryResponse> {
+  await ensureDailyHistorySchema(db);
+  const months = seasonMonths(start).map(pad);
+  const r = await db
+    .prepare(`SELECT date, max, min, temp, row FROM daily_history WHERE station = ? AND substr(date, 6, 2) IN (${months.map(() => "?").join(", ")}) ORDER BY date`)
+    .bind(station, ...months)
+    .all<{ date: string; max: number | null; min: number | null; temp: number | null; row: string }>();
+  if (!r.results.length) return { v: 1, station, start, supported: false };
+  const byYear = new Map<number, HistoryDay[]>();
+  for (const x of r.results) {
+    const y = +x.date.slice(0, 4);
+    const m = +x.date.slice(5, 7);
+    const year = start === 12 && m <= 2 ? y - 1 : y;
+    let q: Record<string, string> = {};
+    try {
+      q = (JSON.parse(x.row) as WeatherRow).quality ?? {};
+    } catch {
+      q = {};
+    }
+    const ins = (q.max === "insufficient" ? INS_BIT.max : 0) | (q.min === "insufficient" ? INS_BIT.min : 0) | (q.temp === "insufficient" ? INS_BIT.temp : 0);
+    const list = byYear.get(year) ?? [];
+    list.push([x.date.slice(5), x.max, x.min, x.temp, ins]);
+    byYear.set(year, list);
+  }
+  return { v: 1, station, start, supported: true, years: [...byYear.entries()].sort((a, b) => a[0] - b[0]).map(([year, days]) => ({ year, days })) };
 }

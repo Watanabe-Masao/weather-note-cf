@@ -53,6 +53,7 @@ const KNOWN = [
   "shared/normalSpread.ts", // 366 日の表（季節の線）
   "shared/wpe/ops/standing.ts", // 366 日の表の位置（季節の線）
   "shared/seasonWalk.ts", // 季節の歩み：冬の並びに 2/29 の枠（月日合わせ。無い年は空）
+  "src/ui/YearStrip.tsx", // 年の並び：その年に無い 2/29 は数えない（dateIn が null）
   "src/compare.ts", // 比べる画面の 2/29 の文（1 日ずつの組）
   "src/ui/MonthReview.tsx", // ここ5年の注（段 3）
   "src/ui/YearReview.tsx", // 年の概要の注（段 2）
