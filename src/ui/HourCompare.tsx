@@ -41,10 +41,8 @@ import {
   initialHour,
   lentMark,
   lentNote,
-  signedDiff,
-  VISIBILITY_TOP,
-  visibilityDiff,
 } from "../dayDetail";
+import { averageWord, devPairDiff, fewDaysNote, hourDiff, jmaDiffCell, pairDiff } from "../hourCompareRead";
 import { barLook, barPath, type DataColor, DATA, LIGHT_LEVELS, LINE, type LineLook, lineLook, onSkyVars } from "../design/tokens";
 import { NoValue } from "./NoValue";
 import type { NoValueWhy } from "../../shared/availability";
@@ -168,9 +166,9 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
     return m.some((p) => p.v != null) ? m : null;
   };
   const avgMain = averageOf(daySeriesMain, avgDaysMain, date, avgWindow);
-  const avgWord = metricId === "visibility" ? "中央値" : "平均";
-  // 視程の差は、20（「20 km 以上」）がからむと「…以下・…以上」か、分からない（visibilityDiff）。
-  const diffOf = (x: number | null, y: number | null) => (metricId === "visibility" ? visibilityDiff(x, y) : signedDiff(x, y, metric.unit));
+  const avgWord = averageWord(metricId);
+  // 差の出し方・言葉は src/hourCompareRead.ts（段1 比べ、12/11 に移した）。
+  const diffOf = (x: number | null, y: number | null) => hourDiff(metricId, metric.unit, x, y);
   const avgOther = other ? averageOf(daySeriesOther, avgDaysOther, other, avgWindow) : null;
   // The axis: the days' own values and every span's averages, whichever span is shown.
   const axisExtra = AVERAGE_WINDOWS.flatMap((w) => [averageOf(daySeriesMain, avgDaysMain, date, w), other ? averageOf(daySeriesOther, avgDaysOther, other, w) : null])
@@ -261,12 +259,8 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
 
   const at = (points: HourPoint[]) => points[shownHour - 1]?.v ?? null;
   // 中央値は、その時刻に値のあった日の数が期間より少ないときだけ「（5日）」と添える（記録は HourPoint の n）。
-  const daysNote = (() => {
-    if (metricId !== "visibility") return "";
-    const ns = [avgMain, avgOther].map((s) => s?.[shownHour - 1]?.n).filter((n): n is number => n != null);
-    const few = ns.filter((n) => n < avgWindow);
-    return few.length ? `（${Math.min(...few)}日）` : "";
-  })();
+  const daysNote = fewDaysNote(metricId, [avgMain, avgOther].map((s) => s?.[shownHour - 1]?.n), avgWindow);
+  const jmaCell = jmaDiffCell({ observed: at(main), forecastHour: !!main[shownHour - 1]?.forecast, jmaSame: jmaAt(shownHour), jmaNear: jmaNear(shownHour), unit: metric.unit });
   // Same month and day a year apart would read "11/10" twice: the comparison day keeps its year.
   const mainLabel = dateLabel(date, { weekday: false });
   // Another year as 'YY (as in the summary line), so the title fits beside the column heads.
@@ -292,7 +286,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
             // 観測の時間で予報から借りた値（日射）は「＊」：測った値ではない（下の注記、12/4 潜在バグ監査 B）。
             a: formatDetail(at(main), metric) + lentMark(main[shownHour - 1]),
             b: other ? formatDetail(at(second), metric) + lentMark(second[shownHour - 1]) : "—",
-            diff: other && metric.unit !== "h" ? diffOf(at(main), at(second)) : "",
+            diff: pairDiff(!!other, metricId, metric.unit, at(main), at(second)),
           },
           // 気象庁の予報（3時間ごと。間の時刻はいちばん近い時刻の値を時刻つき、DS-05）と、観測との差（同じ時刻の値があって観測のある時刻だけ。
           // 時刻の違う値どうしは比べない。予報の時間どうしも比べない）。
@@ -303,9 +297,9 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
                   key: "jmaDiff",
                   label: "予報との差",
                   a:
-                    jmaAt(shownHour) != null && at(main) != null && !main[shownHour - 1]?.forecast ? (
-                      signedDiff(at(main), jmaAt(shownHour), metric.unit) || "—"
-                    ) : jmaAt(shownHour) == null && jmaNear(shownHour) !== "—" && at(main) != null && !main[shownHour - 1]?.forecast ? (
+                    jmaCell.kind === "diff" ? (
+                      jmaCell.text
+                    ) : jmaCell.kind === "why" ? (
                       // 予報は近い時刻の値（時刻が違う）：差は出さず、ⓘ で理由を（DS-05）。
                       <span className="ro-why">
                         —
@@ -338,10 +332,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
                   a: (avgMain && diffOf(at(main), at(avgMain))) || "—",
                   b: (avgOther && diffOf(at(second), at(avgOther))) || "—",
                   // 視程で 20（以上）がからむと、ずれの差は分からない。
-                  diff:
-                    avgMain && avgOther && !(metricId === "visibility" && [at(main), at(avgMain), at(second), at(avgOther)].some((v) => v != null && v >= VISIBILITY_TOP))
-                      ? signedDiff(devOf(at(main), at(avgMain)), devOf(at(second), at(avgOther)), metric.unit)
-                      : "",
+                  diff: avgMain && avgOther ? devPairDiff(metricId, metric.unit, at(main), at(avgMain), at(second), at(avgOther)) : "",
                 },
               ]
             : []),
@@ -842,7 +833,6 @@ function readWindow(): AverageWindow {
     return 7;
   }
 }
-const devOf = (v: number | null, avg: number | null) => (v == null || avg == null ? null : v - avg);
 
 /** A line's name in the legend, in its own line form; a tap sets it aside (grey) or brings it back. */
 function LegendLine({ look, label, on, onToggle }: { look: LineLook; label: string; on: boolean; onToggle: () => void }) {

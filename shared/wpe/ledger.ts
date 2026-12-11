@@ -128,7 +128,7 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:Math.max": { out: "D WPE の対象外（分類表 第2版）" },
   "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:Math.min": { out: "D WPE の対象外（分類表 第2版）" },
   "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:reduce": { out: "D WPE の対象外（分類表 第2版）" },
-  "src/ui/HourCompare.tsx#HourCompare:Math.min": { plan: "P13" },
+  "src/hourCompareRead.ts#fewDaysNote:Math.min": { plan: "P13" }, // 12/11 段1 比べ（rd-1a）で HourCompare から移した
   "src/ui/LearnedCompareBoard.tsx#LearnedCompareBoard:reduce": { out: "D WPE の対象外（分類表 第2版）" },
   "src/ui/LightTrend.tsx#LevelView.win:Math.max": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/LightTrend.tsx#LevelView.win:Math.min": { keep: "C 表示処理（分類表 第2版）" },

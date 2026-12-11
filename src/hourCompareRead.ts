@@ -1,0 +1,44 @@
+// 時刻ごとの比べ（HourCompare）の読み取りの枠で、差を出すか・どの言葉にするかを決める所（段1 比べ、rd-1a）。
+// 部品は受け取って描くだけ。ここは 12/11 に部品の中から移しただけで、決め方は変えていない。
+import type { DetailMetricId } from "./dayDetail";
+import { VISIBILITY_TOP, visibilityDiff } from "./dayDetail";
+import { signedDiff } from "./design/format";
+
+/** 2 つの値の差の文字。視程は 20（「20 km 以上」）がからむと「…以下・…以上」か、分からない（visibilityDiff） */
+export const hourDiff = (metricId: DetailMetricId, unit: string, x: number | null, y: number | null): string =>
+  metricId === "visibility" ? visibilityDiff(x, y) : signedDiff(x, y, unit);
+
+/** 対象と比較の同じ時刻の差。比べる日が無いとき・日照時間（h）は出さない */
+export const pairDiff = (hasOther: boolean, metricId: DetailMetricId, unit: string, x: number | null, y: number | null): string =>
+  hasOther && unit !== "h" ? hourDiff(metricId, unit, x, y) : "";
+
+/** 手前の期間の代表の言葉：視程は中央値（上限 20 で止まり、霞んだ日に引っぱられるため。2026-11-22 渡辺さん）、ほかは平均 */
+export const averageWord = (metricId: DetailMetricId): string => (metricId === "visibility" ? "中央値" : "平均");
+
+/** 中央値は、その時刻に値のあった日の数が期間より少ないときだけ「（5日）」と添える。視程のときだけ */
+export function fewDaysNote(metricId: DetailMetricId, counts: (number | null | undefined)[], window: number): string {
+  if (metricId !== "visibility") return "";
+  const few = counts.filter((n): n is number => n != null && n < window);
+  return few.length ? `（${Math.min(...few)}日）` : "";
+}
+
+/** 手前との差どうしの差（対象のずれ − 比較のずれ）。視程で 20（以上）がからむと、ずれの差は分からない（空） */
+export function devPairDiff(metricId: DetailMetricId, unit: string, main: number | null, avgMain: number | null, other: number | null, avgOther: number | null): string {
+  if (metricId === "visibility" && [main, avgMain, other, avgOther].some((v) => v != null && v >= VISIBILITY_TOP)) return "";
+  const dev = (v: number | null, a: number | null) => (v == null || a == null ? null : v - a);
+  return signedDiff(dev(main, avgMain), dev(other, avgOther), unit);
+}
+
+/**
+ * 気象庁の予報（3時間ごと）との差の欄。
+ * - diff：同じ時刻の予報があり、観測の値がある（予報の時間どうしは比べない）。差が作れなければ「—」
+ * - why：予報は近い時刻の値（時刻が違う）しか無い。差は出さず、ⓘ で理由を（DS-05）
+ * - none：それ以外（観測の値が無い・予報の時間・予報の点が無い）
+ */
+export type JmaDiffCell = { kind: "diff"; text: string } | { kind: "why" } | { kind: "none" };
+export function jmaDiffCell(p: { observed: number | null; forecastHour: boolean; jmaSame: number | null; jmaNear: string; unit: string }): JmaDiffCell {
+  const measured = p.observed != null && !p.forecastHour;
+  if (p.jmaSame != null && measured) return { kind: "diff", text: signedDiff(p.observed, p.jmaSame, p.unit) || "—" };
+  if (p.jmaSame == null && p.jmaNear !== "—" && measured) return { kind: "why" };
+  return { kind: "none" };
+}

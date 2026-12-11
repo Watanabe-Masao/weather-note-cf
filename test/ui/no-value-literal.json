@@ -143,6 +143,10 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
+  "src/hourCompareRead.ts#jmaDiffCell": {
+    "n": 2,
+    "why": "HourCompare から移しただけ（12/11 段1 比べ rd-1a。HourCompare は 15 → 13）。差が作れないときの「—」と、近い時刻の文字との比べ"
+  },
   "src/sourceTag.ts#dayFigure": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
@@ -296,7 +300,7 @@
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
   "src/ui/HourCompare.tsx#HourCompare": {
-    "n": 15,
+    "n": 13,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
   "src/ui/HourCompare.tsx#LightWords": {
