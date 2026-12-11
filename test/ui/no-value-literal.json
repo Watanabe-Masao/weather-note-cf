@@ -115,6 +115,14 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
+  "src/compareBoardRead.ts#boardDiffCell": {
+    "n": 1,
+    "why": "CompareBoard から移しただけ（12/11 段1 比べ rd-1a。Column は 3 → 1）"
+  },
+  "src/compareBoardRead.ts#cellNeedsWhy": {
+    "n": 1,
+    "why": "CompareBoard から移しただけ（12/11 段1 比べ rd-1a。Column は 3 → 1）"
+  },
   "src/data/sun.ts#clock": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
@@ -212,7 +220,7 @@
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
   "src/ui/CompareBoard.tsx#Column": {
-    "n": 3,
+    "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
   "src/ui/CompareBoard.tsx#GridNum": {

@@ -26,7 +26,7 @@ export const FIX_WORDS = /直|修正|不具合|バグ|fix/; // 直しの回数�
 
 // 所ごとのファイル（12/11 に決めた。決める所を外へ出す PR は、新しいファイルをここへ足す）
 export const AREAS = {
-  比べ: ["src/ui/HourCompare.tsx", "src/ui/CompareBoard.tsx", "src/ui/CompareSummary.tsx", "src/ui/SummaryCompare.tsx", "src/ui/HistoryCompareBoard.tsx", "src/compare.ts", "src/hourCompareRead.ts"],
+  比べ: ["src/ui/HourCompare.tsx", "src/ui/CompareBoard.tsx", "src/ui/CompareSummary.tsx", "src/ui/SummaryCompare.tsx", "src/ui/HistoryCompareBoard.tsx", "src/compare.ts", "src/hourCompareRead.ts", "src/compareBoardRead.ts"],
   "1日": ["src/ui/DayDetail.tsx", "src/ui/DaySummaryCard.tsx", "src/ui/DayGlance.tsx", "src/ui/TodaySplit.tsx", "src/dayDetail.ts", "src/daySummaryLines.ts"],
 };
 
