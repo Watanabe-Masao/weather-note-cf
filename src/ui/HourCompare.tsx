@@ -42,7 +42,7 @@ import {
   lentMark,
   lentNote,
 } from "../dayDetail";
-import { averageWord, devPairDiff, fewDaysNote, hourDiff, jmaDiffCell, pairDiff } from "../hourCompareRead";
+import { averageWord, devPairDiff, fewDaysNote, hourDiff, jmaDiffCell, jmaSameHour, pairDiff } from "../hourCompareRead";
 import { barLook, barPath, type DataColor, DATA, LIGHT_LEVELS, LINE, type LineLook, lineLook, onSkyVars } from "../design/tokens";
 import { NoValue } from "./NoValue";
 import type { NoValueWhy } from "../../shared/availability";
@@ -121,7 +121,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
   const main = useMemo(() => hourSeries(hours?.rows ?? [], metricId, settings, station), [hours, metricId, settings]);
   // 気象庁の予報（府県天気予報の3時間ごとの気温、2026-11-23）：気温のときの対象日だけ。
   const jma = useJmaTemps(station, metricId === "temp" ? date : null);
-  const jmaAt = (h: number) => jma?.points.find((p) => p.hour === h)?.v ?? null;
+  const jmaAt = (h: number) => jmaSameHour(jma?.points ?? [], h);
   // 3時間ごとの間の時刻は、いちばん近い時刻の値を、その時刻つきで（12/1 渡辺さん：案1・いちばん近い値。14時なら「15.0（15時）」、DS-05）。
   // ずれはいつも1時間以内で、グラフで目に入る ◇ と同じ値になる。値を作り足さない（間を埋める計算はしない）。点が無ければ「—」。
   const jmaNear = (h: number) => jmaNearText(jma?.points ?? [], h);

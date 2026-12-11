@@ -142,3 +142,15 @@ export function weekSteps(dx: number, dy: number, direction: -1 | 1): number {
   if (distance < WEEK_DEAD_ZONE_PX) return Math.min(dy, direction * dx) < -WEEK_DEAD_ZONE_PX ? 0 : 1;
   return Math.min(MAX_WEEKS, 1 + Math.floor((distance - WEEK_DEAD_ZONE_PX) / WEEK_STEP_PX));
 }
+
+/**
+ * 比べ方を替えたあとの見え方（決まり 17、外の審査 R-04、11/24 渡辺さん）：**対象日は動かさない**。
+ * カスタムへ替えるときは、いま見えている比較日の間隔を引き継ぐ（前の古いカスタムの間隔は使わない）。
+ * 新しい比べ方で比較日が決まらない（翌週の予報が無いなど）ときは、比較日は前のまま残し、理由は compareGap が出す。
+ */
+export function switchMode<V extends { target: string; linked: boolean; mode: CompareMode; offset: number; compare: string }>(v: V, mode: CompareMode): V {
+  const shown = v.linked ? (matchDate(v.target, v.mode, v.offset) ?? v.compare) : v.compare;
+  const offset = mode === "custom" ? offsetOf(v.target, shown) : v.offset;
+  const compare = matchDate(v.target, mode, offset) ?? v.compare;
+  return { ...v, mode, offset, compare };
+}

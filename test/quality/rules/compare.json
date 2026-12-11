@@ -478,6 +478,138 @@
     "pairInsights"
    ],
    "fills": []
+  },
+  {
+   "id": "C09",
+   "rule": "気象庁の予報との差は同じ時刻どうしだけ。間の時刻は近い時刻の値を見せても差は出さず、理由を出す",
+   "weight": "必須",
+   "source": "決まり 9、外の審査 R-02、12/1 渡辺さん（DS-05）",
+   "scope": "時刻ごとの比べの読み取り（気象庁の予報との差の欄）",
+   "canon": {
+    "define": "src/hourCompareRead.ts jmaSameHour",
+    "compute": "src/hourCompareRead.ts jmaDiffCell",
+    "use": [
+     "src/ui/HourCompare.tsx jmaAt（12/12 に部品の中から jmaSameHour へ移した）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/hourCompareRead.ts",
+     "expr": "M.jmaSameHour([{hour:12,v:14.2},{hour:15,v:13},{hour:18,v:null}], 14)",
+     "expect": null
+    },
+    {
+     "module": "src/hourCompareRead.ts",
+     "expr": "M.jmaSameHour([{hour:12,v:14.2},{hour:15,v:13},{hour:18,v:null}], 15)",
+     "expect": 13
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C09-a",
+     "why": "間の時刻にいちばん近い時刻の予報を使って差を出す",
+     "file": "src/hourCompareRead.ts",
+     "find": "points.find((p) => p.hour === hour)?.v ?? null;",
+     "replace": "[...points].filter((p) => p.v != null).sort((a, b) => Math.abs(a.hour - hour) - Math.abs(b.hour - hour))[0]?.v ?? null;",
+     "probe": {
+      "module": "src/hourCompareRead.ts",
+      "expr": "M.jmaSameHour([{hour:12,v:14.2},{hour:15,v:13},{hour:18,v:null}], 14)"
+     },
+     "catch": [
+      {
+       "file": "test/ui/hour-compare-read.test.ts",
+       "test": "ちょうどの時刻だけ値を返し、間の時刻・値の無い点は null",
+       "wrong": "14.2 14.2 13 13 13"
+      },
+      {
+       "file": "test/ui/hour-compare-read.test.ts",
+       "test": "14 時の観測 15.6 は、15 時の予報 13.0 と差を取らず、理由を出す",
+       "wrong": "+2.6"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「差」の穴「正しい 2 つの時刻」）",
+   "targets": [
+    "jmaSameHour",
+    "jmaDiffCell"
+   ],
+   "fills": [
+    "差：正しい 2 つの日・時刻を選んでいるか（予報との差は同じ時刻）"
+   ]
+  },
+  {
+   "id": "C17",
+   "rule": "比べ方を替えても対象日は動かさない。比較日が決まらないときは比較の側に理由（compareGap）。カスタムへは今見えている間隔を引き継ぐ",
+   "weight": "必須",
+   "source": "決まり 17、外の審査 R-04、11/24 渡辺さん",
+   "scope": "比べ方の選び替え",
+   "canon": {
+    "define": "src/compare.ts switchMode",
+    "compute": "src/compare.ts switchMode・matchDate・compareGap",
+    "use": [
+     "src/state.ts setMode（12/12 に hook の中から switchMode へ移した）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/compare.ts",
+     "expr": "M.switchMode({target:'2028-02-29',linked:true,mode:'lastWeek',offset:0,compare:'2028-02-22'}, 'sameDate').target",
+     "expect": "2028-02-29"
+    },
+    {
+     "module": "src/compare.ts",
+     "expr": "M.switchMode({target:'2026-12-12',linked:true,mode:'yesterday',offset:0,compare:'2026-12-11'}, 'custom').compare",
+     "expect": "2026-12-11"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C17-a",
+     "why": "比較日が決まらないとき、対象日を比較日へ動かして埋める",
+     "file": "src/compare.ts",
+     "find": "  return { ...v, mode, offset, compare };\n}",
+     "replace": "  return matchDate(v.target, mode, offset) == null ? { ...v, mode, offset, compare, target: v.compare } : { ...v, mode, offset, compare };\n}",
+     "probe": {
+      "module": "src/compare.ts",
+      "expr": "M.switchMode({target:'2028-02-29',linked:true,mode:'lastWeek',offset:0,compare:'2028-02-22'}, 'sameDate').target"
+     },
+     "catch": [
+      {
+       "file": "test/data/compare-switch-mode.test.ts",
+       "test": "2/29 の前年の同じ日付は無い：対象日は動かさず、比較日は前のまま、理由は compareGap が出す",
+       "wrong": "2028-02-22 2028-02-22"
+      }
+     ]
+    },
+    {
+     "id": "C17-b",
+     "why": "カスタムへ替えるとき、前の古い間隔を使う",
+     "file": "src/compare.ts",
+     "find": "  const offset = mode === \"custom\" ? offsetOf(v.target, shown) : v.offset;\n  const compare = matchDate(v.target, mode, offset) ?? v.compare;\n  return",
+     "replace": "  const offset = shown ? v.offset : v.offset;\n  const compare = matchDate(v.target, mode, offset) ?? v.compare;\n  return",
+     "probe": {
+      "module": "src/compare.ts",
+      "expr": "M.switchMode({target:'2026-12-12',linked:true,mode:'yesterday',offset:0,compare:'2026-12-11'}, 'custom').compare"
+     },
+     "catch": [
+      {
+       "file": "test/data/compare-switch-mode.test.ts",
+       "test": "カスタムへ替えると、いま見えている比較日の間隔を引き継ぐ（前日 → −1 日）",
+       "wrong": "2026-12-12 2026-12-12 0"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「日の対応」の材料：対象日と比較日）",
+   "targets": [
+    "switchMode"
+   ],
+   "fills": [
+    "差：正しい 2 つの日・時刻を選んでいるか（対象日を動かさない）"
+   ]
   }
  ],
  "layers": "層 1 共通・層 2 型（test/support/packages/*.ts、当てる関数は test/quality/packages.test.ts）・層 3 個別。docs/test-quality.md「試験の層」",
@@ -487,9 +619,10 @@
    "hole": "正しい 2 つの日・時刻を選んでいるか",
    "must": true,
    "filledBy": [
-    "C01"
-   ],
-   "open": "予報との差は同じ時刻だけ（R-02・9）、対象日を動かさない（R-04）はまだ"
+    "C01",
+    "C09",
+    "C17"
+   ]
   },
   {
    "package": "差",

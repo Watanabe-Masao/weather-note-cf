@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageWord, devPairDiff, fewDaysNote, hourDiff, jmaDiffCell, pairDiff } from "../../src/hourCompareRead";
+import { averageWord, devPairDiff, fewDaysNote, hourDiff, jmaDiffCell, jmaSameHour, pairDiff } from "../../src/hourCompareRead";
 
 // 時刻ごとの比べの読み取りの枠で、差を出すか・どの言葉にするか（段1 比べ、rd-1a）。
 // 12/11 に HourCompare の中から移しただけ。決め方を変えていないことを、変種（欠け・予報の時間・視程の 20・日数の欠け）で確かめる。
@@ -82,5 +82,26 @@ describe("気象庁の予報との差の欄（jmaDiffCell）", () => {
 
   it("予報と同じ値なら差は「±0.0」（0 を欠けと取り違えない。桁は気温の 1 桁）", () => {
     expect(jmaDiffCell({ ...base, observed: 13 })).toEqual({ kind: "diff", text: "±0.0" });
+  });
+});
+
+// 決まり 9（外の審査 R-02）：予報との差は同じ時刻どうしだけ。気象庁の予報は 3 時間ごと（12・15・18 時…）。
+// 期待値は固定の答え。間の時刻（14 時）は近い 15 時の値を使わず、差を出さずに理由（why）。
+describe("予報との差は同じ時刻だけ（jmaSameHour）", () => {
+  const points = [
+    { hour: 12, v: 14.2 },
+    { hour: 15, v: 13.0 },
+    { hour: 18, v: null },
+  ];
+  it("ちょうどの時刻だけ値を返し、間の時刻・値の無い点は null", () => {
+    expect([12, 13, 14, 15, 18].map((h) => String(jmaSameHour(points, h))).join(" ")).toBe("14.2 null null 13 null");
+  });
+  it("14 時の観測 15.6 は、15 時の予報 13.0 と差を取らず、理由を出す", () => {
+    const cell = jmaDiffCell({ observed: 15.6, forecastHour: false, jmaSame: jmaSameHour(points, 14), jmaNear: "13.0（15時）", unit: "℃" });
+    expect(cell).toEqual({ kind: "why" });
+  });
+  it("15 時の観測 15.6 は 15 時の予報 13.0 との差 +2.6", () => {
+    const cell = jmaDiffCell({ observed: 15.6, forecastHour: false, jmaSame: jmaSameHour(points, 15), jmaNear: "13.0（15時）", unit: "℃" });
+    expect(cell).toEqual({ kind: "diff", text: "+2.6" });
   });
 });
