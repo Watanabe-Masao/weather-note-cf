@@ -28,7 +28,7 @@ jobs:
           grep -oiE 'href="[^"]+\.(zip|pdf|csv)"' "$D/kansoku_gaiyou.html" | sed -E 's/^href="//; s/"$//' | sort -u > "$D/links.txt"
           cat "$D/links.txt"
           while read -r L; do
-            case "$L" in http*) U="$L";; /*) U="$B$L";; *) U="$B/obd/stats/data/mdrr/man/$L";; esac
+            case "$L" in http*) U="$L";; //*) U="https:$L";; /*) U="$B$L";; *) U="$B/obd/stats/data/mdrr/man/$L";; esac
             N=$(basename "$L")
             case "$N" in *smaster*|*chiten*|*format*|*discon*|*discnt*) curl -fsSL -o "$D/$N" "$U" || echo "取れなかった：$U";; esac
           done < "$D/links.txt"
