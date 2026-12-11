@@ -119,6 +119,11 @@
   "why": "配列の位置（見つからないときの -1 を除く）",
   "n": 1
  },
+ "src/ui/SeasonWalk.tsx#Chart:callback": {
+  "cls": "not-threshold",
+  "why": "月の始まりの日の位置（見つからないときの -1 を除く）",
+  "n": 1
+ },
  "src/ui/SunSheet.tsx#SkyWindow:field": {
   "cls": "not-threshold",
   "why": "空の図の角度（太陽と月が重なって見えるか）",
