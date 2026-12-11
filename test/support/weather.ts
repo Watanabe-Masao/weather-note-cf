@@ -4,22 +4,30 @@
 import type { Quality, WeatherRow } from "../../shared/types";
 
 export type Kind = WeatherRow["type"];
-export interface RowSpec {
-  date: string;
-  /** 日の行は日、時間の行は 1〜24 */
-  n: number;
+const KINDS: readonly Kind[] = ["actual", "forecast"];
+
+/** どの行にも必ず書く欄。type・provider は既定なし */
+export interface RowBase {
   type: Kind;
   provider: string;
   quality?: Record<string, Quality>;
   provisional?: boolean;
-  [field: string]: unknown;
 }
+/** 値の欄（temp_max など）。書いたものだけが入る */
+type Fields = { [field: string]: unknown };
+// 注意：index signature を持つ型に Omit を使うと、決まった欄（type・provider）が消えて必須でなくなる。
+// だから RowBase と Fields を分けて交わりで作る（12/12 に hours の base で見つけた穴）。
+export type RowSpec = RowBase & { date: string; /** 日の行は日、時間の行は 1〜24 */ n: number } & Fields;
 
-/** 行を 1 つ作る。type・provider は必須（既定なし） */
-export const row = (spec: RowSpec): WeatherRow => ({ raw: {}, quality: {}, ...spec }) as WeatherRow;
+/** 行を 1 つ作る。type・provider が無い・空・型の外なら、型でも実行でも止める */
+export const row = (spec: RowSpec): WeatherRow => {
+  if (!KINDS.includes(spec.type)) throw new Error(`row(): type は "actual" か "forecast" を必ず書く（今は ${String(spec.type)}）`);
+  if (typeof spec.provider !== "string" || spec.provider === "") throw new Error(`row(): provider を必ず書く（今は ${String(spec.provider)}）`);
+  return ({ raw: {}, quality: {}, ...spec }) as WeatherRow;
+};
 
 /** 1 日の時間の行（1〜24 時）。値は時刻ごとの関数で。type・provider は必須 */
-export const hours = (date: string, base: Omit<RowSpec, "date" | "n">, value: (n: number) => Record<string, unknown> = () => ({})): WeatherRow[] =>
+export const hours = (date: string, base: RowBase & Fields, value: (n: number) => Record<string, unknown> = () => ({})): WeatherRow[] =>
   Array.from({ length: 24 }, (_, i) => row({ ...base, date, n: i + 1, ...value(i + 1) }));
 
 // ---- 変種を作る道具（もとの行は変えない） ----
