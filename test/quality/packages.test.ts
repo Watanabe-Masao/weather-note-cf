@@ -6,6 +6,9 @@ import { diffSentence, summaryCells } from "../../src/ui/chartDiff";
 import { checkMissingPair, COMMON } from "../support/packages/common";
 import { checkDiff, DIFF } from "../support/packages/diff";
 import { checkSentence, SENTENCE } from "../support/packages/sentence";
+import { checkDayShift, checkJstDay, DATES } from "../support/packages/dates";
+import { addDays, jstToday } from "../../shared/dates";
+import { matchDate } from "../../src/compare";
 
 // 試験の層（docs/test-quality.md）：層 1 共通・層 2 型ごとのパッケージを、登録した関数に当てる。
 // 失敗は関数ごとに別の試験として出る（何を壊しても落ちる大きな試験にしない）。
@@ -37,6 +40,21 @@ describe("層 2 型「値から文」", () => {
     });
 });
 
+describe("層 1 共通 C-c（日付の境目）", () => {
+  const fail = (errors: string[]) => {
+    if (errors.length) throw new Error(errors.join("\n"));
+  };
+  it("jstToday（今の日本の日付）", () => fail(checkJstDay((ms) => jstToday(ms))));
+  it("addDays（日を足す）", () => fail(checkDayShift(addDays)));
+  it("matchDate 前日・1週前・1週後（比べる日）", () =>
+    fail([
+      ...checkDayShift((d) => matchDate(d, "yesterday"), [-1]),
+      ...checkDayShift((d) => matchDate(d, "lastWeek"), [-7]),
+      ...checkDayShift((d) => matchDate(d, "nextWeek"), [7]),
+      ...checkDayShift((d, n) => matchDate(d, "custom", n)),
+    ]));
+});
+
 describe("層 1 共通 C-a（欠けを 0 として扱わない）", () => {
   for (const t of DIFF_TARGETS) it(`${t.name}`, () => expect(checkMissingPair(t.f, t.none).join("\n")).toBe(""));
 });
@@ -63,6 +81,19 @@ describe("確かめの確かめ（わざと誤った実装を落とす）", () =
   it("向きを逆にする実装を、S-1 で落とす", () => expect(checkSentence((a, b, f) => say(b, a, f)?.replace("前年より", "前年より") ?? null).join()).toMatch(/S-1/));
   it("「見込み」を付け忘れる実装を、S-5 で落とす", () => expect(checkSentence((a, b) => say(a, b, false)).join()).toMatch(/S-5/));
   it("欠けを 0 として文にする実装を、S-6 で落とす", () => expect(checkSentence((a, b, f) => say(a ?? 0, b ?? 0, f)).join()).toMatch(/S-6/));
+  it("UTC の日付を使う実装を、C-c1 で落とす", () => expect(checkJstDay((ms) => new Date(ms).toISOString().slice(0, 10)).join()).toMatch(/C-c1/));
+  it("月の日数を 30 日とみなす実装を、C-c2 で落とす", () => {
+    const naive = (d: string, n: number) => {
+      const [y, m, day] = d.split("-").map(Number);
+      let dd = day + n, mm = m, yy = y;
+      if (dd > 30) { dd -= 30; mm += 1; }
+      if (dd < 1) { dd += 30; mm -= 1; }
+      if (mm > 12) { mm = 1; yy += 1; }
+      if (mm < 1) { mm = 12; yy -= 1; }
+      return `${yy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+    };
+    expect(checkDayShift(naive).join()).toMatch(/C-c2/);
+  });
   it("欠けを「出さない」の形にしない実装を、C-a で落とす", () => {
     const keep = (a: unknown, b: unknown) => (a == null || b == null ? "—" : good(a as number, b as number));
     expect(checkMissingPair(keep, "").join()).toMatch(/C-a/);
@@ -70,7 +101,7 @@ describe("確かめの確かめ（わざと誤った実装を落とす）", () =
 });
 
 describe("パッケージの「確かめること」と「確かめられないこと」が書いてある", () => {
-  for (const p of [COMMON, DIFF, SENTENCE]) it(p.name, () => {
+  for (const p of [COMMON, DATES, DIFF, SENTENCE]) it(p.name, () => {
     expect(p.checks.length).toBeGreaterThan(0);
     expect(p.cannot.length).toBeGreaterThan(0);
   });

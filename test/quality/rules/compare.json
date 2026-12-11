@@ -759,6 +759,81 @@
    "fills": [
     "共通：0 そのものが正しい値として扱われるか（比べの所）"
    ]
+  },
+  {
+   "id": "C21",
+   "rule": "日付の境目：日本の日付は UTC 15 時で替わる。日を足す・引くと月末・2 月末・年末・2/29 を正しくまたぐ（比べる日を決める所すべて）",
+   "weight": "必須",
+   "source": "外の審査 R-10（境目は UTC 14:59:59・15:00:00・15:00:01）、12/12 決定 1（共通 C-c）",
+   "scope": "今日の決め方・比べる日（前日・1 週前・1 週後・カスタム）",
+   "canon": {
+    "define": "shared/dates.ts jstToday・addDays",
+    "compute": "shared/dates.ts",
+    "use": [
+     "src/compare.ts matchDate",
+     "src/state.ts（今日）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/dates.ts",
+     "expr": "M.jstToday(Date.parse('2026-12-11T15:00:00Z'))",
+     "expect": "2026-12-12"
+    },
+    {
+     "module": "shared/dates.ts",
+     "expr": "M.addDays('2028-02-28', 1)",
+     "expect": "2028-02-29"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C21-a",
+     "why": "今日を UTC の日付で決める（9 時間ずらさない）",
+     "file": "shared/dates.ts",
+     "find": "export function jstToday(now: number = Date.now()): string {\n  return new Date(now + 9 * 3_600_000)",
+     "replace": "export function jstToday(now: number = Date.now()): string {\n  return new Date(now + 0 * 3_600_000)",
+     "probe": {
+      "module": "shared/dates.ts",
+      "expr": "M.jstToday(Date.parse('2026-12-11T15:00:00Z'))"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 1 共通 C-c（日付の境目） jstToday",
+       "wrong": "\"2026-12-11\""
+      }
+     ]
+    },
+    {
+     "id": "C21-b",
+     "why": "境目を 1 秒ずらす（15:00:00 ちょうどを前の日にする）",
+     "file": "shared/dates.ts",
+     "find": "export function jstToday(now: number = Date.now()): string {\n  return new Date(now + 9 * 3_600_000)",
+     "replace": "export function jstToday(now: number = Date.now()): string {\n  return new Date(now - 1000 + 9 * 3_600_000)",
+     "probe": {
+      "module": "shared/dates.ts",
+      "expr": "M.jstToday(Date.parse('2026-12-11T15:00:00Z'))"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 1 共通 C-c（日付の境目） jstToday",
+       "wrong": "\"2026-12-11\""
+      }
+     ]
+    }
+   ],
+   "layer": 1,
+   "contract": "共通 C-c",
+   "targets": [
+    "jstToday",
+    "addDays",
+    "matchDate"
+   ],
+   "fills": [
+    "共通：日付の境目（C-c）"
+   ]
   }
  ],
  "layers": "層 1 共通・層 2 型（test/support/packages/*.ts、当てる関数は test/quality/packages.test.ts）・層 3 個別。docs/test-quality.md「試験の層」",
@@ -827,8 +902,10 @@
    "package": "共通",
    "hole": "印（予報・補完・資料不足・打ち切り）を落とさない（C-b）・日付の境目（C-c）",
    "must": true,
-   "filledBy": [],
-   "open": "パッケージをまだ作っていない"
+   "filledBy": [
+    "C21"
+   ],
+   "open": "C-c は C21 で埋めた。C-b（印を運ぶ）のパッケージはまだ"
   }
  ]
 }
