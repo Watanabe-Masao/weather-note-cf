@@ -21,7 +21,7 @@ import { dailyRadiation, extremeNote, hourlyExtreme } from "../chartMetrics";
 import type { WeatherStore } from "../data/store";
 import { shownClock, shownSun } from "../data/sun";
 import { dayFigure } from "../sourceTag";
-import { lineLabel, lineValues, num, signedDiff, UNIT, yearMark } from "../design/format";
+import { digitsOf, lineLabel, lineValues, num, signedDiff, UNIT, yearMark } from "../design/format";
 import { summaryCells } from "./chartDiff";
 import type { DataColor } from "../design/tokens";
 import { Badge, Button, CheckGlyph, confidenceOfRow, DayLabel, Glyph, SwipeHint } from "./kit";
@@ -182,16 +182,15 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     return () => clearTimeout(t);
   }, [saved]);
 
-  // One line per value, units by the design rules (format.ts). Digits: one decimal on every row,
-  // humidity and pressure too (62.0 %, 1016.3 hPa), so the summary's numbers and their decimal
-  // points stand in one grid (the day's pressure is given to 0.1 hPa, the mean humidity is a mean).
+  // One line per value. 桁は表と同じ 1 つの表（format.ts の digitsOf、量の定義の桁。12/12 渡辺さん）：
+  // 前は全部の行を小数 1 桁にしていて、同じ 2 日の湿度・気圧の差が表（±0）とまとめ（+0.8）で違って出た。
   const r = (key: string, metric: MetricId, label: string, unit: string, a: number | null, b: number | null, tone?: DataColor): Row => ({
     key,
     metric,
     label,
     unit,
     tone,
-    digits: 1,
+    digits: digitsOf(unit),
     a,
     b,
   });
@@ -206,9 +205,9 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     r("humidity", "humidity", "湿度", UNIT.percent, num(a?.humidity), num(b?.humidity), "humidity"),
     r("wind", "wind", "風速", UNIT.wind, num(a?.wind), num(b?.wind), "wind"),
     // 空気（11/25）：日の平均・最大（CAMS）と実測の平均。整数で（PM2.5・黄砂は µg/m³ の整数で読む）。
-    { ...r("pmMean", "visibility", "PM2.5 平均", "µg/m³", airOf(target)?.pmMean ?? null, airOf(other)?.pmMean ?? null, "pm25"), digits: 0 },
-    { ...r("dustMax", "visibility", "黄砂 最大", "µg/m³", airOf(target)?.dustMax ?? null, airOf(other)?.dustMax ?? null, "dust"), digits: 0 },
-    { ...r("measuredPm", "visibility", "実測 PM2.5", "µg/m³", airOf(target)?.measuredMean ?? null, airOf(other)?.measuredMean ?? null), digits: 0 },
+    r("pmMean", "visibility", "PM2.5 平均", "µg/m³", airOf(target)?.pmMean ?? null, airOf(other)?.pmMean ?? null, "pm25"),
+    r("dustMax", "visibility", "黄砂 最大", "µg/m³", airOf(target)?.dustMax ?? null, airOf(other)?.dustMax ?? null, "dust"),
+    r("measuredPm", "visibility", "実測 PM2.5", "µg/m³", airOf(target)?.measuredMean ?? null, airOf(other)?.measuredMean ?? null),
     // 視程は表と同じ最小（chartMetrics の視程、1時間の値のいちばん小さいもの）。上限（20 km以上）は値と差で保つ（summaryCells、R8-04）。
     r("visibilityMin", "visibility", "視程最小", "km", hourlyExtreme(hoursOf(target), "visibility", "min"), hourlyExtreme(hoursOf(other), "visibility", "min"), "visibility"),
     r("pMax", "pressure", "気圧最高", UNIT.pressure, hourlyExtreme(hoursOf(target), "pressure", "max"), hourlyExtreme(hoursOf(other), "pressure", "max"), "pressureHigh"),
@@ -651,7 +650,7 @@ function BetaRows({
                 {r.label}
                 <small className="unit">℃</small>
               </span>
-              <span className="cs-diff">{r.key === "range" ? (x != null && y != null ? `幅 ${signedDiff(x, y, 1) || "±0"}` : "") : signedDiff(x, y, 1)}</span>
+              <span className="cs-diff">{r.key === "range" ? (x != null && y != null ? `幅 ${signedDiff(x, y, "℃")}` : "") : signedDiff(x, y, "℃")}</span>
             </span>
             <span className="cs-val cs-b">{cell(b, r, loadingB, hidden?.b)}</span>
           </div>

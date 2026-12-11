@@ -80,7 +80,7 @@ describe("気象庁の予報との差の欄（jmaDiffCell）", () => {
     expect(jmaDiffCell({ ...base, jmaSame: null, jmaNear: "—" })).toEqual({ kind: "none" });
   });
 
-  it("予報と同じ値なら差は「±0」（0 を欠けと取り違えない）", () => {
-    expect(jmaDiffCell({ ...base, observed: 13 })).toEqual({ kind: "diff", text: "±0" });
+  it("予報と同じ値なら差は「±0.0」（0 を欠けと取り違えない。桁は気温の 1 桁）", () => {
+    expect(jmaDiffCell({ ...base, observed: 13 })).toEqual({ kind: "diff", text: "±0.0" });
   });
 });

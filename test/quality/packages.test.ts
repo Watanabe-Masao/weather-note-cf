@@ -28,7 +28,7 @@ describe("層 1 共通 C-a（欠けを 0 として扱わない）", () => {
 
 // 確かめの確かめ：わざと誤った実装を、パッケージが落とすこと（docs/test-quality.md「試験の層」の工夫 1）
 describe("確かめの確かめ（わざと誤った実装を落とす）", () => {
-  const fmt = (d: number) => (d === 0 ? "±0" : d > 0 ? `+${d.toFixed(1)}` : `−${(-d).toFixed(1)}`);
+  const fmt = (d: number) => (d === 0 ? "±0.0" : d > 0 ? `+${d.toFixed(1)}` : `−${(-d).toFixed(1)}`);
   const r1 = (v: number) => Math.round(v * 10) / 10;
   const good = (a: number, b: number) => fmt(r1(r1(a) - r1(b)));
   it("正しい実装は、差の型を通る", () => expect(checkDiff(good)).toEqual([]));

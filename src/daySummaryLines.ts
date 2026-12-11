@@ -14,6 +14,7 @@ import { SECTORS, sectorOf, windOf, windSummary } from "../shared/windDirection"
 import { hoursOf } from "../shared/timeBands";
 import type { WeatherRow } from "../shared/types";
 import { formatNumber, roundJma } from "../shared/numbers";
+import { digitsOf } from "./design/format";
 import { meets, TH } from "../shared/weatherThresholds";
 import { WORD_BOUNDS } from "../shared/wpe/ledger";
 
@@ -202,7 +203,8 @@ function airLine(x: SummaryInput): string {
   const pLo = hourlyExtreme(x.hours, "pressure", "min");
   const pHi = hourlyExtreme(x.hours, "pressure", "max");
   const pKnown = (x.hours ?? []).filter((r) => num(r.pressure) != null).length;
-  const parts = [hum != null ? `湿度 平均 ${formatNumber(hum, 0)}%` : isInsufficient(x.row, "humidity") ? `湿度は${INSUFFICIENT.label}` : null, pLo != null && pHi != null ? `気圧 ${formatNumber(pLo, 0) === formatNumber(pHi, 0) ? formatNumber(pLo, 0) : `${formatNumber(pLo, 0)}〜${formatNumber(pHi, 0)}`} hPa${pKnown < DAY_HOURS ? `（${PART}）` : ""}` : null].filter(Boolean);
+  const hp = (v: number) => formatNumber(v, digitsOf("hPa"));
+  const parts = [hum != null ? `湿度 平均 ${formatNumber(hum, digitsOf("%"))}%` : isInsufficient(x.row, "humidity") ? `湿度は${INSUFFICIENT.label}` : null, pLo != null && pHi != null ? `気圧 ${hp(pLo) === hp(pHi) ? hp(pLo) : `${hp(pLo)}〜${hp(pHi)}`} hPa${pKnown < DAY_HOURS ? `（${PART}）` : ""}` : null].filter(Boolean);
   return parts.length ? parts.join("・") : "—";
 }
 

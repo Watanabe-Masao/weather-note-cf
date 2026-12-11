@@ -1314,9 +1314,10 @@ button.label-feel:active { transform: scale(0.97); }
 .cell-value.long {
   font-size: var(--size-base);
 }
+.cell-value.longer { font-size: var(--size-sm); } /* 6 文字以上（1016.4 hPa、12/12）：一段下げる。374 幅以下は xs で、列の余白も外す（同じ行はどれも 6 文字なので小数点はそろう） */
 @media (max-width: 374px) {
-  .cell-value.long,
-  .cell-value.cell-diff.long { font-size: var(--size-sm); }
+  .cell-value.long, .cell-value.cell-diff.long { font-size: var(--size-sm); }
+  .cell-value.longer, .cell-value.cell-diff.longer { font-size: var(--size-xs); } .strip-col .cell-value.longer { padding-right: 0; }
 }
 
 .cell-feel {
