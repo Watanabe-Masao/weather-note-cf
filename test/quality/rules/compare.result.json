@@ -1,0 +1,147 @@
+{
+ "ledger": "test/quality/rules/compare.json",
+ "head": "0967a3f3",
+ "at": "2026-12-11T16:27:00.246Z",
+ "results": [
+  {
+   "rule": "C01",
+   "mutation": "C01-a",
+   "why": "前年同曜日を 365 日前にする（「1 年前」と取り違える、ありがちな誤り）",
+   "wrong": "2027-03-01",
+   "catch": [
+    {
+     "file": "test/data/prev-year.test.ts",
+     "test": "2/29（案B）",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '2027-03-01' to be '2027-03-02' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C01",
+   "mutation": "C01-b",
+   "why": "2/29 にも前年の同じ日付があるとする（存在しない 2/29 を作る）",
+   "wrong": "2027-02-29",
+   "catch": [
+    {
+     "file": "test/data/prev-year.test.ts",
+     "test": "2/29（案B）",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '2027-02-29' to be null",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C04",
+   "mutation": "C04-a",
+   "why": "引いてから丸める（丸める前の差を出す。画面の数が足し算で合わなくなる）",
+   "wrong": "+0.9",
+   "catch": [
+    {
+     "file": "test/data/format.test.ts",
+     "test": "rounds each value first",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '+0.9' to be '+0.8' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C05",
+   "mutation": "C05-a",
+   "why": "比べる側の欠けを 0 として差を出す",
+   "wrong": "+12.0",
+   "catch": [
+    {
+     "file": "test/ui/hour-compare-read.test.ts",
+     "test": "片方が欠けたら空",
+     "wrong": "+10.0",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '+10.0' to be '' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C06",
+   "mutation": "C06-a",
+   "why": "方法の違いを見ない（いつも比べられるとする）",
+   "wrong": true,
+   "catch": [
+    {
+     "file": "test/availability.test.ts",
+     "test": "またいで比べない",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected true to be false // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C06",
+   "mutation": "C06-b",
+   "why": "使う所：差の 1 文が「比べられない」の印を無視する",
+   "wrong": "最小視程は、前年より少なくとも8.0 km長い",
+   "catch": [
+    {
+     "file": "test/ui/chart-diff.test.ts",
+     "test": "1文も差を言わない",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '最小視程は、前年より少なくとも8.0 km長い' to be '最小視程は、観測の方法が違う日どうしなので比べません' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C07",
+   "mutation": "C07-a",
+   "why": "下の端どうしの差を切り捨てずに四捨五入する（言い切れない大きさを言う）",
+   "wrong": "+8.0以上",
+   "catch": [
+    {
+     "file": "test/data/visibility-diff.test.ts",
+     "test": "20 と 12.04",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '+8.0以上' to be '+7.9以上' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C07",
+   "mutation": "C07-b",
+   "why": "境目：ちょうど 20 を上限と見ない（> と >= の取り違え）",
+   "wrong": "長い（差は不明）",
+   "catch": [
+    {
+     "file": "test/data/visibility-diff.test.ts",
+     "test": "20 と 20",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '長い（差は不明）' to be '不明' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  }
+ ],
+ "restoredAndGreen": true,
+ "afterFail": [],
+ "failsOnEveryMutation": []
+}

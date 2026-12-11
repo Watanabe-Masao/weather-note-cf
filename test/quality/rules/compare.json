@@ -1,0 +1,88 @@
+{
+ "area": "比べの画面",
+ "version": "試作 1（2026-12-12）。必須の決まりのうち 5 つだけ。全部の台帳は手順 3 で",
+ "reviewed": "外の審査（12/12、条件付き承認。Project「比べの所の決まり_審査_返答_2026-12-12」）",
+ "rules": [
+  {
+   "id": "C01",
+   "rule": "前年の対応：同じ曜日はいつも 364 日前、同じ日付は 2/29 に相手が無い",
+   "weight": "必須",
+   "source": "12/9 渡辺さん 案B（全体レビュー L-01）",
+   "scope": "比べる画面の「前年の同じ日付」「前年の同じ曜日」。月・年の概要の期間の対応（sameRangeBack・sameDatePairs）はここに入れない（月年の所）",
+   "canon": { "define": "shared/prevYear.ts PREV_SAME_WEEKDAY・sameDateBack", "compute": "shared/prevYear.ts prevYearCompare", "use": ["src/compare.ts matchDate", "src/compare.ts compareGap（相手が無いときの理由）"] },
+   "answers": [
+    { "module": "shared/prevYear.ts", "expr": "M.prevYearCompare('2028-02-29', 'sameWeekday')", "expect": "2027-03-02" },
+    { "module": "shared/prevYear.ts", "expr": "M.prevYearCompare('2026-12-11', 'sameWeekday')", "expect": "2025-12-12" },
+    { "module": "shared/prevYear.ts", "expr": "M.prevYearCompare('2028-02-29', 'sameDate')", "expect": null },
+    { "module": "shared/prevYear.ts", "expr": "M.prevYearCompare('2028-03-01', 'sameDate')", "expect": "2027-03-01" }
+   ],
+   "mutations": [
+    { "id": "C01-a", "why": "前年同曜日を 365 日前にする（「1 年前」と取り違える、ありがちな誤り）", "file": "shared/prevYear.ts", "find": "export const PREV_SAME_WEEKDAY = 364;", "replace": "export const PREV_SAME_WEEKDAY = 365;", "probe": { "module": "shared/prevYear.ts", "expr": "M.prevYearCompare('2028-02-29', 'sameWeekday')" }, "catch": [{ "file": "test/data/prev-year.test.ts", "test": "2/29（案B）" }] },
+    { "id": "C01-b", "why": "2/29 にも前年の同じ日付があるとする（存在しない 2/29 を作る）", "file": "shared/prevYear.ts", "find": "(d.slice(5) === \"02-29\" ? null : `${+d.slice(0, 4) - 1}${d.slice(4)}`)", "replace": "(`${+d.slice(0, 4) - 1}${d.slice(4)}`)", "probe": { "module": "shared/prevYear.ts", "expr": "M.prevYearCompare('2028-02-29', 'sameDate')" }, "catch": [{ "file": "test/data/prev-year.test.ts", "test": "2/29（案B）" }] }
+   ]
+  },
+  {
+   "id": "C04",
+   "rule": "画面の差は見せている値どうし（それぞれを表の桁に丸めてから引く）",
+   "weight": "必須",
+   "source": "#151、数と単位の正本 N9（12/6）",
+   "scope": "画面に出す差（signedDiff）。解析の差・打ち切りの差・ずれの差は別の決まり（R-09）",
+   "canon": { "define": "src/design/format.ts signedDiff", "compute": "src/design/format.ts signedDiff", "use": ["src/compareBoardRead.ts boardDiffCell", "src/ui/chartDiff.ts summaryCells・tableCells", "src/hourCompareRead.ts hourDiff"] },
+   "answers": [
+    { "module": "src/design/format.ts", "expr": "M.signedDiff(22.14, 21.26, 1)", "expect": "+0.8" },
+    { "module": "src/design/format.ts", "expr": "M.signedDiff(-2.44, 2.54, 1)", "expect": "−4.9" }
+   ],
+   "mutations": [
+    { "id": "C04-a", "why": "引いてから丸める（丸める前の差を出す。画面の数が足し算で合わなくなる）", "file": "src/design/format.ts", "find": "roundJma(roundJma(x, digits) - roundJma(y, digits), digits)", "replace": "roundJma(x - y, digits)", "probe": { "module": "src/design/format.ts", "expr": "M.signedDiff(22.14, 21.26, 1)" }, "catch": [{ "file": "test/data/format.test.ts", "test": "rounds each value first" }] }
+   ]
+  },
+  {
+   "id": "C05",
+   "rule": "片方が欠けた日は差を出さない（0 とみなさない）",
+   "weight": "必須",
+   "source": "意味の契約 継-1（欠けを 0 とみなさない）、DS-10",
+   "scope": "画面の差（signedDiff を使う所すべて）",
+   "canon": { "define": "src/design/format.ts signedDiff", "compute": "src/design/format.ts signedDiff", "use": ["src/hourCompareRead.ts hourDiff", "src/compareBoardRead.ts boardDiffCell"] },
+   "answers": [
+    { "module": "src/design/format.ts", "expr": "M.signedDiff(12, null, '℃')", "expect": "" },
+    { "module": "src/design/format.ts", "expr": "M.signedDiff(null, 12, '℃')", "expect": "" }
+   ],
+   "mutations": [
+    { "id": "C05-a", "why": "比べる側の欠けを 0 として差を出す", "file": "src/design/format.ts", "find": "  const y = num(b);\n  if (x == null || y == null) return \"\";", "replace": "  const y = num(b) ?? 0;\n  if (x == null) return \"\";", "probe": { "module": "src/design/format.ts", "expr": "M.signedDiff(12, null, '℃')" }, "catch": [{ "file": "test/ui/hour-compare-read.test.ts", "test": "片方が欠けたら空", "wrong": "+10.0" }] }
+   ]
+  },
+  {
+   "id": "C06",
+   "rule": "観測の方法が違う日どうしは比べない（2020-02-03 の視程の自動化など）",
+   "weight": "必須",
+   "source": "11/25・12/4 19:51 渡辺さん",
+   "scope": "方法の変わり目を持つ項目（今は視程・天気）",
+   "canon": { "define": "shared/availability.ts（方法の区間）", "compute": "shared/availability.ts comparable", "use": ["src/compareBoardRead.ts boardDiffCell", "src/ui/chartDiff.ts diffSentence・tableCells・summaryCells"] },
+   "answers": [
+    { "module": "shared/availability.ts", "expr": "M.comparable('visibility', '2019-11-08', '2025-11-08')", "expect": false },
+    { "module": "src/ui/chartDiff.ts", "expr": "M.diffSentence('最小視程', 'km', 20, 12, 1, '前年', false, 20, true)", "expect": "最小視程は、観測の方法が違う日どうしなので比べません" }
+   ],
+   "mutations": [
+    { "id": "C06-a", "why": "方法の違いを見ない（いつも比べられるとする）", "file": "shared/availability.ts", "find": "return ma !== \"mixed\" && mb !== \"mixed\" && ma === mb;", "replace": "return true;", "probe": { "module": "shared/availability.ts", "expr": "M.comparable('visibility', '2019-11-08', '2025-11-08')" }, "catch": [{ "file": "test/availability.test.ts", "test": "またいで比べない" }] },
+    { "id": "C06-b", "why": "使う所：差の 1 文が「比べられない」の印を無視する", "file": "src/ui/chartDiff.ts", "find": "  if (apart) return `${label}は、観測の方法が違う日どうしなので比べません`;\n", "replace": "", "probe": { "module": "src/ui/chartDiff.ts", "expr": "M.diffSentence('最小視程', 'km', 20, 12, 1, '前年', false, 20, true)" }, "catch": [{ "file": "test/ui/chart-diff.test.ts", "test": "1文も差を言わない" }] }
+   ]
+  },
+  {
+   "id": "C07",
+   "rule": "視程の上限 20：「以上」の下の端。両方上限なら不明、片方だけなら下の端どうしを表の桁で切り捨て、切り捨てて 0 以下なら向きだけ",
+   "weight": "必須",
+   "source": "12/4 レビュー・12/4 19:51 渡辺さん、12/12 R-01",
+   "scope": "上限（打ち切り）のある項目の差。今は視程だけ",
+   "canon": { "define": "src/dayDetail.ts VISIBILITY_TOP・shared/wpe/vars.ts censorOf", "compute": "src/dayDetail.ts cappedDiff", "use": ["src/hourCompareRead.ts hourDiff（時刻ごとの読み取り）", "src/ui/chartDiff.ts tableCells・summaryCells・diffSentence"] },
+   "answers": [
+    { "module": "src/dayDetail.ts", "expr": "M.visibilityDiff(20, 12.04)", "expect": "+7.9以上" },
+    { "module": "src/dayDetail.ts", "expr": "M.visibilityDiff(20, 19.97)", "expect": "長い（差は不明）" },
+    { "module": "src/dayDetail.ts", "expr": "M.visibilityDiff(20, 20)", "expect": "不明" }
+   ],
+   "mutations": [
+    { "id": "C07-a", "why": "下の端どうしの差を切り捨てずに四捨五入する（言い切れない大きさを言う）", "file": "src/dayDetail.ts", "find": "Math.floor((a >= cap ? cap - b : cap - a) * k + 1e-9) / k", "replace": "Math.round((a >= cap ? cap - b : cap - a) * k) / k", "probe": { "module": "src/dayDetail.ts", "expr": "M.visibilityDiff(20, 12.04)" }, "catch": [{ "file": "test/data/visibility-diff.test.ts", "test": "20 と 12.04" }] },
+    { "id": "C07-b", "why": "境目：ちょうど 20 を上限と見ない（> と >= の取り違え）", "file": "src/dayDetail.ts", "find": "if (a >= cap && b >= cap) return \"不明\";", "replace": "if (a > cap && b > cap) return \"不明\";", "probe": { "module": "src/dayDetail.ts", "expr": "M.visibilityDiff(20, 20)" }, "catch": [{ "file": "test/data/visibility-diff.test.ts", "test": "20 と 20" }] }
+   ]
+  }
+ ]
+}
