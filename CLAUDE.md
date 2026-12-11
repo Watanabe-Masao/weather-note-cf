@@ -16,5 +16,6 @@
 - 見た目と操作：`docs/design-system.md`／一日の中の区切り：`docs/time-bands.md`
 - データの地図と表の置き場所：`docs/data-map.md`／知らせと障害の手引き：`docs/runbook.md`
 - WPE（解析エンジン）の基本理念：`docs/wpe-principles.md`
+- 試験の質（大事な決まりの台帳・壊して確かめる手順・チェックリスト）：`docs/test-quality.md`
 - 計算の決まり：`docs/engineering-principles.md`／WPE の型の研究の手順と基準：`docs/wpe-research-rules.md`（進め方と雛形：`docs/wpe-research-guide.md`）
 - 満月の物語：作り方 `docs/moon-story.md`、合否 `docs/moon-story-quality-standard.md`、手順 `docs/moon-story-quality-process.md`
