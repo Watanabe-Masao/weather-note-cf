@@ -12,7 +12,7 @@ for f in sorted(os.listdir(d)):
     if not f.endswith(".html"):
         continue
     t = open(os.path.join(d, f), encoding="utf-8", errors="replace").read()
-    m = re.search(r'<table[^>]*id="tablefix1"[^>]*>(.*?)</table>', t, re.S)
+    m = re.search(r"<table[^>]*id=[\"']tablefix1[\"'][^>]*>(.*?)</table>", t, re.S)
     print(f"## {f[:-5]}\n")
     if not m:
         print("表が無い\n")
