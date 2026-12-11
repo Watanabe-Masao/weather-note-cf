@@ -610,6 +610,78 @@
    "fills": [
     "差：正しい 2 つの日・時刻を選んでいるか（対象日を動かさない）"
    ]
+  },
+  {
+   "id": "C19",
+   "rule": "差の 1 文：主語は対象の日、相手は「〜より」。向きの言葉は差の符号どおり、大きさは画面の差、0 は「どちらも」、先の日は「見込み」、欠けは確認できないと言う",
+   "weight": "必須",
+   "source": "11/29 渡辺さんの言葉の案、外の審査 R-17（文の意味は強く）",
+   "scope": "比べのグラフの差の 1 文",
+   "canon": {
+    "define": "src/ui/chartDiff.ts diffSentence",
+    "compute": "src/ui/chartDiff.ts diffSentence",
+    "use": [
+     "src/ui/Chart.tsx（表のいちばん上の行で 1 文）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/ui/chartDiff.ts",
+     "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',false)",
+     "expect": "最高気温は前年より 2.5℃ 高い"
+    },
+    {
+     "module": "src/ui/chartDiff.ts",
+     "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',true)",
+     "expect": "最高気温は前年より 2.5℃ 高い見込み"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C19-a",
+     "why": "向きの言葉を逆にする",
+     "file": "src/ui/chartDiff.ts",
+     "find": "${d > 0 ? words[0] : words[1]}${tail}`;",
+     "replace": "${d < 0 ? words[0] : words[1]}${tail}`;",
+     "probe": {
+      "module": "src/ui/chartDiff.ts",
+      "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',false)"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「値から文」 diffSentence（差の 1 文、グラフの読み取り）：6 つの確かめ",
+       "wrong": "2.5℃ 低い"
+      }
+     ]
+    },
+    {
+     "id": "C19-b",
+     "why": "先の日に「見込み」を付け忘れる",
+     "file": "src/ui/chartDiff.ts",
+     "find": "  const tail = future ? \"見込み\" : \"\";",
+     "replace": "  const tail = future ? \"\" : \"\";",
+     "probe": {
+      "module": "src/ui/chartDiff.ts",
+      "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',true)"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「値から文」 diffSentence（差の 1 文、グラフの読み取り）：6 つの確かめ",
+       "wrong": "2.5℃ 高い\""
+      }
+     ]
+    }
+   ],
+   "layer": 2,
+   "contract": "型「値から文」（S-1〜S-6）",
+   "targets": [
+    "diffSentence"
+   ],
+   "fills": [
+    "差：出た差を、文・色・印が正しく使っているか（差の 1 文の向き・主語）"
+   ]
   }
  ],
  "layers": "層 1 共通・層 2 型（test/support/packages/*.ts、当てる関数は test/quality/packages.test.ts）・層 3 個別。docs/test-quality.md「試験の層」",
@@ -653,9 +725,10 @@
    "hole": "出た差を、文・色・印が正しく使っているか",
    "must": true,
    "filledBy": [
-    "C06"
+    "C06",
+    "C19"
    ],
-   "open": "差の 1 文の向き・主語（型「値から文」）はまだ。C06-b は「比べられない」の印だけ"
+   "open": "使う所（Chart.tsx が対象・相手の順で渡すか）は描画の試験がまだ"
   },
   {
    "package": "共通",
