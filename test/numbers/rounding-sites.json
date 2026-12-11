@@ -1517,6 +1517,31 @@
   "n": 3,
   "why": "AI の使用量（ニューロン）と秒"
  },
+ "src/ui/SeasonWalk.tsx#SeasonWalk:Math.floor": {
+  "kind": "geom",
+  "n": 1,
+  "why": "季節の歩みの図の座標（path の小数1桁）と、目盛りを 5℃ 刻みに広げる床・天井。値の丸めは formatNumber"
+ },
+ "src/ui/SeasonWalk.tsx#SeasonWalk:Math.ceil": {
+  "kind": "geom",
+  "n": 1,
+  "why": "季節の歩みの図の座標（path の小数1桁）と、目盛りを 5℃ 刻みに広げる床・天井。値の丸めは formatNumber"
+ },
+ "src/ui/SeasonWalk.tsx#line:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "季節の歩みの図の座標（path の小数1桁）と、目盛りを 5℃ 刻みに広げる床・天井。値の丸めは formatNumber"
+ },
+ "src/ui/SeasonWalk.tsx#band:toFixed": {
+  "kind": "geom",
+  "n": 4,
+  "why": "季節の歩みの図の座標（path の小数1桁）と、目盛りを 5℃ 刻みに広げる床・天井。値の丸めは formatNumber"
+ },
+ "src/ui/SeasonWalk.tsx#runPath:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "季節の歩みの図の座標（path の小数1桁）と、目盛りを 5℃ 刻みに広げる床・天井。値の丸めは formatNumber"
+ },
  "src/ui/Settings.tsx#moveThreshold:Math.round": {
   "kind": "other",
   "n": 1,

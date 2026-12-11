@@ -1930,6 +1930,14 @@ with sync_playwright() as p:
               and "1か月は季節の流れを含みます" in n30["say"] and n30["line"] == 1 and "平年 20.0℃ より" in n30["pick"],
               (nrow, no_z, why, n30))
         check("SD1s 気温の立ち位置は「統計」の面（概要には無い）：直近の日の棒・平均の線・統計値。棒に触ると、その日が下の欄に出る（#646、12/1）", no_stand_in_glance and st0["bars"] >= 2 and st0["mean"] == 1 and st0["stats"] >= 4 and st_ok, str(st0))
+        # 季節の歩み（道B の最初の出口、12/11）：［この季節］で今年と比べる年の 2 つの図、表は 4 行。‹ で 1 年さかのぼる。
+        pg.locator(".dg-stand .chip", has_text="この季節").click(); settle(lambda: pg.locator(".sw .sw-fig").count() == 2, 10)
+        sw0 = pg.evaluate("() => ({ figs: document.querySelectorAll('.sw .sw-fig').length, rows: document.querySelectorAll('.sw-tb tbody tr').length, head: document.querySelector('.sw-cmp-head b')?.textContent ?? '', band: document.querySelectorAll('.sw .dg-stand-band').length })")
+        pg.locator(".sw-cmp-head button[aria-label='前の年']").click(); calm(300)
+        sw1 = pg.locator(".sw-cmp-head b").first.text_content() or ""
+        if os.environ.get("WN_D1"): pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-season.png"))
+        check("SD1w この季節：今年と比べる年の図（同じ帯）、表は今年・同じ日々・差・季節まるごとの 4 行、‹ で 2年前へ", sw0["figs"] == 2 and sw0["rows"] == 4 and sw0["band"] == 4 and sw0["head"].startswith("去年") and sw1.startswith("2年前"), (sw0, sw1))
+        pg.locator(".dg-stand .chip", has_text="1週間").click(); calm(300)
         pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="概要").click(); calm()
         text_open()
         settle(lambda: pg.locator(".dd-hero .dd-kind").count() == 1 and pg.locator(".dd-sum-row").count() == 6, 10)

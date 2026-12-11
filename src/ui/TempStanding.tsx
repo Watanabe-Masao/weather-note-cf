@@ -21,6 +21,7 @@ import { NormalWhy } from "./NormalWhy";
 import { run } from "../../shared/wpe/op";
 import { standingStats } from "../../shared/wpe/ops/standing";
 import { seriesOfDays } from "../../shared/wpe/series";
+import { SeasonWalk } from "./SeasonWalk";
 import { NORMAL_STEPS, normalWord, placeWord, r1, ranksOf, spreadRefAt, type StandDay, type Stats } from "./tempStanding";
 
 type TempKey = "max" | "min" | "temp";
@@ -52,12 +53,13 @@ export function TempStanding({
   /** 平年値（気象庁 1991〜2020）。まだ・地点に無いときは null（平年の線と言葉を出さない）。 */
   normals?: Normals | null;
 }) {
-  const [span, setSpan] = useState<Span>(7);
+  const [span, setSpan] = useState<Span | "season">(7);
   const [order, setOrder] = useState<"rank" | "date">("rank");
   const [pick, setPick] = useState<string | null>(null);
   // 範囲は今日までで切る（先の日は予報なので、範囲にも統計値にも入れない）。
   const end = date > today ? today : date;
-  const dates = useMemo(() => Array.from({ length: span }, (_, i) => addDays(end, i - span + 1)), [end, span]);
+  const nDays = span === "season" ? 7 : span;
+  const dates = useMemo(() => Array.from({ length: nDays }, (_, i) => addDays(end, i - nDays + 1)), [end, nDays]);
   // 3か月ぶんの日の値を、見ている日の後で取りに行く（まだ持っていない日だけ、store が数える）。
   useEffect(() => {
     store?.prefetch(station, Array.from({ length: 90 }, (_, i) => addDays(end, -i)), "standing", Priority.Ahead);
@@ -66,6 +68,29 @@ export function TempStanding({
   useEffect(() => setPick(null), [date, span, tk]);
   const figRef = useRef<SVGSVGElement>(null);
   const down = useRef(false);
+  const spanPick = (
+    <span className="dg-pick" role="group" aria-label="範囲">
+      {SPANS.map((n) => (
+        <Chip key={n} size="sm" on={span === n} onClick={() => setSpan(n)}>
+          {SPAN_NAME[n]}
+        </Chip>
+      ))}
+      <Chip size="sm" on={span === "season"} onClick={() => setSpan("season")}>
+        この季節
+      </Chip>
+    </span>
+  );
+  if (span === "season") {
+    return (
+      <section className="dg-stand" aria-label="この季節の歩み">
+        <div className="dg-stand-head">
+          <span className="ds-note">この季節の歩み</span>
+          {spanPick}
+        </div>
+        <SeasonWalk store={store} station={station} end={end} today={today} tk={tk} color={color} rowOf={rowOf} normals={normals} />
+      </section>
+    );
+  }
 
   const normalOf = (d: string) => {
     const v = normals?.days.get(d.slice(5))?.[tk];
@@ -209,13 +234,7 @@ export function TempStanding({
     <section className="dg-stand" aria-label="この中での立ち位置">
       <div className="dg-stand-head">
         <span className="ds-note">この中での立ち位置</span>
-        <span className="dg-pick" role="group" aria-label="範囲">
-          {SPANS.map((n) => (
-            <Chip key={n} size="sm" on={span === n} onClick={() => setSpan(n)}>
-              {SPAN_NAME[n]}
-            </Chip>
-          ))}
-        </span>
+        {spanPick}
       </div>
       <p className="dg-stand-say">
         {head}

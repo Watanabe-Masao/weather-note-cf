@@ -6504,7 +6504,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dg-stand-fig { touch-action: pan-y; cursor: pointer; user-select: none; }
 .dg-stand-fig:focus-visible { outline: var(--stroke-focus) solid var(--line-focus); outline-offset: var(--space-1); }
 .dg-stand-bar { fill: var(--c); }
-.dg-stand-bar.dim { opacity: 0.3; }
+.dg-stand-bar.dim, .sw-val.faint { opacity: 0.3; }
 .dg-stand-bar.near { opacity: 0.6; stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
 .dg-stand-bar.on { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
 .dg-stand-bar.fc { fill: none; stroke: var(--c); stroke-width: var(--stroke-select); stroke-dasharray: 3 2; }
@@ -6542,6 +6542,11 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dg-stand-pick { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--surface-raised); min-height: 40px; }
 .dg-stand-pick b { color: var(--ink-primary); font-size: var(--size-sm); font-family: var(--font-numeric); }
 .dg-stand-nb { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+/* 季節の歩み（「気温の立ち位置」の［この季節］、SeasonWalk.tsx）：上が今年、下が比べる年（横のスワイプで替える）。同じ目盛り・同じ帯。帯は dg-stand-band を 2 枚重ね（内側の「ふつうの幅」が濃く見える）、薄い線は dg-stand-bar.dim と同じ透かし */
+.sw, .sw-fig, .sw-cmp { display: grid; gap: var(--space-1); min-width: 0; margin: 0; } .sw { gap: var(--space-2); } .sw-cmp { touch-action: pan-y; user-select: none; } .sw-fig svg { width: 100%; height: auto; display: block; } .sw-fig figcaption, .sw-cmp-head { font-size: var(--size-sm); } .sw-fig figcaption small, .sw-foot { color: var(--ink-secondary); font-size: var(--size-xs); } .sw-foot { margin: 0; } .sw-cmp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.sw-grid { stroke: var(--line-soft); stroke-width: var(--stroke-hair); } .sw-ax { fill: var(--ink-tertiary); font-size: var(--size-xs); font-family: var(--font-numeric); } .sw-today { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 2 2; } .sw-normal { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-select); stroke-linejoin: round; }
+.sw-val { fill: none; stroke: var(--c); stroke-width: var(--stroke-select); stroke-linejoin: round; stroke-linecap: round; } .sw-val.faint { stroke-width: var(--stroke-hair); } .sw-val.fc { stroke-dasharray: 3 3; } .sw-dot { fill: var(--c); } .sw-dot.ins { fill: none; stroke: var(--status-warning); stroke-width: var(--stroke-hair); }
+.sw-tw { overflow-x: auto; } .sw-tb { width: 100%; border-collapse: collapse; font-size: var(--size-sm); font-family: var(--font-numeric); font-variant-numeric: tabular-nums; } .sw-tb th, .sw-tb td { padding: var(--space-1); border-bottom: var(--stroke-hair) solid var(--line-soft); text-align: right; white-space: nowrap; } .sw-tb tbody th { text-align: left; font-weight: var(--weight-regular); color: var(--ink-secondary); white-space: normal; font-family: inherit; } .sw-tb thead th { font-size: var(--size-xs); color: var(--ink-secondary); font-weight: var(--weight-regular); } .sw-tb tr.diff th, .sw-tb tr.diff td { font-weight: var(--weight-bold); color: var(--ink-primary); } .sw-tb tr.dim th, .sw-tb tr.dim td { color: var(--ink-tertiary); }
 .dg-stand-stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .dg-stand-stats > div { display: grid; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; min-width: 0; }
 .dg-stand-stats > div.wide { grid-column: 1 / -1; display: block; line-height: 1.6; }
