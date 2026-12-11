@@ -1,12 +1,12 @@
 {
  "version": 1,
  "note": "守られ方の地図（段1-M8）。作り直し：PROTECT_WRITE=1 npx vitest run test/quality/protection-map.test.ts。変種の試験は言葉で拾ったおおよその数。e2e は名前の一致（12/9 と同じ数え方で、名前の似たファイルは多めに出る）",
- "files": 459,
+ "files": 460,
  "median": 10.17,
  "areas": {
   "比べ": {
-   "score": 4.505,
-   "lines": 3132,
+   "score": 4.642,
+   "lines": 3166,
    "zero": [],
    "reached": false
   },

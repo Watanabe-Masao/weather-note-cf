@@ -71,6 +71,11 @@
     "n": 1,
     "cls": "weather"
   },
+  "src/hourCompareRead.ts#fewDaysNote:Math.min": {
+    "n": 1,
+    "cls": "weather",
+    "why": "HourCompare から移しただけ（12/11 段1 比べ rd-1a）。中央値に使った日数の少ない方"
+  },
   "src/startupTiming.ts#markFirstView:reduce": {
     "n": 1,
     "cls": "weather"
@@ -170,10 +175,6 @@
   "src/ui/HourCompare.tsx#HourCompare.tick:Math.max": {
     "n": 1,
     "cls": "draw"
-  },
-  "src/ui/HourCompare.tsx#HourCompare:Math.min": {
-    "n": 1,
-    "cls": "weather"
   },
   "src/ui/LearnedCompareBoard.tsx#LearnedCompareBoard:reduce": {
     "n": 1,
