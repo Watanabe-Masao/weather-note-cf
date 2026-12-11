@@ -1937,11 +1937,14 @@ with sync_playwright() as p:
         check("SD1s 気温の立ち位置は「統計」の面（概要には無い）：直近の日の棒・平均の線・統計値。棒に触ると、その日が下の欄に出る（#646、12/1）", no_stand_in_glance and st0["bars"] >= 2 and st0["mean"] == 1 and st0["stats"] >= 4 and st_ok, str(st0))
         # 季節の歩み（道B の最初の出口、12/11）：［この季節］で今年と比べる年の 2 つの図、表は 4 行。‹ で 1 年さかのぼる。
         pg.locator(".dg-stand .chip", has_text="この季節").click(); settle(lambda: pg.locator(".sw .sw-fig").count() == 3, 10)
-        sw0 = pg.evaluate("() => ({ figs: document.querySelectorAll('.sw .sw-fig').length, rows: document.querySelectorAll('.sw-tb tbody tr').length, head: document.querySelector('.sw-cmp-head b')?.textContent ?? '', band: document.querySelectorAll('.sw .dg-stand-band').length })")
+        sw0 = pg.evaluate("""() => { const f = [...document.querySelectorAll('.sw .sw-fig')].filter((e) => e.querySelector('.dg-stand-band')); const w = (e) => e.querySelector('.dg-stand-band').getBBox().width;
+          const tk = (e) => [...e.querySelectorAll('svg')][1] ? [...[...e.querySelectorAll('svg')][1].querySelectorAll('text.sw-ax')].slice(0, 4).map((t) => t.textContent).join(',') : '';
+          return { figs: document.querySelectorAll('.sw .sw-fig').length, rows: document.querySelectorAll('.sw-tb tbody tr').length, head: document.querySelector('.sw-cmp-head b')?.textContent ?? '', band: document.querySelectorAll('.sw .dg-stand-band').length,
+            sameBand: f.length === 2 && Math.abs(w(f[0]) - w(f[1])) < 1, sameRun: f.length === 2 && tk(f[0]) === tk(f[1]) } }""")
         pg.locator(".sw-cmp-head button[aria-label='前の年']").click(); calm(300)
         sw1 = pg.locator(".sw-cmp-head b").first.text_content() or ""
         if os.environ.get("WN_D1"): pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-season.png"))
-        check("SD1w この季節：今年と比べる年の図（同じ帯）、表は今年・同じ日々・差・季節まるごとの 4 行、‹ で 2年前へ", sw0["figs"] == 3 and sw0["rows"] == 4 and sw0["band"] == 4 and sw0["head"].startswith("去年") and sw1.startswith("2年前"), (sw0, sw1))
+        check("SD1w この季節：今年と比べる年の図（同じ帯。今年も予報の先まで帯を引く。通算のずれは上下で同じ目盛り）、表は今年・同じ日々・差・季節まるごとの 4 行、‹ で 2年前へ", sw0["figs"] == 3 and sw0["rows"] == 4 and sw0["band"] == 4 and sw0["sameBand"] and sw0["sameRun"] and sw0["head"].startswith("去年") and sw1.startswith("2年前"), (sw0, sw1))
         nyr = pg.locator(".sw .sw-yr").count(); pg.locator(".sw .sw-yr-hit").first.dispatch_event("click"); calm(300)
         check("SD1x 年の並び：各年の点（1990〜2025 の 36 年）、点を押すとその年と比べる", nyr == 36 and "年前" in (pg.locator(".sw-cmp-head b").first.text_content() or "") and pg.locator(".sw .sw-yr.on").count() == 1, (nyr, pg.locator(".sw-cmp-head b").first.text_content()))
         pg.locator(".dg-stand .chip", has_text="1週間").click(); calm(300)

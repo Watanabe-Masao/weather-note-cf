@@ -1524,8 +1524,8 @@
  },
  "src/ui/SeasonWalk.tsx#SeasonWalk:Math.ceil": {
   "kind": "geom",
-  "n": 1,
-  "why": "季節の歩みの図の座標（path の小数1桁）と、目盛りを 5℃ 刻みに広げる床・天井。値の丸めは formatNumber"
+  "n": 2,
+  "why": "季節の歩みの図の目盛りを 5℃ 刻みへ、通算のずれの小図の目盛りを 1℃ 刻みへ広げる天井（2 つの図で同じ）"
  },
  "src/ui/SeasonWalk.tsx#line:toFixed": {
   "kind": "geom",
@@ -1536,6 +1536,11 @@
   "kind": "geom",
   "n": 4,
   "why": "季節の歩みの図の座標（path の小数1桁）と、目盛りを 5℃ 刻みに広げる床・天井。値の丸めは formatNumber"
+ },
+ "src/ui/SeasonWalk.tsx#Chart:Math.floor": {
+  "kind": "geom",
+  "n": 1,
+  "why": "通算のずれの小図の目盛り（半分の位置の線）"
  },
  "src/ui/SeasonWalk.tsx#runPath:toFixed": {
   "kind": "geom",
