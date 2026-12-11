@@ -410,14 +410,14 @@
     "cls": "weather"
   },
   "src/ui/YearStrip.tsx#YearStrip:Math.max": {
-    "n": 1,
+    "n": 2,
     "cls": "draw",
-    "why": "年の並びの図の幅と最初の年（表示）。各年の数は shared/seasonWalk.ts の yearStats"
+    "why": "年の並びの図の幅・最初の年・点の積み上げの詰め方（表示）。各年の数は shared/seasonWalk.ts の yearStats"
   },
   "src/ui/YearStrip.tsx#YearStrip:Math.min": {
     "n": 1,
     "cls": "draw",
-    "why": "年の並びの図の幅と最初の年（表示）。各年の数は shared/seasonWalk.ts の yearStats"
+    "why": "年の並びの図の幅・最初の年・点の積み上げの詰め方（表示）。各年の数は shared/seasonWalk.ts の yearStats"
   },
   "src/ui/forecastHistory/ForecastHistory.tsx#ForecastHistoryPanel:Math.max": {
     "n": 2,

@@ -268,6 +268,13 @@ function Chart({
   const half = Math.floor(runSpan / 2);
   const runTicks = runSpan <= 3 ? [-2, 2] : [-runSpan, -half, half, runSpan];
   const lastRun = run[Math.min(upTo, run.length - 1)];
+  // 値の字は図の中に収める（上下は目盛りの端・下の説明と重ねない。右端近くでは線の左に置く）
+  const runEndX = x(Math.min(upTo, run.length - 1));
+  const runLabel = {
+    end: runEndX > W - R - 44,
+    x: runEndX > W - R - 44 ? runEndX - 4 : runEndX + 4,
+    y: Math.min(CH - 12, Math.max(10, lastRun == null ? 0 : runEndX > W - R - 44 ? (lastRun >= 0 ? cy(lastRun) + 11 : cy(lastRun) - 4) : cy(lastRun) + 3)),
+  };
   return (
     <figure className="sw-fig" style={{ ["--c" as string]: color }}>
       {title && (
@@ -316,7 +323,7 @@ function Chart({
         {!now && <path className="sw-val faint" d={runPath(run, upTo, run.length - 1, x, cy)} />}
         <path className="sw-val" d={runPath(run, 0, Math.min(upTo, run.length - 1), x, cy)} />
         {lastRun != null && (
-          <text className="sw-ax" x={x(Math.min(upTo, run.length - 1)) + 4} y={cy(lastRun) - 3}>
+          <text className="sw-ax" x={runLabel.x} y={runLabel.y} textAnchor={runLabel.end ? "end" : "start"}>
             {sg(lastRun)}
           </text>
         )}
