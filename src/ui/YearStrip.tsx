@@ -78,12 +78,17 @@ export function YearStrip({
   const span = Math.max(2, Math.ceil(Math.max(...all.map(Math.abs), 0)));
   const x = (v: number) => L + ((W - L - R) * (v + span)) / (2 * span);
   const bins = new Map<number, number>();
-  const placed = points.map((p) => {
+  const stacked = points.map((p) => {
     const b = Math.round(p.gap / 0.25);
     const k = bins.get(b) ?? 0;
     bins.set(b, k + 1);
-    return { ...p, cy: 70 - k * 7 };
+    return { ...p, k };
   });
+  // 積み上げが「今年」の字（上端）に届くときは、点の間を詰める
+  const maxK = Math.max(0, ...stacked.map((p) => p.k));
+  const step = maxK > 0 ? Math.min(7, 44 / maxK) : 7;
+  const placed = stacked.map((p) => ({ ...p, cy: 70 - p.k * step }));
+  const sel = points.find((p) => p.year === cmpYear);
   const ticks: number[] = [];
   for (let v = -span; v <= span; v++) ticks.push(v);
   const first = points.length ? Math.min(...points.map((p) => p.year)) : null;
@@ -117,13 +122,6 @@ export function YearStrip({
             <title>{`${p.year}年 ${sg(p.gap)}`}</title>
           </circle>
         ))}
-        {placed
-          .filter((p) => p.year === cmpYear)
-          .map((p) => (
-            <text key="sel" className="sw-ax" x={x(p.gap)} y={p.cy - 8} textAnchor="middle">
-              {p.year}
-            </text>
-          ))}
         {baseGap != null && (
           <g>
             <circle className="sw-dot" cx={x(baseGap)} cy={14} r={5} />
@@ -135,6 +133,7 @@ export function YearStrip({
         )}
       </svg>
       <p className="sw-foot">
+        {sel ? `比べている年：${sel.year}年 ${sg(sel.gap)}。` : ""}
         {points.length}年（{first}年〜）{skipped > 0 ? `。同じ日々に欠け・資料不足のある ${skipped} 年は並べていない` : ""}
       </p>
     </figure>
