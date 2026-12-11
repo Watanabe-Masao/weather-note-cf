@@ -12,9 +12,10 @@ describe("2 つの値の差（hourDiff・pairDiff）", () => {
     expect(hourDiff("temp", "℃", 10, null)).toBe("");
   });
 
-  it("視程は 20 がからむと「以下・以上」か、分からない", () => {
-    expect(hourDiff("visibility", "km", 20, 12)).toMatch(/以上/);
-    expect(hourDiff("visibility", "km", 20, 20)).toBe("");
+  it("視程は 20 がからむと、値の表と同じ決まり（下の端どうしを切り捨て、両方 20 なら不明。固定の答えは test/data/visibility-diff.test.ts）", () => {
+    expect(hourDiff("visibility", "km", 20, 12.04)).toBe("+7.9以上");
+    expect(hourDiff("visibility", "km", 20, 19.97)).toBe("長い（差は不明）");
+    expect(hourDiff("visibility", "km", 20, 20)).toBe("不明");
   });
 
   it("比べる日が無いとき・日照時間（h）は差を出さない", () => {
@@ -52,7 +53,7 @@ describe("手前との差どうしの差（devPairDiff）", () => {
   it("視程で 20（以上）がからむと、ずれの差は分からない（空）", () => {
     expect(devPairDiff("visibility", "km", 20, 15, 10, 8)).toBe("");
     expect(devPairDiff("visibility", "km", 12, 15, 10, 20)).toBe("");
-    expect(devPairDiff("visibility", "km", 12, 15, 10, 8)).not.toBe("");
+    expect(devPairDiff("visibility", "km", 12, 15, 10, 8)).toBe("−5.0"); // (12−15) − (10−8)
   });
 });
 
@@ -79,8 +80,7 @@ describe("気象庁の予報との差の欄（jmaDiffCell）", () => {
     expect(jmaDiffCell({ ...base, jmaSame: null, jmaNear: "—" })).toEqual({ kind: "none" });
   });
 
-  it("予報と同じ値なら差は 0 の表し方（signedDiff の決まり）", () => {
-    const c = jmaDiffCell({ ...base, observed: 13 });
-    expect(c.kind).toBe("diff");
+  it("予報と同じ値なら差は「±0」（0 を欠けと取り違えない）", () => {
+    expect(jmaDiffCell({ ...base, observed: 13 })).toEqual({ kind: "diff", text: "±0" });
   });
 });

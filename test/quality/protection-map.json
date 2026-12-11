@@ -5,14 +5,14 @@
  "median": 10.34,
  "areas": {
   "比べ": {
-   "score": 4.729,
+   "score": 4.746,
    "lines": 3232,
    "zero": [],
    "reached": false
   },
   "1日": {
-   "score": 12.02,
-   "lines": 2306,
+   "score": 12.118,
+   "lines": 2316,
    "zero": [
     "src/ui/DaySummaryCard.tsx",
     "src/ui/TodaySplit.tsx"

@@ -49,17 +49,27 @@ export const FEEL_METRIC: DetailMetric = { id: "feel", label: "肌感", unit: "�
 export const VISIBILITY_TOP = 20;
 
 /**
- * a − b for 視程, when a value may be the cap (20 = "20 km or more"): both at the cap → unknown (""),
- * b at the cap → a − b is at most a − 20 ("…以下"), a at the cap → at least 20 − b ("…以上").
+ * 上限つきの値の差（上限 cap は「それ以上」：視程の 20 km）。12/4 のレビューで決めた決まり（値の表・差の 1 文と同じ）：
+ * - どちらも上限 → 差は「不明」
+ * - 片方だけ上限 → 下の端どうしの差を、表の桁で**切り捨て**（言い切れる大きさだけ）。上限の側が a なら「+7.9以上」、b なら「−7.9以下」
+ *   （20 km以上と 12.04 km は +7.9以上。切り捨ての前に丸めない）
+ * - 切り捨てると 0 以下（20 km以上と 19.97 km）→ 向きは分かるが大きさは言えないので「長い（差は不明）」「短い（差は不明）」
+ * - 上限かは丸める前の値で見る（19.97 は上限ではない）。どちらも上限の下なら、ふつうの表示の差（signedDiff）
+ * - 片方が欠けたら ""（差を出さない）
+ * 12/12 段1 比べ（外の審査 R-01）：時刻ごとの読み取りだけが、丸めてから引いて「+8.0以上」「±0以上」と出していたのを、ここへまとめた。
  */
-export function visibilityDiff(a: number | null, b: number | null): string {
+export function cappedDiff(a: number | null, b: number | null, digits: number, cap: number, words: readonly [string, string]): string {
   if (a == null || b == null) return "";
-  const capA = a >= VISIBILITY_TOP;
-  const capB = b >= VISIBILITY_TOP;
-  if (capA && capB) return "";
-  const d = signedDiff(Math.min(a, VISIBILITY_TOP), Math.min(b, VISIBILITY_TOP), "km");
-  return capB ? `${d}以下` : capA ? `${d}以上` : d;
+  if (a < cap && b < cap) return signedDiff(a, b, digits);
+  if (a >= cap && b >= cap) return "不明";
+  const k = 10 ** digits;
+  const least = Math.floor((a >= cap ? cap - b : cap - a) * k + 1e-9) / k;
+  if (least <= 0) return `${a >= cap ? words[0] : words[1]}（差は不明）`;
+  return a >= cap ? `+${formatNumber(least, digits)}以上` : `−${formatNumber(least, digits)}以下`;
 }
+
+/** 視程の a − b（時刻ごとの比べの読み取り）。決まりは cappedDiff（値の表・差の 1 文と同じ）。 */
+export const visibilityDiff = (a: number | null, b: number | null): string => cappedDiff(a, b, 1, VISIBILITY_TOP, ["長い", "短い"]);
 
 export const detailMetric = (id: DetailMetricId) => (id === "feel" ? FEEL_METRIC : MEASURED.find((m) => m.id === id)!);
 
