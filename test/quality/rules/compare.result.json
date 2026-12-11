@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/compare.json",
- "head": "387db025",
- "at": "2026-12-11T16:58:08.127Z",
+ "head": "c810f91d",
+ "at": "2026-12-11T23:33:06.454Z",
  "results": [
   {
    "rule": "C01",
@@ -164,6 +164,78 @@
     }
    ],
    "verdict": "守られている"
+  },
+  {
+   "rule": "C16",
+   "mutation": "C16-a",
+   "why": "気圧の桁を前の整数に戻す（表とまとめで差がずれる）",
+   "wrong": 0,
+   "catch": [
+    {
+     "file": "test/data/digits-one-table.test.ts",
+     "test": "単位ごとの桁は固定の答えのとおり",
+     "wrong": "\"hPa\": 0",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected { '℃': 1, mm: 1, '%': +0, …(6) } to deeply equal { '℃': 1, mm: 1, '%': +0, …(6) }",
+     "reason": "誤答を含まない失敗"
+    },
+    {
+     "file": "test/data/digits-one-table.test.ts",
+     "test": "pMax 1016.4 と 1015.6 → +0.8",
+     "wrong": "±0 / ±0",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '±0 / ±0' to be '+0.8 / +0.8' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C16",
+   "mutation": "C16-b",
+   "why": "差が 0 のとき桁を落とす（前の ±0）",
+   "wrong": "±0",
+   "catch": [
+    {
+     "file": "test/data/digits-one-table.test.ts",
+     "test": "1 桁の量は ±0.0、整数の量は ±0",
+     "wrong": "±0 ±0 ±0 ±0",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '±0 ±0 ±0 ±0' to be '±0.0 ±0.0 ±0 ±0.0' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "signedDiff（format.ts）：4 つの確かめ",
+     "wrong": "±0",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'D-3 10 と 10 の差は ±0.0 のはずが \"±0\"\\nD-3 1…' to be '' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C18",
+   "mutation": "C18-a",
+   "why": "前の形に戻す（比較日が予報・対象日が実績のとき黙る）",
+   "wrong": "",
+   "catch": [
+    {
+     "file": "test/insights/pair-value-kind.test.ts",
+     "test": "今日が実績・比較日が予報（前は黙っていた）",
+     "wrong": "なし",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'なし' to be '比較日は予報、今日は実績です。｜値の種類:今日 実績／比較日 予報' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   }
  ],
  "restoredAndGreen": true,
@@ -184,9 +256,10 @@
    "package": "差",
    "hole": "その値の種類に合った桁で丸めているか",
    "must": true,
-   "filledBy": [],
-   "open": "桁と単位の対応（R-16）はまだ",
-   "state": "空いている"
+   "filledBy": [
+    "C16"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "差",
