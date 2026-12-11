@@ -344,6 +344,140 @@
    "fills": [
     "差：上限・下限つきの値の差の決まり"
    ]
+  },
+  {
+   "id": "C16",
+   "rule": "桁は量の定義の 1 つの表（format.ts の DIGITS）から。表とまとめで同じ 2 日の差は同じ文字。差が 0 でも桁をそろえる（±0.0）",
+   "weight": "必須",
+   "source": "外の審査 R-16、12/12 渡辺さん（#952）",
+   "scope": "比べる表・比べのまとめ・1 日のまとめの空気の行",
+   "canon": {
+    "define": "src/design/format.ts DIGITS",
+    "compute": "src/design/format.ts digitsOf・signedDiff",
+    "use": [
+     "src/compareBoardRead.ts boardDiffCell",
+     "src/ui/CompareSummary.tsx 行の digits",
+     "src/daySummaryLines.ts airLine"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/design/format.ts",
+     "expr": "M.digitsOf('hPa')",
+     "expect": 1
+    },
+    {
+     "module": "src/design/format.ts",
+     "expr": "M.signedDiff(10, 10, 1)",
+     "expect": "±0.0"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C16-a",
+     "why": "気圧の桁を前の整数に戻す（表とまとめで差がずれる）",
+     "file": "src/design/format.ts",
+     "find": "hPa: 1,",
+     "replace": "hPa: 0,",
+     "probe": {
+      "module": "src/design/format.ts",
+      "expr": "M.digitsOf('hPa')"
+     },
+     "catch": [
+      {
+       "file": "test/data/digits-one-table.test.ts",
+       "test": "単位ごとの桁は固定の答えのとおり",
+       "wrong": "\"hPa\": 0"
+      },
+      {
+       "file": "test/data/digits-one-table.test.ts",
+       "test": "pMax 1016.4 と 1015.6 → +0.8",
+       "wrong": "±0 / ±0"
+      }
+     ]
+    },
+    {
+     "id": "C16-b",
+     "why": "差が 0 のとき桁を落とす（前の ±0）",
+     "file": "src/design/format.ts",
+     "find": "return d === 0 ? `±${formatNumber(0, digits)}` : d > 0",
+     "replace": "return d === 0 ? \"±0\" : d > 0",
+     "probe": {
+      "module": "src/design/format.ts",
+      "expr": "M.signedDiff(10, 10, 1)"
+     },
+     "catch": [
+      {
+       "file": "test/data/digits-one-table.test.ts",
+       "test": "1 桁の量は ±0.0、整数の量は ±0",
+       "wrong": "±0 ±0 ±0 ±0"
+      },
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "signedDiff（format.ts）：4 つの確かめ",
+       "wrong": "±0"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「差」の穴「その値の種類に合った桁」を埋める）",
+   "targets": [
+    "digitsOf",
+    "signedDiff",
+    "boardDiffCell",
+    "summaryCells"
+   ],
+   "fills": [
+    "差：その値の種類に合った桁で丸めているか"
+   ]
+  },
+  {
+   "id": "C18",
+   "rule": "対象日と比較日の値の種類（実績・予報）が違えば、どちらの向きでも比べる条件に言う。同じなら言わない",
+   "weight": "必須",
+   "source": "外の審査 R-05、12/12 00:40 渡辺さん",
+   "scope": "比較日のまとめ（比べる条件）",
+   "canon": {
+    "define": "shared/insights/pair.ts pairInsights（pair.quality）",
+    "compute": "shared/insights/pair.ts",
+    "use": [
+     "src/ui/InsightList.tsx 比較日のまとめ"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/insights/pair.ts",
+     "expr": "M.pairInsights(((a,b)=>({target:'2026-12-12',compare:'2026-12-13',targetName:'今日',compareLabel:'12/13',targetWeek:((t)=>[null,null,null,{date:'2026-12-12',n:1,type:t,provider:'x',max:15},null,null,null])(a),compareWeek:((t)=>[null,null,null,{date:'2026-12-12',n:1,type:t,provider:'x',max:15},null,null,null])(b),targetSky:null,compareSky:null}))('actual','forecast')).filter(x=>x.kind==='pair.quality').map(x=>x.text).join()",
+     "expect": "比較日は予報、今日は実績です。"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C18-a",
+     "why": "前の形に戻す（比較日が予報・対象日が実績のとき黙る）",
+     "file": "shared/insights/pair.ts",
+     "find": "if (a && (a.type === \"forecast\") !== (b.type === \"forecast\")) {",
+     "replace": "if (a && a.type === \"forecast\" && b.type !== \"forecast\") {",
+     "probe": {
+      "module": "shared/insights/pair.ts",
+      "expr": "M.pairInsights(((a,b)=>({target:'2026-12-12',compare:'2026-12-13',targetName:'今日',compareLabel:'12/13',targetWeek:((t)=>[null,null,null,{date:'2026-12-12',n:1,type:t,provider:'x',max:15},null,null,null])(a),compareWeek:((t)=>[null,null,null,{date:'2026-12-12',n:1,type:t,provider:'x',max:15},null,null,null])(b),targetSky:null,compareSky:null}))('actual','forecast')).filter(x=>x.kind==='pair.quality').map(x=>x.text).join()"
+     },
+     "catch": [
+      {
+       "file": "test/insights/pair-value-kind.test.ts",
+       "test": "今日が実績・比較日が予報（前は黙っていた）",
+       "wrong": "なし"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「値から文」の材料：値の種類）",
+   "targets": [
+    "pairInsights"
+   ],
+   "fills": []
   }
  ],
  "layers": "層 1 共通・層 2 型（test/support/packages/*.ts、当てる関数は test/quality/packages.test.ts）・層 3 個別。docs/test-quality.md「試験の層」",
@@ -361,8 +495,9 @@
    "package": "差",
    "hole": "その値の種類に合った桁で丸めているか",
    "must": true,
-   "filledBy": [],
-   "open": "桁と単位の対応（R-16）はまだ"
+   "filledBy": [
+    "C16"
+   ]
   },
   {
    "package": "差",

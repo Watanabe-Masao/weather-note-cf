@@ -35,7 +35,11 @@ export function pairInsights(x: PairInput): Insight[] {
   const hb = holidayName(x.compare);
   if (!!ha !== !!hb) out.push({ kind: "pair.holiday", section: "premise", score: 1, must: true, facts: {}, text: hb ? `比較日は${holidayWord(hb)}、${T}は祝日ではありません。` : `${T}は${holidayWord(ha)}、比較日は祝日ではありません。`, rows: [{ k: "祝日", v: hb ? `比較日だけ（${holidayWord(hb)}）` : `${T}だけ（${holidayWord(ha)}）` }] });
   if (x.typhoon && x.typhoon.target !== x.typhoon.compare) out.push({ kind: "pair.typhoon", section: "premise", score: 1, must: true, facts: {}, text: x.typhoon.compare ? `比較日は台風の日です。` : `${T}は台風の日です。`, rows: [{ k: "台風", v: x.typhoon.compare ? "比較日だけ" : `${T}だけ` }] });
-  if (a && a.type === "forecast" && b.type !== "forecast") out.push({ kind: "pair.quality", section: "premise", score: 1, must: true, facts: {}, text: `比較日は実績、${T}は予報です。`, rows: [{ k: "値の種類", v: `${T} 予報／比較日 実績` }] });
+  // 値の種類が違えば、どちらの向きでも言う（12/12 渡辺さん、外の審査 R-05：前は対象日が予報のときだけ）。
+  if (a && (a.type === "forecast") !== (b.type === "forecast")) {
+    const [ta, tb] = a.type === "forecast" ? ["予報", "実績"] : ["実績", "予報"];
+    out.push({ kind: "pair.quality", section: "premise", score: 1, must: true, facts: {}, text: `比較日は${tb}、${T}は${ta}です。`, rows: [{ k: "値の種類", v: `${T} ${ta}／比較日 ${tb}` }] });
+  }
 
   // ほかの違い：雨の有無、日照。
   const ra = n(a?.rain);
