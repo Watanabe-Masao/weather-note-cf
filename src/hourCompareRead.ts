@@ -42,3 +42,9 @@ export function jmaDiffCell(p: { observed: number | null; forecastHour: boolean;
   if (p.jmaSame == null && p.jmaNear !== "—" && measured) return { kind: "why" };
   return { kind: "none" };
 }
+
+/**
+ * 気象庁の予報の、ちょうどその時刻の値（決まり 9・外の審査 R-02：予報との差は同じ時刻どうしだけ）。
+ * 3 時間ごとの点の間の時刻は null（近い時刻の値は jmaNearText で見せるが、差には使わない）。
+ */
+export const jmaSameHour = (points: readonly { hour: number; v: number | null }[], hour: number): number | null => points.find((p) => p.hour === hour)?.v ?? null;

@@ -478,6 +478,362 @@
     "pairInsights"
    ],
    "fills": []
+  },
+  {
+   "id": "C09",
+   "rule": "気象庁の予報との差は同じ時刻どうしだけ。間の時刻は近い時刻の値を見せても差は出さず、理由を出す",
+   "weight": "必須",
+   "source": "決まり 9、外の審査 R-02、12/1 渡辺さん（DS-05）",
+   "scope": "時刻ごとの比べの読み取り（気象庁の予報との差の欄）",
+   "canon": {
+    "define": "src/hourCompareRead.ts jmaSameHour",
+    "compute": "src/hourCompareRead.ts jmaDiffCell",
+    "use": [
+     "src/ui/HourCompare.tsx jmaAt（12/12 に部品の中から jmaSameHour へ移した）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/hourCompareRead.ts",
+     "expr": "M.jmaSameHour([{hour:12,v:14.2},{hour:15,v:13},{hour:18,v:null}], 14)",
+     "expect": null
+    },
+    {
+     "module": "src/hourCompareRead.ts",
+     "expr": "M.jmaSameHour([{hour:12,v:14.2},{hour:15,v:13},{hour:18,v:null}], 15)",
+     "expect": 13
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C09-a",
+     "why": "間の時刻にいちばん近い時刻の予報を使って差を出す",
+     "file": "src/hourCompareRead.ts",
+     "find": "points.find((p) => p.hour === hour)?.v ?? null;",
+     "replace": "[...points].filter((p) => p.v != null).sort((a, b) => Math.abs(a.hour - hour) - Math.abs(b.hour - hour))[0]?.v ?? null;",
+     "probe": {
+      "module": "src/hourCompareRead.ts",
+      "expr": "M.jmaSameHour([{hour:12,v:14.2},{hour:15,v:13},{hour:18,v:null}], 14)"
+     },
+     "catch": [
+      {
+       "file": "test/ui/hour-compare-read.test.ts",
+       "test": "ちょうどの時刻だけ値を返し、間の時刻・値の無い点は null",
+       "wrong": "14.2 14.2 13 13 13"
+      },
+      {
+       "file": "test/ui/hour-compare-read.test.ts",
+       "test": "14 時の観測 15.6 は、15 時の予報 13.0 と差を取らず、理由を出す",
+       "wrong": "+2.6"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「差」の穴「正しい 2 つの時刻」）",
+   "targets": [
+    "jmaSameHour",
+    "jmaDiffCell"
+   ],
+   "fills": [
+    "差：正しい 2 つの日・時刻を選んでいるか（予報との差は同じ時刻）"
+   ]
+  },
+  {
+   "id": "C17",
+   "rule": "比べ方を替えても対象日は動かさない。比較日が決まらないときは比較の側に理由（compareGap）。カスタムへは今見えている間隔を引き継ぐ",
+   "weight": "必須",
+   "source": "決まり 17、外の審査 R-04、11/24 渡辺さん",
+   "scope": "比べ方の選び替え",
+   "canon": {
+    "define": "src/compare.ts switchMode",
+    "compute": "src/compare.ts switchMode・matchDate・compareGap",
+    "use": [
+     "src/state.ts setMode（12/12 に hook の中から switchMode へ移した）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/compare.ts",
+     "expr": "M.switchMode({target:'2028-02-29',linked:true,mode:'lastWeek',offset:0,compare:'2028-02-22'}, 'sameDate').target",
+     "expect": "2028-02-29"
+    },
+    {
+     "module": "src/compare.ts",
+     "expr": "M.switchMode({target:'2026-12-12',linked:true,mode:'yesterday',offset:0,compare:'2026-12-11'}, 'custom').compare",
+     "expect": "2026-12-11"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C17-a",
+     "why": "比較日が決まらないとき、対象日を比較日へ動かして埋める",
+     "file": "src/compare.ts",
+     "find": "  return { ...v, mode, offset, compare };\n}",
+     "replace": "  return matchDate(v.target, mode, offset) == null ? { ...v, mode, offset, compare, target: v.compare } : { ...v, mode, offset, compare };\n}",
+     "probe": {
+      "module": "src/compare.ts",
+      "expr": "M.switchMode({target:'2028-02-29',linked:true,mode:'lastWeek',offset:0,compare:'2028-02-22'}, 'sameDate').target"
+     },
+     "catch": [
+      {
+       "file": "test/data/compare-switch-mode.test.ts",
+       "test": "2/29 の前年の同じ日付は無い：対象日は動かさず、比較日は前のまま、理由は compareGap が出す",
+       "wrong": "2028-02-22 2028-02-22"
+      }
+     ]
+    },
+    {
+     "id": "C17-b",
+     "why": "カスタムへ替えるとき、前の古い間隔を使う",
+     "file": "src/compare.ts",
+     "find": "  const offset = mode === \"custom\" ? offsetOf(v.target, shown) : v.offset;\n  const compare = matchDate(v.target, mode, offset) ?? v.compare;\n  return",
+     "replace": "  const offset = shown ? v.offset : v.offset;\n  const compare = matchDate(v.target, mode, offset) ?? v.compare;\n  return",
+     "probe": {
+      "module": "src/compare.ts",
+      "expr": "M.switchMode({target:'2026-12-12',linked:true,mode:'yesterday',offset:0,compare:'2026-12-11'}, 'custom').compare"
+     },
+     "catch": [
+      {
+       "file": "test/data/compare-switch-mode.test.ts",
+       "test": "カスタムへ替えると、いま見えている比較日の間隔を引き継ぐ（前日 → −1 日）",
+       "wrong": "2026-12-12 2026-12-12 0"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「日の対応」の材料：対象日と比較日）",
+   "targets": [
+    "switchMode"
+   ],
+   "fills": [
+    "差：正しい 2 つの日・時刻を選んでいるか（対象日を動かさない）"
+   ]
+  },
+  {
+   "id": "C19",
+   "rule": "差の 1 文：主語は対象の日、相手は「〜より」。向きの言葉は差の符号どおり、大きさは画面の差、0 は「どちらも」、先の日は「見込み」、欠けは確認できないと言う",
+   "weight": "必須",
+   "source": "11/29 渡辺さんの言葉の案、外の審査 R-17（文の意味は強く）",
+   "scope": "比べのグラフの差の 1 文",
+   "canon": {
+    "define": "src/ui/chartDiff.ts diffSentence",
+    "compute": "src/ui/chartDiff.ts diffSentence",
+    "use": [
+     "src/ui/Chart.tsx（表のいちばん上の行で 1 文）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/ui/chartDiff.ts",
+     "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',false)",
+     "expect": "最高気温は前年より 2.5℃ 高い"
+    },
+    {
+     "module": "src/ui/chartDiff.ts",
+     "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',true)",
+     "expect": "最高気温は前年より 2.5℃ 高い見込み"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C19-a",
+     "why": "向きの言葉を逆にする",
+     "file": "src/ui/chartDiff.ts",
+     "find": "${d > 0 ? words[0] : words[1]}${tail}`;",
+     "replace": "${d < 0 ? words[0] : words[1]}${tail}`;",
+     "probe": {
+      "module": "src/ui/chartDiff.ts",
+      "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',false)"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「値から文」 diffSentence（差の 1 文、グラフの読み取り）：6 つの確かめ",
+       "wrong": "2.5℃ 低い"
+      }
+     ]
+    },
+    {
+     "id": "C19-b",
+     "why": "先の日に「見込み」を付け忘れる",
+     "file": "src/ui/chartDiff.ts",
+     "find": "  const tail = future ? \"見込み\" : \"\";",
+     "replace": "  const tail = future ? \"\" : \"\";",
+     "probe": {
+      "module": "src/ui/chartDiff.ts",
+      "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',true)"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「値から文」 diffSentence（差の 1 文、グラフの読み取り）：6 つの確かめ",
+       "wrong": "2.5℃ 高い\""
+      }
+     ]
+    }
+   ],
+   "layer": 2,
+   "contract": "型「値から文」（S-1〜S-6）",
+   "targets": [
+    "diffSentence"
+   ],
+   "fills": [
+    "差：出た差を、文・色・印が正しく使っているか（差の 1 文の向き・主語）"
+   ]
+  },
+  {
+   "id": "C20",
+   "rule": "0（雨 0 mm・日照 0 時間）は値。欠けの印にせず、差にも文にも入れる",
+   "weight": "必須",
+   "source": "共通の穴「0 そのものが正しい値」、意味の契約 継-1",
+   "scope": "比べる表・比べのまとめ・差の 1 文",
+   "canon": {
+    "define": "src/design/format.ts formatValue（null だけが欠け）",
+    "compute": "src/design/format.ts・src/ui/chartDiff.ts",
+    "use": [
+     "src/compareBoardRead.ts cellNeedsWhy・boardDiffCell",
+     "src/ui/chartDiff.ts summaryCells・diffSentence"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/design/format.ts",
+     "expr": "M.formatValue(0, 'mm')",
+     "expect": "0.0"
+    },
+    {
+     "module": "src/ui/chartDiff.ts",
+     "expr": "M.diffSentence('降水量','mm',0,2.5,1,'前年',false)",
+     "expect": "降水量は前年より 2.5mm 少ない"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C20-a",
+     "why": "0 を欠けとして「—」にする",
+     "file": "src/design/format.ts",
+     "find": "return n == null ? \"—\" : formatNumber(n, digitsOf(unit, hourly));",
+     "replace": "return !n ? \"—\" : formatNumber(n, digitsOf(unit, hourly));",
+     "probe": {
+      "module": "src/design/format.ts",
+      "expr": "M.formatValue(0, 'mm')"
+     },
+     "catch": [
+      {
+       "file": "test/data/zero-is-value.test.ts",
+       "test": "比べる表：0.0 mm は値として出し、理由の印を付けない",
+       "wrong": "— true"
+      }
+     ]
+    },
+    {
+     "id": "C20-b",
+     "why": "差の 1 文で 0 を欠けとして扱う",
+     "file": "src/ui/chartDiff.ts",
+     "find": "  if (a == null || b == null) return `${b == null",
+     "replace": "  if (!a || !b) return `${!b",
+     "probe": {
+      "module": "src/ui/chartDiff.ts",
+      "expr": "M.diffSentence('降水量','mm',0,2.5,1,'前年',false)"
+     },
+     "catch": [
+      {
+       "file": "test/data/zero-is-value.test.ts",
+       "test": "差の 1 文：0 mm は「確認できず」にしない",
+       "wrong": "確認できず"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（共通の穴「0 は値」を比べの所で埋める）",
+   "targets": [
+    "formatValue",
+    "cellNeedsWhy",
+    "boardDiffCell",
+    "summaryCells",
+    "diffSentence"
+   ],
+   "fills": [
+    "共通：0 そのものが正しい値として扱われるか（比べの所）"
+   ]
+  },
+  {
+   "id": "C21",
+   "rule": "日付の境目：日本の日付は UTC 15 時で替わる。日を足す・引くと月末・2 月末・年末・2/29 を正しくまたぐ（比べる日を決める所すべて）",
+   "weight": "必須",
+   "source": "外の審査 R-10（境目は UTC 14:59:59・15:00:00・15:00:01）、12/12 決定 1（共通 C-c）",
+   "scope": "今日の決め方・比べる日（前日・1 週前・1 週後・カスタム）",
+   "canon": {
+    "define": "shared/dates.ts jstToday・addDays",
+    "compute": "shared/dates.ts",
+    "use": [
+     "src/compare.ts matchDate",
+     "src/state.ts（今日）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/dates.ts",
+     "expr": "M.jstToday(Date.parse('2026-12-11T15:00:00Z'))",
+     "expect": "2026-12-12"
+    },
+    {
+     "module": "shared/dates.ts",
+     "expr": "M.addDays('2028-02-28', 1)",
+     "expect": "2028-02-29"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C21-a",
+     "why": "今日を UTC の日付で決める（9 時間ずらさない）",
+     "file": "shared/dates.ts",
+     "find": "export function jstToday(now: number = Date.now()): string {\n  return new Date(now + 9 * 3_600_000)",
+     "replace": "export function jstToday(now: number = Date.now()): string {\n  return new Date(now + 0 * 3_600_000)",
+     "probe": {
+      "module": "shared/dates.ts",
+      "expr": "M.jstToday(Date.parse('2026-12-11T15:00:00Z'))"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 1 共通 C-c（日付の境目） jstToday",
+       "wrong": "\"2026-12-11\""
+      }
+     ]
+    },
+    {
+     "id": "C21-b",
+     "why": "境目を 1 秒ずらす（15:00:00 ちょうどを前の日にする）",
+     "file": "shared/dates.ts",
+     "find": "export function jstToday(now: number = Date.now()): string {\n  return new Date(now + 9 * 3_600_000)",
+     "replace": "export function jstToday(now: number = Date.now()): string {\n  return new Date(now - 1000 + 9 * 3_600_000)",
+     "probe": {
+      "module": "shared/dates.ts",
+      "expr": "M.jstToday(Date.parse('2026-12-11T15:00:00Z'))"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 1 共通 C-c（日付の境目） jstToday",
+       "wrong": "\"2026-12-11\""
+      }
+     ]
+    }
+   ],
+   "layer": 1,
+   "contract": "共通 C-c",
+   "targets": [
+    "jstToday",
+    "addDays",
+    "matchDate"
+   ],
+   "fills": [
+    "共通：日付の境目（C-c）"
+   ]
   }
  ],
  "layers": "層 1 共通・層 2 型（test/support/packages/*.ts、当てる関数は test/quality/packages.test.ts）・層 3 個別。docs/test-quality.md「試験の層」",
@@ -487,9 +843,10 @@
    "hole": "正しい 2 つの日・時刻を選んでいるか",
    "must": true,
    "filledBy": [
-    "C01"
-   ],
-   "open": "予報との差は同じ時刻だけ（R-02・9）、対象日を動かさない（R-04）はまだ"
+    "C01",
+    "C09",
+    "C17"
+   ]
   },
   {
    "package": "差",
@@ -520,9 +877,10 @@
    "hole": "出た差を、文・色・印が正しく使っているか",
    "must": true,
    "filledBy": [
-    "C06"
+    "C06",
+    "C19"
    ],
-   "open": "差の 1 文の向き・主語（型「値から文」）はまだ。C06-b は「比べられない」の印だけ"
+   "open": "使う所（Chart.tsx が対象・相手の順で渡すか）は描画の試験がまだ"
   },
   {
    "package": "共通",
@@ -536,16 +894,18 @@
    "hole": "0 そのものが正しい値として扱われるか",
    "must": true,
    "filledBy": [
-    "C04"
-   ],
-   "open": "±0 は D-3 で。0 mm の雨などは個別でまだ"
+    "C04",
+    "C20"
+   ]
   },
   {
    "package": "共通",
    "hole": "印（予報・補完・資料不足・打ち切り）を落とさない（C-b）・日付の境目（C-c）",
    "must": true,
-   "filledBy": [],
-   "open": "パッケージをまだ作っていない"
+   "filledBy": [
+    "C21"
+   ],
+   "open": "C-c は C21 で埋めた。C-b（印を運ぶ）のパッケージはまだ"
   }
  ]
 }

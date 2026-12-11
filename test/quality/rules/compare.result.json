@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/compare.json",
- "head": "c810f91d",
- "at": "2026-12-11T23:33:06.454Z",
+ "head": "0e4124cb",
+ "at": "2026-12-11T23:43:14.496Z",
  "results": [
   {
    "rule": "C01",
@@ -236,6 +236,177 @@
     }
    ],
    "verdict": "守られている"
+  },
+  {
+   "rule": "C09",
+   "mutation": "C09-a",
+   "why": "間の時刻にいちばん近い時刻の予報を使って差を出す",
+   "wrong": 13,
+   "catch": [
+    {
+     "file": "test/ui/hour-compare-read.test.ts",
+     "test": "ちょうどの時刻だけ値を返し、間の時刻・値の無い点は null",
+     "wrong": "14.2 14.2 13 13 13",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '14.2 14.2 13 13 13' to be '14.2 null null 13 null' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/ui/hour-compare-read.test.ts",
+     "test": "14 時の観測 15.6 は、15 時の予報 13.0 と差を取らず、理由を出す",
+     "wrong": "+2.6",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected { kind: 'diff', text: '+2.6' } to deeply equal { kind: 'why' }",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C17",
+   "mutation": "C17-a",
+   "why": "比較日が決まらないとき、対象日を比較日へ動かして埋める",
+   "wrong": "2028-02-22",
+   "catch": [
+    {
+     "file": "test/data/compare-switch-mode.test.ts",
+     "test": "2/29 の前年の同じ日付は無い：対象日は動かさず、比較日は前のまま、理由は compareGap が出す",
+     "wrong": "2028-02-22 2028-02-22",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '2028-02-22 2028-02-22 sameDate' to be '2028-02-29 2028-02-22 sameDate' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C17",
+   "mutation": "C17-b",
+   "why": "カスタムへ替えるとき、前の古い間隔を使う",
+   "wrong": "2026-12-12",
+   "catch": [
+    {
+     "file": "test/data/compare-switch-mode.test.ts",
+     "test": "カスタムへ替えると、いま見えている比較日の間隔を引き継ぐ（前日 → −1 日）",
+     "wrong": "2026-12-12 2026-12-12 0",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '2026-12-12 2026-12-12 0' to be '2026-12-12 2026-12-11 -1' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C19",
+   "mutation": "C19-a",
+   "why": "向きの言葉を逆にする",
+   "wrong": "最高気温は前年より 2.5℃ 低い",
+   "catch": [
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "層 2 型「値から文」 diffSentence（差の 1 文、グラフの読み取り）：6 つの確かめ",
+     "wrong": "2.5℃ 低い",
+     "found": 1,
+     "failed": 1,
+     "message": "Error: S-1・S-2 12.5 と 10 は「最高気温は前年より 2.5℃ 高い」のはずが \"最高気温は前年より 2.5℃ 低い\"",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C19",
+   "mutation": "C19-b",
+   "why": "先の日に「見込み」を付け忘れる",
+   "wrong": "最高気温は前年より 2.5℃ 高い",
+   "catch": [
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "層 2 型「値から文」 diffSentence（差の 1 文、グラフの読み取り）：6 つの確かめ",
+     "wrong": "2.5℃ 高い\"",
+     "found": 1,
+     "failed": 1,
+     "message": "Error: S-5 12.5 と 10（見込み） は「最高気温は前年より 2.5℃ 高い見込み」のはずが \"最高気温は前年より 2.5℃ 高い\"",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C20",
+   "mutation": "C20-a",
+   "why": "0 を欠けとして「—」にする",
+   "wrong": "—",
+   "catch": [
+    {
+     "file": "test/data/zero-is-value.test.ts",
+     "test": "比べる表：0.0 mm は値として出し、理由の印を付けない",
+     "wrong": "— true",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '— true' to be '0.0 false' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C20",
+   "mutation": "C20-b",
+   "why": "差の 1 文で 0 を欠けとして扱う",
+   "wrong": "この日の降水量を確認できず、差は出せません",
+   "catch": [
+    {
+     "file": "test/data/zero-is-value.test.ts",
+     "test": "差の 1 文：0 mm は「確認できず」にしない",
+     "wrong": "確認できず",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'この日の降水量を確認できず、差は出せません' to be '降水量は前年より 2.5mm 少ない' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C21",
+   "mutation": "C21-a",
+   "why": "今日を UTC の日付で決める（9 時間ずらさない）",
+   "wrong": "2026-12-11",
+   "catch": [
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "層 1 共通 C-c（日付の境目） jstToday",
+     "wrong": "\"2026-12-11\"",
+     "found": 1,
+     "failed": 1,
+     "message": "Error: C-c1 2026-12-11T15:00:00Z の日本の日付は 2026-12-12 のはずが \"2026-12-11\"",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C21",
+   "mutation": "C21-b",
+   "why": "境目を 1 秒ずらす（15:00:00 ちょうどを前の日にする）",
+   "wrong": "2026-12-11",
+   "catch": [
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "層 1 共通 C-c（日付の境目） jstToday",
+     "wrong": "\"2026-12-11\"",
+     "found": 1,
+     "failed": 1,
+     "message": "Error: C-c1 2026-12-11T15:00:00Z の日本の日付は 2026-12-12 のはずが \"2026-12-11\"",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   }
  ],
  "restoredAndGreen": true,
@@ -247,10 +418,11 @@
    "hole": "正しい 2 つの日・時刻を選んでいるか",
    "must": true,
    "filledBy": [
-    "C01"
+    "C01",
+    "C09",
+    "C17"
    ],
-   "open": "予報との差は同じ時刻だけ（R-02・9）、対象日を動かさない（R-04）はまだ",
-   "state": "一部"
+   "state": "埋まっている"
   },
   {
    "package": "差",
@@ -284,9 +456,10 @@
    "hole": "出た差を、文・色・印が正しく使っているか",
    "must": true,
    "filledBy": [
-    "C06"
+    "C06",
+    "C19"
    ],
-   "open": "差の 1 文の向き・主語（型「値から文」）はまだ。C06-b は「比べられない」の印だけ",
+   "open": "使う所（Chart.tsx が対象・相手の順で渡すか）は描画の試験がまだ",
    "state": "一部"
   },
   {
@@ -302,18 +475,20 @@
    "hole": "0 そのものが正しい値として扱われるか",
    "must": true,
    "filledBy": [
-    "C04"
+    "C04",
+    "C20"
    ],
-   "open": "±0 は D-3 で。0 mm の雨などは個別でまだ",
-   "state": "一部"
+   "state": "埋まっている"
   },
   {
    "package": "共通",
    "hole": "印（予報・補完・資料不足・打ち切り）を落とさない（C-b）・日付の境目（C-c）",
    "must": true,
-   "filledBy": [],
-   "open": "パッケージをまだ作っていない",
-   "state": "空いている"
+   "filledBy": [
+    "C21"
+   ],
+   "open": "C-c は C21 で埋めた。C-b（印を運ぶ）のパッケージはまだ",
+   "state": "一部"
   }
  ],
  "areaDone": false

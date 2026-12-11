@@ -8,7 +8,7 @@ import stationList from "../shared/stations.json";
 import { useCallback, useEffect, useState } from "react";
 import { addDays, FIRST_DAY, isDay, jstToday } from "../shared/dates";
 import { sameWeekdayBack } from "../shared/prevYear";
-import { clampDay, compareGap, type CompareMode, matchDate, offsetOf, presetOf } from "./compare";
+import { clampDay, compareGap, type CompareMode, matchDate, offsetOf, presetOf, switchMode } from "./compare";
 import { lastDay } from "./data/plan";
 import { knownMetric, type MetricId } from "./metrics";
 
@@ -151,16 +151,8 @@ export function useViewState() {
   }, []);
 
   const setMode = useCallback((mode: CompareMode) => {
-    setView((v) => {
-      // Switching to カスタム keeps the pair on screen: the interval is taken from the comparison day
-      // shown now (前日 → −1 day, 前年同曜日 → −364 …), never from an older custom setting.
-      const shown = v.linked ? (matchDate(v.target, v.mode, v.offset) ?? v.compare) : v.compare;
-      const offset = mode === "custom" ? offsetOf(v.target, shown) : v.offset;
-      // The target day stays (2026-11-24): a rule that does not reach it (翌週 needs a forecast day a
-      // week later) leaves the comparison side empty, with the reason (compareGap).
-      const compare = matchDate(v.target, mode, offset) ?? v.compare;
-      return { ...v, mode, offset, compare };
-    });
+    // 対象日は動かさない（compare.ts の switchMode、決まり 17）。
+    setView((v) => switchMode(v, mode));
   }, []);
 
   const set = useCallback(<K extends keyof ViewState>(key: K, value: ViewState[K]) => {
