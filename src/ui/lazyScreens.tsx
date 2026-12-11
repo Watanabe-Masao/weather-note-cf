@@ -17,7 +17,7 @@ export const BasisSheet = lazy(() => import("../beta/BasisSheet").then((m) => ({
 // 一度失敗した読み込みはブラウザが覚えていて、同じ画面のままもう一度読んでもすぐ失敗する（CI の Chromium で確かめた）ので、
 // 直すときは画面ごと読み込み直す。通知から開いた記録は URL に時刻が残っているので、読み込み直すと同じ記録が開く。
 const loaders: (() => Promise<unknown>)[] = [];
-function suspended<P extends object>(title: string, load: () => Promise<ComponentType<P>>) {
+function suspended<P extends object>(title: string, load: () => Promise<ComponentType<P>>, inline = false) {
   let ready: ComponentType<P> | null = null;
   let pending: Promise<ComponentType<P>> | null = null;
   const waiters = new Set<() => void>();
@@ -52,6 +52,18 @@ function suspended<P extends object>(title: string, load: () => Promise<Componen
       };
     }, [C, failed]);
     if (C) return <C {...props} />;
+    // 画面の中の欄（inline）：シートは出さず、その欄の場所に同じ言葉を出す。
+    if (inline)
+      return failed ? (
+        <div className="ds-note" role="alert">
+          <p>読み込めませんでした。電波のよい所で、画面を読み込み直してください。</p>
+          <Button onClick={() => location.reload()}>読み込み直す</Button>
+        </div>
+      ) : (
+        <p className="ds-note" role="status">
+          読み込んでいます…
+        </p>
+      );
     const onClose = (props as { onClose?: () => void }).onClose ?? (() => {});
     return (
       <ModalSheet title={title} size="fit" onClose={onClose} className="sheet-loading">
@@ -90,6 +102,8 @@ export const FeelSheet = suspended("肌感マップ", () => import("./FeelSheet"
 export const DaySummaryCard = suspended("その日の要約", () => import("./DaySummaryCard").then((m) => m.DaySummaryCard));
 export const TyphoonSheet = suspended("台風", () => import("./TyphoonSheet").then((m) => m.TyphoonSheet));
 export const ReportSheet = suspended("今を記録 β", () => import("../beta/ReportSheet").then((m) => m.ReportSheet));
+// 画面の中の欄（12/11）：気温の立ち位置の［この季節］（季節の歩み・年の並び）。押したときに読む。
+export const SeasonWalk = suspended("この季節の歩み", () => import("./SeasonWalk").then((m) => m.SeasonWalk), true);
 
 /** 開いたときだけ使うシートを、手が空いたときに先に読む（最初の読み込みには入れない）。失敗しても、開くときにもう一度読む。 */
 export function preloadSheets() {

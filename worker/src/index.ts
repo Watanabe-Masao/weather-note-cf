@@ -34,7 +34,8 @@ import type { RainAsOfResponse } from "../../shared/rainAsOf";
 import { readMeasured, saveSoramame } from "./soramame";
 import { collectLongRange } from "./longRangeArchive";
 import { latestMonthForecast } from "./monthForecast";
-import { collectDailyHistory } from "./dailyHistory";
+import { isSeasonStart } from "../../shared/seasonHistory";
+import { collectDailyHistory, seasonHistoryOf } from "./dailyHistory";
 import { collectNormals, normalsOf } from "./normals";
 import { health, markStart, timed } from "./health";
 import { claimHealthWatch, watchHealth } from "./healthWatch";
@@ -254,6 +255,14 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       const station = findStation(q.get("station"));
       if (!db) return jsonResponse({ v: 1, station: station.blockNo, supported: false });
       return cachedFor(url.origin, `${CACHE_VERSION}/normals/${station.blockNo}`, 24 * 60 * 60, waitUntil, () => normalsOf(db, station.blockNo));
+    }
+    case "/api/season-history": {
+      // 季節の各年の日ごとの値（12/11 道B の年の並び）：日ごとの記録の表（dailyHistory.ts）から。表は定時に埋まっていくので、端に 30 分。
+      const station = findStation(q.get("station"));
+      const start = Number(q.get("start"));
+      if (!isSeasonStart(start)) throw new BadRequest("季節の指定が正しくありません。");
+      if (!db) return jsonResponse({ v: 1, station: station.blockNo, start, supported: false });
+      return cachedFor(url.origin, `${CACHE_VERSION}/season-history/${station.blockNo}/${start}`, 30 * 60, waitUntil, () => seasonHistoryOf(db, station.blockNo, start));
     }
     case "/api/rain-asof": {
       // 雨の量（参考）：対象日の1時間ごとの雨の予報を、締め切り（cutoff）までに受け取った値で（skyAsOfDay）。

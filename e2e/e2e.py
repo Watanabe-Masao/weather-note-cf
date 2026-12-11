@@ -185,6 +185,11 @@ def api(path, q):
         # 平年値（気象庁、日ごと）：made-up — 毎日 平均15・最高20・最低10℃、雨4mm、日照5.5時間。
         days = [{"md": f"{m:02d}-{d:02d}", "rain": 4.0, "temp": 15.0, "max": 20.0, "min": 10.0, "sun": 5.5} for m in range(1, 13) for d in range(1, [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1] + 1)]
         return {"v": 1, "station": q.get("station", ""), "supported": True, "period": "1991〜2020", "days": days}
+    if path == "/api/season-history":
+        # 季節の各年の日ごとの値（年の並び、12/11）：made-up — 1990〜2025 年、年ごとに最高 18.5〜21.0℃ の一定、最低・平均は無し。
+        st = int(q.get("start", "9")); ms = [12, 1, 2] if st == 12 else [st, st + 1, st + 2]
+        days = lambda y: [[f"{m:02d}-{d:02d}", 18.5 + (y % 6) * 0.5, None, None, 0] for m in ms for d in range(1, [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1] + 1)]
+        return {"v": 1, "station": q.get("station", ""), "start": st, "supported": True, "years": [{"year": y, "days": days(y)} for y in range(1990, 2026)]}
     if path == "/api/rain-asof":
         # 雨の量（参考）の予報（締め切りは選んだ発表・時点。ここでは見ない）：made-up — 10〜11時に 0.5mm ずつ、ほかは 0。受け取ったのは前日 13:52。
         d = q.get("date", "")
@@ -1931,12 +1936,14 @@ with sync_playwright() as p:
               (nrow, no_z, why, n30))
         check("SD1s 気温の立ち位置は「統計」の面（概要には無い）：直近の日の棒・平均の線・統計値。棒に触ると、その日が下の欄に出る（#646、12/1）", no_stand_in_glance and st0["bars"] >= 2 and st0["mean"] == 1 and st0["stats"] >= 4 and st_ok, str(st0))
         # 季節の歩み（道B の最初の出口、12/11）：［この季節］で今年と比べる年の 2 つの図、表は 4 行。‹ で 1 年さかのぼる。
-        pg.locator(".dg-stand .chip", has_text="この季節").click(); settle(lambda: pg.locator(".sw .sw-fig").count() == 2, 10)
+        pg.locator(".dg-stand .chip", has_text="この季節").click(); settle(lambda: pg.locator(".sw .sw-fig").count() == 3, 10)
         sw0 = pg.evaluate("() => ({ figs: document.querySelectorAll('.sw .sw-fig').length, rows: document.querySelectorAll('.sw-tb tbody tr').length, head: document.querySelector('.sw-cmp-head b')?.textContent ?? '', band: document.querySelectorAll('.sw .dg-stand-band').length })")
         pg.locator(".sw-cmp-head button[aria-label='前の年']").click(); calm(300)
         sw1 = pg.locator(".sw-cmp-head b").first.text_content() or ""
         if os.environ.get("WN_D1"): pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-season.png"))
-        check("SD1w この季節：今年と比べる年の図（同じ帯）、表は今年・同じ日々・差・季節まるごとの 4 行、‹ で 2年前へ", sw0["figs"] == 2 and sw0["rows"] == 4 and sw0["band"] == 4 and sw0["head"].startswith("去年") and sw1.startswith("2年前"), (sw0, sw1))
+        check("SD1w この季節：今年と比べる年の図（同じ帯）、表は今年・同じ日々・差・季節まるごとの 4 行、‹ で 2年前へ", sw0["figs"] == 3 and sw0["rows"] == 4 and sw0["band"] == 4 and sw0["head"].startswith("去年") and sw1.startswith("2年前"), (sw0, sw1))
+        nyr = pg.locator(".sw .sw-yr").count(); pg.locator(".sw .sw-yr-hit").first.dispatch_event("click"); calm(300)
+        check("SD1x 年の並び：各年の点（1990〜2025 の 36 年）、点を押すとその年と比べる", nyr == 36 and "年前" in (pg.locator(".sw-cmp-head b").first.text_content() or "") and pg.locator(".sw .sw-yr.on").count() == 1, (nyr, pg.locator(".sw-cmp-head b").first.text_content()))
         pg.locator(".dg-stand .chip", has_text="1週間").click(); calm(300)
         pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="概要").click(); calm()
         text_open()

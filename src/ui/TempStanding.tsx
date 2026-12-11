@@ -21,7 +21,7 @@ import { NormalWhy } from "./NormalWhy";
 import { run } from "../../shared/wpe/op";
 import { standingStats } from "../../shared/wpe/ops/standing";
 import { seriesOfDays } from "../../shared/wpe/series";
-import { SeasonWalk } from "./SeasonWalk";
+import { SeasonWalk } from "./lazyScreens";
 import { NORMAL_STEPS, normalWord, placeWord, r1, ranksOf, spreadRefAt, type StandDay, type Stats } from "./tempStanding";
 
 type TempKey = "max" | "min" | "temp";

@@ -1734,6 +1734,16 @@
   "n": 1,
   "why": "グラフの目盛りの刻み"
  },
+ "src/ui/YearStrip.tsx#YearStrip:Math.ceil": {
+  "kind": "geom",
+  "n": 1,
+  "why": "年の並びの図：目盛りの幅（1℃ 刻みへ広げる天井）と、点を重ねる 0.25℃ の段。値の丸めは formatNumber"
+ },
+ "src/ui/YearStrip.tsx#YearStrip:Math.round": {
+  "kind": "geom",
+  "n": 1,
+  "why": "年の並びの図：目盛りの幅（1℃ 刻みへ広げる天井）と、点を重ねる 0.25℃ の段。値の丸めは formatNumber"
+ },
  "src/ui/chartDiff.ts#floorTo:Math.floor": {
   "kind": "other",
   "n": 1,

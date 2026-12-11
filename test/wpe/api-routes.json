@@ -71,6 +71,7 @@
     "exact /api/recent",
     "dispatch /api/reports/",
     "exact /api/reports/sync",
+    "exact /api/season-history",
     "exact /api/stations",
     "exact /api/sun",
     "exact /api/telegram",
