@@ -1,0 +1,7 @@
+./amdmasterindex4_format.pdf
+./smasterindex_format.pdf
+./smasterindex_format_red.pdf
+./surface_discon_format.pdf
+./surface_discon_format_red.pdf
+//www.data.jma.go.jp/stats/data/mdrr/chiten/meta/discnt_sfc.csv
+//www.data.jma.go.jp/stats/data/mdrr/chiten/meta/smaster.index.zip

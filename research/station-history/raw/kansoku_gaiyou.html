@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>気象庁｜過去の気象データ検索</title>
+<meta name="Author" content="気象庁 Japan Meteorological Agency" />
+<meta name="keywords" content="気象庁 Japan Meteorological Agency" />
+<meta name="description" content="気象庁｜過去の気象データ検索" />
+<meta http-equiv="Content-Style-Type" content="text/css" />
+<meta http-equiv="Content-Script-Type" content="text/javascript" />
+<link rel="stylesheet" type="text/css" href="/com/css/define.css" media="all" />
+<link rel="stylesheet" type="text/css" href="../../../css/default.css" media="all" />
+<link rel="stylesheet" type="text/css" href="../../../css/kako.css" media="all" />
+<style type="text/css" media="all"><!-- @import url(../../../../../com/default.css); --></style>
+</head>
+
+<body>
+<noscript><div>すべての機能をご利用いただくにはJavascriptを有効にしてください。</div></noscript>
+<!--header start -->
+<div id="header_area">
+  <div id="nheader">
+    <div id="logo"><a href="//www.jma.go.jp/jma/index.html"><img src="//www.jma.go.jp/jma/com/images/logo.gif" alt="気象庁" width="120" height="67" /></a></div>
+    <div id="header2_right">
+      <div id="header2_link">
+        <ul>
+          <li xml:lang="en" lang="en"><a href="//www.jma.go.jp/jma/kokusai/multi.html">Other Languages</a></li>
+        </ul>
+      </div>
+      <div id="header2_link">
+        <ul>
+          <li xml:lang="en" lang="en"><a href="//www.jma.go.jp/jma/indexe.html">ENGLISH</a></li>
+        </ul>
+      </div>
+<!-- search -->
+      <div id="gsearch">
+        <form id="cse-search-box" action="//google.com/cse">
+          <input type="hidden" name="cx" value="009950868052057056798:0yrbmp7chwi">
+          <input type="hidden" name="ie" value="UTF-8">
+          <input type="text" name="q">
+          <input type="image" name="sa" src="//www.jma.go.jp/jma/com/images/btn_search6.png" alt="検索">
+        </form>
+        <script type="text/javascript" src="//www.google.com/cse/brand?form=cse-search-box&lang=ja"></script>
+      </div>
+<!-- search end-->
+    </div>
+    <ul id="gnavi">
+      <li><a href="//www.jma.go.jp/">ホーム</a></li>
+      <li><a href="//www.jma.go.jp/jma/menu/menuflash.html">防災情報</a></li>
+      <li><a href="//www.jma.go.jp/jma/menu/menureport.html" class="on">各種データ・資料</a></li>
+      <li><a href="//www.jma.go.jp/jma/menu/areas.html">地域の情報</a></li>
+      <li><a href="//www.jma.go.jp/jma/menu/menuknowledge.html">知識・解説</a></li>
+      <li><a href="//www.jma.go.jp/jma/menu/menuappli.html">各種申請・ご案内</a></li>
+    </ul>
+  </div>
+</div>
+<!--header end -->
+<div id="contents_area2">
+  <div id="ncontents2">
+<!-- pankuzu menu -->
+ <ul class="breadcrumb2">
+  <li><a href="//www.jma.go.jp/">ホーム</a>&nbsp;&gt;&nbsp;</li>
+  <li><a href="//www.jma.go.jp/jma/menu/menureport.html">各種データ・資料</a>&nbsp;&gt;&nbsp;</li>
+  <li><a href="../../../etrn/index.php">過去の気象データ検索</a>&nbsp;&gt;&nbsp;</li>
+  <li><a href="first.html">利用される方へ</a>&nbsp;&gt;&nbsp;</li>
+  <li>観測概要と観測所一覧</li>
+  </ul>
+<!-- //pankuzu menu -->
+<!-- contents -->
+<div id="main">
+	<h1>観測概要と観測所一覧</h1>
+	<h2>地上気象観測</h2>
+		<p class="mtx">地上気象観測は全国の気象台・測候所および特別地域観測所で実施されています。観測方法や観測地点については以下のページをご覧ください。</p>
+			<ul class="pagelink mtx">
+				<li><a href="//www.jma.go.jp/jma/kishou/know/chijyou/surf.html">地上気象観測について</a></li>
+			</ul>
+ 		<p class="mtx">地上気象観測の各観測所の緯度、経度、風向風速計の高さなどの地点情報履歴（メタデータ）ファイルおよびフォーマットは以下からダウンロードできます。
+		また、観測所の移転などで統計を切断する場合の情報を示した統計切断情報ファイルとフォーマットについても、以下からダウンロードできます。</p>
+			<ul class="pagelink mtx">
+				<li><a href="//www.data.jma.go.jp/stats/data/mdrr/chiten/meta/smaster.index.zip">地上気象観測 地点情報履歴ファイル</a>　（<a href="./smasterindex_format.pdf">フォーマット表</a>）</li>
+				<li><a href="//www.data.jma.go.jp/stats/data/mdrr/chiten/meta/discnt_sfc.csv">地上気象観測 統計切断情報ファイル</a>　（<a href="./surface_discon_format.pdf">フォーマット表</a>）</li>
+			</ul>
+		<p class="mtx"><font color="red">（お知らせ）2026年08月20日（木）に地点情報履歴ファイルおよび統計切断情報ファイルのフォーマット表を更新し、上記フォーマット表のとおり運用しています。</font><br>
+			　※変更点を赤字で示したフォーマット表は<a href="./smasterindex_format_red.pdf">変更点①</a>および<a href="./surface_discon_format_red.pdf">変更点②</a>から参照いただけます。</p>
+		
+	<h2>地域気象観測（アメダス）</h2>
+ 		<p class="mtx">地域気象観測（アメダス）の観測方法や観測地点については以下のページをご覧ください。</p>
+ 			<ul class="pagelink mtx">
+				<li><a href="//www.jma.go.jp/jma/kishou/know/amedas/kaisetsu.html">地域気象観測（アメダス）について</a></li>
+			</ul>
+		 <p class="mtx">地域気象観測（アメダス）の各観測所の緯度、経度、風向風速計の高さなどのアメダス地点情報履歴（メタデータ）ファイルおよびフォーマットは以下からダウンロードできます。</p>
+			<ul class="pagelink mtx">
+				<li><a href="//www.data.jma.go.jp/stats/data/mdrr/chiten/meta/amdmaster.index4">アメダス地点情報履歴ファイル</a>　（<a href="./amdmasterindex4_format.pdf">フォーマット表</a>）</li>
+			</ul>
+</div>
+<!-- //contents -->
+<p class="totop"><a href="#nheader">このページのトップへ</a></p>
+</div>
+</div>
+<div id="footer_area">
+	<div id="nfooter">
+		<!--<p>,気象庁,</p>-->
+		<ul>
+			<li><a href="//www.jma.go.jp/jma/kishou/info/coment.html">著作権・リンク・個人情報保護</a></li>
+			<li id="disclaimer"><a href="//www.jma.go.jp/jma/kishou/info/coment.html#exclusion">利用上の注意について（免責事項）</a></li>
+		</ul>
+	</div>
+</div>
+</body>
+</html>
