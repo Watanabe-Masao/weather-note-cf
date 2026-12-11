@@ -1321,6 +1321,8 @@ button.label-feel:active { transform: scale(0.97); }
   .cell-value.cell-diff.long { font-size: var(--size-sm); }
   .cell-value.longer,
   .cell-value.cell-diff.longer { font-size: var(--size-xs); }
+  /* xs でも 6 文字は列（40px）に余白ぶん入らないので、余白を外す（同じ行の値はどれも 6 文字なので小数点はそろう）。 */
+  .strip-col .cell-value.longer { padding-right: 0; }
 }
 
 .cell-feel {
