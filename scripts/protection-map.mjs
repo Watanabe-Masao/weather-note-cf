@@ -26,7 +26,9 @@ export const FIX_WORDS = /直|修正|不具合|バグ|fix/; // 直しの回数�
 
 // 所ごとのファイル（12/11 に決めた。決める所を外へ出す PR は、新しいファイルをここへ足す）
 export const AREAS = {
-  比べ: ["src/ui/HourCompare.tsx", "src/ui/CompareBoard.tsx", "src/ui/CompareSummary.tsx", "src/ui/SummaryCompare.tsx", "src/ui/HistoryCompareBoard.tsx", "src/compare.ts", "src/hourCompareRead.ts", "src/compareBoardRead.ts", "src/compareSummaryRead.ts"],
+  // 12/12 渡辺さん A：管理者だけの言い回しの見比べ（SummaryCompare）と試しの板（HistoryCompareBoard）は比べの画面でないので外し、
+  // 差の 1 文・比較日のまとめの文・その入力・並べ方を足した。InsightList は 1 日の画面でも使う（まずは比べの所にだけ入れる）。
+  比べ: ["src/ui/HourCompare.tsx", "src/ui/CompareBoard.tsx", "src/ui/CompareSummary.tsx", "src/compare.ts", "src/hourCompareRead.ts", "src/compareBoardRead.ts", "src/compareSummaryRead.ts", "src/ui/chartDiff.ts", "shared/insights/pair.ts", "src/data/insightInput.ts", "src/ui/InsightList.tsx", "src/insightListRead.ts"],
   "1日": ["src/ui/DayDetail.tsx", "src/ui/DaySummaryCard.tsx", "src/ui/DayGlance.tsx", "src/ui/TodaySplit.tsx", "src/dayDetail.ts", "src/daySummaryLines.ts"],
 };
 
