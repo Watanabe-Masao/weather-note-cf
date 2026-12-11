@@ -19,11 +19,11 @@ const DIFF_TARGETS: { name: string; f: (a: unknown, b: unknown) => unknown; none
 ];
 
 describe("層 2 型「差」", () => {
-  for (const t of DIFF_TARGETS) it(`${t.name}：${DIFF.checks.length} つの確かめ`, () => expect(checkDiff((a, b) => t.f(a, b))).toEqual([]));
+  for (const t of DIFF_TARGETS) it(`${t.name}：${DIFF.checks.length} つの確かめ`, () => expect(checkDiff((a, b) => t.f(a, b)).join("\n")).toBe(""));
 });
 
 describe("層 1 共通 C-a（欠けを 0 として扱わない）", () => {
-  for (const t of DIFF_TARGETS) it(`${t.name}`, () => expect(checkMissingPair(t.f, t.none)).toEqual([]));
+  for (const t of DIFF_TARGETS) it(`${t.name}`, () => expect(checkMissingPair(t.f, t.none).join("\n")).toBe(""));
 });
 
 // 確かめの確かめ：わざと誤った実装を、パッケージが落とすこと（docs/test-quality.md「試験の層」の工夫 1）

@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/compare.json",
- "head": "0967a3f3",
- "at": "2026-12-11T16:27:00.246Z",
+ "head": "8b42bdad",
+ "at": "2026-12-11T16:57:43.537Z",
  "results": [
   {
    "rule": "C01",
@@ -40,9 +40,25 @@
   {
    "rule": "C04",
    "mutation": "C04-a",
-   "why": "引いてから丸める（丸める前の差を出す。画面の数が足し算で合わなくなる）",
+   "why": "引いてから丸める（丸める前の差を出す。画面の数が足し算で合わなくなる）。層 2 のパッケージと、二重の守りの個別の答え（format.test）の両方で落ちるはず",
    "wrong": "+0.9",
    "catch": [
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "signedDiff（format.ts）",
+     "found": 2,
+     "failed": 1,
+     "message": "AssertionError: expected [ …(3) ] to deeply equal []",
+     "reason": "誤答を含まない失敗"
+    },
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "boardDiffCell（比べる表の差の欄）",
+     "found": 2,
+     "failed": 1,
+     "message": "AssertionError: expected [ …(3) ] to deeply equal []",
+     "reason": "誤答を含まない失敗"
+    },
     {
      "file": "test/data/format.test.ts",
      "test": "rounds each value first",
@@ -60,6 +76,15 @@
    "why": "比べる側の欠けを 0 として差を出す",
    "wrong": "+12.0",
    "catch": [
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "層 1 共通 C-a（欠けを 0 として扱わない） signedDiff",
+     "wrong": "+12.5",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ …(8) ] to deeply equal []",
+     "reason": "誤答を含まない失敗"
+    },
     {
      "file": "test/ui/hour-compare-read.test.ts",
      "test": "片方が欠けたら空",
@@ -143,5 +168,80 @@
  ],
  "restoredAndGreen": true,
  "afterFail": [],
- "failsOnEveryMutation": []
+ "failsOnEveryMutation": [],
+ "holes": [
+  {
+   "package": "差",
+   "hole": "正しい 2 つの日・時刻を選んでいるか",
+   "must": true,
+   "filledBy": [
+    "C01"
+   ],
+   "open": "予報との差は同じ時刻だけ（R-02・9）、対象日を動かさない（R-04）はまだ",
+   "state": "一部"
+  },
+  {
+   "package": "差",
+   "hole": "その値の種類に合った桁で丸めているか",
+   "must": true,
+   "filledBy": [],
+   "open": "桁と単位の対応（R-16）はまだ",
+   "state": "空いている"
+  },
+  {
+   "package": "差",
+   "hole": "上限・下限つきの値の差の決まり",
+   "must": true,
+   "filledBy": [
+    "C07"
+   ],
+   "state": "埋まっている"
+  },
+  {
+   "package": "差",
+   "hole": "観測の方法が違う日どうしを比べないこと",
+   "must": true,
+   "filledBy": [
+    "C06"
+   ],
+   "state": "埋まっている"
+  },
+  {
+   "package": "差",
+   "hole": "出た差を、文・色・印が正しく使っているか",
+   "must": true,
+   "filledBy": [
+    "C06"
+   ],
+   "open": "差の 1 文の向き・主語（型「値から文」）はまだ。C06-b は「比べられない」の印だけ",
+   "state": "一部"
+  },
+  {
+   "package": "共通",
+   "hole": "欠けを「出さない」の形にしたあと、無いわけの印に正しく分けるか",
+   "must": true,
+   "filledBy": [],
+   "open": "型「状態」で（状態の見せ方の所）",
+   "state": "空いている"
+  },
+  {
+   "package": "共通",
+   "hole": "0 そのものが正しい値として扱われるか",
+   "must": true,
+   "filledBy": [
+    "C04"
+   ],
+   "open": "±0 は D-3 で。0 mm の雨などは個別でまだ",
+   "state": "一部"
+  },
+  {
+   "package": "共通",
+   "hole": "印（予報・補完・資料不足・打ち切り）を落とさない（C-b）・日付の境目（C-c）",
+   "must": true,
+   "filledBy": [],
+   "open": "パッケージをまだ作っていない",
+   "state": "空いている"
+  }
+ ],
+ "areaDone": false
 }
