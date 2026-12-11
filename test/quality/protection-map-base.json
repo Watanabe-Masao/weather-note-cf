@@ -1,0 +1,99 @@
+{
+ "commit": "5d32517",
+ "note": "12/9 の全体レビューの地図と同じ木。機械で数えられる数の照合と、合成の点の基準（重みは 12/11 に測る前に決めた）。CI では作り直さない（この木が要る）。作り直すには node scripts/protection-map.mjs <5d32517 の木> --history 5d32517",
+ "check": {
+  "files": {
+   "map1209": 450,
+   "now": 450
+  },
+  "anchors": [
+   {
+    "file": "src/ui/HourCompare.tsx",
+    "tests": 0,
+    "e2e": 2,
+    "changes": 88,
+    "fixes": 11
+   },
+   {
+    "file": "src/ui/CompareBoard.tsx",
+    "tests": 0,
+    "e2e": 0,
+    "changes": 63,
+    "fixes": 5
+   },
+   {
+    "file": "src/ui/CompareSummary.tsx",
+    "tests": 0,
+    "e2e": 17,
+    "changes": 49,
+    "fixes": 5
+   },
+   {
+    "file": "src/ui/DayDetail.tsx",
+    "tests": 0,
+    "e2e": 62,
+    "changes": 52,
+    "fixes": 3
+   },
+   {
+    "file": "src/ui/DaySummaryCard.tsx",
+    "tests": 0,
+    "e2e": 0,
+    "changes": 17,
+    "fixes": 0
+   }
+  ],
+  "map1209": {
+   "tests": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "e2e": [
+    2,
+    0,
+    17,
+    62,
+    0
+   ],
+   "changes": [
+    88,
+    63,
+    49,
+    52,
+    17
+   ],
+   "fixes": [
+    10,
+    5,
+    4,
+    3,
+    0
+   ]
+  },
+  "fixesNote": "直しの回数はコミットの題の言葉で数えた推定（12/9 も同じ）。HourCompare 11（12/9 は 10）、CompareSummary 5（4）。±1 の中"
+ },
+ "median": 9.644,
+ "areas": {
+  "比べ": {
+   "score": 4.324,
+   "lines": 3117,
+   "zero": [
+    "src/ui/CompareBoard.tsx"
+   ],
+   "reached": false
+  },
+  "1日": {
+   "score": 8.026,
+   "lines": 2259,
+   "zero": [
+    "src/ui/DaySummaryCard.tsx",
+    "src/ui/TodaySplit.tsx"
+   ],
+   "reached": false
+  }
+ },
+ "bigUnprotected": 8
+}

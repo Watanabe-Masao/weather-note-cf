@@ -10,6 +10,8 @@
 //   守られ方 = 2·log2(1+直に読む試験) + 2·log2(1+変種を含む試験) + 見張りの一覧に載る数(0〜3) + log2(1+e2e の行) + WPE の入口(0/1)
 //   所の点 = その所のファイルの守られ方を行数で重み付けした平均
 //   全体の中央値 = 全ファイルの守られ方の、行数で重み付けした中央値（1 行ごとの中央値）
+//   所が届いた ＝ 所の点が全体の中央値以上で、かつ所の中に守られ方 0 のファイルが無い（12/11 20:56 渡辺さん A。
+//   平均だけでは、点の高い小さなファイルが守りの無い部品を打ち消すため）
 // 「変種を含む試験」は、下の言葉で拾ったおおよその数（言葉の一覧は 12/11 に固定。増やすときは版を上げる）。
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, dirname, relative, resolve, basename, extname } from "node:path";
@@ -95,8 +97,16 @@ export const areaScore = (rows, files) => {
   const by = new Map(rows.map((r) => [r.file, r]));
   const got = files.map((f) => by.get(f)).filter(Boolean);
   const lines = got.reduce((s, r) => s + r.lines, 0);
-  return { files: got.length, missing: files.filter((f) => !by.has(f)), lines, score: lines ? got.reduce((s, r) => s + r.score * r.lines, 0) / lines : null };
+  const value = lines ? Math.round((got.reduce((s, r) => s + r.score * r.lines, 0) / lines) * 1000) / 1000 : null;
+  return { files: got.length, missing: files.filter((f) => !by.has(f)), lines, score: value, zero: got.filter((r) => r.score === 0).map((r) => r.file) };
 };
+
+/** 所が届いたか：点が中央値以上で、守られ方 0 のファイルが無い */
+export const reached = (area, median) => area.score != null && area.score >= median && area.zero.length === 0 && area.missing.length === 0;
+
+/** 見張る数：守りの無い大きなファイル（守られ方 0 で 200 行以上）の数。12/9 の地図の「群 2」に当たる目安 */
+export const BIG_LINES = 200;
+export const bigUnprotected = (rows) => rows.filter((r) => r.score === 0 && r.lines >= BIG_LINES).map((r) => r.file);
 
 export function buildMap(root) {
   const files = scopeFiles(root);
@@ -138,8 +148,11 @@ export function buildMap(root) {
   }
   const list = [...rows.values()].map((r) => ({ ...r, score: Math.round(score(r) * 1000) / 1000 }));
   const median = weightedMedian(list);
-  const areas = Object.fromEntries(Object.entries(AREAS).map(([k, fs]) => [k, areaScore(list, fs)]));
-  return { version: VERSION, files: list.length, median, areas, rows: list };
+  const areas = Object.fromEntries(Object.entries(AREAS).map(([k, fs]) => {
+    const a = areaScore(list, fs);
+    return [k, { ...a, reached: reached(a, median) }];
+  }));
+  return { version: VERSION, files: list.length, median, areas, bigUnprotected: bigUnprotected(list), rows: list };
 }
 
 /** 変更・直しの回数（マージを除くコミット）。git の履歴が要るので、試験では使わない */
