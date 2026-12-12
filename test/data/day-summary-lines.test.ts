@@ -208,3 +208,29 @@ describe("雨の行：日の量が 0.5mm 以上なら「雨の見込みはあり
     expect(text(summaryLines({ ...base, past: false, hours: hours.map((h) => ({ ...h, rain: 0 })), row: row({ rain: 0.3 }) }), "雨")).toBe("雨の見込みはありません");
   });
 });
+
+// 1 日のまとめの時間の資料不足と「取得できた範囲」（12/13 段1 の完了審査 R1-04、板 A の再現と同じ形）：
+// 極値と時間の数を同じ数え方で（extremePartial）。資料不足の時間は数えない。
+describe("湿度・気圧と視程：資料不足の時間は数えず、そろわなければ「取得できた範囲」", () => {
+  const obs = (n: number, o: Partial<WeatherRow> = {}) => row({ date: "2026-11-20", n, type: "actual", provider: "JMA", pressure: 1010 + n / 2, visibility: 20, rain: 0, ...o });
+  const day24 = Array.from({ length: 24 }, (_, i) => obs(i + 1));
+  const withQ = (k: string) => day24.map((h) => (h.n === 5 ? { ...h, quality: { [k]: "insufficient" } } : h)) as WeatherRow[];
+  const past = { ...base, past: true, row: row({ date: "2026-11-20", type: "actual", provider: "JMA", rain: 0, humidity: 60 }) };
+  it("24 時間そろえば注記なし", () => {
+    expect(text(summaryLines({ ...past, hours: day24 }), "湿度・気圧")).toBe("湿度 平均 60%・気圧 1010.5〜1022.0 hPa");
+  });
+  it("気圧の 1 時間が資料不足なら、23 時間から出した極値に「取得できた範囲」", () => {
+    expect(text(summaryLines({ ...past, hours: withQ("pressure") }), "湿度・気圧")).toBe("湿度 平均 60%・気圧 1010.5〜1022.0 hPa（取得できた範囲）");
+  });
+  it("視程の 1 時間が資料不足なら「見通しの最小 20.0km（取得できた範囲）」", () => {
+    expect(text(summaryLines({ ...past, hours: withQ("visibility") }), "黄砂・PM2.5・視程")).toBe("見通しの最小 20.0km（取得できた範囲）");
+  });
+  it("観測の日に予報の時間が混ざっても、予報の時間は数えない", () => {
+    const mixed = day24.map((h) => (h.n === 24 ? { ...h, type: "forecast" as const, provider: "Open-Meteo" } : h));
+    expect(text(summaryLines({ ...past, hours: mixed }), "湿度・気圧")).toBe("湿度 平均 60%・気圧 1010.5〜1021.5 hPa（取得できた範囲）");
+  });
+  it("資料不足の時間雨量（1.0mm）を雨の時間に数えない", () => {
+    const r = day24.map((h) => (h.n === 1 ? { ...h, rain: 1, quality: { rain: "insufficient" } } : h)) as WeatherRow[];
+    expect(text(summaryLines({ ...past, hours: r }), "雨")).not.toMatch(/^雨は1時間/);
+  });
+});
