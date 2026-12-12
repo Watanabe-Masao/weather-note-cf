@@ -303,6 +303,57 @@
    "fills": [
     "まとめの文の言葉の境目と数が食い違わない（D7）"
    ]
+  },
+  {
+   "id": "D8",
+   "rule": "天気の文と番号は同じ予報の組。文と番号が食い違う組は採らない（前の組のまま）。違う予報の文と番号を混ぜない",
+   "weight": "必須",
+   "source": "R5-15・R7-11（#751・#767）、12/4 決定",
+   "scope": "1 日の画面・ひと目の天気の文と印",
+   "canon": {
+    "define": "docs/data-selection.md DS-01（採り方の表）",
+    "compute": "src/data/authority.ts usableSky・fillFrom",
+    "use": [
+     "src/data/store.ts（時間ごとの行）",
+     "src/ui/DayGlance.tsx・HourCompare.tsx（天気の印）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/data/authority.ts",
+     "expr": "(()=>{const o=M.fillFrom({date:'2026-11-10',n:9,type:'actual',provider:'AMeDAS',raw:{},quality:{},temp:12,weather:'晴れ',forecastWeather:'雨',weatherCode:61,origin:{forecastWeather:'forecast',weatherCode:'forecast'}},'amedas',{date:'2026-11-10',n:9,type:'forecast',provider:'OM',raw:{},quality:{},temp:12,weather:'曇り',weatherCode:1},'forecast',new Set(['forecast']));return o.forecastWeather+' '+o.weatherCode})()",
+     "expect": "雨 61"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "D8-a",
+     "why": "文と番号が食い違っても採る",
+     "file": "src/data/authority.ts",
+     "find": "    if (c.text != null && c.text !== t) return null;\n",
+     "replace": "",
+     "probe": {
+      "module": "src/data/authority.ts",
+      "expr": "(()=>{const o=M.fillFrom({date:'2026-11-10',n:9,type:'actual',provider:'AMeDAS',raw:{},quality:{},temp:12,weather:'晴れ',forecastWeather:'雨',weatherCode:61,origin:{forecastWeather:'forecast',weatherCode:'forecast'}},'amedas',{date:'2026-11-10',n:9,type:'forecast',provider:'OM',raw:{},quality:{},temp:12,weather:'曇り',weatherCode:1},'forecast',new Set(['forecast']));return o.forecastWeather+' '+o.weatherCode})()"
+     },
+     "catch": [
+      {
+       "file": "test/data/forecast-sky.test.ts",
+       "test": "予報の天気の文と番号は1つのまとまり（R7-11） 文と番号が食い違う組は採らない（前の組のまま）",
+       "wrong": "晴れ"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別",
+   "targets": [
+    "fillFrom",
+    "usableSky"
+   ],
+   "fills": [
+    "天気の文と番号は同じ予報の組（D8）"
+   ]
   }
  ],
  "holes": [
@@ -334,7 +385,9 @@
    "package": "期間の代表",
    "hole": "天気の文と番号は同じ予報の組（D8）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "D8"
+   ]
   },
   {
    "package": "期間の代表",
