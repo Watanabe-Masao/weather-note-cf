@@ -228,10 +228,10 @@
    "mutations": [
     {
      "id": "D1-a",
-     "why": "始まりちょうどを含め、終わりちょうどを外す（0 時の値・12 時の値の取り違え）",
+     "why": "始まりちょうどを含め、終わりちょうどを外す（12 時の値が午後へ、24 時の値が次の区切りへ）",
      "file": "shared/timeBands.ts",
      "find": "filter((n) => band.from < n * 60 && n * 60 <= band.to)",
-     "replace": "filter((n) => band.from <= (n - 1) * 60 && (n - 1) * 60 < band.to)",
+     "replace": "filter((n) => band.from <= n * 60 && n * 60 < band.to)",
      "probe": {
       "module": "shared/timeBands.ts",
       "expr": "M.hoursOf({from:0,to:720}).join(',')"
@@ -240,7 +240,7 @@
       {
        "file": "test/data/time-bands.test.ts",
        "test": "1時間の値の入れ方（hoursOf） 始まりちょうどは含めず、終わりちょうどは含める：12時の値は午前（気象庁の午前中 0〜12時）",
-       "wrong": "12"
+       "wrong": "-   12,"
       }
      ]
     }
