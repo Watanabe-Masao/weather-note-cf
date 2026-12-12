@@ -122,6 +122,11 @@
      "module": "src/chartMetrics.ts",
      "expr": "M.hourlyExtreme(Array.from({length:19},(_,i)=>({date:'2026-11-10',n:i+6,type:'actual',provider:'JMA',raw:{},quality:{},pressure:1000+i})),'pressure','min')",
      "expect": null
+    },
+    {
+     "module": "src/chartMetrics.ts",
+     "expr": "M.hourlyExtreme([...Array.from({length:23},(_,i)=>({date:'2026-11-10',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},pressure:1000+i})),{date:'2026-11-10',n:24,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},pressure:999}],'pressure','min')",
+     "expect": 1000
     }
    ],
    "mutations": [
@@ -168,26 +173,26 @@
    "answers": [
     {
      "module": "src/chartMetrics.ts",
-     "expr": "M.dailyRadiation({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},radiation:null},Array.from({length:23},(_,i)=>({date:'2026-11-10',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},radiation:1})),undefined,'47893')",
+     "expr": "M.dailyRadiation({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},radiation:null},Array.from({length:24},(_,i)=>({date:'2026-11-10',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},radiation:i===0?null:1})),undefined,'47893')",
      "expect": null
     }
    ],
    "mutations": [
     {
      "id": "D5-a",
-     "why": "23 時間でも合計する（1 時間の欠けを見逃す）",
+     "why": "欠けた 1 時間を飛ばして合計する",
      "file": "src/chartMetrics.ts",
-     "find": "  if (!hours || hours.length < MIN_HOURS.fullDay) return null;",
-     "replace": "  if (!hours || hours.length < MIN_HOURS.fullDay - 1) return null;",
+     "find": "    if (mj === undefined) return null;",
+     "replace": "    if (mj === undefined) continue;",
      "probe": {
       "module": "src/chartMetrics.ts",
-      "expr": "M.dailyRadiation({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},radiation:null},Array.from({length:23},(_,i)=>({date:'2026-11-10',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},radiation:1})),undefined,'47893')"
+      "expr": "M.dailyRadiation({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},radiation:null},Array.from({length:24},(_,i)=>({date:'2026-11-10',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},radiation:i===0?null:1})),undefined,'47893')"
      },
      "catch": [
       {
        "file": "test/quality/packages.test.ts",
        "test": "層 2 型「期間の代表」 dailyRadiation 日の日射量（実績の日、24 時間）",
-       "wrong": "P-1"
+       "wrong": "P-4"
       }
      ]
     }
