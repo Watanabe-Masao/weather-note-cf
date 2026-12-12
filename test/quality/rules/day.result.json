@@ -1,16 +1,25 @@
 {
  "ledger": "test/quality/rules/day.json",
- "head": "1d39ee11",
- "at": "2026-12-12T10:58:07.776Z",
+ "head": "a05e6ce9",
+ "at": "2026-12-12T11:01:07.659Z",
  "results": [
   {
    "rule": "D2",
    "mutation": "D2-a",
    "why": "前の形（値が無いのを 0 とみなして否定の文）",
-   "verdict": "壊せなかった",
-   "detail": [
-    "置き換えが 0 か所に当たる（1 か所でない）"
-   ]
+   "wrong": "このあと雨の予報はありません。",
+   "catch": [
+    {
+     "file": "test/data/m6-pre.test.ts",
+     "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） このあとの雨が分からない（予報の値が無い）なら「このあと雨の予報はありません」と言わない（12/12 直した、1 日の所 D2）",
+     "wrong": "ありません",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'このあと雨の予報はありません。' to be '' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "D2",
@@ -247,5 +256,5 @@
    "state": "埋まっている"
   }
  ],
- "areaDone": false
+ "areaDone": true
 }

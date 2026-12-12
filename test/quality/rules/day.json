@@ -34,7 +34,7 @@
      "id": "D2-a",
      "why": "前の形（値が無いのを 0 とみなして否定の文）",
      "file": "src/todaySplit.ts",
-     "find": "    else if (s.fc.rain != null && meets(TH.hourRainLikely, s.obs.rain ?? 0))",
+     "find": "    else if (rainAllKnown(s.obs, s.fc) && meets(TH.hourRainLikely, s.obs.rain ?? 0))",
      "replace": "    else if (meets(TH.hourRainLikely, s.obs.rain ?? 0))",
      "probe": {
       "module": "src/todaySplit.ts",
