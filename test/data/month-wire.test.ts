@@ -38,6 +38,9 @@ describe("AI に渡す数：欠け・資料不足（下限・使った日数）"
     // 前年の側はそろっているので、前年の雨の日（0 日）は渡す
     expect(w.rain).toEqual({ v: 12, lower: true, days: 1, daysLower: true, prevDays: 0, pair: { a: 12, b: 0, days: 9, of: 10 } });
   });
+  it("雨の量の下限の印（lower）だけを見る", () => {
+    expect(wire(gap, prev)!.rain?.lower).toBe(true);
+  });
   it("平均には使った日数と予定の日数", () => {
     const w = wire(gap, prev)!;
     expect([w.temp?.used, w.temp?.of]).toEqual([9, 10]);

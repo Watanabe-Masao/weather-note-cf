@@ -118,3 +118,28 @@ describe("月のレポート：読み込み中の日", () => {
     expect(sentence(text(days.map((d) => row(d, { rain: 0, sun: 7 }))), "夏日（25℃以上）は")).toBe("夏日（25℃以上）は 0日。");
   });
 });
+
+// 12/13 段1 完了審査 段 3：壊しても落ちなかった所（RM05b・RM29・RM30）に、固定の入力の試験を足す。
+describe("月のレポート：月が終わってから「いちばん多かった旬」を言う（台帳 Y2）", () => {
+  const r = (n: number) => days.slice(0, n).map((d, i) => row(d, { rain: i === 1 ? 12 : 0 }));
+  it("月の途中（11/1〜11/25、下旬はまだ途中）なら言わない", () => {
+    expect(sentence(text(r(25), { ds: days.slice(0, 25) }), "雨がいちばん多かったのは")).toBeUndefined();
+  });
+  it("月がそろえば言う", () => {
+    expect(sentence(text(r(30)), "雨がいちばん多かったのは")).toBe("雨がいちばん多かったのは上旬（12mm）。");
+  });
+});
+
+describe("月のレポート：晴れの続いた日数の線は日照 6 時間（台帳 Y4）", () => {
+  it("日照 2 時間の日は晴れの続きに入れない", () => {
+    const r = days.map((d, i) => row(d, { sun: i < 3 ? 7 : i < 6 ? 2 : 0 }));
+    expect(sentence(text(r), "日照 6時間以上の晴れの日は")).toBe("日照 6時間以上の晴れの日は 3日、いちばん続いたのは 3日（11/1〜11/3）。");
+  });
+});
+
+describe("月のレポート：資料不足の日照は晴れの日に数えない（台帳 Y3、DS-10）", () => {
+  it("11/2 の日照 7 時間が資料不足なら、晴れの日は 少なくとも 2日", () => {
+    const r = days.map((d, i) => row(d, { sun: i < 3 ? 7 : 0, ...(i === 1 ? { quality: { sun: "insufficient" } } : {}) }) as WeatherRow);
+    expect(sentence(text(r), "日照 6時間以上の晴れの日は")).toBe("日照 6時間以上の晴れの日は 少なくとも 2日。");
+  });
+});

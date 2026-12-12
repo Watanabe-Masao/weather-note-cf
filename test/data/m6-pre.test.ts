@@ -127,7 +127,9 @@ describe("前段 P10b：欠けのある値から否定の文を作らない（�
     const rows = (gap: boolean) =>
       Array.from({ length: 24 }, (_, i) => ({ date: "2026-12-12", n: i + 1, type: i < 12 ? "actual" : "forecast", provider: i < 12 ? "JMA-amedas" : "Open-Meteo", raw: {}, quality: {}, temp: 10, rain: i < 12 ? (i === 5 ? 1 : 0) : gap && i + 1 === 14 ? null : 0 }) as unknown as WeatherRow);
     const say = (gap: boolean) => restWord(withDay(splitToday(rows(gap))!, { max: null, min: null }), "rainwind");
-    expect(`${say(true)}|${say(false)}`).toBe("|このあと 0.5mm 以上の雨の予報はありません。");
+    // 2 つを 1 つの文字にまとめない（長いと失敗の文で切られ、壊して確かめる手順が誤答を読めない。12/13）。
+    expect(say(true)).toBe("");
+    expect(say(false)).toBe("このあと 0.5mm 以上の雨の予報はありません。");
   });
   it("終わりの時刻（24 時）だけ欠けても言わない", () => {
     expect(restWord({ obs: obsTo12, fc: fcFrom13(all.filter((n) => n !== 24)) }, "rainwind")).toBe("");

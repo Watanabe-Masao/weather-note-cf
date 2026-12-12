@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/month.json",
- "head": "dd7c9096",
- "at": "2026-12-12T15:18:19.208Z",
+ "head": "61854342",
+ "at": "2026-12-12T16:49:15.532Z",
  "results": [
   {
    "rule": "Y6",
@@ -120,6 +120,32 @@
    "verdict": "守られている"
   },
   {
+   "rule": "Y6",
+   "mutation": "Y6-e",
+   "why": "曜日の差：欠けた組があっても「（N日で）」を添えない（12/13 完了審査 RM19）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "+1.0",
+   "catch": [
+    {
+     "file": "test/data/week-value.test.ts",
+     "test": "曜日のページの差：組でそろえる まとめた曜日（20 日）では、欠けた組 2 つまで外して「（18日で）」",
+     "wrong": "+1.0",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '+1.0' to be '+1.0（18日で）' // Object.is equality",
+     "received": [
+      "+1.0"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "Y2",
    "mutation": "Y2-a",
    "why": "同じ量の旬から 1 つを選んで「いちばん」と言う",
@@ -133,6 +159,32 @@
      "test": "月のレポート：いちばん雨の多かった旬 見せる桁（mm の整数）で同じ量の旬が並べば言わない",
      "wrong": "雨がいちばん多かったのは上旬",
      "echo": true,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨がいちばん多かったのは上旬（12mm）。' to be undefined",
+     "received": [
+      "雨がいちばん多かったのは上旬（12mm）。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y2",
+   "mutation": "Y2-b",
+   "why": "月が終わったかを見ない（月の途中でも「いちばん多かった旬」を言う。12/13 完了審査 RM05b）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "雨がいちばん多かったのは上旬（12mm）。",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：月が終わってから「いちばん多かった旬」を言う（台帳 Y2） 月の途中（11/1〜11/25、下旬はまだ途中）なら言わない",
+     "wrong": "雨がいちばん多かったのは上旬（12mm）。",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '雨がいちばん多かったのは上旬（12mm）。' to be undefined",
@@ -171,13 +223,198 @@
    "verdict": "守られている"
   },
   {
-   "rule": "Y5",
-   "mutation": "Y5-a",
-   "why": "前の日を並びの 1 つ前とみなす（選んだ日では 1 週間前と比べる）",
+   "rule": "Y3",
+   "mutation": "Y3-b",
+   "why": "前年同曜日の側：欠けがあっても日数を言う（prevDays）（12/13 完了審査 RM02）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "前の日からいちばん変わった日は 11/8",
+   "wrong": "夏日（25℃以上）は 0日、前年同曜日は 0日。",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：読み込み中の日 そろえば今までどおり言う",
+     "wrong": "夏日（25℃以上）は 0日、前年同曜日は 0日。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '夏日（25℃以上）は 0日、前年同曜日は 0日。' to be '夏日（25℃以上）は 0日。' // Object.is equality",
+     "received": [
+      "夏日（25℃以上）は 0日、前年同曜日は 0日。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y3",
+   "mutation": "Y3-c",
+   "why": "今月の側：欠けがあっても日数を言い切る（nDays）（12/13 完了審査 RM03）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "晴れの日は 3日、いちばん続いたのは 少なくとも",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：晴れの続いた日数 11/4 の日照が欠けたら「いちばん続いたのは 少なくとも 3日」（11/4 も晴れなら 4 日続いていた）",
+     "wrong": "晴れの日は 3日、いちばん続いたのは 少なくとも",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '日照 6時間以上の晴れの日は 3日、いちばん続いたのは 少なくとも 3日（…' to be '日照 6時間以上の晴れの日は 少なくとも 3日、いちばん続いたのは 少なく…' // Object.is equality",
+     "received": [
+      "日照 6時間以上の晴れの日は 3日、いちばん続いたのは 少なくとも 3日（…"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y3",
+   "mutation": "Y3-d",
+   "why": "年の冬日・嵐の日の差：片側が欠けていても差を出す（countDiff）（12/13 完了審査 RM25）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "+1",
+   "catch": [
+    {
+     "file": "test/data/year-counts.test.ts",
+     "test": "冬日・嵐の日の 3 値（M-03） 最低気温の欠け（行の無い日・値の無い日・資料不足）があれば「少なくとも」、0 なら「—」、差は「—」",
+     "wrong": "+1",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '+1' to be '—' // Object.is equality",
+     "received": [
+      "+1"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y3",
+   "mutation": "Y3-e",
+   "why": "資料不足の最大風速・最大瞬間風速も使う（R1-01 の前の形）（12/13 完了審査 NS1）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "強風・暴風（風の目安）の日は 1日。 / strong",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：強風・暴風の日 資料不足の最大風速 16 m/s では強風の日にしない（R1-01）",
+     "wrong": "強風・暴風（風の目安）の日は 1日。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '強風・暴風（風の目安）の日は 1日。' to be undefined",
+     "received": [
+      "強風・暴風（風の目安）の日は 1日。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/storm-days.test.ts",
+     "test": "強風の日：資料不足の値では成立させない（R1-01） 資料不足の最大風速 16 m/s・瞬間 10 m/s → 判定できない（強風の日に数えない）",
+     "wrong": "strong",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'strong' to be null",
+     "received": [
+      "strong"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y3",
+   "mutation": "Y3-f",
+   "why": "片方が欠けて成立しない日を「強風でない」とする（R1-02 の前の形）（12/13 完了審査 NS2）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "強風・暴風（風の目安）の日は 1日。 / { n: 1, whole: true }",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：強風・暴風の日 最大瞬間風速が欠けた日（最大風速 5 m/s）が残れば「少なくとも」（R1-02）",
+     "wrong": "強風・暴風（風の目安）の日は 1日。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '強風・暴風（風の目安）の日は 1日。' to be '強風・暴風（風の目安）の日は 少なくとも 1日。' // Object.is equality",
+     "received": [
+      "強風・暴風（風の目安）の日は 1日。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/storm-days.test.ts",
+     "test": "強風の日数 1 日成立・1 日判定できない・ほかは不成立 → 1 日、下限（whole でない）",
+     "wrong": "{ n: 1, whole: true }",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected { n: 1, whole: true } to deeply equal { n: 1, whole: false }",
+     "received": [
+      "{ n: 1, whole: true }"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y3",
+   "mutation": "Y3-g",
+   "why": "晴れの日の日数：資料不足の値も数える（vals を通さない）（12/13 完了審査 RM30）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "日照 6時間以上の晴れの日は 少なくとも 3日。",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：資料不足の日照は晴れの日に数えない（台帳 Y3、DS-10） 11/2 の日照 7 時間が資料不足なら、晴れの日は 少なくとも 2日",
+     "wrong": "日照 6時間以上の晴れの日は 少なくとも 3日。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '日照 6時間以上の晴れの日は 少なくとも 3日。' to be '日照 6時間以上の晴れの日は 少なくとも 2日。' // Object.is equality",
+     "received": [
+      "日照 6時間以上の晴れの日は 少なくとも 3日。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y5",
+   "mutation": "Y5-a",
+   "why": "前の日を並びの 1 つ前とみなす（選んだ日では 1 週間前と比べる）",
+   "wrong": {
+    "dates": [
+     "2026-11-05"
+    ],
+    "v": 10
+   },
    "catch": [
     {
      "file": "test/data/month-standouts.test.ts",
@@ -199,10 +436,9 @@
    "rule": "Y5",
    "mutation": "Y5-b",
    "why": "同じ値の日から先の 1 日だけを挙げる",
-   "detail": [
-    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   "wrong": [
+    "2026-11-01"
    ],
-   "wrong": "いちばん暑い日は 11/1（最高 22.4℃）。",
    "catch": [
     {
      "file": "test/data/month-standouts.test.ts",
@@ -224,10 +460,7 @@
    "rule": "Y5",
    "mutation": "Y5-c",
    "why": "欠けた日があっても範囲を添えない",
-   "detail": [
-    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
-   ],
-   "wrong": "いちばん暑い日は 11/1（最高 18.0℃）。",
+   "wrong": "いちばん暑い日は 11-01（最高 20.0℃）。",
    "catch": [
     {
      "file": "test/data/month-standouts.test.ts",
@@ -249,10 +482,10 @@
    "rule": "Y5",
    "mutation": "Y5-d",
    "why": "欠けた日があっても AI に「いちばん暑かった日」を渡す",
-   "detail": [
-    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
-   ],
-   "wrong": "2026-11-01",
+   "wrong": {
+    "date": "2026-11-01",
+    "v": 20
+   },
    "catch": [
     {
      "file": "test/data/month-standouts.test.ts",
@@ -333,12 +566,88 @@
      "file": "test/data/month-report-words.test.ts",
      "test": "月のレポート：いちばん続いた日数 雨の値が欠けた日があれば「少なくとも」",
      "wrong": "いちばん続いたのは 3日",
+     "echo": true,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。' to be '雨（1mm以上）がいちばん続いたのは 少なくとも 3日（11/1〜11/3…' // Object.is equality",
+     "received": [
+      "雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y4",
+   "mutation": "Y4-c",
+   "why": "雨の値が欠けていても「雨の日はなかった。」と言う（12/13 完了審査 RM01）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：いちばん続いた日数 雨の値が欠けた日があれば「少なくとも」",
+     "wrong": "雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。",
+     "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。' to be '雨（1mm以上）がいちばん続いたのは 少なくとも 3日（11/1〜11/3…' // Object.is equality",
      "received": [
       "雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y4",
+   "mutation": "Y4-d",
+   "why": "晴れの続いた日数に「少なくとも」を付けない（F-01 の前の形）（12/13 完了審査 NY4）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "少なくとも 3日、いちばん続いたのは 3日",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：晴れの続いた日数 11/4 の日照が欠けたら「いちばん続いたのは 少なくとも 3日」（11/4 も晴れなら 4 日続いていた）",
+     "wrong": "少なくとも 3日、いちばん続いたのは 3日",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '日照 6時間以上の晴れの日は 少なくとも 3日、いちばん続いたのは 3日（…' to be '日照 6時間以上の晴れの日は 少なくとも 3日、いちばん続いたのは 少なく…' // Object.is equality",
+     "received": [
+      "日照 6時間以上の晴れの日は 少なくとも 3日、いちばん続いたのは 3日（…"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y4",
+   "mutation": "Y4-e",
+   "why": "晴れの続いた日数の線を、6 時間でなく 1（雨の日の線の数）にする（12/13 完了審査 RM29）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "いちばん続いたのは 6日",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：晴れの続いた日数の線は日照 6 時間（台帳 Y4） 日照 2 時間の日は晴れの続きに入れない",
+     "wrong": "いちばん続いたのは 6日",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '日照 6時間以上の晴れの日は 3日、いちばん続いたのは 6日（11/1〜1…' to be '日照 6時間以上の晴れの日は 3日、いちばん続いたのは 3日（11/1〜1…' // Object.is equality",
+     "received": [
+      "日照 6時間以上の晴れの日は 3日、いちばん続いたのは 6日（11/1〜1…"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -401,10 +710,11 @@
    "rule": "Y9",
    "mutation": "Y9-a",
    "why": "下限の数を確かな数として AI に言わせる",
-   "detail": [
-    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   "wrong": [
+    "2026年11月の10日分（11/10まで）の記録です。",
+    "平均気温は15.0℃。",
+    "雨の量は54mm。"
    ],
-   "wrong": "雨の量は54mm",
    "catch": [
     {
      "file": "test/review-text.test.ts",
@@ -416,6 +726,85 @@
      "message": "AssertionError: expected '雨の量は54mm（1mm以上の雨の日は6日）。前年同曜日より14mm多い（…' to be '雨の量は少なくとも54mm（1mm以上の雨の日は少なくとも6日）。前年同曜…' // Object.is equality",
      "received": [
       "雨の量は54mm（1mm以上の雨の日は6日）。前年同曜日より14mm多い（…"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-b",
+   "why": "欠けのある雨の量を、下限の印なしで AI に渡す（12/13 完了審査 RM12 の型）",
+   "wrong": {
+    "v": 12,
+    "days": 1,
+    "prevDays": 0
+   },
+   "catch": [
+    {
+     "file": "test/data/month-wire.test.ts",
+     "test": "AI に渡す数：欠け・資料不足（下限・使った日数） 雨の量の下限の印（lower）だけを見る",
+     "wrong": "undefined",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected undefined to be true // Object.is equality",
+     "received": [
+      "undefined"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-c",
+   "why": "前年同曜日の側が欠けても、前年の雨の日を渡す（RM14 の型）",
+   "wrong": {
+    "v": 12,
+    "days": 1,
+    "prevDays": 0
+   },
+   "catch": [
+    {
+     "file": "test/data/month-wire.test.ts",
+     "test": "AI に渡す数：欠け・資料不足（下限・使った日数） 前年同曜日の側が欠ければ、前年の雨の日を渡さない（相手の側を空のままにしない）",
+     "wrong": "+0",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected +0 to be undefined",
+     "received": [
+      "+0"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-d",
+   "why": "欠けた日を除いた平均に、使った日数を添えない（RM13 の型）",
+   "wrong": {
+    "v": 15
+   },
+   "catch": [
+    {
+     "file": "test/data/month-wire.test.ts",
+     "test": "AI に渡す数：欠け・資料不足（下限・使った日数） 平均には使った日数と予定の日数",
+     "wrong": "[ undefined, undefined ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ undefined, undefined ] to deeply equal [ 9, 10 ]",
+     "received": [
+      "[ undefined, undefined ]"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -453,8 +842,7 @@
    "filledBy": [
     "Y2"
    ],
-   "open": "12/13 T-03：Y2-a は「同じ量」だけ。月が終わったか（3 旬そろったか）を見なくしても落ちない（RM05b 生き残り）。壊し方を足すまで開ける",
-   "state": "一部"
+   "state": "埋まっている"
   },
   {
    "package": "値から文",
@@ -508,11 +896,10 @@
    "filledBy": [
     "Y9"
    ],
-   "open": "12/13 T-03：Y9-a は文にする側（factsText）だけ。AI に渡す数を組み立てる reviewWire（MonthReview の中）は 4 通りに壊しても落ちない（RM12〜RM15）。組み立てを関数に出して試験にするまで開ける（J1 案 1）",
-   "state": "一部"
+   "state": "埋まっている"
   }
  ],
  "noMutation": [],
  "strayFills": [],
- "areaDone": false
+ "areaDone": true
 }

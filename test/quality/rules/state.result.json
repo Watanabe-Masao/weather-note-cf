@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/state.json",
- "head": "dd7c9096",
- "at": "2026-12-12T15:17:13.690Z",
+ "head": "bfbe3156",
+ "at": "2026-12-12T16:50:31.858Z",
  "results": [
   {
    "rule": "S1",
@@ -41,6 +41,32 @@
      "message": "Error: K-2 日の行の取得失敗 は \"failed\" のはずが \"undetermined\"",
      "received": [
       "Error: K-2 日の行の取得失敗 は \"failed\" のはずが \"undetermined\"\nK-5 時間ごとの記録の取得失敗 は \"failed\" のはずが \"undetermined\""
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S1",
+   "mutation": "S1-c",
+   "why": "比べる表の時間ごとの項目に、時間ごとの記録の状態を渡さない（取得失敗を「まだ分からない」と取り違える。12/13 完了審査 RC01）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "undetermined",
+   "catch": [
+    {
+     "file": "test/data/board-cell-why.test.ts",
+     "test": "比べる表：時間ごとの項目（気圧の最低）の無いわけ 時間ごとの記録が取れなかったら「取得失敗」（時間ごとの記録の状態を渡す。RC01）",
+     "wrong": "undetermined",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'undetermined' to be 'failed' // Object.is equality",
+     "received": [
+      "undetermined"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -92,6 +118,126 @@
    "verdict": "守られている"
   },
   {
+   "rule": "S2",
+   "mutation": "S2-c",
+   "why": "比べる表で、無いわけが要るかをいつも「要らない」とする（無いわけの印が出ない。RC02 の型）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "null / null",
+   "catch": [
+    {
+     "file": "test/data/board-cell-why.test.ts",
+     "test": "比べる表：時間ごとの項目（気圧の最低）の無いわけ 時間の行が「///」なら「観測値なし」（日の行でなく時間の行で決める。RC03）",
+     "wrong": "null",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected null to be 'unobserved' // Object.is equality",
+     "received": [
+      "null"
+     ],
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/board-cell-why.test.ts",
+     "test": "比べる表：値を出せる欄と、日の項目 日の項目（最高）は日の行の「×」で「欠測」（無いわけを決める。RC02）",
+     "wrong": "null",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected null to be 'absent' // Object.is equality",
+     "received": [
+      "null"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S2",
+   "mutation": "S2-d",
+   "why": "比べる表の時間ごとの項目の無いわけを、時間の行でなく日の行で決める（RC03）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "failed / failed",
+   "catch": [
+    {
+     "file": "test/data/board-cell-why.test.ts",
+     "test": "比べる表：時間ごとの項目（気圧の最低）の無いわけ 時間の行が「///」なら「観測値なし」（日の行でなく時間の行で決める。RC03）",
+     "wrong": "failed",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'failed' to be 'unobserved' // Object.is equality",
+     "received": [
+      "failed"
+     ],
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/board-cell-why.test.ts",
+     "test": "比べる表：時間ごとの項目（気圧の最低）の無いわけ 時間の行が「×」なら「欠測」",
+     "wrong": "failed",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'failed' to be 'absent' // Object.is equality",
+     "received": [
+      "failed"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S2",
+   "mutation": "S2-e",
+   "why": "空欄から立てた未公表の印を根拠に「まだ」と言う（12/13 完了審査 RS02）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "pending / pending",
+   "catch": [
+    {
+     "file": "test/availability.test.ts",
+     "test": "無いときの理由 空欄から立てた未公表の印は「判定できない」（12/4：まだの証拠にしない）、項目そのものが無い行は保存が古い（取得失敗）、値なしは欠測",
+     "wrong": "pending",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'pending' to be 'undetermined' // Object.is equality",
+     "received": [
+      "pending"
+     ],
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/no-value-undetermined.test.ts",
+     "test": "理由「判定できない」 空欄（未公表の印つき）は、今日でも過去でも「判定できない」（日付で「まだ」にしない）",
+     "wrong": "pending",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'pending' to be 'undetermined' // Object.is equality",
+     "received": [
+      "pending"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "S4",
    "mutation": "S4-a",
    "why": "始まる前の日も「判定できない」と言う（対象外を見ない）",
@@ -107,6 +253,32 @@
      "message": "Error: K-3 1977 年より前の日 は \"outside\" のはずが \"undetermined\"",
      "received": [
       "Error: K-3 1977 年より前の日 は \"outside\" のはずが \"undetermined\"\nK-3 時別の視程が始まる前の日（1989-04-01 から） は \"outside\" のはずが \"undetermined\""
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S4",
+   "mutation": "S4-b",
+   "why": "始まりの日そのもの（境目ちょうど）も対象外にする（< を <= に）（12/13 完了審査 RS01）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "outside",
+   "catch": [
+    {
+     "file": "test/availability.test.ts",
+     "test": "無いときの理由 始まる前は対象外（時別の視程は 1989年4月から）",
+     "wrong": "outside",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'outside' to be 'absent' // Object.is equality",
+     "received": [
+      "outside"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -226,6 +398,98 @@
    "verdict": "守られている"
   },
   {
+   "rule": "S7",
+   "mutation": "S7-b",
+   "why": "冬日・嵐の日：読み込み中でも「N日」と言う（countShown）（12/13 完了審査 RS16）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ '少なくとも 2日', '少なくとも 1日', '—' ]",
+   "catch": [
+    {
+     "file": "test/data/year-counts.test.ts",
+     "test": "冬日・嵐の日の 3 値（M-03） 読み込み中の日があれば、日数も差も「—」",
+     "wrong": "[ '少なくとも 2日', '少なくとも 1日', '—' ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ '少なくとも 2日', '少なくとも 1日', '—' ] to deeply equal [ '—', '—', '—' ]",
+     "received": [
+      "[ '少なくとも 2日', '少なくとも 1日', '—' ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S7",
+   "mutation": "S7-c",
+   "why": "冬日：欠けた日があっても言い切る（whole.frost をいつも true）（12/13 完了審査 RS17）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ '1日', true ]",
+   "catch": [
+    {
+     "file": "test/data/year-counts.test.ts",
+     "test": "冬日・嵐の日の 3 値（M-03） 最低気温の欠け（行の無い日・値の無い日・資料不足）があれば「少なくとも」、0 なら「—」、差は「—」",
+     "wrong": "[ '1日', true ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ '1日', true ] to deeply equal [ '少なくとも 1日', false ]",
+     "received": [
+      "[ '1日', true ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S7",
+   "mutation": "S7-d",
+   "why": "月のレポートで読み込み中を確かめない（F-03 の前の形）（12/13 完了審査 NS7）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "undefined / 夏日（25℃以上）は 0日。",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：読み込み中の日 当月に読み込み中の日が残る間は、日数・続いた日数・目立った日の文を出さず、そろってから出すと言う",
+     "wrong": "undefined",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected undefined to be '読み込み中の日があるので、日数・続いた日数・目立った日は、そろってから出し…' // Object.is equality",
+     "received": [
+      "undefined"
+     ],
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：読み込み中の日 前年同曜日の側だけ読み込み中でも出さない（相手の側を空のままにしない）",
+     "wrong": "夏日（25℃以上）は 0日。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '夏日（25℃以上）は 0日。' to be undefined",
+     "received": [
+      "夏日（25℃以上）は 0日。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "S6",
    "mutation": "S6-a",
    "why": "夜の空欄も正本に渡す（欠測と出る）",
@@ -260,11 +524,14 @@
    "filledBy": [
     "S2b",
     "S9a",
-    "S9b"
+    "S9b",
+    "S1",
+    "S2"
    ],
    "note": "比べる表は比べの台帳（C22・e2e A00）",
-   "open": "12/13 段1 の完了審査 T-03：S2b・S9a・S9b は 3 つとも関数の中を壊す壊し方で、部品の側（1 日の画面・ひと目・時刻ごとの比べ・比べる表）が正本に何を渡すかは壊していない（板 B の RS06〜RS10・RS19・RS20 が生き残り）。比べる表の分は段1 で（J1 案 1）、ほかの部品は段2 へ",
-   "state": "一部"
+   "open": "12/13 段1 の完了審査 T-03：部品の側（1 日の画面・ひと目・時刻ごとの比べ）が正本に何を渡すかは壊していない（板 B の RS06〜RS10・RS19・RS20 が生き残り）。比べる表の分は段1 で済ませた（#986 の cellWhy、壊し方 S1-c・S2-c・S2-d）。ほかの部品は段2 へ渡す（J1 案 1）。渡すまで開けておく",
+   "state": "引き継ぎ済み",
+   "to": "段2 土台の設計（rd-2）"
   },
   {
    "package": "状態",
@@ -314,5 +581,5 @@
   "S9b：画面がどの日の行・どの項目で呼ぶか（使う所）：時刻ごとの比べの読み取り",
   "S6：夜の日照・日射の空欄（S6）"
  ],
- "areaDone": false
+ "areaDone": true
 }
