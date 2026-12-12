@@ -6,6 +6,8 @@ import { diffSentence, summaryCells, tableCells } from "../../src/ui/chartDiff";
 import { checkMissingPair, COMMON } from "../support/packages/common";
 import { checkDiff, DIFF } from "../support/packages/diff";
 import { checkSentence, SENTENCE } from "../support/packages/sentence";
+import { checkState, STATE } from "../support/packages/state";
+import { whyMissing } from "../../shared/availability";
 import { checkDayShift, checkJstDay, DATES } from "../support/packages/dates";
 import { checkInsufficient, checkSourceTag, MARKS } from "../support/packages/marks";
 import { formatValue } from "../../src/design/format";
@@ -74,6 +76,13 @@ describe("層 1 共通 C-b（印を運ぶ）", () => {
   it("出どころの札（sourceTag）", () => fail(checkSourceTag((r, kind) => sourceTag(r, kind))));
 });
 
+describe("層 2 型「状態」", () => {
+  it("whyMissing（無いわけの正本、shared/availability.ts）", () => {
+    const errors = checkState((x) => whyMissing({ ...x, station: "47893" }));
+    if (errors.length) throw new Error(errors.join("\n"));
+  });
+});
+
 describe("層 1 共通 C-a（欠けを 0 として扱わない）", () => {
   for (const t of DIFF_TARGETS) it(`${t.name}`, () => expect(checkMissingPair(t.f, t.none).join("\n")).toBe(""));
 });
@@ -103,6 +112,9 @@ describe("確かめの確かめ（わざと誤った実装を落とす）", () =
   it("資料不足の印を落とす実装を、C-b1 で落とす", () => expect(checkInsufficient((a, b) => ({ a: formatValue(a, "℃"), b: formatValue(b, "℃"), diff: "—" }), "—").join()).toMatch(/C-b1/));
   it("資料不足でも差を出す実装を、C-b2 で落とす", () => expect(checkInsufficient((a, b, ins) => ({ a: withInsufficientMark(formatValue(a, "℃"), ins.a), diff: boardDiffCell(a, b, "℃", () => true).text }), "—").join()).toMatch(/C-b2/));
   it("予報の行に確定の札を付ける実装を、C-b4 で落とす", () => expect(checkSourceTag((r, kind) => (kind === "fixed" || r.provider === "Open-Meteo" ? "確定" : sourceTag(r, kind))).join()).toMatch(/C-b4/));
+  it("読み込み中を欠測にする実装を、K-1 で落とす", () => expect(checkState((x) => (x.state === "empty" ? "absent" : whyMissing(x))).join()).toMatch(/K-1/));
+  it("空欄を欠測にする実装を、K-4 で落とす", () => expect(checkState((x) => { const w = whyMissing(x); return w === "undetermined" ? "absent" : w; }).join()).toMatch(/K-4/));
+  it("時間ごとの状態を見ない実装を、K-5 で落とす", () => expect(checkState((x) => whyMissing({ ...x, hoursState: undefined })).join()).toMatch(/K-5/));
   it("UTC の日付を使う実装を、C-c1 で落とす", () => expect(checkJstDay((ms) => new Date(ms).toISOString().slice(0, 10)).join()).toMatch(/C-c1/));
   it("月の日数を 30 日とみなす実装を、C-c2 で落とす", () => {
     const naive = (d: string, n: number) => {
@@ -123,7 +135,7 @@ describe("確かめの確かめ（わざと誤った実装を落とす）", () =
 });
 
 describe("パッケージの「確かめること」と「確かめられないこと」が書いてある", () => {
-  for (const p of [COMMON, DATES, MARKS, DIFF, SENTENCE]) it(p.name, () => {
+  for (const p of [COMMON, DATES, MARKS, DIFF, SENTENCE, STATE]) it(p.name, () => {
     expect(p.checks.length).toBeGreaterThan(0);
     expect(p.cannot.length).toBeGreaterThan(0);
   });
