@@ -122,11 +122,11 @@
      "catch": [
       {
        "file": "test/quality/packages.test.ts",
-       "test": "層 1 共通 C-a（欠けを 0 として扱わない） signedDiff（format.ts）"
+       "test": "層 2 型「差」 signedDiff（format.ts）：4 つの確かめ"
       },
       {
        "file": "test/quality/packages.test.ts",
-       "test": "層 1 共通 C-a（欠けを 0 として扱わない） boardDiffCell（比べる表の差の欄）"
+       "test": "層 2 型「差」 boardDiffCell（比べる表の差の欄）：4 つの確かめ"
       },
       {
        "file": "test/data/format.test.ts",
