@@ -170,6 +170,21 @@ export function extremeNote(hours: WeatherRow[] | null, key: string, date: strin
 }
 
 /**
+ * 時間から出した日の極値が、そろわない時間（20〜23 時間）から出たか。極値（hourlyExtreme）と同じ数え方（hourValues：予報の時間・
+ * 借りた値・資料不足の時間は数えない）で決める。まとめの文が時間を自分で数えないための入口（12/13 段1 の完了審査 R1-04：前は
+ * まとめの文が「数がある時間」を数え、資料不足の時間も入れていた。23 時間から出した極値を 24 時間そろった値のように言っていた）。
+ * 目視の時代の視程（要る回数 7、3 時間ごと）は付けない。予報の日も、欠けた時間があれば付ける（極値はその時間にあったかもしれない。
+ * グラフの添え書き extremeNote は予報の日に付けないが、まとめの文は前から付けていた）。
+ */
+export function extremePartial(hours: WeatherRow[] | null, key: string): boolean {
+  const all = hours ?? [];
+  if (!all.length) return false;
+  const n = hourValues(all, key).length;
+  const need = minHoursFor(key, all[0]?.date, EXTREME_MIN_HOURS);
+  return n >= need && need === EXTREME_MIN_HOURS && n < MIN_HOURS.fullDay;
+}
+
+/**
  * The day's median of an hourly value (needs EXTREME_MIN_HOURS hours, like the extremes). For 視程 the
  * median, not the mean (2026-11-22 渡辺さん「平均はあまり意味がない、中央値では」): the values stop at
  * 20 km and a few hazy hours pull a mean down, while the median is the day's usual view.

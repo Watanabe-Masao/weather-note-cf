@@ -9,7 +9,7 @@
 //   大気：湿度の平均と気圧の幅
 //   空気：見通し（視程）の最小と PM2.5・黄砂（CAMS、11/25）
 import { INSUFFICIENT, isInsufficient, MIN_HOURS, withoutInsufficient } from "../shared/availability";
-import { hourlyExtreme } from "./chartMetrics";
+import { extremePartial, hourlyExtreme } from "./chartMetrics";
 import { SECTORS, sectorOf, windOf, windSummary } from "../shared/windDirection";
 import { hoursOf } from "../shared/timeBands";
 import type { WeatherRow } from "../shared/types";
@@ -88,7 +88,8 @@ const DAY_HOURS = MIN_HOURS.fullDay;
 function rainLine(x: SummaryInput): string {
   if (x.today) return todayRainLine(x);
   const hours = x.hours ?? [];
-  const known = hours.filter((r) => num(r.rain) != null);
+  // 資料不足（「]」）の時間雨量は、雨の時間にも時間の数にも入れない（DS-10、12/13 完了審査 R1-04）。
+  const known = hours.filter((r) => !isInsufficient(r, "rain") && num(r.rain) != null);
   // 1 時間の雨の判定は shared/weatherThresholds.ts の正本（P4a、移すだけ）。
   const wet = known.filter((r) => meets(TH.hourRainLikely, num(r.rain) ?? 0));
   const total = num(x.row?.rain);
@@ -216,9 +217,10 @@ function airLine(x: SummaryInput): string {
   const hum = num(x.row?.humidity);
   const pLo = hourlyExtreme(x.hours, "pressure", "min");
   const pHi = hourlyExtreme(x.hours, "pressure", "max");
-  const pKnown = (x.hours ?? []).filter((r) => num(r.pressure) != null).length;
+  // 「取得できた範囲」は極値と同じ数え方で（extremePartial。12/13 完了審査 R1-04）。
+  const pPart = extremePartial(x.hours, "pressure");
   const hp = (v: number) => formatNumber(v, digitsOf("hPa"));
-  const parts = [hum != null ? `湿度 平均 ${formatNumber(hum, digitsOf("%"))}%` : isInsufficient(x.row, "humidity") ? `湿度は${INSUFFICIENT.label}` : null, pLo != null && pHi != null ? `気圧 ${hp(pLo) === hp(pHi) ? hp(pLo) : `${hp(pLo)}〜${hp(pHi)}`} hPa${pKnown < DAY_HOURS ? `（${PART}）` : ""}` : null].filter(Boolean);
+  const parts = [hum != null ? `湿度 平均 ${formatNumber(hum, digitsOf("%"))}%` : isInsufficient(x.row, "humidity") ? `湿度は${INSUFFICIENT.label}` : null, pLo != null && pHi != null ? `気圧 ${hp(pLo) === hp(pHi) ? hp(pLo) : `${hp(pLo)}〜${hp(pHi)}`} hPa${pPart ? `（${PART}）` : ""}` : null].filter(Boolean);
   return parts.length ? parts.join("・") : "—";
 }
 
@@ -228,9 +230,9 @@ function airLine(x: SummaryInput): string {
  */
 function airqLine(x: SummaryInput): string {
   const vis = hourlyExtreme(x.hours, "visibility", "min");
-  // 最小は欠けた時間にあったかもしれないので、24時間そろっていなければ取得できた範囲と添える。
-  const visKnown = (x.hours ?? []).filter((r) => num(r.visibility) != null).length;
-  const parts = [vis != null ? `見通しの最小 ${formatNumber(vis, 1)}km${visKnown < DAY_HOURS ? `（${PART}）` : ""}` : null, x.air ?? null].filter(Boolean);
+  // 最小は欠けた時間にあったかもしれないので、そろっていなければ取得できた範囲と添える。数え方は極値と同じ（extremePartial：
+  // 資料不足・予報の時間は数えない。目視の時代は 3 時間ごとがそろいなので付けない。12/13 完了審査 R1-04）。
+  const parts = [vis != null ? `見通しの最小 ${formatNumber(vis, 1)}km${extremePartial(x.hours, "visibility") ? `（${PART}）` : ""}` : null, x.air ?? null].filter(Boolean);
   return parts.length ? parts.join("。") : "—";
 }
 
