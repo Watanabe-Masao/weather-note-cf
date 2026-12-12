@@ -13,6 +13,8 @@ export interface Part {
   max: { v: number; n: number } | null;
   min: { v: number; n: number } | null;
   rain: number | null;
+  /** 雨の値がそろった時刻（1〜24）。「このあと雨の予報はありません」は、このあとの時刻が全部そろったときだけ（12/12 渡辺さん）。 */
+  rainHours?: number[];
   wind: { v: number; n: number } | null;
 }
 
@@ -22,16 +24,20 @@ function part(rows: WeatherRow[]): Part | null {
   let min: Part["min"] = null;
   let rain: number | null = null;
   let wind: Part["wind"] = null;
+  const rainHours: number[] = [];
   for (const r of rows) {
     const t = num(r.temp);
     if (t != null && (!max || t > max.v)) max = { v: t, n: r.n };
     if (t != null && (!min || t < min.v)) min = { v: t, n: r.n };
     const p = num(r.rain);
-    if (p != null) rain = (rain ?? 0) + p;
+    if (p != null) {
+      rain = (rain ?? 0) + p;
+      rainHours.push(r.n);
+    }
     const w = num(r.wind);
     if (w != null && (!wind || w > wind.v)) wind = { v: w, n: r.n };
   }
-  return { from: rows[0].n - 1, to: rows[rows.length - 1].n, hours: rows.map((r) => r.n), max, min, rain, wind };
+  return { from: rows[0].n - 1, to: rows[rows.length - 1].n, hours: rows.map((r) => r.n), max, min, rain, rainHours, wind };
 }
 
 /** The day split at the last observed hour. Null unless the day has both observed and forecast hours. */
@@ -74,6 +80,15 @@ export type SplitGroup = "temp" | "rainwind";
  * tomorrow morning gets (nextMin: tomorrow's low as the table writes it; 2026-11-24 渡辺さん C — the night's
  * low comes at dawn, and the table already has it); 雨・風 — will it get wetter.
  */
+/** このあと（観測の最後の時刻の次〜24 時）の時刻が、どれも雨の予報の値を持っているか。途中の空欄・抜けた時刻があれば false。 */
+export function rainAllKnown(obs: Part, fc: Shown): boolean {
+  const known = new Set(fc.rainHours ?? []);
+  const start = (obs.hours.length ? obs.hours[obs.hours.length - 1] : 0) + 1;
+  if (start > 24) return false;
+  for (let n = start; n <= 24; n++) if (!known.has(n)) return false;
+  return true;
+}
+
 export function restWord(s: { obs: Part; fc: Shown }, group: SplitGroup = "temp", nextMin: string | null = null): string {
   const out: string[] = [];
   if (group === "temp") {
@@ -85,8 +100,8 @@ export function restWord(s: { obs: Part; fc: Shown }, group: SplitGroup = "temp"
   } else {
     // 1 時間の雨の判定は shared/weatherThresholds.ts の正本（P4a、移すだけ）。
     if (meets(TH.hourRainLikely, s.fc.rain ?? 0)) out.push(`このあと雨 ${formatNumber(s.fc.rain ?? 0, 1)}mm の予報`);
-    // このあとの雨の予報の値が無い（分からない）ときは「ありません」と言わない（否定の文はそろったときだけ、P10b・12/12 渡辺さん）。
-    else if (s.fc.rain != null && meets(TH.hourRainLikely, s.obs.rain ?? 0)) out.push("このあと雨の予報はありません");
+    // このあとの雨の予報が 1 時間でも欠けている・時刻が抜けているときは「ありません」と言わない（否定の文はそろったときだけ、P10b・12/12 渡辺さん）。
+    else if (rainAllKnown(s.obs, s.fc) && meets(TH.hourRainLikely, s.obs.rain ?? 0)) out.push("このあと雨の予報はありません");
   }
   return out.join("。") + (out.length ? "。" : "");
 }
