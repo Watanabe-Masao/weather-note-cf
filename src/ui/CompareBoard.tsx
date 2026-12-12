@@ -116,7 +116,10 @@ const SUMMARY_ROWS: BoardRow[] = (() => {
 })();
 
 function GridNum({ text }: { text: string }) {
-  return !text || text === "—" ? <span className="grid-none">{text}</span> : <>{text}</>;
+  if (!text || text === "—") return <span className="grid-none">{text}</span>;
+  // 資料不足の「]」（DS-10、12/12）：数の幅に入れず、欄の右の余白に小さく置く（360 幅の表に集中でも隣と重ならない）。
+  if (text.endsWith("]")) return <>{text.slice(0, -1)}<span className="ins-mark" aria-label="資料不足">]</span></>;
+  return <>{text}</>;
 }
 
 export function kindLabel(store: WeatherStore | null, station: string, date: string) {
@@ -350,10 +353,9 @@ function SourceLegend({ station }: { station: string }) {
 
 /** A value of five characters or more (−10.7, 1016) steps down one size so it keeps to its column. */
 // Five characters or more (−10.7), or four digits (1023 hPa: at full size it ran into the next day's).
-// 資料不足の「]」も 1 文字に数える（23.4] は 5 文字、12/12）。
-const longValue = (text: string) => text.replace(/[^\d.−+\-\]]/g, "").length >= 5 || text.replace(/\D/g, "").length >= 4;
+const longValue = (text: string) => text.replace(/[^\d.−+\-]/g, "").length >= 5 || text.replace(/\D/g, "").length >= 4;
 /** Six characters or more (1016.4 hPa, 12/12 で気圧を 0.1 hPa に)：もう一段下げる。 */
-const longerValue = (text: string) => text.replace(/[^\d.−+\-\]]/g, "").length >= 6;
+const longerValue = (text: string) => text.replace(/[^\d.−+\-]/g, "").length >= 6;
 const sizeClass = (text: string) => (longerValue(text) ? " long longer" : longValue(text) ? " long" : "");
 
 export function CompareBoard({
