@@ -350,9 +350,10 @@ function SourceLegend({ station }: { station: string }) {
 
 /** A value of five characters or more (−10.7, 1016) steps down one size so it keeps to its column. */
 // Five characters or more (−10.7), or four digits (1023 hPa: at full size it ran into the next day's).
-const longValue = (text: string) => text.replace(/[^\d.−+\-]/g, "").length >= 5 || text.replace(/\D/g, "").length >= 4;
+// 資料不足の「]」も 1 文字に数える（23.4] は 5 文字、12/12）。
+const longValue = (text: string) => text.replace(/[^\d.−+\-\]]/g, "").length >= 5 || text.replace(/\D/g, "").length >= 4;
 /** Six characters or more (1016.4 hPa, 12/12 で気圧を 0.1 hPa に)：もう一段下げる。 */
-const longerValue = (text: string) => text.replace(/[^\d.−+\-]/g, "").length >= 6;
+const longerValue = (text: string) => text.replace(/[^\d.−+\-\]]/g, "").length >= 6;
 const sizeClass = (text: string) => (longerValue(text) ? " long longer" : longValue(text) ? " long" : "");
 
 export function CompareBoard({
