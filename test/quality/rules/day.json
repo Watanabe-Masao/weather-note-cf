@@ -395,6 +395,57 @@
    "fills": [
     "同じ値はひと目・1 日の画面・まとめで同じ計算（D9）"
    ]
+  },
+  {
+   "id": "D6",
+   "rule": "肌感（体感）は定義どおりの式（改良 Missenard、人の高さの風、日なたは日射の項）。湿度・風が欠ければ出さない",
+   "weight": "必須",
+   "source": "shared/feel.ts（式と出典）、12/4 監査",
+   "scope": "1 日の画面・ひと目の肌感",
+   "canon": {
+    "define": "shared/feel.ts apparentTemperature・windAtPerson・sunWarming",
+    "compute": "shared/feel.ts feelOf",
+    "use": [
+     "src/dayDetail.ts hourSeries（feel）",
+     "src/ui/DayGlance.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/feel.ts",
+     "expr": "M.apparentTemperature(20, 50, 1)",
+     "expect": 15.75049870200847
+    }
+   ],
+   "mutations": [
+    {
+     "id": "D6-a",
+     "why": "湿度の項の係数を取り違える（0.29 → 0.3）",
+     "file": "shared/feel.ts",
+     "find": "- 0.29 * t * (1 - h / 100);",
+     "replace": "- 0.3 * t * (1 - h / 100);",
+     "probe": {
+      "module": "shared/feel.ts",
+      "expr": "M.apparentTemperature(20, 50, 1)"
+     },
+     "catch": [
+      {
+       "file": "test/data/feel.test.ts",
+       "test": "matches the improved Missenard formula",
+       "wrong": "15.65"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（定義の式）",
+   "targets": [
+    "apparentTemperature",
+    "feelOf"
+   ],
+   "fills": [
+    "肌感の式と予報の印（D6）"
+   ]
   }
  ],
  "holes": [
@@ -442,7 +493,10 @@
    "package": "期間の代表",
    "hole": "肌感の式と予報の印（D6）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "D6"
+   ],
+   "note": "予報の印（予報の時間の値）は hourSeries の forecast と、比べの C-b（出どころの札）で"
   }
  ]
 }
