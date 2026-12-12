@@ -9,11 +9,13 @@ import { sameWeekdayBack } from "../../shared/prevYear";
 
 const days = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
 const row = (d: string, o: Partial<WeatherRow> = {}) => ({ date: d, n: +d.slice(8), type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 15, max: 20, min: 12, rain: 0, sun: 7, ...o }) as WeatherRow;
-const text = (rows: (WeatherRow | null)[]) => {
-  const daysB = days.map((d) => sameWeekdayBack(d));
-  const by = new Map<string, WeatherRow | null>(days.map((d, i) => [d, rows[i]] as const));
+type Extra = Partial<Pick<Parameters<typeof MonthReport>[0], "picked" | "typhoonKnown">> & { ds?: string[] };
+const text = (rows: (WeatherRow | null)[], x: Extra = {}) => {
+  const ds = x.ds ?? days;
+  const daysB = ds.map((d) => sameWeekdayBack(d));
+  const by = new Map<string, WeatherRow | null>(ds.map((d, i) => [d, rows[i]] as const));
   const store = { getDay: (_s: string, d: string) => ({ date: d, state: "ready", row: by.get(d) ?? null, kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z") }) } as unknown as WeatherStore;
-  return renderToStaticMarkup(createElement(MonthReport, { station: "47893", days, daysB, parts: null, rows, rowsB: days.map(() => null), picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null, store }))
+  return renderToStaticMarkup(createElement(MonthReport, { station: "47893", days: ds, daysB, parts: null, rows, rowsB: ds.map(() => null), picked: x.picked ?? false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: x.typhoonKnown ?? null, store }))
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ");
 };
@@ -39,5 +41,32 @@ describe("月のレポート：いちばん雨の多かった旬", () => {
   it("見せる桁（mm の整数）で同じ量の旬が並べば言わない", () => {
     const r = days.map((d, i) => row(d, { rain: i === 1 ? 12.2 : i === 15 ? 11.9 : 0 }));
     expect(sentence(text(r), "雨がいちばん多かったのは")).toBeUndefined();
+  });
+});
+
+describe("月のレポート：旬の区切り（上旬 1〜10 日・中旬 11〜20 日・下旬 21 日〜末日）", () => {
+  it("10 日は上旬、11 日は中旬、20 日は中旬、21 日は下旬", () => {
+    const r = days.map((d, i) => row(d, { max: i < 10 ? 10 : i < 20 ? 20 : 30 }));
+    expect(text(r)).toMatch(/上旬 10\.0 .*中旬 20\.0 .*下旬 30\.0 /);
+  });
+});
+
+describe("月のレポート：いちばん続いた日数", () => {
+  it("選んだ日（日曜と月曜）では、日付が続く範囲だけで数える（11/1〜2 と 11/8〜9 は 2日）", () => {
+    const ds = ["2026-11-01", "2026-11-02", "2026-11-08", "2026-11-09"];
+    expect(sentence(text(ds.map((d) => row(d, { rain: 5 })), { ds, picked: true }), "雨（1mm以上）がいちばん続いたのは")).toBe("雨（1mm以上）がいちばん続いたのは 2日（11/1〜11/2）。");
+  });
+  it("雨の値が欠けた日があれば「少なくとも」", () => {
+    const r = days.map((d, i) => row(d, { rain: i < 3 ? 5 : i === 20 ? (null as unknown as number) : 0 }));
+    expect(sentence(text(r), "雨（1mm以上）がいちばん続いたのは")).toBe("雨（1mm以上）がいちばん続いたのは 少なくとも 3日（11/1〜11/3）。");
+  });
+});
+
+describe("月のレポート：台風の記録がまだ無い日", () => {
+  it("記録に入っていない日があれば、そう言い、「台風なし」とは言わない", () => {
+    const record = { storms: [], ranges: [{ from: "2026-01-01", to: "2026-11-20", source: "best" as const }] };
+    const t = text(days.map((d) => row(d)), { typhoonKnown: { none: false, record } });
+    expect(sentence(t, "11/21〜11/30の台風は")).toBe("11/21〜11/30の台風は、まだ記録に入っていません。");
+    expect(t).not.toContain("台風なし");
   });
 });

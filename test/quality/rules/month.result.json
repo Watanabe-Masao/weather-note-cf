@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/month.json",
- "head": "dfdb1c2c",
- "at": "2026-12-12T12:29:24.093Z",
+ "head": "26bba035",
+ "at": "2026-12-12T12:35:07.028Z",
  "results": [
   {
    "rule": "Y6",
@@ -221,6 +221,132 @@
     }
    ],
    "verdict": "守られている"
+  },
+  {
+   "rule": "Y1",
+   "mutation": "Y1-a",
+   "why": "上旬の終わりを 11 日にする（中旬の 1 日目が上旬に入る）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "上旬 10.9",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：旬の区切り（上旬 1〜10 日・中旬 11〜20 日・下旬 21 日〜末日） 10 日は上旬、11 日は中旬、20 日は中旬、21 日は下旬",
+     "wrong": "上旬 10.9",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected ' 最高 ℃ 最低 ℃ 雨 mm 日照 h 上旬 10.9 — 12.0 —…' to match /上旬 10\\.0 .*中旬 20\\.0 .*下旬 30\\.0 /",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y4",
+   "mutation": "Y4-a",
+   "why": "選んだ日の間（日曜の次の月曜から次の日曜へ）も続いたと数える",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "4日",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：いちばん続いた日数 選んだ日（日曜と月曜）では、日付が続く範囲だけで数える（11/1〜2 と 11/8〜9 は 2日）",
+     "wrong": "4日",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨（1mm以上）がいちばん続いたのは 4日（11/1〜11/9）。' to be '雨（1mm以上）がいちばん続いたのは 2日（11/1〜11/2）。' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y4",
+   "mutation": "Y4-b",
+   "why": "欠けた日があっても続いた日数を確かな数で言う",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "いちばん続いたのは 3日",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：いちばん続いた日数 雨の値が欠けた日があれば「少なくとも」",
+     "wrong": "いちばん続いたのは 3日",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。' to be '雨（1mm以上）がいちばん続いたのは 少なくとも 3日（11/1〜11/3…' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y7",
+   "mutation": "Y7-a",
+   "why": "2/29 を足さず、組だけで差を出す（前の形：2/29 を無かったことにする）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "365",
+   "catch": [
+    {
+     "file": "test/data/year-leap-pairs.test.ts",
+     "test": "年の概要の前年差：相手の無い日（2/29）を足す（審査 L-03 の契約） 組がそろい、2/29 に値：合計は足す、平均は日数で割り直す。前年の列の値（statsOf の前年の日々）と差が合う",
+     "wrong": "365",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 365 to be close to 385, received difference is 20, but expected 5e-10",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y8",
+   "mutation": "Y8-a",
+   "why": "記録に入っていない日を確かめない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "expected undefined",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：台風の記録がまだ無い日 記録に入っていない日があれば、そう言い、「台風なし」とは言わない",
+     "wrong": "expected undefined",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected undefined to be '11/21〜11/30の台風は、まだ記録に入っていません。' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-a",
+   "why": "下限の数を確かな数として AI に言わせる",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "雨の量は54mm",
+   "catch": [
+    {
+     "file": "test/review-text.test.ts",
+     "test": "欠けのある値の印（P5c-2b、集計の契約 2-5） 下限は「少なくとも」、欠けた日を除いた平均は「30日中27日の平均」、組で比べた差は「27日で比べて」",
+     "wrong": "雨の量は54mm",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨の量は54mm（1mm以上の雨の日は6日）。前年同曜日より14mm多い（…' to be '雨の量は少なくとも54mm（1mm以上の雨の日は少なくとも6日）。前年同曜…' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   }
  ],
  "restoredAndGreen": true,
@@ -240,8 +366,10 @@
    "package": "期間の代表",
    "hole": "旬の区切りと旬の値・差（Y1）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "Y1"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "値から文",
@@ -265,8 +393,10 @@
    "package": "期間の代表",
    "hole": "続いた日数（Y4）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "Y4"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "期間の代表",
@@ -281,23 +411,29 @@
    "package": "期間の代表",
    "hole": "年の表の 2/29（Y7）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "Y7"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "値から文",
    "hole": "台風の文（Y8）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "Y8"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "値から文",
    "hole": "試しの文に渡す数は画面と同じ（Y9）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "Y9"
+   ],
+   "state": "埋まっている"
   }
  ],
- "areaDone": false
+ "areaDone": true
 }
