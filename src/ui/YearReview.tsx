@@ -11,7 +11,7 @@ import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
 import { Priority } from "../data/plan";
 import { num } from "../design/format";
-import { standoutsOf } from "../monthReport";
+import { type Standout, standoutsOf } from "../monthReport";
 import { DATA, FEEL_SCALE_COLORS, feelFillLook, RADIUS } from "../design/tokens";
 import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
@@ -146,25 +146,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
           <OverNote a={a} b={b} keys={["max", "min"]} />
           <PairNote pairs={pr} keys={["temp", "max", "min", "rain", "rainDays", "sun", "hot25", "hot30"]} />
           <p className="chart-key-note">雨の日は1mm以上、夏日は最高25℃以上、真夏日は30℃以上、冬日は最低0℃未満の日。</p>
-          <ul className="year-standouts">
-            {/* 読み込み中の日が残る間は目立った日を出さない（月のレポートと同じ、12/13 完了審査 F-03・J2 (a)） */}
-            {a.loading && <li><small>目立った日は、読み込みがそろってから出します。</small></li>}
-            {!a.loading && standouts.map((x) =>
-              x.p ? (
-                <li key={x.label}>
-                  <small>{x.label}</small>
-                  <b style={{ color: x.color }}>{x.fmt(x.p.v)}</b>
-                  {x.p.dates.slice(0, 2).map((d) => (
-                    <button key={d} className="cs-date-btn" onClick={() => onMonth(d.slice(0, 7))} aria-label={`${md(d)}（${+d.slice(5, 7)}月の概要を開く）`}>
-                      {md(d)}
-                    </button>
-                  ))}
-                  {x.p.dates.length > 2 && <small>など {x.p.dates.length}日</small>}
-                  {x.used < x.of && <small>取れた {x.used}日の中で</small>}
-                </li>
-              ) : null,
-            )}
-          </ul>
+          <YearStandouts standouts={standouts} loading={a.loading} onMonth={onMonth} />
         </>
       )}
       {tab === "months" && <YearMonths months={months} year={year} prev={prev} onMonth={onMonth} feb={feb} />}
@@ -332,5 +314,38 @@ function YearFeel({ store, station, days, daysB }: { store: WeatherStore | null;
       </p>
       <p className="chart-key-note">日中の肌感。太い帯がこの年、細い帯が前の年の同じ月。数字はその段の日数（時間ごとの記録を読んでいない日は、日の値からの見込み）。</p>
     </div>
+  );
+}
+
+/**
+ * 年の概要の目立った日（12/13 に YearReview の中から出した：段1 の完了審査 U-01、J1 案 1。描いて確かめるため。移すだけ）。
+ * 同じ値の日は日付のボタンを 2 つまで並べ、3 日以上は「など N日」。ボタンはその日の月の概要を開く。比べられなかった日があれば範囲を添える。
+ * 読み込み中の日が残る間は出さない（月のレポートと同じ、F-03・J2 (a)）。
+ */
+export function YearStandouts({ standouts, loading, onMonth }: { standouts: (Standout & { color: string })[]; loading: boolean; onMonth: (month: string) => void }) {
+  return (
+    <ul className="year-standouts">
+      {loading && (
+        <li>
+          <small>目立った日は、読み込みがそろってから出します。</small>
+        </li>
+      )}
+      {!loading &&
+        standouts.map((x) =>
+          x.p ? (
+            <li key={x.label}>
+              <small>{x.label}</small>
+              <b style={{ color: x.color }}>{x.fmt(x.p.v)}</b>
+              {x.p.dates.slice(0, 2).map((d) => (
+                <button key={d} className="cs-date-btn" onClick={() => onMonth(d.slice(0, 7))} aria-label={`${md(d)}（${+d.slice(5, 7)}月の概要を開く）`}>
+                  {md(d)}
+                </button>
+              ))}
+              {x.p.dates.length > 2 && <small>など {x.p.dates.length}日</small>}
+              {x.used < x.of && <small>取れた {x.used}日の中で</small>}
+            </li>
+          ) : null,
+        )}
+    </ul>
   );
 }
