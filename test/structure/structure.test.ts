@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { relative } from "node:path";
 import { sourceFiles } from "../wpe/calcSites";
 import { appGraph, buildGraph, cycleEdges, cycles, fans, type Graph, layerCrossings, OUTSIDE_ROOTS, STRUCTURE_ROOTS, unusedFiles } from "./graph";
+import { mayWrite } from "../support/golden";
 
 const BASELINE = "test/structure/baseline.json";
 
@@ -196,7 +197,7 @@ describe("構造の基準値（警告だけ）", () => {
     const g = appGraph();
     const now = measure(g);
     const ms = Math.round(performance.now() - t0);
-    if (process.env.STRUCTURE_WRITE || !existsSync(BASELINE)) {
+    if (mayWrite(BASELINE, "STRUCTURE_WRITE")) {
       const prev = existsSync(BASELINE) ? (JSON.parse(readFileSync(BASELINE, "utf8")) as Baseline) : null;
       // 許す理由は人が書く：作り直しても消さない。
       now.cycles = now.cycles.map((c) => ({ ...c, why: prev?.cycles.find((p) => p.members.join() === c.members.join())?.why }));

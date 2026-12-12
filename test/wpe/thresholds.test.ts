@@ -6,10 +6,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { meets, TH, type Threshold } from "../../shared/weatherThresholds";
 import { MEANINGS, WORD_BOUNDS } from "../../shared/wpe/ledger";
+import { mayWrite } from "../support/golden";
 
 const record = (name: string, now: unknown) => {
   const file = join(__dirname, name);
-  if (process.env.WPE_WRITE || !existsSync(file)) writeFileSync(file, `${JSON.stringify(now, null, 1)}\n`);
+  if (mayWrite(file, "WPE_WRITE")) writeFileSync(file, `${JSON.stringify(now, null, 1)}\n`);
   return JSON.parse(readFileSync(file, "utf8"));
 };
 
