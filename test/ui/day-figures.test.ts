@@ -8,8 +8,6 @@
 //   5. 今日は観測を優先（2026-11-24 渡辺さん「観測を優先します」）：ここまでの観測が予報の最高より高い（最低より低い）
 //      なら、日の値はその観測の値（getDay の行、src/data/observed.ts）。混ぜない：どちらか一方をそのまま、出典は観測。
 // 画面の上で同じ数字になることは e2e（SD1b・GR6）で確かめる。
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { overlayObserved } from "../../src/data/observed";
 import { overlayOfficial } from "../../src/data/official";
@@ -88,34 +86,11 @@ describe("3. 今日の「このあと」は日の値にそろう", () => {
   });
 });
 
-describe("4. 日の値を出す画面は、みな同じ関数を通る", () => {
-  const src = (f: string) => readFileSync(join(__dirname, "../../src/ui", f), "utf8");
-  // 表・1日の見出しと札・比較のまとめ・日のまとめ・今日の「ここまで／このあと」。
-  const USERS: Record<string, RegExp[]> = {
-    "CompareBoard.tsx": [/dayText\(/],
-    // 1日の画面は日の数字を出さない（表だけ、2026-11-24）。今日の「このあと」と明日の朝の最低だけ、同じ関数から。
-    "DayDetail.tsx": [/dayHighLow\(row\)/],
-    // 明日の朝の最低は、まとめの6行の組み立て（その日の要約と共用、12/1）で同じ関数から。
-    "useSummaryLines.ts": [/dayFigure\(nextRow, "min"/],
-    "CompareSummary.tsx": [/dayFigure\(/],
-    "DaySummaryCard.tsx": [/dayText\(/],
-    "TodaySplit.tsx": [/withDay\(raw, day\)/],
-  };
-  for (const [f, res] of Object.entries(USERS))
-    it(f, () => {
-      for (const re of res) expect(src(f)).toMatch(re);
-    });
-  it("1日の画面は日の数字を表と別に並べない（見出しの最高・最低、項目の札8つは無い、2026-11-24）", () => {
-    expect(src("DayDetail.tsx")).not.toMatch(/dd-temps|dd-pick|dd-value/);
-  });
-  it("1日の見出しは時間ごとから計算し直さない（splitToday を使わない）", () => {
-    expect(src("DayDetail.tsx")).not.toMatch(/splitToday/);
-  });
-  it("「16.0」の元（気象庁の値を小数で書く）を戻さない：日の値を toFixed で直接書かない", () => {
-    expect(src("DayDetail.tsx")).not.toMatch(/(max|min)\.toFixed\(/);
-    expect(src("CompareSummary.tsx")).not.toMatch(/v\.toFixed\(row\.digits\)/);
-  });
-});
+// 4. 使う所（12/12 rd-1e で、ソースの文字を見る試験をやめた。弱い試験の仕分け 3「重なっている」）：
+//   - 部品が自前で桁を書かないことは、丸めの見張り（test/numbers/rounding.test.ts、toFixed などを増やさない）と「—」の見張りが見る。
+//   - 比べのまとめと表で同じ数字になることは e2e の GR6、1 日の画面が日の数字を表と別に並べないことは e2e の SD1b が画面で見る。
+//   - 今日の「ここまで／このあと」は test/data/m6-pre.test.ts（splitToday → withDay → restWord の使う所の形）、ひと目とまとめの気圧は
+//     test/data/day-same-value.test.ts（1日の所 D9）。
 
 describe("5. 今日は観測を優先", () => {
   // 午後：13時までの観測が 17.2℃（予報の最高 16 を超えた）、朝 6時に 9.5℃（予報の最低 10 を下回った）。
