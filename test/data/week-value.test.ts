@@ -52,7 +52,9 @@ describe("曜日のページの値：資料不足を外す（M-04）", () => {
 describe("曜日のページの値：欠けた日", () => {
   const withGap = [...all, agg(null, "2026-11-23")];
   it("雨の日・晴れの日・肌感の日は「少なくとも」、分母はその曜日の日の数", () => {
-    expect(weekValue("rainDays", S, withGap)).toEqual({ v: 2, expected: 4, used: 3, lower: true });
+    const rd = weekValue("rainDays", S, withGap);
+    expect(weekText(rd, true, 0) + weekDays(rd, true, false)).toBe("少なくとも 2/4");
+    expect(rd).toEqual({ v: 2, expected: 4, used: 3, lower: true });
     expect(weekValue("sunnyDays", S, withGap).lower).toBe(true);
     expect(weekValue("warmNoon", S, withGap, [4, 3, 5, null])).toEqual({ v: 2, expected: 4, used: 3, lower: true });
   });

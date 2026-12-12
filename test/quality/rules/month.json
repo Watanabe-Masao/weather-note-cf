@@ -29,7 +29,7 @@
       {
        "file": "test/data/week-value.test.ts",
        "test": "曜日のページの値：欠けた日 雨の日・晴れの日・肌感の日は「少なくとも」、分母はその曜日の日の数",
-       "wrong": "\"lower\": false"
+       "wrong": "expected '2/4'"
       }
      ]
     },

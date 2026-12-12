@@ -28,7 +28,8 @@ describe("曜日のページ", () => {
     expect(t).not.toMatch(/[3-9]\d\.\d/);
   });
   it("読み込み中の日があれば、曜日の値も差も「—」（欠けと取り違えない、12/12）", () => {
-    const store = { getDay: () => ({ state: "empty" }) } as unknown as WeatherStore;
+    // 取得の時刻まで持つ日でも、読み込み中なら使わない（値が出れば、読み込み中の確かめが抜けている）。
+    const store = { getDay: () => ({ state: "empty", kind: "fixed", fetchedAt: Date.parse("2026-12-01T00:00:00Z") }) } as unknown as WeatherStore;
     const t = renderToStaticMarkup(createElement(WeekDetail, { store, station: "47893", days, rows: days.map(row), rowsB: days.map(() => null), picked: new Set<string>() })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(t).not.toMatch(/\d+\.\d/);
     expect(t).toMatch(/月 — /);
