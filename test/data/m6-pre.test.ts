@@ -12,7 +12,7 @@ import type { WeatherRow } from "../../shared/types";
 import { dayStats, measuredRows } from "../../src/airBreakdown";
 import { airDay, airGistText, measuredMean, PM25_STANDARD, pmReading } from "../../src/airSummary";
 import type { WeatherStore } from "../../src/data/store";
-import { type Part, restWord, type Shown } from "../../src/todaySplit";
+import { type Part, restWord, type Shown, splitToday, withDay } from "../../src/todaySplit";
 import { monthDays, statsOf } from "../../src/ui/MonthReview";
 
 const cams = (vals: (number | null)[], dust: (number | null)[] = vals.map(() => null)): AirHour[] => vals.map((v, h) => ({ h, pm2_5: v, pm10: null, dust: dust[h] ?? null, aod: null }));
@@ -105,8 +105,28 @@ describe("前段 P5：月の集計に入る日（設計審査 M6-P7D-02、Q6）"
 
 describe("前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3）", () => {
   const part = (o: Partial<Part>): Part => ({ from: 0, to: 12, hours: [], max: null, min: null, rain: null, wind: null, ...o });
+  // このあと（13〜24 時）の時刻が全部、雨の予報の値を持つときだけ「ありません」（12/12 渡辺さん：途中の空欄・抜けた時刻でも言っていた）。
+  const obsTo12 = part({ rain: 3, hours: Array.from({ length: 12 }, (_, i) => i + 1) });
+  const fcFrom13 = (rainHours: number[]) => ({ ...part({ rain: 0, from: 12, to: 24, hours: rainHours, rainHours }), max: null, min: null }) as Shown;
+  const all = Array.from({ length: 12 }, (_, i) => i + 13);
   it("そろっていて雨が無いなら「このあと雨の予報はありません」と言ってよい", () => {
-    expect(restWord({ obs: part({ rain: 3 }), fc: { ...part({ rain: 0 }), max: null, min: null } as Shown }, "rainwind")).toBe("このあと雨の予報はありません。");
+    expect(restWord({ obs: obsTo12, fc: fcFrom13(all) }, "rainwind")).toBe("このあと雨の予報はありません。");
+  });
+  it("途中だけ空欄（13 時は 0 mm、14 時は空欄）なら言わない", () => {
+    expect(restWord({ obs: obsTo12, fc: fcFrom13(all.filter((n) => n !== 14)) }, "rainwind")).toBe("");
+  });
+  it("途中の時刻が抜ける（14 時の行そのものが無い）なら言わない", () => {
+    const fc = { ...fcFrom13(all.filter((n) => n !== 14)), hours: all.filter((n) => n !== 14) };
+    expect(restWord({ obs: obsTo12, fc }, "rainwind")).toBe("");
+  });
+  it("使う所の形（時間の行 → splitToday → withDay → restWord）：14 時の予報の雨が空欄なら言わない、そろえば言う", () => {
+    const rows = (gap: boolean) =>
+      Array.from({ length: 24 }, (_, i) => ({ date: "2026-12-12", n: i + 1, type: i < 12 ? "actual" : "forecast", provider: i < 12 ? "JMA-amedas" : "Open-Meteo", raw: {}, quality: {}, temp: 10, rain: i < 12 ? (i === 5 ? 1 : 0) : gap && i + 1 === 14 ? null : 0 }) as unknown as WeatherRow);
+    const say = (gap: boolean) => restWord(withDay(splitToday(rows(gap))!, { max: null, min: null }), "rainwind");
+    expect(`${say(true)}|${say(false)}`).toBe("|このあと雨の予報はありません。");
+  });
+  it("終わりの時刻（24 時）だけ欠けても言わない", () => {
+    expect(restWord({ obs: obsTo12, fc: fcFrom13(all.filter((n) => n !== 24)) }, "rainwind")).toBe("");
   });
   it("このあとの雨が分からない（予報の値が無い）なら「このあと雨の予報はありません」と言わない（12/12 直した、1 日の所 D2）", () => {
     expect(restWord({ obs: part({ rain: 3 }), fc: { ...part({ rain: null }), max: null, min: null } as Shown }, "rainwind")).toBe("");

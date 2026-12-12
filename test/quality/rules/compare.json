@@ -922,6 +922,25 @@
        "wrong": "2.3℃ 高い"
       }
      ]
+    },
+    {
+     "id": "C22-d",
+     "why": "グラフの読み取りの値の表に資料不足を渡し忘れる（#955 の前の形：文は資料不足と言うのに表は差を出す）",
+     "file": "src/ui/Chart.tsx",
+     "find": "                insufficient: { a: seriesInsufficient(store?.getDay(station, shownDay).row, s.key), b: !!shownPartner && seriesInsufficient(store?.getDay(station, shownPartner).row, s.key) },\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/chart-readout-render.test.ts",
+       "test": "グラフの読み取り：差の 1 文と値の表で同じ資料不足の判定 対象日だけ資料不足：値は「12.3]」、差は「—」、文は資料不足と言う",
+       "wrong": "+2.3"
+      },
+      {
+       "file": "test/data/chart-readout-render.test.ts",
+       "test": "グラフの読み取り：差の 1 文と値の表で同じ資料不足の判定 比較日だけ資料不足：値は「10.0]」、差は「—」、文は資料不足と言う",
+       "wrong": "+2.3"
+      }
+     ]
     }
    ],
    "layer": 1,
