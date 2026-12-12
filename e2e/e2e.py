@@ -1034,6 +1034,9 @@ with sync_playwright() as p:
         pick_item(1); calm()
         check("TX6 量の棒は上の角だけ丸い（path）", pg.locator(".sheet .chart svg path[d*='A']").count() > 0 and pg.locator(".sheet .chart svg rect[fill='#45c8d8']").count() == 0)
         pick_item(0); calm()
+        for _ in range(4): pg.locator('.date-nav button[aria-label$="1日前へ"]').first.click(); calm()
+        ro6 = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && e.textContent.startsWith('最高')); return { title: document.querySelector('.sheet .readout-card .ro-title')?.textContent ?? '', a: i < 0 ? null : g[i+1].textContent, diff: i < 0 ? null : g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '' } })()"); check("TX7 グラフの読み取り（DS-10、台帳 C22。対象を 4 日前の 11/6 へ動かして見て、11/10 へ戻す）：資料不足の 11/6 の最高は値に「]」、差は「—」、差の 1 文も資料不足と言う", "11/6" in ro6["title"] and ro6["a"] == f"{row(INS_DAY)['max']:.1f}]" and ro6["diff"] == "—" and ro6["lead"] == "最高は資料不足の値があるため、差は出せません", str(ro6))
+        for _ in range(4): pg.locator('.date-nav button[aria-label$="1日後へ"]').first.click(); calm()
     step("TX", tx)
 
     # D. daily -> hours -> back, every item
