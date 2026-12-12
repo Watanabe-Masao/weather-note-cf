@@ -1,6 +1,7 @@
 // 時刻ごとの比べ（HourCompare）の読み取りの枠で、差を出すか・どの言葉にするかを決める所（段1 比べ、rd-1a）。
 // 部品は受け取って描くだけ。ここは 12/11 に部品の中から移しただけで、決め方は変えていない。
 import { type NoValueWhy, whyMissing } from "../shared/availability";
+import { DEFAULT_LAT_LON, nightHour, radiationNightHour, stationLatLon } from "../shared/sunTimes";
 import type { WeatherRow } from "../shared/types";
 import type { DetailMetricId } from "./dayDetail";
 import { VISIBILITY_TOP, visibilityDiff } from "./dayDetail";
@@ -67,6 +68,12 @@ export function hourValueWhy(x: {
   hoursState: "empty" | "ready" | "error" | "outside" | undefined;
 }): NoValueWhy | null {
   if (x.id === "probability") return null;
+  // 夜の日照・日射の空欄は理由のある空欄（S6）：1 時刻を問うときは印を付けない（12/12：夜 2 時の日照が「欠測」と出ていた、#962 の見落とし）。
+  const r = x.rows.find((h) => h.n === x.hour);
+  if (r && (x.id === "sun" || x.id === "radiation") && r.raw?.[x.id] === "" && !r.unpublished?.includes(x.id)) {
+    const at = stationLatLon(x.station) ?? DEFAULT_LAT_LON;
+    if (x.id === "radiation" ? radiationNightHour(x.date, x.hour, at) : nightHour(x.date, x.hour, at)) return null;
+  }
   return whyMissing({
     field: x.id === "feel" ? "temp" : x.id,
     date: x.date,
