@@ -354,6 +354,47 @@
    "fills": [
     "天気の文と番号は同じ予報の組（D8）"
    ]
+  },
+  {
+   "id": "D9",
+   "rule": "同じ値（その日の気圧の幅）は、ひと目の札と 1 日のまとめの文で同じ計算・同じ桁（1 つの表、#952）",
+   "weight": "必須",
+   "source": "W6、design-system 3 章、#952（12/12 渡辺さん）",
+   "scope": "ひと目の札・1 日のまとめの文",
+   "canon": {
+    "define": "src/design/format.ts DIGITS",
+    "compute": "src/chartMetrics.ts hourlyExtreme",
+    "use": [
+     "src/ui/DayGlance.tsx 気圧の札",
+     "src/daySummaryLines.ts airLine"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D9-a",
+     "why": "ひと目の札だけ桁を整数に戻す（#961 の前の形）",
+     "file": "src/ui/DayGlance.tsx",
+     "find": "rangeText(pLo, pHi, digitsOf(\"hPa\"))",
+     "replace": "rangeText(pLo, pHi, 0)",
+     "catch": [
+      {
+       "file": "test/data/day-same-value.test.ts",
+       "test": "同じ値はひと目とまとめで同じ（D9） 気圧の幅：ひと目の札もまとめの文も 1010.0〜1021.5",
+       "wrong": "undefined / 1010.0〜1021.5"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（W6）",
+   "targets": [
+    "DayGlance",
+    "summaryLines"
+   ],
+   "fills": [
+    "同じ値はひと目・1 日の画面・まとめで同じ計算（D9）"
+   ]
   }
  ],
  "holes": [
@@ -393,7 +434,9 @@
    "package": "期間の代表",
    "hole": "同じ値はひと目・1 日の画面・まとめで同じ計算（D9）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "D9"
+   ]
   },
   {
    "package": "期間の代表",

@@ -108,21 +108,29 @@ for (const rule of ledger.rules) {
       r.detail = [`置き換えが ${hits} か所に当たる（1 か所でない）`];
       continue;
     }
-    const answer = rule.answers.find((a) => a.module === m.probe.module && a.expr === m.probe.expr);
+    // 部品（tsx）の中の壊し方は、関数の式で探れない（描くので）。探り（probe）を持たない壊し方は、効いたかを「落ちるはずの試験が
+    // catch.wrong の誤答で落ちること」だけで見る（12/12、1 日の所 D9）。catch.wrong は必ず書く。
+    const answer = m.probe ? rule.answers.find((a) => a.module === m.probe.module && a.expr === m.probe.expr) : null;
+    if (!m.probe && m.catch.some((c) => !c.wrong)) {
+      r.verdict = "壊せなかった";
+      r.detail = ["探りの無い壊し方は、落ちるはずの検査ごとに catch.wrong（出るはずの誤答）が要る"];
+      continue;
+    }
     try {
       writeFileSync(file, orig.replace(m.find, m.replace));
       // 4. 効いたか（固定の答えに反したか）
-      const after = await probe(m.probe.module, m.probe.expr);
+      const after = m.probe ? await probe(m.probe.module, m.probe.expr) : { value: m.catch.map((c) => c.wrong).join(" / ") };
       if (after.error) {
         r.verdict = "壊せなかった";
         r.detail = [`壊したあと正本が動かない：${after.error}`];
         continue;
       }
-      if (!answer || same(after.value, answer.expect)) {
+      if (m.probe && (!answer || same(after.value, answer.expect))) {
         r.verdict = "壊せなかった";
         r.detail = [answer ? "壊しても答えが同じ" : "効いたかを見る式に、固定の答えが無い"];
         continue;
       }
+      if (!m.probe) r.detail = ["探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"];
       r.wrong = after.value;
       ranMutations.push(m.id);
       // 5. 試験を回す
