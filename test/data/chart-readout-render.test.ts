@@ -33,17 +33,18 @@ const render = (insT: boolean, insP: boolean) => {
   const lead = html.match(/class="ro-lead"[^>]*>(.*?)<\//)?.[1] ?? "";
   // 値の表の最高の行：ラベルの次の 3 つ（対象・比較・差）
   const cells = [...html.matchAll(/<span class="ro-label"[^>]*>(.*?)<\/span>(.*?)(?=<span class="ro-label"|<\/div>)/g)].map((m) => [m[1].replace(/<[^>]+>/g, ""), m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()]);
-  return { lead, max: cells.find(([l]) => l.startsWith("最高"))?.[1] ?? `（最高の行が無い：${text.slice(0, 200)}）` };
+  // 外れたとき知らせに値がそのまま出るよう、文字にして比べる（docs/test-quality.md 7 章：長いものは切られない形で）。
+  return `${lead}｜${cells.find(([l]) => l.startsWith("最高"))?.[1] ?? `（最高の行が無い：${text.slice(0, 200)}）`}`;
 };
 
 describe("グラフの読み取り：差の 1 文と値の表で同じ資料不足の判定", () => {
   it("対象日だけ資料不足：値は「12.3]」、差は「—」、文は資料不足と言う", () => {
-    expect(render(true, false)).toEqual({ lead: "最高は資料不足の値があるため、差は出せません", max: "12.3] 10.0 —" });
+    expect(render(true, false)).toBe("最高は資料不足の値があるため、差は出せません｜12.3] 10.0 —");
   });
   it("比較日だけ資料不足：値は「10.0]」、差は「—」、文は資料不足と言う", () => {
-    expect(render(false, true)).toEqual({ lead: "最高は資料不足の値があるため、差は出せません", max: "12.3 10.0] —" });
+    expect(render(false, true)).toBe("最高は資料不足の値があるため、差は出せません｜12.3 10.0] —");
   });
   it("両日ふつう：差は +2.3、文は「前年より 2.3℃ 高い」", () => {
-    expect(render(false, false)).toEqual({ lead: "最高は前年より 2.3℃ 高い", max: "12.3 10.0 +2.3" });
+    expect(render(false, false)).toBe("最高は前年より 2.3℃ 高い｜12.3 10.0 +2.3");
   });
 });
