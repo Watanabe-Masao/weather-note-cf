@@ -253,6 +253,46 @@
    "fills": [
     "どの時刻が日に入るか（1〜24 時、0 時は前の日の 24 時、D1）"
    ]
+  },
+  {
+   "id": "D7",
+   "rule": "まとめの文の言葉の境目：日照が sunLittle（1 時間）未満なら「日差しはほとんどなし」、ちょうど 1 時間からは数。日の量 0.5mm は数で言う",
+   "weight": "必須",
+   "source": "shared/wpe/ledger.ts WORD_BOUNDS（意味の台帳）、統計の相談 12/9（言葉の境目は取り決め、判定は見せている数で）",
+   "scope": "1 日のまとめの文",
+   "canon": {
+    "define": "shared/wpe/ledger.ts WORD_BOUNDS",
+    "compute": "src/daySummaryLines.ts skyLine・rainLine",
+    "use": [
+     "src/ui/DaySummaryCard.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D7-a",
+     "why": "境目ちょうどを「ほとんどなし」に入れる（< を <= に）",
+     "file": "src/daySummaryLines.ts",
+     "find": "sun < WORD_BOUNDS.sunLittle ? \"日差しはほとんどなし\"",
+     "replace": "sun <= WORD_BOUNDS.sunLittle ? \"日差しはほとんどなし\"",
+     "catch": [
+      {
+       "file": "test/data/day-summary-lines.test.ts",
+       "test": "まとめの文の言葉の境目（D7） 日照 0.9 時間は「日差しはほとんどなし」、ちょうど 1.0 時間からは数で「日照 1.0時間」（境目 sunLittle 1 時間の手前・ちょうど）",
+       "wrong": "日差しはほとんどなし / 日差しはほとんどなし"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「値から文」の境目）",
+   "targets": [
+    "skyLine",
+    "rainLine"
+   ],
+   "fills": [
+    "まとめの文の言葉の境目と数が食い違わない（D7）"
+   ]
   }
  ],
  "holes": [
@@ -276,7 +316,9 @@
    "package": "値から文",
    "hole": "まとめの文の言葉の境目と数が食い違わない（D7）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "D7"
+   ]
   },
   {
    "package": "期間の代表",
