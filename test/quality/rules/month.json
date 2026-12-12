@@ -1,0 +1,154 @@
+{
+ "area": "月・年の概要の下半分",
+ "version": "第 1 版（2026-12-12）",
+ "reviewed": "外の審査はしない（12/12 00:40 渡辺さん）。一覧は Project「月・年の概要の下半分_必須の決まりの一覧（案）_2026-12-12」を渡辺さんが確かめた（20:5x、J1 曜日は意味修正まで・J2 P7 と N-01 は入れない）",
+ "layers": "層 1 共通・層 2 型（test/support/packages/period.ts ほか）・層 3 個別。docs/test-quality.md「試験の層」",
+ "rules": [
+  {
+   "id": "Y6",
+   "rule": "曜日のページは月の表と同じ集計の入口：資料不足を外す、欠けた日を 0 と数えない（日数・合計は「少なくとも」、平均は「N日中M日」）、読み込み中は値も差も「—」、前年同曜日との差は組でそろえる（欠けた組は 10% まで）。「いちばん多い曜日」は言わない",
+   "weight": "必須",
+   "source": "全体レビュー M-04・P-03、12/9 渡辺さん、P6、12/12 渡辺さん J1",
+   "scope": "月の概要の曜日のページ（値・差・まとめた曜日）",
+   "canon": {
+    "define": "shared/wpe/ledger.ts MEANINGS（period.*）",
+    "compute": "src/monthWeek.ts weekValue・weekPair",
+    "use": [
+     "src/ui/MonthReview.tsx WeekDetail"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y6-a",
+     "why": "欠けた日・資料不足の日があっても日数を確かな数として出す（下限の印を落とす）",
+     "file": "src/monthWeek.ts",
+     "find": "return { v, expected, used: c.used, lower: !!f.lower?.length };",
+     "replace": "return { v, expected, used: c.used, lower: false };",
+     "catch": [
+      {
+       "file": "test/data/week-value.test.ts",
+       "test": "曜日のページの値：欠けた日 雨の日・晴れの日・肌感の日は「少なくとも」、分母はその曜日の日の数",
+       "wrong": "\"lower\": false"
+      }
+     ]
+    },
+    {
+     "id": "Y6-b",
+     "why": "使えなかった日の数を添えない（4日中3日の平均を 4 日の平均に見せる）",
+     "file": "src/monthWeek.ts",
+     "find": "x.v != null && x.used < x.expected ? `（${x.expected}日中${x.used}日）`",
+     "replace": "false ? ``",
+     "catch": [
+      {
+       "file": "test/data/week-value.test.ts",
+       "test": "曜日のページの値：資料不足を外す（M-04） 最高の平均に資料不足の 99 を入れない（4日中3日の平均）",
+       "wrong": "12.0"
+      },
+      {
+       "file": "test/data/week-detail.test.ts",
+       "test": "曜日のページ 資料不足の値は曜日の平均に入れず、使えた日の数を添える（M-04、12/12）",
+       "wrong": "5日中4日"
+      }
+     ]
+    },
+    {
+     "id": "Y6-c",
+     "why": "読み込み中を確かめない（届く前の日を欠けとして数える）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  const loading = days.some((d) => store?.getDay(station, d).state === \"empty\" || store?.getDay(station, sameWeekdayBack(d)).state === \"empty\");\n",
+     "replace": "  const loading = false;\n",
+     "catch": [
+      {
+       "file": "test/data/week-detail.test.ts",
+       "test": "曜日のページ 読み込み中の日があれば、曜日の値も差も「—」（欠けと取り違えない、12/12）",
+       "wrong": "月 —"
+      }
+     ]
+    },
+    {
+     "id": "Y6-d",
+     "why": "日照の差を合計の差のまま出す（1 日あたりでない）",
+     "file": "src/monthWeek.ts",
+     "find": "return p && measure === \"sun\" ? { ...p, a: p.a / p.pairs, b: p.b / p.pairs, d: (p.a - p.b) / p.pairs } : p;",
+     "replace": "return p;",
+     "catch": [
+      {
+       "file": "test/data/week-value.test.ts",
+       "test": "曜日のページの差：組でそろえる 日照は 1 日あたりの差",
+       "wrong": "+4.0"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（期間の代表＋値から文）",
+   "targets": [
+    "weekValue",
+    "weekPair",
+    "WeekDetail"
+   ],
+   "fills": [
+    "曜日のページの資料不足・欠け・読み込み中（Y6）"
+   ]
+  }
+ ],
+ "holes": [
+  {
+   "package": "期間の代表",
+   "hole": "曜日のページの資料不足・欠け・読み込み中（Y6）",
+   "must": true,
+   "filledBy": [
+    "Y6"
+   ]
+  },
+  {
+   "package": "期間の代表",
+   "hole": "旬の区切りと旬の値・差（Y1）",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "値から文",
+   "hole": "いちばん雨の多かった旬は 3 旬そろったときだけ（Y2）",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "値から文",
+   "hole": "日数の文の少なくとも・0 日（Y3）",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "期間の代表",
+   "hole": "続いた日数（Y4）",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "期間の代表",
+   "hole": "目立った日（Y5）",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "期間の代表",
+   "hole": "年の表の 2/29（Y7）",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "値から文",
+   "hole": "台風の文（Y8）",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "値から文",
+   "hole": "試しの文に渡す数は画面と同じ（Y9）",
+   "must": true,
+   "filledBy": []
+  }
+ ]
+}

@@ -27,4 +27,10 @@ describe("曜日のページ", () => {
     expect(t).toMatch(/月 \S* ?1[0-6]\.0 （5日中4日）/);
     expect(t).not.toMatch(/[3-9]\d\.\d/);
   });
+  it("読み込み中の日があれば、曜日の値も差も「—」（欠けと取り違えない、12/12）", () => {
+    const store = { getDay: () => ({ state: "empty" }) } as unknown as WeatherStore;
+    const t = renderToStaticMarkup(createElement(WeekDetail, { store, station: "47893", days, rows: days.map(row), rowsB: days.map(() => null), picked: new Set<string>() })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(t).not.toMatch(/\d+\.\d/);
+    expect(t).toMatch(/月 — /);
+  });
 });
