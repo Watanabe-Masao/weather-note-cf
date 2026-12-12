@@ -38,6 +38,8 @@ export const MEANINGS: readonly Meaning[] = [
   { id: "period.rainDays", label: "雨の日の数（日降水量 1 mm 以上）", op: "agg.count@1", var: "day.rain", params: { atLeast: TH.rainDay.value }, threshold: "rainDay", rev: 1, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
   { id: "period.hot30Days", label: "真夏日の数（最高気温 30℃ 以上）", op: "agg.count@1", var: "day.max", params: { atLeast: TH.midsummerDay.value }, threshold: "midsummerDay", rev: 1, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
   { id: "period.hot25Days", label: "夏日の数（最高気温 25℃ 以上）", op: "agg.count@1", var: "day.max", params: { atLeast: TH.summerDay.value }, threshold: "summerDay", rev: 1, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
+  // 曜日のページ（P6、12/12）：晴れの日は日照 6 時間以上の日の数。
+  { id: "period.sunnyDays", label: "晴れの日の数（日照時間 6 時間以上）", op: "agg.count@1", var: "day.sun", params: { atLeast: TH.sunnyDay.value }, threshold: "sunnyDay", rev: 1, movedFrom: [], tests: ["test/data/week-value.test.ts"] },
 ];
 
 export const meaningOf = (id: string): Meaning | undefined => MEANINGS.find((m) => m.id === id);
@@ -142,8 +144,6 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/ui/MonthReview.tsx#MonthSeries:Math.max": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/MonthReview.tsx#MonthSeries:Math.min": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/MonthReview.tsx#WeekDetail.noonLevel:reduce": { out: "D WPE の対象外（分類表 第2版）" },
-  "src/monthWeek.ts#weekValue:mean": { plan: "P6" },
-  "src/monthWeek.ts#weekValue:sum": { plan: "P6" },
   "src/ui/MonthReview.tsx#WeekDetail:Math.max": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/MonthReview.tsx#WeekDetail:Math.min": { keep: "C 表示処理（分類表 第2版）" },
   "src/monthMath.ts#mean:reduce": { plan: "P5a" },

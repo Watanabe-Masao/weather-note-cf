@@ -75,5 +75,19 @@
    "value": 25,
    "unit": "℃"
   }
+ },
+ "period.sunnyDays": {
+  "rev": 1,
+  "op": "agg.count@1",
+  "var": "day.sun",
+  "params": {
+   "atLeast": 6
+  },
+  "threshold": {
+   "id": "sunnyDay",
+   "cmp": ">=",
+   "value": 6,
+   "unit": "時間"
+  }
  }
 }

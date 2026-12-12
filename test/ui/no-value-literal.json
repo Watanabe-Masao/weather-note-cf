@@ -155,6 +155,14 @@
     "n": 2,
     "why": "HourCompare から移しただけ（12/11 段1 比べ rd-1a。HourCompare は 15 → 13）。差が作れないときの「—」と、近い時刻の文字との比べ"
   },
+  "src/monthWeek.ts#weekDiff": {
+    "n": 1,
+    "why": "WeekDetail から移しただけ（12/12 段1 月年 rd-1c。WeekDetail は 3 → 2、fmt は 1 → 0）。組が足りず差を出せないときの「—」"
+  },
+  "src/monthWeek.ts#weekText": {
+    "n": 1,
+    "why": "WeekDetail.fmt から移しただけ（12/12 段1 月年 rd-1c）。読み込み中か、使える値が 1 つも無い曜日の「—」（月の表と同じ）"
+  },
   "src/sourceTag.ts#dayFigure": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
@@ -384,11 +392,7 @@
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
   "src/ui/MonthReview.tsx#WeekDetail": {
-    "n": 3,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#WeekDetail.fmt": {
-    "n": 1,
+    "n": 2,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
   "src/ui/MonthReview.tsx#WeekDetail.show": {

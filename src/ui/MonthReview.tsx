@@ -40,7 +40,7 @@ import { meets, TH } from "../../shared/weatherThresholds";
 import { type AggDay, aggregateOf, type PairDiff, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/public";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 import { mean, sum } from "../monthMath";
-import { type WeekMeasure, weekValue } from "../monthWeek";
+import { type WeekMeasure, type WeekVal, weekDays, weekDiff, weekPair, weekText, weekValue } from "../monthWeek";
 
 /** 前年同曜日: 52 weeks back. */
 const daysOf = (month: string) => {
@@ -1614,29 +1614,34 @@ export function WeekDetail({
   };
   // The days of a weekday, and of 前年同曜日 (same index, 52 weeks back).
   const of = (w: number) => days.map((d, i) => ({ d, a: rows[i], b: rowsB[i], dB: sameWeekdayBack(d) })).filter((x) => dow(x.d) === w);
-  const value = (g: { a: WeatherRow | null; d: string }[] | { b: WeatherRow | null; dB: string }[], side: "a" | "b"): number | null => {
-    const rs = (g as { a?: WeatherRow | null; b?: WeatherRow | null }[]).map((x) => (side === "a" ? x.a : x.b) ?? null);
-    const ds = (g as { d?: string; dB?: string }[]).map((x) => (side === "a" ? x.d : x.dB)!);
-    return weekValue(measure, rs, measure === "warmNoon" ? ds.map(noonLevel) : []);
+  // 集計の入口に渡す日（P6、12/12）。読み込み中の日があれば、値も差も出さない（欠けと取り違えない）。
+  const loading = days.some((d) => store?.getDay(station, d).state === "empty" || store?.getDay(station, sameWeekdayBack(d)).state === "empty");
+  const agg = (date: string, row: WeatherRow | null): AggDay => {
+    const v = store?.getDay(station, date);
+    return { date, row, fixed: v?.kind === "fixed", ...(v?.fetchedAt === undefined ? {} : { fetchedAt: v.fetchedAt }) };
+  };
+  const sides = (g: ReturnType<typeof of>) => ({ a: g.map((x) => agg(x.d, x.a)), b: g.map((x) => agg(x.dB, x.b)) });
+  const valOf = (g: ReturnType<typeof of>) => {
+    const s = sides(g);
+    const lv = (ds: string[]) => (measure === "warmNoon" ? ds.map(noonLevel) : []);
+    const none = { v: null, expected: g.length, used: 0, lower: false };
+    return loading
+      ? { a: none, b: none, p: null }
+      : { a: weekValue(measure, station, s.a, lv(g.map((x) => x.d))), b: weekValue(measure, station, s.b, lv(g.map((x) => x.dB))), p: weekPair(measure, station, s.a, s.b) };
   };
   const cols = WEEK.map((name, w) => {
     const g = of(w);
-    return { name, w, g, a: value(g, "a"), b: value(g, "b") };
+    return { name, w, g, ...valOf(g) };
   });
-  const all = cols.flatMap((c) => [c.a, c.b]).filter((v): v is number => v != null);
+  const all = cols.flatMap((c) => [c.a.v, c.b.v]).filter((v): v is number => v != null);
   const lo = m.count || measure === "rain" || measure === "sun" ? 0 : Math.floor(Math.min(...all) - 1);
   const hi = Math.max(lo + 1, ...all);
   const pct = (v: number | null) => (v == null ? 0 : ((v - lo) / (hi - lo)) * 100);
-  const fmt = (v: number | null) => (v == null ? "—" : m.count ? `${v.toFixed(0)}` : formatNumber(v, m.digits));
   const color = DATA[m.tone];
-  // 平日 and 土日 side by side: the days pooled, not the weekdays' values averaged.
-  const pooled = (ws: number[]) => {
-    const g = ws.flatMap((w) => of(w));
-    const per = (v: number | null, n: number) => (v == null || !n ? null : m.count ? (v / n) * 100 : v);
-    return { a: per(value(g, "a"), g.length), b: per(value(g, "b"), g.length) };
-  };
-  const groupVals = groups.map((ws) => pooled(ws));
-  const show = (v: number | null) => (v == null ? "—" : m.count ? `${v.toFixed(0)}%` : `${formatNumber(v, m.digits)}${m.unit}`);
+  // 平日 and 土日 side by side: the days pooled, not the weekdays' values averaged. 日数は割合（分母はまとめた日の数、下限なら「少なくとも」）。
+  const groupVals = groups.map((ws) => valOf(ws.flatMap((w) => of(w))));
+  const show = (x: WeekVal) => (x.v == null ? "—" : m.count ? `${x.lower ? "少なくとも " : ""}${((x.v / x.expected) * 100).toFixed(0)}%` : `${weekText(x, false, m.digits)}${m.unit}${weekDays(x, false, false)}`);
+  const showDiff = (p: PairDiff | null) => (p ? (m.count ? `${signedDiff((p.a / p.pairs) * 100, (p.b / p.pairs) * 100, 0)}%` : weekDiff(p, m.digits)) : "");
   return (
     <div className="week-detail">
       <div className="chip-row chip-row-scroll" role="group" aria-label="曜日の傾向の項目">
@@ -1654,15 +1659,15 @@ export function WeekDetail({
               <b className={c.w === 5 ? "tone-saturday" : c.w === 6 ? "tone-holiday" : ""}>{c.name}</b>
               {/* This month filled, 前年同曜日 outlined under it (the bars' rule: filled / outlined). */}
               <span className="week-detail-bar">
-                <i style={{ width: `${pct(c.a)}%`, background: color }} />
-                <em style={{ width: `${pct(c.b)}%`, borderColor: color }} aria-label="前年同曜日" />
+                <i style={{ width: `${pct(c.a.v)}%`, background: color }} />
+                <em style={{ width: `${pct(c.b.v)}%`, borderColor: color }} aria-label="前年同曜日" />
               </span>
               <span className="week-detail-num">
                 <i style={{ color }}>
-                  {fmt(c.a)}
-                  {m.count ? <small>/{c.g.length}</small> : m.id === "rain" ? <small>（{c.g.length}日）</small> : null}
+                  {weekText(c.a, !!m.count, m.digits)}
+                  {c.g.length ? <small>{weekDays(c.a, !!m.count, m.id === "rain")}</small> : null}
                 </i>
-                <small>{c.a != null && c.b != null ? (m.count ? `${c.a - c.b >= 0 ? "+" : "−"}${Math.abs(c.a - c.b)}` : signedDiff(c.a, c.b, m.digits)) : "—"}</small>
+                <small>{weekDiff(c.p, m.count ? 0 : m.digits)}</small>
               </span>
               <span className="week-detail-icons">
                 {c.g.map((x) => (
@@ -1686,7 +1691,7 @@ export function WeekDetail({
             <span className="week-group-val">
               <b style={{ color }}>{ws.length ? show(groupVals[gi].a) : "—"}</b>
               <small>前年同曜日 {ws.length ? show(groupVals[gi].b) : "—"}</small>
-              <small>{ws.length && groupVals[gi].a != null && groupVals[gi].b != null ? `差 ${m.count ? `${groupVals[gi].a! - groupVals[gi].b! >= 0 ? "+" : "−"}${Math.abs(groupVals[gi].a! - groupVals[gi].b!).toFixed(0)}%` : signedDiff(groupVals[gi].a, groupVals[gi].b, m.digits)}` : ""}</small>
+              <small>{ws.length && groupVals[gi].p ? `差 ${showDiff(groupVals[gi].p)}` : ""}</small>
             </span>
           </div>
         ))}
