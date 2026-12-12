@@ -418,7 +418,7 @@
    "answers": [
     {
      "module": "src/ui/MonthReview.tsx",
-     "expr": "M.statsOf({getDay:(_s,d)=>d==='2026-11-03'?{state:'empty',row:null}:{state:'ready',row:{date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},temp:15,max:20,min:10,rain:1,sun:5},kind:'fixed',fetchedAt:0},getHours:()=>({state:'empty',rows:[]}),hoursComing:()=>false},'47893',['2026-11-01','2026-11-02','2026-11-03','2026-11-04']).temp",
+     "expr": "M.statsOf({getDay:(_s,d)=>d==='2026-11-03'?{state:'empty',row:null}:{state:'ready',row:{date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},temp:15,max:20,min:10,rain:1,sun:5},kind:'fixed',fetchedAt:1762300800000},getHours:()=>({state:'empty',rows:[]}),hoursComing:()=>false},'47893',['2026-11-01','2026-11-02','2026-11-03','2026-11-04']).temp",
      "expect": null
     }
    ],
@@ -431,7 +431,7 @@
      "replace": "    if (!frame) return null;\n    const r = aggregateOf(meaning, station, aggDays, frame);",
      "probe": {
       "module": "src/ui/MonthReview.tsx",
-      "expr": "M.statsOf({getDay:(_s,d)=>d==='2026-11-03'?{state:'empty',row:null}:{state:'ready',row:{date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},temp:15,max:20,min:10,rain:1,sun:5},kind:'fixed',fetchedAt:0},getHours:()=>({state:'empty',rows:[]}),hoursComing:()=>false},'47893',['2026-11-01','2026-11-02','2026-11-03','2026-11-04']).temp"
+      "expr": "M.statsOf({getDay:(_s,d)=>d==='2026-11-03'?{state:'empty',row:null}:{state:'ready',row:{date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},temp:15,max:20,min:10,rain:1,sun:5},kind:'fixed',fetchedAt:1762300800000},getHours:()=>({state:'empty',rows:[]}),hoursComing:()=>false},'47893',['2026-11-01','2026-11-02','2026-11-03','2026-11-04']).temp"
      },
      "catch": [
       {
