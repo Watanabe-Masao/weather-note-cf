@@ -164,3 +164,14 @@ describe("資料不足の値（DS-10、全体レビュー D-02）", () => {
     expect(text(summaryLines({ ...base, row: ins }), "雨")).toBe("雨は8時間。多いのは9時台");
   });
 });
+
+// 1 日の所 D7（12/12）：言葉の境目（WORD_BOUNDS・TH）どおりで、見せている数と言葉が食い違わない。期待値は固定の答え。
+describe("まとめの文の言葉の境目（D7）", () => {
+  const sky = (sun: number) => text(summaryLines({ ...base, row: row({ ...base.row, sun }) }), "空・光");
+  it("日照 0.9 時間は「日差しはほとんどなし」、ちょうど 1.0 時間からは数で「日照 1.0時間」（境目 sunLittle 1 時間の手前・ちょうど）", () => {
+    expect([sky(0.9), sky(1.0)].map((s) => s.split("。")[0]).join(" / ")).toBe("日差しはほとんどなし / 日照 1.0時間");
+  });
+  it("時間の無い日の雨：日の量 0.5mm は「雨 0.5mm」（気象庁の最小の単位ちょうどは雨として数で言う）", () => {
+    expect(text(summaryLines({ ...base, past: true, hours: [], row: row({ rain: 0.5 }), hoursState: "none" }), "雨")).toBe("雨 0.5mm");
+  });
+});

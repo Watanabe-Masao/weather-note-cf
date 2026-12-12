@@ -203,6 +203,249 @@
     "dailyRadiation"
    ],
    "fills": []
+  },
+  {
+   "id": "D1",
+   "rule": "1 日の範囲：日界は 24 時。区切りに入る 1 時間の値は n:00 で入れ、始まりちょうどは含めず終わりちょうどは含める（12 時の値は午前、24 時の値はその日の最後）",
+   "weight": "必須",
+   "source": "docs/time-bands.md 5 章、11/30 決定",
+   "scope": "1 日の画面・ひと目の時間帯の値（午前・午後・太陽の区分）",
+   "canon": {
+    "define": "docs/time-bands.md 5 章",
+    "compute": "shared/timeBands.ts hoursOf",
+    "use": [
+     "src/ui/DayDetail.tsx・DayGlance.tsx（時間帯の値）",
+     "src/ui/MonthReview.tsx（時間帯で絞る）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/timeBands.ts",
+     "expr": "M.hoursOf({from:0,to:720}).join(',')",
+     "expect": "1,2,3,4,5,6,7,8,9,10,11,12"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "D1-a",
+     "why": "始まりちょうどを含め、終わりちょうどを外す（12 時の値が午後へ、24 時の値が次の区切りへ）",
+     "file": "shared/timeBands.ts",
+     "find": "filter((n) => band.from < n * 60 && n * 60 <= band.to)",
+     "replace": "filter((n) => band.from <= n * 60 && n * 60 < band.to)",
+     "probe": {
+      "module": "shared/timeBands.ts",
+      "expr": "M.hoursOf({from:0,to:720}).join(',')"
+     },
+     "catch": [
+      {
+       "file": "test/data/time-bands.test.ts",
+       "test": "1時間の値の入れ方（hoursOf） 始まりちょうどは含めず、終わりちょうどは含める：12時の値は午前（気象庁の午前中 0〜12時）",
+       "wrong": "expected [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ] to"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「期間の代表」の穴：どの時刻が日に入るか）",
+   "targets": [
+    "hoursOf"
+   ],
+   "fills": [
+    "どの時刻が日に入るか（1〜24 時、0 時は前の日の 24 時、D1）"
+   ]
+  },
+  {
+   "id": "D7",
+   "rule": "まとめの文の言葉の境目：日照が sunLittle（1 時間）未満なら「日差しはほとんどなし」、ちょうど 1 時間からは数。日の量 0.5mm は数で言う",
+   "weight": "必須",
+   "source": "shared/wpe/ledger.ts WORD_BOUNDS（意味の台帳）、統計の相談 12/9（言葉の境目は取り決め、判定は見せている数で）",
+   "scope": "1 日のまとめの文",
+   "canon": {
+    "define": "shared/wpe/ledger.ts WORD_BOUNDS",
+    "compute": "src/daySummaryLines.ts skyLine・rainLine",
+    "use": [
+     "src/ui/DaySummaryCard.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/daySummaryLines.ts",
+     "expr": "M.summaryLines({row:{date:'2026-11-24',n:24,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},sun:1},hours:[],sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:false,feelWord:'',nextMin:null}).find((l)=>l.label==='空・光').text.split('。')[0]",
+     "expect": "日照 1.0時間"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "D7-a",
+     "why": "境目ちょうどを「ほとんどなし」に入れる（< を <= に）",
+     "file": "src/daySummaryLines.ts",
+     "find": "sun < WORD_BOUNDS.sunLittle ? \"日差しはほとんどなし\"",
+     "replace": "sun <= WORD_BOUNDS.sunLittle ? \"日差しはほとんどなし\"",
+     "catch": [
+      {
+       "file": "test/data/day-summary-lines.test.ts",
+       "test": "まとめの文の言葉の境目（D7） 日照 0.9 時間は「日差しはほとんどなし」、ちょうど 1.0 時間からは数で「日照 1.0時間」（境目 sunLittle 1 時間の手前・ちょうど）",
+       "wrong": "日差しはほとんどなし / 日差しはほとんどなし"
+      }
+     ],
+     "probe": {
+      "module": "src/daySummaryLines.ts",
+      "expr": "M.summaryLines({row:{date:'2026-11-24',n:24,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},sun:1},hours:[],sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:false,feelWord:'',nextMin:null}).find((l)=>l.label==='空・光').text.split('。')[0]"
+     }
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「値から文」の境目）",
+   "targets": [
+    "skyLine",
+    "rainLine"
+   ],
+   "fills": [
+    "まとめの文の言葉の境目と数が食い違わない（D7）"
+   ]
+  },
+  {
+   "id": "D8",
+   "rule": "天気の文と番号は同じ予報の組。文と番号が食い違う組は採らない（前の組のまま）。違う予報の文と番号を混ぜない",
+   "weight": "必須",
+   "source": "R5-15・R7-11（#751・#767）、12/4 決定",
+   "scope": "1 日の画面・ひと目の天気の文と印",
+   "canon": {
+    "define": "docs/data-selection.md DS-01（採り方の表）",
+    "compute": "src/data/authority.ts usableSky・fillFrom",
+    "use": [
+     "src/data/store.ts（時間ごとの行）",
+     "src/ui/DayGlance.tsx・HourCompare.tsx（天気の印）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/data/authority.ts",
+     "expr": "(()=>{const o=M.fillFrom({date:'2026-11-10',n:9,type:'actual',provider:'AMeDAS',raw:{},quality:{},temp:12,weather:'晴れ',forecastWeather:'雨',weatherCode:61,origin:{forecastWeather:'forecast',weatherCode:'forecast'}},'amedas',{date:'2026-11-10',n:9,type:'forecast',provider:'OM',raw:{},quality:{},temp:12,weather:'曇り',weatherCode:1},'forecast',new Set(['forecast']));return o.forecastWeather+' '+o.weatherCode})()",
+     "expect": "雨 61"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "D8-a",
+     "why": "文と番号が食い違っても採る",
+     "file": "src/data/authority.ts",
+     "find": "    if (c.text != null && c.text !== t) return null;\n",
+     "replace": "",
+     "probe": {
+      "module": "src/data/authority.ts",
+      "expr": "(()=>{const o=M.fillFrom({date:'2026-11-10',n:9,type:'actual',provider:'AMeDAS',raw:{},quality:{},temp:12,weather:'晴れ',forecastWeather:'雨',weatherCode:61,origin:{forecastWeather:'forecast',weatherCode:'forecast'}},'amedas',{date:'2026-11-10',n:9,type:'forecast',provider:'OM',raw:{},quality:{},temp:12,weather:'曇り',weatherCode:1},'forecast',new Set(['forecast']));return o.forecastWeather+' '+o.weatherCode})()"
+     },
+     "catch": [
+      {
+       "file": "test/data/forecast-sky.test.ts",
+       "test": "予報の天気の文と番号は1つのまとまり（R7-11） 文と番号が食い違う組は採らない（前の組のまま）",
+       "wrong": "晴れ"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別",
+   "targets": [
+    "fillFrom",
+    "usableSky"
+   ],
+   "fills": [
+    "天気の文と番号は同じ予報の組（D8）"
+   ]
+  },
+  {
+   "id": "D9",
+   "rule": "同じ値（その日の気圧の幅）は、ひと目の札と 1 日のまとめの文で同じ計算・同じ桁（1 つの表、#952）",
+   "weight": "必須",
+   "source": "W6、design-system 3 章、#952（12/12 渡辺さん）",
+   "scope": "ひと目の札・1 日のまとめの文",
+   "canon": {
+    "define": "src/design/format.ts DIGITS",
+    "compute": "src/chartMetrics.ts hourlyExtreme",
+    "use": [
+     "src/ui/DayGlance.tsx 気圧の札",
+     "src/daySummaryLines.ts airLine"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D9-a",
+     "why": "ひと目の札だけ桁を整数に戻す（#961 の前の形）",
+     "file": "src/ui/DayGlance.tsx",
+     "find": "rangeText(pLo, pHi, digitsOf(\"hPa\"))",
+     "replace": "rangeText(pLo, pHi, 0)",
+     "catch": [
+      {
+       "file": "test/data/day-same-value.test.ts",
+       "test": "同じ値はひと目とまとめで同じ（D9） 気圧の幅：ひと目の札もまとめの文も 1010.0〜1021.5",
+       "wrong": "undefined / 1010.0〜1021.5"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（W6）",
+   "targets": [
+    "DayGlance",
+    "summaryLines"
+   ],
+   "fills": [
+    "同じ値はひと目・1 日の画面・まとめで同じ計算（D9）"
+   ]
+  },
+  {
+   "id": "D6",
+   "rule": "肌感（体感）は定義どおりの式（改良 Missenard、人の高さの風、日なたは日射の項）。湿度・風が欠ければ出さない",
+   "weight": "必須",
+   "source": "shared/feel.ts（式と出典）、12/4 監査",
+   "scope": "1 日の画面・ひと目の肌感",
+   "canon": {
+    "define": "shared/feel.ts apparentTemperature・windAtPerson・sunWarming",
+    "compute": "shared/feel.ts feelOf",
+    "use": [
+     "src/dayDetail.ts hourSeries（feel）",
+     "src/ui/DayGlance.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/feel.ts",
+     "expr": "M.apparentTemperature(20, 50, 1)",
+     "expect": 15.75049870200847
+    }
+   ],
+   "mutations": [
+    {
+     "id": "D6-a",
+     "why": "湿度の項の係数を取り違える（0.29 → 0.3）",
+     "file": "shared/feel.ts",
+     "find": "- 0.29 * t * (1 - h / 100);",
+     "replace": "- 0.3 * t * (1 - h / 100);",
+     "probe": {
+      "module": "shared/feel.ts",
+      "expr": "M.apparentTemperature(20, 50, 1)"
+     },
+     "catch": [
+      {
+       "file": "test/data/feel.test.ts",
+       "test": "matches the improved Missenard formula",
+       "wrong": "15.65"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（定義の式）",
+   "targets": [
+    "apparentTemperature",
+    "feelOf"
+   ],
+   "fills": [
+    "肌感の式と予報の印（D6）"
+   ]
   }
  ],
  "holes": [
@@ -210,7 +453,9 @@
    "package": "期間の代表",
    "hole": "どの時刻が日に入るか（1〜24 時、0 時は前の日の 24 時、D1）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "D1"
+   ]
   },
   {
    "package": "期間の代表",
@@ -224,25 +469,34 @@
    "package": "値から文",
    "hole": "まとめの文の言葉の境目と数が食い違わない（D7）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "D7"
+   ]
   },
   {
    "package": "期間の代表",
    "hole": "天気の文と番号は同じ予報の組（D8）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "D8"
+   ]
   },
   {
    "package": "期間の代表",
    "hole": "同じ値はひと目・1 日の画面・まとめで同じ計算（D9）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "D9"
+   ]
   },
   {
    "package": "期間の代表",
    "hole": "肌感の式と予報の印（D6）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "D6"
+   ],
+   "note": "予報の印（予報の時間の値）は hourSeries の forecast と、比べの C-b（出どころの札）で"
   }
  ]
 }

@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/day.json",
- "head": "7500dd52",
- "at": "2026-12-12T10:30:02.452Z",
+ "head": "3748dbc5",
+ "at": "2026-12-12T10:36:20.158Z",
  "results": [
   {
    "rule": "D2",
@@ -74,6 +74,99 @@
     }
    ],
    "verdict": "守られている"
+  },
+  {
+   "rule": "D1",
+   "mutation": "D1-a",
+   "why": "始まりちょうどを含め、終わりちょうどを外す（12 時の値が午後へ、24 時の値が次の区切りへ）",
+   "wrong": "1,2,3,4,5,6,7,8,9,10,11",
+   "catch": [
+    {
+     "file": "test/data/time-bands.test.ts",
+     "test": "1時間の値の入れ方（hoursOf） 始まりちょうどは含めず、終わりちょうどは含める：12時の値は午前（気象庁の午前中 0〜12時）",
+     "wrong": "expected [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ] to",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ] to deeply equal [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, …(2) ]",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D7",
+   "mutation": "D7-a",
+   "why": "境目ちょうどを「ほとんどなし」に入れる（< を <= に）",
+   "wrong": "日差しはほとんどなし",
+   "catch": [
+    {
+     "file": "test/data/day-summary-lines.test.ts",
+     "test": "まとめの文の言葉の境目（D7） 日照 0.9 時間は「日差しはほとんどなし」、ちょうど 1.0 時間からは数で「日照 1.0時間」（境目 sunLittle 1 時間の手前・ちょうど）",
+     "wrong": "日差しはほとんどなし / 日差しはほとんどなし",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '日差しはほとんどなし / 日差しはほとんどなし' to be '日差しはほとんどなし / 日照 1.0時間' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D8",
+   "mutation": "D8-a",
+   "why": "文と番号が食い違っても採る",
+   "wrong": "晴れ時々曇り 1",
+   "catch": [
+    {
+     "file": "test/data/forecast-sky.test.ts",
+     "test": "予報の天気の文と番号は1つのまとまり（R7-11） 文と番号が食い違う組は採らない（前の組のまま）",
+     "wrong": "晴れ",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ '晴れ時々曇り', 1 ] to deeply equal [ '雨', 61 ]",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D9",
+   "mutation": "D9-a",
+   "why": "ひと目の札だけ桁を整数に戻す（#961 の前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "undefined / 1010.0〜1021.5",
+   "catch": [
+    {
+     "file": "test/data/day-same-value.test.ts",
+     "test": "同じ値はひと目とまとめで同じ（D9） 気圧の幅：ひと目の札もまとめの文も 1010.0〜1021.5",
+     "wrong": "undefined / 1010.0〜1021.5",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'undefined / 1010.0〜1021.5' to be '1010.0〜1021.5 / 1010.0〜1021.5' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D6",
+   "mutation": "D6-a",
+   "why": "湿度の項の係数を取り違える（0.29 → 0.3）",
+   "wrong": 15.65049870200847,
+   "catch": [
+    {
+     "file": "test/data/feel.test.ts",
+     "test": "matches the improved Missenard formula",
+     "wrong": "15.65",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 15.65049870200847 to be close to 15.75, received difference is 0.09950129799153018, but expected 0.05",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   }
  ],
  "restoredAndGreen": true,
@@ -84,8 +177,10 @@
    "package": "期間の代表",
    "hole": "どの時刻が日に入るか（1〜24 時、0 時は前の日の 24 時、D1）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "D1"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "期間の代表",
@@ -100,30 +195,39 @@
    "package": "値から文",
    "hole": "まとめの文の言葉の境目と数が食い違わない（D7）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "D7"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "期間の代表",
    "hole": "天気の文と番号は同じ予報の組（D8）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "D8"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "期間の代表",
    "hole": "同じ値はひと目・1 日の画面・まとめで同じ計算（D9）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "D9"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "期間の代表",
    "hole": "肌感の式と予報の印（D6）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "D6"
+   ],
+   "note": "予報の印（予報の時間の値）は hourSeries の forecast と、比べの C-b（出どころの札）で",
+   "state": "埋まっている"
   }
  ],
- "areaDone": false
+ "areaDone": true
 }
