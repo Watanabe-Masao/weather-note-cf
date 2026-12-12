@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/month.json",
- "head": "9b6918b2",
- "at": "2026-12-12T12:03:27.537Z",
+ "head": "494d8dcf",
+ "at": "2026-12-12T12:03:44.629Z",
  "results": [
   {
    "rule": "Y6",
@@ -61,19 +61,19 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "月 —",
+   "wrong": "not to match /\\d+\\.\\d/",
    "catch": [
     {
      "file": "test/data/week-detail.test.ts",
      "test": "曜日のページ 読み込み中の日があれば、曜日の値も差も「—」（欠けと取り違えない、12/12）",
-     "wrong": "月 —",
+     "wrong": "not to match /\\d+\\.\\d/",
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected ' 最高 最低 雨の日 降水量 日照 晴れの日 日中の肌感 月 12.0 —…' not to match /\\d+\\.\\d/",
-     "reason": "誤答を含まない失敗"
+     "reason": "狙った誤答で落ちた"
     }
    ],
-   "verdict": "無効な検出"
+   "verdict": "守られている"
   },
   {
    "rule": "Y6",
@@ -108,7 +108,7 @@
    "filledBy": [
     "Y6"
    ],
-   "state": "一部"
+   "state": "埋まっている"
   },
   {
    "package": "期間の代表",
