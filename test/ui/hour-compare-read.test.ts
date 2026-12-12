@@ -127,3 +127,11 @@ describe("読み取りの無いわけ（hourValueWhy）", () => {
     expect(hourValueWhy({ ...base, id: "probability", rows: [], hoursState: "ready" })).toBeNull();
   });
 });
+
+describe("読み取りの無いわけ：夜の日照（S6、12/12 #962 の見落とし）", () => {
+  it("夜 2 時の日照の空欄は理由のある空欄で、欠測にしない（null：印を付けない）。昼 12 時の空欄は判定できない", () => {
+    const at = (n: number) => [row({ date: "2026-11-10", n, type: "actual", provider: "JMA", sun: null, raw: { sun: "" } })];
+    const base = { id: "sun" as const, date: "2026-11-10", today: "2026-11-12", station: "47893", dayState: "ready" as const, hoursState: "ready" as const };
+    expect(`${hourValueWhy({ ...base, rows: at(2), hour: 2 })} ${hourValueWhy({ ...base, rows: at(12), hour: 12 })}`).toBe("null undetermined");
+  });
+});
