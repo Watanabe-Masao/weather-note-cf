@@ -1,0 +1,243 @@
+{
+ "area": "1日の画面とひと目",
+ "version": "第 1 版（2026-12-12）",
+ "reviewed": "外の審査はしない（12/12 00:40 渡辺さん）。一覧は Project「1日の画面とひと目_必須の決まりの一覧（案）_2026-12-12」を渡辺さんが確かめた（19:3x、J1 直す・J2 空気は入れない）",
+ "layers": "層 1 共通・層 2 型（test/support/packages/period.ts ほか）・層 3 個別。docs/test-quality.md「試験の層」",
+ "rules": [
+  {
+   "id": "D2",
+   "rule": "今日の「このあと」の言葉は予報の時間だけで。予報の雨の値が無い（分からない）ときは「このあと雨の予報はありません」と言わない",
+   "weight": "必須",
+   "source": "P10b（設計審査 M6-P7D-04）、12/12 渡辺さん J1",
+   "scope": "1 日の画面・ひと目の今日の言葉",
+   "canon": {
+    "define": "src/todaySplit.ts restWord",
+    "compute": "src/todaySplit.ts",
+    "use": [
+     "src/ui/DayDetail.tsx（今日の分け方）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/todaySplit.ts",
+     "expr": "M.restWord({obs:{from:0,to:12,hours:[],max:null,min:null,rain:3,wind:null},fc:{from:12,to:24,hours:[],max:null,min:null,rain:null,wind:null}},'rainwind')",
+     "expect": ""
+    }
+   ],
+   "mutations": [
+    {
+     "id": "D2-a",
+     "why": "前の形（値が無いのを 0 とみなして否定の文）",
+     "file": "src/todaySplit.ts",
+     "find": "    else if (s.fc.rain != null && meets(TH.hourRainLikely, s.obs.rain ?? 0))",
+     "replace": "    else if (meets(TH.hourRainLikely, s.obs.rain ?? 0))",
+     "probe": {
+      "module": "src/todaySplit.ts",
+      "expr": "M.restWord({obs:{from:0,to:12,hours:[],max:null,min:null,rain:3,wind:null},fc:{from:12,to:24,hours:[],max:null,min:null,rain:null,wind:null}},'rainwind')"
+     },
+     "catch": [
+      {
+       "file": "test/data/m6-pre.test.ts",
+       "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） このあとの雨が分からない（予報の値が無い）なら「このあと雨の予報はありません」と言わない（12/12 直した、1 日の所 D2）",
+       "wrong": "ありません"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「値から文」：欠けから否定の文を作らない）",
+   "targets": [
+    "restWord"
+   ],
+   "fills": []
+  },
+  {
+   "id": "D3",
+   "rule": "今日の最高・最低：ここまでの観測が予報を超えたら観測の値（混ぜない）。予報の時間の行は観測に数えない。替えた項目は出どころに残す",
+   "weight": "必須",
+   "source": "11/24 渡辺さん「観測を優先します」",
+   "scope": "今日の最高・最低（ひと目・1 日の画面・表）",
+   "canon": {
+    "define": "src/data/observed.ts",
+    "compute": "src/data/observed.ts overlayObserved・observedExtremes",
+    "use": [
+     "src/data/store.ts getDay（今日に重ねる）",
+     "src/sourceTag.ts valueSource"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/data/observed.ts",
+     "expr": "M.overlayObserved({date:'2026-12-12',n:12,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},max:15,min:5},[{date:'2026-12-12',n:13,type:'actual',provider:'JMA-amedas',raw:{},quality:{},temp:16.4},{date:'2026-12-12',n:15,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},temp:18}]).max",
+     "expect": 16.4
+    }
+   ],
+   "mutations": [
+    {
+     "id": "D3-a",
+     "why": "このあとの予報の時間の気温も観測に数える",
+     "file": "src/data/observed.ts",
+     "find": "    if (r.type === \"forecast\") continue;\n    const t = num(r.temp);",
+     "replace": "    const t = num(r.temp);",
+     "probe": {
+      "module": "src/data/observed.ts",
+      "expr": "M.overlayObserved({date:'2026-12-12',n:12,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},max:15,min:5},[{date:'2026-12-12',n:13,type:'actual',provider:'JMA-amedas',raw:{},quality:{},temp:16.4},{date:'2026-12-12',n:15,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},temp:18}]).max"
+     },
+     "catch": [
+      {
+       "file": "test/data/today-observed.test.ts",
+       "test": "今日の最高・最低を観測で替える（D3） 予報の時間の行（このあとの予報の気温）は観測に数えない",
+       "wrong": "18"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別",
+   "targets": [
+    "overlayObserved",
+    "observedExtremes"
+   ],
+   "fills": [
+    "期間の代表：今日の観測と予報の替え方"
+   ]
+  },
+  {
+   "id": "D4",
+   "rule": "日の極値（気圧・視程の最高・最低）は観測の時間だけで、要る時間は 20。資料不足の時間は外す",
+   "weight": "必須",
+   "source": "監査 B（#766・#771）、DS-10、MIN_HOURS",
+   "scope": "ひと目の札・1 日の画面・比べる表",
+   "canon": {
+    "define": "shared/wpe/needed.ts MIN_HOURS",
+    "compute": "src/chartMetrics.ts hourlyExtreme・hourValues",
+    "use": [
+     "src/ui/DayGlance.tsx",
+     "src/ui/DayDetail.tsx",
+     "src/ui/CompareBoard.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/chartMetrics.ts",
+     "expr": "M.hourlyExtreme(Array.from({length:19},(_,i)=>({date:'2026-11-10',n:i+6,type:'actual',provider:'JMA',raw:{},quality:{},pressure:1000+i})),'pressure','min')",
+     "expect": null
+    }
+   ],
+   "mutations": [
+    {
+     "id": "D4-a",
+     "why": "観測の日に予報の時間も混ぜる",
+     "file": "src/chartMetrics.ts",
+     "find": "    : all.filter((h) => h.type !== \"forecast\" && (h.origin as Record<string, string> | undefined)?.[key] !== \"forecast\");",
+     "replace": "    : all.filter((h) => (h.origin as Record<string, string> | undefined)?.[key] !== \"forecast\");",
+     "probe": {
+      "module": "src/chartMetrics.ts",
+      "expr": "M.hourlyExtreme([...Array.from({length:23},(_,i)=>({date:'2026-11-10',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},pressure:1000+i})),{date:'2026-11-10',n:24,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},pressure:999}],'pressure','min')"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「期間の代表」 hourlyExtreme 気圧の最低（要る 20 時間）",
+       "wrong": "P-2"
+      }
+     ]
+    }
+   ],
+   "layer": 2,
+   "contract": "型「期間の代表」P-1〜P-5",
+   "targets": [
+    "hourlyExtreme"
+   ],
+   "fills": []
+  },
+  {
+   "id": "D5",
+   "rule": "日の日射量：実績の日は観測の日射だけで 24 時間を 1 回ずつ。欠け・予報・資料不足の時間が 1 つでもあれば出さない",
+   "weight": "必須",
+   "source": "監査 A1（#754）、12/4 渡辺さん",
+   "scope": "1 日の画面・比べる表",
+   "canon": {
+    "define": "docs/data-selection.md（日の日射量）",
+    "compute": "src/chartMetrics.ts dailyRadiation",
+    "use": [
+     "src/ui/DayDetail.tsx",
+     "src/ui/CompareBoard.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/chartMetrics.ts",
+     "expr": "M.dailyRadiation({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},radiation:null},Array.from({length:23},(_,i)=>({date:'2026-11-10',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},radiation:1})),undefined,'47893')",
+     "expect": null
+    }
+   ],
+   "mutations": [
+    {
+     "id": "D5-a",
+     "why": "23 時間でも合計する（1 時間の欠けを見逃す）",
+     "file": "src/chartMetrics.ts",
+     "find": "  if (!hours || hours.length < MIN_HOURS.fullDay) return null;",
+     "replace": "  if (!hours || hours.length < MIN_HOURS.fullDay - 1) return null;",
+     "probe": {
+      "module": "src/chartMetrics.ts",
+      "expr": "M.dailyRadiation({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},radiation:null},Array.from({length:23},(_,i)=>({date:'2026-11-10',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},radiation:1})),undefined,'47893')"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「期間の代表」 dailyRadiation 日の日射量（実績の日、24 時間）",
+       "wrong": "P-1"
+      }
+     ]
+    }
+   ],
+   "layer": 2,
+   "contract": "型「期間の代表」",
+   "targets": [
+    "dailyRadiation"
+   ],
+   "fills": []
+  }
+ ],
+ "holes": [
+  {
+   "package": "期間の代表",
+   "hole": "どの時刻が日に入るか（1〜24 時、0 時は前の日の 24 時、D1）",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "期間の代表",
+   "hole": "今日の観測と予報の替え方",
+   "must": true,
+   "filledBy": [
+    "D3"
+   ]
+  },
+  {
+   "package": "値から文",
+   "hole": "まとめの文の言葉の境目と数が食い違わない（D7）",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "期間の代表",
+   "hole": "天気の文と番号は同じ予報の組（D8）",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "期間の代表",
+   "hole": "同じ値はひと目・1 日の画面・まとめで同じ計算（D9）",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "期間の代表",
+   "hole": "肌感の式と予報の印（D6）",
+   "must": true,
+   "filledBy": []
+  }
+ ]
+}

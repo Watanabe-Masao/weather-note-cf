@@ -108,7 +108,7 @@ describe("前段 P10b：欠けのある値から否定の文を作らない（�
   it("そろっていて雨が無いなら「このあと雨の予報はありません」と言ってよい", () => {
     expect(restWord({ obs: part({ rain: 3 }), fc: { ...part({ rain: 0 }), max: null, min: null } as Shown }, "rainwind")).toBe("このあと雨の予報はありません。");
   });
-  it.fails("【既知の失敗】このあとの雨が分からない（予報の値が無い）のに「このあと雨の予報はありません」と言わない（今は null を 0 とみなす。直すのは P10b）", () => {
-    expect(restWord({ obs: part({ rain: 3 }), fc: { ...part({ rain: null }), max: null, min: null } as Shown }, "rainwind")).not.toContain("ありません");
+  it("このあとの雨が分からない（予報の値が無い）なら「このあと雨の予報はありません」と言わない（12/12 直した、1 日の所 D2）", () => {
+    expect(restWord({ obs: part({ rain: 3 }), fc: { ...part({ rain: null }), max: null, min: null } as Shown }, "rainwind")).toBe("");
   });
 });
