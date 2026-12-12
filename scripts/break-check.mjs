@@ -153,7 +153,9 @@ for (const rule of ledger.rules) {
         const got = receivedOf(failed.flatMap((t) => t.messages));
         const reason =
           ts.length !== 1 ? `無効（試験の名前が ${ts.length} 件に当たる）` : !failed.length ? "通った" : BROKEN_BUILD.test(msg) ? "無効（構文・型・読み込み）" : (c.exact ? got.some((g) => g === want) : got.some((g) => g.includes(want))) ? "狙った誤答で落ちた" : "誤答を含まない失敗";
-        return { ...c, found: ts.length, failed: failed.length, message: msg.split("\n")[0].slice(0, 200), received: got.map((g) => g.slice(0, 160)), reason };
+        // 誤答の文字が試験のファイルにも書いてある（期待の側に入りうる）なら知らせる。exact にするか、誤答だけに出る文字にする（12/13 T-01）
+        const echo = !c.exact && readFileSync(join(wt, c.file), "utf8").includes(want);
+        return { ...c, echo, found: ts.length, failed: failed.length, message: msg.split("\n")[0].slice(0, 200), received: got.map((g) => g.slice(0, 160)), reason };
       });
       r.catch = hit;
       // 検査が複数あるときは、全部が狙った誤答で落ちたときだけ「守られている」（T-04・Q5）。当たらない検査は結果に残る。
@@ -197,6 +199,7 @@ summary.areaDone = only
 if (outPath) writeFileSync(outPath, JSON.stringify(summary, null, 1) + "\n");
 for (const r of results) console.log(`${r.mutation.padEnd(8)} ${r.verdict}${r.wrong !== undefined ? `（誤答 ${JSON.stringify(r.wrong)}）` : ""}${r.detail ? `：${r.detail.join(" / ")}` : ""}`);
 console.log(`戻したあと正常に通る：${summary.restoredAndGreen ? "はい" : `いいえ（${after.error ?? (afterFail.join("、") || "結果が無い")}）`}`);
+for (const r of results) for (const c of r.catch ?? []) if (c.echo) console.log(`  ${r.mutation} の誤答「${c.wrong ?? r.wrong}」は試験のファイルにも書いてある（期待の側に当たりうる。exact にするか、誤答だけに出る文字に）`);
 for (const r of results) for (const c of r.catch ?? []) if (c.reason !== "狙った誤答で落ちた") console.log(`  ${r.mutation} の検査「${c.test.slice(0, 60)}」：${c.reason}`);
 if (noMutation.length) console.log(`必須の決まりで壊し方が 0：${noMutation.join("、")}`);
 if (strayFills.length) console.log(`どの穴の句にも当たらない fills：${strayFills.join("、")}`);
