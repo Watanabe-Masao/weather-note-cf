@@ -1,6 +1,7 @@
 // 日の記録の状態の数え方（全体レビュー S-02・S-03・FH-01）：読み込み中・取れなかった・記録が無い・そろった、を分ける。
 // 保存の層の決まり（store.ts の DayView）：empty＝まだ読み込んでいない、ready で row が null＝提供元に記録が無い、error＝直近の取得に失敗、
 // outside＝範囲の外（読み込まない）。「読み込み中」と言ってよいのは empty の日だけ（失敗・記録なしを読み込み中と言わない）。
+import { NO_VALUE, whyMissing } from "../../shared/availability";
 import type { WeatherStore } from "./store";
 
 export interface DayStateCounts {
@@ -61,4 +62,28 @@ export function missingText(state: OneState, what: "day" | "hours", future: bool
   if (state === "failed") return `${thing}を取れませんでした`;
   if (state === "none") return future ? `${thing}はありません` : `${thing}が見つかりません（まだ出ていないのか、観測していないのかは分かりません）`;
   return null;
+}
+
+/**
+ * 時間ごとの記録から作る値（ひと目の札の気圧・見通しなど）が無いときの短い言い方（状態の見せ方 S9、12/12 渡辺さん J1）。
+ * 読み込み中は「読み込み中」。それ以外は無いわけの正本（whyMissing）の名前（取得失敗・欠測・観測値なし・判定できない・対象外）。
+ * 前は「値なし」で、無いわけを言っていなかった。
+ */
+export function hoursFieldWord(store: WeatherStore | null, station: string, date: string, field: string, today: string): string {
+  const state = hoursStateOf(store, station, date);
+  if (state === "loading") return "読み込み中";
+  const day = store?.getDay(station, date);
+  const h = store?.getHours(station, date);
+  const why = whyMissing({
+    field,
+    date,
+    station,
+    state: day?.state ?? "empty",
+    // この先も届かない日（hoursStateOf が none）は、行の無い日として正本に渡す（読み込み中にしない）。
+    hoursState: state === "failed" ? "error" : "ready",
+    rows: h?.state === "ready" ? h.rows : [],
+    hourly: true,
+    forecast: date > today,
+  });
+  return why ? NO_VALUE[why].label : "読み込み中";
 }
