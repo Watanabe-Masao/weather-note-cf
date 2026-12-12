@@ -84,6 +84,9 @@ describe("月のレポート：強風・暴風の日", () => {
   it("全部の日が判定できれば確かな数", () => {
     const r = days.map((d, i) => (i === 3 ? row(d, { windMax: 16, gust: 20 } as Partial<WeatherRow>) : calm(d)));
     expect(sentence(text(r), "強風・暴風")).toBe("強風・暴風（風の目安）の日は 1日。");
+  });
+});
+
 // 読み込み中の日（12/13 完了審査 F-03、渡辺さん J2 (a)）：読めた日の中に読み込み中の日を混ぜる（2b 章）。
 describe("月のレポート：読み込み中の日", () => {
   const states = Object.fromEntries(days.slice(12).map((d) => [d, "empty" as const]));
