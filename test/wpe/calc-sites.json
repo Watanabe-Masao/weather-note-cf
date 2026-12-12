@@ -76,6 +76,14 @@
     "cls": "weather",
     "why": "HourCompare から移しただけ（12/11 段1 比べ rd-1a）。中央値に使った日数の少ない方"
   },
+  "src/monthMath.ts#mean:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/monthMath.ts#sum:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
   "src/startupTiming.ts#markFirstView:reduce": {
     "n": 1,
     "cls": "weather"
@@ -250,23 +258,11 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/monthWeek.ts#weekValue:mean": {
-    "n": 3,
-    "cls": "weather"
-  },
-  "src/monthWeek.ts#weekValue:sum": {
-    "n": 1,
-    "cls": "weather"
-  },
   "src/ui/MonthReview.tsx#WeekDetail:Math.max": {
     "n": 1,
     "cls": "weather"
   },
   "src/ui/MonthReview.tsx#WeekDetail:Math.min": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/monthMath.ts#mean:reduce": {
     "n": 1,
     "cls": "weather"
   },
@@ -286,10 +282,6 @@
   },
   "src/ui/MonthReview.tsx#rowIn:sum": {
     "n": 2,
-    "cls": "weather"
-  },
-  "src/monthMath.ts#sum:reduce": {
-    "n": 1,
     "cls": "weather"
   },
   "src/ui/MoonSheet.tsx#MoonSheet:Math.max": {

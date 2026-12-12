@@ -79,6 +79,11 @@
   "why": "参照の定義の確かめ（重み・数・位置）",
   "n": 3
  },
+ "src/monthWeek.ts#weekValue:callback": {
+  "cls": "kept",
+  "why": "曜日の画面の「日中の肌感の段 4 以上の日」の数：段は日の値でない（肌感の帯から）ので入口の数えに入らない。段が無い日は数えず「少なくとも」（12/12 P6、意味修正）",
+  "n": 1
+ },
  "src/ui/Chart.tsx#Chart:callback": {
   "cls": "display",
   "why": "グラフの行を出すか・「値がありません」の注記：0 より大きい値が 1 つでもあるか（表示の選別）",
@@ -98,11 +103,6 @@
   "cls": "not-threshold",
   "why": "時の番号の範囲（1〜24）",
   "n": 2
- },
- "src/monthWeek.ts#weekValue:callback": {
-  "cls": "kept",
-  "why": "週の画面の「昼の明るさの段 4 以上の日」の数：気象の判定。weekValue（12/12 に WeekDetail.value から移した）を入口へ移す段（P6）で判定条件の定義に",
-  "n": 1
  },
  "src/ui/NormalWhy.tsx#NormalWhy:field": {
   "cls": "not-threshold",

@@ -1383,20 +1383,10 @@
   "n": 1,
   "why": "グラフの目盛りの範囲の端"
  },
- "src/ui/MonthReview.tsx#fmt:toFixed": {
-  "kind": "other",
-  "n": 1,
-  "why": "日数の項目（count）の数"
- },
  "src/ui/MonthReview.tsx#show:toFixed": {
   "kind": "ratio",
   "n": 1,
   "why": "日数の項目（count）の割合（%）"
- },
- "src/ui/MonthReview.tsx#WeekDetail:toFixed": {
-  "kind": "ratio",
-  "n": 1,
-  "why": "日数の項目（count）の割合の差（%）"
  },
  "src/ui/MoonSheet.tsx#MoonSheet:Math.floor": {
   "kind": "time",
