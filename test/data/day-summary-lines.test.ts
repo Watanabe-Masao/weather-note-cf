@@ -29,7 +29,7 @@ describe("まとめの行", () => {
   it("雨：雨のある時間の数・量・いちばん多い時刻（時台）", () => {
     expect(text(summaryLines(base), "雨")).toBe("雨は8時間・19.0mm。多いのは9時台");
     expect(text(summaryLines({ ...base, hours: hours.map((h) => ({ ...h, rain: 0 })), row: row({}) }), "雨")).toBe("雨の見込みはありません");
-    expect(text(summaryLines({ ...base, past: true, hours: hours.map((h) => ({ ...h, rain: 0 })), row: row({ rain: 0 }) }), "雨")).toBe("雨は降らなかった");
+    expect(text(summaryLines({ ...base, past: true, hours: hours.map((h) => ({ ...h, rain: 0 })), row: row({ rain: 0 }) }), "雨")).toBe("0.5mm 以上の雨は無し");
   });
   it("風：主な風向と日中の風速の幅、空・光：日照と日の出入り、大気：湿度（と気圧の幅）、空気：見通し", () => {
     const l = summaryLines(base);
@@ -64,8 +64,28 @@ describe("雨の行：データが無いことを「雨なし」と言わない�
     const part = hours.slice(0, 10).map((h) => ({ ...h, rain: 0 }));
     expect(text(summaryLines({ ...base, past: true, hours: part, row: row({}) }), "雨")).toBe("10時間分だけ分かっています（その中では雨なし）");
   });
-  it("時間が無くても、日の量が 0 と分かっていれば「降らなかった」", () => {
-    expect(text(summaryLines({ ...base, past: true, hours: [], row: row({ rain: 0 }), hoursState: "none" }), "雨")).toBe("雨は降らなかった");
+  it("時間が無くても、日の量が 0 と分かっていれば「0.5mm 以上の雨は無し」", () => {
+    expect(text(summaryLines({ ...base, past: true, hours: [], row: row({ rain: 0 }), hoursState: "none" }), "雨")).toBe("0.5mm 以上の雨は無し");
+  });
+});
+
+// 「雨は降らなかった」と言えるのは、気象庁の表が「--」（現象なし、品質 none）と書いたときだけ（12/12 渡辺さん：0.0〜0.4mm は「降らなかった」ではない）。
+// 「0.0」は 0.5mm に届かない雨を含む。1 時間でも「0.0」（品質の印なし）が混ざれば、降らなかったとは言わない。
+describe("雨の行：0.5mm に届かない雨を「降らなかった」と言わない（12/12 渡辺さん）", () => {
+  const none = (h: WeatherRow) => ({ ...h, rain: 0, quality: { rain: "none" as const } });
+  it("過ぎた日で全部の時間が「--」なら「雨は降らなかった」", () => {
+    expect(text(summaryLines({ ...base, past: true, hours: hours.map(none), row: row({ rain: 0 }) }), "雨")).toBe("雨は降らなかった");
+  });
+  it("1 時間だけ「0.0」が混ざると「0.5mm 以上の雨は無し」", () => {
+    const mixed = hours.map((h, i) => (i === 13 ? { ...h, rain: 0 } : none(h)));
+    expect(text(summaryLines({ ...base, past: true, hours: mixed, row: row({ rain: 0 }) }), "雨")).toBe("0.5mm 以上の雨は無し");
+  });
+  it("時間が無く、日の表が「--」なら「雨は降らなかった」、「0.0」なら「0.5mm 以上の雨は無し」", () => {
+    expect(text(summaryLines({ ...base, past: true, hours: [], row: row({ rain: 0, quality: { rain: "none" } }), hoursState: "none" }), "雨")).toBe("雨は降らなかった");
+    expect(text(summaryLines({ ...base, past: true, hours: [], row: row({ rain: 0.4 }), hoursState: "none" }), "雨")).toBe("0.5mm 以上の雨は無し");
+  });
+  it("まだの日（予報）は今までどおり「雨の見込みはありません」", () => {
+    expect(text(summaryLines({ ...base, past: false, hours: hours.map(none), row: row({ rain: 0 }) }), "雨")).toBe("雨の見込みはありません");
   });
 });
 

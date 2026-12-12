@@ -99,12 +99,21 @@ function rainLine(x: SummaryInput): string {
     return `雨は${wet.length}時間${amount}${part}。多いのは${top.n - 1}時台`;
   }
   if (!known.length) {
-    if (total != null) return total >= 0.5 ? `雨 ${formatNumber(total, 1)}mm` : x.past ? "雨は降らなかった" : "雨の見込みはありません";
+    if (total != null) return total >= 0.5 ? `雨 ${formatNumber(total, 1)}mm` : x.past ? pastNoRain([x.row]) : "雨の見込みはありません";
     if (isInsufficient(x.row, "rain")) return `雨の量は${INSUFFICIENT.label}`;
     return x.hoursState === "loading" ? "読み込み中…" : x.hoursState === "error" ? "雨のデータを取れませんでした" : "雨のデータがありません";
   }
   if (part) return `${known.length}時間分だけ分かっています（その中では雨なし）`;
-  return x.past ? "雨は降らなかった" : "雨の見込みはありません";
+  return x.past ? pastNoRain(known) : "雨の見込みはありません";
+}
+
+/**
+ * 過ぎた日で 0.5mm 以上の雨が無いときの言い方（12/12 渡辺さん：「雨は降らなかった」ではない）。
+ * 「降らなかった」と言えるのは、気象庁の表が「--」（現象なし、取り込みの品質 none）と書いたときだけ。
+ * 「0.0」は最小の単位（0.5mm）に届かない雨を含み（数と単位の正本 N5）、アメダスはどちらも 0.0 なので、降らなかったとは言えない。
+ */
+function pastNoRain(rows: readonly (WeatherRow | null | undefined)[]): string {
+  return rows.length && rows.every((r) => r?.quality?.rain === "none") ? "雨は降らなかった" : "0.5mm 以上の雨は無し";
 }
 
 /** 取得できた範囲だけで数えたとき（欠けた時間があるとき）に添える言葉（2026-11-24 渡辺さんの共有したレビュー）。 */

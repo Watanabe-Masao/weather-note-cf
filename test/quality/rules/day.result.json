@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/day.json",
- "head": "a05e6ce9",
- "at": "2026-12-12T11:01:07.659Z",
+ "head": "a1b32522",
+ "at": "2026-12-12T11:38:51.833Z",
  "results": [
   {
    "rule": "D2",
@@ -194,6 +194,36 @@
     }
    ],
    "verdict": "守られている"
+  },
+  {
+   "rule": "D10",
+   "mutation": "D10-a",
+   "why": "「0.0」も現象なしとみなす（品質の印なしを none と同じに扱う）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "雨は降らなかった / 雨は降らなかった",
+   "catch": [
+    {
+     "file": "test/data/day-summary-lines.test.ts",
+     "test": "雨の行：0.5mm に届かない雨を「降らなかった」と言わない（12/12 渡辺さん） 1 時間だけ「0.0」が混ざると「0.5mm 以上の雨は無し」",
+     "wrong": "雨は降らなかった",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨は降らなかった' to be '0.5mm 以上の雨は無し' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/day-summary-lines.test.ts",
+     "test": "雨の行：0.5mm に届かない雨を「降らなかった」と言わない（12/12 渡辺さん） 時間が無く、日の表が「--」なら「雨は降らなかった」、「0.0」なら「0.5mm 以上の雨は無し」",
+     "wrong": "雨は降らなかった",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨は降らなかった' to be '0.5mm 以上の雨は無し' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   }
  ],
  "restoredAndGreen": true,
@@ -253,6 +283,15 @@
     "D6"
    ],
    "note": "予報の印（予報の時間の値）は hourSeries の forecast と、比べの C-b（出どころの札）で",
+   "state": "埋まっている"
+  },
+  {
+   "package": "値から文",
+   "hole": "微量の雨を「降らなかった」と言わない（D10）",
+   "must": true,
+   "filledBy": [
+    "D10"
+   ],
    "state": "埋まっている"
   }
  ],

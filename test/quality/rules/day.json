@@ -475,6 +475,50 @@
    "fills": [
     "肌感の式と予報の印（D6）"
    ]
+  },
+  {
+   "id": "D10",
+   "rule": "過ぎた日の「雨は降らなかった」は、気象庁の表が「--」（現象なし）の時だけ。「0.0」（0.5mm に届かない雨を含む）が 1 つでも混ざれば「0.5mm 以上の雨は無し」",
+   "weight": "必須",
+   "source": "12/12 渡辺さん「雨は降らなかったではないと思います」、worker/src/jma-tables.ts numericCell（-- → 品質 none）",
+   "scope": "1 日の画面のまとめの雨の行",
+   "canon": {
+    "define": "worker/src/jma-tables.ts numericCell（品質 none）",
+    "compute": "src/daySummaryLines.ts pastNoRain",
+    "use": [
+     "src/daySummaryLines.ts rainLine"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D10-a",
+     "why": "「0.0」も現象なしとみなす（品質の印なしを none と同じに扱う）",
+     "file": "src/daySummaryLines.ts",
+     "find": "rows.every((r) => r?.quality?.rain === \"none\")",
+     "replace": "rows.every((r) => r?.quality?.rain !== \"insufficient\")",
+     "catch": [
+      {
+       "file": "test/data/day-summary-lines.test.ts",
+       "test": "雨の行：0.5mm に届かない雨を「降らなかった」と言わない（12/12 渡辺さん） 1 時間だけ「0.0」が混ざると「0.5mm 以上の雨は無し」",
+       "wrong": "雨は降らなかった"
+      },
+      {
+       "file": "test/data/day-summary-lines.test.ts",
+       "test": "雨の行：0.5mm に届かない雨を「降らなかった」と言わない（12/12 渡辺さん） 時間が無く、日の表が「--」なら「雨は降らなかった」、「0.0」なら「0.5mm 以上の雨は無し」",
+       "wrong": "雨は降らなかった"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（値から文）",
+   "targets": [
+    "rainLine"
+   ],
+   "fills": [
+    "微量の雨を「降らなかった」と言わない（D10）"
+   ]
   }
  ],
  "holes": [
@@ -526,6 +570,14 @@
     "D6"
    ],
    "note": "予報の印（予報の時間の値）は hourSeries の forecast と、比べの C-b（出どころの札）で"
+  },
+  {
+   "package": "値から文",
+   "hole": "微量の雨を「降らなかった」と言わない（D10）",
+   "must": true,
+   "filledBy": [
+    "D10"
+   ]
   }
  ]
 }
