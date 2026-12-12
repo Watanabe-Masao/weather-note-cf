@@ -302,6 +302,55 @@
    "fills": [
     "画面がどの日の行・どの項目で呼ぶか（使う所）：1 日の画面・ひと目の行の無い日の文"
    ]
+  },
+  {
+   "id": "S9a",
+   "rule": "ひと目の札（気圧・見通し）：時間ごとの記録から作る値が無いときは、「値なし」でなく無いわけ（正本の名前）を言う。読み込み中は「読み込み中」、取れなかったは「取得失敗」",
+   "weight": "必須",
+   "source": "状態の見せ方 S9、12/12 渡辺さん J1・J2",
+   "scope": "ひと目の札",
+   "canon": {
+    "define": "shared/availability.ts NO_VALUE・whyMissing",
+    "compute": "src/data/dayStates.ts hoursFieldWord",
+    "use": [
+     "src/ui/DayGlance.tsx 気圧・見通しの札"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/data/dayStates.ts",
+     "expr": "M.hoursFieldWord({getDay:()=>({state:'ready',row:{}}),getHours:()=>({state:'ready',rows:[{date:'2026-11-10',n:12,type:'actual',provider:'JMA',raw:{pressure:'×'},quality:{},pressure:null}]}),hoursComing:()=>false},'47893','2026-11-10','pressure','2026-11-12')",
+     "expect": "欠測"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "S9a-a",
+     "why": "前の形（無いわけを言わず「値なし」）",
+     "file": "src/data/dayStates.ts",
+     "find": "  return why ? NO_VALUE[why].label : \"読み込み中\";",
+     "replace": "  return why ? \"値なし\" : \"読み込み中\";",
+     "probe": {
+      "module": "src/data/dayStates.ts",
+      "expr": "M.hoursFieldWord({getDay:()=>({state:'ready',row:{}}),getHours:()=>({state:'ready',rows:[{date:'2026-11-10',n:12,type:'actual',provider:'JMA',raw:{pressure:'×'},quality:{},pressure:null}]}),hoursComing:()=>false},'47893','2026-11-10','pressure','2026-11-12')"
+     },
+     "catch": [
+      {
+       "file": "test/data/day-glance-states.test.ts",
+       "test": "ひと目の札：値が無いときは無いわけ（S9） 元の表が × なら「欠測」、/// なら「観測値なし」、空欄なら「判定できない」",
+       "wrong": "値なし"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「状態」の正本を札で使う）",
+   "targets": [
+    "hoursFieldWord"
+   ],
+   "fills": [
+    "画面がどの日の行・どの項目で呼ぶか（使う所）：ひと目の札"
+   ]
   }
  ],
  "holes": [

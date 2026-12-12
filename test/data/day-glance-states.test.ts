@@ -30,10 +30,10 @@ const tile = (t: string, head: string, next: string) => t.slice(t.indexOf(head),
 
 describe("ひと目の札：時間ごとの記録の状態（R-01）", () => {
   // 風の札の値（v("wind")）と最大風速は日の行から取るので、時間ごとの記録の状態とは関係しない（独立レビュー 12/10）。ここでは見ない。
-  it("読み込み中は「読み込み中」、取れなかったは「取れませんでした」と言う（気圧・見通し）", () => {
+  it("読み込み中は「読み込み中」、取れなかったは札の名前「取得失敗」と言う（気圧・見通し。12/12 J2：札は「取得失敗」）", () => {
     expect(tile(glance({ state: "empty" }), "気圧", "空気")).toMatch(/読み込み中/);
-    expect(tile(glance({ state: "error" }), "気圧", "空気")).toMatch(/取れませんでした/);
-    expect(glance({ state: "error" })).toMatch(/見通しの最小 取れませんでした/);
+    expect(tile(glance({ state: "error" }), "気圧", "空気")).toMatch(/取得失敗/);
+    expect(glance({ state: "error" })).toMatch(/見通しの最小 取得失敗/);
   });
   it("読み込み中の気圧の札は「—」だけにしない（読み込み中と分かる）", () => {
     expect(tile(glance({ state: "empty" }), "気圧", "空気")).not.toMatch(/— hPa/);
@@ -50,11 +50,22 @@ describe("ひと目の札：時間ごとの記録の状態（R-01）", () => {
 });
 
 describe("ひと目の気圧の幅（R-07）", () => {
-  const flat = { state: "ready", rows: Array.from({ length: 24 }, (_, i) => hour(i + 1, 1015.2 + (i % 3) * 0.1)) };
-  it("丸めて同じなら値は 1 つ（1,015 hPa）", () => {
-    expect(tile(glance(flat), "気圧", "空気")).toMatch(/1,?015 hPa/);
+  // 気圧の桁は 0.1 hPa（#952、量の定義の 1 つの表）。
+  const flat = { state: "ready", rows: Array.from({ length: 24 }, (_, i) => hour(i + 1, 1015.2 + (i % 3) * 0.01)) };
+  it("丸めて同じなら値は 1 つ（1,015.2 hPa）", () => {
+    expect(tile(glance(flat), "気圧", "空気")).toMatch(/1,?015\.2 hPa/);
   });
   it("丸めた最小と最大が同じなら、値は 1 つだけ言う", () => {
-    expect(tile(glance(flat), "気圧", "空気")).not.toMatch(/1,?015〜1,?015/);
+    expect(tile(glance(flat), "気圧", "空気")).not.toMatch(/1,?015\.2〜1,?015\.2/);
   });
 });
+
+// 状態の見せ方 S9（12/12 J1）：時間ごとの記録は読めたが値が無いとき、「値なし」ではなく無いわけ（正本 whyMissing の名前）を言う。
+describe("ひと目の札：値が無いときは無いわけ（S9）", () => {
+  const noPressure = (raw: string) => ({ state: "ready", rows: Array.from({ length: 24 }, (_, i) => ({ ...hour(i + 1, 0), pressure: null, raw: { pressure: raw } }) as unknown as WeatherRow) });
+  it("元の表が × なら「欠測」、/// なら「観測値なし」、空欄なら「判定できない」", () => {
+    const got = ["×", "///", ""].map((raw) => tile(glance(noPressure(raw)), "気圧", "空気").match(/欠測|観測値なし|判定できない|値なし/)?.[0] ?? "なし");
+    expect(got.join(" ")).toBe("欠測 観測値なし 判定できない");
+  });
+});
+

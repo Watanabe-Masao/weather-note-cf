@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/state.json",
- "head": "d229608d",
- "at": "2026-12-12T07:46:39.124Z",
+ "head": "b6326432",
+ "at": "2026-12-12T09:18:28.123Z",
  "results": [
   {
    "rule": "S1",
@@ -124,6 +124,24 @@
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'この日の記録はありません' to be 'この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分か…' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S9a",
+   "mutation": "S9a-a",
+   "why": "前の形（無いわけを言わず「値なし」）",
+   "wrong": "値なし",
+   "catch": [
+    {
+     "file": "test/data/day-glance-states.test.ts",
+     "test": "ひと目の札：値が無いときは無いわけ（S9） 元の表が × なら「欠測」、/// なら「観測値なし」、空欄なら「判定できない」",
+     "wrong": "値なし",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '値なし 値なし 値なし' to be '欠測 観測値なし 判定できない' // Object.is equality",
      "reason": "狙った誤答で落ちた"
     }
    ],

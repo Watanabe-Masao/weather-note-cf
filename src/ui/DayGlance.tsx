@@ -8,7 +8,7 @@
 // 見せ方：この日の観測は実線・塗り、予報は細かい点線・斜線、比べる日は点線・枠。目盛り・基準は今ある決まり（気象庁の強風・暴風、
 // 環境基準、標準気圧）だけ。新しい天気の値は作らない（差は丸めた値どうし、DS-08）。
 // 気温の順位は、データの選び方の土台ができてから。入れるときは気温のグラフの面に、［最高｜最低｜平均］に連動させる。
-import { dayStateOf, hoursStateOf, missingText, type OneState } from "../data/dayStates";
+import { dayStateOf, hoursFieldWord, hoursStateOf, missingText, type OneState } from "../data/dayStates";
 import { NoValue } from "./NoValue";
 import { wxMissing, wxMissingDetail } from "./wxMissing";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -28,7 +28,7 @@ import { dayInputOf } from "../data/insightInput";
 import { Priority } from "../data/plan";
 import type { WeatherStore } from "../data/store";
 import { isNightAt, shownDayLength, shownSun, shownSunHours } from "../data/sun";
-import { dateLabel, formatValue, num } from "../design/format";
+import { dateLabel, digitsOf, formatValue, num } from "../design/format";
 import { DATA, STROKE } from "../design/tokens";
 import { dayText } from "../sourceTag";
 import type { MetricId } from "../metrics";
@@ -159,11 +159,6 @@ function Lead({ row, station, date, kind, lead, note, onOpen }: { row: WeatherRo
   );
 }
 
-/**
- * 時間ごとの記録から作る札の値が無いときの短い言い方（改善レビュー 12/10 R-01、全体レビュー S-03 と同じ直し）。
- * 読み込み中・取れなかった・記録が無いを分ける（取れなかったものを無いと見せない）。空気の札の言い方（読み込み中・取れませんでした・値なし）にそろえる。
- */
-const hoursShort = (s: OneState): string => (s === "loading" ? "読み込み中" : s === "failed" ? "取れませんでした" : "値なし");
 /** 丸めた最小と最大が同じなら 1 つだけ（R-07：「1015〜1015」と言わない）。 */
 const rangeText = (lo: number, hi: number, digits: number) => (formatNumber(lo, digits) === formatNumber(hi, digits) ? formatNumber(lo, digits) : `${formatNumber(lo, digits)}〜${formatNumber(hi, digits)}`);
 
@@ -172,7 +167,6 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
   const v = (k: string, unit: string) => dayText(row, k, formatValue(row[k], unit));
   const hv = store?.getHours(station, date);
   const hours = hv?.state === "ready" && hv.rows.length ? hv.rows : null;
-  const hs = hoursStateOf(store, station, date);
   const rain = num(row.rain);
   const sun = num(row.sun);
   const dayLen = shownDayLength(shownSun(date, station)) / 60;
@@ -302,7 +296,7 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
         </>,
         <>
           <b className="dg-v tone-pressure">
-            {pLo == null || pHi == null ? <small className="dg-s">{hoursShort(hs)}</small> : rangeText(pLo, pHi, 0)}
+            {pLo == null || pHi == null ? <small className="dg-s">{hoursFieldWord(store, station, date, "pressure", today)}</small> : rangeText(pLo, pHi, digitsOf("hPa"))}
             {pLo != null && pHi != null && <i>hPa</i>}
           </b>
           <Range lo={pLo} hi={pHi} min={980} max={1040} mark={1013} color={DATA.pressure} />
@@ -319,7 +313,7 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
             <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³${pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` : air.failed ? "取れませんでした" : air.r ? "値なし" : "読み込み中"}</small>
             {/* 環境基準（日平均 35）と並べるのは、24 時間そろった日平均だけ（airSummary.ts の決まり、全体レビュー S-04） */}
             <Bar value={pm?.pmMean ?? null} max={PM25_STANDARD * 2} color={DATA.humidityLow} marks={pm && pm.pmHours >= 24 ? [PM25_STANDARD] : []} label={pm && pm.pmHours >= 24 ? `環境基準 ${PM25_STANDARD}` : "PM2.5"} />
-            <small className="dg-s">見通しの最小 {visMin == null ? hoursShort(hs) : `${formatNumber(visMin, 1)} km`}</small>
+            <small className="dg-s">見通しの最小 {visMin == null ? hoursFieldWord(store, station, date, "visibility", today) : `${formatNumber(visMin, 1)} km`}</small>
           </>,
         )}
     </div>
