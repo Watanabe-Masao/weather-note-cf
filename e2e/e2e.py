@@ -1016,6 +1016,14 @@ with sync_playwright() as p:
 
     # TX. 質感 (design-system.md 4.1): values by the points, the 幅 view, rounded amount bars
     def tx():
+        # グラフの読み取りの使う所（比べの台帳 C19・C22）：対象（今日）と相手（前年）の順。相手の値は作った値（前年 11/10 の最高）、差の 1 文の向き・大きさは表の差と同じ。
+        ro = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && e.textContent.startsWith('最高')); return i < 0 ? null : { a: g[i+1].textContent, b: g[i+2].textContent, diff: g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '' } })()")
+        b_want = row(TODAY.replace(year=TODAY.year - 1))["max"]
+        if ro:
+            a_v = float(ro["a"]); d = round(a_v - b_want, 1)
+            lead_want = f"最高は前年より {abs(d):.1f}℃ {'高い' if d > 0 else '低い'}"
+        check("TX00 グラフの読み取り：相手の列は前年の最高（作った値）、差の 1 文は今日が主語で表の差と同じ向き・大きさ",
+              ro is not None and float(ro["b"]) == b_want and ro["lead"] == lead_want and ro["diff"].replace("−", "-") == f"{d:+.1f}", (ro, b_want))
         fit = pg.evaluate("(()=>{const b=document.querySelector('.sheet-body');return [b.scrollHeight,b.clientHeight]})()")
         check("TX0 日別のグラフはシートに収まる（縦にスクロールしない）", fit[0] <= fit[1] + 1, str(fit))
         cells = pg.locator(".sheet .readout-card .parts-wx-cell small").all_inner_texts()
