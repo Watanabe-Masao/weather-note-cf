@@ -1,0 +1,129 @@
+{
+ "ledger": "test/quality/rules/day.json",
+ "head": "7500dd52",
+ "at": "2026-12-12T10:30:02.452Z",
+ "results": [
+  {
+   "rule": "D2",
+   "mutation": "D2-a",
+   "why": "前の形（値が無いのを 0 とみなして否定の文）",
+   "wrong": "このあと雨の予報はありません。",
+   "catch": [
+    {
+     "file": "test/data/m6-pre.test.ts",
+     "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） このあとの雨が分からない（予報の値が無い）なら「このあと雨の予報はありません」と言わない（12/12 直した、1 日の所 D2）",
+     "wrong": "ありません",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'このあと雨の予報はありません。' to be '' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D3",
+   "mutation": "D3-a",
+   "why": "このあとの予報の時間の気温も観測に数える",
+   "wrong": 18,
+   "catch": [
+    {
+     "file": "test/data/today-observed.test.ts",
+     "test": "今日の最高・最低を観測で替える（D3） 予報の時間の行（このあとの予報の気温）は観測に数えない",
+     "wrong": "18",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected { raw: { max: '18', min: '2' }, …(10) } to be { raw: {}, quality: {}, …(7) } // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D4",
+   "mutation": "D4-a",
+   "why": "観測の日に予報の時間も混ぜる",
+   "wrong": 999,
+   "catch": [
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "層 2 型「期間の代表」 hourlyExtreme 気圧の最低（要る 20 時間）",
+     "wrong": "P-2",
+     "found": 1,
+     "failed": 1,
+     "message": "Error: P-2 hourlyExtreme 気圧の最低（要る 20 時間）：観測の日に予報の 1 時間（値 -999）が混ざる は 1 のはずが -999",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D5",
+   "mutation": "D5-a",
+   "why": "欠けた 1 時間を飛ばして合計する",
+   "wrong": 23,
+   "catch": [
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "層 2 型「期間の代表」 dailyRadiation 日の日射量（実績の日、24 時間）",
+     "wrong": "P-4",
+     "found": 1,
+     "failed": 1,
+     "message": "Error: P-2 dailyRadiation 日の日射量（実績の日、24 時間）：観測の日に予報の 1 時間（値 999）が混ざる は null のはずが 276",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  }
+ ],
+ "restoredAndGreen": true,
+ "afterFail": [],
+ "failsOnEveryMutation": [],
+ "holes": [
+  {
+   "package": "期間の代表",
+   "hole": "どの時刻が日に入るか（1〜24 時、0 時は前の日の 24 時、D1）",
+   "must": true,
+   "filledBy": [],
+   "state": "空いている"
+  },
+  {
+   "package": "期間の代表",
+   "hole": "今日の観測と予報の替え方",
+   "must": true,
+   "filledBy": [
+    "D3"
+   ],
+   "state": "埋まっている"
+  },
+  {
+   "package": "値から文",
+   "hole": "まとめの文の言葉の境目と数が食い違わない（D7）",
+   "must": true,
+   "filledBy": [],
+   "state": "空いている"
+  },
+  {
+   "package": "期間の代表",
+   "hole": "天気の文と番号は同じ予報の組（D8）",
+   "must": true,
+   "filledBy": [],
+   "state": "空いている"
+  },
+  {
+   "package": "期間の代表",
+   "hole": "同じ値はひと目・1 日の画面・まとめで同じ計算（D9）",
+   "must": true,
+   "filledBy": [],
+   "state": "空いている"
+  },
+  {
+   "package": "期間の代表",
+   "hole": "肌感の式と予報の印（D6）",
+   "must": true,
+   "filledBy": [],
+   "state": "空いている"
+  }
+ ],
+ "areaDone": false
+}

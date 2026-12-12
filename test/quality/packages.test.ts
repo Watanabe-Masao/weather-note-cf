@@ -7,6 +7,9 @@ import { checkMissingPair, COMMON } from "../support/packages/common";
 import { checkDiff, DIFF } from "../support/packages/diff";
 import { checkSentence, SENTENCE } from "../support/packages/sentence";
 import { checkState, STATE } from "../support/packages/state";
+import { checkPeriod, PERIOD, type PeriodTarget } from "../support/packages/period";
+import { row } from "../support/weather";
+import { dailyRadiation, hourlyExtreme } from "../../src/chartMetrics";
 import { whyMissing } from "../../shared/availability";
 import { checkDayShift, checkJstDay, DATES } from "../support/packages/dates";
 import { checkInsufficient, checkSourceTag, MARKS } from "../support/packages/marks";
@@ -83,6 +86,22 @@ describe("層 2 型「状態」", () => {
   });
 });
 
+/** 型「期間の代表」を当てる関数（その日の時間の行 → 日の値） */
+const PERIOD_TARGETS: PeriodTarget[] = [
+  { name: "hourlyExtreme 気圧の最低（要る 20 時間）", field: "pressure", make: "min", need: 20, f: (h) => hourlyExtreme(h, "pressure", "min") },
+  { name: "hourlyExtreme 気圧の最高（要る 20 時間）", field: "pressure", make: "max", need: 20, f: (h) => hourlyExtreme(h, "pressure", "max") },
+  { name: "hourlyExtreme 視程の最小（要る 20 時間）", field: "visibility", make: "min", need: 20, f: (h) => hourlyExtreme(h, "visibility", "min") },
+  { name: "dailyRadiation 日の日射量（実績の日、24 時間）", field: "radiation", make: "sum", need: 24, f: (h) => dailyRadiation(row({ date: "2026-11-10", n: 10, type: "actual", provider: "JMA", radiation: null }), h, undefined, "47893") },
+];
+
+describe("層 2 型「期間の代表」", () => {
+  for (const t of PERIOD_TARGETS)
+    it(t.name, () => {
+      const errors = checkPeriod(t);
+      if (errors.length) throw new Error(errors.join("\n"));
+    });
+});
+
 describe("層 1 共通 C-a（欠けを 0 として扱わない）", () => {
   for (const t of DIFF_TARGETS) it(`${t.name}`, () => expect(checkMissingPair(t.f, t.none).join("\n")).toBe(""));
 });
@@ -115,6 +134,12 @@ describe("確かめの確かめ（わざと誤った実装を落とす）", () =
   it("読み込み中を欠測にする実装を、K-1 で落とす", () => expect(checkState((x) => (x.state === "empty" ? "absent" : whyMissing(x))).join()).toMatch(/K-1/));
   it("空欄を欠測にする実装を、K-4 で落とす", () => expect(checkState((x) => { const w = whyMissing(x); return w === "undetermined" ? "absent" : w; }).join()).toMatch(/K-4/));
   it("時間ごとの状態を見ない実装を、K-5 で落とす", () => expect(checkState((x) => whyMissing({ ...x, hoursState: undefined })).join()).toMatch(/K-5/));
+  const naiveMax = (need: number, skipForecast: boolean) => (h: { type: string; pressure?: unknown }[]) => {
+    const v = h.filter((x) => !skipForecast || x.type !== "forecast").map((x) => x.pressure).filter((x): x is number => typeof x === "number");
+    return v.length >= need ? Math.max(...v) : null;
+  };
+  it("予報の時間を混ぜる実装を、P-2 で落とす", () => expect(checkPeriod({ name: "混ぜる", field: "pressure", make: "max", need: 20, f: naiveMax(20, false) }).join()).toMatch(/P-2/));
+  it("要る時間を 1 つ少なくみる実装を、P-1 で落とす", () => expect(checkPeriod({ name: "19 時間", field: "pressure", make: "max", need: 20, f: naiveMax(19, true) }).join()).toMatch(/P-1/));
   it("UTC の日付を使う実装を、C-c1 で落とす", () => expect(checkJstDay((ms) => new Date(ms).toISOString().slice(0, 10)).join()).toMatch(/C-c1/));
   it("月の日数を 30 日とみなす実装を、C-c2 で落とす", () => {
     const naive = (d: string, n: number) => {
@@ -135,7 +160,7 @@ describe("確かめの確かめ（わざと誤った実装を落とす）", () =
 });
 
 describe("パッケージの「確かめること」と「確かめられないこと」が書いてある", () => {
-  for (const p of [COMMON, DATES, MARKS, DIFF, SENTENCE, STATE]) it(p.name, () => {
+  for (const p of [COMMON, DATES, MARKS, DIFF, SENTENCE, STATE, PERIOD]) it(p.name, () => {
     expect(p.checks.length).toBeGreaterThan(0);
     expect(p.cannot.length).toBeGreaterThan(0);
   });

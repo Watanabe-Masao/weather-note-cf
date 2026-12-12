@@ -85,7 +85,8 @@ export function restWord(s: { obs: Part; fc: Shown }, group: SplitGroup = "temp"
   } else {
     // 1 時間の雨の判定は shared/weatherThresholds.ts の正本（P4a、移すだけ）。
     if (meets(TH.hourRainLikely, s.fc.rain ?? 0)) out.push(`このあと雨 ${formatNumber(s.fc.rain ?? 0, 1)}mm の予報`);
-    else if (meets(TH.hourRainLikely, s.obs.rain ?? 0)) out.push("このあと雨の予報はありません");
+    // このあとの雨の予報の値が無い（分からない）ときは「ありません」と言わない（否定の文はそろったときだけ、P10b・12/12 渡辺さん）。
+    else if (s.fc.rain != null && meets(TH.hourRainLikely, s.obs.rain ?? 0)) out.push("このあと雨の予報はありません");
   }
   return out.join("。") + (out.length ? "。" : "");
 }
