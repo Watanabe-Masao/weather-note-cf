@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/state.json",
- "head": "91f7a507",
- "at": "2026-12-12T09:30:51.380Z",
+ "head": "7ed50419",
+ "at": "2026-12-12T09:46:37.680Z",
  "results": [
   {
    "rule": "S1",
@@ -164,6 +164,42 @@
     }
    ],
    "verdict": "守られている"
+  },
+  {
+   "rule": "S7",
+   "mutation": "S7-a",
+   "why": "読み込み中の日を欠けとして、残りの日で平均を出す",
+   "wrong": 15,
+   "catch": [
+    {
+     "file": "test/data/month-day-loading.test.ts",
+     "test": "期間の値は読み込み中の日が残る間は出さない（S7） 1 日でも読み込み中なら、平均・合計・日数は「—」",
+     "wrong": "15.0",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'true 15.0 少なくとも 5.5 — —' to be 'true — — — —' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S6",
+   "mutation": "S6-a",
+   "why": "夜の空欄も正本に渡す（欠測と出る）",
+   "wrong": "absent",
+   "catch": [
+    {
+     "file": "test/ui/hour-compare-read.test.ts",
+     "test": "読み取りの無いわけ：夜の日照（S6、12/12 #962 の見落とし） 夜 2 時の日照の空欄は理由のある空欄で、欠測にしない（null：印を付けない）。昼 12 時の空欄は判定できない",
+     "wrong": "absent undetermined",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'absent undetermined' to be 'null undetermined' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   }
  ],
  "restoredAndGreen": true,
@@ -174,39 +210,53 @@
    "package": "状態",
    "hole": "画面がどの日の行・どの項目で呼ぶか（使う所）",
    "must": true,
-   "filledBy": [],
-   "open": "画面ごとの移し替え（J3）で足す。正本を通っているのは比べる表だけ",
-   "state": "空いている"
+   "filledBy": [
+    "S2b",
+    "S9a",
+    "S9b"
+   ],
+   "note": "比べる表は比べの台帳（C22・e2e A00）",
+   "state": "埋まっている"
   },
   {
    "package": "状態",
    "hole": "期間の集計を読み込み中・失敗の間は出さない（S7）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "S7"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "状態",
-   "hole": "値が無い欄に無いわけの印（S9）を、天気の値の画面すべてで",
+   "hole": "値が無い欄に無いわけの印（S9）を、1 日・1 時刻の値の欄で（12/12 18:40 渡辺さん A）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "S2b",
+    "S9a",
+    "S9b"
+   ],
+   "note": "比べる表・ひと目・1 日の画面の文・時刻ごとの比べは済み。残りの「—」（12/12 で 142 か所）は見張り（増やさない）のまま、触るときに直す（A）",
+   "state": "埋まっている"
   },
   {
    "package": "状態",
-   "hole": "資料不足（S8）を残りの画面（1 日のまとめの前年との比べ）で",
+   "hole": "資料不足（S8）を残りの画面で",
    "must": true,
    "filledBy": [],
-   "state": "空いている"
+   "note": "12/12 に確かめた：DS-10 の「残り」（カレンダーの印・1 日のまとめの前年との比べ）は、カレンダー（e2e DS8b）と比べの画面（#955・#957、比べの台帳 C22）で済んでいた。docs/data-selection.md の古い書き方を直した",
+   "state": "引き継ぎ済み",
+   "to": "比べの所の台帳 C22（12/12 に守られている・済み）"
   },
   {
    "package": "状態",
    "hole": "夜の日照・日射の空欄（S6）が、無いわけ・時間の数えに入らないか",
    "must": true,
-   "filledBy": [],
-   "open": "whyMissing では、ほかのマスの × ・/// ・空欄が先に勝つので、夜の空欄を数えるかどうかが答えに出ない（壊せなかった、12/12）。時間を数える所（日照の日の値・要る時間）で確かめる",
-   "state": "空いている"
+   "filledBy": [
+    "S6"
+   ],
+   "state": "埋まっている"
   }
  ],
- "areaDone": false
+ "areaDone": true
 }
