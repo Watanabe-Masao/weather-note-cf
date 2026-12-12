@@ -16,9 +16,9 @@ import { burstWeights, type Drivers, fitEnsemble, learningFrom, MODEL_VERSION, t
 import { type Report, toCsv } from "../../src/beta/reports";
 import { ensembleFromReports, learningOf } from "../../src/beta/comfort";
 import { makeReport } from "../../research/data/fixture";
+import { mayWrite } from "../support/golden";
 
 const FILE = new URL("./comfort-golden.json", import.meta.url);
-const UPDATE = process.env.UPDATE_GOLDEN === "1";
 
 /** A fixed, varied set of moments and answers (no randomness beyond this seed). */
 function rng(seed: number) {
@@ -192,8 +192,7 @@ function close(actual: unknown, expected: unknown, tol: number, path: string) {
 
 describe("#43: the comfort model's behaviour, fixed", { timeout: 120_000 }, () => {
   const now = snapshot();
-  if (!UPDATE && !existsSync(FILE) && process.env.CI) throw new Error("comfort-golden.json がありません（CI では書き直さない）");
-  if (UPDATE || !existsSync(FILE)) writeFileSync(FILE, JSON.stringify(now, null, 1) + "\n");
+  if (mayWrite(FILE, "UPDATE_GOLDEN")) writeFileSync(FILE, JSON.stringify(now, null, 1) + "\n");
   const golden = JSON.parse(readFileSync(FILE, "utf8")) as Snap;
 
   it("keeps the model version (raise it, and write the values again, when the model changes)", () => {

@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { mayWrite } from "../support/golden";
 
 export const LIMIT = 800;
 export const SLACK = 30;
@@ -57,7 +58,7 @@ describe("行数の見張りの比べ方（反証の試験）", () => {
 
 describe(`1つのファイルの行数（上限 ${LIMIT} 行）`, () => {
   const now = Object.fromEntries(ROOTS.flatMap(walk).map((p) => [p, linesOf(p)]));
-  if (process.env.FILESIZE_WRITE || !existsSync(LIST)) {
+  if (mayWrite(LIST, "FILESIZE_WRITE")) {
     const prev: Record<string, Listed> = existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {};
     const over = Object.keys(now).filter((p) => now[p] > LIMIT).sort((a, b) => now[b] - now[a]);
     writeFileSync(LIST, JSON.stringify(Object.fromEntries(over.map((p) => [p, { lines: now[p], ...(prev[p]?.why ? { why: prev[p].why } : {}) }])), null, 2) + "\n");

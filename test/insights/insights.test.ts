@@ -10,6 +10,7 @@ import { dayInsights, type DayInput, glance, type Insight, P, pairInsights, type
 import { fitLine } from "../../shared/insights/month";
 import type { WeatherRow } from "../../shared/types";
 import { ROWS, TODAY } from "./realData";
+import { mayWrite } from "../support/golden";
 
 const g = (d: string) => ROWS[d] ?? null;
 const have = (r: WeatherRow | null): r is WeatherRow => r != null;
@@ -183,7 +184,7 @@ describe("選び方", () => {
     pairs: Object.fromEntries(PAIRS.map(([t, c]) => [`${t} と ${c}`, flat(pick(pairInsights(pairIn(t, c)), "pair"))])),
   };
   it("実データの10日と10組で、選ばれる候補と文が変わらない", () => {
-    if (process.env.UPDATE_GOLDEN || !existsSync(GOLDEN)) writeFileSync(GOLDEN, JSON.stringify(now, null, 2) + "\n");
+    if (mayWrite(GOLDEN, "UPDATE_GOLDEN")) writeFileSync(GOLDEN, JSON.stringify(now, null, 2) + "\n");
     expect(now).toEqual(JSON.parse(readFileSync(GOLDEN, "utf8")));
   });
 });

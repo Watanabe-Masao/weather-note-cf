@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ratchet } from "../wpe/calcSites";
 import { allDashSites, dashSitesIn } from "./noValueLiteral";
+import { mayWrite } from "../support/golden";
 
 type Listed = { n: number; why?: string };
 const LIST = join(__dirname, "no-value-literal.json");
@@ -38,7 +39,7 @@ describe("「—」を拾う道具が読めること（反証の試験）", () =
 
 describe("値の無い所の「—」（R-01）", { timeout: 30_000 }, () => {
   const now = allDashSites();
-  if (process.env.NOVALUE_WRITE || !existsSync(LIST)) {
+  if (mayWrite(LIST, "NOVALUE_WRITE")) {
     const prev: Record<string, Listed> = existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {};
     const next = Object.fromEntries(Object.keys(now).sort().map((k) => [k, { n: now[k], ...(prev[k]?.why ? { why: prev[k].why } : {}) }]));
     writeFileSync(LIST, JSON.stringify(next, null, 2) + "\n");

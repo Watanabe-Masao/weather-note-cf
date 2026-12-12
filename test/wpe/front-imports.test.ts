@@ -14,6 +14,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { parseAst } from "rolldown/parseAst";
 import { describe, expect, it } from "vitest";
 import { ratchet, sourceFiles } from "./calcSites";
+import { mayWrite } from "../support/golden";
 
 type Listed = { n: number; why?: string };
 const LIST = join(__dirname, "front-imports.json");
@@ -76,7 +77,7 @@ describe("WPE の内部を読む所を拾う道具（反証の試験）", () => 
 
 describe("画面が読む WPE の内部（見直し B）", { timeout: 30_000 }, () => {
   const now = allNow();
-  if (process.env.FRONT_IMPORTS_WRITE || !existsSync(LIST)) {
+  if (mayWrite(LIST, "FRONT_IMPORTS_WRITE")) {
     const prev: Record<string, Listed> = existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {};
     writeFileSync(LIST, JSON.stringify(Object.fromEntries(Object.keys(now).sort().map((k) => [k, { n: now[k], ...(prev[k]?.why ? { why: prev[k].why } : {}) }])), null, 2) + "\n");
   }

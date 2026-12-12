@@ -15,6 +15,9 @@ describe("前年の対応（移すだけの段の動き）", () => {
       if (d.endsWith("02-29")) continue;
       expect(prevYearCompare(d, "sameWeekday")).toBe(sameWeekdayBack(d));
     }
+    // 2 つの関数どうしの比べだけでは、両方が 365 日前でも通る（12/12 rd-1e 弱い試験の仕分け 1）。固定の答え：364 日前で同じ曜日
+    expect([prevYearCompare("2026-11-10", "sameWeekday"), sameWeekdayBack("2026-11-10")]).toEqual(["2025-11-11", "2025-11-11"]);
+    expect(sameWeekdayBack("2026-03-01")).toBe("2025-03-02");
   });
   it("2/29（案B）：同じ曜日はいつも 364 日前で相手あり、同じ日付は相手なし。ここ5年は同じ月日", () => {
     expect(prevYearCompare("2028-02-29", "sameWeekday")).toBe("2027-03-02");

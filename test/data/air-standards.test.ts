@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { AirHour } from "../../shared/airQuality";
 import { type HeatRow, notes } from "../../src/airBreakdown";
 import { airDay, airGistText, airSummaryText, pmReading } from "../../src/airSummary";
+import { mayWrite } from "../support/golden";
 
 const rng = (seed: number) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -59,7 +60,7 @@ describe("空気質の基準値の文と判定（移す前と同じ）", () => {
   it("乱数の 100 日（種 20261209、基準の近くに寄せた値）で、要点・まとめ・読み方・基準と用語の文が記録と同じ", () => {
     const file = join(__dirname, "golden/air-standards.json");
     const now = outputs();
-    if (process.env.AIR_WRITE || !existsSync(file)) writeFileSync(file, `${JSON.stringify(now)}\n`);
+    if (mayWrite(file, "AIR_WRITE")) writeFileSync(file, `${JSON.stringify(now)}\n`);
     expect(now).toEqual(JSON.parse(readFileSync(file, "utf8")));
   });
 });
