@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { averageWord, devPairDiff, fewDaysNote, hourDiff, jmaDiffCell, jmaSameHour, pairDiff } from "../../src/hourCompareRead";
+import { averageWord, devPairDiff, fewDaysNote, hourDiff, hourValueWhy, jmaDiffCell, jmaSameHour, pairDiff } from "../../src/hourCompareRead";
+import { row } from "../support/weather";
 
 // 時刻ごとの比べの読み取りの枠で、差を出すか・どの言葉にするか（段1 比べ、rd-1a）。
 // 12/11 に HourCompare の中から移しただけ。決め方を変えていないことを、変種（欠け・予報の時間・視程の 20・日数の欠け）で確かめる。
@@ -103,5 +104,26 @@ describe("予報との差は同じ時刻だけ（jmaSameHour）", () => {
   it("15 時の観測 15.6 は 15 時の予報 13.0 との差 +2.6", () => {
     const cell = jmaDiffCell({ observed: 15.6, forecastHour: false, jmaSame: jmaSameHour(points, 15), jmaNear: "13.0（15時）", unit: "℃" });
     expect(cell).toEqual({ kind: "diff", text: "+2.6" });
+  });
+});
+
+// 状態の見せ方 S9（12/12 J1）：読み取りで値が無い時刻は無いわけ（正本 whyMissing の id）。期待値は固定の答え。
+describe("読み取りの無いわけ（hourValueWhy）", () => {
+  const D = "2026-11-10";
+  const base = { hour: 14, id: "temp" as const, date: D, today: "2026-11-12", station: "47893", dayState: "ready" as const };
+  const at14 = (raw: string) => [row({ date: D, n: 14, type: "actual", provider: "JMA", temp: null, raw: { temp: raw } })];
+  it("その時刻の書き方で：× は欠測、/// は観測値なし、空欄は判定できない", () => {
+    expect(["×", "///", ""].map((raw) => hourValueWhy({ ...base, rows: at14(raw), hoursState: "ready" })).join(" ")).toBe("absent unobserved undetermined");
+  });
+  it("ほかの時刻の × はこの時刻の理由にしない（その時刻の行が無い過ぎた日は判定できない）", () => {
+    const rows = [row({ date: D, n: 13, type: "actual", provider: "JMA", temp: null, raw: { temp: "×" } })];
+    expect(hourValueWhy({ ...base, rows, hoursState: "ready" })).toBe("undetermined");
+  });
+  it("時間ごとの記録が読み込み中は null（骨組み）、取れなかったは取得失敗", () => {
+    expect([hourValueWhy({ ...base, rows: [], hoursState: "empty" }), hourValueWhy({ ...base, rows: [], hoursState: "error" })].join(" ")).toBe(" failed");
+  });
+  it("先の日（予報）で行が無いのは対象外。降水確率は予報だけの項目なので無いわけにしない", () => {
+    expect(hourValueWhy({ ...base, date: "2026-11-20", rows: [], hoursState: "ready" })).toBe("outside");
+    expect(hourValueWhy({ ...base, id: "probability", rows: [], hoursState: "ready" })).toBeNull();
   });
 });
