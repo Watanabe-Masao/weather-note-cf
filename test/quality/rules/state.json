@@ -65,6 +65,21 @@
        "wrong": "\"undetermined\""
       }
      ]
+    },
+    {
+     "id": "S1-c",
+     "why": "比べる表の時間ごとの項目に、時間ごとの記録の状態を渡さない（取得失敗を「まだ分からない」と取り違える。12/13 完了審査 RC01）",
+     "file": "src/ui/CompareBoard.tsx",
+     "find": "hoursState: x.hours?.state,",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/board-cell-why.test.ts",
+       "test": "比べる表：時間ごとの項目（気圧の最低）の無いわけ 時間ごとの記録が取れなかったら「取得失敗」（時間ごとの記録の状態を渡す。RC01）",
+       "wrong": "undetermined",
+       "exact": true
+      }
+     ]
     }
    ],
    "layer": 2,
@@ -140,6 +155,69 @@
        "wrong": "行の無い過ぎた日 は \"undetermined\" のはずが \"absent\""
       }
      ]
+    },
+    {
+     "id": "S2-c",
+     "why": "比べる表で、無いわけが要るかをいつも「要らない」とする（無いわけの印が出ない。RC02 の型）",
+     "file": "src/ui/CompareBoard.tsx",
+     "find": "return cellNeedsWhy(x.state, x.text, x.key, x.forecastOnly, x.row?.type)",
+     "replace": "return false",
+     "catch": [
+      {
+       "file": "test/data/board-cell-why.test.ts",
+       "test": "比べる表：時間ごとの項目（気圧の最低）の無いわけ 時間の行が「///」なら「観測値なし」（日の行でなく時間の行で決める。RC03）",
+       "wrong": "null",
+       "exact": true
+      },
+      {
+       "file": "test/data/board-cell-why.test.ts",
+       "test": "比べる表：値を出せる欄と、日の項目 日の項目（最高）は日の行の「×」で「欠測」（無いわけを決める。RC02）",
+       "wrong": "null",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "S2-d",
+     "why": "比べる表の時間ごとの項目の無いわけを、時間の行でなく日の行で決める（RC03）",
+     "file": "src/ui/CompareBoard.tsx",
+     "find": "rows: x.hourly ? (x.hours?.rows ?? []) : [x.row],",
+     "replace": "rows: [x.row],",
+     "catch": [
+      {
+       "file": "test/data/board-cell-why.test.ts",
+       "test": "比べる表：時間ごとの項目（気圧の最低）の無いわけ 時間の行が「///」なら「観測値なし」（日の行でなく時間の行で決める。RC03）",
+       "wrong": "failed",
+       "exact": true
+      },
+      {
+       "file": "test/data/board-cell-why.test.ts",
+       "test": "比べる表：時間ごとの項目（気圧の最低）の無いわけ 時間の行が「×」なら「欠測」",
+       "wrong": "failed",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "S2-e",
+     "why": "空欄から立てた未公表の印を根拠に「まだ」と言う（12/13 完了審査 RS02）",
+     "file": "shared/availability.ts",
+     "find": "  if (cells.includes(\"undetermined\")) return \"undetermined\";",
+     "replace": "  if (rows.some((r) => r.unpublished?.includes(x.field))) return \"pending\" as never;\n  if (cells.includes(\"undetermined\")) return \"undetermined\";",
+     "catch": [
+      {
+       "file": "test/availability.test.ts",
+       "test": "無いときの理由 空欄から立てた未公表の印は「判定できない」（12/4：まだの証拠にしない）、項目そのものが無い行は保存が古い（取得失敗）、値なしは欠測",
+       "wrong": "pending",
+       "exact": true
+      },
+      {
+       "file": "test/no-value-undetermined.test.ts",
+       "test": "理由「判定できない」 空欄（未公表の印つき）は、今日でも過去でも「判定できない」（日付で「まだ」にしない）",
+       "wrong": "pending",
+       "exact": true
+      }
+     ]
     }
    ],
    "layer": 2,
@@ -187,6 +265,21 @@
        "file": "test/quality/packages.test.ts",
        "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
        "wrong": "時別の視程が始まる前の日（1989-04-01 から） は \"outside\" のはずが \"undetermined\""
+      }
+     ]
+    },
+    {
+     "id": "S4-b",
+     "why": "始まりの日そのもの（境目ちょうど）も対象外にする（< を <= に）（12/13 完了審査 RS01）",
+     "file": "shared/availability.ts",
+     "find": "  if (!x.forecast && x.date < availabilityOf(x.field).from) return \"outside\";",
+     "replace": "  if (!x.forecast && x.date <= availabilityOf(x.field).from) return \"outside\";",
+     "catch": [
+      {
+       "file": "test/availability.test.ts",
+       "test": "無いときの理由 始まる前は対象外（時別の視程は 1989年4月から）",
+       "wrong": "outside",
+       "exact": true
       }
      ]
     }
@@ -442,6 +535,57 @@
        "wrong": "15.0"
       }
      ]
+    },
+    {
+     "id": "S7-b",
+     "why": "冬日・嵐の日：読み込み中でも「N日」と言う（countShown）（12/13 完了審査 RS16）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  s.loading ? \"—\" : s.whole[k] ? `${s[k]}日` : s[k] ? `少なくとも ${s[k]}日` : \"—\";",
+     "replace": "  s.whole[k] ? `${s[k]}日` : s[k] ? `少なくとも ${s[k]}日` : \"—\";",
+     "catch": [
+      {
+       "file": "test/data/year-counts.test.ts",
+       "test": "冬日・嵐の日の 3 値（M-03） 読み込み中の日があれば、日数も差も「—」",
+       "wrong": "[ '少なくとも 2日', '少なくとも 1日', '—' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "S7-c",
+     "why": "冬日：欠けた日があっても言い切る（whole.frost をいつも true）（12/13 完了審査 RS17）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "      frost: !loading && rows.length > 0 && rows.every((r) => r != null && !isInsufficient(r, \"min\") && num(r.min) != null),",
+     "replace": "      frost: !loading,",
+     "catch": [
+      {
+       "file": "test/data/year-counts.test.ts",
+       "test": "冬日・嵐の日の 3 値（M-03） 最低気温の欠け（行の無い日・値の無い日・資料不足）があれば「少なくとも」、0 なら「—」、差は「—」",
+       "wrong": "[ '1日', true ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "S7-d",
+     "why": "月のレポートで読み込み中を確かめない（F-03 の前の形）（12/13 完了審査 NS7）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  const lines: [string, string[]][] = loadingDays",
+     "replace": "  const lines: [string, string[]][] = false",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：読み込み中の日 当月に読み込み中の日が残る間は、日数・続いた日数・目立った日の文を出さず、そろってから出すと言う",
+       "wrong": "undefined",
+       "exact": true
+      },
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：読み込み中の日 前年同曜日の側だけ読み込み中でも出さない（相手の側を空のままにしない）",
+       "wrong": "夏日（25℃以上）は 0日。",
+       "exact": true
+      }
+     ]
     }
    ],
    "layer": 3,
@@ -513,10 +657,12 @@
    "filledBy": [
     "S2b",
     "S9a",
-    "S9b"
+    "S9b",
+    "S1",
+    "S2"
    ],
    "note": "比べる表は比べの台帳（C22・e2e A00）",
-   "open": "12/13 段1 の完了審査 T-03：S2b・S9a・S9b は 3 つとも関数の中を壊す壊し方で、部品の側（1 日の画面・ひと目・時刻ごとの比べ・比べる表）が正本に何を渡すかは壊していない（板 B の RS06〜RS10・RS19・RS20 が生き残り）。比べる表の分は段1 で（J1 案 1）、ほかの部品は段2 へ"
+   "open": "12/13 段1 の完了審査 T-03：部品の側（1 日の画面・ひと目・時刻ごとの比べ）が正本に何を渡すかは壊していない（板 B の RS06〜RS10・RS19・RS20 が生き残り）。比べる表の分は段1 で済ませた（#986 の cellWhy、壊し方 S1-c・S2-c・S2-d）。ほかの部品は段2 へ渡す（J1 案 1）。渡すまで開けておく"
   },
   {
    "package": "状態",

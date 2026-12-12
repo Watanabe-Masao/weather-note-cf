@@ -82,6 +82,21 @@
        "wrong": "+4.0"
       }
      ]
+    },
+    {
+     "id": "Y6-e",
+     "why": "曜日の差：欠けた組があっても「（N日で）」を添えない（12/13 完了審査 RM19）",
+     "file": "src/monthWeek.ts",
+     "find": "(p ? `${signedDiff(p.a, p.b, digits)}${p.pairs < p.expected ? `（${p.pairs}日で）` : \"\"}` : \"—\");",
+     "replace": "(p ? `${signedDiff(p.a, p.b, digits)}` : \"—\");",
+     "catch": [
+      {
+       "file": "test/data/week-value.test.ts",
+       "test": "曜日のページの差：組でそろえる まとめた曜日（20 日）では、欠けた組 2 つまで外して「（18日で）」",
+       "wrong": "+1.0",
+       "exact": true
+      }
+     ]
     }
    ],
    "layer": 3,
@@ -121,6 +136,21 @@
        "file": "test/data/month-report-words.test.ts",
        "test": "月のレポート：いちばん雨の多かった旬 見せる桁（mm の整数）で同じ量の旬が並べば言わない",
        "wrong": "雨がいちばん多かったのは上旬"
+      }
+     ]
+    },
+    {
+     "id": "Y2-b",
+     "why": "月が終わったかを見ない（月の途中でも「いちばん多かった旬」を言う。12/13 完了審査 RM05b）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  const monthDone = !picked && last != null && addDays(last, 1).slice(5, 7) !== last.slice(5, 7) && days.length === +last.slice(8);",
+     "replace": "  const monthDone = !picked;",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：月が終わってから「いちばん多かった旬」を言う（台帳 Y2） 月の途中（11/1〜11/25、下旬はまだ途中）なら言わない",
+       "wrong": "雨がいちばん多かったのは上旬（12mm）。",
+       "exact": true
       }
      ]
     }
@@ -163,6 +193,107 @@
        "exact": true
       }
      ]
+    },
+    {
+     "id": "Y3-b",
+     "why": "前年同曜日の側：欠けがあっても日数を言う（prevDays）（12/13 完了審査 RM02）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "(whole(rowsB, k) ? `${lead}${n}日${tail}` : \"\");",
+     "replace": "(true ? `${lead}${n}日${tail}` : \"\");",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：読み込み中の日 そろえば今までどおり言う",
+       "wrong": "夏日（25℃以上）は 0日、前年同曜日は 0日。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y3-c",
+     "why": "今月の側：欠けがあっても日数を言い切る（nDays）（12/13 完了審査 RM03）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "(whole(rs, k) ? `${n}日` : n ? `少なくとも ${n}日` : \"—\");",
+     "replace": "(`${n}日`);",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：晴れの続いた日数 11/4 の日照が欠けたら「いちばん続いたのは 少なくとも 3日」（11/4 も晴れなら 4 日続いていた）",
+       "wrong": "晴れの日は 3日、いちばん続いたのは 少なくとも"
+      }
+     ]
+    },
+    {
+     "id": "Y3-d",
+     "why": "年の冬日・嵐の日の差：片側が欠けていても差を出す（countDiff）（12/13 完了審査 RM25）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  a.whole[k] && b.whole[k] && !a.loading && !b.loading ? `${a[k] - b[k] >= 0",
+     "replace": "  true ? `${a[k] - b[k] >= 0",
+     "catch": [
+      {
+       "file": "test/data/year-counts.test.ts",
+       "test": "冬日・嵐の日の 3 値（M-03） 最低気温の欠け（行の無い日・値の無い日・資料不足）があれば「少なくとも」、0 なら「—」、差は「—」",
+       "wrong": "+1",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y3-e",
+     "why": "資料不足の最大風速・最大瞬間風速も使う（R1-01 の前の形）（12/13 完了審査 NS1）",
+     "file": "shared/storm.ts",
+     "find": "  const ok = (k: \"windMax\" | \"gust\") => (isInsufficient(row, k) ? null : num(row[k]));",
+     "replace": "  const ok = (k: \"windMax\" | \"gust\") => num(row[k]);",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：強風・暴風の日 資料不足の最大風速 16 m/s では強風の日にしない（R1-01）",
+       "wrong": "強風・暴風（風の目安）の日は 1日。",
+       "exact": true
+      },
+      {
+       "file": "test/data/storm-days.test.ts",
+       "test": "強風の日：資料不足の値では成立させない（R1-01） 資料不足の最大風速 16 m/s・瞬間 10 m/s → 判定できない（強風の日に数えない）",
+       "wrong": "strong",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y3-f",
+     "why": "片方が欠けて成立しない日を「強風でない」とする（R1-02 の前の形）（12/13 完了審査 NS2）",
+     "file": "shared/storm.ts",
+     "find": "  return m != null && g != null ? \"none\" : null;",
+     "replace": "  return m != null || g != null ? \"none\" : null;",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：強風・暴風の日 最大瞬間風速が欠けた日（最大風速 5 m/s）が残れば「少なくとも」（R1-02）",
+       "wrong": "強風・暴風（風の目安）の日は 1日。",
+       "exact": true
+      },
+      {
+       "file": "test/data/storm-days.test.ts",
+       "test": "強風の日数 1 日成立・1 日判定できない・ほかは不成立 → 1 日、下限（whole でない）",
+       "wrong": "{ n: 1, whole: true }",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y3-g",
+     "why": "晴れの日の日数：資料不足の値も数える（vals を通さない）（12/13 完了審査 RM30）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  const sunnyDays = vals(rows, \"sun\").filter((v) => meets(TH.sunnyDay, v)).length;",
+     "replace": "  const sunnyDays = rows.map((r) => num(r?.sun)).filter((v): v is number => v != null).filter((v) => meets(TH.sunnyDay, v)).length;",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：資料不足の日照は晴れの日に数えない（台帳 Y3、DS-10） 11/2 の日照 7 時間が資料不足なら、晴れの日は 少なくとも 2日",
+       "wrong": "日照 6時間以上の晴れの日は 少なくとも 3日。",
+       "exact": true
+      }
+     ]
     }
    ],
    "layer": 3,
@@ -187,7 +318,31 @@
      "src/ui/MonthReview.tsx MonthReview（standouts・reviewWire）"
     ]
    },
-   "answers": [],
+   "answers": [
+    {
+     "module": "src/monthReport.ts",
+     "expr": "(()=>{const R=(d,o)=>({date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},...o});return M.standoutsOf([R('2026-11-01',{max:10}),R('2026-11-05',{max:20})],['2026-11-01','2026-11-05']).find(s=>s.label==='前の日からいちばん変わった日').p})()",
+     "expect": null
+    },
+    {
+     "module": "src/monthReport.ts",
+     "expr": "(()=>{const R=(d,o)=>({date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},...o});return M.standoutsOf([R('2026-11-01',{max:20.04}),R('2026-11-02',{max:20})],['2026-11-01','2026-11-02'])[0].p.dates})()",
+     "expect": [
+      "2026-11-01",
+      "2026-11-02"
+     ]
+    },
+    {
+     "module": "src/monthReport.ts",
+     "expr": "(()=>{const R=(d,o)=>({date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},...o});return M.standoutText(M.standoutsOf([R('2026-11-01',{max:20}),R('2026-11-02',{max:18}),null],['2026-11-01','2026-11-02','2026-11-03'])[0],d=>d.slice(5))})()",
+     "expect": "いちばん暑い日は 11-01（最高 20.0℃、取れた 2日の中で）。"
+    },
+    {
+     "module": "src/monthReport.ts",
+     "expr": "(()=>{const R=(d,o)=>({date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},...o});return M.standoutWire(M.standoutsOf([R('2026-11-01',{max:20}),null],['2026-11-01','2026-11-02'])[0])})()",
+     "expect": "__undefined__"
+    }
+   ],
    "mutations": [
     {
      "id": "Y5-a",
@@ -201,7 +356,11 @@
        "test": "目立った日：前の日からの変化は暦の前の日とだけ（D-05） 選んだ日（11/1 と 11/8 の日曜）の間は比べない",
        "wrong": "前の日からいちばん変わった日は 11/8"
       }
-     ]
+     ],
+     "probe": {
+      "module": "src/monthReport.ts",
+      "expr": "(()=>{const R=(d,o)=>({date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},...o});return M.standoutsOf([R('2026-11-01',{max:10}),R('2026-11-05',{max:20})],['2026-11-01','2026-11-05']).find(s=>s.label==='前の日からいちばん変わった日').p})()"
+     }
     },
     {
      "id": "Y5-b",
@@ -215,7 +374,11 @@
        "test": "目立った日：同じ値の日は並べる（12/12 渡辺さん） 2 日なら日付を並べ、3 日以上は「など N日」。同じかは見せる 0.1 の桁で",
        "wrong": "いちばん暑い日は 11/1（最高 22.4℃）。"
       }
-     ]
+     ],
+     "probe": {
+      "module": "src/monthReport.ts",
+      "expr": "(()=>{const R=(d,o)=>({date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},...o});return M.standoutsOf([R('2026-11-01',{max:20.04}),R('2026-11-02',{max:20})],['2026-11-01','2026-11-02'])[0].p.dates})()"
+     }
     },
     {
      "id": "Y5-c",
@@ -229,7 +392,11 @@
        "test": "目立った日：欠け・資料不足 資料不足の値では選ばず、「取れた N日の中で」と添える。AI には渡さない",
        "wrong": "いちばん暑い日は 11/1（最高 18.0℃）。"
       }
-     ]
+     ],
+     "probe": {
+      "module": "src/monthReport.ts",
+      "expr": "(()=>{const R=(d,o)=>({date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},...o});return M.standoutText(M.standoutsOf([R('2026-11-01',{max:20}),R('2026-11-02',{max:18}),null],['2026-11-01','2026-11-02','2026-11-03'])[0],d=>d.slice(5))})()"
+     }
     },
     {
      "id": "Y5-d",
@@ -243,7 +410,11 @@
        "test": "目立った日：欠け・資料不足 資料不足の値では選ばず、「取れた N日の中で」と添える。AI には渡さない",
        "wrong": "2026-11-01"
       }
-     ]
+     ],
+     "probe": {
+      "module": "src/monthReport.ts",
+      "expr": "(()=>{const R=(d,o)=>({date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},...o});return M.standoutWire(M.standoutsOf([R('2026-11-01',{max:20}),null],['2026-11-01','2026-11-02'])[0])})()"
+     }
     }
    ],
    "layer": 3,
@@ -337,6 +508,49 @@
        "file": "test/data/month-report-words.test.ts",
        "test": "月のレポート：いちばん続いた日数 雨の値が欠けた日があれば「少なくとも」",
        "wrong": "いちばん続いたのは 3日"
+      }
+     ]
+    },
+    {
+     "id": "Y4-c",
+     "why": "雨の値が欠けていても「雨の日はなかった。」と言う（12/13 完了審査 RM01）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "        whole(rows, \"rain\")\n          ? wet.n",
+     "replace": "        true\n          ? wet.n",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：いちばん続いた日数 雨の値が欠けた日があれば「少なくとも」",
+       "wrong": "雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y4-d",
+     "why": "晴れの続いた日数に「少なくとも」を付けない（F-01 の前の形）（12/13 完了審査 NY4）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "いちばん続いたのは ${whole(rows, \"sun\") ? \"\" : \"少なくとも \"}${sunny.n}日",
+     "replace": "いちばん続いたのは ${sunny.n}日",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：晴れの続いた日数 11/4 の日照が欠けたら「いちばん続いたのは 少なくとも 3日」（11/4 も晴れなら 4 日続いていた）",
+       "wrong": "少なくとも 3日、いちばん続いたのは 3日"
+      }
+     ]
+    },
+    {
+     "id": "Y4-e",
+     "why": "晴れの続いた日数の線を、6 時間でなく 1（雨の日の線の数）にする（12/13 完了審査 RM29）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  const sunny = longestRun(days, rows, (r) => meets(TH.sunnyDay, val(r, \"sun\") ?? 0));",
+     "replace": "  const sunny = longestRun(days, rows, (r) => meets(TH.rainDay, val(r, \"sun\") ?? 0));",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：晴れの続いた日数の線は日照 6 時間（台帳 Y4） 日照 2 時間の日は晴れの続きに入れない",
+       "wrong": "いちばん続いたのは 6日"
       }
      ]
     }
@@ -440,12 +654,49 @@
    "scope": "月の概要の試しの文に渡す数（reviewWire・factsText）",
    "canon": {
     "define": "shared/reviewText.ts ReviewWire",
-    "compute": "shared/reviewText.ts factsText、src/ui/MonthReview.tsx reviewWire（statsOf・pairsOf・standoutWire）",
+    "compute": "shared/reviewText.ts factsText、src/monthWire.ts reviewWireOf（statsOf・pairsOf・standoutWire）",
     "use": [
      "src/ui/ReviewTrial.tsx"
     ]
    },
-   "answers": [],
+   "answers": [
+    {
+     "module": "shared/reviewText.ts",
+     "expr": "M.reviewFacts({month:'2026-11',days:10,upTo:'2026-11-10',temp:{v:15},rain:{v:54,lower:true}})",
+     "expect": [
+      "2026年11月の10日分（11/10まで）の記録です。",
+      "平均気温は15.0℃。",
+      "雨の量は少なくとも54mm。"
+     ]
+    },
+    {
+     "module": "src/monthWire.ts",
+     "expr": "M.reviewWireOf({month:'2026-11',sel:['2026-11-01'],a:{rows:[{}],q:{rain:{lower:true}},temp:15,rain:12,sun:null,rainDays:1,whole:{frost:false}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).rain",
+     "expect": {
+      "v": 12,
+      "lower": true,
+      "days": 1,
+      "prevDays": 0
+     }
+    },
+    {
+     "module": "src/monthWire.ts",
+     "expr": "M.reviewWireOf({month:'2026-11',sel:['2026-11-01'],a:{rows:[{}],q:{},temp:15,rain:12,sun:null,rainDays:1,whole:{frost:false}},b:{rows:[],q:{rainDays:{lower:true}},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).rain",
+     "expect": {
+      "v": 12,
+      "days": 1
+     }
+    },
+    {
+     "module": "src/monthWire.ts",
+     "expr": "M.reviewWireOf({month:'2026-11',sel:['2026-11-01'],a:{rows:[{}],q:{temp:{est:{used:9,expected:10}}},temp:15,rain:null,sun:null,rainDays:0,whole:{frost:false}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).temp",
+     "expect": {
+      "v": 15,
+      "used": 9,
+      "of": 10
+     }
+    }
+   ],
    "mutations": [
     {
      "id": "Y9-a",
@@ -459,13 +710,75 @@
        "test": "欠けのある値の印（P5c-2b、集計の契約 2-5） 下限は「少なくとも」、欠けた日を除いた平均は「30日中27日の平均」、組で比べた差は「27日で比べて」",
        "wrong": "雨の量は54mm"
       }
-     ]
+     ],
+     "probe": {
+      "module": "shared/reviewText.ts",
+      "expr": "M.reviewFacts({month:'2026-11',days:10,upTo:'2026-11-10',temp:{v:15},rain:{v:54,lower:true}})"
+     }
+    },
+    {
+     "id": "Y9-b",
+     "why": "欠けのある雨の量を、下限の印なしで AI に渡す（12/13 完了審査 RM12 の型）",
+     "file": "src/monthWire.ts",
+     "find": "...(a.q[k]?.lower ? { lower: true as const } : {})",
+     "replace": "...({})",
+     "catch": [
+      {
+       "file": "test/data/month-wire.test.ts",
+       "test": "AI に渡す数：欠け・資料不足（下限・使った日数） 雨の量の下限の印（lower）だけを見る",
+       "wrong": "undefined",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/monthWire.ts",
+      "expr": "M.reviewWireOf({month:'2026-11',sel:['2026-11-01'],a:{rows:[{}],q:{rain:{lower:true}},temp:15,rain:12,sun:null,rainDays:1,whole:{frost:false}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).rain"
+     }
+    },
+    {
+     "id": "Y9-c",
+     "why": "前年同曜日の側が欠けても、前年の雨の日を渡す（RM14 の型）",
+     "file": "src/monthWire.ts",
+     "find": "...(cb(\"rainDays\") != null ? { prevDays: b.rainDays } : {})",
+     "replace": "prevDays: b.rainDays",
+     "catch": [
+      {
+       "file": "test/data/month-wire.test.ts",
+       "test": "AI に渡す数：欠け・資料不足（下限・使った日数） 前年同曜日の側が欠ければ、前年の雨の日を渡さない（相手の側を空のままにしない）",
+       "wrong": "+0",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/monthWire.ts",
+      "expr": "M.reviewWireOf({month:'2026-11',sel:['2026-11-01'],a:{rows:[{}],q:{},temp:15,rain:12,sun:null,rainDays:1,whole:{frost:false}},b:{rows:[],q:{rainDays:{lower:true}},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).rain"
+     }
+    },
+    {
+     "id": "Y9-d",
+     "why": "欠けた日を除いた平均に、使った日数を添えない（RM13 の型）",
+     "file": "src/monthWire.ts",
+     "find": "const est = (k: StatKey) => (a.q[k]?.est ? { used: a.q[k]!.est!.used, of: a.q[k]!.est!.expected } : {});",
+     "replace": "const est = (_k: StatKey) => ({});",
+     "catch": [
+      {
+       "file": "test/data/month-wire.test.ts",
+       "test": "AI に渡す数：欠け・資料不足（下限・使った日数） 平均には使った日数と予定の日数",
+       "wrong": "[ undefined, undefined ]",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/monthWire.ts",
+      "expr": "M.reviewWireOf({month:'2026-11',sel:['2026-11-01'],a:{rows:[{}],q:{temp:{est:{used:9,expected:10}}},temp:15,rain:null,sun:null,rainDays:0,whole:{frost:false}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).temp"
+     }
     }
    ],
    "layer": 3,
    "contract": "個別（値から文）",
    "targets": [
     "factsText",
+    "reviewWireOf",
     "standoutWire"
    ],
    "fills": [
@@ -496,8 +809,7 @@
    "must": true,
    "filledBy": [
     "Y2"
-   ],
-   "open": "12/13 T-03：Y2-a は「同じ量」だけ。月が終わったか（3 旬そろったか）を見なくしても落ちない（RM05b 生き残り）。壊し方を足すまで開ける"
+   ]
   },
   {
    "package": "値から文",
@@ -545,8 +857,7 @@
    "must": true,
    "filledBy": [
     "Y9"
-   ],
-   "open": "12/13 T-03：Y9-a は文にする側（factsText）だけ。AI に渡す数を組み立てる reviewWire（MonthReview の中）は 4 通りに壊しても落ちない（RM12〜RM15）。組み立てを関数に出して試験にするまで開ける（J1 案 1）"
+   ]
   }
  ]
 }

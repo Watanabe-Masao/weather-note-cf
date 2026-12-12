@@ -6,7 +6,7 @@
  "rules": [
   {
    "id": "D2",
-   "rule": "今日の「このあと」の言葉は予報の時間だけで。「このあと雨の予報はありません」は、このあとの時刻が全部、雨の予報の値を持つときだけ（全部空欄・途中の空欄・抜けた時刻・終わりの欠けでは言わない）",
+   "rule": "今日の「このあと」の言葉は予報の時間だけで。「このあと 0.5mm 以上の雨の予報はありません」（言い方は 12/13 渡辺さん J3）は、このあとの時刻が全部、雨の予報の値を持つときだけ（全部空欄・途中の空欄・抜けた時刻・終わりの欠けでは言わない）",
    "weight": "必須",
    "source": "P10b（設計審査 M6-P7D-04）、12/12 渡辺さん J1、12/12 19:50 渡辺さん（途中の空欄・抜けた時刻）",
    "scope": "1 日の画面・ひと目の今日の言葉",
@@ -44,7 +44,7 @@
       {
        "file": "test/data/m6-pre.test.ts",
        "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） このあとの雨が分からない（予報の値が無い）なら「このあと雨の予報はありません」と言わない（12/12 直した、1 日の所 D2）",
-       "wrong": "このあと雨の予報はありません。",
+       "wrong": "このあと 0.5mm 以上の雨の予報はありません。",
        "exact": true
       }
      ]
@@ -63,13 +63,34 @@
       {
        "file": "test/data/m6-pre.test.ts",
        "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） 途中だけ空欄（13 時は 0 mm、14 時は空欄）なら言わない",
-       "wrong": "このあと雨の予報はありません。",
+       "wrong": "このあと 0.5mm 以上の雨の予報はありません。",
        "exact": true
       },
       {
        "file": "test/data/m6-pre.test.ts",
        "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） 使う所の形（時間の行 → splitToday → withDay → restWord）：14 時の予報の雨が空欄なら言わない、そろえば言う",
-       "wrong": "このあと雨の予報はありません。|このあと雨の予報はありません。",
+       "wrong": "このあと 0.5mm 以上の雨の予報はありません。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D2-c",
+     "why": "このあとの否定を「0.5mm 以上の」なしで言う（F-04 の言い方の前の形）（12/13 完了審査 ND2w）",
+     "file": "src/todaySplit.ts",
+     "find": "out.push(\"このあと 0.5mm 以上の雨の予報はありません\")",
+     "replace": "out.push(\"このあと雨の予報はありません\")",
+     "catch": [
+      {
+       "file": "test/data/m6-pre.test.ts",
+       "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） そろっていて雨が無いなら「このあと 0.5mm 以上の雨の予報はありません」と言ってよい（言い方は 12/13 渡辺さん J3）",
+       "wrong": "このあと雨の予報はありません。",
+       "exact": true
+      },
+      {
+       "file": "test/data/m6-pre.test.ts",
+       "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） このあとの合計が 0.4mm でも「雨の予報はありません」とは言い切らない（12/13 完了審査 F-04 の同じ型）",
+       "wrong": "このあと雨の予報はありません。",
        "exact": true
       }
      ]
@@ -177,6 +198,66 @@
        "file": "test/quality/packages.test.ts",
        "test": "層 2 型「期間の代表」 hourlyExtreme 気圧の最低（要る 20 時間）",
        "wrong": "のはずが -999"
+      }
+     ]
+    },
+    {
+     "id": "D4-b",
+     "why": "観測の行に予報から借りた値（origin）を混ぜる（12/13 完了審査 RD07）",
+     "file": "src/chartMetrics.ts",
+     "find": "    : all.filter((h) => h.type !== \"forecast\" && (h.origin as Record<string, string> | undefined)?.[key] !== \"forecast\");",
+     "replace": "    : all.filter((h) => h.type !== \"forecast\");",
+     "catch": [
+      {
+       "file": "test/chart-metrics-observed-extreme.test.ts",
+       "test": "観測の日の最高・最低は観測の時間だけ 観測の行に予報から借りた値は入れない",
+       "wrong": "995",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D4-c",
+     "why": "「観測できた範囲」の添え書きを出さない（20〜23 時間）（12/13 完了審査 RD08）",
+     "file": "src/chartMetrics.ts",
+     "find": "  if (need === EXTREME_MIN_HOURS && n < MIN_HOURS.fullDay) return { kind: \"partial\", hours: n, text: \"観測できた範囲\" };\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/chart-metrics-extreme-note.test.ts",
+       "test": "気圧の最高・最低の添え書き 観測 22 時間：「観測できた範囲」（今日でも過去の日でも）",
+       "wrong": "null",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D4-d",
+     "why": "資料不足の時間雨量も雨の時間に数える（R1-04 の前の形）（12/13 完了審査 ND4a）",
+     "file": "src/daySummaryLines.ts",
+     "find": "  const known = hours.filter((r) => !isInsufficient(r, \"rain\") && num(r.rain) != null);",
+     "replace": "  const known = hours.filter((r) => num(r.rain) != null);",
+     "catch": [
+      {
+       "file": "test/data/day-summary-lines.test.ts",
+       "test": "湿度・気圧と視程：資料不足の時間は数えず、そろわなければ「取得できた範囲」 資料不足の時間雨量（1.0mm）を雨の時間に数えない",
+       "wrong": "雨は1時間・0.0mm。多いのは0時台",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D4-e",
+     "why": "気圧の「取得できた範囲」を、数がある時間で数える（R1-04 の前の形）（12/13 完了審査 ND4b）",
+     "file": "src/daySummaryLines.ts",
+     "find": "  const pPart = extremePartial(x.hours, \"pressure\");",
+     "replace": "  const pPart = (x.hours ?? []).filter((r) => num(r.pressure) != null).length < DAY_HOURS;",
+     "catch": [
+      {
+       "file": "test/data/day-summary-lines.test.ts",
+       "test": "湿度・気圧と視程：資料不足の時間は数えず、そろわなければ「取得できた範囲」 気圧の 1 時間が資料不足なら、23 時間から出した極値に「取得できた範囲」",
+       "wrong": "湿度 平均 60%・気圧 1010.5〜1022.0 hPa",
+       "exact": true
       }
      ]
     }
@@ -325,6 +406,36 @@
       "module": "src/daySummaryLines.ts",
       "expr": "M.summaryLines({row:{date:'2026-11-24',n:24,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},sun:1},hours:[],sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:false,feelWord:'',nextMin:null}).find((l)=>l.label==='空・光').text.split('。')[0]"
      }
+    },
+    {
+     "id": "D7-b",
+     "why": "日の量を見ずに「雨の見込みはありません」（F-04 の前の形）（12/13 完了審査 ND7a）",
+     "file": "src/daySummaryLines.ts",
+     "find": "  if (total != null && total >= 0.5) return `雨 ${formatNumber(total, 1)}mm（どの1時間も0.5mmに届かない）`;\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/day-summary-lines.test.ts",
+       "test": "雨の行：日の量が 0.5mm 以上なら「雨の見込みはありません」と言わない 予報の日：1 時間 0.2mm × 24・日の量 4.8mm → 量で言う",
+       "wrong": "雨の見込みはありません",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D7-c",
+     "why": "日照の言葉を丸める前の値で決める（F-02 の前の形）（12/13 完了審査 ND7b）",
+     "file": "src/daySummaryLines.ts",
+     "find": "roundJma(sun, 1) < WORD_BOUNDS.sunLittle",
+     "replace": "sun < WORD_BOUNDS.sunLittle",
+     "catch": [
+      {
+       "file": "test/data/day-summary-lines.test.ts",
+       "test": "まとめの文の言葉の境目（D7） 日照 0.9 時間は「日差しはほとんどなし」、ちょうど 1.0 時間からは数で「日照 1.0時間」（境目 sunLittle 1 時間の手前・ちょうど）",
+       "wrong": "日差しはほとんどなし / 日差しはほとんどなし",
+       "exact": true
+      }
+     ]
     }
    ],
    "layer": 3,
@@ -468,6 +579,35 @@
        "wrong": "15.65"
       }
      ]
+    },
+    {
+     "id": "D6-b",
+     "why": "湿度が欠けたら 50% とみなして出す（12/13 完了審査 RD15）",
+     "file": "shared/feel.ts",
+     "find": "  const h = num(humidity);\n  const v = num(wind);\n  if (t == null || h == null || v == null) return null;",
+     "replace": "  const h = num(humidity) ?? 50;\n  const v = num(wind);\n  if (t == null || v == null) return null;",
+     "catch": [
+      {
+       "file": "test/data/day-detail.test.ts",
+       "test": "day detail computes the feel value per hour, and none without humidity or wind",
+       "wrong": "15.885912753743666",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D6-c",
+     "why": "予報の時間でも観測所の風の高さを使う（12/13 完了審査 RD16）",
+     "file": "shared/feel.ts",
+     "find": "  const height = forecast ? FORECAST_WIND_HEIGHT : s.stationHeight;\n  const base = apparentTemperature(",
+     "replace": "  const height = s.stationHeight;\n  const base = apparentTemperature(",
+     "catch": [
+      {
+       "file": "test/data/core-feel-shade.test.ts",
+       "test": "the plain 肌感（日かげ） rebuilds the app's current one for any weather, setting and anemometer height, record or forecast",
+       "wrong": "Property failed after"
+      }
+     ]
     }
    ],
    "layer": 3,
@@ -493,7 +633,13 @@
      "src/daySummaryLines.ts rainLine"
     ]
    },
-   "answers": [],
+   "answers": [
+    {
+     "module": "src/daySummaryLines.ts",
+     "expr": "(()=>{const R=o=>({date:'2026-11-24',n:24,type:'actual',provider:'JMA',raw:{},quality:{},...o});const hs=Array.from({length:24},(_,i)=>R({n:i+1,rain:0,quality:i===13?{}:{rain:'none'}}));return M.summaryLines({row:R({rain:0}),hours:hs,feelWord:'',nextMin:'',sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:true}).find(l=>l.label==='雨').text})()",
+     "expect": "0.5mm 以上の雨は無し"
+    }
+   ],
    "mutations": [
     {
      "id": "D10-a",
@@ -514,7 +660,11 @@
        "wrong": "雨は降らなかった",
        "exact": true
       }
-     ]
+     ],
+     "probe": {
+      "module": "src/daySummaryLines.ts",
+      "expr": "(()=>{const R=o=>({date:'2026-11-24',n:24,type:'actual',provider:'JMA',raw:{},quality:{},...o});const hs=Array.from({length:24},(_,i)=>R({n:i+1,rain:0,quality:i===13?{}:{rain:'none'}}));return M.summaryLines({row:R({rain:0}),hours:hs,feelWord:'',nextMin:'',sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:true}).find(l=>l.label==='雨').text})()"
+     }
     }
    ],
    "layer": 3,
