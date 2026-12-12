@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/compare.json",
- "head": "dd7c9096",
- "at": "2026-12-12T15:16:52.894Z",
+ "head": "61854342",
+ "at": "2026-12-12T16:47:04.939Z",
  "results": [
   {
    "rule": "C01",
@@ -615,6 +615,32 @@
      "message": "AssertionError: expected '最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3' to be '最高は資料不足の値があるため、差は出せません｜12.3 10.0] —' // Object.is equality",
      "received": [
       "最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C22",
+   "mutation": "C22-e",
+   "why": "月の日ごとの日のカード：資料不足の値からも差を出す（12/13 完了審査 F-05 の前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "20.4]｜18.1｜+2.3",
+   "catch": [
+    {
+     "file": "test/data/day-card-row.test.ts",
+     "test": "日のカード：資料不足 この月の側が資料不足：値に「]」、差は出さない",
+     "wrong": "20.4]｜18.1｜+2.3",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '20.4]｜18.1｜+2.3' to be '20.4]｜18.1｜' // Object.is equality",
+     "received": [
+      "20.4]｜18.1｜+2.3"
      ],
      "reason": "狙った誤答で落ちた"
     }

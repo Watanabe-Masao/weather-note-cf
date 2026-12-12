@@ -393,8 +393,8 @@
      "id": "D7-a",
      "why": "境目ちょうどを「ほとんどなし」に入れる（< を <= に）",
      "file": "src/daySummaryLines.ts",
-     "find": "sun < WORD_BOUNDS.sunLittle ? \"日差しはほとんどなし\"",
-     "replace": "sun <= WORD_BOUNDS.sunLittle ? \"日差しはほとんどなし\"",
+     "find": "roundJma(sun, 1) < WORD_BOUNDS.sunLittle ? \"日差しはほとんどなし\"",
+     "replace": "roundJma(sun, 1) <= WORD_BOUNDS.sunLittle ? \"日差しはほとんどなし\"",
      "catch": [
       {
        "file": "test/data/day-summary-lines.test.ts",
