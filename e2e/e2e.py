@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WIDE_FONT = ":root{--font-numeric:'DejaVu Sans',sans-serif!important;--font-family:'DejaVu Sans',sans-serif!important}"
 DIST = os.environ.get("WN_DIST", os.path.join(HERE, "..", "dist", "client"))
 OUT = os.environ.get("WN_SHOTS", os.path.join(HERE, "shots"))
-TODAY = datetime.date(2026, 11, 10)
+TODAY = datetime.date.fromisoformat(os.environ.get("WN_TODAY", "2026-11-10"))  # WN_TODAY：今日を変えて走らせる（手順 DT だけ、12/12 rd-1e）
 RC_DAY = TODAY - datetime.timedelta(days=3)  # WPE M3a の見本の日（降水と気温の下がりが重なる。hourly の作りものの値）
 # WPE M3a の品質の残り G（12/8）：判定できない状態の専用の日。この日の 20時の気温だけ欠測（hourly の作りもの）。
 # ほかの手順の期待値に響かないよう、ほかの見本の日（11/6・11/7・11/8）と分け、日の値（row）は変えない。
@@ -497,7 +497,7 @@ def settle(cond, timeout=5.0, every=0.1):
     return False
 def step(name, fn):
     # WN_ONLY=A,T runs only those steps (and the first view), for looking into one failure.
-    if ONLY and name not in ONLY and name != "A":
+    if (ONLY and name not in ONLY and name != "A") or (os.environ.get("WN_TODAY") and name != "DT"):
         return
     if name == SPLIT: _seen_split[0] = True
     if PART and name != "A" and ((PART == "1") == _seen_split[0]):
@@ -540,7 +540,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
     ctx.add_init_script("""{const T=Date.parse('2026-11-10T03:00:00Z');const RD=Date;const off=T-RD.now();
       class D extends RD{constructor(...a){super(...(a.length?a:[RD.now()+off]))} static now(){return RD.now()+off}}
-      globalThis.Date=D;}""")
+      globalThis.Date=D;}""".replace("2026-11-10", TODAY.isoformat()))
     ctx.add_init_script(path=os.path.join(HERE, "calm.js"))
     # 初めて開くと 1日モード（11/29）。この e2e は「比較」で始まる手順なので、比較を選んだことのある人として始める
     # （覚えている値が無いときだけ置く。手順の中で選び直した値は、読み直しても残る）。初めて開いたときは FO で確かめる。
@@ -845,7 +845,6 @@ with sync_playwright() as p:
         c2.close()
         check("FO 初めて開くと 1日モード（見かたを覚えていない端末）", sel == "1日", (sel, saved))
     step("FO", fo)
-
     # CS. 比較の「まとめ」を、まっさらな端末で直接開く（外部の確かめ 12/10：先に「空気」を開かないと PM2.5・黄砂が「—」、
     # 気圧は別の画面で時間ごとの値を読んだかに左右されていた）。帯は「雨・風」（時間ごとの値を表のために読まない項目）から。
     def cs_fresh():
@@ -876,7 +875,6 @@ with sync_playwright() as p:
         check("CS1 まっさらな端末で比較の「まとめ」を直接開く：両日の PM2.5・黄砂と差、気圧の最高・最低が出る",
               all(ok(r) for r in got.values()) and bool(got["PM2.5 平均"][1]) and bool(got["気圧最高"][1]), str(got))
     step("CS", cs_fresh)
-
     # RF. 通知から「今を記録」を開く：記録の画面の読み込みが遅い・失敗するとき（外部の確かめ 12/10、#930 のあと）。
     # 失敗してもアプリ全体はエラーにせず、その場所に「読み込めませんでした」と「もう一度」。開けるか閉じるまで、通知の時刻つきの URL を残す。
     def rf():
@@ -919,7 +917,6 @@ with sync_playwright() as p:
               "読み込んでいます" in loading and p2.locator(".msheet.report-sheet").count() == 1 and "report=1" not in p2.url, (loading[:40], p2.url))
         c2.close()
     step("RF", rf)
-
     # A. first view
     def a():
         # 始めの見え方（A は両方の半分で最初に走る）：比べる表で資料不足の 11/6 の最高と、最高から出す寒暖差だけに「]」、値は作った値のまま（DS-10、台帳 C22）。
@@ -971,7 +968,6 @@ with sync_playwright() as p:
         check("A10 今の時間帯の輪は今日の帯に1つ", ring == [True], str(ring))
         check("A11 肌感の帯の予報に網が見える", pg.evaluate("[...document.querySelectorAll('.feel-bar i.forecast')].every(i => getComputedStyle(i).backgroundImage.includes('repeating-linear-gradient'))") and pg.locator(".feel-bar i.forecast").count() > 0)
     step("A", a)
-
     # B. every item chip
     def bb():
         for i, label in enumerate(["気温", "降水", "日差し", "日照", "湿度", "空気", "風速", "気圧"]):
@@ -987,7 +983,6 @@ with sync_playwright() as p:
             layout_ok(f"B{i+1}b", f"{label}の日別")
         pick_item(0); calm()
     step("B", bb)
-
 
     # C. sheet heights
     def c():
@@ -1009,7 +1004,6 @@ with sync_playwright() as p:
         check("C3 下へ弾くと低くなる", h2 < h1 - 50, f"{h1:.0f}→{h2:.0f}")
         pg.evaluate("__flick('.sheet-handle',-600,120)"); calm()
     step("C", c)
-
     # TX. 質感 (design-system.md 4.1): values by the points, the 幅 view, rounded amount bars
     def tx():
         # グラフの読み取りの使う所（比べの台帳 C19・C22）：相手の列は作った値（前年 11/10 の最高）、差の 1 文は今日が主語で表の差と同じ向き・大きさ。
@@ -1038,7 +1032,6 @@ with sync_playwright() as p:
         ro6 = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && e.textContent.startsWith('最高')); return { title: document.querySelector('.sheet .readout-card .ro-title')?.textContent ?? '', a: i < 0 ? null : g[i+1].textContent, diff: i < 0 ? null : g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '' } })()"); check("TX7 グラフの読み取り（DS-10、台帳 C22。対象を 4 日前の 11/6 へ動かして見て、11/10 へ戻す）：資料不足の 11/6 の最高は値に「]」、差は「—」、差の 1 文も資料不足と言う", "11/6" in ro6["title"] and ro6["a"] == f"{row(INS_DAY)['max']:.1f}]" and ro6["diff"] == "—" and ro6["lead"] == "最高は資料不足の値があるため、差は出せません", str(ro6))
         for _ in range(4): pg.locator('.date-nav button[aria-label$="1日後へ"]').first.click(); calm()
     step("TX", tx)
-
     # D. daily -> hours -> back, every item
     def d():
         pg.locator(".chart-hit").nth(7).click(force=True); calm()
@@ -1051,7 +1044,6 @@ with sync_playwright() as p:
         pg.click(".back-btn"); calm()
         check("D4 ‹日別で戻る", title() == "気温の日別", title())
     step("D", d)
-
     # U. 日照の時間帯 › 空の色（模式）: なぞると1時間を拡大、テキスト選択・拡大鏡は出ない
     def uu():
         pg.locator(".chart-hit").nth(7).click(force=True); calm()
@@ -1092,7 +1084,6 @@ with sync_playwright() as p:
         pick_item(0); calm()
         pg.click(".back-btn"); calm()
     step("U", uu)
-
     # E. forecast hatch in hours (tomorrow)
     def e():
         pg.locator(".chart-hit").nth(8).click(force=True); calm()
@@ -1107,7 +1098,6 @@ with sync_playwright() as p:
         check("E5 離すとカードは戻る", pg.locator(".readout-card.live").count() == 0)
         pg.click(".back-btn"); calm()
     step("E", e)
-
     # F. long press on the daily graph (touch) scrubs, no day opens; a swipe moves days
     def f():
         b = pg.locator(".chart svg").first.bounding_box()
@@ -1128,7 +1118,6 @@ with sync_playwright() as p:
         check("F4 横スワイプで日が動く", before != after, f"{before}→{after}")
         pg.click(".today-chip") if pg.locator(".today-chip").count() else None; calm()
     step("F", f)
-
     # G. compare presets and link
     def g():
         sel = pg.locator(".side-compare select.mode")
@@ -1145,7 +1134,6 @@ with sync_playwright() as p:
         pg.click(".link-toggle"); calm()
         check("G3 連動に戻すと枠は実線の2つ", pg.locator(".center-band").count() == 2 and pg.locator(".center-band.apart").count() == 0)
     step("G", g)
-
     # H. date arrows and 今日
     def h():
         before = txt(".side .date-button")
@@ -1200,7 +1188,6 @@ with sync_playwright() as p:
             fwd.click(); calm()
         check("H7 長押しの直後の Enter も1日動く（1週と1日で、8回 ▶ で元の日）", txt(".side .date-button") == d0, (d0, week_and_day, txt(".side .date-button")))
     step("H", h)
-
     # G2. a tap that lowers the sheet must not also tap the page behind (iOS sends the click afterwards)
     def ghost():
         n0 = pg.locator(".msheet").count()
@@ -1223,7 +1210,6 @@ with sync_playwright() as p:
           h.dispatchEvent(new PointerEvent('pointerup', {bubbles: true, clientY: 300, pointerId: 9})); }""")
         calm()
     step("G2", ghost)
-
     # OF. オフライン（12/4 渡辺さん）：保存してあるデータを出し、重ねている気象庁の予報をいつ取ったかを添える。
     def of():
         pg.context.set_offline(True); calm()
@@ -1231,7 +1217,6 @@ with sync_playwright() as p:
         pg.context.set_offline(False); calm()
         check("OF1 オフラインの知らせに、気象庁の予報を取った時刻を添える", "オフラインです" in bar and re.search(r"気象庁の予報は \d+/\d+ \d{2}:\d{2} に取得したもの", bar) is not None, bar)
     step("OF", of)
-
     # SR. 段階4 工程1 の4段目（外部レビュー第8回 R8-06、計画 3.6・R3-14）：本物のブラウザの IndexedDB で、保存あり／なしが同じ。
     # 取得をすべて失敗させて開き直すと、画面の日の値は保存から読んだもので同じ、保存の中身（日・時間の記録と meta）は1つも変わらない
     # （読むだけで書かない。メモリーの保存に切り替わっていない）。
@@ -1285,7 +1270,6 @@ with sync_playwright() as p:
         check("SR3 開き直しても、保存の中身（日・時間の記録と気象庁の予報）は変わらない（読むだけ）", after == before, (len(before), len(after)))
         reload()
     step("SR", sr)
-
     # FS. 取得できなかったもの: the status bar's message opens what failed, when and for what
     def fs():
         FAIL.add("/api/hourly")
@@ -1736,7 +1720,6 @@ with sync_playwright() as p:
         check("AV6 1か月 を経て 1週 に戻る", pg.locator(".readout-card .ro-label", has_text="手前1週の平均").count() == 1)
         pg.locator(".back-btn").first.click(); calm()
     step("AV", av)
-
     # I. close rules on the calendar: Esc, backdrop, ×, drag; pick closes
     def i_():
         for how in ["Esc", "背景", "×", "つまみ"]:
@@ -1773,7 +1756,6 @@ with sync_playwright() as p:
         pg.click(".today-chip") if pg.locator(".today-chip").count() else None; calm()
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
     step("I", i_)
-
     # J. settings
     def j():
         pg.click(".app-head .icon-btn"); calm()
@@ -1850,7 +1832,6 @@ with sync_playwright() as p:
         esc()
         esc()
     step("J", j)
-
     # TH. テーマ (#241): chosen in settings, put in use at once (CSS and the SVG charts), kept on the device.
     def th():
         shots = os.environ.get("WN_SHOT")
@@ -1873,7 +1854,6 @@ with sync_playwright() as p:
             st = small_text(); check(f"TH3 {label}：11px より小さい文字がない", not st, str(st))
         check("TH4 選んだテーマはこの端末に残る", pg.evaluate("localStorage.getItem('weather-note-theme')") == "navy")
     step("TH", th)
-
     # SD. 1日モード (#247): the header switch hides the comparison table and the sheet, and tells the
     # selected day under the week; its 時間帯 open their hours; back to 比較 brings the table back.
     def sd():
@@ -2329,7 +2309,6 @@ with sync_playwright() as p:
         check("SD6 比較に戻すと比較の表が戻る", pg.locator(".side-compare").count() == 1 and pg.locator(".day-detail").count() == 0)
         pg.evaluate("window.scrollTo(0, 0)")
     step("SD", sd)
-
     # RC. 降水と気温低下の重なり（WPE M3a、12/8。言葉は 12/8 の言葉と意味の外部レビューのあと）：まとめの「統計」の面の一番下。過去の日だけ。
     # 見本の日（RC_DAY）は重なりあり（時間で重なる 2 組 → 本文は代表の 1 文）、その前の日は重なりなし、今日は出さない。
     # 根拠の開け閉め（位置）・日付を変えたときに前の結果が残らないこと・横にはみ出さないこと（M3a 第1回実装審査 7 章）。
@@ -2388,7 +2367,6 @@ with sync_playwright() as p:
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
         pg.evaluate("window.scrollTo(0, 0)")
     step("RC", rc)
-
     # TF. 1日の気温グラフの「2時間で 3.5℃ 以上の低下」（WPE M3b 3 段目、12/8）：確定した過去の日だけ。グラフの上の端に細い印（該当＝青の塗り、判定できない＝点線の枠、12/8 案 B）。
     # 見本の日（RC_DAY）：18〜20時 −6.5℃・19〜21時 −4.5℃（帯は 1 本）。判定できない日（RC_UNKNOWN_DAY）：20時の気温が欠測。今日は出さない。
     def tf():
@@ -2442,7 +2420,6 @@ with sync_playwright() as p:
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
         pg.evaluate("window.scrollTo(0, 0)")
     step("TF", tf)
-
     # RN. 雨の見込み（確認用）: 本物の形のこまとタイル（作ったもの）で、地図・グラフ・取れなかったこま・再生。
     def rn():
         shots = os.environ.get("WN_SHOT")
@@ -2509,7 +2486,6 @@ with sync_playwright() as p:
         pg.locator(".item-bar .ib-cat[data-items^='temp']").click(); calm()
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
     step("RN", rn)
-
     # AC. 長期の気温履歴を比べる（テスト）: L1 and L2 through the new core, side by side (#189)
     def ac():
         pg.click(".app-head .icon-btn"); calm()
@@ -2536,7 +2512,6 @@ with sync_playwright() as p:
         if os.environ.get("WN_SHOT"): pg.locator(".history-cmp svg[aria-label*='境目の差']").screenshot(path=f"{os.environ['WN_SHOT']}-history-cmp.png")
         esc(); esc()
     step("AC", ac)
-
     # AS. 短期の履歴と答え（テスト）: one day's 肌感, S and rate from the new core (#189 S0)
     def as_():
         pg.click(".app-head .icon-btn"); calm()
@@ -2912,6 +2887,21 @@ with sync_playwright() as p:
         layout_ok("MR10s", "月の概要 今月")
         pg.click(".month-review .icon-btn.close"); calm()
     step("MR", mr)
+    # DT. 今日を変えて走らせる（WN_TODAY、12/12 rd-1e。月末・年末・2/29・旬の途中）：今日の列の印・今月の概要の「途中」の 1 行・年の概要が開く。
+    def dt():
+        wd = "月火水木金土日"[TODAY.weekday()]
+        check(f"DT1 {TODAY} 今日の列は 1 つで、曜日は{wd}", pg.locator(".cell-date.is-today").count() == 1 and wd in txt(".cell-date.is-today small"), txt(".cell-date.is-today") if pg.locator(".cell-date.is-today").count() else "none")
+        pg.locator(".side-target .date-button").click(); calm()
+        pg.locator(".cal-month-review", has_text="月の概要").click(); calm()
+        y = TODAY - datetime.timedelta(days=1)
+        want = f"{y.month}/{y.day} までの {y.day}日です。今日（{TODAY.month}/{TODAY.day}）は途中なので入れていません。" if TODAY.day > 1 else ""
+        check(f"DT2 {TODAY} 今月の概要は昨日まで（{want or '1 日は前の日が前の月'}）", want in txt(".month-review"), txt(".month-review")[:200])
+        pg.click(".month-review .icon-btn.close"); calm()
+        pg.locator(".side-target .date-button").click(); calm()
+        pg.locator(".cal-month-review", has_text="年の概要").first.click(); calm(6000)
+        check(f"DT3 {TODAY} 年の概要が開き、3 つの数字", pg.locator(".year-review .month-tile").count() == 3, str(pg.locator(".year-review .month-tile").count()))
+        pg.click(".year-review .icon-btn.close"); calm()
+    step("DT", dt)
 
     # YR. 年の概要（2026-11-22）：カレンダーの下の1行から。3つのページ、月を押すとその月の概要。
     def yr():
