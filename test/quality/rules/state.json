@@ -97,6 +97,11 @@
      "module": "shared/availability.ts",
      "expr": "M.whyMissing({field:'max',date:'2026-11-10',state:'ready',rows:[{date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{max:'×'},quality:{},max:null}],station:'47893'})",
      "expect": "absent"
+    },
+    {
+     "module": "shared/availability.ts",
+     "expr": "M.whyMissing({field:'max',date:'2026-11-10',state:'ready',rows:[],station:'47893'})",
+     "expect": "undetermined"
     }
    ],
    "mutations": [
@@ -240,53 +245,6 @@
     "whyMissing"
    ],
    "fills": []
-  },
-  {
-   "id": "S6",
-   "rule": "夜の日照・日射の空欄は理由のある空欄で、無いわけにしない",
-   "weight": "必須",
-   "source": "12/6",
-   "scope": "天気の値の画面",
-   "canon": {
-    "define": "shared/sunTimes.ts nightHour・radiationNightHour",
-    "compute": "shared/availability.ts cellWhy",
-    "use": [
-     "src/ui/CompareBoard.tsx"
-    ]
-   },
-   "answers": [
-    {
-     "module": "shared/availability.ts",
-     "expr": "M.whyMissing({field:'sun',date:'2026-11-10',state:'ready',hourly:true,rows:[{date:'2026-11-10',n:2,type:'actual',provider:'JMA',raw:{sun:''},quality:{},sun:null},{date:'2026-11-10',n:12,type:'actual',provider:'JMA',raw:{sun:'×'},quality:{},sun:null}],station:'47893'})",
-     "expect": "absent"
-    }
-   ],
-   "mutations": [
-    {
-     "id": "S6-a",
-     "why": "夜の空欄も判定できないに数える",
-     "file": "shared/availability.ts",
-     "find": "  if (hourly && NIGHT_BLANK.has(field) && !r.unpublished?.includes(field) && night) return null;",
-     "replace": "  if (hourly && NIGHT_BLANK.has(field) && !r.unpublished?.includes(field) && night && false) return null;",
-     "probe": {
-      "module": "shared/availability.ts",
-      "expr": "M.whyMissing({field:'sun',date:'2026-11-10',state:'ready',hourly:true,rows:[{date:'2026-11-10',n:2,type:'actual',provider:'JMA',raw:{sun:''},quality:{},sun:null},{date:'2026-11-10',n:12,type:'actual',provider:'JMA',raw:{sun:'×'},quality:{},sun:null}],station:'47893'})"
-     },
-     "catch": [
-      {
-       "file": "test/quality/packages.test.ts",
-       "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
-       "wrong": "夜 2 時の日照の空欄は数えず、昼 12 時の × だけで欠測 は \"absent\" のはずが"
-      }
-     ]
-    }
-   ],
-   "layer": 2,
-   "contract": "型「状態」K-6",
-   "targets": [
-    "whyMissing"
-   ],
-   "fills": []
   }
  ],
  "holes": [
@@ -314,6 +272,13 @@
    "hole": "資料不足（S8）を残りの画面（1 日のまとめの前年との比べ）で",
    "must": true,
    "filledBy": []
+  },
+  {
+   "package": "状態",
+   "hole": "夜の日照・日射の空欄（S6）が、無いわけ・時間の数えに入らないか",
+   "must": true,
+   "filledBy": [],
+   "open": "whyMissing では、ほかのマスの × ・/// ・空欄が先に勝つので、夜の空欄を数えるかどうかが答えに出ない（壊せなかった、12/12）。時間を数える所（日照の日の値・要る時間）で確かめる"
   }
  ]
 }
