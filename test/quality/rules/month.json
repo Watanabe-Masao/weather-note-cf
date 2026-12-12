@@ -91,6 +91,167 @@
    "fills": [
     "曜日のページの資料不足・欠け・読み込み中（Y6）"
    ]
+  },
+  {
+   "id": "Y2",
+   "rule": "いちばん雨の多かった旬：3 つの旬が全部終わり、雨の値が全部の日にそろった月だけ。見せる桁（mm の整数）で同じ量の旬が並べば言わない。日数の違う旬は日数を添える。気温の向きの文は言わない",
+   "weight": "必須",
+   "source": "P-01・P-02、統計の相談 12/9、12/12 意味修正（同じ量）",
+   "scope": "月のレポートの雨の文",
+   "canon": {
+    "define": "src/ui/MonthReview.tsx MonthReport（wettest）",
+    "compute": "src/ui/MonthReview.tsx MonthReport",
+    "use": [
+     "src/ui/MonthReview.tsx MonthReport"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y2-a",
+     "why": "同じ量の旬から 1 つを選んで「いちばん」と言う",
+     "file": "src/ui/MonthReview.tsx",
+     "find": " && f0(byRain[0].rain) !== f0(byRain[1].rain) ? byRain[0] : null;",
+     "replace": " ? byRain[0] : null;",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：いちばん雨の多かった旬 見せる桁（mm の整数）で同じ量の旬が並べば言わない",
+       "wrong": "雨がいちばん多かったのは上旬"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（値から文）",
+   "targets": [
+    "MonthReport"
+   ],
+   "fills": [
+    "いちばん雨の多かった旬は 3 旬そろったときだけ（Y2）"
+   ]
+  },
+  {
+   "id": "Y3",
+   "rule": "日数の文（夏日・晴れの日・寒暖差 10℃ 以上の日・強風の日）：線は TH の 1 か所。欠けた日があれば今月の側は「少なくとも」、前年同曜日の側は数を言わない。0 日・「無かった」はそろったときだけ",
+   "weight": "必須",
+   "source": "P5c-1、M-01、M-03、DS-10、12/12 意味修正（寒暖差の日数）",
+   "scope": "月のレポートの日数の文",
+   "canon": {
+    "define": "shared/weatherThresholds.ts TH",
+    "compute": "src/ui/MonthReview.tsx MonthReport（nDays・prevDays・spreadWhole）",
+    "use": [
+     "src/ui/MonthReview.tsx MonthReport"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y3-a",
+     "why": "最低が欠けた日があっても、寒暖差の日数を確かな数で言う",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  const spreadWhole = spread.length === days.length;",
+     "replace": "  const spreadWhole = true;",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：寒暖差 10℃ 以上の日数 最低が欠けた日があれば「少なくとも」（欠けた日を寒暖差の小さい日と数えない）",
+       "wrong": "寒暖差 10℃以上の日が 3日。"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（値から文）",
+   "targets": [
+    "MonthReport"
+   ],
+   "fills": [
+    "日数の文の少なくとも・0 日（Y3）"
+   ]
+  },
+  {
+   "id": "Y5",
+   "rule": "目立った日：資料不足を外す。前の日からの変化は暦の前の日がある日だけ（欠けや選んだ日の間をまたがない）。同じ値（見せる 0.1 の桁）の日は並べる（3 日以上は「など N日」）。比べられなかった日があれば「取れた N日の中で」を添える。AI にはそろって 1 日に決まるときだけ渡す",
+   "weight": "必須",
+   "source": "D-05・D-06、DS-10、12/12 渡辺さん（同じ値は日付を並べる）",
+   "scope": "月のレポートの目立った日・AI に渡す hottest・coldest・wettest",
+   "canon": {
+    "define": "src/monthReport.ts standoutsOf",
+    "compute": "src/monthReport.ts standoutsOf・standoutText・standoutWire",
+    "use": [
+     "src/ui/MonthReview.tsx MonthReview（standouts・reviewWire）"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y5-a",
+     "why": "前の日を並びの 1 つ前とみなす（選んだ日では 1 週間前と比べる）",
+     "file": "src/monthReport.ts",
+     "find": "  const prevIn = (i: number) => i > 0 && days[i - 1] === addDays(days[i], -1);",
+     "replace": "  const prevIn = (i: number) => i > 0;",
+     "catch": [
+      {
+       "file": "test/data/month-standouts.test.ts",
+       "test": "目立った日：前の日からの変化は暦の前の日とだけ（D-05） 選んだ日（11/1 と 11/8 の日曜）の間は比べない",
+       "wrong": "前の日からいちばん変わった日は 11/8"
+      }
+     ]
+    },
+    {
+     "id": "Y5-b",
+     "why": "同じ値の日から先の 1 日だけを挙げる",
+     "file": "src/monthReport.ts",
+     "find": "    const dates = xs.filter((x) => shown(x.s) === shown(top.s)).map((x) => days[x.i]);",
+     "replace": "    const dates = [days[top.i]];",
+     "catch": [
+      {
+       "file": "test/data/month-standouts.test.ts",
+       "test": "目立った日：同じ値の日は並べる（12/12 渡辺さん） 2 日なら日付を並べ、3 日以上は「など N日」。同じかは見せる 0.1 の桁で",
+       "wrong": "いちばん暑い日は 11/1（最高 22.4℃）。"
+      }
+     ]
+    },
+    {
+     "id": "Y5-c",
+     "why": "欠けた日があっても範囲を添えない",
+     "file": "src/monthReport.ts",
+     "find": "  const scope = s.used < s.of ?",
+     "replace": "  const scope = false ?",
+     "catch": [
+      {
+       "file": "test/data/month-standouts.test.ts",
+       "test": "目立った日：欠け・資料不足 資料不足の値では選ばず、「取れた N日の中で」と添える。AI には渡さない",
+       "wrong": "いちばん暑い日は 11/1（最高 18.0℃）。"
+      }
+     ]
+    },
+    {
+     "id": "Y5-d",
+     "why": "欠けた日があっても AI に「いちばん暑かった日」を渡す",
+     "file": "src/monthReport.ts",
+     "find": "  s?.p && s.used === s.of && s.p.dates.length === 1 ?",
+     "replace": "  s?.p && s.p.dates.length === 1 ?",
+     "catch": [
+      {
+       "file": "test/data/month-standouts.test.ts",
+       "test": "目立った日：欠け・資料不足 資料不足の値では選ばず、「取れた N日の中で」と添える。AI には渡さない",
+       "wrong": "2026-11-01"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（期間の代表＋値から文）",
+   "targets": [
+    "standoutsOf",
+    "standoutText",
+    "standoutWire"
+   ],
+   "fills": [
+    "目立った日（Y5）"
+   ]
   }
  ],
  "holes": [
@@ -112,13 +273,17 @@
    "package": "値から文",
    "hole": "いちばん雨の多かった旬は 3 旬そろったときだけ（Y2）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "Y2"
+   ]
   },
   {
    "package": "値から文",
    "hole": "日数の文の少なくとも・0 日（Y3）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "Y3"
+   ]
   },
   {
    "package": "期間の代表",
@@ -130,7 +295,9 @@
    "package": "期間の代表",
    "hole": "目立った日（Y5）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "Y5"
+   ]
   },
   {
    "package": "期間の代表",

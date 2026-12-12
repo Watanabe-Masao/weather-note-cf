@@ -11,6 +11,7 @@ import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
 import { Priority } from "../data/plan";
 import { num } from "../design/format";
+import { standoutsOf } from "../monthReport";
 import { DATA, FEEL_SCALE_COLORS, feelFillLook, RADIUS } from "../design/tokens";
 import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
@@ -81,8 +82,6 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const leapDay = [...febA, ...febB].find((d) => d.slice(5) === "02-29");
   const feb: FebNote | null = febA.length ? { a: febA.length, b: febB.length, leap: leapDay ? { side: leapDay.startsWith(year) ? "a" : "b", row: store?.getDay(station, leapDay).row ?? null } : null } : null;
   const avgShown = (s: MonthStats, k: StatKey) => `${shownOf(s, k, 1)}${overTag(s, k) ? "※" : ""}`;
-  // 資料不足の値は数えず、目立った日にも選ばない（DS-10、ui-9）。
-  const nv = (r: WeatherRow | null | undefined, k: string) => (r && isInsufficient(r, k) ? null : num(r?.[k]));
   const rows: ReadoutRow[] = [
     // 欠けのある値（P5c-1、月の概要と同じ）：下限は「少なくとも」、札のある平均は札、差はどちらかに印があれば「—」。
     { key: "max", label: "最高の平均", unit: "℃", color: DATA.hot, a: avgShown(a, "max"), b: avgShown(b, "max"), ...pairCell(pr.max, "℃") },
@@ -104,24 +103,9 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   }
   // 年の途中（12/31 より前まで）は、期間を主語に（月と同じ、12/9 渡辺さん）。
   const yearSoFar = days.length > 0 && days[days.length - 1] < `${year}-12-31` ? soFar(days[days.length - 1]) : "";
-  const best = (score: (r: WeatherRow) => number | null, hi: boolean) => {
-    let at = -1;
-    let v: number | null = null;
-    a.rows.forEach((r, i) => {
-      const s = r ? score(r) : null;
-      if (s != null && (v == null || (hi ? s > v : s < v))) {
-        v = s;
-        at = i;
-      }
-    });
-    return at < 0 ? null : { date: days[at], v: v! };
-  };
-  const standouts = [
-    { label: "いちばん暑い日", p: best((r) => nv(r, "max"), true), fmt: (v: number) => `最高 ${formatNumber(v, 1)}℃`, color: DATA.hot },
-    { label: "いちばん寒い日", p: best((r) => nv(r, "min"), false), fmt: (v: number) => `最低 ${formatNumber(v, 1)}℃`, color: DATA.cold },
-    { label: "雨がいちばん多い日", p: best((r) => nv(r, "rain"), true), fmt: (v: number) => `${formatNumber(v, 1)}mm`, color: DATA.rain },
-    { label: "寒暖差がいちばん大きい日", p: best((r) => (nv(r, "max") != null && nv(r, "min") != null ? nv(r, "max")! - nv(r, "min")! : null), true), fmt: (v: number) => `${formatNumber(v, 1)}℃`, color: DATA.mean },
-  ];
+  // 目立った日は月の概要と同じ正本（src/monthReport.ts、12/12）：同じ値の日は並べ、比べられなかった日があれば範囲を添える。前の日からの変化は年では出さない。
+  const COLORS: Record<string, string> = { いちばん暑い日: DATA.hot, いちばん寒い日: DATA.cold, 雨がいちばん多い日: DATA.rain, 寒暖差がいちばん大きい日: DATA.mean };
+  const standouts = ["いちばん暑い日", "いちばん寒い日", "雨がいちばん多い日", "寒暖差がいちばん大きい日"].map((label) => ({ ...standoutsOf(a.rows, days).find((x) => x.label === label)!, color: COLORS[label] }));
   const [tab, setTab] = useState<"sum" | "months" | "feel">("sum");
   // 状態の 1 行（S-02）：読み込み中は empty の日だけ。失敗・記録なしは読み込みが終わってから別に言う。
   const stateNote = dayStateNote(dayStateCounts(store, station, days), days.length);
@@ -168,9 +152,13 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
                 <li key={x.label}>
                   <small>{x.label}</small>
                   <b style={{ color: x.color }}>{x.fmt(x.p.v)}</b>
-                  <button className="cs-date-btn" onClick={() => onMonth(x.p!.date.slice(0, 7))} aria-label={`${md(x.p.date)}（${+x.p.date.slice(5, 7)}月の概要を開く）`}>
-                    {md(x.p.date)}
-                  </button>
+                  {x.p.dates.slice(0, 2).map((d) => (
+                    <button key={d} className="cs-date-btn" onClick={() => onMonth(d.slice(0, 7))} aria-label={`${md(d)}（${+d.slice(5, 7)}月の概要を開く）`}>
+                      {md(d)}
+                    </button>
+                  ))}
+                  {x.p.dates.length > 2 && <small>など {x.p.dates.length}日</small>}
+                  {x.used < x.of && <small>取れた {x.used}日の中で</small>}
                 </li>
               ) : null,
             )}

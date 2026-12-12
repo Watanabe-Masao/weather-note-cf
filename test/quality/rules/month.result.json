@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/month.json",
- "head": "494d8dcf",
- "at": "2026-12-12T12:03:44.629Z",
+ "head": "dfdb1c2c",
+ "at": "2026-12-12T12:29:24.093Z",
  "results": [
   {
    "rule": "Y6",
@@ -95,6 +95,132 @@
     }
    ],
    "verdict": "守られている"
+  },
+  {
+   "rule": "Y2",
+   "mutation": "Y2-a",
+   "why": "同じ量の旬から 1 つを選んで「いちばん」と言う",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "雨がいちばん多かったのは上旬",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：いちばん雨の多かった旬 見せる桁（mm の整数）で同じ量の旬が並べば言わない",
+     "wrong": "雨がいちばん多かったのは上旬",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨がいちばん多かったのは上旬（12mm）。' to be undefined",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y3",
+   "mutation": "Y3-a",
+   "why": "最低が欠けた日があっても、寒暖差の日数を確かな数で言う",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "寒暖差 10℃以上の日が 3日。",
+   "catch": [
+    {
+     "file": "test/data/month-report-words.test.ts",
+     "test": "月のレポート：寒暖差 10℃ 以上の日数 最低が欠けた日があれば「少なくとも」（欠けた日を寒暖差の小さい日と数えない）",
+     "wrong": "寒暖差 10℃以上の日が 3日。",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '寒暖差 10℃以上の日が 3日。' to be '寒暖差 10℃以上の日が 少なくとも 3日。' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y5",
+   "mutation": "Y5-a",
+   "why": "前の日を並びの 1 つ前とみなす（選んだ日では 1 週間前と比べる）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "前の日からいちばん変わった日は 11/8",
+   "catch": [
+    {
+     "file": "test/data/month-standouts.test.ts",
+     "test": "目立った日：前の日からの変化は暦の前の日とだけ（D-05） 選んだ日（11/1 と 11/8 の日曜）の間は比べない",
+     "wrong": "前の日からいちばん変わった日は 11/8",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '前の日からいちばん変わった日は 11/8（最高が 10.0℃ 変化）。' to be '' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y5",
+   "mutation": "Y5-b",
+   "why": "同じ値の日から先の 1 日だけを挙げる",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "いちばん暑い日は 11/1（最高 22.4℃）。",
+   "catch": [
+    {
+     "file": "test/data/month-standouts.test.ts",
+     "test": "目立った日：同じ値の日は並べる（12/12 渡辺さん） 2 日なら日付を並べ、3 日以上は「など N日」。同じかは見せる 0.1 の桁で",
+     "wrong": "いちばん暑い日は 11/1（最高 22.4℃）。",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'いちばん暑い日は 11/1（最高 22.4℃）。' to be 'いちばん暑い日は 11/1・11/2（最高 22.4℃）。' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y5",
+   "mutation": "Y5-c",
+   "why": "欠けた日があっても範囲を添えない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "いちばん暑い日は 11/1（最高 18.0℃）。",
+   "catch": [
+    {
+     "file": "test/data/month-standouts.test.ts",
+     "test": "目立った日：欠け・資料不足 資料不足の値では選ばず、「取れた N日の中で」と添える。AI には渡さない",
+     "wrong": "いちばん暑い日は 11/1（最高 18.0℃）。",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'いちばん暑い日は 11/1（最高 18.0℃）。' to be 'いちばん暑い日は 11/1（最高 18.0℃、取れた 3日の中で）。' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y5",
+   "mutation": "Y5-d",
+   "why": "欠けた日があっても AI に「いちばん暑かった日」を渡す",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "2026-11-01",
+   "catch": [
+    {
+     "file": "test/data/month-standouts.test.ts",
+     "test": "目立った日：欠け・資料不足 資料不足の値では選ばず、「取れた N日の中で」と添える。AI には渡さない",
+     "wrong": "2026-11-01",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected { date: '2026-11-01', v: 18 } to be undefined",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   }
  ],
  "restoredAndGreen": true,
@@ -121,15 +247,19 @@
    "package": "値から文",
    "hole": "いちばん雨の多かった旬は 3 旬そろったときだけ（Y2）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "Y2"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "値から文",
    "hole": "日数の文の少なくとも・0 日（Y3）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "Y3"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "期間の代表",
@@ -142,8 +272,10 @@
    "package": "期間の代表",
    "hole": "目立った日（Y5）",
    "must": true,
-   "filledBy": [],
-   "state": "空いている"
+   "filledBy": [
+    "Y5"
+   ],
+   "state": "埋まっている"
   },
   {
    "package": "期間の代表",
