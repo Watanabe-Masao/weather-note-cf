@@ -29,7 +29,8 @@
       {
        "file": "test/data/week-value.test.ts",
        "test": "曜日のページの値：欠けた日 雨の日・晴れの日・肌感の日は「少なくとも」、分母はその曜日の日の数",
-       "wrong": "expected '2/4'"
+       "wrong": "2/4",
+       "exact": true
       }
      ]
     },
@@ -158,7 +159,8 @@
       {
        "file": "test/data/month-report-words.test.ts",
        "test": "月のレポート：寒暖差 10℃ 以上の日数 最低が欠けた日があれば「少なくとも」（欠けた日を寒暖差の小さい日と数えない）",
-       "wrong": "寒暖差 10℃以上の日が 3日。"
+       "wrong": "寒暖差 10℃以上の日が 3日。",
+       "exact": true
       }
      ]
     }
@@ -374,7 +376,8 @@
       {
        "file": "test/data/year-leap-pairs.test.ts",
        "test": "年の概要の前年差：相手の無い日（2/29）を足す（審査 L-03 の契約） 組がそろい、2/29 に値：合計は足す、平均は日数で割り直す。前年の列の値（statsOf の前年の日々）と差が合う",
-       "wrong": "365"
+       "wrong": "365",
+       "exact": true
       }
      ]
     }
@@ -414,7 +417,8 @@
       {
        "file": "test/data/month-report-words.test.ts",
        "test": "月のレポート：台風の記録がまだ無い日 記録に入っていない日があれば、そう言い、「台風なし」とは言わない",
-       "wrong": "expected undefined"
+       "wrong": "undefined",
+       "exact": true
       }
      ]
     }

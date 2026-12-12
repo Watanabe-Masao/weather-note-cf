@@ -388,7 +388,8 @@
       {
        "file": "test/ui/hour-compare-read.test.ts",
        "test": "読み取りの無いわけ（hourValueWhy） ほかの時刻の × はこの時刻の理由にしない（その時刻の行が無い過ぎた日は判定できない）",
-       "wrong": "absent"
+       "wrong": "absent",
+       "exact": true
       }
      ]
     }
