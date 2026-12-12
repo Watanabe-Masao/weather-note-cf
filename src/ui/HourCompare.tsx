@@ -42,7 +42,7 @@ import {
   lentMark,
   lentNote,
 } from "../dayDetail";
-import { averageWord, devPairDiff, fewDaysNote, hourDiff, jmaDiffCell, jmaSameHour, pairDiff } from "../hourCompareRead";
+import { averageWord, devPairDiff, fewDaysNote, hourDiff, hourValueWhy, jmaDiffCell, jmaSameHour, pairDiff } from "../hourCompareRead";
 import { barLook, barPath, type DataColor, DATA, LIGHT_LEVELS, LINE, type LineLook, lineLook, onSkyVars } from "../design/tokens";
 import { NoValue } from "./NoValue";
 import type { NoValueWhy } from "../../shared/availability";
@@ -258,6 +258,11 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
   const skyStep = (list: (SkyColour[] | null)[] | null) => list?.[shownHour - 1]?.[step ?? 3] ?? null;
 
   const at = (points: HourPoint[]) => points[shownHour - 1]?.v ?? null;
+  const valueOrWhy = (v: number | null, p: HourPoint | undefined, hv: typeof hours, d: string) => {
+    if (v != null) return formatDetail(v, metric) + lentMark(p);
+    const why = hourValueWhy({ rows: hv?.state === "ready" ? hv.rows : [], hour: shownHour, id: metricId, date: d, today, station, dayState: store?.getDay(station, d).state ?? "empty", hoursState: hv?.state });
+    return why ? <NoValue why={why} /> : formatDetail(null, metric);
+  };
   // 中央値は、その時刻に値のあった日の数が期間より少ないときだけ「（5日）」と添える（記録は HourPoint の n）。
   const daysNote = fewDaysNote(metricId, [avgMain, avgOther].map((s) => s?.[shownHour - 1]?.n), avgWindow);
   const jmaCell = jmaDiffCell({ observed: at(main), forecastHour: !!main[shownHour - 1]?.forecast, jmaSame: jmaAt(shownHour), jmaNear: jmaNear(shownHour), unit: metric.unit });
@@ -284,8 +289,9 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
             label: metric.label,
             color,
             // 観測の時間で予報から借りた値（日射）は「＊」：測った値ではない（下の注記、12/4 潜在バグ監査 B）。
-            a: formatDetail(at(main), metric) + lentMark(main[shownHour - 1]),
-            b: other ? formatDetail(at(second), metric) + lentMark(second[shownHour - 1]) : "—",
+            // 値が無い時刻は「—」でなく無いわけの印（状態の見せ方 S9、正本 whyMissing、12/12）。
+            a: valueOrWhy(at(main), main[shownHour - 1], hours, date),
+            b: other ? valueOrWhy(at(second), second[shownHour - 1], otherHours ?? undefined, other) : "—",
             diff: pairDiff(!!other, metricId, metric.unit, at(main), at(second)),
           },
           // 気象庁の予報（3時間ごと。間の時刻はいちばん近い時刻の値を時刻つき、DS-05）と、観測との差（同じ時刻の値があって観測のある時刻だけ。

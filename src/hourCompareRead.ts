@@ -1,5 +1,7 @@
 // 時刻ごとの比べ（HourCompare）の読み取りの枠で、差を出すか・どの言葉にするかを決める所（段1 比べ、rd-1a）。
 // 部品は受け取って描くだけ。ここは 12/11 に部品の中から移しただけで、決め方は変えていない。
+import { type NoValueWhy, whyMissing } from "../shared/availability";
+import type { WeatherRow } from "../shared/types";
 import type { DetailMetricId } from "./dayDetail";
 import { VISIBILITY_TOP, visibilityDiff } from "./dayDetail";
 import { signedDiff } from "./design/format";
@@ -48,3 +50,31 @@ export function jmaDiffCell(p: { observed: number | null; forecastHour: boolean;
  * 3 時間ごとの点の間の時刻は null（近い時刻の値は jmaNearText で見せるが、差には使わない）。
  */
 export const jmaSameHour = (points: readonly { hour: number; v: number | null }[], hour: number): number | null => points.find((p) => p.hour === hour)?.v ?? null;
+
+/**
+ * 時刻ごとの比べの読み取りで、その時刻の値が無いときの無いわけ（状態の見せ方 S9、12/12 渡辺さん J1）。
+ * 正本（whyMissing）にその時刻の行だけを渡す。読み込み中は null（骨組みのまま）。
+ * 降水確率は予報だけの項目なので、過ぎた日に無いのは無いわけにしない（null、今までどおり「—」）。体感は気温の書き方で決める。
+ */
+export function hourValueWhy(x: {
+  rows: readonly WeatherRow[];
+  hour: number;
+  id: DetailMetricId;
+  date: string;
+  today: string;
+  station: string;
+  dayState: "empty" | "ready" | "error" | "outside";
+  hoursState: "empty" | "ready" | "error" | "outside" | undefined;
+}): NoValueWhy | null {
+  if (x.id === "probability") return null;
+  return whyMissing({
+    field: x.id === "feel" ? "temp" : x.id,
+    date: x.date,
+    station: x.station,
+    state: x.dayState,
+    hoursState: x.hoursState ?? "empty",
+    rows: x.rows.filter((r) => r.n === x.hour),
+    hourly: true,
+    forecast: x.date > x.today,
+  });
+}

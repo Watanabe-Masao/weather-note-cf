@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/state.json",
- "head": "b6326432",
- "at": "2026-12-12T09:18:28.123Z",
+ "head": "91f7a507",
+ "at": "2026-12-12T09:30:51.380Z",
  "results": [
   {
    "rule": "S1",
@@ -142,6 +142,24 @@
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '値なし 値なし 値なし' to be '欠測 観測値なし 判定できない' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S9b",
+   "mutation": "S9b-a",
+   "why": "その日の全部の時刻の行で決める（13 時の × を 14 時の理由にする）",
+   "wrong": "absent",
+   "catch": [
+    {
+     "file": "test/ui/hour-compare-read.test.ts",
+     "test": "読み取りの無いわけ（hourValueWhy） ほかの時刻の × はこの時刻の理由にしない（その時刻の行が無い過ぎた日は判定できない）",
+     "wrong": "absent",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'absent' to be 'undetermined' // Object.is equality",
      "reason": "狙った誤答で落ちた"
     }
    ],
