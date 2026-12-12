@@ -69,3 +69,20 @@ describe("月のレポート：台風の記録がまだ無い日", () => {
     expect(t).not.toContain("台風なし");
   });
 });
+
+// 強風・暴風の日数（12/13 段1 の完了審査 R1-01・R1-02）：品質を見た 3 値（shared/storm.ts の stormDays）。
+describe("月のレポート：強風・暴風の日", () => {
+  const calm = (d: string) => row(d, { windMax: 5, gust: 10 } as Partial<WeatherRow>);
+  it("資料不足の最大風速 16 m/s では強風の日にしない（R1-01）", () => {
+    const r = days.map((d, i) => (i === 3 ? ({ ...row(d, { windMax: 16, gust: 10 } as Partial<WeatherRow>), quality: { windMax: "insufficient" } } as WeatherRow) : calm(d)));
+    expect(sentence(text(r), "強風・暴風")).toBeUndefined();
+  });
+  it("最大瞬間風速が欠けた日（最大風速 5 m/s）が残れば「少なくとも」（R1-02）", () => {
+    const r = days.map((d, i) => (i === 3 ? row(d, { windMax: 16, gust: 20 } as Partial<WeatherRow>) : i === 10 ? row(d, { windMax: 5, gust: null } as unknown as Partial<WeatherRow>) : calm(d)));
+    expect(sentence(text(r), "強風・暴風")).toBe("強風・暴風（風の目安）の日は 少なくとも 1日。");
+  });
+  it("全部の日が判定できれば確かな数", () => {
+    const r = days.map((d, i) => (i === 3 ? row(d, { windMax: 16, gust: 20 } as Partial<WeatherRow>) : calm(d)));
+    expect(sentence(text(r), "強風・暴風")).toBe("強風・暴風（風の目安）の日は 1日。");
+  });
+});
