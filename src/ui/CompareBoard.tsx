@@ -6,7 +6,8 @@ import { pairInsights, pick } from "../../shared/insights";
 import { pairInputOf } from "../data/insightInput";
 import { InsightList } from "./InsightList";
 import { useTyphoonOn } from "../data/typhoonDays";
-import { comparable, whyMissing } from "../../shared/availability";
+import { comparable, whyMissing, type WhyInput } from "../../shared/availability";
+import type { NoValueWhy, WeatherRow } from "../../shared/types";
 import { Incomparable, NoValue, NoValueLegend } from "./NoValue";
 import { Conf, confidenceOfRow, InfoButton } from "./kit";
 import { summaryAttr, useDaySummaryPress } from "./daySummaryPress";
@@ -122,6 +123,35 @@ function GridNum({ text }: { text: string }) {
   return <>{text}</>;
 }
 
+/**
+ * 比べる表の 1 つの欄の「値が無いわけ」（12/13 に部品の中から出した：段1 の完了審査 T-05・U-01、J1 案 1。移すだけ）。正本 whyMissing に、
+ * 項目（seriesField）・日の状態・時間ごとの記録の状態・行（時間ごとの項目は時間の行、日の項目は日の行）を渡す。値を出せる欄は null。
+ */
+export function cellWhy(x: {
+  key: string;
+  forecastOnly: boolean | undefined;
+  hourly: boolean | undefined;
+  date: string;
+  state: WhyInput["state"];
+  row: WeatherRow | null | undefined;
+  hours: { state: WhyInput["state"]; rows: WeatherRow[] } | undefined;
+  station: string;
+  text: string;
+}): NoValueWhy | null {
+  return cellNeedsWhy(x.state, x.text, x.key, x.forecastOnly, x.row?.type)
+    ? whyMissing({
+        field: seriesField(x.key),
+        date: x.date,
+        state: x.state,
+        hoursState: x.hours?.state,
+        rows: x.hourly ? (x.hours?.rows ?? []) : [x.row],
+        forecast: x.row?.type === "forecast",
+        hourly: x.hourly,
+        station: x.station,
+      })
+    : null;
+}
+
 export function kindLabel(store: WeatherStore | null, station: string, date: string) {
   const day = store?.getDay(station, date);
   if (day?.state !== "ready" || !day.row) return "";
@@ -203,19 +233,7 @@ function Column({
         const text = withInsufficientMark(dayText(day?.row, s.key, raw), seriesInsufficient(day?.row, s.key));
         // 値が無いときの理由（2026-11-25）：対象外・欠測・統計値なし・判定できない・取得失敗 をアイコンで（意味は ⓘ。12/4：空欄は「まだ」でなく「判定できない」、/// は「統計値なし」）。
         const hv = hourly ? store?.getHours(station, date) : undefined;
-        const why =
-          cellNeedsWhy(state, text, s.key, s.forecastOnly, day?.row?.type)
-            ? whyMissing({
-                field: seriesField(s.key),
-                date,
-                state,
-                hoursState: hv?.state,
-                rows: hourly ? (hv?.rows ?? []) : [day?.row],
-                forecast: day?.row?.type === "forecast",
-                hourly,
-                station,
-              })
-            : null;
+        const why = cellWhy({ key: s.key, forecastOnly: s.forecastOnly, hourly, date, state, row: day?.row, hours: hv, station, text });
         return (
         <span key={s.key} className={`cell-value tone-${s.tone}${s.minor ? " minor" : ""}${sizeClass(text)}${state === "ready" && omValue(day?.row, s.key) && !s.observedValue?.(day?.row, hv?.rows ?? null) ? " om" : ""}`}>
           {why ? (
