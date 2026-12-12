@@ -122,11 +122,11 @@
      "catch": [
       {
        "file": "test/quality/packages.test.ts",
-       "test": "signedDiff（format.ts）"
+       "test": "層 2 型「差」 signedDiff（format.ts）：4 つの確かめ"
       },
       {
        "file": "test/quality/packages.test.ts",
-       "test": "boardDiffCell（比べる表の差の欄）"
+       "test": "層 2 型「差」 boardDiffCell（比べる表の差の欄）：4 つの確かめ"
       },
       {
        "file": "test/data/format.test.ts",
@@ -246,7 +246,8 @@
      "catch": [
       {
        "file": "test/availability.test.ts",
-       "test": "またいで比べない"
+       "test": "またいで比べない",
+       "exact": true
       }
      ]
     },
@@ -263,7 +264,8 @@
      "catch": [
       {
        "file": "test/ui/chart-diff.test.ts",
-       "test": "1文も差を言わない"
+       "test": "1文も差を言わない",
+       "exact": true
       }
      ]
     }
@@ -318,7 +320,8 @@
      "catch": [
       {
        "file": "test/data/visibility-diff.test.ts",
-       "test": "20 と 12.04"
+       "test": "20 と 12.04",
+       "exact": true
       }
      ]
     },
@@ -335,7 +338,8 @@
      "catch": [
       {
        "file": "test/data/visibility-diff.test.ts",
-       "test": "20 と 20"
+       "test": "20 と 20",
+       "exact": true
       }
      ]
     }
@@ -387,7 +391,7 @@
       {
        "file": "test/data/digits-one-table.test.ts",
        "test": "単位ごとの桁は固定の答えのとおり",
-       "wrong": "\"hPa\": 0"
+       "wrong": "hPa:0"
       },
       {
        "file": "test/data/digits-one-table.test.ts",
@@ -467,7 +471,8 @@
       {
        "file": "test/insights/pair-value-kind.test.ts",
        "test": "今日が実績・比較日が予報（前は黙っていた）",
-       "wrong": "なし"
+       "wrong": "なし",
+       "exact": true
       }
      ]
     }

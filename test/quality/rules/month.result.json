@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/month.json",
- "head": "533396e0",
- "at": "2026-12-12T12:50:49.376Z",
+ "head": "dd7c9096",
+ "at": "2026-12-12T15:18:19.208Z",
  "results": [
   {
    "rule": "Y6",
@@ -10,15 +10,20 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "expected '2/4'",
+   "wrong": "2/4",
    "catch": [
     {
      "file": "test/data/week-value.test.ts",
      "test": "曜日のページの値：欠けた日 雨の日・晴れの日・肌感の日は「少なくとも」、分母はその曜日の日の数",
-     "wrong": "expected '2/4'",
+     "wrong": "2/4",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '2/4' to be '少なくとも 2/4' // Object.is equality",
+     "received": [
+      "2/4"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -31,24 +36,34 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "12.0 / 5日中4日",
+   "wrong": "12.0 / 12.0",
    "catch": [
     {
      "file": "test/data/week-value.test.ts",
      "test": "曜日のページの値：資料不足を外す（M-04） 最高の平均に資料不足の 99 を入れない（4日中3日の平均）",
      "wrong": "12.0",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '12.0' to be '12.0（4日中3日）' // Object.is equality",
+     "received": [
+      "12.0"
+     ],
      "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/data/week-detail.test.ts",
      "test": "曜日のページ 資料不足の値は曜日の平均に入れず、使えた日の数を添える（M-04、12/12）",
-     "wrong": "5日中4日",
+     "wrong": "12.0",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected ' 最高 最低 雨の日 降水量 日照 晴れの日 日中の肌感 月 12.0 —…' to match /月 \\S* ?1[0-6]\\.0 （5日中4日）/",
+     "message": "AssertionError: expected '12.0' to be '12.0（5日中4日）' // Object.is equality",
+     "received": [
+      "12.0"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -61,15 +76,19 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "not to match /\\d+\\.\\d/",
+   "wrong": "（5日中4日）",
    "catch": [
     {
      "file": "test/data/week-detail.test.ts",
      "test": "曜日のページ 読み込み中の日があれば、曜日の値も差も「—」（欠けと取り違えない、12/12）",
-     "wrong": "not to match /\\d+\\.\\d/",
+     "wrong": "（5日中4日）",
+     "echo": true,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected ' 最高 最低 雨の日 降水量 日照 晴れの日 日中の肌感 月 12.0 （…' not to match /\\d+\\.\\d/",
+     "message": "AssertionError: expected '12.0（5日中4日）' to be '—' // Object.is equality",
+     "received": [
+      "12.0（5日中4日）"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -88,9 +107,13 @@
      "file": "test/data/week-value.test.ts",
      "test": "曜日のページの差：組でそろえる 日照は 1 日あたりの差",
      "wrong": "+4.0",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '+4.0' to be '+1.3' // Object.is equality",
+     "received": [
+      "+4.0"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -109,9 +132,13 @@
      "file": "test/data/month-report-words.test.ts",
      "test": "月のレポート：いちばん雨の多かった旬 見せる桁（mm の整数）で同じ量の旬が並べば言わない",
      "wrong": "雨がいちばん多かったのは上旬",
+     "echo": true,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '雨がいちばん多かったのは上旬（12mm）。' to be undefined",
+     "received": [
+      "雨がいちばん多かったのは上旬（12mm）。"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -130,9 +157,14 @@
      "file": "test/data/month-report-words.test.ts",
      "test": "月のレポート：寒暖差 10℃ 以上の日数 最低が欠けた日があれば「少なくとも」（欠けた日を寒暖差の小さい日と数えない）",
      "wrong": "寒暖差 10℃以上の日が 3日。",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '寒暖差 10℃以上の日が 3日。' to be '寒暖差 10℃以上の日が 少なくとも 3日。' // Object.is equality",
+     "received": [
+      "寒暖差 10℃以上の日が 3日。"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -151,9 +183,13 @@
      "file": "test/data/month-standouts.test.ts",
      "test": "目立った日：前の日からの変化は暦の前の日とだけ（D-05） 選んだ日（11/1 と 11/8 の日曜）の間は比べない",
      "wrong": "前の日からいちばん変わった日は 11/8",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '前の日からいちばん変わった日は 11/8（最高が 10.0℃ 変化）。' to be '' // Object.is equality",
+     "received": [
+      "前の日からいちばん変わった日は 11/8（最高が 10.0℃ 変化）。"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -172,9 +208,13 @@
      "file": "test/data/month-standouts.test.ts",
      "test": "目立った日：同じ値の日は並べる（12/12 渡辺さん） 2 日なら日付を並べ、3 日以上は「など N日」。同じかは見せる 0.1 の桁で",
      "wrong": "いちばん暑い日は 11/1（最高 22.4℃）。",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'いちばん暑い日は 11/1（最高 22.4℃）。' to be 'いちばん暑い日は 11/1・11/2（最高 22.4℃）。' // Object.is equality",
+     "received": [
+      "いちばん暑い日は 11/1（最高 22.4℃）。"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -193,9 +233,13 @@
      "file": "test/data/month-standouts.test.ts",
      "test": "目立った日：欠け・資料不足 資料不足の値では選ばず、「取れた N日の中で」と添える。AI には渡さない",
      "wrong": "いちばん暑い日は 11/1（最高 18.0℃）。",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'いちばん暑い日は 11/1（最高 18.0℃）。' to be 'いちばん暑い日は 11/1（最高 18.0℃、取れた 3日の中で）。' // Object.is equality",
+     "received": [
+      "いちばん暑い日は 11/1（最高 18.0℃）。"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -214,9 +258,13 @@
      "file": "test/data/month-standouts.test.ts",
      "test": "目立った日：欠け・資料不足 資料不足の値では選ばず、「取れた N日の中で」と添える。AI には渡さない",
      "wrong": "2026-11-01",
+     "echo": true,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected { date: '2026-11-01', v: 18 } to be undefined",
+     "received": [
+      "{ date: '2026-11-01', v: 18 }"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -235,9 +283,13 @@
      "file": "test/data/month-report-words.test.ts",
      "test": "月のレポート：旬の区切り（上旬 1〜10 日・中旬 11〜20 日・下旬 21 日〜末日） 10 日は上旬、11 日は中旬、20 日は中旬、21 日は下旬",
      "wrong": "上旬 10.9",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected ' 最高 ℃ 最低 ℃ 雨 mm 日照 h 上旬 10.9 — 12.0 —…' to match /上旬 10\\.0 .*中旬 20\\.0 .*下旬 30\\.0 /",
+     "received": [
+      " 最高 ℃ 最低 ℃ 雨 mm 日照 h 上旬 10.9 — 12.0 —…"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -256,9 +308,13 @@
      "file": "test/data/month-report-words.test.ts",
      "test": "月のレポート：いちばん続いた日数 選んだ日（日曜と月曜）では、日付が続く範囲だけで数える（11/1〜2 と 11/8〜9 は 2日）",
      "wrong": "4日",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '雨（1mm以上）がいちばん続いたのは 4日（11/1〜11/9）。' to be '雨（1mm以上）がいちばん続いたのは 2日（11/1〜11/2）。' // Object.is equality",
+     "received": [
+      "雨（1mm以上）がいちばん続いたのは 4日（11/1〜11/9）。"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -277,9 +333,13 @@
      "file": "test/data/month-report-words.test.ts",
      "test": "月のレポート：いちばん続いた日数 雨の値が欠けた日があれば「少なくとも」",
      "wrong": "いちばん続いたのは 3日",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。' to be '雨（1mm以上）がいちばん続いたのは 少なくとも 3日（11/1〜11/3…' // Object.is equality",
+     "received": [
+      "雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -298,9 +358,14 @@
      "file": "test/data/year-leap-pairs.test.ts",
      "test": "年の概要の前年差：相手の無い日（2/29）を足す（審査 L-03 の契約） 組がそろい、2/29 に値：合計は足す、平均は日数で割り直す。前年の列の値（statsOf の前年の日々）と差が合う",
      "wrong": "365",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 365 to be close to 385, received difference is 20, but expected 5e-10",
+     "received": [
+      "365"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -313,15 +378,20 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "expected undefined",
+   "wrong": "undefined",
    "catch": [
     {
      "file": "test/data/month-report-words.test.ts",
      "test": "月のレポート：台風の記録がまだ無い日 記録に入っていない日があれば、そう言い、「台風なし」とは言わない",
-     "wrong": "expected undefined",
+     "wrong": "undefined",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected undefined to be '11/21〜11/30の台風は、まだ記録に入っていません。' // Object.is equality",
+     "received": [
+      "undefined"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -340,9 +410,13 @@
      "file": "test/review-text.test.ts",
      "test": "欠けのある値の印（P5c-2b、集計の契約 2-5） 下限は「少なくとも」、欠けた日を除いた平均は「30日中27日の平均」、組で比べた差は「27日で比べて」",
      "wrong": "雨の量は54mm",
+     "echo": true,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '雨の量は54mm（1mm以上の雨の日は6日）。前年同曜日より14mm多い（…' to be '雨の量は少なくとも54mm（1mm以上の雨の日は少なくとも6日）。前年同曜…' // Object.is equality",
+     "received": [
+      "雨の量は54mm（1mm以上の雨の日は6日）。前年同曜日より14mm多い（…"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -351,6 +425,7 @@
  ],
  "restoredAndGreen": true,
  "afterFail": [],
+ "afterError": null,
  "failsOnEveryMutation": [],
  "holes": [
   {
@@ -378,7 +453,8 @@
    "filledBy": [
     "Y2"
    ],
-   "state": "埋まっている"
+   "open": "12/13 T-03：Y2-a は「同じ量」だけ。月が終わったか（3 旬そろったか）を見なくしても落ちない（RM05b 生き残り）。壊し方を足すまで開ける",
+   "state": "一部"
   },
   {
    "package": "値から文",
@@ -432,8 +508,11 @@
    "filledBy": [
     "Y9"
    ],
-   "state": "埋まっている"
+   "open": "12/13 T-03：Y9-a は文にする側（factsText）だけ。AI に渡す数を組み立てる reviewWire（MonthReview の中）は 4 通りに壊しても落ちない（RM12〜RM15）。組み立てを関数に出して試験にするまで開ける（J1 案 1）",
+   "state": "一部"
   }
  ],
- "areaDone": true
+ "noMutation": [],
+ "strayFills": [],
+ "areaDone": false
 }

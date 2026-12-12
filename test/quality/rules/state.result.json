@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/state.json",
- "head": "7ed50419",
- "at": "2026-12-12T09:46:37.680Z",
+ "head": "dd7c9096",
+ "at": "2026-12-12T15:17:13.690Z",
  "results": [
   {
    "rule": "S1",
@@ -13,9 +13,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
      "wrong": "K-1 日の行が読み込み中 は null のはずが \"absent\"",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: K-1 日の行が読み込み中 は null のはずが \"absent\"",
+     "received": [
+      "Error: K-1 日の行が読み込み中 は null のはずが \"absent\"\nK-5 時間ごとの記録が読み込み中 は null のはずが \"absent\""
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -31,9 +35,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
      "wrong": "\"undetermined\"",
+     "echo": true,
      "found": 1,
      "failed": 1,
      "message": "Error: K-2 日の行の取得失敗 は \"failed\" のはずが \"undetermined\"",
+     "received": [
+      "Error: K-2 日の行の取得失敗 は \"failed\" のはずが \"undetermined\"\nK-5 時間ごとの記録の取得失敗 は \"failed\" のはずが \"undetermined\""
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -49,9 +57,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
      "wrong": "空欄（まだとは言わない） は \"undetermined\" のはずが \"absent\"",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: K-4・K-7 空欄（まだとは言わない） は \"undetermined\" のはずが \"absent\"",
+     "received": [
+      "Error: K-4・K-7 空欄（まだとは言わない） は \"undetermined\" のはずが \"absent\"\nK-6 昼 12 時の日照の空欄は判定できない（夜ではない） は \"undetermined\" のはずが \"absent\""
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -67,9 +79,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
      "wrong": "行の無い過ぎた日 は \"undetermined\" のはずが \"absent\"",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: K-4 行の無い過ぎた日 は \"undetermined\" のはずが \"absent\"",
+     "received": [
+      "Error: K-4 行の無い過ぎた日 は \"undetermined\" のはずが \"absent\""
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -85,9 +101,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
      "wrong": "時別の視程が始まる前の日（1989-04-01 から） は \"outside\" のはずが \"undetermined\"",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: K-3 1977 年より前の日 は \"outside\" のはずが \"undetermined\"",
+     "received": [
+      "Error: K-3 1977 年より前の日 は \"outside\" のはずが \"undetermined\"\nK-3 時別の視程が始まる前の日（1989-04-01 から） は \"outside\" のはずが \"undetermined\""
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -103,9 +123,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
      "wrong": "時間ごとの記録の取得失敗 は \"failed\" のはずが",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: K-5 時間ごとの記録の取得失敗 は \"failed\" のはずが \"undetermined\"",
+     "received": [
+      "Error: K-5 時間ごとの記録の取得失敗 は \"failed\" のはずが \"undetermined\""
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -121,9 +145,13 @@
      "file": "test/data/day-states.test.ts",
      "test": "1 日の状態と言い方（S-03） 日：読み込み中は言わない（骨組み・「…」のまま）。失敗は「取れませんでした」、行の無い過ぎた日は無いと言い切らず「見つかりません」（判定できない）。先の日は予報の範囲の外",
      "wrong": "この日の記録はありません",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'この日の記録はありません' to be 'この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分か…' // Object.is equality",
+     "received": [
+      "この日の記録はありません"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -138,10 +166,15 @@
     {
      "file": "test/data/day-glance-states.test.ts",
      "test": "ひと目の札：値が無いときは無いわけ（S9） 元の表が × なら「欠測」、/// なら「観測値なし」、空欄なら「判定できない」",
-     "wrong": "値なし",
+     "wrong": "値なし 値なし 値なし",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '値なし 値なし 値なし' to be '欠測 観測値なし 判定できない' // Object.is equality",
+     "received": [
+      "値なし 値なし 値なし"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -157,9 +190,14 @@
      "file": "test/ui/hour-compare-read.test.ts",
      "test": "読み取りの無いわけ（hourValueWhy） ほかの時刻の × はこの時刻の理由にしない（その時刻の行が無い過ぎた日は判定できない）",
      "wrong": "absent",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'absent' to be 'undetermined' // Object.is equality",
+     "received": [
+      "absent"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -175,9 +213,13 @@
      "file": "test/data/month-day-loading.test.ts",
      "test": "期間の値は読み込み中の日が残る間は出さない（S7） 1 日でも読み込み中なら、平均・合計・日数は「—」",
      "wrong": "15.0",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'true 15.0 少なくとも 5.5 — —' to be 'true — — — —' // Object.is equality",
+     "received": [
+      "true 15.0 少なくとも 5.5 — —"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -193,9 +235,13 @@
      "file": "test/ui/hour-compare-read.test.ts",
      "test": "読み取りの無いわけ：夜の日照（S6、12/12 #962 の見落とし） 夜 2 時の日照の空欄は理由のある空欄で、欠測にしない（null：印を付けない）。昼 12 時の空欄は判定できない",
      "wrong": "absent undetermined",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'absent undetermined' to be 'null undetermined' // Object.is equality",
+     "received": [
+      "absent undetermined"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -204,6 +250,7 @@
  ],
  "restoredAndGreen": true,
  "afterFail": [],
+ "afterError": null,
  "failsOnEveryMutation": [],
  "holes": [
   {
@@ -216,7 +263,8 @@
     "S9b"
    ],
    "note": "比べる表は比べの台帳（C22・e2e A00）",
-   "state": "埋まっている"
+   "open": "12/13 段1 の完了審査 T-03：S2b・S9a・S9b は 3 つとも関数の中を壊す壊し方で、部品の側（1 日の画面・ひと目・時刻ごとの比べ・比べる表）が正本に何を渡すかは壊していない（板 B の RS06〜RS10・RS19・RS20 が生き残り）。比べる表の分は段1 で（J1 案 1）、ほかの部品は段2 へ",
+   "state": "一部"
   },
   {
    "package": "状態",
@@ -258,5 +306,13 @@
    "state": "埋まっている"
   }
  ],
- "areaDone": true
+ "noMutation": [],
+ "strayFills": [
+  "S2：比べから引き継いだ穴：無いわけの印に正しく分けるか（正本）",
+  "S2b：画面がどの日の行・どの項目で呼ぶか（使う所）：1 日の画面・ひと目の行の無い日の文",
+  "S9a：画面がどの日の行・どの項目で呼ぶか（使う所）：ひと目の札",
+  "S9b：画面がどの日の行・どの項目で呼ぶか（使う所）：時刻ごとの比べの読み取り",
+  "S6：夜の日照・日射の空欄（S6）"
+ ],
+ "areaDone": false
 }

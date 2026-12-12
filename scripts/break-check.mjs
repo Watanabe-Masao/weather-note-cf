@@ -16,6 +16,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, symlinkSync, existsSy
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { build } from "esbuild";
+import { receivedOf } from "./break-check-lib.mjs";
 
 const args = process.argv.slice(2);
 const ledgerPath = args.find((a) => a.endsWith(".json") && !a.startsWith("--"));
@@ -135,6 +136,11 @@ for (const rule of ledger.rules) {
       ranMutations.push(m.id);
       // 5. 試験を回す
       const run = runTests(catchFiles);
+      if (run.error) {
+        r.verdict = "未確認";
+        r.detail = [`壊したあとの試験の結果が取れない：${run.error}`];
+        continue;
+      }
       for (const t of run.tests.filter((t) => t.status === "failed")) failedBy.set(`${t.file} › ${t.name}`, [...(failedBy.get(`${t.file} › ${t.name}`) ?? []), m.id]);
       const wrongText = typeof after.value === "string" ? after.value : JSON.stringify(after.value);
       const hit = m.catch.map((c) => {
@@ -143,10 +149,17 @@ for (const rule of ledger.rules) {
         const msg = failed.flatMap((t) => t.messages).join("\n");
         // 狙った理由：落ちた知らせに、壊して出る誤答が入っている。試験の入力が効いたかを見る式と違うときは、台帳の catch.wrong に、その試験で出るはずの誤答を書く
         const want = c.wrong ?? wrongText;
-        return { ...c, found: ts.length, failed: failed.length, message: msg.split("\n")[0].slice(0, 200), reason: !failed.length ? "通った" : BROKEN_BUILD.test(msg) ? "無効（構文・型・読み込み）" : msg.includes(want) ? "狙った誤答で落ちた" : "誤答を含まない失敗" };
+        // 試験の名前が 1 つに決まらなければ自動で合格にしない（Q2）。誤答は受け取った側だけで探す（T-01）。
+        const got = receivedOf(failed.flatMap((t) => t.messages));
+        const reason =
+          ts.length !== 1 ? `無効（試験の名前が ${ts.length} 件に当たる）` : !failed.length ? "通った" : BROKEN_BUILD.test(msg) ? "無効（構文・型・読み込み）" : (c.exact ? got.some((g) => g === want) : got.some((g) => g.includes(want))) ? "狙った誤答で落ちた" : "誤答を含まない失敗";
+        // 誤答の文字が試験のファイルにも書いてある（期待の側に入りうる）なら知らせる。exact にするか、誤答だけに出る文字にする（12/13 T-01）
+        const echo = !c.exact && readFileSync(join(wt, c.file), "utf8").includes(want);
+        return { ...c, echo, found: ts.length, failed: failed.length, message: msg.split("\n")[0].slice(0, 200), received: got.map((g) => g.slice(0, 160)), reason };
       });
       r.catch = hit;
-      r.verdict = hit.some((h) => h.reason === "狙った誤答で落ちた") ? "守られている" : hit.some((h) => h.reason.startsWith("無効") || h.reason === "誤答を含まない失敗") ? "無効な検出" : "守られていない";
+      // 検査が複数あるときは、全部が狙った誤答で落ちたときだけ「守られている」（T-04・Q5）。当たらない検査は結果に残る。
+      r.verdict = hit.every((h) => h.reason === "狙った誤答で落ちた") ? "守られている" : hit.some((h) => h.reason.startsWith("無効") || h.reason === "誤答を含まない失敗") ? "無効な検出" : "守られていない";
     } finally {
       // 6. もとに戻す
       writeFileSync(file, orig);
@@ -161,7 +174,7 @@ const after = runTests(allFiles);
 const afterFail = after.tests.filter((t) => t.status === "failed").map((t) => `${t.file} › ${t.name}`);
 const everyFail = ranMutations.length > 1 ? [...failedBy].filter(([, ms]) => ms.length === ranMutations.length).map(([t]) => t) : [];
 
-const summary = { ledger: ledgerPath, head: execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repo, encoding: "utf8" }).trim(), at: new Date().toISOString(), results, restoredAndGreen: afterFail.length === 0, afterFail, failsOnEveryMutation: everyFail };
+const summary = { ledger: ledgerPath, head: execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repo, encoding: "utf8" }).trim(), at: new Date().toISOString(), results, restoredAndGreen: !after.error && after.tests.length > 0 && afterFail.length === 0, afterFail, afterError: after.error ?? null, failsOnEveryMutation: everyFail };
 const text = JSON.stringify(summary, null, 1);
 if (outPath) writeFileSync(outPath, text + "\n");
 // 穴（パッケージの「確かめられないこと」）：所ごとに、埋まっていない穴を見せる。必須の決まりに関わる穴が残れば、所は済みにしない
@@ -174,10 +187,22 @@ const holes = (ledger.holes ?? []).map((h) => {
   return { ...h, state: filled ? "埋まっている" : (h.filledBy ?? []).length ? "一部" : "空いている" };
 });
 summary.holes = holes;
-summary.areaDone = results.every((r) => r.verdict === "守られている") && !holes.some((h) => h.must && h.state !== "埋まっている" && h.state !== "引き継ぎ済み");
+// 必須の決まりに壊し方が 0 のもの、どの穴の句にも当たらない fills（T-03・T-06）
+const noMutation = ledger.rules.filter((r) => (r.weight ?? "必須") === "必須" && !r.mutations.length).map((r) => r.id);
+const strayFills = ledger.rules.flatMap((r) => (r.fills ?? []).filter((f) => !(ledger.holes ?? []).some((h) => h.hole === f)).map((f) => `${r.id}：${f}`));
+summary.noMutation = noMutation;
+summary.strayFills = strayFills;
+// 所の済み：全部の壊し方を回し（--only ではない）、全部が守られ、戻したあと正常に通り、必須の穴が残らず、必須の決まりに壊し方 0 が無い（Q3・Q4）
+summary.areaDone = only
+  ? null
+  : results.every((r) => r.verdict === "守られている") && summary.restoredAndGreen && !noMutation.length && !holes.some((h) => h.must && h.state !== "埋まっている" && h.state !== "引き継ぎ済み");
 if (outPath) writeFileSync(outPath, JSON.stringify(summary, null, 1) + "\n");
 for (const r of results) console.log(`${r.mutation.padEnd(8)} ${r.verdict}${r.wrong !== undefined ? `（誤答 ${JSON.stringify(r.wrong)}）` : ""}${r.detail ? `：${r.detail.join(" / ")}` : ""}`);
-console.log(`戻したあと正常に通る：${summary.restoredAndGreen ? "はい" : `いいえ（${afterFail.join("、")}）`}`);
+console.log(`戻したあと正常に通る：${summary.restoredAndGreen ? "はい" : `いいえ（${after.error ?? (afterFail.join("、") || "結果が無い")}）`}`);
+for (const r of results) for (const c of r.catch ?? []) if (c.echo) console.log(`  ${r.mutation} の誤答「${c.wrong ?? r.wrong}」は試験のファイルにも書いてある（期待の側に当たりうる。exact にするか、誤答だけに出る文字に）`);
+for (const r of results) for (const c of r.catch ?? []) if (c.reason !== "狙った誤答で落ちた") console.log(`  ${r.mutation} の検査「${c.test.slice(0, 60)}」：${c.reason}`);
+if (noMutation.length) console.log(`必須の決まりで壊し方が 0：${noMutation.join("、")}`);
+if (strayFills.length) console.log(`どの穴の句にも当たらない fills：${strayFills.join("、")}`);
 if (everyFail.length) console.log(`どの壊し方でも落ちた試験（数えない・調べる候補）：${everyFail.join("、")}`);
 for (const h of holes.filter((h) => h.state !== "埋まっている")) console.log(`穴（${h.package}${h.must ? "・必須" : ""}）${h.state}${h.to ? `（${h.to}）` : ""}：${h.hole}${h.open ? `（${h.open}）` : ""}`);
-console.log(`所が済んだか：${summary.areaDone ? `はい${holes.some((h) => h.state === "引き継ぎ済み") ? "（引き継いだ穴は持ち主の所で埋める）" : ""}` : "いいえ（守られていない決まりか、必須の穴が残っている）"}`);
+console.log(`所が済んだか：${summary.areaDone === null ? "出さない（--only で一部だけ回した）" : summary.areaDone ? `はい${holes.some((h) => h.state === "引き継ぎ済み") ? "（引き継いだ穴は持ち主の所で埋める）" : ""}` : "いいえ（守られていない決まりか、必須の穴が残っている）"}`);

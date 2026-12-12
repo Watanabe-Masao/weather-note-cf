@@ -12,7 +12,9 @@ describe("桁の表（量の定義の桁）", () => {
   it("単位ごとの桁は固定の答えのとおり", () => {
     const want: Record<string, number> = { "℃": 1, mm: 1, "%": 0, "m/s": 1, hPa: 1, "MJ/㎡": 1, h: 1, "µg/m³": 0, km: 1 };
     const got = Object.fromEntries(Object.keys(want).map((u) => [u, digitsOf(u)]));
-    expect(got).toEqual(want);
+    // 1 行の文字で比べる（落ちたとき、受け取った側に全部の単位が出るように。12/13 完了審査 T-01：オブジェクトは途中で切られる）
+    const line = (o: Record<string, number>) => Object.entries(o).map(([u, d]) => `${u}:${d}`).join(" ");
+    expect(line(got)).toBe(line(want));
   });
 });
 
