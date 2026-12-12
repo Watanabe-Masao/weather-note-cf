@@ -267,7 +267,13 @@
      "src/ui/DaySummaryCard.tsx"
     ]
    },
-   "answers": [],
+   "answers": [
+    {
+     "module": "src/daySummaryLines.ts",
+     "expr": "M.summaryLines({row:{date:'2026-11-24',n:24,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},sun:1},hours:[],sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:false,feelWord:'',nextMin:null}).find((l)=>l.label==='空・光').text.split('。')[0]",
+     "expect": "日照 1.0時間"
+    }
+   ],
    "mutations": [
     {
      "id": "D7-a",
@@ -281,7 +287,11 @@
        "test": "まとめの文の言葉の境目（D7） 日照 0.9 時間は「日差しはほとんどなし」、ちょうど 1.0 時間からは数で「日照 1.0時間」（境目 sunLittle 1 時間の手前・ちょうど）",
        "wrong": "日差しはほとんどなし / 日差しはほとんどなし"
       }
-     ]
+     ],
+     "probe": {
+      "module": "src/daySummaryLines.ts",
+      "expr": "M.summaryLines({row:{date:'2026-11-24',n:24,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},sun:1},hours:[],sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:false,feelWord:'',nextMin:null}).find((l)=>l.label==='空・光').text.split('。')[0]"
+     }
     }
    ],
    "layer": 3,
