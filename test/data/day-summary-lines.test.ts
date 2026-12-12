@@ -190,6 +190,8 @@ describe("まとめの文の言葉の境目（D7）", () => {
   const sky = (sun: number) => text(summaryLines({ ...base, row: row({ ...base.row, sun }) }), "空・光");
   it("日照 0.9 時間は「日差しはほとんどなし」、ちょうど 1.0 時間からは数で「日照 1.0時間」（境目 sunLittle 1 時間の手前・ちょうど）", () => {
     expect([sky(0.9), sky(1.0)].map((s) => s.split("。")[0]).join(" / ")).toBe("日差しはほとんどなし / 日照 1.0時間");
+    // 丸めると境目に乗る値（12/13 完了審査 F-02）：0.96 は表と同じ「1.0」なので数で、0.94 は「0.9」なのでほとんどなし
+    expect([sky(0.96), sky(0.94)].map((s) => s.split("。")[0]).join(" / ")).toBe("日照 1.0時間 / 日差しはほとんどなし");
   });
   it("時間の無い日の雨：日の量 0.5mm は「雨 0.5mm」（気象庁の最小の単位ちょうどは雨として数で言う）", () => {
     expect(text(summaryLines({ ...base, past: true, hours: [], row: row({ rain: 0.5 }), hoursState: "none" }), "雨")).toBe("雨 0.5mm");
