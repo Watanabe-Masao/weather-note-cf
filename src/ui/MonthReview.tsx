@@ -40,6 +40,7 @@ import { meets, TH } from "../../shared/weatherThresholds";
 import { type AggDay, aggregateOf, type PairDiff, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/public";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 import { mean, sum } from "../monthMath";
+import { standoutsOf } from "../monthReport";
 import { type WeekMeasure, type WeekVal, weekDays, weekDiff, weekPair, weekText, weekValue } from "../monthWeek";
 
 /** 前年同曜日: 52 weeks back. */
@@ -403,37 +404,9 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // 差・言葉・AI に使う値（印があれば null）。
   const ca = (k: StatKey) => cmpOf(a, k);
   const cb = (k: StatKey) => cmpOf(b, k);
-  // The days that stood out.
-  const pick = (score: (r: WeatherRow, i: number) => number | null, best: "max" | "min") => {
-    let at = -1;
-    let v: number | null = null;
-    a.rows.forEach((r, i) => {
-      if (!r) return;
-      const s = score(r, i);
-      if (s == null) return;
-      if (v == null || (best === "max" ? s > v : s < v)) {
-        v = s;
-        at = i;
-      }
-    });
-    return at < 0 ? null : { date: sel[at], v: v! };
-  };
+  // The days that stood out（src/monthReport.ts、12/12 に移した）。
+  const standouts = standoutsOf(a.rows, sel);
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
-  // 目立った日も、資料不足の値では選ばない（DS-10、ui-9）。
-  const nv = (r: WeatherRow, k: string) => (isInsufficient(r, k) ? null : num(r[k]));
-  const standouts = [
-    { label: "いちばん暑い日", p: pick((r) => nv(r, "max"), "max"), fmt: (v: number) => `最高 ${formatNumber(v, 1)}℃`, color: DATA.hot },
-    { label: "いちばん寒い日", p: pick((r) => nv(r, "min"), "min"), fmt: (v: number) => `最低 ${formatNumber(v, 1)}℃`, color: DATA.cold },
-    { label: "寒暖差がいちばん大きい日", p: pick((r) => (nv(r, "max") != null && nv(r, "min") != null ? nv(r, "max")! - nv(r, "min")! : null), "max"), fmt: (v: number) => `${formatNumber(v, 1)}℃`, color: DATA.mean },
-    {
-      label: "前の日からいちばん変わった日",
-      p: pick((r, i) => (i > 0 && a.rows[i - 1] && nv(r, "max") != null && nv(a.rows[i - 1]!, "max") != null ? Math.abs(nv(r, "max")! - nv(a.rows[i - 1]!, "max")!) : null), "max"),
-      fmt: (v: number) => `最高が ${formatNumber(v, 1)}℃ 変化`,
-      color: DATA.mean,
-    },
-    { label: "雨がいちばん多い日", p: pick((r) => nv(r, "rain"), "max"), fmt: (v: number) => `${formatNumber(v, 1)}mm`, color: DATA.rain },
-  ];
-
   // One line in words, no numbers (the numbers are in the tiles just under it): how the month leaned.
   const lean: string[] = [];
   // 寄りの言葉も組でそろえた値から（P5c-2）。
