@@ -203,6 +203,56 @@
     "dailyRadiation"
    ],
    "fills": []
+  },
+  {
+   "id": "D1",
+   "rule": "1 日の範囲：日界は 24 時。区切りに入る 1 時間の値は n:00 で入れ、始まりちょうどは含めず終わりちょうどは含める（12 時の値は午前、24 時の値はその日の最後）",
+   "weight": "必須",
+   "source": "docs/time-bands.md 5 章、11/30 決定",
+   "scope": "1 日の画面・ひと目の時間帯の値（午前・午後・太陽の区分）",
+   "canon": {
+    "define": "docs/time-bands.md 5 章",
+    "compute": "shared/timeBands.ts hoursOf",
+    "use": [
+     "src/ui/DayDetail.tsx・DayGlance.tsx（時間帯の値）",
+     "src/ui/MonthReview.tsx（時間帯で絞る）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/timeBands.ts",
+     "expr": "M.hoursOf({from:0,to:720}).join(',')",
+     "expect": "1,2,3,4,5,6,7,8,9,10,11,12"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "D1-a",
+     "why": "始まりちょうどを含め、終わりちょうどを外す（0 時の値・12 時の値の取り違え）",
+     "file": "shared/timeBands.ts",
+     "find": "filter((n) => band.from < n * 60 && n * 60 <= band.to)",
+     "replace": "filter((n) => band.from <= (n - 1) * 60 && (n - 1) * 60 < band.to)",
+     "probe": {
+      "module": "shared/timeBands.ts",
+      "expr": "M.hoursOf({from:0,to:720}).join(',')"
+     },
+     "catch": [
+      {
+       "file": "test/data/time-bands.test.ts",
+       "test": "1時間の値の入れ方（hoursOf） 始まりちょうどは含めず、終わりちょうどは含める：12時の値は午前（気象庁の午前中 0〜12時）",
+       "wrong": "12"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「期間の代表」の穴：どの時刻が日に入るか）",
+   "targets": [
+    "hoursOf"
+   ],
+   "fills": [
+    "どの時刻が日に入るか（1〜24 時、0 時は前の日の 24 時、D1）"
+   ]
   }
  ],
  "holes": [
@@ -210,7 +260,9 @@
    "package": "期間の代表",
    "hole": "どの時刻が日に入るか（1〜24 時、0 時は前の日の 24 時、D1）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "D1"
+   ]
   },
   {
    "package": "期間の代表",
