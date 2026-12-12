@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/day.json",
- "head": "61854342",
- "at": "2026-12-12T16:48:15.343Z",
+ "head": "bfbe3156",
+ "at": "2026-12-12T16:51:09.448Z",
  "results": [
   {
    "rule": "D2",
@@ -300,10 +300,23 @@
    "rule": "D7",
    "mutation": "D7-a",
    "why": "境目ちょうどを「ほとんどなし」に入れる（< を <= に）",
-   "verdict": "壊せなかった",
-   "detail": [
-    "置き換えが 0 か所に当たる（1 か所でない）"
-   ]
+   "wrong": "日差しはほとんどなし",
+   "catch": [
+    {
+     "file": "test/data/day-summary-lines.test.ts",
+     "test": "まとめの文の言葉の境目（D7） 日照 0.9 時間は「日差しはほとんどなし」、ちょうど 1.0 時間からは数で「日照 1.0時間」（境目 sunLittle 1 時間の手前・ちょうど）",
+     "wrong": "日差しはほとんどなし / 日差しはほとんどなし",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '日差しはほとんどなし / 日差しはほとんどなし' to be '日差しはほとんどなし / 日照 1.0時間' // Object.is equality",
+     "received": [
+      "日差しはほとんどなし / 日差しはほとんどなし"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "D7",
@@ -468,9 +481,9 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "Error: Property failed after 13 tests",
+     "message": "Error: Property failed after 5 tests",
      "received": [
-      "Error: Property failed after 13 tests\n{ seed: 1681263967, path: \"12:0:0:5:1:2:0:0:1:0:2:1:2:0:1:0:0:0:0:1:0:0:0:0:2:1:0:0:0:1:0:0:2:0:0:4:5:0:0:0:0:0:8:0:0:3:1:"
+      "Error: Property failed after 5 tests\n{ seed: 1602710688, path: \"4:0:0:6:4:0:3:2:0:0:0:2:4:1:1:0:0:2:0:0:0:0:1:3:1:0:0:1:4:0:1:0:0:10:1:0:4:3:0:5:1:1:0:0:2:0:0:0"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -545,7 +558,7 @@
    "filledBy": [
     "D7"
    ],
-   "state": "一部"
+   "state": "埋まっている"
   },
   {
    "package": "期間の代表",
@@ -564,7 +577,8 @@
     "D9"
    ],
    "open": "12/13 T-03：D9-a は気圧の、ひと目とまとめだけ。ほかの値と 1 日の画面の表は壊していない（RD18b・RD19b・RD20b 生き残り）。day-figures 4 章を消した分（J4）と一緒に段2 へ",
-   "state": "一部"
+   "state": "引き継ぎ済み",
+   "to": "段2 土台の設計（rd-2）"
   },
   {
    "package": "期間の代表",
@@ -590,5 +604,5 @@
  "strayFills": [
   "D3：期間の代表：今日の観測と予報の替え方"
  ],
- "areaDone": false
+ "areaDone": true
 }
