@@ -107,6 +107,10 @@ jobs:
       - if: matrix.suite == 'event'
         timeout-minutes: 10
         run: timeout -s ABRT 540 python3 -X faulthandler e2e/event.py ${{ matrix.width }}
+      # 今日を変えて走らせる（WN_TODAY、12/12 段1 rd-1e）：月末・年末・2/29・旬の途中で、今日の列・今月の概要の「途中」・年の概要（手順 DT だけ、各 10 秒ほど）。
+      - if: matrix.width == 390 && matrix.suite == 'event'
+        timeout-minutes: 10
+        run: for d in 2026-11-30 2026-12-31 2028-02-29 2026-11-15; do WN_TODAY=$d timeout -s ABRT 120 python3 -X faulthandler e2e/e2e.py 390 || exit 1; done
       # The service worker's update flow does not depend on the width: once.
       - if: matrix.width == 390 && matrix.suite == 'event'
         timeout-minutes: 10
