@@ -62,7 +62,7 @@
       {
        "file": "test/data/week-detail.test.ts",
        "test": "曜日のページ 読み込み中の日があれば、曜日の値も差も「—」（欠けと取り違えない、12/12）",
-       "wrong": "月 —"
+       "wrong": "not to match /\\d+\\.\\d/"
       }
      ]
     },

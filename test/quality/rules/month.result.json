@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/month.json",
- "head": "1884f39f",
- "at": "2026-12-12T12:02:34.915Z",
+ "head": "9b6918b2",
+ "at": "2026-12-12T12:03:27.537Z",
  "results": [
   {
    "rule": "Y6",
@@ -10,19 +10,19 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "\"lower\": false",
+   "wrong": "expected '2/4'",
    "catch": [
     {
      "file": "test/data/week-value.test.ts",
      "test": "曜日のページの値：欠けた日 雨の日・晴れの日・肌感の日は「少なくとも」、分母はその曜日の日の数",
-     "wrong": "\"lower\": false",
+     "wrong": "expected '2/4'",
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected { v: 2, expected: 4, used: 3, …(1) } to deeply equal { v: 2, expected: 4, used: 3, …(1) }",
-     "reason": "誤答を含まない失敗"
+     "message": "AssertionError: expected '2/4' to be '少なくとも 2/4' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
     }
    ],
-   "verdict": "無効な検出"
+   "verdict": "守られている"
   },
   {
    "rule": "Y6",
@@ -68,12 +68,12 @@
      "test": "曜日のページ 読み込み中の日があれば、曜日の値も差も「—」（欠けと取り違えない、12/12）",
      "wrong": "月 —",
      "found": 1,
-     "failed": 0,
-     "message": "",
-     "reason": "通った"
+     "failed": 1,
+     "message": "AssertionError: expected ' 最高 最低 雨の日 降水量 日照 晴れの日 日中の肌感 月 12.0 —…' not to match /\\d+\\.\\d/",
+     "reason": "誤答を含まない失敗"
     }
    ],
-   "verdict": "守られていない"
+   "verdict": "無効な検出"
   },
   {
    "rule": "Y6",
