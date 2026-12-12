@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { MonthReport } from "../../src/ui/MonthReview";
-import type { WeatherStore } from "../../src/data/store";
+import { fakeStore } from "../support/store";
 import { sameWeekdayBack } from "../../shared/prevYear";
 
 const days = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
@@ -13,8 +13,7 @@ type Extra = Partial<Pick<Parameters<typeof MonthReport>[0], "picked" | "typhoon
 const text = (rows: (WeatherRow | null)[], x: Extra = {}) => {
   const ds = x.ds ?? days;
   const daysB = ds.map((d) => sameWeekdayBack(d));
-  const by = new Map<string, WeatherRow | null>(ds.map((d, i) => [d, rows[i]] as const));
-  const store = { getDay: (_s: string, d: string) => ({ date: d, state: "ready", row: by.get(d) ?? null, kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z") }) } as unknown as WeatherStore;
+  const store = fakeStore({ days: Object.fromEntries(ds.map((d, i) => [d, rows[i]])), other: "ready", kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z") });
   return renderToStaticMarkup(createElement(MonthReport, { station: "47893", days: ds, daysB, parts: null, rows, rowsB: ds.map(() => null), picked: x.picked ?? false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: x.typhoonKnown ?? null, store }))
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ");
