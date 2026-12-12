@@ -23,6 +23,7 @@ import { shownClock, shownSun } from "../data/sun";
 import { dayFigure } from "../sourceTag";
 import { digitsOf, lineLabel, lineValues, num, signedDiff, UNIT, yearMark } from "../design/format";
 import { summaryCells } from "./chartDiff";
+import { seriesInsufficient } from "../compareBoardRead";
 import type { DataColor } from "../design/tokens";
 import { Badge, Button, CheckGlyph, confidenceOfRow, DayLabel, Glyph, SwipeHint } from "./kit";
 import type { MetricId } from "../metrics";
@@ -217,7 +218,8 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   // 日の値と差の書き方は表と同じ（桁は項目ごとに 1 つ、src/sourceTag.ts dayFigure、2026-11-24・11/29）。上限のある行（視程最小）は「20以上」「不明」
   // 「+7.9以上」で、日のグラフの表と同じ判定（src/ui/chartDiff.ts summaryCells、R8-04）。広げた表示・畳んだ1行・固定表示で同じ。
   // 観測の方法が違う日どうし（視程の目視と自動）は、両日の値を残して差だけ「比べられない」（12/4 19:51 渡辺さん）。
-  const cells = (row: Row) => summaryCells(row.key, row.a, row.b, row.digits, (v, side) => dayFigure(side === "a" ? a : b, row.key, v, row.digits), { dates: [target, other] });
+  // 資料不足（「]」）は値に札、差は出さない（DS-10、12/12 渡辺さん）。
+  const cells = (row: Row) => summaryCells(row.key, row.a, row.b, row.digits, (v, side) => dayFigure(side === "a" ? a : b, row.key, v, row.digits), { dates: [target, other], insufficient: { a: seriesInsufficient(a, row.key), b: seriesInsufficient(b, row.key) } });
   const value = (v: number | null, text: string) =>
     v == null ? (
       <span className="cs-none">—</span>

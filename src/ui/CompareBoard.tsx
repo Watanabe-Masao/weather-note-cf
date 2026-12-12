@@ -10,7 +10,7 @@ import { comparable, whyMissing } from "../../shared/availability";
 import { Incomparable, NoValue, NoValueLegend } from "./NoValue";
 import { Conf, confidenceOfRow, InfoButton } from "./kit";
 import { summaryAttr, useDaySummaryPress } from "./daySummaryPress";
-import { boardDiffCell, cellNeedsWhy, cellShowsValue, columnState, comparePastOf, seriesField } from "../compareBoardRead";
+import { boardDiffCell, cellNeedsWhy, cellShowsValue, columnState, comparePastOf, seriesField, seriesInsufficient, withInsufficientMark } from "../compareBoardRead";
 import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { addDays, daysBetween } from "../../shared/dates";
 import { dayTone, weekdayOf } from "../../shared/holidays";
@@ -196,7 +196,8 @@ function Column({
             ? formatValue(s.value(day?.row, hourly ? (store?.getHours(station, date).rows ?? null) : null, feel, station), unit)
             : "";
         // 桁は項目ごとに 1 つ、出どころで変えない（src/sourceTag.ts dayText、11/29）。
-        const text = dayText(day?.row, s.key, raw);
+        // 資料不足（「]」）の値は、気象庁の表と同じ「]」を添えて出す（DS-10、12/12 渡辺さん）。
+        const text = withInsufficientMark(dayText(day?.row, s.key, raw), seriesInsufficient(day?.row, s.key));
         // 値が無いときの理由（2026-11-25）：対象外・欠測・統計値なし・判定できない・取得失敗 をアイコンで（意味は ⓘ。12/4：空欄は「まだ」でなく「判定できない」、/// は「統計値なし」）。
         const hv = hourly ? store?.getHours(station, date) : undefined;
         const why =
@@ -233,7 +234,9 @@ function Column({
           const a = against ? s.value(store?.getDay(station, against).row, hoursOf(against), feel, station) : null;
           const b = s.value(day?.row, hoursOf(date), feel, station);
           // 観測の方法が違う日どうしは「比べられない」（boardDiffCell）。比べられるかは availability.ts の comparable。
-          const { text, apart } = boardDiffCell(a, b, unit, () => comparable(seriesField(s.key), against!, date));
+          // どちらかが資料不足なら差は出さない（DS-10、12/12）。
+          const ins = !!against && (seriesInsufficient(store?.getDay(station, against).row, s.key) || seriesInsufficient(day?.row, s.key));
+          const { text, apart } = boardDiffCell(a, b, unit, () => comparable(seriesField(s.key), against!, date), ins);
           return (
             <span key={"diff-" + s.key} className={`cell-value cell-diff${sizeClass(text)}`}>
               {apart ? <Incomparable /> : <GridNum text={text} />}
@@ -339,7 +342,7 @@ function SourceLegend({ station }: { station: string }) {
       <p className="no-value-head">値が無いときの印</p>
       <NoValueLegend shown={["outside", "absent", "unobserved", "undetermined", "failed"]} incomparable stat />
       <p>
-        補完・点線の値：<OpenMeteoCredit />。気象庁の予報：<JmaForecastLink />。寒暖差は最高−最低を Weather Note が計算。{OM_BIAS_NOTE[station] ? `補完の日の目安：${OM_BIAS_NOTE[station]}。` : ""}日を押すと、値ごとにどの発表の値かが見られます（1日の画面の ⓘ）。
+        補完・点線の値：<OpenMeteoCredit />。気象庁の予報：<JmaForecastLink />。寒暖差は最高−最低を Weather Note が計算。{OM_BIAS_NOTE[station] ? `補完の日の目安：${OM_BIAS_NOTE[station]}。` : ""}日を押すと、値ごとにどの発表の値かが見られます（1日の画面の ⓘ）。数字のあとの「]」は気象庁の資料不足（値は表のまま。差は出しません）。
       </p>
     </div>
   );

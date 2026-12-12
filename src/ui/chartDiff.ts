@@ -40,10 +40,12 @@ const floorTo = (x: number, digits: number) => {
  * 上限かは丸める前の値で見る（19.97 km は上限ではない。12/4 レビュー）：どちらも上限なら差は分からない、片方だけなら「少なくとも」で、
  * 差は下の端どうしを表の桁で切り捨てる（言い切れる大きさだけ）。
  */
-export function diffSentence(label: string, unit: string, a: number | null, b: number | null, digits: number, who: string, future: boolean, cap?: number, apart = false): string | null {
+export function diffSentence(label: string, unit: string, a: number | null, b: number | null, digits: number, who: string, future: boolean, cap?: number, apart = false, insufficient = false): string | null {
   const words = MORE_LESS[unit];
   if (!words) return null;
   if (a == null && b == null) return null;
+  // 資料不足（「]」）の値からは差の文を作らない（DS-10「まとめの文には入れない」、12/12 渡辺さん）。
+  if (insufficient && a != null && b != null) return `${label}は資料不足の値があるため、差は出せません`;
   if (a == null || b == null) return `${b == null ? `${who}の` : "この日の"}${label}を確認できず、差は出せません`;
   // 観測の方法が違う日どうし（高知の視程・天気は 2020-02-03 に目視から自動に、shared/availability.ts の comparable）は差を言わない（12/4 19:51 渡辺さん）。
   if (apart) return `${label}は、観測の方法が違う日どうしなので比べません`;
@@ -107,7 +109,7 @@ export function summaryCells(
   b: number | null,
   digits: number,
   figure: (v: number, side: "a" | "b") => string = (v) => formatNumber(v, digits),
-  opts: { dates?: [string | null | undefined, string | null | undefined] } = {},
+  opts: { dates?: [string | null | undefined, string | null | undefined]; insufficient?: { a?: boolean; b?: boolean } } = {},
 ): { a: string; b: string; diff: string } {
   const fin = (v: number | null) => (v != null && Number.isFinite(v) ? v : null);
   const x = fin(a);
@@ -117,5 +119,9 @@ export function summaryCells(
   // 観測の方法が違う日どうし（CompareBoard の差の列と同じ comparable）。方法の変わり目を持つ項目（視程）だけに効く。
   const apart = !!metric && !!opts.dates && !comparable(metric, opts.dates[0], opts.dates[1]);
   if (cap != null) return tableCells(x, y, digits, signedDiff, cap, { unit: SUMMARY_UNIT[key], apart });
-  return { a: x == null ? "—" : figure(x, "a"), b: y == null ? "—" : figure(y, "b"), diff: signedDiff(x, y, digits) };
+  // 資料不足（「]」）：値は札つきで出し、差は出さない（DS-10、12/12 渡辺さん）。
+  const ins = opts.insufficient ?? {};
+  const mark = (t: string, on?: boolean) => (on && /\d$/.test(t) ? `${t}]` : t);
+  const cells = { a: mark(x == null ? "—" : figure(x, "a"), ins.a), b: mark(y == null ? "—" : figure(y, "b"), ins.b) };
+  return { ...cells, diff: ins.a || ins.b ? "" : signedDiff(x, y, digits) };
 }
