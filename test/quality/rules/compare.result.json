@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/compare.json",
- "head": "1d39ee11",
- "at": "2026-12-12T10:58:45.563Z",
+ "head": "dd7c9096",
+ "at": "2026-12-12T15:16:52.894Z",
  "results": [
   {
    "rule": "C01",
@@ -12,9 +12,13 @@
     {
      "file": "test/data/prev-year.test.ts",
      "test": "2/29（案B）",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '2027-03-01' to be '2027-03-02' // Object.is equality",
+     "received": [
+      "2027-03-01"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -29,9 +33,13 @@
     {
      "file": "test/data/prev-year.test.ts",
      "test": "2/29（案B）",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '2027-02-29' to be null",
+     "received": [
+      "2027-02-29"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -45,26 +53,38 @@
    "catch": [
     {
      "file": "test/quality/packages.test.ts",
-     "test": "signedDiff（format.ts）",
-     "found": 2,
+     "test": "層 2 型「差」 signedDiff（format.ts）：4 つの確かめ",
+     "echo": false,
+     "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'D-2 22.14 と 21.26 の差は +0.8 のはずが \"+0.9…' to be '' // Object.is equality",
+     "received": [
+      "D-2 22.14 と 21.26 の差は +0.8 のはずが \"+0.9…"
+     ],
      "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/quality/packages.test.ts",
-     "test": "boardDiffCell（比べる表の差の欄）",
-     "found": 2,
+     "test": "層 2 型「差」 boardDiffCell（比べる表の差の欄）：4 つの確かめ",
+     "echo": false,
+     "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'D-2 22.14 と 21.26 の差は +0.8 のはずが \"+0.9…' to be '' // Object.is equality",
+     "received": [
+      "D-2 22.14 と 21.26 の差は +0.8 のはずが \"+0.9…"
+     ],
      "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/data/format.test.ts",
      "test": "rounds each value first",
+     "echo": true,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '+0.9' to be '+0.8' // Object.is equality",
+     "received": [
+      "+0.9"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -80,18 +100,26 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 1 共通 C-a（欠けを 0 として扱わない） signedDiff",
      "wrong": "+12.5",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'C-a 右が欠け（null）なら \"\" のはずが \"+12.5\"\\nC-a…' to be '' // Object.is equality",
+     "received": [
+      "C-a 右が欠け（null）なら \"\" のはずが \"+12.5\"\\nC-a…"
+     ],
      "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/ui/hour-compare-read.test.ts",
      "test": "片方が欠けたら空",
      "wrong": "+10.0",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '+10.0' to be '' // Object.is equality",
+     "received": [
+      "+10.0"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -106,9 +134,14 @@
     {
      "file": "test/availability.test.ts",
      "test": "またいで比べない",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected true to be false // Object.is equality",
+     "received": [
+      "true"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -123,9 +156,14 @@
     {
      "file": "test/ui/chart-diff.test.ts",
      "test": "1文も差を言わない",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '最小視程は、前年より少なくとも8.0 km長い' to be '最小視程は、観測の方法が違う日どうしなので比べません' // Object.is equality",
+     "received": [
+      "最小視程は、前年より少なくとも8.0 km長い"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -140,9 +178,14 @@
     {
      "file": "test/data/visibility-diff.test.ts",
      "test": "20 と 12.04",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '+8.0以上' to be '+7.9以上' // Object.is equality",
+     "received": [
+      "+8.0以上"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -157,9 +200,14 @@
     {
      "file": "test/data/visibility-diff.test.ts",
      "test": "20 と 20",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '長い（差は不明）' to be '不明' // Object.is equality",
+     "received": [
+      "長い（差は不明）"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -174,19 +222,27 @@
     {
      "file": "test/data/digits-one-table.test.ts",
      "test": "単位ごとの桁は固定の答えのとおり",
-     "wrong": "\"hPa\": 0",
+     "wrong": "hPa:0",
+     "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected { '℃': 1, mm: 1, '%': +0, …(6) } to deeply equal { '℃': 1, mm: 1, '%': +0, …(6) }",
-     "reason": "誤答を含まない失敗"
+     "message": "AssertionError: expected '℃:1 mm:1 %:0 m/s:1 hPa:0 MJ/㎡:1 h:1 µ…' to be '℃:1 mm:1 %:0 m/s:1 hPa:1 MJ/㎡:1 h:1 µ…' // Object.is equality",
+     "received": [
+      "℃:1 mm:1 %:0 m/s:1 hPa:0 MJ/㎡:1 h:1 µ…"
+     ],
+     "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/data/digits-one-table.test.ts",
      "test": "pMax 1016.4 と 1015.6 → +0.8",
      "wrong": "±0 / ±0",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '±0 / ±0' to be '+0.8 / +0.8' // Object.is equality",
+     "received": [
+      "±0 / ±0"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -202,18 +258,26 @@
      "file": "test/data/digits-one-table.test.ts",
      "test": "1 桁の量は ±0.0、整数の量は ±0",
      "wrong": "±0 ±0 ±0 ±0",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '±0 ±0 ±0 ±0' to be '±0.0 ±0.0 ±0 ±0.0' // Object.is equality",
+     "received": [
+      "±0 ±0 ±0 ±0"
+     ],
      "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/quality/packages.test.ts",
      "test": "signedDiff（format.ts）：4 つの確かめ",
      "wrong": "±0",
+     "echo": true,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'D-3 10 と 10 の差は ±0.0 のはずが \"±0\"\\nD-3 1…' to be '' // Object.is equality",
+     "received": [
+      "D-3 10 と 10 の差は ±0.0 のはずが \"±0\"\\nD-3 1…"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -229,9 +293,14 @@
      "file": "test/insights/pair-value-kind.test.ts",
      "test": "今日が実績・比較日が予報（前は黙っていた）",
      "wrong": "なし",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'なし' to be '比較日は予報、今日は実績です。｜値の種類:今日 実績／比較日 予報' // Object.is equality",
+     "received": [
+      "なし"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -247,18 +316,26 @@
      "file": "test/ui/hour-compare-read.test.ts",
      "test": "ちょうどの時刻だけ値を返し、間の時刻・値の無い点は null",
      "wrong": "14.2 14.2 13 13 13",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '14.2 14.2 13 13 13' to be '14.2 null null 13 null' // Object.is equality",
+     "received": [
+      "14.2 14.2 13 13 13"
+     ],
      "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/ui/hour-compare-read.test.ts",
      "test": "14 時の観測 15.6 は、15 時の予報 13.0 と差を取らず、理由を出す",
      "wrong": "+2.6",
+     "echo": true,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected { kind: 'diff', text: '+2.6' } to deeply equal { kind: 'why' }",
+     "received": [
+      "{ kind: 'diff', text: '+2.6' }"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -274,9 +351,13 @@
      "file": "test/data/compare-switch-mode.test.ts",
      "test": "2/29 の前年の同じ日付は無い：対象日は動かさず、比較日は前のまま、理由は compareGap が出す",
      "wrong": "2028-02-22 2028-02-22",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '2028-02-22 2028-02-22 sameDate' to be '2028-02-29 2028-02-22 sameDate' // Object.is equality",
+     "received": [
+      "2028-02-22 2028-02-22 sameDate"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -292,9 +373,13 @@
      "file": "test/data/compare-switch-mode.test.ts",
      "test": "カスタムへ替えると、いま見えている比較日の間隔を引き継ぐ（前日 → −1 日）",
      "wrong": "2026-12-12 2026-12-12 0",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '2026-12-12 2026-12-12 0' to be '2026-12-12 2026-12-11 -1' // Object.is equality",
+     "received": [
+      "2026-12-12 2026-12-12 0"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -310,9 +395,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 2 型「値から文」 diffSentence（差の 1 文、グラフの読み取り）：6 つの確かめ",
      "wrong": "2.5℃ 低い",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: S-1・S-2 12.5 と 10 は「最高気温は前年より 2.5℃ 高い」のはずが \"最高気温は前年より 2.5℃ 低い\"",
+     "received": [
+      "Error: S-1・S-2 12.5 と 10 は「最高気温は前年より 2.5℃ 高い」のはずが \"最高気温は前年より 2.5℃ 低い\"\nS-1・S-2 10 と 12.5 は「最高気温は前年より 2.5℃ 低い」のはずが \"最高気温は前年より 2.5℃ 高い\"\nS-3 22.14 と 21.26 は「最高気温は前年"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -328,9 +417,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 2 型「値から文」 diffSentence（差の 1 文、グラフの読み取り）：6 つの確かめ",
      "wrong": "2.5℃ 高い\"",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: S-5 12.5 と 10（見込み） は「最高気温は前年より 2.5℃ 高い見込み」のはずが \"最高気温は前年より 2.5℃ 高い\"",
+     "received": [
+      "Error: S-5 12.5 と 10（見込み） は「最高気温は前年より 2.5℃ 高い見込み」のはずが \"最高気温は前年より 2.5℃ 高い\""
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -346,9 +439,13 @@
      "file": "test/data/zero-is-value.test.ts",
      "test": "比べる表：0.0 mm は値として出し、理由の印を付けない",
      "wrong": "— true",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '— true' to be '0.0 false' // Object.is equality",
+     "received": [
+      "— true"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -364,9 +461,13 @@
      "file": "test/data/zero-is-value.test.ts",
      "test": "差の 1 文：0 mm は「確認できず」にしない",
      "wrong": "確認できず",
+     "echo": true,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'この日の降水量を確認できず、差は出せません' to be '降水量は前年より 2.5mm 少ない' // Object.is equality",
+     "received": [
+      "この日の降水量を確認できず、差は出せません"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -382,9 +483,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 1 共通 C-c（日付の境目） jstToday",
      "wrong": "\"2026-12-11\"",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: C-c1 2026-12-11T15:00:00Z の日本の日付は 2026-12-12 のはずが \"2026-12-11\"",
+     "received": [
+      "Error: C-c1 2026-12-11T15:00:00Z の日本の日付は 2026-12-12 のはずが \"2026-12-11\"\nC-c1 2026-12-11T15:00:01Z の日本の日付は 2026-12-12 のはずが \"2026-12-11\""
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -400,9 +505,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 1 共通 C-c（日付の境目） jstToday",
      "wrong": "\"2026-12-11\"",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: C-c1 2026-12-11T15:00:00Z の日本の日付は 2026-12-12 のはずが \"2026-12-11\"",
+     "received": [
+      "Error: C-c1 2026-12-11T15:00:00Z の日本の日付は 2026-12-12 のはずが \"2026-12-11\""
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -418,9 +527,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 1 共通 C-b（印を運ぶ） 比べる表（値の欄と差の欄）",
      "wrong": "\"12.3\"",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: C-b1・C-b2 対象 12.3（資料不足 true）は \"12.3]\" のはずが \"12.3\"",
+     "received": [
+      "Error: C-b1・C-b2 対象 12.3（資料不足 true）は \"12.3]\" のはずが \"12.3\"\nC-b1・C-b2 比較 10（資料不足 true）は \"10.0]\" のはずが \"10.0\""
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -436,9 +549,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 1 共通 C-b（印を運ぶ） 比べる表（値の欄と差の欄）",
      "wrong": "+2.3",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: C-b1・C-b2 資料不足があるので差は \"—\" のはずが \"+2.3\"",
+     "received": [
+      "Error: C-b1・C-b2 資料不足があるので差は \"—\" のはずが \"+2.3\"\nC-b1・C-b2 資料不足があるので差は \"—\" のはずが \"+2.3\""
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -454,9 +571,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 1 共通 C-b（印を運ぶ） 差の 1 文（diffSentence）",
      "wrong": "2.3℃ 高い",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: C-b1・C-b2 資料不足があるので差は \"最高気温は資料不足の値があるため、差は出せません\" のはずが \"最高気温は前年より 2.3℃ 高い\"",
+     "received": [
+      "Error: C-b1・C-b2 資料不足があるので差は \"最高気温は資料不足の値があるため、差は出せません\" のはずが \"最高気温は前年より 2.3℃ 高い\"\nC-b1・C-b2 資料不足があるので差は \"最高気温は資料不足の値があるため、差は出せません\" のはずが \"最高気温は前年より 2.3℃ 高い\""
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -475,18 +596,26 @@
      "file": "test/data/chart-readout-render.test.ts",
      "test": "グラフの読み取り：差の 1 文と値の表で同じ資料不足の判定 対象日だけ資料不足：値は「12.3]」、差は「—」、文は資料不足と言う",
      "wrong": "+2.3",
+     "echo": true,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3' to be '最高は資料不足の値があるため、差は出せません｜12.3] 10.0 —' // Object.is equality",
+     "received": [
+      "最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3"
+     ],
      "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/data/chart-readout-render.test.ts",
      "test": "グラフの読み取り：差の 1 文と値の表で同じ資料不足の判定 比較日だけ資料不足：値は「10.0]」、差は「—」、文は資料不足と言う",
      "wrong": "+2.3",
+     "echo": true,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3' to be '最高は資料不足の値があるため、差は出せません｜12.3 10.0] —' // Object.is equality",
+     "received": [
+      "最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -495,6 +624,7 @@
  ],
  "restoredAndGreen": true,
  "afterFail": [],
+ "afterError": null,
  "failsOnEveryMutation": [],
  "holes": [
   {
@@ -574,6 +704,19 @@
    ],
    "state": "埋まっている"
   }
+ ],
+ "noMutation": [],
+ "strayFills": [
+  "C01：差：正しい 2 つの日を選んでいるか（前年の対応の分）",
+  "C06：差：観測の方法が違う日どうしを比べないこと",
+  "C07：差：上限・下限つきの値の差の決まり",
+  "C16：差：その値の種類に合った桁で丸めているか",
+  "C09：差：正しい 2 つの日・時刻を選んでいるか（予報との差は同じ時刻）",
+  "C17：差：正しい 2 つの日・時刻を選んでいるか（対象日を動かさない）",
+  "C19：差：出た差を、文・色・印が正しく使っているか（差の 1 文の向き・主語）",
+  "C20：共通：0 そのものが正しい値として扱われるか（比べの所）",
+  "C21：共通：日付の境目（C-c）",
+  "C22：共通：印（予報・補完・資料不足・打ち切り）を落とさない（C-b）"
  ],
  "areaDone": true
 }

@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/day.json",
- "head": "a1b32522",
- "at": "2026-12-12T11:38:51.833Z",
+ "head": "dd7c9096",
+ "at": "2026-12-12T15:17:41.556Z",
  "results": [
   {
    "rule": "D2",
@@ -12,10 +12,15 @@
     {
      "file": "test/data/m6-pre.test.ts",
      "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） このあとの雨が分からない（予報の値が無い）なら「このあと雨の予報はありません」と言わない（12/12 直した、1 日の所 D2）",
-     "wrong": "ありません",
+     "wrong": "このあと雨の予報はありません。",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'このあと雨の予報はありません。' to be '' // Object.is equality",
+     "received": [
+      "このあと雨の予報はありません。"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -30,19 +35,29 @@
     {
      "file": "test/data/m6-pre.test.ts",
      "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） 途中だけ空欄（13 時は 0 mm、14 時は空欄）なら言わない",
-     "wrong": "ありません",
+     "wrong": "このあと雨の予報はありません。",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'このあと雨の予報はありません。' to be '' // Object.is equality",
+     "received": [
+      "このあと雨の予報はありません。"
+     ],
      "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/data/m6-pre.test.ts",
      "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） 使う所の形（時間の行 → splitToday → withDay → restWord）：14 時の予報の雨が空欄なら言わない、そろえば言う",
-     "wrong": "ありません",
+     "wrong": "このあと雨の予報はありません。|このあと雨の予報はありません。",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'このあと雨の予報はありません。|このあと雨の予報はありません。' to be '|このあと雨の予報はありません。' // Object.is equality",
+     "received": [
+      "このあと雨の予報はありません。|このあと雨の予報はありません。"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -58,9 +73,13 @@
      "file": "test/data/today-observed.test.ts",
      "test": "今日の最高・最低を観測で替える（D3） 予報の時間の行（このあとの予報の気温）は観測に数えない",
      "wrong": "18",
+     "echo": true,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected { raw: { max: '18', min: '2' }, …(10) } to be { raw: {}, quality: {}, …(7) } // Object.is equality",
+     "received": [
+      "{ raw: { max: '18', min: '2' }, …(10) }"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -75,10 +94,14 @@
     {
      "file": "test/quality/packages.test.ts",
      "test": "層 2 型「期間の代表」 hourlyExtreme 気圧の最低（要る 20 時間）",
-     "wrong": "P-2",
+     "wrong": "のはずが -999",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: P-2 hourlyExtreme 気圧の最低（要る 20 時間）：観測の日に予報の 1 時間（値 -999）が混ざる は 1 のはずが -999",
+     "received": [
+      "Error: P-2 hourlyExtreme 気圧の最低（要る 20 時間）：観測の日に予報の 1 時間（値 -999）が混ざる は 1 のはずが -999"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -94,9 +117,13 @@
      "file": "test/quality/packages.test.ts",
      "test": "層 2 型「期間の代表」 dailyRadiation 日の日射量（実績の日、24 時間）",
      "wrong": "P-4",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: P-2 dailyRadiation 日の日射量（実績の日、24 時間）：観測の日に予報の 1 時間（値 999）が混ざる は null のはずが 276",
+     "received": [
+      "Error: P-2 dailyRadiation 日の日射量（実績の日、24 時間）：観測の日に予報の 1 時間（値 999）が混ざる は null のはずが 276\nP-3 dailyRadiation 日の日射量（実績の日、24 時間）：資料不足の 1 時間（値 999） は null のはずが 276\nP-4 "
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -111,10 +138,15 @@
     {
      "file": "test/data/time-bands.test.ts",
      "test": "1時間の値の入れ方（hoursOf） 始まりちょうどは含めず、終わりちょうどは含める：12時の値は午前（気象庁の午前中 0〜12時）",
-     "wrong": "expected [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ] to",
+     "wrong": "[ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ]",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ] to deeply equal [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, …(2) ]",
+     "received": [
+      "[ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ]"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -130,9 +162,13 @@
      "file": "test/data/day-summary-lines.test.ts",
      "test": "まとめの文の言葉の境目（D7） 日照 0.9 時間は「日差しはほとんどなし」、ちょうど 1.0 時間からは数で「日照 1.0時間」（境目 sunLittle 1 時間の手前・ちょうど）",
      "wrong": "日差しはほとんどなし / 日差しはほとんどなし",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '日差しはほとんどなし / 日差しはほとんどなし' to be '日差しはほとんどなし / 日照 1.0時間' // Object.is equality",
+     "received": [
+      "日差しはほとんどなし / 日差しはほとんどなし"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -147,10 +183,14 @@
     {
      "file": "test/data/forecast-sky.test.ts",
      "test": "予報の天気の文と番号は1つのまとまり（R7-11） 文と番号が食い違う組は採らない（前の組のまま）",
-     "wrong": "晴れ",
+     "wrong": "'晴れ時々曇り', 1",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected [ '晴れ時々曇り', 1 ] to deeply equal [ '雨', 61 ]",
+     "received": [
+      "[ '晴れ時々曇り', 1 ]"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -169,9 +209,13 @@
      "file": "test/data/day-same-value.test.ts",
      "test": "同じ値はひと目とまとめで同じ（D9） 気圧の幅：ひと目の札もまとめの文も 1010.0〜1021.5",
      "wrong": "undefined / 1010.0〜1021.5",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'undefined / 1010.0〜1021.5' to be '1010.0〜1021.5 / 1010.0〜1021.5' // Object.is equality",
+     "received": [
+      "undefined / 1010.0〜1021.5"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -187,9 +231,13 @@
      "file": "test/data/feel.test.ts",
      "test": "matches the improved Missenard formula",
      "wrong": "15.65",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 15.65049870200847 to be close to 15.75, received difference is 0.09950129799153018, but expected 0.05",
+     "received": [
+      "15.65049870200847"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -208,18 +256,28 @@
      "file": "test/data/day-summary-lines.test.ts",
      "test": "雨の行：0.5mm に届かない雨を「降らなかった」と言わない（12/12 渡辺さん） 1 時間だけ「0.0」が混ざると「0.5mm 以上の雨は無し」",
      "wrong": "雨は降らなかった",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '雨は降らなかった' to be '0.5mm 以上の雨は無し' // Object.is equality",
+     "received": [
+      "雨は降らなかった"
+     ],
      "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/data/day-summary-lines.test.ts",
      "test": "雨の行：0.5mm に届かない雨を「降らなかった」と言わない（12/12 渡辺さん） 時間が無く、日の表が「--」なら「雨は降らなかった」、「0.0」なら「0.5mm 以上の雨は無し」",
      "wrong": "雨は降らなかった",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '雨は降らなかった' to be '0.5mm 以上の雨は無し' // Object.is equality",
+     "received": [
+      "雨は降らなかった"
+     ],
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -228,6 +286,7 @@
  ],
  "restoredAndGreen": true,
  "afterFail": [],
+ "afterError": null,
  "failsOnEveryMutation": [],
  "holes": [
   {
@@ -273,7 +332,8 @@
    "filledBy": [
     "D9"
    ],
-   "state": "埋まっている"
+   "open": "12/13 T-03：D9-a は気圧の、ひと目とまとめだけ。ほかの値と 1 日の画面の表は壊していない（RD18b・RD19b・RD20b 生き残り）。day-figures 4 章を消した分（J4）と一緒に段2 へ",
+   "state": "一部"
   },
   {
    "package": "期間の代表",
@@ -295,5 +355,9 @@
    "state": "埋まっている"
   }
  ],
- "areaDone": true
+ "noMutation": [],
+ "strayFills": [
+  "D3：期間の代表：今日の観測と予報の替え方"
+ ],
+ "areaDone": false
 }
