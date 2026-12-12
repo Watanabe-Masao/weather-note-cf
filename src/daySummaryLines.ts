@@ -202,7 +202,9 @@ function windLine(x: SummaryInput): string {
 /** 空・光の行：日照の時間と、日の出・日の入り。 */
 function skyLine(x: SummaryInput): string {
   const sun = num(x.row?.sun);
-  const light = sun == null ? (isInsufficient(x.row, "sun") ? `日照は${INSUFFICIENT.label}` : null) : sun < WORD_BOUNDS.sunLittle ? "日差しはほとんどなし" : `日照 ${formatNumber(sun, 1)}時間`;
+  // 言葉の境目は見せている数（0.1 時間の桁に丸めた値）で決める（12/9 統計の相談、12/13 完了審査 F-02：予報の日照は秒÷3600 で
+  // 0.96 時間などになり、丸める前で比べると表の「1.0」と文の「ほとんどなし」が食い違う）。
+  const light = sun == null ? (isInsufficient(x.row, "sun") ? `日照は${INSUFFICIENT.label}` : null) : roundJma(sun, 1) < WORD_BOUNDS.sunLittle ? "日差しはほとんどなし" : `日照 ${formatNumber(sun, 1)}時間`;
   return [light, `日の出 ${x.sun.rise}・日の入り ${x.sun.set}`].filter(Boolean).join("。");
 }
 
