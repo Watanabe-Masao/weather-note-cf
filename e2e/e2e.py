@@ -922,6 +922,13 @@ with sync_playwright() as p:
 
     # A. first view
     def a():
+        # 始めの見え方（11/10 を中心の 7 日、比べの表）で確かめる。A は両方の半分で最初に走る。
+        # 比べる表の使う所（比べの台帳 C22、DS-10）：資料不足の 11/6 の最高だけに「]」が付き、値は作った値のまま、ほかの日・ほかの項目には付かない。
+        marks = pg.evaluate("""() => [...document.querySelectorAll('.side-target .ins-mark')].map(m => { const c = m.closest('.cell-stack'); return { date: c?.querySelector('.cell-date')?.textContent ?? '', text: m.parentElement.textContent, cls: m.parentElement.className } })""")
+        r6 = row(INS_DAY)
+        want = sorted([f"{r6['max']:.1f}]", f"{round(r6['max'] - r6['min'], 1):.1f}]"])  # 最高と、最高から出す寒暖差
+        check("A00 比べる表：資料不足の 11/6 の最高と寒暖差だけに「]」、値は表のまま（DS-10、比べの台帳 C22）",
+              all("11/6" in m["date"] for m in marks) and sorted(m["text"] for m in marks) == want, (marks, want))
         # 比較の「まとめ」（12/10 渡辺さん a、改善レビュー R-04）：帯の先頭に 1日と同じ「まとめ」。押すと全部の項目を仲間ごとに（帯と同じ順）。
         pg.locator(".item-bar .ib-sum").click(); calm()
         heads = [t.strip() for t in pg.locator("aside.sheet .cs-group-head").all_inner_texts()]
@@ -2807,12 +2814,6 @@ with sync_playwright() as p:
     # IN. まとめの文（気づき、shared/insights）：1日のまとめは先頭の1文と区切り、比較は比較日の表の下に。文は切らない。
     def ins():
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
-        # 比べる表の使う所（比べの台帳 C22、DS-10）：資料不足の 11/6 の最高だけに「]」が付き、値は作った値のまま、ほかの日・ほかの項目には付かない。
-        marks = pg.evaluate("""() => [...document.querySelectorAll('.side-target .ins-mark')].map(m => { const c = m.closest('.cell-stack'); return { date: c?.querySelector('.cell-date')?.textContent ?? '', text: m.parentElement.textContent, cls: m.parentElement.className } })""")
-        r6 = row(INS_DAY)
-        want = sorted([f"{r6['max']:.1f}]", f"{round(r6['max'] - r6['min'], 1):.1f}]"])  # 最高と、最高から出す寒暖差
-        check("IN0 比べる表：資料不足の 11/6 の最高と寒暖差だけに「]」、値は表のまま（DS-10、比べの台帳 C22）",
-              all("11/6" in m["date"] for m in marks) and sorted(m["text"] for m in marks) == want, (marks, want))
         ci = pg.locator(".side-compare .compare-insight")
         check("IN1 比較日の表の下に、比較日のまとめが出る（先頭の1文は比較日が主語）", ci.count() == 1 and re.search(r"^([’']\d{2}/)?\d+/\d+（.）は、", txt(".compare-insight .insight-lead") or "") is not None, txt(".compare-insight") if ci.count() else "なし")
         # シートを下げて上に送ると、最後の行までシートの上に出る（下の空き＝いちばん低いシート＋帯の高さ）。

@@ -1007,7 +1007,7 @@
     "C21",
     "C22"
    ],
-   "open": "使う所：比べのまとめは描画の試験（test/data/compare-render.test.ts）、比べる表は e2e IN0 で埋めた。グラフの差の 1 文（Chart.tsx）の使う所はまだ"
+   "open": "使う所：比べのまとめは描画の試験（test/data/compare-render.test.ts）、比べる表は e2e A00 で埋めた。グラフの差の 1 文（Chart.tsx）の使う所はまだ"
   }
  ]
 }
