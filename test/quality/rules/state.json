@@ -400,6 +400,58 @@
    "fills": [
     "画面がどの日の行・どの項目で呼ぶか（使う所）：時刻ごとの比べの読み取り"
    ]
+  },
+  {
+   "id": "S7",
+   "rule": "月・年の期間の値（平均・合計・日数）は、日の記録が読み込み中の日が残る間は出さない（「—」）。取れなかった日は欠けとして数え「少なくとも」",
+   "weight": "必須",
+   "source": "集計の契約（M6 Phase 7、P5c-1）、全体レビュー S-01、12/12 渡辺さん（S9 の範囲 A：期間の「—」は S7）",
+   "scope": "月・年の概要",
+   "canon": {
+    "define": "src/data/store.ts DayView（empty）",
+    "compute": "src/ui/MonthReview.tsx statsOf・shownOf・countShown",
+    "use": [
+     "src/ui/MonthReview.tsx",
+     "src/ui/YearReview.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/ui/MonthReview.tsx",
+     "expr": "M.statsOf({getDay:(_s,d)=>d==='2026-11-03'?{state:'empty',row:null}:{state:'ready',row:{date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},temp:15,max:20,min:10,rain:1,sun:5},kind:'fixed',fetchedAt:0},getHours:()=>({state:'empty',rows:[]}),hoursComing:()=>false},'47893',['2026-11-01','2026-11-02','2026-11-03','2026-11-04']).temp",
+     "expect": null
+    }
+   ],
+   "mutations": [
+    {
+     "id": "S7-a",
+     "why": "読み込み中の日を欠けとして、残りの日で平均を出す",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "    if (!frame || loading) return null;\n    const r = aggregateOf(meaning, station, aggDays, frame);",
+     "replace": "    if (!frame) return null;\n    const r = aggregateOf(meaning, station, aggDays, frame);",
+     "probe": {
+      "module": "src/ui/MonthReview.tsx",
+      "expr": "M.statsOf({getDay:(_s,d)=>d==='2026-11-03'?{state:'empty',row:null}:{state:'ready',row:{date:d,n:+d.slice(8),type:'actual',provider:'JMA',raw:{},quality:{},temp:15,max:20,min:10,rain:1,sun:5},kind:'fixed',fetchedAt:0},getHours:()=>({state:'empty',rows:[]}),hoursComing:()=>false},'47893',['2026-11-01','2026-11-02','2026-11-03','2026-11-04']).temp"
+     },
+     "catch": [
+      {
+       "file": "test/data/month-day-loading.test.ts",
+       "test": "期間の値は読み込み中の日が残る間は出さない（S7） 1 日でも読み込み中なら、平均・合計・日数は「—」",
+       "wrong": "15.0"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「期間の代表」の材料：読み込み中の日）",
+   "targets": [
+    "statsOf",
+    "shownOf",
+    "countShown"
+   ],
+   "fills": [
+    "期間の集計を読み込み中・失敗の間は出さない（S7）"
+   ]
   }
  ],
  "holes": [
@@ -414,13 +466,20 @@
    "package": "状態",
    "hole": "期間の集計を読み込み中・失敗の間は出さない（S7）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "S7"
+   ]
   },
   {
    "package": "状態",
-   "hole": "値が無い欄に無いわけの印（S9）を、天気の値の画面すべてで",
+   "hole": "値が無い欄に無いわけの印（S9）を、1 日・1 時刻の値の欄で（12/12 18:40 渡辺さん A）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "S2b",
+    "S9a",
+    "S9b"
+   ],
+   "open": "比べる表・ひと目・1 日の画面の文・時刻ごとの比べは済み。残りの「—」は見張り（増やさない）のまま、触るときに直す"
   },
   {
    "package": "状態",
