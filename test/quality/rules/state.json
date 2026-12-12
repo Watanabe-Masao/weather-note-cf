@@ -338,7 +338,8 @@
       {
        "file": "test/data/day-glance-states.test.ts",
        "test": "ひと目の札：値が無いときは無いわけ（S9） 元の表が × なら「欠測」、/// なら「観測値なし」、空欄なら「判定できない」",
-       "wrong": "値なし"
+       "wrong": "値なし 値なし 値なし",
+       "exact": true
       }
      ]
     }

@@ -43,12 +43,14 @@
       {
        "file": "test/data/week-value.test.ts",
        "test": "曜日のページの値：資料不足を外す（M-04） 最高の平均に資料不足の 99 を入れない（4日中3日の平均）",
-       "wrong": "12.0"
+       "wrong": "12.0",
+       "exact": true
       },
       {
        "file": "test/data/week-detail.test.ts",
        "test": "曜日のページ 資料不足の値は曜日の平均に入れず、使えた日の数を添える（M-04、12/12）",
-       "wrong": "5日中4日"
+       "wrong": "12.0",
+       "exact": true
       }
      ]
     },
@@ -62,7 +64,7 @@
       {
        "file": "test/data/week-detail.test.ts",
        "test": "曜日のページ 読み込み中の日があれば、曜日の値も差も「—」（欠けと取り違えない、12/12）",
-       "wrong": "not to match /\\d+\\.\\d/"
+       "wrong": "（5日中4日）"
       }
      ]
     },
