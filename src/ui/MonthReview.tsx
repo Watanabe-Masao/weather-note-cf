@@ -40,7 +40,7 @@ import { meets, TH } from "../../shared/weatherThresholds";
 import { type AggDay, aggregateOf, type PairDiff, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/public";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 import { mean, sum } from "../monthMath";
-import { standoutsOf } from "../monthReport";
+import { standoutText, standoutWire, standoutsOf } from "../monthReport";
 import { type WeekMeasure, type WeekVal, weekDays, weekDiff, weekPair, weekText, weekValue } from "../monthWeek";
 
 /** 前年同曜日: 52 weeks back. */
@@ -412,7 +412,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // 寄りの言葉も組でそろえた値から（P5c-2）。
   lean.push(...leanWords(pr, "month"));
   // AI のふりかえりの試作に渡す数字（文は渡さない、shared/reviewText.ts）。記録が1日も無ければ渡さない。
-  const dayOf = (label: string) => standouts.find((s) => s.label === label)?.p ?? null;
+  const dayOf = (label: string) => standoutWire(standouts.find((s) => s.label === label));
   // AI に渡す数字（P5c-2b、集計の契約 2-5）：印を付けて渡す。下限は lower（事実の文は「少なくとも」）、欠けた日を除いた平均は
   // used・of、前年との比べは組でそろえた値（pair）。札のある平均と下限 0 は渡さない。前年の値そのもの（prev）は渡さない。
   const pairW = (k: StatKey) => {
@@ -441,9 +441,10 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           ...(ca("hot30") != null ? { hot30: a.hot30 } : {}),
           // 冬日も、そろったときだけ渡す（M-03：欠けた日を「冬日でない」と数えない）。
           ...(a.whole.frost ? { frost: a.frost } : {}),
-          hottest: dayOf("いちばん暑い日") ?? undefined,
-          coldest: dayOf("いちばん寒い日") ?? undefined,
-          wettest: dayOf("雨がいちばん多い日") ?? undefined,
+          // 目立った日は、そろって 1 日に決まるときだけ（12/12 意味修正）。
+          hottest: dayOf("いちばん暑い日"),
+          coldest: dayOf("いちばん寒い日"),
+          wettest: dayOf("雨がいちばん多い日"),
         };
   const leanRecent = recentLeanOf(store, station, sel, today, rc);
   const [tab, setTab] = useState<"sum" | "days" | "trend" | "feel">("sum");
@@ -593,7 +594,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
             <PairNote pairs={pr} keys={["temp", "max", "min", "rain", "rainDays", "sun", "hot25", "hot30"]} />
             <p className="chart-key-note">雨の日は1mm以上、夏日は最高25℃以上、真夏日は30℃以上の日。</p>
             <SectionHead title={picked.size ? `選んだ ${picked.size}日のレポート` : "月のレポート"} />
-            <MonthReport store={store} station={station} days={sel} daysB={selB} parts={parts} rows={a.rows} rowsB={b.rows} picked={picked.size > 0} typhoons={typhoons} typhoonsB={typhoonsB} typhoonKnown={typhoonKnown} standouts={standouts.map((x) => (x.p ? `${x.label}は ${md(x.p.date)}（${x.fmt(x.p.v)}）。` : ""))} />
+            <MonthReport store={store} station={station} days={sel} daysB={selB} parts={parts} rows={a.rows} rowsB={b.rows} picked={picked.size > 0} typhoons={typhoons} typhoonsB={typhoonsB} typhoonKnown={typhoonKnown} standouts={standouts.map((x) => standoutText(x, md))} />
           </>
         )}
         {tab === "days" && (
@@ -1367,6 +1368,8 @@ export function MonthReport({
   const prevDays = (n: number, k: string, lead: string, tail = "") => (whole(rowsB, k) ? `${lead}${n}日${tail}` : "");
   const spread = rows.map((r, i) => ({ d: days[i], v: val(r, "max") != null && val(r, "min") != null ? val(r, "max")! - val(r, "min")! : null })).filter((x) => x.v != null) as { d: string; v: number }[];
   const bigSpread = spread.filter((x) => meets(TH.wideRangeDay, x.v)).length;
+  // 欠けた日（最高か最低が無い・資料不足）があれば「少なくとも」（P5c-1 と同じ。12/12 意味修正）。
+  const spreadWhole = spread.length === days.length;
 
   // 雨と日差し: the longest wet and sunny runs, the wettest third.
   // 資料不足の日は、値の無い日と同じく続きを切る（「少なくとも N 日」と言うのは P5c）。
@@ -1376,7 +1379,9 @@ export function MonthReport({
   // 旬は気象庁の取り決めの区切りで、合計どうしで比べる。日数の違う旬（下旬 8〜11 日）は日数を添える。
   const last = days.at(-1);
   const monthDone = !picked && last != null && addDays(last, 1).slice(5, 7) !== last.slice(5, 7) && days.length === +last.slice(8);
-  const wettest = monthDone && thirds.every((t) => t.rain != null) ? [...thirds].sort((x, y) => (y.rain ?? 0) - (x.rain ?? 0))[0] : null;
+  const byRain = [...thirds].sort((x, y) => (y.rain ?? 0) - (x.rain ?? 0));
+  // 見せる桁（mm の整数）で 2 つ目と同じなら「いちばん」と言わない（12/12 意味修正：同じ量の旬から 1 つを選ばない）。
+  const wettest = monthDone && thirds.every((t) => t.rain != null) && f0(byRain[0].rain) !== f0(byRain[1].rain) ? byRain[0] : null;
   const thirdDays = (name: string) => THIRDS.filter(([n]) => n === name).map(([, lo, hi]) => days.filter((d) => +d.slice(8) >= lo && +d.slice(8) <= hi).length)[0] ?? 0;
   const sunnyDays = vals(rows, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
   const sunnyDaysB = vals(rowsB, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
@@ -1463,7 +1468,7 @@ export function MonthReport({
       "気温",
       [
         `夏日（25℃以上）は ${nDays(hot, rows, "max")}${prevDays(hotB, "max", "、前年同曜日は ")}。`,
-        bigSpread ? `寒暖差 ${TH.wideRangeDay.value}℃以上の日が ${bigSpread}日。` : "",
+        bigSpread ? `寒暖差 ${TH.wideRangeDay.value}℃以上の日が ${spreadWhole ? "" : "少なくとも "}${bigSpread}日。` : "",
       ],
     ],
     [
