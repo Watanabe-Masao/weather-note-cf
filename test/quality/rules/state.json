@@ -174,7 +174,7 @@
    "mutations": [
     {
      "id": "S4-a",
-     "why": "時別の視程の始まりを 1 日遅らせる（境の日を取り違える）……ではなく、始まり前の日も判定できないと言う",
+     "why": "始まる前の日も「判定できない」と言う（対象外を見ない）",
      "file": "shared/availability.ts",
      "find": "  if (!x.forecast && x.date < availabilityOf(x.field).from) return \"outside\";",
      "replace": "  if (!x.forecast && x.date < availabilityOf(x.field).from && false) return \"outside\";",
