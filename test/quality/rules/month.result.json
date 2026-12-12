@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/month.json",
- "head": "26bba035",
- "at": "2026-12-12T12:35:07.028Z",
+ "head": "533396e0",
+ "at": "2026-12-12T12:50:49.376Z",
  "results": [
   {
    "rule": "Y6",
@@ -69,7 +69,7 @@
      "wrong": "not to match /\\d+\\.\\d/",
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected ' 最高 最低 雨の日 降水量 日照 晴れの日 日中の肌感 月 12.0 —…' not to match /\\d+\\.\\d/",
+     "message": "AssertionError: expected ' 最高 最低 雨の日 降水量 日照 晴れの日 日中の肌感 月 12.0 （…' not to match /\\d+\\.\\d/",
      "reason": "狙った誤答で落ちた"
     }
    ],
