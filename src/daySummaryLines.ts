@@ -104,6 +104,9 @@ function rainLine(x: SummaryInput): string {
     return x.hoursState === "loading" ? "読み込み中…" : x.hoursState === "error" ? "雨のデータを取れませんでした" : "雨のデータがありません";
   }
   if (part) return `${known.length}時間分だけ分かっています（その中では雨なし）`;
+  // どの 1 時間も 0.5mm に届かなくても、日の量が 0.5mm 以上なら量で言う（表は同じ日に「雨 4.8mm」。否定は日の量も見てから。
+  // 12/13 完了審査 F-04：Open-Meteo の予報は 0.1mm 刻みなので、弱い雨が長く続く予報の日に起きる）。
+  if (total != null && total >= 0.5) return `雨 ${formatNumber(total, 1)}mm（どの1時間も0.5mmに届かない）`;
   return x.past ? pastNoRain(known) : "雨の見込みはありません";
 }
 

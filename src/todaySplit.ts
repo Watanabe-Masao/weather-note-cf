@@ -13,7 +13,7 @@ export interface Part {
   max: { v: number; n: number } | null;
   min: { v: number; n: number } | null;
   rain: number | null;
-  /** 雨の値がそろった時刻（1〜24）。「このあと雨の予報はありません」は、このあとの時刻が全部そろったときだけ（12/12 渡辺さん）。 */
+  /** 雨の値がそろった時刻（1〜24）。「このあと 0.5mm 以上の雨の予報はありません」は、このあとの時刻が全部そろったときだけ（12/12 渡辺さん、言い方は 12/13 J3）。 */
   rainHours?: number[];
   wind: { v: number; n: number } | null;
 }
@@ -101,7 +101,8 @@ export function restWord(s: { obs: Part; fc: Shown }, group: SplitGroup = "temp"
     // 1 時間の雨の判定は shared/weatherThresholds.ts の正本（P4a、移すだけ）。
     if (meets(TH.hourRainLikely, s.fc.rain ?? 0)) out.push(`このあと雨 ${formatNumber(s.fc.rain ?? 0, 1)}mm の予報`);
     // このあとの雨の予報が 1 時間でも欠けている・時刻が抜けているときは「ありません」と言わない（否定の文はそろったときだけ、P10b・12/12 渡辺さん）。
-    else if (rainAllKnown(s.obs, s.fc) && meets(TH.hourRainLikely, s.obs.rain ?? 0)) out.push("このあと雨の予報はありません");
+    // このあとの合計は 0.5mm に届かない（0.4mm でもありうる）ので、過ぎた日（D10）とそろえて「0.5mm 以上の」と言う（12/13 完了審査 F-04、渡辺さん J3）。
+    else if (rainAllKnown(s.obs, s.fc) && meets(TH.hourRainLikely, s.obs.rain ?? 0)) out.push("このあと 0.5mm 以上の雨の予報はありません");
   }
   return out.join("。") + (out.length ? "。" : "");
 }
