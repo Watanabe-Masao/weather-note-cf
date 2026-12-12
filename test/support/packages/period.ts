@@ -34,12 +34,14 @@ export function checkPeriod(t: PeriodTarget): string[] {
   const { field, make, need } = t;
   const all = Array.from({ length: 24 }, (_, i) => hour(i + 1, field, i + 1));
   const full = make === "max" ? 24 : make === "min" ? 1 : 300;
+  // 混ぜてはいけない値は、作り方で選ばれる向きに外れた値にする（最低なら −999、最高・合計なら 999）。でないと混ぜても答えが変わらず見逃す（12/12：最低で見逃した）。
+  const odd = make === "min" ? -999 : 999;
   const cases: { what: string; hours: WeatherRow[]; want: number | null; check: string }[] = [
     { what: "24 時間そろった", hours: all, want: full, check: "P-1・P-5" },
     { what: `ちょうど要る ${need} 時間`, hours: all.slice(24 - need), want: make === "max" ? 24 : make === "min" ? 25 - need : need === 24 ? 300 : null, check: "P-1" },
     { what: `要る数に 1 つ足りない（${need - 1} 時間）`, hours: all.slice(24 - need + 1), want: null, check: "P-1" },
-    { what: "観測の日に予報の 1 時間（値 999）が混ざる", hours: [...all.slice(0, 23), hour(24, field, 999, { type: "forecast", provider: "Open-Meteo" })], want: need <= 23 ? (make === "min" ? 1 : make === "max" ? 23 : null) : null, check: "P-2" },
-    { what: "資料不足の 1 時間（値 999）", hours: all.map((h) => (h.n === 24 ? { ...h, [field]: 999, quality: { [field]: "insufficient" as const } } : h)), want: need <= 23 ? (make === "min" ? 1 : make === "max" ? 23 : null) : null, check: "P-3" },
+    { what: `観測の日に予報の 1 時間（値 ${odd}）が混ざる`, hours: [...all.slice(0, 23), hour(24, field, odd, { type: "forecast", provider: "Open-Meteo" })], want: need <= 23 ? (make === "min" ? 1 : make === "max" ? 23 : null) : null, check: "P-2" },
+    { what: `資料不足の 1 時間（値 ${odd}）`, hours: all.map((h) => (h.n === 24 ? { ...h, [field]: odd, quality: { [field]: "insufficient" as const } } : h)), want: need <= 23 ? (make === "min" ? 1 : make === "max" ? 23 : null) : null, check: "P-3" },
     { what: "欠けた 1 時間（null）", hours: all.map((h) => (h.n === 1 ? { ...h, [field]: null } : h)), want: need <= 23 ? (make === "max" ? 24 : make === "min" ? 2 : null) : null, check: "P-4" },
   ];
   return cases.flatMap(({ what, hours, want, check }) => {
