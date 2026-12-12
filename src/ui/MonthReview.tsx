@@ -40,7 +40,9 @@ import { meets, TH } from "../../shared/weatherThresholds";
 import { type AggDay, aggregateOf, type PairDiff, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/public";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 import { mean, sum } from "../monthMath";
-import { standoutText, standoutWire, standoutsOf } from "../monthReport";
+import { standoutText, standoutsOf } from "../monthReport";
+import { cmpOf, reviewWireOf } from "../monthWire";
+export { cmpOf };
 import { type WeekMeasure, type WeekVal, weekDays, weekDiff, weekPair, weekText, weekValue } from "../monthWeek";
 
 /** 前年同曜日: 52 weeks back. */
@@ -88,7 +90,6 @@ export interface MonthStats {
 }
 export type StatKey = "temp" | "max" | "min" | "rain" | "sun" | "rainDays" | "hot25" | "hot30";
 /** 差・言葉・順位・AI に使ってよい値（下限か札があれば null：集計の契約 2-5）。 */
-export const cmpOf = (s: MonthStats, k: StatKey): number | null => (s.q[k]?.lower || s.q[k]?.over ? null : (s[k] as number | null));
 /** 見せる文字（案 A、12/9 渡辺さん）：下限は「少なくとも」、下限が 0 なら「—」（無かったと読めるため）。 */
 export const shownOf = (s: MonthStats, k: StatKey, digits: number, unit = ""): string => {
   const v = s[k] as number | null;
@@ -403,8 +404,6 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
     { key: "hot30", label: "真夏日", text: true, unit: "", a: shownOf(a, "hot30", 0, "日"), b: shownOf(b, "hot30", 0, "日"), ...pairCell(pr.hot30, 0) },
   ];
   // 差・言葉・AI に使う値（印があれば null）。
-  const ca = (k: StatKey) => cmpOf(a, k);
-  const cb = (k: StatKey) => cmpOf(b, k);
   // The days that stood out（src/monthReport.ts、12/12 に移した）。
   const standouts = standoutsOf(a.rows, sel);
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
@@ -412,41 +411,8 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   const lean: string[] = [];
   // 寄りの言葉も組でそろえた値から（P5c-2）。
   lean.push(...leanWords(pr, "month"));
-  // AI のふりかえりの試作に渡す数字（文は渡さない、shared/reviewText.ts）。記録が1日も無ければ渡さない。
-  const dayOf = (label: string) => standoutWire(standouts.find((s) => s.label === label));
-  // AI に渡す数字（P5c-2b、集計の契約 2-5）：印を付けて渡す。下限は lower（事実の文は「少なくとも」）、欠けた日を除いた平均は
-  // used・of、前年との比べは組でそろえた値（pair）。札のある平均と下限 0 は渡さない。前年の値そのもの（prev）は渡さない。
-  const pairW = (k: StatKey) => {
-    const p = pr[k];
-    return p ? { pair: { a: p.a, b: p.b, days: p.pairs, of: p.expected } } : {};
-  };
-  const est = (k: StatKey) => (a.q[k]?.est ? { used: a.q[k]!.est!.used, of: a.q[k]!.est!.expected } : {});
-  const meanW = (k: "temp" | "max" | "min") => (a[k] == null || a.q[k]?.over ? undefined : { v: a[k] as number, ...est(k), ...pairW(k) });
-  const totalW = (k: "rain" | "sun") => (a[k] == null || (a.q[k]?.lower && a[k] === 0) ? undefined : { v: a[k] as number, ...(a.q[k]?.lower ? { lower: true as const } : {}), ...pairW(k) });
-  const rainW = totalW("rain");
-  const reviewWire: ReviewWire | null =
-    meanW("temp") == null || !sel.length
-      ? null
-      : {
-          month,
-          days: a.rows.filter(Boolean).length,
-          upTo: sel[sel.length - 1],
-          temp: meanW("temp"),
-          max: meanW("max"),
-          min: meanW("min"),
-          rain: rainW && { ...rainW, ...(a.q.rainDays?.lower ? (a.rainDays > 0 ? { days: a.rainDays, daysLower: true as const } : {}) : { days: a.rainDays }), ...(cb("rainDays") != null ? { prevDays: b.rainDays } : {}) },
-          sun: totalW("sun"),
-          recent: rc ? recentWire(rc) : undefined,
-          // 夏日・真夏日は下限なら渡さない（0 と取り違えない。事実の文は 1 日以上のときだけ）。
-          ...(ca("hot25") != null ? { hot25: a.hot25 } : {}),
-          ...(ca("hot30") != null ? { hot30: a.hot30 } : {}),
-          // 冬日も、そろったときだけ渡す（M-03：欠けた日を「冬日でない」と数えない）。
-          ...(a.whole.frost ? { frost: a.frost } : {}),
-          // 目立った日は、そろって 1 日に決まるときだけ（12/12 意味修正）。
-          hottest: dayOf("いちばん暑い日"),
-          coldest: dayOf("いちばん寒い日"),
-          wettest: dayOf("雨がいちばん多い日"),
-        };
+  // AI のふりかえりの試作に渡す数字（src/monthWire.ts、12/13 に移した：完了審査 U-01・Y9）。
+  const reviewWire = reviewWireOf({ month, sel, a, b, pr, recent: rc ? recentWire(rc) : undefined, standouts });
   const leanRecent = recentLeanOf(store, station, sel, today, rc);
   const [tab, setTab] = useState<"sum" | "days" | "trend" | "feel">("sum");
   const [calOpen, setCalOpen] = useState(false);
