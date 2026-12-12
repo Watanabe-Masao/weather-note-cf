@@ -29,7 +29,8 @@ export function dayStateCounts(store: WeatherStore | null, station: string, days
 /** 状態の 1 行（年・月の概要の下）：読み込み中があれば読み込み中だけを言い、終わってから取れなかった日・記録の無い日を言う。何も無ければ null。 */
 export function dayStateNote(c: DayStateCounts, total: number): string | null {
   if (c.loading > 0) return `記録を読み込んでいます（${total - c.loading}/${total}日）。`;
-  const parts = [c.failed ? `取得できなかった日 ${c.failed}日` : "", c.none ? `記録の無い日 ${c.none}日` : ""].filter(Boolean);
+  // 言い方（12/12 渡辺さん J2・行の無い日）：取れなかった日は「取れなかった」、行の無い日は「記録が見つからない」（無いとは言い切らない：判定できない、S-05）。
+  const parts = [c.failed ? `取れなかった日 ${c.failed}日` : "", c.none ? `記録が見つからない日 ${c.none}日` : ""].filter(Boolean);
   return parts.length ? `${parts.join("・")}があります（欠けとして数えています）。` : null;
 }
 
@@ -55,7 +56,9 @@ export function hoursStateOf(store: WeatherStore | null, station: string, date: 
 /** 値の無いときの言い方（読み込み中は null：骨組みや「…」のまま）。future は今日より先の日（記録でなく予報）。 */
 export function missingText(state: OneState, what: "day" | "hours", future: boolean): string | null {
   const thing = what === "day" ? (future ? "この日の予報" : "この日の記録") : future ? "時間ごとの予報" : "時間ごとの値";
-  if (state === "failed") return `${thing}を取得できませんでした`;
-  if (state === "none") return `${thing}はありません`;
+  // 12/12 渡辺さん：取得失敗の文は「取れませんでした」（J2）。行の無い過ぎた日は無いと言い切らず「見つかりません」（正本 whyMissing の判定できない、S-05）。
+  // 先の日（予報）で行が無いのは予報の範囲の外（対象外）なので「ありません」のまま。
+  if (state === "failed") return `${thing}を取れませんでした`;
+  if (state === "none") return future ? `${thing}はありません` : `${thing}が見つかりません（まだ出ていないのか、観測していないのかは分かりません）`;
   return null;
 }

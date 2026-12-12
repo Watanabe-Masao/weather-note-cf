@@ -525,7 +525,7 @@ function HourStatus({ state, error, onRetry }: { state?: string; error?: string;
   if (state === "error")
     return (
       <div className="state-overlay error" role="alert">
-        <b>時間ごとのデータを取得できませんでした</b>
+        <b>時間ごとのデータを取れませんでした</b>
         {error && <small>{error}</small>}
         <Button size="sm" onClick={onRetry}>
           再試行

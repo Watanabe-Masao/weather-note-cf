@@ -31,7 +31,7 @@ export function TyphoonCard({ station, info, onCompare }: { station: string; inf
   if (info.state === "failed")
     return (
       <p className="typhoon-failed" role="status">
-        台風情報を取得できませんでした。台風があっても、いまは出ていないことがあります。
+        台風情報を取れませんでした。台風があっても、いまは出ていないことがあります。
       </p>
     );
   // Nothing to show from a reading that is old: say the reading is old (it may have missed a typhoon).

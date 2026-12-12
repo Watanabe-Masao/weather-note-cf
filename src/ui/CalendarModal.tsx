@@ -315,7 +315,7 @@ function Body(p: Props) {
             {ins && <span>「]」は{INSUFFICIENT.label}（気象庁の表の印）。値は出しますが、月の概要などの計算には入れません。</span>}
             {failed && (
               <span>
-                取得できなかった日があります（—）。
+                取れなかった日があります（—）。
                 <Button size="sm" onClick={() => p.store?.retryAll()}>
                   再試行
                 </Button>

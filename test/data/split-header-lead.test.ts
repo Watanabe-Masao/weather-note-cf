@@ -8,9 +8,9 @@ describe("実績のそろい具合の一言（FH-01）", () => {
     expect(actualLead("today", "loading", null, 0)).toBe("読み込み中");
     expect(actualLead("today", "none", null, 0)).toBe("観測はこれから");
   });
-  it("過ぎた日：読み込み中・取得できなかった・欠けた・記録が無い を分ける（「まだ」と言わない）", () => {
+  it("過ぎた日：読み込み中・取れなかった・欠けた・記録が無い を分ける（「まだ」と言わない）", () => {
     expect(actualLead("past", "loading", null, 0)).toBe("読み込み中");
-    expect(actualLead("past", "failed", null, 0)).toBe("時間ごとの値を取得できませんでした");
+    expect(actualLead("past", "failed", null, 0)).toBe("時間ごとの値を取れませんでした");
     expect(actualLead("past", "ready", 23, 23)).toBe("23時間分（欠けあり）");
     expect(actualLead("past", "none", null, 0)).toBe("時間ごとの記録はありません");
     for (const st of ["loading", "failed", "ready", "none"] as const) expect(actualLead("past", st, null, 0)).not.toContain("まだ");
