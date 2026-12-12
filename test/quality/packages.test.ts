@@ -7,6 +7,10 @@ import { checkMissingPair, COMMON } from "../support/packages/common";
 import { checkDiff, DIFF } from "../support/packages/diff";
 import { checkSentence, SENTENCE } from "../support/packages/sentence";
 import { checkDayShift, checkJstDay, DATES } from "../support/packages/dates";
+import { checkInsufficient, checkSourceTag, MARKS } from "../support/packages/marks";
+import { formatValue } from "../../src/design/format";
+import { withInsufficientMark } from "../../src/compareBoardRead";
+import { sourceTag } from "../../src/sourceTag";
 import { addDays, jstToday } from "../../shared/dates";
 import { matchDate } from "../../src/compare";
 
@@ -55,6 +59,19 @@ describe("層 1 共通 C-c（日付の境目）", () => {
     ]));
 });
 
+describe("層 1 共通 C-b（印を運ぶ）", () => {
+  const fail = (errors: string[]) => {
+    if (errors.length) throw new Error(errors.join("\n"));
+  };
+  it("比べる表（値の欄と差の欄）", () =>
+    fail(checkInsufficient((a, b, ins) => ({ a: withInsufficientMark(formatValue(a, "℃"), ins.a), b: withInsufficientMark(formatValue(b, "℃"), ins.b), diff: boardDiffCell(a, b, "℃", () => true, ins.a || ins.b).text }), "—")));
+  it("比べのまとめの行（summaryCells）", () =>
+    fail(checkInsufficient((a, b, ins) => summaryCells("max", a, b, 1, undefined, { insufficient: ins }), "")));
+  it("差の 1 文（diffSentence）", () =>
+    fail(checkInsufficient((a, b, ins) => ({ diff: diffSentence("最高気温", "℃", a, b, 1, "前年", false, undefined, false, ins.a || ins.b) }), "最高気温は資料不足の値があるため、差は出せません")));
+  it("出どころの札（sourceTag）", () => fail(checkSourceTag((r, kind) => sourceTag(r, kind))));
+});
+
 describe("層 1 共通 C-a（欠けを 0 として扱わない）", () => {
   for (const t of DIFF_TARGETS) it(`${t.name}`, () => expect(checkMissingPair(t.f, t.none).join("\n")).toBe(""));
 });
@@ -81,6 +98,9 @@ describe("確かめの確かめ（わざと誤った実装を落とす）", () =
   it("向きを逆にする実装を、S-1 で落とす", () => expect(checkSentence((a, b, f) => say(b, a, f)?.replace("前年より", "前年より") ?? null).join()).toMatch(/S-1/));
   it("「見込み」を付け忘れる実装を、S-5 で落とす", () => expect(checkSentence((a, b) => say(a, b, false)).join()).toMatch(/S-5/));
   it("欠けを 0 として文にする実装を、S-6 で落とす", () => expect(checkSentence((a, b, f) => say(a ?? 0, b ?? 0, f)).join()).toMatch(/S-6/));
+  it("資料不足の印を落とす実装を、C-b1 で落とす", () => expect(checkInsufficient((a, b) => ({ a: formatValue(a, "℃"), b: formatValue(b, "℃"), diff: "—" }), "—").join()).toMatch(/C-b1/));
+  it("資料不足でも差を出す実装を、C-b2 で落とす", () => expect(checkInsufficient((a, b, ins) => ({ a: withInsufficientMark(formatValue(a, "℃"), ins.a), diff: boardDiffCell(a, b, "℃", () => true).text }), "—").join()).toMatch(/C-b2/));
+  it("予報の行に確定の札を付ける実装を、C-b4 で落とす", () => expect(checkSourceTag((r, kind) => (kind === "fixed" || r.provider === "Open-Meteo" ? "確定" : sourceTag(r, kind))).join()).toMatch(/C-b4/));
   it("UTC の日付を使う実装を、C-c1 で落とす", () => expect(checkJstDay((ms) => new Date(ms).toISOString().slice(0, 10)).join()).toMatch(/C-c1/));
   it("月の日数を 30 日とみなす実装を、C-c2 で落とす", () => {
     const naive = (d: string, n: number) => {
@@ -101,7 +121,7 @@ describe("確かめの確かめ（わざと誤った実装を落とす）", () =
 });
 
 describe("パッケージの「確かめること」と「確かめられないこと」が書いてある", () => {
-  for (const p of [COMMON, DATES, DIFF, SENTENCE]) it(p.name, () => {
+  for (const p of [COMMON, DATES, MARKS, DIFF, SENTENCE]) it(p.name, () => {
     expect(p.checks.length).toBeGreaterThan(0);
     expect(p.cannot.length).toBeGreaterThan(0);
   });

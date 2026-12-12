@@ -834,6 +834,107 @@
    "fills": [
     "共通：日付の境目（C-c）"
    ]
+  },
+  {
+   "id": "C22",
+   "rule": "資料不足（「]」）の値は、比べる表・まとめで値を残して「]」を添え、どちらかが資料不足なら差と差の 1 文を作らない。出どころの札は予報と実績を取り違えない",
+   "weight": "必須",
+   "source": "DS-10（12/1 Q10）、12/12 渡辺さん（比べの画面も寄せる）、外の審査 R-07・R-11",
+   "scope": "比べる表・比べのまとめ・差の 1 文・出どころの札",
+   "canon": {
+    "define": "shared/availability.ts isInsufficient、src/sourceTag.ts sourceTag",
+    "compute": "src/compareBoardRead.ts seriesInsufficient・withInsufficientMark・boardDiffCell、src/ui/chartDiff.ts summaryCells・diffSentence",
+    "use": [
+     "src/ui/CompareBoard.tsx",
+     "src/ui/CompareSummary.tsx",
+     "src/ui/Chart.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/compareBoardRead.ts",
+     "expr": "M.withInsufficientMark('12.3', true)",
+     "expect": "12.3]"
+    },
+    {
+     "module": "src/compareBoardRead.ts",
+     "expr": "M.boardDiffCell(12.3, 10, '℃', () => true, true).text",
+     "expect": "—"
+    },
+    {
+     "module": "src/ui/chartDiff.ts",
+     "expr": "M.diffSentence('最高気温','℃',12.3,10,1,'前年',false,undefined,false,true)",
+     "expect": "最高気温は資料不足の値があるため、差は出せません"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C22-a",
+     "why": "資料不足の印を落とす",
+     "file": "src/compareBoardRead.ts",
+     "find": "(insufficient && /\\d$/.test(text) ? `${text}]` : text)",
+     "replace": "(insufficient && /\\d$/.test(text) ? text : text)",
+     "probe": {
+      "module": "src/compareBoardRead.ts",
+      "expr": "M.withInsufficientMark('12.3', true)"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 1 共通 C-b（印を運ぶ） 比べる表（値の欄と差の欄）",
+       "wrong": "\"12.3\""
+      }
+     ]
+    },
+    {
+     "id": "C22-b",
+     "why": "資料不足でも比べる表の差を出す",
+     "file": "src/compareBoardRead.ts",
+     "find": "(insufficient ? \"\" : signedDiff(a, b, unit))",
+     "replace": "(insufficient ? signedDiff(a, b, unit) : signedDiff(a, b, unit))",
+     "probe": {
+      "module": "src/compareBoardRead.ts",
+      "expr": "M.boardDiffCell(12.3, 10, '℃', () => true, true).text"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 1 共通 C-b（印を運ぶ） 比べる表（値の欄と差の欄）",
+       "wrong": "+2.3"
+      }
+     ]
+    },
+    {
+     "id": "C22-c",
+     "why": "資料不足でも差の 1 文を作る",
+     "file": "src/ui/chartDiff.ts",
+     "find": "  if (insufficient && a != null && b != null) return",
+     "replace": "  if (false && insufficient && a != null && b != null) return",
+     "probe": {
+      "module": "src/ui/chartDiff.ts",
+      "expr": "M.diffSentence('最高気温','℃',12.3,10,1,'前年',false,undefined,false,true)"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 1 共通 C-b（印を運ぶ） 差の 1 文（diffSentence）",
+       "wrong": "2.3℃ 高い"
+      }
+     ]
+    }
+   ],
+   "layer": 1,
+   "contract": "共通 C-b",
+   "targets": [
+    "withInsufficientMark",
+    "boardDiffCell",
+    "summaryCells",
+    "diffSentence",
+    "sourceTag"
+   ],
+   "fills": [
+    "共通：印（予報・補完・資料不足・打ち切り）を落とさない（C-b）"
+   ]
   }
  ],
  "layers": "層 1 共通・層 2 型（test/support/packages/*.ts、当てる関数は test/quality/packages.test.ts）・層 3 個別。docs/test-quality.md「試験の層」",
@@ -903,9 +1004,10 @@
    "hole": "印（予報・補完・資料不足・打ち切り）を落とさない（C-b）・日付の境目（C-c）",
    "must": true,
    "filledBy": [
-    "C21"
+    "C21",
+    "C22"
    ],
-   "open": "C-c は C21 で埋めた。C-b（印を運ぶ）のパッケージはまだ"
+   "open": "打ち切り（視程 20 km以上）は C07。使う所（3 つの部品が正しい行を渡すか）は描画の試験がまだ"
   }
  ]
 }

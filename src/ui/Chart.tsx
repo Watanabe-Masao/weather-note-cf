@@ -13,6 +13,7 @@ import { type ChartMetric, extremeNote, graphSeries } from "../chartMetrics";
 import { barLook, barPath, DATA, lineLook, RADIUS, SHAPE } from "../design/tokens";
 import { Button, Chip, ForecastHatch, GraphReadout, GuideLines, BarSample, InfoNote, LineSample, RangeSample, Segmented } from "./kit";
 import type { WeatherStore } from "../data/store";
+import { seriesInsufficient } from "../compareBoardRead";
 import { dateLabel, digitsOf, niceTicks, shortDay, signedDiff, tickLabel } from "../design/format";
 import { FeelContext } from "./FeelBar";
 import { BetaContext } from "../beta/settings";
@@ -391,7 +392,9 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
           const today = jstToday();
           const cap = atLeastCapOf(metric.id);
           // 上限のある項目（視程）は「最小視程」のように項目の名前まで言う（12/4 レビューの言い方）。
-          return diffSentence(cap != null ? `${first.s.label}${metric.label}` : first.s.label, first.s.unit ?? metric.unit, a, b, digitsOf(first.s.unit ?? metric.unit), who, shownDay > today, cap, apart);
+          // 資料不足（「]」）の値からは差の文を作らない（DS-10、12/12 渡辺さん）。
+          const ins = seriesInsufficient(store?.getDay(station, shownDay).row, first.s.key) || seriesInsufficient(store?.getDay(station, shownPartner).row, first.s.key);
+          return diffSentence(cap != null ? `${first.s.label}${metric.label}` : first.s.label, first.s.unit ?? metric.unit, a, b, digitsOf(first.s.unit ?? metric.unit), who, shownDay > today, cap, apart, ins);
         })()}
         rows={series
           .filter((x) => !x.compare && !x.s.thin)

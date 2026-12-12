@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/compare.json",
- "head": "0e4124cb",
- "at": "2026-12-11T23:43:14.496Z",
+ "head": "62653198",
+ "at": "2026-12-12T01:12:32.362Z",
  "results": [
   {
    "rule": "C01",
@@ -407,6 +407,60 @@
     }
    ],
    "verdict": "守られている"
+  },
+  {
+   "rule": "C22",
+   "mutation": "C22-a",
+   "why": "資料不足の印を落とす",
+   "wrong": "12.3",
+   "catch": [
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "層 1 共通 C-b（印を運ぶ） 比べる表（値の欄と差の欄）",
+     "wrong": "\"12.3\"",
+     "found": 1,
+     "failed": 1,
+     "message": "Error: C-b1・C-b2 対象 12.3（資料不足 true）は \"12.3]\" のはずが \"12.3\"",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C22",
+   "mutation": "C22-b",
+   "why": "資料不足でも比べる表の差を出す",
+   "wrong": "+2.3",
+   "catch": [
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "層 1 共通 C-b（印を運ぶ） 比べる表（値の欄と差の欄）",
+     "wrong": "+2.3",
+     "found": 1,
+     "failed": 1,
+     "message": "Error: C-b1・C-b2 資料不足があるので差は \"—\" のはずが \"+2.3\"",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C22",
+   "mutation": "C22-c",
+   "why": "資料不足でも差の 1 文を作る",
+   "wrong": "最高気温は前年より 2.3℃ 高い",
+   "catch": [
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "層 1 共通 C-b（印を運ぶ） 差の 1 文（diffSentence）",
+     "wrong": "2.3℃ 高い",
+     "found": 1,
+     "failed": 1,
+     "message": "Error: C-b1・C-b2 資料不足があるので差は \"最高気温は資料不足の値があるため、差は出せません\" のはずが \"最高気温は前年より 2.3℃ 高い\"",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   }
  ],
  "restoredAndGreen": true,
@@ -485,9 +539,10 @@
    "hole": "印（予報・補完・資料不足・打ち切り）を落とさない（C-b）・日付の境目（C-c）",
    "must": true,
    "filledBy": [
-    "C21"
+    "C21",
+    "C22"
    ],
-   "open": "C-c は C21 で埋めた。C-b（印を運ぶ）のパッケージはまだ",
+   "open": "打ち切り（視程 20 km以上）は C07。使う所（3 つの部品が正しい行を渡すか）は描画の試験がまだ",
    "state": "一部"
   }
  ],
