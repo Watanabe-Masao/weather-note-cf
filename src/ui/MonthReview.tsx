@@ -1465,7 +1465,7 @@ export function MonthReport({
     sunLines.push("日の出入りは日付と場所からの計算値（記録ではない）。");
   }
 
-  const lines: [string, string[]][] = [
+  const allLines: [string, string[]][] = [
     [
       "気温",
       [
@@ -1497,6 +1497,12 @@ export function MonthReport({
       sunLines,
     ],
   ];
+  // 読み込み中の日（当月・前年同曜日）が残る間は、日数・続いた日数・目立った日の文を出さない（状態 S7、12/13 完了審査 F-03、渡辺さん J2 (a)：
+  // 「取れた 12日の中で」は取れなかった日があると読め、数もあとで動く。旬の表は statsOf が「—」にする）。台風と日の出入りは日の行に依らない。
+  const loadingDays = [...days, ...daysB].some((d) => store?.getDay(station, d).state === "empty" || (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)));
+  const lines: [string, string[]][] = loadingDays
+    ? [["数と目立った日", ["読み込み中の日があるので、日数・続いた日数・目立った日は、そろってから出します。"]], ...allLines.filter(([h]) => h === "台風" || h === "日の出・日の入り")]
+    : allLines;
   return (
     <div className="ds-hours month-report">
       <div className="month-thirds" role="table" aria-label="上旬・中旬・下旬（前年同曜日との差）">
