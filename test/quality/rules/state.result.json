@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/state.json",
- "head": "5ac82aa1",
- "at": "2026-12-12T06:37:08.323Z",
+ "head": "d229608d",
+ "at": "2026-12-12T07:46:39.124Z",
  "results": [
   {
    "rule": "S1",
@@ -78,7 +78,7 @@
   {
    "rule": "S4",
    "mutation": "S4-a",
-   "why": "時別の視程の始まりを 1 日遅らせる（境の日を取り違える）……ではなく、始まり前の日も判定できないと言う",
+   "why": "始まる前の日も「判定できない」と言う（対象外を見ない）",
    "wrong": "undetermined",
    "catch": [
     {
@@ -110,13 +110,29 @@
     }
    ],
    "verdict": "守られている"
+  },
+  {
+   "rule": "S2b",
+   "mutation": "S2b-a",
+   "why": "行の無い過ぎた日を「ありません」と言い切る（前の形）",
+   "wrong": "この日の記録はありません",
+   "catch": [
+    {
+     "file": "test/data/day-states.test.ts",
+     "test": "1 日の状態と言い方（S-03） 日：読み込み中は言わない（骨組み・「…」のまま）。失敗は「取れませんでした」、行の無い過ぎた日は無いと言い切らず「見つかりません」（判定できない）。先の日は予報の範囲の外",
+     "wrong": "この日の記録はありません",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'この日の記録はありません' to be 'この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分か…' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   }
  ],
  "restoredAndGreen": true,
  "afterFail": [],
- "failsOnEveryMutation": [
-  "test/quality/packages.test.ts › 層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）"
- ],
+ "failsOnEveryMutation": [],
  "holes": [
   {
    "package": "状態",

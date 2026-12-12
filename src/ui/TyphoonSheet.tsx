@@ -346,7 +346,7 @@ export function TyphoonSheet({
           (now
             ? `${now.issued ? `${mdh(Date.parse(now.issued))}の発表` : "今の発表"}：中心は${now.at.location ?? "—"}、${now.pressure ?? "—"}hPa。`
             : info.state === "failed"
-              ? "今の台風情報を取得できませんでした。"
+              ? "今の台風情報を取れませんでした。"
               : info.state === "loading"
                 ? "今の台風情報を読み込み中…"
                 : "この台風について、気象庁の今の発表はありません。")}

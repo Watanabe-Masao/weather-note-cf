@@ -594,7 +594,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           <RecentScopeNote text={scope} />
           {rc && <RecentNote rc={rc} />}
           <InsufficientNote list={a.insufficient} />
-          {a.failed + b.failed > 0 && <p className="chart-key-note">記録を取得できなかった日があります（{[a.failed ? `この月 ${a.failed}日` : "", b.failed ? `前年同曜日 ${b.failed}日` : ""].filter(Boolean).join("・")}）。欠けとして数えています。</p>}
+          {a.failed + b.failed > 0 && <p className="chart-key-note">記録を取れなかった日があります（{[a.failed ? `この月 ${a.failed}日` : "", b.failed ? `前年同曜日 ${b.failed}日` : ""].filter(Boolean).join("・")}）。欠けとして数えています。</p>}
           {/* AI のふりかえりの試作（管理者だけ）：月まるごと・1日まるごとのときだけ（選んだ日・時間帯の数字は渡さない）。 */}
           {picked.size === 0 && parts == null && <ReviewTrial wire={reviewWire} />}
         </div>

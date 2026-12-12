@@ -13,9 +13,9 @@ describe("日の記録の状態の 1 行（S-02）", () => {
     expect(c).toEqual({ loading: 1, failed: 1, none: 1, ready: 1 });
     expect(dayStateNote(c, 4)).toBe("記録を読み込んでいます（3/4日）。");
   });
-  it("読み込みが終われば、取得できなかった日・記録の無い日を言う（読み込み中のままにしない）", () => {
+  it("読み込みが終われば、取れなかった日・記録が見つからない日を言う（読み込み中のままにしない。言い方は 12/12 渡辺さん）", () => {
     const c = dayStateCounts(storeOf({ "2026-01-01": "ready", "2026-01-02": "ready", "2026-01-03": "error", "2026-01-04": "none" }), "47893", days);
-    expect(dayStateNote(c, 4)).toBe("取得できなかった日 1日・記録の無い日 1日があります（欠けとして数えています）。");
+    expect(dayStateNote(c, 4)).toBe("取れなかった日 1日・記録が見つからない日 1日があります（欠けとして数えています）。");
   });
   it("全部そろえば何も言わない", () => {
     const c = dayStateCounts(storeOf(Object.fromEntries(days.map((d) => [d, "ready" as const]))), "47893", days);
@@ -30,17 +30,17 @@ describe("1 日の状態と言い方（S-03）", () => {
       getHours: () => ({ state: hours === "none" ? "ready" : hours, rows: hours === "ready" ? [{}] : [] }),
       hoursComing: () => coming,
     }) as unknown as WeatherStore;
-  it("日：読み込み中は言わない（骨組み・「…」のまま）。失敗と記録なしは、そう言う。先の日は「予報」", () => {
+  it("日：読み込み中は言わない（骨組み・「…」のまま）。失敗は「取れませんでした」、行の無い過ぎた日は無いと言い切らず「見つかりません」（判定できない）。先の日は予報の範囲の外", () => {
     expect(missingText(dayStateOf(one("empty", "empty", true), "s", "d"), "day", false)).toBeNull();
-    expect(missingText(dayStateOf(one("error", "empty", true), "s", "d"), "day", false)).toBe("この日の記録を取得できませんでした");
-    expect(missingText(dayStateOf(one("none", "empty", true), "s", "d"), "day", false)).toBe("この日の記録はありません");
+    expect(missingText(dayStateOf(one("error", "empty", true), "s", "d"), "day", false)).toBe("この日の記録を取れませんでした");
+    expect(missingText(dayStateOf(one("none", "empty", true), "s", "d"), "day", false)).toBe("この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）");
     expect(missingText(dayStateOf(one("outside", "empty", true), "s", "d"), "day", true)).toBe("この日の予報はありません");
   });
   it("時間ごと：まだ届かなくても、この先も届かない日は読み込み中にしない", () => {
     expect(hoursStateOf(one("ready", "empty", true), "s", "d")).toBe("loading");
     expect(hoursStateOf(one("ready", "empty", false), "s", "d")).toBe("none");
-    expect(missingText(hoursStateOf(one("ready", "empty", false), "s", "d"), "hours", false)).toBe("時間ごとの値はありません");
-    expect(missingText(hoursStateOf(one("ready", "error", false), "s", "d"), "hours", false)).toBe("時間ごとの値を取得できませんでした");
+    expect(missingText(hoursStateOf(one("ready", "empty", false), "s", "d"), "hours", false)).toBe("時間ごとの値が見つかりません（まだ出ていないのか、観測していないのかは分かりません）");
+    expect(missingText(hoursStateOf(one("ready", "error", false), "s", "d"), "hours", false)).toBe("時間ごとの値を取れませんでした");
     expect(hoursStateOf(one("ready", "ready", false), "s", "d")).toBe("ready");
   });
 });

@@ -80,7 +80,7 @@ export function StatusBar({ store, station, days }: { store: WeatherStore | null
         <div className="status-bar error" role="alert">
           <i aria-hidden />
           <button className="status-detail" onClick={() => setDetails(true)} aria-haspopup="dialog">
-            {failed}日分のデータを取得できませんでした。<u>詳しく</u>
+            {failed}日分のデータを取れませんでした。<u>詳しく</u>
           </button>
           <Button size="sm" onClick={() => store?.retryAll()}>
             再試行

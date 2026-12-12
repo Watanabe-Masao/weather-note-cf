@@ -64,7 +64,7 @@ function Gap({
 export function actualLead(when: "past" | "today" | "ahead", state: OneState, lastHour: number | null, count: number): string {
   if (when === "today") return lastHour != null ? `${lastHour}時まで` : state === "loading" ? "読み込み中" : "観測はこれから";
   if (state === "loading") return "読み込み中";
-  if (state === "failed") return "時間ごとの値を取得できませんでした";
+  if (state === "failed") return "時間ごとの値を取れませんでした";
   if (count > 0) return `${count}時間分（欠けあり）`;
   return "時間ごとの記録はありません";
 }
@@ -207,7 +207,7 @@ export function SplitHeader({
             <span>{md(day)}</span>
             {ranged && <span className="fh-lead">9〜18時・0〜9時</span>}
             {/* 実績のそろい具合（FH-01）：「まだ」は使わない（shared/availability.ts の予約の言葉）。今日は「N時まで」、
-                過ぎた日は、読み込み中・取得できなかった・時間が欠けた・記録が無い、を分けて言う。 */}
+                過ぎた日は、読み込み中・取れなかった・時間が欠けた・記録が無い、を分けて言う。 */}
             {!done && <span className="fh-lead">{actualLead(when, hoursState, hours.length ? hours[hours.length - 1].h : null, hours.length)}</span>}
             {/* 「—」の理由（2026-11-19）：今日はその範囲がまだ終わっていない。過ぎた日は時間ごとの値がそろわない */}
             {!done && a && aMax == null && (

@@ -245,6 +245,63 @@
     "whyMissing"
    ],
    "fills": []
+  },
+  {
+   "id": "S2b",
+   "rule": "1 日の画面・ひと目の文：行の無い過ぎた日は無いと言い切らず「見つかりません（まだ出ていないのか、観測していないのかは分かりません）」、取得失敗は「取れませんでした」。先の日の予報が無いのは対象外で「ありません」",
+   "weight": "必須",
+   "source": "12/12 渡辺さん（J2・行の無い日の言い方）、正本 whyMissing（S-05）",
+   "scope": "1 日の画面・ひと目・月年の状態の 1 行",
+   "canon": {
+    "define": "shared/availability.ts whyMissing（判定できない）",
+    "compute": "src/data/dayStates.ts missingText・dayStateNote",
+    "use": [
+     "src/ui/DayGlance.tsx",
+     "src/ui/DayDetail.tsx",
+     "src/ui/MonthReview.tsx・YearReview.tsx（dayStateNote）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/data/dayStates.ts",
+     "expr": "M.missingText('none', 'day', false)",
+     "expect": "この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）"
+    },
+    {
+     "module": "src/data/dayStates.ts",
+     "expr": "M.missingText('failed', 'day', false)",
+     "expect": "この日の記録を取れませんでした"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "S2b-a",
+     "why": "行の無い過ぎた日を「ありません」と言い切る（前の形）",
+     "file": "src/data/dayStates.ts",
+     "find": "return future ? `${thing}はありません` : `${thing}が見つかりません",
+     "replace": "return future ? `${thing}はありません` : `${thing}はありません` + \"\" || `${thing}が見つかりません",
+     "probe": {
+      "module": "src/data/dayStates.ts",
+      "expr": "M.missingText('none', 'day', false)"
+     },
+     "catch": [
+      {
+       "file": "test/data/day-states.test.ts",
+       "test": "1 日の状態と言い方（S-03） 日：読み込み中は言わない（骨組み・「…」のまま）。失敗は「取れませんでした」、行の無い過ぎた日は無いと言い切らず「見つかりません」（判定できない）。先の日は予報の範囲の外",
+       "wrong": "この日の記録はありません"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（型「状態」の判定できないを文で言う）",
+   "targets": [
+    "missingText",
+    "dayStateNote"
+   ],
+   "fills": [
+    "画面がどの日の行・どの項目で呼ぶか（使う所）：1 日の画面・ひと目の行の無い日の文"
+   ]
   }
  ],
  "holes": [

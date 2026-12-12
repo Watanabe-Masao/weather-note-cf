@@ -49,7 +49,7 @@ export function FailureSheet({ store, onClose }: { store: WeatherStore | null; o
   const list = store?.failures() ?? [];
   const now = Date.now();
   return (
-    <ModalSheet title="取得できなかったもの" onClose={onClose} className="failure-sheet">
+    <ModalSheet title="取れなかったもの" onClose={onClose} className="failure-sheet">
       <div className="failure-face">
         {list.length === 0 ? (
           <p className="hint">いまは取得できていないものはありません。</p>

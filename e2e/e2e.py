@@ -3271,7 +3271,7 @@ with sync_playwright() as p:
         TYPHOON_ON["on"] = False
         TYPHOON_ON["fail"] = True
         reload()
-        check("TY5 取得に失敗したら「取得できませんでした」（台風なしと区別）", pg.locator(".typhoon-failed").count() == 1 and pg.locator(".typhoon-card").count() == 0)
+        check("TY5 取得に失敗したら「取れませんでした」（台風なしと区別）", pg.locator(".typhoon-failed").count() == 1 and pg.locator(".typhoon-card").count() == 0)
         TYPHOON_ON["fail"] = False
         reload()
         check("TY6 取れて台風なしなら何も出ない", pg.locator(".typhoon-failed").count() == 0 and pg.locator(".typhoon-card").count() == 0)
