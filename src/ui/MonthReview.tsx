@@ -22,6 +22,7 @@ import { dayTone } from "../../shared/holidays";
 import { BarSample, Chip, GraphReadout, InfoNote, LineSample, type ReadoutRow, SectionHead, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
+import { seriesInsufficient, withInsufficientMark } from "../compareBoardRead";
 import { RECENT_DIGITS, type RecentCompare, recentCompare, type RecentItem, recentLean, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, RECENT_LEAP, RECENT_WITHOUT_2_29, roundTo, yearsWord } from "../../shared/recent";
 import { isContiguous, recentDaysBack, recentFetchDays } from "../../shared/calendar";
 import type { ReferenceDef } from "../../shared/wpe/reference";
@@ -1218,14 +1219,22 @@ function FocusGuide({ x, top, bottom }: { x: number | null; top: number; bottom:
 }
 
 /** The day's card over the month's graph: its values beside the same date a year before. */
+/**
+ * 月の「日ごと」の日のカードの 1 行（値・値・差）。資料不足（気象庁の表の「]」）の値は「]」を添えて出し、
+ * 差は出さない（DS-10。比べる表・グラフの読み取りの表と同じ、12/12 渡辺さん。段1 完了審査 F-05）。
+ */
+export function dayCardRow(label: string, key: string, unit: string, color: string, a: WeatherRow | null, b: WeatherRow | null): ReadoutRow {
+  const va = num(a?.[key]);
+  const vb = num(b?.[key]);
+  const d = unit === "%" || unit === "hPa" ? 0 : 1;
+  const insA = seriesInsufficient(a, key);
+  const insB = seriesInsufficient(b, key);
+  const cell = (v: number | null, ins: boolean) => withInsufficientMark(v == null ? "—" : formatNumber(v, d), ins);
+  return { key, label, unit, color, a: cell(va, insA), b: cell(vb, insB), diff: insA || insB ? "" : signedDiff(va, vb, unit) };
+}
 function DayCard({ m, date, dateB, a, b }: { m: MonthMetric | null; date: string; dateB: string | null; a: WeatherRow | null; b: WeatherRow | null }) {
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
-  const one = (label: string, key: string, unit: string, color: string): ReadoutRow => {
-    const va = num(a?.[key]);
-    const vb = num(b?.[key]);
-    const d = unit === "%" || unit === "hPa" ? 0 : 1;
-    return { key, label, unit, color, a: va == null ? "—" : formatNumber(va, d), b: vb == null ? "—" : formatNumber(vb, d), diff: signedDiff(va, vb, unit) };
-  };
+  const one = (label: string, key: string, unit: string, color: string): ReadoutRow => dayCardRow(label, key, unit, color, a, b);
   const time = (label: string, key: string, color: string, long = false): ReadoutRow => {
     const va = num(a?.[key]);
     const vb = num(b?.[key]);
