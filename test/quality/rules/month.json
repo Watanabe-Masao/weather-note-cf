@@ -252,6 +252,219 @@
    "fills": [
     "目立った日（Y5）"
    ]
+  },
+  {
+   "id": "Y1",
+   "rule": "旬の区切り：上旬 1〜10 日、中旬 11〜20 日、下旬 21 日〜末日（気象庁の取り決め）。旬の値は月の表と同じ入口（資料不足は外す、欠けがあれば「少なくとも」、読み込み中は「—」）、差は前年同曜日の日を日付で組にした組の差",
+   "weight": "必須",
+   "source": "M-02、G-01、P5b",
+   "scope": "月のレポートの旬の表",
+   "canon": {
+    "define": "src/ui/MonthReview.tsx THIRDS",
+    "compute": "src/ui/MonthReview.tsx MonthReport（statsOf・pairsOf）",
+    "use": [
+     "src/ui/MonthReview.tsx MonthReport"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y1-a",
+     "why": "上旬の終わりを 11 日にする（中旬の 1 日目が上旬に入る）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  [\"上旬\", 1, 10],",
+     "replace": "  [\"上旬\", 1, 11],",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：旬の区切り（上旬 1〜10 日・中旬 11〜20 日・下旬 21 日〜末日） 10 日は上旬、11 日は中旬、20 日は中旬、21 日は下旬",
+       "wrong": "上旬 10.9"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（期間の代表）",
+   "targets": [
+    "MonthReport"
+   ],
+   "fills": [
+    "旬の区切りと旬の値・差（Y1）"
+   ],
+   "note": "旬の値の資料不足・少なくとも は test/data/month-report.test.ts（P5b・M-02）が月の表と同じ入口で確かめている。入口そのものは比べの所・状態の所の台帳の持ち物"
+  },
+  {
+   "id": "Y4",
+   "rule": "続いた日数（雨・晴れ）：日付が続く範囲で数える（選んだ日の間で続けない）。値の欠けた日があれば「少なくとも」",
+   "weight": "必須",
+   "source": "月のレポートの注、design-system 月の振り返り、M-01",
+   "scope": "月のレポートの続いた日数",
+   "canon": {
+    "define": "src/ui/MonthReview.tsx longestRun",
+    "compute": "src/ui/MonthReview.tsx longestRun・MonthReport",
+    "use": [
+     "src/ui/MonthReview.tsx MonthReport"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y4-a",
+     "why": "選んだ日の間（日曜の次の月曜から次の日曜へ）も続いたと数える",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "    if (n && addDays(days[i - 1], 1) !== d) n = 0;\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：いちばん続いた日数 選んだ日（日曜と月曜）では、日付が続く範囲だけで数える（11/1〜2 と 11/8〜9 は 2日）",
+       "wrong": "4日"
+      }
+     ]
+    },
+    {
+     "id": "Y4-b",
+     "why": "欠けた日があっても続いた日数を確かな数で言う",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "? `雨（1mm以上）がいちばん続いたのは 少なくとも ${wet.n}日",
+     "replace": "? `雨（1mm以上）がいちばん続いたのは ${wet.n}日",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：いちばん続いた日数 雨の値が欠けた日があれば「少なくとも」",
+       "wrong": "いちばん続いたのは 3日"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（期間の代表＋値から文）",
+   "targets": [
+    "longestRun",
+    "MonthReport"
+   ],
+   "fills": [
+    "続いた日数（Y4）"
+   ]
+  },
+  {
+   "id": "Y7",
+   "rule": "年の表の前年差は暦どおりの期間：2/29 は相手の無い日として、値があればその側に足す（366 日と 365 日）。2 月の日照は 1 日あたりも並べ、2/29 で言葉が変わるときは内訳を添える",
+   "weight": "必須",
+   "source": "暦の決まり（12/10 渡辺さん、決定 a、設計審査 L-01・L-03）、#917",
+   "scope": "年の概要の前年差・月ごとの 2 月",
+   "canon": {
+    "define": "docs/engineering-principles.md 暦の決まり、shared/prevYear.ts sameDatePairs",
+    "compute": "src/ui/MonthReview.tsx pairsWithOnlyOf（shared/wpe/public.ts pairDiffWithOnlyOf）",
+    "use": [
+     "src/ui/YearReview.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y7-a",
+     "why": "2/29 を足さず、組だけで差を出す（前の形：2/29 を無かったことにする）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "{ a: side(onlyA), b: side(onlyB) });",
+     "replace": "{ a: [], b: [] });",
+     "catch": [
+      {
+       "file": "test/data/year-leap-pairs.test.ts",
+       "test": "年の概要の前年差：相手の無い日（2/29）を足す（審査 L-03 の契約） 組がそろい、2/29 に値：合計は足す、平均は日数で割り直す。前年の列の値（statsOf の前年の日々）と差が合う",
+       "wrong": "365"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（暦）",
+   "targets": [
+    "pairsWithOnlyOf"
+   ],
+   "fills": [
+    "年の表の 2/29（Y7）"
+   ],
+   "note": "2 月の注（1 日あたり・内訳）は test/data/year-feb-note.test.ts"
+  },
+  {
+   "id": "Y8",
+   "rule": "台風の文：台風の日と域の段は shared/typhoon.ts の正本。記録に入っていない日があればそう言い、「台風なし」とは言わない",
+   "weight": "必須",
+   "source": "P3、shared/typhoonRecent.ts unknownStretches",
+   "scope": "月のレポートの台風",
+   "canon": {
+    "define": "shared/typhoonRecent.ts unknownStretches",
+    "compute": "src/ui/MonthReview.tsx MonthReport（gaps・tyUnknown）",
+    "use": [
+     "src/ui/MonthReview.tsx MonthReport"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y8-a",
+     "why": "記録に入っていない日を確かめない",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  const gaps = typhoonKnown?.record && recorded.length ? unknownStretches(typhoonKnown.record, recorded[0], recorded[recorded.length - 1]) : [];",
+     "replace": "  const gaps: { from: string; to: string }[] = [];",
+     "catch": [
+      {
+       "file": "test/data/month-report-words.test.ts",
+       "test": "月のレポート：台風の記録がまだ無い日 記録に入っていない日があれば、そう言い、「台風なし」とは言わない",
+       "wrong": "expected undefined"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（値から文）",
+   "targets": [
+    "MonthReport"
+   ],
+   "fills": [
+    "台風の文（Y8）"
+   ]
+  },
+  {
+   "id": "Y9",
+   "rule": "試しの文（AI）に渡す数は画面と同じ計算から：下限は「少なくとも」、欠けた日を除いた平均は「30日中27日の平均」、差は組で比べた日数つき。目立った日はそろって 1 日のときだけ（Y5-d）",
+   "weight": "必須",
+   "source": "A-01、W6、P5c-2b",
+   "scope": "月の概要の試しの文に渡す数（reviewWire・factsText）",
+   "canon": {
+    "define": "shared/reviewText.ts ReviewWire",
+    "compute": "shared/reviewText.ts factsText、src/ui/MonthReview.tsx reviewWire（statsOf・pairsOf・standoutWire）",
+    "use": [
+     "src/ui/ReviewTrial.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y9-a",
+     "why": "下限の数を確かな数として AI に言わせる",
+     "file": "shared/reviewText.ts",
+     "find": "const low = (on: true | undefined) => (on ? \"少なくとも\" : \"\");",
+     "replace": "const low = (_on: true | undefined) => \"\";",
+     "catch": [
+      {
+       "file": "test/review-text.test.ts",
+       "test": "欠けのある値の印（P5c-2b、集計の契約 2-5） 下限は「少なくとも」、欠けた日を除いた平均は「30日中27日の平均」、組で比べた差は「27日で比べて」",
+       "wrong": "雨の量は54mm"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（値から文）",
+   "targets": [
+    "factsText",
+    "standoutWire"
+   ],
+   "fills": [
+    "試しの文に渡す数は画面と同じ（Y9）"
+   ]
   }
  ],
  "holes": [
@@ -267,7 +480,9 @@
    "package": "期間の代表",
    "hole": "旬の区切りと旬の値・差（Y1）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "Y1"
+   ]
   },
   {
    "package": "値から文",
@@ -289,7 +504,9 @@
    "package": "期間の代表",
    "hole": "続いた日数（Y4）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "Y4"
+   ]
   },
   {
    "package": "期間の代表",
@@ -303,19 +520,25 @@
    "package": "期間の代表",
    "hole": "年の表の 2/29（Y7）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "Y7"
+   ]
   },
   {
    "package": "値から文",
    "hole": "台風の文（Y8）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "Y8"
+   ]
   },
   {
    "package": "値から文",
    "hole": "試しの文に渡す数は画面と同じ（Y9）",
    "must": true,
-   "filledBy": []
+   "filledBy": [
+    "Y9"
+   ]
   }
  ]
 }
