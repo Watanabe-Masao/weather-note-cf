@@ -1,21 +1,39 @@
 {
  "ledger": "test/quality/rules/day.json",
- "head": "3748dbc5",
- "at": "2026-12-12T10:36:20.158Z",
+ "head": "1d39ee11",
+ "at": "2026-12-12T10:58:07.776Z",
  "results": [
   {
    "rule": "D2",
    "mutation": "D2-a",
    "why": "前の形（値が無いのを 0 とみなして否定の文）",
+   "verdict": "壊せなかった",
+   "detail": [
+    "置き換えが 0 か所に当たる（1 か所でない）"
+   ]
+  },
+  {
+   "rule": "D2",
+   "mutation": "D2-b",
+   "why": "このあとの時刻が全部そろったかを見ず、雨の合計だけで言う（途中の空欄・抜けた時刻を見逃す）",
    "wrong": "このあと雨の予報はありません。",
    "catch": [
     {
      "file": "test/data/m6-pre.test.ts",
-     "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） このあとの雨が分からない（予報の値が無い）なら「このあと雨の予報はありません」と言わない（12/12 直した、1 日の所 D2）",
+     "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） 途中だけ空欄（13 時は 0 mm、14 時は空欄）なら言わない",
      "wrong": "ありません",
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'このあと雨の予報はありません。' to be '' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/m6-pre.test.ts",
+     "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） 使う所の形（時間の行 → splitToday → withDay → restWord）：14 時の予報の雨が空欄なら言わない、そろえば言う",
+     "wrong": "ありません",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'このあと雨の予報はありません。|このあと雨の予報はありません。' to be '|このあと雨の予報はありません。' // Object.is equality",
      "reason": "狙った誤答で落ちた"
     }
    ],
@@ -229,5 +247,5 @@
    "state": "埋まっている"
   }
  ],
- "areaDone": true
+ "areaDone": false
 }

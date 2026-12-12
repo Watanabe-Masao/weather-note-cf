@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/compare.json",
- "head": "b7a9d986",
- "at": "2026-12-12T05:30:18.253Z",
+ "head": "1d39ee11",
+ "at": "2026-12-12T10:58:45.563Z",
  "results": [
   {
    "rule": "C01",
@@ -457,6 +457,36 @@
      "found": 1,
      "failed": 1,
      "message": "Error: C-b1・C-b2 資料不足があるので差は \"最高気温は資料不足の値があるため、差は出せません\" のはずが \"最高気温は前年より 2.3℃ 高い\"",
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C22",
+   "mutation": "C22-d",
+   "why": "グラフの読み取りの値の表に資料不足を渡し忘れる（#955 の前の形：文は資料不足と言うのに表は差を出す）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "+2.3 / +2.3",
+   "catch": [
+    {
+     "file": "test/data/chart-readout-render.test.ts",
+     "test": "グラフの読み取り：差の 1 文と値の表で同じ資料不足の判定 対象日だけ資料不足：値は「12.3]」、差は「—」、文は資料不足と言う",
+     "wrong": "+2.3",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3' to be '最高は資料不足の値があるため、差は出せません｜12.3] 10.0 —' // Object.is equality",
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/chart-readout-render.test.ts",
+     "test": "グラフの読み取り：差の 1 文と値の表で同じ資料不足の判定 比較日だけ資料不足：値は「10.0]」、差は「—」、文は資料不足と言う",
+     "wrong": "+2.3",
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3' to be '最高は資料不足の値があるため、差は出せません｜12.3 10.0] —' // Object.is equality",
      "reason": "狙った誤答で落ちた"
     }
    ],
