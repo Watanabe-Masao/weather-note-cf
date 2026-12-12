@@ -87,6 +87,19 @@ describe("月のレポート：強風・暴風の日", () => {
   });
 });
 
+// 晴れの続いた日数（12/13 完了審査 R1-03・F-01、渡辺さん J3）：日照の欠けた日があれば「少なくとも」（雨と同じ）。
+describe("月のレポート：晴れの続いた日数", () => {
+  const sunText = (r: WeatherRow[]) => sentence(text(r), "日照 6時間以上の晴れの日は");
+  it("11/4 の日照が欠けたら「いちばん続いたのは 少なくとも 3日」（11/4 も晴れなら 4 日続いていた）", () => {
+    const r = days.map((d, i) => row(d, { sun: i < 3 ? 7 : i === 3 ? (null as unknown as number) : 0 }));
+    expect(sunText(r)).toBe("日照 6時間以上の晴れの日は 少なくとも 3日、いちばん続いたのは 少なくとも 3日（11/1〜11/3）。");
+  });
+  it("そろえば確かな数", () => {
+    const r = days.map((d, i) => row(d, { sun: i < 3 ? 7 : 0 }));
+    expect(sunText(r)).toBe("日照 6時間以上の晴れの日は 3日、いちばん続いたのは 3日（11/1〜11/3）。");
+  });
+});
+
 // 読み込み中の日（12/13 完了審査 F-03、渡辺さん J2 (a)）：読めた日の中に読み込み中の日を混ぜる（2b 章）。
 describe("月のレポート：読み込み中の日", () => {
   const states = Object.fromEntries(days.slice(12).map((d) => [d, "empty" as const]));

@@ -1478,6 +1478,7 @@ export function MonthReport({
       [
         // 雨の文（M-01、DS-10 の 3）：「雨の日はなかった」と、いちばん多かった旬は、雨の値が全部の日にそろったときだけ。
         // 欠けがあれば、続いた日数は「少なくとも」、雨の日が見つからなければ「取れた N 日の中では」と範囲を言う。読めた日が無ければ言わない。
+        // 晴れの続いた日数も同じ（日照の欠けた日が晴れなら、もっと続いていたかもしれない。12/13 完了審査 R1-03・F-01、渡辺さん J3）。
         whole(rows, "rain")
           ? wet.n
             ? `雨（1mm以上）がいちばん続いたのは ${wet.n}日（${md(wet.from)}${wet.n > 1 ? `〜${md(wet.to)}` : ""}）。${wettest ? `雨がいちばん多かったのは${wettest.name}（${thirdDays(wettest.name) === 10 ? "" : `${thirdDays(wettest.name)}日で `}${f0(wettest.rain)}mm）。` : ""}`
@@ -1487,7 +1488,7 @@ export function MonthReport({
             : vals(rows, "rain").length
               ? `取れた ${vals(rows, "rain").length}日の中では、雨（1mm以上）の日はなかった。`
               : "",
-        `日照 ${TH.sunnyDay.value}時間以上の晴れの日は ${nDays(sunnyDays, rows, "sun")}${prevDays(sunnyDaysB, "sun", "（前年同曜日 ", "）")}${sunny.n > 1 ? `、いちばん続いたのは ${sunny.n}日（${md(sunny.from)}〜${md(sunny.to)}）` : ""}。`,
+        `日照 ${TH.sunnyDay.value}時間以上の晴れの日は ${nDays(sunnyDays, rows, "sun")}${prevDays(sunnyDaysB, "sun", "（前年同曜日 ", "）")}${sunny.n > 1 ? `、いちばん続いたのは ${whole(rows, "sun") ? "" : "少なくとも "}${sunny.n}日（${md(sunny.from)}〜${md(sunny.to)}）` : ""}。`,
       ],
     ],
     ["目立った日", [...standouts, stormLine()]],
