@@ -10,7 +10,7 @@ import { addDays } from "../../shared/dates";
 import { dayEdges, PARTS } from "../../shared/dayParts";
 import { hoursOf, SUN_BANDS, SUN_DAY, sunBandsText, type SunBandId } from "../../shared/timeBands";
 import { DAYTIME_BANDS, levelOf, SCALE_STEPS } from "../../shared/feel";
-import { stormOfRow } from "../../shared/storm";
+import { stormDayOf, stormDays } from "../../shared/storm";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
 import { Priority } from "../data/plan";
@@ -201,11 +201,12 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
     hot30: count("period.hot30Days", "hot30"),
     hot25: count("period.hot25Days", "hot25"),
     frost: vals("min").filter((v) => meets(TH.winterDay, v)).length,
-    storm: rows.filter((r) => stormOfRow(r)).length,
+    // 強風・暴風の日は品質を見た 3 値で（shared/storm.ts の stormDays、12/13 完了審査 R1-01・02）
+    storm: stormDays(rows).n,
     failed,
     whole: {
       frost: !loading && rows.length > 0 && rows.every((r) => r != null && !isInsufficient(r, "min") && num(r.min) != null),
-      storm: !loading && rows.length > 0 && rows.every((r) => r != null && (num(r.windMax) != null || num(r.gust) != null)),
+      storm: !loading && stormDays(rows).whole,
     },
     insufficient,
     q,
@@ -1387,13 +1388,14 @@ export function MonthReport({
   const sunnyDaysB = vals(rowsB, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
 
   // 強風・暴風 (shared/storm.ts, the marks on the table): the days that reached them.
-  const storms = rows.filter((r) => stormOfRow(r)).length;
-  const stormsB = rowsB.filter((r) => stormOfRow(r)).length;
-  // 風の値（最大風速か最大瞬間）が全部の日にあるときだけ、日数を確定の数で言う（M-01、DS-10 の 3：0 日・否定はそろったときだけ）。
-  const windWhole = (rs: (WeatherRow | null)[]) => rs.length > 0 && rs.every((r) => val(r, "windMax") != null || val(r, "gust") != null);
+  // 品質を見た 3 値（shared/storm.ts の stormDays、12/13 完了審査 R1-01・02）：資料不足の値で成立させない。判定できない日
+  // （成立せず、片方でも値が無い・資料不足）が残れば日数は下限（M-01、DS-10 の 3：0 日・否定はそろったときだけ）。
+  const [stA, stB] = [stormDays(rows), stormDays(rowsB)];
+  const storms = stA.n;
+  const stormsB = stB.n;
   // 台風の日数（tyStorm）は下で決まるので、文は呼んだときに作る。
   const stormLine = () => {
-    const [wa, wb] = [windWhole(rows), windWhole(rowsB)];
+    const [wa, wb] = [stA.whole, stB.whole];
     if (!storms && !(stormsB && wb)) return "";
     const a = wa ? `${storms}日` : storms ? `少なくとも ${storms}日` : "取れた日の中では無し";
     return `強風・暴風（風の目安）の日は ${a}${storms && tyStorm ? `（うち台風 ${tyStorm}日）` : ""}${wb ? `、前年同曜日は ${stormsB}日` : ""}。`;
@@ -1420,7 +1422,7 @@ export function MonthReport({
   };
   const tys = byStorm(typhoons, days);
   const tysB = byStorm(typhoonsB, days.map((d) => sameWeekdayBack(d)));
-  const tyStorm = rows.filter((r, i) => stormOfRow(r) && typhoons.get(days[i])?.gale).length;
+  const tyStorm = rows.filter((r, i) => ["strong", "storm"].includes(String(stormDayOf(r))) && typhoons.get(days[i])?.gale).length;
   // Not read, or days no source reaches yet (up to the last day with a record): say so, not "no typhoon".
   const recorded = days.filter((_, i) => rows[i]);
   const gaps = typhoonKnown?.record && recorded.length ? unknownStretches(typhoonKnown.record, recorded[0], recorded[recorded.length - 1]) : [];
