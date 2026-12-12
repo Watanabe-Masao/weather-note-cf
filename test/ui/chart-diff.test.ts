@@ -59,10 +59,5 @@ describe("差の 1 文と打ち切りのある値（視程）", () => {
     expect(diffSentence("最小視程", "km", 20, 12, 1, "前年", false, cap, true)).toBe("最小視程は、観測の方法が違う日どうしなので比べません");
   });
 
-  it("日のグラフは、表と1文に観測の方法の違いを渡す（comparable）", async () => {
-    const { readFileSync } = await import("node:fs");
-    const src = readFileSync(new URL("../../src/ui/Chart.tsx", import.meta.url), "utf8");
-    expect(src).toMatch(/comparable\(/);
-    expect(src).toMatch(/apart/);
-  });
+  // 日のグラフが表と 1 文に観測の方法の違いを渡すかは、描いて確かめる（test/data/chart-apart-render.test.ts、12/12 rd-1e。前はソースの文字を見ていた）。
 });

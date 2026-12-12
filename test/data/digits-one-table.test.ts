@@ -41,6 +41,7 @@ describe("差が 0 のときも桁をそろえる", () => {
 // 見張り（弱い守り。数に入れない）：まとめの行の桁を部品の中で数で決めない。決めると表とずれる。
 // 本当の守り（描画したまとめの行の桁）は、比べの台帳の穴「まとめの行が表と同じ桁か」で埋める。
 describe("まとめの部品が桁を数で書かない", () => {
+  // 構造の見張り（桁を直書きしない）。数の守りには数えない（12/12 rd-1e 弱い試験の仕分け 5、目的を書いて残す）。
   it("CompareSummary の行に digits: <数> が無い", () => {
     const src = readFileSync(new URL("../../src/ui/CompareSummary.tsx", import.meta.url), "utf8");
     expect(src.match(/digits:\s*\d/g) ?? []).toEqual([]);
