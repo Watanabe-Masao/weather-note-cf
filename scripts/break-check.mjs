@@ -160,13 +160,16 @@ if (outPath) writeFileSync(outPath, text + "\n");
 const holes = (ledger.holes ?? []).map((h) => {
   const verdicts = (h.filledBy ?? []).flatMap((id) => results.filter((r) => r.rule === id).map((r) => r.verdict));
   const filled = (h.filledBy ?? []).length > 0 && verdicts.length > 0 && verdicts.every((v) => v === "守られている") && !h.open;
+  // 持ち主が別の所の穴は、台帳の handover に書いてあれば「引き継ぎ済み」（外の審査 R-13：他の所への引き継ぎ済み。12/12 渡辺さん）。
+  const handed = (ledger.handover ?? []).find((x) => x.hole === h.hole);
+  if (handed && !filled) return { ...h, state: "引き継ぎ済み", to: handed.to };
   return { ...h, state: filled ? "埋まっている" : (h.filledBy ?? []).length ? "一部" : "空いている" };
 });
 summary.holes = holes;
-summary.areaDone = results.every((r) => r.verdict === "守られている") && !holes.some((h) => h.must && h.state !== "埋まっている");
+summary.areaDone = results.every((r) => r.verdict === "守られている") && !holes.some((h) => h.must && h.state !== "埋まっている" && h.state !== "引き継ぎ済み");
 if (outPath) writeFileSync(outPath, JSON.stringify(summary, null, 1) + "\n");
 for (const r of results) console.log(`${r.mutation.padEnd(8)} ${r.verdict}${r.wrong !== undefined ? `（誤答 ${JSON.stringify(r.wrong)}）` : ""}${r.detail ? `：${r.detail.join(" / ")}` : ""}`);
 console.log(`戻したあと正常に通る：${summary.restoredAndGreen ? "はい" : `いいえ（${afterFail.join("、")}）`}`);
 if (everyFail.length) console.log(`どの壊し方でも落ちた試験（数えない・調べる候補）：${everyFail.join("、")}`);
-for (const h of holes.filter((h) => h.state !== "埋まっている")) console.log(`穴（${h.package}${h.must ? "・必須" : ""}）${h.state}：${h.hole}${h.open ? `（${h.open}）` : ""}`);
-console.log(`所が済んだか：${summary.areaDone ? "はい" : "いいえ（守られていない決まりか、必須の穴が残っている）"}`);
+for (const h of holes.filter((h) => h.state !== "埋まっている")) console.log(`穴（${h.package}${h.must ? "・必須" : ""}）${h.state}${h.to ? `（${h.to}）` : ""}：${h.hole}${h.open ? `（${h.open}）` : ""}`);
+console.log(`所が済んだか：${summary.areaDone ? `はい${holes.some((h) => h.state === "引き継ぎ済み") ? "（引き継いだ穴は持ち主の所で埋める）" : ""}` : "いいえ（守られていない決まりか、必須の穴が残っている）"}`);
