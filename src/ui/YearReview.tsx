@@ -147,7 +147,9 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
           <PairNote pairs={pr} keys={["temp", "max", "min", "rain", "rainDays", "sun", "hot25", "hot30"]} />
           <p className="chart-key-note">雨の日は1mm以上、夏日は最高25℃以上、真夏日は30℃以上、冬日は最低0℃未満の日。</p>
           <ul className="year-standouts">
-            {standouts.map((x) =>
+            {/* 読み込み中の日が残る間は目立った日を出さない（月のレポートと同じ、12/13 完了審査 F-03・J2 (a)） */}
+            {a.loading && <li><small>目立った日は、読み込みがそろってから出します。</small></li>}
+            {!a.loading && standouts.map((x) =>
               x.p ? (
                 <li key={x.label}>
                   <small>{x.label}</small>

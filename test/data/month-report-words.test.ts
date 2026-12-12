@@ -9,11 +9,11 @@ import { sameWeekdayBack } from "../../shared/prevYear";
 
 const days = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
 const row = (d: string, o: Partial<WeatherRow> = {}) => ({ date: d, n: +d.slice(8), type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 15, max: 20, min: 12, rain: 0, sun: 7, ...o }) as WeatherRow;
-type Extra = Partial<Pick<Parameters<typeof MonthReport>[0], "picked" | "typhoonKnown">> & { ds?: string[] };
+type Extra = Partial<Pick<Parameters<typeof MonthReport>[0], "picked" | "typhoonKnown">> & { ds?: string[]; states?: Record<string, "empty"> };
 const text = (rows: (WeatherRow | null)[], x: Extra = {}) => {
   const ds = x.ds ?? days;
   const daysB = ds.map((d) => sameWeekdayBack(d));
-  const store = fakeStore({ days: Object.fromEntries(ds.map((d, i) => [d, rows[i]])), other: "ready", kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z") });
+  const store = fakeStore({ days: Object.fromEntries(ds.map((d, i) => [d, rows[i]])), ...(x.states ? { states: x.states } : {}), other: "ready", kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z") });
   return renderToStaticMarkup(createElement(MonthReport, { station: "47893", days: ds, daysB, parts: null, rows, rowsB: ds.map(() => null), picked: x.picked ?? false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: x.typhoonKnown ?? null, store }))
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ");
@@ -84,5 +84,21 @@ describe("月のレポート：強風・暴風の日", () => {
   it("全部の日が判定できれば確かな数", () => {
     const r = days.map((d, i) => (i === 3 ? row(d, { windMax: 16, gust: 20 } as Partial<WeatherRow>) : calm(d)));
     expect(sentence(text(r), "強風・暴風")).toBe("強風・暴風（風の目安）の日は 1日。");
+// 読み込み中の日（12/13 完了審査 F-03、渡辺さん J2 (a)）：読めた日の中に読み込み中の日を混ぜる（2b 章）。
+describe("月のレポート：読み込み中の日", () => {
+  const states = Object.fromEntries(days.slice(12).map((d) => [d, "empty" as const]));
+  const r = days.map((d, i) => (i < 12 ? row(d, { rain: 0, sun: 7 }) : null));
+  it("当月に読み込み中の日が残る間は、日数・続いた日数・目立った日の文を出さず、そろってから出すと言う", () => {
+    const t = text(r, { states });
+    expect(sentence(t, "読み込み中の日があるので")).toBe("読み込み中の日があるので、日数・続いた日数・目立った日は、そろってから出します。");
+    expect(sentence(t, "取れた")).toBeUndefined();
+    expect(sentence(t, "日照 6時間以上の晴れの日は")).toBeUndefined();
+  });
+  it("前年同曜日の側だけ読み込み中でも出さない（相手の側を空のままにしない）", () => {
+    const t = text(days.map((d) => row(d, { rain: 0, sun: 7 })), { states: { [sameWeekdayBack(days[0])]: "empty" } });
+    expect(sentence(t, "夏日（25℃以上）は")).toBeUndefined();
+  });
+  it("そろえば今までどおり言う", () => {
+    expect(sentence(text(days.map((d) => row(d, { rain: 0, sun: 7 }))), "夏日（25℃以上）は")).toBe("夏日（25℃以上）は 0日。");
   });
 });

@@ -55,7 +55,9 @@ describe("否定の文と 0 日は、そろったときだけ（全体レビュ�
     renderToStaticMarkup(mr({ station: "47893", days, rows, rowsB, picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null }))
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ");
-  it("読み込み中（行が 1 つも無い）なら「雨の日はなかった」と言わない", () => {
+  // 名前を中身に合わせた（12/13 完了審査 F-03：保存の層はいつも ready で、読み込み中ではなく「記録の無い日ばかり」の場合）。
+  // 読み込み中の日を混ぜた場合は test/data/month-report-words.test.ts「月のレポート：読み込み中の日」。
+  it("行が 1 つも無い（記録の無い日ばかり）なら「雨の日はなかった」と言わない", () => {
     expect(rep(days.map(() => null), days.map(() => null))).not.toContain("雨の日はなかった");
   });
   it("10 日中 6 日の行が無く、残りに雨が無ければ「取れた 4日の中では」と範囲を言う", () => {
