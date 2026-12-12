@@ -250,11 +250,11 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/MonthReview.tsx#WeekDetail.value:mean": {
+  "src/monthWeek.ts#weekValue:mean": {
     "n": 3,
     "cls": "weather"
   },
-  "src/ui/MonthReview.tsx#WeekDetail.value:sum": {
+  "src/monthWeek.ts#weekValue:sum": {
     "n": 1,
     "cls": "weather"
   },
@@ -266,7 +266,7 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/MonthReview.tsx#mean:reduce": {
+  "src/monthMath.ts#mean:reduce": {
     "n": 1,
     "cls": "weather"
   },
@@ -288,7 +288,7 @@
     "n": 2,
     "cls": "weather"
   },
-  "src/ui/MonthReview.tsx#sum:reduce": {
+  "src/monthMath.ts#sum:reduce": {
     "n": 1,
     "cls": "weather"
   },

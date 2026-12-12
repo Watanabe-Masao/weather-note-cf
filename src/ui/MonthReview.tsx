@@ -39,6 +39,8 @@ import { sameWeekdayBack } from "../../shared/prevYear";
 import { meets, TH } from "../../shared/weatherThresholds";
 import { type AggDay, aggregateOf, type PairDiff, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/public";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
+import { mean, sum } from "../monthMath";
+import { type WeekMeasure, weekValue } from "../monthWeek";
 
 /** 前年同曜日: 52 weeks back. */
 const daysOf = (month: string) => {
@@ -53,8 +55,6 @@ const daysOf = (month: string) => {
  */
 export const monthDays = (month: string, today: string) => daysOf(month).filter((d) => d < today);
 const label = (month: string) => `${+month.slice(0, 4)}年${+month.slice(5)}月`;
-const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
-const sum = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) : null);
 
 export interface MonthStats {
   rows: (WeatherRow | null)[];
@@ -1561,7 +1561,6 @@ export function MonthReport({
 
 const GROUP_NAMES = ["ひとつめ", "ふたつめ"];
 // ---- 曜日の傾向（詳しく） -----------------------------------------------------------------------------
-type WeekMeasure = "max" | "min" | "rainDays" | "rain" | "sun" | "sunnyDays" | "warmNoon";
 const WEEK_MEASURES: { id: WeekMeasure; label: string; unit: string; tone: keyof typeof DATA; digits: number; count?: boolean }[] = [
   { id: "max", label: "最高", unit: "℃", tone: "hot", digits: 1 },
   { id: "min", label: "最低", unit: "℃", tone: "cold", digits: 1 },
@@ -1618,23 +1617,7 @@ export function WeekDetail({
   const value = (g: { a: WeatherRow | null; d: string }[] | { b: WeatherRow | null; dB: string }[], side: "a" | "b"): number | null => {
     const rs = (g as { a?: WeatherRow | null; b?: WeatherRow | null }[]).map((x) => (side === "a" ? x.a : x.b) ?? null);
     const ds = (g as { d?: string; dB?: string }[]).map((x) => (side === "a" ? x.d : x.dB)!);
-    const v = (k: string) => rs.map((r) => num(r?.[k])).filter((x): x is number => x != null);
-    switch (measure) {
-      case "max":
-        return mean(v("max"));
-      case "min":
-        return mean(v("min"));
-      case "rainDays":
-        return v("rain").filter((x) => meets(TH.rainDay, x)).length;
-      case "rain":
-        return sum(v("rain"));
-      case "sun":
-        return mean(v("sun"));
-      case "sunnyDays":
-        return v("sun").filter((x) => meets(TH.sunnyDay, x)).length;
-      case "warmNoon":
-        return ds.map(noonLevel).filter((l) => l != null && l >= 4).length;
-    }
+    return weekValue(measure, rs, measure === "warmNoon" ? ds.map(noonLevel) : []);
   };
   const cols = WEEK.map((name, w) => {
     const g = of(w);
