@@ -79,9 +79,15 @@ export function tableCells(
   digits: number,
   signedDiff: (a: number | null, b: number | null, d: number) => string,
   cap?: number,
-  opts: { unit?: string; apart?: boolean } = {},
+  opts: { unit?: string; apart?: boolean; insufficient?: { a?: boolean; b?: boolean } } = {},
 ): { a: string; b: string; diff: string } {
   const text = (v: number | null) => (v == null ? "—" : cap != null && v >= cap ? `${cap}以上` : formatNumber(v, digits));
+  // 資料不足（「]」）：値は札つき、差は出さない（DS-10、12/12 渡辺さん。グラフの読み取りの表も比べの表・まとめと同じ）。
+  const ins = opts.insufficient ?? {};
+  if (ins.a || ins.b) {
+    const mark = (t: string, on?: boolean) => (on && /\d$/.test(t) ? `${t}]` : t);
+    return { a: mark(text(a), ins.a), b: mark(text(b), ins.b), diff: "" };
+  }
   // 観測の方法が違う日どうし（comparable）：両日の値は残し、差だけ「比べられない」（12/4 19:51 渡辺さん）。
   if (opts.apart && a != null && b != null) return { a: text(a), b: text(b), diff: INCOMPARABLE.label };
   if (cap == null || a == null || b == null || (a < cap && b < cap)) return { a: text(a), b: text(b), diff: signedDiff(a, b, digits) };

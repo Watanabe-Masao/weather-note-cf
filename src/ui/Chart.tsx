@@ -411,7 +411,12 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
               // 桁は項目ごとに 1 つ、出どころで変えない（src/sourceTag.ts dayText、11/29）。
               // 上限のある項目（視程）は、上の 1 文と同じ判定で「20以上」「不明」「+7.9以上」（12/4 レビュー）。
               // 観測の方法が違う日どうし（視程の目視と自動）は、値を残して差だけ「比べられない」（12/4 19:51 渡辺さん）。
-              ...tableCells(a, b, d, signedDiff, atLeastCapOf(metric.id), { unit: s.unit ?? metric.unit, apart }),
+              // 資料不足（「]」）は値に札、差は出さない（DS-10、12/12）。
+              ...tableCells(a, b, d, signedDiff, atLeastCapOf(metric.id), {
+                unit: s.unit ?? metric.unit,
+                apart,
+                insufficient: { a: seriesInsufficient(store?.getDay(station, shownDay).row, s.key), b: !!shownPartner && seriesInsufficient(store?.getDay(station, shownPartner).row, s.key) },
+              }),
             };
           })}
         footer={
