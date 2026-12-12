@@ -38,7 +38,7 @@ describe("曜日のページ", () => {
     // 11/2 だけ読み込み中。ほかの日は読めている（読み込み中を確かめないと、読めた日だけで値が出る）。
     const store = fakeStore({ days: Object.fromEntries(days.map((d) => [d, row(d)])), states: { "2026-11-02": "empty" }, other: "ready", kind: "fixed", fetchedAt: FETCHED });
     const t = renderToStaticMarkup(createElement(WeekDetail, { store, station: "47893", days, rows: days.map(row), rowsB: days.map(() => null), picked: new Set<string>() })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    expect(t).not.toMatch(/\d+\.\d/);
     expect(cell(html(store, days.map(row)), "月")).toBe("—");
+    expect(t).not.toMatch(/\d+\.\d/);
   });
 });
