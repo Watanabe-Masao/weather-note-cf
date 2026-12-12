@@ -195,3 +195,14 @@ describe("まとめの文の言葉の境目（D7）", () => {
     expect(text(summaryLines({ ...base, past: true, hours: [], row: row({ rain: 0.5 }), hoursState: "none" }), "雨")).toBe("雨 0.5mm");
   });
 });
+
+// 予報の日：どの 1 時間も 0.5mm に届かないが、日の量は 0.5mm 以上（12/13 段1 の完了審査 F-04、板 B の再現と同じ形）。
+describe("雨の行：日の量が 0.5mm 以上なら「雨の見込みはありません」と言わない", () => {
+  const thin = hours.map((h) => ({ ...h, rain: 0.2 }));
+  it("予報の日：1 時間 0.2mm × 24・日の量 4.8mm → 量で言う", () => {
+    expect(text(summaryLines({ ...base, past: false, hours: thin, row: row({ rain: 4.8 }) }), "雨")).toBe("雨 4.8mm（どの1時間も0.5mmに届かない）");
+  });
+  it("日の量も 0.5mm に届かなければ今までどおり", () => {
+    expect(text(summaryLines({ ...base, past: false, hours: hours.map((h) => ({ ...h, rain: 0 })), row: row({ rain: 0.3 }) }), "雨")).toBe("雨の見込みはありません");
+  });
+});

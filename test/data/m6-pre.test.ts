@@ -109,8 +109,12 @@ describe("前段 P10b：欠けのある値から否定の文を作らない（�
   const obsTo12 = part({ rain: 3, hours: Array.from({ length: 12 }, (_, i) => i + 1) });
   const fcFrom13 = (rainHours: number[]) => ({ ...part({ rain: 0, from: 12, to: 24, hours: rainHours, rainHours }), max: null, min: null }) as Shown;
   const all = Array.from({ length: 12 }, (_, i) => i + 13);
-  it("そろっていて雨が無いなら「このあと雨の予報はありません」と言ってよい", () => {
-    expect(restWord({ obs: obsTo12, fc: fcFrom13(all) }, "rainwind")).toBe("このあと雨の予報はありません。");
+  it("そろっていて雨が無いなら「このあと 0.5mm 以上の雨の予報はありません」と言ってよい（言い方は 12/13 渡辺さん J3）", () => {
+    expect(restWord({ obs: obsTo12, fc: fcFrom13(all) }, "rainwind")).toBe("このあと 0.5mm 以上の雨の予報はありません。");
+  });
+  it("このあとの合計が 0.4mm でも「雨の予報はありません」とは言い切らない（12/13 完了審査 F-04 の同じ型）", () => {
+    const fc = fcFrom13(all);
+    expect(restWord({ obs: obsTo12, fc: { ...fc, rain: 0.4 } }, "rainwind")).toBe("このあと 0.5mm 以上の雨の予報はありません。");
   });
   it("途中だけ空欄（13 時は 0 mm、14 時は空欄）なら言わない", () => {
     expect(restWord({ obs: obsTo12, fc: fcFrom13(all.filter((n) => n !== 14)) }, "rainwind")).toBe("");
@@ -123,7 +127,7 @@ describe("前段 P10b：欠けのある値から否定の文を作らない（�
     const rows = (gap: boolean) =>
       Array.from({ length: 24 }, (_, i) => ({ date: "2026-12-12", n: i + 1, type: i < 12 ? "actual" : "forecast", provider: i < 12 ? "JMA-amedas" : "Open-Meteo", raw: {}, quality: {}, temp: 10, rain: i < 12 ? (i === 5 ? 1 : 0) : gap && i + 1 === 14 ? null : 0 }) as unknown as WeatherRow);
     const say = (gap: boolean) => restWord(withDay(splitToday(rows(gap))!, { max: null, min: null }), "rainwind");
-    expect(`${say(true)}|${say(false)}`).toBe("|このあと雨の予報はありません。");
+    expect(`${say(true)}|${say(false)}`).toBe("|このあと 0.5mm 以上の雨の予報はありません。");
   });
   it("終わりの時刻（24 時）だけ欠けても言わない", () => {
     expect(restWord({ obs: obsTo12, fc: fcFrom13(all.filter((n) => n !== 24)) }, "rainwind")).toBe("");
