@@ -359,9 +359,9 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
-  "src/ui/MonthReview.tsx#DayCard.one": {
-    "n": 2,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  "src/ui/MonthReview.tsx#dayCardRow.cell": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった DayCard.one の 2 つを、12/13 F-05 で dayCardRow の 1 つにまとめた（増やさない。直したら減らす）"
   },
   "src/ui/MonthReview.tsx#DayCard.time.f": {
     "n": 1,
