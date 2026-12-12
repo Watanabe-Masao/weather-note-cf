@@ -1,0 +1,319 @@
+{
+ "area": "状態の見せ方",
+ "version": "第 1 版（2026-12-12）。正本（whyMissing）から。画面ごとの分け方は移し替えの PR で足す",
+ "reviewed": "外の審査はしない（12/12 00:40 渡辺さん）。一覧は Project「状態の見せ方_必須の決まりの一覧（案）_2026-12-12」を渡辺さんが確かめた（15:4x、J1〜J3）",
+ "layers": "層 1 共通・層 2 型（test/support/packages/state.ts ほか）・層 3 個別。docs/test-quality.md「試験の層」",
+ "rules": [
+  {
+   "id": "S1",
+   "rule": "読み込み中・取得失敗・無いを取り違えない。読み込み中は無いわけを出さない（骨組み）、取得失敗は「取得失敗」",
+   "weight": "必須",
+   "source": "11/25 渡辺さん、12/10 改善レビュー R-01、意味の契約 数-1",
+   "scope": "天気の値の画面（J1）",
+   "canon": {
+    "define": "src/data/store.ts DayView・HourView の state",
+    "compute": "shared/availability.ts whyMissing",
+    "use": [
+     "src/ui/CompareBoard.tsx（ほかの画面は移し替えで足す）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/availability.ts",
+     "expr": "M.whyMissing({field:'max',date:'2026-11-10',state:'empty',station:'47893'})",
+     "expect": null
+    },
+    {
+     "module": "shared/availability.ts",
+     "expr": "M.whyMissing({field:'max',date:'2026-11-10',state:'error',station:'47893'})",
+     "expect": "failed"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "S1-a",
+     "why": "読み込み中を欠測と言う",
+     "file": "shared/availability.ts",
+     "find": "  if (x.state === \"empty\" || x.hoursState === \"empty\") return null;",
+     "replace": "  if (x.state === \"empty\" || x.hoursState === \"empty\") return \"absent\";",
+     "probe": {
+      "module": "shared/availability.ts",
+      "expr": "M.whyMissing({field:'max',date:'2026-11-10',state:'empty',station:'47893'})"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
+       "wrong": "K-1 日の行が読み込み中 は null のはずが \"absent\""
+      }
+     ]
+    },
+    {
+     "id": "S1-b",
+     "why": "取得失敗を判定できないと言う",
+     "file": "shared/availability.ts",
+     "find": "  if (x.state === \"error\" || x.hoursState === \"error\") return \"failed\";",
+     "replace": "  if (x.state === \"error\" || x.hoursState === \"error\") return \"undetermined\";",
+     "probe": {
+      "module": "shared/availability.ts",
+      "expr": "M.whyMissing({field:'max',date:'2026-11-10',state:'error',station:'47893'})"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
+       "wrong": "\"undetermined\""
+      }
+     ]
+    }
+   ],
+   "layer": 2,
+   "contract": "型「状態」K-1・K-2",
+   "targets": [
+    "whyMissing"
+   ],
+   "fills": []
+  },
+  {
+   "id": "S2",
+   "rule": "無いわけは 8 つから whyMissing の順で。欠測は × のときだけ、/// は観測値なし、空欄・知らない書き方・行の無い過ぎた日は判定できない。「まだ」は出さない",
+   "weight": "必須",
+   "source": "12/4 渡辺さん（R3-04・R3-11）、全体レビュー S-05、外の審査 R8-02",
+   "scope": "天気の値の画面（J1）",
+   "canon": {
+    "define": "shared/availability.ts NO_VALUE",
+    "compute": "shared/availability.ts whyMissing・cellWhy",
+    "use": [
+     "src/ui/CompareBoard.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/availability.ts",
+     "expr": "M.whyMissing({field:'max',date:'2026-11-10',state:'ready',rows:[{date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{max:''},quality:{},max:null}],station:'47893'})",
+     "expect": "undetermined"
+    },
+    {
+     "module": "shared/availability.ts",
+     "expr": "M.whyMissing({field:'max',date:'2026-11-10',state:'ready',rows:[{date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{max:'×'},quality:{},max:null}],station:'47893'})",
+     "expect": "absent"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "S2-a",
+     "why": "空欄を欠測と言う（× でないのに）",
+     "file": "shared/availability.ts",
+     "find": "  const blank = raw === \"\" || (r.unpublished?.includes(field) ?? false);\n  if (!blank) return null;",
+     "replace": "  const blank = raw === \"\" || (r.unpublished?.includes(field) ?? false);\n  if (!blank) return null;\n  if (raw === \"\") return \"absent\";",
+     "probe": {
+      "module": "shared/availability.ts",
+      "expr": "M.whyMissing({field:'max',date:'2026-11-10',state:'ready',rows:[{date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{max:''},quality:{},max:null}],station:'47893'})"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
+       "wrong": "空欄（まだとは言わない） は \"undetermined\" のはずが \"absent\""
+      }
+     ]
+    },
+    {
+     "id": "S2-b",
+     "why": "行の無い過ぎた日を欠測と言う",
+     "file": "shared/availability.ts",
+     "find": "  if (!rows.length) return x.forecast ? \"outside\" : \"undetermined\";",
+     "replace": "  if (!rows.length) return x.forecast ? \"outside\" : \"absent\";",
+     "probe": {
+      "module": "shared/availability.ts",
+      "expr": "M.whyMissing({field:'max',date:'2026-11-10',state:'ready',rows:[],station:'47893'})"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
+       "wrong": "行の無い過ぎた日 は \"undetermined\" のはずが \"absent\""
+      }
+     ]
+    }
+   ],
+   "layer": 2,
+   "contract": "型「状態」K-4・K-7",
+   "targets": [
+    "whyMissing"
+   ],
+   "fills": [
+    "比べから引き継いだ穴：無いわけの印に正しく分けるか（正本）"
+   ]
+  },
+  {
+   "id": "S4",
+   "rule": "対象外：観測・提供が始まる前の日と、予報の範囲の外。始まりの日は項目ごとに 1 か所（availabilityOf）",
+   "weight": "必須",
+   "source": "11/25 渡辺さん",
+   "scope": "天気の値の画面",
+   "canon": {
+    "define": "shared/availability.ts ITEMS・availabilityOf",
+    "compute": "shared/availability.ts whyMissing",
+    "use": [
+     "src/ui/CompareBoard.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/availability.ts",
+     "expr": "M.whyMissing({field:'visibility',date:'1989-03-31',state:'ready',hourly:true,rows:[{date:'1989-03-31',n:12,type:'actual',provider:'JMA',raw:{visibility:''},quality:{},visibility:null}],station:'47893'})",
+     "expect": "outside"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "S4-a",
+     "why": "時別の視程の始まりを 1 日遅らせる（境の日を取り違える）……ではなく、始まり前の日も判定できないと言う",
+     "file": "shared/availability.ts",
+     "find": "  if (!x.forecast && x.date < availabilityOf(x.field).from) return \"outside\";",
+     "replace": "  if (!x.forecast && x.date < availabilityOf(x.field).from && false) return \"outside\";",
+     "probe": {
+      "module": "shared/availability.ts",
+      "expr": "M.whyMissing({field:'visibility',date:'1989-03-31',state:'ready',hourly:true,rows:[{date:'1989-03-31',n:12,type:'actual',provider:'JMA',raw:{visibility:''},quality:{},visibility:null}],station:'47893'})"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
+       "wrong": "時別の視程が始まる前の日（1989-04-01 から） は \"outside\" のはずが \"undetermined\""
+      }
+     ]
+    }
+   ],
+   "layer": 2,
+   "contract": "型「状態」K-3",
+   "targets": [
+    "whyMissing",
+    "availabilityOf"
+   ],
+   "fills": []
+  },
+  {
+   "id": "S5",
+   "rule": "時間ごとの記録から出す項目は、時間ごとの状態でも決める",
+   "weight": "必須",
+   "source": "12/10 改善レビュー R-01",
+   "scope": "天気の値の画面",
+   "canon": {
+    "define": "src/data/store.ts HourView",
+    "compute": "shared/availability.ts whyMissing（hoursState）",
+    "use": [
+     "src/ui/CompareBoard.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/availability.ts",
+     "expr": "M.whyMissing({field:'visibility',date:'2026-11-10',state:'ready',hoursState:'error',hourly:true,station:'47893'})",
+     "expect": "failed"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "S5-a",
+     "why": "時間ごとの取得失敗を見ない",
+     "file": "shared/availability.ts",
+     "find": "  if (x.state === \"error\" || x.hoursState === \"error\") return \"failed\";",
+     "replace": "  if (x.state === \"error\") return \"failed\";",
+     "probe": {
+      "module": "shared/availability.ts",
+      "expr": "M.whyMissing({field:'visibility',date:'2026-11-10',state:'ready',hoursState:'error',hourly:true,station:'47893'})"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
+       "wrong": "時間ごとの記録の取得失敗 は \"failed\" のはずが"
+      }
+     ]
+    }
+   ],
+   "layer": 2,
+   "contract": "型「状態」K-5",
+   "targets": [
+    "whyMissing"
+   ],
+   "fills": []
+  },
+  {
+   "id": "S6",
+   "rule": "夜の日照・日射の空欄は理由のある空欄で、無いわけにしない",
+   "weight": "必須",
+   "source": "12/6",
+   "scope": "天気の値の画面",
+   "canon": {
+    "define": "shared/sunTimes.ts nightHour・radiationNightHour",
+    "compute": "shared/availability.ts cellWhy",
+    "use": [
+     "src/ui/CompareBoard.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/availability.ts",
+     "expr": "M.whyMissing({field:'sun',date:'2026-11-10',state:'ready',hourly:true,rows:[{date:'2026-11-10',n:2,type:'actual',provider:'JMA',raw:{sun:''},quality:{},sun:null},{date:'2026-11-10',n:12,type:'actual',provider:'JMA',raw:{sun:'×'},quality:{},sun:null}],station:'47893'})",
+     "expect": "absent"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "S6-a",
+     "why": "夜の空欄も判定できないに数える",
+     "file": "shared/availability.ts",
+     "find": "  if (hourly && NIGHT_BLANK.has(field) && !r.unpublished?.includes(field) && night) return null;",
+     "replace": "  if (hourly && NIGHT_BLANK.has(field) && !r.unpublished?.includes(field) && night && false) return null;",
+     "probe": {
+      "module": "shared/availability.ts",
+      "expr": "M.whyMissing({field:'sun',date:'2026-11-10',state:'ready',hourly:true,rows:[{date:'2026-11-10',n:2,type:'actual',provider:'JMA',raw:{sun:''},quality:{},sun:null},{date:'2026-11-10',n:12,type:'actual',provider:'JMA',raw:{sun:'×'},quality:{},sun:null}],station:'47893'})"
+     },
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
+       "wrong": "夜 2 時の日照の空欄は数えず、昼 12 時の × だけで欠測 は \"absent\" のはずが"
+      }
+     ]
+    }
+   ],
+   "layer": 2,
+   "contract": "型「状態」K-6",
+   "targets": [
+    "whyMissing"
+   ],
+   "fills": []
+  }
+ ],
+ "holes": [
+  {
+   "package": "状態",
+   "hole": "画面がどの日の行・どの項目で呼ぶか（使う所）",
+   "must": true,
+   "filledBy": [],
+   "open": "画面ごとの移し替え（J3）で足す。正本を通っているのは比べる表だけ"
+  },
+  {
+   "package": "状態",
+   "hole": "期間の集計を読み込み中・失敗の間は出さない（S7）",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "状態",
+   "hole": "値が無い欄に無いわけの印（S9）を、天気の値の画面すべてで",
+   "must": true,
+   "filledBy": []
+  },
+  {
+   "package": "状態",
+   "hole": "資料不足（S8）を残りの画面（1 日のまとめの前年との比べ）で",
+   "must": true,
+   "filledBy": []
+  }
+ ]
+}
