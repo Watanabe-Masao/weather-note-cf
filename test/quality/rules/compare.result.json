@@ -1,7 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
- "head": "71891b79",
- "at": "2026-12-13T09:22:19.536Z",
+ "only": false,
+ "head": "6f76d836",
+ "at": "2026-12-13T13:50:29.110Z",
  "results": [
   {
    "rule": "C01",
@@ -279,6 +280,29 @@
      "message": "AssertionError: expected 'D-3 10 と 10 の差は ±0.0 のはずが \"±0\"\\nD-3 1…' to be '' // Object.is equality",
      "received": [
       "D-3 10 と 10 の差は ±0.0 のはずが \"±0\"\\nD-3 1…"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C16",
+   "mutation": "C16-i",
+   "why": "気づきの文だけ、予報の整数を整数のまま書く（探り P2 の本番の誤りに戻す）",
+   "wrong": "24",
+   "catch": [
+    {
+     "file": "test/insights/insights.test.ts",
+     "test": "1日の候補 次の日の朝の冷え込みは、今日と先の日だけ",
+     "wrong": "明日の朝は4℃まで下がる見込み。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '明日の朝は4℃まで下がる見込み。' to be '明日の朝は4.0℃まで下がる見込み。' // Object.is equality",
+     "received": [
+      "明日の朝は4℃まで下がる見込み。"
      ],
      "reason": "狙った誤答で落ちた"
     }
