@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/negative.json",
- "head": "205f4f7d",
- "at": "2026-12-13T01:08:22.255Z",
+ "head": "447fbf81",
+ "at": "2026-12-13T04:57:30.695Z",
  "results": [
   {
    "rule": "NEG-D6",
@@ -75,6 +75,29 @@
       "12.00（5日中4日）"
      ],
      "reason": "無効（誤答の文字が試験のファイルにもある。exact にするか、echoOk に理由を書く）"
+    }
+   ],
+   "verdict": "無効な検出",
+   "asExpected": true
+  },
+  {
+   "rule": "NEG-D5",
+   "mutation": "NEG-D5-a",
+   "why": "欠けた 1 時間で、合計を出さずに 0 を返す（別の誤り。12/13 外の審査 T1-07）",
+   "wrong": 0,
+   "catch": [
+    {
+     "file": "test/quality/packages.test.ts",
+     "test": "層 2 型「期間の代表」 dailyRadiation 日の日射量（実績の日、24 時間）",
+     "wrong": "欠けた 1 時間（null） は null のはずが 299",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: P-2 dailyRadiation 日の日射量（実績の日、24 時間）：観測の日に予報の 1 時間（値 999）が混ざる は null のはずが 0",
+     "received": [
+      "Error: P-2 dailyRadiation 日の日射量（実績の日、24 時間）：観測の日に予報の 1 時間（値 999）が混ざる は null のはずが 0\nP-3 dailyRadiation 日の日射量（実績の日、24 時間）：資料不足の 1 時間（値 999） は null のはずが 0\nP-4 dail"
+     ],
+     "reason": "誤答を含まない失敗"
     }
    ],
    "verdict": "無効な検出",
