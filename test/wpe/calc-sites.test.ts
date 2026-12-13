@@ -9,6 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { allSites, guessClass, keyCounts, type Listed, ratchet, siteKey, sitesIn, sourceFiles } from "./calcSites";
+import { unexplainedGrowth, whyAfterWrite } from "../support/ratchetWhy";
 
 const LIST = join(__dirname, "calc-sites.json");
 
@@ -71,11 +72,15 @@ describe("ラチェット（ER-01）", () => {
       const out: Record<string, Listed> = {};
       for (const [k, n] of Object.entries(now)) {
         const s = sites.find((x) => siteKey(x) === k)!;
-        out[k] = first ? { n, cls: guessClass(s) } : old[k] ? { ...old[k], n } : { n, cls: "new" };
+        const why = whyAfterWrite(old[k] as { n: number; why?: string } | undefined, n);
+        out[k] = first ? { n, cls: guessClass(s) } : old[k] ? { ...old[k], n, ...(why ? { why } : {}) } : { n, cls: "new" };
       }
       writeFileSync(LIST, JSON.stringify(out, null, 2) + "\n");
     });
 
+  it("増えた場所には新しいわけを書く（前のわけのまま通さない、12/13 外の審査 T1-08）", () => {
+    expect(unexplainedGrowth(read() as Record<string, { why?: string }>)).toEqual([]);
+  });
   it("一覧に無い場所・数の増えた場所が無い（足すなら一覧に理由つきで）", () => {
     const listed = read();
     const r = ratchet(listed, now);

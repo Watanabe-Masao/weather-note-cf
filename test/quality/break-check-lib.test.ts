@@ -63,3 +63,20 @@ describe("検査の理由", () => {
     expect([catchReasonOf({ ...c, found: 2 }), catchReasonOf({ ...c, failed: 0 }), catchReasonOf({ ...c, broken: true }), catchReasonOf({ ...c, got: ["12.0"] })]).toEqual(["無効（試験の名前が 2 件に当たる）", "通った", "無効（構文・型・読み込み）", "誤答を含まない失敗"]);
   });
 });
+
+// 12/13 試験の在り方の外の審査 T2-03・T2-08：板の判定の実験を、そのまま固定の入力にした。
+describe("板の実験：狙った検査の印と、引き継ぎの参照先", () => {
+  it("T2-03：誤答の値が合っても、狙った検査の印で落ちていなければ無効", () => {
+    const got = receivedOf(["AssertionError: 当年: expected '12.0' to be '13.0'"]);
+    expect(catchReasonOf({ found: 1, failed: 1, broken: false, got, want: "12.0", exact: true, echo: true, checkHit: false })).toBe("無効（誤答は合うが、狙った検査の印で落ちていない）");
+    expect(catchReasonOf({ found: 1, failed: 1, broken: false, got, want: "12.0", exact: true, echo: true, checkHit: true })).toBe("狙った誤答で落ちた");
+  });
+  it("T2-08：根拠の文だけで参照先が無い・古い引き継ぎは「引き継ぎの根拠が無い」、所は「済んでいない」", () => {
+    const resolve = (ref?: { ledger: string; rule: string }) => (ref ? { ok: false, why: `${ref.ledger} に決まり ${ref.rule} が無い` } : { ok: false, why: "参照先（ref の ledger・rule）が書いていない" });
+    const h = holeStateOf({}, { filled: false, handed: { kind: "verified", to: "B", evidence: "B/old" }, resolve });
+    expect(`${h.state}｜${h.why}`).toBe("引き継ぎの根拠が無い｜参照先（ref の ledger・rule）が書いていない");
+    expect(areaVerdictOf({ results: [{ mutation: "X-a", verdict: "守られている" }], restoredAndGreen: true, noMutation: [], holes: [{ hole: "穴", must: true, ...h }] }).verdict).toBe("済んでいない");
+    const ok = holeStateOf({}, { filled: false, handed: { kind: "verified", to: "B", evidence: "B の S2", ref: { ledger: "state", rule: "S2" } }, resolve: () => ({ ok: true }) });
+    expect(ok.state).toBe("引き継ぎ済み");
+  });
+});

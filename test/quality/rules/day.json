@@ -391,7 +391,7 @@
    "mutations": [
     {
      "id": "D5-a",
-     "why": "欠けた 1 時間を飛ばして合計する",
+     "why": "欠けた 1 時間を飛ばして合計する。誤答は受け取った値まで書く（12/13 外の審査 T1-07：「P-4」だけだと return 0 にしても当たった）",
      "file": "src/chartMetrics.ts",
      "find": "    if (mj === undefined) return null;",
      "replace": "    if (mj === undefined) continue;",
@@ -403,7 +403,7 @@
       {
        "file": "test/quality/packages.test.ts",
        "test": "層 2 型「期間の代表」 dailyRadiation 日の日射量（実績の日、24 時間）",
-       "wrong": "P-4"
+       "wrong": "欠けた 1 時間（null） は null のはずが 299"
       }
      ]
     },

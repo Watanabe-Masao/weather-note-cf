@@ -75,6 +75,39 @@
      ]
     }
    ]
+  },
+  {
+   "id": "NEG-D5",
+   "rule": "（確かめ）D5-a の検査は、欠けた 1 時間を飛ばす誤り（299）だけで当たる",
+   "weight": "必須",
+   "answers": [
+    {
+     "module": "src/chartMetrics.ts",
+     "expr": "M.dailyRadiation({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},radiation:null},Array.from({length:24},(_,i)=>({date:'2026-11-10',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},radiation:i===0?null:1})),undefined,'47893')",
+     "expect": null
+    }
+   ],
+   "mutations": [
+    {
+     "id": "NEG-D5-a",
+     "why": "欠けた 1 時間で、合計を出さずに 0 を返す（別の誤り。12/13 外の審査 T1-07）",
+     "file": "src/chartMetrics.ts",
+     "find": "    if (mj === undefined) return null;",
+     "replace": "    if (mj === undefined) return 0;",
+     "probe": {
+      "module": "src/chartMetrics.ts",
+      "expr": "M.dailyRadiation({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},radiation:null},Array.from({length:24},(_,i)=>({date:'2026-11-10',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},radiation:i===0?null:1})),undefined,'47893')"
+     },
+     "expectVerdict": "無効な検出",
+     "catch": [
+      {
+       "file": "test/quality/packages.test.ts",
+       "test": "層 2 型「期間の代表」 dailyRadiation 日の日射量（実績の日、24 時間）",
+       "wrong": "欠けた 1 時間（null） は null のはずが 299"
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": []

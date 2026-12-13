@@ -23,10 +23,15 @@ export function receivedOf(messages) {
  *   - kind "unverified"：持ち主が承認して、未確認のまま段2 などへ渡した。承認（approved）が要る。生き残っている壊し方の ID（items）を並べる
  * 種類の無い引き継ぎは、確かめ済みとも未確認とも数えない（「引き継ぎの種類が無い」）。
  */
-export function holeStateOf(h, { filled, handed }) {
+export function holeStateOf(h, { filled, handed, resolve }) {
   if (filled) return { state: "埋まっている" };
   if (handed) {
-    if (handed.kind === "verified") return handed.evidence ? { state: "引き継ぎ済み", to: handed.to, evidence: handed.evidence } : { state: "引き継ぎの根拠が無い", to: handed.to };
+    if (handed.kind === "verified") {
+      // 根拠の文だけでなく、参照先（ref）が今もあり守られていること（継続性、12/13 外の審査 T2-08）。resolve が無いときは文だけで見る（部品の試験用）
+      if (!handed.evidence) return { state: "引き継ぎの根拠が無い", to: handed.to };
+      const r = resolve ? resolve(handed.ref) : { ok: true };
+      return r.ok ? { state: "引き継ぎ済み", to: handed.to, evidence: handed.evidence } : { state: "引き継ぎの根拠が無い", to: handed.to, why: r.why };
+    }
     if (handed.kind === "unverified") return handed.approved ? { state: "未確認として引き継いだ", to: handed.to, items: handed.items ?? [] } : { state: "未確認の引き継ぎが承認されていない", to: handed.to };
     return { state: "引き継ぎの種類が無い", to: handed.to };
   }
@@ -59,11 +64,13 @@ export function areaVerdictOf({ only, results, restoredAndGreen, noMutation, hol
  * 検査の理由（落ちた試験 1 つについて）。誤答の文字が試験のファイルにも書いてあり（期待の側に当たりうる）、exact でもなく、
  * 理由（echoOk）も書いていなければ「無効」（12/13 再審査 B-R2-06：知らせが判定に効いていなかった）。
  */
-export function catchReasonOf({ found, failed, broken, got, want, exact, echo, echoOk }) {
+export function catchReasonOf({ found, failed, broken, got, want, exact, echo, echoOk, checkHit = true }) {
   if (found !== 1) return `無効（試験の名前が ${found} 件に当たる）`;
   if (!failed) return "通った";
   if (broken) return "無効（構文・型・読み込み）";
   if (!(exact ? got.some((g) => g === want) : got.some((g) => g.includes(want)))) return "誤答を含まない失敗";
   if (echo && !exact && !echoOk) return "無効（誤答の文字が試験のファイルにもある。exact にするか、echoOk に理由を書く）";
+  // 同じ誤答でも、狙った検査（expect に付けた印 c.check）で落ちていなければ無効（12/13 外の審査 T2-03）
+  if (!checkHit) return "無効（誤答は合うが、狙った検査の印で落ちていない）";
   return "狙った誤答で落ちた";
 }
