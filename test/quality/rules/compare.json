@@ -872,6 +872,11 @@
      "module": "src/state.ts",
      "expr": "(()=>{const v=M.rollover({station:'47893',target:'2026-12-13',compare:'2026-11-30',linked:false,mode:'custom',offset:-13},'2026-12-13','2026-12-14');return v.target+' '+v.compare})()",
      "expect": "2026-12-14 2026-11-30"
+    },
+    {
+     "module": "src/state.ts",
+     "expr": "(()=>{const v=M.rollover({station:'47893',target:'2026-12-13',compare:'2026-12-12',linked:false,mode:'yesterday',offset:-1},'2026-12-13','2026-12-14');return v.mode+' '+v.offset})()",
+     "expect": "custom -2"
     }
    ],
    "mutations": [
@@ -915,7 +920,7 @@
      "id": "C21-r1",
      "why": "開いたまま日付が変わっても、今日を見ていた対象日を動かさない（12/14 の決まりの前に戻す）",
      "file": "src/state.ts",
-     "find": "  return { ...v, target: newToday };",
+     "find": "  const moved = { ...v, target: newToday };\n  return v.linked ? moved : named(moved);",
      "replace": "  return v;",
      "catch": [
       {
@@ -944,6 +949,25 @@
        "exact": true
       }
      ]
+    },
+    {
+     "id": "C21-r3",
+     "why": "個別で日付が変わったとき、比べ方の名前と間隔を決め直さない（12/14 段2 の完了審査 A の SA-C-01。手で動かしたときの named() を通さない）",
+     "file": "src/state.ts",
+     "find": "  return v.linked ? moved : named(moved);",
+     "replace": "  return moved;",
+     "catch": [
+      {
+       "file": "test/data/state-rollover.test.ts",
+       "test": "開いたまま日付が変わったとき（12/14 渡辺さん b） 今日を見ていた・個別（1日前）：12/14 と 12/12 は 2 日の間隔なので「カスタム −2」（「1日前」のまま残さない）",
+       "wrong": "2026-12-14 2026-12-12 yesterday -1",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/state.ts",
+      "expr": "(()=>{const v=M.rollover({station:'47893',target:'2026-12-13',compare:'2026-12-12',linked:false,mode:'yesterday',offset:-1},'2026-12-13','2026-12-14');return v.mode+' '+v.offset})()"
+     }
     }
    ],
    "layer": 1,

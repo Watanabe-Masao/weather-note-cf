@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "b6b52d59",
- "at": "2026-12-13T21:36:14.856Z",
+ "head": "2a625d58",
+ "at": "2026-12-13T23:52:46.526Z",
  "results": [
   {
    "rule": "C01",
@@ -632,6 +632,29 @@
      "message": "AssertionError: expected '2026-12-14 2026-12-13' to be '2026-12-14 2026-12-14' // Object.is equality",
      "received": [
       "2026-12-14 2026-12-13"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C21",
+   "mutation": "C21-r3",
+   "why": "個別で日付が変わったとき、比べ方の名前と間隔を決め直さない（12/14 段2 の完了審査 A の SA-C-01。手で動かしたときの named() を通さない）",
+   "wrong": "yesterday -1",
+   "catch": [
+    {
+     "file": "test/data/state-rollover.test.ts",
+     "test": "開いたまま日付が変わったとき（12/14 渡辺さん b） 今日を見ていた・個別（1日前）：12/14 と 12/12 は 2 日の間隔なので「カスタム −2」（「1日前」のまま残さない）",
+     "wrong": "2026-12-14 2026-12-12 yesterday -1",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '2026-12-14 2026-12-12 yesterday -1' to be '2026-12-14 2026-12-12 custom -2' // Object.is equality",
+     "received": [
+      "2026-12-14 2026-12-12 yesterday -1"
      ],
      "reason": "狙った誤答で落ちた"
     }
