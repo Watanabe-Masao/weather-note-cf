@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "0de93a81",
- "at": "2026-12-13T13:00:51.905Z",
+ "head": "d7e012a7",
+ "at": "2026-12-13T17:24:44.752Z",
  "results": [
   {
    "rule": "Y6",
@@ -1091,6 +1091,143 @@
      "message": "AssertionError: expected [ 9, undefined ] to deeply equal [ undefined, undefined ]",
      "received": [
       "[ 9, undefined ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-b1",
+   "why": "日・比較の検査で、数の結びつき（側・項目）を見ない（外部の P4・SA-10 に戻す）",
+   "wrong": null,
+   "catch": [
+    {
+     "file": "test/insights/ai-check-corpus.test.ts",
+     "test": "AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b） 1 文の検査（日・比較）：誤って通す 0、誤って断る 0",
+     "wrong": "誤って通した：今日は雨が5.1mm降り、比較日は雨なしです。",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 誤って通した：今日は雨が5.1mm降り、比較日は雨なしです。",
+     "received": [
+      "Error: 誤って通した：今日は雨が5.1mm降り、比較日は雨なしです。\n誤って通した：日照は今日が4.1時間、比較日は0.1時間です。\n誤って通した：最高気温は、先週の日曜（11/22）より6.3℃低く、昨日より2.1℃高い見込み。\n誤って通した：今日の最高は10.0℃、最低は25.0℃の見込み。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-b2",
+   "why": "月の検査で、数を項目に結ばない（最高と最低の入れ替えを通す、SA-10）",
+   "wrong": "",
+   "catch": [
+    {
+     "file": "test/insights/ai-check-corpus.test.ts",
+     "test": "AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b） 月のふりかえりの検査：誤って通す 0、誤って断る 0",
+     "wrong": "誤って通した：最高気温の平均は9.5℃、最低気温の平均は19.3℃でした。",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 誤って通した：最高気温の平均は9.5℃、最低気温の平均は19.3℃でした。",
+     "received": [
+      "Error: 誤って通した：最高気温の平均は9.5℃、最低気温の平均は19.3℃でした。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-b3",
+   "why": "下限を項目に結ばない（日照の確定の 1.0 時間を、雨の下限 1.0 と取り違えて断る。R2-08）",
+   "wrong": "lower",
+   "catch": [
+    {
+     "file": "test/insights/ai-check-corpus.test.ts",
+     "test": "AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b） 月のふりかえりの検査：誤って通す 0、誤って断る 0",
+     "wrong": "誤って断った：日照時間は1.0時間で、前年同曜日より2.0時間少なくなりました。（lower）",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 誤って断った：日照時間は1.0時間で、前年同曜日より2.0時間少なくなりました。（lower）",
+     "received": [
+      "Error: 誤って断った：日照時間は1.0時間で、前年同曜日より2.0時間少なくなりました。（lower）"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-b4",
+   "why": "「同じ」から組で比べた日数を落とした文を通す（SA-10）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "誤って通した：平均気温は14.0℃で、前年同曜日と同じくらいでした。",
+   "catch": [
+    {
+     "file": "test/insights/ai-check-corpus.test.ts",
+     "test": "AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b） 月のふりかえりの検査：誤って通す 0、誤って断る 0",
+     "wrong": "誤って通した：平均気温は14.0℃で、前年同曜日と同じくらいでした。",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 誤って通した：平均気温は14.0℃で、前年同曜日と同じくらいでした。",
+     "received": [
+      "Error: 誤って通した：平均気温は14.0℃で、前年同曜日と同じくらいでした。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-b5",
+   "why": "AI に渡す事実を選ばない（全部渡す。J3 の前に戻す）",
+   "wrong": 4,
+   "catch": [
+    {
+     "file": "test/summary-text.test.ts",
+     "test": "月のふりかえりの見比べ（reviewCompare） 検査を通った文・通らない文が、理由つきで返る。事実の文も返す。使った量を記録する",
+     "wrong": "3",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 3 to be +0 // Object.is equality",
+     "received": [
+      "3"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-b6",
+   "why": "送る物から雨の品質の印を落とす（版 1 の形に戻す。Worker の文が「雨が0.0mm」になる）",
+   "wrong": "__undefined__",
+   "catch": [
+    {
+     "file": "test/insights/wire-v2.test.ts",
+     "test": "送る物の版 2：雨の品質の印（段2 工程8b） 端末と Worker で、同じ組の雨の文が同じ（「今日は雨なし」）",
+     "wrong": "比較日は雨が5.1mm降り、今日は雨が0.0mmです。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '比較日は雨が5.1mm降り、今日は雨が0.0mmです。' to be '比較日は雨が5.1mm降り、今日は雨なしです。' // Object.is equality",
+     "received": [
+      "比較日は雨が5.1mm降り、今日は雨が0.0mmです。"
      ],
      "reason": "狙った誤答で落ちた"
     }
