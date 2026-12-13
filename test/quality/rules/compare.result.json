@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "f3f6431b",
- "at": "2026-12-13T16:01:00.568Z",
+ "head": "5f6707ff",
+ "at": "2026-12-13T16:18:58.661Z",
  "results": [
   {
    "rule": "C01",
@@ -956,6 +956,29 @@
      "message": "AssertionError: expected '晴れでした。' to be '晴れの見込みです。' // Object.is equality",
      "received": [
       "晴れでした。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C23",
+   "mutation": "C23-i5",
+   "why": "この1か月の流れに予報の日を混ぜる（12/14 渡辺さん b の前に戻す）",
+   "wrong": 20.666666666666668,
+   "catch": [
+    {
+     "file": "test/insights/trend-observed.test.ts",
+     "test": "この1か月の流れは観測した日だけ（12/14 渡辺さん b） 前の 30 日の後ろ 2 日が予報でも、平均は観測の 28 日の 20.0℃",
+     "wrong": "20.7",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '20.7' to be '20.0' // Object.is equality",
+     "received": [
+      "20.7"
      ],
      "reason": "狙った誤答で落ちた"
     }
