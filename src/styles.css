@@ -6288,7 +6288,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 }
 
 /* まとめの文（気づき、2026-11-29）：いちばん大事な1つを先頭に、残りは小さな見出しで区切る。
-   文の数は切らない（情報を的確に届ける）。拾い読みできるように、見出しは左の列にそろえる。 */
+   文の数は画面の広さでは切らない（情報を的確に届ける。「新たな視点」だけ 1 画面 2 件まで、12/13 J2）。拾い読みできるように、見出しは左の列にそろえる。 */
 .insight { display: grid; gap: var(--space-2); }
 .insight p, .insight dl, .insight dd { margin: 0; }
 .insight-lead { color: var(--ink-primary); font-size: var(--size-md); font-weight: var(--weight-bold); line-height: 1.5; }
