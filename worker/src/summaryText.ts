@@ -11,7 +11,7 @@
 // モデルの名前はここの 1 か所（SUMMARY_MODEL）。採用・変更は、先に渡辺さんの OK（docs/thread-rules.md）。
 import { dayInsights, pairInsights, pick } from "../../shared/insights";
 import { half, verifyAll, type VerifyReason } from "../../shared/insights/verify";
-import { readReviewWire, REVIEW_SYSTEM, reviewFacts, type ReviewReason, ReviewWireError, verifyReview } from "../../shared/reviewText";
+import { readReviewWire, REVIEW_SYSTEM, reviewChosen, reviewFacts, type ReviewReason, ReviewWireError, verifyReview } from "../../shared/reviewText";
 import { fromWire, WireError } from "../../shared/insights/wire";
 import type { Db } from "./accounts";
 
@@ -294,8 +294,10 @@ export interface ReviewRun {
  * 2〜3文のふりかえりを書かせて、検査する。保存しない。使った量は言い回しと同じ記録・同じ1日の上限。
  */
 export async function reviewCompare(db: Db, ai: Ai | undefined, body: unknown, now = Date.now()) {
-  const facts = reviewFacts(readReviewWire(body));
-  if (facts.length < 3) return { v: 1 as const, facts, results: [] as ReviewRun[], reason: "empty" as const };
+  // 事実は決まりで選ぶ（J3、reviewChosen）。AI に渡すのも、検査で照らすのも、選んだ事実。
+  const all = reviewFacts(readReviewWire(body));
+  const facts = reviewChosen(all);
+  if (all.length < 3 || facts.length < 2) return { v: 1 as const, facts, results: [] as ReviewRun[], reason: "empty" as const };
   if (!ai) return { v: 1 as const, facts, results: [] as ReviewRun[], reason: "off" as const };
   await ensureSummarySchema(db);
   if ((await neuronsToday(db, now)) >= DAILY_NEURONS) return { v: 1 as const, facts, results: [] as ReviewRun[], reason: "cap" as const };

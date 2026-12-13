@@ -16,7 +16,7 @@
 
 import { hasStatJudgement } from "../judgement";
 
-export type VerifyReason = "empty" | "long" | "sentences" | "numbers" | "direction" | "who" | "terms" | "topic" | "tense" | "advice" | "judgement" | "latin";
+export type VerifyReason = "empty" | "long" | "sentences" | "numbers" | "binding" | "direction" | "who" | "terms" | "topic" | "tense" | "advice" | "judgement" | "latin";
 
 /** 全角の数字・小数点・斜線・符号を半角に。 */
 export const half = (s: string) => s.replace(/[０-９．／－＋]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
@@ -55,6 +55,38 @@ const FORECAST = /見込み|予報|予想|でしょう|そうです|見通し/;
 /** 根拠が元の文に無い勧め・気持ちの言葉。 */
 const ADVICE = /上着|傘|お出かけ|日和|注意|気をつけ|ください|ましょう|おすすめ|洗濯|熱中症|体調|暖かくして|快適|過ごしやす|絶好|残念|嬉し|楽し/;
 
+/** 数を、どの側・どの項目に結ぶかを見る言葉（段2 工程8b、SA-10・外部の P4：数と言葉の集まりが同じなら、側や最高・最低を入れ替えても通っていた）。 */
+const ITEMS = ["最高", "最低", "平均", "寒暖差", "雨", "日照", "風", "朝"];
+/**
+ * 数ごとに、すぐ前にある側の言葉（WHO）と項目の言葉（ITEMS）を結んだ組（「比較日|雨|5.1」）。並べ替えた集まりで比べる。
+ * 語順を大きく入れ替えた言い換えは、意味が同じでも落ちることがある（落ちれば決まりの文に戻るので、利用者に誤りは出ない）。
+ */
+export function bindingsOf(s: string): string[] {
+  const t = half(s);
+  // 言葉の終わりがいちばん近い前の言葉（終わりが同じなら長い言葉）。
+  const last = (words: string[], at: number, from = -1) => {
+    let best = "";
+    let pos = -1;
+    for (const w of words) {
+      const i = t.lastIndexOf(w, at - 1);
+      if (i <= from) continue;
+      const end = i + w.length;
+      if (end > pos || (end === pos && w.length > best.length)) [best, pos] = [w, end];
+    }
+    return pos < 0 ? "" : best;
+  };
+  // 項目は同じ句（「、」「。」で区切った所）の中で、前に無ければ後ろ（「5.1mmの雨」）。
+  const item = (at: number, len: number) => {
+    const from = Math.max(t.lastIndexOf("、", at - 1), t.lastIndexOf("。", at - 1));
+    const before = last(ITEMS, at, from);
+    if (before) return before;
+    const rest = t.slice(at + len).split(/[、。]/)[0];
+    const after = ITEMS.map((w) => [w, rest.indexOf(w)] as const).filter(([, i]) => i >= 0).sort((p, q) => p[1] - q[1] || q[0].length - p[0].length)[0];
+    return after ? after[0] : last(ITEMS, at);
+  };
+  return [...t.matchAll(/\d+(?:\.\d+)?(?:\/\d+)?/g)].map((m) => `${last(WHO, m.index!)}|${item(m.index!, m[0].length)}|${m[0].includes("/") ? m[0] : String(Number(m[0]))}`).sort();
+}
+
 const has = (s: string, re: RegExp) => re.test(s);
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -68,6 +100,7 @@ export function verifyLine(rule: string, ai: string): VerifyReason | null {
   const count = (s: string) => s.replace(/。\s*$/, "").split("。").length;
   if (/\n/.test(a) || count(a) > count(r)) return "sentences";
   if (!sameSet(numbersOf(r), numbersOf(a))) return "numbers";
+  if (!sameSet(bindingsOf(r), bindingsOf(a))) return "binding";
   for (const [, re] of DIRECTIONS) if (has(r, re) !== has(a, re)) return "direction";
   for (const w of WHO) if (r.includes(w) !== a.includes(w)) return "who";
   for (const w of TERMS) if (r.includes(w) !== a.includes(w)) return "terms";
