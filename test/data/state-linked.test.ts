@@ -10,7 +10,8 @@ const shown = (v: ViewState) => (v.linked ? matchDate(v.target, v.mode, v.offset
 describe("連動と個別の切り替え（C17）", () => {
   it("個別から連動へ：画面の 2 日をそのまま保つ（12/10 と 11/30 → カスタムの間隔 −10、比べる日 11/30）", () => {
     const v = withLinked({ ...base, target: "2026-12-10", compare: "2026-11-30", linked: false, mode: "lastWeek", offset: 0 }, true);
-    expect([v.linked, v.mode, v.offset, shown(v)]).toEqual([true, "custom", -10, "2026-11-30"]);
+    expect(v.linked).toBe(true);
+    expect(`${v.mode} ${v.offset} ${shown(v)}`).toBe("custom -10 2026-11-30");
   });
   it("個別から連動へ：2 日がプリセットに当たれば、その名前のまま（12/10 と 12/9 → 前日）", () => {
     const v = withLinked({ ...base, target: "2026-12-10", compare: "2026-12-09", linked: false, mode: "custom", offset: -30 }, true);
