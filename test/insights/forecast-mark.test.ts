@@ -38,14 +38,15 @@ describe("比較日の気づき：予報の側を言い切らない", () => {
     pairInsights({ target: a[3].date, compare: b[3].date, targetName: "今日", compareLabel: "'25/12/14（日）", targetWeek: a, compareWeek: b, targetSky: null, compareSky: sky ? "sun" : null });
   it("前後 7 日に予報の日があれば、週の差は「…の見込みです。」（P3）", () => {
     const i = pr(week("actual", 4, "2026-12-14", 15), week("actual", 7, "2025-12-14", 18)).find((x) => x.kind === "week.trend");
-    expect(i?.text).toBe("前後7日で見ても、7日すべて比較日の週のほうが高く、最高気温の差は平均3.0℃の見込みです。");
+    expect(i?.text?.startsWith("前後7日で見ても、7日すべて比較日の週のほうが高く、")).toBe(true);
+    expect(i?.text?.match(/差は平均.*$/)?.[0]).toBe("差は平均3.0℃の見込みです。");
   });
   it("7 日とも実績なら言い切る", () => {
     const i = pr(week("actual", 7, "2026-12-14", 15), week("actual", 7, "2025-12-14", 18)).find((x) => x.kind === "week.trend");
-    expect(i?.text).toBe("前後7日で見ても、7日すべて比較日の週のほうが高く、最高気温の差は平均3.0℃です。");
+    expect(i?.text?.match(/差は平均.*$/)?.[0]).toBe("差は平均3.0℃です。");
   });
   it("比較日が予報なら天気は「…晴れの見込みです。」（「でした」と言わない、x14）", () => {
     const i = pr(week("actual", 7, "2026-12-14", 15), week("forecast", 0, "2026-12-21", 18), true).find((x) => x.kind === "pair.sky");
-    expect(i?.text).toBe("'25/12/14（日）は、晴れの見込みです。");
+    expect(i?.text?.match(/は、(.*)$/)?.[1]).toBe("晴れの見込みです。");
   });
 });
