@@ -14,7 +14,8 @@ const files = (dir: string): string[] =>
 const all = files(SRC).map((p) => ({ p: p.slice(SRC.length + 1), s: readFileSync(p, "utf8") }));
 
 describe("肌感の塗り（feelFillLook・.feel-fill）", () => {
-  it("gives every step its own lighter edge", () => {
+  // 12/13 外の審査 T1-09：期待も本番も feelEdgeOf を呼ぶので、縁が明るいことや段ごとに違うことは保証しない。保証するのは「縁の色を feelFillLook が渡す」構造だけ。
+  it("hands each step's edge colour (from feelEdgeOf) to the fill — structure only, not that the edge is lighter", () => {
     for (const c of FEEL_LEVELS) expect(feelFillLook(c)).toEqual({ background: c, "--feel-edge": feelEdgeOf(c) });
   });
   it("hands the edge colour over only through feelFillLook", () => {
