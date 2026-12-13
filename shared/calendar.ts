@@ -45,6 +45,8 @@ export const CALENDAR_REGISTRY: readonly CalendarEntry[] = [
 ];
 
 /** 2/29 か。 */
+/** 相手の無い日を足したと画面で言うときの日付の文字（「364日と2/29で」、src/claimWords.ts）。 */
+export const LEAP_DAY_TEXT = "2/29";
 export const isLeapDay = (d: string): boolean => d.slice(5) === "02-29";
 
 /** 2/29 を外した日々（ここ5年の比べる日。REF_RECENT5 の leapDay が "exclude" のとき）。 */
