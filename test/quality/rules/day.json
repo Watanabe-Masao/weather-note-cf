@@ -895,12 +895,14 @@
       {
        "file": "test/data/glance-rain-none.test.ts",
        "test": "ひと目の降水の札：「雨なし」は実績の「--」だけ（DS-10、D10） 実績の 0.0（品質の印なし）は「雨なし」と言わず、量 0.0mm を見せる",
-       "wrong": "雨なし"
+       "wrong": "雨なし",
+       "exact": true
       },
       {
        "file": "test/data/glance-rain-none.test.ts",
        "test": "ひと目の降水の札：「雨なし」は実績の「--」だけ（DS-10、D10） 予報の 0 は、品質 none でも「雨なし」と言わない",
-       "wrong": "雨なし"
+       "wrong": "雨なし",
+       "exact": true
       }
      ]
     }
