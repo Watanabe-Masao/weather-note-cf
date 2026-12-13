@@ -8,7 +8,8 @@
 // 見せ方：この日の観測は実線・塗り、予報は細かい点線・斜線、比べる日は点線・枠。目盛り・基準は今ある決まり（気象庁の強風・暴風、
 // 環境基準、標準気圧）だけ。新しい天気の値は作らない（差は丸めた値どうし、DS-08）。
 // 気温の順位は、データの選び方の土台ができてから。入れるときは気温のグラフの面に、［最高｜最低｜平均］に連動させる。
-import { dayStateOf, hoursFieldWord, hoursStateOf, missingText, type OneState } from "../data/dayStates";
+import { claimMissingText, dayClaimOf } from "../data/dayClaimOf";
+import { hoursFieldWord, hoursStateOf, missingText, type OneState } from "../data/dayStates";
 import { NoValue } from "./NoValue";
 import { wxMissing, wxMissingDetail } from "./wxMissing";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -106,7 +107,8 @@ export function DayGlance({
   const items: Item[] = ["temp", "rain", "sun", "wind", "humidity", "pressure", ...(airOn ? (["air"] as const) : [])];
   // 行が無いわけ（S-03）：読み込み中だけを骨組みに。失敗・記録なしは、そう言う。
   if (!row) {
-    const why = missingText(dayStateOf(store, station, date), "day", date > today);
+    // 段2 工程5（移すだけ）：行が無いわけは日の主張の不明のわけから（1 日の画面と同じ）。
+    const why = claimMissingText(dayClaimOf(store, station, date, today, "max"));
     return why ? <p className="dg-empty dd-hint">{why}</p> : <div className="dg-empty skeleton" />;
   }
   const pick = (it: Item) => {

@@ -43,7 +43,8 @@ import { StatsFace } from "./StatsFace";
 import { Button, Chip, Conf, CONF_TEXT, confidenceOfRow, Fold, Glyph, Segmented } from "./kit";
 import { ITEM_GROUPS } from "./ItemBar";
 import { addDays } from "../../shared/dates";
-import { dayStateOf, hoursStateOf, missingText } from "../data/dayStates";
+import { claimMissingText, dayClaimOf } from "../data/dayClaimOf";
+import { hoursStateOf, missingText } from "../data/dayStates";
 import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { WxChart } from "./WxChart";
 import { RainNowBoard } from "./rainNow/RainNowBoard";
@@ -89,7 +90,8 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const day = store?.getDay(station, date);
   const row = day?.state === "ready" ? (day.row ?? null) : null;
   // 行が無いわけ（S-03）：読み込み中だけを「…」に。失敗・記録なしは、そう言う。
-  const dayMissing = row ? null : missingText(dayStateOf(store, station, date), "day", date > today);
+  // 段2 工程5（移すだけ）：行が無いわけは日の主張の不明のわけから（src/data/dayClaimOf.ts）。
+  const dayMissing = row ? null : claimMissingText(dayClaimOf(store, station, date, today, "max"));
   const hours = store?.getHours(station, date);
   const rows = hours?.state === "ready" ? hours.rows : null;
   const ty = useTyphoonOn()(date);
