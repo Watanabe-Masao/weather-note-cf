@@ -43,6 +43,9 @@ import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 import { mean, sum } from "../monthMath";
 import { standoutText, standoutsOf } from "../monthReport";
 import { cmpOf, reviewWireOf } from "../monthWire";
+import { monthRainClaims, spanOf } from "../../shared/claims/period";
+import type { Claim } from "../../shared/claims/types";
+import { claimDiffText, claimValueParts } from "../claimWords";
 export { cmpOf };
 import { type WeekMeasure, type WeekVal, weekDays, weekDiff, weekGroupText, weekPair, weekText, weekValue } from "../monthWeek";
 
@@ -382,6 +385,9 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   const b = statsOf(store, station, selB, parts);
   // 前年との差は、両方の年に値のある日の組だけで（P5c-2、集計の契約 Q8）。
   const pr = pairsOf(store, station, sel, selB, parts);
+  // 雨の合計の主張（段2 工程4、移すだけ。shared/claims/period.ts）：今年・前年同曜日の単独の値と、組の差。タイルはこれを描く。
+  const rainClaims = monthRainClaims({ place: station, grain: "month", span: { a: spanOf(sel), b: spanOf(selB) }, a, b, pair: pr.rain, digits: TILE_DIGITS.rain });
+  const rainTile = { a: rainClaims[0], diff: rainClaims[2] };
   // ここ5年（ui-11、12/1 Q21〜Q23）：1日まるごとのときだけ（時間帯で絞った値は、5年前までの時間別をそろえない）。
   // 選んだ日々と同じ月日の5年分。気象庁の平年は統計の面だけ（DS-12）。
   const rc = parts == null ? recentStats(store, station, sel, today) : null;
@@ -529,7 +535,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
           <div className="month-tiles">
             <Tile name="平均気温" a={a} b={b} k="temp" pair={pr.temp} unit="℃" digits={TILE_DIGITS.temp} color={DATA.mean} recent={rc?.temp} mark={!!scope} />
-            <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
+            <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} claims={rainTile} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
             <Tile name="日照" a={a} b={b} k="sun" pair={pr.sun} unit="時間" digits={TILE_DIGITS.sun} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
           </div>
           {thisMonth && (
@@ -722,20 +728,24 @@ function FeelMonth({ store, station, days, daysB }: { store: WeatherStore | null
  * 概要のタイル（月・年）。a・b は見ている日々と前年同曜日の集計、k はその値。欠けのある値（P5c-1、案 A 12/9 渡辺さん）：
  * 下限は「少なくとも」（下限 0 は「—」）、札のある平均は値の下に札。前年との差は、どちらかに印があれば「—」。
  */
-export function Tile({ name, a, b, k, unit, digits, color, note, recent, mark = false, pair }: { name: string; a: MonthStats; b: MonthStats; k: StatKey; unit: string; digits: number; color: string; note?: string; recent?: RecentItem | null; mark?: boolean; pair?: PairDiff | null }) {
+export function Tile({ name, a, b, k, unit, digits, color, note, recent, mark = false, pair, claims }: { name: string; a: MonthStats; b: MonthStats; k: StatKey; unit: string; digits: number; color: string; note?: string; recent?: RecentItem | null; mark?: boolean; pair?: PairDiff | null; claims?: { a: Claim; diff: Claim } }) {
   const value = a[k] as number | null;
   const lower = !!a.q[k]?.lower;
   const tag = overTag(a, k);
+  // 段2 工程4（移すだけ）：主張を渡されたら（今は雨の合計だけ）、値と前年の差を主張の言葉で（src/claimWords.ts）。
+  // 読み込み中で組の差が無い間は、今までどおり印の無い値どうしの差（下の分かれ道）に任せる。
+  const shown = claims ? claimValueParts(claims.a, digits) : value == null || (lower && value === 0) ? null : { lower, num: lower ? lowerText(value, digits) : formatNumber(value, digits) };
+  const claimDiff = claims && claims.diff.value.why !== "loading" ? claimDiffText(claims.diff, digits) : undefined;
   return (
     <div className="month-tile">
       <small>{name}</small>
       <b style={{ color }}>
-        {value == null || (lower && value === 0) ? (
+        {shown === null ? (
           "—"
         ) : (
           <>
-            {lower && <span className="month-tile-lower">少なくとも </span>}
-            {lower ? lowerText(value, digits) : formatNumber(value, digits)}
+            {shown.lower && <span className="month-tile-lower">少なくとも </span>}
+            {shown.num}
           </>
         )}
         <span className="unit">{unit}</span>
@@ -744,7 +754,7 @@ export function Tile({ name, a, b, k, unit, digits, color, note, recent, mark = 
       <em>
         {/* 前年の差：組でそろえた差を渡されたらそれ（P5c-2。組が欠けていれば「（N日で）」）、無ければ印の無い値どうし。
             桁はタイルの値と同じ（12/9 渡辺さん：雨 100mm に「前年 +99.5」と桁が違っていた。見えている数どうしの差、N9）。 */}
-        {note ? `${note}・` : ""}前年 {pair !== undefined ? `${pairShown(pair, digits)}${pair && pair.pairs < pair.expected ? `（${pairDaysText(pair)}）` : ""}` : signedDiff(cmpOf(a, k), cmpOf(b, k), digits) || "—"}
+        {note ? `${note}・` : ""}前年 {claimDiff !== undefined ? claimDiff : pair !== undefined ? `${pairShown(pair, digits)}${pair && pair.pairs < pair.expected ? `（${pairDaysText(pair)}）` : ""}` : signedDiff(cmpOf(a, k), cmpOf(b, k), digits) || "—"}
       </em>
       {recent?.diff != null && (
         <em className="month-tile-normal">

@@ -760,6 +760,21 @@
        "exact": true
       }
      ]
+    },
+    {
+     "id": "Y7-p1",
+     "why": "年のタイルの前年に、暦の差でなく共通の日だけの差の主張を渡す（R3-01 の取り違え。段2 工程4、親の側）",
+     "file": "src/ui/YearReview.tsx",
+     "find": "c.key.side === \"diff\" && c.key.partner === \"calendar\")!",
+     "replace": "c.key.side === \"diff\" && c.key.partner === \"common\")!",
+     "catch": [
+      {
+       "file": "test/data/rain-tile-claims.test.ts",
+       "test": "雨のタイルは雨の合計の主張を描く（親の側） 年：前年は暦の差 +10.0（2/29 を足す。共通の日だけの差ではない）",
+       "wrong": "−10.0",
+       "exact": true
+      }
+     ]
     }
    ],
    "layer": 3,
@@ -1137,6 +1152,21 @@
        "file": "test/data/month-tile-lower.test.ts",
        "test": "下限は切り上げない（月・年の概要） 試しの文（AI に渡す事実）も同じ：少なくとも 82.5mm、前年同曜日より 0.5mm 少ない（27日で）",
        "wrong": "少なくとも83mm"
+      }
+     ]
+    },
+    {
+     "id": "Y10-p1",
+     "why": "月のタイルに、今年の主張でなく前年同曜日の側の主張を渡す（段2 工程4 で雨の合計を主張から描くようにした所の、親の側。設計 5 章）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "const rainTile = { a: rainClaims[0], diff: rainClaims[2] };",
+     "replace": "const rainTile = { a: rainClaims[1], diff: rainClaims[2] };",
+     "catch": [
+      {
+       "file": "test/data/rain-tile-claims.test.ts",
+       "test": "雨のタイルは雨の合計の主張を描く（親の側） 月：今年の側の値（少なくとも 62.5mm）と、組の差 +14.5（29日で）",
+       "wrong": "48.0",
+       "exact": true
       }
      ]
     }
