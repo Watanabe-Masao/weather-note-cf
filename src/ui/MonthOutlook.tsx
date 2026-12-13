@@ -10,15 +10,23 @@ import { SectionHead } from "./kit";
 const md = (iso: string | null) => (iso ? `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}` : "");
 const NAME: Record<string, string> = { 気温: "気温", 降水量: "雨の量", 日照時間: "日照時間", 降雪量: "雪の量" };
 
-function Classes({ p }: { p: Pick<ClimateProb, "kind" | "below" | "normal" | "above"> }) {
+/**
+ * 3 つの階級の言葉と確率の組（低い・平年並・高い の順）。いちばん大きい階級に top（40% 以上のとき）。
+ * 階級と確率の組を取り違えないよう、関数にして固定の入力で確かめる（12/13 試験の在り方の外の審査 T1-04。移すだけ）。
+ */
+export function classesOf(p: Pick<ClimateProb, "kind" | "below" | "normal" | "above">): { word: string; pct: number; top: boolean }[] {
   const w = classWords(p.kind);
   const v = [p.below, p.normal, p.above];
   const top = Math.max(...v);
+  return v.map((x, i) => ({ word: w[i], pct: x, top: x === top && top >= 40 }));
+}
+
+function Classes({ p }: { p: Pick<ClimateProb, "kind" | "below" | "normal" | "above"> }) {
   return (
     <span className="mo-classes">
-      {v.map((x, i) => (
-        <span key={w[i]} className={x === top && top >= 40 ? "top" : undefined}>
-          {w[i]} {x}%
+      {classesOf(p).map((c) => (
+        <span key={c.word} className={c.top ? "top" : undefined}>
+          {c.word} {c.pct}%
         </span>
       ))}
     </span>

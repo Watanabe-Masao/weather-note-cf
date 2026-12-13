@@ -182,7 +182,7 @@
   },
   {
    "id": "D4",
-   "rule": "日の極値（気圧・視程の最高・最低）は観測の時間だけで、要る時間は 20。資料不足の時間は外す（目視の時代の視程は 3 時間ごとに 1 日 8 回で、要るのは 7 回。8 回そろえば「取得できた範囲」は付けない。12/13 再審査 板 A）",
+   "rule": "日の極値（気圧・視程の最高・最低）は観測の時間だけで、要る時間は 20。資料不足の時間は外す（目視の時代の視程は 3 時間ごとに 1 日 8 回で、要るのは 7 回。8 回そろえば「取得できた範囲」は付けない。12/13 再審査 板 A）（視程は最小のほか、グラフの幅の上の端の最大も。12/13 外の審査 T1-03）",
    "weight": "必須",
    "source": "監査 B（#766・#771）、DS-10、MIN_HOURS",
    "scope": "ひと目の札・1 日の画面・比べる表",
@@ -215,6 +215,11 @@
      "module": "src/todaySplit.ts",
      "expr": "(()=>{const h=(n,rain,type)=>({date:'2026-12-13',n,type:type??'actual',provider:'JMA',raw:{},quality:{},rain});return M.rainPartNote(M.splitToday([h(1,1),h(3,2),h(4,0,'forecast')]),'obs')})()",
      "expect": "（2時間分）"
+    },
+    {
+     "module": "src/chartMetrics.ts",
+     "expr": "M.CHART_METRICS.find(m=>m.id==='visibility').series.map(s=>s.key+'='+s.value(null,[4,...Array(23).fill(18)].map((v,i)=>({date:'2026-11-15',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},visibility:v})))).join(' ')",
+     "expect": "visibilityMin=4 visibilityMax=18 visibilityMedian=18"
     }
    ],
    "mutations": [
@@ -347,6 +352,25 @@
      "probe": {
       "module": "src/todaySplit.ts",
       "expr": "(()=>{const h=(n,rain,type)=>({date:'2026-12-13',n,type:type??'actual',provider:'JMA',raw:{},quality:{},rain});return M.rainPartNote(M.splitToday([h(1,1),h(3,2),h(4,0,'forecast')]),'obs')})()"
+     }
+    },
+    {
+     "id": "D4-i",
+     "why": "視程の幅の上の端（最大）を、最小の計算で呼ぶ（12/13 試験の在り方の外の審査 T1-03、P1）",
+     "file": "src/chartMetrics.ts",
+     "find": "(_r, h) => hourlyExtreme(h, \"visibility\", \"max\"), graphOnly",
+     "replace": "(_r, h) => hourlyExtreme(h, \"visibility\", \"min\"), graphOnly",
+     "catch": [
+      {
+       "file": "test/chart-metrics-visibility.test.ts",
+       "test": "視程の系列（最小・最大・中央値）は、それぞれの計算を呼ぶ 最小 4・最大 18・中央値 18",
+       "wrong": "4/4/18",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/chartMetrics.ts",
+      "expr": "M.CHART_METRICS.find(m=>m.id==='visibility').series.map(s=>s.key+'='+s.value(null,[4,...Array(23).fill(18)].map((v,i)=>({date:'2026-11-15',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},visibility:v})))).join(' ')"
      }
     }
    ],
