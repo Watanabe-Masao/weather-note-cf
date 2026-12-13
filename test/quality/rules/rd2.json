@@ -337,7 +337,14 @@
      "find": "  const standouts = standoutsOf(a.rows, sel);",
      "replace": "  const standouts = standoutsOf(b.rows, sel);",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり Y5",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/month-parts.test.ts",
+       "test": "月の概要の本体が渡す行（RM11・N14） 目立った日のいちばん暑い日は、今年の行から（RM11：前年同曜日の行から選ばない）",
+       "wrong": "11/11 28.0",
+       "exact": true
+      }
+     ]
     },
     {
      "id": "N22",
@@ -346,7 +353,13 @@
      "find": "reviewWireOf({ month, sel, a, b, pr,",
      "replace": "reviewWireOf({ month, sel, a: b, b: a, pr,",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり #984",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/month-wire-parts.test.ts",
+       "test": "試しの文に渡す数（N22） 平均気温は今年の 14.0℃、前年同曜日より 1.0℃ 高い（今年と前年を逆に渡さない）",
+       "wrong": "平均気温は13.0℃"
+      }
+     ]
     },
     {
      "id": "N14",
@@ -355,7 +368,14 @@
      "find": "=> dayCardRow(label, key, unit, color, a, b);",
      "replace": "=> dayCardRow(label, key, unit, color, a, a);",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり #987",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/month-parts.test.ts",
+       "test": "月の概要の本体が渡す行（RM11・N14） 日ごとの面の日のカード：前年同曜日の欄は前年の値（N14：今年の行を両側に渡さない）",
+       "wrong": "18.0 18.0",
+       "exact": true
+      }
+     ]
     },
     {
      "id": "RM16",
@@ -364,7 +384,14 @@
      "find": "  const pr = pairsWithOnlyOf(store, station, pairDays.a, pairDays.b, pairDays.onlyA, pairDays.onlyB);",
      "replace": "  const pr = pairsWithOnlyOf(store, station, pairDays.a, pairDays.b, [], []);",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり Y7",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/month-parts.test.ts",
+       "test": "年の概要の本体が渡す物（RM16・N10） 年の雨の前年との差は、2/29 を足した暦の差 +10.0（RM16：2/29 を足さない入口を呼ばない）",
+       "wrong": "−10.0",
+       "exact": true
+      }
+     ]
     },
     {
      "id": "N10",
@@ -373,7 +400,13 @@
      "find": "<YearStandouts standouts={standouts} loading={a.loading} onMonth={onMonth} />",
      "replace": "<YearStandouts standouts={standouts} loading={false} onMonth={onMonth} />",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり #985",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/month-parts.test.ts",
+       "test": "年の概要の本体が渡す物（RM16・N10） 読み込みがそろうまで目立った日を出さない（N10：読み込み中を目立った日に渡す）",
+       "wrong": "いちばん暑い日最高 20.0℃"
+      }
+     ]
     }
    ],
    "answers": []
