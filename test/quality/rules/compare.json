@@ -984,9 +984,9 @@
   },
   {
    "id": "C23",
-   "rule": "比較日のまとめの雨の行：見込み（予報）の印は、予報の側の値に付ける（行の終わりに 1 つにしない）。比較日だけ予報なら比較日を「降り」と言わない。1mm 未満は「雨なし」と言わない（0 のときだけ）",
+   "rule": "比較日のまとめ（雨・日照・天気）：見込み（予報）の印は、予報の側の値に付ける（行の終わりに 1 つにしない）。比較日だけ予報なら比較日を「降り」と言わない。「雨なし」は実績で品質 none（「--」）のときだけ（DS-10）。ほかは量を言う",
    "weight": "必須",
-   "source": "段2 の設計の審査 SA-03・SB-10（2 つの板が別々に指摘）。見つかった経緯：本番の誤り（12/13、T2-12 により 1 回目から試験へ）",
+   "source": "段2 の設計の審査 SA-03・SB-10（2 つの板が別々に指摘）。見つかった経緯：本番の誤り（12/13、T2-12 により 1 回目から試験へ）。再審査 SA-R2-05・06（本番の誤り、12/13）",
    "scope": "比較日のまとめ（ほかの違い：雨）",
    "canon": {
     "define": "shared/insights/pair.ts pairInsights（pair.rain）",
@@ -999,12 +999,27 @@
     {
      "module": "shared/insights/pair.ts",
      "expr": "M.pairInsights({target:'2026-11-10',compare:'2025-11-10',targetName:'今日',compareLabel:'x',targetWeek:[null,null,null,{date:'2026-11-10',n:10,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0},null,null,null],compareWeek:[null,null,null,{date:'2025-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:5.1},null,null,null],targetSky:null,compareSky:null}).find(i=>i.kind==='pair.rain').rows[0].v",
-     "expect": "今日 雨なし（見込み）／比較日 5.1mm"
+     "expect": "今日 0.0mm（見込み）／比較日 5.1mm"
     },
     {
      "module": "shared/insights/pair.ts",
      "expr": "M.pairInsights({target:'2026-11-10',compare:'2025-11-10',targetName:'今日',compareLabel:'x',targetWeek:[null,null,null,{date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0.5},null,null,null],compareWeek:[null,null,null,{date:'2025-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:5.1},null,null,null],targetSky:null,compareSky:null}).find(i=>i.kind==='pair.rain').rows[0].v",
      "expect": "今日 0.5mm／比較日 5.1mm"
+    },
+    {
+     "module": "shared/insights/pair.ts",
+     "expr": "M.pairInsights({target:'2026-11-10',compare:'2025-11-10',targetName:'今日',compareLabel:'x',targetWeek:[null,null,null,{date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{rain:'normal'},max:20,min:10,rain:0},null,null,null],compareWeek:[null,null,null,{date:'2025-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:5.1},null,null,null],targetSky:null,compareSky:null}).find(i=>i.kind==='pair.rain').rows[0].v",
+     "expect": "今日 0.0mm／比較日 5.1mm"
+    },
+    {
+     "module": "shared/insights/pair.ts",
+     "expr": "M.pairInsights({target:'2026-11-10',compare:'2025-11-10',targetName:'今日',compareLabel:'x',targetWeek:[null,null,null,{date:'2026-11-10',n:10,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0,sun:1},null,null,null],compareWeek:[null,null,null,{date:'2025-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0,sun:7},null,null,null],targetSky:null,compareSky:null}).find(i=>i.kind==='pair.sun').rows[0].v",
+     "expect": "今日 1.0時間（見込み）／比較日 7.0時間"
+    },
+    {
+     "module": "shared/insights/pair.ts",
+     "expr": "M.pairInsights({target:'2026-11-10',compare:'2025-11-10',targetName:'今日',compareLabel:'x',targetWeek:[null,null,null,{date:'2026-11-10',n:10,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0},null,null,null],compareWeek:[null,null,null,{date:'2025-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0},null,null,null],targetSky:'sun',compareSky:'cloud'}).find(i=>i.kind==='pair.sky').text",
+     "expect": "xは、くもりでした（今日は晴れの見込み）。"
     }
    ],
    "mutations": [
@@ -1012,8 +1027,8 @@
      "id": "C23-a",
      "why": "前の形に戻す（印を行の終わりに 1 つ：比較日の実績に付いて見える）",
      "file": "shared/insights/pair.ts",
-     "find": "rows: [{ k: \"雨\", v: `${T} ${short(ra)}${fcWord(aFc)}／比較日 ${short(rb)}${fcWord(bFc)}` }],",
-     "replace": "rows: [{ k: \"雨\", v: `${T} ${short(ra)}／比較日 ${short(rb)}`, fc: aFc }],",
+     "find": "rows: [{ k: \"雨\", v: `${T} ${short(ra, noneA)}${fcWord(aFc)}／比較日 ${short(rb, noneB)}${fcWord(bFc)}` }],",
+     "replace": "rows: [{ k: \"雨\", v: `${T} ${short(ra, noneA)}／比較日 ${short(rb, noneB)}`, fc: aFc }],",
      "probe": {
       "module": "shared/insights/pair.ts",
       "expr": "M.pairInsights({target:'2026-11-10',compare:'2025-11-10',targetName:'今日',compareLabel:'x',targetWeek:[null,null,null,{date:'2026-11-10',n:10,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0},null,null,null],compareWeek:[null,null,null,{date:'2025-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:5.1},null,null,null],targetSky:null,compareSky:null}).find(i=>i.kind==='pair.rain').rows[0].v"
@@ -1022,7 +1037,7 @@
       {
        "file": "test/insights/pair-rain-mark.test.ts",
        "test": "比較日のまとめの雨の行（見込みの印の置き場所） 今日が予報・比較日が実績：見込みは今日の値に付く（前は比較日の実績の後ろに付いて見えた）",
-       "wrong": "今日 雨なし／比較日 5.1mm",
+       "wrong": "今日 0.0mm／比較日 5.1mm",
        "exact": true
       }
      ]
@@ -1031,8 +1046,8 @@
      "id": "C23-b",
      "why": "取り違え：見込みを相手の側に付ける",
      "file": "shared/insights/pair.ts",
-     "find": "rows: [{ k: \"雨\", v: `${T} ${short(ra)}${fcWord(aFc)}／比較日 ${short(rb)}${fcWord(bFc)}` }],",
-     "replace": "rows: [{ k: \"雨\", v: `${T} ${short(ra)}${fcWord(bFc)}／比較日 ${short(rb)}${fcWord(aFc)}` }],",
+     "find": "rows: [{ k: \"雨\", v: `${T} ${short(ra, noneA)}${fcWord(aFc)}／比較日 ${short(rb, noneB)}${fcWord(bFc)}` }],",
+     "replace": "rows: [{ k: \"雨\", v: `${T} ${short(ra, noneA)}${fcWord(bFc)}／比較日 ${short(rb, noneB)}${fcWord(aFc)}` }],",
      "probe": {
       "module": "shared/insights/pair.ts",
       "expr": "M.pairInsights({target:'2026-11-10',compare:'2025-11-10',targetName:'今日',compareLabel:'x',targetWeek:[null,null,null,{date:'2026-11-10',n:10,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0},null,null,null],compareWeek:[null,null,null,{date:'2025-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:5.1},null,null,null],targetSky:null,compareSky:null}).find(i=>i.kind==='pair.rain').rows[0].v"
@@ -1041,7 +1056,7 @@
       {
        "file": "test/insights/pair-rain-mark.test.ts",
        "test": "比較日のまとめの雨の行（見込みの印の置き場所） 今日が予報・比較日が実績：見込みは今日の値に付く（前は比較日の実績の後ろに付いて見えた）",
-       "wrong": "今日 雨なし／比較日 5.1mm（見込み）",
+       "wrong": "今日 0.0mm／比較日 5.1mm（見込み）",
        "exact": true
       }
      ]
@@ -1050,8 +1065,8 @@
      "id": "C23-c",
      "why": "境目：1mm 未満を雨なしと言う",
      "file": "shared/insights/pair.ts",
-     "find": "const short = (v: number) => (v === 0 ? \"雨なし\" : `${f1(v)}mm`);",
-     "replace": "const short = (v: number) => (v < 1 ? \"雨なし\" : `${f1(v)}mm`);",
+     "find": "const short = (v: number, none: boolean) => (none ? \"雨なし\" : `${f1(v)}mm`);",
+     "replace": "const short = (v: number, none: boolean) => (none || v < 1 ? \"雨なし\" : `${f1(v)}mm`);",
      "probe": {
       "module": "shared/insights/pair.ts",
       "expr": "M.pairInsights({target:'2026-11-10',compare:'2025-11-10',targetName:'今日',compareLabel:'x',targetWeek:[null,null,null,{date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0.5},null,null,null],compareWeek:[null,null,null,{date:'2025-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:5.1},null,null,null],targetSky:null,compareSky:null}).find(i=>i.kind==='pair.rain').rows[0].v"
@@ -1059,9 +1074,65 @@
      "catch": [
       {
        "file": "test/insights/pair-rain-mark.test.ts",
-       "test": "比較日のまとめの雨の行（見込みの印の置き場所） 1mm 未満は雨なしと言わない（0 のときだけ雨なし）",
+       "test": "比較日のまとめの雨の行（見込みの印の置き場所） 1mm 未満は雨なしと言わない（0.5mm は量を言う）",
        "wrong": "今日 雨なし／比較日 5.1mm",
        "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C23-d",
+     "why": "前の形：実績の 0 を品質によらず雨なしと言う（DS-10 に反する）",
+     "file": "shared/insights/pair.ts",
+     "find": "const noneA = !aFc && a?.quality?.rain === \"none\";",
+     "replace": "const noneA = !aFc && ra === 0;",
+     "probe": {
+      "module": "shared/insights/pair.ts",
+      "expr": "M.pairInsights({target:'2026-11-10',compare:'2025-11-10',targetName:'今日',compareLabel:'x',targetWeek:[null,null,null,{date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{rain:'normal'},max:20,min:10,rain:0},null,null,null],compareWeek:[null,null,null,{date:'2025-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:5.1},null,null,null],targetSky:null,compareSky:null}).find(i=>i.kind==='pair.rain').rows[0].v"
+     },
+     "catch": [
+      {
+       "file": "test/insights/pair-rain-mark.test.ts",
+       "test": "実績の 0：「雨なし」は「--」（品質 none）のときだけ（DS-10） 実績の 0.0（品質 none でない）は量を言う（前は雨なしと言っていた）",
+       "wrong": "今日 雨なし／比較日 5.1mm",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C23-e",
+     "why": "前の形：日照の行で予報の側の見込みを落とす",
+     "file": "shared/insights/pair.ts",
+     "find": "v: `${T} ${f1(sa)}時間${mark(aFc)}／比較日 ${f1(sb)}時間${mark(bFc)}`",
+     "replace": "v: `${T} ${f1(sa)}時間／比較日 ${f1(sb)}時間`",
+     "probe": {
+      "module": "shared/insights/pair.ts",
+      "expr": "M.pairInsights({target:'2026-11-10',compare:'2025-11-10',targetName:'今日',compareLabel:'x',targetWeek:[null,null,null,{date:'2026-11-10',n:10,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0,sun:1},null,null,null],compareWeek:[null,null,null,{date:'2025-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0,sun:7},null,null,null],targetSky:null,compareSky:null}).find(i=>i.kind==='pair.sun').rows[0].v"
+     },
+     "catch": [
+      {
+       "file": "test/insights/pair-rain-mark.test.ts",
+       "test": "日照と天気の見込み（SA-R2-06） 日照：今日が予報なら今日の値に見込み（前は「今日 1.0時間／比較日 7.0時間」と落ちていた）",
+       "wrong": "今日 1.0時間／比較日 7.0時間",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C23-f",
+     "why": "前の形：天気の文で予報の側の見込みを落とす",
+     "file": "shared/insights/pair.ts",
+     "find": "${SKY[x.targetSky]}${aFcSky ? \"の見込み\" : \"\"}）。`;",
+     "replace": "${SKY[x.targetSky]}）。`;",
+     "probe": {
+      "module": "shared/insights/pair.ts",
+      "expr": "M.pairInsights({target:'2026-11-10',compare:'2025-11-10',targetName:'今日',compareLabel:'x',targetWeek:[null,null,null,{date:'2026-11-10',n:10,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0},null,null,null],compareWeek:[null,null,null,{date:'2025-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0},null,null,null],targetSky:'sun',compareSky:'cloud'}).find(i=>i.kind==='pair.sky').text"
+     },
+     "catch": [
+      {
+       "file": "test/insights/pair-rain-mark.test.ts",
+       "test": "日照と天気の見込み（SA-R2-06） 天気：今日が予報なら「（今日は晴れの見込み）」。同じ天気でも種類が違えば側ごとに言う",
+       "wrong": "くもりでした（今日は晴れ）。"
       }
      ]
     }

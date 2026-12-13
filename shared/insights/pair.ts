@@ -22,8 +22,16 @@ export function pairInsights(x: PairInput): Insight[] {
   if (x.compareSky != null) {
     const end = b.type === "forecast" ? "の見込みです" : "でした";
     const sky = SKY[x.compareSky];
+    // 見込みは予報の側に付ける（12/13 段2 の再審査 SA-R2-06：対象日が予報でも「（今日は晴れ）」と見込みが落ちていた）。
+    // 両方の値の種類が同じなら「今日と同じ」でまとめ、違えば側ごとに言う。
+    const aFcSky = a?.type === "forecast";
+    const sameKind = aFcSky === (b.type === "forecast");
     const text =
-      x.targetSky == null ? `${ymd}は、${sky}${end}。` : x.targetSky === x.compareSky ? `${ymd}は、${T}と同じ${sky}${end}。` : `${ymd}は、${sky}${end}（${T}は${SKY[x.targetSky]}）。`;
+      x.targetSky == null
+        ? `${ymd}は、${sky}${end}。`
+        : x.targetSky === x.compareSky && sameKind
+          ? `${ymd}は、${T}と同じ${sky}${end}。`
+          : `${ymd}は、${sky}${end}（${T}${x.targetSky === x.compareSky ? "も" : "は"}${SKY[x.targetSky]}${aFcSky ? "の見込み" : ""}）。`;
     out.push({ kind: "pair.sky", section: "day", score: 1, must: true, facts: {}, text });
   }
 
@@ -47,24 +55,33 @@ export function pairInsights(x: PairInput): Insight[] {
   if (ra != null && rb != null && ra >= P.pair.rain !== rb >= P.pair.rain) {
     // 見込みの印は、予報の側の値に付ける（12/13 段2 の審査 SA-03・SB-10：行の終わりに 1 つ付けていたので、
     // 「今日 雨なし／比較日 5.1mm 見込み」と比較日の実績に付いて見えた）。比較日だけ予報・両方予報も同じ決まり。
-    // 1mm 未満は「雨なし」と言わない（0.5mm を雨なしと言っていた）。0 のときだけ「雨なし」、ほかは量を言う。
+    // 「雨なし」と言えるのは、実績で気象庁の表が「--」（現象なし、品質 none）のときだけ（DS-10。12/13 段2 の再審査 SA-R2-05：
+    // 実績の 0.0 も 0.5mm も「雨なし」と言っていた）。ほかは量を言う（0.0 は 0.5mm に届かない雨を含む）。予報の 0 も量で言う。
     const aFc = a?.type === "forecast";
     const bFc = b.type === "forecast";
     const fcWord = (fc: boolean) => (fc ? "（見込み）" : "");
-    const short = (v: number) => (v === 0 ? "雨なし" : `${f1(v)}mm`);
+    const noneA = !aFc && a?.quality?.rain === "none";
+    const noneB = !bFc && b.quality?.rain === "none";
+    const short = (v: number, none: boolean) => (none ? "雨なし" : `${f1(v)}mm`);
     const wetA = ra >= P.pair.rain;
-    const textA = wetA ? `${T}は雨が${f1(ra)}mm${aFc ? "の見込み" : ""}です。` : `${T}は${ra === 0 ? "雨なし" : `雨が${f1(ra)}mm`}${aFc ? "の見込み" : ""}です。`;
-    const textB = !wetA ? `比較日は雨が${f1(rb)}mm${bFc ? "の見込み" : "降り"}、` : `比較日は${rb === 0 ? "雨なし" : `雨が${f1(rb)}mm`}${bFc ? "の見込み" : ""}、`;
+    const textA = `${T}は${noneA ? "雨なし" : `雨が${f1(ra)}mm`}${aFc ? "の見込み" : ""}です。`;
+    const textB = !wetA ? `比較日は雨が${f1(rb)}mm${bFc ? "の見込み" : "降り"}、` : `比較日は${noneB ? "雨なし" : `雨が${f1(rb)}mm`}${bFc ? "の見込み" : ""}、`;
     out.push({
       kind: "pair.rain", section: "other", must: true, score: cap(Math.max(1, Math.max(ra, rb) / 10)), facts: { rain: Math.max(ra, rb) },
       text: `${textB}${textA}`,
-      rows: [{ k: "雨", v: `${T} ${short(ra)}${fcWord(aFc)}／比較日 ${short(rb)}${fcWord(bFc)}` }],
+      rows: [{ k: "雨", v: `${T} ${short(ra, noneA)}${fcWord(aFc)}／比較日 ${short(rb, noneB)}${fcWord(bFc)}` }],
     });
   }
   const sa = n(a?.sun);
   const sb = n(b.sun);
-  if (sa != null && sb != null && Math.abs(sb - sa) >= P.pair.sun)
-    out.push({ kind: "pair.sun", section: "other", score: 0.7 * cap(Math.abs(sb - sa) / P.pair.sun), facts: { sunB: sb, sunA: sa }, text: `日照は比較日が${f1(sb)}時間、${T}は${f1(sa)}時間です。`, rows: [{ k: "日照", v: `${T} ${f1(sa)}時間／比較日 ${f1(sb)}時間` }] });
+  if (sa != null && sb != null && Math.abs(sb - sa) >= P.pair.sun) {
+    // 見込みは予報の側の値に付ける（SA-R2-06）。
+    const aFc = a?.type === "forecast";
+    const bFc = b.type === "forecast";
+    const fc = (on: boolean) => (on ? "の見込み" : "");
+    const mark = (on: boolean) => (on ? "（見込み）" : "");
+    out.push({ kind: "pair.sun", section: "other", score: 0.7 * cap(Math.abs(sb - sa) / P.pair.sun), facts: { sunB: sb, sunA: sa }, text: `日照は比較日が${f1(sb)}時間${fc(bFc)}、${T}は${f1(sa)}時間${fc(aFc)}です。`, rows: [{ k: "日照", v: `${T} ${f1(sa)}時間${mark(aFc)}／比較日 ${f1(sb)}時間${mark(bFc)}` }] });
+  }
 
   // 週で見ると：表の7日どうしの最高の差。
   const ds: number[] = [];

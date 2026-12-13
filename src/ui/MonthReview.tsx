@@ -1531,7 +1531,7 @@ const WEEK_MEASURES: { id: WeekMeasure; label: string; unit: string; tone: keyof
   { id: "max", label: "最高", unit: "℃", tone: "hot", digits: 1 },
   { id: "min", label: "最低", unit: "℃", tone: "cold", digits: 1 },
   { id: "rainDays", label: "雨の日", unit: "日", tone: "rain", digits: 0, count: true },
-  { id: "rain", label: "降水量", unit: "mm", tone: "rain", digits: 0 },
+  { id: "rain", label: "降水量", unit: "mm", tone: "rain", digits: 1 },
   { id: "sun", label: "日照", unit: "h", tone: "sun", digits: 1 },
   { id: "sunnyDays", label: "晴れの日", unit: "日", tone: "sun", digits: 0, count: true },
   { id: "warmNoon", label: "日中の肌感", unit: "日", tone: "feel", digits: 0, count: true },
