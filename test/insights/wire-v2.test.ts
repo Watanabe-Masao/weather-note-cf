@@ -17,7 +17,7 @@ describe("送る物の版 2：雨の品質の印（段2 工程8b）", () => {
     expect(wire.v).toBe(WIRE_V);
     const back = fromWire(JSON.parse(JSON.stringify(wire)));
     expect(back.scope).toBe("pair");
-    expect(rainText(back.input as PairInput)).toBe(rainText(input));
+    expect(rainText(back.input as PairInput)).toBe(rainText(input)); // 前は Worker の側だけ「…今日は雨が0.0mmです。」
     expect(rainText(input)).toBe("比較日は雨が5.1mm降り、今日は雨なしです。");
   });
   it("版 1（品質の印なし）も受ける。知らない品質の印は断る", () => {

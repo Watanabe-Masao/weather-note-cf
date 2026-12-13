@@ -39,14 +39,19 @@ const REVIEWS: [string, boolean][] = [
 
 describe("AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b）", () => {
   it("1 文の検査（日・比較）：誤って通す 0、誤って断る 0", () => {
-    const wronglyPassed = LINES.filter(([r, a, bad]) => bad && verifyLine(r, a) == null).map(([, a]) => a);
-    const wronglyRefused = LINES.filter(([r, a, bad]) => !bad && verifyLine(r, a) != null).map(([r, a]) => `${a}（${verifyLine(r, a)}）`);
-    expect({ wronglyPassed, wronglyRefused }).toEqual({ wronglyPassed: [], wronglyRefused: [] });
+    const errors = [
+      ...LINES.filter(([r, a, bad]) => bad && verifyLine(r, a) == null).map(([, a]) => `誤って通した：${a}`),
+      ...LINES.filter(([r, a, bad]) => !bad && verifyLine(r, a) != null).map(([r, a]) => `誤って断った：${a}（${verifyLine(r, a)}）`),
+    ];
+    // 文は長いので、外れた所をそのまま知らせる（expect の比べは途中で切られる）。
+    if (errors.length) throw new Error(errors.join("\n"));
     expect(LINES.filter(([, , bad]) => bad).length).toBeGreaterThan(0); // 分母 0 は未確認
   });
   it("月のふりかえりの検査：誤って通す 0、誤って断る 0", () => {
-    const wronglyPassed = REVIEWS.filter(([a, bad]) => bad && verifyReview(FACTS, a).length === 0).map(([a]) => a);
-    const wronglyRefused = REVIEWS.filter(([a, bad]) => !bad && verifyReview(FACTS, a).length > 0).map(([a]) => `${a}（${verifyReview(FACTS, a).join("・")}）`);
-    expect({ wronglyPassed, wronglyRefused }).toEqual({ wronglyPassed: [], wronglyRefused: [] });
+    const errors = [
+      ...REVIEWS.filter(([a, bad]) => bad && verifyReview(FACTS, a).length === 0).map(([a]) => `誤って通した：${a}`),
+      ...REVIEWS.filter(([a, bad]) => !bad && verifyReview(FACTS, a).length > 0).map(([a]) => `誤って断った：${a}（${verifyReview(FACTS, a).join("・")}）`),
+    ];
+    if (errors.length) throw new Error(errors.join("\n"));
   });
 });
