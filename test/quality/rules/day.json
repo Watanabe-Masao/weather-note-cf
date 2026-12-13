@@ -888,6 +888,20 @@
        "exact": true
       }
      ]
+    },
+    {
+     "id": "D9-e",
+     "why": "まとめの札だけ最高・最低を整数の桁で出す（食い違い 0 のまとめの確かめが、ほかの出す所との食い違いとして落とすか）",
+     "file": "src/ui/DaySummaryCard.tsx",
+     "find": "(row ? claimValueText(dayValueClaim(row, station, k), 1) : NO_VALUE)",
+     "replace": "(row ? claimValueText(dayValueClaim(row, station, k), 0) : NO_VALUE)",
+     "catch": [
+      {
+       "file": "test/data/claims-consistency.test.ts",
+       "test": "食い違い 0：同じ主張の言葉は、どの出す所でも同じ（段2 工程6） 過ぎた日・丸めの境目",
+       "wrong": "まとめの札のmax：20（主張は 20.0）"
+      }
+     ]
     }
    ],
    "layer": 3,
