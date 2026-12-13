@@ -86,14 +86,15 @@
    "rule": "画面の差は見せている値どうし（それぞれを表の桁に丸めてから引く）",
    "weight": "必須",
    "source": "#151、数と単位の正本 N9（12/6）",
-   "scope": "画面に出す差（signedDiff）。解析の差・打ち切りの差・ずれの差は別の決まり（R-09）",
+   "scope": "画面に出す差（signedDiff）。解析の差・打ち切りの差・ずれの差は別の決まり（R-09）・気づきの文の差（shared/insights/words.ts diff。12/13 段2 に足した 7 つの 2、外部の n13）",
    "canon": {
     "define": "src/design/format.ts signedDiff",
     "compute": "src/design/format.ts signedDiff",
     "use": [
      "src/compareBoardRead.ts boardDiffCell",
      "src/ui/chartDiff.ts summaryCells・tableCells",
-     "src/hourCompareRead.ts hourDiff"
+     "src/hourCompareRead.ts hourDiff",
+     "shared/insights/words.ts diff（気づきの文の差）"
     ]
    },
    "answers": [
@@ -106,6 +107,11 @@
      "module": "src/design/format.ts",
      "expr": "M.signedDiff(-2.44, 2.54, 1)",
      "expect": "−4.9"
+    },
+    {
+     "module": "shared/insights/words.ts",
+     "expr": "M.diff(22.14,19.26)",
+     "expect": 2.8
     }
    ],
    "mutations": [
@@ -135,6 +141,24 @@
        "exact": true
       }
      ]
+    },
+    {
+     "id": "C04-s1",
+     "why": "気づきの文の差を、引いてから丸める（外部の n13：表 2.8、文 2.9 になる）",
+     "file": "shared/insights/words.ts",
+     "find": "export const diff = (a: number, b: number) => roundJma(roundJma(a, 1) - roundJma(b, 1), 1);",
+     "replace": "export const diff = (a: number, b: number) => roundJma(a - b, 1);",
+     "catch": [
+      {
+       "file": "test/quality/sentences.test.ts",
+       "test": "層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
+       "wrong": "K3 表の差「2.8℃」が文に無い"
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/words.ts",
+      "expr": "M.diff(22.14,19.26)"
+     }
     }
    ],
    "layer": 2,
@@ -873,7 +897,7 @@
    "rule": "資料不足（「]」）の値は、比べる表・まとめで値を残して「]」を添え、どちらかが資料不足なら差と差の 1 文を作らない。出どころの札は予報と実績を取り違えない",
    "weight": "必須",
    "source": "DS-10（12/1 Q10）、12/12 渡辺さん（比べの画面も寄せる）、外の審査 R-07・R-11",
-   "scope": "比べる表・比べのまとめ・差の 1 文・出どころの札・グラフの読み取りの表・月の日ごとの日のカード（12/13 F-05）",
+   "scope": "比べる表・比べのまとめ・差の 1 文・出どころの札・グラフの読み取りの表・月の日ごとの日のカード（12/13 F-05）・気づきの文の材料（src/data/insightInput.ts。12/13 段2 に足した 7 つの 3、外部の n16）",
    "canon": {
     "define": "shared/availability.ts isInsufficient、src/sourceTag.ts sourceTag",
     "compute": "src/compareBoardRead.ts seriesInsufficient・withInsufficientMark・boardDiffCell、src/ui/chartDiff.ts summaryCells・diffSentence",
@@ -881,7 +905,8 @@
      "src/ui/CompareBoard.tsx",
      "src/ui/CompareSummary.tsx",
      "src/ui/Chart.tsx",
-     "src/ui/Chart.tsx 読み取りの表（tableCells、12/12 に足した）"
+     "src/ui/Chart.tsx 読み取りの表（tableCells、12/12 に足した）",
+     "src/data/insightInput.ts rowOf（気づきの材料から資料不足を外す）"
     ]
    },
    "answers": [
@@ -899,6 +924,11 @@
      "module": "src/ui/chartDiff.ts",
      "expr": "M.diffSentence('最高気温','℃',12.3,10,1,'前年',false,undefined,false,true)",
      "expect": "最高気温は資料不足の値があるため、差は出せません"
+    },
+    {
+     "module": "src/data/insightInput.ts",
+     "expr": "M.dayInputOf({getDay:(s,d)=>({state:'ready',row:{date:d,n:1,type:'actual',provider:'JMA',raw:{},quality:{min:'insufficient'},min:3.44,max:20}})},'47893','2026-12-10','2026-12-13',null).row.min",
+     "expect": null
     }
    ],
    "mutations": [
@@ -991,6 +1021,29 @@
        "exact": true
       }
      ]
+    },
+    {
+     "id": "C22-s1",
+     "why": "気づきの材料の入口で資料不足を外さない（外部の n16）",
+     "file": "src/data/insightInput.ts",
+     "find": "return v?.state === \"ready\" ? withoutInsufficient(v.row ?? null) : null;",
+     "replace": "return v?.state === \"ready\" ? (v.row ?? null) : null;",
+     "catch": [
+      {
+       "file": "test/quality/sentences.test.ts",
+       "test": "層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
+       "wrong": "K4 資料不足の値 3.4 を言っている"
+      },
+      {
+       "file": "test/quality/sentences.test.ts",
+       "test": "層 2 文を作る所（文の登録） 比較日の気づき（shared/insights/pair.ts、材料は pairInputOf）：5 つの確かめ",
+       "wrong": "K4 資料不足の値 8.4 を言っている"
+      }
+     ],
+     "probe": {
+      "module": "src/data/insightInput.ts",
+      "expr": "M.dayInputOf({getDay:(s,d)=>({state:'ready',row:{date:d,n:1,type:'actual',provider:'JMA',raw:{},quality:{min:'insufficient'},min:3.44,max:20}})},'47893','2026-12-10','2026-12-13',null).row.min"
+     }
     }
    ],
    "layer": 1,
@@ -1213,7 +1266,7 @@
        "file": "test/insights/forecast-mark.test.ts",
        "test": "1 日の気づき：予報の日は「見込み」 強風：予報は「…の見込み。」（x13）",
        "wrong": "暴風（最大瞬間30.0m/s）。",
-     "exact": true
+       "exact": true
       }
      ],
      "probe": {
@@ -1251,7 +1304,7 @@
        "file": "test/insights/forecast-mark.test.ts",
        "test": "比較日の気づき：予報の側を言い切らない 比較日が予報なら天気は「…晴れの見込みです。」（「でした」と言わない、x14）",
        "wrong": "晴れでした。",
-     "exact": true
+       "exact": true
       }
      ],
      "probe": {

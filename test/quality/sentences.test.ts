@@ -1,0 +1,122 @@
+// 文を作る所の登録（段2 工程6、12/13 段2 に足した 7 つ）。登録した所に、共通の確かめ（packages/sentences.ts の K1〜K5）を当てる。
+// 場面は登録ごとに作る。入力は表と同じ店（fakeStore）から、画面と同じ入口（insightInput.ts の dayInputOf・pairInputOf）を通す
+// （材料の入口で資料不足を外すかも、ここで当たる。外部の n16）。答えは手で書いた。
+// 見張り：数と単位を文に埋める所（テンプレートの ${…}℃・${…}mm）は、登録するか、sentence-sites.json に理由つきで載せる。
+// 載っていない所が増えたら落ちる（登録し忘れ。外部の勧めの「一覧どうしを照らす試験」）。
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { dayInsights, pairInsights } from "../../shared/insights";
+import { addDays } from "../../shared/dates";
+import type { WeatherRow } from "../../shared/types";
+import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
+import { summaryLines } from "../../src/daySummaryLines";
+import { fakeStore } from "../support/renderPart";
+import { checkSentences, SENTENCES, type SentenceScenes } from "../support/packages/sentences";
+
+const ST = "47893";
+const TODAY = "2026-12-13";
+const R = (date: string, type: "actual" | "forecast", o: Record<string, unknown> = {}) =>
+  ({ date, n: +date.slice(8), type, provider: "JMA", raw: {}, quality: {}, max: 20.04, min: 12.06, temp: 16.04, rain: 0, sun: 4.04, ...o }) as unknown as WeatherRow;
+/** from から n 日の行（to 以降は予報）。over で日ごとに上書き。 */
+function rows(from: string, n: number, over: Record<string, Record<string, unknown>> = {}): Record<string, WeatherRow> {
+  const out: Record<string, WeatherRow> = {};
+  for (let i = 0; i < n; i++) {
+    const d = addDays(from, i);
+    out[d] = R(d, d > TODAY ? "forecast" : "actual", over[d] ?? {});
+  }
+  return out;
+}
+/** 数を含む文だけ（予報の印を見るのは、値を言う文）。 */
+const withNumber = (ts: string[]) => ts.filter((t) => /\d/.test(t));
+const dayTexts = (store: unknown, date: string) => dayInsights(dayInputOf(store as never, ST, date, TODAY, null)).map((i) => i.text);
+/**
+ * 予報の日の、その日のことを言う文（K1）。「この1か月の流れ」（day.trend）は前の 30 日の流れの文で、その日の文ではないので外す。
+ * ただし先の日では前の 30 日に予報の日が入る（12/14 文の登録で気づいた：12/16 を見ると 12/14・12/15 の予報も平均に入る）。
+ * 言い方を変えるかは渡辺さんの判断待ち（PR に書いた）。
+ */
+const dayForecastTexts = (store: unknown, date: string) => withNumber(dayInsights(dayInputOf(store as never, ST, date, TODAY, null)).filter((i) => i.kind !== "day.trend").map((i) => i.text));
+const pairTexts = (store: unknown, a: string, b: string) => pairInsights(pairInputOf(store as never, ST, a, b, null, TODAY)).map((i) => i.text);
+const summaryTexts = (row: WeatherRow, past: boolean) =>
+  summaryLines({ row, hours: [], feelWord: null, nextMin: null, daytime: { from: 516, to: 1045 }, sun: { rise: "6:45", set: "16:59" }, past }).map((l) => l.text);
+
+/** 登録：文を作る所と、その所の場面。files は見張りで「登録済み」とみなすファイル。 */
+const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[] = [
+  {
+    name: "1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）",
+    files: ["shared/insights/day.ts", "shared/insights/month.ts", "shared/insights/words.ts"],
+    scenes: () => {
+      const base = rows("2026-10-20", 70);
+      return {
+        // 予報の日（12/16）：雨の日と、日差しのある寒暖差の大きい日。
+        forecast: [
+          ...dayForecastTexts(fakeStore({ ...base, "2026-12-16": R("2026-12-16", "forecast", { rain: 35 }) }), "2026-12-16"),
+          ...dayForecastTexts(fakeStore({ ...base, "2026-12-16": R("2026-12-16", "forecast", { sun: 9.04, max: 25.04, min: 10.06 }) }), "2026-12-16"),
+        ],
+        // ふつうの場面：過ぎた日と、今日（明日は予報で最高 24・最低 4 の整数。文でも 24.0℃ と書く、P2）。
+        plain: [...dayTexts(fakeStore(base), "2026-12-10"), ...dayTexts(fakeStore({ ...base, "2026-12-14": R("2026-12-14", "forecast", { max: 24, min: 4 }) }), TODAY)],
+        // 12/10 の最高 22.14、前の日 19.26：表は 22.1 と 19.3 で差 2.8（引いてから丸めると 2.9）。
+        diff: { texts: dayTexts(fakeStore({ ...base, "2026-12-09": R("2026-12-09", "actual", { max: 19.26 }), "2026-12-10": R("2026-12-10", "actual", { max: 22.14 }) }), "2026-12-10"), want: "2.8℃", wrong: "2.9℃" },
+        // 12/10 の最低 3.44 は資料不足（気象庁の表の「]」）：文の材料から外す（冷え込みの文に 3.4 を出さない）。
+        insufficient: { texts: [...dayTexts(fakeStore({ ...base, "2026-12-10": R("2026-12-10", "actual", { min: 3.44, quality: { min: "insufficient" } }) }), "2026-12-09"), ...dayTexts(fakeStore({ ...base, "2026-12-10": R("2026-12-10", "actual", { min: 3.44, quality: { min: "insufficient" } }) }), "2026-12-10")], value: "3.4" },
+      };
+    },
+  },
+  {
+    name: "比較日の気づき（shared/insights/pair.ts、材料は pairInputOf）",
+    files: ["shared/insights/pair.ts"],
+    scenes: () => {
+      const base = { ...rows("2025-12-01", 30), ...rows("2026-12-01", 30) };
+      const wet = { ...base, "2026-12-17": R("2026-12-17", "forecast", { rain: 12.04 }) };
+      return {
+        // 対象日も比較日も予報（12/17 と 12/24）：雨の違いと週の差。
+        forecast: withNumber(pairTexts(fakeStore({ ...wet, ...Object.fromEntries([-3, -2, -1, 0, 1, 2, 3].map((k) => [addDays("2026-12-24", k), R(addDays("2026-12-24", k), "forecast", { max: 23.04 })])) }), "2026-12-17", "2026-12-24")),
+        plain: pairTexts(fakeStore(base), "2026-12-10", "2025-12-10"),
+        // 対象日の雨 8.44 が資料不足：比べの文に出さない。
+        insufficient: { texts: pairTexts(fakeStore({ ...base, "2026-12-10": R("2026-12-10", "actual", { rain: 8.44, quality: { rain: "insufficient" } }) }), "2026-12-10", "2025-12-10"), value: "8.4" },
+      };
+    },
+  },
+  {
+    name: "1 日のまとめの文（src/daySummaryLines.ts summaryLines）",
+    files: ["src/daySummaryLines.ts"],
+    scenes: () => ({
+      plain: summaryTexts(R("2026-12-10", "actual", { rain: 4.5 }), true),
+      insufficient: { texts: summaryTexts(R("2026-12-10", "actual", { max: 23.44, quality: { max: "insufficient" } }), true), value: "23.4" },
+    }),
+  },
+];
+
+describe(`層 2 ${SENTENCES.name}（文の登録）`, () => {
+  for (const r of REGISTRY)
+    it(`${r.name}：${SENTENCES.checks.length} つの確かめ`, () => {
+      const errors = checkSentences(r.scenes());
+      // 文は長いので、外れた所をそのまま知らせる（expect の比べは途中で切られる）。
+      if (errors.length) throw new Error(errors.join("\n"));
+    });
+});
+
+// 見張り：数と単位を文に埋める所。
+const SITES = join(__dirname, "sentence-sites.json");
+const PATTERN = /\$\{[^}]*\}(℃|mm)/;
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) return n === "node_modules" ? [] : files(p);
+    return /\.(ts|tsx)$/.test(n) && !/\.test\./.test(n) ? [p] : [];
+  });
+}
+describe("文の登録の見張り（登録し忘れを落とす）", () => {
+  const listed = JSON.parse(readFileSync(SITES, "utf8")) as Record<string, { why: string }>;
+  const registered = new Set(REGISTRY.flatMap((r) => r.files));
+  const hits = ["src", "shared", "worker"].flatMap(files).filter((p) => PATTERN.test(readFileSync(p, "utf8"))).map((p) => p.replace(/\\/g, "/"));
+  it("数と単位を文に埋める所は、登録したか、理由つきで一覧に載っている", () => {
+    expect(hits.filter((f) => !registered.has(f) && !listed[f])).toEqual([]);
+  });
+  it("一覧に載せた所は今もある（消えた・登録した所は一覧から外す）", () => {
+    expect(Object.keys(listed).filter((f) => !hits.includes(f) || registered.has(f))).toEqual([]);
+  });
+  it("一覧のどの行にも理由がある", () => {
+    expect(Object.entries(listed).filter(([, v]) => !v.why)).toEqual([]);
+  });
+});
