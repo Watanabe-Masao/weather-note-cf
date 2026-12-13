@@ -38,7 +38,12 @@ export interface ClaimKey {
  * 打ち切り（以上・より上・以下・未満）は値と一緒に持つ（視程の 20km 以上、R3-05）。工程2 の 2 つの実例では使わない。
  */
 export type ValueKind = "fixed" | "lower" | "upper" | "estimate" | "unknown";
-export type UnknownWhy = "missing" | "insufficient" | "loading" | "short" | "undefined";
+/**
+ * 不明のわけ：missing＝過ぎた日で行が見つからない（まだ出ていないのか観測していないのかは分からない）、failed＝取得に失敗、
+ * outside＝先の日で予報の範囲の外（行が無いのが正しい）、loading＝読み込み中、insufficient＝資料不足、short＝組が足りない、undefined＝定義されない。
+ * 日の状態（src/data/dayStates.ts dayStateOf の loading・failed・none）から作る（段2 工程5）。
+ */
+export type UnknownWhy = "missing" | "failed" | "outside" | "insufficient" | "loading" | "short" | "undefined";
 export interface ClaimValue {
   kind: ValueKind;
   v: number | null;

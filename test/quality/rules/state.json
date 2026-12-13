@@ -351,7 +351,8 @@
     "use": [
      "src/ui/DayGlance.tsx",
      "src/ui/DayDetail.tsx",
-     "src/ui/MonthReview.tsx・YearReview.tsx（dayStateNote）"
+     "src/ui/MonthReview.tsx・YearReview.tsx（dayStateNote）",
+     "src/data/dayClaimOf.ts dayClaimOf・claimMissingText（段2 工程5：日の主張の不明のわけ）"
     ]
    },
    "answers": [
@@ -363,6 +364,11 @@
     {
      "module": "src/data/dayStates.ts",
      "expr": "M.missingText('failed', 'day', false)",
+     "expect": "この日の記録を取れませんでした"
+    },
+    {
+     "module": "src/data/dayClaimOf.ts",
+     "expr": "M.claimMissingText(M.dayClaimOf({getDay:()=>({state:'error'})},'47893','2025-11-10','2026-12-13','max'))",
      "expect": "この日の記録を取れませんでした"
     }
    ],
@@ -384,6 +390,24 @@
        "wrong": "この日の記録はありません"
       }
      ]
+    },
+    {
+     "id": "S2b-c1",
+     "why": "日の主張で、取得失敗を「見つからない」に取り違える（段2 工程5 で状態から主張を作るようにした所）",
+     "file": "src/data/dayClaimOf.ts",
+     "find": "st === \"failed\" ? \"failed\" :",
+     "replace": "st === \"failed\" ? \"missing\" :",
+     "catch": [
+      {
+       "file": "test/data/state-parts.test.ts",
+       "test": "行の無い日の文は、取得の状態から言う（S2b） ひと目：日の値を取れなかった日は「取れませんでした」（RS07）",
+       "wrong": "この日の記録が見つかりません"
+      }
+     ],
+     "probe": {
+      "module": "src/data/dayClaimOf.ts",
+      "expr": "M.claimMissingText(M.dayClaimOf({getDay:()=>({state:'error'})},'47893','2025-11-10','2026-12-13','max'))"
+     }
     }
    ],
    "layer": 3,

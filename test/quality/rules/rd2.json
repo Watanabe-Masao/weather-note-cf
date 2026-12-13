@@ -43,7 +43,7 @@
      "id": "RS06",
      "why": "1 日の画面：行の無い日の文を、状態を見ずに「ありません」と言い切る（使う所）",
      "file": "src/ui/DayDetail.tsx",
-     "find": "  const dayMissing = row ? null : missingText(dayStateOf(store, station, date), \"day\", date > today);",
+     "find": "  const dayMissing = row ? null : claimMissingText(dayClaimOf(store, station, date, today, \"max\"));",
      "replace": "  const dayMissing = row ? null : \"この日の記録はありません\";",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり S2b",
      "catch": [
@@ -59,7 +59,7 @@
      "id": "RS07",
      "why": "ひと目：行の無い日の文を、状態を見ずに「ありません」と言い切る（使う所）",
      "file": "src/ui/DayGlance.tsx",
-     "find": "    const why = missingText(dayStateOf(store, station, date), \"day\", date > today);",
+     "find": "    const why = claimMissingText(dayClaimOf(store, station, date, today, \"max\"));",
      "replace": "    const why = \"この日の記録はありません\";",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり S2b",
      "catch": [
