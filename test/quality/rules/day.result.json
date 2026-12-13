@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "89ec3745",
- "at": "2026-12-13T13:35:51.792Z",
+ "head": "8a2ca22d",
+ "at": "2026-12-13T14:31:59.162Z",
  "results": [
   {
    "rule": "D2",
@@ -754,6 +754,58 @@
    "verdict": "守られている"
   },
   {
+   "rule": "D9",
+   "mutation": "D9-c",
+   "why": "ひと目の最高の欄に、最低の主張を渡す（段2 で主張から作るように移した所の、親の側）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "9.8",
+   "catch": [
+    {
+     "file": "test/data/day-figures-parts.test.ts",
+     "test": "同じ日の値は、どの部品でも表と同じ桁（D9） ひと目：最高 19.7（整数の 20 にしない）",
+     "wrong": "9.8",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '9.8' to be '19.7' // Object.is equality",
+     "received": [
+      "9.8"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D9",
+   "mutation": "D9-d",
+   "why": "まとめの札の最高の欄に、最低の主張を渡す（親の側）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "9.8",
+   "catch": [
+    {
+     "file": "test/data/day-figures-parts.test.ts",
+     "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日のまとめの札：最高 19.7",
+     "wrong": "9.8",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '9.8' to be '19.7' // Object.is equality",
+     "received": [
+      "9.8"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "D6",
    "mutation": "D6-a",
    "why": "湿度の項の係数を取り違える（0.29 → 0.3）",
@@ -864,7 +916,7 @@
   {
    "rule": "D10",
    "mutation": "D10-b",
-   "why": "ひと目の札で、0 の雨を品質を見ずに「雨なし」と言う（12/13 段2 工程2 で気づいた本番の誤りに戻す）",
+   "why": "ひと目の札で、0 の雨を品質を見ずに「雨なし」と言う（決まりは段2 で主張の言葉 dayRainWord に移した）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
