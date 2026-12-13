@@ -150,7 +150,14 @@
      "find": "  const v = (k: string, unit: string) => dayText(row, k, formatValue(row[k], unit));",
      "replace": "  const v = (k: string, _unit: string) => dayText(row, k, formatValue(row[k], \"%\"));",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり D9",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/day-figures-parts.test.ts",
+       "test": "同じ日の値は、どの部品でも表と同じ桁（D9） ひと目：最高 19.7（整数の 20 にしない）",
+       "wrong": "20",
+       "exact": true
+      }
+     ]
     },
     {
      "id": "RD19b",
@@ -159,7 +166,14 @@
      "find": "  const v = (row: WeatherRow | null, k: string, unit: string) => (row ? dayText(row, k, formatValue(row[k], unit)) : \"—\");",
      "replace": "  const v = (row: WeatherRow | null, k: string, _unit: string) => (row ? dayText(row, k, formatValue(row[k], \"%\")) : \"—\");",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり D9",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/day-figures-parts.test.ts",
+       "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日のまとめの札：最高 19.7",
+       "wrong": "20",
+       "exact": true
+      }
+     ]
     },
     {
      "id": "RD20b",
@@ -168,7 +182,14 @@
      "find": "v: `${dayFigure(row, \"max\", max)}℃`, fc: row.type === \"forecast\" }] : []),",
      "replace": "v: `${dayFigure(row, \"max\", max, 0)}℃`, fc: row.type === \"forecast\" }] : []),",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり D9",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/day-figures-parts.test.ts",
+       "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日の画面：最高気温 19.7℃",
+       "wrong": "20",
+       "exact": true
+      }
+     ]
     }
    ],
    "answers": []

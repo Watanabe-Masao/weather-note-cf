@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/rd2.json",
  "only": false,
- "head": "f7449a55",
- "at": "2026-12-13T10:40:16.358Z",
+ "head": "cd5bb986",
+ "at": "2026-12-13T11:04:28.971Z",
  "results": [
   {
    "rule": "R2-S",
@@ -56,19 +56,79 @@
    "rule": "R2-D9",
    "mutation": "RD18b",
    "why": "ひと目の日の値：単位を取り違えて整数の桁で出す（formatValue の単位を % に）",
-   "verdict": "未確認（落ちるはずの試験が無い）"
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "20",
+   "catch": [
+    {
+     "file": "test/data/day-figures-parts.test.ts",
+     "test": "同じ日の値は、どの部品でも表と同じ桁（D9） ひと目：最高 19.7（整数の 20 にしない）",
+     "wrong": "20",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '20' to be '19.7' // Object.is equality",
+     "received": [
+      "20"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "R2-D9",
    "mutation": "RD19b",
    "why": "1 日のまとめの札（DaySummaryCard）：単位を取り違えて整数の桁で出す",
-   "verdict": "未確認（落ちるはずの試験が無い）"
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "20",
+   "catch": [
+    {
+     "file": "test/data/day-figures-parts.test.ts",
+     "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日のまとめの札：最高 19.7",
+     "wrong": "20",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '20' to be '19.7' // Object.is equality",
+     "received": [
+      "20"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "R2-D9",
    "mutation": "RD20b",
    "why": "1 日の画面の「最高気温」の行を整数の桁で出す（dayFigure の桁を 0 に）",
-   "verdict": "未確認（落ちるはずの試験が無い）"
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "20",
+   "catch": [
+    {
+     "file": "test/data/day-figures-parts.test.ts",
+     "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日の画面：最高気温 19.7℃",
+     "wrong": "20",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '20' to be '19.7' // Object.is equality",
+     "received": [
+      "20"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "R2-TS",
@@ -149,7 +209,7 @@
  "noMutation": [],
  "strayFills": [],
  "areaVerdict": "済んでいない",
- "areaWhy": "RS06（未確認（落ちるはずの試験が無い））、RS07（未確認（落ちるはずの試験が無い））、RS08（未確認（落ちるはずの試験が無い））、RS09（未確認（落ちるはずの試験が無い））、RS10（未確認（落ちるはずの試験が無い））、RS19（未確認（落ちるはずの試験が無い））、RS20（未確認（落ちるはずの試験が無い））、N23（未確認（落ちるはずの試験が無い））、RD18b（未確認（落ちるはずの試験が無い））、RD19b（未確認（落ちるはずの試験が無い））、RD20b（未確認（落ちるはずの試験が無い））、RM11（未確認（落ちるはずの試験が無い））、N22（未確認（落ちるはずの試験が無い））、N14（未確認（落ちるはずの試験が無い））、RM16（未確認（落ちるはずの試験が無い））、N10（未確認（落ちるはずの試験が無い））",
+ "areaWhy": "RS06（未確認（落ちるはずの試験が無い））、RS07（未確認（落ちるはずの試験が無い））、RS08（未確認（落ちるはずの試験が無い））、RS09（未確認（落ちるはずの試験が無い））、RS10（未確認（落ちるはずの試験が無い））、RS19（未確認（落ちるはずの試験が無い））、RS20（未確認（落ちるはずの試験が無い））、N23（未確認（落ちるはずの試験が無い））、RM11（未確認（落ちるはずの試験が無い））、N22（未確認（落ちるはずの試験が無い））、N14（未確認（落ちるはずの試験が無い））、RM16（未確認（落ちるはずの試験が無い））、N10（未確認（落ちるはずの試験が無い））",
  "unverified": [],
  "excluded": [],
  "areaDone": false
