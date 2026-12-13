@@ -1,7 +1,8 @@
 // break-check の判定の部品（scripts/break-check-lib.mjs）：落ちた知らせの「受け取った側」だけを返す（12/13 完了審査 T-01・Q1）。
+// 穴の状態・所の 4 段階の判定・検査の理由（12/13 再審査 A-R2-03・B-R2-03・B-R2-06、渡辺さん J8）。
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
-import { receivedOf } from "../../scripts/break-check-lib.mjs";
+import { areaVerdictOf, catchReasonOf, holeStateOf, receivedOf } from "../../scripts/break-check-lib.mjs";
 
 describe("受け取った側だけを返す", () => {
   it("文字の toMatch：期待の正規表現の中の文字は返さない（板 B の実演の形）", () => {
@@ -15,5 +16,50 @@ describe("受け取った側だけを返す", () => {
   });
   it("自分で投げた知らせは全文（呼び出しの跡を除く）", () => {
     expect(receivedOf(["Error: 最高は資料不足のはずが 12.3\n    at foo (x.ts:1:1)"])).toEqual(["Error: 最高は資料不足のはずが 12.3"]);
+  });
+});
+
+const ok = { mutation: "X-a", verdict: "守られている" };
+const base = { only: false, results: [ok], restoredAndGreen: true, noMutation: [], holes: [] as unknown[] };
+const hole = (state: string, o = {}) => ({ hole: "穴", must: true, state, to: "段2", items: ["RS06", "RS07"], ...o });
+
+describe("穴の状態", () => {
+  const h = { hole: "穴", filledBy: [] };
+  it("埋まっていれば、引き継ぎがあっても「埋まっている」", () => expect(holeStateOf(h, { filled: true, handed: { kind: "unverified" } }).state).toBe("埋まっている"));
+  it("確かめ済みの引き継ぎは、根拠が要る", () => {
+    expect(holeStateOf(h, { filled: false, handed: { kind: "verified", to: "状態", evidence: "S2 守られている" } }).state).toBe("引き継ぎ済み");
+    expect(holeStateOf(h, { filled: false, handed: { kind: "verified", to: "状態" } }).state).toBe("引き継ぎの根拠が無い");
+  });
+  it("未確認の引き継ぎは、承認が要る", () => {
+    expect(holeStateOf(h, { filled: false, handed: { kind: "unverified", to: "段2", approved: "12/13 J1", items: ["RS06"] } }).state).toBe("未確認として引き継いだ");
+    expect(holeStateOf(h, { filled: false, handed: { kind: "unverified", to: "段2" } }).state).toBe("未確認の引き継ぎが承認されていない");
+  });
+  it("種類の無い引き継ぎは、どちらにも数えない", () => expect(holeStateOf(h, { filled: false, handed: { to: "段2" } }).state).toBe("引き継ぎの種類が無い"));
+});
+
+describe("所の 4 段階の判定", () => {
+  const v = (o: object) => areaVerdictOf({ ...base, ...o }).verdict;
+  it("判定できない：一部だけ・結果が無い・戻したあと正常に通らない", () => {
+    expect([v({ only: true }), v({ results: [] }), v({ restoredAndGreen: false })]).toEqual(["判定できない", "判定できない", "判定できない"]);
+  });
+  it("済んでいない：守られていない壊し方・壊し方 0 の必須・空いた必須の穴・承認の無い未確認・根拠の無い引き継ぎ", () => {
+    expect([v({ results: [ok, { mutation: "X-b", verdict: "無効な検出" }] }), v({ noMutation: ["X1"] }), v({ holes: [hole("一部")] }), v({ holes: [hole("未確認の引き継ぎが承認されていない")] }), v({ holes: [hole("引き継ぎの根拠が無い", { must: false })] })]).toEqual(["済んでいない", "済んでいない", "済んでいない", "済んでいない", "済んでいない"]);
+  });
+  it("範囲の中で済み：承認された未確認の引き継ぎだけが残る。項目と件の数を出す", () => {
+    const r = areaVerdictOf({ ...base, holes: [hole("埋まっている"), hole("未確認として引き継いだ")] });
+    expect(`${r.verdict}｜${r.why}`).toBe("範囲の中で済み｜段2 へ未確認 1 項目・2 件");
+  });
+  it("済み：確かめ済みの引き継ぎは残ってよい", () => expect(v({ holes: [hole("引き継ぎ済み")] })).toBe("済み"));
+});
+
+describe("検査の理由", () => {
+  const c = { found: 1, failed: 1, broken: false, got: ["12.00（5日中4日）"], want: "5日中4日", exact: false, echo: false };
+  it("狙った誤答", () => expect(catchReasonOf(c)).toBe("狙った誤答で落ちた"));
+  it("誤答の文字が試験のファイルにもあり、exact でも理由でもなければ無効（板 B の DEMO-b）", () => {
+    expect(catchReasonOf({ ...c, echo: true })).toBe("無効（誤答の文字が試験のファイルにもある。exact にするか、echoOk に理由を書く）");
+    expect(catchReasonOf({ ...c, echo: true, echoOk: "受け取った側の全体が誤答" })).toBe("狙った誤答で落ちた");
+  });
+  it("名前が 2 つに当たる・通った・構文の誤り・誤答を含まない", () => {
+    expect([catchReasonOf({ ...c, found: 2 }), catchReasonOf({ ...c, failed: 0 }), catchReasonOf({ ...c, broken: true }), catchReasonOf({ ...c, got: ["12.0"] })]).toEqual(["無効（試験の名前が 2 件に当たる）", "通った", "無効（構文・型・読み込み）", "誤答を含まない失敗"]);
   });
 });

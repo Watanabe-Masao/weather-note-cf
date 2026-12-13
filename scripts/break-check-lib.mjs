@@ -16,3 +16,54 @@ export function receivedOf(messages) {
     return /AssertionError/.test(head) ? [] : [head];
   });
 }
+
+/**
+ * 穴の状態（12/13 段1 の再審査 A-R2-03・B-R2-03、渡辺さん J8）。引き継ぎ（handover）は 2 種類：
+ *   - kind "verified"：渡した先で埋まっている。どこで埋まっているか（evidence）が要る。無ければ「引き継ぎの根拠が無い」
+ *   - kind "unverified"：持ち主が承認して、未確認のまま段2 などへ渡した。承認（approved）が要る。生き残っている壊し方の ID（items）を並べる
+ * 種類の無い引き継ぎは、確かめ済みとも未確認とも数えない（「引き継ぎの種類が無い」）。
+ */
+export function holeStateOf(h, { filled, handed }) {
+  if (filled) return { state: "埋まっている" };
+  if (handed) {
+    if (handed.kind === "verified") return handed.evidence ? { state: "引き継ぎ済み", to: handed.to, evidence: handed.evidence } : { state: "引き継ぎの根拠が無い", to: handed.to };
+    if (handed.kind === "unverified") return handed.approved ? { state: "未確認として引き継いだ", to: handed.to, items: handed.items ?? [] } : { state: "未確認の引き継ぎが承認されていない", to: handed.to };
+    return { state: "引き継ぎの種類が無い", to: handed.to };
+  }
+  return { state: (h.filledBy ?? []).length ? "一部" : "空いている" };
+}
+
+/**
+ * 所の判定（4 段階、J8）：
+ *   判定できない：一部だけ回した（--only）・結果が無い・戻したあと正常に通らない
+ *   済んでいない：守られていない・無効・壊せなかった・未確認の壊し方がある、必須の決まりに壊し方 0、必須の穴が埋まらず正しく引き継がれていない
+ *   範囲の中で済み：上のどれも無く、承認された未確認の引き継ぎだけが残る（何項目・何件かを出す）
+ *   済み：未確認も残らない
+ */
+export function areaVerdictOf({ only, results, restoredAndGreen, noMutation, holes }) {
+  if (only) return { verdict: "判定できない", why: "一部だけ回した（--only）" };
+  if (!results.length) return { verdict: "判定できない", why: "結果が無い" };
+  if (!restoredAndGreen) return { verdict: "判定できない", why: "戻したあと正常に通らない" };
+  const bad = results.filter((r) => r.verdict !== "守られている").map((r) => `${r.mutation}（${r.verdict}）`);
+  const ok = ["埋まっている", "引き継ぎ済み", "未確認として引き継いだ"];
+  const openMust = holes.filter((h) => h.must && !ok.includes(h.state)).map((h) => `${h.hole}（${h.state}）`);
+  const badHand = holes.filter((h) => ["引き継ぎの根拠が無い", "未確認の引き継ぎが承認されていない", "引き継ぎの種類が無い"].includes(h.state)).map((h) => `${h.hole}（${h.state}）`);
+  if (bad.length || noMutation.length || openMust.length || badHand.length)
+    return { verdict: "済んでいない", why: [...bad, ...noMutation.map((id) => `${id}（壊し方 0）`), ...openMust, ...badHand].join("、") };
+  const unverified = holes.filter((h) => h.state === "未確認として引き継いだ").map((h) => ({ hole: h.hole, to: h.to, items: h.items }));
+  if (unverified.length) return { verdict: "範囲の中で済み", unverified, why: `${unverified[0].to} へ未確認 ${unverified.length} 項目・${unverified.reduce((a, u) => a + u.items.length, 0)} 件` };
+  return { verdict: "済み" };
+}
+
+/**
+ * 検査の理由（落ちた試験 1 つについて）。誤答の文字が試験のファイルにも書いてあり（期待の側に当たりうる）、exact でもなく、
+ * 理由（echoOk）も書いていなければ「無効」（12/13 再審査 B-R2-06：知らせが判定に効いていなかった）。
+ */
+export function catchReasonOf({ found, failed, broken, got, want, exact, echo, echoOk }) {
+  if (found !== 1) return `無効（試験の名前が ${found} 件に当たる）`;
+  if (!failed) return "通った";
+  if (broken) return "無効（構文・型・読み込み）";
+  if (!(exact ? got.some((g) => g === want) : got.some((g) => g.includes(want)))) return "誤答を含まない失敗";
+  if (echo && !exact && !echoOk) return "無効（誤答の文字が試験のファイルにもある。exact にするか、echoOk に理由を書く）";
+  return "狙った誤答で落ちた";
+}
