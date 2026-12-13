@@ -17,6 +17,7 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
+import { spanOf, yearRainClaims } from "../../shared/claims/period";
 import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, type Pairs, pairsWithOnlyOf, InsufficientNote, overTag, recentDays, recentLeanOf, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, TILE_DIGITS, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { useDrawnWidth } from "./useDrawnWidth";
@@ -72,6 +73,10 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const b = statsOf(store, station, daysB);
   // 前年との差は、両方の年に値のある日の組（P5c-2）に、相手の無い日（2/29）を足して。
   const pr = pairsWithOnlyOf(store, station, pairDays.a, pairDays.b, pairDays.onlyA, pairDays.onlyB);
+  // 雨の合計の主張（段2 工程4、移すだけ）：年のタイルの「前年」は暦の差（共通の日に片側の相手の無い日を足した差、R3-01）。
+  // 共通の日だけの差（common）は別の主張として持つが、タイルには出さない（今の画面のまま）。
+  const rainClaims = yearRainClaims({ place: station, grain: "year", span: { a: spanOf(days), b: spanOf(daysB) }, a, b, pair: pr.rain, digits: TILE_DIGITS.rain });
+  const rainTile = { a: rainClaims[0], diff: rainClaims.find((c) => c.key.side === "diff" && c.key.partner === "calendar")! };
   const months = MONTHS.map((m) => {
     const ds = days.filter((d) => d.slice(5, 7) === m);
     return { m, a: statsOf(store, station, ds), b: statsOf(store, station, yearBackDays(ds)), n: ds.length };
@@ -120,7 +125,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
         <div className="month-tiles">
           <Tile name="平均気温" a={a} b={b} k="temp" pair={pr.temp} unit="℃" digits={TILE_DIGITS.temp} color={DATA.mean} recent={rc?.temp} mark={!!scope} />
-          <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
+          <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} claims={rainTile} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
           <Tile name="日照" a={a} b={b} k="sun" pair={pr.sun} unit="時間" digits={TILE_DIGITS.sun} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
         </div>
         <RecentScopeNote text={scope} />

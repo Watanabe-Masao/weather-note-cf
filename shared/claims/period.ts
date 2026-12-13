@@ -25,6 +25,12 @@ export interface PeriodInput {
 
 const DEF = "period.rainTotal";
 
+/** 日々の期間（いちばん早い日〜いちばん遅い日）。選んだ日々が飛び飛びでも、鍵の期間は端の 2 日。 */
+export function spanOf(days: readonly string[]): { from: string; to: string } {
+  const s = [...days].sort();
+  return { from: s[0] ?? "", to: s[s.length - 1] ?? "" };
+}
+
 function single(p: PeriodInput, side: "a" | "b", partner: Partner): Claim {
   const s = p[side];
   const lower = !!s.q.rain?.lower;

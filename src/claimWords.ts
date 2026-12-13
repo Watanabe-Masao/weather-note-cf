@@ -8,11 +8,17 @@ import type { Claim } from "../shared/claims/types";
 import { meets, TH } from "../shared/weatherThresholds";
 import { signedDiff } from "./design/format";
 
+/** 単独の値の部品：見せない（不明・下限 0）なら null。下限は切り捨てた数と「少なくとも」の印（部品が印を別の要素で描くため）。 */
+export function claimValueParts(c: Claim, digits: number): { lower: boolean; num: string } | null {
+  const { kind, v } = c.value;
+  if (v == null || kind === "unknown" || (kind === "lower" && v === 0)) return null;
+  return kind === "lower" ? { lower: true, num: formatLower(v, digits) } : { lower: false, num: formatNumber(v, digits) };
+}
+
 /** 単独の値の文字：不明・下限 0 は NO_VALUE（「—」）、下限は「少なくとも 」＋切り捨て、ほかは見せる桁。 */
 export function claimValueText(c: Claim, digits: number): string {
-  const { kind, v } = c.value;
-  if (v == null || kind === "unknown" || (kind === "lower" && v === 0)) return NO_VALUE;
-  return kind === "lower" ? `少なくとも ${formatLower(v, digits)}` : formatNumber(v, digits);
+  const p = claimValueParts(c, digits);
+  return p == null ? NO_VALUE : p.lower ? `少なくとも ${p.num}` : p.num;
 }
 
 /** 組の差の文字：出せなければ NO_VALUE。組が欠けていれば比べた日数を添える。 */
