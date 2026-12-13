@@ -111,7 +111,8 @@ describe("今日のまとめ：今の気温と雨の降り始め（2026-11-24 �
     expect(text(summaryLines({ ...base, today: true, hours: part, now }), "雨")).toBe("このあと 9時間分だけ分かっています（その中では雨なし）");
   });
   it("#551：0.5mm 未満の時間は「弱い雨」と言わず「少し降るかも」。雨の見込みがあるときは添えない", () => {
-    const light = today.map((h) => ({ ...h, rain: h.n === 16 ? 0.2 : h.n === 17 ? 0.3 : 0 }));
+    // 合計が 0.5mm に届かない弱い雨（合計が 0.5mm 以上なら合計と強さを言う：12/13 渡辺さん J5、test/data/rain-weak.test.ts）。
+    const light = today.map((h) => ({ ...h, rain: h.n === 16 ? 0.2 : h.n === 17 ? 0.2 : 0 }));
     expect(text(summaryLines({ ...base, today: true, hours: light, now }), "雨")).toBe("24時までに雨の見込みはなし。15時台に少し降るかも（0.5mm 未満）");
     const both = today.map((h) => (h.n === 20 ? { ...h, rain: 0.2 } : h));
     expect(text(summaryLines({ ...base, today: true, hours: both, now }), "雨")).toBe("9時ごろから雨の見込み（このあと 4時間・6.0mm の見込み）");
