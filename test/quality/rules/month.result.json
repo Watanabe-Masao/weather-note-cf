@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/month.json",
- "head": "71891b79",
- "at": "2026-12-13T09:23:44.092Z",
+ "head": "abe71a76",
+ "at": "2026-12-13T09:38:26.890Z",
  "results": [
   {
    "rule": "Y6",
@@ -249,6 +249,29 @@
      "message": "AssertionError: expected '少なくとも 13%' to be '少なくとも 12%' // Object.is equality",
      "received": [
       "少なくとも 13%"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y6",
+   "mutation": "Y6-r3",
+   "why": "前の形：下限 0 を「少なくとも 0」と言う（DS-10 に反する）",
+   "wrong": "少なくとも 0.0/少なくとも 0%",
+   "catch": [
+    {
+     "file": "test/data/week-lower.test.ts",
+     "test": "曜日のページの下限 0 は「—」（DS-10、再審査3 SA-R3-03） 降水量の下限 0 は「—」で、日数も添えない（前は「少なくとも 0.0」）",
+     "wrong": "少なくとも 0.0",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '少なくとも 0.0' to be '—' // Object.is equality",
+     "received": [
+      "少なくとも 0.0"
      ],
      "reason": "狙った誤答で落ちた"
     }

@@ -68,11 +68,13 @@ export function weekPair(measure: WeekMeasure, station: string, a: readonly AggD
 
 /** 値の文字：無ければ「—」、下限なら「少なくとも」。日数は整数。 */
 // 下限は見せる桁で切り捨てる（12/13 段2 の再審査 SA-R2-04：曜日のページで 82.5 を「少なくとも 83」、1/8 を「少なくとも 13%」と言っていた）。
+// 下限が 0 なら「—」（DS-10：無かったと読めるため。12/13 段2 の再審査3 SA-R3-03：「少なくとも 0.0」「少なくとも 0%」と出ていた）。
+const lowerZero = (x: WeekVal) => x.lower && x.v === 0;
 export const weekText = (x: WeekVal, count: boolean, digits: number): string =>
-  x.v == null ? "—" : x.lower ? `少なくとも ${formatLower(x.v, count ? 0 : digits)}` : formatNumber(x.v, count ? 0 : digits);
+  x.v == null || lowerZero(x) ? "—" : x.lower ? `少なくとも ${formatLower(x.v, count ? 0 : digits)}` : formatNumber(x.v, count ? 0 : digits);
 /** 値に添える日数：日数は「/5」（分母はその曜日の日の数）。平均・合計は、使えなかった日があれば「（5日中4日）」、降水量はいつも日数。 */
 export const weekDays = (x: WeekVal, count: boolean, rain: boolean): string =>
-  count ? `/${x.expected}` : x.v != null && x.used < x.expected ? `（${x.expected}日中${x.used}日）` : rain ? `（${x.expected}日）` : "";
+  lowerZero(x) ? "" : count ? `/${x.expected}` : x.v != null && x.used < x.expected ? `（${x.expected}日中${x.used}日）` : rain ? `（${x.expected}日）` : "";
 /** 差の文字：組でそろえた差。組が欠けたら「（3日で）」。出せなければ「—」。 */
 export const weekDiff = (p: PairDiff | null, digits: number): string => (p ? `${signedDiff(p.a, p.b, digits)}${p.pairs < p.expected ? `（${p.pairs}日で）` : ""}` : "—");
 
@@ -81,7 +83,7 @@ export const weekDiff = (p: PairDiff | null, digits: number): string => (p ? `${
  * （下限の割合）。ほかの項目は値・単位・使った日数（12/13 段1 の再審査 B-R2-05 の RM17 のため、MonthReview から移した。移すだけ）。
  */
 export function weekGroupText(x: WeekVal, m: { count?: boolean; digits: number; unit: string }): string {
-  if (x.v == null) return "—";
+  if (x.v == null || lowerZero(x)) return "—";
   if (m.count) return x.lower ? `少なくとも ${formatLower((x.v / x.expected) * 100, 0)}%` : `${((x.v / x.expected) * 100).toFixed(0)}%`;
   return `${weekText(x, false, m.digits)}${m.unit}${weekDays(x, false, false)}`;
 }
