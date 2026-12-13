@@ -1,0 +1,81 @@
+{
+ "area": "判定の確かめ（負の対照）",
+ "purpose": "negative",
+ "note": "12/13 段1 の再審査 A-R2-02（板 A）・B-R2-06（板 B）：狙った誤りでない別の誤りを当て、ふつうの台帳の検査がそれを「守られている」にしないかを見る。出るはずの判定は expectVerdict。ふつうの台帳の合格の数には入れない。回し方：node scripts/break-check.mjs test/quality/rules/negative.json",
+ "rules": [
+  {
+   "id": "NEG-D6",
+   "rule": "（確かめ）D6-c の検査は、風の高さの誤りだけで当たる",
+   "weight": "必須",
+   "answers": [
+    {
+     "module": "shared/feel.ts",
+     "expr": "M.feelOf(20,60,4,true,{...M.DEFAULT_FEEL,sun:false,stationHeight:20,alpha:0.25}).toFixed(5)",
+     "expect": "13.86018"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "NEG-D6-a",
+     "why": "高さは 10m のまま、結果に 1℃ 足す（板 A の day-negative.json）",
+     "file": "shared/feel.ts",
+     "find": "  const height = forecast ? FORECAST_WIND_HEIGHT : s.stationHeight;\n  const base = apparentTemperature(",
+     "replace": "  const height = forecast ? FORECAST_WIND_HEIGHT : s.stationHeight;\n  const base = 1 + apparentTemperature(",
+     "probe": {
+      "module": "shared/feel.ts",
+      "expr": "M.feelOf(20,60,4,true,{...M.DEFAULT_FEEL,sun:false,stationHeight:20,alpha:0.25}).toFixed(5)"
+     },
+     "expectVerdict": "無効な検出",
+     "catch": [
+      {
+       "file": "test/data/feel-height.test.ts",
+       "test": "予報の時間の肌感は、予報の風の高さで計算する（20℃・60%・4 m/s・日かげ・観測所 20m で 13.86018）",
+       "wrong": "14.30364",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "NEG-Y6",
+   "rule": "（確かめ）曜日のページの検査は、資料不足の誤りだけで当たる",
+   "weight": "必須",
+   "answers": [],
+   "mutations": [
+    {
+     "id": "NEG-Y6-a",
+     "why": "日数の添え書きは正しいまま、最高の桁だけを 2 桁にする。今の書き方（wrong 12.0・exact）（板 B の DEMO-a）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  { id: \"max\", label: \"最高\", unit: \"℃\", tone: \"hot\", digits: 1 },",
+     "replace": "  { id: \"max\", label: \"最高\", unit: \"℃\", tone: \"hot\", digits: 2 },",
+     "expectVerdict": "無効な検出",
+     "catch": [
+      {
+       "file": "test/data/week-detail.test.ts",
+       "test": "曜日のページ 資料不足の値は曜日の平均に入れず、使えた日の数を添える（M-04、12/12）",
+       "wrong": "12.0",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "NEG-Y6-b",
+     "why": "同じ誤りを、前の書き方（wrong 5日中4日・部分一致）で見る。誤答の文字が試験のファイルにもあるので無効になる（板 B の DEMO-b、B-R2-06）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  { id: \"max\", label: \"最高\", unit: \"℃\", tone: \"hot\", digits: 1 },",
+     "replace": "  { id: \"max\", label: \"最高\", unit: \"℃\", tone: \"hot\", digits: 2 },",
+     "expectVerdict": "無効な検出",
+     "catch": [
+      {
+       "file": "test/data/week-detail.test.ts",
+       "test": "曜日のページ 資料不足の値は曜日の平均に入れず、使えた日の数を添える（M-04、12/12）",
+       "wrong": "5日中4日"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "holes": []
+}
