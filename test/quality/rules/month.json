@@ -847,12 +847,15 @@
    "rule": "試しの文（AI）に渡す数は画面と同じ計算から：下限は「少なくとも」、欠けた日を除いた平均は「30日中27日の平均」、差は組で比べた日数つき。目立った日はそろって 1 日のときだけ（Y5-d）",
    "weight": "必須",
    "source": "A-01、W6、P5c-2b",
-   "scope": "月の概要の試しの文に渡す数（reviewWire・factsText）",
+   "scope": "月の概要の試しの文に渡す数（reviewWire・factsText）・AI の文の検査（日・比較の verifyLine、月の verifyReview）と送る物（wire）。段2 工程8b",
    "canon": {
     "define": "shared/reviewText.ts ReviewWire",
     "compute": "shared/reviewText.ts factsText、src/monthWire.ts reviewWireOf（statsOf・pairsOf・standoutWire）",
     "use": [
-     "src/ui/ReviewTrial.tsx"
+     "src/ui/ReviewTrial.tsx",
+     "shared/insights/verify.ts bindingsOf（数を側と項目に結ぶ）",
+     "shared/reviewText.ts boundOf・itemAt・reviewChosen",
+     "shared/insights/wire.ts 版 2（雨の品質の印）"
     ]
    },
    "answers": [
@@ -911,6 +914,31 @@
      "module": "src/monthWire.ts",
      "expr": "M.reviewWireOf({month:'2026-01',sel:['2026-01-01'],a:{rows:[{}],q:{},temp:5,max:26,min:-1,rain:0,sun:null,rainDays:0,hot25:9,hot30:0,frost:9,whole:{frost:false}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).frost",
      "expect": "__undefined__"
+    },
+    {
+     "module": "shared/insights/verify.ts",
+     "expr": "M.verifyLine('比較日は雨が5.1mm降り、今日は雨なしです。','今日は雨が5.1mm降り、比較日は雨なしです。')",
+     "expect": "binding"
+    },
+    {
+     "module": "shared/reviewText.ts",
+     "expr": "M.verifyReview(['最高気温の平均は19.3℃、最低気温の平均は9.5℃。'],'最高気温の平均は9.5℃、最低気温の平均は19.3℃でした。').join(',')",
+     "expect": "binding"
+    },
+    {
+     "module": "shared/reviewText.ts",
+     "expr": "M.verifyReview(['雨の量は少なくとも1.0mm（11/14 の値が欠け）。','日照時間は1.0時間。前年同曜日より2.0時間少ない。'],'日照時間は1.0時間で、前年同曜日より2.0時間少なくなりました。').join(',')",
+     "expect": ""
+    },
+    {
+     "module": "shared/reviewText.ts",
+     "expr": "M.reviewChosen(['x年の記録です。','平均気温は14.0℃。','最高気温の平均は19.3℃。','雨の量は67.0mm。']).length",
+     "expect": 3
+    },
+    {
+     "module": "shared/insights/wire.ts",
+     "expr": "JSON.stringify(M.toWireDay({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{rain:'none'},rain:0}).q)",
+     "expect": "{\"rain\":\"none\"}"
     }
    ],
    "mutations": [
@@ -1062,6 +1090,110 @@
      "probe": {
       "module": "src/monthWire.ts",
       "expr": "M.reviewWireOf({month:'2026-01',sel:['2026-01-01'],a:{rows:[{}],q:{},temp:5,max:26,min:-1,rain:0,sun:null,rainDays:0,hot25:9,hot30:0,frost:9,whole:{frost:false}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).frost"
+     }
+    },
+    {
+     "id": "Y9-b1",
+     "why": "日・比較の検査で、数の結びつき（側・項目）を見ない（外部の P4・SA-10 に戻す）",
+     "file": "shared/insights/verify.ts",
+     "find": "  if (!sameSet(bindingsOf(r), bindingsOf(a))) return \"binding\";",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/insights/ai-check-corpus.test.ts",
+       "test": "AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b） 1 文の検査（日・比較）：誤って通す 0、誤って断る 0",
+       "wrong": "今日は雨が5.1mm降り、比較日は雨なしです。"
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/verify.ts",
+      "expr": "M.verifyLine('比較日は雨が5.1mm降り、今日は雨なしです。','今日は雨が5.1mm降り、比較日は雨なしです。')"
+     }
+    },
+    {
+     "id": "Y9-b2",
+     "why": "月の検査で、数を項目に結ばない（最高と最低の入れ替えを通す、SA-10）",
+     "file": "shared/reviewText.ts",
+     "find": "  if (!out.includes(\"numbers\") && boundOf(t).some((b) => !bound.has(b))) out.push(\"binding\");",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/insights/ai-check-corpus.test.ts",
+       "test": "AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b） 月のふりかえりの検査：誤って通す 0、誤って断る 0",
+       "wrong": "最高気温の平均は9.5℃、最低気温の平均は19.3℃でした。"
+      }
+     ],
+     "probe": {
+      "module": "shared/reviewText.ts",
+      "expr": "M.verifyReview(['最高気温の平均は19.3℃、最低気温の平均は9.5℃。'],'最高気温の平均は9.5℃、最低気温の平均は19.3℃でした。').join(',')"
+     }
+    },
+    {
+     "id": "Y9-b3",
+     "why": "下限を項目に結ばない（日照の確定の 1.0 時間を、雨の下限 1.0 と取り違えて断る。R2-08）",
+     "file": "shared/reviewText.ts",
+     "find": "if (!lowers.has(`${itemAt(ht, m.index!)}|${Number(m[0])}`)",
+     "replace": "if (![...lowers].some((l) => l.endsWith(`|${Number(m[0])}`))",
+     "catch": [
+      {
+       "file": "test/insights/ai-check-corpus.test.ts",
+       "test": "AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b） 月のふりかえりの検査：誤って通す 0、誤って断る 0",
+       "wrong": "日照時間は1.0時間で、前年同曜日より2.0時間少なくなりました。（lower）"
+      }
+     ],
+     "probe": {
+      "module": "shared/reviewText.ts",
+      "expr": "M.verifyReview(['雨の量は少なくとも1.0mm（11/14 の値が欠け）。','日照時間は1.0時間。前年同曜日より2.0時間少ない。'],'日照時間は1.0時間で、前年同曜日より2.0時間少なくなりました。').join(',')"
+     }
+    },
+    {
+     "id": "Y9-b4",
+     "why": "「同じ」から組で比べた日数を落とした文を通す（SA-10）",
+     "file": "shared/reviewText.ts",
+     "find": "  if (!out.includes(\"lower\") && /同じ|並み/.test(t) && facts.some((f) => /日で比べて/.test(f) && /同じ|並み/.test(f)) && !/日で比べ/.test(t)) out.push(\"lower\");",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/insights/ai-check-corpus.test.ts",
+       "test": "AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b） 月のふりかえりの検査：誤って通す 0、誤って断る 0",
+       "wrong": "平均気温は14.0℃で、前年同曜日と同じくらいでした。"
+      }
+     ]
+    },
+    {
+     "id": "Y9-b5",
+     "why": "AI に渡す事実を選ばない（全部渡す。J3 の前に戻す）",
+     "file": "shared/reviewText.ts",
+     "find": "  return facts.filter((f) => /の記録です。$|^最高気温の平均は|^雨の量は/.test(f));",
+     "replace": "  return facts;",
+     "catch": [
+      {
+       "file": "test/summary-text.test.ts",
+       "test": "月のふりかえりの見比べ（reviewCompare） 検査を通った文・通らない文が、理由つきで返る。事実の文も返す。使った量を記録する",
+       "wrong": "平均気温は14.0℃。前年同曜日より0.2℃低い。"
+      }
+     ],
+     "probe": {
+      "module": "shared/reviewText.ts",
+      "expr": "M.reviewChosen(['x年の記録です。','平均気温は14.0℃。','最高気温の平均は19.3℃。','雨の量は67.0mm。']).length"
+     }
+    },
+    {
+     "id": "Y9-b6",
+     "why": "送る物から雨の品質の印を落とす（版 1 の形に戻す。Worker の文が「雨が0.0mm」になる）",
+     "file": "shared/insights/wire.ts",
+     "find": "  if (row.quality?.rain === \"none\") out.q = { rain: \"none\" };",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/insights/wire-v2.test.ts",
+       "test": "送る物の版 2：雨の品質の印（段2 工程8b） 端末と Worker で、同じ組の雨の文が同じ（「今日は雨なし」）",
+       "wrong": "雨が0.0mm"
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/wire.ts",
+      "expr": "JSON.stringify(M.toWireDay({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{rain:'none'},rain:0}).q)"
      }
     }
    ],

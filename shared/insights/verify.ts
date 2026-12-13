@@ -63,16 +63,28 @@ const ITEMS = ["最高", "最低", "平均", "寒暖差", "雨", "日照", "風"
  */
 export function bindingsOf(s: string): string[] {
   const t = half(s);
-  const last = (words: string[], at: number) => {
+  // 言葉の終わりがいちばん近い前の言葉（終わりが同じなら長い言葉）。
+  const last = (words: string[], at: number, from = -1) => {
     let best = "";
     let pos = -1;
     for (const w of words) {
       const i = t.lastIndexOf(w, at - 1);
-      if (i > pos || (i === pos && w.length > best.length)) [best, pos] = [w, i];
+      if (i <= from) continue;
+      const end = i + w.length;
+      if (end > pos || (end === pos && w.length > best.length)) [best, pos] = [w, end];
     }
     return pos < 0 ? "" : best;
   };
-  return [...t.matchAll(/\d+(?:\.\d+)?(?:\/\d+)?/g)].map((m) => `${last(WHO, m.index!)}|${last(ITEMS, m.index!)}|${m[0].includes("/") ? m[0] : String(Number(m[0]))}`).sort();
+  // 項目は同じ句（「、」「。」で区切った所）の中で、前に無ければ後ろ（「5.1mmの雨」）。
+  const item = (at: number, len: number) => {
+    const from = Math.max(t.lastIndexOf("、", at - 1), t.lastIndexOf("。", at - 1));
+    const before = last(ITEMS, at, from);
+    if (before) return before;
+    const rest = t.slice(at + len).split(/[、。]/)[0];
+    const after = ITEMS.map((w) => [w, rest.indexOf(w)] as const).filter(([, i]) => i >= 0).sort((p, q) => p[1] - q[1] || q[0].length - p[0].length)[0];
+    return after ? after[0] : last(ITEMS, at);
+  };
+  return [...t.matchAll(/\d+(?:\.\d+)?(?:\/\d+)?/g)].map((m) => `${last(WHO, m.index!)}|${item(m.index!, m[0].length)}|${m[0].includes("/") ? m[0] : String(Number(m[0]))}`).sort();
 }
 
 const has = (s: string, re: RegExp) => re.test(s);

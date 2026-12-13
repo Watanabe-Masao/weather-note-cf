@@ -199,9 +199,13 @@ describe("月のふりかえりの見比べ（reviewCompare）", () => {
   const say = (text: string): Ai => ({ run: async () => ({ response: text, usage: { prompt_tokens: 300, completion_tokens: 80 } }) });
   it("検査を通った文・通らない文が、理由つきで返る。事実の文も返す。使った量を記録する", async () => {
     const db = d1();
-    const ok = await reviewCompare(db, say("11月は雨が67mmで、前年同曜日より18mm多くなりました。平均気温は14.0℃で、ここ5年より0.5℃高めです。"), REVIEW, NOW);
-    expect(ok.facts[1]).toBe("平均気温は14.0℃。前年同曜日より0.2℃低い。");
-    expect(ok.facts).toContain("ここ5年と比べたのは、終わった29日分です。平均気温は14.0℃で、ここ5年より0.5℃高い（5年の幅の中）。雨の量は67.0mmで、ここ5年より53.4mm少ない（5年の幅の中）。");
+    const ok = await reviewCompare(db, say("11月は雨が67mmで、前年同曜日より18mm多くなりました。最高気温の平均は19.3℃、最低気温の平均は9.5℃でした。"), REVIEW, NOW);
+    // 事実は決まりで選ぶ（段2 工程8b、J3）：期間・最高と最低の平均・雨だけを AI に渡す。
+    expect(ok.facts).toEqual([
+      "2026年11月の29日分（11/29まで）の記録です。",
+      "最高気温の平均は19.3℃、最低気温の平均は9.5℃。",
+      "雨の量は67.0mm（1mm以上の雨の日は7日、前年同曜日は4日）。前年同曜日より18.0mm多い。",
+    ]);
     expect(ok.results).toHaveLength(Object.keys(SUMMARY_CANDIDATES).length);
     expect(ok.results.every((r) => r.failed.length === 0 && r.neurons > 0)).toBe(true);
     const bad = await reviewCompare(db, say("雨は70mmで、ここ5年より53mm多くなりました。傘が要る月でした。"), REVIEW, NOW);

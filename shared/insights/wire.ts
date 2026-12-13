@@ -7,7 +7,13 @@ import { addDays, isDay } from "../dates";
 import type { WeatherRow } from "../types";
 import type { DayInput, PairInput, Sky } from "./types";
 
-export const WIRE_V = 1;
+/**
+ * 版。2（12/14 段2 工程8b）：日ごとに品質の印を足した（q.rain = "none"：気象庁の表の「--」）。前は品質を送らず、Worker が作り直す文で
+ * 「雨なし」が「雨が0.0mm」になり、端末の文と食い違っていた（設計 AI の役目「項目ごとの出どころと品質も送る」）。
+ * Worker は 1 と 2 の両方を受ける（古い端末が 1 を送ってくる間）。
+ */
+export const WIRE_V = 2;
+const WIRE_ACCEPT = [1, 2];
 
 /** 1日分：d 日付、t 実績（a）か予報（f）、あとは数字（無ければ省く）。 */
 export interface WireDay {
@@ -20,10 +26,12 @@ export interface WireDay {
   wind?: number;
   gust?: number;
   windMax?: number;
+  /** 品質の印（版 2）。今は雨の「--」（現象なし）だけ：「雨なし」と言えるかを決める（DS-10）。 */
+  q?: { rain: "none" };
 }
 
 export interface WireDayInput {
-  v: 1;
+  v: 1 | 2;
   scope: "day";
   date: string;
   today: string;
@@ -31,7 +39,7 @@ export interface WireDayInput {
 }
 
 export interface WirePairInput {
-  v: 1;
+  v: 1 | 2;
   scope: "pair";
   target: string;
   compare: string;
@@ -78,16 +86,17 @@ export function toWireDay(row: WeatherRow | null): WireDay | null {
     const v = row[k];
     if (typeof v === "number" && Number.isFinite(v)) out[k] = Math.round(v * 10) / 10;
   }
+  if (row.quality?.rain === "none") out.q = { rain: "none" };
   return out;
 }
 
 export function toWire(x: DayInput): WireDayInput {
   const rows = [...x.before, x.row, ...x.after].filter((r): r is WeatherRow => !!r);
-  return { v: 1, scope: "day", date: x.date, today: x.today, days: rows.map((r) => toWireDay(r)!) };
+  return { v: WIRE_V, scope: "day", date: x.date, today: x.today, days: rows.map((r) => toWireDay(r)!) };
 }
 
 export function toWirePair(x: PairInput, name: WirePairInput["name"], year: boolean): WirePairInput {
-  return { v: 1, scope: "pair", target: x.target, compare: x.compare, name, year, tw: x.targetWeek.map(toWireDay), cw: x.compareWeek.map(toWireDay), ts: x.targetSky, cs: x.compareSky, typhoon: x.typhoon ?? null };
+  return { v: WIRE_V, scope: "pair", target: x.target, compare: x.compare, name, year, tw: x.targetWeek.map(toWireDay), cw: x.compareWeek.map(toWireDay), ts: x.targetSky, cs: x.compareSky, typhoon: x.typhoon ?? null };
 }
 
 /** Worker：1日分を確かめて、気づきの候補が読む形（WeatherRow）に。知らない項目は捨てる。 */
@@ -104,6 +113,11 @@ function rowOf(w: unknown): WeatherRow {
     if (typeof v !== "number" || !Number.isFinite(v) || v < FIELDS[k][0] || v > FIELDS[k][1]) bad(`${k} の値が範囲の外です。`);
     row[k] = Math.round((v as number) * 10) / 10;
   }
+  if (o.q != null) {
+    const q = o.q as Record<string, unknown>;
+    if (typeof q !== "object" || Object.keys(q).some((k) => k !== "rain") || q.rain !== "none") bad("品質の印が正しくありません。");
+    row.quality = { rain: "none" };
+  }
   return row;
 }
 
@@ -117,7 +131,7 @@ const weekday = (d: string) => WEEK[new Date(`${d}T00:00:00Z`).getUTCDay()];
 export function fromWire(body: unknown): { scope: "day"; input: DayInput } | { scope: "pair"; input: PairInput } {
   if (!body || typeof body !== "object") bad("形が正しくありません。");
   const b = body as Record<string, unknown>;
-  if (b.v !== WIRE_V) bad("版が違います。");
+  if (!WIRE_ACCEPT.includes(b.v as number)) bad("版が違います。");
   if (b.scope === "day") {
     if (!isDay(b.date) || !isDay(b.today)) bad("日付が正しくありません。");
     const date = b.date as string;

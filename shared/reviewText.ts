@@ -180,12 +180,20 @@ export function reviewFacts(w: ReviewWire): string[] {
   return out;
 }
 
+/**
+ * AI に渡す事実を決まりで選ぶ（段2 工程8b、J3：選ぶのは決まり、AI は言葉にするだけ）。今月の問いの答え（12/14 工程8a：最高・最低・雨）と、
+ * 期間の文だけ。前は事実を全部渡し、AI に「目立つ点を選んで書く」と頼んでいた（選ぶのが AI だった）。
+ */
+export function reviewChosen(facts: string[]): string[] {
+  return facts.filter((f) => /の記録です。$|^最高気温の平均は|^雨の量は/.test(f));
+}
+
 export const REVIEW_SYSTEM = [
-  "あなたは天気アプリの書き手です。渡された事実だけを使って、その月の天気を日本語で2〜3文にふりかえります。",
+  "あなたは天気アプリの書き手です。渡された事実だけを使って、その月の天気を日本語で2〜3文にふりかえります。事実は決まりで選んであります。",
   "決まり：",
   "1. 数字は、事実にある数字だけを、そのまま使う。丸めない、計算しない、新しい数字を作らない。",
   "2. 高い・低い、多い・少ない の向きを変えない。「前年同曜日より」「ここ5年より」の相手を取り違えない。「平年」という言葉は使わない（ここ5年は平年ではない）。",
-  "3. 目立つ点を選んで書く。事実を全部ならべない。",
+  "3. 事実は決まりで選んである。選び直さない：事実を落とさず、足さず、順番を変えない（言葉をつなぐだけ）。",
   "4. 助言・感想・あいさつ・絵文字は書かない。事実に無い天気の言葉（台風・雪・猛暑など）や、「異常」「記録的」のような判定の言葉を足さない。先のことは書かない。",
   "5. 「です・ます」で書く。説明や前置き、見出しは書かず、文だけを返す。",
 ].join("\n");
@@ -200,23 +208,25 @@ const pairs = (s: string) =>
   [...half(s).matchAll(VERSUS)].map((m) => `${/平年/.test(m[1]) ? "平年" : /5年/.test(m[1]) ? "ここ5年" : "前年"}|${Number(m[2])}|${m[3]}|${m[4][0]}`);
 
 /** 数を結ぶ項目の言葉（段2 工程8b）。長い言葉を先に（「雨の日」は「雨」より前、同じ場所なら長い方）。 */
-const ITEMS = ["最高気温", "最低気温", "平均気温", "最高", "最低", "平均", "雨の日", "雨の量", "雨", "日照", "日差し", "真夏日", "夏日", "冬日", "晴れの日"];
+const ITEMS = ["最高気温の平均", "最低気温の平均", "最高気温", "最低気温", "平均気温", "最高", "最低", "平均", "雨の日", "雨の量", "雨", "日照", "日差し", "真夏日", "夏日", "冬日", "晴れの日"];
 /** 文の i 文字目の数が、どの項目の数か（すぐ前にある項目の言葉。無ければ ""）。 */
 function itemAt(t: string, i: number): string {
-  // 同じ文の中だけを見る（前の文の項目を持ち込まない）。
-  const from = t.lastIndexOf("。", i - 1);
+  // 文をまたいで、いちばん近い前の項目（「雨の量は67.0mm。前年同曜日より18.0mm多い。」の 18.0 は雨）。日付の数は数えない（boundOf）。
+  const from = -1;
   let best = "";
   let pos = -1;
+  // 言葉の終わりがいちばん近いもの。終わりが同じなら長い言葉（「最高気温の平均」は「平均」より先）。
   for (const w of ITEMS) {
     const j = t.lastIndexOf(w, i - 1);
     if (j <= from) continue;
-    if (j > pos || (j === pos && w.length > best.length)) [best, pos] = [w, j];
+    const end = j + w.length;
+    if (end > pos || (end === pos && w.length > best.length)) [best, pos] = [w, end];
   }
-  const norm: Record<string, string> = { 最高気温: "最高", 最低気温: "最低", 平均気温: "平均", 雨の量: "雨", 日差し: "日照" };
+  const norm: Record<string, string> = { 最高気温: "最高", 最低気温: "最低", 平均気温: "平均", 雨の量: "雨", 雨の日: "雨", 日差し: "日照" };
   return pos < 0 ? "" : (norm[best] ?? best);
 }
 /** 数と項目の組（「最高|25」）。 */
-const boundOf = (s: string) =>
+export const boundOf = (s: string) =>
   [...half(s).matchAll(/\d+\/\d+|\d+(?:\.\d+)?/g)].filter((m) => !m[0].includes("/")).map((m) => `${itemAt(half(s), m.index!)}|${Number(m[0])}`);
 
 /** AI の文を検査する。通れば []。 */
@@ -260,6 +270,8 @@ export function verifyReview(facts: string[], text: string): ReviewReason[] {
   // 組で比べた差（「N日で比べて」の付いた比べ）を使うなら、その断り（「日で比べ」）も残す。
   const narrowed = facts.filter((f) => /日で比べて/.test(f)).flatMap((f) => pairs(f));
   if (narrowed.length && pairs(t).some((p) => narrowed.includes(p)) && !/日で比べ/.test(t)) out.push("lower");
+  // 「同じ」「並み」も、組で比べた範囲の断りを残す（段2 工程8b、SA-10：「同じ」から日数を落とした文を通していた）。
+  if (!out.includes("lower") && /同じ|並み/.test(t) && facts.some((f) => /日で比べて/.test(f) && /同じ|並み/.test(f)) && !/日で比べ/.test(t)) out.push("lower");
   if (ADVICE.test(t)) out.push("advice");
   // 統計の判定の言葉（異常・記録的…）は、事実に無ければ足さない（DS-13）。
   if (hasStatJudgement(t) && !hasStatJudgement(facts1)) out.push("judgement");
