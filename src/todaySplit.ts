@@ -89,6 +89,26 @@ export function rainAllKnown(obs: Part, fc: Shown): boolean {
   return true;
 }
 
+/**
+ * 区切りの中で、雨の値がそろった時間の数と、あるはずの時間の数（12/13 試験の在り方の外の審査 T1-01）。
+ * あるはずの時間は、ここまで（観測）なら 1 時〜観測の最後、このあと（予報）なら観測の最後の次〜24 時。
+ * 行があって値が欠けた時間も、行そのものが抜けた時間も、そろっていない時間に数える。
+ */
+export function rainCoverage(s: { obs: Part; fc: Part | Shown }, kind: "obs" | "fc"): { known: number; expected: number } {
+  const last = s.obs.hours.length ? s.obs.hours[s.obs.hours.length - 1] : 0;
+  const [first, end] = kind === "obs" ? [1, last] : [last + 1, 24];
+  const have = new Set((kind === "obs" ? s.obs : s.fc).rainHours ?? []);
+  let known = 0;
+  for (let n = first; n <= end; n++) if (have.has(n)) known++;
+  return { known, expected: Math.max(0, end - first + 1) };
+}
+
+/** 雨の合計に添える言葉：そろっていなければ「（N時間分）」（1 日のまとめの雨の行と同じ書き方）。そろっていれば空。 */
+export function rainPartNote(s: { obs: Part; fc: Part | Shown }, kind: "obs" | "fc"): string {
+  const c = rainCoverage(s, kind);
+  return c.known < c.expected ? `（${c.known}時間分）` : "";
+}
+
 export function restWord(s: { obs: Part; fc: Shown }, group: SplitGroup = "temp", nextMin: string | null = null): string {
   const out: string[] = [];
   if (group === "temp") {
@@ -99,7 +119,9 @@ export function restWord(s: { obs: Part; fc: Shown }, group: SplitGroup = "temp"
     if (nextMin != null) out.push(`明日の朝は ${nextMin}℃ まで下がりそう`);
   } else {
     // 1 時間の雨の判定は shared/weatherThresholds.ts の正本（P4a、移すだけ）。
-    if (meets(TH.hourRainLikely, s.fc.rain ?? 0)) out.push(`このあと雨 ${formatNumber(s.fc.rain ?? 0, 1)}mm の予報`);
+    // このあとの時刻が欠けていれば、合計は分かっている時間の分なので「少なくとも」（今日のまとめの雨の行と同じ、12/13 渡辺さん J5・J6。T1-01 の同じ型）。
+    if (meets(TH.hourRainLikely, s.fc.rain ?? 0))
+      out.push(`このあと雨 ${rainAllKnown(s.obs, s.fc) ? "" : "少なくとも "}${formatNumber(s.fc.rain ?? 0, 1)}mm の予報`);
     // このあとの雨の予報が 1 時間でも欠けている・時刻が抜けているときは「ありません」と言わない（否定の文はそろったときだけ、P10b・12/12 渡辺さん）。
     // このあとの合計は 0.5mm に届かない（0.4mm でもありうる）ので、過ぎた日（D10）とそろえて「0.5mm 以上の」と言う（12/13 完了審査 F-04、渡辺さん J3）。
     else if (rainAllKnown(s.obs, s.fc) && meets(TH.hourRainLikely, s.obs.rain ?? 0)) out.push("このあと 0.5mm 以上の雨の予報はありません");

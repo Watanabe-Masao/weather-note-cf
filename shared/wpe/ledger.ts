@@ -101,7 +101,6 @@ export const DATA_MEANINGS: readonly DataMeaning[] = [
 export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string } | { out: string }>> = {
   "src/account/MaintenanceSheet.tsx#MaintenanceBody:reduce": { out: "D WPE の対象外（分類表 第2版）" },
   "src/airVerdict.ts#latestMeasuredHour:Math.max": { plan: "P9b" },
-  "src/chartMetrics.ts#dailyRadiation:reduce": { plan: "P8" },
   "src/chartMetrics.ts#hourlyExtreme:Math.max": { plan: "P10a" },
   "src/chartMetrics.ts#hourlyExtreme:Math.min": { plan: "P10a" },
   "src/data/authority.ts#decideHours:Math.max": { keep: "データの層の正本（出どころの順位と確定の判断）。分類表 第2版 #10" },

@@ -6,7 +6,7 @@ import { hoursWeather } from "../../shared/dayWeather";
 import type { WeatherRow } from "../../shared/types";
 import { WeatherIcon, wxMarkClass } from "./WeatherIcon";
 
-import { fig, restWord, splitToday, t1, withDay, type Shown, type SplitGroup } from "../todaySplit";
+import { fig, rainPartNote, restWord, splitToday, t1, withDay, type Shown, type SplitGroup } from "../todaySplit";
 import { formatNumber } from "../../shared/numbers";
 
 
@@ -76,7 +76,8 @@ export function TodaySplit({
           <dt>降水</dt>
           <dd>
             <b className="tone-rain">{p.rain == null ? "—" : formatNumber(p.rain, 1)}</b>
-            <small>mm</small>
+            {/* 欠けた時間があれば、合計は分かっている時間の分だと添える（そろった合計に見せない。12/13 外の審査 T1-01） */}
+            <small>mm{p.rain == null ? "" : rainPartNote(s, kind)}</small>
           </dd>
           <dt>風</dt>
           <dd>
