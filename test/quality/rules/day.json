@@ -563,12 +563,14 @@
    "rule": "まとめの文の言葉の境目：日照が sunLittle（1 時間）未満なら「日差しはほとんどなし」、ちょうど 1 時間からは数。日の量 0.5mm は数で言う",
    "weight": "必須",
    "source": "shared/wpe/ledger.ts WORD_BOUNDS（意味の台帳）、統計の相談 12/9（言葉の境目は取り決め、判定は見せている数で）",
-   "scope": "1 日のまとめの文",
+   "scope": "1 日のまとめの文と、気づきの文（shared/insights/day.ts・pair.ts。12/13 段2 に足した 7 つの 5）",
    "canon": {
     "define": "shared/wpe/ledger.ts WORD_BOUNDS",
     "compute": "src/daySummaryLines.ts skyLine・rainLine",
     "use": [
-     "src/ui/DaySummaryCard.tsx"
+     "src/ui/DaySummaryCard.tsx",
+     "shared/insights/day.ts dayOwn（雨・日照・寒暖差の境目）",
+     "shared/insights/pair.ts pairInsights（雨の有無・日照の差の境目）"
     ]
    },
    "answers": [
@@ -586,6 +588,16 @@
      "module": "src/daySummaryLines.ts",
      "expr": "(()=>{const R=(n,rain,obs)=>({date:'2026-11-24',n,type:obs?'actual':'forecast',provider:obs?'JMA':'Open-Meteo',raw:{},quality:{},rain});const T=(hours,o)=>M.summaryLines({hours,row:R(24,o.day??0),today:o.today,past:false,...(o.today?{hourNow:12,now:{at:'12:10',rain:0,temp:15}}:{}),sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},feelWord:null,nextMin:null}).find(l=>l.label==='雨').text;return T(Array.from({length:24},(_,i)=>R(i+1,0)),{today:false,day:0.5})})()",
      "expect": "雨 0.5mm（どの1時間も0.5mmに届かない）"
+    },
+    {
+     "module": "shared/insights/day.ts",
+     "expr": "(()=>{const R={date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:0,sun:0.96};return M.dayOwn({date:'2026-11-10',today:'2026-12-13',row:R,prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.sunshine')?.text??'（無い）'})()",
+     "expect": "（無い）"
+    },
+    {
+     "module": "shared/insights/pair.ts",
+     "expr": "(()=>{const R=(d,rain)=>({date:d,n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:15,rain,sun:4});const a=R('2026-11-10',0.96),b=R('2025-11-10',1.04);const w=r=>[null,null,null,r,null,null,null];return M.pairInsights({target:a.date,compare:b.date,targetName:'今日',compareLabel:'x',targetWeek:w(a),compareWeek:w(b),targetSky:null,compareSky:null}).find(i=>i.kind==='pair.rain')?.text??'（無い）'})()",
+     "expect": "（無い）"
     }
    ],
    "mutations": [
@@ -674,13 +686,53 @@
       "module": "src/daySummaryLines.ts",
       "expr": "(()=>{const R=(n,rain,obs)=>({date:'2026-11-24',n,type:obs?'actual':'forecast',provider:obs?'JMA':'Open-Meteo',raw:{},quality:{},rain});const T=(hours,o)=>M.summaryLines({hours,row:R(24,o.day??0),today:o.today,past:false,...(o.today?{hourNow:12,now:{at:'12:10',rain:0,temp:15}}:{}),sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},feelWord:null,nextMin:null}).find(l=>l.label==='雨').text;return T(Array.from({length:24},(_,i)=>R(i+1,0)),{today:false,day:0.5})})()"
      }
+    },
+    {
+     "id": "D7-i1",
+     "why": "気づきの日照の境目を、丸める前の数で決める（探り P9 の本番の誤りに戻す）",
+     "file": "shared/insights/day.ts",
+     "find": "s1(sun) < P.sunshine.none",
+     "replace": "sun < P.sunshine.none",
+     "catch": [
+      {
+       "file": "test/insights/shown-bounds.test.ts",
+       "test": "1 日の気づき：言葉の境目は見せる桁の数で（D7） 日照 0.96 時間（表は 1.0）は「ほとんどなし」と言わない。0.94（表は 0.9）なら言う",
+       "wrong": "日差しはほとんどなし。",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/day.ts",
+      "expr": "(()=>{const R={date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:0,sun:0.96};return M.dayOwn({date:'2026-11-10',today:'2026-12-13',row:R,prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.sunshine')?.text??'（無い）'})()"
+     }
+    },
+    {
+     "id": "D7-i2",
+     "why": "比較日の雨の有無の境目を、丸める前の数で決める（探り P10 の本番の誤りに戻す）",
+     "file": "shared/insights/pair.ts",
+     "find": "s1(ra) >= P.pair.rain !== s1(rb) >= P.pair.rain",
+     "replace": "ra >= P.pair.rain !== rb >= P.pair.rain",
+     "catch": [
+      {
+       "file": "test/insights/shown-bounds.test.ts",
+       "test": "比較日の気づき：雨の有無・日照の差も見せる桁で（D7） 雨 0.96 と 1.04（どちらも表は 1.0）は、雨の有無の違いを言わない",
+       "wrong": "比較日は雨が1.0mm降り、今日は雨が1.0mmです。",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/pair.ts",
+      "expr": "(()=>{const R=(d,rain)=>({date:d,n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:15,rain,sun:4});const a=R('2026-11-10',0.96),b=R('2025-11-10',1.04);const w=r=>[null,null,null,r,null,null,null];return M.pairInsights({target:a.date,compare:b.date,targetName:'今日',compareLabel:'x',targetWeek:w(a),compareWeek:w(b),targetSky:null,compareSky:null}).find(i=>i.kind==='pair.rain')?.text??'（無い）'})()"
+     }
     }
    ],
    "layer": 3,
    "contract": "個別（型「値から文」の境目）",
    "targets": [
     "skyLine",
-    "rainLine"
+    "rainLine",
+    "dayOwn",
+    "pairInsights"
    ],
    "fills": [
     "まとめの文の言葉の境目と数が食い違わない（D7）"
