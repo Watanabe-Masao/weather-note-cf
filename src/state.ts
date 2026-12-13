@@ -33,6 +33,17 @@ export function withLinked(v: ViewState, linked: boolean): ViewState {
   return { ...v, linked, compare: matchDate(v.target, v.mode, v.offset) ?? sameWeekdayBack(v.target) };
 }
 
+/**
+ * 開いたまま日付が変わったとき（12/14 渡辺さん b、Project「開いたまま日付が変わったときの決まり（案）」）：
+ * 最後に選んでいた対象日が前の今日なら、新しい今日へ移す。連動なら比べる日も今の比べ方で一緒に動く（比べる日は mode・offset から決まる）。
+ * 個別なら比べる日は動かさない。今日でない日を選んでいたら、何も動かさない（開いたあとに過去の日へ動かした人を今日へ戻さない）。
+ * 見ていた画面（グラフの項目・地点・1 日モード）は変えない。
+ */
+export function rollover(v: ViewState, oldToday: string, newToday: string): ViewState {
+  if (oldToday === newToday || v.target !== oldToday) return v;
+  return { ...v, target: newToday };
+}
+
 export interface ViewState {
   station: string;
   target: string;
@@ -98,9 +109,25 @@ function load(today: string): ViewState {
 }
 
 export function useViewState() {
-  const [today] = useState(jstToday);
+  const [today, setToday] = useState(jstToday);
   const [view, setView] = useState<ViewState>(() => load(today));
   const [direction, setDirection] = useState<-1 | 0 | 1>(0);
+
+  // 開いたまま日付が変わったら（1 分ごとと、画面に戻ったとき確かめる）、今日を新しくし、決まりどおり対象日を動かす（rollover）。
+  useEffect(() => {
+    const check = () => {
+      const t = jstToday();
+      if (t === today) return;
+      setView((v) => rollover(v, today, t));
+      setToday(t);
+    };
+    const id = window.setInterval(check, 60_000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [today]);
 
   useEffect(() => {
     const { station, linked, mode, offset, metric, sun, single } = view;
