@@ -33,7 +33,7 @@ describe("1日の候補", () => {
   it("昨日・先週と、明日・来週との比べは、いつも言う（今日の言い方）", () => {
     const all = dayInsights(dayIn("2026-11-29"));
     expect(of(all, "day.flowBack")?.text).toBe("最高気温は昨日より6.3℃低い見込み。先週の日曜（11/22）より2.1℃高い見込み。");
-    expect(of(all, "day.flowAhead")?.text).toBe("明日（11/30）の最高気温は16℃。今日とほぼ同じ見込み。来週の日曜（12/6）の最高気温は23.1℃。今日より7.1℃高い見込み。");
+    expect(of(all, "day.flowAhead")?.text).toBe("明日（11/30）の最高気温は16.0℃。今日とほぼ同じ見込み。来週の日曜（12/6）の最高気温は23.1℃。今日より7.1℃高い見込み。");
   });
   it("過ぎた日は「1日前・1週前」「1日後・1週後」と言い（#569 の言葉）、実績どうしなら「見込み」と言わない", () => {
     const all = dayInsights(dayIn("2026-11-19"));
@@ -59,7 +59,7 @@ describe("1日の候補", () => {
     expect(pick(dayInsights(dayIn("2026-11-28")), "day").lead?.kind).toBe("day.wind");
   });
   it("次の日の朝の冷え込みは、今日と先の日だけ", () => {
-    expect(of(dayInsights(dayIn("2026-11-29")), "day.nextMorning")?.text).toBe("明日の朝は4℃まで下がる見込み。");
+    expect(of(dayInsights(dayIn("2026-11-29")), "day.nextMorning")?.text).toBe("明日の朝は4.0℃まで下がる見込み。");
     expect(of(dayInsights(dayIn("2026-11-22")), "day.nextMorning")).toBeUndefined();
   });
   it("先頭の1文は、今日（選んでいる日）のこと：先の日との比べは先頭にしない。見出しの形は判断1つ", () => {
@@ -242,7 +242,7 @@ describe("短い形（概要の項目の欄に並べる）", () => {
     // どの行も「その日の最高気温」と「今日との差」にそろえる（昨日は今日より高かった＝ +6.3℃）
     expect(of(all, "day.flowBack")?.rows).toEqual([{ k: "昨日", v: "22.3℃", d: "今日より +6.3℃", fc: false }, { k: "先週の日曜（11/22）", v: "13.9℃", d: "今日より −2.1℃", fc: false }]);
     expect(of(all, "day.flowAhead")?.rows?.[1]).toEqual({ k: "来週の日曜（12/6）", v: "23.1℃", d: "今日より +7.1℃", fc: true });
-    expect(of(all, "day.nextMorning")?.rows).toEqual([{ k: "明日の朝", v: "4℃まで下がる", own: true, fc: true }]);
+    expect(of(all, "day.nextMorning")?.rows).toEqual([{ k: "明日の朝", v: "4.0℃まで下がる", own: true, fc: true }]);
     for (const i of all) expect(`${i.text}${(i.rows ?? []).map((r) => r.k + r.v + (r.d ?? "")).join("")}`, i.kind).not.toMatch(/最高(?!気温)|最低(?!気温)/);
   });
 });
