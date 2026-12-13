@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/month.json",
- "head": "adf43b43",
- "at": "2026-12-13T08:16:46.075Z",
+ "head": "71891b79",
+ "at": "2026-12-13T09:23:44.092Z",
  "results": [
   {
    "rule": "Y6",
@@ -203,6 +203,52 @@
      "message": "AssertionError: expected '30%' to be '少なくとも 30%' // Object.is equality",
      "received": [
       "30%"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y6",
+   "mutation": "Y6-r1",
+   "why": "前の形：曜日のページの下限を四捨五入する",
+   "wrong": "少なくとも 83",
+   "catch": [
+    {
+     "file": "test/data/week-lower.test.ts",
+     "test": "曜日のページの下限は切り上げない 桁を 0 にしても切り上げない：82.5 は「少なくとも 82」",
+     "wrong": "少なくとも 83",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '少なくとも 83' to be '少なくとも 82' // Object.is equality",
+     "received": [
+      "少なくとも 83"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y6",
+   "mutation": "Y6-r2",
+   "why": "前の形：まとめた曜日の割合の下限を四捨五入する",
+   "wrong": "少なくとも 13%",
+   "catch": [
+    {
+     "file": "test/data/week-lower.test.ts",
+     "test": "曜日のページの下限は切り上げない まとめた曜日の雨の日：8日中1日が分かり 1日欠けは「少なくとも 12%」（12.5% を切り上げない）",
+     "wrong": "少なくとも 13%",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '少なくとも 13%' to be '少なくとも 12%' // Object.is equality",
+     "received": [
+      "少なくとも 13%"
      ],
      "reason": "狙った誤答で落ちた"
     }

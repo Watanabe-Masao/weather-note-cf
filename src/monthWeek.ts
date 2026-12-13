@@ -5,7 +5,7 @@
 import type { AggDay, PairDiff } from "../shared/wpe/public";
 import { aggregateOf, pairDiffOf } from "../shared/wpe/public";
 import { addDays } from "../shared/dates";
-import { formatNumber } from "../shared/numbers";
+import { formatLower, formatNumber } from "../shared/numbers";
 import { signedDiff } from "./design/format";
 
 export type WeekMeasure = "max" | "min" | "rainDays" | "rain" | "sun" | "sunnyDays" | "warmNoon";
@@ -67,8 +67,9 @@ export function weekPair(measure: WeekMeasure, station: string, a: readonly AggD
 }
 
 /** 値の文字：無ければ「—」、下限なら「少なくとも」。日数は整数。 */
+// 下限は見せる桁で切り捨てる（12/13 段2 の再審査 SA-R2-04：曜日のページで 82.5 を「少なくとも 83」、1/8 を「少なくとも 13%」と言っていた）。
 export const weekText = (x: WeekVal, count: boolean, digits: number): string =>
-  x.v == null ? "—" : `${x.lower ? "少なくとも " : ""}${formatNumber(x.v, count ? 0 : digits)}`;
+  x.v == null ? "—" : x.lower ? `少なくとも ${formatLower(x.v, count ? 0 : digits)}` : formatNumber(x.v, count ? 0 : digits);
 /** 値に添える日数：日数は「/5」（分母はその曜日の日の数）。平均・合計は、使えなかった日があれば「（5日中4日）」、降水量はいつも日数。 */
 export const weekDays = (x: WeekVal, count: boolean, rain: boolean): string =>
   count ? `/${x.expected}` : x.v != null && x.used < x.expected ? `（${x.expected}日中${x.used}日）` : rain ? `（${x.expected}日）` : "";
@@ -81,6 +82,6 @@ export const weekDiff = (p: PairDiff | null, digits: number): string => (p ? `${
  */
 export function weekGroupText(x: WeekVal, m: { count?: boolean; digits: number; unit: string }): string {
   if (x.v == null) return "—";
-  if (m.count) return `${x.lower ? "少なくとも " : ""}${((x.v / x.expected) * 100).toFixed(0)}%`;
+  if (m.count) return x.lower ? `少なくとも ${formatLower((x.v / x.expected) * 100, 0)}%` : `${((x.v / x.expected) * 100).toFixed(0)}%`;
   return `${weekText(x, false, m.digits)}${m.unit}${weekDays(x, false, false)}`;
 }

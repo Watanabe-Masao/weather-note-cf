@@ -8,7 +8,7 @@
    "id": "Y6",
    "rule": "曜日のページは月の表と同じ集計の入口：資料不足を外す、欠けた日を 0 と数えない（日数・合計は「少なくとも」、平均は「N日中M日」）、読み込み中は値も差も「—」、前年同曜日との差は組でそろえる（欠けた組は 10% まで）。「いちばん多い曜日」は言わない",
    "weight": "必須",
-   "source": "全体レビュー M-04・P-03、12/9 渡辺さん、P6、12/12 渡辺さん J1",
+   "source": "全体レビュー M-04・P-03、12/9 渡辺さん、P6、12/12 渡辺さん J1。再審査 SA-R2-04（本番の誤り、12/13：下限の切り上げ）",
    "scope": "月の概要の曜日のページ（値・差・まとめた曜日）",
    "canon": {
     "define": "shared/wpe/ledger.ts MEANINGS（period.*）",
@@ -42,6 +42,16 @@
      "module": "src/monthWeek.ts",
      "expr": "M.weekGroupText({v:3,expected:10,used:9,lower:true},{count:true,digits:0,unit:'日'})",
      "expect": "少なくとも 30%"
+    },
+    {
+     "module": "src/monthWeek.ts",
+     "expr": "M.weekGroupText({v:1,expected:8,used:7,lower:true},{count:true,digits:0,unit:'日'})",
+     "expect": "少なくとも 12%"
+    },
+    {
+     "module": "src/monthWeek.ts",
+     "expr": "M.weekText({v:82.5,expected:4,used:3,lower:true},false,0)",
+     "expect": "少なくとも 82"
     }
    ],
    "mutations": [
@@ -175,8 +185,8 @@
      "id": "Y6-h",
      "why": "まとめた曜日の日数の割合から「少なくとも」を落とす（B-R2-05、RM17。weekGroupText に移した）",
      "file": "src/monthWeek.ts",
-     "find": "if (m.count) return `${x.lower ? \"少なくとも \" : \"\"}${",
-     "replace": "if (m.count) return `${",
+     "find": "if (m.count) return x.lower ? `少なくとも ${formatLower((x.v / x.expected) * 100, 0)}%` :",
+     "replace": "if (m.count) return x.lower ? `${formatLower((x.v / x.expected) * 100, 0)}%` :",
      "catch": [
       {
        "file": "test/data/week-detail.test.ts",
@@ -189,6 +199,44 @@
       "module": "src/monthWeek.ts",
       "expr": "M.weekGroupText({v:3,expected:10,used:9,lower:true},{count:true,digits:0,unit:'日'})"
      }
+    },
+    {
+     "id": "Y6-r1",
+     "why": "前の形：曜日のページの下限を四捨五入する",
+     "file": "src/monthWeek.ts",
+     "find": "x.lower ? `少なくとも ${formatLower(x.v, count ? 0 : digits)}` : formatNumber(x.v, count ? 0 : digits);",
+     "replace": "`${x.lower ? \"少なくとも \" : \"\"}${formatNumber(x.v, count ? 0 : digits)}`;",
+     "probe": {
+      "module": "src/monthWeek.ts",
+      "expr": "M.weekText({v:82.5,expected:4,used:3,lower:true},false,0)"
+     },
+     "catch": [
+      {
+       "file": "test/data/week-lower.test.ts",
+       "test": "曜日のページの下限は切り上げない 桁を 0 にしても切り上げない：82.5 は「少なくとも 82」",
+       "wrong": "少なくとも 83",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y6-r2",
+     "why": "前の形：まとめた曜日の割合の下限を四捨五入する",
+     "file": "src/monthWeek.ts",
+     "find": "x.lower ? `少なくとも ${formatLower((x.v / x.expected) * 100, 0)}%` :",
+     "replace": "x.lower ? `少なくとも ${((x.v / x.expected) * 100).toFixed(0)}%` :",
+     "probe": {
+      "module": "src/monthWeek.ts",
+      "expr": "M.weekGroupText({v:1,expected:8,used:7,lower:true},{count:true,digits:0,unit:'日'})"
+     },
+     "catch": [
+      {
+       "file": "test/data/week-lower.test.ts",
+       "test": "曜日のページの下限は切り上げない まとめた曜日の雨の日：8日中1日が分かり 1日欠けは「少なくとも 12%」（12.5% を切り上げない）",
+       "wrong": "少なくとも 13%",
+       "exact": true
+      }
+     ]
     }
    ],
    "layer": 3,

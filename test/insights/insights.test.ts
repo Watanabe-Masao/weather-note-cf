@@ -119,13 +119,13 @@ describe("1か月の中での位置と流れ", () => {
 describe("比較の候補（主語は比較日）", () => {
   it("1文目：比較日の天気だけ。気温の差は言わない（差の 1 文はグラフの読み取りの 1 か所）", () => {
     const same = of(pairInsights(pairIn("2026-11-29", "2025-11-15")), "pair.sky")?.text;
-    expect(same).toBe("2025/11/15（土）は、対象日と同じ晴れでした。");
+    expect(same).toBe("2025/11/15（土）は、晴れでした（対象日も晴れの見込み）。");
     expect(of(pairInsights(pairIn("2026-11-15", "2025-11-15")), "pair.sky")?.text).toBe("2025/11/15（土）は、晴れでした（対象日は雨）。");
     for (const i of pairInsights(pairIn("2026-11-29", "2025-11-15")).filter((k) => k.kind.startsWith("pair."))) expect(i.text).not.toMatch(/最高気温|最低気温/);
   });
   it("見ている日の呼び方と日付の書き方は、外から受け取る（見出しと同じ）", () => {
     const x = { ...pairIn("2026-11-29", "2025-11-15"), targetName: "今日", compareLabel: "’25/11/15（土）" };
-    expect(of(pairInsights(x), "pair.sky")?.text).toBe("’25/11/15（土）は、今日と同じ晴れでした。");
+    expect(of(pairInsights(x), "pair.sky")?.text).toBe("’25/11/15（土）は、晴れでした（今日も晴れの見込み）。");
   });
   it("曜日が違えばいつも言う。同じなら言わない（前年同曜日・前週）", () => {
     expect(of(pairInsights(pairIn("2026-11-29", "2025-11-29")), "pair.weekday")?.text).toBe("曜日が違います（対象日は日曜、比較日は土曜）。");
@@ -146,7 +146,7 @@ describe("比較の候補（主語は比較日）", () => {
   });
   it("雨の有無の違い、週の流れ", () => {
     const all = pairInsights(pairIn("2026-11-24", "2025-11-24"));
-    expect(of(all, "pair.rain")?.text).toBe("比較日は雨なし、対象日は雨が16.0mmです。");
+    expect(of(all, "pair.rain")?.text).toBe("比較日は雨が0.0mm、対象日は雨が16.0mmです。");
     expect(of(all, "week.trend")?.text).toBe("前後7日で見ても、7日すべて比較日の週のほうが高く、最高気温の差は平均4.4℃です。");
   });
 });
