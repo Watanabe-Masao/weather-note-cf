@@ -201,7 +201,7 @@ describe("月のふりかえりの見比べ（reviewCompare）", () => {
     const db = d1();
     const ok = await reviewCompare(db, say("11月は雨が67mmで、前年同曜日より18mm多くなりました。平均気温は14.0℃で、ここ5年より0.5℃高めです。"), REVIEW, NOW);
     expect(ok.facts[1]).toBe("平均気温は14.0℃。前年同曜日より0.2℃低い。");
-    expect(ok.facts).toContain("ここ5年と比べたのは、終わった29日分です。平均気温は14.0℃で、ここ5年より0.5℃高い（5年の幅の中）。雨の量は67mmで、ここ5年より53mm少ない（5年の幅の中）。");
+    expect(ok.facts).toContain("ここ5年と比べたのは、終わった29日分です。平均気温は14.0℃で、ここ5年より0.5℃高い（5年の幅の中）。雨の量は67.0mmで、ここ5年より53.4mm少ない（5年の幅の中）。");
     expect(ok.results).toHaveLength(Object.keys(SUMMARY_CANDIDATES).length);
     expect(ok.results.every((r) => r.failed.length === 0 && r.neurons > 0)).toBe(true);
     const bad = await reviewCompare(db, say("雨は70mmで、ここ5年より53mm多くなりました。傘が要る月でした。"), REVIEW, NOW);

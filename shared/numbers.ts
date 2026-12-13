@@ -39,3 +39,15 @@ export function formatNumber(v: number, digits: number): string {
   if (!Number.isFinite(v)) return NO_VALUE;
   return roundJma(v, digits).toFixed(digits);
 }
+
+/**
+ * 下限の表示の文字：小数 digits 桁で切り捨てて書く（12/13 段2 の審査 SA-01、本番の誤り）。下限を四捨五入すると、
+ * 下限より大きく言ってしまう（判明分 82.5mm を整数の桁で「少なくとも 83mm」と言っていた）。有限でない数は "—"。
+ */
+export function formatLower(v: number, digits: number): string {
+  if (!Number.isFinite(v)) return NO_VALUE;
+  if (!Number.isInteger(digits) || digits < 0 || digits > 10) throw new Error(`formatLower：桁は 0〜10 の整数（${digits}）`);
+  const k = 10 ** digits;
+  const r = Math.floor(decimal(decimal(v) * k)) / k;
+  return (r === 0 ? 0 : decimal(r)).toFixed(digits);
+}

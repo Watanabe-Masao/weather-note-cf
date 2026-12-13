@@ -775,7 +775,7 @@
      "expect": [
       "2026年11月の10日分（11/10まで）の記録です。",
       "平均気温は15.0℃。",
-      "雨の量は少なくとも54mm。"
+      "雨の量は少なくとも54.0mm。"
      ]
     },
     {
@@ -837,7 +837,7 @@
       {
        "file": "test/review-text.test.ts",
        "test": "欠けのある値の印（P5c-2b、集計の契約 2-5） 下限は「少なくとも」、欠けた日を除いた平均は「30日中27日の平均」、組で比べた差は「27日で比べて」",
-       "wrong": "雨の量は54mm（1mm以上"
+       "wrong": "雨の量は54.0mm（1mm以上"
       }
      ],
      "probe": {
@@ -988,6 +988,96 @@
    "fills": [
     "試しの文に渡す数は画面と同じ（Y9）"
    ]
+  },
+  {
+   "id": "Y10",
+   "rule": "月・年の概要のタイルと試しの文（AI に渡す事実）：下限は見せる桁で切り捨てる（切り上げて下限より大きく言わない）。雨・日照のタイルの桁は表と同じ 0.1",
+   "weight": "必須",
+   "source": "段2 の設計の審査 SA-01。見つかった経緯：本番の誤り（12/13、判明分 82.5mm を「少なくとも 83mm」。T2-12 により 1 回目から試験へ）",
+   "scope": "月・年の概要のタイル（雨・日照）、試しの文の雨・日照",
+   "canon": {
+    "define": "shared/numbers.ts formatLower、src/ui/MonthReview.tsx lowerText・TILE_DIGITS",
+    "compute": "src/ui/MonthReview.tsx shownOf・Tile、shared/reviewText.ts reviewFacts（lf）",
+    "use": [
+     "src/ui/MonthReview.tsx MonthReview のタイル",
+     "src/ui/YearReview.tsx のタイル",
+     "src/ui/ReviewTrial.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/numbers.ts",
+     "expr": "[M.formatLower(82.5,0),M.formatLower(120.45,1),M.formatLower(82.5,1)].join('/')",
+     "expect": "82/120.4/82.5"
+    },
+    {
+     "module": "shared/reviewText.ts",
+     "expr": "M.reviewFacts({month:'2026-11',days:27,upTo:'2026-11-28',rain:{v:82.5,lower:true,pair:{a:82.5,b:83,days:27,of:28}}})[1]",
+     "expect": "雨の量は少なくとも82.5mm。前年同曜日より0.5mm少ない（両方の年に値のある27日で比べて）。"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "Y10-a",
+     "why": "前の形：下限を四捨五入する（切り上げる）",
+     "file": "shared/numbers.ts",
+     "find": "const r = Math.floor(decimal(decimal(v) * k)) / k;",
+     "replace": "const r = Math.floor(decimal(decimal(v) * k) + 0.5) / k;",
+     "catch": [
+      {
+       "file": "test/data/month-tile-lower.test.ts",
+       "test": "下限は切り上げない（月・年の概要） 桁を 0 にしても切り上げない：82.5 は「少なくとも 82」、120.45 時間は 0.1 の桁で「少なくとも 120.4」",
+       "wrong": "83",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "shared/numbers.ts",
+      "expr": "[M.formatLower(82.5,0),M.formatLower(120.45,1),M.formatLower(82.5,1)].join('/')"
+     }
+    },
+    {
+     "id": "Y10-b",
+     "why": "前の形：タイルの雨を整数の桁に戻す",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "export const TILE_DIGITS = { temp: 1, rain: 1, sun: 1 } as const;",
+     "replace": "export const TILE_DIGITS = { temp: 1, rain: 0, sun: 1 } as const;",
+     "catch": [
+      {
+       "file": "test/data/month-tile-lower.test.ts",
+       "test": "下限は切り上げない（月・年の概要） 雨のタイル：判明分 82.5mm は「少なくとも 82.5」。前年との組の差は −0.5（27日で）",
+       "wrong": "前年 ±0"
+      }
+     ]
+    },
+    {
+     "id": "Y10-c",
+     "why": "前の形：試しの文の雨を整数の桁で言う",
+     "file": "shared/reviewText.ts",
+     "find": "${low(w.rain.lower)}${lf(w.rain)}mm",
+     "replace": "${low(w.rain.lower)}${formatNumber(w.rain.v, 0)}mm",
+     "probe": {
+      "module": "shared/reviewText.ts",
+      "expr": "M.reviewFacts({month:'2026-11',days:27,upTo:'2026-11-28',rain:{v:82.5,lower:true,pair:{a:82.5,b:83,days:27,of:28}}})[1]"
+     },
+     "catch": [
+      {
+       "file": "test/data/month-tile-lower.test.ts",
+       "test": "下限は切り上げない（月・年の概要） 試しの文（AI に渡す事実）も同じ：少なくとも 82.5mm、前年同曜日より 0.5mm 少ない（27日で）",
+       "wrong": "少なくとも83mm"
+      }
+     ]
+    }
+   ],
+   "layer": 3,
+   "contract": "個別（値から文：下限の言い方）",
+   "targets": [
+    "formatLower",
+    "lowerText",
+    "Tile",
+    "reviewFacts"
+   ],
+   "fills": []
   }
  ],
  "holes": [

@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/compare.json",
- "head": "447fbf81",
- "at": "2026-12-13T04:55:00.140Z",
+ "head": "adf43b43",
+ "at": "2026-12-13T08:15:26.415Z",
  "results": [
   {
    "rule": "C01",
@@ -646,6 +646,75 @@
      "message": "AssertionError: expected '20.4]｜18.1｜+2.3' to be '20.4]｜18.1｜' // Object.is equality",
      "received": [
       "20.4]｜18.1｜+2.3"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C23",
+   "mutation": "C23-a",
+   "why": "前の形に戻す（印を行の終わりに 1 つ：比較日の実績に付いて見える）",
+   "wrong": "今日 雨なし／比較日 5.1mm",
+   "catch": [
+    {
+     "file": "test/insights/pair-rain-mark.test.ts",
+     "test": "比較日のまとめの雨の行（見込みの印の置き場所） 今日が予報・比較日が実績：見込みは今日の値に付く（前は比較日の実績の後ろに付いて見えた）",
+     "wrong": "今日 雨なし／比較日 5.1mm",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '今日 雨なし／比較日 5.1mm' to be '今日 雨なし（見込み）／比較日 5.1mm' // Object.is equality",
+     "received": [
+      "今日 雨なし／比較日 5.1mm"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C23",
+   "mutation": "C23-b",
+   "why": "取り違え：見込みを相手の側に付ける",
+   "wrong": "今日 雨なし／比較日 5.1mm（見込み）",
+   "catch": [
+    {
+     "file": "test/insights/pair-rain-mark.test.ts",
+     "test": "比較日のまとめの雨の行（見込みの印の置き場所） 今日が予報・比較日が実績：見込みは今日の値に付く（前は比較日の実績の後ろに付いて見えた）",
+     "wrong": "今日 雨なし／比較日 5.1mm（見込み）",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '今日 雨なし／比較日 5.1mm（見込み）' to be '今日 雨なし（見込み）／比較日 5.1mm' // Object.is equality",
+     "received": [
+      "今日 雨なし／比較日 5.1mm（見込み）"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C23",
+   "mutation": "C23-c",
+   "why": "境目：1mm 未満を雨なしと言う",
+   "wrong": "今日 雨なし／比較日 5.1mm",
+   "catch": [
+    {
+     "file": "test/insights/pair-rain-mark.test.ts",
+     "test": "比較日のまとめの雨の行（見込みの印の置き場所） 1mm 未満は雨なしと言わない（0 のときだけ雨なし）",
+     "wrong": "今日 雨なし／比較日 5.1mm",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '今日 雨なし／比較日 5.1mm' to be '今日 0.5mm／比較日 5.1mm' // Object.is equality",
+     "received": [
+      "今日 雨なし／比較日 5.1mm"
      ],
      "reason": "狙った誤答で落ちた"
     }

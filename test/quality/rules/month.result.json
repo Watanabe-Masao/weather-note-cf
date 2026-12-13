@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/month.json",
- "head": "447fbf81",
- "at": "2026-12-13T04:57:21.793Z",
+ "head": "adf43b43",
+ "at": "2026-12-13T08:16:46.075Z",
  "results": [
   {
    "rule": "Y6",
@@ -805,19 +805,19 @@
    "wrong": [
     "2026年11月の10日分（11/10まで）の記録です。",
     "平均気温は15.0℃。",
-    "雨の量は54mm。"
+    "雨の量は54.0mm。"
    ],
    "catch": [
     {
      "file": "test/review-text.test.ts",
      "test": "欠けのある値の印（P5c-2b、集計の契約 2-5） 下限は「少なくとも」、欠けた日を除いた平均は「30日中27日の平均」、組で比べた差は「27日で比べて」",
-     "wrong": "雨の量は54mm（1mm以上",
+     "wrong": "雨の量は54.0mm（1mm以上",
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '雨の量は54mm（1mm以上の雨の日は6日）。前年同曜日より14mm多い（…' to be '雨の量は少なくとも54mm（1mm以上の雨の日は少なくとも6日）。前年同曜…' // Object.is equality",
+     "message": "AssertionError: expected '雨の量は54.0mm（1mm以上の雨の日は6日）。前年同曜日より14.0m…' to be '雨の量は少なくとも54.0mm（1mm以上の雨の日は少なくとも6日）。前年…' // Object.is equality",
      "received": [
-      "雨の量は54mm（1mm以上の雨の日は6日）。前年同曜日より14mm多い（…"
+      "雨の量は54.0mm（1mm以上の雨の日は6日）。前年同曜日より14.0m…"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -995,6 +995,76 @@
      "message": "AssertionError: expected [ 9, undefined ] to deeply equal [ undefined, undefined ]",
      "received": [
       "[ 9, undefined ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y10",
+   "mutation": "Y10-a",
+   "why": "前の形：下限を四捨五入する（切り上げる）",
+   "wrong": "83/120.5/82.5",
+   "catch": [
+    {
+     "file": "test/data/month-tile-lower.test.ts",
+     "test": "下限は切り上げない（月・年の概要） 桁を 0 にしても切り上げない：82.5 は「少なくとも 82」、120.45 時間は 0.1 の桁で「少なくとも 120.4」",
+     "wrong": "83",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '83' to be '82' // Object.is equality",
+     "received": [
+      "83"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y10",
+   "mutation": "Y10-b",
+   "why": "前の形：タイルの雨を整数の桁に戻す",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "前年 ±0",
+   "catch": [
+    {
+     "file": "test/data/month-tile-lower.test.ts",
+     "test": "下限は切り上げない（月・年の概要） 雨のタイル：判明分 82.5mm は「少なくとも 82.5」。前年との組の差は −0.5（27日で）",
+     "wrong": "前年 ±0",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨少なくとも 82mm前年 ±0（27日で）' to contain '少なくとも 82.5mm'",
+     "received": [
+      "雨少なくとも 82mm前年 ±0（27日で）"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y10",
+   "mutation": "Y10-c",
+   "why": "前の形：試しの文の雨を整数の桁で言う",
+   "wrong": "雨の量は少なくとも83mm。前年同曜日より0.5mm少ない（両方の年に値のある27日で比べて）。",
+   "catch": [
+    {
+     "file": "test/data/month-tile-lower.test.ts",
+     "test": "下限は切り上げない（月・年の概要） 試しの文（AI に渡す事実）も同じ：少なくとも 82.5mm、前年同曜日より 0.5mm 少ない（27日で）",
+     "wrong": "少なくとも83mm",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨の量は少なくとも83mm。前年同曜日より0.5mm少ない（両方の年に値の…' to be '雨の量は少なくとも82.5mm。前年同曜日より0.5mm少ない（両方の年に…' // Object.is equality",
+     "received": [
+      "雨の量は少なくとも83mm。前年同曜日より0.5mm少ない（両方の年に値の…"
      ],
      "reason": "狙った誤答で落ちた"
     }

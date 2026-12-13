@@ -35,7 +35,7 @@ import { stationLatLon } from "../../shared/sunTimes";
 import { nearestOf, nearestText, strongestZone, typhoonDaysAt, type TyphoonDay, zoneLevelOf, zoneName } from "../../shared/typhoon";
 import { useTyphoonRecord } from "../data/typhoon";
 import { type TyphoonRecord, unknownStretches, usesTelegrams } from "../../shared/typhoonRecent";
-import { formatNumber, roundJma } from "../../shared/numbers";
+import { formatLower, formatNumber, roundJma } from "../../shared/numbers";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import { meets, TH } from "../../shared/weatherThresholds";
 import { type AggDay, aggregateOf, type PairDiff, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/public";
@@ -91,11 +91,15 @@ export interface MonthStats {
 }
 export type StatKey = "temp" | "max" | "min" | "rain" | "sun" | "rainDays" | "hot25" | "hot30";
 /** 差・言葉・順位・AI に使ってよい値（下限か札があれば null：集計の契約 2-5）。 */
+/** 下限の見せ方（12/13 段2 の審査 SA-01、本番の誤り）：下限は、見せる桁で切り捨てる（正本は shared/numbers.ts formatLower）。 */
+export const lowerText = (v: number, digits: number): string => formatLower(v, digits);
+/** 概要のタイル（月・年）の桁：表（降水の合計・日照の合計は 0.1）と同じ桁にする（12/13 SA-01：タイルだけ整数で、表と札で違う数になっていた）。 */
+export const TILE_DIGITS = { temp: 1, rain: 1, sun: 1 } as const;
 /** 見せる文字（案 A、12/9 渡辺さん）：下限は「少なくとも」、下限が 0 なら「—」（無かったと読めるため）。 */
 export const shownOf = (s: MonthStats, k: StatKey, digits: number, unit = ""): string => {
   const v = s[k] as number | null;
   if (v == null) return "—";
-  if (s.q[k]?.lower) return v === 0 ? "—" : `少なくとも ${formatNumber(v, digits)}${unit}`;
+  if (s.q[k]?.lower) return v === 0 ? "—" : `少なくとも ${lowerText(v, digits)}${unit}`;
   return `${formatNumber(v, digits)}${unit}`;
 };
 /** 冬日・嵐の日の見せ方（M-03）：そろえば「N日」、欠けがあれば「少なくとも N日」、0 の下限と読み込み中は「—」。 */
@@ -524,9 +528,9 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           )}
           {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
           <div className="month-tiles">
-            <Tile name="平均気温" a={a} b={b} k="temp" pair={pr.temp} unit="℃" digits={1} color={DATA.mean} recent={rc?.temp} mark={!!scope} />
-            <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} unit="mm" digits={0} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
-            <Tile name="日照" a={a} b={b} k="sun" pair={pr.sun} unit="時間" digits={0} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
+            <Tile name="平均気温" a={a} b={b} k="temp" pair={pr.temp} unit="℃" digits={TILE_DIGITS.temp} color={DATA.mean} recent={rc?.temp} mark={!!scope} />
+            <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
+            <Tile name="日照" a={a} b={b} k="sun" pair={pr.sun} unit="時間" digits={TILE_DIGITS.sun} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
           </div>
           {thisMonth && (
             <p className="chart-key-note month-scope-note">
@@ -731,7 +735,7 @@ export function Tile({ name, a, b, k, unit, digits, color, note, recent, mark = 
         ) : (
           <>
             {lower && <span className="month-tile-lower">少なくとも </span>}
-            {formatNumber(value, digits)}
+            {lower ? lowerText(value, digits) : formatNumber(value, digits)}
           </>
         )}
         <span className="unit">{unit}</span>

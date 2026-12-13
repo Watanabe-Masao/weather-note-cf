@@ -45,11 +45,20 @@ export function pairInsights(x: PairInput): Insight[] {
   const ra = n(a?.rain);
   const rb = n(b.rain);
   if (ra != null && rb != null && ra >= P.pair.rain !== rb >= P.pair.rain) {
+    // 見込みの印は、予報の側の値に付ける（12/13 段2 の審査 SA-03・SB-10：行の終わりに 1 つ付けていたので、
+    // 「今日 雨なし／比較日 5.1mm 見込み」と比較日の実績に付いて見えた）。比較日だけ予報・両方予報も同じ決まり。
+    // 1mm 未満は「雨なし」と言わない（0.5mm を雨なしと言っていた）。0 のときだけ「雨なし」、ほかは量を言う。
     const aFc = a?.type === "forecast";
+    const bFc = b.type === "forecast";
+    const fcWord = (fc: boolean) => (fc ? "（見込み）" : "");
+    const short = (v: number) => (v === 0 ? "雨なし" : `${f1(v)}mm`);
+    const wetA = ra >= P.pair.rain;
+    const textA = wetA ? `${T}は雨が${f1(ra)}mm${aFc ? "の見込み" : ""}です。` : `${T}は${ra === 0 ? "雨なし" : `雨が${f1(ra)}mm`}${aFc ? "の見込み" : ""}です。`;
+    const textB = !wetA ? `比較日は雨が${f1(rb)}mm${bFc ? "の見込み" : "降り"}、` : `比較日は${rb === 0 ? "雨なし" : `雨が${f1(rb)}mm`}${bFc ? "の見込み" : ""}、`;
     out.push({
       kind: "pair.rain", section: "other", must: true, score: cap(Math.max(1, Math.max(ra, rb) / 10)), facts: { rain: Math.max(ra, rb) },
-      text: rb >= P.pair.rain ? `比較日は雨が${f1(rb)}mm降り、${T}は雨なし${aFc ? "の見込み" : ""}です。` : `比較日は雨なし、${T}は雨が${f1(ra)}mm${aFc ? "の見込み" : ""}です。`,
-      rows: [{ k: "雨", v: rb >= P.pair.rain ? `${T} 雨なし／比較日 ${f1(rb)}mm` : `${T} ${f1(ra)}mm／比較日 雨なし`, fc: aFc }],
+      text: `${textB}${textA}`,
+      rows: [{ k: "雨", v: `${T} ${short(ra)}${fcWord(aFc)}／比較日 ${short(rb)}${fcWord(bFc)}` }],
     });
   }
   const sa = n(a?.sun);
