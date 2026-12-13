@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { WeekDetail } from "../../src/ui/MonthReview";
+import { sameWeekdayBack } from "../../shared/prevYear";
+import { weekGroupText } from "../../src/monthWeek";
 import { fakeStore } from "../support/store";
 
 const FETCHED = Date.parse("2026-12-01T00:00:00Z");
@@ -40,5 +42,37 @@ describe("曜日のページ", () => {
     const t = renderToStaticMarkup(createElement(WeekDetail, { store, station: "47893", days, rows: days.map(row), rowsB: days.map(() => null), picked: new Set<string>() })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(cell(html(store, days.map(row)), "月")).toBe("—");
     expect(t).not.toMatch(/\d+\.\d/);
+  });
+});
+
+// 12/13 段1 の再審査 B-R2-05（U-02）：前年同曜日の側を空のままにしない。前年の側に値を入れて、組の相手・前年の読み込み中を見る。
+
+describe("曜日のページ：前年同曜日の側", () => {
+  const daysB = days.map((d) => sameWeekdayBack(d));
+  const rowB = (d: string) => ({ ...row(d), max: 30 }) as WeatherRow;
+  /** まとめた曜日（はじめは 月〜金 と 土日）の 1 つ目の「前年同曜日 …」の文字。 */
+  const prevGroup = (h: string) => h.match(/<small>前年同曜日 (.*?)<\/small>/)?.[1].replace(/<[^>]+>/g, "") ?? "（無い）";
+  const render = (store: ReturnType<typeof fakeStore>) =>
+    renderToStaticMarkup(createElement(WeekDetail, { store, station: "47893", days, rows: days.map(row), rowsB: daysB.map(rowB), picked: new Set<string>() }));
+  it("前年同曜日の側は、364 日前の行の値（今年の行ではない。RM18）", () => {
+    const store = fakeStore({ days: {}, other: "ready", kind: "fixed", fetchedAt: FETCHED });
+    expect(prevGroup(render(store))).toBe("30.0℃");
+  });
+  it("前年同曜日の側に読み込み中の日があれば、曜日の値は「—」（RM27）", () => {
+    const store = fakeStore({ days: {}, states: { [sameWeekdayBack("2026-11-02")]: "empty" }, other: "ready", kind: "fixed", fetchedAt: FETCHED });
+    expect(cell(render(store), "月")).toBe("—");
+  });
+});
+
+describe("まとめた曜日の値の文字（weekGroupText）", () => {
+  const count = { count: true, digits: 0, unit: "日" };
+  it("日数の項目で欠けがあれば「少なくとも」の割合（RM17）", () => {
+    expect(weekGroupText({ v: 3, expected: 10, used: 9, lower: true } as never, count)).toBe("少なくとも 30%");
+  });
+  it("そろっていれば割合だけ", () => {
+    expect(weekGroupText({ v: 3, expected: 10, used: 10, lower: false } as never, count)).toBe("30%");
+  });
+  it("値が無ければ「—」", () => {
+    expect(weekGroupText({ v: null, expected: 10, used: 0, lower: false } as never, count)).toBe("—");
   });
 });

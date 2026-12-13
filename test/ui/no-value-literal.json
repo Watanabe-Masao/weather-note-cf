@@ -395,10 +395,6 @@
     "n": 2,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
-  "src/ui/MonthReview.tsx#WeekDetail.show": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
   "src/ui/MonthReview.tsx#countDiff": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
@@ -570,5 +566,9 @@
   "src/ui/rainNow/RainNowBoard.tsx#Diag": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/monthWeek.ts#weekGroupText": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）。12/13 再審査 B-R2-05 で MonthReview の WeekDetail.show から移した（移すだけ）"
   }
 }

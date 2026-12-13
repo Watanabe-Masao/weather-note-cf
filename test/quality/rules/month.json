@@ -17,7 +17,33 @@
      "src/ui/MonthReview.tsx WeekDetail"
     ]
    },
-   "answers": [],
+   "answers": [
+    {
+     "module": "src/monthWeek.ts",
+     "expr": "(()=>{const agg=(date,o)=>({date,row:o?{date,n:+date.slice(8),type:\"actual\",provider:\"JMA\",raw:{},quality:{},...o}:null,fixed:true,fetchedAt:Date.parse(\"2026-12-01T00:00:00Z\")});const a=[\"02\",\"09\",\"16\"].map((d,i)=>agg(\"2026-11-\"+d,{rain:[5,0,1][i],max:10+i*2,sun:[8,2,6][i]}));const s=\"47893\";return M.weekValue(\"rainDays\",s,[...a,agg(\"2026-11-23\",null)]).lower})()",
+     "expect": true
+    },
+    {
+     "module": "src/monthWeek.ts",
+     "expr": "(()=>{const agg=(date,o)=>({date,row:o?{date,n:+date.slice(8),type:\"actual\",provider:\"JMA\",raw:{},quality:{},...o}:null,fixed:true,fetchedAt:Date.parse(\"2026-12-01T00:00:00Z\")});const a=[\"02\",\"09\",\"16\"].map((d,i)=>agg(\"2026-11-\"+d,{rain:[5,0,1][i],max:10+i*2,sun:[8,2,6][i]}));const s=\"47893\";return M.weekDays(M.weekValue(\"max\",s,[...a,agg(\"2026-11-23\",null)]),false,false)})()",
+     "expect": "（4日中3日）"
+    },
+    {
+     "module": "src/monthWeek.ts",
+     "expr": "(()=>{const agg=(date,o)=>({date,row:o?{date,n:+date.slice(8),type:\"actual\",provider:\"JMA\",raw:{},quality:{},...o}:null,fixed:true,fetchedAt:Date.parse(\"2026-12-01T00:00:00Z\")});const a=[\"02\",\"09\",\"16\"].map((d,i)=>agg(\"2026-11-\"+d,{rain:[5,0,1][i],max:10+i*2,sun:[8,2,6][i]}));const s=\"47893\";return M.weekDiff(M.weekPair(\"sun\",s,a,[\"03\",\"10\",\"17\"].map((d,i)=>agg(\"2025-11-\"+d,{sun:[5,2,5][i]}))),1)})()",
+     "expect": "+1.3"
+    },
+    {
+     "module": "src/monthWeek.ts",
+     "expr": "(()=>{const agg=(date,o)=>({date,row:o?{date,n:+date.slice(8),type:\"actual\",provider:\"JMA\",raw:{},quality:{},...o}:null,fixed:true,fetchedAt:Date.parse(\"2026-12-01T00:00:00Z\")});const a=[\"02\",\"09\",\"16\"].map((d,i)=>agg(\"2026-11-\"+d,{rain:[5,0,1][i],max:10+i*2,sun:[8,2,6][i]}));const s=\"47893\";return M.weekDiff({a:12,b:11,pairs:18,expected:20},1)})()",
+     "expect": "+1.0（18日で）"
+    },
+    {
+     "module": "src/monthWeek.ts",
+     "expr": "M.weekGroupText({v:3,expected:10,used:9,lower:true},{count:true,digits:0,unit:'日'})",
+     "expect": "少なくとも 30%"
+    }
+   ],
    "mutations": [
     {
      "id": "Y6-a",
@@ -32,7 +58,11 @@
        "wrong": "2/4",
        "exact": true
       }
-     ]
+     ],
+     "probe": {
+      "module": "src/monthWeek.ts",
+      "expr": "(()=>{const agg=(date,o)=>({date,row:o?{date,n:+date.slice(8),type:\"actual\",provider:\"JMA\",raw:{},quality:{},...o}:null,fixed:true,fetchedAt:Date.parse(\"2026-12-01T00:00:00Z\")});const a=[\"02\",\"09\",\"16\"].map((d,i)=>agg(\"2026-11-\"+d,{rain:[5,0,1][i],max:10+i*2,sun:[8,2,6][i]}));const s=\"47893\";return M.weekValue(\"rainDays\",s,[...a,agg(\"2026-11-23\",null)]).lower})()"
+     }
     },
     {
      "id": "Y6-b",
@@ -53,7 +83,11 @@
        "wrong": "12.0",
        "exact": true
       }
-     ]
+     ],
+     "probe": {
+      "module": "src/monthWeek.ts",
+      "expr": "(()=>{const agg=(date,o)=>({date,row:o?{date,n:+date.slice(8),type:\"actual\",provider:\"JMA\",raw:{},quality:{},...o}:null,fixed:true,fetchedAt:Date.parse(\"2026-12-01T00:00:00Z\")});const a=[\"02\",\"09\",\"16\"].map((d,i)=>agg(\"2026-11-\"+d,{rain:[5,0,1][i],max:10+i*2,sun:[8,2,6][i]}));const s=\"47893\";return M.weekDays(M.weekValue(\"max\",s,[...a,agg(\"2026-11-23\",null)]),false,false)})()"
+     }
     },
     {
      "id": "Y6-c",
@@ -81,7 +115,11 @@
        "test": "曜日のページの差：組でそろえる 日照は 1 日あたりの差",
        "wrong": "+4.0"
       }
-     ]
+     ],
+     "probe": {
+      "module": "src/monthWeek.ts",
+      "expr": "(()=>{const agg=(date,o)=>({date,row:o?{date,n:+date.slice(8),type:\"actual\",provider:\"JMA\",raw:{},quality:{},...o}:null,fixed:true,fetchedAt:Date.parse(\"2026-12-01T00:00:00Z\")});const a=[\"02\",\"09\",\"16\"].map((d,i)=>agg(\"2026-11-\"+d,{rain:[5,0,1][i],max:10+i*2,sun:[8,2,6][i]}));const s=\"47893\";return M.weekDiff(M.weekPair(\"sun\",s,a,[\"03\",\"10\",\"17\"].map((d,i)=>agg(\"2025-11-\"+d,{sun:[5,2,5][i]}))),1)})()"
+     }
     },
     {
      "id": "Y6-e",
@@ -96,7 +134,60 @@
        "wrong": "+1.0",
        "exact": true
       }
+     ],
+     "probe": {
+      "module": "src/monthWeek.ts",
+      "expr": "(()=>{const agg=(date,o)=>({date,row:o?{date,n:+date.slice(8),type:\"actual\",provider:\"JMA\",raw:{},quality:{},...o}:null,fixed:true,fetchedAt:Date.parse(\"2026-12-01T00:00:00Z\")});const a=[\"02\",\"09\",\"16\"].map((d,i)=>agg(\"2026-11-\"+d,{rain:[5,0,1][i],max:10+i*2,sun:[8,2,6][i]}));const s=\"47893\";return M.weekDiff({a:12,b:11,pairs:18,expected:20},1)})()"
+     }
+    },
+    {
+     "id": "Y6-f",
+     "why": "曜日のページの前年同曜日の側に、今年の行を渡す（組の相手の取り違え。B-R2-05、RM18）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  const sides = (g: ReturnType<typeof of>) => ({ a: g.map((x) => agg(x.d, x.a)), b: g.map((x) => agg(x.dB, x.b)) });",
+     "replace": "  const sides = (g: ReturnType<typeof of>) => ({ a: g.map((x) => agg(x.d, x.a)), b: g.map((x) => agg(x.dB, x.a)) });",
+     "catch": [
+      {
+       "file": "test/data/week-detail.test.ts",
+       "test": "曜日のページ：前年同曜日の側 前年同曜日の側は、364 日前の行の値（今年の行ではない。RM18）",
+       "wrong": "13.9℃",
+       "exact": true
+      }
      ]
+    },
+    {
+     "id": "Y6-g",
+     "why": "曜日のページで、前年同曜日の側の読み込み中を見ない（B-R2-05、RM27）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  const loading = days.some((d) => store?.getDay(station, d).state === \"empty\" || store?.getDay(station, sameWeekdayBack(d)).state === \"empty\");",
+     "replace": "  const loading = days.some((d) => store?.getDay(station, d).state === \"empty\");",
+     "catch": [
+      {
+       "file": "test/data/week-detail.test.ts",
+       "test": "曜日のページ：前年同曜日の側 前年同曜日の側に読み込み中の日があれば、曜日の値は「—」（RM27）",
+       "wrong": "12.0",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y6-h",
+     "why": "まとめた曜日の日数の割合から「少なくとも」を落とす（B-R2-05、RM17。weekGroupText に移した）",
+     "file": "src/monthWeek.ts",
+     "find": "if (m.count) return `${x.lower ? \"少なくとも \" : \"\"}${",
+     "replace": "if (m.count) return `${",
+     "catch": [
+      {
+       "file": "test/data/week-detail.test.ts",
+       "test": "まとめた曜日の値の文字（weekGroupText） 日数の項目で欠けがあれば「少なくとも」の割合（RM17）",
+       "wrong": "30%",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/monthWeek.ts",
+      "expr": "M.weekGroupText({v:3,expected:10,used:9,lower:true},{count:true,digits:0,unit:'日'})"
+     }
     }
    ],
    "layer": 3,
@@ -635,6 +726,21 @@
        "exact": true
       }
      ]
+    },
+    {
+     "id": "Y8-b",
+     "why": "台風の進路データが読めないときの文を出さない（B-R2-02、RM21）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "  const tyUnknown = typhoonKnown?.none\n    ? \"台風の進路データが読めないため、台風の日は出せません。\"",
+     "replace": "  const tyUnknown = false\n    ? \"台風の進路データが読めないため、台風の日は出せません。\"",
+     "catch": [
+      {
+       "file": "test/data/untested-branches.test.ts",
+       "test": "RM21：台風の進路データが読めないときは、台風の日を出せないと言う 読めない：言う",
+       "wrong": "（言わない）",
+       "exact": true
+      }
+     ]
     }
    ],
    "layer": 3,
@@ -695,6 +801,26 @@
       "used": 9,
       "of": 10
      }
+    },
+    {
+     "module": "src/monthWire.ts",
+     "expr": "M.reviewWireOf({month:'2026-01',sel:['2026-01-01'],a:{rows:[{}],q:{max:{over:true}},temp:5,max:26,min:-1,rain:0,sun:null,rainDays:0,hot25:9,hot30:0,frost:9,whole:{frost:true}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).max",
+     "expect": "__undefined__"
+    },
+    {
+     "module": "src/monthWire.ts",
+     "expr": "M.reviewWireOf({month:'2026-01',sel:['2026-01-01'],a:{rows:[{}],q:{rain:{lower:true}},temp:5,max:26,min:-1,rain:0,sun:null,rainDays:0,hot25:9,hot30:0,frost:9,whole:{frost:true}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).rain",
+     "expect": "__undefined__"
+    },
+    {
+     "module": "src/monthWire.ts",
+     "expr": "M.reviewWireOf({month:'2026-01',sel:['2026-01-01'],a:{rows:[{}],q:{hot25:{lower:true}},temp:5,max:26,min:-1,rain:0,sun:null,rainDays:0,hot25:9,hot30:0,frost:9,whole:{frost:true}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).hot25",
+     "expect": "__undefined__"
+    },
+    {
+     "module": "src/monthWire.ts",
+     "expr": "M.reviewWireOf({month:'2026-01',sel:['2026-01-01'],a:{rows:[{}],q:{},temp:5,max:26,min:-1,rain:0,sun:null,rainDays:0,hot25:9,hot30:0,frost:9,whole:{frost:false}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).frost",
+     "expect": "__undefined__"
     }
    ],
    "mutations": [
@@ -737,7 +863,7 @@
     },
     {
      "id": "Y9-c",
-     "why": "前年同曜日の側が欠けても、前年の雨の日を渡す（RM14 の型）",
+     "why": "前年同曜日の側が欠けても、前年の雨の日を渡す（前年の雨の日数。冬日の RM14 は Y9-h）",
      "file": "src/monthWire.ts",
      "find": "...(cb(\"rainDays\") != null ? { prevDays: b.rainDays } : {})",
      "replace": "prevDays: b.rainDays",
@@ -771,6 +897,81 @@
      "probe": {
       "module": "src/monthWire.ts",
       "expr": "M.reviewWireOf({month:'2026-11',sel:['2026-11-01'],a:{rows:[{}],q:{temp:{est:{used:9,expected:10}}},temp:15,rain:null,sun:null,rainDays:0,whole:{frost:false}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).temp"
+     }
+    },
+    {
+     "id": "Y9-e",
+     "why": "札のある平均（欠けが 10% 超）も AI に渡す（12/13 再審査 B-R2-01、RM15r）",
+     "file": "src/monthWire.ts",
+     "find": "(a[k] == null || a.q[k]?.over ? undefined : { v: a[k] as number, ...est(k), ...pairW(k) });",
+     "replace": "(a[k] == null ? undefined : { v: a[k] as number, ...est(k), ...pairW(k) });",
+     "catch": [
+      {
+       "file": "test/data/month-wire-clauses.test.ts",
+       "test": "AI に渡す数：渡さない句 2 日欠け（10 日中 8 日、欠けが 10% 超）：札のある平均は渡さない",
+       "wrong": "{ v: 26 }",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/monthWire.ts",
+      "expr": "M.reviewWireOf({month:'2026-01',sel:['2026-01-01'],a:{rows:[{}],q:{max:{over:true}},temp:5,max:26,min:-1,rain:0,sun:null,rainDays:0,hot25:9,hot30:0,frost:9,whole:{frost:true}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).max"
+     }
+    },
+    {
+     "id": "Y9-f",
+     "why": "下限 0 の雨の合計も AI に渡す（B-R2-01、N26）",
+     "file": "src/monthWire.ts",
+     "find": "(a[k] == null || (a.q[k]?.lower && a[k] === 0) ? undefined :",
+     "replace": "(a[k] == null ? undefined :",
+     "catch": [
+      {
+       "file": "test/data/month-wire-clauses.test.ts",
+       "test": "AI に渡す数：渡さない句 1 日欠け・ほかは雨 0：雨の量は下限 0 なので渡さない",
+       "wrong": "\"v\":0,\"lower\":true"
+      }
+     ],
+     "probe": {
+      "module": "src/monthWire.ts",
+      "expr": "M.reviewWireOf({month:'2026-01',sel:['2026-01-01'],a:{rows:[{}],q:{rain:{lower:true}},temp:5,max:26,min:-1,rain:0,sun:null,rainDays:0,hot25:9,hot30:0,frost:9,whole:{frost:true}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).rain"
+     }
+    },
+    {
+     "id": "Y9-g",
+     "why": "夏日を下限でも AI に渡す（B-R2-01、N27）",
+     "file": "src/monthWire.ts",
+     "find": "          ...(ca(\"hot25\") != null ? { hot25: a.hot25 } : {}),",
+     "replace": "          ...({ hot25: a.hot25 }),",
+     "catch": [
+      {
+       "file": "test/data/month-wire-clauses.test.ts",
+       "test": "AI に渡す数：渡さない句 1 日欠け：冬日（最低 -1℃）と夏日（最高 26℃）は、そろっていないので渡さない",
+       "wrong": "[ undefined, 9 ]",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/monthWire.ts",
+      "expr": "M.reviewWireOf({month:'2026-01',sel:['2026-01-01'],a:{rows:[{}],q:{hot25:{lower:true}},temp:5,max:26,min:-1,rain:0,sun:null,rainDays:0,hot25:9,hot30:0,frost:9,whole:{frost:true}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).hot25"
+     }
+    },
+    {
+     "id": "Y9-h",
+     "why": "冬日を、そろっていなくても AI に渡す（M-03 の型。B-R2-01、RM14r）",
+     "file": "src/monthWire.ts",
+     "find": "          ...(a.whole.frost ? { frost: a.frost } : {}),",
+     "replace": "          ...({ frost: a.frost }),",
+     "catch": [
+      {
+       "file": "test/data/month-wire-clauses.test.ts",
+       "test": "AI に渡す数：渡さない句 1 日欠け：冬日（最低 -1℃）と夏日（最高 26℃）は、そろっていないので渡さない",
+       "wrong": "[ 9, undefined ]",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/monthWire.ts",
+      "expr": "M.reviewWireOf({month:'2026-01',sel:['2026-01-01'],a:{rows:[{}],q:{},temp:5,max:26,min:-1,rain:0,sun:null,rainDays:0,hot25:9,hot30:0,frost:9,whole:{frost:false}},b:{rows:[],q:{},rainDays:0,whole:{}},pr:{},recent:undefined,standouts:[]}).frost"
      }
     }
    ],

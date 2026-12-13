@@ -74,3 +74,13 @@ export const weekDays = (x: WeekVal, count: boolean, rain: boolean): string =>
   count ? `/${x.expected}` : x.v != null && x.used < x.expected ? `（${x.expected}日中${x.used}日）` : rain ? `（${x.expected}日）` : "";
 /** 差の文字：組でそろえた差。組が欠けたら「（3日で）」。出せなければ「—」。 */
 export const weekDiff = (p: PairDiff | null, digits: number): string => (p ? `${signedDiff(p.a, p.b, digits)}${p.pairs < p.expected ? `（${p.pairs}日で）` : ""}` : "—");
+
+/**
+ * まとめた曜日の値の文字（曜日のページの「まとめて比べる」）。日数の項目は日数の割合で、欠けがあれば「少なくとも」
+ * （下限の割合）。ほかの項目は値・単位・使った日数（12/13 段1 の再審査 B-R2-05 の RM17 のため、MonthReview から移した。移すだけ）。
+ */
+export function weekGroupText(x: WeekVal, m: { count?: boolean; digits: number; unit: string }): string {
+  if (x.v == null) return "—";
+  if (m.count) return `${x.lower ? "少なくとも " : ""}${((x.v / x.expected) * 100).toFixed(0)}%`;
+  return `${weekText(x, false, m.digits)}${m.unit}${weekDays(x, false, false)}`;
+}

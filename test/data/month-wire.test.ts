@@ -50,7 +50,7 @@ describe("AI に渡す数：欠け・資料不足（下限・使った日数）"
     const tie = full.map((r, i) => (i === 8 ? { ...r, max: 20.9 } : r));
     expect(wire(tie, prev)!.hottest).toBeUndefined();
   });
-  it("資料不足の雨だけの月は、雨の量の下限 0 を渡さない", () => {
+  it("資料不足の雨だけの月は、雨の合計が無いので渡さない（下限 0 の枝は month-wire-clauses の「1 日欠け・ほかは雨 0」。12/13 再審査 B-R2-01）", () => {
     const ins = days.map((d) => ({ ...row(d, { rain: 5 }), quality: { rain: "insufficient" } }) as WeatherRow);
     expect(wire(ins, prev)!.rain).toBeUndefined();
   });
