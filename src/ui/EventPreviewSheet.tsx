@@ -12,7 +12,7 @@ import { EVENT_ART, eventArt, eventArtKey, FULL_MOON_ART, type EventArtKey } fro
 import { currentTheme } from "../design/tokens";
 import { BrandMark } from "./Brand";
 import type { WeatherStore } from "../data/store";
-import { EventSheet } from "./EventSheet";
+import { EventSheet } from "./lazyScreens";
 import { setPreviewDate, usePreviewDate } from "./eventPreview";
 import { Button, InfoNote } from "./kit";
 import { ModalSheet } from "./ModalSheet";
