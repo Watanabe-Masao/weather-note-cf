@@ -6,7 +6,8 @@ import type { DayInput, Insight } from "./types";
 import { cap, diff, f1, n, ord, shown, signed } from "./words";
 
 /** 最小二乗の直線：1日あたりの傾き・当てはまり（R²）・次の点（m 番目）の値。 */
-export function fitLine(ys: number[]): { slope: number; r2: number; next: number; mean: number } {
+/** ahead：最後の点からいくつ先を next にするか（ふだんは 1 つ先）。 */
+export function fitLine(ys: number[], ahead = 1): { slope: number; r2: number; next: number; mean: number } {
   const m = ys.length;
   const xm = (m - 1) / 2;
   const ym = ys.reduce((s, q) => s + q, 0) / m;
@@ -19,7 +20,7 @@ export function fitLine(ys: number[]): { slope: number; r2: number; next: number
     syy += (q - ym) ** 2;
   });
   const slope = sxx ? sxy / sxx : 0;
-  return { slope, r2: syy && sxx ? (sxy * sxy) / (sxx * syy) : 0, next: ym + slope * (m - xm), mean: ym };
+  return { slope, r2: syy && sxx ? (sxy * sxy) / (sxx * syy) : 0, next: ym + slope * (m - 1 + ahead - xm), mean: ym };
 }
 
 export function dayMonth(x: DayInput): Insight[] {
@@ -73,8 +74,10 @@ export function dayMonth(x: DayInput): Insight[] {
     }
   }
   // 流れ：前の30日の最高に直線を当てる。1週間あたりの傾きと、その線からのずれ。
-  const { line, perWeek, off, clear } = trendOf(before, max);
-  if (clear) {
+  const { line, perWeek, off, clear, obsDays } = trendOf(before, max);
+  if (obsDays < P.month.minDays) {
+    // 観測した日が足りなければ、流れの文は出さない（予報の日で埋めない）。
+  } else if (clear) {
     const pos = Math.abs(off) < P.month.off ? `${here}はその流れに沿った気温` : `${here}はその流れより${f1(Math.abs(off))}℃${off > 0 ? "高い" : "低い"}`;
     out.push({
       kind: "day.trend", section: "month", score: P.month.w * cap(Math.max(1, Math.abs(off) / P.month.off)), facts: { perWeek: Math.abs(perWeek), off: Math.abs(off) },
@@ -104,12 +107,18 @@ export function dayMonth(x: DayInput): Insight[] {
   return out;
 }
 
-/** 前の30日の最高（key で最低も）の流れ（1週間あたりの傾き）と、その日の線からのずれ。はっきりした流れか（params.ts の境目）も。 */
+/**
+ * 前の30日の最高（key で最低も）の流れ（1週間あたりの傾き）と、その日の線からのずれ。はっきりした流れか（params.ts の境目）も。
+ * 流れは観測した日だけで作る（12/14 渡辺さん b：先の日を見ると前の 30 日に予報の日が入り、「この1か月…平均は20.0℃」に予報が混ざっていた。
+ * 過ぎた日の様子を言う文なので予報を混ぜない）。予報の日は前の 30 日の後ろにだけあるので、その数だけ線を先へ延ばして、その日の位置にする。
+ * obsDays：流れに使った観測の日の数（呼ぶ側が要る日数を確かめる）。
+ */
 export function trendOf(before: WeatherRow[], max: number, key: "max" | "min" | "temp" = "max") {
-  const line = fitLine(before.map((r) => n(r[key])!));
+  const obs = before.filter((r) => r.type !== "forecast");
+  const line = fitLine(obs.map((r) => n(r[key])!), 1 + before.length - obs.length);
   const perWeek = +(line.slope * 7).toFixed(1);
   const off = +(max - line.next).toFixed(1);
-  return { line, perWeek, off, clear: Math.abs(perWeek) >= P.month.slope && line.r2 >= P.month.r2 };
+  return { line, perWeek, off, obsDays: obs.length, clear: obs.length >= P.month.minDays && Math.abs(perWeek) >= P.month.slope && line.r2 >= P.month.r2 };
 }
 
 /** この先7日の最高（key で最低も）の平均と、直前の7日の平均の差（今日と先の日だけ。5日以上そろったとき）。 */
