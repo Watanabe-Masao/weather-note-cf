@@ -62,7 +62,7 @@
       {
        "file": "test/quality/packages.test.ts",
        "test": "層 2 型「状態」 whyMissing（無いわけの正本、shared/availability.ts）",
-       "wrong": "\"undetermined\""
+       "wrong": "は \"failed\" のはずが \"undetermined\""
       }
      ]
     },
@@ -583,6 +583,21 @@
        "file": "test/data/month-report-words.test.ts",
        "test": "月のレポート：読み込み中の日 前年同曜日の側だけ読み込み中でも出さない（相手の側を空のままにしない）",
        "wrong": "夏日（25℃以上）は 0日。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "S7-e",
+     "why": "月のレポート：時間帯を選んでいて時間ごとの記録がこれから届く日を、読み込み中に数えない（B-R2-07、N08）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "const loadingDays = [...days, ...daysB].some((d) => store?.getDay(station, d).state === \"empty\" || (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)));",
+     "replace": "const loadingDays = [...days, ...daysB].some((d) => store?.getDay(station, d).state === \"empty\");",
+     "catch": [
+      {
+       "file": "test/data/untested-branches.test.ts",
+       "test": "N08：時間帯を選んでいて、時間ごとの記録がこれから届く日がある間は、月のレポートの日数の文を出さない 届く途中：出さない",
+       "wrong": "true",
        "exact": true
       }
      ]

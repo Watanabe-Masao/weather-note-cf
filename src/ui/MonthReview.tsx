@@ -44,7 +44,7 @@ import { mean, sum } from "../monthMath";
 import { standoutText, standoutsOf } from "../monthReport";
 import { cmpOf, reviewWireOf } from "../monthWire";
 export { cmpOf };
-import { type WeekMeasure, type WeekVal, weekDays, weekDiff, weekPair, weekText, weekValue } from "../monthWeek";
+import { type WeekMeasure, type WeekVal, weekDays, weekDiff, weekGroupText, weekPair, weekText, weekValue } from "../monthWeek";
 
 /** 前年同曜日: 52 weeks back. */
 const daysOf = (month: string) => {
@@ -1602,7 +1602,7 @@ export function WeekDetail({
   const color = DATA[m.tone];
   // 平日 and 土日 side by side: the days pooled, not the weekdays' values averaged. 日数は割合（分母はまとめた日の数、下限なら「少なくとも」）。
   const groupVals = groups.map((ws) => valOf(ws.flatMap((w) => of(w))));
-  const show = (x: WeekVal) => (x.v == null ? "—" : m.count ? `${x.lower ? "少なくとも " : ""}${((x.v / x.expected) * 100).toFixed(0)}%` : `${weekText(x, false, m.digits)}${m.unit}${weekDays(x, false, false)}`);
+  const show = (x: WeekVal) => weekGroupText(x, m);
   const showDiff = (p: PairDiff | null) => (p ? (m.count ? `${signedDiff((p.a / p.pairs) * 100, (p.b / p.pairs) * 100, 0)}%` : weekDiff(p, m.digits)) : "");
   return (
     <div className="week-detail">

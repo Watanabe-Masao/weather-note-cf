@@ -59,6 +59,9 @@ describe("時間が欠けた日：日の量と分かる範囲（J6）", () => {
   it("1 時の分が欠け、残り 23 時間が各 0.2mm、日の量 4.8mm", () => {
     expect(rainText(each(0.2).slice(1), { today: false, day: 4.8 })).toBe("雨 4.8mm（分かっている 23時間は、どの1時間も0.5mmに届かない）");
   });
+  it("日の量が 0.5mm ちょうど：量で言う（境目ちょうど、12/13 再審査 N15）", () => {
+    expect(rainText(each(0), { today: false, day: 0.5 })).toBe("雨 0.5mm（どの1時間も0.5mmに届かない）");
+  });
   it("24 時間そろう：今のまま（#980）", () => {
     expect(rainText(each(0.2), { today: false, day: 4.8 })).toBe("雨 4.8mm（どの1時間も0.5mmに届かない）");
   });

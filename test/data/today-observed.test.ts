@@ -25,7 +25,10 @@ describe("今日の最高・最低を観測で替える（D3）", () => {
     expect(overlayObserved(fc, [obs(9, 8.1), obs(13, 14.9)])).toBe(fc);
   });
   it("予報の時間の行（このあとの予報の気温）は観測に数えない", () => {
-    expect(overlayObserved(fc, [obs(9, 8.1), fcHour(15, 18.0), fcHour(6, 2.0)])).toBe(fc);
+    // 値は 1 行の文字で比べる（オブジェクトのままだと、落ちたとき受け取った側が途中で切られる。12/13 再審査 B-R2-06 の D3-a）。
+    const r = overlayObserved(fc, [obs(9, 8.1), fcHour(15, 18.0), fcHour(6, 2.0)]);
+    expect(`${r?.max} ${r?.min}`).toBe("15 5");
+    expect(r).toBe(fc);
   });
   it("最低も同じ：観測が予報の最低より低ければ観測の値", () => {
     const r = overlayObserved(fc, [obs(6, 3.2), obs(9, 6.0)]);
