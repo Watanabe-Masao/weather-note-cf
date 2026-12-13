@@ -1,7 +1,7 @@
 // 部品を描く試験の土台（12/13 段2：受け口の 17 件を、部品の側だけを壊して落とすため。渡辺さん 20:01 案 1）。
 // 試験のファイルの先頭に「// @vitest-environment jsdom」を書いて使う。描いた文字を返し、描いたものは片づける。
 // 文字はページ全体から取る（シートは body の直下に描かれるため）。要素の境目には空白を 1 つ入れる（「最高」「19.7」がつながらないように）。
-// 店（store）の代わり：決めた日だけ確定の行があり、時間の値は空。ほかの呼び出しは何もしない（取りに行かない）。
+// 店（store）の代わり：決めた日だけ確定の行があり（取った時刻はその日の 3 日後＝確定のあと）、時間の値は空。ほかの呼び出しは何もしない（取りに行かない）。
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
@@ -51,7 +51,7 @@ export function fakeStore(
 ) {
   const noop = () => undefined;
   const t: Record<string, unknown> = {
-    getDay: (_s: string, d: string) => (opt.days?.[d] ? { state: opt.days[d], row: null } : { state: "ready", kind: "fixed", fetchedAt: 0, row: rows[d] ?? null }),
+    getDay: (_s: string, d: string) => (opt.days?.[d] ? { state: opt.days[d], row: null } : { state: "ready", kind: "fixed", fetchedAt: Date.parse(`${d}T15:00:00Z`) + 3 * 86_400_000, row: rows[d] ?? null }),
     getHours: (_s: string, d: string) => (opt.hourStates?.[d] ? { state: opt.hourStates[d], rows: [] } : { state: "ready", rows: hours[d] ?? [] }),
     hoursComing: () => opt.hoursComing ?? false,
     subscribe: () => noop,
