@@ -1,7 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
- "head": "447fbf81",
- "at": "2026-12-13T04:56:13.452Z",
+ "only": false,
+ "head": "964729da",
+ "at": "2026-12-13T10:41:14.961Z",
  "results": [
   {
    "rule": "D2",
@@ -341,6 +342,29 @@
      "message": "AssertionError: expected '3.0 mm' to be '3.0 mm（2時間分）' // Object.is equality",
      "received": [
       "3.0 mm"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D4",
+   "mutation": "D4-i",
+   "why": "視程の幅の上の端（最大）を、最小の計算で呼ぶ（12/13 試験の在り方の外の審査 T1-03、P1）",
+   "wrong": "visibilityMin=4 visibilityMax=4 visibilityMedian=18",
+   "catch": [
+    {
+     "file": "test/chart-metrics-visibility.test.ts",
+     "test": "視程の系列（最小・最大・中央値）は、それぞれの計算を呼ぶ 最小 4・最大 18・中央値 18",
+     "wrong": "4/4/18",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '4/4/18' to be '4/18/18' // Object.is equality",
+     "received": [
+      "4/4/18"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -796,17 +820,15 @@
    "must": true,
    "filledBy": [],
    "from": "12/13 段1 の再審査 B-R2-02：今日の分け方の部品（src/ui/TodaySplit.tsx）が日の値にそろえずに言葉を作っても落ちない（RD14）",
-   "state": "未確認として引き継いだ",
+   "state": "引き継ぎ済み",
    "to": "段2 土台の設計（rd-2）",
-   "items": [
-    "RD14"
-   ]
+   "evidence": "段2 の受け口 rd2 の R2-TS（RD14）が守られている：部品の側だけを壊す（withDay に日の値を渡さない）と、test/data/today-split-day.test.ts が狙った誤答（18.0、「最高はこのあと 3時ごろ 18.0℃」）で落ちる。12/13 段2"
   }
  ],
  "noMutation": [],
  "strayFills": [],
  "areaVerdict": "範囲の中で済み",
- "areaWhy": "段2 土台の設計（rd-2） へ未確認 2 項目・4 件",
+ "areaWhy": "段2 土台の設計（rd-2） へ未確認 1 項目・3 件",
  "unverified": [
   {
    "hole": "同じ値はひと目・1 日の画面・まとめで同じ計算（D9）",
@@ -815,13 +837,6 @@
     "RD18b",
     "RD19b",
     "RD20b"
-   ]
-  },
-  {
-   "hole": "画面の部品が正本に渡す物（使う所）",
-   "to": "段2 土台の設計（rd-2）",
-   "items": [
-    "RD14"
    ]
   }
  ],

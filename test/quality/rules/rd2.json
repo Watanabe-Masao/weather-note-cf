@@ -205,7 +205,20 @@
      "find": "  const s = withDay(raw, day);",
      "replace": "  const s = withDay(raw, { max: null, min: null });",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり D2",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/today-split-day.test.ts",
+       "test": "今日の分け方の部品は日の値で言う（RD14） このあとの欄の最高は、時間の最高 18.0 でなく日の最高 23.0",
+       "wrong": "18.0",
+       "exact": true
+      },
+      {
+       "file": "test/data/today-split-day.test.ts",
+       "test": "今日の分け方の部品は日の値で言う（RD14） 言葉も日の最高で言う（時刻は言わない）",
+       "wrong": "最高はこのあと 3時ごろ 18.0℃",
+       "exact": true
+      }
+     ]
     }
    ],
    "answers": []
