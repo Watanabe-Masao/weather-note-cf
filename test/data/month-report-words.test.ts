@@ -59,6 +59,11 @@ describe("月のレポート：いちばん続いた日数", () => {
     const r = days.map((d, i) => row(d, { rain: i < 3 ? 5 : i === 20 ? (null as unknown as number) : 0 }));
     expect(sentence(text(r), "雨（1mm以上）がいちばん続いたのは")).toBe("雨（1mm以上）がいちばん続いたのは 少なくとも 3日（11/1〜11/3）。");
   });
+  // 12/13 試験の在り方の外の審査 T1-06：台帳 Y4-c の「わけ」（雨が 0 日の枝）を、その枝を通る入力で見る。
+  it("雨の値が欠けた日があり、取れた日に雨が無ければ「取れた N日の中では」（「雨の日はなかった」と言い切らない）", () => {
+    const r = days.map((d, i) => row(d, { rain: i === 20 ? (null as unknown as number) : 0 }));
+    expect(sentence(text(r), "雨の日はなかった") ?? sentence(text(r), "取れた")).toBe("取れた 29日の中では、雨（1mm以上）の日はなかった。");
+  });
 });
 
 describe("月のレポート：台風の記録がまだ無い日", () => {

@@ -38,7 +38,8 @@ process.on("exit", cleanup);
 process.on("SIGINT", () => process.exit(130));
 
 const env = { ...process.env, CI: "1" };
-delete env.UPDATE_GOLDEN;
+// 記録を書き直す合図は全部止める（UPDATE_GOLDEN と *_WRITE。12/13 外の審査 T1-10：AIR_WRITE・NOVALUE_WRITE などが写しに入っていた）
+for (const k of Object.keys(env)) if (k === "UPDATE_GOLDEN" || /_WRITE$/.test(k)) delete env[k];
 
 /** 正本の関数を呼んで結果を返す（esbuild で束ねて node で動かす。キャッシュを使わない） */
 async function probe(module, expr) {
@@ -60,6 +61,13 @@ function runTests(files) {
   const out = join(work, `vitest-${Math.random().toString(36).slice(2)}.json`);
   spawnSync("npx", ["vitest", "run", ...files, "--reporter=json", `--outputFile=${out}`, "--maxWorkers=2"], { cwd: wt, env, encoding: "utf8" });
   if (!existsSync(out)) return { error: "vitest の結果が無い", tests: [] };
+  // 試験の資材（test/ の下）が書き換わっていたら、その結果は使わない（記録の書き直しが混ざった。T1-10）
+  const touched = execFileSync("git", ["status", "--porcelain", "--", "test"], { cwd: wt, encoding: "utf8" }).trim();
+  if (touched) {
+    execFileSync("git", ["checkout", "--", "test"], { cwd: wt });
+    execFileSync("git", ["clean", "-fdq", "--", "test"], { cwd: wt });
+    return { error: `試験を回したら試験の資材が書き換わった（${touched.split("\n").length} 件）`, tests: [] };
+  }
   const j = JSON.parse(readFileSync(out, "utf8"));
   const tests = j.testResults.flatMap((f) =>
     f.assertionResults.length
@@ -153,7 +161,9 @@ for (const rule of ledger.rules) {
         const got = receivedOf(failed.flatMap((t) => t.messages));
         // 誤答の文字が試験のファイルにも書いてある（期待の側に入りうる）とき、exact でも理由（echoOk）でもなければ無効（12/13 T-01・再審査 B-R2-06）
         const echo = !c.exact && readFileSync(join(wt, c.file), "utf8").includes(want);
-        const reason = catchReasonOf({ found: ts.length, failed: failed.length, broken: BROKEN_BUILD.test(msg), got, want, exact: !!c.exact, echo, echoOk: c.echoOk });
+        // 検査の印（c.check）：試験の expect に付けた印（expect(x, "印")）で落ちたかを見る。同じ誤答がほかの検査でも出るときに使う（T2-03）
+        const checkHit = c.check ? failed.some((t) => t.messages.some((m) => String(m).includes(`${c.check}: `))) : true;
+        const reason = catchReasonOf({ found: ts.length, failed: failed.length, broken: BROKEN_BUILD.test(msg), got, want, exact: !!c.exact, echo, echoOk: c.echoOk, checkHit });
         return { ...c, echo, found: ts.length, failed: failed.length, message: msg.split("\n")[0].slice(0, 200), received: got.map((g) => g.slice(0, 160)), reason };
       });
       r.catch = hit;
@@ -176,13 +186,28 @@ const everyFail = ranMutations.length > 1 ? [...failedBy].filter(([, ms]) => ms.
 const summary = { ledger: ledgerPath, head: execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repo, encoding: "utf8" }).trim(), at: new Date().toISOString(), results, restoredAndGreen: !after.error && after.tests.length > 0 && afterFail.length === 0, afterFail, afterError: after.error ?? null, failsOnEveryMutation: everyFail };
 const text = JSON.stringify(summary, null, 1);
 if (outPath) writeFileSync(outPath, text + "\n");
+// 確かめ済みの引き継ぎの参照先（ref: { ledger, rule }）が今もあり、その決まりの壊し方が、参照先の結果で全部守られているか（継続性、12/13 外の審査 T2-08）
+function resolveRef(ref) {
+  if (!ref?.ledger || !ref?.rule) return { ok: false, why: "参照先（ref の ledger・rule）が書いていない" };
+  const lp = join(wt, "test/quality/rules", `${ref.ledger}.json`);
+  if (!existsSync(lp)) return { ok: false, why: `台帳 ${ref.ledger} が無い` };
+  const l = JSON.parse(readFileSync(lp, "utf8"));
+  const rule = l.rules.find((r) => r.id === ref.rule);
+  if (!rule) return { ok: false, why: `${ref.ledger} に決まり ${ref.rule} が無い` };
+  const rp = join(wt, "test/quality/rules", `${ref.ledger}.result.json`);
+  if (!existsSync(rp)) return { ok: false, why: `${ref.ledger} の結果が無い` };
+  const res = JSON.parse(readFileSync(rp, "utf8")).results.filter((r) => r.rule === ref.rule);
+  const ids = rule.mutations.map((m) => m.id);
+  const bad = ids.filter((id) => !res.some((r) => r.mutation === id && r.verdict === "守られている"));
+  return bad.length ? { ok: false, why: `${ref.ledger} の ${ref.rule} で、守られていない・回していない壊し方：${bad.join("・")}` } : { ok: true };
+}
 // 穴（パッケージの「確かめられないこと」）：所ごとに、埋まっていない穴を見せる。必須の決まりに関わる穴が残れば、所は済みにしない
 const holes = (ledger.holes ?? []).map((h) => {
   const verdicts = (h.filledBy ?? []).flatMap((id) => results.filter((r) => r.rule === id).map((r) => r.verdict));
   const filled = (h.filledBy ?? []).length > 0 && verdicts.length > 0 && verdicts.every((v) => v === "守られている") && !h.open;
   // 持ち主が別の所の穴は、台帳の handover に種類つきで書く（外の審査 R-13、12/12 渡辺さん。種類は 12/13 再審査 J8）。
   const handed = (ledger.handover ?? []).find((x) => x.hole === h.hole);
-  return { ...h, ...holeStateOf(h, { filled, handed }) };
+  return { ...h, ...holeStateOf(h, { filled, handed, resolve: resolveRef }) };
 });
 summary.holes = holes;
 // 必須の決まりに壊し方が 0 のもの、どの穴の句にも当たらない fills（T-03・T-06）
@@ -221,6 +246,6 @@ for (const r of results) for (const c of r.catch ?? []) if (c.reason !== "狙っ
 if (noMutation.length) console.log(`必須の決まりで壊し方が 0：${noMutation.join("、")}`);
 if (strayFills.length) console.log(`どの穴の句にも当たらない fills：${strayFills.join("、")}`);
 if (everyFail.length) console.log(`どの壊し方でも落ちた試験（数えない・調べる候補）：${everyFail.join("、")}`);
-for (const h of holes.filter((h) => h.state !== "埋まっている")) console.log(`穴（${h.package}${h.must ? "・必須" : ""}）${h.state}${h.to ? `（${h.to}）` : ""}${h.items?.length ? `［${h.items.join("・")}］` : ""}：${h.hole}${h.open ? `（${h.open}）` : ""}`);
+for (const h of holes.filter((h) => h.state !== "埋まっている")) console.log(`穴（${h.package}${h.must ? "・必須" : ""}）${h.state}${h.to ? `（${h.to}）` : ""}${h.items?.length ? `［${h.items.join("・")}］` : ""}${h.why ? `（${h.why}）` : ""}：${h.hole}${h.open ? `（${h.open}）` : ""}`);
 for (const x of summary.excluded) console.log(`所に入れないと決めたもの：${x.what}${x.items?.length ? `［${x.items.join("・")}］` : ""}（${x.when}：${x.why}）`);
 console.log(`${negative ? "判定の確かめ" : "所が済んだか"}：${av.verdict}${av.why ? `（${av.why}）` : ""}`);

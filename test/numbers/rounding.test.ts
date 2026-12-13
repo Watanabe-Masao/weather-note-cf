@@ -5,6 +5,7 @@ import { join, relative } from "node:path";
 import { parseAst } from "rolldown/parseAst";
 import { describe, expect, it } from "vitest";
 import { formatNumber, roundJma } from "../../shared/numbers";
+import { unexplainedGrowth, whyAfterWrite } from "../support/ratchetWhy";
 
 describe("roundJma：気象庁の四捨五入（指針 第1部 第2章 2.3.8、地上気象）", () => {
   it("指針の例：5.350 → 5.4、−5.350 → −5.3、−5.351 → −5.4（ちょうど半分は正の向き）", () => {
@@ -148,10 +149,13 @@ describe("正本を通らない丸めを増やさない（ラチェット）", (
     it("一覧を書き直す（区分と理由は残す。新しい場所は unclassified）", () => {
       const old = read();
       const now = roundingSites();
-      const out = Object.fromEntries(Object.entries(now).map(([k, n]) => [k, { ...(old[k] ?? { kind: "unclassified" }), n }]));
+      const out = Object.fromEntries(Object.entries(now).map(([k, n]) => { const why = whyAfterWrite(old[k] as { n: number; why?: string } | undefined, n); return [k, { ...(old[k] ?? { kind: "unclassified" }), n, ...(why ? { why } : {}) }]; }));
       writeFileSync(LIST, `${JSON.stringify(out, null, 1)}\n`);
     });
 
+  it("増えた場所には新しいわけを書く（前のわけのまま通さない、12/13 外の審査 T1-08）", () => {
+    expect(unexplainedGrowth(read() as Record<string, { why?: string }>)).toEqual([]);
+  });
   it("一覧に無い場所・数が増えた場所が無い。減った場所も一覧を書き直す", () => {
     const listed = read();
     const now = roundingSites();

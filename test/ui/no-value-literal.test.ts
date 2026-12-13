@@ -16,6 +16,7 @@ import { describe, expect, it } from "vitest";
 import { ratchet } from "../wpe/calcSites";
 import { allDashSites, dashSitesIn } from "./noValueLiteral";
 import { mayWrite } from "../support/golden";
+import { unexplainedGrowth, whyAfterWrite } from "../support/ratchetWhy";
 
 type Listed = { n: number; why?: string };
 const LIST = join(__dirname, "no-value-literal.json");
@@ -41,7 +42,7 @@ describe("値の無い所の「—」（R-01）", { timeout: 30_000 }, () => {
   const now = allDashSites();
   if (mayWrite(LIST, "NOVALUE_WRITE")) {
     const prev: Record<string, Listed> = existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {};
-    const next = Object.fromEntries(Object.keys(now).sort().map((k) => [k, { n: now[k], ...(prev[k]?.why ? { why: prev[k].why } : {}) }]));
+    const next = Object.fromEntries(Object.keys(now).sort().map((k) => { const why = whyAfterWrite(prev[k], now[k]); return [k, { n: now[k], ...(why ? { why } : {}) }]; }));
     writeFileSync(LIST, JSON.stringify(next, null, 2) + "\n");
   }
   const listed: Record<string, Listed> = JSON.parse(readFileSync(LIST, "utf8"));
@@ -51,6 +52,9 @@ describe("値の無い所の「—」（R-01）", { timeout: 30_000 }, () => {
   });
   it("一覧のどの項目にも why がある（作り直しで黙って足さない）", () => {
     expect(Object.keys(listed).filter((k) => !listed[k].why)).toEqual([]);
+  });
+  it("増えた項目には新しいわけを書く（前のわけのまま通さない、12/13 外の審査 T1-08）", () => {
+    expect(unexplainedGrowth(listed)).toEqual([]);
   });
   it("一覧の数より増やさない", () => {
     expect(r.grown.map((k) => `${k}：${listed[k].n} → ${now[k]}`)).toEqual([]);
