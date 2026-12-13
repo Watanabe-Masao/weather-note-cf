@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "39d0c7d8",
- "at": "2026-12-13T16:32:40.224Z",
+ "head": "bff9ad7b",
+ "at": "2026-12-13T17:34:59.551Z",
  "results": [
   {
    "rule": "D2",
@@ -822,6 +822,31 @@
      "message": "AssertionError: expected '9.8' to be '19.7' // Object.is equality",
      "received": [
       "9.8"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D9",
+   "mutation": "D9-e",
+   "why": "まとめの札だけ最高・最低を整数の桁で出す（食い違い 0 のまとめの確かめが、ほかの出す所との食い違いとして落とすか）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "まとめの札のmax：20（主張は 20.0）",
+   "catch": [
+    {
+     "file": "test/data/claims-consistency.test.ts",
+     "test": "食い違い 0：同じ主張の言葉は、どの出す所でも同じ（段2 工程6） 過ぎた日・丸めの境目",
+     "wrong": "まとめの札のmax：20（主張は 20.0）",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: まとめの札のmax：20（主張は 20.0）",
+     "received": [
+      "Error: まとめの札のmax：20（主張は 20.0）\nまとめの札のmin：10（主張は 9.8）"
      ],
      "reason": "狙った誤答で落ちた"
     }
