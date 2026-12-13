@@ -4,7 +4,7 @@
 // 記録を書き直すのは、意味を変える PR で、渡辺さんの OK のあとだけ（CURRENT_OUTPUT_WRITE=1。break-check はこの合図を外す）。
 // 実例は 2 つ：今日の最高・最低・雨（1 日の画面・ひと目・今日の分け方・まとめの札）と、月の雨の合計（月・年の概要のタイル・表・試しの文）。
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { readReviewWire, reviewFacts } from "../../shared/reviewText";
 import { reviewWireOf } from "../../src/monthWire";
 import { DayDetail } from "../../src/ui/DayDetail";
@@ -61,8 +61,15 @@ function example2(): Record<string, Record<string, string>> {
 }
 
 describe("段2 の工程 0：移す前の今の出力（移設確認用。正しさの証拠ではない）", () => {
-  const now = { 今日の最高最低雨: example1(), 月の雨の合計: example2() };
+  // 時計を記録した日（2026-12-13 12:00 日本時間）に止める。部品は「今日」を時計からも読む（レーダーの言葉・このあとの予報）ので、
+  // 止めないと日付が変わった時点で記録と食い違う（12/14 0 時に落ちた。移し間違いではない）。
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-13T03:00:00Z"));
+  });
+  afterAll(() => vi.useRealTimers());
   it("記録と同じ出力が出る", () => {
+    const now = { 今日の最高最低雨: example1(), 月の雨の合計: example2() };
     if (process.env.CURRENT_OUTPUT_WRITE === "1" || !existsSync(FILE)) writeFileSync(FILE, JSON.stringify(now, null, 1) + "\n");
     expect(now).toEqual(JSON.parse(readFileSync(FILE, "utf8")));
   });
