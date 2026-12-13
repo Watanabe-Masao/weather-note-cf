@@ -212,7 +212,7 @@
     "n": 2,
     "cls": "weather"
   },
-  "src/ui/MonthOutlook.tsx#Classes:Math.max": {
+  "src/ui/MonthOutlook.tsx#classesOf:Math.max": {
     "n": 1,
     "cls": "weather"
   },
