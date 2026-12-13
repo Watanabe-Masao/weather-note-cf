@@ -131,10 +131,13 @@ describe("D-P7-07 降水確率の日の値は、採用元と時間帯ごとの�
 });
 
 describe("D-P7-09・10 構文の数え（calc-sites）の限界", () => {
+  // 既知の失敗の印（docs/test-quality.md 5 章）。利用者に出ているもの：なし（計算の場所の見張りが見落とす範囲で、画面の値ではない）。
+  // 持ち主：rd-2（段2 の土台の設計で、計算の場所の見張りの範囲を決めるとき）。戻す条件：見張りがループと shared/ を数えるようになったら。
   it.fails("【既知の限界】ループで書いた集計も見つける（今は reduce・Math.max(...x)・名前の呼び出しだけ）", () => {
     const s = sitesIn("src/x.ts", "export function f(hs: { rain: number }[]) { let t = 0; for (const h of hs) t += h.rain; return t; }");
     expect(s.length).toBeGreaterThan(0);
   });
+  // 持ち主・戻す条件は上と同じ（rd-2）。
   it.fails("【既知の限界】shared/ に置いた気象の集計も数えの対象にする（今は src/ だけ）", () => {
     expect(sourceFiles().some((f) => f.startsWith("shared/"))).toBe(true);
   });
