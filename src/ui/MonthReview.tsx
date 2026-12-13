@@ -45,7 +45,8 @@ import { standoutText, standoutsOf } from "../monthReport";
 import { cmpOf, reviewWireOf } from "../monthWire";
 import { monthRainClaims, spanOf } from "../../shared/claims/period";
 import type { Claim } from "../../shared/claims/types";
-import { claimCardRow, claimDiffText, claimValueParts } from "../claimWords";
+import { claimValueParts } from "../claimWords";
+import { claimCardRow, claimDiffText } from "../claimPeriodWords";
 export { cmpOf };
 import { type WeekMeasure, type WeekVal, weekDays, weekDiff, weekGroupText, weekPair, weekText, weekValue } from "../monthWeek";
 
