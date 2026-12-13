@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "5f6707ff",
- "at": "2026-12-13T16:18:58.661Z",
+ "head": "39d0c7d8",
+ "at": "2026-12-13T16:31:22.070Z",
  "results": [
   {
    "rule": "C01",
@@ -427,6 +427,29 @@
      "message": "AssertionError: expected '2026-12-12 2026-12-12 0' to be '2026-12-12 2026-12-11 -1' // Object.is equality",
      "received": [
       "2026-12-12 2026-12-12 0"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C17",
+   "mutation": "C17-w05",
+   "why": "連動に戻すとき、画面の 2 日でなく前の間隔を使う（外部の w05）",
+   "wrong": "lastWeek 0",
+   "catch": [
+    {
+     "file": "test/data/state-linked.test.ts",
+     "test": "連動と個別の切り替え（C17） 個別から連動へ：画面の 2 日をそのまま保つ（12/10 と 11/30 → カスタムの間隔 −10、比べる日 11/30）",
+     "wrong": "lastWeek 0 2026-12-03",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'lastWeek 0 2026-12-03' to be 'custom -10 2026-11-30' // Object.is equality",
+     "received": [
+      "lastWeek 0 2026-12-03"
      ],
      "reason": "狙った誤答で落ちた"
     }
