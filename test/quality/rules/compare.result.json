@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/compare.json",
- "head": "61854342",
- "at": "2026-12-12T16:47:04.939Z",
+ "head": "205f4f7d",
+ "at": "2026-12-13T01:06:06.669Z",
  "results": [
   {
    "rule": "C01",
@@ -78,7 +78,9 @@
     {
      "file": "test/data/format.test.ts",
      "test": "rounds each value first",
-     "echo": true,
+     "wrong": "+0.9",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '+0.9' to be '+0.8' // Object.is equality",
@@ -270,8 +272,8 @@
     {
      "file": "test/quality/packages.test.ts",
      "test": "signedDiff（format.ts）：4 つの確かめ",
-     "wrong": "±0",
-     "echo": true,
+     "wrong": "のはずが \"±0\"",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'D-3 10 と 10 の差は ±0.0 のはずが \"±0\"\\nD-3 1…' to be '' // Object.is equality",
@@ -328,8 +330,8 @@
     {
      "file": "test/ui/hour-compare-read.test.ts",
      "test": "14 時の観測 15.6 は、15 時の予報 13.0 と差を取らず、理由を出す",
-     "wrong": "+2.6",
-     "echo": true,
+     "wrong": "text: '+2.6'",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected { kind: 'diff', text: '+2.6' } to deeply equal { kind: 'why' }",
@@ -460,8 +462,9 @@
     {
      "file": "test/data/zero-is-value.test.ts",
      "test": "差の 1 文：0 mm は「確認できず」にしない",
-     "wrong": "確認できず",
-     "echo": true,
+     "wrong": "この日の降水量を確認できず、差は出せません",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected 'この日の降水量を確認できず、差は出せません' to be '降水量は前年より 2.5mm 少ない' // Object.is equality",
@@ -590,13 +593,14 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "+2.3 / +2.3",
+   "wrong": "最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3 / 最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3",
    "catch": [
     {
      "file": "test/data/chart-readout-render.test.ts",
      "test": "グラフの読み取り：差の 1 文と値の表で同じ資料不足の判定 対象日だけ資料不足：値は「12.3]」、差は「—」、文は資料不足と言う",
-     "wrong": "+2.3",
-     "echo": true,
+     "wrong": "最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3' to be '最高は資料不足の値があるため、差は出せません｜12.3] 10.0 —' // Object.is equality",
@@ -608,8 +612,9 @@
     {
      "file": "test/data/chart-readout-render.test.ts",
      "test": "グラフの読み取り：差の 1 文と値の表で同じ資料不足の判定 比較日だけ資料不足：値は「10.0]」、差は「—」、文は資料不足と言う",
-     "wrong": "+2.3",
-     "echo": true,
+     "wrong": "最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '最高は資料不足の値があるため、差は出せません｜12.3 10.0 +2.3' to be '最高は資料不足の値があるため、差は出せません｜12.3 10.0] —' // Object.is equality",
@@ -708,7 +713,8 @@
    "filledBy": [],
    "open": "型「状態」で（状態の見せ方の所）",
    "state": "引き継ぎ済み",
-   "to": "状態の見せ方の所（rd-1b、型「状態」）"
+   "to": "状態の見せ方の所（rd-1b、型「状態」）",
+   "evidence": "状態の所の台帳 S2（無いわけの印、正本 whyMissing）が守られている。穴は状態の台帳の「欠けを「出さない」の形にしたあと…」で受けた（12/13 再審査 B-R2-08）"
   },
   {
    "package": "共通",
@@ -732,17 +738,10 @@
   }
  ],
  "noMutation": [],
- "strayFills": [
-  "C01：差：正しい 2 つの日を選んでいるか（前年の対応の分）",
-  "C06：差：観測の方法が違う日どうしを比べないこと",
-  "C07：差：上限・下限つきの値の差の決まり",
-  "C16：差：その値の種類に合った桁で丸めているか",
-  "C09：差：正しい 2 つの日・時刻を選んでいるか（予報との差は同じ時刻）",
-  "C17：差：正しい 2 つの日・時刻を選んでいるか（対象日を動かさない）",
-  "C19：差：出た差を、文・色・印が正しく使っているか（差の 1 文の向き・主語）",
-  "C20：共通：0 そのものが正しい値として扱われるか（比べの所）",
-  "C21：共通：日付の境目（C-c）",
-  "C22：共通：印（予報・補完・資料不足・打ち切り）を落とさない（C-b）"
- ],
+ "strayFills": [],
+ "areaVerdict": "済み",
+ "areaWhy": null,
+ "unverified": [],
+ "excluded": [],
  "areaDone": true
 }

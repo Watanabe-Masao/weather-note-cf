@@ -1,16 +1,13 @@
 {
  "ledger": "test/quality/rules/month.json",
- "head": "61854342",
- "at": "2026-12-12T16:49:15.532Z",
+ "head": "205f4f7d",
+ "at": "2026-12-13T01:08:15.995Z",
  "results": [
   {
    "rule": "Y6",
    "mutation": "Y6-a",
    "why": "欠けた日・資料不足の日があっても日数を確かな数として出す（下限の印を落とす）",
-   "detail": [
-    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
-   ],
-   "wrong": "2/4",
+   "wrong": false,
    "catch": [
     {
      "file": "test/data/week-value.test.ts",
@@ -33,10 +30,7 @@
    "rule": "Y6",
    "mutation": "Y6-b",
    "why": "使えなかった日の数を添えない（4日中3日の平均を 4 日の平均に見せる）",
-   "detail": [
-    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
-   ],
-   "wrong": "12.0 / 12.0",
+   "wrong": "",
    "catch": [
     {
      "file": "test/data/week-value.test.ts",
@@ -76,13 +70,14 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "（5日中4日）",
+   "wrong": "12.0（5日中4日）",
    "catch": [
     {
      "file": "test/data/week-detail.test.ts",
      "test": "曜日のページ 読み込み中の日があれば、曜日の値も差も「—」（欠けと取り違えない、12/12）",
-     "wrong": "（5日中4日）",
-     "echo": true,
+     "wrong": "12.0（5日中4日）",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '12.0（5日中4日）' to be '—' // Object.is equality",
@@ -98,9 +93,6 @@
    "rule": "Y6",
    "mutation": "Y6-d",
    "why": "日照の差を合計の差のまま出す（1 日あたりでない）",
-   "detail": [
-    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
-   ],
    "wrong": "+4.0",
    "catch": [
     {
@@ -123,9 +115,6 @@
    "rule": "Y6",
    "mutation": "Y6-e",
    "why": "曜日の差：欠けた組があっても「（N日で）」を添えない（12/13 完了審査 RM19）",
-   "detail": [
-    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
-   ],
    "wrong": "+1.0",
    "catch": [
     {
@@ -146,19 +135,95 @@
    "verdict": "守られている"
   },
   {
+   "rule": "Y6",
+   "mutation": "Y6-f",
+   "why": "曜日のページの前年同曜日の側に、今年の行を渡す（組の相手の取り違え。B-R2-05、RM18）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "13.9℃",
+   "catch": [
+    {
+     "file": "test/data/week-detail.test.ts",
+     "test": "曜日のページ：前年同曜日の側 前年同曜日の側は、364 日前の行の値（今年の行ではない。RM18）",
+     "wrong": "13.9℃",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '13.9℃' to be '30.0℃' // Object.is equality",
+     "received": [
+      "13.9℃"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y6",
+   "mutation": "Y6-g",
+   "why": "曜日のページで、前年同曜日の側の読み込み中を見ない（B-R2-05、RM27）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "12.0",
+   "catch": [
+    {
+     "file": "test/data/week-detail.test.ts",
+     "test": "曜日のページ：前年同曜日の側 前年同曜日の側に読み込み中の日があれば、曜日の値は「—」（RM27）",
+     "wrong": "12.0",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '12.0' to be '—' // Object.is equality",
+     "received": [
+      "12.0"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y6",
+   "mutation": "Y6-h",
+   "why": "まとめた曜日の日数の割合から「少なくとも」を落とす（B-R2-05、RM17。weekGroupText に移した）",
+   "wrong": "30%",
+   "catch": [
+    {
+     "file": "test/data/week-detail.test.ts",
+     "test": "まとめた曜日の値の文字（weekGroupText） 日数の項目で欠けがあれば「少なくとも」の割合（RM17）",
+     "wrong": "30%",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '30%' to be '少なくとも 30%' // Object.is equality",
+     "received": [
+      "30%"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "Y2",
    "mutation": "Y2-a",
    "why": "同じ量の旬から 1 つを選んで「いちばん」と言う",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "雨がいちばん多かったのは上旬",
+   "wrong": "雨がいちばん多かったのは上旬（12mm）。",
    "catch": [
     {
      "file": "test/data/month-report-words.test.ts",
      "test": "月のレポート：いちばん雨の多かった旬 見せる桁（mm の整数）で同じ量の旬が並べば言わない",
-     "wrong": "雨がいちばん多かったのは上旬",
-     "echo": true,
+     "wrong": "雨がいちばん多かったのは上旬（12mm）。",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '雨がいちばん多かったのは上旬（12mm）。' to be undefined",
@@ -490,8 +555,8 @@
     {
      "file": "test/data/month-standouts.test.ts",
      "test": "目立った日：欠け・資料不足 資料不足の値では選ばず、「取れた N日の中で」と添える。AI には渡さない",
-     "wrong": "2026-11-01",
-     "echo": true,
+     "wrong": "date: '2026-11-01', v: 18",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected { date: '2026-11-01', v: 18 } to be undefined",
@@ -560,13 +625,14 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "いちばん続いたのは 3日",
+   "wrong": "雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。",
    "catch": [
     {
      "file": "test/data/month-report-words.test.ts",
      "test": "月のレポート：いちばん続いた日数 雨の値が欠けた日があれば「少なくとも」",
-     "wrong": "いちばん続いたのは 3日",
-     "echo": true,
+     "wrong": "雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '雨（1mm以上）がいちばん続いたのは 3日（11/1〜11/3）。' to be '雨（1mm以上）がいちばん続いたのは 少なくとも 3日（11/1〜11/3…' // Object.is equality",
@@ -707,6 +773,32 @@
    "verdict": "守られている"
   },
   {
+   "rule": "Y8",
+   "mutation": "Y8-b",
+   "why": "台風の進路データが読めないときの文を出さない（B-R2-02、RM21）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "（言わない）",
+   "catch": [
+    {
+     "file": "test/data/untested-branches.test.ts",
+     "test": "RM21：台風の進路データが読めないときは、台風の日を出せないと言う 読めない：言う",
+     "wrong": "（言わない）",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '（言わない）' to be '台風の進路データが読めないため、台風の日は出せません。' // Object.is equality",
+     "received": [
+      "（言わない）"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "Y9",
    "mutation": "Y9-a",
    "why": "下限の数を確かな数として AI に言わせる",
@@ -719,8 +811,8 @@
     {
      "file": "test/review-text.test.ts",
      "test": "欠けのある値の印（P5c-2b、集計の契約 2-5） 下限は「少なくとも」、欠けた日を除いた平均は「30日中27日の平均」、組で比べた差は「27日で比べて」",
-     "wrong": "雨の量は54mm",
-     "echo": true,
+     "wrong": "雨の量は54mm（1mm以上",
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '雨の量は54mm（1mm以上の雨の日は6日）。前年同曜日より14mm多い（…' to be '雨の量は少なくとも54mm（1mm以上の雨の日は少なくとも6日）。前年同曜…' // Object.is equality",
@@ -762,7 +854,7 @@
   {
    "rule": "Y9",
    "mutation": "Y9-c",
-   "why": "前年同曜日の側が欠けても、前年の雨の日を渡す（RM14 の型）",
+   "why": "前年同曜日の側が欠けても、前年の雨の日を渡す（前年の雨の日数。冬日の RM14 は Y9-h）",
    "wrong": {
     "v": 12,
     "days": 1,
@@ -805,6 +897,104 @@
      "message": "AssertionError: expected [ undefined, undefined ] to deeply equal [ 9, 10 ]",
      "received": [
       "[ undefined, undefined ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-e",
+   "why": "札のある平均（欠けが 10% 超）も AI に渡す（12/13 再審査 B-R2-01、RM15r）",
+   "wrong": {
+    "v": 26
+   },
+   "catch": [
+    {
+     "file": "test/data/month-wire-clauses.test.ts",
+     "test": "AI に渡す数：渡さない句 2 日欠け（10 日中 8 日、欠けが 10% 超）：札のある平均は渡さない",
+     "wrong": "{ v: 26 }",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected { v: 26 } to be undefined",
+     "received": [
+      "{ v: 26 }"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-f",
+   "why": "下限 0 の雨の合計も AI に渡す（B-R2-01、N26）",
+   "wrong": {
+    "v": 0,
+    "lower": true,
+    "days": 0,
+    "prevDays": 0
+   },
+   "catch": [
+    {
+     "file": "test/data/month-wire-clauses.test.ts",
+     "test": "AI に渡す数：渡さない句 1 日欠け・ほかは雨 0：雨の量は下限 0 なので渡さない",
+     "wrong": "\"v\":0,\"lower\":true",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '{\"v\":0,\"lower\":true,\"pair\":{\"a\":0,\"b\"…' to be '渡さない' // Object.is equality",
+     "received": [
+      "{\"v\":0,\"lower\":true,\"pair\":{\"a\":0,\"b\"…"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-g",
+   "why": "夏日を下限でも AI に渡す（B-R2-01、N27）",
+   "wrong": 9,
+   "catch": [
+    {
+     "file": "test/data/month-wire-clauses.test.ts",
+     "test": "AI に渡す数：渡さない句 1 日欠け：冬日（最低 -1℃）と夏日（最高 26℃）は、そろっていないので渡さない",
+     "wrong": "[ undefined, 9 ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ undefined, 9 ] to deeply equal [ undefined, undefined ]",
+     "received": [
+      "[ undefined, 9 ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-h",
+   "why": "冬日を、そろっていなくても AI に渡す（M-03 の型。B-R2-01、RM14r）",
+   "wrong": 9,
+   "catch": [
+    {
+     "file": "test/data/month-wire-clauses.test.ts",
+     "test": "AI に渡す数：渡さない句 1 日欠け：冬日（最低 -1℃）と夏日（最高 26℃）は、そろっていないので渡さない",
+     "wrong": "[ 9, undefined ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ 9, undefined ] to deeply equal [ undefined, undefined ]",
+     "received": [
+      "[ 9, undefined ]"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -897,9 +1087,49 @@
     "Y9"
    ],
    "state": "埋まっている"
+  },
+  {
+   "package": "期間の代表",
+   "hole": "月・年の概要の本体が正本に渡す物（使う所）",
+   "must": true,
+   "filledBy": [],
+   "from": "12/13 段1 の再審査 B-R2-02：月の概要の本体が目立った日・AI に渡す数・日のカードに渡す行（RM11・N22・N14）と、年の概要の本体が 2/29 を足す入口・目立った日の読み込み中を渡す行（RM16・N10）は、壊しても落ちない",
+   "state": "未確認として引き継いだ",
+   "to": "段2 土台の設計（rd-2）",
+   "items": [
+    "RM11",
+    "N22",
+    "N14",
+    "RM16",
+    "N10"
+   ]
+  },
+  {
+   "package": "値から文",
+   "hole": "「うち台風 N日」を、品質を見た強風の日で数える（Y3・Y8）",
+   "must": false,
+   "filledBy": [],
+   "open": "12/13 段1 の再審査 B-R2-07 の N28：今の動きは正しい（読んで確かめた、板 B）。試験が届いていない。台風の文を触るときに試験を足す",
+   "state": "空いている"
   }
  ],
  "noMutation": [],
  "strayFills": [],
- "areaDone": true
+ "areaVerdict": "範囲の中で済み",
+ "areaWhy": "段2 土台の設計（rd-2） へ未確認 1 項目・5 件",
+ "unverified": [
+  {
+   "hole": "月・年の概要の本体が正本に渡す物（使う所）",
+   "to": "段2 土台の設計（rd-2）",
+   "items": [
+    "RM11",
+    "N22",
+    "N14",
+    "RM16",
+    "N10"
+   ]
+  }
+ ],
+ "excluded": [],
+ "areaDone": false
 }

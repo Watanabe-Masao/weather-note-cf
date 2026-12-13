@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/day.json",
- "head": "bfbe3156",
- "at": "2026-12-12T16:51:09.448Z",
+ "head": "205f4f7d",
+ "at": "2026-12-13T01:07:11.542Z",
  "results": [
   {
    "rule": "D2",
@@ -104,6 +104,29 @@
    "verdict": "守られている"
   },
   {
+   "rule": "D2",
+   "mutation": "D2-d",
+   "why": "今日の残りの弱い雨：0.5mm 以上の時間だけを足し、合計を言わずに否定の文に進む（#989 の前の形。A-R2-01）",
+   "wrong": "24時までに雨の見込みはなし。12時台に少し降るかも（0.5mm 未満）",
+   "catch": [
+    {
+     "file": "test/data/rain-weak.test.ts",
+     "test": "今日の残り：弱い雨が続く予報（J5） 13〜24 時が各 0.2mm（合計 2.4mm）：合計と強さを言い、「このあと」の文と同じ合計",
+     "wrong": "24時までに雨の見込みはなし。12時台に少し降るかも（0.5mm 未満）",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '24時までに雨の見込みはなし。12時台に少し降るかも（0.5mm 未満）' to be 'このあと 2.4mm の予報（どの1時間も0.5mmに届かない）' // Object.is equality",
+     "received": [
+      "24時までに雨の見込みはなし。12時台に少し降るかも（0.5mm 未満）"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "D3",
    "mutation": "D3-a",
    "why": "このあとの予報の時間の気温も観測に数える",
@@ -112,13 +135,14 @@
     {
      "file": "test/data/today-observed.test.ts",
      "test": "今日の最高・最低を観測で替える（D3） 予報の時間の行（このあとの予報の気温）は観測に数えない",
-     "wrong": "18",
-     "echo": true,
+     "wrong": "18 2",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected { raw: { max: '18', min: '2' }, …(10) } to be { raw: {}, quality: {}, …(7) } // Object.is equality",
+     "message": "AssertionError: expected '18 2' to be '15 5' // Object.is equality",
      "received": [
-      "{ raw: { max: '18', min: '2' }, …(10) }"
+      "18 2"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -252,6 +276,29 @@
    "verdict": "守られている"
   },
   {
+   "rule": "D4",
+   "mutation": "D4-f",
+   "why": "目視の時代の視程（3 時間ごと）にも「取得できた範囲」を付ける（B-R2-07、N19）",
+   "wrong": true,
+   "catch": [
+    {
+     "file": "test/data/untested-branches.test.ts",
+     "test": "N19：目視の時代の視程（3 時間ごとがそろい）には「取得できた範囲」を付けない 8 回そろっていれば付けない",
+     "wrong": "true",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected true to be false // Object.is equality",
+     "received": [
+      "true"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "D5",
    "mutation": "D5-a",
    "why": "欠けた 1 時間を飛ばして合計する",
@@ -267,6 +314,29 @@
      "message": "Error: P-2 dailyRadiation 日の日射量（実績の日、24 時間）：観測の日に予報の 1 時間（値 999）が混ざる は null のはずが 276",
      "received": [
       "Error: P-2 dailyRadiation 日の日射量（実績の日、24 時間）：観測の日に予報の 1 時間（値 999）が混ざる は null のはずが 276\nP-3 dailyRadiation 日の日射量（実績の日、24 時間）：資料不足の 1 時間（値 999） は null のはずが 276\nP-4 "
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D5",
+   "mutation": "D5-b",
+   "why": "実績の日の日射量が予報から借りた値でも、そのまま使う（B-R2-02、RD09）",
+   "wrong": 12.3,
+   "catch": [
+    {
+     "file": "test/data/untested-branches.test.ts",
+     "test": "RD09：実績の日の日射量が、予報から借りた値なら使わない（DS-01） 予報から借りた値で、時間の記録が無い：出さない",
+     "wrong": "12.3",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 12.3 to be null // Object.is equality",
+     "received": [
+      "12.3"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -371,6 +441,52 @@
    "verdict": "守られている"
   },
   {
+   "rule": "D7",
+   "mutation": "D7-d",
+   "why": "時間が 1 つ欠けたら、日の量を捨てて「分かっている範囲（その中では雨なし）」と言う（#989 の前の形。A-R2-01・B-R2-10）",
+   "wrong": "23時間分だけ分かっています（その中では雨なし）",
+   "catch": [
+    {
+     "file": "test/data/rain-weak.test.ts",
+     "test": "時間が欠けた日：日の量と分かる範囲（J6） 1 時の分が欠け、残り 23 時間が各 0.2mm、日の量 4.8mm",
+     "wrong": "23時間分だけ分かっています（その中では雨なし）",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '23時間分だけ分かっています（その中では雨なし）' to be '雨 4.8mm（分かっている 23時間は、どの1時間も0.5mmに届かない）' // Object.is equality",
+     "received": [
+      "23時間分だけ分かっています（その中では雨なし）"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D7",
+   "mutation": "D7-e",
+   "why": "日の量が 0.5mm ちょうどのとき量で言わない（境目ちょうど、>= を >。B-R2-07、N15）",
+   "wrong": "雨の見込みはありません",
+   "catch": [
+    {
+     "file": "test/data/rain-weak.test.ts",
+     "test": "時間が欠けた日：日の量と分かる範囲（J6） 日の量が 0.5mm ちょうど：量で言う（境目ちょうど、12/13 再審査 N15）",
+     "wrong": "雨の見込みはありません",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨の見込みはありません' to be '雨 0.5mm（どの1時間も0.5mmに届かない）' // Object.is equality",
+     "received": [
+      "雨の見込みはありません"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "D8",
    "mutation": "D8-a",
    "why": "文と番号が食い違っても採る",
@@ -468,22 +584,20 @@
   {
    "rule": "D6",
    "mutation": "D6-c",
-   "why": "予報の時間でも観測所の風の高さを使う（12/13 完了審査 RD16）",
-   "detail": [
-    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
-   ],
-   "wrong": "Property failed after",
+   "why": "予報の時間でも観測所の風の高さを使う（12/13 完了審査 RD16）。誤答は固定の入力の値（12/13 再審査 A-R2-02：性質の試験の失敗の文はほかの誤りでも当たる）",
+   "wrong": "14.30364",
    "catch": [
     {
-     "file": "test/data/core-feel-shade.test.ts",
-     "test": "the plain 肌感（日かげ） rebuilds the app's current one for any weather, setting and anemometer height, record or forecast",
-     "wrong": "Property failed after",
+     "file": "test/data/feel-height.test.ts",
+     "test": "予報の時間の肌感は、予報の風の高さで計算する（20℃・60%・4 m/s・日かげ・観測所 20m で 13.86018）",
+     "wrong": "14.30364",
+     "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "Error: Property failed after 5 tests",
+     "message": "AssertionError: expected '14.30364' to be '13.86018' // Object.is equality",
      "received": [
-      "Error: Property failed after 5 tests\n{ seed: 1602710688, path: \"4:0:0:6:4:0:3:2:0:0:0:2:4:1:1:0:0:2:0:0:0:0:1:3:1:0:0:1:4:0:1:0:0:10:1:0:4:3:0:5:1:1:0:0:2:0:0:0"
+      "14.30364"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -577,8 +691,13 @@
     "D9"
    ],
    "open": "12/13 T-03：D9-a は気圧の、ひと目とまとめだけ。ほかの値と 1 日の画面の表は壊していない（RD18b・RD19b・RD20b 生き残り）。day-figures 4 章を消した分（J4）と一緒に段2 へ",
-   "state": "引き継ぎ済み",
-   "to": "段2 土台の設計（rd-2）"
+   "state": "未確認として引き継いだ",
+   "to": "段2 土台の設計（rd-2）",
+   "items": [
+    "RD18b",
+    "RD19b",
+    "RD20b"
+   ]
   },
   {
    "package": "期間の代表",
@@ -598,11 +717,42 @@
     "D10"
    ],
    "state": "埋まっている"
+  },
+  {
+   "package": "期間の代表",
+   "hole": "画面の部品が正本に渡す物（使う所）",
+   "must": true,
+   "filledBy": [],
+   "from": "12/13 段1 の再審査 B-R2-02：今日の分け方の部品（src/ui/TodaySplit.tsx）が日の値にそろえずに言葉を作っても落ちない（RD14）",
+   "state": "未確認として引き継いだ",
+   "to": "段2 土台の設計（rd-2）",
+   "items": [
+    "RD14"
+   ]
   }
  ],
  "noMutation": [],
- "strayFills": [
-  "D3：期間の代表：今日の観測と予報の替え方"
+ "strayFills": [],
+ "areaVerdict": "範囲の中で済み",
+ "areaWhy": "段2 土台の設計（rd-2） へ未確認 2 項目・4 件",
+ "unverified": [
+  {
+   "hole": "同じ値はひと目・1 日の画面・まとめで同じ計算（D9）",
+   "to": "段2 土台の設計（rd-2）",
+   "items": [
+    "RD18b",
+    "RD19b",
+    "RD20b"
+   ]
+  },
+  {
+   "hole": "画面の部品が正本に渡す物（使う所）",
+   "to": "段2 土台の設計（rd-2）",
+   "items": [
+    "RD14"
+   ]
+  }
  ],
- "areaDone": true
+ "excluded": [],
+ "areaDone": false
 }
