@@ -16,7 +16,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, symlinkSync, existsSy
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { build } from "esbuild";
-import { areaVerdictOf, catchReasonOf, holeStateOf, receivedOf } from "./break-check-lib.mjs";
+import { areaVerdictOf, catchReasonOf, holeStateOf, receivedOf, refCheckOf } from "./break-check-lib.mjs";
 
 const args = process.argv.slice(2);
 const ledgerPath = args.find((a) => a.endsWith(".json") && !a.startsWith("--"));
@@ -98,6 +98,12 @@ for (const rule of ledger.rules) {
     if (unfit.length) {
       r.verdict = "実装の不適合";
       r.detail = unfit.map((f) => `${f.expr} は ${JSON.stringify(f.expect)} のはずが ${f.error ?? JSON.stringify(f.got)}`);
+      continue;
+    }
+    // 落ちるはずの試験がまだ無い壊し方（段2 の受け口の 17 件など）は、回さずに「未確認」とする。守られているとは数えない。
+    // 空のまま回すと全部の試験を壊し方ごとに走らせることになり、何も確かめないまま時間だけかかる（12/13 段2 工程 1）。
+    if (!m.catch.length) {
+      r.verdict = "未確認（落ちるはずの試験が無い）";
       continue;
     }
     const catchFiles = [...new Set(m.catch.map((c) => c.file))];
@@ -183,7 +189,7 @@ const after = runTests(allFiles);
 const afterFail = after.tests.filter((t) => t.status === "failed").map((t) => `${t.file} › ${t.name}`);
 const everyFail = ranMutations.length > 1 ? [...failedBy].filter(([, ms]) => ms.length === ranMutations.length).map(([t]) => t) : [];
 
-const summary = { ledger: ledgerPath, head: execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repo, encoding: "utf8" }).trim(), at: new Date().toISOString(), results, restoredAndGreen: !after.error && after.tests.length > 0 && afterFail.length === 0, afterFail, afterError: after.error ?? null, failsOnEveryMutation: everyFail };
+const summary = { ledger: ledgerPath, only: !!only, head: execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repo, encoding: "utf8" }).trim(), at: new Date().toISOString(), results, restoredAndGreen: !after.error && after.tests.length > 0 && afterFail.length === 0, afterFail, afterError: after.error ?? null, failsOnEveryMutation: everyFail };
 const text = JSON.stringify(summary, null, 1);
 if (outPath) writeFileSync(outPath, text + "\n");
 // 確かめ済みの引き継ぎの参照先（ref: { ledger, rule }）が今もあり、その決まりの壊し方が、参照先の結果で全部守られているか（継続性、12/13 外の審査 T2-08）
@@ -196,10 +202,10 @@ function resolveRef(ref) {
   if (!rule) return { ok: false, why: `${ref.ledger} に決まり ${ref.rule} が無い` };
   const rp = join(wt, "test/quality/rules", `${ref.ledger}.result.json`);
   if (!existsSync(rp)) return { ok: false, why: `${ref.ledger} の結果が無い` };
-  const res = JSON.parse(readFileSync(rp, "utf8")).results.filter((r) => r.rule === ref.rule);
-  const ids = rule.mutations.map((m) => m.id);
-  const bad = ids.filter((id) => !res.some((r) => r.mutation === id && r.verdict === "守られている"));
-  return bad.length ? { ok: false, why: `${ref.ledger} の ${ref.rule} で、守られていない・回していない壊し方：${bad.join("・")}` } : { ok: true };
+  const out = JSON.parse(readFileSync(rp, "utf8"));
+  // 壊し方 0・id の重なり・期待する id との違い・一部だけ回した結果も不合格にする（12/13 段2 の設計 5 章、SA-08）
+  const r = refCheckOf(rule, out.results ?? [], { only: !!out.only });
+  return r.ok ? r : { ok: false, why: `${ref.ledger} の ${r.why}` };
 }
 // 穴（パッケージの「確かめられないこと」）：所ごとに、埋まっていない穴を見せる。必須の決まりに関わる穴が残れば、所は済みにしない
 const holes = (ledger.holes ?? []).map((h) => {
