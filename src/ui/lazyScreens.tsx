@@ -101,6 +101,8 @@ export const ConditionSheet = suspended("比べる日の条件", () => import(".
 export const FeelSheet = suspended("肌感マップ", () => import("./FeelSheet").then((m) => m.FeelSheet));
 export const DaySummaryCard = suspended("その日の要約", () => import("./DaySummaryCard").then((m) => m.DaySummaryCard));
 export const TyphoonSheet = suspended("台風", () => import("./TyphoonSheet").then((m) => m.TyphoonSheet));
+// 3回目（12/14、段2 の最初に読む JS の予算）：空のイベントの説明（満月・食など）。見出しの印は最初から描くが、説明は押したときだけ。
+export const EventSheet = suspended("空のイベント", () => import("./EventSheet").then((m) => m.EventSheet));
 export const ReportSheet = suspended("今を記録 β", () => import("../beta/ReportSheet").then((m) => m.ReportSheet));
 // 画面の中の欄（12/11）：気温の立ち位置の［この季節］（季節の歩み・年の並び）。押したときに読む。
 export const SeasonWalk = suspended("この季節の歩み", () => import("./SeasonWalk").then((m) => m.SeasonWalk), true);

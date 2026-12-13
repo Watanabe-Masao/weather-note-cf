@@ -13,7 +13,7 @@ import { currentTheme } from "../design/tokens";
 import { skyEventOn, skyEventShown, SKY_EVENT_NAME, type SkyEvent, type SkyEventPhase } from "../../shared/skyEvents";
 import { DEFAULT_LAT_LON } from "../../shared/sunTimes";
 import type { WeatherStore } from "../data/store";
-import { EventSheet } from "./EventSheet";
+import { EventSheet } from "./lazyScreens";
 import { usePreviewDate } from "./eventPreview";
 
 export function Brand({ store }: { store?: WeatherStore | null }) {
