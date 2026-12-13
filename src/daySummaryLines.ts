@@ -77,6 +77,10 @@ function tempLine(x: SummaryInput): string {
 }
 
 /** 1日の時間の数（1〜24時）。 */
+/** 「雨 N mm」と量で言う線（1 時間の雨の線と同じ 0.5mm。shared/weatherThresholds.ts の正本）。 */
+const LIKELY = TH.hourRainLikely.value;
+const amountWord = (mm: number) => meets(TH.hourRainLikely, mm);
+
 /** 1日分そろったとみなす時間の数（DS-09、shared/availability.ts MIN_HOURS）。 */
 const DAY_HOURS = MIN_HOURS.fullDay;
 
@@ -104,10 +108,11 @@ function rainLine(x: SummaryInput): string {
     if (isInsufficient(x.row, "rain")) return `雨の量は${INSUFFICIENT.label}`;
     return x.hoursState === "loading" ? "読み込み中…" : x.hoursState === "error" ? "雨のデータを取れませんでした" : "雨のデータがありません";
   }
-  if (part) return `${known.length}時間分だけ分かっています（その中では雨なし）`;
   // どの 1 時間も 0.5mm に届かなくても、日の量が 0.5mm 以上なら量で言う（表は同じ日に「雨 4.8mm」。否定は日の量も見てから。
   // 12/13 完了審査 F-04：Open-Meteo の予報は 0.1mm 刻みなので、弱い雨が長く続く予報の日に起きる）。
-  if (total != null && total >= 0.5) return `雨 ${formatNumber(total, 1)}mm（どの1時間も0.5mmに届かない）`;
+  // 欠けた時間があっても日の量は捨てず、分かっている時間の数を添える（12/13 再審査 A-R2-01、渡辺さん J6）。
+  if (total != null && amountWord(total)) return `雨 ${formatNumber(total, 1)}mm（${part ? `分かっている ${known.length}時間は、` : ""}どの1時間も${LIKELY}mmに届かない）`;
+  if (part) return `${known.length}時間分だけ分かっています（その中では雨なし）`;
   return x.past ? pastNoRain(known) : "雨の見込みはありません";
 }
 
@@ -164,7 +169,8 @@ function todayRainLine(x: SummaryInput): string {
   const known = slots.filter((s) => s.rain != null);
   const missing = known.length < slots.length;
   const wet = known.filter((s) => meets(TH.hourRainLikely, s.rain ?? 0));
-  const sum = wet.reduce((a, s) => a + (s.rain ?? 0), 0);
+  // 雨の時間（0.5mm 以上）の合計と、このあとの分かっている時間の全部の合計（12/13 再審査 A-R2-01）を 1 回で足す。
+  const [sum, all] = known.reduce(([w, a], s) => [w + (meets(TH.hourRainLikely, s.rain ?? 0) ? (s.rain ?? 0) : 0), a + (s.rain ?? 0)], [0, 0]);
   const rest = wet.length ? `このあと ${wet.length}時間・${formatNumber(sum, 1)}mm の見込み${missing ? `、${PART}` : ""}` : null;
   const raining = meets(TH.hourRainLikely, x.now?.rain ?? 0);
   const seen = raining ? `雨を観測（${x.now?.at ?? "いま"}時点）` : null;
@@ -174,14 +180,23 @@ function todayRainLine(x: SummaryInput): string {
       x.hoursState === "loading" ? "このあとの雨の予報を読み込み中…" : x.hoursState === "error" ? "このあとの雨の予報を取れませんでした" : "このあとの雨の予報データがありません";
     return [seen, why].filter(Boolean).join("。");
   }
+  // どの 1 時間も 0.5mm に届かなくても、このあとの合計が 0.5mm 以上なら、合計と強さを言う（同じ画面の「このあと雨 2.4mm の予報」と
+  // 食い違わない。12/13 再審査 A-R2-01、渡辺さん J5）。欠けた時間があれば、合計は分かっている時間の分なので「少なくとも」（J6 と同じ形）。
+  const weak =
+    // 見せる桁（0.1mm）に丸めてから線を当てる（12/13 完了審査 F-02 と同じ考え方。0.1mm 刻みの予報では、24 時間までの足し算で
+    // 0.5mm の手前に誤差で落ちる組は見つからなかったので、守りのための丸め）。
+    !wet.length && amountWord(roundJma(all, 1))
+      ? `このあと ${missing ? "少なくとも " : ""}${formatNumber(all, 1)}mm の予報（${missing ? `分かっている ${known.length}時間は、` : ""}どの1時間も${LIKELY}mmに届かない）`
+      : null;
   const light = known.find((s) => meets(TH.hourRainAny, s.rain ?? 0) && !meets(TH.hourRainLikely, s.rain ?? 0));
-  const lightNote = !wet.length && light ? `。${light.n - 1}時台に少し降るかも（${TH.hourRainLikely.value}mm 未満）` : "";
-  if (raining) return [seen, rest ?? (missing ? `このあと ${known.length}時間分だけ分かっています（その中では雨なし）` : "このあと 24時までの雨の見込みはなし")].join("。") + lightNote;
+  const lightNote = !wet.length && !weak && light ? `。${light.n - 1}時台に少し降るかも（${LIKELY}mm 未満）` : "";
+  if (raining) return [seen, rest ?? weak ?? (missing ? `このあと ${known.length}時間分だけ分かっています（その中では雨なし）` : "このあと 24時までの雨の見込みはなし")].join("。") + lightNote;
   if (wet.length) {
     const first = wet[0];
     const sure = slots.filter((s) => s.n < first.n).every((s) => s.rain != null);
     return sure ? `${first.n - 1}時ごろから雨の見込み（${rest}）` : `${first.n - 1}時台に雨の見込み。降り始めは不明（${rest}）`;
   }
+  if (weak) return weak;
   if (missing) return `このあと ${known.length}時間分だけ分かっています（その中では雨なし）${lightNote}`;
   return `24時までに雨の見込みはなし${lightNote}`;
 }
