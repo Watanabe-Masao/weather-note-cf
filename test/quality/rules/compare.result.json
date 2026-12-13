@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "39d0c7d8",
- "at": "2026-12-13T16:31:22.070Z",
+ "head": "b6b52d59",
+ "at": "2026-12-13T21:36:14.856Z",
  "results": [
   {
    "rule": "C01",
@@ -583,6 +583,55 @@
      "message": "Error: C-c1 2026-12-11T15:00:00Z の日本の日付は 2026-12-12 のはずが \"2026-12-11\"",
      "received": [
       "Error: C-c1 2026-12-11T15:00:00Z の日本の日付は 2026-12-12 のはずが \"2026-12-11\""
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C21",
+   "mutation": "C21-r1",
+   "why": "開いたまま日付が変わっても、今日を見ていた対象日を動かさない（12/14 の決まりの前に戻す）",
+   "wrong": "2026-12-13 2026-11-30",
+   "catch": [
+    {
+     "file": "test/data/state-rollover.test.ts",
+     "test": "開いたまま日付が変わったとき（12/14 渡辺さん b） 今日を見ていた・連動（1 週前）：対象日は 12/14、比べる日は 12/7 に一緒に動く",
+     "wrong": "2026-12-13 2026-12-06",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '2026-12-13 2026-12-06' to be '2026-12-14 2026-12-07' // Object.is equality",
+     "received": [
+      "2026-12-13 2026-12-06"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C21",
+   "mutation": "C21-r2",
+   "why": "日付が変わったかを確かめない（画面の状態に rollover をつながない）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "2026-12-14 2026-12-13",
+   "catch": [
+    {
+     "file": "test/data/state-rollover-hook.test.ts",
+     "test": "開いたまま日付が変わったとき：画面の状態のつなぎ 今日（12/13）を見ていたら、0 時を過ぎて 1 分以内に今日と対象日が 12/14 になる",
+     "wrong": "2026-12-14 2026-12-13",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '2026-12-14 2026-12-13' to be '2026-12-14 2026-12-14' // Object.is equality",
+     "received": [
+      "2026-12-14 2026-12-13"
      ],
      "reason": "狙った誤答で落ちた"
     }
