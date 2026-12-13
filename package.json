@@ -33,6 +33,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "fake-indexeddb": "^6.2.8",
     "fast-check": "4.10.2",
+    "jsdom": "31.0.1",
     "rolldown": "~1.2.18",
     "suncalc": "1.9.0",
     "typescript": "^7.0.2",
