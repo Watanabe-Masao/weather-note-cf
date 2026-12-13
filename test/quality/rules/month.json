@@ -1246,15 +1246,14 @@
    "to": "段2 土台の設計（rd-2）",
    "when": "2026-12-13 00:1x 渡辺さん J1 案 1（使う所は 3 つを段1 で、残りは「未確認」として段2 へ）。種類は 12/13 再審査のあと J8",
    "why": "正本の関数（standoutsOf・reviewWireOf・dayCardRow・pairsWithOnlyOf・YearStandouts）は段1 で確かめた。部品が渡す行は未確認",
-   "kind": "unverified",
+   "kind": "verified",
    "approved": "2026-12-13 00:1x 渡辺さん J1 案 1（使う所は 3 つを段1 で、残りは「未確認」として段2 へ）。種類は 12/13 再審査のあと J8",
-   "items": [
-    "RM11",
-    "N22",
-    "N14",
-    "RM16",
-    "N10"
-   ]
+   "evidence": "段2 の受け口 rd2 の R2-M（RM11・N22・N14・RM16・N10）が守られている：月・年の概要の本体を描き（jsdom。試しの文の部品は置き換えて渡した数を読む）、部品の側だけを壊すと test/data/month-parts.test.ts・month-wire-parts.test.ts が狙った誤答で落ちる。12/13 段2",
+   "ref": {
+    "ledger": "rd2",
+    "rule": "R2-M"
+   },
+   "verifiedAt": "2026-12-13 段2（rd-2/close-month）"
   }
  ]
 }
