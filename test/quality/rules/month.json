@@ -1170,7 +1170,7 @@
       {
        "file": "test/summary-text.test.ts",
        "test": "月のふりかえりの見比べ（reviewCompare） 検査を通った文・通らない文が、理由つきで返る。事実の文も返す。使った量を記録する",
-       "wrong": "2",
+       "wrong": "3",
        "exact": true
       }
      ],
