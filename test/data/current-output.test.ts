@@ -5,9 +5,7 @@
 // 実例は 2 つ：今日の最高・最低・雨（1 日の画面・ひと目・今日の分け方・まとめの札）と、月の雨の合計（月・年の概要のタイル・表・試しの文）。
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { addDays } from "../../shared/dates";
 import { readReviewWire, reviewFacts } from "../../shared/reviewText";
-import type { WeatherRow } from "../../shared/types";
 import { reviewWireOf } from "../../src/monthWire";
 import { DayDetail } from "../../src/ui/DayDetail";
 import { DayGlance } from "../../src/ui/DayGlance";
@@ -16,22 +14,16 @@ import { MonthReview, pairsOf, statsOf } from "../../src/ui/MonthReview";
 import { TodaySplit } from "../../src/ui/TodaySplit";
 import { YearReview } from "../../src/ui/YearReview";
 import { fakeStore, renderPart } from "../support/renderPart";
+import { DAY_SCENES, MONTH_DAYS, MONTH_DAYS_B, MONTH_SCENES, monthRows, yearRows } from "../support/stage2Examples";
 
 const FILE = "test/data/current-output.json";
 const noop = () => undefined;
-const day = (d: string, type: "actual" | "forecast", max: number, min: number, rain: number, extra: Record<string, unknown> = {}) =>
-  ({ date: d, n: +d.slice(8), type, provider: "JMA", raw: {}, quality: {}, max, min, temp: (max + min) / 2, rain, sun: 5.2, humidity: 62, ...extra }) as unknown as WeatherRow;
 const pickOut = (t: string, re: RegExp) => t.match(re)?.[0] ?? "（無い）";
 
 /** 実例 1：今日の最高・最低・雨。場面ごとに、部品が出す文字の所を取り出す。 */
 function example1(): Record<string, Record<string, string>> {
   const out: Record<string, Record<string, string>> = {};
-  const scenes: [string, WeatherRow, string, WeatherRow[]][] = [
-    ["過ぎた日・そろった", day("2025-11-10", "actual", 19.7, 9.8, 4.5), "2026-12-13", []],
-    ["過ぎた日・雨 0.0（品質 none でない）", day("2025-11-11", "actual", 18.2, 8.1, 0, { quality: { rain: "normal" } }), "2026-12-13", []],
-    ["今日・予報を含む", day("2026-12-13", "forecast", 15.4, 6.2, 1.5), "2026-12-13", [14, 15, 16, 15].map((temp, i) => ({ ...day("2026-12-13", i < 2 ? "actual" : "forecast", 0, 0, 0), n: i + 1, temp }) as unknown as WeatherRow)],
-  ];
-  for (const [name, row, today, hours] of scenes) {
+  for (const [name, row, today, hours] of DAY_SCENES) {
     const store = fakeStore({ [row.date]: row }, { [row.date]: hours });
     const glance = renderPart(DayGlance, { store, station: "47893", date: row.date, kind: "確定" });
     const card = renderPart(DaySummaryCard, { store, station: "47893", ask: { date: row.date, other: null }, typhoons: [] as never, onClose: noop });
@@ -50,24 +42,11 @@ function example1(): Record<string, Record<string, string>> {
 /** 実例 2：月の雨の合計。そろった月と、1 日欠けた月。 */
 function example2(): Record<string, Record<string, string>> {
   const out: Record<string, Record<string, string>> = {};
-  const scenes: [string, string | null][] = [
-    ["そろった月", null],
-    ["11/14 の雨が欠けた月", "2025-11-14"],
-  ];
-  for (const [name, gap] of scenes) {
-    const rows: Record<string, WeatherRow> = {};
-    for (let i = 0; i < 30; i++) {
-      const d = addDays("2025-11-01", i);
-      rows[d] = day(d, "actual", 18, 10, d === gap ? (null as never) : i % 7 === 0 ? 12.5 : 0);
-    }
-    for (let i = 0; i < 30; i++) {
-      const d = addDays("2024-11-02", i);
-      rows[d] = day(d, "actual", 17.5, 9.5, i % 5 === 0 ? 8.0 : 0);
-    }
-    const store = fakeStore(rows);
+  for (const [name, gap] of MONTH_SCENES) {
+    const store = fakeStore(monthRows(gap));
     const month = renderPart(MonthReview, { store, station: "47893", month: "2025-11", today: "2026-12-13", onClose: noop });
-    const days = Array.from({ length: 30 }, (_, i) => addDays("2025-11-01", i));
-    const daysB = days.map((d) => addDays(d, -364));
+    const days = MONTH_DAYS;
+    const daysB = MONTH_DAYS_B;
     const a = statsOf(store, "47893", days);
     const b = statsOf(store, "47893", daysB);
     const wire = reviewWireOf({ month: "2025-11", sel: days, a, b, pr: pairsOf(store, "47893", days, daysB), standouts: [] } as never);
@@ -77,9 +56,7 @@ function example2(): Record<string, Record<string, string>> {
       試しの文の雨: wire ? (reviewFacts(readReviewWire(wire)).find((x) => x.startsWith("雨の量")) ?? "（無い）") : "（渡さない）",
     };
   }
-  const yearRows: Record<string, WeatherRow> = {};
-  for (let d = "2023-01-01"; d <= "2024-12-31"; d = addDays(d, 1)) yearRows[d] = day(d, "actual", 20, 12, d === "2024-02-29" ? 20 : d === "2023-01-01" ? 10 : 0);
-  out["年（2/29 のある年）"] = { タイルの雨: pickOut(renderPart(YearReview, { store: fakeStore(yearRows), station: "47893", year: "2024", today: "2026-12-13", onClose: noop, onMonth: noop }), /雨 [\d.]+mm \S+・前年 \S+/) };
+  out["年（2/29 のある年）"] = { タイルの雨: pickOut(renderPart(YearReview, { store: fakeStore(yearRows()), station: "47893", year: "2024", today: "2026-12-13", onClose: noop, onMonth: noop }), /雨 [\d.]+mm \S+・前年 \S+/) };
   return out;
 }
 
