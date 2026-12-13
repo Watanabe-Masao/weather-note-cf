@@ -3,7 +3,7 @@ import { weekdayOf } from "../holidays";
 import { STORM, stormLevel } from "../storm";
 import { P } from "./params";
 import type { DayInput, Insight } from "./types";
-import { cap, diff, f1, md, n, shown, signed, versus } from "./words";
+import { cap, diff, f1, md, n, s1, shown, signed, versus } from "./words";
 
 export function dayOwn(x: DayInput): Insight[] {
   const out: Insight[] = [];
@@ -16,20 +16,22 @@ export function dayOwn(x: DayInput): Insight[] {
   const fc = row.type === "forecast";
   if (x.typhoon) out.push({ kind: "day.typhoon", section: "day", score: 3.3, must: true, facts: {}, text: x.typhoon });
   // 雨と日照：どちらか目立つほう1つ（今の dayComment と同じ条件・同じ言い方）。雨は必ず言う。
-  if (rain != null && rain >= P.rain.heavy)
+  // 言葉の境目は見せる桁の数で（s1、D7）。寒暖差は見せる最高と最低の差（diff、N9）で、文の数も同じ差。
+  if (rain != null && s1(rain) >= P.rain.heavy)
     out.push({ kind: "day.rain", section: "day", must: true, score: P.rain.w * cap(rain / P.rain.step), facts: { rain }, text: `まとまった雨（${f1(rain)}mm）。` });
-  else if (rain != null && rain >= P.rain.at)
-    out.push({ kind: "day.rain", section: "day", must: true, score: P.rain.w * cap(Math.max(0.6, rain / P.rain.step)), facts: { rain }, text: `雨が${f1(rain)}mm${sun != null && sun >= 5 ? "、晴れ間もあり" : ""}。` });
-  else if (sun != null && sun >= P.sunshine.much)
+  else if (rain != null && s1(rain) >= P.rain.at)
+    out.push({ kind: "day.rain", section: "day", must: true, score: P.rain.w * cap(Math.max(0.6, rain / P.rain.step)), facts: { rain }, text: `雨が${f1(rain)}mm${sun != null && s1(sun) >= 5 ? "、晴れ間もあり" : ""}。` });
+  else if (sun != null && s1(sun) >= P.sunshine.much)
     out.push({ kind: "day.sunshine", section: "day", score: P.sunshine.w * cap(sun / P.sunshine.much), facts: { sun }, text: `日差しがたっぷり（日照${f1(sun)}時間）。` });
-  else if (sun != null && sun < P.sunshine.none) out.push({ kind: "day.sunshine", section: "day", score: P.sunshine.w, facts: { sun }, text: `日差しはほとんどなし。` });
+  else if (sun != null && s1(sun) < P.sunshine.none) out.push({ kind: "day.sunshine", section: "day", score: P.sunshine.w, facts: { sun }, text: `日差しはほとんどなし。` });
   const level = stormLevel(n(row.windMax) ?? n(row.wind), n(row.gust));
   if (level) {
     const gust = n(row.gust);
     out.push({ kind: "day.wind", section: "day", must: true, score: P.wind.w, facts: gust != null ? { gust } : {}, text: `${STORM[level].label}${gust != null ? `（最大瞬間${f1(gust)}m/s）` : ""}${fc ? "の見込み" : ""}。` });
   }
-  if (max != null && min != null && max - min >= P.diurnal.at)
-    out.push({ kind: "day.diurnal", section: "day", score: P.diurnal.w * cap((max - min) / P.diurnal.at), facts: { range: +(max - min).toFixed(1) }, text: `寒暖差が${f1(max - min)}℃と大きめ。`, rows: [{ k: "寒暖差", v: `${f1(max - min)}℃`, d: "大きめ", own: true, fc }] });
+  const range = max != null && min != null ? diff(max, min) : null;
+  if (range != null && range >= P.diurnal.at)
+    out.push({ kind: "day.diurnal", section: "day", score: P.diurnal.w * cap(range / P.diurnal.at), facts: { range }, text: `寒暖差が${f1(range)}℃と大きめ。`, rows: [{ k: "寒暖差", v: `${f1(range)}℃`, d: "大きめ", own: true, fc }] });
   return out;
 }
 
@@ -86,7 +88,7 @@ export function dayFlow(x: DayInput): Insight[] {
   // 次の日の朝の冷え込み（今日と先の日だけ）。
   const min = n(row.min);
   const nmin = n(x.next?.min);
-  if (x.date >= x.today && x.next && min != null && nmin != null && (min - nmin >= P.nextMorning.drop || nmin <= P.nextMorning.cold))
+  if (x.date >= x.today && x.next && min != null && nmin != null && (diff(min, nmin) >= P.nextMorning.drop || s1(nmin) <= P.nextMorning.cold))
     out.push({
       kind: "day.nextMorning", section: "ahead",
       score: P.nextMorning.w * cap(Math.max(1, (min - nmin) / P.nextMorning.drop)),

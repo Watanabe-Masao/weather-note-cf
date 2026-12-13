@@ -2,7 +2,7 @@
 import { holidayName, weekdayOf } from "../holidays";
 import { P } from "./params";
 import type { Insight, PairInput, Sky } from "./types";
-import { cap, diff, f1, md, n } from "./words";
+import { cap, diff, f1, md, n, s1 } from "./words";
 
 const SKY: Record<Exclude<Sky, null>, string> = { sun: "晴れ", cloud: "くもり", rain: "雨" };
 /** 内閣府の一覧では、振替休日と国民の休日が「休日」。 */
@@ -52,7 +52,8 @@ export function pairInsights(x: PairInput): Insight[] {
   // ほかの違い：雨の有無、日照。
   const ra = n(a?.rain);
   const rb = n(b.rain);
-  if (ra != null && rb != null && ra >= P.pair.rain !== rb >= P.pair.rain) {
+  // 雨の有無の境目は見せる桁の数で（s1、D7。探り P10：0.96 と 1.04 を「1.0mm 降り／1.0mm」と違いとして言っていた）。
+  if (ra != null && rb != null && s1(ra) >= P.pair.rain !== s1(rb) >= P.pair.rain) {
     // 見込みの印は、予報の側の値に付ける（12/13 段2 の審査 SA-03・SB-10：行の終わりに 1 つ付けていたので、
     // 「今日 雨なし／比較日 5.1mm 見込み」と比較日の実績に付いて見えた）。比較日だけ予報・両方予報も同じ決まり。
     // 「雨なし」と言えるのは、実績で気象庁の表が「--」（現象なし、品質 none）のときだけ（DS-10。12/13 段2 の再審査 SA-R2-05：
@@ -63,7 +64,7 @@ export function pairInsights(x: PairInput): Insight[] {
     const noneA = !aFc && a?.quality?.rain === "none";
     const noneB = !bFc && b.quality?.rain === "none";
     const short = (v: number, none: boolean) => (none ? "雨なし" : `${f1(v)}mm`);
-    const wetA = ra >= P.pair.rain;
+    const wetA = s1(ra) >= P.pair.rain;
     const textA = `${T}は${noneA ? "雨なし" : `雨が${f1(ra)}mm`}${aFc ? "の見込み" : ""}です。`;
     const textB = !wetA ? `比較日は雨が${f1(rb)}mm${bFc ? "の見込み" : "降り"}、` : `比較日は${noneB ? "雨なし" : `雨が${f1(rb)}mm`}${bFc ? "の見込み" : ""}、`;
     out.push({
@@ -74,7 +75,8 @@ export function pairInsights(x: PairInput): Insight[] {
   }
   const sa = n(a?.sun);
   const sb = n(b.sun);
-  if (sa != null && sb != null && Math.abs(sb - sa) >= P.pair.sun) {
+  // 日照の差の境目も、見せる数どうしの差で（diff、N9）。
+  if (sa != null && sb != null && Math.abs(diff(sb, sa)) >= P.pair.sun) {
     // 見込みは予報の側の値に付ける（SA-R2-06）。
     const aFc = a?.type === "forecast";
     const bFc = b.type === "forecast";
