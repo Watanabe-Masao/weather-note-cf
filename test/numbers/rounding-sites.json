@@ -131,10 +131,6 @@
   "kind": "unclassified",
   "n": 2
  },
- "shared/insights/day.ts#dayOwn:toFixed": {
-  "kind": "unclassified",
-  "n": 1
- },
  "shared/insights/issue.ts#d1:toFixed": {
   "kind": "unclassified",
   "n": 3
@@ -419,11 +415,6 @@
  "shared/wpe/tempFall.ts#tempFallCandidates:Math.round": {
   "kind": "unclassified",
   "n": 1
- },
- "src/monthWeek.ts#weekGroupText:toFixed": {
-  "kind": "ratio",
-  "n": 1,
-  "why": "日数の項目（count）の割合（%）。12/13 再審査 B-R2-05 で MonthReview の WeekDetail.show から移した（移すだけ）"
  },
  "src/App.tsx#hourHeight:Math.round": {
   "kind": "geom",
@@ -942,6 +933,11 @@
   "n": 1,
   "why": "評価の指標（RPS）を小数3桁に。気象の値ではない"
  },
+ "src/monthWeek.ts#weekGroupText:toFixed": {
+  "kind": "ratio",
+  "n": 1,
+  "why": "日数の項目（count）の割合（%）。12/13 再審査 B-R2-05 で MonthReview の WeekDetail.show から移した（移すだけ）"
+ },
  "src/research/analysis.ts#quantile:Math.floor": {
   "kind": "other",
   "n": 1,
@@ -1388,7 +1384,6 @@
   "n": 1,
   "why": "グラフの目盛りの範囲の端"
  },
-
  "src/ui/MoonSheet.tsx#MoonSheet:Math.floor": {
   "kind": "time",
   "n": 2,
