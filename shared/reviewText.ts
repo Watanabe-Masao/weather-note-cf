@@ -190,7 +190,7 @@ export const REVIEW_SYSTEM = [
   "5. 「です・ます」で書く。説明や前置き、見出しは書かず、文だけを返す。",
 ].join("\n");
 
-export type ReviewReason = "empty" | "long" | "sentences" | "numbers" | "versus" | "lower" | "advice" | "judgement" | "latin" | "future";
+export type ReviewReason = "empty" | "long" | "sentences" | "numbers" | "binding" | "versus" | "lower" | "advice" | "judgement" | "latin" | "future";
 
 const ADVICE = /上着|傘|お出かけ|日和|注意|気をつけ|ください|ましょう|おすすめ|洗濯|熱中症|体調|暖かくして|快適|過ごしやす|絶好|残念|嬉し|楽し/;
 const FUTURE = /見込み|予報|予想|でしょう|見通し|来月|今後/;
@@ -198,6 +198,26 @@ const FUTURE = /見込み|予報|予想|でしょう|見通し|来月|今後/;
 const VERSUS = /(前年同曜日|前年|昨年|去年|平年|ここ5年)(?:の[^、。]{0,8})?(?:より|に比べて?|と比べて?)(?:も)?\s*(\d+(?:\.\d+)?)\s*(℃|mm|時間|日)\s*(高|低|多|少な)/g;
 const pairs = (s: string) =>
   [...half(s).matchAll(VERSUS)].map((m) => `${/平年/.test(m[1]) ? "平年" : /5年/.test(m[1]) ? "ここ5年" : "前年"}|${Number(m[2])}|${m[3]}|${m[4][0]}`);
+
+/** 数を結ぶ項目の言葉（段2 工程8b）。長い言葉を先に（「雨の日」は「雨」より前、同じ場所なら長い方）。 */
+const ITEMS = ["最高気温", "最低気温", "平均気温", "最高", "最低", "平均", "雨の日", "雨の量", "雨", "日照", "日差し", "真夏日", "夏日", "冬日", "晴れの日"];
+/** 文の i 文字目の数が、どの項目の数か（すぐ前にある項目の言葉。無ければ ""）。 */
+function itemAt(t: string, i: number): string {
+  // 同じ文の中だけを見る（前の文の項目を持ち込まない）。
+  const from = t.lastIndexOf("。", i - 1);
+  let best = "";
+  let pos = -1;
+  for (const w of ITEMS) {
+    const j = t.lastIndexOf(w, i - 1);
+    if (j <= from) continue;
+    if (j > pos || (j === pos && w.length > best.length)) [best, pos] = [w, j];
+  }
+  const norm: Record<string, string> = { 最高気温: "最高", 最低気温: "最低", 平均気温: "平均", 雨の量: "雨", 日差し: "日照" };
+  return pos < 0 ? "" : (norm[best] ?? best);
+}
+/** 数と項目の組（「最高|25」）。 */
+const boundOf = (s: string) =>
+  [...half(s).matchAll(/\d+\/\d+|\d+(?:\.\d+)?/g)].filter((m) => !m[0].includes("/")).map((m) => `${itemAt(half(s), m.index!)}|${Number(m[0])}`);
 
 /** AI の文を検査する。通れば []。 */
 export function verifyReview(facts: string[], text: string): ReviewReason[] {
@@ -209,6 +229,9 @@ export function verifyReview(facts: string[], text: string): ReviewReason[] {
   if (n > 4) out.push("sentences");
   const known = new Set(numbersOf(facts.join("")));
   if (numbersOf(t).some((x) => !known.has(x))) out.push("numbers");
+  // 数を、事実と同じ項目に結んで使う（最高と最低の入れ替え・雨と日照の入れ替えを落とす。段2 工程8b、SA-10）。
+  const bound = new Set(facts.flatMap(boundOf));
+  if (!out.includes("numbers") && boundOf(t).some((b) => !bound.has(b))) out.push("binding");
   const ok = new Set(pairs(facts.join("")));
   // 平年は事実に無い（12/1 から ここ5年：DS-12）。「平年並み」のような言い方も相手の取り違え。
   if (pairs(t).some((p) => !ok.has(p)) || /平年/.test(t)) out.push("versus");
@@ -221,10 +244,12 @@ export function verifyReview(facts: string[], text: string): ReviewReason[] {
   // 下限（「少なくとも」の付いた数）を、合計や確定の数として言い換えない（P5c-2b、集計の契約 2-5）：
   // 事実で「少なくとも」の付いた数を AI が使うなら、すぐ前に「少なくとも」か、すぐ後に「以上」が要る。
   // 数は値で比べる（「54.0」と「54」は同じ数。12/13 雨・日照を 0.1 の桁にしたので、AI が「54」と書くと素通りしていた）。
-  const lowers = new Set([...half(facts1).matchAll(/少なくとも(\d+(?:\.\d+)?)/g)].map((m) => String(Number(m[1]))));
+  // 下限は項目に結ぶ（段2 工程8b、R2-08：雨が「少なくとも1.0」の月に、日照の確定の「1.0時間」まで断っていた）。
+  const hf = half(facts1);
+  const lowers = new Set([...hf.matchAll(/少なくとも(\d+(?:\.\d+)?)/g)].map((m) => `${itemAt(hf, m.index!)}|${Number(m[1])}`));
   const ht = half(t);
   for (const m of ht.matchAll(/\d+(?:\.\d+)?/g)) {
-    if (!lowers.has(String(Number(m[0]))) || /[\d.]/.test(ht[m.index! - 1] ?? "")) continue;
+    if (!lowers.has(`${itemAt(ht, m.index!)}|${Number(m[0])}`) || /[\d.]/.test(ht[m.index! - 1] ?? "")) continue;
     const before = ht.slice(Math.max(0, m.index! - 8), m.index!);
     const after = ht.slice(m.index! + m[0].length, m.index! + m[0].length + 6);
     if (!/少なくとも\s*$/.test(before) && !/^\s*(mm|時間|日)?\s*以上/.test(after)) {

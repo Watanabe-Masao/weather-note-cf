@@ -16,7 +16,7 @@
 
 import { hasStatJudgement } from "../judgement";
 
-export type VerifyReason = "empty" | "long" | "sentences" | "numbers" | "direction" | "who" | "terms" | "topic" | "tense" | "advice" | "judgement" | "latin";
+export type VerifyReason = "empty" | "long" | "sentences" | "numbers" | "binding" | "direction" | "who" | "terms" | "topic" | "tense" | "advice" | "judgement" | "latin";
 
 /** 全角の数字・小数点・斜線・符号を半角に。 */
 export const half = (s: string) => s.replace(/[０-９．／－＋]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
@@ -55,6 +55,26 @@ const FORECAST = /見込み|予報|予想|でしょう|そうです|見通し/;
 /** 根拠が元の文に無い勧め・気持ちの言葉。 */
 const ADVICE = /上着|傘|お出かけ|日和|注意|気をつけ|ください|ましょう|おすすめ|洗濯|熱中症|体調|暖かくして|快適|過ごしやす|絶好|残念|嬉し|楽し/;
 
+/** 数を、どの側・どの項目に結ぶかを見る言葉（段2 工程8b、SA-10・外部の P4：数と言葉の集まりが同じなら、側や最高・最低を入れ替えても通っていた）。 */
+const ITEMS = ["最高", "最低", "平均", "寒暖差", "雨", "日照", "風", "朝"];
+/**
+ * 数ごとに、すぐ前にある側の言葉（WHO）と項目の言葉（ITEMS）を結んだ組（「比較日|雨|5.1」）。並べ替えた集まりで比べる。
+ * 語順を大きく入れ替えた言い換えは、意味が同じでも落ちることがある（落ちれば決まりの文に戻るので、利用者に誤りは出ない）。
+ */
+export function bindingsOf(s: string): string[] {
+  const t = half(s);
+  const last = (words: string[], at: number) => {
+    let best = "";
+    let pos = -1;
+    for (const w of words) {
+      const i = t.lastIndexOf(w, at - 1);
+      if (i > pos || (i === pos && w.length > best.length)) [best, pos] = [w, i];
+    }
+    return pos < 0 ? "" : best;
+  };
+  return [...t.matchAll(/\d+(?:\.\d+)?(?:\/\d+)?/g)].map((m) => `${last(WHO, m.index!)}|${last(ITEMS, m.index!)}|${m[0].includes("/") ? m[0] : String(Number(m[0]))}`).sort();
+}
+
 const has = (s: string, re: RegExp) => re.test(s);
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -68,6 +88,7 @@ export function verifyLine(rule: string, ai: string): VerifyReason | null {
   const count = (s: string) => s.replace(/。\s*$/, "").split("。").length;
   if (/\n/.test(a) || count(a) > count(r)) return "sentences";
   if (!sameSet(numbersOf(r), numbersOf(a))) return "numbers";
+  if (!sameSet(bindingsOf(r), bindingsOf(a))) return "binding";
   for (const [, re] of DIRECTIONS) if (has(r, re) !== has(a, re)) return "direction";
   for (const w of WHO) if (r.includes(w) !== a.includes(w)) return "who";
   for (const w of TERMS) if (r.includes(w) !== a.includes(w)) return "terms";
