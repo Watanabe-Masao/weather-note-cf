@@ -2,7 +2,7 @@
 // 穴の状態・所の 4 段階の判定・検査の理由（12/13 再審査 A-R2-03・B-R2-03・B-R2-06、渡辺さん J8）。
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
-import { areaVerdictOf, catchReasonOf, holeStateOf, receivedOf } from "../../scripts/break-check-lib.mjs";
+import { areaVerdictOf, catchReasonOf, holeStateOf, receivedOf, refCheckOf } from "../../scripts/break-check-lib.mjs";
 
 describe("受け取った側だけを返す", () => {
   it("文字の toMatch：期待の正規表現の中の文字は返さない（板 B の実演の形）", () => {
@@ -78,5 +78,29 @@ describe("板の実験：狙った検査の印と、引き継ぎの参照先", (
     expect(areaVerdictOf({ results: [{ mutation: "X-a", verdict: "守られている" }], restoredAndGreen: true, noMutation: [], holes: [{ hole: "穴", must: true, ...h }] }).verdict).toBe("済んでいない");
     const ok = holeStateOf({}, { filled: false, handed: { kind: "verified", to: "B", evidence: "B の S2", ref: { ledger: "state", rule: "S2" } }, resolve: () => ({ ok: true }) });
     expect(ok.state).toBe("引き継ぎ済み");
+  });
+});
+
+// 確かめ済みの引き継ぎの参照先（12/13 段2 の設計 5 章、正しさの板 SA-08）：空・重なり・期待との違い・一部だけ・回していないを通さない
+describe("参照先の決まりの確かめ（refCheckOf）", () => {
+  const ok = (id: string) => ({ rule: "R", mutation: id, verdict: "守られている" });
+  const rule = (ids: string[], expect?: string[]) => ({ id: "R", mutations: ids.map((id) => ({ id })), ...(expect ? { expect } : {}) });
+  it("全部守られていて、期待する id と同じなら確かめ済み", () => {
+    expect(refCheckOf(rule(["A", "B"], ["A", "B"]), [ok("A"), ok("B")]).ok).toBe(true);
+  });
+  it("壊し方が 0 の決まりは通さない（前は id が空のまま通りえた）", () => {
+    expect(refCheckOf(rule([]), []).why).toBe("R に壊し方が無い");
+  });
+  it("壊し方の id が重なれば通さない", () => {
+    expect(refCheckOf(rule(["A", "A"]), [ok("A")]).why).toBe("R の壊し方の id が重なる：A");
+  });
+  it("期待する id が欠けていれば通さない（壊し方が消えた）", () => {
+    expect(refCheckOf(rule(["A"], ["A", "B"]), [ok("A")]).why).toBe("R の壊し方が期待する id と違う（欠け：B、余り：なし）");
+  });
+  it("一部だけ回した結果は通さない", () => {
+    expect(refCheckOf(rule(["A"]), [ok("A")], { only: true }).why).toBe("参照先の結果が一部だけ回したもの（--only）");
+  });
+  it("守られていない・回していない壊し方があれば通さない", () => {
+    expect(refCheckOf(rule(["A", "B"]), [ok("A"), { rule: "R", mutation: "B", verdict: "生き残った" }]).why).toBe("R で、守られていない・回していない壊し方：B");
   });
 });

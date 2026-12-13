@@ -74,3 +74,24 @@ export function catchReasonOf({ found, failed, broken, got, want, exact, echo, e
   if (!checkHit) return "無効（誤答は合うが、狙った検査の印で落ちていない）";
   return "狙った誤答で落ちた";
 }
+
+/**
+ * 確かめ済みの引き継ぎの参照先の決まり（rule）と、その台帳の結果（results）から、引き継ぎを確かめ済みと言えるか（12/13 段2 の設計 5 章、SA-08）。
+ *   - 決まりに壊し方が 1 つも無ければ不合格（空のまま通らない）。壊し方の id の重なりも不合格。
+ *   - 決まりが期待する id の集まり（expect）を持つなら、壊し方の id の集まりと同じであること（欠け・余り）。
+ *   - どの壊し方も、結果で「守られている」こと（回していない・一部だけ回した結果も不合格）。
+ */
+export function refCheckOf(rule, results, { only = false } = {}) {
+  const ids = (rule.mutations ?? []).map((m) => m.id);
+  if (!ids.length) return { ok: false, why: `${rule.id} に壊し方が無い` };
+  const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+  if (dup.length) return { ok: false, why: `${rule.id} の壊し方の id が重なる：${[...new Set(dup)].join("・")}` };
+  if (rule.expect) {
+    const missing = rule.expect.filter((id) => !ids.includes(id));
+    const extra = ids.filter((id) => !rule.expect.includes(id));
+    if (missing.length || extra.length) return { ok: false, why: `${rule.id} の壊し方が期待する id と違う（欠け：${missing.join("・") || "なし"}、余り：${extra.join("・") || "なし"}）` };
+  }
+  if (only) return { ok: false, why: "参照先の結果が一部だけ回したもの（--only）" };
+  const bad = ids.filter((id) => !results.some((r) => r.rule === rule.id && r.mutation === id && r.verdict === "守られている"));
+  return bad.length ? { ok: false, why: `${rule.id} で、守られていない・回していない壊し方：${bad.join("・")}` } : { ok: true };
+}
