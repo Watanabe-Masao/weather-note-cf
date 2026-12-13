@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "be7f0f7b",
- "at": "2026-12-13T14:06:38.341Z",
+ "head": "f3f6431b",
+ "at": "2026-12-13T16:01:00.568Z",
  "results": [
   {
    "rule": "C01",
@@ -87,6 +87,28 @@
      "message": "AssertionError: expected '+0.9' to be '+0.8' // Object.is equality",
      "received": [
       "+0.9"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C04",
+   "mutation": "C04-s1",
+   "why": "気づきの文の差を、引いてから丸める（外部の n13：表 2.8、文 2.9 になる）",
+   "wrong": 2.9,
+   "catch": [
+    {
+     "file": "test/quality/sentences.test.ts",
+     "test": "層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
+     "wrong": "K3 表の差「2.8℃」が文に無い",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: K3 表の差「2.8℃」が文に無い：寒暖差が10.1℃と大きめ。／最高気温は1日前より2.9℃高い。1週前の木曜（12/3）より2.1℃高い。／1日後（12/11）の最高気温は20.0℃。この日より2.1℃低い。1週後の木曜（12/17）の最高気温は20.0℃。この日より2.1℃低い見込み。／最高気温22.1℃は、前後1か月（41日分、先は7日先の予報まで）でいちばん高い。／最低気温",
+     "received": [
+      "Error: K3 表の差「2.8℃」が文に無い：寒暖差が10.1℃と大きめ。／最高気温は1日前より2.9℃高い。1週前の木曜（12/3）より2.1℃高い。／1日後（12/11）の最高気温は20.0℃。この日より2.1℃低い。1週後の木曜（12/17）の最高気温は20.0℃。この日より2.1℃低い見込み。／最高気温22"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -670,6 +692,41 @@
      "message": "AssertionError: expected '20.4]｜18.1｜+2.3' to be '20.4]｜18.1｜' // Object.is equality",
      "received": [
       "20.4]｜18.1｜+2.3"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C22",
+   "mutation": "C22-s1",
+   "why": "気づきの材料の入口で資料不足を外さない（外部の n16）",
+   "wrong": 3.44,
+   "catch": [
+    {
+     "file": "test/quality/sentences.test.ts",
+     "test": "層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
+     "wrong": "K4 資料不足の値 3.4 を言っている",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: K4 資料不足の値 3.4 を言っている：最低気温3.4℃は、前後1か月（41日分、先は7日先の予報まで）でいちばん低い。",
+     "received": [
+      "Error: K4 資料不足の値 3.4 を言っている：最低気温3.4℃は、前後1か月（41日分、先は7日先の予報まで）でいちばん低い。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/quality/sentences.test.ts",
+     "test": "層 2 文を作る所（文の登録） 比較日の気づき（shared/insights/pair.ts、材料は pairInputOf）：5 つの確かめ",
+     "wrong": "K4 資料不足の値 8.4 を言っている",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: K4 資料不足の値 8.4 を言っている：比較日は雨が0.0mm、対象日は雨が8.4mmです。",
+     "received": [
+      "Error: K4 資料不足の値 8.4 を言っている：比較日は雨が0.0mm、対象日は雨が8.4mmです。"
      ],
      "reason": "狙った誤答で落ちた"
     }
