@@ -363,7 +363,8 @@
     "use": [
      "src/compareBoardRead.ts boardDiffCell",
      "src/ui/CompareSummary.tsx 行の digits",
-     "src/daySummaryLines.ts airLine"
+     "src/daySummaryLines.ts airLine",
+     "shared/insights/words.ts shown（気づきの文の数。12/13 段2 に足した 7 つの 7）"
     ]
    },
    "answers": [
@@ -376,6 +377,11 @@
      "module": "src/design/format.ts",
      "expr": "M.signedDiff(10, 10, 1)",
      "expect": "±0.0"
+    },
+    {
+     "module": "shared/insights/words.ts",
+     "expr": "M.shown({type:'forecast'},24)",
+     "expect": "24.0"
     }
    ],
    "mutations": [
@@ -424,6 +430,25 @@
        "wrong": "のはずが \"±0\""
       }
      ]
+    },
+    {
+     "id": "C16-i",
+     "why": "気づきの文だけ、予報の整数を整数のまま書く（探り P2 の本番の誤りに戻す）",
+     "file": "shared/insights/words.ts",
+     "find": "export const shown = (_row: WeatherRow, v: number) => f1(v);",
+     "replace": "export const shown = (_row: WeatherRow, v: number) => (_row.type === \"forecast\" && Number.isInteger(v) ? String(v) : f1(v));",
+     "catch": [
+      {
+       "file": "test/insights/insights.test.ts",
+       "test": "1日の候補 次の日の朝の冷え込みは、今日と先の日だけ",
+       "wrong": "明日の朝は4℃まで下がる見込み。",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/words.ts",
+      "expr": "M.shown({type:'forecast'},24)"
+     }
     }
    ],
    "layer": 3,

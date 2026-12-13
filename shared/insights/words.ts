@@ -10,8 +10,12 @@ export const cap = (v: number) => Math.min(3, v);
  * 境目の判定だけに使う。点数（score）は丸める前のまま。
  */
 export const s1 = (v: number) => roundJma(v, 1);
-/** 表と同じ書き方：予報の整数は整数のまま、ほかは小数1桁。 */
-export const shown = (row: WeatherRow, v: number) => (row.type === "forecast" && Number.isInteger(v) ? String(v) : f1(v));
+/**
+ * 表と同じ書き方：小数 1 桁（C16・Y10「桁は 1 つの表」）。12/13 段2 に足した 7 つの 7（探り P2、本番の誤り）：前は「予報の整数は整数のまま」で、
+ * 表と短い形が「24.0℃」の日に文だけ「24℃」と書いていた（表は 12/12 に小数 1 桁へそろえたのに、ここだけ残っていた）。
+ * row は呼ぶ側の形を変えないために残す（予報か実績かで書き方を変えない）。
+ */
+export const shown = (_row: WeatherRow, v: number) => f1(v);
 /** 画面用の差（数と単位の正本 N9）：表の差（src/design/format.ts signedDiff）と同じ、小数1桁に丸めた値どうしの差。解析の差には使わない。 */
 export const diff = (a: number, b: number) => roundJma(roundJma(a, 1) - roundJma(b, 1), 1);
 /** 短い形の差：「+4.0℃」「−2.1℃」。same 未満は「ほぼ同じ」。 */
