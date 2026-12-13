@@ -1,7 +1,7 @@
 {
  "ledger": "test/quality/rules/day.json",
- "head": "205f4f7d",
- "at": "2026-12-13T01:07:11.542Z",
+ "head": "447fbf81",
+ "at": "2026-12-13T04:56:13.452Z",
  "results": [
   {
    "rule": "D2",
@@ -299,15 +299,64 @@
    "verdict": "守られている"
   },
   {
+   "rule": "D4",
+   "mutation": "D4-g",
+   "why": "今日の分け方の降水：欠けた時間があっても、そろった合計のように出す（12/13 試験の在り方の外の審査 T1-01 の前の形、P0）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "3.0 mm",
+   "catch": [
+    {
+     "file": "test/data/today-split-rain.test.ts",
+     "test": "今日の分け方：降水の合計と、そろった時間 観測の 2 時が欠測（1・×・2）：「3.0 mm（2時間分）」",
+     "wrong": "3.0 mm",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '3.0 mm' to be '3.0 mm（2時間分）' // Object.is equality",
+     "received": [
+      "3.0 mm"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D4",
+   "mutation": "D4-h",
+   "why": "今日の分け方：あるはずの時間を、行の数で数える（時刻の行そのものが抜けたのを見逃す。T1-01 の取り違え）",
+   "wrong": "",
+   "catch": [
+    {
+     "file": "test/data/today-split-rain.test.ts",
+     "test": "今日の分け方：降水の合計と、そろった時間 観測の 2 時の行そのものが無い：「3.0 mm（2時間分）」",
+     "wrong": "3.0 mm",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '3.0 mm' to be '3.0 mm（2時間分）' // Object.is equality",
+     "received": [
+      "3.0 mm"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "D5",
    "mutation": "D5-a",
-   "why": "欠けた 1 時間を飛ばして合計する",
+   "why": "欠けた 1 時間を飛ばして合計する。誤答は受け取った値まで書く（12/13 外の審査 T1-07：「P-4」だけだと return 0 にしても当たった）",
    "wrong": 23,
    "catch": [
     {
      "file": "test/quality/packages.test.ts",
      "test": "層 2 型「期間の代表」 dailyRadiation 日の日射量（実績の日、24 時間）",
-     "wrong": "P-4",
+     "wrong": "欠けた 1 時間（null） は null のはずが 299",
      "echo": false,
      "found": 1,
      "failed": 1,
@@ -337,6 +386,29 @@
      "message": "AssertionError: expected 12.3 to be null // Object.is equality",
      "received": [
       "12.3"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D5",
+   "mutation": "D5-c",
+   "why": "予報の日の日射：昼の空欄も 0 として足す（12/13 外の審査 T1-02 の前の形、P0）",
+   "wrong": 10.8,
+   "catch": [
+    {
+     "file": "test/wpe/m6-break.test.ts",
+     "test": "D-P7-02 日射の「夜の空欄は 0」を日中に広げない 予報の日に日中（12時）が欠けたら、0 として足さない（合計を出さない）",
+     "wrong": "10.8",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 10.8 to be null // Object.is equality",
+     "received": [
+      "10.8"
      ],
      "reason": "狙った誤答で落ちた"
     }
