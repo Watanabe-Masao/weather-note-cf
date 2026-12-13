@@ -3,6 +3,8 @@
 // day, how far the wind went past JMA's criteria. Under the values: the day by time band (weather) and
 // by the hour (temperature and rain, a small graph).
 
+import { dayValueClaim } from "../../shared/claims/day";
+import { claimValueText } from "../claimWords";
 import { dayText } from "../sourceTag";
 import { TyphoonSheet } from "./lazyScreens";
 import { dayWeatherOf } from "../../shared/dayWeather";
@@ -29,7 +31,7 @@ import { DayWeatherIcon, StormMark } from "./WeatherIcon";
 import { useTyphoonOn } from "../data/typhoonDays";
 import type { TyphoonInfo } from "../data/typhoonNow";
 import { TyphoonTag } from "./TyphoonTag";
-import { formatNumber } from "../../shared/numbers";
+import { formatNumber, NO_VALUE } from "../../shared/numbers";
 
 export type { DaySummaryAsk };
 
@@ -51,6 +53,8 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   }, [store, station, date, other]);
   // 日の値の書き方は表と同じ（桁は項目ごとに 1 つ、src/sourceTag.ts dayText、2026-11-24・11/29）。
   const v = (row: WeatherRow | null, k: string, unit: string) => (row ? dayText(row, k, formatValue(row[k], unit)) : "—");
+  // 段2（移すだけ）：最高・最低・雨は日の主張から（1 日の画面・ひと目と同じ言葉、D9）。
+  const cv = (row: WeatherRow | null, k: "max" | "min" | "rain") => (row ? claimValueText(dayValueClaim(row, station, k), 1) : NO_VALUE);
   const d = (k: string, unit: string) => (a && b ? signedDiff(num(a[k]), num(b[k]), unit) : "");
   // An estimated weather says so in its word, and why under the words (not only in a title, #296).
   const word = (row: WeatherRow | null) => {
@@ -61,9 +65,9 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   const estimated = [a, other ? b : null].some((r) => r && dayWeatherOf(r, station).estimated);
   const rows: ReadoutRow[] = [
     { key: "wx", label: "天気", text: true, a: word(a), b: other ? word(b) : "—" },
-    { key: "max", label: "最高", unit: "℃", color: DATA.hot, a: v(a, "max", "℃"), b: v(b, "max", "℃"), diff: d("max", "℃") },
-    { key: "min", label: "最低", unit: "℃", color: DATA.cold, a: v(a, "min", "℃"), b: v(b, "min", "℃"), diff: d("min", "℃") },
-    { key: "rain", label: "降水", unit: "mm", color: DATA.rain, a: v(a, "rain", "mm"), b: v(b, "rain", "mm"), diff: d("rain", "mm") },
+    { key: "max", label: "最高", unit: "℃", color: DATA.hot, a: cv(a, "max"), b: cv(b, "max"), diff: d("max", "℃") },
+    { key: "min", label: "最低", unit: "℃", color: DATA.cold, a: cv(a, "min"), b: cv(b, "min"), diff: d("min", "℃") },
+    { key: "rain", label: "降水", unit: "mm", color: DATA.rain, a: cv(a, "rain"), b: cv(b, "rain"), diff: d("rain", "mm") },
     { key: "sun", label: "日照", unit: "h", color: DATA.sun, a: v(a, "sun", "h"), b: v(b, "sun", "h"), diff: d("sun", "h") },
     { key: "wind", label: "平均風速", unit: "m/s", color: DATA.wind, a: v(a, "wind", "m/s"), b: v(b, "wind", "m/s"), diff: d("wind", "m/s") },
     { key: "windMax", label: "最大風速", unit: "m/s", color: DATA.wind, a: v(a, "windMax", "m/s"), b: v(b, "windMax", "m/s"), diff: d("windMax", "m/s") },

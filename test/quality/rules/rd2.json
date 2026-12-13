@@ -201,10 +201,10 @@
    "mutations": [
     {
      "id": "RD18b",
-     "why": "ひと目の日の値：単位を取り違えて整数の桁で出す（formatValue の単位を % に）",
+     "why": "ひと目の最高・最低を整数の桁で出す（主張の言葉の桁を 0 に。段2 で主張から作るように移した）",
      "file": "src/ui/DayGlance.tsx",
-     "find": "  const v = (k: string, unit: string) => dayText(row, k, formatValue(row[k], unit));",
-     "replace": "  const v = (k: string, _unit: string) => dayText(row, k, formatValue(row[k], \"%\"));",
+     "find": "claimValueText(dayValueClaim(row, station, k), 1)}",
+     "replace": "claimValueText(dayValueClaim(row, station, k), 0)}",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり D9",
      "catch": [
       {
@@ -217,10 +217,10 @@
     },
     {
      "id": "RD19b",
-     "why": "1 日のまとめの札（DaySummaryCard）：単位を取り違えて整数の桁で出す",
+     "why": "まとめの札の最高・最低を整数の桁で出す（主張の言葉の桁を 0 に。段2 で移した）",
      "file": "src/ui/DaySummaryCard.tsx",
-     "find": "  const v = (row: WeatherRow | null, k: string, unit: string) => (row ? dayText(row, k, formatValue(row[k], unit)) : \"—\");",
-     "replace": "  const v = (row: WeatherRow | null, k: string, _unit: string) => (row ? dayText(row, k, formatValue(row[k], \"%\")) : \"—\");",
+     "find": "(row ? claimValueText(dayValueClaim(row, station, k), 1) : NO_VALUE)",
+     "replace": "(row ? claimValueText(dayValueClaim(row, station, k), 0) : NO_VALUE)",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり D9",
      "catch": [
       {
@@ -363,10 +363,10 @@
     },
     {
      "id": "N14",
-     "why": "日のカード：部品が前年同曜日の行でなく今年の行を渡す（使う所）",
+     "why": "日のカードに、前年同曜日の欄として今年の日の主張を渡す（段2 で最高・最低・雨の欄を主張から作るように移した。親の側）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "=> dayCardRow(label, key, unit, color, a, b);",
-     "replace": "=> dayCardRow(label, key, unit, color, a, a);",
+     "find": "claimCardRow(dayCardRow(label, key, unit, color, a, b), a, b);",
+     "replace": "claimCardRow(dayCardRow(label, key, unit, color, a, b), a, a);",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり #987",
      "catch": [
       {
