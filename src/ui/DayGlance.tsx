@@ -39,7 +39,8 @@ import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { dayWeatherOf, hoursWeather } from "../../shared/dayWeather";
 import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { formatNumber, roundJma } from "../../shared/numbers";
-import { meets, TH } from "../../shared/weatherThresholds";
+import { dayValueClaim } from "../../shared/claims/day";
+import { claimValueText, dayRainWord } from "../claimWords";
 
 /** 差の書き方：+3.0 ／ −1.2 ／ ±0.0（丸めた値どうしの差）。 */
 const signedText = (d: number, digits = 1) => `${d > 0 ? "+" : d < 0 ? "−" : "±"}${formatNumber(Math.abs(d), digits)}`;
@@ -167,7 +168,8 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
   const v = (k: string, unit: string) => dayText(row, k, formatValue(row[k], unit));
   const hv = store?.getHours(station, date);
   const hours = hv?.state === "ready" && hv.rows.length ? hv.rows : null;
-  const rain = num(row.rain);
+  // 段2（移すだけ）：最高・最低・雨の数と雨の札の言葉は、日の主張から（shared/claims/day.ts・src/claimWords.ts。1 日の画面と同じ）。
+  const rainC = dayValueClaim(row, station, "rain");
   const sun = num(row.sun);
   const dayLen = shownDayLength(shownSun(date, station)) / 60;
   const wind = hours ? windSummary(hours) : null;
@@ -212,7 +214,7 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
               <span key={k} className="dg-t">
                 <small>{TEMP_NAME[k]}</small>
                 <b className={k === "min" ? "tone-cold" : "tone-hot"}>
-                  {v(k, "℃")}
+                  {k === "temp" ? v(k, "℃") : claimValueText(dayValueClaim(row, station, k), 1)}
                   <i>℃</i>
                 </b>
               </span>
@@ -226,16 +228,14 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
         "rain",
         <>
           <span>降水</span>
-          {/* 「雨なし」と言えるのは、実績で気象庁の表が「--」（現象なし、品質 none）のときだけ（DS-10。12/13 段2 工程2 で気づいた：
-              実績の 0.0 も「雨なし」と言っていた。0.0 は 0.5mm に届かない雨を含む。pair.ts・daySummaryLines.ts と同じ決まり）。
-              ほかの 0 は札の言葉を出さず、下の量（0.0mm）だけを見せる。予報の 0 も「雨なし」と言わない。 */}
-          {!(date === today && radar) && <span className="tone-rain">{rain == null ? "" : meets(TH.dayRainAny, rain) ? "雨あり" : row.type !== "forecast" && row.quality?.rain === "none" ? "雨なし" : ""}</span>}
+          {/* 「雨なし」は実績で気象庁の表が「--」（品質 none）のときだけ（DS-10、#1011）。決まりは主張の言葉 dayRainWord に移した。 */}
+          {!(date === today && radar) && <span className="tone-rain">{dayRainWord(rainC)}</span>}
         </>,
         <>
           {/* レーダーの一言は、名前の横ではなく下の行に（改善レビュー R-06、12/10 渡辺さん A）：横だと 2 行に折れて窮屈。 */}
           {date === today && radar && <span className="dg-radar tone-rain">レーダー：{/雨$/.test(radar) && radar !== "いま雨" ? `${radar}の見込み` : radar}</span>}
           <b className="dg-v tone-rain">
-            {v("rain", "mm")}
+            {claimValueText(rainC, 1)}
             <i>mm</i>
           </b>
           <svg className="dg-strip" viewBox="0 0 120 12" role="img" aria-label="1時間ごとの雨（降った時間を塗る）">

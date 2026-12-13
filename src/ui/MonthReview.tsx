@@ -45,7 +45,7 @@ import { standoutText, standoutsOf } from "../monthReport";
 import { cmpOf, reviewWireOf } from "../monthWire";
 import { monthRainClaims, spanOf } from "../../shared/claims/period";
 import type { Claim } from "../../shared/claims/types";
-import { claimDiffText, claimValueParts } from "../claimWords";
+import { claimCardRow, claimDiffText, claimValueParts } from "../claimWords";
 export { cmpOf };
 import { type WeekMeasure, type WeekVal, weekDays, weekDiff, weekGroupText, weekPair, weekText, weekValue } from "../monthWeek";
 
@@ -1248,7 +1248,8 @@ export function dayCardRow(label: string, key: string, unit: string, color: stri
 }
 function DayCard({ m, date, dateB, a, b }: { m: MonthMetric | null; date: string; dateB: string | null; a: WeatherRow | null; b: WeatherRow | null }) {
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
-  const one = (label: string, key: string, unit: string, color: string): ReadoutRow => dayCardRow(label, key, unit, color, a, b);
+  // 段2（移すだけ）：最高・最低・雨の欄は日の主張から（資料不足の「]」も主張の印から）。差は今までどおり dayCardRow。
+  const one = (label: string, key: string, unit: string, color: string): ReadoutRow => claimCardRow(dayCardRow(label, key, unit, color, a, b), a, b);
   const time = (label: string, key: string, color: string, long = false): ReadoutRow => {
     const va = num(a?.[key]);
     const vb = num(b?.[key]);

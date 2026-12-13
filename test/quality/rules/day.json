@@ -833,6 +833,36 @@
        "exact": true
       }
      ]
+    },
+    {
+     "id": "D9-c",
+     "why": "ひと目の最高の欄に、最低の主張を渡す（段2 で主張から作るように移した所の、親の側）",
+     "file": "src/ui/DayGlance.tsx",
+     "find": "claimValueText(dayValueClaim(row, station, k), 1)}",
+     "replace": "claimValueText(dayValueClaim(row, station, k === \"max\" ? \"min\" : k), 1)}",
+     "catch": [
+      {
+       "file": "test/data/day-figures-parts.test.ts",
+       "test": "同じ日の値は、どの部品でも表と同じ桁（D9） ひと目：最高 19.7（整数の 20 にしない）",
+       "wrong": "9.8",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D9-d",
+     "why": "まとめの札の最高の欄に、最低の主張を渡す（親の側）",
+     "file": "src/ui/DaySummaryCard.tsx",
+     "find": "a: cv(a, \"max\"), b: cv(b, \"max\")",
+     "replace": "a: cv(a, \"min\"), b: cv(b, \"max\")",
+     "catch": [
+      {
+       "file": "test/data/day-figures-parts.test.ts",
+       "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日のまとめの札：最高 19.7",
+       "wrong": "9.8",
+       "exact": true
+      }
+     ]
     }
    ],
    "layer": 3,
@@ -984,10 +1014,10 @@
     },
     {
      "id": "D10-b",
-     "why": "ひと目の札で、0 の雨を品質を見ずに「雨なし」と言う（12/13 段2 工程2 で気づいた本番の誤りに戻す）",
-     "file": "src/ui/DayGlance.tsx",
-     "find": "row.type !== \"forecast\" && row.quality?.rain === \"none\" ? \"雨なし\" : \"\"",
-     "replace": "\"雨なし\"",
+     "why": "ひと目の札で、0 の雨を品質を見ずに「雨なし」と言う（決まりは段2 で主張の言葉 dayRainWord に移した）",
+     "file": "src/claimWords.ts",
+     "find": ": c.marks.noPhenomenon ? \"雨なし\" : \"\";",
+     "replace": ": \"雨なし\";",
      "catch": [
       {
        "file": "test/data/glance-rain-none.test.ts",
