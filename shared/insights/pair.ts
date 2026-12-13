@@ -92,6 +92,8 @@ export function pairInsights(x: PairInput): Insight[] {
     const q = n(x.compareWeek[i]?.max);
     if (p != null && q != null) ds.push(diff(q, p));
   }
+  // 7 日のうち予報の日があれば「見込み」（12/13 段2 に足した 7 つの 1、探り P3。22:28 渡辺さん a）：予報を含む週を言い切らない。
+  const weekFc = [...x.targetWeek, ...x.compareWeek].some((r) => r?.type === "forecast" && n(r.max) != null);
   if (ds.length >= 5) {
     const up = ds.filter((d) => d > 0).length;
     const down = ds.filter((d) => d < 0).length;
@@ -101,10 +103,10 @@ export function pairInsights(x: PairInput): Insight[] {
     if (top >= Math.ceil((ds.length * P.pair.week) / 7))
       out.push({
         kind: "week.trend", section: "week", score: P.pair.weekW * cap(Math.max(1, Math.abs(mean) / 2)), facts: { days: top, mean: Math.abs(mean), n: ds.length },
-        text: `${days}で見ても、${top === ds.length ? `${ds.length}日すべて` : `${top}日は`}比較日の週のほうが${up > down ? "高く" : "低く"}、最高気温の差は平均${f1(Math.abs(mean))}℃です。`,
-        rows: [{ k: `${days}の最高気温`, v: `${top === ds.length ? `${ds.length}日すべて` : `${top}日は`}比較日の週が${up > down ? "高い" : "低い"}`, d: `差は平均${f1(Math.abs(mean))}℃` }],
+        text: `${days}で見ても、${top === ds.length ? `${ds.length}日すべて` : `${top}日は`}比較日の週のほうが${up > down ? "高く" : "低く"}、最高気温の差は平均${f1(Math.abs(mean))}℃${weekFc ? "の見込み" : ""}です。`,
+        rows: [{ k: `${days}の最高気温`, v: `${top === ds.length ? `${ds.length}日すべて` : `${top}日は`}比較日の週が${up > down ? "高い" : "低い"}`, d: `差は平均${f1(Math.abs(mean))}℃`, ...(weekFc ? { fc: true } : {}) }],
       });
-    else out.push({ kind: "week.trend", section: "week", score: P.pair.weekW * 0.8, facts: { up, down, n: ds.length }, text: `${days}では、比較日の週のほうが高い日が${up}日、低い日が${down}日で、週としての差ははっきりしません。`, rows: [{ k: `${days}の最高気温`, v: `比較日の週が高い日 ${up}日／低い日 ${down}日`, d: "差ははっきりしない" }] });
+    else out.push({ kind: "week.trend", section: "week", score: P.pair.weekW * 0.8, facts: { up, down, n: ds.length }, text: `${days}では、比較日の週のほうが高い日が${up}日、低い日が${down}日で、週としての差は${weekFc ? "はっきりしない見込みです" : "はっきりしません"}。`, rows: [{ k: `${days}の最高気温`, v: `比較日の週が高い日 ${up}日／低い日 ${down}日`, d: "差ははっきりしない", ...(weekFc ? { fc: true } : {}) }] });
   }
   return out;
 }

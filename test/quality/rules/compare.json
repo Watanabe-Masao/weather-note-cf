@@ -1012,12 +1012,14 @@
    "rule": "比較日のまとめ（雨・日照・天気）：見込み（予報）の印は、予報の側の値に付ける（行の終わりに 1 つにしない）。比較日だけ予報なら比較日を「降り」と言わない。「雨なし」は実績で品質 none（「--」）のときだけ（DS-10）。ほかは量を言う",
    "weight": "必須",
    "source": "段2 の設計の審査 SA-03・SB-10（2 つの板が別々に指摘）。見つかった経緯：本番の誤り（12/13、T2-12 により 1 回目から試験へ）。再審査 SA-R2-05・06（本番の誤り、12/13）",
-   "scope": "比較日のまとめ（ほかの違い：雨）",
+   "scope": "比較日のまとめ（ほかの違い：雨）・気づきの文の予報の日（shared/insights/day.ts の雨・日照・寒暖差・強風、pair.ts の比較日の天気・週の差。12/13 段2 に足した 7 つの 1）",
    "canon": {
     "define": "shared/insights/pair.ts pairInsights（pair.rain）",
     "compute": "shared/insights/pair.ts",
     "use": [
-     "src/ui/InsightList.tsx 比較日のまとめ"
+     "src/ui/InsightList.tsx 比較日のまとめ",
+     "shared/insights/day.ts dayOwn（予報の日の見込み）",
+     "shared/insights/pair.ts pairInsights（比較日の天気・週の差の見込み）"
     ]
    },
    "answers": [
@@ -1045,6 +1047,26 @@
      "module": "shared/insights/pair.ts",
      "expr": "M.pairInsights({target:'2026-11-10',compare:'2025-11-10',targetName:'今日',compareLabel:'x',targetWeek:[null,null,null,{date:'2026-11-10',n:10,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0},null,null,null],compareWeek:[null,null,null,{date:'2025-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:10,rain:0},null,null,null],targetSky:'sun',compareSky:'cloud'}).find(i=>i.kind==='pair.sky').text",
      "expect": "xは、くもりでした（今日は晴れの見込み）。"
+    },
+    {
+     "module": "shared/insights/day.ts",
+     "expr": "M.dayOwn({date:'2026-12-14',today:'2026-12-13',row:{date:'2026-12-14',n:14,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:35,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.rain').text",
+     "expect": "まとまった雨（35.0mm）の見込み。"
+    },
+    {
+     "module": "shared/insights/day.ts",
+     "expr": "M.dayOwn({date:'2026-12-14',today:'2026-12-13',row:{date:'2026-12-14',n:14,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:0,sun:4,windMax:20,gust:30},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.wind').text.endsWith('の見込み。')",
+     "expect": true
+    },
+    {
+     "module": "shared/insights/pair.ts",
+     "expr": "(()=>{const W=(t,f,d,m)=>Array.from({length:7},(_,i)=>({date:d,n:14,type:i>=f?'forecast':t,provider:'JMA',raw:{},quality:{},max:m,min:10,rain:0,sun:4}));const a=W('actual',4,'2026-12-14',15),b=W('actual',7,'2025-12-14',18);return M.pairInsights({target:a[3].date,compare:b[3].date,targetName:'今日',compareLabel:'x',targetWeek:a,compareWeek:b,targetSky:null,compareSky:null}).find(i=>i.kind==='week.trend').text})()",
+     "expect": "前後7日で見ても、7日すべて比較日の週のほうが高く、最高気温の差は平均3.0℃の見込みです。"
+    },
+    {
+     "module": "shared/insights/pair.ts",
+     "expr": "(()=>{const W=(t,d)=>Array.from({length:7},()=>({date:d,n:14,type:t,provider:'JMA',raw:{},quality:{},max:18,min:10,rain:0,sun:4}));const a=W('actual','2026-12-14'),b=W('forecast','2026-12-21');return M.pairInsights({target:a[3].date,compare:b[3].date,targetName:'今日',compareLabel:'x',targetWeek:a,compareWeek:b,targetSky:null,compareSky:'sunny'}).find(i=>i.kind==='pair.sky').text})()",
+     "expect": "x は、晴れの見込みです。"
     }
    ],
    "mutations": [
@@ -1160,6 +1182,80 @@
        "wrong": "くもりでした（今日は晴れ）。"
       }
      ]
+    },
+    {
+     "id": "C23-i1",
+     "why": "予報の日の雨・日照・寒暖差の文から「見込み」を落とす（探り P1 の本番の誤りに戻す）",
+     "file": "shared/insights/day.ts",
+     "find": "const mi = fc ? \"の見込み\" : \"\";",
+     "replace": "const mi = \"\";",
+     "catch": [
+      {
+       "file": "test/insights/forecast-mark.test.ts",
+       "test": "1 日の気づき：予報の日は「見込み」 雨：予報は「まとまった雨（35.0mm）の見込み。」「雨が5.0mmの見込み。」、実績は付けない",
+       "wrong": "まとまった雨（35.0mm）。",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/day.ts",
+      "expr": "M.dayOwn({date:'2026-12-14',today:'2026-12-13',row:{date:'2026-12-14',n:14,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:35,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.rain').text"
+     }
+    },
+    {
+     "id": "C23-i2",
+     "why": "予報の日の強風の「見込み」を落とす（外部の x13）",
+     "file": "shared/insights/day.ts",
+     "find": "${gust != null ? `（最大瞬間${f1(gust)}m/s）` : \"\"}${fc ? \"の見込み\" : \"\"}。`",
+     "replace": "${gust != null ? `（最大瞬間${f1(gust)}m/s）` : \"\"}。`",
+     "catch": [
+      {
+       "file": "test/insights/forecast-mark.test.ts",
+       "test": "1 日の気づき：予報の日は「見込み」 強風：予報は「…の見込み。」（x13）",
+       "wrong": "。"
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/day.ts",
+      "expr": "M.dayOwn({date:'2026-12-14',today:'2026-12-13',row:{date:'2026-12-14',n:14,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:0,sun:4,windMax:20,gust:30},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.wind').text.endsWith('の見込み。')"
+     }
+    },
+    {
+     "id": "C23-i3",
+     "why": "予報を含む週の差を言い切る（探り P3 の本番の誤りに戻す）",
+     "file": "shared/insights/pair.ts",
+     "find": "${weekFc ? \"の見込み\" : \"\"}です。`,",
+     "replace": "です。`,",
+     "catch": [
+      {
+       "file": "test/insights/forecast-mark.test.ts",
+       "test": "比較日の気づき：予報の側を言い切らない 前後 7 日に予報の日があれば、週の差は「…の見込みです。」（P3）",
+       "wrong": "前後7日で見ても、7日すべて比較日の週のほうが高く、最高気温の差は平均3.0℃です。",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/pair.ts",
+      "expr": "(()=>{const W=(t,f,d,m)=>Array.from({length:7},(_,i)=>({date:d,n:14,type:i>=f?'forecast':t,provider:'JMA',raw:{},quality:{},max:m,min:10,rain:0,sun:4}));const a=W('actual',4,'2026-12-14',15),b=W('actual',7,'2025-12-14',18);return M.pairInsights({target:a[3].date,compare:b[3].date,targetName:'今日',compareLabel:'x',targetWeek:a,compareWeek:b,targetSky:null,compareSky:null}).find(i=>i.kind==='week.trend').text})()"
+     }
+    },
+    {
+     "id": "C23-i4",
+     "why": "予報の比較日の天気を「でした」と言い切る（外部の x14）",
+     "file": "shared/insights/pair.ts",
+     "find": "const end = b.type === \"forecast\" ? \"の見込みです\" : \"でした\";",
+     "replace": "const end = \"でした\";",
+     "catch": [
+      {
+       "file": "test/insights/forecast-mark.test.ts",
+       "test": "比較日の気づき：予報の側を言い切らない 比較日が予報なら天気は「…の見込みです。」で、「でした」と言わない（x14）",
+       "wrong": "でした"
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/pair.ts",
+      "expr": "(()=>{const W=(t,d)=>Array.from({length:7},()=>({date:d,n:14,type:t,provider:'JMA',raw:{},quality:{},max:18,min:10,rain:0,sun:4}));const a=W('actual','2026-12-14'),b=W('forecast','2026-12-21');return M.pairInsights({target:a[3].date,compare:b[3].date,targetName:'今日',compareLabel:'x',targetWeek:a,compareWeek:b,targetSky:null,compareSky:'sunny'}).find(i=>i.kind==='pair.sky').text})()"
+     }
     }
    ],
    "layer": 3,
