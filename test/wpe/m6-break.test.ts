@@ -5,11 +5,11 @@
 // 直したら it.fails が落ちるので、そのとき普通の it に戻す（直す段は Phase 7 の移し替え。移設のみと意味修正は別の PR）。
 //
 // 対応表（ここに無い ID は、画面の部品の中にあって関数として呼べない所。移し替えで関数に出してから試験を足す）：
-//   D-P7-01 6時間・時間帯の雨の欠け         … splitToday（既知の失敗）。SplitHeader は画面の中（移し替えで）
-//   D-P7-02 日射の夜の例外を日中に広げない   … dailyRadiation の予報の日（既知の失敗）。実績の日は test/daily-radiation.test.ts
+//   D-P7-01 6時間・時間帯の雨の欠け         … splitToday の rainCoverage・rainPartNote（守っている。12/13 外の審査 T1-01 で直した）。画面は test/data/today-split-rain.test.ts
+//   D-P7-02 日射の夜の例外を日中に広げない   … dailyRadiation の予報の日（守っている。12/13 外の審査 T1-02 で直した）。実績の日は test/daily-radiation.test.ts
 //   D-P7-03 資料不足を月の集計に混ぜない     … statsOf（守っている。画面の部品のファイルなので test/data/m6-break-ui.test.ts）。WeekDetail.value は画面の中（既知の違い、移し替えで）
 //   D-P7-04 雨の日の閾値を複製しない         … 定義の場所を数える・閾値の見張り（P4a・P4b で閉じた）
-//   D-P7-05 行はあるが値が欠測               … hourlyExtreme（守っている）・splitToday（D-P7-01 と同じ既知の失敗）
+//   D-P7-05 行はあるが値が欠測               … hourlyExtreme（守っている）・splitToday（D-P7-01 と同じ。12/13 に直した）
 //   D-P7-06 府県の時間帯の気温の実績         … rangedTemps（守っている）
 //   D-P7-07 降水確率の採用元                 … overlayOfficial（守っている）。test/ui/source-tag.test.ts も
 //   D-P7-08 到達時刻と連続した範囲           … latestMeasuredHour・hourNowOf・ForecastHistoryPanel は関数として呼べない（移し替えで）
@@ -24,7 +24,7 @@ import type { OfficialDay } from "../../shared/jmaOfficial";
 import type { WeatherRow } from "../../shared/types";
 import { dailyRadiation, hourlyExtreme } from "../../src/chartMetrics";
 import { overlayOfficial } from "../../src/data/official";
-import { splitToday } from "../../src/todaySplit";
+import { rainCoverage, rainPartNote, splitToday } from "../../src/todaySplit";
 import { rangedTemps } from "../../src/ui/forecastHistory/actual";
 import { sitesIn, sourceFiles } from "./calcSites";
 
@@ -39,21 +39,32 @@ describe("D-P7-01・05 欠けた時間の雨を、そろった合計として出
     const s = splitToday([hour(1, { rain: 1 }), hour(2, { rain: 0 }), hour(3, { rain: 2 }), hour(4, { type: "forecast", rain: 0 })])!;
     expect([s.obs.rain, s.obs.hours]).toEqual([3, [1, 2, 3]]);
   });
-  it.fails("【既知の失敗】欠測の時間があると、合計は無い（null）か、使えた時間の数が行の数より少ないと分かる", () => {
+  // 12/13 外の審査 T1-01：前は既知の失敗の印（it.fails）で、配列を数に見立てた判定（used < 行の数）がいつも偽になり、失敗を固定していた。
+  it("欠測の時間があると、そろった時間の数が、あるはずの時間の数より少ないと分かる（3 時間中 2 時間分）", () => {
     const s = splitToday(rows)!;
-    const used = (s.obs as { rainHours?: number }).rainHours;
-    expect(s.obs.rain === null || (used != null && used < s.obs.hours.length)).toBe(true);
+    expect(`${JSON.stringify(rainCoverage(s, "obs"))}｜${rainPartNote(s, "obs")}`).toBe('{"known":2,"expected":3}｜（2時間分）');
+  });
+  it("時刻の行そのものが抜けても、そろっていないと分かる（1・3 時だけ）", () => {
+    const s = splitToday([hour(1, { rain: 1 }), hour(3, { rain: 2 }), hour(4, { type: "forecast", rain: 0 })])!;
+    expect(rainPartNote(s, "obs")).toBe("（2時間分）");
+  });
+  it("実測の 0 はそろった時間に数える（添え書きなし）", () => {
+    const s = splitToday([hour(1, { rain: 1 }), hour(2, { rain: 0 }), hour(3, { rain: 2 }), hour(4, { type: "forecast", rain: 0 })])!;
+    expect(rainPartNote(s, "obs")).toBe("");
   });
 });
 
 describe("D-P7-02 日射の「夜の空欄は 0」を日中に広げない", () => {
   const fc = { date: D, type: "forecast", provider: "Open-Meteo", raw: {}, quality: {} } as unknown as WeatherRow;
-  const solar = (n: number) => (n >= 7 && n <= 17 ? 300 : null);
-  it("夜だけ空欄の予報の日は合計する（守っている）", () => {
-    expect(dailyRadiation(fc, day24((n) => ({ solar: solar(n) }), "forecast"))).not.toBeNull();
+  // 11/10 の高知（地点 47893 を渡す。渡さないと東経 135°・北緯 35° で、6 時が昼になる）：日射の観測時間の外（夜）は 1〜6 時と 19〜24 時（shared/sunTimes.ts の radiationNightHour）。18 時（17時台）は日の入りの前後で、昼に数える。
+  // 7〜17 時が各 300 W/m²、18 時が 0、ほかは空欄：11 × 300 × 0.0036 ＝ 11.88 MJ/㎡（板 A の計算）。
+  const solar = (n: number) => (n >= 7 && n <= 17 ? 300 : n === 18 ? 0 : null);
+  it("夜だけ空欄の予報の日は合計する（11.88 MJ/㎡）", () => {
+    expect(dailyRadiation(fc, day24((n) => ({ solar: solar(n) }), "forecast"), undefined, "47893")).toBe(11.88);
   });
-  it.fails("【既知の失敗】予報の日に日中（12時）が欠けたら、0 として足さない（合計を出さない）", () => {
-    expect(dailyRadiation(fc, day24((n) => ({ solar: n === 12 ? null : solar(n) }), "forecast"))).toBeNull();
+  // 12/13 外の審査 T1-02：前は既知の失敗の印（it.fails）のまま、昼の欠けを 0 として足していた（10.8）。
+  it("予報の日に日中（12時）が欠けたら、0 として足さない（合計を出さない）", () => {
+    expect(dailyRadiation(fc, day24((n) => ({ solar: n === 12 ? null : solar(n) }), "forecast"), undefined, "47893")).toBe(null);
   });
 });
 

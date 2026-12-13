@@ -7,10 +7,6 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/chartMetrics.ts#dailyRadiation:reduce": {
-    "n": 1,
-    "cls": "weather"
-  },
   "src/chartMetrics.ts#hourlyExtreme:Math.max": {
     "n": 1,
     "cls": "weather"

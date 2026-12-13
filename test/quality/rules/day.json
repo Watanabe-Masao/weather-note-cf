@@ -210,6 +210,11 @@
      "module": "src/chartMetrics.ts",
      "expr": "M.extremePartial([3,6,9,12,15,18,21,24].map(n=>({date:'2015-05-01',n,type:'actual',provider:'JMA',raw:{},quality:{},visibility:15})),'visibility')",
      "expect": false
+    },
+    {
+     "module": "src/todaySplit.ts",
+     "expr": "(()=>{const h=(n,rain,type)=>({date:'2026-12-13',n,type:type??'actual',provider:'JMA',raw:{},quality:{},rain});return M.rainPartNote(M.splitToday([h(1,1),h(3,2),h(4,0,'forecast')]),'obs')})()",
+     "expect": "（2時間分）"
     }
    ],
    "mutations": [
@@ -309,6 +314,40 @@
       "module": "src/chartMetrics.ts",
       "expr": "M.extremePartial([3,6,9,12,15,18,21,24].map(n=>({date:'2015-05-01',n,type:'actual',provider:'JMA',raw:{},quality:{},visibility:15})),'visibility')"
      }
+    },
+    {
+     "id": "D4-g",
+     "why": "今日の分け方の降水：欠けた時間があっても、そろった合計のように出す（12/13 試験の在り方の外の審査 T1-01 の前の形、P0）",
+     "file": "src/ui/TodaySplit.tsx",
+     "find": "<small>mm{p.rain == null ? \"\" : rainPartNote(s, kind)}</small>",
+     "replace": "<small>mm</small>",
+     "catch": [
+      {
+       "file": "test/data/today-split-rain.test.ts",
+       "test": "今日の分け方：降水の合計と、そろった時間 観測の 2 時が欠測（1・×・2）：「3.0 mm（2時間分）」",
+       "wrong": "3.0 mm",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D4-h",
+     "why": "今日の分け方：あるはずの時間を、行の数で数える（時刻の行そのものが抜けたのを見逃す。T1-01 の取り違え）",
+     "file": "src/todaySplit.ts",
+     "find": "  return { known, expected: Math.max(0, end - first + 1) };",
+     "replace": "  return { known, expected: (kind === \"obs\" ? s.obs : s.fc).hours.length };",
+     "catch": [
+      {
+       "file": "test/data/today-split-rain.test.ts",
+       "test": "今日の分け方：降水の合計と、そろった時間 観測の 2 時の行そのものが無い：「3.0 mm（2時間分）」",
+       "wrong": "3.0 mm",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/todaySplit.ts",
+      "expr": "(()=>{const h=(n,rain,type)=>({date:'2026-12-13',n,type:type??'actual',provider:'JMA',raw:{},quality:{},rain});return M.rainPartNote(M.splitToday([h(1,1),h(3,2),h(4,0,'forecast')]),'obs')})()"
+     }
     }
    ],
    "layer": 2,
@@ -341,6 +380,11 @@
     {
      "module": "src/chartMetrics.ts",
      "expr": "M.dailyRadiation({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},radiation:12.3,origin:{radiation:'forecast'}},null)",
+     "expect": null
+    },
+    {
+     "module": "src/chartMetrics.ts",
+     "expr": "(()=>{const fc={date:'2026-11-10',type:'forecast',provider:'Open-Meteo',raw:{},quality:{}};const hs=Array.from({length:24},(_,i)=>{const n=i+1;return {date:'2026-11-10',n,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},solar:n===12?null:(n>=7&&n<=17?300:n===18?0:null)}});return M.dailyRadiation(fc,hs,undefined,'47893')})()",
      "expect": null
     }
    ],
@@ -380,6 +424,25 @@
      "probe": {
       "module": "src/chartMetrics.ts",
       "expr": "M.dailyRadiation({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},radiation:12.3,origin:{radiation:'forecast'}},null)"
+     }
+    },
+    {
+     "id": "D5-c",
+     "why": "予報の日の日射：昼の空欄も 0 として足す（12/13 外の審査 T1-02 の前の形、P0）",
+     "file": "src/chartMetrics.ts",
+     "find": "        if (!isNight(h.date, h.n, at)) return null;\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/wpe/m6-break.test.ts",
+       "test": "D-P7-02 日射の「夜の空欄は 0」を日中に広げない 予報の日に日中（12時）が欠けたら、0 として足さない（合計を出さない）",
+       "wrong": "10.8",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/chartMetrics.ts",
+      "expr": "(()=>{const fc={date:'2026-11-10',type:'forecast',provider:'Open-Meteo',raw:{},quality:{}};const hs=Array.from({length:24},(_,i)=>{const n=i+1;return {date:'2026-11-10',n,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},solar:n===12?null:(n>=7&&n<=17?300:n===18?0:null)}});return M.dailyRadiation(fc,hs,undefined,'47893')})()"
      }
     }
    ],

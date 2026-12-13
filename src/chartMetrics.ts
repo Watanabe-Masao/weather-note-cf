@@ -207,9 +207,21 @@ export function dailyRadiation(row: WeatherRow | null | undefined, hours: Weathe
   if (own != null && (row?.type === "forecast" || (row?.origin as Record<string, string> | undefined)?.radiation !== "forecast")) return own;
   if (!hours || hours.length < MIN_HOURS.fullDay) return null;
   if (row?.type === "forecast") {
-    // 予報の日：予報としての日射量（今までどおり、夜の空欄は 0）。
-    const total = hours.reduce((sum, h) => sum + (radiationOf(h) ?? 0) / MJ_PER_HOUR_TO_W, 0);
-    return hours.some((h) => radiationOf(h) != null) ? Math.round(total * 100) / 100 : null;
+    // 予報の日：予報としての日射量。空欄を 0 と数えるのは夜（日射の観測時間の外、shared/sunTimes.ts の radiationNightHour）だけ。
+    // 昼の空欄は欠けなので、合計を出さない（12/13 試験の在り方の外の審査 T1-02、D-P7-02：前は昼の欠けも 0 として足していた）。
+    const at = stationLatLon(station) ?? DEFAULT_LAT_LON;
+    let total = 0;
+    let any = false;
+    for (const h of hours) {
+      const w = radiationOf(h);
+      if (w == null) {
+        if (!isNight(h.date, h.n, at)) return null;
+        continue;
+      }
+      total += w / MJ_PER_HOUR_TO_W;
+      any = true;
+    }
+    return any ? Math.round(total * 100) / 100 : null;
   }
   // 1〜24 時がちょうど1回ずつ、その日の行（12/4 12:21 監査 A1：24 行でも重複・別の日の行で 23 時刻のまま合計していた）。
   const date = row?.date ?? hours[0]?.date;
