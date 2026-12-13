@@ -98,8 +98,8 @@ interface BoardRow {
   unit: string;
   hourly: boolean;
 }
-/** 項目の表の行（比較の表・1日の気温などの表）。 */
-const rowsOf = (metric: Metric, past = false): BoardRow[] =>
+/** 項目の表の行（比較の表・1日の気温などの表）。部品を描く試験からも使う（12/13 段2、受け口 N23）。 */
+export const rowsOf = (metric: Metric, past = false): BoardRow[] =>
   tableSeries(metric, past).map((s) => ({ s, unit: s.unit ?? metric.unit, hourly: !!metric.needsHours }));
 /**
  * 1日のまとめの表の行（2026-12-06 渡辺さん）：気温の表の最高・最低と、降水の表の降水量。系列は各項目の表と同じ物
@@ -159,7 +159,8 @@ export function kindLabel(store: WeatherStore | null, station: string, date: str
   return sourceTag(day.row, day.kind);
 }
 
-function Column({
+/** 表の 1 列（1 日分）。部品を描く試験から描く（12/13 段2、受け口 N23。export を足しただけ）。 */
+export function Column({
   store,
   station,
   date,

@@ -1,56 +1,216 @@
 {
  "ledger": "test/quality/rules/rd2.json",
  "only": false,
- "head": "cd5bb986",
- "at": "2026-12-13T11:04:28.971Z",
+ "head": "fe1a9b49",
+ "at": "2026-12-13T11:13:27.259Z",
  "results": [
   {
    "rule": "R2-S",
    "mutation": "RS06",
    "why": "1 日の画面：行の無い日の文を、状態を見ずに「ありません」と言い切る（使う所）",
-   "verdict": "未確認（落ちるはずの試験が無い）"
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "この日の記録はありません",
+   "catch": [
+    {
+     "file": "test/data/state-parts.test.ts",
+     "test": "行の無い日の文は、取得の状態から言う（S2b） 1 日の画面の文字のまとめ：開いている間に日の値を取れなくなったら「取れませんでした」（RS06：状態を見ずに「ありません」と言い切らない）",
+     "wrong": "この日の記録はありません",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'この日の記録はありません' to be 'この日の記録を取れませんでした' // Object.is equality",
+     "received": [
+      "この日の記録はありません"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "R2-S",
    "mutation": "RS07",
    "why": "ひと目：行の無い日の文を、状態を見ずに「ありません」と言い切る（使う所）",
-   "verdict": "未確認（落ちるはずの試験が無い）"
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "この日の記録はありません",
+   "catch": [
+    {
+     "file": "test/data/state-parts.test.ts",
+     "test": "行の無い日の文は、取得の状態から言う（S2b） ひと目：日の値を取れなかった日は「取れませんでした」（RS07）",
+     "wrong": "この日の記録はありません",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'この日の記録はありません' to be 'この日の記録を取れませんでした' // Object.is equality",
+     "received": [
+      "この日の記録はありません"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "R2-S",
    "mutation": "RS08",
    "why": "ひと目：見通しの札に気圧の無いわけを出す（項目の取り違え、使う所）",
-   "verdict": "未確認（落ちるはずの試験が無い）"
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "判定できない",
+   "catch": [
+    {
+     "file": "test/data/state-parts.test.ts",
+     "test": "時間ごとの値の無いわけ（S9） ひと目の見通しの札：気圧はあっても視程が無ければ、視程の無いわけを言う（RS08：項目の取り違え）",
+     "wrong": "判定できない",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '判定できない' to be '欠測' // Object.is equality",
+     "received": [
+      "判定できない"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "R2-S",
    "mutation": "RS09",
    "why": "時刻ごとの比べ：値が無い時刻の印を出さず「—」に戻す（使う所）",
-   "verdict": "未確認（落ちるはずの試験が無い）"
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "—",
+   "catch": [
+    {
+     "file": "test/data/state-parts.test.ts",
+     "test": "時刻ごとの比べの、値の無い時刻の印（S9、HourCompare） 時間ごとの値を取れなかった日は、取得失敗の印（RS09：「—」に戻さない／RS10：いつも読めたことにしない）",
+     "wrong": "—",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '—' to be 'failed' // Object.is equality",
+     "received": [
+      "—"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "R2-S",
    "mutation": "RS10",
    "why": "時刻ごとの比べ：時間ごとの状態を渡さず、いつも読めたことにする（使う所）",
-   "verdict": "未確認（落ちるはずの試験が無い）"
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "undetermined",
+   "catch": [
+    {
+     "file": "test/data/state-parts.test.ts",
+     "test": "時刻ごとの比べの、値の無い時刻の印（S9、HourCompare） 時間ごとの値を取れなかった日は、取得失敗の印（RS09：「—」に戻さない／RS10：いつも読めたことにしない）",
+     "wrong": "undetermined",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'undetermined' to be 'failed' // Object.is equality",
+     "received": [
+      "undetermined"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "R2-S",
    "mutation": "RS19",
    "why": "時刻ごとの比べ：比べる日の側で、対象の日の時間の行を渡す（日の取り違え、使う所）",
-   "verdict": "未確認（落ちるはずの試験が無い）"
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "undetermined",
+   "catch": [
+    {
+     "file": "test/data/state-parts.test.ts",
+     "test": "時刻ごとの比べの、値の無い時刻の印（S9、HourCompare） 比べる日の側の印は、比べる日の時間の値から（RS19：対象の日の行を渡さない）",
+     "wrong": "undetermined",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'undetermined' to be 'failed' // Object.is equality",
+     "received": [
+      "undetermined"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "R2-S",
    "mutation": "RS20",
    "why": "ひと目のグラフ：時間ごとの値が取れなかったのに「ありません」と言う（使う所）",
-   "verdict": "未確認（落ちるはずの試験が無い）"
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "時間ごとの値はありません",
+   "catch": [
+    {
+     "file": "test/data/state-parts.test.ts",
+     "test": "時間ごとの値の無いわけ（S9） ひと目のグラフ：時間ごとの値を取れなかったら、そう言う（RS20）",
+     "wrong": "時間ごとの値はありません",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '時間ごとの値はありません' to be '時間ごとの値を取れませんでした' // Object.is equality",
+     "received": [
+      "時間ごとの値はありません"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "R2-S",
    "mutation": "N23",
    "why": "比べる表：時間ごとの記録を cellWhy に渡さない（使う所）",
-   "verdict": "未確認（落ちるはずの試験が無い）"
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "undetermined",
+   "catch": [
+    {
+     "file": "test/data/state-parts.test.ts",
+     "test": "比べる表の欄の無いわけ（S1・S2、CompareBoard の Column） 気圧の欄：日の値はあるが時間ごとの値を取れなかった日は、取得失敗の印（N23：時間ごとの記録を cellWhy に渡す）",
+     "wrong": "undetermined",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'undetermined' to be 'failed' // Object.is equality",
+     "received": [
+      "undetermined"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   },
   {
    "rule": "R2-D9",
@@ -209,7 +369,7 @@
  "noMutation": [],
  "strayFills": [],
  "areaVerdict": "済んでいない",
- "areaWhy": "RS06（未確認（落ちるはずの試験が無い））、RS07（未確認（落ちるはずの試験が無い））、RS08（未確認（落ちるはずの試験が無い））、RS09（未確認（落ちるはずの試験が無い））、RS10（未確認（落ちるはずの試験が無い））、RS19（未確認（落ちるはずの試験が無い））、RS20（未確認（落ちるはずの試験が無い））、N23（未確認（落ちるはずの試験が無い））、RM11（未確認（落ちるはずの試験が無い））、N22（未確認（落ちるはずの試験が無い））、N14（未確認（落ちるはずの試験が無い））、RM16（未確認（落ちるはずの試験が無い））、N10（未確認（落ちるはずの試験が無い））",
+ "areaWhy": "RM11（未確認（落ちるはずの試験が無い））、N22（未確認（落ちるはずの試験が無い））、N14（未確認（落ちるはずの試験が無い））、RM16（未確認（落ちるはずの試験が無い））、N10（未確認（落ちるはずの試験が無い））",
  "unverified": [],
  "excluded": [],
  "areaDone": false
