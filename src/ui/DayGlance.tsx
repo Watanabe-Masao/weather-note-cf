@@ -226,7 +226,10 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
         "rain",
         <>
           <span>降水</span>
-          {!(date === today && radar) && <span className="tone-rain">{rain == null ? "" : meets(TH.dayRainAny, rain) ? "雨あり" : "雨なし"}</span>}
+          {/* 「雨なし」と言えるのは、実績で気象庁の表が「--」（現象なし、品質 none）のときだけ（DS-10。12/13 段2 工程2 で気づいた：
+              実績の 0.0 も「雨なし」と言っていた。0.0 は 0.5mm に届かない雨を含む。pair.ts・daySummaryLines.ts と同じ決まり）。
+              ほかの 0 は札の言葉を出さず、下の量（0.0mm）だけを見せる。予報の 0 も「雨なし」と言わない。 */}
+          {!(date === today && radar) && <span className="tone-rain">{rain == null ? "" : meets(TH.dayRainAny, rain) ? "雨あり" : row.type !== "forecast" && row.quality?.rain === "none" ? "雨なし" : ""}</span>}
         </>,
         <>
           {/* レーダーの一言は、名前の横ではなく下の行に（改善レビュー R-06、12/10 渡辺さん A）：横だと 2 行に折れて窮屈。 */}
