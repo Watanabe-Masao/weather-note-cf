@@ -46,7 +46,14 @@
      "find": "  const dayMissing = row ? null : missingText(dayStateOf(store, station, date), \"day\", date > today);",
      "replace": "  const dayMissing = row ? null : \"この日の記録はありません\";",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり S2b",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/state-parts.test.ts",
+       "test": "行の無い日の文は、取得の状態から言う（S2b） 1 日の画面の文字のまとめ：開いている間に日の値を取れなくなったら「取れませんでした」（RS06：状態を見ずに「ありません」と言い切らない）",
+       "wrong": "この日の記録はありません",
+       "exact": true
+      }
+     ]
     },
     {
      "id": "RS07",
@@ -55,7 +62,14 @@
      "find": "    const why = missingText(dayStateOf(store, station, date), \"day\", date > today);",
      "replace": "    const why = \"この日の記録はありません\";",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり S2b",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/state-parts.test.ts",
+       "test": "行の無い日の文は、取得の状態から言う（S2b） ひと目：日の値を取れなかった日は「取れませんでした」（RS07）",
+       "wrong": "この日の記録はありません",
+       "exact": true
+      }
+     ]
     },
     {
      "id": "RS08",
@@ -64,7 +78,14 @@
      "find": "hoursFieldWord(store, station, date, \"visibility\", today)",
      "replace": "hoursFieldWord(store, station, date, \"pressure\", today)",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり S9a",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/state-parts.test.ts",
+       "test": "時間ごとの値の無いわけ（S9） ひと目の見通しの札：気圧はあっても視程が無ければ、視程の無いわけを言う（RS08：項目の取り違え）",
+       "wrong": "判定できない",
+       "exact": true
+      }
+     ]
     },
     {
      "id": "RS09",
@@ -73,7 +94,14 @@
      "find": "    return why ? <NoValue why={why} /> : formatDetail(null, metric);",
      "replace": "    return formatDetail(null, metric);",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり S9b",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/state-parts.test.ts",
+       "test": "時刻ごとの比べの、値の無い時刻の印（S9、HourCompare） 時間ごとの値を取れなかった日は、取得失敗の印（RS09：「—」に戻さない／RS10：いつも読めたことにしない）",
+       "wrong": "—",
+       "exact": true
+      }
+     ]
     },
     {
      "id": "RS10",
@@ -82,7 +110,14 @@
      "find": "dayState: store?.getDay(station, d).state ?? \"empty\", hoursState: hv?.state });",
      "replace": "dayState: \"ready\", hoursState: \"ready\" });",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり S9b",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/state-parts.test.ts",
+       "test": "時刻ごとの比べの、値の無い時刻の印（S9、HourCompare） 時間ごとの値を取れなかった日は、取得失敗の印（RS09：「—」に戻さない／RS10：いつも読めたことにしない）",
+       "wrong": "undetermined",
+       "exact": true
+      }
+     ]
     },
     {
      "id": "RS19",
@@ -91,7 +126,14 @@
      "find": "b: other ? valueOrWhy(at(second), second[shownHour - 1], otherHours ?? undefined, other) : \"—\",",
      "replace": "b: other ? valueOrWhy(at(second), second[shownHour - 1], hours, date) : \"—\",",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり S9b",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/state-parts.test.ts",
+       "test": "時刻ごとの比べの、値の無い時刻の印（S9、HourCompare） 比べる日の側の印は、比べる日の時間の値から（RS19：対象の日の行を渡さない）",
+       "wrong": "undetermined",
+       "exact": true
+      }
+     ]
     },
     {
      "id": "RS20",
@@ -100,7 +142,14 @@
      "find": "    const why = selfState === \"ready\" ? null : missingText(selfState, \"hours\", future);",
      "replace": "    const why = null;",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり S2b",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/state-parts.test.ts",
+       "test": "時間ごとの値の無いわけ（S9） ひと目のグラフ：時間ごとの値を取れなかったら、そう言う（RS20）",
+       "wrong": "時間ごとの値はありません",
+       "exact": true
+      }
+     ]
     },
     {
      "id": "N23",
@@ -109,7 +158,14 @@
      "find": "row: day?.row, hours: hv, station, text });",
      "replace": "row: day?.row, hours: undefined, station, text });",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり #986",
-     "catch": []
+     "catch": [
+      {
+       "file": "test/data/state-parts.test.ts",
+       "test": "比べる表の欄の無いわけ（S1・S2、CompareBoard の Column） 気圧の欄：日の値はあるが時間ごとの値を取れなかった日は、取得失敗の印（N23：時間ごとの記録を cellWhy に渡す）",
+       "wrong": "undetermined",
+       "exact": true
+      }
+     ]
     }
    ],
    "answers": []

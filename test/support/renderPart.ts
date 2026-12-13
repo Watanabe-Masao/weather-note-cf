@@ -8,16 +8,23 @@ import { createRoot } from "react-dom/client";
 import type { WeatherRow } from "../../shared/types";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// jsdom に無いもの（グラフの幅を測る・画面の広さを見る）。測らない・広さは決まった値で返す。
+const g = globalThis as Record<string, unknown>;
+if (typeof window !== "undefined") {
+  g.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+  window.matchMedia ??= ((q: string) => ({ matches: false, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false })) as never;
+}
 
-/** then：描いたあとに押す操作など（例：シートを開く）。押したあとの文字を返す。 */
-export function renderPart<P extends object>(C: ComponentType<P>, props: P, then?: (body: HTMLElement) => void): string {
+/** read：文字の代わりに読む物（例：無いわけの印の data-why）。then：描いたあとに押す操作など（例：シートを開く）。rerender で同じ部品に別の props を渡し直せる（開いたまま店の状態が変わる、など）。押したあとの文字を返す。 */
+export function renderPart<P extends object>(C: ComponentType<P>, props: P, then?: ((body: HTMLElement, rerender: (p: P) => void) => void) | null, read?: (body: HTMLElement) => string): string {
   const el = document.createElement("div");
   document.body.appendChild(el);
   const root = createRoot(el);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
-  act(() => root.render(createElement(QueryClientProvider, { client }, createElement(C, props))));
-  if (then) act(() => then(document.body));
-  const text = textOf(document.body);
+  const draw = (p: P) => root.render(createElement(QueryClientProvider, { client }, createElement(C, p)));
+  act(() => draw(props));
+  if (then) act(() => then(document.body, (p) => draw(p)));
+  const text = read ? read(document.body) : textOf(document.body);
   act(() => root.unmount());
   el.remove();
   return text;
@@ -36,11 +43,17 @@ const textOf = (n: Node): string => {
   return parts.join("").replace(/\s+/g, " ").trim();
 };
 
-export function fakeStore(rows: Record<string, WeatherRow>, hours: Record<string, WeatherRow[]> = {}) {
+export function fakeStore(
+  rows: Record<string, WeatherRow>,
+  hours: Record<string, WeatherRow[]> = {},
+  /** 状態を替える日：days は日の値の状態（"error"・"empty"）、hourStates は時間の値の状態（"error"・"empty"）。 */
+  opt: { days?: Record<string, "error" | "empty">; hourStates?: Record<string, "error" | "empty">; hoursComing?: boolean } = {},
+) {
   const noop = () => undefined;
   const t: Record<string, unknown> = {
-    getDay: (_s: string, d: string) => ({ state: "ready", kind: "fixed", fetchedAt: 0, row: rows[d] ?? null }),
-    getHours: (_s: string, d: string) => ({ state: "ready", rows: hours[d] ?? [] }),
+    getDay: (_s: string, d: string) => (opt.days?.[d] ? { state: opt.days[d], row: null } : { state: "ready", kind: "fixed", fetchedAt: 0, row: rows[d] ?? null }),
+    getHours: (_s: string, d: string) => (opt.hourStates?.[d] ? { state: opt.hourStates[d], rows: [] } : { state: "ready", rows: hours[d] ?? [] }),
+    hoursComing: () => opt.hoursComing ?? false,
     subscribe: () => noop,
   };
   return new Proxy(t, { get: (o, k: string) => (k in o ? o[k] : noop) }) as never;
