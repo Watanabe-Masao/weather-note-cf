@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "fda07999",
- "at": "2026-12-13T12:38:07.619Z",
+ "head": "89ec3745",
+ "at": "2026-12-13T13:35:51.792Z",
  "results": [
   {
    "rule": "D2",
@@ -628,6 +628,52 @@
      "message": "AssertionError: expected '雨の見込みはありません' to be '雨 0.5mm（どの1時間も0.5mmに届かない）' // Object.is equality",
      "received": [
       "雨の見込みはありません"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D7",
+   "mutation": "D7-i1",
+   "why": "気づきの日照の境目を、丸める前の数で決める（探り P9 の本番の誤りに戻す）",
+   "wrong": "日差しはほとんどなし。",
+   "catch": [
+    {
+     "file": "test/insights/shown-bounds.test.ts",
+     "test": "1 日の気づき：言葉の境目は見せる桁の数で（D7） 日照 0.96 時間（表は 1.0）は「ほとんどなし」と言わない。0.94（表は 0.9）なら言う",
+     "wrong": "日差しはほとんどなし。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '日差しはほとんどなし。' to be '（無い）' // Object.is equality",
+     "received": [
+      "日差しはほとんどなし。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D7",
+   "mutation": "D7-i2",
+   "why": "比較日の雨の有無の境目を、丸める前の数で決める（探り P10 の本番の誤りに戻す）",
+   "wrong": "比較日は雨が1.0mm、今日は雨が1.0mmです。",
+   "catch": [
+    {
+     "file": "test/insights/shown-bounds.test.ts",
+     "test": "比較日の気づき：雨の有無・日照の差も見せる桁で（D7） 雨 0.96 と 1.04（どちらも表は 1.0）は、雨の有無の違いを言わない",
+     "wrong": "比較日は雨が1.0mm、今日は雨が1.0mmです。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '比較日は雨が1.0mm、今日は雨が1.0mmです。' to be '（無い）' // Object.is equality",
+     "received": [
+      "比較日は雨が1.0mm、今日は雨が1.0mmです。"
      ],
      "reason": "狙った誤答で落ちた"
     }
