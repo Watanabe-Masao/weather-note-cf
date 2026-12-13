@@ -9,7 +9,7 @@
 //   3. まずは管理者の見比べだけ（保存しない・ほかの人には出さない）。良いと分かってから、表に出すかを決める。
 import { half, numbersOf } from "./insights/verify";
 import { hasStatJudgement } from "./judgement";
-import { formatNumber } from "./numbers";
+import { formatLower, formatNumber } from "./numbers";
 
 export interface ReviewValue {
   /** その月（その日々）の値。 */
@@ -123,7 +123,8 @@ export function readReviewWire(body: unknown): ReviewWire {
 }
 
 const f1 = (v: number) => formatNumber(v, 1);
-const f0 = (v: number) => formatNumber(v, 0);
+/** 下限は見せる桁で切り捨てる（切り上げると下限より大きく言う。12/13 段2 の審査 SA-01、画面の lowerText と同じ決まり）。 */
+const lf = (x: { v: number; lower?: true }) => (x.lower ? formatLower(x.v, 1) : f1(x.v));
 /** 「前年同曜日より0.2℃低い。」（差が表示の桁で 0 なら「…と同じ。」）。 */
 function versus(who: string, v: number, other: number | null | undefined, unit: string, fmt: (v: number) => string, words: [string, string]): string {
   if (other == null) return "";
@@ -156,8 +157,8 @@ export function reviewFacts(w: ReviewWire): string[] {
   // 下限（欠けた日がある合計・日数）は「少なくとも」、欠けた日を除いた平均は「30日中29日の平均」（P5c-2b、集計の契約 2-5）。
   if (w.temp) out.push(`平均気温は${f1(w.temp.v)}℃${estOf(w.temp)}。${versusPrev(w.temp, "℃", f1, hi)}`);
   if (w.max && w.min) out.push(`最高気温の平均は${f1(w.max.v)}℃${estOf(w.max)}、最低気温の平均は${f1(w.min.v)}℃${estOf(w.min)}。`);
-  if (w.rain) out.push(`雨の量は${low(w.rain.lower)}${f0(w.rain.v)}mm${w.rain.days != null ? `（1mm以上の雨の日は${low(w.rain.daysLower)}${w.rain.days}日${w.rain.prevDays != null ? `、前年同曜日は${w.rain.prevDays}日` : ""}）` : ""}。${versusPrev(w.rain, "mm", f0, many)}`);
-  if (w.sun) out.push(`日照時間は${low(w.sun.lower)}${f0(w.sun.v)}時間。${versusPrev(w.sun, "時間", f0, many)}`);
+  if (w.rain) out.push(`雨の量は${low(w.rain.lower)}${lf(w.rain)}mm${w.rain.days != null ? `（1mm以上の雨の日は${low(w.rain.daysLower)}${w.rain.days}日${w.rain.prevDays != null ? `、前年同曜日は${w.rain.prevDays}日` : ""}）` : ""}。${versusPrev(w.rain, "mm", f1, many)}`);
+  if (w.sun) out.push(`日照時間は${low(w.sun.lower)}${lf(w.sun)}時間。${versusPrev(w.sun, "時間", f1, many)}`);
   // ここ5年（shared/recent.ts）：画面と同じ数・同じ丸め。差と幅の言葉はここで決まりから作り、AI はこの文の数と言い方だけを使える。
   const r = w.recent;
   if (r && (r.temp || r.rain || r.sun)) {
@@ -168,7 +169,7 @@ export function reviewFacts(w: ReviewWire): string[] {
       const place = a > +fmt(x.hi) ? `${yw(x.years)}のどの年より${words[0]}` : a < +fmt(x.lo) ? `${yw(x.years)}のどの年より${words[1]}` : `${yw(x.years)}の幅の中`;
       return `${name}は${fmt(x.v)}${unit}で、${versus("ここ5年", x.v, x.base, unit, fmt, words).replace(/。$/, "")}（${place}）。`;
     };
-    out.push(`ここ5年と比べたのは、終わった${r.days}日分です。${one("平均気温", r.temp, "℃", f1, hi)}${one("雨の量", r.rain, "mm", f0, many)}${one("日照時間", r.sun, "時間", f0, many)}`);
+    out.push(`ここ5年と比べたのは、終わった${r.days}日分です。${one("平均気温", r.temp, "℃", f1, hi)}${one("雨の量", r.rain, "mm", f1, many)}${one("日照時間", r.sun, "時間", f1, many)}`);
     out.push("ここ5年は、過去5年の同じ日々を、近い年を少し重くして平均した値です（平年ではありません）。");
   }
   const counts = [w.hot30 != null && w.hot30 > 0 ? `真夏日（最高30℃以上）は${w.hot30}日` : "", w.hot25 != null && w.hot25 > 0 ? `夏日（最高25℃以上）は${w.hot25}日` : "", w.frost != null && w.frost > 0 ? `冬日（最低0℃未満）は${w.frost}日` : ""].filter(Boolean);
@@ -219,10 +220,11 @@ export function verifyReview(facts: string[], text: string): ReviewReason[] {
   }
   // 下限（「少なくとも」の付いた数）を、合計や確定の数として言い換えない（P5c-2b、集計の契約 2-5）：
   // 事実で「少なくとも」の付いた数を AI が使うなら、すぐ前に「少なくとも」か、すぐ後に「以上」が要る。
-  const lowers = new Set([...half(facts1).matchAll(/少なくとも(\d+(?:\.\d+)?)/g)].map((m) => m[1]));
+  // 数は値で比べる（「54.0」と「54」は同じ数。12/13 雨・日照を 0.1 の桁にしたので、AI が「54」と書くと素通りしていた）。
+  const lowers = new Set([...half(facts1).matchAll(/少なくとも(\d+(?:\.\d+)?)/g)].map((m) => String(Number(m[1]))));
   const ht = half(t);
   for (const m of ht.matchAll(/\d+(?:\.\d+)?/g)) {
-    if (!lowers.has(m[0]) || /[\d.]/.test(ht[m.index! - 1] ?? "")) continue;
+    if (!lowers.has(String(Number(m[0]))) || /[\d.]/.test(ht[m.index! - 1] ?? "")) continue;
     const before = ht.slice(Math.max(0, m.index! - 8), m.index!);
     const after = ht.slice(m.index! + m[0].length, m.index! + m[0].length + 6);
     if (!/少なくとも\s*$/.test(before) && !/^\s*(mm|時間|日)?\s*以上/.test(after)) {
