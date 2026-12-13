@@ -21,6 +21,18 @@ function named(v: ViewState): ViewState {
   return { ...v, mode: preset ?? "custom", offset: preset ? v.offset : offsetOf(v.target, v.compare) };
 }
 
+/**
+ * 連動と個別の切り替え（比べの台帳 C17、12/13 段2 に足した 7 つの 6：外部の w05）。連動にするときは画面の組み合わせを保つ
+ * （今の 2 日の間隔を、プリセットの名前かカスタムの間隔として持つ）。個別にするときは、今の決まりで比べる日を決める。
+ * 前は useView の中だけにあって単体の試験が無く、壊しても e2e が通った。決め方は今までと同じ（関数に出しただけ）。
+ */
+export function withLinked(v: ViewState, linked: boolean): ViewState {
+  if (linked === v.linked) return v;
+  // Linking keeps the pair on screen; it stays under its preset's name when it is one (前日 stays 前日).
+  if (linked) return { ...v, linked, mode: presetOf(v.target, v.compare) ?? "custom", offset: offsetOf(v.target, v.compare) };
+  return { ...v, linked, compare: matchDate(v.target, v.mode, v.offset) ?? sameWeekdayBack(v.target) };
+}
+
 export interface ViewState {
   station: string;
   target: string;
@@ -135,12 +147,7 @@ export function useViewState() {
   }, []);
 
   const setLinked = useCallback((linked: boolean) => {
-    setView((v) => {
-      if (linked === v.linked) return v;
-      // Linking keeps the pair on screen; it stays under its preset's name when it is one (前日 stays 前日).
-      if (linked) return { ...v, linked, mode: presetOf(v.target, v.compare) ?? "custom", offset: offsetOf(v.target, v.compare) };
-      return { ...v, linked, compare: matchDate(v.target, v.mode, v.offset) ?? sameWeekdayBack(v.target) };
-    });
+    setView((v) => withLinked(v, linked));
   }, []);
 
   /** Make `date` the comparison day (from the similar-day list). Linked: a custom offset keeps the pair. */

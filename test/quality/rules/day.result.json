@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "92ac85a6",
- "at": "2026-12-13T14:46:42.717Z",
+ "head": "39d0c7d8",
+ "at": "2026-12-13T16:32:40.224Z",
  "results": [
   {
    "rule": "D2",
@@ -508,6 +508,29 @@
      "message": "AssertionError: expected [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ] to deeply equal [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, …(2) ]",
      "received": [
       "[ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D1",
+   "mutation": "D1-w01",
+   "why": "速報の取り込みで、その日の 0 時の値を当日の時間の行に入れる（外部の w01）",
+   "wrong": "0,1",
+   "catch": [
+    {
+     "file": "test/amedas-day-boundary.test.ts",
+     "test": "速報の取り込みの日界（D1） その日の 0:00 の記録は、その日の時間の行に入れない（1 時からだけ）",
+     "wrong": "0,1",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '0,1' to be '1' // Object.is equality",
+     "received": [
+      "0,1"
      ],
      "reason": "狙った誤答で落ちた"
     }

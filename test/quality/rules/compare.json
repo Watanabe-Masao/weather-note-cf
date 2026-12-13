@@ -600,12 +600,13 @@
    "rule": "比べ方を替えても対象日は動かさない。比較日が決まらないときは比較の側に理由（compareGap）。カスタムへは今見えている間隔を引き継ぐ",
    "weight": "必須",
    "source": "決まり 17、外の審査 R-04、11/24 渡辺さん",
-   "scope": "比べ方の選び替え",
+   "scope": "比べ方の選び替え・連動と個別の切り替え（src/state.ts withLinked。12/13 段2 に足した 7 つの 6、外部の w05）",
    "canon": {
     "define": "src/compare.ts switchMode",
     "compute": "src/compare.ts switchMode・matchDate・compareGap",
     "use": [
-     "src/state.ts setMode（12/12 に hook の中から switchMode へ移した）"
+     "src/state.ts setMode（12/12 に hook の中から switchMode へ移した）",
+     "src/state.ts withLinked（連動に戻すときは画面の 2 日を保つ）"
     ]
    },
    "answers": [
@@ -618,6 +619,11 @@
      "module": "src/compare.ts",
      "expr": "M.switchMode({target:'2026-12-12',linked:true,mode:'yesterday',offset:0,compare:'2026-12-11'}, 'custom').compare",
      "expect": "2026-12-11"
+    },
+    {
+     "module": "src/state.ts",
+     "expr": "(()=>{const v=M.withLinked({station:'47893',target:'2026-12-10',compare:'2026-11-30',linked:false,mode:'lastWeek',offset:0},true);return v.mode+' '+v.offset})()",
+     "expect": "custom -10"
     }
    ],
    "mutations": [
@@ -656,6 +662,25 @@
        "wrong": "2026-12-12 2026-12-12 0"
       }
      ]
+    },
+    {
+     "id": "C17-w05",
+     "why": "連動に戻すとき、画面の 2 日でなく前の間隔を使う（外部の w05）",
+     "file": "src/state.ts",
+     "find": "if (linked) return { ...v, linked, mode: presetOf(v.target, v.compare) ?? \"custom\", offset: offsetOf(v.target, v.compare) };",
+     "replace": "if (linked) return { ...v, linked };",
+     "catch": [
+      {
+       "file": "test/data/state-linked.test.ts",
+       "test": "連動と個別の切り替え（C17） 個別から連動へ：画面の 2 日をそのまま保つ（12/10 と 11/30 → カスタムの間隔 −10、比べる日 11/30）",
+       "wrong": "lastWeek 0 2026-12-03",
+     "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/state.ts",
+      "expr": "(()=>{const v=M.withLinked({station:'47893',target:'2026-12-10',compare:'2026-11-30',linked:false,mode:'lastWeek',offset:0},true);return v.mode+' '+v.offset})()"
+     }
     }
    ],
    "layer": 3,
