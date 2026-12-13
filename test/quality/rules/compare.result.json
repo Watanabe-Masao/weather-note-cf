@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "6f76d836",
- "at": "2026-12-13T13:50:29.110Z",
+ "head": "be7f0f7b",
+ "at": "2026-12-13T14:06:38.341Z",
  "results": [
   {
    "rule": "C01",
@@ -807,6 +807,98 @@
      "message": "AssertionError: expected '\\'25/11/10（月）は、くもりでした（今日は晴れ）。' to be '\\'25/11/10（月）は、くもりでした（今日は晴れの見込み）。' // Object.is equality",
      "received": [
       "\\'25/11/10（月）は、くもりでした（今日は晴れ）。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C23",
+   "mutation": "C23-i1",
+   "why": "予報の日の雨・日照・寒暖差の文から「見込み」を落とす（探り P1 の本番の誤りに戻す）",
+   "wrong": "まとまった雨（35.0mm）。",
+   "catch": [
+    {
+     "file": "test/insights/forecast-mark.test.ts",
+     "test": "1 日の気づき：予報の日は「見込み」 雨：予報は「まとまった雨（35.0mm）の見込み。」「雨が5.0mmの見込み。」、実績は付けない",
+     "wrong": "まとまった雨（35.0mm）。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'まとまった雨（35.0mm）。' to be 'まとまった雨（35.0mm）の見込み。' // Object.is equality",
+     "received": [
+      "まとまった雨（35.0mm）。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C23",
+   "mutation": "C23-i2",
+   "why": "予報の日の強風の「見込み」を落とす（外部の x13）",
+   "wrong": "暴風（最大瞬間30.0m/s）。",
+   "catch": [
+    {
+     "file": "test/insights/forecast-mark.test.ts",
+     "test": "1 日の気づき：予報の日は「見込み」 強風：予報は「…の見込み。」（x13）",
+     "wrong": "暴風（最大瞬間30.0m/s）。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '暴風（最大瞬間30.0m/s）。' to be '暴風（最大瞬間30.0m/s）の見込み。' // Object.is equality",
+     "received": [
+      "暴風（最大瞬間30.0m/s）。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C23",
+   "mutation": "C23-i3",
+   "why": "予報を含む週の差を言い切る（探り P3 の本番の誤りに戻す）",
+   "wrong": "前後7日で見ても、7日すべて比較日の週のほうが高く、最高気温の差は平均3.0℃です。",
+   "catch": [
+    {
+     "file": "test/insights/forecast-mark.test.ts",
+     "test": "比較日の気づき：予報の側を言い切らない 前後 7 日に予報の日があれば、週の差は「…の見込みです。」（P3）",
+     "wrong": "差は平均3.0℃です。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '差は平均3.0℃です。' to be '差は平均3.0℃の見込みです。' // Object.is equality",
+     "received": [
+      "差は平均3.0℃です。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C23",
+   "mutation": "C23-i4",
+   "why": "予報の比較日の天気を「でした」と言い切る（外部の x14）",
+   "wrong": "xは、晴れでした。",
+   "catch": [
+    {
+     "file": "test/insights/forecast-mark.test.ts",
+     "test": "比較日の気づき：予報の側を言い切らない 比較日が予報なら天気は「…晴れの見込みです。」（「でした」と言わない、x14）",
+     "wrong": "晴れでした。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '晴れでした。' to be '晴れの見込みです。' // Object.is equality",
+     "received": [
+      "晴れでした。"
      ],
      "reason": "狙った誤答で落ちた"
     }
