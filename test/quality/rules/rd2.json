@@ -233,10 +233,10 @@
     },
     {
      "id": "RD20b",
-     "why": "1 日の画面の「最高気温」の行を整数の桁で出す（dayFigure の桁を 0 に）",
+     "why": "1 日の画面の「最高気温」の行を整数の桁で出す（主張の言葉の桁を 0 に。段2 工程3 で主張から作るように移した）",
      "file": "src/ui/DayDetail.tsx",
-     "find": "v: `${dayFigure(row, \"max\", max)}℃`, fc: row.type === \"forecast\" }] : []),",
-     "replace": "v: `${dayFigure(row, \"max\", max, 0)}℃`, fc: row.type === \"forecast\" }] : []),",
+     "find": "v: `${claimValueText(maxC, 1)}℃`, fc: !!maxC.marks.forecast }] : []),",
+     "replace": "v: `${claimValueText(maxC, 0)}℃`, fc: !!maxC.marks.forecast }] : []),",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり D9",
      "catch": [
       {

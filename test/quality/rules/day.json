@@ -118,6 +118,36 @@
       "module": "src/daySummaryLines.ts",
       "expr": "(()=>{const R=(n,rain,obs)=>({date:'2026-11-24',n,type:obs?'actual':'forecast',provider:obs?'JMA':'Open-Meteo',raw:{},quality:{},rain});const T=(hours,o)=>M.summaryLines({hours,row:R(24,o.day??0),today:o.today,past:false,...(o.today?{hourNow:12,now:{at:'12:10',rain:0,temp:15}}:{}),sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},feelWord:null,nextMin:null}).find(l=>l.label==='雨').text;return T(Array.from({length:24},(_,i)=>i<12?R(i+1,0,true):R(i+1,0.2)),{today:true,day:2.4})})()"
      }
+    },
+    {
+     "id": "D2-p1",
+     "why": "親（DayDetail）が今日の分け方に、最高として最低の主張の値を渡す（段2 工程3：主張から渡すようにした所の、親の側。設計 5 章）",
+     "file": "src/ui/DayDetail.tsx",
+     "find": "day={{ max, min }}",
+     "replace": "day={{ max: min, min }}",
+     "catch": [
+      {
+       "file": "test/data/day-detail-claims.test.ts",
+       "test": "1 日の画面：日の最高・最低の主張を、今日の分け方に渡す（親の側） このあとの最高は日の最高 23.0（最低の主張や時間の値を渡さない）",
+       "wrong": "19.0",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D2-p2",
+     "why": "親が今日の分け方に、最低として最高の主張の値を渡す",
+     "file": "src/ui/DayDetail.tsx",
+     "find": "day={{ max, min }}",
+     "replace": "day={{ max, min: max }}",
+     "catch": [
+      {
+       "file": "test/data/day-detail-claims.test.ts",
+       "test": "1 日の画面：日の最高・最低の主張を、今日の分け方に渡す（親の側） このあとの最低は日の最低 14.0",
+       "wrong": "16.0",
+       "exact": true
+      }
+     ]
     }
    ],
    "layer": 3,
@@ -734,6 +764,21 @@
        "file": "test/data/day-same-value.test.ts",
        "test": "同じ値はひと目とまとめで同じ（D9） 気圧の幅：ひと目の札もまとめの文も 1010.0〜1021.5",
        "wrong": "undefined / 1010.0〜1021.5"
+      }
+     ]
+    },
+    {
+     "id": "D9-b",
+     "why": "1 日の画面の最高気温の行に、最低の主張を渡す（段2 工程3 で主張から作るように移した所の、親の側）",
+     "file": "src/ui/DayDetail.tsx",
+     "find": "const maxC = row ? dayValueClaim(row, station, \"max\") : null;",
+     "replace": "const maxC = row ? dayValueClaim(row, station, \"min\") : null;",
+     "catch": [
+      {
+       "file": "test/data/day-figures-parts.test.ts",
+       "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日の画面：最高気温 19.7℃",
+       "wrong": "9.8",
+       "exact": true
       }
      ]
     }
