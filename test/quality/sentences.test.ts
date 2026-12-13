@@ -31,9 +31,8 @@ function rows(from: string, n: number, over: Record<string, Record<string, unkno
 const withNumber = (ts: string[]) => ts.filter((t) => /\d/.test(t));
 const dayTexts = (store: unknown, date: string) => dayInsights(dayInputOf(store as never, ST, date, TODAY, null)).map((i) => i.text);
 /**
- * 予報の日の、その日のことを言う文（K1）。「この1か月の流れ」（day.trend）は前の 30 日の流れの文で、その日の文ではないので外す。
- * ただし先の日では前の 30 日に予報の日が入る（12/14 文の登録で気づいた：12/16 を見ると 12/14・12/15 の予報も平均に入る）。
- * 言い方を変えるかは渡辺さんの判断待ち（PR に書いた）。
+ * 予報の日の、その日のことを言う文（K1）。「この1か月の流れ」（day.trend）は前の 30 日の観測した日の流れの文で、
+ * その日の文ではないので外す（12/14 渡辺さん b：流れは観測した日だけで作る。test/insights/trend-observed.test.ts）。
  */
 const dayForecastTexts = (store: unknown, date: string) => withNumber(dayInsights(dayInputOf(store as never, ST, date, TODAY, null)).filter((i) => i.kind !== "day.trend").map((i) => i.text));
 const pairTexts = (store: unknown, a: string, b: string) => pairInsights(pairInputOf(store as never, ST, a, b, null, TODAY)).map((i) => i.text);

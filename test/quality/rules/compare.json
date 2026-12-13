@@ -1072,7 +1072,8 @@
     "use": [
      "src/ui/InsightList.tsx 比較日のまとめ",
      "shared/insights/day.ts dayOwn（予報の日の見込み）",
-     "shared/insights/pair.ts pairInsights（比較日の天気・週の差の見込み）"
+     "shared/insights/pair.ts pairInsights（比較日の天気・週の差の見込み）",
+     "shared/insights/month.ts trendOf（この1か月の流れは観測した日だけ。12/14 渡辺さん b）"
     ]
    },
    "answers": [
@@ -1120,6 +1121,11 @@
      "module": "shared/insights/pair.ts",
      "expr": "(()=>{const W=(t,d)=>Array.from({length:7},()=>({date:d,n:14,type:t,provider:'JMA',raw:{},quality:{},max:18,min:10,rain:0,sun:4}));const a=W('actual','2026-12-14'),b=W('forecast','2026-12-21');return M.pairInsights({target:a[3].date,compare:b[3].date,targetName:'今日',compareLabel:'x',targetWeek:a,compareWeek:b,targetSky:null,compareSky:'sun'}).find(i=>i.kind==='pair.sky').text})()",
      "expect": "xは、晴れの見込みです。"
+    },
+    {
+     "module": "shared/insights/month.ts",
+     "expr": "(()=>{const B=Array.from({length:30},(_,i)=>({date:'d',n:1,type:i>=28?'forecast':'actual',provider:'JMA',raw:{},quality:{},max:i>=28?30:20,min:10}));return M.trendOf(B,21).line.mean})()",
+     "expect": 20
     }
    ],
    "mutations": [
@@ -1310,6 +1316,25 @@
      "probe": {
       "module": "shared/insights/pair.ts",
       "expr": "(()=>{const W=(t,d)=>Array.from({length:7},()=>({date:d,n:14,type:t,provider:'JMA',raw:{},quality:{},max:18,min:10,rain:0,sun:4}));const a=W('actual','2026-12-14'),b=W('forecast','2026-12-21');return M.pairInsights({target:a[3].date,compare:b[3].date,targetName:'今日',compareLabel:'x',targetWeek:a,compareWeek:b,targetSky:null,compareSky:'sun'}).find(i=>i.kind==='pair.sky').text})()"
+     }
+    },
+    {
+     "id": "C23-i5",
+     "why": "この1か月の流れに予報の日を混ぜる（12/14 渡辺さん b の前に戻す）",
+     "file": "shared/insights/month.ts",
+     "find": "const obs = before.filter((r) => r.type !== \"forecast\");",
+     "replace": "const obs = before;",
+     "catch": [
+      {
+       "file": "test/insights/trend-observed.test.ts",
+       "test": "この1か月の流れは観測した日だけ（12/14 渡辺さん b） 前の 30 日の後ろ 2 日が予報でも、平均は観測の 28 日の 20.0℃",
+       "wrong": "20.7",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/month.ts",
+      "expr": "(()=>{const B=Array.from({length:30},(_,i)=>({date:'d',n:1,type:i>=28?'forecast':'actual',provider:'JMA',raw:{},quality:{},max:i>=28?30:20,min:10}));return M.trendOf(B,21).line.mean})()"
      }
     }
    ],
