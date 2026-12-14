@@ -32,7 +32,11 @@ export interface SentenceScenes {
   /** K3：差を言う場面。文に want（表の差）があり、wrong（引いてから丸めた差）が無い。 */
   diff?: { texts: string[]; want: string; wrong: string };
   /** K4：資料不足の値を置いた場面。文に value の数が出ない。 */
-  insufficient?: { texts: string[]; value: string };
+  /**
+   * K4：資料不足の値を置いた場面。文に value の数が出ない。control は同じ入力から資料不足の印だけを外した場面の文で、value が出る
+   * こと（対照。守りが無ければ値が文に出る場面か＝空振りしていないか。段3 の最初の条件 4、段2 完了審査 A の 1 日のまとめの K4 の空振り）。
+   */
+  insufficient?: { texts: string[]; value: string; control: string[] };
 }
 
 const NUM_UNIT = /(\d+(?:\.\d+)?)(?:℃|mm)|日照(\d+(?:\.\d+)?)時間/g;
@@ -61,5 +65,7 @@ export function checkSentences(s: SentenceScenes): string[] {
     if (all.includes(s.diff.wrong)) out.push(`K3 引いてから丸めた差「${s.diff.wrong}」を言っている：${all}`);
   }
   if (s.insufficient) for (const t of s.insufficient.texts) if (t.includes(s.insufficient.value)) out.push(`K4 資料不足の値 ${s.insufficient.value} を言っている：${t}`);
+  if (s.insufficient && !s.insufficient.control.some((t) => t.includes(s.insufficient!.value)))
+    out.push(`K4 の対照（資料不足の印を外した同じ入力）の文に ${s.insufficient.value} が無い。場面が空振りしている：${s.insufficient.control.join("／")}`);
   return out;
 }
