@@ -1,7 +1,7 @@
 // AI の文の検査が、向き・数の役（何の数か）・側の入れ替えを断る（段2 の完了審査 A の SA-C-07）。12/14 は既知の失敗（it.fails）として固定し、
 // 段3 の最初の条件 3 で直して it に戻した：1 文の検査は数に単位・数え方と同じ句の向きを結び、月の検査は数に側と向きを結んで、
 // 「を…上回る・下回る」の言い方も比べの組に入れた。文は審査 A の添付（A-1・A-2）。答えは手で書いた。
-// 実際の出力を機械的に壊した言い換えは test/insights/ai-check-real.test.ts。
+// 実際の出力を機械的に壊した言い換えは test/data/ai-check-real.test.ts。
 import { describe, it } from "vitest";
 import { verifyLine } from "../../shared/insights/verify";
 import { reviewChosen, reviewFacts, verifyReview } from "../../shared/reviewText";

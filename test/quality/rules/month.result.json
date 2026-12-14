@@ -1308,7 +1308,7 @@
    "wrong": null,
    "catch": [
     {
-     "file": "test/insights/ai-check-real.test.ts",
+     "file": "test/data/ai-check-real.test.ts",
      "test": "1 文の検査（日・比較日の気づき）：実際の決まりの文と、機械的に壊した言い換え 向き・数・相手を 1 つ入れ替えた文は、すべて断る",
      "wrong": "誤って通した［数 ",
      "echo": false,
