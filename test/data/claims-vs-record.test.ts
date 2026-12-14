@@ -1,7 +1,6 @@
-// 段2 工程2（移すだけ）：主張の型と、今ある関数からの変換（shared/claims）。同じ入力から作った主張の言葉（src/claimWords.ts）が、
-// 今の出力の記録（test/data/current-output.json、#1010。移し間違いを見つける記録で正しさの証拠ではない）と同じになることを照らす。
-// 正しさは、手で決めた答え（下の「独立の答え」）で別に確かめる。部品はまだ主張を使わない（工程3〜5 で 1 経路ずつ移す）。
-import { readFileSync } from "node:fs";
+// 主張の型と、今ある関数からの変換（shared/claims）の正しさを、手で決めた答えで確かめる（段2 工程2）。
+// 前は前半で、主張の言葉と移す前の出力の記録（current-output.json）を照らしていた（移し間違いを見つける足場で、証拠ではない）。
+// 段2 の移し替えが済んだので、記録と前半は消した（12/14 渡辺さん、段2 の試験の見直し D）。
 import { describe, expect, it } from "vitest";
 import { dayClaims, dayValueClaim } from "../../shared/claims/day";
 import { monthRainClaims, shownDirection, yearRainClaims } from "../../shared/claims/period";
@@ -13,50 +12,10 @@ import { claimDiffText } from "../../src/claimPeriodWords";
 import { claimValueText, dayRainWord } from "../../src/claimWords";
 import { pairsOf, pairsWithOnlyOf, statsOf, TILE_DIGITS } from "../../src/ui/MonthReview";
 import { FIXED, storeWith } from "../support/store";
-import { day, DAY_SCENES, MONTH_DAYS, MONTH_DAYS_B, MONTH_SCENES, monthRows, STATION, yearRows } from "../support/stage2Examples";
+import { day, MONTH_DAYS, MONTH_DAYS_B, monthRows, STATION, yearRows } from "../support/stage2Examples";
 
-const record = JSON.parse(readFileSync("test/data/current-output.json", "utf8")) as Record<string, Record<string, Record<string, string>>>;
 const D = TILE_DIGITS.rain;
 const side = (cs: Claim[], s: "a" | "b" | "diff", partner?: string) => cs.find((c) => c.key.side === s && (!partner || c.key.partner === partner))!;
-
-describe("実例 1：今日（ある日）の最高・最低・雨の主張は、今の出力と同じ言葉になる", () => {
-  for (const [name, row, today] of DAY_SCENES) {
-    it(name, () => {
-      const rec = record["今日の最高最低雨"][name];
-      const [mx, mn, rn] = dayClaims(row, STATION);
-      const hl = `最高 ${claimValueText(mx, 1)}℃ 最低 ${claimValueText(mn, 1)}℃`;
-      expect(hl).toBe(rec["ひと目の最高最低"]);
-      expect(hl).toBe(rec["まとめの札"]);
-      // 今日はレーダーの言葉が札の言葉の代わりに出る（部品の決まり）ので、量だけを照らす。
-      const word = row.date === today ? null : dayRainWord(rn);
-      if (word === null) expect(rec["ひと目の降水"].endsWith(` ${claimValueText(rn, 1)}mm`)).toBe(true);
-      else expect(`降水 ${word ? `${word} ` : ""}${claimValueText(rn, 1)}mm`).toBe(rec["ひと目の降水"]);
-    });
-  }
-});
-
-describe("実例 2：月・年の雨の合計の主張は、今の出力と同じ言葉になる", () => {
-  for (const [name, gap] of MONTH_SCENES) {
-    it(name, () => {
-      const store = storeWith(FIXED, monthRows(gap));
-      const a = statsOf(store, STATION, MONTH_DAYS);
-      const b = statsOf(store, STATION, MONTH_DAYS_B);
-      const cs = monthRainClaims({ place: STATION, grain: "month", span: { a: { from: "2025-11-01", to: "2025-11-30" }, b: { from: MONTH_DAYS_B[0], to: MONTH_DAYS_B[29] } }, a, b, pair: pairsOf(store, STATION, MONTH_DAYS, MONTH_DAYS_B).rain, digits: D });
-      const tile = record["月の雨の合計"][name]["タイルの雨"];
-      expect(tile.startsWith(`雨 ${claimValueText(side(cs, "a"), D)}mm `)).toBe(true);
-      expect(tile.endsWith(`・前年 ${claimDiffText(side(cs, "diff"), D)}`)).toBe(true);
-    });
-  }
-  it("年（2/29 のある年）：暦の差がタイルの「前年」と同じ", () => {
-    const store = storeWith(FIXED, yearRows());
-    const days = Array.from({ length: 366 }, (_, i) => addDays("2024-01-01", i));
-    const pd = sameDatePairs(days);
-    const cs = yearRainClaims({ place: STATION, grain: "year", span: { a: { from: "2024-01-01", to: "2024-12-31" }, b: { from: "2023-01-01", to: "2023-12-31" } }, a: statsOf(store, STATION, days), b: statsOf(store, STATION, pd.prevDays), pair: pairsWithOnlyOf(store, STATION, pd.a, pd.b, pd.onlyA, pd.onlyB).rain, digits: D });
-    const tile = record["月の雨の合計"]["年（2/29 のある年）"]["タイルの雨"];
-    expect(tile.startsWith(`雨 ${claimValueText(side(cs, "a"), D)}mm `)).toBe(true);
-    expect(tile.endsWith(`・前年 ${claimDiffText(side(cs, "diff", "calendar"), D)}`)).toBe(true);
-  });
-});
 
 describe("独立の答え（手で決めた値。実装から写さない）", () => {
   it("月：11/14 が欠けると今年は下限 62.5（12.5×5）、組の差は 29 組で 62.5−48.0＝+14.5、向きは「より大きい」", () => {
