@@ -1148,16 +1148,11 @@
     },
     {
      "id": "Y9-b1",
-     "why": "日・比較の検査で、数の結びつき（側・項目）を見ない（外部の P4・SA-10 に戻す）",
+     "why": "日・比較の検査で、数の結びつき（側・項目）を見ない（外部の P4・SA-10 に戻す）。段3 条件 3 からは、外しても向きの検査（数に結んだ向き・役・側の組）が断るので、断るわけで見る（ai-check-corpus の「断るか」だけの試験では落ちない）",
      "file": "shared/insights/verify.ts",
      "find": "  if (!sameSet(bindingsOf(r, { role: true }), bindingsOf(a, { role: true }))) return \"binding\";",
      "replace": "",
      "catch": [
-      {
-       "file": "test/insights/ai-check-corpus.test.ts",
-       "test": "AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b） 1 文の検査（日・比較）：誤って通す 0、誤って断る 0",
-       "wrong": "誤って通した：今日は雨が5.1mm降り、比較日は雨なしです。"
-      },
       {
        "file": "test/insights/ai-check-swaps.test.ts",
        "test": "1 文の検査は、向き・数の役の入れ替えを断る（SA-C-07） 側の入れ替え（外部の P4）",
