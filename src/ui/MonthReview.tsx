@@ -31,7 +31,7 @@ import { ReviewTrial } from "./ReviewTrial";
 import type { ReviewWire } from "../../shared/reviewText";
 import { summaryAttr, useDaySummaryPress } from "./daySummaryPress";
 import { feelOn } from "../feelSeason";
-import { stationLatLon } from "../../shared/sunTimes";
+import { DEFAULT_LAT_LON, nightHour, stationLatLon } from "../../shared/sunTimes";
 import { nearestOf, nearestText, strongestZone, typhoonDaysAt, type TyphoonDay, zoneLevelOf, zoneName } from "../../shared/typhoon";
 import { useTyphoonRecord } from "../data/typhoon";
 import { type TyphoonRecord, unknownStretches, usesTelegrams } from "../../shared/typhoonRecent";
@@ -144,12 +144,15 @@ function rowIn(store: WeatherStore | null, station: string, date: string, parts:
   const h = store?.getHours(station, date);
   if (h?.state !== "ready" || !h.rows.length) return null;
   // 時間帯は太陽基準の8つ（shared/timeBands.ts、2026-11-30）。1時間の値は hoursOf の決まりで入れるので、8つ全部の和は「1日」と同じ。
-  const want = new Set(SUN_DAY.bands(date, station).filter((b) => parts.has(b.id as SunBandId)).flatMap((b) => hoursOf(b)));
-  const hs = h.rows.filter((r) => want.has(r.n));
-  const v = (k: string) => hs.map((r) => num(r[k])).filter((x): x is number => x != null);
-  const t = v("temp");
+  const want = [...new Set(SUN_DAY.bands(date, station).filter((b) => parts.has(b.id as SunBandId)).flatMap((b) => hoursOf(b)))];
+  const at = new Map(h.rows.filter((r) => r.type !== "forecast").map((r) => [r.n, r] as const)); // 予報の時間は観測の集計に入れない（MK-03・C11）
+  // 予定した時刻が 1 つでも欠けた（値が無い・資料不足）項目は null：取れた時間の和を帯の 1 日分の確定の値にしない（12/14 意味の鍵の独立審査
+  // MK-03・C10）。null の日は欠けに数えるので月の合計は「少なくとも」、前年との差には入らない。日照の夜の空欄は理由のある空欄なので 0。
+  const ok = (r: WeatherRow | undefined, k: string, n: number) => !!r && !isInsufficient(r, k) && (num(r[k]) != null || (k === "sun" && r[k] == null && nightHour(date, n, stationLatLon(station) ?? DEFAULT_LAT_LON)));
+  const v = (k: string): number[] | null => (want.every((n) => ok(at.get(n), k, n)) ? want.map((n) => num(at.get(n)![k]) ?? 0) : null);
+  const [t, rn, sn, hu, wi, pr] = (["temp", "rain", "sun", "humidity", "wind", "pressure"] as const).map(v);
   // Every value of the band from its hours (humidity, wind and pressure too), so a band's day is one picture.
-  return { ...row, rain: sum(v("rain")), sun: sum(v("sun")), temp: mean(t), max: t.length ? Math.max(...t) : null, min: t.length ? Math.min(...t) : null, humidity: mean(v("humidity")), wind: mean(v("wind")), pressure: mean(v("pressure")) };
+  return { ...row, rain: rn && sum(rn), sun: sn && sum(sn), temp: t && mean(t), max: t?.length ? Math.max(...t) : null, min: t?.length ? Math.min(...t) : null, humidity: hu && mean(hu), wind: wi && mean(wi), pressure: pr && mean(pr) };
 }
 
 /** 月・年の数字に使う項目（資料不足を数える所）。 */
