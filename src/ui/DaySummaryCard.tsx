@@ -4,7 +4,7 @@
 // by the hour (temperature and rain, a small graph).
 
 import { dayValueClaim } from "../../shared/claims/day";
-import { claimValueText } from "../claimWords";
+import { claimValueText, soFarLabel } from "../claimWords";
 import { dayText } from "../sourceTag";
 import { TyphoonSheet } from "./lazyScreens";
 import { dayWeatherOf } from "../../shared/dayWeather";
@@ -56,6 +56,8 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   // 段2（移すだけ）：最高・最低・雨は日の主張から（1 日の画面・ひと目と同じ言葉、D9）。
   const cv = (row: WeatherRow | null, k: "max" | "min" | "rain") => (row ? claimValueText(dayValueClaim(row, station, k), 1) : NO_VALUE);
   const d = (k: string, unit: string) => (a && b ? signedDiff(num(a[k]), num(b[k]), unit) : "");
+  // 今日ここまでの観測に替えた最高・最低は、見出しで「今日ここまでの」と言う（判断 4。1 日の画面・ひと目と同じ主張から）。
+  const sf = (k: "max" | "min", name: string) => soFarLabel([a, b].map((r) => (r ? dayValueClaim(r, station, k) : null)).find((c) => c?.marks.soFar) ?? null, name);
   // An estimated weather says so in its word, and why under the words (not only in a title, #296).
   const word = (row: WeatherRow | null) => {
     if (!row) return "—";
@@ -65,8 +67,8 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   const estimated = [a, other ? b : null].some((r) => r && dayWeatherOf(r, station).estimated);
   const rows: ReadoutRow[] = [
     { key: "wx", label: "天気", text: true, a: word(a), b: other ? word(b) : "—" },
-    { key: "max", label: "最高", unit: "℃", color: DATA.hot, a: cv(a, "max"), b: cv(b, "max"), diff: d("max", "℃") },
-    { key: "min", label: "最低", unit: "℃", color: DATA.cold, a: cv(a, "min"), b: cv(b, "min"), diff: d("min", "℃") },
+    { key: "max", label: sf("max", "最高"), unit: "℃", color: DATA.hot, a: cv(a, "max"), b: cv(b, "max"), diff: d("max", "℃") },
+    { key: "min", label: sf("min", "最低"), unit: "℃", color: DATA.cold, a: cv(a, "min"), b: cv(b, "min"), diff: d("min", "℃") },
     { key: "rain", label: "降水", unit: "mm", color: DATA.rain, a: cv(a, "rain"), b: cv(b, "rain"), diff: d("rain", "mm") },
     { key: "sun", label: "日照", unit: "h", color: DATA.sun, a: v(a, "sun", "h"), b: v(b, "sun", "h"), diff: d("sun", "h") },
     { key: "wind", label: "平均風速", unit: "m/s", color: DATA.wind, a: v(a, "wind", "m/s"), b: v(b, "wind", "m/s"), diff: d("wind", "m/s") },

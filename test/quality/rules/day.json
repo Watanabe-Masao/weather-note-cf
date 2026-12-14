@@ -1125,6 +1125,99 @@
      ]
     }
    ]
+  },
+  {
+   "id": "D12",
+   "rule": "今日、予報を超えた観測に替えた最高・最低は「今日ここまでの観測」の主張：最高は下限、最低は上限、印は soFar（観測した最後の時刻つき）、保証は観測。替えていない項目は予報のまま。1 日の画面・ひと目・日のまとめの札は同じ主張から「今日ここまでの」と言い、見込みを付けない。今日の最高が相手より高いと言う文は見込みを付けず、ほぼ同じ・低いと言う文は見込みのまま",
+   "weight": "必須",
+   "source": "12/14 意味の鍵の独立審査 判断 4（渡辺さん「おすすめで」）・T33、計画 C2",
+   "scope": "今日の 1 日の画面・ひと目・日のまとめの札・まとめの文（最高・最低）",
+   "canon": {
+    "define": "shared/claims/types.ts ClaimMarks.soFar",
+    "compute": "shared/claims/day.ts dayValueClaim、src/claimWords.ts claimValueParts・soFarLabel",
+    "use": [
+     "src/ui/DayDetail.tsx",
+     "src/ui/DayGlance.tsx",
+     "src/ui/DaySummaryCard.tsx",
+     "shared/insights/day.ts dayFlow"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D12-a",
+     "why": "観測に替えた最高を確定の値にする（1 日の最高と同じ意味にしてしまう）",
+     "file": "shared/claims/day.ts",
+     "find": "{ kind: seen ? (item === \"max\" ? \"lower\" : \"upper\") : \"fixed\", v, unit }",
+     "replace": "{ kind: \"fixed\", v, unit }",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "主張（下の 3 つの画面が使う 1 つ） 最高は今日ここまでの観測",
+       "wrong": "[ 'fixed', 'observed', …(1) ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D12-b",
+     "why": "ひと目が「ここまで」を言わない",
+     "file": "src/ui/DayGlance.tsx",
+     "find": "soFarLabel(dayValueClaim(row, station, k), TEMP_NAME[k]).replace(\"今日\", \"\")",
+     "replace": "TEMP_NAME[k]",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う ひと目",
+       "wrong": "[ '最高', '16.4', '最低', '5.0' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D12-c",
+     "why": "日のまとめの札が「今日ここまでの」を言わない",
+     "file": "src/ui/DaySummaryCard.tsx",
+     "find": "label: sf(\"max\", \"最高\")",
+     "replace": "label: \"最高\"",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う 日のまとめの札",
+       "wrong": "[ undefined, false, '5.0' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D12-d",
+     "why": "今日ここまでの最高が高いと言う文にも見込みを付ける（前の形）",
+     "file": "shared/insights/day.ts",
+     "find": "const fcOf = (d: number) => fc && !(soFar && d >= P.flow.same);",
+     "replace": "const fcOf = (d: number) => fc || d !== d;",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う 1 日の画面のまとめ",
+       "wrong": "高い見込み。"
+      }
+     ]
+    },
+    {
+     "id": "D12-e",
+     "why": "今日ここまでの最高が低い・ほぼ同じと言う文から見込みを外す（このあと上がれば変わるのに確かと言う）",
+     "file": "shared/insights/day.ts",
+     "find": "const fcOf = (d: number) => fc && !(soFar && d >= P.flow.same);",
+     "replace": "const fcOf = (d: number) => fc && !soFar && d === d;",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う 相手より低い・ほぼ同じと言う文は見込みのまま",
+       "wrong": "より1.6℃低い。"
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [
