@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "bff9ad7b",
- "at": "2026-12-13T17:34:59.551Z",
+ "head": "47796f8e",
+ "at": "2026-12-14T00:06:22.824Z",
  "results": [
   {
    "rule": "D2",
@@ -995,6 +995,32 @@
      "message": "AssertionError: expected '雨なし' to be '' // Object.is equality",
      "received": [
       "雨なし"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D11",
+   "mutation": "D11-a",
+   "why": "前の 30 日の予報の日を幅に入れる（#1023 の前の形に戻す）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "この1か月 12.1〜30.0℃",
+   "catch": [
+    {
+     "file": "test/data/glance-range-observed.test.ts",
+     "test": "ひと目の「この1か月」の幅は、前の 30 日のうち観測した日だけ（SA-C-02） 12/16（予報）を見る。12/15（予報）の最高だけ 30.0：上の端は観測した日の 20.0",
+     "wrong": "この1か月 12.1〜30.0℃",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'この1か月 12.1〜30.0℃' to be 'この1か月 12.1〜20.0℃' // Object.is equality",
+     "received": [
+      "この1か月 12.1〜30.0℃"
      ],
      "reason": "狙った誤答で落ちた"
     }
