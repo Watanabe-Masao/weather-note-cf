@@ -11,6 +11,7 @@ import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
 import { summaryLines } from "../../src/daySummaryLines";
+import { DIGIT_UNITS } from "../../src/design/format";
 import { FIXED, storeWith } from "../support/store";
 import { checkSentences, SENTENCES, type SentenceScenes } from "../support/packages/sentences";
 
@@ -140,9 +141,16 @@ describe(`層 2 ${SENTENCES.name}（文の登録）`, () => {
     });
 });
 
-// 見張り：数と単位を文に埋める所。
+// 見張り：数と単位を文に埋める所（段3 の最初の条件 4：単位の表から作る。前は ℃・mm の直書きだけを探していた。SA-C-06）。
+// 拾う形：テンプレートの ${…} のすぐ後に単位の表（DIGIT_UNITS）の単位か、単位の変数（${unit} など）。単位の表の「h」「%」は CSS の
+// 長さにも当たるので、その行に日本語の字があるときだけ文と見る（℃・mm は前と同じく行を問わない）。
 const SITES = join(__dirname, "sentence-sites.json");
-const PATTERN = /\$\{[^}]*\}(℃|mm)/;
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+const UNIT_AFTER = new RegExp(`\\$\\{[^}]*\\}(?:${DIGIT_UNITS.map(esc).join("|")}|\\$\\{[^}]*(?:unit|Unit|u)\\})`);
+const ALWAYS = /\$\{[^}]*\}(℃|mm)/;
+const JP = /[ぁ-んァ-ヶ一-龠]/;
+/** 数と単位を文に埋める行がある（コメントは除く）。 */
+const embedsNumber = (src: string) => src.split("\n").some((l) => ALWAYS.test(l) || (UNIT_AFTER.test(l) && JP.test(l.replace(/\/\/.*$/, ""))));
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
@@ -150,17 +158,45 @@ function files(dir: string): string[] {
     return /\.(ts|tsx)$/.test(n) && !/\.test\./.test(n) ? [p] : [];
   });
 }
+type Site = { area: "画面の文" | "β・試作" | "管理" | "文でない"; when: string; why: string };
+const AREAS = ["画面の文", "β・試作", "管理", "文でない"];
+describe("見張りの拾い方そのもの（見張りの確かめ）", () => {
+  // 答えは手で書いた。単位の表の単位ごとに、文の形なら拾い、CSS の長さなら拾わない。
+  it("単位の表のどの単位も、文の形なら拾う", () => {
+    const miss = DIGIT_UNITS.filter((u) => !embedsNumber(`const t = \`雨は \${v}${u} でした\`;`));
+    if (miss.length) throw new Error(`拾わない単位：${miss.join("・")}`);
+  });
+  it("単位が変数の差の 1 文（chartDiff の形）も拾う", () => {
+    if (!embedsNumber("return `${label}は${who}より ${formatNumber(d, digits)}${unit} 高い`;")) throw new Error("単位が変数の形を拾わない");
+  });
+  it("CSS の長さ（日本語の無い行の % や h）は拾わない", () => {
+    if (embedsNumber("const w = `${pct}%`; const h = `${n}h`;")) throw new Error("CSS の長さを文と見た");
+  });
+  it("コメントの中の日本語だけでは文と見ない", () => {
+    if (embedsNumber("const w = `${pct}%`; // 幅の割合")) throw new Error("コメントの日本語で文と見た");
+  });
+});
+
 describe("文の登録の見張り（登録し忘れを落とす）", () => {
-  const listed = JSON.parse(readFileSync(SITES, "utf8")) as Record<string, { why: string }>;
+  const list = JSON.parse(readFileSync(SITES, "utf8")) as { max: number; sites: Record<string, Site> };
+  const listed = list.sites;
   const registered = new Set(REGISTRY.flatMap((r) => r.files));
-  const hits = ["src", "shared", "worker"].flatMap(files).filter((p) => PATTERN.test(readFileSync(p, "utf8"))).map((p) => p.replace(/\\/g, "/"));
+  const hits = ["src", "shared", "worker"].flatMap(files).filter((p) => embedsNumber(readFileSync(p, "utf8"))).map((p) => p.replace(/\\/g, "/"));
   it("数と単位を文に埋める所は、登録したか、理由つきで一覧に載っている", () => {
-    expect(hits.filter((f) => !registered.has(f) && !listed[f])).toEqual([]);
+    const missing = hits.filter((f) => !registered.has(f) && !listed[f]);
+    if (missing.length) throw new Error(`登録も一覧も無い：${missing.join("、")}`);
   });
   it("一覧に載せた所は今もある（消えた・登録した所は一覧から外す）", () => {
-    expect(Object.keys(listed).filter((f) => !hits.includes(f) || registered.has(f))).toEqual([]);
+    const stale = Object.keys(listed).filter((f) => !hits.includes(f) || registered.has(f));
+    if (stale.length) throw new Error(`一覧から外す：${stale.join("、")}`);
   });
-  it("一覧のどの行にも理由がある", () => {
-    expect(Object.entries(listed).filter(([, v]) => !v.why)).toEqual([]);
+  it("一覧のどの行にも、どこに出る文か・いつ登録するか・何の文かがある", () => {
+    const bad = Object.entries(listed).filter(([, v]) => !AREAS.includes(v.area) || !v.when || !v.why).map(([f]) => f);
+    if (bad.length) throw new Error(`欄が足りない：${bad.join("、")}`);
+  });
+  it("一覧は増やさない（max。登録したら外して max も下げる）", () => {
+    const n = Object.keys(listed).length;
+    if (n > list.max) throw new Error(`一覧が ${n} 行（上限 ${list.max}）`);
+    if (n < list.max) throw new Error(`一覧が ${n} 行に減った。max を ${n} に下げる（ラチェット）`);
   });
 });

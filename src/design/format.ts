@@ -22,6 +22,9 @@ export const UNIT = {
 // 湿度は 1%、気圧は 0.1 hPa、PM2.5・黄砂は µg/m³ の整数、視程は 0.1 km。
 const DIGITS: Record<string, number> = { "℃": 1, 肌感: 1, mm: 1, cm: 1, "%": 0, "m/s": 1, hPa: 1, "MJ/㎡": 1, "W/㎡": 0, h: 1, 時間: 0, "µg/m³": 0, km: 1 };
 
+/** 単位の表の単位（文の登録の見張りが、数と単位を文に埋める所を探すのに使う。test/quality/sentences.test.ts）。 */
+export const DIGIT_UNITS: readonly string[] = Object.keys(DIGITS);
+
 export const digitsOf = (unit: string, hourly = false) => (hourly && unit === "MJ/㎡" ? 2 : (DIGITS[unit] ?? 1));
 
 /**
