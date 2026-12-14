@@ -36,12 +36,15 @@ export function withLinked(v: ViewState, linked: boolean): ViewState {
 /**
  * 開いたまま日付が変わったとき（12/14 渡辺さん b、Project「開いたまま日付が変わったときの決まり（案）」）：
  * 最後に選んでいた対象日が前の今日なら、新しい今日へ移す。連動なら比べる日も今の比べ方で一緒に動く（比べる日は mode・offset から決まる）。
- * 個別なら比べる日は動かさない。今日でない日を選んでいたら、何も動かさない（開いたあとに過去の日へ動かした人を今日へ戻さない）。
+ * 個別なら比べる日は動かさない。比べ方の名前と間隔は、手で対象日を動かしたときと同じく named() で今の 2 日から決め直す
+ * （README 6 章「個別で動かして決まりから外れたら『カスタム』」。12/14 段2 の完了審査 A の SA-C-01：前は名前が「1日前」のまま残った）。
+ * 今日でない日を選んでいたら、何も動かさない（開いたあとに過去の日へ動かした人を今日へ戻さない）。
  * 見ていた画面（グラフの項目・地点・1 日モード）は変えない。
  */
 export function rollover(v: ViewState, oldToday: string, newToday: string): ViewState {
   if (oldToday === newToday || v.target !== oldToday) return v;
-  return { ...v, target: newToday };
+  const moved = { ...v, target: newToday };
+  return v.linked ? moved : named(moved);
 }
 
 export interface ViewState {
