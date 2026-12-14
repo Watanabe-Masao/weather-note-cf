@@ -27,7 +27,7 @@ describe("まとめの行", () => {
     expect(t).not.toMatch(/16|10/);
   });
   it("雨：雨のある時間の数・量・いちばん多い時刻（時台）", () => {
-    expect(text(summaryLines(base), "雨")).toBe("雨は8時間・19.0mm。多いのは9時台");
+    expect(text(summaryLines(base), "雨")).toBe("雨は8時間・19.0mmの見込み。多いのは9時台");
     expect(text(summaryLines({ ...base, hours: hours.map((h) => ({ ...h, rain: 0 })), row: row({}) }), "雨")).toBe("雨の見込みはありません");
     expect(text(summaryLines({ ...base, past: true, hours: hours.map((h) => ({ ...h, rain: 0 })), row: row({ rain: 0 }) }), "雨")).toBe("0.5mm 以上の雨は無し");
   });
@@ -36,7 +36,7 @@ describe("まとめの行", () => {
     expect(text(l, "風")).toBe("北西の風、日中は 2〜4 m/s");
     // 丸めた上下が同じなら 1 つの値で（11/29 レビュー）
     expect(text(summaryLines({ ...base, hours: hours.map((h) => ({ ...h, wind: 2.2 })) }), "風")).toBe("北西の風、日中は 2 m/s");
-    expect(text(l, "空・光")).toBe("日差しはほとんどなし。日の出 6:45・日の入り 16:59");
+    expect(text(l, "空・光")).toBe("日差しはほとんどない見込み。日の出 6:45・日の入り 16:59");
     expect(text(l, "湿度・気圧")).toBe("湿度 平均 73%");
     expect(text(l, "黄砂・PM2.5・視程")).toBe("見通しの最小 1.1km");
     const withP = summaryLines({ ...base, hours: hours.map((h, i) => ({ ...h, pressure: 1010 + i / 2 })) });
@@ -188,7 +188,8 @@ describe("資料不足の値（DS-10、全体レビュー D-02）", () => {
 
 // 1 日の所 D7（12/12）：言葉の境目（WORD_BOUNDS・TH）どおりで、見せている数と言葉が食い違わない。期待値は固定の答え。
 describe("まとめの文の言葉の境目（D7）", () => {
-  const sky = (sun: number) => text(summaryLines({ ...base, row: row({ ...base.row, sun }) }), "空・光");
+  // 境目の確かめなので過ぎた日の言い方で見る（予報の日の「見込み」は test/insights/forecast-mark-rest.test.ts）。
+  const sky = (sun: number) => text(summaryLines({ ...base, past: true, row: row({ ...base.row, sun }) }), "空・光");
   it("日照 0.9 時間は「日差しはほとんどなし」、ちょうど 1.0 時間からは数で「日照 1.0時間」（境目 sunLittle 1 時間の手前・ちょうど）", () => {
     expect([sky(0.9), sky(1.0)].map((s) => s.split("。")[0]).join(" / ")).toBe("日差しはほとんどなし / 日照 1.0時間");
     // 丸めると境目に乗る値（12/13 完了審査 F-02）：0.96 は表と同じ「1.0」なので数で、0.94 は「0.9」なのでほとんどなし
@@ -203,7 +204,7 @@ describe("まとめの文の言葉の境目（D7）", () => {
 describe("雨の行：日の量が 0.5mm 以上なら「雨の見込みはありません」と言わない", () => {
   const thin = hours.map((h) => ({ ...h, rain: 0.2 }));
   it("予報の日：1 時間 0.2mm × 24・日の量 4.8mm → 量で言う", () => {
-    expect(text(summaryLines({ ...base, past: false, hours: thin, row: row({ rain: 4.8 }) }), "雨")).toBe("雨 4.8mm（どの1時間も0.5mmに届かない）");
+    expect(text(summaryLines({ ...base, past: false, hours: thin, row: row({ rain: 4.8 }) }), "雨")).toBe("雨 4.8mmの見込み（どの1時間も0.5mmに届かない）");
   });
   it("日の量も 0.5mm に届かなければ今までどおり", () => {
     expect(text(summaryLines({ ...base, past: false, hours: hours.map((h) => ({ ...h, rain: 0 })), row: row({ rain: 0.3 }) }), "雨")).toBe("雨の見込みはありません");

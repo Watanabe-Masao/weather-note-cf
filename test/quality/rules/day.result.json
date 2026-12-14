@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "47796f8e",
- "at": "2026-12-14T00:06:22.824Z",
+ "head": "a348752d",
+ "at": "2026-12-14T00:53:13.469Z",
  "results": [
   {
    "rule": "D2",
@@ -541,7 +541,7 @@
    "rule": "D7",
    "mutation": "D7-a",
    "why": "境目ちょうどを「ほとんどなし」に入れる（< を <= に）",
-   "wrong": "日差しはほとんどなし",
+   "wrong": "日差しはほとんどない見込み",
    "catch": [
     {
      "file": "test/data/day-summary-lines.test.ts",
@@ -576,7 +576,7 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '雨の見込みはありません' to be '雨 4.8mm（どの1時間も0.5mmに届かない）' // Object.is equality",
+     "message": "AssertionError: expected '雨の見込みはありません' to be '雨 4.8mmの見込み（どの1時間も0.5mmに届かない）' // Object.is equality",
      "received": [
       "雨の見込みはありません"
      ],
@@ -625,7 +625,7 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '23時間分だけ分かっています（その中では雨なし）' to be '雨 4.8mm（分かっている 23時間は、どの1時間も0.5mmに届かない）' // Object.is equality",
+     "message": "AssertionError: expected '23時間分だけ分かっています（その中では雨なし）' to be '雨 4.8mmの見込み（分かっている 23時間は、どの1時間も0.5mmに…' // Object.is equality",
      "received": [
       "23時間分だけ分かっています（その中では雨なし）"
      ],
@@ -648,7 +648,7 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '雨の見込みはありません' to be '雨 0.5mm（どの1時間も0.5mmに届かない）' // Object.is equality",
+     "message": "AssertionError: expected '雨の見込みはありません' to be '雨 0.5mmの見込み（どの1時間も0.5mmに届かない）' // Object.is equality",
      "received": [
       "雨の見込みはありません"
      ],

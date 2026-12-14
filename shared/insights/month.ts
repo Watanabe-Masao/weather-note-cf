@@ -51,10 +51,12 @@ export function dayMonth(x: DayInput): Insight[] {
     if (k <= P.month.rank)
       out.push({
         kind: `day.monthRank.${key}`, section: "month", score: P.month.w * (1 + (P.month.rank - k) * 0.4), facts: { [key]: v, rank: k, days: all.length + 1 },
-        text: `${name}${shown(row, v)}℃は、${span}で${ord(k)}${low <= high ? "低い" : "高い"}${fc ? "見込み" : ""}。`,
-        head: `${name}${shown(row, v)}℃は、前後1か月で${ord(k)}${low <= high ? "低い" : "高い"}${fc ? "見込み" : ""}。`,
+        // 順位は集まりに予報の日が 1 日でもあれば「見込み」（12/14 渡辺さん a、段2 完了審査 A の SA-C-03。#1017 の週の差と同じ決まり：
+        // 予報の値が変われば順位も入れ替わる。見ている日が実績でも、先の 7 日の予報が集まりに入る）。観測の日だけの順位は段3 の並べ替えで決める。
+        text: `${name}${shown(row, v)}℃は、${span}で${ord(k)}${low <= high ? "低い" : "高い"}${anyFc ? "見込み" : ""}。`,
+        head: `${name}${shown(row, v)}℃は、前後1か月で${ord(k)}${low <= high ? "低い" : "高い"}${anyFc ? "見込み" : ""}。`,
         note: spanNote,
-        rows: [{ k: `${name} ${shown(row, v)}℃`, v: `${ord(k)}${low <= high ? "低い" : "高い"}`, d: span, fc }],
+        rows: [{ k: `${name} ${shown(row, v)}℃`, v: `${ord(k)}${low <= high ? "低い" : "高い"}`, d: span, fc: anyFc }],
       });
   }
   // 変化の大きさ：前の日からの下がり幅・上がり幅が、前の30日の中で何番目か。
