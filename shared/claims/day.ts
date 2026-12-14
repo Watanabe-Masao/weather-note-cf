@@ -4,12 +4,17 @@
 // 今日の行で観測に替えた最高・最低（src/data/observed.ts の observed）は、行が予報でも、その項目は観測（12/14 意味の鍵の審査 MK-06）。
 import { whyMissing } from "../availability";
 import type { WeatherRow } from "../types";
+import { setOf } from "./period";
 import { DAY_REV, type Claim, type ClaimMarks, type ClaimValue } from "./types";
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-/** 1 日の 1 項目の単独の値（side a）。 */
-export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min" | "rain"): Claim {
+/**
+ * 1 日の 1 項目の単独の値。鍵は地点・その日・時間帯（bands。時間ごとの値から作った帯の行なら、その帯）を持つ（12/14 意味の鍵の独立審査 MK-04）。
+ * 帯の行と 1 日まるごとの行は、同じ日でも別の鍵。地点を空にして作らない（呼ぶ側が持っている地点を渡す）。
+ */
+export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min" | "rain", bands: Iterable<string> | null = null): Claim {
+  if (!place) throw new Error("日の主張：地点が無い（鍵と無いわけの正本が地点を要る。MK-04）");
   const seen = item !== "rain" && row.observed && typeof row.observed === "object" && (row.observed as Record<string, unknown>)[item] != null;
   const fc = row.type === "forecast" && !seen;
   const q = row.quality?.[item];
@@ -26,7 +31,7 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
     ...(!fc && q === "none" ? { noPhenomenon: true as const } : {}),
   };
   return {
-    key: { place, item, grain: "day", span: { from: row.date, to: row.date }, side: "value", def: `day.${item}`, rev: DAY_REV },
+    key: { place, item, grain: "day", span: setOf([row.date], bands), side: "value", def: `day.${item}`, rev: DAY_REV },
     value,
     marks,
     conds: {},

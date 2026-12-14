@@ -588,7 +588,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
                   </Chip>
                 ))}
               </div>
-              <DayCard m={metric === "temp" ? null : MONTH_METRICS.find((x) => x.id === metric)!} date={days[focusDay]} dateB={daysB[focusDay] ?? null} a={seriesA[focusDay]} b={seriesB[focusDay] ?? null} />
+              <DayCard m={metric === "temp" ? null : MONTH_METRICS.find((x) => x.id === metric)!} date={days[focusDay]} dateB={daysB[focusDay] ?? null} a={seriesA[focusDay]} b={seriesB[focusDay] ?? null} station={station} parts={parts} />
               {metric === "temp" ? (
                 <MonthRange a={full.rows} b={fullB.rows} picked={picked} days={days} focus={focusDay} onFocus={setFocusDay} />
               ) : (
@@ -1250,10 +1250,14 @@ export function dayCardRow(label: string, key: string, unit: string, color: stri
   const cell = (v: number | null, ins: boolean) => withInsufficientMark(v == null ? "—" : formatNumber(v, d), ins);
   return { key, label, unit, color, a: cell(va, insA), b: cell(vb, insB), diff: insA || insB ? "" : signedDiff(va, vb, unit) };
 }
-function DayCard({ m, date, dateB, a, b }: { m: MonthMetric | null; date: string; dateB: string | null; a: WeatherRow | null; b: WeatherRow | null }) {
+function DayCard({ m, date, dateB, a, b, station, parts }: { m: MonthMetric | null; date: string; dateB: string | null; a: WeatherRow | null; b: WeatherRow | null; station: string; parts: ReadonlySet<SunBandId> | null }) {
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
-  // 段2（移すだけ）：最高・最低・雨の欄は日の主張から（資料不足の「]」も主張の印から）。差は今までどおり dayCardRow。
-  const one = (label: string, key: string, unit: string, color: string): ReadoutRow => claimCardRow(dayCardRow(label, key, unit, color, a, b), a, b);
+  // 段2（移すだけ）：最高・最低・雨の欄は日の主張から（資料不足の「]」も主張の印から）。差は今までどおり dayCardRow。主張は地点と帯つき（MK-04）。
+  const keys: string[] = [];
+  const one = (label: string, key: string, unit: string, color: string): ReadoutRow => {
+    const r = claimCardRow(dayCardRow(label, key, unit, color, a, b), a, b, { place: station, bands: parts });
+    return (keys.push(...[r.claims?.a, r.claims?.b].flatMap((c) => (c ? [claimKeyText(c.key)] : []))), r);
+  };
   const time = (label: string, key: string, color: string, long = false): ReadoutRow => {
     const va = num(a?.[key]);
     const vb = num(b?.[key]);
@@ -1268,8 +1272,9 @@ function DayCard({ m, date, dateB, a, b }: { m: MonthMetric | null; date: string
       : m.id === "daylight"
         ? [time("日の出", "rise", DATA.sun), time("日の入り", "set", DATA.sun), time("日の長さ", "daylen", DATA.sun, true)]
         : [one(m.label, m.key, m.unit, DATA[m.tone])];
-  // The dates are in the columns; the title says the weekday only (a date there does not fit at 360).
-  return <GraphReadout title={`${dowName(date)}曜日`} unit="" dates={{ a: md(date), b: dateB ? `’${dateB.slice(2, 4)}/${md(dateB)}` : undefined }} rows={rows} />;
+  // 日付は列に、題は曜日だけ（360 幅に日付は入らない）。data-claim-day の鍵は試験と照らし合わせのためだけ（画面には出さない）。
+  const dates = { a: md(date), b: dateB ? `’${dateB.slice(2, 4)}/${md(dateB)}` : undefined };
+  return <div style={{ display: "contents" }} data-claim-day={keys.join(" ")}><GraphReadout title={`${dowName(date)}曜日`} unit="" dates={dates} rows={rows} /></div>;
 }
 const dowName = (d: string) => WEEK[(new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7];
 

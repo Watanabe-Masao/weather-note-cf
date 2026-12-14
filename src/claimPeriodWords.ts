@@ -22,11 +22,18 @@ export const claimCellText = (c: Claim | null, digits: number): string => (c ? c
 
 /**
  * 日のカード（月の概要の日ごとの面）の欄：最高・最低・雨は、両側の日の主張から欄の文字を作る（段2、移すだけ）。ほかの項目と差はそのまま。
- * 鍵の地点は描くだけなので空（カードは地点を持たない）。
+ * 主張は、親から受けた地点と時間帯で作る（12/14 意味の鍵の独立審査 MK-04：前は地点が空で、帯の行も 1 日まるごとと同じ鍵だった）。
+ * 作った主張も返す（親の側の試験が、カードが実際に使った鍵を拾う）。
  */
-export function claimCardRow<R extends { key: string; a?: unknown; b?: unknown }>(r: R, a: WeatherRow | null, b: WeatherRow | null): R {
+export function claimCardRow<R extends { key: string; a?: unknown; b?: unknown }>(
+  r: R,
+  a: WeatherRow | null,
+  b: WeatherRow | null,
+  at: { place: string; bands: Iterable<string> | null },
+): R & { claims?: { a: Claim | null; b: Claim | null } } {
   const k = r.key;
   if (k !== "max" && k !== "min" && k !== "rain") return r;
-  const c = (row: WeatherRow | null) => (row ? dayValueClaim(row, "", k) : null);
-  return { ...r, a: claimCellText(c(a), 1), b: claimCellText(c(b), 1) };
+  const c = (row: WeatherRow | null) => (row ? dayValueClaim(row, at.place, k, at.bands) : null);
+  const claims = { a: c(a), b: c(b) };
+  return { ...r, a: claimCellText(claims.a, 1), b: claimCellText(claims.b, 1), claims };
 }
