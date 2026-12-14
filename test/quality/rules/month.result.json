@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "5a7692bf",
- "at": "2026-12-14T15:47:07.100Z",
+ "head": "afdbb91b",
+ "at": "2026-12-14T21:02:58.364Z",
  "results": [
   {
    "rule": "Y6",
@@ -1917,6 +1917,83 @@
      "message": "AssertionError: expected [ {}, { provisional: true } ] to deeply equal [ { provisional: true }, …(1) ]",
      "received": [
       "[ {}, { provisional: true } ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y13",
+   "mutation": "Y13-a",
+   "why": "カードが地点を渡さない（前の形。地点を空にした鍵と無いわけ）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "v2|?|max|day",
+   "catch": [
+    {
+     "file": "test/data/claims-day-card.test.ts",
+     "test": "日ごとのカードの鍵（親の側） 別の地点なら別の鍵",
+     "wrong": "v2|?|max|day",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'v2|?|max|day|2025-11-30..2025-11-30||…' to be 'v2|44132|max|day|2025-11-30..2025-11-…' // Object.is equality",
+     "received": [
+      "v2|?|max|day|2025-11-30..2025-11-30||…"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y13",
+   "mutation": "Y13-b",
+   "why": "カードが時間帯を渡さない（帯の行が 1 日まるごとと同じ鍵）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": " ",
+   "catch": [
+    {
+     "file": "test/data/claims-day-card.test.ts",
+     "test": "日ごとのカードの鍵（親の側） 欄：朝を選ぶと、両側の帯が morning",
+     "wrong": " ",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected ' ' to be 'morning morning' // Object.is equality",
+     "received": [
+      " "
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y13",
+   "mutation": "Y13-c",
+   "why": "前年の側の主張を今年の行から作る（B の日付を A に）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "11-30 11-30 11-30 11-30",
+   "catch": [
+    {
+     "file": "test/data/claims-day-card.test.ts",
+     "test": "日ごとのカードの鍵（親の側） 欄：主張の日は、今年・前年・今年・前年",
+     "wrong": "11-30 11-30 11-30 11-30",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '11-30 11-30 11-30 11-30' to be '11-30 12-01 11-30 12-01' // Object.is equality",
+     "received": [
+      "11-30 11-30 11-30 11-30"
      ],
      "reason": "狙った誤答で落ちた"
     }

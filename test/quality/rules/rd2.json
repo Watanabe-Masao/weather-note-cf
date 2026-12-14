@@ -362,8 +362,8 @@
      "id": "N14",
      "why": "日のカードに、前年同曜日の欄として今年の日の主張を渡す（段2 で最高・最低・雨の欄を主張から作るように移した。親の側）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "claimCardRow(dayCardRow(label, key, unit, color, a, b), a, b);",
-     "replace": "claimCardRow(dayCardRow(label, key, unit, color, a, b), a, a);",
+     "find": "claimCardRow(dayCardRow(label, key, unit, color, a, b), a, b, { place: station, bands: parts });",
+     "replace": "claimCardRow(dayCardRow(label, key, unit, color, a, b), a, a, { place: station, bands: parts });",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり #987",
      "catch": [
       {

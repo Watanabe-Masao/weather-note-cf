@@ -1793,6 +1793,67 @@
      ]
     }
    ]
+  },
+  {
+   "id": "Y13",
+   "rule": "月の日ごとのカードは、見ている日とその前年同曜日の日の主張を、親から受けた地点と時間帯で作る。地点を空にしない。帯の行は 1 日まるごとと別の鍵。前年の側は前年の日の行から",
+   "weight": "必須",
+   "source": "12/14 意味の鍵の独立審査 計画 C1（MK-04・T32）",
+   "scope": "月の概要の日ごとのカード（最高・最低・雨）",
+   "canon": {
+    "define": "shared/claims/day.ts dayValueClaim（地点・帯）",
+    "compute": "src/claimPeriodWords.ts claimCardRow",
+    "use": [
+     "src/ui/MonthReview.tsx DayCard（data-claim-day）"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y13-a",
+     "why": "カードが地点を渡さない（前の形。地点を空にした鍵と無いわけ）",
+     "file": "src/claimPeriodWords.ts",
+     "find": "dayValueClaim(row, at.place, k, at.bands)",
+     "replace": "dayValueClaim(row, at.place && \"?\", k, at.bands)",
+     "catch": [
+      {
+       "file": "test/data/claims-day-card.test.ts",
+       "test": "日ごとのカードの鍵（親の側） 別の地点なら別の鍵",
+       "wrong": "v2|?|max|day"
+      }
+     ]
+    },
+    {
+     "id": "Y13-b",
+     "why": "カードが時間帯を渡さない（帯の行が 1 日まるごとと同じ鍵）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "{ place: station, bands: parts }",
+     "replace": "{ place: station, bands: null }",
+     "catch": [
+      {
+       "file": "test/data/claims-day-card.test.ts",
+       "test": "日ごとのカードの鍵（親の側） 欄：朝を選ぶと、両側の帯が morning",
+       "wrong": " ",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y13-c",
+     "why": "前年の側の主張を今年の行から作る（B の日付を A に）",
+     "file": "src/claimPeriodWords.ts",
+     "find": "const claims = { a: c(a), b: c(b) };",
+     "replace": "const claims = { a: c(a), b: c(a) };",
+     "catch": [
+      {
+       "file": "test/data/claims-day-card.test.ts",
+       "test": "日ごとのカードの鍵（親の側） 欄：主張の日は、今年・前年・今年・前年",
+       "wrong": "11-30 11-30 11-30 11-30",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [
