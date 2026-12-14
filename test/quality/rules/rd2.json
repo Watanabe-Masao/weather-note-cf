@@ -208,10 +208,9 @@
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり D9",
      "catch": [
       {
-       "file": "test/data/day-figures-parts.test.ts",
-       "test": "同じ日の値は、どの部品でも表と同じ桁（D9） ひと目：最高 19.7（整数の 20 にしない）",
-       "wrong": "20",
-       "exact": true
+       "file": "test/data/claims-consistency.test.ts",
+       "test": "食い違い 0：同じ主張の言葉は、どの出す所でも同じ（段2 工程6） 過ぎた日・丸めの境目",
+       "wrong": "ひと目のmax：20（"
       }
      ]
     },
@@ -224,10 +223,9 @@
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり D9",
      "catch": [
       {
-       "file": "test/data/day-figures-parts.test.ts",
-       "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日のまとめの札：最高 19.7",
-       "wrong": "20",
-       "exact": true
+       "file": "test/data/claims-consistency.test.ts",
+       "test": "食い違い 0：同じ主張の言葉は、どの出す所でも同じ（段2 工程6） 過ぎた日・丸めの境目",
+       "wrong": "まとめの札のmax：20（"
       }
      ]
     },
@@ -240,10 +238,9 @@
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり D9",
      "catch": [
       {
-       "file": "test/data/day-figures-parts.test.ts",
-       "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日の画面：最高気温 19.7℃",
-       "wrong": "20",
-       "exact": true
+       "file": "test/data/claims-consistency.test.ts",
+       "test": "食い違い 0：同じ主張の言葉は、どの出す所でも同じ（段2 工程6） 過ぎた日・丸めの境目",
+       "wrong": "1 日の画面の最高気温の行のmax：20（"
       }
      ]
     }
