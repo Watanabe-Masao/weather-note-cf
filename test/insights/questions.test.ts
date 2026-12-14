@@ -1,12 +1,10 @@
-// 4 つの問いの対応表の形（段2 工程8a、設計 第5版 柱1・7 章）。答えの言い方の決まりを、表の例文に当てる。
-// 段3 で画面に置いたら、同じ確かめを画面の文字に当てる（ここは表の形まで）。
+// 4 つの問いの対応表（段2 工程8a、設計 第5版 柱1・7 章）。決まったこと（答えの項目・相手・押す回数）を固定の答えで守り、
+// 答えの言い方の決まりを表の例文に当てる。表を写しただけの確かめ（問いの並び）は外した（12/14 段2 の試験の見直し J）。
+// 主張とつながる確かめ（表が指す主張が作られ、画面の文字がその言葉と同じか）は、段3 で画面に置くときに作る（第 7 版 3 章の 7）。
 import { describe, expect, it } from "vitest";
 import { QUESTIONS } from "../../shared/claims/questions";
 
 describe("4 つの問いの対応表（段2 工程8a）", () => {
-  it("問いは 今日・この先・今月・今年 の 4 つで、それぞれ 1 回ずつ", () => {
-    expect(QUESTIONS.map((q) => q.id)).toEqual(["today", "ahead", "month", "year"]);
-  });
   it("今日の答えは最高・最低・雨の全部（12/14 渡辺さん）、この先は最高気温（J8）", () => {
     expect(QUESTIONS.find((q) => q.id === "today")?.claims.items).toEqual(["max", "min", "rain"]);
     expect(QUESTIONS.find((q) => q.id === "ahead")?.claims.items).toEqual(["max"]);
