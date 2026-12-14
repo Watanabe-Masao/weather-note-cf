@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "457bc313",
- "at": "2026-12-14T21:48:56.855Z",
+ "head": "5ce3c742",
+ "at": "2026-12-14T23:25:10.909Z",
  "results": [
   {
    "rule": "Y6",
@@ -2045,6 +2045,82 @@
      "message": "AssertionError: expected { a: 62.5, b: 48, days: 30, of: 30 } to deeply equal { a: 62.5, b: 48, days: 29, of: 30 }",
      "received": [
       "{ a: 62.5, b: 48, days: 30, of: 30 }"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y15",
+   "mutation": "Y15-a",
+   "why": "月の概要が 0 日でも雨の主張を作る（#1060 のあとの形：例外で案内に届かない）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "集まり：日が無い",
+   "catch": [
+    {
+     "file": "test/data/empty-month-year.test.ts",
+     "test": "終わった日が無いときは案内だけ（数のタイルを出さない） 12/1 に 12 月を開く",
+     "wrong": "集まり：日が無い",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 集まり：日が無い",
+     "received": [
+      "Error: 集まり：日が無い"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y15",
+   "mutation": "Y15-b",
+   "why": "年の概要が 0 日でも雨の主張を作る",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "集まり：日が無い",
+   "catch": [
+    {
+     "file": "test/data/empty-month-year.test.ts",
+     "test": "終わった日が無いときは案内だけ（数のタイルを出さない） 1/1 に今年を開く",
+     "wrong": "集まり：日が無い",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 集まり：日が無い",
+     "received": [
+      "Error: 集まり：日が無い"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y15",
+   "mutation": "Y15-c",
+   "why": "年の概要が 0 日の案内を出さない（数の無いタイルを並べる）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ false, [ '—', '—' ] ]",
+   "catch": [
+    {
+     "file": "test/data/empty-month-year.test.ts",
+     "test": "終わった日が無いときは案内だけ（数のタイルを出さない） 1/1 に今年を開く",
+     "wrong": "[ false, [ '—', '—' ] ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ false, [ '—', '—' ] ] to deeply equal [ true, null ]",
+     "received": [
+      "[ false, [ '—', '—' ] ]"
      ],
      "reason": "狙った誤答で落ちた"
     }
