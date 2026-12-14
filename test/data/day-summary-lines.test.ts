@@ -188,7 +188,7 @@ describe("資料不足の値（DS-10、全体レビュー D-02）", () => {
 
 // 1 日の所 D7（12/12）：言葉の境目（WORD_BOUNDS・TH）どおりで、見せている数と言葉が食い違わない。期待値は固定の答え。
 describe("まとめの文の言葉の境目（D7）", () => {
-  // 境目の確かめなので過ぎた日の言い方で見る（予報の日の「見込み」は test/insights/forecast-mark-rest.test.ts）。
+  // 境目の確かめなので過ぎた日の言い方で見る（予報の日の「見込み」は文の登録の K1、test/quality/sentences.test.ts）。
   const sky = (sun: number) => text(summaryLines({ ...base, past: true, row: row({ ...base.row, sun }) }), "空・光");
   it("日照 0.9 時間は「日差しはほとんどなし」、ちょうど 1.0 時間からは数で「日照 1.0時間」（境目 sunLittle 1 時間の手前・ちょうど）", () => {
     expect([sky(0.9), sky(1.0)].map((s) => s.split("。")[0]).join(" / ")).toBe("日差しはほとんどなし / 日照 1.0時間");

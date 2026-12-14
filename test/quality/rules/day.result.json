@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "205bc44b",
- "at": "2026-12-14T01:09:47.425Z",
+ "head": "05aca575",
+ "at": "2026-12-14T06:53:36.062Z",
  "results": [
   {
    "rule": "D2",
@@ -757,19 +757,18 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "9.8",
+   "wrong": "1 日の画面の最高気温の行のmax：9.8（",
    "catch": [
     {
-     "file": "test/data/day-figures-parts.test.ts",
-     "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日の画面：最高気温 19.7℃",
-     "wrong": "9.8",
-     "exact": true,
+     "file": "test/data/claims-consistency.test.ts",
+     "test": "食い違い 0：同じ主張の言葉は、どの出す所でも同じ（段2 工程6） 過ぎた日・丸めの境目",
+     "wrong": "1 日の画面の最高気温の行のmax：9.8（",
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '9.8' to be '19.7' // Object.is equality",
+     "message": "Error: 1 日の画面の最高気温の行のmax：9.8（主張は 20.0）",
      "received": [
-      "9.8"
+      "Error: 1 日の画面の最高気温の行のmax：9.8（主張は 20.0）"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -783,19 +782,18 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "9.8",
+   "wrong": "ひと目のmax：9.8（",
    "catch": [
     {
-     "file": "test/data/day-figures-parts.test.ts",
-     "test": "同じ日の値は、どの部品でも表と同じ桁（D9） ひと目：最高 19.7（整数の 20 にしない）",
-     "wrong": "9.8",
-     "exact": true,
+     "file": "test/data/claims-consistency.test.ts",
+     "test": "食い違い 0：同じ主張の言葉は、どの出す所でも同じ（段2 工程6） 過ぎた日・丸めの境目",
+     "wrong": "ひと目のmax：9.8（",
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '9.8' to be '19.7' // Object.is equality",
+     "message": "Error: ひと目のmax：9.8（主張は 20.0）",
      "received": [
-      "9.8"
+      "Error: ひと目のmax：9.8（主張は 20.0）"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -809,19 +807,18 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "9.8",
+   "wrong": "まとめの札のmax：9.8（",
    "catch": [
     {
-     "file": "test/data/day-figures-parts.test.ts",
-     "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日のまとめの札：最高 19.7",
-     "wrong": "9.8",
-     "exact": true,
+     "file": "test/data/claims-consistency.test.ts",
+     "test": "食い違い 0：同じ主張の言葉は、どの出す所でも同じ（段2 工程6） 過ぎた日・丸めの境目",
+     "wrong": "まとめの札のmax：9.8（",
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '9.8' to be '19.7' // Object.is equality",
+     "message": "Error: まとめの札のmax：9.8（主張は 20.0）",
      "received": [
-      "9.8"
+      "Error: まとめの札のmax：9.8（主張は 20.0）"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -1104,7 +1101,7 @@
    "open": "12/13 T-03：D9-a は気圧の、ひと目とまとめだけ。ほかの値と 1 日の画面の表は壊していない（RD18b・RD19b・RD20b 生き残り）。day-figures 4 章を消した分（J4）と一緒に段2 へ",
    "state": "引き継ぎ済み",
    "to": "段2 土台の設計（rd-2）",
-   "evidence": "段2 の受け口 rd2 の R2-D9（RD18b・RD19b・RD20b）が守られている：ひと目・1 日のまとめの札・1 日の画面の部品を描き（jsdom）、部品の側だけで桁を落とすと test/data/day-figures-parts.test.ts が狙った誤答「20」で落ちる。12/13 段2"
+   "evidence": "段2 の受け口 rd2 の R2-D9（RD18b・RD19b・RD20b）が守られている：ひと目・1 日のまとめの札・1 日の画面の部品を描き（jsdom）、部品の側だけで桁を落とすと test/data/claims-consistency.test.ts が狙った誤答「20」で落ちる。12/13 段2"
   },
   {
    "package": "期間の代表",

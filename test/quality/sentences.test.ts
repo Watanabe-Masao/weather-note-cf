@@ -102,7 +102,12 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         forecast: withNumber(pairTexts(storeWith(FIXED, { ...wet, ...Object.fromEntries([-3, -2, -1, 0, 1, 2, 3].map((k) => [addDays("2026-12-24", k), R(addDays("2026-12-24", k), "forecast", { max: 23.04 })])) }), "2026-12-17", "2026-12-24")),
         plain: pairTexts(storeWith(FIXED, base), "2026-12-10", "2025-12-10"),
         // 観測だけの場面：12/10 と前年の 12/10（どちらの前後 7 日も観測）。雨の違いのある組も。
-        observed: [...pairTexts(storeWith(FIXED, base), "2026-12-10", "2025-12-10"), ...pairTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { rain: 12.04 }) }), "2026-12-10", "2025-12-10")],
+        // 比較日の週が 7 日とも 3.0℃ 高い組（週の差を言い切る文）も入れる。
+        observed: [
+          ...pairTexts(storeWith(FIXED, base), "2026-12-10", "2025-12-10"),
+          ...pairTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { rain: 12.04 }) }), "2026-12-10", "2025-12-10"),
+          ...pairTexts(storeWith(FIXED, { ...base, ...Object.fromEntries([-3, -2, -1, 0, 1, 2, 3].map((k) => [addDays("2025-12-10", k), R(addDays("2025-12-10", k), "actual", { max: 23.04 })])) }), "2026-12-10", "2025-12-10"),
+        ],
         // 対象日の雨 8.44 が資料不足：比べの文に出さない。
         insufficient: { texts: pairTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { rain: 8.44, quality: { rain: "insufficient" } }) }), "2026-12-10", "2025-12-10"), value: "8.4" },
       };
@@ -113,9 +118,11 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
     files: ["src/daySummaryLines.ts"],
     scenes: () => ({
       // 予報の日（12/16）の雨と空・光の行は「見込み」（12/13 渡辺さん a。段2 完了審査 B 4 章の 1）。風・大気の行は段3（一覧の整理のとき）。
-      forecast: summaryLines({ row: R("2026-12-16", "forecast", { rain: 12.6, sun: 9.04 }), hours: [], feelWord: null, nextMin: null, daytime: { from: 516, to: 1045 }, sun: { rise: "6:45", set: "16:59" }, past: false })
-        .filter((l) => l.label === "雨" || l.label === "空・光")
-        .map((l) => l.text),
+      forecast: [R("2026-12-16", "forecast", { rain: 12.6, sun: 9.04 }), R("2026-12-16", "forecast", { rain: 0, sun: 0.4 })].flatMap((row) =>
+        summaryLines({ row, hours: [], feelWord: null, nextMin: null, daytime: { from: 516, to: 1045 }, sun: { rise: "6:45", set: "16:59" }, past: false })
+          .filter((l) => (l.label === "雨" && /\d/.test(l.text)) || l.label === "空・光")
+          .map((l) => l.text),
+      ),
       plain: summaryTexts(R("2026-12-10", "actual", { rain: 4.5 }), true),
       // 観測だけの場面：過ぎた日の雨と日照は言い切る。
       observed: summaryTexts(R("2026-12-10", "actual", { rain: 12.6, sun: 9.04 }), true),

@@ -852,10 +852,9 @@
      "replace": "const maxC = row ? dayValueClaim(row, station, \"min\") : null;",
      "catch": [
       {
-       "file": "test/data/day-figures-parts.test.ts",
-       "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日の画面：最高気温 19.7℃",
-       "wrong": "9.8",
-       "exact": true
+       "file": "test/data/claims-consistency.test.ts",
+       "test": "食い違い 0：同じ主張の言葉は、どの出す所でも同じ（段2 工程6） 過ぎた日・丸めの境目",
+       "wrong": "1 日の画面の最高気温の行のmax：9.8（"
       }
      ]
     },
@@ -867,10 +866,9 @@
      "replace": "claimValueText(dayValueClaim(row, station, k === \"max\" ? \"min\" : k), 1)}",
      "catch": [
       {
-       "file": "test/data/day-figures-parts.test.ts",
-       "test": "同じ日の値は、どの部品でも表と同じ桁（D9） ひと目：最高 19.7（整数の 20 にしない）",
-       "wrong": "9.8",
-       "exact": true
+       "file": "test/data/claims-consistency.test.ts",
+       "test": "食い違い 0：同じ主張の言葉は、どの出す所でも同じ（段2 工程6） 過ぎた日・丸めの境目",
+       "wrong": "ひと目のmax：9.8（"
       }
      ]
     },
@@ -882,10 +880,9 @@
      "replace": "a: cv(a, \"min\"), b: cv(b, \"max\")",
      "catch": [
       {
-       "file": "test/data/day-figures-parts.test.ts",
-       "test": "同じ日の値は、どの部品でも表と同じ桁（D9） 1 日のまとめの札：最高 19.7",
-       "wrong": "9.8",
-       "exact": true
+       "file": "test/data/claims-consistency.test.ts",
+       "test": "食い違い 0：同じ主張の言葉は、どの出す所でも同じ（段2 工程6） 過ぎた日・丸めの境目",
+       "wrong": "まとめの札のmax：9.8（"
       }
      ]
     },
@@ -1205,7 +1202,7 @@
    "why": "気圧のひと目とまとめのほか（ほかの値、1 日の画面の表）は未確認。day-figures 4 章を消した分（J4）と同じ。段2 の洗い出しで壊し方と試験を足す",
    "kind": "verified",
    "approved": "2026-12-13 00:1x 渡辺さん J1 案 1（使う所は 3 つを段1 で、残りは「未確認」として段2 へ）。種類は 12/13 再審査のあと J8",
-   "evidence": "段2 の受け口 rd2 の R2-D9（RD18b・RD19b・RD20b）が守られている：ひと目・1 日のまとめの札・1 日の画面の部品を描き（jsdom）、部品の側だけで桁を落とすと test/data/day-figures-parts.test.ts が狙った誤答「20」で落ちる。12/13 段2",
+   "evidence": "段2 の受け口 rd2 の R2-D9（RD18b・RD19b・RD20b）が守られている：ひと目・1 日のまとめの札・1 日の画面の部品を描き（jsdom）、部品の側だけで桁を落とすと test/data/claims-consistency.test.ts が狙った誤答「20」で落ちる。12/13 段2",
    "ref": {
     "ledger": "rd2",
     "rule": "R2-D9"
