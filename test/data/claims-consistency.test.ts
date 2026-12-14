@@ -9,7 +9,8 @@ import { claimValueText } from "../../src/claimWords";
 import { DayDetail } from "../../src/ui/DayDetail";
 import { DayGlance } from "../../src/ui/DayGlance";
 import { DaySummaryCard } from "../../src/ui/DaySummaryCard";
-import { fakeStore, renderPart } from "../support/renderPart";
+import { renderPart } from "../support/renderPart";
+import { FIXED, storeWith } from "../support/store";
 
 const ST = "47893";
 const noop = () => undefined;
@@ -22,7 +23,7 @@ const PARTS: { name: string; read: (row: WeatherRow, today: string) => { max?: s
   {
     name: "ひと目",
     read: (row) => {
-      const t = renderPart(DayGlance, { store: fakeStore({ [row.date]: row }), station: ST, date: row.date, kind: "確定" });
+      const t = renderPart(DayGlance, { store: storeWith(FIXED, { [row.date]: row }), station: ST, date: row.date, kind: "確定" });
       const m = t.match(/最高 ([\d.—]+)℃ 最低 ([\d.—]+)℃/);
       return { max: m?.[1], min: m?.[2] };
     },
@@ -32,7 +33,7 @@ const PARTS: { name: string; read: (row: WeatherRow, today: string) => { max?: s
     read: (row) => {
       // 比較日を置いた形（表の「最高℃」の行に今日と比較日が並ぶ）。比較日は別の値。
       const other = R("2025-11-03", "actual", 12.3, 4.5);
-      const t = renderPart(DaySummaryCard, { store: fakeStore({ [row.date]: row, [other.date]: other }), station: ST, ask: { date: row.date, other: other.date }, typhoons: [] as never, onClose: noop });
+      const t = renderPart(DaySummaryCard, { store: storeWith(FIXED, { [row.date]: row, [other.date]: other }), station: ST, ask: { date: row.date, other: other.date }, typhoons: [] as never, onClose: noop });
       return { max: t.match(/最高℃ ([\d.—]+)/)?.[1], min: t.match(/最低℃ ([\d.—]+)/)?.[1] };
     },
   },
@@ -40,7 +41,7 @@ const PARTS: { name: string; read: (row: WeatherRow, today: string) => { max?: s
     name: "1 日の画面の最高気温の行",
     read: (row, today) => {
       const next = R(nextOf(row.date), "forecast", 15, 7);
-      const t = renderPart(DayDetail, { store: fakeStore({ [row.date]: row, [next.date]: next }), station: ST, date: row.date, today, metric: "temp" as never, summary: true, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop }, (b) => (b.querySelector(".dg-lead-btn") as HTMLElement | null)?.click());
+      const t = renderPart(DayDetail, { store: storeWith(FIXED, { [row.date]: row, [next.date]: next }), station: ST, date: row.date, today, metric: "temp" as never, summary: true, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop }, (b) => (b.querySelector(".dg-lead-btn") as HTMLElement | null)?.click());
       return { max: t.match(/最高気温 ([\d.—]+)℃/)?.[1] };
     },
   },

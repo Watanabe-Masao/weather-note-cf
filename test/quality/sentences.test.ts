@@ -11,7 +11,7 @@ import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
 import { summaryLines } from "../../src/daySummaryLines";
-import { fakeStore } from "../support/renderPart";
+import { FIXED, storeWith } from "../support/store";
 import { checkSentences, SENTENCES, type SentenceScenes } from "../support/packages/sentences";
 
 const ST = "47893";
@@ -55,18 +55,18 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
       return {
         // 予報の日（12/16）：雨の日と、日差しのある寒暖差の大きい日。
         forecast: [
-          ...dayForecastTexts(fakeStore({ ...base, "2026-12-16": R("2026-12-16", "forecast", { rain: 35 }) }), "2026-12-16"),
-          ...dayForecastTexts(fakeStore({ ...base, "2026-12-16": R("2026-12-16", "forecast", { sun: 9.04, max: 25.04, min: 10.06 }) }), "2026-12-16"),
+          ...dayForecastTexts(storeWith(FIXED, { ...base, "2026-12-16": R("2026-12-16", "forecast", { rain: 35 }) }), "2026-12-16"),
+          ...dayForecastTexts(storeWith(FIXED, { ...base, "2026-12-16": R("2026-12-16", "forecast", { sun: 9.04, max: 25.04, min: 10.06 }) }), "2026-12-16"),
           // 見ている日は実績（12/12 の最高 5.0）で、前後 1 か月の集まりに先の 7 日の予報が入る：順位の文と見出しも「見込み」
           // （12/14 渡辺さん a、段2 完了審査 A の SA-C-03）。順位の候補だけを見る（ほかの文はその日の観測のこと）。
-          ...rankTexts(fakeStore({ ...base, "2026-12-12": R("2026-12-12", "actual", { max: 5.04 }) }), "2026-12-12"),
+          ...rankTexts(storeWith(FIXED, { ...base, "2026-12-12": R("2026-12-12", "actual", { max: 5.04 }) }), "2026-12-12"),
         ],
         // ふつうの場面：過ぎた日と、今日（明日は予報で最高 24・最低 4 の整数。文でも 24.0℃ と書く、P2）。
-        plain: [...dayTexts(fakeStore(base), "2026-12-10"), ...dayTexts(fakeStore({ ...base, "2026-12-14": R("2026-12-14", "forecast", { max: 24, min: 4 }) }), TODAY)],
+        plain: [...dayTexts(storeWith(FIXED, base), "2026-12-10"), ...dayTexts(storeWith(FIXED, { ...base, "2026-12-14": R("2026-12-14", "forecast", { max: 24, min: 4 }) }), TODAY)],
         // 12/10 の最高 22.14、前の日 19.26：表は 22.1 と 19.3 で差 2.8（引いてから丸めると 2.9）。
-        diff: { texts: dayTexts(fakeStore({ ...base, "2026-12-09": R("2026-12-09", "actual", { max: 19.26 }), "2026-12-10": R("2026-12-10", "actual", { max: 22.14 }) }), "2026-12-10"), want: "2.8℃", wrong: "2.9℃" },
+        diff: { texts: dayTexts(storeWith(FIXED, { ...base, "2026-12-09": R("2026-12-09", "actual", { max: 19.26 }), "2026-12-10": R("2026-12-10", "actual", { max: 22.14 }) }), "2026-12-10"), want: "2.8℃", wrong: "2.9℃" },
         // 12/10 の最低 3.44 は資料不足（気象庁の表の「]」）：文の材料から外す（冷え込みの文に 3.4 を出さない）。
-        insufficient: { texts: [...dayTexts(fakeStore({ ...base, "2026-12-10": R("2026-12-10", "actual", { min: 3.44, quality: { min: "insufficient" } }) }), "2026-12-09"), ...dayTexts(fakeStore({ ...base, "2026-12-10": R("2026-12-10", "actual", { min: 3.44, quality: { min: "insufficient" } }) }), "2026-12-10")], value: "3.4" },
+        insufficient: { texts: [...dayTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { min: 3.44, quality: { min: "insufficient" } }) }), "2026-12-09"), ...dayTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { min: 3.44, quality: { min: "insufficient" } }) }), "2026-12-10")], value: "3.4" },
       };
     },
   },
@@ -78,10 +78,10 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
       const wet = { ...base, "2026-12-17": R("2026-12-17", "forecast", { rain: 12.04 }) };
       return {
         // 対象日も比較日も予報（12/17 と 12/24）：雨の違いと週の差。
-        forecast: withNumber(pairTexts(fakeStore({ ...wet, ...Object.fromEntries([-3, -2, -1, 0, 1, 2, 3].map((k) => [addDays("2026-12-24", k), R(addDays("2026-12-24", k), "forecast", { max: 23.04 })])) }), "2026-12-17", "2026-12-24")),
-        plain: pairTexts(fakeStore(base), "2026-12-10", "2025-12-10"),
+        forecast: withNumber(pairTexts(storeWith(FIXED, { ...wet, ...Object.fromEntries([-3, -2, -1, 0, 1, 2, 3].map((k) => [addDays("2026-12-24", k), R(addDays("2026-12-24", k), "forecast", { max: 23.04 })])) }), "2026-12-17", "2026-12-24")),
+        plain: pairTexts(storeWith(FIXED, base), "2026-12-10", "2025-12-10"),
         // 対象日の雨 8.44 が資料不足：比べの文に出さない。
-        insufficient: { texts: pairTexts(fakeStore({ ...base, "2026-12-10": R("2026-12-10", "actual", { rain: 8.44, quality: { rain: "insufficient" } }) }), "2026-12-10", "2025-12-10"), value: "8.4" },
+        insufficient: { texts: pairTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { rain: 8.44, quality: { rain: "insufficient" } }) }), "2026-12-10", "2025-12-10"), value: "8.4" },
       };
     },
   },

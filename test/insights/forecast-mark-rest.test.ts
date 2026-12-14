@@ -7,7 +7,7 @@ import { dayInsights } from "../../shared/insights";
 import type { WeatherRow } from "../../shared/types";
 import { dayInputOf } from "../../src/data/insightInput";
 import { summaryLines } from "../../src/daySummaryLines";
-import { fakeStore } from "../support/renderPart";
+import { FIXED, storeWith } from "../support/store";
 
 const ST = "47893";
 const TODAY = "2026-12-13";
@@ -22,7 +22,7 @@ function rows(over: Record<string, Record<string, unknown>> = {}, today = TODAY)
   return out;
 }
 const rank = (date: string, over: Record<string, Record<string, unknown>>, today = TODAY) => {
-  const i = dayInsights(dayInputOf(fakeStore(rows(over, today)) as never, ST, date, today, null)).find((q) => q.kind === "day.monthRank.max");
+  const i = dayInsights(dayInputOf(storeWith(FIXED, rows(over, today)) as never, ST, date, today, null)).find((q) => q.kind === "day.monthRank.max");
   return i ? `${i.text}／${i.head}／${i.rows?.[0]?.fc}` : "（順位の文が出ない）";
 };
 /** 文は長いので、外れたら出た文をそのまま知らせる（expect の比べは途中で切られる）。 */

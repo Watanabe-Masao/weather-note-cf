@@ -13,7 +13,8 @@ import { claimDiffText } from "../../src/claimPeriodWords";
 import { claimMissingText, dayClaimOf } from "../../src/data/dayClaimOf";
 import { dayInputOf } from "../../src/data/insightInput";
 import { DaySummaryCard } from "../../src/ui/DaySummaryCard";
-import { fakeStore, renderPart } from "../support/renderPart";
+import { renderPart } from "../support/renderPart";
+import { FIXED, storeWith } from "../support/store";
 
 const ST = "47893";
 const TODAY = "2026-12-13";
@@ -31,16 +32,16 @@ describe("店から作る日の主張：値が無いわけ（M24・M23）", () =
     return `${c.value.why}｜${claimMissingText(c) ?? "（言わない）"}`;
   };
   it("読み込み中の日は「読み込み中」で、無いとは言わない（DS-10「まだ分からないを、ないと同じに見せない」）", () => {
-    same(why(fakeStore({}, {}, { days: { "2026-12-10": "empty" } }), "2026-12-10"), "loading｜（言わない）");
+    same(why(storeWith(FIXED, {}, {}, { days: { "2026-12-10": "empty" } }), "2026-12-10"), "loading｜（言わない）");
   });
   it("過ぎた日で行が無い：見つからない（まだ出ていないのか、観測していないのかは分からない）", () => {
-    same(why(fakeStore({}), "2026-12-10"), "missing｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）");
+    same(why(storeWith(FIXED, {}), "2026-12-10"), "missing｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）");
   });
   it("先の日で行が無い：予報の範囲の外なので「この日の予報はありません」（過ぎた日の言い方にしない）", () => {
-    same(why(fakeStore({}), "2026-12-30"), "outside｜この日の予報はありません");
+    same(why(storeWith(FIXED, {}), "2026-12-30"), "outside｜この日の予報はありません");
   });
   it("取得に失敗した日：取れませんでした", () => {
-    same(why(fakeStore({}, {}, { days: { "2026-12-10": "error" } }), "2026-12-10"), "failed｜この日の記録を取れませんでした");
+    same(why(storeWith(FIXED, {}, {}, { days: { "2026-12-10": "error" } }), "2026-12-10"), "failed｜この日の記録を取れませんでした");
   });
 });
 
@@ -60,7 +61,7 @@ describe("組の差の文字（月・年のタイル。M17・M18、B の C12）"
 
 describe("1 日のまとめの札：比べる側には比べる日の値（M11）", () => {
   it("12/10 の最高 20.0 と 12/3 の最高 15.0：2 つの欄は別の数", () => {
-    const store = fakeStore({ "2026-12-10": R("2026-12-10", "actual"), "2026-12-03": R("2026-12-03", "actual", { max: 15.04, min: 8.06, rain: 3.04 }) });
+    const store = storeWith(FIXED, { "2026-12-10": R("2026-12-10", "actual"), "2026-12-03": R("2026-12-03", "actual", { max: 15.04, min: 8.06, rain: 3.04 }) });
     const t = renderPart(DaySummaryCard, { store, station: ST, ask: { date: "2026-12-10", other: "2026-12-03" }, typhoons: [] as never, onClose: noop });
     same(`${t.match(/最高℃ ([\d.—]+) ([\d.—]+)/)?.slice(1).join(" ")}｜${t.match(/最低℃ ([\d.—]+) ([\d.—]+)/)?.slice(1).join(" ")}｜${t.match(/降水mm ([\d.—]+) ([\d.—]+)/)?.slice(1).join(" ")}`, "20.0 15.0｜12.1 8.1｜0.0 3.0");
   });
@@ -73,7 +74,7 @@ describe("短い形の予報の印（B の S4・S4c）", () => {
       const d = new Date(Date.UTC(2026, 9, 20 + i)).toISOString().slice(0, 10);
       rows[d] = R(d, d > TODAY ? "forecast" : "actual", d === "2026-12-12" ? { max: 5.04 } : {});
     }
-    const i = dayInsights(dayInputOf(fakeStore(rows) as never, ST, "2026-12-12", TODAY, null)).find((q) => q.kind === "day.monthRank.max");
+    const i = dayInsights(dayInputOf(storeWith(FIXED, rows) as never, ST, "2026-12-12", TODAY, null)).find((q) => q.kind === "day.monthRank.max");
     same(i?.rows?.[0]?.fc, true);
   });
   it("予報の日の寒暖差：短い形の行にも予報の印", () => {

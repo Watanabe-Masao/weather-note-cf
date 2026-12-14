@@ -6,7 +6,8 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { DayDetail } from "../../src/ui/DayDetail";
-import { fakeStore, renderPart } from "../support/renderPart";
+import { renderPart } from "../support/renderPart";
+import { FIXED, storeWith } from "../support/store";
 import { day, STATION } from "../support/stage2Examples";
 
 const TODAY = "2026-12-13";
@@ -14,7 +15,7 @@ const noop = () => undefined;
 const row = day(TODAY, "forecast", 23, 14, 0);
 const hours = [18, 17, 19, 16].map((temp, i) => ({ ...day(TODAY, i < 2 ? "actual" : "forecast", 0, 0, 0), n: i + 1, temp }) as unknown as WeatherRow);
 const render = () =>
-  renderPart(DayDetail, { store: fakeStore({ [TODAY]: row }, { [TODAY]: hours }), station: STATION, date: TODAY, today: TODAY, metric: "temp" as never, summary: false, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop });
+  renderPart(DayDetail, { store: storeWith(FIXED, { [TODAY]: row }, { [TODAY]: hours }), station: STATION, date: TODAY, today: TODAY, metric: "temp" as never, summary: false, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop });
 
 describe("1 日の画面：日の最高・最低の主張を、今日の分け方に渡す（親の側）", () => {
   it("このあとの最高は日の最高 23.0（最低の主張や時間の値を渡さない）", () => {
