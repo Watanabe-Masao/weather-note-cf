@@ -7,7 +7,7 @@
 //   2. AI の文は検査する（verifyReview）：数字は事実にある物だけ、「前年同曜日より／ここ5年より ○○ 高い」の組は事実と同じ、
 //      長さ・文の数・助言や感想・英字。通らない文は出さない。
 //   3. まずは管理者の見比べだけ（保存しない・ほかの人には出さない）。良いと分かってから、表に出すかを決める。
-import { half, numbersOf } from "./insights/verify";
+import { half, numbersOf, ROLE } from "./insights/verify";
 import { hasStatJudgement } from "./judgement";
 import { formatLower, formatNumber } from "./numbers";
 
@@ -202,10 +202,14 @@ export type ReviewReason = "empty" | "long" | "sentences" | "numbers" | "binding
 
 const ADVICE = /上着|傘|お出かけ|日和|注意|気をつけ|ください|ましょう|おすすめ|洗濯|熱中症|体調|暖かくして|快適|過ごしやす|絶好|残念|嬉し|楽し/;
 const FUTURE = /見込み|予報|予想|でしょう|見通し|来月|今後/;
-/** 「前年同曜日より0.2℃低い」の組：相手・数字・単位・向き。 */
-const VERSUS = /(前年同曜日|前年|昨年|去年|平年|ここ5年)(?:の[^、。]{0,8})?(?:より|に比べて?|と比べて?)(?:も)?\s*(\d+(?:\.\d+)?)\s*(℃|mm|時間|日)\s*(高|低|多|少な)/g;
+/**
+ * 「前年同曜日より0.2℃低い」「前年同曜日を18.0mm下回る」の組：相手・数字・単位・向き。向きは符号にそろえる（高・多・上回 → +、低・少な・下回 → −）。
+ * 段3 の最初の条件 3（SA-C-07）で「を…上回る・下回る」を足した（前は「より」の形だけで、向きを逆に言い換えた文を通していた）。
+ */
+const VERSUS = /(前年同曜日|前年|昨年|去年|平年|ここ5年)(?:の[^、。]{0,8})?(?:より|に比べて?|と比べて?|を)(?:も)?\s*(\d+(?:\.\d+)?)\s*(℃|mm|時間|日)\s*(?:も|ほど)?\s*(高|低|多|少な|上回|下回)/g;
+const signOf = (w: string) => (/^(高|多|上)/.test(w) ? "+" : "-");
 const pairs = (s: string) =>
-  [...half(s).matchAll(VERSUS)].map((m) => `${/平年/.test(m[1]) ? "平年" : /5年/.test(m[1]) ? "ここ5年" : "前年"}|${Number(m[2])}|${m[3]}|${m[4][0]}`);
+  [...half(s).matchAll(VERSUS)].map((m) => `${/平年/.test(m[1]) ? "平年" : /5年/.test(m[1]) ? "ここ5年" : "前年"}|${Number(m[2])}|${m[3]}|${signOf(m[4])}`);
 
 /** 数を結ぶ項目の言葉（段2 工程8b）。長い言葉を先に（「雨の日」は「雨」より前、同じ場所なら長い方）。 */
 const ITEMS = ["最高気温の平均", "最低気温の平均", "最高気温", "最低気温", "平均気温", "最高", "最低", "平均", "雨の日", "雨の量", "雨", "日照", "日差し", "真夏日", "夏日", "冬日", "晴れの日"];
@@ -225,9 +229,44 @@ function itemAt(t: string, i: number): string {
   const norm: Record<string, string> = { 最高気温: "最高", 最低気温: "最低", 平均気温: "平均", 雨の量: "雨", 雨の日: "雨", 日差し: "日照" };
   return pos < 0 ? "" : (norm[best] ?? best);
 }
-/** 数と項目の組（「最高|25」）。 */
-export const boundOf = (s: string) =>
-  [...half(s).matchAll(/\d+\/\d+|\d+(?:\.\d+)?/g)].filter((m) => !m[0].includes("/")).map((m) => `${itemAt(half(s), m.index!)}|${Number(m[0])}`);
+/** 比べの相手（側）の言葉。前年同曜日・昨年・去年は前年にそろえる。 */
+const SIDES: [string, RegExp][] = [
+  ["前年", /前年同曜日|前年|昨年|去年/g],
+  ["ここ5年", /ここ5年/g],
+];
+const SIGNS: [string, RegExp][] = [
+  ["+", /高[いくめ]|多[いくめ]|上回/],
+  ["-", /低[いくめ]|少な[いくめ]|下回/],
+];
+/** 句（「、」「。」「（」「）」で区切った所）。 */
+function clauseOf(t: string, at: number, len: number): [number, number] {
+  const stop = /[、。（）()]/;
+  let from = at;
+  while (from > 0 && !stop.test(t[from - 1]!)) from--;
+  let to = at + len;
+  while (to < t.length && !stop.test(t[to]!)) to++;
+  return [from, to];
+}
+/**
+ * 数と項目の組に、数の役（単位）・側（同じ句の比べの相手）・向き（同じ句の、後ろに無ければ前の、高い・多い・上回る…の符号）を結ぶ
+ * （「雨|前年|12|日|」）。段3 の最初の条件 3（SA-C-07）：雨の日の今年と前年同曜日の入れ替え、量と差の入れ替えを落とす。
+ */
+export const boundOf = (s: string) => {
+  const t = half(s);
+  return [...t.matchAll(/\d+\/\d+|\d+(?:\.\d+)?/g)]
+    // 日付と、相手の名前の中の数（「ここ5年」の 5）は数えない（相手の言葉は側で結ぶ）
+    .filter((m) => !m[0].includes("/") && !t.slice(0, m.index!).endsWith("ここ"))
+    .map((m) => {
+      const at = m.index!;
+      const [from, to] = clauseOf(t, at, m[0].length);
+      const before = t.slice(from, at);
+      const after = t.slice(at + m[0].length, to);
+      const side = SIDES.find(([, re]) => before.match(re))?.[0] ?? "";
+      const sign = SIGNS.map(([k, re]) => [k, after.search(re)] as const).filter(([, i]) => i >= 0).sort((p, q) => p[1] - q[1])[0]?.[0] ?? SIGNS.find(([, re]) => re.test(before))?.[0] ?? "";
+      const role = t.slice(at + m[0].length).match(ROLE)?.[0] ?? "";
+      return `${itemAt(t, at)}|${side}|${Number(m[0])}|${role}|${sign}`;
+    });
+};
 
 /** AI の文を検査する。通れば []。 */
 export function verifyReview(facts: string[], text: string): ReviewReason[] {

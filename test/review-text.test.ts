@@ -63,8 +63,8 @@ describe("AI の文の検査", () => {
   });
   it("数字を作る・相手や向きを取り違える・助言・先の話・長すぎ は落ちる", () => {
     expect(verifyReview(facts, "雨は70mmほどでした。")).toContain("numbers");
-    expect(verifyReview(facts, "平均気温は14.0℃で、ここ5年より0.2℃低くなりました。")).toEqual(["versus"]); // 0.2℃低いのは前年同曜日
-    expect(verifyReview(facts, "雨は67mmで、ここ5年より53.4mm多くなりました。")).toEqual(["versus"]);
+    expect(verifyReview(facts, "平均気温は14.0℃で、ここ5年より0.2℃低くなりました。")).toEqual(["binding", "versus"]); // 0.2℃低いのは前年同曜日（数に結んだ側も違う：段3 条件 3）
+    expect(verifyReview(facts, "雨は67mmで、ここ5年より53.4mm多くなりました。")).toEqual(["binding", "versus"]); // 53.4mm は少ない（数に結んだ向きも違う：段3 条件 3）
     expect(verifyReview(facts, "平均気温は14.0℃で、平年並みでした。")).toEqual(["versus"]); // 平年は事実に無い（DS-12）
     // 「どの年より」「幅の中」は、事実にその言い方があるときだけ（12/1 独立レビュー）
     expect(verifyReview(facts, "雨はここ5年のどの年より少なかったです。")).toEqual(["versus"]);

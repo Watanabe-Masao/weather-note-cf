@@ -963,6 +963,36 @@
      "module": "shared/insights/wire.ts",
      "expr": "JSON.stringify(M.toWireDay({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{rain:'none'},rain:0}).q)",
      "expect": "{\"rain\":\"none\"}"
+    },
+    {
+     "module": "shared/insights/verify.ts",
+     "expr": "M.verifyLine('最高気温12.0℃は、前後1か月（38日分、先は7日先の予報まで）で3番目に低い見込み。','最高気温12.0℃は、前後1か月（38日分、先は3日先の予報まで）で7番目に低い見込み。')",
+     "expect": "binding"
+    },
+    {
+     "module": "shared/insights/verify.ts",
+     "expr": "M.verifyLine('最高気温は昨日より6.3℃低い。先週の日曜（12/6）より2.1℃高い。','最高気温は昨日より6.3℃高い。先週の日曜（12/6）より2.1℃低い。')",
+     "expect": "direction"
+    },
+    {
+     "module": "shared/insights/verify.ts",
+     "expr": "M.verifyLine('1日後（12/13）の最高気温は20.4℃。この日より3.6℃低い。1週後の土曜（12/19）の最高気温は19.2℃。この日より2.4℃低い見込み。','1日後（12/13）の最高気温は20.4℃。この日より2.4℃低い。1週後の土曜（12/19）の最高気温は19.2℃。この日より3.6℃低い見込み。')",
+     "expect": "binding"
+    },
+    {
+     "module": "shared/reviewText.ts",
+     "expr": "M.verifyReview(['2026年11月の28日分（11/28まで）の記録です。','最高気温の平均は22.1℃、最低気温の平均は12.3℃。','雨の量は67.0mm（1mm以上の雨の日は8日、前年同曜日は12日）。前年同曜日より18.0mm多い。'],'雨の量は67.0mmで、1mm以上の雨の日は12日、前年同曜日は8日でした。').join(',')",
+     "expect": "binding"
+    },
+    {
+     "module": "shared/reviewText.ts",
+     "expr": "M.verifyReview(['2026年11月の28日分（11/28まで）の記録です。','最高気温の平均は22.1℃、最低気温の平均は12.3℃。','雨の量は67.0mm（1mm以上の雨の日は8日、前年同曜日は12日）。前年同曜日より18.0mm多い。'],'雨の量は67.0mmで、前年同曜日を18.0mm下回りました。').join(',')",
+     "expect": "binding,versus"
+    },
+    {
+     "module": "shared/reviewText.ts",
+     "expr": "M.verifyReview(['2026年11月の28日分（11/28まで）の記録です。','最高気温の平均は22.1℃、最低気温の平均は12.3℃。','雨の量は67.0mm（1mm以上の雨の日は8日、前年同曜日は12日）。前年同曜日より18.0mm多い。'],'雨の量は67.0mm（68.0mm以上の雨の日は8日、前年同曜日は12日）。').join(',')",
+     "expect": "numbers"
     }
    ],
    "mutations": [
@@ -1118,15 +1148,15 @@
     },
     {
      "id": "Y9-b1",
-     "why": "日・比較の検査で、数の結びつき（側・項目）を見ない（外部の P4・SA-10 に戻す）",
+     "why": "日・比較の検査で、数の結びつき（側・項目）を見ない（外部の P4・SA-10 に戻す）。段3 条件 3 からは、外しても向きの検査（数に結んだ向き・役・側の組）が断るので、断るわけで見る（ai-check-corpus の「断るか」だけの試験では落ちない）",
      "file": "shared/insights/verify.ts",
-     "find": "  if (!sameSet(bindingsOf(r), bindingsOf(a))) return \"binding\";",
+     "find": "  if (!sameSet(bindingsOf(r, { role: true }), bindingsOf(a, { role: true }))) return \"binding\";",
      "replace": "",
      "catch": [
       {
-       "file": "test/insights/ai-check-corpus.test.ts",
-       "test": "AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b） 1 文の検査（日・比較）：誤って通す 0、誤って断る 0",
-       "wrong": "誤って通した：今日は雨が5.1mm降り、比較日は雨なしです。"
+       "file": "test/insights/ai-check-swaps.test.ts",
+       "test": "1 文の検査は、向き・数の役の入れ替えを断る（SA-C-07） 側の入れ替え（外部の P4）",
+       "wrong": "出た：direction"
       }
      ],
      "probe": {
@@ -1221,6 +1251,80 @@
       "module": "shared/insights/wire.ts",
       "expr": "JSON.stringify(M.toWireDay({date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{rain:'none'},rain:0}).q)"
      }
+    },
+    {
+     "id": "Y9-r1",
+     "why": "1 文の検査で、数の役（単位・数え方）を結ばない（「7日先」と「3番目」の入れ替えを通す。SA-C-07）",
+     "file": "shared/insights/verify.ts",
+     "find": "const role = !parts.role ? \"\" :",
+     "replace": "const role = true ? \"\" :",
+     "probe": {
+      "module": "shared/insights/verify.ts",
+      "expr": "M.verifyLine('最高気温12.0℃は、前後1か月（38日分、先は7日先の予報まで）で3番目に低い見込み。','最高気温12.0℃は、前後1か月（38日分、先は3日先の予報まで）で7番目に低い見込み。')"
+     },
+     "catch": [
+      {
+       "file": "test/insights/ai-check-swaps.test.ts",
+       "test": "1 文の検査は、向き・数の役の入れ替えを断る（SA-C-07） 順位と、予報の日数の入れ替え",
+       "wrong": "出た：direction"
+      }
+     ]
+    },
+    {
+     "id": "Y9-r2",
+     "why": "1 文の検査で、数に結んだ向きを見ない（向きの言葉の集まりが同じなら、2 つの差の向きを入れ替えても通す。SA-C-07）",
+     "file": "shared/insights/verify.ts",
+     "find": "  if (!sameSet(bindingsOf(r), bindingsOf(a))) return \"direction\";",
+     "replace": "",
+     "probe": {
+      "module": "shared/insights/verify.ts",
+      "expr": "M.verifyLine('最高気温は昨日より6.3℃低い。先週の日曜（12/6）より2.1℃高い。','最高気温は昨日より6.3℃高い。先週の日曜（12/6）より2.1℃低い。')"
+     },
+     "catch": [
+      {
+       "file": "test/insights/ai-check-swaps.test.ts",
+       "test": "1 文の検査は、向き・数の役の入れ替えを断る（SA-C-07） 向きの入れ替え（数と相手はそのまま）",
+       "wrong": "誤って通した：最高気温は昨日より6.3℃高い",
+       "echoOk": "試験は誤って通した文をその文で知らせる。文は審査 A の添付の壊した文で、期待（通す）の側には出ない"
+      }
+     ]
+    },
+    {
+     "id": "Y9-r3",
+     "why": "1 文の検査で、差の主語（「この日」を飛ばした相手）を結ばない（1日後と 1週後の差の入れ替えを通す。実際の出力から見つけた）",
+     "file": "shared/insights/verify.ts",
+     "find": "${last(WHO, at)}/${last(SUBJECTS, at)}|",
+     "replace": "${last(WHO, at)}|",
+     "probe": {
+      "module": "shared/insights/verify.ts",
+      "expr": "M.verifyLine('1日後（12/13）の最高気温は20.4℃。この日より3.6℃低い。1週後の土曜（12/19）の最高気温は19.2℃。この日より2.4℃低い見込み。','1日後（12/13）の最高気温は20.4℃。この日より2.4℃低い。1週後の土曜（12/19）の最高気温は19.2℃。この日より3.6℃低い見込み。')"
+     },
+     "catch": [
+      {
+       "file": "test/data/ai-check-real.test.ts",
+       "test": "1 文の検査（日・比較日の気づき）：実際の決まりの文と、機械的に壊した言い換え 向き・数・相手を 1 つ入れ替えた文は、すべて断る",
+       "wrong": "誤って通した［数 "
+      }
+     ]
+    },
+    {
+     "id": "Y9-r4",
+     "why": "月の検査で、数に側（同じ句の比べの相手）を結ばない（雨の日の今年と前年同曜日の入れ替えを通す。SA-C-07）",
+     "file": "shared/reviewText.ts",
+     "find": "const side = SIDES.find(([, re]) => before.match(re))?.[0] ?? \"\";",
+     "replace": "const side = \"\";",
+     "probe": {
+      "module": "shared/reviewText.ts",
+      "expr": "M.verifyReview(['2026年11月の28日分（11/28まで）の記録です。','最高気温の平均は22.1℃、最低気温の平均は12.3℃。','雨の量は67.0mm（1mm以上の雨の日は8日、前年同曜日は12日）。前年同曜日より18.0mm多い。'],'雨の量は67.0mmで、1mm以上の雨の日は12日、前年同曜日は8日でした。').join(',')"
+     },
+     "catch": [
+      {
+       "file": "test/insights/ai-check-swaps.test.ts",
+       "test": "月のふりかえりの検査は、側の入れ替えと向きの言い換えを断る（SA-C-07） 雨の日の、今年と前年同曜日の入れ替え",
+       "wrong": "誤って通した：雨の量は67.0mmで、1mm以上の雨の日は12日",
+       "echoOk": "試験は誤って通した文をその文で知らせる。文は審査 A の添付の壊した文で、期待（通す）の側には出ない"
+      }
+     ]
     }
    ],
    "layer": 3,
