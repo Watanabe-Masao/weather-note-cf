@@ -19,8 +19,11 @@ export function claimValueParts(c: Claim, digits: number): { lower: boolean; num
     case "fixed":
       return v == null ? null : { lower: false, num: formatNumber(v, digits) };
     case "lower":
-      return v == null || v === 0 ? null : { lower: true, num: formatLower(v, digits) };
     case "upper":
+      // 今日ここまでの観測の最高・最低（判断 4）：数はそのまま見せ、「ここまで」は見出しの側で言う（src/ui の 3 つの画面。下の soFarLabel）。
+      if (c.marks.soFar) return v == null ? null : { lower: false, num: formatNumber(v, digits) };
+      if (kind === "upper") return null;
+      return v == null || v === 0 ? null : { lower: true, num: formatLower(v, digits) };
     case "estimate":
       return null;
     default: {
@@ -29,6 +32,9 @@ export function claimValueParts(c: Claim, digits: number): { lower: boolean; num
     }
   }
 }
+
+/** 今日ここまでの観測の最高・最低の見出し（判断 4）：「最高」→「今日ここまでの最高」。観測に替えていなければそのまま。 */
+export const soFarLabel = (c: Claim | null, name: string): string => (c?.marks.soFar ? `今日ここまでの${name}` : name);
 
 /** 事実として言える値か（確定か、0 より大きい下限）。上限・推定・不明は「雨あり」などの言葉の材料にしない（段3 条件 5）。 */
 export const isFactValue = (c: Claim): boolean => c.value.v != null && (c.value.kind === "fixed" || (c.value.kind === "lower" && c.value.v > 0));

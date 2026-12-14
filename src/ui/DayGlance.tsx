@@ -41,7 +41,7 @@ import { dayWeatherOf, hoursWeather } from "../../shared/dayWeather";
 import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { formatNumber, roundJma } from "../../shared/numbers";
 import { dayValueClaim } from "../../shared/claims/day";
-import { claimValueText, dayRainWord } from "../claimWords";
+import { claimValueText, dayRainWord, soFarLabel } from "../claimWords";
 
 /** 差の書き方：+3.0 ／ −1.2 ／ ±0.0（丸めた値どうしの差）。 */
 const signedText = (d: number, digits = 1) => `${d > 0 ? "+" : d < 0 ? "−" : "±"}${formatNumber(Math.abs(d), digits)}`;
@@ -215,7 +215,7 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
           <span className="dg-temps">
             {(["max", "min", "temp"] as const).map((k) => (
               <span key={k} className="dg-t">
-                <small>{TEMP_NAME[k]}</small>
+                <small>{k === "temp" ? TEMP_NAME[k] : soFarLabel(dayValueClaim(row, station, k), TEMP_NAME[k]).replace("今日", "")}</small>
                 <b className={k === "min" ? "tone-cold" : "tone-hot"}>
                   {k === "temp" ? v(k, "℃") : claimValueText(dayValueClaim(row, station, k), 1)}
                   <i>℃</i>

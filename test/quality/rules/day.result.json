@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "05aca575",
- "at": "2026-12-14T06:53:36.062Z",
+ "head": "19c59ba3",
+ "at": "2026-12-14T21:22:12.934Z",
  "results": [
   {
    "rule": "D2",
@@ -1043,6 +1043,134 @@
      "message": "AssertionError: expected 'この1か月 12.1〜30.0℃' to be 'この1か月 12.1〜20.0℃' // Object.is equality",
      "received": [
       "この1か月 12.1〜30.0℃"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D12",
+   "mutation": "D12-a",
+   "why": "観測に替えた最高を確定の値にする（1 日の最高と同じ意味にしてしまう）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ 'fixed', 'observed', …(1) ]",
+   "catch": [
+    {
+     "file": "test/data/claims-so-far.test.ts",
+     "test": "主張（下の 3 つの画面が使う 1 つ） 最高は今日ここまでの観測",
+     "wrong": "[ 'fixed', 'observed', …(1) ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ 'fixed', 'observed', …(1) ] to deeply equal [ 'lower', 'observed', …(1) ]",
+     "received": [
+      "[ 'fixed', 'observed', …(1) ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D12",
+   "mutation": "D12-b",
+   "why": "ひと目が「ここまで」を言わない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ '最高', '16.4', '最低', '5.0' ]",
+   "catch": [
+    {
+     "file": "test/data/claims-so-far.test.ts",
+     "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う ひと目",
+     "wrong": "[ '最高', '16.4', '最低', '5.0' ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ '最高', '16.4', '最低', '5.0' ] to deeply equal [ 'ここまでの最高', '16.4', '最低', '5.0' ]",
+     "received": [
+      "[ '最高', '16.4', '最低', '5.0' ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D12",
+   "mutation": "D12-c",
+   "why": "日のまとめの札が「今日ここまでの」を言わない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ undefined, false, '5.0' ]",
+   "catch": [
+    {
+     "file": "test/data/claims-so-far.test.ts",
+     "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う 日のまとめの札",
+     "wrong": "[ undefined, false, '5.0' ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ undefined, false, '5.0' ] to deeply equal [ [ '16.4', '12.0' ], false, '5.0' ]",
+     "received": [
+      "[ undefined, false, '5.0' ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D12",
+   "mutation": "D12-d",
+   "why": "今日ここまでの最高が高いと言う文にも見込みを付ける（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "高い見込み。",
+   "catch": [
+    {
+     "file": "test/data/claims-so-far.test.ts",
+     "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う 1 日の画面のまとめ",
+     "wrong": "高い見込み。",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '今日の最高気温は、先週の日曜（12/6）より4.4℃高い見込み。' to be '今日の最高気温は、先週の日曜（12/6）より4.4℃高い。' // Object.is equality",
+     "received": [
+      "今日の最高気温は、先週の日曜（12/6）より4.4℃高い見込み。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D12",
+   "mutation": "D12-e",
+   "why": "今日ここまでの最高が低い・ほぼ同じと言う文から見込みを外す（このあと上がれば変わるのに確かと言う）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "より1.6℃低い。",
+   "catch": [
+    {
+     "file": "test/data/claims-so-far.test.ts",
+     "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う 相手より低い・ほぼ同じと言う文は見込みのまま",
+     "wrong": "より1.6℃低い。",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ '最高気温は先週の日曜（12/6）より1.6℃低い。', …(2) ] to deeply equal [ Array(3) ]",
+     "received": [
+      "[ '最高気温は先週の日曜（12/6）より1.6℃低い。', …(2) ]"
      ],
      "reason": "狙った誤答で落ちた"
     }

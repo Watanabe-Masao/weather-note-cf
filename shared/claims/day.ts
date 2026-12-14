@@ -15,20 +15,23 @@ const num = (v: unknown): number | null => (typeof v === "number" && Number.isFi
  */
 export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min" | "rain", bands: Iterable<string> | null = null): Claim {
   if (!place) throw new Error("日の主張：地点が無い（鍵と無いわけの正本が地点を要る。MK-04）");
-  const seen = item !== "rain" && row.observed && typeof row.observed === "object" && (row.observed as Record<string, unknown>)[item] != null;
+  const obs = item !== "rain" && row.observed && typeof row.observed === "object" ? ((row.observed as Record<string, { n?: number } | undefined>)[item] ?? null) : null;
+  const seen = obs != null;
   const fc = row.type === "forecast" && !seen;
   const q = row.quality?.[item];
   const v = num(row[item]);
   const unit = item === "rain" ? "mm" : "℃";
   const value: ClaimValue =
     v != null
-      ? { kind: "fixed", v, unit }
+      ? // 今日ここまでの観測：最高は「少なくとも」、最低は「これ以下」（判断 4）。ほかは確定の値。
+        { kind: seen ? (item === "max" ? "lower" : "upper") : "fixed", v, unit }
       : // 無いわけは値が無いわけの正本から（× は欠測、/// は観測値なし、空欄は判定できない。段3 の最初の条件 1）。資料不足だけは主張の側。
         { kind: "unknown", v: null, unit, why: q === "insufficient" ? "insufficient" : (whyMissing({ field: item, date: row.date, state: "ready", rows: [row], forecast: fc, station: place }) ?? "undetermined") };
   const marks: ClaimMarks = {
     ...(fc ? { forecast: true as const } : {}),
     ...(q === "insufficient" ? { insufficient: true as const } : {}),
     ...(!fc && q === "none" ? { noPhenomenon: true as const } : {}),
+    ...(seen ? { soFar: true as const, ...(typeof obs.n === "number" ? { soFarUntil: obs.n } : {}) } : {}),
   };
   return {
     key: { place, item, grain: "day", span: setOf([row.date], bands), side: "value", def: `day.${item}`, rev: DAY_REV },
