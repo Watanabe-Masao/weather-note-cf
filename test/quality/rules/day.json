@@ -902,6 +902,20 @@
        "wrong": "まとめの札のmax：20（主張は 20.0）"
       }
      ]
+    },
+    {
+     "id": "D9-f",
+     "why": "1 日のまとめの札の比べる側に、見ている側の行を渡す（12/14 段2 完了審査 A の M11）",
+     "file": "src/ui/DaySummaryCard.tsx",
+     "find": "a: cv(a, \"max\"), b: cv(b, \"max\")",
+     "replace": "a: cv(a, \"max\"), b: cv(a, \"max\")",
+     "catch": [
+      {
+       "file": "test/data/claims-child-side.test.ts",
+       "test": "1 日のまとめの札：比べる側には比べる日の値（M11） 12/10 の最高 20.0 と 12/3 の最高 15.0：2 つの欄は別の数",
+       "wrong": "出た：20.0 20.0"
+      }
+     ]
     }
    ],
    "layer": 3,

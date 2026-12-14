@@ -744,7 +744,13 @@
      "src/ui/YearReview.tsx"
     ]
    },
-   "answers": [],
+   "answers": [
+    {
+     "module": "src/claimPeriodWords.ts",
+     "expr": "M.claimDiffText({value:{kind:'fixed'},conds:{pairA:30,pairB:20,pairs:364,expectedPairs:365,onlyUsed:['x']}},1).startsWith('+10.0（364日と')",
+     "expect": true
+    }
+   ],
    "mutations": [
     {
      "id": "Y7-a",
@@ -775,6 +781,24 @@
        "exact": true
       }
      ]
+    },
+    {
+     "id": "Y7-c1",
+     "why": "月・年のタイルの組の差の文字で、相手の無い日を足した断りを落とす（12/14 段2 完了審査 A の M18）",
+     "file": "src/claimPeriodWords.ts",
+     "find": "${onlyUsed?.length ? `と${LEAP_DAY_TEXT}` : \"\"}",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/claims-child-side.test.ts",
+       "test": "組の差の文字（月・年のタイル。M17・M18、B の C12） 相手の無い日（うるう日）を足していれば、その断りも添える",
+       "wrong": "出た：+10.0（364日で）"
+      }
+     ],
+     "probe": {
+      "module": "src/claimPeriodWords.ts",
+      "expr": "M.claimDiffText({value:{kind:'fixed'},conds:{pairA:30,pairB:20,pairs:364,expectedPairs:365,onlyUsed:['x']}},1).startsWith('+10.0（364日と')"
+     }
     }
    ],
    "layer": 3,
