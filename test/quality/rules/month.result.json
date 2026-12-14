@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "80f47c20",
- "at": "2026-12-14T09:35:49.366Z",
+ "head": "3249c645",
+ "at": "2026-12-14T10:17:04.473Z",
  "results": [
   {
    "rule": "Y6",
@@ -1122,19 +1122,19 @@
   {
    "rule": "Y9",
    "mutation": "Y9-b1",
-   "why": "日・比較の検査で、数の結びつき（側・項目）を見ない（外部の P4・SA-10 に戻す）",
-   "wrong": null,
+   "why": "日・比較の検査で、数の結びつき（側・項目）を見ない（外部の P4・SA-10 に戻す）。段3 条件 3 からは、外しても向きの検査（数に結んだ向き・役・側の組）が断るので、断るわけで見る（ai-check-corpus の「断るか」だけの試験では落ちない）",
+   "wrong": "direction",
    "catch": [
     {
-     "file": "test/insights/ai-check-corpus.test.ts",
-     "test": "AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b） 1 文の検査（日・比較）：誤って通す 0、誤って断る 0",
-     "wrong": "誤って通した：今日は雨が5.1mm降り、比較日は雨なしです。",
+     "file": "test/insights/ai-check-swaps.test.ts",
+     "test": "1 文の検査は、向き・数の役の入れ替えを断る（SA-C-07） 側の入れ替え（外部の P4）",
+     "wrong": "出た：direction",
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "Error: 誤って通した：今日は雨が5.1mm降り、比較日は雨なしです。",
+     "message": "Error: 断るわけが違う。出た：direction、要る：binding",
      "received": [
-      "Error: 誤って通した：今日は雨が5.1mm降り、比較日は雨なしです。\n誤って通した：日照は今日が4.1時間、比較日は0.1時間です。\n誤って通した：最高気温は、先週の日曜（11/22）より6.3℃低く、昨日より2.1℃高い見込み。\n誤って通した：今日の最高は10.0℃、最低は25.0℃の見込み。"
+      "Error: 断るわけが違う。出た：direction、要る：binding"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -1257,6 +1257,96 @@
    "verdict": "守られている"
   },
   {
+   "rule": "Y9",
+   "mutation": "Y9-r1",
+   "why": "1 文の検査で、数の役（単位・数え方）を結ばない（「7日先」と「3番目」の入れ替えを通す。SA-C-07）",
+   "wrong": "direction",
+   "catch": [
+    {
+     "file": "test/insights/ai-check-swaps.test.ts",
+     "test": "1 文の検査は、向き・数の役の入れ替えを断る（SA-C-07） 順位と、予報の日数の入れ替え",
+     "wrong": "出た：direction",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 断るわけが違う。出た：direction、要る：binding",
+     "received": [
+      "Error: 断るわけが違う。出た：direction、要る：binding"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-r2",
+   "why": "1 文の検査で、数に結んだ向きを見ない（向きの言葉の集まりが同じなら、2 つの差の向きを入れ替えても通す。SA-C-07）",
+   "wrong": null,
+   "catch": [
+    {
+     "file": "test/insights/ai-check-swaps.test.ts",
+     "test": "1 文の検査は、向き・数の役の入れ替えを断る（SA-C-07） 向きの入れ替え（数と相手はそのまま）",
+     "wrong": "誤って通した：最高気温は昨日より6.3℃高い",
+     "echoOk": "試験は誤って通した文をその文で知らせる。文は審査 A の添付の壊した文で、期待（通す）の側には出ない",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 誤って通した：最高気温は昨日より6.3℃高い。先週の日曜（12/6）より2.1℃低い。",
+     "received": [
+      "Error: 誤って通した：最高気温は昨日より6.3℃高い。先週の日曜（12/6）より2.1℃低い。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-r3",
+   "why": "1 文の検査で、差の主語（「この日」を飛ばした相手）を結ばない（1日後と 1週後の差の入れ替えを通す。実際の出力から見つけた）",
+   "wrong": null,
+   "catch": [
+    {
+     "file": "test/insights/ai-check-real.test.ts",
+     "test": "1 文の検査（日・比較日の気づき）：実際の決まりの文と、機械的に壊した言い換え 向き・数・相手を 1 つ入れ替えた文は、すべて断る",
+     "wrong": "誤って通した［数 ",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 誤って通した［数 2.4⇄3.6］：1日後（12/13）の最高気温は20.4℃。この日より3.6℃低い。1週後の土曜（12/19）の最高気温は19.2℃。この日より2.4℃低い見込み。",
+     "received": [
+      "Error: 誤って通した［数 2.4⇄3.6］：1日後（12/13）の最高気温は20.4℃。この日より3.6℃低い。1週後の土曜（12/19）の最高気温は19.2℃。この日より2.4℃低い見込み。\n誤って通した［数 4.2⇄3.0］：1日後（12/17）の最高気温は24.0℃。この日より3.0℃高い見込み。1週後の水"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y9",
+   "mutation": "Y9-r4",
+   "why": "月の検査で、数に側（同じ句の比べの相手）を結ばない（雨の日の今年と前年同曜日の入れ替えを通す。SA-C-07）",
+   "wrong": "",
+   "catch": [
+    {
+     "file": "test/insights/ai-check-swaps.test.ts",
+     "test": "月のふりかえりの検査は、側の入れ替えと向きの言い換えを断る（SA-C-07） 雨の日の、今年と前年同曜日の入れ替え",
+     "wrong": "誤って通した：雨の量は67.0mmで、1mm以上の雨の日は12日",
+     "echoOk": "試験は誤って通した文をその文で知らせる。文は審査 A の添付の壊した文で、期待（通す）の側には出ない",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 誤って通した：雨の量は67.0mmで、1mm以上の雨の日は12日、前年同曜日は8日でした。",
+     "received": [
+      "Error: 誤って通した：雨の量は67.0mmで、1mm以上の雨の日は12日、前年同曜日は8日でした。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "Y10",
    "mutation": "Y10-a",
    "why": "前の形：下限を四捨五入する（切り上げる）",
@@ -1346,85 +1436,6 @@
      "message": "AssertionError: expected '48.0' to be '少なくとも 62.5' // Object.is equality",
      "received": [
       "48.0"
-     ],
-     "reason": "狙った誤答で落ちた"
-    }
-   ],
-   "verdict": "守られている"
-  },
-  {
-   "rule": "Y11",
-   "mutation": "Y11-a",
-   "why": "選んだ日々を鍵に入れない（前の端の 2 日だけに戻る）",
-   "wrong": "{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"}",
-   "catch": [
-    {
-     "file": "test/data/claims-key.test.ts",
-     "test": "集まりの形（setOf） 端の 2 日だけは、選んだ日を持つ",
-     "wrong": "出た：{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"}",
-     "echo": false,
-     "found": 1,
-     "failed": 1,
-     "message": "Error: 出た：{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"}",
-     "received": [
-      "Error: 出た：{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"}\n要る：{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\",\"days\":\"2026-11-01,2026-11-30\"}"
-     ],
-     "reason": "狙った誤答で落ちた"
-    },
-    {
-     "file": "test/data/claims-key.test.ts",
-     "test": "鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10） 11/1〜30 の全部と、11/1 と 11/30 だけ",
-     "wrong": "同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|",
-     "echo": false,
-     "found": 1,
-     "failed": 1,
-     "message": "Error: 同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|||a|sameWeekday|period.rainTotal",
-     "received": [
-      "Error: 同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|||a|sameWeekday|period.rainTotal"
-     ],
-     "reason": "狙った誤答で落ちた"
-    }
-   ],
-   "verdict": "守られている"
-  },
-  {
-   "rule": "Y11",
-   "mutation": "Y11-b",
-   "why": "鍵の文字に時間帯を入れない（朝だけと 1 日が同じ鍵）",
-   "wrong": "47893|rain|month|2026-11-01..2026-11-02|||a||period.rainTotal",
-   "catch": [
-    {
-     "file": "test/data/claims-key.test.ts",
-     "test": "鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10） 11/1〜30 の全部と、朝だけ",
-     "wrong": "同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|",
-     "echo": false,
-     "found": 1,
-     "failed": 1,
-     "message": "Error: 同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|||a|sameWeekday|period.rainTotal",
-     "received": [
-      "Error: 同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|||a|sameWeekday|period.rainTotal"
-     ],
-     "reason": "狙った誤答で落ちた"
-    }
-   ],
-   "verdict": "守られている"
-  },
-  {
-   "rule": "Y11",
-   "mutation": "Y11-c",
-   "why": "日々を並べず重なりも外さない（同じ選び方が違う鍵になる）",
-   "wrong": "{\"from\":\"2026-11-03\",\"to\":\"2026-11-03\",\"days\":\"2026-11-03,2026-11-01,2026-11-03\"}",
-   "catch": [
-    {
-     "file": "test/data/claims-key.test.ts",
-     "test": "集まりの形（setOf） 並びと重なりによらず同じ形",
-     "wrong": "\"days\":\"2026-11-03,2026-11-01",
-     "echo": false,
-     "found": 1,
-     "failed": 1,
-     "message": "Error: 出た：{\"from\":\"2026-11-03\",\"to\":\"2026-11-03\",\"days\":\"2026-11-03,2026-11-01,2026-11-03\"}",
-     "received": [
-      "Error: 出た：{\"from\":\"2026-11-03\",\"to\":\"2026-11-03\",\"days\":\"2026-11-03,2026-11-01,2026-11-03\"}\n要る：{\"from\":\"2026-11-01\",\"to\":\"2026-11-03\",\"days\":\"2026-11-01,2026-11"
      ],
      "reason": "狙った誤答で落ちた"
     }
