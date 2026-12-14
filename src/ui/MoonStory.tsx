@@ -275,6 +275,38 @@ export function segBeat(D: Directed, i: number, t: number): number {
 }
 
 /**
+ * 秒で決める本の、言葉の合図の拍（場面に渡す cueAt）：合図の言葉の最初の字が浮かびはじめる拍。100＋i は i ページの「絵が先」の頭。
+ * 見つからない言葉は NaN（場面は決めた拍のまま）。MoonStory から出した（#527：試験が同じ計算を写さずに確かめるため。中身は前のまま）。
+ */
+export function directedCueAt(D: Directed, lines: string[], cues: Record<number, string[]> = {}, pictureFirst: readonly number[] = []): Record<number, number[]> {
+  const cueAt: Record<number, number[]> = {};
+  for (const [p, words] of Object.entries(cues)) {
+    const i = Number(p);
+    if (i >= lines.length) continue;
+    const text = plainText(tateNum(lines[i]));
+    let from = 0;
+    cueAt[i] = words.map((w) => {
+      const k = text.indexOf(w, from);
+      if (k < 0) return Number.NaN;
+      from = k + w.length;
+      const c = D.times[i].chars[[...text.slice(0, k)].length];
+      return c ? segBeat(D, i, c.at) : Number.NaN;
+    });
+  }
+  for (const i of pictureFirst) if (i < lines.length) cueAt[100 + i] = [segBeat(D, i, D.times[i].textStart - D.pages[i].intro)];
+  return cueAt;
+}
+
+/**
+ * 字幕の後ろの沈め（.ms-caps-veil）をページごとにどうするか：濃い字のページ（captions の tone "dark"）は 0、ほかは元の濃さ（null）。
+ * 濃い字のページが 1 つも無い本（captions の無い本を含む）は、沈めを動かさない（undefined）。MoonStory から出した（#527）。
+ */
+export function veilPlan(captions: Record<number, { tone?: string }> | undefined, pages: number): (0 | null)[] | undefined {
+  if (!captions || !Object.values(captions).some((c) => c.tone === "dark")) return undefined;
+  return Array.from({ length: pages }, (_, i) => (captions[i]?.tone === "dark" ? 0 : null));
+}
+
+/**
  * 物語の区切り（スクロールの px、小さい順）：表紙・見開き・場面の一コマずつ（文が読める所）・場面の終わり（一枚の絵）・
  * 締めくくり・今夜の情報の頭。下のドットは場面のコマ（firstBeat から一つずつ）。
  */
@@ -414,8 +446,8 @@ const jst = (ms: number) => {
   };
 };
 
-/** 一字ずつ浮かぶ文（読み上げは文のまま、字の箱は読み上げない）。 */
-function Letters({ text, plain = false }: { text: string; plain?: boolean }) {
+/** 一字ずつ浮かぶ文（読み上げは文のまま、字の箱は読み上げない）。試験のために出す（#527：実際に描いた字の箱を確かめる）。 */
+export function Letters({ text, plain = false }: { text: string; plain?: boolean }) {
   // 演出を秒で決める本（第2次品質改善）：字の番号は組版の印を除いた字で数える。改行は列を改めるだけ、"/" は背の低い画面
   // だけで折る印（.ms-soft、ふだんは出さない）。どちらも字の箱（.ms-ch）にしない。
   if (plain && text.includes("\n\n")) {
@@ -1002,21 +1034,7 @@ export function MoonStory({
           const cueAt: Record<number, number[]> = {};
           if (directed) {
             // 秒で決める本：合図の言葉の最初の字が浮かびはじめる拍。105・107 は 5・7 ページの「絵が先」の頭。
-            for (const [p, words] of Object.entries(scene.cues ?? {})) {
-              const i = Number(p);
-              if (i >= lines.length) continue;
-              const text = plainText(tateNum(lines[i]));
-              let from = 0;
-              cueAt[i] = words.map((w) => {
-                const k = text.indexOf(w, from);
-                if (k < 0) return Number.NaN;
-                from = k + w.length;
-                const c = directed.times[i].chars[[...text.slice(0, k)].length];
-                return c ? segBeat(directed, i, c.at) : Number.NaN;
-              });
-            }
-            for (const i of scene.pictureFirst ?? [])
-              if (i < lines.length) cueAt[100 + i] = [segBeat(directed, i, directed.times[i].textStart - directed.pages[i].intro)];
+            Object.assign(cueAt, directedCueAt(directed, lines, scene.cues, scene.pictureFirst));
           }
           for (const [p, words] of directed ? [] : Object.entries(scene.cues ?? {})) {
             const i = Number(p);
@@ -1065,11 +1083,12 @@ export function MoonStory({
             // 字幕の後ろの沈め（.ms-caps-veil）は、濃い字のページ（captions の tone "dark"）では消す（明るい空の上の藍の字を
             // 沈めると、かえって読みにくい）。前のページの文が消えてから切り替える。
             const veil = el.querySelector<HTMLElement>(".ms-caps-veil");
-            if (veil && scene.captions && Object.values(scene.captions).some((c) => c.tone === "dark")) {
+            const vp = veilPlan(scene.captions, lines.length);
+            if (veil && vp) {
               const base = parseFloat(getComputedStyle(veil).opacity) || 0;
-              lines.forEach((_, i) => {
+              vp.forEach((v, i) => {
                 const lead = i ? D.pages[i - 1].fadeOut : 0;
-                world.to(veil, { opacity: scene.captions?.[i]?.tone === "dark" ? 0 : base, duration: Math.max(0.002, sb(i, lead + 0.5) - sb(i, lead)) }, sb(i, lead));
+                world.to(veil, { opacity: v ?? base, duration: Math.max(0.002, sb(i, lead + 0.5) - sb(i, lead)) }, sb(i, lead));
               });
             }
             const T = D.times[lastI];
