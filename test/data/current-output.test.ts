@@ -13,7 +13,8 @@ import { DaySummaryCard } from "../../src/ui/DaySummaryCard";
 import { MonthReview, pairsOf, statsOf } from "../../src/ui/MonthReview";
 import { TodaySplit } from "../../src/ui/TodaySplit";
 import { YearReview } from "../../src/ui/YearReview";
-import { fakeStore, renderPart } from "../support/renderPart";
+import { renderPart } from "../support/renderPart";
+import { FIXED, storeWith } from "../support/store";
 import { DAY_SCENES, MONTH_DAYS, MONTH_DAYS_B, MONTH_SCENES, monthRows, yearRows } from "../support/stage2Examples";
 
 const FILE = "test/data/current-output.json";
@@ -24,7 +25,7 @@ const pickOut = (t: string, re: RegExp) => t.match(re)?.[0] ?? "（無い）";
 function example1(): Record<string, Record<string, string>> {
   const out: Record<string, Record<string, string>> = {};
   for (const [name, row, today, hours] of DAY_SCENES) {
-    const store = fakeStore({ [row.date]: row }, { [row.date]: hours });
+    const store = storeWith(FIXED, { [row.date]: row }, { [row.date]: hours });
     const glance = renderPart(DayGlance, { store, station: "47893", date: row.date, kind: "確定" });
     const card = renderPart(DaySummaryCard, { store, station: "47893", ask: { date: row.date, other: null }, typhoons: [] as never, onClose: noop });
     const detail = renderPart(DayDetail, { store, station: "47893", date: row.date, today, metric: "temp" as never, summary: true, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop }, (b) => (b.querySelector(".dg-lead-btn") as HTMLElement | null)?.click());
@@ -43,7 +44,7 @@ function example1(): Record<string, Record<string, string>> {
 function example2(): Record<string, Record<string, string>> {
   const out: Record<string, Record<string, string>> = {};
   for (const [name, gap] of MONTH_SCENES) {
-    const store = fakeStore(monthRows(gap));
+    const store = storeWith(FIXED, monthRows(gap));
     const month = renderPart(MonthReview, { store, station: "47893", month: "2025-11", today: "2026-12-13", onClose: noop });
     const days = MONTH_DAYS;
     const daysB = MONTH_DAYS_B;
@@ -56,7 +57,7 @@ function example2(): Record<string, Record<string, string>> {
       試しの文の雨: wire ? (reviewFacts(readReviewWire(wire)).find((x) => x.startsWith("雨の量")) ?? "（無い）") : "（渡さない）",
     };
   }
-  out["年（2/29 のある年）"] = { タイルの雨: pickOut(renderPart(YearReview, { store: fakeStore(yearRows()), station: "47893", year: "2024", today: "2026-12-13", onClose: noop, onMonth: noop }), /雨 [\d.]+mm \S+・前年 \S+/) };
+  out["年（2/29 のある年）"] = { タイルの雨: pickOut(renderPart(YearReview, { store: storeWith(FIXED, yearRows()), station: "47893", year: "2024", today: "2026-12-13", onClose: noop, onMonth: noop }), /雨 [\d.]+mm \S+・前年 \S+/) };
   return out;
 }
 

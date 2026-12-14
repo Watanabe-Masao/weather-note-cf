@@ -6,7 +6,8 @@ import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { MonthReview } from "../../src/ui/MonthReview";
 import { YearReview } from "../../src/ui/YearReview";
-import { fakeStore, renderPart } from "../support/renderPart";
+import { renderPart } from "../support/renderPart";
+import { FIXED, storeWith } from "../support/store";
 
 const TODAY = "2026-12-13";
 const noop = () => undefined;
@@ -22,7 +23,7 @@ for (let i = 0; i < 30; i++) {
   const d = addDays("2024-11-02", i);
   monthRows[d] = mk(d, i === 10 ? 28 : 17.5);
 }
-const month = (then?: (b: HTMLElement) => void) => renderPart(MonthReview, { store: fakeStore(monthRows), station: "47893", month: "2025-11", today: TODAY, onClose: noop }, then ?? null);
+const month = (then?: (b: HTMLElement) => void) => renderPart(MonthReview, { store: storeWith(FIXED, monthRows), station: "47893", month: "2025-11", today: TODAY, onClose: noop }, then ?? null);
 
 describe("月の概要の本体が渡す行（RM11・N14）", () => {
   it("目立った日のいちばん暑い日は、今年の行から（RM11：前年同曜日の行から選ばない）", () => {
@@ -42,12 +43,12 @@ const year = (store: unknown, read?: (b: HTMLElement) => string) => renderPart(Y
 
 describe("年の概要の本体が渡す物（RM16・N10）", () => {
   it("年の雨の前年との差は、2/29 を足した暦の差 +10.0（RM16：2/29 を足さない入口を呼ばない）", () => {
-    expect(year(fakeStore(yearRows)).match(/雨 [\d.]+mm .*?前年 ([+−±][\d.]+)/)?.[1]).toBe("+10.0");
+    expect(year(storeWith(FIXED, yearRows)).match(/雨 [\d.]+mm .*?前年 ([+−±][\d.]+)/)?.[1]).toBe("+10.0");
   });
   it("読み込みがそろうまで目立った日を出さない（N10：読み込み中を目立った日に渡す）", () => {
     // 2024/12/31 だけ、まだ届いていない。
     // 目立った日の欄の 1 行目を読む（読み込み中ならその断り、出してしまえば最初の目立った日）。
-    const first = year(fakeStore(yearRows, {}, { days: { "2024-12-31": "empty" } }), (b) => (b.querySelector(".year-standouts li")?.textContent ?? "").replace(/\s+/g, " ").trim());
+    const first = year(storeWith(FIXED, yearRows, {}, { days: { "2024-12-31": "empty" } }), (b) => (b.querySelector(".year-standouts li")?.textContent ?? "").replace(/\s+/g, " ").trim());
     expect(first).toBe("目立った日は、読み込みがそろってから出します。");
   });
 });

@@ -9,7 +9,8 @@ import { dayValueClaim } from "../../shared/claims/day";
 import type { WeatherRow } from "../../shared/types";
 import { claimCellText } from "../../src/claimPeriodWords";
 import { claimValueText } from "../../src/claimWords";
-import { fakeStore, renderPart } from "../support/renderPart";
+import { renderPart } from "../support/renderPart";
+import { FIXED, storeWith } from "../support/store";
 
 vi.mock("../../src/data/air", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAir: () => ({ r: null, unsupported: false }) }));
 const { DayGlance } = await import("../../src/ui/DayGlance");
@@ -27,7 +28,7 @@ function rows(over: Record<string, Record<string, unknown>> = {}): Record<string
   return out;
 }
 const glance = (over: Record<string, Record<string, unknown>>) =>
-  renderPart(DayGlance as never, { store: fakeStore(rows(over)), station: ST, date: "2026-12-10", today: TODAY, kind: "確定" } as never);
+  renderPart(DayGlance as never, { store: storeWith(FIXED, rows(over)), station: ST, date: "2026-12-10", today: TODAY, kind: "確定" } as never);
 
 describe("値を言葉にする入口：資料不足の値には「]」（SA-C-04）", () => {
   const ins = R("2026-12-10", "actual", { max: 23.44, rain: 8.4, quality: { max: "insufficient", rain: "insufficient" } });

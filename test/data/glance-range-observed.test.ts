@@ -5,7 +5,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
-import { fakeStore, renderPart } from "../support/renderPart";
+import { renderPart } from "../support/renderPart";
+import { FIXED, storeWith } from "../support/store";
 
 vi.mock("../../src/data/air", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAir: () => ({ r: null, unsupported: false }) }));
 const { DayGlance } = await import("../../src/ui/DayGlance");
@@ -23,7 +24,7 @@ function rows(over: Record<string, Record<string, unknown>> = {}): Record<string
   return out;
 }
 const range = (date: string, over: Record<string, Record<string, unknown>>) => {
-  const text = renderPart(DayGlance as never, { store: fakeStore(rows(over)), station: ST, date, today: TODAY, kind: date > TODAY ? "週間" : "確定" } as never);
+  const text = renderPart(DayGlance as never, { store: storeWith(FIXED, rows(over)), station: ST, date, today: TODAY, kind: date > TODAY ? "週間" : "確定" } as never);
   return text.match(/この1か月 [\d.]+〜[\d.]+℃/)?.[0] ?? "（幅が出ない）";
 };
 

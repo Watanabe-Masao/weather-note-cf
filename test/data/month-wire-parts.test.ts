@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import { readReviewWire, reviewFacts } from "../../shared/reviewText";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
-import { fakeStore, renderPart } from "../support/renderPart";
+import { renderPart } from "../support/renderPart";
+import { FIXED, storeWith } from "../support/store";
 
 vi.mock("../../src/ui/ReviewTrial", () => ({
   ReviewTrial: ({ wire }: { wire: unknown }) => createElement("p", { className: "wire-facts" }, wire ? reviewFacts(readReviewWire(wire)).join(" ") : "なし"),
@@ -21,7 +22,7 @@ for (let i = 0; i < 30; i++) rows[addDays("2024-11-02", i)] = mk(addDays("2024-1
 
 describe("試しの文に渡す数（N22）", () => {
   it("平均気温は今年の 14.0℃、前年同曜日より 1.0℃ 高い（今年と前年を逆に渡さない）", () => {
-    const facts = renderPart(MonthReview, { store: fakeStore(rows), station: "47893", month: "2025-11", today: "2026-12-13", onClose: () => undefined }, null, (b) => b.querySelector(".wire-facts")?.textContent ?? "部品なし");
+    const facts = renderPart(MonthReview, { store: storeWith(FIXED, rows), station: "47893", month: "2025-11", today: "2026-12-13", onClose: () => undefined }, null, (b) => b.querySelector(".wire-facts")?.textContent ?? "部品なし");
     expect(facts.match(/平均気温は[^。]*。[^。]*。/)?.[0]).toBe("平均気温は14.0℃。前年同曜日より1.0℃高い。");
   });
 });

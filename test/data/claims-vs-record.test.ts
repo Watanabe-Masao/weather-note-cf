@@ -12,7 +12,7 @@ import { sameDatePairs } from "../../shared/prevYear";
 import { claimDiffText } from "../../src/claimPeriodWords";
 import { claimValueText, dayRainWord } from "../../src/claimWords";
 import { pairsOf, pairsWithOnlyOf, statsOf, TILE_DIGITS } from "../../src/ui/MonthReview";
-import { fakeStore } from "../support/renderPart";
+import { FIXED, storeWith } from "../support/store";
 import { day, DAY_SCENES, MONTH_DAYS, MONTH_DAYS_B, MONTH_SCENES, monthRows, STATION, yearRows } from "../support/stage2Examples";
 
 const record = JSON.parse(readFileSync("test/data/current-output.json", "utf8")) as Record<string, Record<string, Record<string, string>>>;
@@ -38,7 +38,7 @@ describe("実例 1：今日（ある日）の最高・最低・雨の主張は�
 describe("実例 2：月・年の雨の合計の主張は、今の出力と同じ言葉になる", () => {
   for (const [name, gap] of MONTH_SCENES) {
     it(name, () => {
-      const store = fakeStore(monthRows(gap));
+      const store = storeWith(FIXED, monthRows(gap));
       const a = statsOf(store, STATION, MONTH_DAYS);
       const b = statsOf(store, STATION, MONTH_DAYS_B);
       const cs = monthRainClaims({ place: STATION, grain: "month", span: { a: { from: "2025-11-01", to: "2025-11-30" }, b: { from: MONTH_DAYS_B[0], to: MONTH_DAYS_B[29] } }, a, b, pair: pairsOf(store, STATION, MONTH_DAYS, MONTH_DAYS_B).rain, digits: D });
@@ -48,7 +48,7 @@ describe("実例 2：月・年の雨の合計の主張は、今の出力と同�
     });
   }
   it("年（2/29 のある年）：暦の差がタイルの「前年」と同じ", () => {
-    const store = fakeStore(yearRows());
+    const store = storeWith(FIXED, yearRows());
     const days = Array.from({ length: 366 }, (_, i) => addDays("2024-01-01", i));
     const pd = sameDatePairs(days);
     const cs = yearRainClaims({ place: STATION, grain: "year", span: { a: { from: "2024-01-01", to: "2024-12-31" }, b: { from: "2023-01-01", to: "2023-12-31" } }, a: statsOf(store, STATION, days), b: statsOf(store, STATION, pd.prevDays), pair: pairsWithOnlyOf(store, STATION, pd.a, pd.b, pd.onlyA, pd.onlyB).rain, digits: D });
@@ -60,7 +60,7 @@ describe("実例 2：月・年の雨の合計の主張は、今の出力と同�
 
 describe("独立の答え（手で決めた値。実装から写さない）", () => {
   it("月：11/14 が欠けると今年は下限 62.5（12.5×5）、組の差は 29 組で 62.5−48.0＝+14.5、向きは「より大きい」", () => {
-    const store = fakeStore(monthRows("2025-11-14"));
+    const store = storeWith(FIXED, monthRows("2025-11-14"));
     const cs = monthRainClaims({ place: STATION, grain: "month", span: { a: { from: "2025-11-01", to: "2025-11-30" }, b: { from: MONTH_DAYS_B[0], to: MONTH_DAYS_B[29] } }, a: statsOf(store, STATION, MONTH_DAYS), b: statsOf(store, STATION, MONTH_DAYS_B), pair: pairsOf(store, STATION, MONTH_DAYS, MONTH_DAYS_B).rain, digits: D });
     expect(side(cs, "a").value).toEqual({ kind: "lower", v: 62.5, unit: "mm" });
     expect(side(cs, "b").value).toEqual({ kind: "fixed", v: 48, unit: "mm" });
@@ -68,7 +68,7 @@ describe("独立の答え（手で決めた値。実装から写さない）", (
     expect([d.conds.pairs, d.conds.expectedPairs, d.conds.pairA, d.conds.pairB, d.answer?.dir]).toEqual([29, 30, 62.5, 48, ">"]);
   });
   it("年（R3-01 の例）：2024 年は 2/29 だけ 20mm、2023 年は 1/1 だけ 10mm。共通の日の差 −10.0（「より小さい」）、暦の差 +10.0（「より大きい」）", () => {
-    const store = fakeStore(yearRows());
+    const store = storeWith(FIXED, yearRows());
     const days = Array.from({ length: 366 }, (_, i) => addDays("2024-01-01", i));
     const pd = sameDatePairs(days);
     const cs = yearRainClaims({ place: STATION, grain: "year", span: { a: { from: "2024-01-01", to: "2024-12-31" }, b: { from: "2023-01-01", to: "2023-12-31" } }, a: statsOf(store, STATION, days), b: statsOf(store, STATION, pd.prevDays), pair: pairsWithOnlyOf(store, STATION, pd.a, pd.b, pd.onlyA, pd.onlyB).rain, digits: D });

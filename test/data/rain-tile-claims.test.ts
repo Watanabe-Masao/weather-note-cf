@@ -8,7 +8,8 @@
 import { describe, expect, it } from "vitest";
 import { MonthReview } from "../../src/ui/MonthReview";
 import { YearReview } from "../../src/ui/YearReview";
-import { fakeStore, renderPart } from "../support/renderPart";
+import { renderPart } from "../support/renderPart";
+import { FIXED, storeWith } from "../support/store";
 import { MONTH, monthRows, STATION, yearRows } from "../support/stage2Examples";
 
 const noop = () => undefined;
@@ -16,12 +17,12 @@ const tile = (t: string) => t.match(/雨 (少なくとも )?[\d.—]+mm (少な�
 
 describe("雨のタイルは雨の合計の主張を描く（親の側）", () => {
   it("月：今年の側の値（少なくとも 62.5mm）と、組の差 +14.5（29日で）", () => {
-    const t = tile(renderPart(MonthReview, { store: fakeStore(monthRows("2025-11-14")), station: STATION, month: MONTH, today: "2026-12-13", onClose: noop }));
+    const t = tile(renderPart(MonthReview, { store: storeWith(FIXED, monthRows("2025-11-14")), station: STATION, month: MONTH, today: "2026-12-13", onClose: noop }));
     expect(t?.match(/^雨 ((?:少なくとも )?[\d.—]+)mm/)?.[1]).toBe("少なくとも 62.5");
     expect(t?.match(/前年 (\S+)$/)?.[1]).toBe("+14.5（29日で）");
   });
   it("年：前年は暦の差 +10.0（2/29 を足す。共通の日だけの差ではない）", () => {
-    const t = tile(renderPart(YearReview, { store: fakeStore(yearRows()), station: STATION, year: "2024", today: "2026-12-13", onClose: noop, onMonth: noop }));
+    const t = tile(renderPart(YearReview, { store: storeWith(FIXED, yearRows()), station: STATION, year: "2024", today: "2026-12-13", onClose: noop, onMonth: noop }));
     expect(t?.match(/前年 (\S+)$/)?.[1]).toBe("+10.0");
   });
 });
