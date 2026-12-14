@@ -43,8 +43,9 @@ import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 import { mean, sum } from "../monthMath";
 import { standoutText, standoutsOf } from "../monthReport";
 import { cmpOf, reviewWireOf } from "../monthWire";
-import { monthRainClaims, setOf } from "../../shared/claims/period";
-import type { Claim } from "../../shared/claims/types";
+import { claimKeyText, monthRainClaims } from "../../shared/claims/period";
+import { planOf } from "../../shared/claims/plan";
+import { CLAIM_DIGITS, type Claim } from "../../shared/claims/types";
 import { claimValueParts } from "../claimWords";
 import { claimCardRow, claimDiffText } from "../claimPeriodWords";
 export { cmpOf };
@@ -98,7 +99,7 @@ export type StatKey = "temp" | "max" | "min" | "rain" | "sun" | "rainDays" | "ho
 /** 下限の見せ方（12/13 段2 の審査 SA-01、本番の誤り）：下限は、見せる桁で切り捨てる（正本は shared/numbers.ts formatLower）。 */
 export const lowerText = (v: number, digits: number): string => formatLower(v, digits);
 /** 概要のタイル（月・年）の桁：表（降水の合計・日照の合計は 0.1）と同じ桁にする（12/13 SA-01：タイルだけ整数で、表と札で違う数になっていた）。 */
-export const TILE_DIGITS = { temp: 1, rain: 1, sun: 1 } as const;
+export const TILE_DIGITS = { temp: 1, rain: CLAIM_DIGITS.rain, sun: 1 } as const; // 雨は主張の向きと同じ桁（MK-11）
 /** 見せる文字（案 A、12/9 渡辺さん）：下限は「少なくとも」、下限が 0 なら「—」（無かったと読めるため）。 */
 export const shownOf = (s: MonthStats, k: StatKey, digits: number, unit = ""): string => {
   const v = s[k] as number | null;
@@ -385,12 +386,12 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // Chosen days are set against the same weekday a year before (前年同曜日: 364 days back, the app's
   // pairing), so 土日 meets 土日; the whole month against the same month.
   const selB = sel.map((d) => sameWeekdayBack(d));
+  const plan = planOf({ partner: "sameWeekday", a: sel, b: selB, bands: parts }); // 比べ方の計画（MK-01・05）：組の差と雨の主張の鍵に同じ 1 つを渡す
   const a = statsOf(store, station, sel, parts);
   const b = statsOf(store, station, selB, parts);
-  // 前年との差は、両方の年に値のある日の組だけで（P5c-2、集計の契約 Q8）。
-  const pr = pairsOf(store, station, sel, selB, parts);
+  const pr = pairsOf(store, station, plan.a, plan.b, parts); // 前年との差は、両方の年に値のある日の組だけで（P5c-2、集計の契約 Q8）
   // 雨の合計の主張（段2 工程4、移すだけ。shared/claims/period.ts）：今年・前年同曜日の単独の値と、組の差。タイルはこれを描く。
-  const rainClaims = monthRainClaims({ place: station, grain: "month", span: { a: setOf(sel, parts), b: setOf(selB, parts) }, a, b, pair: pr.rain, digits: TILE_DIGITS.rain });
+  const rainClaims = monthRainClaims({ place: station, grain: "month", plan, a, b, pair: pr.rain });
   const rainTile = { a: rainClaims[0], diff: rainClaims[2] };
   // ここ5年（ui-11、12/1 Q21〜Q23）：1日まるごとのときだけ（時間帯で絞った値は、5年前までの時間別をそろえない）。
   // 選んだ日々と同じ月日の5年分。気象庁の平年は統計の面だけ（DS-12）。
@@ -736,12 +737,13 @@ export function Tile({ name, a, b, k, unit, digits, color, note, recent, mark = 
   const value = a[k] as number | null;
   const lower = !!a.q[k]?.lower;
   const tag = overTag(a, k);
-  // 段2 工程4（移すだけ）：主張を渡されたら（今は雨の合計だけ）、値と前年の差を主張の言葉で（src/claimWords.ts）。
+  // 段2 工程4（移すだけ）：主張を渡されたら（今は雨の合計だけ）、値と前年の差を主張の言葉で（src/claimWords.ts）。data-claim-* の鍵は
+  // 試験と照らし合わせのためだけ（画面には出さない。12/14 意味の鍵の独立審査 MK-12：親が渡した主張を拾う）。
   // 読み込み中で組の差が無い間は、今までどおり印の無い値どうしの差（下の分かれ道）に任せる。
   const shown = claims ? claimValueParts(claims.a, digits) : value == null || (lower && value === 0) ? null : { lower, num: lower ? lowerText(value, digits) : formatNumber(value, digits) };
   const claimDiff = claims && claims.diff.value.why !== "loading" ? claimDiffText(claims.diff, digits) : undefined;
   return (
-    <div className="month-tile">
+    <div className="month-tile" data-claim-value={claims && claimKeyText(claims.a.key)} data-claim-diff={claims && claimKeyText(claims.diff.key)}>
       <small>{name}</small>
       <b style={{ color }}>
         {shown === null ? (

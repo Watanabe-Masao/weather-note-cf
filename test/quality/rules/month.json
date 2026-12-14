@@ -1389,7 +1389,7 @@
      "id": "Y10-b",
      "why": "前の形：タイルの雨を整数の桁に戻す",
      "file": "src/ui/MonthReview.tsx",
-     "find": "export const TILE_DIGITS = { temp: 1, rain: 1, sun: 1 } as const;",
+     "find": "export const TILE_DIGITS = { temp: 1, rain: CLAIM_DIGITS.rain, sun: 1 } as const;",
      "replace": "export const TILE_DIGITS = { temp: 1, rain: 0, sun: 1 } as const;",
      "catch": [
       {
@@ -1445,15 +1445,15 @@
   },
   {
    "id": "Y11",
-   "rule": "主張の鍵の対象の集まりは、端の 2 日だけでなく、選んだ日々と時間帯を持つ。同じ選び方は同じ鍵（並び・重なりによらない）、違う選び方は違う鍵",
-   "weight": "推奨",
-   "source": "12/14 段3 の最初の条件 2（段2 完了審査 A の SA-C-10、設計 柱3 の意味の鍵）",
-   "scope": "月・年の雨の主張の鍵",
+   "rule": "主張の意味の鍵は「同じ問いか」を言う。集まり（選んだ日々・時間帯）・差の相手の集まりと比べ方・定義の版が同じなら同じ鍵、どれかが違えば違う鍵。単独の値は表示の役（どちらの列か）を持たない。集まりの入口は暦に無い日・知らない時間帯・空を断る。比べ方の計画は決まりに合わない組・日の順でない組を断る。親（月・年の概要）は、組の差の計算と鍵に同じ計画を渡す",
+   "weight": "必須",
+   "source": "12/14 段3 の最初の条件 2（段2 完了審査 A の SA-C-10、設計 柱3 の意味の鍵）。12/14 意味の鍵の独立審査（MK-01・05・07・09・11・12、判断 2・3・5）で形を直し、推奨から必須へ",
+   "scope": "月・年の雨の主張の鍵（日の主張の鍵は段3 の C で親と合わせる）",
    "canon": {
-    "define": "shared/claims/types.ts ClaimSet",
-    "compute": "shared/claims/period.ts setOf・claimKeyText",
+    "define": "shared/claims/types.ts ClaimKey・ClaimSet・CLAIM_DIGITS",
+    "compute": "shared/claims/period.ts setOf・claimKeyText、shared/claims/plan.ts planOf、shared/wpe/public.ts pairDiffOf（日の順）",
     "use": [
-     "src/ui/MonthReview.tsx 雨の主張（選んだ日々・時間帯）",
+     "src/ui/MonthReview.tsx 雨の主張とタイル（data-claim-*）",
      "src/ui/YearReview.tsx 雨の主張"
     ]
    },
@@ -1465,8 +1465,13 @@
     },
     {
      "module": "shared/claims/period.ts",
-     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'a',def:'period.rainTotal'})",
-     "expect": "47893|rain|month|2026-11-01..2026-11-02||morning|a||period.rainTotal"
+     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1})",
+     "expect": "v2|47893|rain|month|2026-11-01..2026-11-02||morning|value|||period.rainTotal@1"
+    },
+    {
+     "module": "shared/claims/period.ts",
+     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1})",
+     "expect": "v2|47893|rain|month|2026-11-01..2026-11-02||morning|diff|2025-11-02..2025-11-03||morning|sameWeekday|period.rainTotal@1"
     },
     {
      "module": "shared/claims/period.ts",
@@ -1494,7 +1499,7 @@
       {
        "file": "test/data/claims-key.test.ts",
        "test": "鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10） 11/1〜30 の全部と、11/1 と 11/30 だけ",
-       "wrong": "同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|"
+       "wrong": "同じ鍵になった：v2|47893|rain|month|2026-11-01..2026-11-30|||value"
       }
      ]
     },
@@ -1502,17 +1507,22 @@
      "id": "Y11-b",
      "why": "鍵の文字に時間帯を入れない（朝だけと 1 日が同じ鍵）",
      "file": "shared/claims/period.ts",
-     "find": "`${sp.from}..${sp.to}`, sp.days ?? \"\", sp.bands ?? \"\",",
-     "replace": "`${sp.from}..${sp.to}`, sp.days ?? \"\", \"\",",
+     "find": "`${sp.from}..${sp.to}`, sp.days ?? \"\", sp.bands ?? \"\"]",
+     "replace": "`${sp.from}..${sp.to}`, sp.days ?? \"\", \"\"]",
      "probe": {
       "module": "shared/claims/period.ts",
-      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'a',def:'period.rainTotal'})"
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1})"
      },
      "catch": [
       {
        "file": "test/data/claims-key.test.ts",
        "test": "鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10） 11/1〜30 の全部と、朝だけ",
-       "wrong": "同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|"
+       "wrong": "同じ鍵になった：v2|47893|rain|month|2026-11-01..2026-11-30|||value"
+      },
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "どの側でも鍵が選び方に従う（MK-12・T03・T04） 差も、選んだ日々と時間帯で別の鍵",
+       "wrong": "同じ鍵になった：v2|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday"
       }
      ]
     },
@@ -1533,16 +1543,147 @@
        "wrong": "\"days\":\"2026-11-03,2026-11-01"
       }
      ]
+    },
+    {
+     "id": "Y11-d",
+     "why": "差の鍵の文字に相手の集まりを入れない（A が同じなら B が違っても同じ鍵。MK-01）",
+     "file": "shared/claims/period.ts",
+     "find": "k.side === \"diff\" ? [setText(k.against), k.partner]",
+     "replace": "k.side === \"diff\" ? [\"||\", k.partner]",
+     "probe": {
+      "module": "shared/claims/period.ts",
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1})"
+     },
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "差は比べる相手を鍵に持つ（MK-01・T01・T02） A が同じで B の日々が違えば別の鍵",
+       "wrong": "同じ鍵になった：v2|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday"
+      },
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "差は比べる相手を鍵に持つ（MK-01・T01・T02） A が同じで B だけ時間帯が違えば別の鍵",
+       "wrong": "同じ鍵になった：v2|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday"
+      }
+     ]
+    },
+    {
+     "id": "Y11-e",
+     "why": "鍵の文字に定義の版を入れない（意味を変えても同じ鍵。MK-07）",
+     "file": "shared/claims/period.ts",
+     "find": "`${k.def}@${k.rev}`",
+     "replace": "k.def",
+     "probe": {
+      "module": "shared/claims/period.ts",
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1})"
+     },
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "定義の版（MK-07・T25）と向きの桁（MK-11・T29） 定義の版は意味の台帳の rev。版が違えば別の鍵",
+       "wrong": "同じ鍵になった：v2|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal"
+      }
+     ]
+    },
+    {
+     "id": "Y11-f",
+     "why": "集まりの入口で日付を確かめない（暦に無い日を受ける。MK-09）",
+     "file": "shared/claims/period.ts",
+     "find": "const bad = days.find((d) => !validDay(d));",
+     "replace": "const bad = days.find(() => false);",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "集まりの入口で確かめる（MK-09・T05・T06） 暦に無い日は断る",
+       "wrong": "投げなかった（要る：暦に無い日 2025-02-29）"
+      }
+     ]
+    },
+    {
+     "id": "Y11-g",
+     "why": "集まりの入口で時間帯の名前を確かめない（つないだ文字を 1 つの名前として受ける。MK-09）",
+     "file": "shared/claims/period.ts",
+     "find": "const unknown = b.find((x) => !BAND_IDS.has(x));",
+     "replace": "const unknown = b.find(() => false);",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "集まりの入口で確かめる（MK-09・T05・T06） 知らない時間帯の名前は断る",
+       "wrong": "投げなかった（要る：知らない時間帯 morning+noon）"
+      }
+     ]
+    },
+    {
+     "id": "Y11-h",
+     "why": "比べ方の計画が相手の決まりを確かめない（前年同曜日の計画に 7 日ずれた B を受ける。MK-01・T01）",
+     "file": "shared/claims/plan.ts",
+     "find": "partnerOf[partner](d) !== b[i]",
+     "replace": "false && partnerOf[partner](d) !== b[i]",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "差は比べる相手を鍵に持つ（MK-01・T01・T02） 前年同曜日の計画に 7 日ずれた B は渡せない",
+       "wrong": "投げなかった（要る：sameWeekday の決まりと違う）"
+      }
+     ]
+    },
+    {
+     "id": "Y11-i",
+     "why": "組でそろえた差が日の順を確かめない（逆順の B を並べ直して別の組を数える。MK-05・T09）",
+     "file": "shared/wpe/public.ts",
+     "find": "if (order.slice(1).some(",
+     "replace": "if (false && order.slice(1).some(",
+     "catch": [
+      {
+       "file": "test/wpe/pair-diff.test.ts",
+       "test": "組は日の順で渡す（12/14 意味の鍵の独立審査 MK-05・T09） 片側が逆順なら断る",
+       "wrong": "\"pairs\":30"
+      }
+     ]
+    },
+    {
+     "id": "Y11-j",
+     "why": "単独の値の鍵に表示の役を入れる（同じ値が列によって別の鍵。判断 2・T10）",
+     "file": "shared/claims/period.ts",
+     "find": "span: setsOf(p.plan)[side], side: \"value\",",
+     "replace": "span: setsOf(p.plan)[side], side: side as never,",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "同じ値は役が違っても同じ鍵（判断 2・T10）",
+       "wrong": "|b|||period.rainTotal@1"
+      }
+     ]
+    },
+    {
+     "id": "Y11-k",
+     "why": "親（月の概要）が計画に時間帯を渡さない（朝を選んでも鍵が 1 日のまま。MK-12）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "b: selB, bands: parts });",
+     "replace": "b: selB });",
+     "catch": [
+      {
+       "file": "test/data/claims-key-parent.test.ts",
+       "test": "雨のタイルが受け取った鍵（親の側） 月で「朝」を選ぶと",
+       "wrong": "//",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y11-l",
+     "why": "差の向きを呼ぶ側の桁でなく 2 桁で決める（22.14 と 22.06 が「より大きい」。MK-11・T29）",
+     "file": "shared/claims/period.ts",
+     "find": "shownDirection(a, b, CLAIM_DIGITS.rain)",
+     "replace": "shownDirection(a, b, 2)",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "定義の版（MK-07・T25）と向きの桁（MK-11・T29） 向きは項目の桁",
+       "wrong": "出た：\">\""
+      }
+     ]
     }
-   ],
-   "layer": 2,
-   "contract": "値の性質ごと（型「主張の鍵」）",
-   "targets": [
-    "setOf",
-    "claimKeyText"
-   ],
-   "fills": [
-    "月・年の概要の本体が正本に渡す物（使う所）"
    ]
   }
  ],

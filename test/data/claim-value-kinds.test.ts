@@ -6,7 +6,7 @@ import { claimValueText, dayRainWord, isFactValue } from "../../src/claimWords";
 import { claimDiffText } from "../../src/claimPeriodWords";
 
 const claim = (kind: ValueKind, v: number | null, conds: Claim["conds"] = {}): Claim =>
-  ({ key: { place: "47893", item: "rain", grain: "day", span: { from: "2026-12-10", to: "2026-12-10" }, side: "a", def: "t" }, value: { kind, v, unit: "mm" }, marks: {}, conds, guarantee: "observed", source: "t" }) as Claim;
+  ({ key: { place: "47893", item: "rain", grain: "day", span: { from: "2026-12-10", to: "2026-12-10" }, side: "value", def: "t", rev: 1 }, value: { kind, v, unit: "mm" }, marks: {}, conds, guarantee: "observed", source: "t" }) as Claim;
 function same(got: unknown, want: unknown) {
   if (got !== want) throw new Error(`出た：${String(got)}\n要る：${String(want)}`);
 }
