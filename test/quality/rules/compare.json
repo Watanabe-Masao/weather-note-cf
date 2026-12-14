@@ -1201,7 +1201,7 @@
    "rule": "比較日のまとめ（雨・日照・天気）：見込み（予報）の印は、予報の側の値に付ける（行の終わりに 1 つにしない）。比較日だけ予報なら比較日を「降り」と言わない。「雨なし」は実績で品質 none（「--」）のときだけ（DS-10）。ほかは量を言う",
    "weight": "必須",
    "source": "段2 の設計の審査 SA-03・SB-10（2 つの板が別々に指摘）。見つかった経緯：本番の誤り（12/13、T2-12 により 1 回目から試験へ）。再審査 SA-R2-05・06（本番の誤り、12/13）",
-   "scope": "比較日のまとめ（ほかの違い：雨）・気づきの文の予報の日（shared/insights/day.ts の雨・日照・寒暖差・強風、pair.ts の比較日の天気・週の差。12/13 段2 に足した 7 つの 1）",
+   "scope": "比較日のまとめ（ほかの違い：雨）・気づきの文の予報の日（shared/insights/day.ts の雨・日照・寒暖差・強風、pair.ts の比較日の天気・週の差。12/13 段2 に足した 7 つの 1）・前後 1 か月の順位（集まりに予報が入るとき。12/14 渡辺さん a、SA-C-03）・1 日のまとめの雨と空・光の行（予報の日。12/14 審査 B 4 章の 1）",
    "canon": {
     "define": "shared/insights/pair.ts pairInsights（pair.rain）",
     "compute": "shared/insights/pair.ts",
@@ -1209,7 +1209,9 @@
      "src/ui/InsightList.tsx 比較日のまとめ",
      "shared/insights/day.ts dayOwn（予報の日の見込み）",
      "shared/insights/pair.ts pairInsights（比較日の天気・週の差の見込み）",
-     "shared/insights/month.ts trendOf（この1か月の流れは観測した日だけ。12/14 渡辺さん b）"
+     "shared/insights/month.ts trendOf（この1か月の流れは観測した日だけ。12/14 渡辺さん b）",
+     "shared/insights/month.ts dayMonth（順位）",
+     "src/daySummaryLines.ts rainText・skyLine"
     ]
    },
    "answers": [
@@ -1262,6 +1264,21 @@
      "module": "shared/insights/month.ts",
      "expr": "(()=>{const B=Array.from({length:30},(_,i)=>({date:'d',n:1,type:i>=28?'forecast':'actual',provider:'JMA',raw:{},quality:{},max:i>=28?30:20,min:10}));return M.trendOf(B,21).line.mean})()",
      "expect": 20
+    },
+    {
+     "module": "shared/insights/month.ts",
+     "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayMonth({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').text})()",
+     "expect": "最高気温5.0℃は、前後1か月（33日分、先は7日先の予報まで）でいちばん低い見込み。"
+    },
+    {
+     "module": "shared/insights/month.ts",
+     "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayMonth({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').head})()",
+     "expect": "最高気温5.0℃は、前後1か月でいちばん低い見込み。"
+    },
+    {
+     "module": "src/daySummaryLines.ts",
+     "expr": "(()=>{const L=M.summaryLines({row:{date:'2026-12-16',n:16,type:'forecast',provider:'OM',raw:{},quality:{},rain:12.6,sun:9.04},hours:[],feelWord:null,nextMin:null,daytime:{from:516,to:1045},sun:{rise:'6:45',set:'16:59'},past:false});return L.find(l=>l.label==='雨').text+'／'+L.find(l=>l.label==='空・光').text})()",
+     "expect": "雨 12.6mmの見込み／日照 9.0時間の見込み。日の出 6:45・日の入り 16:59"
     }
    ],
    "mutations": [
@@ -1471,6 +1488,78 @@
      "probe": {
       "module": "shared/insights/month.ts",
       "expr": "(()=>{const B=Array.from({length:30},(_,i)=>({date:'d',n:1,type:i>=28?'forecast':'actual',provider:'JMA',raw:{},quality:{},max:i>=28?30:20,min:10}));return M.trendOf(B,21).line.mean})()"
+     }
+    },
+    {
+     "id": "C23-i6",
+     "why": "順位の文の「見込み」を、見ている日が予報のときだけにする（集まりの予報を見ない。SA-C-03 の前の形）",
+     "file": "shared/insights/month.ts",
+     "find": "で${ord(k)}${low <= high ? \"低い\" : \"高い\"}${anyFc ? \"見込み\" : \"\"}。`,\n        head:",
+     "replace": "で${ord(k)}${low <= high ? \"低い\" : \"高い\"}${fc ? \"見込み\" : \"\"}。`,\n        head:",
+     "catch": [
+      {
+       "file": "test/insights/forecast-mark-rest.test.ts",
+       "test": "前後 1 か月の順位：集まりに予報が入れば「見込み」（SA-C-03） 昨日（12/12・実績）の最高 5.0：先の 7 日の予報が集まりに入るので、文・見出し・短い形の印とも見込み",
+       "wrong": "予報まで）でいちばん低い。"
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/month.ts",
+      "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayMonth({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').text})()"
+     }
+    },
+    {
+     "id": "C23-i7",
+     "why": "順位の見出しの「見込み」を、見ている日が予報のときだけにする",
+     "file": "shared/insights/month.ts",
+     "find": "前後1か月で${ord(k)}${low <= high ? \"低い\" : \"高い\"}${anyFc ? \"見込み\" : \"\"}。`",
+     "replace": "前後1か月で${ord(k)}${low <= high ? \"低い\" : \"高い\"}${fc ? \"見込み\" : \"\"}。`",
+     "catch": [
+      {
+       "file": "test/insights/forecast-mark-rest.test.ts",
+       "test": "前後 1 か月の順位：集まりに予報が入れば「見込み」（SA-C-03） 昨日（12/12・実績）の最高 5.0：先の 7 日の予報が集まりに入るので、文・見出し・短い形の印とも見込み",
+       "wrong": "でいちばん低い。／true"
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/month.ts",
+      "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayMonth({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').head})()"
+     }
+    },
+    {
+     "id": "C23-i8",
+     "why": "予報の日の 1 日のまとめの雨の行を言い切る（審査 B 4 章の 1 の前の形）",
+     "file": "src/daySummaryLines.ts",
+     "find": "  return isFc(x) ? line.replace(/(\\d)mm(?!に)/, \"$1mmの見込み\") : line;",
+     "replace": "  return line;",
+     "catch": [
+      {
+       "file": "test/insights/forecast-mark-rest.test.ts",
+       "test": "1 日のまとめの雨・空・光の行：予報の日は「見込み」（審査 B 4 章の 1） 予報の日（雨 12.6・日照 9.0）",
+       "wrong": "雨 12.6mm／日照 9.0時間の見込み。日の出 6:45・日の入り 16:59"
+      }
+     ],
+     "probe": {
+      "module": "src/daySummaryLines.ts",
+      "expr": "(()=>{const L=M.summaryLines({row:{date:'2026-12-16',n:16,type:'forecast',provider:'OM',raw:{},quality:{},rain:12.6,sun:9.04},hours:[],feelWord:null,nextMin:null,daytime:{from:516,to:1045},sun:{rise:'6:45',set:'16:59'},past:false});return L.find(l=>l.label==='雨').text+'／'+L.find(l=>l.label==='空・光').text})()"
+     }
+    },
+    {
+     "id": "C23-i9",
+     "why": "予報の日の 1 日のまとめの日照を言い切る",
+     "file": "src/daySummaryLines.ts",
+     "find": "  const fc = isFc(x) ? \"の見込み\" : \"\";",
+     "replace": "  const fc = \"\";",
+     "catch": [
+      {
+       "file": "test/insights/forecast-mark-rest.test.ts",
+       "test": "1 日のまとめの雨・空・光の行：予報の日は「見込み」（審査 B 4 章の 1） 予報の日（雨 12.6・日照 9.0）",
+       "wrong": "雨 12.6mmの見込み／日照 9.0時間。日の出 6:45・日の入り 16:59"
+      }
+     ],
+     "probe": {
+      "module": "src/daySummaryLines.ts",
+      "expr": "(()=>{const L=M.summaryLines({row:{date:'2026-12-16',n:16,type:'forecast',provider:'OM',raw:{},quality:{},rain:12.6,sun:9.04},hours:[],feelWord:null,nextMin:null,daytime:{from:516,to:1045},sun:{rise:'6:45',set:'16:59'},past:false});return L.find(l=>l.label==='雨').text+'／'+L.find(l=>l.label==='空・光').text})()"
      }
     }
    ],

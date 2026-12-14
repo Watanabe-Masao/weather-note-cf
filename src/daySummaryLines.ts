@@ -89,6 +89,14 @@ const DAY_HOURS = MIN_HOURS.fullDay;
  * 「雨なし」と言うのは、1日の時間がそろって確かめられたとき、または日の量が 0 と分かっているときだけ（2026-11-24 渡辺さん、
  * docs/thread-rules.md「ゼロ・該当なし・変化なしは…確認できた場合に」）。読み込み中・取れなかった・一部だけは、そう言う。
  */
+/** 予報の日（今日より先）：1 日の行が予報。今日は観測と予報の時間を分けて言う（todayRainLine）ので入れない。 */
+const isFc = (x: SummaryInput) => !x.today && !x.past && x.row?.type === "forecast";
+/** 予報の日の雨の量は「見込み」（12/13 渡辺さん a：予報の日の文は見込み。段2 完了審査 B 4 章の 1、12/14 おすすめで処理）。 */
+const rainText = (x: SummaryInput): string => {
+  const line = rainLine(x);
+  return isFc(x) ? line.replace(/(\d)mm(?!に)/, "$1mmの見込み") : line;
+};
+
 function rainLine(x: SummaryInput): string {
   if (x.today) return todayRainLine(x);
   const hours = x.hours ?? [];
@@ -223,7 +231,9 @@ function skyLine(x: SummaryInput): string {
   const sun = num(x.row?.sun);
   // 言葉の境目は見せている数（0.1 時間の桁に丸めた値）で決める（12/9 統計の相談、12/13 完了審査 F-02：予報の日照は秒÷3600 で
   // 0.96 時間などになり、丸める前で比べると表の「1.0」と文の「ほとんどなし」が食い違う）。
-  const light = sun == null ? (isInsufficient(x.row, "sun") ? `日照は${INSUFFICIENT.label}` : null) : roundJma(sun, 1) < WORD_BOUNDS.sunLittle ? "日差しはほとんどなし" : `日照 ${formatNumber(sun, 1)}時間`;
+  // 予報の日の日照は「見込み」（12/13 渡辺さん a。段2 完了審査 B 4 章の 1）。日の出・日の入りは計算の値なので付けない。
+  const fc = isFc(x) ? "の見込み" : "";
+  const light = sun == null ? (isInsufficient(x.row, "sun") ? `日照は${INSUFFICIENT.label}` : null) : roundJma(sun, 1) < WORD_BOUNDS.sunLittle ? (fc ? "日差しはほとんどない見込み" : "日差しはほとんどなし") : `日照 ${formatNumber(sun, 1)}時間${fc}`;
   return [light, `日の出 ${x.sun.rise}・日の入り ${x.sun.set}`].filter(Boolean).join("。");
 }
 
@@ -257,7 +267,7 @@ export function summaryLines(input: SummaryInput): SummaryLine[] {
   const x = { ...input, row: withoutInsufficient(input.row) };
   return [
     { group: "temp", label: "気温", text: tempLine(x) },
-    { group: "rainwind", label: "雨", text: rainLine(x) },
+    { group: "rainwind", label: "雨", text: rainText(x) },
     { group: "rainwind", label: "風", text: windLine(x) },
     { group: "sky", label: "空・光", text: skyLine(x) },
     // まとめの欄の名前は具体的に（#569、11/30 渡辺さん）。下の帯の名前（大気・空気）は、ボタンが狭いのでそのまま。

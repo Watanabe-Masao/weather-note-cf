@@ -602,17 +602,17 @@
     {
      "module": "src/daySummaryLines.ts",
      "expr": "M.summaryLines({row:{date:'2026-11-24',n:24,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},sun:1},hours:[],sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:false,feelWord:'',nextMin:null}).find((l)=>l.label==='空・光').text.split('。')[0]",
-     "expect": "日照 1.0時間"
+     "expect": "日照 1.0時間の見込み"
     },
     {
      "module": "src/daySummaryLines.ts",
      "expr": "(()=>{const R=(n,rain,obs)=>({date:'2026-11-24',n,type:obs?'actual':'forecast',provider:obs?'JMA':'Open-Meteo',raw:{},quality:{},rain});const T=(hours,o)=>M.summaryLines({hours,row:R(24,o.day??0),today:o.today,past:false,...(o.today?{hourNow:12,now:{at:'12:10',rain:0,temp:15}}:{}),sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},feelWord:null,nextMin:null}).find(l=>l.label==='雨').text;return T(Array.from({length:23},(_,i)=>R(i+2,0.2)),{today:false,day:4.8})})()",
-     "expect": "雨 4.8mm（分かっている 23時間は、どの1時間も0.5mmに届かない）"
+     "expect": "雨 4.8mmの見込み（分かっている 23時間は、どの1時間も0.5mmに届かない）"
     },
     {
      "module": "src/daySummaryLines.ts",
      "expr": "(()=>{const R=(n,rain,obs)=>({date:'2026-11-24',n,type:obs?'actual':'forecast',provider:obs?'JMA':'Open-Meteo',raw:{},quality:{},rain});const T=(hours,o)=>M.summaryLines({hours,row:R(24,o.day??0),today:o.today,past:false,...(o.today?{hourNow:12,now:{at:'12:10',rain:0,temp:15}}:{}),sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},feelWord:null,nextMin:null}).find(l=>l.label==='雨').text;return T(Array.from({length:24},(_,i)=>R(i+1,0)),{today:false,day:0.5})})()",
-     "expect": "雨 0.5mm（どの1時間も0.5mmに届かない）"
+     "expect": "雨 0.5mmの見込み（どの1時間も0.5mmに届かない）"
     },
     {
      "module": "shared/insights/day.ts",
@@ -630,8 +630,8 @@
      "id": "D7-a",
      "why": "境目ちょうどを「ほとんどなし」に入れる（< を <= に）",
      "file": "src/daySummaryLines.ts",
-     "find": "roundJma(sun, 1) < WORD_BOUNDS.sunLittle ? \"日差しはほとんどなし\"",
-     "replace": "roundJma(sun, 1) <= WORD_BOUNDS.sunLittle ? \"日差しはほとんどなし\"",
+     "find": "roundJma(sun, 1) < WORD_BOUNDS.sunLittle ? (fc",
+     "replace": "roundJma(sun, 1) <= WORD_BOUNDS.sunLittle ? (fc",
      "catch": [
       {
        "file": "test/data/day-summary-lines.test.ts",

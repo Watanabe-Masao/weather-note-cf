@@ -35,6 +35,12 @@ const dayTexts = (store: unknown, date: string) => dayInsights(dayInputOf(store 
  * その日の文ではないので外す（12/14 渡辺さん b：流れは観測した日だけで作る。test/insights/trend-observed.test.ts）。
  */
 const dayForecastTexts = (store: unknown, date: string) => withNumber(dayInsights(dayInputOf(store as never, ST, date, TODAY, null)).filter((i) => i.kind !== "day.trend").map((i) => i.text));
+/** 前後 1 か月の順位の候補の文と見出し（集まりに予報が入るかの場面。見出しも同じ印が要る）。 */
+const rankTexts = (store: unknown, date: string) =>
+  dayInsights(dayInputOf(store as never, ST, date, TODAY, null))
+    .filter((i) => i.kind.startsWith("day.monthRank"))
+    .flatMap((i) => [i.text, i.head ?? ""])
+    .filter(Boolean);
 const pairTexts = (store: unknown, a: string, b: string) => pairInsights(pairInputOf(store as never, ST, a, b, null, TODAY)).map((i) => i.text);
 const summaryTexts = (row: WeatherRow, past: boolean) =>
   summaryLines({ row, hours: [], feelWord: null, nextMin: null, daytime: { from: 516, to: 1045 }, sun: { rise: "6:45", set: "16:59" }, past }).map((l) => l.text);
@@ -51,6 +57,9 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         forecast: [
           ...dayForecastTexts(fakeStore({ ...base, "2026-12-16": R("2026-12-16", "forecast", { rain: 35 }) }), "2026-12-16"),
           ...dayForecastTexts(fakeStore({ ...base, "2026-12-16": R("2026-12-16", "forecast", { sun: 9.04, max: 25.04, min: 10.06 }) }), "2026-12-16"),
+          // 見ている日は実績（12/12 の最高 5.0）で、前後 1 か月の集まりに先の 7 日の予報が入る：順位の文と見出しも「見込み」
+          // （12/14 渡辺さん a、段2 完了審査 A の SA-C-03）。順位の候補だけを見る（ほかの文はその日の観測のこと）。
+          ...rankTexts(fakeStore({ ...base, "2026-12-12": R("2026-12-12", "actual", { max: 5.04 }) }), "2026-12-12"),
         ],
         // ふつうの場面：過ぎた日と、今日（明日は予報で最高 24・最低 4 の整数。文でも 24.0℃ と書く、P2）。
         plain: [...dayTexts(fakeStore(base), "2026-12-10"), ...dayTexts(fakeStore({ ...base, "2026-12-14": R("2026-12-14", "forecast", { max: 24, min: 4 }) }), TODAY)],
@@ -80,6 +89,10 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
     name: "1 日のまとめの文（src/daySummaryLines.ts summaryLines）",
     files: ["src/daySummaryLines.ts"],
     scenes: () => ({
+      // 予報の日（12/16）の雨と空・光の行は「見込み」（12/13 渡辺さん a。段2 完了審査 B 4 章の 1）。風・大気の行は段3（一覧の整理のとき）。
+      forecast: summaryLines({ row: R("2026-12-16", "forecast", { rain: 12.6, sun: 9.04 }), hours: [], feelWord: null, nextMin: null, daytime: { from: 516, to: 1045 }, sun: { rise: "6:45", set: "16:59" }, past: false })
+        .filter((l) => l.label === "雨" || l.label === "空・光")
+        .map((l) => l.text),
       plain: summaryTexts(R("2026-12-10", "actual", { rain: 4.5 }), true),
       insufficient: { texts: summaryTexts(R("2026-12-10", "actual", { max: 23.44, quality: { max: "insufficient" } }), true), value: "23.4" },
     }),
