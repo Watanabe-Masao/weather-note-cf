@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "3249c645",
- "at": "2026-12-14T10:17:04.473Z",
+ "head": "205b764d",
+ "at": "2026-12-14T10:33:49.723Z",
  "results": [
   {
    "rule": "Y6",
@@ -1436,6 +1436,85 @@
      "message": "AssertionError: expected '48.0' to be '少なくとも 62.5' // Object.is equality",
      "received": [
       "48.0"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y11",
+   "mutation": "Y11-a",
+   "why": "選んだ日々を鍵に入れない（前の端の 2 日だけに戻る）",
+   "wrong": "{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"}",
+   "catch": [
+    {
+     "file": "test/data/claims-key.test.ts",
+     "test": "集まりの形（setOf） 端の 2 日だけは、選んだ日を持つ",
+     "wrong": "出た：{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"}",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 出た：{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"}",
+     "received": [
+      "Error: 出た：{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"}\n要る：{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\",\"days\":\"2026-11-01,2026-11-30\"}"
+     ],
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/claims-key.test.ts",
+     "test": "鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10） 11/1〜30 の全部と、11/1 と 11/30 だけ",
+     "wrong": "同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|||a|sameWeekday|period.rainTotal",
+     "received": [
+      "Error: 同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|||a|sameWeekday|period.rainTotal"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y11",
+   "mutation": "Y11-b",
+   "why": "鍵の文字に時間帯を入れない（朝だけと 1 日が同じ鍵）",
+   "wrong": "47893|rain|month|2026-11-01..2026-11-02|||a||period.rainTotal",
+   "catch": [
+    {
+     "file": "test/data/claims-key.test.ts",
+     "test": "鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10） 11/1〜30 の全部と、朝だけ",
+     "wrong": "同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|||a|sameWeekday|period.rainTotal",
+     "received": [
+      "Error: 同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|||a|sameWeekday|period.rainTotal"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y11",
+   "mutation": "Y11-c",
+   "why": "日々を並べず重なりも外さない（同じ選び方が違う鍵になる）",
+   "wrong": "{\"from\":\"2026-11-03\",\"to\":\"2026-11-03\",\"days\":\"2026-11-03,2026-11-01,2026-11-03\"}",
+   "catch": [
+    {
+     "file": "test/data/claims-key.test.ts",
+     "test": "集まりの形（setOf） 並びと重なりによらず同じ形",
+     "wrong": "\"days\":\"2026-11-03,2026-11-01",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 出た：{\"from\":\"2026-11-03\",\"to\":\"2026-11-03\",\"days\":\"2026-11-03,2026-11-01,2026-11-03\"}",
+     "received": [
+      "Error: 出た：{\"from\":\"2026-11-03\",\"to\":\"2026-11-03\",\"days\":\"2026-11-03,2026-11-01,2026-11-03\"}\n要る：{\"from\":\"2026-11-01\",\"to\":\"2026-11-03\",\"days\":\"2026-11-01,2026-11"
      ],
      "reason": "狙った誤答で落ちた"
     }
