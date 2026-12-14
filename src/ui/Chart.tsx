@@ -705,7 +705,7 @@ function ChartNotes({ metric, range, meanName, spread, feel, mean }: { metric: C
     metric.under?.some((r) => r.key === "probability") && "降水確率は予報の日だけ、雪は降った日だけ。",
     metric.under?.some((r) => r.key === "gust") && "線は平均風速、数字は最大瞬間風速。",
     metric.under?.some((r) => r.key === "sun") && "棒は日射量、数字は日照時間。",
-    "予報の日の A・B・C は信頼度（予報の計算のそろい具合）。A がいちばん確か、C は変わりやすい。",
+    "予報の日の A・B・C は信頼度。気象庁の予報の日は気象庁の信頼度（確度：A が高い、B がやや高い、C がやや低い）、補完の日は Weather Note がアンサンブルのばらつきから計算した印（気象庁の信頼度ではない）。",
   ].filter(Boolean);
   return (
     <>
