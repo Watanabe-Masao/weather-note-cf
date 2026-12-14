@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "afdbb91b",
- "at": "2026-12-14T21:02:58.364Z",
+ "head": "457bc313",
+ "at": "2026-12-14T21:48:56.855Z",
  "results": [
   {
    "rule": "Y6",
@@ -1994,6 +1994,57 @@
      "message": "AssertionError: expected '11-30 11-30 11-30 11-30' to be '11-30 12-01 11-30 12-01' // Object.is equality",
      "received": [
       "11-30 11-30 11-30 11-30"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y14",
+   "mutation": "Y14-a",
+   "why": "タイルが、読み込み中の差の主張のときに値どうしの差に戻る（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "+14.5",
+   "catch": [
+    {
+     "file": "test/data/claims-rain-surfaces.test.ts",
+     "test": "主張があれば、タイルの差は主張だけから（T36） 読み込み中の差は「—」",
+     "wrong": "+14.5",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '+14.5' to be '—' // Object.is equality",
+     "received": [
+      "+14.5"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y14",
+   "mutation": "Y14-b",
+   "why": "AI に渡す雨の比べが、組の数の代わりに予定の数を言う（タイルの「29日で」と食い違う）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "days: 30",
+   "catch": [
+    {
+     "file": "test/data/claims-rain-surfaces.test.ts",
+     "test": "同じ組の差を、タイルの文字と AI に渡す数が使う（T34） AI に渡す雨の比べも同じ組",
+     "wrong": "days: 30",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected { a: 62.5, b: 48, days: 30, of: 30 } to deeply equal { a: 62.5, b: 48, days: 29, of: 30 }",
+     "received": [
+      "{ a: 62.5, b: 48, days: 30, of: 30 }"
      ],
      "reason": "狙った誤答で落ちた"
     }

@@ -737,9 +737,9 @@ export function Tile({ name, a, b, k, unit, digits, color, note, recent, mark = 
   const tag = overTag(a, k);
   // 段2 工程4（移すだけ）：主張を渡されたら（今は雨の合計だけ）、値と前年の差を主張の言葉で（src/claimWords.ts）。data-claim-* の鍵は
   // 試験と照らし合わせのためだけ（画面には出さない。12/14 意味の鍵の独立審査 MK-12：親が渡した主張を拾う）。
-  // 読み込み中で組の差が無い間は、今までどおり印の無い値どうしの差（下の分かれ道）に任せる。
+  // 主張があれば、差は主張だけから（読み込み中・組が足りないも「—」。印の無い値どうしの差に戻らない。12/14 意味の鍵の独立審査 T36）。
   const shown = claims ? claimValueParts(claims.a, digits) : value == null || (lower && value === 0) ? null : { lower, num: lower ? lowerText(value, digits) : formatNumber(value, digits) };
-  const claimDiff = claims && claims.diff.value.why !== "loading" ? claimDiffText(claims.diff, digits) : undefined;
+  const claimDiff = claims ? claimDiffText(claims.diff, digits) : undefined;
   return (
     <div className="month-tile" data-claim-value={claims && claimKeyText(claims.a.key)} data-claim-diff={claims && claimKeyText(claims.diff.key)}>
       <small>{name}</small>
