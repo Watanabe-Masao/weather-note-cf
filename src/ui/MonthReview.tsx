@@ -389,8 +389,8 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   const b = statsOf(store, station, selB, parts);
   const pr = pairsOf(store, station, plan.a, plan.b, parts); // 前年との差は、両方の年に値のある日の組だけで（P5c-2、集計の契約 Q8）
   // 雨の合計の主張（段2 工程4、移すだけ。shared/claims/period.ts）：今年・前年同曜日の単独の値と、組の差。タイルはこれを描く。
-  const rainClaims = monthRainClaims({ place: station, grain: "month", plan, a, b, pair: pr.rain, short: pr.short?.rain });
-  const rainTile = { a: rainClaims[0], diff: rainClaims[2] };
+  const rainClaims = sel.length ? monthRainClaims({ place: station, grain: "month", plan, a, b, pair: pr.rain, short: pr.short?.rain }) : null; // 0 日（毎月 1 日の当月）は作らず下の案内へ（K2-01）
+  const rainTile = rainClaims ? { a: rainClaims[0]!, diff: rainClaims[2]! } : undefined;
   // ここ5年（ui-11、12/1 Q21〜Q23）：1日まるごとのときだけ（時間帯で絞った値は、5年前までの時間別をそろえない）。
   // 選んだ日々と同じ月日の5年分。気象庁の平年は統計の面だけ（DS-12）。
   const rc = parts == null ? recentStats(store, station, sel, today) : null;

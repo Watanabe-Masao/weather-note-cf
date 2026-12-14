@@ -78,8 +78,9 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const pr = pairsWithOnlyOf(store, station, plan.a, plan.b, plan.onlyA!, plan.onlyB!);
   // 雨の合計の主張（段2 工程4、移すだけ）：年のタイルの「前年」は暦の差（共通の日に片側の相手の無い日を足した差、R3-01）。
   // 共通の日だけの差（common）は別の主張として持つが、タイルには出さない（今の画面のまま）。
-  const rainClaims = yearRainClaims({ place: station, grain: "year", plan, a, b, pair: pr.rain, short: pr.short?.rain });
-  const rainTile = { a: rainClaims[0], diff: rainClaims.find((c) => c.key.side === "diff" && c.key.partner === "calendar")! };
+  // 終わった日が無い年（元日の当年）は主張を作らない（空の集まりは断る。下の案内へ。12/15 意味の鍵の再審査 K2-01）。
+  const rainClaims = days.length ? yearRainClaims({ place: station, grain: "year", plan, a, b, pair: pr.rain, short: pr.short?.rain }) : null;
+  const rainTile = rainClaims ? { a: rainClaims[0]!, diff: rainClaims.find((c) => c.key.side === "diff" && c.key.partner === "calendar")! } : undefined;
   const months = MONTHS.map((m) => {
     const ds = days.filter((d) => d.slice(5, 7) === m);
     return { m, a: statsOf(store, station, ds), b: statsOf(store, station, yearBackDays(ds)), n: ds.length };
@@ -118,6 +119,13 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   // 状態の 1 行（S-02）：読み込み中は empty の日だけ。失敗・記録なしは読み込みが終わってから別に言う。
   const stateNote = dayStateNote(dayStateCounts(store, station, days), days.length);
   const spanB = daysB.length ? `${md(daysB[0])}〜${md(daysB[daysB.length - 1])}` : "";
+  // 元日：終わった日がまだ無い。数字もグラフも出さず、そう言うだけ（月の 1 日と同じ。0 日・0 mm と言わない）。
+  if (!days.length)
+    return (
+      <ModalSheet title={`${year}年の概要`} label={`${year}年の概要`} onClose={onClose} size="full" className="day-summary-sheet month-review year-review">
+        <p className="month-empty">{year}年は、まだ終わった日がありません。年の概要は終わった日だけで数えるので、明日から見られます。</p>
+      </ModalSheet>
+    );
   return (
     <ModalSheet title={`${year}年の概要`} label={`${year}年の概要`} onClose={onClose} size="full" className="day-summary-sheet month-review year-review">
       <div className="ds-lead month-head">

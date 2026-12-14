@@ -1421,8 +1421,8 @@
      "id": "Y10-p1",
      "why": "月のタイルに、今年の主張でなく前年同曜日の側の主張を渡す（段2 工程4 で雨の合計を主張から描くようにした所の、親の側。設計 5 章）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "const rainTile = { a: rainClaims[0], diff: rainClaims[2] };",
-     "replace": "const rainTile = { a: rainClaims[1], diff: rainClaims[2] };",
+     "find": "const rainTile = rainClaims ? { a: rainClaims[0]!, diff: rainClaims[2]! } : undefined;",
+     "replace": "const rainTile = rainClaims ? { a: rainClaims[1]!, diff: rainClaims[2]! } : undefined;",
      "catch": [
       {
        "file": "test/data/rain-tile-claims.test.ts",
@@ -1897,6 +1897,67 @@
        "file": "test/data/claims-rain-surfaces.test.ts",
        "test": "同じ組の差を、タイルの文字と AI に渡す数が使う（T34） AI に渡す雨の比べも同じ組",
        "wrong": "days: 30"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y15",
+   "rule": "終わった日が無い月（毎月 1 日の当月）・年（元日の当年）は、主張を作らずに「まだ終わった日がありません」を返す。数のタイルは出さない。空の集まりを断る決まり（setOf）は保つ。終わった日があれば今までどおり",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 K2-01（#1060 の回帰）",
+   "scope": "月・年の概要の入口",
+   "canon": {
+    "define": "shared/claims/period.ts setOf（空を断る）",
+    "compute": "src/ui/MonthReview.tsx・src/ui/YearReview.tsx",
+    "use": [
+     "src/ui/MonthReview.tsx 空の案内",
+     "src/ui/YearReview.tsx 空の案内"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y15-a",
+     "why": "月の概要が 0 日でも雨の主張を作る（#1060 のあとの形：例外で案内に届かない）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "const rainClaims = sel.length ? monthRainClaims(",
+     "replace": "const rainClaims = true ? monthRainClaims(",
+     "catch": [
+      {
+       "file": "test/data/empty-month-year.test.ts",
+       "test": "終わった日が無いときは案内だけ（数のタイルを出さない） 12/1 に 12 月を開く",
+       "wrong": "集まり：日が無い"
+      }
+     ]
+    },
+    {
+     "id": "Y15-b",
+     "why": "年の概要が 0 日でも雨の主張を作る",
+     "file": "src/ui/YearReview.tsx",
+     "find": "const rainClaims = days.length ? yearRainClaims(",
+     "replace": "const rainClaims = true ? yearRainClaims(",
+     "catch": [
+      {
+       "file": "test/data/empty-month-year.test.ts",
+       "test": "終わった日が無いときは案内だけ（数のタイルを出さない） 1/1 に今年を開く",
+       "wrong": "集まり：日が無い"
+      }
+     ]
+    },
+    {
+     "id": "Y15-c",
+     "why": "年の概要が 0 日の案内を出さない（数の無いタイルを並べる）",
+     "file": "src/ui/YearReview.tsx",
+     "find": "  if (!days.length)\n    return (",
+     "replace": "  if (days.length < 0)\n    return (",
+     "catch": [
+      {
+       "file": "test/data/empty-month-year.test.ts",
+       "test": "終わった日が無いときは案内だけ（数のタイルを出さない） 1/1 に今年を開く",
+       "wrong": "[ false, [ '—', '—' ] ]",
+       "exact": true
       }
      ]
     }
