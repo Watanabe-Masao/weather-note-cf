@@ -1082,6 +1082,38 @@
    "fills": [
     "微量の雨を「降らなかった」と言わない（D10）"
    ]
+  },
+  {
+   "id": "D11",
+   "rule": "ひと目の「この1か月」の気温の幅は、前の 30 日のうち観測した日とこの日で作る。予報の日の値を幅の端にしない",
+   "weight": "必須",
+   "source": "12/14 段2 の完了審査 A の SA-C-02、12/14 渡辺さん b（#1023：流れは観測した日だけ）",
+   "scope": "ひと目の気温の札の「この1か月 …℃ の中」と幅の棒",
+   "canon": {
+    "define": "shared/insights/month.ts trendOf（観測した日だけ）",
+    "compute": "src/ui/DayGlance.tsx Tiles（month）",
+    "use": [
+     "src/ui/DayGlance.tsx Tiles（気温の札の見出しと TempRange）"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D11-a",
+     "why": "前の 30 日の予報の日を幅に入れる（#1023 の前の形に戻す）",
+     "file": "src/ui/DayGlance.tsx",
+     "find": "  const month = [...x.before.filter((r) => r.type !== \"forecast\"), row];",
+     "replace": "  const month = [...x.before, row];",
+     "catch": [
+      {
+       "file": "test/data/glance-range-observed.test.ts",
+       "test": "ひと目の「この1か月」の幅は、前の 30 日のうち観測した日だけ（SA-C-02） 12/16（予報）を見る。12/15（予報）の最高だけ 30.0：上の端は観測した日の 20.0",
+       "wrong": "この1か月 12.1〜30.0℃",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [

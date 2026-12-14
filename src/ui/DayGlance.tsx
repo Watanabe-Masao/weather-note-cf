@@ -185,8 +185,9 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
   const airOn = airInRange(date, today) && !air.unsupported;
   const radar = useRadarText(station);
   // 気温：この1か月（前の30日とこの日）の最低〜最高の中の、この日の最低〜最高と平均。
+  // 前の30日は観測した日だけ（段2 完了審査 A の SA-C-02、#1023 の決め b）。この日そのものは予報でも入れる（幅の外に出さない）。
   const x = dayInputOf(store, station, date, today, null);
-  const month = [...x.before, row];
+  const month = [...x.before.filter((r) => r.type !== "forecast"), row];
   const lows = month.map((r) => num(r.min)).filter((q): q is number => q != null);
   const highs = month.map((r) => num(r.max)).filter((q): q is number => q != null);
   // 範囲の端は切り捨て・切り上げをせず、表示の桁（0.1℃）で言う（全体レビュー D-07、engineering-principles の例）。
