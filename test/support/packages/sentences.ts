@@ -7,7 +7,7 @@ import { STAT_JUDGEMENT } from "../../../shared/judgement";
 export const SENTENCES = {
   name: "文を作る所",
   checks: [
-    "K1 予報の場面の文は「見込み」を付ける（予報を事実の形で言わない。C23）",
+    "K1 予報の場面の文は「見込み」を付け、観測だけの場面の文には付けない（予報を事実の形で言わない・事実を見込みと言わない。C23）",
     "K2 文の中の ℃・mm・日照の時間の数は、表と同じ小数 1 桁（C16・Y10）",
     "K3 文の差は表の差（見せる桁に丸めてから引いた差、N9。C04・C19）",
     "K4 資料不足の値は文に入れない（数を言わない。C22・Y6・DS-10）",
@@ -25,6 +25,8 @@ export const SENTENCES = {
 export interface SentenceScenes {
   /** K1：予報の場面の文。どれにも「見込み」が要る。 */
   forecast?: string[];
+  /** K1 の反対側：観測だけの場面（その日も、集まりの日も全部観測）の文。どれにも「見込み」を付けない（12/14 試験の見直し B）。 */
+  observed?: string[];
   /** K2・K5：ふつうの場面の文（数の桁と判定の言葉を見る）。 */
   plain: string[];
   /** K3：差を言う場面。文に want（表の差）があり、wrong（引いてから丸めた差）が無い。 */
@@ -43,7 +45,9 @@ export function checkSentences(s: SentenceScenes): string[] {
   if (!s.plain.length) out.push("K2 ふつうの場面に文が無い（場面を作り直す）");
   if (s.diff && !s.diff.texts.length) out.push("K3 差の場面に文が無い");
   if (s.insufficient && !s.insufficient.texts.length) out.push("K4 資料不足の場面に文が無い");
+  if (s.observed && !s.observed.length) out.push("K1 観測だけの場面に文が無い（場面を作り直す）");
   for (const t of s.forecast ?? []) if (!t.includes("見込み")) out.push(`K1 予報の場面なのに「見込み」が無い：${t}`);
+  for (const t of s.observed ?? []) if (t.includes("見込み")) out.push(`K1 観測だけの場面なのに「見込み」：${t}`);
   for (const t of [...s.plain, ...(s.forecast ?? [])]) {
     for (const m of t.matchAll(NUM_UNIT)) {
       const n = m[1] ?? m[2];

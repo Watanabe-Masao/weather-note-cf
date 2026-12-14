@@ -41,6 +41,18 @@ const rankTexts = (store: unknown, date: string) =>
     .filter((i) => i.kind.startsWith("day.monthRank"))
     .flatMap((i) => [i.text, i.head ?? ""])
     .filter(Boolean);
+/** 観測だけの場面（12/14 試験の見直し B：K1 の反対側）：日の行を全部観測にし、今日を先に置く（前後 1 か月の集まりにも予報が入らない）。 */
+const LATER = "2027-01-30";
+function actualRows(from: string, n: number, over: Record<string, Record<string, unknown>> = {}): Record<string, WeatherRow> {
+  const out: Record<string, WeatherRow> = {};
+  for (let i = 0; i < n; i++) {
+    const d = addDays(from, i);
+    out[d] = R(d, "actual", over[d] ?? {});
+  }
+  return out;
+}
+const observedDayTexts = (store: unknown, date: string) =>
+  dayInsights(dayInputOf(store as never, ST, date, LATER, null)).flatMap((i) => [i.text, i.head ?? ""]).filter(Boolean);
 const pairTexts = (store: unknown, a: string, b: string) => pairInsights(pairInputOf(store as never, ST, a, b, null, TODAY)).map((i) => i.text);
 const summaryTexts = (row: WeatherRow, past: boolean) =>
   summaryLines({ row, hours: [], feelWord: null, nextMin: null, daytime: { from: 516, to: 1045 }, sun: { rise: "6:45", set: "16:59" }, past }).map((l) => l.text);
@@ -60,6 +72,15 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
           // 見ている日は実績（12/12 の最高 5.0）で、前後 1 か月の集まりに先の 7 日の予報が入る：順位の文と見出しも「見込み」
           // （12/14 渡辺さん a、段2 完了審査 A の SA-C-03）。順位の候補だけを見る（ほかの文はその日の観測のこと）。
           ...rankTexts(storeWith(FIXED, { ...base, "2026-12-12": R("2026-12-12", "actual", { max: 5.04 }) }), "2026-12-12"),
+          // 予報の日の強風（最大風速 20・最大瞬間 30）：「…の見込み。」（x13。12/14 試験の見直し B で場面に足した）。
+          ...dayForecastTexts(storeWith(FIXED, { ...base, "2026-12-16": R("2026-12-16", "forecast", { windMax: 20, gust: 30 }) }), "2026-12-16"),
+        ],
+        // 観測だけの場面：雨の日・日差しの寒暖差の大きい日・いちばん低い日（順位の文と見出し）・強風の日。どれにも「見込み」を付けない。
+        observed: [
+          ...observedDayTexts(storeWith(FIXED, actualRows("2026-10-20", 102, { "2026-12-10": { rain: 35 } })), "2026-12-10"),
+          ...observedDayTexts(storeWith(FIXED, actualRows("2026-10-20", 102, { "2026-12-10": { sun: 9.04, max: 25.04, min: 10.06 } })), "2026-12-10"),
+          ...observedDayTexts(storeWith(FIXED, actualRows("2026-10-20", 102, { "2026-12-12": { max: 5.04 } })), "2026-12-12"),
+          ...observedDayTexts(storeWith(FIXED, actualRows("2026-10-20", 102, { "2026-12-10": { windMax: 20, gust: 30 } })), "2026-12-10"),
         ],
         // ふつうの場面：過ぎた日と、今日（明日は予報で最高 24・最低 4 の整数。文でも 24.0℃ と書く、P2）。
         plain: [...dayTexts(storeWith(FIXED, base), "2026-12-10"), ...dayTexts(storeWith(FIXED, { ...base, "2026-12-14": R("2026-12-14", "forecast", { max: 24, min: 4 }) }), TODAY)],
@@ -80,6 +101,8 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         // 対象日も比較日も予報（12/17 と 12/24）：雨の違いと週の差。
         forecast: withNumber(pairTexts(storeWith(FIXED, { ...wet, ...Object.fromEntries([-3, -2, -1, 0, 1, 2, 3].map((k) => [addDays("2026-12-24", k), R(addDays("2026-12-24", k), "forecast", { max: 23.04 })])) }), "2026-12-17", "2026-12-24")),
         plain: pairTexts(storeWith(FIXED, base), "2026-12-10", "2025-12-10"),
+        // 観測だけの場面：12/10 と前年の 12/10（どちらの前後 7 日も観測）。雨の違いのある組も。
+        observed: [...pairTexts(storeWith(FIXED, base), "2026-12-10", "2025-12-10"), ...pairTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { rain: 12.04 }) }), "2026-12-10", "2025-12-10")],
         // 対象日の雨 8.44 が資料不足：比べの文に出さない。
         insufficient: { texts: pairTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { rain: 8.44, quality: { rain: "insufficient" } }) }), "2026-12-10", "2025-12-10"), value: "8.4" },
       };
@@ -94,6 +117,8 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         .filter((l) => l.label === "雨" || l.label === "空・光")
         .map((l) => l.text),
       plain: summaryTexts(R("2026-12-10", "actual", { rain: 4.5 }), true),
+      // 観測だけの場面：過ぎた日の雨と日照は言い切る。
+      observed: summaryTexts(R("2026-12-10", "actual", { rain: 12.6, sun: 9.04 }), true),
       insufficient: { texts: summaryTexts(R("2026-12-10", "actual", { max: 23.44, quality: { max: "insufficient" } }), true), value: "23.4" },
     }),
   },

@@ -1436,10 +1436,9 @@
      "replace": "const mi = \"\";",
      "catch": [
       {
-       "file": "test/insights/forecast-mark.test.ts",
-       "test": "1 日の気づき：予報の日は「見込み」 雨：予報は「まとまった雨（35.0mm）の見込み。」「雨が5.0mmの見込み。」、実績は付けない",
-       "wrong": "まとまった雨（35.0mm）。",
-       "exact": true
+       "file": "test/quality/sentences.test.ts",
+       "test": "層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
+       "wrong": "が無い：まとまった雨（35.0mm）。"
       }
      ],
      "probe": {
@@ -1455,10 +1454,9 @@
      "replace": "${gust != null ? `（最大瞬間${f1(gust)}m/s）` : \"\"}。`",
      "catch": [
       {
-       "file": "test/insights/forecast-mark.test.ts",
-       "test": "1 日の気づき：予報の日は「見込み」 強風：予報は「…の見込み。」（x13）",
-       "wrong": "暴風（最大瞬間30.0m/s）。",
-       "exact": true
+       "file": "test/quality/sentences.test.ts",
+       "test": "層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
+       "wrong": "が無い：暴風（最大瞬間30.0m/s）。"
       }
      ],
      "probe": {
@@ -1474,10 +1472,9 @@
      "replace": "です。`,",
      "catch": [
       {
-       "file": "test/insights/forecast-mark.test.ts",
-       "test": "比較日の気づき：予報の側を言い切らない 前後 7 日に予報の日があれば、週の差は「…の見込みです。」（P3）",
-       "wrong": "差は平均3.0℃です。",
-       "exact": true
+       "file": "test/quality/sentences.test.ts",
+       "test": "層 2 文を作る所（文の登録） 比較日の気づき（shared/insights/pair.ts、材料は pairInputOf）：5 つの確かめ",
+       "wrong": "が無い：前後7日で見ても"
       }
      ],
      "probe": {
@@ -1531,9 +1528,9 @@
      "replace": "で${ord(k)}${low <= high ? \"低い\" : \"高い\"}${fc ? \"見込み\" : \"\"}。`,\n        head:",
      "catch": [
       {
-       "file": "test/insights/forecast-mark-rest.test.ts",
-       "test": "前後 1 か月の順位：集まりに予報が入れば「見込み」（SA-C-03） 昨日（12/12・実績）の最高 5.0：先の 7 日の予報が集まりに入るので、文・見出し・短い形の印とも見込み",
-       "wrong": "予報まで）でいちばん低い。"
+       "file": "test/quality/sentences.test.ts",
+       "test": "層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
+       "wrong": "が無い：最高気温5.0℃は、前後1か月（"
       }
      ],
      "probe": {
@@ -1549,9 +1546,9 @@
      "replace": "前後1か月で${ord(k)}${low <= high ? \"低い\" : \"高い\"}${fc ? \"見込み\" : \"\"}。`",
      "catch": [
       {
-       "file": "test/insights/forecast-mark-rest.test.ts",
-       "test": "前後 1 か月の順位：集まりに予報が入れば「見込み」（SA-C-03） 昨日（12/12・実績）の最高 5.0：先の 7 日の予報が集まりに入るので、文・見出し・短い形の印とも見込み",
-       "wrong": "でいちばん低い。／true"
+       "file": "test/quality/sentences.test.ts",
+       "test": "層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
+       "wrong": "が無い：最高気温5.0℃は、前後1か月でいちばん低い。"
       }
      ],
      "probe": {
@@ -1567,9 +1564,9 @@
      "replace": "  return line;",
      "catch": [
       {
-       "file": "test/insights/forecast-mark-rest.test.ts",
-       "test": "1 日のまとめの雨・空・光の行：予報の日は「見込み」（審査 B 4 章の 1） 予報の日（雨 12.6・日照 9.0）",
-       "wrong": "雨 12.6mm／日照 9.0時間の見込み。日の出 6:45・日の入り 16:59"
+       "file": "test/quality/sentences.test.ts",
+       "test": "層 2 文を作る所（文の登録） 1 日のまとめの文（src/daySummaryLines.ts summaryLines）：5 つの確かめ",
+       "wrong": "が無い：雨 12.6mm"
       }
      ],
      "probe": {
@@ -1585,9 +1582,9 @@
      "replace": "  const fc = \"\";",
      "catch": [
       {
-       "file": "test/insights/forecast-mark-rest.test.ts",
-       "test": "1 日のまとめの雨・空・光の行：予報の日は「見込み」（審査 B 4 章の 1） 予報の日（雨 12.6・日照 9.0）",
-       "wrong": "雨 12.6mmの見込み／日照 9.0時間。日の出 6:45・日の入り 16:59"
+       "file": "test/quality/sentences.test.ts",
+       "test": "層 2 文を作る所（文の登録） 1 日のまとめの文（src/daySummaryLines.ts summaryLines）：5 つの確かめ",
+       "wrong": "が無い：日照 9.0時間。"
       }
      ],
      "probe": {
@@ -1630,6 +1627,34 @@
       "module": "shared/insights/day.ts",
       "expr": "M.dayOwn({date:'2026-12-15',today:'2026-12-13',row:{date:'2026-12-15',n:15,type:'forecast',provider:'JMA',raw:{},quality:{},max:25,min:10,rain:0,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.diurnal').rows[0].fc"
      }
+    },
+    {
+     "id": "C23-i12",
+     "why": "前後 1 か月の順位の文に、観測だけの集まりでも「見込み」を付ける（K1 の反対側。12/14 試験の見直し B）",
+     "file": "shared/insights/month.ts",
+     "find": "で${ord(k)}${low <= high ? \"低い\" : \"高い\"}${anyFc ? \"見込み\" : \"\"}。`,\n        head:",
+     "replace": "で${ord(k)}${low <= high ? \"低い\" : \"高い\"}見込み。`,\n        head:",
+     "catch": [
+      {
+       "file": "test/quality/sentences.test.ts",
+       "test": "層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
+       "wrong": "観測だけの場面なのに「見込み」：最高気温5.0℃は"
+      }
+     ]
+    },
+    {
+     "id": "C23-i13",
+     "why": "過ぎた日の 1 日のまとめの雨・日照にも「見込み」を付ける（K1 の反対側）",
+     "file": "src/daySummaryLines.ts",
+     "find": "const isFc = (x: SummaryInput) => !x.today && !x.past && x.row?.type === \"forecast\";",
+     "replace": "const isFc = (x: SummaryInput) => !x.today;",
+     "catch": [
+      {
+       "file": "test/quality/sentences.test.ts",
+       "test": "層 2 文を作る所（文の登録） 1 日のまとめの文（src/daySummaryLines.ts summaryLines）：5 つの確かめ",
+       "wrong": "観測だけの場面なのに「見込み」：雨 12.6mmの見込み"
+      }
+     ]
     }
    ],
    "layer": 3,
