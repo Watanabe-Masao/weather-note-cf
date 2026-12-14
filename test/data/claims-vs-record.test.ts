@@ -38,6 +38,8 @@ describe("独立の答え（手で決めた値。実装から写さない）", (
     const cal = side(cs, "diff", "calendar");
     expect([common.value.v, common.answer?.dir, claimDiffText(common, D)]).toEqual([-10, "<", "−10.0"]);
     expect([cal.value.v, cal.answer?.dir, cal.conds.onlyUsed]).toEqual([10, ">", ["2024-02-29"]]);
+    // 使った組（B2、MK-02）：共通の日の差も暦の差も、組は 2/29 を除く 365 日（2/29 は相手の無い日として onlyUsed に）。
+    expect([common.conds.used, cal.conds.used]).toEqual([{ from: "2024-01-01", to: "2024-12-31", days: "2024-01-01..2024-02-28,2024-03-01..2024-12-31" }, { from: "2024-01-01", to: "2024-12-31", days: "2024-01-01..2024-02-28,2024-03-01..2024-12-31" }]);
   });
   it("組の差が無いとき：読み込み中（undefined）と組が足りない（null）を分け、向きは不明で「—」", () => {
     const base = { place: STATION, grain: "month" as const, plan: MONTH_PLAN, a: { rain: 1, q: {} }, b: { rain: 2, q: {} } };

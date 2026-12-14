@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "f6ff9256",
- "at": "2026-12-14T15:12:13.894Z",
+ "head": "5a7692bf",
+ "at": "2026-12-14T15:47:07.100Z",
  "results": [
   {
    "rule": "Y6",
@@ -1761,6 +1761,162 @@
      "message": "Error: 出た：\">\"",
      "received": [
       "Error: 出た：\">\"\n要る：\"=\""
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y12",
+   "mutation": "Y12-a",
+   "why": "組の差が使った組を持たない（件数だけで、どの組かが分からない。MK-02）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "undefined",
+   "catch": [
+    {
+     "file": "test/data/claims-conds.test.ts",
+     "test": "同じ問いで、使った組が違う（MK-02・T11） 組の数は同じ 29 でも、使った組は別",
+     "wrong": "undefined",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected undefined to be '{\"from\":\"2025-11-02\",\"to\":\"2025-11-30…' // Object.is equality",
+     "received": [
+      "undefined"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y12",
+   "mutation": "Y12-b",
+   "why": "主張が使った組を条件に入れない（MK-02）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ undefined, undefined ]",
+   "catch": [
+    {
+     "file": "test/data/claims-conds.test.ts",
+     "test": "違う問いで、使った組が同じ（T12） 使った組は同じ 11/2〜30",
+     "wrong": "[ undefined, undefined ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ undefined, undefined ] to deeply equal [ …(2) ]",
+     "received": [
+      "[ undefined, undefined ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y12",
+   "mutation": "Y12-c",
+   "why": "組が足りないとき、数えた組を条件から落とす（前の形。MK-08）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ undefined, undefined ]",
+   "catch": [
+    {
+     "file": "test/data/claims-conds.test.ts",
+     "test": "組が足りないとき、数えた組を残す（MK-08） 条件に、数えた組 26 と予定の組 30 が残る",
+     "wrong": "[ undefined, undefined ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ undefined, undefined ] to deeply equal [ 26, 30 ]",
+     "received": [
+      "[ undefined, undefined ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y12",
+   "mutation": "Y12-d",
+   "why": "組の差が、時間の記録の届く前を読み込み中と見ない（差だけ「組が足りない」。MK-08）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ 'loading', 'short' ]",
+   "catch": [
+    {
+     "file": "test/data/claims-conds.test.ts",
+     "test": "時間帯で絞って、時間の記録がまだ届かない間は、値も差も読み込み中（MK-08）",
+     "wrong": "[ 'loading', 'short' ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ 'loading', 'short' ] to deeply equal [ 'loading', 'loading' ]",
+     "received": [
+      "[ 'loading', 'short' ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y12",
+   "mutation": "Y12-e",
+   "why": "確定前の日を使った差に、確定前の印を付けない（C14・T27）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ { provisional: true }, {} ]",
+   "catch": [
+    {
+     "file": "test/data/claims-conds.test.ts",
+     "test": "確定前の日を印に残す（C14・T27） 確定前の日を使った値と差に",
+     "wrong": "[ { provisional: true }, {} ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ { provisional: true }, {} ] to deeply equal [ { provisional: true }, …(1) ]",
+     "received": [
+      "[ { provisional: true }, {} ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y12",
+   "mutation": "Y12-f",
+   "why": "月の集計が確定前の日を印に残さない（単独の値に確定前の印が付かない。C14）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ {}, { provisional: true } ]",
+   "catch": [
+    {
+     "file": "test/data/claims-conds.test.ts",
+     "test": "確定前の日を印に残す（C14・T27） 確定前の日を使った値と差に",
+     "wrong": "[ {}, { provisional: true } ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ {}, { provisional: true } ] to deeply equal [ { provisional: true }, …(1) ]",
+     "received": [
+      "[ {}, { provisional: true } ]"
      ],
      "reason": "狙った誤答で落ちた"
     }

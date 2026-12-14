@@ -99,6 +99,12 @@ export interface ClaimConds {
   /** 組の差で、組だけで数えた両側の値（見せる桁の差を作るため。N9）。 */
   pairA?: number;
   pairB?: number;
+  /**
+   * 使った組の A の日（12/14 意味の鍵の独立審査 MK-02）：選んだ集まり（鍵）とは別に持つ。同じ問いでも、欠けた日が違えば使った組が違う。
+   * B の日は鍵の比べ方の計画から決まる。provisional は使った組の日のうち確定前の日（両側、C14）。
+   */
+  used?: ClaimSet;
+  provisional?: string[];
   /** 片側にしかない日（相手の無い日。shared/calendar.ts の暦の決まり）で、値を足した日。 */
   onlyUsed?: string[];
   /** 片側にしかない日で、値が無くて足さなかった日。 */

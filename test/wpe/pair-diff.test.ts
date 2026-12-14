@@ -19,13 +19,13 @@ describe("組でそろえた差（P5c-2）", () => {
   it("両側そろっていれば、差は両側の値の差（組 30／30）", () => {
     const r = pair("period.tempMean", side(A, [], () => ({ temp: 12 })), side(B));
     expect(r.answer.ok).toBe(true);
-    expect(r.result).toEqual({ a: 12, b: 10, d: 2, pairs: 30, expected: 30 });
+    expect(r.result).toEqual({ a: 12, b: 10, d: 2, pairs: 30, expected: 30, used: { a: A, provisional: [] } });
   });
   it("片側が欠けた日は、両側とも外して比べる（欠けた組 3 = 10% まで）。外した日の相手の値は差に入らない", () => {
     // 前年の 3 日だけ 40℃。今年のその 3 日が欠けていれば、その 3 組は外れて差に入らない
     const a = side(A, [A[0], A[1], A[2]]);
     const b = side(B, [], (_d, i) => (i < 3 ? { temp: 40 } : {}));
-    expect(pair("period.tempMean", a, b).result).toEqual({ a: 10, b: 10, d: 0, pairs: 27, expected: 30 });
+    expect(pair("period.tempMean", a, b).result).toEqual({ a: 10, b: 10, d: 0, pairs: 27, expected: 30, used: { a: A.slice(3), provisional: [] } });
   });
   it("合計と日数も同じ組の上で（雨の日：下限ではなく組の上の数）", () => {
     const a = side(A, [A[5]], (_d, i) => ({ rain: i % 2 ? 0 : 3 }));
@@ -45,7 +45,7 @@ describe("組でそろえた差（P5c-2）", () => {
     const early = Date.parse("2025-12-05T00:00:00Z");
     const b = side(B).map((d) => ({ ...d, fetchedAt: early }));
     const r = pair("period.tempMean", side(A, [], () => ({ temp: 12 })), b);
-    expect([r.answer.ok, r.result]).toEqual([true, { a: 12, b: 10, d: 2, pairs: 30, expected: 30 }]);
+    expect([r.answer.ok, r.result]).toEqual([true, { a: 12, b: 10, d: 2, pairs: 30, expected: 30, used: { a: A, provisional: [] } }]);
   });
   it("台帳に無い意味は断る。日の数が違えば投げる", () => {
     expect(pair("period.tempSum", side(A), side(B)).answer).toMatchObject({ ok: false, refused: "unknown-meaning" });
