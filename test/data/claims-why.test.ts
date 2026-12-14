@@ -4,6 +4,9 @@ import { describe, it } from "vitest";
 import { NO_VALUE } from "../../shared/availability";
 import { dayValueClaim } from "../../shared/claims/day";
 import { monthRainClaims } from "../../shared/claims/period";
+import { planOf } from "../../shared/claims/plan";
+import { addDays } from "../../shared/dates";
+import { sameWeekdayBack } from "../../shared/prevYear";
 import { CLAIM_ONLY_WHY } from "../../shared/claims/types";
 import { claimWhyName } from "../../shared/claims/why";
 import type { WeatherRow } from "../../shared/types";
@@ -31,9 +34,10 @@ describe("日の主張の不明のわけは、元の表の書き方から正本�
 });
 
 describe("期間の主張：読み込み中は読み込み中（前は「missing」で、同じ組の差の loading と食い違っていた）", () => {
-  const span = { a: { from: "2026-11-01", to: "2026-11-30" }, b: { from: "2025-11-02", to: "2025-12-01" } };
+  const nov = Array.from({ length: 30 }, (_, i) => addDays("2026-11-01", i));
+  const plan = planOf({ partner: "sameWeekday", a: nov, b: nov.map(sameWeekdayBack) });
   const claimA = (loading: boolean) =>
-    monthRainClaims({ place: "47893", grain: "month", span, a: { rain: null, q: {}, loading }, b: { rain: 48, q: {} }, pair: undefined, digits: 1 }).find((c) => c.key.side === "a")!;
+    monthRainClaims({ place: "47893", grain: "month", plan, a: { rain: null, q: {}, loading }, b: { rain: 48, q: {} }, pair: undefined }).find((c) => c.role?.side === "a")!;
   it("読み込み中の日がある月", () => same(claimA(true).value.why, "loading"));
   it("読み終わって値が無い月は判定できない", () => same(claimA(false).value.why, "undetermined"));
 });

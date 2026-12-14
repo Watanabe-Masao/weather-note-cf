@@ -17,21 +17,25 @@ export type Grain = "hour" | "day" | "dekad" | "month" | "year";
 export type Partner = "sameDate" | "sameWeekday" | "common" | "calendar";
 
 /**
- * 意味の鍵（SA-02）：何を比べるか。深さや部品の名前は入れない。
- * side：a＝見ている側の単独の値、b＝相手の側の単独の値、diff＝組で比べた差。単独の値と組の差は別の主張（SA-02）。
+ * 意味の鍵（SA-02、12/14 意味の鍵の独立審査で形を直した：鍵の書式 v2）：何を問うか。深さや部品の名前、表示の役は入れない。
+ * - side：value＝1 つの集まりの値、diff＝組で比べた差。単独の値と組の差は別の主張（SA-02）。
+ * - 単独の値は、画面のどちらの列（今年・前年）か、どの比べの側かを鍵に持たない（審査の判断 2、12/14 渡辺さん「おすすめで」）。
+ *   同じ集まりの同じ値は、見る場所が違っても同じ鍵。列の役は Claim.role に置く。
+ * - 差は、比べる相手の集まり（against）と比べ方（partner）を必ず持つ（MK-01：A が同じで B が違う差を同じ鍵にしない）。
+ * - rev：定義の版（意味の台帳の rev。MK-07：意味を変えたら版を上げ、鍵が変わる）。
  */
-export interface ClaimKey {
+interface KeyBase {
   place: string;
   item: "max" | "min" | "rain";
   grain: Grain;
-  /** 対象の集まり：[from, to]（両端を含む日付）と、選んだ日々・時間帯（段3 の最初の条件 2、SA-C-10）。 */
+  /** 対象の集まり：[from, to]（両端を含む日付）と、選んだ日々・時間帯（段3 の最初の条件 2、SA-C-10）。差では見ている側（A）。 */
   span: ClaimSet;
-  side: "a" | "b" | "diff";
-  /** 比べ方と相手。単独の値（a・b）でも、どの比べの側かを持つ（無ければ比べない値）。 */
-  partner?: Partner;
-  /** 定義の版（意味の台帳の id。例 period.rainTotal）。 */
+  /** 定義の id（意味の台帳の id。例 period.rainTotal）。 */
   def: string;
+  /** 定義の版。 */
+  rev: number;
 }
+export type ClaimKey = (KeyBase & { side: "value" }) | (KeyBase & { side: "diff"; against: ClaimSet; partner: Partner });
 
 /**
  * 対象の集まり（段3 の最初の条件 2、段2 完了審査 A の SA-C-10）。端の 2 日だけでは、11/1〜30 の全部と 11/1・11/30 だけと
@@ -101,11 +105,19 @@ export interface ClaimConds {
   onlyUnused?: string[];
 }
 
+/** 項目ごとの見せる桁（MK-11）：差の向きは、この桁に丸めた値どうしで決める。呼ぶ側が桁を変えて別の向きを作らない。 */
+export const CLAIM_DIGITS: Record<KeyBase["item"], number> = { max: 1, min: 1, rain: 1 };
+
+/** 日の主張の定義の版（day.max・day.min・day.rain。意味の台帳の外の定義なので、ここで持つ）。 */
+export const DAY_REV = 1;
+
 /** 比べの向き（R2-01・L2）：6 つ。向きは組の差からだけ作る（単独の値からは作らない）。 */
 export type Direction = ">" | ">=" | "=" | "<=" | "<" | "unknown";
 
 export interface Claim {
   key: ClaimKey;
+  /** 表示の役：画面のどちらの列か（a＝見ている側、b＝相手の側）と、どの比べの列か。意味ではないので鍵の外（審査の判断 2）。 */
+  role?: { side: "a" | "b"; partner: Partner };
   value: ClaimValue;
   marks: ClaimMarks;
   conds: ClaimConds;

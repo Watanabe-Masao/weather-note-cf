@@ -52,3 +52,17 @@ describe("組でそろえた差（P5c-2）", () => {
     expect(() => pair("period.tempMean", side(A), side(B).slice(1))).toThrow();
   });
 });
+
+describe("組は日の順で渡す（12/14 意味の鍵の独立審査 MK-05・T09）", () => {
+  // 系列はそれぞれ日の順に並べ直すので、片側だけ逆順の組を受けると、渡した組と別の組を数えてしまう。今は断る。
+  // 断らずに数えたら、その答え（JSON）が出る。
+  const tried = (a: AggDay[], b: AggDay[]) => {
+    try {
+      return JSON.stringify(pair("period.rainTotal", a, b).result);
+    } catch (e) {
+      return String(e);
+    }
+  };
+  it("片側が逆順なら断る（別の組を黙って数えない）", () => expect(tried(side(A), side([...B].reverse()))).toBe("Error: 組でそろえた差：組の対応が日の順でない、または同じ日が 2 つある"));
+  it("同じ日が 2 つあれば断る", () => expect(tried(side([...A.slice(0, 29), A[28]!]), side(B))).toBe("Error: 組でそろえた差：組の対応が日の順でない、または同じ日が 2 つある"));
+});

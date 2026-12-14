@@ -4,7 +4,7 @@
 // 今日の行で観測に替えた最高・最低（src/data/observed.ts の observed）は、行が予報でも、その項目は観測（12/14 意味の鍵の審査 MK-06）。
 import { whyMissing } from "../availability";
 import type { WeatherRow } from "../types";
-import type { Claim, ClaimMarks, ClaimValue } from "./types";
+import { DAY_REV, type Claim, type ClaimMarks, type ClaimValue } from "./types";
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -26,7 +26,7 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
     ...(!fc && q === "none" ? { noPhenomenon: true as const } : {}),
   };
   return {
-    key: { place, item, grain: "day", span: { from: row.date, to: row.date }, side: "a", def: `day.${item}` },
+    key: { place, item, grain: "day", span: { from: row.date, to: row.date }, side: "value", def: `day.${item}`, rev: DAY_REV },
     value,
     marks,
     conds: {},

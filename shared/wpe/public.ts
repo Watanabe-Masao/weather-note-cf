@@ -213,6 +213,10 @@ export function pairDiffOf(
   const op = OPS.find((o) => opName(o) === m.op);
   if (!op) throw new Error(`台帳の演算が登録に無い：${m.op}`);
   if (days.a.length !== days.b.length) throw new Error(`組でそろえた差：日の数が違う（${days.a.length} と ${days.b.length}）`);
+  // 組は位置で対応する。系列はそれぞれ日の順に並べ直すので、A の日の順に組ごと並べたとき B も日の順でないと（対応が単調でないと）、
+  // 渡した組と別の組を数える（12/14 意味の鍵の独立審査 MK-05）。今は断る。同じ日が 2 つあるのも断る。
+  const order = days.a.map((_, i) => i).sort((i, j) => (days.a[i]!.date < days.a[j]!.date ? -1 : 1));
+  if (order.slice(1).some((i, n) => !(days.a[i]!.date > days.a[order[n]!]!.date && days.b[i]!.date > days.b[order[n]!]!.date))) throw new Error("組でそろえた差：組の対応が日の順でない、または同じ日が 2 つある");
   const rows = (ds: readonly AggDay[]): DayRow[] => ds.map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, ...(jst(d.fetchedAt) ? { fetchedAt: jst(d.fetchedAt)! } : {}) }));
   const sa = seriesOfDayRows(m.var, rows(days.a), frames.a, { where, dates: days.a.map((d) => d.date) }).series;
   const sb = seriesOfDayRows(m.var, rows(days.b), frames.b, { where, dates: days.b.map((d) => d.date) }).series;

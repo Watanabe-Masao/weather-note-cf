@@ -3,8 +3,12 @@
 // 単独の値（今年・前年）と組の差は別の主張（SA-02）。向きは組の差からだけ、見せる桁の差で決める（N9、L2）。
 // 年の差は 2 つ（R3-01）：共通の日だけの差（common、PairDiff.only.matched）と、片側にしかない日（相手の無い日。暦の決まり）を足した暦の差（calendar）。
 import type { PairDiff } from "../wpe/public";
+import { meaningOf } from "../wpe/ledger";
+import { validDay } from "../wpe/op";
+import { SUN_BANDS } from "../timeBands";
 import { roundJma } from "../numbers";
-import type { Claim, ClaimKey, ClaimSet, Direction, Partner } from "./types";
+import type { ComparePlan } from "./plan";
+import { CLAIM_DIGITS, type Claim, type ClaimKey, type ClaimSet, type Direction, type Partner } from "./types";
 
 /** 期間の集計の片側（MonthStats の要るところだけ）。 */
 export interface PeriodSide {
@@ -16,26 +20,33 @@ export interface PeriodSide {
 export interface PeriodInput {
   place: string;
   grain: "month" | "year";
-  span: { a: ClaimSet; b: ClaimSet };
+  /** 比べ方の計画（shared/claims/plan.ts planOf）。組の差の計算に渡したものと同じものを渡す。鍵の集まりはここから作る。 */
+  plan: ComparePlan;
   a: PeriodSide;
   b: PeriodSide;
   /** 組の差。undefined＝読み込み中で差を作っていない、null＝組が足りない（short）。 */
   pair: PairDiff | null | undefined;
-  /** 見せる桁（向きを見せる桁の差で決める、N9）。月・年のタイルは TILE_DIGITS.rain。 */
-  digits: number;
 }
 
 const DEF = "period.rainTotal";
+/** 定義の版は意味の台帳から（MK-07：台帳の rev を上げれば鍵が変わる）。 */
+const REV = meaningOf(DEF)!.rev;
 
 const DAY_MS = 86_400_000;
+const BAND_IDS: ReadonlySet<string> = new Set(SUN_BANDS.map((x) => x.id));
 const dayNum = (d: string) => Date.parse(`${d}T00:00:00Z`) / DAY_MS;
 
 /**
  * 選んだ日々と時間帯から、鍵の対象の集まりを作る（段3 の最初の条件 2、SA-C-10）。
  * 日々は並べて重なりを外し、続きの区間にまとめる。from〜to の日が全部そろっていれば days を持たない（期間そのもの）。
- * 時間帯は id を並べてつなぐ。無い（1 日まるごと）か空なら bands を持たない。
+ * 時間帯は id を並べてつなぐ。無い（1 日まるごと）か空なら bands を持たない。全部の帯を並べたもの（時間ごとの値から足し直す）は、
+ * 1 日まるごと（日の行の値）とは別の定義なので、そのまま持つ（画面は全部の帯を選ぶと null にそろえ、日の行を使う）。
+ * 入口で確かめる（MK-09）：暦に無い日・知らない時間帯の名前・空の日々は、集まりにしないで投げる。
  */
 export function setOf(days: readonly string[], bands?: Iterable<string> | null): ClaimSet {
+  const bad = days.find((d) => !validDay(d));
+  if (bad != null) throw new Error(`集まり：暦に無い日 ${bad}`);
+  if (!days.length) throw new Error("集まり：日が無い");
   const s = [...new Set(days)].sort();
   const from = s[0] ?? "";
   const to = s[s.length - 1] ?? "";
@@ -47,20 +58,31 @@ export function setOf(days: readonly string[], bands?: Iterable<string> | null):
     start = i;
   }
   const b = bands ? [...new Set(bands)].sort() : [];
+  const unknown = b.find((x) => !BAND_IDS.has(x));
+  if (unknown != null) throw new Error(`集まり：知らない時間帯 ${unknown}`);
   return { from, to, ...(runs.length > 1 ? { days: runs.join(",") } : {}), ...(b.length ? { bands: b.join("+") } : {}) };
 }
 
-/** 鍵を 1 本の文字にする（同じ鍵＝同じ文字）。食い違い 0 を鍵で確かめるときの比べ方。 */
+const setText = (sp: ClaimSet) => [`${sp.from}..${sp.to}`, sp.days ?? "", sp.bands ?? ""].join("|");
+
+/**
+ * 鍵を 1 本の文字にする（同じ鍵＝同じ文字）。食い違い 0 を鍵で確かめるときの比べ方。書式の版 v2（12/14 意味の鍵の独立審査）：
+ * 差は相手の集まりと比べ方を持ち、定義は版つき。前の書式（v1）の文字とは比べない（まだ保存していない）。
+ */
 export function claimKeyText(k: ClaimKey): string {
-  const sp = k.span;
-  return [k.place, k.item, k.grain, `${sp.from}..${sp.to}`, sp.days ?? "", sp.bands ?? "", k.side, k.partner ?? "", k.def].join("|");
+  const tail = k.side === "diff" ? [setText(k.against), k.partner] : ["", ""];
+  return ["v2", k.place, k.item, k.grain, setText(k.span), k.side, ...tail, `${k.def}@${k.rev}`].join("|");
 }
+
+/** 計画の両側の集まり（相手の無い日も入れる。審査の判断 3）。 */
+const setsOf = (pl: ComparePlan) => ({ a: setOf([...pl.a, ...(pl.onlyA ?? [])], pl.bands), b: setOf([...pl.b, ...(pl.onlyB ?? [])], pl.bands) });
 
 function single(p: PeriodInput, side: "a" | "b", partner: Partner): Claim {
   const s = p[side];
   const lower = !!s.q.rain?.lower;
   return {
-    key: { place: p.place, item: "rain", grain: p.grain, span: p.span[side], side, partner, def: DEF },
+    key: { place: p.place, item: "rain", grain: p.grain, span: setsOf(p.plan)[side], side: "value", def: DEF, rev: REV },
+    role: { side, partner },
     // 値が無いとき：読み込み中なら loading（前は missing で、同じ組の差の loading と食い違っていた。段2 完了審査 A の SA-C-09）、そうでなければ判定できない。
     value: s.rain == null ? { kind: "unknown", v: null, unit: "mm", why: s.loading ? "loading" : "undetermined" } : { kind: lower ? "lower" : "fixed", v: s.rain, unit: "mm" },
     marks: {},
@@ -77,7 +99,8 @@ export function shownDirection(a: number, b: number, digits: number): Direction 
 }
 
 function diff(p: PeriodInput, partner: Partner, a: number | undefined, b: number | undefined): Claim {
-  const key: ClaimKey = { place: p.place, item: "rain", grain: p.grain, span: p.span.a, side: "diff", partner, def: DEF };
+  const sets = setsOf(p.plan);
+  const key: ClaimKey = { place: p.place, item: "rain", grain: p.grain, span: sets.a, side: "diff", against: sets.b, partner, def: DEF, rev: REV };
   const base = { key, marks: {}, guarantee: "observed" as const, source: "組でそろえた差（shared/wpe/public.ts pairDiffOf・pairDiffWithOnlyOf の PairDiff）" };
   const pr = p.pair;
   if (pr === undefined) return { ...base, value: { kind: "unknown", v: null, unit: "mm", why: "loading" }, conds: {}, answer: { dir: "unknown", why: "読み込み中" } };
@@ -95,12 +118,13 @@ function diff(p: PeriodInput, partner: Partner, a: number | undefined, b: number
       pairB: b,
       ...(cal && only ? { onlyUsed: [...only.a, ...only.b].filter((x) => x.used).map((x) => x.date), onlyUnused: [...only.a, ...only.b].filter((x) => !x.used).map((x) => x.date) } : {}),
     },
-    answer: { dir: shownDirection(a, b, p.digits) },
+    answer: { dir: shownDirection(a, b, CLAIM_DIGITS.rain) },
   };
 }
 
 /** 月の雨の合計：今年・前年同曜日の単独の値と、組の差（3 つ）。 */
 export function monthRainClaims(p: PeriodInput): Claim[] {
+  if (p.plan.partner !== "sameWeekday") throw new Error(`月の雨の主張：比べ方は前年同曜日（${p.plan.partner}）`);
   return [single(p, "a", "sameWeekday"), single(p, "b", "sameWeekday"), diff(p, "sameWeekday", p.pair?.a, p.pair?.b)];
 }
 
@@ -109,6 +133,7 @@ export function monthRainClaims(p: PeriodInput): Claim[] {
  * 相手の無い日が無い年どうしは、共通の日の差と暦の差が同じ値になる（別の主張のまま持つ）。
  */
 export function yearRainClaims(p: PeriodInput): Claim[] {
+  if (p.plan.partner !== "calendar") throw new Error(`年の雨の主張：計画は暦の前年（${p.plan.partner}）`);
   const m = p.pair?.only?.matched;
   return [
     single(p, "a", "calendar"),
