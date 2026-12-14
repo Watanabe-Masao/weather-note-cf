@@ -24,13 +24,27 @@ export interface ClaimKey {
   place: string;
   item: "max" | "min" | "rain";
   grain: Grain;
-  /** 対象の集まり：[from, to]（両端を含む日付）。 */
-  span: { from: string; to: string };
+  /** 対象の集まり：[from, to]（両端を含む日付）と、選んだ日々・時間帯（段3 の最初の条件 2、SA-C-10）。 */
+  span: ClaimSet;
   side: "a" | "b" | "diff";
   /** 比べ方と相手。単独の値（a・b）でも、どの比べの側かを持つ（無ければ比べない値）。 */
   partner?: Partner;
   /** 定義の版（意味の台帳の id。例 period.rainTotal）。 */
   def: string;
+}
+
+/**
+ * 対象の集まり（段3 の最初の条件 2、段2 完了審査 A の SA-C-10）。端の 2 日だけでは、11/1〜30 の全部と 11/1・11/30 だけと
+ * 朝だけが同じ鍵になる（月の概要は選んだ日々と時間帯で数が変わる）。設計 柱3 のとおり、鍵に選んだ日々と時間帯を入れる。
+ * - days：選んだ日々を続きの区間で書いたもの（"2026-11-01..2026-11-03,2026-11-07"）。from〜to の日が全部なら持たない。
+ * - bands：時間帯の id（並べた順、"+" でつなぐ）。1 日まるごとなら持たない。
+ * 同じ集まりは同じ形になる（並びと重なりによらない）。鍵どうしは claimKeyText で比べる。
+ */
+export interface ClaimSet {
+  from: string;
+  to: string;
+  days?: string;
+  bands?: string;
 }
 
 /**
