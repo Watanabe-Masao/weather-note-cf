@@ -99,7 +99,7 @@ describe("画面側から取りに行く場所（段階4：画面側の取得経
 
     it("F CSP に外の取りに行く先を足す", () => {
       const h = read("public/_headers").replace("connect-src 'self'", "connect-src 'self' https://api.open-meteo.com");
-      expect(cspViolations(h)).toEqual(["Content-Security-Policy-Report-Only：connect-src https://api.open-meteo.com"]);
+      expect(cspViolations(h)).toEqual(["Content-Security-Policy：connect-src https://api.open-meteo.com"]);
     });
 
     it("G window.fetch・globalThis.fetch・self.fetch・new window.WebSocket でも見つける", () => {
@@ -126,22 +126,23 @@ export const w4 = () => new window.WebSocket("wss://d.example.test/x");
       expect(verdict({ ...now(), ...frontCounts(frontSitesIn("shared/wpe/vars.ts", text)) }).outside).toEqual(["shared/wpe/vars.ts#pull:fetch:https://api.open-meteo.com/v1/forecast"]);
     });
 
-    it("I CSP を止めるモードでも足したとき、そちらも見る（両方のモード）", () => {
+    it("I CSP を報告だけのモードでも足したとき、そちらも見る（両方のモード）", () => {
+      // 12/14 wpe-12 で止めるモードに替えた。報告だけのモードの行を足したときも、同じ決まりで見る。
       const base = read("public/_headers");
-      const line = base.split("\n").find((l) => l.includes("Content-Security-Policy-Report-Only:"))!;
-      const enforce = line.replace("-Report-Only", "").replace(" report-uri /api/csp-report", "").replace("connect-src 'self'", "connect-src 'self' https://api.open-meteo.com");
-      expect(cspViolations(`${base}\n${enforce}\n`)).toEqual(["Content-Security-Policy：connect-src https://api.open-meteo.com"]);
-      // 正しい止めるモードを足しても、決まりどおりなら空
-      expect(cspViolations(`${base}\n${line.replace("-Report-Only", "")}\n`)).toEqual([]);
+      const line = base.split("\n").find((l) => l.includes("Content-Security-Policy:"))!;
+      const reportOnly = line.replace("Content-Security-Policy:", "Content-Security-Policy-Report-Only:").replace("connect-src 'self'", "connect-src 'self' https://api.open-meteo.com");
+      expect(cspViolations(`${base}\n${reportOnly}\n`)).toEqual(["Content-Security-Policy-Report-Only：connect-src https://api.open-meteo.com"]);
+      // 正しい報告だけのモードを足しても、決まりどおりなら空
+      expect(cspViolations(`${base}\n${line.replace("Content-Security-Policy:", "Content-Security-Policy-Report-Only:")}\n`)).toEqual([]);
     });
 
     it("J CSP の必要なディレクティブを消す・ディレクティブの性質に合わない値を足す", () => {
       const base = read("public/_headers");
-      expect(cspViolations(base.replace(" connect-src 'self';", ""))).toEqual(["Content-Security-Policy-Report-Only：connect-src が無い"]);
-      expect(cspViolations(base.replace(" object-src 'none';", ""))).toEqual(["Content-Security-Policy-Report-Only：object-src が無い"]);
+      expect(cspViolations(base.replace(" connect-src 'self';", ""))).toEqual(["Content-Security-Policy：connect-src が無い"]);
+      expect(cspViolations(base.replace(" object-src 'none';", ""))).toEqual(["Content-Security-Policy：object-src が無い"]);
       // data: は絵には許すが、通信先には許さない
-      expect(cspViolations(base.replace("connect-src 'self'", "connect-src 'self' data:"))).toEqual(["Content-Security-Policy-Report-Only：connect-src data:"]);
-      expect(cspViolations(base.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"))).toEqual(["Content-Security-Policy-Report-Only：script-src 'unsafe-inline'"]);
+      expect(cspViolations(base.replace("connect-src 'self'", "connect-src 'self' data:"))).toEqual(["Content-Security-Policy：connect-src data:"]);
+      expect(cspViolations(base.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"))).toEqual(["Content-Security-Policy：script-src 'unsafe-inline'"]);
       expect(cspViolations("/*\n  X-Frame-Options: DENY\n")).toEqual(["CSP が無い"]);
     });
 
@@ -149,15 +150,15 @@ export const w4 = () => new window.WebSocket("wss://d.example.test/x");
       const base = () => read("public/_headers");
       it("R5-T01 同じディレクティブを重ねる：ブラウザは最初の物を使うので、重なり自体を落とす", () => {
         const h = base().replace("connect-src 'self';", "connect-src 'self' https://external.example; connect-src 'self';");
-        expect(cspViolations(h)).toEqual(["Content-Security-Policy-Report-Only：connect-src が重なっている", "Content-Security-Policy-Report-Only：connect-src https://external.example"]);
+        expect(cspViolations(h)).toEqual(["Content-Security-Policy：connect-src が重なっている", "Content-Security-Policy：connect-src https://external.example"]);
         // 後ろに外の先を重ねても落ちる
-        expect(cspViolations(base().replace("connect-src 'self';", "connect-src 'self'; connect-src https://external.example;"))).toEqual(["Content-Security-Policy-Report-Only：connect-src が重なっている"]);
+        expect(cspViolations(base().replace("connect-src 'self';", "connect-src 'self'; connect-src https://external.example;"))).toEqual(["Content-Security-Policy：connect-src が重なっている"]);
       });
       it("R5-T01 値の無い connect-src・ヘッダーの名前の大文字小文字", () => {
-        expect(cspViolations(base().replace("connect-src 'self';", "connect-src;"))).toEqual(["Content-Security-Policy-Report-Only：connect-src の値が無い"]);
-        const line = base().split("\n").find((l) => l.includes("Content-Security-Policy-Report-Only:"))!;
-        const lower = line.replace("Content-Security-Policy-Report-Only", "content-security-policy").replace("connect-src 'self'", "connect-src 'self' https://x.example");
-        expect(cspViolations(`${base()}\n${lower}\n`)).toEqual(["Content-Security-Policy：connect-src https://x.example"]);
+        expect(cspViolations(base().replace("connect-src 'self';", "connect-src;"))).toEqual(["Content-Security-Policy：connect-src の値が無い"]);
+        const line = base().split("\n").find((l) => l.includes("Content-Security-Policy:"))!;
+        const lower = line.replace("Content-Security-Policy", "content-security-policy-report-only").replace("connect-src 'self'", "connect-src 'self' https://x.example");
+        expect(cspViolations(`${base()}\n${lower}\n`)).toEqual(["Content-Security-Policy-Report-Only：connect-src https://x.example"]);
       });
       it("R5-T02 URL として解くと外の先になる行き先（バックスラッシュ・頭が // ）", () => {
         expect(["/\\evil.example/x", "//evil.example/x", "/\t/evil.example"].map(sameOrigin)).toEqual([false, false, false]); // URL はタブを落とすので、3つ目も "//evil.example" になる

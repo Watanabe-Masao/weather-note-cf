@@ -80,9 +80,10 @@ describe("CSP の違反の 7 日分（強制モードへ移る判断の材料、
 });
 
 describe("安全のためのヘッダー（public/_headers）", () => {
-  it("どのページにも nosniff・埋め込みの禁止・報告だけの CSP", () => {
+  it("どのページにも nosniff・埋め込みの禁止・止めるモードの CSP（12/14 wpe-12。違反は今も報告する）", () => {
     const h = readFileSync("public/_headers", "utf8");
     const all = h.slice(h.indexOf("\n/*\n"));
-    for (const k of ["X-Content-Type-Options: nosniff", "X-Frame-Options: DENY", "Referrer-Policy:", "Content-Security-Policy-Report-Only:", "report-uri /api/csp-report", "camera=(self)"]) expect(all).toContain(k);
+    for (const k of ["X-Content-Type-Options: nosniff", "X-Frame-Options: DENY", "Referrer-Policy:", "  Content-Security-Policy: ", "report-uri /api/csp-report", "camera=(self)"]) expect(all).toContain(k);
+    expect(all).not.toContain("Content-Security-Policy-Report-Only:");
   });
 });
