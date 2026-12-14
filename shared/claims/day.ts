@@ -1,6 +1,7 @@
 // 実例 1：今日（ある日）の最高・最低・雨の主張（段2 工程2、移すだけ）。日の行から作る。
 // 最高・最低は日の行の値（dayHighLow：どの画面もここから。時間ごとの値から計算し直さない）。雨は日の行の量。
 // 印は項目ごと（SA-03）：予報の行なら、その項目に「予報」。資料不足（気象庁の表の「]」）・現象なし（「--」）も項目ごと。
+// 今日の行で観測に替えた最高・最低（src/data/observed.ts の observed）は、行が予報でも、その項目は観測（12/14 意味の鍵の審査 MK-06）。
 import { whyMissing } from "../availability";
 import type { WeatherRow } from "../types";
 import type { Claim, ClaimMarks, ClaimValue } from "./types";
@@ -9,7 +10,8 @@ const num = (v: unknown): number | null => (typeof v === "number" && Number.isFi
 
 /** 1 日の 1 項目の単独の値（side a）。 */
 export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min" | "rain"): Claim {
-  const fc = row.type === "forecast";
+  const seen = item !== "rain" && row.observed && typeof row.observed === "object" && (row.observed as Record<string, unknown>)[item] != null;
+  const fc = row.type === "forecast" && !seen;
   const q = row.quality?.[item];
   const v = num(row[item]);
   const unit = item === "rain" ? "mm" : "℃";
@@ -29,7 +31,7 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
     marks,
     conds: {},
     guarantee: fc ? "forecast" : "observed",
-    source: item === "rain" ? "日の行の雨（WeatherRow.rain）" : "日の行の最高・最低（src/sourceTag.ts dayHighLow と同じ値）",
+    source: item === "rain" ? "日の行の雨（WeatherRow.rain）" : seen ? "今日ここまでの観測（src/data/observed.ts、予報を超えたので観測を優先）" : "日の行の最高・最低（src/sourceTag.ts dayHighLow と同じ値）",
   };
 }
 
