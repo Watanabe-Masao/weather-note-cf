@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/state.json",
  "only": false,
- "head": "205bc44b",
- "at": "2026-12-14T01:05:05.773Z",
+ "head": "43d7c982",
+ "at": "2026-12-14T09:28:16.538Z",
  "results": [
   {
    "rule": "S1",
@@ -356,18 +356,18 @@
    "rule": "S2b",
    "mutation": "S2b-c2",
    "why": "店から日の主張を作るとき、読み込み中を「見つからない」と持つ（12/14 段2 完了審査 A の M24：読み込み中の日に「記録が見つかりません」と出る）",
-   "wrong": "missing｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）",
+   "wrong": "undetermined｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）",
    "catch": [
     {
      "file": "test/data/claims-child-side.test.ts",
      "test": "店から作る日の主張：値が無いわけ（M24・M23） 読み込み中の日は「読み込み中」で、無いとは言わない（DS-10「まだ分からないを、ないと同じに見せない」）",
-     "wrong": "出た：missing",
+     "wrong": "出た：undetermined",
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "Error: 出た：missing｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）",
+     "message": "Error: 出た：undetermined｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）",
      "received": [
-      "Error: 出た：missing｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）\n要る：loading｜（言わない）"
+      "Error: 出た：undetermined｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）\n要る：loading｜（言わない）"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -598,6 +598,72 @@
      "message": "AssertionError: expected 'absent undetermined' to be 'null undetermined' // Object.is equality",
      "received": [
       "absent undetermined"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S10",
+   "mutation": "S10-a",
+   "why": "日の主張で、元の表の書き方を見ずに判定できないにする（× も /// も同じ言葉になる。前の missing と同じ形）",
+   "wrong": "undetermined",
+   "catch": [
+    {
+     "file": "test/data/claims-why.test.ts",
+     "test": "日の主張の不明のわけは、元の表の書き方から正本の言葉で（S-05・R3-04） × は欠測",
+     "wrong": "出た：undetermined｜判定できない",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 出た：undetermined｜判定できない",
+     "received": [
+      "Error: 出た：undetermined｜判定できない\n要る：absent｜欠測"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S10",
+   "mutation": "S10-b",
+   "why": "期間の主張で、読み込み中を判定できないと持つ（前の missing と同じ）",
+   "wrong": "undetermined",
+   "catch": [
+    {
+     "file": "test/data/claims-why.test.ts",
+     "test": "期間の主張：読み込み中は読み込み中（前は「missing」で、同じ組の差の loading と食い違っていた） 読み込み中の日がある月",
+     "wrong": "出た：undetermined",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 出た：undetermined",
+     "received": [
+      "Error: 出た：undetermined\n要る：loading"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S10",
+   "mutation": "S10-c",
+   "why": "わけの名前で、主張の側の表を見ずに正本の表だけを引く（読み込み中などの名前が無くなる）",
+   "wrong": "",
+   "catch": [
+    {
+     "file": "test/data/claims-why.test.ts",
+     "test": "わけの名前は 1 つの表から（足し忘れと重なりが無い） 正本の 8 つと主張の側の 4 つに、どれも名前があり、重ならない",
+     "wrong": "名前が無い：loading",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 名前が無い：loading",
+     "received": [
+      "Error: 名前が無い：loading"
      ],
      "reason": "狙った誤答で落ちた"
     }
