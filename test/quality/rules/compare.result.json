@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "bed7dd75",
- "at": "2026-12-14T06:09:11.829Z",
+ "head": "05aca575",
+ "at": "2026-12-14T06:52:13.189Z",
  "results": [
   {
    "rule": "C01",
@@ -1110,14 +1110,13 @@
     {
      "file": "test/insights/forecast-mark.test.ts",
      "test": "比較日の気づき：予報の側を言い切らない 比較日が予報なら天気は「…晴れの見込みです。」（「でした」と言わない、x14）",
-     "wrong": "晴れでした。",
-     "exact": true,
+     "wrong": "は、晴れでした。",
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '晴れでした。' to be '晴れの見込みです。' // Object.is equality",
+     "message": "Error: 出た：'25/12/14（日）は、晴れでした。（予報なのに言い切った）",
      "received": [
-      "晴れでした。"
+      "Error: 出た：'25/12/14（日）は、晴れでした。（予報なのに言い切った）"
      ],
      "reason": "狙った誤答で落ちた"
     }

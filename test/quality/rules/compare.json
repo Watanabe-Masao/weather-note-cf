@@ -1485,8 +1485,7 @@
       {
        "file": "test/insights/forecast-mark.test.ts",
        "test": "比較日の気づき：予報の側を言い切らない 比較日が予報なら天気は「…晴れの見込みです。」（「でした」と言わない、x14）",
-       "wrong": "晴れでした。",
-       "exact": true
+       "wrong": "は、晴れでした。"
       }
      ],
      "probe": {

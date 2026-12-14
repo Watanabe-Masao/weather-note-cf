@@ -50,7 +50,7 @@ const PARTS: { name: string; read: (row: WeatherRow, today: string) => { max?: s
 const SCENES: { name: string; row: WeatherRow; today: string; want: { max: string; min: string }; skip?: string[] }[] = [
   { name: "過ぎた日・丸めの境目", row: R("2025-11-10", "actual", 19.96, 9.84), today: "2026-12-13", want: { max: "20.0", min: "9.8" } },
   { name: "予報の日", row: R("2026-12-15", "forecast", 15.44, 6.25), today: "2026-12-13", want: { max: "15.4", min: "6.3" } },
-  // 資料不足の日（気象庁の表の「]」、DS-10）：値は表のまま「]」を添える（12/14 試験の見直し C で insufficient-mark.test.ts から移した場面）。
+  // 資料不足の日（気象庁の表の「]」、DS-10）：値は表のまま「]」を添える（12/14 試験の見直し C で、前の insufficient-mark.test.ts から移した場面）。
   // 1 日の画面の最高気温の行は、先頭の一言を押して開く文字のまとめの中にある。資料不足の最高は気づきの材料から外れ（DS-10）、
   // 先頭の一言が無いので開けない。この場面では見ない（確かめられないこと）。
   { name: "資料不足の日（最高が「]」）", row: R("2025-11-12", "actual", 23.44, 9.84, { max: "insufficient" }), today: "2026-12-13", want: { max: "23.4]", min: "9.8" }, skip: ["1 日の画面の最高気温の行"] },

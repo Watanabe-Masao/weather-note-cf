@@ -2,7 +2,7 @@
 // 主張へ移した所の「子の側」の守り（12/14 段2 の完了審査 A の SA-C-05、B の C11・C12・S4・S4c）。
 // 移したあと、前の関数を守る試験は通り続けるが、画面が通る道は主張の言葉・主張を作る所に替わった。そこが注記やわけを落としても
 // 落ちる試験が無かった。ここでは、主張の言葉と、主張を作る所（店から作る・部品が渡す）を直に確かめる。答えは手で書いた。
-// （「]」を落とす C11・M19 は test/data/insufficient-mark.test.ts、台帳 C22-f）
+// （「]」を落とす C11・M19 は下の「日のカードの欄」と、食い違い 0 の資料不足の日（台帳 C22-f）。12/14 試験の見直し C で 1 か所にした）
 import { describe, it } from "vitest";
 import { LEAP_DAY_TEXT } from "../../shared/calendar";
 import { dayValueClaim } from "../../shared/claims/day";

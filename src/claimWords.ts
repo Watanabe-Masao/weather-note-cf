@@ -1,5 +1,5 @@
 // 主張から画面の言葉を作る（段2 工程2 で作り、工程3〜5 でひと目・1 日の画面・まとめの札・月と年のタイル・日のカードが使うようになった）。
-// 正しさは手で決めた答え（test/data/claims-vs-record.test.ts の独立の答え、test/data/insufficient-mark.test.ts、claims-child-side.test.ts）で確かめる。
+// 正しさは手で決めた答え（test/data/claims-vs-record.test.ts の独立の答え、test/data/claims-consistency.test.ts の食い違い 0、claims-child-side.test.ts）で確かめる。
 // 言い方の決まり：下限は見せる桁で切り捨て（formatLower、SA-01）、下限 0 は「—」（R3-03）、差は見せる桁の差（signedDiff、N9）、
 // 組が欠けたら「（N日で）」、相手の無い日を足していれば「（N日と」＋LEAP_DAY_TEXT＋「で）」、「雨なし」は実績の「--」だけ（DS-10）。
 import { formatLower, formatNumber, NO_VALUE } from "../shared/numbers";
