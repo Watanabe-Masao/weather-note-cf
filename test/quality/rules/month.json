@@ -1685,6 +1685,114 @@
      ]
     }
    ]
+  },
+  {
+   "id": "Y12",
+   "rule": "答えの条件は計算の正本（組でそろえた差・集計の入口）から運ぶ。選んだ集まり（鍵）とは別に、実際に使った組・数えた組（組が足りないときも）・確定前の日を、雨の主張の条件と印に持つ。時間帯で絞って時間の記録が届く前は、単独の値も差も読み込み中",
+   "weight": "必須",
+   "source": "12/14 意味の鍵の独立審査 計画 B2（MK-02・MK-08、C14、T11・T12・T27）",
+   "scope": "月・年の雨の主張の条件（ほかの項目は段3 の C で）",
+   "canon": {
+    "define": "shared/claims/types.ts ClaimConds（used・provisional）、shared/wpe/public.ts PairDiff.used",
+    "compute": "shared/wpe/public.ts pairDiffOf、shared/claims/period.ts",
+    "use": [
+     "src/ui/MonthReview.tsx pairsOf（short・読み込み中）・statsOf（prov）",
+     "src/ui/YearReview.tsx 雨の主張"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y12-a",
+     "why": "組の差が使った組を持たない（件数だけで、どの組かが分からない。MK-02）",
+     "file": "shared/wpe/public.ts",
+     "find": "used: { a: usedA, provisional } } };",
+     "replace": "used: { a: [], provisional } } };",
+     "catch": [
+      {
+       "file": "test/data/claims-conds.test.ts",
+       "test": "同じ問いで、使った組が違う（MK-02・T11） 組の数は同じ 29 でも、使った組は別",
+       "wrong": "undefined",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y12-b",
+     "why": "主張が使った組を条件に入れない（MK-02）",
+     "file": "shared/claims/period.ts",
+     "find": "...(pr.used?.a.length ? { used: setOf(pr.used.a, p.plan.bands) } : {}),",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/claims-conds.test.ts",
+       "test": "違う問いで、使った組が同じ（T12） 使った組は同じ 11/2〜30",
+       "wrong": "[ undefined, undefined ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y12-c",
+     "why": "組が足りないとき、数えた組を条件から落とす（前の形。MK-08）",
+     "file": "shared/claims/period.ts",
+     "find": "conds: p.short ? { pairs: p.short.pairs, expectedPairs: p.short.expected } : {}",
+     "replace": "conds: {}",
+     "catch": [
+      {
+       "file": "test/data/claims-conds.test.ts",
+       "test": "組が足りないとき、数えた組を残す（MK-08） 条件に、数えた組 26 と予定の組 30 が残る",
+       "wrong": "[ undefined, undefined ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y12-d",
+     "why": "組の差が、時間の記録の届く前を読み込み中と見ない（差だけ「組が足りない」。MK-08）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "|| (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)))) return {};",
+     "replace": ")) return {};",
+     "catch": [
+      {
+       "file": "test/data/claims-conds.test.ts",
+       "test": "時間帯で絞って、時間の記録がまだ届かない間は、値も差も読み込み中（MK-08）",
+       "wrong": "[ 'loading', 'short' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y12-e",
+     "why": "確定前の日を使った差に、確定前の印を付けない（C14・T27）",
+     "file": "shared/claims/period.ts",
+     "find": "marks: prov.length ? { provisional: true } : {},",
+     "replace": "marks: {},",
+     "catch": [
+      {
+       "file": "test/data/claims-conds.test.ts",
+       "test": "確定前の日を印に残す（C14・T27） 確定前の日を使った値と差に",
+       "wrong": "[ { provisional: true }, {} ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y12-f",
+     "why": "月の集計が確定前の日を印に残さない（単独の値に確定前の印が付かない。C14）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "if (r.facts?.provisional.length) mark(k, { prov: true });",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/claims-conds.test.ts",
+       "test": "確定前の日を印に残す（C14・T27） 確定前の日を使った値と差に",
+       "wrong": "[ {}, { provisional: true } ]",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [

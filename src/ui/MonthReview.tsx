@@ -90,7 +90,7 @@ export interface MonthStats {
    * 値の印（P5c-1、集計の契約 Q2・Q7・2-5）：lower＝欠けた日があり、取れた日の分（「少なくとも」。下限 0 は「—」）。
    * over＝欠けが予定の日数の 10% を超えた平均（値は出して札、差・言葉・順位・AI には使わない：Q7 の B2）。
    */
-  q: Partial<Record<StatKey, { lower?: true; over?: { expected: number; used: number }; est?: { expected: number; used: number } }>>;
+  q: Partial<Record<StatKey, { lower?: true; prov?: true; over?: { expected: number; used: number }; est?: { expected: number; used: number } }>>; // prov：使った日に確定前の日（MK-08・C14）
   /** まだ読み込んでいない日がある（集計の契約：読み込み中の日があれば値を出さない。平均・合計・日数は「—」）。 */
   loading: boolean;
 }
@@ -156,6 +156,11 @@ function rowIn(store: WeatherStore | null, station: string, date: string, parts:
   return { ...row, rain: rn && sum(rn), sun: sn && sum(sn), temp: t && mean(t), max: t?.length ? Math.max(...t) : null, min: t?.length ? Math.min(...t) : null, humidity: hu && mean(hu), wind: wi && mean(wi), pressure: pr && mean(pr) };
 }
 
+/** 集計の入口に渡す日（行・確定か・取得時刻）。月・年の集計、組の差、曜日のページで同じ形。 */
+const aggDayOf = (store: WeatherStore | null, station: string, date: string, row: WeatherRow | null): AggDay => {
+  const v = store?.getDay(station, date);
+  return { date, row, fixed: v?.kind === "fixed", ...(v?.fetchedAt === undefined ? {} : { fetchedAt: v.fetchedAt }) };
+};
 /** 月・年の数字に使う項目（資料不足を数える所）。 */
 const INS_KEYS = ["temp", "max", "min", "rain", "sun"] as const;
 const INS_NAME: Record<string, string> = { temp: "平均気温", max: "最高気温", min: "最低気温", rain: "降水量", sun: "日照時間" };
@@ -165,10 +170,7 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
   // 資料不足の値は出すが、平均・合計・日数には入れない（DS-10、ui-9）。
   const vals = (k: string) => rows.map((r) => (isInsufficient(r, k) ? null : num(r?.[k]))).filter((v): v is number => v != null);
   // 集計の入口に渡す日（行・確定か・取得時刻）。時間帯の行（parts）は rowIn が作った行のまま（P7 で移す）。
-  const aggDays: AggDay[] = days.map((date, i) => {
-    const v = store?.getDay(station, date);
-    return { date, row: rows[i], fixed: v?.kind === "fixed", ...(v?.fetchedAt === undefined ? {} : { fetchedAt: v.fetchedAt }) };
-  });
+  const aggDays: AggDay[] = days.map((date, i) => aggDayOf(store, station, date, rows[i]));
   const frame = days.length ? { from: [...days].sort()[0], to: addDays([...days].sort().at(-1)!, 1) } : null;
   const q: MonthStats["q"] = {};
   // 読み込み中の日があれば、平均・合計・日数を出さない（欠けと取り違えない：P5c-1）。
@@ -185,6 +187,7 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
     if (!(r.result && "finding" in r.result)) return null;
     const f = r.result.finding;
     if (f.lower?.length) mark(k, { lower: true });
+    if (r.facts?.provisional.length) mark(k, { prov: true });
     if (f.claim.over === 1) mark(k, { over: { expected: f.claim.expected as number, used: f.claim.used as number } });
     // 欠けた日を除いた平均（10% まで、札なし）：AI に渡す事実に「30日中29日の平均」と書くため（P5c-2b）。
     else if (f.estimated?.length) mark(k, { est: { expected: f.claim.expected as number, used: f.claim.used as number } });
@@ -260,7 +263,7 @@ export function leanWords(pr: Pairs, kind: "month" | "year"): string[] {
 export const soFar = (lastDay: string) => `${+lastDay.slice(5, 7)}/${+lastDay.slice(8)} までは、`;
 
 /** 組でそろえた差（P5c-2、集計の契約 Q8・2-5 の 1）：項目ごとの差。null は、欠けた組が 10% を超えた・数えられない（差は「—」）。 */
-export type Pairs = Partial<Record<StatKey, PairDiff | null>>;
+export type Pairs = Partial<Record<StatKey, PairDiff | null>> & { short?: Partial<Record<StatKey, { pairs: number; expected: number }>> }; // short：組が足りない数（MK-08）
 const PAIR_MEANINGS: Record<StatKey, string> = {
   temp: "period.tempMean",
   max: "period.maxMean",
@@ -278,12 +281,9 @@ const PAIR_NAME: Record<StatKey, string> = { temp: "平均気温", max: "最高�
  */
 export function pairsOf(store: WeatherStore | null, station: string, days: string[], daysB: string[], parts: ReadonlySet<SunBandId> | null = null): Pairs {
   if (!days.length || days.length !== daysB.length) return {};
-  if ([...days, ...daysB].some((d) => store?.getDay(station, d).state === "empty")) return {};
-  const side = (ds: string[]): AggDay[] =>
-    ds.map((date) => {
-      const v = store?.getDay(station, date);
-      return { date, row: rowIn(store, station, date, parts), fixed: v?.kind === "fixed", ...(v?.fetchedAt === undefined ? {} : { fetchedAt: v.fetchedAt }) };
-    });
+  // 時間帯で絞るときは、時間ごとの記録が届く前の日も読み込み中（statsOf と同じ。前は差だけ「組が足りない」と言っていた。MK-08）。
+  if ([...days, ...daysB].some((d) => store?.getDay(station, d).state === "empty" || (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)))) return {};
+  const side = (ds: string[]): AggDay[] => ds.map((date) => aggDayOf(store, station, date, rowIn(store, station, date, parts)));
   const frame = (ds: string[]) => {
     const s = [...ds].sort();
     return { from: s[0], to: addDays(s[s.length - 1], 1) };
@@ -293,6 +293,7 @@ export function pairsOf(store: WeatherStore | null, station: string, days: strin
   for (const k of Object.keys(PAIR_MEANINGS) as StatKey[]) {
     const r = pairDiffOf(PAIR_MEANINGS[k], station, { a: aa, b: bb }, { a: frame(days), b: frame(daysB) });
     out[k] = r.result && "d" in r.result ? r.result : null;
+    if (r.result && "short" in r.result) (out.short ??= {})[k] = r.result.short;
   }
   return out;
 }
@@ -304,15 +305,12 @@ export function pairsWithOnlyOf(store: WeatherStore | null, station: string, day
   if (!onlyA.length && !onlyB.length) return pairsOf(store, station, days, daysB);
   if (!days.length || days.length !== daysB.length) return {};
   if ([...days, ...daysB, ...onlyA, ...onlyB].some((d) => store?.getDay(station, d).state === "empty")) return {};
-  const side = (ds: string[]): AggDay[] =>
-    ds.map((date) => {
-      const v = store?.getDay(station, date);
-      return { date, row: rowIn(store, station, date, null), fixed: v?.kind === "fixed", ...(v?.fetchedAt === undefined ? {} : { fetchedAt: v.fetchedAt }) };
-    });
+  const side = (ds: string[]): AggDay[] => ds.map((date) => aggDayOf(store, station, date, rowIn(store, station, date, null)));
   const out: Pairs = {};
   for (const k of Object.keys(PAIR_MEANINGS) as StatKey[]) {
     const r = pairDiffWithOnlyOf(PAIR_MEANINGS[k], station, { a: side(days), b: side(daysB) }, { a: side(onlyA), b: side(onlyB) });
     out[k] = r.result && "d" in r.result ? r.result : null;
+    if (r.result && "short" in r.result) (out.short ??= {})[k] = r.result.short;
   }
   return out;
 }
@@ -391,7 +389,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   const b = statsOf(store, station, selB, parts);
   const pr = pairsOf(store, station, plan.a, plan.b, parts); // 前年との差は、両方の年に値のある日の組だけで（P5c-2、集計の契約 Q8）
   // 雨の合計の主張（段2 工程4、移すだけ。shared/claims/period.ts）：今年・前年同曜日の単独の値と、組の差。タイルはこれを描く。
-  const rainClaims = monthRainClaims({ place: station, grain: "month", plan, a, b, pair: pr.rain });
+  const rainClaims = monthRainClaims({ place: station, grain: "month", plan, a, b, pair: pr.rain, short: pr.short?.rain });
   const rainTile = { a: rainClaims[0], diff: rainClaims[2] };
   // ここ5年（ui-11、12/1 Q21〜Q23）：1日まるごとのときだけ（時間帯で絞った値は、5年前までの時間別をそろえない）。
   // 選んだ日々と同じ月日の5年分。気象庁の平年は統計の面だけ（DS-12）。
@@ -1599,10 +1597,7 @@ export function WeekDetail({
   const of = (w: number) => days.map((d, i) => ({ d, a: rows[i], b: rowsB[i], dB: sameWeekdayBack(d) })).filter((x) => dow(x.d) === w);
   // 集計の入口に渡す日（P6、12/12）。読み込み中の日があれば、値も差も出さない（欠けと取り違えない）。
   const loading = days.some((d) => store?.getDay(station, d).state === "empty" || store?.getDay(station, sameWeekdayBack(d)).state === "empty");
-  const agg = (date: string, row: WeatherRow | null): AggDay => {
-    const v = store?.getDay(station, date);
-    return { date, row, fixed: v?.kind === "fixed", ...(v?.fetchedAt === undefined ? {} : { fetchedAt: v.fetchedAt }) };
-  };
+  const agg = (date: string, row: WeatherRow | null): AggDay => aggDayOf(store, station, date, row);
   const sides = (g: ReturnType<typeof of>) => ({ a: g.map((x) => agg(x.d, x.a)), b: g.map((x) => agg(x.dB, x.b)) });
   const valOf = (g: ReturnType<typeof of>) => {
     const s = sides(g);

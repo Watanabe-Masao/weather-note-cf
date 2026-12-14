@@ -187,6 +187,11 @@ export interface PairDiff {
   pairs: number;
   expected: number;
   /**
+   * 使った組（12/14 意味の鍵の独立審査 MK-02）：組にした A の日（日の順）。件数が同じでも、どの組を使ったかで別の答えになる。
+   * B の日は比べ方の計画から決まる（shared/claims/plan.ts）。provisional は使った組の日のうち、確定前の日（両側）。
+   */
+  used?: { a: string[]; provisional: string[] }; // 公開の入口は必ず持たせる（無いのは手で作った差だけ）
+  /**
    * 相手の無い日（暦の決まり、12/10 渡辺さん 決定 a・設計審査 L-03）：片側にしかない日（2/29）。値があれば a・b に入っている（used）。
    * 組だけの値（matched）は、2/29 を除くと言葉が変わるかの確かめ（内訳）に使う。無ければ組だけの差。
    */
@@ -218,8 +223,9 @@ export function pairDiffOf(
   const order = days.a.map((_, i) => i).sort((i, j) => (days.a[i]!.date < days.a[j]!.date ? -1 : 1));
   if (order.slice(1).some((i, n) => !(days.a[i]!.date > days.a[order[n]!]!.date && days.b[i]!.date > days.b[order[n]!]!.date))) throw new Error("組でそろえた差：組の対応が日の順でない、または同じ日が 2 つある");
   const rows = (ds: readonly AggDay[]): DayRow[] => ds.map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, ...(jst(d.fetchedAt) ? { fetchedAt: jst(d.fetchedAt)! } : {}) }));
-  const sa = seriesOfDayRows(m.var, rows(days.a), frames.a, { where, dates: days.a.map((d) => d.date) }).series;
-  const sb = seriesOfDayRows(m.var, rows(days.b), frames.b, { where, dates: days.b.map((d) => d.date) }).series;
+  const xa = seriesOfDayRows(m.var, rows(days.a), frames.a, { where, dates: days.a.map((d) => d.date) });
+  const xb = seriesOfDayRows(m.var, rows(days.b), frames.b, { where, dates: days.b.map((d) => d.date) });
+  const [sa, sb] = [xa.series, xb.series];
   if (sa.points.length !== sb.points.length) throw new Error(`組でそろえた差：期間の日の数が違う（${sa.points.length} と ${sb.points.length}）`);
   const params = { ...Object.fromEntries(Object.entries(op.params).map(([k, p]) => [k, (p as { value: number }).value])), ...(m.params ?? {}) };
   // 両側を別々に確かめる（P5c-2 の直し、12/9）：1 回で 2 つを渡すと、取得の時刻のいちばん早いもの（前年の側を取った時刻）が
@@ -245,7 +251,11 @@ export function pairDiffOf(
   };
   const a = valueOf(sa);
   const b = valueOf(sb);
-  return { answer, result: { a, b, d: a - b, pairs, expected } };
+  const prov = new Set([...xa.facts.provisional, ...xb.facts.provisional]);
+  const usedA = sa.points.filter((_, i) => paired[i]).map((p) => p.t);
+  const usedB = sb.points.filter((_, i) => paired[i]).map((p) => p.t);
+  const provisional = [...usedA, ...usedB].filter((t) => prov.has(t)).sort();
+  return { answer, result: { a, b, d: a - b, pairs, expected, used: { a: usedA, provisional } } };
 }
 
 /**
@@ -304,6 +314,6 @@ export function pairDiffWithOnlyOf(
   const A = side(days.a, only.a);
   const B = side(days.b, only.b);
   const r = base.result;
-  return { answer: base.answer, result: { a: A.v, b: B.v, d: A.v - B.v, pairs: r.pairs, expected: r.expected, only: { a: A.used, b: B.used, matched: { a: r.a, b: r.b } } } };
+  return { answer: base.answer, result: { a: A.v, b: B.v, d: A.v - B.v, pairs: r.pairs, expected: r.expected, used: r.used, only: { a: A.used, b: B.used, matched: { a: r.a, b: r.b } } } };
 }
 

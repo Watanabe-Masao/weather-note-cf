@@ -15,7 +15,7 @@ export interface PeriodSide {
   rain: number | null;
   /** 読み込み中の日があるか（MonthStats の loading）。 */
   loading?: boolean;
-  q: { rain?: { lower?: true } };
+  q: { rain?: { lower?: true; prov?: true } };
 }
 export interface PeriodInput {
   place: string;
@@ -26,6 +26,8 @@ export interface PeriodInput {
   b: PeriodSide;
   /** 組の差。undefined＝読み込み中で差を作っていない、null＝組が足りない（short）。 */
   pair: PairDiff | null | undefined;
+  /** 組が足りないときの実際の組の数と予定の数（MK-08：不明でも数えた組を残す）。 */
+  short?: { pairs: number; expected: number };
 }
 
 const DEF = "period.rainTotal";
@@ -85,7 +87,7 @@ function single(p: PeriodInput, side: "a" | "b", partner: Partner): Claim {
     role: { side, partner },
     // 値が無いとき：読み込み中なら loading（前は missing で、同じ組の差の loading と食い違っていた。段2 完了審査 A の SA-C-09）、そうでなければ判定できない。
     value: s.rain == null ? { kind: "unknown", v: null, unit: "mm", why: s.loading ? "loading" : "undetermined" } : { kind: lower ? "lower" : "fixed", v: s.rain, unit: "mm" },
-    marks: {},
+    marks: s.q.rain?.prov ? { provisional: true } : {},
     conds: {},
     guarantee: "observed",
     source: "月・年の集計（src/ui/MonthReview.tsx statsOf → 意味の台帳 period.rainTotal）",
@@ -105,17 +107,21 @@ function diff(p: PeriodInput, partner: Partner, a: number | undefined, b: number
   const pr = p.pair;
   if (pr === undefined) return { ...base, value: { kind: "unknown", v: null, unit: "mm", why: "loading" }, conds: {}, answer: { dir: "unknown", why: "読み込み中" } };
   if (pr === null || a === undefined || b === undefined)
-    return { ...base, value: { kind: "unknown", v: null, unit: "mm", why: "short" }, conds: {}, answer: { dir: "unknown", why: "比べられる組が足りない" } };
+    return { ...base, value: { kind: "unknown", v: null, unit: "mm", why: "short" }, conds: p.short ? { pairs: p.short.pairs, expectedPairs: p.short.expected } : {}, answer: { dir: "unknown", why: "比べられる組が足りない" } };
   const only = pr.only;
   const cal = partner === "calendar";
+  const prov = pr.used?.provisional ?? [];
   return {
     ...base,
+    marks: prov.length ? { provisional: true } : {},
     value: { kind: "fixed", v: a - b, unit: "mm" },
     conds: {
       pairs: pr.pairs,
       expectedPairs: pr.expected,
       pairA: a,
       pairB: b,
+      ...(pr.used?.a.length ? { used: setOf(pr.used.a, p.plan.bands) } : {}),
+      ...(prov.length ? { provisional: prov } : {}),
       ...(cal && only ? { onlyUsed: [...only.a, ...only.b].filter((x) => x.used).map((x) => x.date), onlyUnused: [...only.a, ...only.b].filter((x) => !x.used).map((x) => x.date) } : {}),
     },
     answer: { dir: shownDirection(a, b, CLAIM_DIGITS.rain) },
