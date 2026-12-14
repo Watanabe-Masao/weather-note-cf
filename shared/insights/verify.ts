@@ -37,6 +37,8 @@ const DIRECTIONS: [string, RegExp][] = [
   ["無", /なし|ありません|無[いく]|降ら/],
 ];
 const WHO = ["昨日", "明日", "先週", "来週", "1日前", "1週前", "1日後", "1週後", "今日", "この日", "比較日", "対象日", "前年", "この1か月", "この先"];
+/** 差の主語になる相手の言葉（「この日」は見ている日を指し直すだけなので外す）。 */
+const SUBJECTS = WHO.filter((w) => w !== "この日");
 /** 意味を決める言葉：元の文にあれば AI の文にも要り、無ければ足してはいけない（言い換えると意味が変わる）。 */
 const TERMS = ["前後", "直前", "平均", "最高", "最低", "約", "朝晩", "日中", "番目", "いちばん", "ほぼ"];
 const TOPICS: [string, RegExp][] = [
@@ -58,10 +60,35 @@ const ADVICE = /上着|傘|お出かけ|日和|注意|気をつけ|ください|
 /** 数を、どの側・どの項目に結ぶかを見る言葉（段2 工程8b、SA-10・外部の P4：数と言葉の集まりが同じなら、側や最高・最低を入れ替えても通っていた）。 */
 const ITEMS = ["最高", "最低", "平均", "寒暖差", "雨", "日照", "風", "朝"];
 /**
- * 数ごとに、すぐ前にある側の言葉（WHO）と項目の言葉（ITEMS）を結んだ組（「比較日|雨|5.1」）。並べ替えた集まりで比べる。
+ * 数の役（何の数か）：数のすぐ後の単位・数え方（段3 の最初の条件 3、SA-C-07：「7日先」と「3番目」を入れ替えても通っていた）。
+ * 長いものを先に（「日分」は「日」より前）。境目の「以上・以下・未満」も役に入れる（「1mm以上の雨の日」の 1 は量ではない）。
+ */
+export const ROLE = /^(?:℃|mm|%|時間|日分|日先|日前|日後|日中|日|番目|か月|年|回|m\/s|hPa|km|m|時|分|週)(?:以上|以下|未満)?/;
+/** 数に結ぶ向き（高・低・多・少・上・下）。「同じ」「なし」は言い換えで句をまたぐので結ばない（向きの集まりの検査が見る）。 */
+const SIGNED = DIRECTIONS.filter(([k]) => "高低多少上下".includes(k));
+/** 句（「、」「。」「（」「）」で区切った所）の中の、数に結ぶ向き：前にあればいちばん近い前、無ければいちばん近い後ろ。 */
+export function clauseDirection(t: string, at: number, len: number, dirs: readonly [string, RegExp][] = SIGNED): string {
+  const stop = /[、。（）()]/;
+  let from = at;
+  while (from > 0 && !stop.test(t[from - 1]!)) from--;
+  let to = at + len;
+  while (to < t.length && !stop.test(t[to]!)) to++;
+  const near = (part: string, back: boolean) => {
+    let best = "";
+    let pos = back ? -1 : Infinity;
+    for (const [k, re] of dirs)
+      for (const m of part.matchAll(new RegExp(re.source, "g")))
+        if (back ? m.index! > pos : m.index! < pos) [best, pos] = [k, m.index!];
+    return best;
+  };
+  return near(t.slice(from, at), true) || near(t.slice(at + len, to), false);
+}
+/**
+ * 数ごとに、すぐ前にある側の言葉（WHO）と項目の言葉（ITEMS）、数の役（単位・数え方）、同じ句の向きを結んだ組（「比較日|雨|5.1|mm|」）。
+ * 並べ替えた集まりで比べる。段3 の最初の条件 3（SA-C-07）で役と向きを足した：向きだけ逆にした文・役の違う数を入れ替えた文を落とす。
  * 語順を大きく入れ替えた言い換えは、意味が同じでも落ちることがある（落ちれば決まりの文に戻るので、利用者に誤りは出ない）。
  */
-export function bindingsOf(s: string): string[] {
+export function bindingsOf(s: string, parts: { role?: boolean; dir?: boolean } = { role: true, dir: true }): string[] {
   const t = half(s);
   // 言葉の終わりがいちばん近い前の言葉（終わりが同じなら長い言葉）。
   const last = (words: string[], at: number, from = -1) => {
@@ -84,7 +111,15 @@ export function bindingsOf(s: string): string[] {
     const after = ITEMS.map((w) => [w, rest.indexOf(w)] as const).filter(([, i]) => i >= 0).sort((p, q) => p[1] - q[1] || q[0].length - p[0].length)[0];
     return after ? after[0] : last(ITEMS, at);
   };
-  return [...t.matchAll(/\d+(?:\.\d+)?(?:\/\d+)?/g)].map((m) => `${last(WHO, m.index!)}|${item(m.index!, m[0].length)}|${m[0].includes("/") ? m[0] : String(Number(m[0]))}`).sort();
+  return [...t.matchAll(/\d+(?:\.\d+)?(?:\/\d+)?/g)]
+    .map((m) => {
+      const at = m.index!;
+      const n = m[0].includes("/") ? m[0] : String(Number(m[0]));
+      const role = !parts.role ? "" : m[0].includes("/") ? "日付" : (t.slice(at + m[0].length).match(ROLE)?.[0] ?? "");
+      // 側は 2 つ：いちばん近い相手の言葉と、「この日」を飛ばした相手（「1日後（12/13）の最高は…。この日より3.6℃低い。」の 3.6 は 1日後の差）。
+      return `${last(WHO, at)}/${last(SUBJECTS, at)}|${item(at, m[0].length)}|${n}|${role}|${parts.dir ? clauseDirection(t, at, m[0].length) : ""}`;
+    })
+    .sort();
 }
 
 const has = (s: string, re: RegExp) => re.test(s);
@@ -100,8 +135,10 @@ export function verifyLine(rule: string, ai: string): VerifyReason | null {
   const count = (s: string) => s.replace(/。\s*$/, "").split("。").length;
   if (/\n/.test(a) || count(a) > count(r)) return "sentences";
   if (!sameSet(numbersOf(r), numbersOf(a))) return "numbers";
-  if (!sameSet(bindingsOf(r), bindingsOf(a))) return "binding";
+  if (!sameSet(bindingsOf(r, { role: true }), bindingsOf(a, { role: true }))) return "binding";
   for (const [, re] of DIRECTIONS) if (has(r, re) !== has(a, re)) return "direction";
+  // 向きの言葉の集まりは同じでも、数に結んだ向きが入れ替わっている（「6.3℃高く…2.1℃低い」の入れ替え。SA-C-07）。
+  if (!sameSet(bindingsOf(r), bindingsOf(a))) return "direction";
   for (const w of WHO) if (r.includes(w) !== a.includes(w)) return "who";
   for (const w of TERMS) if (r.includes(w) !== a.includes(w)) return "terms";
   for (const [, re] of TOPICS) if (has(a, re) && !has(r, re)) return "topic";
