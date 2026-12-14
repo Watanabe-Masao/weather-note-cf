@@ -50,7 +50,7 @@ export function dayMonth(x: DayInput): Insight[] {
     const k = Math.min(low, high);
     if (k <= P.month.rank)
       out.push({
-        kind: `day.monthRank.${key}`, section: "month", score: P.month.w * (1 + (P.month.rank - k) * 0.4), facts: { [key]: v, rank: k, days: all.length + 1 },
+        kind: `day.monthRank.${key}`, section: "month", score: P.month.w * (1 + (P.month.rank - k) * P.month.rankStep), facts: { [key]: v, rank: k, days: all.length + 1 },
         // 順位は集まりに予報の日が 1 日でもあれば「見込み」（12/14 渡辺さん a、段2 完了審査 A の SA-C-03。#1017 の週の差と同じ決まり：
         // 予報の値が変われば順位も入れ替わる。見ている日が実績でも、先の 7 日の予報が集まりに入る）。観測の日だけの順位は段3 の並べ替えで決める。
         text: `${name}${shown(row, v)}℃は、${span}で${ord(k)}${low <= high ? "低い" : "高い"}${anyFc ? "見込み" : ""}。`,
@@ -69,7 +69,7 @@ export function dayMonth(x: DayInput): Insight[] {
       const k = steps.filter((q) => (d < 0 ? q < d : q > d)).length + 1;
       if (k <= P.month.rank)
         out.push({
-          kind: "day.monthStep", section: "month", score: P.month.w * (1 + (P.month.rank - k) * 0.4), facts: { step: Math.abs(d), rank: k },
+          kind: "day.monthStep", section: "month", score: P.month.w * (1 + (P.month.rank - k) * P.month.rankStep), facts: { step: Math.abs(d), rank: k },
           text: `1日前からの${d < 0 ? "下がり幅" : "上がり幅"}（${f1(Math.abs(d))}℃）は、この1か月で${ord(k)}大きい${fc ? "見込み" : ""}。`,
           rows: [{ k: `1日前からの${d < 0 ? "下がり幅" : "上がり幅"}`, v: `${f1(Math.abs(d))}℃`, d: `この1か月で${ord(k)}大きい`, fc }],
         });
@@ -93,17 +93,17 @@ export function dayMonth(x: DayInput): Insight[] {
       ],
     });
   } else {
-    out.push({ kind: "day.trend", section: "month", score: 0.6, facts: { mean: +line.mean.toFixed(1) }, text: `この1か月、最高気温にはっきりした上がり下がりの流れはない。平均は${f1(line.mean)}℃。`, rows: [{ k: "最高気温の流れ", v: "はっきりしない", d: `平均${f1(line.mean)}℃` }] });
+    out.push({ kind: "day.trend", section: "month", score: P.month.flatScore, facts: { mean: +line.mean.toFixed(1) }, text: `この1か月、最高気温にはっきりした上がり下がりの流れはない。平均は${f1(line.mean)}℃。`, rows: [{ k: "最高気温の流れ", v: "はっきりしない", d: `平均${f1(line.mean)}℃` }] });
   }
   // この先：先の7日の最高の平均を、直前の7日と比べる（今日と先の日だけ）。
   const ah = aheadOf(x.date, x.today, before, after);
   if (ah) {
     const { ma, d, days } = ah;
     out.push({
-      kind: "day.trendAhead", section: "ahead", score: P.month.w * cap(Math.max(0.6, Math.abs(d) / 3)), facts: { meanAhead: +ma.toFixed(1), d: Math.abs(d), days },
+      kind: "day.trendAhead", section: "ahead", score: P.month.w * cap(Math.max(P.month.aheadFloor, Math.abs(d) / P.month.aheadStep)), facts: { meanAhead: +ma.toFixed(1), d: Math.abs(d), days },
       // 1文に判断は1つ：平均の値そのもの（20.8℃）は短い形（気温の面）に。文は、直前の7日との差だけを言う。
-      text: `この先${days}日の最高気温は、直前の7日${Math.abs(d) < 1 ? "と平均でほぼ同じ" : `より平均で${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}見込み。`,
-      rows: [{ k: `この先${days}日の平均`, v: `${f1(ma)}℃`, d: `直前の7日${Math.abs(d) < 1 ? "とほぼ同じ" : `より ${signed(d)}`}`, fc: true }],
+      text: `この先${days}日の最高気温は、直前の7日${Math.abs(d) < P.month.aheadSame ? "と平均でほぼ同じ" : `より平均で${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}見込み。`,
+      rows: [{ k: `この先${days}日の平均`, v: `${f1(ma)}℃`, d: `直前の7日${Math.abs(d) < P.month.aheadSame ? "とほぼ同じ" : `より ${signed(d)}`}`, fc: true }],
     });
   }
   return out;
@@ -127,7 +127,7 @@ export function trendOf(before: WeatherRow[], max: number, key: "max" | "min" | 
 export function aheadOf(date: string, today: string, before: WeatherRow[], after: WeatherRow[], key: "max" | "min" | "temp" = "max") {
   const a7 = after.slice(0, 7);
   const b7 = before.slice(-7);
-  if (!(date >= today && a7.length >= 5 && b7.length >= 5)) return null;
+  if (!(date >= today && a7.length >= P.month.aheadMin && b7.length >= P.month.aheadMin)) return null;
   const ma = a7.reduce((s, r) => s + n(r[key])!, 0) / a7.length;
   const mb = b7.reduce((s, r) => s + n(r[key])!, 0) / b7.length;
   return { ma, d: +(ma - mb).toFixed(1), days: a7.length };
