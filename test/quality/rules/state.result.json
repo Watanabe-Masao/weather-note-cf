@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/state.json",
  "only": false,
- "head": "e1c7054c",
- "at": "2026-12-13T15:40:14.067Z",
+ "head": "205bc44b",
+ "at": "2026-12-14T01:05:05.773Z",
  "results": [
   {
    "rule": "S1",
@@ -346,6 +346,50 @@
      "message": "AssertionError: expected 'この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分か…' to be 'この日の記録を取れませんでした' // Object.is equality",
      "received": [
       "この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分か…"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S2b",
+   "mutation": "S2b-c2",
+   "why": "店から日の主張を作るとき、読み込み中を「見つからない」と持つ（12/14 段2 完了審査 A の M24：読み込み中の日に「記録が見つかりません」と出る）",
+   "wrong": "missing｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）",
+   "catch": [
+    {
+     "file": "test/data/claims-child-side.test.ts",
+     "test": "店から作る日の主張：値が無いわけ（M24・M23） 読み込み中の日は「読み込み中」で、無いとは言わない（DS-10「まだ分からないを、ないと同じに見せない」）",
+     "wrong": "出た：missing",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 出た：missing｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）",
+     "received": [
+      "Error: 出た：missing｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）\n要る：loading｜（言わない）"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S2b",
+   "mutation": "S2b-c3",
+   "why": "先の日で行が無いとき、過ぎた日の言い方にする（12/14 段2 完了審査 A の M23）",
+   "wrong": "outside｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）",
+   "catch": [
+    {
+     "file": "test/data/claims-child-side.test.ts",
+     "test": "店から作る日の主張：値が無いわけ（M24・M23） 先の日で行が無い：予報の範囲の外なので「この日の予報はありません」（過ぎた日の言い方にしない）",
+     "wrong": "出た：outside｜この日の記録",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 出た：outside｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）",
+     "received": [
+      "Error: 出た：outside｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）\n要る：outside｜この日の予報はありません"
      ],
      "reason": "狙った誤答で落ちた"
     }

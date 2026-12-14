@@ -112,6 +112,11 @@
      "module": "shared/insights/words.ts",
      "expr": "M.diff(22.14,19.26)",
      "expect": 2.8
+    },
+    {
+     "module": "src/claimPeriodWords.ts",
+     "expr": "M.claimDiffText({value:{kind:'fixed'},conds:{pairA:22.14,pairB:21.26}},1)",
+     "expect": "+0.8"
     }
    ],
    "mutations": [
@@ -158,6 +163,24 @@
      "probe": {
       "module": "shared/insights/words.ts",
       "expr": "M.diff(22.14,19.26)"
+     }
+    },
+    {
+     "id": "C04-c1",
+     "why": "組の差の文字を、引いてから丸めた差で書く（12/14 段2 完了審査 A の M17、B の C12）",
+     "file": "src/claimPeriodWords.ts",
+     "find": "return `${signedDiff(pairA, pairB, digits)}${days}`;",
+     "replace": "return `${signedDiff(+(pairA - pairB).toFixed(digits), 0, digits)}${days}`;",
+     "catch": [
+      {
+       "file": "test/data/claims-child-side.test.ts",
+       "test": "組の差の文字（月・年のタイル。M17・M18、B の C12） 差は見せる桁どうし（22.1 − 21.3 = 0.8。引いてから丸めると 0.9）",
+       "wrong": "出た：+0.9"
+      }
+     ],
+     "probe": {
+      "module": "src/claimPeriodWords.ts",
+      "expr": "M.claimDiffText({value:{kind:'fixed'},conds:{pairA:22.14,pairB:21.26}},1)"
      }
     }
    ],
@@ -1279,6 +1302,16 @@
      "module": "src/daySummaryLines.ts",
      "expr": "(()=>{const L=M.summaryLines({row:{date:'2026-12-16',n:16,type:'forecast',provider:'OM',raw:{},quality:{},rain:12.6,sun:9.04},hours:[],feelWord:null,nextMin:null,daytime:{from:516,to:1045},sun:{rise:'6:45',set:'16:59'},past:false});return L.find(l=>l.label==='雨').text+'／'+L.find(l=>l.label==='空・光').text})()",
      "expect": "雨 12.6mmの見込み／日照 9.0時間の見込み。日の出 6:45・日の入り 16:59"
+    },
+    {
+     "module": "shared/insights/month.ts",
+     "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayMonth({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').rows[0].fc})()",
+     "expect": true
+    },
+    {
+     "module": "shared/insights/day.ts",
+     "expr": "M.dayOwn({date:'2026-12-15',today:'2026-12-13',row:{date:'2026-12-15',n:15,type:'forecast',provider:'JMA',raw:{},quality:{},max:25,min:10,rain:0,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.diurnal').rows[0].fc",
+     "expect": true
     }
    ],
    "mutations": [
@@ -1560,6 +1593,42 @@
      "probe": {
       "module": "src/daySummaryLines.ts",
       "expr": "(()=>{const L=M.summaryLines({row:{date:'2026-12-16',n:16,type:'forecast',provider:'OM',raw:{},quality:{},rain:12.6,sun:9.04},hours:[],feelWord:null,nextMin:null,daytime:{from:516,to:1045},sun:{rise:'6:45',set:'16:59'},past:false});return L.find(l=>l.label==='雨').text+'／'+L.find(l=>l.label==='空・光').text})()"
+     }
+    },
+    {
+     "id": "C23-i10",
+     "why": "前後 1 か月の順位の短い形の行で、予報の印を見ている日が予報のときだけにする（B の S4）",
+     "file": "shared/insights/month.ts",
+     "find": "d: span, fc: anyFc }],",
+     "replace": "d: span, fc }],",
+     "catch": [
+      {
+       "file": "test/data/claims-child-side.test.ts",
+       "test": "短い形の予報の印（B の S4・S4c） 前後 1 か月の順位：集まりに予報が入れば、短い形の行にも予報の印",
+       "wrong": "出た：false"
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/month.ts",
+      "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayMonth({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').rows[0].fc})()"
+     }
+    },
+    {
+     "id": "C23-i11",
+     "why": "予報の日の寒暖差の短い形の行で、予報の印を落とす（B の S4c）",
+     "file": "shared/insights/day.ts",
+     "find": "d: \"大きめ\", own: true, fc }",
+     "replace": "d: \"大きめ\", own: true }",
+     "catch": [
+      {
+       "file": "test/data/claims-child-side.test.ts",
+       "test": "短い形の予報の印（B の S4・S4c） 予報の日の寒暖差：短い形の行にも予報の印",
+       "wrong": "出た：undefined"
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/day.ts",
+      "expr": "M.dayOwn({date:'2026-12-15',today:'2026-12-13',row:{date:'2026-12-15',n:15,type:'forecast',provider:'JMA',raw:{},quality:{},max:25,min:10,rain:0,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.diurnal').rows[0].fc"
      }
     }
    ],

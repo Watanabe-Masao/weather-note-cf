@@ -370,6 +370,16 @@
      "module": "src/data/dayClaimOf.ts",
      "expr": "M.claimMissingText(M.dayClaimOf({getDay:()=>({state:'error'})},'47893','2025-11-10','2026-12-13','max'))",
      "expect": "この日の記録を取れませんでした"
+    },
+    {
+     "module": "src/data/dayClaimOf.ts",
+     "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'empty',row:null})},'47893','2026-12-10','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c)})()",
+     "expect": "loading｜null"
+    },
+    {
+     "module": "src/data/dayClaimOf.ts",
+     "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'ready',row:null})},'47893','2026-12-30','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c)})()",
+     "expect": "outside｜この日の予報はありません"
     }
    ],
    "mutations": [
@@ -407,6 +417,42 @@
      "probe": {
       "module": "src/data/dayClaimOf.ts",
       "expr": "M.claimMissingText(M.dayClaimOf({getDay:()=>({state:'error'})},'47893','2025-11-10','2026-12-13','max'))"
+     }
+    },
+    {
+     "id": "S2b-c2",
+     "why": "店から日の主張を作るとき、読み込み中を「見つからない」と持つ（12/14 段2 完了審査 A の M24：読み込み中の日に「記録が見つかりません」と出る）",
+     "file": "src/data/dayClaimOf.ts",
+     "find": "st === \"loading\" ? \"loading\" : st === \"failed\"",
+     "replace": "st === \"failed\"",
+     "catch": [
+      {
+       "file": "test/data/claims-child-side.test.ts",
+       "test": "店から作る日の主張：値が無いわけ（M24・M23） 読み込み中の日は「読み込み中」で、無いとは言わない（DS-10「まだ分からないを、ないと同じに見せない」）",
+       "wrong": "出た：missing"
+      }
+     ],
+     "probe": {
+      "module": "src/data/dayClaimOf.ts",
+      "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'empty',row:null})},'47893','2026-12-10','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c)})()"
+     }
+    },
+    {
+     "id": "S2b-c3",
+     "why": "先の日で行が無いとき、過ぎた日の言い方にする（12/14 段2 完了審査 A の M23）",
+     "file": "src/data/dayClaimOf.ts",
+     "find": "guarantee: future ? \"forecast\" : \"observed\",",
+     "replace": "guarantee: \"observed\",",
+     "catch": [
+      {
+       "file": "test/data/claims-child-side.test.ts",
+       "test": "店から作る日の主張：値が無いわけ（M24・M23） 先の日で行が無い：予報の範囲の外なので「この日の予報はありません」（過ぎた日の言い方にしない）",
+       "wrong": "出た：outside｜この日の記録"
+      }
+     ],
+     "probe": {
+      "module": "src/data/dayClaimOf.ts",
+      "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'ready',row:null})},'47893','2026-12-30','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c)})()"
      }
     }
    ],

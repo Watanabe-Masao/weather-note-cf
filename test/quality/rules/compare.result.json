@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "a348752d",
- "at": "2026-12-14T00:51:53.961Z",
+ "head": "205bc44b",
+ "at": "2026-12-14T01:08:20.748Z",
  "results": [
   {
    "rule": "C01",
@@ -109,6 +109,28 @@
      "message": "Error: K3 表の差「2.8℃」が文に無い：寒暖差が10.1℃と大きめ。／最高気温は1日前より2.9℃高い。1週前の木曜（12/3）より2.1℃高い。／1日後（12/11）の最高気温は20.0℃。この日より2.1℃低い。1週後の木曜（12/17）の最高気温は20.0℃。この日より2.1℃低い見込み。／最高気温22.1℃は、前後1か月（41日分、先は7日先の予報まで）でいちばん高い見込み。／最",
      "received": [
       "Error: K3 表の差「2.8℃」が文に無い：寒暖差が10.1℃と大きめ。／最高気温は1日前より2.9℃高い。1週前の木曜（12/3）より2.1℃高い。／1日後（12/11）の最高気温は20.0℃。この日より2.1℃低い。1週後の木曜（12/17）の最高気温は20.0℃。この日より2.1℃低い見込み。／最高気温22"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C04",
+   "mutation": "C04-c1",
+   "why": "組の差の文字を、引いてから丸めた差で書く（12/14 段2 完了審査 A の M17、B の C12）",
+   "wrong": "+0.9",
+   "catch": [
+    {
+     "file": "test/data/claims-child-side.test.ts",
+     "test": "組の差の文字（月・年のタイル。M17・M18、B の C12） 差は見せる桁どうし（22.1 − 21.3 = 0.8。引いてから丸めると 0.9）",
+     "wrong": "出た：+0.9",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 出た：+0.9",
+     "received": [
+      "Error: 出た：+0.9\n要る：+0.8"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -1225,6 +1247,50 @@
      "message": "Error: 出た：雨 12.6mmの見込み／日照 9.0時間。日の出 6:45・日の入り 16:59",
      "received": [
       "Error: 出た：雨 12.6mmの見込み／日照 9.0時間。日の出 6:45・日の入り 16:59\n要る：雨 12.6mmの見込み／日照 9.0時間の見込み。日の出 6:45・日の入り 16:59"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C23",
+   "mutation": "C23-i10",
+   "why": "前後 1 か月の順位の短い形の行で、予報の印を見ている日が予報のときだけにする（B の S4）",
+   "wrong": false,
+   "catch": [
+    {
+     "file": "test/data/claims-child-side.test.ts",
+     "test": "短い形の予報の印（B の S4・S4c） 前後 1 か月の順位：集まりに予報が入れば、短い形の行にも予報の印",
+     "wrong": "出た：false",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 出た：false",
+     "received": [
+      "Error: 出た：false\n要る：true"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C23",
+   "mutation": "C23-i11",
+   "why": "予報の日の寒暖差の短い形の行で、予報の印を落とす（B の S4c）",
+   "wrong": "__undefined__",
+   "catch": [
+    {
+     "file": "test/data/claims-child-side.test.ts",
+     "test": "短い形の予報の印（B の S4・S4c） 予報の日の寒暖差：短い形の行にも予報の印",
+     "wrong": "出た：undefined",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 出た：undefined",
+     "received": [
+      "Error: 出た：undefined\n要る：true"
      ],
      "reason": "狙った誤答で落ちた"
     }

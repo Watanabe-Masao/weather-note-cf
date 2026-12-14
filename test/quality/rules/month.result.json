@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "d7e012a7",
- "at": "2026-12-13T17:24:44.752Z",
+ "head": "205bc44b",
+ "at": "2026-12-14T01:06:47.744Z",
  "results": [
   {
    "rule": "Y6",
@@ -836,6 +836,28 @@
      "message": "AssertionError: expected '−10.0' to be '+10.0' // Object.is equality",
      "received": [
       "−10.0"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y7",
+   "mutation": "Y7-c1",
+   "why": "月・年のタイルの組の差の文字で、相手の無い日を足した断りを落とす（12/14 段2 完了審査 A の M18）",
+   "wrong": false,
+   "catch": [
+    {
+     "file": "test/data/claims-child-side.test.ts",
+     "test": "組の差の文字（月・年のタイル。M17・M18、B の C12） 相手の無い日（うるう日）を足していれば、その断りも添える",
+     "wrong": "出た：+10.0（364日で）",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 出た：+10.0（364日で）",
+     "received": [
+      "Error: 出た：+10.0（364日で）\n要る：+10.0（364日と2/29で）"
      ],
      "reason": "狙った誤答で落ちた"
     }
