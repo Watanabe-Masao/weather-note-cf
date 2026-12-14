@@ -1,6 +1,7 @@
 // 実例 1：今日（ある日）の最高・最低・雨の主張（段2 工程2、移すだけ）。日の行から作る。
 // 最高・最低は日の行の値（dayHighLow：どの画面もここから。時間ごとの値から計算し直さない）。雨は日の行の量。
 // 印は項目ごと（SA-03）：予報の行なら、その項目に「予報」。資料不足（気象庁の表の「]」）・現象なし（「--」）も項目ごと。
+import { whyMissing } from "../availability";
 import type { WeatherRow } from "../types";
 import type { Claim, ClaimMarks, ClaimValue } from "./types";
 
@@ -13,7 +14,10 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
   const v = num(row[item]);
   const unit = item === "rain" ? "mm" : "℃";
   const value: ClaimValue =
-    v != null ? { kind: "fixed", v, unit } : { kind: "unknown", v: null, unit, why: q === "insufficient" ? "insufficient" : "missing" };
+    v != null
+      ? { kind: "fixed", v, unit }
+      : // 無いわけは値が無いわけの正本から（× は欠測、/// は観測値なし、空欄は判定できない。段3 の最初の条件 1）。資料不足だけは主張の側。
+        { kind: "unknown", v: null, unit, why: q === "insufficient" ? "insufficient" : (whyMissing({ field: item, date: row.date, state: "ready", rows: [row], forecast: fc, station: place }) ?? "undetermined") };
   const marks: ClaimMarks = {
     ...(fc ? { forecast: true as const } : {}),
     ...(q === "insufficient" ? { insufficient: true as const } : {}),

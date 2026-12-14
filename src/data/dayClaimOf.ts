@@ -12,7 +12,7 @@ export function dayClaimOf(store: WeatherStore | null, station: string, date: st
   if (row) return dayValueClaim(row, station, item);
   const future = date > today;
   const st = dayStateOf(store, station, date);
-  const why: UnknownWhy = st === "loading" ? "loading" : st === "failed" ? "failed" : future ? "outside" : "missing";
+  const why: UnknownWhy = st === "loading" ? "loading" : st === "failed" ? "failed" : future ? "outside" : "undetermined";
   return {
     key: { place: station, item, grain: "day", span: { from: date, to: date }, side: "a", def: `day.${item}` },
     value: { kind: "unknown", v: null, unit: item === "rain" ? "mm" : "℃", why },
@@ -27,5 +27,5 @@ export function dayClaimOf(store: WeatherStore | null, station: string, date: st
 export function claimMissingText(c: Claim): string | null {
   const w = c.value.why;
   const future = c.guarantee === "forecast";
-  return w === "failed" ? missingText("failed", "day", future) : w === "missing" || w === "outside" ? missingText("none", "day", future) : null;
+  return w === "failed" ? missingText("failed", "day", future) : w === "undetermined" || w === "outside" ? missingText("none", "day", future) : null;
 }

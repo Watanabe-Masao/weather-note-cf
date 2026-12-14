@@ -9,6 +9,8 @@ import type { Claim, ClaimKey, Direction, Partner } from "./types";
 /** 期間の集計の片側（MonthStats の要るところだけ）。 */
 export interface PeriodSide {
   rain: number | null;
+  /** 読み込み中の日があるか（MonthStats の loading）。 */
+  loading?: boolean;
   q: { rain?: { lower?: true } };
 }
 export interface PeriodInput {
@@ -36,7 +38,8 @@ function single(p: PeriodInput, side: "a" | "b", partner: Partner): Claim {
   const lower = !!s.q.rain?.lower;
   return {
     key: { place: p.place, item: "rain", grain: p.grain, span: p.span[side], side, partner, def: DEF },
-    value: s.rain == null ? { kind: "unknown", v: null, unit: "mm", why: "missing" } : { kind: lower ? "lower" : "fixed", v: s.rain, unit: "mm" },
+    // 値が無いとき：読み込み中なら loading（前は missing で、同じ組の差の loading と食い違っていた。段2 完了審査 A の SA-C-09）、そうでなければ判定できない。
+    value: s.rain == null ? { kind: "unknown", v: null, unit: "mm", why: s.loading ? "loading" : "undetermined" } : { kind: lower ? "lower" : "fixed", v: s.rain, unit: "mm" },
     marks: {},
     conds: {},
     guarantee: "observed",
