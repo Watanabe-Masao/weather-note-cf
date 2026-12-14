@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import { AREAS, areaScore, buildMap, reached, score, weightedMedian } from "../../scripts/protection-map.mjs";
 
 // 守られ方の地図（段1-M8、工程表 rd-1m）。今の木を数えて、記録（protection-map.json）と比べる。
-// 見張るのは 2 つ：所の点が下がらない／守りの無い大きなファイル（守られ方 0・200 行以上）が増えない。
-// 減らすこと・上げることを目標にはしない（ラチェットの決まり）。上がったら PROTECT_WRITE=1 で記録を締める。
-// 記録をゆるめる（下げる）ときは、理由を PR に書き、渡辺さんの OK をもらう。
+// 止める見張りは 1 つ：守りの無い大きなファイル（守られ方 0・200 行以上）が増えない（点ではなく「守りが 0 か」を見る）。
+// 所の点は記録するだけ（下がっても落とさず、知らせに出す）。12/14 段2 の試験の見直し F、渡辺さんの OK：点は試験の数から作るので、
+// 意味の無い試験を消すと下がり、整理を止めていた。決まり「守られ方の点は合格の基準にしない」（docs/test-quality.md 1 章）と合わせた。
+// 記録を書き直すのは PROTECT_WRITE=1。
 const FILE = "test/quality/protection-map.json";
 
 type Row = { file: string; lines: number; tests: number; variant: number; watch: number; e2e: number; wpe: boolean; score: number };
@@ -50,6 +51,9 @@ describe("守られ方の地図（段1-M8）", () => {
     expect(a.missing).toEqual(["x"]);
   });
 
+  // この試験は道具の計算（reached）の確かめで、今の木の点で CI を止めてはいない（作った例の行だけを見る）。残すのは後ろ半分のため：
+  // 守られ方 0 のファイルがあれば、平均の点が高くても「届いた」にしない（平均で 0 を打ち消さない）。「届いた」は地図の参考の欄で、
+  // 段1 の目印からは 12/12 に外した。点そのものは合格の基準にしない（12/14 試験の見直し F）。
   it("所が届いた：点が中央値以上で、守られ方 0 のファイルが無い（平均で 0 を打ち消さない）", () => {
     const rows = [
       { file: "a", lines: 10, score: 0 },
@@ -69,8 +73,12 @@ describe("守られ方の地図（段1-M8）", () => {
     expect(Object.keys(saved.areas).sort()).toEqual(Object.keys(map.areas).sort());
   });
 
-  it("所の点が記録より下がらない（下げるなら理由と渡辺さんの OK）", () => {
-    for (const [k, a] of Object.entries(map.areas)) expect(a.score!, k).toBeGreaterThanOrEqual((saved.areas[k].score ?? 0) - 0.001);
+  it("所の点は記録するだけ（下がっても落とさない。下がった所は知らせに出す）", () => {
+    const down = Object.entries(map.areas)
+      .filter(([k, a]) => a.score != null && a.score < (saved.areas[k].score ?? 0) - 0.001)
+      .map(([k, a]) => `${k}：${saved.areas[k].score} → ${a.score}`);
+    if (down.length) console.warn(`守られ方の点が記録より下がった所（参考。止めない）：\n${down.join("\n")}`);
+    expect(Object.keys(map.areas).length).toBeGreaterThan(0);
   });
 
   it("守りの無い大きなファイル（守られ方 0・200 行以上）が増えない", () => {
