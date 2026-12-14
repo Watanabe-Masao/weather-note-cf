@@ -7,6 +7,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { dayInsights, pairInsights } from "../../shared/insights";
+import type { Insight } from "../../shared/insights/types";
+import { INSIGHT_KINDS } from "../../shared/insights/roles";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
@@ -34,18 +36,35 @@ function rows(from: string, n: number, over: Record<string, Record<string, unkno
 }
 /** 数を含む文だけ（予報の印を見るのは、値を言う文）。 */
 const withNumber = (ts: string[]) => ts.filter((t) => /\d/.test(t));
-const dayTexts = (store: unknown, date: string) => dayInsights(dayInputOf(store as never, ST, date, TODAY, null)).map((i) => i.text);
+/** 場面に出た気づきの種類（kinds。段3 の最初の条件 4：場面が種類を覆うか）。 */
+const SEEN = new Set<string>();
+/**
+ * 候補を丸ごと（段3 の最初の条件 4、B 5 章）：文（text）・見出し（head）・見出しの条件（note）・短い形（rows の「何と／どうか／一言」）。
+ * 前は文だけを見ていて、見出しと短い形の数は確かめていなかった。
+ */
+const whole = (list: Insight[], forecastOnly = false) =>
+  list.flatMap((i) => {
+    SEEN.add(i.kind.startsWith("day.monthRank.") ? "day.monthRank" : i.kind);
+    // K1 の予報の場面：文・見出しと、その日の値を言う短い形。範囲の注（note）と、ほかの日の値の短い形（前後の日：k が「1日前」「明日」
+    // などで始まる。その日の値が実績か予報かは行の fc が言う）は、予報の日の値を言う所ではないので外す。fc が付いていない行は「見込み」無しで読まれる。
+    if (forecastOnly)
+      return [
+        i.text,
+        i.head ?? "",
+        ...(i.rows ?? []).filter((r) => !/^(1日前|1週前|昨日|一昨日|1日後|1週後|明日|明後日)/.test(r.k)).map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? "の見込み" : ""}`),
+      ].filter(Boolean);
+    // 短い形は、画面が読み上げる形（src/ui/DayDetail.tsx の rows の aria：「何と どうか 一言」、予報の行は「の見込み」）で 1 つの文にする。
+    return [i.text, i.head ?? "", i.note ?? "", ...(i.rows ?? []).map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? "の見込み" : ""}`)].filter(Boolean);
+  });
+const dayTexts = (store: unknown, date: string) => whole(dayInsights(dayInputOf(store as never, ST, date, TODAY, null)));
 /**
  * 予報の日の、その日のことを言う文（K1）。「この1か月の流れ」（day.trend）は前の 30 日の観測した日の流れの文で、
  * その日の文ではないので外す（12/14 渡辺さん b：流れは観測した日だけで作る。test/insights/trend-observed.test.ts）。
  */
-const dayForecastTexts = (store: unknown, date: string) => withNumber(dayInsights(dayInputOf(store as never, ST, date, TODAY, null)).filter((i) => i.kind !== "day.trend").map((i) => i.text));
+const dayForecastTexts = (store: unknown, date: string) => withNumber(whole(dayInsights(dayInputOf(store as never, ST, date, TODAY, null)).filter((i) => i.kind !== "day.trend"), true));
 /** 前後 1 か月の順位の候補の文と見出し（集まりに予報が入るかの場面。見出しも同じ印が要る）。 */
 const rankTexts = (store: unknown, date: string) =>
-  dayInsights(dayInputOf(store as never, ST, date, TODAY, null))
-    .filter((i) => i.kind.startsWith("day.monthRank"))
-    .flatMap((i) => [i.text, i.head ?? ""])
-    .filter(Boolean);
+  whole(dayInsights(dayInputOf(store as never, ST, date, TODAY, null)).filter((i) => i.kind.startsWith("day.monthRank")), true);
 /** 観測だけの場面（12/14 試験の見直し B：K1 の反対側）：日の行を全部観測にし、今日を先に置く（前後 1 か月の集まりにも予報が入らない）。 */
 const LATER = "2027-01-30";
 function actualRows(from: string, n: number, over: Record<string, Record<string, unknown>> = {}): Record<string, WeatherRow> {
@@ -56,9 +75,8 @@ function actualRows(from: string, n: number, over: Record<string, Record<string,
   }
   return out;
 }
-const observedDayTexts = (store: unknown, date: string) =>
-  dayInsights(dayInputOf(store as never, ST, date, LATER, null)).flatMap((i) => [i.text, i.head ?? ""]).filter(Boolean);
-const pairTexts = (store: unknown, a: string, b: string) => pairInsights(pairInputOf(store as never, ST, a, b, null, TODAY)).map((i) => i.text);
+const observedDayTexts = (store: unknown, date: string) => whole(dayInsights(dayInputOf(store as never, ST, date, LATER, null)));
+const pairTexts = (store: unknown, a: string, b: string, typhoon: { target: boolean; compare: boolean } | null = null) => whole(pairInsights(pairInputOf(store as never, ST, a, b, typhoon, TODAY)));
 const summaryTexts = (row: WeatherRow, past: boolean) =>
   summaryLines({ row, hours: [], feelWord: null, nextMin: null, daytime: { from: 516, to: 1045 }, sun: { rise: "6:45", set: "16:59" }, past }).map((l) => l.text);
 
@@ -88,7 +106,12 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
           ...observedDayTexts(storeWith(FIXED, actualRows("2026-10-20", 102, { "2026-12-10": { windMax: 20, gust: 30 } })), "2026-12-10"),
         ],
         // ふつうの場面：過ぎた日と、今日（明日は予報で最高 24・最低 4 の整数。文でも 24.0℃ と書く、P2）。
-        plain: [...dayTexts(storeWith(FIXED, base), "2026-12-10"), ...dayTexts(storeWith(FIXED, { ...base, "2026-12-14": R("2026-12-14", "forecast", { max: 24, min: 4 }) }), TODAY)],
+        // 台風の文（day.typhoon）は呼ぶ側が作った文をそのまま出す（shared/insights/day.ts）。ここでは種類が場面に出ることだけを見る。
+        plain: [
+          ...dayTexts(storeWith(FIXED, base), "2026-12-10"),
+          ...dayTexts(storeWith(FIXED, { ...base, "2026-12-14": R("2026-12-14", "forecast", { max: 24, min: 4 }) }), TODAY),
+          ...whole(dayInsights(dayInputOf(storeWith(FIXED, base) as never, ST, "2026-12-10", TODAY, "台風の暴風域に入るおそれがありました。"))),
+        ],
         // 12/10 の最高 22.14、前の日 19.26：表は 22.1 と 19.3 で差 2.8（引いてから丸めると 2.9）。
         diff: { texts: dayTexts(storeWith(FIXED, { ...base, "2026-12-09": R("2026-12-09", "actual", { max: 19.26 }), "2026-12-10": R("2026-12-10", "actual", { max: 22.14 }) }), "2026-12-10"), want: "2.8℃", wrong: "2.9℃" },
         // 12/10 の最低 3.44 は資料不足（気象庁の表の「]」）：文の材料から外す（冷え込みの文に 3.4 を出さない）。
@@ -109,7 +132,14 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
       return {
         // 対象日も比較日も予報（12/17 と 12/24）：雨の違いと週の差。
         forecast: withNumber(pairTexts(storeWith(FIXED, { ...wet, ...Object.fromEntries([-3, -2, -1, 0, 1, 2, 3].map((k) => [addDays("2026-12-24", k), R(addDays("2026-12-24", k), "forecast", { max: 23.04 })])) }), "2026-12-17", "2026-12-24")),
-        plain: pairTexts(storeWith(FIXED, base), "2026-12-10", "2025-12-10"),
+        plain: [
+          ...pairTexts(storeWith(FIXED, base), "2026-12-10", "2025-12-10"),
+          // 種類を覆う場面（kinds）：日照の違い・祝日の違い・台風の日の違い・値の種類の違い（対象日は予報、比較日は実績）。
+          ...pairTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { sun: 9.04 }), "2025-12-10": R("2025-12-10", "actual", { sun: 0.04 }) }), "2026-12-10", "2025-12-10"),
+          ...pairTexts(storeWith(FIXED, { ...rows("2026-11-15", 20) }), "2026-11-23", "2026-11-30"),
+          ...pairTexts(storeWith(FIXED, base), "2026-12-10", "2025-12-10", { target: true, compare: false }),
+          ...pairTexts(storeWith(FIXED, base), "2026-12-17", "2025-12-17"),
+        ],
         // 観測だけの場面：12/10 と前年の 12/10（どちらの前後 7 日も観測）。雨の違いのある組も。
         // 比較日の週が 7 日とも 3.0℃ 高い組（週の差を言い切る文）も入れる。
         observed: [
@@ -195,11 +225,12 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
     files: ["shared/insights/issue.ts"],
     scenes: () => {
       const slot = (word: string, max: number, min: number) => ({ word, kind: "VPFD51" as const, max, min });
-      const x = (o: Partial<IssueInput>): IssueInput => ({ when: "past", slots: [slot("2日前17時", 18, 9), slot("前日17時", 20, 10)], focus: slot("前日17時", 20, 10), actual: { max: 22.14, min: 9.36 }, actualMaxOf: { VPFD51: 22.14 }, soFar: null, changes: { temp: 1, rain: 0, pairs: 3 }, ...o });
-      const t = (o: Partial<IssueInput>) => issueInsights(x(o)).flatMap((i) => [i.text, i.head ?? ""]).filter(Boolean);
+      const x = (o: Partial<IssueInput>): IssueInput => ({ when: "past", slots: [slot("3日前17時", 17, 8), slot("2日前17時", 18, 9), slot("前日17時", 20, 10)], focus: slot("前日17時", 20, 10), actual: { max: 22.14, min: 9.36 }, actualMaxOf: { VPFD51: 22.14 }, soFar: null, changes: { temp: 1, rain: 0, pairs: 3 }, ...o });
+      const t = (o: Partial<IssueInput>) => whole(issueInsights(x(o)));
       return {
         observed: t({}),
-        plain: [...t({}), ...t({ when: "today", actual: null, soFar: { upTo: 14, max: 21.06 } }), ...t({ when: "ahead", actual: null })],
+        // 今日は 15 時を過ぎてから「ここまでの実績」を言う（issue.soFar）。過ぎた日は発表が 3 つ以上で「いちばん近かった発表」（issue.closest）。
+        plain: [...t({}), ...t({ when: "today", actual: null, soFar: { upTo: 16, max: 21.06 } }), ...t({ when: "ahead", actual: null })],
       };
     },
   },
@@ -260,6 +291,14 @@ function files(dir: string): string[] {
 }
 type Site = { area: "画面の文" | "β・試作" | "管理" | "文でない"; when: string; why: string };
 const AREAS = ["画面の文", "β・試作", "管理", "文でない"];
+describe("場面が気づきの種類を覆う（kinds。段3 の最初の条件 4）", () => {
+  it("種類の表（shared/insights/roles.ts INSIGHT_KINDS）のどの種類も、どれかの場面に出ている", () => {
+    for (const r of REGISTRY) r.scenes();
+    const missing = INSIGHT_KINDS.filter((k) => !SEEN.has(k));
+    if (missing.length) throw new Error(`場面に出ない種類：${missing.join("・")}`);
+  });
+});
+
 describe("見張りの拾い方そのもの（見張りの確かめ）", () => {
   // 答えは手で書いた。単位の表の単位ごとに、文の形なら拾い、CSS の長さなら拾わない。
   it("単位の表のどの単位も、文の形なら拾う", () => {
