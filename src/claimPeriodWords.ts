@@ -6,7 +6,6 @@ import { NO_VALUE } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 import { LEAP_DAY_TEXT } from "../shared/calendar";
 import { claimValueText } from "./claimWords";
-import { withInsufficientMark } from "./compareBoardRead";
 import { signedDiff } from "./design/format";
 
 /** 組の差の文字：出せなければ NO_VALUE。組が欠けていれば比べた日数を添える。 */
@@ -17,8 +16,8 @@ export function claimDiffText(c: Claim, digits: number): string {
   return `${signedDiff(pairA, pairB, digits)}${days}`;
 }
 
-/** 表の欄の文字：主張が無ければ NO_VALUE、資料不足の値には気象庁の表と同じ「]」（DS-10、withInsufficientMark）。 */
-export const claimCellText = (c: Claim | null, digits: number): string => (c ? withInsufficientMark(claimValueText(c, digits), !!c.marks.insufficient) : NO_VALUE);
+/** 表の欄の文字：主張が無ければ NO_VALUE。資料不足の「]」は claimValueText が添える（DS-10。12/14 SA-C-04 で入口を 1 つにした）。 */
+export const claimCellText = (c: Claim | null, digits: number): string => (c ? claimValueText(c, digits) : NO_VALUE);
 
 /**
  * 日のカード（月の概要の日ごとの面）の欄：最高・最低・雨は、両側の日の主張から欄の文字を作る（段2、移すだけ）。ほかの項目と差はそのまま。

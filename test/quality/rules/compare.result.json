@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "2a625d58",
- "at": "2026-12-13T23:52:46.526Z",
+ "head": "56a7e67d",
+ "at": "2026-12-14T00:25:20.759Z",
  "results": [
   {
    "rule": "C01",
@@ -822,6 +822,69 @@
      "message": "Error: K4 資料不足の値 8.4 を言っている：比較日は雨が0.0mm、対象日は雨が8.4mmです。",
      "received": [
       "Error: K4 資料不足の値 8.4 を言っている：比較日は雨が0.0mm、対象日は雨が8.4mmです。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C22",
+   "mutation": "C22-f",
+   "why": "値を言葉にする入口で資料不足の「]」を落とす（12/14 SA-C-04 の前の形：ひと目・まとめの札・見出しが印なし。日のカードも同じ入口になった）",
+   "wrong": "23.4",
+   "catch": [
+    {
+     "file": "test/data/insufficient-mark.test.ts",
+     "test": "値を言葉にする入口：資料不足の値には「]」（SA-C-04） 最高 23.4 が資料不足なら「23.4]」、そろった最低は「12.1」",
+     "wrong": "23.4 12.1",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '23.4 12.1' to be '23.4] 12.1' // Object.is equality",
+     "received": [
+      "23.4 12.1"
+     ],
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/insufficient-mark.test.ts",
+     "test": "ひと目（部品を描いて読む）：資料不足の値は「]」つきで出し、「この1か月」の幅に入れない（SA-C-04） 12/10 の最高 28.4 が資料不足：札は「28.4]」、幅の上の端は 20.0（28.4 ではない）",
+     "wrong": "印なし この1か月 12.1〜20.0℃",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '印なし この1か月 12.1〜20.0℃' to be '28.4] この1か月 12.1〜20.0℃' // Object.is equality",
+     "received": [
+      "印なし この1か月 12.1〜20.0℃"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C22",
+   "mutation": "C22-g",
+   "why": "ひと目の「この1か月」の幅に、その日の資料不足の値を入れる（統計値に入れない DS-10 を破る）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "28.4] この1か月 12.1〜28.4℃",
+   "catch": [
+    {
+     "file": "test/data/insufficient-mark.test.ts",
+     "test": "ひと目（部品を描いて読む）：資料不足の値は「]」つきで出し、「この1か月」の幅に入れない（SA-C-04） 12/10 の最高 28.4 が資料不足：札は「28.4]」、幅の上の端は 20.0（28.4 ではない）",
+     "wrong": "28.4] この1か月 12.1〜28.4℃",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '28.4] この1か月 12.1〜28.4℃' to be '28.4] この1か月 12.1〜20.0℃' // Object.is equality",
+     "received": [
+      "28.4] この1か月 12.1〜28.4℃"
      ],
      "reason": "狙った誤答で落ちた"
     }
