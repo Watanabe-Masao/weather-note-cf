@@ -986,7 +986,7 @@
    "rule": "資料不足（「]」）の値は、比べる表・まとめで値を残して「]」を添え、どちらかが資料不足なら差と差の 1 文を作らない。出どころの札は予報と実績を取り違えない",
    "weight": "必須",
    "source": "DS-10（12/1 Q10）、12/12 渡辺さん（比べの画面も寄せる）、外の審査 R-07・R-11",
-   "scope": "比べる表・比べのまとめ・差の 1 文・出どころの札・グラフの読み取りの表・月の日ごとの日のカード（12/13 F-05）・気づきの文の材料（src/data/insightInput.ts。12/13 段2 に足した 7 つの 3、外部の n16）",
+   "scope": "比べる表・比べのまとめ・差の 1 文・出どころの札・グラフの読み取りの表・月の日ごとの日のカード（12/13 F-05）・気づきの文の材料（src/data/insightInput.ts。12/13 段2 に足した 7 つの 3、外部の n16）・主張の言葉（src/claimWords.ts claimValueText：ひと目の札・まとめの札・1 日の画面の見出し・日のカードの欄。12/14 SA-C-04）・ひと目の「この1か月」の幅（統計値なので入れない）",
    "canon": {
     "define": "shared/availability.ts isInsufficient、src/sourceTag.ts sourceTag",
     "compute": "src/compareBoardRead.ts seriesInsufficient・withInsufficientMark・boardDiffCell、src/ui/chartDiff.ts summaryCells・diffSentence",
@@ -995,7 +995,9 @@
      "src/ui/CompareSummary.tsx",
      "src/ui/Chart.tsx",
      "src/ui/Chart.tsx 読み取りの表（tableCells、12/12 に足した）",
-     "src/data/insightInput.ts rowOf（気づきの材料から資料不足を外す）"
+     "src/data/insightInput.ts rowOf（気づきの材料から資料不足を外す）",
+     "src/claimWords.ts claimValueText（値を言葉にする入口。12/14 SA-C-04）",
+     "src/ui/DayGlance.tsx Tiles（「この1か月」の幅から外す）"
     ]
    },
    "answers": [
@@ -1018,6 +1020,11 @@
      "module": "src/data/insightInput.ts",
      "expr": "M.dayInputOf({getDay:(s,d)=>({state:'ready',row:{date:d,n:1,type:'actual',provider:'JMA',raw:{},quality:{min:'insufficient'},min:3.44,max:20}})},'47893','2026-12-10','2026-12-13',null).row.min",
      "expect": null
+    },
+    {
+     "module": "src/claimWords.ts",
+     "expr": "M.claimValueText({value:{kind:'fixed',v:23.44,unit:'℃'},marks:{insufficient:true},conds:{}},1)",
+     "expect": "23.4]"
     }
    ],
    "mutations": [
@@ -1133,6 +1140,46 @@
       "module": "src/data/insightInput.ts",
       "expr": "M.dayInputOf({getDay:(s,d)=>({state:'ready',row:{date:d,n:1,type:'actual',provider:'JMA',raw:{},quality:{min:'insufficient'},min:3.44,max:20}})},'47893','2026-12-10','2026-12-13',null).row.min"
      }
+    },
+    {
+     "id": "C22-f",
+     "why": "値を言葉にする入口で資料不足の「]」を落とす（12/14 SA-C-04 の前の形：ひと目・まとめの札・見出しが印なし。日のカードも同じ入口になった）",
+     "file": "src/claimWords.ts",
+     "find": "${c.marks.insufficient ? \"]\" : \"\"}",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/insufficient-mark.test.ts",
+       "test": "値を言葉にする入口：資料不足の値には「]」（SA-C-04） 最高 23.4 が資料不足なら「23.4]」、そろった最低は「12.1」",
+       "wrong": "23.4 12.1",
+       "exact": true
+      },
+      {
+       "file": "test/data/insufficient-mark.test.ts",
+       "test": "ひと目（部品を描いて読む）：資料不足の値は「]」つきで出し、「この1か月」の幅に入れない（SA-C-04） 12/10 の最高 28.4 が資料不足：札は「28.4]」、幅の上の端は 20.0（28.4 ではない）",
+       "wrong": "印なし この1か月 12.1〜20.0℃",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/claimWords.ts",
+      "expr": "M.claimValueText({value:{kind:'fixed',v:23.44,unit:'℃'},marks:{insufficient:true},conds:{}},1)"
+     }
+    },
+    {
+     "id": "C22-g",
+     "why": "ひと目の「この1か月」の幅に、その日の資料不足の値を入れる（統計値に入れない DS-10 を破る）",
+     "file": "src/ui/DayGlance.tsx",
+     "find": "(r.quality?.[k] === \"insufficient\" ? null : num(r[k]))",
+     "replace": "num(r[k])",
+     "catch": [
+      {
+       "file": "test/data/insufficient-mark.test.ts",
+       "test": "ひと目（部品を描いて読む）：資料不足の値は「]」つきで出し、「この1か月」の幅に入れない（SA-C-04） 12/10 の最高 28.4 が資料不足：札は「28.4]」、幅の上の端は 20.0（28.4 ではない）",
+       "wrong": "28.4] この1か月 12.1〜28.4℃",
+       "exact": true
+      }
+     ]
     }
    ],
    "layer": 1,

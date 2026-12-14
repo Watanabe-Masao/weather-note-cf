@@ -13,10 +13,15 @@ export function claimValueParts(c: Claim, digits: number): { lower: boolean; num
   return kind === "lower" ? { lower: true, num: formatLower(v, digits) } : { lower: false, num: formatNumber(v, digits) };
 }
 
-/** 単独の値の文字：不明・下限 0 は NO_VALUE（「—」）、下限は「少なくとも 」＋切り捨て、ほかは見せる桁。 */
+/**
+ * 単独の値の文字：不明・下限 0 は NO_VALUE（「—」）、下限は「少なくとも 」＋切り捨て、ほかは見せる桁。
+ * 資料不足の値には気象庁の表と同じ「]」を添える（DS-10。12/14 段2 の完了審査 A の SA-C-04：前は日のカードの欄だけが添え、
+ * ひと目・まとめの札・1 日の画面の見出しは印なしだった）。値を言葉にする入口をここ 1 つにして、印を必ず受ける。
+ */
 export function claimValueText(c: Claim, digits: number): string {
   const p = claimValueParts(c, digits);
-  return p == null ? NO_VALUE : p.lower ? `少なくとも ${p.num}` : p.num;
+  if (p == null) return NO_VALUE;
+  return `${p.lower ? `少なくとも ${p.num}` : p.num}${c.marks.insufficient ? "]" : ""}`;
 }
 
 /** ひと目の降水の札の言葉：0 より多ければ「雨あり」、実績の「--」なら「雨なし」、ほかは言わない。 */
