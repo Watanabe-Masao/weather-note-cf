@@ -18,7 +18,7 @@ import { dayTone, weekdayOf } from "../../shared/holidays";
 import { dayRole, diffDays, matchDate, needsRewindow, stripWindow } from "../compare";
 import type { WeatherStore } from "../data/store";
 import { type ChartSeries, tableSeries } from "../chartMetrics";
-import { dayText, OM_BIAS_NOTE, omValue, SOURCE_TAGS, SOURCE_TEXT, sourceTag } from "../sourceTag";
+import { dayText, isJmaConfidence, OM_BIAS_NOTE, omValue, SOURCE_TAGS, SOURCE_TEXT, sourceTag } from "../sourceTag";
 import { formatValue, type Metric, metricById } from "../metrics";
 import type { ViewState } from "../state";
 import type { CalendarSide } from "./CalendarModal";
@@ -222,7 +222,7 @@ export function Column({
       </span>
       <span className={state === "error" ? "cell-kind failed" : "cell-kind"}>
         {state === "outside" ? "範囲外" : state === "error" ? "取得失敗" : kindLabel(store, station, date)}
-        {state === "ready" && confidenceOfRow(day?.row) && <Conf value={confidenceOfRow(day?.row)!} />}
+        {state === "ready" && confidenceOfRow(day?.row) && <Conf value={confidenceOfRow(day?.row)!} jma={isJmaConfidence(day?.row)} />}
       </span>
       {rows.map(({ s, unit, hourly }) => {
         const raw =

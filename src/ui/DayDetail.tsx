@@ -12,7 +12,7 @@
 // Nothing here is computed anew: the values, hours, parts and words are the ones the comparison
 // screens already use (chartMetrics, dayDetail, dayParts, dayComment).
 
-import { dayFigure, dayHighLow, isJmaForecastDay, jmaValue, OM_BIAS_NOTE, rangeSource, SOURCE_TEXT, sourceTag, valueSource } from "../sourceTag";
+import { dayFigure, dayHighLow, isJmaConfidence, isJmaForecastDay, jmaValue, OM_BIAS_NOTE, rangeSource, SOURCE_TEXT, sourceTag, valueSource } from "../sourceTag";
 import { JmaForecastLink, OpenMeteoCredit } from "./SourceCredit";
 import { SECTORS, windSummary } from "../../shared/windDirection";
 import { nowValues } from "../daySummaryLines";
@@ -40,7 +40,7 @@ import { FeelContext, levelColor, levelName } from "./FeelBar";
 import { HourFace } from "./HourFace";
 import { shownClock, shownDayLength, shownSun } from "../data/sun";
 import { StatsFace } from "./StatsFace";
-import { Button, Chip, Conf, CONF_TEXT, confidenceOfRow, Fold, Glyph, Segmented } from "./kit";
+import { Button, Chip, Conf, CONF_TEXT, confidenceOfRow, Fold, Glyph, JMA_CONF_TEXT, Segmented } from "./kit";
 import { ITEM_GROUPS } from "./ItemBar";
 import { addDays } from "../../shared/dates";
 import { claimMissingText, dayClaimOf } from "../data/dayClaimOf";
@@ -147,7 +147,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             ? ([
                 [
                   "信頼度",
-                  isJmaForecastDay(row) ? `${valueSource(row, "confidence")}（${CONF_TEXT[conf]}）` : om(`のアンサンブル（ECMWF IFS）から Weather Note が計算（${CONF_TEXT[conf]}）`),
+                  isJmaConfidence(row) ? `${valueSource(row, "confidence")}（${JMA_CONF_TEXT[conf]}）` : om(`のアンサンブル（ECMWF IFS）から Weather Note が計算（${CONF_TEXT[conf]}）`),
                 ],
               ] as [string, ReactNode][])
             : []),
@@ -311,7 +311,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
               {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly /> : <p className="dd-say">{dayMissing ?? "…"}</p>}
               <span className="dd-kind">
                 {kindLabel(store, station, date)}
-                {conf && <Conf value={conf} />}
+                {conf && <Conf value={conf} jma={isJmaConfidence(row)} />}
                 {row && (
                   <button className="info-btn" onClick={() => setProvOpen(!provOpen)} aria-expanded={provOpen} aria-label={provOpen ? "出どころの説明を閉じる" : "出どころの説明を開く"}>
                     ⓘ

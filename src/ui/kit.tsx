@@ -232,7 +232,7 @@ export function Badge({ kind, confidence }: { kind: Kind | "今日" | "昨日" |
   return (
     <span className={`badge ${cls}`}>
       {kind}
-      {forecast && confidence && <Conf value={confidence} />}
+      {forecast && confidence && <Conf value={confidence} jma={kind !== "補完"} />}
     </span>
   );
 }
@@ -241,14 +241,24 @@ export function Badge({ kind, confidence }: { kind: Kind | "今日" | "昨日" |
  * 信頼度 of a forecast day (A/B/C, from the ensemble's spread; shared/confidence.ts). Written as a
  * letter after 予報; only C carries a colour (the caution colour) — A and B stay quiet.
  */
-export function Conf({ value }: { value: Confidence }) {
+export function Conf({ value, jma }: { value: Confidence; jma: boolean }) {
   return (
-    <b className={`conf conf-${value}`} title={CONF_TEXT[value]}>
+    <b className={`conf conf-${value}`} title={(jma ? JMA_CONF_TEXT : CONF_TEXT)[value]}>
       {value}
     </b>
   );
 }
 
+/**
+ * 気象庁の信頼度の説明は気象庁の言葉だけ（週間天気予報の信頼度：確度。12/14 保守、design-system 4.0a「気象庁の言葉とアプリの言葉を分ける」）。
+ * アプリの計算の言葉（CONF_TEXT）で気象庁の信頼度を説明しない。
+ */
+export const JMA_CONF_TEXT: Record<Confidence, string> = {
+  A: "信頼度A（気象庁）：確度が高い予報",
+  B: "信頼度B（気象庁）：確度がやや高い予報",
+  C: "信頼度C（気象庁）：確度がやや低い予報",
+};
+/** 補完の日の印（Weather Note がアンサンブルのばらつきから計算。気象庁の信頼度ではない）。 */
 export const CONF_TEXT: Record<Confidence, string> = {
   A: "信頼度A：予報の計算がよくそろっている",
   B: "信頼度B：計算に少しばらつきがある",

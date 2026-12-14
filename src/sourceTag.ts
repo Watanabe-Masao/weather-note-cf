@@ -40,6 +40,12 @@ const observedOf = (row: WeatherRow | null | undefined): Observed =>
 const observedText = (o: { n: number }) => `気象庁 アメダスの観測（今日 ${o.n}時までの観測。予報を超えたので観測を優先）`;
 
 /** 気象庁の予報の値が重なった予報の日か。 */
+/**
+ * 信頼度が気象庁の信頼度か（週間天気予報の日）。そうでなければ、補完の日に Weather Note がアンサンブルのばらつきから計算した印。
+ * 説明の言葉を出どころで分けるのに使う（12/14 保守：気象庁の C を「計算のばらつきが大きい」と、アプリの定義で説明していた。design-system 4.0a）。
+ */
+export const isJmaConfidence = (row: WeatherRow | null | undefined) => !!sourcesOf(row)?.confidence;
+
 export const isJmaForecastDay = (row: WeatherRow | null | undefined) => {
   const s = sourcesOf(row);
   return !!s && Object.keys(s).length > 0;
