@@ -39,6 +39,12 @@ export interface SentenceScenes {
   insufficient?: { texts: string[]; value: string; control: string[] };
 }
 
+/**
+ * 部品（.tsx）の中で文を作る所の登録は、jsx を読める試験の側（test/data/sentences-ui.test.ts）に置く。見張り（test/quality）は jsx を
+ * 読めないので、ここに並べたファイルを登録済みとみなす。並びと test/data の登録が同じことは、その試験が確かめる。
+ */
+export const UI_REGISTERED = ["src/ui/MonthReview.tsx", "src/ui/YearReview.tsx"] as const;
+
 const NUM_UNIT = /(\d+(?:\.\d+)?)(?:℃|mm)|日照(\d+(?:\.\d+)?)時間/g;
 
 /** 文を作る所の共通の確かめ。外れた所を返す（空なら通る）。 */
@@ -54,6 +60,8 @@ export function checkSentences(s: SentenceScenes): string[] {
   for (const t of s.observed ?? []) if (t.includes("見込み")) out.push(`K1 観測だけの場面なのに「見込み」：${t}`);
   for (const t of [...s.plain, ...(s.forecast ?? [])]) {
     for (const m of t.matchAll(NUM_UNIT)) {
+      // 境目（「25℃以上」「1mm以上」）は定義の数で、表の値ではない（線の正本 shared/weatherThresholds.ts の値）。桁の確かめから外す。
+      if (/^(以上|以下|未満|より)/.test(t.slice(m.index! + m[0].length))) continue;
       const n = m[1] ?? m[2];
       if (!/^\d+\.\d$/.test(n)) out.push(`K2 小数 1 桁でない数「${m[0]}」：${t}`);
     }
