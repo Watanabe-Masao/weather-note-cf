@@ -1,5 +1,6 @@
 // 段2 の受け口（test/quality/rules/rd2.json）と、段1 の台帳の未確認の引き継ぎが食い違わないか（12/13 段2 の設計 5 章、正しさの板 SA-08）。
-// 17 件の欠け・重なり・空を落とし、壊し方の置き換えが今のコードに 1 か所だけ当たるか（古い置き換えのまま通らない）を見る。
+// 引き継ぎと受け口の決まりの欠け・重なり・空を落とす。数（4 項目・17 件）は固定しない（12/14 試験の見直し E：17 件は確かめ済みで、
+// 閉じた受け口の数を固定しても守るものが無い）。壊し方の置き換えが今のコードに 1 か所だけ当たるかは、全部の台帳で見る（ledger-finds.test.ts）。
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -12,9 +13,8 @@ const LEDGERS = ["compare", "state", "day", "month"];
 const toRd2 = LEDGERS.flatMap((l) => ((read(`test/quality/rules/${l}.json`).handover ?? []) as Handover[]).filter((h) => h.to.includes("rd-2") || h.ref?.ledger === "rd2").map((h) => ({ ledger: l, ...h })));
 
 describe("段2 の受け口と、段1 の台帳の引き継ぎ", () => {
-  it("段2 へ渡した引き継ぎは 4 項目・17 件（12/13 段1 の完了の報告）", () => {
-    expect(toRd2.length).toBe(4);
-    expect(toRd2.flatMap((h) => h.items ?? inbox.rules.find((r) => r.id === h.ref?.rule)?.expect ?? []).length).toBe(17);
+  it("段2 へ渡した引き継ぎがある（空なら、読み方か台帳が壊れている）", () => {
+    expect(toRd2.length).toBeGreaterThan(0);
   });
   it("引き継ぎ 1 つに受け口の決まりがちょうど 1 つあり、id の集まりが同じ（欠け・余り・空なし）", () => {
     for (const h of toRd2) {
@@ -31,8 +31,5 @@ describe("段2 の受け口と、段1 の台帳の引き継ぎ", () => {
     const all = inbox.rules.flatMap((r) => r.expect);
     expect(new Set(all).size).toBe(all.length);
     for (const r of inbox.rules) expect(r.mutations.map((m) => m.id).sort(), r.id).toEqual([...r.expect].sort());
-  });
-  it("壊し方の置き換えが、今のコードにちょうど 1 か所当たる（古い置き換えのまま残らない）", () => {
-    for (const m of inbox.rules.flatMap((r) => r.mutations)) expect(readFileSync(m.file, "utf8").split(m.find).length - 1, m.id).toBe(1);
   });
 });
