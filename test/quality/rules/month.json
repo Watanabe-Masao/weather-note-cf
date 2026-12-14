@@ -1157,6 +1157,11 @@
        "file": "test/insights/ai-check-corpus.test.ts",
        "test": "AI の文の検査：断った数と誤って通した数を分けて数える（段2 工程8b） 1 文の検査（日・比較）：誤って通す 0、誤って断る 0",
        "wrong": "誤って通した：今日は雨が5.1mm降り、比較日は雨なしです。"
+      },
+      {
+       "file": "test/insights/ai-check-swaps.test.ts",
+       "test": "1 文の検査は、向き・数の役の入れ替えを断る（SA-C-07） 側の入れ替え（外部の P4）",
+       "wrong": "出た：direction"
       }
      ],
      "probe": {
@@ -1266,8 +1271,7 @@
       {
        "file": "test/insights/ai-check-swaps.test.ts",
        "test": "1 文の検査は、向き・数の役の入れ替えを断る（SA-C-07） 順位と、予報の日数の入れ替え",
-       "wrong": "誤って通した：最高気温12.0℃は、前後1か月（38日分、先は3日先",
-       "echoOk": "試験は誤って通した文をその文で知らせる。文は審査 A の添付の壊した文で、期待（通す）の側には出ない"
+       "wrong": "出た：direction"
       }
      ]
     },
