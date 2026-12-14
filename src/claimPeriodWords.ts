@@ -11,7 +11,8 @@ import { signedDiff } from "./design/format";
 /** 組の差の文字：出せなければ NO_VALUE。組が欠けていれば比べた日数を添える。 */
 export function claimDiffText(c: Claim, digits: number): string {
   const { pairA, pairB, pairs, expectedPairs, onlyUsed } = c.conds;
-  if (c.value.kind === "unknown" || pairA == null || pairB == null) return NO_VALUE;
+  // 差は確定の値だけ言う（上限・推定・下限の差を確定の差の形で言わない。段3 条件 5。組の差は今は確定か不明だけ）。
+  if (c.value.kind !== "fixed" || pairA == null || pairB == null) return NO_VALUE;
   const days = pairs != null && expectedPairs != null && pairs < expectedPairs ? `（${pairs}日${onlyUsed?.length ? `と${LEAP_DAY_TEXT}` : ""}で）` : "";
   return `${signedDiff(pairA, pairB, digits)}${days}`;
 }
