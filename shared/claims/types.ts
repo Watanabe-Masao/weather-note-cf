@@ -37,13 +37,25 @@ export interface ClaimKey {
  * 結果の種類（SA-05）：確定・下限・上限・推定・不明。不明のわけは「定義されない」「資料不足」「読み込み中」「組が足りない」を分ける。
  * 打ち切り（以上・より上・以下・未満）は値と一緒に持つ（視程の 20km 以上、R3-05）。工程2 の 2 つの実例では使わない。
  */
+import type { NoValueWhy } from "../types";
+
 export type ValueKind = "fixed" | "lower" | "upper" | "estimate" | "unknown";
 /**
- * 不明のわけ：missing＝過ぎた日で行が見つからない（まだ出ていないのか観測していないのかは分からない）、failed＝取得に失敗、
- * outside＝先の日で予報の範囲の外（行が無いのが正しい）、loading＝読み込み中、insufficient＝資料不足、short＝組が足りない、undefined＝定義されない。
- * 日の状態（src/data/dayStates.ts dayStateOf の loading・failed・none）から作る（段2 工程5）。
+ * 不明のわけ（段3 の最初の条件 1、12/14 渡辺さん：正本は値が無いわけの正本 NoValueWhy）。
+ * データの側のわけ（対象外・取れません・欠測・まだ・取得失敗・一部だけ・判定できない・観測値なし）は NoValueWhy をそのまま使う
+ * （言葉と説明は shared/availability.ts の NO_VALUE、決め方は whyMissing）。NoValueWhy に当たらない 4 つだけを主張の側に持つ
+ * （CLAIM_ONLY_WHY）：読み込み中（アプリの状態）・資料不足（値はあるが統計に使わない）・組が足りない（差を作れない）・定義されない（計算できない）。
+ * 前の言葉との対応：missing → undetermined（過ぎた日で行が見つからない。S-05）、failed・outside はそのまま。
  */
-export type UnknownWhy = "missing" | "failed" | "outside" | "insufficient" | "loading" | "short" | "undefined";
+export type UnknownWhy = NoValueWhy | ClaimOnlyWhy;
+export type ClaimOnlyWhy = "loading" | "insufficient" | "short" | "undefined";
+/** 主張の側だけのわけの名前（NoValueWhy の名前は NO_VALUE）。型で全部を持つので、足し忘れは型で落ちる。 */
+export const CLAIM_ONLY_WHY: Record<ClaimOnlyWhy, string> = {
+  loading: "読み込み中",
+  insufficient: "資料不足",
+  short: "比べられる組が足りない",
+  undefined: "定義されない",
+};
 export interface ClaimValue {
   kind: ValueKind;
   v: number | null;

@@ -429,7 +429,7 @@
       {
        "file": "test/data/claims-child-side.test.ts",
        "test": "店から作る日の主張：値が無いわけ（M24・M23） 読み込み中の日は「読み込み中」で、無いとは言わない（DS-10「まだ分からないを、ないと同じに見せない」）",
-       "wrong": "出た：missing"
+       "wrong": "出た：undetermined"
       }
      ],
      "probe": {
@@ -731,6 +731,100 @@
    ],
    "fills": [
     "状態：夜の日照・日射の空欄（S6）が、無いわけ・時間の数えに入らないか"
+   ]
+  },
+  {
+   "id": "S10",
+   "rule": "主張の不明のわけは、値が無いわけの正本（NoValueWhy）と同じ言葉で持つ。日の主張は元の表の書き方（× → 欠測、/// → 観測値なし、空欄 → 判定できない）から決め、期間の主張は読み込み中を読み込み中と持つ。主張の側だけのわけ（読み込み中・資料不足・組が足りない・定義されない）は 1 つの表から",
+   "weight": "必須",
+   "source": "12/14 段3 の最初の条件 1（渡辺さん：正本は NoValueWhy）、段2 完了審査 A の SA-C-09",
+   "scope": "主張（日・期間）の不明のわけ",
+   "canon": {
+    "define": "shared/types.ts NoValueWhy・shared/claims/types.ts CLAIM_ONLY_WHY",
+    "compute": "shared/availability.ts whyMissing・shared/claims/why.ts claimWhyName",
+    "use": [
+     "shared/claims/day.ts dayValueClaim",
+     "shared/claims/period.ts single",
+     "src/data/dayClaimOf.ts"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/claims/day.ts",
+     "expr": "M.dayValueClaim({date:'2026-12-10',n:10,type:'actual',provider:'JMA',raw:{max:'×'},quality:{},max:null},'47893','max').value.why",
+     "expect": "absent"
+    },
+    {
+     "module": "shared/claims/period.ts",
+     "expr": "M.monthRainClaims({place:'47893',grain:'month',span:{a:{from:'2026-11-01',to:'2026-11-30'},b:{from:'2025-11-02',to:'2025-12-01'}},a:{rain:null,q:{},loading:true},b:{rain:48,q:{}},pair:undefined,digits:1}).find((c)=>c.key.side==='a').value.why",
+     "expect": "loading"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "S10-a",
+     "why": "日の主張で、元の表の書き方を見ずに判定できないにする（× も /// も同じ言葉になる。前の missing と同じ形）",
+     "file": "shared/claims/day.ts",
+     "find": "(whyMissing({ field: item, date: row.date, state: \"ready\", rows: [row], forecast: fc, station: place }) ?? \"undetermined\")",
+     "replace": "(\"undetermined\" as const)",
+     "probe": {
+      "module": "shared/claims/day.ts",
+      "expr": "M.dayValueClaim({date:'2026-12-10',n:10,type:'actual',provider:'JMA',raw:{max:'×'},quality:{},max:null},'47893','max').value.why"
+     },
+     "catch": [
+      {
+       "file": "test/data/claims-why.test.ts",
+       "test": "日の主張の不明のわけは、元の表の書き方から正本の言葉で（S-05・R3-04） × は欠測",
+       "wrong": "出た：undetermined｜判定できない"
+      }
+     ]
+    },
+    {
+     "id": "S10-b",
+     "why": "期間の主張で、読み込み中を判定できないと持つ（前の missing と同じ）",
+     "file": "shared/claims/period.ts",
+     "find": "why: s.loading ? \"loading\" : \"undetermined\"",
+     "replace": "why: \"undetermined\"",
+     "probe": {
+      "module": "shared/claims/period.ts",
+      "expr": "M.monthRainClaims({place:'47893',grain:'month',span:{a:{from:'2026-11-01',to:'2026-11-30'},b:{from:'2025-11-02',to:'2025-12-01'}},a:{rain:null,q:{},loading:true},b:{rain:48,q:{}},pair:undefined,digits:1}).find((c)=>c.key.side==='a').value.why"
+     },
+     "catch": [
+      {
+       "file": "test/data/claims-why.test.ts",
+       "test": "期間の主張：読み込み中は読み込み中（前は「missing」で、同じ組の差の loading と食い違っていた） 読み込み中の日がある月",
+       "wrong": "出た：undetermined"
+      }
+     ]
+    },
+    {
+     "id": "S10-c",
+     "why": "わけの名前で、主張の側の表を見ずに正本の表だけを引く（読み込み中などの名前が無くなる）",
+     "file": "shared/claims/why.ts",
+     "find": "return isClaimOnly(why) ? CLAIM_ONLY_WHY[why] : NO_VALUE[why].label;",
+     "replace": "return NO_VALUE[why as never]?.label ?? \"\";",
+     "probe": {
+      "module": "shared/claims/why.ts",
+      "expr": "M.claimWhyName('loading')"
+     },
+     "catch": [
+      {
+       "file": "test/data/claims-why.test.ts",
+       "test": "わけの名前は 1 つの表から（足し忘れと重なりが無い） 正本の 8 つと主張の側の 4 つに、どれも名前があり、重ならない",
+       "wrong": "名前が無い：loading"
+      }
+     ]
+    }
+   ],
+   "layer": 2,
+   "contract": "値の性質ごと（型「状態」：無いわけの言葉）",
+   "targets": [
+    "dayValueClaim",
+    "monthRainClaims",
+    "claimWhyName"
+   ],
+   "fills": [
+    "状態：主張の不明のわけが正本の言葉と 1 つか（S10）"
    ]
   }
  ],
