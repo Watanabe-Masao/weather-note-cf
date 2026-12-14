@@ -4,7 +4,7 @@
 // 年の差は 2 つ（R3-01）：共通の日だけの差（common、PairDiff.only.matched）と、片側にしかない日（相手の無い日。暦の決まり）を足した暦の差（calendar）。
 import type { PairDiff } from "../wpe/public";
 import { roundJma } from "../numbers";
-import type { Claim, ClaimKey, Direction, Partner } from "./types";
+import type { Claim, ClaimKey, ClaimSet, Direction, Partner } from "./types";
 
 /** 期間の集計の片側（MonthStats の要るところだけ）。 */
 export interface PeriodSide {
@@ -16,7 +16,7 @@ export interface PeriodSide {
 export interface PeriodInput {
   place: string;
   grain: "month" | "year";
-  span: { a: { from: string; to: string }; b: { from: string; to: string } };
+  span: { a: ClaimSet; b: ClaimSet };
   a: PeriodSide;
   b: PeriodSide;
   /** 組の差。undefined＝読み込み中で差を作っていない、null＝組が足りない（short）。 */
@@ -27,10 +27,33 @@ export interface PeriodInput {
 
 const DEF = "period.rainTotal";
 
-/** 日々の期間（いちばん早い日〜いちばん遅い日）。選んだ日々が飛び飛びでも、鍵の期間は端の 2 日。 */
-export function spanOf(days: readonly string[]): { from: string; to: string } {
-  const s = [...days].sort();
-  return { from: s[0] ?? "", to: s[s.length - 1] ?? "" };
+const DAY_MS = 86_400_000;
+const dayNum = (d: string) => Date.parse(`${d}T00:00:00Z`) / DAY_MS;
+
+/**
+ * 選んだ日々と時間帯から、鍵の対象の集まりを作る（段3 の最初の条件 2、SA-C-10）。
+ * 日々は並べて重なりを外し、続きの区間にまとめる。from〜to の日が全部そろっていれば days を持たない（期間そのもの）。
+ * 時間帯は id を並べてつなぐ。無い（1 日まるごと）か空なら bands を持たない。
+ */
+export function setOf(days: readonly string[], bands?: Iterable<string> | null): ClaimSet {
+  const s = [...new Set(days)].sort();
+  const from = s[0] ?? "";
+  const to = s[s.length - 1] ?? "";
+  const runs: string[] = [];
+  let start = 0;
+  for (let i = 1; i <= s.length; i++) {
+    if (i < s.length && dayNum(s[i]!) === dayNum(s[i - 1]!) + 1) continue;
+    if (s.length) runs.push(start === i - 1 ? s[start]! : `${s[start]}..${s[i - 1]}`);
+    start = i;
+  }
+  const b = bands ? [...new Set(bands)].sort() : [];
+  return { from, to, ...(runs.length > 1 ? { days: runs.join(",") } : {}), ...(b.length ? { bands: b.join("+") } : {}) };
+}
+
+/** 鍵を 1 本の文字にする（同じ鍵＝同じ文字）。食い違い 0 を鍵で確かめるときの比べ方。 */
+export function claimKeyText(k: ClaimKey): string {
+  const sp = k.span;
+  return [k.place, k.item, k.grain, `${sp.from}..${sp.to}`, sp.days ?? "", sp.bands ?? "", k.side, k.partner ?? "", k.def].join("|");
 }
 
 function single(p: PeriodInput, side: "a" | "b", partner: Partner): Claim {

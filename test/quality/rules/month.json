@@ -1338,6 +1338,108 @@
     "reviewFacts"
    ],
    "fills": []
+  },
+  {
+   "id": "Y11",
+   "rule": "主張の鍵の対象の集まりは、端の 2 日だけでなく、選んだ日々と時間帯を持つ。同じ選び方は同じ鍵（並び・重なりによらない）、違う選び方は違う鍵",
+   "weight": "推奨",
+   "source": "12/14 段3 の最初の条件 2（段2 完了審査 A の SA-C-10、設計 柱3 の意味の鍵）",
+   "scope": "月・年の雨の主張の鍵",
+   "canon": {
+    "define": "shared/claims/types.ts ClaimSet",
+    "compute": "shared/claims/period.ts setOf・claimKeyText",
+    "use": [
+     "src/ui/MonthReview.tsx 雨の主張（選んだ日々・時間帯）",
+     "src/ui/YearReview.tsx 雨の主張"
+    ]
+   },
+   "answers": [
+    {
+     "module": "shared/claims/period.ts",
+     "expr": "JSON.stringify(M.setOf(['2026-11-30','2026-11-01']))",
+     "expect": "{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\",\"days\":\"2026-11-01,2026-11-30\"}"
+    },
+    {
+     "module": "shared/claims/period.ts",
+     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'a',def:'period.rainTotal'})",
+     "expect": "47893|rain|month|2026-11-01..2026-11-02||morning|a||period.rainTotal"
+    },
+    {
+     "module": "shared/claims/period.ts",
+     "expr": "JSON.stringify(M.setOf(['2026-11-03','2026-11-01','2026-11-03']))",
+     "expect": "{\"from\":\"2026-11-01\",\"to\":\"2026-11-03\",\"days\":\"2026-11-01,2026-11-03\"}"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "Y11-a",
+     "why": "選んだ日々を鍵に入れない（前の端の 2 日だけに戻る）",
+     "file": "shared/claims/period.ts",
+     "find": "...(runs.length > 1 ? { days: runs.join(\",\") } : {})",
+     "replace": "...(false ? { days: runs.join(\",\") } : {})",
+     "probe": {
+      "module": "shared/claims/period.ts",
+      "expr": "JSON.stringify(M.setOf(['2026-11-30','2026-11-01']))"
+     },
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "集まりの形（setOf） 端の 2 日だけは、選んだ日を持つ",
+       "wrong": "出た：{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"}"
+      },
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10） 11/1〜30 の全部と、11/1 と 11/30 だけ",
+       "wrong": "同じ鍵になった"
+      }
+     ]
+    },
+    {
+     "id": "Y11-b",
+     "why": "鍵の文字に時間帯を入れない（朝だけと 1 日が同じ鍵）",
+     "file": "shared/claims/period.ts",
+     "find": "`${sp.from}..${sp.to}`, sp.days ?? \"\", sp.bands ?? \"\",",
+     "replace": "`${sp.from}..${sp.to}`, sp.days ?? \"\", \"\",",
+     "probe": {
+      "module": "shared/claims/period.ts",
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'a',def:'period.rainTotal'})"
+     },
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10） 11/1〜30 の全部と、朝だけ",
+       "wrong": "同じ鍵になった"
+      }
+     ]
+    },
+    {
+     "id": "Y11-c",
+     "why": "日々を並べず重なりも外さない（同じ選び方が違う鍵になる）",
+     "file": "shared/claims/period.ts",
+     "find": "const s = [...new Set(days)].sort();",
+     "replace": "const s = [...days];",
+     "probe": {
+      "module": "shared/claims/period.ts",
+      "expr": "JSON.stringify(M.setOf(['2026-11-03','2026-11-01','2026-11-03']))"
+     },
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "集まりの形（setOf） 並びと重なりによらず同じ形",
+       "wrong": "出た："
+      }
+     ]
+    }
+   ],
+   "layer": 2,
+   "contract": "値の性質ごと（型「主張の鍵」）",
+   "targets": [
+    "setOf",
+    "claimKeyText"
+   ],
+   "fills": [
+    "月・年の概要の本体が正本に渡す物（使う所）"
+   ]
   }
  ],
  "holes": [

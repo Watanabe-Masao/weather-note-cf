@@ -43,7 +43,7 @@ import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 import { mean, sum } from "../monthMath";
 import { standoutText, standoutsOf } from "../monthReport";
 import { cmpOf, reviewWireOf } from "../monthWire";
-import { monthRainClaims, spanOf } from "../../shared/claims/period";
+import { monthRainClaims, setOf } from "../../shared/claims/period";
 import type { Claim } from "../../shared/claims/types";
 import { claimValueParts } from "../claimWords";
 import { claimCardRow, claimDiffText } from "../claimPeriodWords";
@@ -387,7 +387,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // 前年との差は、両方の年に値のある日の組だけで（P5c-2、集計の契約 Q8）。
   const pr = pairsOf(store, station, sel, selB, parts);
   // 雨の合計の主張（段2 工程4、移すだけ。shared/claims/period.ts）：今年・前年同曜日の単独の値と、組の差。タイルはこれを描く。
-  const rainClaims = monthRainClaims({ place: station, grain: "month", span: { a: spanOf(sel), b: spanOf(selB) }, a, b, pair: pr.rain, digits: TILE_DIGITS.rain });
+  const rainClaims = monthRainClaims({ place: station, grain: "month", span: { a: setOf(sel, parts), b: setOf(selB, parts) }, a, b, pair: pr.rain, digits: TILE_DIGITS.rain });
   const rainTile = { a: rainClaims[0], diff: rainClaims[2] };
   // ここ5年（ui-11、12/1 Q21〜Q23）：1日まるごとのときだけ（時間帯で絞った値は、5年前までの時間別をそろえない）。
   // 選んだ日々と同じ月日の5年分。気象庁の平年は統計の面だけ（DS-12）。

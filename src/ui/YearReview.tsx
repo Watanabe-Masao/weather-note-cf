@@ -17,7 +17,7 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { spanOf, yearRainClaims } from "../../shared/claims/period";
+import { setOf, yearRainClaims } from "../../shared/claims/period";
 import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, type Pairs, pairsWithOnlyOf, InsufficientNote, overTag, recentDays, recentLeanOf, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, TILE_DIGITS, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { useDrawnWidth } from "./useDrawnWidth";
@@ -75,7 +75,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const pr = pairsWithOnlyOf(store, station, pairDays.a, pairDays.b, pairDays.onlyA, pairDays.onlyB);
   // 雨の合計の主張（段2 工程4、移すだけ）：年のタイルの「前年」は暦の差（共通の日に片側の相手の無い日を足した差、R3-01）。
   // 共通の日だけの差（common）は別の主張として持つが、タイルには出さない（今の画面のまま）。
-  const rainClaims = yearRainClaims({ place: station, grain: "year", span: { a: spanOf(days), b: spanOf(daysB) }, a, b, pair: pr.rain, digits: TILE_DIGITS.rain });
+  const rainClaims = yearRainClaims({ place: station, grain: "year", span: { a: setOf(days), b: setOf(daysB) }, a, b, pair: pr.rain, digits: TILE_DIGITS.rain });
   const rainTile = { a: rainClaims[0], diff: rainClaims.find((c) => c.key.side === "diff" && c.key.partner === "calendar")! };
   const months = MONTHS.map((m) => {
     const ds = days.filter((d) => d.slice(5, 7) === m);
