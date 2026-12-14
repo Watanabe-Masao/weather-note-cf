@@ -32,21 +32,21 @@ export function pairInsights(x: PairInput): Insight[] {
         : x.targetSky === x.compareSky && sameKind
           ? `${ymd}は、${T}と同じ${sky}${end}。`
           : `${ymd}は、${sky}${end}（${T}${x.targetSky === x.compareSky ? "も" : "は"}${SKY[x.targetSky]}${aFcSky ? "の見込み" : ""}）。`;
-    out.push({ kind: "pair.sky", section: "day", score: 1, must: true, facts: {}, text });
+    out.push({ kind: "pair.sky", section: "day", score: P.pair.premiseScore, must: true, facts: {}, text });
   }
 
   // 比べる条件：曜日が違えばいつも言う（渡辺さん 11/29）。祝日は片方だけのとき。
   const da = weekdayOf(x.target);
   const db = weekdayOf(x.compare);
-  if (da !== db) out.push({ kind: "pair.weekday", section: "premise", score: 1, must: true, facts: {}, text: `曜日が違います（${T}は${da}曜、比較日は${db}曜）。`, rows: [{ k: "曜日", v: `${T} ${da}曜／比較日 ${db}曜` }] });
+  if (da !== db) out.push({ kind: "pair.weekday", section: "premise", score: P.pair.premiseScore, must: true, facts: {}, text: `曜日が違います（${T}は${da}曜、比較日は${db}曜）。`, rows: [{ k: "曜日", v: `${T} ${da}曜／比較日 ${db}曜` }] });
   const ha = holidayName(x.target);
   const hb = holidayName(x.compare);
-  if (!!ha !== !!hb) out.push({ kind: "pair.holiday", section: "premise", score: 1, must: true, facts: {}, text: hb ? `比較日は${holidayWord(hb)}、${T}は祝日ではありません。` : `${T}は${holidayWord(ha)}、比較日は祝日ではありません。`, rows: [{ k: "祝日", v: hb ? `比較日だけ（${holidayWord(hb)}）` : `${T}だけ（${holidayWord(ha)}）` }] });
-  if (x.typhoon && x.typhoon.target !== x.typhoon.compare) out.push({ kind: "pair.typhoon", section: "premise", score: 1, must: true, facts: {}, text: x.typhoon.compare ? `比較日は台風の日です。` : `${T}は台風の日です。`, rows: [{ k: "台風", v: x.typhoon.compare ? "比較日だけ" : `${T}だけ` }] });
+  if (!!ha !== !!hb) out.push({ kind: "pair.holiday", section: "premise", score: P.pair.premiseScore, must: true, facts: {}, text: hb ? `比較日は${holidayWord(hb)}、${T}は祝日ではありません。` : `${T}は${holidayWord(ha)}、比較日は祝日ではありません。`, rows: [{ k: "祝日", v: hb ? `比較日だけ（${holidayWord(hb)}）` : `${T}だけ（${holidayWord(ha)}）` }] });
+  if (x.typhoon && x.typhoon.target !== x.typhoon.compare) out.push({ kind: "pair.typhoon", section: "premise", score: P.pair.premiseScore, must: true, facts: {}, text: x.typhoon.compare ? `比較日は台風の日です。` : `${T}は台風の日です。`, rows: [{ k: "台風", v: x.typhoon.compare ? "比較日だけ" : `${T}だけ` }] });
   // 値の種類が違えば、どちらの向きでも言う（12/12 渡辺さん、外の審査 R-05：前は対象日が予報のときだけ）。
   if (a && (a.type === "forecast") !== (b.type === "forecast")) {
     const [ta, tb] = a.type === "forecast" ? ["予報", "実績"] : ["実績", "予報"];
-    out.push({ kind: "pair.quality", section: "premise", score: 1, must: true, facts: {}, text: `比較日は${tb}、${T}は${ta}です。`, rows: [{ k: "値の種類", v: `${T} ${ta}／比較日 ${tb}` }] });
+    out.push({ kind: "pair.quality", section: "premise", score: P.pair.premiseScore, must: true, facts: {}, text: `比較日は${tb}、${T}は${ta}です。`, rows: [{ k: "値の種類", v: `${T} ${ta}／比較日 ${tb}` }] });
   }
 
   // ほかの違い：雨の有無、日照。
@@ -68,7 +68,7 @@ export function pairInsights(x: PairInput): Insight[] {
     const textA = `${T}は${noneA ? "雨なし" : `雨が${f1(ra)}mm`}${aFc ? "の見込み" : ""}です。`;
     const textB = !wetA ? `比較日は雨が${f1(rb)}mm${bFc ? "の見込み" : "降り"}、` : `比較日は${noneB ? "雨なし" : `雨が${f1(rb)}mm`}${bFc ? "の見込み" : ""}、`;
     out.push({
-      kind: "pair.rain", section: "other", must: true, score: cap(Math.max(1, Math.max(ra, rb) / 10)), facts: { rain: Math.max(ra, rb) },
+      kind: "pair.rain", section: "other", must: true, score: cap(Math.max(1, Math.max(ra, rb) / P.pair.rainStep)), facts: { rain: Math.max(ra, rb) },
       text: `${textB}${textA}`,
       rows: [{ k: "雨", v: `${T} ${short(ra, noneA)}${fcWord(aFc)}／比較日 ${short(rb, noneB)}${fcWord(bFc)}` }],
     });
@@ -82,7 +82,7 @@ export function pairInsights(x: PairInput): Insight[] {
     const bFc = b.type === "forecast";
     const fc = (on: boolean) => (on ? "の見込み" : "");
     const mark = (on: boolean) => (on ? "（見込み）" : "");
-    out.push({ kind: "pair.sun", section: "other", score: 0.7 * cap(Math.abs(sb - sa) / P.pair.sun), facts: { sunB: sb, sunA: sa }, text: `日照は比較日が${f1(sb)}時間${fc(bFc)}、${T}は${f1(sa)}時間${fc(aFc)}です。`, rows: [{ k: "日照", v: `${T} ${f1(sa)}時間${mark(aFc)}／比較日 ${f1(sb)}時間${mark(bFc)}` }] });
+    out.push({ kind: "pair.sun", section: "other", score: P.pair.sunW * cap(Math.abs(sb - sa) / P.pair.sun), facts: { sunB: sb, sunA: sa }, text: `日照は比較日が${f1(sb)}時間${fc(bFc)}、${T}は${f1(sa)}時間${fc(aFc)}です。`, rows: [{ k: "日照", v: `${T} ${f1(sa)}時間${mark(aFc)}／比較日 ${f1(sb)}時間${mark(bFc)}` }] });
   }
 
   // 週で見ると：表の7日どうしの最高の差。
@@ -94,7 +94,7 @@ export function pairInsights(x: PairInput): Insight[] {
   }
   // 7 日のうち予報の日があれば「見込み」（12/13 段2 に足した 7 つの 1、探り P3。22:28 渡辺さん a）：予報を含む週を言い切らない。
   const weekFc = [...x.targetWeek, ...x.compareWeek].some((r) => r?.type === "forecast" && n(r.max) != null);
-  if (ds.length >= 5) {
+  if (ds.length >= P.pair.weekMin) {
     const up = ds.filter((d) => d > 0).length;
     const down = ds.filter((d) => d < 0).length;
     const mean = +(ds.reduce((s, d) => s + d, 0) / ds.length).toFixed(1);
@@ -102,11 +102,11 @@ export function pairInsights(x: PairInput): Insight[] {
     const top = Math.max(up, down);
     if (top >= Math.ceil((ds.length * P.pair.week) / 7))
       out.push({
-        kind: "week.trend", section: "week", score: P.pair.weekW * cap(Math.max(1, Math.abs(mean) / 2)), facts: { days: top, mean: Math.abs(mean), n: ds.length },
+        kind: "week.trend", section: "week", score: P.pair.weekW * cap(Math.max(1, Math.abs(mean) / P.pair.weekStep)), facts: { days: top, mean: Math.abs(mean), n: ds.length },
         text: `${days}で見ても、${top === ds.length ? `${ds.length}日すべて` : `${top}日は`}比較日の週のほうが${up > down ? "高く" : "低く"}、最高気温の差は平均${f1(Math.abs(mean))}℃${weekFc ? "の見込み" : ""}です。`,
         rows: [{ k: `${days}の最高気温`, v: `${top === ds.length ? `${ds.length}日すべて` : `${top}日は`}比較日の週が${up > down ? "高い" : "低い"}`, d: `差は平均${f1(Math.abs(mean))}℃`, ...(weekFc ? { fc: true } : {}) }],
       });
-    else out.push({ kind: "week.trend", section: "week", score: P.pair.weekW * 0.8, facts: { up, down, n: ds.length }, text: `${days}では、比較日の週のほうが高い日が${up}日、低い日が${down}日で、週としての差は${weekFc ? "はっきりしない見込みです" : "はっきりしません"}。`, rows: [{ k: `${days}の最高気温`, v: `比較日の週が高い日 ${up}日／低い日 ${down}日`, d: "差ははっきりしない", ...(weekFc ? { fc: true } : {}) }] });
+    else out.push({ kind: "week.trend", section: "week", score: P.pair.weekW * P.pair.weekFlat, facts: { up, down, n: ds.length }, text: `${days}では、比較日の週のほうが高い日が${up}日、低い日が${down}日で、週としての差は${weekFc ? "はっきりしない見込みです" : "はっきりしません"}。`, rows: [{ k: `${days}の最高気温`, v: `比較日の週が高い日 ${up}日／低い日 ${down}日`, d: "差ははっきりしない", ...(weekFc ? { fc: true } : {}) }] });
   }
   return out;
 }

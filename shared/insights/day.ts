@@ -14,7 +14,7 @@ export function dayOwn(x: DayInput): Insight[] {
   const rain = n(row.rain);
   const sun = n(row.sun);
   const fc = row.type === "forecast";
-  if (x.typhoon) out.push({ kind: "day.typhoon", section: "day", score: 3.3, must: true, facts: {}, text: x.typhoon });
+  if (x.typhoon) out.push({ kind: "day.typhoon", section: "day", score: P.typhoon.score, must: true, facts: {}, text: x.typhoon });
   // 雨と日照：どちらか目立つほう1つ（今の dayComment と同じ条件・同じ言い方）。雨は必ず言う。
   // 予報の日の文は「見込み」を付ける（12/13 段2 に足した 7 つの 1、探り P1。22:28 渡辺さん a：付ける。予報を事実の形で言わない）。
   const mi = fc ? "の見込み" : "";
@@ -22,7 +22,7 @@ export function dayOwn(x: DayInput): Insight[] {
   if (rain != null && s1(rain) >= P.rain.heavy)
     out.push({ kind: "day.rain", section: "day", must: true, score: P.rain.w * cap(rain / P.rain.step), facts: { rain }, text: `まとまった雨（${f1(rain)}mm）${mi}。` });
   else if (rain != null && s1(rain) >= P.rain.at)
-    out.push({ kind: "day.rain", section: "day", must: true, score: P.rain.w * cap(Math.max(0.6, rain / P.rain.step)), facts: { rain }, text: `雨が${f1(rain)}mm${mi}${sun != null && s1(sun) >= 5 ? "、晴れ間もあり" : ""}。` });
+    out.push({ kind: "day.rain", section: "day", must: true, score: P.rain.w * cap(Math.max(P.rain.floor, rain / P.rain.step)), facts: { rain }, text: `雨が${f1(rain)}mm${mi}${sun != null && s1(sun) >= P.rain.sunBreak ? "、晴れ間もあり" : ""}。` });
   else if (sun != null && s1(sun) >= P.sunshine.much)
     out.push({ kind: "day.sunshine", section: "day", score: P.sunshine.w * cap(sun / P.sunshine.much), facts: { sun }, text: `日差しがたっぷり${mi}（日照${f1(sun)}時間）。` });
   else if (sun != null && s1(sun) < P.sunshine.none) out.push({ kind: "day.sunshine", section: "day", score: P.sunshine.w, facts: { sun }, text: fc ? "日差しはほとんど無い見込み。" : `日差しはほとんどなし。` });
