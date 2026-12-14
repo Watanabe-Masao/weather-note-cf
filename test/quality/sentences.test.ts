@@ -11,6 +11,9 @@ import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
 import { summaryLines } from "../../src/daySummaryLines";
+import { issueInsights, type IssueInput } from "../../shared/insights/issue";
+import { standoutsOf, standoutText } from "../../src/monthReport";
+import { diffSentence } from "../../src/ui/chartDiff";
 import { DIGIT_UNITS } from "../../src/design/format";
 import { FIXED, storeWith } from "../support/store";
 import { checkSentences, SENTENCES, type SentenceScenes } from "../support/packages/sentences";
@@ -88,7 +91,11 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         // 12/10 の最高 22.14、前の日 19.26：表は 22.1 と 19.3 で差 2.8（引いてから丸めると 2.9）。
         diff: { texts: dayTexts(storeWith(FIXED, { ...base, "2026-12-09": R("2026-12-09", "actual", { max: 19.26 }), "2026-12-10": R("2026-12-10", "actual", { max: 22.14 }) }), "2026-12-10"), want: "2.8℃", wrong: "2.9℃" },
         // 12/10 の最低 3.44 は資料不足（気象庁の表の「]」）：文の材料から外す（冷え込みの文に 3.4 を出さない）。
-        insufficient: { texts: [...dayTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { min: 3.44, quality: { min: "insufficient" } }) }), "2026-12-09"), ...dayTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { min: 3.44, quality: { min: "insufficient" } }) }), "2026-12-10")], value: "3.4" },
+        insufficient: {
+          texts: [...dayTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { min: 3.44, quality: { min: "insufficient" } }) }), "2026-12-09"), ...dayTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { min: 3.44, quality: { min: "insufficient" } }) }), "2026-12-10")],
+          value: "3.4",
+          control: [...dayTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { min: 3.44 }) }), "2026-12-09"), ...dayTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { min: 3.44 }) }), "2026-12-10")],
+        },
       };
     },
   },
@@ -110,7 +117,11 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
           ...pairTexts(storeWith(FIXED, { ...base, ...Object.fromEntries([-3, -2, -1, 0, 1, 2, 3].map((k) => [addDays("2025-12-10", k), R(addDays("2025-12-10", k), "actual", { max: 23.04 })])) }), "2026-12-10", "2025-12-10"),
         ],
         // 対象日の雨 8.44 が資料不足：比べの文に出さない。
-        insufficient: { texts: pairTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { rain: 8.44, quality: { rain: "insufficient" } }) }), "2026-12-10", "2025-12-10"), value: "8.4" },
+        insufficient: {
+          texts: pairTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { rain: 8.44, quality: { rain: "insufficient" } }) }), "2026-12-10", "2025-12-10"),
+          value: "8.4",
+          control: pairTexts(storeWith(FIXED, { ...base, "2026-12-10": R("2026-12-10", "actual", { rain: 8.44 }) }), "2026-12-10", "2025-12-10"),
+        },
       };
     },
   },
@@ -127,8 +138,69 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
       plain: summaryTexts(R("2026-12-10", "actual", { rain: 4.5 }), true),
       // 観測だけの場面：過ぎた日の雨と日照は言い切る。
       observed: summaryTexts(R("2026-12-10", "actual", { rain: 12.6, sun: 9.04 }), true),
-      insufficient: { texts: summaryTexts(R("2026-12-10", "actual", { max: 23.44, quality: { max: "insufficient" } }), true), value: "23.4" },
+      // 前は最高 23.44 の資料不足で確かめていたが、過ぎた日の気温の行は時間ごとの値が無いと「—」で、印が無くても 23.4 は出ない（空振り。
+      // 段2 完了審査 A）。雨と日照は日の値を言うので、雨 12.64・日照 7.44 の資料不足で確かめる（対照では 12.6・7.4 が出る）。
+      insufficient: {
+        texts: summaryTexts(R("2026-12-10", "actual", { rain: 12.64, sun: 7.44, quality: { rain: "insufficient", sun: "insufficient" } }), true),
+        value: "12.6",
+        control: summaryTexts(R("2026-12-10", "actual", { rain: 12.64, sun: 7.44 }), true),
+      },
     }),
+  },
+  {
+    // 段3 の最初の条件 4（12/14）：計画が名指しした差の 1 文。単位は呼ぶ側が渡す（表の単位）。
+    name: "グラフの読み取りの差の 1 文（src/ui/chartDiff.ts diffSentence）",
+    files: ["src/ui/chartDiff.ts"],
+    scenes: () => {
+      // 対象日の最高 22.14、比較日 19.26：表は 22.1 と 19.3 で差 2.8（引いてから丸めると 2.9）。
+      const d = (future: boolean, ins = false, a = 22.14, b = 19.26, label = "最高気温", unit = "℃") => diffSentence(label, unit, a, b, 1, "比較日", future, undefined, false, ins) ?? "";
+      return {
+        forecast: [d(true), d(true, false, 5.04, 0, "雨", "mm")],
+        observed: [d(false), d(false, false, 5.04, 0, "雨", "mm")],
+        plain: [d(false), d(false, false, 5.04, 0, "雨", "mm"), d(false, false, 20.04, 20.01)],
+        diff: { texts: [d(false)], want: "2.8℃", wrong: "2.9℃" },
+        // 最高 23.44 が資料不足：差の文に 23.4 を出さない。比較日を 23.41 にして、守りが無ければ「どちらも 23.4℃」と値が文に出る形にする
+        // （差だけの文では値が出ず、K4 が空振りする。段2 完了審査 A：1 日のまとめの K4 は空振りだった）。
+        insufficient: { texts: [d(false, true, 23.44, 23.41)], value: "23.4", control: [d(false, false, 23.44, 23.41)] },
+      };
+    },
+  },
+  {
+    // 段3 の最初の条件 4（12/14）：月の報告の目立った日（第7版 3 章 4 の急ぐ所）。材料は月の行（資料不足は standoutsOf が外す）。
+    name: "月の報告の目立った日（src/monthReport.ts standoutsOf・standoutText）",
+    files: ["src/monthReport.ts"],
+    scenes: () => {
+      const days = Array.from({ length: 10 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
+      const md = (x: string) => `${+x.slice(5, 7)}/${+x.slice(8)}`;
+      const texts = (rows: WeatherRow[]) => standoutsOf(rows, days).map((s) => standoutText(s, md)).filter(Boolean);
+      const base = days.map((d, i) => R(d, "actual", { max: 18.04 + i * 0.5, min: 8.06 + (i % 3), rain: i === 4 ? 12.04 : 0 }));
+      return {
+        observed: texts(base),
+        plain: texts(base),
+        // 11/7 の最高 30.44 は資料不足：いちばん暑い日に選ばず、文に 30.4 を出さない。
+        insufficient: {
+          texts: texts(base.map((r, i) => (i === 6 ? R(r.date, "actual", { max: 30.44, min: 8.06, rain: 0, quality: { max: "insufficient" } }) : r))),
+          value: "30.4",
+          control: texts(base.map((r, i) => (i === 6 ? R(r.date, "actual", { max: 30.44, min: 8.06, rain: 0 }) : r))),
+        },
+      };
+    },
+  },
+  {
+    // 段3 の最初の条件 4（12/14）：発表と実績の結論の文（第7版 3 章 4 の急ぐ所）。予報の値は気象庁の整数なので、引いてから丸めても表の差と
+    // 同じになり、差の場面（K3）は作れない。資料不足は呼ぶ側が実績を渡す前に外す（この関数は品質を受けない）ので K4 も当てない。
+    // 先の日（予報がどう動いたか）は発表そのものを言う文で、値を事実として言わないので K1 の予報の場面も当てない。
+    name: "発表と実績の結論の文（shared/insights/issue.ts issueInsights）",
+    files: ["shared/insights/issue.ts"],
+    scenes: () => {
+      const slot = (word: string, max: number, min: number) => ({ word, kind: "VPFD51" as const, max, min });
+      const x = (o: Partial<IssueInput>): IssueInput => ({ when: "past", slots: [slot("2日前17時", 18, 9), slot("前日17時", 20, 10)], focus: slot("前日17時", 20, 10), actual: { max: 22.14, min: 9.36 }, actualMaxOf: { VPFD51: 22.14 }, soFar: null, changes: { temp: 1, rain: 0, pairs: 3 }, ...o });
+      const t = (o: Partial<IssueInput>) => issueInsights(x(o)).flatMap((i) => [i.text, i.head ?? ""]).filter(Boolean);
+      return {
+        observed: t({}),
+        plain: [...t({}), ...t({ when: "today", actual: null, soFar: { upTo: 14, max: 21.06 } }), ...t({ when: "ahead", actual: null })],
+      };
+    },
   },
 ];
 
