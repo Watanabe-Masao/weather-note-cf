@@ -216,5 +216,64 @@
    "why": "undetermined",
    "guarantee": "observed"
   }
+ },
+ "day.target@2": {
+  "観測の日の最高": {
+   "def": "day.max",
+   "kind": "fixed",
+   "marks": {},
+   "guarantee": "observed"
+  },
+  "予報の日の最高": {
+   "def": "day.max.forecast",
+   "kind": "fixed",
+   "marks": {
+    "forecast": true
+   },
+   "guarantee": "forecast"
+  },
+  "観測に替えた今日の最高": {
+   "def": "day.max.soFar",
+   "kind": "lower",
+   "marks": {
+    "soFar": true,
+    "soFarUntil": 13,
+    "soFarAt": 9
+   },
+   "guarantee": "observed"
+  },
+  "観測に替えた今日の最低": {
+   "def": "day.min.soFar",
+   "kind": "upper",
+   "marks": {
+    "soFar": true,
+    "soFarUntil": 13,
+    "soFarAt": 6
+   },
+   "guarantee": "observed"
+  },
+  "観測に替えた今日の雨は予報のまま": {
+   "def": "day.rain.forecast",
+   "kind": "fixed",
+   "marks": {
+    "forecast": true
+   },
+   "guarantee": "forecast"
+  },
+  "行の無い今日": {
+   "def": "day.max.forecast",
+   "why": "undetermined",
+   "guarantee": "forecast"
+  },
+  "行の無い明日": {
+   "def": "day.max.forecast",
+   "why": "outside",
+   "guarantee": "forecast"
+  },
+  "行の無い昨日": {
+   "def": "day.max",
+   "why": "undetermined",
+   "guarantee": "observed"
+  }
  }
 }

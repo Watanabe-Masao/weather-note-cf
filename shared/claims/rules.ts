@@ -14,7 +14,8 @@
 export const RULE_REV = {
   "band.complete": 1,
   "pair.plan": 1,
-  "day.target": 1,
+  // 2：行の無い今日の主張の保証を、対象（1 日の予報）に合わせた（12/15 渡辺さん「おすすめで」）。
+  "day.target": 2,
 } as const;
 export type RuleId = keyof typeof RULE_REV;
 

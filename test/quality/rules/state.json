@@ -441,19 +441,33 @@
      "id": "S2b-c3",
      "why": "先の日で行が無いとき、過ぎた日の言い方にする（12/14 段2 完了審査 A の M23）",
      "file": "src/data/dayClaimOf.ts",
-     "find": "guarantee: future ? \"forecast\" : \"observed\",",
-     "replace": "guarantee: \"observed\",",
+     "find": "    guarantee: target,\n",
+     "replace": "    guarantee: \"observed\",\n",
      "catch": [
       {
        "file": "test/data/claims-child-side.test.ts",
-       "test": "店から作る日の主張：値が無いわけ（M24・M23） 先の日で行が無い：予報の範囲の外なので「この日の予報はありません」（過ぎた日の言い方にしない）",
-       "wrong": "出た：outside｜この日の記録"
+       "test": "行の無い今日：問いは 1 日の予報なので保証も予報",
+       "wrong": "出た：day.max.forecast｜observed"
       }
      ],
      "probe": {
       "module": "src/data/dayClaimOf.ts",
       "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'ready',row:null})},'47893','2026-12-30','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c)})()"
      }
+    },
+    {
+     "id": "S2b-c4",
+     "why": "言い方の「先の日」に今日を入れる（今日の行が無いと「予報はありません」と言い切る）",
+     "file": "src/data/dayClaimOf.ts",
+     "find": "const future = c.key.span.from > today;",
+     "replace": "const future = c.key.span.from >= today;",
+     "catch": [
+      {
+       "file": "test/data/claims-child-side.test.ts",
+       "test": "行の無い今日：問いは 1 日の予報なので保証も予報",
+       "wrong": "出た：undetermined｜この日の予報はありません"
+      }
+     ]
     }
    ],
    "layer": 3,

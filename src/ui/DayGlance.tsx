@@ -108,7 +108,7 @@ export function DayGlance({
   // 行が無いわけ（S-03）：読み込み中だけを骨組みに。失敗・記録なしは、そう言う。
   if (!row) {
     // 段2 工程5（移すだけ）：行が無いわけは日の主張の不明のわけから（1 日の画面と同じ）。
-    const why = claimMissingText(dayClaimOf(store, station, date, today, "max"));
+    const why = claimMissingText(dayClaimOf(store, station, date, today, "max"), today);
     return why ? <p className="dg-empty dd-hint">{why}</p> : <div className="dg-empty skeleton" />;
   }
   const pick = (it: Item) => {

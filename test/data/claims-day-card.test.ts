@@ -27,15 +27,15 @@ describe("日ごとのカードの鍵（親の側）", () => {
   it("1 日まるごと・気温：見ている日と前年同曜日の最高・最低。地点つき", () =>
     expect(renderPart(MonthReview, props(), press("日ごと"), keys)).toBe(
       [
-        "v3|47893|max|day|2025-11-30..2025-11-30|||value|||day.max@1|day.target@1",
-        "v3|47893|max|day|2024-12-01..2024-12-01|||value|||day.max@1|day.target@1",
-        "v3|47893|min|day|2025-11-30..2025-11-30|||value|||day.min@1|day.target@1",
-        "v3|47893|min|day|2024-12-01..2024-12-01|||value|||day.min@1|day.target@1",
+        "v3|47893|max|day|2025-11-30..2025-11-30|||value|||day.max@1|day.target@2",
+        "v3|47893|max|day|2024-12-01..2024-12-01|||value|||day.max@1|day.target@2",
+        "v3|47893|min|day|2025-11-30..2025-11-30|||value|||day.min@1|day.target@2",
+        "v3|47893|min|day|2024-12-01..2024-12-01|||value|||day.min@1|day.target@2",
       ].join("\n"),
     ));
   it("朝・降水：両側の主張の鍵に朝の帯が入る（1 日まるごとの雨とは別の鍵）", () =>
     expect(renderPart(MonthReview, props(), press("朝", "日ごと", "降水"), keys)).toBe(
-      ["v3|47893|rain|day|2025-11-30..2025-11-30||morning|value|||day.rain@1|band.complete@1+day.target@1", "v3|47893|rain|day|2024-12-01..2024-12-01||morning|value|||day.rain@1|band.complete@1+day.target@1"].join("\n"),
+      ["v3|47893|rain|day|2025-11-30..2025-11-30||morning|value|||day.rain@1|band.complete@1+day.target@2", "v3|47893|rain|day|2024-12-01..2024-12-01||morning|value|||day.rain@1|band.complete@1+day.target@2"].join("\n"),
     ));
   it("朝・降水：カードの値は時間ごとの値から（今年 6.0、前年 2.0、差 +4.0。日の行の雨 0 ではない）", () =>
     expect(renderPart(MonthReview, props(), press("朝", "日ごと", "降水"), (b) => card(b).textContent ?? "")).toBe("日曜日11/30’24/12/1差降水mm6.02.0+4.0"));
@@ -45,5 +45,5 @@ describe("日ごとのカードの鍵（親の側）", () => {
   it("欄：主張の日は、今年・前年・今年・前年（前年の側は前年の行から）", () => expect(renderPart(MonthReview, props(), press("日ごと"), day)).toBe("11-30 12-01 11-30 12-01"));
   it("欄：朝を選ぶと、両側の帯が morning", () => expect(renderPart(MonthReview, props(), press("朝", "日ごと", "降水"), field(6))).toBe("morning morning"));
   it("別の地点なら別の鍵（同じ値でも）", () =>
-    expect(renderPart(MonthReview, props("44132"), press("日ごと"), (b) => card(b).dataset.claimDay!.split(" ")[0]!)).toBe("v3|44132|max|day|2025-11-30..2025-11-30|||value|||day.max@1|day.target@1"));
+    expect(renderPart(MonthReview, props("44132"), press("日ごと"), (b) => card(b).dataset.claimDay!.split(" ")[0]!)).toBe("v3|44132|max|day|2025-11-30..2025-11-30|||value|||day.max@1|day.target@2"));
 });
