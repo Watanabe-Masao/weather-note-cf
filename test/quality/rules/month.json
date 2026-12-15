@@ -1923,8 +1923,8 @@
      "id": "Y15-a",
      "why": "月の概要が 0 日でも雨の主張を作る（#1060 のあとの形：例外で案内に届かない）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "const rainClaims = sel.length ? monthRainClaims(",
-     "replace": "const rainClaims = true ? monthRainClaims(",
+     "find": "const rain = sel.length ? periodRainOf(",
+     "replace": "const rain = true ? periodRainOf(",
      "catch": [
       {
        "file": "test/data/empty-month-year.test.ts",
@@ -2648,6 +2648,69 @@
        "wrong": "6",
        "exact": true,
        "check": "pair.calendar@1 範囲の外の2月29日_2020年：欄の数"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y23",
+   "rule": "月の概要の雨は、計画と計画の日ごとの入力から 1 回だけ作った答え（periodRainOf）を、タイル・表・寄りの言葉・注記・AI に渡す数が読む。選んだ日々・帯の操作が鍵に届く。読み込み中の日があれば、雨の値も差も読み込み中",
+   "weight": "必須",
+   "source": "月・年の雨の実装計画 PR 3（R13〜R15・R21）、渡辺さんの方針（12/15 14:44）、ロードマップ段階 1c",
+   "scope": "src/ui/MonthReview.tsx・src/periodRainInput.ts",
+   "canon": {
+    "define": "shared/claims/periodRain.ts",
+    "compute": "src/periodRainInput.ts rainInputOf・withRain",
+    "use": [
+     "src/ui/MonthReview.tsx",
+     "src/monthWire.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y23-a",
+     "why": "組の差の雨を、入口の答えから入れない（AI に渡す数と注記が雨の組を失う）",
+     "file": "src/periodRainInput.ts",
+     "find": "if (rain && rain.pair !== undefined) p.rain = rain.pair;",
+     "replace": "if (false) p.rain = rain!.pair;",
+     "catch": [
+      {
+       "file": "test/data/month-rain-parent.test.ts",
+       "test": "AI に渡す雨（全日・選ばないとき）は",
+       "wrong": "組なし",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y23-b",
+     "why": "入口の入力で、読み込み中の日を見ない",
+     "file": "src/periodRainInput.ts",
+     "find": "loading: { a: loadingOf([...plan.a, ...plan.onlyA]), b: loadingOf([...plan.b, ...plan.onlyB]) },",
+     "replace": "loading: { a: false, b: false },",
+     "catch": [
+      {
+       "file": "test/data/month-rain-parent.test.ts",
+       "test": "1 日でも読み込み中なら",
+       "wrong": "（無い）/（無い）",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y23-c",
+     "why": "月の画面の雨を、計画でなく月の全部の日から作る（選んだ日が鍵に届かない）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "const rain = sel.length ? periodRainOf({ place: station, grain: \"month\", plan }, rainInputOf(store, station, plan)) : null;",
+     "replace": "const rain = sel.length ? periodRainOf({ place: station, grain: \"month\", plan: planFor(\"sameWeekday\", days, parts) }, rainInputOf(store, station, planFor(\"sameWeekday\", days, parts))) : null;",
+     "catch": [
+      {
+       "file": "test/data/month-rain-parent.test.ts",
+       "test": "土曜だけを選ぶ",
+       "wrong": "///",
+       "exact": true
       }
      ]
     }

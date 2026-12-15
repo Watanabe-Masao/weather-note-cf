@@ -44,7 +44,9 @@ import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 import { aggDayOf, rowIn } from "../bandRow";
 import { standoutText, standoutsOf } from "../monthReport";
 import { cmpOf, reviewWireOf } from "../monthWire";
-import { claimKeyText, monthRainClaims } from "../../shared/claims/period";
+import { claimKeyText } from "../../shared/claims/period";
+import { periodRainOf } from "../../shared/claims/periodRain";
+import { rainInputOf, withRain } from "../periodRainInput";
 import { planFor } from "../../shared/claims/plan";
 import { CLAIM_DIGITS, type Claim } from "../../shared/claims/types";
 import { claimValueParts } from "../claimWords";
@@ -142,7 +144,7 @@ export const diffDays = (a: MonthStats, b: MonthStats, k: StatKey): string => {
 const INS_KEYS = ["temp", "max", "min", "rain", "sun"] as const;
 const INS_NAME: Record<string, string> = { temp: "平均気温", max: "最高気温", min: "最低気温", rain: "降水量", sun: "日照時間" };
 
-export function statsOf(store: WeatherStore | null, station: string, days: string[], parts: ReadonlySet<SunBandId> | null = null): MonthStats {
+export function statsOf(store: WeatherStore | null, station: string, days: string[], parts: ReadonlySet<SunBandId> | null = null, skip: StatKey | null = null): MonthStats {
   const rows = days.map((d) => rowIn(store, station, d, parts));
   // 資料不足の値は出すが、平均・合計・日数には入れない（DS-10、ui-9）。
   const vals = (k: string) => rows.map((r) => (isInsufficient(r, k) ? null : num(r?.[k]))).filter((v): v is number => v != null);
@@ -160,7 +162,7 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
   const usedDays: MonthStats["usedDays"] = {};
   // 平均・合計：値と印（P5c-1）。
   const agg = (meaning: string, k: StatKey): number | null => {
-    if (!frame || loading) return null;
+    if (!frame || loading || k === skip) return null; // skip：雨の入口の答えを後で入れる項目（数え直さない。src/periodRainInput.ts withRain）
     const r = aggregateOf(meaning, station, aggDays, frame);
     if (!(r.result && "finding" in r.result)) return null;
     const f = r.result.finding;
@@ -261,7 +263,7 @@ const PAIR_NAME: Record<StatKey, string> = { temp: "平均気温", max: "最高�
  * 見ている日々（days）と比べる日々（daysB、同じ数・同じ順：前年同曜日）を 1 日ずつ組にし、両側に値のある組だけで差を出す（P5c-2）。
  * 読み込み中の日があれば何も出さない（欠けと取り違えない）。組をそろえるのは公開の入口（pairDiffOf）。
  */
-export function pairsOf(store: WeatherStore | null, station: string, days: string[], daysB: string[], parts: ReadonlySet<SunBandId> | null = null): Pairs {
+export function pairsOf(store: WeatherStore | null, station: string, days: string[], daysB: string[], parts: ReadonlySet<SunBandId> | null = null, skip: StatKey | null = null): Pairs {
   if (!days.length || days.length !== daysB.length) return {};
   // 時間帯で絞るときは、時間ごとの記録が届く前の日も読み込み中（statsOf と同じ。前は差だけ「組が足りない」と言っていた。MK-08）。
   if ([...days, ...daysB].some((d) => store?.getDay(station, d).state === "empty" || (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)))) return {};
@@ -272,7 +274,7 @@ export function pairsOf(store: WeatherStore | null, station: string, days: strin
   };
   const [aa, bb] = [side(days), side(daysB)];
   const out: Pairs = {};
-  for (const k of Object.keys(PAIR_MEANINGS) as StatKey[]) {
+  for (const k of (Object.keys(PAIR_MEANINGS) as StatKey[]).filter((x) => x !== skip)) {
     const r = pairDiffOf(PAIR_MEANINGS[k], station, { a: aa, b: bb }, { a: frame(days), b: frame(daysB) });
     out[k] = r.result && "d" in r.result ? r.result : null;
     if (r.result && "short" in r.result) (out.short ??= {})[k] = r.result.short;
@@ -369,11 +371,12 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // pairing), so 土日 meets 土日; the whole month against the same month.
   const selB = sel.map((d) => sameWeekdayBack(d));
   const plan = planFor("sameWeekday", sel, parts); // 比べ方の計画（MK-01・05、K2-02・03）：組の差と雨の主張の鍵に同じ 1 つを渡す
-  const a = statsOf(store, station, sel, parts);
-  const b = statsOf(store, station, selB, parts);
-  const pr = pairsOf(store, station, plan.a, plan.b, parts); // 前年との差は、両方の年に値のある日の組だけで（P5c-2、集計の契約 Q8）
-  // 雨の合計の主張（段2 工程4、移すだけ。shared/claims/period.ts）：今年・前年同曜日の単独の値と、組の差。タイルはこれを描く。
-  const rainClaims = sel.length ? monthRainClaims({ place: station, grain: "month", plan, a, b, pair: pr.rain, short: pr.short?.rain, refused: pr.refused?.rain }) : null; // 0 日（毎月 1 日の当月）は作らず下の案内へ（K2-01）
+  // 雨は、計画と計画の日ごとの入力から 1 回だけ（月・年の雨の入口 periodRainOf、実装計画 PR 3）。タイル・表・寄りの言葉・注記・AI に渡す数は、
+  // どれもこの 1 つの答えを読む（集計と組の差は雨を数えずに作り、withRain で入れる）。0 日（毎月 1 日の当月）は作らず下の案内へ（K2-01）。
+  const rain = sel.length ? periodRainOf({ place: station, grain: "month", plan }, rainInputOf(store, station, plan)) : null;
+  // 前年との差は、両方の年に値のある日の組だけで（P5c-2、集計の契約 Q8）
+  const { a, b, pr } = withRain(statsOf(store, station, sel, parts, "rain"), statsOf(store, station, selB, parts, "rain"), pairsOf(store, station, plan.a, plan.b, parts, "rain"), rain);
+  const rainClaims = rain?.claims ?? null;
   const rainTile = rainClaims ? { a: rainClaims[0]!, diff: rainClaims[2]! } : undefined;
   // ここ5年（ui-11、12/1 Q21〜Q23）：1日まるごとのときだけ（時間帯で絞った値は、5年前までの時間別をそろえない）。
   // 選んだ日々と同じ月日の5年分。気象庁の平年は統計の面だけ（DS-12）。
