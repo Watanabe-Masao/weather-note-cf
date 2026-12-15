@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "2972ffc7",
- "at": "2026-12-15T05:02:33.893Z",
+ "head": "6c0fb4fb",
+ "at": "2026-12-15T06:21:19.708Z",
  "results": [
   {
    "rule": "Y6",
@@ -2338,7 +2338,7 @@
   {
    "rule": "Y17",
    "mutation": "Y17-a",
-   "why": "同じ時刻の行が 2 つでも、後の行を使う（前の形）",
+   "why": "同じ時刻の行が 2 つでも、後の行を使う（前の形。12/15 から確かめは bandDayOf の時刻ごとのわけの所）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
@@ -2869,6 +2869,111 @@
      "message": "AssertionError: expected true to be false // Object.is equality",
      "received": [
       "true"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y21",
+   "mutation": "Y21-a",
+   "why": "月の集計の雨の使った日を、系列の日の事実から作る（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "2026-11-01,2026-11-02,2026-11-03 / true / {\"provisional\":true}",
+   "catch": [
+    {
+     "file": "test/data/claims-adopted.test.ts",
+     "test": "月の集計の雨：使った日は 11/1 と 11/3",
+     "wrong": "2026-11-01,2026-11-02,2026-11-03",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '2026-11-01,2026-11-02,2026-11-03' to be '2026-11-01,2026-11-03' // Object.is equality",
+     "received": [
+      "2026-11-01,2026-11-02,2026-11-03"
+     ],
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/claims-adopted.test.ts",
+     "test": "月の集計の雨：確定前の印なし",
+     "wrong": "true",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'true' to be 'false' // Object.is equality",
+     "received": [
+      "true"
+     ],
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/claims-adopted.test.ts",
+     "test": "雨の主張：確定前の印なし",
+     "wrong": "{\"provisional\":true}",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '{\"provisional\":true}' to be '{}' // Object.is equality",
+     "received": [
+      "{\"provisional\":true}"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y21",
+   "mutation": "Y21-b",
+   "why": "採否の使った日を、系列の全部の点から作る（演算が外した点も使ったことにする）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "2026-11-01,2026-11-02,2026-11-03",
+   "catch": [
+    {
+     "file": "test/data/claims-adopted.test.ts",
+     "test": "使った日は 11/1 と 11/3（資料不足の 11/2 は使っていない）",
+     "wrong": "2026-11-01,2026-11-02,2026-11-03",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '2026-11-01,2026-11-02,2026-11-03' to be '2026-11-01,2026-11-03' // Object.is equality",
+     "received": [
+      "2026-11-01,2026-11-02,2026-11-03"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y21",
+   "mutation": "Y21-d",
+   "why": "帯で同じ時刻が 2 つあるのを、行が無いのと同じわけにする（わけが縮む）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "時:予定の時刻に行が無い",
+   "catch": [
+    {
+     "file": "test/data/claims-adopted.test.ts",
+     "test": "同じ時刻が 2 つ：雨は値にせず、時刻とわけを残す",
+     "wrong": "時:予定の時刻に行が無い",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '12時:予定の時刻に行が無い' to be '12時:同じ時刻が2つ' // Object.is equality",
+     "received": [
+      "12時:予定の時刻に行が無い"
      ],
      "reason": "狙った誤答で落ちた"
     }

@@ -147,6 +147,28 @@ export interface AggDay {
 }
 
 /**
+ * 演算が決めた採否（12/15 意味の鍵の再審査 2 回目 K3-01、渡辺さんの方針「演算が答えと根拠を一緒に返す」）。
+ * used：演算が実際に使った点の日（Finding.evidence。結果が足りないときは同じ決まり usable が残した点）と、その日の確定か。
+ * excluded：使わなかった日とわけ。系列が外した日（行が無い・予報の行・取得の時刻…）と、演算が外した日（資料不足・品質の外…）の両方。
+ * 系列の DayFacts は、品質を見る前の分け方なので、資料不足で合計から外した日も「確定・確定前」に入る。使った日と確定前の印は、こちらから作る。
+ */
+export interface DayAdoption {
+  used: { date: string; fixed: boolean }[];
+  excluded: { date: string; why: string }[];
+}
+/** 演算が外したわけの印（op.ts usable）を、日の事実のわけの言葉にする。 */
+const EXCLUDED_WHY: Record<string, string> = { insufficient: "資料不足", doubtful: "疑問値", absent: "その項目の値が無い", pending: "まだ", undetermined: "判定できない" };
+const excludedWhy = (why: string) => EXCLUDED_WHY[why] ?? (why.startsWith("quality:") ? `品質（${why.slice(8)}）` : why.startsWith("bound:") ? `打ち切り（${why.slice(6)}）` : why);
+function adoptionOf(o: Outcome, series: Series, facts: DayFacts, op: Parameters<typeof usable>[1]): DayAdoption {
+  const usedT = "finding" in o ? o.finding.evidence.map((e) => e.t) : usable(series, op).points.map((p) => p.t);
+  const opExcluded = "finding" in o ? o.finding.excluded : o.excluded;
+  const fixed = new Set(facts.fixed);
+  const known = new Map(facts.excluded.map((x) => [x.date, x.why] as const));
+  const excluded = opExcluded.map((x) => ({ date: x.t, why: known.get(x.t) ?? excludedWhy(x.why) }));
+  return { used: [...new Set(usedT)].sort().map((date) => ({ date, fixed: fixed.has(date) })), excluded: excluded.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)) };
+}
+
+/**
  * 期間の集計の公開の入口（WPE M6 Phase 7 P0c、集計の契約 設計 第3版 3 章・設計審査 M6-P7D-08）：意味の台帳の名前（shared/wpe/ledger.ts）だけを受け、
  * 台帳に無い名前は断る（変数と集め方を自由に受けない）。データは呼ぶ側が日の行・確定・取得の時刻を渡し、系列は実際の行から作る（seriesOfDayRows）。
  * 期間 frame は [from, to)（日付）。月の画面は「終わった日まで」を渡す（集計の契約 Q6）。予報の行は使わない。
@@ -158,7 +180,7 @@ export function aggregateOf(
   days: readonly AggDay[],
   frame: { from: string; to: string },
   req: Pick<UseRequest, "now"> = {},
-): { answer: UseAnswer; result?: Outcome; facts?: DayFacts } {
+): { answer: UseAnswer; result?: Outcome; facts?: DayFacts; adoption?: DayAdoption } {
   const m = meaningOf(meaning);
   if (!m) return { answer: { ok: false, asset: meaning, refused: "unknown-meaning", why: `意味の台帳に無い：${meaning}` } };
   const op = OPS.find((o) => opName(o) === m.op);
@@ -169,7 +191,8 @@ export function aggregateOf(
   const params = { ...Object.fromEntries(Object.entries(op.params).map(([k, p]) => [k, (p as { value: number }).value])), ...(m.params ?? {}) };
   const answer = checkUse(m.op, { channel: "public", dataUse: "past-observed", claimUse: "fact", inputs: [series], params, ...req });
   if (!answer.ok) return { answer };
-  return { answer, result: run(op, series, (m.params ?? {}) as never), facts };
+  const result = run(op, series, (m.params ?? {}) as never);
+  return { answer, result, facts, adoption: adoptionOf(result, series, facts, op) };
 }
 
 

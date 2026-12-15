@@ -262,21 +262,21 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/bandRow.ts#rowIn:Math.max": {
+  "src/bandRow.ts#bandDayOf:Math.max": {
     "n": 1,
     "cls": "weather",
     "why": "時間帯の日の最高・最低（気温の計算。名前の見立て row で描画に入っていた）"
   },
-  "src/bandRow.ts#rowIn:Math.min": {
+  "src/bandRow.ts#bandDayOf:Math.min": {
     "n": 1,
     "cls": "weather",
     "why": "時間帯の日の最高・最低（気温の計算。名前の見立て row で描画に入っていた）"
   },
-  "src/bandRow.ts#rowIn:mean": {
+  "src/bandRow.ts#bandDayOf:mean": {
     "n": 4,
     "cls": "weather"
   },
-  "src/bandRow.ts#rowIn:sum": {
+  "src/bandRow.ts#bandDayOf:sum": {
     "n": 2,
     "cls": "weather"
   },

@@ -117,10 +117,10 @@
    "mutations": [
     {
      "id": "NEG-RV-a",
-     "why": "帯の入口の内部の名前を替える（twice → doubled）",
+     "why": "帯の入口の、値にしなかったわけの言葉を替える（値の決め方は同じ。12/15 から twice は 2 か所で使うので、言葉を替える形にした）",
      "file": "src/bandRow.ts",
-     "find": "const twice = new Set(hours.filter((r, i) => hours.findIndex((x) => x.n === r.n) !== i).map((r) => r.n));\n  const at = new Map(hours.filter((r) => !twice.has(r.n))",
-     "replace": "const doubled = new Set(hours.filter((r, i) => hours.findIndex((x) => x.n === r.n) !== i).map((r) => r.n));\n  const at = new Map(hours.filter((r) => !doubled.has(r.n))",
+     "find": "missing[k] = { why: \"予定の時刻が欠けた\", hours: bad };",
+     "replace": "missing[k] = { why: \"予定した時刻の欠け\", hours: bad };",
      "expectVerdict": "守られていない",
      "catch": [
       {

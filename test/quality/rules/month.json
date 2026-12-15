@@ -1782,7 +1782,7 @@
      "id": "Y12-f",
      "why": "月の集計が確定前の日を印に残さない（単独の値に確定前の印が付かない。C14）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "if (r.facts?.provisional.length) mark(k, { prov: true });",
+     "find": "if (used?.some((u) => !u.fixed)) mark(k, { prov: true });",
      "replace": "",
      "catch": [
       {
@@ -2119,10 +2119,10 @@
    "mutations": [
     {
      "id": "Y17-a",
-     "why": "同じ時刻の行が 2 つでも、後の行を使う（前の形）",
+     "why": "同じ時刻の行が 2 つでも、後の行を使う（前の形。12/15 から確かめは bandDayOf の時刻ごとのわけの所）",
      "file": "src/bandRow.ts",
-     "find": "const at = new Map(hours.filter((r) => !twice.has(r.n)).map(",
-     "replace": "const at = new Map(hours.map(",
+     "find": "const twice = new Set(hours.filter((r, i) => hours.findIndex((x) => x.n === r.n) !== i).map((r) => r.n));",
+     "replace": "const twice = new Set<number>();",
      "catch": [
       {
        "file": "test/data/band-partial.test.ts",
@@ -2149,8 +2149,8 @@
      "id": "Y17-c",
      "why": "日の行の品質の印を帯の値に引き継ぐ（R04）",
      "file": "src/bandRow.ts",
-     "find": "return { ...row, quality, rain:",
-     "replace": "return { ...row, rain:",
+     "find": "return { row: { ...row, quality, rain:",
+     "replace": "return { row: { ...row, rain:",
      "catch": [
       {
        "file": "test/data/band-partial.test.ts",
@@ -2288,8 +2288,8 @@
      "id": "Y19-a",
      "why": "帯の欠けた時刻を外して、取れた時間の和を値にする（前の形。版は 1 のまま）",
      "file": "src/bandRow.ts",
-     "find": "(want.every((n) => ok(at.get(n), k, n)) ? want.map((n) => num(at.get(n)![k]) ?? 0) : null)",
-     "replace": "(want.some((n) => ok(at.get(n), k, n)) ? want.filter((n) => ok(at.get(n), k, n)).map((n) => num(at.get(n)![k]) ?? 0) : null)",
+     "find": "missing[k] = { why: \"予定の時刻が欠けた\", hours: bad };\n    return null;",
+     "replace": "missing[k] = { why: \"予定の時刻が欠けた\", hours: bad };\n    return want.filter((n) => !bad.some((b) => b.hour === n)).map((n) => num(at.get(n)![k]) ?? 0);",
      "catch": [
       {
        "file": "test/data/rule-versions.test.ts",
@@ -2481,6 +2481,80 @@
        "test": "合計と組の数が同じ別の 29 組（11/9 を除いた）は渡さない",
        "wrong": "true",
        "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y21",
+   "rule": "雨の採否は演算から：使った日と確定前の印は、演算が実際に使った点（Finding.evidence）から作る。資料不足など演算が外した日は、わけつきで使わなかった日に入る。帯の値にしなかった項目は、時刻ごとのわけを残す",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 2 回目 K3-01・MK-03、渡辺さんの方針（14:44）、月・年の雨の実装計画 PR 1（R01〜R04）",
+   "scope": "shared/wpe/public.ts aggregateOf の adoption、src/ui/MonthReview.tsx statsOf の雨、src/bandRow.ts bandDayOf",
+   "canon": {
+    "define": "shared/wpe/public.ts DayAdoption",
+    "compute": "shared/wpe/public.ts adoptionOf、src/bandRow.ts bandDayOf",
+    "use": [
+     "src/ui/MonthReview.tsx statsOf",
+     "shared/claims/period.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y21-a",
+     "why": "月の集計の雨の使った日を、系列の日の事実から作る（前の形）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "const used = k === \"rain\" && r.adoption ? r.adoption.used : r.facts",
+     "replace": "const used = false && r.adoption ? r.adoption.used : r.facts",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "月の集計の雨：使った日は 11/1 と 11/3",
+       "wrong": "2026-11-01,2026-11-02,2026-11-03",
+       "exact": true
+      },
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "月の集計の雨：確定前の印なし",
+       "wrong": "true",
+       "exact": true
+      },
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "雨の主張：確定前の印なし",
+       "wrong": "{\"provisional\":true}",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y21-b",
+     "why": "採否の使った日を、系列の全部の点から作る（演算が外した点も使ったことにする）",
+     "file": "shared/wpe/public.ts",
+     "find": "const usedT = \"finding\" in o ? o.finding.evidence.map((e) => e.t) : usable(series, op).points.map((p) => p.t);",
+     "replace": "const usedT = series.points.map((p) => p.t);",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "使った日は 11/1 と 11/3（資料不足の 11/2 は使っていない）",
+       "wrong": "2026-11-01,2026-11-02,2026-11-03",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y21-d",
+     "why": "帯で同じ時刻が 2 つあるのを、行が無いのと同じわけにする（わけが縮む）",
+     "file": "src/bandRow.ts",
+     "find": "if (twice.has(n)) return \"同じ時刻が2つ\";",
+     "replace": "if (twice.has(n)) return \"予定の時刻に行が無い\";",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "同じ時刻が 2 つ：雨は値にせず、時刻とわけを残す",
+       "wrong": "時:予定の時刻に行が無い"
       }
      ]
     }
