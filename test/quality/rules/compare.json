@@ -717,9 +717,9 @@
   },
   {
    "id": "C19",
-   "rule": "差の 1 文：主語は対象の日、相手は「〜より」。向きの言葉は差の符号どおり、大きさは画面の差、0 は「どちらも」、先の日は「見込み」、欠けは確認できないと言う。今日は日の主張から範囲を読む：予報のままなら「見込み」、今日ここまでの観測なら向きが確かな側だけ「今日ここまでの〜は」と言い切り、ほかは「見込み」。表の行の見出しも同じ範囲（12/15 再審査 3 回目 K4-01）",
+   "rule": "差の 1 文：主語は対象の日、相手は「〜より」。向きの言葉は差の符号どおり、大きさは画面の差、0 は「どちらも」、先の日は「見込み」、欠けは確認できないと言う。今日は日の主張から範囲を読む：予報のままなら「見込み」。今日ここまでの観測なら、いつも主語を「今日ここまでの〜は」にして見込みを付けず、向きがまだ決まらない側（最高・雨が相手以下、最低が相手以上）は「（このあと上がる・増える・下がることがある）」を添える。表の行の見出しも同じ範囲（12/15 再審査 3 回目 K4-01、21:16 渡辺さんの決定 ①）",
    "weight": "必須",
-   "source": "11/29 渡辺さんの言葉の案、外の審査 R-17（文の意味は強く）、12/15 再審査 3 回目 K4-01",
+   "source": "11/29 渡辺さんの言葉の案、外の審査 R-17（文の意味は強く）、12/15 再審査 3 回目 K4-01、12/15 21:16 渡辺さんの決定 ①",
    "scope": "比べのグラフの差の 1 文",
    "canon": {
     "define": "src/ui/chartDiff.ts diffSentence",
@@ -764,8 +764,8 @@
      "id": "C19-b",
      "why": "先の日に「見込み」を付け忘れる",
      "file": "src/ui/chartDiff.ts",
-     "find": "  const tail = future ? \"見込み\" : \"\";",
-     "replace": "  const tail = future ? \"\" : \"\";",
+     "find": "  const tail = future ? \"見込み\" : note ? `（${note}）` : \"\";",
+     "replace": "  const tail = future ? \"\" : note ? `（${note}）` : \"\";",
      "probe": {
       "module": "src/ui/chartDiff.ts",
       "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',true)"
@@ -782,12 +782,12 @@
      "id": "C19-c",
      "why": "今日の範囲を見ない（前の形：見込みは先の日だけ）",
      "file": "src/ui/chartDiff.ts",
-     "find": "future: day > today || !!scope?.forecast || (!!scope?.soFar && !certain)",
-     "replace": "future: day > today",
+     "find": "  if (scope?.soFar) {",
+     "replace": "  if (false) {",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
-       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、1 日の最高として見込み",
+       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと上がることがあると添える（見込みは付けない）",
        "wrong": "最高は前年同曜日より 4.0℃ 低い",
        "exact": true
       }
@@ -797,13 +797,43 @@
      "id": "C19-d",
      "why": "今日ここまでの観測で言い切るとき、主語に範囲を言わない",
      "file": "src/ui/chartDiff.ts",
-     "find": "label: certain ? `今日ここまでの${s.label}` : s.label",
-     "replace": "label: s.label",
+     "find": "label: `今日ここまでの${s.label}`, future: false, soFar: true",
+     "replace": "label: s.label, future: false, soFar: true",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
        "test": "今日ここまで 20℃・前年同曜日 12℃（高い）は、今日ここまでの最高として言い切る",
        "wrong": "最高は前年同曜日より 8.0℃ 高い",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C19-e",
+     "why": "向きがまだ決まらないのに、このあと変わりうることを添えない",
+     "file": "src/ui/chartDiff.ts",
+     "find": "...(certain ? {} : { note:",
+     "replace": "...(true ? {} : { note:",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと上がることがあると添える（見込みは付けない）",
+       "wrong": "今日ここまでの最高は前年同曜日より 4.0℃ 低い",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C19-f",
+     "why": "今日ここまでの差に「見込み」を付ける（決定 ① の前の形：一日の差を予想したように読める）",
+     "file": "src/ui/chartDiff.ts",
+     "find": "label: `今日ここまでの${s.label}`, future: false,",
+     "replace": "label: `今日ここまでの${s.label}`, future: !certain,",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと上がることがあると添える（見込みは付けない）",
+       "wrong": "今日ここまでの最高は前年同曜日より 4.0℃ 低い見込み",
        "exact": true
       }
      ]
