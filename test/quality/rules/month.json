@@ -2255,8 +2255,8 @@
      "id": "Y18-e",
      "why": "単独の値の使った日を持たない（MK-02）",
      "file": "shared/claims/period.ts",
-     "find": "conds: s.usedDays?.rain?.length ? { used: setOf(s.usedDays.rain, p.plan.bands) } : {},",
-     "replace": "conds: {},",
+     "find": "...(s.usedDays?.rain?.length ? { used: setOf(s.usedDays.rain, p.plan.bands) } : {}),",
+     "replace": "",
      "catch": [
       {
        "file": "test/data/claims-adopted.test.ts",
@@ -2903,6 +2903,84 @@
        "wrong": "2/29 は値が無い",
        "exact": false,
        "echoOk": "同じ文字は「値が無ければ値が無い」の場合の期待にある。資料不足の 2/29 で出れば、注が資料不足を値の無さと言ったこと"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y28",
+   "rule": "月・年の雨の答えと単独の値の主張は、演算が外した日とわけ（adoption.excluded）を持つ。入口が単独の値を断ったら、断ったわけを持つ（組の差と同じ形）。時間帯の日は、帯の入口のわけ（bandDayOf の missing.rain）を外した日のわけにする。今ある物を運ぶだけで、新しい判定は足さない",
+   "weight": "必須",
+   "source": "12/15 再審査 3 回目 K4-04（前の指摘 MK-03・MK-08 の残り）",
+   "scope": "shared/claims/periodRain.ts sideOf、shared/claims/period.ts single、src/periodRainInput.ts rainInputOf",
+   "canon": {
+    "define": "shared/wpe/public.ts adoptionOf（excluded）・src/bandRow.ts bandDayOf（missing）",
+    "compute": "shared/claims/periodRain.ts sideOf",
+    "use": [
+     "shared/claims/period.ts single（conds.excluded・conds.refused）",
+     "src/periodRainInput.ts rainInputOf（bandMiss）"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y28-a",
+     "why": "雨の答えの側が外した日とわけを持たない（前の形）",
+     "file": "shared/claims/periodRain.ts",
+     "find": "const ex = excluded.length ? { excluded: { rain: excluded } } : {};",
+     "replace": "const ex = {};",
+     "catch": [
+      {
+       "file": "test/data/period-rain-why.test.ts",
+       "test": "雨の答えの側：11/2 は資料不足で外した",
+       "wrong": "undefined",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y28-b",
+     "why": "入口が単独の値を断っても、わけを持たない（前の形：判定できない）",
+     "file": "shared/claims/periodRain.ts",
+     "find": "if (!r.answer.ok) return { rain: null, q: {}, refused: { code: String(r.answer.refused), why: r.answer.why } };",
+     "replace": "if (!r.answer.ok) return { rain: null, q: {} };",
+     "catch": [
+      {
+       "file": "test/data/period-rain-why.test.ts",
+       "test": "値は refused（前は undetermined）",
+       "wrong": "undetermined",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y28-c",
+     "why": "帯の日のわけを捨てる（前の形：rowIn で行だけ。演算には値が無いとしか見えない）",
+     "file": "src/periodRainInput.ts",
+     "find": "if (bd.missing.rain) bandMiss[d] = bd.missing.rain;",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/period-rain-why.test.ts",
+       "test": "雨の答えの側：11/1 は同じ時刻が 2 つで外した（前は値が無いと言った）",
+       "wrong": "2026-11-01 その項目の値が無い",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y28-d",
+     "why": "単独の値の主張が外した日とわけを持たない",
+     "file": "shared/claims/period.ts",
+     "find": "...(s.loading || !s.excluded?.rain?.length ? {} : { excluded: s.excluded.rain }),",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/period-rain-why.test.ts",
+       "test": "単独の値の主張：外した日とわけ",
+       "wrong": "undefined",
+       "exact": true
       }
      ]
     }

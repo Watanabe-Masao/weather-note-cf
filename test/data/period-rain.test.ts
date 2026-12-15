@@ -29,7 +29,10 @@ describe("ふつうの入力では、前の道（集計・組の差を別々に�
     const pr = pairsOf(store, STATION, plan.a, plan.b);
     const was = monthRainClaims({ place: STATION, grain: "month", plan, a: statsOf(store, STATION, plan.a), b: statsOf(store, STATION, plan.b), pair: pr.rain, short: pr.short?.rain, refused: pr.refused?.rain });
     const now = periodRainOf({ place: STATION, grain: "month", plan }, inputOf(store, plan)).claims;
-    summary(now).forEach((x, i) => expect(x).toBe(summary(was)[i]));
+    // 前の道には無い欄（12/15 再審査 3 回目 K4-04）：外した日とわけ。ここだけ外して前の道と比べ、わけは別に確かめる。
+    const { excluded, ...rest } = now[0]!.conds;
+    expect(excluded).toEqual([{ date: "2025-11-08", why: "その項目の値が無い" }]);
+    summary([{ ...now[0]!, conds: rest }, ...now.slice(1)]).forEach((x, i) => expect(x).toBe(summary(was)[i]));
   });
   it("年（2024 年と 2023 年、2/29 は 20mm）", () => {
     const store = storeWith(FIXED, yearRows());

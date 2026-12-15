@@ -19,6 +19,10 @@ export interface PeriodSide {
   q: { rain?: { lower?: true; prov?: true } };
   /** 集計が実際に値を使った日（MK-02）。 */
   usedDays?: { rain?: string[] };
+  /** 演算が使わなかった日とわけ（12/15 再審査 3 回目 K4-04：演算の採否 adoption.excluded を運ぶ。帯の日は帯のわけ）。 */
+  excluded?: { rain?: { date: string; why: string }[] };
+  /** 計算の入口が単独の値を断ったわけ（K4-04 (a)：組の差の refused と同じ形）。 */
+  refused?: { code: string; why: string };
 }
 export interface PeriodInput {
   place: string;
@@ -100,10 +104,16 @@ function single(p: PeriodInput, side: "a" | "b", partner: Partner): Claim {
     key: { place: p.place, item: "rain", grain: p.grain, span: setsOf(p.plan)[side], side: "value", def: DEF, rev: REV, rules: periodRules(p.plan) },
     role: { side, partner },
     // 値が無いとき：読み込み中なら loading（前は missing で、同じ組の差の loading と食い違っていた。段2 完了審査 A の SA-C-09）、そうでなければ判定できない。
-    value: s.rain == null ? { kind: "unknown", v: null, unit: "mm", why: s.loading ? "loading" : "undetermined" } : { kind: lower ? "lower" : "fixed", v: s.rain, unit: "mm" },
+    // 断ったときは refused とわけ（K4-04 (a)。組の差の主張と同じ形）。
+    value: s.rain == null ? { kind: "unknown", v: null, unit: "mm", why: s.loading ? "loading" : s.refused ? "refused" : "undetermined" } : { kind: lower ? "lower" : "fixed", v: s.rain, unit: "mm" },
     marks: s.q.rain?.prov ? { provisional: true } : {},
     // 使った日（12/15 意味の鍵の再審査 MK-02）：集計が実際に値を使った日。差の組で代わりにしない（単独の値は欠けた組の日も使う。R14）。
-    conds: s.usedDays?.rain?.length ? { used: setOf(s.usedDays.rain, p.plan.bands) } : {},
+    // 外した日とわけ（K4-04 (b)）：演算の採否から。断ったわけ（K4-04 (a)）。
+    conds: {
+      ...(s.usedDays?.rain?.length ? { used: setOf(s.usedDays.rain, p.plan.bands) } : {}),
+      ...(s.loading || !s.excluded?.rain?.length ? {} : { excluded: s.excluded.rain }),
+      ...(s.refused ? { refused: s.refused } : {}),
+    },
     guarantee: "observed",
     source: "月・年の集計（src/ui/MonthReview.tsx statsOf → 意味の台帳 period.rainTotal）",
   };
