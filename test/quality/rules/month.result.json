@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "5b5ccbb3",
- "at": "2026-12-15T08:43:51.035Z",
+ "head": "1237ed0d",
+ "at": "2026-12-15T09:29:03.329Z",
  "results": [
   {
    "rule": "Y6",
@@ -3235,6 +3235,58 @@
      "message": "AssertionError: expected undefined to be '100.0' // Object.is equality",
      "received": [
       "undefined"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y25",
+   "mutation": "Y25-a",
+   "why": "年の暦の差の主張が、相手の無い日（2/29）の欄を持たない（前は注記も持たないので、両方にある欄だけの照合が通った）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "欄が無い year.rainTile.diff：onlyUsed",
+   "catch": [
+    {
+     "file": "test/data/t35-claims.test.ts",
+     "test": "T35：今ある所の照合 食い違い・未接続・重複・登録の鍵との違いが無い",
+     "wrong": "欄が無い year.rainTile.diff：onlyUsed",
+     "exact": false,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: T35: expected '欄が無い year.rainTile.diff：onlyUsed・only…' to be '' // Object.is equality",
+     "received": [
+      "欄が無い year.rainTile.diff：onlyUsed・only…"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y25",
+   "mutation": "Y25-b",
+   "why": "1 日のまとめの雨の行が、照合の口を通らない（照らす所が黙って減る）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "未接続 summaryLine.2026-12-13.rain",
+   "catch": [
+    {
+     "file": "test/data/t35-claims.test.ts",
+     "test": "T35：今ある所の照合 食い違い・未接続・重複・登録の鍵との違いが無い",
+     "wrong": "未接続 summaryLine.2026-12-13.rain",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: T35: expected '未接続 summaryLine.2026-12-13.rain' to be '' // Object.is equality",
+     "received": [
+      "未接続 summaryLine.2026-12-13.rain"
      ],
      "reason": "狙った誤答で落ちた"
     }

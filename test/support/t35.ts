@@ -5,7 +5,7 @@
 // 3. 拾った値を、鍵・入力・根拠（使った日・数・確定前・相手の無い日・出どころ）・結果（種類・値・単位・向き・保証・印）にそろえる。
 // 4. 組ごとに区分を決める：鍵が違う→別の鍵、鍵が同じで入力が違う→別の入力（未照合）、鍵も入力も同じ→照合。照合では、両方が持つ欄が同じでなければ矛盾。
 // 知らせは短く（試験の知らせは 40 字ほどで切れる。組の右側の所の名前と、違った欄だけ）。
-// 失敗にするもの：拾えない（未接続）・読めない・重複・予定外・登録の鍵と違う・予定した区分と違う・照合が 0・矛盾。
+// 失敗にするもの：拾えない（未接続）・読めない・重複・予定外・登録の鍵と違う・必ず持つ欄が無い・予定した区分と違う・照合が 0・矛盾。
 // 入力の同じ・違うは、店（WeatherStore）の物で決める（試験は店を作ったら書き換えない。訂正は別の店を作る）。日の行を入力に渡す所は、その行を持つ店に直す。
 import { setOf, claimKeyText } from "../../shared/claims/period";
 import type { Claim } from "../../shared/claims/types";
@@ -14,9 +14,14 @@ import type { PairDiff } from "../../shared/wpe/public";
 import { setClaimTap, type Tapped } from "../../src/claimTap";
 
 export type Kind = "compared" | "otherKey" | "otherInput";
+/**
+ * 照らす所の登録。need は、その所と状態で必ず持つ欄（根拠 ev・結果 res）。照合は両方が持つ欄で比べるので、片方から欄が消えると
+ * 前は通ってしまった（12/15 再審査 2 回目 K3-04）。登録した欄が無ければ「欄が無い」で失敗にする。need の無い登録も失敗（登録し忘れ）。
+ */
 export interface Required {
   site: string;
   key: string;
+  need: { ev: string[]; res?: string[] };
 }
 export interface Seen {
   site: string;
@@ -44,6 +49,8 @@ export interface Count {
   missing: number;
   /** 読めない（根拠や結果が無い） */
   unreadable: number;
+  /** 必ず持つ欄が無い所（1 つの所で何欄欠けても 1） */
+  lacking: number;
 }
 
 const isClaim = (x: unknown): x is Claim => !!x && typeof x === "object" && "key" in x && "value" in x && "conds" in x;
@@ -60,7 +67,21 @@ function ofClaim(c: Claim) {
 }
 /** 組の差（PairNote が言う組の数と、その組）。前年同曜日の差なので、確定前は組の日だけ。 */
 function ofPair(p: PairDiff, bands: string[] | null) {
-  return { evidence: clean({ used: p.used.a.length ? JSON.stringify(setOf(p.used.a, bands)) : undefined, pairs: p.pairs, expectedPairs: p.expected, pairA: p.a, pairB: p.b, provisional: p.used.provisional.length ? sorted(p.used.provisional) : undefined }), result: null };
+  // 相手の無い日（暦の差の 2/29）：足した日と、値が無くて足さなかった日（主張の conds と同じ形。年の注記も 2/29 を言う。再審査 2 回目 3 の順 3）。
+  const only = p.only ? [...p.only.a, ...p.only.b] : null;
+  return {
+    evidence: clean({
+      used: p.used.a.length ? JSON.stringify(setOf(p.used.a, bands)) : undefined,
+      pairs: p.pairs,
+      expectedPairs: p.expected,
+      pairA: p.a,
+      pairB: p.b,
+      provisional: p.used.provisional.length ? sorted(p.used.provisional) : undefined,
+      onlyUsed: only ? sorted(only.filter((x) => x.used).map((x) => x.date)) : undefined,
+      onlyUnused: only ? sorted(only.filter((x) => !x.used).map((x) => x.date)) : undefined,
+    }),
+    result: null,
+  };
 }
 
 /** 拾った 1 件を、そろえた形にする。読めなければ evidence が null。 */
@@ -89,7 +110,7 @@ function differ(a: Record<string, unknown> | null, b: Record<string, unknown> | 
 }
 
 export function compare(required: readonly Required[], seen: readonly Seen[], pairs: readonly [string, string, Kind][]) {
-  const count: Count = { expected: required.length, captured: 0, planned: pairs.length, compared: 0, otherKey: 0, otherInput: 0, conflict: 0, missing: 0, unreadable: 0 };
+  const count: Count = { expected: required.length, captured: 0, planned: pairs.length, compared: 0, otherKey: 0, otherInput: 0, conflict: 0, missing: 0, unreadable: 0, lacking: 0 };
   const errors: string[] = [];
   const want = new Map(required.map((r) => [r.site, r]));
   if (!required.length || want.size !== required.length) errors.push("登録が空か、同じ所が 2 つある");
@@ -116,6 +137,12 @@ export function compare(required: readonly Required[], seen: readonly Seen[], pa
     }
     count.captured++;
     if (s.key !== r.key) errors.push(`登録の鍵と違う ${r.site}：${s.key}`);
+    if (!r.need?.ev?.length) errors.push(`必ず持つ欄の登録が無い ${r.site}`);
+    const lack = [...(r.need?.ev ?? []).filter((f) => !(f in s.evidence!)), ...(r.need?.res ?? []).filter((f) => !s.result || !(f in s.result)).map((f) => `結果の ${f}`)];
+    if (lack.length) {
+      count.lacking++;
+      errors.push(`欄が無い ${r.site}：${lack.join("・")}`);
+    }
     ok.set(r.site, s);
   }
   for (const [l, r, plan] of pairs) {

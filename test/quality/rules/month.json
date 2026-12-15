@@ -2762,6 +2762,53 @@
      ]
     }
    ]
+  },
+  {
+   "id": "Y25",
+   "rule": "照合（T35）は、所と状態ごとに必ず持つ欄を登録し、片方から欄が消えたら失敗にする（両方が持つ欄だけで比べて通さない）。年の注記は 2/29 の欄（足した日・足さなかった日）も持つ。1 日のまとめの雨の行も、ひと目と同じ日の主張として照らす",
+   "weight": "必須",
+   "source": "12/15 再審査 2 回目 K3-04・MK-12、実装計画 1e（R17〜R21）",
+   "scope": "test/support/t35.ts compare・ofPair、test/data/t35-claims.test.ts の登録",
+   "canon": {
+    "define": "test/support/t35.ts Required.need",
+    "compute": "test/support/t35.ts compare",
+    "use": [
+     "test/data/t35-claims.test.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y25-a",
+     "why": "年の暦の差の主張が、相手の無い日（2/29）の欄を持たない（前は注記も持たないので、両方にある欄だけの照合が通った）",
+     "file": "shared/claims/period.ts",
+     "find": "...(cal && only ? { onlyUsed:",
+     "replace": "...(false && only ? { onlyUsed:",
+     "catch": [
+      {
+       "file": "test/data/t35-claims.test.ts",
+       "test": "T35：今ある所の照合 食い違い・未接続・重複・登録の鍵との違いが無い",
+       "wrong": "欄が無い year.rainTile.diff：onlyUsed",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "Y25-b",
+     "why": "1 日のまとめの雨の行が、照合の口を通らない（照らす所が黙って減る）",
+     "file": "src/ui/useSummaryLines.ts",
+     "find": "rainDay: row ? tap(`summaryLine.${date}.rain`, store, dayValueClaim(row, station, \"rain\")) : null,",
+     "replace": "rainDay: row ? dayValueClaim(row, station, \"rain\") : null,",
+     "catch": [
+      {
+       "file": "test/data/t35-claims.test.ts",
+       "test": "T35：今ある所の照合 食い違い・未接続・重複・登録の鍵との違いが無い",
+       "wrong": "未接続 summaryLine.2026-12-13.rain",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [
