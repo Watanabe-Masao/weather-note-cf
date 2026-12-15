@@ -1007,7 +1007,7 @@ with sync_playwright() as p:
     # TX. 質感 (design-system.md 4.1): values by the points, the 幅 view, rounded amount bars
     def tx():
         # グラフの読み取りの使う所（比べの台帳 C19・C22）：相手の列は作った値（前年 11/10 の最高）、差の 1 文は今日が主語で表の差と同じ向き・大きさ。
-        ro, b_want = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && e.textContent.startsWith('最高')); return i < 0 ? null : { a: g[i+1].textContent, b: g[i+2].textContent, diff: g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '' } })()"), row(TODAY.replace(year=TODAY.year - 1))["max"]
+        ro, b_want = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && /^(今日ここまでの)?最高/.test(e.textContent)); return i < 0 ? null : { a: g[i+1].textContent, b: g[i+2].textContent, diff: g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '' } })()"), row(TODAY.replace(year=TODAY.year - 1))["max"]
         d = round(float(ro["a"]) - b_want, 1) if ro else None
         # 今日の 1 文は今日の範囲を言う（12/15 再審査 3 回目 K4-01、台帳 C19）：低い・同じは 1 日の最高として「見込み」、高いは今日ここまでの観測なら
         # 「今日ここまでの最高は…高い」、予報のままなら「…高い見込み」（どちらになるかは、走らせた日に今日の観測が予報を超えたかで決まる）。
