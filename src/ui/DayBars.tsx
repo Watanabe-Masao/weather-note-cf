@@ -12,6 +12,8 @@ import { dayInputOf } from "../data/insightInput";
 import type { WeatherStore } from "../data/store";
 import { num } from "../design/format";
 import { DATA } from "../design/tokens";
+import { isInsufficient } from "../../shared/availability";
+import { todayLead } from "./chartDiff";
 
 export type Item = "temp" | "rain" | "sun" | "wind" | "humidity" | "pressure" | "air";
 export type TempKey = "max" | "min" | "temp";
@@ -57,14 +59,22 @@ export function DayBars({
     const v = num(r?.[key]);
     return v == null ? null : roundJma(v, digits);
   };
+  // 資料不足（「]」）の値は「]」を添えて見せ、差を作らない（DS-10・12/15 の決定 (a)、#1102 の食い違い B。札・グラフ・比べの表と同じ）。
+  const insOf = (w: Who | "self") => {
+    const r = item === "air" ? null : rowOf(w === "self" ? date : addDays(date, OFFSET[w]));
+    return !!r && isInsufficient(r, key);
+  };
   // 予報か実績かは行の種類で（全体レビュー C-06）。最高・最低の棒は項目の出どころで：今日の観測に替えた値は観測（12/15 再審査 K2-08）。
   const seen = (w: Who) => (key === "max" || key === "min") && !!(rowOf(addDays(date, OFFSET[w]))?.observed as Record<string, unknown> | undefined)?.[key];
   const side = (w: "week" | "prev") => ({ w, name: seen(w) ? nameOf(w).replace("（予報）", "") : nameOf(w), v: valueOf(w), fc: !seen(w) && (rowOf(addDays(date, OFFSET[w]))?.type === "forecast" || addDays(date, OFFSET[w]) > today) });
   const bars: { w: Who | "self"; name: string; v: number | null; fc: boolean }[] = [side("week"), side("prev"),
-    { w: "self", name: date === today ? "今日" : "この日", v: valueOf("self"), fc: rowOf(date)?.type === "forecast" },
+    // 今日ここまでの観測なら、棒の名前で範囲を言う（12/15 21:16 決定 ①、#1102 の食い違い A。比較のグラフの todayLead と同じ決まり）。
+    { w: "self", name: date !== today ? "この日" : todayLead(rowOf(date), station, { key, label: "" }, null, null, digits, date, today).soFar ? "今日ここまで" : "今日", v: valueOf("self"), fc: rowOf(date)?.type === "forecast" },
     { w: "next", name: nameOf("next"), v: valueOf("next"), fc: rowOf(addDays(date, 1))?.type === "forecast" || addDays(date, 1) > today },
   ];
   const own = bars[2].v;
+  // 向きがまだ決まらない相手（今日ここまでの最高が相手以下など）があれば、図の説明で 1 回だけ「このあと上がることがある」と添える。
+  const note = bars.map((b) => (b.w === "self" ? undefined : todayLead(rowOf(date), station, { key, label: "" }, own, b.v, digits, date, today).note)).find(Boolean);
   // 気温：1か月の流れ（はっきりした流れのときだけ、要約の文と同じ計算）。
   let trend: number | null = null;
   if (item === "temp" && own != null) {
@@ -95,8 +105,9 @@ export function DayBars({
       <figcaption className="ds-note">
         日の値（色の数は この日 − その日）{trend != null ? "・点線は1か月の流れ" : ""}
         {fit ? "・目盛りは0からではない" : ""}
+        {note ? `・今日ここまでの値は、${note}` : ""}
       </figcaption>
-      <svg viewBox={`0 0 ${BW} 98`} className="dg-chart" role="img" aria-label={bars.map((b) => `${b.name} ${b.v == null ? "値なし" : b.v}`).join("、")}>
+      <svg viewBox={`0 0 ${BW} 98`} className="dg-chart" role="img" aria-label={bars.map((b) => `${b.name} ${b.v == null ? "値なし" : `${b.v}${insOf(b.w) ? "]" : ""}`}`).join("、")}>
         <defs>
           <pattern id={`dg-bh-${item}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="5" stroke={color} className="dg-hatch" />
@@ -112,12 +123,13 @@ export function DayBars({
               </text>
             );
           const me = b.w === "self";
-          const d = me || own == null ? null : diff(own, b.v);
+          const d = me || own == null || insOf("self") || insOf(b.w) ? null : diff(own, b.v);
           return (
             <g key={b.w}>
               <rect x={cx - 20} y={y(b.v)} width={40} height={Math.max(1, base - y(b.v))} rx={3} fill={me ? color : b.fc ? `url(#dg-bh-${item})` : "none"} stroke={color} className={b.fc && !me ? "dg-bar fc" : "dg-bar"} />
               <text x={cx} y={y(b.v) - 4} className={me ? "dg-bar-v me" : "dg-bar-v"} textAnchor="middle" style={me ? { fill: color } : undefined}>
                 {formatNumber(b.v, digits)}
+                {insOf(b.w) ? "]" : ""}
               </text>
               {d != null && (
                 <text x={cx} y={y(b.v) - 16} className="chart-tick" textAnchor="middle" style={{ fill: d > 0 ? DATA.hot : d < 0 ? DATA.cold : undefined }}>

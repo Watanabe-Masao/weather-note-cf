@@ -1533,6 +1533,83 @@
      ]
     }
    ]
+  },
+  {
+   "id": "D16",
+   "rule": "ひと目の日の値の棒：今日ここまでの観測なら、この日の棒の名前は「今日ここまで」。向きがまだ決まらない相手があれば、図の説明で 1 回「今日ここまでの値は、このあと上がることがある」と添える（12/15 21:16 決定 ①）。資料不足の値は「]」を添えて見せ、差を作らない（DS-10・決定 (a)）",
+   "weight": "必須",
+   "source": "12/15 rd-20 の食い違い（#1102）、渡辺さんの決定 ①（21:16）",
+   "scope": "src/ui/DayBars.tsx DayBars",
+   "canon": {
+    "define": "src/ui/chartDiff.ts todayLead（今日の範囲）・shared/availability.ts isInsufficient",
+    "compute": "src/ui/DayBars.tsx DayBars",
+    "use": [
+     "src/ui/DayGlance.tsx Graph"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D16-a",
+     "why": "この日の棒の名前で今日ここまでを言わない（前の形「今日」）",
+     "file": "src/ui/DayBars.tsx",
+     "find": ".soFar ? \"今日ここまで\" : \"今日\"",
+     "replace": ".soFar ? \"今日\" : \"今日\"",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） A：A 今日ここまで",
+       "wrong": "今日の最高（今日ここまで）を 1 日の最高として言い切っている",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D16-b",
+     "why": "向きがまだ決まらないのに、このあと上がることがあると添えない",
+     "file": "src/ui/DayBars.tsx",
+     "find": "{note ? `・今日ここまでの値は、${note}` : \"\"}",
+     "replace": "{\"\"}",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） A：A 今日ここまで",
+       "wrong": "向きがまだ決まらないのに",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D16-c",
+     "why": "資料不足の値から差を作る（前の形）",
+     "file": "src/ui/DayBars.tsx",
+     "find": "own == null || insOf(\"self\") || insOf(b.w) ? null",
+     "replace": "own == null ? null",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） B：B 資料不足",
+       "wrong": "資料不足の値から差 4.5 を作っている",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D16-d",
+     "why": "資料不足の値に「]」を添えない（前の形）",
+     "file": "src/ui/DayBars.tsx",
+     "find": "                {insOf(b.w) ? \"]\" : \"\"}\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） B：B 資料不足",
+       "wrong": "を「]」なしで見せている",
+       "exact": false
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [

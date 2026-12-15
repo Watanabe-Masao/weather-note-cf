@@ -94,11 +94,16 @@ const glanceBars = (store: unknown, date: string, item?: string) =>
       const fig = b.querySelector(".dg-bars");
       if (!fig) return "";
       const cap = fig.querySelector("figcaption")?.textContent?.trim() ?? "";
-      const bars = [...fig.querySelectorAll("svg > g")].map((g) => [...g.querySelectorAll("text")].map((x) => x.textContent?.trim() ?? ""));
-      const self = bars.find((x) => x.length === 2) ?? [];
-      return bars
-        .filter((x) => x.length === 3)
-        .map(([v, d, name]) => `${cap} ${self[1] ?? ""} ${self[0] ?? ""} ${name} ${v} ${d}`)
+      // この日の棒は値の文字に me が付く（差の無い相手の棒と取り違えないため。資料不足の相手は差を出さないので、文字の数では分けられない）。
+      const gs = [...fig.querySelectorAll("svg > g")].filter((g) => g.querySelector(".dg-bar-v"));
+      const texts = (g: Element) => [...g.querySelectorAll("text")].map((x) => x.textContent?.trim() ?? "");
+      const me = gs.find((g) => g.querySelector(".dg-bar-v.me"));
+      const self = me ? texts(me) : [];
+      return gs
+        .filter((g) => g !== me)
+        .map((g) => texts(g))
+        .map((x) => (x.length === 3 ? x : [x[0], "", x[1]]))
+        .map(([v, d, name]) => `${cap} ${self[1] ?? ""} ${self[0] ?? ""} ${name} ${v} ${d}`.trim())
         .join("\n");
     },
   )
@@ -252,8 +257,6 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
  * 持ち主：rd-20（直すのはメイン）。戻す条件：その所が、今日ここまで（A）・資料不足（B）の決まりで言うように直したら、ここから外す（it に戻る）。
  */
 const KNOWN: Record<string, string> = {
-  "ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） A": "今日の棒は「今日」で、差（−4.0・+8.0）を範囲も見込みも言わずに出す",
-  "ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） B": "棒の値（valueOf）が資料不足を外さず、17.5・7.5 を「]」なしで出し、差 +4.5・−4.5 も出す",
   "比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells） A": "今日の最高（今日ここまで 20.0）を「最高」の行で出し、差 −4.0・+8.0 を見込みなしで出す",
   "比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A": "比べる日の列の「最高差」が、今日ここまでの最高との差（−4.0・+8.0）を見込みなしで出す",
   // 12/15 21:16 渡辺さんの決定 ①（今日ここまでの差は「見込み」と言わず、主語を今日ここまでに、向きが決まらないときは「このあと上がることがある」）で外れた 2 つ。
