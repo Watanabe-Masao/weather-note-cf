@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/state.json",
  "only": false,
- "head": "14193460",
- "at": "2026-12-15T15:27:11.715Z",
+ "head": "263881a7",
+ "at": "2026-12-15T15:28:13.534Z",
  "results": [
   {
    "rule": "S1",
@@ -705,13 +705,13 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "expected false to be true",
+   "wrong": "1",
    "catch": [
     {
      "file": "test/data/store.test.ts",
      "test": "直近の日の速報で雨・日照が欠けている間は",
-     "wrong": "expected false to be true",
-     "exact": false,
+     "wrong": "1",
+     "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
@@ -719,10 +719,10 @@
      "received": [
       "1"
      ],
-     "reason": "誤答を含まない失敗"
+     "reason": "狙った誤答で落ちた"
     }
    ],
-   "verdict": "無効な検出"
+   "verdict": "守られている"
   },
   {
    "rule": "S11",
@@ -731,13 +731,13 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "expected 3 to be 2",
+   "wrong": "3",
    "catch": [
     {
      "file": "test/data/store.test.ts",
      "test": "直近の日の速報で雨・日照が欠けている間は",
-     "wrong": "expected 3 to be 2",
-     "exact": false,
+     "wrong": "3",
+     "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
@@ -745,10 +745,10 @@
      "received": [
       "3"
      ],
-     "reason": "誤答を含まない失敗"
+     "reason": "狙った誤答で落ちた"
     }
    ],
-   "verdict": "無効な検出"
+   "verdict": "守られている"
   }
  ],
  "restoredAndGreen": true,
@@ -826,8 +826,8 @@
  ],
  "noMutation": [],
  "strayFills": [],
- "areaVerdict": "済んでいない",
- "areaWhy": "S11-a（無効な検出）、S11-b（無効な検出）",
+ "areaVerdict": "済み",
+ "areaWhy": null,
  "unverified": [],
  "excluded": [
   {
@@ -839,5 +839,5 @@
    "why": "空気は段1 の所の必須に入れない。12/13 再審査 B-R2-02 で、壊しても落ちないことを書き残す"
   }
  ],
- "areaDone": false
+ "areaDone": true
 }
