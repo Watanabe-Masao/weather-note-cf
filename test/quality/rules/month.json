@@ -2119,10 +2119,10 @@
    "mutations": [
     {
      "id": "Y17-a",
-     "why": "同じ時刻の行が 2 つでも、後の行を使う（前の形）",
+     "why": "同じ時刻の行が 2 つでも、後の行を使う（前の形。12/15 から確かめは bandDayOf の時刻ごとのわけの所）",
      "file": "src/bandRow.ts",
-     "find": "const at = new Map(hours.filter((r) => !twice.has(r.n)).map(",
-     "replace": "const at = new Map(hours.map(",
+     "find": "if (twice.has(n)) return \"同じ時刻が2つ\";\n    const r = at.get(n);",
+     "replace": "const r = hours.filter((x) => x.n === n).at(-1);",
      "catch": [
       {
        "file": "test/data/band-partial.test.ts",
