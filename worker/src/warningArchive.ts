@@ -44,6 +44,15 @@ export const WARNING_ARCHIVE_SCHEMA = [
     left_over INTEGER NOT NULL,
     error TEXT
   )`,
+  // 見張り（dt-8）：高知地方気象台の洪水予報・水位周知河川なのに、末尾の番号が違って保存しなかった電文。
+  // 1 通 1 回（長期の一覧には 7 日載るので、回ごとに数えると同じ 1 通を何度も数える）。400 日で消す。
+  `CREATE TABLE IF NOT EXISTS warning_unkept (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    office TEXT NOT NULL,
+    author TEXT NOT NULL,
+    seen_at TEXT NOT NULL
+  )`,
 ];
 
 export const FEED_SHORT = "https://www.data.jma.go.jp/developer/xml/feed/extra.xml";
@@ -82,6 +91,41 @@ const issuedOf = (xml: string) => /<ReportDateTime>([^<]+)<\/ReportDateTime>/.ex
 export const isWanted = (url: string) =>
   (WARNING_KINDS as readonly string[]).includes(kindOf(url)) && (WARNING_OFFICES as readonly string[]).includes(officeOfUrl(url));
 
+/** 高知地方気象台が出す、洪水予報・水位周知河川の種類（VXKO50〜52・VXSU50〜59）。 */
+const KOCHI_RIVER_KINDS: readonly string[] = WARNING_KINDS.filter((k) => k.startsWith("VX"));
+/**
+ * 見張り（dt-8）：一覧で、高知地方気象台が出した洪水予報・水位周知河川の電文なのに、末尾の番号が
+ * WARNING_OFFICES に無くて保存しないものの id。末尾の 390000 は推した番号（dt-5）なので、外れたら黙って
+ * 保存されない。それに気づくため。保存の仕方（isWanted）は変えない。
+ * 発表した所は entry の author の name で見る。洪水予報は河川事務所との共同発表で、name は
+ * 「湯沢河川国道事務所 秋田地方気象台」の形（2024-07-25 の随時の長期一覧の写し）なので、
+ * 「高知地方気象台」を含むかで見る。feedEntries（typhoonArchive.ts）は author を読まないので、ここで読む。
+ */
+export function kochiUnkept(atom: string): string[] {
+  return [...new Set(kochiUnkeptEntries(atom).map((e) => e.id))];
+}
+type Unkept = { id: string; kind: string; office: string; author: string };
+function kochiUnkeptEntries(atom: string): Unkept[] {
+  const found: Unkept[] = [];
+  for (const m of atom.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
+    const url = /<link[^>]*href="([^"]+)"/.exec(m[1])?.[1] ?? "";
+    const author = /<author>\s*<name>([^<]*)<\/name>/.exec(m[1])?.[1] ?? "";
+    if (author.includes("高知地方気象台") && KOCHI_RIVER_KINDS.includes(kindOf(url)) && !isWanted(url))
+      found.push({ id: telegramId(url), kind: kindOf(url), office: officeOfUrl(url), author });
+  }
+  return found;
+}
+/** 数えたものを 1 通 1 回残す。失敗しても電文の保存は止めない（見張りの書き込みで保存を悪くしない）。 */
+async function noteUnkept(db: Db, atom: string, at: string, now: number): Promise<void> {
+  try {
+    for (const u of kochiUnkeptEntries(atom))
+      await db.prepare("INSERT OR IGNORE INTO warning_unkept (id, kind, office, author, seen_at) VALUES (?, ?, ?, ?, ?)").bind(u.id, u.kind, u.office, u.author, at).run();
+    await db.prepare("DELETE FROM warning_unkept WHERE seen_at < ?").bind(new Date(now - LOG_DAYS * 86_400_000).toISOString()).run();
+  } catch (e) {
+    console.error("weather-note: warning unkept", e);
+  }
+}
+
 async function sha256(s: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -112,10 +156,12 @@ export async function collectWarnings(db: Db, now = Date.now(), get: Fetcher = d
       .bind(at, feed === FEED_LONG ? "long" : "short", ok ? 1 : 0, entries, wanted, added, leftOver, error)
       .run();
   let entries: FeedEntry[];
+  let atom: string;
   try {
     const r = await get(feed);
     if (!r.ok) throw new Error(`feed HTTP ${r.status}`);
-    entries = feedEntries(await r.text());
+    atom = await r.text();
+    entries = feedEntries(atom);
     if (!entries.length) throw new Error("feed: no entries");
   } catch (e) {
     await log(false, 0, 0, 0, 0, String(e).slice(0, 300));
@@ -145,6 +191,9 @@ export async function collectWarnings(db: Db, now = Date.now(), get: Fetcher = d
       failed = String(err).slice(0, 300);
     }
   }
+  // 見張り（dt-8）：同じ回の一覧から、高知の洪水予報なのに保存しないものを数える。電文を取ったあとに置き、
+  // 保存の書き込みの順と PER_RUN（取りに行く数）は今のまま。一覧を読むだけで、数えた電文は取りに行かない。
+  await noteUnkept(db, atom, at, now);
   const leftOver = Math.max(0, fresh.length - PER_RUN);
   await log(!failed, entries.length, wanted.length, added, leftOver, failed);
   await db.prepare("DELETE FROM warning_fetch_log WHERE at < ?").bind(new Date(now - LOG_DAYS * 86_400_000).toISOString()).run();
