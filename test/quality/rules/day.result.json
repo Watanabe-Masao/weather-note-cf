@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "e12435df",
- "at": "2026-12-15T14:18:31.877Z",
+ "head": "01048f8f",
+ "at": "2026-12-15T14:35:18.672Z",
  "results": [
   {
    "rule": "D2",
@@ -1513,13 +1513,13 @@
    "catch": [
     {
      "file": "test/data/day-rain-same.test.ts",
-     "test": "ひと目・日のカードの欄は 7.5]、まとめの雨の行は「雨 7.5mm]（資料不足）」（同じ主張の同じ数）",
+     "test": "ひと目・日のカードの欄は 7.5]、まとめの雨の行は「雨 7.5]mm（資料不足）」（同じ主張の同じ数）",
      "wrong": "雨の量は資料不足",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '雨の量は資料不足' to be '雨 7.5mm]（資料不足）' // Object.is equality",
+     "message": "AssertionError: expected '雨の量は資料不足' to be '雨 7.5]mm（資料不足）' // Object.is equality",
      "received": [
       "雨の量は資料不足"
      ],
@@ -1545,7 +1545,7 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '0.5mm 以上の雨は無し' to be '雨 7.5mm]（資料不足）' // Object.is equality",
+     "message": "AssertionError: expected '0.5mm 以上の雨は無し' to be '雨 7.5]mm（資料不足）' // Object.is equality",
      "received": [
       "0.5mm 以上の雨は無し"
      ],

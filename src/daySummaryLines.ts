@@ -70,7 +70,7 @@ export interface SummaryInput {
   hoursState?: "loading" | "ready" | "error" | "none";
   /**
    * その日の雨の主張（shared/claims/day.ts dayValueClaim。ひと目・日のカードと同じ）。資料不足（「]」）の日の量は、まとめの行も
-   * この主張から「7.5mm]（資料不足）」と見せる（12/15 渡辺さん (a)：同じ日量は、どこでも値に「]」を添える。比べ・雨の時間には使わない）。
+   * この主張から「7.5]mm（資料不足）」と見せる（12/15 渡辺さん (a)：同じ日量は、どこでも値に「]」を添える。比べ・雨の時間には使わない）。
    */
   rainDay?: Claim | null;
 }
@@ -135,12 +135,12 @@ function rainLine(x: SummaryInput): string {
   return x.past ? pastNoRain(known) : "雨の見込みはありません";
 }
 
-/** 資料不足の日の量の文字（「7.5mm]（資料不足）」）。主張が無い・資料不足でない・値が無いなら null。 */
+/** 資料不足の日の量の文字（「7.5]mm（資料不足）」）。主張が無い・資料不足でない・値が無いなら null。 */
 function insufficientAmount(x: SummaryInput): string | null {
   const c = x.rainDay;
   if (!c?.marks.insufficient || !isInsufficient(x.row, "rain")) return null;
   const p = claimValueParts(c, 1);
-  return p ? `${p.num}mm]（${INSUFFICIENT.label}）` : null;
+  return p ? `${p.num}]mm（${INSUFFICIENT.label}）` : null; // 「]」は数のすぐ後（気象庁の書き方、値の言葉の正本 claimWords.ts と同じ。12/15 K4-08 (b)）
 }
 
 /**

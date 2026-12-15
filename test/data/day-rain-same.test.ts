@@ -18,19 +18,19 @@ const rainLine = (r: WeatherRow, hours: WeatherRow[] = []) =>
   summaryLines({ row: r, hours, feelWord: null, nextMin: null, daytime: { from: 516, to: 1045 }, sun: { rise: "6:45", set: "16:59" }, past: true, rainDay: dayValueClaim(r, ST, "rain") }).find((l) => l.label === "雨")!.text;
 
 describe("資料不足の日の量は、どこでも値に「]」を添える（12/15 (a)）", () => {
-  it("ひと目・日のカードの欄は 7.5]、まとめの雨の行は「雨 7.5mm]（資料不足）」（同じ主張の同じ数）", () => {
+  it("ひと目・日のカードの欄は 7.5]、まとめの雨の行は「雨 7.5]mm（資料不足）」（同じ主張の同じ数）", () => {
     const c = dayValueClaim(INS, ST, "rain");
     expect(claimValueText(c, 1)).toBe("7.5]");
-    expect(rainLine(INS)).toBe("雨 7.5mm]（資料不足）");
+    expect(rainLine(INS)).toBe("雨 7.5]mm（資料不足）");
   });
   it("どの 1 時間も 0.5mm に届かなくても、日の量が資料不足なら「無し」と言わない", () => {
     const hours = Array.from({ length: 24 }, (_, i) => hour(i + 1, 0));
-    expect(rainLine(INS, hours)).toBe("雨 7.5mm]（資料不足）");
+    expect(rainLine(INS, hours)).toBe("雨 7.5]mm（資料不足）");
     expect(rainLine(row({ rain: 0 }), hours)).toBe("0.5mm 以上の雨は無し"); // 対照：資料不足でない 0.0 の日
   });
   it("雨の時間があるときは、時間の数のあとに資料不足の量を添える", () => {
     const hours = Array.from({ length: 24 }, (_, i) => hour(i + 1, i === 8 ? 3 : 0));
-    expect(rainLine(INS, hours)).toBe("雨は1時間・7.5mm]（資料不足）。多いのは8時台");
+    expect(rainLine(INS, hours)).toBe("雨は1時間・7.5]mm（資料不足）。多いのは8時台");
   });
   it("資料不足でない日は、今までどおり印なし", () => expect(rainLine(row())).toBe("雨 7.5mm"));
 });
