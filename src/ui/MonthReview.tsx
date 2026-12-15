@@ -165,8 +165,10 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
     if (!(r.result && "finding" in r.result)) return null;
     const f = r.result.finding;
     if (f.lower?.length) mark(k, { lower: true });
-    if (r.facts?.provisional.length) mark(k, { prov: true });
-    if (r.facts) usedDays[k] = [...r.facts.fixed, ...r.facts.provisional].sort(); // 実際に値を使った日（MK-02）
+    // 雨の使った日と確定前の印は、演算が実際に使った点から（再審査 2 回目 K3-01）。ほかの項目は今までの日の事実（PR 2 以降で同じ道へ）。
+    const used = k === "rain" && r.adoption ? r.adoption.used : r.facts ? [...r.facts.fixed.map((date) => ({ date, fixed: true })), ...r.facts.provisional.map((date) => ({ date, fixed: false }))] : null;
+    if (used?.some((u) => !u.fixed)) mark(k, { prov: true });
+    if (used) usedDays[k] = used.map((u) => u.date).sort(); // 実際に値を使った日（MK-02）
     if (f.claim.over === 1) mark(k, { over: { expected: f.claim.expected as number, used: f.claim.used as number } });
     // 欠けた日を除いた平均（10% まで、札なし）：AI に渡す事実に「30日中29日の平均」と書くため（P5c-2b）。
     else if (f.estimated?.length) mark(k, { est: { expected: f.claim.expected as number, used: f.claim.used as number } });
