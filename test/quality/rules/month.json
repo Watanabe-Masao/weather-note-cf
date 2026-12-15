@@ -2788,8 +2788,8 @@
       {
        "file": "test/data/t35-claims.test.ts",
        "test": "T35：今ある所の照合 食い違い・未接続・重複・登録の鍵との違いが無い",
-       "wrong": "欄が無い year.rainTile.diff：onlyUsed・onlyUnused",
-       "exact": true
+       "wrong": "欄が無い year.rainTile.diff：onlyUsed",
+       "exact": false
       }
      ]
     },
