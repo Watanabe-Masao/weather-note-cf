@@ -434,7 +434,9 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
 
   const [metric, setMetric] = useState<MonthMetricId>("temp");
   // The day the card reads: where the finger last was (at first the month's last day).
-  const [focusDay, setFocusDay] = useState(days.length - 1);
+  const [focusPick, setFocusDay] = useState(days.length - 1);
+  // 開いたまま日付が変わると、終わった日の数が変わる（1/1 に開くと 0 日で -1）。見ている日は今ある日の中に収める（12/15、K2-01 の試験で見つけた）。
+  const focusDay = Math.min(Math.max(focusPick, 0), days.length - 1);
   const dowOf = (d: string) => (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7;
   /** Exactly these days chosen (a quick button), or the whole month again when they already are. */
   const seriesA = metric === "daylight" ? days.map((d) => sunRow(d, station)) : full.rows;

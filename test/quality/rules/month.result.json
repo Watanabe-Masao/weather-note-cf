@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "9d764521",
- "at": "2026-12-15T00:57:24.433Z",
+ "head": "a1452a9e",
+ "at": "2026-12-15T02:05:47.451Z",
  "results": [
   {
    "rule": "Y6",
@@ -2121,6 +2121,57 @@
      "message": "AssertionError: expected [ false, [ '—', '—' ] ] to deeply equal [ true, null ]",
      "received": [
       "[ false, [ '—', '—' ] ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y15",
+   "mutation": "Y15-d",
+   "why": "空の集まりを断る決まりを外す（空を「全部」や 0 として鍵にする）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "投げなかった（要る：日が無い）",
+   "catch": [
+    {
+     "file": "test/data/claims-key.test.ts",
+     "test": "集まりの入口で確かめる（MK-09・T05・T06） 日の無い集まりは作らない",
+     "wrong": "投げなかった（要る：日が無い）",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: 投げなかった（要る：日が無い）",
+     "received": [
+      "Error: 投げなかった（要る：日が無い）"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y15",
+   "mutation": "Y15-e",
+   "why": "見ている日を今ある日の中に収めない（1/1 に開いたまま 1/2 になると、日ごとのカードで落ちる）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "画面が落ちた",
+   "catch": [
+    {
+     "file": "test/data/empty-month-year.test.ts",
+     "test": "終わった日があれば、今までどおり 1/1 に開いたまま 1/2 へ変わったあと、日ごとのカードも開ける",
+     "wrong": "画面が落ちた",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '画面が落ちた' to be 'v2|47893|max|day|2026-01-01..2026-01-…' // Object.is equality",
+     "received": [
+      "画面が落ちた"
      ],
      "reason": "狙った誤答で落ちた"
     }
