@@ -57,7 +57,8 @@ import { headlineChange, shownChanges } from "../../shared/forecastChanges";
 import { ForecastHistory as HistoryModel } from "../../shared/forecastHistoryModel";
 import { TodaySplit } from "./TodaySplit";
 import { dayValueClaim } from "../../shared/claims/day";
-import { claimValueText } from "../claimWords";
+import { tap } from "../claimTap";
+import { claimValueParts, claimValueText, dayMaxHead } from "../claimWords";
 import { AirQualityCard } from "./AirQualityCard";
 import { useSummaryLines } from "./useSummaryLines";
 import { DayGlance } from "./DayGlance";
@@ -91,7 +92,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const row = day?.state === "ready" ? (day.row ?? null) : null;
   // 行が無いわけ（S-03）：読み込み中だけを「…」に。失敗・記録なしは、そう言う。
   // 段2 工程5（移すだけ）：行が無いわけは日の主張の不明のわけから（src/data/dayClaimOf.ts）。
-  const dayMissing = row ? null : claimMissingText(dayClaimOf(store, station, date, today, "max"));
+  const dayMissing = row ? null : claimMissingText(dayClaimOf(store, station, date, today, "max"), today);
   const hours = store?.getHours(station, date);
   const rows = hours?.state === "ready" ? hours.rows : null;
   const ty = useTyphoonOn()(date);
@@ -112,8 +113,8 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   // 見出しの最高・最低は表と同じ日の行の値（2026-11-24 渡辺さん「揃えてください」：時間ごとから計算し直すと気象庁の値と食い違う）。
   // 段2 工程3（移すだけ）：日の最高・最低は主張から（shared/claims/day.ts。値は dayHighLow と同じ日の行の値）。
   // 見出しの最高気温の行と、今日の分け方（TodaySplit）に渡す値は、どちらもこの主張の値。
-  const maxC = row ? dayValueClaim(row, station, "max") : null;
-  const minC = row ? dayValueClaim(row, station, "min") : null;
+  const maxC = row ? tap(`dayDetail.${date}.max`, store, dayValueClaim(row, station, "max")) : null;
+  const minC = row ? tap(`dayDetail.${date}.min`, store, dayValueClaim(row, station, "min")) : null;
   const max = maxC?.value.v ?? null;
   const min = minC?.value.v ?? null;
   // 暫定の日：いまの値の出どころ・待っているもの・確定の見込み（shared/provisionalNote.ts）
@@ -192,7 +193,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
     const tomorrow = shownAll.find((x) => x.i.kind === "day.flowAhead")?.i.rows?.[0];
     const own = items.flatMap((i) => (i.rows ?? []).filter((r) => r.own));
     const list: Brief[] = [
-      ...(maxC && maxC.value.v != null ? [{ k: `${hereName}の最高気温`, v: `${claimValueText(maxC, 1)}℃`, fc: !!maxC.marks.forecast }] : []),
+      ...(maxC && claimValueParts(maxC, 1) ? [{ k: dayMaxHead(hereName, maxC), v: `${claimValueText(maxC, 1)}℃`, fc: !!maxC.marks.forecast }] : []),
       ...(tomorrow ? [tomorrow] : []),
       ...own,
     ];

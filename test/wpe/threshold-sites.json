@@ -29,11 +29,6 @@
   "why": "台帳に無い shared の気象の解釈（候補、正本ではない）：発表の比べの型「夏のくもりの降水確率 30〜40%」。発表の比べの研究の条件（P4 の外）",
   "n": 2
  },
- "shared/insights/day.ts#dayOwn:field": {
-  "cls": "kept",
-  "why": "台帳に無い shared の言葉の境目（候補）：気づきの文の「晴れ間もあり」（日照 5 時間以上）。気づきの文を移す段で WORD_BOUNDS に",
-  "n": 1
- },
  "shared/insights/issue.ts#issueInsights:field": {
   "cls": "not-threshold",
   "why": "件数が 0 より大きいか",

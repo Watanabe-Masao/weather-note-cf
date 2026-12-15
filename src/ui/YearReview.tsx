@@ -17,7 +17,11 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { setOf, yearRainClaims } from "../../shared/claims/period";
+import { claimKeyText } from "../../shared/claims/period";
+import { periodRainOf } from "../../shared/claims/periodRain";
+import { rainInputOf, withRain } from "../periodRainInput";
+import { planFor } from "../../shared/claims/plan";
+import { tap } from "../claimTap";
 import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, type Pairs, pairsWithOnlyOf, InsufficientNote, overTag, recentDays, recentLeanOf, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, TILE_DIGITS, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { useDrawnWidth } from "./useDrawnWidth";
@@ -36,15 +40,18 @@ export const yearBackDays = (days: readonly string[]) => sameRangeBack(days, 1);
 /** 前年の側の、その月の日（全体レビュー L-02）：並びの番号でなく、前年の日付の月で分ける（うるう年は前年の側が 1 日短い）。 */
 export const monthDaysOf = (ds: readonly string[], m: string) => ds.filter((d) => d.slice(5, 7) === m);
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
-/** 内訳（暦の決まり ①A）：言葉を変えた 2/29 の値。「2/29 に 19.5mm」「前年の 2/29 は平均 9.3℃」。 */
-function leapBreakdown(store: WeatherStore | null, station: string, k: "temp" | "rain" | "sun", only: NonNullable<PairDiff["only"]>): string {
-  const one = (date: string, prevSide: boolean) => {
-    const v = num(store?.getDay(station, date).row?.[k]);
+/**
+ * 内訳（暦の決まり ①A）：言葉を変えた 2/29 の値。「2/29 に 19.5mm」「前年の 2/29 は平均 9.3℃」。
+ * 値は、演算が相手の無い日として使った値（PairDiff.only の v）。店を読み直さない（実装計画 1d：前は店の行を読み直したので、
+ * 演算が使わなかった値や、別の時点の値を言いえた）。
+ */
+function leapBreakdown(k: "temp" | "rain" | "sun", only: NonNullable<PairDiff["only"]>): string {
+  const one = (v: number | undefined, prevSide: boolean) => {
     if (v == null) return null;
     const at = prevSide ? "前年の 2/29" : "2/29";
     return k === "temp" ? `${at}は平均 ${formatNumber(v, 1)}℃` : `${at}に ${formatNumber(v, 1)}${k === "rain" ? "mm" : "時間"}`;
   };
-  return [...only.a.filter((x) => x.used).map((x) => one(x.date, false)), ...only.b.filter((x) => x.used).map((x) => one(x.date, true))].filter(Boolean).join("、");
+  return [...only.a.filter((x) => x.used).map((x) => one(x.v, false)), ...only.b.filter((x) => x.used).map((x) => one(x.v, true))].filter(Boolean).join("、");
 }
 
 export function YearReview({ store, station, year, today, onClose, onMonth }: { store: WeatherStore | null; station: string; year: string; today: string; onClose: () => void; onMonth: (month: string) => void }) {
@@ -65,18 +72,22 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, station, year]);
-  const a = statsOf(store, station, days);
+  // 前年との差は、両方の年に値のある日の組（P5c-2）に、相手の無い日（2/29）を足して。
+  // 比べ方の計画（MK-01・05）：組の差の計算と雨の主張の鍵に、同じ 1 つを渡す。
+  const plan = planFor("calendar", days);
+  // 雨は、計画と計画の日ごとの入力から 1 回だけ（月・年の雨の入口 periodRainOf、実装計画 1d。月の概要と同じ）。タイル・表・寄りの言葉・
+  // 2/29 の内訳・注記は、どれもこの 1 つの答えを読む（集計と組の差は雨を数えずに作り、withRain で入れる）。
+  // 終わった日が無い年（元日の当年）は作らない（空の集まりは断る。下の案内へ。12/15 意味の鍵の再審査 K2-01）。
+  const rain = days.length ? periodRainOf({ place: station, grain: "year", plan }, rainInputOf(store, station, plan)) : null;
+  const { a, b, pr } = withRain(statsOf(store, station, days, null, "rain"), statsOf(store, station, daysB, null, "rain"), pairsWithOnlyOf(store, station, plan.a, plan.b, plan.onlyA, plan.onlyB, "rain"), rain);
   // ここ5年（ui-11）：気象庁の平年は統計の面だけ（DS-12）。
   const rc = recentStats(store, station, days, today);
   const scope = recentScope(days, rc, today);
   const leanRecent = recentLeanOf(store, station, days, today, rc);
-  const b = statsOf(store, station, daysB);
-  // 前年との差は、両方の年に値のある日の組（P5c-2）に、相手の無い日（2/29）を足して。
-  const pr = pairsWithOnlyOf(store, station, pairDays.a, pairDays.b, pairDays.onlyA, pairDays.onlyB);
-  // 雨の合計の主張（段2 工程4、移すだけ）：年のタイルの「前年」は暦の差（共通の日に片側の相手の無い日を足した差、R3-01）。
+  // 雨の合計の主張：年のタイルの「前年」は暦の差（共通の日に片側の相手の無い日を足した差、R3-01）。
   // 共通の日だけの差（common）は別の主張として持つが、タイルには出さない（今の画面のまま）。
-  const rainClaims = yearRainClaims({ place: station, grain: "year", span: { a: setOf(days), b: setOf(daysB) }, a, b, pair: pr.rain, digits: TILE_DIGITS.rain });
-  const rainTile = { a: rainClaims[0], diff: rainClaims.find((c) => c.key.side === "diff" && c.key.partner === "calendar")! };
+  const rainClaims = rain?.claims ?? null;
+  const rainTile = rainClaims ? { a: rainClaims[0]!, diff: rainClaims.find((c) => c.key.side === "diff" && c.key.partner === "calendar")! } : undefined;
   const months = MONTHS.map((m) => {
     const ds = days.filter((d) => d.slice(5, 7) === m);
     return { m, a: statsOf(store, station, ds), b: statsOf(store, station, yearBackDays(ds)), n: ds.length };
@@ -104,7 +115,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
     if (!w.length) continue;
     const p = pr[k];
     const m = p?.only ? leanWords({ [k]: { ...p, a: p.only.matched.a, b: p.only.matched.b, d: p.only.matched.a - p.only.matched.b } } as Pairs, "year") : w;
-    lean.push(m[0] !== w[0] && p?.only ? `${w[0]}（${leapBreakdown(store, station, k, p.only)}）` : w[0]);
+    lean.push(m[0] !== w[0] && p?.only ? `${w[0]}（${leapBreakdown(k, p.only)}）` : w[0]);
   }
   // 年の途中（12/31 より前まで）は、期間を主語に（月と同じ、12/9 渡辺さん）。
   const yearSoFar = days.length > 0 && days[days.length - 1] < `${year}-12-31` ? soFar(days[days.length - 1]) : "";
@@ -115,6 +126,13 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   // 状態の 1 行（S-02）：読み込み中は empty の日だけ。失敗・記録なしは読み込みが終わってから別に言う。
   const stateNote = dayStateNote(dayStateCounts(store, station, days), days.length);
   const spanB = daysB.length ? `${md(daysB[0])}〜${md(daysB[daysB.length - 1])}` : "";
+  // 元日：終わった日がまだ無い。数字もグラフも出さず、そう言うだけ（月の 1 日と同じ。0 日・0 mm と言わない）。
+  if (!days.length)
+    return (
+      <ModalSheet title={`${year}年の概要`} label={`${year}年の概要`} onClose={onClose} size="full" className="day-summary-sheet month-review year-review">
+        <p className="month-empty">{year}年は、まだ終わった日がありません。年の概要は終わった日だけで数えるので、明日から見られます。</p>
+      </ModalSheet>
+    );
   return (
     <ModalSheet title={`${year}年の概要`} label={`${year}年の概要`} onClose={onClose} size="full" className="day-summary-sheet month-review year-review">
       <div className="ds-lead month-head">
@@ -125,7 +143,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
         <div className="month-tiles">
           <Tile name="平均気温" a={a} b={b} k="temp" pair={pr.temp} unit="℃" digits={TILE_DIGITS.temp} color={DATA.mean} recent={rc?.temp} mark={!!scope} />
-          <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} claims={rainTile} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
+          <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} claims={rainTile && { a: tap("year.rainTile.a", store, rainTile.a), diff: tap("year.rainTile.diff", store, rainTile.diff) }} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
           <Tile name="日照" a={a} b={b} k="sun" pair={pr.sun} unit="時間" digits={TILE_DIGITS.sun} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
         </div>
         <RecentScopeNote text={scope} />
@@ -149,7 +167,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         <>
           <GraphReadout title="年の値" unit="" dates={{ a: `’${year.slice(2)}`, b: `’${prev.slice(2)}` }} rows={rows} />
           <OverNote a={a} b={b} keys={["max", "min"]} />
-          <PairNote pairs={pr} keys={["temp", "max", "min", "rain", "rainDays", "sun", "hot25", "hot30"]} />
+          <PairNote pairs={tap("year.pairNote", store, pr, rainTile && claimKeyText(rainTile.diff.key))} keys={["temp", "max", "min", "rain", "rainDays", "sun", "hot25", "hot30"]} />
           <p className="chart-key-note">雨の日は1mm以上、夏日は最高25℃以上、真夏日は30℃以上、冬日は最低0℃未満の日。</p>
           <YearStandouts standouts={standouts} loading={a.loading} onMonth={onMonth} />
         </>
@@ -188,7 +206,9 @@ export function febNoteText(f: FebNote | null, metric: "temp" | "rain" | "sun", 
         : null
       : v(metric) != null
         ? `${at} の${metric === "rain" ? "雨" : "日照"} ${formatNumber(v(metric)!, 1)}${metric === "rain" ? "mm" : "時間"}`
-        : `${at} は値が無い`;
+        : r && isInsufficient(r, metric) && num(r[metric]) != null
+          ? `${at} の${metric === "rain" ? "雨" : "日照"} ${formatNumber(num(r[metric])!, 1)}]${metric === "rain" ? "mm" : "時間"}（資料不足）` // 決定 (a)：値に「]」（K4-05）
+          : `${at} は値が無い`;
   return `2 月は ${year}年 ${f.a}日・${prev}年 ${f.b}日${value ? `（${value}）` : ""}。`;
 }
 

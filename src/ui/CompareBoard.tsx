@@ -11,6 +11,7 @@ import type { NoValueWhy, WeatherRow } from "../../shared/types";
 import { Incomparable, NoValue, NoValueLegend } from "./NoValue";
 import { Conf, confidenceOfRow, InfoButton } from "./kit";
 import { summaryAttr, useDaySummaryPress } from "./daySummaryPress";
+import { todayLead } from "./chartDiff";
 import { boardDiffCell, cellNeedsWhy, cellShowsValue, columnState, comparePastOf, seriesField, seriesInsufficient, withInsufficientMark } from "../compareBoardRead";
 import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { addDays, daysBetween } from "../../shared/dates";
@@ -423,6 +424,18 @@ export function CompareBoard({
   const targetFeel = !summaryTable && metric.id === "temp";
   const compareRows = rowsOf(metric, comparePast);
   const station = view.station;
+  // 今日ここまでの観測（12/15 21:16 決定 ①、#1102 の食い違い）：見出しは列ごとに分けられないので、表の下に 1 回だけ範囲を言う。
+  // 差は今日ここまでの値との差。比べる日（compareDate）に対して向きがまだ決まらないときは、このあと変わりうることも添える。
+  const soFarNote = (() => {
+    const at = (d: string | null | undefined) => (d ? store?.getDay(station, d).row : null);
+    const v = (r: WeatherRow | null | undefined, k: string) => (typeof r?.[k] === "number" && Number.isFinite(r[k]) ? (r[k] as number) : null);
+    const leads = diffSeries(metric).flatMap((x) => (x.key === "max" || x.key === "min" || x.key === "rain" ? [{ x, l: todayLead(at(view.target), station, { key: x.key, label: x.tableLabel ?? x.label }, v(at(view.target), x.key), v(at(compareDate), x.key), 1, view.target, today) }] : [])).filter((e) => e.l.soFar);
+    if (!leads.length) return null;
+    const names = leads.map((e) => e.x.tableLabel ?? e.x.label).join("・");
+    // 添え書きは、向きが決まらない項目の名前で言う（最低は「下がる」。12/16 の見本：まとめて「上がる」と言っていた）。
+    const open = leads.filter((e) => e.l.note).map((e) => `今日ここまでの${e.x.tableLabel ?? e.x.label}は、${e.l.note}`);
+    return `今日の${names}は今日ここまでの値で、差は今日ここまでの${names}との差${open.length ? `。${open.join("。")}` : ""}`;
+  })();
   // 比較日のまとめ：片方だけが台風の日なら、比べる条件として言う（分からない日は言わない）。
   const typhoonOn = useTyphoonOn();
   const isTy = (d: string) => { const t = typhoonOn(d); return t === "unknown" ? null : t !== "none"; };
@@ -613,6 +626,7 @@ export function CompareBoard({
             />
           </div>
         </div>
+        {soFarNote && <p className="compare-gap board-sofar">{soFarNote}</p>}
         {/* 比較日のまとめ（README 7.5、2026-11-29）：この比較日が何を教えてくれるか。比較日の表のすぐ下。 */}
         {compareDate && pairIn && <InsightList picked={pick(pairInsights(pairIn), "pair")} today={false} className="compare-insight" label="比較日のまとめ" compact />}
       </div>

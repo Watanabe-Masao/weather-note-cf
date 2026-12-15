@@ -32,10 +32,30 @@ export interface SentenceScenes {
   /** K3：差を言う場面。文に want（表の差）があり、wrong（引いてから丸めた差）が無い。 */
   diff?: { texts: string[]; want: string; wrong: string };
   /** K4：資料不足の値を置いた場面。文に value の数が出ない。 */
-  insufficient?: { texts: string[]; value: string };
+  /**
+   * K4：資料不足の値を置いた場面。文に value の数が出ない。control は同じ入力から資料不足の印だけを外した場面の文で、value が出る
+   * こと（対照。守りが無ければ値が文に出る場面か＝空振りしていないか。段3 の最初の条件 4、段2 完了審査 A の 1 日のまとめの K4 の空振り）。
+   */
+  insufficient?: { texts: string[]; value: string; control: string[] };
 }
 
+/**
+ * 部品（.tsx）の中で文を作る所の登録は、jsx を読める試験の側（test/data/sentences-ui.test.ts）に置く。見張り（test/quality）は jsx を
+ * 読めないので、ここに並べたファイルを登録済みとみなす。並びと test/data の登録が同じことは、その試験が確かめる。
+ */
+export const UI_REGISTERED = ["src/ui/MonthReview.tsx", "src/ui/YearReview.tsx"] as const;
+
 const NUM_UNIT = /(\d+(?:\.\d+)?)(?:℃|mm)|日照(\d+(?:\.\d+)?)時間/g;
+
+/** 値が「]」（または単位のあとの「]」）を添えずに文に出ているか。 */
+function unmarked(t: string, v: string): boolean {
+  for (let i = t.indexOf(v); i >= 0; i = t.indexOf(v, i + 1)) {
+    const after = t.slice(i + v.length);
+    if (/^\d/.test(after)) continue; // 12.6 の中の 2.6 のような、ほかの数の一部
+    if (!/^(?:mm|℃|時間)?\]/.test(after)) return true;
+  }
+  return false;
+}
 
 /** 文を作る所の共通の確かめ。外れた所を返す（空なら通る）。 */
 export function checkSentences(s: SentenceScenes): string[] {
@@ -50,6 +70,8 @@ export function checkSentences(s: SentenceScenes): string[] {
   for (const t of s.observed ?? []) if (t.includes("見込み")) out.push(`K1 観測だけの場面なのに「見込み」：${t}`);
   for (const t of [...s.plain, ...(s.forecast ?? [])]) {
     for (const m of t.matchAll(NUM_UNIT)) {
+      // 境目（「25℃以上」「1mm以上」）は定義の数で、表の値ではない（線の正本 shared/weatherThresholds.ts の値）。桁の確かめから外す。
+      if (/^(以上|以下|未満|より)/.test(t.slice(m.index! + m[0].length))) continue;
       const n = m[1] ?? m[2];
       if (!/^\d+\.\d$/.test(n)) out.push(`K2 小数 1 桁でない数「${m[0]}」：${t}`);
     }
@@ -60,6 +82,10 @@ export function checkSentences(s: SentenceScenes): string[] {
     if (!all.includes(s.diff.want)) out.push(`K3 表の差「${s.diff.want}」が文に無い：${all}`);
     if (all.includes(s.diff.wrong)) out.push(`K3 引いてから丸めた差「${s.diff.wrong}」を言っている：${all}`);
   }
-  if (s.insufficient) for (const t of s.insufficient.texts) if (t.includes(s.insufficient.value)) out.push(`K4 資料不足の値 ${s.insufficient.value} を言っている：${t}`);
+  // 資料不足の値は、気象庁の表と同じ「]」を添えて見せるだけならよい（DS-10、12/15 渡辺さん (a)：まとめの雨の行も「7.5]mm（資料不足）」）。
+  // 印の無いまま文に出たら落とす（比べ・言い切りの材料にしている）。
+  if (s.insufficient) for (const t of s.insufficient.texts) if (unmarked(t, s.insufficient.value)) out.push(`K4 資料不足の値 ${s.insufficient.value} を印なしで言っている：${t}`);
+  if (s.insufficient && !s.insufficient.control.some((t) => t.includes(s.insufficient!.value)))
+    out.push(`K4 の対照（資料不足の印を外した同じ入力）の文に ${s.insufficient.value} が無い。場面が空振りしている：${s.insufficient.control.join("／")}`);
   return out;
 }

@@ -848,8 +848,8 @@
      "id": "D9-b",
      "why": "1 日の画面の最高気温の行に、最低の主張を渡す（段2 工程3 で主張から作るように移した所の、親の側）",
      "file": "src/ui/DayDetail.tsx",
-     "find": "const maxC = row ? dayValueClaim(row, station, \"max\") : null;",
-     "replace": "const maxC = row ? dayValueClaim(row, station, \"min\") : null;",
+     "find": "const maxC = row ? tap(`dayDetail.${date}.max`, store, dayValueClaim(row, station, \"max\")) : null;",
+     "replace": "const maxC = row ? tap(`dayDetail.${date}.max`, store, dayValueClaim(row, station, \"min\")) : null;",
      "catch": [
       {
        "file": "test/data/claims-consistency.test.ts",
@@ -862,8 +862,8 @@
      "id": "D9-c",
      "why": "ひと目の最高の欄に、最低の主張を渡す（段2 で主張から作るように移した所の、親の側）",
      "file": "src/ui/DayGlance.tsx",
-     "find": "claimValueText(dayValueClaim(row, station, k), 1)}",
-     "replace": "claimValueText(dayValueClaim(row, station, k === \"max\" ? \"min\" : k), 1)}",
+     "find": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)), 1)}",
+     "replace": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k === \"max\" ? \"min\" : k)), 1)}",
      "catch": [
       {
        "file": "test/data/claims-consistency.test.ts",
@@ -890,8 +890,8 @@
      "id": "D9-e",
      "why": "まとめの札だけ最高・最低を整数の桁で出す（食い違い 0 のまとめの確かめが、ほかの出す所との食い違いとして落とすか）",
      "file": "src/ui/DaySummaryCard.tsx",
-     "find": "(row ? claimValueText(dayValueClaim(row, station, k), 1) : NO_VALUE)",
-     "replace": "(row ? claimValueText(dayValueClaim(row, station, k), 0) : NO_VALUE)",
+     "find": "(row ? claimValueText(tap(`summary.${row.date}.${k}`, store, dayValueClaim(row, station, k)), 1) : NO_VALUE)",
+     "replace": "(row ? claimValueText(tap(`summary.${row.date}.${k}`, store, dayValueClaim(row, station, k)), 0) : NO_VALUE)",
      "catch": [
       {
        "file": "test/data/claims-consistency.test.ts",
@@ -1121,6 +1121,540 @@
        "test": "ひと目の「この1か月」の幅は、前の 30 日のうち観測した日だけ（SA-C-02） 12/16（予報）を見る。12/15（予報）の最高だけ 30.0：上の端は観測した日の 20.0",
        "wrong": "この1か月 12.1〜30.0℃",
        "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D12",
+   "rule": "今日、予報を超えた観測に替えた最高・最低は「今日ここまでの観測」の主張：最高は下限、最低は上限、印は soFar（観測した最後の時刻つき）、保証は観測。替えていない項目は予報のまま。1 日の画面・ひと目・日のまとめの札は同じ主張から「今日ここまでの」と言い、見込みを付けない。今日の最高を相手と比べる文はいつも「今日ここまでの最高気温は」を主語にし、見込みを付けない。ほぼ同じ・低いと言う文は「（このあと上がることがある）」を添える（12/15 21:16 渡辺さんの決定 ①）",
+   "weight": "必須",
+   "source": "12/14 意味の鍵の独立審査 判断 4（渡辺さん「おすすめで」）・T33、計画 C2、12/15 21:16 渡辺さんの決定 ①",
+   "scope": "今日の 1 日の画面・ひと目・日のまとめの札・まとめの文（最高・最低）",
+   "canon": {
+    "define": "shared/claims/types.ts ClaimMarks.soFar",
+    "compute": "shared/claims/day.ts dayValueClaim、src/claimWords.ts claimValueParts・soFarLabel",
+    "use": [
+     "src/ui/DayDetail.tsx",
+     "src/ui/DayGlance.tsx",
+     "src/ui/DaySummaryCard.tsx",
+     "shared/insights/day.ts dayFlow"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D12-a",
+     "why": "観測に替えた最高を確定の値にする（1 日の最高と同じ意味にしてしまう）",
+     "file": "shared/claims/day.ts",
+     "find": "{ kind: seen ? (item === \"max\" ? \"lower\" : \"upper\") : \"fixed\", v, unit }",
+     "replace": "{ kind: \"fixed\", v, unit }",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "主張（下の 3 つの画面が使う 1 つ） 最高は今日ここまでの観測",
+       "wrong": "[ 'fixed', 'observed', …(1) ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D12-b",
+     "why": "ひと目が「ここまで」を言わない",
+     "file": "src/ui/DayGlance.tsx",
+     "find": "soFarLabel(dayValueClaim(row, station, k), TEMP_NAME[k]).replace(\"今日\", \"\")",
+     "replace": "TEMP_NAME[k]",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う ひと目",
+       "wrong": "[ '最高', '16.4', '最低', '5.0' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D12-c",
+     "why": "日のまとめの札が「今日ここまでの」を言わない",
+     "file": "src/ui/DaySummaryCard.tsx",
+     "find": "label: sf(\"max\", \"最高\")",
+     "replace": "label: \"最高\"",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う 日のまとめの札",
+       "wrong": "[ undefined, false, '5.0' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D12-d",
+     "why": "今日ここまでの最高を比べる文に見込みを付ける（決定 ① の前の形）",
+     "file": "shared/insights/day.ts",
+     "find": "const fcOf = (_d: number) => fc && !soFar;",
+     "replace": "const fcOf = (_d: number) => fc;",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う 1 日の画面のまとめ",
+       "wrong": "高い見込み。"
+      }
+     ]
+    },
+    {
+     "id": "D12-e",
+     "why": "今日ここまでの最高が低い・ほぼ同じと言う文に、このあと上がることがあると添えない（確かと言う）",
+     "file": "shared/insights/day.ts",
+     "find": "const may = (d: number) => (soFar && d < P.flow.same ? \"（このあと上がることがある）\" : \"\");",
+     "replace": "const may = (d: number) => (soFar && d < P.flow.same && d !== d ? \"（このあと上がることがある）\" : \"\");",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う 相手より低い・ほぼ同じと言う文も今日ここまでを主語に",
+       "wrong": "より1.6℃低い。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D13",
+   "rule": "日の主張は問いの対象（1 日の観測・今日ここまでの観測・1 日の予報）を定義の id に持つ。今日ここまでの観測は、極値の時刻と、気温を観測した最後の時刻を分けて持つ（ⓘ の「N時まで」も最後の時刻）。1 日の画面の見出しは「今日の今日ここまで」と重ねない。見込みを付けない文は「今日ここまでの最高気温は」を主語に、先頭の文と本文の両方で。ひと目の最高・最低の棒の予報は項目の出どころで",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 MK-06・K2-04・K2-06・K2-08・K2-10（R05・R16）、判断 1（渡辺さん「勧めで」）",
+   "scope": "日の主張・1 日の画面・ひと目・まとめの文",
+   "canon": {
+    "define": "shared/claims/day.ts dayDef・dayValueClaim、src/data/observed.ts Observed.upTo",
+    "compute": "shared/insights/day.ts dayFlow、src/claimWords.ts dayMaxHead",
+    "use": [
+     "src/data/dayClaimOf.ts",
+     "src/sourceTag.ts",
+     "src/ui/DayDetail.tsx",
+     "src/ui/DayGlance.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D13-a",
+     "why": "日の主張の対象を定義に入れない（予報・今日ここまで・1 日の観測が同じ鍵。MK-06）",
+     "file": "shared/claims/day.ts",
+     "find": "export const dayDef = (item: \"max\" | \"min\" | \"rain\", t: DayTarget): string => (t === \"observed\" ? `day.${item}` : `day.${item}.${t}`);",
+     "replace": "export const dayDef = (item: \"max\" | \"min\" | \"rain\", t: DayTarget): string => (t === t ? `day.${item}` : `day.${item}.${t}`);",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "日の主張の対象を鍵に（12/15 意味の鍵の再審査 MK-06） 予報のまま",
+       "wrong": "[ 'day.max', 'day.max', 'day.max' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D13-b",
+     "why": "「まで」に極値の時刻を入れる（前の形。K2-04・R05）",
+     "file": "src/data/observed.ts",
+     "find": "if (out.upTo == null || r.n > out.upTo) out.upTo = r.n;",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "極値の時刻と、どこまで観測したかを分ける（12/15 意味の鍵の再審査 K2-04・R05） 最高",
+       "wrong": "{ soFar: true, soFarAt: 9 }",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D13-c",
+     "why": "ⓘ の出典の「N時まで」に極値の時刻を書く",
+     "file": "src/sourceTag.ts",
+     "find": "（今日 ${upTo ?? o.n}時までの観測。",
+     "replace": "（今日 ${o.n}時までの観測。",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "極値の時刻と、どこまで観測したかを分ける（12/15 意味の鍵の再審査 K2-04・R05） ⓘ の出典の文も",
+       "wrong": "今日 9時までの観測"
+      }
+     ]
+    },
+    {
+     "id": "D13-d",
+     "why": "見出しを「今日の今日ここまでの最高気温」と重ねる（前の形。K2-06）",
+     "file": "src/claimWords.ts",
+     "find": "(c.marks.soFar ? soFarLabel(c, \"最高気温\") : `${here}の最高気温`)",
+     "replace": "`${here}の${soFarLabel(c, \"最高気温\")}`",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う 1 日の画面の最高気温の見出し",
+       "wrong": "今日の今日ここまでの最高気温"
+      }
+     ]
+    },
+    {
+     "id": "D13-e",
+     "why": "先頭の文の主語を「今日の最高気温」のまま（差の大きさが確かと読める。K2-10）",
+     "file": "shared/insights/day.ts",
+     "find": "const subject = (_d: number) => (soFar ? \"今日ここまでの最高気温\" : `${here}の最高気温`);",
+     "replace": "const subject = (_d: number) => (_d !== _d ? \"今日ここまでの最高気温\" : `${here}の最高気温`);",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う 先頭の文（head）も本文と同じ決まり",
+       "wrong": "今日の最高気温は、先週の日曜（12/6）より4.4℃高い。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D13-f",
+     "why": "本文の主語を「最高気温は」のまま（K2-10）",
+     "file": "shared/insights/day.ts",
+     "find": "const subj = (_x: number) => (soFar ? \"今日ここまでの最高気温は\" : \"最高気温は\");",
+     "replace": "const subj = (_x: number) => (_x === _x ? \"最高気温は\" : \"最高気温は\");",
+     "catch": [
+      {
+       "file": "test/data/claims-so-far.test.ts",
+       "test": "3 つの画面が同じ主張から「今日ここまでの最高」と言う 相手より低い・ほぼ同じと言う文も今日ここまでを主語に",
+       "wrong": "最高気温は先週の日曜（12/6）より1.6℃低い（このあと",
+       "exact": false,
+       "echoOk": "同じ文字は期待の「今日ここまでの最高気温は…」の中にある。受け取った文が「最高気温は」で始まれば、本文の主語から今日ここまでを外したこと"
+      }
+     ]
+    },
+    {
+     "id": "D13-g",
+     "why": "ひと目の棒の予報を行の種類で決める（前日＝今日の観測の最高が「前日（予報）」の斜線。K2-08）",
+     "file": "src/ui/DayBars.tsx",
+     "find": "const seen = (w: Who) => (key === \"max\" || key === \"min\") && !!",
+     "replace": "const seen = (w: Who) => false && !!",
+     "catch": [
+      {
+       "file": "test/data/glance-bars-observed.test.ts",
+       "test": "前日＝今日の観測に替えた最高は、予報の棒にしない（K2-08） 最高の棒",
+       "wrong": "前週の月曜 前日（予報） 翌日（予報）｜— 予報 — 予報",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D13-h",
+     "why": "2 つ目からの文でも主語をくり返す（同じ範囲の主語は省いて引き継ぐ。#1088・決定 ①）",
+     "file": "shared/insights/day.ts",
+     "find": "i === 0 ? subj(d) : \"\"",
+     "replace": "subj(d)",
+     "catch": [
+      {
+       "file": "test/data/flow-many-partners.test.ts",
+       "test": "文：2 つ目の文（高い）は、1 つ目と同じ主語（今日ここまで）を引き継ぐ",
+       "wrong": "（このあと上がることがある）。今日こ",
+       "exact": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D14",
+   "rule": "今日の途中の比べ：今日の最高が今日ここまでの観測なら、明日・来週・昨日・先週との差は今日ここまでの最高との差と言う（見出し・文・行・読み上げのラベル）。「今日より」と言わない。1 日の画面の文字のまとめの見出しは、呼ぶ側でも「今日の今日ここまで」と重ねない（K2-06 の親の試験、再審査 2 回目で審査が親を描いて確かめた入力を残す）",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 2 回目 K3-05、渡辺さんの方針（12/15 14:44）",
+   "scope": "shared/insights/day.ts dayFlow（day.flowAhead・day.flowBack）と 1 日の画面の文字のまとめ",
+   "canon": {
+    "define": "shared/insights/day.ts soFar・base",
+    "compute": "shared/insights/day.ts dayFlow",
+    "use": [
+     "src/ui/DayDetail.tsx 文字のまとめ"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D14-a",
+     "why": "明日との比べの基準を「今日」に戻す（前の形）",
+     "file": "shared/insights/day.ts",
+     "find": "const base = soFar ? \"今日ここまでの最高\" : here;",
+     "replace": "const base = here;",
+     "catch": [
+      {
+       "file": "test/data/flow-so-far.test.ts",
+       "test": "明日との比べ：今日ここまでの最高と比べていると言う 見出し",
+       "wrong": "明日（12/14）の最高気温は、今日より4.0℃高い見込み。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D14-b",
+     "why": "行の基準を「今日」に戻す",
+     "file": "shared/insights/day.ts",
+     "find": "const baseRow = soFar ? \"今日ここまで\" : here;",
+     "replace": "const baseRow = here;",
+     "catch": [
+      {
+       "file": "test/data/flow-so-far.test.ts",
+       "test": "明日との比べ：今日ここまでの最高と比べていると言う 行",
+       "wrong": "今日より +4.0℃",
+       "exact": true
+      },
+      {
+       "file": "test/data/flow-so-far.test.ts",
+       "test": "読み上げのラベルに「今日より +4.0℃」が無い",
+       "wrong": "true",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D14-c",
+     "why": "呼ぶ側（1 日の画面）で見出しに「今日の」を足す（K2-06 の前の形。審査の head-mutated と同じ壊し方）",
+     "file": "src/ui/DayDetail.tsx",
+     "find": "k: dayMaxHead(hereName, maxC)",
+     "replace": "k: `${hereName}の${dayMaxHead(hereName, maxC)}`",
+     "catch": [
+      {
+       "file": "test/data/flow-so-far.test.ts",
+       "test": "見える文字・ラベルとも見出しの重なり",
+       "wrong": "[ true, true, true ]",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D15",
+   "rule": "1 日の画面で同じ日量を言う所（ひと目・日のカード・まとめの雨の行）は、同じ日の主張から読み、資料不足の量はどこでも値に「]」を添える（否定・比べには使わない）。帯で絞った日の主張は、出どころを「時間ごとの記録から」と言い、帯の入口が値にしなかった日はそのわけ（時刻ごと）を持つ",
+   "weight": "必須",
+   "source": "12/15 再審査 2 回目 4 章「1 日の雨が T35 にない」・MK-03 の残り、渡辺さんの決定 (a)（12/15 16:14）、実装計画 1f",
+   "scope": "src/daySummaryLines.ts rainLine、src/ui/useSummaryLines.ts、shared/claims/day.ts dayValueClaim、src/claimPeriodWords.ts claimCardRow、src/ui/MonthReview.tsx DayCard",
+   "canon": {
+    "define": "shared/claims/day.ts dayValueClaim",
+    "compute": "src/bandRow.ts bandDayOf（帯のわけ）",
+    "use": [
+     "src/daySummaryLines.ts rainLine",
+     "src/ui/DayGlance.tsx",
+     "src/ui/MonthReview.tsx DayCard"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D15-a",
+     "why": "親（useSummaryLines）が雨の行に日の主張を渡さない",
+     "file": "src/ui/useSummaryLines.ts",
+     "find": "rainDay: row ? tap(",
+     "replace": "rainDay: null && row ? tap(",
+     "catch": [
+      {
+       "file": "test/data/day-rain-parent.test.ts",
+       "test": "行が読んだ主張は、その日の雨の主張（資料不足の印つき・7.5）",
+       "wrong": "[ undefined, undefined ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D15-b",
+     "why": "まとめの雨の行で、資料不足の量を見せない（前の形）",
+     "file": "src/daySummaryLines.ts",
+     "find": "  if (!c?.marks.insufficient || !isInsufficient(x.row, \"rain\")) return null;",
+     "replace": "  if (c || !c) return null;",
+     "catch": [
+      {
+       "file": "test/data/day-rain-same.test.ts",
+       "test": "ひと目・日のカードの欄は 7.5]、まとめの雨の行は「雨 7.5]mm（資料不足）」（同じ主張の同じ数）",
+       "wrong": "雨の量は資料不足",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D15-c",
+     "why": "日の量が資料不足でも、時間の雨が届かなければ「無し」と言う",
+     "file": "src/daySummaryLines.ts",
+     "find": "  if (ins) return `雨 ${ins}`;",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/day-rain-same.test.ts",
+       "test": "どの 1 時間も 0.5mm に届かなくても、日の量が資料不足なら「無し」と言わない",
+       "wrong": "0.5mm 以上の雨は無し",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D15-d",
+     "why": "帯で絞った主張が、日の行の出どころを名乗る（前の形）",
+     "file": "shared/claims/day.ts",
+     "find": "    source: band\n",
+     "replace": "    source: false\n",
+     "catch": [
+      {
+       "file": "test/data/day-rain-same.test.ts",
+       "test": "帯で絞った主張は「時間ごとの記録から」と言う。1 日まるごとは日の行",
+       "wrong": "false",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D15-e",
+     "why": "帯の入口が値にしなかった日に、日の行の無いわけを名乗る（前の形）",
+     "file": "shared/claims/day.ts",
+     "find": "    v == null && band && miss\n      ? {",
+     "replace": "    false\n      ? {",
+     "catch": [
+      {
+       "file": "test/data/day-rain-same.test.ts",
+       "test": "帯の入口が値にしなかった日は、そのわけを持ち、日の行の無いわけを名乗らない",
+       "wrong": "false",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D15-f",
+     "why": "日のカードで、見ている側のわけを相手の側の日にも付ける",
+     "file": "src/claimPeriodWords.ts",
+     "find": "b: c(b, at.missing?.b)",
+     "replace": "b: c(b, at.missing?.a)",
+     "catch": [
+      {
+       "file": "test/data/day-rain-same.test.ts",
+       "test": "日のカードは、親から受けた両側のわけを、それぞれの日の主張に渡す（a のわけを b に付けない）",
+       "wrong": "true",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D16",
+   "rule": "ひと目の日の値の棒：今日ここまでの観測なら、この日の棒の名前は「今日ここまで」。向きがまだ決まらない相手があれば、図の説明で 1 回「今日ここまでの値は、このあと上がることがある」と添える（12/15 21:16 決定 ①）。資料不足の値は「]」を添えて見せ、差を作らない（DS-10・決定 (a)）",
+   "weight": "必須",
+   "source": "12/15 rd-20 の食い違い（#1102）、渡辺さんの決定 ①（21:16）",
+   "scope": "src/ui/DayBars.tsx DayBars",
+   "canon": {
+    "define": "src/ui/chartDiff.ts todayLead（今日の範囲）・shared/availability.ts isInsufficient",
+    "compute": "src/ui/DayBars.tsx DayBars",
+    "use": [
+     "src/ui/DayGlance.tsx Graph"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D16-a",
+     "why": "この日の棒の名前で今日ここまでを言わない（前の形「今日」）",
+     "file": "src/ui/DayBars.tsx",
+     "find": ".soFar ? \"今日ここまで\" : \"今日\"",
+     "replace": ".soFar ? \"今日\" : \"今日\"",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） A：A 今日ここまで",
+       "wrong": "を1 日の最高として言っている",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D16-b",
+     "why": "向きがまだ決まらないのに、このあと上がることがあると添えない",
+     "file": "src/ui/DayBars.tsx",
+     "find": "{note ? `・今日ここまでの値は、${note}` : \"\"}",
+     "replace": "{\"\"}",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） A：A 今日ここまで",
+       "wrong": "向きがまだ決まらないのに",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D16-c",
+     "why": "資料不足の値から差を作る（前の形）",
+     "file": "src/ui/DayBars.tsx",
+     "find": "own == null || insOf(\"self\") || insOf(b.w) ? null",
+     "replace": "own == null ? null",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） B：B 資料不足",
+       "wrong": "資料不足の値から差 4.5 を作っている",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D16-d",
+     "why": "資料不足の値に「]」を添えない（前の形）",
+     "file": "src/ui/DayBars.tsx",
+     "find": "                {insOf(b.w) ? \"]\" : \"\"}\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） B：B 資料不足",
+       "wrong": "を「]」なしで見せている",
+       "exact": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D17",
+   "rule": "日のまとめの札と、1 日の画面の前後 1 か月の文：今日ここまでの観測なら範囲を言う。札は向きがまだ決まらないとき表の下に「今日ここまでの最高は、このあと上がることがある」。前後 1 か月の順位・1 日前からの変化・流れからのずれは、主語を「今日ここまでの最高」にし、今日の値について「見込み」を付けない（下がり幅など、このあと変わる文には添える）（12/15 21:16 決定 ①）",
+   "weight": "必須",
+   "source": "12/15 決定 ① で外れた 2 か所（#1104）、渡辺さんの決定 ①（21:16）",
+   "scope": "src/ui/DaySummaryCard.tsx の表の下・shared/insights/month.ts dayMonth",
+   "canon": {
+    "define": "src/ui/chartDiff.ts todayLead・shared/insights/day.ts dayFlow（soFar）",
+    "compute": "同じ",
+    "use": [
+     "src/ui/DaySummaryCard.tsx",
+     "shared/insights/month.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D17-a",
+     "why": "札で、向きが決まらないのに添え書きを出さない",
+     "file": "src/ui/DaySummaryCard.tsx",
+     "find": "{other && soFarNote && <p",
+     "replace": "{false && soFarNote && <p",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 日のまとめの札の差（src/ui/DaySummaryCard.tsx） A：A 今日ここまで",
+       "wrong": "が無い：今日ここまでの最高℃",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D17-b",
+     "why": "1 日前からの下がり幅を、今日ここまでの値なのに「見込み」で言う（決定 ① の前の形）",
+     "file": "shared/insights/month.ts",
+     "find": "${soFar ? (d < 0 ? MAY : \"\") : fc ? \"見込み\" : \"\"}",
+     "replace": "${fc ? \"見込み\" : \"\"}",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 1 日の画面の前後の比べと前後 1 か月（shared/insights の dayFlow・dayMonth、材料は dayInputOf） A：A 今日ここまで",
+       "wrong": "で言っている：今日ここまでの最高の、1日前から",
+       "exact": false
       }
      ]
     }

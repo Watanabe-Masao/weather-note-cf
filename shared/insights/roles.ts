@@ -34,6 +34,9 @@ const FIXED: Record<string, InsightRole> = {
   "issue.soFar": "view",
 };
 
+/** 気づきの種類の表（kind。day.monthRank は前に付く名前で、後ろは項目）。文の登録の場面がどの種類も覆うかを確かめるのに使う（test/quality/sentences.test.ts）。 */
+export const INSIGHT_KINDS: readonly string[] = [...Object.keys(FIXED), "day.typhoon", "day.wind", "day.monthRank"];
+
 /** 候補の種類。台風・強風は、その日が今日か先の日なら緊急、過ぎた日なら基本。知らない kind は null（試験が落とす）。 */
 export function roleOf(kind: string, date: string, today: string): InsightRole | null {
   if (kind === "day.typhoon" || kind === "day.wind") return date >= today ? "urgent" : "basic";

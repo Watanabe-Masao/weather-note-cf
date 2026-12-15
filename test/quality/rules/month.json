@@ -1389,7 +1389,7 @@
      "id": "Y10-b",
      "why": "前の形：タイルの雨を整数の桁に戻す",
      "file": "src/ui/MonthReview.tsx",
-     "find": "export const TILE_DIGITS = { temp: 1, rain: 1, sun: 1 } as const;",
+     "find": "export const TILE_DIGITS = { temp: 1, rain: CLAIM_DIGITS.rain, sun: 1 } as const;",
      "replace": "export const TILE_DIGITS = { temp: 1, rain: 0, sun: 1 } as const;",
      "catch": [
       {
@@ -1421,8 +1421,8 @@
      "id": "Y10-p1",
      "why": "月のタイルに、今年の主張でなく前年同曜日の側の主張を渡す（段2 工程4 で雨の合計を主張から描くようにした所の、親の側。設計 5 章）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "const rainTile = { a: rainClaims[0], diff: rainClaims[2] };",
-     "replace": "const rainTile = { a: rainClaims[1], diff: rainClaims[2] };",
+     "find": "const rainTile = rainClaims ? { a: rainClaims[0]!, diff: rainClaims[2]! } : undefined;",
+     "replace": "const rainTile = rainClaims ? { a: rainClaims[1]!, diff: rainClaims[2]! } : undefined;",
      "catch": [
       {
        "file": "test/data/rain-tile-claims.test.ts",
@@ -1445,15 +1445,15 @@
   },
   {
    "id": "Y11",
-   "rule": "主張の鍵の対象の集まりは、端の 2 日だけでなく、選んだ日々と時間帯を持つ。同じ選び方は同じ鍵（並び・重なりによらない）、違う選び方は違う鍵",
-   "weight": "推奨",
-   "source": "12/14 段3 の最初の条件 2（段2 完了審査 A の SA-C-10、設計 柱3 の意味の鍵）",
-   "scope": "月・年の雨の主張の鍵",
+   "rule": "主張の意味の鍵は「同じ問いか」を言う。集まり（選んだ日々・時間帯）・差の相手の集まりと比べ方・定義の版が同じなら同じ鍵、どれかが違えば違う鍵。単独の値は表示の役（どちらの列か）を持たない。集まりの入口は暦に無い日・知らない時間帯・空を断る。比べ方の計画は決まりに合わない組・日の順でない組を断る。親（月・年の概要）は、組の差の計算と鍵に同じ計画を渡す",
+   "weight": "必須",
+   "source": "12/14 段3 の最初の条件 2（段2 完了審査 A の SA-C-10、設計 柱3 の意味の鍵）。12/14 意味の鍵の独立審査（MK-01・05・07・09・11・12、判断 2・3・5）で形を直し、推奨から必須へ",
+   "scope": "月・年の雨の主張の鍵（日の主張の鍵は段3 の C で親と合わせる）",
    "canon": {
-    "define": "shared/claims/types.ts ClaimSet",
-    "compute": "shared/claims/period.ts setOf・claimKeyText",
+    "define": "shared/claims/types.ts ClaimKey・ClaimSet・CLAIM_DIGITS",
+    "compute": "shared/claims/period.ts setOf・claimKeyText、shared/claims/plan.ts planOf、shared/wpe/public.ts pairDiffOf（日の順）",
     "use": [
-     "src/ui/MonthReview.tsx 雨の主張（選んだ日々・時間帯）",
+     "src/ui/MonthReview.tsx 雨の主張とタイル（data-claim-*）",
      "src/ui/YearReview.tsx 雨の主張"
     ]
    },
@@ -1465,8 +1465,13 @@
     },
     {
      "module": "shared/claims/period.ts",
-     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'a',def:'period.rainTotal'})",
-     "expect": "47893|rain|month|2026-11-01..2026-11-02||morning|a||period.rainTotal"
+     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})",
+     "expect": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|value|||period.rainTotal@1|band.complete@1+pair.weekday@1"
+    },
+    {
+     "module": "shared/claims/period.ts",
+     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})",
+     "expect": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|diff|2025-11-02..2025-11-03||morning|sameWeekday|period.rainTotal@1|band.complete@1+pair.weekday@1"
     },
     {
      "module": "shared/claims/period.ts",
@@ -1494,7 +1499,7 @@
       {
        "file": "test/data/claims-key.test.ts",
        "test": "鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10） 11/1〜30 の全部と、11/1 と 11/30 だけ",
-       "wrong": "同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|"
+       "wrong": "同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||value"
       }
      ]
     },
@@ -1502,17 +1507,23 @@
      "id": "Y11-b",
      "why": "鍵の文字に時間帯を入れない（朝だけと 1 日が同じ鍵）",
      "file": "shared/claims/period.ts",
-     "find": "`${sp.from}..${sp.to}`, sp.days ?? \"\", sp.bands ?? \"\",",
-     "replace": "`${sp.from}..${sp.to}`, sp.days ?? \"\", \"\",",
+     "find": "`${sp.from}..${sp.to}`, sp.days ?? \"\", sp.bands ?? \"\"]",
+     "replace": "`${sp.from}..${sp.to}`, sp.days ?? \"\", \"\"]",
      "probe": {
       "module": "shared/claims/period.ts",
-      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'a',def:'period.rainTotal'})"
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})"
      },
      "catch": [
       {
        "file": "test/data/claims-key.test.ts",
        "test": "鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10） 11/1〜30 の全部と、朝だけ",
-       "wrong": "同じ鍵になった：47893|rain|month|2026-11-01..2026-11-30|"
+       "wrong": "同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||value"
+      },
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "どの側でも鍵が選び方に従う（MK-12・T03・T04） 差も、選んだ日々と時間帯で別の鍵",
+       "wrong": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|band.complete@1+pair.weekday@1",
+       "exact": true
       }
      ]
     },
@@ -1533,16 +1544,1495 @@
        "wrong": "\"days\":\"2026-11-03,2026-11-01"
       }
      ]
+    },
+    {
+     "id": "Y11-d",
+     "why": "差の鍵の文字に相手の集まりを入れない（A が同じなら B が違っても同じ鍵。MK-01）",
+     "file": "shared/claims/period.ts",
+     "find": "k.side === \"diff\" ? [setText(k.against), k.partner]",
+     "replace": "k.side === \"diff\" ? [\"||\", k.partner]",
+     "probe": {
+      "module": "shared/claims/period.ts",
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})"
+     },
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "差は比べる相手を鍵に持つ（MK-01・T01・T02） A が同じで B の日々が違えば別の鍵",
+       "wrong": "同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday"
+      },
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "差は比べる相手を鍵に持つ（MK-01・T01・T02） A が同じで B だけ時間帯が違えば別の鍵",
+       "wrong": "同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday"
+      }
+     ]
+    },
+    {
+     "id": "Y11-e",
+     "why": "鍵の文字に定義の版を入れない（意味を変えても同じ鍵。MK-07）",
+     "file": "shared/claims/period.ts",
+     "find": "`${k.def}@${k.rev}`",
+     "replace": "k.def",
+     "probe": {
+      "module": "shared/claims/period.ts",
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})"
+     },
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "定義の版（MK-07・T25）と向きの桁（MK-11・T29） 定義の版は意味の台帳の rev。版が違えば別の鍵",
+       "wrong": "同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal"
+      }
+     ]
+    },
+    {
+     "id": "Y11-f",
+     "why": "集まりの入口で日付を確かめない（暦に無い日を受ける。MK-09）",
+     "file": "shared/claims/period.ts",
+     "find": "const bad = days.find((d) => !validDay(d));",
+     "replace": "const bad = days.find(() => false);",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "集まりの入口で確かめる（MK-09・T05・T06） 暦に無い日は断る",
+       "wrong": "投げなかった（要る：暦に無い日 2025-02-29）"
+      }
+     ]
+    },
+    {
+     "id": "Y11-g",
+     "why": "集まりの入口で時間帯の名前を確かめない（つないだ文字を 1 つの名前として受ける。MK-09）",
+     "file": "shared/claims/period.ts",
+     "find": "const unknown = b.find((x) => !BAND_IDS.has(x));",
+     "replace": "const unknown = b.find(() => false);",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "集まりの入口で確かめる（MK-09・T05・T06） 知らない時間帯の名前は断る",
+       "wrong": "投げなかった（要る：知らない時間帯 morning+noon）"
+      }
+     ]
+    },
+    {
+     "id": "Y11-h",
+     "why": "比べ方の計画が相手の決まりを確かめない（前年同曜日の計画に 7 日ずれた B を受ける。MK-01・T01）",
+     "file": "shared/claims/plan.ts",
+     "find": "partnerOf[partner](d) !== b[i]",
+     "replace": "false && partnerOf[partner](d) !== b[i]",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "差は比べる相手を鍵に持つ（MK-01・T01・T02） 前年同曜日の計画に 7 日ずれた B は渡せない",
+       "wrong": "投げなかった（要る：sameWeekday の決まりと違う）"
+      }
+     ]
+    },
+    {
+     "id": "Y11-i",
+     "why": "組でそろえた差が日の順を確かめない（逆順の B を並べ直して別の組を数える。MK-05・T09）",
+     "file": "shared/wpe/public.ts",
+     "find": "if (order.slice(1).some(",
+     "replace": "if (false && order.slice(1).some(",
+     "catch": [
+      {
+       "file": "test/wpe/pair-diff.test.ts",
+       "test": "組は日の順で渡す（12/14 意味の鍵の独立審査 MK-05・T09） 片側が逆順なら断る",
+       "wrong": "\"pairs\":30"
+      }
+     ]
+    },
+    {
+     "id": "Y11-j",
+     "why": "単独の値の鍵に表示の役を入れる（同じ値が列によって別の鍵。判断 2・T10）",
+     "file": "shared/claims/period.ts",
+     "find": "span: setsOf(p.plan)[side], side: \"value\",",
+     "replace": "span: setsOf(p.plan)[side], side: side as never,",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "同じ値は役が違っても同じ鍵（判断 2・T10）",
+       "wrong": "|b|||period.rainTotal@1"
+      }
+     ]
+    },
+    {
+     "id": "Y11-k",
+     "why": "親（月の概要）が計画に時間帯を渡さない（朝を選んでも鍵が 1 日のまま。MK-12）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "planFor(\"sameWeekday\", sel, parts);",
+     "replace": "planFor(\"sameWeekday\", sel, null);",
+     "catch": [
+      {
+       "file": "test/data/claims-key-parent.test.ts",
+       "test": "雨のタイルが受け取った鍵（親の側） 月で「朝」を選ぶと",
+       "wrong": "//",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y11-l",
+     "why": "差の向きを呼ぶ側の桁でなく 2 桁で決める（22.14 と 22.06 が「より大きい」。MK-11・T29）",
+     "file": "shared/claims/period.ts",
+     "find": "shownDirection(a, b, CLAIM_DIGITS.rain)",
+     "replace": "shownDirection(a, b, 2)",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "定義の版（MK-07・T25）と向きの桁（MK-11・T29） 向きは項目の桁",
+       "wrong": "出た：\">\""
+      }
+     ]
     }
-   ],
-   "layer": 2,
-   "contract": "値の性質ごと（型「主張の鍵」）",
-   "targets": [
-    "setOf",
-    "claimKeyText"
-   ],
-   "fills": [
-    "月・年の概要の本体が正本に渡す物（使う所）"
+   ]
+  },
+  {
+   "id": "Y12",
+   "rule": "答えの条件は計算の正本（組でそろえた差・集計の入口）から運ぶ。選んだ集まり（鍵）とは別に、実際に使った組・数えた組（組が足りないときも）・確定前の日を、雨の主張の条件と印に持つ。時間帯で絞って時間の記録が届く前は、単独の値も差も読み込み中",
+   "weight": "必須",
+   "source": "12/14 意味の鍵の独立審査 計画 B2（MK-02・MK-08、C14、T11・T12・T27）",
+   "scope": "月・年の雨の主張の条件（ほかの項目は段3 の C で）",
+   "canon": {
+    "define": "shared/claims/types.ts ClaimConds（used・provisional）、shared/wpe/public.ts PairDiff.used",
+    "compute": "shared/wpe/public.ts pairDiffOf、shared/claims/period.ts",
+    "use": [
+     "src/ui/MonthReview.tsx pairsOf（short・読み込み中）・statsOf（prov）",
+     "src/ui/YearReview.tsx 雨の主張"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y12-a",
+     "why": "組の差が使った組を持たない（件数だけで、どの組かが分からない。MK-02）",
+     "file": "shared/wpe/public.ts",
+     "find": "used: { a: usedA, b: usedB, provisional } } };",
+     "replace": "used: { a: [], b: usedB, provisional } } };",
+     "catch": [
+      {
+       "file": "test/data/claims-conds.test.ts",
+       "test": "同じ問いで、使った組が違う（MK-02・T11） 組の数は同じ 29 でも、使った組は別",
+       "wrong": "undefined",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y12-b",
+     "why": "主張が使った組を条件に入れない（MK-02）",
+     "file": "shared/claims/period.ts",
+     "find": "...(pr.used?.a.length ? { used: setOf(pr.used.a, p.plan.bands) } : {}),",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/claims-conds.test.ts",
+       "test": "違う問いで、使った組が同じ（T12） 使った組は同じ 11/2〜30",
+       "wrong": "[ undefined, undefined ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y12-c",
+     "why": "組が足りないとき、数えた組を条件から落とす（前の形。MK-08）",
+     "file": "shared/claims/period.ts",
+     "find": "conds: p.short ? { pairs: p.short.pairs, expectedPairs: p.short.expected } : {}",
+     "replace": "conds: {}",
+     "catch": [
+      {
+       "file": "test/data/claims-conds.test.ts",
+       "test": "組が足りないとき、数えた組を残す（MK-08） 条件に、数えた組 26 と予定の組 30 が残る",
+       "wrong": "[ undefined, undefined ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y12-d",
+     "why": "組の差が、時間の記録の届く前を読み込み中と見ない（差だけ「組が足りない」。MK-08）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "|| (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)))) return {};",
+     "replace": ")) return {};",
+     "catch": [
+      {
+       "file": "test/data/claims-conds.test.ts",
+       "test": "時間帯で絞って、時間の記録がまだ届かない間は、値も差も読み込み中（MK-08）",
+       "wrong": "[ 'loading', 'short' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y12-e",
+     "why": "確定前の日を使った差に、確定前の印を付けない（C14・T27）",
+     "file": "shared/claims/period.ts",
+     "find": "marks: prov.length ? { provisional: true } : {},",
+     "replace": "marks: {},",
+     "catch": [
+      {
+       "file": "test/data/claims-conds.test.ts",
+       "test": "確定前の日を印に残す（C14・T27） 確定前の日を使った値と差に",
+       "wrong": "[ { provisional: true }, {} ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y12-f",
+     "why": "月の集計が確定前の日を印に残さない（単独の値に確定前の印が付かない。C14）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "if (used?.some((u) => !u.fixed)) mark(k, { prov: true });",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/claims-conds.test.ts",
+       "test": "確定前の日を印に残す（C14・T27） 確定前の日を使った値と差に",
+       "wrong": "[ {}, { provisional: true } ]",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y13",
+   "rule": "月の日ごとのカードは、見ている日とその前年同曜日の日の主張を、親から受けた地点と時間帯で作る。地点を空にしない。帯の行は 1 日まるごとと別の鍵。前年の側は前年の日の行から",
+   "weight": "必須",
+   "source": "12/14 意味の鍵の独立審査 計画 C1（MK-04・T32）",
+   "scope": "月の概要の日ごとのカード（最高・最低・雨）",
+   "canon": {
+    "define": "shared/claims/day.ts dayValueClaim（地点・帯）",
+    "compute": "src/claimPeriodWords.ts claimCardRow",
+    "use": [
+     "src/ui/MonthReview.tsx DayCard（data-claim-day）"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y13-a",
+     "why": "カードが地点を渡さない（前の形。地点を空にした鍵と無いわけ）",
+     "file": "src/claimPeriodWords.ts",
+     "find": "dayValueClaim(row, at.place, k, at.bands, m?.[k] ?? null)",
+     "replace": "dayValueClaim(row, at.place && \"?\", k, at.bands, m?.[k] ?? null)",
+     "catch": [
+      {
+       "file": "test/data/claims-day-card.test.ts",
+       "test": "日ごとのカードの鍵（親の側） 別の地点なら別の鍵",
+       "wrong": "v3|?|max|day"
+      }
+     ]
+    },
+    {
+     "id": "Y13-b",
+     "why": "カードが時間帯を渡さない（帯の行が 1 日まるごとと同じ鍵）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "{ place: station, bands: parts, missing }",
+     "replace": "{ place: station, bands: null, missing }",
+     "catch": [
+      {
+       "file": "test/data/claims-day-card.test.ts",
+       "test": "日ごとのカードの鍵（親の側） 欄：朝を選ぶと、両側の帯が morning",
+       "wrong": " ",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y13-c",
+     "why": "前年の側の主張を今年の行から作る（B の日付を A に）",
+     "file": "src/claimPeriodWords.ts",
+     "find": "const claims = { a: c(a, at.missing?.a), b: c(b, at.missing?.b) };",
+     "replace": "const claims = { a: c(a, at.missing?.a), b: c(a, at.missing?.a) };",
+     "catch": [
+      {
+       "file": "test/data/claims-day-card.test.ts",
+       "test": "日ごとのカードの鍵（親の側） 欄：主張の日は、今年・前年・今年・前年",
+       "wrong": "11-30 11-30 11-30 11-30",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y14",
+   "rule": "雨のタイルは、主張を渡されたら差を主張だけから言う（読み込み中・組が足りないは「—」。印の無い値どうしの差に戻らない）。AI に渡す雨の比べは、タイルの差と同じ組でそろえた差（同じ値・同じ組の数）",
+   "weight": "必須",
+   "source": "12/14 意味の鍵の独立審査 計画 C3（T34・T36）",
+   "scope": "月・年の概要の雨のタイルと、AI に渡す月の数（reviewWireOf の雨）",
+   "canon": {
+    "define": "shared/claims/period.ts monthRainClaims",
+    "compute": "src/ui/MonthReview.tsx pairsOf",
+    "use": [
+     "src/ui/MonthReview.tsx Tile",
+     "src/monthWire.ts reviewWireOf"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y14-a",
+     "why": "タイルが、読み込み中の差の主張のときに値どうしの差に戻る（前の形）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "const claimDiff = claims ? claimDiffText(claims.diff, digits) : undefined;",
+     "replace": "const claimDiff = claims && claims.diff.value.why !== \"loading\" ? claimDiffText(claims.diff, digits) : undefined;",
+     "catch": [
+      {
+       "file": "test/data/claims-rain-surfaces.test.ts",
+       "test": "主張があれば、タイルの差は主張だけから（T36） 読み込み中の差は「—」",
+       "wrong": "+14.5",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y14-b",
+     "why": "AI に渡す雨の比べが、組の数の代わりに予定の数を言う（タイルの「29日で」と食い違う）",
+     "file": "src/monthWire.ts",
+     "find": "days: p.pairs, of: p.expected",
+     "replace": "days: p.expected, of: p.expected",
+     "catch": [
+      {
+       "file": "test/data/claims-rain-surfaces.test.ts",
+       "test": "同じ組の差を、タイルの文字と AI に渡す数が使う（T34） AI に渡す雨の比べも同じ組",
+       "wrong": "days: 30"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y15",
+   "rule": "終わった日が無い月（毎月 1 日の当月）・年（元日の当年）は、主張を作らずに「まだ終わった日がありません」を返す。数のタイルは出さない。空の集まりを断る決まり（setOf）は保つ。終わった日があれば今までどおり。開いたまま日付が変わっても、同じ画面で描き直し、見ている日は今ある日の中に収める",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 K2-01（#1060 の回帰）",
+   "scope": "月・年の概要の入口",
+   "canon": {
+    "define": "shared/claims/period.ts setOf（空を断る）",
+    "compute": "src/ui/MonthReview.tsx・src/ui/YearReview.tsx",
+    "use": [
+     "src/ui/MonthReview.tsx 空の案内",
+     "src/ui/YearReview.tsx 空の案内"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y15-a",
+     "why": "月の概要が 0 日でも雨の主張を作る（#1060 のあとの形：例外で案内に届かない）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "const rain = sel.length ? periodRainOf(",
+     "replace": "const rain = true ? periodRainOf(",
+     "catch": [
+      {
+       "file": "test/data/empty-month-year.test.ts",
+       "test": "終わった日が無いときは案内だけ（数のタイルを出さない） 12/1 に 12 月を開く",
+       "wrong": "集まり：日が無い"
+      }
+     ]
+    },
+    {
+     "id": "Y15-b",
+     "why": "年の概要が 0 日でも雨の主張を作る",
+     "file": "src/ui/YearReview.tsx",
+     "find": "const rain = days.length ? periodRainOf(",
+     "replace": "const rain = true ? periodRainOf(",
+     "catch": [
+      {
+       "file": "test/data/empty-month-year.test.ts",
+       "test": "終わった日が無いときは案内だけ（数のタイルを出さない） 1/1 に今年を開く",
+       "wrong": "集まり：日が無い"
+      }
+     ]
+    },
+    {
+     "id": "Y15-c",
+     "why": "年の概要が 0 日の案内を出さない（数の無いタイルを並べる）",
+     "file": "src/ui/YearReview.tsx",
+     "find": "  if (!days.length)\n    return (",
+     "replace": "  if (days.length < 0)\n    return (",
+     "catch": [
+      {
+       "file": "test/data/empty-month-year.test.ts",
+       "test": "終わった日が無いときは案内だけ（数のタイルを出さない） 1/1 に今年を開く",
+       "wrong": "[ false, [ '—', '—' ] ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y15-d",
+     "why": "空の集まりを断る決まりを外す（空を「全部」や 0 として鍵にする）",
+     "file": "shared/claims/period.ts",
+     "find": "if (!days.length) throw new Error(\"集まり：日が無い\");",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "集まりの入口で確かめる（MK-09・T05・T06） 日の無い集まりは作らない",
+       "wrong": "投げなかった（要る：日が無い）"
+      }
+     ]
+    },
+    {
+     "id": "Y15-e",
+     "why": "見ている日を今ある日の中に収めない（1/1 に開いたまま 1/2 になると、日ごとのカードで落ちる）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "const focusDay = Math.min(Math.max(focusPick, 0), days.length - 1);",
+     "replace": "const focusDay = focusPick;",
+     "catch": [
+      {
+       "file": "test/data/empty-month-year.test.ts",
+       "test": "終わった日があれば、今までどおり 1/1 に開いたまま 1/2 へ変わったあと、日ごとのカードも開ける",
+       "wrong": "画面が落ちた",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y16",
+   "rule": "比べ方の計画は入口（planOf）で一度だけ確かめて固定する：相手の無い日は、A の側は相手の無い日だけ、B の側は 2/29 だけ（前年同曜日には無い）。時間帯は一度だけ読んで並べる。作った計画は凍らせ、planOf を通らない計画と地点の無い主張は、期間の主張の入口で断る。相手の無い日を足す差は、pairDiffOf が採用した組をそのまま使う",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 K2-02・K2-03・K2-07（R06・R08・R09・R18）",
+   "scope": "月・年の雨の主張と、相手の無い日を足す差",
+   "canon": {
+    "define": "shared/claims/plan.ts planOf・planFor・checkedPlan",
+    "compute": "shared/wpe/public.ts pairDiffWithOnlyOf",
+    "use": [
+     "shared/claims/period.ts",
+     "src/ui/MonthReview.tsx",
+     "src/ui/YearReview.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y16-a",
+     "why": "相手のある日を A の相手の無い日に入れても通す（R08：同じ鍵で暦の差が別になる）",
+     "file": "shared/claims/plan.ts",
+     "find": "const strayA = onlyA.find((d) => inA.has(d) || partnerOf[partner](d) != null);",
+     "replace": "const strayA = onlyA.find((d) => inA.has(d));",
+     "catch": [
+      {
+       "file": "test/data/claims-plan.test.ts",
+       "test": "相手の無い日も確かめる（K2-02・R08） 相手のある 2/19 を両側の相手の無い日に移した計画は断る",
+       "wrong": "比べ方の計画：2023-02-19 は B の相手の無い日",
+       "echoOk": "同じ文字は「B の相手の無い日は 2/29 だけ」の試験の期待にある。この試験（2/19 を移した計画）で出れば、A の側の確かめが外れて B の側で初めて止まったこと"
+      }
+     ]
+    },
+    {
+     "id": "Y16-b",
+     "why": "B の相手の無い日に 2/29 でない日を入れても通す（12/15 から、暦の計画は選んだ日から導いた形とも照らすので、こちらの確かめを外しても、その照らし合わせで断る。断ることは保たれる）",
+     "file": "shared/claims/plan.ts",
+     "find": "const strayB = onlyB.find((d) => inB.has(d) || d.slice(5) !== \"02-29\");",
+     "replace": "const strayB = onlyB.find((d) => inB.has(d));",
+     "catch": [
+      {
+       "file": "test/data/claims-plan.test.ts",
+       "test": "相手の無い日も確かめる（K2-02・R08） B の相手の無い日は 2/29 だけ",
+       "wrong": "比べ方の計画：暦の前年の組と相手の無い日が、選んだ日から導いた形と違う",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y16-c",
+     "why": "planOf を通らない手作りの計画を主張が受ける（R18）",
+     "file": "shared/claims/plan.ts",
+     "find": "if (!made.has(p)) throw",
+     "replace": "if (false && !made.has(p)) throw",
+     "catch": [
+      {
+       "file": "test/data/claims-plan.test.ts",
+       "test": "planOf を通った計画だけを主張が受ける（R18） 形の同じ手作りの計画は断る",
+       "wrong": "通った",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y16-d",
+     "why": "時間帯を固定せず、渡された反復子のまま持つ（R06：読み終えた反復子からは帯が出てこない）",
+     "file": "shared/claims/plan.ts",
+     "find": "bands: bs.length ? frozen(bs) : null });",
+     "replace": "bands: (p.bands ?? null) as never });",
+     "catch": [
+      {
+       "file": "test/data/claims-plan.test.ts",
+       "test": "帯は一度だけ読んで固定する（K2-03・R06） 一度しか読めない反復子で渡しても",
+       "wrong": "  /",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y16-e",
+     "why": "相手の無い日を足す差が、採用した組でなく渡された全部の組を使う（欠けた 2/19 の相手の 10mm を数える）",
+     "file": "shared/wpe/public.ts",
+     "find": "const A = side(days.a, only.a, used.a);\n  const B = side(days.b, only.b, used.b);",
+     "replace": "const A = side(days.a, only.a, days.a.map((d) => d.date));\n  const B = side(days.b, only.b, days.b.map((d) => d.date));",
+     "catch": [
+      {
+       "file": "test/wpe/pair-diff.test.ts",
+       "test": "相手の無い日を足す差は、採用した組をそのまま使う（12/15 意味の鍵の再審査 K2-07・R09） 日の順に渡す",
+       "wrong": "[ 10, 9, 10 ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y16-f",
+     "why": "地点の無い期間の主張を作る（R18）",
+     "file": "shared/claims/period.ts",
+     "find": "if (!p.place) throw new Error(\"期間の主張：地点が無い\");",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/claims-plan.test.ts",
+       "test": "planOf を通った計画だけを主張が受ける（R18） 地点の無い主張は作らない",
+       "wrong": "通った",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y17",
+   "rule": "時間帯の日の値は、その日の時刻 1〜24 の観測の行だけから作る。同じ時刻の行が 2 つならその時刻は欠け。品質の印・確定か・取得時刻は時間ごとの記録から（日の行の資料不足や確定を帯の値に借りない）",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 MK-03 の残り（R03・R04・R12）",
+   "scope": "月・年の概要の時間帯で絞った値",
+   "canon": {
+    "define": "src/bandRow.ts rowIn・aggDayOf",
+    "compute": "src/ui/MonthReview.tsx statsOf・pairsOf",
+    "use": [
+     "src/ui/MonthReview.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y17-a",
+     "why": "同じ時刻の行が 2 つでも、後の行を使う（前の形。12/15 から確かめは bandDayOf の時刻ごとのわけの所）",
+     "file": "src/bandRow.ts",
+     "find": "const twice = new Set(hours.filter((r, i) => hours.findIndex((x) => x.n === r.n) !== i).map((r) => r.n));",
+     "replace": "const twice = new Set<number>();",
+     "catch": [
+      {
+       "file": "test/data/band-partial.test.ts",
+       "test": "帯の入口で時間の行を確かめる（12/15 意味の鍵の再審査 MK-03 の残り・R03・R04・R12） 同じ時刻の行が 2 つなら",
+       "wrong": "出た：["
+      }
+     ]
+    },
+    {
+     "id": "Y17-b",
+     "why": "別の日の行・時刻の外の行も使う",
+     "file": "src/bandRow.ts",
+     "find": "h.rows.filter((r) => r.date === date && HOUR_NS.has(r.n) && r.type !== \"forecast\")",
+     "replace": "h.rows.filter((r) => r.type !== \"forecast\")",
+     "catch": [
+      {
+       "file": "test/data/band-partial.test.ts",
+       "test": "帯の入口で時間の行を確かめる（12/15 意味の鍵の再審査 MK-03 の残り・R03・R04・R12） 別の日の行・時刻 1〜24 の外の行は使わない",
+       "wrong": "出た：["
+      }
+     ]
+    },
+    {
+     "id": "Y17-c",
+     "why": "日の行の品質の印を帯の値に引き継ぐ（R04）",
+     "file": "src/bandRow.ts",
+     "find": "return { row: { ...row, quality, rain:",
+     "replace": "return { row: { ...row, rain:",
+     "catch": [
+      {
+       "file": "test/data/band-partial.test.ts",
+       "test": "帯の入口で時間の行を確かめる（12/15 意味の鍵の再審査 MK-03 の残り・R03・R04・R12） 日の行の雨が資料不足でも",
+       "wrong": "出た：[4,true]"
+      }
+     ]
+    },
+    {
+     "id": "Y17-d",
+     "why": "帯の値の確定かを日の記録から借りる（R12）",
+     "file": "src/bandRow.ts",
+     "find": "const v = parts ? store?.getHours(station, date) : store?.getDay(station, date);",
+     "replace": "const v = store?.getDay(station, date);",
+     "catch": [
+      {
+       "file": "test/data/band-partial.test.ts",
+       "test": "帯の入口で時間の行を確かめる（12/15 意味の鍵の再審査 MK-03 の残り・R03・R04・R12） 時間ごとの記録が確定前なら",
+       "wrong": "出た：[false,false]"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y18",
+   "rule": "条件は採用の印から：確定前の印はその項目の値を使った日だけから数える。暦の差の確定前の印は足した相手の無い日も含め、共通の日の差には付けない。計算の入口が断ったのは「断った」とわけを残し、組が足りないのと分ける。単独の値の使った日は集計が値を使った日。成功した組の差は使った組を必ず持つ",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 K2-05・MK-02・MK-08・申告 9（R07・R10・R14）",
+   "scope": "月・年の雨の主張の条件と印",
+   "canon": {
+    "define": "shared/wpe/series.ts DayFacts、shared/wpe/public.ts PairDiff.used・only.provisional",
+    "compute": "shared/claims/period.ts",
+    "use": [
+     "src/ui/MonthReview.tsx statsOf・pairsOf",
+     "src/ui/YearReview.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y18-a",
+     "why": "値の有無を見る前に確定前の日を数える（前の形）",
+     "file": "shared/wpe/series.ts",
+     "find": "if (\"none\" in val) facts.excluded.push({ date: t, why: \"その項目の値が無い\" });\n    else (d.fixed ? facts.fixed : facts.provisional).push(t);",
+     "replace": "(d.fixed ? facts.fixed : facts.provisional).push(t);",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "確定前の印は、値を使った日だけから（K2-05・R10）",
+       "wrong": "[ '2026-11-02' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y18-b",
+     "why": "暦の差に、足した相手の無い日の確定前を入れない（R07）",
+     "file": "shared/claims/period.ts",
+     "find": "const prov = [...pr.used.provisional, ...(cal && only ? only.provisional : [])].sort();",
+     "replace": "const prov = [...pr.used.provisional].sort();",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "暦の差の確定前の印は、足した相手の無い日も（K2-05・R07） 年の主張",
+       "wrong": "[ {}, undefined ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y18-c",
+     "why": "共通の日の差にも、相手の無い日の確定前を付ける（共通と暦に同じ印を強いる）",
+     "file": "shared/claims/period.ts",
+     "find": "const prov = [...pr.used.provisional, ...(cal && only ? only.provisional : [])].sort();",
+     "replace": "const prov = [...pr.used.provisional, ...(only ? only.provisional : [])].sort();",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "暦の差の確定前の印は、足した相手の無い日も（K2-05・R07） 年の主張",
+       "wrong": "{ provisional: true }",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y18-d",
+     "why": "入口が断ったのを残さない（組が足りないと同じに言う。MK-08）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "{ a: frame(days), b: frame(daysB) });\n    out[k] = r.result && \"d\" in r.result ? r.result : null;\n    if (r.result && \"short\" in r.result) (out.short ??= {})[k] = r.result.short;\n    else if (!r.answer.ok)",
+     "replace": "{ a: frame(days), b: frame(daysB) });\n    out[k] = r.result && \"d\" in r.result ? r.result : null;\n    if (r.result && \"short\" in r.result) (out.short ??= {})[k] = r.result.short;\n    else if (false)",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "入口が断ったのと、組が足りないのを分ける（MK-08・R10） 組の差は無く、断ったわけが残る",
+       "wrong": "[ null, undefined, 'undefined' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y18-e",
+     "why": "単独の値の使った日を持たない（MK-02）",
+     "file": "shared/claims/period.ts",
+     "find": "...(s.usedDays?.rain?.length ? { used: setOf(s.usedDays.rain, p.plan.bands) } : {}),",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "単独の値の使った日は、集計が値を使った日（MK-02・R14）",
+       "wrong": "[ undefined, undefined ]",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y19",
+   "rule": "決まりの小さな版：時間帯の決まり・比べ方の計画の決まり・日の対象の決まりは、それぞれ版を持ち、鍵に出る。決まりの意味（境目の期待）を変えたのに版をそのままにすると落ちる。データの訂正は同じ問いの別の入力で、鍵を変えない",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 MK-07・T25・T26、判断 2 (a)（12/15 08:39 渡辺さん）、両側の試験（12/15 09:51 渡辺さん）",
+   "scope": "shared/claims/rules.ts の 3 つの決まりと、期間・日の主張の鍵",
+   "canon": {
+    "define": "shared/claims/rules.ts RULE_REV・rulesOf",
+    "compute": "src/bandRow.ts、shared/claims/plan.ts、shared/claims/day.ts、src/data/dayClaimOf.ts",
+    "use": [
+     "shared/claims/period.ts claimKeyText",
+     "test/data/rule-versions.json"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y19-a",
+     "why": "帯の欠けた時刻を外して、取れた時間の和を値にする（前の形。版は 1 のまま）",
+     "file": "src/bandRow.ts",
+     "find": "missing[k] = { why: \"予定の時刻が欠けた\", hours: bad };\n    return null;",
+     "replace": "missing[k] = { why: \"予定の時刻が欠けた\", hours: bad };\n    return want.filter((n) => !bad.some((b) => b.hour === n)).map((n) => num(at.get(n)![k]) ?? 0);",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "band.complete：今の版",
+       "wrong": "昼過ぎの1時刻が無い.rain=3",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y19-b",
+     "why": "暦の前年で、うるう日を相手の無い日に置かず、落とす（版は 1 のまま）",
+     "file": "shared/claims/plan.ts",
+     "find": "return planOf({ partner, a: pd.a, b: pd.b, onlyA: pd.onlyA, onlyB: pd.onlyB, bands });",
+     "replace": "return planOf({ partner, a: pd.a, b: pd.b, onlyA: [], onlyB: pd.onlyB, bands });",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "pair.calendar：今の版",
+       "wrong": "暦の前年_うるう年の2月末.onlyA=[]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y19-c",
+     "why": "今日ここまでの観測を 1 日の観測の問いにする（版は 1 のまま）",
+     "file": "shared/claims/day.ts",
+     "find": "def: dayDef(item, seen ? \"soFar\" : fc ? \"forecast\" : \"observed\")",
+     "replace": "def: dayDef(item, fc ? \"forecast\" : \"observed\")",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "day.target：今の版",
+       "wrong": "観測に替えた今日の最高.def=\"day.max\"",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y19-d",
+     "why": "行の無い今日を、1 日の観測の問いにする（版は 1 のまま）",
+     "file": "src/data/dayClaimOf.ts",
+     "find": "const target = date >= today ? \"forecast\" : \"observed\";",
+     "replace": "const target = date > today ? \"forecast\" : \"observed\";",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "day.target：今の版",
+       "wrong": "行の無い今日.def=\"day.max\"",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y19-e",
+     "why": "鍵の文字から決まりの版を落とす",
+     "file": "shared/claims/period.ts",
+     "find": "`${k.def}@${k.rev}`, k.rules].join(\"|\");",
+     "replace": "`${k.def}@${k.rev}`, \"\"].join(\"|\");",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "決まりの版が違えば別の鍵（定義の版が同じでも）",
+       "wrong": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y19-f",
+     "why": "期間の主張に、帯を選んでも時間帯の決まりの版を入れない",
+     "file": "shared/claims/period.ts",
+     "find": "rulesOf(pl.partner === \"sameWeekday\" ? \"pair.weekday\" : \"pair.calendar\", pl.bands && \"band.complete\")",
+     "replace": "rulesOf(pl.partner === \"sameWeekday\" ? \"pair.weekday\" : \"pair.calendar\")",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "帯を選んだ期間の主張は、時間帯の決まりの版も持つ",
+       "wrong": "出た：[\"pair.weekday@1\",\"pair.weekday@1\",\"pair.weekday@1\"]"
+      }
+     ]
+    },
+    {
+     "id": "Y19-g",
+     "why": "データの訂正の版を定義の版にする（訂正で鍵が変わる。T25 の誤答）",
+     "file": "shared/claims/day.ts",
+     "find": "rev: DAY_REV, rules:",
+     "replace": "rev: (typeof row.rev === \"number\" ? row.rev : DAY_REV), rules:",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "データの訂正（訂正の版 0→3",
+       "wrong": "day.rain@3|day.target@2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y20",
+   "rule": "試験の中の照合（T35）：同じ鍵・同じ入力なら、月の雨のタイル・注記・AI に渡す数、年の雨のタイルと注記、月の日のカードと 1 日の画面、今日の最高・最低・雨（1 日の画面・ひと目・日のまとめ）が、使った日・組の数・確定前・値・向き・保証・印で食い違わない。訂正の前と後は別の入力。AI に渡す直前に、雨の組が主張の組と同じか確かめる",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 MK-12・K2-09・修正 5（T35）、渡辺さん 12/15 09:51",
+   "scope": "src/claimTap.ts で拾う所と src/monthWire.ts samePairOf",
+   "canon": {
+    "define": "test/support/t35.ts compare",
+    "compute": "shared/claims/period.ts・shared/claims/day.ts",
+    "use": [
+     "src/ui/MonthReview.tsx",
+     "src/ui/YearReview.tsx",
+     "src/ui/DayDetail.tsx",
+     "src/ui/DayGlance.tsx",
+     "src/ui/DaySummaryCard.tsx",
+     "src/monthWire.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y20-a",
+     "why": "差の主張の使った日を、B の日から作る（タイルの差と注記の組が食い違う）。AI に渡す直前の確かめが組を渡さなくなり、照合では AI に渡す数が読めなくなる（タイルと注記の食い違いより先に出る）",
+     "file": "shared/claims/period.ts",
+     "find": "...(pr.used?.a.length ? { used: setOf(pr.used.a, p.plan.bands) } : {}),",
+     "replace": "...(pr.used?.a.length ? { used: setOf(pr.used.b, p.plan.bands) } : {}),",
+     "catch": [
+      {
+       "file": "test/data/t35-claims.test.ts",
+       "test": "食い違い・未接続・重複・登録の鍵との違いが無い",
+       "wrong": "読めない month.reviewTrial",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y20-b",
+     "why": "注記に渡す所を拾わない（照らす所が黙って減る）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "<PairNote pairs={tap(\"month.pairNote\", store, pr, rainClaims ? claimKeyText(rainClaims[2]!.key) : undefined)}",
+     "replace": "<PairNote pairs={pr}",
+     "catch": [
+      {
+       "file": "test/data/t35-claims.test.ts",
+       "test": "食い違い・未接続・重複・登録の鍵との違いが無い",
+       "wrong": "未接続 month.pairNote",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y20-c",
+     "why": "ひと目の最高を、日の対象の決まりを通さない主張にする（1 日の画面と食い違う）",
+     "file": "src/ui/DayGlance.tsx",
+     "find": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)), 1)",
+     "replace": "claimValueText(tap(`glance.${date}.${k}`, store, { ...dayValueClaim(row, station, k), marks: {} }), 1)",
+     "catch": [
+      {
+       "file": "test/data/t35-claims.test.ts",
+       "test": "食い違い・未接続・重複・登録の鍵との違いが無い",
+       "wrong": "食い違い glance.2026-12-13.max：結果の marks",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y20-d",
+     "why": "AI に渡す直前に、雨の組を主張と照らさない",
+     "file": "src/monthWire.ts",
+     "find": "return p && (k !== \"rain\" || samePairOf(p, rainDiff)) ?",
+     "replace": "return p ?",
+     "catch": [
+      {
+       "file": "test/data/month-wire-pair.test.ts",
+       "test": "合計と組の数が同じ別の 29 組（11/9 を除いた）は渡さない",
+       "wrong": "{ a: 30, b: 20, days: 29, of: 30 }",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y20-e",
+     "why": "組の確かめで、使った日を照らさない（数と和だけ）",
+     "file": "src/monthWire.ts",
+     "find": " && JSON.stringify(k.used ?? null) === JSON.stringify(p.used.a.length ? setOf(p.used.a) : null);",
+     "replace": ";",
+     "catch": [
+      {
+       "file": "test/data/month-wire-pair.test.ts",
+       "test": "合計と組の数が同じ別の 29 組（11/9 を除いた）は渡さない",
+       "wrong": "true",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y21",
+   "rule": "雨の採否は演算から：使った日と確定前の印は、演算が実際に使った点（Finding.evidence）から作る。資料不足など演算が外した日は、わけつきで使わなかった日に入る。帯の値にしなかった項目は、時刻ごとのわけを残す",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 2 回目 K3-01・MK-03、渡辺さんの方針（14:44）、月・年の雨の実装計画 PR 1（R01〜R04）",
+   "scope": "shared/wpe/public.ts aggregateOf の adoption、src/ui/MonthReview.tsx statsOf の雨、src/bandRow.ts bandDayOf",
+   "canon": {
+    "define": "shared/wpe/public.ts DayAdoption",
+    "compute": "shared/wpe/public.ts adoptionOf、src/bandRow.ts bandDayOf",
+    "use": [
+     "src/ui/MonthReview.tsx statsOf",
+     "shared/claims/period.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y21-a",
+     "why": "月の集計の雨の使った日を、系列の日の事実から作る（前の形）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "const used = k === \"rain\" && r.adoption ? r.adoption.used : r.facts",
+     "replace": "const used = false && r.adoption ? r.adoption.used : r.facts",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "月の集計の雨：使った日は 11/1 と 11/3",
+       "wrong": "2026-11-01,2026-11-02,2026-11-03",
+       "exact": true
+      },
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "月の集計の雨：確定前の印なし",
+       "wrong": "true",
+       "exact": true
+      },
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "雨の主張：確定前の印なし",
+       "wrong": "{\"provisional\":true}",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y21-b",
+     "why": "採否の使った日を、系列の全部の点から作る（演算が外した点も使ったことにする）",
+     "file": "shared/wpe/public.ts",
+     "find": "const usedT = \"finding\" in o ? o.finding.evidence.map((e) => e.t) : usable(series, op).points.map((p) => p.t);",
+     "replace": "const usedT = series.points.map((p) => p.t);",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "使った日は 11/1 と 11/3（資料不足の 11/2 は使っていない）",
+       "wrong": "2026-11-01,2026-11-02,2026-11-03",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y21-d",
+     "why": "帯で同じ時刻が 2 つあるのを、行が無いのと同じわけにする（わけが縮む）",
+     "file": "src/bandRow.ts",
+     "find": "if (twice.has(n)) return \"同じ時刻が2つ\";",
+     "replace": "if (twice.has(n)) return \"予定の時刻に行が無い\";",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "同じ時刻が 2 つ：雨は値にせず、時刻とわけを残す",
+       "wrong": "時:予定の時刻に行が無い"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y22",
+   "rule": "月・年の雨の主張は、確かめた計画と、計画の日ごとの入力からだけ作る（出来合いの差を受けない）。入力の日・時間帯が計画と違えば断る。暦の計画は選んだ日から導いた形だけ。片側を足す入口は両側の使った日を別々に持つ。組が足りないときも判明した採用の組を残す",
+   "weight": "必須",
+   "source": "12/15 再審査 2 回目 K3-02・K3-03・MK-05・MK-08、渡辺さんの方針（14:44）・暦の版（15:07）、月・年の雨の実装計画 PR 2（R05〜R08・R11）",
+   "scope": "shared/claims/periodRain.ts、shared/claims/plan.ts、shared/wpe/public.ts pairDiffOf・pairDiffWithOnlyOf",
+   "canon": {
+    "define": "shared/claims/periodRain.ts PeriodRainInput・PeriodRain",
+    "compute": "shared/claims/periodRain.ts periodRainOf",
+    "use": [
+     "（PR 3・4 で月・年の概要）"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y22-a",
+     "why": "入力の日を計画と照らさない（別の日の入力でも主張を作る）",
+     "file": "shared/claims/periodRain.ts",
+     "find": "  checkInput(plan, input);\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/period-rain.test.ts",
+       "test": "別の日（11/5〜6）の入力は断る",
+       "wrong": "通った",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y22-b",
+     "why": "時間帯を計画と照らさない",
+     "file": "shared/claims/periodRain.ts",
+     "find": "  if (!same(input.bands ?? [], plan.bands ?? [])) throw new Error(\"雨の入口：時間帯が計画と違う\");\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/period-rain.test.ts",
+       "test": "別の時間帯の入力は断る",
+       "wrong": "通った",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y22-c",
+     "why": "片側を足す入口で、両側の使った日を 1 つの集まりにする（K3-03 の前の形）",
+     "file": "shared/wpe/public.ts",
+     "find": "const A = side(days.a, only.a, used.a);\n  const B = side(days.b, only.b, used.b);",
+     "replace": "const A = side(days.a, only.a, [...used.a, ...used.b]);\n  const B = side(days.b, only.b, [...used.a, ...used.b]);",
+     "catch": [
+      {
+       "file": "test/data/period-rain.test.ts",
+       "test": "R07：片側を足す入口は",
+       "wrong": "[ 109, 9, 9, 9, 9 ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y22-d",
+     "why": "組が足りないとき、採用の組を捨てる",
+     "file": "shared/wpe/public.ts",
+     "find": "used: { a: sa.points.filter((_, i) => paired[i]).map((p) => p.t), b: sb.points.filter((_, i) => paired[i]).map((p) => p.t) } } } };",
+     "replace": "used: { a: [], b: [] } } } };",
+     "catch": [
+      {
+       "file": "test/data/period-rain.test.ts",
+       "test": "R08：組が足りない月",
+       "wrong": "[ null, 26, 30, +0, false ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y22-e",
+     "why": "暦の計画を、選んだ日から導いた形と照らさない（範囲の外の 2/29 も受ける）",
+     "file": "shared/claims/plan.ts",
+     "find": "if (partner === \"calendar\" || partner === \"common\") {",
+     "replace": "if (false) {",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "pair.calendar：今の版",
+       "wrong": "6",
+       "exact": true,
+       "check": "pair.calendar@1 範囲の外の2月29日_2020年：欄の数"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y23",
+   "rule": "月の概要の雨は、計画と計画の日ごとの入力から 1 回だけ作った答え（periodRainOf）を、タイル・表・寄りの言葉・注記・AI に渡す数が読む。選んだ日々・帯の操作が鍵に届く。読み込み中の日があれば、雨の値も差も読み込み中",
+   "weight": "必須",
+   "source": "月・年の雨の実装計画 PR 3（R13〜R15・R21）、渡辺さんの方針（12/15 14:44）、ロードマップ段階 1c",
+   "scope": "src/ui/MonthReview.tsx・src/periodRainInput.ts",
+   "canon": {
+    "define": "shared/claims/periodRain.ts",
+    "compute": "src/periodRainInput.ts rainInputOf・withRain",
+    "use": [
+     "src/ui/MonthReview.tsx",
+     "src/monthWire.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y23-a",
+     "why": "組の差の雨を、入口の答えから入れない（AI に渡す数と注記が雨の組を失う）",
+     "file": "src/periodRainInput.ts",
+     "find": "if (rain && rain.pair !== undefined) p.rain = rain.pair;",
+     "replace": "if (false) p.rain = rain!.pair;",
+     "catch": [
+      {
+       "file": "test/data/month-rain-parent.test.ts",
+       "test": "AI に渡す雨（全日・選ばないとき）は",
+       "wrong": "組なし",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y23-b",
+     "why": "入口の入力で、読み込み中の日を見ない",
+     "file": "src/periodRainInput.ts",
+     "find": "loading: { a: loadingOf([...plan.a, ...plan.onlyA]), b: loadingOf([...plan.b, ...plan.onlyB]) },",
+     "replace": "loading: { a: false, b: false },",
+     "catch": [
+      {
+       "file": "test/data/month-rain-parent.test.ts",
+       "test": "1 日でも読み込み中なら",
+       "wrong": "（無い）/（無い）",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y23-c",
+     "why": "月の画面の雨を、計画でなく月の全部の日から作る（選んだ日が鍵に届かない）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "const rain = sel.length ? periodRainOf({ place: station, grain: \"month\", plan }, rainInputOf(store, station, plan)) : null;",
+     "replace": "const rain = sel.length ? periodRainOf({ place: station, grain: \"month\", plan: planFor(\"sameWeekday\", days, parts) }, rainInputOf(store, station, planFor(\"sameWeekday\", days, parts))) : null;",
+     "catch": [
+      {
+       "file": "test/data/month-rain-parent.test.ts",
+       "test": "土曜だけを選ぶ",
+       "wrong": "///",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y24",
+   "rule": "年の概要の雨は、計画と計画の日ごとの入力から 1 回だけ作った答え（periodRainOf）を、タイル・表・寄りの言葉・注記が読む。2/29 の内訳は、演算が相手の無い日として使った値（PairDiff.only の v）を言い、店を読み直さない。古い入口（monthRainClaims・yearRainClaims の別引数）は雨の入口の中からだけ呼ぶ",
+   "weight": "必須",
+   "source": "12/15 月・年の雨の実装計画 1d（R09〜R12・R16・R18）、渡辺さんの方針（12/15 14:44）",
+   "scope": "src/ui/YearReview.tsx、shared/wpe/public.ts pairDiffWithOnlyOf、shared/claims/periodRain.ts",
+   "canon": {
+    "define": "shared/claims/periodRain.ts periodRainOf",
+    "compute": "shared/wpe/public.ts pairDiffWithOnlyOf",
+    "use": [
+     "src/ui/YearReview.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y24-a",
+     "why": "演算が、相手の無い日に使った値を返さない（画面の内訳が言えなくなる。前は店を読み直して埋めていた）",
+     "file": "shared/wpe/public.ts",
+     "find": "...(ok.has(p.t) && \"v\" in p.val ? { v: p.val.v } : { why:",
+     "replace": "...(false && \"v\" in p.val ? { v: p.val.v } : { why:",
+     "catch": [
+      {
+       "file": "test/data/year-rain-parent.test.ts",
+       "test": "寄りの言葉の 2/29 の内訳は、演算が使った 2/29 の値（100.0mm）",
+       "wrong": "undefined",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y24-b",
+     "why": "年の画面が、雨の組の差を入口の答えから入れない",
+     "file": "src/ui/YearReview.tsx",
+     "find": "plan.onlyA, plan.onlyB, \"rain\"), rain);",
+     "replace": "plan.onlyA, plan.onlyB, \"rain\"), null);",
+     "catch": [
+      {
+       "file": "test/data/year-rain-parent.test.ts",
+       "test": "寄りの言葉の 2/29 の内訳は、演算が使った 2/29 の値（100.0mm）",
+       "wrong": "undefined",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y25",
+   "rule": "照合（T35）は、所と状態ごとに必ず持つ欄を登録し、片方から欄が消えたら失敗にする（両方が持つ欄だけで比べて通さない）。年の注記は 2/29 の欄（足した日・足さなかった日）も持つ。1 日のまとめの雨の行も、ひと目と同じ日の主張として照らす",
+   "weight": "必須",
+   "source": "12/15 再審査 2 回目 K3-04・MK-12、実装計画 1e（R17〜R21）",
+   "scope": "test/support/t35.ts compare・ofPair、test/data/t35-claims.test.ts の登録",
+   "canon": {
+    "define": "test/support/t35.ts Required.need",
+    "compute": "test/support/t35.ts compare",
+    "use": [
+     "test/data/t35-claims.test.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y25-a",
+     "why": "年の暦の差の主張が、相手の無い日（2/29）の欄を持たない（前は注記も持たないので、両方にある欄だけの照合が通った）",
+     "file": "shared/claims/period.ts",
+     "find": "...(cal && only ? { onlyUsed:",
+     "replace": "...(false && only ? { onlyUsed:",
+     "catch": [
+      {
+       "file": "test/data/t35-claims.test.ts",
+       "test": "T35：今ある所の照合 食い違い・未接続・重複・登録の鍵との違いが無い",
+       "wrong": "欄が無い year.rainTile.diff：onlyUsed",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "Y25-b",
+     "why": "1 日のまとめの雨の行が、照合の口を通らない（照らす所が黙って減る）",
+     "file": "src/ui/useSummaryLines.ts",
+     "find": "rainDay: row ? tap(`summaryLine.${date}.rain`, store, dayValueClaim(row, station, \"rain\")) : null,",
+     "replace": "rainDay: row ? dayValueClaim(row, station, \"rain\") : null,",
+     "catch": [
+      {
+       "file": "test/data/t35-claims.test.ts",
+       "test": "T35：今ある所の照合 食い違い・未接続・重複・登録の鍵との違いが無い",
+       "wrong": "未接続 summaryLine.2026-12-13.rain",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y26",
+   "rule": "雨の入口（画面が今使う道）の単独の値は、使った日と確定前の印を、演算が実際に使った日（adoption）から作る。資料不足で外した日は使った日にも確定前の印にも入らない。使った日が確定前なら印が付く。月の親のタイルも同じ答え",
+   "weight": "必須",
+   "source": "12/15 再審査 3 回目 K4-03（条件 1 の守りを画面の道に。前は Y21-a が前の道 statsOf を壊していた）、実装計画 R01",
+   "scope": "shared/claims/periodRain.ts sideOf、src/ui/MonthReview.tsx の雨のタイル",
+   "canon": {
+    "define": "shared/wpe/public.ts aggregateOf(...).adoption",
+    "compute": "shared/claims/periodRain.ts sideOf",
+    "use": [
+     "src/ui/MonthReview.tsx",
+     "src/ui/YearReview.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y26-a",
+     "why": "雨の入口の使った日を、系列の日の事実から作る（K3-01 の前の形を、画面が今使う道に入れる。審査の N1）。11/1〜3 の 3 日がそろうと、使った日の集まりは飛び日の欄（days）を持たない",
+     "file": "shared/claims/periodRain.ts",
+     "find": "const used = r.adoption?.used ?? [];",
+     "replace": "const used = r.facts ? [...r.facts.fixed.map((date) => ({ date, fixed: true })), ...r.facts.provisional.map((date) => ({ date, fixed: false }))].sort((x, y) => (x.date < y.date ? -1 : 1)) : [];",
+     "catch": [
+      {
+       "file": "test/data/period-rain-adopted.test.ts",
+       "test": "使った日は 11/1 と 11/3（資料不足で外した 11/2 は入らない）",
+       "wrong": "undefined",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y26-b",
+     "why": "雨の入口の単独の値に、確定前の印を付けない（審査の N9）",
+     "file": "shared/claims/periodRain.ts",
+     "find": "...(used.some((u) => !u.fixed) ? { prov: true as const } : {})",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/period-rain-adopted.test.ts",
+       "test": "使った日が確定前なら、印が付く（11/1 を確定前に）",
+       "wrong": "false",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y27",
+   "rule": "年の 2/29 を入れなかったわけは演算の答え（PairDiff.only の why）から言う。値があって資料不足なら「資料不足のため」、値が無ければ「値が無く」。月ごとのページの注も、資料不足の 2/29 は値に「]」を添えて資料不足と言う（決定 (a)）",
+   "weight": "必須",
+   "source": "12/15 再審査 3 回目 K4-05、12/15 16:14 の決定 (a)",
+   "scope": "shared/wpe/public.ts pairDiffWithOnlyOf、src/ui/MonthReview.tsx PairNote、src/ui/YearReview.tsx febNoteText",
+   "canon": {
+    "define": "shared/wpe/public.ts pairDiffWithOnlyOf（only の why）",
+    "compute": "shared/wpe/public.ts",
+    "use": [
+     "src/ui/MonthReview.tsx PairNote",
+     "src/ui/YearReview.tsx febNoteText"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y27-a",
+     "why": "演算が、入れなかった 2/29 のわけを分けない（前の形：注記は「値が無く」だけ）",
+     "file": "shared/wpe/public.ts",
+     "find": "{ why: \"v\" in p.val && p.val.q === \"insufficient\" ? \"insufficient\" : \"absent\" }",
+     "replace": "{ why: \"absent\" as const }",
+     "catch": [
+      {
+       "file": "test/data/leap-note-why.test.ts",
+       "test": "資料不足の 20mm：わけは insufficient、注記は「資料不足のため」",
+       "wrong": "absent",
+       "exact": false,
+       "echoOk": "同じ文字は「値が無い」の試験の期待にある。資料不足の試験で出れば、演算がわけを分けずに absent にしたこと"
+      }
+     ]
+    },
+    {
+     "id": "Y27-b",
+     "why": "月ごとのページの注で、資料不足の 2/29 を「値が無い」と言う（前の形）",
+     "file": "src/ui/YearReview.tsx",
+     "find": "r && isInsufficient(r, metric) && num(r[metric]) != null",
+     "replace": "false",
+     "catch": [
+      {
+       "file": "test/data/year-feb-note.test.ts",
+       "test": "2/29 が資料不足：値に「]」を添えて資料不足と言う",
+       "wrong": "2/29 は値が無い",
+       "exact": false,
+       "echoOk": "同じ文字は「値が無ければ値が無い」の場合の期待にある。資料不足の 2/29 で出れば、注が資料不足を値の無さと言ったこと"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y28",
+   "rule": "月・年の雨の答えと単独の値の主張は、演算が外した日とわけ（adoption.excluded）を持つ。入口が単独の値を断ったら、断ったわけを持つ（組の差と同じ形）。時間帯の日は、帯の入口のわけ（bandDayOf の missing.rain）を外した日のわけにする。今ある物を運ぶだけで、新しい判定は足さない",
+   "weight": "必須",
+   "source": "12/15 再審査 3 回目 K4-04（前の指摘 MK-03・MK-08 の残り）",
+   "scope": "shared/claims/periodRain.ts sideOf、shared/claims/period.ts single、src/periodRainInput.ts rainInputOf",
+   "canon": {
+    "define": "shared/wpe/public.ts adoptionOf（excluded）・src/bandRow.ts bandDayOf（missing）",
+    "compute": "shared/claims/periodRain.ts sideOf",
+    "use": [
+     "shared/claims/period.ts single（conds.excluded・conds.refused）",
+     "src/periodRainInput.ts rainInputOf（bandMiss）"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y28-a",
+     "why": "雨の答えの側が外した日とわけを持たない（前の形）",
+     "file": "shared/claims/periodRain.ts",
+     "find": "const ex = excluded.length ? { excluded: { rain: excluded } } : {};",
+     "replace": "const ex = {};",
+     "catch": [
+      {
+       "file": "test/data/period-rain-why.test.ts",
+       "test": "雨の答えの側：11/2 は資料不足で外した",
+       "wrong": "undefined",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y28-b",
+     "why": "入口が単独の値を断っても、わけを持たない（前の形：判定できない）",
+     "file": "shared/claims/periodRain.ts",
+     "find": "if (!r.answer.ok) return { rain: null, q: {}, refused: { code: String(r.answer.refused), why: r.answer.why } };",
+     "replace": "if (!r.answer.ok) return { rain: null, q: {} };",
+     "catch": [
+      {
+       "file": "test/data/period-rain-why.test.ts",
+       "test": "値は refused（前は undetermined）",
+       "wrong": "undetermined",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y28-c",
+     "why": "帯の日のわけを捨てる（前の形：rowIn で行だけ。演算には値が無いとしか見えない）",
+     "file": "src/periodRainInput.ts",
+     "find": "if (bd.missing.rain) bandMiss[d] = bd.missing.rain;",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/period-rain-why.test.ts",
+       "test": "雨の答えの側：11/1 は同じ時刻が 2 つで外した（前は値が無いと言った）",
+       "wrong": "2026-11-01 その項目の値が無い",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y28-d",
+     "why": "単独の値の主張が外した日とわけを持たない",
+     "file": "shared/claims/period.ts",
+     "find": "...(s.loading || !s.excluded?.rain?.length ? {} : { excluded: s.excluded.rain }),",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/period-rain-why.test.ts",
+       "test": "単独の値の主張：外した日とわけ",
+       "wrong": "undefined",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y29",
+   "rule": "組の差の確定前の印は側ごとに照らす（使った組の日のうち、その側で確定前の日だけ）。雨の入口は、札の日と行の日が違う入力を断る",
+   "weight": "必須",
+   "source": "12/15 再審査 3 回目 K4-06・K4-07 (a)",
+   "scope": "shared/wpe/public.ts pairDiffOf の used.provisional、shared/claims/periodRain.ts checkInput",
+   "canon": {
+    "define": "shared/wpe/public.ts pairDiffOf",
+    "compute": "shared/wpe/public.ts",
+    "use": [
+     "shared/claims/period.ts（組の差の主張の provisional）",
+     "shared/claims/periodRain.ts checkInput"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y29-a",
+     "why": "両側の確定前の日を 1 つの集まりにする（前の形）",
+     "file": "shared/wpe/public.ts",
+     "find": "const provisional = [...new Set([...usedA.filter((t) => provA.has(t)), ...usedB.filter((t) => provB.has(t))])].sort();",
+     "replace": "const provisional = [...usedA, ...usedB].filter((t) => provA.has(t) || provB.has(t)).sort();",
+     "catch": [
+      {
+       "file": "test/data/period-rain.test.ts",
+       "test": "R07 の別ケース（K4-06）：確定前の印は側ごと。B だけ確定前で使わなかった 11/3 は",
+       "wrong": "2026-11-03",
+       "exact": false,
+       "echoOk": "同じ日付は試験の入力と説明にある。期待は空の一覧なので、この日付が出れば、A の確定の 11/3 を確定前にしたこと"
+      }
+     ]
+    },
+    {
+     "id": "Y29-b",
+     "why": "札の日と行の日を比べない（前の形）",
+     "file": "shared/claims/periodRain.ts",
+     "find": "if (wrong) throw new Error(",
+     "replace": "if (false) throw new Error(",
+     "catch": [
+      {
+       "file": "test/data/period-rain.test.ts",
+       "test": "札の日と行の日が違う入力は断る（K4-07 (a)）",
+       "wrong": "通った",
+       "exact": true
+      }
+     ]
+    }
    ]
   }
  ],

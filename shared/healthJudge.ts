@@ -60,7 +60,12 @@ export interface HealthView {
     weeklyAuditAt?: string | null;
     /** GitHub の控えにまだ置いていない日の数（worker/src/offsite.ts）。鍵が無いときは無い。 */
     offsitePending?: number;
-    warnings?: { lastOk: string | null; fetchFailuresLastDay: number };
+    warnings?: {
+      lastOk: string | null;
+      fetchFailuresLastDay: number;
+      /** 高知地方気象台の洪水予報なのに末尾の番号が違って保存しなかった電文（dt-8・dt-9）。recent は 7 日以内に初めて見た数。古い health には無い。 */
+      unkeptKochi?: { count: number; latest: string | null; recent?: number };
+    };
     /** 欠けの発見（worker/src/completeness.ts）。pending は新しい順。 */
     completeness?: {
       forecast: Record<string, { pending: string[]; pendingCount: number; lostCount: number }>;
@@ -168,6 +173,12 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
       if (a > 72) problem("warningStale", `警報・注意報の電文の保存が最後にうまくいったのは ${hours(a)}（7日を過ぎた分は取り戻せない）。`);
       else if (a > 24) note("warningStale", `警報・注意報の電文の保存が最後にうまくいったのは ${hours(a)}。`);
     }
+    // 保存しなかった高知の洪水予報（dt-9、12/15 渡辺さん）：末尾の番号 390000 は推した番号（dt-5）。外れると黙って
+    // 保存されない。長い一覧は 7 日なので、7 日以内に初めて見たものがあれば異常（まだ取り戻せるうちに直す）。
+    // 7 日を過ぎたものだけになれば終わる（表は 400 日残るので count では判定しない）。recent が無い古い形は判定しない。
+    const unkept = w?.unkeptKochi;
+    if (unkept && (unkept.recent ?? 0) > 0)
+      problem("warningUnkept", `高知の洪水予報 ${unkept.recent}通を保存していません（いちばん新しい ${unkept.latest ?? "不明"}）。7日のうちに WARNING_OFFICES を直さないと取り戻せません。`);
     // 欠けの発見（#299）：最新が届いても、間の定時の発表が抜けていれば欠け。取り戻せるのは長い一覧の7日まで。
     // まだ取り戻せる欠けが5日を過ぎたら異常（残り2日）、3時間を過ぎたら注意（次の回で取り戻せていない）。
     // 取り戻せない欠けが24時間で新しく出たら注意（記録して説明する、R-11）。

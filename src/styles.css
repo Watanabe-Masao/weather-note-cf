@@ -6425,7 +6425,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 
 /* 1日の画面の「ひと目」（DayGlance、12/1 渡辺さんと見本で決めた形。形はデザインシステム 4.12c・4.13a）：
    1枚の浮いた面（.ds-lead）の中に、天気の面・絵の札7つ（沈んだ面 .dg-tile）・選んだ項目のグラフ（沈んだ面 .dg-graph）。 */
-.dg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.dg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); } .day-detail .ds-lead.dg { background: none; box-shadow: none; padding: 0; margin: 0; } /* 面を 3 重にしない（12/16、design-system 4 章） */
 .dg-empty { height: 120px; border-radius: var(--radius-lg); }
 .dg-lead-btn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-5); width: 100%; min-width: 0; text-align: left; color: var(--ink-primary); }
 .dg-lead-btn.btn { min-height: 0; height: auto; padding: 0; justify-content: stretch; font-weight: var(--weight-regular); border: none; background: transparent; white-space: normal; }
@@ -6443,8 +6443,8 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dg-tile.wide { grid-column: 1 / -1; }
 /* 選んでいる札だけ、その項目の色の縁（デザインシステム 4.12 の「選んでいるものだけ縁」）。 */
 .dg-tile.on { box-shadow: 0 0 0 var(--stroke-select) var(--tile-tone) inset; }
-.dg-tile-btn { display: grid; align-content: start; gap: var(--space-2); width: 100%; height: 100%; padding: var(--space-4) var(--space-5); text-align: left; color: var(--ink-primary); }
-.dg-tile-btn.btn { min-height: 0; justify-content: stretch; font-weight: var(--weight-regular); white-space: normal; border: none; background: transparent; border-radius: 0; }
+.dg-tile-btn { display: grid; align-content: start; gap: var(--space-2); width: 100%; height: 100%; text-align: left; color: var(--ink-primary); }
+.dg-tile-btn.btn { padding: var(--space-5) var(--space-6); /* .btn.quiet の余白より強く（前は上下 0 になっていた。12/16） */ min-height: 0; justify-content: stretch; font-weight: var(--weight-regular); white-space: normal; border: none; background: transparent; border-radius: 0; }
 .dg-tile-head { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); min-width: 0; }
 .dg-tile-head > span:first-child { flex: none; }
 .dg-tile-head { flex-wrap: wrap; }
@@ -6561,7 +6561,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* 幅 370 以下：札の値を一段小さく（気圧の「1015〜1015 hPa」が札からはみ出した、12/1）。 */
 @media (max-width: 370px) {
   .dg-t b, .dg-v { font-size: var(--size-md); }
-  .dg-tile-btn { padding: var(--space-3) var(--space-4); }
+  .dg-tile-btn.btn { padding: var(--space-4) var(--space-5); }
 }
 /* 気温のグラフの上の、0・6・12・18・24時の天気（この日は大きく、比べる日は小さく。位置はグラフの時刻と同じ）。 */
 .dg-tw { position: relative; height: 36px; }

@@ -37,6 +37,8 @@ export const LIVE_EVERY = 10 * 60_000;
  * forecast days, 2026-11-23) and the Open-Meteo forecast (shared by the server for 30 minutes).
  */
 const LIVE_KEYS = ["current:", "official:", "forecast:"];
+/** 直近の日の速報で、そろうまで取り直す項目（recentGap）：24 時の観測が出るまで空になるもの。 */
+const RECENT_FIELDS = ["rain", "sun"] as const;
 // Per data version: a version change empties the store on purpose, which is not a loss.
 const LAST_COUNT_KEY = `weather-note:last-count:v${DATA_VERSION}`;
 /** 保存した中で最も新しい依頼の時刻（meta）。開き直しても依頼の時刻を戻さないため（段階4 工程2、S4-C1）。 */
@@ -293,13 +295,26 @@ export class WeatherStore {
     const now = this.now();
     let stale = false;
     for (const key of [...this.fresh]) {
-      if (!LIVE_KEYS.some((p) => key.startsWith(p))) continue;
+      if (!LIVE_KEYS.some((p) => key.startsWith(p)) && !this.recentGap(key)) continue;
       if (now - (this.freshAt.get(key) ?? 0) < LIVE_EVERY) continue;
       this.fresh.delete(key);
       stale = true;
     }
     if (stale) this.sync();
     return stale;
+  }
+
+  /**
+   * 直近の日の速報（recent:）がまだ欠けているか（12/16 渡辺さん、日付をまたいだ直後の暫定表示）。0 時を過ぎた直後は、前の日の
+   * 24 時の観測がまだ出ていないので、雨と日照の日の値が空になる。速報は 1 回のセッションに 1 回しか取らなかったので、0 時の観測が
+   * 出たあとも空のまま残った。欠けている間は、今日の観測と同じ間隔（LIVE_EVERY）で取り直す。そろえば取り直さない。
+   */
+  private recentGap(key: string): boolean {
+    if (!key.startsWith("recent:")) return false;
+    const [, station, date] = key.split(":");
+    if (!station || !date || !isRecent(date, this.today)) return false;
+    const row = this.days.get(dayKey(station, date))?.row;
+    return !!row && RECENT_FIELDS.some((k) => row[k] == null);
   }
 
   /** Call when the app becomes visible and once a minute: a new day starts a new session. */

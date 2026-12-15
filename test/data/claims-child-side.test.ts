@@ -32,7 +32,7 @@ const R = (date: string, type: "actual" | "forecast", o: Record<string, unknown>
 describe("店から作る日の主張：値が無いわけ（M24・M23）", () => {
   const why = (store: unknown, date: string) => {
     const c = dayClaimOf(store as never, ST, date, TODAY, "max");
-    return `${c.value.why}｜${claimMissingText(c) ?? "（言わない）"}`;
+    return `${c.value.why}｜${claimMissingText(c, TODAY) ?? "（言わない）"}`;
   };
   it("読み込み中の日は「読み込み中」で、無いとは言わない（DS-10「まだ分からないを、ないと同じに見せない」）", () => {
     same(why(storeWith(FIXED, {}, {}, { days: { "2026-12-10": "empty" } }), "2026-12-10"), "loading｜（言わない）");
@@ -45,6 +45,12 @@ describe("店から作る日の主張：値が無いわけ（M24・M23）", () =
   });
   it("取得に失敗した日：取れませんでした", () => {
     same(why(storeWith(FIXED, {}, {}, { days: { "2026-12-10": "error" } }), "2026-12-10"), "failed｜この日の記録を取れませんでした");
+  });
+  it("行の無い今日：問いは 1 日の予報なので保証も予報。言い方は今までどおり「記録が見つかりません」（12/15 渡辺さん「おすすめで」、day.target@2）", () => {
+    const c = dayClaimOf(storeWith(FIXED, {}) as never, ST, TODAY, TODAY, "max");
+    same(`${c.key.def}｜${c.guarantee}`, "day.max.forecast｜forecast");
+    same(why(storeWith(FIXED, {}), TODAY), "undetermined｜この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）");
+    same(why(storeWith(FIXED, {}, {}, { days: { [TODAY]: "error" } }), TODAY), "failed｜この日の記録を取れませんでした");
   });
 });
 

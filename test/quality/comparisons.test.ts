@@ -1,0 +1,381 @@
+// @vitest-environment jsdom
+// 差や比べの文を作る所の登録（12/15 再審査 3 回目の傾向 1、計画の順 2。工程表 rd-20）。登録した所に、共通の確かめ（packages/comparisons.ts の A・B）を当てる。
+// 場面の入力はどの所も同じ：
+//   A 今日ここまで：今日 12/13、予報 15℃、9 時 20℃・13 時 17℃ の観測（test/data/chart-today-lead.test.ts と同じ）。今日ここまでの最高は 20.0℃。
+//     相手（昨日・先週の日曜・前年同曜日 2025/12/14）は 24℃（今日より高い：差 4.0）と 12℃（今日より低い：差 8.0）の 2 つ。
+//   B 資料不足：12/12 の最高 17.5・雨 7.5 が資料不足（「]」）。相手（前後の日・前年同曜日 2025/12/13）は最高 13.0・雨 3.0。どちらも差は 4.5。
+// 所ごとに、今日の最高（B は最高と雨）と相手を比べて言う文・行を、画面と同じ入口（部品を描く・insightInput.ts）から取り出して渡す。
+// 決まりは手で書いた（今の出力を写していない）。手の決まりと今の出力が違う所は it.fails で固定し、PR のコメントに書いた（直すのはメイン）。
+// 見張り：差を作る関数を呼ぶファイルは、登録するか、NOT_REGISTERED に理由つきで載せる（test/quality/sentences.test.ts と同じ形）。
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { addDays } from "../../shared/dates";
+import { dayInsights, pairInsights } from "../../shared/insights";
+import type { Insight } from "../../shared/insights/types";
+import type { WeatherRow } from "../../shared/types";
+import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
+import { overlayObserved } from "../../src/data/observed";
+import { METRICS } from "../../src/metrics";
+import { checkInsufficient, checkSoFar, COMPARISONS, type ComparisonScenes } from "../support/packages/comparisons";
+import { renderPart } from "../support/renderPart";
+import { day, STATION } from "../support/stage2Examples";
+import { FIXED, storeWith } from "../support/store";
+
+vi.mock("../../src/data/air", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAir: () => ({ r: null, unsupported: false }), useAirDays: () => new Map() }));
+// test/quality の型の確かめ（tsconfig）は jsx を読まないので、部品（.tsx）は名前を式で作って読み込む（型は見ない。描いた文字で確かめる）。
+const part = async (name: string) => (await import(/* @vite-ignore */ `../../src/ui/${name}.tsx`))[name] as unknown;
+const DayGlance = await part("DayGlance");
+const DaySummaryCard = await part("DaySummaryCard");
+const CompareSummary = await part("CompareSummary");
+const CompareBoard = await part("CompareBoard");
+const Chart = await part("Chart");
+
+// ---- 場面の入力 ----
+const T = "2026-12-13"; // 今日（日曜）
+const P = addDays(T, -364); // 前年同曜日 2025/12/14
+const obs = (n: number, temp: number) => ({ ...day(T, "actual", 0, 0, 0), n, temp, provider: "JMA-amedas" }) as unknown as WeatherRow;
+const HOURS = [obs(9, 20), obs(13, 17)];
+// 最低の予報は 7℃（相手との差 8.0 と同じ数にしない：12/15 決定 ① で、差の数を見て「見込み」で言っていないかを確かめるため）。
+const SO_FAR = overlayObserved(day(T, "forecast", 15, 7, 3), HOURS)!;
+/** A の店：昨日・先週の日曜・前年同曜日の最高が pm。ほかの日は 14℃（前年の周りは 16℃）、明日から先は予報 13℃。 */
+function soFarStore(pm: number) {
+  const rows: Record<string, WeatherRow> = { [T]: SO_FAR };
+  for (let i = 1; i <= 40; i++) rows[addDays(T, -i)] = day(addDays(T, -i), "actual", i === 1 || i === 7 ? pm : 14, 6, 0);
+  for (let i = 1; i <= 7; i++) rows[addDays(T, i)] = day(addDays(T, i), "forecast", 13, 5, 0);
+  for (let i = -8; i <= 8; i++) rows[addDays(P, i)] = day(addDays(P, i), "actual", i === 0 ? pm : 16, 7, 0);
+  return storeWith(FIXED, rows, { [T]: HOURS });
+}
+const CASES = [
+  { name: "相手 24℃（今日ここまでより高い）", pm: 24, diff: "4.0", undecided: true },
+  { name: "相手 12℃（今日ここまでより低い）", pm: 12, diff: "8.0", undecided: false },
+];
+
+const D = "2026-12-12"; // 資料不足の日（土曜）
+const Q = addDays(D, -364); // 前年同曜日 2025/12/13
+const ins = (r: WeatherRow, k: string) => ({ ...r, quality: { ...(r.quality as object), [k]: "insufficient" } }) as WeatherRow;
+/** B の店：12/12 の最高 17.5・雨 7.5（mark なら資料不足）。ほかの日と前年は最高 13.0・最低 6.0・雨 3.0。12/6 は無い（12/13 の前との比べの相手を昨日だけにする）。 */
+function insStore(mark: boolean) {
+  const rows: Record<string, WeatherRow> = {};
+  for (let i = -40; i <= 7; i++) rows[addDays(D, i)] = day(addDays(D, i), addDays(D, i) > T ? "forecast" : "actual", 13, 6, 3, { temp: 9.5 });
+  for (let i = -8; i <= 8; i++) rows[addDays(Q, i)] = day(addDays(Q, i), "actual", 13, 6, 3, { temp: 9.5 });
+  delete rows[addDays(D, -6)];
+  const d = day(D, "actual", 17.5, 6, 7.5, { temp: 9.5 });
+  rows[D] = mark ? ins(ins(d, "max"), "rain") : d;
+  return storeWith(FIXED, rows);
+}
+/** 時計は今日の 14 時（日本時間）。部品は「今」を読むので（どの所の場面も、この時計で作る）。 */
+const at14 = () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(`${T}T05:00:00Z`));
+};
+afterEach(() => vi.useRealTimers());
+
+// ---- 出力から、比べを言う文・行を取り出す ----
+const insightTexts = (list: Insight[]) => list.flatMap((i) => [i.text, i.head ?? "", ...(i.rows ?? []).map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? "の見込み" : ""}`)]).filter(Boolean);
+/** 描いた文字の中の、表の 1 行（見出し 値 値 差）。見出しは label を含む言葉（「今日ここまでの最高℃」など）。 */
+const tableRow = (text: string, label: string) => new RegExp(`\\S*${label} \\S+ \\S+ \\S+`).exec(text)?.[0] ?? "";
+const metric = (id: string) => METRICS.find((m) => m.id === id)!;
+const chartText = (store: unknown, target: string, id: string) =>
+  renderPart(Chart as never, { store, station: STATION, target, partner: (x: string) => addDays(x, -364), metric: metric(id), roleOf: (x: string) => (x === T ? "今日" : x), nounOf: () => "前年同曜日" } as never);
+/** グラフ：差の 1 文（日付の前まで）と、表の行。 */
+const chartLines = (store: unknown, target: string, id: string, label: string) => {
+  const t = chartText(store, target, id);
+  return [t.split(/\d+\/\d+（/)[0].trim(), tableRow(t, label)].filter(Boolean);
+};
+const cardText = (store: unknown, date: string, other: string) => renderPart(DaySummaryCard as never, { store, station: STATION, ask: { date, other }, typhoons: [], onClose: () => undefined } as never);
+/** ひと目の日の値の棒：相手の棒ごとに「図の説明 この日の名前 値 相手の名前 値 差」。 */
+const glanceBars = (store: unknown, date: string, item?: string) =>
+  renderPart(
+    DayGlance as never,
+    { store, station: STATION, date, today: T, kind: "週間" } as never,
+    item ? (b) => ([...b.querySelectorAll("button")].find((x) => x.textContent?.includes(item)) as HTMLElement | undefined)?.click() : null,
+    (b) => {
+      const fig = b.querySelector(".dg-bars");
+      if (!fig) return "";
+      const cap = fig.querySelector("figcaption")?.textContent?.trim() ?? "";
+      // この日の棒は値の文字に me が付く（差の無い相手の棒と取り違えないため。資料不足の相手は差を出さないので、文字の数では分けられない）。
+      const gs = [...fig.querySelectorAll("svg > g")].filter((g) => g.querySelector(".dg-bar-v"));
+      const texts = (g: Element) => [...g.querySelectorAll("text")].map((x) => x.textContent?.trim() ?? "");
+      const me = gs.find((g) => g.querySelector(".dg-bar-v.me"));
+      const self = me ? texts(me) : [];
+      return gs
+        .filter((g) => g !== me)
+        .map((g) => texts(g))
+        .map((x) => (x.length === 3 ? x : [x[0], "", x[1]]))
+        .map(([v, d, name]) => `${cap} ${self[1] ?? ""} ${self[0] ?? ""} ${name} ${v} ${d}`.trim())
+        .join("\n");
+    },
+  )
+    .split("\n")
+    .filter(Boolean);
+/** 比べのまとめ：列の名前（今日・昨日など）と、項目の行（値 見出し 差 値）。 */
+const summaryLine = (store: unknown, target: string, other: string, label: string) => {
+  const t = renderPart(CompareSummary as never, { store, station: STATION, target, other, today: T, all: true } as never);
+  // 行の見出しは今日ここまでの観測なら「ここまでの最高」（決定 ①。12/16 に列の幅に合わせて「今日」を外した）。向きが決まらないときの添え書きは行の下の 1 行（cs-sofar）。
+  const row = new RegExp(`\\S+ (?:今日)?(?:ここまでの)?${label} \\S+ \\S+`).exec(t)?.[0];
+  const note = new RegExp(`(?:今日)?(?:ここまでの)?${label.replace(/[℃mm]+$/, "")}は、このあと\\S+ことがある`).exec(t)?.[0];
+  return row ? [`${t.split(" ")[0]} ${row}`, ...(note ? [note] : [])] : [];
+};
+/** 比べる表：対象の日の列の値と、比べる日の列の差（「最高差」など）を 1 つの行に。 */
+const boardLine = (store: unknown, target: string, other: string, id: string, label: string) =>
+  renderPart(
+    CompareBoard as never,
+    {
+      store,
+      view: { station: STATION, target, compare: other, linked: true, mode: "sameWeekday", offset: 0, metric: id, sun: false },
+      today: T,
+      last: T,
+      bounds: { min: "2026-01-01", max: addDays(T, 7) },
+      compareDate: other,
+      metric: metric(id),
+      onOpenCalendar: () => {},
+      moveTarget: () => {},
+      moveCompare: () => {},
+      onToggleSun: () => {},
+      onOpenDay: () => {},
+      onOpenFeel: () => {},
+    } as never,
+    null,
+    (b) => {
+      const col = (d: string) => b.querySelector(`.cell-icon[data-summary^="${d}|"]`)?.closest(".cell-stack");
+      const head = (c: Element | null | undefined) => c?.querySelector(".cell-date")?.textContent?.trim() ?? "";
+      const value = (c: Element | null | undefined) => c?.querySelector(".cell-value:not(.cell-diff)")?.textContent?.trim() ?? "";
+      const a = col(target);
+      const o = col(other);
+      if (!a || !o) return "";
+      // 表の下の注（決定 ①：見出しは列ごとに分けられないので、今日ここまでの範囲は注で 1 回言う）は、表の行と一緒に読む形で前に置く。
+      const note = b.querySelector(".board-sofar")?.textContent?.trim();
+      return `${note ? `${note}。` : ""}${label} ${head(a)} ${value(a)} ${head(o)} ${value(o)} ${label}差 ${o.querySelector(".cell-diff")?.textContent?.trim() ?? ""}`;
+    },
+  );
+
+// ---- 登録 ----
+/** 登録：差や比べの文を作る所と、その所の場面。files は見張りで「登録済み」とみなすファイル。 */
+const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => ComparisonScenes }[] = [
+  {
+    name: "1 日の画面の前後の比べと前後 1 か月（shared/insights の dayFlow・dayMonth、材料は dayInputOf）",
+    reads: "その日の最高（相手は前後の日・前後 1 か月）",
+    files: ["shared/insights/day.ts", "shared/insights/month.ts"],
+    scenes: () => {
+      const flow = (store: unknown, date: string) => dayInsights(dayInputOf(store as never, STATION, date, T, null));
+      // B は差を言う種類だけ（ほかの種類は資料不足の値を読まない文で、向きの言葉が別の意味で出る）。
+      const cmp = (store: unknown, date: string, kinds = /^day\.(flow|monthStep|monthRank\.max)/) => insightTexts(flow(store, date).filter((i) => kinds.test(i.kind)));
+      // 12/13 は前日（12/12）が資料不足：前との比べと上がり下がりの幅だけ（先との比べ・順位は 12/12 を相手にしない）。
+      const next = /^day\.(flowBack|monthStep)/;
+      return {
+        soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: insightTexts(flow(soFarStore(c.pm), T)) })),
+        insufficient: { texts: [...cmp(insStore(true), D), ...cmp(insStore(true), T, next)], value: "17.5", diff: "4.5", control: [...cmp(insStore(false), D), ...cmp(insStore(false), T, next)] },
+      };
+    },
+  },
+  {
+    name: "比較日の気づき（shared/insights/pair.ts、材料は pairInputOf）",
+    reads: "対象日と比較日の最高・雨",
+    files: ["shared/insights/pair.ts"],
+    scenes: () => {
+      const pair = (store: unknown, a: string, b: string) => insightTexts(pairInsights(pairInputOf(store as never, STATION, a, b, null, T)));
+      return {
+        // 比較日の気づきは、週の比べ（前後 7 日で、比較日の週のほうが高い日・低い日の数）と雨の違い（値を並べる）。差の数は言わない。
+        // 資料不足の 12/12（17.5）を週に数えると「低い日が1日」になる（対照）。数えなければ 0 日。向きの言葉は日の数の名前に出るので見ない。
+        // A は当てない：今日ここまでの最高と相手の差を言う文が無い（週の比べは前後 7 日の日ごとの比べ。保留に書いた）。
+        insufficient: { texts: pair(insStore(true), D, Q), value: "17.5", diff: "1日", direction: false, control: pair(insStore(false), D, Q) },
+      };
+    },
+  },
+  {
+    name: "比較のグラフの差の 1 文と表（src/ui/chartDiff.ts diffSentence・todayLead・tableCells、src/ui/Chart.tsx）",
+    reads: "見ている日と相手の最高・雨（今日は日の主張の範囲）",
+    files: ["src/ui/chartDiff.ts", "src/ui/Chart.tsx"],
+    scenes: () => ({
+      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: chartLines(soFarStore(c.pm), T, "temp", "最高℃") })),
+      insufficient: {
+        texts: [...chartLines(insStore(true), D, "temp", "最高℃"), ...chartLines(insStore(true), D, "rain", "降水量mm")],
+        value: "7.5",
+        diff: "4.5",
+        control: [...chartLines(insStore(false), D, "temp", "最高℃"), ...chartLines(insStore(false), D, "rain", "降水量mm")],
+      },
+    }),
+  },
+  {
+    name: "日のまとめの札の差（src/ui/DaySummaryCard.tsx）",
+    reads: "その日と比較日の最高・雨（札の行）",
+    files: ["src/ui/DaySummaryCard.tsx"],
+    scenes: () => ({
+      // 表の行と、表の下の添え書き（12/15 決定 ①：向きが決まらないとき「今日ここまでの最高は、このあと上がることがある」）。
+      soFar: CASES.map((c) => {
+        const t = cardText(soFarStore(c.pm), T, P);
+        return { name: c.name, diff: c.diff, undecided: c.undecided, texts: [tableRow(t, "最高℃"), /今日ここまでの最[高低]は、このあと\S+ことがある/.exec(t)?.[0] ?? ""].filter(Boolean) };
+      }),
+      insufficient: {
+        texts: [tableRow(cardText(insStore(true), D, Q), "最高℃"), tableRow(cardText(insStore(true), D, Q), "降水mm")].filter(Boolean),
+        value: "7.5",
+        diff: "4.5",
+        control: [tableRow(cardText(insStore(false), D, Q), "最高℃"), tableRow(cardText(insStore(false), D, Q), "降水mm")].filter(Boolean),
+      },
+    }),
+  },
+  {
+    name: "ひと目の日の値の棒（src/ui/DayBars.tsx DayBars）",
+    reads: "その日と先週・前日・翌日の最高・雨（棒の上の差）",
+    files: ["src/ui/DayBars.tsx"],
+    scenes: () => ({
+      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: glanceBars(soFarStore(c.pm), T) })),
+      // 12/12 を開く（この日が資料不足）と、12/13 を開く（前日が資料不足）。気温（最高）の棒と降水の棒。
+      insufficient: {
+        texts: [...glanceBars(insStore(true), D), ...glanceBars(insStore(true), T), ...glanceBars(insStore(true), D, "降水"), ...glanceBars(insStore(true), T, "降水")],
+        value: "7.5",
+        diff: "4.5",
+        control: [...glanceBars(insStore(false), D), ...glanceBars(insStore(false), T), ...glanceBars(insStore(false), D, "降水"), ...glanceBars(insStore(false), T, "降水")],
+      },
+    }),
+  },
+  {
+    name: "比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells）",
+    reads: "対象日と比較日の最高・雨（まとめの行）",
+    files: ["src/ui/CompareSummary.tsx", "src/compareSummaryRead.ts"],
+    scenes: () => ({
+      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: summaryLine(soFarStore(c.pm), T, P, "最高℃") })),
+      insufficient: {
+        texts: [...summaryLine(insStore(true), D, Q, "最高℃"), ...summaryLine(insStore(true), D, Q, "降水mm")],
+        value: "7.5",
+        diff: "4.5",
+        control: [...summaryLine(insStore(false), D, Q, "最高℃"), ...summaryLine(insStore(false), D, Q, "降水mm")],
+      },
+    }),
+  },
+  {
+    name: "比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell）",
+    reads: "対象の日と比べる日の最高・雨（差の欄）",
+    files: ["src/ui/CompareBoard.tsx", "src/compareBoardRead.ts"],
+    scenes: () => ({
+      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: [boardLine(soFarStore(c.pm), T, P, "temp", "最高")].filter(Boolean) })),
+      insufficient: {
+        texts: [boardLine(insStore(true), D, Q, "temp", "最高"), boardLine(insStore(true), D, Q, "rain", "降水量")].filter(Boolean),
+        value: "7.5",
+        diff: "4.5",
+        control: [boardLine(insStore(false), D, Q, "temp", "最高"), boardLine(insStore(false), D, Q, "rain", "降水量")].filter(Boolean),
+      },
+    }),
+  },
+];
+
+/**
+ * 手の決まりと今の出力が違う所（12/15 に、この試験で見つけた。直すのはメインの単独の PR）。キーは「登録の名前 A／B」。
+ * 持ち主：rd-20（直すのはメイン）。戻す条件：その所が、今日ここまで（A）・資料不足（B）の決まりで言うように直したら、ここから外す（it に戻る）。
+ */
+const KNOWN: Record<string, string> = {
+  // 12/15 に見つけた 6 件（#1102 の 4 件と、決定 ① で外れた 2 件）は #1106・#1107・#1108 で直したので、今は無い。
+};
+
+describe(`層 2 ${COMPARISONS.name}（比べの登録）`, () => {
+  for (const r of REGISTRY) {
+    const scenes = r.scenes;
+    const cases: [string, (s: ComparisonScenes) => string[] | null][] = [
+      ["A", (s) => (s.soFar ? checkSoFar(s.soFar) : null)],
+      ["B", (s) => (s.insufficient ? checkInsufficient(s.insufficient) : null)],
+    ];
+    for (const [k, check] of cases) {
+      const key = `${r.name} ${k}`;
+      const run = () => {
+        at14(); // 部品は「今日」を時計から読む所がある。どの所も今日 12/13 の 14 時で描く。
+        const errors = check(scenes());
+        if (errors == null) throw new Error("この所には場面が無い（登録で外すなら、下の「当てない」に書く）");
+        if (errors.length) throw new Error(errors.join("\n"));
+      };
+      // 当てない組：比較日の気づきの A（今日ここまでの最高と相手の差を言う文が無い。保留に書いた）。
+      if (r.files.includes("shared/insights/pair.ts") && k === "A") continue;
+      // 持ち主：rd-20（直すのはメイン）。戻す条件：その所を A・B の決まりのとおりに直したら、KNOWN から外す。
+      if (KNOWN[key]) it.fails(`${key}：${KNOWN[key]}`, run);
+      else it(`${key}：${COMPARISONS.checks.find((c) => c.startsWith(k))!.split("：")[0]}`, run);
+    }
+  }
+  it("知っている食い違い（KNOWN）はどれも登録にある", () => {
+    const names = new Set(REGISTRY.flatMap((r) => [`${r.name} A`, `${r.name} B`]));
+    expect(Object.keys(KNOWN).filter((k) => !names.has(k))).toEqual([]);
+  });
+});
+
+describe("共通の確かめそのもの（手で書いた例）", () => {
+  it("A：今日ここまでの差は「今日ここまで」で言えば通り、1 日の最高として・見込みで言うと落ちる（決定 ①）。予報の値どうしの比べは見込みでよい", () => {
+    const s = (texts: string[]) => checkSoFar([{ name: "例", diff: "4.0", texts }]);
+    expect(s(["今日ここまでの最高は前年同曜日より 4.0℃ 低い", "今日ここまでの最高℃ 20.0 24.0 −4.0", "明日の最高は今日より 2.0℃ 低い見込み"])).toEqual([]);
+    expect(s(["最高℃ 20.0 24.0 −4.0"]).length).toBe(1);
+    expect(s(["最高は前年同曜日より 4.0℃ 低い"]).length).toBe(1);
+    expect(s(["最高は前年同曜日より 4.0℃ 低い見込み"]).length).toBe(1);
+  });
+  it("A：向きがまだ決まらない場面は「このあと上がることがある」が要る（表の下の注でもよい）", () => {
+    const s = (texts: string[]) => checkSoFar([{ name: "例", diff: "4.0", texts, undecided: true }]);
+    expect(s(["今日ここまでの最高は前年同曜日より 4.0℃ 低い（このあと上がることがある）"])).toEqual([]);
+    expect(s(["今日ここまでの最高℃ 20.0 24.0 −4.0", "今日ここまでの値は、このあと上がることがある"])).toEqual([]);
+    expect(s(["今日ここまでの最高は前年同曜日より 4.0℃ 低い"]).length).toBe(1);
+  });
+  it("A：主語の無い文は前の文を引き継ぐ（今日ここまでの言い切りのあとならよい、1 日の最高のあとなら落ちる。#1088）", () => {
+    const s = (t: string) => checkSoFar([{ name: "例", diff: "8.0", texts: [t] }]);
+    expect(s("今日ここまでの最高気温は昨日より8.0℃高い。先週の日曜（12/6）より5.0℃高い。")).toEqual([]);
+    expect(s("最高気温は昨日とほぼ同じ見込み。先週の日曜（12/6）より8.0℃高い。").length).toBe(1);
+  });
+  it("A：差を言う文が無い場面は空振りとして落ちる", () => expect(checkSoFar([{ name: "例", diff: "4.0", texts: ["雨が3.0mmの見込み"] }]).length).toBe(1));
+  it("B：差・向き・印の無い値を落とし、「]」つきの値と「差は出せない」は通す", () => {
+    const s = (texts: string[]) => checkInsufficient({ texts, value: "7.5", diff: "4.5", control: ["降水mm 7.5 3.0 +4.5"] });
+    expect(s(["降水mm 7.5] 3.0 —", "降水量は資料不足の値があるため、差は出せません", "最高℃ 17.5] 13.0 —"])).toEqual([]);
+    expect(s(["降水mm 7.5] 3.0 +4.5"]).length).toBe(1);
+    expect(s(["降水量は前年同曜日より多い"]).length).toBe(1);
+    expect(s(["降水 7.5 この日"]).length).toBe(1);
+  });
+  it("B：対照に差が無い場面は空振りとして落ちる", () => expect(checkInsufficient({ texts: [], value: "7.5", diff: "4.5", control: ["降水mm 7.5 3.0 —"] }).length).toBe(1));
+});
+
+// ---- 見張り：差を作る関数を呼ぶファイルは、登録するか、理由つきで NOT_REGISTERED に載せる ----
+/** 差を作る関数（src/design/format.ts signedDiff、src/ui/chartDiff.ts、src/compareBoardRead.ts、src/dayDetail.ts、shared/insights/words.ts の diff・signed など）。 */
+const DIFF_CALL = /\b(?:signedDiff|diffSentence|boardDiffCell|summaryCells|tableCells|cappedDiff|visibilityDiff|signedText|weekDiff|pairShown)\s*\(/;
+/** shared/insights/words.ts の diff・signed を呼ぶ（その部品を読み込むファイルだけ）。 */
+const WORDS_CALL = /\b(?:diff|signed)\(/;
+const importsWords = (src: string) => /from "(?:\.\/|\.\.\/(?:\.\.\/)?shared\/insights\/)words"/.test(src) && /import \{[^}]*\b(?:diff|signed)\b[^}]*\} from "[^"]*words"/.test(src);
+const callsDiff = (src: string) => {
+  const code = src.replace(/^\s*\/\/.*$/gm, "");
+  return DIFF_CALL.test(code) || (importsWords(src) && WORDS_CALL.test(code));
+};
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) return n === "node_modules" ? [] : files(p);
+    return /\.(ts|tsx)$/.test(n) && !/\.test\./.test(n) ? [p] : [];
+  });
+}
+/** まだ登録しない所（手で書いた。どれも差を作る関数を呼ぶが、共通の場面の入力＝今日の日の行・資料不足の日の値を、この形では読まない）。 */
+const NOT_REGISTERED: Record<string, string> = {
+  "src/design/format.ts": "差の関数そのもの（signedDiff の正本）。呼ぶ所の側で登録する",
+  "src/dayDetail.ts": "時刻ごとの差（cappedDiff・visibilityDiff）。日の値でなく時間の値",
+  "src/hourCompareRead.ts": "時刻ごとの比べ（HourCompare）の差。時間の値",
+  "src/ui/BandTrend.tsx": "時間区分の肌感の差。時間の値から作る",
+  "src/claimPeriodWords.ts": "月・年の組の差の文字。集計の入口（aggregateOf・pairDiffOf）が資料不足を外す。今日の範囲は月・年の側の決まり",
+  "src/monthWeek.ts": "曜日のページの差。集計の入口が資料不足を外す",
+  "src/ui/MonthReview.tsx": "月の振り返りの差（pairShown など）。集計の入口が資料不足を外す",
+};
+const hits = ["src", "shared", "worker"].flatMap(files).map((p) => p.replace(/\\/g, "/")).filter((p) => callsDiff(readFileSync(p, "utf8")));
+const registered = new Set(REGISTRY.flatMap((r) => r.files));
+
+describe("比べの登録の見張り（登録し忘れを落とす）", () => {
+  it("差を作る関数を呼ぶ所は、登録したか、理由つきで NOT_REGISTERED に載っている", () => {
+    const missing = hits.filter((f) => !registered.has(f) && !NOT_REGISTERED[f]);
+    if (missing.length) throw new Error(`登録も一覧も無い：${missing.join("、")}`);
+  });
+  it("NOT_REGISTERED に載せた所は今も差を作る関数を呼び、登録していない（消えた・登録した所は外す）", () => {
+    const stale = Object.keys(NOT_REGISTERED).filter((f) => !hits.includes(f) || registered.has(f));
+    if (stale.length) throw new Error(`一覧から外す：${stale.join("、")}`);
+  });
+  it("登録したファイルはどれもある", () => {
+    const gone = [...registered].filter((f) => {
+      try {
+        return !statSync(f).isFile();
+      } catch {
+        return true;
+      }
+    });
+    expect(gone).toEqual([]);
+  });
+  it("見張りの拾い方：差の関数の呼び出しを拾い、コメントの中の名前は拾わない", () => {
+    expect([callsDiff("const t = signedDiff(a, b, 1);"), callsDiff("// signedDiff(a, b) で差"), callsDiff('import { diff } from "./words";\nconst d = diff(a, b);'), callsDiff("const d = diff(a, b);")]).toEqual([true, false, true, false]);
+  });
+});
