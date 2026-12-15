@@ -2333,8 +2333,8 @@
      "id": "Y19-d",
      "why": "行の無い今日を、1 日の観測の問いにする（版は 1 のまま）",
      "file": "src/data/dayClaimOf.ts",
-     "find": "def: dayDef(item, date >= today ? \"forecast\" : \"observed\")",
-     "replace": "def: dayDef(item, date > today ? \"forecast\" : \"observed\")",
+     "find": "const target = date >= today ? \"forecast\" : \"observed\";",
+     "replace": "const target = date > today ? \"forecast\" : \"observed\";",
      "catch": [
       {
        "file": "test/data/rule-versions.test.ts",
@@ -2383,7 +2383,7 @@
       {
        "file": "test/data/claims-key.test.ts",
        "test": "データの訂正（訂正の版 0→3",
-       "wrong": "day.rain@3|day.target@1"
+       "wrong": "day.rain@3|day.target@2"
       }
      ]
     }

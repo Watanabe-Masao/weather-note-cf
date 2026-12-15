@@ -368,17 +368,17 @@
     },
     {
      "module": "src/data/dayClaimOf.ts",
-     "expr": "M.claimMissingText(M.dayClaimOf({getDay:()=>({state:'error'})},'47893','2025-11-10','2026-12-13','max'))",
+     "expr": "M.claimMissingText(M.dayClaimOf({getDay:()=>({state:'error'})},'47893','2025-11-10','2026-12-13','max'),'2026-12-13')",
      "expect": "この日の記録を取れませんでした"
     },
     {
      "module": "src/data/dayClaimOf.ts",
-     "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'empty',row:null})},'47893','2026-12-10','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c)})()",
+     "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'empty',row:null})},'47893','2026-12-10','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c,'2026-12-13')})()",
      "expect": "loading｜null"
     },
     {
      "module": "src/data/dayClaimOf.ts",
-     "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'ready',row:null})},'47893','2026-12-30','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c)})()",
+     "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'ready',row:null})},'47893','2026-12-30','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c,'2026-12-13')})()",
      "expect": "outside｜この日の予報はありません"
     }
    ],
@@ -416,7 +416,7 @@
      ],
      "probe": {
       "module": "src/data/dayClaimOf.ts",
-      "expr": "M.claimMissingText(M.dayClaimOf({getDay:()=>({state:'error'})},'47893','2025-11-10','2026-12-13','max'))"
+      "expr": "M.claimMissingText(M.dayClaimOf({getDay:()=>({state:'error'})},'47893','2025-11-10','2026-12-13','max'),'2026-12-13')"
      }
     },
     {
@@ -434,26 +434,36 @@
      ],
      "probe": {
       "module": "src/data/dayClaimOf.ts",
-      "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'empty',row:null})},'47893','2026-12-10','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c)})()"
+      "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'empty',row:null})},'47893','2026-12-10','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c,'2026-12-13')})()"
      }
     },
     {
      "id": "S2b-c3",
-     "why": "先の日で行が無いとき、過ぎた日の言い方にする（12/14 段2 完了審査 A の M23）",
+     "why": "先の日で行が無いとき、過ぎた日の言い方にする（12/14 段2 完了審査 A の M23）（12/15 から言葉は日付で決めるので、効いたかは保証の試験で見る）",
      "file": "src/data/dayClaimOf.ts",
-     "find": "guarantee: future ? \"forecast\" : \"observed\",",
-     "replace": "guarantee: \"observed\",",
+     "find": "    guarantee: target,\n",
+     "replace": "    guarantee: \"observed\",\n",
      "catch": [
       {
        "file": "test/data/claims-child-side.test.ts",
-       "test": "店から作る日の主張：値が無いわけ（M24・M23） 先の日で行が無い：予報の範囲の外なので「この日の予報はありません」（過ぎた日の言い方にしない）",
-       "wrong": "出た：outside｜この日の記録"
+       "test": "行の無い今日：問いは 1 日の予報なので保証も予報",
+       "wrong": "出た：day.max.forecast｜observed"
       }
-     ],
-     "probe": {
-      "module": "src/data/dayClaimOf.ts",
-      "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'ready',row:null})},'47893','2026-12-30','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c)})()"
-     }
+     ]
+    },
+    {
+     "id": "S2b-c4",
+     "why": "言い方の「先の日」に今日を入れる（今日の行が無いと「予報はありません」と言い切る）",
+     "file": "src/data/dayClaimOf.ts",
+     "find": "const future = c.key.span.from > today;",
+     "replace": "const future = c.key.span.from >= today;",
+     "catch": [
+      {
+       "file": "test/data/claims-child-side.test.ts",
+       "test": "行の無い今日：問いは 1 日の予報なので保証も予報",
+       "wrong": "出た：undetermined｜この日の予報はありません"
+      }
+     ]
     }
    ],
    "layer": 3,
@@ -755,8 +765,8 @@
      "expect": "absent"
     },
     {
-     "module": "shared/claims/period.ts",
-     "expr": "M.monthRainClaims({place:'47893',grain:'month',span:{a:{from:'2026-11-01',to:'2026-11-30'},b:{from:'2025-11-02',to:'2025-12-01'}},a:{rain:null,q:{},loading:true},b:{rain:48,q:{}},pair:undefined,digits:1}).find((c)=>c.key.side==='a').value.why",
+     "module": "test/support/claims-probe.ts",
+     "expr": "M.monthRainClaims({place:'47893',grain:'month',plan:M.planFor('sameWeekday',Array.from({length:30},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0'))),a:{rain:null,q:{},loading:true},b:{rain:48,q:{}},pair:undefined}).find((c)=>c.role?.side==='a').value.why",
      "expect": "loading"
     },
     {
@@ -791,8 +801,8 @@
      "find": "why: s.loading ? \"loading\" : \"undetermined\"",
      "replace": "why: \"undetermined\"",
      "probe": {
-      "module": "shared/claims/period.ts",
-      "expr": "M.monthRainClaims({place:'47893',grain:'month',span:{a:{from:'2026-11-01',to:'2026-11-30'},b:{from:'2025-11-02',to:'2025-12-01'}},a:{rain:null,q:{},loading:true},b:{rain:48,q:{}},pair:undefined,digits:1}).find((c)=>c.key.side==='a').value.why"
+      "module": "test/support/claims-probe.ts",
+      "expr": "M.monthRainClaims({place:'47893',grain:'month',plan:M.planFor('sameWeekday',Array.from({length:30},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0'))),a:{rain:null,q:{},loading:true},b:{rain:48,q:{}},pair:undefined}).find((c)=>c.role?.side==='a').value.why"
      },
      "catch": [
       {
@@ -815,7 +825,7 @@
      "catch": [
       {
        "file": "test/data/claims-why.test.ts",
-       "test": "わけの名前は 1 つの表から（足し忘れと重なりが無い） 正本の 8 つと主張の側の 4 つに、どれも名前があり、重ならない",
+       "test": "わけの名前は 1 つの表から（足し忘れと重なりが無い） 正本の 8 つと主張の側の 5 つ（12/15 に「断った」を足した）",
        "wrong": "名前が無い：loading"
       }
      ]

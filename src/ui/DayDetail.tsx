@@ -92,7 +92,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const row = day?.state === "ready" ? (day.row ?? null) : null;
   // 行が無いわけ（S-03）：読み込み中だけを「…」に。失敗・記録なしは、そう言う。
   // 段2 工程5（移すだけ）：行が無いわけは日の主張の不明のわけから（src/data/dayClaimOf.ts）。
-  const dayMissing = row ? null : claimMissingText(dayClaimOf(store, station, date, today, "max"));
+  const dayMissing = row ? null : claimMissingText(dayClaimOf(store, station, date, today, "max"), today);
   const hours = store?.getHours(station, date);
   const rows = hours?.state === "ready" ? hours.rows : null;
   const ty = useTyphoonOn()(date);
