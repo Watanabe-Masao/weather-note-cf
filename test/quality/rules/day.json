@@ -848,8 +848,8 @@
      "id": "D9-b",
      "why": "1 日の画面の最高気温の行に、最低の主張を渡す（段2 工程3 で主張から作るように移した所の、親の側）",
      "file": "src/ui/DayDetail.tsx",
-     "find": "const maxC = row ? dayValueClaim(row, station, \"max\") : null;",
-     "replace": "const maxC = row ? dayValueClaim(row, station, \"min\") : null;",
+     "find": "const maxC = row ? tap(`dayDetail.${date}.max`, store, dayValueClaim(row, station, \"max\")) : null;",
+     "replace": "const maxC = row ? tap(`dayDetail.${date}.max`, store, dayValueClaim(row, station, \"min\")) : null;",
      "catch": [
       {
        "file": "test/data/claims-consistency.test.ts",
@@ -862,8 +862,8 @@
      "id": "D9-c",
      "why": "ひと目の最高の欄に、最低の主張を渡す（段2 で主張から作るように移した所の、親の側）",
      "file": "src/ui/DayGlance.tsx",
-     "find": "claimValueText(dayValueClaim(row, station, k), 1)}",
-     "replace": "claimValueText(dayValueClaim(row, station, k === \"max\" ? \"min\" : k), 1)}",
+     "find": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)), 1)}",
+     "replace": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k === \"max\" ? \"min\" : k)), 1)}",
      "catch": [
       {
        "file": "test/data/claims-consistency.test.ts",
@@ -890,8 +890,8 @@
      "id": "D9-e",
      "why": "まとめの札だけ最高・最低を整数の桁で出す（食い違い 0 のまとめの確かめが、ほかの出す所との食い違いとして落とすか）",
      "file": "src/ui/DaySummaryCard.tsx",
-     "find": "(row ? claimValueText(dayValueClaim(row, station, k), 1) : NO_VALUE)",
-     "replace": "(row ? claimValueText(dayValueClaim(row, station, k), 0) : NO_VALUE)",
+     "find": "(row ? claimValueText(tap(`summary.${row.date}.${k}`, store, dayValueClaim(row, station, k)), 1) : NO_VALUE)",
+     "replace": "(row ? claimValueText(tap(`summary.${row.date}.${k}`, store, dayValueClaim(row, station, k)), 0) : NO_VALUE)",
      "catch": [
       {
        "file": "test/data/claims-consistency.test.ts",
