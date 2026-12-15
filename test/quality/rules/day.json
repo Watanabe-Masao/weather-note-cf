@@ -1328,7 +1328,7 @@
     {
      "id": "D13-g",
      "why": "ひと目の棒の予報を行の種類で決める（前日＝今日の観測の最高が「前日（予報）」の斜線。K2-08）",
-     "file": "src/ui/DayGlance.tsx",
+     "file": "src/ui/DayBars.tsx",
      "find": "const seen = (w: Who) => (key === \"max\" || key === \"min\") && !!",
      "replace": "const seen = (w: Who) => false && !!",
      "catch": [

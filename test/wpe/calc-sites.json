@@ -132,11 +132,11 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/DayGlance.tsx#DayBars:Math.max": {
+  "src/ui/DayBars.tsx#DayBars:Math.max": {
     "n": 2,
     "cls": "draw"
   },
-  "src/ui/DayGlance.tsx#DayBars:Math.min": {
+  "src/ui/DayBars.tsx#DayBars:Math.min": {
     "n": 1,
     "cls": "draw"
   },
