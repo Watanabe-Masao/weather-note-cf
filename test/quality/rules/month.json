@@ -2828,7 +2828,7 @@
    "mutations": [
     {
      "id": "Y26-a",
-     "why": "雨の入口の使った日を、系列の日の事実から作る（K3-01 の前の形を、画面が今使う道に入れる。審査の N1）",
+     "why": "雨の入口の使った日を、系列の日の事実から作る（K3-01 の前の形を、画面が今使う道に入れる。審査の N1）。11/1〜3 の 3 日がそろうと、使った日の集まりは飛び日の欄（days）を持たない",
      "file": "shared/claims/periodRain.ts",
      "find": "const used = r.adoption?.used ?? [];",
      "replace": "const used = r.facts ? [...r.facts.fixed.map((date) => ({ date, fixed: true })), ...r.facts.provisional.map((date) => ({ date, fixed: false }))].sort((x, y) => (x.date < y.date ? -1 : 1)) : [];",
@@ -2836,7 +2836,7 @@
       {
        "file": "test/data/period-rain-adopted.test.ts",
        "test": "使った日は 11/1 と 11/3（資料不足で外した 11/2 は入らない）",
-       "wrong": "2026-11-01,2026-11-02,2026-11-03",
+       "wrong": "undefined",
        "exact": true
       }
      ]
