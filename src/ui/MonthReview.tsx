@@ -144,7 +144,7 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
   // 資料不足の値は出すが、平均・合計・日数には入れない（DS-10、ui-9）。
   const vals = (k: string) => rows.map((r) => (isInsufficient(r, k) ? null : num(r?.[k]))).filter((v): v is number => v != null);
   // 集計の入口に渡す日（行・確定か・取得時刻）。時間帯の行（parts）は rowIn が作った行のまま（P7 で移す）。
-  const aggDays: AggDay[] = days.map((date, i) => aggDayOf(store, station, date, rows[i]));
+  const aggDays: AggDay[] = days.map((date, i) => aggDayOf(store, station, date, rows[i], parts));
   const frame = days.length ? { from: [...days].sort()[0], to: addDays([...days].sort().at(-1)!, 1) } : null;
   const q: MonthStats["q"] = {};
   // 読み込み中の日があれば、平均・合計・日数を出さない（欠けと取り違えない：P5c-1）。
@@ -257,7 +257,7 @@ export function pairsOf(store: WeatherStore | null, station: string, days: strin
   if (!days.length || days.length !== daysB.length) return {};
   // 時間帯で絞るときは、時間ごとの記録が届く前の日も読み込み中（statsOf と同じ。前は差だけ「組が足りない」と言っていた。MK-08）。
   if ([...days, ...daysB].some((d) => store?.getDay(station, d).state === "empty" || (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)))) return {};
-  const side = (ds: string[]): AggDay[] => ds.map((date) => aggDayOf(store, station, date, rowIn(store, station, date, parts)));
+  const side = (ds: string[]): AggDay[] => ds.map((date) => aggDayOf(store, station, date, rowIn(store, station, date, parts), parts));
   const frame = (ds: string[]) => {
     const s = [...ds].sort();
     return { from: s[0], to: addDays(s[s.length - 1], 1) };
