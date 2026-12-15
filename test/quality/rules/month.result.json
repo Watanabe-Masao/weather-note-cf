@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "6c0fb4fb",
- "at": "2026-12-15T06:21:19.708Z",
+ "head": "72cb7e86",
+ "at": "2026-12-15T06:49:47.100Z",
  "results": [
   {
    "rule": "Y6",
@@ -1468,9 +1468,9 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||value|||period.rainTotal@1|pair.plan@1",
+     "message": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||value|||period.rainTotal@1|pair.weekday@1",
      "received": [
-      "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||value|||period.rainTotal@1|pair.plan@1"
+      "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||value|||period.rainTotal@1|pair.weekday@1"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -1481,7 +1481,7 @@
    "rule": "Y11",
    "mutation": "Y11-b",
    "why": "鍵の文字に時間帯を入れない（朝だけと 1 日が同じ鍵）",
-   "wrong": "v3|47893|rain|month|2026-11-01..2026-11-02|||value|||period.rainTotal@1|band.complete@1+pair.plan@1",
+   "wrong": "v3|47893|rain|month|2026-11-01..2026-11-02|||value|||period.rainTotal@1|band.complete@1+pair.weekday@1",
    "catch": [
     {
      "file": "test/data/claims-key.test.ts",
@@ -1490,23 +1490,23 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||value|||period.rainTotal@1|pair.plan@1",
+     "message": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||value|||period.rainTotal@1|pair.weekday@1",
      "received": [
-      "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||value|||period.rainTotal@1|pair.plan@1"
+      "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||value|||period.rainTotal@1|pair.weekday@1"
      ],
      "reason": "狙った誤答で落ちた"
     },
     {
      "file": "test/data/claims-key.test.ts",
      "test": "どの側でも鍵が選び方に従う（MK-12・T03・T04） 差も、選んだ日々と時間帯で別の鍵",
-     "wrong": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|band.complete@1+pair.plan@1",
+     "wrong": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|band.complete@1+pair.weekday@1",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|band.complete@1+pair.plan@1",
+     "message": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|band.complete@1+pair.weekday@1",
      "received": [
-      "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|band.complete@1+pair.plan@1"
+      "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|band.complete@1+pair.weekday@1"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -1539,7 +1539,7 @@
    "rule": "Y11",
    "mutation": "Y11-d",
    "why": "差の鍵の文字に相手の集まりを入れない（A が同じなら B が違っても同じ鍵。MK-01）",
-   "wrong": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|diff||||sameWeekday|period.rainTotal@1|band.complete@1+pair.plan@1",
+   "wrong": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|diff||||sameWeekday|period.rainTotal@1|band.complete@1+pair.weekday@1",
    "catch": [
     {
      "file": "test/data/claims-key.test.ts",
@@ -1548,9 +1548,9 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday|period.rainTotal@1|pair.plan@1",
+     "message": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday|period.rainTotal@1|pair.weekday@1",
      "received": [
-      "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday|period.rainTotal@1|pair.plan@1"
+      "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday|period.rainTotal@1|pair.weekday@1"
      ],
      "reason": "狙った誤答で落ちた"
     },
@@ -1561,9 +1561,9 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday|period.rainTotal@1|pair.plan@1",
+     "message": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday|period.rainTotal@1|pair.weekday@1",
      "received": [
-      "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday|period.rainTotal@1|pair.plan@1"
+      "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday|period.rainTotal@1|pair.weekday@1"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -1574,7 +1574,7 @@
    "rule": "Y11",
    "mutation": "Y11-e",
    "why": "鍵の文字に定義の版を入れない（意味を変えても同じ鍵。MK-07）",
-   "wrong": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|value|||period.rainTotal|band.complete@1+pair.plan@1",
+   "wrong": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|value|||period.rainTotal|band.complete@1+pair.weekday@1",
    "catch": [
     {
      "file": "test/data/claims-key.test.ts",
@@ -1583,9 +1583,9 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal|pair.plan@1",
+     "message": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal|pair.weekday@1",
      "received": [
-      "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal|pair.plan@1"
+      "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal|pair.weekday@1"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -1708,9 +1708,9 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "Error: 出た：\"v3|47893|rain|year|2023-01-01..2023-12-31|||b|||period.rainTotal@1|pair.plan@1\"",
+     "message": "Error: 出た：\"v3|47893|rain|year|2023-01-01..2023-12-31|||b|||period.rainTotal@1|pair.calendar@1\"",
      "received": [
-      "Error: 出た：\"v3|47893|rain|year|2023-01-01..2023-12-31|||b|||period.rainTotal@1|pair.plan@1\"\n要る：\"v3|47893|rain|year|2023-01-01..2023-12-31|||a|||period.rainTotal@"
+      "Error: 出た：\"v3|47893|rain|year|2023-01-01..2023-12-31|||b|||period.rainTotal@1|pair.calendar@1\"\n要る：\"v3|47893|rain|year|2023-01-01..2023-12-31|||a|||period.rainTo"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2208,23 +2208,23 @@
   {
    "rule": "Y16",
    "mutation": "Y16-b",
-   "why": "B の相手の無い日に 2/29 でない日を入れても通す",
+   "why": "B の相手の無い日に 2/29 でない日を入れても通す（12/15 から、暦の計画は選んだ日から導いた形とも照らすので、こちらの確かめを外しても、その照らし合わせで断る。断ることは保たれる）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "通った",
+   "wrong": "比べ方の計画：暦の前年の組と相手の無い日が、選んだ日から導いた形と違う",
    "catch": [
     {
      "file": "test/data/claims-plan.test.ts",
      "test": "相手の無い日も確かめる（K2-02・R08） B の相手の無い日は 2/29 だけ",
-     "wrong": "通った",
+     "wrong": "比べ方の計画：暦の前年の組と相手の無い日が、選んだ日から導いた形と違う",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '通った' to be '比べ方の計画：2023-02-19 は B の相手の無い日（2/29）では…' // Object.is equality",
+     "message": "AssertionError: expected '比べ方の計画：暦の前年の組と相手の無い日が、選んだ日から導いた形と違う' to be '比べ方の計画：2023-02-19 は B の相手の無い日（2/29）では…' // Object.is equality",
      "received": [
-      "通った"
+      "比べ方の計画：暦の前年の組と相手の無い日が、選んだ日から導いた形と違う"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2602,13 +2602,13 @@
    "catch": [
     {
      "file": "test/data/rule-versions.test.ts",
-     "test": "pair.plan：今の版",
+     "test": "pair.calendar：今の版",
      "wrong": "暦の前年_うるう年の2月末.onlyA=[]",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: pair.plan@1：意味が変わった。版を上げる: expected '暦の前年_うるう年の2月末.onlyA=[]' to be '暦の前年_うるう年の2月末.onlyA=[\"2024-02-29\"]' // Object.is equality",
+     "message": "AssertionError: pair.calendar@1：意味が変わった。版を上げる: expected '暦の前年_うるう年の2月末.onlyA=[]' to be '暦の前年_うるう年の2月末.onlyA=[\"2024-02-29\"]' // Object.is equality",
      "received": [
       "暦の前年_うるう年の2月末.onlyA=[]"
      ],
@@ -2702,18 +2702,18 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "出た：[\"pair.plan@1\",\"pair.plan@1\",\"pair.plan@1\"]",
+   "wrong": "出た：[\"pair.weekday@1\",\"pair.weekday@1\",\"pair.weekday@1\"]",
    "catch": [
     {
      "file": "test/data/claims-key.test.ts",
      "test": "帯を選んだ期間の主張は、時間帯の決まりの版も持つ",
-     "wrong": "出た：[\"pair.plan@1\",\"pair.plan@1\",\"pair.plan@1\"]",
+     "wrong": "出た：[\"pair.weekday@1\",\"pair.weekday@1\",\"pair.weekday@1\"]",
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "Error: 出た：[\"pair.plan@1\",\"pair.plan@1\",\"pair.plan@1\"]",
+     "message": "Error: 出た：[\"pair.weekday@1\",\"pair.weekday@1\",\"pair.weekday@1\"]",
      "received": [
-      "Error: 出た：[\"pair.plan@1\",\"pair.plan@1\",\"pair.plan@1\"]\n要る：[\"pair.plan@1\",\"band.complete@1+pair.plan@1\",\"band.complete@1+pair.plan@1\"]"
+      "Error: 出た：[\"pair.weekday@1\",\"pair.weekday@1\",\"pair.weekday@1\"]\n要る：[\"pair.weekday@1\",\"band.complete@1+pair.weekday@1\",\"band.complete@1+pair.weekday@1\"]"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2974,6 +2974,137 @@
      "message": "AssertionError: expected '12時:予定の時刻に行が無い' to be '12時:同じ時刻が2つ' // Object.is equality",
      "received": [
       "12時:予定の時刻に行が無い"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y22",
+   "mutation": "Y22-a",
+   "why": "入力の日を計画と照らさない（別の日の入力でも主張を作る）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "通った",
+   "catch": [
+    {
+     "file": "test/data/period-rain.test.ts",
+     "test": "別の日（11/5〜6）の入力は断る",
+     "wrong": "通った",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '通った' to be '雨の入口：a の日が計画の日と違う' // Object.is equality",
+     "received": [
+      "通った"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y22",
+   "mutation": "Y22-b",
+   "why": "時間帯を計画と照らさない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "通った",
+   "catch": [
+    {
+     "file": "test/data/period-rain.test.ts",
+     "test": "別の時間帯の入力は断る",
+     "wrong": "通った",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '通った' to be '雨の入口：時間帯が計画と違う' // Object.is equality",
+     "received": [
+      "通った"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y22",
+   "mutation": "Y22-c",
+   "why": "片側を足す入口で、両側の使った日を 1 つの集まりにする（K3-03 の前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ 109, 9, 9, 9, 9 ]",
+   "catch": [
+    {
+     "file": "test/data/period-rain.test.ts",
+     "test": "R07：片側を足す入口は",
+     "wrong": "[ 109, 9, 9, 9, 9 ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ 109, 9, 9, 9, 9 ] to deeply equal [ 10, 9, 9, 9, 9 ]",
+     "received": [
+      "[ 109, 9, 9, 9, 9 ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y22",
+   "mutation": "Y22-d",
+   "why": "組が足りないとき、採用の組を捨てる",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ null, 26, 30, +0, false ]",
+   "catch": [
+    {
+     "file": "test/data/period-rain.test.ts",
+     "test": "R08：組が足りない月",
+     "wrong": "[ null, 26, 30, +0, false ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ null, 26, 30, +0, false ] to deeply equal [ null, 26, 30, 26, false ]",
+     "received": [
+      "[ null, 26, 30, +0, false ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y22",
+   "mutation": "Y22-e",
+   "why": "暦の計画を、選んだ日から導いた形と照らさない（範囲の外の 2/29 も受ける）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "6",
+   "catch": [
+    {
+     "file": "test/data/rule-versions.test.ts",
+     "test": "pair.calendar：今の版",
+     "wrong": "6",
+     "exact": true,
+     "check": "pair.calendar@1 範囲の外の2月29日_2020年：欄の数",
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: pair.calendar@1 範囲の外の2月29日_2020年：欄の数: expected 6 to be 1 // Object.is equality",
+     "received": [
+      "6"
      ],
      "reason": "狙った誤答で落ちた"
     }

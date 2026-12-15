@@ -1465,13 +1465,13 @@
     },
     {
      "module": "shared/claims/period.ts",
-     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})",
-     "expect": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|value|||period.rainTotal@1|band.complete@1+pair.plan@1"
+     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})",
+     "expect": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|value|||period.rainTotal@1|band.complete@1+pair.weekday@1"
     },
     {
      "module": "shared/claims/period.ts",
-     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})",
-     "expect": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|diff|2025-11-02..2025-11-03||morning|sameWeekday|period.rainTotal@1|band.complete@1+pair.plan@1"
+     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})",
+     "expect": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|diff|2025-11-02..2025-11-03||morning|sameWeekday|period.rainTotal@1|band.complete@1+pair.weekday@1"
     },
     {
      "module": "shared/claims/period.ts",
@@ -1511,7 +1511,7 @@
      "replace": "`${sp.from}..${sp.to}`, sp.days ?? \"\", \"\"]",
      "probe": {
       "module": "shared/claims/period.ts",
-      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})"
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})"
      },
      "catch": [
       {
@@ -1522,7 +1522,7 @@
       {
        "file": "test/data/claims-key.test.ts",
        "test": "どの側でも鍵が選び方に従う（MK-12・T03・T04） 差も、選んだ日々と時間帯で別の鍵",
-       "wrong": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|band.complete@1+pair.plan@1",
+       "wrong": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|band.complete@1+pair.weekday@1",
        "exact": true
       }
      ]
@@ -1553,7 +1553,7 @@
      "replace": "k.side === \"diff\" ? [\"||\", k.partner]",
      "probe": {
       "module": "shared/claims/period.ts",
-      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})"
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})"
      },
      "catch": [
       {
@@ -1576,7 +1576,7 @@
      "replace": "k.def",
      "probe": {
       "module": "shared/claims/period.ts",
-      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})"
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})"
      },
      "catch": [
       {
@@ -2027,7 +2027,7 @@
     },
     {
      "id": "Y16-b",
-     "why": "B の相手の無い日に 2/29 でない日を入れても通す",
+     "why": "B の相手の無い日に 2/29 でない日を入れても通す（12/15 から、暦の計画は選んだ日から導いた形とも照らすので、こちらの確かめを外しても、その照らし合わせで断る。断ることは保たれる）",
      "file": "shared/claims/plan.ts",
      "find": "const strayB = onlyB.find((d) => inB.has(d) || d.slice(5) !== \"02-29\");",
      "replace": "const strayB = onlyB.find((d) => inB.has(d));",
@@ -2035,7 +2035,7 @@
       {
        "file": "test/data/claims-plan.test.ts",
        "test": "相手の無い日も確かめる（K2-02・R08） B の相手の無い日は 2/29 だけ",
-       "wrong": "通った",
+       "wrong": "比べ方の計画：暦の前年の組と相手の無い日が、選んだ日から導いた形と違う",
        "exact": true
       }
      ]
@@ -2074,8 +2074,8 @@
      "id": "Y16-e",
      "why": "相手の無い日を足す差が、採用した組でなく渡された全部の組を使う（欠けた 2/19 の相手の 10mm を数える）",
      "file": "shared/wpe/public.ts",
-     "find": "const paired = new Set([...used.a, ...used.b]);",
-     "replace": "const paired = new Set(days.a.flatMap((d, i) => [d.date, days.b[i]!.date]));",
+     "find": "const A = side(days.a, only.a, used.a);\n  const B = side(days.b, only.b, used.b);",
+     "replace": "const A = side(days.a, only.a, days.a.map((d) => d.date));\n  const B = side(days.b, only.b, days.b.map((d) => d.date));",
      "catch": [
       {
        "file": "test/wpe/pair-diff.test.ts",
@@ -2308,7 +2308,7 @@
      "catch": [
       {
        "file": "test/data/rule-versions.test.ts",
-       "test": "pair.plan：今の版",
+       "test": "pair.calendar：今の版",
        "wrong": "暦の前年_うるう年の2月末.onlyA=[]",
        "exact": true
       }
@@ -2363,13 +2363,13 @@
      "id": "Y19-f",
      "why": "期間の主張に、帯を選んでも時間帯の決まりの版を入れない",
      "file": "shared/claims/period.ts",
-     "find": "rulesOf(\"pair.plan\", pl.bands && \"band.complete\")",
-     "replace": "rulesOf(\"pair.plan\")",
+     "find": "rulesOf(pl.partner === \"sameWeekday\" ? \"pair.weekday\" : \"pair.calendar\", pl.bands && \"band.complete\")",
+     "replace": "rulesOf(pl.partner === \"sameWeekday\" ? \"pair.weekday\" : \"pair.calendar\")",
      "catch": [
       {
        "file": "test/data/claims-key.test.ts",
        "test": "帯を選んだ期間の主張は、時間帯の決まりの版も持つ",
-       "wrong": "出た：[\"pair.plan@1\",\"pair.plan@1\",\"pair.plan@1\"]"
+       "wrong": "出た：[\"pair.weekday@1\",\"pair.weekday@1\",\"pair.weekday@1\"]"
       }
      ]
     },
@@ -2555,6 +2555,99 @@
        "file": "test/data/claims-adopted.test.ts",
        "test": "同じ時刻が 2 つ：雨は値にせず、時刻とわけを残す",
        "wrong": "時:予定の時刻に行が無い"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y22",
+   "rule": "月・年の雨の主張は、確かめた計画と、計画の日ごとの入力からだけ作る（出来合いの差を受けない）。入力の日・時間帯が計画と違えば断る。暦の計画は選んだ日から導いた形だけ。片側を足す入口は両側の使った日を別々に持つ。組が足りないときも判明した採用の組を残す",
+   "weight": "必須",
+   "source": "12/15 再審査 2 回目 K3-02・K3-03・MK-05・MK-08、渡辺さんの方針（14:44）・暦の版（15:07）、月・年の雨の実装計画 PR 2（R05〜R08・R11）",
+   "scope": "shared/claims/periodRain.ts、shared/claims/plan.ts、shared/wpe/public.ts pairDiffOf・pairDiffWithOnlyOf",
+   "canon": {
+    "define": "shared/claims/periodRain.ts PeriodRainInput・PeriodRain",
+    "compute": "shared/claims/periodRain.ts periodRainOf",
+    "use": [
+     "（PR 3・4 で月・年の概要）"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y22-a",
+     "why": "入力の日を計画と照らさない（別の日の入力でも主張を作る）",
+     "file": "shared/claims/periodRain.ts",
+     "find": "  checkInput(plan, input);\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/period-rain.test.ts",
+       "test": "別の日（11/5〜6）の入力は断る",
+       "wrong": "通った",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y22-b",
+     "why": "時間帯を計画と照らさない",
+     "file": "shared/claims/periodRain.ts",
+     "find": "  if (!same(input.bands ?? [], plan.bands ?? [])) throw new Error(\"雨の入口：時間帯が計画と違う\");\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/period-rain.test.ts",
+       "test": "別の時間帯の入力は断る",
+       "wrong": "通った",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y22-c",
+     "why": "片側を足す入口で、両側の使った日を 1 つの集まりにする（K3-03 の前の形）",
+     "file": "shared/wpe/public.ts",
+     "find": "const A = side(days.a, only.a, used.a);\n  const B = side(days.b, only.b, used.b);",
+     "replace": "const A = side(days.a, only.a, [...used.a, ...used.b]);\n  const B = side(days.b, only.b, [...used.a, ...used.b]);",
+     "catch": [
+      {
+       "file": "test/data/period-rain.test.ts",
+       "test": "R07：片側を足す入口は",
+       "wrong": "[ 109, 9, 9, 9, 9 ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y22-d",
+     "why": "組が足りないとき、採用の組を捨てる",
+     "file": "shared/wpe/public.ts",
+     "find": "used: { a: sa.points.filter((_, i) => paired[i]).map((p) => p.t), b: sb.points.filter((_, i) => paired[i]).map((p) => p.t) } } } };",
+     "replace": "used: { a: [], b: [] } } } };",
+     "catch": [
+      {
+       "file": "test/data/period-rain.test.ts",
+       "test": "R08：組が足りない月",
+       "wrong": "[ null, 26, 30, +0, false ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y22-e",
+     "why": "暦の計画を、選んだ日から導いた形と照らさない（範囲の外の 2/29 も受ける）",
+     "file": "shared/claims/plan.ts",
+     "find": "if (partner === \"calendar\" || partner === \"common\") {",
+     "replace": "if (false) {",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "pair.calendar：今の版",
+       "wrong": "6",
+       "exact": true,
+       "check": "pair.calendar@1 範囲の外の2月29日_2020年：欄の数"
       }
      ]
     }

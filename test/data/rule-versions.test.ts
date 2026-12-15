@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { dayValueClaim } from "../../shared/claims/day";
 import { planFor, planOf } from "../../shared/claims/plan";
-import { RULE_REV, type RuleId } from "../../shared/claims/rules";
+import { RETIRED_RULE_REV, RULE_REV, type RuleId } from "../../shared/claims/rules";
 import { hoursOf, SUN_DAY } from "../../shared/timeBands";
 import type { WeatherRow } from "../../shared/types";
 import { aggDayOf, rowIn } from "../../src/bandRow";
@@ -49,7 +49,7 @@ const cases: Record<RuleId, () => Record<string, unknown>> = {
     帯の確定か取得時刻は時間の記録から: aggDayOf(storeOf(hours(), { hoursKind: "variable" }), ST, D, null, noon),
     日の確定か取得時刻は日の記録から: aggDayOf(storeOf(hours(), { hoursKind: "variable" }), ST, D, null, null),
   }),
-  "pair.plan": () => {
+  "pair.weekday": () => {
     const said = (f: () => unknown) => {
       try {
         return f();
@@ -59,15 +59,33 @@ const cases: Record<RuleId, () => Record<string, unknown>> = {
     };
     return {
       前年同曜日: planFor("sameWeekday", ["2026-11-03", "2026-11-01", "2026-11-02"], ["noon"]),
+      前年同曜日に相手の無い日: said(() => planOf({ partner: "sameWeekday", a: [], b: [], onlyA: ["2024-02-29"] })),
+      決まりに合わない相手: said(() => planOf({ partner: "sameWeekday", a: ["2026-11-01"], b: ["2025-11-01"] })),
+    };
+  },
+  "pair.calendar": () => {
+    const said = (f: () => unknown) => {
+      try {
+        return f();
+      } catch {
+        return "断る";
+      }
+    };
+    const feb = (y: number) => Array.from({ length: 28 }, (_, i) => `${y}-02-${String(i + 1).padStart(2, "0")}`);
+    const ok = planFor("calendar", ["2025-02-28", "2025-03-01"]);
+    return {
       暦の前年_うるう年の2月末: planFor("calendar", ["2024-02-28", "2024-02-29", "2024-03-01"]),
-      暦の前年_うるう年の翌年の2月末: planFor("calendar", ["2025-02-28", "2025-03-01"]),
+      暦の前年_うるう年の翌年の2月末: ok,
       暦の前年_ふつうの年: planFor("calendar", ["2026-01-03", "2026-01-01", "2026-01-02"]),
       // 暦の前年は、とびの無い日々の決まり（sameRangeBack）。とびのある日々は、相手の無い日が 2/29 でなくなるので計画にしない。
       暦の前年_とびのある日々: said(() => planFor("calendar", ["2026-12-31", "2026-01-01"])),
       相手のある日を相手の無い日に移す: said(() => planOf({ partner: "calendar", a: ["2024-02-28"], b: ["2023-02-28"], onlyA: ["2024-03-01"] })),
-      前年同曜日に相手の無い日: said(() => planOf({ partner: "sameWeekday", a: [], b: [], onlyA: ["2024-02-29"] })),
       Bの相手の無い日が2月29日でない: said(() => planOf({ partner: "calendar", a: [], b: [], onlyB: ["2024-02-28"] })),
-      決まりに合わない相手: said(() => planOf({ partner: "sameWeekday", a: ["2026-11-01"], b: ["2025-11-01"] })),
+      // 12/15 再審査 2 回目 K3-02・実装計画 R06：選んだ日から導いた形だけを受ける。
+      範囲の外の2月29日_2020年: said(() => planOf({ partner: "calendar", a: ok.a, b: ok.b, onlyB: ["2020-02-29"] })),
+      範囲の外の2月29日_11月の計画: said(() => planOf({ partner: "calendar", a: ["2025-11-01", "2025-11-02"], b: ["2024-11-01", "2024-11-02"], onlyB: ["2024-02-29"] })),
+      正しい2月29日を落とす: said(() => planOf({ partner: "calendar", a: ok.a, b: ok.b })),
+      暦の前年_2月まるごと_うるう年の翌年: planFor("calendar", feb(2025)).onlyB,
     };
   },
   "day.target": () => {
@@ -119,9 +137,11 @@ describe("決まりの版と境目の期待（MK-07・T26）", () => {
       }
     });
   }
-  it("記録は、どの決まりも 1 から今の版まで（先の版・知らない決まりが無い）", () => {
+  it("記録は、どの決まりも 1 から今の版まで（先の版・知らない決まりが無い。使わなくなった決まりの行は残る）", () => {
     const keys = Object.keys(rec).sort();
-    const want = (Object.keys(RULE_REV) as RuleId[]).flatMap((id) => Array.from({ length: RULE_REV[id] }, (_, i) => `${id}@${i + 1}`)).sort();
+    // 使わなくなった決まり（RETIRED_RULE_REV）の行も残す（前の版の記録は消さない）。
+    const revs: [string, number][] = [...(Object.keys(RULE_REV) as RuleId[]).map((id) => [id, RULE_REV[id]] as [string, number]), ...Object.entries(RETIRED_RULE_REV)];
+    const want = revs.flatMap(([id, rev]) => Array.from({ length: rev }, (_, i) => `${id}@${i + 1}`)).sort();
     expect(keys).toEqual(want);
   });
 });

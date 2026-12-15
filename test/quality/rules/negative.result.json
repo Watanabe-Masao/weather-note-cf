@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/negative.json",
  "only": false,
- "head": "8be98983",
- "at": "2026-12-15T06:24:12.672Z",
+ "head": "72cb7e86",
+ "at": "2026-12-15T06:50:01.441Z",
  "results": [
   {
    "rule": "NEG-D6",
@@ -140,7 +140,7 @@
    "catch": [
     {
      "file": "test/data/rule-versions.test.ts",
-     "test": "pair.plan：今の版",
+     "test": "pair.calendar：今の版",
      "wrong": "内部の名前を替えただけなので落ちない",
      "exact": true,
      "echo": false,
