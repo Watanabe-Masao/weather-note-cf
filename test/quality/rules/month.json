@@ -1465,13 +1465,13 @@
     },
     {
      "module": "shared/claims/period.ts",
-     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})",
-     "expect": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|value|||period.rainTotal@1|band.complete@1+pair.plan@1"
+     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})",
+     "expect": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|value|||period.rainTotal@1|band.complete@1+pair.weekday@1"
     },
     {
      "module": "shared/claims/period.ts",
-     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})",
-     "expect": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|diff|2025-11-02..2025-11-03||morning|sameWeekday|period.rainTotal@1|band.complete@1+pair.plan@1"
+     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})",
+     "expect": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|diff|2025-11-02..2025-11-03||morning|sameWeekday|period.rainTotal@1|band.complete@1+pair.weekday@1"
     },
     {
      "module": "shared/claims/period.ts",
@@ -1511,7 +1511,7 @@
      "replace": "`${sp.from}..${sp.to}`, sp.days ?? \"\", \"\"]",
      "probe": {
       "module": "shared/claims/period.ts",
-      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})"
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})"
      },
      "catch": [
       {
@@ -1522,7 +1522,7 @@
       {
        "file": "test/data/claims-key.test.ts",
        "test": "どの側でも鍵が選び方に従う（MK-12・T03・T04） 差も、選んだ日々と時間帯で別の鍵",
-       "wrong": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|band.complete@1+pair.plan@1",
+       "wrong": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|band.complete@1+pair.weekday@1",
        "exact": true
       }
      ]
@@ -1553,7 +1553,7 @@
      "replace": "k.side === \"diff\" ? [\"||\", k.partner]",
      "probe": {
       "module": "shared/claims/period.ts",
-      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})"
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})"
      },
      "catch": [
       {
@@ -1576,7 +1576,7 @@
      "replace": "k.def",
      "probe": {
       "module": "shared/claims/period.ts",
-      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})"
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.weekday@1'})"
      },
      "catch": [
       {
@@ -2308,7 +2308,7 @@
      "catch": [
       {
        "file": "test/data/rule-versions.test.ts",
-       "test": "pair.plan：今の版",
+       "test": "pair.calendar：今の版",
        "wrong": "暦の前年_うるう年の2月末.onlyA=[]",
        "exact": true
       }
@@ -2363,13 +2363,13 @@
      "id": "Y19-f",
      "why": "期間の主張に、帯を選んでも時間帯の決まりの版を入れない",
      "file": "shared/claims/period.ts",
-     "find": "rulesOf(\"pair.plan\", pl.bands && \"band.complete\")",
-     "replace": "rulesOf(\"pair.plan\")",
+     "find": "rulesOf(pl.partner === \"sameWeekday\" ? \"pair.weekday\" : \"pair.calendar\", pl.bands && \"band.complete\")",
+     "replace": "rulesOf(pl.partner === \"sameWeekday\" ? \"pair.weekday\" : \"pair.calendar\")",
      "catch": [
       {
        "file": "test/data/claims-key.test.ts",
        "test": "帯を選んだ期間の主張は、時間帯の決まりの版も持つ",
-       "wrong": "出た：[\"pair.plan@1\",\"pair.plan@1\",\"pair.plan@1\"]"
+       "wrong": "出た：[\"pair.weekday@1\",\"pair.weekday@1\",\"pair.weekday@1\"]"
       }
      ]
     },

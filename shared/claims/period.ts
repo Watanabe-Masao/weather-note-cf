@@ -82,7 +82,7 @@ export function claimKeyText(k: ClaimKey): string {
 }
 
 /** 期間の主張の決まり：比べ方の計画はいつも、時間帯の決まりは帯を選んだときだけ。 */
-const periodRules = (pl: ComparePlan) => rulesOf("pair.plan", pl.bands && "band.complete");
+const periodRules = (pl: ComparePlan) => rulesOf(pl.partner === "sameWeekday" ? "pair.weekday" : "pair.calendar", pl.bands && "band.complete");
 
 /** 計画の両側の集まり（相手の無い日も入れる。審査の判断 3）。 */
 const setsOf = (pl: ComparePlan) => ({ a: setOf([...pl.a, ...pl.onlyA], pl.bands), b: setOf([...pl.b, ...pl.onlyB], pl.bands) });

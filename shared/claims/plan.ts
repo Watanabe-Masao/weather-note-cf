@@ -68,6 +68,14 @@ export function planOf(p: PlanInput): ComparePlan {
   if (strayA != null) throw new Error(`比べ方の計画：${strayA} は相手のある日（相手の無い日に入れない）`);
   const strayB = onlyB.find((d) => inB.has(d) || d.slice(5) !== "02-29");
   if (strayB != null) throw new Error(`比べ方の計画：${strayB} は B の相手の無い日（2/29）ではない`);
+  // 暦の前年（共通の差・暦の差）は、選んだ日（A の組の日と相手の無い日）から一度だけ導いた形だけを受ける（12/15 再審査 2 回目 K3-02、
+  // 実装計画 PR 2・R06：前は 2/29 で終わる日なら、選んだ範囲の外の 2/29（2020/2/29 など）も、正しい 2/29 を落とした計画も受けた）。
+  if (partner === "calendar" || partner === "common") {
+    const sel = [...a, ...onlyA].sort();
+    const want = sel.length ? sameDatePairs(sel) : { a: [], b: [], onlyA: [], onlyB: [] };
+    const same = (x: readonly string[], y: readonly string[]) => x.length === y.length && x.every((d, i) => d === y[i]);
+    if (!same(a, want.a) || !same(b, want.b) || !same(onlyA, want.onlyA) || !same(onlyB, want.onlyB)) throw new Error("比べ方の計画：暦の前年の組と相手の無い日が、選んだ日から導いた形と違う");
+  }
   const bs = p.bands == null ? [] : [...new Set(p.bands)].sort();
   const plan: ComparePlan = Object.freeze({ partner, a: frozen(a), b: frozen(b), onlyA: frozen(onlyA), onlyB: frozen(onlyB), bands: bs.length ? frozen(bs) : null });
   made.add(plan);
