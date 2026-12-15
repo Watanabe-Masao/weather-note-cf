@@ -1110,16 +1110,16 @@
   "n": 2,
   "why": "グラフの目盛りの値と目盛りの文字"
  },
- "src/ui/DayGlance.tsx#DayBars:toFixed": {
+ "src/ui/DayBars.tsx#DayBars:toFixed": {
   "kind": "unclassified",
   "n": 1
  },
- "src/ui/DayGlance.tsx#DayBars:Math.floor": {
+ "src/ui/DayBars.tsx#DayBars:Math.floor": {
   "kind": "geom",
   "n": 1,
   "why": "グラフの目盛りの範囲の端"
  },
- "src/ui/DayGlance.tsx#DayBars:Math.ceil": {
+ "src/ui/DayBars.tsx#DayBars:Math.ceil": {
   "kind": "geom",
   "n": 1,
   "why": "グラフの目盛りの範囲の端"
