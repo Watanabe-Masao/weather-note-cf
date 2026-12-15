@@ -51,7 +51,7 @@ describe("年の概要の前年差：相手の無い日（2/29）を足す（審
     const pr = pairsWithOnlyOf(store, "47893", p.a, p.b, p.onlyA, p.onlyB);
     const old = pairsOf(store, "47893", p.a, p.b);
     expect(pr.rain?.d).toBeCloseTo(old.rain!.d, 9);
-    expect(pr.rain?.only?.a).toEqual([{ date: "2024-02-29", used: false }]);
+    expect(pr.rain?.only?.a).toEqual([{ date: "2024-02-29", used: false, why: "absent" }]); // why：値が無い（資料不足と分ける、K4-05）
   });
   it("組が欠け（10% まで）、2/29 に値：組の数はそのまま（364）、2/29 は足す。項目ごと（日照だけ欠け）", () => {
     const p = sameDatePairs(span("2024-01-01", "2024-12-31"));

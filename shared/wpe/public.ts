@@ -219,9 +219,12 @@ export interface PairDiff {
    * 組だけの値（matched）は、2/29 を除くと言葉が変わるかの確かめ（内訳）に使う。無ければ組だけの差。
    */
   only?: {
-    /** 相手の無い日：使ったか、使ったなら演算が使った値（v。画面の内訳は店を読み直さず、これを言う。実装計画 1d）。 */
-    a: { date: string; used: boolean; v?: number }[];
-    b: { date: string; used: boolean; v?: number }[];
+    /**
+     * 相手の無い日：使ったか、使ったなら演算が使った値（v。画面の内訳は店を読み直さず、これを言う。実装計画 1d）。
+     * 使わなかったなら、そのわけ（why：値はあるが資料不足 insufficient／値が無い absent。注記が「値が無く」と取り違えない。再審査 3 回目 K4-05）。
+     */
+    a: { date: string; used: boolean; v?: number; why?: "insufficient" | "absent" }[];
+    b: { date: string; used: boolean; v?: number; why?: "insufficient" | "absent" }[];
     matched: { a: number; b: number };
     /** 相手の無い日のうち、値を足した確定前の日（暦の差だけの印。共通の日の差には付けない。12/15 意味の鍵の再審査 K2-05・R07）。 */
     provisional: string[];
@@ -335,14 +338,14 @@ export function pairDiffWithOnlyOf(
     const provisional = new Set(facts.provisional);
     const ok = new Set(usable(s, op).points.map((p) => p.t));
     const extraSet = new Set(extra.map((d) => d.date));
-    const used: { date: string; used: boolean; v?: number }[] = [];
+    const used: { date: string; used: boolean; v?: number; why?: "insufficient" | "absent" }[] = [];
     const prov: string[] = [];
     const masked: Series = {
       ...s,
       points: s.points.map((p, i) => {
         const date = all[i].date;
         if (extraSet.has(date)) {
-          used.push({ date, used: ok.has(p.t), ...(ok.has(p.t) && "v" in p.val ? { v: p.val.v } : {}) });
+          used.push({ date, used: ok.has(p.t), ...(ok.has(p.t) && "v" in p.val ? { v: p.val.v } : { why: "v" in p.val && p.val.q === "insufficient" ? "insufficient" : "absent" }) });
           if (ok.has(p.t) && provisional.has(date)) prov.push(date);
           return ok.has(p.t) ? p : { t: p.t, val: { none: "undetermined" as const } };
         }

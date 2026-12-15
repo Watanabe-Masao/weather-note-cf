@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "e9c0380a",
- "at": "2026-12-15T10:36:15.805Z",
+ "head": "422dd8b7",
+ "at": "2026-12-15T11:32:16.411Z",
  "results": [
   {
    "rule": "Y6",
@@ -3339,6 +3339,60 @@
      "message": "AssertionError: expected false to be true // Object.is equality",
      "received": [
       "false"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y27",
+   "mutation": "Y27-a",
+   "why": "演算が、入れなかった 2/29 のわけを分けない（前の形：注記は「値が無く」だけ）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "absent",
+   "catch": [
+    {
+     "file": "test/data/leap-note-why.test.ts",
+     "test": "資料不足の 20mm：わけは insufficient、注記は「資料不足のため」",
+     "wrong": "absent",
+     "exact": false,
+     "echoOk": "同じ文字は「値が無い」の試験の期待にある。資料不足の試験で出れば、演算がわけを分けずに absent にしたこと",
+     "echo": true,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ 'absent', …(1) ] to deeply equal [ 'insufficient', …(1) ]",
+     "received": [
+      "[ 'absent', …(1) ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y27",
+   "mutation": "Y27-b",
+   "why": "月ごとのページの注で、資料不足の 2/29 を「値が無い」と言う（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "2/29 は値が無い",
+   "catch": [
+    {
+     "file": "test/data/year-feb-note.test.ts",
+     "test": "2/29 が資料不足：値に「]」を添えて資料不足と言う",
+     "wrong": "2/29 は値が無い",
+     "exact": false,
+     "echoOk": "同じ文字は「値が無ければ値が無い」の場合の期待にある。資料不足の 2/29 で出れば、注が資料不足を値の無さと言ったこと",
+     "echo": true,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '2 月は 2024年 29日・2023年 28日（2/29 は値が無い）。' to be '2 月は 2024年 29日・2023年 28日（2/29 の雨 15.5…' // Object.is equality",
+     "received": [
+      "2 月は 2024年 29日・2023年 28日（2/29 は値が無い）。"
      ],
      "reason": "狙った誤答で落ちた"
     }

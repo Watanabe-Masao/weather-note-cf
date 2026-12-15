@@ -206,7 +206,9 @@ export function febNoteText(f: FebNote | null, metric: "temp" | "rain" | "sun", 
         : null
       : v(metric) != null
         ? `${at} の${metric === "rain" ? "雨" : "日照"} ${formatNumber(v(metric)!, 1)}${metric === "rain" ? "mm" : "時間"}`
-        : `${at} は値が無い`;
+        : r && isInsufficient(r, metric) && num(r[metric]) != null
+          ? `${at} の${metric === "rain" ? "雨" : "日照"} ${formatNumber(num(r[metric])!, 1)}]${metric === "rain" ? "mm" : "時間"}（資料不足）` // 決定 (a)：値に「]」（K4-05）
+          : `${at} は値が無い`;
   return `2 月は ${year}年 ${f.a}日・${prev}年 ${f.b}日${value ? `（${value}）` : ""}。`;
 }
 
