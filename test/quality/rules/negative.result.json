@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/negative.json",
  "only": false,
- "head": "fce98007",
- "at": "2026-12-15T08:11:15.294Z",
+ "head": "ee8a8197",
+ "at": "2026-12-15T08:23:46.573Z",
  "results": [
   {
    "rule": "NEG-D6",
