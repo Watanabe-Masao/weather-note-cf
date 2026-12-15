@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/state.json",
  "only": false,
- "head": "9045721c",
- "at": "2026-12-15T11:58:44.743Z",
+ "head": "7f13903f",
+ "at": "2026-12-15T15:56:23.330Z",
  "results": [
   {
    "rule": "S1",
@@ -692,6 +692,58 @@
      "message": "Error: 名前が無い：loading",
      "received": [
       "Error: 名前が無い：loading"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S11",
+   "mutation": "S11-a",
+   "why": "速報を 1 回のセッションに 1 回しか取らない（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "1",
+   "catch": [
+    {
+     "file": "test/data/store.test.ts",
+     "test": "直近の日の速報で雨・日照が欠けている間は",
+     "wrong": "1",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 1 to be 2 // Object.is equality",
+     "received": [
+      "1"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S11",
+   "mutation": "S11-b",
+   "why": "そろったあとも取り直し続ける",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "3",
+   "catch": [
+    {
+     "file": "test/data/store.test.ts",
+     "test": "直近の日の速報で雨・日照が欠けている間は",
+     "wrong": "3",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 3 to be 2 // Object.is equality",
+     "received": [
+      "3"
      ],
      "reason": "狙った誤答で落ちた"
     }

@@ -841,6 +841,53 @@
    "fills": [
     "欠けを「出さない」の形にしたあと、無いわけの印に正しく分けるか"
    ]
+  },
+  {
+   "id": "S11",
+   "rule": "直近の日（前の 2 日）の速報で、雨・日照の日の値が欠けている間は、今日の観測と同じ間隔（LIVE_EVERY）で取り直す。そろったら取り直さない（日付をまたいだ直後、前の日の 24 時の観測が出る前に取った速報が、そのまま残らないように）",
+   "weight": "必須",
+   "source": "12/16 00:05 渡辺さん「日を跨いだ時のこの暫定表示なんとかなりませんか」（③）",
+   "scope": "src/data/store.ts refreshLive・recentGap",
+   "canon": {
+    "define": "src/data/store.ts recentGap",
+    "compute": "src/data/store.ts refreshLive",
+    "use": [
+     "src/App.tsx などの refreshLive を呼ぶ所（見えたとき・1 分ごと）"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "S11-a",
+     "why": "速報を 1 回のセッションに 1 回しか取らない（前の形）",
+     "file": "src/data/store.ts",
+     "find": "if (!LIVE_KEYS.some((p) => key.startsWith(p)) && !this.recentGap(key)) continue;",
+     "replace": "if (!LIVE_KEYS.some((p) => key.startsWith(p))) continue;",
+     "catch": [
+      {
+       "file": "test/data/store.test.ts",
+       "test": "直近の日の速報で雨・日照が欠けている間は",
+       "wrong": "1",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "S11-b",
+     "why": "そろったあとも取り直し続ける",
+     "file": "src/data/store.ts",
+     "find": "return !!row && RECENT_FIELDS.some((k) => row[k] == null);",
+     "replace": "return true;",
+     "catch": [
+      {
+       "file": "test/data/store.test.ts",
+       "test": "直近の日の速報で雨・日照が欠けている間は",
+       "wrong": "3",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [
