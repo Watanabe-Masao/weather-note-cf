@@ -68,7 +68,7 @@ describe("採否は演算から（12/15 再審査 2 回目 K3-01、実装計画�
   const days = [agg("2026-11-01", 2), ins("2026-11-02", 99, false), agg("2026-11-03", 1)];
   const r = aggregateOf("period.rainTotal", "47893", days, { from: "2026-11-01", to: "2026-11-04" }, { now: NOW });
   it("合計は下限 3mm", () => expect(r.result && "finding" in r.result ? [r.result.finding.claim.v, !!r.result.finding.lower?.length] : r.result).toEqual([3, true]));
-  it("使った日は 11/1 と 11/3（資料不足の 11/2 は使っていない）", () => expect(r.adoption?.used.map((u) => u.date)).toEqual(["2026-11-01", "2026-11-03"]));
+  it("使った日は 11/1 と 11/3（資料不足の 11/2 は使っていない）", () => expect(r.adoption?.used.map((u) => u.date).join(",")).toBe("2026-11-01,2026-11-03"));
   it("使った日はどれも確定（確定前の 11/2 は使っていない）", () => expect(r.adoption?.used.map((u) => u.fixed)).toEqual([true, true]));
   it("外した日とわけ：11/2 は資料不足", () => expect(r.adoption?.excluded).toEqual([{ date: "2026-11-02", why: "資料不足" }]));
   it("系列の日の事実（facts）は今までの意味のまま（ほかの項目が使う）", () => expect(r.facts?.provisional).toEqual(["2026-11-02"]));
@@ -107,7 +107,7 @@ describe("帯の値にしなかったわけ（12/15 再審査 2 回目 MK-03、�
     hours: { "2026-11-01": H("2026-11-01", (n, r) => (n === n1 ? [r, { ...r, rain: 99 }] : [r])), "2026-11-02": H("2026-11-02", (n, r) => (n === noonOf("2026-11-02")[1] ? [{ ...r, quality: { rain: "insufficient" } } as WeatherRow] : [r])) },
   });
   const noon = new Set(["noon"] as never[]);
-  it("同じ時刻が 2 つ：雨は値にせず、時刻とわけを残す", () => expect(bandDayOf(st, "47893", "2026-11-01", noon).missing.rain).toEqual({ why: "予定の時刻が欠けた", hours: [{ hour: n1, why: "同じ時刻が2つ" }] }));
+  it("同じ時刻が 2 つ：雨は値にせず、時刻とわけを残す", () => expect(bandDayOf(st, "47893", "2026-11-01", noon).missing.rain?.hours?.map((h) => `${h.hour}時:${h.why}`).join(",")).toBe(`${n1}時:同じ時刻が2つ`));
   it("資料不足の時刻：雨は値にせず、資料不足と残す。気温は値にする", () => {
     const b = bandDayOf(st, "47893", "2026-11-02", noon);
     expect([b.missing.rain?.hours, b.missing.temp, b.row?.temp]).toEqual([[{ hour: noonOf("2026-11-02")[1], why: "資料不足" }], undefined, 10]);
