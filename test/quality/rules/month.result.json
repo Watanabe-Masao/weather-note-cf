@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "2ba24577",
- "at": "2026-12-15T07:45:51.087Z",
+ "head": "fce98007",
+ "at": "2026-12-15T08:06:50.431Z",
  "results": [
   {
    "rule": "Y6",
@@ -3183,6 +3183,58 @@
      "message": "AssertionError: expected '///' to be '2025-11-01,2025-11-08,2025-11-15,2025…' // Object.is equality",
      "received": [
       "///"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y24",
+   "mutation": "Y24-a",
+   "why": "演算が、相手の無い日に使った値を返さない（画面の内訳が言えなくなる。前は店を読み直して埋めていた）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "undefined",
+   "catch": [
+    {
+     "file": "test/data/year-rain-parent.test.ts",
+     "test": "寄りの言葉の 2/29 の内訳は、演算が使った 2/29 の値（100.0mm）",
+     "wrong": "undefined",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected undefined to be '100.0' // Object.is equality",
+     "received": [
+      "undefined"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y24",
+   "mutation": "Y24-b",
+   "why": "年の画面が、雨の組の差を入口の答えから入れない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "undefined",
+   "catch": [
+    {
+     "file": "test/data/year-rain-parent.test.ts",
+     "test": "寄りの言葉の 2/29 の内訳は、演算が使った 2/29 の値（100.0mm）",
+     "wrong": "undefined",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected undefined to be '100.0' // Object.is equality",
+     "received": [
+      "undefined"
      ],
      "reason": "狙った誤答で落ちた"
     }

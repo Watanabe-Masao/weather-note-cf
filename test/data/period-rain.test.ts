@@ -1,6 +1,8 @@
 // 月・年の雨の入口（shared/claims/periodRain.ts、実装計画 PR 2、渡辺さんの方針 12/15 14:44「計画が問いを決め、演算が答えと根拠を一緒に返す」）。
 // 計画と、計画の日ごとの入力だけから、単独の値・組の差・主張を作る。出来合いの差は受けない。答えは手で書いた（反証は実装計画 03 の R05・R07・R08・R11）。
 import { describe, expect, it } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { claimKeyText, monthRainClaims, yearRainClaims } from "../../shared/claims/period";
 import { planFor, type ComparePlan } from "../../shared/claims/plan";
 import { periodRainOf, type PeriodRainInput } from "../../shared/claims/periodRain";
@@ -101,5 +103,19 @@ describe("組の差の採否（R07・R08・R11）", () => {
     const plan = planFor("calendar", [...Object.keys(rows).filter((d) => d.startsWith("2024"))].sort());
     const r = periodRainOf({ place: STATION, grain: "year", plan }, inputOf(store, plan));
     expect([r.pair, r.short?.pairs, r.short?.expected, r.a.rain]).toEqual([null, 8, 10, 20]);
+  });
+});
+
+// 古い入口を本番から外す（実装計画 1d）：計画と、別に計算した単独の値・組の差を、別々の引数で受ける入口（monthRainClaims・yearRainClaims）は、
+// 雨の入口（periodRainOf）の中からだけ呼ぶ。画面や別の所から呼ぶと、計画と結果の結び付きを入口で確かめずに主張を作れてしまう。
+describe("古い雨の入口は、雨の入口の中からだけ（1d）", () => {
+  it("src と shared で monthRainClaims・yearRainClaims を呼ぶのは shared/claims/periodRain.ts だけ（定義の period.ts を除く）", () => {
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.(ts|tsx)$/.test(e.name) ? [join(dir, e.name)] : []));
+    const callers = [...files("src"), ...files("shared")]
+      .filter((f) => f !== join("shared", "claims", "period.ts"))
+      .filter((f) => /\b(monthRainClaims|yearRainClaims)\s*\(/.test(readFileSync(f, "utf8")))
+      .sort();
+    expect(callers).toEqual([join("shared", "claims", "periodRain.ts")]);
   });
 });

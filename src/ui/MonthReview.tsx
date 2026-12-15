@@ -286,13 +286,13 @@ export function pairsOf(store: WeatherStore | null, station: string, days: strin
  * 組でそろえた差に、相手の無い日（2/29）を足す（暦の決まり 段 2、決定 a、設計審査 L-03）。年の概要が使う。
  * 組の部分は pairsOf と同じ。相手の無い日は、使える値があればその側に足して数え直す（公開の入口 pairDiffWithOnlyOf）。
  */
-export function pairsWithOnlyOf(store: WeatherStore | null, station: string, days: string[], daysB: string[], onlyA: string[], onlyB: string[]): Pairs {
-  if (!onlyA.length && !onlyB.length) return pairsOf(store, station, days, daysB);
+export function pairsWithOnlyOf(store: WeatherStore | null, station: string, days: string[], daysB: string[], onlyA: string[], onlyB: string[], skip: StatKey | null = null): Pairs {
+  if (!onlyA.length && !onlyB.length) return pairsOf(store, station, days, daysB, null, skip);
   if (!days.length || days.length !== daysB.length) return {};
   if ([...days, ...daysB, ...onlyA, ...onlyB].some((d) => store?.getDay(station, d).state === "empty")) return {};
   const side = (ds: string[]): AggDay[] => ds.map((date) => aggDayOf(store, station, date, rowIn(store, station, date, null)));
   const out: Pairs = {};
-  for (const k of Object.keys(PAIR_MEANINGS) as StatKey[]) {
+  for (const k of (Object.keys(PAIR_MEANINGS) as StatKey[]).filter((x) => x !== skip)) {
     const r = pairDiffWithOnlyOf(PAIR_MEANINGS[k], station, { a: side(days), b: side(daysB) }, { a: side(onlyA), b: side(onlyB) });
     out[k] = r.result && "d" in r.result ? r.result : null;
     if (r.result && "short" in r.result) (out.short ??= {})[k] = r.result.short;
