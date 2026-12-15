@@ -190,7 +190,7 @@ export interface PairDiff {
    * 使った組（12/14 意味の鍵の独立審査 MK-02）：組にした A の日（日の順）。件数が同じでも、どの組を使ったかで別の答えになる。
    * B の日は比べ方の計画から決まる（shared/claims/plan.ts）。provisional は使った組の日のうち、確定前の日（両側）。
    */
-  used?: { a: string[]; provisional: string[] }; // 公開の入口は必ず持たせる（無いのは手で作った差だけ）
+  used?: { a: string[]; b: string[]; provisional: string[] }; // 公開の入口は必ず持たせる（無いのは手で作った差だけ）
   /**
    * 相手の無い日（暦の決まり、12/10 渡辺さん 決定 a・設計審査 L-03）：片側にしかない日（2/29）。値があれば a・b に入っている（used）。
    * 組だけの値（matched）は、2/29 を除くと言葉が変わるかの確かめ（内訳）に使う。無ければ組だけの差。
@@ -255,7 +255,7 @@ export function pairDiffOf(
   const usedA = sa.points.filter((_, i) => paired[i]).map((p) => p.t);
   const usedB = sb.points.filter((_, i) => paired[i]).map((p) => p.t);
   const provisional = [...usedA, ...usedB].filter((t) => prov.has(t)).sort();
-  return { answer, result: { a, b, d: a - b, pairs, expected, used: { a: usedA, provisional } } };
+  return { answer, result: { a, b, d: a - b, pairs, expected, used: { a: usedA, b: usedB, provisional } } };
 }
 
 /**
@@ -283,12 +283,11 @@ export function pairDiffWithOnlyOf(
   const op = OPS.find((o) => opName(o) === m.op)!;
   const rows = (ds: readonly AggDay[]): DayRow[] => ds.map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, ...(jst(d.fetchedAt) ? { fetchedAt: jst(d.fetchedAt)! } : {}) }));
   const ser = (ds: readonly AggDay[]) => seriesOfDayRows(m.var, rows(ds), frameOf(ds), { where, dates: ds.map((d) => d.date) }).series;
-  // 組の部分の、使える組（pairDiffOf と同じ決め方）
-  const sa = ser(days.a);
-  const sb = ser(days.b);
-  const okA = new Set(usable(sa, op).points.map((p) => p.t));
-  const okB = new Set(usable(sb, op).points.map((p) => p.t));
-  const paired = new Set(days.a.flatMap((d, i) => (okA.has(sa.points[i].t) && okB.has(sb.points[i].t) ? [d.date, days.b[i].date] : [])));
+  // 組の部分の、使える組：pairDiffOf が採用した組（同じ印）をそのまま使う。ここで並べ直した系列の位置から元の日を引き直さない
+  // （前は整列のあとの位置で元の日を引いたので、組ごと逆順に渡すと暦の差だけ変わった。12/15 意味の鍵の再審査 K2-07・R09）。
+  const used = base.result.used;
+  if (!used) throw new Error(`相手の無い日を足した差：${meaning} の使った組が無い`);
+  const paired = new Set([...used.a, ...used.b]);
   const side = (ds: readonly AggDay[], extra: readonly AggDay[]) => {
     const all = [...ds, ...extra].sort((x, y) => (x.date < y.date ? -1 : 1));
     const s = ser(all);

@@ -1659,8 +1659,8 @@
      "id": "Y11-k",
      "why": "親（月の概要）が計画に時間帯を渡さない（朝を選んでも鍵が 1 日のまま。MK-12）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "b: selB, bands: parts });",
-     "replace": "b: selB });",
+     "find": "planFor(\"sameWeekday\", sel, parts);",
+     "replace": "planFor(\"sameWeekday\", sel, null);",
      "catch": [
       {
        "file": "test/data/claims-key-parent.test.ts",
@@ -1706,8 +1706,8 @@
      "id": "Y12-a",
      "why": "組の差が使った組を持たない（件数だけで、どの組かが分からない。MK-02）",
      "file": "shared/wpe/public.ts",
-     "find": "used: { a: usedA, provisional } } };",
-     "replace": "used: { a: [], provisional } } };",
+     "find": "used: { a: usedA, b: usedB, provisional } } };",
+     "replace": "used: { a: [], b: usedB, provisional } } };",
      "catch": [
       {
        "file": "test/data/claims-conds.test.ts",
@@ -1957,6 +1957,115 @@
        "file": "test/data/empty-month-year.test.ts",
        "test": "終わった日が無いときは案内だけ（数のタイルを出さない） 1/1 に今年を開く",
        "wrong": "[ false, [ '—', '—' ] ]",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y16",
+   "rule": "比べ方の計画は入口（planOf）で一度だけ確かめて固定する：相手の無い日は、A の側は相手の無い日だけ、B の側は 2/29 だけ（前年同曜日には無い）。時間帯は一度だけ読んで並べる。作った計画は凍らせ、planOf を通らない計画と地点の無い主張は、期間の主張の入口で断る。相手の無い日を足す差は、pairDiffOf が採用した組をそのまま使う",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 K2-02・K2-03・K2-07（R06・R08・R09・R18）",
+   "scope": "月・年の雨の主張と、相手の無い日を足す差",
+   "canon": {
+    "define": "shared/claims/plan.ts planOf・planFor・checkedPlan",
+    "compute": "shared/wpe/public.ts pairDiffWithOnlyOf",
+    "use": [
+     "shared/claims/period.ts",
+     "src/ui/MonthReview.tsx",
+     "src/ui/YearReview.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y16-a",
+     "why": "相手のある日を A の相手の無い日に入れても通す（R08：同じ鍵で暦の差が別になる）",
+     "file": "shared/claims/plan.ts",
+     "find": "const strayA = onlyA.find((d) => inA.has(d) || partnerOf[partner](d) != null);",
+     "replace": "const strayA = onlyA.find((d) => inA.has(d));",
+     "catch": [
+      {
+       "file": "test/data/claims-plan.test.ts",
+       "test": "相手の無い日も確かめる（K2-02・R08） 相手のある 2/19 を両側の相手の無い日に移した計画は断る",
+       "wrong": "比べ方の計画：2023-02-19 は B の相手の無い日",
+       "echoOk": "同じ文字は「B の相手の無い日は 2/29 だけ」の試験の期待にある。この試験（2/19 を移した計画）で出れば、A の側の確かめが外れて B の側で初めて止まったこと"
+      }
+     ]
+    },
+    {
+     "id": "Y16-b",
+     "why": "B の相手の無い日に 2/29 でない日を入れても通す",
+     "file": "shared/claims/plan.ts",
+     "find": "const strayB = onlyB.find((d) => inB.has(d) || d.slice(5) !== \"02-29\");",
+     "replace": "const strayB = onlyB.find((d) => inB.has(d));",
+     "catch": [
+      {
+       "file": "test/data/claims-plan.test.ts",
+       "test": "相手の無い日も確かめる（K2-02・R08） B の相手の無い日は 2/29 だけ",
+       "wrong": "通った",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y16-c",
+     "why": "planOf を通らない手作りの計画を主張が受ける（R18）",
+     "file": "shared/claims/plan.ts",
+     "find": "if (!made.has(p)) throw",
+     "replace": "if (false && !made.has(p)) throw",
+     "catch": [
+      {
+       "file": "test/data/claims-plan.test.ts",
+       "test": "planOf を通った計画だけを主張が受ける（R18） 形の同じ手作りの計画は断る",
+       "wrong": "通った",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y16-d",
+     "why": "時間帯を固定せず、渡された反復子のまま持つ（R06：読み終えた反復子からは帯が出てこない）",
+     "file": "shared/claims/plan.ts",
+     "find": "bands: bs.length ? frozen(bs) : null });",
+     "replace": "bands: (p.bands ?? null) as never });",
+     "catch": [
+      {
+       "file": "test/data/claims-plan.test.ts",
+       "test": "帯は一度だけ読んで固定する（K2-03・R06） 一度しか読めない反復子で渡しても",
+       "wrong": "  /",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y16-e",
+     "why": "相手の無い日を足す差が、採用した組でなく渡された全部の組を使う（欠けた 2/19 の相手の 10mm を数える）",
+     "file": "shared/wpe/public.ts",
+     "find": "const paired = new Set([...used.a, ...used.b]);",
+     "replace": "const paired = new Set(days.a.flatMap((d, i) => [d.date, days.b[i]!.date]));",
+     "catch": [
+      {
+       "file": "test/wpe/pair-diff.test.ts",
+       "test": "相手の無い日を足す差は、採用した組をそのまま使う（12/15 意味の鍵の再審査 K2-07・R09） 日の順に渡す",
+       "wrong": "[ 10, 9, 10 ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y16-f",
+     "why": "地点の無い期間の主張を作る（R18）",
+     "file": "shared/claims/period.ts",
+     "find": "if (!p.place) throw new Error(\"期間の主張：地点が無い\");",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/claims-plan.test.ts",
+       "test": "planOf を通った計画だけを主張が受ける（R18） 地点の無い主張は作らない",
+       "wrong": "通った",
        "exact": true
       }
      ]

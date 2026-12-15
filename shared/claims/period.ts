@@ -7,7 +7,7 @@ import { meaningOf } from "../wpe/ledger";
 import { validDay } from "../wpe/op";
 import { SUN_BANDS } from "../timeBands";
 import { roundJma } from "../numbers";
-import type { ComparePlan } from "./plan";
+import { checkedPlan, type ComparePlan } from "./plan";
 import { CLAIM_DIGITS, type Claim, type ClaimKey, type ClaimSet, type Direction, type Partner } from "./types";
 
 /** 期間の集計の片側（MonthStats の要るところだけ）。 */
@@ -77,7 +77,13 @@ export function claimKeyText(k: ClaimKey): string {
 }
 
 /** 計画の両側の集まり（相手の無い日も入れる。審査の判断 3）。 */
-const setsOf = (pl: ComparePlan) => ({ a: setOf([...pl.a, ...(pl.onlyA ?? [])], pl.bands), b: setOf([...pl.b, ...(pl.onlyB ?? [])], pl.bands) });
+const setsOf = (pl: ComparePlan) => ({ a: setOf([...pl.a, ...pl.onlyA], pl.bands), b: setOf([...pl.b, ...pl.onlyB], pl.bands) });
+
+/** 主張の入口で確かめる（12/15 再審査 R18）：計画は planOf を通った物、地点は空でない。 */
+function checked(p: PeriodInput) {
+  checkedPlan(p.plan);
+  if (!p.place) throw new Error("期間の主張：地点が無い");
+}
 
 function single(p: PeriodInput, side: "a" | "b", partner: Partner): Claim {
   const s = p[side];
@@ -130,6 +136,7 @@ function diff(p: PeriodInput, partner: Partner, a: number | undefined, b: number
 
 /** 月の雨の合計：今年・前年同曜日の単独の値と、組の差（3 つ）。 */
 export function monthRainClaims(p: PeriodInput): Claim[] {
+  checked(p);
   if (p.plan.partner !== "sameWeekday") throw new Error(`月の雨の主張：比べ方は前年同曜日（${p.plan.partner}）`);
   return [single(p, "a", "sameWeekday"), single(p, "b", "sameWeekday"), diff(p, "sameWeekday", p.pair?.a, p.pair?.b)];
 }
@@ -139,6 +146,7 @@ export function monthRainClaims(p: PeriodInput): Claim[] {
  * 相手の無い日が無い年どうしは、共通の日の差と暦の差が同じ値になる（別の主張のまま持つ）。
  */
 export function yearRainClaims(p: PeriodInput): Claim[] {
+  checked(p);
   if (p.plan.partner !== "calendar") throw new Error(`年の雨の主張：計画は暦の前年（${p.plan.partner}）`);
   const m = p.pair?.only?.matched;
   return [

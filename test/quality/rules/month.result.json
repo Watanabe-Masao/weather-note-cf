@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "5ce3c742",
- "at": "2026-12-14T23:25:10.909Z",
+ "head": "4ea61762",
+ "at": "2026-12-14T23:59:49.040Z",
  "results": [
   {
    "rule": "Y6",
@@ -2121,6 +2121,162 @@
      "message": "AssertionError: expected [ false, [ '—', '—' ] ] to deeply equal [ true, null ]",
      "received": [
       "[ false, [ '—', '—' ] ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y16",
+   "mutation": "Y16-a",
+   "why": "相手のある日を A の相手の無い日に入れても通す（R08：同じ鍵で暦の差が別になる）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "比べ方の計画：2023-02-19 は B の相手の無い日",
+   "catch": [
+    {
+     "file": "test/data/claims-plan.test.ts",
+     "test": "相手の無い日も確かめる（K2-02・R08） 相手のある 2/19 を両側の相手の無い日に移した計画は断る",
+     "wrong": "比べ方の計画：2023-02-19 は B の相手の無い日",
+     "echoOk": "同じ文字は「B の相手の無い日は 2/29 だけ」の試験の期待にある。この試験（2/19 を移した計画）で出れば、A の側の確かめが外れて B の側で初めて止まったこと",
+     "echo": true,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '比べ方の計画：2023-02-19 は B の相手の無い日（2/29）では…' to be '比べ方の計画：2024-02-19 は相手のある日（相手の無い日に入れない）' // Object.is equality",
+     "received": [
+      "比べ方の計画：2023-02-19 は B の相手の無い日（2/29）では…"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y16",
+   "mutation": "Y16-b",
+   "why": "B の相手の無い日に 2/29 でない日を入れても通す",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "通った",
+   "catch": [
+    {
+     "file": "test/data/claims-plan.test.ts",
+     "test": "相手の無い日も確かめる（K2-02・R08） B の相手の無い日は 2/29 だけ",
+     "wrong": "通った",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '通った' to be '比べ方の計画：2023-02-19 は B の相手の無い日（2/29）では…' // Object.is equality",
+     "received": [
+      "通った"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y16",
+   "mutation": "Y16-c",
+   "why": "planOf を通らない手作りの計画を主張が受ける（R18）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "通った",
+   "catch": [
+    {
+     "file": "test/data/claims-plan.test.ts",
+     "test": "planOf を通った計画だけを主張が受ける（R18） 形の同じ手作りの計画は断る",
+     "wrong": "通った",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '通った' to be '比べ方の計画：planOf で作っていない計画は受けない' // Object.is equality",
+     "received": [
+      "通った"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y16",
+   "mutation": "Y16-d",
+   "why": "時間帯を固定せず、渡された反復子のまま持つ（R06：読み終えた反復子からは帯が出てこない）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "  /",
+   "catch": [
+    {
+     "file": "test/data/claims-plan.test.ts",
+     "test": "帯は一度だけ読んで固定する（K2-03・R06） 一度しか読めない反復子で渡しても",
+     "wrong": "  /",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '  /' to be 'morning morning morning/morning' // Object.is equality",
+     "received": [
+      "  /"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y16",
+   "mutation": "Y16-e",
+   "why": "相手の無い日を足す差が、採用した組でなく渡された全部の組を使う（欠けた 2/19 の相手の 10mm を数える）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ 10, 9, 10 ]",
+   "catch": [
+    {
+     "file": "test/wpe/pair-diff.test.ts",
+     "test": "相手の無い日を足す差は、採用した組をそのまま使う（12/15 意味の鍵の再審査 K2-07・R09） 日の順に渡す",
+     "wrong": "[ 10, 9, 10 ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ 10, 9, 10 ] to deeply equal [ 20, 9, 10 ]",
+     "received": [
+      "[ 10, 9, 10 ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y16",
+   "mutation": "Y16-f",
+   "why": "地点の無い期間の主張を作る（R18）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "通った",
+   "catch": [
+    {
+     "file": "test/data/claims-plan.test.ts",
+     "test": "planOf を通った計画だけを主張が受ける（R18） 地点の無い主張は作らない",
+     "wrong": "通った",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '通った' to be '期間の主張：地点が無い' // Object.is equality",
+     "received": [
+      "通った"
      ],
      "reason": "狙った誤答で落ちた"
     }
