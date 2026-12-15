@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/state.json",
  "only": false,
- "head": "263881a7",
- "at": "2026-12-15T15:28:13.534Z",
+ "head": "7f13903f",
+ "at": "2026-12-15T15:56:23.330Z",
  "results": [
   {
    "rule": "S1",
