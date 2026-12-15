@@ -6,20 +6,32 @@ import type { ComparePlan } from "../shared/claims/plan";
 import type { PeriodRain, PeriodRainInput } from "../shared/claims/periodRain";
 import type { AggDay } from "../shared/wpe/public";
 import type { SunBandId } from "../shared/timeBands";
-import { aggDayOf, rowIn } from "./bandRow";
+import { aggDayOf, bandDayOf } from "./bandRow";
 import type { WeatherStore } from "./data/store";
 import type { MonthStats, Pairs } from "./ui/MonthReview";
 
 export function rainInputOf(store: WeatherStore | null, station: string, plan: ComparePlan): PeriodRainInput {
   const parts: ReadonlySet<SunBandId> | null = plan.bands ? new Set(plan.bands as SunBandId[]) : null;
-  const side = (ds: readonly string[]): AggDay[] => ds.map((d) => aggDayOf(store, station, d, rowIn(store, station, d, parts), parts));
+  // 帯の日は bandDayOf のわけも一緒に持つ（12/15 再審査 3 回目 K4-04 (c)：前は rowIn で行だけを取り、わけを捨てた）。
+  const bandMiss: Record<string, { why: string; hours?: { hour: number; why: string }[] }> = {};
+  const side = (ds: readonly string[]): AggDay[] =>
+    ds.map((d) => {
+      const bd = bandDayOf(store, station, d, parts);
+      if (bd.missing.rain) bandMiss[d] = bd.missing.rain;
+      return aggDayOf(store, station, d, bd.row, parts);
+    });
   const loadingOf = (ds: readonly string[]) => ds.some((d) => store?.getDay(station, d).state === "empty" || (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)));
+  const a = side(plan.a);
+  const b = side(plan.b);
+  const onlyA = side(plan.onlyA);
+  const onlyB = side(plan.onlyB);
   return {
-    a: side(plan.a),
-    b: side(plan.b),
-    onlyA: side(plan.onlyA),
-    onlyB: side(plan.onlyB),
+    a,
+    b,
+    onlyA,
+    onlyB,
     bands: plan.bands,
+    ...(Object.keys(bandMiss).length ? { bandMiss } : {}),
     loading: { a: loadingOf([...plan.a, ...plan.onlyA]), b: loadingOf([...plan.b, ...plan.onlyB]) },
   };
 }

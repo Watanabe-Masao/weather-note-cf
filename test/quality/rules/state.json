@@ -798,8 +798,8 @@
      "id": "S10-b",
      "why": "期間の主張で、読み込み中を判定できないと持つ（前の missing と同じ）",
      "file": "shared/claims/period.ts",
-     "find": "why: s.loading ? \"loading\" : \"undetermined\"",
-     "replace": "why: \"undetermined\"",
+     "find": "why: s.loading ? \"loading\" : s.refused ? \"refused\" : \"undetermined\"",
+     "replace": "why: s.refused ? \"refused\" : \"undetermined\"",
      "probe": {
       "module": "test/support/claims-probe.ts",
       "expr": "M.monthRainClaims({place:'47893',grain:'month',plan:M.planFor('sameWeekday',Array.from({length:30},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0'))),a:{rain:null,q:{},loading:true},b:{rain:48,q:{}},pair:undefined}).find((c)=>c.role?.side==='a').value.why"

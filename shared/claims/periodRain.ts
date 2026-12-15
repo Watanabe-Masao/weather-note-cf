@@ -26,6 +26,11 @@ export interface PeriodRainInput {
   loading: { a: boolean; b: boolean };
   /** 試験の「今」（取得の時刻の確かめに使う）。 */
   now?: string;
+  /**
+   * 時間帯で絞った日の雨を値にしなかったわけ（日付ごと。src/bandRow.ts bandDayOf の missing.rain をそのまま運ぶ。12/15 再審査 3 回目 K4-04 (c)）。
+   * 帯の日は行を作り直すので、演算には「その項目の値が無い」としか見えない。外した日のわけを、ここで帯のわけに替える。
+   */
+  bandMiss?: Readonly<Record<string, { why: string; hours?: readonly { hour: number; why: string }[] }>>;
 }
 
 /** 計画と結び付いた雨の答え。主張と、主張を作った結果（画面の注記や AI に渡す数が使う）を一緒に持つ。 */
@@ -53,15 +58,25 @@ function checkInput(plan: ComparePlan, input: PeriodRainInput) {
   if (!same(input.bands ?? [], plan.bands ?? [])) throw new Error("雨の入口：時間帯が計画と違う");
 }
 
-/** 単独の値の側：演算の答えと採否から（使った日・確定前の印・下限）。 */
-function sideOf(place: string, days: readonly AggDay[], loading: boolean, now?: string): PeriodSide {
+const bandWhy = (m: NonNullable<PeriodRainInput["bandMiss"]>[string]) => (m.hours?.length ? `${m.why}（${m.hours.map((h) => `${h.hour}時：${h.why}`).join("・")}）` : m.why);
+
+/**
+ * 単独の値の側：演算の答えと採否から（使った日・確定前の印・下限・外した日とわけ）。
+ * 入口が断ったら、断ったわけを持つ（12/15 再審査 3 回目 K4-04 (a)：前は「判定できない」になり、わけが消えた）。
+ * 外した日とわけは演算の採否（adoption.excluded）から。帯の日は bandMiss のわけに替える（K4-04 (b)(c)）。
+ */
+function sideOf(place: string, days: readonly AggDay[], loading: boolean, now?: string, bandMiss?: PeriodRainInput["bandMiss"]): PeriodSide {
   if (!days.length) return { rain: null, q: {} };
   if (loading) return { rain: null, loading: true, q: {} };
   const r = aggregateOf(MEANING, place, [...days].sort((x, y) => (x.date < y.date ? -1 : 1)), frameOf(days), now ? { now } : {});
-  if (!(r.result && "finding" in r.result)) return { rain: null, q: {} };
+  if (!r.answer.ok) return { rain: null, q: {}, refused: { code: String(r.answer.refused), why: r.answer.why } };
+  const excluded = (r.adoption?.excluded ?? []).map((x) => (bandMiss?.[x.date] ? { date: x.date, why: bandWhy(bandMiss[x.date]!) } : x));
+  const ex = excluded.length ? { excluded: { rain: excluded } } : {};
+  if (!(r.result && "finding" in r.result)) return { rain: null, q: {}, ...ex };
   const f = r.result.finding;
   const used = r.adoption?.used ?? [];
   return {
+    ...ex,
     rain: f.claim.v as number,
     q: { rain: { ...(f.lower?.length ? { lower: true as const } : {}), ...(used.some((u) => !u.fixed) ? { prov: true as const } : {}) } },
     usedDays: { rain: used.map((u) => u.date) },
@@ -75,8 +90,8 @@ export function periodRainOf(p: { place: string; grain: "month" | "year"; plan: 
   const cal = plan.partner === "calendar";
   if ((p.grain === "year") !== cal) throw new Error("雨の入口：粒度と比べ方が合わない（月は前年同曜日、年は暦の前年）");
   const req = input.now ? { now: input.now } : {};
-  const a = sideOf(p.place, [...input.a, ...input.onlyA], input.loading.a, input.now);
-  const b = sideOf(p.place, [...input.b, ...input.onlyB], input.loading.b, input.now);
+  const a = sideOf(p.place, [...input.a, ...input.onlyA], input.loading.a, input.now, input.bandMiss);
+  const b = sideOf(p.place, [...input.b, ...input.onlyB], input.loading.b, input.now, input.bandMiss);
   let pair: PairDiff | null | undefined;
   let short: PairShort | undefined;
   let refused: { code: string; why: string } | undefined;

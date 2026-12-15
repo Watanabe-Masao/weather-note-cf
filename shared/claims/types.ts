@@ -129,6 +129,8 @@ export interface ClaimConds {
   onlyUsed?: string[];
   /** 片側にしかない日で、値が無くて足さなかった日。 */
   onlyUnused?: string[];
+  /** 期間の値で、演算が使わなかった日とわけ（12/15 再審査 3 回目 K4-04。帯の日は bandDayOf のわけ）。 */
+  excluded?: { date: string; why: string }[];
   /** 時間帯で絞った日の値にしなかったわけ（src/bandRow.ts bandDayOf の missing。hours は予定した時刻ごとのわけ）。 */
   bandMiss?: { why: string; hours?: { hour: number; why: string }[] };
 }
