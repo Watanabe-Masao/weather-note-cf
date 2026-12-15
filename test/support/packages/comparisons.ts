@@ -6,12 +6,12 @@
 export const COMPARISONS = {
   name: "差や比べの文を作る所",
   checks: [
-    "A 今日ここまで：今日の最高が今日ここまでの観測のとき、相手との差や比べは「今日ここまで」と言い切るか「見込み」を付けるかのどちらか。1 日の最高として言い切らない（K2-10・K3-05・K4-01）",
+    "A 今日ここまで：今日の最高が今日ここまでの観測のとき、その値から出た差（今日ここまでの差）は、主語を「今日ここまで」にして言う。予報ではないので「見込み」を付けない。向きがまだ決まらない場面（相手の方が高い）では、どこかで「このあと上がることがある」と添える。それ以外の比べ（予報の値どうし）は「見込み」でよい。1 日の最高として言い切らない（K2-10・K3-05・K4-01、12/15 21:16 渡辺さんの決定 ①）",
     "B 資料不足：比べる片方が資料不足の値なら、差の数と向きの言葉を作らない。値は「]」つきで見せるだけ（DS-10・12/15 の決定 (a)、K4-02）",
   ],
   cannot: [
     "今日ここまでの最低（上限）→ 個別（test/data/chart-today-lead.test.ts の todayLead）。共通の場面は最高だけ（観測は最高だけ替わる）",
-    "言い切ってよい向き（最高が相手より高い）で、差の大きさを下限として言っているか → 言い方の決まりの側（今は「今日ここまでの」を付けて言い切る）",
+    "添え書きがその差の文・欄に結び付いているか（表の下の注に 1 回だけ、の形も通す）→ 所ごとの試験",
     "文の意味が正しいか（向き・相手）→ 型「値から文」（packages/sentence.ts）、桁・判定の言葉 → 文の登録（packages/sentences.ts）",
   ],
 } as const;
@@ -23,6 +23,8 @@ export interface SoFarScene {
   texts: string[];
   /** 今日ここまでの最高と相手の差の大きさ（"4.0" など）。どれかの文に出ること（場面が空振りしていない＝その所が比べを言う）。 */
   diff: string;
+  /** 向きがまだ決まらない場面（相手が今日ここまでより高い）。このとき、どれかの文に「このあと上がることがある」が要る。 */
+  undecided?: boolean;
 }
 
 /** B の場面。texts は資料不足の印を付けた入力から出た文・行、control は同じ入力から印だけ外したもの。 */
@@ -57,17 +59,21 @@ export function checkSoFar(scenes: SoFarScene[]): string[] {
   for (const s of scenes) {
     if (!s.texts.length) out.push(`A ${s.name}：文が無い（場面を作り直す）`);
     else if (!s.texts.some((t) => num(t, s.diff))) out.push(`A ${s.name}：差 ${s.diff} を言う文が無い。場面が空振りしている：${s.texts.join("／")}`);
+    if (s.undecided && !s.texts.some((t) => /このあと(上がる|増える|下がる)ことがある/.test(t))) out.push(`A ${s.name}：向きがまだ決まらないのに「このあと上がることがある」が無い：${s.texts.join("／")}`);
     for (const t of s.texts) {
-      let certain = false; // 前の文が「今日ここまで」を言い切った（主語の無い次の文は、それを引き継ぐ）
+      let certain = false; // 前の文が「今日ここまで」で言った（主語の無い次の文は、それを引き継ぐ）
       for (const raw of t.split("。")) {
         const x = raw.trim();
         if (!x) continue;
-        const soFar = x.includes("今日ここまで");
-        // 「見込み」と、予報の印（ひと目の棒の名前の「（予報）」）は、言い切っていない印。
+        const soFar = x.includes("今日ここまで") || (certain && !SUBJECT.test(x));
+        // 「見込み」と、予報の印（ひと目の棒の名前の「（予報）」）は、予報の値を言う印。
         const fc = x.includes("見込み") || x.includes("（予報）");
-        const ok = soFar || fc || (certain && !SUBJECT.test(x));
-        if (COMPARE.test(x) && /\d/.test(x) && !ok) out.push(`A ${s.name}：今日の最高（今日ここまで）を 1 日の最高として言い切っている：${x}`);
-        certain = SUBJECT.test(x) || soFar ? soFar && !fc : certain;
+        if (COMPARE.test(x) && /\d/.test(x)) {
+          // 今日ここまでの差（場面の diff）は、今日ここまでを主語にして、見込みを付けずに言う（決定 ①）。
+          if (num(x, s.diff) && (!soFar || fc)) out.push(`A ${s.name}：今日ここまでの差 ${s.diff} を${fc ? "「見込み」（予報の言葉）で" : "1 日の最高として"}言っている：${x}`);
+          else if (!soFar && !fc) out.push(`A ${s.name}：今日の最高（今日ここまで）を 1 日の最高として言い切っている：${x}`);
+        }
+        certain = SUBJECT.test(x) || x.includes("今日ここまで") ? x.includes("今日ここまで") && !fc : certain;
       }
     }
   }

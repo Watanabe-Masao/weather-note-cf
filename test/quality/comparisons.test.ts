@@ -36,7 +36,8 @@ const T = "2026-12-13"; // 今日（日曜）
 const P = addDays(T, -364); // 前年同曜日 2025/12/14
 const obs = (n: number, temp: number) => ({ ...day(T, "actual", 0, 0, 0), n, temp, provider: "JMA-amedas" }) as unknown as WeatherRow;
 const HOURS = [obs(9, 20), obs(13, 17)];
-const SO_FAR = overlayObserved(day(T, "forecast", 15, 8, 3), HOURS)!;
+// 最低の予報は 7℃（相手との差 8.0 と同じ数にしない：12/15 決定 ① で、差の数を見て「見込み」で言っていないかを確かめるため）。
+const SO_FAR = overlayObserved(day(T, "forecast", 15, 7, 3), HOURS)!;
 /** A の店：昨日・先週の日曜・前年同曜日の最高が pm。ほかの日は 14℃（前年の周りは 16℃）、明日から先は予報 13℃。 */
 function soFarStore(pm: number) {
   const rows: Record<string, WeatherRow> = { [T]: SO_FAR };
@@ -46,8 +47,8 @@ function soFarStore(pm: number) {
   return storeWith(FIXED, rows, { [T]: HOURS });
 }
 const CASES = [
-  { name: "相手 24℃（今日ここまでより高い）", pm: 24, diff: "4.0" },
-  { name: "相手 12℃（今日ここまでより低い）", pm: 12, diff: "8.0" },
+  { name: "相手 24℃（今日ここまでより高い）", pm: 24, diff: "4.0", undecided: true },
+  { name: "相手 12℃（今日ここまでより低い）", pm: 12, diff: "8.0", undecided: false },
 ];
 
 const D = "2026-12-12"; // 資料不足の日（土曜）
@@ -154,7 +155,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
       // 12/13 は前日（12/12）が資料不足：前との比べと上がり下がりの幅だけ（先との比べ・順位は 12/12 を相手にしない）。
       const next = /^day\.(flowBack|monthStep)/;
       return {
-        soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, texts: insightTexts(flow(soFarStore(c.pm), T)) })),
+        soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: insightTexts(flow(soFarStore(c.pm), T)) })),
         insufficient: { texts: [...cmp(insStore(true), D), ...cmp(insStore(true), T, next)], value: "17.5", diff: "4.5", control: [...cmp(insStore(false), D), ...cmp(insStore(false), T, next)] },
       };
     },
@@ -178,7 +179,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "見ている日と相手の最高・雨（今日は日の主張の範囲）",
     files: ["src/ui/chartDiff.ts", "src/ui/Chart.tsx"],
     scenes: () => ({
-      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, texts: chartLines(soFarStore(c.pm), T, "temp", "最高℃") })),
+      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: chartLines(soFarStore(c.pm), T, "temp", "最高℃") })),
       insufficient: {
         texts: [...chartLines(insStore(true), D, "temp", "最高℃"), ...chartLines(insStore(true), D, "rain", "降水量mm")],
         value: "7.5",
@@ -192,7 +193,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "その日と比較日の最高・雨（札の行）",
     files: ["src/ui/DaySummaryCard.tsx"],
     scenes: () => ({
-      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, texts: [tableRow(cardText(soFarStore(c.pm), T, P), "最高℃")].filter(Boolean) })),
+      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: [tableRow(cardText(soFarStore(c.pm), T, P), "最高℃")].filter(Boolean) })),
       insufficient: {
         texts: [tableRow(cardText(insStore(true), D, Q), "最高℃"), tableRow(cardText(insStore(true), D, Q), "降水mm")].filter(Boolean),
         value: "7.5",
@@ -206,7 +207,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "その日と先週・前日・翌日の最高・雨（棒の上の差）",
     files: ["src/ui/DayGlance.tsx"],
     scenes: () => ({
-      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, texts: glanceBars(soFarStore(c.pm), T) })),
+      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: glanceBars(soFarStore(c.pm), T) })),
       // 12/12 を開く（この日が資料不足）と、12/13 を開く（前日が資料不足）。気温（最高）の棒と降水の棒。
       insufficient: {
         texts: [...glanceBars(insStore(true), D), ...glanceBars(insStore(true), T), ...glanceBars(insStore(true), D, "降水"), ...glanceBars(insStore(true), T, "降水")],
@@ -221,7 +222,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "対象日と比較日の最高・雨（まとめの行）",
     files: ["src/ui/CompareSummary.tsx", "src/compareSummaryRead.ts"],
     scenes: () => ({
-      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, texts: summaryLine(soFarStore(c.pm), T, P, "最高℃") })),
+      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: summaryLine(soFarStore(c.pm), T, P, "最高℃") })),
       insufficient: {
         texts: [...summaryLine(insStore(true), D, Q, "最高℃"), ...summaryLine(insStore(true), D, Q, "降水mm")],
         value: "7.5",
@@ -235,7 +236,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "対象の日と比べる日の最高・雨（差の欄）",
     files: ["src/ui/CompareBoard.tsx", "src/compareBoardRead.ts"],
     scenes: () => ({
-      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, texts: [boardLine(soFarStore(c.pm), T, P, "temp", "最高")].filter(Boolean) })),
+      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: [boardLine(soFarStore(c.pm), T, P, "temp", "最高")].filter(Boolean) })),
       insufficient: {
         texts: [boardLine(insStore(true), D, Q, "temp", "最高"), boardLine(insStore(true), D, Q, "rain", "降水量")].filter(Boolean),
         value: "7.5",
@@ -255,6 +256,9 @@ const KNOWN: Record<string, string> = {
   "ひと目の日の値の棒（src/ui/DayGlance.tsx DayBars） B": "棒の値（valueOf）が資料不足を外さず、17.5・7.5 を「]」なしで出し、差 +4.5・−4.5 も出す",
   "比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells） A": "今日の最高（今日ここまで 20.0）を「最高」の行で出し、差 −4.0・+8.0 を見込みなしで出す",
   "比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A": "比べる日の列の「最高差」が、今日ここまでの最高との差（−4.0・+8.0）を見込みなしで出す",
+  // 12/15 21:16 渡辺さんの決定 ①（今日ここまでの差は「見込み」と言わず、主語を今日ここまでに、向きが決まらないときは「このあと上がることがある」）で外れた 2 つ。
+  "1 日の画面の前後の比べと前後 1 か月（shared/insights の dayFlow・dayMonth、材料は dayInputOf） A": "今日ここまでの最高が相手より低い・ほぼ同じとき、差（4.0）と下がり幅・上がり幅を「見込み」で言う（決定 ① の前の決まり）",
+  "日のまとめの札の差（src/ui/DaySummaryCard.tsx） A": "今日ここまでの最高が相手より低いとき、「このあと上がることがある」を言わない",
 };
 
 describe(`層 2 ${COMPARISONS.name}（比べの登録）`, () => {
@@ -286,11 +290,18 @@ describe(`層 2 ${COMPARISONS.name}（比べの登録）`, () => {
 });
 
 describe("共通の確かめそのもの（手で書いた例）", () => {
-  it("A：今日ここまでか見込みを言えば通り、どちらも無い比べは落ちる", () => {
+  it("A：今日ここまでの差は「今日ここまで」で言えば通り、1 日の最高として・見込みで言うと落ちる（決定 ①）。予報の値どうしの比べは見込みでよい", () => {
     const s = (texts: string[]) => checkSoFar([{ name: "例", diff: "4.0", texts }]);
-    expect(s(["今日ここまでの最高は前年同曜日より 4.0℃ 低い", "最高は前年同曜日より 4.0℃ 低い見込み", "今日ここまでの最高℃ 20.0 24.0 −4.0"])).toEqual([]);
+    expect(s(["今日ここまでの最高は前年同曜日より 4.0℃ 低い", "今日ここまでの最高℃ 20.0 24.0 −4.0", "明日の最高は今日より 2.0℃ 低い見込み"])).toEqual([]);
     expect(s(["最高℃ 20.0 24.0 −4.0"]).length).toBe(1);
     expect(s(["最高は前年同曜日より 4.0℃ 低い"]).length).toBe(1);
+    expect(s(["最高は前年同曜日より 4.0℃ 低い見込み"]).length).toBe(1);
+  });
+  it("A：向きがまだ決まらない場面は「このあと上がることがある」が要る（表の下の注でもよい）", () => {
+    const s = (texts: string[]) => checkSoFar([{ name: "例", diff: "4.0", texts, undecided: true }]);
+    expect(s(["今日ここまでの最高は前年同曜日より 4.0℃ 低い（このあと上がることがある）"])).toEqual([]);
+    expect(s(["今日ここまでの最高℃ 20.0 24.0 −4.0", "今日ここまでの値は、このあと上がることがある"])).toEqual([]);
+    expect(s(["今日ここまでの最高は前年同曜日より 4.0℃ 低い"]).length).toBe(1);
   });
   it("A：主語の無い文は前の文を引き継ぐ（今日ここまでの言い切りのあとならよい、1 日の最高のあとなら落ちる。#1088）", () => {
     const s = (t: string) => checkSoFar([{ name: "例", diff: "8.0", texts: [t] }]);
