@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "01048f8f",
- "at": "2026-12-15T14:40:09.625Z",
+ "head": "e3542989",
+ "at": "2026-12-15T16:10:58.109Z",
  "results": [
   {
    "rule": "Y6",
@@ -3497,6 +3497,59 @@
      "message": "AssertionError: expected undefined to deeply equal [ { date: '2026-11-02', why: '資料不足' } ]",
      "received": [
       "undefined"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y29",
+   "mutation": "Y29-a",
+   "why": "両側の確定前の日を 1 つの集まりにする（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "2026-11-03",
+   "catch": [
+    {
+     "file": "test/data/period-rain.test.ts",
+     "test": "R07 の別ケース（K4-06）：確定前の印は側ごと。B だけ確定前で使わなかった 11/3 は",
+     "wrong": "2026-11-03",
+     "exact": false,
+     "echoOk": "同じ日付は試験の入力と説明にある。期待は空の一覧なので、この日付が出れば、A の確定の 11/3 を確定前にしたこと",
+     "echo": true,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ '2026-11-03' ] to deeply equal []",
+     "received": [
+      "[ '2026-11-03' ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y29",
+   "mutation": "Y29-b",
+   "why": "札の日と行の日を比べない（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "通った",
+   "catch": [
+    {
+     "file": "test/data/period-rain.test.ts",
+     "test": "札の日と行の日が違う入力は断る（K4-07 (a)）",
+     "wrong": "通った",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '通った' to be '雨の入口：a の 2025-11-01 の行が別の日（2026-11-05）' // Object.is equality",
+     "received": [
+      "通った"
      ],
      "reason": "狙った誤答で落ちた"
     }

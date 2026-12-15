@@ -54,6 +54,10 @@ const frameOf = (ds: readonly AggDay[]) => {
 function checkInput(plan: ComparePlan, input: PeriodRainInput) {
   for (const [side, want] of [["a", plan.a], ["b", plan.b], ["onlyA", plan.onlyA], ["onlyB", plan.onlyB]] as const) {
     if (!same(input[side].map((d) => d.date), want)) throw new Error(`雨の入口：${side} の日が計画の日と違う`);
+    // 行そのものもその日の物か（12/15 再審査 3 回目 K4-07 (a)：札が 11/1 で行が 11/5 の物でも、11/1 の鍵に値が付いた）。
+    // 帯の行は入力を作る所（src/periodRainInput.ts rainInputOf → bandDayOf）が、その日の時間ごとの記録から作る。行の日付は同じ。
+    const wrong = input[side].find((d) => d.row != null && d.row.date !== d.date);
+    if (wrong) throw new Error(`雨の入口：${side} の ${wrong.date} の行が別の日（${wrong.row!.date}）`);
   }
   if (!same(input.bands ?? [], plan.bands ?? [])) throw new Error("雨の入口：時間帯が計画と違う");
 }

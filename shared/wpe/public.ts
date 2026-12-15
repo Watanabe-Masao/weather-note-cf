@@ -293,10 +293,13 @@ export function pairDiffOf(
   };
   const a = valueOf(sa);
   const b = valueOf(sb);
-  const prov = new Set([...xa.facts.provisional, ...xb.facts.provisional]);
+  // 確定前の日は側ごとに照らす（12/15 再審査 3 回目 K4-06）：前は両側の確定前の日を 1 つの集まりにしたので、日付が重なる比べ
+  // （A＝11/2〜11、B＝11/1〜10）で、B だけ確定前の 11/3 が、A の確定の 11/3 を「確定前」にした。同じ日付が両側で確定前なら 1 つ。
+  const provA = new Set(xa.facts.provisional);
+  const provB = new Set(xb.facts.provisional);
   const usedA = sa.points.filter((_, i) => paired[i]).map((p) => p.t);
   const usedB = sb.points.filter((_, i) => paired[i]).map((p) => p.t);
-  const provisional = [...usedA, ...usedB].filter((t) => prov.has(t)).sort();
+  const provisional = [...new Set([...usedA.filter((t) => provA.has(t)), ...usedB.filter((t) => provB.has(t))])].sort();
   return { answer, result: { a, b, d: a - b, pairs, expected, used: { a: usedA, b: usedB, provisional } } };
 }
 

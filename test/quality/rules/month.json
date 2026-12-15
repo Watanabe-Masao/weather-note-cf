@@ -2985,6 +2985,55 @@
      ]
     }
    ]
+  },
+  {
+   "id": "Y29",
+   "rule": "組の差の確定前の印は側ごとに照らす（使った組の日のうち、その側で確定前の日だけ）。雨の入口は、札の日と行の日が違う入力を断る",
+   "weight": "必須",
+   "source": "12/15 再審査 3 回目 K4-06・K4-07 (a)",
+   "scope": "shared/wpe/public.ts pairDiffOf の used.provisional、shared/claims/periodRain.ts checkInput",
+   "canon": {
+    "define": "shared/wpe/public.ts pairDiffOf",
+    "compute": "shared/wpe/public.ts",
+    "use": [
+     "shared/claims/period.ts（組の差の主張の provisional）",
+     "shared/claims/periodRain.ts checkInput"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y29-a",
+     "why": "両側の確定前の日を 1 つの集まりにする（前の形）",
+     "file": "shared/wpe/public.ts",
+     "find": "const provisional = [...new Set([...usedA.filter((t) => provA.has(t)), ...usedB.filter((t) => provB.has(t))])].sort();",
+     "replace": "const provisional = [...usedA, ...usedB].filter((t) => provA.has(t) || provB.has(t)).sort();",
+     "catch": [
+      {
+       "file": "test/data/period-rain.test.ts",
+       "test": "R07 の別ケース（K4-06）：確定前の印は側ごと。B だけ確定前で使わなかった 11/3 は",
+       "wrong": "2026-11-03",
+       "exact": false,
+       "echoOk": "同じ日付は試験の入力と説明にある。期待は空の一覧なので、この日付が出れば、A の確定の 11/3 を確定前にしたこと"
+      }
+     ]
+    },
+    {
+     "id": "Y29-b",
+     "why": "札の日と行の日を比べない（前の形）",
+     "file": "shared/claims/periodRain.ts",
+     "find": "if (wrong) throw new Error(",
+     "replace": "if (false) throw new Error(",
+     "catch": [
+      {
+       "file": "test/data/period-rain.test.ts",
+       "test": "札の日と行の日が違う入力は断る（K4-07 (a)）",
+       "wrong": "通った",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [
