@@ -152,7 +152,7 @@ describe("T35 の照合そのものが落とすもの（どれも失敗。答え
   it("重複（同じ所が別の中身で 2 回）", () => expect(has(run([...base, { ...base.find((s) => s.site === "month.pairNote")!, evidence: { pairs: 28 } }]), "重複")).toBe(true));
   it("同じ予定なのに別の鍵 → 区分が違う・登録の鍵と違う", () => {
     const out = run(swap("month.pairNote", (s) => ({ ...s, key: MONTH_VALUE })));
-    expect([out.ok, has(out, "区分が予定と違う month.rainTile.diff month.pairNote：otherKey"), has(out, "登録の鍵と違う month.pairNote")]).toEqual([false, true, true]);
+    expect([out.ok, has(out, "区分違い month.pairNote：otherKey"), has(out, "登録の鍵と違う month.pairNote")]).toEqual([false, true, true]);
   });
   it("必要な照合が 0（組を全部外す）", () => expect(has(run(base, []), "照合が 0")).toBe(true));
   it("条件の食い違い（同じ鍵・同じ入力で組の数が違う）", () => {
@@ -161,9 +161,9 @@ describe("T35 の照合そのものが落とすもの（どれも失敗。答え
   });
   it("同じ 29 組の数でも、使った日が違えば食い違い", () => {
     const out = run(swap("month.pairNote", (s) => ({ ...s, evidence: { ...s.evidence, used: JSON.stringify({ from: "2025-11-02", to: "2025-11-30" }) } })));
-    expect(has(out, "食い違い month.rainTile.diff month.pairNote：used")).toBe(true);
+    expect(has(out, "食い違い month.pairNote：used")).toBe(true);
   });
-  it("別の入力を同じ入力と取り違えない（偽の別入力は区分が違う）", () => expect(has(run(swap("month.pairNote", (s) => ({ ...s, input: corrected }))), "区分が予定と違う month.rainTile.diff month.pairNote：otherInput")).toBe(true));
+  it("別の入力を同じ入力と取り違えない（偽の別入力は区分が違う）", () => expect(has(run(swap("month.pairNote", (s) => ({ ...s, input: corrected }))), "区分違い month.pairNote：otherInput")).toBe(true));
   it("読めない（根拠が空）", () => expect(has(run(swap("month.pairNote", (s) => ({ ...s, evidence: {} }))), "読めない")).toBe(true));
   it("登録が空なら失敗（照らさずに通さない）", () => expect(run(base, main.pairs, []).ok).toBe(false));
 });

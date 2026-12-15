@@ -4,6 +4,7 @@
 // 2. 画面を描き、描くのに使った値を拾う（src/claimTap.ts tap）。同じ所が同じ中身で何度か描かれる（描き直し）のは 1 件、違う中身なら重複で失敗。
 // 3. 拾った値を、鍵・入力・根拠（使った日・数・確定前・相手の無い日・出どころ）・結果（種類・値・単位・向き・保証・印）にそろえる。
 // 4. 組ごとに区分を決める：鍵が違う→別の鍵、鍵が同じで入力が違う→別の入力（未照合）、鍵も入力も同じ→照合。照合では、両方が持つ欄が同じでなければ矛盾。
+// 知らせは短く（試験の知らせは 40 字ほどで切れる。組の右側の所の名前と、違った欄だけ）。
 // 失敗にするもの：拾えない（未接続）・読めない・重複・予定外・登録の鍵と違う・予定した区分と違う・照合が 0・矛盾。
 // 入力の同じ・違うは、店（WeatherStore）の物で決める（試験は店を作ったら書き換えない。訂正は別の店を作る）。日の行を入力に渡す所は、その行を持つ店に直す。
 import { setOf, claimKeyText } from "../../shared/claims/period";
@@ -110,7 +111,7 @@ export function compare(required: readonly Required[], seen: readonly Seen[], pa
     }
     if (!s.key || !s.input || !s.evidence || !Object.keys(s.evidence).length) {
       count.unreadable++;
-      errors.push(`読めない（鍵・入力・根拠のどれかが無い） ${r.site}`);
+      errors.push(`読めない ${r.site}`);
       continue;
     }
     count.captured++;
@@ -126,7 +127,7 @@ export function compare(required: readonly Required[], seen: readonly Seen[], pa
     }
     const kind: Kind = a.key !== b.key ? "otherKey" : a.input !== b.input ? "otherInput" : "compared";
     count[kind]++;
-    if (kind !== plan) errors.push(`区分が予定と違う ${l} ${r}：${kind}`);
+    if (kind !== plan) errors.push(`区分違い ${r}：${kind}`);
     if (kind === "compared") {
       const de = differ(a.evidence, b.evidence);
       const dr = differ(a.result, b.result);
@@ -134,7 +135,7 @@ export function compare(required: readonly Required[], seen: readonly Seen[], pa
       const bad = [...(de ?? []), ...(dr ?? []).map((x) => `結果の ${x}`)];
       if (bad.length) {
         count.conflict++;
-        errors.push(`同じ鍵・同じ入力で食い違い ${l} ${r}：${bad.join("・")}`);
+        errors.push(`食い違い ${r}：${bad.join("・")}`);
       }
     }
   }

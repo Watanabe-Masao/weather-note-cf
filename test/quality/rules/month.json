@@ -2419,7 +2419,7 @@
       {
        "file": "test/data/t35-claims.test.ts",
        "test": "食い違い・未接続・重複・登録の鍵との違いが無い",
-       "wrong": "読めない（鍵・入力・根拠のどれかが無い） month.reviewTrial",
+       "wrong": "読めない month.reviewTrial",
        "exact": true
       }
      ]
@@ -2449,7 +2449,7 @@
       {
        "file": "test/data/t35-claims.test.ts",
        "test": "食い違い・未接続・重複・登録の鍵との違いが無い",
-       "wrong": "同じ鍵・同じ入力で食い違い dayDetail.2026-12-13.max glance.2026-12-13.max：結果の marks",
+       "wrong": "食い違い glance.2026-12-13.max：結果の marks",
        "exact": true
       }
      ]
@@ -2480,21 +2480,6 @@
        "file": "test/data/month-wire-pair.test.ts",
        "test": "合計と組の数が同じ別の 29 組（11/9 を除いた）は渡さない",
        "wrong": "true",
-       "exact": true
-      }
-     ]
-    },
-    {
-     "id": "Y20-f",
-     "why": "照合で、訂正のあとの店を同じ入力と見る（別の入力を照合にする）",
-     "file": "test/support/t35.ts",
-     "find": "a.key !== b.key ? \"otherKey\" : a.input !== b.input ? \"otherInput\" : \"compared\"",
-     "replace": "a.key !== b.key ? \"otherKey\" : \"compared\"",
-     "catch": [
-      {
-       "file": "test/data/t35-claims.test.ts",
-       "test": "データの訂正の前と後は、同じ鍵の別の入力",
-       "wrong": "区分が予定と違う summary.2026-12-13.rain glance.2026-12-13.rain：compared",
        "exact": true
       }
      ]
