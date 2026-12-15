@@ -28,6 +28,7 @@ import { isContiguous, recentDaysBack, recentFetchDays } from "../../shared/cale
 import type { ReferenceDef } from "../../shared/wpe/reference";
 import { MonthOutlook } from "./MonthOutlook";
 import { ReviewTrial } from "./ReviewTrial";
+import { tap } from "../claimTap";
 import type { ReviewWire } from "../../shared/reviewText";
 import { summaryAttr, useDaySummaryPress } from "./daySummaryPress";
 import { feelOn } from "../feelSeason";
@@ -407,7 +408,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // 寄りの言葉も組でそろえた値から（P5c-2）。
   lean.push(...leanWords(pr, "month"));
   // AI のふりかえりの試作に渡す数字（src/monthWire.ts、12/13 に移した：完了審査 U-01・Y9）。
-  const reviewWire = reviewWireOf({ month, sel, a, b, pr, recent: rc ? recentWire(rc) : undefined, standouts });
+  const reviewWire = reviewWireOf({ month, sel, a, b, pr, recent: rc ? recentWire(rc) : undefined, standouts, rainDiff: rainClaims?.[2] });
   const leanRecent = recentLeanOf(store, station, sel, today, rc);
   const [tab, setTab] = useState<"sum" | "days" | "trend" | "feel">("sum");
   const [calOpen, setCalOpen] = useState(false);
@@ -521,7 +522,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
           <div className="month-tiles">
             <Tile name="平均気温" a={a} b={b} k="temp" pair={pr.temp} unit="℃" digits={TILE_DIGITS.temp} color={DATA.mean} recent={rc?.temp} mark={!!scope} />
-            <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} claims={rainTile} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
+            <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} claims={rainTile && { a: tap("month.rainTile.a", store, rainTile.a), diff: tap("month.rainTile.diff", store, rainTile.diff) }} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
             <Tile name="日照" a={a} b={b} k="sun" pair={pr.sun} unit="時間" digits={TILE_DIGITS.sun} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
           </div>
           {thisMonth && (
@@ -534,7 +535,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           <InsufficientNote list={a.insufficient} />
           {a.failed + b.failed > 0 && <p className="chart-key-note">記録を取れなかった日があります（{[a.failed ? `この月 ${a.failed}日` : "", b.failed ? `前年同曜日 ${b.failed}日` : ""].filter(Boolean).join("・")}）。欠けとして数えています。</p>}
           {/* AI のふりかえりの試作（管理者だけ）：月まるごと・1日まるごとのときだけ（選んだ日・時間帯の数字は渡さない）。 */}
-          {picked.size === 0 && parts == null && <ReviewTrial wire={reviewWire} />}
+          {picked.size === 0 && parts == null && <ReviewTrial wire={tap("month.reviewTrial", store, reviewWire, rainClaims ? claimKeyText(rainClaims[2]!.key) : undefined)} />}
         </div>
         <div className="month-tabs">
           <Segmented
@@ -555,7 +556,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
             {month === today.slice(0, 7) && <MonthOutlook station={station} />}
             <GraphReadout title={`${picked.size ? `${picked.size}日` : "月"}の値${parts == null ? "" : `（${partsLabel}）`}`} unit="" dates={picked.size ? { a: "", b: "前年同曜日" } : monthDates} rows={rows.filter((r) => !["temp", "rain", "sun"].includes(r.key))} />
             <OverNote a={a} b={b} keys={["max", "min"]} />
-            <PairNote pairs={pr} keys={["temp", "max", "min", "rain", "rainDays", "sun", "hot25", "hot30"]} />
+            <PairNote pairs={tap("month.pairNote", store, pr, rainClaims ? claimKeyText(rainClaims[2]!.key) : undefined)} keys={["temp", "max", "min", "rain", "rainDays", "sun", "hot25", "hot30"]} />
             <p className="chart-key-note">雨の日は1mm以上、夏日は最高25℃以上、真夏日は30℃以上の日。</p>
             <SectionHead title={picked.size ? `選んだ ${picked.size}日のレポート` : "月のレポート"} />
             <MonthReport store={store} station={station} days={sel} daysB={selB} parts={parts} rows={a.rows} rowsB={b.rows} picked={picked.size > 0} typhoons={typhoons} typhoonsB={typhoonsB} typhoonKnown={typhoonKnown} standouts={standouts.map((x) => standoutText(x, md))} />
@@ -1239,7 +1240,7 @@ function DayCard({ m, date, dateB, a, b, station, parts }: { m: MonthMetric | nu
   const keys: string[] = [];
   const one = (label: string, key: string, unit: string, color: string): ReadoutRow => {
     const r = claimCardRow(dayCardRow(label, key, unit, color, a, b), a, b, { place: station, bands: parts });
-    return (keys.push(...[r.claims?.a, r.claims?.b].flatMap((c) => (c ? [claimKeyText(c.key)] : []))), r);
+    return (keys.push(...[r.claims?.a, r.claims?.b].flatMap((c) => (c ? [claimKeyText(c.key)] : []))), a && tap(`month.dayCard.${a.date}.${key}`, a, r.claims?.a), b && tap(`month.dayCard.${b.date}.${key}`, b, r.claims?.b), r);
   };
   const time = (label: string, key: string, color: string, long = false): ReadoutRow => {
     const va = num(a?.[key]);

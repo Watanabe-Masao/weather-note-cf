@@ -1,0 +1,24 @@
+{
+ "main": {
+  "expected": 19,
+  "captured": 19,
+  "planned": 13,
+  "compared": 10,
+  "otherKey": 3,
+  "otherInput": 0,
+  "conflict": 0,
+  "missing": 0,
+  "unreadable": 0
+ },
+ "correction": {
+  "expected": 4,
+  "captured": 4,
+  "planned": 2,
+  "compared": 1,
+  "otherKey": 0,
+  "otherInput": 1,
+  "conflict": 0,
+  "missing": 0,
+  "unreadable": 0
+ }
+}

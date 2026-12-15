@@ -5,6 +5,8 @@
 import { formatLower, formatNumber, NO_VALUE } from "../shared/numbers";
 import type { Claim } from "../shared/claims/types";
 import { meets, TH } from "../shared/weatherThresholds";
+// 照合の口（src/claimTap.ts）：主張の言葉を作る所から一緒に読めるように（ひと目は行の上限ちょうどなので、読む行を増やさない）。
+export { tap } from "./claimTap";
 
 /**
  * 単独の値の部品：見せない（不明・下限 0）なら null。下限は切り捨てた数と「少なくとも」の印（部品が印を別の要素で描くため）。
