@@ -49,6 +49,8 @@ export interface ComparisonScenes {
 
 /** 比べを言う文か：比べの言葉か、符号つきの数がある。 */
 const COMPARE = /より|ほぼ同じ|どちらも|番目|いちばん|差|[+−±]\d/;
+/** 今日ここまでの範囲を言う言葉。 */
+const SO_FAR = /今日ここまで|ここまでの(最高|最低|降水)/;
 /** 自分の主語を持つ文か（無ければ、前の文の主語を引き継いで読まれる。#1088）。 */
 const SUBJECT = /(最高気温|最低気温|最高|最低)は/;
 const num = (t: string, v: string) => new RegExp(`(?<![\\d.])${v.replace(".", "\\.")}(?![\\d])`).test(t);
@@ -65,7 +67,8 @@ export function checkSoFar(scenes: SoFarScene[]): string[] {
       for (const raw of t.split("。")) {
         const x = raw.trim();
         if (!x) continue;
-        const soFar = x.includes("今日ここまで") || (certain && !SUBJECT.test(x));
+        // 範囲の言葉：「今日ここまで」か、今日の列・札の見出しの「ここまでの最高・最低・降水」（12/16：比べのまとめは列が狭く「今日」を重ねない）。
+        const soFar = SO_FAR.test(x) || (certain && !SUBJECT.test(x));
         // 「見込み」と、予報の印（ひと目の棒の名前の「（予報）」）は、予報の値を言う印。
         const fc = x.includes("見込み") || x.includes("（予報）");
         if (COMPARE.test(x) && /\d/.test(x)) {
@@ -73,7 +76,7 @@ export function checkSoFar(scenes: SoFarScene[]): string[] {
           if (num(x, s.diff) && (!soFar || fc)) out.push(`A ${s.name}：今日ここまでの差 ${s.diff} を${fc ? "「見込み」（予報の言葉）で" : "1 日の最高として"}言っている：${x}`);
           else if (!soFar && !fc) out.push(`A ${s.name}：今日の最高（今日ここまで）を 1 日の最高として言い切っている：${x}`);
         }
-        certain = SUBJECT.test(x) || x.includes("今日ここまで") ? x.includes("今日ここまで") && !fc : certain;
+        certain = SUBJECT.test(x) || SO_FAR.test(x) ? SO_FAR.test(x) && !fc : certain;
       }
     }
   }

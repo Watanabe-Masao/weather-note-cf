@@ -432,8 +432,9 @@ export function CompareBoard({
     const leads = diffSeries(metric).flatMap((x) => (x.key === "max" || x.key === "min" || x.key === "rain" ? [{ x, l: todayLead(at(view.target), station, { key: x.key, label: x.tableLabel ?? x.label }, v(at(view.target), x.key), v(at(compareDate), x.key), 1, view.target, today) }] : [])).filter((e) => e.l.soFar);
     if (!leads.length) return null;
     const names = leads.map((e) => e.x.tableLabel ?? e.x.label).join("・");
-    const note = leads.find((e) => e.l.note)?.l.note;
-    return `今日の${names}は今日ここまでの値で、差は今日ここまでの${names}との差${note ? `。このあと${note.replace("このあと", "")}` : ""}`;
+    // 添え書きは、向きが決まらない項目の名前で言う（最低は「下がる」。12/16 の見本：まとめて「上がる」と言っていた）。
+    const open = leads.filter((e) => e.l.note).map((e) => `今日ここまでの${e.x.tableLabel ?? e.x.label}は、${e.l.note}`);
+    return `今日の${names}は今日ここまでの値で、差は今日ここまでの${names}との差${open.length ? `。${open.join("。")}` : ""}`;
   })();
   // 比較日のまとめ：片方だけが台風の日なら、比べる条件として言う（分からない日は言わない）。
   const typhoonOn = useTyphoonOn();
