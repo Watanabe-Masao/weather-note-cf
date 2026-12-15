@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "9045721c",
- "at": "2026-12-15T11:56:26.385Z",
+ "head": "3df1eb52",
+ "at": "2026-12-15T12:04:56.960Z",
  "results": [
   {
    "rule": "Y6",
@@ -3458,24 +3458,24 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "その項目の値が無い",
+   "wrong": "2026-11-01 その項目の値が無い",
    "catch": [
     {
      "file": "test/data/period-rain-why.test.ts",
      "test": "雨の答えの側：11/1 は同じ時刻が 2 つで外した（前は値が無いと言った）",
-     "wrong": "その項目の値が無い",
-     "exact": false,
-     "echo": true,
+     "wrong": "2026-11-01 その項目の値が無い",
+     "exact": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "AssertionError: expected '2026-11-01 その項目の値が無い' to be '2026-11-01 予定の時刻が欠けた（12時：同じ時刻が2つ）' // Object.is equality",
      "received": [
       "2026-11-01 その項目の値が無い"
      ],
-     "reason": "無効（誤答の文字が試験のファイルにもある。exact にするか、echoOk に理由を書く）"
+     "reason": "狙った誤答で落ちた"
     }
    ],
-   "verdict": "無効な検出"
+   "verdict": "守られている"
   },
   {
    "rule": "Y28",
@@ -3611,9 +3611,9 @@
  ],
  "noMutation": [],
  "strayFills": [],
- "areaVerdict": "済んでいない",
- "areaWhy": "Y28-c（無効な検出）",
+ "areaVerdict": "済み",
+ "areaWhy": null,
  "unverified": [],
  "excluded": [],
- "areaDone": false
+ "areaDone": true
 }
