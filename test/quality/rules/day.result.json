@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "2972ffc7",
- "at": "2026-12-15T05:04:27.248Z",
+ "head": "22051320",
+ "at": "2026-12-15T05:54:50.175Z",
  "results": [
   {
    "rule": "D2",
@@ -1351,6 +1351,98 @@
      "message": "AssertionError: expected '前週の月曜 前日（予報） 翌日（予報）｜— 予報 — 予報' to be '前週の月曜 前日 翌日（予報）｜— — — 予報' // Object.is equality",
      "received": [
       "前週の月曜 前日（予報） 翌日（予報）｜— 予報 — 予報"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D14",
+   "mutation": "D14-a",
+   "why": "明日との比べの基準を「今日」に戻す（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "明日（12/14）の最高気温は、今日より4.0℃高い見込み。",
+   "catch": [
+    {
+     "file": "test/data/flow-so-far.test.ts",
+     "test": "明日との比べ：今日ここまでの最高と比べていると言う 見出し",
+     "wrong": "明日（12/14）の最高気温は、今日より4.0℃高い見込み。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '明日（12/14）の最高気温は、今日より4.0℃高い見込み。' to be '明日（12/14）の最高気温は、今日ここまでの最高より4.0℃高い見込み。' // Object.is equality",
+     "received": [
+      "明日（12/14）の最高気温は、今日より4.0℃高い見込み。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D14",
+   "mutation": "D14-b",
+   "why": "行の基準を「今日」に戻す",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "今日より +4.0℃ / true",
+   "catch": [
+    {
+     "file": "test/data/flow-so-far.test.ts",
+     "test": "明日との比べ：今日ここまでの最高と比べていると言う 行",
+     "wrong": "今日より +4.0℃",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '今日より +4.0℃' to be '今日ここまでより +4.0℃' // Object.is equality",
+     "received": [
+      "今日より +4.0℃"
+     ],
+     "reason": "狙った誤答で落ちた"
+    },
+    {
+     "file": "test/data/flow-so-far.test.ts",
+     "test": "読み上げのラベルに「今日より +4.0℃」が無い",
+     "wrong": "true",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected true to be false // Object.is equality",
+     "received": [
+      "true"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D14",
+   "mutation": "D14-c",
+   "why": "呼ぶ側（1 日の画面）で見出しに「今日の」を足す（K2-06 の前の形。審査の head-mutated と同じ壊し方）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ true, true, true ]",
+   "catch": [
+    {
+     "file": "test/data/flow-so-far.test.ts",
+     "test": "見える文字・ラベルとも見出しの重なり",
+     "wrong": "[ true, true, true ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ true, true, true ] to deeply equal [ false, false, true ]",
+     "received": [
+      "[ true, true, true ]"
      ],
      "reason": "狙った誤答で落ちた"
     }
