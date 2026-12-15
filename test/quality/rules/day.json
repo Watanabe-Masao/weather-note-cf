@@ -1341,6 +1341,74 @@
      ]
     }
    ]
+  },
+  {
+   "id": "D14",
+   "rule": "今日の途中の比べ：今日の最高が今日ここまでの観測なら、明日・来週・昨日・先週との差は今日ここまでの最高との差と言う（見出し・文・行・読み上げのラベル）。「今日より」と言わない。1 日の画面の文字のまとめの見出しは、呼ぶ側でも「今日の今日ここまで」と重ねない（K2-06 の親の試験、再審査 2 回目で審査が親を描いて確かめた入力を残す）",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 2 回目 K3-05、渡辺さんの方針（12/15 14:44）",
+   "scope": "shared/insights/day.ts dayFlow（day.flowAhead・day.flowBack）と 1 日の画面の文字のまとめ",
+   "canon": {
+    "define": "shared/insights/day.ts soFar・base",
+    "compute": "shared/insights/day.ts dayFlow",
+    "use": [
+     "src/ui/DayDetail.tsx 文字のまとめ"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D14-a",
+     "why": "明日との比べの基準を「今日」に戻す（前の形）",
+     "file": "shared/insights/day.ts",
+     "find": "const base = soFar ? \"今日ここまでの最高\" : here;",
+     "replace": "const base = here;",
+     "catch": [
+      {
+       "file": "test/data/flow-so-far.test.ts",
+       "test": "明日との比べ：今日ここまでの最高と比べていると言う 見出し",
+       "wrong": "明日（12/14）の最高気温は、今日より4.0℃高い見込み。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D14-b",
+     "why": "行の基準を「今日」に戻す",
+     "file": "shared/insights/day.ts",
+     "find": "const baseRow = soFar ? \"今日ここまで\" : here;",
+     "replace": "const baseRow = here;",
+     "catch": [
+      {
+       "file": "test/data/flow-so-far.test.ts",
+       "test": "明日との比べ：今日ここまでの最高と比べていると言う 行",
+       "wrong": "今日より +4.0℃",
+       "exact": true
+      },
+      {
+       "file": "test/data/flow-so-far.test.ts",
+       "test": "読み上げのラベルに「今日より +4.0℃」が無い",
+       "wrong": "true",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D14-c",
+     "why": "呼ぶ側（1 日の画面）で見出しに「今日の」を足す（K2-06 の前の形。審査の head-mutated と同じ壊し方）",
+     "file": "src/ui/DayDetail.tsx",
+     "find": "k: dayMaxHead(hereName, maxC)",
+     "replace": "k: `${hereName}の${dayMaxHead(hereName, maxC)}`",
+     "catch": [
+      {
+       "file": "test/data/flow-so-far.test.ts",
+       "test": "見える文字・ラベルとも見出しの重なり",
+       "wrong": "[ true, true, true ]",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [

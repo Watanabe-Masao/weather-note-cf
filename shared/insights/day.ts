@@ -62,7 +62,12 @@ export function dayFlow(x: DayInput): Insight[] {
   const wmax = n(x.prevWeek?.max);
   if (x.prev && pmax != null) back.push([isToday ? "昨日" : "1日前", diff(max, pmax), x.prev, pmax]);
   if (x.prevWeek && wmax != null) back.push([`${isToday ? "先週" : "1週前"}の${weekdayOf(x.prevWeek.date)}曜（${md(x.prevWeek.date)}）`, diff(max, wmax), x.prevWeek, wmax]);
-  const versusHere = (d: number) => `${here}より ${signed(d, P.flow.same)}`.replace("より ほぼ同じ", "とほぼ同じ");
+  // 比べの基準（12/15 意味の鍵の再審査 2 回目 K3-05、渡辺さんの方針「今日の途中なら、比べの文にも『今日ここまで』を引き継ぐ」）：
+  // 今日の最高が今日ここまでの観測なら、明日・来週との差も、昨日・先週との差も、今日ここまでの最高との差。「今日より」と言うと、
+  // このあと今日が上がったときに向きが逆になりうる（今日ここまで 20℃・明日 24℃ で「今日より 4.0℃高い」→ 今日が 25℃なら低い）。
+  const base = soFar ? "今日ここまでの最高" : here;
+  const baseRow = soFar ? "今日ここまで" : here;
+  const versusHere = (d: number) => `${baseRow}より ${signed(d, P.flow.same)}`.replace("より ほぼ同じ", "とほぼ同じ");
   if (back.length)
     out.push({
       kind: "day.flowBack", section: "back", must: true,
@@ -87,8 +92,8 @@ export function dayFlow(x: DayInput): Insight[] {
       score: cap(Math.max(...ahead.map(([, , v]) => Math.abs(diff(v, max)))) / P.flow.step),
       facts: Object.fromEntries(ahead.flatMap(([, , v], i) => [[`v${i}`, v], [`d${i}`, Math.abs(diff(v, max))]])),
       // 1文に判断は1つ：「明日の最高気温は24℃。今日より4℃高い見込み。」
-      text: ahead.map(([who, r, v]) => `${who}の最高気温は${shown(r, v)}℃。${versus(here, diff(v, max), true, P.flow.same)}${r.type === "forecast" ? "見込み" : ""}。`).join(""),
-      head: ((a) => `${a[0]}の最高気温は、${versus(here, diff(a[2], max), true, P.flow.same)}${a[1].type === "forecast" ? "見込み" : ""}。`)(
+      text: ahead.map(([who, r, v]) => `${who}の最高気温は${shown(r, v)}℃。${versus(base, diff(v, max), true, P.flow.same)}${r.type === "forecast" ? "見込み" : ""}。`).join(""),
+      head: ((a) => `${a[0]}の最高気温は、${versus(base, diff(a[2], max), true, P.flow.same)}${a[1].type === "forecast" ? "見込み" : ""}。`)(
         // 見出しは近い日を先に：明日との差があれば明日。ほぼ同じなら、差のいちばん大きい相手（来週）。
         ahead.find(([, , v]) => Math.abs(diff(v, max)) >= P.flow.same) === ahead[0] ? ahead[0] : [...ahead].sort((p, q) => Math.abs(diff(q[2], max)) - Math.abs(diff(p[2], max)))[0],
       ),
