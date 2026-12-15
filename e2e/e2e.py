@@ -3128,7 +3128,8 @@ with sync_playwright() as p:
             pg.locator(".item-bar .ib-cat[data-items^='temp']").click(); calm()
         # 並べるのは帯で選んだ仲間の項目だけ、ほかは「ほかの項目も見る」（2026-11-24 渡辺さん、1日画面と同じ考え方）。
         settle(lambda: pg.locator(".compare-summary.compact").count() == 1, 10)
-        labels = lambda: pg.evaluate("[...document.querySelectorAll('.compare-summary.compact .cs-label')].map(e => e.firstChild.textContent.trim())")
+        # 見出しの「今日ここまでの」（12/15 決定 ①：今日ここまでの観測の行）は、どの項目かを見るここでは外して読む。
+        labels = lambda: pg.evaluate("[...document.querySelectorAll('.compare-summary.compact .cs-label')].map(e => e.firstChild.textContent.trim().replace(/^今日ここまでの/, ''))")
         by = {}
         for first in ("temp", "radiation", "rain", "humidity", "visibility"):
             cat = pg.locator(f".item-bar .ib-cat[data-items^='{first}']")
