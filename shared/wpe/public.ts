@@ -227,6 +227,13 @@ export interface PairDiff {
   };
 }
 
+/** 組が足りないときの答え：実際の組の数・予定の組の数と、判明した採用の組（両側の日）。 */
+export interface PairShort {
+  pairs: number;
+  expected: number;
+  used: { a: string[]; b: string[] };
+}
+
 /**
  * 組でそろえた差の公開の入口（WPE M6 Phase 7 P5c-2、集計の契約 Q8・2-5 の 1）：見ている日々と比べる日々を、並びの順で 1 日ずつ組にし
  * （月の画面なら前年同曜日）、両側に使える値のある組だけで、台帳の意味（平均・合計・日数）を両側に数えて差を返す。
@@ -241,7 +248,7 @@ export function pairDiffOf(
   days: { a: readonly AggDay[]; b: readonly AggDay[] },
   frames: { a: { from: string; to: string }; b: { from: string; to: string } },
   req: Pick<UseRequest, "now"> = {},
-): { answer: UseAnswer; result?: PairDiff | { short: { pairs: number; expected: number } } } {
+): { answer: UseAnswer; result?: PairDiff | { short: PairShort } } {
   const m = meaningOf(meaning);
   if (!m) return { answer: { ok: false, asset: meaning, refused: "unknown-meaning", why: `意味の台帳に無い：${meaning}` } };
   const op = OPS.find((o) => opName(o) === m.op);
@@ -269,7 +276,9 @@ export function pairDiffOf(
   const paired = sa.points.map((p, i) => okA.has(p.t) && okB.has(sb.points[i].t));
   const pairs = paired.filter(Boolean).length;
   const expected = sa.points.length;
-  if (expected - pairs > allowedMissing(expected, PAIR_DAYS.maxMissingShare) || pairs < PAIR_DAYS.minDays) return { answer, result: { short: { pairs, expected } } };
+  // 組が足りないときも、判明した採用の組を残す（12/15 再審査 2 回目 MK-08・実装計画 R08）。
+  if (expected - pairs > allowedMissing(expected, PAIR_DAYS.maxMissingShare) || pairs < PAIR_DAYS.minDays)
+    return { answer, result: { short: { pairs, expected, used: { a: sa.points.filter((_, i) => paired[i]).map((p) => p.t), b: sb.points.filter((_, i) => paired[i]).map((p) => p.t) } } } };
   // 片側だけの日は「判定できない」として外す（組にできない。types.ts に新しい理由を足すと、それを読む演算すべての指紋が動くので、既にある理由を使う）。
   const masked = (s: Series): Series => ({ ...s, points: s.points.map((p, i) => (paired[i] ? p : { t: p.t, val: { none: "undetermined" as const } })) });
   const valueOf = (s: Series): number => {
@@ -299,7 +308,7 @@ export function pairDiffWithOnlyOf(
   days: { a: readonly AggDay[]; b: readonly AggDay[] },
   only: { a: readonly AggDay[]; b: readonly AggDay[] },
   req: Pick<UseRequest, "now"> = {},
-): { answer: UseAnswer; result?: PairDiff | { short: { pairs: number; expected: number } } } {
+): { answer: UseAnswer; result?: PairDiff | { short: PairShort } } {
   const frameOf = (ds: readonly AggDay[]) => {
     const s = ds.map((d) => d.date).sort();
     const next = new Date(`${s[s.length - 1]}T00:00:00Z`);
@@ -316,8 +325,10 @@ export function pairDiffWithOnlyOf(
   // （前は整列のあとの位置で元の日を引いたので、組ごと逆順に渡すと暦の差だけ変わった。12/15 意味の鍵の再審査 K2-07・R09）。
   const used = base.result.used;
   if (!used) throw new Error(`相手の無い日を足した差：${meaning} の使った組が無い`);
-  const paired = new Set([...used.a, ...used.b]);
-  const side = (ds: readonly AggDay[], extra: readonly AggDay[]) => {
+  // 使った組は側ごとに持つ（12/15 再審査 2 回目 K3-03・実装計画 R07：前は両側の日を 1 つの集まりにしたので、日付が重なる入力で、
+  // 片側で外した日が他方で使った日と一致し、暦の差だけ数え直した。A の側は A の使った日、B の側は B の使った日だけ）。
+  const side = (ds: readonly AggDay[], extra: readonly AggDay[], pairedDays: readonly string[]) => {
+    const paired = new Set(pairedDays);
     const all = [...ds, ...extra].sort((x, y) => (x.date < y.date ? -1 : 1));
     const { series: s, facts } = ser(all);
     const provisional = new Set(facts.provisional);
@@ -342,8 +353,8 @@ export function pairDiffWithOnlyOf(
     const c = o.finding.claim;
     return { v: (typeof c.v === "number" ? c.v : c.n) as number, used, prov };
   };
-  const A = side(days.a, only.a);
-  const B = side(days.b, only.b);
+  const A = side(days.a, only.a, used.a);
+  const B = side(days.b, only.b, used.b);
   const r = base.result;
   return { answer: base.answer, result: { a: A.v, b: B.v, d: A.v - B.v, pairs: r.pairs, expected: r.expected, used: r.used, only: { provisional: [...A.prov, ...B.prov].sort(), a: A.used, b: B.used, matched: { a: r.a, b: r.b } } } };
 }
