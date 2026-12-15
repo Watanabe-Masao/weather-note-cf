@@ -1759,7 +1759,7 @@
       {
        "file": "test/quality/comparisons.test.ts",
        "test": "層 2 差や比べの文を作る所（比べの登録） 比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells） A：A 今日ここまで",
-       "wrong": "1 日の最高として",
+       "wrong": "を1 日の最高として言っている",
        "exact": false
       }
      ]
@@ -1789,7 +1789,7 @@
       {
        "file": "test/quality/comparisons.test.ts",
        "test": "層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A：A 今日ここまで",
-       "wrong": "1 日の最高として",
+       "wrong": "が無い：最高 ",
        "exact": false
       }
      ]
