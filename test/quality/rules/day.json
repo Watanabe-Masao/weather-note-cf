@@ -1685,8 +1685,8 @@
       {
        "file": "test/data/claims-closing.test.ts",
        "test": "締めの前の速報の最高・最低は区間（最高は下限、最低は上限） 最高は下限・最低は上限",
-       "wrong": "fixed",
-       "exact": false
+       "wrong": "[ 'fixed', 'fixed', 'observed', …(2) ]",
+       "exact": true
       }
      ]
     },
@@ -1700,8 +1700,8 @@
       {
        "file": "test/data/claims-closing.test.ts",
        "test": "締めの前の速報の最高・最低は区間（最高は下限、最低は上限） 気象庁の表の「)」",
-       "wrong": "lower",
-       "exact": false
+       "wrong": "[ 'lower', 'upper' ]",
+       "exact": true
       }
      ]
     },
@@ -1715,8 +1715,8 @@
       {
        "file": "test/data/claims-closing.test.ts",
        "test": "締めの前の速報の最高・最低は区間（最高は下限、最低は上限） 画面の文字",
-       "wrong": "3",
-       "exact": false
+       "wrong": "[ '少なくとも 12.4', '少なくとも 3.0' ]",
+       "exact": true
       }
      ]
     }
