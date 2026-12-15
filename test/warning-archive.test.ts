@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { health } from "../worker/src/health";
 import { type Bucket, copyTelegrams, gunzip } from "../worker/src/r2Archive";
+import { judgeHealth } from "../shared/healthJudge";
 import { collectWarnings, FEED_LONG, FEED_SHORT, isWanted, kochiUnkept, WARNING_KINDS } from "../worker/src/warningArchive";
 import { d1 } from "./d1";
 
@@ -241,7 +242,10 @@ describe("警報・注意報の電文：高知の洪水予報の取りこぼし�
       { id: odd[0], kind: "VXKO51", office: "390001", author: KOCHI_JMA, seen_at: new Date(T0).toISOString() },
       { id: odd[1], kind: "VXKO52", office: "390001", author: KOCHI_JMA, seen_at: new Date(T0 + 5 * MIN).toISOString() },
     ]);
-    expect((await health(db, T0 + 10 * MIN)).state.warnings.unkeptKochi).toEqual({ count: 2, latest: odd[1] });
+    expect((await health(db, T0 + 10 * MIN)).state.warnings.unkeptKochi).toEqual({ count: 2, latest: odd[1], recent: 2 });
+    // recent（dt-9）：初めて見てから 7 日以内の数。1 通目は 7 日を過ぎ、2 通目はまだ（表には両方残る）
+    expect((await health(db, T0 + 7 * 86_400_000 + 2 * MIN)).state.warnings.unkeptKochi).toEqual({ count: 2, latest: odd[1], recent: 1 });
+    expect((await health(db, T0 + 7 * 86_400_000 + 6 * MIN)).state.warnings.unkeptKochi).toEqual({ count: 2, latest: odd[1], recent: 0 });
   });
 
   it("a failure to write warning_unkept does not stop the saving", async () => {
@@ -257,6 +261,32 @@ describe("警報・注意報の電文：高知の洪水予報の取りこぼし�
   it("counts nothing in the 2024-07-25 shape of other prefectures' feeds, nor in a feed without authors", () => {
     expect(kochiUnkept(atom([withAuthor("20240725045105_0_VXKO53_060000", "新庄河川事務所 山形地方気象台")]))).toEqual([]);
     expect(kochiUnkept(feed(NAMES))).toEqual([]);
+  });
+});
+
+// 毎時の見張り（dt-9）：保存しなかった高知の洪水予報が 7 日以内にあれば異常。7 日を過ぎたものだけなら終わる。
+describe("警報・注意報の電文：保存しなかった高知の洪水予報を毎時の見張りで知らせる（dt-9）", () => {
+  const now = Date.parse("2026-12-22T00:00:00Z");
+  const base = {
+    state: { forecastLastOk: new Date(now).toISOString(), typhoonLastOk: new Date(now).toISOString(), openAlerts: [], accountErrorsLastDay: [] },
+    room: { d1Size: null, d1WritesMonth: { percent: 1 }, r2: { percentOfFree: 1 }, cron: { runsLastDay: 288, stages: [] } },
+    waste: { unparsed: 0, parseFailed: 0, fetchFailuresLastDay: 0 },
+  };
+  const judge = (unkeptKochi?: { count: number; latest: string | null; recent?: number }) =>
+    judgeHealth({ ...base, state: { ...base.state, warnings: { lastOk: new Date(now).toISOString(), fetchFailuresLastDay: 0, ...(unkeptKochi ? { unkeptKochi } : {}) } } }, now);
+  const LATEST = "20261221010000_0_VXKO51_390001";
+
+  it("7 日以内に初めて見たものが 1 通で異常。文に通数といちばん新しい id", () => {
+    const j = judge({ count: 1, latest: LATEST, recent: 1 });
+    expect(j.problems).toEqual([{ key: "warningUnkept", text: `高知の洪水予報 1通を保存していません（いちばん新しい ${LATEST}）。7日のうちに WARNING_OFFICES を直さないと取り戻せません。` }]);
+    expect(j.notes).toEqual([]);
+  });
+  it("7 日を過ぎたもの（もう取り戻せない）だけなら異常にしない（count が残っていても）", () => {
+    expect(judge({ count: 3, latest: LATEST, recent: 0 })).toMatchObject({ problems: [], notes: [] });
+  });
+  it("health の欄が無い・recent が無い（古い形）なら判定しない", () => {
+    expect(judge(undefined)).toMatchObject({ problems: [], notes: [] });
+    expect(judge({ count: 3, latest: LATEST })).toMatchObject({ problems: [], notes: [] });
   });
 });
 
@@ -286,7 +316,7 @@ describe("警報・注意報の電文：R2 の写しと health", () => {
 
   it("says in /api/health how many are kept, the latest of each kind, how many R2 has not, and the failures — counts only", async () => {
     const db = d1();
-    expect((await health(db, T0)).state.warnings).toEqual({ telegrams: 0, latest: {}, notCopiedToR2: 0, lastOk: null, fetchFailuresLastDay: 0, unkeptKochi: { count: 0, latest: null }, outlook: { last30Days: [], lastOk: null, fetchFailuresLastDay: 0 } });
+    expect((await health(db, T0)).state.warnings).toEqual({ telegrams: 0, latest: {}, notCopiedToR2: 0, lastOk: null, fetchFailuresLastDay: 0, unkeptKochi: { count: 0, latest: null, recent: 0 }, outlook: { last30Days: [], lastOk: null, fetchFailuresLastDay: 0 } });
     await collectWarnings(db, T0, server(KOCHI).get);
     await collectWarnings(db, T0 + 5 * MIN, server(KOCHI, { feedDown: true }).get);
     await copyTelegrams(db, bucket().b, T0 + 6 * MIN, 2);
