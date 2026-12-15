@@ -376,10 +376,10 @@
     },
     {
      "id": "RM16",
-     "why": "年の概要：2/29 を足さない入口（pairsOf）を呼ぶ（使う所）",
-     "file": "src/ui/YearReview.tsx",
-     "find": "pairsWithOnlyOf(store, station, plan.a, plan.b, plan.onlyA, plan.onlyB, \"rain\")",
-     "replace": "pairsWithOnlyOf(store, station, plan.a, plan.b, [], [], \"rain\")",
+     "why": "年の概要：雨の入口に、相手の無い日（2/29）を渡さない（1d から、年の雨は雨の入口の入力 rainInputOf を通る。前は pairsWithOnlyOf の呼び方）",
+     "file": "src/periodRainInput.ts",
+     "find": "    onlyA: side(plan.onlyA),",
+     "replace": "    onlyA: side([]),",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり Y7",
      "catch": [
       {
