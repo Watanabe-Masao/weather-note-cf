@@ -22,6 +22,7 @@ import { dayInputOf, insightDates, pairInputOf } from "../data/insightInput";
 import { dayInsights, glance, pairInsights } from "../../shared/insights";
 import { jstToday } from "../../shared/dates";
 import { dateLabel, formatValue, monthDay, num, shortDay, signedDiff } from "../design/format";
+import { todayLead } from "./chartDiff";
 import { DATA } from "../design/tokens";
 import { Badge, BarSample, confidenceOfRow, GraphReadout, type Kind, LineSample, Num, type ReadoutRow, SectionHead } from "./kit";
 import { MiniDayChart } from "./MiniDayChart";
@@ -83,6 +84,9 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   // 一言（11/30 渡辺さん）：まとめ（概要・比較日のまとめ）と同じ候補から、大事な順に3文まで（shared/insights glance）。
   // カードはひと目で読む物なので、数で切る決まりは残す。1か月の流れに要る日は、開いたときに取りに行く。
   const today = jstToday();
+  // 今日ここまでの観測で、相手に対して向きがまだ決まらないとき（今日ここまでの最高が相手以下など）は、表の下に 1 回添える
+  // （12/15 21:16 決定 ①。比較のグラフの todayLead と同じ決まり。差の数は今日ここまでの観測の事実なので出したまま）。
+  const soFarNote = (["max", "min"] as const).map((k) => ({ k, l: todayLead(a, station, { key: k, label: k === "max" ? "最高" : "最低" }, num(a?.[k]), num(b?.[k]), 1, date, today) })).find((x) => x.l.note);
   useEffect(() => store?.prefetch(station, insightDates(date), "summary-insights"), [store, station, date]);
   const tyOther = other ? typhoonOn(other) : null;
   const tyPair = other && ty !== "unknown" && tyOther !== "unknown" ? { target: ty !== "none", compare: tyOther !== "none" } : null;
@@ -143,6 +147,7 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
         rows={rows}
         footer={<PartsWeather store={store} station={station} date={date} partner={other} />}
       />}
+      {other && soFarNote && <p className="ds-note ds-sofar">{`${soFarNote.l.label}は、${soFarNote.l.note}`}</p>}
       {/* 時間ごと: the day's temperature beside its comparison day's, and its rain, at a glance. */}
       {other && (hoursA || hoursB) && (
         <>

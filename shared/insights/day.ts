@@ -47,13 +47,13 @@ export function dayFlow(x: DayInput): Insight[] {
   const here = isToday ? "今日" : "この日";
   const fc = row.type === "forecast";
   // 今日の最高が、予報を超えた観測に替えた「今日ここまでの最高」なら（src/data/observed.ts、日の主張の soFar と同じ決まり）、
-  // 1 日の最高はそれ以上。相手より（ほぼ同じの幅を超えて）高いと言う文は確かなので「見込み」を付けない（12/14 意味の鍵の独立審査 判断 4）。
-  // ほぼ同じ・低いと言う文は、このあと上がれば変わるので、今までどおり「見込み」。
+  // 差は観測から出た事実なので、いつも「今日ここまでの最高気温は」を主語にし、「見込み」を付けない（12/15 21:16 渡辺さんの決定 ①。
+  // 前は、ほぼ同じ・低いと言う文に「見込み」を付けていて、一日の差を予想したように読めた）。1 日の最高はそれ以上なので、
+  // ほぼ同じ・低いと言う文は、このあと上がれば変わる：「（このあと上がることがある）」を添える（比較のグラフの todayLead と同じ決まり）。
   const soFar = fc && row.observed != null && typeof row.observed === "object" && (row.observed as { max?: unknown }).max != null;
-  const fcOf = (d: number) => fc && !(soFar && d >= P.flow.same);
-  // 見込みを付けない文は、今日ここまでの範囲を主語で言う（12/15 意味の鍵の再審査 K2-10、渡辺さん「勧めで」）：高いことは確かでも、
-  // 差の大きさ（8.0℃）は今日ここまでの最高との差で、このあと増えうる。「今日ここまでの最高気温は、昨日より 8.0℃高い。」
-  const subject = (d: number) => (soFar && !fcOf(d) ? "今日ここまでの最高気温" : `${here}の最高気温`);
+  const fcOf = (_d: number) => fc && !soFar;
+  const may = (d: number) => (soFar && d < P.flow.same ? "（このあと上がることがある）" : "");
+  const subject = (_d: number) => (soFar ? "今日ここまでの最高気温" : `${here}の最高気温`);
 
   // 短い形は、どの行も「その日の最高気温」と「今日（この日）との差」にそろえる（11/30：昨日は 今日−昨日、明日は 明日−今日 と、
   // 比べる向きが途中で変わっていた）。文（text）は今までどおり、今日を主語にして言う。
@@ -75,16 +75,16 @@ export function dayFlow(x: DayInput): Insight[] {
       facts: Object.fromEntries(back.flatMap(([, d, , v], i) => [[`d${i}`, Math.abs(d)], [`v${i}`, v]])),
       // 1文に判断は1つ（11/30 渡辺さん）：相手ごとに文を分ける。どれもほぼ同じなら「昨日も先週の火曜もほぼ同じ」と1文で。
       text: back.every(([, d]) => Math.abs(d) < P.flow.same)
-        ? `${here}の最高気温は、${back.map(([who]) => who).join("も")}${back.length > 1 ? "も" : "と"}ほぼ同じ${fc ? "見込み" : ""}。`
+        ? `${subject(0)}は、${back.map(([who]) => who).join("も")}${back.length > 1 ? "も" : "と"}ほぼ同じ${fcOf(0) ? "見込み" : may(0)}。`
         : back
             .map(([who, d], i) => {
               // 文ごとの主語（12/15 本文の試験 #1088、K2-10 の決まりを文ごとに）：主語を省いた文は前の文の主語を引き継いで読まれる。
-              // 前の文と範囲（今日ここまで／1 日の最高）が違えば、主語を言い直す。同じなら省く。
-              const subj = (x: number) => (soFar && !fcOf(x) ? "今日ここまでの最高気温は" : "最高気温は");
-              return `${i === 0 || subj(d) !== subj(back[i - 1]![1]) ? subj(d) : ""}${versus(who, d, true, P.flow.same)}${fcOf(d) ? "見込み" : ""}。`;
+              // 決定 ① で、どの文も同じ範囲（今日ここまで、または 1 日の最高）になったので、主語は最初の文だけに言い、あとは引き継ぐ。
+              const subj = (_x: number) => (soFar ? "今日ここまでの最高気温は" : "最高気温は");
+              return `${i === 0 ? subj(d) : ""}${versus(who, d, true, P.flow.same)}${fcOf(d) ? "見込み" : may(d)}。`;
             })
             .join(""),
-      head: ((b) => `${subject(b[1])}は、${versus(b[0], b[1], true, P.flow.same)}${fcOf(b[1]) ? "見込み" : ""}。`)([...back].sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0]),
+      head: ((b) => `${subject(b[1])}は、${versus(b[0], b[1], true, P.flow.same)}${fcOf(b[1]) ? "見込み" : may(b[1])}。`)([...back].sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0]),
       rows: back.map(([who, d, r, v]) => ({ k: who, v: `${f1(v)}℃`, d: versusHere(-d), fc: r.type === "forecast" })),
     });
 
