@@ -2809,6 +2809,54 @@
      ]
     }
    ]
+  },
+  {
+   "id": "Y26",
+   "rule": "雨の入口（画面が今使う道）の単独の値は、使った日と確定前の印を、演算が実際に使った日（adoption）から作る。資料不足で外した日は使った日にも確定前の印にも入らない。使った日が確定前なら印が付く。月の親のタイルも同じ答え",
+   "weight": "必須",
+   "source": "12/15 再審査 3 回目 K4-03（条件 1 の守りを画面の道に。前は Y21-a が前の道 statsOf を壊していた）、実装計画 R01",
+   "scope": "shared/claims/periodRain.ts sideOf、src/ui/MonthReview.tsx の雨のタイル",
+   "canon": {
+    "define": "shared/wpe/public.ts aggregateOf(...).adoption",
+    "compute": "shared/claims/periodRain.ts sideOf",
+    "use": [
+     "src/ui/MonthReview.tsx",
+     "src/ui/YearReview.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y26-a",
+     "why": "雨の入口の使った日を、系列の日の事実から作る（K3-01 の前の形を、画面が今使う道に入れる。審査の N1）",
+     "file": "shared/claims/periodRain.ts",
+     "find": "const used = r.adoption?.used ?? [];",
+     "replace": "const used = r.facts ? [...r.facts.fixed.map((date) => ({ date, fixed: true })), ...r.facts.provisional.map((date) => ({ date, fixed: false }))].sort((x, y) => (x.date < y.date ? -1 : 1)) : [];",
+     "catch": [
+      {
+       "file": "test/data/period-rain-adopted.test.ts",
+       "test": "使った日は 11/1 と 11/3（資料不足で外した 11/2 は入らない）",
+       "wrong": "2026-11-01,2026-11-02,2026-11-03",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y26-b",
+     "why": "雨の入口の単独の値に、確定前の印を付けない（審査の N9）",
+     "file": "shared/claims/periodRain.ts",
+     "find": "...(used.some((u) => !u.fixed) ? { prov: true as const } : {})",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/period-rain-adopted.test.ts",
+       "test": "使った日が確定前なら、印が付く（11/1 を確定前に）",
+       "wrong": "false",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [
