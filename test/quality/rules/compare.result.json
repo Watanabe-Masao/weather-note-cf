@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "0291adde",
- "at": "2026-12-15T11:00:51.263Z",
+ "head": "24837d70",
+ "at": "2026-12-15T11:14:58.764Z",
  "results": [
   {
    "rule": "C01",
@@ -944,6 +944,32 @@
      "message": "AssertionError: expected 'この1か月 12.1〜28.4℃' to be 'この1か月 12.1〜20.0℃' // Object.is equality",
      "received": [
       "この1か月 12.1〜28.4℃"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C22",
+   "mutation": "C22-t",
+   "why": "日のまとめの札で、資料不足の値から差を作る（前の形。値は主張から「]」つき、差だけ行の値から）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "降水mm7.5]3.0+4.5",
+   "catch": [
+    {
+     "file": "test/data/summary-card-insufficient.test.ts",
+     "test": "雨が資料不足の 7.5] と 3.0 は、差を出さない",
+     "wrong": "降水mm7.5]3.0+4.5",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '降水mm7.5]3.0+4.5' to be '降水mm7.5]3.0—' // Object.is equality",
+     "received": [
+      "降水mm7.5]3.0+4.5"
      ],
      "reason": "狙った誤答で落ちた"
     }

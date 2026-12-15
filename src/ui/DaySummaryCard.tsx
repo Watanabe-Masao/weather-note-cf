@@ -15,6 +15,7 @@ import { hourlyExtreme } from "../chartMetrics";
 import type { WeatherStore } from "../data/store";
 import { Priority } from "../data/plan";
 import { kindLabel } from "./CompareBoard";
+import { seriesInsufficient } from "../compareBoardRead";
 import type { DaySummaryAsk } from "./daySummaryPress";
 import { typhoonSentence } from "../data/dayComment";
 import { dayInputOf, insightDates, pairInputOf } from "../data/insightInput";
@@ -56,7 +57,7 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   const v = (row: WeatherRow | null, k: string, unit: string) => (row ? dayText(row, k, formatValue(row[k], unit)) : "—");
   // 段2（移すだけ）：最高・最低・雨は日の主張から（1 日の画面・ひと目と同じ言葉、D9）。
   const cv = (row: WeatherRow | null, k: "max" | "min" | "rain") => (row ? claimValueText(tap(`summary.${row.date}.${k}`, store, dayValueClaim(row, station, k)), 1) : NO_VALUE);
-  const d = (k: string, unit: string) => (a && b ? signedDiff(num(a[k]), num(b[k]), unit) : "");
+  const d = (k: string, unit: string) => (a && b && !seriesInsufficient(a, k) && !seriesInsufficient(b, k) ? signedDiff(num(a[k]), num(b[k]), unit) : ""); // 資料不足の値からは差を作らない（DS-10・決定 (a)、K4-02。比べの表・グラフと同じ空欄）
   // 今日ここまでの観測に替えた最高・最低は、見出しで「今日ここまでの」と言う（判断 4。1 日の画面・ひと目と同じ主張から）。
   const sf = (k: "max" | "min", name: string) => soFarLabel([a, b].map((r) => (r ? dayValueClaim(r, station, k) : null)).find((c) => c?.marks.soFar) ?? null, name);
   // An estimated weather says so in its word, and why under the words (not only in a title, #296).
