@@ -1039,7 +1039,7 @@
    "id": "C22",
    "rule": "資料不足（「]」）の値は、比べる表・まとめで値を残して「]」を添え、どちらかが資料不足なら差と差の 1 文を作らない。出どころの札は予報と実績を取り違えない",
    "weight": "必須",
-   "source": "DS-10（12/1 Q10）、12/12 渡辺さん（比べの画面も寄せる）、外の審査 R-07・R-11",
+   "source": "DS-10（12/1 Q10）、12/12 渡辺さん（比べの画面も寄せる）、外の審査 R-07・R-11、12/15 再審査 3 回目 K4-02（日のまとめの札の差）",
    "scope": "比べる表・比べのまとめ・差の 1 文・出どころの札・グラフの読み取りの表・月の日ごとの日のカード（12/13 F-05）・気づきの文の材料（src/data/insightInput.ts。12/13 段2 に足した 7 つの 3、外部の n16）・主張の言葉（src/claimWords.ts claimValueText：ひと目の札・まとめの札・1 日の画面の見出し・日のカードの欄。12/14 SA-C-04）・ひと目の「この1か月」の幅（統計値なので入れない）",
    "canon": {
     "define": "shared/availability.ts isInsufficient、src/sourceTag.ts sourceTag",
@@ -1051,7 +1051,8 @@
      "src/ui/Chart.tsx 読み取りの表（tableCells、12/12 に足した）",
      "src/data/insightInput.ts rowOf（気づきの材料から資料不足を外す）",
      "src/claimWords.ts claimValueText（値を言葉にする入口。12/14 SA-C-04）",
-     "src/ui/DayGlance.tsx Tiles（「この1か月」の幅から外す）"
+     "src/ui/DayGlance.tsx Tiles（「この1か月」の幅から外す）",
+     "src/ui/DaySummaryCard.tsx（日のまとめの札の差）"
     ]
    },
    "answers": [
@@ -1224,6 +1225,21 @@
        "file": "test/data/glance-range-observed.test.ts",
        "test": "ひと目の「この1か月」の幅は、前の 30 日のうち観測した日だけ（SA-C-02） 12/10 の最高 28.4 が資料不足：幅の上の端は 20.0（28.4 ではない）",
        "wrong": "この1か月 12.1〜28.4℃",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C22-t",
+     "why": "日のまとめの札で、資料不足の値から差を作る（前の形。値は主張から「]」つき、差だけ行の値から）",
+     "file": "src/ui/DaySummaryCard.tsx",
+     "find": "a && b && !seriesInsufficient(a, k) && !seriesInsufficient(b, k) ?",
+     "replace": "a && b ?",
+     "catch": [
+      {
+       "file": "test/data/summary-card-insufficient.test.ts",
+       "test": "雨が資料不足の 7.5] と 3.0 は、差を出さない",
+       "wrong": "降水mm7.5]3.0+4.5",
        "exact": true
       }
      ]
