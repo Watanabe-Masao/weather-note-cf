@@ -1,14 +1,15 @@
 {
  "main": {
-  "expected": 19,
-  "captured": 19,
-  "planned": 13,
-  "compared": 10,
+  "expected": 20,
+  "captured": 20,
+  "planned": 14,
+  "compared": 11,
   "otherKey": 3,
   "otherInput": 0,
   "conflict": 0,
   "missing": 0,
-  "unreadable": 0
+  "unreadable": 0,
+  "lacking": 0
  },
  "correction": {
   "expected": 4,
@@ -19,6 +20,7 @@
   "otherInput": 1,
   "conflict": 0,
   "missing": 0,
-  "unreadable": 0
+  "unreadable": 0,
+  "lacking": 0
  }
 }
