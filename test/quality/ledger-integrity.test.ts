@@ -1,4 +1,4 @@
-// 台帳の見張り（工程表 rd-18、12/15）：壊し方の名前（mutations の id）が重ならないことと、落ちるはずの試験（catch）の名前が
+// 台帳の見張り（工程表 rd-18・rd-19、12/15）：壊し方の名前（mutations の id）が台帳の中でも台帳をまたいでも重ならないことと、落ちるはずの試験（catch）の名前が
 // 試験のファイルに文字としてあることを、break-check を回す前に CI で止める（ledger-finds.test.ts と同じ考え）。
 // 今日 2 つとも起きた：#1090 で足した D13-g が前からある D13-g と重なった。#1086 で試験の名前を変えて、台帳の S10-c を古いまま残した。
 //
@@ -29,6 +29,17 @@ export function dupIds(ids: string[]): string[] {
 }
 
 type Named = { name: string; at: number };
+/**
+ * 台帳をまたいで同じ id（12/15 rd-19）：審査の資料や台帳の source・PR の本文は、壊し方を id だけで指すので、台帳をまたいでも重ねない。
+ * 知らせは「id：台帳 と 台帳」（台帳は渡した順）。同じ台帳の中の重なりは dupIds で見るので、ここでは数えない。
+ */
+export function crossDupIds(byLedger: Record<string, string[]>): string[] {
+  const where = new Map<string, string[]>();
+  for (const [ledger, ids] of Object.entries(byLedger))
+    for (const id of new Set(ids)) where.set(id, [...(where.get(id) ?? []), ledger]);
+  return [...where].filter(([, ls]) => ls.length > 1).map(([id, ls]) => `${id}：${ls.join(" と ")}`);
+}
+
 /** ファイルの中の、文字で書いた名前（式の入らない文字列）と、書いてある位置。it 側（it・test とその .fails・.skip など）と describe 側に分ける。 */
 export function literalNames(src: string): { its: Named[]; describes: Named[] } {
   const its: Named[] = [];
@@ -163,6 +174,10 @@ describe("見張りの部品（手で書いた例）", () => {
     expect(dupIds(["D1-a", "D13-g", "D2", "D13-g"])).toEqual(["D13-g"]);
     expect(dupIds(["D1-a", "D1-b"])).toEqual([]);
   });
+  it("台帳をまたいで重なる id を、どの台帳どうしかと一緒に返す（台帳の中だけの重なりは返さない）", () => {
+    expect(crossDupIds({ "day.json": ["D1-a", "D2-a", "D2-a"], "month.json": ["Y1-a", "D1-a"], "state.json": ["S1-a", "D1-a"] })).toEqual(["D1-a：day.json と month.json と state.json"]);
+    expect(crossDupIds({ "day.json": ["D1-a", "D1-a"], "month.json": ["Y1-a"] })).toEqual([]);
+  });
   it("文字の名前を拾い、式の入った名前は拾わない", () => {
     const src = 'describe("外", () => { describe(`中の ${x}`, () => {}); it("あ い", () => {}); it.skip(\'う\', () => {}); it(`え`, () => {}); for (const f of fs) it(f, () => {}); });';
     expect(literalNames(src)).toEqual({ its: [{ name: "あ い", at: 53 }, { name: "う", at: 74 }, { name: "え", at: 98 }], describes: [{ name: "外", at: 0 }] });
@@ -186,6 +201,11 @@ describe("見張りの部品（手で書いた例）", () => {
 describe("台帳の壊し方の id は、台帳の中で重ならない", () => {
   it("台帳を読めている（空なら、読み方が壊れている）", () => expect(ledgers.length).toBeGreaterThan(0));
   for (const f of ledgers) it(f, () => expect(dupIds(mutationsOf(read(f)).map((m) => m.id)).join("\n")).toBe(""));
+});
+
+describe("台帳の壊し方の id は、台帳をまたいでも重ならない（12/15 rd-19）", () => {
+  it("どの 2 つの台帳にも同じ id が無い", () =>
+    expect(crossDupIds(Object.fromEntries(ledgers.map((f) => [f, mutationsOf(read(f)).map((m) => m.id)]))).join("\n")).toBe(""));
 });
 
 describe("落ちるはずの試験は、ファイルが有り、名前がファイルの中に文字としてある", () => {
