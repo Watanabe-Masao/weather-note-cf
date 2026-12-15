@@ -2027,7 +2027,7 @@
     },
     {
      "id": "Y16-b",
-     "why": "B の相手の無い日に 2/29 でない日を入れても通す",
+     "why": "B の相手の無い日に 2/29 でない日を入れても通す（12/15 から、暦の計画は選んだ日から導いた形とも照らすので、こちらの確かめを外しても、その照らし合わせで断る。断ることは保たれる）",
      "file": "shared/claims/plan.ts",
      "find": "const strayB = onlyB.find((d) => inB.has(d) || d.slice(5) !== \"02-29\");",
      "replace": "const strayB = onlyB.find((d) => inB.has(d));",
@@ -2035,7 +2035,7 @@
       {
        "file": "test/data/claims-plan.test.ts",
        "test": "相手の無い日も確かめる（K2-02・R08） B の相手の無い日は 2/29 だけ",
-       "wrong": "通った",
+       "wrong": "比べ方の計画：暦の前年の組と相手の無い日が、選んだ日から導いた形と違う",
        "exact": true
       }
      ]

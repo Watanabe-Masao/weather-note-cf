@@ -141,7 +141,7 @@
      "catch": [
       {
        "file": "test/data/rule-versions.test.ts",
-       "test": "pair.plan：今の版",
+       "test": "pair.calendar：今の版",
        "wrong": "内部の名前を替えただけなので落ちない",
        "exact": true
       }
