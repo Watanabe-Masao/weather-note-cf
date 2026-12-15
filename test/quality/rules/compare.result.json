@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "1c5bfd51",
- "at": "2026-12-15T13:10:58.698Z",
+ "head": "32daa637",
+ "at": "2026-12-15T13:17:52.731Z",
  "results": [
   {
    "rule": "C01",
@@ -1465,24 +1465,24 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "1 日の最高として",
+   "wrong": "を1 日の最高として言っている",
    "catch": [
     {
      "file": "test/quality/comparisons.test.ts",
      "test": "層 2 差や比べの文を作る所（比べの登録） 比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells） A：A 今日ここまで",
-     "wrong": "1 日の最高として",
+     "wrong": "を1 日の最高として言っている",
      "exact": false,
-     "echo": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: A 相手 24℃（今日ここまでより高い）：今日ここまでの差 4.0 を1 日の最高として言っている：今日 20.0 最高℃ −4.0 24.0",
      "received": [
       "Error: A 相手 24℃（今日ここまでより高い）：今日ここまでの差 4.0 を1 日の最高として言っている：今日 20.0 最高℃ −4.0 24.0\nA 相手 12℃（今日ここまでより低い）：今日ここまでの差 8.0 を1 日の最高として言っている：今日 20.0 最高℃ +8.0 12.0"
      ],
-     "reason": "無効（誤答の文字が試験のファイルにもある。exact にするか、echoOk に理由を書く）"
+     "reason": "狙った誤答で落ちた"
     }
    ],
-   "verdict": "無効な検出"
+   "verdict": "守られている"
   },
   {
    "rule": "C24",
@@ -1517,24 +1517,24 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "1 日の最高として",
+   "wrong": "が無い：最高 ",
    "catch": [
     {
      "file": "test/quality/comparisons.test.ts",
      "test": "層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A：A 今日ここまで",
-     "wrong": "1 日の最高として",
+     "wrong": "が無い：最高 ",
      "exact": false,
-     "echo": true,
+     "echo": false,
      "found": 1,
      "failed": 1,
      "message": "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：最高 12/13日今日 20.0 12/14日 24.0 最高差 −4.0",
      "received": [
       "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：最高 12/13日今日 20.0 12/14日 24.0 最高差 −4.0\nA 相手 24℃（今日ここまでより高い）：今日ここまでの差 4.0 を1 日の最高として言っている：最高 12/13日今日 20"
      ],
-     "reason": "無効（誤答の文字が試験のファイルにもある。exact にするか、echoOk に理由を書く）"
+     "reason": "狙った誤答で落ちた"
     }
    ],
-   "verdict": "無効な検出"
+   "verdict": "守られている"
   },
   {
    "rule": "C24",
@@ -1649,9 +1649,9 @@
  ],
  "noMutation": [],
  "strayFills": [],
- "areaVerdict": "済んでいない",
- "areaWhy": "C24-a（無効な検出）、C24-c（無効な検出）",
+ "areaVerdict": "済み",
+ "areaWhy": null,
  "unverified": [],
  "excluded": [],
- "areaDone": false
+ "areaDone": true
 }
