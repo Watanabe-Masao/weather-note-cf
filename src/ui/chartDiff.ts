@@ -5,6 +5,21 @@ import { signedDiff } from "../design/format";
 import { comparable, INCOMPARABLE } from "../../shared/availability";
 import { cappedDiff } from "../dayDetail";
 import { formatNumber, roundJma } from "../../shared/numbers";
+import { dayValueClaim } from "../../shared/claims/day";
+import type { WeatherRow } from "../../shared/types";
+
+/**
+ * 今日の値の範囲（12/15 再審査 3 回目 K4-01）：見ている日が今日で、項目が最高・最低・雨なら、日の主張（1 日の画面・ひと目・日のまとめと同じ）
+ * から「今日ここまでの観測」か「予報のまま」かを読む。1 日の画面の比べ（shared/insights/day.ts dayFlow）と同じ決まり：
+ * 今日ここまでの最高は下限、最低は上限なので、向きが確かな側（最高が相手より高い・最低が低い）だけ言い切り、主語に「今日ここまでの」を付ける。
+ * それ以外（ほぼ同じ・逆の向き）と、予報のままの今日は「見込み」。今日より先は今までどおり「見込み」。
+ */
+export function todayLead(row: WeatherRow | null | undefined, station: string, s: { key: string; label: string }, a: number | null, b: number | null, digits: number, day: string, today: string): { label: string; future: boolean; soFar: boolean } {
+  const scope = day === today && row && station && (s.key === "max" || s.key === "min" || s.key === "rain") ? dayValueClaim(row, station, s.key).marks : null;
+  const d = a == null || b == null ? 0 : roundJma(roundJma(a, digits) - roundJma(b, digits), digits);
+  const certain = !!scope?.soFar && ((s.key === "max" && d > 0) || (s.key === "min" && d < 0));
+  return { label: certain ? `今日ここまでの${s.label}` : s.label, future: day > today || !!scope?.forecast || (!!scope?.soFar && !certain), soFar: !!scope?.soFar };
+}
 
 /** 差を言う言葉（単位ごと）：気温は高い・低い、雨は多い・少ない（11/29）。 */
 const MORE_LESS: Record<string, [string, string]> = {

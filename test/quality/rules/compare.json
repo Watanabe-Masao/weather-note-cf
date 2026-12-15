@@ -717,15 +717,16 @@
   },
   {
    "id": "C19",
-   "rule": "差の 1 文：主語は対象の日、相手は「〜より」。向きの言葉は差の符号どおり、大きさは画面の差、0 は「どちらも」、先の日は「見込み」、欠けは確認できないと言う",
+   "rule": "差の 1 文：主語は対象の日、相手は「〜より」。向きの言葉は差の符号どおり、大きさは画面の差、0 は「どちらも」、先の日は「見込み」、欠けは確認できないと言う。今日は日の主張から範囲を読む：予報のままなら「見込み」、今日ここまでの観測なら向きが確かな側だけ「今日ここまでの〜は」と言い切り、ほかは「見込み」。表の行の見出しも同じ範囲（12/15 再審査 3 回目 K4-01）",
    "weight": "必須",
-   "source": "11/29 渡辺さんの言葉の案、外の審査 R-17（文の意味は強く）",
+   "source": "11/29 渡辺さんの言葉の案、外の審査 R-17（文の意味は強く）、12/15 再審査 3 回目 K4-01",
    "scope": "比べのグラフの差の 1 文",
    "canon": {
     "define": "src/ui/chartDiff.ts diffSentence",
     "compute": "src/ui/chartDiff.ts diffSentence",
     "use": [
-     "src/ui/Chart.tsx（表のいちばん上の行で 1 文）"
+     "src/ui/Chart.tsx（表のいちばん上の行で 1 文）",
+     "src/ui/chartDiff.ts todayLead（今日の範囲）"
     ]
    },
    "answers": [
@@ -774,6 +775,36 @@
        "file": "test/quality/packages.test.ts",
        "test": "層 2 型「値から文」 diffSentence（差の 1 文、グラフの読み取り）：6 つの確かめ",
        "wrong": "2.5℃ 高い\""
+      }
+     ]
+    },
+    {
+     "id": "C19-c",
+     "why": "今日の範囲を見ない（前の形：見込みは先の日だけ）",
+     "file": "src/ui/chartDiff.ts",
+     "find": "future: day > today || !!scope?.forecast || (!!scope?.soFar && !certain)",
+     "replace": "future: day > today",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、1 日の最高として見込み",
+       "wrong": "最高は前年同曜日より 4.0℃ 低い",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C19-d",
+     "why": "今日ここまでの観測で言い切るとき、主語に範囲を言わない",
+     "file": "src/ui/chartDiff.ts",
+     "find": "label: certain ? `今日ここまでの${s.label}` : s.label",
+     "replace": "label: s.label",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "今日ここまで 20℃・前年同曜日 12℃（高い）は、今日ここまでの最高として言い切る",
+       "wrong": "最高は前年同曜日より 8.0℃ 高い",
+       "exact": true
       }
      ]
     }

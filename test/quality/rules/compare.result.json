@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "1237ed0d",
- "at": "2026-12-15T09:21:46.029Z",
+ "head": "0291adde",
+ "at": "2026-12-15T11:00:51.263Z",
  "results": [
   {
    "rule": "C01",
@@ -516,6 +516,58 @@
      "message": "Error: S-5 12.5 と 10（見込み） は「最高気温は前年より 2.5℃ 高い見込み」のはずが \"最高気温は前年より 2.5℃ 高い\"",
      "received": [
       "Error: S-5 12.5 と 10（見込み） は「最高気温は前年より 2.5℃ 高い見込み」のはずが \"最高気温は前年より 2.5℃ 高い\""
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C19",
+   "mutation": "C19-c",
+   "why": "今日の範囲を見ない（前の形：見込みは先の日だけ）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "最高は前年同曜日より 4.0℃ 低い",
+   "catch": [
+    {
+     "file": "test/data/chart-today-lead.test.ts",
+     "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、1 日の最高として見込み",
+     "wrong": "最高は前年同曜日より 4.0℃ 低い",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '最高は前年同曜日より 4.0℃ 低い' to be '最高は前年同曜日より 4.0℃ 低い見込み' // Object.is equality",
+     "received": [
+      "最高は前年同曜日より 4.0℃ 低い"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C19",
+   "mutation": "C19-d",
+   "why": "今日ここまでの観測で言い切るとき、主語に範囲を言わない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "最高は前年同曜日より 8.0℃ 高い",
+   "catch": [
+    {
+     "file": "test/data/chart-today-lead.test.ts",
+     "test": "今日ここまで 20℃・前年同曜日 12℃（高い）は、今日ここまでの最高として言い切る",
+     "wrong": "最高は前年同曜日より 8.0℃ 高い",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '最高は前年同曜日より 8.0℃ 高い' to be '今日ここまでの最高は前年同曜日より 8.0℃ 高い' // Object.is equality",
+     "received": [
+      "最高は前年同曜日より 8.0℃ 高い"
      ],
      "reason": "狙った誤答で落ちた"
     }
