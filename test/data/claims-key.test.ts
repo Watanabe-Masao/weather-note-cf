@@ -106,6 +106,8 @@ describe("どの側でも鍵が選び方に従う（MK-12・T03・T04）", () =>
   it("差も、選んだ日々と時間帯で別の鍵", () => {
     differ(k(diffOf(all)), k(diffOf(edges)));
     differ(k(diffOf(all)), k(diffOf(morning)));
+    // 帯どうし（朝と昼過ぎ）も別の鍵。1 日まるごとと帯は、決まりの版（band.complete）でも分かれるので、帯の欄を確かめるのはここ（12/15 順 4）。
+    differ(k(diffOf(morning)), k(diffOf(month(nov, ["noon"]))));
   });
   it("計画は日の順で、同じ日を 2 つ持たない（並べ替えは組ごと呼ぶ側で）", () => {
     throws(() => planOf({ partner: "sameWeekday", a: [...nov].reverse(), b: [...nov].reverse().map(sameWeekdayBack) }), "日の順でない");
