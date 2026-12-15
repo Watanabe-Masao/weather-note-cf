@@ -378,7 +378,7 @@
      "id": "RM16",
      "why": "年の概要：2/29 を足さない入口（pairsOf）を呼ぶ（使う所）",
      "file": "src/ui/YearReview.tsx",
-     "find": "  const pr = pairsWithOnlyOf(store, station, plan.a, plan.b, plan.onlyA!, plan.onlyB!);",
+     "find": "  const pr = pairsWithOnlyOf(store, station, plan.a, plan.b, plan.onlyA, plan.onlyB);",
      "replace": "  const pr = pairsWithOnlyOf(store, station, plan.a, plan.b, [], []);",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり Y7",
      "catch": [

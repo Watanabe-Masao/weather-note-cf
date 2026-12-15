@@ -45,6 +45,7 @@ const KNOWN = [
   "shared/prevYear.ts", // 前年の日の正本
   "shared/recent.ts", // compareDays（入口を通す）と注釈
   "shared/wpe/public.ts", // 相手の無い日を足す入口 pairDiffWithOnlyOf（段 2）
+  "shared/claims/plan.ts", // 比べ方の計画：B の相手の無い日は 2/29 だけ（12/15 意味の鍵の再審査 K2-02）
   "shared/wpe/reference.ts", // REF_RECENT5 の leapDay（段 3 で置き換え）
   "shared/reviewText.ts", // AI の注釈（段 3）
   "shared/conditions.ts", // 似た条件の日（入口の foldLeapDayYearsBack を通す。季節の線）

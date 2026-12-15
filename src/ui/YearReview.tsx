@@ -18,7 +18,7 @@ import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 import { yearRainClaims } from "../../shared/claims/period";
-import { planOf } from "../../shared/claims/plan";
+import { planFor } from "../../shared/claims/plan";
 import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, type Pairs, pairsWithOnlyOf, InsufficientNote, overTag, recentDays, recentLeanOf, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, TILE_DIGITS, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { useDrawnWidth } from "./useDrawnWidth";
@@ -74,8 +74,8 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const b = statsOf(store, station, daysB);
   // 前年との差は、両方の年に値のある日の組（P5c-2）に、相手の無い日（2/29）を足して。
   // 比べ方の計画（MK-01・05）：組の差の計算と雨の主張の鍵に、同じ 1 つを渡す。
-  const plan = planOf({ partner: "calendar", a: pairDays.a, b: pairDays.b, onlyA: pairDays.onlyA, onlyB: pairDays.onlyB });
-  const pr = pairsWithOnlyOf(store, station, plan.a, plan.b, plan.onlyA!, plan.onlyB!);
+  const plan = planFor("calendar", days);
+  const pr = pairsWithOnlyOf(store, station, plan.a, plan.b, plan.onlyA, plan.onlyB);
   // 雨の合計の主張（段2 工程4、移すだけ）：年のタイルの「前年」は暦の差（共通の日に片側の相手の無い日を足した差、R3-01）。
   // 共通の日だけの差（common）は別の主張として持つが、タイルには出さない（今の画面のまま）。
   // 終わった日が無い年（元日の当年）は主張を作らない（空の集まりは断る。下の案内へ。12/15 意味の鍵の再審査 K2-01）。

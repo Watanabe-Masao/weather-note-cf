@@ -44,7 +44,7 @@ import { mean, sum } from "../monthMath";
 import { standoutText, standoutsOf } from "../monthReport";
 import { cmpOf, reviewWireOf } from "../monthWire";
 import { claimKeyText, monthRainClaims } from "../../shared/claims/period";
-import { planOf } from "../../shared/claims/plan";
+import { planFor } from "../../shared/claims/plan";
 import { CLAIM_DIGITS, type Claim } from "../../shared/claims/types";
 import { claimValueParts } from "../claimWords";
 import { claimCardRow, claimDiffText } from "../claimPeriodWords";
@@ -384,7 +384,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // Chosen days are set against the same weekday a year before (前年同曜日: 364 days back, the app's
   // pairing), so 土日 meets 土日; the whole month against the same month.
   const selB = sel.map((d) => sameWeekdayBack(d));
-  const plan = planOf({ partner: "sameWeekday", a: sel, b: selB, bands: parts }); // 比べ方の計画（MK-01・05）：組の差と雨の主張の鍵に同じ 1 つを渡す
+  const plan = planFor("sameWeekday", sel, parts); // 比べ方の計画（MK-01・05、K2-02・03）：組の差と雨の主張の鍵に同じ 1 つを渡す
   const a = statsOf(store, station, sel, parts);
   const b = statsOf(store, station, selB, parts);
   const pr = pairsOf(store, station, plan.a, plan.b, parts); // 前年との差は、両方の年に値のある日の組だけで（P5c-2、集計の契約 Q8）
