@@ -35,6 +35,10 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
   const seen = obs != null;
   const fc = row.type === "forecast" && !seen;
   const q = row.quality?.[item];
+  // 0 時の締めの前の速報（worker/src/amedas.ts aggregateRecentDay：締めの観測の最高・最低がまだ無く、10 分ごとの観測から作った途中の値。
+  // 品質は partial）：その日の最高は「少なくとも」、最低は「これ以下」（12/16 渡辺さん、段3 中の決まり①）。気象庁の表の「)」（準正常値）は
+  // 気象庁が出した日の値なので、ここには入れない（出どころが JMA-recent のときだけ）。
+  const early = item !== "rain" && !seen && row.provider === "JMA-recent" && q === "partial";
   const v = num(row[item]);
   const unit = item === "rain" ? "mm" : "℃";
   const band = bs.length > 0;
@@ -42,8 +46,8 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
     v == null && band && miss
       ? { kind: "unknown", v: null, unit, why: "bandGap" }
       : v != null
-      ? // 今日ここまでの観測：最高は「少なくとも」、最低は「これ以下」（判断 4）。ほかは確定の値。
-        { kind: seen ? (item === "max" ? "lower" : "upper") : "fixed", v, unit }
+      ? // 今日ここまでの観測と締めの前の速報：最高は「少なくとも」、最低は「これ以下」（判断 4）。ほかは確定の値。
+        { kind: seen || early ? (item === "max" ? "lower" : "upper") : "fixed", v, unit }
       : // 無いわけは値が無いわけの正本から（× は欠測、/// は観測値なし、空欄は判定できない。段3 の最初の条件 1）。資料不足だけは主張の側。
         { kind: "unknown", v: null, unit, why: q === "insufficient" ? "insufficient" : (whyMissing({ field: item, date: row.date, state: "ready", rows: [row], forecast: fc, station: place }) ?? "undetermined") };
   const marks: ClaimMarks = {

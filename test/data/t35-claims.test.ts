@@ -61,7 +61,7 @@ const MONTH_VALUE = `${M}value|||period.rainTotal@1|pair.weekday@1`;
 const MONTH_DIFF = `${M}diff|2024-11-02..2024-12-01|||sameWeekday|period.rainTotal@1|pair.weekday@1`;
 const YEAR_VALUE = "v3|47893|rain|year|2024-01-01..2024-12-31|||value|||period.rainTotal@1|pair.calendar@1";
 const YEAR_DIFF = "v3|47893|rain|year|2024-01-01..2024-12-31|||diff|2023-01-01..2023-12-31|||calendar|period.rainTotal@1|pair.calendar@1";
-const dayKey = (item: string, date: string, def: string) => `v3|47893|${item}|day|${date}..${date}|||value|||${def}@1|day.target@2`;
+const dayKey = (item: string, date: string, def: string) => `v3|47893|${item}|day|${date}..${date}|||value|||${def}@1|day.target@3`;
 // 所と状態ごとに必ず持つ欄（手で書いた。12/15 再審査 2 回目 K3-04・実装計画 1e）。照合は両方が持つ欄で比べるので、ここに無い欄は消えても落ちない。
 const RES = ["kind", "v", "unit", "guarantee", "marks"];
 const PAIR = ["used", "pairs", "expectedPairs", "pairA", "pairB"];

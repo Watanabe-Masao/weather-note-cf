@@ -18,7 +18,8 @@ export const RULE_REV = {
   "pair.weekday": 1,
   "pair.calendar": 1,
   // 2：行の無い今日の主張の保証を、対象（1 日の予報）に合わせた（12/15 渡辺さん「おすすめで」）。
-  "day.target": 2,
+  // 3：0 時の締めの前の速報（JMA-recent・品質 partial）の最高を下限、最低を上限にした（12/16 渡辺さん、段3 中の決まり①）。
+  "day.target": 3,
 } as const;
 export type RuleId = keyof typeof RULE_REV;
 
