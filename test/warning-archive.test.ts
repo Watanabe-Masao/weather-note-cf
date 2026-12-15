@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { health } from "../worker/src/health";
 import { type Bucket, copyTelegrams, gunzip } from "../worker/src/r2Archive";
-import { collectWarnings, FEED_LONG, FEED_SHORT } from "../worker/src/warningArchive";
+import { collectWarnings, FEED_LONG, FEED_SHORT, isWanted, WARNING_KINDS } from "../worker/src/warningArchive";
 import { d1 } from "./d1";
 
 const DIR = new URL("./fixtures/warnings/", import.meta.url);
@@ -140,6 +140,55 @@ describe("警報・注意報の電文：集める", () => {
     expect(db.raw.prepare("SELECT MIN(id) AS a, MAX(id) AS b FROM warning_telegrams").get()).toEqual({ a: many[0], b: many[24] });
     const second = await collectWarnings(db, T0 + 5 * MIN, s.get);
     expect(second).toMatchObject({ feed: FEED_LONG, added: 15, leftOver: 0 }); // still owed: the long feed again
+  });
+});
+
+// 指定河川洪水予報・水位周知河川の情報（dt-5、2026-12-15）：種類の取り出しを VX にも広げた。保存するのは
+// 高知県（390000）の VXKO50〜52・VXSU50〜59 だけ。今の VP の種類の取り出し方は変わらない。
+// VXKO の電文の実物は手元に無いので、中身は作った最小の電文（気象庁のものではない）。
+describe("警報・注意報の電文：洪水予報・水位周知河川（dt-5）", () => {
+  const url = (name: string) => `${BASE}/${name}.xml`;
+
+  it("keeps 高知県's VXKO50〜52 (四万十川・仁淀川・物部川) and VXSU50〜59", () => {
+    for (const k of ["VXKO50", "VXKO51", "VXKO52", ...Array.from({ length: 10 }, (_, i) => `VXSU5${i}`)]) {
+      expect(isWanted(url(`20261221010000_0_${k}_390000`)), k).toBe(true);
+    }
+  });
+
+  it("does not keep another prefecture's VXKO (the number is per prefecture: 秋田 has a VXKO51 too), nor other VX kinds", () => {
+    expect(isWanted(url("20240725013013_0_VXKO51_050000"))).toBe(false); // 秋田（雄物川上流）
+    expect(isWanted(url("20240725004724_0_VXKO53_060000"))).toBe(false); // 山形
+    expect(isWanted(url("20261221010000_0_VXKO51_380000"))).toBe(false); // 愛媛
+    expect(isWanted(url("20261221010000_0_VXKO53_390000"))).toBe(false); // 高知に無い番号
+    expect(isWanted(url("20261221010000_0_VXKO70_390000"))).toBe(false); // 県と共同の番号（高知では取らない）
+    expect(isWanted(url("20261221010000_0_VXWW50_390000"))).toBe(false); // 土砂災害警戒情報（VPWW56 で取っている）
+    expect(isWanted(url("20261221010000_0_VXSU60_390000"))).toBe(false); // VXSU は 50〜59 まで
+  });
+
+  it("reads the VP kinds as before: for every sample and every kept kind, the same answer as the old VP-only reading", () => {
+    const oldKind = (u: string) => /_(VP[A-Z]{2}\d\d)_/.exec(u)?.[1] ?? "";
+    const vp = (WARNING_KINDS as readonly string[]).filter((k) => k.startsWith("VP"));
+    const oldWanted = (u: string) => vp.includes(oldKind(u)) && /_390000\.xml$/.test(u);
+    const names = [
+      ...NAMES,
+      ...vp.flatMap((k) => [`20261221010000_0_${k}_390000`, `20261221010000_0_${k}_270000`]),
+      "20261117044257_0_VPWW54_390000", "20261117044257_0_VPWP50_390000", "20261117044257_0_VPFD61_390000",
+    ];
+    for (const n of names) expect(isWanted(url(n)), n).toBe(oldWanted(url(n)));
+    expect(names.filter((n) => isWanted(url(n)))).toHaveLength(KOCHI.length + vp.length); // 保存するものが実際にある（空で通らない）
+  });
+
+  it("keeps a 高知 VXKO51 whole, with its kind, beside the warnings (the same table, once)", async () => {
+    const db = d1();
+    const name = "20261221010000_0_VXKO51_390000";
+    const xml = `<?xml version="1.0" encoding="UTF-8"?><Report xmlns="http://xml.kishou.go.jp/jmaxml1/"><Head xmlns="http://xml.kishou.go.jp/jmaxml1/informationBasis1/"><ReportDateTime>2026-12-21T10:00:00+09:00</ReportDateTime></Head></Report>`;
+    const other = "20261221010000_0_VXKO51_050000";
+    const r = await collectWarnings(db, T0, server([KOCHI[0], name, other], { extra: { [name]: xml } }).get);
+    expect(r).toMatchObject({ ok: true, added: 2 });
+    expect(db.raw.prepare("SELECT id, kind, office, issued_at, hash, xml FROM warning_telegrams ORDER BY id").all()).toEqual([
+      expect.objectContaining({ id: KOCHI[0], kind: "VPWW59", office: "390000" }),
+      { id: name, kind: "VXKO51", office: "390000", issued_at: "2026-12-21T10:00:00+09:00", hash: sha(xml), xml },
+    ]);
   });
 });
 
