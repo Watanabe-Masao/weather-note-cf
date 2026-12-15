@@ -35,7 +35,10 @@ describe("組でそろえた差（P5c-2）", () => {
   });
   it("欠けた組が 10% を超えたら差は出さない（30 日で 4 組）", () => {
     const r = pair("period.tempMean", side(A, A.slice(0, 2)), side(B, B.slice(10, 12)));
-    expect(r.result).toEqual({ short: { pairs: 26, expected: 30 } });
+    expect(r.result).toMatchObject({ short: { pairs: 26, expected: 30 } });
+    // 組が足りないときも、判明した採用の組を残す（12/15 再審査 2 回目 MK-08・実装計画 R08）：26 組。A の 11/1・11/2 と B の組の日は外れる。
+    const u = r.result && "short" in r.result ? r.result.short.used : null;
+    expect([u?.a.length, u?.b.length, u?.a.includes(A[0]!)]).toEqual([26, 26, false]);
   });
   it("資料不足の値も組から外す（片側の ] は、その組ごと外す）", () => {
     const a = side(A, [], (_d, i) => (i === 0 ? { quality: { temp: "insufficient" } } as Partial<WeatherRow> : {}));
