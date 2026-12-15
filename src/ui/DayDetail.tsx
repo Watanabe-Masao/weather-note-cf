@@ -57,7 +57,7 @@ import { headlineChange, shownChanges } from "../../shared/forecastChanges";
 import { ForecastHistory as HistoryModel } from "../../shared/forecastHistoryModel";
 import { TodaySplit } from "./TodaySplit";
 import { dayValueClaim } from "../../shared/claims/day";
-import { claimValueParts, claimValueText, soFarLabel } from "../claimWords";
+import { claimValueParts, claimValueText, dayMaxHead } from "../claimWords";
 import { AirQualityCard } from "./AirQualityCard";
 import { useSummaryLines } from "./useSummaryLines";
 import { DayGlance } from "./DayGlance";
@@ -192,7 +192,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
     const tomorrow = shownAll.find((x) => x.i.kind === "day.flowAhead")?.i.rows?.[0];
     const own = items.flatMap((i) => (i.rows ?? []).filter((r) => r.own));
     const list: Brief[] = [
-      ...(maxC && claimValueParts(maxC, 1) ? [{ k: `${hereName}の${soFarLabel(maxC, "最高気温")}`, v: `${claimValueText(maxC, 1)}℃`, fc: !!maxC.marks.forecast }] : []),
+      ...(maxC && claimValueParts(maxC, 1) ? [{ k: dayMaxHead(hereName, maxC), v: `${claimValueText(maxC, 1)}℃`, fc: !!maxC.marks.forecast }] : []),
       ...(tomorrow ? [tomorrow] : []),
       ...own,
     ];

@@ -8,6 +8,8 @@ import { dayValueClaim } from "../../shared/claims/day";
 import { dayFlow } from "../../shared/insights/day";
 import type { WeatherRow } from "../../shared/types";
 import { overlayObserved } from "../../src/data/observed";
+import { valueSource } from "../../src/sourceTag";
+import { dayMaxHead } from "../../src/claimWords";
 import { DayDetail } from "../../src/ui/DayDetail";
 import { DayGlance } from "../../src/ui/DayGlance";
 import { DaySummaryCard } from "../../src/ui/DaySummaryCard";
@@ -27,7 +29,7 @@ const store = () => storeWith(FIXED, { [TODAY]: today, [OTHER]: other, "2026-12-
 describe("主張（下の 3 つの画面が使う 1 つ）", () => {
   it("最高は今日ここまでの観測：下限・観測・13 時まで。最低と雨は予報", () => {
     const c = (k: "max" | "min" | "rain") => dayValueClaim(today, STATION, k);
-    expect([c("max").value.kind, c("max").guarantee, c("max").marks]).toEqual(["lower", "observed", { soFar: true, soFarUntil: 13 }]);
+    expect([c("max").value.kind, c("max").guarantee, c("max").marks]).toEqual(["lower", "observed", { soFar: true, soFarUntil: 13, soFarAt: 13 }]);
     expect([c("min").value.kind, c("min").guarantee, c("min").marks]).toEqual(["fixed", "forecast", { forecast: true }]);
     expect([c("rain").value.kind, c("rain").guarantee, c("rain").marks]).toEqual(["fixed", "forecast", { forecast: true }]);
   });
@@ -37,15 +39,46 @@ describe("主張（下の 3 つの画面が使う 1 つ）", () => {
   });
 });
 
+describe("極値の時刻と、どこまで観測したかを分ける（12/15 意味の鍵の再審査 K2-04・R05）", () => {
+  // 6 時 3℃、9 時 20℃、13 時 17℃（予報は最高 15・最低 5）。最高は 9 時の 20、最低は 6 時の 3。観測は 13 時まで。
+  const t = overlayObserved(day(TODAY, "forecast", 15, 5, 3), [obs(6, 3), obs(9, 20), obs(13, 17)])!;
+  it("最高：まで 13 時・極値 9 時。最低：まで 13 時・極値 6 時（前は「まで」に極値の時刻が入った）", () => {
+    expect(dayValueClaim(t, STATION, "max").marks).toEqual({ soFar: true, soFarUntil: 13, soFarAt: 9 });
+    expect(dayValueClaim(t, STATION, "min").marks).toEqual({ soFar: true, soFarUntil: 13, soFarAt: 6 });
+  });
+  it("ⓘ の出典の文も「13時までの観測」", () => expect(valueSource(t, "max")).toContain("今日 13時までの観測"));
+});
+
+describe("日の主張の対象を鍵に（12/15 意味の鍵の再審査 MK-06）", () => {
+  // 同じ日・同じ項目でも、1 日の予報・今日ここまでの観測・1 日の観測は別の問い。定義の id で分ける。
+  const fc = day(TODAY, "forecast", 15, 5, 3);
+  const def = (r: WeatherRow, k: "max" | "min" | "rain") => dayValueClaim(r, STATION, k).key.def;
+  it("予報のまま：day.max.forecast、ここまでの観測：day.max.soFar、過ぎた日の観測：day.max", () =>
+    expect([def(fc, "max"), def(overlayObserved(fc, hours)!, "max"), def(day(OTHER, "actual", 12, 4, 0), "max")]).toEqual(["day.max.forecast", "day.max.soFar", "day.max"]));
+  it("雨は観測に替えないので、今日は予報のまま", () => expect(def(overlayObserved(fc, hours)!, "rain")).toBe("day.rain.forecast"));
+});
+
 describe("3 つの画面が同じ主張から「今日ここまでの最高」と言う", () => {
-  it("1 日の画面のまとめ：「先週の日曜より 4.4℃高い」に見込みを付けない（16.4 以上なのは確か）。ひと目の欄は「ここまでの最高」", () => {
+  it("1 日の画面のまとめ（先頭の文）：「今日ここまでの最高気温は、先週の日曜より 4.4℃高い。」。高いのは確かなので見込みを付けず、差の大きさは今日ここまでの最高との差と主語で言う（K2-10）。ひと目の欄は「ここまでの最高」", () => {
     const t = renderPart(DayDetail, { store: store(), station: STATION, date: TODAY, today: TODAY, metric: null as never, summary: true, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop });
-    expect(t.match(/今日の最高気温は、[^。]*。/)?.[0]).toBe("今日の最高気温は、先週の日曜（12/6）より4.4℃高い。");
+    expect(t.match(/今日[^、。]*最高気温は、[^。]*。/)?.[0]).toBe("今日ここまでの最高気温は、先週の日曜（12/6）より4.4℃高い。");
     expect(t.match(/(\S*最高) ([\d.]+)℃/)?.slice(1, 3)).toEqual(["ここまでの最高", "16.4"]);
   });
   it("相手より低い・ほぼ同じと言う文は見込みのまま（このあと上がれば変わる）。高いと言う文には付けない", () => {
-    const flow = (otherMax: number) => dayFlow({ date: TODAY, today: TODAY, row: today, prev: null, next: null, prevWeek: day(OTHER, "actual", otherMax, 4, 0), nextWeek: null, before: [], after: [] })[0]!.text;
-    expect([flow(18), flow(16.4), flow(12)]).toEqual(["最高気温は先週の日曜（12/6）より1.6℃低い見込み。", "今日の最高気温は、先週の日曜（12/6）とほぼ同じ見込み。", "最高気温は先週の日曜（12/6）より4.4℃高い。"]);
+    const flow = (otherMax: number) => dayFlow({ date: TODAY, today: TODAY, row: today, prev: null, next: null, prevWeek: day(OTHER, "actual", otherMax, 4, 0), nextWeek: null, before: [], after: [] })[0]!;
+    // 本文（text）：高いと言う文だけ、主語を「今日ここまでの最高気温」に（K2-10）。低い・ほぼ同じは見込み。
+    expect(flow(18).text).toBe("最高気温は先週の日曜（12/6）より1.6℃低い見込み。");
+    expect(flow(16.4).text).toBe("今日の最高気温は、先週の日曜（12/6）とほぼ同じ見込み。");
+    expect(flow(12).text).toBe("今日ここまでの最高気温は先週の日曜（12/6）より4.4℃高い。");
+  });
+  it("先頭の文（head）も本文と別に：高いは「今日ここまでの最高気温は、…高い。」、低いは「今日の最高気温は、…低い見込み。」（K2-10）", () => {
+    const head = (otherMax: number) => dayFlow({ date: TODAY, today: TODAY, row: today, prev: null, next: null, prevWeek: day(OTHER, "actual", otherMax, 4, 0), nextWeek: null, before: [], after: [] })[0]!.head;
+    expect(head(12)).toBe("今日ここまでの最高気温は、先週の日曜（12/6）より4.4℃高い。");
+    expect(head(18)).toBe("今日の最高気温は、先週の日曜（12/6）より1.6℃低い見込み。");
+  });
+  it("1 日の画面の最高気温の見出し：今日ここまでなら「今日ここまでの最高気温」（「今日の今日ここまでの」と重ねない。K2-06）、ほかは「今日の最高気温」", () => {
+    const c = (r: WeatherRow) => dayValueClaim(r, STATION, "max");
+    expect([dayMaxHead("今日", c(today)), dayMaxHead("今日", c(day(TODAY, "forecast", 15, 5, 3))), dayMaxHead("この日", c(other))]).toEqual(["今日ここまでの最高気温", "今日の最高気温", "この日の最高気温"]);
   });
   it("ひと目：「ここまでの最高 16.4℃」と「最低 5.0℃」（最低は予報のまま）", () => {
     const t = renderPart(DayGlance, { store: store(), station: STATION, date: TODAY, kind: "暫定" });

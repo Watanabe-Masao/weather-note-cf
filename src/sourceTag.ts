@@ -37,7 +37,8 @@ const observedOf = (row: WeatherRow | null | undefined): Observed =>
   row?.type === "forecast" && row.observed && typeof row.observed === "object" ? (row.observed as Observed) : {};
 
 /** 観測に替えた値の出典（ⓘ の1行）。 */
-const observedText = (o: { n: number }) => `気象庁 アメダスの観測（今日 ${o.n}時までの観測。予報を超えたので観測を優先）`;
+// 「N時まで」は気温を観測した最後の時刻（upTo）。極値の時刻（n）ではない（12/15 意味の鍵の再審査 K2-04）。upTo の無い前の形は n。
+const observedText = (o: { n: number }, upTo?: number) => `気象庁 アメダスの観測（今日 ${upTo ?? o.n}時までの観測。予報を超えたので観測を優先）`;
 
 /** 気象庁の予報の値が重なった予報の日か。 */
 /**
@@ -101,7 +102,7 @@ export function valueSource(row: WeatherRow | null | undefined, field: keyof Jma
   const fields = JMA_FIELDS[field] ?? (field === "dayWeather" || field === "confidence" ? [field as keyof JmaSources] : null);
   const obs = observedOf(row);
   if (fields?.some((f) => f in obs) && fields.every((f) => f in obs || s?.[f])) {
-    const parts = fields.map((f) => (f === "max" || f === "min") && obs[f] ? observedText(obs[f]!) : issueText(s![f]!));
+    const parts = fields.map((f) => (f === "max" || f === "min") && obs[f] ? observedText(obs[f]!, obs.upTo) : issueText(s![f]!));
     return [...new Set(parts)].join("／");
   }
   const from = fields?.map((f) => s?.[f]).filter((x): x is JmaSource => !!x) ?? [];
@@ -148,7 +149,7 @@ export function rangeSource(row: WeatherRow | null | undefined): string | null {
   const s = sourcesOf(row);
   const obs = observedOf(row);
   if ((obs.max || obs.min) && (obs.max || s?.max) && (obs.min || s?.min)) {
-    const part = (f: "max" | "min") => (obs[f] ? observedText(obs[f]!) : issueText(s![f]!));
+    const part = (f: "max" | "min") => (obs[f] ? observedText(obs[f]!, obs.upTo) : issueText(s![f]!));
     return `${[...new Set([part("max"), part("min")])].join("／")}の最高・最低から Weather Note が計算（最高−最低）`;
   }
   if (!s?.max || !s?.min) return null;

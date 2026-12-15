@@ -101,7 +101,7 @@ describe("5. 今日は観測を優先", () => {
   const now = overlayObserved(jma, after)!;
   it("超えた項目だけ観測の値（そのまま、足したり平均したりしない）", () => {
     expect(dayHighLow(now)).toEqual({ max: 17.2, min: 9.5 });
-    expect(now.observed).toEqual({ max: { v: 17.2, n: 13 }, min: { v: 9.5, n: 6 } });
+    expect(now.observed).toEqual({ max: { v: 17.2, n: 13 }, min: { v: 9.5, n: 6 }, upTo: 13 }); // upTo：気温を観測した最後の時刻（12/15 K2-04）
   });
   it("超えていなければ予報のまま（同じ行）", () => {
     expect(overlayObserved(jma, hours)).toBe(jma);

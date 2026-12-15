@@ -97,6 +97,8 @@ export interface ClaimMarks {
    */
   soFar?: true;
   soFarUntil?: number;
+  /** 今日ここまでの極値を観測した時刻（時）。 */
+  soFarAt?: number;
 }
 
 /** 条件：期間の日数・使った組・相手の無い日。意味を変える条件はこの値に結ぶ（柱2 の 3）。 */
