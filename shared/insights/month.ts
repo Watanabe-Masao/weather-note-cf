@@ -35,13 +35,18 @@ export function dayMonth(x: DayInput): Insight[] {
   const after = x.after.filter((r) => n(r.max) != null && (r.type !== "forecast" || r.date <= limit));
   const fc = row.type === "forecast";
   const here = x.date === x.today ? "今日" : "この日";
+  // 今日の最高が今日ここまでの観測（shared/insights/day.ts dayFlow と同じ決まり）：そこから出した順位・変化・流れからのずれは、
+  // 主語を「今日ここまでの最高」にし、今日の値については「見込み」を付けない（12/15 21:16 決定 ①）。このあと上がれば変わる文には添える。
+  const soFar = fc && row.observed != null && typeof row.observed === "object" && (row.observed as { max?: unknown }).max != null;
+  const MAY = "（このあと上がることがある）";
   const anyFc = fc || after.some((r) => r.type === "forecast");
   const span = `前後1か月（${before.length + after.length + 1}日分${anyFc ? "、先は7日先の予報まで" : ""}）`;
   // 見出しの形では、括弧を文の真ん中に置かず、下の小さい行に（R-08）。
   const spanNote = `前後1か月：${before.length + after.length + 1}日分${anyFc ? "。先は7日先の予報まで" : ""}`;
 
   // 位置：最高・最低が、低いほう／高いほうから何番目か。
-  for (const [name, key] of [["最高気温", "max"], ["最低気温", "min"]] as const) {
+  for (const [name0, key] of [["最高気温", "max"], ["最低気温", "min"]] as const) {
+    const name = soFar && key === "max" ? `今日ここまでの${name0}` : name0;
     const v = n(row[key]);
     if (v == null) continue;
     const all = [...before, ...after].map((r) => n(r[key])).filter((q): q is number => q != null);
@@ -70,8 +75,9 @@ export function dayMonth(x: DayInput): Insight[] {
       if (k <= P.month.rank)
         out.push({
           kind: "day.monthStep", section: "month", score: P.month.w * (1 + (P.month.rank - k) * P.month.rankStep), facts: { step: Math.abs(d), rank: k },
-          text: `1日前からの${d < 0 ? "下がり幅" : "上がり幅"}（${f1(Math.abs(d))}℃）は、この1か月で${ord(k)}大きい${fc ? "見込み" : ""}。`,
-          rows: [{ k: `1日前からの${d < 0 ? "下がり幅" : "上がり幅"}`, v: `${f1(Math.abs(d))}℃`, d: `この1か月で${ord(k)}大きい`, fc }],
+          // 今日ここまで：上がり幅はこのあと増えるだけ（小さく言うことはない）、下がり幅はこのあと縮むことがある。
+          text: `${soFar ? "今日ここまでの最高の、" : ""}1日前からの${d < 0 ? "下がり幅" : "上がり幅"}（${f1(Math.abs(d))}℃）は、この1か月で${ord(k)}大きい${soFar ? (d < 0 ? MAY : "") : fc ? "見込み" : ""}。`,
+          rows: [{ k: `${soFar ? "今日ここまでの" : ""}1日前からの${d < 0 ? "下がり幅" : "上がり幅"}`, v: `${f1(Math.abs(d))}℃`, d: `この1か月で${ord(k)}大きい`, fc: fc && !soFar }],
         });
     }
   }
@@ -80,16 +86,18 @@ export function dayMonth(x: DayInput): Insight[] {
   if (obsDays < P.month.minDays) {
     // 観測した日が足りなければ、流れの文は出さない（予報の日で埋めない）。
   } else if (clear) {
-    const pos = Math.abs(off) < P.month.off ? `${here}はその流れに沿った気温` : `${here}はその流れより${f1(Math.abs(off))}℃${off > 0 ? "高い" : "低い"}`;
+    const who = soFar ? "今日ここまでの最高" : here;
+    const pos = Math.abs(off) < P.month.off ? `${who}はその流れに沿った気温` : `${who}はその流れより${f1(Math.abs(off))}℃${off > 0 ? "高い" : "低い"}`;
+    const tail = soFar ? (off > 0 && Math.abs(off) >= P.month.off ? "" : MAY) : fc ? (Math.abs(off) < P.month.off ? "の見込み" : "見込み") : "";
     out.push({
       kind: "day.trend", section: "month", score: P.month.w * cap(Math.max(1, Math.abs(off) / P.month.off)), facts: { perWeek: Math.abs(perWeek), off: Math.abs(off) },
       // 「高いの見込み」にならないように（12/1 の実機）：形容詞で終わる文は「高い見込み」、名詞で終わる文は「気温の見込み」。
-      text: `この1か月、最高気温は1週間に約${f1(Math.abs(perWeek))}℃ずつ${perWeek < 0 ? "下がって" : "上がって"}きた。${pos}${fc ? (Math.abs(off) < P.month.off ? "の見込み" : "見込み") : ""}。`,
+      text: `この1か月、最高気温は1週間に約${f1(Math.abs(perWeek))}℃ずつ${perWeek < 0 ? "下がって" : "上がって"}きた。${pos}${tail}。`,
       // 見出しは判断1つ：この日が流れからどれだけ外れているか（流れそのものは気温の面の「この1か月」に）。
-      head: Math.abs(off) < P.month.off ? undefined : `${here}の最高気温は、この1か月の流れより${f1(Math.abs(off))}℃${off > 0 ? "高い" : "低い"}${fc ? "見込み" : ""}。`,
+      head: Math.abs(off) < P.month.off ? undefined : `${soFar ? "今日ここまでの最高気温" : `${here}の最高気温`}は、この1か月の流れより${f1(Math.abs(off))}℃${off > 0 ? "高い" : "低い"}${tail === "の見込み" ? "見込み" : tail}。`,
       rows: [
         { k: "最高気温の流れ", v: `1週間に約${f1(Math.abs(perWeek))}℃ずつ${perWeek < 0 ? "下がってきた" : "上がってきた"}` },
-        { k: `${here}は`, v: Math.abs(off) < P.month.off ? "その流れどおり" : `流れより ${signed(off)}`, fc },
+        { k: `${who}は`, v: Math.abs(off) < P.month.off ? "その流れどおり" : `流れより ${signed(off)}`, fc: fc && !soFar },
       ],
     });
   } else {

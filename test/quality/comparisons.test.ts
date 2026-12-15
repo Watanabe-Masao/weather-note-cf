@@ -202,7 +202,11 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "その日と比較日の最高・雨（札の行）",
     files: ["src/ui/DaySummaryCard.tsx"],
     scenes: () => ({
-      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: [tableRow(cardText(soFarStore(c.pm), T, P), "最高℃")].filter(Boolean) })),
+      // 表の行と、表の下の添え書き（12/15 決定 ①：向きが決まらないとき「今日ここまでの最高は、このあと上がることがある」）。
+      soFar: CASES.map((c) => {
+        const t = cardText(soFarStore(c.pm), T, P);
+        return { name: c.name, diff: c.diff, undecided: c.undecided, texts: [tableRow(t, "最高℃"), /今日ここまでの最[高低]は、このあと\S+ことがある/.exec(t)?.[0] ?? ""].filter(Boolean) };
+      }),
       insufficient: {
         texts: [tableRow(cardText(insStore(true), D, Q), "最高℃"), tableRow(cardText(insStore(true), D, Q), "降水mm")].filter(Boolean),
         value: "7.5",
@@ -262,8 +266,6 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
  */
 const KNOWN: Record<string, string> = {
   // 12/15 21:16 渡辺さんの決定 ①（今日ここまでの差は「見込み」と言わず、主語を今日ここまでに、向きが決まらないときは「このあと上がることがある」）で外れた 2 つ。
-  "1 日の画面の前後の比べと前後 1 か月（shared/insights の dayFlow・dayMonth、材料は dayInputOf） A": "今日ここまでの最高が相手より低い・ほぼ同じとき、差（4.0）と下がり幅・上がり幅を「見込み」で言う（決定 ① の前の決まり）",
-  "日のまとめの札の差（src/ui/DaySummaryCard.tsx） A": "今日ここまでの最高が相手より低いとき、「このあと上がることがある」を言わない",
 };
 
 describe(`層 2 ${COMPARISONS.name}（比べの登録）`, () => {

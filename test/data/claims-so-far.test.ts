@@ -64,17 +64,17 @@ describe("3 つの画面が同じ主張から「今日ここまでの最高」�
     expect(t.match(/今日[^、。]*最高気温は、[^。]*。/)?.[0]).toBe("今日ここまでの最高気温は、先週の日曜（12/6）より4.4℃高い。");
     expect(t.match(/(\S*最高) ([\d.]+)℃/)?.slice(1, 3)).toEqual(["ここまでの最高", "16.4"]);
   });
-  it("相手より低い・ほぼ同じと言う文は見込みのまま（このあと上がれば変わる）。高いと言う文には付けない", () => {
+  it("相手より低い・ほぼ同じと言う文も今日ここまでを主語に、見込みは付けず「このあと上がることがある」と添える（12/15 21:16 決定 ①）。高いと言う文には添えない", () => {
     const flow = (otherMax: number) => dayFlow({ date: TODAY, today: TODAY, row: today, prev: null, next: null, prevWeek: day(OTHER, "actual", otherMax, 4, 0), nextWeek: null, before: [], after: [] })[0]!;
-    // 本文（text）：高いと言う文だけ、主語を「今日ここまでの最高気温」に（K2-10）。低い・ほぼ同じは見込み。
-    expect(flow(18).text).toBe("最高気温は先週の日曜（12/6）より1.6℃低い見込み。");
-    expect(flow(16.4).text).toBe("今日の最高気温は、先週の日曜（12/6）とほぼ同じ見込み。");
+    // 本文（text）：主語はいつも「今日ここまでの最高気温」（決定 ①。前は低い・ほぼ同じに見込み）。
+    expect(flow(18).text).toBe("今日ここまでの最高気温は先週の日曜（12/6）より1.6℃低い（このあと上がることがある）。");
+    expect(flow(16.4).text).toBe("今日ここまでの最高気温は、先週の日曜（12/6）とほぼ同じ（このあと上がることがある）。");
     expect(flow(12).text).toBe("今日ここまでの最高気温は先週の日曜（12/6）より4.4℃高い。");
   });
-  it("先頭の文（head）も本文と別に：高いは「今日ここまでの最高気温は、…高い。」、低いは「今日の最高気温は、…低い見込み。」（K2-10）", () => {
+  it("先頭の文（head）も本文と同じ決まり：高いは「今日ここまでの最高気温は、…高い。」、低いは「今日ここまでの最高気温は、…低い（このあと上がることがある）。」（K2-10、決定 ①）", () => {
     const head = (otherMax: number) => dayFlow({ date: TODAY, today: TODAY, row: today, prev: null, next: null, prevWeek: day(OTHER, "actual", otherMax, 4, 0), nextWeek: null, before: [], after: [] })[0]!.head;
     expect(head(12)).toBe("今日ここまでの最高気温は、先週の日曜（12/6）より4.4℃高い。");
-    expect(head(18)).toBe("今日の最高気温は、先週の日曜（12/6）より1.6℃低い見込み。");
+    expect(head(18)).toBe("今日ここまでの最高気温は、先週の日曜（12/6）より1.6℃低い（このあと上がることがある）。");
   });
   it("1 日の画面の最高気温の見出し：今日ここまでなら「今日ここまでの最高気温」（「今日の今日ここまでの」と重ねない。K2-06）、ほかは「今日の最高気温」", () => {
     const c = (r: WeatherRow) => dayValueClaim(r, STATION, "max");
