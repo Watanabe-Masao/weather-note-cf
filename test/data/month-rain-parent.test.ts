@@ -55,7 +55,7 @@ describe("タイル・表・AI に渡す数が同じ雨の答え（R14・R15）"
     const wire = tapped.find((t) => t.site === "month.reviewTrial")?.value as ReturnType<typeof reviewWireOf>;
     const diff = tapped.find((t) => t.site === "month.rainTile.diff")?.value as { conds: { pairs?: number; pairA?: number; pairB?: number } };
     const pair = wire?.rain && "pair" in wire.rain ? wire.rain.pair : null;
-    expect(`${pair?.days}/${pair?.of}/${pair?.a}/${pair?.b}`).toBe(`${diff.conds.pairs}/30/${diff.conds.pairA}/${diff.conds.pairB}`);
+    expect(pair ? `${pair.days}/${pair.of}/${pair.a}/${pair.b}` : "組なし").toBe(`${diff.conds.pairs}/30/${diff.conds.pairA}/${diff.conds.pairB}`);
   });
   it("AI に渡す雨：欠けのある 0mm（下限 0）は送らない", () => {
     const zero = Object.fromEntries(Object.entries(monthRows(null)).map(([d, r]) => [d, { ...r, rain: 0 }]));

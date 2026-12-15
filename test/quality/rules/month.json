@@ -2679,7 +2679,7 @@
       {
        "file": "test/data/month-rain-parent.test.ts",
        "test": "AI に渡す雨（全日・選ばないとき）は",
-       "wrong": "undefined/undefined/undefined/undefined",
+       "wrong": "組なし",
        "exact": true
       }
      ]
@@ -2709,7 +2709,8 @@
       {
        "file": "test/data/month-rain-parent.test.ts",
        "test": "土曜だけを選ぶ",
-       "wrong": "///"
+       "wrong": "///",
+       "exact": true
       }
      ]
     }
