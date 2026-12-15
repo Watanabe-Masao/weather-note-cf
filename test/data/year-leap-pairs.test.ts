@@ -32,7 +32,7 @@ describe("年の概要の前年差：相手の無い日（2/29）を足す（審
     expect(pr.rain?.b).toBeCloseTo(365, 9);
     expect(pr.temp?.a).toBeCloseTo((365 * 10 + 16) / 366, 9);
     expect(pr.rainDays?.a).toBe(366);
-    expect(pr.rain?.only?.a).toEqual([{ date: "2024-02-29", used: true }]);
+    expect(pr.rain?.only?.a).toEqual([{ date: "2024-02-29", used: true, v: 20 }]); // v：演算が使った 2/29 の値（画面の内訳はこれを言う。1d）
     expect(pr.rain?.only?.matched).toEqual({ a: 365, b: 365 });
     // 前年の列と今の列（statsOf）から引いた差と、表の差が同じ（審査 L-01：列と差が食い違わない）
     const [a, b] = [statsOf(store, "47893", days), statsOf(store, "47893", p.prevDays)];
