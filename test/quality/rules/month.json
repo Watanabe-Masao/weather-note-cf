@@ -2964,8 +2964,8 @@
       {
        "file": "test/data/period-rain-why.test.ts",
        "test": "雨の答えの側：11/1 は同じ時刻が 2 つで外した（前は値が無いと言った）",
-       "wrong": "その項目の値が無い",
-       "exact": false
+       "wrong": "2026-11-01 その項目の値が無い",
+       "exact": true
       }
      ]
     },
