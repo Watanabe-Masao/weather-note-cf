@@ -2071,6 +2071,79 @@
      ]
     }
    ]
+  },
+  {
+   "id": "Y17",
+   "rule": "時間帯の日の値は、その日の時刻 1〜24 の観測の行だけから作る。同じ時刻の行が 2 つならその時刻は欠け。品質の印・確定か・取得時刻は時間ごとの記録から（日の行の資料不足や確定を帯の値に借りない）",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 MK-03 の残り（R03・R04・R12）",
+   "scope": "月・年の概要の時間帯で絞った値",
+   "canon": {
+    "define": "src/bandRow.ts rowIn・aggDayOf",
+    "compute": "src/ui/MonthReview.tsx statsOf・pairsOf",
+    "use": [
+     "src/ui/MonthReview.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y17-a",
+     "why": "同じ時刻の行が 2 つでも、後の行を使う（前の形）",
+     "file": "src/bandRow.ts",
+     "find": "const at = new Map(hours.filter((r) => !twice.has(r.n)).map(",
+     "replace": "const at = new Map(hours.map(",
+     "catch": [
+      {
+       "file": "test/data/band-partial.test.ts",
+       "test": "帯の入口で時間の行を確かめる（12/15 意味の鍵の再審査 MK-03 の残り・R03・R04・R12） 同じ時刻の行が 2 つなら",
+       "wrong": "出た：["
+      }
+     ]
+    },
+    {
+     "id": "Y17-b",
+     "why": "別の日の行・時刻の外の行も使う",
+     "file": "src/bandRow.ts",
+     "find": "h.rows.filter((r) => r.date === date && HOUR_NS.has(r.n) && r.type !== \"forecast\")",
+     "replace": "h.rows.filter((r) => r.type !== \"forecast\")",
+     "catch": [
+      {
+       "file": "test/data/band-partial.test.ts",
+       "test": "帯の入口で時間の行を確かめる（12/15 意味の鍵の再審査 MK-03 の残り・R03・R04・R12） 別の日の行・時刻 1〜24 の外の行は使わない",
+       "wrong": "出た：["
+      }
+     ]
+    },
+    {
+     "id": "Y17-c",
+     "why": "日の行の品質の印を帯の値に引き継ぐ（R04）",
+     "file": "src/bandRow.ts",
+     "find": "return { ...row, quality, rain:",
+     "replace": "return { ...row, rain:",
+     "catch": [
+      {
+       "file": "test/data/band-partial.test.ts",
+       "test": "帯の入口で時間の行を確かめる（12/15 意味の鍵の再審査 MK-03 の残り・R03・R04・R12） 日の行の雨が資料不足でも",
+       "wrong": "出た：[4,true]"
+      }
+     ]
+    },
+    {
+     "id": "Y17-d",
+     "why": "帯の値の確定かを日の記録から借りる（R12）",
+     "file": "src/bandRow.ts",
+     "find": "const v = parts ? store?.getHours(station, date) : store?.getDay(station, date);",
+     "replace": "const v = store?.getDay(station, date);",
+     "catch": [
+      {
+       "file": "test/data/band-partial.test.ts",
+       "test": "帯の入口で時間の行を確かめる（12/15 意味の鍵の再審査 MK-03 の残り・R03・R04・R12） 時間ごとの記録が確定前なら",
+       "wrong": "出た：[false,false]"
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [

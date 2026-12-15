@@ -24,6 +24,8 @@ export interface FakeStoreSpec {
   hoursComing?: boolean;
   /** 日付ごとの時間の値の状態の上書き（取れなかった error・読み込み中 empty）。 */
   hourStates?: Readonly<Record<string, "error" | "empty">>;
+  /** 時間の記録の確定か（無ければ kind と同じ）。日の記録と時間の記録の確定が違うときを試す（12/15 意味の鍵の再審査 R12）。 */
+  hoursKind?: "fixed" | "variable";
 }
 
 /** 偽物の保存の層を作る。getDay・getHours・hoursComing と、何もしない wantDay・wantHours・subscribe を持つ。 */
@@ -43,7 +45,7 @@ export function fakeStore(spec: FakeStoreSpec): WeatherStore {
       const hs = spec.hourStates?.[date];
       if (hs) return { date, state: hs, rows: [], kind: null };
       const rows = spec.hours?.[date];
-      return rows ? { date, state: "ready", rows: [...rows], kind: spec.kind, ...at(date) } : { date, state: "empty", rows: [], kind: null };
+      return rows ? { date, state: "ready", rows: [...rows], kind: spec.hoursKind ?? spec.kind, ...at(date) } : { date, state: "empty", rows: [], kind: null };
     },
     hoursComing: () => spec.hoursComing ?? false,
     wantDay: () => {},

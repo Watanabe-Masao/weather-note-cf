@@ -21,8 +21,8 @@ const hours = (d: string, drop: number[] = [], edit: (r: WeatherRow) => WeatherR
     .map((n) => edit({ ...day(d), n, temp: 15, rain: noonHours(d).includes(n) ? 1 : 0, sun: 0.5, humidity: 60, wind: 2, pressure: 1010 } as WeatherRow));
 const ALL = [...Array.from({ length: 20 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`), ...Array.from({ length: 20 }, (_, i) => `2025-11-${String(i + 2).padStart(2, "0")}`)];
 /** 日の行と 24 時間の行をどの日にも置き、h の日だけ時間の行を差し替える。 */
-const storeOf = (h: Record<string, WeatherRow[]>): WeatherStore =>
-  fakeStore({ days: Object.fromEntries(ALL.map((d) => [d, day(d)])), other: "ready", kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z"), hours: Object.fromEntries(ALL.map((d) => [d, h[d] ?? hours(d)])) });
+const storeOf = (h: Record<string, WeatherRow[]>, o: { days?: Record<string, WeatherRow>; hoursKind?: "fixed" | "variable" } = {}): WeatherStore =>
+  fakeStore({ days: { ...Object.fromEntries(ALL.map((d) => [d, day(d)])), ...o.days }, other: "ready", kind: "fixed", hoursKind: o.hoursKind, fetchedAt: Date.parse("2026-12-05T00:00:00Z"), hours: Object.fromEntries(ALL.map((d) => [d, h[d] ?? hours(d)])) });
 function same(got: unknown, want: unknown) {
   const g = JSON.stringify(got);
   const w = JSON.stringify(want);
@@ -59,5 +59,28 @@ describe("時間帯の雨：予定した時刻がそろった日だけ確定の�
     const blankSun = (d: string) => hours(d, [], (r) => (nh.includes(r.n) ? ({ ...r, sun: null } as unknown as WeatherRow) : r));
     const s = statsOf(storeOf({ "2026-11-01": blankSun("2026-11-01"), "2026-11-02": blankSun("2026-11-02") }), ST, days, night);
     same([s.sun, !!s.q.sun?.lower], [0, false]);
+  });
+});
+
+describe("帯の入口で時間の行を確かめる（12/15 意味の鍵の再審査 MK-03 の残り・R03・R04・R12）", () => {
+  const n1 = noonHours("2026-11-01");
+  const tail = noonHours("2026-11-02").length;
+  const extra = (r: Partial<WeatherRow>) => ({ ...day("2026-11-01"), n: n1[0], temp: 15, rain: 99, sun: 0.5, humidity: 60, wind: 2, pressure: 1010, ...r }) as WeatherRow;
+  it("同じ時刻の行が 2 つなら、その時刻は欠け（並びによらない。前は後の行が勝ち、並びだけで和が変わった）", () => {
+    const after = statsOf(storeOf({ "2026-11-01": [...hours("2026-11-01"), extra({})] }), ST, days, noon);
+    const before = statsOf(storeOf({ "2026-11-01": [extra({}), ...hours("2026-11-01")] }), ST, days, noon);
+    same([after.rain, !!after.q.rain?.lower, before.rain, !!before.q.rain?.lower], [tail, true, tail, true]);
+  });
+  it("別の日の行・時刻 1〜24 の外の行は使わない（その時刻は欠け）", () => {
+    const other = hours("2026-11-01", [n1[0]]).concat(extra({ date: "2026-11-03", rain: 1 }));
+    const out = hours("2026-11-01", [n1[0]]).concat(extra({ n: 25, rain: 1 }));
+    same([statsOf(storeOf({ "2026-11-01": other }), ST, days, noon).rain, statsOf(storeOf({ "2026-11-01": out }), ST, days, noon).rain], [tail, tail]);
+  });
+  it("日の行の雨が資料不足でも、時間ごとの値がそろっていれば、帯の雨は確定の値（日の行の印を帯に借りない。R04）", () => {
+    const s = statsOf(storeOf({}, { days: { "2026-11-01": { ...day("2026-11-01"), quality: { rain: "insufficient" } } as WeatherRow } }), ST, days, noon);
+    same([s.rain, !!s.q.rain?.lower], [n1.length + tail, false]);
+  });
+  it("時間ごとの記録が確定前なら、日の記録が確定でも帯の値に確定前の印（R12）", () => {
+    same([!!statsOf(storeOf({}, { hoursKind: "variable" }), ST, days, noon).q.rain?.prov, !!statsOf(storeOf({}), ST, days, noon).q.rain?.prov], [true, false]);
   });
 });
