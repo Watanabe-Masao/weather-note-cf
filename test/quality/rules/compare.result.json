@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "d23438b3",
- "at": "2026-12-15T12:25:29.829Z",
+ "head": "98cf94f7",
+ "at": "2026-12-15T12:28:03.984Z",
  "results": [
   {
    "rule": "C01",
@@ -607,12 +607,12 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "今日ここまでの最高は前年同曜日より 4.0℃ 低い（このあと上がることがある）見込み",
+   "wrong": "今日ここまでの最高は前年同曜日より 4.0℃ 低い見込み",
    "catch": [
     {
      "file": "test/data/chart-today-lead.test.ts",
      "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと上がることがあると添える（見込みは付けない）",
-     "wrong": "今日ここまでの最高は前年同曜日より 4.0℃ 低い（このあと上がることがある）見込み",
+     "wrong": "今日ここまでの最高は前年同曜日より 4.0℃ 低い見込み",
      "exact": true,
      "echo": false,
      "found": 1,
@@ -621,10 +621,10 @@
      "received": [
       "今日ここまでの最高は前年同曜日より 4.0℃ 低い見込み"
      ],
-     "reason": "誤答を含まない失敗"
+     "reason": "狙った誤答で落ちた"
     }
    ],
-   "verdict": "無効な検出"
+   "verdict": "守られている"
   },
   {
    "rule": "C20",
@@ -1510,7 +1510,7 @@
     "C06",
     "C19"
    ],
-   "state": "一部"
+   "state": "埋まっている"
   },
   {
    "package": "共通",
@@ -1545,9 +1545,9 @@
  ],
  "noMutation": [],
  "strayFills": [],
- "areaVerdict": "済んでいない",
- "areaWhy": "C19-f（無効な検出）、出た差を、文・色・印が正しく使っているか（一部）",
+ "areaVerdict": "済み",
+ "areaWhy": null,
  "unverified": [],
  "excluded": [],
- "areaDone": false
+ "areaDone": true
 }
