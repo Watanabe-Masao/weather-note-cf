@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "8aeb1618",
- "at": "2026-12-15T07:10:10.990Z",
+ "head": "2ba24577",
+ "at": "2026-12-15T07:41:58.151Z",
  "results": [
   {
    "rule": "D2",
@@ -1443,6 +1443,162 @@
      "message": "AssertionError: expected [ true, true, true ] to deeply equal [ false, false, true ]",
      "received": [
       "[ true, true, true ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D15",
+   "mutation": "D15-a",
+   "why": "親（useSummaryLines）が雨の行に日の主張を渡さない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ undefined, undefined ]",
+   "catch": [
+    {
+     "file": "test/data/day-rain-parent.test.ts",
+     "test": "行が読んだ主張は、その日の雨の主張（資料不足の印つき・7.5）",
+     "wrong": "[ undefined, undefined ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ undefined, undefined ] to deeply equal [ 7.5, true ]",
+     "received": [
+      "[ undefined, undefined ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D15",
+   "mutation": "D15-b",
+   "why": "まとめの雨の行で、資料不足の量を見せない（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "雨の量は資料不足",
+   "catch": [
+    {
+     "file": "test/data/day-rain-same.test.ts",
+     "test": "ひと目・日のカードの欄は 7.5]、まとめの雨の行は「雨 7.5mm]（資料不足）」（同じ主張の同じ数）",
+     "wrong": "雨の量は資料不足",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨の量は資料不足' to be '雨 7.5mm]（資料不足）' // Object.is equality",
+     "received": [
+      "雨の量は資料不足"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D15",
+   "mutation": "D15-c",
+   "why": "日の量が資料不足でも、時間の雨が届かなければ「無し」と言う",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "0.5mm 以上の雨は無し",
+   "catch": [
+    {
+     "file": "test/data/day-rain-same.test.ts",
+     "test": "どの 1 時間も 0.5mm に届かなくても、日の量が資料不足なら「無し」と言わない",
+     "wrong": "0.5mm 以上の雨は無し",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '0.5mm 以上の雨は無し' to be '雨 7.5mm]（資料不足）' // Object.is equality",
+     "received": [
+      "0.5mm 以上の雨は無し"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D15",
+   "mutation": "D15-d",
+   "why": "帯で絞った主張が、日の行の出どころを名乗る（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "false",
+   "catch": [
+    {
+     "file": "test/data/day-rain-same.test.ts",
+     "test": "帯で絞った主張は「時間ごとの記録から」と言う。1 日まるごとは日の行",
+     "wrong": "false",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected false to be true // Object.is equality",
+     "received": [
+      "false"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D15",
+   "mutation": "D15-e",
+   "why": "帯の入口が値にしなかった日に、日の行の無いわけを名乗る（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "false",
+   "catch": [
+    {
+     "file": "test/data/day-rain-same.test.ts",
+     "test": "帯の入口が値にしなかった日は、そのわけを持ち、日の行の無いわけを名乗らない",
+     "wrong": "false",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected false to be true // Object.is equality",
+     "received": [
+      "false"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D15",
+   "mutation": "D15-f",
+   "why": "日のカードで、見ている側のわけを相手の側の日にも付ける",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "true",
+   "catch": [
+    {
+     "file": "test/data/day-rain-same.test.ts",
+     "test": "日のカードは、親から受けた両側のわけを、それぞれの日の主張に渡す（a のわけを b に付けない）",
+     "wrong": "true",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected true to be false // Object.is equality",
+     "received": [
+      "true"
      ],
      "reason": "狙った誤答で落ちた"
     }

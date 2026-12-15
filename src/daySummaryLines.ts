@@ -17,6 +17,8 @@ import { formatNumber, roundJma } from "../shared/numbers";
 import { digitsOf } from "./design/format";
 import { meets, TH } from "../shared/weatherThresholds";
 import { WORD_BOUNDS } from "../shared/wpe/ledger";
+import type { Claim } from "../shared/claims/types";
+import { claimValueParts } from "./claimWords";
 
 export type SummaryGroup = "temp" | "rainwind" | "sky" | "air" | "airq";
 
@@ -66,6 +68,11 @@ export interface SummaryInput {
   air?: string | null;
   /** 1時間ごとの値の様子：読み込み中・そろった・取れなかった・無い（雨なしと言ってよいかの判断に使う）。 */
   hoursState?: "loading" | "ready" | "error" | "none";
+  /**
+   * その日の雨の主張（shared/claims/day.ts dayValueClaim。ひと目・日のカードと同じ）。資料不足（「]」）の日の量は、まとめの行も
+   * この主張から「7.5mm]（資料不足）」と見せる（12/15 渡辺さん (a)：同じ日量は、どこでも値に「]」を添える。比べ・雨の時間には使わない）。
+   */
+  rainDay?: Claim | null;
 }
 
 /** 気温の行。 */
@@ -106,11 +113,15 @@ function rainLine(x: SummaryInput): string {
   const wet = known.filter((r) => meets(TH.hourRainLikely, num(r.rain) ?? 0));
   const total = num(x.row?.rain);
   const part = known.length < DAY_HOURS ? `（${known.length}時間分）` : "";
+  // 資料不足の日の量（まとめの文の材料からは外してある）：日の主張の値に「]」を添えて見せる。否定・比べには使わない（DS-10、12/15 (a)）。
+  const ins = insufficientAmount(x);
   if (wet.length) {
     const top = wet.reduce((a, b) => ((num(b.rain) ?? 0) > (num(a.rain) ?? 0) ? b : a));
-    const amount = total != null ? `・${formatNumber(total, 1)}mm` : "";
+    const amount = total != null ? `・${formatNumber(total, 1)}mm` : ins ? `・${ins}` : "";
     return `雨は${wet.length}時間${amount}${part}。多いのは${top.n - 1}時台`;
   }
+  // 日の量が資料不足なら、時間の雨が 0.5mm に届かなくても「無し」とは言わない（日の量のほうが確かめられていない）。
+  if (ins) return `雨 ${ins}`;
   if (!known.length) {
     if (total != null) return total >= 0.5 ? `雨 ${formatNumber(total, 1)}mm` : x.past ? pastNoRain([x.row]) : "雨の見込みはありません";
     if (isInsufficient(x.row, "rain")) return `雨の量は${INSUFFICIENT.label}`;
@@ -122,6 +133,14 @@ function rainLine(x: SummaryInput): string {
   if (total != null && amountWord(total)) return `雨 ${formatNumber(total, 1)}mm（${part ? `分かっている ${known.length}時間は、` : ""}どの1時間も${LIKELY}mmに届かない）`;
   if (part) return `${known.length}時間分だけ分かっています（その中では雨なし）`;
   return x.past ? pastNoRain(known) : "雨の見込みはありません";
+}
+
+/** 資料不足の日の量の文字（「7.5mm]（資料不足）」）。主張が無い・資料不足でない・値が無いなら null。 */
+function insufficientAmount(x: SummaryInput): string | null {
+  const c = x.rainDay;
+  if (!c?.marks.insufficient || !isInsufficient(x.row, "rain")) return null;
+  const p = claimValueParts(c, 1);
+  return p ? `${p.num}mm]（${INSUFFICIENT.label}）` : null;
 }
 
 /**

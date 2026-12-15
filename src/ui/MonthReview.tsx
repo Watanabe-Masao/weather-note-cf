@@ -41,7 +41,7 @@ import { sameWeekdayBack } from "../../shared/prevYear";
 import { meets, TH } from "../../shared/weatherThresholds";
 import { type AggDay, aggregateOf, type PairDiff, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/public";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
-import { aggDayOf, rowIn } from "../bandRow";
+import { aggDayOf, bandDayOf, rowIn, type BandDay } from "../bandRow";
 import { standoutText, standoutsOf } from "../monthReport";
 import { cmpOf, reviewWireOf } from "../monthWire";
 import { claimKeyText } from "../../shared/claims/period";
@@ -577,7 +577,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
                   </Chip>
                 ))}
               </div>
-              <DayCard m={metric === "temp" ? null : MONTH_METRICS.find((x) => x.id === metric)!} date={days[focusDay]} dateB={daysB[focusDay] ?? null} a={seriesA[focusDay]} b={seriesB[focusDay] ?? null} station={station} parts={parts} />
+              <DayCard m={metric === "temp" ? null : MONTH_METRICS.find((x) => x.id === metric)!} date={days[focusDay]} dateB={daysB[focusDay] ?? null} a={seriesA[focusDay]} b={seriesB[focusDay] ?? null} station={station} parts={parts} missing={parts ? { a: bandDayOf(store, station, days[focusDay], parts).missing, ...(daysB[focusDay] ? { b: bandDayOf(store, station, daysB[focusDay], parts).missing } : {}) } : undefined} />
               {metric === "temp" ? (
                 <MonthRange a={full.rows} b={fullB.rows} picked={picked} days={days} focus={focusDay} onFocus={setFocusDay} />
               ) : (
@@ -1239,12 +1239,12 @@ export function dayCardRow(label: string, key: string, unit: string, color: stri
   const cell = (v: number | null, ins: boolean) => withInsufficientMark(v == null ? "—" : formatNumber(v, d), ins);
   return { key, label, unit, color, a: cell(va, insA), b: cell(vb, insB), diff: insA || insB ? "" : signedDiff(va, vb, unit) };
 }
-function DayCard({ m, date, dateB, a, b, station, parts }: { m: MonthMetric | null; date: string; dateB: string | null; a: WeatherRow | null; b: WeatherRow | null; station: string; parts: ReadonlySet<SunBandId> | null }) {
+function DayCard({ m, date, dateB, a, b, station, parts, missing }: { m: MonthMetric | null; date: string; dateB: string | null; a: WeatherRow | null; b: WeatherRow | null; station: string; parts: ReadonlySet<SunBandId> | null; missing?: { a?: BandDay["missing"]; b?: BandDay["missing"] } }) {
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
   // 段2（移すだけ）：最高・最低・雨の欄は日の主張から（資料不足の「]」も主張の印から）。差は今までどおり dayCardRow。主張は地点と帯つき（MK-04）。
   const keys: string[] = [];
   const one = (label: string, key: string, unit: string, color: string): ReadoutRow => {
-    const r = claimCardRow(dayCardRow(label, key, unit, color, a, b), a, b, { place: station, bands: parts });
+    const r = claimCardRow(dayCardRow(label, key, unit, color, a, b), a, b, { place: station, bands: parts, missing }); // 帯の値にしなかったわけも（MK-03 の残り）
     return (keys.push(...[r.claims?.a, r.claims?.b].flatMap((c) => (c ? [claimKeyText(c.key)] : []))), a && tap(`month.dayCard.${a.date}.${key}`, a, r.claims?.a), b && tap(`month.dayCard.${b.date}.${key}`, b, r.claims?.b), r);
   };
   const time = (label: string, key: string, color: string, long = false): ReadoutRow => {

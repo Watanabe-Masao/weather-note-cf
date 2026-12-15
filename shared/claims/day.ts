@@ -18,11 +18,15 @@ const num = (v: unknown): number | null => (typeof v === "number" && Number.isFi
 export type DayTarget = "observed" | "soFar" | "forecast";
 export const dayDef = (item: "max" | "min" | "rain", t: DayTarget): string => (t === "observed" ? `day.${item}` : `day.${item}.${t}`);
 
+/** 時間帯で絞った日の値にしなかったわけ（src/bandRow.ts の BandMiss と同じ形。shared から src を読まないので形だけ持つ）。 */
+export type DayBandMiss = { why: string; hours?: { hour: number; why: string }[] };
+
 /**
  * 1 日の 1 項目の単独の値。鍵は地点・その日・時間帯（bands。時間ごとの値から作った帯の行なら、その帯）を持つ（12/14 意味の鍵の独立審査 MK-04）。
  * 帯の行と 1 日まるごとの行は、同じ日でも別の鍵。地点を空にして作らない（呼ぶ側が持っている地点を渡す）。
+ * 帯の行の主張は、出どころを「時間ごとの記録から」と言い、値にしなかった日は帯の入口のわけ（miss）を持つ（12/15 再審査 2 回目 MK-03 の残り）。
  */
-export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min" | "rain", bands: Iterable<string> | null = null): Claim {
+export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min" | "rain", bands: Iterable<string> | null = null, miss: DayBandMiss | null = null): Claim {
   if (!place) throw new Error("日の主張：地点が無い（鍵と無いわけの正本が地点を要る。MK-04）");
   // 時間帯は一度だけ読む（一度しか読めない反復子を、集まりと決まりの版で 2 回読まない。K2-03 と同じ）。
   const bs = bands == null ? [] : [...bands];
@@ -33,8 +37,11 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
   const q = row.quality?.[item];
   const v = num(row[item]);
   const unit = item === "rain" ? "mm" : "℃";
+  const band = bs.length > 0;
   const value: ClaimValue =
-    v != null
+    v == null && band && miss
+      ? { kind: "unknown", v: null, unit, why: "bandGap" }
+      : v != null
       ? // 今日ここまでの観測：最高は「少なくとも」、最低は「これ以下」（判断 4）。ほかは確定の値。
         { kind: seen ? (item === "max" ? "lower" : "upper") : "fixed", v, unit }
       : // 無いわけは値が無いわけの正本から（× は欠測、/// は観測値なし、空欄は判定できない。段3 の最初の条件 1）。資料不足だけは主張の側。
@@ -50,9 +57,11 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
     key: { place, item, grain: "day", span: setOf([row.date], bs), side: "value", def: dayDef(item, seen ? "soFar" : fc ? "forecast" : "observed"), rev: DAY_REV, rules: rulesOf("day.target", bs.length > 0 && "band.complete") },
     value,
     marks,
-    conds: {},
+    conds: v == null && band && miss ? { bandMiss: miss } : {},
     guarantee: fc ? "forecast" : "observed",
-    source: item === "rain" ? "日の行の雨（WeatherRow.rain）" : seen ? "今日ここまでの観測（src/data/observed.ts、予報を超えたので観測を優先）" : "日の行の最高・最低（src/sourceTag.ts dayHighLow と同じ値）",
+    source: band
+      ? `時間ごとの記録から（選んだ時間帯の${item === "rain" ? "和" : item === "max" ? "最高" : "最低"}。予定した時刻がそろった日だけ値にする。src/bandRow.ts bandDayOf）`
+      : item === "rain" ? "日の行の雨（WeatherRow.rain）" : seen ? "今日ここまでの観測（src/data/observed.ts、予報を超えたので観測を優先）" : "日の行の最高・最低（src/sourceTag.ts dayHighLow と同じ値）",
   };
 }
 

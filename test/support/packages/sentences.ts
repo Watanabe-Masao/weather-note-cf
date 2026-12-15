@@ -47,6 +47,16 @@ export const UI_REGISTERED = ["src/ui/MonthReview.tsx", "src/ui/YearReview.tsx"]
 
 const NUM_UNIT = /(\d+(?:\.\d+)?)(?:℃|mm)|日照(\d+(?:\.\d+)?)時間/g;
 
+/** 値が「]」（または単位のあとの「]」）を添えずに文に出ているか。 */
+function unmarked(t: string, v: string): boolean {
+  for (let i = t.indexOf(v); i >= 0; i = t.indexOf(v, i + 1)) {
+    const after = t.slice(i + v.length);
+    if (/^\d/.test(after)) continue; // 12.6 の中の 2.6 のような、ほかの数の一部
+    if (!/^(?:mm|℃|時間)?\]/.test(after)) return true;
+  }
+  return false;
+}
+
 /** 文を作る所の共通の確かめ。外れた所を返す（空なら通る）。 */
 export function checkSentences(s: SentenceScenes): string[] {
   const out: string[] = [];
@@ -72,7 +82,9 @@ export function checkSentences(s: SentenceScenes): string[] {
     if (!all.includes(s.diff.want)) out.push(`K3 表の差「${s.diff.want}」が文に無い：${all}`);
     if (all.includes(s.diff.wrong)) out.push(`K3 引いてから丸めた差「${s.diff.wrong}」を言っている：${all}`);
   }
-  if (s.insufficient) for (const t of s.insufficient.texts) if (t.includes(s.insufficient.value)) out.push(`K4 資料不足の値 ${s.insufficient.value} を言っている：${t}`);
+  // 資料不足の値は、気象庁の表と同じ「]」を添えて見せるだけならよい（DS-10、12/15 渡辺さん (a)：まとめの雨の行も「7.5mm]（資料不足）」）。
+  // 印の無いまま文に出たら落とす（比べ・言い切りの材料にしている）。
+  if (s.insufficient) for (const t of s.insufficient.texts) if (unmarked(t, s.insufficient.value)) out.push(`K4 資料不足の値 ${s.insufficient.value} を印なしで言っている：${t}`);
   if (s.insufficient && !s.insufficient.control.some((t) => t.includes(s.insufficient!.value)))
     out.push(`K4 の対照（資料不足の印を外した同じ入力）の文に ${s.insufficient.value} が無い。場面が空振りしている：${s.insufficient.control.join("／")}`);
   return out;

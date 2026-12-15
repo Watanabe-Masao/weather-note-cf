@@ -43,9 +43,9 @@ describe("期間の主張：読み込み中は読み込み中（前は「missing
 });
 
 describe("わけの名前は 1 つの表から（足し忘れと重なりが無い）", () => {
-  it("正本の 8 つと主張の側の 5 つ（12/15 に「断った」を足した）に、どれも名前があり、重ならない", () => {
+  it("正本の 8 つと主張の側の 6 つ（12/15 に「断った」と「選んだ時間帯の時刻が欠けた」を足した）に、どれも名前があり、重ならない", () => {
     const keys = [...Object.keys(NO_VALUE), ...Object.keys(CLAIM_ONLY_WHY)];
-    same(new Set(keys).size, 13);
+    same(new Set(keys).size, 14);
     for (const k of keys) if (!claimWhyName(k as never)) throw new Error(`名前が無い：${k}`);
   });
 });
