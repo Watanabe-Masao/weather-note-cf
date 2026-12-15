@@ -1,0 +1,220 @@
+{
+ "band.complete@1": {
+  "そろった昼過ぎ": {
+   "rain": 4,
+   "sun": 2,
+   "temp": 11.35,
+   "max": 11.5,
+   "min": 11.2,
+   "quality": {}
+  },
+  "昼過ぎの1時刻が無い": {
+   "rain": null,
+   "sun": null,
+   "temp": null,
+   "max": null,
+   "min": null,
+   "quality": {}
+  },
+  "昼過ぎの1時刻が資料不足": {
+   "rain": null,
+   "sun": 2,
+   "temp": 11.35,
+   "max": 11.5,
+   "min": 11.2,
+   "quality": {}
+  },
+  "同じ時刻が2つ": {
+   "rain": null,
+   "sun": null,
+   "temp": null,
+   "max": null,
+   "min": null,
+   "quality": {}
+  },
+  "予報の時間": {
+   "rain": null,
+   "sun": null,
+   "temp": null,
+   "max": null,
+   "min": null,
+   "quality": {}
+  },
+  "別の日と0時と25時の行": {
+   "rain": 4,
+   "sun": 2,
+   "temp": 11.35,
+   "max": 11.5,
+   "min": 11.2,
+   "quality": {}
+  },
+  "夜の日照の空欄": {
+   "rain": 0,
+   "sun": 0,
+   "temp": 12.15,
+   "max": 12.4,
+   "min": 11.9,
+   "quality": {}
+  },
+  "日の資料不足の印は帯に引き継がない": {
+   "rain": 4,
+   "sun": 2,
+   "temp": 11.35,
+   "max": 11.5,
+   "min": 11.2,
+   "quality": {}
+  },
+  "全部の帯は日の行": {
+   "rain": 9,
+   "sun": 5,
+   "temp": 15,
+   "max": 20,
+   "min": 10,
+   "quality": {}
+  },
+  "帯の確定か取得時刻は時間の記録から": {
+   "date": "2026-11-01",
+   "row": null,
+   "fixed": false,
+   "fetchedAt": 1000
+  },
+  "日の確定か取得時刻は日の記録から": {
+   "date": "2026-11-01",
+   "row": null,
+   "fixed": true,
+   "fetchedAt": 1000
+  }
+ },
+ "pair.plan@1": {
+  "前年同曜日": {
+   "partner": "sameWeekday",
+   "a": [
+    "2026-11-01",
+    "2026-11-02",
+    "2026-11-03"
+   ],
+   "b": [
+    "2025-11-02",
+    "2025-11-03",
+    "2025-11-04"
+   ],
+   "onlyA": [],
+   "onlyB": [],
+   "bands": [
+    "noon"
+   ]
+  },
+  "暦の前年_うるう年の2月末": {
+   "partner": "calendar",
+   "a": [
+    "2024-02-28",
+    "2024-03-01"
+   ],
+   "b": [
+    "2023-02-28",
+    "2023-03-01"
+   ],
+   "onlyA": [
+    "2024-02-29"
+   ],
+   "onlyB": [],
+   "bands": null
+  },
+  "暦の前年_うるう年の翌年の2月末": {
+   "partner": "calendar",
+   "a": [
+    "2025-02-28",
+    "2025-03-01"
+   ],
+   "b": [
+    "2024-02-28",
+    "2024-03-01"
+   ],
+   "onlyA": [],
+   "onlyB": [
+    "2024-02-29"
+   ],
+   "bands": null
+  },
+  "暦の前年_ふつうの年": {
+   "partner": "calendar",
+   "a": [
+    "2026-01-01",
+    "2026-01-02",
+    "2026-01-03"
+   ],
+   "b": [
+    "2025-01-01",
+    "2025-01-02",
+    "2025-01-03"
+   ],
+   "onlyA": [],
+   "onlyB": [],
+   "bands": null
+  },
+  "暦の前年_とびのある日々": "断る",
+  "相手のある日を相手の無い日に移す": "断る",
+  "前年同曜日に相手の無い日": "断る",
+  "Bの相手の無い日が2月29日でない": "断る",
+  "決まりに合わない相手": "断る"
+ },
+ "day.target@1": {
+  "観測の日の最高": {
+   "def": "day.max",
+   "kind": "fixed",
+   "marks": {},
+   "guarantee": "observed"
+  },
+  "予報の日の最高": {
+   "def": "day.max.forecast",
+   "kind": "fixed",
+   "marks": {
+    "forecast": true
+   },
+   "guarantee": "forecast"
+  },
+  "観測に替えた今日の最高": {
+   "def": "day.max.soFar",
+   "kind": "lower",
+   "marks": {
+    "soFar": true,
+    "soFarUntil": 13,
+    "soFarAt": 9
+   },
+   "guarantee": "observed"
+  },
+  "観測に替えた今日の最低": {
+   "def": "day.min.soFar",
+   "kind": "upper",
+   "marks": {
+    "soFar": true,
+    "soFarUntil": 13,
+    "soFarAt": 6
+   },
+   "guarantee": "observed"
+  },
+  "観測に替えた今日の雨は予報のまま": {
+   "def": "day.rain.forecast",
+   "kind": "fixed",
+   "marks": {
+    "forecast": true
+   },
+   "guarantee": "forecast"
+  },
+  "行の無い今日": {
+   "def": "day.max.forecast",
+   "why": "undetermined",
+   "guarantee": "observed"
+  },
+  "行の無い明日": {
+   "def": "day.max.forecast",
+   "why": "outside",
+   "guarantee": "forecast"
+  },
+  "行の無い昨日": {
+   "def": "day.max",
+   "why": "undetermined",
+   "guarantee": "observed"
+  }
+ }
+}

@@ -1,0 +1,26 @@
+// 決まりの小さな版（12/15 意味の鍵の再審査 MK-07・T26、判断 2 (a)「決まりごとに小さな版」渡辺さん 12/15 08:39）。
+// 定義の版（意味の台帳の rev）は、集め方（演算・変数・閾値）を変えたときに上がる。けれど、同じ定義でも、次の決まりが変われば数の意味が変わる：
+// - band.complete：時間帯の日の値の決まり（src/bandRow.ts rowIn・aggDayOf）。どの時間を使うか（その日・1〜24 時・観測だけ・重なりは欠け）、
+//   予定の時間が欠けたら値にしない（取れた時間の和を確定にしない）、品質の印と確定か・取得時刻をどこから取るか。
+// - pair.plan：比べ方の計画の決まり（shared/claims/plan.ts planOf・planFor、shared/prevYear.ts）。相手の日の決め方（364 日前・前年の同じ日付）と、
+//   相手の無い日（うるう日）の置き方。
+// - day.target：日の主張の対象の決まり（shared/claims/day.ts dayValueClaim、src/data/dayClaimOf.ts）。1 日の観測・今日ここまでの観測・1 日の予報の
+//   どれを問うかの決め方と、今日ここまでの印（いつまで・いつ）。
+// 版は鍵に出る（claimKeyText）。決まりの意味を変えたら版を上げる。上げ忘れは、境目の期待の記録（test/data/rule-versions.json）との比べで落ちる
+// （test/data/rule-versions.test.ts）。前の版の記録を書き換えたら、PR のときにベースとの比べで止まる（scripts/check-rule-versions.mjs）。
+// 名前を替えるだけ（意味が同じ）なら、期待が同じなので版はそのまま通る。
+
+/** 決まりの名前と今の版。 */
+export const RULE_REV = {
+  "band.complete": 1,
+  "pair.plan": 1,
+  "day.target": 1,
+} as const;
+export type RuleId = keyof typeof RULE_REV;
+
+/** 鍵に入れる決まりの版の文字（名前の順に並べて "+" でつなぐ。同じ決まりの組は同じ文字）。 */
+export const rulesOf = (...ids: (RuleId | false | null | undefined)[]): string =>
+  [...new Set(ids.filter((x): x is RuleId => !!x))]
+    .sort()
+    .map((id) => `${id}@${RULE_REV[id]}`)
+    .join("+");

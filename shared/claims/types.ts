@@ -34,6 +34,11 @@ interface KeyBase {
   def: string;
   /** 定義の版。 */
   rev: number;
+  /**
+   * 数の意味に効く決まりの版（12/15 意味の鍵の再審査 MK-07、shared/claims/rules.ts rulesOf）。例 "band.complete@1+pair.plan@1"。
+   * 定義が同じでも、時間帯の決まり・比べ方の決まり・日の対象の決まりを変えれば、別の鍵になる。使わない決まりは入れない。
+   */
+  rules: string;
 }
 export type ClaimKey = (KeyBase & { side: "value" }) | (KeyBase & { side: "diff"; against: ClaimSet; partner: Partner });
 

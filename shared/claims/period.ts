@@ -8,6 +8,7 @@ import { validDay } from "../wpe/op";
 import { SUN_BANDS } from "../timeBands";
 import { roundJma } from "../numbers";
 import { checkedPlan, type ComparePlan } from "./plan";
+import { rulesOf } from "./rules";
 import { CLAIM_DIGITS, type Claim, type ClaimKey, type ClaimSet, type Direction, type Partner } from "./types";
 
 /** 期間の集計の片側（MonthStats の要るところだけ）。 */
@@ -72,13 +73,16 @@ export function setOf(days: readonly string[], bands?: Iterable<string> | null):
 const setText = (sp: ClaimSet) => [`${sp.from}..${sp.to}`, sp.days ?? "", sp.bands ?? ""].join("|");
 
 /**
- * 鍵を 1 本の文字にする（同じ鍵＝同じ文字）。食い違い 0 を鍵で確かめるときの比べ方。書式の版 v2（12/14 意味の鍵の独立審査）：
- * 差は相手の集まりと比べ方を持ち、定義は版つき。前の書式（v1）の文字とは比べない（まだ保存していない）。
+ * 鍵を 1 本の文字にする（同じ鍵＝同じ文字）。食い違い 0 を鍵で確かめるときの比べ方。書式の版 v3（12/15 意味の鍵の再審査 MK-07）：
+ * 差は相手の集まりと比べ方を持ち、定義は版つき、最後に決まりの版（rules）。前の書式（v1・v2）の文字とは比べない（まだ保存していない）。
  */
 export function claimKeyText(k: ClaimKey): string {
   const tail = k.side === "diff" ? [setText(k.against), k.partner] : ["", ""];
-  return ["v2", k.place, k.item, k.grain, setText(k.span), k.side, ...tail, `${k.def}@${k.rev}`].join("|");
+  return ["v3", k.place, k.item, k.grain, setText(k.span), k.side, ...tail, `${k.def}@${k.rev}`, k.rules].join("|");
 }
+
+/** 期間の主張の決まり：比べ方の計画はいつも、時間帯の決まりは帯を選んだときだけ。 */
+const periodRules = (pl: ComparePlan) => rulesOf("pair.plan", pl.bands && "band.complete");
 
 /** 計画の両側の集まり（相手の無い日も入れる。審査の判断 3）。 */
 const setsOf = (pl: ComparePlan) => ({ a: setOf([...pl.a, ...pl.onlyA], pl.bands), b: setOf([...pl.b, ...pl.onlyB], pl.bands) });
@@ -93,7 +97,7 @@ function single(p: PeriodInput, side: "a" | "b", partner: Partner): Claim {
   const s = p[side];
   const lower = !!s.q.rain?.lower;
   return {
-    key: { place: p.place, item: "rain", grain: p.grain, span: setsOf(p.plan)[side], side: "value", def: DEF, rev: REV },
+    key: { place: p.place, item: "rain", grain: p.grain, span: setsOf(p.plan)[side], side: "value", def: DEF, rev: REV, rules: periodRules(p.plan) },
     role: { side, partner },
     // 値が無いとき：読み込み中なら loading（前は missing で、同じ組の差の loading と食い違っていた。段2 完了審査 A の SA-C-09）、そうでなければ判定できない。
     value: s.rain == null ? { kind: "unknown", v: null, unit: "mm", why: s.loading ? "loading" : "undetermined" } : { kind: lower ? "lower" : "fixed", v: s.rain, unit: "mm" },
@@ -113,7 +117,7 @@ export function shownDirection(a: number, b: number, digits: number): Direction 
 
 function diff(p: PeriodInput, partner: Partner, a: number | undefined, b: number | undefined): Claim {
   const sets = setsOf(p.plan);
-  const key: ClaimKey = { place: p.place, item: "rain", grain: p.grain, span: sets.a, side: "diff", against: sets.b, partner, def: DEF, rev: REV };
+  const key: ClaimKey = { place: p.place, item: "rain", grain: p.grain, span: sets.a, side: "diff", against: sets.b, partner, def: DEF, rev: REV, rules: periodRules(p.plan) };
   const base = { key, marks: {}, guarantee: "observed" as const, source: "組でそろえた差（shared/wpe/public.ts pairDiffOf・pairDiffWithOnlyOf の PairDiff）" };
   const pr = p.pair;
   if (pr === undefined) return { ...base, value: { kind: "unknown", v: null, unit: "mm", why: "loading" }, conds: {}, answer: { dir: "unknown", why: "読み込み中" } };
