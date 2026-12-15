@@ -317,8 +317,9 @@ export function PairNote({ pairs, keys }: { pairs: Pairs; keys: StatKey[] }) {
     return p && p.pairs < p.expected ? [{ k, p }] : [];
   });
   // 相手の無い日（2/29、暦の決まり 段 2・設計審査 L-03）：値が無くて入れなかった項目（項目ごと）。
-  const noLeap = keys.filter((k) => pairs[k]?.only && [...pairs[k]!.only!.a, ...pairs[k]!.only!.b].some((x) => !x.used));
-  const leapNote = noLeap.length ? `2/29 は${noLeap.map((k) => PAIR_NAME[k]).join("・")}の値が無く、入れていません。` : "";
+  // わけは演算の答えから（資料不足は値があるので「値が無く」と言わない。再審査 3 回目 K4-05）。項目ごとに、資料不足か値が無いかで分けて言う。
+  const noLeap = (why: string) => keys.filter((k) => pairs[k]?.only && [...pairs[k]!.only!.a, ...pairs[k]!.only!.b].some((x) => !x.used && (x.why ?? "absent") === why));
+  const leapNote = [["insufficient", "が資料不足のため"], ["absent", "の値が無く"]].map(([w, say]) => (noLeap(w).length ? `2/29 は${noLeap(w).map((k) => PAIR_NAME[k]).join("・")}${say}、入れていません。` : "")).join("");
   if (!part.length) return leapNote ? <p className="chart-key-note">{leapNote}</p> : null;
   const of = part[0].p.expected;
   // 2/29 を足した項目があれば、「両方の年に値のある日どうし」だけではない（審査 L-03）。

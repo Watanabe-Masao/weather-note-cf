@@ -2735,8 +2735,8 @@
      "id": "Y24-a",
      "why": "演算が、相手の無い日に使った値を返さない（画面の内訳が言えなくなる。前は店を読み直して埋めていた）",
      "file": "shared/wpe/public.ts",
-     "find": "...(ok.has(p.t) && \"v\" in p.val ? { v: p.val.v } : {})",
-     "replace": "...(false && \"v\" in p.val ? { v: p.val.v } : {})",
+     "find": "...(ok.has(p.t) && \"v\" in p.val ? { v: p.val.v } : { why:",
+     "replace": "...(false && \"v\" in p.val ? { v: p.val.v } : { why:",
      "catch": [
       {
        "file": "test/data/year-rain-parent.test.ts",
@@ -2853,6 +2853,54 @@
        "test": "使った日が確定前なら、印が付く（11/1 を確定前に）",
        "wrong": "false",
        "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y27",
+   "rule": "年の 2/29 を入れなかったわけは演算の答え（PairDiff.only の why）から言う。値があって資料不足なら「資料不足のため」、値が無ければ「値が無く」。月ごとのページの注も、資料不足の 2/29 は値に「]」を添えて資料不足と言う（決定 (a)）",
+   "weight": "必須",
+   "source": "12/15 再審査 3 回目 K4-05、12/15 16:14 の決定 (a)",
+   "scope": "shared/wpe/public.ts pairDiffWithOnlyOf、src/ui/MonthReview.tsx PairNote、src/ui/YearReview.tsx febNoteText",
+   "canon": {
+    "define": "shared/wpe/public.ts pairDiffWithOnlyOf（only の why）",
+    "compute": "shared/wpe/public.ts",
+    "use": [
+     "src/ui/MonthReview.tsx PairNote",
+     "src/ui/YearReview.tsx febNoteText"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y27-a",
+     "why": "演算が、入れなかった 2/29 のわけを分けない（前の形：注記は「値が無く」だけ）",
+     "file": "shared/wpe/public.ts",
+     "find": "{ why: \"v\" in p.val && p.val.q === \"insufficient\" ? \"insufficient\" : \"absent\" }",
+     "replace": "{ why: \"absent\" as const }",
+     "catch": [
+      {
+       "file": "test/data/leap-note-why.test.ts",
+       "test": "資料不足の 20mm：わけは insufficient、注記は「資料不足のため」",
+       "wrong": "absent",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "Y27-b",
+     "why": "月ごとのページの注で、資料不足の 2/29 を「値が無い」と言う（前の形）",
+     "file": "src/ui/YearReview.tsx",
+     "find": "r && isInsufficient(r, metric) && num(r[metric]) != null",
+     "replace": "false",
+     "catch": [
+      {
+       "file": "test/data/year-feb-note.test.ts",
+       "test": "2/29 が資料不足：値に「]」を添えて資料不足と言う",
+       "wrong": "2/29 は値が無い",
+       "exact": false
       }
      ]
     }
