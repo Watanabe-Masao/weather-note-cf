@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "72cb7e86",
- "at": "2026-12-15T06:49:47.100Z",
+ "head": "8aeb1618",
+ "at": "2026-12-15T07:06:48.143Z",
  "results": [
   {
    "rule": "Y6",
@@ -3105,6 +3105,84 @@
      "message": "AssertionError: pair.calendar@1 範囲の外の2月29日_2020年：欄の数: expected 6 to be 1 // Object.is equality",
      "received": [
       "6"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y23",
+   "mutation": "Y23-a",
+   "why": "組の差の雨を、入口の答えから入れない（AI に渡す数と注記が雨の組を失う）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "組なし",
+   "catch": [
+    {
+     "file": "test/data/month-rain-parent.test.ts",
+     "test": "AI に渡す雨（全日・選ばないとき）は",
+     "wrong": "組なし",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '組なし' to be '29/30/50/48' // Object.is equality",
+     "received": [
+      "組なし"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y23",
+   "mutation": "Y23-b",
+   "why": "入口の入力で、読み込み中の日を見ない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "（無い）/（無い）",
+   "catch": [
+    {
+     "file": "test/data/month-rain-parent.test.ts",
+     "test": "1 日でも読み込み中なら",
+     "wrong": "（無い）/（無い）",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '（無い）/（無い）' to be 'loading/loading' // Object.is equality",
+     "received": [
+      "（無い）/（無い）"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y23",
+   "mutation": "Y23-c",
+   "why": "月の画面の雨を、計画でなく月の全部の日から作る（選んだ日が鍵に届かない）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "///",
+   "catch": [
+    {
+     "file": "test/data/month-rain-parent.test.ts",
+     "test": "土曜だけを選ぶ",
+     "wrong": "///",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '///' to be '2025-11-01,2025-11-08,2025-11-15,2025…' // Object.is equality",
+     "received": [
+      "///"
      ],
      "reason": "狙った誤答で落ちた"
     }
