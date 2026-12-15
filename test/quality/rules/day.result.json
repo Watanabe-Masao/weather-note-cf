@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "518ed91e",
- "at": "2026-12-15T15:20:44.083Z",
+ "head": "c8dac661",
+ "at": "2026-12-15T22:04:32.404Z",
  "results": [
   {
    "rule": "D2",
@@ -1782,6 +1782,84 @@
      "message": "Error: A 相手 24℃（今日ここまでより高い）：今日ここまでの差 4.0 を「見込み」（予報の言葉）で言っている：今日ここまでの最高の、1日前からの下がり幅（4.0℃）は、この1か月で2番目に大きい見込み",
      "received": [
       "Error: A 相手 24℃（今日ここまでより高い）：今日ここまでの差 4.0 を「見込み」（予報の言葉）で言っている：今日ここまでの最高の、1日前からの下がり幅（4.0℃）は、この1か月で2番目に大きい見込み\nA 相手 12℃（今日ここまでより低い）：今日ここまでの差 8.0 を「見込み」（予報の言葉）で言っている"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D18",
+   "mutation": "D18-a",
+   "why": "締めの前の速報の最高・最低を確定の値にする（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ 'fixed', 'fixed', 'observed', …(2) ]",
+   "catch": [
+    {
+     "file": "test/data/claims-closing.test.ts",
+     "test": "締めの前の速報の最高・最低は区間（最高は下限、最低は上限） 最高は下限・最低は上限",
+     "wrong": "[ 'fixed', 'fixed', 'observed', …(2) ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ 'fixed', 'fixed', 'observed', …(2) ] to deeply equal [ 'lower', 'upper', 'observed', …(2) ]",
+     "received": [
+      "[ 'fixed', 'fixed', 'observed', …(2) ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D18",
+   "mutation": "D18-b",
+   "why": "気象庁の表の「)」（準正常値）まで区間にする（出どころを見ない）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ 'lower', 'upper' ]",
+   "catch": [
+    {
+     "file": "test/data/claims-closing.test.ts",
+     "test": "締めの前の速報の最高・最低は区間（最高は下限、最低は上限） 気象庁の表の「)」",
+     "wrong": "[ 'lower', 'upper' ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ 'lower', 'upper' ] to deeply equal [ 'fixed', 'fixed' ]",
+     "received": [
+      "[ 'lower', 'upper' ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D18",
+   "mutation": "D18-c",
+   "why": "締めの前の速報の最低を、確定の数の形で見せる（上限を確定と同じ文字にする）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ '少なくとも 12.4', '少なくとも 3.0' ]",
+   "catch": [
+    {
+     "file": "test/data/claims-closing.test.ts",
+     "test": "締めの前の速報の最高・最低は区間（最高は下限、最低は上限） 画面の文字",
+     "wrong": "[ '少なくとも 12.4', '少なくとも 3.0' ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ '少なくとも 12.4', '少なくとも 3.0' ] to deeply equal [ '少なくとも 12.4', '—' ]",
+     "received": [
+      "[ '少なくとも 12.4', '少なくとも 3.0' ]"
      ],
      "reason": "狙った誤答で落ちた"
     }
