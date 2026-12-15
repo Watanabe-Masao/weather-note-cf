@@ -37,7 +37,8 @@ export function dayMonth(x: DayInput): Insight[] {
   const here = x.date === x.today ? "今日" : "この日";
   // 今日の最高が今日ここまでの観測（shared/insights/day.ts dayFlow と同じ決まり）：そこから出した順位・変化・流れからのずれは、
   // 主語を「今日ここまでの最高」にし、今日の値については「見込み」を付けない（12/15 21:16 決定 ①）。このあと上がれば変わる文には添える。
-  const soFar = fc && row.observed != null && typeof row.observed === "object" && (row.observed as { max?: unknown }).max != null;
+  const seen = (k: "max" | "min") => fc && row.observed != null && typeof row.observed === "object" && (row.observed as Record<string, unknown>)[k] != null;
+  const soFar = seen("max");
   const MAY = "（このあと上がることがある）";
   const anyFc = fc || after.some((r) => r.type === "forecast");
   const span = `前後1か月（${before.length + after.length + 1}日分${anyFc ? "、先は7日先の予報まで" : ""}）`;
@@ -46,7 +47,8 @@ export function dayMonth(x: DayInput): Insight[] {
 
   // 位置：最高・最低が、低いほう／高いほうから何番目か。
   for (const [name0, key] of [["最高気温", "max"], ["最低気温", "min"]] as const) {
-    const name = soFar && key === "max" ? `今日ここまでの${name0}` : name0;
+    // 最低も今日ここまでの観測なら範囲を言う（12/16 の見本：「最低気温9.8℃は、…いちばん低い見込み」と主語に範囲が無かった）。
+    const name = seen(key) ? `今日ここまでの${name0}` : name0;
     const v = n(row[key]);
     if (v == null) continue;
     const all = [...before, ...after].map((r) => n(r[key])).filter((q): q is number => q != null);

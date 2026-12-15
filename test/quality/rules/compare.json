@@ -1798,8 +1798,8 @@
      "id": "C24-d",
      "why": "比べる表で、向きが決まらないのに添え書きを出さない",
      "file": "src/ui/CompareBoard.tsx",
-     "find": "const note = leads.find((e) => e.l.note)?.l.note;",
-     "replace": "const note = undefined as string | undefined;",
+     "find": "const open = leads.filter((e) => e.l.note).map((e) => `今日ここまでの${e.x.tableLabel ?? e.x.label}は、${e.l.note}`);",
+     "replace": "const open = [] as string[];",
      "catch": [
       {
        "file": "test/quality/comparisons.test.ts",

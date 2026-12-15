@@ -112,9 +112,9 @@ const glanceBars = (store: unknown, date: string, item?: string) =>
 /** 比べのまとめ：列の名前（今日・昨日など）と、項目の行（値 見出し 差 値）。 */
 const summaryLine = (store: unknown, target: string, other: string, label: string) => {
   const t = renderPart(CompareSummary as never, { store, station: STATION, target, other, today: T, all: true } as never);
-  // 行の見出しは今日ここまでの観測なら「今日ここまでの最高」（決定 ①）。向きが決まらないときの添え書きは行の下の 1 行（cs-sofar）。
-  const row = new RegExp(`\\S+ (?:今日ここまでの)?${label} \\S+ \\S+`).exec(t)?.[0];
-  const note = new RegExp(`(?:今日ここまでの)?${label.replace(/[℃mm]+$/, "")}は、このあと\\S+ことがある`).exec(t)?.[0];
+  // 行の見出しは今日ここまでの観測なら「ここまでの最高」（決定 ①。12/16 に列の幅に合わせて「今日」を外した）。向きが決まらないときの添え書きは行の下の 1 行（cs-sofar）。
+  const row = new RegExp(`\\S+ (?:今日)?(?:ここまでの)?${label} \\S+ \\S+`).exec(t)?.[0];
+  const note = new RegExp(`(?:今日)?(?:ここまでの)?${label.replace(/[℃mm]+$/, "")}は、このあと\\S+ことがある`).exec(t)?.[0];
   return row ? [`${t.split(" ")[0]} ${row}`, ...(note ? [note] : [])] : [];
 };
 /** 比べる表：対象の日の列の値と、比べる日の列の差（「最高差」など）を 1 つの行に。 */
