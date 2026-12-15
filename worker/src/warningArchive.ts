@@ -2,7 +2,8 @@
 // them — 気象特別警報・警報・注意報 (VPWW53) and the new 気象警報・注意報（Ｒ０６） (VPWW55〜61: 大雨・
 // 土砂・高潮・暴風・波浪・大雪・その他注意報). While both are issued both are kept; after VPWW53 ends
 // (令和10年度, planned) the R06 ones go on alone. Not kept: the 時系列 (VPWP50, about 1 MB each) and
-// VPWW54. Nothing from before (no import). The groundwork: research/warnings (#267).
+// VPWW54. Nothing from before (no import). The groundwork: research/warnings (#267). Since dt-5 (2026-12-15)
+// also 指定河川洪水予報 (VXKO50〜52) and 水位周知河川の情報 (VXSU50〜59), kept the same way, not read.
 //
 // The same way as the forecast telegrams (forecastArchive.ts): the 随時 feed (extra) each run — the short
 // one (about 10 hours), the long one (7 days) the first time, after a stretch it could not read, and while
@@ -58,11 +59,24 @@ const PER_RUN = 25;
  * (VPOA50) and 府県気象防災速報 (VPBS50, where VPOA50 and 顕著な大雨に関する情報 go). Each is small (about 20 KB)
  * and not kept by JMA for long. 土砂災害警戒情報 comes as VPWW56 (VXWW50 runs beside it for the change-over).
  */
-export const WARNING_KINDS = ["VPWW53", "VPWW55", "VPWW56", "VPWW57", "VPWW58", "VPWW59", "VPWW60", "VPWW61", "VPHW50", "VPHW51", "VPOA50", "VPBS50"] as const;
-/** The offices kept: 高知県 only (2026-11-17). */
+export const WARNING_KINDS = [
+  "VPWW53", "VPWW55", "VPWW56", "VPWW57", "VPWW58", "VPWW59", "VPWW60", "VPWW61", "VPHW50", "VPHW51", "VPOA50", "VPBS50",
+  // 防災気象情報 Phase 1 (dt-5, 2026-12-15): 指定河川洪水予報 of 高知地方気象台 (JPMC) — 四万十川 VXKO50,
+  // 仁淀川 VXKO51, 物部川 VXKO52 (気象庁の伝達演習のお知らせ, research/flood-forecast) — and the 水位周知河川
+  // の情報 VXSU50〜59, put in ahead: JMA has not said when it starts. Kept only, not read yet.
+  // A VXKO number is per prefecture (秋田 also has a VXKO51): with the office below, 高知's only.
+  "VXKO50", "VXKO51", "VXKO52",
+  "VXSU50", "VXSU51", "VXSU52", "VXSU53", "VXSU54", "VXSU55", "VXSU56", "VXSU57", "VXSU58", "VXSU59",
+] as const;
+/**
+ * The offices kept: 高知県 only (2026-11-17). The VXKO ones come under the same number as the warnings of
+ * the same prefecture (a 2024-07-25 feed: 秋田's VXKO and VPWW both 050000, 山形's both 060000); that
+ * 高知's are 390000 too is still to be seen on the first one (dt-5).
+ */
 export const WARNING_OFFICES = ["390000"] as const;
 
-const kindOf = (url: string) => /_(VP[A-Z]{2}\d\d)_/.exec(url)?.[1] ?? "";
+/** The kind in a telegram's file name: VPWW53, VXKO51 … (V and 3 letters, 2 digits; VP ones as before). */
+const kindOf = (url: string) => /_(V[A-Z]{3}\d\d)_/.exec(url)?.[1] ?? "";
 const officeOfUrl = (url: string) => /_(\d{6})\.xml$/.exec(url)?.[1] ?? "";
 const issuedOf = (xml: string) => /<ReportDateTime>([^<]+)<\/ReportDateTime>/.exec(xml)?.[1] ?? null;
 export const isWanted = (url: string) =>
