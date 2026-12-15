@@ -132,11 +132,11 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/DayGlance.tsx#DayBars:Math.max": {
+  "src/ui/DayBars.tsx#DayBars:Math.max": {
     "n": 2,
     "cls": "draw"
   },
-  "src/ui/DayGlance.tsx#DayBars:Math.min": {
+  "src/ui/DayBars.tsx#DayBars:Math.min": {
     "n": 1,
     "cls": "draw"
   },
@@ -262,21 +262,21 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/MonthReview.tsx#rowIn:Math.max": {
+  "src/bandRow.ts#bandDayOf:Math.max": {
     "n": 1,
     "cls": "weather",
     "why": "時間帯の日の最高・最低（気温の計算。名前の見立て row で描画に入っていた）"
   },
-  "src/ui/MonthReview.tsx#rowIn:Math.min": {
+  "src/bandRow.ts#bandDayOf:Math.min": {
     "n": 1,
     "cls": "weather",
     "why": "時間帯の日の最高・最低（気温の計算。名前の見立て row で描画に入っていた）"
   },
-  "src/ui/MonthReview.tsx#rowIn:mean": {
+  "src/bandRow.ts#bandDayOf:mean": {
     "n": 4,
     "cls": "weather"
   },
-  "src/ui/MonthReview.tsx#rowIn:sum": {
+  "src/bandRow.ts#bandDayOf:sum": {
     "n": 2,
     "cls": "weather"
   },

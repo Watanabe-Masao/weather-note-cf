@@ -7,6 +7,7 @@
 //  - 答え合わせ：対象日が2日以上前になった件に、気象庁の過去の気象データ（日の表）の最高・最低・降水量を付ける。
 // 決まり：予報どうしは混ぜない（材料は気象庁の予報だけ）。答え合わせは気象庁の観測。今は高知だけ。
 
+import { isInsufficient } from "../../shared/availability";
 import { addDays, isDay } from "../../shared/dates";
 import { type HistoryEntry, type HistoryIssue, HISTORY_PLACES } from "../../shared/forecastHistory";
 import {
@@ -23,7 +24,7 @@ import {
   TYPES_FROZEN_AT,
   type TypeSummary,
 } from "../../shared/forecastTypes";
-import type { Station } from "../../shared/types";
+import type { Station, WeatherRow } from "../../shared/types";
 import type { Db } from "./accounts";
 import { stations } from "./config";
 import { fetchDailyMonth } from "./jma-tables";
@@ -126,7 +127,39 @@ export async function judgeTypes(db: Db, day: string, now: number): Promise<numb
   return stmts.length;
 }
 
-/** 答え合わせ：対象日が2日以上前になった件に、気象庁の日の表の最高・最低・降水量を付ける。 */
+/** 答え合わせに使う観測の項目（行の欄 → 記録の名前）。 */
+const OBS_FIELDS = [
+  ["max", "max"],
+  ["min", "min"],
+  ["rain", "rainMm"],
+] as const;
+type ObsKey = (typeof OBS_FIELDS)[number][1];
+/** 記録する観測：資料不足の項目は値なし（null）にし、どの項目を資料不足で外したかを `insufficient` に残す（無ければ付けない）。 */
+export type Observed = Record<ObsKey, number | null> & { insufficient?: ObsKey[] };
+
+/**
+ * 日の表の行から、答え合わせに使う観測を作る。資料不足（気象庁の表の「]」、DS-10）の値は表には出すが判定には使わないので、
+ * その項目だけ null にする（bigMiss は値なしを「決められない」＝ null にする）。
+ */
+export function observedOf(r: Pick<WeatherRow, "quality"> & Record<string, unknown>): Observed {
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const o = {} as Observed;
+  const ins: ObsKey[] = [];
+  for (const [field, key] of OBS_FIELDS) {
+    const v = n(r[field]);
+    if (v != null && isInsufficient(r, field)) {
+      o[key] = null;
+      ins.push(key);
+    } else o[key] = v;
+  }
+  if (ins.length) o.insufficient = ins;
+  return o;
+}
+
+/**
+ * 答え合わせ：対象日が2日以上前になった件に、気象庁の日の表の最高・最低・降水量を付ける。
+ * 資料不足の項目は使わない（その項目の型は決められない＝ big_miss null、ほかの項目の型はそのまま答え合わせ。fc-5、12/15）。
+ */
 export async function checkTypes(db: Db, today: string, now: number, read = fetchDailyMonth): Promise<number> {
   const upto = addDays(today, -2);
   const open = (
@@ -138,19 +171,22 @@ export async function checkTypes(db: Db, today: string, now: number, read = fetc
   if (!open.length) return 0;
   const station = stations.find((s) => s.blockNo === STATION) as Station;
   const months = [...new Set(open.map((d) => d.slice(0, 7)))];
-  const obs = new Map<string, { max: number | null; min: number | null; rainMm: number | null }>();
+  const obs = new Map<string, Observed>();
+  const listed = new Set<string>(); // 表に値（資料不足も含む）が出ている日
   for (const m of months) {
     const { rows } = await read(station, m, today);
     for (const r of rows) {
-      const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-      obs.set(r.date, { max: n(r.max), min: n(r.min), rainMm: n(r.rain) });
+      const o = observedOf(r);
+      obs.set(r.date, o);
+      if (OBS_FIELDS.some(([field]) => typeof r[field] === "number" && Number.isFinite(r[field]))) listed.add(r.date);
     }
   }
   let done = 0;
   const at = new Date(now).toISOString();
   for (const t of open) {
     const o = obs.get(t);
-    if (!o || (o.max == null && o.min == null && o.rainMm == null)) continue; // まだ表に無い：次の日に
+    // まだ表に無い：次の日に。資料不足だけの日は表に出ているので、決められない（big_miss null）として答え合わせ済みにする
+    if (!o || !listed.has(t)) continue;
     const items = (
       await db
         .prepare("SELECT lead, type_id, forecast FROM forecast_type_log WHERE station = ? AND target = ? AND checked_at IS NULL")

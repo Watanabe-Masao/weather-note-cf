@@ -17,21 +17,30 @@ export type Grain = "hour" | "day" | "dekad" | "month" | "year";
 export type Partner = "sameDate" | "sameWeekday" | "common" | "calendar";
 
 /**
- * 意味の鍵（SA-02）：何を比べるか。深さや部品の名前は入れない。
- * side：a＝見ている側の単独の値、b＝相手の側の単独の値、diff＝組で比べた差。単独の値と組の差は別の主張（SA-02）。
+ * 意味の鍵（SA-02、12/14 意味の鍵の独立審査で形を直した：鍵の書式 v2）：何を問うか。深さや部品の名前、表示の役は入れない。
+ * - side：value＝1 つの集まりの値、diff＝組で比べた差。単独の値と組の差は別の主張（SA-02）。
+ * - 単独の値は、画面のどちらの列（今年・前年）か、どの比べの側かを鍵に持たない（審査の判断 2、12/14 渡辺さん「おすすめで」）。
+ *   同じ集まりの同じ値は、見る場所が違っても同じ鍵。列の役は Claim.role に置く。
+ * - 差は、比べる相手の集まり（against）と比べ方（partner）を必ず持つ（MK-01：A が同じで B が違う差を同じ鍵にしない）。
+ * - rev：定義の版（意味の台帳の rev。MK-07：意味を変えたら版を上げ、鍵が変わる）。
  */
-export interface ClaimKey {
+interface KeyBase {
   place: string;
   item: "max" | "min" | "rain";
   grain: Grain;
-  /** 対象の集まり：[from, to]（両端を含む日付）と、選んだ日々・時間帯（段3 の最初の条件 2、SA-C-10）。 */
+  /** 対象の集まり：[from, to]（両端を含む日付）と、選んだ日々・時間帯（段3 の最初の条件 2、SA-C-10）。差では見ている側（A）。 */
   span: ClaimSet;
-  side: "a" | "b" | "diff";
-  /** 比べ方と相手。単独の値（a・b）でも、どの比べの側かを持つ（無ければ比べない値）。 */
-  partner?: Partner;
-  /** 定義の版（意味の台帳の id。例 period.rainTotal）。 */
+  /** 定義の id（意味の台帳の id。例 period.rainTotal）。 */
   def: string;
+  /** 定義の版。 */
+  rev: number;
+  /**
+   * 数の意味に効く決まりの版（12/15 意味の鍵の再審査 MK-07、shared/claims/rules.ts rulesOf）。例 "band.complete@1+pair.plan@1"。
+   * 定義が同じでも、時間帯の決まり・比べ方の決まり・日の対象の決まりを変えれば、別の鍵になる。使わない決まりは入れない。
+   */
+  rules: string;
 }
+export type ClaimKey = (KeyBase & { side: "value" }) | (KeyBase & { side: "diff"; against: ClaimSet; partner: Partner });
 
 /**
  * 対象の集まり（段3 の最初の条件 2、段2 完了審査 A の SA-C-10）。端の 2 日だけでは、11/1〜30 の全部と 11/1・11/30 だけと
@@ -57,18 +66,23 @@ export type ValueKind = "fixed" | "lower" | "upper" | "estimate" | "unknown";
 /**
  * 不明のわけ（段3 の最初の条件 1、12/14 渡辺さん：正本は値が無いわけの正本 NoValueWhy）。
  * データの側のわけ（対象外・取れません・欠測・まだ・取得失敗・一部だけ・判定できない・観測値なし）は NoValueWhy をそのまま使う
- * （言葉と説明は shared/availability.ts の NO_VALUE、決め方は whyMissing）。NoValueWhy に当たらない 4 つだけを主張の側に持つ
- * （CLAIM_ONLY_WHY）：読み込み中（アプリの状態）・資料不足（値はあるが統計に使わない）・組が足りない（差を作れない）・定義されない（計算できない）。
+ * （言葉と説明は shared/availability.ts の NO_VALUE、決め方は whyMissing）。NoValueWhy に当たらない 5 つだけを主張の側に持つ
+ * （CLAIM_ONLY_WHY）：読み込み中（アプリの状態）・資料不足（値はあるが統計に使わない）・組が足りない（差を作れない）・断った（計算の入口が入力を使えないと言った。12/15）・定義されない（計算できない）。
  * 前の言葉との対応：missing → undetermined（過ぎた日で行が見つからない。S-05）、failed・outside はそのまま。
  */
 export type UnknownWhy = NoValueWhy | ClaimOnlyWhy;
-export type ClaimOnlyWhy = "loading" | "insufficient" | "short" | "undefined";
+export type ClaimOnlyWhy = "loading" | "insufficient" | "short" | "refused" | "undefined" | "bandGap";
 /** 主張の側だけのわけの名前（NoValueWhy の名前は NO_VALUE）。型で全部を持つので、足し忘れは型で落ちる。 */
 export const CLAIM_ONLY_WHY: Record<ClaimOnlyWhy, string> = {
   loading: "読み込み中",
   insufficient: "資料不足",
   short: "比べられる組が足りない",
+  // 計算の入口が入力を断った（取得の時刻が分からない日ばかり、など）。組が足りないのとは別のわけ（12/15 意味の鍵の再審査 MK-08・R10）。
+  refused: "比べられない入力",
   undefined: "定義されない",
+  // 時間帯で絞った日：選んだ時間帯の予定の時刻が欠けた（値が無い・資料不足・行が無い・同じ時刻が 2 つ）ので、帯の値にしなかった
+  // （12/15 再審査 2 回目 MK-03 の残り：前は日の行の無いわけ（欠測など）を名乗っていた）。時刻ごとのわけは conds.bandMiss。
+  bandGap: "選んだ時間帯の時刻が欠けた",
 };
 export interface ClaimValue {
   kind: ValueKind;
@@ -85,27 +99,55 @@ export interface ClaimMarks {
   insufficient?: true;
   /** 気象庁の表が「--」（現象なし、品質 none）。「雨なし」と言えるのはこのときだけ（DS-10）。 */
   noPhenomenon?: true;
+  /**
+   * 今日ここまでの観測（12/14 意味の鍵の独立審査 判断 4、渡辺さん「おすすめで」）：予報を超えた観測に替えた今日の最高・最低。
+   * 1 日の確定の最高ではない（このあと上がりうる）ので、最高は下限、最低は上限。soFarUntil は観測した最後の時刻（時）。
+   */
+  soFar?: true;
+  soFarUntil?: number;
+  /** 今日ここまでの極値を観測した時刻（時）。 */
+  soFarAt?: number;
 }
 
 /** 条件：期間の日数・使った組・相手の無い日。意味を変える条件はこの値に結ぶ（柱2 の 3）。 */
 export interface ClaimConds {
   expectedDays?: number;
+  /** 計算の入口が断ったときのわけ（code は WPE の断りの名前）。 */
+  refused?: { code: string; why: string };
   pairs?: number;
   expectedPairs?: number;
   /** 組の差で、組だけで数えた両側の値（見せる桁の差を作るため。N9）。 */
   pairA?: number;
   pairB?: number;
+  /**
+   * 使った組の A の日（12/14 意味の鍵の独立審査 MK-02）：選んだ集まり（鍵）とは別に持つ。同じ問いでも、欠けた日が違えば使った組が違う。
+   * B の日は鍵の比べ方の計画から決まる。provisional は使った組の日のうち確定前の日（両側、C14）。
+   */
+  used?: ClaimSet;
+  provisional?: string[];
   /** 片側にしかない日（相手の無い日。shared/calendar.ts の暦の決まり）で、値を足した日。 */
   onlyUsed?: string[];
   /** 片側にしかない日で、値が無くて足さなかった日。 */
   onlyUnused?: string[];
+  /** 期間の値で、演算が使わなかった日とわけ（12/15 再審査 3 回目 K4-04。帯の日は bandDayOf のわけ）。 */
+  excluded?: { date: string; why: string }[];
+  /** 時間帯で絞った日の値にしなかったわけ（src/bandRow.ts bandDayOf の missing。hours は予定した時刻ごとのわけ）。 */
+  bandMiss?: { why: string; hours?: { hour: number; why: string }[] };
 }
+
+/** 項目ごとの見せる桁（MK-11）：差の向きは、この桁に丸めた値どうしで決める。呼ぶ側が桁を変えて別の向きを作らない。 */
+export const CLAIM_DIGITS: Record<KeyBase["item"], number> = { max: 1, min: 1, rain: 1 };
+
+/** 日の主張の定義の版（day.max・day.min・day.rain。意味の台帳の外の定義なので、ここで持つ）。 */
+export const DAY_REV = 1;
 
 /** 比べの向き（R2-01・L2）：6 つ。向きは組の差からだけ作る（単独の値からは作らない）。 */
 export type Direction = ">" | ">=" | "=" | "<=" | "<" | "unknown";
 
 export interface Claim {
   key: ClaimKey;
+  /** 表示の役：画面のどちらの列か（a＝見ている側、b＝相手の側）と、どの比べの列か。意味ではないので鍵の外（審査の判断 2）。 */
+  role?: { side: "a" | "b"; partner: Partner };
   value: ClaimValue;
   marks: ClaimMarks;
   conds: ClaimConds;

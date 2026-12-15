@@ -5,6 +5,26 @@ import { signedDiff } from "../design/format";
 import { comparable, INCOMPARABLE } from "../../shared/availability";
 import { cappedDiff } from "../dayDetail";
 import { formatNumber, roundJma } from "../../shared/numbers";
+import { dayValueClaim } from "../../shared/claims/day";
+import type { WeatherRow } from "../../shared/types";
+
+/**
+ * 今日の値の範囲（12/15 再審査 3 回目 K4-01）：見ている日が今日で、項目が最高・最低・雨なら、日の主張（1 日の画面・ひと目・日のまとめと同じ）
+ * から「今日ここまでの観測」か「予報のまま」かを読む。12/15 21:16 渡辺さんの決定 ①：今日ここまでの観測なら、いつも主語を「今日ここまでの」にして
+ * 差を言う（数は観測から出た事実。予報ではないので「見込み」は付けない）。今日ここまでの最高・雨は下限、最低は上限なので、向きがまだ決まらない側
+ * （最高・雨が相手以下、最低が相手以上）だけ「このあと上がる（増える・下がる）ことがある」と添える（note）。「見込み」は予報の値（予報のままの今日、今日より先）だけ。
+ */
+export function todayLead(row: WeatherRow | null | undefined, station: string, s: { key: string; label: string }, a: number | null, b: number | null, digits: number, day: string, today: string): { label: string; future: boolean; soFar: boolean; note?: string } {
+  const scope = day === today && row && station && (s.key === "max" || s.key === "min" || s.key === "rain") ? dayValueClaim(row, station, s.key).marks : null;
+  const d = a == null || b == null ? 0 : roundJma(roundJma(a, digits) - roundJma(b, digits), digits);
+  // 今日ここまでの観測（12/15 21:16 渡辺さんの決定 ①）：数は今日ここまでの観測から出た事実なので、主語を「今日ここまでの」にして言う。
+  // 予報ではないので「見込み」は付けない。向きがまだ決まらない側（最高・雨が相手以下、最低が相手以上）だけ、このあと変わりうることを添える。
+  if (scope?.soFar) {
+    const certain = (s.key === "min" && d < 0) || (s.key !== "min" && d > 0);
+    return { label: `今日ここまでの${s.label}`, future: false, soFar: true, ...(certain ? {} : { note: `このあと${s.key === "min" ? "下がる" : s.key === "rain" ? "増える" : "上がる"}ことがある` }) };
+  }
+  return { label: s.label, future: day > today || !!scope?.forecast, soFar: false };
+}
 
 /** 差を言う言葉（単位ごと）：気温は高い・低い、雨は多い・少ない（11/29）。 */
 const MORE_LESS: Record<string, [string, string]> = {
@@ -40,7 +60,7 @@ const floorTo = (x: number, digits: number) => {
  * 上限かは丸める前の値で見る（19.97 km は上限ではない。12/4 レビュー）：どちらも上限なら差は分からない、片方だけなら「少なくとも」で、
  * 差は下の端どうしを表の桁で切り捨てる（言い切れる大きさだけ）。
  */
-export function diffSentence(label: string, unit: string, a: number | null, b: number | null, digits: number, who: string, future: boolean, cap?: number, apart = false, insufficient = false): string | null {
+export function diffSentence(label: string, unit: string, a: number | null, b: number | null, digits: number, who: string, future: boolean, cap?: number, apart = false, insufficient = false, note?: string): string | null {
   const words = MORE_LESS[unit];
   if (!words) return null;
   if (a == null && b == null) return null;
@@ -51,7 +71,8 @@ export function diffSentence(label: string, unit: string, a: number | null, b: n
   if (apart) return `${label}は、観測の方法が違う日どうしなので比べません`;
   const capA = cap != null && a >= cap;
   const capB = cap != null && b >= cap;
-  const tail = future ? "見込み" : "";
+  // note：今日ここまでの観測で向きがまだ決まらないときの添え書き（todayLead）。
+  const tail = future ? "見込み" : note ? `（${note}）` : "";
   if (capA && capB) return `${label}は両日とも${cap} ${unit}以上。差は分かりません`;
   if (capA || capB) {
     // 上限の側は「それ以上」なので、差は少なくともこの大きさ（向きは上限の側が大きい）。
@@ -65,7 +86,7 @@ export function diffSentence(label: string, unit: string, a: number | null, b: n
   const ar = roundJma(a, digits);
   const br = roundJma(b, digits);
   const d = roundJma(ar - br, digits);
-  if (d === 0) return `${label}はどちらも ${formatNumber(ar, digits)}${unit}`;
+  if (d === 0) return `${label}はどちらも ${formatNumber(ar, digits)}${unit}${note ? `（${note}）` : ""}`;
   return `${label}は${who}より ${formatNumber(Math.abs(d), digits)}${unit} ${d > 0 ? words[0] : words[1]}${tail}`;
 }
 

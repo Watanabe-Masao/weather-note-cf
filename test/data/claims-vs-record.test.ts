@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { dayClaims, dayValueClaim } from "../../shared/claims/day";
 import { monthRainClaims, shownDirection, yearRainClaims } from "../../shared/claims/period";
+import { planOf } from "../../shared/claims/plan";
 import type { Claim } from "../../shared/claims/types";
 import { addDays } from "../../shared/dates";
 import { formatNumber } from "../../shared/numbers";
@@ -15,12 +16,14 @@ import { FIXED, storeWith } from "../support/store";
 import { day, MONTH_DAYS, MONTH_DAYS_B, monthRows, STATION, yearRows } from "../support/stage2Examples";
 
 const D = TILE_DIGITS.rain;
-const side = (cs: Claim[], s: "a" | "b" | "diff", partner?: string) => cs.find((c) => c.key.side === s && (!partner || c.key.partner === partner))!;
+const side = (cs: Claim[], s: "a" | "b" | "diff", partner?: string) =>
+  cs.find((c) => (s === "diff" ? c.key.side === "diff" && (!partner || c.key.partner === partner) : c.role?.side === s))!;
+const MONTH_PLAN = planOf({ partner: "sameWeekday", a: MONTH_DAYS, b: MONTH_DAYS_B });
 
 describe("独立の答え（手で決めた値。実装から写さない）", () => {
   it("月：11/14 が欠けると今年は下限 62.5（12.5×5）、組の差は 29 組で 62.5−48.0＝+14.5、向きは「より大きい」", () => {
     const store = storeWith(FIXED, monthRows("2025-11-14"));
-    const cs = monthRainClaims({ place: STATION, grain: "month", span: { a: { from: "2025-11-01", to: "2025-11-30" }, b: { from: MONTH_DAYS_B[0], to: MONTH_DAYS_B[29] } }, a: statsOf(store, STATION, MONTH_DAYS), b: statsOf(store, STATION, MONTH_DAYS_B), pair: pairsOf(store, STATION, MONTH_DAYS, MONTH_DAYS_B).rain, digits: D });
+    const cs = monthRainClaims({ place: STATION, grain: "month", plan: MONTH_PLAN, a: statsOf(store, STATION, MONTH_DAYS), b: statsOf(store, STATION, MONTH_DAYS_B), pair: pairsOf(store, STATION, MONTH_DAYS, MONTH_DAYS_B).rain });
     expect(side(cs, "a").value).toEqual({ kind: "lower", v: 62.5, unit: "mm" });
     expect(side(cs, "b").value).toEqual({ kind: "fixed", v: 48, unit: "mm" });
     const d = side(cs, "diff");
@@ -30,21 +33,23 @@ describe("独立の答え（手で決めた値。実装から写さない）", (
     const store = storeWith(FIXED, yearRows());
     const days = Array.from({ length: 366 }, (_, i) => addDays("2024-01-01", i));
     const pd = sameDatePairs(days);
-    const cs = yearRainClaims({ place: STATION, grain: "year", span: { a: { from: "2024-01-01", to: "2024-12-31" }, b: { from: "2023-01-01", to: "2023-12-31" } }, a: statsOf(store, STATION, days), b: statsOf(store, STATION, pd.prevDays), pair: pairsWithOnlyOf(store, STATION, pd.a, pd.b, pd.onlyA, pd.onlyB).rain, digits: D });
+    const cs = yearRainClaims({ place: STATION, grain: "year", plan: planOf({ partner: "calendar", a: pd.a, b: pd.b, onlyA: pd.onlyA, onlyB: pd.onlyB }), a: statsOf(store, STATION, days), b: statsOf(store, STATION, pd.prevDays), pair: pairsWithOnlyOf(store, STATION, pd.a, pd.b, pd.onlyA, pd.onlyB).rain });
     const common = side(cs, "diff", "common");
     const cal = side(cs, "diff", "calendar");
     expect([common.value.v, common.answer?.dir, claimDiffText(common, D)]).toEqual([-10, "<", "−10.0"]);
     expect([cal.value.v, cal.answer?.dir, cal.conds.onlyUsed]).toEqual([10, ">", ["2024-02-29"]]);
+    // 使った組（B2、MK-02）：共通の日の差も暦の差も、組は 2/29 を除く 365 日（2/29 は相手の無い日として onlyUsed に）。
+    expect([common.conds.used, cal.conds.used]).toEqual([{ from: "2024-01-01", to: "2024-12-31", days: "2024-01-01..2024-02-28,2024-03-01..2024-12-31" }, { from: "2024-01-01", to: "2024-12-31", days: "2024-01-01..2024-02-28,2024-03-01..2024-12-31" }]);
   });
   it("組の差が無いとき：読み込み中（undefined）と組が足りない（null）を分け、向きは不明で「—」", () => {
-    const base = { place: STATION, grain: "month" as const, span: { a: { from: "x", to: "y" }, b: { from: "x", to: "y" } }, a: { rain: 1, q: {} }, b: { rain: 2, q: {} }, digits: D };
+    const base = { place: STATION, grain: "month" as const, plan: MONTH_PLAN, a: { rain: 1, q: {} }, b: { rain: 2, q: {} } };
     const loading = side(monthRainClaims({ ...base, pair: undefined }), "diff");
     const short = side(monthRainClaims({ ...base, pair: null }), "diff");
     expect([loading.value.why, loading.answer?.dir, claimDiffText(loading, D)]).toEqual(["loading", "unknown", "—"]);
     expect([short.value.why, short.answer?.dir, claimDiffText(short, D)]).toEqual(["short", "unknown", "—"]);
   });
   it("下限 0 は「—」、下限は切り捨て（62.46 → 少なくとも 62.4）", () => {
-    const one = (rain: number) => claimValueText(side(monthRainClaims({ place: STATION, grain: "month", span: { a: { from: "x", to: "y" }, b: { from: "x", to: "y" } }, a: { rain, q: { rain: { lower: true } } }, b: { rain: 0, q: {} }, pair: null, digits: D }), "a"), D);
+    const one = (rain: number) => claimValueText(side(monthRainClaims({ place: STATION, grain: "month", plan: MONTH_PLAN, a: { rain, q: { rain: { lower: true } } }, b: { rain: 0, q: {} }, pair: null }), "a"), D);
     expect([one(0), one(62.46)]).toEqual(["—", "少なくとも 62.4"]);
   });
   it("向きは見せる桁の差（N9）：22.14 と 22.06 は 22.1 と 22.1 で「同じ」", () => {

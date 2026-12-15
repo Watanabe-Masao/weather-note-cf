@@ -246,6 +246,7 @@ const TABLES: [string, string | null][] = [
   ["typhoon_fetch_log", "at"],
   ["warning_telegrams", "fetched_at"],
   ["warning_fetch_log", "at"],
+  ["warning_unkept", "seen_at"],
   ["warning_outlook_telegrams", "fetched_at"],
   ["warning_outlook_fetch_log", "at"],
   ["archive_copies", "copied_at"],
@@ -377,6 +378,11 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
   const warningCount = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM warning_telegrams");
   const warningLatest = await all<{ kind: string; issued_at: string }>(db, "SELECT kind, MAX(issued_at) AS issued_at FROM warning_telegrams GROUP BY kind ORDER BY kind");
   const warningFailing = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM warning_fetch_log WHERE ok = 0 AND at >= ?", dayAgo);
+  // 見張り（dt-8）：高知地方気象台の洪水予報なのに末尾の番号が違って保存しなかった電文。0 でなければ WARNING_OFFICES を見直す。
+  const warningUnkept = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM warning_unkept");
+  const warningUnkeptLatest = await one<{ id: string }>(db, "SELECT id FROM warning_unkept ORDER BY id DESC LIMIT 1");
+  // 7 日以内に初めて見た数（dt-9）：長い一覧は 7 日なので、まだ取り戻せる分。毎時の見張りはこれで異常にする。
+  const warningUnkeptRecent = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM warning_unkept WHERE seen_at >= ?", iso(now - 7 * 86_400_000));
   // 過去の記録の取り込み (#250): the months only — the last taken and the one to take next — for the
   // hourly check to ask the record whether that month is there yet (health-check.mjs, import-ready).
   const imported = await all<{ month: string }>(db, "SELECT DISTINCT month FROM forecast_imports WHERE source = ?", SHIROMATZ_SOURCE);
@@ -498,6 +504,7 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
         notCopiedToR2: warningNotCopied,
         lastOk: await lastOk("warning_fetch_log"),
         fetchFailuresLastDay: warningFailing?.n ?? 0,
+        unkeptKochi: { count: warningUnkept?.n ?? 0, latest: warningUnkeptLatest?.id ?? null, recent: warningUnkeptRecent?.n ?? 0 },
         // 警報の見通し（時系列・早期注意情報、warningOutlook.ts、12/2）：種類ごとの通数と大きさ（直近30日）。荒天の大きさ・臨時の数を見る
         outlook: await warningOutlookHealth(db, now),
       },

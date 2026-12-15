@@ -406,6 +406,34 @@ describe("today's hours", () => {
     expect(store.refreshLive()).toBe(false);
   });
 
+  it("直近の日の速報で雨・日照が欠けている間は、今日の観測と同じ間隔で取り直す。そろったら取り直さない（12/16 日付をまたいだ直後の暫定表示）", async () => {
+    let now = NOW;
+    let closing = false; // 前の日の 24 時の観測が出たか
+    const api = fakeApi();
+    const recent: typeof api.fetchJson = async <T,>(path: string) => {
+      const r = await api.fetchJson<T>(path);
+      if (!path.startsWith("/api/recent") || closing) return r;
+      const x = r as unknown as { daily: Record<string, unknown> };
+      return { ...x, daily: { ...x.daily, rain: null, sun: null, raw: { ...(x.daily.raw as object), rain: "", sun: "" } } } as T;
+    };
+    const { store } = makeStore(await openStorage(), { ...api, fetchJson: recent }, () => now);
+    store.setView(KOCHI, [TODAY]);
+    await store.idle();
+    const asked = () => api.calls.filter((c) => c.startsWith(`/api/recent?station=${KOCHI}&date=2026-11-09`)).length;
+    expect([asked(), store.getDay(KOCHI, "2026-11-09").row?.sun ?? null]).toEqual([1, null]);
+    closing = true;
+    now += LIVE_EVERY;
+    expect(store.refreshLive()).toBe(true);
+    await store.idle();
+    expect(asked()).toBe(2);
+    expect(store.getDay(KOCHI, "2026-11-09").row?.raw.sun).toBe("5.0");
+    // そろったので、次の間隔では速報を取り直さない。
+    now += LIVE_EVERY;
+    store.refreshLive();
+    await store.idle();
+    expect(asked()).toBe(2);
+  });
+
   it("keep the forecast's radiation for observed hours, which have none", async () => {
     const { mergeHours } = await import("../../src/data/store");
     const forecast = [{ date: TODAY, n: 10, type: "forecast", provider: "Open-Meteo", solar: 420, raw: {}, quality: {} }];

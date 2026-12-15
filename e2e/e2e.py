@@ -1007,9 +1007,12 @@ with sync_playwright() as p:
     # TX. 質感 (design-system.md 4.1): values by the points, the 幅 view, rounded amount bars
     def tx():
         # グラフの読み取りの使う所（比べの台帳 C19・C22）：相手の列は作った値（前年 11/10 の最高）、差の 1 文は今日が主語で表の差と同じ向き・大きさ。
-        ro, b_want = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && e.textContent.startsWith('最高')); return i < 0 ? null : { a: g[i+1].textContent, b: g[i+2].textContent, diff: g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '' } })()"), row(TODAY.replace(year=TODAY.year - 1))["max"]
+        ro, b_want = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && /^(今日ここまでの)?最高/.test(e.textContent)); return i < 0 ? null : { a: g[i+1].textContent, b: g[i+2].textContent, diff: g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '' } })()"), row(TODAY.replace(year=TODAY.year - 1))["max"]
         d = round(float(ro["a"]) - b_want, 1) if ro else None
-        check("TX00 グラフの読み取り：相手の列は前年の最高（作った値）、差の 1 文は今日が主語で表の差と同じ向き・大きさ", ro is not None and float(ro["b"]) == b_want and ro["lead"] == f"最高は前年より {abs(d):.1f}℃ {'高い' if d > 0 else '低い'}" and ro["diff"].replace("−", "-") == f"{d:+.1f}", (ro, b_want))
+        # 今日の 1 文は今日の範囲を言う（12/15 再審査 3 回目 K4-01・21:16 の決定 ①、台帳 C19）：今日ここまでの観測なら主語は「今日ここまでの最高」で、
+        # 低いときは「（このあと上がることがある）」を添える。予報のままなら「…見込み」（どちらになるかは、走らせた日に今日の観測が予報を超えたかで決まる）。
+        leads = {f"今日ここまでの最高は前年より {abs(d):.1f}℃ 低い（このあと上がることがある）", f"最高は前年より {abs(d):.1f}℃ 低い見込み"} if d is not None and d < 0 else {f"今日ここまでの最高は前年より {abs(d):.1f}℃ 高い", f"最高は前年より {abs(d):.1f}℃ 高い見込み"} if d is not None else set()
+        check("TX00 グラフの読み取り：相手の列は前年の最高（作った値）、差の 1 文は今日が主語で表の差と同じ向き・大きさ・今日の範囲", ro is not None and float(ro["b"]) == b_want and ro["lead"] in leads and ro["diff"].replace("−", "-") == f"{d:+.1f}", (ro, b_want))
         fit = pg.evaluate("(()=>{const b=document.querySelector('.sheet-body');return [b.scrollHeight,b.clientHeight]})()")
         check("TX0 日別のグラフはシートに収まる（縦にスクロールしない）", fit[0] <= fit[1] + 1, str(fit))
         cells = pg.locator(".sheet .readout-card .parts-wx-cell small").all_inner_texts()
@@ -3125,7 +3128,8 @@ with sync_playwright() as p:
             pg.locator(".item-bar .ib-cat[data-items^='temp']").click(); calm()
         # 並べるのは帯で選んだ仲間の項目だけ、ほかは「ほかの項目も見る」（2026-11-24 渡辺さん、1日画面と同じ考え方）。
         settle(lambda: pg.locator(".compare-summary.compact").count() == 1, 10)
-        labels = lambda: pg.evaluate("[...document.querySelectorAll('.compare-summary.compact .cs-label')].map(e => e.firstChild.textContent.trim())")
+        # 見出しの「ここまでの」（12/15 決定 ①：今日ここまでの観測の行）は、どの項目かを見るここでは外して読む。
+        labels = lambda: pg.evaluate("[...document.querySelectorAll('.compare-summary.compact .cs-label')].map(e => e.firstChild.textContent.trim().replace(/^(今日)?ここまでの/, ''))")
         by = {}
         for first in ("temp", "radiation", "rain", "humidity", "visibility"):
             cat = pg.locator(f".item-bar .ib-cat[data-items^='{first}']")

@@ -4,6 +4,8 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { sameWeekdayBack } from "../../shared/prevYear";
+import { monthRainClaims } from "../../shared/claims/period";
+import { planFor } from "../../shared/claims/plan";
 import { reviewWireOf } from "../../src/monthWire";
 import { standoutsOf } from "../../src/monthReport";
 import { pairsOf, statsOf } from "../../src/ui/MonthReview";
@@ -17,7 +19,10 @@ const wire = (rowsA: (WeatherRow | null)[], rowsB: (WeatherRow | null)[]) => {
   const store = fakeStore({ days: Object.fromEntries([...days.map((d, i) => [d, rowsA[i]]), ...daysB.map((d, i) => [d, rowsB[i]])]), other: "ready", kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z") });
   const a = statsOf(store, S, days);
   const b = statsOf(store, S, daysB);
-  return reviewWireOf({ month: "2026-11", sel: days, a, b, pr: pairsOf(store, S, days, daysB), recent: undefined, standouts: standoutsOf(a.rows, days) });
+  const pr = pairsOf(store, S, days, daysB);
+  // 雨の組は、タイルの雨の差の主張と照らしてから渡す（src/monthWire.ts samePairOf）。画面と同じく、同じ計画と組から主張を作る。
+  const rainDiff = monthRainClaims({ place: S, grain: "month", plan: planFor("sameWeekday", days), a, b, pair: pr.rain, short: pr.short?.rain })[2];
+  return reviewWireOf({ month: "2026-11", sel: days, a, b, pr, recent: undefined, standouts: standoutsOf(a.rows, days), rainDiff });
 };
 const full = days.map((d, i) => row(d, { rain: i === 2 ? 12 : 0, max: 20 + i / 10 }));
 const prev = daysB.map((d) => row(d, { rain: 0, max: 19 }));

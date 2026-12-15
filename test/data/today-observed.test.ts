@@ -14,7 +14,7 @@ const fcHour = (n: number, temp: number) => row({ date: D, n, type: "forecast", 
 describe("今日の最高・最低を観測で替える（D3）", () => {
   it("観測が予報の最高を超えたら観測の値と時刻。最低は予報のまま（超えていない）", () => {
     const r = overlayObserved(fc, [obs(9, 8.1), obs(13, 16.4), obs(14, 15.9)]);
-    expect(`${r?.max} ${r?.min} ${JSON.stringify(r?.observed)} ${(r?.origin as Record<string, string>).max}`).toBe('16.4 5 {"max":{"v":16.4,"n":13}} observed');
+    expect(`${r?.max} ${r?.min} ${JSON.stringify(r?.observed)} ${(r?.origin as Record<string, string>).max}`).toBe('16.4 5 {"max":{"v":16.4,"n":13},"upTo":14} observed'); // 極値は 13 時、観測は 14 時まで（12/15 K2-04）
   });
   it("替えた最高は気象庁の出どころから外し、最低は残す（ⓘ の出典で、最高は観測と分かる）", () => {
     const r = overlayObserved(fc, [obs(13, 16.4)])!;

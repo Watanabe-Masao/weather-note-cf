@@ -22,7 +22,7 @@ import type { WeatherStore } from "../data/store";
 import { shownClock, shownSun } from "../data/sun";
 import { dayFigure } from "../sourceTag";
 import { digitsOf, lineLabel, lineValues, num, signedDiff, UNIT, yearMark } from "../design/format";
-import { summaryCells } from "./chartDiff";
+import { summaryCells, todayLead } from "./chartDiff";
 import { seriesInsufficient } from "../compareBoardRead";
 import type { DataColor } from "../design/tokens";
 import { Badge, Button, CheckGlyph, confidenceOfRow, DayLabel, Glyph, SwipeHint } from "./kit";
@@ -195,12 +195,18 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     a,
     b,
   });
+  // 今日ここまでの観測（12/15 21:16 決定 ①、#1102 の食い違い）：行の見出しで範囲を言い、向きがまだ決まらないときは行の下に 1 行添える（比較のグラフの todayLead と同じ決まり）。
+  // 見出しは「ここまでの最高」（ひと目の札と同じ。左の列が今日の列なので「今日」は重ねない。真ん中の列が狭く、長い見出しは差に重なった：12/16 の見本）。
+  const lead = (key: "max" | "min" | "rain", label: string) => {
+    const l = todayLead(a, station, { key, label }, num(a?.[key]), num(b?.[key]), digitsOf(key === "rain" ? UNIT.rain : UNIT.temp), target, today);
+    return { ...l, label: l.label.replace(/^今日/, "") };
+  };
   const rows: Row[] = [
-    r("max", "temp", "最高", UNIT.temp, num(a?.max), num(b?.max), "hot"),
-    r("min", "temp", "最低", UNIT.temp, num(a?.min), num(b?.min), "cold"),
+    r("max", "temp", lead("max", "最高").label, UNIT.temp, num(a?.max), num(b?.max), "hot"),
+    r("min", "temp", lead("min", "最低").label, UNIT.temp, num(a?.min), num(b?.min), "cold"),
     // 平均は表の「平均」と同じ値（日の行の temp、chartMetrics の気温の平均）。
     { ...r("temp", "temp", "平均", UNIT.temp, num(a?.temp), num(b?.temp), "mean"), minor: true },
-    r("rain", "rain", "降水", UNIT.rain, num(a?.rain), num(b?.rain), "rain"),
+    r("rain", "rain", lead("rain", "降水").label, UNIT.rain, num(a?.rain), num(b?.rain), "rain"),
     r("radiation", "radiation", "日射", UNIT.radiation, dailyRadiation(a, hoursOf(target), null, station), dailyRadiation(b, hoursOf(other), null, station), "radiation"),
     r("sun", "light", "日照", UNIT.hours, num(a?.sun), num(b?.sun), "sun"),
     r("humidity", "humidity", "湿度", UNIT.percent, num(a?.humidity), num(b?.humidity), "humidity"),
@@ -293,6 +299,13 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   // 20〜23 時間の観測から出した側は「観測できた範囲」、今日で観測がそろう前は理由を 1 行。
   const NOTE_AFTER: Record<string, string> = { pMin: "pressure", visibilityMin: "visibility" };
   const obsNote = (r: Row) => {
+    const so = r.key === "max" || r.key === "min" || r.key === "rain" ? lead(r.key, r.label).note : undefined;
+    if (so)
+      return (
+        <p className="compare-gap cs-sofar" style={{ gridColumn: "1 / -1" }}>
+          {r.label}は、{so}
+        </p>
+      );
     const key = NOTE_AFTER[r.key];
     if (!key) return null;
     const na = extremeNote(hoursOf(target), key, target, today);

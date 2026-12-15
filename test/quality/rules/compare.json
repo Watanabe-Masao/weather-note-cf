@@ -717,15 +717,16 @@
   },
   {
    "id": "C19",
-   "rule": "差の 1 文：主語は対象の日、相手は「〜より」。向きの言葉は差の符号どおり、大きさは画面の差、0 は「どちらも」、先の日は「見込み」、欠けは確認できないと言う",
+   "rule": "差の 1 文：主語は対象の日、相手は「〜より」。向きの言葉は差の符号どおり、大きさは画面の差、0 は「どちらも」、先の日は「見込み」、欠けは確認できないと言う。今日は日の主張から範囲を読む：予報のままなら「見込み」。今日ここまでの観測なら、いつも主語を「今日ここまでの〜は」にして見込みを付けず、向きがまだ決まらない側（最高・雨が相手以下、最低が相手以上）は「（このあと上がる・増える・下がることがある）」を添える。表の行の見出しも同じ範囲（12/15 再審査 3 回目 K4-01、21:16 渡辺さんの決定 ①）",
    "weight": "必須",
-   "source": "11/29 渡辺さんの言葉の案、外の審査 R-17（文の意味は強く）",
+   "source": "11/29 渡辺さんの言葉の案、外の審査 R-17（文の意味は強く）、12/15 再審査 3 回目 K4-01、12/15 21:16 渡辺さんの決定 ①",
    "scope": "比べのグラフの差の 1 文",
    "canon": {
     "define": "src/ui/chartDiff.ts diffSentence",
     "compute": "src/ui/chartDiff.ts diffSentence",
     "use": [
-     "src/ui/Chart.tsx（表のいちばん上の行で 1 文）"
+     "src/ui/Chart.tsx（表のいちばん上の行で 1 文）",
+     "src/ui/chartDiff.ts todayLead（今日の範囲）"
     ]
    },
    "answers": [
@@ -763,8 +764,8 @@
      "id": "C19-b",
      "why": "先の日に「見込み」を付け忘れる",
      "file": "src/ui/chartDiff.ts",
-     "find": "  const tail = future ? \"見込み\" : \"\";",
-     "replace": "  const tail = future ? \"\" : \"\";",
+     "find": "  const tail = future ? \"見込み\" : note ? `（${note}）` : \"\";",
+     "replace": "  const tail = future ? \"\" : note ? `（${note}）` : \"\";",
      "probe": {
       "module": "src/ui/chartDiff.ts",
       "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',true)"
@@ -774,6 +775,66 @@
        "file": "test/quality/packages.test.ts",
        "test": "層 2 型「値から文」 diffSentence（差の 1 文、グラフの読み取り）：6 つの確かめ",
        "wrong": "2.5℃ 高い\""
+      }
+     ]
+    },
+    {
+     "id": "C19-c",
+     "why": "今日の範囲を見ない（前の形：見込みは先の日だけ）",
+     "file": "src/ui/chartDiff.ts",
+     "find": "  if (scope?.soFar) {",
+     "replace": "  if (false) {",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと上がることがあると添える（見込みは付けない）",
+       "wrong": "最高は前年同曜日より 4.0℃ 低い",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C19-d",
+     "why": "今日ここまでの観測で言い切るとき、主語に範囲を言わない",
+     "file": "src/ui/chartDiff.ts",
+     "find": "label: `今日ここまでの${s.label}`, future: false, soFar: true",
+     "replace": "label: s.label, future: false, soFar: true",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "今日ここまで 20℃・前年同曜日 12℃（高い）は、今日ここまでの最高として言い切る",
+       "wrong": "最高は前年同曜日より 8.0℃ 高い",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C19-e",
+     "why": "向きがまだ決まらないのに、このあと変わりうることを添えない",
+     "file": "src/ui/chartDiff.ts",
+     "find": "...(certain ? {} : { note:",
+     "replace": "...(true ? {} : { note:",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと上がることがあると添える（見込みは付けない）",
+       "wrong": "今日ここまでの最高は前年同曜日より 4.0℃ 低い",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C19-f",
+     "why": "今日ここまでの差に「見込み」を付ける（決定 ① の前の形：一日の差を予想したように読める）",
+     "file": "src/ui/chartDiff.ts",
+     "find": "label: `今日ここまでの${s.label}`, future: false,",
+     "replace": "label: `今日ここまでの${s.label}`, future: !certain,",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと上がることがあると添える（見込みは付けない）",
+       "wrong": "今日ここまでの最高は前年同曜日より 4.0℃ 低い見込み",
+       "exact": true
       }
      ]
     }
@@ -1008,7 +1069,7 @@
    "id": "C22",
    "rule": "資料不足（「]」）の値は、比べる表・まとめで値を残して「]」を添え、どちらかが資料不足なら差と差の 1 文を作らない。出どころの札は予報と実績を取り違えない",
    "weight": "必須",
-   "source": "DS-10（12/1 Q10）、12/12 渡辺さん（比べの画面も寄せる）、外の審査 R-07・R-11",
+   "source": "DS-10（12/1 Q10）、12/12 渡辺さん（比べの画面も寄せる）、外の審査 R-07・R-11、12/15 再審査 3 回目 K4-02（日のまとめの札の差）",
    "scope": "比べる表・比べのまとめ・差の 1 文・出どころの札・グラフの読み取りの表・月の日ごとの日のカード（12/13 F-05）・気づきの文の材料（src/data/insightInput.ts。12/13 段2 に足した 7 つの 3、外部の n16）・主張の言葉（src/claimWords.ts claimValueText：ひと目の札・まとめの札・1 日の画面の見出し・日のカードの欄。12/14 SA-C-04）・ひと目の「この1か月」の幅（統計値なので入れない）",
    "canon": {
     "define": "shared/availability.ts isInsufficient、src/sourceTag.ts sourceTag",
@@ -1020,7 +1081,8 @@
      "src/ui/Chart.tsx 読み取りの表（tableCells、12/12 に足した）",
      "src/data/insightInput.ts rowOf（気づきの材料から資料不足を外す）",
      "src/claimWords.ts claimValueText（値を言葉にする入口。12/14 SA-C-04）",
-     "src/ui/DayGlance.tsx Tiles（「この1か月」の幅から外す）"
+     "src/ui/DayGlance.tsx Tiles（「この1か月」の幅から外す）",
+     "src/ui/DaySummaryCard.tsx（日のまとめの札の差）"
     ]
    },
    "answers": [
@@ -1151,12 +1213,12 @@
       {
        "file": "test/quality/sentences.test.ts",
        "test": "層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
-       "wrong": "K4 資料不足の値 3.4 を言っている"
+       "wrong": "K4 資料不足の値 3.4 を印なしで言っている"
       },
       {
        "file": "test/quality/sentences.test.ts",
        "test": "層 2 文を作る所（文の登録） 比較日の気づき（shared/insights/pair.ts、材料は pairInputOf）：5 つの確かめ",
-       "wrong": "K4 資料不足の値 8.4 を言っている"
+       "wrong": "K4 資料不足の値 8.4 を印なしで言っている"
       }
      ],
      "probe": {
@@ -1193,6 +1255,21 @@
        "file": "test/data/glance-range-observed.test.ts",
        "test": "ひと目の「この1か月」の幅は、前の 30 日のうち観測した日だけ（SA-C-02） 12/10 の最高 28.4 が資料不足：幅の上の端は 20.0（28.4 ではない）",
        "wrong": "この1か月 12.1〜28.4℃",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C22-t",
+     "why": "日のまとめの札で、資料不足の値から差を作る（前の形。値は主張から「]」つき、差だけ行の値から）",
+     "file": "src/ui/DaySummaryCard.tsx",
+     "find": "a && b && !seriesInsufficient(a, k) && !seriesInsufficient(b, k) ?",
+     "replace": "a && b ?",
+     "catch": [
+      {
+       "file": "test/data/summary-card-insufficient.test.ts",
+       "test": "雨が資料不足の 7.5] と 3.0 は、差を出さない",
+       "wrong": "降水mm7.5]3.0+4.5",
        "exact": true
       }
      ]
@@ -1655,6 +1732,84 @@
     "pairInsights"
    ],
    "fills": []
+  },
+  {
+   "id": "C24",
+   "rule": "比べのまとめと比べる表：今日ここまでの観測なら範囲を言う。まとめは行の見出しを「今日ここまでの最高」にし、向きがまだ決まらないときは行の下に「今日ここまでの最高は、このあと上がることがある」。比べる表は見出しが列ごとに分けられないので、表の下に 1 回「今日の最高は今日ここまでの値で、差は今日ここまでの最高との差」と言い、比べる日に対して向きが決まらないときは「このあと上がることがある」（12/15 21:16 決定 ①、比較のグラフの todayLead と同じ決まり）",
+   "weight": "必須",
+   "source": "12/15 rd-20 の食い違い（#1102）、渡辺さんの決定 ①（21:16）",
+   "scope": "src/ui/CompareSummary.tsx の行・src/ui/CompareBoard.tsx の表の下の注",
+   "canon": {
+    "define": "src/ui/chartDiff.ts todayLead",
+    "compute": "src/ui/chartDiff.ts todayLead",
+    "use": [
+     "src/ui/CompareSummary.tsx",
+     "src/ui/CompareBoard.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "C24-a",
+     "why": "まとめの行の見出しで今日ここまでを言わない（前の形「最高」）",
+     "file": "src/ui/CompareSummary.tsx",
+     "find": "r(\"max\", \"temp\", lead(\"max\", \"最高\").label,",
+     "replace": "r(\"max\", \"temp\", \"最高\",",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells） A：A 今日ここまで",
+       "wrong": "を1 日の最高として言っている",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "C24-b",
+     "why": "まとめで、向きが決まらないのに添え書きを出さない",
+     "file": "src/ui/CompareSummary.tsx",
+     "find": "? lead(r.key, r.label).note : undefined;",
+     "replace": "? undefined : undefined;",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells） A：A 今日ここまで",
+       "wrong": "向きがまだ決まらないのに",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "C24-c",
+     "why": "比べる表で今日ここまでの範囲を言わない（前の形）",
+     "file": "src/ui/CompareBoard.tsx",
+     "find": "{soFarNote && <p className=\"compare-gap board-sofar\">{soFarNote}</p>}",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A：A 今日ここまで",
+       "wrong": "が無い：最高 ",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "C24-d",
+     "why": "比べる表で、向きが決まらないのに添え書きを出さない",
+     "file": "src/ui/CompareBoard.tsx",
+     "find": "const open = leads.filter((e) => e.l.note).map((e) => `今日ここまでの${e.x.tableLabel ?? e.x.label}は、${e.l.note}`);",
+     "replace": "const open = [] as string[];",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A：A 今日ここまで",
+       "wrong": "向きがまだ決まらないのに",
+       "exact": false
+      }
+     ]
+    }
+   ]
   }
  ],
  "layers": "層 1 共通・層 2 型（test/support/packages/*.ts、当てる関数は test/quality/packages.test.ts）・層 3 個別。docs/test-quality.md「試験の層」",
