@@ -1559,7 +1559,7 @@
       {
        "file": "test/quality/comparisons.test.ts",
        "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） A：A 今日ここまで",
-       "wrong": "今日の最高（今日ここまで）を 1 日の最高として言い切っている",
+       "wrong": "1 日の最高として",
        "exact": false
       }
      ]
