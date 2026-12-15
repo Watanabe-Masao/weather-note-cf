@@ -1151,12 +1151,12 @@
       {
        "file": "test/quality/sentences.test.ts",
        "test": "層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
-       "wrong": "K4 資料不足の値 3.4 を言っている"
+       "wrong": "K4 資料不足の値 3.4 を印なしで言っている"
       },
       {
        "file": "test/quality/sentences.test.ts",
        "test": "層 2 文を作る所（文の登録） 比較日の気づき（shared/insights/pair.ts、材料は pairInputOf）：5 つの確かめ",
-       "wrong": "K4 資料不足の値 8.4 を言っている"
+       "wrong": "K4 資料不足の値 8.4 を印なしで言っている"
       }
      ],
      "probe": {
