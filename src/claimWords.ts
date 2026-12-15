@@ -35,6 +35,8 @@ export function claimValueParts(c: Claim, digits: number): { lower: boolean; num
 
 /** 今日ここまでの観測の最高・最低の見出し（判断 4）：「最高」→「今日ここまでの最高」。観測に替えていなければそのまま。 */
 export const soFarLabel = (c: Claim | null, name: string): string => (c?.marks.soFar ? `今日ここまでの${name}` : name);
+/** 1 日の画面の最高気温の見出し：「高知の最高気温」か「今日ここまでの最高気温」（「今日の今日ここまでの…」と重ねない。12/15 K2-06）。 */
+export const dayMaxHead = (here: string, c: Claim): string => (c.marks.soFar ? soFarLabel(c, "最高気温") : `${here}の最高気温`);
 
 /** 事実として言える値か（確定か、0 より大きい下限）。上限・推定・不明は「雨あり」などの言葉の材料にしない（段3 条件 5）。 */
 export const isFactValue = (c: Claim): boolean => c.value.v != null && (c.value.kind === "fixed" || (c.value.kind === "lower" && c.value.v > 0));

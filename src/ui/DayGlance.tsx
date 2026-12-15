@@ -676,10 +676,10 @@ function DayBars({
     const v = num(r?.[key]);
     return v == null ? null : roundJma(v, digits);
   };
-  const bars: { w: Who | "self"; name: string; v: number | null; fc: boolean }[] = [
-    // 予報か実績かは行の種類で決める（全体レビュー C-06）：先の日を見ているとき、前の日も予報の日になる。
-    { w: "week", name: nameOf("week"), v: valueOf("week"), fc: rowOf(addDays(date, OFFSET.week))?.type === "forecast" || addDays(date, OFFSET.week) > today },
-    { w: "prev", name: nameOf("prev"), v: valueOf("prev"), fc: rowOf(addDays(date, OFFSET.prev))?.type === "forecast" || addDays(date, OFFSET.prev) > today },
+  // 予報か実績かは行の種類で（全体レビュー C-06）。最高・最低の棒は項目の出どころで：今日の観測に替えた値は観測（12/15 再審査 K2-08）。
+  const seen = (w: Who) => (key === "max" || key === "min") && !!(rowOf(addDays(date, OFFSET[w]))?.observed as Record<string, unknown> | undefined)?.[key];
+  const side = (w: "week" | "prev") => ({ w, name: seen(w) ? nameOf(w).replace("（予報）", "") : nameOf(w), v: valueOf(w), fc: !seen(w) && (rowOf(addDays(date, OFFSET[w]))?.type === "forecast" || addDays(date, OFFSET[w]) > today) });
+  const bars: { w: Who | "self"; name: string; v: number | null; fc: boolean }[] = [side("week"), side("prev"),
     { w: "self", name: date === today ? "今日" : "この日", v: valueOf("self"), fc: rowOf(date)?.type === "forecast" },
     { w: "next", name: nameOf("next"), v: valueOf("next"), fc: rowOf(addDays(date, 1))?.type === "forecast" || addDays(date, 1) > today },
   ];

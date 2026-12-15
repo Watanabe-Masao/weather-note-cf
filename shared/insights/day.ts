@@ -51,6 +51,9 @@ export function dayFlow(x: DayInput): Insight[] {
   // ほぼ同じ・低いと言う文は、このあと上がれば変わるので、今までどおり「見込み」。
   const soFar = fc && row.observed != null && typeof row.observed === "object" && (row.observed as { max?: unknown }).max != null;
   const fcOf = (d: number) => fc && !(soFar && d >= P.flow.same);
+  // 見込みを付けない文は、今日ここまでの範囲を主語で言う（12/15 意味の鍵の再審査 K2-10、渡辺さん「勧めで」）：高いことは確かでも、
+  // 差の大きさ（8.0℃）は今日ここまでの最高との差で、このあと増えうる。「今日ここまでの最高気温は、昨日より 8.0℃高い。」
+  const subject = (d: number) => (soFar && !fcOf(d) ? "今日ここまでの最高気温" : `${here}の最高気温`);
 
   // 短い形は、どの行も「その日の最高気温」と「今日（この日）との差」にそろえる（11/30：昨日は 今日−昨日、明日は 明日−今日 と、
   // 比べる向きが途中で変わっていた）。文（text）は今までどおり、今日を主語にして言う。
@@ -68,8 +71,8 @@ export function dayFlow(x: DayInput): Insight[] {
       // 1文に判断は1つ（11/30 渡辺さん）：相手ごとに文を分ける。どれもほぼ同じなら「昨日も先週の火曜もほぼ同じ」と1文で。
       text: back.every(([, d]) => Math.abs(d) < P.flow.same)
         ? `${here}の最高気温は、${back.map(([who]) => who).join("も")}${back.length > 1 ? "も" : "と"}ほぼ同じ${fc ? "見込み" : ""}。`
-        : back.map(([who, d], i) => `${i === 0 ? "最高気温は" : ""}${versus(who, d, true, P.flow.same)}${fcOf(d) ? "見込み" : ""}。`).join(""),
-      head: ((b) => `${here}の最高気温は、${versus(b[0], b[1], true, P.flow.same)}${fcOf(b[1]) ? "見込み" : ""}。`)([...back].sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0]),
+        : back.map(([who, d], i) => `${i === 0 ? (soFar && !fcOf(d) ? "今日ここまでの最高気温は" : "最高気温は") : ""}${versus(who, d, true, P.flow.same)}${fcOf(d) ? "見込み" : ""}。`).join(""),
+      head: ((b) => `${subject(b[1])}は、${versus(b[0], b[1], true, P.flow.same)}${fcOf(b[1]) ? "見込み" : ""}。`)([...back].sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0]),
       rows: back.map(([who, d, r, v]) => ({ k: who, v: `${f1(v)}℃`, d: versusHere(-d), fc: r.type === "forecast" })),
     });
 

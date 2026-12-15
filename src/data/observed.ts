@@ -9,8 +9,11 @@
 import type { WeatherRow } from "../../shared/types";
 import type { JmaSources } from "./official";
 
-/** 観測に替えた項目：値とその時刻（1〜24）。 */
-export type Observed = Partial<Record<"max" | "min", { v: number; n: number }>>;
+/**
+ * 観測に替えた項目：値と、その極値の時刻（n、1〜24）。upTo は気温を観測した最後の時刻（12/15 意味の鍵の再審査 K2-04・R05：
+ * 極値の時刻と、どこまで観測したかは別。9 時に最高で 13 時まで観測なら、n は 9、upTo は 13）。
+ */
+export type Observed = Partial<Record<"max" | "min", { v: number; n: number }>> & { upTo?: number };
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -23,6 +26,7 @@ export function observedExtremes(hours: WeatherRow[]): Observed {
     if (t == null) continue;
     if (!out.max || t > out.max.v) out.max = { v: t, n: r.n };
     if (!out.min || t < out.min.v) out.min = { v: t, n: r.n };
+    if (out.upTo == null || r.n > out.upTo) out.upTo = r.n;
   }
   return out;
 }
@@ -50,6 +54,6 @@ export function overlayObserved(row: WeatherRow | null, hours: WeatherRow[]): We
     if (sources) delete sources[field];
   }
   if (sources) out.jmaSources = sources;
-  out.observed = take;
+  out.observed = { ...take, ...(seen.upTo != null ? { upTo: seen.upTo } : {}) };
   return out;
 }

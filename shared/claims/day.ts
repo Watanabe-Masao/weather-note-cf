@@ -10,12 +10,21 @@ import { DAY_REV, type Claim, type ClaimMarks, type ClaimValue } from "./types";
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /**
+ * 日の主張の対象（12/15 意味の鍵の再審査 MK-06）：1 日の観測・今日ここまでの観測・1 日の予報は、同じ日・同じ項目でも別の問い。
+ * 定義の id で分ける：day.max（1 日の観測）、day.max.soFar（今日ここまでの観測）、day.max.forecast（1 日の予報）。
+ * 日時が進んで観測が増えるのは、同じ対象の別の入力（取得時刻や極値は鍵に足さない）。
+ */
+export type DayTarget = "observed" | "soFar" | "forecast";
+export const dayDef = (item: "max" | "min" | "rain", t: DayTarget): string => (t === "observed" ? `day.${item}` : `day.${item}.${t}`);
+
+/**
  * 1 日の 1 項目の単独の値。鍵は地点・その日・時間帯（bands。時間ごとの値から作った帯の行なら、その帯）を持つ（12/14 意味の鍵の独立審査 MK-04）。
  * 帯の行と 1 日まるごとの行は、同じ日でも別の鍵。地点を空にして作らない（呼ぶ側が持っている地点を渡す）。
  */
 export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min" | "rain", bands: Iterable<string> | null = null): Claim {
   if (!place) throw new Error("日の主張：地点が無い（鍵と無いわけの正本が地点を要る。MK-04）");
-  const obs = item !== "rain" && row.observed && typeof row.observed === "object" ? ((row.observed as Record<string, { n?: number } | undefined>)[item] ?? null) : null;
+  const all = row.observed && typeof row.observed === "object" ? (row.observed as { upTo?: number } & Record<string, { n?: number } | number | undefined>) : null;
+  const obs = item !== "rain" && all && typeof all[item] === "object" ? (all[item] as { n?: number }) : null;
   const seen = obs != null;
   const fc = row.type === "forecast" && !seen;
   const q = row.quality?.[item];
@@ -31,10 +40,11 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
     ...(fc ? { forecast: true as const } : {}),
     ...(q === "insufficient" ? { insufficient: true as const } : {}),
     ...(!fc && q === "none" ? { noPhenomenon: true as const } : {}),
-    ...(seen ? { soFar: true as const, ...(typeof obs.n === "number" ? { soFarUntil: obs.n } : {}) } : {}),
+    // soFarUntil は気温を観測した最後の時刻、soFarAt はその極値の時刻（K2-04・R05：前は極値の時刻を「まで」に入れていた）。
+    ...(seen ? { soFar: true as const, ...(typeof all?.upTo === "number" ? { soFarUntil: all.upTo } : {}), ...(typeof obs.n === "number" ? { soFarAt: obs.n } : {}) } : {}),
   };
   return {
-    key: { place, item, grain: "day", span: setOf([row.date], bands), side: "value", def: `day.${item}`, rev: DAY_REV },
+    key: { place, item, grain: "day", span: setOf([row.date], bands), side: "value", def: dayDef(item, seen ? "soFar" : fc ? "forecast" : "observed"), rev: DAY_REV },
     value,
     marks,
     conds: {},
