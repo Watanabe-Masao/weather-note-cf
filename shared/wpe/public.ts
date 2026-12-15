@@ -190,12 +190,18 @@ export interface PairDiff {
    * 使った組（12/14 意味の鍵の独立審査 MK-02）：組にした A の日（日の順）。件数が同じでも、どの組を使ったかで別の答えになる。
    * B の日は比べ方の計画から決まる（shared/claims/plan.ts）。provisional は使った組の日のうち、確定前の日（両側）。
    */
-  used?: { a: string[]; b: string[]; provisional: string[] }; // 公開の入口は必ず持たせる（無いのは手で作った差だけ）
+  used: { a: string[]; b: string[]; provisional: string[] };
   /**
    * 相手の無い日（暦の決まり、12/10 渡辺さん 決定 a・設計審査 L-03）：片側にしかない日（2/29）。値があれば a・b に入っている（used）。
    * 組だけの値（matched）は、2/29 を除くと言葉が変わるかの確かめ（内訳）に使う。無ければ組だけの差。
    */
-  only?: { a: { date: string; used: boolean }[]; b: { date: string; used: boolean }[]; matched: { a: number; b: number } };
+  only?: {
+    a: { date: string; used: boolean }[];
+    b: { date: string; used: boolean }[];
+    matched: { a: number; b: number };
+    /** 相手の無い日のうち、値を足した確定前の日（暦の差だけの印。共通の日の差には付けない。12/15 意味の鍵の再審査 K2-05・R07）。 */
+    provisional: string[];
+  };
 }
 
 /**
@@ -282,7 +288,7 @@ export function pairDiffWithOnlyOf(
   const m = meaningOf(meaning)!;
   const op = OPS.find((o) => opName(o) === m.op)!;
   const rows = (ds: readonly AggDay[]): DayRow[] => ds.map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, ...(jst(d.fetchedAt) ? { fetchedAt: jst(d.fetchedAt)! } : {}) }));
-  const ser = (ds: readonly AggDay[]) => seriesOfDayRows(m.var, rows(ds), frameOf(ds), { where, dates: ds.map((d) => d.date) }).series;
+  const ser = (ds: readonly AggDay[]) => seriesOfDayRows(m.var, rows(ds), frameOf(ds), { where, dates: ds.map((d) => d.date) });
   // 組の部分の、使える組：pairDiffOf が採用した組（同じ印）をそのまま使う。ここで並べ直した系列の位置から元の日を引き直さない
   // （前は整列のあとの位置で元の日を引いたので、組ごと逆順に渡すと暦の差だけ変わった。12/15 意味の鍵の再審査 K2-07・R09）。
   const used = base.result.used;
@@ -290,16 +296,19 @@ export function pairDiffWithOnlyOf(
   const paired = new Set([...used.a, ...used.b]);
   const side = (ds: readonly AggDay[], extra: readonly AggDay[]) => {
     const all = [...ds, ...extra].sort((x, y) => (x.date < y.date ? -1 : 1));
-    const s = ser(all);
+    const { series: s, facts } = ser(all);
+    const provisional = new Set(facts.provisional);
     const ok = new Set(usable(s, op).points.map((p) => p.t));
     const extraSet = new Set(extra.map((d) => d.date));
     const used: { date: string; used: boolean }[] = [];
+    const prov: string[] = [];
     const masked: Series = {
       ...s,
       points: s.points.map((p, i) => {
         const date = all[i].date;
         if (extraSet.has(date)) {
           used.push({ date, used: ok.has(p.t) });
+          if (ok.has(p.t) && provisional.has(date)) prov.push(date);
           return ok.has(p.t) ? p : { t: p.t, val: { none: "undetermined" as const } };
         }
         return paired.has(date) ? p : { t: p.t, val: { none: "undetermined" as const } };
@@ -308,11 +317,11 @@ export function pairDiffWithOnlyOf(
     const o = run(op, masked, (m.params ?? {}) as never);
     if (!("finding" in o)) throw new Error(`相手の無い日を足した差：${meaning} が数えられない`);
     const c = o.finding.claim;
-    return { v: (typeof c.v === "number" ? c.v : c.n) as number, used };
+    return { v: (typeof c.v === "number" ? c.v : c.n) as number, used, prov };
   };
   const A = side(days.a, only.a);
   const B = side(days.b, only.b);
   const r = base.result;
-  return { answer: base.answer, result: { a: A.v, b: B.v, d: A.v - B.v, pairs: r.pairs, expected: r.expected, used: r.used, only: { a: A.used, b: B.used, matched: { a: r.a, b: r.b } } } };
+  return { answer: base.answer, result: { a: A.v, b: B.v, d: A.v - B.v, pairs: r.pairs, expected: r.expected, used: r.used, only: { provisional: [...A.prov, ...B.prov].sort(), a: A.used, b: B.used, matched: { a: r.a, b: r.b } } } };
 }
 

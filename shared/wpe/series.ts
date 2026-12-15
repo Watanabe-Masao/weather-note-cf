@@ -51,7 +51,7 @@ export interface DayRow {
 export interface DayFacts {
   fixed: string[];
   provisional: string[];
-  /** 使わなかった日とわけ（行が無い・予報の行・取得の時刻が分からない・取得より前の日）。 */
+  /** 使わなかった日とわけ（行が無い・予報の行・取得の時刻が分からない・取得より前の日・その項目の値が無い）。 */
   excluded: { date: string; why: string }[];
 }
 
@@ -112,9 +112,13 @@ export function seriesOfDayRows(varId: string, days: readonly DayRow[], frame: {
     kinds.add(row.type);
     providers.add(row.provider);
     used.push(d.fetchedAt.slice(0, 16));
-    (d.fixed ? facts.fixed : facts.provisional).push(t);
     const src = SOURCES.find((x) => x.grain === "1d" && x.provider === row.provider && x.items.some((i) => i.var === varId));
-    points.push({ t, val: src ? valOfItem(row, src.id, varId) : valOf(row, key, def.unit) });
+    const val = src ? valOfItem(row, src.id, varId) : valOf(row, key, def.unit);
+    // 確定か確定前かは、この項目の値を使える日だけに数える（12/15 意味の鍵の再審査 K2-05・R10：前は値の有無を見る前に数えたので、
+    // 値が欠けて使わなかった日が確定前でも、確定前の印が立った）。値の無い日は使わなかった日とわけに入れる。
+    if ("none" in val) facts.excluded.push({ date: t, why: "その項目の値が無い" });
+    else (d.fixed ? facts.fixed : facts.provisional).push(t);
+    points.push({ t, val });
   }
   const kind = kinds.size === 1 ? [...kinds][0] : null;
   const origin = kind === "actual" ? "obs" : undefined;

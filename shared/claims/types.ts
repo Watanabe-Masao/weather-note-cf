@@ -61,17 +61,19 @@ export type ValueKind = "fixed" | "lower" | "upper" | "estimate" | "unknown";
 /**
  * 不明のわけ（段3 の最初の条件 1、12/14 渡辺さん：正本は値が無いわけの正本 NoValueWhy）。
  * データの側のわけ（対象外・取れません・欠測・まだ・取得失敗・一部だけ・判定できない・観測値なし）は NoValueWhy をそのまま使う
- * （言葉と説明は shared/availability.ts の NO_VALUE、決め方は whyMissing）。NoValueWhy に当たらない 4 つだけを主張の側に持つ
- * （CLAIM_ONLY_WHY）：読み込み中（アプリの状態）・資料不足（値はあるが統計に使わない）・組が足りない（差を作れない）・定義されない（計算できない）。
+ * （言葉と説明は shared/availability.ts の NO_VALUE、決め方は whyMissing）。NoValueWhy に当たらない 5 つだけを主張の側に持つ
+ * （CLAIM_ONLY_WHY）：読み込み中（アプリの状態）・資料不足（値はあるが統計に使わない）・組が足りない（差を作れない）・断った（計算の入口が入力を使えないと言った。12/15）・定義されない（計算できない）。
  * 前の言葉との対応：missing → undetermined（過ぎた日で行が見つからない。S-05）、failed・outside はそのまま。
  */
 export type UnknownWhy = NoValueWhy | ClaimOnlyWhy;
-export type ClaimOnlyWhy = "loading" | "insufficient" | "short" | "undefined";
+export type ClaimOnlyWhy = "loading" | "insufficient" | "short" | "refused" | "undefined";
 /** 主張の側だけのわけの名前（NoValueWhy の名前は NO_VALUE）。型で全部を持つので、足し忘れは型で落ちる。 */
 export const CLAIM_ONLY_WHY: Record<ClaimOnlyWhy, string> = {
   loading: "読み込み中",
   insufficient: "資料不足",
   short: "比べられる組が足りない",
+  // 計算の入口が入力を断った（取得の時刻が分からない日ばかり、など）。組が足りないのとは別のわけ（12/15 意味の鍵の再審査 MK-08・R10）。
+  refused: "比べられない入力",
   undefined: "定義されない",
 };
 export interface ClaimValue {
@@ -100,6 +102,8 @@ export interface ClaimMarks {
 /** 条件：期間の日数・使った組・相手の無い日。意味を変える条件はこの値に結ぶ（柱2 の 3）。 */
 export interface ClaimConds {
   expectedDays?: number;
+  /** 計算の入口が断ったときのわけ（code は WPE の断りの名前）。 */
+  refused?: { code: string; why: string };
   pairs?: number;
   expectedPairs?: number;
   /** 組の差で、組だけで数えた両側の値（見せる桁の差を作るため。N9）。 */

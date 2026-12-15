@@ -79,7 +79,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   // 雨の合計の主張（段2 工程4、移すだけ）：年のタイルの「前年」は暦の差（共通の日に片側の相手の無い日を足した差、R3-01）。
   // 共通の日だけの差（common）は別の主張として持つが、タイルには出さない（今の画面のまま）。
   // 終わった日が無い年（元日の当年）は主張を作らない（空の集まりは断る。下の案内へ。12/15 意味の鍵の再審査 K2-01）。
-  const rainClaims = days.length ? yearRainClaims({ place: station, grain: "year", plan, a, b, pair: pr.rain, short: pr.short?.rain }) : null;
+  const rainClaims = days.length ? yearRainClaims({ place: station, grain: "year", plan, a, b, pair: pr.rain, short: pr.short?.rain, refused: pr.refused?.rain }) : null;
   const rainTile = rainClaims ? { a: rainClaims[0]!, diff: rainClaims.find((c) => c.key.side === "diff" && c.key.partner === "calendar")! } : undefined;
   const months = MONTHS.map((m) => {
     const ds = days.filter((d) => d.slice(5, 7) === m);

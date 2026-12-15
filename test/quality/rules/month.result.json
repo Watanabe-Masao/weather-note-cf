@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "a1452a9e",
- "at": "2026-12-15T02:05:47.451Z",
+ "head": "95b09ec8",
+ "at": "2026-12-15T02:18:12.318Z",
  "results": [
   {
    "rule": "Y6",
@@ -2428,6 +2428,136 @@
      "message": "Error: 出た：[false,false]",
      "received": [
       "Error: 出た：[false,false]\n要る：[true,false]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y18",
+   "mutation": "Y18-a",
+   "why": "値の有無を見る前に確定前の日を数える（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ '2026-11-02' ]",
+   "catch": [
+    {
+     "file": "test/data/claims-adopted.test.ts",
+     "test": "確定前の印は、値を使った日だけから（K2-05・R10）",
+     "wrong": "[ '2026-11-02' ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ '2026-11-02' ] to deeply equal []",
+     "received": [
+      "[ '2026-11-02' ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y18",
+   "mutation": "Y18-b",
+   "why": "暦の差に、足した相手の無い日の確定前を入れない（R07）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ {}, undefined ]",
+   "catch": [
+    {
+     "file": "test/data/claims-adopted.test.ts",
+     "test": "暦の差の確定前の印は、足した相手の無い日も（K2-05・R07） 年の主張",
+     "wrong": "[ {}, undefined ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ {}, undefined ] to deeply equal [ { provisional: true }, …(1) ]",
+     "received": [
+      "[ {}, undefined ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y18",
+   "mutation": "Y18-c",
+   "why": "共通の日の差にも、相手の無い日の確定前を付ける（共通と暦に同じ印を強いる）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "{ provisional: true }",
+   "catch": [
+    {
+     "file": "test/data/claims-adopted.test.ts",
+     "test": "暦の差の確定前の印は、足した相手の無い日も（K2-05・R07） 年の主張",
+     "wrong": "{ provisional: true }",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected { provisional: true } to deeply equal {}",
+     "received": [
+      "{ provisional: true }"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y18",
+   "mutation": "Y18-d",
+   "why": "入口が断ったのを残さない（組が足りないと同じに言う。MK-08）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ null, undefined, 'undefined' ]",
+   "catch": [
+    {
+     "file": "test/data/claims-adopted.test.ts",
+     "test": "入口が断ったのと、組が足りないのを分ける（MK-08・R10） 組の差は無く、断ったわけが残る",
+     "wrong": "[ null, undefined, 'undefined' ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ null, undefined, 'undefined' ] to deeply equal [ null, undefined, 'string' ]",
+     "received": [
+      "[ null, undefined, 'undefined' ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y18",
+   "mutation": "Y18-e",
+   "why": "単独の値の使った日を持たない（MK-02）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ undefined, undefined ]",
+   "catch": [
+    {
+     "file": "test/data/claims-adopted.test.ts",
+     "test": "単独の値の使った日は、集計が値を使った日（MK-02・R14）",
+     "wrong": "[ undefined, undefined ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ undefined, undefined ] to deeply equal [ { from: '2025-11-02', …(1) }, …(1) ]",
+     "received": [
+      "[ undefined, undefined ]"
      ],
      "reason": "狙った誤答で落ちた"
     }

@@ -16,6 +16,8 @@ export interface PeriodSide {
   /** 読み込み中の日があるか（MonthStats の loading）。 */
   loading?: boolean;
   q: { rain?: { lower?: true; prov?: true } };
+  /** 集計が実際に値を使った日（MK-02）。 */
+  usedDays?: { rain?: string[] };
 }
 export interface PeriodInput {
   place: string;
@@ -28,6 +30,8 @@ export interface PeriodInput {
   pair: PairDiff | null | undefined;
   /** 組が足りないときの実際の組の数と予定の数（MK-08：不明でも数えた組を残す）。 */
   short?: { pairs: number; expected: number };
+  /** 計算の入口が断ったときのわけ（MK-08：組が足りないのと分ける）。 */
+  refused?: { code: string; why: string };
 }
 
 const DEF = "period.rainTotal";
@@ -94,7 +98,8 @@ function single(p: PeriodInput, side: "a" | "b", partner: Partner): Claim {
     // 値が無いとき：読み込み中なら loading（前は missing で、同じ組の差の loading と食い違っていた。段2 完了審査 A の SA-C-09）、そうでなければ判定できない。
     value: s.rain == null ? { kind: "unknown", v: null, unit: "mm", why: s.loading ? "loading" : "undetermined" } : { kind: lower ? "lower" : "fixed", v: s.rain, unit: "mm" },
     marks: s.q.rain?.prov ? { provisional: true } : {},
-    conds: {},
+    // 使った日（12/15 意味の鍵の再審査 MK-02）：集計が実際に値を使った日。差の組で代わりにしない（単独の値は欠けた組の日も使う。R14）。
+    conds: s.usedDays?.rain?.length ? { used: setOf(s.usedDays.rain, p.plan.bands) } : {},
     guarantee: "observed",
     source: "月・年の集計（src/ui/MonthReview.tsx statsOf → 意味の台帳 period.rainTotal）",
   };
@@ -112,11 +117,14 @@ function diff(p: PeriodInput, partner: Partner, a: number | undefined, b: number
   const base = { key, marks: {}, guarantee: "observed" as const, source: "組でそろえた差（shared/wpe/public.ts pairDiffOf・pairDiffWithOnlyOf の PairDiff）" };
   const pr = p.pair;
   if (pr === undefined) return { ...base, value: { kind: "unknown", v: null, unit: "mm", why: "loading" }, conds: {}, answer: { dir: "unknown", why: "読み込み中" } };
+  if (pr === null && p.refused)
+    return { ...base, value: { kind: "unknown", v: null, unit: "mm", why: "refused" }, conds: { refused: p.refused }, answer: { dir: "unknown", why: "比べられない入力" } };
   if (pr === null || a === undefined || b === undefined)
     return { ...base, value: { kind: "unknown", v: null, unit: "mm", why: "short" }, conds: p.short ? { pairs: p.short.pairs, expectedPairs: p.short.expected } : {}, answer: { dir: "unknown", why: "比べられる組が足りない" } };
   const only = pr.only;
   const cal = partner === "calendar";
-  const prov = pr.used?.provisional ?? [];
+  // 確定前の日（K2-05・R07）：共通の日の差は組の日だけ、暦の差は足した相手の無い日も。
+  const prov = [...pr.used.provisional, ...(cal && only ? only.provisional : [])].sort();
   return {
     ...base,
     marks: prov.length ? { provisional: true } : {},
