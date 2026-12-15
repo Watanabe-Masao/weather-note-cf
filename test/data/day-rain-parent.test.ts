@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // 1 日の画面の親の側（実装計画 1f）：まとめの雨の行が、画面の日の主張（useSummaryLines が作って tap に通すもの）から日の量を読むこと。
-// 過ぎた日の雨が資料不足 7.5mm。行の文字（「雨 7.5mm]（資料不足）」）は test/data/day-rain-same.test.ts が summaryLines で確かめる。ここは、
+// 過ぎた日の雨が資料不足 7.5mm。行の文字（「雨 7.5]mm（資料不足）」）は test/data/day-rain-same.test.ts が summaryLines で確かめる。ここは、
 // 親が同じ日の主張を作って行に渡すこと（まとめの行は押して開くシートの中なので、描いた文字ではなく照合の口で見る）。答えは手で書いた。
 import { afterEach, describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";

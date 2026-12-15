@@ -115,7 +115,7 @@ function single(p: PeriodInput, side: "a" | "b", partner: Partner): Claim {
       ...(s.refused ? { refused: s.refused } : {}),
     },
     guarantee: "observed",
-    source: "月・年の集計（src/ui/MonthReview.tsx statsOf → 意味の台帳 period.rainTotal）",
+    source: "月・年の雨の入口（shared/claims/periodRain.ts periodRainOf → 意味の台帳 period.rainTotal。12/15 K4-08 (a)）",
   };
 }
 

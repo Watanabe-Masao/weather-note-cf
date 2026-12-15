@@ -82,7 +82,7 @@ export function checkSentences(s: SentenceScenes): string[] {
     if (!all.includes(s.diff.want)) out.push(`K3 表の差「${s.diff.want}」が文に無い：${all}`);
     if (all.includes(s.diff.wrong)) out.push(`K3 引いてから丸めた差「${s.diff.wrong}」を言っている：${all}`);
   }
-  // 資料不足の値は、気象庁の表と同じ「]」を添えて見せるだけならよい（DS-10、12/15 渡辺さん (a)：まとめの雨の行も「7.5mm]（資料不足）」）。
+  // 資料不足の値は、気象庁の表と同じ「]」を添えて見せるだけならよい（DS-10、12/15 渡辺さん (a)：まとめの雨の行も「7.5]mm（資料不足）」）。
   // 印の無いまま文に出たら落とす（比べ・言い切りの材料にしている）。
   if (s.insufficient) for (const t of s.insufficient.texts) if (unmarked(t, s.insufficient.value)) out.push(`K4 資料不足の値 ${s.insufficient.value} を印なしで言っている：${t}`);
   if (s.insufficient && !s.insufficient.control.some((t) => t.includes(s.insufficient!.value)))
