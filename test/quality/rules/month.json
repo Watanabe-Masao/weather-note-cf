@@ -2885,7 +2885,8 @@
        "file": "test/data/leap-note-why.test.ts",
        "test": "資料不足の 20mm：わけは insufficient、注記は「資料不足のため」",
        "wrong": "absent",
-       "exact": false
+       "exact": false,
+       "echoOk": "同じ文字は「値が無い」の試験の期待にある。資料不足の試験で出れば、演算がわけを分けずに absent にしたこと"
       }
      ]
     },
@@ -2900,7 +2901,8 @@
        "file": "test/data/year-feb-note.test.ts",
        "test": "2/29 が資料不足：値に「]」を添えて資料不足と言う",
        "wrong": "2/29 は値が無い",
-       "exact": false
+       "exact": false,
+       "echoOk": "同じ文字は「値が無ければ値が無い」の場合の期待にある。資料不足の 2/29 で出れば、注が資料不足を値の無さと言ったこと"
       }
      ]
     }
