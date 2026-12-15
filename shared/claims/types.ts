@@ -71,7 +71,7 @@ export type ValueKind = "fixed" | "lower" | "upper" | "estimate" | "unknown";
  * 前の言葉との対応：missing → undetermined（過ぎた日で行が見つからない。S-05）、failed・outside はそのまま。
  */
 export type UnknownWhy = NoValueWhy | ClaimOnlyWhy;
-export type ClaimOnlyWhy = "loading" | "insufficient" | "short" | "refused" | "undefined";
+export type ClaimOnlyWhy = "loading" | "insufficient" | "short" | "refused" | "undefined" | "bandGap";
 /** 主張の側だけのわけの名前（NoValueWhy の名前は NO_VALUE）。型で全部を持つので、足し忘れは型で落ちる。 */
 export const CLAIM_ONLY_WHY: Record<ClaimOnlyWhy, string> = {
   loading: "読み込み中",
@@ -80,6 +80,9 @@ export const CLAIM_ONLY_WHY: Record<ClaimOnlyWhy, string> = {
   // 計算の入口が入力を断った（取得の時刻が分からない日ばかり、など）。組が足りないのとは別のわけ（12/15 意味の鍵の再審査 MK-08・R10）。
   refused: "比べられない入力",
   undefined: "定義されない",
+  // 時間帯で絞った日：選んだ時間帯の予定の時刻が欠けた（値が無い・資料不足・行が無い・同じ時刻が 2 つ）ので、帯の値にしなかった
+  // （12/15 再審査 2 回目 MK-03 の残り：前は日の行の無いわけ（欠測など）を名乗っていた）。時刻ごとのわけは conds.bandMiss。
+  bandGap: "選んだ時間帯の時刻が欠けた",
 };
 export interface ClaimValue {
   kind: ValueKind;
@@ -126,6 +129,8 @@ export interface ClaimConds {
   onlyUsed?: string[];
   /** 片側にしかない日で、値が無くて足さなかった日。 */
   onlyUnused?: string[];
+  /** 時間帯で絞った日の値にしなかったわけ（src/bandRow.ts bandDayOf の missing。hours は予定した時刻ごとのわけ）。 */
+  bandMiss?: { why: string; hours?: { hour: number; why: string }[] };
 }
 
 /** 項目ごとの見せる桁（MK-11）：差の向きは、この桁に丸めた値どうしで決める。呼ぶ側が桁を変えて別の向きを作らない。 */

@@ -1814,8 +1814,8 @@
      "id": "Y13-a",
      "why": "カードが地点を渡さない（前の形。地点を空にした鍵と無いわけ）",
      "file": "src/claimPeriodWords.ts",
-     "find": "dayValueClaim(row, at.place, k, at.bands)",
-     "replace": "dayValueClaim(row, at.place && \"?\", k, at.bands)",
+     "find": "dayValueClaim(row, at.place, k, at.bands, m?.[k] ?? null)",
+     "replace": "dayValueClaim(row, at.place && \"?\", k, at.bands, m?.[k] ?? null)",
      "catch": [
       {
        "file": "test/data/claims-day-card.test.ts",
@@ -1828,8 +1828,8 @@
      "id": "Y13-b",
      "why": "カードが時間帯を渡さない（帯の行が 1 日まるごとと同じ鍵）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "{ place: station, bands: parts }",
-     "replace": "{ place: station, bands: null }",
+     "find": "{ place: station, bands: parts, missing }",
+     "replace": "{ place: station, bands: null, missing }",
      "catch": [
       {
        "file": "test/data/claims-day-card.test.ts",
@@ -1843,8 +1843,8 @@
      "id": "Y13-c",
      "why": "前年の側の主張を今年の行から作る（B の日付を A に）",
      "file": "src/claimPeriodWords.ts",
-     "find": "const claims = { a: c(a), b: c(b) };",
-     "replace": "const claims = { a: c(a), b: c(a) };",
+     "find": "const claims = { a: c(a, at.missing?.a), b: c(b, at.missing?.b) };",
+     "replace": "const claims = { a: c(a, at.missing?.a), b: c(a, at.missing?.a) };",
      "catch": [
       {
        "file": "test/data/claims-day-card.test.ts",

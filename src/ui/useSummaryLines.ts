@@ -8,6 +8,8 @@ import { airInRange, useAir } from "../data/air";
 import type { WeatherStore } from "../data/store";
 import { shownClock, shownSun } from "../data/sun";
 import { summaryLines } from "../daySummaryLines";
+import { dayValueClaim } from "../../shared/claims/day";
+import { tap } from "../claimTap";
 import { dayFigure, dayHighLow } from "../sourceTag";
 import { dayFeelWord } from "./dayFeelWord";
 import { FeelContext } from "./FeelBar";
@@ -30,6 +32,8 @@ export function useSummaryLines(store: WeatherStore | null, station: string, dat
   return summaryLines({
     air: airText,
     row,
+    // 雨の行の日の量は、ひと目・日のカードと同じ日の主張から（12/15 再審査 2 回目 4 章「1 日の雨が T35 にない」、渡辺さん (a)）。
+    rainDay: row ? tap(`summaryLine.${date}.rain`, store, dayValueClaim(row, station, "rain")) : null,
     hours: rows,
     feelWord: dayFeelWord(rows, station, feelSettings),
     nextMin: opts.saysNextMorning ? null : nextMin,

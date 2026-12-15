@@ -13,6 +13,7 @@ import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
 import { summaryLines } from "../../src/daySummaryLines";
+import { dayValueClaim } from "../../shared/claims/day";
 import { issueInsights, type IssueInput } from "../../shared/insights/issue";
 import { standoutsOf, standoutText } from "../../src/monthReport";
 import { diffSentence } from "../../src/ui/chartDiff";
@@ -77,8 +78,9 @@ function actualRows(from: string, n: number, over: Record<string, Record<string,
 }
 const observedDayTexts = (store: unknown, date: string) => whole(dayInsights(dayInputOf(store as never, ST, date, LATER, null)));
 const pairTexts = (store: unknown, a: string, b: string, typhoon: { target: boolean; compare: boolean } | null = null) => whole(pairInsights(pairInputOf(store as never, ST, a, b, typhoon, TODAY)));
+// 雨の行の日の量は、画面（useSummaryLines）と同じく日の主張を渡す（12/15 渡辺さん (a)。渡さないと、資料不足の場面が画面と違う文で通る）。
 const summaryTexts = (row: WeatherRow, past: boolean) =>
-  summaryLines({ row, hours: [], feelWord: null, nextMin: null, daytime: { from: 516, to: 1045 }, sun: { rise: "6:45", set: "16:59" }, past }).map((l) => l.text);
+  summaryLines({ row, hours: [], feelWord: null, nextMin: null, daytime: { from: 516, to: 1045 }, sun: { rise: "6:45", set: "16:59" }, past, rainDay: dayValueClaim(row, ST, "rain") }).map((l) => l.text);
 
 /** 登録：文を作る所と、その所の場面。files は見張りで「登録済み」とみなすファイル。 */
 const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[] = [

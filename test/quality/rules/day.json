@@ -1409,6 +1409,115 @@
      ]
     }
    ]
+  },
+  {
+   "id": "D15",
+   "rule": "1 日の画面で同じ日量を言う所（ひと目・日のカード・まとめの雨の行）は、同じ日の主張から読み、資料不足の量はどこでも値に「]」を添える（否定・比べには使わない）。帯で絞った日の主張は、出どころを「時間ごとの記録から」と言い、帯の入口が値にしなかった日はそのわけ（時刻ごと）を持つ",
+   "weight": "必須",
+   "source": "12/15 再審査 2 回目 4 章「1 日の雨が T35 にない」・MK-03 の残り、渡辺さんの決定 (a)（12/15 16:14）、実装計画 1f",
+   "scope": "src/daySummaryLines.ts rainLine、src/ui/useSummaryLines.ts、shared/claims/day.ts dayValueClaim、src/claimPeriodWords.ts claimCardRow、src/ui/MonthReview.tsx DayCard",
+   "canon": {
+    "define": "shared/claims/day.ts dayValueClaim",
+    "compute": "src/bandRow.ts bandDayOf（帯のわけ）",
+    "use": [
+     "src/daySummaryLines.ts rainLine",
+     "src/ui/DayGlance.tsx",
+     "src/ui/MonthReview.tsx DayCard"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D15-a",
+     "why": "親（useSummaryLines）が雨の行に日の主張を渡さない",
+     "file": "src/ui/useSummaryLines.ts",
+     "find": "rainDay: row ? tap(",
+     "replace": "rainDay: null && row ? tap(",
+     "catch": [
+      {
+       "file": "test/data/day-rain-parent.test.ts",
+       "test": "行が読んだ主張は、その日の雨の主張（資料不足の印つき・7.5）",
+       "wrong": "[ undefined, undefined ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D15-b",
+     "why": "まとめの雨の行で、資料不足の量を見せない（前の形）",
+     "file": "src/daySummaryLines.ts",
+     "find": "  if (!c?.marks.insufficient || !isInsufficient(x.row, \"rain\")) return null;",
+     "replace": "  if (c || !c) return null;",
+     "catch": [
+      {
+       "file": "test/data/day-rain-same.test.ts",
+       "test": "ひと目・日のカードの欄は 7.5]、まとめの雨の行は「雨 7.5mm]（資料不足）」（同じ主張の同じ数）",
+       "wrong": "雨の量は資料不足",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D15-c",
+     "why": "日の量が資料不足でも、時間の雨が届かなければ「無し」と言う",
+     "file": "src/daySummaryLines.ts",
+     "find": "  if (ins) return `雨 ${ins}`;",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/day-rain-same.test.ts",
+       "test": "どの 1 時間も 0.5mm に届かなくても、日の量が資料不足なら「無し」と言わない",
+       "wrong": "0.5mm 以上の雨は無し",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D15-d",
+     "why": "帯で絞った主張が、日の行の出どころを名乗る（前の形）",
+     "file": "shared/claims/day.ts",
+     "find": "    source: band\n",
+     "replace": "    source: false\n",
+     "catch": [
+      {
+       "file": "test/data/day-rain-same.test.ts",
+       "test": "帯で絞った主張は「時間ごとの記録から」と言う。1 日まるごとは日の行",
+       "wrong": "false",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D15-e",
+     "why": "帯の入口が値にしなかった日に、日の行の無いわけを名乗る（前の形）",
+     "file": "shared/claims/day.ts",
+     "find": "    v == null && band && miss\n      ? {",
+     "replace": "    false\n      ? {",
+     "catch": [
+      {
+       "file": "test/data/day-rain-same.test.ts",
+       "test": "帯の入口が値にしなかった日は、そのわけを持ち、日の行の無いわけを名乗らない",
+       "wrong": "",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D15-f",
+     "why": "日のカードで、見ている側のわけを相手の側の日にも付ける",
+     "file": "src/claimPeriodWords.ts",
+     "find": "b: c(b, at.missing?.b)",
+     "replace": "b: c(b, at.missing?.a)",
+     "catch": [
+      {
+       "file": "test/data/day-rain-same.test.ts",
+       "test": "日のカードは、親から受けた両側のわけを、それぞれの日の主張に渡す（a のわけを b に付けない）",
+       "wrong": "true",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [
