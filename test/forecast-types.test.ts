@@ -116,6 +116,85 @@ describe("影の運用：毎日の判定と答え合わせ（worker/src/forecast
     expect(later.n).toBe(0);
   });
 
+  describe("資料不足（気象庁の表の「]」、DS-10）の観測は答え合わせに使わない（fc-5、12/15）", () => {
+    const G = "G-rain-summer-cloudy-L2-3"; // 雨の見逃し（降水確率 50% 未満で 1mm 以上）
+    const B = "B-max-rain-L2-3"; // 最高の大外れ（2℃ より大きいずれ）
+    const setup = async (days: string[]) => {
+      const { ensureForecastTypeSchema } = await import("../worker/src/forecastTypeWatch");
+      const db = d1();
+      await ensureForecastTypeSchema(db);
+      const add = db.raw.prepare(
+        "INSERT INTO forecast_type_log (station, target, lead, type_id, matched, forecast, judged_at) VALUES ('47893', ?, 2, ?, 1, ?, '2026-11-01T00:00:00Z')",
+      );
+      for (const t of days) {
+        add.run(t, G, JSON.stringify({ pop: 30, max: 15 }));
+        add.run(t, B, JSON.stringify({ pop: 30, max: 15 }));
+      }
+      return db;
+    };
+    type Q = "normal" | "insufficient";
+    const row = (date: string, v: { max: number; min: number; rain: number }, quality: Record<string, Q> = {}) => ({
+      date,
+      n: Number(date.slice(8)),
+      type: "actual" as const,
+      provider: "JMA",
+      raw: {},
+      quality: { max: "normal" as Q, min: "normal" as Q, rain: "normal" as Q, ...quality },
+      ...v,
+    });
+    const result = (db: ReturnType<typeof d1>, t: string) =>
+      Object.fromEntries(
+        (db.raw.prepare("SELECT type_id, observed, big_miss, checked_at FROM forecast_type_log WHERE target = ?").all(t) as {
+          type_id: string;
+          observed: string | null;
+          big_miss: number | null;
+          checked_at: string | null;
+        }[]).map((r) => [r.type_id, { observed: r.observed ? JSON.parse(r.observed) : null, bigMiss: r.big_miss, checked: r.checked_at != null }]),
+      );
+    const now = Date.parse("2026-11-20T02:30:00+09:00");
+
+    it("降水確率 30%・資料不足の 3mm の日は、雨の大外れに数えない（決められない＝null）。資料不足でない 3mm の日は今までどおり大外れ", async () => {
+      const { checkTypes } = await import("../worker/src/forecastTypeWatch");
+      const db = await setup(["2026-11-15", "2026-11-16"]);
+      const read = async () => ({
+        rows: [
+          row("2026-11-15", { max: 15, min: 9, rain: 3 }, { rain: "insufficient" }),
+          row("2026-11-16", { max: 15, min: 9, rain: 3 }),
+        ],
+        source: "x",
+      });
+      expect(await checkTypes(db, "2026-11-20", now, read)).toBe(4);
+      const ins = result(db, "2026-11-15");
+      expect(ins[G]).toEqual({ observed: { max: 15, min: 9, rainMm: null, insufficient: ["rainMm"] }, bigMiss: null, checked: true });
+      const normal = result(db, "2026-11-16");
+      expect(normal[G]).toEqual({ observed: { max: 15, min: 9, rainMm: 3 }, bigMiss: 1, checked: true });
+    });
+
+    it("最高だけが資料不足の日は、雨の型は答え合わせし、最高の型は決められない", async () => {
+      const { checkTypes } = await import("../worker/src/forecastTypeWatch");
+      const db = await setup(["2026-11-15"]);
+      // 最高は予報 15℃ に対して 20℃（資料不足でなければ大外れ）。雨は 3mm（降水確率 30% なので大外れ）
+      const read = async () => ({ rows: [row("2026-11-15", { max: 20, min: 9, rain: 3 }, { max: "insufficient" })], source: "x" });
+      await checkTypes(db, "2026-11-20", now, read);
+      const r = result(db, "2026-11-15");
+      expect(r[G].bigMiss).toBe(1);
+      expect(r[B]).toEqual({ observed: { max: null, min: 9, rainMm: 3, insufficient: ["max"] }, bigMiss: null, checked: true });
+    });
+
+    it("全部の項目が資料不足の日も表には出ているので、「まだ表に無い」として残し続けない（決められないで答え合わせ済み）", async () => {
+      const { checkTypes } = await import("../worker/src/forecastTypeWatch");
+      const db = await setup(["2026-11-15", "2026-11-16"]);
+      const all = { max: "insufficient", min: "insufficient", rain: "insufficient" } as const;
+      // 11/16 は表に無い（次の日に回す）
+      const read = async () => ({ rows: [row("2026-11-15", { max: 20, min: 9, rain: 3 }, all)], source: "x" });
+      expect(await checkTypes(db, "2026-11-20", now, read)).toBe(2);
+      const r = result(db, "2026-11-15");
+      expect([r[G].bigMiss, r[B].bigMiss, r[G].checked, r[B].checked]).toEqual([null, null, true, true]);
+      expect(r[G].observed).toEqual({ max: null, min: null, rainMm: null, insufficient: ["max", "min", "rainMm"] });
+      expect(Object.values(result(db, "2026-11-16")).every((x) => !x.checked)).toBe(true);
+    });
+  });
+
   it("事例の照らし合わせ（#494）：発表の一覧・選んだ発表・記録した値が、判定と同じ選び方でそろう", async () => {
     const { ensureForecastTypeSchema, forecastTypeCases, judgeTypes } = await import("../worker/src/forecastTypeWatch");
     const db = d1();
