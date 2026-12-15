@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/state.json",
  "only": false,
- "head": "8aeb1618",
- "at": "2026-12-15T07:07:41.877Z",
+ "head": "534bdd12",
+ "at": "2026-12-15T07:49:01.598Z",
  "results": [
   {
    "rule": "S1",
@@ -684,7 +684,7 @@
    "catch": [
     {
      "file": "test/data/claims-why.test.ts",
-     "test": "わけの名前は 1 つの表から（足し忘れと重なりが無い） 正本の 8 つと主張の側の 5 つ（12/15 に「断った」を足した）",
+     "test": "わけの名前は 1 つの表から（足し忘れと重なりが無い） 正本の 8 つと主張の側の 6 つ（12/15 に「断った」と「選んだ時間帯の時刻が欠けた」を足した）",
      "wrong": "名前が無い：loading",
      "echo": false,
      "found": 1,
