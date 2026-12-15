@@ -1,8 +1,9 @@
 // 前年との寄りの言葉（12/9 渡辺さん、統計の相談 R-01）：判定はタイルに見せている差で。途中の期間は期間を主語に。
 import { describe, expect, it } from "vitest";
 import { leanWords, soFar } from "../../src/ui/MonthReview";
+import { NO_USED } from "../support/pairs";
 
-const p = (a: number, b: number) => ({ a, b, d: a - b, pairs: 30, expected: 30 });
+const p = (a: number, b: number) => ({ a, b, d: a - b, pairs: 30, expected: 30, used: NO_USED });
 
 describe("寄りの言葉", () => {
   it("気温：見せる差（両側を 0.1 に丸めた差）で判定する。丸める前 0.26 でも、見せる差が +0.3 なら年は「暖かく」", () => {

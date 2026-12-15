@@ -3,6 +3,7 @@
 // 12/14 意味の鍵の独立審査で形を直した（書式 v2）：差は比べる相手の集まりと比べ方を持つ（MK-01）、定義は版つき（MK-07）、
 // 単独の値は表示の役（どちらの列か）を持たない（判断 2）、集まりの入口で日付と時間帯を確かめる（MK-09）、向きは項目の桁で（MK-11）。
 // 鍵は A の単独の値だけでなく、B の単独の値・差の両方で確かめる（MK-12）。答えは手で書いた。
+import { NO_USED } from "../support/pairs";
 import { describe, it } from "vitest";
 import { claimKeyText, monthRainClaims, setOf, yearRainClaims } from "../../shared/claims/period";
 import { planOf } from "../../shared/claims/plan";
@@ -147,7 +148,7 @@ describe("定義の版（MK-07・T25）と向きの桁（MK-11・T29）", () => 
   it("向きは項目の桁（雨は 1 桁）：22.14 と 22.06 は「同じ」。呼ぶ側は桁を渡さない", () => {
     same(CLAIM_DIGITS.rain, 1);
     const pl = planOf({ partner: "sameWeekday", a: nov, b: nov.map(sameWeekdayBack) });
-    const c = monthRainClaims({ place: "47893", grain: "month", plan: pl, a: S, b: S, pair: { a: 22.14, b: 22.06, d: 0.08, pairs: 30, expected: 30 } });
+    const c = monthRainClaims({ place: "47893", grain: "month", plan: pl, a: S, b: S, pair: { a: 22.14, b: 22.06, d: 0.08, pairs: 30, expected: 30, used: NO_USED } });
     same(diffOf(c).answer?.dir, "=");
   });
 });

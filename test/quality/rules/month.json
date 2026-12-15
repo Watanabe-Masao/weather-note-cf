@@ -2173,6 +2173,99 @@
      ]
     }
    ]
+  },
+  {
+   "id": "Y18",
+   "rule": "条件は採用の印から：確定前の印はその項目の値を使った日だけから数える。暦の差の確定前の印は足した相手の無い日も含め、共通の日の差には付けない。計算の入口が断ったのは「断った」とわけを残し、組が足りないのと分ける。単独の値の使った日は集計が値を使った日。成功した組の差は使った組を必ず持つ",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 K2-05・MK-02・MK-08・申告 9（R07・R10・R14）",
+   "scope": "月・年の雨の主張の条件と印",
+   "canon": {
+    "define": "shared/wpe/series.ts DayFacts、shared/wpe/public.ts PairDiff.used・only.provisional",
+    "compute": "shared/claims/period.ts",
+    "use": [
+     "src/ui/MonthReview.tsx statsOf・pairsOf",
+     "src/ui/YearReview.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y18-a",
+     "why": "値の有無を見る前に確定前の日を数える（前の形）",
+     "file": "shared/wpe/series.ts",
+     "find": "if (\"none\" in val) facts.excluded.push({ date: t, why: \"その項目の値が無い\" });\n    else (d.fixed ? facts.fixed : facts.provisional).push(t);",
+     "replace": "(d.fixed ? facts.fixed : facts.provisional).push(t);",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "確定前の印は、値を使った日だけから（K2-05・R10）",
+       "wrong": "[ '2026-11-02' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y18-b",
+     "why": "暦の差に、足した相手の無い日の確定前を入れない（R07）",
+     "file": "shared/claims/period.ts",
+     "find": "const prov = [...pr.used.provisional, ...(cal && only ? only.provisional : [])].sort();",
+     "replace": "const prov = [...pr.used.provisional].sort();",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "暦の差の確定前の印は、足した相手の無い日も（K2-05・R07） 年の主張",
+       "wrong": "[ {}, undefined ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y18-c",
+     "why": "共通の日の差にも、相手の無い日の確定前を付ける（共通と暦に同じ印を強いる）",
+     "file": "shared/claims/period.ts",
+     "find": "const prov = [...pr.used.provisional, ...(cal && only ? only.provisional : [])].sort();",
+     "replace": "const prov = [...pr.used.provisional, ...(only ? only.provisional : [])].sort();",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "暦の差の確定前の印は、足した相手の無い日も（K2-05・R07） 年の主張",
+       "wrong": "{ provisional: true }",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y18-d",
+     "why": "入口が断ったのを残さない（組が足りないと同じに言う。MK-08）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "{ a: frame(days), b: frame(daysB) });\n    out[k] = r.result && \"d\" in r.result ? r.result : null;\n    if (r.result && \"short\" in r.result) (out.short ??= {})[k] = r.result.short;\n    else if (!r.answer.ok)",
+     "replace": "{ a: frame(days), b: frame(daysB) });\n    out[k] = r.result && \"d\" in r.result ? r.result : null;\n    if (r.result && \"short\" in r.result) (out.short ??= {})[k] = r.result.short;\n    else if (false)",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "入口が断ったのと、組が足りないのを分ける（MK-08・R10） 組の差は無く、断ったわけが残る",
+       "wrong": "[ null, undefined, 'undefined' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y18-e",
+     "why": "単独の値の使った日を持たない（MK-02）",
+     "file": "shared/claims/period.ts",
+     "find": "conds: s.usedDays?.rain?.length ? { used: setOf(s.usedDays.rain, p.plan.bands) } : {},",
+     "replace": "conds: {},",
+     "catch": [
+      {
+       "file": "test/data/claims-adopted.test.ts",
+       "test": "単独の値の使った日は、集計が値を使った日（MK-02・R14）",
+       "wrong": "[ undefined, undefined ]",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [
