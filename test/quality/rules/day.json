@@ -1497,8 +1497,8 @@
       {
        "file": "test/data/day-rain-same.test.ts",
        "test": "帯の入口が値にしなかった日は、そのわけを持ち、日の行の無いわけを名乗らない",
-       "wrong": "",
-       "exact": false
+       "wrong": "false",
+       "exact": true
       }
      ]
     },

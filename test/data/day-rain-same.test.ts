@@ -44,7 +44,7 @@ describe("帯の日の主張：出どころと、値にしなかったわけ（M
   it("帯の入口が値にしなかった日は、そのわけを持ち、日の行の無いわけを名乗らない", () => {
     const miss = { why: "予定の時刻が欠けた", hours: [{ hour: 7, why: "資料不足" }] };
     const c = dayValueClaim(row({ rain: null }), ST, "rain", ["morning"], miss);
-    expect(c.value.why).toBe("bandGap");
+    expect(c.value.why === "bandGap").toBe(true);
     expect([c.value.kind, claimWhyName(c.value.why!)]).toEqual(["unknown", "選んだ時間帯の時刻が欠けた"]);
     expect(c.conds.bandMiss).toEqual(miss);
   });
