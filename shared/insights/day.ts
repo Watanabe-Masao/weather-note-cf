@@ -76,7 +76,14 @@ export function dayFlow(x: DayInput): Insight[] {
       // 1文に判断は1つ（11/30 渡辺さん）：相手ごとに文を分ける。どれもほぼ同じなら「昨日も先週の火曜もほぼ同じ」と1文で。
       text: back.every(([, d]) => Math.abs(d) < P.flow.same)
         ? `${here}の最高気温は、${back.map(([who]) => who).join("も")}${back.length > 1 ? "も" : "と"}ほぼ同じ${fc ? "見込み" : ""}。`
-        : back.map(([who, d], i) => `${i === 0 ? (soFar && !fcOf(d) ? "今日ここまでの最高気温は" : "最高気温は") : ""}${versus(who, d, true, P.flow.same)}${fcOf(d) ? "見込み" : ""}。`).join(""),
+        : back
+            .map(([who, d], i) => {
+              // 文ごとの主語（12/15 本文の試験 #1088、K2-10 の決まりを文ごとに）：主語を省いた文は前の文の主語を引き継いで読まれる。
+              // 前の文と範囲（今日ここまで／1 日の最高）が違えば、主語を言い直す。同じなら省く。
+              const subj = (x: number) => (soFar && !fcOf(x) ? "今日ここまでの最高気温は" : "最高気温は");
+              return `${i === 0 || subj(d) !== subj(back[i - 1]![1]) ? subj(d) : ""}${versus(who, d, true, P.flow.same)}${fcOf(d) ? "見込み" : ""}。`;
+            })
+            .join(""),
       head: ((b) => `${subject(b[1])}は、${versus(b[0], b[1], true, P.flow.same)}${fcOf(b[1]) ? "見込み" : ""}。`)([...back].sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0]),
       rows: back.map(([who, d, r, v]) => ({ k: who, v: `${f1(v)}℃`, d: versusHere(-d), fc: r.type === "forecast" })),
     });
