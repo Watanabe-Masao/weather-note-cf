@@ -215,6 +215,45 @@ describe("警報・注意報の電文：高知の洪水予報の取りこぼし�
     expect(kochiUnkept(feedXml)).toEqual(["20261221010000_0_VXKO51_390001", "20261221020000_0_VXSU50_390001"]);
   });
 
+  it("keeps what it counted in warning_unkept once each over runs, saves the rest as before, and tells /api/health the count and the newest", async () => {
+    const db = d1();
+    const odd = ["20261221010000_0_VXKO51_390001", "20261222030000_0_VXKO52_390001"];
+    const kochiOk = "20261221010000_0_VXKO51_390000";
+    const xml = `<?xml version="1.0"?><Report xmlns="http://xml.kishou.go.jp/jmaxml1/"><Head xmlns="http://xml.kishou.go.jp/jmaxml1/informationBasis1/"><ReportDateTime>2026-12-21T10:00:00+09:00</ReportDateTime></Head></Report>`;
+    const asked: string[] = [];
+    const listed = (names: string[]) =>
+      atom([
+        ...KOCHI.map(entry),
+        ...names.map((n) => withAuthor(n, KOCHI_JMA)),
+        withAuthor(kochiOk, KOCHI_JMA),
+        withAuthor("20240725013013_0_VXKO51_050000", "湯沢河川国道事務所 秋田地方気象台"),
+      ]);
+    const get = (names: string[]) => async (url: string) => {
+      asked.push(url);
+      if (url === FEED_SHORT || url === FEED_LONG) return { ok: true, status: 200, text: async () => listed(names) };
+      const name = /data\/([^/]+)\.xml$/.exec(url)?.[1] ?? "";
+      return { ok: true, status: 200, text: async () => (name === kochiOk ? xml : telegram(name)) };
+    };
+    expect(await collectWarnings(db, T0, get(odd.slice(0, 1)))).toMatchObject({ ok: true, added: KOCHI.length + 1 }); // 保存の仕方は今のまま
+    expect(asked.filter((u) => u.includes("390001"))).toEqual([]); // 数えるだけで、取りに行かない
+    await collectWarnings(db, T0 + 5 * MIN, get(odd)); // 同じ 1 通がまた載る＋新しい 1 通
+    expect(db.raw.prepare("SELECT id, kind, office, author, seen_at FROM warning_unkept ORDER BY id").all()).toEqual([
+      { id: odd[0], kind: "VXKO51", office: "390001", author: KOCHI_JMA, seen_at: new Date(T0).toISOString() },
+      { id: odd[1], kind: "VXKO52", office: "390001", author: KOCHI_JMA, seen_at: new Date(T0 + 5 * MIN).toISOString() },
+    ]);
+    expect((await health(db, T0 + 10 * MIN)).state.warnings.unkeptKochi).toEqual({ count: 2, latest: odd[1] });
+  });
+
+  it("a failure to write warning_unkept does not stop the saving", async () => {
+    const db = d1();
+    const f = faulty(db, { failWrites: (q) => q.includes("INTO warning_unkept"), times: 5 });
+    const s = server(KOCHI);
+    const r = await collectWarnings(f.db, T0, async (url) =>
+      url === FEED_LONG || url === FEED_SHORT ? { ok: true, status: 200, text: async () => atom([...KOCHI.map(entry), withAuthor("20261221010000_0_VXKO51_390001", KOCHI_JMA)]) } : s.get(url),
+    );
+    expect(r).toMatchObject({ ok: true, added: KOCHI.length });
+  });
+
   it("counts nothing in the 2024-07-25 shape of other prefectures' feeds, nor in a feed without authors", () => {
     expect(kochiUnkept(atom([withAuthor("20240725045105_0_VXKO53_060000", "新庄河川事務所 山形地方気象台")]))).toEqual([]);
     expect(kochiUnkept(feed(NAMES))).toEqual([]);
@@ -247,7 +286,7 @@ describe("警報・注意報の電文：R2 の写しと health", () => {
 
   it("says in /api/health how many are kept, the latest of each kind, how many R2 has not, and the failures — counts only", async () => {
     const db = d1();
-    expect((await health(db, T0)).state.warnings).toEqual({ telegrams: 0, latest: {}, notCopiedToR2: 0, lastOk: null, fetchFailuresLastDay: 0, outlook: { last30Days: [], lastOk: null, fetchFailuresLastDay: 0 } });
+    expect((await health(db, T0)).state.warnings).toEqual({ telegrams: 0, latest: {}, notCopiedToR2: 0, lastOk: null, fetchFailuresLastDay: 0, unkeptKochi: { count: 0, latest: null }, outlook: { last30Days: [], lastOk: null, fetchFailuresLastDay: 0 } });
     await collectWarnings(db, T0, server(KOCHI).get);
     await collectWarnings(db, T0 + 5 * MIN, server(KOCHI, { feedDown: true }).get);
     await copyTelegrams(db, bucket().b, T0 + 6 * MIN, 2);
