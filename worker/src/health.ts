@@ -246,6 +246,7 @@ const TABLES: [string, string | null][] = [
   ["typhoon_fetch_log", "at"],
   ["warning_telegrams", "fetched_at"],
   ["warning_fetch_log", "at"],
+  ["warning_unkept", "seen_at"],
   ["warning_outlook_telegrams", "fetched_at"],
   ["warning_outlook_fetch_log", "at"],
   ["archive_copies", "copied_at"],

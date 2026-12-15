@@ -243,6 +243,9 @@ describe("警報・注意報の電文：高知の洪水予報の取りこぼし�
       { id: odd[1], kind: "VXKO52", office: "390001", author: KOCHI_JMA, seen_at: new Date(T0 + 5 * MIN).toISOString() },
     ]);
     expect((await health(db, T0 + 10 * MIN)).state.warnings.unkeptKochi).toEqual({ count: 2, latest: odd[1], recent: 2 });
+    // 表の一覧（TABLES、dt-10）：行の数と、1 日のうちに初めて見た数（seen_at）
+    expect((await health(db, T0 + 10 * MIN)).tables.warning_unkept).toEqual({ rows: 2, lastDay: 2 });
+    expect((await health(db, T0 + 86_400_000 + 2 * MIN)).tables.warning_unkept).toEqual({ rows: 2, lastDay: 1 });
     // recent（dt-9）：初めて見てから 7 日以内の数。1 通目は 7 日を過ぎ、2 通目はまだ（表には両方残る）
     expect((await health(db, T0 + 7 * 86_400_000 + 2 * MIN)).state.warnings.unkeptKochi).toEqual({ count: 2, latest: odd[1], recent: 1 });
     expect((await health(db, T0 + 7 * 86_400_000 + 6 * MIN)).state.warnings.unkeptKochi).toEqual({ count: 2, latest: odd[1], recent: 0 });
@@ -317,7 +320,9 @@ describe("警報・注意報の電文：R2 の写しと health", () => {
   it("says in /api/health how many are kept, the latest of each kind, how many R2 has not, and the failures — counts only", async () => {
     const db = d1();
     expect((await health(db, T0)).state.warnings).toEqual({ telegrams: 0, latest: {}, notCopiedToR2: 0, lastOk: null, fetchFailuresLastDay: 0, unkeptKochi: { count: 0, latest: null, recent: 0 }, outlook: { last30Days: [], lastOk: null, fetchFailuresLastDay: 0 } });
+    expect((await health(db, T0)).tables.warning_unkept).toBeUndefined(); // 表がまだ無い（最初の回の前）：ほかの表と同じく出さず、health は壊れない
     await collectWarnings(db, T0, server(KOCHI).get);
+    expect((await health(db, T0)).tables.warning_unkept).toEqual({ rows: 0, lastDay: 0 }); // 表はあるが 0 行
     await collectWarnings(db, T0 + 5 * MIN, server(KOCHI, { feedDown: true }).get);
     await copyTelegrams(db, bucket().b, T0 + 6 * MIN, 2);
     const h = await health(db, T0 + 10 * MIN);
