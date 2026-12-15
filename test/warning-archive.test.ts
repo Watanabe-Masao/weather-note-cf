@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { health } from "../worker/src/health";
 import { type Bucket, copyTelegrams, gunzip } from "../worker/src/r2Archive";
-import { collectWarnings, FEED_LONG, FEED_SHORT, isWanted, WARNING_KINDS } from "../worker/src/warningArchive";
+import { collectWarnings, FEED_LONG, FEED_SHORT, isWanted, kochiUnkept, WARNING_KINDS } from "../worker/src/warningArchive";
 import { d1 } from "./d1";
 
 const DIR = new URL("./fixtures/warnings/", import.meta.url);
@@ -189,6 +189,35 @@ describe("警報・注意報の電文：洪水予報・水位周知河川（dt-5
       expect.objectContaining({ id: KOCHI[0], kind: "VPWW59", office: "390000" }),
       { id: name, kind: "VXKO51", office: "390000", issued_at: "2026-12-21T10:00:00+09:00", hash: sha(xml), xml },
     ]);
+  });
+});
+
+// 見張り（dt-8）：高知地方気象台の洪水予報・水位周知河川なのに、末尾の番号が違って保存しない電文を数える。
+// author の name の形は 2024-07-25 の随時の長期一覧の写し（「湯沢河川国道事務所 秋田地方気象台」の形）に合わせた。
+// 高知の河川事務所の名前と 390001 は作ったもの。
+describe("警報・注意報の電文：高知の洪水予報の取りこぼしの見張り（dt-8）", () => {
+  const withAuthor = (name: string, author: string) =>
+    `<entry><title>指定河川洪水予報</title><id>${BASE}/${name}.xml#r1</id><updated>${updatedOf(name)}</updated><author><name>${author}</name></author><link type="application/xml" href="${BASE}/${name}.xml"/></entry>`;
+  const atom = (es: string[]) => `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">${es.join("")}</feed>`;
+  const KOCHI_JMA = "高知河川国道事務所 高知地方気象台";
+
+  it("counts 高知地方気象台's VXKO / VXSU whose number is not 390000 (once each); not other offices', not the kept 390000 ones, not 高知's VPWW", () => {
+    const feedXml = atom([
+      withAuthor("20261221010000_0_VXKO51_390001", KOCHI_JMA), // 数える
+      withAuthor("20261221010000_0_VXKO51_390001", KOCHI_JMA), // 同じ電文がもう一度：1 回だけ
+      withAuthor("20261221020000_0_VXSU50_390001", "高知地方気象台"), // 数える（共同でない形も）
+      withAuthor("20240725013013_0_VXKO51_050000", "湯沢河川国道事務所 秋田地方気象台"), // 他県
+      withAuthor("20261221010000_0_VXKO51_390000", KOCHI_JMA), // 保存する方
+      withAuthor("20261221010000_0_VPWW53_390001", "高知地方気象台"), // 高知の警報（洪水予報でない）
+      withAuthor("20261221010000_0_VXKO70_390001", "高知県 高知地方気象台"), // 取っていない番号
+      withAuthor("20261221010000_0_VXKO52_390001", ""), // 発表した所が分からない
+    ]);
+    expect(kochiUnkept(feedXml)).toEqual(["20261221010000_0_VXKO51_390001", "20261221020000_0_VXSU50_390001"]);
+  });
+
+  it("counts nothing in the 2024-07-25 shape of other prefectures' feeds, nor in a feed without authors", () => {
+    expect(kochiUnkept(atom([withAuthor("20240725045105_0_VXKO53_060000", "新庄河川事務所 山形地方気象台")]))).toEqual([]);
+    expect(kochiUnkept(feed(NAMES))).toEqual([]);
   });
 });
 

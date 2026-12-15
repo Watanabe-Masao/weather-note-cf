@@ -82,6 +82,26 @@ const issuedOf = (xml: string) => /<ReportDateTime>([^<]+)<\/ReportDateTime>/.ex
 export const isWanted = (url: string) =>
   (WARNING_KINDS as readonly string[]).includes(kindOf(url)) && (WARNING_OFFICES as readonly string[]).includes(officeOfUrl(url));
 
+/** 高知地方気象台が出す、洪水予報・水位周知河川の種類（VXKO50〜52・VXSU50〜59）。 */
+const KOCHI_RIVER_KINDS: readonly string[] = WARNING_KINDS.filter((k) => k.startsWith("VX"));
+/**
+ * 見張り（dt-8）：一覧で、高知地方気象台が出した洪水予報・水位周知河川の電文なのに、末尾の番号が
+ * WARNING_OFFICES に無くて保存しないものの id。末尾の 390000 は推した番号（dt-5）なので、外れたら黙って
+ * 保存されない。それに気づくため。保存の仕方（isWanted）は変えない。
+ * 発表した所は entry の author の name で見る。洪水予報は河川事務所との共同発表で、name は
+ * 「湯沢河川国道事務所 秋田地方気象台」の形（2024-07-25 の随時の長期一覧の写し）なので、
+ * 「高知地方気象台」を含むかで見る。feedEntries（typhoonArchive.ts）は author を読まないので、ここで読む。
+ */
+export function kochiUnkept(atom: string): string[] {
+  const ids: string[] = [];
+  for (const m of atom.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
+    const url = /<link[^>]*href="([^"]+)"/.exec(m[1])?.[1] ?? "";
+    const author = /<author>\s*<name>([^<]*)<\/name>/.exec(m[1])?.[1] ?? "";
+    if (author.includes("高知地方気象台") && KOCHI_RIVER_KINDS.includes(kindOf(url)) && !isWanted(url)) ids.push(telegramId(url));
+  }
+  return [...new Set(ids)];
+}
+
 async function sha256(s: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
