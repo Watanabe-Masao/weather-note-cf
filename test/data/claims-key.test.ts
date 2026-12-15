@@ -5,6 +5,7 @@
 // 鍵は A の単独の値だけでなく、B の単独の値・差の両方で確かめる（MK-12）。答えは手で書いた。
 import { NO_USED } from "../support/pairs";
 import { describe, it } from "vitest";
+import { dayValueClaim } from "../../shared/claims/day";
 import { claimKeyText, monthRainClaims, setOf, yearRainClaims } from "../../shared/claims/period";
 import { planOf } from "../../shared/claims/plan";
 import { CLAIM_DIGITS, type Claim, type ClaimKey } from "../../shared/claims/types";
@@ -39,7 +40,7 @@ const yearOf = (y: number) => {
   const pd = sameDatePairs(days);
   return yearRainClaims({ place: "47893", grain: "year", plan: planOf({ partner: "calendar", a: pd.a, b: pd.b, onlyA: pd.onlyA, onlyB: pd.onlyB }), a: S, b: S, pair: undefined });
 };
-const keyOf = (a: ReturnType<typeof setOf>) => claimKeyText({ place: "47893", item: "rain", grain: "month", span: a, side: "value", def: "period.rainTotal", rev: 1 });
+const keyOf = (a: ReturnType<typeof setOf>) => claimKeyText({ place: "47893", item: "rain", grain: "month", span: a, side: "value", def: "period.rainTotal", rev: 1, rules: "pair.plan@1" });
 const k = (c: Claim) => claimKeyText(c.key);
 const role = (cs: Claim[], s: "a" | "b") => cs.find((c) => c.role?.side === s)!;
 const diffOf = (cs: Claim[], partner = "sameWeekday") => cs.find((c) => c.key.side === "diff" && c.key.partner === partner)!;
@@ -75,12 +76,12 @@ describe("鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10）
   it("同じ選び方は同じ鍵（入れた順によらない）", () => same(keyOf(setOf([...nov].reverse(), ["noon", "morning"])), keyOf(setOf(nov, ["morning", "noon"]))));
 });
 
-describe("鍵の書式 v2（手で書いた答え）", () => {
+describe("鍵の書式 v3（手で書いた答え）", () => {
   it("差は相手の集まり・比べ方・定義の版を持つ", () =>
-    same(k(diffOf(month(nov))), "v2|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1"));
+    same(k(diffOf(month(nov))), "v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|pair.plan@1"));
   it("単独の値は役を持たない（今年の列も前年の列も、集まりと定義だけ）", () => {
     const cs = month(nov, ["morning"]);
-    same([k(role(cs, "a")), k(role(cs, "b"))], ["v2|47893|rain|month|2026-11-01..2026-11-30||morning|value|||period.rainTotal@1", "v2|47893|rain|month|2025-11-02..2025-12-01||morning|value|||period.rainTotal@1"]);
+    same([k(role(cs, "a")), k(role(cs, "b"))], ["v3|47893|rain|month|2026-11-01..2026-11-30||morning|value|||period.rainTotal@1|band.complete@1+pair.plan@1", "v3|47893|rain|month|2025-11-02..2025-12-01||morning|value|||period.rainTotal@1|band.complete@1+pair.plan@1"]);
   });
 });
 
@@ -105,6 +106,8 @@ describe("どの側でも鍵が選び方に従う（MK-12・T03・T04）", () =>
   it("差も、選んだ日々と時間帯で別の鍵", () => {
     differ(k(diffOf(all)), k(diffOf(edges)));
     differ(k(diffOf(all)), k(diffOf(morning)));
+    // 帯どうし（朝と昼過ぎ）も別の鍵。1 日まるごとと帯は、決まりの版（band.complete）でも分かれるので、帯の欄を確かめるのはここ（12/15 順 4）。
+    differ(k(diffOf(morning)), k(diffOf(month(nov, ["noon"]))));
   });
   it("計画は日の順で、同じ日を 2 つ持たない（並べ替えは組ごと呼ぶ側で）", () => {
     throws(() => planOf({ partner: "sameWeekday", a: [...nov].reverse(), b: [...nov].reverse().map(sameWeekdayBack) }), "日の順でない");
@@ -150,5 +153,31 @@ describe("定義の版（MK-07・T25）と向きの桁（MK-11・T29）", () => 
     const pl = planOf({ partner: "sameWeekday", a: nov, b: nov.map(sameWeekdayBack) });
     const c = monthRainClaims({ place: "47893", grain: "month", plan: pl, a: S, b: S, pair: { a: 22.14, b: 22.06, d: 0.08, pairs: 30, expected: 30, used: NO_USED } });
     same(diffOf(c).answer?.dir, "=");
+  });
+});
+
+describe("決まりの版（MK-07・T26、shared/claims/rules.ts）とデータの訂正（T25）", () => {
+  const row = (o: Record<string, unknown> = {}) => ({ date: "2026-11-01", n: 1, type: "actual", provider: "JMA", raw: {}, quality: {}, max: 20, min: 10, rain: 3, ...o }) as never;
+  it("帯を選んだ期間の主張は、時間帯の決まりの版も持つ。1 日まるごとは比べ方の計画の版だけ", () => {
+    same([role(month(nov), "a").key.rules, role(month(nov, ["morning"]), "a").key.rules, diffOf(month(nov, ["morning"])).key.rules], ["pair.plan@1", "band.complete@1+pair.plan@1", "band.complete@1+pair.plan@1"]);
+  });
+  it("日の主張は日の対象の決まりの版を持つ。帯の行なら時間帯の決まりの版も", () => {
+    same([dayValueClaim(row(), "47893", "rain").key.rules, dayValueClaim(row(), "47893", "rain", ["morning"]).key.rules], ["day.target@1", "band.complete@1+day.target@1"]);
+  });
+  it("決まりの版が違えば別の鍵（定義の版が同じでも）", () => {
+    const c = diffOf(month(nov));
+    differ(claimKeyText(c.key), claimKeyText({ ...c.key, rules: "pair.plan@2" }));
+  });
+  it("データの訂正（訂正の版 0→3、雨 3→5mm）は、同じ問いの別の入力：鍵は同じで値が違う。訂正の版を定義の版にしない", () => {
+    const before = dayValueClaim(row(), "47893", "rain");
+    const after = dayValueClaim(row({ rev: 3, rain: 5 }), "47893", "rain");
+    same(claimKeyText(after.key), claimKeyText(before.key));
+    same([before.value.v, after.value.v, after.key.rev], [3, 5, 1]);
+  });
+  it("期間の主張も、片側の値が訂正で変わっても鍵は同じ（鍵は計画と定義と決まりからだけ）", () => {
+    const pl = planOf({ partner: "sameWeekday", a: nov, b: nov.map(sameWeekdayBack) });
+    const was = monthRainClaims({ place: "47893", grain: "month", plan: pl, a: { rain: 10, q: {} }, b: S, pair: undefined });
+    const now = monthRainClaims({ place: "47893", grain: "month", plan: pl, a: { rain: 12, q: {} }, b: S, pair: undefined });
+    same(now.map(k), was.map(k));
   });
 });

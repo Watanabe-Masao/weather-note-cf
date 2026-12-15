@@ -1,7 +1,8 @@
 {
  "ledger": "test/quality/rules/negative.json",
- "head": "447fbf81",
- "at": "2026-12-13T04:57:30.695Z",
+ "only": false,
+ "head": "ce8410b6",
+ "at": "2026-12-15T04:03:13.094Z",
  "results": [
   {
    "rule": "NEG-D6",
@@ -101,6 +102,81 @@
     }
    ],
    "verdict": "無効な検出",
+   "asExpected": true
+  },
+  {
+   "rule": "NEG-RV",
+   "mutation": "NEG-RV-a",
+   "why": "帯の入口の内部の名前を替える（twice → doubled）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "内部の名前を替えただけなので落ちない",
+   "catch": [
+    {
+     "file": "test/data/rule-versions.test.ts",
+     "test": "band.complete：今の版",
+     "wrong": "内部の名前を替えただけなので落ちない",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 0,
+     "message": "",
+     "received": [],
+     "reason": "通った"
+    }
+   ],
+   "verdict": "守られていない",
+   "asExpected": true
+  },
+  {
+   "rule": "NEG-RV",
+   "mutation": "NEG-RV-b",
+   "why": "計画が断るときの言葉を替える（断ることは同じ）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "内部の名前を替えただけなので落ちない",
+   "catch": [
+    {
+     "file": "test/data/rule-versions.test.ts",
+     "test": "pair.plan：今の版",
+     "wrong": "内部の名前を替えただけなので落ちない",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 0,
+     "message": "",
+     "received": [],
+     "reason": "通った"
+    }
+   ],
+   "verdict": "守られていない",
+   "asExpected": true
+  },
+  {
+   "rule": "NEG-RV",
+   "mutation": "NEG-RV-c",
+   "why": "日の主張の出どころの言葉を替える（対象の決め方は同じ）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "内部の名前を替えただけなので落ちない",
+   "catch": [
+    {
+     "file": "test/data/rule-versions.test.ts",
+     "test": "day.target：今の版",
+     "wrong": "内部の名前を替えただけなので落ちない",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 0,
+     "message": "",
+     "received": [],
+     "reason": "通った"
+    }
+   ],
+   "verdict": "守られていない",
    "asExpected": true
   }
  ],

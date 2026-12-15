@@ -1465,13 +1465,13 @@
     },
     {
      "module": "shared/claims/period.ts",
-     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1})",
-     "expect": "v2|47893|rain|month|2026-11-01..2026-11-02||morning|value|||period.rainTotal@1"
+     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})",
+     "expect": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|value|||period.rainTotal@1|band.complete@1+pair.plan@1"
     },
     {
      "module": "shared/claims/period.ts",
-     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1})",
-     "expect": "v2|47893|rain|month|2026-11-01..2026-11-02||morning|diff|2025-11-02..2025-11-03||morning|sameWeekday|period.rainTotal@1"
+     "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})",
+     "expect": "v3|47893|rain|month|2026-11-01..2026-11-02||morning|diff|2025-11-02..2025-11-03||morning|sameWeekday|period.rainTotal@1|band.complete@1+pair.plan@1"
     },
     {
      "module": "shared/claims/period.ts",
@@ -1499,7 +1499,7 @@
       {
        "file": "test/data/claims-key.test.ts",
        "test": "鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10） 11/1〜30 の全部と、11/1 と 11/30 だけ",
-       "wrong": "同じ鍵になった：v2|47893|rain|month|2026-11-01..2026-11-30|||value"
+       "wrong": "同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||value"
       }
      ]
     },
@@ -1511,18 +1511,19 @@
      "replace": "`${sp.from}..${sp.to}`, sp.days ?? \"\", \"\"]",
      "probe": {
       "module": "shared/claims/period.ts",
-      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1})"
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})"
      },
      "catch": [
       {
        "file": "test/data/claims-key.test.ts",
        "test": "鍵：審査で同じになっていた 3 つが別の鍵（SA-C-10） 11/1〜30 の全部と、朝だけ",
-       "wrong": "同じ鍵になった：v2|47893|rain|month|2026-11-01..2026-11-30|||value"
+       "wrong": "同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||value"
       },
       {
        "file": "test/data/claims-key.test.ts",
        "test": "どの側でも鍵が選び方に従う（MK-12・T03・T04） 差も、選んだ日々と時間帯で別の鍵",
-       "wrong": "同じ鍵になった：v2|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday"
+       "wrong": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|band.complete@1+pair.plan@1",
+       "exact": true
       }
      ]
     },
@@ -1552,18 +1553,18 @@
      "replace": "k.side === \"diff\" ? [\"||\", k.partner]",
      "probe": {
       "module": "shared/claims/period.ts",
-      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1})"
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'diff',against:M.setOf(['2025-11-02','2025-11-03'],['morning']),partner:'sameWeekday',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})"
      },
      "catch": [
       {
        "file": "test/data/claims-key.test.ts",
        "test": "差は比べる相手を鍵に持つ（MK-01・T01・T02） A が同じで B の日々が違えば別の鍵",
-       "wrong": "同じ鍵になった：v2|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday"
+       "wrong": "同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday"
       },
       {
        "file": "test/data/claims-key.test.ts",
        "test": "差は比べる相手を鍵に持つ（MK-01・T01・T02） A が同じで B だけ時間帯が違えば別の鍵",
-       "wrong": "同じ鍵になった：v2|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday"
+       "wrong": "同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff||||sameWeekday"
       }
      ]
     },
@@ -1575,13 +1576,13 @@
      "replace": "k.def",
      "probe": {
       "module": "shared/claims/period.ts",
-      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1})"
+      "expr": "M.claimKeyText({place:'47893',item:'rain',grain:'month',span:M.setOf(['2026-11-01','2026-11-02'],['morning']),side:'value',def:'period.rainTotal',rev:1,rules:'band.complete@1+pair.plan@1'})"
      },
      "catch": [
       {
        "file": "test/data/claims-key.test.ts",
        "test": "定義の版（MK-07・T25）と向きの桁（MK-11・T29） 定義の版は意味の台帳の rev。版が違えば別の鍵",
-       "wrong": "同じ鍵になった：v2|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal"
+       "wrong": "同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal"
       }
      ]
     },
@@ -1819,7 +1820,7 @@
       {
        "file": "test/data/claims-day-card.test.ts",
        "test": "日ごとのカードの鍵（親の側） 別の地点なら別の鍵",
-       "wrong": "v2|?|max|day"
+       "wrong": "v3|?|max|day"
       }
      ]
     },
@@ -2262,6 +2263,127 @@
        "test": "単独の値の使った日は、集計が値を使った日（MK-02・R14）",
        "wrong": "[ undefined, undefined ]",
        "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Y19",
+   "rule": "決まりの小さな版：時間帯の決まり・比べ方の計画の決まり・日の対象の決まりは、それぞれ版を持ち、鍵に出る。決まりの意味（境目の期待）を変えたのに版をそのままにすると落ちる。データの訂正は同じ問いの別の入力で、鍵を変えない",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 MK-07・T25・T26、判断 2 (a)（12/15 08:39 渡辺さん）、両側の試験（12/15 09:51 渡辺さん）",
+   "scope": "shared/claims/rules.ts の 3 つの決まりと、期間・日の主張の鍵",
+   "canon": {
+    "define": "shared/claims/rules.ts RULE_REV・rulesOf",
+    "compute": "src/bandRow.ts、shared/claims/plan.ts、shared/claims/day.ts、src/data/dayClaimOf.ts",
+    "use": [
+     "shared/claims/period.ts claimKeyText",
+     "test/data/rule-versions.json"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y19-a",
+     "why": "帯の欠けた時刻を外して、取れた時間の和を値にする（前の形。版は 1 のまま）",
+     "file": "src/bandRow.ts",
+     "find": "(want.every((n) => ok(at.get(n), k, n)) ? want.map((n) => num(at.get(n)![k]) ?? 0) : null)",
+     "replace": "(want.some((n) => ok(at.get(n), k, n)) ? want.filter((n) => ok(at.get(n), k, n)).map((n) => num(at.get(n)![k]) ?? 0) : null)",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "band.complete：今の版",
+       "wrong": "昼過ぎの1時刻が無い.rain=3",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y19-b",
+     "why": "暦の前年で、うるう日を相手の無い日に置かず、落とす（版は 1 のまま）",
+     "file": "shared/claims/plan.ts",
+     "find": "return planOf({ partner, a: pd.a, b: pd.b, onlyA: pd.onlyA, onlyB: pd.onlyB, bands });",
+     "replace": "return planOf({ partner, a: pd.a, b: pd.b, onlyA: [], onlyB: pd.onlyB, bands });",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "pair.plan：今の版",
+       "wrong": "暦の前年_うるう年の2月末.onlyA=[]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y19-c",
+     "why": "今日ここまでの観測を 1 日の観測の問いにする（版は 1 のまま）",
+     "file": "shared/claims/day.ts",
+     "find": "def: dayDef(item, seen ? \"soFar\" : fc ? \"forecast\" : \"observed\")",
+     "replace": "def: dayDef(item, fc ? \"forecast\" : \"observed\")",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "day.target：今の版",
+       "wrong": "観測に替えた今日の最高.def=\"day.max\"",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y19-d",
+     "why": "行の無い今日を、1 日の観測の問いにする（版は 1 のまま）",
+     "file": "src/data/dayClaimOf.ts",
+     "find": "def: dayDef(item, date >= today ? \"forecast\" : \"observed\")",
+     "replace": "def: dayDef(item, date > today ? \"forecast\" : \"observed\")",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "day.target：今の版",
+       "wrong": "行の無い今日.def=\"day.max\"",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y19-e",
+     "why": "鍵の文字から決まりの版を落とす",
+     "file": "shared/claims/period.ts",
+     "find": "`${k.def}@${k.rev}`, k.rules].join(\"|\");",
+     "replace": "`${k.def}@${k.rev}`, \"\"].join(\"|\");",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "決まりの版が違えば別の鍵（定義の版が同じでも）",
+       "wrong": "Error: 同じ鍵になった：v3|47893|rain|month|2026-11-01..2026-11-30|||diff|2025-11-02..2025-12-01|||sameWeekday|period.rainTotal@1|",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y19-f",
+     "why": "期間の主張に、帯を選んでも時間帯の決まりの版を入れない",
+     "file": "shared/claims/period.ts",
+     "find": "rulesOf(\"pair.plan\", pl.bands && \"band.complete\")",
+     "replace": "rulesOf(\"pair.plan\")",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "帯を選んだ期間の主張は、時間帯の決まりの版も持つ",
+       "wrong": "出た：[\"pair.plan@1\",\"pair.plan@1\",\"pair.plan@1\"]"
+      }
+     ]
+    },
+    {
+     "id": "Y19-g",
+     "why": "データの訂正の版を定義の版にする（訂正で鍵が変わる。T25 の誤答）",
+     "file": "shared/claims/day.ts",
+     "find": "rev: DAY_REV, rules:",
+     "replace": "rev: (typeof row.rev === \"number\" ? row.rev : DAY_REV), rules:",
+     "catch": [
+      {
+       "file": "test/data/claims-key.test.ts",
+       "test": "データの訂正（訂正の版 0→3",
+       "wrong": "day.rain@3|day.target@1"
       }
      ]
     }

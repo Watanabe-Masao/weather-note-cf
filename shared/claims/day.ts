@@ -5,6 +5,7 @@
 import { whyMissing } from "../availability";
 import type { WeatherRow } from "../types";
 import { setOf } from "./period";
+import { rulesOf } from "./rules";
 import { DAY_REV, type Claim, type ClaimMarks, type ClaimValue } from "./types";
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -23,6 +24,8 @@ export const dayDef = (item: "max" | "min" | "rain", t: DayTarget): string => (t
  */
 export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min" | "rain", bands: Iterable<string> | null = null): Claim {
   if (!place) throw new Error("日の主張：地点が無い（鍵と無いわけの正本が地点を要る。MK-04）");
+  // 時間帯は一度だけ読む（一度しか読めない反復子を、集まりと決まりの版で 2 回読まない。K2-03 と同じ）。
+  const bs = bands == null ? [] : [...bands];
   const all = row.observed && typeof row.observed === "object" ? (row.observed as { upTo?: number } & Record<string, { n?: number } | number | undefined>) : null;
   const obs = item !== "rain" && all && typeof all[item] === "object" ? (all[item] as { n?: number }) : null;
   const seen = obs != null;
@@ -44,7 +47,7 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
     ...(seen ? { soFar: true as const, ...(typeof all?.upTo === "number" ? { soFarUntil: all.upTo } : {}), ...(typeof obs.n === "number" ? { soFarAt: obs.n } : {}) } : {}),
   };
   return {
-    key: { place, item, grain: "day", span: setOf([row.date], bands), side: "value", def: dayDef(item, seen ? "soFar" : fc ? "forecast" : "observed"), rev: DAY_REV },
+    key: { place, item, grain: "day", span: setOf([row.date], bs), side: "value", def: dayDef(item, seen ? "soFar" : fc ? "forecast" : "observed"), rev: DAY_REV, rules: rulesOf("day.target", bs.length > 0 && "band.complete") },
     value,
     marks,
     conds: {},

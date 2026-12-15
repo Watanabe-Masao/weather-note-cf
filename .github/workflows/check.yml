@@ -37,6 +37,9 @@ jobs:
       # データの形の版の見張り（2026-11-25）：PR のとき、main の一覧と比べて、前の版の書き換え・版の上げ忘れを止める。
       - if: github.event_name == 'pull_request'
         run: git fetch --depth=1 origin "${{ github.base_ref }}" && node scripts/check-data-shape.mjs "origin/${{ github.base_ref }}"
+      # 決まりの小さな版の見張り（12/15 意味の鍵の再審査 MK-07・T26）：main の記録と比べて、前の版の境目の期待の書き換えを止める。
+      - if: github.event_name == 'pull_request'
+        run: node scripts/check-rule-versions.mjs "origin/${{ github.base_ref }}"
       # WPE への影響（外部レビュー ER-05、2026-12-02）：PR の差分から、影響する変数 → 演算 → 組み合わせ → 使っている所を、実行のまとめに書く。
       # 知らせるだけで、落とさない（落とすのは版・指紋・golden の試験）。差分を取るため、元の枝との共通の祖先まで取りに行く。
       - if: github.event_name == 'pull_request'

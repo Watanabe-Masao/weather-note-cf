@@ -108,6 +108,62 @@
      ]
     }
    ]
+  },
+  {
+   "id": "NEG-RV",
+   "rule": "（確かめ）決まりの版の試験は、意味が同じまま内部の名前や言葉を替えただけなら落ちない（両側の試験の、通る側。12/15 09:51 渡辺さん）",
+   "weight": "必須",
+   "answers": [],
+   "mutations": [
+    {
+     "id": "NEG-RV-a",
+     "why": "帯の入口の内部の名前を替える（twice → doubled）",
+     "file": "src/bandRow.ts",
+     "find": "const twice = new Set(hours.filter((r, i) => hours.findIndex((x) => x.n === r.n) !== i).map((r) => r.n));\n  const at = new Map(hours.filter((r) => !twice.has(r.n))",
+     "replace": "const doubled = new Set(hours.filter((r, i) => hours.findIndex((x) => x.n === r.n) !== i).map((r) => r.n));\n  const at = new Map(hours.filter((r) => !doubled.has(r.n))",
+     "expectVerdict": "守られていない",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "band.complete：今の版",
+       "wrong": "内部の名前を替えただけなので落ちない",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "NEG-RV-b",
+     "why": "計画が断るときの言葉を替える（断ることは同じ）",
+     "file": "shared/claims/plan.ts",
+     "find": "\"比べ方の計画：日の順でない、または同じ日が 2 つある\"",
+     "replace": "\"比べ方の計画：日が昇順でない（重なりも）\"",
+     "expectVerdict": "守られていない",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "pair.plan：今の版",
+       "wrong": "内部の名前を替えただけなので落ちない",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "NEG-RV-c",
+     "why": "日の主張の出どころの言葉を替える（対象の決め方は同じ）",
+     "file": "shared/claims/day.ts",
+     "find": "\"日の行の雨（WeatherRow.rain）\"",
+     "replace": "\"日の行の降水量（WeatherRow.rain）\"",
+     "expectVerdict": "守られていない",
+     "catch": [
+      {
+       "file": "test/data/rule-versions.test.ts",
+       "test": "day.target：今の版",
+       "wrong": "内部の名前を替えただけなので落ちない",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": []
