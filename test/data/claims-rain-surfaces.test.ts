@@ -28,7 +28,7 @@ describe("同じ組の差を、タイルの文字と AI に渡す数が使う（
     expect([diff.conds.pairA, diff.conds.pairB, diff.conds.pairs, claimDiffText(diff, 1)]).toEqual([62.5, 48, 29, "+14.5（29日で）"]);
   });
   it("AI に渡す雨の比べも同じ組（62.5 と 48.0、29／30 日）", () => {
-    const w = reviewWireOf({ month: MONTH, sel: MONTH_DAYS, a, b, pr, recent: undefined, standouts: [] });
+    const w = reviewWireOf({ month: MONTH, sel: MONTH_DAYS, a, b, pr, recent: undefined, standouts: [], rainDiff: diff });
     expect(w?.rain && "pair" in w.rain ? w.rain.pair : null).toEqual({ a: 62.5, b: 48, days: 29, of: 30 });
   });
 });

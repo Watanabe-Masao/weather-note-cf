@@ -17,8 +17,9 @@ import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { yearRainClaims } from "../../shared/claims/period";
+import { claimKeyText, yearRainClaims } from "../../shared/claims/period";
 import { planFor } from "../../shared/claims/plan";
+import { tap } from "../claimTap";
 import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, type Pairs, pairsWithOnlyOf, InsufficientNote, overTag, recentDays, recentLeanOf, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, TILE_DIGITS, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { useDrawnWidth } from "./useDrawnWidth";
@@ -136,7 +137,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         {leanRecent.length > 0 && <p className="month-lean-normal">ここ5年と比べると、{leanRecent.join("、")}。</p>}
         <div className="month-tiles">
           <Tile name="平均気温" a={a} b={b} k="temp" pair={pr.temp} unit="℃" digits={TILE_DIGITS.temp} color={DATA.mean} recent={rc?.temp} mark={!!scope} />
-          <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} claims={rainTile} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
+          <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} claims={rainTile && { a: tap("year.rainTile.a", store, rainTile.a), diff: tap("year.rainTile.diff", store, rainTile.diff) }} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
           <Tile name="日照" a={a} b={b} k="sun" pair={pr.sun} unit="時間" digits={TILE_DIGITS.sun} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
         </div>
         <RecentScopeNote text={scope} />
@@ -160,7 +161,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         <>
           <GraphReadout title="年の値" unit="" dates={{ a: `’${year.slice(2)}`, b: `’${prev.slice(2)}` }} rows={rows} />
           <OverNote a={a} b={b} keys={["max", "min"]} />
-          <PairNote pairs={pr} keys={["temp", "max", "min", "rain", "rainDays", "sun", "hot25", "hot30"]} />
+          <PairNote pairs={tap("year.pairNote", store, pr, rainTile && claimKeyText(rainTile.diff.key))} keys={["temp", "max", "min", "rain", "rainDays", "sun", "hot25", "hot30"]} />
           <p className="chart-key-note">雨の日は1mm以上、夏日は最高25℃以上、真夏日は30℃以上、冬日は最低0℃未満の日。</p>
           <YearStandouts standouts={standouts} loading={a.loading} onMonth={onMonth} />
         </>

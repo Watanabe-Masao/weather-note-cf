@@ -2388,6 +2388,103 @@
      ]
     }
    ]
+  },
+  {
+   "id": "Y20",
+   "rule": "試験の中の照合（T35）：同じ鍵・同じ入力なら、月の雨のタイル・注記・AI に渡す数、年の雨のタイルと注記、月の日のカードと 1 日の画面、今日の最高・最低・雨（1 日の画面・ひと目・日のまとめ）が、使った日・組の数・確定前・値・向き・保証・印で食い違わない。訂正の前と後は別の入力。AI に渡す直前に、雨の組が主張の組と同じか確かめる",
+   "weight": "必須",
+   "source": "12/15 意味の鍵の再審査 MK-12・K2-09・修正 5（T35）、渡辺さん 12/15 09:51",
+   "scope": "src/claimTap.ts で拾う所と src/monthWire.ts samePairOf",
+   "canon": {
+    "define": "test/support/t35.ts compare",
+    "compute": "shared/claims/period.ts・shared/claims/day.ts",
+    "use": [
+     "src/ui/MonthReview.tsx",
+     "src/ui/YearReview.tsx",
+     "src/ui/DayDetail.tsx",
+     "src/ui/DayGlance.tsx",
+     "src/ui/DaySummaryCard.tsx",
+     "src/monthWire.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "Y20-a",
+     "why": "差の主張の使った日を、B の日から作る（タイルの差と注記の組が食い違う）。AI に渡す直前の確かめが組を渡さなくなり、照合では AI に渡す数が読めなくなる（タイルと注記の食い違いより先に出る）",
+     "file": "shared/claims/period.ts",
+     "find": "...(pr.used?.a.length ? { used: setOf(pr.used.a, p.plan.bands) } : {}),",
+     "replace": "...(pr.used?.a.length ? { used: setOf(pr.used.b, p.plan.bands) } : {}),",
+     "catch": [
+      {
+       "file": "test/data/t35-claims.test.ts",
+       "test": "食い違い・未接続・重複・登録の鍵との違いが無い",
+       "wrong": "読めない month.reviewTrial",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y20-b",
+     "why": "注記に渡す所を拾わない（照らす所が黙って減る）",
+     "file": "src/ui/MonthReview.tsx",
+     "find": "<PairNote pairs={tap(\"month.pairNote\", store, pr, rainClaims ? claimKeyText(rainClaims[2]!.key) : undefined)}",
+     "replace": "<PairNote pairs={pr}",
+     "catch": [
+      {
+       "file": "test/data/t35-claims.test.ts",
+       "test": "食い違い・未接続・重複・登録の鍵との違いが無い",
+       "wrong": "未接続 month.pairNote",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y20-c",
+     "why": "ひと目の最高を、日の対象の決まりを通さない主張にする（1 日の画面と食い違う）",
+     "file": "src/ui/DayGlance.tsx",
+     "find": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)), 1)",
+     "replace": "claimValueText(tap(`glance.${date}.${k}`, store, { ...dayValueClaim(row, station, k), marks: {} }), 1)",
+     "catch": [
+      {
+       "file": "test/data/t35-claims.test.ts",
+       "test": "食い違い・未接続・重複・登録の鍵との違いが無い",
+       "wrong": "食い違い glance.2026-12-13.max：結果の marks",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y20-d",
+     "why": "AI に渡す直前に、雨の組を主張と照らさない",
+     "file": "src/monthWire.ts",
+     "find": "return p && (k !== \"rain\" || samePairOf(p, rainDiff)) ?",
+     "replace": "return p ?",
+     "catch": [
+      {
+       "file": "test/data/month-wire-pair.test.ts",
+       "test": "合計と組の数が同じ別の 29 組（11/9 を除いた）は渡さない",
+       "wrong": "{ a: 30, b: 20, days: 29, of: 30 }",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "Y20-e",
+     "why": "組の確かめで、使った日を照らさない（数と和だけ）",
+     "file": "src/monthWire.ts",
+     "find": " && JSON.stringify(k.used ?? null) === JSON.stringify(p.used.a.length ? setOf(p.used.a) : null);",
+     "replace": ";",
+     "catch": [
+      {
+       "file": "test/data/month-wire-pair.test.ts",
+       "test": "合計と組の数が同じ別の 29 組（11/9 を除いた）は渡さない",
+       "wrong": "true",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [
