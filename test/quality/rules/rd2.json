@@ -376,7 +376,7 @@
     },
     {
      "id": "RM16",
-     "why": "年の概要：雨の入口に、相手の無い日（2/29）を渡さない（1d から、年の雨は雨の入口の入力 rainInputOf を通る。前は pairsWithOnlyOf の呼び方）",
+     "why": "年の概要：雨の入口に、相手の無い日（2/29）を渡さない（1d から、年の雨は雨の入口の入力 rainInputOf を通る。前は pairsWithOnlyOf の呼び方）。入口は、計画と違う入力を断る（#1081 の checkInput）",
      "file": "src/periodRainInput.ts",
      "find": "    onlyA: side(plan.onlyA),",
      "replace": "    onlyA: side([]),",
@@ -385,7 +385,7 @@
       {
        "file": "test/data/month-parts.test.ts",
        "test": "年の概要の本体が渡す物（RM16・N10） 年の雨の前年との差は、2/29 を足した暦の差 +10.0（RM16：2/29 を足さない入口を呼ばない）",
-       "wrong": "−10.0",
+       "wrong": "Error: 雨の入口：onlyA の日が計画の日と違う",
        "exact": true
       }
      ]
