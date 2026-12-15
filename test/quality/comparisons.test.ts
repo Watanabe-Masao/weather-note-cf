@@ -112,8 +112,10 @@ const glanceBars = (store: unknown, date: string, item?: string) =>
 /** 比べのまとめ：列の名前（今日・昨日など）と、項目の行（値 見出し 差 値）。 */
 const summaryLine = (store: unknown, target: string, other: string, label: string) => {
   const t = renderPart(CompareSummary as never, { store, station: STATION, target, other, today: T, all: true } as never);
-  const row = new RegExp(`\\S+ ${label} \\S+ \\S+`).exec(t)?.[0];
-  return row ? [`${t.split(" ")[0]} ${row}`] : [];
+  // 行の見出しは今日ここまでの観測なら「今日ここまでの最高」（決定 ①）。向きが決まらないときの添え書きは行の下の 1 行（cs-sofar）。
+  const row = new RegExp(`\\S+ (?:今日ここまでの)?${label} \\S+ \\S+`).exec(t)?.[0];
+  const note = new RegExp(`(?:今日ここまでの)?${label.replace(/[℃mm]+$/, "")}は、このあと\\S+ことがある`).exec(t)?.[0];
+  return row ? [`${t.split(" ")[0]} ${row}`, ...(note ? [note] : [])] : [];
 };
 /** 比べる表：対象の日の列の値と、比べる日の列の差（「最高差」など）を 1 つの行に。 */
 const boardLine = (store: unknown, target: string, other: string, id: string, label: string) =>
@@ -142,7 +144,9 @@ const boardLine = (store: unknown, target: string, other: string, id: string, la
       const a = col(target);
       const o = col(other);
       if (!a || !o) return "";
-      return `${label} ${head(a)} ${value(a)} ${head(o)} ${value(o)} ${label}差 ${o.querySelector(".cell-diff")?.textContent?.trim() ?? ""}`;
+      // 表の下の注（決定 ①：見出しは列ごとに分けられないので、今日ここまでの範囲は注で 1 回言う）は、表の行と一緒に読む形で前に置く。
+      const note = b.querySelector(".board-sofar")?.textContent?.trim();
+      return `${note ? `${note}。` : ""}${label} ${head(a)} ${value(a)} ${head(o)} ${value(o)} ${label}差 ${o.querySelector(".cell-diff")?.textContent?.trim() ?? ""}`;
     },
   );
 
@@ -257,8 +261,6 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
  * 持ち主：rd-20（直すのはメイン）。戻す条件：その所が、今日ここまで（A）・資料不足（B）の決まりで言うように直したら、ここから外す（it に戻る）。
  */
 const KNOWN: Record<string, string> = {
-  "比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells） A": "今日の最高（今日ここまで 20.0）を「最高」の行で出し、差 −4.0・+8.0 を見込みなしで出す",
-  "比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A": "比べる日の列の「最高差」が、今日ここまでの最高との差（−4.0・+8.0）を見込みなしで出す",
   // 12/15 21:16 渡辺さんの決定 ①（今日ここまでの差は「見込み」と言わず、主語を今日ここまでに、向きが決まらないときは「このあと上がることがある」）で外れた 2 つ。
   "1 日の画面の前後の比べと前後 1 か月（shared/insights の dayFlow・dayMonth、材料は dayInputOf） A": "今日ここまでの最高が相手より低い・ほぼ同じとき、差（4.0）と下がり幅・上がり幅を「見込み」で言う（決定 ① の前の決まり）",
   "日のまとめの札の差（src/ui/DaySummaryCard.tsx） A": "今日ここまでの最高が相手より低いとき、「このあと上がることがある」を言わない",

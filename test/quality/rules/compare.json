@@ -1732,6 +1732,84 @@
     "pairInsights"
    ],
    "fills": []
+  },
+  {
+   "id": "C24",
+   "rule": "比べのまとめと比べる表：今日ここまでの観測なら範囲を言う。まとめは行の見出しを「今日ここまでの最高」にし、向きがまだ決まらないときは行の下に「今日ここまでの最高は、このあと上がることがある」。比べる表は見出しが列ごとに分けられないので、表の下に 1 回「今日の最高は今日ここまでの値で、差は今日ここまでの最高との差」と言い、比べる日に対して向きが決まらないときは「このあと上がることがある」（12/15 21:16 決定 ①、比較のグラフの todayLead と同じ決まり）",
+   "weight": "必須",
+   "source": "12/15 rd-20 の食い違い（#1102）、渡辺さんの決定 ①（21:16）",
+   "scope": "src/ui/CompareSummary.tsx の行・src/ui/CompareBoard.tsx の表の下の注",
+   "canon": {
+    "define": "src/ui/chartDiff.ts todayLead",
+    "compute": "src/ui/chartDiff.ts todayLead",
+    "use": [
+     "src/ui/CompareSummary.tsx",
+     "src/ui/CompareBoard.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "C24-a",
+     "why": "まとめの行の見出しで今日ここまでを言わない（前の形「最高」）",
+     "file": "src/ui/CompareSummary.tsx",
+     "find": "r(\"max\", \"temp\", lead(\"max\", \"最高\").label,",
+     "replace": "r(\"max\", \"temp\", \"最高\",",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells） A：A 今日ここまで",
+       "wrong": "を1 日の最高として言っている",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "C24-b",
+     "why": "まとめで、向きが決まらないのに添え書きを出さない",
+     "file": "src/ui/CompareSummary.tsx",
+     "find": "? lead(r.key, r.label).note : undefined;",
+     "replace": "? undefined : undefined;",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells） A：A 今日ここまで",
+       "wrong": "向きがまだ決まらないのに",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "C24-c",
+     "why": "比べる表で今日ここまでの範囲を言わない（前の形）",
+     "file": "src/ui/CompareBoard.tsx",
+     "find": "{soFarNote && <p className=\"compare-gap board-sofar\">{soFarNote}</p>}",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A：A 今日ここまで",
+       "wrong": "が無い：最高 ",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "C24-d",
+     "why": "比べる表で、向きが決まらないのに添え書きを出さない",
+     "file": "src/ui/CompareBoard.tsx",
+     "find": "const note = leads.find((e) => e.l.note)?.l.note;",
+     "replace": "const note = undefined as string | undefined;",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A：A 今日ここまで",
+       "wrong": "向きがまだ決まらないのに",
+       "exact": false
+      }
+     ]
+    }
+   ]
   }
  ],
  "layers": "層 1 共通・層 2 型（test/support/packages/*.ts、当てる関数は test/quality/packages.test.ts）・層 3 個別。docs/test-quality.md「試験の層」",

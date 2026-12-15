@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "0189f3e3",
- "at": "2026-12-15T12:36:04.690Z",
+ "head": "480f1a9d",
+ "at": "2026-12-15T14:04:00.509Z",
  "results": [
   {
    "rule": "C01",
@@ -1452,6 +1452,110 @@
      "message": "Error: K1 観測だけの場面なのに「見込み」：雨 12.6mmの見込み",
      "received": [
       "Error: K1 観測だけの場面なのに「見込み」：雨 12.6mmの見込み\nK1 観測だけの場面なのに「見込み」：日照 9.0時間の見込み。日の出 6:45・日の入り 16:59\nK4 資料不足の値 12.6 を印なしで言っている：雨 12.6mmの見込み]（資料不足）"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C24",
+   "mutation": "C24-a",
+   "why": "まとめの行の見出しで今日ここまでを言わない（前の形「最高」）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "を1 日の最高として言っている",
+   "catch": [
+    {
+     "file": "test/quality/comparisons.test.ts",
+     "test": "層 2 差や比べの文を作る所（比べの登録） 比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells） A：A 今日ここまで",
+     "wrong": "を1 日の最高として言っている",
+     "exact": false,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: A 相手 24℃（今日ここまでより高い）：今日ここまでの差 4.0 を1 日の最高として言っている：今日 20.0 最高℃ −4.0 24.0",
+     "received": [
+      "Error: A 相手 24℃（今日ここまでより高い）：今日ここまでの差 4.0 を1 日の最高として言っている：今日 20.0 最高℃ −4.0 24.0\nA 相手 12℃（今日ここまでより低い）：今日ここまでの差 8.0 を1 日の最高として言っている：今日 20.0 最高℃ +8.0 12.0"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C24",
+   "mutation": "C24-b",
+   "why": "まとめで、向きが決まらないのに添え書きを出さない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "向きがまだ決まらないのに",
+   "catch": [
+    {
+     "file": "test/quality/comparisons.test.ts",
+     "test": "層 2 差や比べの文を作る所（比べの登録） 比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells） A：A 今日ここまで",
+     "wrong": "向きがまだ決まらないのに",
+     "exact": false,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：今日 20.0 今日ここまでの最高℃ −4.0 24.0",
+     "received": [
+      "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：今日 20.0 今日ここまでの最高℃ −4.0 24.0"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C24",
+   "mutation": "C24-c",
+   "why": "比べる表で今日ここまでの範囲を言わない（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "が無い：最高 ",
+   "catch": [
+    {
+     "file": "test/quality/comparisons.test.ts",
+     "test": "層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A：A 今日ここまで",
+     "wrong": "が無い：最高 ",
+     "exact": false,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：最高 12/13日今日 20.0 12/14日 24.0 最高差 −4.0",
+     "received": [
+      "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：最高 12/13日今日 20.0 12/14日 24.0 最高差 −4.0\nA 相手 24℃（今日ここまでより高い）：今日ここまでの差 4.0 を1 日の最高として言っている：最高 12/13日今日 20"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C24",
+   "mutation": "C24-d",
+   "why": "比べる表で、向きが決まらないのに添え書きを出さない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "向きがまだ決まらないのに",
+   "catch": [
+    {
+     "file": "test/quality/comparisons.test.ts",
+     "test": "層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A：A 今日ここまで",
+     "wrong": "向きがまだ決まらないのに",
+     "exact": false,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：今日の最高は今日ここまでの値で、差は今日ここまでの最高との差。最高 12/13日今日 20.0 12/14日 24.0 最高差 −4.0",
+     "received": [
+      "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：今日の最高は今日ここまでの値で、差は今日ここまでの最高との差。最高 12/13日今日 20.0 12/14日 24.0 最高差 −4.0"
      ],
      "reason": "狙った誤答で落ちた"
     }
