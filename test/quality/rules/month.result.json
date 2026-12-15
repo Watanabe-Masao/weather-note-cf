@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "ce8410b6",
- "at": "2026-12-15T04:03:00.683Z",
+ "head": "5545ad5f",
+ "at": "2026-12-15T04:24:22.455Z",
  "results": [
   {
    "rule": "Y6",
@@ -1064,9 +1064,9 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '{\"v\":0,\"lower\":true,\"pair\":{\"a\":0,\"b\"…' to be '渡さない' // Object.is equality",
+     "message": "AssertionError: expected '{\"v\":0,\"lower\":true,\"prevDays\":0}' to be '渡さない' // Object.is equality",
      "received": [
-      "{\"v\":0,\"lower\":true,\"pair\":{\"a\":0,\"b\"…"
+      "{\"v\":0,\"lower\":true,\"prevDays\":0}"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2739,6 +2739,136 @@
      "message": "Error: 出た：\"v3|47893|rain|day|2026-11-01..2026-11-01|||value|||day.rain@3|day.target@1\"",
      "received": [
       "Error: 出た：\"v3|47893|rain|day|2026-11-01..2026-11-01|||value|||day.rain@3|day.target@1\"\n要る：\"v3|47893|rain|day|2026-11-01..2026-11-01|||value|||day.rain@1|day.tar"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y20",
+   "mutation": "Y20-a",
+   "why": "差の主張の使った日を、B の日から作る（タイルの差と注記の組が食い違う）。AI に渡す直前の確かめが組を渡さなくなり、照合では AI に渡す数が読めなくなる（タイルと注記の食い違いより先に出る）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "読めない month.reviewTrial",
+   "catch": [
+    {
+     "file": "test/data/t35-claims.test.ts",
+     "test": "食い違い・未接続・重複・登録の鍵との違いが無い",
+     "wrong": "読めない month.reviewTrial",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: T35: expected '読めない month.reviewTrial' to be '' // Object.is equality",
+     "received": [
+      "読めない month.reviewTrial"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y20",
+   "mutation": "Y20-b",
+   "why": "注記に渡す所を拾わない（照らす所が黙って減る）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "未接続 month.pairNote",
+   "catch": [
+    {
+     "file": "test/data/t35-claims.test.ts",
+     "test": "食い違い・未接続・重複・登録の鍵との違いが無い",
+     "wrong": "未接続 month.pairNote",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: T35: expected '未接続 month.pairNote' to be '' // Object.is equality",
+     "received": [
+      "未接続 month.pairNote"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y20",
+   "mutation": "Y20-c",
+   "why": "ひと目の最高を、日の対象の決まりを通さない主張にする（1 日の画面と食い違う）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "食い違い glance.2026-12-13.max：結果の marks",
+   "catch": [
+    {
+     "file": "test/data/t35-claims.test.ts",
+     "test": "食い違い・未接続・重複・登録の鍵との違いが無い",
+     "wrong": "食い違い glance.2026-12-13.max：結果の marks",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: T35: expected '食い違い glance.2026-12-13.max：結果の marks' to be '' // Object.is equality",
+     "received": [
+      "食い違い glance.2026-12-13.max：結果の marks"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y20",
+   "mutation": "Y20-d",
+   "why": "AI に渡す直前に、雨の組を主張と照らさない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "{ a: 30, b: 20, days: 29, of: 30 }",
+   "catch": [
+    {
+     "file": "test/data/month-wire-pair.test.ts",
+     "test": "合計と組の数が同じ別の 29 組（11/9 を除いた）は渡さない",
+     "wrong": "{ a: 30, b: 20, days: 29, of: 30 }",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected { a: 30, b: 20, days: 29, of: 30 } to be undefined // Object.is equality",
+     "received": [
+      "{ a: 30, b: 20, days: 29, of: 30 }"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "Y20",
+   "mutation": "Y20-e",
+   "why": "組の確かめで、使った日を照らさない（数と和だけ）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "true",
+   "catch": [
+    {
+     "file": "test/data/month-wire-pair.test.ts",
+     "test": "合計と組の数が同じ別の 29 組（11/9 を除いた）は渡さない",
+     "wrong": "true",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected true to be false // Object.is equality",
+     "received": [
+      "true"
      ],
      "reason": "狙った誤答で落ちた"
     }
