@@ -1263,8 +1263,8 @@
      "id": "C22-t",
      "why": "日のまとめの札で、資料不足の値から差を作る（前の形。値は主張から「]」つき、差だけ行の値から）",
      "file": "src/ui/DaySummaryCard.tsx",
-     "find": "a && b && !seriesInsufficient(a, k) && !seriesInsufficient(b, k) ?",
-     "replace": "a && b ?",
+     "find": "a && b && !seriesInsufficient(a, k) && !seriesInsufficient(b, k) && !closingPending(a, k) && !closingPending(b, k) ?",
+     "replace": "a && b && !closingPending(a, k) && !closingPending(b, k) ?",
      "catch": [
       {
        "file": "test/data/summary-card-insufficient.test.ts",
