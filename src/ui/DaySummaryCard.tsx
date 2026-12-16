@@ -13,6 +13,7 @@ import { STORM, stormOfRow, type StormLevel } from "../../shared/storm";
 import type { WeatherRow } from "../../shared/types";
 import { hourlyExtreme } from "../chartMetrics";
 import type { WeatherStore } from "../data/store";
+import { restTempFor } from "./restTemp";
 import { Priority } from "../data/plan";
 import { kindLabel } from "./CompareBoard";
 import { seriesInsufficient } from "../compareBoardRead";
@@ -86,7 +87,7 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   const today = jstToday();
   // 今日ここまでの観測で、相手に対して向きがまだ決まらないとき（今日ここまでの最高が相手以下など）は、表の下に 1 回添える
   // （12/15 21:16 決定 ①。比較のグラフの todayLead と同じ決まり。差の数は今日ここまでの観測の事実なので出したまま）。
-  const soFarNote = (["max", "min"] as const).map((k) => ({ k, l: todayLead(a, station, { key: k, label: k === "max" ? "最高" : "最低" }, num(a?.[k]), num(b?.[k]), 1, date, today) })).find((x) => x.l.note);
+  const soFarNote = (["max", "min"] as const).map((k) => ({ k, l: todayLead(a, station, { key: k, label: k === "max" ? "最高" : "最低" }, num(a?.[k]), num(b?.[k]), 1, date, today, restTempFor(store, station, date, today)) })).find((x) => x.l.note);
   useEffect(() => store?.prefetch(station, insightDates(date), "summary-insights"), [store, station, date]);
   const tyOther = other ? typhoonOn(other) : null;
   const tyPair = other && ty !== "unknown" && tyOther !== "unknown" ? { target: ty !== "none", compare: tyOther !== "none" } : null;

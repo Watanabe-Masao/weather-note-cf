@@ -7,6 +7,7 @@ import type { WeatherRow } from "../../shared/types";
 import { WeatherIcon, wxMarkClass } from "./WeatherIcon";
 
 import { fig, rainPartNote, restWord, splitToday, t1, shownOf, type Shown, type SplitGroup } from "../todaySplit";
+import type { NextLow } from "../nextMorning";
 import { formatNumber } from "../../shared/numbers";
 
 
@@ -15,13 +16,16 @@ export function TodaySplit({
   station,
   group,
   nextMin,
+  nowTemp,
   hourNow,
 }: {
   rows: WeatherRow[] | null;
   station: string;
   group: SplitGroup;
-  /** 明日の最低（表と同じ書き方の文字。夜の冷え込みは明日の朝の最低で言う、2026-11-24 渡辺さん C） */
-  nextMin: string | null;
+  /** 明日の最低（値と、表と同じ書き方の文字。夜の冷え込みは明日の朝の最低で言う、2026-11-24 渡辺さん C） */
+  nextMin: NextLow | null;
+  /** 今の観測の気温（アメダスのいちばん新しい 10 分）。明日の朝を「下がりそう」と言うかの決め手（src/nextMorning.ts）。無ければ null。 */
+  nowTemp: number | null;
   /** 今の時（0〜23、日本時間）。「このあと」をこの時より後の予報の時間にする。渡さなければ観測の最後の次から（前の形）。 */
   hourNow?: number;
 }) {
@@ -92,7 +96,7 @@ export function TodaySplit({
       </div>
     );
   };
-  const word = restWord(s, group, nextMin);
+  const word = restWord(s, group, nextMin, nowTemp);
   return (
     <section className="ts" aria-label="今日：ここまでの観測と、このあとの予報">
       <div className="ts-cells">

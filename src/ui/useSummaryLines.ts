@@ -22,7 +22,7 @@ export function useSummaryLines(store: WeatherStore | null, station: string, dat
   const next = date === today ? store?.getDay(station, addDays(date, 1)) : null;
   const nextRow = next?.state === "ready" ? next.row : null;
   const nextLow = dayHighLow(nextRow).min;
-  const nextMin = nextLow == null ? null : dayFigure(nextRow, "min", nextLow);
+  const nextMin = nextLow == null ? null : { v: nextLow, text: dayFigure(nextRow, "min", nextLow) };
   const feelSettings = useContext(FeelContext);
   const sunTimes = useMemo(() => shownSun(date, station), [date, station]);
   const latest = date === today ? (store?.getLatest(station) ?? null) : null;

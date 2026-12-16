@@ -782,12 +782,12 @@
      "id": "C19-c",
      "why": "今日の範囲を見ない（前の形：見込みは先の日だけ）",
      "file": "src/ui/chartDiff.ts",
-     "find": "  if (scope?.soFar) {",
-     "replace": "  if (false) {",
+     "find": "const scope = day === today && row && station && (s.key === \"max\"",
+     "replace": "const scope = false && row && station && (s.key === \"max\"",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
-       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと上がることがあると添える（見込みは付けない）",
+       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと変わることがあると添える（見込みは付けない）",
        "wrong": "最高は前年同曜日より 4.0℃ 低い",
        "exact": true
       }
@@ -797,27 +797,27 @@
      "id": "C19-d",
      "why": "今日ここまでの観測で言い切るとき、主語に範囲を言わない",
      "file": "src/ui/chartDiff.ts",
-     "find": "label: `今日ここまでの${s.label}`, future: false, soFar: true",
-     "replace": "label: s.label, future: false, soFar: true",
+     "find": "return { label: `今日ここまでの${s.label}`, future: false, soFar: true, ...(note ? { note } : {}) };",
+     "replace": "return { label: s.label, future: false, soFar: true, ...(note ? { note } : {}) };",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
-       "test": "今日ここまで 20℃・前年同曜日 12℃（高い）は、今日ここまでの最高として言い切る",
-       "wrong": "最高は前年同曜日より 8.0℃ 高い",
+       "test": "今日ここまで 20℃・前年同曜日 12℃（高い）も、このあとの予報が無いので同じ添え書き",
+       "wrong": "最高は前年同曜日より 8.0℃ 高い（このあと変わることがある）",
        "exact": true
       }
      ]
     },
     {
      "id": "C19-e",
-     "why": "向きがまだ決まらないのに、このあと変わりうることを添えない",
+     "why": "今日ここまでの気温に、このあとの添え書きを付けない（12/16 から、向きでなく、このあとの予報で添える）",
      "file": "src/ui/chartDiff.ts",
-     "find": "...(certain ? {} : { note:",
-     "replace": "...(true ? {} : { note:",
+     "find": "const note = restNote(s.key, a, rest, digits);",
+     "replace": "const note = undefined as string | undefined;",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
-       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと上がることがあると添える（見込みは付けない）",
+       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと変わることがあると添える（見込みは付けない）",
        "wrong": "今日ここまでの最高は前年同曜日より 4.0℃ 低い",
        "exact": true
       }
@@ -827,12 +827,12 @@
      "id": "C19-f",
      "why": "今日ここまでの差に「見込み」を付ける（決定 ① の前の形：一日の差を予想したように読める）",
      "file": "src/ui/chartDiff.ts",
-     "find": "label: `今日ここまでの${s.label}`, future: false,",
-     "replace": "label: `今日ここまでの${s.label}`, future: !certain,",
+     "find": "return { label: `今日ここまでの${s.label}`, future: false, soFar: true, ...(note",
+     "replace": "return { label: `今日ここまでの${s.label}`, future: true, soFar: true, ...(note",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
-       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと上がることがあると添える（見込みは付けない）",
+       "test": "今日ここまで 20℃・前年同曜日 24℃（低い）は、今日ここまでの最高として言い、このあと変わることがあると添える（見込みは付けない）",
        "wrong": "今日ここまでの最高は前年同曜日より 4.0℃ 低い見込み",
        "exact": true
       }

@@ -72,7 +72,7 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
     guarantee: fc ? "forecast" : "observed",
     source: band
       ? `時間ごとの記録から（選んだ時間帯の${item === "rain" ? "和" : item === "max" ? "最高" : "最低"}。予定した時刻がそろった日だけ値にする。src/bandRow.ts bandDayOf）`
-      : item === "rain" ? "日の行の雨（WeatherRow.rain）" : seen ? "今日ここまでの観測（src/data/observed.ts、予報を超えたので観測を優先）" : "日の行の最高・最低（src/sourceTag.ts dayHighLow と同じ値）",
+      : item === "rain" ? "日の行の雨（WeatherRow.rain）" : seen ? "今日ここまでの観測（src/data/observed.ts、予報に届いたので観測を優先）" : "日の行の最高・最低（src/sourceTag.ts dayHighLow と同じ値）",
   };
 }
 

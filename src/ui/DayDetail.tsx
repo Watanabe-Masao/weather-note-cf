@@ -245,7 +245,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const next = date === today ? store?.getDay(station, addDays(date, 1)) : null;
   const nextRow = next?.state === "ready" ? next.row : null;
   const nextLow = dayHighLow(nextRow).min;
-  const nextMin = nextLow == null ? null : dayFigure(nextRow, "min", nextLow);
+  const nextMin = nextLow == null ? null : { v: nextLow, text: dayFigure(nextRow, "min", nextLow) };
   const latest = date === today ? (store?.getLatest(station) ?? null) : null;
   // まとめの6行（src/ui/useSummaryLines.ts、その日の要約と同じ行）。
   const lines = useSummaryLines(store, station, date, today, { saysNextMorning, air: group === "summary" });
@@ -443,7 +443,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         {group === "sky" && <SunLine station={station} date={date} />}
         <HourFace store={store} station={station} target={date} compareDate={null} metric={metric} today={today} height={200} summary={false} onToggleSun={onToggleSun} />
         {windNote && <p className="dd-note">{windNote}</p>}
-        {date === today && (group === "temp" || group === "rainwind") && <TodaySplit rows={rows} station={station} group={group} nextMin={nextMin} hourNow={jstHour()} />}
+        {date === today && (group === "temp" || group === "rainwind") && <TodaySplit rows={rows} station={station} group={group} nextMin={nextMin} nowTemp={typeof latest?.temp === "number" ? latest.temp : null} hourNow={jstHour()} />}
         {(group === "temp" || group === "rainwind") && <Parts store={store} station={station} date={date} today={today} show={group === "temp" ? "temp" : "prob"} />}
         {group === "temp" && <FeelLine rows={rows} station={station} onOpen={onOpenFeel} />}
         {group === "temp" && tempCompare().length > 0 && (

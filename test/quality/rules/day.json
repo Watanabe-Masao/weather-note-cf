@@ -2004,6 +2004,218 @@
      ]
     }
    ]
+  },
+  {
+   "id": "D23",
+   "rule": "今日の最高・最低は、ここまでの観測が予報に届いたら（同じ値も含む）観測に替える。境目の同じ値は観測の側（「最高の見込み」と予報の印を付けない）（12/16 23:32 実機、段3 中の決まり①）",
+   "weight": "必須",
+   "source": "12/16 23:32〜23:42 の実機（main 2fdbb62）：14 時の観測 17.0℃ と府県の予報の最高 17 が同じなのに、夜も「最高の見込み 17.0」「値の種類 今日 予報」。23:51 渡辺さんの指示書 1",
+   "scope": "src/data/observed.ts overlayObserved／src/sourceTag.ts（出典の言葉）",
+   "canon": {
+    "define": "src/data/observed.ts overlayObserved",
+    "compute": "src/data/observed.ts observedExtremes",
+    "use": [
+     "src/ui/DayGlance.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D23-a",
+     "why": "最高の境目を「超えたら」に戻す（前の形：同じ値は予報のまま）",
+     "file": "src/data/observed.ts",
+     "find": "seen.max.v >= max",
+     "replace": "seen.max.v > max",
+     "catch": [
+      {
+       "file": "test/data/today-observed.test.ts",
+       "test": "今日の最高・最低を観測で替える（D3） 境目：観測が予報の最高と同じ値なら観測に替える（0.1 上も替える、0.1 下は替えない）",
+       "wrong": "15:予報",
+       "exact": true
+      },
+      {
+       "file": "test/data/glance-forecast-label.test.ts",
+       "test": "ひと目の気温の見出し：今日の札で予報の値に「見込み」 観測が予報の最高と同じ値",
+       "wrong": "最高の見込み 17.0",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D23-b",
+     "why": "最低の境目を「下回ったら」に戻す（前の形）",
+     "file": "src/data/observed.ts",
+     "find": "seen.min.v <= min",
+     "replace": "seen.min.v < min",
+     "catch": [
+      {
+       "file": "test/data/today-observed.test.ts",
+       "test": "今日の最高・最低を観測で替える（D3） 境目：観測が予報の最低と同じ値なら観測に替える（0.1 下も替える、0.1 上は替えない）",
+       "wrong": "5:予報",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D24",
+   "rule": "今日の「明日の朝」は、今の観測が明日の最低の予報より高いときだけ下がる向き（「◯℃ まで」「まで下がりそう」）で言う。同じか低い、または今の観測が無いときは「明日の最低の予報は ◯℃」と予報の値だけ。まとめの気温の行と今日の分け方は同じ決め方（src/nextMorning.ts）（12/16 23:32 実機、段3 中の決まり①）",
+   "weight": "必須",
+   "source": "12/16 23:32 の実機（main 2fdbb62）：「いま 11.7℃（23:20観測）。…明日の朝は 12.0℃ まで」。23:51 渡辺さんの指示書 2",
+   "scope": "src/nextMorning.ts／src/daySummaryLines.ts tempLine／src/todaySplit.ts restWord／src/ui/TodaySplit.tsx・DayDetail.tsx・useSummaryLines.ts（値と今の観測を渡す）",
+   "canon": {
+    "define": "src/nextMorning.ts nextMorningFalls",
+    "compute": "src/nextMorning.ts nextMorningWord",
+    "use": [
+     "src/daySummaryLines.ts",
+     "src/todaySplit.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D24-a",
+     "why": "まとめの気温の行だけ前の形に戻す（いつも「まで」）",
+     "file": "src/daySummaryLines.ts",
+     "find": "x.nextMin != null ? nextMorningWord(x.now?.temp, x.nextMin, \"まで\") : null",
+     "replace": "x.nextMin != null ? `明日の朝は ${x.nextMin.text}℃ まで` : null",
+     "catch": [
+      {
+       "file": "test/data/next-morning.test.ts",
+       "test": "明日の朝の言い方は、今の観測と明日の最低の予報で決める（2 か所で同じ） いま 11.7℃・明日の最低 12.0℃（12/16 の実機）",
+       "wrong": "明日の朝は 12.0℃ まで",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D24-b",
+     "why": "今日の分け方だけ前の形に戻す（いつも「まで下がりそう」）",
+     "file": "src/todaySplit.ts",
+     "find": "out.push(nextMorningWord(nowTemp, nextMin, \"まで下がりそう\"));",
+     "replace": "out.push(`明日の朝は ${nextMin.text}℃ まで下がりそう`);",
+     "catch": [
+      {
+       "file": "test/data/next-morning.test.ts",
+       "test": "明日の朝の言い方は、今の観測と明日の最低の予報で決める（2 か所で同じ） いま 11.7℃・明日の最低 12.0℃（12/16 の実機）",
+       "wrong": "明日の朝は 12.0℃ まで下がりそう",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D24-c",
+     "why": "同じ値も下がる向きにする（境目を「以上」に）",
+     "file": "src/nextMorning.ts",
+     "find": "roundJma(nowTemp, 1) > roundJma(next.v, 1)",
+     "replace": "roundJma(nowTemp, 1) >= roundJma(next.v, 1)",
+     "catch": [
+      {
+       "file": "test/data/next-morning.test.ts",
+       "test": "明日の朝の言い方は、今の観測と明日の最低の予報で決める（2 か所で同じ） 同じ値（いま 12.0℃）",
+       "wrong": "明日の朝は 12.0℃ まで",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D25",
+   "rule": "今日ここまでの最高・最低の添え書きは、過ぎたこと（ここまでの観測）とこれから（このあとの予報）を分けて言う：「このあと（◯〜24時）の予報は ◯℃」。このあとの予報がここまでの値を越えうるときだけ「まだ下がりそう／上がりそう」、予報の無い時間（観測待ちを含む）が残るときは「このあと変わることがある」。todayLead を呼ぶ 6 か所（比べる表・ひと目の棒 2・比べのまとめ・グラフ・日のまとめの札）が同じ添え書き（12/16 23:42 実機、段3 中の決まり①）",
+   "weight": "必須",
+   "source": "12/16 23:42 の実機（main 2fdbb62）：残り 18 分・いま 11.7℃・このあとの予報は約 12℃ なのに「ここまでの最低は、このあと下がることがある」。23:46 渡辺さん「過ぎたこととこれからの事を分けて言うのはどうですか？」、23:51 の指示書 3",
+   "scope": "src/ui/chartDiff.ts todayLead・restNote／src/todaySplit.ts restTempOf／src/ui/restTemp.ts restTempFor／呼ぶ所：src/ui/CompareBoard.tsx・DayBars.tsx・CompareSummary.tsx・Chart.tsx・DaySummaryCard.tsx",
+   "canon": {
+    "define": "src/todaySplit.ts restTempOf",
+    "compute": "src/ui/chartDiff.ts todayLead",
+    "use": [
+     "src/ui/CompareBoard.tsx",
+     "src/ui/DayBars.tsx",
+     "src/ui/CompareSummary.tsx",
+     "src/ui/Chart.tsx",
+     "src/ui/DaySummaryCard.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D25-a",
+     "why": "越えるかを見ない（「まだ下がりそう」を言わない）",
+     "file": "src/ui/chartDiff.ts",
+     "find": "if (crosses) parts.push(",
+     "replace": "if (false) parts.push(",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "todayLead（範囲の決め方） 朝 6 時・このあとの予報 8〜15℃・ここまでの最低 9.8℃（越える）",
+       "wrong": "このあと（6〜24時）の予報は 8.0〜15.0℃",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D25-b",
+     "why": "欠けが無くても、いつも「このあと変わることがある」と添える（前の形に近い：時刻も予報も見ない）",
+     "file": "src/ui/chartDiff.ts",
+     "find": "else if (!rest.complete) parts.push(",
+     "replace": "else if (true) parts.push(",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "todayLead（範囲の決め方） 夜 23 時・このあとの予報 12℃・ここまでの最低 9.8℃（越えない）",
+       "wrong": "このあと（23〜24時）の予報は 12.0℃、このあと変わることがある",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D25-c",
+     "why": "観測待ちの時間（最後の観測の次〜今の時）を見ない",
+     "file": "src/todaySplit.ts",
+     "find": "let complete = last >= hourNow;",
+     "replace": "let complete = true;",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "restTempOf（このあとの気温。B02 と同じ分け方） 23 時の観測が届いていない（観測待ち）",
+       "wrong": "true",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D25-d",
+     "why": "日のまとめの札が、このあとの予報を渡さない",
+     "file": "src/ui/DaySummaryCard.tsx",
+     "find": "1, date, today, restTempFor(store, station, date, today)) })).find((x) => x.l.note);",
+     "replace": "1, date, today, null) })).find((x) => x.l.note);",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "このあとの予報の添え書き：todayLead を呼ぶ所が同じ添え書き（12/16 指示書 3） 夜 23:42・このあとの予報 12℃・ここまでの最高 17.0℃",
+       "wrong": "このあと変わることがある",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D25-e",
+     "why": "比べる表が、このあとの予報を渡さない",
+     "file": "src/ui/CompareBoard.tsx",
+     "find": "view.target, today, restTempFor(store, station, view.target, today)) }]",
+     "replace": "view.target, today, null) }]",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "このあとの予報の添え書き：todayLead を呼ぶ所が同じ添え書き（12/16 指示書 3） 夜 23:42・このあとの予報 12℃・ここまでの最高 17.0℃",
+       "wrong": "このあと変わることがある",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [

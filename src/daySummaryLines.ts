@@ -19,6 +19,7 @@ import { meets, TH } from "../shared/weatherThresholds";
 import { WORD_BOUNDS } from "../shared/wpe/ledger";
 import type { Claim } from "../shared/claims/types";
 import { claimValueParts } from "./claimWords";
+import { type NextLow, nextMorningWord } from "./nextMorning";
 
 export type SummaryGroup = "temp" | "rainwind" | "sky" | "air" | "airq";
 
@@ -38,8 +39,8 @@ export interface SummaryInput {
   hours: WeatherRow[] | null;
   /** 日中の肌感の言葉（「肌寒い」など。無ければ null）。 */
   feelWord: string | null;
-  /** 明日の朝の最低（表の明日と同じ書き方の文字。今日だけ、無ければ null）。 */
-  nextMin: string | null;
+  /** 明日の朝の最低（値と、表の明日と同じ書き方の文字。今日だけ、無ければ null）。言い方は src/nextMorning.ts。 */
+  nextMin: NextLow | null;
   /**
    * 日中（太陽基準：昼前＋昼過ぎ＋夕方。shared/timeBands.ts の sunDaytime、その日の 0:00 からの分）。風の行の「日中」はこの範囲
    * （2026-11-30：「日中」は太陽基準。前の 6〜18時は時計の範囲で、気温の行の「日中」と食い違っていた）。
@@ -79,7 +80,7 @@ export interface SummaryInput {
 function tempLine(x: SummaryInput): string {
   // 今日は、いちばん先に今の気温を1つだけ（観測の時刻つき）。湿度・風などの今の値は項目の画面で（2026-11-24 渡辺さん）。
   const now = x.now?.temp != null ? `いま ${formatNumber(x.now.temp, 1)}℃${x.now.at ? `（${x.now.at}観測）` : ""}` : null;
-  const parts = [now, x.feelWord ? `日中は${x.feelWord}` : null, x.nextMin != null ? `明日の朝は ${x.nextMin}℃ まで` : null].filter(Boolean);
+  const parts = [now, x.feelWord ? `日中は${x.feelWord}` : null, x.nextMin != null ? nextMorningWord(x.now?.temp, x.nextMin, "まで") : null].filter(Boolean);
   return parts.length ? parts.join("。") : "—";
 }
 
