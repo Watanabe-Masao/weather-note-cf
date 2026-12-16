@@ -2302,7 +2302,7 @@
       {
        "file": "test/data/rain-weak.test.ts",
        "test": "0.2mm と 0.6mm が混ざる：量は全部の時間の合計",
-       "wrong": "13時ごろから雨の見込み（このあと 合計 0.6mm、0.5mm 以上の雨は 1時間の見込み）",
+       "wrong": "0.6",
        "exact": true
       }
      ]
