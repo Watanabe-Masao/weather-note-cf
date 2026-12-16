@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "b8d9b262",
- "at": "2026-12-16T13:24:29.150Z",
+ "head": "4cce9405",
+ "at": "2026-12-16T14:27:18.072Z",
  "results": [
   {
    "rule": "D2",
@@ -2068,6 +2068,162 @@
      "message": "AssertionError: expected [ '少なくとも 12.4', undefined, false ] to deeply equal [ '少なくとも 12.4', '3.0℃以下', false ]",
      "received": [
       "[ '少なくとも 12.4', undefined, false ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D22",
+   "mutation": "D22-a",
+   "why": "雨なしに終わりを添えない（前の形：予測の届かない先まで雨なしと読める）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "雨なし",
+   "catch": [
+    {
+     "file": "test/ui/radar-brief.test.ts",
+     "test": "雨雲レーダーのチップの言葉 どのこまも雨なしなら「◯時まで雨なし」、一部が読めなければそう添える、全部読めなければ「取れず」",
+     "wrong": "雨なし",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨なし' to be 'あす 3:00まで雨なし' // Object.is equality",
+     "received": [
+      "雨なし"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D22",
+   "mutation": "D22-b",
+   "why": "届く先を、いちばん先のこまでなく最初のこまにする",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "23:15まで雨なし",
+   "catch": [
+    {
+     "file": "test/ui/radar-brief.test.ts",
+     "test": "雨雲レーダーのチップの言葉 今後の雨の一覧が途中まで（105 分＝あす 1:00 まで）なら、そこまでの雨なし（B08）",
+     "wrong": "23:15まで雨なし",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '23:15まで雨なし' to be 'あす 1:00まで雨なし' // Object.is equality",
+     "received": [
+      "23:15まで雨なし"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D22",
+   "mutation": "D22-c",
+   "why": "「◯分後」を一覧の時刻から数える（前の形：時間が過ぎても同じ分を言い続ける）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "30分後",
+   "catch": [
+    {
+     "file": "test/data/rain-ahead.test.ts",
+     "test": "この先の言葉 B10：「◯分後」は今の時計から。一覧から 10 分たてば 30 分後は「20分後」、過ぎたら言わない",
+     "wrong": "30分後",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '30分後' to be '20分後' // Object.is equality",
+     "received": [
+      "30分後"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D22",
+   "mutation": "D22-d",
+   "why": "予測の終わりまで雨のとき、その先も降り続くと言い切る（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "0:15以降も",
+   "catch": [
+    {
+     "file": "test/data/rain-ahead.test.ts",
+     "test": "この先の言葉 B09・B11：予測の終わりまで雨なら「◯まで雨の予測」で、その先は分からない（降り続くと言い切らない）",
+     "wrong": "0:15以降も",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '0:15以降も' to be '0:15まで雨の予測' // Object.is equality",
+     "received": [
+      "0:15以降も"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D22",
+   "mutation": "D22-e",
+   "why": "見出しを 15 時間と決め打ちにする（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "この先15時間",
+   "catch": [
+    {
+     "file": "test/data/rain-ahead.test.ts",
+     "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分しか無ければ「この先7時間」（15 時間と言わない）",
+     "wrong": "この先15時間",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'この先15時間' to be 'この先7時間' // Object.is equality",
+     "received": [
+      "この先15時間"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D22",
+   "mutation": "D22-f",
+   "why": "今後の雨の 1 枚に long の印を付けない（カードが見出しの言葉で探すと、「この先7時間」のときに見つからない。12/16 CI の e2e RN0 で見つかった）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "印なし",
+   "catch": [
+    {
+     "file": "test/data/rain-ahead.test.ts",
+     "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分しか無ければ「この先7時間」（15 時間と言わない）",
+     "wrong": "印なし",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '印なし' to be 'この先7時間' // Object.is equality",
+     "received": [
+      "印なし"
      ],
      "reason": "狙った誤答で落ちた"
     }

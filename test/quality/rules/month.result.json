@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/month.json",
  "only": false,
- "head": "b8d9b262",
- "at": "2026-12-16T13:30:41.661Z",
+ "head": "4cce9405",
+ "at": "2026-12-16T14:33:29.826Z",
  "results": [
   {
    "rule": "Y6",
