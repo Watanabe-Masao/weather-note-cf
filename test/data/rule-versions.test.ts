@@ -95,6 +95,7 @@ const cases: Record<RuleId, () => Record<string, unknown>> = {
     };
     const fc = day(D, { type: "forecast" });
     const seen = { ...fc, max: 20, min: 3, observed: { max: { v: 20, n: 9 }, min: { v: 3, n: 6 }, upTo: 13 } } as WeatherRow;
+    const early = day(D, { provider: "JMA-recent", provisional: true, quality: { max: "partial", min: "partial", rain: "missing" }, rain: null } as Partial<WeatherRow>);
     const st = fakeStore({ days: {}, other: "ready", kind: "fixed", fetchedAt: 1000 });
     const none = (date: string, today: string) => {
       const c = dayClaimOf(st, ST, date, today, "max");
@@ -106,6 +107,11 @@ const cases: Record<RuleId, () => Record<string, unknown>> = {
       観測に替えた今日の最高: at(seen, "max"),
       観測に替えた今日の最低: at(seen, "min"),
       観測に替えた今日の雨は予報のまま: at(seen, "rain"),
+      // @3（12/16）：0 時の締めの前の速報（10 分ごとの観測から作った途中の値）は最高が下限・最低が上限。締めのあとの速報と、気象庁の表の「)」は確定のまま。
+      締めの前の速報の最高: at(early, "max"),
+      締めの前の速報の最低: at(early, "min"),
+      締めのあとの速報の最高: at(day(D, { provider: "JMA-recent", provisional: true, quality: { max: "normal", min: "normal" } }), "max"),
+      表の準正常値の最高: at(day(D, { quality: { max: "partial" } }), "max"),
       行の無い今日: none(D, D),
       行の無い明日: none("2026-11-02", D),
       行の無い昨日: none("2026-10-31", D),

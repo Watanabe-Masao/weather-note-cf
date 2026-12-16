@@ -162,7 +162,7 @@ describe("決まりの版（MK-07・T26、shared/claims/rules.ts）とデータ�
     same([role(month(nov), "a").key.rules, role(month(nov, ["morning"]), "a").key.rules, diffOf(month(nov, ["morning"])).key.rules], ["pair.weekday@1", "band.complete@1+pair.weekday@1", "band.complete@1+pair.weekday@1"]);
   });
   it("日の主張は日の対象の決まりの版を持つ。帯の行なら時間帯の決まりの版も", () => {
-    same([dayValueClaim(row(), "47893", "rain").key.rules, dayValueClaim(row(), "47893", "rain", ["morning"]).key.rules], ["day.target@2", "band.complete@1+day.target@2"]);
+    same([dayValueClaim(row(), "47893", "rain").key.rules, dayValueClaim(row(), "47893", "rain", ["morning"]).key.rules], ["day.target@3", "band.complete@1+day.target@3"]);
   });
   it("決まりの版が違えば別の鍵（定義の版が同じでも）", () => {
     const c = diffOf(month(nov));

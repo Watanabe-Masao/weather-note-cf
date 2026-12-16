@@ -1148,7 +1148,7 @@
      "id": "D12-a",
      "why": "観測に替えた最高を確定の値にする（1 日の最高と同じ意味にしてしまう）",
      "file": "shared/claims/day.ts",
-     "find": "{ kind: seen ? (item === \"max\" ? \"lower\" : \"upper\") : \"fixed\", v, unit }",
+     "find": "{ kind: seen || early ? (item === \"max\" ? \"lower\" : \"upper\") : \"fixed\", v, unit }",
      "replace": "{ kind: \"fixed\", v, unit }",
      "catch": [
       {
@@ -1655,6 +1655,68 @@
        "test": "層 2 差や比べの文を作る所（比べの登録） 1 日の画面の前後の比べと前後 1 か月（shared/insights の dayFlow・dayMonth、材料は dayInputOf） A：A 今日ここまで",
        "wrong": "で言っている：今日ここまでの最高の、1日前から",
        "exact": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D18",
+   "rule": "0 時の締めの前の速報（JMA-recent で品質 partial：前の日の 24 時の観測がまだ無く、最高・最低を 10 分ごとの観測から作った値）の最高は下限、最低は上限。確定の値にしない。気象庁の表の「)」（準正常値）は確定のまま（12/16 渡辺さん、段3 中の決まり①）",
+   "weight": "必須",
+   "source": "12/16 06:45 渡辺さんの依頼 2（dayValueClaim が partial の最高・最低を fixed にしていないか）",
+   "scope": "shared/claims/day.ts dayValueClaim（日の主張を読む画面：ひと目・1 日の画面・日のまとめの札・期間の表の欄）",
+   "canon": {
+    "define": "shared/claims/day.ts dayValueClaim（early）",
+    "compute": "worker/src/amedas.ts aggregateRecentDay（品質 partial）",
+    "use": [
+     "src/claimWords.ts claimValueText"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D18-a",
+     "why": "締めの前の速報の最高・最低を確定の値にする（前の形）",
+     "file": "shared/claims/day.ts",
+     "find": "kind: seen || early ?",
+     "replace": "kind: seen ?",
+     "catch": [
+      {
+       "file": "test/data/claims-closing.test.ts",
+       "test": "締めの前の速報の最高・最低は区間（最高は下限、最低は上限） 最高は下限・最低は上限",
+       "wrong": "[ 'fixed', 'fixed', 'observed', …(2) ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D18-b",
+     "why": "気象庁の表の「)」（準正常値）まで区間にする（出どころを見ない）",
+     "file": "shared/claims/day.ts",
+     "find": "!seen && row.provider === \"JMA-recent\" && q === \"partial\"",
+     "replace": "!seen && q === \"partial\"",
+     "catch": [
+      {
+       "file": "test/data/claims-closing.test.ts",
+       "test": "締めの前の速報の最高・最低は区間（最高は下限、最低は上限） 気象庁の表の「)」",
+       "wrong": "[ 'lower', 'upper' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D18-c",
+     "why": "締めの前の速報の最低を、確定の数の形で見せる（上限を確定と同じ文字にする）",
+     "file": "src/claimWords.ts",
+     "find": "      if (kind === \"upper\") return null;\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/claims-closing.test.ts",
+       "test": "締めの前の速報の最高・最低は区間（最高は下限、最低は上限） 画面の文字",
+       "wrong": "[ '少なくとも 12.4', '少なくとも 3.0' ]",
+       "exact": true
       }
      ]
     }

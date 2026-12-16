@@ -2383,7 +2383,7 @@
       {
        "file": "test/data/claims-key.test.ts",
        "test": "データの訂正（訂正の版 0→3",
-       "wrong": "day.rain@3|day.target@2"
+       "wrong": "day.rain@3|day.target@3"
       }
      ]
     }
