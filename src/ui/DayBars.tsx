@@ -75,7 +75,7 @@ export function DayBars({
     { w: "next", name: nameOf("next"), v: valueOf("next"), fc: rowOf(addDays(date, 1))?.type === "forecast" || addDays(date, 1) > today },
   ];
   const own = bars[2].v;
-  // 向きがまだ決まらない相手（今日ここまでの最高が相手以下など）があれば、図の説明で 1 回だけ「このあと上がることがある」と添える。
+  // 今日ここまでの添え書き（このあとの予報。todayLead、12/16 指示書 3）があれば、図の説明で 1 回だけ添える。
   const note = bars.map((b) => (b.w === "self" ? undefined : todayLead(rowOf(date), station, { key, label: "" }, own, b.v, digits, date, today, rest).note)).find(Boolean);
   // 気温：1か月の流れ（はっきりした流れのときだけ、要約の文と同じ計算）。
   let trend: number | null = null;
