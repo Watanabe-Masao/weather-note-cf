@@ -198,9 +198,13 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   });
   // 今日ここまでの観測（12/15 21:16 決定 ①、#1102 の食い違い）：行の見出しで範囲を言い、向きがまだ決まらないときは行の下に 1 行添える（比較のグラフの todayLead と同じ決まり）。
   // 見出しは「ここまでの最高」（ひと目の札と同じ。左の列が今日の列なので「今日」は重ねない。真ん中の列が狭く、長い見出しは差に重なった：12/16 の見本）。
+  // 今日の予報の値は「最高の見込み」（同じく札と同じ）。
   const lead = (key: "max" | "min" | "rain", label: string) => {
     const l = todayLead(a, station, { key, label }, num(a?.[key]), num(b?.[key]), digitsOf(key === "rain" ? UNIT.rain : UNIT.temp), target, today, restTempFor(store, station, target, today));
-    return { ...l, label: l.label.replace(/^今日/, "") };
+    // 今日の予報の値は「最高の見込み」（ひと目の札の見出しと同じ決め方、DayGlance tempHead。12/17 渡辺さん「おすすめで」：同じ値に同じ言葉）。
+    // ほかの日はまるごと予報か実績なので、見出しはそのまま（札と同じ）。
+    const fc = !l.soFar && key !== "rain" && target === today && l.future;
+    return { ...l, label: fc ? `${l.label}の見込み` : l.label.replace(/^今日/, "") };
   };
   const rows: Row[] = [
     r("max", "temp", lead("max", "最高").label, UNIT.temp, num(a?.max), num(b?.max), "hot"),
