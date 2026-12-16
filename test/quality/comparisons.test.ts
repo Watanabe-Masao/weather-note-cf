@@ -356,7 +356,7 @@ describe("このあとの予報の添え書き：todayLead を呼ぶ所が同じ
     at14();
     const texts = restScenes((st) => insightTexts(dayInsights(dayInputOf(st as never, STATION, T, T, null))), true)[0].texts;
     const open = texts.map((t) => /（(?:このあと(?:上がる|下がる|変わる)ことがある|まだ(?:上がり|下がり)そう)）/.exec(t)?.[0]).filter(Boolean);
-    expect(open.join("／") || "（なし）").toBe("（なし）");
+    expect([...new Set(open)].join("／") || "（なし）").toBe("（なし）");
   });
 });
 
