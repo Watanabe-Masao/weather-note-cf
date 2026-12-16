@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { decideHours } from "../../src/data/authority";
 import { rainCoverage, restWord, splitToday, withDay } from "../../src/todaySplit";
-import type { HourRecord } from "../../src/data/storage";
+import type { HourRecord } from "../../src/data/db";
 import type { WeatherRow } from "../../shared/types";
 
 const date = "2026-12-16";
