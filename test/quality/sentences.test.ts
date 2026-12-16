@@ -17,7 +17,7 @@ import { dayValueClaim } from "../../shared/claims/day";
 import { issueInsights, type IssueInput } from "../../shared/insights/issue";
 import { standoutsOf, standoutText } from "../../src/monthReport";
 import { diffSentence } from "../../src/ui/chartDiff";
-import { restWord, splitToday, withDay } from "../../src/todaySplit";
+import { restWord, shownOf, splitToday } from "../../src/todaySplit";
 import { DIGIT_UNITS } from "../../src/design/format";
 import { FIXED, storeWith } from "../support/store";
 import { checkSentences, SENTENCES, type SentenceScenes, UI_REGISTERED } from "../support/packages/sentences";
@@ -239,7 +239,7 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
   {
     // 段3 の最初の条件 4（12/14）：今日のまとめの「ここまで・このあと」の言葉（第7版 3 章 4 の急ぐ所）。材料は今日の時間ごとの行。
     // 雨・風の言葉は「Xmm の予報」と予報の言葉で言うので、K1 の予報の場面（「見込み」）には入れず、桁（K2）だけを見る。
-    // 資料不足は時間ごとの行の印を見ない作り（日の値は withDay で日の行から）なので、K4 は当てない（日の行の資料不足は日の画面の側）。
+    // 資料不足は時間ごとの行の印を見ない作り（このあとは時間の値。12/16 B02 から日の値を入れない）なので、K4 は当てない（日の行の資料不足は日の画面の側）。
     name: "今日のまとめの「ここまで・このあと」（src/todaySplit.ts restWord）",
     files: ["src/todaySplit.ts"],
     scenes: () => {
@@ -247,14 +247,15 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         temps.map((temp, i) => ({ date: TODAY, n: i + 1, type: i + 1 <= obsUpTo ? "actual" : "forecast", provider: "JMA", raw: {}, quality: {}, temp, rain: rain(i + 1) }) as unknown as WeatherRow);
       const say = (rows: WeatherRow[], group: "temp" | "rainwind", day = { max: null as number | null, min: null as number | null }, nextMin: string | null = null) => {
         const sp = splitToday(rows);
-        return sp ? [restWord(withDay(sp, day), group, nextMin)].filter(Boolean) : [];
+        return sp ? [restWord(shownOf(sp), group, nextMin)].filter(Boolean) : [];
       };
       const temps = Array.from({ length: 24 }, (_, i) => 10.06 + Math.sin(((i - 8) / 24) * Math.PI * 2) * 5);
+      const sentencesOf = (w: string[]) => w.join("").split("。").filter(Boolean).map((x) => `${x}。`);
       return {
-        // 14 時まで観測、最高はこのあと（日の最高 18.04 が観測より高い）：「…18.0℃ の見込み」
-        forecast: say(hourRows(temps, 10), "temp", { max: 18.04, min: 5.06 }),
-        // 最高はもう過ぎた（観測の最高を言う）：「見込み」を付けない
-        observed: say(hourRows(temps, 18), "temp", { max: 14.06, min: 5.06 }),
+        // 12/16 B02 から、気温の言葉は「今日ここまでの最高は…℃（観測）。このあと（…時）は …℃ の見込み（予報）」の 2 文。
+        // 文ごとに場面を分ける：「このあと」の文は予報の場面（「見込み」が要る）、「今日ここまで」の文は観測だけの場面（付けない）。
+        forecast: sentencesOf(say(hourRows(temps, 10), "temp")).filter((x) => x.startsWith("このあと")),
+        observed: sentencesOf(say(hourRows(temps, 18), "temp")).filter((x) => x.startsWith("今日ここまで")),
         plain: [
           ...say(hourRows(temps, 10), "temp", { max: 18.04, min: 5.06 }, "4.0"),
           ...say(hourRows(temps, 18), "temp", { max: 14.06, min: 5.06 }),

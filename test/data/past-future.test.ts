@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { summaryLines } from "../../src/daySummaryLines";
-import { restWord, splitToday, withDay } from "../../src/todaySplit";
+import { restWord, splitToday, shownOf } from "../../src/todaySplit";
 import { glanceLines, linePath, type LinePt } from "../../src/ui/glanceLine";
 
 const D = "2026-12-16";
@@ -13,7 +13,7 @@ const row = (n: number, type: "actual" | "forecast", temp: number | null, rain =
 const ar = (n: number, f: (i: number) => WeatherRow) => Array.from({ length: n }, (_, i) => f(i + 1));
 const rest = (rows: WeatherRow[], hourNow: number) => {
   const s = splitToday(rows, hourNow)!;
-  return { hours: s.fc.hours, word: restWord(withDay(s, { max: null, min: null }), "rainwind") };
+  return { hours: s.fc.hours, word: restWord(shownOf(s), "rainwind") };
 };
 const rainLineOf = (rows: WeatherRow[], o: { today?: boolean; past?: boolean; hourNow?: number }) =>
   summaryLines({ row: row(24, "actual", 10), hours: rows, feelWord: null, nextMin: null, sun: { rise: "6:45", set: "16:59" }, daytime: { from: 8 * 60 + 36, to: 17 * 60 + 25 }, past: false, ...o } as never).find((l) => l.label === "雨")!.text;

@@ -1,5 +1,6 @@
 // 今日の「ここまで（観測）／このあと（予報）」の値の分け方（画面は src/ui/TodaySplit.tsx）。
-// 値は日の値にそろえる（withDay、2026-11-24 渡辺さん「揃えてください」）。テストから読めるように .ts に分けた。
+// 「このあと」は残りの時間の予報の値で言い、日の予報の値（表の最高・最低）は入れない（12/16 外部の点検 B02、渡辺さん「する」。
+// 前は日の値にそろえていた：2026-11-24 渡辺さん「揃えてください」、withDay）。日の値は表の欄だけ。テストから読めるように .ts に分けた。
 import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 import { meets, TH } from "../shared/weatherThresholds";
@@ -15,6 +16,8 @@ export interface Part {
   rain: number | null;
   /** 雨の値がそろった時刻（1〜24）。「このあと 0.5mm 以上の雨の予報はありません」は、このあとの時刻が全部そろったときだけ（12/12 渡辺さん、言い方は 12/13 J3）。 */
   rainHours?: number[];
+  /** 気温の値がある時刻（1〜24）。「このあと」の気温の幅が、予報のある時間の分だけかを言うため（12/16 B02）。 */
+  tempHours?: number[];
   wind: { v: number; n: number } | null;
 }
 
@@ -25,8 +28,10 @@ function part(rows: WeatherRow[]): Part | null {
   let rain: number | null = null;
   let wind: Part["wind"] = null;
   const rainHours: number[] = [];
+  const tempHours: number[] = [];
   for (const r of rows) {
     const t = num(r.temp);
+    if (t != null) tempHours.push(r.n);
     if (t != null && (!max || t > max.v)) max = { v: t, n: r.n };
     if (t != null && (!min || t < min.v)) min = { v: t, n: r.n };
     const p = num(r.rain);
@@ -37,7 +42,7 @@ function part(rows: WeatherRow[]): Part | null {
     const w = num(r.wind);
     if (w != null && (!wind || w > wind.v)) wind = { v: w, n: r.n };
   }
-  return { from: rows[0].n - 1, to: rows[rows.length - 1].n, hours: rows.map((r) => r.n), max, min, rain, rainHours, wind };
+  return { from: rows[0].n - 1, to: rows[rows.length - 1].n, hours: rows.map((r) => r.n), max, min, rain, rainHours, tempHours, wind };
 }
 
 /**
@@ -69,15 +74,9 @@ export const t1 = (v: number | null | undefined) => (v == null ? "—" : formatN
 /** 時間の値も日の行の値も小数1桁（表と同じ書き方。11/29 から気象庁の日の値も「20.0」）。 */
 export const fig = (m: { v: number; n: number | null }) => formatNumber(m.v, 1);
 
-/**
- * 「このあと」の最高・最低を、その日の値（表と同じ日の行、2026-11-24 渡辺さん「揃えてください」）にそろえる：
- * その日の最高がまだ来ていない（ここまでの観測より高い）なら、このあとの最高は日の最高。最低も同じ。
- * もう過ぎていれば時間の値のまま（観測は事実）。時間ごとの線（Curve）は時間の値のまま。
- */
-export function withDay(s: Split, day: { max: number | null; min: number | null }): Omit<Split, "fc"> & { fc: Shown } {
-  const max: Fig | null = day.max != null && (!s.obs.max || day.max > s.obs.max.v) ? { v: day.max, n: null } : s.fc.max;
-  const min: Fig | null = day.min != null && (!s.obs.min || day.min < s.obs.min.v) ? { v: day.min, n: null } : s.fc.min;
-  return { ...s, fc: { ...s.fc, max, min } };
+/** 出す形にする（このあとの最高・最低は、残りの時間の予報の値のまま。日の値は入れない。12/16 B02）。 */
+export function shownOf(s: Split): Omit<Split, "fc"> & { fc: Shown } {
+  return { ...s, fc: { ...s.fc } };
 }
 
 /** 「ここまで／このあと」で出す仲間（帯の仲間：気温は最高・最低、雨・風は降水・風）。 */
@@ -120,9 +119,15 @@ export function rainPartNote(s: { obs: Part; fc: Part | Shown; now?: number | nu
 export function restWord(s: { obs: Part; fc: Shown; now?: number | null }, group: SplitGroup = "temp", nextMin: string | null = null): string {
   const out: string[] = [];
   if (group === "temp") {
-    if (s.obs.max && s.fc.max) {
-      if (s.obs.max.v >= s.fc.max.v) out.push(`今日の最高は${s.obs.max.n}時の ${formatNumber(s.obs.max.v, 1)}℃ で、もう過ぎました`);
-      else out.push(`最高はこのあと${s.fc.max.n != null ? ` ${s.fc.max.n}時ごろ` : ""} ${fig(s.fc.max)}℃ の見込み`);
+    // ここまでの観測と、このあとの予報を分けて言う（12/16 外部の点検 B02）。日の予報の最高を「このあと」に入れない。
+    // 「もう過ぎました」は言わない（観測と時間ごとの予報だけでは、このあとにもっと上がらないとは言い切れない）。主語は決定①の「今日ここまで」。
+    if (s.obs.max) out.push(`今日ここまでの最高は${s.obs.max.n}時の ${formatNumber(s.obs.max.v, 1)}℃`);
+    if (s.fc.max && s.fc.min) {
+      const range = s.fc.max.v === s.fc.min.v ? `${fig(s.fc.max)}℃` : `${fig(s.fc.min)}〜${fig(s.fc.max)}℃`;
+      // 予報の気温が欠けた時刻があれば、幅は予報のある時間の分だと言う（そろった幅に見せない）。
+      const expected = s.fc.to - restStart(s) + 1;
+      const known = s.fc.tempHours?.length ?? expected;
+      out.push(`このあと（${s.fc.from}〜${s.fc.to}時）は ${range} の見込み${known < expected ? `（予報のある ${known} 時間分）` : ""}`);
     }
     if (nextMin != null) out.push(`明日の朝は ${nextMin}℃ まで下がりそう`);
   } else {

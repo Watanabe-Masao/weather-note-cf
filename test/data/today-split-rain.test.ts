@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import { restWord, splitToday, withDay } from "../../src/todaySplit";
+import { restWord, splitToday, shownOf } from "../../src/todaySplit";
 import { TodaySplit } from "../../src/ui/TodaySplit";
 
 const D = "2026-12-13";
@@ -13,7 +13,7 @@ const h = (n: number, rain: number | null, type: "actual" | "forecast" = "actual
 const fc = (from: number, rain = 0) => Array.from({ length: 25 - from }, (_, i) => h(from + i, rain, "forecast"));
 /** 「観測」と「予報」の区切りの、降水の値の欄（値と添え書き）。 */
 const rainCell = (rows: WeatherRow[], kind: "obs" | "fc") => {
-  const html = renderToStaticMarkup(createElement(TodaySplit, { rows, station: "47893", day: { max: null, min: null }, group: "rainwind", nextMin: null }));
+  const html = renderToStaticMarkup(createElement(TodaySplit, { rows, station: "47893", group: "rainwind", nextMin: null }));
   const cell = html.split('class="ts-cell ')[kind === "obs" ? 1 : 2] ?? "";
   return cell.match(/<dt>降水<\/dt><dd>(.*?)<\/dd>/)?.[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ?? "（欄が無い）";
 };
@@ -34,7 +34,7 @@ describe("今日の分け方：降水の合計と、そろった時間", () => {
   });
   it("このあとの合計の 1 文：欠けていれば「少なくとも」（同じ型、今日のまとめの雨の行と同じ）", () => {
     const rows = [h(1, 0), h(2, 0), h(3, 0), ...fc(4, 1).map((r) => (r.n === 10 ? { ...r, rain: null } : r))];
-    expect(restWord(withDay(splitToday(rows)!, { max: null, min: null }), "rainwind")).toBe("このあと雨 少なくとも 20.0mm の予報。");
-    expect(restWord(withDay(splitToday([h(1, 0), ...fc(2, 1)])!, { max: null, min: null }), "rainwind")).toBe("このあと雨 23.0mm の予報。");
+    expect(restWord(shownOf(splitToday(rows)!), "rainwind")).toBe("このあと雨 少なくとも 20.0mm の予報。");
+    expect(restWord(shownOf(splitToday([h(1, 0), ...fc(2, 1)])!), "rainwind")).toBe("このあと雨 23.0mm の予報。");
   });
 });

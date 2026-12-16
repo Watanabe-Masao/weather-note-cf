@@ -1,9 +1,9 @@
 {
  "main": {
-  "expected": 20,
-  "captured": 20,
-  "planned": 14,
-  "compared": 11,
+  "expected": 18,
+  "captured": 18,
+  "planned": 11,
+  "compared": 8,
   "otherKey": 3,
   "otherInput": 0,
   "conflict": 0,

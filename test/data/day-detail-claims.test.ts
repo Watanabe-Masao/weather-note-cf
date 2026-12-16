@@ -2,7 +2,8 @@
 // 段2 工程3（移すだけ）：1 日の画面（DayDetail）が日の最高・最低を主張から子に渡す所の、親の側の試験（設計 第5版 5 章：
 // 「親が別の日・側・項目の主張を渡す」変更を、子が注記を落とす変更と別に試す）。答えは手で書いた。
 // 入力：今日の日の行は最高 23.0・最低 14.0（予報を含む日の値）、時間ごとの観測は 1〜2 時に 18.0・17.0、予報は 3〜4 時に 19.0・16.0。
-// 今日の分け方（TodaySplit）は日の値に合わせる（withDay）ので、このあとの最高は 23.0、最低は 14.0 のはず（時間の最高 19.0 ではない）。
+// 12/16 外部の点検 B02 から、今日の分け方（TodaySplit）のこのあとは残りの時間の予報：最高は 19.0、最低は 16.0 のはず（日の値 23.0・14.0 を入れない）。
+// 前は日の値に合わせていた（withDay、親が日の主張を渡した）。親はもう日の値を渡さない。
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { DayDetail } from "../../src/ui/DayDetail";
@@ -23,11 +24,11 @@ const hours = [18, 17, 19, 16].map((temp, i) => ({ ...day(TODAY, i < 2 ? "actual
 const render = () =>
   renderPart(DayDetail, { store: storeWith(FIXED, { [TODAY]: row }, { [TODAY]: hours }), station: STATION, date: TODAY, today: TODAY, metric: "temp" as never, summary: false, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop });
 
-describe("1 日の画面：日の最高・最低の主張を、今日の分け方に渡す（親の側）", () => {
-  it("このあとの最高は日の最高 23.0（最低の主張や時間の値を渡さない）", () => {
-    expect(render().match(/予報 このあと \S+ 最高 ([\d.]+)/)?.[1]).toBe("23.0");
+describe("1 日の画面：今日の分け方のこのあとは、残りの時間の予報（親の側。日の値を入れない）", () => {
+  it("このあとの最高は時間の最高 19.0（日の最高 23.0 ではない）", () => {
+    expect(render().match(/予報 このあと \S+ 最高 ([\d.]+)/)?.[1]).toBe("19.0");
   });
-  it("このあとの最低は日の最低 14.0", () => {
-    expect(render().match(/予報 このあと \S+ 最高 [\d.]+(?: \d+時)? 最低 ([\d.]+)/)?.[1]).toBe("14.0");
+  it("このあとの最低は時間の最低 16.0（日の最低 14.0 ではない）", () => {
+    expect(render().match(/予報 このあと \S+ 最高 [\d.]+(?: \d+時)? 最低 ([\d.]+)/)?.[1]).toBe("16.0");
   });
 });

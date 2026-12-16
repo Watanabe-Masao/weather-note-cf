@@ -73,7 +73,7 @@
       },
       {
        "file": "test/data/m6-pre.test.ts",
-       "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） 使う所の形（時間の行 → splitToday → withDay → restWord）：14 時の予報の雨が空欄なら言わない、そろえば言う",
+       "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） 使う所の形（時間の行 → splitToday → shownOf → restWord）：14 時の予報の雨が空欄なら言わない、そろえば言う",
        "wrong": "このあと 0.5mm 以上の雨の予報はありません。",
        "exact": true
       }
@@ -118,36 +118,6 @@
       "module": "src/daySummaryLines.ts",
       "expr": "(()=>{const R=(n,rain,obs)=>({date:'2026-11-24',n,type:obs?'actual':'forecast',provider:obs?'JMA':'Open-Meteo',raw:{},quality:{},rain});const T=(hours,o)=>M.summaryLines({hours,row:R(24,o.day??0),today:o.today,past:false,...(o.today?{hourNow:12,now:{at:'12:10',rain:0,temp:15}}:{}),sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},feelWord:null,nextMin:null}).find(l=>l.label==='雨').text;return T(Array.from({length:24},(_,i)=>i<12?R(i+1,0,true):R(i+1,0.2)),{today:true,day:2.4})})()"
      }
-    },
-    {
-     "id": "D2-p1",
-     "why": "親（DayDetail）が今日の分け方に、最高として最低の主張の値を渡す（段2 工程3：主張から渡すようにした所の、親の側。設計 5 章）",
-     "file": "src/ui/DayDetail.tsx",
-     "find": "day={{ max, min }}",
-     "replace": "day={{ max: min, min }}",
-     "catch": [
-      {
-       "file": "test/data/day-detail-claims.test.ts",
-       "test": "1 日の画面：日の最高・最低の主張を、今日の分け方に渡す（親の側） このあとの最高は日の最高 23.0（最低の主張や時間の値を渡さない）",
-       "wrong": "19.0",
-       "exact": true
-      }
-     ]
-    },
-    {
-     "id": "D2-p2",
-     "why": "親が今日の分け方に、最低として最高の主張の値を渡す",
-     "file": "src/ui/DayDetail.tsx",
-     "find": "day={{ max, min }}",
-     "replace": "day={{ max, min: max }}",
-     "catch": [
-      {
-       "file": "test/data/day-detail-claims.test.ts",
-       "test": "1 日の画面：日の最高・最低の主張を、今日の分け方に渡す（親の側） このあとの最低は日の最低 14.0",
-       "wrong": "16.0",
-       "exact": true
-      }
-     ]
     }
    ],
    "layer": 3,
@@ -1953,7 +1923,7 @@
    "why": "部品（TodaySplit.tsx）が withDay に日の値を渡す行は未確認。正本の関数（todaySplit.ts）は段1 で確かめた（D2）。段2 の洗い出しで壊し方と試験を足す",
    "kind": "verified",
    "approved": "2026-12-13 00:1x 渡辺さん J1 案 1（使う所は 3 つを段1 で、残りは「未確認」として段2 へ）。種類は 12/13 再審査のあと J8",
-   "evidence": "段2 の受け口 rd2 の R2-TS（RD14）が守られている：部品の側だけを壊す（withDay に日の値を渡さない）と、test/data/today-split-day.test.ts が狙った誤答（18.0、「最高はこのあと 3時ごろ 18.0℃」）で落ちる。12/13 段2",
+   "evidence": "段2 の受け口 rd2 の R2-TS（RD14）が守られている：部品の側だけを壊す（withDay に日の値を渡さない）と、test/data/today-split-day.test.ts が狙った誤答（18.0、「最高はこのあと 3時ごろ 18.0℃」）で落ちる。12/13 段2。12/16 外部の点検 B02 で意味を改めた（このあとは残りの時間の予報）。RD14 は「このあとの欄に観測の最高を入れる」壊し方に替え、同じ試験のファイルで落ちる",
    "ref": {
     "ledger": "rd2",
     "rule": "R2-TS"

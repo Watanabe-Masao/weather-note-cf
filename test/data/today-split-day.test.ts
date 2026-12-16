@@ -1,5 +1,6 @@
-// 今日の分け方の部品（TodaySplit.tsx）：値と言葉は日の値にそろえる（withDay）。段2 の受け口 R2-TS の RD14（部品の側だけを壊す）。
-// 日の最高 23.0℃ と、時間の最高 18.0℃ を分けた入力で、部品が日の値で言うことを確かめる。答えは手で書いた。
+// 今日の分け方の部品（TodaySplit.tsx）：このあとの値と言葉は、残りの時間の予報の値で言う（日の予報の値は入れない）。
+// 12/16 外部の点検 B02（渡辺さん「する」）で、前の決まり（日の値にそろえる、2026-11-24「揃えてください」、段2 の受け口 R2-TS の RD14）を改めた。
+// 日の最高 23.0℃（表の欄だけの値）と、時間の最高 18.0℃ を分けた入力で、部品が時間の値で言うことを確かめる。答えは手で書いた。
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -9,23 +10,26 @@ import type { WeatherRow } from "../../shared/types";
 const base = { date: "2026-11-10", provider: "JMA", raw: {}, quality: {}, rain: 0 };
 const rows = [14, 16, 18, 17].map((temp, i) => ({ ...base, type: i < 2 ? "actual" : "forecast", n: i + 1, temp }) as unknown as WeatherRow);
 const text = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-const render = () => text(renderToStaticMarkup(createElement(TodaySplit, { rows, station: "47893", day: { max: 23, min: 14 }, group: "temp", nextMin: null })));
+const render = (r = rows) => text(renderToStaticMarkup(createElement(TodaySplit, { rows: r, station: "47893", group: "temp", nextMin: null })));
 
-describe("今日の分け方の部品は日の値で言う（RD14）", () => {
-  it("このあとの欄の最高は、時間の最高 18.0 でなく日の最高 23.0", () => {
-    expect(render().match(/予報 このあと [^最]*最高 ([\d.]+)/)?.[1]).toBe("23.0");
+describe("今日の分け方の部品は、このあとを残りの時間の予報で言う（RD14、12/16 改め）", () => {
+  it("このあとの欄の最高は、時間の最高 18.0（日の最高を入れない）", () => {
+    expect(render().match(/予報 このあと [^最]*最高 ([\d.]+)/)?.[1]).toBe("18.0");
   });
-  it("言葉も日の最高で言う（時刻は言わない）", () => {
-    expect(render().match(/最高はこのあと[^℃]*℃/)?.[0]).toBe("最高はこのあと 23.0℃");
+  it("言葉は、ここまでの観測と、このあとの予報の幅を分けて言う", () => {
+    expect(render().match(/今日ここまでの最高[^。]*。このあと[^。]*/)?.[0]).toBe("今日ここまでの最高は2時の 16.0℃。このあと（2〜4時）は 17.0〜18.0℃ の見込み");
   });
-});
-
-describe("ここまでの観測と、このあとの予報が等しい境目（12/15 意味の鍵の再審査 修正 4 の最後、渡辺さんが順 3 に足した）", () => {
-  // ここまでの観測の最高 16.0（2 時）、このあとの予報の最高も 16.0（4 時）。日の最高も 16.0（観測に替えていない：超えていないので）。
-  // 1 日の最高は 16.0 で、どちらでも同じ値。時刻は観測の 2 時（もう起きた事実）を言い、「このあと 16.0 の見込み」とは言わない。
-  const tie = [15, 16, 15, 16].map((temp, i) => ({ ...base, type: i < 2 ? "actual" : "forecast", n: i + 1, temp }) as unknown as WeatherRow);
-  const said = (day: { max: number; min: number }) => text(renderToStaticMarkup(createElement(TodaySplit, { rows: tie, station: "47893", day, group: "temp", nextMin: null })));
-  it("等しければ「最高は 2 時の 16.0℃ で、もう過ぎました」", () => expect(said({ max: 16, min: 15 }).match(/今日の最高は[^。]*/)?.[0]).toBe("今日の最高は2時の 16.0℃ で、もう過ぎました"));
-  it("このあとの欄の最高も 16.0（日の最高は観測を超えていないので、時間の予報の値のまま）", () => expect(said({ max: 16, min: 15 }).match(/予報 このあと [^最]*最高 ([\d.]+)/)?.[1]).toBe("16.0"));
-  it("日の最高が 0.1 だけ上なら、このあとの最高は日の最高で「このあと 16.1℃ の見込み」", () => expect(said({ max: 16.1, min: 15 }).match(/最高はこのあと[^℃]*℃/)?.[0]).toBe("最高はこのあと 16.1℃"));
+  it("「もう過ぎました」と言い切らない（観測が予報より高くても）", () => {
+    const tie = [15, 19, 15, 16].map((temp, i) => ({ ...base, type: i < 2 ? "actual" : "forecast", n: i + 1, temp }) as unknown as WeatherRow);
+    expect(render(tie)).not.toContain("もう過ぎました");
+    expect(render(tie).match(/今日ここまでの最高[^。]*/)?.[0]).toBe("今日ここまでの最高は2時の 19.0℃");
+  });
+  it("このあとが 1 点なら幅でなく 1 つの値", () => {
+    const one = [14, 16, 18, 17].map((temp, i) => ({ ...base, type: i < 3 ? "actual" : "forecast", n: i + 1, temp }) as unknown as WeatherRow);
+    expect(render(one).match(/このあと（[^）]*）は [^。]*/)?.[0]).toBe("このあと（3〜4時）は 17.0℃ の見込み");
+  });
+  it("予報の気温が欠けた時刻があれば、予報のある時間の分だと言う", () => {
+    const gap = [...rows.slice(0, 3), { ...base, type: "forecast", n: 4, temp: null } as unknown as WeatherRow];
+    expect(render(gap).match(/このあと（[^）]*）は [^。]*/)?.[0]).toBe("このあと（2〜4時）は 18.0℃ の見込み（予報のある 1 時間分）");
+  });
 });
