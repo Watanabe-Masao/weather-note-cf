@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "b5b297f6",
- "at": "2026-12-16T11:32:05.010Z",
+ "head": "b8d9b262",
+ "at": "2026-12-16T13:24:29.150Z",
  "results": [
   {
    "rule": "D2",
@@ -1805,7 +1805,7 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected [ '少なくとも 12.4', '少なくとも 3.0' ] to deeply equal [ '少なくとも 12.4', '—' ]",
+     "message": "AssertionError: expected [ '少なくとも 12.4', '少なくとも 3.0' ] to deeply equal [ '少なくとも 12.4', '3.0以下' ]",
      "received": [
       "[ '少なくとも 12.4', '少なくとも 3.0' ]"
      ],
@@ -1990,6 +1990,84 @@
      "message": "AssertionError: expected 'M16,0L18,0' to be 'M16,0M18,0' // Object.is equality",
      "received": [
       "M16,0L18,0"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D21",
+   "mutation": "D21-a",
+   "why": "締めの観測に極値が無くても、144 点そろえば確定にする（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ 12.4, 3, 'normal', 'partial', …(2) ]",
+   "catch": [
+    {
+     "file": "test/data/claims-closing.test.ts",
+     "test": "締めの観測に極値が無いとき・片方だけのとき（S2） 締めの観測はあるのに最高・最低が無い",
+     "wrong": "[ 12.4, 3, 'normal', 'partial', …(2) ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ 12.4, 3, 'normal', 'partial', …(2) ] to deeply equal [ 12.4, 3, 'partial', 'partial', …(2) ]",
+     "received": [
+      "[ 12.4, 3, 'normal', 'partial', …(2) ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D21",
+   "mutation": "D21-b",
+   "why": "前の日の締めの前の最高（下限）から、昨日との差を言う",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "最高気温は昨日より2.6℃高い見込み。",
+   "catch": [
+    {
+     "file": "test/data/claims-closing.test.ts",
+     "test": "締めの観測に極値が無いとき・片方だけのとき（S2） 1 日前からの差の文",
+     "wrong": "最高気温は昨日より2.6℃高い見込み。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '最高気温は昨日より2.6℃高い見込み。' not to contain '昨日'",
+     "received": [
+      "最高気温は昨日より2.6℃高い見込み。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D21",
+   "mutation": "D21-c",
+   "why": "上限に「以下」を付けない（確定の数の形で言う）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ '少なくとも 12.4', undefined, false ]",
+   "catch": [
+    {
+     "file": "test/data/closing-glance.test.ts",
+     "test": "ひと目の札：締めの前の速報 最高は",
+     "wrong": "[ '少なくとも 12.4', undefined, false ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ '少なくとも 12.4', undefined, false ] to deeply equal [ '少なくとも 12.4', '3.0℃以下', false ]",
+     "received": [
+      "[ '少なくとも 12.4', undefined, false ]"
      ],
      "reason": "狙った誤答で落ちた"
     }

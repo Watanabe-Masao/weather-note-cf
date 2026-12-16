@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "b5b297f6",
- "at": "2026-12-16T11:45:11.043Z",
+ "head": "b8d9b262",
+ "at": "2026-12-16T13:36:34.248Z",
  "results": [
   {
    "rule": "C01",
