@@ -5,10 +5,10 @@
 import { type CSSProperties, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
 import { formatNumber, roundJma } from "../../shared/numbers";
-import { clockOf, dayParts } from "../../shared/dayParts";
+import { clockOf, dayParts, PARTS } from "../../shared/dayParts";
 import { hoursOf } from "../../shared/timeBands";
 import { sunshineRadiation } from "../../shared/mrt";
-import { type Band, BANDS, type FeelSettings, describe, feelOf, hourlyBands, radiationOf, spread } from "../../shared/feel";
+import { type Band, type FeelSettings, describe, feelOf, hourlyBands, radiationOf, spread } from "../../shared/feel";
 import { dayTone, weekdayOf } from "../../shared/holidays";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
@@ -51,7 +51,7 @@ const signed = (v: number) => {
 /** Per-band difference a − b in 肌感（日なた/日かげ）, null where either side is missing. */
 function bandDiffs(a: Band[] | null, b: Band[] | null): (number | null)[] {
   // The difference of the values as shown (whole numbers), so 17 and 21 read −4, never −5.
-  return BANDS.map((_, i) => (a?.[i]?.feel != null && b?.[i]?.feel != null ? roundJma(a[i].feel!, 0) - roundJma(b[i].feel!, 0) : null));
+  return PARTS.map((_, i) => (a?.[i]?.feel != null && b?.[i]?.feel != null ? roundJma(a[i].feel!, 0) - roundJma(b[i].feel!, 0) : null));
 }
 
 function useExactBands(store: WeatherStore | null, station: string, date: string | null): Band[] | null {
@@ -79,7 +79,7 @@ function Summary({ store, station, target, partner }: Props) {
     diffs.some((d) => d != null) && (
       <p className="band-diff">
         <span className="band-diff-label">{label}</span>
-        {BANDS.map((b, i) => (
+        {PARTS.map((b, i) => (
           <span key={b.id} className={diffs[i] == null || Math.round(diffs[i]!) === 0 ? "muted" : Math.abs(diffs[i]!) >= 3 ? "big" : ""}>
             {b.label} {diffs[i] == null ? "—" : signed(diffs[i]!)}
           </span>
@@ -113,7 +113,7 @@ function Summary({ store, station, target, partner }: Props) {
         <p className="band-most">
           比較日といちばん違うのは
           <b>
-            {BANDS[most].label}（{signed(vs[most]!)}）
+            {PARTS[most].label}（{signed(vs[most]!)}）
           </b>
         </p>
       )}
@@ -209,7 +209,7 @@ function MapGrid({
           {b.date && monthDay(b.date) !== (a.date ? monthDay(a.date) : "") && <em className={`tone-${dayTone(b.date)}`}>{monthDay(b.date)}</em>}
         </span>
       ))}
-      {BANDS.map((band, bi) => [
+      {PARTS.map((band, bi) => [
         <span key={band.id} className="band-map-label">
           {/* 「夜のはじめ」は名前の列（38px）に1行で入らないので、「夜の／はじめ」で折る（2026-11-30）。 */}
           {band.label === "夜のはじめ" ? (
@@ -329,7 +329,7 @@ function DetailTable({
 }
 
 function Detail({ store, station, selected, onClose }: { store: WeatherStore | null; station: string; selected: Selected; onClose: () => void }) {
-  const band = BANDS[selected.band];
+  const band = PARTS[selected.band];
   return (
     <div className="band-detail">
       <header>

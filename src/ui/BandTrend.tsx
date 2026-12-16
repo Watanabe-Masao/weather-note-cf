@@ -7,7 +7,8 @@
 import { useContext, useRef, useState } from "react";
 import { useDrawnWidth } from "./useDrawnWidth";
 import { addDays } from "../../shared/dates";
-import { type Band, BANDS, type FeelSettings, hourlyBands } from "../../shared/feel";
+import { PARTS } from "../../shared/dayParts";
+import { type Band, type FeelSettings, hourlyBands } from "../../shared/feel";
 import { dayTone } from "../../shared/holidays";
 import type { WeatherStore } from "../data/store";
 import { feelOn } from "../feelSeason";
@@ -102,7 +103,7 @@ export function BandTrend({ store, station, target, partner, onStep }: Props) {
   return (
     <div className="band-trend" ref={ref}>
       <div className="chip-row">
-        {BANDS.map((b, i) => (
+        {PARTS.map((b, i) => (
           <Chip key={b.id} size="sm" on={chosen.includes(i)} tone="var(--ink-primary)" onClick={() => toggle(i)}>
             <MarkIcon shape={BAND_MARKS[i]} color={BAND_COLORS[i]} />
             {b.label}
@@ -125,7 +126,7 @@ export function BandTrend({ store, station, target, partner, onStep }: Props) {
         rows={chosen.map((i) => {
           const a = mine[shownDay]?.[i]?.feel ?? null;
           const b = theirs[shownDay]?.[i]?.feel ?? null;
-          return { key: BANDS[i].id, label: BANDS[i].label, mark: BAND_MARKS[i], color: BAND_COLORS[i], a: fmt(a), b: fmt(b), diff: signedDiff(a, b, 0) };
+          return { key: PARTS[i].id, label: PARTS[i].label, mark: BAND_MARKS[i], color: BAND_COLORS[i], a: fmt(a), b: fmt(b), diff: signedDiff(a, b, 0) };
         })}
       />
       <div ref={drumRef} className="drum-pane">
