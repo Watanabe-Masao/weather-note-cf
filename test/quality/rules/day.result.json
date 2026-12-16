@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "fad53da2",
- "at": "2026-12-16T07:00:37.002Z",
+ "head": "fdb08355",
+ "at": "2026-12-16T07:29:36.099Z",
  "results": [
   {
    "rule": "D2",
@@ -1912,6 +1912,136 @@
      "message": "AssertionError: expected [ [ '最高の見込み', '11.0' ], …(2) ] to deeply equal [ [ '最高', '11.0' ], …(2) ]",
      "received": [
       "[ [ '最高の見込み', '11.0' ], …(2) ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D20",
+   "mutation": "D20-a",
+   "why": "「このあと」を予報の行の全部にする（前の形：過ぎた時間の予報が入る）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "このあと雨 2.0mm の予報。",
+   "catch": [
+    {
+     "file": "test/data/past-future.test.ts",
+     "test": "過去と未来を分ける B03",
+     "wrong": "このあと雨 2.0mm の予報。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'このあと雨 2.0mm の予報。' to be '' // Object.is equality",
+     "received": [
+      "このあと雨 2.0mm の予報。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D20",
+   "mutation": "D20-b",
+   "why": "1 日の画面が今の時を渡さない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "16〜24時",
+   "catch": [
+    {
+     "file": "test/data/past-future-screen.test.ts",
+     "test": "1 日の画面：今の時を、今日の分け方に渡す（親の側） このあとは 18〜24時",
+     "wrong": "16〜24時",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '16〜24時' to be '18〜24時' // Object.is equality",
+     "received": [
+      "16〜24時"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D20",
+   "mutation": "D20-c",
+   "why": "過ぎた日の雨に予報の行を数える（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "雨は1時間・0.0mm。多いのは23時台",
+   "catch": [
+    {
+     "file": "test/data/past-future.test.ts",
+     "test": "過去と未来を分ける B06",
+     "wrong": "雨は1時間・0.0mm。多いのは23時台",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '雨は1時間・0.0mm。多いのは23時台' to be '23時間分だけ分かっています（その中では雨なし）' // Object.is equality",
+     "received": [
+      "雨は1時間・0.0mm。多いのは23時台"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D20",
+   "mutation": "D20-d",
+   "why": "ひと目のこれからの線に、観測の抜けた時刻の予報を入れる（前の形：線が逆に走る）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ 18, 12, 19, 20, 21, 22, 23, 24 ]",
+   "catch": [
+    {
+     "file": "test/data/past-future.test.ts",
+     "test": "ひと目の時間ごとの線 B04",
+     "wrong": "[ 18, 12, 19, 20, 21, 22, 23, 24 ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ 18, 12, 19, 20, 21, 22, 23, 24 ] to deeply equal [ 18, 19, 20, 21, 22, 23, 24 ]",
+     "received": [
+      "[ 18, 12, 19, 20, 21, 22, 23, 24 ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D20",
+   "mutation": "D20-e",
+   "why": "欠けた時刻を飛び越えて線をつなぐ（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "M16,0L18,0",
+   "catch": [
+    {
+     "file": "test/data/past-future.test.ts",
+     "test": "ひと目の時間ごとの線 B12",
+     "wrong": "M16,0L18,0",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'M16,0L18,0' to be 'M16,0M18,0' // Object.is equality",
+     "received": [
+      "M16,0L18,0"
      ],
      "reason": "狙った誤答で落ちた"
     }
