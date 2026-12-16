@@ -1,0 +1,27 @@
+# 説明の型の確かめ（research/setsumei-check）：高知の時別の気温（2021-11-01〜2026-11-01）を取り、このブランチにだけ積む。
+# research/setsumei-hourly のブランチでだけ動く一時のワークフロー（main には入れない）。公開の気象データだけ。
+name: research-setsumei-hourly
+on:
+  push:
+    branches: [research/setsumei-hourly]
+    paths: [research/setsumei-check/fetch-hourly.ts, .github/workflows/research-setsumei-hourly.yml]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --yes tsx@4.19.2 research/setsumei-check/fetch-hourly.ts
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/setsumei-check/data
+          git commit -m "research: 高知の時別の気温 2021-11〜2026-11（気象庁 過去の気象データ）" || exit 0
+          git push
