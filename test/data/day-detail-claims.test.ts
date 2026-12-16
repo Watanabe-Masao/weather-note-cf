@@ -32,3 +32,16 @@ describe("1 日の画面：今日の分け方のこのあとは、残りの時�
     expect(render().match(/予報 このあと \S+ 最高 [\d.]+(?: \d+時)? 最低 ([\d.]+)/)?.[1]).toBe("16.0");
   });
 });
+
+// 1 日の画面が、今の観測（アメダスのいちばん新しい 10 分）を今日の分け方に渡すこと（#1124 の nowTemp。試験の穴だった所、12/17）。
+// 今 15.0℃・明日の最低 12℃：下がる向きで言う。渡さなければ「明日の最低の予報は」になる。
+describe("1 日の画面：明日の朝の言い方の決め手（今の観測）を、今日の分け方に渡す（親の側）", () => {
+  it("今 15.0℃・明日の最低 12℃ → 今日の分け方は「明日の朝は 12.0℃ まで下がりそう」", () => {
+    const TOMORROW = "2026-12-14";
+    const base = storeWith(FIXED, { [TODAY]: row, [TOMORROW]: day(TOMORROW, "forecast", 18, 12, 0) }, { [TODAY]: hours });
+    const latest = { ...day(TODAY, "actual", 0, 0, 0), n: 2, temp: 15 } as unknown as WeatherRow;
+    const store = new Proxy(base as unknown as Record<string, unknown>, { get: (o, k: string) => (k === "getLatest" ? () => latest : o[k]) }) as unknown as typeof base;
+    const t = renderPart(DayDetail, { store, station: STATION, date: TODAY, today: TODAY, metric: "temp" as never, summary: false, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop });
+    expect(t.match(/明日の(?:朝は|最低の予報は) [\d.]+℃(?: まで下がりそう)?/g)?.join("／")).toBe("明日の朝は 12.0℃ まで下がりそう");
+  });
+});

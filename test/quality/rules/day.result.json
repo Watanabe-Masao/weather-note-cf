@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "2ff767c9",
- "at": "2026-12-16T18:36:54.185Z",
+ "head": "b3c43502",
+ "at": "2026-12-16T21:39:30.795Z",
  "results": [
   {
    "rule": "D2",
@@ -2075,6 +2075,32 @@
    "verdict": "守られている"
   },
   {
+   "rule": "D21",
+   "mutation": "D21-d",
+   "why": "日のまとめの札が、締めの前の速報の値から差を作る（12/17：壊して落ちる試験が無かった所）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "+2.6／+2.0",
+   "catch": [
+    {
+     "file": "test/data/closing-glance.test.ts",
+     "test": "日のまとめの札：締めの前の速報からは差を作らない 12/16（確定）と 12/15（締めの前の速報）",
+     "wrong": "+2.6／+2.0",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '+2.6／+2.0' to be '（差なし）' // Object.is equality",
+     "received": [
+      "+2.6／+2.0"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "D22",
    "mutation": "D22-a",
    "why": "雨なしに終わりを添えない（前の形：予測の届かない先まで雨なしと読める）",
@@ -2231,6 +2257,32 @@
    "verdict": "守られている"
   },
   {
+   "rule": "D22",
+   "mutation": "D22-g",
+   "why": "1 日の画面のカードが、今後の雨の 1 枚を見出しの言葉で探す（12/17：カードの側に試験が無かった所）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "この先1時間",
+   "catch": [
+    {
+     "file": "test/data/rain-ahead.test.ts",
+     "test": "この先の言葉 1 日の画面のカードの 2 枚（cardPair）",
+     "wrong": "この先1時間",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'この先1時間' to be 'この先1時間／この先7時間' // Object.is equality",
+     "received": [
+      "この先1時間"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "D23",
    "mutation": "D23-a",
    "why": "最高の境目を「超えたら」に戻す（前の形：同じ値は予報のまま）",
@@ -2368,6 +2420,32 @@
      "message": "AssertionError: expected '明日の朝は 12.0℃ まで' to be '明日の最低の予報は 12.0℃' // Object.is equality",
      "received": [
       "明日の朝は 12.0℃ まで"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D24",
+   "mutation": "D24-d",
+   "why": "1 日の画面が、今の観測を今日の分け方に渡さない（12/17：親の側に試験が無かった所）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "明日の最低の予報は 12.0℃",
+   "catch": [
+    {
+     "file": "test/data/day-detail-claims.test.ts",
+     "test": "1 日の画面：明日の朝の言い方の決め手（今の観測）を、今日の分け方に渡す（親の側） 今 15.0℃・明日の最低 12℃",
+     "wrong": "明日の最低の予報は 12.0℃",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '明日の最低の予報は 12.0℃' to be '明日の朝は 12.0℃ まで下がりそう' // Object.is equality",
+     "received": [
+      "明日の最低の予報は 12.0℃"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2524,6 +2602,32 @@
      "message": "AssertionError: expected '（このあと変わることがある）' to be '（なし）' // Object.is equality",
      "received": [
       "（このあと変わることがある）"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D26",
+   "mutation": "D26-a",
+   "why": "量を 0.5mm 以上の時間の分だけにする（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "0.6",
+   "catch": [
+    {
+     "file": "test/data/rain-weak.test.ts",
+     "test": "0.2mm と 0.6mm が混ざる：量は全部の時間の合計",
+     "wrong": "0.6",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '0.6' to be '1.0' // Object.is equality",
+     "received": [
+      "0.6"
      ],
      "reason": "狙った誤答で落ちた"
     }

@@ -288,6 +288,14 @@ function Diag({ data, levels, expected, reload }: { data: { lists: Record<"obs" 
 /** 言葉の 1 枚。long は今後の雨（この先N時間）の 1 枚（見出しは届いた長さで替わるので、言葉でなくこれで見分ける。12/16）。 */
 export type Ahead = { label: string; value: string; sub?: string; long?: true };
 
+/**
+ * 1 日の画面のカードに出す 2 枚：今に近い 1 枚と、今後の雨（この先N時間）の 1 枚。今後の雨は見出しの言葉でなく long の印で選ぶ
+ * （見出しは届いた長さで「この先7時間」などに替わる。12/16 e2e RN0、#1123）。板と同じ並び。こまの詳しい言葉は地図の板で。
+ */
+export function cardPair(items: Ahead[]): Ahead[] {
+  return [items.find((x) => !x.long), items.find((x) => x.long)].filter((x): x is Ahead => x != null);
+}
+
 /** この先の言葉：今／降りはじめ・いちばん強い・やむ／その後・この先15時間。段で言う（値そのものは画像から読めない）。 */
 export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[], levels: Map<string, Level>, nowMs = Date.now()): Ahead[] {
   // 「◯分後」は今の時計から数える（一覧の時刻からではない。時間が過ぎても「5分後」と言い続けない。過ぎたら言わない。12/16 外部の点検 B10）。

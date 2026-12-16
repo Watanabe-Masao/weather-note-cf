@@ -2,7 +2,7 @@
 // 今は 2026-11-27 23:15（UTC 14:15）。一覧の時刻と、いま見ている時計を分ける。
 import { describe, expect, it } from "vitest";
 import type { RainFrame } from "../../shared/rainNow";
-import { aheadItems } from "../../src/ui/rainNow/RainNowBoard";
+import { aheadItems, cardPair } from "../../src/ui/rainNow/RainNowBoard";
 import { frameKey, type Level } from "../../src/ui/rainNow/rainNowData";
 
 const NOW = "20261127141500";
@@ -34,6 +34,10 @@ describe("この先の言葉", () => {
     expect(its.at(-1)?.value).toBe("雨の予測なし");
     // 1 日の画面のカードは、見出しの言葉でなく long の印で今後の雨の 1 枚を選ぶ（見出しが「この先7時間」でも見つかる）
     expect(its.filter((i) => i.long).map((i) => i.label).join("/") || "印なし").toBe("この先7時間");
+  });
+  it("1 日の画面のカードの 2 枚（cardPair）：今後の雨が 7 時間分でも、2 枚目は「この先7時間」（見出しの言葉で探さない、e2e RN0）", () => {
+    const h7 = hours([60, 120, 180, 240, 300, 360, 420]);
+    expect(cardPair(aheadItems(NOW, frames, h7, lv(frames, h7), LIST_MS)).map((i) => i.label).join("／")).toBe("この先1時間／この先7時間");
   });
   it("B07：今後の雨の一覧が無ければ「取れなかった」（雨なしと言わない）", () => {
     expect(item(aheadItems(NOW, frames, [], lv(frames, []), LIST_MS), "この先15時間")?.value).toBe("取れなかった");

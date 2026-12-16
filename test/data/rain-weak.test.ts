@@ -43,8 +43,10 @@ describe("今日の残り：弱い雨が続く予報（J5）", () => {
   it("0.1mm が 5 時間：合計 0.5mm で言う", () => {
     expect(rainText(todayHours([0.1, 0.1, 0.1, 0.1, 0.1]), { today: true })).toBe("このあと 0.5mm の予報（どの1時間も0.5mmに届かない）");
   });
-  it("0.2mm と 0.6mm が混ざる：0.5mm 以上の時間で言う（今までどおり）", () => {
-    expect(rainText(todayHours([0.2, 0.6, 0.2]), { today: true })).toBe("13時ごろから雨の見込み（このあと 1時間・0.6mm の見込み）");
+  it("0.2mm と 0.6mm が混ざる：量は全部の時間の合計、0.5mm 以上は時間の数で言う（12/16 外部の点検 B05）", () => {
+    // 量だけを先に見る（落ちたとき、どの量を言ったかが分かるように）
+    expect(rainText(todayHours([0.2, 0.6, 0.2]), { today: true }).match(/合計 ([\d.]+)mm/)?.[1]).toBe("1.0");
+    expect(rainText(todayHours([0.2, 0.6, 0.2]), { today: true })).toBe("13時ごろから雨の見込み（このあと 合計 1.0mm、0.5mm 以上の雨は 1時間の見込み）");
   });
   it("このあとの 1 時間が欠けた：合計は「少なくとも」、分かっている時間の数を添える", () => {
     const hours = todayHours(Array(12).fill(0.2)).filter((r) => r.n !== 20);
