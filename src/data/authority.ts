@@ -98,6 +98,10 @@ function adopts(base: WeatherRow, baseOrigin: Origin, fill: WeatherRow, fillOrig
   if (fixedBase && RANK[fieldOrigin(fill, k, fillOrigin)] >= RANK.amedas) return false;
   // 前に下の取得元から埋めた値は、上の取得元の値が届いたら置き換える（12/2：昨日の 24時の天気に、予報から借りた天気が
   // 残り、あとで気象庁の表に出た「晴れ」が入らなかった。埋めた値も数に入るので、同じ取得元の新しい写しが「完全さで負けて」いた）。
+  // 予報の新しい写しの空欄を、同じ予報の古い写しの値で埋めない（12/16 外部の点検 B16、段3 中の決まり①）。予報は写しまるごとが
+  // その時の予報で、新しい写しに無い値は「今の予報では分からない」。古い値を入れると、取得の時刻は新しいのに中身は前の予報になり、
+  // 時間数からも見抜けない（古い 0mm で「雨の予報はありません」と言えてしまう）。観測の行は別の決まり（下）のまま。
+  if (missing(base, k) && baseOrigin === "forecast" && fieldOrigin(fill, k, fillOrigin) === "forecast" && !newer?.has("forecast")) return false;
   if (!missing(base, k)) {
     const was = fieldOrigin(base, k, baseOrigin);
     const now = fieldOrigin(fill, k, fillOrigin);
@@ -503,6 +507,19 @@ export function decideHours(old: HourRecord | undefined, nextIn: HourRecord): Ho
         changed = true;
       }
     }
+  }
+  // 予報の新しい写しに無い時刻の、古い予報の行は残さない（B16）。予報は今日を含めて 16 日分を丸ごと取る（worker/src/open-meteo.ts
+  // forecast_days）ので、新しい写しに無い時刻は範囲の中の欠け。古い行が残ると、新しい取得の時刻のまま前の予報の値が数えられる。
+  // 観測の行（予報より上の取得元）は消さない。新しい写しが予報の行を 1 つも持たないとき（観測だけの写し）は何もしない。
+  const nextForecast = next.rows.some((r) => belongs(r) && hourOrigin(r, next) === "forecast");
+  if (nextForecast) {
+    const inNext = new Set(next.rows.filter(belongs).map((r) => r.n));
+    const nF = timeOf(nT, "forecast");
+    for (const [n, h] of byHour)
+      if (h.origin === "forecast" && !inNext.has(n) && freshness(nF, h.fetched) === "newer") {
+        byHour.delete(n);
+        changed = true;
+      }
   }
   if (!changed && next.kind === old.kind) return withTimes(old, mergeTimes(oT, nT));
   const rows = [...byHour.values()].map((h) => (h.row.from === h.origin ? h.row : { ...h.row, from: h.origin })).sort((a, b) => a.n - b.n);
