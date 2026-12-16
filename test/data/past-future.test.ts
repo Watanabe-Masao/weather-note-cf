@@ -21,12 +21,14 @@ const rainLineOf = (rows: WeatherRow[], o: { today?: boolean; past?: boolean; ho
 describe("過去と未来を分ける", () => {
   it("B03：18 時台で観測は 16 時まで。過ぎた 16〜17 時の予報の雨 2mm を「このあと」に入れない（まとめの行と同じく雨の見込みは言わない）", () => {
     const rows = ar(24, (i) => (i <= 16 ? row(i, "actual", 10) : row(i, "forecast", 10, i === 17 ? 2 : 0)));
-    expect(rest(rows, 18)).toEqual({ hours: [19, 20, 21, 22, 23, 24], word: "" });
+    expect(rest(rows, 18).word).toBe("");
+    expect(rest(rows, 18).hours).toEqual([19, 20, 21, 22, 23, 24]);
     expect(rainLineOf(rows, { today: true, hourNow: 18 })).toBe("24時までに雨の見込みはなし");
   });
   it("B04：観測の抜けた 12 時に残った予報の雨 3mm を「このあと」に入れない", () => {
     const rows = ar(24, (i) => (i === 12 ? row(12, "forecast", 30, 3) : i <= 18 ? row(i, "actual", 10) : row(i, "forecast", 10)));
-    expect(rest(rows, 18)).toEqual({ hours: [19, 20, 21, 22, 23, 24], word: "" });
+    expect(rest(rows, 18).word).toBe("");
+    expect(rest(rows, 18).hours).toEqual([19, 20, 21, 22, 23, 24]);
   });
   it("時計を渡さないときは前の形（観測の最後の次から）", () => {
     const rows = ar(24, (i) => (i <= 16 ? row(i, "actual", 10) : row(i, "forecast", 10, i === 17 ? 2 : 0)));

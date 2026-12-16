@@ -1796,7 +1796,7 @@
       {
        "file": "test/data/past-future.test.ts",
        "test": "過去と未来を分ける B03",
-       "wrong": "x",
+       "wrong": "このあと雨 2.0mm の予報。",
        "exact": true
       }
      ]
@@ -1811,7 +1811,7 @@
       {
        "file": "test/data/past-future-screen.test.ts",
        "test": "1 日の画面：今の時を、今日の分け方に渡す（親の側） このあとは 18〜24時",
-       "wrong": "x",
+       "wrong": "16〜24時",
        "exact": true
       }
      ]
@@ -1826,7 +1826,7 @@
       {
        "file": "test/data/past-future.test.ts",
        "test": "過去と未来を分ける B06",
-       "wrong": "x",
+       "wrong": "雨は1時間・0.0mm。多いのは23時台",
        "exact": true
       }
      ]
@@ -1841,7 +1841,7 @@
       {
        "file": "test/data/past-future.test.ts",
        "test": "ひと目の時間ごとの線 B04",
-       "wrong": "x",
+       "wrong": "[ 18, 12, 19, 20, 21, 22, 23, 24 ]",
        "exact": true
       }
      ]
@@ -1856,7 +1856,7 @@
       {
        "file": "test/data/past-future.test.ts",
        "test": "ひと目の時間ごとの線 B12",
-       "wrong": "x",
+       "wrong": "M16,0L18,0",
        "exact": true
       }
      ]
