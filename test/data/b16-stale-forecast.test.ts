@@ -3,7 +3,7 @@
 // 前の形では 5 件のうち 4 件で、新しい予報に無い 20 時の値を古い予報で数えていた（いちばん危ないのは、古い 0mm で雨を否定する形）。
 import { describe, expect, it } from "vitest";
 import { decideHours } from "../../src/data/authority";
-import { rainCoverage, restWord, splitToday, withDay } from "../../src/todaySplit";
+import { rainCoverage, restWord, shownOf, splitToday } from "../../src/todaySplit";
 import type { HourRecord } from "../../src/data/db";
 import type { WeatherRow } from "../../shared/types";
 
@@ -18,7 +18,7 @@ const record = (fetchedAt: number, ns: number[], rain: number | null): HourRecor
 const obs = Array.from({ length: 18 }, (_, i) => ({ date, n: i + 1, type: "actual", from: "amedas", temp: i === 13 ? 18 : 15, rain: 1, quality: {}, raw: {}, provider: "JMA" })) as unknown as WeatherRow[];
 const say = (r: HourRecord) => {
   const raw = splitToday([...obs, ...r.rows], 18)!;
-  return { cov: rainCoverage(raw, "fc"), max: raw.fc.max?.v, rain: restWord(withDay(raw, { max: null, min: null }), "rainwind") };
+  return { cov: rainCoverage(raw, "fc"), max: raw.fc.max?.v, rain: restWord(shownOf(raw), "rainwind") };
 };
 const old2 = () => decideHours(undefined, record(100, times, 2));
 const gap = () => record(200, times.filter((n) => n !== 20), null);
