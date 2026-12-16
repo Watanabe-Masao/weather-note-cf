@@ -42,7 +42,7 @@ import { shownClock, shownDayLength, shownSun } from "../data/sun";
 import { StatsFace } from "./StatsFace";
 import { Button, Chip, Conf, CONF_TEXT, confidenceOfRow, Fold, Glyph, JMA_CONF_TEXT, Segmented } from "./kit";
 import { ITEM_GROUPS } from "./ItemBar";
-import { addDays } from "../../shared/dates";
+import { addDays, jstHour } from "../../shared/dates";
 import { claimMissingText, dayClaimOf } from "../data/dayClaimOf";
 import { hoursStateOf, missingText } from "../data/dayStates";
 import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
@@ -446,7 +446,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         {group === "sky" && <SunLine station={station} date={date} />}
         <HourFace store={store} station={station} target={date} compareDate={null} metric={metric} today={today} height={200} summary={false} onToggleSun={onToggleSun} />
         {windNote && <p className="dd-note">{windNote}</p>}
-        {date === today && (group === "temp" || group === "rainwind") && <TodaySplit rows={rows} station={station} day={{ max, min }} group={group} nextMin={nextMin} />}
+        {date === today && (group === "temp" || group === "rainwind") && <TodaySplit rows={rows} station={station} day={{ max, min }} group={group} nextMin={nextMin} hourNow={jstHour()} />}
         {(group === "temp" || group === "rainwind") && <Parts store={store} station={station} date={date} today={today} show={group === "temp" ? "temp" : "prob"} />}
         {group === "temp" && <FeelLine rows={rows} station={station} onOpen={onOpenFeel} />}
         {group === "temp" && tempCompare().length > 0 && (

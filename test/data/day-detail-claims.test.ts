@@ -3,7 +3,7 @@
 // 「親が別の日・側・項目の主張を渡す」変更を、子が注記を落とす変更と別に試す）。答えは手で書いた。
 // 入力：今日の日の行は最高 23.0・最低 14.0（予報を含む日の値）、時間ごとの観測は 1〜2 時に 18.0・17.0、予報は 3〜4 時に 19.0・16.0。
 // 今日の分け方（TodaySplit）は日の値に合わせる（withDay）ので、このあとの最高は 23.0、最低は 14.0 のはず（時間の最高 19.0 ではない）。
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { DayDetail } from "../../src/ui/DayDetail";
 import { renderPart } from "../support/renderPart";
@@ -11,6 +11,12 @@ import { FIXED, storeWith } from "../support/store";
 import { day, STATION } from "../support/stage2Examples";
 
 const TODAY = "2026-12-13";
+// 時計は入力に合わせて 12/13 の 2 時台（観測は 1〜2 時、このあとは 3 時から。12/16：「このあと」は時計で決める）。
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-13T02:30:00+09:00"));
+});
+afterAll(() => vi.useRealTimers());
 const noop = () => undefined;
 const row = day(TODAY, "forecast", 23, 14, 0);
 const hours = [18, 17, 19, 16].map((temp, i) => ({ ...day(TODAY, i < 2 ? "actual" : "forecast", 0, 0, 0), n: i + 1, temp }) as unknown as WeatherRow);

@@ -106,7 +106,8 @@ const rainText = (x: SummaryInput): string => {
 
 function rainLine(x: SummaryInput): string {
   if (x.today) return todayRainLine(x);
-  const hours = x.hours ?? [];
+  // 過ぎた日の文は観測だけで言う（24 時の観測が届く前に残った予報の行を、その日の雨に数えない。12/16 外部の点検 B06・B15、段3 中の決まり①）。
+  const hours = (x.hours ?? []).filter((r) => !x.past || r.type !== "forecast");
   // 資料不足（「]」）の時間雨量は、雨の時間にも時間の数にも入れない（DS-10、12/13 完了審査 R1-04）。
   const known = hours.filter((r) => !isInsufficient(r, "rain") && num(r.rain) != null);
   // 1 時間の雨の判定は shared/weatherThresholds.ts の正本（P4a、移すだけ）。

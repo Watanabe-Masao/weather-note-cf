@@ -39,7 +39,7 @@
      "id": "D2-a",
      "why": "前の形（値が無いのを 0 とみなして否定の文）",
      "file": "src/todaySplit.ts",
-     "find": "    else if (rainAllKnown(s.obs, s.fc) && meets(TH.hourRainLikely, s.obs.rain ?? 0))",
+     "find": "    else if (rainAllKnown(s.obs, s.fc, s.now ?? null) && meets(TH.hourRainLikely, s.obs.rain ?? 0))",
      "replace": "    else if (meets(TH.hourRainLikely, s.obs.rain ?? 0))",
      "probe": {
       "module": "src/todaySplit.ts",
@@ -1763,6 +1763,100 @@
        "file": "test/data/glance-forecast-label.test.ts",
        "test": "ひと目の気温の見出し：今日の札で予報の値に「見込み」 明日の札",
        "wrong": "[ [ '最高の見込み', '11.0' ], …(2) ]",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D20",
+   "rule": "今日の「このあと」は時計で決める（今の時より後の予報の時間だけ）。最後の観測を時計の代わりにしない。過ぎた時間の予報は「このあと」にも過ぎた日の雨にも数えない。ひと目の線は観測の最後より後の予報だけでつなぎ、欠けた時刻を飛び越えない（12/16 外部の点検 B03・B04・B06・B12、段3 中の決まり①）",
+   "weight": "必須",
+   "source": "12/16 外部の点検「24時間予報の境界と影響範囲」（対象 329594f8、メインが probe を再実行して 16 件一致）。12:43 渡辺さん「優先順位としては表示の方」",
+   "scope": "src/todaySplit.ts splitToday・rainAllKnown・rainCoverage／src/ui/TodaySplit.tsx・DayDetail.tsx（今の時を渡す）／src/daySummaryLines.ts rainLine（過ぎた日）／src/ui/glanceLine.ts（ひと目の線）",
+   "canon": {
+    "define": "src/todaySplit.ts splitToday（hourNow）",
+    "compute": "src/daySummaryLines.ts todayRainLine（同じ hourNow）",
+    "use": [
+     "src/ui/TodaySplit.tsx",
+     "src/ui/DayDetail.tsx",
+     "src/ui/DayGlance.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D20-a",
+     "why": "「このあと」を予報の行の全部にする（前の形：過ぎた時間の予報が入る）",
+     "file": "src/todaySplit.ts",
+     "find": "r.type === \"forecast\" && (hourNow == null || r.n > hourNow)",
+     "replace": "r.type === \"forecast\"",
+     "catch": [
+      {
+       "file": "test/data/past-future.test.ts",
+       "test": "過去と未来を分ける B03",
+       "wrong": "このあと雨 2.0mm の予報。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D20-b",
+     "why": "1 日の画面が今の時を渡さない",
+     "file": "src/ui/DayDetail.tsx",
+     "find": " hourNow={jstHour()} />",
+     "replace": " />",
+     "catch": [
+      {
+       "file": "test/data/past-future-screen.test.ts",
+       "test": "1 日の画面：今の時を、今日の分け方に渡す（親の側） このあとは 18〜24時",
+       "wrong": "16〜24時",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D20-c",
+     "why": "過ぎた日の雨に予報の行を数える（前の形）",
+     "file": "src/daySummaryLines.ts",
+     "find": "(x.hours ?? []).filter((r) => !x.past || r.type !== \"forecast\")",
+     "replace": "(x.hours ?? [])",
+     "catch": [
+      {
+       "file": "test/data/past-future.test.ts",
+       "test": "過去と未来を分ける B06",
+       "wrong": "雨は1時間・0.0mm。多いのは23時台",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D20-d",
+     "why": "ひと目のこれからの線に、観測の抜けた時刻の予報を入れる（前の形：線が逆に走る）",
+     "file": "src/ui/glanceLine.ts",
+     "find": "p.fc && (last == null || p.n > last)",
+     "replace": "p.fc",
+     "catch": [
+      {
+       "file": "test/data/past-future.test.ts",
+       "test": "ひと目の時間ごとの線 B04",
+       "wrong": "[ 18, 12, 19, 20, 21, 22, 23, 24 ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D20-e",
+     "why": "欠けた時刻を飛び越えて線をつなぐ（前の形）",
+     "file": "src/ui/glanceLine.ts",
+     "find": "${i && q.n === pts[i - 1].n + 1 ? \"L\" : \"M\"}",
+     "replace": "${i ? \"L\" : \"M\"}",
+     "catch": [
+      {
+       "file": "test/data/past-future.test.ts",
+       "test": "ひと目の時間ごとの線 B12",
+       "wrong": "M16,0L18,0",
        "exact": true
       }
      ]
