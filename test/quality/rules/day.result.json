@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "b3c43502",
- "at": "2026-12-16T21:39:30.795Z",
+ "head": "e398af97",
+ "at": "2026-12-16T22:31:03.477Z",
  "results": [
   {
    "rule": "D2",
