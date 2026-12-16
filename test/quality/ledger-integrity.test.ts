@@ -103,8 +103,6 @@ const SKIP: Record<string, { why: string; catches: string[] }> = {
       "C24-d｜層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A：A 今日ここまで",
       "D17-a｜層 2 差や比べの文を作る所（比べの登録） 日のまとめの札の差（src/ui/DaySummaryCard.tsx） A：A 今日ここまで",
       "D17-b｜層 2 差や比べの文を作る所（比べの登録） 1 日の画面の前後の比べと前後 1 か月（shared/insights の dayFlow・dayMonth、材料は dayInputOf） A：A 今日ここまで",
-      "D25-d｜層 2 差や比べの文を作る所（比べの登録） 日のまとめの札の差（src/ui/DaySummaryCard.tsx） A：A 今日ここまで",
-      "D25-e｜層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A：A 今日ここまで",
     ],
   },
   "test/quality/packages.test.ts": {
