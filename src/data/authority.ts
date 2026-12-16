@@ -57,9 +57,13 @@ export function hourOrigin(row: WeatherRow, rec: Pick<HourRecord, "kind" | "sour
   return "amedas";
 }
 
+/** 行の欄ごとの出どころ（origin）。行の型では決まっていない欄なので、形の確かめと型の言い方をここ 1 か所にまとめる（12/16 外部レビュー 1-2）。 */
+const originOf = (row: WeatherRow): Partial<Record<string, Origin>> | undefined =>
+  row.origin != null && typeof row.origin === "object" ? (row.origin as Partial<Record<string, Origin>>) : undefined;
+
 /** A field without a value: empty, or still unpublished by its own source and not filled from another. */
 const missing = (row: WeatherRow, k: string) =>
-  row[k] == null || row[k] === "" || ((row.unpublished ?? []).includes(k) && !(row.origin as Record<string, Origin> | undefined)?.[k]);
+  row[k] == null || row[k] === "" || ((row.unpublished ?? []).includes(k) && !originOf(row)?.[k]);
 
 /** 取得元が欠測とした欄（気象庁の表の「×」「///」。元の文字が残っている）。まだ出ていない空・対象外の空とは分ける。 */
 export const confirmedMissing = (row: WeatherRow, k: string): boolean => row[k] == null && /^(×|\/\/\/)$/.test(String(row.raw?.[k] ?? ""));
@@ -71,8 +75,7 @@ export function valueFields(row: WeatherRow): string[] {
 
 /** The source of one field of a row whose own source is `own`. */
 export function fieldOrigin(row: WeatherRow, field: string, own: Origin): Origin {
-  const o = row.origin as Record<string, Origin> | undefined;
-  return o?.[field] ?? own;
+  return originOf(row)?.[field] ?? own;
 }
 
 // ---- 責務2 欄の単位：どの値を採るか（計画 v0.4 3.5） ---------------------------------------------------------------
@@ -141,7 +144,7 @@ function dropLentSolar(out: WeatherRow | null, base: WeatherRow, baseOrigin: Ori
   if (cur.type !== "actual" || cur.solar === undefined || fieldOrigin(cur, "solar", baseOrigin) !== "forecast" || !measuresRadiation(cur, baseOrigin)) return out;
   const o = out ?? draft(base);
   delete o.solar;
-  delete (o.origin as Record<string, Origin>).solar;
+  delete originOf(o)?.solar;
   delete o.raw.solar;
   delete o.quality.solar;
   return o;

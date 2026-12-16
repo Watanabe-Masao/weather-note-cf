@@ -181,9 +181,6 @@ export function thresholdsFrom(saved: number[]): Thresholds | null {
 
 // ---- five bands ------------------------------------------------------------------------------
 
-/** The five 時間区分, by the sun (shared/dayParts.ts): which hours each holds depends on the day and the station. */
-export const BANDS = PARTS;
-
 export interface Band {
   label: string;
   /** The part's window that day (minutes JST) and its JMA hours. */
@@ -238,7 +235,7 @@ export const DAYTIME_BANDS = ["forenoon", "noon", "evening"] as const;
 export function daytimeFeel(rows: WeatherRow[], s: FeelSettings, station: string | null): number | null {
   if (!rows.length) return null;
   const bands = hourlyBands(rows, s, station);
-  const values = DAYTIME_BANDS.map((id) => bands[BANDS.findIndex((b) => b.id === id)].feel);
+  const values = DAYTIME_BANDS.map((id) => bands[PARTS.findIndex((b) => b.id === id)].feel);
   if (values.some((v) => v == null)) return null;
   return Math.round(((values as number[]).reduce((a, b) => a + b, 0) / values.length) * 10) / 10;
 }
