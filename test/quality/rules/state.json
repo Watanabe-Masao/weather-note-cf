@@ -888,6 +888,54 @@
      ]
     }
    ]
+  },
+  {
+   "id": "S12",
+   "rule": "予報の新しい写しが届いたら、その写しに無い時刻の古い予報の行を残さず、新しい写しの空欄を同じ予報の古い写しの値で埋めない。観測の行と、遅れて届いた古い写しの扱いは変えない（12/16 外部の点検 B16、段3 中の決まり①）",
+   "weight": "必須",
+   "source": "12/16 外部の点検（対象 b739a756、メインが再現を動かし直して 5 件一致）。18:16 渡辺さん「この案をベースに適宜修正しながら完成させて」",
+   "scope": "src/data/authority.ts decideHours・adopts（今日の時間の予報の写しを合わせる所）",
+   "canon": {
+    "define": "src/data/authority.ts decideHours",
+    "compute": "src/data/authority.ts adopts",
+    "use": [
+     "src/data/store.ts（時間の記録を合わせる所）",
+     "src/todaySplit.ts rainCoverage（数えた時間）"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "S12-a",
+     "why": "新しい写しの空欄を古い予報で埋める（前の形）",
+     "file": "src/data/authority.ts",
+     "find": "  if (missing(base, k) && baseOrigin === \"forecast\" && fieldOrigin(fill, k, fillOrigin) === \"forecast\" && !newer?.has(\"forecast\")) return false;\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/b16-stale-forecast.test.ts",
+       "test": "B16：新しい予報に無い値を、古い予報で数えない 古い 2mm ＋ 新しい応答で 20 時の雨だけ空",
+       "wrong": "このあと雨 2.0mm の予報。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "S12-b",
+     "why": "新しい写しに無い時刻の古い予報の行を残す（前の形）",
+     "file": "src/data/authority.ts",
+     "find": "  if (nextForecast) {",
+     "replace": "  if (nextForecast && false) {",
+     "catch": [
+      {
+       "file": "test/data/b16-stale-forecast.test.ts",
+       "test": "B16：新しい予報に無い値を、古い予報で数えない 古い 2mm ＋ 新しい応答に 20 時の行なし",
+       "wrong": "このあと雨 2.0mm の予報。",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [
