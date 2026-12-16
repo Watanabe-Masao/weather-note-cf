@@ -2057,6 +2057,69 @@
      ]
     }
    ]
+  },
+  {
+   "id": "D24",
+   "rule": "今日の「明日の朝」は、今の観測が明日の最低の予報より高いときだけ下がる向き（「◯℃ まで」「まで下がりそう」）で言う。同じか低い、または今の観測が無いときは「明日の最低の予報は ◯℃」と予報の値だけ。まとめの気温の行と今日の分け方は同じ決め方（src/nextMorning.ts）（12/16 23:32 実機、段3 中の決まり①）",
+   "weight": "必須",
+   "source": "12/16 23:32 の実機（main 2fdbb62）：「いま 11.7℃（23:20観測）。…明日の朝は 12.0℃ まで」。23:51 渡辺さんの指示書 2",
+   "scope": "src/nextMorning.ts／src/daySummaryLines.ts tempLine／src/todaySplit.ts restWord／src/ui/TodaySplit.tsx・DayDetail.tsx・useSummaryLines.ts（値と今の観測を渡す）",
+   "canon": {
+    "define": "src/nextMorning.ts nextMorningFalls",
+    "compute": "src/nextMorning.ts nextMorningWord",
+    "use": [
+     "src/daySummaryLines.ts",
+     "src/todaySplit.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D24-a",
+     "why": "まとめの気温の行だけ前の形に戻す（いつも「まで」）",
+     "file": "src/daySummaryLines.ts",
+     "find": "x.nextMin != null ? nextMorningWord(x.now?.temp, x.nextMin, \"まで\") : null",
+     "replace": "x.nextMin != null ? `明日の朝は ${x.nextMin.text}℃ まで` : null",
+     "catch": [
+      {
+       "file": "test/data/next-morning.test.ts",
+       "test": "明日の朝の言い方は、今の観測と明日の最低の予報で決める（2 か所で同じ） いま 11.7℃・明日の最低 12.0℃（12/16 の実機）",
+       "wrong": "明日の朝は 12.0℃ まで",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D24-b",
+     "why": "今日の分け方だけ前の形に戻す（いつも「まで下がりそう」）",
+     "file": "src/todaySplit.ts",
+     "find": "out.push(nextMorningWord(nowTemp, nextMin, \"まで下がりそう\"));",
+     "replace": "out.push(`明日の朝は ${nextMin.text}℃ まで下がりそう`);",
+     "catch": [
+      {
+       "file": "test/data/next-morning.test.ts",
+       "test": "明日の朝の言い方は、今の観測と明日の最低の予報で決める（2 か所で同じ） いま 11.7℃・明日の最低 12.0℃（12/16 の実機）",
+       "wrong": "明日の朝は 12.0℃ まで下がりそう",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D24-c",
+     "why": "同じ値も下がる向きにする（境目を「以上」に）",
+     "file": "src/nextMorning.ts",
+     "find": "roundJma(nowTemp, 1) > roundJma(next.v, 1)",
+     "replace": "roundJma(nowTemp, 1) >= roundJma(next.v, 1)",
+     "catch": [
+      {
+       "file": "test/data/next-morning.test.ts",
+       "test": "明日の朝の言い方は、今の観測と明日の最低の予報で決める（2 か所で同じ） 同じ値（いま 12.0℃）",
+       "wrong": "明日の朝は 12.0℃ まで",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [

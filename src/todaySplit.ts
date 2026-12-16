@@ -2,6 +2,7 @@
 // 「このあと」は残りの時間の予報の値で言い、日の予報の値（表の最高・最低）は入れない（12/16 外部の点検 B02、渡辺さん「する」。
 // 前は日の値にそろえていた：2026-11-24 渡辺さん「揃えてください」、withDay）。日の値は表の欄だけ。テストから読めるように .ts に分けた。
 import { formatNumber } from "../shared/numbers";
+import { type NextLow, nextMorningWord } from "./nextMorning";
 import type { WeatherRow } from "../shared/types";
 import { meets, TH } from "../shared/weatherThresholds";
 
@@ -116,7 +117,7 @@ export function rainPartNote(s: { obs: Part; fc: Part | Shown; now?: number | nu
   return c.known < c.expected ? `（${c.known}時間分）` : "";
 }
 
-export function restWord(s: { obs: Part; fc: Shown; now?: number | null }, group: SplitGroup = "temp", nextMin: string | null = null): string {
+export function restWord(s: { obs: Part; fc: Shown; now?: number | null }, group: SplitGroup = "temp", nextMin: NextLow | null = null, nowTemp: number | null = null): string {
   const out: string[] = [];
   if (group === "temp") {
     // ここまでの観測と、このあとの予報を分けて言う（12/16 外部の点検 B02）。日の予報の最高を「このあと」に入れない。
@@ -129,7 +130,8 @@ export function restWord(s: { obs: Part; fc: Shown; now?: number | null }, group
       const known = s.fc.tempHours?.length ?? expected;
       out.push(`このあと（${s.fc.from}〜${s.fc.to}時）は ${range} の見込み${known < expected ? `（予報のある ${known} 時間分）` : ""}`);
     }
-    if (nextMin != null) out.push(`明日の朝は ${nextMin}℃ まで下がりそう`);
+    // 明日の朝：今の観測が明日の最低より高いときだけ「下がりそう」（まとめの気温の行と同じ決め方、src/nextMorning.ts。12/16 実機）。
+    if (nextMin != null) out.push(nextMorningWord(nowTemp, nextMin, "まで下がりそう"));
   } else {
     // 1 時間の雨の判定は shared/weatherThresholds.ts の正本（P4a、移すだけ）。
     // このあとの時刻が欠けていれば、合計は分かっている時間の分なので「少なくとも」（今日のまとめの雨の行と同じ、12/13 渡辺さん J5・J6。T1-01 の同じ型）。

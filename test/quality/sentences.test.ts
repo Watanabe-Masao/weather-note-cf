@@ -3,6 +3,7 @@
 // （材料の入口で資料不足を外すかも、ここで当たる。外部の n16）。答えは手で書いた。
 // 見張り：数と単位を文に埋める所（テンプレートの ${…}℃・${…}mm）は、登録するか、sentence-sites.json に理由つきで載せる。
 // 載っていない所が増えたら落ちる（登録し忘れ。外部の勧めの「一覧どうしを照らす試験」）。
+import type { NextLow } from "../../src/nextMorning";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -241,13 +242,13 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
     // 雨・風の言葉は「Xmm の予報」と予報の言葉で言うので、K1 の予報の場面（「見込み」）には入れず、桁（K2）だけを見る。
     // 資料不足は時間ごとの行の印を見ない作り（このあとは時間の値。12/16 B02 から日の値を入れない）なので、K4 は当てない（日の行の資料不足は日の画面の側）。
     name: "今日のまとめの「ここまで・このあと」（src/todaySplit.ts restWord）",
-    files: ["src/todaySplit.ts"],
+    files: ["src/todaySplit.ts", "src/nextMorning.ts"],
     scenes: () => {
       const hourRows = (temps: number[], obsUpTo: number, rain: (n: number) => number = () => 0) =>
         temps.map((temp, i) => ({ date: TODAY, n: i + 1, type: i + 1 <= obsUpTo ? "actual" : "forecast", provider: "JMA", raw: {}, quality: {}, temp, rain: rain(i + 1) }) as unknown as WeatherRow);
-      const say = (rows: WeatherRow[], group: "temp" | "rainwind", day = { max: null as number | null, min: null as number | null }, nextMin: string | null = null) => {
+      const say = (rows: WeatherRow[], group: "temp" | "rainwind", day = { max: null as number | null, min: null as number | null }, nextMin: NextLow | null = null, nowTemp: number | null = null) => {
         const sp = splitToday(rows);
-        return sp ? [restWord(shownOf(sp), group, nextMin)].filter(Boolean) : [];
+        return sp ? [restWord(shownOf(sp), group, nextMin, nowTemp)].filter(Boolean) : [];
       };
       const temps = Array.from({ length: 24 }, (_, i) => 10.06 + Math.sin(((i - 8) / 24) * Math.PI * 2) * 5);
       const sentencesOf = (w: string[]) => w.join("").split("。").filter(Boolean).map((x) => `${x}。`);
@@ -257,7 +258,9 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         forecast: sentencesOf(say(hourRows(temps, 10), "temp")).filter((x) => x.startsWith("このあと")),
         observed: sentencesOf(say(hourRows(temps, 18), "temp")).filter((x) => x.startsWith("今日ここまで")),
         plain: [
-          ...say(hourRows(temps, 10), "temp", { max: 18.04, min: 5.06 }, "4.0"),
+          // 明日の朝は 2 つの言い方（今の観測が明日の最低より高い → 下がりそう、同じか低い → 予報の値だけ。src/nextMorning.ts、12/16）
+          ...say(hourRows(temps, 10), "temp", { max: 18.04, min: 5.06 }, { v: 4, text: "4.0" }, 11.7),
+          ...say(hourRows(temps, 10), "temp", { max: 18.04, min: 5.06 }, { v: 12, text: "12.0" }, 11.7),
           ...say(hourRows(temps, 18), "temp", { max: 14.06, min: 5.06 }),
           ...say(hourRows(temps, 10, (n) => (n > 12 ? 1.26 : 0)), "rainwind"),
         ],

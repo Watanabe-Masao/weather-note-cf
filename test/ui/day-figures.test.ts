@@ -69,10 +69,12 @@ describe("3. 今日の「このあと」は残りの時間の予報の値（日�
   });
   it("夜の冷え込みは明日の朝の最低（表の明日と同じ書き方）で言う。雨・風の仲間は雨のことだけ（2026-11-24 渡辺さん C）", () => {
     const w = shownOf(s);
-    expect(restWord(w, "temp", "5.0")).toMatch(/明日の朝は 5\.0℃ まで下がりそう。$/);
-    expect(restWord(w, "temp", null)).not.toMatch(/下がりそう/);
-    expect(restWord(w, "rainwind", "5.0")).toMatch(/^このあと雨 .*mm の予報。$|^$/);
-    expect(restWord(w, "rainwind", "5.0")).not.toContain("最高");
+    const low = { v: 5, text: "5.0" };
+    // 下がる向きは、今の観測が明日の最低より高いときだけ（src/nextMorning.ts、12/16 実機）
+    expect(restWord(w, "temp", low, 12)).toMatch(/明日の朝は 5\.0℃ まで下がりそう。$/);
+    expect(restWord(w, "temp", null, 12)).not.toMatch(/下がりそう/);
+    expect(restWord(w, "rainwind", low, 12)).toMatch(/^このあと雨 .*mm の予報。$|^$/);
+    expect(restWord(w, "rainwind", low, 12)).not.toContain("最高");
   });
 });
 
