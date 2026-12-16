@@ -1694,10 +1694,10 @@
   },
   {
    "id": "D19",
-   "rule": "ひと目の気温の欄：今日の札で予報の値（最高・最低・平均）の見出しは「最高の見込み」など。今日ここまでの観測は「ここまでの最高・最低」。ほかの日の札（まるごと予報か実績）は見出しをそのまま（12/16 渡辺さん、案 A・決定 ①）",
+   "rule": "ひと目の気温の欄：今日の札で予報の値（最高・最低・平均）の見出しは「最高の見込み」など。今日ここまでの観測は「ここまでの最高・最低」。ほかの日の札（まるごと予報か実績）は見出しをそのまま（12/16 渡辺さん、案 A・決定 ①）。比べのまとめ（CompareSummary）の最高・最低の行の見出しも同じ言葉（12/17 渡辺さん「おすすめで」）",
    "weight": "必須",
    "source": "12/16 9:46 渡辺さんの iPhone の画面（rd-21）：「最高 15.0（予報）」と「ここまでの最低 9.8（観測）」が同じ形で並んでいた。案 A は 9:48 の決定",
-   "scope": "src/ui/DayGlance.tsx tempHead（ひと目の気温の欄）",
+   "scope": "src/ui/DayGlance.tsx tempHead（ひと目の気温の欄）／src/ui/CompareSummary.tsx（行の見出し）",
    "canon": {
     "define": "src/ui/DayGlance.tsx tempHead",
     "compute": "shared/claims/day.ts dayValueClaim（guarantee・marks.soFar）",
@@ -1733,6 +1733,21 @@
        "file": "test/data/glance-forecast-label.test.ts",
        "test": "ひと目の気温の見出し：今日の札で予報の値に「見込み」 明日の札",
        "wrong": "[ [ '最高の見込み', '11.0' ], …(2) ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D19-c",
+     "why": "比べのまとめの行の見出しに、今日の予報でも「見込み」を付けない（前の形：札と言葉が違う）",
+     "file": "src/ui/CompareSummary.tsx",
+     "find": "return { ...l, label: fc ? `${l.label}の見込み` : l.label.replace(/^今日/, \"\") };",
+     "replace": "return { ...l, label: l.label.replace(/^今日/, \"\") };",
+     "catch": [
+      {
+       "file": "test/data/glance-forecast-label.test.ts",
+       "test": "比べのまとめの最高・最低の見出しは、ひと目の札と同じ言葉 今日がまるごと予報",
+       "wrong": "最高の見込み・最低の見込み｜最高・最低",
        "exact": true
       }
      ]

@@ -46,3 +46,27 @@ describe("ひと目の気温の見出し：今日の札で予報の値に「見�
     expect(heads(past)).toEqual([["最高", "12.0"], ["最低", "4.0"], ["平均", "8.0"]]);
   });
 });
+
+// 比べのまとめ（CompareSummary）の最高・最低の見出しも、ひと目の札と同じ言葉（12/17 07:11 渡辺さん「おすすめで」：同じ値に同じ言葉。
+// 今日の予報は「最高の見込み」、今日ここまでの観測は「ここまでの最高」、ほかの日はそのまま）。札と同じ入力で、2 つの見出しを並べて見る。
+import { CompareSummary } from "../../src/ui/CompareSummary";
+
+describe("比べのまとめの最高・最低の見出しは、ひと目の札と同じ言葉", () => {
+  const PAST = "2026-12-06";
+  const pastRow = { ...day(PAST, "actual", 12, 4, 0), temp: 8 } as WeatherRow;
+  const both = (todayRow: WeatherRow, h: WeatherRow[] = []) => {
+    const store = storeWith(FIXED, { [TODAY]: todayRow, [PAST]: pastRow }, { [TODAY]: h });
+    const glance = heads(renderPart(DayGlance, { store, station: STATION, date: TODAY, kind: "府県" }))
+      .slice(0, 2)
+      .map((x) => x[0]);
+    const sum = renderPart(CompareSummary as never, { store, station: STATION, target: TODAY, other: PAST, today: TODAY, all: true } as never);
+    const rows = ["最高", "最低"].map((k) => new RegExp(`(\\S*${k}\\S*)℃`).exec(sum)?.[1] ?? `（${k}の行なし）`);
+    return `${glance.join("・")}｜${rows.join("・")}`;
+  };
+  it("今日がまるごと予報：どちらも「最高の見込み・最低の見込み」", () => {
+    expect(both({ ...day(TODAY, "forecast", 15, 5, 3), temp: 10 } as WeatherRow)).toBe("最高の見込み・最低の見込み｜最高の見込み・最低の見込み");
+  });
+  it("最低だけ観測：どちらも「最高の見込み・ここまでの最低」", () => {
+    expect(both(minSeen, hours)).toBe("最高の見込み・ここまでの最低｜最高の見込み・ここまでの最低");
+  });
+});
