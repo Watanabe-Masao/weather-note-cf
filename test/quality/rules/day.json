@@ -2194,9 +2194,9 @@
      "catch": [
       {
        "file": "test/quality/comparisons.test.ts",
-       "test": "層 2 差や比べの文を作る所（比べの登録） 日のまとめの札の差（src/ui/DaySummaryCard.tsx） A：A 今日ここまで",
-       "wrong": "今日ここまでの最高は、このあと変わることがある",
-       "exact": false
+       "test": "このあとの予報の添え書き：todayLead を呼ぶ所が同じ添え書き（12/16 指示書 3） 夜 23:42・このあとの予報 12℃・ここまでの最高 17.0℃",
+       "wrong": "このあと変わることがある",
+       "exact": true
       }
      ]
     },
@@ -2209,9 +2209,9 @@
      "catch": [
       {
        "file": "test/quality/comparisons.test.ts",
-       "test": "層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A：A 今日ここまで",
-       "wrong": "今日ここまでの最高は、このあと変わることがある",
-       "exact": false
+       "test": "このあとの予報の添え書き：todayLead を呼ぶ所が同じ添え書き（12/16 指示書 3） 夜 23:42・このあとの予報 12℃・ここまでの最高 17.0℃",
+       "wrong": "このあと変わることがある",
+       "exact": true
       }
      ]
     }

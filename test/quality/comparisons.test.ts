@@ -329,6 +329,26 @@ describe(`層 2 ${COMPARISONS.name}（比べの登録）`, () => {
   });
 });
 
+describe("このあとの予報の添え書き：todayLead を呼ぶ所が同じ添え書き（12/16 指示書 3）", () => {
+  // 登録の A の場面（夜・朝・欠け）と同じ入力。ここでは所ごとに、夜の添え書きの文を 1 つ取り出して並べる（落ちたとき、どの所かが分かるように）。
+  it("夜 23:42・このあとの予報 12℃・ここまでの最高 17.0℃：5 つの所の添え書きが、どれも「このあと（23〜24時）の予報は 12.0℃」", () => {
+    at14();
+    const pick = (texts: string[]) => {
+      const t = texts.join("／");
+      return /このあと（\d+〜\d+時）の予報は [\d.〜]+℃(?:、[^）／。\s]+)?|このあと(?:上がる|下がる|変わる)ことがある/.exec(t)?.[0] ?? `（添え書きなし）${t.slice(0, 60)}`;
+    };
+    const night = (make: (st: unknown) => string[]) => pick(restScenes(make)[0].texts);
+    const got = {
+      グラフ: night((st) => chartLines(st, T, "temp", "最高℃")),
+      日のまとめの札: night((st) => [new RegExp(`今日ここまでの最[高低]は、${NOTE}`).exec(cardText(st, T, P))?.[0] ?? ""]),
+      ひと目の棒: night((st) => glanceBars(st, T)),
+      比べのまとめ: night((st) => summaryLine(st, T, P, "最高℃")),
+      比べる表: night((st) => [boardLine(st, T, P, "temp", "最高")]),
+    };
+    for (const [k, v] of Object.entries(got)) expect(v, k).toBe("このあと（23〜24時）の予報は 12.0℃");
+  });
+});
+
 describe("共通の確かめそのもの（手で書いた例）", () => {
   it("A：今日ここまでの差は「今日ここまで」で言えば通り、1 日の最高として・見込みで言うと落ちる（決定 ①）。予報の値どうしの比べは見込みでよい", () => {
     const s = (texts: string[]) => checkSoFar([{ name: "例", diff: "4.0", texts }]);
