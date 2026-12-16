@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/rd2.json",
  "only": false,
- "head": "fdb08355",
- "at": "2026-12-16T07:39:11.837Z",
+ "head": "725cef4c",
+ "at": "2026-12-16T09:45:51.866Z",
  "results": [
   {
    "rule": "R2-S",

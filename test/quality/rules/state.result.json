@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/state.json",
  "only": false,
- "head": "fdb08355",
- "at": "2026-12-16T07:37:43.562Z",
+ "head": "725cef4c",
+ "at": "2026-12-16T09:44:25.815Z",
  "results": [
   {
    "rule": "S1",
@@ -744,6 +744,58 @@
      "message": "AssertionError: expected 3 to be 2 // Object.is equality",
      "received": [
       "3"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S12",
+   "mutation": "S12-a",
+   "why": "新しい写しの空欄を古い予報で埋める（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "このあと雨 2.0mm の予報。",
+   "catch": [
+    {
+     "file": "test/data/b16-stale-forecast.test.ts",
+     "test": "B16：新しい予報に無い値を、古い予報で数えない 古い 2mm ＋ 新しい応答で 20 時の雨だけ空",
+     "wrong": "このあと雨 2.0mm の予報。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'このあと雨 2.0mm の予報。' to be '' // Object.is equality",
+     "received": [
+      "このあと雨 2.0mm の予報。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "S12",
+   "mutation": "S12-b",
+   "why": "新しい写しに無い時刻の古い予報の行を残す（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "このあと雨 2.0mm の予報。",
+   "catch": [
+    {
+     "file": "test/data/b16-stale-forecast.test.ts",
+     "test": "B16：新しい予報に無い値を、古い予報で数えない 古い 2mm ＋ 新しい応答に 20 時の行なし",
+     "wrong": "このあと雨 2.0mm の予報。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'このあと雨 2.0mm の予報。' to be '' // Object.is equality",
+     "received": [
+      "このあと雨 2.0mm の予報。"
      ],
      "reason": "狙った誤答で落ちた"
     }
