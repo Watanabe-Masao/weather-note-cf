@@ -573,7 +573,7 @@ function HourChart({
   const y = (v: number) => T + ((hi - v) / (hi - lo || 1)) * (H - T - B);
   const step = (W - L - R) / 24;
   const path = (p: Pt[]) => linePath(p, x, y);
-  const { obs, fc, fcLine } = glanceLines(a);
+  const { obs, fcLine } = glanceLines(a);
   const lastObs = obs.length ? obs[obs.length - 1].n : null;
   const mid = (lo + hi) / 2;
   const ticks = [lo, Math.round(mid * 10) / 10, hi];
