@@ -28,10 +28,14 @@ describe("B16：新しい予報に無い値を、古い予報で数えない", (
     expect(say(gap())).toEqual({ cov: { known: 5, expected: 6 }, max: 13, rain: "" });
   });
   it("古い 2mm ＋ 新しい応答に 20 時の行なし：5 時間分（古い 2mm を数えない）", () => {
-    expect(say(decideHours(old2(), gap()))).toEqual({ cov: { known: 5, expected: 6 }, max: 13, rain: "" });
+    const r = say(decideHours(old2(), gap()));
+    expect(r.rain).toBe("");
+    expect(r).toEqual({ cov: { known: 5, expected: 6 }, max: 13, rain: "" });
   });
   it("古い 2mm ＋ 新しい応答で 20 時の雨だけ空：5 時間分。届いた 20 時の気温 14 は使う", () => {
-    expect(say(decideHours(old2(), record(200, times, null)))).toEqual({ cov: { known: 5, expected: 6 }, max: 14, rain: "" });
+    const r = say(decideHours(old2(), record(200, times, null)));
+    expect(r.rain).toBe("");
+    expect(r).toEqual({ cov: { known: 5, expected: 6 }, max: 14, rain: "" });
   });
   it("古い 2mm ＋ 新しい応答で 20 時に 0：6 時間分。0 は値として使う", () => {
     expect(say(decideHours(old2(), record(200, times, 0)))).toEqual({ cov: { known: 6, expected: 6 }, max: 14, rain: "このあと 0.5mm 以上の雨の予報はありません。" });
@@ -41,7 +45,9 @@ describe("B16：新しい予報に無い値を、古い予報で数えない", (
   });
   it("古い応答が遅れて届いても、新しい予報の 20 時（2mm）を消さない", () => {
     const held = decideHours(undefined, record(200, times, 2));
-    expect(say(decideHours(held, record(100, times.filter((n) => n !== 20), 0)))).toEqual({ cov: { known: 6, expected: 6 }, max: 14, rain: "このあと雨 2.0mm の予報。" });
+    const r = say(decideHours(held, record(100, times.filter((n) => n !== 20), 0)));
+    expect(r.rain).toBe("このあと雨 2.0mm の予報。");
+    expect(r).toEqual({ cov: { known: 6, expected: 6 }, max: 14, rain: "このあと雨 2.0mm の予報。" });
   });
   it("観測の行は、新しい予報の写しに無くても消さない", () => {
     const withObs = decideHours(undefined, { ...record(100, [], 0), source: "current", rows: obs } as unknown as HourRecord);

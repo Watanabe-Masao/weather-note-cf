@@ -915,7 +915,7 @@
       {
        "file": "test/data/b16-stale-forecast.test.ts",
        "test": "B16：新しい予報に無い値を、古い予報で数えない 古い 2mm ＋ 新しい応答で 20 時の雨だけ空",
-       "wrong": "x",
+       "wrong": "このあと雨 2.0mm の予報。",
        "exact": true
       }
      ]
@@ -930,7 +930,7 @@
       {
        "file": "test/data/b16-stale-forecast.test.ts",
        "test": "B16：新しい予報に無い値を、古い予報で数えない 古い 2mm ＋ 新しい応答に 20 時の行なし",
-       "wrong": "x",
+       "wrong": "このあと雨 2.0mm の予報。",
        "exact": true
       }
      ]
@@ -945,7 +945,7 @@
       {
        "file": "test/data/b16-stale-forecast.test.ts",
        "test": "B16：新しい予報に無い値を、古い予報で数えない 古い応答が遅れて届いても",
-       "wrong": "x",
+       "wrong": "",
        "exact": true
       }
      ]
