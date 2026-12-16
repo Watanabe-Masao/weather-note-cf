@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "1391545a",
- "at": "2026-12-16T16:43:05.144Z",
+ "head": "5d527a92",
+ "at": "2026-12-16T17:34:24.822Z",
  "results": [
   {
    "rule": "D2",
@@ -1103,7 +1103,7 @@
   {
    "rule": "D12",
    "mutation": "D12-e",
-   "why": "今日ここまでの最高が低い・ほぼ同じと言う文に、このあと上がることがあると添えない（確かと言う）",
+   "why": "今日ここまでの最高が低い・ほぼ同じと言う文に、このあと変わりうることを添えない（確かと言う）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
@@ -1116,7 +1116,7 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '今日ここまでの最高気温は先週の日曜（12/6）より1.6℃低い。' to be '今日ここまでの最高気温は先週の日曜（12/6）より1.6℃低い（このあと上…' // Object.is equality",
+     "message": "AssertionError: expected '今日ここまでの最高気温は先週の日曜（12/6）より1.6℃低い。' to be '今日ここまでの最高気温は先週の日曜（12/6）より1.6℃低い（このあと変…' // Object.is equality",
      "received": [
       "今日ここまでの最高気温は先週の日曜（12/6）より1.6℃低い。"
      ],
@@ -1271,9 +1271,9 @@
      "echo": true,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '最高気温は先週の日曜（12/6）より1.6℃低い（このあと上がることがある…' to be '今日ここまでの最高気温は先週の日曜（12/6）より1.6℃低い（このあと上…' // Object.is equality",
+     "message": "AssertionError: expected '最高気温は先週の日曜（12/6）より1.6℃低い（このあと変わることがある…' to be '今日ここまでの最高気温は先週の日曜（12/6）より1.6℃低い（このあと変…' // Object.is equality",
      "received": [
-      "最高気温は先週の日曜（12/6）より1.6℃低い（このあと上がることがある…"
+      "最高気温は先週の日曜（12/6）より1.6℃低い（このあと変わることがある…"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -1313,19 +1313,19 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "（このあと上がることがある）。今日こ",
+   "wrong": "（このあと変わることがある）。今日こ",
    "catch": [
     {
      "file": "test/data/flow-many-partners.test.ts",
      "test": "文：2 つ目の文（高い）は、1 つ目と同じ主語（今日ここまで）を引き継ぐ",
-     "wrong": "（このあと上がることがある）。今日こ",
+     "wrong": "（このあと変わることがある）。今日こ",
      "exact": false,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '今日ここまでの最高気温は昨日とほぼ同じ（このあと上がることがある）。今日こ…' to be '今日ここまでの最高気温は昨日とほぼ同じ（このあと上がることがある）。先週の…' // Object.is equality",
+     "message": "AssertionError: expected '今日ここまでの最高気温は昨日とほぼ同じ（このあと変わることがある）。今日こ…' to be '今日ここまでの最高気温は昨日とほぼ同じ（このあと変わることがある）。先週の…' // Object.is equality",
      "received": [
-      "今日ここまでの最高気温は昨日とほぼ同じ（このあと上がることがある）。今日こ…"
+      "今日ここまでの最高気温は昨日とほぼ同じ（このあと変わることがある）。今日こ…"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2498,6 +2498,32 @@
      "message": "AssertionError: 比べる表: expected 'このあと変わることがある' to be 'このあと（23〜24時）の予報は 12.0℃' // Object.is equality",
      "received": [
       "このあと変わることがある"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D25",
+   "mutation": "D25-f",
+   "why": "1 日の画面の気づきに、このあとの予報を渡さない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "（このあと変わることがある）",
+   "catch": [
+    {
+     "file": "test/quality/comparisons.test.ts",
+     "test": "このあとの予報の添え書き：todayLead を呼ぶ所が同じ添え書き（12/16 指示書 3） 夜 23:42：1 日の画面の気づき",
+     "wrong": "（このあと変わることがある）",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '（このあと変わることがある）' to be '（なし）' // Object.is equality",
+     "received": [
+      "（このあと変わることがある）"
      ],
      "reason": "狙った誤答で落ちた"
     }

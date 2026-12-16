@@ -56,20 +56,23 @@ const REST = (() => {
   const hr = (n: number, temp: number, type: "actual" | "forecast") => ({ ...day(T, type, 0, 0, 0), n, temp, provider: type === "actual" ? "JMA-amedas" : "JMA" }) as unknown as WeatherRow;
   const nightObs = Array.from({ length: 23 }, (_, i) => hr(i + 1, i + 1 === 14 ? 17 : 10 + ((i + 1) % 5) / 10, "actual"));
   const kinds = {
-    夜: { clock: `${T}T23:42:00+09:00`, hours: [...nightObs, hr(24, 12, "forecast")], dayMax: 17, diff: "7.0", want: "このあと（23〜24時）の予報は 12.0℃", quiet: true },
-    朝: { clock: `${T}T06:30:00+09:00`, hours: [...[12, 13, 14, 15, 15.5, 16].map((t, i) => hr(i + 1, t, "actual")), ...Array.from({ length: 18 }, (_, i) => hr(i + 7, 16.5 + (i % 4) / 2, "forecast"))], dayMax: 15, diff: "8.0", want: "このあと（6〜24時）の予報は 16.5〜18.0℃、まだ上がりそう", quiet: false },
-    欠け: { clock: `${T}T23:42:00+09:00`, hours: [...nightObs.filter((r) => r.n !== 23), hr(24, 12, "forecast")], dayMax: 17, diff: "7.0", want: "このあと（23〜24時）の予報は 12.0℃、このあと変わることがある", quiet: false },
+    夜: { clock: `${T}T23:42:00+09:00`, hours: [...nightObs, hr(24, 12, "forecast")], dayMax: 17, diff: "7.0", want: "このあと（23〜24時）の予報は 12.0℃", tail: null, quiet: true },
+    朝: { clock: `${T}T06:30:00+09:00`, hours: [...[12, 13, 14, 15, 15.5, 16].map((t, i) => hr(i + 1, t, "actual")), ...Array.from({ length: 18 }, (_, i) => hr(i + 7, 16.5 + (i % 4) / 2, "forecast"))], dayMax: 15, diff: "8.0", want: "このあと（6〜24時）の予報は 16.5〜18.0℃、まだ上がりそう", tail: "（まだ上がりそう）", quiet: false },
+    欠け: { clock: `${T}T23:42:00+09:00`, hours: [...nightObs.filter((r) => r.n !== 23), hr(24, 12, "forecast")], dayMax: 17, diff: "7.0", want: "このあと（23〜24時）の予報は 12.0℃、このあと変わることがある", tail: "（このあと変わることがある）", quiet: false },
   };
   return Object.entries(kinds).map(([name, k]) => ({ name, ...k }));
 })();
-/** REST の場面を、時計を合わせて作る（make は店から所の出力を取り出す）。 */
-const restScenes = (make: (store: unknown) => string[]) =>
+/**
+ * REST の場面を、時計を合わせて作る（make は店から所の出力を取り出す）。short は 1 日の画面の気づき（文の中に括弧で添える短い形：
+ * 「このあと（◯〜24時）の予報は」を言わず、まだ上がりそう・このあと変わることがある だけ。12/17 渡辺さん「おすすめで」）。
+ */
+const restScenes = (make: (store: unknown) => string[], short = false) =>
   REST.map((k) => {
     vi.setSystemTime(new Date(k.clock));
-    const today = overlayObserved({ ...day(T, "forecast", k.dayMax, 7, 3) } as WeatherRow, k.hours)!;
+    const today = overlayObserved({ ...day(T, "forecast", k.dayMax, 5, 3) } as WeatherRow, k.hours)!; // 最低の予報 5℃（差 7.0・8.0 と同じ数にしない）
     const texts = make(soFarStore(24, k.hours, today));
     vi.setSystemTime(new Date(`${T}T05:00:00Z`));
-    return { name: `このあとの予報（${k.name}）`, diff: k.diff, want: k.want, quiet: k.quiet, texts };
+    return { name: `このあとの予報（${k.name}）`, diff: k.diff, want: short ? (k.tail ?? undefined) : k.want, quiet: k.quiet, texts };
   });
 const CASES = [
   { name: "相手 24℃（今日ここまでより高い）", pm: 24, diff: "4.0", undecided: true },
@@ -193,7 +196,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
       // 12/13 は前日（12/12）が資料不足：前との比べと上がり下がりの幅だけ（先との比べ・順位は 12/12 を相手にしない）。
       const next = /^day\.(flowBack|monthStep)/;
       return {
-        soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: insightTexts(flow(soFarStore(c.pm), T)) })),
+        soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: insightTexts(flow(soFarStore(c.pm), T)) })), ...restScenes((st) => insightTexts(flow(st, T)), true)],
         insufficient: { texts: [...cmp(insStore(true), D), ...cmp(insStore(true), T, next)], value: "17.5", diff: "4.5", control: [...cmp(insStore(false), D), ...cmp(insStore(false), T, next)] },
       };
     },
@@ -348,6 +351,12 @@ describe("このあとの予報の添え書き：todayLead を呼ぶ所が同じ
       比べる表: night((st) => [boardLine(st, T, P, "temp", "最高")]),
     };
     for (const [k, v] of Object.entries(got)) expect(v, k).toBe("このあと（23〜24時）の予報は 12.0℃");
+  });
+  it("夜 23:42：1 日の画面の気づき（前との比べ・前後 1 か月）は、このあと変わりうると言わない（12/17 渡辺さん「おすすめで」）", () => {
+    at14();
+    const texts = restScenes((st) => insightTexts(dayInsights(dayInputOf(st as never, STATION, T, T, null))), true)[0].texts;
+    const open = texts.map((t) => /（(?:このあと(?:上がる|下がる|変わる)ことがある|まだ(?:上がり|下がり)そう)）/.exec(t)?.[0]).filter(Boolean);
+    expect([...new Set(open)].join("／") || "（なし）").toBe("（なし）");
   });
 });
 

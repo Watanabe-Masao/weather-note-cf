@@ -3,6 +3,7 @@
 // （材料の入口で資料不足を外すかも、ここで当たる。外部の n16）。答えは手で書いた。
 // 見張り：数と単位を文に埋める所（テンプレートの ${…}℃・${…}mm）は、登録するか、sentence-sites.json に理由つきで載せる。
 // 載っていない所が増えたら落ちる（登録し忘れ。外部の勧めの「一覧どうしを照らす試験」）。
+import { restNote } from "../../shared/restTemp";
 import type { NextLow } from "../../src/nextMorning";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -184,13 +185,15 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
   {
     // 段3 の最初の条件 4（12/14）：計画が名指しした差の 1 文。単位は呼ぶ側が渡す（表の単位）。
     name: "グラフの読み取りの差の 1 文（src/ui/chartDiff.ts diffSentence）",
-    files: ["src/ui/chartDiff.ts"],
+    files: ["src/ui/chartDiff.ts", "shared/restTemp.ts"],
     scenes: () => {
       // 対象日の最高 22.14、比較日 19.26：表は 22.1 と 19.3 で差 2.8（引いてから丸めると 2.9）。
       const d = (future: boolean, ins = false, a = 22.14, b = 19.26, label = "最高気温", unit = "℃") => diffSentence(label, unit, a, b, 1, "比較日", future, undefined, false, ins) ?? "";
+      // 今日ここまでの添え書き（shared/restTemp.ts restNote、12/16 指示書 3）：このあとの予報は「予報」と言い、ここまでの観測に「見込み」を付けない。
+      const so = (rest: Parameters<typeof restNote>[2]) => diffSentence("今日ここまでの最高", "℃", 17.04, 19.26, 1, "比較日", false, undefined, false, false, restNote("max", 17.04, rest, 1)) ?? "";
       return {
         forecast: [d(true), d(true, false, 5.04, 0, "雨", "mm")],
-        observed: [d(false), d(false, false, 5.04, 0, "雨", "mm")],
+        observed: [d(false), d(false, false, 5.04, 0, "雨", "mm"), so({ from: 23, to: 24, min: 12.04, max: 12.04, complete: true }), so({ from: 6, to: 24, min: 15.04, max: 18.04, complete: true }), so(null)],
         plain: [d(false), d(false, false, 5.04, 0, "雨", "mm"), d(false, false, 20.04, 20.01)],
         diff: { texts: [d(false)], want: "2.8℃", wrong: "2.9℃" },
         // 最高 23.44 が資料不足：差の文に 23.4 を出さない。比較日を 23.41 にして、守りが無ければ「どちらも 23.4℃」と値が文に出る形にする

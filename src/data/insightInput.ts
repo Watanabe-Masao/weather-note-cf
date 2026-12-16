@@ -7,6 +7,8 @@ import type { DayInput, PairInput } from "../../shared/insights";
 import { withoutInsufficient } from "../../shared/availability";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "./store";
+import { jstHour } from "../../shared/dates";
+import { restTempOf } from "../todaySplit";
 
 // まとめの文の材料からは、資料不足の値を外す（DS-10・Q10：値は表に出すが、文の比べには使わない。ui-9）。
 const rowOf = (store: WeatherStore | null, station: string, date: string): WeatherRow | null => {
@@ -31,8 +33,14 @@ export function dayInputOf(store: WeatherStore | null, station: string, date: st
     before: Array.from({ length: 30 }, (_, i) => g(i - 30)).filter(have),
     after: Array.from({ length: 30 }, (_, i) => g(i + 1)).filter(have),
     typhoon,
+    // 今日の「このあと」の気温（比べのグラフ・表と同じ値、src/ui/restTemp.ts と同じ読み方。12/17 渡辺さん「おすすめで」）。
+    rest: date === today ? restOfToday(store, station, date) : null,
   };
 }
+const restOfToday = (store: WeatherStore | null, station: string, date: string) => {
+  const h = store?.getHours(station, date);
+  return h?.state === "ready" ? restTempOf(h.rows, jstHour()) : null;
+};
 
 export function pairInputOf(store: WeatherStore | null, station: string, target: string, compare: string, typhoon: PairInput["typhoon"] = null, today?: string): PairInput {
   const week = (d: string) => [-3, -2, -1, 0, 1, 2, 3].map((k) => rowOf(store, station, addDays(d, k)));

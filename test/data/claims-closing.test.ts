@@ -63,7 +63,7 @@ describe("締めの観測に極値が無いとき・片方だけのとき（S2�
   });
   it("1 日前からの差の文：前の日の最高が締めの前（下限）なら、昨日との差を言わない", () => {
     const today = { date: "2026-12-16", n: 16, type: "forecast", provider: "JMA", raw: {}, quality: {}, max: 15, min: 6 } as unknown as WeatherRow;
-    const said = (prev: WeatherRow) => dayFlow({ date: "2026-12-16", today: "2026-12-16", row: today, prev, next: null, prevWeek: null, nextWeek: null, before: [], after: [] }).map((i) => i.text).join("");
+    const said = (prev: WeatherRow) => dayFlow({ rest: null, date: "2026-12-16", today: "2026-12-16", row: today, prev, next: null, prevWeek: null, nextWeek: null, before: [], after: [] }).map((i) => i.text).join("");
     expect(said(aggregateRecentDay(ten(), D).daily)).not.toContain("昨日");
     expect(said(aggregateRecentDay({ ...ten(), "20261216000000": closing }, D).daily)).toContain("昨日");
   });
