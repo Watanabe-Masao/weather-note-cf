@@ -39,7 +39,8 @@ import { dayWeatherOf, hoursWeather } from "../../shared/dayWeather";
 import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { formatNumber } from "../../shared/numbers";
 import { dayValueClaim } from "../../shared/claims/day";
-import { claimValueText, dayRainWord, soFarLabel, tap } from "../claimWords";
+import type { Claim } from "../../shared/claims/types";
+import { claimUnitInText, claimValueText, dayRainWord, soFarLabel, tap } from "../claimWords";
 import { DayBars, type Item, OFFSET, type TempKey, type Who } from "./DayBars";
 
 const WHO: Who[] = ["prev", "week", "next"];
@@ -197,6 +198,16 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
 
   // 気温の欄の見出し（12/16 渡辺さん、案 A）：今日ここまでの観測は「ここまでの最高」。今日の札で予報の値は「最高の見込み」と言い、
   // 同じ札に並ぶ観測と見分ける（決定 ①：「見込み」は予報の値にだけ）。ほかの日の札はまるごと予報か実績なので、見出しはそのまま。
+  // 上限（締めの前の速報の最低「8.1℃以下」）は単位ごと文字に書く。ほかは数と小さな「℃」。
+  const tempText = (c: Claim) =>
+    claimUnitInText(c) ? (
+      claimValueText(c, 1, "℃")
+    ) : (
+      <>
+        {claimValueText(c, 1)}
+        <i>℃</i>
+      </>
+    );
   const tempHead = (k: TempKey): string => {
     const c = k === "temp" ? null : dayValueClaim(row, station, k);
     if (c?.marks.soFar) return soFarLabel(c, TEMP_NAME[k]).replace("今日", "");
@@ -218,8 +229,14 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
               <span key={k} className="dg-t">
                 <small>{tempHead(k)}</small>
                 <b className={k === "min" ? "tone-cold" : "tone-hot"}>
-                  {k === "temp" ? v(k, "℃") : claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)), 1)}
-                  <i>℃</i>
+                  {k === "temp" ? (
+                    <>
+                      {v(k, "℃")}
+                      <i>℃</i>
+                    </>
+                  ) : (
+                    tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)))
+                  )}
                 </b>
               </span>
             ))}

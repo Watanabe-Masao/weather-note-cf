@@ -17,7 +17,11 @@ describe("単独の値の言葉（claimValueText）は種類ごと", () => {
     same(claimValueText(claim("lower", 12.39), 1), "少なくとも 12.3");
     same(claimValueText(claim("lower", 0), 1), "—");
   });
-  it("上限は確定の形で言わない（言い方が決まるまで —）", () => same(claimValueText(claim("upper", 12.34), 1), "—"));
+  // 12/16：上限は「以下」（締めの前の速報の最低。外部の点検の回答 B ⑤「8.1℃以下（速報）」）。見せる桁で切り上げる（上限より小さく言わない）。
+  it("上限は切り上げて「以下」（12.34 → 12.4以下。単位を渡すと 12.4℃以下）", () => {
+    same(claimValueText(claim("upper", 12.34), 1), "12.4以下");
+    same(claimValueText(claim("upper", 12.34), 1, "℃"), "12.4℃以下");
+  });
   it("推定は確定の形で言わない（言い方が決まるまで —）", () => same(claimValueText(claim("estimate", 12.34), 1), "—"));
   it("不明は —", () => same(claimValueText(claim("unknown", null), 1), "—"));
 });

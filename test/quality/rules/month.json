@@ -2443,8 +2443,8 @@
      "id": "Y20-c",
      "why": "ひと目の最高を、日の対象の決まりを通さない主張にする（1 日の画面と食い違う）",
      "file": "src/ui/DayGlance.tsx",
-     "find": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)), 1)",
-     "replace": "claimValueText(tap(`glance.${date}.${k}`, store, { ...dayValueClaim(row, station, k), marks: {} }), 1)",
+     "find": "tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)))",
+     "replace": "tempText(tap(`glance.${date}.${k}`, store, { ...dayValueClaim(row, station, k), marks: {} }))",
      "catch": [
       {
        "file": "test/data/t35-claims.test.ts",

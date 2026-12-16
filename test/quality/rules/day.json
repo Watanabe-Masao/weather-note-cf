@@ -832,8 +832,8 @@
      "id": "D9-c",
      "why": "ひと目の最高の欄に、最低の主張を渡す（段2 で主張から作るように移した所の、親の側）",
      "file": "src/ui/DayGlance.tsx",
-     "find": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)), 1)}",
-     "replace": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k === \"max\" ? \"min\" : k)), 1)}",
+     "find": "tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)))",
+     "replace": "tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k === \"max\" ? \"min\" : k)))",
      "catch": [
       {
        "file": "test/data/claims-consistency.test.ts",
@@ -1679,7 +1679,7 @@
      "id": "D18-c",
      "why": "締めの前の速報の最低を、確定の数の形で見せる（上限を確定と同じ文字にする）",
      "file": "src/claimWords.ts",
-     "find": "      if (kind === \"upper\") return null;\n",
+     "find": "      if (kind === \"upper\") return v == null ? null : { lower: false, upper: true, num: formatUpper(v, digits) };\n",
      "replace": "",
      "catch": [
       {

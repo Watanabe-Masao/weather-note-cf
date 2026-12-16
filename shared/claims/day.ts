@@ -22,6 +22,13 @@ export const dayDef = (item: "max" | "min" | "rain", t: DayTarget): string => (t
 export type DayBandMiss = { why: string; hours?: { hour: number; why: string }[] };
 
 /**
+ * 0 時の締めの前の速報の最高・最低か（worker/src/amedas.ts aggregateRecentDay：締めの観測の極値が無く、10 分ごとの観測から作った値。品質 partial）。
+ * 最高は下限、最低は上限で、確定の値として差・順位に使わない（12/16 外部の点検 S2）。気象庁の表の「)」（準正常値）は入れない（出どころが JMA-recent のときだけ）。
+ */
+export const closingPending = (row: Pick<WeatherRow, "provider" | "quality"> | null | undefined, item: string): boolean =>
+  (item === "max" || item === "min") && row?.provider === "JMA-recent" && row?.quality?.[item] === "partial";
+
+/**
  * 1 日の 1 項目の単独の値。鍵は地点・その日・時間帯（bands。時間ごとの値から作った帯の行なら、その帯）を持つ（12/14 意味の鍵の独立審査 MK-04）。
  * 帯の行と 1 日まるごとの行は、同じ日でも別の鍵。地点を空にして作らない（呼ぶ側が持っている地点を渡す）。
  * 帯の行の主張は、出どころを「時間ごとの記録から」と言い、値にしなかった日は帯の入口のわけ（miss）を持つ（12/15 再審査 2 回目 MK-03 の残り）。
@@ -38,7 +45,7 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
   // 0 時の締めの前の速報（worker/src/amedas.ts aggregateRecentDay：締めの観測の最高・最低がまだ無く、10 分ごとの観測から作った途中の値。
   // 品質は partial）：その日の最高は「少なくとも」、最低は「これ以下」（12/16 渡辺さん、段3 中の決まり①）。気象庁の表の「)」（準正常値）は
   // 気象庁が出した日の値なので、ここには入れない（出どころが JMA-recent のときだけ）。
-  const early = item !== "rain" && !seen && row.provider === "JMA-recent" && q === "partial";
+  const early = item !== "rain" && !seen && closingPending(row, item);
   const v = num(row[item]);
   const unit = item === "rain" ? "mm" : "℃";
   const band = bs.length > 0;
