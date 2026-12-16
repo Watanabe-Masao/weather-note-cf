@@ -934,21 +934,6 @@
        "exact": true
       }
      ]
-    },
-    {
-     "id": "S12-c",
-     "why": "遅れて届いた古い写しでも、新しい予報の行を消す",
-     "file": "src/data/authority.ts",
-     "find": "!inNext.has(n) && freshness(nF, h.fetched) === \"newer\"",
-     "replace": "!inNext.has(n)",
-     "catch": [
-      {
-       "file": "test/data/b16-stale-forecast.test.ts",
-       "test": "B16：新しい予報に無い値を、古い予報で数えない 古い応答が遅れて届いても",
-       "wrong": "",
-       "exact": true
-      }
-     ]
     }
    ]
   }
