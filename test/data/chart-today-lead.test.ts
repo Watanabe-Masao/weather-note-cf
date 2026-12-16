@@ -56,7 +56,8 @@ describe("todayLead（範囲の決め方）", () => {
   const at = (rest: RestTemp | null, a = 9.8) => todayLead(row, STATION, s, a, 5, 1, T, T, rest);
   it("夜 23 時・このあとの予報 12℃・ここまでの最低 9.8℃（越えない）：予報の値だけ。下がると言わない", () => {
     const l = at({ from: 23, to: 24, min: 12, max: 12, complete: true });
-    expect([l.label, l.note, String(l.future)].join("｜")).toBe("今日ここまでの最低｜このあと（23〜24時）の予報は 12.0℃｜false");
+    expect(`${l.label}｜${String(l.future)}`).toBe("今日ここまでの最低｜false");
+    expect(l.note).toBe("このあと（23〜24時）の予報は 12.0℃");
   });
   it("朝 6 時・このあとの予報 8〜15℃・ここまでの最低 9.8℃（越える）：まだ下がりそう", () => {
     expect(at({ from: 6, to: 24, min: 8, max: 15, complete: true }).note).toBe("このあと（6〜24時）の予報は 8.0〜15.0℃、まだ下がりそう");

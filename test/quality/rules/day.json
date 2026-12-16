@@ -2165,7 +2165,7 @@
       {
        "file": "test/data/chart-today-lead.test.ts",
        "test": "todayLead（範囲の決め方） 夜 23 時・このあとの予報 12℃・ここまでの最低 9.8℃（越えない）",
-       "wrong": "今日ここまでの最低｜このあと（23〜24時）の予報は 12.0℃、このあと変わることがある｜false",
+       "wrong": "このあと（23〜24時）の予報は 12.0℃、このあと変わることがある",
        "exact": true
       }
      ]
@@ -2194,9 +2194,9 @@
      "catch": [
       {
        "file": "test/quality/comparisons.test.ts",
-       "test": "層 2 差や比べの文を作る所（比べの登録） 日のまとめの札の差（src/ui/DaySummaryCard.tsx） A",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 日のまとめの札の差（src/ui/DaySummaryCard.tsx） A：A 今日ここまで",
        "wrong": "今日ここまでの最高は、このあと変わることがある",
-       "exact": true
+       "exact": false
       }
      ]
     },
@@ -2209,9 +2209,9 @@
      "catch": [
       {
        "file": "test/quality/comparisons.test.ts",
-       "test": "層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A",
-       "wrong": "このあと変わることがある",
-       "exact": true
+       "test": "層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A：A 今日ここまで",
+       "wrong": "今日ここまでの最高は、このあと変わることがある",
+       "exact": false
       }
      ]
     }
