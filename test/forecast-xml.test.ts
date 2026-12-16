@@ -149,3 +149,30 @@ describe("府県天気概況（VPFG50）と、読めないもの", () => {
     expect(parseForecastXml(xml, "VPFD51", "390000")).toEqual(parseForecastXml(xml, "VPFD51", "390000"));
   });
 });
+
+// rd-22 P00（時間別予報を気象庁優先へ、12/16 の計画）：実電文の基準の例。これは今の読み方の記録で、時間別の予報を画面に出す動きはまだ無い
+// （docs/data-selection.md「予定：時間ごとの予報の採用（rd-22）」）。気温は地点（74182 高知）の瞬時の値、天気・風は区域（390010 中部）の
+// 3 時間の期間、降水確率は 6 時間の期間。期間の値を瞬時の値（1 時間の値）として扱わないための、境目の例。答えは電文を読んで手で書いた。
+describe("rd-22 P00 の基準の例：瞬時の値と期間の値（実電文の高知）", () => {
+  const of = (tag: string) => parseForecastXml(fixture(`vpfd51-390000-${tag}.xml`), "VPFD51", "390000");
+  const pick = (t: ReturnType<typeof of>, k: string, p: string) => t.entries.filter((e) => e.element === k && e.place === p);
+  it("気温は瞬時（valid_from と valid_to が同じ・period なし）：11/17 11時発表の 15時は 15℃", () => {
+    const t15 = pick(of("1100"), "temp", "74182").find((e) => e.validFrom === "2026-11-17T15:00:00+09:00")!;
+    expect([t15.validTo, t15.period, t15.value, t15.unit].join("｜")).toBe("2026-11-17T15:00:00+09:00｜｜15｜℃");
+  });
+  it("天気・風は 3 時間の期間、降水確率は 6 時間の期間（開始と終わりが違う）", () => {
+    const t = of("1100");
+    const w = pick(t, "weather_3h", "390010")[1];
+    const pop = pick(t, "pop", "390010")[0];
+    expect(`${w.validFrom}〜${w.validTo} ${w.period}`).toBe("2026-11-17T15:00:00+09:00〜2026-11-17T18:00:00+09:00 PT3H");
+    expect(`${pop.validFrom}〜${pop.validTo} ${pop.period} ${pop.value}${pop.unit}`).toBe("2026-11-17T12:00:00+09:00〜2026-11-17T18:00:00+09:00 PT6H 80%");
+    expect(pick(t, "wind_speed_3h", "390010").every((e) => e.period === "PT3H")).toBe(true);
+  });
+  it("発表ごとの点の数：気温 11・15・13（11/16 17時・11/17 5時・11時）。天気・風は 10・14・12、降水確率は 5・7・6", () => {
+    const n = (tag: string) => {
+      const t = of(tag);
+      return [pick(t, "temp", "74182"), pick(t, "weather_3h", "390010"), pick(t, "wind_speed_3h", "390010"), pick(t, "pop", "390010")].map((x) => x.length).join("/");
+    };
+    expect([n("1700"), n("0500"), n("1100")]).toEqual(["11/10/10/5", "15/14/14/7", "13/12/12/6"]);
+  });
+});
