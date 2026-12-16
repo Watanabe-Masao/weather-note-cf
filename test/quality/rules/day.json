@@ -1738,7 +1738,7 @@
      ]
     },
     {
-     "id": "D19-z",
+     "id": "D19-c",
      "why": "比べのまとめの行の見出しに、今日の予報でも「見込み」を付けない（前の形：札と言葉が違う）",
      "file": "src/ui/CompareSummary.tsx",
      "find": "return { ...l, label: fc ? `${l.label}の見込み` : l.label.replace(/^今日/, \"\") };",
