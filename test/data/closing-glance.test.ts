@@ -24,3 +24,16 @@ describe("ひと目の札：締めの前の速報", () => {
     expect([t.match(/最高 (少なくとも [\d.]+)℃/)?.[1], t.match(/最低 ([\d.]+℃以下)/)?.[1], /以下℃/.test(t)]).toEqual(["少なくとも 12.4", "3.0℃以下", false]);
   });
 });
+
+// 締めの前の速報の値から、日のまとめの札で差を作らない（S2、#1121 で入れた DaySummaryCard の closingPending。試験の穴だった所、12/17）。
+// 比べる相手の 12/16 は確定の値（最高 15.0・最低 5.0）。差を作れば +2.6・+2.0 になる。
+import { DaySummaryCard } from "../../src/ui/DaySummaryCard";
+import { day } from "../support/stage2Examples";
+
+describe("日のまとめの札：締めの前の速報からは差を作らない", () => {
+  it("12/16（確定）と 12/15（締めの前の速報）：最高・最低の差の欄が空", () => {
+    const store = storeWith(FIXED, { [D]: aggregateRecentDay(ten(), D).daily, "2026-12-16": day("2026-12-16", "actual", 15, 5, 0) });
+    const t = renderPart(DaySummaryCard as never, { store, station: STATION, ask: { date: "2026-12-16", other: D }, typhoons: [], onClose: () => undefined } as never);
+    expect((t.match(/[+−-]\d+\.\d℃?/g) ?? []).join("／") || "（差なし）").toBe("（差なし）");
+  });
+});

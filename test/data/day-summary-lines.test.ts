@@ -101,10 +101,10 @@ describe("今日のまとめ：今の気温と雨の降り始め（2026-11-24 �
     expect(text(summaryLines({ ...base, now }), "気温")).toBe("いま 15.2℃（07:10観測）。日中は肌寒い。明日の朝は 5℃ まで");
   });
   it("まだ降っていなければ、予報で最初に降る時刻から（量と時間は「このあと」の予報の分）", () => {
-    expect(text(summaryLines({ ...base, today: true, hours: today, now }), "雨")).toBe("9時ごろから雨の見込み（このあと 4時間・6.0mm の見込み）");
+    expect(text(summaryLines({ ...base, today: true, hours: today, now }), "雨")).toBe("9時ごろから雨の見込み（このあと 合計 6.0mm、0.5mm 以上の雨は 4時間の見込み）");
   });
   it("今降っていれば「雨を観測（時点）」、このあとの予報を添える", () => {
-    expect(text(summaryLines({ ...base, today: true, hours: today, now: { ...now, rain: 1.5, at: "08:50" } }), "雨")).toBe("雨を観測（08:50時点）。このあと 4時間・6.0mm の見込み");
+    expect(text(summaryLines({ ...base, today: true, hours: today, now: { ...now, rain: 1.5, at: "08:50" } }), "雨")).toBe("雨を観測（08:50時点）。このあと 合計 6.0mm、0.5mm 以上の雨は 4時間の見込み");
   });
   it("このあとの予報に雨が無ければ、そろっているときだけ「見込みはありません」", () => {
     const dry = today.map((h) => ({ ...h, rain: 0 }));
@@ -117,7 +117,7 @@ describe("今日のまとめ：今の気温と雨の降り始め（2026-11-24 �
     const light = today.map((h) => ({ ...h, rain: h.n === 16 ? 0.2 : h.n === 17 ? 0.2 : 0 }));
     expect(text(summaryLines({ ...base, today: true, hours: light, now }), "雨")).toBe("24時までに雨の見込みはなし。15時台に少し降るかも（0.5mm 未満）");
     const both = today.map((h) => (h.n === 20 ? { ...h, rain: 0.2 } : h));
-    expect(text(summaryLines({ ...base, today: true, hours: both, now }), "雨")).toBe("9時ごろから雨の見込み（このあと 4時間・6.0mm の見込み）");
+    expect(text(summaryLines({ ...base, today: true, hours: both, now }), "雨")).toBe("9時ごろから雨の見込み（このあと 合計 6.2mm、0.5mm 以上の雨は 4時間の見込み）"); // 20時台の 0.2mm も合計に入る（B05）
     const dry = today.map((h) => ({ ...h, rain: 0 }));
     expect(text(summaryLines({ ...base, today: true, hours: dry, now: { ...now, rain: 1.5, at: "08:50" } }), "雨")).toBe("雨を観測（08:50時点）。このあと 24時までの雨の見込みはなし");
   });
@@ -136,13 +136,13 @@ describe("今日の雨の行：欠けのある予報で降り始めを言い切�
   const now = { temp: 15.2, rain: 0, at: "07:10" };
   it("雨より前の時間が欠けていたら「H時台に雨の見込み。降り始めは不明」、量には「取得できた範囲」", () => {
     const gap = today.map((h) => (h.n === 9 ? { ...h, rain: null } : h));
-    expect(text(summaryLines({ ...t, hours: gap, now }), "雨")).toBe("9時台に雨の見込み。降り始めは不明（このあと 4時間・6.0mm の見込み、取得できた範囲）");
+    expect(text(summaryLines({ ...t, hours: gap, now }), "雨")).toBe("9時台に雨の見込み。降り始めは不明（このあと 合計 6.0mm、0.5mm 以上の雨は 4時間の見込み、取得できた範囲）");
     // 時間の行そのものが無いときも同じ
-    expect(text(summaryLines({ ...t, hours: today.filter((h) => h.n !== 9), now }), "雨")).toBe("9時台に雨の見込み。降り始めは不明（このあと 4時間・6.0mm の見込み、取得できた範囲）");
+    expect(text(summaryLines({ ...t, hours: today.filter((h) => h.n !== 9), now }), "雨")).toBe("9時台に雨の見込み。降り始めは不明（このあと 合計 6.0mm、0.5mm 以上の雨は 4時間の見込み、取得できた範囲）");
   });
   it("雨より後ろだけが欠けていれば、降り始めは言えるが量は「取得できた範囲」", () => {
     const tail = today.map((h) => (h.n > 20 ? { ...h, rain: null } : h));
-    expect(text(summaryLines({ ...t, hours: tail, now }), "雨")).toBe("9時ごろから雨の見込み（このあと 4時間・6.0mm の見込み、取得できた範囲）");
+    expect(text(summaryLines({ ...t, hours: tail, now }), "雨")).toBe("9時ごろから雨の見込み（このあと 合計 6.0mm、0.5mm 以上の雨は 4時間の見込み、取得できた範囲）");
   });
   it("このあとの雨がすべて欠けていれば「0時間分」と言わず、予報が無い・読み込み中・取れなかったと言う", () => {
     const none = today.map((h) => (h.type === "forecast" ? { ...h, rain: null } : h));
@@ -155,7 +155,7 @@ describe("今日の雨の行：欠けのある予報で降り始めを言い切�
     expect(text(summaryLines({ ...t, hours: observedOnly, now, hoursState: "loading" }), "雨")).toBe("このあとの雨の予報を読み込み中…");
   });
   it("今の観測がまだ無くても、今日は今日の言い方（1日の分の「雨は N時間」にしない）", () => {
-    expect(text(summaryLines({ ...t, hours: today, now: null }), "雨")).toBe("9時ごろから雨の見込み（このあと 4時間・6.0mm の見込み）");
+    expect(text(summaryLines({ ...t, hours: today, now: null }), "雨")).toBe("9時ごろから雨の見込み（このあと 合計 6.0mm、0.5mm 以上の雨は 4時間の見込み）");
   });
 });
 

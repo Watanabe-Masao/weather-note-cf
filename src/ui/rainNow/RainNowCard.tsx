@@ -5,7 +5,7 @@
 import { useMemo } from "react";
 import { rainPlace } from "../../../shared/rainNow";
 import { Button, Chip, Glyph, SectionHead } from "../kit";
-import { aheadItems } from "./RainNowBoard";
+import { aheadItems, cardPair } from "./RainNowBoard";
 import { radarBrief, useLevels, useRainNow } from "./rainNowData";
 
 /**
@@ -88,16 +88,13 @@ function Say({ station, data }: { station: string; data: NonNullable<Extract<Ret
   const all = useMemo(() => [...data.frames.filter((f) => f.kind !== "hourly"), ...data.hours], [data.frames, data.hours]);
   const levels = useLevels(station, all);
   const items = aheadItems(data.now!, data.frames, data.hours, levels);
-  // 1時間と15時間の2枚だけ（板と同じ並び。こまの詳しい言葉は地図の板で）
-  const one = items.find((x) => !x.long) ?? null;
-  const long = items.find((x) => x.long) ?? null;
   return (
     <div className="rn-say">
-      {[one, long].filter(Boolean).map((it) => (
-        <div key={it!.label} className="rn-say-item">
-          <small>{it!.label}</small>
-          <b>{it!.value}</b>
-          {it!.sub && <span>{it!.sub}</span>}
+      {cardPair(items).map((it) => (
+        <div key={it.label} className="rn-say-item">
+          <small>{it.label}</small>
+          <b>{it.value}</b>
+          {it.sub && <span>{it.sub}</span>}
         </div>
       ))}
     </div>

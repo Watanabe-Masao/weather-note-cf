@@ -198,9 +198,10 @@ function todayRainLine(x: SummaryInput): string {
   const known = slots.filter((s) => s.rain != null);
   const missing = known.length < slots.length;
   const wet = known.filter((s) => meets(TH.hourRainLikely, s.rain ?? 0));
-  // 雨の時間（0.5mm 以上）の合計と、このあとの分かっている時間の全部の合計（12/13 再審査 A-R2-01）を 1 回で足す。
-  const [sum, all] = known.reduce(([w, a], s) => [w + (meets(TH.hourRainLikely, s.rain ?? 0) ? (s.rain ?? 0) : 0), a + (s.rain ?? 0)], [0, 0]);
-  const rest = wet.length ? `このあと ${wet.length}時間・${formatNumber(sum, 1)}mm の見込み${missing ? `、${PART}` : ""}` : null;
+  // このあとの分かっている時間の全部の合計（12/13 再審査 A-R2-01）。量はいつも全部の合計で言い、0.5mm 以上の雨の時間の数は別に言う
+  // （12/16 外部の点検 B05：「1時間・1.0mm」と、今日の分け方の「このあと雨 1.4mm」が同じ「このあと」で違う量を言っていた）。
+  const all = known.reduce((a, s) => a + (s.rain ?? 0), 0);
+  const rest = wet.length ? `このあと 合計 ${formatNumber(all, 1)}mm、${LIKELY}mm 以上の雨は ${wet.length}時間の見込み${missing ? `、${PART}` : ""}` : null;
   const raining = meets(TH.hourRainLikely, x.now?.rain ?? 0);
   const seen = raining ? `雨を観測（${x.now?.at ?? "いま"}時点）` : null;
   if (!slots.length) return seen ?? "今日の残りの時間はありません";
