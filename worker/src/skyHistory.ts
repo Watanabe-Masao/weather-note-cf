@@ -1,7 +1,7 @@
 // 空の答え合わせのための予報の履歴（#532 の 2、2026-11-27 渡辺さん「前日14時の答え合わせに必要な予報の保存は、
 // 照合表の実装と切り離して早めに始める」）。画面・照合はまだ作らない。保存と、前日14時の値の選び方だけ。
 //
-// 何を：天気コード・降水量・全雲量・層ごとの雲量（下層〜3 km・中層 3〜8 km・上層 8 km〜、11/27 追加）・視程（Open-Meteo の予報）と AOD（Open-Meteo の Air Quality、CAMS 全球）。
+// 何を：天気コード・降水量・全雲量・層ごとの雲量（下層〜3 km・中層 3〜8 km・上層 8 km〜、11/27 追加）・視程・気温・風速・風向（12/16 追加）（Open-Meteo の予報）と AOD（Open-Meteo の Air Quality、CAMS 全球）。
 // どこから：**画面と同じ取得**で受け取った値（別に問い合わせない。#540 レビュー）。
 // - 予報：open-meteo.ts の fetchForecast。画面の /api/forecast が取り直したとき（端の保存は 30 分）と、アプリが開かれていない
 //   時間のための定時処理（saveSkyForecast、1時間に1回まで。その間に画面の取得があれば取らない）の両方で残す。
@@ -119,7 +119,7 @@ const MIGRATE = [
    WHERE receipt_id LIKE 'legacy:%' AND from_valid IS NULL`,
 ];
 
-export type SkyHistoryItem = "weather_code" | "rain" | "cover" | "cover_low" | "cover_mid" | "cover_high" | "visibility" | "aod";
+export type SkyHistoryItem = "weather_code" | "rain" | "cover" | "cover_low" | "cover_mid" | "cover_high" | "visibility" | "aod" | "temp" | "wind" | "wind_dir";
 export type SkyHistorySource = "open-meteo-forecast" | "open-meteo-cams";
 export const SKY_HISTORY_UNITS: Record<SkyHistoryItem, string> = {
   weather_code: "WMO",
@@ -130,6 +130,11 @@ export const SKY_HISTORY_UNITS: Record<SkyHistoryItem, string> = {
   cover_high: "%",
   visibility: "km",
   aod: "1",
+  // 12/16 足した（段3 中の決まり③：予報の当たり具合を高知で比べる材料。気象庁の予報の履歴には 3 時間ごとの気温・風があり、
+  // Open-Meteo の側に無かった。2027-02 末の中間の判定、fc の③）。気温は 2 m、風は 10 m の瞬時の値（その正時）。
+  temp: "℃",
+  wind: "m/s",
+  wind_dir: "°",
 };
 /**
  * 項目ごとの出典の優先順位（前が優先）。画面と同じ決まりで、今は 1時間ごとの値を出す出典がそれぞれ1つ（気象庁の予報に
@@ -144,6 +149,9 @@ export const SKY_HISTORY_SOURCES: Record<SkyHistoryItem, SkyHistorySource[]> = {
   cover_high: ["open-meteo-forecast"],
   visibility: ["open-meteo-forecast"],
   aod: ["open-meteo-cams"],
+  temp: ["open-meteo-forecast"],
+  wind: ["open-meteo-forecast"],
+  wind_dir: ["open-meteo-forecast"],
 };
 const EVERY_MS = 3_600_000;
 
@@ -282,7 +290,7 @@ function receiptStmt(
     );
 }
 
-/** 予報の行（fetchForecast の 1時間ごと）から、残す値（天気コード・降水量・全雲量・層ごとの雲量・視程）。 */
+/** 予報の行（fetchForecast の 1時間ごと）から、残す値（天気コード・降水量・全雲量・層ごとの雲量・視程・気温・風速・風向）。 */
 export function forecastValues(hourlyRows: WeatherRow[]): SkyValue[] {
   const out: SkyValue[] = [];
   for (const r of hourlyRows) {
@@ -296,6 +304,9 @@ export function forecastValues(hourlyRows: WeatherRow[]): SkyValue[] {
       { item: "cover_mid", validAt, value: num(x.coverMid) },
       { item: "cover_high", validAt, value: num(x.coverHigh) },
       { item: "visibility", validAt, value: num(x.visibilityFull) },
+      { item: "temp", validAt, value: num(x.temp) },
+      { item: "wind", validAt, value: num(x.wind) },
+      { item: "wind_dir", validAt, value: num(x.direction) },
     );
   }
   return out;
