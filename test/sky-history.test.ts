@@ -18,6 +18,8 @@ function times(from: string, days: number) {
   for (let d = 0; d < days; d++) for (let h = 0; h < 24; h++) t.push(`${new Date(Date.parse(from) + d * 86_400_000).toISOString().slice(0, 10)}T${String(h).padStart(2, "0")}:00`);
   return t;
 }
+/** 1 回に残す項目の数（天気コード・降水量・全雲量・層ごとの雲量 3 つ・視程・気温・風速・風向。12/16 に気温・風速・風向を足した）。 */
+const ITEMS = 10;
 type F = (i: number) => number | null;
 /** Open-Meteo の予報の応答（16日、今日 0:00 から）。i は今日 0:00 からの時間。 */
 function forecastBody(o: { code?: F; rain?: F; cover?: F; vis?: F; low?: F } = {}) {
@@ -37,6 +39,8 @@ function forecastBody(o: { code?: F; rain?: F; cover?: F; vis?: F; low?: F } = {
       cloud_cover_high: s(undefined, 55),
       visibility: s(o.vis, 24_140),
       temperature_2m: s(undefined, 10),
+      wind_speed_10m: s(undefined, 3.4),
+      wind_direction_10m: s(undefined, 90),
     },
     daily: { time: days, weather_code: days.map(() => 3) },
   });
@@ -67,17 +71,23 @@ describe("空の予報の履歴：保存", () => {
     const db = d1();
     const clock = { t: at("10:20:00") };
     const a = server(clock, () => forecastBody());
-    expect(await saveSkyForecast(db, [KOCHI], clock.t, { get: a.get, clock: () => clock.t })).toEqual({ appended: 48 * 7, ok: true });
+    expect(await saveSkyForecast(db, [KOCHI], clock.t, { get: a.get, clock: () => clock.t })).toEqual({ appended: 48 * ITEMS, ok: true });
     expect(a.seen).toHaveLength(1);
     expect(a.seen[0]).toContain("cloud_cover");
     expect(await run(db, at("10:30:00"), () => forecastBody())).toMatchObject({ skipped: true });
-    expect(await run(db, at("11:21:00"), () => forecastBody())).toEqual({ appended: 48 * 7, ok: true });
+    expect(await run(db, at("11:21:00"), () => forecastBody())).toEqual({ appended: 48 * ITEMS, ok: true });
     // 明日 3時の全雲量だけ 62 → 80（それでも回の全部を残す）
-    expect(await run(db, at("12:22:00"), () => forecastBody({ cover: (i) => (i === 27 ? 80 : 62) }))).toEqual({ appended: 48 * 7, ok: true });
+    expect(await run(db, at("12:22:00"), () => forecastBody({ cover: (i) => (i === 27 ? 80 : 62) }))).toEqual({ appended: 48 * ITEMS, ok: true });
     expect(db.raw.prepare("SELECT COUNT(*) AS n FROM sky_forecast_values WHERE item = 'cover' AND valid_at = '2026-11-26T03:00:00+09:00'").get()).toEqual({ n: 3 });
     const log = db.raw.prepare("SELECT source, via, ok, req_lat, grid_lat, appended FROM sky_forecast_receipts ORDER BY at").all();
     expect(log).toHaveLength(3);
-    expect(log[0]).toMatchObject({ source: "open-meteo-forecast", via: "cron", ok: 1, grid_lat: 33.5625, appended: 336 });
+    expect(log[0]).toMatchObject({ source: "open-meteo-forecast", via: "cron", ok: 1, grid_lat: 33.5625, appended: 48 * ITEMS });
+    // 気温・風速・風向（12/16 足した。高知で予報の当たり具合を比べる材料）：単位は行ごと
+    expect(db.raw.prepare("SELECT DISTINCT item, unit, value FROM sky_forecast_values WHERE item IN ('temp', 'wind', 'wind_dir') AND valid_at = '2026-11-25T12:00:00+09:00' ORDER BY item").all()).toEqual([
+      { item: "temp", unit: "℃", value: 10 },
+      { item: "wind", unit: "m/s", value: 3.4 },
+      { item: "wind_dir", unit: "°", value: 90 },
+    ]);
     // 視程は km（20 km で止める前の値）、単位と出典は行ごと
     expect(db.raw.prepare("SELECT unit, source, value FROM sky_forecast_values WHERE item = 'visibility' LIMIT 1").get()).toEqual({ unit: "km", source: "open-meteo-forecast", value: 24.1 });
   });
@@ -86,7 +96,7 @@ describe("空の予報の履歴：保存", () => {
     await run(db, at("10:20:00"), () => forecastBody({ rain: (i) => (i === 48 ? 2.5 : 0) }));
     expect(db.raw.prepare("SELECT value FROM sky_forecast_values WHERE item = 'rain' AND valid_at = '2026-11-27T00:00:00+09:00'").get()).toEqual({ value: 2.5 });
     expect(db.raw.prepare("SELECT COUNT(*) AS n FROM sky_forecast_values WHERE item = 'rain' AND value = 0").get()).toEqual({ n: 47 });
-    expect(await run(db, at("11:21:00"), () => forecastBody({ rain: (i) => (i === 48 ? 2.5 : 0), cover: (i) => (i <= 10 ? null : 62) }))).toEqual({ appended: 48 * 7, ok: true });
+    expect(await run(db, at("11:21:00"), () => forecastBody({ rain: (i) => (i === 48 ? 2.5 : 0), cover: (i) => (i <= 10 ? null : 62) }))).toEqual({ appended: 48 * ITEMS, ok: true });
     expect(db.raw.prepare("SELECT COUNT(*) AS n FROM sky_forecast_values WHERE item = 'cover' AND status = 'missing' AND value IS NULL").get()).toEqual({ n: 10 });
     expect(await run(db, at("12:22:00"), () => "", 0, 503)).toEqual({ appended: 0, ok: false });
     expect(db.raw.prepare("SELECT ok, error FROM sky_forecast_receipts ORDER BY at DESC LIMIT 1").get()).toEqual({ ok: 0, error: "予報の取得に失敗しました（503）。" });
@@ -281,7 +291,7 @@ describe("空の予報の履歴：11/27 レビューの直し", () => {
     const db = d1();
     await run(db, at("12:50:00"), () => forecastBody({ cover: () => 40 }));
     expect(await run(db, at("13:40:00"), () => forecastBody({ cover: () => 50 }))).toMatchObject({ skipped: true });
-    expect(await run(db, at("13:50:00"), () => forecastBody({ cover: () => 60 }))).toMatchObject({ ok: true, appended: 336 });
+    expect(await run(db, at("13:50:00"), () => forecastBody({ cover: () => 60 }))).toMatchObject({ ok: true, appended: 48 * ITEMS });
     expect(await skyAsOf(db, "47893", "cover", V, cutoff)).toMatchObject({ value: 60, fetchedAt: iso(at("13:50:00")) });
   });
 
