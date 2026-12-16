@@ -254,6 +254,8 @@ const TABLES: [string, string | null][] = [
   ["wxchart_fetch_log", "at"],
   ["radar_saved", "fetched_at"],
   ["radar_fetch_log", "at"],
+  ["rain_forecast_saved", "fetched_at"],
+  ["rain_forecast_fetch_log", "at"],
   ["amedas_saved", "fetched_at"],
   ["amedas_fetch_log", "at"],
   ["air_quality_hourly", "fetched_at"],

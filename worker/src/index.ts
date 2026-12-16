@@ -25,6 +25,7 @@ import { runForecastTypes } from "./forecastTypeWatch";
 import { watchForecastArchive } from "./forecastWatch";
 import { copyTelegrams, saveCharts } from "./r2Archive";
 import { saveRadar } from "./radarArchive";
+import { saveRainForecast } from "./rainForecastArchive";
 import { saveAmedas } from "./amedasArchive";
 import { AIR_FIRST_DAY, saveAirQuality } from "./airQuality";
 import { STATION_PLACES } from "../../shared/stationPlaces";
@@ -457,6 +458,8 @@ export default {
     if (bucket)
       ctx.waitUntil(
         stage("radar save", (d) => saveRadar(d, bucket))()
+          // 今後の雨の予測（毎正時の発表・高知の 1 枚・1〜15 時間先、2027-03 末まで。比べのための保存、rainForecastArchive.ts、12/17）。
+          .then(stage("rain forecast save", (d) => saveRainForecast(d, bucket)))
           .then(stage("wxchart save", (d) => saveCharts(d, bucket)))
           // アメダスの10分ごとの観測の原本（約10日で消える。視程の10分値と天気は過去の表に無い、amedasArchive.ts）。
           .then(stage("amedas save", (d) => saveAmedas(d, bucket)))

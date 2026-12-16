@@ -258,6 +258,11 @@
     "use": "outside",
     "why": "雨雲レーダー・解析雨量の画像の原本"
   },
+  "worker/src/rainForecastArchive.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "今後の雨の予測の画像の原本（比べのための保存、2027-03 末まで）"
+  },
   "worker/src/rainNow.ts#defaultFetch:fetch": {
     "n": 1,
     "use": "outside",
