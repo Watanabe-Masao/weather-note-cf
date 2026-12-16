@@ -36,9 +36,7 @@ describe("ひと目の気温の見出し：今日の札で予報の値に「見�
   it("明日の札（まるごと予報）と過ぎた日の札：見出しはそのまま", () => {
     const fc = renderPart(DayGlance, { store: storeWith(FIXED, { [TOMORROW]: { ...day(TOMORROW, "forecast", 11, 3, 0), temp: 7 } as WeatherRow }), station: STATION, date: TOMORROW, kind: "府県" });
     const past = renderPart(DayGlance, { store: storeWith(FIXED, { "2026-12-06": { ...day("2026-12-06", "actual", 12, 4, 0), temp: 8 } as WeatherRow }), station: STATION, date: "2026-12-06", kind: "確定" });
-    expect([heads(fc), heads(past)]).toEqual([
-      [["最高", "11.0"], ["最低", "3.0"], ["平均", "7.0"]],
-      [["最高", "12.0"], ["最低", "4.0"], ["平均", "8.0"]],
-    ]);
+    expect(heads(fc)).toEqual([["最高", "11.0"], ["最低", "3.0"], ["平均", "7.0"]]);
+    expect(heads(past)).toEqual([["最高", "12.0"], ["最低", "4.0"], ["平均", "8.0"]]);
   });
 });

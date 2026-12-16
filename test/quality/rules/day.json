@@ -1747,7 +1747,7 @@
       {
        "file": "test/data/glance-forecast-label.test.ts",
        "test": "ひと目の気温の見出し：今日の札で予報の値に「見込み」 最低だけ観測",
-       "wrong": "x",
+       "wrong": "[ [ '最高', '15.0' ], …(2) ]",
        "exact": true
       }
      ]
@@ -1762,7 +1762,7 @@
       {
        "file": "test/data/glance-forecast-label.test.ts",
        "test": "ひと目の気温の見出し：今日の札で予報の値に「見込み」 明日の札",
-       "wrong": "x",
+       "wrong": "[ [ '最高の見込み', '11.0' ], …(2) ]",
        "exact": true
       }
      ]
