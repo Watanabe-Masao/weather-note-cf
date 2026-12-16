@@ -13,7 +13,7 @@ import { overlayObserved } from "../../src/data/observed";
 import { overlayOfficial } from "../../src/data/official";
 import { formatValue } from "../../src/design/format";
 import { dayFigure, dayHighLow, dayText, jmaValue, omValue, rangeSource, sourceTag, valueSource } from "../../src/sourceTag";
-import { restWord, splitToday, withDay } from "../../src/todaySplit";
+import { restWord, shownOf, splitToday } from "../../src/todaySplit";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import type { WeatherRow } from "../../shared/types";
 
@@ -59,37 +59,27 @@ describe("2. 書き方は1つ", () => {
   });
 });
 
-describe("3. 今日の「このあと」は日の値にそろう", () => {
+describe("3. 今日の「このあと」は残りの時間の予報の値（日の予報の値は入れない。12/16 外部の点検 B02）", () => {
   const s = splitToday(hours)!;
-  it("日の最高・最低がまだ来ていなければ、このあとの最高・最低は日の値（時刻なし）", () => {
-    const w = withDay(s, dayHighLow(jma));
-    expect(w.fc.max).toEqual({ v: 16, n: null });
-    expect(w.fc.min).toEqual({ v: 10, n: null });
-    expect(restWord(w)).toContain("最高はこのあと 16.0℃ の見込み");
-    expect(restWord(w)).not.toContain("15.5");
+  it("このあとの最高・最低は時間の値のまま（日の最高 16 を入れない）", () => {
+    const w = shownOf(s);
+    expect(w.fc.max).toEqual({ v: 15.5, n: 5 });
+    expect(restWord(w)).not.toContain("16.0");
+    expect(restWord(w)).toMatch(/このあと（\d+〜\d+時）は [\d.]+〜[\d.]+℃ の見込み/);
   });
   it("夜の冷え込みは明日の朝の最低（表の明日と同じ書き方）で言う。雨・風の仲間は雨のことだけ（2026-11-24 渡辺さん C）", () => {
-    const w = withDay(s, dayHighLow(jma));
-    expect(restWord(w, "temp", "5.0")).toBe("最高はこのあと 16.0℃ の見込み。明日の朝は 5.0℃ まで下がりそう。");
-    expect(restWord(w, "temp", null)).not.toMatch(/下がりそう|9\.2/);
+    const w = shownOf(s);
+    expect(restWord(w, "temp", "5.0")).toMatch(/明日の朝は 5\.0℃ まで下がりそう。$/);
+    expect(restWord(w, "temp", null)).not.toMatch(/下がりそう/);
     expect(restWord(w, "rainwind", "5.0")).toMatch(/^このあと雨 .*mm の予報。$|^$/);
     expect(restWord(w, "rainwind", "5.0")).not.toContain("最高");
-  });
-  it("もう過ぎていれば時間の値のまま（観測は事実）", () => {
-    const w = withDay(s, { max: 11, min: 11.05 });
-    expect(w.fc.max).toEqual(s.fc.max);
-    expect(w.fc.min).toEqual(s.fc.min);
-  });
-  it("時間ごとの線（Curve）は変えない：元の区切りは時間の値のまま", () => {
-    withDay(s, dayHighLow(jma));
-    expect(s.fc.max).toEqual({ v: 15.5, n: 5 });
   });
 });
 
 // 4. 使う所（12/12 rd-1e で、ソースの文字を見る試験をやめた。弱い試験の仕分け 3「重なっている」）：
 //   - 部品が自前で桁を書かないことは、丸めの見張り（test/numbers/rounding.test.ts、toFixed などを増やさない）と「—」の見張りが見る。
 //   - 比べのまとめと表で同じ数字になることは e2e の GR6、1 日の画面が日の数字を表と別に並べないことは e2e の SD1b が画面で見る。
-//   - 今日の「ここまで／このあと」は test/data/m6-pre.test.ts（splitToday → withDay → restWord の使う所の形）、ひと目とまとめの気圧は
+//   - 今日の「ここまで／このあと」は test/data/m6-pre.test.ts（splitToday → shownOf → restWord の使う所の形）、ひと目とまとめの気圧は
 //     test/data/day-same-value.test.ts（1日の所 D9）。
 
 describe("5. 今日は観測を優先", () => {
@@ -130,9 +120,10 @@ describe("5. 今日は観測を優先", () => {
     expect(jmaValue(half, "min")).toBe(true);
     expect(valueSource(half, "range")).toMatch(/アメダスの観測.*府県天気予報/);
   });
-  it("「このあと」と一言：最高はもう過ぎた（観測の値と時刻）", () => {
-    const w = withDay(splitToday(after)!, dayHighLow(now));
+  it("「このあと」と一言：ここまでの観測の最高（値と時刻）と、このあとの予報を分けて言う（「もう過ぎました」と言い切らない）", () => {
+    const w = shownOf(splitToday(after)!);
     expect(w.fc.max).toEqual({ v: 16.5, n: 14 });
-    expect(restWord(w)).toContain("今日の最高は13時の 17.2℃ で、もう過ぎました");
+    expect(restWord(w)).toContain("今日ここまでの最高は13時の 17.2℃");
+    expect(restWord(w)).not.toContain("もう過ぎました");
   });
 });

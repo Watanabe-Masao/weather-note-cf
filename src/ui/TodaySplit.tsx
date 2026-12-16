@@ -1,26 +1,24 @@
 // 今日の1日モード：その日の値を「ここまで（観測）」と「このあと（予報）」に分けて見せる（2026-11-22 渡辺さん、案A）。
-// 今日の時間は、過ぎた時間が観測、これからの時間が予報（authority.ts）。1日の最高・最低は日の行の値（表と同じ、src/todaySplit.ts withDay）。
+// 今日の時間は、過ぎた時間が観測、これからの時間が予報（authority.ts）。このあとの値は残りの時間の予報（日の予報の値は入れない、12/16 B02）。
 // 2つの区切りの値と1行の言葉。線は24時間のグラフ1本に任せる（2026-11-24 渡辺さん「1日画面の重なり」：線が2本あった）。
 // 出す値は帯で選んだ仲間のもの：気温は最高・最低、雨・風は降水・風。
 import { hoursWeather } from "../../shared/dayWeather";
 import type { WeatherRow } from "../../shared/types";
 import { WeatherIcon, wxMarkClass } from "./WeatherIcon";
 
-import { fig, rainPartNote, restWord, splitToday, t1, withDay, type Shown, type SplitGroup } from "../todaySplit";
+import { fig, rainPartNote, restWord, splitToday, t1, shownOf, type Shown, type SplitGroup } from "../todaySplit";
 import { formatNumber } from "../../shared/numbers";
 
 
 export function TodaySplit({
   rows,
   station,
-  day,
   group,
   nextMin,
   hourNow,
 }: {
   rows: WeatherRow[] | null;
   station: string;
-  day: { max: number | null; min: number | null };
   group: SplitGroup;
   /** 明日の最低（表と同じ書き方の文字。夜の冷え込みは明日の朝の最低で言う、2026-11-24 渡辺さん C） */
   nextMin: string | null;
@@ -30,8 +28,8 @@ export function TodaySplit({
   // 「このあと」は時計で決める（過ぎた時間の予報を入れない。まとめの雨の行と同じ今の時。12/16 外部の点検 B03・B04）。
   const raw = splitToday(rows, hourNow);
   if (!raw) return null;
-  // 値（ここまで／このあと・言葉）は日の値にそろえ、線は時間の値のまま。
-  const s = withDay(raw, day);
+  // このあとの値と言葉は、残りの時間の予報のまま（日の予報の値は表の欄だけ。12/16 外部の点検 B02）。
+  const s = shownOf(raw);
   const cell = (p: Shown, kind: "obs" | "fc") => {
     const w = hoursWeather(s.rows, p.hours, station);
     const wx = w.text;

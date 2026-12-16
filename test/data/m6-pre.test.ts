@@ -12,7 +12,7 @@ import type { WeatherRow } from "../../shared/types";
 import { dayStats, measuredRows } from "../../src/airBreakdown";
 import { airDay, airGistText, measuredMean, PM25_STANDARD, pmReading } from "../../src/airSummary";
 import type { WeatherStore } from "../../src/data/store";
-import { type Part, restWord, type Shown, splitToday, withDay } from "../../src/todaySplit";
+import { type Part, restWord, type Shown, splitToday, shownOf } from "../../src/todaySplit";
 import { monthDays, statsOf } from "../../src/ui/MonthReview";
 
 const cams = (vals: (number | null)[], dust: (number | null)[] = vals.map(() => null)): AirHour[] => vals.map((v, h) => ({ h, pm2_5: v, pm10: null, dust: dust[h] ?? null, aod: null }));
@@ -123,10 +123,10 @@ describe("前段 P10b：欠けのある値から否定の文を作らない（�
     const fc = { ...fcFrom13(all.filter((n) => n !== 14)), hours: all.filter((n) => n !== 14) };
     expect(restWord({ obs: obsTo12, fc }, "rainwind")).toBe("");
   });
-  it("使う所の形（時間の行 → splitToday → withDay → restWord）：14 時の予報の雨が空欄なら言わない、そろえば言う", () => {
+  it("使う所の形（時間の行 → splitToday → shownOf → restWord）：14 時の予報の雨が空欄なら言わない、そろえば言う", () => {
     const rows = (gap: boolean) =>
       Array.from({ length: 24 }, (_, i) => ({ date: "2026-12-12", n: i + 1, type: i < 12 ? "actual" : "forecast", provider: i < 12 ? "JMA-amedas" : "Open-Meteo", raw: {}, quality: {}, temp: 10, rain: i < 12 ? (i === 5 ? 1 : 0) : gap && i + 1 === 14 ? null : 0 }) as unknown as WeatherRow);
-    const say = (gap: boolean) => restWord(withDay(splitToday(rows(gap))!, { max: null, min: null }), "rainwind");
+    const say = (gap: boolean) => restWord(shownOf(splitToday(rows(gap))!), "rainwind");
     // 2 つを 1 つの文字にまとめない（長いと失敗の文で切られ、壊して確かめる手順が誤答を読めない。12/13）。
     expect(say(true)).toBe("");
     expect(say(false)).toBe("このあと 0.5mm 以上の雨の予報はありません。");

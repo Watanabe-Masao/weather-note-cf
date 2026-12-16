@@ -112,11 +112,8 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   // 今日：過ぎた時間は観測、これからは予報。「ここまで／このあと」は時間の値で分ける（TodaySplit）。
   // 見出しの最高・最低は表と同じ日の行の値（2026-11-24 渡辺さん「揃えてください」：時間ごとから計算し直すと気象庁の値と食い違う）。
   // 段2 工程3（移すだけ）：日の最高・最低は主張から（shared/claims/day.ts。値は dayHighLow と同じ日の行の値）。
-  // 見出しの最高気温の行と、今日の分け方（TodaySplit）に渡す値は、どちらもこの主張の値。
+  // 見出しの最高気温の行はこの主張の値（最低は見出しに出さない）。今日の分け方（TodaySplit）には渡さない（このあとは残りの時間の予報。12/16 外部の点検 B02）。
   const maxC = row ? tap(`dayDetail.${date}.max`, store, dayValueClaim(row, station, "max")) : null;
-  const minC = row ? tap(`dayDetail.${date}.min`, store, dayValueClaim(row, station, "min")) : null;
-  const max = maxC?.value.v ?? null;
-  const min = minC?.value.v ?? null;
   // 暫定の日：いまの値の出どころ・待っているもの・確定の見込み（shared/provisionalNote.ts）
   // ふだんは「暫定 ⓘ」だけ。ⓘ で開く（ほかの説明と同じ InfoNote の形、2026-11-18 渡辺さん）。
   const prov = day?.state === "ready" ? provisionalNote(row, date, today, day.kind === "fixed") : null;
@@ -446,7 +443,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         {group === "sky" && <SunLine station={station} date={date} />}
         <HourFace store={store} station={station} target={date} compareDate={null} metric={metric} today={today} height={200} summary={false} onToggleSun={onToggleSun} />
         {windNote && <p className="dd-note">{windNote}</p>}
-        {date === today && (group === "temp" || group === "rainwind") && <TodaySplit rows={rows} station={station} day={{ max, min }} group={group} nextMin={nextMin} hourNow={jstHour()} />}
+        {date === today && (group === "temp" || group === "rainwind") && <TodaySplit rows={rows} station={station} group={group} nextMin={nextMin} hourNow={jstHour()} />}
         {(group === "temp" || group === "rainwind") && <Parts store={store} station={station} date={date} today={today} show={group === "temp" ? "temp" : "prob"} />}
         {group === "temp" && <FeelLine rows={rows} station={station} onOpen={onOpenFeel} />}
         {group === "temp" && tempCompare().length > 0 && (

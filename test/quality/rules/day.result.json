@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "725cef4c",
- "at": "2026-12-16T09:35:53.332Z",
+ "head": "b5b297f6",
+ "at": "2026-12-16T11:32:05.010Z",
  "results": [
   {
    "rule": "D2",
@@ -49,7 +49,7 @@
     },
     {
      "file": "test/data/m6-pre.test.ts",
-     "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） 使う所の形（時間の行 → splitToday → withDay → restWord）：14 時の予報の雨が空欄なら言わない、そろえば言う",
+     "test": "前段 P10b：欠けのある値から否定の文を作らない（設計審査 M6-P7D-04、設計 第2版 2-5 の 3） 使う所の形（時間の行 → splitToday → shownOf → restWord）：14 時の予報の雨が空欄なら言わない、そろえば言う",
      "wrong": "このあと 0.5mm 以上の雨の予報はありません。",
      "exact": true,
      "echo": false,
@@ -121,58 +121,6 @@
      "message": "AssertionError: expected '24時までに雨の見込みはなし。12時台に少し降るかも（0.5mm 未満）' to be 'このあと 2.4mm の予報（どの1時間も0.5mmに届かない）' // Object.is equality",
      "received": [
       "24時までに雨の見込みはなし。12時台に少し降るかも（0.5mm 未満）"
-     ],
-     "reason": "狙った誤答で落ちた"
-    }
-   ],
-   "verdict": "守られている"
-  },
-  {
-   "rule": "D2",
-   "mutation": "D2-p1",
-   "why": "親（DayDetail）が今日の分け方に、最高として最低の主張の値を渡す（段2 工程3：主張から渡すようにした所の、親の側。設計 5 章）",
-   "detail": [
-    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
-   ],
-   "wrong": "19.0",
-   "catch": [
-    {
-     "file": "test/data/day-detail-claims.test.ts",
-     "test": "1 日の画面：日の最高・最低の主張を、今日の分け方に渡す（親の側） このあとの最高は日の最高 23.0（最低の主張や時間の値を渡さない）",
-     "wrong": "19.0",
-     "exact": true,
-     "echo": false,
-     "found": 1,
-     "failed": 1,
-     "message": "AssertionError: expected '19.0' to be '23.0' // Object.is equality",
-     "received": [
-      "19.0"
-     ],
-     "reason": "狙った誤答で落ちた"
-    }
-   ],
-   "verdict": "守られている"
-  },
-  {
-   "rule": "D2",
-   "mutation": "D2-p2",
-   "why": "親が今日の分け方に、最低として最高の主張の値を渡す",
-   "detail": [
-    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
-   ],
-   "wrong": "16.0",
-   "catch": [
-    {
-     "file": "test/data/day-detail-claims.test.ts",
-     "test": "1 日の画面：日の最高・最低の主張を、今日の分け方に渡す（親の側） このあとの最低は日の最低 14.0",
-     "wrong": "16.0",
-     "exact": true,
-     "echo": false,
-     "found": 1,
-     "failed": 1,
-     "message": "AssertionError: expected '16.0' to be '14.0' // Object.is equality",
-     "received": [
-      "16.0"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2129,7 +2077,7 @@
    "from": "12/13 段1 の再審査 B-R2-02：今日の分け方の部品（src/ui/TodaySplit.tsx）が日の値にそろえずに言葉を作っても落ちない（RD14）",
    "state": "引き継ぎ済み",
    "to": "段2 土台の設計（rd-2）",
-   "evidence": "段2 の受け口 rd2 の R2-TS（RD14）が守られている：部品の側だけを壊す（withDay に日の値を渡さない）と、test/data/today-split-day.test.ts が狙った誤答（18.0、「最高はこのあと 3時ごろ 18.0℃」）で落ちる。12/13 段2"
+   "evidence": "段2 の受け口 rd2 の R2-TS（RD14）が守られている：部品の側だけを壊す（withDay に日の値を渡さない）と、test/data/today-split-day.test.ts が狙った誤答（18.0、「最高はこのあと 3時ごろ 18.0℃」）で落ちる。12/13 段2。12/16 外部の点検 B02 で意味を改めた（このあとは残りの時間の予報）。RD14 は「このあとの欄に観測の最高を入れる」壊し方に替え、同じ試験のファイルで落ちる"
   }
  ],
  "noMutation": [],
