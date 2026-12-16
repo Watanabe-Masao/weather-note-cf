@@ -1,6 +1,6 @@
 // 2段のグラフで横軸を共有する（design-system 4.1）：上は地点の雨の強さ（5分ごと、mm/h）、下は1時間の降水量（mm）。
 // 値は画像の色から読んだ段（RAIN_LEVELS）なので、縦は段の目盛り（1・5・10・20・30・50・80）で、等間隔ではない。
-// 「今」の線・予測の網かけ・選んだ時刻は上下を通して1本、時刻の目盛りは下に1組。データの無い所は「なし」、
+// 「今」の線・予測の網かけ・選んだ時刻は上下を通して1本、時刻の目盛りは下に1組。データの無い所は「データなし」（「なし」だと雨なしに読める。12/16）、
 // 取れなかった所は破線の枠（下の段は「×」も）、雨なしは空白、予測は灰の網かけ。
 import { useRef, type PointerEvent as RPE } from "react";
 import { levelHex, type RainFrame } from "../../../shared/rainNow";
@@ -73,7 +73,7 @@ export function RainNowGraph({
   const none = (a: number, b: number, r: { top: number; base: number }) =>
     from < b && a < to && cx(b) - cx(a) > 24 ? (
       <text x={(cx(a) + cx(b)) / 2} y={(r.top + r.base) / 2 + 4} textAnchor="middle" className="rn-none">
-        なし
+        データなし
       </text>
     ) : null;
   return (

@@ -13,7 +13,7 @@ import { Button, Glyph, IconButton, Segmented, Slider } from "../kit";
 import { ModalSheet } from "../ModalSheet";
 import { type Coast, prefetchFrame, RainNowMap } from "./RainNowMap";
 import { RainNowGraph, type Span, SPANS } from "./RainNowGraph";
-import { clockOf, clockOfName, frameKey, frameLabel, type Level, levelLabel, relLabel, SPEED_UP, STALE_AFTER, STEP_MS, strengthOf, useLevels, useRainNow } from "./rainNowData";
+import { clockOf, clockOfName, frameKey, frameLabel, type Level, levelLabel, reachMinutes, relLabel, SPEED_UP, STALE_AFTER, STEP_MS, strengthOf, useLevels, useRainNow } from "./rainNowData";
 import "./rainNow.css";
 
 let coastLoading: Promise<Coast | null> | null = null;
@@ -286,7 +286,10 @@ function Diag({ data, levels, expected, reload }: { data: { lists: Record<"obs" 
 }
 
 /** この先の言葉：今／降りはじめ・いちばん強い・やむ／その後・この先15時間。段で言う（値そのものは画像から読めない）。 */
-export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[], levels: Map<string, Level>): { label: string; value: string; sub?: string }[] {
+export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[], levels: Map<string, Level>, nowMs = Date.now()): { label: string; value: string; sub?: string }[] {
+  // 「◯分後」は今の時計から数える（一覧の時刻からではない。時間が過ぎても「5分後」と言い続けない。過ぎたら言わない。12/16 外部の点検 B10）。
+  const passed = Math.max(0, Math.floor((nowMs - msOf(now)) / 60_000));
+  const after = (m: number) => (m - passed > 0 ? `${m - passed}分後` : undefined);
   const lv = (f: RainFrame | undefined) => (f ? levels.get(frameKey(f)) : undefined);
   const cur = frames.find((f) => f.m === 0);
   const ahead = frames.filter((f) => f.kind === "nowcast");
@@ -300,13 +303,14 @@ export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[],
     const rain = ls.filter((x): x is { f: RainFrame; l: number } => typeof x.l === "number" && x.l >= 0);
     if (typeof curL === "number" && curL >= 0) out.push({ label: "今", value: strengthOf(curL), sub: `${levelLabel(curL)}mm/h` });
     else if (typeof curL !== "number") out.push({ label: "今", value: "取れなかった" });
-    else if (rain[0]) out.push({ label: "降りはじめ", value: `${clockOf(now, rain[0].f.m)}ごろ`, sub: `${rain[0].f.m}分後` });
+    else if (rain[0]) out.push({ label: "降りはじめ", value: `${clockOf(now, rain[0].f.m)}ごろ`, sub: after(rain[0].f.m) });
     else out.push({ label: "この先1時間", value: lost ? "雨の予測なし（一部取れず）" : "雨の予測なし" });
     if (rain.length) {
       const peak = rain.reduce((a, b) => (b.l > a.l ? b : a));
       out.push({ label: "いちばん強い", value: `${clockOf(now, peak.f.m)}ごろ`, sub: `${levelLabel(peak.l)}mm/h・${strengthOf(peak.l)}` });
       const stop = ls.find((x, k) => k > 0 && x.l === -1 && typeof ls[k - 1].l === "number" && (ls[k - 1].l as number) >= 0);
-      out.push(stop ? { label: "やむ", value: `${clockOf(now, stop.f.m)}ごろ`, sub: `${stop.f.m}分後` } : { label: "その後", value: `${clockOf(now, ahead.at(-1)!.m)}以降も`, sub: "降り続く見込み" });
+      // 予測の終わりまで雨なら、その先は分からない（「降り続く」と言い切らない。12/16 外部の点検 B09・B11）。
+      out.push(stop ? { label: "やむ", value: `${clockOf(now, stop.f.m)}ごろ`, sub: after(stop.f.m) } : { label: "その後", value: `${clockOf(now, ahead.at(-1)!.m)}まで雨の予測`, sub: "その先は分からない" });
     }
     if (lost) out.push({ label: "この先1時間", value: `${lost}こま取れなかった` });
   }
@@ -319,10 +323,13 @@ export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[],
     const missed = next.length - ok.length;
     const rainy = ok.filter((x) => x.l >= 0);
     const most = rainy.reduce<{ f: RainFrame; l: number } | null>((a, b) => (a == null || b.l > a.l ? b : a), null);
+    // 見出しは届いた予測の長さで言う（一覧が途中までなら「この先7時間」。15 時間と決めて、無い所まで雨なしと言わない。12/16 外部の点検 B08）。
+    const span = reachMinutes(next.map((x) => x.f)) / 60; // 今後の雨のこまは 1 時間きざみなので、割り切れる
+    const label = `この先${span}時間`;
     out.push(
       rainy.length
-        ? { label: "この先15時間", value: `雨は${rainy.length}時間${missed ? "以上" : ""}`, sub: missed ? `${missed}時間分は取れなかった` : `多いのは${clockOf(now, most!.f.m - 60)}〜 ${levelLabel(most!.l)}mm` }
-        : { label: "この先15時間", value: missed ? "雨の予測なし（一部取れず）" : "雨の予測なし", sub: missed ? `${missed}時間分は取れなかった` : undefined },
+        ? { label, value: `雨は${rainy.length}時間${missed ? "以上" : ""}`, sub: missed ? `${missed}時間分は取れなかった` : `多いのは${clockOf(now, most!.f.m - 60)}〜 ${levelLabel(most!.l)}mm` }
+        : { label, value: missed ? "雨の予測なし（一部取れず）" : "雨の予測なし", sub: missed ? `${missed}時間分は取れなかった` : undefined },
     );
   }
   return out;
