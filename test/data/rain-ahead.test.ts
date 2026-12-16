@@ -18,7 +18,8 @@ describe("この先の言葉", () => {
   const h15 = hours([60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900]);
   it("B09・B11：予測の終わりまで雨なら「◯まで雨の予測」で、その先は分からない（降り続くと言い切らない）", () => {
     const its = aheadItems(NOW, frames, h15, lv(frames, h15, { 30: 1, 35: 1, 40: 1, 45: 1, 50: 1, 55: 1, 60: 1 }), LIST_MS);
-    expect(item(its, "その後")).toEqual({ label: "その後", value: "0:15まで雨の予測", sub: "その先は分からない" });
+    expect(item(its, "その後")?.value).toBe("0:15まで雨の予測");
+    expect(item(its, "その後")?.sub).toBe("その先は分からない");
   });
   it("B10：「◯分後」は今の時計から。一覧から 10 分たてば 30 分後は「20分後」、過ぎたら言わない", () => {
     const m = lv(frames, h15, { 30: 1 });
@@ -28,8 +29,9 @@ describe("この先の言葉", () => {
   });
   it("B08：今後の雨の一覧が 7 時間分しか無ければ「この先7時間」（15 時間と言わない）", () => {
     const h7 = hours([60, 120, 180, 240, 300, 360, 420]);
-    expect(item(aheadItems(NOW, frames, h7, lv(frames, h7), LIST_MS), "この先7時間")?.value).toBe("雨の予測なし");
-    expect(item(aheadItems(NOW, frames, h7, lv(frames, h7), LIST_MS), "この先15時間")).toBeUndefined();
+    const its = aheadItems(NOW, frames, h7, lv(frames, h7), LIST_MS);
+    expect(its.at(-1)?.label).toBe("この先7時間");
+    expect(its.at(-1)?.value).toBe("雨の予測なし");
   });
   it("B07：今後の雨の一覧が無ければ「取れなかった」（雨なしと言わない）", () => {
     expect(item(aheadItems(NOW, frames, [], lv(frames, []), LIST_MS), "この先15時間")?.value).toBe("取れなかった");

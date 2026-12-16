@@ -1983,7 +1983,7 @@
       {
        "file": "test/data/rain-ahead.test.ts",
        "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分しか無ければ「この先7時間」（15 時間と言わない）",
-       "wrong": "雨の予測なし",
+       "wrong": "この先15時間",
        "exact": true
       }
      ]
