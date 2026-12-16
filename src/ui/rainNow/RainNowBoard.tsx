@@ -285,8 +285,11 @@ function Diag({ data, levels, expected, reload }: { data: { lists: Record<"obs" 
   );
 }
 
+/** 言葉の 1 枚。long は今後の雨（この先N時間）の 1 枚（見出しは届いた長さで替わるので、言葉でなくこれで見分ける。12/16）。 */
+export type Ahead = { label: string; value: string; sub?: string; long?: true };
+
 /** この先の言葉：今／降りはじめ・いちばん強い・やむ／その後・この先15時間。段で言う（値そのものは画像から読めない）。 */
-export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[], levels: Map<string, Level>, nowMs = Date.now()): { label: string; value: string; sub?: string }[] {
+export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[], levels: Map<string, Level>, nowMs = Date.now()): Ahead[] {
   // 「◯分後」は今の時計から数える（一覧の時刻からではない。時間が過ぎても「5分後」と言い続けない。過ぎたら言わない。12/16 外部の点検 B10）。
   const passed = Math.max(0, Math.floor((nowMs - msOf(now)) / 60_000));
   const after = (m: number) => (m - passed > 0 ? `${m - passed}分後` : undefined);
@@ -294,7 +297,7 @@ export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[],
   const cur = frames.find((f) => f.m === 0);
   const ahead = frames.filter((f) => f.kind === "nowcast");
   const ls = ahead.map((f) => ({ f, l: lv(f) }));
-  const out: { label: string; value: string; sub?: string }[] = [];
+  const out: Ahead[] = [];
   if (lv(cur) === undefined || ls.some((x) => x.l === undefined)) return [{ label: "この先1時間", value: "読み込み中…" }];
   const curL = lv(cur);
   const lost = ls.filter((x) => typeof x.l !== "number").length;
@@ -316,8 +319,8 @@ export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[],
   }
   // この先15時間（今後の雨）：雨の時間の数と、いちばん多い1時間（段で）
   const next = hours.filter((f) => f.m > 0).map((f) => ({ f, l: lv(f) }));
-  if (!next.length) out.push({ label: "この先15時間", value: "取れなかった", sub: "今後の雨の一覧がありません" });
-  else if (next.some((x) => x.l === undefined)) out.push({ label: "この先15時間", value: "読み込み中…" });
+  if (!next.length) out.push({ label: "この先15時間", value: "取れなかった", sub: "今後の雨の一覧がありません", long: true });
+  else if (next.some((x) => x.l === undefined)) out.push({ label: "この先15時間", value: "読み込み中…", long: true });
   else {
     const ok = next.filter((x): x is { f: RainFrame; l: number } => typeof x.l === "number");
     const missed = next.length - ok.length;
@@ -328,8 +331,8 @@ export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[],
     const label = `この先${span}時間`;
     out.push(
       rainy.length
-        ? { label, value: `雨は${rainy.length}時間${missed ? "以上" : ""}`, sub: missed ? `${missed}時間分は取れなかった` : `多いのは${clockOf(now, most!.f.m - 60)}〜 ${levelLabel(most!.l)}mm` }
-        : { label, value: missed ? "雨の予測なし（一部取れず）" : "雨の予測なし", sub: missed ? `${missed}時間分は取れなかった` : undefined },
+        ? { label, long: true, value: `雨は${rainy.length}時間${missed ? "以上" : ""}`, sub: missed ? `${missed}時間分は取れなかった` : `多いのは${clockOf(now, most!.f.m - 60)}〜 ${levelLabel(most!.l)}mm` }
+        : { label, long: true, value: missed ? "雨の予測なし（一部取れず）" : "雨の予測なし", sub: missed ? `${missed}時間分は取れなかった` : undefined },
     );
   }
   return out;

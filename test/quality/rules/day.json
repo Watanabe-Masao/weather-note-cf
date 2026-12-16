@@ -1903,7 +1903,7 @@
    "rule": "雨雲レーダーの「この先」は、届いた予測の範囲でだけ言う。雨なしは「◯:◯◯まで雨なし」と終わりを添え、見出しの時間の長さも届いたこまから決める。予測の終わりまで雨なら「降り続く」と言い切らず「◯まで雨の予測／その先は分からない」。「◯分後」は今の時計から数え、過ぎたら言わない（12/16 外部の点検 B08〜B11、段3 中の決まり①）",
    "weight": "必須",
    "source": "12/16 外部の点検「24時間予報の境界と影響範囲」B08〜B11（メインが b739a756 で再現）。12:43 渡辺さん「簡単に直せる部分はさっと直しておきましょう」",
-   "scope": "src/ui/rainNow/rainNowData.ts radarBrief・reachMinutes／src/ui/rainNow/RainNowBoard.tsx aheadItems",
+   "scope": "src/ui/rainNow/rainNowData.ts radarBrief・reachMinutes／src/ui/rainNow/RainNowBoard.tsx aheadItems／src/ui/rainNow/RainNowCard.tsx（long の印で選ぶ）",
    "canon": {
     "define": "src/ui/rainNow/rainNowData.ts reachMinutes",
     "compute": "src/ui/rainNow/rainNowData.ts radarBrief",
@@ -1984,6 +1984,21 @@
        "file": "test/data/rain-ahead.test.ts",
        "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分しか無ければ「この先7時間」（15 時間と言わない）",
        "wrong": "この先15時間",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D22-f",
+     "why": "今後の雨の 1 枚に long の印を付けない（カードが見出しの言葉で探すと、「この先7時間」のときに見つからない。12/16 CI の e2e RN0 で見つかった）",
+     "file": "src/ui/rainNow/RainNowBoard.tsx",
+     "find": ": { label, long: true, value: missed ? \"雨の予測なし（一部取れず）\"",
+     "replace": ": { label, value: missed ? \"雨の予測なし（一部取れず）\"",
+     "catch": [
+      {
+       "file": "test/data/rain-ahead.test.ts",
+       "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分しか無ければ「この先7時間」（15 時間と言わない）",
+       "wrong": "印なし",
        "exact": true
       }
      ]

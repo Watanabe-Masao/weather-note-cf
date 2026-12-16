@@ -89,8 +89,8 @@ function Say({ station, data }: { station: string; data: NonNullable<Extract<Ret
   const levels = useLevels(station, all);
   const items = aheadItems(data.now!, data.frames, data.hours, levels);
   // 1時間と15時間の2枚だけ（板と同じ並び。こまの詳しい言葉は地図の板で）
-  const one = items.find((x) => x.label !== "この先15時間") ?? null;
-  const long = items.find((x) => x.label === "この先15時間") ?? null;
+  const one = items.find((x) => !x.long) ?? null;
+  const long = items.find((x) => x.long) ?? null;
   return (
     <div className="rn-say">
       {[one, long].filter(Boolean).map((it) => (

@@ -32,6 +32,8 @@ describe("この先の言葉", () => {
     const its = aheadItems(NOW, frames, h7, lv(frames, h7), LIST_MS);
     expect(its.at(-1)?.label).toBe("この先7時間");
     expect(its.at(-1)?.value).toBe("雨の予測なし");
+    // 1 日の画面のカードは、見出しの言葉でなく long の印で今後の雨の 1 枚を選ぶ（見出しが「この先7時間」でも見つかる）
+    expect(its.filter((i) => i.long).map((i) => i.label).join("/") || "印なし").toBe("この先7時間");
   });
   it("B07：今後の雨の一覧が無ければ「取れなかった」（雨なしと言わない）", () => {
     expect(item(aheadItems(NOW, frames, [], lv(frames, []), LIST_MS), "この先15時間")?.value).toBe("取れなかった");
