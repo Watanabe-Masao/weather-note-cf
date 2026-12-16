@@ -2120,6 +2120,102 @@
      ]
     }
    ]
+  },
+  {
+   "id": "D25",
+   "rule": "今日ここまでの最高・最低の添え書きは、過ぎたこと（ここまでの観測）とこれから（このあとの予報）を分けて言う：「このあと（◯〜24時）の予報は ◯℃」。このあとの予報がここまでの値を越えうるときだけ「まだ下がりそう／上がりそう」、予報の無い時間（観測待ちを含む）が残るときは「このあと変わることがある」。todayLead を呼ぶ 6 か所（比べる表・ひと目の棒 2・比べのまとめ・グラフ・日のまとめの札）が同じ添え書き（12/16 23:42 実機、段3 中の決まり①）",
+   "weight": "必須",
+   "source": "12/16 23:42 の実機（main 2fdbb62）：残り 18 分・いま 11.7℃・このあとの予報は約 12℃ なのに「ここまでの最低は、このあと下がることがある」。23:46 渡辺さん「過ぎたこととこれからの事を分けて言うのはどうですか？」、23:51 の指示書 3",
+   "scope": "src/ui/chartDiff.ts todayLead・restNote／src/todaySplit.ts restTempOf／src/ui/restTemp.ts restTempFor／呼ぶ所：src/ui/CompareBoard.tsx・DayBars.tsx・CompareSummary.tsx・Chart.tsx・DaySummaryCard.tsx",
+   "canon": {
+    "define": "src/todaySplit.ts restTempOf",
+    "compute": "src/ui/chartDiff.ts todayLead",
+    "use": [
+     "src/ui/CompareBoard.tsx",
+     "src/ui/DayBars.tsx",
+     "src/ui/CompareSummary.tsx",
+     "src/ui/Chart.tsx",
+     "src/ui/DaySummaryCard.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D25-a",
+     "why": "越えるかを見ない（「まだ下がりそう」を言わない）",
+     "file": "src/ui/chartDiff.ts",
+     "find": "if (crosses) parts.push(",
+     "replace": "if (false) parts.push(",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "todayLead（範囲の決め方） 朝 6 時・このあとの予報 8〜15℃・ここまでの最低 9.8℃（越える）",
+       "wrong": "このあと（6〜24時）の予報は 8.0〜15.0℃",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D25-b",
+     "why": "欠けが無くても、いつも「このあと変わることがある」と添える（前の形に近い：時刻も予報も見ない）",
+     "file": "src/ui/chartDiff.ts",
+     "find": "else if (!rest.complete) parts.push(",
+     "replace": "else if (true) parts.push(",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "todayLead（範囲の決め方） 夜 23 時・このあとの予報 12℃・ここまでの最低 9.8℃（越えない）",
+       "wrong": "今日ここまでの最低｜このあと（23〜24時）の予報は 12.0℃、このあと変わることがある｜false",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D25-c",
+     "why": "観測待ちの時間（最後の観測の次〜今の時）を見ない",
+     "file": "src/todaySplit.ts",
+     "find": "let complete = last >= hourNow;",
+     "replace": "let complete = true;",
+     "catch": [
+      {
+       "file": "test/data/chart-today-lead.test.ts",
+       "test": "restTempOf（このあとの気温。B02 と同じ分け方） 23 時の観測が届いていない（観測待ち）",
+       "wrong": "true",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D25-d",
+     "why": "日のまとめの札が、このあとの予報を渡さない",
+     "file": "src/ui/DaySummaryCard.tsx",
+     "find": "1, date, today, restTempFor(store, station, date, today)) })).find((x) => x.l.note);",
+     "replace": "1, date, today, null) })).find((x) => x.l.note);",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 日のまとめの札の差（src/ui/DaySummaryCard.tsx） A",
+       "wrong": "今日ここまでの最高は、このあと変わることがある",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D25-e",
+     "why": "比べる表が、このあとの予報を渡さない",
+     "file": "src/ui/CompareBoard.tsx",
+     "find": "view.target, today, restTempFor(store, station, view.target, today)) }]",
+     "replace": "view.target, today, null) }]",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） 比べる表の差の欄（src/ui/CompareBoard.tsx、src/compareBoardRead.ts boardDiffCell） A",
+       "wrong": "このあと変わることがある",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [

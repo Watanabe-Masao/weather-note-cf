@@ -7,23 +7,52 @@ import { cappedDiff } from "../dayDetail";
 import { formatNumber, roundJma } from "../../shared/numbers";
 import { dayValueClaim } from "../../shared/claims/day";
 import type { WeatherRow } from "../../shared/types";
+import type { RestTemp } from "../todaySplit";
 
 /**
  * 今日の値の範囲（12/15 再審査 3 回目 K4-01）：見ている日が今日で、項目が最高・最低・雨なら、日の主張（1 日の画面・ひと目・日のまとめと同じ）
  * から「今日ここまでの観測」か「予報のまま」かを読む。12/15 21:16 渡辺さんの決定 ①：今日ここまでの観測なら、いつも主語を「今日ここまでの」にして
  * 差を言う（数は観測から出た事実。予報ではないので「見込み」は付けない）。今日ここまでの最高・雨は下限、最低は上限なので、向きがまだ決まらない側
- * （最高・雨が相手以下、最低が相手以上）だけ「このあと上がる（増える・下がる）ことがある」と添える（note）。「見込み」は予報の値（予報のままの今日、今日より先）だけ。
+ * （最高・雨が相手以下、最低が相手以上）だけ「このあと上がる（増える・下がる）ことがある」と添えていた（note）。「見込み」は予報の値（予報のままの今日、今日より先）だけ。
+ *
+ * 12/16 23:42 の実機（残り 18 分・いま 11.7℃・このあとの予報は約 12℃ なのに「ここまでの最低は、このあと下がることがある」）から、気温の添え書きは
+ * 過ぎたこととこれからを分けて言う（渡辺さん「過ぎたこととこれからの事を分けて言うのはどうですか？」、段3 中の決まり①）：
+ *   - 「このあと（◯〜24時）の予報は ◯℃」（幅なら ◯〜◯℃）。ここまでは観測で「見込み」を付けず、予報の側だけ「予報」と言う（決定①）
+ *   - このあとの予報がここまでの値を越えうるときだけ「まだ下がりそう／上がりそう」（最低ならこのあとの予報の最低 ≤ ここまでの最低。最高は逆）
+ *   - 予報の無い時間が残るとき（観測待ちで観測も予報も無い時間を含む）は「このあと変わることがある」
+ * rest（このあとの予報、src/todaySplit.ts restTempOf）は呼ぶ側が必ず渡す（今日でない日・時間の行が無いときは null）。雨は今の言い方のまま
+ * （#1123・B05 で残りの雨の言い方が決まってから同じ形に）。
  */
-export function todayLead(row: WeatherRow | null | undefined, station: string, s: { key: string; label: string }, a: number | null, b: number | null, digits: number, day: string, today: string): { label: string; future: boolean; soFar: boolean; note?: string } {
+export function todayLead(row: WeatherRow | null | undefined, station: string, s: { key: string; label: string }, a: number | null, b: number | null, digits: number, day: string, today: string, rest: RestTemp | null): { label: string; future: boolean; soFar: boolean; note?: string } {
   const scope = day === today && row && station && (s.key === "max" || s.key === "min" || s.key === "rain") ? dayValueClaim(row, station, s.key).marks : null;
   const d = a == null || b == null ? 0 : roundJma(roundJma(a, digits) - roundJma(b, digits), digits);
   // 今日ここまでの観測（12/15 21:16 渡辺さんの決定 ①）：数は今日ここまでの観測から出た事実なので、主語を「今日ここまでの」にして言う。
   // 予報ではないので「見込み」は付けない。向きがまだ決まらない側（最高・雨が相手以下、最低が相手以上）だけ、このあと変わりうることを添える。
+  if (scope?.soFar && (s.key === "max" || s.key === "min")) {
+    const note = restNote(s.key, a, rest, digits);
+    return { label: `今日ここまでの${s.label}`, future: false, soFar: true, ...(note ? { note } : {}) };
+  }
   if (scope?.soFar) {
     const certain = (s.key === "min" && d < 0) || (s.key !== "min" && d > 0);
     return { label: `今日ここまでの${s.label}`, future: false, soFar: true, ...(certain ? {} : { note: `このあと${s.key === "min" ? "下がる" : s.key === "rain" ? "増える" : "上がる"}ことがある` }) };
   }
   return { label: s.label, future: day > today || !!scope?.forecast, soFar: false };
+}
+
+/** 今日ここまでの最高・最低の添え書き（todayLead）。見せる桁で比べる。 */
+function restNote(key: "max" | "min", so: number | null, rest: RestTemp | null, digits: number): string | undefined {
+  if (!rest) return "このあと変わることがある";
+  const r = (v: number) => roundJma(v, digits);
+  const parts: string[] = [];
+  if (rest.min != null && rest.max != null) {
+    const range = r(rest.min) === r(rest.max) ? formatNumber(rest.min, digits) : `${formatNumber(rest.min, digits)}〜${formatNumber(rest.max, digits)}`;
+    parts.push(`このあと（${rest.from}〜${rest.to}時）の予報は ${range}℃`);
+  }
+  const ahead = key === "min" ? rest.min : rest.max;
+  const crosses = so != null && ahead != null && (key === "min" ? r(ahead) <= r(so) : r(ahead) >= r(so));
+  if (crosses) parts.push(key === "min" ? "まだ下がりそう" : "まだ上がりそう");
+  else if (!rest.complete) parts.push("このあと変わることがある");
+  return parts.length ? parts.join("、") : undefined;
 }
 
 /** 差を言う言葉（単位ごと）：気温は高い・低い、雨は多い・少ない（11/29）。 */

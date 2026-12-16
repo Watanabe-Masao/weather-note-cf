@@ -18,6 +18,7 @@ import { addDays, daysBetween } from "../../shared/dates";
 import { dayTone, weekdayOf } from "../../shared/holidays";
 import { dayRole, diffDays, matchDate, needsRewindow, stripWindow } from "../compare";
 import type { WeatherStore } from "../data/store";
+import { restTempFor } from "./restTemp";
 import { type ChartSeries, tableSeries } from "../chartMetrics";
 import { dayText, isJmaConfidence, OM_BIAS_NOTE, omValue, SOURCE_TAGS, SOURCE_TEXT, sourceTag } from "../sourceTag";
 import { formatValue, type Metric, metricById } from "../metrics";
@@ -429,7 +430,7 @@ export function CompareBoard({
   const soFarNote = (() => {
     const at = (d: string | null | undefined) => (d ? store?.getDay(station, d).row : null);
     const v = (r: WeatherRow | null | undefined, k: string) => (typeof r?.[k] === "number" && Number.isFinite(r[k]) ? (r[k] as number) : null);
-    const leads = diffSeries(metric).flatMap((x) => (x.key === "max" || x.key === "min" || x.key === "rain" ? [{ x, l: todayLead(at(view.target), station, { key: x.key, label: x.tableLabel ?? x.label }, v(at(view.target), x.key), v(at(compareDate), x.key), 1, view.target, today) }] : [])).filter((e) => e.l.soFar);
+    const leads = diffSeries(metric).flatMap((x) => (x.key === "max" || x.key === "min" || x.key === "rain" ? [{ x, l: todayLead(at(view.target), station, { key: x.key, label: x.tableLabel ?? x.label }, v(at(view.target), x.key), v(at(compareDate), x.key), 1, view.target, today, restTempFor(store, station, view.target, today)) }] : [])).filter((e) => e.l.soFar);
     if (!leads.length) return null;
     const names = leads.map((e) => e.x.tableLabel ?? e.x.label).join("・");
     // 添え書きは、向きが決まらない項目の名前で言う（最低は「下がる」。12/16 の見本：まとめて「上がる」と言っていた）。

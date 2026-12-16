@@ -65,6 +65,33 @@ export function splitToday(rows: WeatherRow[] | null, hourNow?: number) {
 /** 「このあと」の最初の時刻（n）：時計が渡されていれば今の時の次、無ければ観測の最後の次。 */
 const restStart = (s: { obs: Part; now?: number | null }) => Math.max(s.obs.hours.length ? s.obs.hours[s.obs.hours.length - 1] : 0, s.now ?? 0) + 1;
 
+/**
+ * 今日の「このあと」の気温（今日の差の添え書き src/ui/chartDiff.ts todayLead に渡す。12/16 23:42 実機、渡辺さん「過ぎたこととこれからの事を
+ * 分けて言う」）。分け方は splitToday と同じ（今の時より後の予報の時間、B02）。from〜to は「このあと（from〜to時）」の時刻。
+ * complete は、このあとの時間がどれも予報の気温を持ち、観測待ちの時間（最後の観測の次〜今の時）も無いとき。
+ */
+export type RestTemp = { from: number; to: number; min: number | null; max: number | null; complete: boolean };
+export function restTempOf(rows: WeatherRow[] | null, hourNow: number): RestTemp | null {
+  if (!rows?.length) return null;
+  // 最後に気温を観測した時刻（時刻の並びで、気温の値の集計ではない）
+  let last = 0;
+  for (const r of rows) if (r.type !== "forecast" && num(r.temp) != null && r.n > last) last = r.n;
+  const start = Math.max(last, hourNow) + 1;
+  const fc = new Map(rows.filter((r) => r.type === "forecast" && r.n > hourNow).map((r) => [r.n, num(r.temp)]));
+  let min: number | null = null;
+  let max: number | null = null;
+  let complete = last >= hourNow;
+  for (let n = start; n <= 24; n++) {
+    const t = fc.get(n);
+    if (t == null) complete = false;
+    else {
+      if (min == null || t < min) min = t;
+      if (max == null || t > max) max = t;
+    }
+  }
+  return { from: start - 1, to: 24, min, max, complete };
+}
+
 /** 出す値：n はその時刻（日の行の値に置きかえたときは null：気象庁の日の値には時刻が無い）。 */
 export type Fig = { v: number; n: number | null };
 /** 出す区切り：最高・最低は Fig。 */

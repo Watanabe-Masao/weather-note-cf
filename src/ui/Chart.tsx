@@ -13,6 +13,7 @@ import { type ChartMetric, extremeNote, graphSeries } from "../chartMetrics";
 import { barLook, barPath, DATA, lineLook, RADIUS, SHAPE } from "../design/tokens";
 import { Button, Chip, ForecastHatch, GraphReadout, GuideLines, BarSample, InfoNote, LineSample, RangeSample, Segmented } from "./kit";
 import type { WeatherStore } from "../data/store";
+import { restTempFor } from "./restTemp";
 import { seriesInsufficient } from "../compareBoardRead";
 import { dateLabel, digitsOf, niceTicks, shortDay, signedDiff, tickLabel } from "../design/format";
 import { FeelContext } from "./FeelBar";
@@ -389,7 +390,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
           const loadingOf = (d: string) => dayStateOf(store, station, d) === "loading" || (!!metric.needsHours && hoursStateOf(store, station, d) === "loading");
           if ((a == null && loadingOf(shownDay)) || (b == null && loadingOf(shownPartner))) return null;
           const who = nounOf?.(shownDay) ?? shortDay(shownPartner, shownDay, { weekday: true });
-          const tl = todayLead(store?.getDay(station, shownDay).row, station, first.s, a, b, digitsOf(first.s.unit ?? metric.unit), shownDay, jstToday()); // 今日ここまで・予報のまま（K4-01）
+          const tl = todayLead(store?.getDay(station, shownDay).row, station, first.s, a, b, digitsOf(first.s.unit ?? metric.unit), shownDay, jstToday(), restTempFor(store, station, shownDay, jstToday())); // 今日ここまで・予報のまま（K4-01）
           const cap = atLeastCapOf(metric.id);
           // 上限のある項目（視程）は「最小視程」のように項目の名前まで言う（12/4 レビューの言い方）。
           // 資料不足（「]」）の値からは差の文を作らない（DS-10、12/12 渡辺さん）。
@@ -404,7 +405,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
             const d = digitsOf(s.unit ?? metric.unit);
             return {
               key: s.key,
-              label: s.key === "feel" ? (feel.sun ? "肌感（日なた）" : "肌感（日かげ）") : todayLead(store?.getDay(station, shownDay).row, station, s, null, null, 1, shownDay, jstToday()).label,
+              label: s.key === "feel" ? (feel.sun ? "肌感（日なた）" : "肌感（日かげ）") : todayLead(store?.getDay(station, shownDay).row, station, s, null, null, 1, shownDay, jstToday(), restTempFor(store, station, shownDay, jstToday())).label,
               color: COLORS[s.tone],
               // 肌感 is an index, not a temperature (D18): no ℃ on its row.
               ...(s.key === "feel" ? { unit: "" } : {}),

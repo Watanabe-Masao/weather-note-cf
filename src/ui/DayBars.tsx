@@ -10,6 +10,7 @@ import { formatNumber, roundJma } from "../../shared/numbers";
 import { airDay } from "../airSummary";
 import { dayInputOf } from "../data/insightInput";
 import type { WeatherStore } from "../data/store";
+import { restTempFor } from "./restTemp";
 import { num } from "../design/format";
 import { DATA } from "../design/tokens";
 import { isInsufficient } from "../../shared/availability";
@@ -67,14 +68,15 @@ export function DayBars({
   // 予報か実績かは行の種類で（全体レビュー C-06）。最高・最低の棒は項目の出どころで：今日の観測に替えた値は観測（12/15 再審査 K2-08）。
   const seen = (w: Who) => (key === "max" || key === "min") && !!(rowOf(addDays(date, OFFSET[w]))?.observed as Record<string, unknown> | undefined)?.[key];
   const side = (w: "week" | "prev") => ({ w, name: seen(w) ? nameOf(w).replace("（予報）", "") : nameOf(w), v: valueOf(w), fc: !seen(w) && (rowOf(addDays(date, OFFSET[w]))?.type === "forecast" || addDays(date, OFFSET[w]) > today) });
+  const rest = restTempFor(store, station, date, today);
   const bars: { w: Who | "self"; name: string; v: number | null; fc: boolean }[] = [side("week"), side("prev"),
     // 今日ここまでの観測なら、棒の名前で範囲を言う（12/15 21:16 決定 ①、#1102 の食い違い A。比較のグラフの todayLead と同じ決まり）。
-    { w: "self", name: date !== today ? "この日" : todayLead(rowOf(date), station, { key, label: "" }, null, null, digits, date, today).soFar ? "今日ここまで" : "今日", v: valueOf("self"), fc: rowOf(date)?.type === "forecast" },
+    { w: "self", name: date !== today ? "この日" : todayLead(rowOf(date), station, { key, label: "" }, null, null, digits, date, today, rest).soFar ? "今日ここまで" : "今日", v: valueOf("self"), fc: rowOf(date)?.type === "forecast" },
     { w: "next", name: nameOf("next"), v: valueOf("next"), fc: rowOf(addDays(date, 1))?.type === "forecast" || addDays(date, 1) > today },
   ];
   const own = bars[2].v;
   // 向きがまだ決まらない相手（今日ここまでの最高が相手以下など）があれば、図の説明で 1 回だけ「このあと上がることがある」と添える。
-  const note = bars.map((b) => (b.w === "self" ? undefined : todayLead(rowOf(date), station, { key, label: "" }, own, b.v, digits, date, today).note)).find(Boolean);
+  const note = bars.map((b) => (b.w === "self" ? undefined : todayLead(rowOf(date), station, { key, label: "" }, own, b.v, digits, date, today, rest).note)).find(Boolean);
   // 気温：1か月の流れ（はっきりした流れのときだけ、要約の文と同じ計算）。
   let trend: number | null = null;
   if (item === "temp" && own != null) {

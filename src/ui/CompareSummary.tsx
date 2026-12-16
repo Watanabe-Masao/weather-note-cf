@@ -19,6 +19,7 @@ import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { dailyRadiation, extremeNote, hourlyExtreme } from "../chartMetrics";
 import type { WeatherStore } from "../data/store";
+import { restTempFor } from "./restTemp";
 import { shownClock, shownSun } from "../data/sun";
 import { dayFigure } from "../sourceTag";
 import { digitsOf, lineLabel, lineValues, num, signedDiff, UNIT, yearMark } from "../design/format";
@@ -198,7 +199,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   // 今日ここまでの観測（12/15 21:16 決定 ①、#1102 の食い違い）：行の見出しで範囲を言い、向きがまだ決まらないときは行の下に 1 行添える（比較のグラフの todayLead と同じ決まり）。
   // 見出しは「ここまでの最高」（ひと目の札と同じ。左の列が今日の列なので「今日」は重ねない。真ん中の列が狭く、長い見出しは差に重なった：12/16 の見本）。
   const lead = (key: "max" | "min" | "rain", label: string) => {
-    const l = todayLead(a, station, { key, label }, num(a?.[key]), num(b?.[key]), digitsOf(key === "rain" ? UNIT.rain : UNIT.temp), target, today);
+    const l = todayLead(a, station, { key, label }, num(a?.[key]), num(b?.[key]), digitsOf(key === "rain" ? UNIT.rain : UNIT.temp), target, today, restTempFor(store, station, target, today));
     return { ...l, label: l.label.replace(/^今日/, "") };
   };
   const rows: Row[] = [

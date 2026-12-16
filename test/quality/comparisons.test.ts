@@ -39,13 +39,38 @@ const HOURS = [obs(9, 20), obs(13, 17)];
 // 最低の予報は 7℃（相手との差 8.0 と同じ数にしない：12/15 決定 ① で、差の数を見て「見込み」で言っていないかを確かめるため）。
 const SO_FAR = overlayObserved(day(T, "forecast", 15, 7, 3), HOURS)!;
 /** A の店：昨日・先週の日曜・前年同曜日の最高が pm。ほかの日は 14℃（前年の周りは 16℃）、明日から先は予報 13℃。 */
-function soFarStore(pm: number) {
-  const rows: Record<string, WeatherRow> = { [T]: SO_FAR };
+function soFarStore(pm: number, hours: WeatherRow[] = HOURS, today: WeatherRow = SO_FAR) {
+  const rows: Record<string, WeatherRow> = { [T]: today };
   for (let i = 1; i <= 40; i++) rows[addDays(T, -i)] = day(addDays(T, -i), "actual", i === 1 || i === 7 ? pm : 14, 6, 0);
   for (let i = 1; i <= 7; i++) rows[addDays(T, i)] = day(addDays(T, i), "forecast", 13, 5, 0);
   for (let i = -8; i <= 8; i++) rows[addDays(P, i)] = day(addDays(P, i), "actual", i === 0 ? pm : 16, 7, 0);
-  return storeWith(FIXED, rows, { [T]: HOURS });
+  return storeWith(FIXED, rows, { [T]: hours });
 }
+/**
+ * 12/16 指示書 3（23:42 の実機）：このあとの予報の添え書き。最高で見る（相手は 24℃）。時計を場面ごとに合わせる。
+ *   - 夜：23:42、1〜23 時が観測（14 時 17.0℃ が最高、予報の最高も 17 なので観測に替わる＝指示書 1）、24 時の予報 12℃（越えない）
+ *   - 朝：6:30、1〜6 時が観測（最高 16.0℃、予報の最高 15 を越えたので観測に替わる）、7〜24 時の予報は 18℃ まで（越える）
+ *   - 欠け：夜と同じで、23 時の観測がまだ届いていない（観測待ちの時間が残る）
+ */
+const REST = (() => {
+  const hr = (n: number, temp: number, type: "actual" | "forecast") => ({ ...day(T, type, 0, 0, 0), n, temp, provider: type === "actual" ? "JMA-amedas" : "JMA" }) as unknown as WeatherRow;
+  const nightObs = Array.from({ length: 23 }, (_, i) => hr(i + 1, i + 1 === 14 ? 17 : 10 + ((i + 1) % 5) / 10, "actual"));
+  const kinds = {
+    夜: { clock: `${T}T23:42:00+09:00`, hours: [...nightObs, hr(24, 12, "forecast")], dayMax: 17, diff: "7.0", want: "このあと（23〜24時）の予報は 12.0℃", quiet: true },
+    朝: { clock: `${T}T06:30:00+09:00`, hours: [...[12, 13, 14, 15, 15.5, 16].map((t, i) => hr(i + 1, t, "actual")), ...Array.from({ length: 18 }, (_, i) => hr(i + 7, 16.5 + (i % 4) / 2, "forecast"))], dayMax: 15, diff: "8.0", want: "このあと（6〜24時）の予報は 16.5〜18.0℃、まだ上がりそう", quiet: false },
+    欠け: { clock: `${T}T23:42:00+09:00`, hours: [...nightObs.filter((r) => r.n !== 23), hr(24, 12, "forecast")], dayMax: 17, diff: "7.0", want: "このあと（23〜24時）の予報は 12.0℃、このあと変わることがある", quiet: false },
+  };
+  return Object.entries(kinds).map(([name, k]) => ({ name, ...k }));
+})();
+/** REST の場面を、時計を合わせて作る（make は店から所の出力を取り出す）。 */
+const restScenes = (make: (store: unknown) => string[]) =>
+  REST.map((k) => {
+    vi.setSystemTime(new Date(k.clock));
+    const today = overlayObserved({ ...day(T, "forecast", k.dayMax, 7, 3) } as WeatherRow, k.hours)!;
+    const texts = make(soFarStore(24, k.hours, today));
+    vi.setSystemTime(new Date(`${T}T05:00:00Z`));
+    return { name: `このあとの予報（${k.name}）`, diff: k.diff, want: k.want, quiet: k.quiet, texts };
+  });
 const CASES = [
   { name: "相手 24℃（今日ここまでより高い）", pm: 24, diff: "4.0", undecided: true },
   { name: "相手 12℃（今日ここまでより低い）", pm: 12, diff: "8.0", undecided: false },
@@ -83,6 +108,8 @@ const chartLines = (store: unknown, target: string, id: string, label: string) =
   const t = chartText(store, target, id);
   return [t.split(/\d+\/\d+（/)[0].trim(), tableRow(t, label)].filter(Boolean);
 };
+/** 今日ここまでの添え書き（「このあと上がることがある」、12/16 から「このあと（◯〜24時）の予報は ◯℃、まだ上がりそう」など）。 */
+const NOTE = "このあと(?:（\\d+〜\\d+時）の予報は [\\d.]+(?:〜[\\d.]+)?℃(?:、(?:まだ(?:上がり|下がり)そう|このあと変わることがある))?|(?:上がる|下がる|増える|変わる)ことがある)";
 const cardText = (store: unknown, date: string, other: string) => renderPart(DaySummaryCard as never, { store, station: STATION, ask: { date, other }, typhoons: [], onClose: () => undefined } as never);
 /** ひと目の日の値の棒：相手の棒ごとに「図の説明 この日の名前 値 相手の名前 値 差」。 */
 const glanceBars = (store: unknown, date: string, item?: string) =>
@@ -114,7 +141,7 @@ const summaryLine = (store: unknown, target: string, other: string, label: strin
   const t = renderPart(CompareSummary as never, { store, station: STATION, target, other, today: T, all: true } as never);
   // 行の見出しは今日ここまでの観測なら「ここまでの最高」（決定 ①。12/16 に列の幅に合わせて「今日」を外した）。向きが決まらないときの添え書きは行の下の 1 行（cs-sofar）。
   const row = new RegExp(`\\S+ (?:今日)?(?:ここまでの)?${label} \\S+ \\S+`).exec(t)?.[0];
-  const note = new RegExp(`(?:今日)?(?:ここまでの)?${label.replace(/[℃mm]+$/, "")}は、このあと\\S+ことがある`).exec(t)?.[0];
+  const note = new RegExp(`(?:今日)?(?:ここまでの)?${label.replace(/[℃mm]+$/, "")}は、${NOTE}`).exec(t)?.[0];
   return row ? [`${t.split(" ")[0]} ${row}`, ...(note ? [note] : [])] : [];
 };
 /** 比べる表：対象の日の列の値と、比べる日の列の差（「最高差」など）を 1 つの行に。 */
@@ -188,7 +215,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "見ている日と相手の最高・雨（今日は日の主張の範囲）",
     files: ["src/ui/chartDiff.ts", "src/ui/Chart.tsx"],
     scenes: () => ({
-      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: chartLines(soFarStore(c.pm), T, "temp", "最高℃") })),
+      soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: chartLines(soFarStore(c.pm), T, "temp", "最高℃") })), ...restScenes((st) => chartLines(st, T, "temp", "最高℃"))],
       insufficient: {
         texts: [...chartLines(insStore(true), D, "temp", "最高℃"), ...chartLines(insStore(true), D, "rain", "降水量mm")],
         value: "7.5",
@@ -203,10 +230,16 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     files: ["src/ui/DaySummaryCard.tsx"],
     scenes: () => ({
       // 表の行と、表の下の添え書き（12/15 決定 ①：向きが決まらないとき「今日ここまでの最高は、このあと上がることがある」）。
-      soFar: CASES.map((c) => {
-        const t = cardText(soFarStore(c.pm), T, P);
-        return { name: c.name, diff: c.diff, undecided: c.undecided, texts: [tableRow(t, "最高℃"), /今日ここまでの最[高低]は、このあと\S+ことがある/.exec(t)?.[0] ?? ""].filter(Boolean) };
-      }),
+      soFar: [
+        ...CASES.map((c) => {
+          const t = cardText(soFarStore(c.pm), T, P);
+          return { name: c.name, diff: c.diff, undecided: c.undecided, texts: [tableRow(t, "最高℃"), new RegExp(`今日ここまでの最[高低]は、${NOTE}`).exec(t)?.[0] ?? ""].filter(Boolean) };
+        }),
+        ...restScenes((st) => {
+          const t = cardText(st, T, P);
+          return [tableRow(t, "最高℃"), new RegExp(`今日ここまでの最[高低]は、${NOTE}`).exec(t)?.[0] ?? ""].filter(Boolean);
+        }),
+      ],
       insufficient: {
         texts: [tableRow(cardText(insStore(true), D, Q), "最高℃"), tableRow(cardText(insStore(true), D, Q), "降水mm")].filter(Boolean),
         value: "7.5",
@@ -220,7 +253,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "その日と先週・前日・翌日の最高・雨（棒の上の差）",
     files: ["src/ui/DayBars.tsx"],
     scenes: () => ({
-      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: glanceBars(soFarStore(c.pm), T) })),
+      soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: glanceBars(soFarStore(c.pm), T) })), ...restScenes((st) => glanceBars(st, T))],
       // 12/12 を開く（この日が資料不足）と、12/13 を開く（前日が資料不足）。気温（最高）の棒と降水の棒。
       insufficient: {
         texts: [...glanceBars(insStore(true), D), ...glanceBars(insStore(true), T), ...glanceBars(insStore(true), D, "降水"), ...glanceBars(insStore(true), T, "降水")],
@@ -235,7 +268,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "対象日と比較日の最高・雨（まとめの行）",
     files: ["src/ui/CompareSummary.tsx", "src/compareSummaryRead.ts"],
     scenes: () => ({
-      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: summaryLine(soFarStore(c.pm), T, P, "最高℃") })),
+      soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: summaryLine(soFarStore(c.pm), T, P, "最高℃") })), ...restScenes((st) => summaryLine(st, T, P, "最高℃"))],
       insufficient: {
         texts: [...summaryLine(insStore(true), D, Q, "最高℃"), ...summaryLine(insStore(true), D, Q, "降水mm")],
         value: "7.5",
@@ -249,7 +282,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "対象の日と比べる日の最高・雨（差の欄）",
     files: ["src/ui/CompareBoard.tsx", "src/compareBoardRead.ts"],
     scenes: () => ({
-      soFar: CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: [boardLine(soFarStore(c.pm), T, P, "temp", "最高")].filter(Boolean) })),
+      soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: [boardLine(soFarStore(c.pm), T, P, "temp", "最高")].filter(Boolean) })), ...restScenes((st) => [boardLine(st, T, P, "temp", "最高")].filter(Boolean))],
       insufficient: {
         texts: [boardLine(insStore(true), D, Q, "temp", "最高"), boardLine(insStore(true), D, Q, "rain", "降水量")].filter(Boolean),
         value: "7.5",
