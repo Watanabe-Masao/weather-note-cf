@@ -194,6 +194,15 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
     </div>
   );
 
+  // 気温の欄の見出し（12/16 渡辺さん、案 A）：今日ここまでの観測は「ここまでの最高」。今日の札で予報の値は「最高の見込み」と言い、
+  // 同じ札に並ぶ観測と見分ける（決定 ①：「見込み」は予報の値にだけ）。ほかの日の札はまるごと予報か実績なので、見出しはそのまま。
+  const tempHead = (k: TempKey): string => {
+    const c = k === "temp" ? null : dayValueClaim(row, station, k);
+    if (c?.marks.soFar) return soFarLabel(c, TEMP_NAME[k]).replace("今日", "");
+    const fc = date === today && (c ? c.guarantee === "forecast" : row.type === "forecast");
+    return fc ? `${TEMP_NAME[k]}の見込み` : TEMP_NAME[k];
+  };
+
   return (
     <div className="dg-tiles">
       {tile(
@@ -206,7 +215,7 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
           <span className="dg-temps">
             {(["max", "min", "temp"] as const).map((k) => (
               <span key={k} className="dg-t">
-                <small>{k === "temp" ? TEMP_NAME[k] : soFarLabel(dayValueClaim(row, station, k), TEMP_NAME[k]).replace("今日", "")}</small>
+                <small>{tempHead(k)}</small>
                 <b className={k === "min" ? "tone-cold" : "tone-hot"}>
                   {k === "temp" ? v(k, "℃") : claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)), 1)}
                   <i>℃</i>

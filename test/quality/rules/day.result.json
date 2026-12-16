@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "c8dac661",
- "at": "2026-12-15T22:04:32.404Z",
+ "head": "ba1d62d2",
+ "at": "2026-12-16T00:59:13.892Z",
  "results": [
   {
    "rule": "D2",
@@ -1860,6 +1860,58 @@
      "message": "AssertionError: expected [ '少なくとも 12.4', '少なくとも 3.0' ] to deeply equal [ '少なくとも 12.4', '—' ]",
      "received": [
       "[ '少なくとも 12.4', '少なくとも 3.0' ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D19",
+   "mutation": "D19-a",
+   "why": "今日の札の予報の値に「見込み」を付けない（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ [ '最高', '15.0' ], …(2) ]",
+   "catch": [
+    {
+     "file": "test/data/glance-forecast-label.test.ts",
+     "test": "ひと目の気温の見出し：今日の札で予報の値に「見込み」 最低だけ観測",
+     "wrong": "[ [ '最高', '15.0' ], …(2) ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ [ '最高', '15.0' ], …(2) ] to deeply equal [ [ '最高の見込み', '15.0' ], …(2) ]",
+     "received": [
+      "[ [ '最高', '15.0' ], …(2) ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D19",
+   "mutation": "D19-b",
+   "why": "今日でない札（まるごと予報の明日）にも「見込み」を付ける",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ [ '最高の見込み', '11.0' ], …(2) ]",
+   "catch": [
+    {
+     "file": "test/data/glance-forecast-label.test.ts",
+     "test": "ひと目の気温の見出し：今日の札で予報の値に「見込み」 明日の札",
+     "wrong": "[ [ '最高の見込み', '11.0' ], …(2) ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ [ '最高の見込み', '11.0' ], …(2) ] to deeply equal [ [ '最高', '11.0' ], …(2) ]",
+     "received": [
+      "[ [ '最高の見込み', '11.0' ], …(2) ]"
      ],
      "reason": "狙った誤答で落ちた"
     }
