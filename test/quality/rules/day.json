@@ -1163,7 +1163,7 @@
      "id": "D12-b",
      "why": "ひと目が「ここまで」を言わない",
      "file": "src/ui/DayGlance.tsx",
-     "find": "soFarLabel(dayValueClaim(row, station, k), TEMP_NAME[k]).replace(\"今日\", \"\")",
+     "find": "soFarLabel(c, TEMP_NAME[k]).replace(\"今日\", \"\")",
      "replace": "TEMP_NAME[k]",
      "catch": [
       {
