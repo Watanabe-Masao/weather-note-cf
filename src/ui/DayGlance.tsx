@@ -8,6 +8,7 @@
 // 見せ方：この日の観測は実線・塗り、予報は細かい点線・斜線、比べる日は点線・枠。目盛り・基準は今ある決まり（気象庁の強風・暴風、
 // 環境基準、標準気圧）だけ。新しい天気の値は作らない（差は丸めた値どうし、DS-08）。
 // 気温の順位は、データの選び方の土台ができてから。入れるときは気温のグラフの面に、［最高｜最低｜平均］に連動させる。
+import { glanceLines, linePath } from "./glanceLine";
 import { claimMissingText, dayClaimOf } from "../data/dayClaimOf";
 import { hoursFieldWord, hoursStateOf, missingText, type OneState } from "../data/dayStates";
 import { NoValue } from "./NoValue";
@@ -571,11 +572,8 @@ function HourChart({
   const x = (h: number) => L + (h / 24) * (W - L - R);
   const y = (v: number) => T + ((hi - v) / (hi - lo || 1)) * (H - T - B);
   const step = (W - L - R) / 24;
-  const path = (p: Pt[]) => p.map((q, i) => `${i ? "L" : "M"}${x(q.n)},${y(q.v)}`).join("");
-  const obs = a.filter((p) => !p.fc);
-  const fc = a.filter((p) => p.fc);
-  // 観測と予報のつなぎ目は、観測の最後の点から予報を引く（線が切れないように）。
-  const fcLine = obs.length && fc.length ? [obs[obs.length - 1], ...fc] : fc;
+  const path = (p: Pt[]) => linePath(p, x, y);
+  const { obs, fc, fcLine } = glanceLines(a);
   const lastObs = obs.length ? obs[obs.length - 1].n : null;
   const mid = (lo + hi) / 2;
   const ticks = [lo, Math.round(mid * 10) / 10, hi];

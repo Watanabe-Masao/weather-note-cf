@@ -40,16 +40,24 @@ function part(rows: WeatherRow[]): Part | null {
   return { from: rows[0].n - 1, to: rows[rows.length - 1].n, hours: rows.map((r) => r.n), max, min, rain, rainHours, wind };
 }
 
-/** The day split at the last observed hour. Null unless the day has both observed and forecast hours. */
-export function splitToday(rows: WeatherRow[] | null) {
+/**
+ * 今日を「ここまで（観測）／このあと（予報）」に分ける。Null unless the day has both observed and forecast hours.
+ * hourNow（今の時、0〜23、日本時間）を渡すと、「このあと」は時計で決める：n が hourNow より後の予報の時間だけ（今の時台を含む）。
+ * 過ぎた時間の予報（観測がまだ届いていない時間・観測が抜けた時間）は「このあと」に入れない（12/16 外部の点検 B03・B04、段3 中の決まり①）。
+ * 最後の観測を時計の代わりにしない。まとめの雨の行（daySummaryLines.ts todayRainLine）も同じ hourNow で「このあと」を決めている。
+ */
+export function splitToday(rows: WeatherRow[] | null, hourNow?: number) {
   if (!rows?.length) return null;
   const sorted = [...rows].sort((a, b) => a.n - b.n);
   const obs = part(sorted.filter((r) => r.type !== "forecast"));
-  const fc = part(sorted.filter((r) => r.type === "forecast"));
+  const fc = part(sorted.filter((r) => r.type === "forecast" && (hourNow == null || r.n > hourNow)));
   if (!obs || !fc) return null;
   const pick = (a: Part["max"], b: Part["max"], hi: boolean) => (!a ? b : !b ? a : (hi ? a.v >= b.v : a.v <= b.v) ? a : b);
-  return { rows: sorted, obs, fc, max: pick(obs.max, fc.max, true), min: pick(obs.min, fc.min, false) };
+  return { rows: sorted, obs, fc, now: hourNow ?? null, max: pick(obs.max, fc.max, true), min: pick(obs.min, fc.min, false) };
 }
+
+/** 「このあと」の最初の時刻（n）：時計が渡されていれば今の時の次、無ければ観測の最後の次。 */
+const restStart = (s: { obs: Part; now?: number | null }) => Math.max(s.obs.hours.length ? s.obs.hours[s.obs.hours.length - 1] : 0, s.now ?? 0) + 1;
 
 /** 出す値：n はその時刻（日の行の値に置きかえたときは null：気象庁の日の値には時刻が無い）。 */
 export type Fig = { v: number; n: number | null };
@@ -81,9 +89,9 @@ export type SplitGroup = "temp" | "rainwind";
  * low comes at dawn, and the table already has it); 雨・風 — will it get wetter.
  */
 /** このあと（観測の最後の時刻の次〜24 時）の時刻が、どれも雨の予報の値を持っているか。途中の空欄・抜けた時刻があれば false。 */
-export function rainAllKnown(obs: Part, fc: Shown): boolean {
+export function rainAllKnown(obs: Part, fc: Shown, now: number | null = null): boolean {
   const known = new Set(fc.rainHours ?? []);
-  const start = (obs.hours.length ? obs.hours[obs.hours.length - 1] : 0) + 1;
+  const start = restStart({ obs, now });
   if (start > 24) return false;
   for (let n = start; n <= 24; n++) if (!known.has(n)) return false;
   return true;
@@ -94,9 +102,9 @@ export function rainAllKnown(obs: Part, fc: Shown): boolean {
  * あるはずの時間は、ここまで（観測）なら 1 時〜観測の最後、このあと（予報）なら観測の最後の次〜24 時。
  * 行があって値が欠けた時間も、行そのものが抜けた時間も、そろっていない時間に数える。
  */
-export function rainCoverage(s: { obs: Part; fc: Part | Shown }, kind: "obs" | "fc"): { known: number; expected: number } {
+export function rainCoverage(s: { obs: Part; fc: Part | Shown; now?: number | null }, kind: "obs" | "fc"): { known: number; expected: number } {
   const last = s.obs.hours.length ? s.obs.hours[s.obs.hours.length - 1] : 0;
-  const [first, end] = kind === "obs" ? [1, last] : [last + 1, 24];
+  const [first, end] = kind === "obs" ? [1, last] : [restStart(s), 24];
   const have = new Set((kind === "obs" ? s.obs : s.fc).rainHours ?? []);
   let known = 0;
   for (let n = first; n <= end; n++) if (have.has(n)) known++;
@@ -104,12 +112,12 @@ export function rainCoverage(s: { obs: Part; fc: Part | Shown }, kind: "obs" | "
 }
 
 /** 雨の合計に添える言葉：そろっていなければ「（N時間分）」（1 日のまとめの雨の行と同じ書き方）。そろっていれば空。 */
-export function rainPartNote(s: { obs: Part; fc: Part | Shown }, kind: "obs" | "fc"): string {
+export function rainPartNote(s: { obs: Part; fc: Part | Shown; now?: number | null }, kind: "obs" | "fc"): string {
   const c = rainCoverage(s, kind);
   return c.known < c.expected ? `（${c.known}時間分）` : "";
 }
 
-export function restWord(s: { obs: Part; fc: Shown }, group: SplitGroup = "temp", nextMin: string | null = null): string {
+export function restWord(s: { obs: Part; fc: Shown; now?: number | null }, group: SplitGroup = "temp", nextMin: string | null = null): string {
   const out: string[] = [];
   if (group === "temp") {
     if (s.obs.max && s.fc.max) {
@@ -121,10 +129,10 @@ export function restWord(s: { obs: Part; fc: Shown }, group: SplitGroup = "temp"
     // 1 時間の雨の判定は shared/weatherThresholds.ts の正本（P4a、移すだけ）。
     // このあとの時刻が欠けていれば、合計は分かっている時間の分なので「少なくとも」（今日のまとめの雨の行と同じ、12/13 渡辺さん J5・J6。T1-01 の同じ型）。
     if (meets(TH.hourRainLikely, s.fc.rain ?? 0))
-      out.push(`このあと雨 ${rainAllKnown(s.obs, s.fc) ? "" : "少なくとも "}${formatNumber(s.fc.rain ?? 0, 1)}mm の予報`);
+      out.push(`このあと雨 ${rainAllKnown(s.obs, s.fc, s.now ?? null) ? "" : "少なくとも "}${formatNumber(s.fc.rain ?? 0, 1)}mm の予報`);
     // このあとの雨の予報が 1 時間でも欠けている・時刻が抜けているときは「ありません」と言わない（否定の文はそろったときだけ、P10b・12/12 渡辺さん）。
     // このあとの合計は 0.5mm に届かない（0.4mm でもありうる）ので、過ぎた日（D10）とそろえて「0.5mm 以上の」と言う（12/13 完了審査 F-04、渡辺さん J3）。
-    else if (rainAllKnown(s.obs, s.fc) && meets(TH.hourRainLikely, s.obs.rain ?? 0)) out.push("このあと 0.5mm 以上の雨の予報はありません");
+    else if (rainAllKnown(s.obs, s.fc, s.now ?? null) && meets(TH.hourRainLikely, s.obs.rain ?? 0)) out.push("このあと 0.5mm 以上の雨の予報はありません");
   }
   return out.join("。") + (out.length ? "。" : "");
 }

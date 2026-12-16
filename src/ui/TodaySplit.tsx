@@ -16,6 +16,7 @@ export function TodaySplit({
   day,
   group,
   nextMin,
+  hourNow,
 }: {
   rows: WeatherRow[] | null;
   station: string;
@@ -23,8 +24,11 @@ export function TodaySplit({
   group: SplitGroup;
   /** 明日の最低（表と同じ書き方の文字。夜の冷え込みは明日の朝の最低で言う、2026-11-24 渡辺さん C） */
   nextMin: string | null;
+  /** 今の時（0〜23、日本時間）。「このあと」をこの時より後の予報の時間にする。渡さなければ観測の最後の次から（前の形）。 */
+  hourNow?: number;
 }) {
-  const raw = splitToday(rows);
+  // 「このあと」は時計で決める（過ぎた時間の予報を入れない。まとめの雨の行と同じ今の時。12/16 外部の点検 B03・B04）。
+  const raw = splitToday(rows, hourNow);
   if (!raw) return null;
   // 値（ここまで／このあと・言葉）は日の値にそろえ、線は時間の値のまま。
   const s = withDay(raw, day);
