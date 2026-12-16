@@ -1819,6 +1819,11 @@
   "n": 1,
   "why": "経過の分"
  },
+ "src/ui/rainNow/RainNowBoard.tsx#aheadItems:Math.floor": {
+  "kind": "time",
+  "n": 1,
+  "why": "一覧の時刻からの経過の分（「◯分後」を今の時計から数える）"
+ },
  "src/ui/rainNow/RainNowGraph.tsx#RainNowGraph:Math.ceil": {
   "kind": "time",
   "n": 1,

@@ -14,6 +14,11 @@ const all = (l: Level, over: Record<number, Level> = {}, hourOver: Record<number
   new Map<string, Level>([...frames.map((x) => [frameKey(x), over[x.m] ?? l] as const), ...hours.map((x) => [frameKey(x), hourOver[x.m] ?? l] as const)]);
 
 describe("雨雲レーダーのチップの言葉", () => {
+  it("今後の雨の一覧が途中まで（105 分＝あす 1:00 まで）なら、そこまでの雨なし（B08）", () => {
+    const short = hours.slice(0, 2);
+    const m = new Map<string, Level>([...frames.map((x) => [frameKey(x), -1] as const), ...short.map((x) => [frameKey(x), -1] as const)]);
+    expect(radarBrief(NOW, frames, short, m, NOW_MS)).toBe("あす 1:00まで雨なし");
+  });
   it("23時台に 0:00 ごろから雨なら「あす 0:00ごろ雨」", () => {
     expect(radarBrief(NOW, frames, hours, all(-1, { 45: 0, 50: 0 }), NOW_MS)).toBe("あす 0:00ごろ雨");
   });
@@ -21,9 +26,10 @@ describe("雨雲レーダーのチップの言葉", () => {
     expect(radarBrief(NOW, frames, hours, all(-1, { 0: 1 }), NOW_MS)).toBe("いま雨");
     expect(radarBrief(NOW, frames, hours, all(-1, {}, { 165: 0 }), NOW_MS)).toBe("あす 1時台に雨");
   });
-  it("どのこまも雨なしなら「雨なし」、一部が読めなければそう添える、全部読めなければ「取れず」", () => {
-    expect(radarBrief(NOW, frames, hours, all(-1), NOW_MS)).toBe("雨なし");
-    expect(radarBrief(NOW, frames, hours, all(-1, { 30: "missing" }), NOW_MS)).toBe("雨なし（一部取れず）");
+  // 12/16 外部の点検 B08：雨なしは、予測のある所まで（届いたこまの終わり、23:15 から 225 分＝あす 3:00）と言う。その先を雨なしとしない。
+  it("どのこまも雨なしなら「◯時まで雨なし」、一部が読めなければそう添える、全部読めなければ「取れず」", () => {
+    expect(radarBrief(NOW, frames, hours, all(-1), NOW_MS)).toBe("あす 3:00まで雨なし");
+    expect(radarBrief(NOW, frames, hours, all(-1, { 30: "missing" }), NOW_MS)).toBe("あす 3:00まで雨なし（一部取れず）");
     expect(radarBrief(NOW, frames, hours, all("missing"), NOW_MS)).toBe("取れず");
   });
   it("段を読んでいる途中は「読み込み中」（雨なしと言わない）、実況が無い・古いときもそう言う", () => {

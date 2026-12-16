@@ -3,7 +3,7 @@
 // 「取れなかった」として持ち、雨なしとは分ける（R5-1）。地点の値は、段階8 のタイルの地点の画素の色から段を読む
 // （画像から読めるのは段まで。shared/rainNow.ts の RAIN_LEVELS）。
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { levelOfPixel, msOf, pixelOf, type RainFrame, type RainNowResponse, rainPlace, RAIN_LEVELS } from "../../../shared/rainNow";
 
 export type Tile = { s: "ok"; img: ImageBitmap } | { s: "missing"; code: number };
@@ -57,12 +57,33 @@ function loadList(station: string, fresh: boolean): Promise<RainNowResponse> {
   p.catch(() => lists.get(station)?.p === p && lists.delete(station));
   return p;
 }
+/** 画面に出ている間に読み直す間隔（気象庁の雨雲の動きは 5 分ごと。12/16 外部の点検 B10・順 2：前は開いたとき 1 回だけで、古い発表の言葉が残った）。 */
+export const RAIN_RELOAD_MS = 5 * 60_000;
 export function useRainNow(station: string): [Loaded, () => void] {
   const [v, setV] = useState<Loaded>({ s: "loading" });
   const [n, setN] = useState(0);
+  // 画面に出ている間は 5 分ごと、画面に戻ったときにも読み直す（戻ったときは、前に読んでから 1 分より経っていれば）。
+  useEffect(() => {
+    let at = Date.now();
+    const again = () => {
+      at = Date.now();
+      setN((x) => x + 1);
+    };
+    const id = setInterval(() => document.visibilityState === "visible" && again(), RAIN_RELOAD_MS);
+    const onShow = () => document.visibilityState === "visible" && Date.now() - at > LIST_REUSE_MS && again();
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [station]);
+  const shown = useRef<string | null>(null);
   useEffect(() => {
     let live = true;
-    setV({ s: "loading" });
+    // 読み直しの間は前の一覧を出したまま（空にしない。届いたら全部の部品が同時に替わる）。最初の読み込みと地点が変わったときだけ「読み込み中」
+    // （別の地点の一覧を出したままにしない）。
+    if (shown.current !== station) setV({ s: "loading" });
+    shown.current = station;
     loadList(station, n > 0)
       .then((data) => live && setV({ s: "ok", data }))
       .catch((e) => live && setV({ s: "failed", message: String(e instanceof Error ? e.message : e) }));
@@ -111,6 +132,14 @@ export const frameKey = (f: RainFrame) => `${f.product}/${f.basetime}/${f.member
  * 今後の雨（1 時間の量）の時刻は、その 1 時間の始まり（「1時台」）。
  */
 export const RADAR_STALE_MIN = 60;
+/**
+ * 届いたこまのうち、いちばん先の時刻（今からの分）。予測の届く範囲を言うためで、気象の値の集計ではない
+ * （calc-sites の数える形にしないのは、雨の量などの値でなく、こまの時刻の並びだから）。こまが無ければ 0。
+ */
+export function reachMinutes(frames: RainFrame[]): number {
+  return frames.map((f) => f.m).sort((a, b) => a - b).at(-1) ?? 0;
+}
+
 export function radarBrief(now: string | null, frames: RainFrame[], hours: RainFrame[], levels: Map<string, Level>, nowMs = Date.now()): string {
   if (!now) return "取れず";
   if ((nowMs - msOf(now)) / 60_000 > RADAR_STALE_MIN) return "一覧が古い";
@@ -123,9 +152,15 @@ export function radarBrief(now: string | null, frames: RainFrame[], hours: RainF
   const cur = ok.find((x) => x.f.kind !== "hourly" && x.f.m === 0);
   if (cur && cur.l >= 0) return "いま雨";
   const rain = ok.filter((x) => x.l >= 0).map((x) => ({ x, start: x.f.kind === "hourly" ? x.f.m - 60 : x.f.m })).sort((a, b) => a.start - b.start)[0];
-  if (!rain) return ok.length < ls.length ? "雨なし（一部取れず）" : "雨なし";
-  const at = msOf(now) + rain.start * 60_000;
   const day = (ms: number) => jst(ms).toISOString().slice(0, 10);
+  // 雨が無いときは、予測のある所までと言う（届いたこまの終わりまで。その先を雨なしとしない。12/16 外部の点検 B08）。
+  if (!rain) {
+    const end = msOf(now) + reachMinutes(ok.map((x) => x.f)) * 60_000;
+    const e = jst(end);
+    const until = `${day(end) !== day(msOf(now)) ? "あす " : ""}${e.getUTCHours()}:${String(e.getUTCMinutes()).padStart(2, "0")}まで`;
+    return ok.length < ls.length ? `${until}雨なし（一部取れず）` : `${until}雨なし`;
+  }
+  const at = msOf(now) + rain.start * 60_000;
   const next = day(at) !== day(msOf(now)) ? "あす " : "";
   const d = jst(at);
   return rain.x.f.kind === "hourly" ? `${next}${d.getUTCHours()}時台に雨` : `${next}${clockOf(now, rain.start)}ごろ雨`;
