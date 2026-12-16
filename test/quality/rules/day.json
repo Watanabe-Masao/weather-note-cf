@@ -2004,6 +2004,59 @@
      ]
     }
    ]
+  },
+  {
+   "id": "D23",
+   "rule": "今日の最高・最低は、ここまでの観測が予報に届いたら（同じ値も含む）観測に替える。境目の同じ値は観測の側（「最高の見込み」と予報の印を付けない）（12/16 23:32 実機、段3 中の決まり①）",
+   "weight": "必須",
+   "source": "12/16 23:32〜23:42 の実機（main 2fdbb62）：14 時の観測 17.0℃ と府県の予報の最高 17 が同じなのに、夜も「最高の見込み 17.0」「値の種類 今日 予報」。23:51 渡辺さんの指示書 1",
+   "scope": "src/data/observed.ts overlayObserved／src/sourceTag.ts（出典の言葉）",
+   "canon": {
+    "define": "src/data/observed.ts overlayObserved",
+    "compute": "src/data/observed.ts observedExtremes",
+    "use": [
+     "src/ui/DayGlance.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D23-a",
+     "why": "最高の境目を「超えたら」に戻す（前の形：同じ値は予報のまま）",
+     "file": "src/data/observed.ts",
+     "find": "seen.max.v >= max",
+     "replace": "seen.max.v > max",
+     "catch": [
+      {
+       "file": "test/data/today-observed.test.ts",
+       "test": "今日の最高・最低を観測で替える（D3） 境目：観測が予報の最高と同じ値なら観測に替える（0.1 上も替える、0.1 下は替えない）",
+       "wrong": "15:予報",
+       "exact": true
+      },
+      {
+       "file": "test/data/glance-forecast-label.test.ts",
+       "test": "ひと目の気温の見出し：今日の札で予報の値に「見込み」 観測が予報の最高と同じ値",
+       "wrong": "最高の見込み 17.0",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D23-b",
+     "why": "最低の境目を「下回ったら」に戻す（前の形）",
+     "file": "src/data/observed.ts",
+     "find": "seen.min.v <= min",
+     "replace": "seen.min.v < min",
+     "catch": [
+      {
+       "file": "test/data/today-observed.test.ts",
+       "test": "今日の最高・最低を観測で替える（D3） 境目：観測が予報の最低と同じ値なら観測に替える（0.1 下も替える、0.1 上は替えない）",
+       "wrong": "5:予報",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [

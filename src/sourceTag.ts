@@ -38,7 +38,7 @@ const observedOf = (row: WeatherRow | null | undefined): Observed =>
 
 /** 観測に替えた値の出典（ⓘ の1行）。 */
 // 「N時まで」は気温を観測した最後の時刻（upTo）。極値の時刻（n）ではない（12/15 意味の鍵の再審査 K2-04）。upTo の無い前の形は n。
-const observedText = (o: { n: number }, upTo?: number) => `気象庁 アメダスの観測（今日 ${upTo ?? o.n}時までの観測。予報を超えたので観測を優先）`;
+const observedText = (o: { n: number }, upTo?: number) => `気象庁 アメダスの観測（今日 ${upTo ?? o.n}時までの観測。予報に届いたので観測を優先）`;
 
 /** 気象庁の予報の値が重なった予報の日か。 */
 /**

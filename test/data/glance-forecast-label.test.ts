@@ -29,6 +29,12 @@ describe("ひと目の気温の見出し：今日の札で予報の値に「見�
     const t = renderPart(DayGlance, { store: storeWith(FIXED, { [TODAY]: minSeen }, { [TODAY]: hours }), station: STATION, date: TODAY, kind: "府県" });
     expect(heads(t)).toEqual([["最高の見込み", "15.0"], ["ここまでの最低", "3.2"], ["平均の見込み", "10.0"]]);
   });
+  it("観測が予報の最高と同じ値（12/16 23:32 の実機：14 時 17.0℃・予報の最高 17）：ここまでの最高 17.0、「見込み」は付かない", () => {
+    const h = [obs(6, 9.8), obs(14, 17.0)];
+    const eq = overlayObserved({ ...day(TODAY, "forecast", 17, 5, 3), temp: 10 } as WeatherRow, h)!;
+    const t = renderPart(DayGlance, { store: storeWith(FIXED, { [TODAY]: eq }, { [TODAY]: h }), station: STATION, date: TODAY, kind: "府県" });
+    expect(heads(t)[0].join(" ")).toBe("ここまでの最高 17.0");
+  });
   it("今日がまるごと予報：3 つとも「見込み」", () => {
     const t = renderPart(DayGlance, { store: storeWith(FIXED, { [TODAY]: { ...day(TODAY, "forecast", 15, 5, 3), temp: 10 } as WeatherRow }), station: STATION, date: TODAY, kind: "府県" });
     expect(heads(t)).toEqual([["最高の見込み", "15.0"], ["最低の見込み", "5.0"], ["平均の見込み", "10.0"]]);

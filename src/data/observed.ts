@@ -31,15 +31,15 @@ export function observedExtremes(hours: WeatherRow[]): Observed {
   return out;
 }
 
-/** 今日の予報の行に、予報を超えた観測を重ねる。替えるものが無ければ同じ行。 */
+/** 今日の予報の行に、予報に届いた観測（同じ値も含む）を重ねる。替えるものが無ければ同じ行。 */
 export function overlayObserved(row: WeatherRow | null, hours: WeatherRow[]): WeatherRow | null {
   if (!row || row.type !== "forecast" || !hours.length) return row;
   const seen = observedExtremes(hours);
   const max = num(row.max);
   const min = num(row.min);
   const take: Observed = {};
-  if (seen.max && (max == null || seen.max.v > max)) take.max = seen.max;
-  if (seen.min && (min == null || seen.min.v < min)) take.min = seen.min;
+  if (seen.max && (max == null || seen.max.v >= max)) take.max = seen.max;
+  if (seen.min && (min == null || seen.min.v <= min)) take.min = seen.min;
   if (!take.max && !take.min) return row;
   const out: WeatherRow = { ...row, raw: { ...row.raw }, quality: { ...row.quality }, origin: { ...((row.origin as object) ?? {}) } };
   const origin = out.origin as Record<string, string>;
