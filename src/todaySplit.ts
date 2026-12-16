@@ -3,6 +3,7 @@
 // 前は日の値にそろえていた：2026-11-24 渡辺さん「揃えてください」、withDay）。日の値は表の欄だけ。テストから読めるように .ts に分けた。
 import { formatNumber } from "../shared/numbers";
 import { type NextLow, nextMorningWord } from "./nextMorning";
+import type { RestTemp } from "../shared/restTemp";
 import type { WeatherRow } from "../shared/types";
 import { meets, TH } from "../shared/weatherThresholds";
 
@@ -66,11 +67,10 @@ export function splitToday(rows: WeatherRow[] | null, hourNow?: number) {
 const restStart = (s: { obs: Part; now?: number | null }) => Math.max(s.obs.hours.length ? s.obs.hours[s.obs.hours.length - 1] : 0, s.now ?? 0) + 1;
 
 /**
- * 今日の「このあと」の気温（今日の差の添え書き src/ui/chartDiff.ts todayLead に渡す。12/16 23:42 実機、渡辺さん「過ぎたこととこれからの事を
- * 分けて言う」）。分け方は splitToday と同じ（今の時より後の予報の時間、B02）。from〜to は「このあと（from〜to時）」の時刻。
- * complete は、このあとの時間がどれも予報の気温を持ち、観測待ちの時間（最後の観測の次〜今の時）も無いとき。
+ * 今日の「このあと」の気温（今日の差の添え書き src/ui/chartDiff.ts todayLead と、1 日の画面の気づきに渡す。型と言い方は shared/restTemp.ts）。
+ * 分け方は splitToday と同じ（今の時より後の予報の時間、B02）。
  */
-export type RestTemp = { from: number; to: number; min: number | null; max: number | null; complete: boolean };
+export type { RestTemp } from "../shared/restTemp";
 export function restTempOf(rows: WeatherRow[] | null, hourNow: number): RestTemp | null {
   if (!rows?.length) return null;
   // 最後に気温を観測した時刻（時刻の並びで、気温の値の集計ではない）

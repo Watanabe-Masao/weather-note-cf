@@ -148,7 +148,7 @@ export function fromWire(body: unknown): { scope: "day"; input: DayInput } | { s
     const at = (k: number) => by.get(addDays(date, k)) ?? null;
     return {
       scope: "day",
-      input: { date, today: b.today as string, row: at(0), prev: at(-1), next: at(1), prevWeek: at(-7), nextWeek: at(7), before: sorted.filter((r) => r.date < date), after: sorted.filter((r) => r.date > date), typhoon: null },
+      input: { date, today: b.today as string, row: at(0), prev: at(-1), next: at(1), prevWeek: at(-7), nextWeek: at(7), before: sorted.filter((r) => r.date < date), after: sorted.filter((r) => r.date > date), typhoon: null, rest: null },
     };
   }
   if (b.scope === "pair") {

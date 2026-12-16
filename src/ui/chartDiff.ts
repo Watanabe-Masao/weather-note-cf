@@ -7,7 +7,7 @@ import { cappedDiff } from "../dayDetail";
 import { formatNumber, roundJma } from "../../shared/numbers";
 import { dayValueClaim } from "../../shared/claims/day";
 import type { WeatherRow } from "../../shared/types";
-import type { RestTemp } from "../todaySplit";
+import { type RestTemp, restNote } from "../../shared/restTemp";
 
 /**
  * 今日の値の範囲（12/15 再審査 3 回目 K4-01）：見ている日が今日で、項目が最高・最低・雨なら、日の主張（1 日の画面・ひと目・日のまとめと同じ）
@@ -37,22 +37,6 @@ export function todayLead(row: WeatherRow | null | undefined, station: string, s
     return { label: `今日ここまでの${s.label}`, future: false, soFar: true, ...(certain ? {} : { note: `このあと${s.key === "min" ? "下がる" : s.key === "rain" ? "増える" : "上がる"}ことがある` }) };
   }
   return { label: s.label, future: day > today || !!scope?.forecast, soFar: false };
-}
-
-/** 今日ここまでの最高・最低の添え書き（todayLead）。見せる桁で比べる。 */
-function restNote(key: "max" | "min", so: number | null, rest: RestTemp | null, digits: number): string | undefined {
-  if (!rest) return "このあと変わることがある";
-  const r = (v: number) => roundJma(v, digits);
-  const parts: string[] = [];
-  if (rest.min != null && rest.max != null) {
-    const range = r(rest.min) === r(rest.max) ? formatNumber(rest.min, digits) : `${formatNumber(rest.min, digits)}〜${formatNumber(rest.max, digits)}`;
-    parts.push(`このあと（${rest.from}〜${rest.to}時）の予報は ${range}℃`);
-  }
-  const ahead = key === "min" ? rest.min : rest.max;
-  const crosses = so != null && ahead != null && (key === "min" ? r(ahead) <= r(so) : r(ahead) >= r(so));
-  if (crosses) parts.push(key === "min" ? "まだ下がりそう" : "まだ上がりそう");
-  else if (!rest.complete) parts.push("このあと変わることがある");
-  return parts.length ? parts.join("、") : undefined;
 }
 
 /** 差を言う言葉（単位ごと）：気温は高い・低い、雨は多い・少ない（11/29）。 */

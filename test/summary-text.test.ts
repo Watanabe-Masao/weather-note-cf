@@ -12,7 +12,7 @@ import { ROWS, TODAY } from "./insights/realData";
 
 const g = (d: string) => ROWS[d] ?? null;
 const have = (r: WeatherRow | null): r is WeatherRow => r != null;
-const dayIn = (d: string): DayInput => ({
+const dayIn = (d: string): DayInput => ({ rest: null,
   date: d, today: TODAY, row: g(d), prev: g(addDays(d, -1)), next: g(addDays(d, 1)), prevWeek: g(addDays(d, -7)), nextWeek: g(addDays(d, 7)),
   before: Array.from({ length: 30 }, (_, i) => g(addDays(d, i - 30))).filter(have), after: Array.from({ length: 30 }, (_, i) => g(addDays(d, i + 1))).filter(have),
 });

@@ -4,6 +4,7 @@
 //   - 候補は、表に出している値からだけ作る（新しく計算した天気の値を足さない）。値を受け取って候補を返すだけの関数。
 //   - 候補1つが「文に出してよい数字（facts）」と「ルールの文（text）」を持つ。text だけで読める（AI なしで画面が出る）。
 //   - 文の数は画面の広さでは切らない。出す・出さないを決めるのは点数の境目（params.ts、渡辺さん 11/29）。数で切るのは「新たな視点」だけで 1 画面 2 件まで（12/13 J2。種類は段2〜3 で入れる）。
+import type { RestTemp } from "../restTemp";
 import type { WeatherRow } from "../types";
 
 /** 画面での区切り。1日：lead の下に back・ahead・month・day。比較：lead の下に premise・other・week。 */
@@ -58,6 +59,11 @@ export interface DayInput {
   after: WeatherRow[];
   /** 台風の文（dayComment と同じ文。あれば先頭）。 */
   typhoon?: string | null;
+  /**
+   * 今日の「このあと」の気温（shared/restTemp.ts。今日でない日・分からないときは null）。今日ここまでの最高の文に添える言葉
+   * （まだ上がりそう／このあと変わることがある）を、比べのグラフ・表と同じ決め方で決める（12/17 渡辺さん「おすすめで」）。
+   */
+  rest: RestTemp | null;
 }
 
 export type Sky = "sun" | "cloud" | "rain" | null;

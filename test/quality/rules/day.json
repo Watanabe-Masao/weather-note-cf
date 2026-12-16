@@ -1175,10 +1175,10 @@
     },
     {
      "id": "D12-e",
-     "why": "今日ここまでの最高が低い・ほぼ同じと言う文に、このあと上がることがあると添えない（確かと言う）",
+     "why": "今日ここまでの最高が低い・ほぼ同じと言う文に、このあと変わりうることを添えない（確かと言う）",
      "file": "shared/insights/day.ts",
-     "find": "const may = (d: number) => (soFar && d < P.flow.same ? \"（このあと上がることがある）\" : \"\");",
-     "replace": "const may = (d: number) => (soFar && d < P.flow.same && d !== d ? \"（このあと上がることがある）\" : \"\");",
+     "find": "const may = (d: number) => (still && d < P.flow.same ? `（${still}）` : \"\");",
+     "replace": "const may = (d: number) => (still && d < P.flow.same && d !== d ? `（${still}）` : \"\");",
      "catch": [
       {
        "file": "test/data/claims-so-far.test.ts",
@@ -1321,7 +1321,7 @@
       {
        "file": "test/data/flow-many-partners.test.ts",
        "test": "文：2 つ目の文（高い）は、1 つ目と同じ主語（今日ここまで）を引き継ぐ",
-       "wrong": "（このあと上がることがある）。今日こ",
+       "wrong": "（このあと変わることがある）。今日こ",
        "exact": false
       }
      ]
@@ -2123,10 +2123,10 @@
   },
   {
    "id": "D25",
-   "rule": "今日ここまでの最高・最低の添え書きは、過ぎたこと（ここまでの観測）とこれから（このあとの予報）を分けて言う：「このあと（◯〜24時）の予報は ◯℃」。このあとの予報がここまでの値を越えうるときだけ「まだ下がりそう／上がりそう」、予報の無い時間（観測待ちを含む）が残るときは「このあと変わることがある」。todayLead を呼ぶ 6 か所（比べる表・ひと目の棒 2・比べのまとめ・グラフ・日のまとめの札）が同じ添え書き（12/16 23:42 実機、段3 中の決まり①）",
+   "rule": "今日ここまでの最高・最低の添え書きは、過ぎたこと（ここまでの観測）とこれから（このあとの予報）を分けて言う：「このあと（◯〜24時）の予報は ◯℃」。このあとの予報がここまでの値を越えうるときだけ「まだ下がりそう／上がりそう」、予報の無い時間（観測待ちを含む）が残るときは「このあと変わることがある」。todayLead を呼ぶ 6 か所（比べる表・ひと目の棒 2・比べのまとめ・グラフ・日のまとめの札）が同じ添え書き（12/16 23:42 実機、段3 中の決まり①）。1 日の画面の気づき（dayFlow・dayMonth）も同じ決め方で、括弧の短い形（「（まだ上がりそう）」「（このあと変わることがある）」、越えない夜は何も添えない）（12/17 渡辺さん「おすすめで」）",
    "weight": "必須",
    "source": "12/16 23:42 の実機（main 2fdbb62）：残り 18 分・いま 11.7℃・このあとの予報は約 12℃ なのに「ここまでの最低は、このあと下がることがある」。23:46 渡辺さん「過ぎたこととこれからの事を分けて言うのはどうですか？」、23:51 の指示書 3",
-   "scope": "src/ui/chartDiff.ts todayLead・restNote／src/todaySplit.ts restTempOf／src/ui/restTemp.ts restTempFor／呼ぶ所：src/ui/CompareBoard.tsx・DayBars.tsx・CompareSummary.tsx・Chart.tsx・DaySummaryCard.tsx",
+   "scope": "src/ui/chartDiff.ts todayLead／shared/restTemp.ts restAhead・restNote（1 日の画面の気づきも同じ、12/17）／src/todaySplit.ts restTempOf／src/ui/restTemp.ts restTempFor／呼ぶ所：src/ui/CompareBoard.tsx・DayBars.tsx・CompareSummary.tsx・Chart.tsx・DaySummaryCard.tsx／src/data/insightInput.ts dayInputOf（rest を渡す）・shared/insights/day.ts・month.ts",
    "canon": {
     "define": "src/todaySplit.ts restTempOf",
     "compute": "src/ui/chartDiff.ts todayLead",
@@ -2143,9 +2143,9 @@
     {
      "id": "D25-a",
      "why": "越えるかを見ない（「まだ下がりそう」を言わない）",
-     "file": "src/ui/chartDiff.ts",
-     "find": "if (crosses) parts.push(",
-     "replace": "if (false) parts.push(",
+     "file": "shared/restTemp.ts",
+     "find": "if (crosses) return key === \"min\"",
+     "replace": "if (false) return key === \"min\"",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
@@ -2158,9 +2158,9 @@
     {
      "id": "D25-b",
      "why": "欠けが無くても、いつも「このあと変わることがある」と添える（前の形に近い：時刻も予報も見ない）",
-     "file": "src/ui/chartDiff.ts",
-     "find": "else if (!rest.complete) parts.push(",
-     "replace": "else if (true) parts.push(",
+     "file": "shared/restTemp.ts",
+     "find": "return rest.complete ? null : \"このあと変わることがある\";",
+     "replace": "return \"このあと変わることがある\";",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
@@ -2211,6 +2211,21 @@
        "file": "test/quality/comparisons.test.ts",
        "test": "このあとの予報の添え書き：todayLead を呼ぶ所が同じ添え書き（12/16 指示書 3） 夜 23:42・このあとの予報 12℃・ここまでの最高 17.0℃",
        "wrong": "このあと変わることがある",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D25-f",
+     "why": "1 日の画面の気づきに、このあとの予報を渡さない",
+     "file": "src/data/insightInput.ts",
+     "find": "rest: date === today ? restOfToday(store, station, date) : null,",
+     "replace": "rest: null,",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "このあとの予報の添え書き：todayLead を呼ぶ所が同じ添え書き（12/16 指示書 3） 夜 23:42：1 日の画面の気づき",
+       "wrong": "（このあと変わることがある）",
        "exact": true
       }
      ]

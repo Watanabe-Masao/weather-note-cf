@@ -1,5 +1,6 @@
 // 1日の候補：その日のこと（雨・日照・風・寒暖差）と、前後との比べ（昨日・先週／明日・来週。今日以外の日は 1日前・1週前／1日後・1週後、#569 の言葉）。
 import { closingPending } from "../claims/day";
+import { restAhead } from "../restTemp";
 import { weekdayOf } from "../holidays";
 import { STORM, stormLevel } from "../storm";
 import { P } from "./params";
@@ -50,10 +51,13 @@ export function dayFlow(x: DayInput): Insight[] {
   // 今日の最高が、予報を超えた観測に替えた「今日ここまでの最高」なら（src/data/observed.ts、日の主張の soFar と同じ決まり）、
   // 差は観測から出た事実なので、いつも「今日ここまでの最高気温は」を主語にし、「見込み」を付けない（12/15 21:16 渡辺さんの決定 ①。
   // 前は、ほぼ同じ・低いと言う文に「見込み」を付けていて、一日の差を予想したように読めた）。1 日の最高はそれ以上なので、
-  // ほぼ同じ・低いと言う文は、このあと上がれば変わる：「（このあと上がることがある）」を添える（比較のグラフの todayLead と同じ決まり）。
+  // ほぼ同じ・低いと言う文は、このあと上がれば変わる。添える言葉は、このあとの予報で決める（比較のグラフの todayLead と同じ決め方、
+  // shared/restTemp.ts restAhead。12/17 渡辺さん「おすすめで」）：越えうるなら「（まだ上がりそう）」、予報の無い時間が残るなら
+  // 「（このあと変わることがある）」、越えない夜は何も添えない。
   const soFar = fc && row.observed != null && typeof row.observed === "object" && (row.observed as { max?: unknown }).max != null;
   const fcOf = (_d: number) => fc && !soFar;
-  const may = (d: number) => (soFar && d < P.flow.same ? "（このあと上がることがある）" : "");
+  const still = soFar ? restAhead("max", max, x.rest, 1) : null;
+  const may = (d: number) => (still && d < P.flow.same ? `（${still}）` : "");
   const subject = (_d: number) => (soFar ? "今日ここまでの最高気温" : `${here}の最高気温`);
 
   // 短い形は、どの行も「その日の最高気温」と「今日（この日）との差」にそろえる（11/30：昨日は 今日−昨日、明日は 明日−今日 と、

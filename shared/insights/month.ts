@@ -1,6 +1,7 @@
 // 1日の候補：前後1か月の中での位置（順位・変化の大きさ）と、流れ（1週間あたりの傾きと、その線からのずれ）。
 import { addDays } from "../dates";
 import { P } from "./params";
+import { restAhead } from "../restTemp";
 import type { WeatherRow } from "../types";
 import type { DayInput, Insight } from "./types";
 import { cap, diff, f1, n, ord, shown, signed } from "./words";
@@ -39,7 +40,9 @@ export function dayMonth(x: DayInput): Insight[] {
   // 主語を「今日ここまでの最高」にし、今日の値については「見込み」を付けない（12/15 21:16 決定 ①）。このあと上がれば変わる文には添える。
   const seen = (k: "max" | "min") => fc && row.observed != null && typeof row.observed === "object" && (row.observed as Record<string, unknown>)[k] != null;
   const soFar = seen("max");
-  const MAY = "（このあと上がることがある）";
+  // このあと上がれば変わる文に添える言葉（shared/insights/day.ts dayFlow・比較のグラフの todayLead と同じ決め方、shared/restTemp.ts）。越えない夜は空。
+  const ahead = soFar ? restAhead("max", max, x.rest, 1) : null;
+  const MAY = ahead ? `（${ahead}）` : "";
   const anyFc = fc || after.some((r) => r.type === "forecast");
   const span = `前後1か月（${before.length + after.length + 1}日分${anyFc ? "、先は7日先の予報まで" : ""}）`;
   // 見出しの形では、括弧を文の真ん中に置かず、下の小さい行に（R-08）。
