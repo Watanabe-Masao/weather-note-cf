@@ -126,12 +126,14 @@ const glanceBars = (store: unknown, date: string, item?: string) =>
       const texts = (g: Element) => [...g.querySelectorAll("text")].map((x) => x.textContent?.trim() ?? "");
       const me = gs.find((g) => g.querySelector(".dg-bar-v.me"));
       const self = me ? texts(me) : [];
-      return gs
+      // 図の説明（添え書き）は 1 行に分ける（12/16：添え書きがいつも出るようになり、説明の「今日ここまで」が棒の名前の代わりに読まれて、
+      // この日の棒の名前を「今日」に戻しても通っていた。D16-a）。
+      const bars = gs
         .filter((g) => g !== me)
         .map((g) => texts(g))
         .map((x) => (x.length === 3 ? x : [x[0], "", x[1]]))
-        .map(([v, d, name]) => `${cap} ${self[1] ?? ""} ${self[0] ?? ""} ${name} ${v} ${d}`.trim())
-        .join("\n");
+        .map(([v, d, name]) => `${self[1] ?? ""} ${self[0] ?? ""} ${name} ${v} ${d}`.trim());
+      return [cap, ...bars].join("\n");
     },
   )
     .split("\n")
