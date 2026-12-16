@@ -3,7 +3,8 @@
 // 10 分ごとの観測の最高は日の最高の「少なくとも」、最低は「これ以下」。前は確定の値（fixed）として 1 日の最高・最低と同じ意味にしていた。
 // 気象庁の表の「)」（準正常値、jma-tables.ts でも partial）は気象庁が出した日の値なので、確定のまま。答えは手で書いた。
 import { describe, expect, it } from "vitest";
-import { dayValueClaim } from "../../shared/claims/day";
+import { closingPending, dayValueClaim } from "../../shared/claims/day";
+import { dayFlow } from "../../shared/insights/day";
 import type { WeatherRow } from "../../shared/types";
 import { aggregateRecentDay, type PointData } from "../../worker/src/amedas";
 import { claimValueText } from "../../src/claimWords";
@@ -32,8 +33,8 @@ describe("締めの前の速報の最高・最低は区間（最高は下限、�
     const c = (k: "max" | "min") => dayValueClaim(early, ST, k);
     expect([c("max").value.kind, c("min").value.kind, c("max").guarantee, c("max").marks, c("max").key.def]).toEqual(["lower", "upper", "observed", {}, "day.max"]);
   });
-  it("画面の文字：最高は「少なくとも 12.4」、最低は上限の言い方が決まるまで見せない（「—」。確定の数の形で言わない）", () => {
-    expect([claimValueText(dayValueClaim(early, ST, "max"), 1), claimValueText(dayValueClaim(early, ST, "min"), 1)]).toEqual(["少なくとも 12.4", "—"]);
+  it("画面の文字：最高は「少なくとも 12.4」、最低は「3.0以下」（12/16 上限の言い方。確定の数の形で言わない）", () => {
+    expect([claimValueText(dayValueClaim(early, ST, "max"), 1), claimValueText(dayValueClaim(early, ST, "min"), 1)]).toEqual(["少なくとも 12.4", "3.0以下"]);
   });
   it("締めが来たら、気象庁の日の最高・最低（12.6・2.8）で確定", () => {
     const done = aggregateRecentDay({ ...ten(), "20261216000000": closing }, D).daily;
@@ -42,5 +43,28 @@ describe("締めの前の速報の最高・最低は区間（最高は下限、�
   it("気象庁の表の「)」（準正常値）は確定のまま", () => {
     const table = { date: D, n: 15, type: "actual", provider: "JMA", raw: { max: "12.6 )" }, quality: { max: "partial", min: "partial" }, max: 12.6, min: 2.8, rain: 0 } as unknown as WeatherRow;
     expect([dayValueClaim(table, ST, "max").value.kind, dayValueClaim(table, ST, "min").value.kind]).toEqual(["fixed", "fixed"]);
+  });
+});
+
+// 12/16 外部の点検 S2：締めの観測の極値が無いときは、144 点そろっていても確定にしない。最高と最低は別々に見る。差・順位に使わない。
+describe("締めの観測に極値が無いとき・片方だけのとき（S2）", () => {
+  const noExtremes = { temp: [7, 0], precipitation24h: [0, 0], sun1h: [0, 0] };
+  it("締めの観測はあるのに最高・最低が無い：144 点でも partial（下限・上限）", () => {
+    const d = aggregateRecentDay({ ...ten(), "20261216000000": noExtremes }, D).daily;
+    expect([d.max, d.min, d.quality.max, d.quality.min, dayValueClaim(d, ST, "max").value.kind, dayValueClaim(d, ST, "min").value.kind]).toEqual([12.4, 3, "partial", "partial", "lower", "upper"]);
+  });
+  it("最高だけ締めにある：最高は確定、最低は上限のまま", () => {
+    const d = aggregateRecentDay({ ...ten(), "20261216000000": { ...noExtremes, maxTemp: [12.6, 0] } }, D).daily;
+    expect([d.quality.max, d.quality.min, dayValueClaim(d, ST, "max").value.kind, dayValueClaim(d, ST, "min").value.kind]).toEqual(["normal", "partial", "fixed", "upper"]);
+  });
+  it("closingPending：速報の partial だけ。表の「)」・確定・雨は入れない", () => {
+    const early = aggregateRecentDay(ten(), D).daily;
+    expect([closingPending(early, "max"), closingPending(early, "min"), closingPending(early, "rain"), closingPending({ provider: "JMA", quality: { max: "partial" } } as never, "max")]).toEqual([true, true, false, false]);
+  });
+  it("1 日前からの差の文：前の日の最高が締めの前（下限）なら、昨日との差を言わない", () => {
+    const today = { date: "2026-12-16", n: 16, type: "forecast", provider: "JMA", raw: {}, quality: {}, max: 15, min: 6 } as unknown as WeatherRow;
+    const said = (prev: WeatherRow) => dayFlow({ date: "2026-12-16", today: "2026-12-16", row: today, prev, next: null, prevWeek: null, nextWeek: null, before: [], after: [] }).map((i) => i.text).join("");
+    expect(said(aggregateRecentDay(ten(), D).daily)).not.toContain("昨日");
+    expect(said(aggregateRecentDay({ ...ten(), "20261216000000": closing }, D).daily)).toContain("昨日");
   });
 });

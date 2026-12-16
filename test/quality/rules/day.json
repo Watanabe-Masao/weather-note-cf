@@ -832,8 +832,8 @@
      "id": "D9-c",
      "why": "ひと目の最高の欄に、最低の主張を渡す（段2 で主張から作るように移した所の、親の側）",
      "file": "src/ui/DayGlance.tsx",
-     "find": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)), 1)}",
-     "replace": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k === \"max\" ? \"min\" : k)), 1)}",
+     "find": "tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)))",
+     "replace": "tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k === \"max\" ? \"min\" : k)))",
      "catch": [
       {
        "file": "test/data/claims-consistency.test.ts",
@@ -1664,8 +1664,8 @@
      "id": "D18-b",
      "why": "気象庁の表の「)」（準正常値）まで区間にする（出どころを見ない）",
      "file": "shared/claims/day.ts",
-     "find": "!seen && row.provider === \"JMA-recent\" && q === \"partial\"",
-     "replace": "!seen && q === \"partial\"",
+     "find": "(item === \"max\" || item === \"min\") && row?.provider === \"JMA-recent\" && row?.quality?.[item] === \"partial\"",
+     "replace": "(item === \"max\" || item === \"min\") && row?.quality?.[item] === \"partial\"",
      "catch": [
       {
        "file": "test/data/claims-closing.test.ts",
@@ -1679,7 +1679,7 @@
      "id": "D18-c",
      "why": "締めの前の速報の最低を、確定の数の形で見せる（上限を確定と同じ文字にする）",
      "file": "src/claimWords.ts",
-     "find": "      if (kind === \"upper\") return null;\n",
+     "find": "      if (kind === \"upper\") return v == null ? null : { lower: false, upper: true, num: formatUpper(v, digits) };\n",
      "replace": "",
      "catch": [
       {
@@ -1827,6 +1827,71 @@
        "file": "test/data/past-future.test.ts",
        "test": "ひと目の時間ごとの線 B12",
        "wrong": "M16,0L18,0",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D21",
+   "rule": "締めの観測の極値が無いとき（締めの観測そのものが無い、またはあっても最高・最低が無い）は、10 分ごとの観測の極値を、144 点そろっていても確定にしない（最高は下限、最低は上限）。最高と最低は別々に見る。最低の上限は「8.1℃以下」と言う。1 日前からの差の文・日のまとめの札の差に使わない（12/16 外部の点検 S2・回答 B ⑤、#1115 の記録して保留）",
+   "weight": "必須",
+   "source": "12/16 外部の点検（対象 b739a756）S2、回答 B ⑤「8.1℃以下（速報）」。18:16 渡辺さん「この案をベースに完成させて」",
+   "scope": "worker/src/amedas.ts aggregateRecentDay／shared/claims/day.ts closingPending・dayValueClaim／src/claimWords.ts（上限の言い方）／shared/insights/day.ts dayFlow／src/ui/DaySummaryCard.tsx（差）",
+   "canon": {
+    "define": "shared/claims/day.ts closingPending",
+    "compute": "worker/src/amedas.ts aggregateRecentDay（品質 partial）",
+    "use": [
+     "shared/claims/day.ts dayValueClaim",
+     "shared/insights/day.ts dayFlow",
+     "src/ui/DaySummaryCard.tsx",
+     "src/claimWords.ts claimValueText"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D21-a",
+     "why": "締めの観測に極値が無くても、144 点そろえば確定にする（前の形）",
+     "file": "worker/src/amedas.ts",
+     "find": "  if (max == null && out.max != null) out.quality.max = \"partial\";\n",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/claims-closing.test.ts",
+       "test": "締めの観測に極値が無いとき・片方だけのとき（S2） 締めの観測はあるのに最高・最低が無い",
+       "wrong": "[ 12.4, 3, 'normal', 'partial', …(2) ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D21-b",
+     "why": "前の日の締めの前の最高（下限）から、昨日との差を言う",
+     "file": "shared/insights/day.ts",
+     "find": "pmax != null && !closingPending(x.prev, \"max\")",
+     "replace": "pmax != null",
+     "catch": [
+      {
+       "file": "test/data/claims-closing.test.ts",
+       "test": "締めの観測に極値が無いとき・片方だけのとき（S2） 1 日前からの差の文",
+       "wrong": "最高気温は昨日より2.6℃高い見込み。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D21-c",
+     "why": "上限に「以下」を付けない（確定の数の形で言う）",
+     "file": "src/claimWords.ts",
+     "find": "  return p.upper ? base + unit + \"以下\" : base + unit;",
+     "replace": "  return base + unit;",
+     "catch": [
+      {
+       "file": "test/data/closing-glance.test.ts",
+       "test": "ひと目の札：締めの前の速報 最高は",
+       "wrong": "[ '少なくとも 12.4', undefined, false ]",
        "exact": true
       }
      ]

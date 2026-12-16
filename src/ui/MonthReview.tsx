@@ -743,6 +743,7 @@ export function Tile({ name, a, b, k, unit, digits, color, note, recent, mark = 
           </>
         )}
         <span className="unit">{unit}</span>
+        {shown?.upper && <span className="month-tile-lower">以下</span>}
       </b>
       {tag && <span className="month-tile-tag">{tag}</span>}
       <em>

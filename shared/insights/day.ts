@@ -1,4 +1,5 @@
 // 1日の候補：その日のこと（雨・日照・風・寒暖差）と、前後との比べ（昨日・先週／明日・来週。今日以外の日は 1日前・1週前／1日後・1週後、#569 の言葉）。
+import { closingPending } from "../claims/day";
 import { weekdayOf } from "../holidays";
 import { STORM, stormLevel } from "../storm";
 import { P } from "./params";
@@ -60,7 +61,8 @@ export function dayFlow(x: DayInput): Insight[] {
   const back: [string, number, NonNullable<DayInput["prev"]>, number][] = [];
   const pmax = n(x.prev?.max);
   const wmax = n(x.prevWeek?.max);
-  if (x.prev && pmax != null) back.push([isToday ? "昨日" : "1日前", diff(max, pmax), x.prev, pmax]);
+  // 前の日の最高が締めの前の速報（下限）なら、差を言わない（確定の差に見せない。12/16 外部の点検 S2）。
+  if (x.prev && pmax != null && !closingPending(x.prev, "max")) back.push([isToday ? "昨日" : "1日前", diff(max, pmax), x.prev, pmax]);
   if (x.prevWeek && wmax != null) back.push([`${isToday ? "先週" : "1週前"}の${weekdayOf(x.prevWeek.date)}曜（${md(x.prevWeek.date)}）`, diff(max, wmax), x.prevWeek, wmax]);
   // 比べの基準（12/15 意味の鍵の再審査 2 回目 K3-05、渡辺さんの方針「今日の途中なら、比べの文にも『今日ここまで』を引き継ぐ」）：
   // 今日の最高が今日ここまでの観測なら、明日・来週との差も、昨日・先週との差も、今日ここまでの最高との差。「今日より」と言うと、

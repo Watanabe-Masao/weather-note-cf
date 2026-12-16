@@ -41,6 +41,18 @@ export function formatNumber(v: number, digits: number): string {
 }
 
 /**
+ * 上限の表示の文字：小数 digits 桁で切り上げて書く（下限の切り捨てと向きが逆。12/16 締めの前の最低「8.1℃以下」）。上限を四捨五入すると、
+ * 上限より小さく言ってしまう（8.14 以下を「8.1 以下」と言うと、8.12 の日を外す）。有限でない数は "—"。
+ */
+export function formatUpper(v: number, digits: number): string {
+  if (!Number.isFinite(v)) return NO_VALUE;
+  if (!Number.isInteger(digits) || digits < 0 || digits > 10) throw new Error(`formatUpper：桁は 0〜10 の整数（${digits}）`);
+  const k = 10 ** digits;
+  const r = Math.ceil(decimal(decimal(v) * k)) / k;
+  return (r === 0 ? 0 : decimal(r)).toFixed(digits);
+}
+
+/**
  * 下限の表示の文字：小数 digits 桁で切り捨てて書く（12/13 段2 の審査 SA-01、本番の誤り）。下限を四捨五入すると、
  * 下限より大きく言ってしまう（判明分 82.5mm を整数の桁で「少なくとも 83mm」と言っていた）。有限でない数は "—"。
  */

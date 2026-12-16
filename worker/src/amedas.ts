@@ -129,8 +129,14 @@ export function aggregateRecentDay(data: PointData, day: string): { daily: Weath
   const temps = samples("temp");
   const max = closingValue("maxTemp");
   const min = closingValue("minTemp");
+  // 締めの観測の最高・最低（気象庁の日の極値）が無いときは、10 分ごとの観測の極値で、最高は下限・最低は上限（10 分ごとより細かい観測の
+  // 極値は 10 分ごとの値を超えうる）。144 点そろっていても確定にしない（数に締めの気温も入るので、前は 144/144 で normal になっていた。
+  // 12/16 外部の点検 4、#1115 の記録して保留）。最高と最低は別々に見る（片方だけ締めにあることもある）。
   set("max", max ?? (temps.length ? Math.max(...temps) : null), max != null ? 144 : temps.length, 144);
   set("min", min ?? (temps.length ? Math.min(...temps) : null), min != null ? 144 : temps.length, 144);
+  // 数（coverage）はそのまま、品質だけ partial にする（数は実際に使った点の数）。
+  if (max == null && out.max != null) out.quality.max = "partial";
+  if (min == null && out.min != null) out.quality.min = "partial";
   const rain24 = closingValue("precipitation24h");
   const hourRain = hours.filter((r) => typeof r.rain === "number");
   set(

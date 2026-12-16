@@ -203,8 +203,8 @@
      "id": "RD18b",
      "why": "ひと目の最高・最低を整数の桁で出す（主張の言葉の桁を 0 に。段2 で主張から作るように移した）",
      "file": "src/ui/DayGlance.tsx",
-     "find": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)), 1)}",
-     "replace": "claimValueText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)), 0)}",
+     "find": "        {claimValueText(c, 1)}\n",
+     "replace": "        {claimValueText(c, 0)}\n",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり D9",
      "catch": [
       {
