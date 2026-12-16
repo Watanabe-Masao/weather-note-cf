@@ -1861,7 +1861,7 @@
       {
        "file": "test/data/claims-closing.test.ts",
        "test": "締めの観測に極値が無いとき・片方だけのとき（S2） 締めの観測はあるのに最高・最低が無い",
-       "wrong": "x",
+       "wrong": "[ 12.4, 3, 'normal', 'partial', …(2) ]",
        "exact": true
       }
      ]
@@ -1876,7 +1876,7 @@
       {
        "file": "test/data/claims-closing.test.ts",
        "test": "締めの観測に極値が無いとき・片方だけのとき（S2） 1 日前からの差の文",
-       "wrong": "x",
+       "wrong": "最高気温は昨日より2.6℃高い見込み。",
        "exact": true
       }
      ]
@@ -1891,7 +1891,7 @@
       {
        "file": "test/data/closing-glance.test.ts",
        "test": "ひと目の札：締めの前の速報 最高は",
-       "wrong": "x",
+       "wrong": "[ '少なくとも 12.4', undefined, false ]",
        "exact": true
       }
      ]
