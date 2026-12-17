@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "7a979c73",
- "at": "2026-12-17T13:28:04.086Z",
+ "head": "2ee90d8",
+ "at": "2026-12-17T15:48:55.682Z",
  "results": [
   {
    "rule": "D2",
@@ -108,19 +108,19 @@
    "rule": "D2",
    "mutation": "D2-d",
    "why": "今日の残りの弱い雨：0.5mm 以上の時間だけを足し、合計を言わずに否定の文に進む（#989 の前の形。A-R2-01）",
-   "wrong": "24時までに雨の見込みはなし。12時台に少し降るかも（0.5mm 未満）",
+   "wrong": "24時までに雨の見込みはなし。12時台に 0.5mm 未満の雨の予報",
    "catch": [
     {
      "file": "test/data/rain-weak.test.ts",
      "test": "今日の残り：弱い雨が続く予報（J5） 13〜24 時が各 0.2mm（合計 2.4mm）：合計と強さを言い、「このあと」の文と同じ合計",
-     "wrong": "24時までに雨の見込みはなし。12時台に少し降るかも（0.5mm 未満）",
+     "wrong": "24時までに雨の見込みはなし。12時台に 0.5mm 未満の雨の予報",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '24時までに雨の見込みはなし。12時台に少し降るかも（0.5mm 未満）' to be 'このあと 2.4mm の予報（どの1時間も0.5mmに届かない）' // Object.is equality",
+     "message": "AssertionError: expected '24時までに雨の見込みはなし。12時台に 0.5mm 未満の雨の予報' to be 'このあと 2.4mm の予報（どの1時間も0.5mmに届かない）' // Object.is equality",
      "received": [
-      "24時までに雨の見込みはなし。12時台に少し降るかも（0.5mm 未満）"
+      "24時までに雨の見込みはなし。12時台に 0.5mm 未満の雨の予報"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -563,7 +563,7 @@
    "rule": "D7",
    "mutation": "D7-d",
    "why": "時間が 1 つ欠けたら、日の量を捨てて「分かっている範囲（その中では雨なし）」と言う（#989 の前の形。A-R2-01・B-R2-10）",
-   "wrong": "23時間分だけ分かっています（その中では雨なし）",
+   "wrong": "分かっている 23時間は雨なし",
    "catch": [
     {
      "file": "test/data/rain-weak.test.ts",
@@ -573,14 +573,14 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '23時間分だけ分かっています（その中では雨なし）' to be '雨 4.8mmの見込み（分かっている 23時間は、どの1時間も0.5mmに…' // Object.is equality",
+     "message": "AssertionError: expected '分かっている 23時間は雨なし' to be '雨 4.8mmの見込み（分かっている 23時間は、どの1時間も0.5mmに…' // Object.is equality",
      "received": [
-      "23時間分だけ分かっています（その中では雨なし）"
+      "分かっている 23時間は雨なし"
      ],
-     "reason": "狙った誤答で落ちた"
+     "reason": "誤答を含まない失敗"
     }
    ],
-   "verdict": "守られている"
+   "verdict": "無効な検出"
   },
   {
    "rule": "D7",
@@ -1690,7 +1690,7 @@
      "failed": 1,
      "message": "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：今日ここまでの最高℃ 20.0 24.0 −4.0",
      "received": [
-      "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：今日ここまでの最高℃ 20.0 24.0 −4.0\nA このあとの予報（夜）：このあとの予報の添え書き「このあと（23〜24時）の予報は 12.0℃」が無い：今日ここまでの最高℃ 17.0 24.0 −7"
+      "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：今日ここまでの最高℃ 20.0 24.0 −4.0\nA このあとの予報（夜）：このあとの予報の添え書き「23〜24時の予報は 12.0℃」が無い：今日ここまでの最高℃ 17.0 24.0 −7.0\nA こ"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -1948,7 +1948,7 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '雨は1時間・0.0mm。多いのは23時台' to be '23時間分だけ分かっています（その中では雨なし）' // Object.is equality",
+     "message": "AssertionError: expected '雨は1時間・0.0mm。多いのは23時台' to be '分かっている 23時間は雨なし' // Object.is equality",
      "received": [
       "雨は1時間・0.0mm。多いのは23時台"
      ],
@@ -2508,14 +2508,14 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected 'このあと（6〜24時）の予報は 8.0〜15.0℃' to be 'このあと（6〜24時）の予報は 8.0〜15.0℃、まだ下がりそう' // Object.is equality",
+     "message": "AssertionError: expected '6〜24時の予報は 8.0〜15.0℃' to be '6〜24時の予報は 8.0〜15.0℃、気温はまだ下がりそう' // Object.is equality",
      "received": [
-      "このあと（6〜24時）の予報は 8.0〜15.0℃"
+      "6〜24時の予報は 8.0〜15.0℃"
      ],
-     "reason": "狙った誤答で落ちた"
+     "reason": "誤答を含まない失敗"
     }
    ],
-   "verdict": "守られている"
+   "verdict": "無効な検出"
   },
   {
    "rule": "D25",
@@ -2534,14 +2534,14 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected 'このあと（23〜24時）の予報は 12.0℃、このあと変わることがある' to be 'このあと（23〜24時）の予報は 12.0℃' // Object.is equality",
+     "message": "AssertionError: expected '23〜24時の予報は 12.0℃、気温はこのあと変わることがある' to be '23〜24時の予報は 12.0℃' // Object.is equality",
      "received": [
-      "このあと（23〜24時）の予報は 12.0℃、このあと変わることがある"
+      "23〜24時の予報は 12.0℃、気温はこのあと変わることがある"
      ],
-     "reason": "狙った誤答で落ちた"
+     "reason": "誤答を含まない失敗"
     }
    ],
-   "verdict": "守られている"
+   "verdict": "無効な検出"
   },
   {
    "rule": "D25",
@@ -2586,7 +2586,7 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: 日のまとめの札: expected 'このあと変わることがある' to be 'このあと（23〜24時）の予報は 12.0℃' // Object.is equality",
+     "message": "AssertionError: 日のまとめの札: expected 'このあと変わることがある' to be '23〜24時の予報は 12.0℃' // Object.is equality",
      "received": [
       "このあと変わることがある"
      ],
@@ -2612,7 +2612,7 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: 比べる表: expected 'このあと変わることがある' to be 'このあと（23〜24時）の予報は 12.0℃' // Object.is equality",
+     "message": "AssertionError: 比べる表: expected 'このあと変わることがある' to be '23〜24時の予報は 12.0℃' // Object.is equality",
      "received": [
       "このあと変わることがある"
      ],
@@ -2808,7 +2808,7 @@
    "filledBy": [
     "D7"
    ],
-   "state": "埋まっている"
+   "state": "一部"
   },
   {
    "package": "期間の代表",
@@ -2863,9 +2863,9 @@
  ],
  "noMutation": [],
  "strayFills": [],
- "areaVerdict": "済み",
- "areaWhy": null,
+ "areaVerdict": "済んでいない",
+ "areaWhy": "D7-d（無効な検出）、D25-a（無効な検出）、D25-b（無効な検出）、まとめの文の言葉の境目と数が食い違わない（D7）（一部）",
  "unverified": [],
  "excluded": [],
- "areaDone": true
+ "areaDone": false
 }
