@@ -1346,7 +1346,7 @@
     {
      "module": "shared/insights/pair.ts",
      "expr": "(()=>{const W=(t,f,d,m)=>Array.from({length:7},(_,i)=>({date:d,n:14,type:i>=f?'forecast':t,provider:'JMA',raw:{},quality:{},max:m,min:10,rain:0,sun:4}));const a=W('actual',4,'2026-12-14',15),b=W('actual',7,'2025-12-14',18);return M.pairInsights({target:a[3].date,compare:b[3].date,targetName:'今日',compareLabel:'x',targetWeek:a,compareWeek:b,targetSky:null,compareSky:null}).find(i=>i.kind==='week.trend').text})()",
-     "expect": "前後7日で見ても、7日すべて比較日の週のほうが高く、最高気温の差は平均3.0℃の見込みです。"
+     "expect": "最高は7日とも比較日の週が高い。差は平均 3.0℃（見込み）。"
     },
     {
      "module": "shared/insights/pair.ts",
@@ -1890,8 +1890,8 @@
      "id": "C25-e",
      "why": "今日ここまでの差を「見込み」で言う（決定 ①）",
      "file": "src/todayAnswer.ts",
-     "find": "\"前年\", lead.future, undefined,",
-     "replace": "\"前年\", true, undefined,",
+     "find": "\"前年\", false, undefined, false, insufficient, short);",
+     "replace": "\"前年\", true, undefined, false, insufficient, short);",
      "catch": [
       {
        "file": "test/today-answer.test.ts",
