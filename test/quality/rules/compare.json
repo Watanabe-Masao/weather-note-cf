@@ -1851,8 +1851,8 @@
       {
        "file": "test/today-answer.test.ts",
        "test": "今日の答え：相手と項目 相手は前年の同じ日付（’25/11/10）。最高・最低・降水の 3 つを、この順で 1 文ずつ",
-       "wrong": "expected 2 to be 3",
-       "exact": false
+       "wrong": "2",
+       "exact": true
       }
      ]
     },
@@ -1882,7 +1882,7 @@
        "file": "test/today-answer.test.ts",
        "test": "今日の答え：差を作らない場合 0 時の締めの前の速報（JMA-recent・品質 partial）の最高・最低からは差を作らない。雨はそのまま比べる",
        "wrong": "最高は前年より 3.8℃ 低い",
-       "exact": false
+       "exact": true
       }
      ]
     },
@@ -1896,8 +1896,8 @@
       {
        "file": "test/today-answer.test.ts",
        "test": "今日の答え：今日ここまでと資料不足 今日ここまでの観測が予報を超えたら「今日ここまでの最高は…」で言い、見込みを付けない（決定 ①）",
-       "wrong": "低い見込み",
-       "exact": false
+       "wrong": "今日ここまでの最高は前年より 4.0℃ 低い見込み",
+       "exact": true
       }
      ]
     },
@@ -1912,7 +1912,7 @@
        "file": "test/today-answer.test.ts",
        "test": "今日の答え：比べられないとき・読み込み中 前年の同じ日を取れなかった（error）は「記録が無い」と言わず、取れなかったと言う（差は作らない）",
        "wrong": "前年の同じ日の記録が無く、比べられません",
-       "exact": false
+       "exact": true
       }
      ]
     },
@@ -1926,8 +1926,8 @@
       {
        "file": "test/today-answer.test.ts",
        "test": "今日の答え：比べられないとき・読み込み中 読み込み中（どちらかが empty）は何も出さない（読めてから出す。途中で「記録が無い」と言わない）",
-       "wrong": "前年の同じ日の記録が無く",
-       "exact": false
+       "wrong": "前年の同じ日の記録が無く、比べられません",
+       "exact": true
       }
      ]
     }
