@@ -844,9 +844,10 @@ with sync_playwright() as p:
         saved = p2.evaluate("localStorage.getItem('weather-note:view')")
         p2.wait_for_selector(".today-answer li", timeout=15000)  # 今日の答え（段3 の 1 つ目、12/17）：押さずに見える所に、前年の同じ日付と最高・最低・降水
         ta = p2.evaluate("(() => { const e = document.querySelector('.today-answer'), r = e.getBoundingClientRect(); return [r.top >= 0 && r.bottom <= innerHeight, e.querySelector('.ta-head').textContent, [...e.querySelectorAll('li')].map((x) => x.textContent)]; })()")
+        p2.wait_for_function("(document.querySelector('.today-answer .ta-ahead')?.textContent || '').startsWith('明日から')", timeout=15000); ah = p2.evaluate("(() => { const e = document.querySelector('.today-answer .ta-ahead'), r = e.getBoundingClientRect(); return [r.top >= 0 && r.bottom <= innerHeight, e.textContent]; })()")  # この先 3 日の答え（段3 の 2 つ目、12/17 案 A）：同じ枠の下の 1 行。読み込みが済むまで待つ
         c2.close()
         check("FO 初めて開くと 1日モード（見かたを覚えていない端末）", sel == "1日", (sel, saved))
-        check("TA1 開いた直後、今日の答え（前年の同じ日と比べた最高・最低・降水）が押さずに見える", ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], ta)
+        check("TA1 開いた直後、今日の答え（前年の同じ日と比べた最高・最低・降水）が押さずに見える", ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], ta); check("TA2 開いた直後、この先 3 日の答え（明日から 3 日の最高を前年の同じ日と比べた日の数）が押さずに見える", ah[0] and re.match(r"^明日から3日(?:のうち比べられた\d日)?の最高は、", ah[1] or "") is not None and "見込み" in ah[1], ah)
     step("FO", fo)
     # CS. 比較の「まとめ」を、まっさらな端末で直接開く（外部の確かめ 12/10：先に「空気」を開かないと PM2.5・黄砂が「—」、
     # 気圧は別の画面で時間ごとの値を読んだかに左右されていた）。帯は「雨・風」（時間ごとの値を表のために読まない項目）から。
