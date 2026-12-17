@@ -2007,7 +2007,7 @@
      "id": "D22-e",
      "why": "見出しを 15 時間と決め打ちにする（前の形）",
      "file": "src/ui/rainNow/RainNowBoard.tsx",
-     "find": "const hoursLong = (to - from) / 60; // 今後の雨のこまは 1 時間きざみなので、割り切れる",
+     "find": "const hoursLong = next.length;",
      "replace": "const hoursLong = 15;",
      "catch": [
       {
@@ -2044,6 +2044,21 @@
        "file": "test/data/rain-ahead.test.ts",
        "test": "この先の言葉 1 日の画面のカードの 2 枚（cardPair）",
        "wrong": "この先1時間",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D22-h",
+     "why": "時間の長さを始まりと終わりの割り算で出す（こまの間が 1 時間でないと「12.1666…時間」、12/17 実機 15:01）",
+     "file": "src/ui/rainNow/RainNowBoard.tsx",
+     "find": "const hoursLong = next.length;",
+     "replace": "const hoursLong = (to - from) / 60;",
+     "catch": [
+      {
+       "file": "test/data/rain-ahead.test.ts",
+       "test": "今後の雨の 1 枚の見出しの時間の長さ（12/17 実機 15:01） 1 時間のこまの間が 1 時間でないとき（発表の違うこまが混ざる）も、長さを割り算で出さない（「12.1666…時間」にしない）",
+       "wrong": "1:05から3.1666666666666665時間",
        "exact": true
       }
      ]
