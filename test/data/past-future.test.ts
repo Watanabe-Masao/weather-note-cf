@@ -36,7 +36,7 @@ describe("過去と未来を分ける", () => {
   });
   it("B06：24 時の観測が届く前に残った予報の雨 3mm を、過ぎた日の雨に数えない（観測の 23 時間分で言う）", () => {
     const rows = [...ar(23, (i) => row(i, "actual", 10, 0)), row(24, "forecast", 11, 3)];
-    expect(rainLineOf(rows, { past: true })).toBe("23時間分だけ分かっています（その中では雨なし）");
+    expect(rainLineOf(rows, { past: true })).toBe("分かっている 23時間は雨なし");
   });
 });
 

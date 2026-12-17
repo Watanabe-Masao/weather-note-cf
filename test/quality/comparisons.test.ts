@@ -61,9 +61,9 @@ const REST = (() => {
   const hr = (n: number, temp: number, type: "actual" | "forecast") => ({ ...day(T, type, 0, 0, 0), n, temp, provider: type === "actual" ? "JMA-amedas" : "JMA" }) as unknown as WeatherRow;
   const nightObs = Array.from({ length: 23 }, (_, i) => hr(i + 1, i + 1 === 14 ? 17 : 10 + ((i + 1) % 5) / 10, "actual"));
   const kinds = {
-    夜: { clock: `${T}T23:42:00+09:00`, hours: [...nightObs, hr(24, 12, "forecast")], dayMax: 17, diff: "7.0", want: "このあと（23〜24時）の予報は 12.0℃", tail: null, quiet: true },
-    朝: { clock: `${T}T06:30:00+09:00`, hours: [...[12, 13, 14, 15, 15.5, 16].map((t, i) => hr(i + 1, t, "actual")), ...Array.from({ length: 18 }, (_, i) => hr(i + 7, 16.5 + (i % 4) / 2, "forecast"))], dayMax: 15, diff: "8.0", want: "このあと（6〜24時）の予報は 16.5〜18.0℃、まだ上がりそう", tail: "（まだ上がりそう）", quiet: false },
-    欠け: { clock: `${T}T23:42:00+09:00`, hours: [...nightObs.filter((r) => r.n !== 23), hr(24, 12, "forecast")], dayMax: 17, diff: "7.0", want: "このあと（23〜24時）の予報は 12.0℃、このあと変わることがある", tail: "（このあと変わることがある）", quiet: false },
+    夜: { clock: `${T}T23:42:00+09:00`, hours: [...nightObs, hr(24, 12, "forecast")], dayMax: 17, diff: "7.0", want: "23〜24時の予報は 12.0℃", tail: null, quiet: true },
+    朝: { clock: `${T}T06:30:00+09:00`, hours: [...[12, 13, 14, 15, 15.5, 16].map((t, i) => hr(i + 1, t, "actual")), ...Array.from({ length: 18 }, (_, i) => hr(i + 7, 16.5 + (i % 4) / 2, "forecast"))], dayMax: 15, diff: "8.0", want: "6〜24時の予報は 16.5〜18.0℃、気温はまだ上がりそう", tail: "（まだ上がりそう）", quiet: false },
+    欠け: { clock: `${T}T23:42:00+09:00`, hours: [...nightObs.filter((r) => r.n !== 23), hr(24, 12, "forecast")], dayMax: 17, diff: "7.0", want: "23〜24時の予報は 12.0℃、気温はこのあと変わることがある", tail: "（このあと変わることがある）", quiet: false },
   };
   return Object.entries(kinds).map(([name, k]) => ({ name, ...k }));
 })();
@@ -117,7 +117,8 @@ const chartLines = (store: unknown, target: string, id: string, label: string) =
   return [t.split(/\d+\/\d+（/)[0].trim(), tableRow(t, label)].filter(Boolean);
 };
 /** 今日ここまでの添え書き（「このあと上がることがある」、12/16 から「このあと（◯〜24時）の予報は ◯℃、まだ上がりそう」など）。 */
-const NOTE = "このあと(?:（\\d+〜\\d+時）の予報は [\\d.]+(?:〜[\\d.]+)?℃(?:、(?:まだ(?:上がり|下がり)そう|このあと変わることがある))?|(?:上がる|下がる|増える|変わる)ことがある)";
+// 12/18 rd-25：括弧の二重をやめ（「このあと（◯〜◯時）の」→「◯〜◯時の」）、2 つ並べるときは「気温は」と主語を言う。
+const NOTE = "(?:\\d+〜\\d+時の予報は [\\d.]+(?:〜[\\d.]+)?℃(?:、気温は(?:まだ(?:上がり|下がり)そう|このあと変わることがある))?|このあと(?:上がる|下がる|増える|変わる)ことがある)";
 const cardText = (store: unknown, date: string, other: string) => renderPart(DaySummaryCard as never, { store, station: STATION, ask: { date, other }, typhoons: [], onClose: () => undefined } as never);
 /** ひと目の最高気温の差の棒：読み上げのラベル（相手ごとに「名前（何と） 差か値」）。 */
 const nearBars = (store: unknown, date: string) =>
@@ -160,9 +161,9 @@ const summaryLine = (store: unknown, target: string, other: string, label: strin
   const note = new RegExp(`(?:今日)?(?:ここまでの)?${label.replace(/[℃mm]+$/, "")}は、${NOTE}`).exec(t)?.[0];
   return row ? [`${t.split(" ")[0]} ${row}`, ...(note ? [note] : [])] : [];
 };
-/** 今日の答え：項目ごとの 1 文のうち、keep で始まる行（場面の項目だけ。ほかの項目は場面の入力を読まない）。 */
+/** 今日の答え：項目ごとの 1 文のうち、keep で始まる行（場面の項目だけ。ほかの項目は場面の入力を読まない）。枠（矢印の 3 枠、12/18）は文から作るので、枠の読み上げの文（.ta-say）を読む。 */
 const answerLines = (store: unknown, keep = /^(?:今日ここまでの)?最高/) =>
-  renderPart(TodayAnswer as never, { store, station: STATION, today: T } as never, null, (b) => [...b.querySelectorAll(".ta-lines li")].map((x) => x.textContent?.trim() ?? "").join("\n"))
+  renderPart(TodayAnswer as never, { store, station: STATION, today: T } as never, null, (b) => [...b.querySelectorAll(".ta-tiles li")].map((x) => (x.querySelector(".ta-say") ?? x).textContent?.trim() ?? "").join("\n"))
     .split("\n")
     .filter((t) => keep.test(t));
 /** B の今日の答えの店：今日 12/13 は予報（最高 13.0・最低 6.0・雨 3.0）、前年の同じ日付 2025/12/13 が最高 17.5・雨 7.5（mark なら資料不足）。 */
@@ -338,7 +339,8 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "今日と前年の同じ日付の最高・最低・雨（項目ごとの 1 文）",
     files: ["src/todayAnswer.ts"],
     scenes: () => ({
-      soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: answerLines(soFarStore(c.pm, HOURS, SO_FAR, true)) })), ...restScenes((st) => answerLines(st), false, true)],
+      soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: answerLines(soFarStore(c.pm, HOURS, SO_FAR, true)) })), ...restScenes((st) => answerLines(st), true, true)],
+      // ↑ 短い形（true）：最初の画面は結論と、向きがまだ決まらないときの短い言葉だけ。このあとの予報の値は奥の 1 文に（rd-25、12/18 渡辺さん「勧めで」）。
       insufficient: {
         texts: answerLines(insTodayStore(true), /^(?:最高|降水)/),
         value: "7.5",
@@ -389,11 +391,11 @@ describe(`層 2 ${COMPARISONS.name}（比べの登録）`, () => {
 
 describe("このあとの予報の添え書き：todayLead を呼ぶ所が同じ添え書き（12/16 指示書 3）", () => {
   // 登録の A の場面（夜・朝・欠け）と同じ入力。ここでは所ごとに、夜の添え書きの文を 1 つ取り出して並べる（落ちたとき、どの所かが分かるように）。
-  it("夜 23:42・このあとの予報 12℃・ここまでの最高 17.0℃：4 つの所の添え書きが、どれも「このあと（23〜24時）の予報は 12.0℃」", () => {
+  it("夜 23:42・このあとの予報 12℃・ここまでの最高 17.0℃：4 つの所の添え書きが、どれも「23〜24時の予報は 12.0℃」", () => {
     at14();
     const pick = (texts: string[]) => {
       const t = texts.join("／");
-      return /このあと（\d+〜\d+時）の予報は [\d.〜]+℃(?:、[^）／。\s]+)?|このあと(?:上がる|下がる|変わる)ことがある/.exec(t)?.[0] ?? `（添え書きなし）${t.slice(0, 60)}`;
+      return /\d+〜\d+時の予報は [\d.〜]+℃(?:、[^）／。\s]+)?|このあと(?:上がる|下がる|変わる)ことがある/.exec(t)?.[0] ?? `（添え書きなし）${t.slice(0, 60)}`;
     };
     const night = (make: (st: unknown) => string[]) => pick(restScenes(make)[0].texts);
     // ひと目の最高の棒は、12/17 から前後の日の比べ（X1、同じ時刻までどうし）の差の棒で、このあとの予報の添え書きは要らない（ここから外した）。
@@ -403,7 +405,7 @@ describe("このあとの予報の添え書き：todayLead を呼ぶ所が同じ
       比べのまとめ: night((st) => summaryLine(st, T, P, "最高℃")),
       比べる表: night((st) => [boardLine(st, T, P, "temp", "最高")]),
     };
-    for (const [k, v] of Object.entries(got)) expect(v, k).toBe("このあと（23〜24時）の予報は 12.0℃");
+    for (const [k, v] of Object.entries(got)) expect(v, k).toBe("23〜24時の予報は 12.0℃");
   });
   it("夜 23:42：1 日の画面の気づき（前との比べ・前後 1 か月）は、このあと変わりうると言わない（12/17 渡辺さん「おすすめで」）", () => {
     at14();

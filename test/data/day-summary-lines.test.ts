@@ -64,7 +64,7 @@ describe("雨の行：データが無いことを「雨なし」と言わない�
   });
   it("一部の時間だけ分かっているときは、その中では雨なしと言うだけ", () => {
     const part = hours.slice(0, 10).map((h) => ({ ...h, rain: 0 }));
-    expect(text(summaryLines({ ...base, past: true, hours: seen(part), row: row({}) }), "雨")).toBe("10時間分だけ分かっています（その中では雨なし）");
+    expect(text(summaryLines({ ...base, past: true, hours: seen(part), row: row({}) }), "雨")).toBe("分かっている 10時間は雨なし");
   });
   it("時間が無くても、日の量が 0 と分かっていれば「0.5mm 以上の雨は無し」", () => {
     expect(text(summaryLines({ ...base, past: true, hours: [], row: row({ rain: 0 }), hoursState: "none" }), "雨")).toBe("0.5mm 以上の雨は無し");
@@ -110,12 +110,12 @@ describe("今日のまとめ：今の気温と雨の降り始め（2026-11-24 �
     const dry = today.map((h) => ({ ...h, rain: 0 }));
     expect(text(summaryLines({ ...base, today: true, hours: dry, now }), "雨")).toBe("24時までに雨の見込みはなし");
     const part = dry.map((h, i) => (i > 15 ? { ...h, rain: null } : h));
-    expect(text(summaryLines({ ...base, today: true, hours: part, now }), "雨")).toBe("このあと 9時間分だけ分かっています（その中では雨なし）");
+    expect(text(summaryLines({ ...base, today: true, hours: part, now }), "雨")).toBe("このあと分かっている 9時間は雨なし");
   });
-  it("#551：0.5mm 未満の時間は「弱い雨」と言わず「少し降るかも」。雨の見込みがあるときは添えない", () => {
+  it("#551：0.5mm 未満の時間は「弱い雨」と言わず「0.5mm 未満の雨の予報」（12/18 rd-25 で「少し降るかも」から）。雨の見込みがあるときは添えない", () => {
     // 合計が 0.5mm に届かない弱い雨（合計が 0.5mm 以上なら合計と強さを言う：12/13 渡辺さん J5、test/data/rain-weak.test.ts）。
     const light = today.map((h) => ({ ...h, rain: h.n === 16 ? 0.2 : h.n === 17 ? 0.2 : 0 }));
-    expect(text(summaryLines({ ...base, today: true, hours: light, now }), "雨")).toBe("24時までに雨の見込みはなし。15時台に少し降るかも（0.5mm 未満）");
+    expect(text(summaryLines({ ...base, today: true, hours: light, now }), "雨")).toBe("24時までに雨の見込みはなし。15時台に 0.5mm 未満の雨の予報");
     const both = today.map((h) => (h.n === 20 ? { ...h, rain: 0.2 } : h));
     expect(text(summaryLines({ ...base, today: true, hours: both, now }), "雨")).toBe("9時ごろから雨の見込み（このあと 合計 6.2mm、0.5mm 以上の雨は 4時間の見込み）"); // 20時台の 0.2mm も合計に入る（B05）
     const dry = today.map((h) => ({ ...h, rain: 0 }));

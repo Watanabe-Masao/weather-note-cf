@@ -37,6 +37,7 @@ import { useTyphoonOn } from "../data/typhoonDays";
 import type { TyphoonInfo } from "../data/typhoonNow";
 import { TyphoonTag } from "./TyphoonTag";
 import { formatNumber, NO_VALUE } from "../../shared/numbers";
+import { useNearTime } from "./nearBars/nearPick";
 
 export type { DaySummaryAsk };
 
@@ -91,10 +92,12 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   const soFarNote = (["max", "min"] as const).map((k) => ({ k, l: todayLead(a, station, { key: k, label: k === "max" ? "最高" : "最低" }, num(a?.[k]), num(b?.[k]), 1, date, today, restTempFor(store, station, date, today)) })).find((x) => x.l.note);
   useEffect(() => store?.prefetch(station, insightDates(date), "summary-insights"), [store, station, date]);
   useX1Hours(store, "card", station, date, today, jstHour());
+  // 要約の文の前後の日の比べは、ひと目の差の棒のスライダーと同じ T で（表示の矛盾の審査 V12）。
+  const near = useNearTime(station, date, today);
   const tyOther = other ? typhoonOn(other) : null;
   const tyPair = other && ty !== "unknown" && tyOther !== "unknown" ? { target: ty !== "none", compare: tyOther !== "none" } : null;
   const comment = a
-    ? glance(dayInsights(dayInputOf(store, station, date, today, typhoonSentence(typhoon), Date.now())), other ? pairInsights(pairInputOf(store, station, date, other, tyPair, today)) : null)
+    ? glance(dayInsights(dayInputOf(store, station, date, today, typhoonSentence(typhoon), near.now)), other ? pairInsights(pairInputOf(store, station, date, other, tyPair, today)) : null)
     : [];
   const lowA = lowest(date);
   const lowB = lowest(other);

@@ -66,6 +66,7 @@ import { DayGlance } from "./DayGlance";
 import { dateLabel } from "../design/format";
 import { ModalSheet } from "./ModalSheet";
 import { formatNumber } from "../../shared/numbers";
+import { useNearTime } from "./nearBars/nearPick";
 
 interface Props {
   store: WeatherStore | null;
@@ -107,7 +108,9 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const typhoonSay = typhoonSentence(typhoon);
   // 前後の日との比べの材料（X1 PR 5a）：要る時間の行を頼み（D2）、店から作る。12/17 の時点では、気づきの文はまだ読まない。
   useX1Hours(store, "day", station, date, today, jstHour());
-  const dayIn = dayInputOf(store, station, date, today, typhoonSay, Date.now());
+  // 見出しの前後の日の比べは、ひと目の差の棒のスライダーと同じ T で（表示の矛盾の審査 V12）。
+  const near = useNearTime(station, date, today);
+  const dayIn = dayInputOf(store, station, date, today, typhoonSay, near.now);
   const picked = pick(dayInsights(dayIn), "day");
   // 見出しで言った数字は、項目の行で繰り返さない（数字は1か所、2026-11-29 渡辺さん）。
   const saysNextMorning = picked.lead?.kind === "day.nextMorning" || picked.sections.some((x) => x.items.some((i) => i.kind === "day.nextMorning"));
@@ -178,8 +181,8 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   /** 出すと決まった候補すべて（先頭の1文に出した物も含む：気温の面の比べには全部並べる）。 */
   const shownAll = [...(picked.lead ? [{ i: picked.lead, sec: picked.lead.section }] : []), ...picked.sections.flatMap((sec) => sec.items.map((i) => ({ i, sec: sec.section })))];
   const hereName = date === today ? "今日" : "この日";
-  // 予報の値を含む組は、見出しに1度だけ「見込み」と添える（行ごとには付けない）。見出しの無い組は、行に小さく。
-  const mark = (head: string, list: Brief[]) => (list.some((r) => r.fc) ? `${head}（見込み）` : head);
+  // 予報の値の行は、その行の値の後ろに小さく「見込み」（rd-25、12/18 渡辺さん「勧めで」：前は見出しに「（見込み）」を 1 度だけ付けていて、
+  // 見出しが条件を背負い、どの値が見込みか分からなかった）。
   /**
    * まとめの欄に出す分（11/30 渡辺さんの共有した見直し：気温の比べが画面の大半を占めて、雨が見落とされる）。
    * 気温は「その日の最高気温・明日との差・明日の朝・寒暖差」に絞る。昨日・先週・来週・この先の平均・1か月は、気温の面に全部ある
@@ -205,8 +208,8 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
     const cmp = items.filter((x) => x.sec === "back" || x.sec === "ahead").flatMap((x) => x.i.rows ?? []).filter((r) => !r.own);
     const month = items.filter((x) => x.sec === "month").flatMap((x) => x.i.rows ?? []);
     return [
-      { head: mark(`最高気温の比べ（${hereName}との差）`, cmp), rows: cmp, inline: false },
-      { head: mark("この1か月", month), rows: month, inline: false },
+      { head: `最高気温の比べ（${hereName}との差）`, rows: cmp, inline: false },
+      { head: "この1か月", rows: month, inline: false },
     ].filter((g) => g.rows.length > 0);
   };
   /** 数字（と単位・符号）を太く：拾い読みで数字に目が行くように。 */
@@ -222,7 +225,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
               <span className="dd-sum-v">
                 {emph(r.v)}
                 {r.d && <small className="dd-sum-d">{r.d}</small>}
-                {r.fc && g.inline && <small className="dd-sum-fc">見込み</small>}
+                {r.fc && <small className="dd-sum-fc">見込み</small>}
               </span>
             </span>
           ) : (
@@ -292,7 +295,6 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             date={date}
             kind={kindLabel(store, station, date)}
             lead={picked.lead ? (picked.lead.head ?? picked.lead.text) : null}
-            leadNote={picked.lead?.head ? picked.lead.note : undefined}
             onOpenText={() => setTextOpen(true)}
             onOpenRadar={date === today ? () => setRainOpen(true) : undefined}
             onPickItem={onPickItem}
@@ -361,7 +363,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
                     kind="quiet"
                     className="dd-sum-line"
                     onClick={() => (setTextOpen(false), l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))}
-                    aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.rows.map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? "の見込み" : ""}`.trim()))].join("、")}。押すと${l.label}の画面`}
+                    aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.rows.map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? (/い$/.test(`${r.d ?? r.v}`) ? "見込み" : "の見込み") : ""}`.trim()))].join("、")}。押すと${l.label}の画面`}
                   >
                     {/* 項目名は欄の左上、矢印は右上、本文はその下に全幅で（11/30：横に並べると本文が狭く、日付や単位が途中で折れる）。 */}
                     <span className="dd-sum-label">{l.label}</span>

@@ -13,7 +13,7 @@ import { Button, Glyph, IconButton, Segmented, Slider } from "../kit";
 import { ModalSheet } from "../ModalSheet";
 import { type Coast, prefetchFrame, RainNowMap } from "./RainNowMap";
 import { RainNowGraph, type Span, SPANS } from "./RainNowGraph";
-import { clockOf, clockOfName, frameKey, frameLabel, hourWord, hoursAfterNowcast, type Level, levelLabel, nowcastEnd, reachMinutes, relLabel, SPEED_UP, STALE_AFTER, STEP_MS, strengthOf, useLevels, useRainNow } from "./rainNowData";
+import { clockOf, clockOfName, frameKey, frameLabel, hourRuns, hourWord, hoursAfterNowcast, type Level, levelLabel, nowcastEnd, NOWCAST_STEP_MIN, reachMinutes, relLabel, SPEED_UP, STALE_AFTER, STEP_MS, strengthOf, useLevels, useRainNow } from "./rainNowData";
 import "./rainNow.css";
 
 let coastLoading: Promise<Coast | null> | null = null;
@@ -310,27 +310,36 @@ export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[],
   const ahead = frames.filter((f) => f.kind === "nowcast");
   const ls = ahead.map((f) => ({ f, l: lv(f) }));
   const out: Ahead[] = [];
+  // 5 分ごとの予報の見出しは届いた長さで（30 分で終わるなら「この先30分」。1 時間と決めない。12/18 雨のレビュー RN-03）。
+  const end = nowcastEnd(frames);
+  const near = end > 0 && end < 60 ? `この先${end}分` : "この先1時間";
+  // 一覧の穴（5 分ごとに並ばない時刻）は、読めなかったこまと同じく「取れなかった」に数える（無い所を雨なしと言わない。RN-02）。
+  let holes = 0;
+  for (let m = NOWCAST_STEP_MIN; m <= end; m += NOWCAST_STEP_MIN) if (!ahead.some((f) => f.m === m)) holes++;
   if (lv(cur) === undefined || ls.some((x) => x.l === undefined)) return [{ label: "この先1時間", value: "読み込み中…" }];
   const curL = lv(cur);
-  const lost = ls.filter((x) => typeof x.l !== "number").length;
+  const lost = ls.filter((x) => typeof x.l !== "number").length + holes;
   if (!ahead.length) out.push({ label: "この先1時間", value: "取れなかった", sub: "予測の一覧がありません" });
   else {
     const rain = ls.filter((x): x is { f: RainFrame; l: number } => typeof x.l === "number" && x.l >= 0);
     if (typeof curL === "number" && curL >= 0) out.push({ label: "今", value: strengthOf(curL), sub: `${levelLabel(curL)}mm/h` });
     else if (typeof curL !== "number") out.push({ label: "今", value: "取れなかった" });
     else if (rain[0]) out.push({ label: "降りはじめ", value: `${clockOf(now, rain[0].f.m)}ごろ`, sub: after(rain[0].f.m) });
-    else out.push({ label: "この先1時間", value: lost ? "雨の予測なし（一部取れず）" : "雨の予測なし" });
+    else out.push({ label: near, value: lost ? "雨の予測なし（一部取れず）" : "雨の予測なし" });
     if (rain.length) {
       const peak = rain.reduce((a, b) => (b.l > a.l ? b : a));
       out.push({ label: "いちばん強い", value: `${clockOf(now, peak.f.m)}ごろ`, sub: `${levelLabel(peak.l)}mm/h・${strengthOf(peak.l)}` });
-      const stop = ls.find((x, k) => k > 0 && x.l === -1 && typeof ls[k - 1].l === "number" && (ls[k - 1].l as number) >= 0);
-      // 予測の終わりまで雨なら、その先は分からない（「降り続く」と言い切らない。12/16 外部の点検 B09・B11）。
-      out.push(stop ? { label: "やむ", value: `${clockOf(now, stop.f.m)}ごろ`, sub: after(stop.f.m) } : { label: "その後", value: `${clockOf(now, ahead.at(-1)!.m)}まで雨の予測`, sub: "その先は分からない" });
+      // 最初の雨から 5 分ごとに続けて読めた所をたどる。次が雨なしなら「やむ」、次が無い・読めないなら、そこまでの雨で、その先は
+      // 分からない（「降り続く」と言い切らない。12/16 外部の点検 B09・B11。穴や読めないこまを飛ばして、やむ・最後まで雨と言わない。RN-02）。
+      const at = (m: number) => ls.find((x) => x.f.m === m);
+      let last = rain[0].f.m;
+      for (let n = at(last + NOWCAST_STEP_MIN); typeof n?.l === "number" && n.l >= 0; n = at(last + NOWCAST_STEP_MIN)) last = n.f.m;
+      const stop = at(last + NOWCAST_STEP_MIN);
+      out.push(stop?.l === -1 ? { label: "やむ", value: `${clockOf(now, stop.f.m)}ごろ`, sub: after(stop.f.m) } : { label: "その後", value: `${clockOf(now, last)}まで雨の予測`, sub: "その先は分からない" });
     }
-    if (lost) out.push({ label: "この先1時間", value: `${lost}こま取れなかった` });
+    if (lost) out.push({ label: near, value: `${lost}こま取れなかった` });
   }
   // 5 分ごとの予報の言葉が言う時間（今〜届いた終わり）。
-  const end = nowcastEnd(frames);
   for (const x of out) x.span = { from: 0, to: end };
   // 今後の雨：雨の時間の数と、いちばん多い1時間（段で）。5 分ごとの予報の終わりから先の時間だけ（出どころの違う予報は、同じ時間に
   // ついて言わない。12/17 渡辺さん）。始まりは届いた 5 分ごとの予報の終わりから取る（固定しない）。
@@ -350,12 +359,18 @@ export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[],
     // 時間の長さは、使った 1 時間のこまの数（割り算で出さない：こまの間は 1 時間とは限らず、発表の違うこまが混ざって
     // 「12.1666…時間」になった。12/17 実機 15:01）。
     const hoursLong = next.length;
-    const label = from > 0 ? `${hourWord(now, from)}から${hoursLong}時間` : `この先${hoursLong}時間`;
+    // こまの間に穴があれば「◯から N 時間」と続けて言わない（穴をまたいで 1:05〜2:05 と 2:15〜4:15 を「1:05から3時間」と言った。
+    // 12/18 雨のレビュー RN-01）。そのときは始まりと終わりの時刻を言い、穴を添える。span は始まり〜終わり（穴を含む外枠）。
+    const runs = hourRuns(next.map((x) => x.f));
+    const gaps = runs.slice(1).map((r, k) => ({ from: runs[k].to, to: r.from }));
+    const gapSub = gaps.length ? `${clockOf(now, gaps[0].from)}〜${clockOf(now, gaps[0].to)}は予報なし${gaps.length > 1 ? "（ほかにも）" : ""}` : undefined;
+    const label = gaps.length ? `${clockOf(now, from)}〜${clockOf(now, to)}の予報` : from > 0 ? `${hourWord(now, from)}から${hoursLong}時間` : `この先${hoursLong}時間`;
     const span = { from, to };
+    const subOf = (...xs: (string | undefined)[]) => xs.filter(Boolean).join("・") || undefined;
     out.push(
       rainy.length
-        ? { label, long: true, span, value: `雨は${rainy.length}時間${missed ? "以上" : ""}`, sub: missed ? `${missed}時間分は取れなかった` : `多いのは${clockOf(now, most!.f.m - 60)}〜 ${levelLabel(most!.l)}mm` }
-        : { label, long: true, span, value: missed ? "雨の予測なし（一部取れず）" : "雨の予測なし", sub: missed ? `${missed}時間分は取れなかった` : undefined },
+        ? { label, long: true, span, value: `雨は${rainy.length}時間${missed ? "以上" : ""}`, sub: subOf(missed ? `${missed}時間分は取れなかった` : `多いのは${clockOf(now, most!.f.m - 60)}〜 ${levelLabel(most!.l)}mm`, gapSub) }
+        : { label, long: true, span, value: missed ? "雨の予測なし（一部取れず）" : gaps.length ? "雨の予測なし（一部予報なし）" : "雨の予測なし", sub: subOf(missed ? `${missed}時間分は取れなかった` : undefined, gapSub) },
     );
   }
   return out;

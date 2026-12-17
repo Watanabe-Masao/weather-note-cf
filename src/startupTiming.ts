@@ -10,7 +10,7 @@ import { BUDGET } from "../shared/budgets";
 const KEY = "weather-note:startup";
 const KEEP = 5;
 
-export type StartupView = "day" | "compare";
+export type StartupView = "day" | "compare" | "today";
 
 export interface StartupRecord {
   /** 開いた時刻（ISO）。 */

@@ -1,7 +1,7 @@
 // Weather Note: compare a target day with a comparison day, around a 7-day centre-fixed strip.
 
 import { Brand } from "./ui/Brand";
-import { TodayAnswer } from "./ui/todayAnswer/TodayAnswer";
+import { TodayPage } from "./ui/TodayPage";
 import { CalendarModal, ConditionSheet, DaySummaryCard, FeelSheet, MonthReview, preloadSheets, ReportSheet, Settings, TyphoonSheet, YearReview } from "./ui/lazyScreens";
 import { ItemBar } from "./ui/ItemBar";
 import { AfterAnswer } from "./beta/AfterAnswer";
@@ -57,6 +57,7 @@ import "./ui/narrow/narrow.css";
 const PREFETCH_IDLE_MS = 1_000;
 const PREFETCH_RADIUS = 14;
 const BY_CONDITIONS = "__conditions";
+const PAGE_KEY = "weather-note:page"; // 「今日」のページか表の画面か（同じタブの間だけ覚える。開き直すと「今日」から）
 /** 前の台風の日と比べる: the typhoon days of five years, all year round (typhoons keep to their season, so a month either side is often empty), any temperature or rain. */
 const TYPHOON_PRESET: Partial<Conditions> = {
   typhoon: "only",
@@ -126,8 +127,11 @@ export function App(_: { theme?: string } = {}) {
     setSingle,
     set,
   } = useViewState();
+  // 「今日」のページ（12/18 渡辺さん）：開くといつもここから（入り口）。同じタブで読み込み直したときは、選んでいた方のまま。
+  const [onToday, setOnToday] = useState(() => { try { return sessionStorage.getItem(PAGE_KEY) !== "board"; } catch { return true; } });
+  const goPage = (today: boolean) => { setOnToday(today); try { sessionStorage.setItem(PAGE_KEY, today ? "today" : "board"); } catch { /* 覚えられないときはそのまま */ } };
   // 起動の時間：開いたときの画面（最初の1回だけ効く。src/startupTiming.ts）。
-  startupView(view.single ? "day" : "compare");
+  startupView(onToday ? "today" : view.single ? "day" : "compare");
   const today = store?.today ?? startToday;
   const [detent, setDetent] = useState<Detent>("mid");
   const [full, setFull] = useState(false);
@@ -139,6 +143,8 @@ export function App(_: { theme?: string } = {}) {
   const inSummary = view.single && daySummary;
   // 比較の「まとめ」（12/10 渡辺さん a、見本）：帯の先頭。1日と同じ位置にそろえる。
   const [compareSummary, setCompareSummary] = useState(false);
+  // 比較のまとめの面（12/18 渡辺さん 案 A「概要｜表 で 1日と同じ形」）。まとめを開くたびに概要から（1日のまとめと同じ考え）。
+  const [summaryFace, setSummaryFace] = useState<"overview" | "table">("overview");
   // 下の帯を押したときのシートの高さ（12/10 渡辺さん）：別のものを開いたときはいちばん高く。
   // 開いているものをもう一度押すと、いちばん低く。もう一度で、またいちばん高く。
   const barOpen = () => {
@@ -330,7 +336,8 @@ export function App(_: { theme?: string } = {}) {
   const boardRef = useRef<HTMLDivElement>(null);
   const [spaceBelow, setSpaceBelow] = useState(320);
   useLayoutEffect(() => {
-    const el = boardRef.current!;
+    const el = boardRef.current;
+    if (!el) return; // 「今日」のページ（表が無い）
     const measure = () =>
       setSpaceBelow(window.innerHeight - (el.offsetTop + el.offsetHeight) - 8);
     measure();
@@ -341,7 +348,7 @@ export function App(_: { theme?: string } = {}) {
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [full]);
+  }, [full, onToday]);
   // The item bar is fixed at the bottom; the sheet stands on it and may rise to the top of the screen.
   const [barH, setBarH] = useState(0);
   const [safeTop, setSafeTop] = useState(0);
@@ -365,7 +372,7 @@ export function App(_: { theme?: string } = {}) {
       probe.remove();
       window.removeEventListener("resize", measure);
     };
-  }, []);
+  }, [onToday]);
   useLayoutEffect(() => {
     document.documentElement.style.setProperty("--itembar-h", `${barH}px`);
     // いちばん低いシートの高さ：比較日のまとめの下に、この分の空きを取る（最後の行までシートの上に送れるように）。
@@ -386,7 +393,7 @@ export function App(_: { theme?: string } = {}) {
     <TyphoonDaysContext.Provider value={typhoonOn}>
     <div
       className={full ? "app full wide" : "app"}
-      style={{ paddingBottom: (view.single ? 24 : heights[sheetDetent] + 12) + barH }}
+      style={{ paddingBottom: onToday ? 24 : (view.single ? 24 : heights[sheetDetent] + 12) + barH }}
     >
       {!full && (
         <header className="app-head">
@@ -395,12 +402,15 @@ export function App(_: { theme?: string } = {}) {
             {/* 比較｜1日 (#247): whether the comparison day is shown; the rest of the screen stays. */}
             <Segmented
               label="見かた"
-              value={view.single ? "single" : "compare"}
+              value={onToday ? "today" : view.single ? "single" : "compare"}
               options={[
+                { id: "today", label: "今日" },
                 { id: "compare", label: "比較" },
                 { id: "single", label: "1日" },
               ]}
               onChange={(v) => {
+                goPage(v === "today");
+                if (v === "today") return;
                 if (v === "single") setDaySummary(true);
                 setSingle(v === "single");
               }}
@@ -442,14 +452,11 @@ export function App(_: { theme?: string } = {}) {
         />
       )}
 
+      {/* 状態の行（取れなかった日・新しい版の知らせ）は「今日」のページにも出す。 */}
+      <StatusBar store={store} station={view.station} days={onToday ? [today, partner(today)] : [view.target, compareDate]} />
+      {onToday && <TodayPage store={store} station={view.station} today={today} mode={view.linked ? view.mode : "custom"} partnerOf={partner} />}
+      {!onToday && (<>
       <SeasonDays store={store} station={view.station} dates={[view.target, compareDate]} />
-      <StatusBar
-        store={store}
-        station={view.station}
-        days={[view.target, compareDate]}
-      />
-      {/* 今日の答え（段3 の 1 つ目、12/17 案 A）：今日を前年の同じ日付と比べた最高・最低・降水。1 日・比較のどちらでも表の上に。 */}
-      {!full && <TodayAnswer store={store} station={view.station} today={today} />}
 
       <div ref={boardRef}>
         <BetaContext.Provider value={beta}>
@@ -595,7 +602,14 @@ export function App(_: { theme?: string } = {}) {
             }
           >
             {compareSummary ? (
-              <CompareSummary store={store} station={view.station} target={view.target} other={compareDate} today={today} all onStep={(n) => moveTarget(addDays(view.target, n))} pick={setCalendar} />
+              <>
+                {/* まとめの 2 つの面（12/18 渡辺さん 案 A）：概要＝1日の概要と同じ札、表＝今までの表。 */}
+                <div className="cs-face">
+                  <Segmented label="まとめの面" value={summaryFace} onChange={setSummaryFace} options={[{ id: "overview", label: "概要" }, { id: "table", label: "表" }]} />
+                </div>
+                <CompareSummary store={store} station={view.station} target={view.target} other={compareDate} today={today} all face={summaryFace}
+                  onStep={(n) => moveTarget(addDays(view.target, n))} pick={setCalendar} />
+              </>
             ) : shownFace === "trend" ? (
               <LightTrend
                 store={store}
@@ -623,7 +637,7 @@ export function App(_: { theme?: string } = {}) {
                 onToggleSun={() => set("sun", !view.sun)}
                 roleOf={(d) => dayRole(d, today)}
                 nounOf={(d) => (view.linked ? compareNoun(view.mode, d, today) : null)}
-                todayAnswered={!full}
+                todayAnswered={null}
               />
             ) : (
               <HourFace
@@ -643,6 +657,7 @@ export function App(_: { theme?: string } = {}) {
         </FeelContext.Provider>
       </BetaContext.Provider>
       )}
+      </>)}
 
       {feelMap && (
         <BetaContext.Provider value={beta}>
@@ -754,7 +769,7 @@ export function App(_: { theme?: string } = {}) {
         </BetaContext.Provider>
       )}
 
-      <ItemBar
+      {!onToday && <ItemBar
         metric={view.metric}
         onPick={(id) => {
           setDaySummary(false);
@@ -763,8 +778,8 @@ export function App(_: { theme?: string } = {}) {
           set("metric", id as typeof view.metric);
         }}
         barRef={metricsRef}
-        summary={view.single ? { on: daySummary, onPick: () => setDaySummary(true) } : { on: compareSummary, onPick: () => { (compareSummary ? barAgain : barOpen)(); setCompareSummary(true); } }}
-      />
+        summary={view.single ? { on: daySummary, onPick: () => setDaySummary(true) } : { on: compareSummary, onPick: () => { (compareSummary ? barAgain : barOpen)(); if (!compareSummary) setSummaryFace("overview"); setCompareSummary(true); } }}
+      />}
 
       {/* その日の要約 (#176): over whatever it was opened from (the table, the calendar, the hours). */}
       {typhoonAsked && <TyphoonSheet station={view.station} date={today} number={typhoonAsked} info={typhoons} onClose={() => setTyphoonAsked(null)} />}
