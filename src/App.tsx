@@ -623,6 +623,7 @@ export function App(_: { theme?: string } = {}) {
                 onToggleSun={() => set("sun", !view.sun)}
                 roleOf={(d) => dayRole(d, today)}
                 nounOf={(d) => (view.linked ? compareNoun(view.mode, d, today) : null)}
+                todayAnswered={!full}
               />
             ) : (
               <HourFace

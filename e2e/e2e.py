@@ -1010,12 +1010,13 @@ with sync_playwright() as p:
     # TX. 質感 (design-system.md 4.1): values by the points, the 幅 view, rounded amount bars
     def tx():
         # グラフの読み取りの使う所（比べの台帳 C19・C22）：相手の列は作った値（前年 11/10 の最高）、差の 1 文は今日が主語で表の差と同じ向き・大きさ。
-        ro, b_want = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && /^(今日ここまでの)?最高/.test(e.textContent)); return i < 0 ? null : { a: g[i+1].textContent, b: g[i+2].textContent, diff: g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '' } })()"), row(TODAY.replace(year=TODAY.year - 1))["max"]
+        ro, b_want = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && /^(今日ここまでの)?最高/.test(e.textContent)); return i < 0 ? null : { a: g[i+1].textContent, b: g[i+2].textContent, diff: g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '', top: [...document.querySelectorAll('.today-answer li')].map((x) => x.textContent).find((t) => /^(今日ここまでの)?最高/.test(t)) ?? '' } })()"), row(TODAY.replace(year=TODAY.year - 1))["max"]
         d = round(float(ro["a"]) - b_want, 1) if ro else None
         # 今日の 1 文は今日の範囲を言う（12/15 再審査 3 回目 K4-01・21:16 の決定 ①、台帳 C19）：今日ここまでの観測なら主語は「今日ここまでの最高」で、
         # 低いときは「（このあと上がることがある）」を添える。予報のままなら「…見込み」（どちらになるかは、走らせた日に今日の観測が予報を超えたかで決まる）。
         leads = {f"今日ここまでの最高は前年より {abs(d):.1f}℃ 低い（このあと上がることがある）", f"最高は前年より {abs(d):.1f}℃ 低い見込み"} if d is not None and d < 0 else {f"今日ここまでの最高は前年より {abs(d):.1f}℃ 高い", f"最高は前年より {abs(d):.1f}℃ 高い見込み"} if d is not None else set()
-        check("TX00 グラフの読み取り：相手の列は前年の最高（作った値）、差の 1 文は今日が主語で表の差と同じ向き・大きさ・今日の範囲", ro is not None and float(ro["b"]) == b_want and ro["lead"] in leads and ro["diff"].replace("−", "-") == f"{d:+.1f}", (ro, b_want))
+        # 今日を前年の同じ日付と比べているので、差の 1 文は上の今日の答えが言い、シートは表の数だけ（同じ差を 2 か所で言わない、12/17 段3・台帳 C26）。
+        check("TX00 グラフの読み取り：相手の列は前年の最高（作った値）、差の 1 文は上の今日の答えにあり、今日が主語で表の差と同じ向き・大きさ・今日の範囲。シートには同じ文を出さない", ro is not None and float(ro["b"]) == b_want and ro["top"] in leads and ro["lead"] == "" and ro["diff"].replace("−", "-") == f"{d:+.1f}", (ro, b_want))
         fit = pg.evaluate("(()=>{const b=document.querySelector('.sheet-body');return [b.scrollHeight,b.clientHeight]})()")
         check("TX0 日別のグラフはシートに収まる（縦にスクロールしない）", fit[0] <= fit[1] + 1, str(fit))
         cells = pg.locator(".sheet .readout-card .parts-wx-cell small").all_inner_texts()
