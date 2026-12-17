@@ -92,6 +92,26 @@ describe("X1 T と 1〜T 時の最高（3 章、D1・D2・D9）", () => {
     const rows = Array.from({ length: 24 }, (_, i) => hr("2026-12-16", i + 1, "actual", i + 1 === 10 ? null : 12));
     expect(upToTMax(S, "2026-12-16", TODAY, 15, hoursOf(rows), null, READ)).toEqual({ state: "none", why: "10時の観測が無い" });
   });
+  // 資料不足（]）の時刻（rd-26、#1140 の記録して保留）。期待値は手で書いた：8 時だけ 21.0 で資料不足、9 時は 13.0 で準正常、ほかは 12。
+  const qr = (n: number, temp: number | null, quality: string) => ({ ...hr("2026-12-16", n, "actual", temp), quality: { temp: quality } }) as unknown as WeatherRow;
+  const thinRows = Array.from({ length: 24 }, (_, i) => (i + 1 === 8 ? qr(8, 21.0, "insufficient") : i + 1 === 9 ? qr(9, 13.0, "partial") : hr("2026-12-16", i + 1, "actual", 12)));
+  const said = (g: ReturnType<typeof upToTMax>) => (g.state === "ok" ? String(g.value.knowing.v) : `${g.state}:${g.why}`);
+  it("過ぎた日：資料不足の時刻は在るとしない（8 時の 21.0 を最大に使わない）", () => {
+    expect(said(upToTMax(S, "2026-12-16", TODAY, 15, hoursOf(thinRows), null, READ))).toBe("none:8時の観測が資料不足");
+  });
+  it("過ぎた日：資料不足と値の無い時刻は、わけを分けて言う", () => {
+    const both = thinRows.map((r) => (r.n === 3 ? hr("2026-12-16", 3, "actual", null) : r));
+    expect(said(upToTMax(S, "2026-12-16", TODAY, 15, hoursOf(both), null, READ))).toBe("none:3時の観測が無い、8時の観測が資料不足");
+  });
+  it("過ぎた日：資料不足が T より後なら作れる。準正常（)）の時刻は使う（日の最高と同じ）", () => {
+    expect(said(upToTMax(S, "2026-12-16", TODAY, 7, hoursOf(thinRows), null, READ))).toBe("12");
+    const no8 = thinRows.map((r) => (r.n === 8 ? hr("2026-12-16", 8, "actual", 12) : r));
+    expect(said(upToTMax(S, "2026-12-16", TODAY, 15, hoursOf(no8), null, READ))).toBe("13");
+  });
+  it("今日：観測の行の気温が資料不足なら、その時刻は無い（在るとしない）", () => {
+    const ins = { ...hr(TODAY, 3, "actual", 9), quality: { temp: "insufficient" } } as unknown as WeatherRow;
+    expect(todayHourState([ins], TODAY, 3, null)).toBe("none");
+  });
   it("今日：T 時の観測がまだ予報の行なら、まだ", () => {
     const rows = [...Array.from({ length: 14 }, (_, i) => hr(TODAY, i + 1, "actual", 12)), hr(TODAY, 15, "forecast", 15)];
     expect(upToTMax(S, TODAY, TODAY, 15, hoursOf(rows), Date.parse("2026-12-17T15:05:00+09:00"), READ)).toEqual({ state: "wait", why: "15時の観測がまだ" });

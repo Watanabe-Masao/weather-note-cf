@@ -104,13 +104,19 @@ export const ARRIVE_WITHIN_MS = HOUR;
 export type HourState = "here" | "wait" | "none";
 
 /**
- * 今日の n 時の観測の状態（D1）：観測の行で気温あり → 在る、観測の行で気温が欠け → 無い、予報の行のまま（か行が無い）→ まだ。
+ * 観測の行の n 時の気温が値として使えるか：値があり、資料不足（気象庁の表の「]」）でない。日の最高（observedDayMax）が資料不足を
+ * 無いとするのと同じ（rd-26、#1140 の記録して保留：1〜T 時の最高が時刻の品質を見ていなかった）。準正常（「)」）は使う（日の最高と同じ）。
+ */
+const usable = (r: WeatherRow): boolean => num(r.temp) != null && r.quality?.temp !== "insufficient";
+
+/**
+ * 今日の n 時の観測の状態（D1）：観測の行で気温あり → 在る、観測の行で気温が欠けか資料不足 → 無い、予報の行のまま（か行が無い）→ まだ。
  * ただし「まだ」でも、あとの時刻の観測がもう在る（n 時だけ抜けた）か、今日の観測の取り直しが n 時から ARRIVE_WITHIN_MS 過ぎて成功しても
  * 観測にならないなら、無い。
  */
 export function todayHourState(rows: readonly WeatherRow[], date: string, n: number, liveAt: number | null): HourState {
   const r = rows.find((x) => x.n === n);
-  if (r && r.type !== "forecast") return num(r.temp) != null ? "here" : "none";
+  if (r && r.type !== "forecast") return usable(r) ? "here" : "none";
   if (rows.some((x) => x.n > n && x.type !== "forecast")) return "none";
   if (liveAt != null && liveAt >= atHour(date, n) + ARRIVE_WITHIN_MS) return "none";
   return "wait";
@@ -129,10 +135,14 @@ export function upToTMax(station: string, date: string, today: string, T: number
   if (hours.state === "empty") return hours.coming ? { state: "wait", why: "読み込み中" } : { state: "none", why: "時間の記録が無い" };
   const want = Array.from({ length: T }, (_, i) => i + 1);
   const states = want.map((n) =>
-    date === today ? todayHourState(hours.rows, date, n, liveAt) : ((r) => (r && r.type !== "forecast" && num(r.temp) != null ? "here" : "none"))(hours.rows.find((x) => x.n === n)),
+    date === today ? todayHourState(hours.rows, date, n, liveAt) : ((r) => (r && r.type !== "forecast" && usable(r) ? "here" : "none"))(hours.rows.find((x) => x.n === n)),
   );
-  const missing = want.filter((_, i) => states[i] === "none");
-  if (missing.length) return { state: "none", why: `${missing.join("・")}時の観測が無い` };
+  // 無いのわけは、資料不足の時刻と、値の無い時刻を分けて言う（取れなかったと資料不足を同じ言い方にしない）。
+  const isIns = (n: number) => ((r) => !!r && r.type !== "forecast" && num(r.temp) != null && r.quality?.temp === "insufficient")(hours.rows.find((x) => x.n === n));
+  const missing = want.filter((n, i) => states[i] === "none" && !isIns(n));
+  const thin = want.filter((n, i) => states[i] === "none" && isIns(n));
+  if (missing.length || thin.length)
+    return { state: "none", why: [missing.length ? `${missing.join("・")}時の観測が無い` : "", thin.length ? `${thin.join("・")}時の観測が資料不足` : ""].filter(Boolean).join("、") };
   if (states.includes("wait")) return { state: "wait", why: `${want.filter((_, i) => states[i] === "wait").join("・")}時の観測がまだ` };
   let v = -Infinity;
   for (const n of want) v = Math.max(v, num(hours.rows.find((x) => x.n === n)?.temp) ?? -Infinity);
