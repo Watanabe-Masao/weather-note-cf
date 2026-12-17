@@ -2446,7 +2446,7 @@ with sync_playwright() as p:
         # 12/1：雨雲レーダーの1行は、ひと目の降水の札の中へ。グラフを降水にすると「雨雲レーダー」で開く。
         rtile = pg.locator(".dg-tile", has_text="降水").first
         settle(lambda: "レーダー" in rtile.inner_text(), 10)
-        check("RN00b ひと目の降水の札に雨雲レーダーの言葉（時刻）", re.search(r"レーダー：.*(時台に雨|ごろ雨|いま雨)", rtile.inner_text()) is not None, rtile.inner_text())
+        check("RN00b ひと目の降水の札に雨雲レーダーの言葉（時刻。正時でない 1 時間は「1:05〜2:05に雨」、12/18 RN-06）", re.search(r"レーダー：.*(時台に雨|ごろ雨|いま雨|\d:\d\dに雨)", rtile.inner_text()) is not None, rtile.inner_text())
         rtile.locator("button").first.click(); calm()
         rb = pg.locator(".dg-graph-head button", has_text="雨雲レーダー")
         if rb.count():
