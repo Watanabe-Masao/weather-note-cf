@@ -19,6 +19,8 @@ import type { WeatherStore } from "../../src/data/store";
 // @ts-expect-error 型の無い .mjs
 import { problemsOf } from "../../scripts/check-rule-versions.mjs";
 import { fakeStore } from "../support/store";
+import { check, question } from "../../src/data/x1/compare";
+import type { X1Value } from "../../src/data/x1/values";
 
 const ST = "47893";
 const D = "2026-11-01";
@@ -86,6 +88,30 @@ const cases: Record<RuleId, () => Record<string, unknown>> = {
       範囲の外の2月29日_11月の計画: said(() => planOf({ partner: "calendar", a: ["2025-11-01", "2025-11-02"], b: ["2024-11-01", "2024-11-02"], onlyB: ["2024-02-29"] })),
       正しい2月29日を落とす: said(() => planOf({ partner: "calendar", a: ok.a, b: ok.b })),
       暦の前年_2月まるごと_うるう年の翌年: planFor("calendar", feb(2025)).onlyB,
+    };
+  },
+  "near.x1": () => {
+    // 前後の日との比べの問いの決まり（X1）：時計と日付から知り方と量、成立の確かめ。値は本物の入口（question・check）から。
+    const T0 = "2026-12-17";
+    const at = (hm: string) => Date.parse(`${T0}T${hm}:00+09:00`);
+    const q = (seen: string, off: -7 | -1 | 1 | 7, hm: string) => ((x) => ({ how: x.how, quantity: x.quantity, later: x.later }))(question(ST, seen, off, T0, at(hm)));
+    const v = (date: string, quantity: X1Value["meaning"]["quantity"], how: "observed" | "forecast", T?: number): X1Value => ({
+      meaning: { station: ST, item: "max", quantity, date, ...(T === undefined ? {} : { T }) },
+      knowing: { v: 10, digits: 1, kind: "fixed", how },
+      basis: { maker: "amedas", readAt: 0 },
+    });
+    const ok = (x: ReturnType<typeof check>) => (x.state === "ok" ? "通る" : x.why);
+    const fq = question(ST, T0, 1, T0, at("14:00"));
+    return {
+      今日と昨日の15時半: q(T0, -1, "15:30"),
+      今日と昨日の15時ちょうど: q(T0, -1, "15:00"),
+      今日と昨日の0時半: q(T0, -1, "00:30"),
+      昨日とおととい: q("2026-12-16", -1, "15:30"),
+      明日と今日: q(T0, 1, "14:00"),
+      昨日と6日後: q("2026-12-16", 7, "14:00"),
+      同じ予報の量: ok(check(fq, v("2026-12-18", "daytime", "forecast"), v(T0, "daytime", "forecast"))),
+      違う予報の量: ok(check(fq, v("2026-12-18", "dayForecast", "forecast"), v(T0, "daytime", "forecast"))),
+      Openmeteoと週間: ok(check(fq, v("2026-12-18", "dayOpenMeteo", "forecast"), v(T0, "dayForecast", "forecast"))),
     };
   },
   "day.target": () => {

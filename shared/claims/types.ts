@@ -39,8 +39,18 @@ interface KeyBase {
    * 定義が同じでも、時間帯の決まり・比べ方の決まり・日の対象の決まりを変えれば、別の鍵になる。使わない決まりは入れない。
    */
   rules: string;
+  /**
+   * 1〜T 時の最高の T（X1、構想書 5 章 I-03）。12 時までの比べと 15 時までの比べは別の主張なので、T は意味の鍵に入れる。
+   * 時刻で切らない量には持たない（前からある鍵の文字は変わらない）。
+   */
+  upTo?: number;
 }
-export type ClaimKey = (KeyBase & { side: "value" }) | (KeyBase & { side: "diff"; against: ClaimSet; partner: Partner });
+export type ClaimKey = (KeyBase & { side: "value" }) | (KeyBase & { side: "diff"; against: ClaimSet; partner: Partner | NearPartner });
+/**
+ * 前後の日との比べ（X1、Project『X1_引き渡し_01_構想書第4.1版』5 章）。相手は 1 日・7 日前後の日。向きはいつも後の日 − 前の日で、
+ * span が後の日、against が前の日。前年の比べ（Partner）とは別の問い（12/17 渡辺さん、E2：前年の比べは決定①のまま）。
+ */
+export type NearPartner = "near";
 
 /**
  * 対象の集まり（段3 の最初の条件 2、段2 完了審査 A の SA-C-10）。端の 2 日だけでは、11/1〜30 の全部と 11/1・11/30 だけと
@@ -133,6 +143,23 @@ export interface ClaimConds {
   excluded?: { date: string; why: string }[];
   /** 時間帯で絞った日の値にしなかったわけ（src/bandRow.ts bandDayOf の missing。hours は予定した時刻ごとのわけ）。 */
   bandMiss?: { why: string; hours?: { hour: number; why: string }[] };
+  /**
+   * 前後の日との比べの根拠（X1、構想書 5 章：鍵の外）。両側の値・作った人・発表・取得時刻・使った時刻と、読み取りの時点。
+   * 発表や資料が新しくなっても鍵は変わらず、ここが変わる。差を後から確かめられる。why は差を作れなかったわけ（まだ・無い・断る）。
+   */
+  near?: { later?: NearSide; earlier?: NearSide; readAt: number; why?: { state: "wait" | "none" | "refused"; why: string } };
+}
+
+/** 前後の日との比べの片側の根拠（X1）。 */
+export interface NearSide {
+  date: string;
+  v: number;
+  kind: "fixed" | "lower";
+  maker: string;
+  issuedAt?: string;
+  fetchedAt?: number;
+  hours?: number[];
+  provisional?: true;
 }
 
 /** 項目ごとの見せる桁（MK-11）：差の向きは、この桁に丸めた値どうしで決める。呼ぶ側が桁を変えて別の向きを作らない。 */

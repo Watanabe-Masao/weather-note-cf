@@ -2348,8 +2348,8 @@
      "id": "Y19-e",
      "why": "鍵の文字から決まりの版を落とす",
      "file": "shared/claims/period.ts",
-     "find": "`${k.def}@${k.rev}`, k.rules].join(\"|\");",
-     "replace": "`${k.def}@${k.rev}`, \"\"].join(\"|\");",
+     "find": "`${k.def}@${k.rev}`, k.rules, ...(",
+     "replace": "`${k.def}@${k.rev}`, \"\", ...(",
      "catch": [
       {
        "file": "test/data/claims-key.test.ts",
