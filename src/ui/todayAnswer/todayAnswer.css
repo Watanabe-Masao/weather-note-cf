@@ -1,0 +1,5 @@
+/* 今日の答え（TodayAnswer、段3 の 1 つ目）。面はカードの決まり（沈んだ面・角 md）、文字・余白はトークン（design-system 4・2.1〜2.3）。 */
+.today-answer { margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-inset); min-width: 0; }
+.ta-head { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.ta-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; font-size: var(--size-sm); color: var(--ink-primary); font-variant-numeric: tabular-nums; }
+.ta-none { margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
