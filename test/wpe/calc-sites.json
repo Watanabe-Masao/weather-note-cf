@@ -148,11 +148,11 @@
     "n": 1,
     "cls": "draw"
   },
-  "src/ui/DayGlance.tsx#Tiles:Math.max": {
+  "src/ui/DayGlance.tsx#GlanceTiles:Math.max": {
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/DayGlance.tsx#Tiles:Math.min": {
+  "src/ui/DayGlance.tsx#GlanceTiles:Math.min": {
     "n": 1,
     "cls": "weather"
   },

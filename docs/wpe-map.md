@@ -200,6 +200,7 @@ Worker の振り分けの形（`switch (url.pathname)` の case・`pathname.star
 | localStorage | `wn-event-seen` | `src/ui/Brand.tsx` |
 | localStorage | `wn.hourBands` | `src/ui/HourCompare.tsx` |
 | localStorage | `wn.sunHere` | `src/ui/useHere.ts` |
+| sessionStorage | `weather-note:page` | `src/App.tsx` |
 | sessionStorage | `weather-note:view-days` | `src/state.ts` |
 
 ## 試験が落とすもの

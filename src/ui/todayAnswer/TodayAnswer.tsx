@@ -1,22 +1,29 @@
-// 今日の答え（段3 の 1 つ目、案 A）：最初の画面のいちばん上に、今日を前年の同じ日付と比べた最高・最低・降水を 1 か所で言う。
-// 1 日の画面・比較の画面のどちらでも同じ所（見出しと表の間）。ほかの日を見ているときも出す（今日の答えは見ている日によらない。
-// 日を送るたびに出たり消えたりすると、表が上下に動き、押している矢印の位置がずれる：12/17 e2e H、360 幅）。
-// 文は src/todayAnswer.ts（日のグラフ・比べのまとめと同じ関数）。下に 1 行、この先 3 日の答え（段3 の 2 つ目、12/17 案 A、src/aheadAnswer.ts）。面はカードの決まり（沈んだ面・角 md）、線・文字・余白はトークン。
+// 今日の答え（段3 の 1 つ目、案 A）：今日を比べ方の相手（はじめは前年の同じ日付。12/18 渡辺さん「比べ方に合わせてください」）と比べた最高・最低・降水。
+// 置き場所は「今日」のページ（src/ui/TodayPage.tsx、アプリの入り口。12/18 渡辺さん「比較、1日とは別ページにしてそこを入り口に」）。1日・比較の画面には載せない。
+// 文は src/todayAnswer.ts（日のグラフ・比べのまとめと同じ関数）。見た目は矢印の 3 枠（12/18 渡辺さん 案 B、./tiles.ts が文から作る。読み上げは文のまま）。下に 1 行、この先 3 日の答え（段3 の 2 つ目、12/17 案 A、src/aheadAnswer.ts）。面はカードの決まり（沈んだ面・角 md）、線・文字・余白はトークン。
 import { useEffect } from "react";
 import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
 import { aheadAnswer, aheadPairs } from "../../aheadAnswer";
-import { todayAnswer, todayPartner } from "../../todayAnswer";
+import { sameDateBack } from "../../../shared/prevYear";
+import type { CompareMode } from "../../compare";
+import { aheadVsName, todayAnswer, todayVs } from "../../todayAnswer";
 import { restTempFor } from "../restTemp";
+import { aheadMarks, answerTile } from "./tiles";
 import "./todayAnswer.css";
 
-export function TodayAnswer({ store, station, today }: { store: WeatherStore | null; station: string; today: string }) {
-  const prev = todayPartner(today);
+/**
+ * mode は比べ方（表と連動していないときは "custom"）、partnerOf は比べ方の画面と同じ相手の決め方（App の partner）。
+ * 渡さないときは前年の同じ日付（試験の入口）。
+ */
+export function TodayAnswer({ store, station, today, mode = "sameDate", partnerOf = sameDateBack }: { store: WeatherStore | null; station: string; today: string; mode?: CompareMode; partnerOf?: (d: string) => string | null }) {
+  const prev = partnerOf(today);
+  const vs = todayVs(today, mode, prev);
   // 前年の同じ日がまだ無いときだけ、手の空いたときに取りに行く（Priority.Prefetch）。今日は表の 7 日に入っている。比較の画面で前年の
   // 同じ日付と比べているときは、比べる表がもう取っている。いつも頼むと、日を送った直後の矢印の Enter が効かないことがあった
   // （12/17 e2e H、360・390 幅。頼んだ日が届く時刻が操作と重なった。原因は詰めていない。PR に書いた）。
   // この先 3 日（明日から）とその前年の同じ日付も、まだ無い日だけ同じように取りに行く（表の 7 日に入っていない日を見ているとき）。
-  const pairs = aheadPairs(today);
+  const pairs = aheadPairs(today, partnerOf);
   const wanted = [prev, ...pairs.flatMap((p) => [p.day, p.partner])].filter((d): d is string => d != null);
   const missing = store ? wanted.filter((d) => store.getDay(station, d).state === "empty") : [];
   const need = missing.join(",");
@@ -28,26 +35,79 @@ export function TodayAnswer({ store, station, today }: { store: WeatherStore | n
   if (!store) return null;
   const a = store.getDay(station, today);
   const b = prev ? store.getDay(station, prev) : null;
-  const ans = todayAnswer(today, station, a, b, restTempFor(store, station, today, today));
-  const ahead = aheadAnswer(pairs.map((p) => ({ a: store.getDay(station, p.day), b: p.partner ? store.getDay(station, p.partner) : null })));
+  const ans = todayAnswer(today, station, a, b, restTempFor(store, station, today, today), vs);
+  const ahead = aheadAnswer(pairs.map((p) => ({ a: store.getDay(station, p.day), b: p.partner ? store.getDay(station, p.partner) : null })), aheadVsName(today, mode, prev));
   return (
     <section className="today-answer" aria-label="今日の答え" aria-busy={ans.loading ? true : undefined}>
       <p className="ta-head">今日を{ans.head}</p>
       {ans.loading ? (
-        <ul className="ta-lines ta-wait" />
+        <ul className="ta-tiles ta-wait" />
       ) : ans.none ? (
         <p className="ta-none">{ans.none}</p>
       ) : (
-        <ul className="ta-lines">
+        <ul className="ta-tiles">
           {ans.lines.map((t) => (
-            <li key={t}>{t}</li>
+            <AnswerTile key={t} say={t} />
           ))}
         </ul>
       )}
       {/* 読み込み中も 1 行の場所を取っておく（あとから出て表が下に動かないように） */}
-      <p className="ta-ahead" aria-busy={ahead.loading ? true : undefined}>
-        {ahead.line}
-      </p>
+      <AheadLine line={ahead.line} dirs={ahead.dirs} loading={!!ahead.loading} />
     </section>
+  );
+}
+
+/**
+ * 項目ごとの札：1日の概要と同じ沈んだ面の札（.dg-tile、12/18 渡辺さん「デザインはちゃんと揃えてください」）。
+ * 項目名（項目の色）・矢印と数・言葉・添え書き。読み上げは文（sr-only）、見える部品は読み上げない。
+ */
+function AnswerTile({ say }: { say: string }) {
+  const t = answerTile(say);
+  if (!t) return <li className="ta-tile ta-plain">{say}</li>;
+  return (
+    <li className="ta-tile dg-tile" data-key={t.key ?? undefined}>
+      <span className="sr-only ta-say">{say}</span>
+      <div aria-hidden="true" className="btn quiet dg-tile-btn static">
+        <span className="dg-tile-head">
+          <span className="ta-lab">{t.label}</span>
+        </span>
+        <b className={t.strong ? "dg-v ta-v ta-strong" : "dg-v ta-v"}>
+          {t.arrow && <span className="ta-arrow">{t.arrow}</span>}
+          {t.value}
+          {t.unit && <i>{t.unit}</i>}
+        </b>
+        <small className="dg-s">{t.sub}</small>
+        {t.note && <small className="dg-s">{t.note}</small>}
+      </div>
+    </li>
+  );
+}
+
+/** この先 3 日の 1 行：向きごとの日の数を矢印で（文と同じ判定の dirs から）。印にできないときは文のまま。 */
+function AheadLine({ line, dirs, loading }: { line: string | null; dirs: readonly (1 | 0 | -1 | null)[] | undefined; loading: boolean }) {
+  const m = line ? aheadMarks(dirs) : null;
+  if (!m) {
+    return (
+      <p className="ta-ahead" aria-busy={loading ? true : undefined}>
+        {line}
+      </p>
+    );
+  }
+  return (
+    <p className="ta-ahead ta-marks">
+      <span className="sr-only ta-say">{line}</span>
+      <span aria-hidden="true" className="ta-ahead-lead">
+        {m.lead}
+      </span>
+      {m.marks.map((x) => (
+        <span key={x.arrow} aria-hidden="true" className="ta-mark">
+          <span className="ta-arrow">{x.arrow}</span>
+          {x.word} {x.days}日
+        </span>
+      ))}
+      <span aria-hidden="true" className="ta-ahead-lead">
+        見込み
+      </span>
+    </p>
   );
 }

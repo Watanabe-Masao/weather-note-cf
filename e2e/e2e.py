@@ -13,6 +13,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # The same wide face everywhere (DejaVu Sans is on CI and here, and is wider than the phones' faces),
 # so the layout checks see what CI sees, and what fits here fits on a phone.
 WIDE_FONT = ":root{--font-numeric:'DejaVu Sans',sans-serif!important;--font-family:'DejaVu Sans',sans-serif!important}"
+# 開くと「今日」のページ（12/18、入り口は手順 FO で見る）。ほかの手順は表の画面から：タブの間だけ覚える印を、まだ無いときだけ置く。
+BOARD = "try { if (!sessionStorage.getItem('weather-note:page')) sessionStorage.setItem('weather-note:page', 'board') } catch {}"
 DIST = os.environ.get("WN_DIST", os.path.join(HERE, "..", "dist", "client"))
 OUT = os.environ.get("WN_SHOTS", os.path.join(HERE, "shots"))
 TODAY = datetime.date.fromisoformat(os.environ.get("WN_TODAY", "2026-11-10"))  # WN_TODAY：今日を変えて走らせる（手順 DT だけ、12/12 rd-1e）
@@ -541,7 +543,7 @@ with sync_playwright() as p:
     ctx.add_init_script(CLOCK := """{const T=Date.parse('2026-11-10T03:00:00Z');const RD=Date;const off=T-RD.now();
       class D extends RD{constructor(...a){super(...(a.length?a:[RD.now()+off]))} static now(){return RD.now()+off}}
       globalThis.Date=D;}""".replace("2026-11-10", TODAY.isoformat()))
-    ctx.add_init_script(path=os.path.join(HERE, "calm.js"))
+    ctx.add_init_script(path=os.path.join(HERE, "calm.js")); ctx.add_init_script(BOARD)
     # 初めて開くと 1日モード（11/29）。この e2e は「比較」で始まる手順なので、比較を選んだことのある人として始める
     # （覚えている値が無いときだけ置く。手順の中で選び直した値は、読み直しても残る）。初めて開いたときは FO で確かめる。
     ctx.add_init_script("try { if (!localStorage.getItem('weather-note:view')) localStorage.setItem('weather-note:view', JSON.stringify({ single: false })) } catch {}")
@@ -832,7 +834,8 @@ with sync_playwright() as p:
         pg.locator(".admin-page-sheet .seg button", has_text="確認用").click(); calm()
         pg.locator(".admin-page-sheet button", has_text=label).click(); calm()
 
-    # FO. 初めて開いたとき（覚えている見かたが無い）は 1日モード（11/29 渡辺さん）。別の端末として新しく開いて確かめる。
+    # FO. 初めて開いたとき：入り口は「今日」のページ（12/18 渡辺さん「比較、1日とは別ページにしてそこを入り口に」）。
+    # 押さずに今日の答え（段3 の 0 回）。表の画面は、見かたを覚えていない端末では 1日モード（11/29 渡辺さん）。
     def fo():
         c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
         c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(CLOCK)  # 決まった時計（今日の答えの作り物の前年の行がある日）
@@ -840,20 +843,24 @@ with sync_playwright() as p:
         p2 = c2.new_page()
         p2.goto(f"http://127.0.0.1:{PORT}/")
         p2.wait_for_selector(".app-head .seg button[aria-selected='true']", timeout=15000)
-        sel = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
-        saved = p2.evaluate("localStorage.getItem('weather-note:view')")
-        p2.wait_for_selector(".today-answer li", timeout=15000)  # 今日の答え（段3 の 1 つ目、12/17）：押さずに見える所に、前年の同じ日付と最高・最低・降水
-        ta = p2.evaluate("(() => { const e = document.querySelector('.today-answer'), r = e.getBoundingClientRect(); return [r.top >= 0 && r.bottom <= innerHeight, e.querySelector('.ta-head').textContent, [...e.querySelectorAll('li')].map((x) => x.textContent)]; })()")
-        p2.wait_for_function("(document.querySelector('.today-answer .ta-ahead')?.textContent || '').startsWith('明日から')", timeout=15000); ah = p2.evaluate("(() => { const e = document.querySelector('.today-answer .ta-ahead'), r = e.getBoundingClientRect(); return [r.top >= 0 && r.bottom <= innerHeight, e.textContent]; })()")  # この先 3 日の答え（段3 の 2 つ目、12/17 案 A）：同じ枠の下の 1 行。読み込みが済むまで待つ
+        first = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
+        p2.wait_for_function("(document.querySelector('.today-page .today-answer .ta-ahead')?.textContent || '').includes('明日から')", timeout=15000)
+        ta = p2.evaluate("(() => { const e = document.querySelector('.today-page .today-answer'); const r = e.getBoundingClientRect(); return [r.top >= 0 && r.bottom <= innerHeight, e.querySelector('.ta-head').textContent, [...e.querySelectorAll('li')].map((x) => (x.querySelector('.ta-say') || x).textContent), (e.querySelector('.ta-ahead .ta-say') || e.querySelector('.ta-ahead')).textContent, [...document.querySelectorAll('.today-page .cs-overview .dg-tile-head')].map((h) => h.textContent.trim()), document.querySelectorAll('.item-bar').length]; })()")
+        check("TA0 開くと「今日」のページ：押さずに今日の答え（前年の同じ日と比べた最高・最低・降水）が画面の中に（段3 の 0 回）", first == "今日" and ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], (first, ta))
+        check("TA2 同じ枠の下に、この先 3 日の答え（明日から 3 日の最高を前年の同じ日と比べた日の数）", re.match(r"^明日から3日(?:のうち比べられた\d日)?の最高は、", ta[3] or "") is not None and "見込み" in ta[3], ta[3])
+        check("TA3 答えの下に概要の札（答えと重なる気温・降水は出さない）、下の帯は出さない", len(ta[4]) >= 4 and not any(h.startswith("気温") or h.startswith("降水") for h in ta[4]) and ta[5] == 0, ta[4:])
+        p2.locator(".app-head .seg button", has_text="1日").click(); p2.wait_for_timeout(1500)
+        sel, saved, no_ta = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip(), p2.evaluate("localStorage.getItem('weather-note:view')"), p2.locator(".today-answer").count()
+        p2.reload(); p2.wait_for_selector(".app-head .seg button[aria-selected='true']", timeout=15000); kept = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
         c2.close()
-        check("FO 初めて開くと 1日モード（見かたを覚えていない端末）", sel == "1日", (sel, saved))
-        check("TA1 開いた直後、今日の答え（前年の同じ日と比べた最高・最低・降水）が押さずに見える", ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], ta); check("TA2 開いた直後、この先 3 日の答え（明日から 3 日の最高を前年の同じ日と比べた日の数）が押さずに見える", ah[0] and re.match(r"^明日から3日(?:のうち比べられた\d日)?の最高は、", ah[1] or "") is not None and "見込み" in ah[1], ah)
+        check("FO 表の画面は、初めて開くと 1日モード（見かたを覚えていない端末）。同じタブで読み込み直しても 1日のまま", sel == "1日" and kept == "1日", (sel, saved, kept))
+        check("TA1 1日の画面には今日の答えを載せない（「今日」のページに置く、12/18 渡辺さん）", no_ta == 0, no_ta)
     step("FO", fo)
     # CS. 比較の「まとめ」を、まっさらな端末で直接開く（外部の確かめ 12/10：先に「空気」を開かないと PM2.5・黄砂が「—」、
     # 気圧は別の画面で時間ごとの値を読んだかに左右されていた）。帯は「雨・風」（時間ごとの値を表のために読まない項目）から。
     def cs_fresh():
         c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
-        c2.add_init_script(path=os.path.join(HERE, "calm.js"))
+        c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(BOARD)
         c2.add_init_script("try { localStorage.setItem('weather-note:view', JSON.stringify({ single: false, metric: 'rain' })) } catch {}")
         c2.route("**/api/**", handle)
         p2 = c2.new_page()
@@ -862,6 +869,8 @@ with sync_playwright() as p:
         # 前の日（今日は観測がそろうまで気圧の最高・最低を出さない決まりなので、そろった日で見る）。
         p2.locator(".side .arrow").nth(0).click(); p2.wait_for_timeout(600)
         p2.locator(".item-bar .ib-sum").click()
+        # まとめは概要から開く（12/18 案 A）。両日の値と差を行で読むので「表」へ。
+        p2.locator("aside.sheet .cs-face [role='tab']", has_text="表").click()
         row = lambda name: p2.evaluate("""(name) => {
           const lab = [...document.querySelectorAll('aside.sheet .compare-summary.compact .cs-row .cs-label')].find(e => e.firstChild && e.firstChild.textContent.trim() === name);
           if (!lab) return null;
@@ -883,7 +892,7 @@ with sync_playwright() as p:
     # 失敗してもアプリ全体はエラーにせず、その場所に「読み込めませんでした」と「もう一度」。開けるか閉じるまで、通知の時刻つきの URL を残す。
     def rf():
         c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo", service_workers="block")
-        c2.add_init_script(path=os.path.join(HERE, "calm.js"))
+        c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(BOARD)
         c2.add_init_script("try { localStorage.setItem('weather-note:view', JSON.stringify({ single: false })) } catch {}")
         c2.route("**/api/**", handle)
         mode = {"v": "fail"}
@@ -928,6 +937,10 @@ with sync_playwright() as p:
         check("A00 比べる表：資料不足の 11/6 の最高と寒暖差だけに「]」、値は表のまま（DS-10、比べの台帳 C22）", all("11/6" in m["date"] for m in marks) and sorted(m["text"] for m in marks) == sorted([f"{r6['max']:.1f}]", f"{round(r6['max'] - r6['min'], 1):.1f}]"]), marks)
         # 比較の「まとめ」（12/10 渡辺さん a、改善レビュー R-04）：帯の先頭に 1日と同じ「まとめ」。押すと全部の項目を仲間ごとに（帯と同じ順）。
         pg.locator(".item-bar .ib-sum").click(); calm()
+        # まとめの 2 つの面（12/18 渡辺さん 案 A）：開くと概要（1日の概要と同じ札）。今日の答えは「今日」のページにあり、ここには出さない。
+        ov = pg.evaluate("(() => { const s = document.querySelector('aside.sheet'); const sel = s.querySelector('.cs-face [aria-selected=\"true\"]'); return [sel ? sel.textContent : '', [...s.querySelectorAll('.cs-overview .dg-tile-head')].map((e) => e.textContent.trim()), s.querySelectorAll('.cs-group-head').length, s.querySelectorAll('.today-answer').length]; })()")
+        check("A0o 比較のまとめは概要から：気温・降水を含む札が並び、表の仲間と今日の答えは出さない", ov[0] == "概要" and len(ov[1]) >= 6 and any(h.startswith("気温") for h in ov[1]) and ov[2] == 0 and ov[3] == 0, ov)
+        pg.locator("aside.sheet .cs-face [role='tab']", has_text="表").click(); calm()
         heads = [t.strip() for t in pg.locator("aside.sheet .cs-group-head").all_inner_texts()]
         check("A0 比較のまとめ：帯の先頭から開き、見出しは「まとめ」、仲間は帯と同じ順", pg.locator(".item-bar [data-item='summary'][aria-selected='true']").count() == 1 and heads == ["気温", "空・光", "雨・風", "大気", "空気"] and "まとめ" in pg.locator("aside.sheet .sheet-head-title").first.inner_text(), str(heads))
         det = lambda: pg.evaluate("document.querySelector('aside.sheet').dataset.detent")
@@ -1011,13 +1024,13 @@ with sync_playwright() as p:
     # TX. 質感 (design-system.md 4.1): values by the points, the 幅 view, rounded amount bars
     def tx():
         # グラフの読み取りの使う所（比べの台帳 C19・C22）：相手の列は作った値（前年 11/10 の最高）、差の 1 文は今日が主語で表の差と同じ向き・大きさ。
-        ro, b_want = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && /^(今日ここまでの)?最高/.test(e.textContent)); return i < 0 ? null : { a: g[i+1].textContent, b: g[i+2].textContent, diff: g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '', top: [...document.querySelectorAll('.today-answer li')].map((x) => x.textContent).find((t) => /^(今日ここまでの)?最高/.test(t)) ?? '' } })()"), row(TODAY.replace(year=TODAY.year - 1))["max"]
+        ro, b_want = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && /^(今日ここまでの)?最高/.test(e.textContent)); return i < 0 ? null : { a: g[i+1].textContent, b: g[i+2].textContent, diff: g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '', top: [...document.querySelectorAll('.today-answer li')].map((x) => (x.querySelector('.ta-say') || x).textContent).find((t) => /^(今日ここまでの)?最高/.test(t)) ?? '' } })()"), row(TODAY.replace(year=TODAY.year - 1))["max"]
         d = round(float(ro["a"]) - b_want, 1) if ro else None
         # 今日の 1 文は今日の範囲を言う（12/15 再審査 3 回目 K4-01・21:16 の決定 ①、台帳 C19）：今日ここまでの観測なら主語は「今日ここまでの最高」で、
         # 低いときは「（このあと上がることがある）」を添える。予報のままなら「…見込み」（どちらになるかは、走らせた日に今日の観測が予報を超えたかで決まる）。
         leads = {f"今日ここまでの最高は前年より {abs(d):.1f}℃ 低い（このあと上がることがある）", f"最高は前年より {abs(d):.1f}℃ 低い見込み"} if d is not None and d < 0 else {f"今日ここまでの最高は前年より {abs(d):.1f}℃ 高い", f"最高は前年より {abs(d):.1f}℃ 高い見込み"} if d is not None else set()
-        # 今日を前年の同じ日付と比べているので、差の 1 文は上の今日の答えが言い、シートは表の数だけ（同じ差を 2 か所で言わない、12/17 段3・台帳 C26）。
-        check("TX00 グラフの読み取り：相手の列は前年の最高（作った値）、差の 1 文は上の今日の答えにあり、今日が主語で表の差と同じ向き・大きさ・今日の範囲。シートには同じ文を出さない", ro is not None and float(ro["b"]) == b_want and ro["top"] in leads and ro["lead"] == "" and ro["diff"].replace("−", "-") == f"{d:+.1f}", (ro, b_want))
+        # 今日の答えはまとめのシートに移った（12/18 渡辺さん）。気温のシートには今日の答えが無いので、差の 1 文はシートが言う。
+        check("TX00 グラフの読み取り：相手の列は前年の最高（作った値）、差の 1 文は今日が主語で表の差と同じ向き・大きさ・今日の範囲（今日の答えは「今日」のページにあり、ここには無い）", ro is not None and float(ro["b"]) == b_want and ro["top"] == "" and ro["lead"] in leads and ro["diff"].replace("−", "-") == f"{d:+.1f}", (ro, b_want))
         fit = pg.evaluate("(()=>{const b=document.querySelector('.sheet-body');return [b.scrollHeight,b.clientHeight]})()")
         check("TX0 日別のグラフはシートに収まる（縦にスクロールしない）", fit[0] <= fit[1] + 1, str(fit))
         cells = pg.locator(".sheet .readout-card .parts-wx-cell small").all_inner_texts()
@@ -2801,18 +2814,8 @@ with sync_playwright() as p:
     # IN. まとめの文（気づき、shared/insights）：1日のまとめは先頭の1文と区切り、比較は比較日の表の下に。文は切らない。
     def ins():
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
-        ci = pg.locator(".side-compare .compare-insight")
-        check("IN1 比較日の表の下に、比較日のまとめが出る（先頭の1文は比較日が主語）", ci.count() == 1 and re.search(r"^([’']\d{2}/)?\d+/\d+（.）は、", txt(".compare-insight .insight-lead") or "") is not None, txt(".compare-insight") if ci.count() else "なし")
-        # シートを下げて上に送ると、最後の行までシートの上に出る（下の空き＝いちばん低いシート＋帯の高さ）。
-        pg.evaluate("__flick('.sheet-handle',600,120)"); calm()
-        gap = pg.evaluate("""() => { const e = document.querySelector('.compare-insight'); window.scrollTo(0, 99999);
-          [...document.querySelectorAll('*')].filter(x => x.scrollHeight > x.clientHeight + 20 && getComputedStyle(x).overflowY != 'visible' && x.contains(e)).forEach(x => x.scrollTop = 99999);
-          return Math.round(document.querySelector('.sheet').getBoundingClientRect().top - e.getBoundingClientRect().bottom) }""")
-        check("IN2 比較日のまとめは、最後の行までシートに隠れずに読める", gap >= 0, str(gap))
-        layout_ok("IN3", "比較日のまとめ")
-        check("IN4 横にはみ出さない（比較日のまとめ）", no_overflow())
-        pg.evaluate("window.scrollTo(0, 0); document.querySelectorAll('*').forEach(x => { if (x.scrollTop) x.scrollTop = 0 })"); calm()
-        pg.evaluate("__flick('.sheet-handle',-600,120)"); calm()
+        # 比較日のまとめ（比較日の天気の 1 文・比べる条件・週で見ると）は 12/18 に外した（渡辺さん「これも不要です」）。
+        check("IN1 比較日の表の下に、比較日のまとめは出ない（12/18 に外した）", pg.locator(".compare-insight").count() == 0, pg.locator(".compare-insight").count())
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         text_open()
         lead = pg.locator(".dd-say .insight-lead")
@@ -2851,10 +2854,7 @@ with sync_playwright() as p:
     def ai_():
         # 言い回し（Workers AI、β）は 11/30 に画面から外した（短い形にしたので掛ける文がほとんど無い。渡辺さん「パターンで出力した方が
         # 正しく出力できる」）。サーバーの仕組み（検査・保存・上限）は、月・年のふりかえりに使うために残してある。
-        settle(lambda: pg.locator(".compare-insight .insight-lead").count() == 1, 10)
-        kv0 = pg.evaluate("[...document.querySelectorAll('.compare-insight .insight-kv')].map(e => e.textContent)")
-        check("AI0 比較日のまとめ：先頭の1文の下は短い形（左に何が、右にどうか）。言い回しの印も、サーバーへの依頼も無い",
-              len(kv0) >= 1 and pg.locator(".compare-insight .insight-kv .insight-k").first.inner_text() != "" and pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0, str(kv0[:3]))
+        check("AI0 比較の画面：言い回しの印も、サーバーへの依頼も無い（比較日のまとめは 12/18 に外した）", pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0, SUMMARY_AI["posts"])
         day0 = txt(".side-target .date-button")
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         check("AI1 1日の概要：言い回しの印も「言い回しを比べる」も無い", pg.locator(".day-detail .insight-ai").count() == 0 and pg.locator(".day-detail .dd-links .chip", has_text="言い回し").count() == 0)

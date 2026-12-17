@@ -14,9 +14,12 @@ import type { DayState } from "./todayAnswer";
 /** この先の日の数（明日から）。 */
 export const AHEAD_DAYS = 3;
 
-/** この先の日（明日から 3 日）と、それぞれの相手（前年の同じ日付、閏日は null）。 */
-export const aheadPairs = (today: string): { day: string; partner: string | null }[] =>
-  Array.from({ length: AHEAD_DAYS }, (_, i) => addDays(today, i + 1)).map((day) => ({ day, partner: sameDateBack(day) }));
+/**
+ * この先の日（明日から 3 日）と、それぞれの相手。相手は比べ方の画面と同じ（12/18 渡辺さん「比べ方に合わせてください」：App の partner を渡す）。
+ * 渡さないときは前年の同じ日付（閏日は null）。
+ */
+export const aheadPairs = (today: string, partnerOf: (day: string) => string | null = sameDateBack): { day: string; partner: string | null }[] =>
+  Array.from({ length: AHEAD_DAYS }, (_, i) => addDays(today, i + 1)).map((day) => ({ day, partner: partnerOf(day) }));
 
 type Side = { row: WeatherRow | null; state: DayState };
 
@@ -45,12 +48,13 @@ function direction(a: Side, b: Side | null): 1 | 0 | -1 | null {
  * この先 3 日の答え。days は aheadPairs の順に、その日（予報）と相手（前年の同じ日付、閏日は null）の行（store.getDay の row と state）。
  * どれかがまだ読み込み中（empty）なら loading。
  */
-export function aheadAnswer(days: { a: Side; b: Side | null }[]): AheadAnswer {
+/** name は相手の呼び方（「前年の同じ日」「1週前の同じ曜日」など、src/todayAnswer.ts aheadVsName）。 */
+export function aheadAnswer(days: { a: Side; b: Side | null }[], name = "前年の同じ日"): AheadAnswer {
   if (days.some(({ a, b }) => (a.state === "empty" && !a.row) || (b != null && b.state === "empty" && !b.row))) return { line: null, loading: true };
   const each = days.map(({ a, b }) => direction(a, b));
   const dirs = each.filter((d): d is 1 | 0 | -1 => d != null);
   const n = days.length;
-  if (!dirs.length) return { line: `明日から${n}日は、前年の同じ日と比べられる日がありません`, dirs: each };
+  if (!dirs.length) return { line: `明日から${n}日は、${name}と比べられる日がありません`, dirs: each };
   const count = (d: 1 | 0 | -1) => dirs.filter((x) => x === d).length;
   const parts = ([[1, "高い"], [0, "同じ"], [-1, "低い"]] as const).filter(([d]) => count(d) > 0);
   const k = dirs.length;
@@ -58,7 +62,7 @@ export function aheadAnswer(days: { a: Side; b: Side | null }[]): AheadAnswer {
   // 「同じ」を含むときは「より」で言えないので「と比べ、」にする。比べられない日があれば、比べられた日の数を添える。
   const body =
     parts.length === 1
-      ? `${k > 1 ? `${k}日とも` : ""}前年の同じ日${parts[0][0] === 0 ? "と同じ" : `より${parts[0][1]}`}見込み`
-      : `前年の同じ日${count(0) ? "と比べ、" : "より"}${parts.map(([d, w]) => `${w}日が${count(d)}日`).join("・")}の見込み`;
+      ? `${k > 1 ? `${k}日とも` : ""}${name}${parts[0][0] === 0 ? "と同じ" : `より${parts[0][1]}`}見込み`
+      : `${name}${count(0) ? "と比べ、" : "より"}${parts.map(([d, w]) => `${w}日が${count(d)}日`).join("・")}の見込み`;
   return { line: `明日から${n}日${k < n ? `のうち比べられた${k}日` : ""}の最高は、${body}`, dirs: each };
 }
