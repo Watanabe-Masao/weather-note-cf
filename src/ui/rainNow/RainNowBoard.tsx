@@ -347,7 +347,9 @@ export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[],
     // 始まりは 5 分ごとの予報の終わり以降の最初のこまの始まり（「11時から13時間」、12/17）。5 分ごとの予報が無ければ今から（「この先◯時間」）。
     const from = next.map((x) => x.f.m - 60).sort((a, b) => a - b)[0];
     const to = reachMinutes(next.map((x) => x.f));
-    const hoursLong = (to - from) / 60; // 今後の雨のこまは 1 時間きざみなので、割り切れる
+    // 時間の長さは、使った 1 時間のこまの数（割り算で出さない：こまの間は 1 時間とは限らず、発表の違うこまが混ざって
+    // 「12.1666…時間」になった。12/17 実機 15:01）。
+    const hoursLong = next.length;
     const label = from > 0 ? `${hourWord(now, from)}から${hoursLong}時間` : `この先${hoursLong}時間`;
     const span = { from, to };
     out.push(

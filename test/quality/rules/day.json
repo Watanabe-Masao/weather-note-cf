@@ -2007,7 +2007,7 @@
      "id": "D22-e",
      "why": "見出しを 15 時間と決め打ちにする（前の形）",
      "file": "src/ui/rainNow/RainNowBoard.tsx",
-     "find": "const hoursLong = (to - from) / 60; // 今後の雨のこまは 1 時間きざみなので、割り切れる",
+     "find": "const hoursLong = next.length;",
      "replace": "const hoursLong = 15;",
      "catch": [
       {

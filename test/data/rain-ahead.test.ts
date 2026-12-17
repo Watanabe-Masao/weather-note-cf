@@ -73,3 +73,11 @@ describe("5 分ごとの予報と今後の雨は、同じ時間について言�
     expect(its.find((i) => i.long)?.label).toBe("この先2時間");
   });
 });
+
+describe("今後の雨の 1 枚の見出しの時間の長さ（12/17 実機 15:01）", () => {
+  it("1 時間のこまの間が 1 時間でないとき（発表の違うこまが混ざる）も、長さを割り算で出さない（「12.1666…時間」にしない）", () => {
+    const h = hours([110, 170, 240, 300]);
+    const label = aheadItems(NOW, frames, h, lv(frames, h), LIST_MS).find((i) => i.long)?.label ?? "";
+    expect(label).toBe("1:05から3時間");
+  });
+});
