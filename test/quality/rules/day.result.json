@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "7a979c73",
- "at": "2026-12-17T13:28:04.086Z",
+ "head": "ff977b1",
+ "at": "2026-12-17T16:37:19.490Z",
  "results": [
   {
    "rule": "D2",
@@ -1402,9 +1402,61 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: 気温：明日の最低の予報は 9.0℃、今日の今日の最高気温 15.0℃の見込み、明日（12/14） 今日の予報より +9.0℃の見込み。押すと気温の画面: expected [ true, false, true ] to deeply equal [ true, false, false ]",
+     "message": "AssertionError: 気温：明日の最低の予報は 9.0℃、今日の今日の最高気温 15.0℃の見込み、明日（12/14） 今日の予報より 9.0℃高い見込み。押すと気温の画面: expected [ true, false, true ] to deeply equal [ true, false, false ]",
      "received": [
       "[ true, false, true ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D14",
+   "mutation": "D14-d",
+   "why": "短い形を符号に戻す（「今日より −1.9℃」。比較の画面の「対象 − 比較」と逆の符号に読める、V09）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "先週の日曜（15時まで） 今日より −2.9℃",
+   "catch": [
+    {
+     "file": "test/data/near-bars.test.ts",
+     "test": "ひと目の最高気温の差の棒（15 時半） 相手ごとに",
+     "wrong": "先週の日曜（15時まで） 今日より −2.9℃",
+     "exact": false,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '先週の日曜（15時まで） 今日より −2.9℃、昨日（15時まで） 今日よ…' to be '先週の日曜（15時まで） 今日より 2.9℃低い、昨日（15時まで） 今日…' // Object.is equality",
+     "received": [
+      "先週の日曜（15時まで） 今日より −2.9℃、昨日（15時まで） 今日よ…"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D14",
+   "mutation": "D14-e",
+   "why": "要約のカードの見出しの比べを時計の T に戻す（スライダーで 12 時にしても見出しは 15 時まで、V12）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "見出し 15時まで｜棒 12時まで",
+   "catch": [
+    {
+     "file": "test/data/near-bars.test.ts",
+     "test": "スライダーの T を見出しの文も読む（V12） 12 時にすると",
+     "wrong": "見出し 15時まで｜棒 12時まで",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '見出し 15時まで｜棒 12時まで' to be '見出し 12時まで｜棒 12時まで' // Object.is equality",
+     "received": [
+      "見出し 15時まで｜棒 12時まで"
      ],
      "reason": "狙った誤答で落ちた"
     }
