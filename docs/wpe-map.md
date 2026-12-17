@@ -24,7 +24,7 @@ flowchart LR
     agg_mean_1["期間の平均<br><code>agg.mean@1</code> 1d<br><small>数：maxMissingShare・minDays</small>"]
     agg_sum_1["期間の合計<br><code>agg.sum@1</code> 1d"]
     agg_count_1["閾値以上の日の数<br><code>agg.count@1</code> 1d<br><small>数：atLeast</small>"]
-    agg_streak_1["終わりから続いた日の数<br><code>agg.streak@1</code> 1d<br><small>数：atLeast・meets</small>"]
+    agg_streak_1["続いた日の数<br><code>agg.streak@1</code> 1d<br><small>数：atLeast・meets</small>"]
   end
   subgraph 段2
     series_features_4["時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度）<br><code>series.features@4</code> 1h<br><small>数：at・above・gap・win・cover</small>"]
@@ -60,9 +60,6 @@ flowchart LR
   m_day_max --> agg_count_1
   m_day_min --> agg_count_1
   m_day_rain --> agg_streak_1
-  m_day_sun --> agg_streak_1
-  m_day_max --> agg_streak_1
-  m_day_min --> agg_streak_1
   series_features_4 --> recipe_wetCool_4
   series_features_4 --> recipe_rainCool_1
   temp_change_2 --> recipe_rainCool_1
@@ -86,7 +83,7 @@ flowchart LR
 | `agg.mean@1` | 期間の平均 | 1 | 1d | `day.temp`・`day.max`・`day.min` | — | （まだ無い） |
 | `agg.sum@1` | 期間の合計 | 1 | 1d | `day.rain`・`day.sun` | — | （まだ無い） |
 | `agg.count@1` | 閾値以上の日の数 | 1 | 1d | `day.rain`・`day.sun`・`day.max`・`day.min` | — | （まだ無い） |
-| `agg.streak@1` | 終わりから続いた日の数 | 1 | 1d | `day.rain`・`day.sun`・`day.max`・`day.min` | — | （まだ無い） |
+| `agg.streak@1` | 続いた日の数 | 1 | 1d | `day.rain` | — | （まだ無い） |
 
 ## 組み合わせ（ER-08）
 
@@ -138,7 +135,7 @@ flowchart LR
 | `agg.mean@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。月・年・曜日・選んだ日々の、日の値の平均。欠けがあれば推定（estimated）、欠けが予定の日数の 10% を超えたら札（over）を付け、差・言葉・順位には使わない（集計の契約 Q7 B2） | — |
 | `agg.sum@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。日の値の合計。欠けがあれば下限（lower）で、「合計」とは言わない（集計の契約 Q2）。負にならない量だけ | — |
 | `agg.count@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。閾値以上の日の数。欠けた日は不明として数え、成立の日数は下限（集計の契約 2-5 の 3 値） | — |
-| `agg.streak@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。終わりの日からさかのぼって、閾値を満たす（または満たさない）日が続いた日の数。分からない日に当たったら下限（lower）、反対の状態が確かな日があればそこまでを上限（upper）。下限 0 を「続いていない」と言わない。期間は終わった日まで（呼ぶ側） | — |
+| `agg.streak@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。欠けは下限・上限。下限 0 は否定にしない | — |
 | `rain.burst@3` | パターン | 研究・検証済み | 47893・`jma.hourly` | hitH 4・concentration 0.7 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
 | `rain.steady@2` | パターン | 研究・検証済み | 47893・`jma.hourly` | longest 6 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |
 | `rain.intermittent@3` | パターン | 研究・検証済み | 47893・`jma.hourly` | gap 3・events 2 | past-observed | fact | しない | `series.features@4` | 高知（47893）の気象庁の時別観測で、2016〜2022 の調整・2023〜2025 の評価（段階5、12/2）。出る割合の安定（C1）・閾値のまわりの感度（C2）・欠測で決まらない日の少なさ（C4）を確かめた。予報・ほかの地点では確かめていない。天気概況の「時々雨」との対応は不合格（C3：55 事例中 13、23.6%）。3時間以上やんで降り直したことは言えるが、「時々」とは言えない。言わない：時々雨（天気概況の「時々」と同じものとは言えない） | `research/wpe-stage5/評価の結果.md`・`research/wpe-stage5/評価の決まり.md` |

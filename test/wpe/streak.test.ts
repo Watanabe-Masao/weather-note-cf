@@ -1,4 +1,4 @@
-// 終わりから続いた日の数（shared/wpe/ops/streak.ts、agg.streak@1）と、その意味（ledger の streak.dryDays・streak.rainDays）の試験。
+// 終わりから続いた日の数（shared/wpe/ops/streak.ts、agg.streak@1）と、その意味（ledger の streak.dryDays）の試験。
 // 2026-12-18 ウィジェットに要る型の 1 つ目「前の雨からの日数・続いた日数」。契約の 3 つの場合（そろった・欠けがある・足りない）と、
 // 欠けの置き場所（終わりの日・途中・系列の頭まで）、境目ちょうど、打ち切り、資料不足、公開の入口を確かめる。
 import { describe, expect, it } from "vitest";
@@ -74,11 +74,8 @@ describe("雨の日が続いた日数（meets 1）", () => {
 });
 
 describe("意味の台帳と公開の入口（aggregateOf）", () => {
-  it("streak.dryDays・streak.rainDays は雨の日の閾値（rainDay）を参照し、数える状態だけが違う", () => {
-    expect([meaningOf("streak.dryDays")?.params, meaningOf("streak.rainDays")?.params]).toEqual([
-      { atLeast: TH.rainDay.value, meets: 0 },
-      { atLeast: TH.rainDay.value, meets: 1 },
-    ]);
+  it("streak.dryDays は雨の日の閾値（rainDay）を参照し、満たさない日（meets 0）を数える", () => {
+    expect(meaningOf("streak.dryDays")?.params).toEqual({ atLeast: TH.rainDay.value, meets: 0 });
   });
   it("入口から呼んでも、演算を直に呼んだのと同じ答え（使った日・外した日も返す）", () => {
     const ds = days([0, 5, 0, 0, 3, 0, 0, null, 0, 0]);
@@ -90,6 +87,6 @@ describe("意味の台帳と公開の入口（aggregateOf）", () => {
   });
   it("間の日を渡さない（選んだ日々）なら断る：抜けた日が黙って「続いた」に入らない", () => {
     const ds = days([0, 5, 0, 0, 3, 0, 0, 0, 0, 0]).filter((d) => d.date !== "2026-11-08");
-    expect(() => aggregateOf("streak.dryDays", "47893", ds, FRAME)).toThrow(/日が続いていない（2026-11-07 の次が 2026-11-09）/);
+    expect(() => aggregateOf("streak.dryDays", "47893", ds, FRAME)).toThrow(/日が飛んだ 2026-11-07→2026-11-09/);
   });
 });

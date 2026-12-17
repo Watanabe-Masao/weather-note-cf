@@ -41,8 +41,8 @@ export const MEANINGS: readonly Meaning[] = [
   // 曜日のページ（P6、12/12）：晴れの日は日照 6 時間以上の日の数。
   { id: "period.sunnyDays", label: "晴れの日の数（日照時間 6 時間以上）", op: "agg.count@1", var: "day.sun", params: { atLeast: TH.sunnyDay.value }, threshold: "sunnyDay", rev: 1, movedFrom: [], tests: ["test/data/week-value.test.ts"] },
   // ウィジェットに要る型の 1 つ目（12/18 渡辺さん）：天気の窓「雨のない日が続いています（最後に雨が降ったのは N 日前）」。画面にはまだつながない。
-  { id: "streak.dryDays", label: "雨のない日が続いた日数（日降水量 1 mm 未満の日。終わりの日から）", op: "agg.streak@1", var: "day.rain", params: { atLeast: TH.rainDay.value, meets: 0 }, threshold: "rainDay", rev: 1, movedFrom: [], tests: ["test/wpe/streak.test.ts"] },
-  { id: "streak.rainDays", label: "雨の日が続いた日数（日降水量 1 mm 以上の日。終わりの日から）", op: "agg.streak@1", var: "day.rain", params: { atLeast: TH.rainDay.value, meets: 1 }, threshold: "rainDay", rev: 1, movedFrom: [], tests: ["test/wpe/streak.test.ts"] },
+  // 雨の日が続いた日数（meets 1）などは、使う所ができたときに足す（最初に読む JS の上限のため、今は足さない）。
+  { id: "streak.dryDays", label: "雨のない日が続いた日数", op: "agg.streak@1", var: "day.rain", params: { atLeast: TH.rainDay.value, meets: 0 }, threshold: "rainDay", rev: 1, movedFrom: [], tests: ["test/wpe/streak.test.ts"] },
 ];
 
 export const meaningOf = (id: string): Meaning | undefined => MEANINGS.find((m) => m.id === id);

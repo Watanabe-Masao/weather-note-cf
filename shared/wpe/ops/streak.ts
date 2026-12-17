@@ -32,19 +32,20 @@ export const aggStreak = defineOp({
   id: "agg.streak",
   version: 1,
   stage: 1,
-  label: "終わりから続いた日の数",
+  label: "続いた日の数",
   unit: "日",
   grain: "1d",
-  needs: ["day.rain", "day.sun", "day.max", "day.min"],
-  time: ["sum", "max", "min"],
+  // 材料は今は雨だけ（使う意味が雨だけ。日照・最高・最低は使う所ができたときに足す）
+  needs: ["day.rain"],
+  time: ["sum"],
   params: {
-    atLeast: { value: 1, unit: "（系列の単位）", basis: "既定は雨の日（日降水量 1 mm 以上、気象庁の用語）。ほかの閾値は意味の台帳が shared/weatherThresholds.ts から渡す" },
-    meets: { value: 0, unit: "（0 か 1）", basis: "数える状態：1＝閾値を満たす日、0＝満たさない日（雨のない日）。2026-12-18 ウィジェットに要る型", min: 0, max: 1, int: true },
+    atLeast: { value: 1, unit: "（系列の単位）", basis: "既定は雨の日（1 mm 以上）" },
+    meets: { value: 0, unit: "（0 か 1）", basis: "1＝満たす日・0＝満たさない日", min: 0, max: 1, int: true },
   },
   enough: (pts) => (pts.length >= 1 ? null : { have: 0, need: 1, of: "日" }),
   compute: (pts, p, s) => {
     for (let i = 1; i < s.points.length; i++) {
-      if (nextDay(s.points[i - 1].t) !== s.points[i].t) throw new Error(`agg.streak：日が続いていない（${s.points[i - 1].t} の次が ${s.points[i].t}）。行の無い日は行 null で渡す`);
+      if (nextDay(s.points[i - 1].t) !== s.points[i].t) throw new Error(`agg.streak：日が飛んだ ${s.points[i - 1].t}→${s.points[i].t}`);
     }
     const byT = new Map<string, Point>(pts.map((x) => [x.t, x]));
     const want = p.meets === 1;
