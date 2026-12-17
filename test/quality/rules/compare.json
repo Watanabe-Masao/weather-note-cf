@@ -1538,13 +1538,13 @@
      "id": "C23-i3",
      "why": "予報を含む週の差を言い切る（探り P3 の本番の誤りに戻す）",
      "file": "shared/insights/pair.ts",
-     "find": "${weekFc ? \"の見込み\" : \"\"}です。`,",
-     "replace": "です。`,",
+     "find": "差は平均 ${f1(Math.abs(mean))}℃${weekFc ? \"（見込み）\" : \"\"}。`,",
+     "replace": "差は平均 ${f1(Math.abs(mean))}℃。`,",
      "catch": [
       {
        "file": "test/quality/sentences.test.ts",
        "test": "層 2 文を作る所（文の登録） 比較日の気づき（shared/insights/pair.ts、材料は pairInputOf）：5 つの確かめ",
-       "wrong": "が無い：前後7日で見ても"
+       "wrong": "が無い：最高は"
       }
      ],
      "probe": {

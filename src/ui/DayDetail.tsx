@@ -178,8 +178,8 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   /** 出すと決まった候補すべて（先頭の1文に出した物も含む：気温の面の比べには全部並べる）。 */
   const shownAll = [...(picked.lead ? [{ i: picked.lead, sec: picked.lead.section }] : []), ...picked.sections.flatMap((sec) => sec.items.map((i) => ({ i, sec: sec.section })))];
   const hereName = date === today ? "今日" : "この日";
-  // 予報の値を含む組は、見出しに1度だけ「見込み」と添える（行ごとには付けない）。見出しの無い組は、行に小さく。
-  const mark = (head: string, list: Brief[]) => (list.some((r) => r.fc) ? `${head}（見込み）` : head);
+  // 予報の値の行は、その行の値の後ろに小さく「見込み」（rd-25、12/18 渡辺さん「勧めで」：前は見出しに「（見込み）」を 1 度だけ付けていて、
+  // 見出しが条件を背負い、どの値が見込みか分からなかった）。
   /**
    * まとめの欄に出す分（11/30 渡辺さんの共有した見直し：気温の比べが画面の大半を占めて、雨が見落とされる）。
    * 気温は「その日の最高気温・明日との差・明日の朝・寒暖差」に絞る。昨日・先週・来週・この先の平均・1か月は、気温の面に全部ある
@@ -205,8 +205,8 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
     const cmp = items.filter((x) => x.sec === "back" || x.sec === "ahead").flatMap((x) => x.i.rows ?? []).filter((r) => !r.own);
     const month = items.filter((x) => x.sec === "month").flatMap((x) => x.i.rows ?? []);
     return [
-      { head: mark(`最高気温の比べ（${hereName}との差）`, cmp), rows: cmp, inline: false },
-      { head: mark("この1か月", month), rows: month, inline: false },
+      { head: `最高気温の比べ（${hereName}との差）`, rows: cmp, inline: false },
+      { head: "この1か月", rows: month, inline: false },
     ].filter((g) => g.rows.length > 0);
   };
   /** 数字（と単位・符号）を太く：拾い読みで数字に目が行くように。 */
@@ -222,7 +222,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
               <span className="dd-sum-v">
                 {emph(r.v)}
                 {r.d && <small className="dd-sum-d">{r.d}</small>}
-                {r.fc && g.inline && <small className="dd-sum-fc">見込み</small>}
+                {r.fc && <small className="dd-sum-fc">見込み</small>}
               </span>
             </span>
           ) : (
@@ -292,7 +292,6 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             date={date}
             kind={kindLabel(store, station, date)}
             lead={picked.lead ? (picked.lead.head ?? picked.lead.text) : null}
-            leadNote={picked.lead?.head ? picked.lead.note : undefined}
             onOpenText={() => setTextOpen(true)}
             onOpenRadar={date === today ? () => setRainOpen(true) : undefined}
             onPickItem={onPickItem}

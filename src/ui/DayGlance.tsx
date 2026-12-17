@@ -56,7 +56,6 @@ export function DayGlance({
   date,
   kind,
   lead,
-  leadNote,
   onOpenText,
   onPickItem,
   onPickAirq,
@@ -70,8 +69,6 @@ export function DayGlance({
   kind: string;
   /** 要約の1文（概要の見出しと同じ）。 */
   lead?: string | null;
-  /** 先頭の文の条件（下の小さい行に、R-08）。 */
-  leadNote?: string;
   /** 天気の面を押したとき（文字のまとめを開く）。無ければ押せない。 */
   onOpenText?: () => void;
   /** 選んでいる札をもう一度押したとき（その項目の画面へ）。 */
@@ -113,7 +110,7 @@ export function DayGlance({
 
   return (
     <div className="ds-lead dg">
-      <Lead row={row} station={station} date={date} kind={kind} lead={lead ?? null} note={leadNote} onOpen={onOpenText} />
+      <Lead row={row} station={station} date={date} kind={kind} lead={lead ?? null} onOpen={onOpenText} />
       {extra}
       <Tiles store={store} row={row} station={station} date={date} today={today} item={item} onPick={pick} />
       <Graph store={store} station={station} date={date} today={today} items={items} item={item} setItem={setItem} tk={tk} setTk={setTk} who={who} setWho={setWho} onOpenRadar={onOpenRadar} />
@@ -122,7 +119,7 @@ export function DayGlance({
 }
 
 /** 天気の面：天気の絵・出どころ・強風／暴風と、要約の1文。押すと文字のまとめ。 */
-function Lead({ row, station, date, kind, lead, note, onOpen }: { row: WeatherRow; station: string; date: string; kind: string; lead: string | null; note?: string; onOpen?: () => void }) {
+function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; station: string; date: string; kind: string; lead: string | null; onOpen?: () => void }) {
   const storm = stormOfRow(row);
   const words = dayWeatherWords(dayWeatherOf(row, station));
   const body = (
@@ -142,7 +139,7 @@ function Lead({ row, station, date, kind, lead, note, onOpen }: { row: WeatherRo
           </b>
         )}
         {lead && <span>{lead}</span>}
-        {lead && note && <small className="dg-lead-note">{note}</small>}
+        {/* 先頭の文の条件（前後1か月：◯日分。先は◯日先の予報まで）は、最初の画面に出さず、押した先の文字のまとめに（rd-25、12/18 渡辺さん「勧めで」）。 */}
       </span>
       {onOpen && <Glyph name="next" />}
     </>

@@ -35,7 +35,7 @@ describe("今日の残り：弱い雨が続く予報（J5）", () => {
     expect(rainText(hours, { today: true, day: 2.4 })).toBe("このあと 2.4mm の予報（どの1時間も0.5mmに届かない）");
   });
   it("合計 0.4mm：今までどおり（0.5mm 以上の見込みは無し、少し降るかも）", () => {
-    expect(rainText(todayHours([0.2, 0.2]), { today: true })).toBe("24時までに雨の見込みはなし。12時台に少し降るかも（0.5mm 未満）");
+    expect(rainText(todayHours([0.2, 0.2]), { today: true })).toBe("24時までに雨の見込みはなし。12時台に 0.5mm 未満の雨の予報");
   });
   it("合計 0.5mm ちょうど：合計で言う", () => {
     expect(rainText(todayHours([0.2, 0.3]), { today: true })).toBe("このあと 0.5mm の予報（どの1時間も0.5mmに届かない）");
@@ -68,6 +68,6 @@ describe("時間が欠けた日：日の量と分かる範囲（J6）", () => {
     expect(rainText(each(0.2), { today: false, day: 4.8 })).toBe("雨 4.8mmの見込み（どの1時間も0.5mmに届かない）");
   });
   it("日の量が 0.5mm に届かず時間が欠けた：分かっている範囲だけを言う（今までどおり）", () => {
-    expect(rainText(each(0).slice(1), { today: false, day: 0.2 })).toBe("23時間分だけ分かっています（その中では雨なし）");
+    expect(rainText(each(0).slice(1), { today: false, day: 0.2 })).toBe("分かっている 23時間は雨なし");
   });
 });

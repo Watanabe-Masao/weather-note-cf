@@ -38,7 +38,8 @@ export function TyphoonCard({ station, info, onCompare }: { station: string; inf
   if (!shown.length)
     return info.state === "stale" && info.at ? (
       <p className="typhoon-failed" role="status">
-        台風情報は {hm(info.at)} のものです（そのあと更新できていません）。台風があっても、いまは出ていないことがあります。
+        {/* 短く、結論から（rd-25、12/18 渡辺さん「勧めで」）。「無い」と見せないための 2 つ目の文（Q4）は残す。 */}
+        台風情報は {hm(info.at)} から更新できていません。いまの台風が出ていないことがあります。
       </p>
     ) : null;
   return (

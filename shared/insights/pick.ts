@@ -36,7 +36,7 @@ export function sectionLabel(section: Section, today: boolean): string {
     case "day": return today ? "今日は" : "この日は";
     case "premise": return "比べる条件";
     case "other": return "ほかの違い";
-    case "week": return "週で見ると";
+    case "week": return "前後7日";
     case "issue": return "発表を通して見ると";
   }
 }

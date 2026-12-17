@@ -26,7 +26,7 @@ export function TodayAnswer({ store, station, today }: { store: WeatherStore | n
   const ans = todayAnswer(today, station, a, b, restTempFor(store, station, today, today));
   return (
     <section className="today-answer" aria-label="今日の答え" aria-busy={ans.loading ? true : undefined}>
-      <p className="ta-head">今日を{ans.head}</p>
+      <p className="ta-head">{ans.head}</p>
       {ans.loading ? (
         <ul className="ta-lines ta-wait" />
       ) : ans.none ? (

@@ -133,7 +133,7 @@ function rainLine(x: SummaryInput): string {
   // 12/13 完了審査 F-04：Open-Meteo の予報は 0.1mm 刻みなので、弱い雨が長く続く予報の日に起きる）。
   // 欠けた時間があっても日の量は捨てず、分かっている時間の数を添える（12/13 再審査 A-R2-01、渡辺さん J6）。
   if (total != null && amountWord(total)) return `雨 ${formatNumber(total, 1)}mm（${part ? `分かっている ${known.length}時間は、` : ""}どの1時間も${LIKELY}mmに届かない）`;
-  if (part) return `${known.length}時間分だけ分かっています（その中では雨なし）`;
+  if (part) return `分かっている ${known.length}時間は雨なし`;
   return x.past ? pastNoRain(known) : "雨の見込みはありません";
 }
 
@@ -182,7 +182,7 @@ function hourNowOf(x: SummaryInput): number {
  * #551（11/29 渡辺さん OK、エージェントの意見を入れた案）：行は 1 時間ごとの予報だけで言い、雨雲レーダーは横のチップに分ける。
  *   - 「無い」と言うときは、時刻によらずいつも範囲を付ける（「24時までに雨の見込みはなし」。夜に日付をまたぐ雨を言い落とさない）
  *   - 0.5mm 未満の時間は「弱い雨」と言わない（レーダーの段の言葉と分ける。予報の 0.1〜0.4mm は当たりにくい）。
- *     雨の見込みが無いときだけ「H時台に少し降るかも（0.5mm 未満）」と添える
+ *     雨の見込みが無いときだけ「H時台に 0.5mm 未満の雨の予報」と添える
  */
 function todayRainLine(x: SummaryInput): string {
   const hours = x.hours ?? [];
@@ -219,15 +219,16 @@ function todayRainLine(x: SummaryInput): string {
       ? `このあと ${missing ? "少なくとも " : ""}${formatNumber(all, 1)}mm の予報（${missing ? `分かっている ${known.length}時間は、` : ""}どの1時間も${LIKELY}mmに届かない）`
       : null;
   const light = known.find((s) => meets(TH.hourRainAny, s.rain ?? 0) && !meets(TH.hourRainLikely, s.rain ?? 0));
-  const lightNote = !wet.length && !weak && light ? `。${light.n - 1}時台に少し降るかも（${LIKELY}mm 未満）` : "";
-  if (raining) return [seen, rest ?? weak ?? (missing ? `このあと ${known.length}時間分だけ分かっています（その中では雨なし）` : "このあと 24時までの雨の見込みはなし")].join("。") + lightNote;
+  // 主語（雨・予報）を言う（rd-25、12/18 渡辺さん「勧めで」：「少し降るかも」は主語が無かった。#551 の「弱い雨」と言わない決まりは守る。「◯時間分だけ分かっています（その中では雨なし）」は主語が無かった）。
+  const lightNote = !wet.length && !weak && light ? `。${light.n - 1}時台に ${LIKELY}mm 未満の雨の予報` : "";
+  if (raining) return [seen, rest ?? weak ?? (missing ? `このあと分かっている ${known.length}時間は雨なし` : "このあと 24時までの雨の見込みはなし")].join("。") + lightNote;
   if (wet.length) {
     const first = wet[0];
     const sure = slots.filter((s) => s.n < first.n).every((s) => s.rain != null);
     return sure ? `${first.n - 1}時ごろから雨の見込み（${rest}）` : `${first.n - 1}時台に雨の見込み。降り始めは不明（${rest}）`;
   }
   if (weak) return weak;
-  if (missing) return `このあと ${known.length}時間分だけ分かっています（その中では雨なし）${lightNote}`;
+  if (missing) return `このあと分かっている ${known.length}時間は雨なし${lightNote}`;
   return `24時までに雨の見込みはなし${lightNote}`;
 }
 
