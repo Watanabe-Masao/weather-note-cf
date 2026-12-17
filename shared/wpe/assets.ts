@@ -82,6 +82,8 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
   "agg.mean@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。月・年・曜日・選んだ日々の、日の値の平均。欠けがあれば推定（estimated）、欠けが予定の日数の 10% を超えたら札（over）を付け、差・言葉・順位には使わない（集計の契約 Q7 B2）` },
   "agg.sum@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。日の値の合計。欠けがあれば下限（lower）で、「合計」とは言わない（集計の契約 Q2）。負にならない量だけ` },
   "agg.count@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。閾値以上の日の数。欠けた日は不明として数え、成立の日数は下限（集計の契約 2-5 の 3 値）` },
+  // 終わりから続いた日の数（2026-12-18 ウィジェットに要る型の 1 つ目）。画面にはまだつながない
+  "agg.streak@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。終わりの日からさかのぼって、閾値を満たす（または満たさない）日が続いた日の数。分からない日に当たったら下限（lower）、反対の状態が確かな日があればそこまでを上限（upper）。下限 0 を「続いていない」と言わない。期間は終わった日まで（呼ぶ側）` },
   "radiation.midday@1": { verification: "no-research", dataUses: ["past-observed", "today-partial", "forecast"], claimUses: ["fact"], published: true, limits: `${QUALITY}。日本時間 10〜14時の水平面の全天日射の平均（W/㎡）。朝夕・1日全体・瞬間最大・直射光だけの強さは表さない。予報は Open-Meteo の日射（前1時間の平均）を取得の契約の換算で受け、観測と混ぜない（外部審査 12/6）` },
   "series.features@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1"], limits: `${QUALITY}。段 2（予定の型）` },
   "temp.change@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1", "temp.fallSharp@2"], limits: `${QUALITY}。段 2（予定の型）。直接は公開しない（12/8 M3b 設計審査：temp.fallSharp@2 の構成資産としてだけ使う）` },

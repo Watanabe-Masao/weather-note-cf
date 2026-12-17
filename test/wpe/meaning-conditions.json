@@ -89,5 +89,35 @@
    "value": 6,
    "unit": "時間"
   }
+ },
+ "streak.dryDays": {
+  "rev": 1,
+  "op": "agg.streak@1",
+  "var": "day.rain",
+  "params": {
+   "atLeast": 1,
+   "meets": 0
+  },
+  "threshold": {
+   "id": "rainDay",
+   "cmp": ">=",
+   "value": 1,
+   "unit": "mm"
+  }
+ },
+ "streak.rainDays": {
+  "rev": 1,
+  "op": "agg.streak@1",
+  "var": "day.rain",
+  "params": {
+   "atLeast": 1,
+   "meets": 1
+  },
+  "threshold": {
+   "id": "rainDay",
+   "cmp": ">=",
+   "value": 1,
+   "unit": "mm"
+  }
  }
 }
