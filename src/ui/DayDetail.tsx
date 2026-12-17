@@ -43,6 +43,7 @@ import { StatsFace } from "./StatsFace";
 import { Button, Chip, Conf, CONF_TEXT, confidenceOfRow, Fold, Glyph, JMA_CONF_TEXT, Segmented } from "./kit";
 import { ITEM_GROUPS } from "./ItemBar";
 import { addDays, jstHour } from "../../shared/dates";
+import { useX1Hours } from "../data/x1/input";
 import { claimMissingText, dayClaimOf } from "../data/dayClaimOf";
 import { hoursStateOf, missingText } from "../data/dayStates";
 import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
@@ -104,7 +105,9 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
     if (row) markFirstView("day");
   }, [row]);
   const typhoonSay = typhoonSentence(typhoon);
-  const dayIn = dayInputOf(store, station, date, today, typhoonSay);
+  // 前後の日との比べの材料（X1 PR 5a）：要る時間の行を頼み（D2）、店から作る。12/17 の時点では、気づきの文はまだ読まない。
+  useX1Hours(store, "day", station, date, today, jstHour());
+  const dayIn = dayInputOf(store, station, date, today, typhoonSay, Date.now());
   const picked = pick(dayInsights(dayIn), "day");
   // 見出しで言った数字は、項目の行で繰り返さない（数字は1か所、2026-11-29 渡辺さん）。
   const saysNextMorning = picked.lead?.kind === "day.nextMorning" || picked.sections.some((x) => x.items.some((i) => i.kind === "day.nextMorning"));

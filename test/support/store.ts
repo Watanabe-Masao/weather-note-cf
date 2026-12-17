@@ -26,9 +26,15 @@ export interface FakeStoreSpec {
   hourStates?: Readonly<Record<string, "error" | "empty">>;
   /** 時間の記録の確定か（無ければ kind と同じ）。日の記録と時間の記録の確定が違うときを試す（12/15 意味の鍵の再審査 R12）。 */
   hoursKind?: "fixed" | "variable";
+  /** 気象庁の予報の、日付ごとの値（X1：重ねる前の材料。無ければ null）。 */
+  official?: Readonly<Record<string, unknown>>;
+  /** 比べの側（X1）が時間の行を頼んだ日（無ければ、どの日も頼んでいない）。 */
+  hoursAsked?: readonly string[];
+  /** 今日の観測を取り直して成功した時刻（X1 の D1。無ければ null）。 */
+  liveAt?: number | null;
 }
 
-/** 偽物の保存の層を作る。getDay・getHours・hoursComing と、何もしない wantDay・wantHours・subscribe を持つ。 */
+/** 偽物の保存の層を作る。getDay・getHours・hoursComing・rawDay・officialDay・hoursAskedBy と、何もしない wantDay・wantHours・subscribe を持つ。 */
 export function fakeStore(spec: FakeStoreSpec): WeatherStore {
   if (!["fixed", "variable"].includes(spec.kind)) throw new Error(`fakeStore(): kind は "fixed" か "variable" を必ず書く（今は ${String(spec.kind)}）`);
   if (spec.fetchedAt !== null && typeof spec.fetchedAt !== "number" && typeof spec.fetchedAt !== "function") throw new Error("fakeStore(): fetchedAt を必ず書く（分からない日は null）");
@@ -48,6 +54,14 @@ export function fakeStore(spec: FakeStoreSpec): WeatherStore {
       return rows ? { date, state: "ready", rows: [...rows], kind: spec.hoursKind ?? spec.kind, ...at(date) } : { date, state: "empty", rows: [], kind: null };
     },
     hoursComing: () => spec.hoursComing ?? false,
+    // 重ねる前の日の記録（X1）：偽物の日の行は、もともと重ねていない行として扱う。
+    rawDay: (_station: string, date: string) => {
+      const state = stateOf(date);
+      const row = state === "ready" ? (spec.days[date] ?? null) : null;
+      return { state, rec: state === "ready" ? { row, kind: spec.kind, source: row?.type === "forecast" ? "forecast" : "jma", ...at(date) } : null, liveAt: spec.liveAt ?? null };
+    },
+    officialDay: (_station: string, date: string) => spec.official?.[date] ?? null,
+    hoursAskedBy: (_prefix: string, _station: string, date: string) => (spec.hoursAsked ?? []).includes(date),
     wantDay: () => {},
     wantHours: () => {},
     subscribe: () => () => {},

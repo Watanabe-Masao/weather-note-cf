@@ -21,7 +21,8 @@ import type { DaySummaryAsk } from "./daySummaryPress";
 import { typhoonSentence } from "../data/dayComment";
 import { dayInputOf, insightDates, pairInputOf } from "../data/insightInput";
 import { dayInsights, glance, pairInsights } from "../../shared/insights";
-import { jstToday } from "../../shared/dates";
+import { jstHour, jstToday } from "../../shared/dates";
+import { useX1Hours } from "../data/x1/input";
 import { dateLabel, formatValue, monthDay, num, shortDay, signedDiff } from "../design/format";
 import { todayLead } from "./chartDiff";
 import { DATA } from "../design/tokens";
@@ -89,10 +90,11 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   // （12/15 21:16 決定 ①。比較のグラフの todayLead と同じ決まり。差の数は今日ここまでの観測の事実なので出したまま）。
   const soFarNote = (["max", "min"] as const).map((k) => ({ k, l: todayLead(a, station, { key: k, label: k === "max" ? "最高" : "最低" }, num(a?.[k]), num(b?.[k]), 1, date, today, restTempFor(store, station, date, today)) })).find((x) => x.l.note);
   useEffect(() => store?.prefetch(station, insightDates(date), "summary-insights"), [store, station, date]);
+  useX1Hours(store, "card", station, date, today, jstHour());
   const tyOther = other ? typhoonOn(other) : null;
   const tyPair = other && ty !== "unknown" && tyOther !== "unknown" ? { target: ty !== "none", compare: tyOther !== "none" } : null;
   const comment = a
-    ? glance(dayInsights(dayInputOf(store, station, date, today, typhoonSentence(typhoon))), other ? pairInsights(pairInputOf(store, station, date, other, tyPair, today)) : null)
+    ? glance(dayInsights(dayInputOf(store, station, date, today, typhoonSentence(typhoon), Date.now())), other ? pairInsights(pairInputOf(store, station, date, other, tyPair, today)) : null)
     : [];
   const lowA = lowest(date);
   const lowB = lowest(other);
