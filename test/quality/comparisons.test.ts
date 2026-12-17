@@ -30,20 +30,24 @@ const DaySummaryCard = await part("DaySummaryCard");
 const CompareSummary = await part("CompareSummary");
 const CompareBoard = await part("CompareBoard");
 const Chart = await part("Chart");
+const TodayAnswer = (await import(/* @vite-ignore */ `../../src/ui/todayAnswer/${"TodayAnswer"}.tsx`)).TodayAnswer as unknown;
 
 // ---- 場面の入力 ----
 const T = "2026-12-13"; // 今日（日曜）
 const P = addDays(T, -364); // 前年同曜日 2025/12/14
+const SAME_DATE = "2025-12-13"; // 前年の同じ日付（今日の答えの相手）
 const obs = (n: number, temp: number) => ({ ...day(T, "actual", 0, 0, 0), n, temp, provider: "JMA-amedas" }) as unknown as WeatherRow;
 const HOURS = [obs(9, 20), obs(13, 17)];
 // 最低の予報は 7℃（相手との差 8.0 と同じ数にしない：12/15 決定 ① で、差の数を見て「見込み」で言っていないかを確かめるため）。
 const SO_FAR = overlayObserved(day(T, "forecast", 15, 7, 3), HOURS)!;
 /** A の店：昨日・先週の日曜・前年同曜日の最高が pm。ほかの日は 14℃（前年の周りは 16℃）、明日から先は予報 13℃。 */
-function soFarStore(pm: number, hours: WeatherRow[] = HOURS, today: WeatherRow = SO_FAR) {
+function soFarStore(pm: number, hours: WeatherRow[] = HOURS, today: WeatherRow = SO_FAR, sameDate = false) {
   const rows: Record<string, WeatherRow> = { [T]: today };
   for (let i = 1; i <= 40; i++) rows[addDays(T, -i)] = day(addDays(T, -i), "actual", i === 1 || i === 7 ? pm : 14, 6, 0);
   for (let i = 1; i <= 7; i++) rows[addDays(T, i)] = day(addDays(T, i), "forecast", 13, 5, 0);
   for (let i = -8; i <= 8; i++) rows[addDays(P, i)] = day(addDays(P, i), "actual", i === 0 ? pm : 16, 7, 0);
+  // 今日の答え（src/todayAnswer.ts）の相手は前年の同じ日付（2025/12/13）。その所の場面だけ、同じ日付の最高も pm にする（ほかの所の場面は変えない）。
+  if (sameDate) rows[SAME_DATE] = day(SAME_DATE, "actual", pm, 7, 0);
   return storeWith(FIXED, rows, { [T]: hours });
 }
 /**
@@ -66,11 +70,11 @@ const REST = (() => {
  * REST の場面を、時計を合わせて作る（make は店から所の出力を取り出す）。short は 1 日の画面の気づき（文の中に括弧で添える短い形：
  * 「このあと（◯〜24時）の予報は」を言わず、まだ上がりそう・このあと変わることがある だけ。12/17 渡辺さん「おすすめで」）。
  */
-const restScenes = (make: (store: unknown) => string[], short = false) =>
+const restScenes = (make: (store: unknown) => string[], short = false, sameDate = false) =>
   REST.map((k) => {
     vi.setSystemTime(new Date(k.clock));
     const today = overlayObserved({ ...day(T, "forecast", k.dayMax, 5, 3) } as WeatherRow, k.hours)!; // 最低の予報 5℃（差 7.0・8.0 と同じ数にしない）
-    const texts = make(soFarStore(24, k.hours, today));
+    const texts = make(soFarStore(24, k.hours, today, sameDate));
     vi.setSystemTime(new Date(`${T}T05:00:00Z`));
     return { name: `このあとの予報（${k.name}）`, diff: k.diff, want: short ? (k.tail ?? undefined) : k.want, quiet: k.quiet, texts };
   });
@@ -149,6 +153,16 @@ const summaryLine = (store: unknown, target: string, other: string, label: strin
   const note = new RegExp(`(?:今日)?(?:ここまでの)?${label.replace(/[℃mm]+$/, "")}は、${NOTE}`).exec(t)?.[0];
   return row ? [`${t.split(" ")[0]} ${row}`, ...(note ? [note] : [])] : [];
 };
+/** 今日の答え：項目ごとの 1 文のうち、keep で始まる行（場面の項目だけ。ほかの項目は場面の入力を読まない）。 */
+const answerLines = (store: unknown, keep = /^(?:今日ここまでの)?最高/) =>
+  renderPart(TodayAnswer as never, { store, station: STATION, today: T } as never, null, (b) => [...b.querySelectorAll(".ta-lines li")].map((x) => x.textContent?.trim() ?? "").join("\n"))
+    .split("\n")
+    .filter((t) => keep.test(t));
+/** B の今日の答えの店：今日 12/13 は予報（最高 13.0・最低 6.0・雨 3.0）、前年の同じ日付 2025/12/13 が最高 17.5・雨 7.5（mark なら資料不足）。 */
+function insTodayStore(mark: boolean) {
+  const d = day(SAME_DATE, "actual", 17.5, 6, 7.5, { temp: 9.5 });
+  return storeWith(FIXED, { [T]: day(T, "forecast", 13, 6, 3, { temp: 9.5 }), [SAME_DATE]: mark ? ins(ins(d, "max"), "rain") : d });
+}
 /** 比べる表：対象の日の列の値と、比べる日の列の差（「最高差」など）を 1 つの行に。 */
 const boardLine = (store: unknown, target: string, other: string, id: string, label: string) =>
   renderPart(
@@ -293,6 +307,20 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
         value: "7.5",
         diff: "4.5",
         control: [boardLine(insStore(false), D, Q, "temp", "最高"), boardLine(insStore(false), D, Q, "rain", "降水量")].filter(Boolean),
+      },
+    }),
+  },
+  {
+    name: "今日の答え（src/todayAnswer.ts・src/ui/todayAnswer/TodayAnswer.tsx、段3 の 1 つ目）",
+    reads: "今日と前年の同じ日付の最高・最低・雨（項目ごとの 1 文）",
+    files: ["src/todayAnswer.ts"],
+    scenes: () => ({
+      soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: answerLines(soFarStore(c.pm, HOURS, SO_FAR, true)) })), ...restScenes((st) => answerLines(st), false, true)],
+      insufficient: {
+        texts: answerLines(insTodayStore(true), /^(?:最高|降水)/),
+        value: "7.5",
+        diff: "4.5",
+        control: answerLines(insTodayStore(false), /^(?:最高|降水)/),
       },
     }),
   },

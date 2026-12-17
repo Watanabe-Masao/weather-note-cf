@@ -538,7 +538,7 @@ with sync_playwright() as p:
     SPY_PORT = PORT + 1000 if (os.environ.get("CI") or os.environ.get("WN_SPY")) else None
     b = p.chromium.launch(**({"executable_path": chrome} if chrome else {}), args=["--no-sandbox"] + ([f"--remote-debugging-port={SPY_PORT}"] if SPY_PORT else []))
     ctx = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
-    ctx.add_init_script("""{const T=Date.parse('2026-11-10T03:00:00Z');const RD=Date;const off=T-RD.now();
+    ctx.add_init_script(CLOCK := """{const T=Date.parse('2026-11-10T03:00:00Z');const RD=Date;const off=T-RD.now();
       class D extends RD{constructor(...a){super(...(a.length?a:[RD.now()+off]))} static now(){return RD.now()+off}}
       globalThis.Date=D;}""".replace("2026-11-10", TODAY.isoformat()))
     ctx.add_init_script(path=os.path.join(HERE, "calm.js"))
@@ -835,15 +835,18 @@ with sync_playwright() as p:
     # FO. 初めて開いたとき（覚えている見かたが無い）は 1日モード（11/29 渡辺さん）。別の端末として新しく開いて確かめる。
     def fo():
         c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
-        c2.add_init_script(path=os.path.join(HERE, "calm.js"))
+        c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(CLOCK)  # 決まった時計（今日の答えの作り物の前年の行がある日）
         c2.route("**/api/**", handle)
         p2 = c2.new_page()
         p2.goto(f"http://127.0.0.1:{PORT}/")
         p2.wait_for_selector(".app-head .seg button[aria-selected='true']", timeout=15000)
         sel = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
         saved = p2.evaluate("localStorage.getItem('weather-note:view')")
+        p2.wait_for_selector(".today-answer li", timeout=15000)  # 今日の答え（段3 の 1 つ目、12/17）：押さずに見える所に、前年の同じ日付と最高・最低・降水
+        ta = p2.evaluate("(() => { const e = document.querySelector('.today-answer'), r = e.getBoundingClientRect(); return [r.top >= 0 && r.bottom <= innerHeight, e.querySelector('.ta-head').textContent, [...e.querySelectorAll('li')].map((x) => x.textContent)]; })()")
         c2.close()
         check("FO 初めて開くと 1日モード（見かたを覚えていない端末）", sel == "1日", (sel, saved))
+        check("TA1 開いた直後、今日の答え（前年の同じ日と比べた最高・最低・降水）が押さずに見える", ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], ta)
     step("FO", fo)
     # CS. 比較の「まとめ」を、まっさらな端末で直接開く（外部の確かめ 12/10：先に「空気」を開かないと PM2.5・黄砂が「—」、
     # 気圧は別の画面で時間ごとの値を読んだかに左右されていた）。帯は「雨・風」（時間ごとの値を表のために読まない項目）から。
