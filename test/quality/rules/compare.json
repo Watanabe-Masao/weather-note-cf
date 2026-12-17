@@ -2009,6 +2009,156 @@
      ]
     }
    ]
+  },
+  {
+   "id": "C27",
+   "rule": "この先 3 日の答え（段3 の 2 つ目、12/17 案 A）：今日の答えの枠に 1 行で、明日から 3 日の最高を前年の同じ日付と比べ、高い・同じ・低いの日の数を言う。相手は前年の同じ日付だけ（閏日は相手なし、ほかの日で埋めない）。向きは表に出す桁どうしの差（N9）。比べられない日（記録が無い・取れない・資料不足・締めの前の速報・閏日）は数えず、比べられた日の数を添える（L2）。1 日も比べられなければ大小を言わない。読み込み中は何も言わない",
+   "weight": "必須",
+   "source": "12/17 段3 の止める線の数え直し（この先の答えの文が無い）、渡辺さん 案 A（決定の札、12/17 15:26）、対応表 shared/claims/questions.ts のこの先（J8）",
+   "scope": "src/aheadAnswer.ts・src/ui/todayAnswer/TodayAnswer.tsx（今日の答えの枠の下の 1 行）",
+   "canon": {
+    "define": "shared/claims/questions.ts（この先の問い）",
+    "compute": "src/aheadAnswer.ts aheadAnswer",
+    "use": [
+     "src/ui/todayAnswer/TodayAnswer.tsx"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/aheadAnswer.ts",
+     "expr": "M.aheadPairs('2026-11-10').map((p) => p.partner)",
+     "expect": [
+      "2025-11-11",
+      "2025-11-12",
+      "2025-11-13"
+     ]
+    },
+    {
+     "module": "src/aheadAnswer.ts",
+     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line",
+     "expect": "明日から3日の最高は、前年の同じ日より高い日が2日・低い日が1日の見込み"
+    },
+    {
+     "module": "src/aheadAnswer.ts",
+     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 18.04}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17.96}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line",
+     "expect": "明日から3日の最高は、前年の同じ日と比べ、高い日が1日・同じ日が1日・低い日が1日の見込み"
+    },
+    {
+     "module": "src/aheadAnswer.ts",
+     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17, \"quality\": {\"max\": \"insufficient\"}}, \"state\": \"ready\"}}]).line",
+     "expect": "明日から3日のうち比べられた2日の最高は、2日とも前年の同じ日より高い見込み"
+    },
+    {
+     "module": "src/aheadAnswer.ts",
+     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line",
+     "expect": "明日から3日のうち比べられた2日の最高は、前年の同じ日より高い日が1日・低い日が1日の見込み"
+    },
+    {
+     "module": "src/aheadAnswer.ts",
+     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"empty\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])",
+     "expect": {
+      "line": null,
+      "loading": true
+     }
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C27-a",
+     "why": "相手を前年の同じ日付でなく、364 日前（前年同曜日）にする（相手の取り違え）",
+     "file": "src/aheadAnswer.ts",
+     "find": ".map((day) => ({ day, partner: sameDateBack(day) }));",
+     "replace": ".map((day) => ({ day, partner: addDays(day, -364) }));",
+     "probe": {
+      "module": "src/aheadAnswer.ts",
+      "expr": "M.aheadPairs('2026-11-10').map((p) => p.partner)"
+     },
+     "catch": [
+      {
+       "file": "test/ahead-answer.test.ts",
+       "test": "この先 3 日の答え：相手と日 明日から 3 日、相手はそれぞれの前年の同じ日付",
+       "wrong": "2025-11-12,2025-11-13,2025-11-14",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C27-b",
+     "why": "表の桁に丸めずに向きを決める（18.04 と 17.96 を「高い」と言う、N9）",
+     "file": "src/aheadAnswer.ts",
+     "find": "const d = roundJma(roundJma(va, digits) - roundJma(vb, digits), digits);",
+     "replace": "const d = va - vb;",
+     "probe": {
+      "module": "src/aheadAnswer.ts",
+      "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 18.04}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17.96}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line"
+     },
+     "catch": [
+      {
+       "file": "test/ahead-answer.test.ts",
+       "test": "この先 3 日の答え：言い方（案 A） 向きは表に出す桁どうしの差：18.04 と 17.96 は表で 18.0 と 18.0 なので「同じ」（N9）",
+       "wrong": "明日から3日の最高は、前年の同じ日より高い日が2日・低い日が1日の見込み",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C27-c",
+     "why": "資料不足の値から向きを作る（DS-10）",
+     "file": "src/aheadAnswer.ts",
+     "find": "  if (seriesInsufficient(a.row, \"max\") || seriesInsufficient(b.row, \"max\")) return null;",
+     "replace": "  if (false) return null;",
+     "probe": {
+      "module": "src/aheadAnswer.ts",
+      "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17, \"quality\": {\"max\": \"insufficient\"}}, \"state\": \"ready\"}}]).line"
+     },
+     "catch": [
+      {
+       "file": "test/ahead-answer.test.ts",
+       "test": "この先 3 日の答え：比べられない日は数えない 前年の同じ日の最高が資料不足（「]」）の日は数えない（DS-10）",
+       "wrong": "明日から3日の最高は、前年の同じ日より高い日が2日・低い日が1日の見込み",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C27-d",
+     "why": "比べられた日の数を添えず、全部の日と比べたように言う（L2）",
+     "file": "src/aheadAnswer.ts",
+     "find": "  const k = dirs.length;",
+     "replace": "  const k = n;",
+     "probe": {
+      "module": "src/aheadAnswer.ts",
+      "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line"
+     },
+     "catch": [
+      {
+       "file": "test/ahead-answer.test.ts",
+       "test": "この先 3 日の答え：比べられない日は数えない 前年の記録が無い日は数えず、比べられた日の数を添える（L2）",
+       "wrong": "明日から3日の最高は、前年の同じ日より高い日が1日・低い日が1日の見込み",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C27-e",
+     "why": "読み込み中に数を言い切る（途中の数）",
+     "file": "src/aheadAnswer.ts",
+     "find": "  if (days.some(({ a, b }) => (a.state === \"empty\" && !a.row) || (b != null && b.state === \"empty\" && !b.row))) return { line: null, loading: true };\n",
+     "replace": "",
+     "probe": {
+      "module": "src/aheadAnswer.ts",
+      "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"empty\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])"
+     },
+     "catch": [
+      {
+       "file": "test/ahead-answer.test.ts",
+       "test": "この先 3 日の答え：比べられない日は数えない 読み込み中（どれかが empty）は何も言わない（途中で数を言い切らない）",
+       "wrong": "明日から3日のうち比べられた2日",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "layers": "層 1 共通・層 2 型（test/support/packages/*.ts、当てる関数は test/quality/packages.test.ts）・層 3 個別。docs/test-quality.md「試験の層」",
@@ -2020,7 +2170,8 @@
    "filledBy": [
     "C01",
     "C09",
-    "C17"
+    "C17",
+    "C27"
    ]
   },
   {
@@ -2028,7 +2179,8 @@
    "hole": "その値の種類に合った桁で丸めているか",
    "must": true,
    "filledBy": [
-    "C16"
+    "C16",
+    "C27"
    ]
   },
   {
