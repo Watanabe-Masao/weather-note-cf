@@ -1967,7 +1967,7 @@
      "catch": [
       {
        "file": "test/ui/radar-brief.test.ts",
-       "test": "雨雲レーダーのチップの言葉 今後の雨の一覧が途中まで（105 分＝あす 1:00 まで）なら、そこまでの雨なし（B08）",
+       "test": "雨雲レーダーのチップの言葉 今後の雨の一覧が途中まで（105 分＝あす 1:00 まで）でも、5 分ごとの予報と重なるこまは使わず、あす 0:15 までの雨なし（B08）",
        "wrong": "23:15まで雨なし",
        "exact": true
       }
@@ -2007,13 +2007,13 @@
      "id": "D22-e",
      "why": "見出しを 15 時間と決め打ちにする（前の形）",
      "file": "src/ui/rainNow/RainNowBoard.tsx",
-     "find": "const label = `この先${span}時間`;",
-     "replace": "const label = \"この先15時間\";",
+     "find": "const hoursLong = (to - from) / 60; // 今後の雨のこまは 1 時間きざみなので、割り切れる",
+     "replace": "const hoursLong = 15;",
      "catch": [
       {
        "file": "test/data/rain-ahead.test.ts",
-       "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分しか無ければ「この先7時間」（15 時間と言わない）",
-       "wrong": "この先15時間",
+       "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分（0:15 まで 5 分ごと、そのあと 6 時間）しか無ければ「0:15から6時間」（15 時間と言わない）",
+       "wrong": "0:15から15時間",
        "exact": true
       }
      ]
@@ -2022,12 +2022,12 @@
      "id": "D22-f",
      "why": "今後の雨の 1 枚に long の印を付けない（カードが見出しの言葉で探すと、「この先7時間」のときに見つからない。12/16 CI の e2e RN0 で見つかった）",
      "file": "src/ui/rainNow/RainNowBoard.tsx",
-     "find": ": { label, long: true, value: missed ? \"雨の予測なし（一部取れず）\"",
-     "replace": ": { label, value: missed ? \"雨の予測なし（一部取れず）\"",
+     "find": ": { label, long: true, span, value: missed ? \"雨の予測なし（一部取れず）\"",
+     "replace": ": { label, span, value: missed ? \"雨の予測なし（一部取れず）\"",
      "catch": [
       {
        "file": "test/data/rain-ahead.test.ts",
-       "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分しか無ければ「この先7時間」（15 時間と言わない）",
+       "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分（0:15 まで 5 分ごと、そのあと 6 時間）しか無ければ「0:15から6時間」（15 時間と言わない）",
        "wrong": "印なし",
        "exact": true
       }
@@ -2318,6 +2318,84 @@
        "file": "test/data/rain-weak.test.ts",
        "test": "0.2mm と 0.6mm が混ざる：量は全部の時間の合計",
        "wrong": "0.6",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D27",
+   "rule": "出どころの違う予報は、同じ時間について言わない：雨雲レーダーの 5 分ごとの予報（降水ナウキャスト）と今後の雨（1 時間の量）。今後の雨の 1 枚とチップの言葉は、届いた 5 分ごとの予報の終わりから先の 1 時間のこまだけで言い、見出しは「◯時から◯時間」（始まりは固定しない）。1 時間のこまが終わりをまたぐなら、そのこまは使わない（12/17 渡辺さん、段3 中の①）",
+   "weight": "必須",
+   "source": "12/17 実機（10:04、1 日の画面で「降りはじめ 10:20ごろ」の隣に「この先14時間 雨の予測なし」）。12:43 渡辺さん「A で直してください」",
+   "scope": "src/ui/rainNow/rainNowData.ts nowcastEnd・hoursAfterNowcast・radarBrief／src/ui/rainNow/RainNowBoard.tsx aheadItems",
+   "canon": {
+    "define": "src/ui/rainNow/rainNowData.ts hoursAfterNowcast",
+    "compute": "src/ui/rainNow/rainNowData.ts hoursAfterNowcast",
+    "use": [
+     "src/ui/rainNow/RainNowBoard.tsx aheadItems",
+     "src/ui/rainNow/rainNowData.ts radarBrief"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D27-a",
+     "why": "1 時間のこまが 5 分ごとの予報の終わりを 1 分またいでも使う（1 分重なる）",
+     "file": "src/ui/rainNow/rainNowData.ts",
+     "find": "return hours.filter((h) => h.m > 0 && h.m - 60 >= end);",
+     "replace": "return hours.filter((h) => h.m > 0 && h.m - 60 >= end - 1);",
+     "catch": [
+      {
+       "file": "test/data/rain-ahead.test.ts",
+       "test": "5 分ごとの予報と今後の雨は、同じ時間について言わない 1 時間のこまが 5 分ごとの終わりを 1 分またぐ（そのこまは使わない）",
+       "wrong": "重なる：-1",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D27-b",
+     "why": "今後の雨を今から数える（前の形：5 分ごとの予報と同じ時間を言う）",
+     "file": "src/ui/rainNow/rainNowData.ts",
+     "find": "return hours.filter((h) => h.m > 0 && h.m - 60 >= end);",
+     "replace": "return hours.filter((h) => h.m > 0);",
+     "catch": [
+      {
+       "file": "test/data/rain-ahead.test.ts",
+       "test": "5 分ごとの予報と今後の雨は、同じ時間について言わない 5 分ごとに雨あり（降りはじめ）・1 時間のこまは時ちょうど",
+       "wrong": "重なる：-60",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D27-c",
+     "why": "チップの言葉だけ前の形（今後の雨を今から数える）",
+     "file": "src/ui/rainNow/rainNowData.ts",
+     "find": "...hoursAfterNowcast(frames, hours)];",
+     "replace": "...hours.filter((f) => f.m > 0)];",
+     "catch": [
+      {
+       "file": "test/ui/radar-brief.test.ts",
+       "test": "雨雲レーダーのチップの言葉 今後の雨の一覧が途中まで（105 分＝あす 1:00 まで）でも、5 分ごとの予報と重なるこまは使わず、あす 0:15 までの雨なし（B08）",
+       "wrong": "あす 1:00まで雨なし",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D27-d",
+     "why": "5 分ごとの予報の言葉に、言う時間を持たせない（重なりを確かめられない）",
+     "file": "src/ui/rainNow/RainNowBoard.tsx",
+     "find": "for (const x of out) x.span = { from: 0, to: end };",
+     "replace": "",
+     "catch": [
+      {
+       "file": "test/data/rain-ahead.test.ts",
+       "test": "5 分ごとの予報と今後の雨は、同じ時間について言わない 5 分ごとに雨なし・1 時間のこまは時ちょうど",
+       "wrong": "重なる：時間の無いこまがある",
        "exact": true
       }
      ]
