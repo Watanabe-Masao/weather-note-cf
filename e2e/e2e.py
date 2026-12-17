@@ -2460,7 +2460,7 @@ with sync_playwright() as p:
         # 12/1：雨雲レーダーの1行は、ひと目の降水の札の中へ。グラフを降水にすると「雨雲レーダー」で開く。
         rtile = pg.locator(".dg-tile", has_text="降水").first
         settle(lambda: "レーダー" in rtile.inner_text(), 10)
-        check("RN00b ひと目の降水の札に雨雲レーダーの言葉（時刻）", re.search(r"レーダー：.*(時台に雨|ごろ雨|いま雨)", rtile.inner_text()) is not None, rtile.inner_text())
+        check("RN00b ひと目の降水の札に雨雲レーダーの言葉（時刻。正時でない 1 時間は「1:05〜2:05に雨」、12/18 RN-06）", re.search(r"レーダー：.*(時台に雨|ごろ雨|いま雨|\d:\d\dに雨)", rtile.inner_text()) is not None, rtile.inner_text())
         rtile.locator("button").first.click(); calm()
         rb = pg.locator(".dg-graph-head button", has_text="雨雲レーダー")
         if rb.count():
@@ -2843,9 +2843,9 @@ with sync_playwright() as p:
         pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-line").click(); calm()
         check("IN9b 気温の欄を押すと気温の面へ", pg.get_attribute(".day-detail", "data-group") == "temp")
         cmp = pg.evaluate("({ heads: [...document.querySelectorAll('.dd-cmp .dd-sum-head')].map(e => e.textContent), rows: [...document.querySelectorAll('.dd-cmp .dd-sum-kv')].map(e => [e.querySelector('.dd-sum-k').textContent, e.querySelector('.dd-sum-v').textContent]) })")
-        check("IN9c 気温の面に、最高気温の比べを全部（昨日・明日…。どの行も「今日より ±n℃」の差 1 つか、差が出せないときは相手の値。12/17 X1）。その下に、この1か月",
+        check("IN9c 気温の面に、最高気温の比べを全部（昨日・明日…。どの行も「今日より n℃高い／低い」の差 1 つか、差が出せないときは相手の値。12/17 X1、12/18 V09 で言葉に）。その下に、この1か月",
               any(h.startswith("最高気温の比べ（今日との差）") for h in cmp["heads"]) and any(k.startswith("昨日") for k, _ in cmp["rows"]) and any(k.startswith("明日") for k, _ in cmp["rows"])
-              and all(re.fullmatch(r"(今日(の予報)?より [+−][\d.]+℃(以上|以下)?|今日(の予報)?とほぼ同じ|[\d.]+℃)", v) for k, v in cmp["rows"] if re.match(r"昨日|先週|明日|来週", k)), str(cmp))
+              and all(re.fullmatch(r"(今日(の予報)?より [\d.]+℃(以上)?(高い|低い)|今日(の予報)?と(ほぼ同じ|同じか(高い|低い))|[\d.]+℃)", v) for k, v in cmp["rows"] if re.match(r"昨日|先週|明日|来週", k)), str(cmp))
         check("IN9d 横にはみ出さない（気温の面の比べ）", no_overflow())
         pg.locator(".item-bar [data-items='summary']").click(); calm()
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()

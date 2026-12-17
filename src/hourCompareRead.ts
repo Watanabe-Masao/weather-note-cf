@@ -6,6 +6,7 @@ import type { WeatherRow } from "../shared/types";
 import type { DetailMetricId } from "./dayDetail";
 import { VISIBILITY_TOP, visibilityDiff } from "./dayDetail";
 import { signedDiff } from "./design/format";
+import { hourlyExtreme } from "./chartMetrics";
 
 /** 2 つの値の差の文字。視程は 20（「20 km 以上」）がからむと「…以下・…以上」か、分からない（visibilityDiff） */
 export const hourDiff = (metricId: DetailMetricId, unit: string, x: number | null, y: number | null): string =>
@@ -84,4 +85,17 @@ export function hourValueWhy(x: {
     hourly: true,
     forecast: x.date > x.today,
   });
+}
+
+/**
+ * 予報の日の札の最高と、グラフの線の最高（表示の矛盾の審査 V02、12/18 渡辺さん「読み取りの欄に両方を並べる」）。
+ * 札は気象庁の予報の最高（日の中の最高）、線は Open-Meteo の毎正時の値で、別の量（U6：線の山はふつう 0.5℃ ほど低い）。
+ * 差は言わない。札が気象庁の予報の値で、線の 24 時間がそろうときだけ。
+ */
+export function dayMaxPair(row: WeatherRow | null | undefined, hours: WeatherRow[] | null | undefined): { tag: number; line: number } | null {
+  const origin = row?.origin as Record<string, string> | undefined;
+  if (row?.type !== "forecast" || origin?.max !== "jma-forecast" || typeof row.max !== "number" || !hours) return null;
+  // 線の最高は、日の値を時間から出す共通の道（src/chartMetrics.ts hourlyExtreme）で。24 時間そろうときだけ。
+  const line = hours.filter((r) => typeof r.temp === "number").length === 24 ? hourlyExtreme(hours, "temp", "max") : null;
+  return line == null ? null : { tag: row.max, line };
 }
