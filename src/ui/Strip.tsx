@@ -106,6 +106,10 @@ export function Strip({ id, dates, center, sync, onSettle, onGesture, renderColu
     if (Math.abs(el.scrollLeft - target) < 1) return;
     // A new window (moved range) or first layout jumps; anything else glides.
     const jump = moved || resized || el.scrollLeft === 0;
+    // 前の滑りの「止まったか」の確かめ（settle）が残っていたら捨てる（rd-23）。残すと、新しい滑りがまだ動き出す前に
+    // 前の位置で止まったと見て、その日（前の日）を選び直していた：滑りが止まってすぐ（約 0.14 秒以内）の ◀ の Enter が効かなかった。
+    window.clearTimeout(s.timer);
+    s.lastLeft = el.scrollLeft;
     s.programmatic = true;
     s.goal = target;
     if (sync) sync.leader = null;
