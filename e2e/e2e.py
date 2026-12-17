@@ -2839,7 +2839,6 @@ with sync_playwright() as p:
               not dup["leadAgain"] and not dup["twice"] and dup["skyMore"] == 0, str(dup))
         pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-line").click(); calm()
         check("IN9b 気温の欄を押すと気温の面へ", pg.get_attribute(".day-detail", "data-group") == "temp")
-        # 予報の値の行は、値の後ろに小さく「見込み」（12/18 rd-25：見出しの（見込み）をやめた）。
         cmp = pg.evaluate("({ heads: [...document.querySelectorAll('.dd-cmp .dd-sum-head')].map(e => e.textContent), rows: [...document.querySelectorAll('.dd-cmp .dd-sum-kv')].map(e => [e.querySelector('.dd-sum-k').textContent, e.querySelector('.dd-sum-v').textContent]) })")
         check("IN9c 気温の面に、最高気温の比べを全部（昨日・明日…。どの行も「今日より ±n℃」の差 1 つか、差が出せないときは相手の値。12/17 X1）。その下に、この1か月",
               any(h.startswith("最高気温の比べ（今日との差）") for h in cmp["heads"]) and any(k.startswith("昨日") for k, _ in cmp["rows"]) and any(k.startswith("明日") for k, _ in cmp["rows"])
