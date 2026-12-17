@@ -11,13 +11,15 @@ import "./todayAnswer.css";
 
 export function TodayAnswer({ store, station, today }: { store: WeatherStore | null; station: string; today: string }) {
   const prev = todayPartner(today);
-  // 取りに行くのは手の空いたとき（Priority.Prefetch）。今日は表の 7 日に入っているので先に届く。前年の同じ日を Visible で頼むと、
-  // 日を送った直後の矢印の Enter が効かないことがあった（12/17 e2e H、360 幅。原因は詰めていない。PR に書いた）。
+  // 前年の同じ日がまだ無いときだけ、手の空いたときに取りに行く（Priority.Prefetch）。今日は表の 7 日に入っている。比較の画面で前年の
+  // 同じ日付と比べているときは、比べる表がもう取っている。いつも頼むと、日を送った直後の矢印の Enter が効かないことがあった
+  // （12/17 e2e H、360・390 幅。頼んだ日が届く時刻が操作と重なった。原因は詰めていない。PR に書いた）。
+  const need = !!store && !!prev && store.getDay(station, prev).state === "empty";
   useEffect(() => {
-    if (!store) return;
-    store.prefetch(station, prev ? [today, prev] : [today], "today-answer", Priority.Prefetch);
+    if (!store || !need || !prev) return;
+    store.prefetch(station, [prev], "today-answer", Priority.Prefetch);
     return () => store.prefetch(station, [], "today-answer");
-  }, [store, station, today, prev]);
+  }, [store, station, prev, need]);
   if (!store) return null;
   const a = store.getDay(station, today);
   const b = prev ? store.getDay(station, prev) : null;
