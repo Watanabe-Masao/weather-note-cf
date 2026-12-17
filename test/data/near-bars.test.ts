@@ -68,3 +68,36 @@ describe("過ぎた日どうしの比べには、スライダーを出さない"
     expect(t).toBe("前週の日曜（日の最高） この日より +2.0℃、前日（日の最高） この日より −1.5℃、翌日（日の最高） この日より +1.0℃｜スライダーなし");
   });
 });
+
+// 表示の矛盾の審査 V12（12/18）：スライダーを動かしたら、同じ画面の見出しの文の比べも同じ T で言う（前は時計の T のままで、棒と食い違った）。
+// 要約のカード（1 日の形）は、ひと目（DayGlance、差の棒）と見出しの文（.dg-lead）を同じ画面に出す。
+const { DaySummaryCard } = await import("../../src/ui/DaySummaryCard");
+// 雨の無い今日（見出しの文が前後の日の比べになるように。ほかの材料は上と同じ）。
+const dryStore = () =>
+  storeWith(FIXED, { ...rows, [TODAY]: day(TODAY, "forecast", 15, 8, 0) }, { [TODAY]: hours(TODAY, 12.0, 18.9).slice(0, 15), [PREV]: hours(PREV, 14.0, 17.0, 21.0), [PREV_WEEK]: hours(PREV_WEEK, 13.5, 16.0) }, { hoursAsked: [TODAY, PREV, PREV_WEEK] });
+describe("スライダーの T を見出しの文も読む（V12）", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(at("15:30")));
+  });
+  afterEach(() => vi.useRealTimers());
+  const card = (then: ((b: HTMLElement) => void) | null) =>
+    renderPart(DaySummaryCard as never, { store: dryStore(), station: STATION, ask: { date: TODAY, other: null }, typhoons: { list: [], state: "ready" }, onClose: () => {} } as never, then, (b) => {
+      const all = b.textContent ?? "";
+      return [...all.matchAll(/(\d+)時までの最高気温/g)].map((m) => m[1]).join(",") + "｜" + (b.querySelector(".nb-t-v")?.textContent ?? "");
+    });
+  it("時計のまま：見出しも棒も 15 時まで", () => {
+    const t = card(null);
+    expect(t.endsWith("｜15時まで")).toBe(true);
+    const ts = t.split("｜")[0].split(",").filter(Boolean);
+    expect(ts.length).toBeGreaterThan(0);
+    expect(ts.every((x) => x === "15")).toBe(true);
+  });
+  it("12 時にすると、見出しの文の比べも 12 時まで（15 時までの文が残らない）", () => {
+    const t = card(slide(12));
+    expect(t.endsWith("｜12時まで")).toBe(true);
+    const ts = t.split("｜")[0].split(",").filter(Boolean);
+    expect(ts.length).toBeGreaterThan(0);
+    expect(ts.every((x) => x === "12")).toBe(true);
+  });
+});
