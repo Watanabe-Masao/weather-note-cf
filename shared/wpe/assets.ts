@@ -85,6 +85,7 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
   // 終わりから続いた日の数（2026-12-18 ウィジェットに要る型の 1 つ目）。画面にはまだつながない。契約は shared/wpe/ops/streak.ts の頭。
   // 文字は最初に読む JS に入るので短く（上限 scripts/bundle-budget.json）
   "agg.streak@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。欠けは下限・上限。下限 0 は否定にしない` },
+  "agg.extreme@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。欠けは最低が上限` },
   "radiation.midday@1": { verification: "no-research", dataUses: ["past-observed", "today-partial", "forecast"], claimUses: ["fact"], published: true, limits: `${QUALITY}。日本時間 10〜14時の水平面の全天日射の平均（W/㎡）。朝夕・1日全体・瞬間最大・直射光だけの強さは表さない。予報は Open-Meteo の日射（前1時間の平均）を取得の契約の換算で受け、観測と混ぜない（外部審査 12/6）` },
   "series.features@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1"], limits: `${QUALITY}。段 2（予定の型）` },
   "temp.change@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1", "temp.fallSharp@2"], limits: `${QUALITY}。段 2（予定の型）。直接は公開しない（12/8 M3b 設計審査：temp.fallSharp@2 の構成資産としてだけ使う）` },

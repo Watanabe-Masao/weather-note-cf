@@ -104,5 +104,14 @@
    "value": 1,
    "unit": "mm"
   }
+ },
+ "period.lowestMin": {
+  "rev": 1,
+  "op": "agg.extreme@1",
+  "var": "day.min",
+  "params": {
+   "lowest": 1
+  },
+  "threshold": null
  }
 }
