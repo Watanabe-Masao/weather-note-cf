@@ -9,6 +9,7 @@
 import { sunshineDayHours } from "./brightness";
 import { dayEdges, type Where } from "./dayParts";
 import type { WeatherRow } from "./types";
+import { meets, TH } from "./weatherThresholds";
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -18,11 +19,11 @@ export function dayLengthHours(date: string, station: Where): number {
   return (e.set - e.rise) / 60;
 }
 
-/** Sunshine share at or above this: 晴. Between: 曇時々晴. Below the lower one: 曇. */
-export const SUNNY_SHARE = 0.6;
-export const CLOUDY_SHARE = 0.25;
-/** Precipitation (mm) from which the day counts as rainy. */
-export const RAINY_MM = 1;
+/**
+ * 推定の天気の線は、判定条件の正本（shared/weatherThresholds.ts の estimatedSunny・estimatedPartlySunny・estimatedRainyDay）。
+ * 日照の割合が estimatedSunny 以上で 晴、estimatedPartlySunny 以上で 曇時々晴、それ未満は 曇（表示の矛盾の審査 V15、12/18）。
+ */
+const sunWord = (share: number) => (meets(TH.estimatedSunny, share) ? "晴" : meets(TH.estimatedPartlySunny, share) ? "曇時々晴" : "曇");
 
 /** The weather estimated from a measured day's values, or null when they are not enough. */
 export function estimateDayWeather(row: WeatherRow, station: Where): string | null {
@@ -32,9 +33,9 @@ export function estimateDayWeather(row: WeatherRow, station: Where): string | nu
   const sun = num(row.sun);
   const share = sun == null ? null : sun / sunshineDayHours(row.date, station); // against the sunshine it could have had (#132)
   if (snow != null && snow > 0) return "雪";
-  if (rain != null && rain >= RAINY_MM) return share != null && share >= SUNNY_SHARE ? "晴時々雨" : share != null && share >= CLOUDY_SHARE ? "曇時々雨" : "雨";
+  if (rain != null && meets(TH.estimatedRainyDay, rain)) return share == null ? "雨" : { 晴: "晴時々雨", 曇時々晴: "曇時々雨", 曇: "雨" }[sunWord(share)];
   if (share == null) return null;
-  return share >= SUNNY_SHARE ? "晴" : share >= CLOUDY_SHARE ? "曇時々晴" : "曇";
+  return sunWord(share);
 }
 
 /**
@@ -86,7 +87,7 @@ export function hoursWeather(rows: WeatherRow[], hours: readonly number[], stati
   const sun = day.map((r) => num(r.sun)).filter((v): v is number => v != null);
   if (sun.length < minSun) return { text: null, estimated: false };
   const share = sun.reduce((a, b) => a + b, 0) / sun.length;
-  return { text: share >= SUNNY_SHARE ? "晴" : share >= CLOUDY_SHARE ? "曇時々晴" : "曇", estimated: true };
+  return { text: sunWord(share), estimated: true };
 }
 
 /**

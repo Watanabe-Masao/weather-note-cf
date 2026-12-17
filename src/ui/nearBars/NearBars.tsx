@@ -1,12 +1,12 @@
 // ひと目の最高気温の比べ（X1 PR 5c、12/17 渡辺さん 21:09「C で。後、スライダーで時間を変えれるように」）：
 // 今日（この日）を真ん中の線にした差の棒。左は低い、右は高い。昨日・先週とは 1〜T 時の最高どうし、明日とは予報どうし（斜線）。
-// 数は差 1 つ（その日 − 見ている日）で、1 日の画面の比べの行と同じ（shared/x1/near.ts nearView を両方が使う）。
+// 差は言葉 1 つ（主語はその日：「1.9℃低い」。符号で言わない、V09）で、1 日の画面の比べの行と同じ（shared/x1/near.ts nearView を両方が使う）。
 // スライダーで T（何時までの最高で比べるか）を 1 時から今の時まで変えられる。明日との比べ（予報どうし）は T に関わらない。
-import { useState } from "react";
+import { useEffect } from "react";
 import { addDays } from "../../../shared/dates";
 import { formatNumber } from "../../../shared/numbers";
 import { nearAll, nearView, type NearView } from "../../../shared/x1/near";
-import { tOf } from "../../../shared/x1/types";
+import { setNearPick, useNearTime } from "./nearPick";
 import type { WeatherStore } from "../../data/store";
 import { useX1Hours, x1InputOf } from "../../data/x1/input";
 import { DATA } from "../../design/tokens";
@@ -24,24 +24,20 @@ const W = 340;
 const ROW_H = 36;
 /** 真ん中の線（左は名前の欄）と、差の棒のいちばん長い長さ（両側に差の数の文字の場所を残す）。 */
 const MID = 212;
-const MAX_LEN = 62;
+const MAX_LEN = 44;
 /** 棒のいちばん長い長さに当たる差。いちばん大きい差が端に収まるよう縮める（3℃ より小さい差は 3℃ の幅で描く）。描くための値で、文には出さない。 */
 const span = (views: NearView[]) => views.reduce((m, v) => (Math.abs(v.vsSeen?.d ?? 0) > m ? Math.abs(v.vsSeen!.d) : m), 3);
 
 /** 差が出せないわけの短い言葉。 */
 const WHY: Record<NonNullable<NearView["why"]>, string> = { wait: "観測待ち", none: "値が無い", refused: "比べない", range: "向きが決まらない" };
 
-/** 時（日本時間）の 30 分。T をこの時にする時計。 */
-const atHour = (date: string, h: number) => Date.parse(`${date}T${String(h).padStart(2, "0")}:30:00+09:00`);
-
 export function NearBars({ store, station, date, today, nameOf }: { store: WeatherStore | null; station: string; date: string; today: string; nameOf: (w: Who) => string }) {
-  const nowT = tOf(Date.now());
-  const [pick, setPick] = useState<{ date: string; T: number } | null>(null);
+  // スライダーで選んだ T（この日を開いている間だけ。日を変えたら今の時に戻す）。今の時より先は選べない。
+  // 見出しの文も同じ T を読む（nearPick.ts、表示の矛盾の審査 V12）。棒が消えたら時計に戻す。
+  const { T, nowT, now } = useNearTime(station, date, today);
+  useEffect(() => () => setNearPick(null), []);
   useX1Hours(store, "glance", station, date, today, nowT);
   if (!store) return null;
-  // スライダーで選んだ T（この日を開いている間だけ。日を変えたら今の時に戻す）。今の時より先は選べない。
-  const T = pick && pick.date === date ? Math.min(pick.T, nowT) : nowT;
-  const now = T === nowT ? Date.now() : atHour(today, T);
   const x = x1InputOf(store, station, date, today, now);
   const all = nearAll(x, date, today);
   const views = ROWS.map((r) => ({ ...r, v: nearView(all[[-7, -1, 1, 7].indexOf(r.off)]!, r.off) }));
@@ -59,9 +55,9 @@ export function NearBars({ store, station, date, today, nameOf }: { store: Weath
   return (
     <figure className="nb">
       <figcaption className="ds-note">
-        真ん中の線が{here}。左は{here}より低い、右は高い（数は その日 − {here}）。{usesT ? `昨日・先週とは${T}時までの最高どうし、` : ""}明日とは予報どうし（斜線）
+        真ん中の線が{here}。左は{here}より低い日、右は高い日。{usesT ? `昨日・先週とは${T}時までの最高どうし、` : ""}明日とは予報どうし（斜線）
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} className="dg-chart" role="img" aria-label={views.map((r) => `${label(r)}（${sub(r.v)}） ${r.v.vsSeen ? `${here}${r.v.fc ? "の予報" : ""}より ${word(r.v)}` : word(r.v)}`).join("、")}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="dg-chart" role="img" aria-label={views.map((r) => `${label(r)}（${sub(r.v)}） ${r.v.vsSeen ? `${here}${r.v.fc ? "の予報" : ""}${/^(ほぼ)?同じ/.test(word(r.v)) ? "と" : "より "}${word(r.v)}` : word(r.v)}`).join("、")}>
         <defs>
           <pattern id="nb-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="5" stroke={DATA.hot} className="dg-hatch" />
@@ -96,7 +92,7 @@ export function NearBars({ store, station, date, today, nameOf }: { store: Weath
       </svg>
       {usesT && nowT > 1 && (
         <div className="nb-t">
-          <Slider min={1} max={nowT} step={1} thumbs={[{ value: T, label: "何時までの最高で比べるか", valueText: `${T}時まで`, onChange: (v) => setPick({ date, T: v }) }]} />
+          <Slider min={1} max={nowT} step={1} thumbs={[{ value: T, label: "何時までの最高で比べるか", valueText: `${T}時まで`, onChange: (v) => setNearPick({ station, date, T: v }) }]} />
           <span className="nb-t-v">{T}時まで</span>
         </div>
       )}

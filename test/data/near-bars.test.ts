@@ -50,10 +50,10 @@ describe("ひと目の最高気温の差の棒（15 時半）", () => {
   });
   afterEach(() => vi.useRealTimers());
   it("相手ごとに、何と比べたかと差 1 つ：昨日・先週とは 15 時までどうし、明日とは今日の予報どうし。表の昨日（21.0）とは比べない", () => {
-    expect(read()).toBe("先週の日曜（15時まで） 今日より −2.9℃、昨日（15時まで） 今日より −1.9℃、明日（予報どうし） 今日の予報より +9.0℃｜15時まで");
+    expect(read()).toBe("先週の日曜（15時まで） 今日より 2.9℃低い、昨日（15時まで） 今日より 1.9℃低い、明日（予報どうし） 今日の予報より 9.0℃高い｜15時まで");
   });
   it("スライダーで 12 時までにすると、昨日・先週との比べは 12 時までどうし（明日との比べは変わらない）", () => {
-    expect(read(slide(12))).toBe("先週の日曜（12時まで） 今日より +1.5℃、昨日（12時まで） 今日より +2.0℃、明日（予報どうし） 今日の予報より +9.0℃｜12時まで");
+    expect(read(slide(12))).toBe("先週の日曜（12時まで） 今日より 1.5℃高い、昨日（12時まで） 今日より 2.0℃高い、明日（予報どうし） 今日の予報より 9.0℃高い｜12時まで");
   });
 });
 
@@ -65,6 +65,33 @@ describe("過ぎた日どうしの比べには、スライダーを出さない"
   afterEach(() => vi.useRealTimers());
   it("先週の日曜（12/6、16.0）を見る：前後の日は日の最高どうしで、スライダーは無い", () => {
     const t = renderPart(DayGlance as never, { store: store(), station: STATION, date: PREV_WEEK, today: TODAY, kind: "確定" } as never, null, (b) => `${b.querySelector(".nb svg")?.getAttribute("aria-label") ?? "（差の棒が無い）"}｜${b.querySelector(".nb-t") ? "スライダーあり" : "スライダーなし"}`);
-    expect(t).toBe("前週の日曜（日の最高） この日より +2.0℃、前日（日の最高） この日より −1.5℃、翌日（日の最高） この日より +1.0℃｜スライダーなし");
+    expect(t).toBe("前週の日曜（日の最高） この日より 2.0℃高い、前日（日の最高） この日より 1.5℃低い、翌日（日の最高） この日より 1.0℃高い｜スライダーなし");
+  });
+});
+
+// 表示の矛盾の審査 V12（12/18）：スライダーを動かしたら、同じ画面の見出しの文の比べも同じ T で言う（前は時計の T のままで、棒と食い違った）。
+// 要約のカード（1 日の形）は、ひと目（DayGlance、差の棒）と見出しの文（.dg-lead）を同じ画面に出す。
+const { DaySummaryCard } = await import("../../src/ui/DaySummaryCard");
+// 雨の無い今日（見出しの文が前後の日の比べになるように。ほかの材料は上と同じ）。
+const dryStore = () =>
+  storeWith(FIXED, { ...rows, [TODAY]: day(TODAY, "forecast", 15, 8, 0) }, { [TODAY]: hours(TODAY, 12.0, 18.9).slice(0, 15), [PREV]: hours(PREV, 14.0, 17.0, 21.0), [PREV_WEEK]: hours(PREV_WEEK, 13.5, 16.0) }, { hoursAsked: [TODAY, PREV, PREV_WEEK] });
+describe("スライダーの T を見出しの文も読む（V12）", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(at("15:30")));
+  });
+  afterEach(() => vi.useRealTimers());
+  const card = (then: ((b: HTMLElement) => void) | null) =>
+    renderPart(DaySummaryCard as never, { store: dryStore(), station: STATION, ask: { date: TODAY, other: null }, typhoons: { state: "ok", typhoons: [], at: null }, onClose: () => {} } as never, then, (b) => {
+      const all = b.textContent ?? "";
+      const ts = [...new Set([...all.matchAll(/(\d+)時までの最高気温/g)].map((m) => `${m[1]}時まで`))];
+      return `見出し ${ts.join("・") || "（比べの文が無い）"}｜棒 ${b.querySelector(".nb-t-v")?.textContent ?? "（スライダーが無い）"}`;
+    });
+  // 読む物：見出しの文に出る「◯時までの最高気温」の◯（重ねずに並べる）と、スライダーの横の言葉。
+  it("時計のまま：見出しも棒も 15 時まで", () => {
+    expect(card(null)).toBe("見出し 15時まで｜棒 15時まで");
+  });
+  it("12 時にすると、見出しの文の比べも 12 時まで（15 時までの文が残らない）", () => {
+    expect(card(slide(12))).toBe("見出し 12時まで｜棒 12時まで");
   });
 });

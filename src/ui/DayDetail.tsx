@@ -66,6 +66,7 @@ import { DayGlance } from "./DayGlance";
 import { dateLabel } from "../design/format";
 import { ModalSheet } from "./ModalSheet";
 import { formatNumber } from "../../shared/numbers";
+import { useNearTime } from "./nearBars/nearPick";
 
 interface Props {
   store: WeatherStore | null;
@@ -107,7 +108,9 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const typhoonSay = typhoonSentence(typhoon);
   // 前後の日との比べの材料（X1 PR 5a）：要る時間の行を頼み（D2）、店から作る。12/17 の時点では、気づきの文はまだ読まない。
   useX1Hours(store, "day", station, date, today, jstHour());
-  const dayIn = dayInputOf(store, station, date, today, typhoonSay, Date.now());
+  // 見出しの前後の日の比べは、ひと目の差の棒のスライダーと同じ T で（表示の矛盾の審査 V12）。
+  const near = useNearTime(station, date, today);
+  const dayIn = dayInputOf(store, station, date, today, typhoonSay, near.now);
   const picked = pick(dayInsights(dayIn), "day");
   // 見出しで言った数字は、項目の行で繰り返さない（数字は1か所、2026-11-29 渡辺さん）。
   const saysNextMorning = picked.lead?.kind === "day.nextMorning" || picked.sections.some((x) => x.items.some((i) => i.kind === "day.nextMorning"));
@@ -361,7 +364,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
                     kind="quiet"
                     className="dd-sum-line"
                     onClick={() => (setTextOpen(false), l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))}
-                    aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.rows.map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? "の見込み" : ""}`.trim()))].join("、")}。押すと${l.label}の画面`}
+                    aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.rows.map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? (/い$/.test(`${r.d ?? r.v}`) ? "見込み" : "の見込み") : ""}`.trim()))].join("、")}。押すと${l.label}の画面`}
                   >
                     {/* 項目名は欄の左上、矢印は右上、本文はその下に全幅で（11/30：横に並べると本文が狭く、日付や単位が途中で折れる）。 */}
                     <span className="dd-sum-label">{l.label}</span>

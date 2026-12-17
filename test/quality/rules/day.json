@@ -1331,16 +1331,19 @@
   },
   {
    "id": "D14",
-   "rule": "1 日の画面の前後の日の比べ（dayFlow）は X1 の主張から：昨日・先週とは、片側が今日なら 1〜T 時の最高どうし（T は時計）、過ぎた日どうしなら日の最高どうし。明日・来週とは予報どうし（量が同じときだけ。今日ここまでの観測とは比べない）。短い形の数は差の 1 つ（その日 − 見ている日）、差が出せないときは相手の値。何時までの値かを相手の名前に添える。1 日の画面の文字のまとめの見出しは、呼ぶ側でも「今日の今日ここまで」と重ねない（K2-06）",
+   "rule": "1 日の画面の前後の日の比べ（dayFlow）は X1 の主張から：昨日・先週とは、片側が今日なら 1〜T 時の最高どうし（T は時計）、過ぎた日どうしなら日の最高どうし。明日・来週とは予報どうし（量が同じときだけ。今日ここまでの観測とは比べない）。短い形は差の 1 つを言葉で（主語はその日：「今日より 1.9℃低い」。符号で言わない：比較の画面の「対象 − 比較」と逆に読めるため、表示の矛盾の審査 V09、12/18 渡辺さん）、差が出せないときは相手の値。ひと目の差の棒のスライダーで選んだ T は、同じ画面の見出しの文の比べも読む（V12）。何時までの値かを相手の名前に添える。1 日の画面の文字のまとめの見出しは、呼ぶ側でも「今日の今日ここまで」と重ねない（K2-06）",
    "weight": "必須",
-   "source": "12/17 渡辺さん E1〜E5（Project『決定_X1のE1とE2_2026-12-17』）と 19:05 の言い方の案。前は 12/15 の K3-05（今日ここまでの最高との差）",
+   "source": "12/17 渡辺さん E1〜E5（Project『決定_X1のE1とE2_2026-12-17』）と 19:05 の言い方の案。前は 12/15 の K3-05（今日ここまでの最高との差）。12/18 表示の矛盾の審査 V09（言葉で言う）・V12（スライダーの T を見出しにも）",
    "scope": "shared/insights/day.ts dayFlow（day.flowAhead・day.flowBack）と 1 日の画面の文字のまとめ",
    "canon": {
     "define": "shared/x1/question.ts question・shownDiff、shared/x1/near.ts nearAll",
     "compute": "shared/insights/day.ts nearFlow",
     "use": [
      "src/ui/DayDetail.tsx 文字のまとめ",
-     "src/data/x1/input.ts x1InputOf"
+     "src/data/x1/input.ts x1InputOf",
+     "src/ui/nearBars/NearBars.tsx ひと目の差の棒",
+     "src/ui/nearBars/nearPick.ts スライダーの T",
+     "src/ui/DaySummaryCard.tsx 要約のカードの見出し"
     ]
    },
    "answers": [],
@@ -1387,6 +1390,36 @@
        "test": "1 日の画面の文字のまとめ（親を描く。時計は 15 時半） まとめの気温の欄の読み上げ：明日は今日の予報との差（今日ここまでの観測との差ではない）。昨日の行は気温の面に（11/30 の置き場所）",
        "wrong": "true, false, true",
        "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D14-d",
+     "why": "短い形を符号に戻す（「今日より −1.9℃」。比較の画面の「対象 − 比較」と逆の符号に読める、V09）",
+     "file": "shared/insights/day.ts",
+     "find": "return `${f1(Math.abs(d))}℃${kind === \"fixed\" ? \"\" : \"以上\"}${d > 0 ? \"高い\" : \"低い\"}`;",
+     "replace": "return `${d > 0 ? \"+\" : \"−\"}${f1(Math.abs(d))}℃${kind === \"lower\" ? \"以上\" : kind === \"upper\" ? \"以下\" : \"\"}`;",
+     "catch": [
+      {
+       "file": "test/data/near-bars.test.ts",
+       "test": "ひと目の最高気温の差の棒（15 時半） 相手ごとに",
+       "wrong": "先週の日曜（15時まで） 今日より −2.9℃",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D14-e",
+     "why": "要約のカードの見出しの比べを時計の T に戻す（スライダーで 12 時にしても見出しは 15 時まで、V12）",
+     "file": "src/ui/DaySummaryCard.tsx",
+     "find": "typhoonSentence(typhoon), near.now)",
+     "replace": "typhoonSentence(typhoon), Date.now())",
+     "catch": [
+      {
+       "file": "test/data/near-bars.test.ts",
+       "test": "スライダーの T を見出しの文も読む（V12） 12 時にすると",
+       "wrong": "見出し 15時まで｜棒 12時まで",
+       "exact": true
       }
      ]
     }
