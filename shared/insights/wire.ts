@@ -6,6 +6,7 @@
 import { addDays, isDay } from "../dates";
 import type { WeatherRow } from "../types";
 import type { DayInput, PairInput, Sky } from "./types";
+import { fromWireX1, type WireX1 } from "../x1/wire";
 
 /**
  * 版。2（12/14 段2 工程8b）：日ごとに品質の印を足した（q.rain = "none"：気象庁の表の「--」）。前は品質を送らず、Worker が作り直す文で
@@ -13,7 +14,11 @@ import type { DayInput, PairInput, Sky } from "./types";
  * Worker は 1 と 2 の両方を受ける（古い端末が 1 を送ってくる間）。
  */
 export const WIRE_V = 2;
-const WIRE_ACCEPT = [1, 2];
+/**
+ * 3（12/17 X1 PR 4）：見ている日の前後の日との比べの材料（x1、shared/x1/wire.ts）を足した。Worker を先に公開するので、受けるのは 1〜3、
+ * 端末が送るのはまだ 2（端末を 3 にするのは画面を X1 にする PR 5。構想書 7 章：どの公開の時点でも端末と Worker の意味が食い違わない）。
+ */
+const WIRE_ACCEPT = [1, 2, 3];
 
 /** 1日分：d 日付、t 実績（a）か予報（f）、あとは数字（無ければ省く）。 */
 export interface WireDay {
@@ -31,15 +36,17 @@ export interface WireDay {
 }
 
 export interface WireDayInput {
-  v: 1 | 2;
+  v: 1 | 2 | 3;
   scope: "day";
   date: string;
   today: string;
   days: WireDay[];
+  /** 前後の日との比べの材料（版 3 から。無ければ X1 の比べだけを止める）。 */
+  x1?: WireX1;
 }
 
 export interface WirePairInput {
-  v: 1 | 2;
+  v: 1 | 2 | 3;
   scope: "pair";
   target: string;
   compare: string;
@@ -146,9 +153,17 @@ export function fromWire(body: unknown): { scope: "day"; input: DayInput } | { s
     }
     const sorted = [...by.values()].sort((p, q) => (p.date < q.date ? -1 : 1));
     const at = (k: number) => by.get(addDays(date, k)) ?? null;
+    // 前後の日との比べの材料：版 3 で、送ってきたときだけ確かめて受ける。古い形（1・2）や、無いときは null（X1 の比べだけ止まる）。
+    let x1: DayInput["x1"] = null;
+    if (b.x1 != null) {
+      if (b.v !== 3) bad("この版では比べの材料を送れません。");
+      const got = fromWireX1(b.x1, date, b.today as string);
+      if (typeof got === "string") bad(got);
+      x1 = got as Exclude<typeof got, string>;
+    }
     return {
       scope: "day",
-      input: { date, today: b.today as string, row: at(0), prev: at(-1), next: at(1), prevWeek: at(-7), nextWeek: at(7), before: sorted.filter((r) => r.date < date), after: sorted.filter((r) => r.date > date), typhoon: null, rest: null },
+      input: { date, today: b.today as string, row: at(0), prev: at(-1), next: at(1), prevWeek: at(-7), nextWeek: at(7), before: sorted.filter((r) => r.date < date), after: sorted.filter((r) => r.date > date), typhoon: null, rest: null, x1 },
     };
   }
   if (b.scope === "pair") {
