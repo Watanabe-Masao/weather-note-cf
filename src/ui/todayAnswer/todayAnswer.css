@@ -4,3 +4,4 @@
 .ta-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; font-size: var(--size-sm); color: var(--ink-primary); font-variant-numeric: tabular-nums; }
 .ta-none { margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
 .ta-wait { min-height: 3lh; } /* 読み込み中：3 文の場所を取っておく（あとから出て表が下に動かないように。12/17 e2e H、360 幅） */
+.ta-ahead { margin: 0; min-height: 1lh; font-size: var(--size-sm); color: var(--ink-primary); } /* この先 3 日の答え（1 行、読み込み中も場所を取る） */
