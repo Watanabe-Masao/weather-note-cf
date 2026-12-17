@@ -8,6 +8,7 @@ import time
 import json, re, sys, datetime, random, threading, http.server, functools, os, traceback
 import math as _math
 from playwright.sync_api import sync_playwright
+from typhoon_fixture import TYPHOON_NOW, TYPHOON_TRACKS  # 台風の作りものの値（12/17、行数の上限で分けた）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The same wide face everywhere (DejaVu Sans is on CI and here, and is wider than the phones' faces),
@@ -42,8 +43,8 @@ def row0(d, kind="actual"):
             "dayWeather": SKY[d.toordinal() % len(SKY)], "snow": (2.0 if (d.year, d.day) == (2025, 8) else 0), "pressure": round(1012 + 8 * r.random(), 1), "gust": round(6 + 6 * r.random(), 1), "humidityMin": round(30 + 20 * r.random()), "sun": round(9 * r.random(), 1), "temp": round(mx - 4, 1), "raw": {"max": str(mx)}, "quality": {}, "unpublished": []}
 
 def hourly_day(d):
-    # 時間ごとの表の作りものの 1 日（/api/hourly）。今日の 1〜12 時は観測、13 時からと先の日は予報の行。今日の観測は /api/current も同じ行を返す。
-    import math
+    # 時間ごとの表の作りものの 1 日（/api/hourly）。今日の 1〜12 時は観測で、/api/current も同じ行を返す。
+    math = _math
     base = row(d)
     rows = []
     for n in range(1, 25):
@@ -63,17 +64,6 @@ def hourly_day(d):
 ME = {"id": "u1", "loginId": "masao", "name": "渡辺", "role": "admin", "research": {"granted": True, "version": 2, "at": 1762800000000}, "consentVersion": 2, "researchWeather": {"granted": True, "version": 1, "at": 1764300000000}, "weatherConsentVersion": 1, "researchFrost": {"granted": True, "version": 1, "at": 1764600000000}, "frostConsentVersion": 1, "photoCount": 3}
 LOGGED_IN = os.environ.get("WN_LOGGED_OUT") != "1"
 
-# 近づいている台風 (/api/typhoon): one made-up typhoon (台風14号 テスト) south of Kochi, its 強風域 holding
-# the station and its 暴風警戒域 ahead over it.
-TYPHOON_NOW = {"ok": True, "fetchedAt": "2026-11-10T00:00:00Z", "typhoons": [{
-    "tc": "TC2699", "number": 14, "name": "テスト", "category": "台風", "scale": "大型", "intensity": "強い",
-    "issued": "2026-11-10T09:45:00+09:00",
-    "at": {"lat": 31.8, "lon": 133.4, "location": "足摺岬の南東約120km", "course": "北北東", "speedKmh": 25},
-    "pressure": 960, "wind": 40, "gust": 55,
-    "gale": {"lat": 31.9, "lon": 133.5, "km": 400}, "storm": {"lat": 31.8, "lon": 133.4, "km": 150},
-    "warning": [{"lat": 31.9, "lon": 133.5, "km": 180}, {"lat": 34.0, "lon": 134.5, "km": 220}],
-    "warningTimes": ["2026-11-10T09:00:00+09:00", "2026-11-11T21:00:00+09:00"],
-    "ahead": [{"validtime": "2026-11-10T21:00:00+09:00", "hours": 12, "center": [33.5, 134.0], "circleKm": 60}]}]}
 # 雨の見込み（確認用）: the frames as /api/rain-now builds them (now = 12:00 JST, the fixed clock), and made-up
 # tiles (a band of rain moving north-east, drawn in plain Python: no imaging library on CI). One past frame
 # (11:30) and one hourly frame (18:30〜19:30) answer 404, to show 「取れなかった」.
@@ -331,27 +321,12 @@ def api(path, q):
     if path == "/api/sun":
         return {"date": q["date"], "sunrise": q["date"] + "T06:31", "sunset": q["date"] + "T17:12"}
     if path == "/api/current":
-        # 今日の観測（アメダスの速報、12/17 rd-26）：決まった時計（12時）までに過ぎた 1〜12 時を、時間ごとの表（/api/hourly）の今日の行と
-        # 同じ値で、観測の行として返す。前は空で、今日の過ぎた時間が予報の行のまま残り、前後の日の比べの今日の側（1〜T 時の最高）が
-        # 「値が無い」になっていた（#1140 の記録して保留）。最新の 10 分の値（latest）は、ほかの画面の手順に響くので今までどおり無し。
+        # 今日の過ぎた 1〜12 時の観測（12/17 rd-26、#1140 の保留：前は空で今日の側が「値が無い」）。最新の 10 分の値は今までどおり無し。
         h = hourly_day(TODAY)
         return {"rows": [dict(r, provider="JMA-amedas", provisional=True, observedAt=f"{r['n']:02d}:00") for r in h if r["type"] == "actual"], "latest": None}
     if path == "/api/recent":
         return {"daily": row(datetime.date.fromisoformat(q["date"])), "rows": []}
     return {"error": "nope"}
-
-# 台風の進路 (shared/typhoon.ts, compact): one made-up typhoon (2026年 99号) crossing Kochi on 20 October
-# 2026 (UTC), its 強風域 300 km all round and its 暴風域 80 km.
-def _ty_hours(y, m, d, h): return int(datetime.datetime(y, m, d, h, tzinfo=datetime.timezone.utc).timestamp() // 3600)
-TYPHOON_TRACKS = {"v": 1, "source": "e2e", "built": "2026-11-01T00:00:00Z", "storms": [{"y": 2026, "n": 99, "name": "E2E", "p": [
-    [_ty_hours(2026, 10, 19, 18), 5, 310, 1335, 960, [300, 300, -1], [80, 80, -1]],
-    [_ty_hours(2026, 10, 20, 0), 5, 335, 1335, 965, [300, 300, -1], [80, 80, -1]],
-    [_ty_hours(2026, 10, 20, 6), 5, 360, 1340, 975, [250, 250, -1], []],
-]}, {"y": 2025, "n": 98, "name": "E2E2", "p": [
-    [_ty_hours(2025, 11, 4, 18), 5, 310, 1335, 970, [300, 300, -1], []],
-    [_ty_hours(2025, 11, 5, 0), 5, 335, 1335, 975, [300, 300, -1], []],
-    [_ty_hours(2025, 11, 5, 6), 5, 360, 1340, 985, [250, 250, -1], []],
-]}]}
 
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -1411,8 +1386,7 @@ with sync_playwright() as p:
         if os.environ.get("WN_SUN"): pg.locator(".sun-card").screenshot(path=os.environ["WN_SUN"] + "-pan.png")
         check("SS2r なぞって見る窓：はじめは太陽（南）、左へ 1/3 なぞると約 30° 西へ、← で 5° 戻る", h0.startswith("南") and az_of(h1) is not None and 25 <= az_of(h1) - az_of(h0) <= 35 and az_of(h1) - az_of(h2) == 5 and pg.locator(".sky-view.window").count() == 0, (h0, h1, h2))
         # 空の絵（β、11/27）：入れると窓の空が Canvas の空の絵に。細かい目盛りと通り道は「軌道・目盛り」で重ね、窓の下に出典。切ると元に戻る。
-        # 12/17 rd-26：今日の 1〜12 時が観測になったので、12時（決まった時計）の空は観測の時間の扱い（予報の全雲量を混ぜない）。予報の全雲量で
-        # 描く時間（SB3）を見るため、スライダーで 15:00 にしてから見て、終わったら 12:00 に戻す。
+        # 12/17 rd-26：12時は観測の時間（予報の全雲量を混ぜない）なので、予報の時間（SB3）をスライダーの 15:00 で見て、12:00 に戻す。
         set_sun = lambda v: pg.evaluate("""(v) => { const r = document.querySelector('.sun-slider input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
           set.call(r, v); r.dispatchEvent(new Event('input', { bubbles: true })); }""", v)
         set_sun("900"); calm()
@@ -2194,8 +2168,7 @@ with sync_playwright() as p:
         ra_link.click(); calm()
         settle(lambda: pg.locator(".day-detail .asof .asof-lead").count() == 1, 10)
         ra_tab = pg.locator(".day-detail[data-group='summary'] > .seg [role=tab][aria-selected='true']").inner_text().strip() if pg.locator(".day-detail[data-group='summary'] > .seg").count() else ""
-        # 今日は 12時（決まった時計）までの観測で言う（12/17 rd-26：今日の 1〜12 時が観測になった。前は観測が無く「まだ…そろっていません」）。
-        # 差の文は、前の日（11/9：実績 3.0、予報 1.0）で見る。
+        # 今日は 12時までの観測で言う（12/17 rd-26）。差の文は、前の日（11/9：実績 3.0、予報 1.0）で見る。
         af_today = pg.locator(".day-detail .asof .asof-lead").inner_text() if pg.locator(".day-detail .asof .asof-lead").count() else ""
         pg.locator('.date-nav button[aria-label$="1日前へ"]').first.click(); calm()
         settle(lambda: "多く降りました" in (pg.locator(".day-detail .asof .asof-lead").inner_text() if pg.locator(".day-detail .asof .asof-lead").count() else ""), 10)
@@ -2322,7 +2295,6 @@ with sync_playwright() as p:
         rd = pg.locator(".ahm-read").first.inner_text()
         hot = pg.locator(".ahm-sheet .ahm-row[data-key='pm2_5'] .ahm-c.l3, .ahm-sheet .ahm-row[data-key='pm2_5'] .ahm-c.l4").count()
         nu = pg.locator(".ahm-sheet .ahm-row[data-key='aod'] .ahm-c.nu").count()
-        # 12/17 rd-26：今日の 1〜12 時が観測になったので、実測の下に視程の行（観測の 1 時間値）も並ぶ（実機の高知と同じ）。
         check("AQ6 内訳はヒートマップ（CAMS 4行・実測 5行・視程 1行 × 24時）、列を押すとその時刻の値、ふだんと比べた段、比べられない項目は斜線", [k for k, _ in hrows] == ["pm2_5", "pm10", "dust", "aod", "pm2_5", "ox", "spm", "no2", "so2", "visibility"] and all(n == 24 for _, n in hrows) and rd.startswith("0時") and "実測 オキシダント" in rd and hot > 0 and nu == 24 and "Weather Note の集計" in pg.locator(".ahm-sheet").inner_text(), (hrows[:3], rd[:80], hot, nu))
         pg.locator(".ahm-sheet .icon-btn.close").first.click(); calm()
         pg.locator('.item-bar .ib-cat[data-items^="humidity"]').first.click(); calm()
@@ -2859,7 +2831,6 @@ with sync_playwright() as p:
         check("IN9c 気温の面に、最高気温の比べを全部（昨日・明日…。どの行も「今日より ±n℃」の差 1 つか、差が出せないときは相手の値。12/17 X1）。その下に、この1か月",
               any(h.startswith("最高気温の比べ（今日との差）") for h in cmp["heads"]) and any(k.startswith("昨日") for k, _ in cmp["rows"]) and any(k.startswith("明日") for k, _ in cmp["rows"])
               and all(re.fullmatch(r"(今日(の予報)?より [+−][\d.]+℃(以上|以下)?|今日(の予報)?とほぼ同じ|[\d.]+℃)", v) for k, v in cmp["rows"] if re.match(r"昨日|先週|明日|来週", k)), str(cmp))
-        # 12/17 rd-26：今日の 1〜12 時が観測になったので、昨日との比べは 12時までの最高どうしの差（今日の側が「値が無い」にならない、#1140 の記録して保留）。
         yrow = next(((k, v) for k, v in cmp["rows"] if k.startswith("昨日")), None)
         check("IN9e 昨日の行は 12時までどうしの差（今日の過ぎた時間は観測。今日の側の値がある）",
               yrow is not None and "12時まで" in yrow[0] and re.fullmatch(r"今日より [+−][\d.]+℃|今日とほぼ同じ", yrow[1]) is not None, str(yrow))
