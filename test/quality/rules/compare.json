@@ -1851,7 +1851,7 @@
       {
        "file": "test/today-answer.test.ts",
        "test": "今日の答え：相手と項目 相手は前年の同じ日付（’25/11/10）。最高・最低・降水の 3 つを、この順で 1 文ずつ",
-       "wrong": "expected [ Array(2) ] to deeply equal [ Array(3) ]",
+       "wrong": "expected 2 to be 3",
        "exact": false
       }
      ]
@@ -1864,9 +1864,9 @@
      "replace": "const insufficient = false;",
      "catch": [
       {
-       "file": "test/quality/comparisons.test.ts",
-       "test": "層 2 差や比べの文を作る所（比べの登録） 今日の答え（src/todayAnswer.ts・src/ui/todayAnswer/TodayAnswer.tsx、段3 の 1 つ目） B：B 資料不足",
-       "wrong": "資料不足の値から差 4.5 を作っている",
+       "file": "test/today-answer.test.ts",
+       "test": "今日の答え：今日ここまでと資料不足 前年の同じ日の値が資料不足（「]」）なら、その項目は差も向きも言わない（DS-10）",
+       "wrong": "最高は前年より 4.5℃ 低い見込み",
        "exact": false
       }
      ]
@@ -1894,9 +1894,9 @@
      "replace": "\"前年\", true, undefined,",
      "catch": [
       {
-       "file": "test/quality/comparisons.test.ts",
-       "test": "層 2 差や比べの文を作る所（比べの登録） 今日の答え（src/todayAnswer.ts・src/ui/todayAnswer/TodayAnswer.tsx、段3 の 1 つ目） A：A 今日ここまで",
-       "wrong": "を「見込み」（予報の言葉）で言っている",
+       "file": "test/today-answer.test.ts",
+       "test": "今日の答え：今日ここまでと資料不足 今日ここまでの観測が予報を超えたら「今日ここまでの最高は…」で言い、見込みを付けない（決定 ①）",
+       "wrong": "低い見込み",
        "exact": false
       }
      ]
