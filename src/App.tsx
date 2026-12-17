@@ -448,7 +448,7 @@ export function App(_: { theme?: string } = {}) {
         days={[view.target, compareDate]}
       />
       {/* 今日の答え（段3 の 1 つ目、12/17 案 A）：今日を前年の同じ日付と比べた最高・最低・降水。1 日・比較のどちらでも表の上に。 */}
-      {!full && <TodayAnswer store={store} station={view.station} today={today} target={view.target} />}
+      {!full && <TodayAnswer store={store} station={view.station} today={today} />}
 
       <div ref={boardRef}>
         <BetaContext.Provider value={beta}>

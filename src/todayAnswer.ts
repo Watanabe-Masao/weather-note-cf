@@ -22,6 +22,8 @@ export interface TodayAnswer {
   lines: string[];
   /** 比べられないわけ（lines が空のとき）。 */
   none?: string;
+  /** 読み込み中（まだ何も言わない。画面は 3 行分の場所を取っておく：あとから出て表が下に動かないように）。 */
+  loading?: true;
 }
 
 const ITEMS = [
@@ -38,7 +40,7 @@ const shortDate = (d: string) => `${yearMark(d)}/${+d.slice(5, 7)}/${+d.slice(8,
 
 /**
  * 今日の答え。a は今日の行、b は前年の同じ日付の行（store.getDay の row と state）。rest は今日のこのあとの予報（restTempFor）。
- * 読み込み中（どちらかが empty で、まだ取りに行っている）は null（何も出さない。読めてから出す）。
+ * 読み込み中（どちらかが empty で、まだ取りに行っている）は loading（文は出さない。読めてから出す）。
  */
 export function todayAnswer(
   today: string,
@@ -46,11 +48,11 @@ export function todayAnswer(
   a: { row: WeatherRow | null; state: DayState },
   b: { row: WeatherRow | null; state: DayState } | null,
   rest: RestTemp | null,
-): TodayAnswer | null {
+): TodayAnswer {
   const prev = todayPartner(today);
   if (prev == null) return { head: "前年の同じ日付と比べて", lines: [], none: `前年に同じ日付（${LEAP_DAY_TEXT}）が無く、比べられません` };
   const head = `前年の同じ日（${shortDate(prev)}）と比べて`;
-  if (!b || (b.state === "empty" && !b.row) || (a.state === "empty" && !a.row)) return null;
+  if (!b || (b.state === "empty" && !b.row) || (a.state === "empty" && !a.row)) return { head, lines: [], loading: true };
   // 取れなかった（error）と、読めたが記録が無い（ready で行なし）を言い分ける（Q4「無い」と「確かめられなかった」）。
   if (!b.row) return { head, lines: [], none: b.state === "error" ? "前年の同じ日の記録を取れず、比べられません" : "前年の同じ日の記録が無く、比べられません" };
   if (!a.row) return { head, lines: [], none: "今日の予報をまだ取れておらず、比べられません" };

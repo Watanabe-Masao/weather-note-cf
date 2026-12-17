@@ -1920,8 +1920,8 @@
      "id": "C25-g",
      "why": "読み込み中に「記録が無い」と言う（途中で言い切る）",
      "file": "src/todayAnswer.ts",
-     "find": "if (!b || (b.state === \"empty\" && !b.row) || (a.state === \"empty\" && !a.row)) return null;",
-     "replace": "if (!b) return null;",
+     "find": "if (!b || (b.state === \"empty\" && !b.row) || (a.state === \"empty\" && !a.row)) return { head, lines: [], loading: true };",
+     "replace": "if (!b) return { head, lines: [], loading: true };",
      "catch": [
       {
        "file": "test/today-answer.test.ts",

@@ -155,7 +155,7 @@ const summaryLine = (store: unknown, target: string, other: string, label: strin
 };
 /** 今日の答え：項目ごとの 1 文のうち、keep で始まる行（場面の項目だけ。ほかの項目は場面の入力を読まない）。 */
 const answerLines = (store: unknown, keep = /^(?:今日ここまでの)?最高/) =>
-  renderPart(TodayAnswer as never, { store, station: STATION, today: T, target: T } as never, null, (b) => [...b.querySelectorAll(".ta-lines li")].map((x) => x.textContent?.trim() ?? "").join("\n"))
+  renderPart(TodayAnswer as never, { store, station: STATION, today: T } as never, null, (b) => [...b.querySelectorAll(".ta-lines li")].map((x) => x.textContent?.trim() ?? "").join("\n"))
     .split("\n")
     .filter((t) => keep.test(t));
 /** B の今日の答えの店：今日 12/13 は予報（最高 13.0・最低 6.0・雨 3.0）、前年の同じ日付 2025/12/13 が最高 17.5・雨 7.5（mark なら資料不足）。 */

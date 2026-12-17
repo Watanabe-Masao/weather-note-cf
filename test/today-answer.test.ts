@@ -33,8 +33,9 @@ describe("今日の答え：比べられないとき・読み込み中", () => {
     expect(todayAnswer(T, STATION, { row: null, state: "error" }, ready(day(B, "actual", 23.8, 13.9, 5.1)), null)?.none).toBe("今日の予報をまだ取れておらず、比べられません");
   });
   it("読み込み中（どちらかが empty）は何も出さない（読めてから出す。途中で「記録が無い」と言わない）", () => {
-    expect(todayAnswer(T, STATION, ready(day(T, "forecast", 20, 10, 0)), { row: null, state: "empty" }, null)).toBeNull();
-    expect(todayAnswer(T, STATION, { row: null, state: "empty" }, ready(day(B, "actual", 23.8, 13.9, 5.1)), null)).toBeNull();
+    const wait = { head: "前年の同じ日（’25/11/10）と比べて", lines: [], loading: true };
+    expect(todayAnswer(T, STATION, ready(day(T, "forecast", 20, 10, 0)), { row: null, state: "empty" }, null)).toEqual(wait);
+    expect(todayAnswer(T, STATION, { row: null, state: "empty" }, ready(day(B, "actual", 23.8, 13.9, 5.1)), null)).toEqual(wait);
   });
 });
 
