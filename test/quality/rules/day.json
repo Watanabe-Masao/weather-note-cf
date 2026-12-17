@@ -1177,9 +1177,9 @@
     {
      "id": "D12-e",
      "why": "向きの決まらない幅（下限と比べた上限など）でも差を言う（12/16 外部の点検 S2・構想書 6 章）",
-     "file": "shared/insights/day.ts",
-     "find": "if (c.state !== \"ok\" || !shown || directionOf(shown) === \"unknown\") {",
-     "replace": "if (c.state !== \"ok\" || !shown) {",
+     "file": "shared/x1/near.ts",
+     "find": "if (directionOf(shown) === \"unknown\") return { ...base, vsSeen: null, why: \"range\" };",
+     "replace": "",
      "catch": [
       {
        "file": "test/data/claims-closing.test.ts",
@@ -1299,14 +1299,14 @@
     },
     {
      "id": "D13-g",
-     "why": "ひと目の棒の予報を行の種類で決める（前日＝今日の観測の最高が「前日（予報）」の斜線。K2-08）",
+     "why": "ひと目の棒の予報を行の種類で決める（前日＝今日の観測に替えた最低が「前日（予報）」の斜線。K2-08。12/17 から最高は X1 の差の棒）",
      "file": "src/ui/DayBars.tsx",
      "find": "const seen = (w: Who) => (key === \"max\" || key === \"min\") && !!",
      "replace": "const seen = (w: Who) => false && !!",
      "catch": [
       {
        "file": "test/data/glance-bars-observed.test.ts",
-       "test": "前日＝今日の観測に替えた最高は、予報の棒にしない（K2-08） 最高の棒",
+       "test": "前日＝今日の最低の棒の予報は、項目の出どころで（K2-08） 最低の棒：前日＝今日の最低が観測に替わった",
        "wrong": "前週の月曜 前日（予報） 翌日（予報）｜— 予報 — 予報",
        "exact": true
       }
@@ -1524,25 +1524,25 @@
      "replace": ".soFar ? \"今日\" : \"今日\"",
      "catch": [
       {
-       "file": "test/quality/comparisons.test.ts",
-       "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） A：A 今日ここまで",
-       "wrong": "を1 日の最高として言っている",
-       "exact": false
+       "file": "test/data/glance-bars-observed.test.ts",
+       "test": "今日を開いて最低の棒：今日の最低が今日ここまでの観測なら、この日の棒は「今日ここまで」と言い、このあとの予報を添える（決定 ①、#1102） この日の棒の名前",
+       "wrong": "今日",
+       "exact": true
       }
      ]
     },
     {
      "id": "D16-b",
-     "why": "向きがまだ決まらないのに、このあと上がることがあると添えない",
+     "why": "今日ここまでの値に、このあとの予報を添えない",
      "file": "src/ui/DayBars.tsx",
      "find": "{note ? `・今日ここまでの値は、${note}` : \"\"}",
      "replace": "{\"\"}",
      "catch": [
       {
-       "file": "test/quality/comparisons.test.ts",
-       "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） A：A 今日ここまで",
-       "wrong": "向きがまだ決まらないのに",
-       "exact": false
+       "file": "test/data/glance-bars-observed.test.ts",
+       "test": "今日を開いて最低の棒：今日の最低が今日ここまでの観測なら、この日の棒は「今日ここまで」と言い、このあとの予報を添える（決定 ①、#1102） 図の説明に今日ここまでの添え書き",
+       "wrong": "添え書きなし",
+       "exact": true
       }
      ]
     },
