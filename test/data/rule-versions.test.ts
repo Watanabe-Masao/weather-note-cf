@@ -19,8 +19,8 @@ import type { WeatherStore } from "../../src/data/store";
 // @ts-expect-error 型の無い .mjs
 import { problemsOf } from "../../scripts/check-rule-versions.mjs";
 import { fakeStore } from "../support/store";
-import { check, question } from "../../src/data/x1/compare";
-import type { X1Value } from "../../src/data/x1/values";
+import { check, question } from "../../shared/x1/question";
+import type { X1Value } from "../../shared/x1/types";
 
 const ST = "47893";
 const D = "2026-11-01";

@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 import { claimKeyText } from "../../shared/claims/period";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import type { WeatherRow } from "../../shared/types";
-import { directionOf, x1DiffClaim, x1ValueClaim } from "../../src/data/x1/claim";
-import { type Compared, compare, question, type SideStuff } from "../../src/data/x1/compare";
+import { directionOf, x1DiffClaim, x1ValueClaim } from "../../shared/x1/claim";
+import { type Compared, question } from "../../shared/x1/question";
+import { compare, type SideStuff } from "../../src/data/x1/compare";
 import { upToTMax } from "../../src/data/x1/values";
 
 const S = "47893";

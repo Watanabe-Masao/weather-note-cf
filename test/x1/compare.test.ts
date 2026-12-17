@@ -4,8 +4,9 @@
 import { describe, expect, it } from "vitest";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import type { WeatherRow } from "../../shared/types";
-import { CHECKED_MEANING, check, compare, type Diff, type DiffKind, diff, diffKind, flip, question, roundDiff, type SideStuff, shiftDate } from "../../src/data/x1/compare";
-import type { X1Value } from "../../src/data/x1/values";
+import { CHECKED_MEANING, check, type Diff, type DiffKind, diff, diffKind, flip, question, roundDiff, shiftDate } from "../../shared/x1/question";
+import { compare, type SideStuff } from "../../src/data/x1/compare";
+import type { X1Value } from "../../shared/x1/types";
 
 const S = "47893";
 const TODAY = "2026-12-17";

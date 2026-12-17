@@ -55,7 +55,7 @@ describe("送る物：数字だけを送り、Worker が同じ文を作り直せ
     const w = toWire(dayIn("2026-11-29"));
     const bad: unknown[] = [
       null,
-      { ...w, v: 3 },
+      { ...w, v: 4 }, // 3 は 12/17 X1 PR 4 から受ける（前後の日との比べの材料）。知らない版は 4
       { ...w, scope: "free" },
       { ...w, date: "2026-13-40" },
       { ...w, days: [{ d: "2026-11-29", t: "a", max: 999 }] },

@@ -1,20 +1,21 @@
+// 12/17 PR 4 で src/data/x1/claim.ts から移した。
 // X1 PR 3「主張」（Project『X1_引き渡し_01_構想書第4.1版』5 章、完了の条件 C7）。画面はまだ読まない。
 // 比べの答え（compare.ts の Compared）を、今の主張の形（shared/claims/types.ts の Claim）につなぐ。3 つの同一性を分ける：
 // - 問い（見ている日・相手の日・向き）：向きは鍵の span（後の日）と against（前の日）の並びで持つ。見ている日は表示の側の話で鍵の外。
 // - 意味（鍵）：地点・項目・量（定義の id。知り方は量で決まる）・T（upTo）・定義の版・両側の日・向き・決まりの版（near.x1）。
 // - 根拠（鍵の外）：両側の値・作った人・発表・取得時刻・使った時刻、読み取りの時点（conds.near）。
 // 12/17 渡辺さん（E2）：前年の比べは決定①のまま。ここの主張は相手を "near" とし、前年の比べ（Partner）と同じ鍵にならない。
-import { roundJma } from "../../../shared/numbers";
-import { rulesOf } from "../../../shared/claims/rules";
-import type { Claim, ClaimKey, Direction, NearSide, ValueKind } from "../../../shared/claims/types";
-import { type Compared, type Diff, roundDiff } from "./compare";
-import type { Got, Quantity, X1Value } from "./values";
+import { roundJma } from "../numbers";
+import { rulesOf } from "../claims/rules";
+import type { Claim, ClaimKey, Direction, NearSide, ValueKind } from "../claims/types";
+import { type Compared, type Diff, roundDiff } from "./question";
+import type { Got, Quantity, X1Value } from "./types";
 
 /** 定義の版（x1.max.*）。量の作り方（values.ts）を変えたら上げる。 */
 export const X1_REV = 1;
 export const x1Def = (q: Quantity): string => `x1.max.${q}`;
 const RULES = rulesOf("near.x1");
-const SOURCE = "前後の日との比べ（src/data/x1/compare.ts compare → src/data/x1/claim.ts。X1 構想書 第4.1版）";
+const SOURCE = "前後の日との比べ（shared/x1/question.ts combine → shared/x1/claim.ts。X1 構想書 第4.1版）";
 
 const sideOf = (x: X1Value): NearSide => ({
   date: x.meaning.date,

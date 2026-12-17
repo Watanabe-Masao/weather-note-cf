@@ -4,6 +4,7 @@
 //   - 候補は、表に出している値からだけ作る（新しく計算した天気の値を足さない）。値を受け取って候補を返すだけの関数。
 //   - 候補1つが「文に出してよい数字（facts）」と「ルールの文（text）」を持つ。text だけで読める（AI なしで画面が出る）。
 //   - 文の数は画面の広さでは切らない。出す・出さないを決めるのは点数の境目（params.ts、渡辺さん 11/29）。数で切るのは「新たな視点」だけで 1 画面 2 件まで（12/13 J2。種類は段2〜3 で入れる）。
+import type { X1Input } from "../x1/near";
 import type { RestTemp } from "../restTemp";
 import type { WeatherRow } from "../types";
 
@@ -64,6 +65,11 @@ export interface DayInput {
    * （まだ上がりそう／このあと変わることがある）を、比べのグラフ・表と同じ決め方で決める（12/17 渡辺さん「おすすめで」）。
    */
   rest: RestTemp | null;
+  /**
+   * 前後の日との比べの材料（X1、shared/x1/near.ts）。送りの版 3 から。無い（古い形の送り・まだ作っていない端末）ときは null で、
+   * X1 の比べだけを止める（ほかの気づきは止めない。構想書 7 章）。12/17 PR 4 の時点では、気づきの文はまだ読まない（PR 5 で読む）。
+   */
+  x1?: X1Input | null;
 }
 
 export type Sky = "sun" | "cloud" | "rain" | null;
