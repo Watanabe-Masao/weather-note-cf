@@ -480,6 +480,13 @@ export class WeatherStore {
     return this.officialAt.get(station) ?? null;
   }
 
+  /** 重ねる前の日の記録（X1 PR 1、src/data/x1/values.ts）：気象庁の予報も今日の観測も重ねない。liveAt は今日の観測を取り直して成功した時刻。 */
+  rawDay(station: string, date: string): { state: DayView["state"]; rec: DayRecord | null; liveAt: number | null } {
+    const rec = this.inRange(date) ? (this.days.get(dayKey(station, date)) ?? null) : null;
+    const state = !this.inRange(date) ? "outside" : rec ? "ready" : this.errors.has("d:" + dayKey(station, date)) ? "error" : "empty";
+    return { state, rec, liveAt: this.fresh.has(`current:${station}`) ? (this.freshAt.get(`current:${station}`) ?? null) : null };
+  }
+
   officialDay(station: string, date: string): OfficialDay | null {
     return this.official.get(station)?.get(date) ?? null;
   }
