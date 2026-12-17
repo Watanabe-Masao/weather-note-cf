@@ -13,11 +13,9 @@ const days = (fc: (number | null)[], pv: (number | null)[]) =>
 
 describe("この先 3 日の答え：相手と日", () => {
   it("明日から 3 日、相手はそれぞれの前年の同じ日付", () => {
-    expect(aheadPairs(T)).toEqual([
-      { day: "2026-11-11", partner: "2025-11-11" },
-      { day: "2026-11-12", partner: "2025-11-12" },
-      { day: "2026-11-13", partner: "2025-11-13" },
-    ]);
+    // 1 つずつ短く比べる（台帳 C26 の誤答が、落ちたときの知らせにそのまま出るように）。
+    expect(aheadPairs(T).map((p) => p.day).join(",")).toBe("2026-11-11,2026-11-12,2026-11-13");
+    expect(aheadPairs(T).map((p) => p.partner).join(",")).toBe("2025-11-11,2025-11-12,2025-11-13");
   });
   it("3/1 の前の日が 2/29 の年：2/29 には前年に同じ日付が無い（相手なし。ほかの日で埋めない）", () => {
     expect(aheadPairs("2028-02-28")[0]).toEqual({ day: "2028-02-29", partner: null });
@@ -69,7 +67,8 @@ describe("この先 3 日の答え：比べられない日は数えない", () =
   it("読み込み中（どれかが empty）は何も言わない（途中で数を言い切らない）", () => {
     const d = days([20, 18, 15], [18, 16, 17]);
     d[1].b = { row: null, state: "empty" } as never;
-    expect(aheadAnswer(d)).toEqual({ line: null, loading: true });
+    expect(aheadAnswer(d).line).toBe(null);
+    expect(aheadAnswer(d).loading).toBe(true);
   });
 });
 
