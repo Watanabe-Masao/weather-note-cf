@@ -20,6 +20,9 @@ export const RULE_REV = {
   // 2：行の無い今日の主張の保証を、対象（1 日の予報）に合わせた（12/15 渡辺さん「おすすめで」）。
   // 3：0 時の締めの前の速報（JMA-recent・品質 partial）の最高を下限、最低を上限にした（12/16 渡辺さん、段3 中の決まり①）。
   "day.target": 3,
+  // 前後の日との比べの問いの決まり（X1、src/data/x1/compare.ts question・check）：知り方は日付で、量は知り方と日と時計で決める。
+  // 1〜T 時は全部そろったときだけ。予報は量が同じときだけ差を作る。
+  "near.x1": 1,
 } as const;
 export type RuleId = keyof typeof RULE_REV;
 

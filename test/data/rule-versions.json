@@ -439,5 +439,55 @@
    "why": "undetermined",
    "guarantee": "observed"
   }
+ },
+ "near.x1@1": {
+  "今日と昨日の15時半": {
+   "how": "observed",
+   "quantity": {
+    "q": "upToT",
+    "T": 15
+   },
+   "later": "2026-12-17"
+  },
+  "今日と昨日の15時ちょうど": {
+   "how": "observed",
+   "quantity": {
+    "q": "upToT",
+    "T": 15
+   },
+   "later": "2026-12-17"
+  },
+  "今日と昨日の0時半": {
+   "how": "observed",
+   "quantity": {
+    "q": "upToT",
+    "T": 0
+   },
+   "later": "2026-12-17"
+  },
+  "昨日とおととい": {
+   "how": "observed",
+   "quantity": {
+    "q": "day"
+   },
+   "later": "2026-12-16"
+  },
+  "明日と今日": {
+   "how": "forecast",
+   "quantity": {
+    "q": "sameForecast"
+   },
+   "later": "2026-12-18"
+  },
+  "昨日と6日後": {
+   "how": "forecast",
+   "quantity": {
+    "q": "sameForecast"
+   },
+   "later": "2026-12-23"
+  },
+  "同じ予報の量": "通る",
+  "違う予報の量": "量が違う",
+  "Openmeteoと週間": "量が違う"
  }
 }

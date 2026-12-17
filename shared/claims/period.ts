@@ -82,7 +82,8 @@ const setText = (sp: ClaimSet) => [`${sp.from}..${sp.to}`, sp.days ?? "", sp.ban
  */
 export function claimKeyText(k: ClaimKey): string {
   const tail = k.side === "diff" ? [setText(k.against), k.partner] : ["", ""];
-  return ["v3", k.place, k.item, k.grain, setText(k.span), k.side, ...tail, `${k.def}@${k.rev}`, k.rules].join("|");
+  // 1〜T 時の T（X1）は、持つ鍵だけ最後に足す（持たない鍵の文字は v3 のまま変わらない）。
+  return ["v3", k.place, k.item, k.grain, setText(k.span), k.side, ...tail, `${k.def}@${k.rev}`, k.rules, ...(k.upTo === undefined ? [] : [`T${k.upTo}`])].join("|");
 }
 
 /** 期間の主張の決まり：比べ方の計画はいつも、時間帯の決まりは帯を選んだときだけ。 */
