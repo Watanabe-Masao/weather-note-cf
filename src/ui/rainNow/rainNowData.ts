@@ -140,10 +140,33 @@ export function reachMinutes(frames: RainFrame[]): number {
   return frames.map((f) => f.m).sort((a, b) => a - b).at(-1) ?? 0;
 }
 
+/**
+ * 出どころの違う予報は、同じ時間について言わない（12/17 渡辺さん、段3 中の①：1 日の画面で「降りはじめ 10:20ごろ」の隣に
+ * 「この先14時間 雨の予測なし」と並び、10〜11 時について 2 つの予報が逆のことを言っていた）。
+ * 5 分ごとの予報（降水ナウキャスト）が届いた終わり（今からの分）。5 分ごとのこまは、その時刻の強さ。無ければ 0（今）。
+ */
+export function nowcastEnd(frames: RainFrame[]): number {
+  return reachMinutes(frames.filter((f) => f.kind !== "hourly" && f.m >= 0));
+}
+/**
+ * 今後の雨（1 時間の量のこま。こまは m−60〜m の 1 時間）のうち、5 分ごとの予報の終わりから先の時間だけ。始まりは固定でなく、
+ * 届いた 5 分ごとの予報の終わりから取る（1 時間のこまが終わりをまたぐなら、そのこまは使わず次のこまから）。
+ */
+export function hoursAfterNowcast(frames: RainFrame[], hours: RainFrame[]): RainFrame[] {
+  const end = nowcastEnd(frames);
+  return hours.filter((h) => h.m > 0 && h.m - 60 >= end);
+}
+/** 今からの分の時刻を「11時」「11:30」の形で（文の中の始まりの時刻）。 */
+export const hourWord = (now: string, m: number) => {
+  const c = clockOf(now, m);
+  return c.endsWith(":00") ? `${c.slice(0, -3)}時` : c;
+};
+
 export function radarBrief(now: string | null, frames: RainFrame[], hours: RainFrame[], levels: Map<string, Level>, nowMs = Date.now()): string {
   if (!now) return "取れず";
   if ((nowMs - msOf(now)) / 60_000 > RADAR_STALE_MIN) return "一覧が古い";
-  const ahead = [...frames.filter((f) => f.kind !== "hourly" && f.m >= 0), ...hours.filter((f) => f.m > 0)];
+  // 今後の雨は 5 分ごとの予報の終わりから先だけ（同じ時間を 2 つの予報で言わない。12/17）。
+  const ahead = [...frames.filter((f) => f.kind !== "hourly" && f.m >= 0), ...hoursAfterNowcast(frames, hours)];
   if (!ahead.length) return "取れず";
   const ls = ahead.map((f) => ({ f, l: levels.get(frameKey(f)) }));
   if (ls.some((x) => x.l === undefined)) return "読み込み中";

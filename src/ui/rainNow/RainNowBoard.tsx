@@ -13,7 +13,7 @@ import { Button, Glyph, IconButton, Segmented, Slider } from "../kit";
 import { ModalSheet } from "../ModalSheet";
 import { type Coast, prefetchFrame, RainNowMap } from "./RainNowMap";
 import { RainNowGraph, type Span, SPANS } from "./RainNowGraph";
-import { clockOf, clockOfName, frameKey, frameLabel, type Level, levelLabel, reachMinutes, relLabel, SPEED_UP, STALE_AFTER, STEP_MS, strengthOf, useLevels, useRainNow } from "./rainNowData";
+import { clockOf, clockOfName, frameKey, frameLabel, hourWord, hoursAfterNowcast, type Level, levelLabel, nowcastEnd, reachMinutes, relLabel, SPEED_UP, STALE_AFTER, STEP_MS, strengthOf, useLevels, useRainNow } from "./rainNowData";
 import "./rainNow.css";
 
 let coastLoading: Promise<Coast | null> | null = null;
@@ -286,7 +286,11 @@ function Diag({ data, levels, expected, reload }: { data: { lists: Record<"obs" 
 }
 
 /** 言葉の 1 枚。long は今後の雨（この先N時間）の 1 枚（見出しは届いた長さで替わるので、言葉でなくこれで見分ける。12/16）。 */
-export type Ahead = { label: string; value: string; sub?: string; long?: true };
+/**
+ * こま 1 枚の言葉。span はその言葉が言う時間（今からの分、from〜to）。5 分ごとの予報と今後の雨で、同じ時間を言わないことを
+ * 試験で確かめるため（12/17 渡辺さん、段3 中の①）。
+ */
+export type Ahead = { label: string; value: string; sub?: string; long?: true; span?: { from: number; to: number } };
 
 /**
  * 1 日の画面のカードに出す 2 枚：今に近い 1 枚と、今後の雨（この先N時間）の 1 枚。今後の雨は見出しの言葉でなく long の印で選ぶ
@@ -325,22 +329,31 @@ export function aheadItems(now: string, frames: RainFrame[], hours: RainFrame[],
     }
     if (lost) out.push({ label: "この先1時間", value: `${lost}こま取れなかった` });
   }
-  // この先15時間（今後の雨）：雨の時間の数と、いちばん多い1時間（段で）
-  const next = hours.filter((f) => f.m > 0).map((f) => ({ f, l: lv(f) }));
-  if (!next.length) out.push({ label: "この先15時間", value: "取れなかった", sub: "今後の雨の一覧がありません", long: true });
+  // 5 分ごとの予報の言葉が言う時間（今〜届いた終わり）。
+  const end = nowcastEnd(frames);
+  for (const x of out) x.span = { from: 0, to: end };
+  // 今後の雨：雨の時間の数と、いちばん多い1時間（段で）。5 分ごとの予報の終わりから先の時間だけ（出どころの違う予報は、同じ時間に
+  // ついて言わない。12/17 渡辺さん）。始まりは届いた 5 分ごとの予報の終わりから取る（固定しない）。
+  const listed = hours.some((f) => f.m > 0);
+  const next = hoursAfterNowcast(frames, hours).map((f) => ({ f, l: lv(f) }));
+  if (!next.length) out.push({ label: "この先15時間", value: "取れなかった", sub: listed ? "5 分ごとの予報より先の今後の雨がありません" : "今後の雨の一覧がありません", long: true });
   else if (next.some((x) => x.l === undefined)) out.push({ label: "この先15時間", value: "読み込み中…", long: true });
   else {
     const ok = next.filter((x): x is { f: RainFrame; l: number } => typeof x.l === "number");
     const missed = next.length - ok.length;
     const rainy = ok.filter((x) => x.l >= 0);
     const most = rainy.reduce<{ f: RainFrame; l: number } | null>((a, b) => (a == null || b.l > a.l ? b : a), null);
-    // 見出しは届いた予測の長さで言う（一覧が途中までなら「この先7時間」。15 時間と決めて、無い所まで雨なしと言わない。12/16 外部の点検 B08）。
-    const span = reachMinutes(next.map((x) => x.f)) / 60; // 今後の雨のこまは 1 時間きざみなので、割り切れる
-    const label = `この先${span}時間`;
+    // 見出しは届いた予測の長さで言う（一覧が途中までなら「◯時から7時間」。15 時間と決めて、無い所まで雨なしと言わない。12/16 外部の点検 B08）。
+    // 始まりは 5 分ごとの予報の終わり以降の最初のこまの始まり（「11時から13時間」、12/17）。5 分ごとの予報が無ければ今から（「この先◯時間」）。
+    const from = next.map((x) => x.f.m - 60).sort((a, b) => a - b)[0];
+    const to = reachMinutes(next.map((x) => x.f));
+    const hoursLong = (to - from) / 60; // 今後の雨のこまは 1 時間きざみなので、割り切れる
+    const label = from > 0 ? `${hourWord(now, from)}から${hoursLong}時間` : `この先${hoursLong}時間`;
+    const span = { from, to };
     out.push(
       rainy.length
-        ? { label, long: true, value: `雨は${rainy.length}時間${missed ? "以上" : ""}`, sub: missed ? `${missed}時間分は取れなかった` : `多いのは${clockOf(now, most!.f.m - 60)}〜 ${levelLabel(most!.l)}mm` }
-        : { label, long: true, value: missed ? "雨の予測なし（一部取れず）" : "雨の予測なし", sub: missed ? `${missed}時間分は取れなかった` : undefined },
+        ? { label, long: true, span, value: `雨は${rainy.length}時間${missed ? "以上" : ""}`, sub: missed ? `${missed}時間分は取れなかった` : `多いのは${clockOf(now, most!.f.m - 60)}〜 ${levelLabel(most!.l)}mm` }
+        : { label, long: true, span, value: missed ? "雨の予測なし（一部取れず）" : "雨の予測なし", sub: missed ? `${missed}時間分は取れなかった` : undefined },
     );
   }
   return out;
