@@ -52,6 +52,7 @@ import { type Conditions, PARTS } from "../shared/conditions";
 import { LightTrend } from "./ui/LightTrend";
 import { DaySummaryContext, type DaySummaryAsk } from "./ui/daySummaryPress";
 import { noteCompareStartup, startupView } from "./startupTiming";
+import "./ui/narrow/narrow.css";
 
 const PREFETCH_IDLE_MS = 1_000;
 const PREFETCH_RADIUS = 14;
