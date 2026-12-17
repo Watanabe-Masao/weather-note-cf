@@ -34,7 +34,8 @@
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() ? 1 : 2) });
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const el = n.parentElement;
-      if (!el || el.closest("[aria-hidden=true] svg, script, style, title") || hidden(el)) continue;
+      // .sr-only は読み上げだけの文で、見えない（1px の箱に切ってある。今日の答えの枠の文、12/18）。
+      if (!el || el.closest("[aria-hidden=true] svg, script, style, title, .sr-only") || hidden(el)) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
       const rects = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1 && onScreen(r));

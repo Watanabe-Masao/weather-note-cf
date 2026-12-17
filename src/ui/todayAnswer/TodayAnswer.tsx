@@ -1,13 +1,14 @@
 // 今日の答え（段3 の 1 つ目、案 A）：最初の画面のいちばん上に、今日を前年の同じ日付と比べた最高・最低・降水を 1 か所で言う。
 // 1 日の画面・比較の画面のどちらでも同じ所（見出しと表の間）。ほかの日を見ているときも出す（今日の答えは見ている日によらない。
 // 日を送るたびに出たり消えたりすると、表が上下に動き、押している矢印の位置がずれる：12/17 e2e H、360 幅）。
-// 文は src/todayAnswer.ts（日のグラフ・比べのまとめと同じ関数）。下に 1 行、この先 3 日の答え（段3 の 2 つ目、12/17 案 A、src/aheadAnswer.ts）。面はカードの決まり（沈んだ面・角 md）、線・文字・余白はトークン。
+// 文は src/todayAnswer.ts（日のグラフ・比べのまとめと同じ関数）。見た目は矢印の 3 枠（12/18 渡辺さん 案 B、./tiles.ts が文から作る。読み上げは文のまま）。下に 1 行、この先 3 日の答え（段3 の 2 つ目、12/17 案 A、src/aheadAnswer.ts）。面はカードの決まり（沈んだ面・角 md）、線・文字・余白はトークン。
 import { useEffect } from "react";
 import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
 import { aheadAnswer, aheadPairs } from "../../aheadAnswer";
 import { todayAnswer, todayPartner } from "../../todayAnswer";
 import { restTempFor } from "../restTemp";
+import { aheadMarks, answerTile } from "./tiles";
 import "./todayAnswer.css";
 
 export function TodayAnswer({ store, station, today }: { store: WeatherStore | null; station: string; today: string }) {
@@ -34,20 +35,74 @@ export function TodayAnswer({ store, station, today }: { store: WeatherStore | n
     <section className="today-answer" aria-label="今日の答え" aria-busy={ans.loading ? true : undefined}>
       <p className="ta-head">今日を{ans.head}</p>
       {ans.loading ? (
-        <ul className="ta-lines ta-wait" />
+        <ul className="ta-tiles ta-wait" />
       ) : ans.none ? (
         <p className="ta-none">{ans.none}</p>
       ) : (
-        <ul className="ta-lines">
+        <ul className="ta-tiles">
           {ans.lines.map((t) => (
-            <li key={t}>{t}</li>
+            <AnswerTile key={t} say={t} />
           ))}
         </ul>
       )}
       {/* 読み込み中も 1 行の場所を取っておく（あとから出て表が下に動かないように） */}
-      <p className="ta-ahead" aria-busy={ahead.loading ? true : undefined}>
-        {ahead.line}
-      </p>
+      <AheadLine line={ahead.line} dirs={ahead.dirs} loading={!!ahead.loading} />
     </section>
+  );
+}
+
+/** 項目ごとの枠：項目名（項目の色）・矢印と数・言葉・添え書き。読み上げは文（sr-only）、見える部品は読み上げない。 */
+function AnswerTile({ say }: { say: string }) {
+  const t = answerTile(say);
+  if (!t) return <li className="ta-tile ta-plain">{say}</li>;
+  return (
+    <li className="ta-tile" data-key={t.key ?? undefined}>
+      <span className="sr-only ta-say">{say}</span>
+      <span aria-hidden="true" className="ta-lab">
+        {t.label}
+      </span>
+      <span aria-hidden="true" className={t.strong ? "ta-v ta-strong" : "ta-v"}>
+        {t.arrow && <span className="ta-arrow">{t.arrow}</span>}
+        {t.value}
+        {t.unit && <span className="ta-unit">{t.unit}</span>}
+      </span>
+      <span aria-hidden="true" className="ta-s">
+        {t.sub}
+      </span>
+      {t.note && (
+        <span aria-hidden="true" className="ta-n">
+          {t.note}
+        </span>
+      )}
+    </li>
+  );
+}
+
+/** この先 3 日の 1 行：向きごとの日の数を矢印で（文と同じ判定の dirs から）。印にできないときは文のまま。 */
+function AheadLine({ line, dirs, loading }: { line: string | null; dirs: readonly (1 | 0 | -1 | null)[] | undefined; loading: boolean }) {
+  const m = line ? aheadMarks(dirs) : null;
+  if (!m) {
+    return (
+      <p className="ta-ahead" aria-busy={loading ? true : undefined}>
+        {line}
+      </p>
+    );
+  }
+  return (
+    <p className="ta-ahead ta-marks">
+      <span className="sr-only ta-say">{line}</span>
+      <span aria-hidden="true" className="ta-ahead-lead">
+        {m.lead}
+      </span>
+      {m.marks.map((x) => (
+        <span key={x.arrow} aria-hidden="true" className="ta-mark">
+          <span className="ta-arrow">{x.arrow}</span>
+          {x.word} {x.days}日
+        </span>
+      ))}
+      <span aria-hidden="true" className="ta-ahead-lead">
+        見込み
+      </span>
+    </p>
   );
 }
