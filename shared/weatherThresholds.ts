@@ -98,9 +98,9 @@ export const TH = {
   // 天気概況が出る前の推定の天気（shared/dayWeather.ts。表示の矛盾の審査 V15、12/18）。前は dayWeather.ts の直書きで、ここに無かった。
   // 「晴」の推定（日照が日の長さの 60% 以上）は、月の報告の「晴れの日」（sunnyDay：日照 6 時間以上）とは別の定義：日の長さで
   // 変わる割合か、決まった時間か。夏（日の長さ 14 時間）の日照 7 時間は、推定の天気は「曇時々晴」、月の数えは「晴れの日」になる。
-  estimatedSunny: t({ id: "estimatedSunny", var: "day.sunShare", period: "day", cmp: ">=", value: 0.6, unit: "割合", kind: "fact", basis: "app", source: "天気概況が出る前の推定の天気の「晴」：日照時間が日の長さ（日の出から日の入り）の 60% 以上。時間帯の推定も同じ割合。月の報告の「晴れの日」（sunnyDay）とは別の定義" }),
-  estimatedPartlySunny: t({ id: "estimatedPartlySunny", var: "day.sunShare", period: "day", cmp: ">=", value: 0.25, unit: "割合", kind: "fact", basis: "app", source: "天気概況が出る前の推定の天気の「曇時々晴」の下の端：日照時間が日の長さの 25% 以上（それ未満は「曇」）" }),
-  estimatedRainyDay: t({ id: "estimatedRainyDay", var: "day.rain", period: "day", cmp: ">=", value: 1, unit: "mm", kind: "fact", basis: "app", source: "天気概況が出る前の推定の天気を雨の側にする下限（日の降水量 1 mm 以上）。雨の日の数え（rainDay）と同じ値だが、推定の天気の言葉を選ぶ別の定義" }),
+  estimatedSunny: t({ id: "estimatedSunny", var: "day.sunShare", period: "day", cmp: ">=", value: 0.6, unit: "割合", kind: "fact", basis: "app", source: "推定の天気の晴：日照が日の長さの 60% 以上（晴れの日 sunnyDay とは別）" }),
+  estimatedPartlySunny: t({ id: "estimatedPartlySunny", var: "day.sunShare", period: "day", cmp: ">=", value: 0.25, unit: "割合", kind: "fact", basis: "app", source: "推定の天気の曇時々晴：日照が日の長さの 25% 以上" }),
+  estimatedRainyDay: t({ id: "estimatedRainyDay", var: "day.rain", period: "day", cmp: ">=", value: 1, unit: "mm", kind: "fact", basis: "app", source: "推定の天気を雨の側にする下限（rainDay とは別の定義）" }),
   wideRangeDay: t({ id: "wideRangeDay", var: "day.range", period: "day", cmp: ">=", value: 10, unit: "℃", kind: "fact", basis: "app", source: "月の報告の「寒暖差 10℃以上の日」：日最高と日最低の差（文に値を書いて言う）" }),
 } as const;
 
