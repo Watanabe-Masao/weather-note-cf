@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import type { WeatherRow } from "../../shared/types";
-import { forecastMax, observedDayMax, type RawDay, type RawHours, tOf, todayHourState, upToTMax } from "../../src/data/x1/values";
+import { tOf } from "../../shared/x1/types";
+import { forecastMax, observedDayMax, type RawDay, type RawHours, todayHourState, upToTMax } from "../../src/data/x1/values";
 
 const S = "47893";
 const TODAY = "2026-12-17";
