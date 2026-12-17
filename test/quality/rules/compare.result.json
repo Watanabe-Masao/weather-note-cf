@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "5105913d",
- "at": "2026-12-16T23:31:04.576Z",
+ "head": "af4afe66",
+ "at": "2026-12-17T03:21:21.483Z",
  "results": [
   {
    "rule": "C01",
@@ -1556,6 +1556,188 @@
      "message": "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：今日の最高は今日ここまでの値で、差は今日ここまでの最高との差。最高 12/13日今日 20.0 12/14日 24.0 最高差 −4.0",
      "received": [
       "Error: A 相手 24℃（今日ここまでより高い）：向きがまだ決まらないのに「このあと上がることがある」が無い：今日の最高は今日ここまでの値で、差は今日ここまでの最高との差。最高 12/13日今日 20.0 12/14日 24.0 最高差 −4.0\nA このあとの予報（夜）：このあとの予報の添え書き「このあと（23"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C25",
+   "mutation": "C25-a",
+   "why": "相手を前年の同じ日付でなく、前年の 1/1 にする（相手の取り違え）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "前年の同じ日（’25/1/1）と比べて",
+   "catch": [
+    {
+     "file": "test/today-answer.test.ts",
+     "test": "今日の答え：相手と項目 相手は前年の同じ日付（’25/11/10）。最高・最低・降水の 3 つを、この順で 1 文ずつ",
+     "wrong": "前年の同じ日（’25/1/1）と比べて",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '前年の同じ日（’25/1/1）と比べて' to be '前年の同じ日（’25/11/10）と比べて' // Object.is equality",
+     "received": [
+      "前年の同じ日（’25/1/1）と比べて"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C25",
+   "mutation": "C25-b",
+   "why": "降水を言わない（今日の答えは 3 つの全部、12/14 渡辺さん）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "2",
+   "catch": [
+    {
+     "file": "test/today-answer.test.ts",
+     "test": "今日の答え：相手と項目 相手は前年の同じ日付（’25/11/10）。最高・最低・降水の 3 つを、この順で 1 文ずつ",
+     "wrong": "2",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 2 to be 3 // Object.is equality",
+     "received": [
+      "2"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C25",
+   "mutation": "C25-c",
+   "why": "資料不足の値から差を作る（DS-10）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "最高は前年より 4.5℃ 低い見込み",
+   "catch": [
+    {
+     "file": "test/today-answer.test.ts",
+     "test": "今日の答え：今日ここまでと資料不足 前年の同じ日の値が資料不足（「]」）なら、その項目は差も向きも言わない（DS-10）",
+     "wrong": "最高は前年より 4.5℃ 低い見込み",
+     "exact": false,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '最高は前年より 4.5℃ 低い見込み' to be '最高は資料不足の値があるため、差は出せません' // Object.is equality",
+     "received": [
+      "最高は前年より 4.5℃ 低い見込み"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C25",
+   "mutation": "C25-d",
+   "why": "0 時の締めの前の速報から差を作る（12/16 S2）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "最高は前年より 3.8℃ 低い",
+   "catch": [
+    {
+     "file": "test/today-answer.test.ts",
+     "test": "今日の答え：差を作らない場合 0 時の締めの前の速報（JMA-recent・品質 partial）の最高・最低からは差を作らない。雨はそのまま比べる",
+     "wrong": "最高は前年より 3.8℃ 低い",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '最高は前年より 3.8℃ 低い' to be '最高は、0 時の締めの前の値なので、差はまだ出せません' // Object.is equality",
+     "received": [
+      "最高は前年より 3.8℃ 低い"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C25",
+   "mutation": "C25-e",
+   "why": "今日ここまでの差を「見込み」で言う（決定 ①）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "今日ここまでの最高は前年より 4.0℃ 低い見込み",
+   "catch": [
+    {
+     "file": "test/today-answer.test.ts",
+     "test": "今日の答え：今日ここまでと資料不足 今日ここまでの観測が予報を超えたら「今日ここまでの最高は…」で言い、見込みを付けない（決定 ①）",
+     "wrong": "今日ここまでの最高は前年より 4.0℃ 低い見込み",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '今日ここまでの最高は前年より 4.0℃ 低い見込み' not to contain '見込み'",
+     "received": [
+      "今日ここまでの最高は前年より 4.0℃ 低い見込み"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C25",
+   "mutation": "C25-f",
+   "why": "取れなかった日を「記録が無い」と言う（Q4）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "前年の同じ日の記録が無く、比べられません",
+   "catch": [
+    {
+     "file": "test/today-answer.test.ts",
+     "test": "今日の答え：比べられないとき・読み込み中 前年の同じ日を取れなかった（error）は「記録が無い」と言わず、取れなかったと言う（差は作らない）",
+     "wrong": "前年の同じ日の記録が無く、比べられません",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '前年の同じ日の記録が無く、比べられません' to be '前年の同じ日の記録を取れず、比べられません' // Object.is equality",
+     "received": [
+      "前年の同じ日の記録が無く、比べられません"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C25",
+   "mutation": "C25-g",
+   "why": "読み込み中に「記録が無い」と言う（途中で言い切る）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "前年の同じ日の記録が無く、比べられません",
+   "catch": [
+    {
+     "file": "test/today-answer.test.ts",
+     "test": "今日の答え：比べられないとき・読み込み中 読み込み中（どちらかが empty）は何も出さない（読めてから出す。途中で「記録が無い」と言わない）",
+     "wrong": "前年の同じ日の記録が無く、比べられません",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '前年の同じ日の記録が無く、比べられません' to be undefined",
+     "received": [
+      "前年の同じ日の記録が無く、比べられません"
      ],
      "reason": "狙った誤答で落ちた"
     }
