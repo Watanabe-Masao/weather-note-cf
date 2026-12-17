@@ -24,6 +24,8 @@ export interface AheadAnswer {
   /** 1 行の答え（読み込み中は null）。 */
   line: string | null;
   loading?: true;
+  /** 日ごとの向き（aheadPairs の順。1 高い・0 同じ・−1 低い・null 比べられない）。見た目で示す所が文と同じ判定を使うため。 */
+  dirs?: (1 | 0 | -1 | null)[];
 }
 
 /** 1 日の向き：1 高い・0 同じ・−1 低い。比べられない日は null。 */
@@ -45,9 +47,10 @@ function direction(a: Side, b: Side | null): 1 | 0 | -1 | null {
  */
 export function aheadAnswer(days: { a: Side; b: Side | null }[]): AheadAnswer {
   if (days.some(({ a, b }) => (a.state === "empty" && !a.row) || (b != null && b.state === "empty" && !b.row))) return { line: null, loading: true };
-  const dirs = days.map(({ a, b }) => direction(a, b)).filter((d): d is 1 | 0 | -1 => d != null);
+  const each = days.map(({ a, b }) => direction(a, b));
+  const dirs = each.filter((d): d is 1 | 0 | -1 => d != null);
   const n = days.length;
-  if (!dirs.length) return { line: `明日から${n}日は、前年の同じ日と比べられる日がありません` };
+  if (!dirs.length) return { line: `明日から${n}日は、前年の同じ日と比べられる日がありません`, dirs: each };
   const count = (d: 1 | 0 | -1) => dirs.filter((x) => x === d).length;
   const parts = ([[1, "高い"], [0, "同じ"], [-1, "低い"]] as const).filter(([d]) => count(d) > 0);
   const k = dirs.length;
@@ -57,5 +60,5 @@ export function aheadAnswer(days: { a: Side; b: Side | null }[]): AheadAnswer {
     parts.length === 1
       ? `${k > 1 ? `${k}日とも` : ""}前年の同じ日${parts[0][0] === 0 ? "と同じ" : `より${parts[0][1]}`}見込み`
       : `前年の同じ日${count(0) ? "と比べ、" : "より"}${parts.map(([d, w]) => `${w}日が${count(d)}日`).join("・")}の見込み`;
-  return { line: `明日から${n}日${k < n ? `のうち比べられた${k}日` : ""}の最高は、${body}` };
+  return { line: `明日から${n}日${k < n ? `のうち比べられた${k}日` : ""}の最高は、${body}`, dirs: each };
 }
