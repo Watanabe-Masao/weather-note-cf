@@ -11,13 +11,19 @@ import { fitLine } from "../../shared/insights/month";
 import type { WeatherRow } from "../../shared/types";
 import { ROWS, TODAY } from "./realData";
 import { mayWrite } from "../support/golden";
+import { withX1 } from "../support/x1";
 
 const g = (d: string) => ROWS[d] ?? null;
 const have = (r: WeatherRow | null): r is WeatherRow => r != null;
-const dayIn = (d: string, today = TODAY): DayInput => ({ rest: null,
+// 前後の日との比べの材料（X1、12/17 PR 5b）を付ける。実データには時間の行が無いので、今日を含む比べ（1〜T 時どうし）は作れない。
+const dayIn = (d: string, today = TODAY): DayInput => withX1({ rest: null,
   date: d, today, row: g(d), prev: g(addDays(d, -1)), next: g(addDays(d, 1)), prevWeek: g(addDays(d, -7)), nextWeek: g(addDays(d, 7)),
   before: Array.from({ length: 30 }, (_, i) => g(addDays(d, i - 30))).filter(have), after: Array.from({ length: 30 }, (_, i) => g(addDays(d, i + 1))).filter(have),
 });
+// 今日（11/29）の比べには時間の行が要る（1〜T 時どうし、T は時計の 12 時半で 12）。今日・昨日・先週の日曜の 1〜12 時（11 時に山）。
+const hr = (date: string, n: number, temp: number) => ({ date, n, type: "actual", provider: "JMA-amedas", raw: {}, quality: {}, temp }) as unknown as WeatherRow;
+const upTo12 = (date: string, peak: number) => Array.from({ length: 12 }, (_, i) => hr(date, i + 1, i === 10 ? peak : peak - 4));
+const todayIn = () => withX1({ ...dayIn(TODAY), x1: null }, { hours: { "2026-11-29": upTo12("2026-11-29", 14.5), "2026-11-28": upTo12("2026-11-28", 20.0), "2026-11-22": upTo12("2026-11-22", 13.0) } });
 const week = (d: string) => [-3, -2, -1, 0, 1, 2, 3].map((k) => g(addDays(d, k)));
 const pairIn = (t: string, c: string): PairInput => ({ target: t, compare: c, targetWeek: week(t), compareWeek: week(c), targetSky: weatherGroup(g(t)?.dayWeather), compareSky: weatherGroup(g(c)?.dayWeather) });
 const kinds = (xs: Insight[]) => xs.map((i) => i.kind);
@@ -30,15 +36,18 @@ describe("1日の候補", () => {
   it("値が無ければ候補も無い", () => {
     expect(dayInsights({ ...dayIn("2026-11-29"), row: null })).toEqual([]);
   });
-  it("昨日・先週と、明日・来週との比べは、いつも言う（今日の言い方）", () => {
-    const all = dayInsights(dayIn("2026-11-29"));
-    expect(of(all, "day.flowBack")?.text).toBe("最高気温は昨日より6.3℃低い見込み。先週の日曜（11/22）より2.1℃高い見込み。");
-    expect(of(all, "day.flowAhead")?.text).toBe("明日（11/30）の最高気温は16.0℃。今日とほぼ同じ見込み。来週の日曜（12/6）の最高気温は23.1℃。今日より7.1℃高い見込み。");
+  it("昨日・先週と、明日・来週との比べは、いつも言う（今日の言い方。X1：昨日・先週とは 12 時までどうし、明日・来週とは予報どうし）", () => {
+    const all = dayInsights(todayIn());
+    expect(of(all, "day.flowBack")?.text).toBe("12時までの最高気温は昨日より5.5℃低い。先週の日曜（11/22）より1.5℃高い。");
+    expect(of(all, "day.flowAhead")?.text).toBe("明日（11/30）の最高気温は、今日の予報とほぼ同じ見込み。来週の日曜（12/6）の最高気温は、今日の予報より7.1℃高い見込み。");
+  });
+  it("今日を含む比べは、時間の行が無いと作れない（表の日の最高どうしで代わりにしない）", () => {
+    expect(of(dayInsights(dayIn(TODAY)), "day.flowBack")).toBeUndefined();
   });
   it("過ぎた日は「1日前・1週前」「1日後・1週後」と言い（#569 の言葉）、実績どうしなら「見込み」と言わない", () => {
     const all = dayInsights(dayIn("2026-11-19"));
     expect(of(all, "day.flowBack")?.text).toBe("最高気温は1日前より4.6℃低い。1週前の木曜（11/12）より3.8℃低い。");
-    expect(of(all, "day.flowAhead")?.text).toBe("1日後（11/20）の最高気温は14.2℃。この日より3.6℃低い。1週後の木曜（11/26）の最高気温は14.0℃。この日より3.8℃低い。");
+    expect(of(all, "day.flowAhead")?.text).toBe("1日後（11/20）の最高気温は、この日より3.6℃低い。1週後の木曜（11/26）の最高気温は、この日より3.8℃低い。");
   });
   it("文の終わり：「高いの見込み」と言わない（12/1 の実機）。短い形のある候補は、数字が文と同じ", () => {
     const nums = (t: string) => t.match(/\d+(?:\.\d+)?/g) ?? [];
@@ -63,14 +72,13 @@ describe("1日の候補", () => {
     expect(of(dayInsights(dayIn("2026-11-22")), "day.nextMorning")).toBeUndefined();
   });
   it("先頭の1文は、今日（選んでいる日）のこと：先の日との比べは先頭にしない。見出しの形は判断1つ", () => {
-    // 11/29：来週との差（7.1℃）が昨日との差（6.3℃）より大きいが、先頭は先の日の話にしない。
-    const p = pick(dayInsights(dayIn("2026-11-29")), "day");
+    // 11/29：来週との差（7.1℃）が昨日との差（12 時までどうしで 5.5℃）より大きいが、先頭は先の日の話にしない。
+    const p = pick(dayInsights(todayIn()), "day");
     expect(p.lead?.section).not.toBe("ahead");
-    expect(p.lead?.head).toBe("今日の最高気温は、昨日より6.3℃低い見込み。");
     for (const d of DAYS) expect(pick(dayInsights(dayIn(d)), "day").lead?.section, d).not.toBe("ahead");
-    expect(of(dayInsights(dayIn("2026-11-29")), "day.flowAhead")?.head).toBe("来週の日曜（12/6）の最高気温は、今日より7.1℃高い見込み。");
+    expect(of(dayInsights(todayIn()), "day.flowAhead")?.head).toBe("来週の日曜（12/6）の最高気温は、今日の予報より7.1℃高い見込み。");
     // 昨日・先週の見出しは、差の大きい相手1つ
-    expect(of(dayInsights(dayIn("2026-11-29")), "day.flowBack")?.head).toBe("今日の最高気温は、昨日より6.3℃低い見込み。");
+    expect(of(dayInsights(todayIn()), "day.flowBack")?.head).toBe("12時までの最高気温は、昨日より5.5℃低い。");
     // 明日との差があれば、見出しは明日（近い日を先に）
     expect(of(dayInsights(dayIn("2026-11-19")), "day.flowAhead")?.head).toBe("1日後（11/20）の最高気温は、この日より3.6℃低い。");
   });
@@ -239,10 +247,10 @@ describe("短い形（概要の項目の欄に並べる）", () => {
     expect(seen).toBeGreaterThan(60);
   });
   it("形：左に相手、右に値、添える一言。「最高」「最低」だけでなく「最高気温」「最低気温」と書く", () => {
-    const all = dayInsights(dayIn("2026-11-29"));
-    // どの行も「その日の最高気温」と「今日との差」にそろえる（昨日は今日より高かった＝ +6.3℃）
-    expect(of(all, "day.flowBack")?.rows).toEqual([{ k: "昨日", v: "22.3℃", d: "今日より +6.3℃", fc: false }, { k: "先週の日曜（11/22）", v: "13.9℃", d: "今日より −2.1℃", fc: false }]);
-    expect(of(all, "day.flowAhead")?.rows?.[1]).toEqual({ k: "来週の日曜（12/6）", v: "23.1℃", d: "今日より +7.1℃", fc: true });
+    const all = dayInsights(todayIn());
+    // どの行も「その日 − 今日」の差 1 つ（11/30 の向き。12/17 E4：数は差の 1 つ）。昨日は今日より高かった＝ +5.5℃。何時までの値かを名前に添える。
+    expect(of(all, "day.flowBack")?.rows).toEqual([{ k: "昨日（12時まで）", v: "今日より +5.5℃", fc: false }, { k: "先週の日曜（11/22・12時まで）", v: "今日より −1.5℃", fc: false }]);
+    expect(of(all, "day.flowAhead")?.rows?.[1]).toEqual({ k: "来週の日曜（12/6）", v: "今日の予報より +7.1℃", fc: true });
     expect(of(all, "day.nextMorning")?.rows).toEqual([{ k: "明日の朝", v: "4.0℃まで下がる", own: true, fc: true }]);
     for (const i of all) expect(`${i.text}${(i.rows ?? []).map((r) => r.k + r.v + (r.d ?? "")).join("")}`, i.kind).not.toMatch(/最高(?!気温)|最低(?!気温)/);
   });

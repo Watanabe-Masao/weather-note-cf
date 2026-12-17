@@ -79,10 +79,10 @@ export function storeWith(
   spec: Pick<FakeStoreSpec, "kind" | "fetchedAt" | "other">,
   rows: Readonly<Record<string, WeatherRow>>,
   hours: Readonly<Record<string, readonly WeatherRow[]>> = {},
-  opt: { days?: Readonly<Record<string, "error" | "empty">>; hourStates?: Readonly<Record<string, "error" | "empty">>; hoursComing?: boolean } = {},
+  opt: { days?: Readonly<Record<string, "error" | "empty">>; hourStates?: Readonly<Record<string, "error" | "empty">>; hoursComing?: boolean; hoursAsked?: readonly string[] } = {},
 ): WeatherStore {
   const states = Object.fromEntries(Object.entries(opt.days ?? {}).map(([d, s]) => [d, s] as const));
-  const base = fakeStore({ days: rows, states, other: spec.other, kind: spec.kind, fetchedAt: spec.fetchedAt, hours, hourStates: opt.hourStates, hoursComing: opt.hoursComing }) as unknown as Record<string, unknown>;
+  const base = fakeStore({ days: rows, states, other: spec.other, kind: spec.kind, fetchedAt: spec.fetchedAt, hours, hourStates: opt.hourStates, hoursComing: opt.hoursComing, hoursAsked: opt.hoursAsked }) as unknown as Record<string, unknown>;
   // 部品はほかの呼び出し（prefetch・getLatest など）もする。描く試験では何もしない（取りに行かない）。
   const noop = () => undefined;
   return new Proxy(base, { get: (o, k: string) => (k in o ? o[k] : noop) }) as unknown as WeatherStore;

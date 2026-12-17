@@ -68,13 +68,17 @@ describe("X1 送って戻しても、同じ主張になる（C10）", () => {
 });
 
 describe("X1 古い形の送りでは、X1 の比べだけが止まる（C10、R6-19）", () => {
-  it("版 2（今の端末）：比べの材料は null。ほかの気づきは、版 3 で材料を付けたときと同じ", () => {
+  it("版 2（古い端末）：比べの材料は null で、前後の比べだけ言わない。ほかの気づきは、版 3 で材料を付けたときと同じ", () => {
     const old = fromWire(body(TODAY, undefined, 2));
     const neu = fromWire(body(TODAY, toWireX1(inputOf(TODAY, at("15:30")))));
     if (old.scope !== "day" || neu.scope !== "day") throw new Error("日でない");
     expect(old.input.x1).toBeNull();
     expect(neu.input.x1).not.toBeNull();
-    expect(dayInsights(old.input).map((i) => [i.kind, i.text])).toEqual(dayInsights(neu.input).map((i) => [i.kind, i.text]));
+    const X1_KINDS = ["day.flowBack", "day.flowAhead"];
+    const others = (x: Parameters<typeof dayInsights>[0]) => dayInsights(x).filter((i) => !X1_KINDS.includes(i.kind)).map((i) => [i.kind, i.text]);
+    expect(dayInsights(old.input).some((i) => X1_KINDS.includes(i.kind))).toBe(false);
+    expect(dayInsights(neu.input).filter((i) => X1_KINDS.includes(i.kind)).length).toBeGreaterThan(0);
+    expect(others(old.input)).toEqual(others(neu.input));
   });
   it("版 2 で比べの材料を付けてきたら断る（版と中身が食い違う）", () => {
     expect(() => fromWire(body(TODAY, toWireX1(inputOf(TODAY, at("15:30"))), 2))).toThrow("この版では比べの材料を送れません。");

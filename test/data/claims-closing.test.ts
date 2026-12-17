@@ -8,6 +8,7 @@ import { dayFlow } from "../../shared/insights/day";
 import type { WeatherRow } from "../../shared/types";
 import { aggregateRecentDay, type PointData } from "../../worker/src/amedas";
 import { claimValueText } from "../../src/claimWords";
+import { withX1 } from "../support/x1";
 
 const ST = "47893";
 const D = "2026-12-15";
@@ -61,10 +62,15 @@ describe("締めの観測に極値が無いとき・片方だけのとき（S2�
     const early = aggregateRecentDay(ten(), D).daily;
     expect([closingPending(early, "max"), closingPending(early, "min"), closingPending(early, "rain"), closingPending({ provider: "JMA", quality: { max: "partial" } } as never, "max")]).toEqual([true, true, false, false]);
   });
-  it("1 日前からの差の文：前の日の最高が締めの前（下限）なら、昨日との差を言わない", () => {
-    const today = { date: "2026-12-16", n: 16, type: "forecast", provider: "JMA", raw: {}, quality: {}, max: 15, min: 6 } as unknown as WeatherRow;
-    const said = (prev: WeatherRow) => dayFlow({ rest: null, date: "2026-12-16", today: "2026-12-16", row: today, prev, next: null, prevWeek: null, nextWeek: null, before: [], after: [] }).map((i) => i.text).join("");
-    expect(said(aggregateRecentDay(ten(), D).daily)).not.toContain("昨日");
-    expect(said(aggregateRecentDay({ ...ten(), "20261216000000": closing }, D).daily)).toContain("昨日");
+  it("1 日後からの比べ（12/16 を見る、12/15 は締めの前の下限）：向きが決まらないので 12/15 の値だけ。締めのあとは差（X1、12/17）", () => {
+    // 12/17 X1 PR 5b：今日と昨日の比べは 1〜T 時どうし（昨日の日の最高を使わない）。日の最高の下限が効くのは、過ぎた日どうしの比べ。
+    const seen = { date: "2026-12-16", n: 16, type: "actual", provider: "JMA", raw: {}, quality: {}, max: 15, min: 6 } as unknown as WeatherRow;
+    const said = (prev: WeatherRow) =>
+      dayFlow(withX1({ rest: null, date: "2026-12-16", today: "2026-12-17", row: seen, prev, next: null, prevWeek: null, nextWeek: null, before: [], after: [] }, { now: Date.parse("2026-12-17T00:30:00+09:00") }))
+        .map((i) => i.text)
+        .join("");
+    // 締めの前：12/15 の最高は 12.4℃以上。15 − 12.4 は上限（2.6℃以下高い）で、向きが決まらない（12/15 が 15℃を超えたかもしれない）ので値だけ。
+    expect(said(aggregateRecentDay(ten(), D).daily)).toBe("1日前の最高気温は12.4℃。");
+    expect(said(aggregateRecentDay({ ...ten(), "20261216000000": closing }, D).daily)).toBe("最高気温は1日前より2.4℃高い。");
   });
 });

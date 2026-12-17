@@ -5,7 +5,6 @@
 // 1 日の画面・ひと目・日のまとめの札に渡し、3 つとも同じ主張から言うことを見る。答えは手で書いた。
 import { describe, expect, it } from "vitest";
 import { dayValueClaim } from "../../shared/claims/day";
-import { dayFlow } from "../../shared/insights/day";
 import type { WeatherRow } from "../../shared/types";
 import { overlayObserved } from "../../src/data/observed";
 import { valueSource } from "../../src/sourceTag";
@@ -59,22 +58,11 @@ describe("日の主張の対象を鍵に（12/15 意味の鍵の再審査 MK-06�
 });
 
 describe("3 つの画面が同じ主張から「今日ここまでの最高」と言う", () => {
-  it("1 日の画面のまとめ（先頭の文）：「今日ここまでの最高気温は、先週の日曜より 4.4℃高い。」。高いのは確かなので見込みを付けず、差の大きさは今日ここまでの最高との差と主語で言う（K2-10）。ひと目の欄は「ここまでの最高」", () => {
+  // 前後の日との比べの文（先週の日曜より…）は、12/17 渡辺さん E2 で X1 に寄せた（15 時までどうし。test/data/x1-flow.test.ts）。
+  // ここで見ていた決定 ① の文（今日ここまでの最高気温は、先週の日曜より…）の 3 件は、そちらに置き換えた。
+  it("1 日の画面のひと目の欄は「ここまでの最高」", () => {
     const t = renderPart(DayDetail, { store: store(), station: STATION, date: TODAY, today: TODAY, metric: null as never, summary: true, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop });
-    expect(t.match(/今日[^、。]*最高気温は、[^。]*。/)?.[0]).toBe("今日ここまでの最高気温は、先週の日曜（12/6）より4.4℃高い。");
     expect(t.match(/(\S*最高) ([\d.]+)℃/)?.slice(1, 3)).toEqual(["ここまでの最高", "16.4"]);
-  });
-  it("相手より低い・ほぼ同じと言う文も今日ここまでを主語に、見込みは付けず「このあと変わることがある」と添える（12/15 21:16 決定 ①）。高いと言う文には添えない", () => {
-    const flow = (otherMax: number) => dayFlow({ rest: null, date: TODAY, today: TODAY, row: today, prev: null, next: null, prevWeek: day(OTHER, "actual", otherMax, 4, 0), nextWeek: null, before: [], after: [] })[0]!;
-    // 本文（text）：主語はいつも「今日ここまでの最高気温」（決定 ①。前は低い・ほぼ同じに見込み）。
-    expect(flow(18).text).toBe("今日ここまでの最高気温は先週の日曜（12/6）より1.6℃低い（このあと変わることがある）。");
-    expect(flow(16.4).text).toBe("今日ここまでの最高気温は、先週の日曜（12/6）とほぼ同じ（このあと変わることがある）。");
-    expect(flow(12).text).toBe("今日ここまでの最高気温は先週の日曜（12/6）より4.4℃高い。");
-  });
-  it("先頭の文（head）も本文と同じ決まり：高いは「今日ここまでの最高気温は、…高い。」、低いは「今日ここまでの最高気温は、…低い（このあと変わることがある）。」（K2-10、決定 ①）", () => {
-    const head = (otherMax: number) => dayFlow({ rest: null, date: TODAY, today: TODAY, row: today, prev: null, next: null, prevWeek: day(OTHER, "actual", otherMax, 4, 0), nextWeek: null, before: [], after: [] })[0]!.head;
-    expect(head(12)).toBe("今日ここまでの最高気温は、先週の日曜（12/6）より4.4℃高い。");
-    expect(head(18)).toBe("今日ここまでの最高気温は、先週の日曜（12/6）より1.6℃低い（このあと変わることがある）。");
   });
   it("1 日の画面の最高気温の見出し：今日ここまでなら「今日ここまでの最高気温」（「今日の今日ここまでの」と重ねない。K2-06）、ほかは「今日の最高気温」", () => {
     const c = (r: WeatherRow) => dayValueClaim(r, STATION, "max");

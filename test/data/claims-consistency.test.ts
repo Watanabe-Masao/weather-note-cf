@@ -40,7 +40,8 @@ const PARTS: { name: string; read: (row: WeatherRow, today: string) => { max?: s
   {
     name: "1 日の画面の最高気温の行",
     read: (row, today) => {
-      const next = R(nextOf(row.date), "forecast", 15, 7);
+      // 次の日：過ぎた日なら観測、先の日なら予報（X1 の比べは、日付で知り方を決める。12/17 PR 5b。前は過ぎた日の次の日も予報の行だった）。
+      const next = R(nextOf(row.date), nextOf(row.date) < today ? "actual" : "forecast", 15, 7);
       const t = renderPart(DayDetail, { store: storeWith(FIXED, { [row.date]: row, [next.date]: next }), station: ST, date: row.date, today, metric: "temp" as never, summary: true, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop }, (b) => (b.querySelector(".dg-lead-btn") as HTMLElement | null)?.click());
       return { max: t.match(/最高気温 ([\d.—]+\]?)℃/)?.[1] };
     },

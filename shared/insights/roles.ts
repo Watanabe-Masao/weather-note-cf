@@ -4,7 +4,8 @@
 //   basic  基本の情報：4 つの問いの答えと、その条件（比べの意味を変える曜日・祝日・値の種類）
 //   update 即時（更新）：関わる基本の数のそばに、時点を添えて（次の日の朝の冷え込み）
 //   view   新たな視点：基本の答えのあと、1 画面 2 件まで（README 7.5、J2）
-// 決まったこと：前後との比べは、前（昨日・先週）は視点、先（明日・来週）は基本（「この先」の答えの材料、12/14 渡辺さん）。
+// 決まったこと：前後との比べは、前（昨日・先週）も先（明日・来週）も基本（先は「この先」の答えの材料、12/14 渡辺さん。前は 12/17 渡辺さん E3：
+// X1 の比べは「いつも言う」ので、1 画面 2 件までの視点の上限の外に置く。前は視点だった）。
 // 発表と実績（issue.*）は、比べの画面の別の枠（発表と実績の欄）で、4 つの問いの答えではないので視点にした（おすすめで決めた。12/14、PR に書いた）。
 
 export type InsightRole = "urgent" | "basic" | "update" | "view";
@@ -12,7 +13,7 @@ export type InsightRole = "urgent" | "basic" | "update" | "view";
 const FIXED: Record<string, InsightRole> = {
   "day.rain": "basic",
   "day.flowAhead": "basic",
-  "day.flowBack": "view",
+  "day.flowBack": "basic",
   "day.nextMorning": "update",
   "day.sunshine": "view",
   "day.diurnal": "view",

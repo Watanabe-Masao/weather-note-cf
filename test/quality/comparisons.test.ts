@@ -21,6 +21,7 @@ import { checkInsufficient, checkSoFar, COMPARISONS, type ComparisonScenes } fro
 import { renderPart } from "../support/renderPart";
 import { day, STATION } from "../support/stage2Examples";
 import { FIXED, storeWith } from "../support/store";
+import { noonOf } from "../support/x1";
 
 vi.mock("../../src/data/air", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAir: () => ({ r: null, unsupported: false }), useAirDays: () => new Map() }));
 // test/quality の型の確かめ（tsconfig）は jsx を読まないので、部品（.tsx）は名前を式で作って読み込む（型は見ない。描いた文字で確かめる）。
@@ -204,7 +205,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "その日の最高（相手は前後の日・前後 1 か月）",
     files: ["shared/insights/day.ts", "shared/insights/month.ts"],
     scenes: () => {
-      const flow = (store: unknown, date: string) => dayInsights(dayInputOf(store as never, STATION, date, T, null));
+      const flow = (store: unknown, date: string) => dayInsights(dayInputOf(store as never, STATION, date, T, null, noonOf(T)));
       // B は差を言う種類だけ（ほかの種類は資料不足の値を読まない文で、向きの言葉が別の意味で出る）。
       const cmp = (store: unknown, date: string, kinds = /^day\.(flow|monthStep|monthRank\.max)/) => insightTexts(flow(store, date).filter((i) => kinds.test(i.kind)));
       // 12/13 は前日（12/12）が資料不足：前との比べと上がり下がりの幅だけ（先との比べ・順位は 12/12 を相手にしない）。
@@ -382,7 +383,7 @@ describe("このあとの予報の添え書き：todayLead を呼ぶ所が同じ
   });
   it("夜 23:42：1 日の画面の気づき（前との比べ・前後 1 か月）は、このあと変わりうると言わない（12/17 渡辺さん「おすすめで」）", () => {
     at14();
-    const texts = restScenes((st) => insightTexts(dayInsights(dayInputOf(st as never, STATION, T, T, null))), true)[0].texts;
+    const texts = restScenes((st) => insightTexts(dayInsights(dayInputOf(st as never, STATION, T, T, null, noonOf(T)))), true)[0].texts;
     const open = texts.map((t) => /（(?:このあと(?:上がる|下がる|変わる)ことがある|まだ(?:上がり|下がり)そう)）/.exec(t)?.[0]).filter(Boolean);
     expect([...new Set(open)].join("／") || "（なし）").toBe("（なし）");
   });

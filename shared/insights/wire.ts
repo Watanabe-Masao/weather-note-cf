@@ -6,7 +6,7 @@
 import { addDays, isDay } from "../dates";
 import type { WeatherRow } from "../types";
 import type { DayInput, PairInput, Sky } from "./types";
-import { fromWireX1, type WireX1 } from "../x1/wire";
+import { fromWireX1, toWireX1, type WireX1 } from "../x1/wire";
 
 /**
  * 版。2（12/14 段2 工程8b）：日ごとに品質の印を足した（q.rain = "none"：気象庁の表の「--」）。前は品質を送らず、Worker が作り直す文で
@@ -97,9 +97,11 @@ export function toWireDay(row: WeatherRow | null): WireDay | null {
   return out;
 }
 
+/** 前後の日との比べの材料があれば版 3 で一緒に送る（12/17 X1 PR 5b。Worker は PR 4 で版 3 を受けるようにして先に公開した）。 */
 export function toWire(x: DayInput): WireDayInput {
   const rows = [...x.before, x.row, ...x.after].filter((r): r is WeatherRow => !!r);
-  return { v: WIRE_V, scope: "day", date: x.date, today: x.today, days: rows.map((r) => toWireDay(r)!) };
+  const days = rows.map((r) => toWireDay(r)!);
+  return x.x1 ? { v: 3, scope: "day", date: x.date, today: x.today, days, x1: toWireX1(x.x1) } : { v: WIRE_V, scope: "day", date: x.date, today: x.today, days };
 }
 
 export function toWirePair(x: PairInput, name: WirePairInput["name"], year: boolean): WirePairInput {

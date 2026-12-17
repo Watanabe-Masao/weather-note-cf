@@ -9,11 +9,13 @@ import { fromWire, toWire, toWirePair, WireError } from "../../shared/insights/w
 import type { WeatherRow } from "../../shared/types";
 import { dayRole } from "../../src/compare";
 import { needsYear, shortDay } from "../../src/design/format";
+import { withX1 } from "../support/x1";
 import { ROWS, TODAY } from "./realData";
 
 const g = (d: string) => ROWS[d] ?? null;
 const have = (r: WeatherRow | null): r is WeatherRow => r != null;
-const dayIn = (d: string, today = TODAY): DayInput => ({ rest: null,
+// 前後の日との比べの材料（X1、12/17 PR 5b）。過ぎた日どうしの比べは日の行から作れる（実データに時間の行は無い）。
+const dayIn = (d: string, today = TODAY): DayInput => withX1({ rest: null,
   date: d, today, row: g(d), prev: g(addDays(d, -1)), next: g(addDays(d, 1)), prevWeek: g(addDays(d, -7)), nextWeek: g(addDays(d, 7)),
   before: Array.from({ length: 30 }, (_, i) => g(addDays(d, i - 30))).filter(have), after: Array.from({ length: 30 }, (_, i) => g(addDays(d, i + 1))).filter(have),
 });

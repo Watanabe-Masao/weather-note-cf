@@ -2,6 +2,7 @@
 // 1 文の検査（verifyLine）は、日・比較日の気づき（AI に渡す決まりの文、src/data/summaryAi.ts）を、画面と同じ入口（dayInputOf・pairInputOf）から作る。
 // 月のふりかえりの検査（verifyReview）は、AI に渡す事実（reviewChosen(reviewFacts(…))）を、画面と同じ集計（statsOf・pairsOf → reviewWireOf）から作る。
 // どの文も「そのままなら通す」「向き・数・相手のどれを 1 つ入れ替えても断る」。壊し方の種類ごとに、当たった件数が 0 でないことも確かめる。
+import { noonOf } from "../support/x1";
 import { describe, it } from "vitest";
 import { addDays } from "../../shared/dates";
 import { dayInsights, pairInsights } from "../../shared/insights";
@@ -37,8 +38,8 @@ function ruleLines(): string[] {
   const store = storeWith(FIXED, base);
   const cold = storeWith(FIXED, { ...base, "2026-12-12": R("2026-12-12", "actual", { max: 5.04 }) });
   const out = [
-    ...["2026-12-10", "2026-12-12", TODAY, "2026-12-16"].flatMap((d) => dayInsights(dayInputOf(store as never, ST, d, TODAY, null)).map((i) => i.text)),
-    ...dayInsights(dayInputOf(cold as never, ST, "2026-12-12", TODAY, null)).map((i) => i.text),
+    ...["2026-12-10", "2026-12-12", TODAY, "2026-12-16"].flatMap((d) => dayInsights(dayInputOf(store as never, ST, d, TODAY, null, noonOf(TODAY))).map((i) => i.text)),
+    ...dayInsights(dayInputOf(cold as never, ST, "2026-12-12", TODAY, null, noonOf(TODAY))).map((i) => i.text),
     ...pairInsights(pairInputOf(store as never, ST, "2026-12-10", "2025-12-10", null, TODAY)).map((i) => i.text),
     ...pairInsights(pairInputOf(store as never, ST, "2026-12-10", "2026-12-03", null, TODAY)).map((i) => i.text),
   ];
