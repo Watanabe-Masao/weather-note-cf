@@ -57,29 +57,28 @@ export function TodayAnswer({ store, station, today, mode = "sameDate", partnerO
   );
 }
 
-/** 項目ごとの枠：項目名（項目の色）・矢印と数・言葉・添え書き。読み上げは文（sr-only）、見える部品は読み上げない。 */
+/**
+ * 項目ごとの札：1日の概要と同じ沈んだ面の札（.dg-tile、12/18 渡辺さん「デザインはちゃんと揃えてください」）。
+ * 項目名（項目の色）・矢印と数・言葉・添え書き。読み上げは文（sr-only）、見える部品は読み上げない。
+ */
 function AnswerTile({ say }: { say: string }) {
   const t = answerTile(say);
   if (!t) return <li className="ta-tile ta-plain">{say}</li>;
   return (
-    <li className="ta-tile" data-key={t.key ?? undefined}>
+    <li className="ta-tile dg-tile" data-key={t.key ?? undefined}>
       <span className="sr-only ta-say">{say}</span>
-      <span aria-hidden="true" className="ta-lab">
-        {t.label}
-      </span>
-      <span aria-hidden="true" className={t.strong ? "ta-v ta-strong" : "ta-v"}>
-        {t.arrow && <span className="ta-arrow">{t.arrow}</span>}
-        {t.value}
-        {t.unit && <span className="ta-unit">{t.unit}</span>}
-      </span>
-      <span aria-hidden="true" className="ta-s">
-        {t.sub}
-      </span>
-      {t.note && (
-        <span aria-hidden="true" className="ta-n">
-          {t.note}
+      <div aria-hidden="true" className="btn quiet dg-tile-btn static">
+        <span className="dg-tile-head">
+          <span className="ta-lab">{t.label}</span>
         </span>
-      )}
+        <b className={t.strong ? "dg-v ta-v ta-strong" : "dg-v ta-v"}>
+          {t.arrow && <span className="ta-arrow">{t.arrow}</span>}
+          {t.value}
+          {t.unit && <i>{t.unit}</i>}
+        </b>
+        <small className="dg-s">{t.sub}</small>
+        {t.note && <small className="dg-s">{t.note}</small>}
+      </div>
     </li>
   );
 }

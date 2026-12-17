@@ -1,23 +1,21 @@
-/* 今日の答え（TodayAnswer、段3 の 1 つ目）。面はカードの決まり（沈んだ面・角 md）、文字・余白はトークン（design-system 4・2.1〜2.3）。 */
-.today-answer { position: relative; margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-inset); min-width: 0; }
-.ta-head { margin: 0 0 var(--space-2); font-size: var(--size-xs); color: var(--ink-tertiary); }
+/* 今日の答え（TodayAnswer、段3 の 1 つ目）。「今日」のページの浮いた面（比較の要約）の中に置く。
+   答えの外枠は面にしない（面を 3 重に入れ子にしない、design-system 4.13）。札は 1日の概要と同じ沈んだ面（.dg-tile）。 */
+.today-answer { display: grid; gap: var(--space-3); min-width: 0; }
+.ta-head { margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
 .ta-none { margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
-/* 矢印の 3 枠（12/18 渡辺さん 案 B）：項目ごとに 1 枠。色は項目名だけ（差・向きには色を付けない、design-system 2.1）。 */
+/* 矢印の 3 枠（12/18 渡辺さん 案 B）：項目ごとに 1 枚。色は項目名だけ（差・向きには色を付けない、design-system 2.1）。 */
 .ta-tiles { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); min-height: 4.4em; }
-.ta-tile { display: grid; align-content: start; gap: 0; min-width: 0; padding: var(--space-2) var(--space-3); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; }
 .ta-plain { font-size: var(--size-xs); color: var(--ink-primary); grid-column: 1 / -1; }
-.ta-lab { font-size: var(--size-xs); color: var(--ink-secondary); }
 .ta-tile[data-key="max"] .ta-lab { color: var(--data-hot); }
 .ta-tile[data-key="min"] .ta-lab { color: var(--data-cold); }
 .ta-tile[data-key="rain"] .ta-lab { color: var(--data-rain); }
-.ta-v { font-size: var(--size-lg); color: var(--ink-primary); font-weight: var(--weight-regular); white-space: nowrap; line-height: 1.25; }
-.ta-strong { font-weight: var(--weight-bold); } /* 大きな差（3 以上）は太字（design-system 2.1） */
-.ta-arrow { margin-right: 0.2em; }
-.ta-unit { font-size: var(--size-sm); margin-left: 0.1em; }
-.ta-s, .ta-n { font-size: var(--size-xs); color: var(--ink-secondary); }
-.ta-wait { min-height: 4.4em; } /* 読み込み中：枠の場所を取っておく（あとから出て表が下に動かないように。12/17 e2e H、360 幅） */
+/* 差は 3 以上だけ太字（design-system 2.1）。ほかは同じ大きさの細字。 */
+.ta-tile .ta-v { font-weight: var(--weight-regular); }
+.ta-tile .ta-v.ta-strong { font-weight: var(--weight-bold); }
+.ta-arrow { margin-right: 0.15em; }
+.ta-wait { min-height: 4.4em; } /* 読み込み中：札の場所を取っておく（あとから出て下が動かないように。12/17 e2e H、360 幅） */
 /* この先 3 日の答え（1 行、読み込み中も場所を取る）：向きごとの日の数を矢印で。 */
-.ta-ahead { margin: var(--space-2) 0 0; min-height: 1lh; font-size: var(--size-sm); color: var(--ink-primary); }
+.ta-ahead { margin: 0; min-height: 1lh; font-size: var(--size-sm); color: var(--ink-primary); }
 .ta-marks { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-4); font-variant-numeric: tabular-nums; }
 .ta-ahead-lead { font-size: var(--size-xs); color: var(--ink-secondary); }
 .ta-mark { white-space: nowrap; }

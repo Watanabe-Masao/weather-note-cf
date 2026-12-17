@@ -1075,7 +1075,7 @@
   "n": 1,
   "why": "降水確率（%）"
  },
- "src/ui/DayGlance.tsx#Tiles:Math.round": {
+ "src/ui/DayGlance.tsx#GlanceTiles:Math.round": {
   "kind": "ratio",
   "n": 1,
   "why": "昼の長さに対する日照の割合（%）"

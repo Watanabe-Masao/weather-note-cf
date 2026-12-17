@@ -1,10 +1,10 @@
 /* 比較のまとめの 概要｜表（12/18 渡辺さん 案 A）。styles.css が上限に近いので分けた。 */
-/* 比較のまとめの概要（12/18 渡辺さん 案 A）：1日の概要と同じ札（.dg-tile）。札は押さない（中の余白は .dg-tile-btn.btn と同じ）。 */
-.cs-overview { margin-top: var(--space-3); }
-.cs-overview .dg-v { font-size: var(--size-lg); }
-.cs-ov-in { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-5) var(--space-6); min-width: 0; color: var(--ink-primary); }
-.cs-ov-wrap { grid-column: 1 / -1; min-width: 0; padding-top: var(--space-3); }
-.cs-ov-vs { display: grid; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cs-ov-d { color: var(--ink-primary); }
+/* 概要は 1日の概要と同じ絵の札（GlanceTiles、.dg-tile）。札の下に足すのは「比較日 ○ ↑ 差」の 1 行だけ（色は付けない）。 */
+.cs-overview { min-width: 0; }
+.cs-ov-vs { display: flex; flex-wrap: wrap; column-gap: var(--space-3); font-variant-numeric: tabular-nums; }
+.cs-ov-d { color: var(--ink-primary); white-space: nowrap; }
+.cs-ov-wrap { grid-column: 1 / -1; display: grid; gap: var(--space-4); min-width: 0; padding-top: var(--space-4); }
 .cs-face { margin: 0 var(--space-1) var(--space-3); }
 .cs-face > .seg { display: grid; width: 100%; }
+/* 押さない札（比べる日の札）：形は押せる札と同じ、押せる見た目（手の形）だけ外す。 */
+.dg-tile-btn.btn.static { cursor: default; }
