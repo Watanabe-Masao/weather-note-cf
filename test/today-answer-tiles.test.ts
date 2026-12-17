@@ -109,3 +109,16 @@ describe("この先 3 日の印：文と同じ数を言う", () => {
     expect(aheadMarks(undefined)).toBeNull();
   });
 });
+
+describe("今日の答えの枠：比べ方の相手でも文と同じことを言う（12/18）", () => {
+  it("昨日・先週・日付を選んだ相手の文も枠にでき、意味が同じ", () => {
+    const says: string[] = [];
+    for (const who of ["昨日", "先週", "来週", "10/31"])
+      for (const [a, b] of [[20, 18.7], [15, 18.9], [0, 0], [null, 2], [2, null]] as const)
+        for (const future of [true, false]) {
+          const s = diffSentence("最高", "℃", a, b, 1, who, future, undefined, false, false, undefined);
+          if (s) says.push(s);
+        }
+    expect(says.flatMap(agrees)).toEqual([]);
+  });
+});

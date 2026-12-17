@@ -1813,7 +1813,7 @@
   },
   {
    "id": "C25",
-   "rule": "今日の答え（段3 の 1 つ目、12/17 案 A）：最初の画面のいちばん上で、今日を前年の同じ日付と比べた最高・最低・降水を 1 文ずつ言う。相手は前年の同じ日付だけ（閏日は相手なしと言い、ほかの日で埋めない）。文は日のグラフと同じ関数（todayLead・diffSentence）から作り、今日ここまでの観測なら主語を「今日ここまで」にする。資料不足・0 時の締めの前の速報からは差を作らない。比べられないときは、前年の記録が無い／取れなかった／今日の予報をまだ取れていない を言い分け、読み込み中は何も言わない",
+   "rule": "今日の答え（段3 の 1 つ目、12/17 案 A）：最初の画面のいちばん上で、今日を比べ方の相手と比べた最高・最低・降水を 1 文ずつ言う。相手は比べ方の画面と同じ相手（12/18 渡辺さん「比べ方に合わせてください」。はじめは前年の同じ日付で、閏日は相手なしと言い、ほかの日で埋めない）。見出し・「〜より」・比べられないわけは、その相手の呼び方で言う。文は日のグラフと同じ関数（todayLead・diffSentence）から作り、今日ここまでの観測なら主語を「今日ここまで」にする。資料不足・0 時の締めの前の速報からは差を作らない。比べられないときは、前年の記録が無い／取れなかった／今日の予報をまだ取れていない を言い分け、読み込み中は何も言わない",
    "weight": "必須",
    "source": "12/17 段3 の止める線の始めの数え（今日の答えが最初の画面に無い）、渡辺さん「よろしくお願いします」（案 A）、対応表 shared/claims/questions.ts の今日（12/14 8a）",
    "scope": "src/todayAnswer.ts・src/ui/todayAnswer/TodayAnswer.tsx（App の見出しの下）",
@@ -1890,8 +1890,8 @@
      "id": "C25-e",
      "why": "今日ここまでの差を「見込み」で言う（決定 ①）",
      "file": "src/todayAnswer.ts",
-     "find": "\"前年\", lead.future, undefined,",
-     "replace": "\"前年\", true, undefined,",
+     "find": "vs.noun, lead.future, undefined,",
+     "replace": "vs.noun, true, undefined,",
      "catch": [
       {
        "file": "test/today-answer.test.ts",
@@ -1905,8 +1905,8 @@
      "id": "C25-f",
      "why": "取れなかった日を「記録が無い」と言う（Q4）",
      "file": "src/todayAnswer.ts",
-     "find": "none: b.state === \"error\" ? \"前年の同じ日の記録を取れず、比べられません\" : \"前年の同じ日の記録が無く、比べられません\"",
-     "replace": "none: \"前年の同じ日の記録が無く、比べられません\"",
+     "find": "none: b.state === \"error\" ? `${vs.name}の${future ? \"予報\" : \"記録\"}を取れず、比べられません` : `${vs.name}の${future ? \"予報\" : \"記録\"}が無く、比べられません`",
+     "replace": "none: `${vs.name}の${future ? \"予報\" : \"記録\"}が無く、比べられません`",
      "catch": [
       {
        "file": "test/today-answer.test.ts",
@@ -1935,7 +1935,7 @@
   },
   {
    "id": "C26",
-   "rule": "今日の答えと同じ差を 2 か所で言わない（12/17 段3 の重なり）：比較の画面のシート（グラフの読み取り）は、画面の上に今日の答えが出ていて、見ている日が今日、相手が前年の同じ日付、項目が最高・最低・降水のとき、差の 1 文を言わない（表の数は残す）。今日の答えが出ていない（広げた表）・ほかの日・ほかの相手は今までどおり文を言う",
+   "rule": "今日の答えと同じ差を 2 か所で言わない（12/17 段3 の重なり）：比較の画面のシート（グラフの読み取り）は、画面の上に今日の答えが出ていて、見ている日が今日、相手が今日の答えと同じ相手（12/18 から比べ方に合わせる）、項目が最高・最低・降水のとき、差の 1 文を言わない（表の数は残す）。今日の答えが出ていない（広げた表）・ほかの日・ほかの相手は今までどおり文を言う",
    "weight": "必須",
    "source": "12/17 段3 の数え直し（比較の画面で今日の最高の差が上の今日の答えとシートの 1 文の 2 か所）、#1130 の保留、渡辺さんの選択「シートの上の1文を出さない」",
    "scope": "src/todayAnswer.ts todayAnswerSays・src/ui/Chart.tsx（GraphReadout の lead）・src/App.tsx（todayAnswered={!full}）",
@@ -1950,9 +1950,9 @@
    "mutations": [
     {
      "id": "C26-a",
-     "why": "相手が前年の同じ日付かを見ない（前年同曜日の比べでも文を消す）",
+     "why": "相手が今日の答えの相手かを見ない（今日の答えと違う相手の比べでも文を消す）",
      "file": "src/todayAnswer.ts",
-     "find": "day === today && partner != null && partner === todayPartner(today) &&",
+     "find": "day === today && partner != null && partner === answerPartner &&",
      "replace": "day === today && partner != null &&",
      "catch": [
       {
@@ -1967,8 +1967,8 @@
      "id": "C26-b",
      "why": "見ている日が今日かを見ない（ほかの日の文も消す）",
      "file": "src/todayAnswer.ts",
-     "find": "day === today && partner != null && partner === todayPartner(today) &&",
-     "replace": "partner != null && partner === todayPartner(day) &&",
+     "find": "day === today && partner != null && partner === answerPartner &&",
+     "replace": "partner != null && (day !== today || partner === answerPartner) &&",
      "catch": [
       {
        "file": "test/data/chart-readout-render.test.ts",
@@ -2012,7 +2012,7 @@
   },
   {
    "id": "C27",
-   "rule": "この先 3 日の答え（段3 の 2 つ目、12/17 案 A）：今日の答えの枠に 1 行で、明日から 3 日の最高を前年の同じ日付と比べ、高い・同じ・低いの日の数を言う。相手は前年の同じ日付だけ（閏日は相手なし、ほかの日で埋めない）。向きは表に出す桁どうしの差（N9）。比べられない日（記録が無い・取れない・資料不足・締めの前の速報・閏日）は数えず、比べられた日の数を添える（L2）。1 日も比べられなければ大小を言わない。読み込み中は何も言わない",
+   "rule": "この先 3 日の答え（段3 の 2 つ目、12/17 案 A）：今日の答えの枠に 1 行で、明日から 3 日の最高を比べ方の相手と比べ、高い・同じ・低いの日の数を言う。相手は比べ方の画面と同じ（12/18 渡辺さん「比べ方に合わせてください」。はじめは前年の同じ日付、閏日は相手なしでほかの日で埋めない）。向きは表に出す桁どうしの差（N9）。比べられない日（記録が無い・取れない・資料不足・締めの前の速報・閏日）は数えず、比べられた日の数を添える（L2）。1 日も比べられなければ大小を言わない。読み込み中は何も言わない",
    "weight": "必須",
    "source": "12/17 段3 の止める線の数え直し（この先の答えの文が無い）、渡辺さん 案 A（決定の札、12/17 15:26）、対応表 shared/claims/questions.ts のこの先（J8）",
    "scope": "src/aheadAnswer.ts・src/ui/todayAnswer/TodayAnswer.tsx（今日の答えの枠の下の 1 行）",
@@ -2065,10 +2065,10 @@
    "mutations": [
     {
      "id": "C27-a",
-     "why": "相手を前年の同じ日付でなく、364 日前（前年同曜日）にする（相手の取り違え）",
+     "why": "はじめの相手（比べ方を渡さないとき）を前年の同じ日付でなく、364 日前（前年同曜日）にする（相手の取り違え）",
      "file": "src/aheadAnswer.ts",
-     "find": ".map((day) => ({ day, partner: sameDateBack(day) }));",
-     "replace": ".map((day) => ({ day, partner: addDays(day, -364) }));",
+     "find": "partnerOf: (day: string) => string | null = sameDateBack)",
+     "replace": "partnerOf: (day: string) => string | null = (d: string) => addDays(d, -364))",
      "probe": {
       "module": "src/aheadAnswer.ts",
       "expr": "M.aheadPairs('2026-11-10').map((p) => p.partner)"

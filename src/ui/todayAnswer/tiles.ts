@@ -32,7 +32,7 @@ const UP = new Set(["高い", "多い"]);
 
 /** 今日の答えの 1 文を枠にする。読み取れない形なら null（文のまま出す）。 */
 export function answerTile(say: string): Tile | null {
-  let m = /^(.+?)は前年より (\d+(?:\.\d+)?)(℃|mm) (高い|低い|多い|少ない)(?:(見込み)|（(.+)）)?$/.exec(say);
+  let m = /^(.+?)は(?:.+?)より (\d+(?:\.\d+)?)(℃|mm) (高い|低い|多い|少ない)(?:(見込み)|（(.+)）)?$/.exec(say);
   if (m) {
     const [, label, value, unit, word, fc, note] = m;
     return { key: keyOf(label), label, arrow: UP.has(word) ? "↑" : "↓", value, unit, sub: `${word}${fc ?? ""}`, ...(note ? { note } : {}), ...(Number(value) >= 3 ? { strong: true } : {}), say };
@@ -45,8 +45,8 @@ export function answerTile(say: string): Tile | null {
   const none = (label: string, sub: string): Tile => ({ key: keyOf(label), label, arrow: "", value: "―", unit: "", sub, say });
   m = /^(.+?)は資料不足の値があるため、差は出せません$/.exec(say);
   if (m) return none(m[1], "資料不足のため差は出せません");
-  m = /^(前年|この日)の(.+?)を確認できず、差は出せません$/.exec(say);
-  if (m) return none(m[2], `${m[1] === "前年" ? "前年" : "今日"}の値を確認できず、差は出せません`);
+  m = /^(.+?)の((?:今日ここまでの)?(?:最高|最低|降水))を確認できず、差は出せません$/.exec(say);
+  if (m) return none(m[2], `${m[1] === "この日" ? "今日" : m[1]}の値を確認できず、差は出せません`);
   m = /^(.+?)は、0 時の締めの前の値なので、差はまだ出せません$/.exec(say);
   if (m) return none(m[1], "0 時の締めの前の値で、差はまだ出せません");
   return null;

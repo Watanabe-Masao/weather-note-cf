@@ -448,8 +448,8 @@ export function App(_: { theme?: string } = {}) {
         station={view.station}
         days={[view.target, compareDate]}
       />
-      {/* 今日の答え（段3 の 1 つ目、12/17 案 A）：今日を前年の同じ日付と比べた最高・最低・降水。1 日・比較のどちらでも表の上に。 */}
-      {!full && <TodayAnswer store={store} station={view.station} today={today} />}
+      {/* 今日の答え（段3 の 1 つ目、12/17 案 A）：今日を比べ方の相手と比べた最高・最低・降水（12/18 渡辺さん「比べ方に合わせてください」）。1 日・比較のどちらでも表の上に。 */}
+      {!full && <TodayAnswer store={store} station={view.station} today={today} mode={view.linked ? view.mode : "custom"} partnerOf={partner} />}
 
       <div ref={boardRef}>
         <BetaContext.Provider value={beta}>
@@ -623,7 +623,7 @@ export function App(_: { theme?: string } = {}) {
                 onToggleSun={() => set("sun", !view.sun)}
                 roleOf={(d) => dayRole(d, today)}
                 nounOf={(d) => (view.linked ? compareNoun(view.mode, d, today) : null)}
-                todayAnswered={!full}
+                todayAnswered={full ? null : partner(today)}
               />
             ) : (
               <HourFace
