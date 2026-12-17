@@ -2,10 +2,6 @@
 // Linked: both strips render the same run of target days (the comparison cell is that day's partner)
 // and scroll as one. Independent: each strip has its own run of days.
 
-import { pairInsights, pick } from "../../shared/insights";
-import { pairInputOf } from "../data/insightInput";
-import { InsightList } from "./InsightList";
-import { useTyphoonOn } from "../data/typhoonDays";
 import { comparable, whyMissing, type WhyInput } from "../../shared/availability";
 import type { NoValueWhy, WeatherRow } from "../../shared/types";
 import { Incomparable, NoValue, NoValueLegend } from "./NoValue";
@@ -437,12 +433,6 @@ export function CompareBoard({
     const open = leads.filter((e) => e.l.note).map((e) => `今日ここまでの${e.x.tableLabel ?? e.x.label}は、${e.l.note}`);
     return `今日の${names}は今日ここまでの値で、差は今日ここまでの${names}との差${open.length ? `。${open.join("。")}` : ""}`;
   })();
-  // 比較日のまとめ：片方だけが台風の日なら、比べる条件として言う（分からない日は言わない）。
-  const typhoonOn = useTyphoonOn();
-  const isTy = (d: string) => { const t = typhoonOn(d); return t === "unknown" ? null : t !== "none"; };
-  const tyA = isTy(view.target);
-  const tyB = compareDate ? isTy(compareDate) : null;
-  const typhoonPair = tyA != null && tyB != null ? { target: tyA, compare: tyB } : null;
   // 起動の時間：比較の画面で、見ている日と比べる日の数字が両方そろったとき（src/startupTiming.ts、1日は DayDetail）。
   const targetReady = store?.getDay(station, view.target).state === "ready";
   const compareReady = !compareDate || store?.getDay(station, compareDate).state === "ready";
@@ -457,8 +447,6 @@ export function CompareBoard({
   useEffect(() => {
     if (!single && compareDate && compareReady) noteCompareStartup("compare");
   }, [single, compareDate, compareReady]);
-  // 比較日のまとめと、その言い回し（AI、β。送るのは数字だけ）。
-  const pairIn = compareDate ? pairInputOf(store, station, view.target, compareDate, typhoonPair, today) : null;
 
   // One band through both centre columns: the selected day and its comparison day read as one pair.
   const boardRef = useRef<HTMLElement>(null);
@@ -628,8 +616,7 @@ export function CompareBoard({
           </div>
         </div>
         {soFarNote && <p className="compare-gap board-sofar">{soFarNote}</p>}
-        {/* 比較日のまとめ（README 7.5、2026-11-29）：この比較日が何を教えてくれるか。比較日の表のすぐ下。 */}
-        {compareDate && pairIn && <InsightList picked={pick(pairInsights(pairIn), "pair")} today={false} className="compare-insight" label="比較日のまとめ" compact />}
+        {/* 比較日のまとめ（README 7.5）は 12/18 に外した（渡辺さん「これも不要です」：比較日の天気の 1 文・比べる条件・週で見ると）。 */}
       </div>
       )}
 

@@ -2805,18 +2805,8 @@ with sync_playwright() as p:
     # IN. まとめの文（気づき、shared/insights）：1日のまとめは先頭の1文と区切り、比較は比較日の表の下に。文は切らない。
     def ins():
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
-        ci = pg.locator(".side-compare .compare-insight")
-        check("IN1 比較日の表の下に、比較日のまとめが出る（先頭の1文は比較日が主語）", ci.count() == 1 and re.search(r"^([’']\d{2}/)?\d+/\d+（.）は、", txt(".compare-insight .insight-lead") or "") is not None, txt(".compare-insight") if ci.count() else "なし")
-        # シートを下げて上に送ると、最後の行までシートの上に出る（下の空き＝いちばん低いシート＋帯の高さ）。
-        pg.evaluate("__flick('.sheet-handle',600,120)"); calm()
-        gap = pg.evaluate("""() => { const e = document.querySelector('.compare-insight'); window.scrollTo(0, 99999);
-          [...document.querySelectorAll('*')].filter(x => x.scrollHeight > x.clientHeight + 20 && getComputedStyle(x).overflowY != 'visible' && x.contains(e)).forEach(x => x.scrollTop = 99999);
-          return Math.round(document.querySelector('.sheet').getBoundingClientRect().top - e.getBoundingClientRect().bottom) }""")
-        check("IN2 比較日のまとめは、最後の行までシートに隠れずに読める", gap >= 0, str(gap))
-        layout_ok("IN3", "比較日のまとめ")
-        check("IN4 横にはみ出さない（比較日のまとめ）", no_overflow())
-        pg.evaluate("window.scrollTo(0, 0); document.querySelectorAll('*').forEach(x => { if (x.scrollTop) x.scrollTop = 0 })"); calm()
-        pg.evaluate("__flick('.sheet-handle',-600,120)"); calm()
+        # 比較日のまとめ（比較日の天気の 1 文・比べる条件・週で見ると）は 12/18 に外した（渡辺さん「これも不要です」）。
+        check("IN1 比較日の表の下に、比較日のまとめは出ない（12/18 に外した）", pg.locator(".compare-insight").count() == 0, pg.locator(".compare-insight").count())
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         text_open()
         lead = pg.locator(".dd-say .insight-lead")
@@ -2855,10 +2845,7 @@ with sync_playwright() as p:
     def ai_():
         # 言い回し（Workers AI、β）は 11/30 に画面から外した（短い形にしたので掛ける文がほとんど無い。渡辺さん「パターンで出力した方が
         # 正しく出力できる」）。サーバーの仕組み（検査・保存・上限）は、月・年のふりかえりに使うために残してある。
-        settle(lambda: pg.locator(".compare-insight .insight-lead").count() == 1, 10)
-        kv0 = pg.evaluate("[...document.querySelectorAll('.compare-insight .insight-kv')].map(e => e.textContent)")
-        check("AI0 比較日のまとめ：先頭の1文の下は短い形（左に何が、右にどうか）。言い回しの印も、サーバーへの依頼も無い",
-              len(kv0) >= 1 and pg.locator(".compare-insight .insight-kv .insight-k").first.inner_text() != "" and pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0, str(kv0[:3]))
+        check("AI0 比較の画面：言い回しの印も、サーバーへの依頼も無い（比較日のまとめは 12/18 に外した）", pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0, SUMMARY_AI["posts"])
         day0 = txt(".side-target .date-button")
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         check("AI1 1日の概要：言い回しの印も「言い回しを比べる」も無い", pg.locator(".day-detail .insight-ai").count() == 0 and pg.locator(".day-detail .dd-links .chip", has_text="言い回し").count() == 0)
