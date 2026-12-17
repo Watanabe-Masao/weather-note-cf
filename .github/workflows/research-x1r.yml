@@ -1,0 +1,45 @@
+name: research-x1r
+
+# X1 の調べ残し（research/x1-remaining/README.md：U6・U11・観測の届きを待つ間、rd-26）。一時のワークフロー：
+# このブランチに push したときだけ動き、調べ終わったら消す（main では動かない）。気象庁の表と防災情報のアメダスを
+# 1 秒に 1 回まで読み、読んだものと結果は、この回の artifact に置くだけで、コミットしない。
+on:
+  push:
+    branches: [claude/project-thread-ng65wz]
+    paths: [research/x1-remaining/**, .github/workflows/research-x1r.yml]
+
+jobs:
+  tables:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --yes tsx@4.19.2 research/x1-remaining/tables.ts --from 2025-12-01 --to 2026-11-30 --out research/x1-remaining/out
+      - if: always()
+        run: cat research/x1-remaining/out/tables-report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: x1r-tables
+          path: research/x1-remaining/out
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npx --yes tsx@4.19.2 research/x1-remaining/live.ts --days 10 --poll 130 --out research/x1-remaining/out
+      - if: always()
+        run: cat research/x1-remaining/out/live-report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: x1r-live
+          path: research/x1-remaining/out
