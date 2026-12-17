@@ -39,7 +39,7 @@ export function TodayAnswer({ store, station, today, mode = "sameDate", partnerO
   const ahead = aheadAnswer(pairs.map((p) => ({ a: store.getDay(station, p.day), b: p.partner ? store.getDay(station, p.partner) : null })), aheadVsName(today, mode, prev));
   return (
     <section className="today-answer" aria-label="今日の答え" aria-busy={ans.loading ? true : undefined}>
-      <p className="ta-head">今日を{ans.head}</p>
+      <p className="ta-head">{ans.head}</p>
       {ans.loading ? (
         <ul className="ta-tiles ta-wait" />
       ) : ans.none ? (

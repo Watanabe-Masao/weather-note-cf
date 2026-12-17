@@ -156,7 +156,7 @@ describe("比較の候補（主語は比較日）", () => {
   it("雨の有無の違い、週の流れ", () => {
     const all = pairInsights(pairIn("2026-11-24", "2025-11-24"));
     expect(of(all, "pair.rain")?.text).toBe("比較日は雨が0.0mm、対象日は雨が16.0mmです。");
-    expect(of(all, "week.trend")?.text).toBe("前後7日で見ても、7日すべて比較日の週のほうが高く、最高気温の差は平均4.4℃です。");
+    expect(of(all, "week.trend")?.text).toBe("最高は7日とも比較日の週が高い。差は平均 4.4℃。");
   });
 });
 

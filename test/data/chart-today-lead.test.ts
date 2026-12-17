@@ -57,14 +57,14 @@ describe("todayLead（範囲の決め方）", () => {
   it("夜 23 時・このあとの予報 12℃・ここまでの最低 9.8℃（越えない）：予報の値だけ。下がると言わない", () => {
     const l = at({ from: 23, to: 24, min: 12, max: 12, complete: true });
     expect(`${l.label}｜${String(l.future)}`).toBe("今日ここまでの最低｜false");
-    expect(l.note).toBe("このあと（23〜24時）の予報は 12.0℃");
+    expect(l.note).toBe("23〜24時の予報は 12.0℃");
   });
   it("朝 6 時・このあとの予報 8〜15℃・ここまでの最低 9.8℃（越える）：まだ下がりそう", () => {
-    expect(at({ from: 6, to: 24, min: 8, max: 15, complete: true }).note).toBe("このあと（6〜24時）の予報は 8.0〜15.0℃、まだ下がりそう");
+    expect(at({ from: 6, to: 24, min: 8, max: 15, complete: true }).note).toBe("6〜24時の予報は 8.0〜15.0℃、気温はまだ下がりそう");
   });
-  it("このあとの予報と同じ値（9.8℃）も越えうるとみる", () => expect(at({ from: 23, to: 24, min: 9.8, max: 9.8, complete: true }).note).toBe("このあと（23〜24時）の予報は 9.8℃、まだ下がりそう"));
+  it("このあとの予報と同じ値（9.8℃）も越えうるとみる", () => expect(at({ from: 23, to: 24, min: 9.8, max: 9.8, complete: true }).note).toBe("23〜24時の予報は 9.8℃、気温はまだ下がりそう"));
   it("このあとに予報の欠けがある（観測待ちの時間も含む）：このあと変わることがある", () => {
-    expect(at({ from: 23, to: 24, min: 12, max: 12, complete: false }).note).toBe("このあと（23〜24時）の予報は 12.0℃、このあと変わることがある");
+    expect(at({ from: 23, to: 24, min: 12, max: 12, complete: false }).note).toBe("23〜24時の予報は 12.0℃、気温はこのあと変わることがある");
     expect(at({ from: 22, to: 24, min: null, max: null, complete: false }).note).toBe("このあと変わることがある");
   });
   it("このあとの予報が分からない（時間の行がまだ無い）：このあと変わることがある", () => expect(at(null).note).toBe("このあと変わることがある"));

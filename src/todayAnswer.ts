@@ -6,7 +6,7 @@
 import { LEAP_DAY_TEXT } from "../shared/calendar";
 import { closingPending } from "../shared/claims/day";
 import { sameDateBack } from "../shared/prevYear";
-import type { RestTemp } from "../shared/restTemp";
+import { type RestTemp, restAhead } from "../shared/restTemp";
 import type { WeatherRow } from "../shared/types";
 import { diffSentence, todayLead } from "./ui/chartDiff";
 import { seriesInsufficient } from "./compareBoardRead";
@@ -107,6 +107,13 @@ export function todayAnswer(
     // 締めの前の速報（最高は下限・最低は上限）からは差を作らない（比べの表・ひと目と同じ空欄、12/16 S2）。
     if (closingPending(ra, key) || closingPending(rb, key)) return `${lead.label}は、0 時の締めの前の値なので、差はまだ出せません`;
     const insufficient = seriesInsufficient(ra, key) || seriesInsufficient(rb, key);
+    // 今日ここまでの観測の差は、最初の画面では結論と、向きがまだ決まらないときの短い言葉だけ（1 日の画面の気づきと同じ短い形、12/17 渡辺さん
+    // 「おすすめで」）。このあと（◯〜24時）の予報の値は奥（日のグラフ・比べの表の 1 文）に任せる（rd-25、12/18 渡辺さん「勧めで」：
+    // 括弧の二重をやめ、結論を先に）。
+    if (lead.soFar) {
+      const short = key === "rain" ? lead.note : (restAhead(key, va, rest, digits) ?? undefined);
+      return diffSentence(lead.label, unit, va, vb, digits, vs.noun, false, undefined, false, insufficient, short);
+    }
     return diffSentence(lead.label, unit, va, vb, digits, vs.noun, lead.future, undefined, false, insufficient, lead.note);
   }).filter((x): x is string => x != null);
   return { head, lines };
