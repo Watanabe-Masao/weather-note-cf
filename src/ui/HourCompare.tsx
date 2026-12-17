@@ -268,8 +268,8 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
   // 予報の日の札の最高と線の最高（V02）：別の量なので、出どころつきで並べるだけ（差は言わない）。
   const maxOf = (d: string | null | undefined, hv: typeof hours | null | undefined) => (metricId === "temp" && d && hv?.state === "ready" ? dayMaxPair(store?.getDay(station, d).row, hv.rows) : null);
   const [mxA, mxB] = [maxOf(date, hours), maxOf(other, otherHours)];
-  // 片側だけ札が気象庁の予報のとき、もう片側は空（値が無いのではなく、並べる物が無い）。
-  const mx = (p: typeof mxA, k: "tag" | "line") => (p ? formatNumber(p[k], 1) : "");
+  // 片側だけ札が気象庁の予報のとき、もう片側は空白（値が無いのではなく、並べる物が無い。行の高さは保つ）。
+  const mx = (p: typeof mxA, k: "tag" | "line") => (p ? formatNumber(p[k], 1) : "\u00a0");
   const jmaCell = jmaDiffCell({ observed: at(main), forecastHour: !!main[shownHour - 1]?.forecast, jmaSame: jmaAt(shownHour), jmaNear: jmaNear(shownHour), unit: metric.unit });
   // Same month and day a year apart would read "11/10" twice: the comparison day keeps its year.
   const mainLabel = dateLabel(date, { weekday: false });
@@ -326,8 +326,8 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
             : []),
           ...(mxA || mxB
             ? [
-                { key: "tagMax", label: "札の最高（気象庁・日の中）", color: "var(--ink-secondary)", a: mx(mxA, "tag"), b: other ? mx(mxB, "tag") : "", diff: "" },
-                { key: "lineMax", label: "線の最高（Open-Meteo・毎正時）", color: "var(--ink-secondary)", a: mx(mxA, "line"), b: other ? mx(mxB, "line") : "", diff: "" },
+                { key: "tagMax", label: "最高・気象庁", color: "var(--ink-secondary)", a: mx(mxA, "tag"), b: other ? mx(mxB, "tag") : "\u00a0", diff: "" },
+                { key: "lineMax", label: "線の山・毎正時", color: "var(--ink-secondary)", a: mx(mxA, "line"), b: other ? mx(mxB, "line") : "\u00a0", diff: "" },
               ]
             : []),
           // The same hour over each day's own weeks before it, and how far the day is from that.
