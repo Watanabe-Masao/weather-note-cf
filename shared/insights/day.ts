@@ -1,11 +1,13 @@
 // 1日の候補：その日のこと（雨・日照・風・寒暖差）と、前後との比べ（昨日・先週／明日・来週。今日以外の日は 1日前・1週前／1日後・1週後、#569 の言葉）。
-import { closingPending } from "../claims/day";
-import { restAhead } from "../restTemp";
 import { weekdayOf } from "../holidays";
 import { STORM, stormLevel } from "../storm";
 import { P } from "./params";
 import type { DayInput, Insight } from "./types";
-import { cap, diff, f1, md, n, s1, shown, signed, versus } from "./words";
+import { cap, diff, f1, md, n, s1, shown } from "./words";
+import { roundJma } from "../numbers";
+import { nearAll } from "../x1/near";
+import { type Compared, flip, roundDiff, shownDiff } from "../x1/question";
+import { directionOf } from "../x1/claim";
 
 export function dayOwn(x: DayInput): Insight[] {
   const out: Insight[] = [];
@@ -45,74 +47,8 @@ export function dayFlow(x: DayInput): Insight[] {
   const row = x.row;
   const max = n(row?.max);
   if (!row || max == null) return out;
+  out.push(...nearFlow(x));
   const isToday = x.date === x.today;
-  const here = isToday ? "今日" : "この日";
-  const fc = row.type === "forecast";
-  // 今日の最高が、予報を超えた観測に替えた「今日ここまでの最高」なら（src/data/observed.ts、日の主張の soFar と同じ決まり）、
-  // 差は観測から出た事実なので、いつも「今日ここまでの最高気温は」を主語にし、「見込み」を付けない（12/15 21:16 渡辺さんの決定 ①。
-  // 前は、ほぼ同じ・低いと言う文に「見込み」を付けていて、一日の差を予想したように読めた）。1 日の最高はそれ以上なので、
-  // ほぼ同じ・低いと言う文は、このあと上がれば変わる。添える言葉は、このあとの予報で決める（比較のグラフの todayLead と同じ決め方、
-  // shared/restTemp.ts restAhead。12/17 渡辺さん「おすすめで」）：越えうるなら「（まだ上がりそう）」、予報の無い時間が残るなら
-  // 「（このあと変わることがある）」、越えない夜は何も添えない。
-  const soFar = fc && row.observed != null && typeof row.observed === "object" && (row.observed as { max?: unknown }).max != null;
-  const fcOf = (_d: number) => fc && !soFar;
-  const still = soFar ? restAhead("max", max, x.rest, 1) : null;
-  const may = (d: number) => (still && d < P.flow.same ? `（${still}）` : "");
-  const subject = (_d: number) => (soFar ? "今日ここまでの最高気温" : `${here}の最高気温`);
-
-  // 短い形は、どの行も「その日の最高気温」と「今日（この日）との差」にそろえる（11/30：昨日は 今日−昨日、明日は 明日−今日 と、
-  // 比べる向きが途中で変わっていた）。文（text）は今までどおり、今日を主語にして言う。
-  const back: [string, number, NonNullable<DayInput["prev"]>, number][] = [];
-  const pmax = n(x.prev?.max);
-  const wmax = n(x.prevWeek?.max);
-  // 前の日の最高が締めの前の速報（下限）なら、差を言わない（確定の差に見せない。12/16 外部の点検 S2）。
-  if (x.prev && pmax != null && !closingPending(x.prev, "max")) back.push([isToday ? "昨日" : "1日前", diff(max, pmax), x.prev, pmax]);
-  if (x.prevWeek && wmax != null) back.push([`${isToday ? "先週" : "1週前"}の${weekdayOf(x.prevWeek.date)}曜（${md(x.prevWeek.date)}）`, diff(max, wmax), x.prevWeek, wmax]);
-  // 比べの基準（12/15 意味の鍵の再審査 2 回目 K3-05、渡辺さんの方針「今日の途中なら、比べの文にも『今日ここまで』を引き継ぐ」）：
-  // 今日の最高が今日ここまでの観測なら、明日・来週との差も、昨日・先週との差も、今日ここまでの最高との差。「今日より」と言うと、
-  // このあと今日が上がったときに向きが逆になりうる（今日ここまで 20℃・明日 24℃ で「今日より 4.0℃高い」→ 今日が 25℃なら低い）。
-  const base = soFar ? "今日ここまでの最高" : here;
-  const baseRow = soFar ? "今日ここまで" : here;
-  const versusHere = (d: number) => `${baseRow}より ${signed(d, P.flow.same)}`.replace("より ほぼ同じ", "とほぼ同じ");
-  if (back.length)
-    out.push({
-      kind: "day.flowBack", section: "back", must: true,
-      score: cap(Math.max(...back.map(([, d]) => Math.abs(d))) / P.flow.step),
-      facts: Object.fromEntries(back.flatMap(([, d, , v], i) => [[`d${i}`, Math.abs(d)], [`v${i}`, v]])),
-      // 1文に判断は1つ（11/30 渡辺さん）：相手ごとに文を分ける。どれもほぼ同じなら「昨日も先週の火曜もほぼ同じ」と1文で。
-      text: back.every(([, d]) => Math.abs(d) < P.flow.same)
-        ? `${subject(0)}は、${back.map(([who]) => who).join("も")}${back.length > 1 ? "も" : "と"}ほぼ同じ${fcOf(0) ? "見込み" : may(0)}。`
-        : back
-            .map(([who, d], i) => {
-              // 文ごとの主語（12/15 本文の試験 #1088、K2-10 の決まりを文ごとに）：主語を省いた文は前の文の主語を引き継いで読まれる。
-              // 決定 ① で、どの文も同じ範囲（今日ここまで、または 1 日の最高）になったので、主語は最初の文だけに言い、あとは引き継ぐ。
-              const subj = (_x: number) => (soFar ? "今日ここまでの最高気温は" : "最高気温は");
-              return `${i === 0 ? subj(d) : ""}${versus(who, d, true, P.flow.same)}${fcOf(d) ? "見込み" : may(d)}。`;
-            })
-            .join(""),
-      head: ((b) => `${subject(b[1])}は、${versus(b[0], b[1], true, P.flow.same)}${fcOf(b[1]) ? "見込み" : may(b[1])}。`)([...back].sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0]),
-      rows: back.map(([who, d, r, v]) => ({ k: who, v: `${f1(v)}℃`, d: versusHere(-d), fc: r.type === "forecast" })),
-    });
-
-  const ahead: [string, NonNullable<DayInput["next"]>, number][] = [];
-  const v1 = n(x.next?.max);
-  const v7 = n(x.nextWeek?.max);
-  if (x.next && v1 != null) ahead.push([`${isToday ? "明日" : "1日後"}（${md(x.next.date)}）`, x.next, v1]);
-  if (x.nextWeek && v7 != null) ahead.push([`${isToday ? "来週" : "1週後"}の${weekdayOf(x.nextWeek.date)}曜（${md(x.nextWeek.date)}）`, x.nextWeek, v7]);
-  if (ahead.length)
-    out.push({
-      kind: "day.flowAhead", section: "ahead", must: true,
-      score: cap(Math.max(...ahead.map(([, , v]) => Math.abs(diff(v, max)))) / P.flow.step),
-      facts: Object.fromEntries(ahead.flatMap(([, , v], i) => [[`v${i}`, v], [`d${i}`, Math.abs(diff(v, max))]])),
-      // 1文に判断は1つ：「明日の最高気温は24℃。今日より4℃高い見込み。」
-      text: ahead.map(([who, r, v]) => `${who}の最高気温は${shown(r, v)}℃。${versus(base, diff(v, max), true, P.flow.same)}${r.type === "forecast" ? "見込み" : ""}。`).join(""),
-      head: ((a) => `${a[0]}の最高気温は、${versus(base, diff(a[2], max), true, P.flow.same)}${a[1].type === "forecast" ? "見込み" : ""}。`)(
-        // 見出しは近い日を先に：明日との差があれば明日。ほぼ同じなら、差のいちばん大きい相手（来週）。
-        ahead.find(([, , v]) => Math.abs(diff(v, max)) >= P.flow.same) === ahead[0] ? ahead[0] : [...ahead].sort((p, q) => Math.abs(diff(q[2], max)) - Math.abs(diff(p[2], max)))[0],
-      ),
-      rows: ahead.map(([who, r, v]) => ({ k: who, v: `${f1(v)}℃`, d: versusHere(diff(v, max)), fc: r.type === "forecast" })),
-    });
-
   // 次の日の朝の冷え込み（今日と先の日だけ）。
   const min = n(row.min);
   const nmin = n(x.next?.min);
@@ -125,4 +61,115 @@ export function dayFlow(x: DayInput): Insight[] {
       rows: [{ k: `${isToday ? "明日" : "1日後"}の朝`, v: `${shown(x.next, nmin)}℃まで下がる`, own: true, fc: x.next.type === "forecast" }],
     });
   return out;
+}
+
+/**
+ * 前後の日との比べ（X1、Project『X1_引き渡し_01_構想書第4.1版』と『決定_X1のE1とE2_2026-12-17』）。比べは主張（shared/x1）から作る：
+ * 昨日・先週とは、片側が今日なら 1〜T 時の最高どうし（T は時計）、過ぎた日どうしなら日の最高どうし。明日・来週とは予報どうし（量が同じときだけ）。
+ * 材料が無い（古い形の送り）ときは言わない（X1 の比べだけ止める、構想書 7 章）。
+ * 出し方（12/17 渡辺さん E3〜E5・19:05 の案）：短い形の数は差の 1 つ（その日 − 見ている日、11/30 の向き）。差が出せないときは相手の値。
+ * 相手の名前に何時までの値かを添える（表の値と違う数になるわけ）。文は向きが言えるときだけ比べを言い、言えないときは相手の値を言う。
+ */
+function nearFlow(x: DayInput): Insight[] {
+  if (!x.x1) return [];
+  const isToday = x.date === x.today;
+  const [week, prev, next, nextWeek] = nearAll(x.x1, x.date, x.today);
+  const name = (off: number, partner: string) =>
+    off === -1 ? (isToday ? "昨日" : "1日前") : off === 1 ? `${isToday ? "明日" : "1日後"}（${md(partner)}）` : `${off < 0 ? (isToday ? "先週" : "1週前") : isToday ? "来週" : "1週後"}の${weekdayOf(partner)}曜（${md(partner)}）`;
+  const T = (c: Compared) => (c.q.quantity.q === "upToT" ? c.q.quantity.T : null);
+  const items = ([[prev!, -1], [week!, -7], [next!, 1], [nextWeek!, 7]] as const).map(([c, off]) => nearItem(c, off, name(off, c.q.partner), T(c), isToday));
+  const out: Insight[] = [];
+  const back = items.slice(0, 2).filter((i): i is NearItem => i != null);
+  const ahead = items.slice(2).filter((i): i is NearItem => i != null);
+  const here = isToday ? "今日" : "この日";
+  // 主語：1〜T 時どうしなら「15時までの最高気温は」。日の最高どうしなら、文は「最高気温は」、見出しは「今日の最高気温は、」（前からの形）。
+  const subject = (t: number | null, head: boolean) => (t != null ? `${t}時までの最高気温は${head ? "、" : ""}` : head ? `${here}の最高気温は、` : "最高気温は");
+  if (back.length) out.push(nearInsight("day.flowBack", "back", back, subject));
+  if (ahead.length) out.push(nearInsight("day.flowAhead", "ahead", ahead, subject));
+  return out;
+}
+
+interface NearItem {
+  who: string;
+  /** 1〜T 時の T（無ければ null）。 */
+  T: number | null;
+  /** 見ている日から見た差（相手 − 見ている日ではなく、見ている日 − 相手。文の主語は見ている日）。向きが言えないときは null。 */
+  d: number | null;
+  /** 差の程度（下限・上限は「以上」「以下」を付ける）。 */
+  kind: "fixed" | "lower" | "upper";
+  /** 相手の値（見せる桁）と、短い形の数（その日 − 見ている日）。 */
+  partner: number | null;
+  short: string;
+  fc: boolean;
+  /** 文の 1 つ（後ろ向きの比べは主語を除いた形）。 */
+  says: () => string;
+  /** 予報どうしの比べ（明日・来週）。 */
+  ahead: boolean;
+  /** 短い形の差の基準（「今日」「今日の予報」「この日」）。差が出せないときは空。 */
+  from: string;
+}
+
+function nearItem(c: Compared, off: number, who: string, T: number | null, isToday: boolean): NearItem | null {
+  const fc = c.q.how === "forecast";
+  const ahead = off > 0;
+  const partnerV = c.state === "ok" ? (ahead ? c.later : c.earlier).knowing : ((g) => (g.state === "ok" ? g.value.knowing : null))(ahead ? c.later : c.earlier);
+  // 何時までの値かを添える。日付の括弧があれば、その中に（括弧を二重にしない：「先週の日曜（11/22・12時まで）」）。
+  const label = T == null ? who : who.endsWith("）") ? `${who.slice(0, -1)}・${T}時まで）` : `${who}（${T}時まで）`;
+  const value = partnerV ? f1(roundJma(partnerV.v, partnerV.digits)) : null;
+  const mi = fc ? "見込み" : "";
+  const plain = (): string => (value != null ? `${who}の${T != null ? `${T}時までの` : ""}最高気温は${value}℃${fc ? "の見込み" : ""}。` : "");
+  // 見せる差（両側を見せる桁に丸めてから引く。表の数と食い違わない、N9）。
+  const shown = c.state === "ok" ? shownDiff(c.later, c.earlier) : null;
+  if (c.state !== "ok" || !shown || directionOf(shown) === "unknown") {
+    if (value == null) return null;
+    return { who: label, T, d: null, kind: "fixed", partner: +value, short: `${value}℃`, fc, says: plain, ahead, from: "" };
+  }
+  // 差は later − earlier。見ている日 − 相手 にそろえる（後ろ向きの比べはそのまま、前向きは裏返す）。
+  const seenMinus = ahead ? flip(shown) : shown;
+  const r = roundDiff(seenMinus)!;
+  const kind = seenMinus.kind as "fixed" | "lower" | "upper";
+  // 短い形はその日 − 見ている日（11/30：どの行もその日の値と見ている日との差）。
+  const s = roundDiff(flip(seenMinus))!;
+  const mark = (k: string) => (k === "lower" ? "以上" : k === "upper" ? "以下" : "");
+  const short = kind === "fixed" && Math.abs(s) < P.flow.same ? "ほぼ同じ" : `${s > 0 ? "+" : s < 0 ? "−" : "±"}${f1(Math.abs(s))}℃${mark(flip(seenMinus).kind)}`;
+  const base = `${isToday ? "今日" : "この日"}${fc ? "の予報" : ""}`;
+  const says = (): string => {
+    if (ahead) {
+      const head = `${who}の最高気温は、`;
+      if (kind === "fixed" && Math.abs(r) < P.flow.same) return `${head}${base}とほぼ同じ${mi}。`;
+      // 相手 − 見ている日 で言う（明日が主語）。
+      return `${head}${base}より${f1(Math.abs(s))}℃${mark(flip(seenMinus).kind)}${s > 0 ? "高い" : "低い"}${mi}。`;
+    }
+    if (kind === "fixed" && Math.abs(r) < P.flow.same) return `${who}とほぼ同じ${mi}。`;
+    return `${who}より${f1(Math.abs(r))}℃${mark(kind)}${r > 0 ? "高い" : "低い"}${mi}。`;
+  };
+  return { who: label, T, d: r, kind, partner: value == null ? null : +value, short, fc, says, ahead, from: ahead ? base : isToday ? "今日" : "この日" };
+}
+
+
+function nearInsight(kind: "day.flowBack" | "day.flowAhead", section: "back" | "ahead", items: NearItem[], subjectOf: (T: number | null, head: boolean) => string): Insight {
+  const sayable = items.filter((i) => i.d != null);
+  const score = cap(Math.max(0, ...sayable.map((i) => Math.abs(i.d!))) / P.flow.step);
+  const facts = Object.fromEntries([
+    ...items.flatMap((i, k) => [...(i.d != null ? [[`d${k}`, Math.abs(i.d)]] : []), ...(i.partner != null ? [[`v${k}`, i.partner]] : [])]),
+    // 文に出る「12時まで」の 12（言い回しの検査が数を照らす）。
+    ...(items.some((i) => i.T != null) ? [["T", items.find((i) => i.T != null)!.T!]] : []),
+  ]);
+  // 後ろ向き：主語（「15時までの最高気温は」）は最初の文だけ（前の文の主語を引き継ぐ）。向きの言えない相手は、相手の値の文。
+  const sentence = (list: NearItem[], head: boolean) =>
+    list.map((i, k) => (i.d == null || i.ahead ? i.says() : `${k === 0 || list[k - 1]!.d == null ? subjectOf(i.T, head) : ""}${i.says()}`)).join("");
+  // 見出し：差のいちばん大きい相手。先との比べは近い日を先に（明日との差が「ほぼ同じ」でなければ明日。前からの決まり）。
+  const first = items[0]!;
+  const top = section === "ahead" && first.d != null && Math.abs(first.d) >= P.flow.same ? first : [...items].sort((p, q) => Math.abs(q.d ?? -1) - Math.abs(p.d ?? -1))[0]!;
+  return {
+    kind,
+    section,
+    must: true,
+    score,
+    facts,
+    text: sentence(items, false),
+    head: sentence([top], true),
+    // 短い形：「昨日（15時まで） 今日より −1.9℃」「明日（12/14） 今日の予報より +4.0℃」（前からの「今日より +6.3℃」の形。数は差の 1 つ）。
+    rows: items.map((i) => ({ k: i.who, v: !i.from ? i.short : i.short === "ほぼ同じ" ? `${i.from}とほぼ同じ` : `${i.from}より ${i.short}`, fc: i.fc })),
+  };
 }

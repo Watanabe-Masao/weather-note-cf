@@ -7,6 +7,7 @@ import { restNote } from "../../shared/restTemp";
 import type { NextLow } from "../../src/nextMorning";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { noonOf } from "../support/x1";
 import { describe, expect, it } from "vitest";
 import { dayInsights, pairInsights } from "../../shared/insights";
 import type { Insight } from "../../shared/insights/types";
@@ -59,15 +60,15 @@ const whole = (list: Insight[], forecastOnly = false) =>
     // 短い形は、画面が読み上げる形（src/ui/DayDetail.tsx の rows の aria：「何と どうか 一言」、予報の行は「の見込み」）で 1 つの文にする。
     return [i.text, i.head ?? "", i.note ?? "", ...(i.rows ?? []).map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? "の見込み" : ""}`)].filter(Boolean);
   });
-const dayTexts = (store: unknown, date: string) => whole(dayInsights(dayInputOf(store as never, ST, date, TODAY, null)));
+const dayTexts = (store: unknown, date: string) => whole(dayInsights(dayInputOf(store as never, ST, date, TODAY, null, noonOf(TODAY))));
 /**
  * 予報の日の、その日のことを言う文（K1）。「この1か月の流れ」（day.trend）は前の 30 日の観測した日の流れの文で、
  * その日の文ではないので外す（12/14 渡辺さん b：流れは観測した日だけで作る。test/insights/trend-observed.test.ts）。
  */
-const dayForecastTexts = (store: unknown, date: string) => withNumber(whole(dayInsights(dayInputOf(store as never, ST, date, TODAY, null)).filter((i) => i.kind !== "day.trend"), true));
+const dayForecastTexts = (store: unknown, date: string) => withNumber(whole(dayInsights(dayInputOf(store as never, ST, date, TODAY, null, noonOf(TODAY))).filter((i) => i.kind !== "day.trend"), true));
 /** 前後 1 か月の順位の候補の文と見出し（集まりに予報が入るかの場面。見出しも同じ印が要る）。 */
 const rankTexts = (store: unknown, date: string) =>
-  whole(dayInsights(dayInputOf(store as never, ST, date, TODAY, null)).filter((i) => i.kind.startsWith("day.monthRank")), true);
+  whole(dayInsights(dayInputOf(store as never, ST, date, TODAY, null, noonOf(TODAY))).filter((i) => i.kind.startsWith("day.monthRank")), true);
 /** 観測だけの場面（12/14 試験の見直し B：K1 の反対側）：日の行を全部観測にし、今日を先に置く（前後 1 か月の集まりにも予報が入らない）。 */
 const LATER = "2027-01-30";
 function actualRows(from: string, n: number, over: Record<string, Record<string, unknown>> = {}): Record<string, WeatherRow> {
@@ -78,7 +79,7 @@ function actualRows(from: string, n: number, over: Record<string, Record<string,
   }
   return out;
 }
-const observedDayTexts = (store: unknown, date: string) => whole(dayInsights(dayInputOf(store as never, ST, date, LATER, null)));
+const observedDayTexts = (store: unknown, date: string) => whole(dayInsights(dayInputOf(store as never, ST, date, LATER, null, noonOf(LATER))));
 const pairTexts = (store: unknown, a: string, b: string, typhoon: { target: boolean; compare: boolean } | null = null) => whole(pairInsights(pairInputOf(store as never, ST, a, b, typhoon, TODAY)));
 // 雨の行の日の量は、画面（useSummaryLines）と同じく日の主張を渡す（12/15 渡辺さん (a)。渡さないと、資料不足の場面が画面と違う文で通る）。
 const summaryTexts = (row: WeatherRow, past: boolean) =>
@@ -114,7 +115,7 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         plain: [
           ...dayTexts(storeWith(FIXED, base), "2026-12-10"),
           ...dayTexts(storeWith(FIXED, { ...base, "2026-12-14": R("2026-12-14", "forecast", { max: 24, min: 4 }) }), TODAY),
-          ...whole(dayInsights(dayInputOf(storeWith(FIXED, base) as never, ST, "2026-12-10", TODAY, "台風の暴風域に入るおそれがありました。"))),
+          ...whole(dayInsights(dayInputOf(storeWith(FIXED, base) as never, ST, "2026-12-10", TODAY, "台風の暴風域に入るおそれがありました。", noonOf(TODAY)))),
         ],
         // 12/10 の最高 22.14、前の日 19.26：表は 22.1 と 19.3 で差 2.8（引いてから丸めると 2.9）。
         diff: { texts: dayTexts(storeWith(FIXED, { ...base, "2026-12-09": R("2026-12-09", "actual", { max: 19.26 }), "2026-12-10": R("2026-12-10", "actual", { max: 22.14 }) }), "2026-12-10"), want: "2.8℃", wrong: "2.9℃" },

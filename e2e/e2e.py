@@ -1151,7 +1151,7 @@ with sync_playwright() as p:
         check("H2b 再読み込み（新しい版への切り替え）でも見ていた日のまま", txt(".side .date-button") == moved, txt(".side .date-button"))
         pg.click(".today-chip")
         # Waits for the strip to come back (a slow runner glides longer than a fixed 500 ms).
-        settle(lambda: txt(".side .date-button") == before)
+        settle(lambda: txt(".side .date-button") == before); calm()  # 帯の戻りが止まるまで（12/17：止まる前の Enter が、戻りの終わりで今日に戻されていた）
         check("H3 今日へ戻る", txt(".side .date-button") == before, txt(".side .date-button"))
         # 12/4：短く押す1日送りはボタンの標準の押下（click）。Enter・Space でも、ちょうど1日（前は pointerup だけで、キーでは動かず、
         # WebKit のタッチで短く押しても動かないことがあった）。長押しは週送りで、離したあとの click で1日足さない。
@@ -2838,9 +2838,9 @@ with sync_playwright() as p:
         pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-line").click(); calm()
         check("IN9b 気温の欄を押すと気温の面へ", pg.get_attribute(".day-detail", "data-group") == "temp")
         cmp = pg.evaluate("({ heads: [...document.querySelectorAll('.dd-cmp .dd-sum-head')].map(e => e.textContent), rows: [...document.querySelectorAll('.dd-cmp .dd-sum-kv')].map(e => [e.querySelector('.dd-sum-k').textContent, e.querySelector('.dd-sum-v').textContent]) })")
-        check("IN9c 気温の面に、最高気温の比べを全部（昨日・明日…。どの行も、その日の最高気温と「今日との差」）。その下に、この1か月",
-              any(h.startswith("最高気温の比べ（今日との差）") for h in cmp["heads"]) and any(k == "昨日" for k, _ in cmp["rows"]) and any(k.startswith("明日") for k, _ in cmp["rows"])
-              and all(re.search(r"℃.*今日(より|と)", v) for k, v in cmp["rows"] if re.match(r"昨日|先週|明日|来週", k)), str(cmp))
+        check("IN9c 気温の面に、最高気温の比べを全部（昨日・明日…。どの行も「今日より ±n℃」の差 1 つか、差が出せないときは相手の値。12/17 X1）。その下に、この1か月",
+              any(h.startswith("最高気温の比べ（今日との差）") for h in cmp["heads"]) and any(k.startswith("昨日") for k, _ in cmp["rows"]) and any(k.startswith("明日") for k, _ in cmp["rows"])
+              and all(re.fullmatch(r"(今日(の予報)?より [+−][\d.]+℃(以上|以下)?|今日(の予報)?とほぼ同じ|[\d.]+℃)", v) for k, v in cmp["rows"] if re.match(r"昨日|先週|明日|来週", k)), str(cmp))
         check("IN9d 横にはみ出さない（気温の面の比べ）", no_overflow())
         pg.locator(".item-bar [data-items='summary']").click(); calm()
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()

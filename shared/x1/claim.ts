@@ -8,7 +8,7 @@
 import { roundJma } from "../numbers";
 import { rulesOf } from "../claims/rules";
 import type { Claim, ClaimKey, Direction, NearSide, ValueKind } from "../claims/types";
-import { type Compared, type Diff, roundDiff } from "./question";
+import { type Compared, type Diff, roundDiff, shownDiff } from "./question";
 import type { Got, Quantity, X1Value } from "./types";
 
 /** 定義の版（x1.max.*）。量の作り方（values.ts）を変えたら上げる。 */
@@ -106,6 +106,7 @@ export function x1DiffClaim(c: Compared): Claim {
     },
     guarantee,
     source: SOURCE,
-    answer: { dir: directionOf(c.diff), ...(kind === "unknown" ? { why: "両側とも幅がある" } : {}) },
+    // 向きは見せる差から（N9・MK-11：出す数と向きを食い違わせない）。
+    answer: { dir: directionOf(shownDiff(c.later, c.earlier)), ...(kind === "unknown" ? { why: "両側とも幅がある" } : {}) },
   };
 }

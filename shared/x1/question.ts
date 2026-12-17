@@ -121,6 +121,18 @@ export function roundDiff(x: Diff): number | null {
   return roundJma(x.d, x.digits);
 }
 
+/**
+ * 見せる差（数と単位の正本 N9・MK-11）：両側をそれぞれ見せる桁に丸めてから引く。画面の表は両側の値を見せる桁で並べるので、
+ * 差もその 2 つの差にする（丸める前の差を丸めると、表の 22.1 と 19.3 の横に 2.9 が出て食い違う。12/17 PR 5b で分かった）。
+ * 下限の側は切り下げ、上限の側は切り上げで見せる（shared/numbers.ts formatLower・formatUpper と同じ）。程度は言い直しの表のまま。
+ * 構想書 4 章の「差は丸める前の値で取る」は主張の値（Diff.d）に残し、見せる数と向きはこちらで決める。
+ */
+export function shownDiff(later: X1Value, earlier: X1Value): Diff {
+  const digits = Math.min(later.knowing.digits, earlier.knowing.digits) as 0 | 1;
+  const side = (x: X1Value) => (x.knowing.kind === "lower" ? Number(formatLower(x.knowing.v, digits)) : roundJma(x.knowing.v, digits));
+  return { d: roundJma(side(later) - side(earlier), digits), kind: diffKind(later.knowing.kind, earlier.knowing.kind), digits };
+}
+
 /** 比べの答え（演算まで）。差が作れないときは、わけと、片側ずつの答え（相手の値を出すため、D3・D4）。 */
 export type Compared =
   | { state: "ok"; q: Question; later: X1Value; earlier: X1Value; diff: Diff }
