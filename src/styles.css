@@ -2167,6 +2167,10 @@ button.label-feel:active { transform: scale(0.97); }
   opacity: 0.72;
 }
 
+/* 2 日を比べる読み取りの行の見出し：今日ここまでの観測の見出し（「今日ここまでの最低」、日のまとめの札と同じ言い方）は、狭い幅（360）で
+   1 行に入らず値の列にはみ出すので、言葉を削らずに折り返す（12/17 rd-26：試験の今日の過ぎた時間が観測になって見えた）。 */
+.ro-grid .ro-label { white-space: normal; }
+
 /* A row of words is two lines tall: its name sits in the middle of them, like the words. */
 .ro-label.ro-text-label { align-self: center; }
 

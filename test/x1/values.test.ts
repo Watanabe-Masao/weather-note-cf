@@ -59,7 +59,7 @@ describe("X1 予報の最高（今日以降、D6）", () => {
     const g = forecastMax(S, "2026-12-20", TODAY, official("VPFW50", 12), raw(null), READ);
     expect(g.state === "ok" ? g.value.meaning.quantity : g.state).toBe("dayForecast");
   });
-  it("気象庁の値が無ければ保存した Open-Meteo の行。週間天気予報とは別の量（U6 を確かめるまで）", () => {
+  it("気象庁の値が無ければ保存した Open-Meteo の行。週間天気予報とは別の量（U6、12/17 に確かめた）", () => {
     const g = forecastMax(S, "2026-12-24", TODAY, null, raw(dayRow("2026-12-24", "forecast", 16.3), "variable", "forecast"), READ);
     expect(g.state === "ok" ? [g.value.meaning.quantity, g.value.knowing.v, g.value.knowing.digits] : g).toEqual(["dayOpenMeteo", 16.3, 1]);
   });
