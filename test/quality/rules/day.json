@@ -1403,7 +1403,7 @@
       {
        "file": "test/data/near-bars.test.ts",
        "test": "ひと目の最高気温の差の棒（15 時半） 相手ごとに",
-       "wrong": "今日より −1.9℃",
+       "wrong": "先週の日曜（15時まで） 今日より −2.9℃",
        "exact": false
       }
      ]
