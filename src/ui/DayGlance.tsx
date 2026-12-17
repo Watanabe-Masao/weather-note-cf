@@ -112,7 +112,7 @@ export function DayGlance({
     <div className="ds-lead dg">
       <Lead row={row} station={station} date={date} kind={kind} lead={lead ?? null} onOpen={onOpenText} />
       {extra}
-      <Tiles store={store} row={row} station={station} date={date} today={today} item={item} onPick={pick} />
+      <GlanceTiles store={store} row={row} station={station} date={date} today={today} item={item} onPick={pick} />
       <Graph store={store} station={station} date={date} today={today} items={items} item={item} setItem={setItem} tk={tk} setTk={setTk} who={who} setWho={setWho} onOpenRadar={onOpenRadar} />
     </div>
   );
@@ -156,8 +156,12 @@ function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; sta
 /** 丸めた最小と最大が同じなら 1 つだけ（R-07：「1015〜1015」と言わない）。 */
 const rangeText = (lo: number, hi: number, digits: number) => (formatNumber(lo, digits) === formatNumber(hi, digits) ? formatNumber(lo, digits) : `${formatNumber(lo, digits)}〜${formatNumber(hi, digits)}`);
 
-/** 絵の札7つ。押すと下のグラフがその項目に。 */
-function Tiles({ store, row, station, date, today, item, onPick }: { store: WeatherStore | null; row: WeatherRow; station: string; date: string; today: string; item: Item; onPick: (it: Item) => void }) {
+/**
+ * 絵の札7つ。押すと下のグラフがその項目に。
+ * 比べる日の札（12/18 渡辺さん「デザインはちゃんと揃えてください」：「今日」のページと比較のまとめの概要）も同じ札を使う：
+ * vs は札の下に足す 1 行（比較日の値と差、気温は列ごとに k）、hide は出さない札、onPick が無ければ押さない札。
+ */
+export function GlanceTiles({ store, row, station, date, today, item = null, onPick, vs, hide = [] }: { store: WeatherStore | null; row: WeatherRow; station: string; date: string; today: string; item?: Item | null; onPick?: (it: Item) => void; vs?: (it: Item, k?: string) => ReactNode; hide?: Item[] }) {
   const v = (k: string, unit: string) => dayText(row, k, formatValue(row[k], unit));
   const hv = store?.getHours(station, date);
   const hours = hv?.state === "ready" && hv.rows.length ? hv.rows : null;
@@ -185,14 +189,24 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
   const mLo = lows.length ? Math.min(...lows) : null;
   const mHi = highs.length ? Math.max(...highs) : null;
 
-  const tile = (it: Item, head: ReactNode, body: ReactNode, wide = false) => (
-    <div key={it} className={`dg-tile${wide ? " wide" : ""}${item === it ? " on" : ""}`} style={{ ["--tile-tone" as string]: COLOR[it] }}>
-      <Button kind="quiet" className="dg-tile-btn" onClick={() => onPick(it)} aria-pressed={item === it}>
-        <span className="dg-tile-head">{head}</span>
-        {body}
-      </Button>
-    </div>
-  );
+  const tile = (it: Item, head: ReactNode, body: ReactNode, wide = false) =>
+    hide.includes(it) ? null : (
+      <div key={it} className={`dg-tile${wide ? " wide" : ""}${item === it ? " on" : ""}`} style={{ ["--tile-tone" as string]: COLOR[it] }}>
+        {onPick ? (
+          <Button kind="quiet" className="dg-tile-btn" onClick={() => onPick(it)} aria-pressed={item === it}>
+            <span className="dg-tile-head">{head}</span>
+            {body}
+            {vs?.(it)}
+          </Button>
+        ) : (
+          <div className="btn quiet dg-tile-btn static">
+            <span className="dg-tile-head">{head}</span>
+            {body}
+            {vs?.(it)}
+          </div>
+        )}
+      </div>
+    );
 
   // 気温の欄の見出し（12/16 渡辺さん、案 A）：今日ここまでの観測は「ここまでの最高」。今日の札で予報の値は「最高の見込み」と言い、
   // 同じ札に並ぶ観測と見分ける（決定 ①：「見込み」は予報の値にだけ）。ほかの日の札はまるごと予報か実績なので、見出しはそのまま。
@@ -236,6 +250,7 @@ function Tiles({ store, row, station, date, today, item, onPick }: { store: Weat
                     tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)))
                   )}
                 </b>
+                {vs?.("temp", k)}
               </span>
             ))}
           </span>

@@ -33,6 +33,7 @@ def check(name, cond, detail=""):
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page()
+    pg.add_init_script("try { sessionStorage.setItem('weather-note:page', 'board') } catch {}")  # 表の画面から（入り口の「今日」は e2e.py の FO）
     pg.goto("http://127.0.0.1:8811/")
     pg.wait_for_function("navigator.serviceWorker.controller !== null", timeout=20000)
     pg.reload(); pg.wait_for_selector(".side .date-button")

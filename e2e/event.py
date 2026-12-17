@@ -65,6 +65,7 @@ def page(b, iso, theme, block=False, reduced=False):
     ctx = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=2 if SHOTS else 1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo", service_workers="block",
                         reduced_motion="reduce" if reduced else "no-preference")
     ctx.add_init_script(clock(iso))
+    ctx.add_init_script("try { sessionStorage.setItem('weather-note:page', 'board') } catch {}")  # 表の画面から（入り口の「今日」は e2e.py の FO）
     ctx.add_init_script(f"try {{ localStorage.setItem('weather-note-theme', '{theme}') }} catch {{}}")
     asked = []
     ctx.on("request", lambda r: "/event/" in r.url and asked.append(r.url))
