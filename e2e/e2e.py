@@ -842,12 +842,10 @@ with sync_playwright() as p:
         p2.wait_for_selector(".app-head .seg button[aria-selected='true']", timeout=15000)
         sel = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
         saved = p2.evaluate("localStorage.getItem('weather-note:view')")
-        p2.wait_for_selector(".today-answer li", timeout=15000)  # 今日の答え（段3 の 1 つ目、12/17）：押さずに見える所に、前年の同じ日付と最高・最低・降水
-        ta = p2.evaluate("(() => { const e = document.querySelector('.today-answer'), r = e.getBoundingClientRect(); return [r.top >= 0 && r.bottom <= innerHeight, e.querySelector('.ta-head').textContent, [...e.querySelectorAll('li')].map((x) => (x.querySelector('.ta-say') || x).textContent)]; })()")
-        p2.wait_for_function("(document.querySelector('.today-answer .ta-ahead .ta-say, .today-answer .ta-ahead')?.textContent || '').startsWith('明日から')", timeout=15000); ah = p2.evaluate("(() => { const e = document.querySelector('.today-answer .ta-ahead'), r = e.getBoundingClientRect(); return [r.top >= 0 && r.bottom <= innerHeight, (e.querySelector('.ta-say') || e).textContent]; })()")  # この先 3 日の答え（段3 の 2 つ目、12/17 案 A）：同じ枠の下の 1 行。読み込みが済むまで待つ
+        p2.wait_for_timeout(1500); no_ta = p2.locator(".today-answer").count()  # 1日の画面には今日の答えを載せない（12/18 渡辺さん）
         c2.close()
         check("FO 初めて開くと 1日モード（見かたを覚えていない端末）", sel == "1日", (sel, saved))
-        check("TA1 開いた直後、今日の答え（前年の同じ日と比べた最高・最低・降水）が押さずに見える", ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], ta); check("TA2 開いた直後、この先 3 日の答え（明日から 3 日の最高を前年の同じ日と比べた日の数）が押さずに見える", ah[0] and re.match(r"^明日から3日(?:のうち比べられた\d日)?の最高は、", ah[1] or "") is not None and "見込み" in ah[1], ah)
+        check("TA0 1日の画面には今日の答えを載せない（比較の画面のまとめのシートに置く、12/18 渡辺さん）", no_ta == 0, no_ta)
     step("FO", fo)
     # CS. 比較の「まとめ」を、まっさらな端末で直接開く（外部の確かめ 12/10：先に「空気」を開かないと PM2.5・黄砂が「—」、
     # 気圧は別の画面で時間ごとの値を読んだかに左右されていた）。帯は「雨・風」（時間ごとの値を表のために読まない項目）から。
@@ -929,6 +927,12 @@ with sync_playwright() as p:
         # 比較の「まとめ」（12/10 渡辺さん a、改善レビュー R-04）：帯の先頭に 1日と同じ「まとめ」。押すと全部の項目を仲間ごとに（帯と同じ順）。
         pg.locator(".item-bar .ib-sum").click(); calm()
         heads = [t.strip() for t in pg.locator("aside.sheet .cs-group-head").all_inner_texts()]
+        # 今日の答え（段3 の 1 つ目、12/18 からまとめのシートの日付の上）：前年の同じ日付と最高・最低・降水、下に この先 3 日の 1 行。
+        pg.wait_for_selector("aside.sheet .today-answer li", timeout=15000)
+        ta = pg.evaluate("(() => { const e = document.querySelector('aside.sheet .today-answer'), d = document.querySelector('aside.sheet .cs-head-line'); return [!d || e.getBoundingClientRect().bottom <= d.getBoundingClientRect().top + 1, e.querySelector('.ta-head').textContent, [...e.querySelectorAll('li')].map((x) => (x.querySelector('.ta-say') || x).textContent)]; })()")
+        pg.wait_for_function("(document.querySelector('aside.sheet .today-answer .ta-ahead')?.textContent || '').startsWith('明日から')", timeout=15000); ah = pg.evaluate("(() => { const e = document.querySelector('aside.sheet .today-answer .ta-ahead'); return (e.querySelector('.ta-say') || e).textContent; })()")
+        check("TA1 比較のまとめのシートの日付の上に、今日の答え（前年の同じ日と比べた最高・最低・降水）", ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], ta)
+        check("TA2 同じ枠の下に、この先 3 日の答え（明日から 3 日の最高を前年の同じ日と比べた日の数）", re.match(r"^明日から3日(?:のうち比べられた\d日)?の最高は、", ah or "") is not None and "見込み" in ah, ah)
         check("A0 比較のまとめ：帯の先頭から開き、見出しは「まとめ」、仲間は帯と同じ順", pg.locator(".item-bar [data-item='summary'][aria-selected='true']").count() == 1 and heads == ["気温", "空・光", "雨・風", "大気", "空気"] and "まとめ" in pg.locator("aside.sheet .sheet-head-title").first.inner_text(), str(heads))
         det = lambda: pg.evaluate("document.querySelector('aside.sheet').dataset.detent")
         d0 = det()
@@ -1016,8 +1020,8 @@ with sync_playwright() as p:
         # 今日の 1 文は今日の範囲を言う（12/15 再審査 3 回目 K4-01・21:16 の決定 ①、台帳 C19）：今日ここまでの観測なら主語は「今日ここまでの最高」で、
         # 低いときは「（このあと上がることがある）」を添える。予報のままなら「…見込み」（どちらになるかは、走らせた日に今日の観測が予報を超えたかで決まる）。
         leads = {f"今日ここまでの最高は前年より {abs(d):.1f}℃ 低い（このあと上がることがある）", f"最高は前年より {abs(d):.1f}℃ 低い見込み"} if d is not None and d < 0 else {f"今日ここまでの最高は前年より {abs(d):.1f}℃ 高い", f"最高は前年より {abs(d):.1f}℃ 高い見込み"} if d is not None else set()
-        # 今日を前年の同じ日付と比べているので、差の 1 文は上の今日の答えが言い、シートは表の数だけ（同じ差を 2 か所で言わない、12/17 段3・台帳 C26）。
-        check("TX00 グラフの読み取り：相手の列は前年の最高（作った値）、差の 1 文は上の今日の答えにあり、今日が主語で表の差と同じ向き・大きさ・今日の範囲。シートには同じ文を出さない", ro is not None and float(ro["b"]) == b_want and ro["top"] in leads and ro["lead"] == "" and ro["diff"].replace("−", "-") == f"{d:+.1f}", (ro, b_want))
+        # 今日の答えはまとめのシートに移った（12/18 渡辺さん）。気温のシートには今日の答えが無いので、差の 1 文はシートが言う。
+        check("TX00 グラフの読み取り：相手の列は前年の最高（作った値）、差の 1 文は今日が主語で表の差と同じ向き・大きさ・今日の範囲（今日の答えはまとめのシートにあり、ここには無い）", ro is not None and float(ro["b"]) == b_want and ro["top"] == "" and ro["lead"] in leads and ro["diff"].replace("−", "-") == f"{d:+.1f}", (ro, b_want))
         fit = pg.evaluate("(()=>{const b=document.querySelector('.sheet-body');return [b.scrollHeight,b.clientHeight]})()")
         check("TX0 日別のグラフはシートに収まる（縦にスクロールしない）", fit[0] <= fit[1] + 1, str(fit))
         cells = pg.locator(".sheet .readout-card .parts-wx-cell small").all_inner_texts()

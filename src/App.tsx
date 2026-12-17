@@ -448,8 +448,6 @@ export function App(_: { theme?: string } = {}) {
         station={view.station}
         days={[view.target, compareDate]}
       />
-      {/* 今日の答え（段3 の 1 つ目、12/17 案 A）：今日を比べ方の相手と比べた最高・最低・降水（12/18 渡辺さん「比べ方に合わせてください」）。1 日・比較のどちらでも表の上に。 */}
-      {!full && <TodayAnswer store={store} station={view.station} today={today} mode={view.linked ? view.mode : "custom"} partnerOf={partner} />}
 
       <div ref={boardRef}>
         <BetaContext.Provider value={beta}>
@@ -595,7 +593,12 @@ export function App(_: { theme?: string } = {}) {
             }
           >
             {compareSummary ? (
-              <CompareSummary store={store} station={view.station} target={view.target} other={compareDate} today={today} all onStep={(n) => moveTarget(addDays(view.target, n))} pick={setCalendar} />
+              <>
+                {/* 今日の答え（段3 の 1 つ目）：比較の画面のまとめのシートの、日付の上（12/18 渡辺さん「ヘッダではなくこちらに」「1日のページには載せ無い」）。
+                    相手は比べ方に合わせる（12/18）。見ている日が今日のときだけ（下の表と同じ組の答え）。 */}
+                {view.target === today && <TodayAnswer store={store} station={view.station} today={today} mode={view.linked ? view.mode : "custom"} partnerOf={partner} />}
+                <CompareSummary store={store} station={view.station} target={view.target} other={compareDate} today={today} all onStep={(n) => moveTarget(addDays(view.target, n))} pick={setCalendar} />
+              </>
             ) : shownFace === "trend" ? (
               <LightTrend
                 store={store}
@@ -623,7 +626,7 @@ export function App(_: { theme?: string } = {}) {
                 onToggleSun={() => set("sun", !view.sun)}
                 roleOf={(d) => dayRole(d, today)}
                 nounOf={(d) => (view.linked ? compareNoun(view.mode, d, today) : null)}
-                todayAnswered={full ? null : partner(today)}
+                todayAnswered={null}
               />
             ) : (
               <HourFace
