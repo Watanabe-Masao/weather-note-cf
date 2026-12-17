@@ -139,6 +139,8 @@ export function App(_: { theme?: string } = {}) {
   const inSummary = view.single && daySummary;
   // 比較の「まとめ」（12/10 渡辺さん a、見本）：帯の先頭。1日と同じ位置にそろえる。
   const [compareSummary, setCompareSummary] = useState(false);
+  // 比較のまとめの面（12/18 渡辺さん 案 A「概要｜表 で 1日と同じ形」）。まとめを開くたびに概要から（1日のまとめと同じ考え）。
+  const [summaryFace, setSummaryFace] = useState<"overview" | "table">("overview");
   // 下の帯を押したときのシートの高さ（12/10 渡辺さん）：別のものを開いたときはいちばん高く。
   // 開いているものをもう一度押すと、いちばん低く。もう一度で、またいちばん高く。
   const barOpen = () => {
@@ -594,10 +596,15 @@ export function App(_: { theme?: string } = {}) {
           >
             {compareSummary ? (
               <>
-                {/* 今日の答え（段3 の 1 つ目）：比較の画面のまとめのシートの、日付の上（12/18 渡辺さん「ヘッダではなくこちらに」「1日のページには載せ無い」）。
-                    相手は比べ方に合わせる（12/18）。見ている日が今日のときだけ（下の表と同じ組の答え）。 */}
-                {view.target === today && <TodayAnswer store={store} station={view.station} today={today} mode={view.linked ? view.mode : "custom"} partnerOf={partner} />}
-                <CompareSummary store={store} station={view.station} target={view.target} other={compareDate} today={today} all onStep={(n) => moveTarget(addDays(view.target, n))} pick={setCalendar} />
+                {/* まとめの 2 つの面（12/18 渡辺さん 案 A）：概要＝1日の概要と同じ札、表＝今までの表。 */}
+                <div className="cs-face">
+                  <Segmented label="まとめの面" value={summaryFace} onChange={setSummaryFace} options={[{ id: "overview", label: "概要" }, { id: "table", label: "表" }]} />
+                </div>
+                {/* 今日の答え（段3 の 1 つ目）：比較のまとめの概要の、日付の下（12/18 渡辺さん「ヘッダではなくこちらに」「1日のページには載せ無い」）。
+                    相手は比べ方に合わせる（12/18）。見ている日が今日のときだけ（下の札と同じ組の答え）。 */}
+                <CompareSummary store={store} station={view.station} target={view.target} other={compareDate} today={today} all face={summaryFace}
+                  top={view.target === today ? <TodayAnswer store={store} station={view.station} today={today} mode={view.linked ? view.mode : "custom"} partnerOf={partner} /> : null}
+                  onStep={(n) => moveTarget(addDays(view.target, n))} pick={setCalendar} />
               </>
             ) : shownFace === "trend" ? (
               <LightTrend
@@ -766,7 +773,7 @@ export function App(_: { theme?: string } = {}) {
           set("metric", id as typeof view.metric);
         }}
         barRef={metricsRef}
-        summary={view.single ? { on: daySummary, onPick: () => setDaySummary(true) } : { on: compareSummary, onPick: () => { (compareSummary ? barAgain : barOpen)(); setCompareSummary(true); } }}
+        summary={view.single ? { on: daySummary, onPick: () => setDaySummary(true) } : { on: compareSummary, onPick: () => { (compareSummary ? barAgain : barOpen)(); if (!compareSummary) setSummaryFace("overview"); setCompareSummary(true); } }}
       />
 
       {/* その日の要約 (#176): over whatever it was opened from (the table, the calendar, the hours). */}

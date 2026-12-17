@@ -255,6 +255,14 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
+  "src/ui/CompareSummary.tsx#Overview.big": {
+    "n": 1,
+    "why": "2026-12-18 比較のまとめの概要（案A）。表の面（CompareSummary.value）と同じ値を札にしたもので、値の無い所も表と同じ「—」にそろえた（理由の印に直すときは表と一緒に）"
+  },
+  "src/ui/CompareSummary.tsx#Overview.vs": {
+    "n": 1,
+    "why": "2026-12-18 比較のまとめの概要（案A）。表の面（CompareSummary.value）と同じ値を札にしたもので、値の無い所も表と同じ「—」にそろえた（理由の印に直すときは表と一緒に）"
+  },
   "src/ui/ConditionSheet.tsx#Face": {
     "n": 6,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"

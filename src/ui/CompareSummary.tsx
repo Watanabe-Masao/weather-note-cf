@@ -46,6 +46,7 @@ import { daytimeFeel, type FeelSettings } from "../../shared/feel";
 import { BasisSheet, ReportSheet } from "./lazyScreens";
 import { useCentreVisible } from "../beta/useReports";
 import { FeelContext } from "./FeelBar";
+import "./compareOverview.css";
 
 interface Props {
   store: WeatherStore | null;
@@ -61,6 +62,21 @@ interface Props {
   pick?: (side: CalendarSide) => void;
   /** 比較の「まとめ」（12/10 渡辺さん a、見本）：仲間ごとに見出しを付けて、全部の項目を並べる。 */
   all?: boolean;
+  /**
+   * まとめの面（12/18 渡辺さん 案 A「概要｜表 で 1日と同じ形」）：概要は 1日の概要と同じ札（気温・降水・日照・風・湿度・気圧・空気）で、
+   * 札の数は対象日、下に小さく比較日と差（数は表と同じ cells）。表は今までの表。渡さないときは表。
+   */
+  face?: "overview" | "table";
+  /** 概要の日付の下に置く物（今日の答え）。 */
+  top?: ReactNode;
+}
+
+/** 差の書き方（表の「+2.7」「−0.2」「±0」）を、今日の答えと同じ矢印に（↑ 2.7・↓ 0.2・＝）。上限つき（「+7.9以上」）・比べられない（「—」など）はそのまま。 */
+export function arrowDiff(d: string): string {
+  if (/^\+/.test(d)) return `↑ ${d.slice(1)}`;
+  if (/^[−-]/.test(d)) return `↓ ${d.slice(1)}`;
+  if (/^±0+(?:\.0+)?(?:分)?$/.test(d)) return "＝";
+  return d;
 }
 
 
@@ -109,7 +125,7 @@ function useCollapsed(): [boolean, (v: boolean) => void] {
   ];
 }
 
-export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, all = false }: Props) {
+export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, all = false, face = "table", top }: Props) {
   const swipe = useSwipeDays(onStep);
   /** A date that opens its calendar when tapped (a button only when picking is offered). */
   const dateButton = (side: "target" | "compare", children: ReactNode) =>
@@ -468,7 +484,13 @@ export function CompareSummary({ store, station, target, other, today, metric, o
         {toggle}
       </div>
 
-      {all &&
+      {all && face === "overview" && (
+        <div className="cs-ov-wrap">
+          {top}
+          <Overview rows={rows} cells={cells} note={(k) => obsNote(rows.find((r) => r.key === k)!)} hasOther={other != null} answered={top != null} />
+        </div>
+      )}
+      {all && face === "table" &&
         ITEM_GROUPS.map((g) => [
           <p key={`h-${g.id}`} className="cs-group-head">{g.label}</p>,
           ...rows.filter((r) => g.items.includes(r.metric)).map(numRow),
@@ -483,13 +505,91 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       {!all && more &&
         otherGroups.map((g) => [...others.filter((r) => g.items.includes(r.metric)).map(numRow), ...extra(g.id)])}
 
-      {beta.enabled && group.id === "temp" && <BetaRows a={depA} b={depB} loadingA={stA.state === "loading"} loadingB={stB.state === "loading"} onReport={target === today ? () => setReporting(true) : undefined} onBasis={() => setBasis(true)} saved={saved} learning={beta.learning} hidden={{ a: !centreVisible(target), b: other != null && !centreVisible(other) }} />}
+      {face === "table" && beta.enabled && group.id === "temp" && <BetaRows a={depA} b={depB} loadingA={stA.state === "loading"} loadingB={stB.state === "loading"} onReport={target === today ? () => setReporting(true) : undefined} onBasis={() => setBasis(true)} saved={saved} learning={beta.learning} hidden={{ a: !centreVisible(target), b: other != null && !centreVisible(other) }} />}
     </section>
     </div>
     </div>
     {basis && <Suspense fallback={null}><BasisSheet store={store} station={station} target={target} other={other} onClose={() => setBasis(false)} /></Suspense>}
     {reporting && <ReportSheet store={store} station={station} today={today} onClose={() => setReporting(false)} onSaved={() => setSaved(true)} />}
     </>
+  );
+}
+
+/**
+ * まとめの概要（12/18 渡辺さん 案 A）：1日の概要と同じ札（.dg-tile）で、札の数は対象日、下に小さく「比較日 ○・↑ 差」。
+ * 数と差は表と同じ cells（丸め・資料不足・上限の決まりも表と同じ）。差の向きは矢印で言い、色は付けない（色は項目の値だけ、design-system 2.1）。
+ */
+function Overview({ rows, cells, note, hasOther, answered }: { rows: Row[]; cells: (r: Row) => { a: string; b: string; diff: string }; note: (key: string) => ReactNode; hasOther: boolean; answered: boolean }) {
+  // 今日の答えが上にあるとき（見ている日が今日）は、答えと同じ差（気温・降水）の札を出さない（同じ差を 2 か所で言わない、12/17 段3 と同じ考え。12/18 の見本 A）。
+  const by = (k: string) => rows.find((r) => r.key === k)!;
+  const vs = (r: Row) => {
+    const c = cells(r);
+    if (!hasOther) return null;
+    return (
+      <span className="cs-ov-vs">
+        <small className="dg-s">比較日 {r.b == null ? "—" : c.b}</small>
+        {r.a != null && r.b != null && c.diff ? <small className="dg-s cs-ov-d">{arrowDiff(c.diff)}</small> : null}
+      </span>
+    );
+  };
+  const big = (r: Row) => (
+    <b className={`dg-v${r.tone ? ` tone-${r.tone}` : ""}`}>
+      {r.a == null ? "—" : cells(r).a}
+      <i>{r.unit}</i>
+    </b>
+  );
+  const tile = (key: string, head: string, body: ReactNode, wide = false) => (
+    <div key={key} className={`dg-tile cs-ov-tile${wide ? " wide" : ""}`}>
+      <div className="cs-ov-in">
+        <span className="dg-tile-head">
+          <span>{head}</span>
+        </span>
+        {body}
+      </div>
+    </div>
+  );
+  const one = (key: string, head: string) => tile(key, head, <>{big(by(key))}{vs(by(key))}</>);
+  return (
+    <div className="dg-tiles cs-overview" aria-label="対象日と比較日（概要）">
+      {!answered && tile(
+        "temp",
+        "気温",
+        <>
+          <span className="dg-temps">
+            {(["max", "min", "temp"] as const).map((k) => (
+              <span key={k} className="dg-t">
+                <small>{by(k).label}</small>
+                {big(by(k))}
+                {vs(by(k))}
+              </span>
+            ))}
+          </span>
+          {note("max")}
+          {note("min")}
+        </>,
+        true,
+      )}
+      {!answered && tile("rain", "降水", <>{big(by("rain"))}{vs(by("rain"))}{note("rain")}</>)}
+      {one("sun", "日照")}
+      {one("wind", "風速")}
+      {one("humidity", "湿度")}
+      {tile(
+        "pressure",
+        "気圧",
+        <span className="dg-temps">
+          {(["pMax", "pMin"] as const).map((k) => (
+            <span key={k} className="dg-t">
+              <small>{k === "pMax" ? "最高" : "最低"}</small>
+              {big(by(k))}
+              {vs(by(k))}
+            </span>
+          ))}
+        </span>,
+        true,
+      )}
+      {one("pmMean", "PM2.5 平均")}
+      {one("dustMax", "黄砂 最大")}
+    </div>
   );
 }
 

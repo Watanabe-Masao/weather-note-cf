@@ -860,6 +860,8 @@ with sync_playwright() as p:
         # 前の日（今日は観測がそろうまで気圧の最高・最低を出さない決まりなので、そろった日で見る）。
         p2.locator(".side .arrow").nth(0).click(); p2.wait_for_timeout(600)
         p2.locator(".item-bar .ib-sum").click()
+        # まとめは概要から開く（12/18 案 A）。両日の値と差を行で読むので「表」へ。
+        p2.locator("aside.sheet .cs-face [role='tab']", has_text="表").click()
         row = lambda name: p2.evaluate("""(name) => {
           const lab = [...document.querySelectorAll('aside.sheet .compare-summary.compact .cs-row .cs-label')].find(e => e.firstChild && e.firstChild.textContent.trim() === name);
           if (!lab) return null;
@@ -926,13 +928,17 @@ with sync_playwright() as p:
         check("A00 比べる表：資料不足の 11/6 の最高と寒暖差だけに「]」、値は表のまま（DS-10、比べの台帳 C22）", all("11/6" in m["date"] for m in marks) and sorted(m["text"] for m in marks) == sorted([f"{r6['max']:.1f}]", f"{round(r6['max'] - r6['min'], 1):.1f}]"]), marks)
         # 比較の「まとめ」（12/10 渡辺さん a、改善レビュー R-04）：帯の先頭に 1日と同じ「まとめ」。押すと全部の項目を仲間ごとに（帯と同じ順）。
         pg.locator(".item-bar .ib-sum").click(); calm()
-        heads = [t.strip() for t in pg.locator("aside.sheet .cs-group-head").all_inner_texts()]
-        # 今日の答え（段3 の 1 つ目、12/18 からまとめのシートの日付の上）：前年の同じ日付と最高・最低・降水、下に この先 3 日の 1 行。
+        # まとめの 2 つの面（12/18 渡辺さん 案 A）：開くと概要（1日の概要と同じ札）。今日を見ているので、今日の答えと同じ気温・降水の札は出さない。
+        ov = pg.evaluate("(() => { const s = document.querySelector('aside.sheet'); const sel = s.querySelector('.cs-face [aria-selected=\"true\"]'); return [sel ? sel.textContent : '', [...s.querySelectorAll('.cs-overview .dg-tile-head')].map((e) => e.textContent.trim()), s.querySelectorAll('.cs-group-head').length]; })()")
+        check("A0o 比較のまとめは概要から：札が並び（気温・降水は今日の答えにあるので出さない）、表の仲間は出さない", ov[0] == "概要" and len(ov[1]) >= 4 and not any(h.startswith("気温") or h.startswith("降水") for h in ov[1]) and ov[2] == 0, ov)
+        # 今日の答え（段3 の 1 つ目、12/18 からまとめのシートの概要、日付の下・札の上）：前年の同じ日付と最高・最低・降水、下に この先 3 日の 1 行。
         pg.wait_for_selector("aside.sheet .today-answer li", timeout=15000)
-        ta = pg.evaluate("(() => { const e = document.querySelector('aside.sheet .today-answer'), d = document.querySelector('aside.sheet .cs-head-line'); return [!d || e.getBoundingClientRect().bottom <= d.getBoundingClientRect().top + 1, e.querySelector('.ta-head').textContent, [...e.querySelectorAll('li')].map((x) => (x.querySelector('.ta-say') || x).textContent)]; })()")
+        ta = pg.evaluate("(() => { const e = document.querySelector('aside.sheet .today-answer'), d = document.querySelector('aside.sheet .cs-head-line'); return [!!e.closest('.cs-ov-wrap') && (!d || e.getBoundingClientRect().top >= d.getBoundingClientRect().bottom - 1), e.querySelector('.ta-head').textContent, [...e.querySelectorAll('li')].map((x) => (x.querySelector('.ta-say') || x).textContent)]; })()")
         pg.wait_for_function("(document.querySelector('aside.sheet .today-answer .ta-ahead')?.textContent || '').startsWith('明日から')", timeout=15000); ah = pg.evaluate("(() => { const e = document.querySelector('aside.sheet .today-answer .ta-ahead'); return (e.querySelector('.ta-say') || e).textContent; })()")
-        check("TA1 比較のまとめのシートの日付の上に、今日の答え（前年の同じ日と比べた最高・最低・降水）", ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], ta)
+        check("TA1 比較のまとめの概要（日付の下・札の上）に、今日の答え（前年の同じ日と比べた最高・最低・降水）", ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], ta)
         check("TA2 同じ枠の下に、この先 3 日の答え（明日から 3 日の最高を前年の同じ日と比べた日の数）", re.match(r"^明日から3日(?:のうち比べられた\d日)?の最高は、", ah or "") is not None and "見込み" in ah, ah)
+        pg.locator("aside.sheet .cs-face [role='tab']", has_text="表").click(); calm()
+        heads = [t.strip() for t in pg.locator("aside.sheet .cs-group-head").all_inner_texts()]
         check("A0 比較のまとめ：帯の先頭から開き、見出しは「まとめ」、仲間は帯と同じ順", pg.locator(".item-bar [data-item='summary'][aria-selected='true']").count() == 1 and heads == ["気温", "空・光", "雨・風", "大気", "空気"] and "まとめ" in pg.locator("aside.sheet .sheet-head-title").first.inner_text(), str(heads))
         det = lambda: pg.evaluate("document.querySelector('aside.sheet').dataset.detent")
         d0 = det()
