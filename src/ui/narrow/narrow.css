@@ -1,0 +1,15 @@
+/* 幅 320 の画面（iPhone SE 初代くらい）。12/17 に試験用のブラウザで描いて分かった：7 日の表の数が隣どうしでくっついて
+   「24.821.620.3」と 1 つの数に読め、日付の「11/12」「11/13」も重なる。シートの見出しは「気温の…」と切れる。
+   styles.css が行数の上限にあるので、幅 340 以下の手直しだけをここに置く（App.tsx が読む）。
+   このファイルは styles.css より先に読まれるので、同じ強さの決まりは styles.css が勝つ。ここの決まりは 1 段強く書く。 */
+@media (max-width: 340px) {
+  /* 列は 34px ほど。数を一段小さくし、列の右の余白を詰める（小数点の位置は列の中でそろったまま）。 */
+  /* 列の中の格子は、いちばん広い中身（「週間」と信頼度の印）に合わせて列より広がっていた。列の幅に固定する。 */
+  .strip-col .cell-stack { grid-template-columns: minmax(0, 1fr); }
+  .strip-col .cell-value { font-size: var(--size-base); padding-right: max(2px, calc((var(--col) - 30px) / 2)); }
+  .strip-col .cell-value.minor { font-size: var(--size-sm); }
+  .strip-col .cell-value.long, .strip-col .cell-value.cell-diff.long { font-size: var(--size-xs); }
+  .strip-col .cell-date { font-size: var(--size-xs); }
+  /* 見出しの「日をタップで時間帯」は、見出しの名前と比べ方を切らないために外す（日をタップすれば時間帯が開くのは同じ）。 */
+  .sheet-head-hint { display: none; }
+}
