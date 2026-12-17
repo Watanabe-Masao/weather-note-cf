@@ -1997,8 +1997,8 @@
      "id": "C26-d",
      "why": "今日の答えが出ているかを見ない（広げた表でも文を消し、どこにも差の文が無くなる）",
      "file": "src/ui/Chart.tsx",
-     "find": "if (todayAnswered && todayAnswerSays(",
-     "replace": "if (todayAnswerSays(",
+     "find": "if (todayAnswered && todayAnswerSays(jstToday(), shownDay, shownPartner, first.s.key, todayAnswered))",
+     "replace": "if (todayAnswerSays(jstToday(), shownDay, shownPartner, first.s.key))",
      "catch": [
       {
        "file": "test/data/chart-readout-render.test.ts",
