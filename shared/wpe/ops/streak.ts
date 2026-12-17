@@ -22,6 +22,17 @@
 //   「最後に雨が降ったのは N 日前」の N は、呼ぶ側が終わりの日と今日の差を足して作る（ここは系列の中の日数だけを返す）。
 //   日は続いていること：系列の点が 1 日ずつ続いていなければ断る（投げる。呼ぶ側の誤り）。選んだ日々（土曜日だけ・公開の入口に
 //   一部の日だけを渡す）は、間の日が数えから黙って抜けて「続いた」の意味が変わるため受けない。行の無い日は行 null で渡す（欠測＝分からない日）。
+//   外部レビュー（12/18、ST-01〜08）で足した決まり：
+//     ST-01 終わりの日は期間の最後の日（系列に frame があれば照らす。違えば断る）。
+//     ST-02・03 edge は「確かめた最後の反対の日」で、本当の最後の反対の日は edge か、その後の分からない日のどれか。
+//               「N 日ぶり」（終わりの次の日に反対の状態になったとき）は n＋1〜most＋1 の範囲で、edge から数えた 1 つの数ではない。
+//     ST-04 meets 0 で数えるのは「閾値に満たない日」で、「降らなかった日」ではない（0.5 mm の日も数える）。言葉は閾値つきで言う。
+//     ST-05 終わりの日が取得の時点（asOf.cutoff、使った日の取得の時刻のいちばん遅いもの）で終わっていなければ断る。
+//           cutoff は日ごとの取得の時刻のいちばん遅いものなので、終わりの日より後に別の日を取り直した系列は見分けられない（限界）。
+//     ST-06 空・全部分からない＝足りない。重複・逆順・飛び＝断る（日の続き）。正しくない日付は op.ts の checkSeries が断る。
+//     ST-07 unknownDays は edge の次の日から終わりの日まで（edge が無ければ系列の全部）の分からない日。expected は系列の全部の日、used は使えた日。
+//     ST-08 系列の頭は観測の始まりとしない（反対の状態の日が無ければ上は開く）。観測の始まりが分かっている場合の扱いは決めていない。
+//     ST-T17 予報の行（pending）が入っていれば断る（観測の続きに予報を混ぜない）。
 //   打ち切りの値は外す（分からない日）：雨の「以上」の値でも成り立つと決めない（agg.count と同じ、慎重な側）。
 import { defineOp, type Point } from "../op";
 
@@ -47,6 +58,13 @@ export const aggStreak = defineOp({
     for (let i = 1; i < s.points.length; i++) {
       if (nextDay(s.points[i - 1].t) !== s.points[i].t) throw new Error(`agg.streak：日が飛んだ ${s.points[i - 1].t}→${s.points[i].t}`);
     }
+    // ST-01：終わりの日は期間の最後の日（呼ぶ側が期間の最後の日を渡し忘れたら断る）
+    const end = s.points[s.points.length - 1].t;
+    if (s.frame && nextDay(end) !== s.frame.to.slice(0, 10)) throw new Error(`agg.streak：終わりの日 ${end} が期間の最後でない`);
+    // ST-05：終わりの日が取得の時点でまだ終わっていなければ断る（途中の日を終わった日として数えない）
+    if (s.asOf && s.asOf.cutoff.slice(0, 16) < `${nextDay(end)}T00:00`) throw new Error(`agg.streak：${end} は取得の時点で終わっていない`);
+    // ST-T17：予報の行を観測の続きに入れない
+    if (s.points.some((x) => "none" in x.val && x.val.none === "pending")) throw new Error("agg.streak：予報の行がある");
     const byT = new Map<string, Point>(pts.map((x) => [x.t, x]));
     const want = p.meets === 1;
     // 終わりの日から 1 日ずつさかのぼる。state：true＝数える状態、false＝反対の状態、null＝分からない

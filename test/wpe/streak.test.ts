@@ -90,3 +90,97 @@ describe("意味の台帳と公開の入口（aggregateOf）", () => {
     expect(() => aggregateOf("streak.dryDays", "47893", ds, FRAME)).toThrow(/日が飛んだ 2026-11-07→2026-11-09/);
   });
 });
+
+// 外部レビュー（12/18）の反証試験 ST-T01〜T17 と、三値の全部の組み合わせ（契約そのものの試験）。
+// 記号：○＝数える状態（meets 0 なら 1 mm 未満）・×＝反対の状態（1 mm 以上）・?＝分からない（行が無い）。左から右へ日が進み、右端が終わりの日。
+const back = (end: string, k: number) => new Date(Date.parse(`${end}T00:00:00Z`) - k * 864e5).toISOString().slice(0, 10);
+const next = (d: string) => back(d, -1);
+function seq(marks: string, o: { end?: string; mm?: Record<string, number>; fetchedAt?: string } = {}) {
+  const end = o.end ?? "2026-11-10";
+  const chars = [...marks];
+  const ds = chars.map((_, i) => back(end, chars.length - 1 - i));
+  const rows = chars.map((c, i) => ({ date: ds[i], row: c === "?" ? null : row(ds[i], { rain: o.mm?.[c] ?? (c === "○" ? 0 : 5) }), fixed: true, fetchedAt: o.fetchedAt ?? "2026-12-07T09:00" }));
+  return seriesOfDayRows("day.rain", rows, { from: ds[0], to: next(end) }).series;
+}
+const st = (marks: string, o?: Parameters<typeof seq>[1]) => runA(aggStreak, seq(marks, o), { atLeast: TH.rainDay.value, meets: 0 });
+
+describe("外部レビューの反証試験（ST-T01〜T17）", () => {
+  it("T01 ×○○○：確定 3／T02 ×○?○○：2〜4／T03 ×○○?：0〜3", () => {
+    expect([st("×○○○").finding!.claim, st("×○○○").finding!.lower]).toEqual([{ n: 3, most: 3, edge: "2026-11-07", unknownDays: 0, expected: 4, used: 4 }, undefined]);
+    expect(st("×○?○○").finding!.claim).toMatchObject({ n: 2, most: 4 });
+    expect(st("×○○?").finding!.claim).toMatchObject({ n: 0, most: 3 });
+  });
+  it("T04 ○○○：3 以上・上は開く／T05 ?○○：2 以上・上は開く／T06 ???：足りない", () => {
+    expect(st("○○○").finding!.claim).toEqual({ n: 3, unknownDays: 0, expected: 3, used: 3 });
+    expect(st("?○○").finding!).toMatchObject({ claim: { n: 2, unknownDays: 1 }, lower: ["n"] });
+    expect(st("?○○").finding!.claim.most).toBeUndefined();
+    expect(st("???").short).toMatchObject({ have: 0, need: 1 });
+  });
+  it("T07 ○?×：確定 0／T08 ?×○○：確定 2（edge より前の分からない日は数えに入らない）", () => {
+    expect([st("○?×").finding!.claim, st("○?×").finding!.lower]).toEqual([{ n: 0, most: 0, edge: "2026-11-10", unknownDays: 0, expected: 3, used: 2 }, undefined]);
+    expect([st("?×○○").finding!.claim.n, st("?×○○").finding!.claim.most, st("?×○○").finding!.lower]).toEqual([2, 2, undefined]);
+  });
+  it("T09 空の系列は足りない／T10・T11 重複・逆順は断る", () => {
+    const empty = { ...seq("○"), points: [] };
+    expect(runA(aggStreak, empty, { meets: 0 }).short).toMatchObject({ have: 0, need: 1 });
+    const s = seq("○○○");
+    expect(() => runA(aggStreak, { ...s, points: [s.points[0], s.points[1], s.points[1], s.points[2]] }, { meets: 0 })).toThrow(/日が飛んだ/);
+    expect(() => runA(aggStreak, { ...s, points: [...s.points].reverse() }, { meets: 0 })).toThrow(/日が飛んだ/);
+  });
+  it("T12 12/31→1/1・T13 うるう年の 2/29 は続いた日", () => {
+    expect(st("×○○○", { end: "2027-01-01", fetchedAt: "2027-01-05T09:00" }).finding!.claim).toMatchObject({ n: 3, edge: "2026-12-29" });
+    expect(st("×○○○", { end: "2028-03-01", fetchedAt: "2028-03-05T09:00" }).finding!.claim).toMatchObject({ n: 3, edge: "2028-02-27" });
+  });
+  it("T14 終わりの日が期間の最後でなければ断る（期間の最後の日を渡し忘れた）", () => {
+    const s = seq("×○○○");
+    expect(() => runA(aggStreak, { ...s, points: s.points.slice(0, -1) }, { meets: 0 })).toThrow(/期間の最後でない/);
+  });
+  it("T15 0.5 mm が 11 日：1 mm 未満の日が 11 日（降らなかった日ではない。意味の名前も閾値つき）", () => {
+    expect(st("×○○○○○○○○○○○", { mm: { "○": 0.5 } }).finding!.claim).toMatchObject({ n: 11, most: 11 });
+    expect(meaningOf("streak.dryDays")?.label).toBe("1mm以上の雨が無い日が続いた日数");
+  });
+  it("T16 終わりの日が取得の時点で終わっていなければ断る（今日の途中を終わった日として数えない）", () => {
+    expect(() => st("×○○○", { fetchedAt: "2026-11-10T15:00" })).toThrow(/取得の時点で終わっていない/);
+    expect(st("×○○○", { fetchedAt: "2026-11-11T00:00" }).finding!.claim.n).toBe(3);
+  });
+  it("T17 予報の行が入っていれば断る（観測の続きに予報を混ぜない）", () => {
+    const s = seq("×○○○");
+    const pts = s.points.map((p, i) => (i === 3 ? { t: p.t, val: { none: "pending" as const } } : p));
+    expect(() => runA(aggStreak, { ...s, points: pts }, { meets: 0 })).toThrow(/予報の行がある/);
+  });
+});
+
+describe("三値の全部の組み合わせ（1〜8 日、3^n 通り）：分からない日を成り立つ・成り立たないに置き換えた全部の場合の最小と最大が、答えの n と most", () => {
+  /** 確かな並びの、終わりからの ○ の続き。 */
+  const runOf = (xs: string[]) => {
+    let k = 0;
+    for (let i = xs.length - 1; i >= 0 && xs[i] === "○"; i--) k++;
+    return k;
+  };
+  it("全部の組み合わせで一致する", () => {
+    let checked = 0;
+    for (let len = 1; len <= 8; len++) {
+      for (let code = 0; code < 3 ** len; code++) {
+        const xs = Array.from({ length: len }, (_, i) => "○×?"[Math.floor(code / 3 ** i) % 3]);
+        const q = xs.flatMap((c, i) => (c === "?" ? [i] : []));
+        const out = st(xs.join(""));
+        if (q.length === len) {
+          expect(out.short, xs.join("")).toBeDefined();
+          continue;
+        }
+        const runs = Array.from({ length: 2 ** q.length }, (_, m) => runOf(xs.map((c, i) => (c === "?" ? ((m >> q.indexOf(i)) & 1 ? "○" : "×") : c))));
+        const lo = Math.min(...runs);
+        const hi = Math.max(...runs);
+        const f = out.finding!;
+        expect(f.claim.n, xs.join("")).toBe(lo);
+        // 系列の全部が ○ になれる（× が 1 つも無い）なら、頭より前も続いていたかもしれない：上は開く
+        if (!xs.includes("×")) expect([f.claim.most, hi], xs.join("")).toEqual([undefined, len]);
+        else expect(f.claim.most, xs.join("")).toBe(hi);
+        expect(f.lower === undefined, xs.join("")).toBe(lo === hi && xs.includes("×"));
+        checked++;
+      }
+    }
+    // 1〜8 日の 3^n の和 9840 から、全部 ? の 8 通りを引いた数
+    expect(checked).toBe(9832);
+  });
+});
