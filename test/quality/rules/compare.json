@@ -1932,6 +1932,83 @@
      ]
     }
    ]
+  },
+  {
+   "id": "C26",
+   "rule": "今日の答えと同じ差を 2 か所で言わない（12/17 段3 の重なり）：比較の画面のシート（グラフの読み取り）は、画面の上に今日の答えが出ていて、見ている日が今日、相手が前年の同じ日付、項目が最高・最低・降水のとき、差の 1 文を言わない（表の数は残す）。今日の答えが出ていない（広げた表）・ほかの日・ほかの相手は今までどおり文を言う",
+   "weight": "必須",
+   "source": "12/17 段3 の数え直し（比較の画面で今日の最高の差が上の今日の答えとシートの 1 文の 2 か所）、#1130 の保留、渡辺さんの選択「シートの上の1文を出さない」",
+   "scope": "src/todayAnswer.ts todayAnswerSays・src/ui/Chart.tsx（GraphReadout の lead）・src/App.tsx（todayAnswered={!full}）",
+   "canon": {
+    "define": "src/todayAnswer.ts todayAnswerSays",
+    "compute": "src/todayAnswer.ts todayAnswerSays",
+    "use": [
+     "src/ui/Chart.tsx"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "C26-a",
+     "why": "相手が前年の同じ日付かを見ない（前年同曜日の比べでも文を消す）",
+     "file": "src/todayAnswer.ts",
+     "find": "day === today && partner != null && partner === todayPartner(today) &&",
+     "replace": "day === today && partner != null &&",
+     "catch": [
+      {
+       "file": "test/data/chart-readout-render.test.ts",
+       "test": "グラフの読み取り：今日の答えと同じ差を 2 回言わない 相手が前年の同じ日付でない（前年同曜日 ’25/11/11）：文を言う",
+       "wrong": "（文なし）｜12.3 10.0 +2.3",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C26-b",
+     "why": "見ている日が今日かを見ない（ほかの日の文も消す）",
+     "file": "src/todayAnswer.ts",
+     "find": "day === today && partner != null && partner === todayPartner(today) &&",
+     "replace": "partner != null && partner === todayPartner(day) &&",
+     "catch": [
+      {
+       "file": "test/data/chart-readout-render.test.ts",
+       "test": "グラフの読み取り：今日の答えと同じ差を 2 回言わない 見ている日が今日でない（11/9 と ’25/11/9）：文を言う",
+       "wrong": "（文なし）｜12.3 10.0 +2.3",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C26-c",
+     "why": "重なりを消さない（シートでも同じ差の文を言う）",
+     "file": "src/ui/Chart.tsx",
+     "find": "if (todayAnswered && todayAnswerSays(",
+     "replace": "if (false && todayAnswerSays(",
+     "catch": [
+      {
+       "file": "test/data/chart-readout-render.test.ts",
+       "test": "グラフの読み取り：今日の答えと同じ差を 2 回言わない 今日の答えが出ていて、今日を前年の同じ日付と比べている：文は言わず、表の数は残す",
+       "wrong": "最高は前年より 2.3℃ 高い｜12.3 10.0 +2.3",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "C26-d",
+     "why": "今日の答えが出ているかを見ない（広げた表でも文を消し、どこにも差の文が無くなる）",
+     "file": "src/ui/Chart.tsx",
+     "find": "if (todayAnswered && todayAnswerSays(",
+     "replace": "if (todayAnswerSays(",
+     "catch": [
+      {
+       "file": "test/data/chart-readout-render.test.ts",
+       "test": "グラフの読み取り：今日の答えと同じ差を 2 回言わない 今日の答えが出ていない（広げた表など）：今までどおり文を言う",
+       "wrong": "（文なし）｜12.3 10.0 +2.3",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "layers": "層 1 共通・層 2 型（test/support/packages/*.ts、当てる関数は test/quality/packages.test.ts）・層 3 個別。docs/test-quality.md「試験の層」",
