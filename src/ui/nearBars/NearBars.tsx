@@ -1,6 +1,6 @@
 // ひと目の最高気温の比べ（X1 PR 5c、12/17 渡辺さん 21:09「C で。後、スライダーで時間を変えれるように」）：
 // 今日（この日）を真ん中の線にした差の棒。左は低い、右は高い。昨日・先週とは 1〜T 時の最高どうし、明日とは予報どうし（斜線）。
-// 数は差 1 つ（その日 − 見ている日）で、1 日の画面の比べの行と同じ（shared/x1/near.ts nearView を両方が使う）。
+// 差は言葉 1 つ（主語はその日：「1.9℃低い」。符号で言わない、V09）で、1 日の画面の比べの行と同じ（shared/x1/near.ts nearView を両方が使う）。
 // スライダーで T（何時までの最高で比べるか）を 1 時から今の時まで変えられる。明日との比べ（予報どうし）は T に関わらない。
 import { useEffect } from "react";
 import { addDays } from "../../../shared/dates";
@@ -24,7 +24,7 @@ const W = 340;
 const ROW_H = 36;
 /** 真ん中の線（左は名前の欄）と、差の棒のいちばん長い長さ（両側に差の数の文字の場所を残す）。 */
 const MID = 212;
-const MAX_LEN = 62;
+const MAX_LEN = 44;
 /** 棒のいちばん長い長さに当たる差。いちばん大きい差が端に収まるよう縮める（3℃ より小さい差は 3℃ の幅で描く）。描くための値で、文には出さない。 */
 const span = (views: NearView[]) => views.reduce((m, v) => (Math.abs(v.vsSeen?.d ?? 0) > m ? Math.abs(v.vsSeen!.d) : m), 3);
 
@@ -55,9 +55,9 @@ export function NearBars({ store, station, date, today, nameOf }: { store: Weath
   return (
     <figure className="nb">
       <figcaption className="ds-note">
-        真ん中の線が{here}。左は{here}より低い、右は高い（数は その日 − {here}）。{usesT ? `昨日・先週とは${T}時までの最高どうし、` : ""}明日とは予報どうし（斜線）
+        真ん中の線が{here}。左は{here}より低い日、右は高い日。{usesT ? `昨日・先週とは${T}時までの最高どうし、` : ""}明日とは予報どうし（斜線）
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} className="dg-chart" role="img" aria-label={views.map((r) => `${label(r)}（${sub(r.v)}） ${r.v.vsSeen ? `${here}${r.v.fc ? "の予報" : ""}より ${word(r.v)}` : word(r.v)}`).join("、")}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="dg-chart" role="img" aria-label={views.map((r) => `${label(r)}（${sub(r.v)}） ${r.v.vsSeen ? `${here}${r.v.fc ? "の予報" : ""}${/^(ほぼ)?同じ/.test(word(r.v)) ? "と" : "より "}${word(r.v)}` : word(r.v)}`).join("、")}>
         <defs>
           <pattern id="nb-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="5" stroke={DATA.hot} className="dg-hatch" />

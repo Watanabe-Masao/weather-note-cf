@@ -364,7 +364,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
                     kind="quiet"
                     className="dd-sum-line"
                     onClick={() => (setTextOpen(false), l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))}
-                    aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.rows.map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? "の見込み" : ""}`.trim()))].join("、")}。押すと${l.label}の画面`}
+                    aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.rows.map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? (/い$/.test(`${r.d ?? r.v}`) ? "見込み" : "の見込み") : ""}`.trim()))].join("、")}。押すと${l.label}の画面`}
                   >
                     {/* 項目名は欄の左上、矢印は右上、本文はその下に全幅で（11/30：横に並べると本文が狭く、日付や単位が途中で折れる）。 */}
                     <span className="dd-sum-label">{l.label}</span>
