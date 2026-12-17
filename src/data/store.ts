@@ -427,6 +427,12 @@ export class WeatherStore {
     this.sync();
   }
 
+  /** その日の時間の行を、名前が prefix で始まる持ち主が頼んでいるか（X1 の D2：比べの側が自分の頼みを持つ）。 */
+  hoursAskedBy(prefix: string, station: string, date: string): boolean {
+    const k = dayKey(station, date);
+    return [...this.hourRequests].some(([owner, req]) => owner.startsWith(prefix) && req.has(k));
+  }
+
   /** All owners' hour requests, keeping the highest priority for each day. */
   private get hourWants(): Map<string, number> {
     const out = new Map<string, number>();

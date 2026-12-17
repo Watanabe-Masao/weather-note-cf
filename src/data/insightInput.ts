@@ -9,6 +9,7 @@ import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "./store";
 import { jstHour } from "../../shared/dates";
 import { restTempOf } from "../todaySplit";
+import { x1InputOf } from "./x1/input";
 
 // まとめの文の材料からは、資料不足の値を外す（DS-10・Q10：値は表に出すが、文の比べには使わない。ui-9）。
 const rowOf = (store: WeatherStore | null, station: string, date: string): WeatherRow | null => {
@@ -20,7 +21,11 @@ const have = (r: WeatherRow | null): r is WeatherRow => r != null;
 /** 1か月の流れに要る日（前の30日と後の30日）。まだ持っていない日は、見ている日の後で取りに行く（store.prefetch）。 */
 export const insightDates = (date: string): string[] => Array.from({ length: 61 }, (_, i) => addDays(date, i - 30)).filter((d) => d !== date);
 
-export function dayInputOf(store: WeatherStore | null, station: string, date: string, today: string, typhoon: string | null): DayInput {
+/**
+ * now を渡すと、前後の日との比べの材料（X1、src/data/x1/input.ts）も作る。時間の行は、呼ぶ部品が useX1Hours で頼んでおく（D2）。
+ * 12/17 PR 5a の時点では、気づきの文はまだ読まない。
+ */
+export function dayInputOf(store: WeatherStore | null, station: string, date: string, today: string, typhoon: string | null, now: number | null = null): DayInput {
   const g = (k: number) => rowOf(store, station, addDays(date, k));
   return {
     date,
@@ -35,6 +40,7 @@ export function dayInputOf(store: WeatherStore | null, station: string, date: st
     typhoon,
     // 今日の「このあと」の気温（比べのグラフ・表と同じ値、src/ui/restTemp.ts と同じ読み方。12/17 渡辺さん「おすすめで」）。
     rest: date === today ? restOfToday(store, station, date) : null,
+    x1: store && now != null ? x1InputOf(store, station, date, today, now) : null,
   };
 }
 const restOfToday = (store: WeatherStore | null, station: string, date: string) => {
