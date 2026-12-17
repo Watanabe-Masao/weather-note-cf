@@ -2124,8 +2124,8 @@
      "id": "C27-d",
      "why": "比べられた日の数を添えず、全部の日と比べたように言う（L2）",
      "file": "src/aheadAnswer.ts",
-     "find": "const all = dirs.length === n;",
-     "replace": "const all = true;",
+     "find": "  const k = dirs.length;",
+     "replace": "  const k = n;",
      "probe": {
       "module": "src/aheadAnswer.ts",
       "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line"

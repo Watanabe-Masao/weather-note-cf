@@ -50,15 +50,12 @@ export function aheadAnswer(days: { a: Side; b: Side | null }[]): AheadAnswer {
   if (!dirs.length) return { line: `明日から${n}日は、前年の同じ日と比べられる日がありません` };
   const count = (d: 1 | 0 | -1) => dirs.filter((x) => x === d).length;
   const parts = ([[1, "高い"], [0, "同じ"], [-1, "低い"]] as const).filter(([d]) => count(d) > 0);
-  const all = dirs.length === n;
+  const k = dirs.length;
   // 全部が同じ向きなら「3日とも」。そうでなければ、高い・同じ・低いの日の数を並べる（0 日の向きは言わない）。
-  // 「同じ」を含むときは「より」で言えないので「と比べ、」にする。
-  const head = dirs.length === 1 ? "" : `${dirs.length}日とも`;
+  // 「同じ」を含むときは「より」で言えないので「と比べ、」にする。比べられない日があれば、比べられた日の数を添える。
   const body =
     parts.length === 1
-      ? parts[0][0] === 0
-        ? `${head}前年の同じ日と同じ見込み`
-        : `${head}前年の同じ日より${parts[0][1]}見込み`
+      ? `${k > 1 ? `${k}日とも` : ""}前年の同じ日${parts[0][0] === 0 ? "と同じ" : `より${parts[0][1]}`}見込み`
       : `前年の同じ日${count(0) ? "と比べ、" : "より"}${parts.map(([d, w]) => `${w}日が${count(d)}日`).join("・")}の見込み`;
-  return { line: all ? `明日から${n}日の最高は、${body}` : `明日から${n}日のうち比べられた${dirs.length}日の最高は、${body}` };
+  return { line: `明日から${n}日${k < n ? `のうち比べられた${k}日` : ""}の最高は、${body}` };
 }
