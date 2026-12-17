@@ -1401,8 +1401,8 @@
      "replace": "return `${d > 0 ? \"+\" : \"−\"}${f1(Math.abs(d))}℃${kind === \"lower\" ? \"以上\" : kind === \"upper\" ? \"以下\" : \"\"}`;",
      "catch": [
       {
-       "file": "test/data/x1-flow.test.ts",
-       "test": "前との比べ：15 時までどうし（1〜T 時、T は時計） 行：その日 − 今日 の差 1 つ。何時までの値かを名前に添え、日付の括弧は二重にしない",
+       "file": "test/data/near-bars.test.ts",
+       "test": "ひと目の最高気温の差の棒（15 時半） 相手ごとに",
        "wrong": "今日より −1.9℃",
        "exact": false
       }
@@ -1417,9 +1417,9 @@
      "catch": [
       {
        "file": "test/data/near-bars.test.ts",
-       "test": "スライダーの T を見出しの文も読む（V12） 12 時にすると、見出しの文の比べも 12 時まで（15 時までの文が残らない）",
-       "wrong": "15",
-       "exact": false
+       "test": "スライダーの T を見出しの文も読む（V12） 12 時にすると",
+       "wrong": "見出し 15時まで｜棒 12時まで",
+       "exact": true
       }
      ]
     }

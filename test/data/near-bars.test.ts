@@ -82,22 +82,16 @@ describe("スライダーの T を見出しの文も読む（V12）", () => {
   });
   afterEach(() => vi.useRealTimers());
   const card = (then: ((b: HTMLElement) => void) | null) =>
-    renderPart(DaySummaryCard as never, { store: dryStore(), station: STATION, ask: { date: TODAY, other: null }, typhoons: { list: [], state: "ready" }, onClose: () => {} } as never, then, (b) => {
+    renderPart(DaySummaryCard as never, { store: dryStore(), station: STATION, ask: { date: TODAY, other: null }, typhoons: { state: "ok", typhoons: [], at: null }, onClose: () => {} } as never, then, (b) => {
       const all = b.textContent ?? "";
-      return [...all.matchAll(/(\d+)時までの最高気温/g)].map((m) => m[1]).join(",") + "｜" + (b.querySelector(".nb-t-v")?.textContent ?? "");
+      const ts = [...new Set([...all.matchAll(/(\d+)時までの最高気温/g)].map((m) => `${m[1]}時まで`))];
+      return `見出し ${ts.join("・") || "（比べの文が無い）"}｜棒 ${b.querySelector(".nb-t-v")?.textContent ?? "（スライダーが無い）"}`;
     });
+  // 読む物：見出しの文に出る「◯時までの最高気温」の◯（重ねずに並べる）と、スライダーの横の言葉。
   it("時計のまま：見出しも棒も 15 時まで", () => {
-    const t = card(null);
-    expect(t.endsWith("｜15時まで")).toBe(true);
-    const ts = t.split("｜")[0].split(",").filter(Boolean);
-    expect(ts.length).toBeGreaterThan(0);
-    expect(ts.every((x) => x === "15")).toBe(true);
+    expect(card(null)).toBe("見出し 15時まで｜棒 15時まで");
   });
   it("12 時にすると、見出しの文の比べも 12 時まで（15 時までの文が残らない）", () => {
-    const t = card(slide(12));
-    expect(t.endsWith("｜12時まで")).toBe(true);
-    const ts = t.split("｜")[0].split(",").filter(Boolean);
-    expect(ts.length).toBeGreaterThan(0);
-    expect(ts.every((x) => x === "12")).toBe(true);
+    expect(card(slide(12))).toBe("見出し 12時まで｜棒 12時まで");
   });
 });
