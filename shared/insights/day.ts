@@ -4,10 +4,8 @@ import { STORM, stormLevel } from "../storm";
 import { P } from "./params";
 import type { DayInput, Insight } from "./types";
 import { cap, diff, f1, md, n, s1, shown } from "./words";
-import { roundJma } from "../numbers";
-import { nearAll } from "../x1/near";
-import { type Compared, flip, roundDiff, shownDiff } from "../x1/question";
-import { directionOf } from "../x1/claim";
+import { nearAll, type NearView, nearView } from "../x1/near";
+import type { Compared, Offset } from "../x1/question";
 
 export function dayOwn(x: DayInput): Insight[] {
   const out: Insight[] = [];
@@ -76,8 +74,7 @@ function nearFlow(x: DayInput): Insight[] {
   const [week, prev, next, nextWeek] = nearAll(x.x1, x.date, x.today);
   const name = (off: number, partner: string) =>
     off === -1 ? (isToday ? "昨日" : "1日前") : off === 1 ? `${isToday ? "明日" : "1日後"}（${md(partner)}）` : `${off < 0 ? (isToday ? "先週" : "1週前") : isToday ? "来週" : "1週後"}の${weekdayOf(partner)}曜（${md(partner)}）`;
-  const T = (c: Compared) => (c.q.quantity.q === "upToT" ? c.q.quantity.T : null);
-  const items = ([[prev!, -1], [week!, -7], [next!, 1], [nextWeek!, 7]] as const).map(([c, off]) => nearItem(c, off, name(off, c.q.partner), T(c), isToday));
+  const items = ([[prev!, -1], [week!, -7], [next!, 1], [nextWeek!, 7]] as const).map(([c, off]) => nearItem(c, off, name(off, c.q.partner), isToday));
   const out: Insight[] = [];
   const back = items.slice(0, 2).filter((i): i is NearItem => i != null);
   const ahead = items.slice(2).filter((i): i is NearItem => i != null);
@@ -109,43 +106,39 @@ interface NearItem {
   from: string;
 }
 
-function nearItem(c: Compared, off: number, who: string, T: number | null, isToday: boolean): NearItem | null {
-  const fc = c.q.how === "forecast";
+function nearItem(c: Compared, off: Offset, who: string, isToday: boolean): NearItem | null {
+  const v = nearView(c, off);
+  const { T, fc } = v;
   const ahead = off > 0;
-  const partnerV = c.state === "ok" ? (ahead ? c.later : c.earlier).knowing : ((g) => (g.state === "ok" ? g.value.knowing : null))(ahead ? c.later : c.earlier);
   // 何時までの値かを添える。日付の括弧があれば、その中に（括弧を二重にしない：「先週の日曜（11/22・12時まで）」）。
   const label = T == null ? who : who.endsWith("）") ? `${who.slice(0, -1)}・${T}時まで）` : `${who}（${T}時まで）`;
-  const value = partnerV ? f1(roundJma(partnerV.v, partnerV.digits)) : null;
+  const value = v.partnerValue ? f1(v.partnerValue.v) : null;
   const mi = fc ? "見込み" : "";
   const plain = (): string => (value != null ? `${who}の${T != null ? `${T}時までの` : ""}最高気温は${value}℃${fc ? "の見込み" : ""}。` : "");
-  // 見せる差（両側を見せる桁に丸めてから引く。表の数と食い違わない、N9）。
-  const shown = c.state === "ok" ? shownDiff(c.later, c.earlier) : null;
-  if (c.state !== "ok" || !shown || directionOf(shown) === "unknown") {
+  if (!v.vsSeen) {
     if (value == null) return null;
     return { who: label, T, d: null, kind: "fixed", partner: +value, short: `${value}℃`, fc, says: plain, ahead, from: "" };
   }
-  // 差は later − earlier。見ている日 − 相手 にそろえる（後ろ向きの比べはそのまま、前向きは裏返す）。
-  const seenMinus = ahead ? flip(shown) : shown;
-  const r = roundDiff(seenMinus)!;
-  const kind = seenMinus.kind as "fixed" | "lower" | "upper";
-  // 短い形はその日 − 見ている日（11/30：どの行もその日の値と見ている日との差）。
-  const s = roundDiff(flip(seenMinus))!;
+  // s：その日 − 見ている日（短い形、11/30 の向き）。r：見ている日 − その日（文の主語は見ている日）。
+  const s = v.vsSeen.d;
+  const sKind = v.vsSeen.kind;
+  const r = s === 0 ? 0 : -s;
+  const kind = sKind === "lower" ? "upper" : sKind === "upper" ? "lower" : "fixed";
   const mark = (k: string) => (k === "lower" ? "以上" : k === "upper" ? "以下" : "");
-  const short = kind === "fixed" && Math.abs(s) < P.flow.same ? "ほぼ同じ" : `${s > 0 ? "+" : s < 0 ? "−" : "±"}${f1(Math.abs(s))}℃${mark(flip(seenMinus).kind)}`;
+  const short = nearShort(v);
   const base = `${isToday ? "今日" : "この日"}${fc ? "の予報" : ""}`;
   const says = (): string => {
     if (ahead) {
       const head = `${who}の最高気温は、`;
       if (kind === "fixed" && Math.abs(r) < P.flow.same) return `${head}${base}とほぼ同じ${mi}。`;
       // 相手 − 見ている日 で言う（明日が主語）。
-      return `${head}${base}より${f1(Math.abs(s))}℃${mark(flip(seenMinus).kind)}${s > 0 ? "高い" : "低い"}${mi}。`;
+      return `${head}${base}より${f1(Math.abs(s))}℃${mark(sKind)}${s > 0 ? "高い" : "低い"}${mi}。`;
     }
     if (kind === "fixed" && Math.abs(r) < P.flow.same) return `${who}とほぼ同じ${mi}。`;
     return `${who}より${f1(Math.abs(r))}℃${mark(kind)}${r > 0 ? "高い" : "低い"}${mi}。`;
   };
   return { who: label, T, d: r, kind, partner: value == null ? null : +value, short, fc, says, ahead, from: ahead ? base : isToday ? "今日" : "この日" };
 }
-
 
 function nearInsight(kind: "day.flowBack" | "day.flowAhead", section: "back" | "ahead", items: NearItem[], subjectOf: (T: number | null, head: boolean) => string): Insight {
   const sayable = items.filter((i) => i.d != null);
@@ -172,4 +165,15 @@ function nearInsight(kind: "day.flowBack" | "day.flowAhead", section: "back" | "
     // 短い形：「昨日（15時まで） 今日より −1.9℃」「明日（12/14） 今日の予報より +4.0℃」（前からの「今日より +6.3℃」の形。数は差の 1 つ）。
     rows: items.map((i) => ({ k: i.who, v: !i.from ? i.short : i.short === "ほぼ同じ" ? `${i.from}とほぼ同じ` : `${i.from}より ${i.short}`, fc: i.fc })),
   };
+}
+
+/**
+ * 前後の日の比べの短い形の数（その日 − 見ている日）：「+1.9℃」「−1.5℃以下」「ほぼ同じ」。差が出せないときは相手の値「17.0℃」、
+ * 値も無ければ空。1 日の画面の比べの行と、ひと目の差の棒（src/ui/nearBars/NearBars.tsx）が同じ言葉を使う。
+ */
+export function nearShort(v: NearView): string {
+  if (!v.vsSeen) return v.partnerValue ? `${f1(v.partnerValue.v)}℃` : "";
+  const { d, kind } = v.vsSeen;
+  if (kind === "fixed" && Math.abs(d) < P.flow.same) return "ほぼ同じ";
+  return `${d > 0 ? "+" : d < 0 ? "−" : "±"}${f1(Math.abs(d))}℃${kind === "lower" ? "以上" : kind === "upper" ? "以下" : ""}`;
 }

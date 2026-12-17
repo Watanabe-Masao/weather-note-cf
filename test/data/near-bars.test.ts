@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+// ひと目の最高気温の差の棒（src/ui/nearBars/NearBars.tsx、X1 PR 5c。12/17 渡辺さん 21:09「C で。後、スライダーで時間を変えれるように」）。
+// 今日（この日）を真ん中にした差の棒。数は 1 日の画面の比べの行と同じ（その日 − 今日）。スライダーで T を変えると、昨日・先週との比べだけが変わる。
+// 期待は手で書いた（test/data/x1-flow.test.ts と同じ材料：今日の 15 時までの最高 18.9、昨日 15 時まで 17.0（20 時に 21.0）、先週の日曜 16.0）。
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { WeatherRow } from "../../shared/types";
+import { renderPart } from "../support/renderPart";
+import { day, STATION } from "../support/stage2Examples";
+import { FIXED, storeWith } from "../support/store";
+
+vi.mock("../../src/data/air", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAir: () => ({ r: null, unsupported: false }) }));
+const { DayGlance } = await import("../../src/ui/DayGlance");
+
+const TODAY = "2026-12-13"; // 日曜
+const PREV = "2026-12-12";
+const PREV_WEEK = "2026-12-06";
+const NEXT = "2026-12-14";
+const at = (hm: string) => Date.parse(`${TODAY}T${hm}:00+09:00`);
+const hr = (date: string, n: number, temp: number) => ({ ...day(date, "actual", 0, 0, 0), n, temp, provider: "JMA-amedas" }) as unknown as WeatherRow;
+/** 1〜24 時：11 時に a、14 時に peak、20 時に late。12 時までの最高は a（ほかは 8）。 */
+const hours = (date: string, a: number, peak: number, late = peak) => Array.from({ length: 24 }, (_, i) => hr(date, i + 1, i + 1 === 11 ? a : i + 1 === 14 ? peak : i + 1 === 20 ? late : 8));
+const rows: Record<string, WeatherRow> = {
+  [TODAY]: day(TODAY, "forecast", 15, 8, 3),
+  [PREV]: day(PREV, "actual", 21, 4, 0),
+  [PREV_WEEK]: day(PREV_WEEK, "actual", 16, 4, 0),
+  [NEXT]: day(NEXT, "forecast", 24, 9, 1),
+  // 先週の日曜（12/6）を見るときの前後の日
+  "2026-12-05": day("2026-12-05", "actual", 14.5, 4, 0),
+  "2026-11-29": day("2026-11-29", "actual", 18.0, 4, 0),
+  "2026-12-07": day("2026-12-07", "actual", 17.0, 4, 0),
+};
+const store = () =>
+  storeWith(FIXED, rows, { [TODAY]: hours(TODAY, 12.0, 18.9).slice(0, 15), [PREV]: hours(PREV, 14.0, 17.0, 21.0), [PREV_WEEK]: hours(PREV_WEEK, 13.5, 16.0) }, { hoursAsked: [TODAY, PREV, PREV_WEEK] });
+/** 読み上げのラベル（相手ごと）と、スライダーの横の言葉。then でスライダーを動かす。 */
+const read = (then?: (b: HTMLElement) => void) =>
+  renderPart(DayGlance as never, { store: store(), station: STATION, date: TODAY, today: TODAY, kind: "週間" } as never, then ?? null, (b) =>
+    [b.querySelector(".nb svg")?.getAttribute("aria-label") ?? "（差の棒が無い）", b.querySelector(".nb-t-v")?.textContent ?? "（スライダーが無い）"].join("｜"),
+  );
+/** スライダーを v にする（React の入力の値は、ネイティブの setter を通してから input を送る）。 */
+const slide = (v: number) => (b: HTMLElement) => {
+  const el = b.querySelector(".nb-t input[type=range]") as HTMLInputElement;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, String(v));
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+describe("ひと目の最高気温の差の棒（15 時半）", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(at("15:30")));
+  });
+  afterEach(() => vi.useRealTimers());
+  it("相手ごとに、何と比べたかと差 1 つ：昨日・先週とは 15 時までどうし、明日とは今日の予報どうし。表の昨日（21.0）とは比べない", () => {
+    expect(read()).toBe("先週の日曜（15時まで） 今日より −2.9℃、昨日（15時まで） 今日より −1.9℃、明日（予報どうし） 今日の予報より +9.0℃｜15時まで");
+  });
+  it("スライダーで 12 時までにすると、昨日・先週との比べは 12 時までどうし（明日との比べは変わらない）", () => {
+    expect(read(slide(12))).toBe("先週の日曜（12時まで） 今日より +1.5℃、昨日（12時まで） 今日より +2.0℃、明日（予報どうし） 今日の予報より +9.0℃｜12時まで");
+  });
+});
+
+describe("過ぎた日どうしの比べには、スライダーを出さない", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(at("15:30")));
+  });
+  afterEach(() => vi.useRealTimers());
+  it("先週の日曜（12/6、16.0）を見る：前後の日は日の最高どうしで、スライダーは無い", () => {
+    const t = renderPart(DayGlance as never, { store: store(), station: STATION, date: PREV_WEEK, today: TODAY, kind: "確定" } as never, null, (b) => `${b.querySelector(".nb svg")?.getAttribute("aria-label") ?? "（差の棒が無い）"}｜${b.querySelector(".nb-t") ? "スライダーあり" : "スライダーなし"}`);
+    expect(t).toBe("前週の日曜（日の最高） この日より +2.0℃、前日（日の最高） この日より −1.5℃、翌日（日の最高） この日より +1.0℃｜スライダーなし");
+  });
+});

@@ -93,8 +93,6 @@ const SKIP: Record<string, { why: string; catches: string[] }> = {
   "test/quality/comparisons.test.ts": {
     why: "for の中の it：名前は比べの登録（REGISTRY の name）と場面の種類から作る（`${r.name} A：A 今日ここまで`）。12/15 D16・C24・D17 で足した",
     catches: [
-      "D16-a｜層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） A：A 今日ここまで",
-      "D16-b｜層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） A：A 今日ここまで",
       "D16-c｜層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） B：B 資料不足",
       "D16-d｜層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） B：B 資料不足",
       "C24-a｜層 2 差や比べの文を作る所（比べの登録） 比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells） A：A 今日ここまで",
@@ -243,7 +241,7 @@ describe("落ちるはずの試験は、ファイルが有り、名前がファ�
     });
     expect(stale.join("\n")).toBe("");
   });
-  it("確かめない一覧の数（手で数えた 44 件、7 ファイル。12/15 D16・C24・D17 の 10 件・1 ファイルを足した）", () => {
-    expect([skipKeys.size, Object.keys(SKIP).length]).toEqual([54, 8]);
+  it("確かめない一覧の数（手で数えた 44 件、7 ファイル。12/15 D16・C24・D17 の 10 件・1 ファイルを足した。12/17 X1 PR 5c で D16-a・D16-b の 2 件を外した：受け先が名前の文字で確かめられる試験に移った）", () => {
+    expect([skipKeys.size, Object.keys(SKIP).length]).toEqual([52, 8]);
   });
 });

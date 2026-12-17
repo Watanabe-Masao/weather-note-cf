@@ -119,6 +119,12 @@ const chartLines = (store: unknown, target: string, id: string, label: string) =
 /** 今日ここまでの添え書き（「このあと上がることがある」、12/16 から「このあと（◯〜24時）の予報は ◯℃、まだ上がりそう」など）。 */
 const NOTE = "このあと(?:（\\d+〜\\d+時）の予報は [\\d.]+(?:〜[\\d.]+)?℃(?:、(?:まだ(?:上がり|下がり)そう|このあと変わることがある))?|(?:上がる|下がる|増える|変わる)ことがある)";
 const cardText = (store: unknown, date: string, other: string) => renderPart(DaySummaryCard as never, { store, station: STATION, ask: { date, other }, typhoons: [], onClose: () => undefined } as never);
+/** ひと目の最高気温の差の棒：読み上げのラベル（相手ごとに「名前（何と） 差か値」）。 */
+const nearBars = (store: unknown, date: string) =>
+  renderPart(DayGlance as never, { store, station: STATION, date, today: T, kind: "週間" } as never, null, (b) => {
+    const svg = b.querySelector(".nb svg");
+    return svg ? (svg.getAttribute("aria-label") ?? "").split("、").join("\n") : "";
+  }).split("\n").filter(Boolean);
 /** ひと目の日の値の棒：相手の棒ごとに「図の説明 この日の名前 値 相手の名前 値 差」。 */
 const glanceBars = (store: unknown, date: string, item?: string) =>
   renderPart(
@@ -269,17 +275,33 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     }),
   },
   {
+    // 12/17 X1 PR 5c：最高気温の棒は、前後の日の比べ（X1）の差の棒（下の NearBars）に移った（渡辺さん「C で」）。ここは最低・平均・ほかの項目の棒。
+    // 今日ここまで（A）の場面は最高で作っているので、この所には当てない（最低の今日ここまでは個別：cannot の 1 つ目）。
     name: "ひと目の日の値の棒（src/ui/DayBars.tsx DayBars）",
-    reads: "その日と先週・前日・翌日の最高・雨（棒の上の差）",
+    reads: "その日と先週・前日・翌日の雨・最低（棒の上の差）",
     files: ["src/ui/DayBars.tsx"],
     scenes: () => ({
-      soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: glanceBars(soFarStore(c.pm), T) })), ...restScenes((st) => glanceBars(st, T))],
-      // 12/12 を開く（この日が資料不足）と、12/13 を開く（前日が資料不足）。気温（最高）の棒と降水の棒。
+      // 12/12 を開く（この日が資料不足）と、12/13 を開く（前日が資料不足）。降水の棒。
       insufficient: {
-        texts: [...glanceBars(insStore(true), D), ...glanceBars(insStore(true), T), ...glanceBars(insStore(true), D, "降水"), ...glanceBars(insStore(true), T, "降水")],
+        texts: [...glanceBars(insStore(true), D, "降水"), ...glanceBars(insStore(true), T, "降水")],
         value: "7.5",
         diff: "4.5",
-        control: [...glanceBars(insStore(false), D), ...glanceBars(insStore(false), T), ...glanceBars(insStore(false), D, "降水"), ...glanceBars(insStore(false), T, "降水")],
+        control: [...glanceBars(insStore(false), D, "降水"), ...glanceBars(insStore(false), T, "降水")],
+      },
+    }),
+  },
+  {
+    // ひと目の最高気温の差の棒（X1、12/17 渡辺さん「C で」）。前後の日の比べは X1 の主張から作る（今日ここまでの最高とは比べない）ので、
+    // A（今日ここまで）は当てない。資料不足の日（B）は、日の最高が作れず差を出さない（src/data/x1/values.ts observedDayMax）。
+    name: "ひと目の最高気温の差の棒（src/ui/nearBars/NearBars.tsx NearBars）",
+    reads: "その日と先週・前日・翌日の最高（X1 の差）",
+    files: ["src/ui/nearBars/NearBars.tsx"],
+    scenes: () => ({
+      insufficient: {
+        texts: [...nearBars(insStore(true), D), ...nearBars(insStore(true), T)],
+        value: "17.5",
+        diff: "4.5",
+        control: [...nearBars(insStore(false), D), ...nearBars(insStore(false), T)],
       },
     }),
   },
@@ -352,6 +374,8 @@ describe(`層 2 ${COMPARISONS.name}（比べの登録）`, () => {
       };
       // 当てない組：比較日の気づきの A（今日ここまでの最高と相手の差を言う文が無い。保留に書いた）。
       if (r.files.includes("shared/insights/pair.ts") && k === "A") continue;
+      // 当てない組（12/17 X1 PR 5c）：ひと目の棒の A。最高の棒は X1 の差の棒（今日ここまでの最高とは比べない）、ほかの棒の A の場面は作っていない（最低は個別）。
+      if ((r.files.includes("src/ui/DayBars.tsx") || r.files.includes("src/ui/nearBars/NearBars.tsx")) && k === "A") continue;
       // 持ち主：rd-20（直すのはメイン）。戻す条件：その所を A・B の決まりのとおりに直したら、KNOWN から外す。
       if (KNOWN[key]) it.fails(`${key}：${KNOWN[key]}`, run);
       else it(`${key}：${COMPARISONS.checks.find((c) => c.startsWith(k))!.split("：")[0]}`, run);
@@ -365,17 +389,17 @@ describe(`層 2 ${COMPARISONS.name}（比べの登録）`, () => {
 
 describe("このあとの予報の添え書き：todayLead を呼ぶ所が同じ添え書き（12/16 指示書 3）", () => {
   // 登録の A の場面（夜・朝・欠け）と同じ入力。ここでは所ごとに、夜の添え書きの文を 1 つ取り出して並べる（落ちたとき、どの所かが分かるように）。
-  it("夜 23:42・このあとの予報 12℃・ここまでの最高 17.0℃：5 つの所の添え書きが、どれも「このあと（23〜24時）の予報は 12.0℃」", () => {
+  it("夜 23:42・このあとの予報 12℃・ここまでの最高 17.0℃：4 つの所の添え書きが、どれも「このあと（23〜24時）の予報は 12.0℃」", () => {
     at14();
     const pick = (texts: string[]) => {
       const t = texts.join("／");
       return /このあと（\d+〜\d+時）の予報は [\d.〜]+℃(?:、[^）／。\s]+)?|このあと(?:上がる|下がる|変わる)ことがある/.exec(t)?.[0] ?? `（添え書きなし）${t.slice(0, 60)}`;
     };
     const night = (make: (st: unknown) => string[]) => pick(restScenes(make)[0].texts);
+    // ひと目の最高の棒は、12/17 から前後の日の比べ（X1、同じ時刻までどうし）の差の棒で、このあとの予報の添え書きは要らない（ここから外した）。
     const got = {
       グラフ: night((st) => chartLines(st, T, "temp", "最高℃")),
       日のまとめの札: night((st) => [new RegExp(`今日ここまでの最[高低]は、${NOTE}`).exec(cardText(st, T, P))?.[0] ?? ""]),
-      ひと目の棒: night((st) => glanceBars(st, T)),
       比べのまとめ: night((st) => summaryLine(st, T, P, "最高℃")),
       比べる表: night((st) => [boardLine(st, T, P, "temp", "最高")]),
     };

@@ -3,7 +3,9 @@
 import { claimKeyText } from "../claims/period";
 import type { Claim } from "../claims/types";
 import { x1DiffClaim } from "./claim";
-import { type Compared, combine, type Offset, type Question, question } from "./question";
+import { type Compared, combine, type Diff, type DiffKind, flip, type Offset, type Question, question, roundDiff, shownDiff } from "./question";
+import { directionOf } from "./claim";
+import { roundJma } from "../numbers";
 import type { Got } from "./types";
 
 /** 問いが片側に頼む値の種類：T＝1〜T 時の最高、D＝日の最高（観測）、F＝予報の最高（量は正本が決める）。 */
@@ -48,3 +50,36 @@ export const nearClaims = (x: X1Input, seen: string, today: string): Claim[] => 
 
 /** 主張を比べるための文字（鍵と値と向き）。送って戻した前と後で同じかを確かめる。 */
 export const claimText = (c: Claim): string => `${claimKeyText(c.key)}#${c.value.kind}:${c.value.v ?? ""}:${c.value.why ?? ""}#${c.answer?.dir ?? ""}`;
+
+/**
+ * 1 つの比べを、見せる形に（1 日の画面の比べの行・ひと目の差の棒が同じものを使う。12/17 X1 PR 5c）。
+ * vsSeen は「その日 − 見ている日」の見せる差（両側を見せる桁に丸めてから引く、N9）。向きが決まらないとき・差が無いときは null。
+ */
+export interface NearView {
+  off: Offset;
+  partner: string;
+  /** 1〜T 時どうしの T（日の最高・予報どうしは null）。 */
+  T: number | null;
+  /** 予報どうしの比べ。 */
+  fc: boolean;
+  /** 相手の値（見せる桁に丸めた数と桁）。無ければ null。 */
+  partnerValue: { v: number; digits: 0 | 1 } | null;
+  vsSeen: { d: number; kind: Exclude<DiffKind, "unknown"> } | null;
+  /** 差が出せないわけ（まだ・無い・断る・向きが決まらない）。 */
+  why: "wait" | "none" | "refused" | "range" | null;
+}
+
+export function nearView(c: Compared, off: Offset): NearView {
+  const ahead = off > 0;
+  const T = c.q.quantity.q === "upToT" ? c.q.quantity.T : null;
+  const fc = c.q.how === "forecast";
+  const pk = c.state === "ok" ? (ahead ? c.later : c.earlier).knowing : ((g) => (g.state === "ok" ? g.value.knowing : null))(ahead ? c.later : c.earlier);
+  const partnerValue = pk ? { v: roundJma(pk.v, pk.digits), digits: pk.digits } : null;
+  const base = { off, partner: c.q.partner, T, fc, partnerValue };
+  if (c.state !== "ok") return { ...base, vsSeen: null, why: c.why.state };
+  const shown: Diff = shownDiff(c.later, c.earlier);
+  if (directionOf(shown) === "unknown") return { ...base, vsSeen: null, why: "range" };
+  // later − earlier を「その日 − 見ている日」にそろえる：後ろ向き（相手が前の日）は裏返す、前向きはそのまま。
+  const v = ahead ? shown : flip(shown);
+  return { ...base, vsSeen: { d: roundDiff(v)!, kind: v.kind as Exclude<DiffKind, "unknown"> }, why: null };
+}
