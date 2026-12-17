@@ -35,6 +35,13 @@ const ITEMS = [
 /** 今日の答えの相手：前年の同じ日付（閏日は null）。画面の部品も、取りに行く日をここから決める（相手の決まりを 1 か所に）。 */
 export const todayPartner = (today: string): string | null => sameDateBack(today);
 
+/**
+ * 今日の答えがもう言っている比べか（見ている日が今日、相手が前年の同じ日付、項目が最高・最低・降水のどれか）。
+ * 比較の画面のシートの差の 1 文は、これが真のとき出さない（同じ差を 2 か所で言わない：結論は上の今日の答え、数は奥の表。12/17 段3）。
+ */
+export const todayAnswerSays = (today: string, day: string, partner: string | null | undefined, key: string): boolean =>
+  day === today && partner != null && partner === todayPartner(today) && ITEMS.some((x) => x.key === key);
+
 /** 前年の同じ日付の札（’25/11/10）。 */
 const shortDate = (d: string) => `${yearMark(d)}/${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 
