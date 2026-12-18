@@ -1886,6 +1886,16 @@
   "kind": "unclassified",
   "n": 1
  },
+ "worker/src/amedasArrival.ts#hourFile:Math.floor": {
+  "kind": "time",
+  "n": 1,
+  "why": "時から3時間のファイルの始まりの時"
+ },
+ "worker/src/amedasArrival.ts#recordArrival:Math.floor": {
+  "kind": "time",
+  "n": 1,
+  "why": "いまの正時（時刻）"
+ },
  "worker/src/cache.ts#cachedFor:Math.floor": {
   "kind": "unclassified",
   "n": 1

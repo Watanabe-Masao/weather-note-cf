@@ -113,6 +113,11 @@
     "use": "outside",
     "why": "アメダスの10分値の原本を R2 に控える（取得の原本の保存。値は jma.amedas と同じ提供元）"
   },
+  "worker/src/amedasArrival.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "毎正時の観測が地点の JSON に初めて読めた時刻を残す（X1 の観測待ちの実測、画面には出さない。値は jma.amedas と同じ提供元）"
+  },
   "worker/src/dailyHistory.ts#(top):retrying": {
     "n": 1,
     "use": "outside",
