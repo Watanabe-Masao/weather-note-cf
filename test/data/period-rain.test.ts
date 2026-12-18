@@ -7,7 +7,7 @@ import { claimKeyText, monthRainClaims, yearRainClaims } from "../../shared/clai
 import { planFor, type ComparePlan } from "../../shared/claims/plan";
 import { periodRainOf, type PeriodRainInput } from "../../shared/claims/periodRain";
 import type { WeatherRow } from "../../shared/types";
-import { type AggDay, pairDiffWithOnlyOf } from "../../shared/wpe/public";
+import { type AggDay, pairDiffWithOnlyOf } from "../../shared/wpe/publicPeriod";
 import { aggDayOf, rowIn } from "../../src/bandRow";
 import type { WeatherStore } from "../../src/data/store";
 import { pairsOf, pairsWithOnlyOf, statsOf } from "../../src/ui/MonthReview";

@@ -19,7 +19,7 @@ import { mayWrite } from "../support/golden";
 type Listed = { n: number; why?: string };
 const LIST = join(__dirname, "front-imports.json");
 const WPE = resolve("shared/wpe");
-const PUBLIC = new Set(["shared/wpe/public.ts"]);
+const PUBLIC = new Set(["shared/wpe/public.ts", "shared/wpe/publicPeriod.ts"]);
 
 type Imp = { type?: string; source?: { value: unknown }; importKind?: string; exportKind?: string; specifiers?: { importKind?: string; exportKind?: string }[] };
 

@@ -5,8 +5,11 @@
 import { type FallbackNode, firstSatisfied } from "./fallback";
 import { type Verdict, allOf } from "./verdict";
 
-/** 保証の言い方の鍵（8 章の表：形ごとに何の欄から決まるか）。 */
-export type FormKey = "observed" | "forecast" | "soFar";
+/**
+ * 保証の言い方の鍵（8 章の表：形ごとに何の欄から決まるか）。
+ * 〜Provisional は、使った値に確定前（速報）の日を含むときの言い方（R4-05、12/18 渡辺さん「成立する事実は表示し、必要に応じて確定前と添える」）。
+ */
+export type FormKey = "observed" | "forecast" | "soFar" | "observedProvisional" | "soFarProvisional";
 
 /** 呼ぶ側が渡す文脈。基準日は入口の引数で、言葉の層は時計を読まない（4 章の 8、W2-01）。 */
 export interface WordContext {

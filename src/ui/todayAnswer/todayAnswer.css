@@ -19,3 +19,32 @@
 .ta-marks { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-4); font-variant-numeric: tabular-nums; }
 .ta-ahead-lead { font-size: var(--size-xs); color: var(--ink-secondary); }
 .ta-mark { white-space: nowrap; }
+/* 前後の日との言葉（NearWords）：概要の札の下に、1日の概要と同じ沈んだ面の札（.dg-tile、横いっぱい）を 2 枚まで。
+   面を足さない（比べの要約の浮いた面の中の札は、概要の札と同じ 1 段）。色は項目名と、最後の雨の日の箱だけ（降水の色）。 */
+.near-words { display: grid; gap: var(--space-3); min-width: 0; margin-top: var(--space-4); }
+.nw-tiles { display: grid; gap: var(--space-3); }
+.nw-tile[data-key="rain"] .nw-lab { color: var(--data-rain); }
+.nw-tile[data-key="max"] .nw-lab { color: var(--data-hot); }
+.nw-say { margin: 0; font-size: var(--size-sm); color: var(--ink-primary); line-height: 1.5; }
+.nw-say b { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; }
+/* 雨の札の言葉：数を札の数と同じ大きさに（.dg-v）。 */
+.nw-lead b { font-size: var(--size-lg); }
+/* 箱の並び：端の札（何日前・昨日）と箱は同じ列。7 列より細くしない。 */
+.nw-strip { display: grid; gap: var(--space-2); width: 100%; margin: var(--space-1) 0; }
+.nw-ends, .nw-boxes { display: grid; column-gap: var(--space-1); }
+.nw-ends { font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
+.nw-end-last { justify-self: end; }
+.nw-end-all { grid-column: 1 / -1; }
+.nw-box { height: var(--space-9); border-radius: var(--radius-xs); background: var(--surface-raised); box-shadow: 0 0 0 var(--stroke-hair) var(--line-strong) inset; }
+.nw-box[data-role="edge"] { background: var(--data-rain); box-shadow: none; }
+.nw-box[data-role="unknown"] { background: transparent; box-shadow: none; border: var(--stroke-hair) dashed var(--line-strong); }
+/* 数えた日（雨の続きの確かめ）：1 日 1 箱、7 列。数えた日は沈んだ面の箱、その前の 1 mm 以上の日は雨の色の文字、分からない日は点線。 */
+.nw-check { display: grid; gap: var(--space-2); justify-items: start; }
+.nw-days { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); width: 100%; }
+.nw-day { display: grid; justify-items: center; gap: 0; padding: var(--space-1) 0; border-radius: var(--radius-tick); font-variant-numeric: tabular-nums; border: var(--stroke-hair) solid transparent; }
+.nw-day[data-role="counted"] { background: var(--surface-inset); border-color: var(--line-soft); }
+.nw-day[data-role="edge"] .nw-mm, .nw-day[data-role="edge"] .nw-tag { color: var(--data-rain); }
+.nw-day[data-role="unknown"] { border: var(--stroke-hair) dashed var(--line-strong); }
+.nw-date, .nw-tag { font-size: var(--size-xs); color: var(--ink-secondary); }
+.nw-mm { font-size: var(--size-sm); color: var(--ink-primary); }
+.nw-legend { margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); }

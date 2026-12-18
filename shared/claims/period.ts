@@ -2,7 +2,7 @@
 // 組でそろえた差（公開の入口 pairDiffOf・pairDiffWithOnlyOf の PairDiff）から作る。新しい計算はしない（集計は入口のまま）。
 // 単独の値（今年・前年）と組の差は別の主張（SA-02）。向きは組の差からだけ、見せる桁の差で決める（N9、L2）。
 // 年の差は 2 つ（R3-01）：共通の日だけの差（common、PairDiff.only.matched）と、片側にしかない日（相手の無い日。暦の決まり）を足した暦の差（calendar）。
-import type { PairDiff } from "../wpe/public";
+import type { PairDiff } from "../wpe/publicPeriod";
 import { meaningOf } from "../wpe/ledger";
 import { validDay } from "../wpe/op";
 import { SUN_BANDS } from "../timeBands";

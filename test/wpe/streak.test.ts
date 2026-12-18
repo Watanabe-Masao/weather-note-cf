@@ -7,7 +7,7 @@ import { TH } from "../../shared/weatherThresholds";
 import { meaningOf } from "../../shared/wpe/ledger";
 import { run } from "../../shared/wpe/op";
 import { aggStreak } from "../../shared/wpe/ops/streak";
-import { type AggDay, aggregateOf } from "../../shared/wpe/public";
+import { type AggDay, aggregateOf } from "../../shared/wpe/publicPeriod";
 import { seriesOfDayRows } from "../../shared/wpe/series";
 import type { Finding, Shortage } from "../../shared/wpe/types";
 
@@ -143,10 +143,25 @@ describe("外部レビューの反証試験（ST-T01〜T17）", () => {
     expect(() => st("×○○○", { fetchedAt: "2026-11-10T15:00" })).toThrow(/取得の時点で終わっていない/);
     expect(st("×○○○", { fetchedAt: "2026-11-11T00:00" }).finding!.claim.n).toBe(3);
   });
-  it("T17 予報の行が入っていれば断る（観測の続きに予報を混ぜない）", () => {
+  it("T17 予報の行は断らず分からない日にする（R4-06：観測の続きに予報を混ぜない、理由は pending で残す）", () => {
     const s = seq("×○○○");
     const pts = s.points.map((p, i) => (i === 3 ? { t: p.t, val: { none: "pending" as const } } : p));
-    expect(() => runA(aggStreak, { ...s, points: pts }, { meets: 0 })).toThrow(/予報の行がある/);
+    const f = runA(aggStreak, { ...s, points: pts }, { meets: 0 }).finding!;
+    expect(f.claim).toMatchObject({ n: 0, most: 3, unknownDays: 1 }); // 終わりの日が予報の行：下限 0（「続いていない」ではない）
+    expect(f.lower).toEqual(["n"]);
+    expect(f.excluded).toEqual([{ t: pts[3]!.t, why: "pending" }]);
+  });
+  it("T17b 公開の入口でも、昨日の行が予報のままなら投げずに分からない日（R4-06 の反例）", () => {
+    const ds = days([0, 5, 0, 0, 0, 0, 0, 0, 0, 0]);
+    ds[9] = { ...ds[9]!, row: row(D[9]!, { type: "forecast", rain: 0 }) };
+    const a = aggregateOf("streak.dryDays", "47893", ds, FRAME);
+    const f = a.result && "finding" in a.result ? a.result.finding : undefined;
+    expect(f?.claim).toMatchObject({ n: 0, most: 8, edge: "2026-11-02", unknownDays: 1 });
+  });
+  it("T18 疑問値（#）の日は使わない（R4-07：確定的な演算に疑問値を使わない、理由は doubtful で残す）", () => {
+    const f = dry([0, 5, 0, 0, 0, 0, 0, 0, 0, 0], (d) => (d === "2026-11-08" ? { raw: { rain: "0.0#" } } : {})).finding!;
+    expect(f.claim).toMatchObject({ n: 2, most: 8, edge: "2026-11-02", unknownDays: 1 });
+    expect(f.excluded).toEqual([{ t: "2026-11-08", why: "doubtful" }]);
   });
 });
 

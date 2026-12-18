@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { run } from "../../shared/wpe/op";
 import { standingStats } from "../../shared/wpe/ops/standing";
-import { aggregateOf } from "../../shared/wpe/public";
+import { aggregateOf } from "../../shared/wpe/publicPeriod";
 import { seriesOfDayRows } from "../../shared/wpe/series";
 import type { WeatherStore } from "../../src/data/store";
 import { statsOf } from "../../src/ui/MonthReview";
