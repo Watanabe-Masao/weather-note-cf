@@ -86,7 +86,7 @@
    "rule": "画面の差は見せている値どうし（それぞれを表の桁に丸めてから引く）",
    "weight": "必須",
    "source": "#151、数と単位の正本 N9（12/6）",
-   "scope": "画面に出す差（signedDiff）。解析の差・打ち切りの差・ずれの差は別の決まり（R-09）・気づきの文の差（shared/insights/words.ts diff。12/13 段2 に足した 7 つの 2、外部の n13）",
+   "scope": "画面に出す差（signedDiff）。解析の差・打ち切りの差・ずれの差は別の決まり（R-09）・気づきの文の差（shared/insights/words.ts diff。12/13 段2 に足した 7 つの 2、外部の n13）・1 日の画面の前後の日の比べの差（shared/x1/question.ts shownDiff。12/17 X1 PR 5b で words.ts diff から移った）",
    "canon": {
     "define": "src/design/format.ts signedDiff",
     "compute": "src/design/format.ts signedDiff",
@@ -94,7 +94,8 @@
      "src/compareBoardRead.ts boardDiffCell",
      "src/ui/chartDiff.ts summaryCells・tableCells",
      "src/hourCompareRead.ts hourDiff",
-     "shared/insights/words.ts diff（気づきの文の差）"
+     "shared/insights/words.ts diff（気づきの文の差）",
+     "shared/x1/question.ts shownDiff（1 日の画面の前後の日の比べの差、X1）"
     ]
    },
    "answers": [
@@ -111,6 +112,11 @@
     {
      "module": "shared/insights/words.ts",
      "expr": "M.diff(22.14,19.26)",
+     "expect": 2.8
+    },
+    {
+     "module": "shared/x1/question.ts",
+     "expr": "M.shownDiff({knowing:{v:22.14,digits:1,kind:'fixed',how:'observed'}},{knowing:{v:19.26,digits:1,kind:'fixed',how:'observed'}}).d",
      "expect": 2.8
     },
     {
@@ -149,10 +155,29 @@
     },
     {
      "id": "C04-s1",
-     "why": "気づきの文の差を、引いてから丸める（外部の n13：表 2.8、文 2.9 になる）",
+     "why": "気づきの文の差を、引いてから丸める（外部の n13：表 2.8、文 2.9 になる。12/17 X1 PR 5b で前後の日の比べは C04-s2 の道に移り、この道に残る寒暖差・前後 1 か月・比較日の気づきのうち、寒暖差の試験で確かめる）",
      "file": "shared/insights/words.ts",
      "find": "export const diff = (a: number, b: number) => roundJma(roundJma(a, 1) - roundJma(b, 1), 1);",
      "replace": "export const diff = (a: number, b: number) => roundJma(a - b, 1);",
+     "catch": [
+      {
+       "file": "test/insights/shown-bounds.test.ts",
+       "test": "1 日の気づき：言葉の境目は見せる桁の数で（D7） 寒暖差は見せる最高と最低の差：20.05 と 10.1（表は 20.1・10.1、差 10.0）は言う。20.04 と 10.06（20.0・10.1、差 9.9）は言わない",
+       "wrong": "寒暖差が10.0℃と大きめ。",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "shared/insights/words.ts",
+      "expr": "M.diff(22.14,19.26)"
+     }
+    },
+    {
+     "id": "C04-s2",
+     "why": "1 日の画面の前後の日の比べの差を、引いてから丸める（表 22.1 と 19.3 の横に 2.9 が出る。12/17 X1 PR 5b で C04-s1 の道から移った、道を移したら守りも移す）",
+     "file": "shared/x1/question.ts",
+     "find": "  return { d: roundJma(side(later) - side(earlier), digits), kind",
+     "replace": "  return { d: roundJma(later.knowing.v - earlier.knowing.v, digits), kind",
      "catch": [
       {
        "file": "test/quality/sentences.test.ts",
@@ -161,8 +186,8 @@
       }
      ],
      "probe": {
-      "module": "shared/insights/words.ts",
-      "expr": "M.diff(22.14,19.26)"
+      "module": "shared/x1/question.ts",
+      "expr": "M.shownDiff({knowing:{v:22.14,digits:1,kind:'fixed',how:'observed'}},{knowing:{v:19.26,digits:1,kind:'fixed',how:'observed'}}).d"
      }
     },
     {
