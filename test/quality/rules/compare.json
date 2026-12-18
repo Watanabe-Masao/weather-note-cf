@@ -1841,12 +1841,12 @@
    "rule": "今日の答え（段3 の 1 つ目、12/17 案 A）：最初の画面のいちばん上で、今日を比べ方の相手と比べた最高・最低・降水を 1 文ずつ言う。相手は比べ方の画面と同じ相手（12/18 渡辺さん「比べ方に合わせてください」。はじめは前年の同じ日付で、閏日は相手なしと言い、ほかの日で埋めない）。見出し・「〜より」・比べられないわけは、その相手の呼び方で言う。文は日のグラフと同じ関数（todayLead・diffSentence）から作り、今日ここまでの観測なら主語を「今日ここまで」にする。資料不足・0 時の締めの前の速報からは差を作らない。比べられないときは、前年の記録が無い／取れなかった／今日の予報をまだ取れていない を言い分け、読み込み中は何も言わない",
    "weight": "必須",
    "source": "12/17 段3 の止める線の始めの数え（今日の答えが最初の画面に無い）、渡辺さん「よろしくお願いします」（案 A）、対応表 shared/claims/questions.ts の今日（12/14 8a）",
-   "scope": "src/todayAnswer.ts・src/ui/todayAnswer/TodayAnswer.tsx（App の見出しの下）",
+   "scope": "src/todayAnswer.ts・src/ui/today/TodayBoard.tsx（App の見出しの下）",
    "canon": {
     "define": "shared/claims/questions.ts（今日の問い）",
     "compute": "src/todayAnswer.ts todayAnswer",
     "use": [
-     "src/ui/todayAnswer/TodayAnswer.tsx"
+     "src/ui/today/TodayBoard.tsx"
     ]
    },
    "answers": [],
@@ -2040,12 +2040,12 @@
    "rule": "この先 3 日の答え（段3 の 2 つ目、12/17 案 A）：今日の答えの枠に 1 行で、明日から 3 日の最高を比べ方の相手と比べ、高い・同じ・低いの日の数を言う。相手は比べ方の画面と同じ（12/18 渡辺さん「比べ方に合わせてください」。はじめは前年の同じ日付、閏日は相手なしでほかの日で埋めない）。向きは表に出す桁どうしの差（N9）。比べられない日（記録が無い・取れない・資料不足・締めの前の速報・閏日）は数えず、比べられた日の数を添える（L2）。1 日も比べられなければ大小を言わない。読み込み中は何も言わない",
    "weight": "必須",
    "source": "12/17 段3 の止める線の数え直し（この先の答えの文が無い）、渡辺さん 案 A（決定の札、12/17 15:26）、対応表 shared/claims/questions.ts のこの先（J8）",
-   "scope": "src/aheadAnswer.ts・src/ui/todayAnswer/TodayAnswer.tsx（今日の答えの枠の下の 1 行）",
+   "scope": "src/aheadAnswer.ts・src/ui/today/TodayBoard.tsx（今日の答えの枠の下の 1 行）",
    "canon": {
     "define": "shared/claims/questions.ts（この先の問い）",
     "compute": "src/aheadAnswer.ts aheadAnswer",
     "use": [
-     "src/ui/todayAnswer/TodayAnswer.tsx"
+     "src/ui/today/TodayBoard.tsx"
     ]
    },
    "answers": [
