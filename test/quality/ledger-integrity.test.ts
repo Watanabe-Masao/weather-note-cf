@@ -121,7 +121,7 @@ const SKIP: Record<string, { why: string; catches: string[] }> = {
   "test/quality/sentences.test.ts": {
     why: "for の中の it：名前は文を作る所の登録から作る（`${r.name}：${SENTENCES.checks.length} つの確かめ`）",
     catches: [
-      "C04-s1｜層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
+      "C04-s2｜層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
       "C22-s1｜層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",
       "C22-s1｜層 2 文を作る所（文の登録） 比較日の気づき（shared/insights/pair.ts、材料は pairInputOf）：5 つの確かめ",
       "C23-i1｜層 2 文を作る所（文の登録） 1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）：5 つの確かめ",

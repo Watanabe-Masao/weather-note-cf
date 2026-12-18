@@ -129,8 +129,16 @@ export function roundDiff(x: Diff): number | null {
  */
 export function shownDiff(later: X1Value, earlier: X1Value): Diff {
   const digits = Math.min(later.knowing.digits, earlier.knowing.digits) as 0 | 1;
-  const side = (x: X1Value) => (x.knowing.kind === "lower" ? Number(formatLower(x.knowing.v, digits)) : roundJma(x.knowing.v, digits));
+  const side = (x: X1Value) => shownSide(x.knowing.kind, x.knowing.v, digits);
   return { d: roundJma(side(later) - side(earlier), digits), kind: diffKind(later.knowing.kind, earlier.knowing.kind), digits };
+}
+
+/**
+ * 見せる差の片側（shownDiff と、期間のいちばん低い値との比べ shared/claims/periodLow.ts が使う）：下限は切り下げ、上限は切り上げ、
+ * 幅なしは気象庁の四捨五入。X1 の値は幅なしか下限だけだが、最低気温（今日ここまで・締めの前の速報）は上限になる（12/18）。
+ */
+export function shownSide(kind: DiffKind, v: number, digits: number): number {
+  return kind === "lower" ? Number(formatLower(v, digits)) : kind === "upper" ? Number(formatUpper(v, digits)) : roundJma(v, digits);
 }
 
 /** 比べの答え（演算まで）。差が作れないときは、わけと、片側ずつの答え（相手の値を出すため、D3・D4）。 */
