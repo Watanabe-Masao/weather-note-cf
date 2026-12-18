@@ -26,8 +26,8 @@ const mk = (target: WeatherRow, days: AggDay[]): MinLowInput => {
   return { claim: periodLowDiffClaim({ target: dayValueClaim(target, P, "min"), place: P, frame, lowest: aggregateOf("period.lowestMin", P, days, frame) }) };
 };
 /** 今日ここまでの観測の最低。期間は 12/1〜12/17（12/17 は 3.0）。 */
-const soFar = (v: number, mins = [...WINTER, 3]) => mk({ ...row(TODAY, v), type: "forecast", observed: { upTo: 6, min: { n: 5 } } } as unknown as WeatherRow, period(mins));
-const yday = (v: number, mins = WINTER, o: Partial<WeatherRow> = {}) => mk(row("2026-12-17", v, o), period(mins));
+const soFar = (v: number, mins: (number | null)[] = [...WINTER, 3]) => mk({ ...row(TODAY, v), type: "forecast", observed: { upTo: 6, min: { n: 5 } } } as unknown as WeatherRow, period(mins));
+const yday = (v: number, mins: (number | null)[] = WINTER, o: Partial<WeatherRow> = {}) => mk(row("2026-12-17", v, o), period(mins));
 
 const ALL = MIN_LOW.map((r) => r.id);
 type Case = { name: string; in: () => MinLowInput; ctx?: WordContext; want: string | null; text?: string; not?: string };
