@@ -6,7 +6,7 @@
 // 雨の続きは「数えた日を見る」で、数えた日を 1 日ずつ並べる（12/18 渡辺さん「正しくカウントされてるか確認したい」）。並べるのは
 // 演算が実際に使った値（Finding.evidence）と外した日とわけ（Finding.excluded）、確定前の日（入口の facts）だけで、ここで数え直さない。
 import { useEffect, useState } from "react";
-import { addDays } from "../../../shared/dates";
+import { addDays, daysBetween } from "../../../shared/dates";
 import { formatNumber } from "../../../shared/numbers";
 import { RAIN_DRY_BY_ID, type StreakInput } from "../../../shared/words/rainDry";
 import { MAX_NEAR_BY_ID } from "../../../shared/words/maxNear";
@@ -91,7 +91,7 @@ const WHY: Record<string, string> = { pending: "予報", doubtful: "疑問値", 
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 
 /** 昨日を 1 とした何日前（暦の日数。左端の札）。 */
-const agoOf = (d: string, today: string) => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${d}T00:00:00Z`)) / 864e5);
+const agoOf = (d: string, today: string) => daysBetween(d, today).length - 1;
 
 /**
  * 数えた日の箱の並び（12/18 渡辺さんの見本「12日前 … 昨日」）：1 日 1 箱、左端は最後の 1 mm 以上の日（雨の色で塗る）か期間の頭、右端は昨日。
