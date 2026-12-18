@@ -82,6 +82,7 @@ describe("試験 C：研究成果の更新（試験用の版で）", () => {
     "shared/sunTimes.ts", // 区切りが使う太陽の計算
     "shared/dayParts.ts", // 区切りが使う昼と夜の端
     "shared/stations.json", // 区切りが使う地点の緯度経度
+    "shared/closing.ts", // 0 時の締めの前の速報と、その値の保証の向き（agg.extreme が読む。R4-01 の恒久、12/18）
   ];
   it("C-08b 演算が読む WPE の外のファイルは、許した一覧の中だけ（一覧に無いファイルを読むと落ちる）", () => {
     for (const f of readdirSync("shared/wpe/ops")) {

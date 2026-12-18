@@ -1692,7 +1692,7 @@
     {
      "id": "D18-b",
      "why": "気象庁の表の「)」（準正常値）まで区間にする（出どころを見ない）",
-     "file": "shared/claims/day.ts",
+     "file": "shared/closing.ts",
      "find": "(item === \"max\" || item === \"min\") && row?.provider === \"JMA-recent\" && row?.quality?.[item] === \"partial\"",
      "replace": "(item === \"max\" || item === \"min\") && row?.quality?.[item] === \"partial\"",
      "catch": [
