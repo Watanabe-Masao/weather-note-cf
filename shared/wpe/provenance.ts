@@ -9,7 +9,7 @@
 import { type InputDigest, inputDigest } from "./digest";
 import { type Op, opName, run } from "./op";
 import { OP_REFS } from "./opRefs";
-import { OPS } from "./registry";
+import { OP_CARDS } from "./opCards";
 import type { Outcome, Series } from "./types";
 import { sourceOf } from "./vars";
 
@@ -90,8 +90,8 @@ export type InputOrigin = { kind: "verified"; evidence: ReproEvidence } | { kind
 
 /** 資産の既定のパラメータ（演算は登録の値）。演算でなければ空（呼ぶ側が全部の値を渡す）。 */
 function defaultParams(asset: string): Record<string, number> {
-  const op = OPS.find((o) => opName(o) === asset);
-  return op ? Object.fromEntries(Object.entries(op.params).map(([k, v]) => [k, (v as { value: number }).value])) : {};
+  const op = OP_CARDS.find((o) => opName(o) === asset);
+  return op ? Object.fromEntries(Object.entries(op.params).map(([k, v]) => [k, v.value])) : {};
 }
 
 /** 実効のパラメータ（既定に、書いてある値を重ねる）。{} と既定の値を全部書いたものは同じ条件（最終確認 最終-01）。 */

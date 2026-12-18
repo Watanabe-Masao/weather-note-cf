@@ -2,7 +2,7 @@
 // 意味の鍵の再審査の順 2 で、帯の入口の確かめをここに足すため。MonthReview.tsx の行の上限も空く）。
 import { SUN_DAY, hoursOf, type SunBandId } from "../shared/timeBands";
 import type { WeatherRow } from "../shared/types";
-import type { AggDay } from "../shared/wpe/public";
+import type { AggDay } from "../shared/wpe/publicPeriod";
 import { isInsufficient } from "../shared/availability";
 import { DEFAULT_LAT_LON, nightHour, stationLatLon } from "../shared/sunTimes";
 import type { WeatherStore } from "./data/store";

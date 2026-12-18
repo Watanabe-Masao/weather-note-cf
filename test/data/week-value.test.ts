@@ -2,7 +2,7 @@
 // 月の表と同じ集計の入口を通した（P6、意味修正、全体レビュー M-04）。#968 の既知の失敗（資料不足を入れる）は、ここで普通の試験に戻した。
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import type { AggDay } from "../../shared/wpe/public";
+import type { AggDay } from "../../shared/wpe/publicPeriod";
 import { insufficient, row } from "../support/weather";
 import { weekDays, weekDiff, weekPair, weekText, weekValue } from "../../src/monthWeek";
 

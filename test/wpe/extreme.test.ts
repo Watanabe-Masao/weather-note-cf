@@ -6,7 +6,7 @@ import { closingPending } from "../../shared/claims/day";
 import type { WeatherRow } from "../../shared/types";
 import { run } from "../../shared/wpe/op";
 import { aggExtreme } from "../../shared/wpe/ops/extreme";
-import { type AggDay, aggregateOf } from "../../shared/wpe/public";
+import { type AggDay, aggregateOf } from "../../shared/wpe/publicPeriod";
 import { seriesOfDayRows } from "../../shared/wpe/series";
 import type { Finding, Shortage } from "../../shared/wpe/types";
 

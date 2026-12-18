@@ -1631,7 +1631,7 @@
     {
      "id": "Y11-i",
      "why": "組でそろえた差が日の順を確かめない（逆順の B を並べ直して別の組を数える。MK-05・T09）",
-     "file": "shared/wpe/public.ts",
+     "file": "shared/wpe/publicPeriod.ts",
      "find": "if (order.slice(1).some(",
      "replace": "if (false && order.slice(1).some(",
      "catch": [
@@ -1706,7 +1706,7 @@
     {
      "id": "Y12-a",
      "why": "組の差が使った組を持たない（件数だけで、どの組かが分からない。MK-02）",
-     "file": "shared/wpe/public.ts",
+     "file": "shared/wpe/publicPeriod.ts",
      "find": "used: { a: usedA, b: usedB, provisional } } };",
      "replace": "used: { a: [], b: usedB, provisional } } };",
      "catch": [
@@ -2073,7 +2073,7 @@
     {
      "id": "Y16-e",
      "why": "相手の無い日を足す差が、採用した組でなく渡された全部の組を使う（欠けた 2/19 の相手の 10mm を数える）",
-     "file": "shared/wpe/public.ts",
+     "file": "shared/wpe/publicPeriod.ts",
      "find": "const A = side(days.a, only.a, used.a);\n  const B = side(days.b, only.b, used.b);",
      "replace": "const A = side(days.a, only.a, days.a.map((d) => d.date));\n  const B = side(days.b, only.b, days.b.map((d) => d.date));",
      "catch": [
@@ -2532,7 +2532,7 @@
     {
      "id": "Y21-b",
      "why": "採否の使った日を、系列の全部の点から作る（演算が外した点も使ったことにする）",
-     "file": "shared/wpe/public.ts",
+     "file": "shared/wpe/publicPeriod.ts",
      "find": "const usedT = \"finding\" in o ? o.finding.evidence.map((e) => e.t) : usable(series, op).points.map((p) => p.t);",
      "replace": "const usedT = series.points.map((p) => p.t);",
      "catch": [
@@ -2608,7 +2608,7 @@
     {
      "id": "Y22-c",
      "why": "片側を足す入口で、両側の使った日を 1 つの集まりにする（K3-03 の前の形）",
-     "file": "shared/wpe/public.ts",
+     "file": "shared/wpe/publicPeriod.ts",
      "find": "const A = side(days.a, only.a, used.a);\n  const B = side(days.b, only.b, used.b);",
      "replace": "const A = side(days.a, only.a, [...used.a, ...used.b]);\n  const B = side(days.b, only.b, [...used.a, ...used.b]);",
      "catch": [
@@ -2623,7 +2623,7 @@
     {
      "id": "Y22-d",
      "why": "組が足りないとき、採用の組を捨てる",
-     "file": "shared/wpe/public.ts",
+     "file": "shared/wpe/publicPeriod.ts",
      "find": "used: { a: sa.points.filter((_, i) => paired[i]).map((p) => p.t), b: sb.points.filter((_, i) => paired[i]).map((p) => p.t) } } } };",
      "replace": "used: { a: [], b: [] } } } };",
      "catch": [
@@ -2734,7 +2734,7 @@
     {
      "id": "Y24-a",
      "why": "演算が、相手の無い日に使った値を返さない（画面の内訳が言えなくなる。前は店を読み直して埋めていた）",
-     "file": "shared/wpe/public.ts",
+     "file": "shared/wpe/publicPeriod.ts",
      "find": "...(ok.has(p.t) && \"v\" in p.val ? { v: p.val.v } : { why:",
      "replace": "...(false && \"v\" in p.val ? { v: p.val.v } : { why:",
      "catch": [
@@ -2877,7 +2877,7 @@
     {
      "id": "Y27-a",
      "why": "演算が、入れなかった 2/29 のわけを分けない（前の形：注記は「値が無く」だけ）",
-     "file": "shared/wpe/public.ts",
+     "file": "shared/wpe/publicPeriod.ts",
      "find": "{ why: \"v\" in p.val && p.val.q === \"insufficient\" ? \"insufficient\" : \"absent\" }",
      "replace": "{ why: \"absent\" as const }",
      "catch": [
@@ -3005,7 +3005,7 @@
     {
      "id": "Y29-a",
      "why": "両側の確定前の日を 1 つの集まりにする（前の形）",
-     "file": "shared/wpe/public.ts",
+     "file": "shared/wpe/publicPeriod.ts",
      "find": "const provisional = [...new Set([...usedA.filter((t) => provA.has(t)), ...usedB.filter((t) => provB.has(t))])].sort();",
      "replace": "const provisional = [...usedA, ...usedB].filter((t) => provA.has(t) || provB.has(t)).sort();",
      "catch": [

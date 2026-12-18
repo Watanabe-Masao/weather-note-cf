@@ -3,7 +3,7 @@
 import type { ReviewWire } from "../shared/reviewText";
 import { setOf } from "../shared/claims/period";
 import type { Claim } from "../shared/claims/types";
-import type { PairDiff } from "../shared/wpe/public";
+import type { PairDiff } from "../shared/wpe/publicPeriod";
 import type { MonthStats, Pairs, StatKey } from "./ui/MonthReview";
 import { type Standout, standoutWire } from "./monthReport";
 

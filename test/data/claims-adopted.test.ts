@@ -4,7 +4,7 @@ import { monthRainClaims, yearRainClaims } from "../../shared/claims/period";
 import { planFor } from "../../shared/claims/plan";
 import type { Claim } from "../../shared/claims/types";
 import type { WeatherRow } from "../../shared/types";
-import { type AggDay, aggregateOf, pairDiffWithOnlyOf } from "../../shared/wpe/public";
+import { type AggDay, aggregateOf, pairDiffWithOnlyOf } from "../../shared/wpe/publicPeriod";
 import { pairsOf, statsOf } from "../../src/ui/MonthReview";
 import { bandDayOf, rowIn } from "../../src/bandRow";
 import { hoursOf, SUN_DAY } from "../../shared/timeBands";

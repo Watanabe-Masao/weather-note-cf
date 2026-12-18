@@ -2,8 +2,8 @@
 // 月の表と同じ集計の入口（shared/wpe/public.ts の aggregateOf・pairDiffOf）を通した（P6、意味修正、全体レビュー M-04）：
 // 資料不足（気象庁の表の「]」）は平均・合計・日数に入れない。欠けた日は「雨の日でない日」と数えず、日数・合計は「少なくとも」（下限）、
 // 平均は「4日中3日の平均」と添える。前年同曜日との差は、両側に値のある日どうしの組で出す（組が足りなければ出さない）。
-import type { AggDay, PairDiff } from "../shared/wpe/public";
-import { aggregateOf, pairDiffOf } from "../shared/wpe/public";
+import type { AggDay, PairDiff } from "../shared/wpe/publicPeriod";
+import { aggregateOf, pairDiffOf } from "../shared/wpe/publicPeriod";
 import { addDays } from "../shared/dates";
 import { formatLower, formatNumber } from "../shared/numbers";
 import { signedDiff } from "./design/format";
