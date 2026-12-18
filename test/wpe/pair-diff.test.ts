@@ -1,7 +1,7 @@
 // 組でそろえた差（WPE M6 Phase 7 P5c-2、集計の契約 Q8・2-5 の 1）：public.ts の pairDiffOf。
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import { type AggDay, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/public";
+import { type AggDay, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/publicPeriod";
 
 const FETCHED = Date.parse("2026-12-07T00:00:00Z");
 const NOW = "2026-12-07T10:00";

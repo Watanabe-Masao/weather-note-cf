@@ -6,7 +6,7 @@
 //   2. 演算が答えと根拠を返す：単独の値（aggregateOf と採否 adoption）と組の差（pairDiffOf・pairDiffWithOnlyOf と使った組）。
 //   3. 主張はその結果からだけ作る（期間の主張の決まり shared/claims/period.ts）。
 // 入力の確かめ：側ごとの日が計画の日と同じ並びで同じ日（足りない・余る・別の日・別の時間帯は断る）。行の無い日も、その日の入力として渡す（row: null）。
-import { type AggDay, aggregateOf, pairDiffOf, pairDiffWithOnlyOf, type PairDiff, type PairShort } from "../wpe/public";
+import { type AggDay, aggregateOf, pairDiffOf, pairDiffWithOnlyOf, type PairDiff, type PairShort } from "../wpe/publicPeriod";
 import { addDays } from "../dates";
 import { checkedPlan, type ComparePlan } from "./plan";
 import { monthRainClaims, type PeriodSide, yearRainClaims } from "./period";

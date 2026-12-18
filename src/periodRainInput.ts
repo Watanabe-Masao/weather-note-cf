@@ -4,7 +4,7 @@
 // 読み込み中：日の記録がまだ（state empty）か、時間帯で絞るとき時間ごとの記録がこれから届く日がある側（月・年の集計の statsOf と同じ決まり）。
 import type { ComparePlan } from "../shared/claims/plan";
 import type { PeriodRain, PeriodRainInput } from "../shared/claims/periodRain";
-import type { AggDay } from "../shared/wpe/public";
+import type { AggDay } from "../shared/wpe/publicPeriod";
 import type { SunBandId } from "../shared/timeBands";
 import { aggDayOf, bandDayOf } from "./bandRow";
 import type { WeatherStore } from "./data/store";

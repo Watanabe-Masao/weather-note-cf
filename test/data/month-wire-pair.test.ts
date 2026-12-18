@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { monthRainClaims } from "../../shared/claims/period";
 import { planFor } from "../../shared/claims/plan";
 import { sameWeekdayBack } from "../../shared/prevYear";
-import type { PairDiff } from "../../shared/wpe/public";
+import type { PairDiff } from "../../shared/wpe/publicPeriod";
 import { reviewWireOf, samePairOf } from "../../src/monthWire";
 import type { MonthStats } from "../../src/ui/MonthReview";
 

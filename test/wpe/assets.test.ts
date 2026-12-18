@@ -15,7 +15,7 @@ import { REFERENCES } from "../../shared/wpe/reference";
 import { OPS } from "../../shared/wpe/registry";
 import { REF_TEMP_RISE_NORMAL, TEMP_RISE_NORMAL_META } from "../../shared/wpe/tempNormals";
 import { sourceFiles } from "./calcSites";
-import { importedOpModules, opPrints, opsReached, opUsers, PUBLIC_ENTRY, unnamedOpRefs, wpeReach } from "./opSources";
+import { importedOpModules, opPrints, opsReached, opUsers, PUBLIC_ENTRIES, unnamedOpRefs, wpeReach } from "./opSources";
 import { NOT_PUBLIC } from "../../shared/wpe/gate";
 import { metaProblems, RESEARCHED } from "./assetChecks";
 
@@ -184,13 +184,13 @@ describe("段 2・3 の演算と公開していない資産を、画面から（
 });
 
 // ── 公開の入口（WPE M3a、12/7）─────────────────────────────────────────────
-describe("公開の入口（shared/wpe/public.ts）：画面は、ここを通るときだけ未公開の材料に届く", () => {
+describe("公開の入口（shared/wpe/public.ts・publicPeriod.ts）：画面は、ここを通るときだけ未公開の材料に届く", () => {
   const list = assetsOf();
-  const src = readFileSync(PUBLIC_ENTRY, "utf8");
   const tmp = resolve(__dirname, ".public-tmp");
   afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
-  it("入口の関数は、どれも checkUse を通し、断ったら結果を返さない", () => {
+  it.each(PUBLIC_ENTRIES.map((p) => [relative(resolve(__dirname, "../.."), p), p]))("入口の関数は、どれも checkUse を通し、断ったら結果を返さない（%s）", (_name, path) => {
+    const src = readFileSync(path, "utf8");
     const fns = [...src.matchAll(/^export function (\w+)\([\s\S]*?\n}\n/gm)];
     expect(fns.length).toBeGreaterThan(0);
     const names = fns.map((f) => f[1]);

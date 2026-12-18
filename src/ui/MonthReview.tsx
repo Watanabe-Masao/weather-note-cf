@@ -39,7 +39,7 @@ import { type TyphoonRecord, unknownStretches, usesTelegrams } from "../../share
 import { formatLower, formatNumber, roundJma } from "../../shared/numbers";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import { meets, TH } from "../../shared/weatherThresholds";
-import { type AggDay, aggregateOf, type PairDiff, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/public";
+import { type AggDay, aggregateOf, type PairDiff, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/publicPeriod";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 import { aggDayOf, bandDayOf, rowIn, type BandDay } from "../bandRow";
 import { standoutText, standoutsOf } from "../monthReport";

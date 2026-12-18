@@ -2,7 +2,8 @@
 // 完了審査の補修 1（12/6、MC-02・03、MF-02・03・06・07、渡辺さんの条件）：用途・地点・取得の仕様を入力の事実から導く。
 import { describe, expect, it } from "vitest";
 import { type Asset, type AssetMeta, assetsOf } from "../../shared/wpe/assets";
-import { checkUse, dataUseOf, frameProblem, runPublic, type UseRequest } from "../../shared/wpe/gate";
+import { checkUse, dataUseOf, frameProblem, type UseRequest } from "../../shared/wpe/gate";
+import { runPublic } from "../../shared/wpe/registry";
 import { opName, run } from "../../shared/wpe/op";
 import { OPS } from "../../shared/wpe/registry";
 import type { Series, Val } from "../../shared/wpe/types";

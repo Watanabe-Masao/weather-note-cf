@@ -7,7 +7,7 @@ import type { WeatherRow } from "../../shared/types";
 import { DATA_MEANINGS, MEANINGS, PLANNED } from "../../shared/wpe/ledger";
 import { opName, run } from "../../shared/wpe/op";
 import { aggCount, aggMean, aggSum } from "../../shared/wpe/ops/agg";
-import { type AggDay, aggregateOf } from "../../shared/wpe/public";
+import { type AggDay, aggregateOf } from "../../shared/wpe/publicPeriod";
 import { OPS } from "../../shared/wpe/registry";
 import { seriesOfDayRows } from "../../shared/wpe/series";
 import type { Finding, Outcome, Shortage } from "../../shared/wpe/types";

@@ -18,9 +18,7 @@
 //   - 登録に無い資産・入力の無い呼び出し・知らない経路：呼ぶ側の誤りとして投げる。
 import { type Asset, type AssetMeta, assetsOf, type ClaimUse, type DataUse, depsClosure, type Verification } from "./assets";
 import { isoOf, MS_H, strictMsOf } from "./grid";
-import { opName, run } from "./op";
-import { OPS } from "./registry";
-import type { Outcome, Series } from "./types";
+import type { Series } from "./types";
 
 import { sourceOf } from "./vars";
 
@@ -215,18 +213,4 @@ export function checkUse(asset: string, req: UseRequest, list: readonly Asset[] 
   const notes = [...scopes.map((x) => x.r.why), params.why, ...comp.differ, ...comp.missing.map((n) => `${n} の実際の値は照らしていない`)].filter((x): x is string => !!x);
   const effective: Verification = m.verification === "validated" && (scopes.some((x) => !x.r.ok) || !params.ok || comp.differ.length > 0) ? "provisional" : m.verification;
   return { ok: true, asset, verification: m.verification, effective, notes };
-}
-
-/** 名前で演算を実行する公開の入口：用途（入力から）・公開・段・依存を確かめてから走らせる。断ったら結果を返さない（気象の答えにしない）。 */
-export function runPublic(
-  name: string,
-  s: Series,
-  req: Pick<UseRequest, "dataUse" | "claimUse" | "fetchedAt" | "now">,
-  over: Record<string, number> = {},
-): { answer: UseAnswer; result?: Outcome } {
-  const op = OPS.find((o) => opName(o) === name);
-  if (!op) throw new Error(`登録に無い演算：${name}`);
-  const answer = checkUse(name, { ...req, channel: "public", inputs: [s], params: { ...Object.fromEntries(Object.entries(op.params).map(([k, p]) => [k, p.value])), ...over } });
-  if (!answer.ok) return { answer };
-  return { answer, result: run(op, s, over) };
 }

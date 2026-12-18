@@ -7,7 +7,7 @@ import { TH } from "../../shared/weatherThresholds";
 import { meaningOf } from "../../shared/wpe/ledger";
 import { run } from "../../shared/wpe/op";
 import { aggStreak } from "../../shared/wpe/ops/streak";
-import { type AggDay, aggregateOf } from "../../shared/wpe/public";
+import { type AggDay, aggregateOf } from "../../shared/wpe/publicPeriod";
 import { seriesOfDayRows } from "../../shared/wpe/series";
 import type { Finding, Shortage } from "../../shared/wpe/types";
 

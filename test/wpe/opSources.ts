@@ -60,6 +60,8 @@ export function opUsers(root = "src"): Record<string, string[]> {
  * 画面からの届く範囲の見張り（reachOf を使うもの）は、この入口の先をたどらない。入口そのものは、試験（assets.test.ts）が別に見張る。
  */
 export const PUBLIC_ENTRY = resolve("shared/wpe/public.ts");
+/** 公開の入口のすべて（12/18 R4-10：期間の集計の入口を shared/wpe/publicPeriod.ts に分けた。後から読む画面だけが呼ぶ）。 */
+export const PUBLIC_ENTRIES = [PUBLIC_ENTRY, resolve("shared/wpe/publicPeriod.ts")];
 
 export function reachOf(path: string, seen = new Set<string>()): string[] {
   const p = resolve(path);
@@ -67,7 +69,7 @@ export function reachOf(path: string, seen = new Set<string>()): string[] {
   const first = seen.size === 0;
   seen.add(p);
   // 公開の入口から先はたどらない（入口から見張りを始めたときは、たどる）
-  if (p === PUBLIC_ENTRY && !first) return [p];
+  if (PUBLIC_ENTRIES.includes(p) && !first) return [p];
   const out = [p];
   const ast = parseAst(readFileSync(p, "utf8"), { lang: p.endsWith(".tsx") ? "tsx" : "ts" }, p) as unknown as { body: Node[] };
   for (const n of ast.body) {
