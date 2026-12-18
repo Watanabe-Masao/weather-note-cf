@@ -22,7 +22,7 @@
 //   差の値（value.v）は見せる差と同じ数（刻みの上なので丸める前の差と等しい。浮動小数の誤差を残さない、R6-01）。
 //   値の無いとき：対象の日が不明 → そのわけ、期間に使える日が無い → short。
 import { addDays, daysBetween } from "../dates";
-import { seasonOf } from "../seasonWalk";
+import { seasonSoFarFrame } from "../seasonWalk";
 import { roundJma } from "../numbers";
 import { meaningOf } from "../wpe/ledger";
 import { type AggDay, aggregateOf } from "../wpe/publicPeriod";
@@ -40,11 +40,8 @@ export const PERIOD_LOW_MEANING = "period.lowestMin";
 const OPS_OK: readonly string[] = ["agg.extreme@2"];
 const SOURCE = "期間のいちばん低い値との比べ（shared/claims/periodLow.ts。対象の日は shared/claims/day.ts、期間は意味 period.lowestMin を WPE の入口で）";
 
-/** 今冬（その日を含む季節の初めの日から、その日の前の日まで）の frame。to は含まない（aggregateOf の frame と同じ）。 */
-export function seasonLowFrame(target: string): { from: string; to: string } {
-  const s = seasonOf(target);
-  return { from: `${s.startYear}-${String(s.startMonth).padStart(2, "0")}-01`, to: target };
-}
+/** 今冬（その日を含む季節の初めの日から、その日の前の日まで）の frame。正本は shared/seasonWalk.ts seasonSoFarFrame（R6-06）。 */
+export const seasonLowFrame = seasonSoFarFrame;
 
 export interface PeriodLowInput {
   /** 対象の日の最低の主張（dayValueClaim(row, place, "min")）。 */
@@ -133,7 +130,9 @@ export function periodLowDiffClaim(p: PeriodLowInput): Claim {
   const shownL = shownSide(lowKind, c.v, digits);
   const d = roundJma(shownT - shownL, digits);
   const checked: "higher" | "equal" | "lower" | "unknown" = c.limited > 0 ? "unknown" : d > 0 ? "higher" : d < 0 ? "lower" : "equal";
-  const lowest = { op: f.op, v: c.v, t: c.t, same: c.same, expected: c.expected, used: c.used, unknownDays: c.unknownDays, limited: c.limited, checked, request, shown: { target: shownT, low: shownL, d, digits } };
+  // 使わなかった日とわけは WPE の採否（adoption）から（R6-05・R5-07：集計し直さない）。asOf は期間の値の取得の時点（使った日の取得のいちばん遅い時刻）。
+  const excluded = a.adoption?.excluded ?? [];
+  const lowest = { op: f.op, v: c.v, t: c.t, same: c.same, expected: c.expected, used: c.used, unknownDays: c.unknownDays, limited: c.limited, checked, request, excluded, ...(f.asOf ? { asOf: f.asOf.cutoff } : {}), shown: { target: shownT, low: shownL, d, digits } };
   return {
     ...base,
     // 差の値も見せる差と同じ正規化（R6-01：0.3 − 0.2 を 0.09999999999999998 にしない）。刻みの上の値なので、これが丸める前の差。

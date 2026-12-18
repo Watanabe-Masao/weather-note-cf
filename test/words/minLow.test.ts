@@ -1,5 +1,8 @@
 // 言葉：今冬のいちばん低い最低気温との比べ（言葉の成立条件の共通仕様 第 3 版 10.4）。
 // 主張は正本（dayValueClaim・aggregateOf("period.lowestMin")・periodLowDiffClaim）から作る。反証の試験 WT-09・17・18・20・22。
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { dayValueClaim } from "../../shared/claims/day";
 import { periodLowDiffClaim, seasonLowFrame } from "../../shared/claims/periodLow";
@@ -100,6 +103,24 @@ describe("今冬のいちばん低い最低気温との比べの言葉（10.4）
   });
 });
 
+// R6-04：条件ごとに、外したとき誤って出た例の名前を記録に残す（test/words/minLow.wt18.json）。条件と反証の例の対応を後から読めるように。
+// 例を足し替えて記録が変わったら WPE_WRITE=1 で書き直し、差分を見て確かめる。
+const WT18_FILE = join(dirname(fileURLToPath(import.meta.url)), "minLow.wt18.json");
+const wrongOf = (r: WordRule<MinLowInput>, c: string) => {
+  const broken: WordRule<MinLowInput> =
+    c === "form" ? { ...r, formOf: () => Object.keys(r.forms)[0] as FormKey } : { ...r, conditions: r.conditions.map((x) => (x.id === c ? { ...x, evaluate: () => "satisfied" as const } : x)) };
+  const rules = new Map(MIN_LOW_BY_ID);
+  rules.set(r.id, broken);
+  return CASES.filter((k) => k.want !== r.id && (() => { const o = outcome(rules, k); return o.kind === "accepted" && o.wordId === r.id; })()).map((k) => k.name);
+};
+describe("R6-04 WT-18 の記録：条件と、外すと誤って出た例", () => {
+  it("記録と同じ", () => {
+    const table = Object.fromEntries(MIN_LOW.map((r) => [r.id, Object.fromEntries([...r.conditions.map((x) => x.id), "form"].map((c) => [c, wrongOf(r, c)]))]));
+    if (process.env.WPE_WRITE) writeFileSync(WT18_FILE, `${JSON.stringify(table, null, 2)}\n`);
+    expect(table).toEqual(JSON.parse(readFileSync(WT18_FILE, "utf8")));
+  });
+});
+
 describe("WT-18：条件を 1 つずつ外すと、どれかの例が落ちる", () => {
   for (const r of MIN_LOW)
     for (const c of [...r.conditions.map((x) => x.id), "form"])
@@ -140,5 +161,31 @@ describe("R6-03 その時点で言えること（基準日・観測の時刻・�
     expect(say(early, ds, "2026-12-19", "2026-12-19T00:10")).toBeNull();
     // 締めのあと：12/18 の最低は確定
     expect(say(row(TODAY, 0.8), ds, "2026-12-19", "2026-12-19T01:30")).toBe("temp.min.yesterday.record");
+  });
+});
+
+describe("R6-05・R5-T20・T21・R5-09 根拠と三値", () => {
+  it("使わなかった日とわけ（WPE の採否から）、期間の取得の時点", () => {
+    const c = yday(1.8, GAP).claim;
+    expect(c.conds.lowest?.excluded).toEqual([{ date: "2026-12-04", why: "行が無い" }]);
+    expect(c.conds.lowest?.asOf).toBe("2027-08-01T09:00");
+  });
+  it("R5-T21 同じ鍵でも、期間の取得の時点が違えば根拠が違う", () => {
+    const later = period(WINTER).map((d) => ({ ...d, fetchedAt: Date.parse("2027-08-02T00:00:00Z") }));
+    const a = sayOneOf(ALL, MIN_LOW_BY_ID, yday(1.8), BASE);
+    const b = sayOneOf(ALL, MIN_LOW_BY_ID, mk(row("2026-12-17", 1.8), later), BASE);
+    expect(a.kind === "accepted" && b.kind === "accepted" && a.evidence[0] === b.evidence[0] && a.evidence[1] !== b.evidence[1]).toBe(true);
+  });
+  it("R5-T20 観測値が訂正されれば（0.8 → 1.3）言葉は判定し直され、根拠も変わる", () => {
+    const a = sayOneOf(ALL, MIN_LOW_BY_ID, yday(0.8), BASE);
+    const b = sayOneOf(ALL, MIN_LOW_BY_ID, yday(1.3), BASE);
+    expect([a.kind === "accepted" && a.wordId, b.kind === "accepted" && b.wordId]).toEqual(["temp.min.yesterday.record", "temp.min.yesterday.toRecord"]);
+    expect(a.kind === "accepted" && b.kind === "accepted" && a.evidence[1] !== b.evidence[1]).toBe(true);
+  });
+  it("R5-09 差が不明なら値の種類の条件は unknown（反証ではない）、種類が別なら violated", () => {
+    const r = MIN_LOW_BY_ID.get("temp.min.yesterday.toRecord")!;
+    const kind = r.conditions.find((x) => x.id === "kind.fixed")!;
+    const unknown = mk(row("2026-12-17", 1.8), period(WINTER.map(() => null)));
+    expect([kind.evaluate(unknown, BASE), kind.evaluate(yday(1.8, GAP), BASE), kind.evaluate(yday(1.8), BASE)]).toEqual(["unknown", "violated", "satisfied"]);
   });
 });

@@ -9,8 +9,7 @@
 // - 予報の最低は言い方を持たない（主張の側でも断る。W2-04）。
 import { addDays, daysBetween } from "../dates";
 import { claimKeyText } from "../claims/period";
-import { seasonLowFrame } from "../claims/periodLow";
-import { seasonOf } from "../seasonWalk";
+import { seasonOf, seasonSoFarFrame } from "../seasonWalk";
 import type { Claim } from "../claims/types";
 import { formatNumber } from "../numbers";
 import type { Condition, FormKey, WordRule } from "./rule";
@@ -45,7 +44,7 @@ const common = (d: Day): Condition<MinLowInput>[] => [
     evaluate: (i) => {
       const k = i.claim.key;
       if (k.side !== "diff") return "violated";
-      return yes(k.against.from === seasonLowFrame(k.span.from).from && k.against.to === addDays(k.span.from, -1));
+      return yes(k.against.from === seasonSoFarFrame(k.span.from).from && k.against.to === addDays(k.span.from, -1));
     },
   },
   { id: "season.winter", says: "対象の日が冬（12〜2 月。文が「今冬」と言う）", risks: ["K06", "K08"], evaluate: (i) => yes(seasonOf(i.claim.key.span.from).name === "冬") },
@@ -55,7 +54,8 @@ const kind = (want: "fixed" | "lower" | "upper"): Condition<MinLowInput> => ({
   says:
     want === "fixed" ? "差が確定（対象の日も期間も確定）" : want === "lower" ? "差が下限（対象の日は確定、期間に欠けか速報の日がある）" : "差が上限（対象の日は今日ここまで、期間は確定）",
   risks: ["K04", "K05"],
-  evaluate: (i) => yes(i.claim.value.kind === want),
+  // 差が不明（資料が足りない・断った）は気象の関係が反証されたのではないので unknown。値の種類が別（入力の形が言葉と合わない）は violated（R5-09）。
+  evaluate: (i) => (i.claim.value.kind === "unknown" ? "unknown" : yes(i.claim.value.kind === want)),
 });
 const sign = (want: ">" | "=" | "<"): Condition<MinLowInput> => ({
   id: `shown${want}0`,
@@ -95,7 +95,12 @@ const rule = (id: string, d: Day, conds: Condition<MinLowInput>[], text: string)
   formOf,
   bind,
   // 使った主張の鍵（地点・対象の日・期間・両側の定義と版を含む。R5-08）
-  evidence: (i) => [claimKeyText(i.claim.key)],
+  // 2 つ目はデータの版：同じ鍵でも、期間の取得の時点・両側の値・今日ここまでの時刻が違えば別の根拠（R5-T21・R6-T10、観測の訂正もここで分かる）。
+  evidence: (i) => {
+    const l = i.claim.conds.lowest;
+    const m = i.claim.marks;
+    return [claimKeyText(i.claim.key), `data:low=${l?.v ?? ""}@${l?.asOf ?? ""}|target=${i.claim.conds.pairA ?? ""}${m.soFar ? `@${m.soFarUntil ?? ""}` : ""}`];
+  },
   fallbackIds: [],
   tests: ["test/words/minLow.test.ts"],
 });

@@ -24,6 +24,16 @@ export function seasonOf(date: string): { name: SeasonName; startYear: number; s
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/**
+ * その日を含む季節の、その日の前の日までの期間（frame、to は含まない。WPE の期間の入口と同じ形）。「今冬のいちばん低い最低気温」の期間
+ * （shared/claims/periodLow.ts）と、その言葉の照らし（shared/words/minLow.ts）が同じ正本を読む（12/18 外部審査 R6-06：言葉が集計の入口を読まない）。
+ * 季節の初めの日は from と to が同じ（空）。
+ */
+export function seasonSoFarFrame(date: string): { from: string; to: string } {
+  const s = seasonOf(date);
+  return { from: `${s.startYear}-${pad(s.startMonth)}-01`, to: date };
+}
+
 /** 季節の月日の並び（冬は 2/29 の枠を入れる）。 */
 export function seasonGrid(startMonth: 12 | 3 | 6 | 9): string[] {
   const months = startMonth === 12 ? [12, 1, 2] : [startMonth, startMonth + 1, startMonth + 2];

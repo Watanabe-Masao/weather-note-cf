@@ -171,6 +171,10 @@ export interface ClaimConds {
     limited: number;
     checked?: "higher" | "equal" | "lower" | "unknown";
     request?: { meaning: string; place: string; from: string; to: string; target: string };
+    /** 期間で使わなかった日とわけ（WPE の採否 DayAdoption.excluded のまま。R6-05）。 */
+    excluded?: { date: string; why: string }[];
+    /** 期間の値の取得の時点（Finding.asOf.cutoff。同じ鍵でも、どの時点のデータから作ったかを分ける。R5-T21）。 */
+    asOf?: string;
     shown?: { target: number; low: number; d: number; digits: number };
   };
 }

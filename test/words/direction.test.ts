@@ -20,6 +20,13 @@ describe("言葉の層への逆向きの依存が無い", () => {
       expect(bad).toEqual([]);
     });
   }
+  it("shared/words は期間の集計の入口（publicPeriod）・期間との比べの主張（periodLow）を値として読まない（R6-06：型だけはよい）", () => {
+    const VALUE_IMPORT = /^import\s+(?!type\b)[^"']*from\s*["']([^"']+)["']/gm;
+    const bad = files("shared/words").flatMap((f) =>
+      [...readFileSync(f, "utf8").matchAll(VALUE_IMPORT)].map((m) => m[1]!).filter((s) => /publicPeriod|periodLow|wpe\/registry|wpe\/ops\//.test(s)).map((s) => `${f} → ${s}`),
+    );
+    expect(bad).toEqual([]);
+  });
   it("見張りが働く（偽の import を見つける）", () => {
     expect(importsOf(`import { x } from "../words/verdict";`)).toEqual(["../words/verdict"]);
     expect(importsOf(`const m = import("../../shared/words/range");`)).toEqual(["../../shared/words/range"]);
