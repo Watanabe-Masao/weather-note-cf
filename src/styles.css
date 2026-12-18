@@ -5692,6 +5692,9 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .app-head h1 { white-space: nowrap; }
 @media (max-width: 370px) { .brand-word { height: 26px; } }
 .app-head-actions .seg button { padding: var(--space-2) var(--space-4); min-height: 26px; }
+/* タブの名前が「今日｜比べる｜日ごと」になって長さがそろわない（12/18）：列は字の幅に合わせ、余白を少し詰めて 320 幅でもはみ出さない。 */
+.app-head-actions .seg { grid-auto-columns: auto; }
+.app-head-actions .seg button { padding-inline: var(--space-3); }
 @media (max-width: 374px) { .app-head-actions { gap: var(--space-3); } }
 .day-detail {
   margin-top: var(--space-4);
