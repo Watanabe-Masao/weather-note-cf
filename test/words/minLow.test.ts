@@ -36,7 +36,14 @@ const soFar = (v: number, mins: (number | null)[] = [...WINTER, 3]) => mk({ ...r
 const yday = (v: number, mins: (number | null)[] = WINTER, o: Partial<WeatherRow> = {}, po?: (d: string) => Partial<WeatherRow>) => mk(row("2026-12-17", v, o), period(mins, po));
 
 const ALL = MIN_LOW.map((r) => r.id);
-type Case = { name: string; in: () => MinLowInput; ctx?: WordContext; want: string | null; text?: string; not?: string };
+/**
+ * 例の分け方（R7-05）。WT-18 で条件を外したときに誤って出た例が、どの種類の守りかを読めるように。
+ *   意味：言葉の対象が別の物（鍵・相手・期間・基準日・保証・季節・今日ここまでの印・根拠）。
+ *   境界：対象は同じで、値・程度・欠け・速報が線の向こう（差の符号・0・刻み・上限か確定か）。
+ *   選び：別の言葉が成り立つ入力（その言葉の条件ではなく、並びと排他の側でも守られている）。
+ */
+type Sort = "意味" | "境界" | "選び";
+type Case = { name: string; sort: Sort; in: () => MinLowInput; ctx?: WordContext; want: string | null; text?: string; not?: string };
 const POS: Record<string, { in: () => MinLowInput; text: string }> = {
   "temp.min.today.toRecord": { in: () => soFar(1.8), text: "今日ここまでの最低気温は、今冬（12/1 から 17 日間）のいちばん低い最低気温まで、あと 0.6℃" },
   "temp.min.today.tie": { in: () => soFar(1.2), text: "今日ここまでで、今冬のいちばん低い最低気温に並びました" },
@@ -55,30 +62,30 @@ const summer = (i: MinLowInput, today: boolean) => {
   return key(i, { span: { from: d, to: d }, against: { from: "2026-06-01", to: addDays(d, -1) } });
 };
 const CASES: Case[] = Object.entries(POS).flatMap(([id, p]): Case[] => [
-  { name: `${id}：成り立つ`, in: p.in, want: id, text: p.text },
-  { name: `${id}：基準日が 1 日ずれる（W2-01）`, in: p.in, ctx: { baseDate: "2026-12-19" }, want: null, not: id },
-  { name: `${id}：相手が期間のいちばん低い値でない`, in: () => key(p.in(), { partner: "near" }), want: null, not: id },
-  { name: `${id}：期間の初めが季節の初めでない（WT-22・K17）`, in: () => key(p.in(), { against: { from: "2026-12-02", to: (p.in().claim.key as { against: { to: string } }).against.to } }), want: null, not: id },
-  { name: `${id}：期間の終わりが対象の日の前の日でない`, in: () => key(p.in(), { against: { from: "2026-12-01", to: "2026-12-10" } }), want: null, not: id },
-  { name: `${id}：予報の保証（WT-20）`, in: () => tamper(p.in(), (c) => ({ ...c, guarantee: "forecast" })), want: null, not: id },
-  { name: `${id}：今日ここまでの印が合わない`, in: () => tamper(p.in(), (c) => ({ ...c, marks: c.marks.soFar ? {} : { soFar: true } })), want: null, not: id },
-  { name: `${id}：比べの根拠（見せる差・確かめた日との関係）が無い`, in: () => tamper(p.in(), (c) => ({ ...c, conds: { ...c.conds, lowest: undefined } })), want: null, not: id },
-  { name: `${id}：夏の同じ組（季節の初めからの期間・基準日もそろえる。R5-06）`, in: () => summer(p.in(), id.includes(".today.")), ctx: { baseDate: "2026-07-18" }, want: null, not: id },
-  { name: `${id}：差の程度だけが違う`, in: () => tamper(p.in(), (c) => ({ ...c, value: { ...c.value, kind: c.value.kind === "fixed" ? "lower" : "fixed" } })), want: null, not: id },
-  ...Object.keys(POS).filter((o) => o !== id).map((o): Case => ({ name: `${id}：ほかの言葉の入力（${o}）`, in: POS[o]!.in, want: null, not: id })),
+  { name: `${id}：成り立つ`, sort: "選び", in: p.in, want: id, text: p.text },
+  { name: `${id}：基準日が 1 日ずれる（W2-01）`, sort: "意味", in: p.in, ctx: { baseDate: "2026-12-19" }, want: null, not: id },
+  { name: `${id}：相手が期間のいちばん低い値でない`, sort: "意味", in: () => key(p.in(), { partner: "near" }), want: null, not: id },
+  { name: `${id}：期間の初めが季節の初めでない（WT-22・K17）`, sort: "意味", in: () => key(p.in(), { against: { from: "2026-12-02", to: (p.in().claim.key as { against: { to: string } }).against.to } }), want: null, not: id },
+  { name: `${id}：期間の終わりが対象の日の前の日でない`, sort: "意味", in: () => key(p.in(), { against: { from: "2026-12-01", to: "2026-12-10" } }), want: null, not: id },
+  { name: `${id}：予報の保証（WT-20）`, sort: "意味", in: () => tamper(p.in(), (c) => ({ ...c, guarantee: "forecast" })), want: null, not: id },
+  { name: `${id}：今日ここまでの印が合わない`, sort: "意味", in: () => tamper(p.in(), (c) => ({ ...c, marks: c.marks.soFar ? {} : { soFar: true } })), want: null, not: id },
+  { name: `${id}：比べの根拠（見せる差・確かめた日との関係）が無い`, sort: "意味", in: () => tamper(p.in(), (c) => ({ ...c, conds: { ...c.conds, lowest: undefined } })), want: null, not: id },
+  { name: `${id}：夏の同じ組（季節の初めからの期間・基準日もそろえる。R5-06）`, sort: "意味", in: () => summer(p.in(), id.includes(".today.")), ctx: { baseDate: "2026-07-18" }, want: null, not: id },
+  { name: `${id}：差の程度だけが違う`, sort: "境界", in: () => tamper(p.in(), (c) => ({ ...c, value: { ...c.value, kind: c.value.kind === "fixed" ? "lower" : "fixed" } })), want: null, not: id },
+  ...Object.keys(POS).filter((o) => o !== id).map((o): Case => ({ name: `${id}：ほかの言葉の入力（${o}）`, sort: "選び", in: POS[o]!.in, want: null, not: id })),
 ]);
 CASES.push(
-  { name: "R5-T19 今日ここまで：あと 0.6 → 並んだ → 下回った と移る", in: () => soFar(1.8), want: "temp.min.today.toRecord" },
-  { name: "R5-T11 7 月に冬の言葉を出さない（6/1〜7/16 のいちばん低い値を下回っても）", in: () => mk(row("2026-07-17", 20), flat("2026-07-17", 21)), ctx: { baseDate: "2026-07-18" }, want: null },
-  { name: "R5-T16 3/1 に昨日（2/28、冬）を振り返るのは冬の言葉", in: () => mk(row("2027-02-28", 0.5), flat("2027-02-28", 1.2)), ctx: { baseDate: "2027-03-01" }, want: "temp.min.yesterday.record" },
-  { name: "R5-05 期間の確かめた日のいちばん低い日が速報なら「確かめられた日の中でいちばん低い」と言わない", in: () => yday(0.8, GAP, {}, (d) => (d === "2026-12-09" ? { provider: "JMA-recent", quality: { min: "partial" } } : {})), want: null },
-  { name: "期間に速報の日があっても、少なくとも X℃ は言える（差の下限）", in: () => yday(1.8, WINTER, {}, (d) => (d === "2026-12-09" ? { provider: "JMA-recent", quality: { min: "partial" } } : {})), want: "temp.min.yesterday.toRecord.atLeast" },
-  { name: "今日ここまで・期間に欠け（上限どうし、不明）→ 出さない", in: () => soFar(1.8, [...GAP, 3]), want: null },
-  { name: "今日の最低が予報 → 出さない（W2-04・WT-20）", in: () => mk({ ...row(TODAY, 2), type: "forecast" }, period([...WINTER, 3])), want: null },
-  { name: "昨日が締めの前の速報（上限）→ 出さない（昨日の言葉は確定の対象だけ）", in: () => yday(1.8, WINTER, { provider: "JMA-recent", quality: { min: "partial" } }), want: null },
-  { name: "期間に欠け・差 0 → 出さない（仕様 10.4）", in: () => yday(1.2, GAP), want: null },
-  { name: "WT-09 期間に欠け・差が負は「いちばん低くなりました」と言わない（WT-17）", in: () => yday(0.8, GAP), want: "temp.min.yesterday.lowestOfChecked" },
-  { name: "R5-04 0.1℃ の刻みでない値（1.84）は主張が断るので出さない", in: () => yday(1.84), want: null },
+  { sort: "選び", name: "R5-T19 今日ここまで：あと 0.6 → 並んだ → 下回った と移る", in: () => soFar(1.8), want: "temp.min.today.toRecord" },
+  { sort: "意味", name: "R5-T11 7 月に冬の言葉を出さない（6/1〜7/16 のいちばん低い値を下回っても）", in: () => mk(row("2026-07-17", 20), flat("2026-07-17", 21)), ctx: { baseDate: "2026-07-18" }, want: null },
+  { sort: "意味", name: "R5-T16 3/1 に昨日（2/28、冬）を振り返るのは冬の言葉", in: () => mk(row("2027-02-28", 0.5), flat("2027-02-28", 1.2)), ctx: { baseDate: "2027-03-01" }, want: "temp.min.yesterday.record" },
+  { sort: "境界", name: "R5-05 期間の確かめた日のいちばん低い日が速報なら「確かめられた日の中でいちばん低い」と言わない", in: () => yday(0.8, GAP, {}, (d) => (d === "2026-12-09" ? { provider: "JMA-recent", quality: { min: "partial" } } : {})), want: null },
+  { sort: "境界", name: "期間に速報の日があっても、少なくとも X℃ は言える（差の下限）", in: () => yday(1.8, WINTER, {}, (d) => (d === "2026-12-09" ? { provider: "JMA-recent", quality: { min: "partial" } } : {})), want: "temp.min.yesterday.toRecord.atLeast" },
+  { sort: "境界", name: "今日ここまで・期間に欠け（上限どうし、不明）→ 出さない", in: () => soFar(1.8, [...GAP, 3]), want: null },
+  { sort: "意味", name: "今日の最低が予報 → 出さない（W2-04・WT-20）", in: () => mk({ ...row(TODAY, 2), type: "forecast" }, period([...WINTER, 3])), want: null },
+  { sort: "境界", name: "昨日が締めの前の速報（上限）→ 出さない（昨日の言葉は確定の対象だけ）", in: () => yday(1.8, WINTER, { provider: "JMA-recent", quality: { min: "partial" } }), want: null },
+  { sort: "境界", name: "期間に欠け・差 0 → 出さない（仕様 10.4）", in: () => yday(1.2, GAP), want: null },
+  { sort: "境界", name: "WT-09 期間に欠け・差が負は「いちばん低くなりました」と言わない（WT-17）", in: () => yday(0.8, GAP), want: "temp.min.yesterday.lowestOfChecked" },
+  { sort: "境界", name: "R5-04 0.1℃ の刻みでない値（1.84）は主張が断るので出さない", in: () => yday(1.84), want: null },
 );
 
 const outcome = (rules: ReadonlyMap<string, WordRule<MinLowInput>>, c: Case) => sayOneOf(c.not != null ? [c.not] : ALL, rules, c.in(), c.ctx ?? BASE);
@@ -104,20 +111,34 @@ describe("今冬のいちばん低い最低気温との比べの言葉（10.4）
 });
 
 // R6-04：条件ごとに、外したとき誤って出た例の名前を記録に残す（test/words/minLow.wt18.json）。条件と反証の例の対応を後から読めるように。
-// 例を足し替えて記録が変わったら WPE_WRITE=1 で書き直し、差分を見て確かめる。
+// R7-05：例は「意味・境界・選び」に分けて記録する（上の Sort）。記録の書き直しと照らしは別の手順：
+//   照らし（CI）：npx vitest run test/words/minLow.test.ts（記録と違えば落ちる。書き直さない）
+//   書き直し：WT18_WRITE=1 npx vitest run test/words/minLow.test.ts -t "WT-18 の記録を書き直す"（書くだけで照らさない。差分を見て確かめてからコミット）
 const WT18_FILE = join(dirname(fileURLToPath(import.meta.url)), "minLow.wt18.json");
+const WT18_WRITE = !!process.env.WT18_WRITE;
 const wrongOf = (r: WordRule<MinLowInput>, c: string) => {
   const broken: WordRule<MinLowInput> =
     c === "form" ? { ...r, formOf: () => Object.keys(r.forms)[0] as FormKey } : { ...r, conditions: r.conditions.map((x) => (x.id === c ? { ...x, evaluate: () => "satisfied" as const } : x)) };
   const rules = new Map(MIN_LOW_BY_ID);
   rules.set(r.id, broken);
-  return CASES.filter((k) => k.want !== r.id && (() => { const o = outcome(rules, k); return o.kind === "accepted" && o.wordId === r.id; })()).map((k) => k.name);
+  const wrong = CASES.filter((k) => k.want !== r.id && (() => { const o = outcome(rules, k); return o.kind === "accepted" && o.wordId === r.id; })());
+  return Object.fromEntries((["意味", "境界", "選び"] as const).map((s) => [s, wrong.filter((k) => k.sort === s).map((k) => k.name)]).filter(([, v]) => v.length > 0));
 };
-describe("R6-04 WT-18 の記録：条件と、外すと誤って出た例", () => {
-  it("記録と同じ", () => {
-    const table = Object.fromEntries(MIN_LOW.map((r) => [r.id, Object.fromEntries([...r.conditions.map((x) => x.id), "form"].map((c) => [c, wrongOf(r, c)]))]));
-    if (process.env.WPE_WRITE) writeFileSync(WT18_FILE, `${JSON.stringify(table, null, 2)}\n`);
-    expect(table).toEqual(JSON.parse(readFileSync(WT18_FILE, "utf8")));
+const wt18Table = () => Object.fromEntries(MIN_LOW.map((r) => [r.id, Object.fromEntries([...r.conditions.map((x) => x.id), "form"].map((c) => [c, wrongOf(r, c)]))]));
+describe("R6-04・R7-05 WT-18 の記録：条件と、外すと誤って出た例（意味・境界・選び）", () => {
+  it.skipIf(WT18_WRITE)("記録と同じ", () => {
+    expect(wt18Table()).toEqual(JSON.parse(readFileSync(WT18_FILE, "utf8")));
+  });
+  it.runIf(WT18_WRITE)("WT-18 の記録を書き直す", () => {
+    writeFileSync(WT18_FILE, `${JSON.stringify(wt18Table(), null, 2)}\n`);
+  });
+  // 選びの例だけで落ちる条件は、並びと排他が守っているだけで、その言葉の条件としては反証が無い（R7-05 で数えたときは 0）。
+  it("どの条件も、意味か境界の例で落ちる", () => {
+    const weak = Object.entries(wt18Table()).flatMap(([w, cs]) => Object.entries(cs).filter(([, v]) => !("意味" in v) && !("境界" in v)).map(([c]) => `${w} の ${c}`));
+    expect(weak).toEqual([]);
+  });
+  it("どの例も分け方を持つ", () => {
+    expect(CASES.filter((k) => !["意味", "境界", "選び"].includes(k.sort)).map((k) => k.name)).toEqual([]);
   });
 });
 
@@ -226,12 +247,24 @@ describe("R6-05・R5-T20・T21・R5-09 根拠と三値", () => {
     expect(ev(yday(1.8))).toEqual(ev(yday(1.8)));
     expect(ev(soFar(1.8))).toEqual(ev(soFar(1.8)));
   });
-  // 既知の失敗（R7-04、R8 の勧め）：早い return の主張は採否を持たない。
-  // 持ち主：このスレッド（ウィジェットに要る型）。戻す条件：periodLowDiffClaim の早い return に採否を持たせたら it に戻す。
-  it.fails("R7-T15 対象の日の最低が無くても、期間の採否（使わなかった日）は主張に残る", () => {
+  // R7-04（12/18 直した。前は既知の失敗）：入口を通ったあとの早い return でも、分かっている範囲の採否を主張に残す。
+  it("R7-T15 対象の日の最低が無くても、期間の採否（使わなかった日）は主張に残る", () => {
     const c = mk(row("2026-12-17", 1.8, { min: null } as unknown as Partial<WeatherRow>), period(GAP)).claim;
     expect(c.value.kind).toBe("unknown");
     expect(c.conds.lowest?.excluded).toEqual([{ date: "2026-12-04", why: "行が無い" }]);
+    expect(c.conds.lowest?.used).toBe(WINTER.length - 1);
+    // 比べていないので、比べの欄は持たない（言葉はどれも成り立たない）。
+    expect([c.conds.lowest?.checked, c.conds.lowest?.kinds, c.conds.lowest?.shown]).toEqual([undefined, undefined, undefined]);
+    expect(lowStateText(c)).toContain('"excluded":[["2026-12-04","行が無い"]]');
+    expect(MIN_LOW.filter((r) => r.conditions.every((x) => x.evaluate(mk(row("2026-12-17", 1.8, { min: null } as unknown as Partial<WeatherRow>), period(GAP)), BASE) === "satisfied"))).toEqual([]);
+  });
+  it("R7-T15b 期間に使える日が無くても、予定の日数と使わなかった日は主張に残る", () => {
+    // 行はあるが最低の値が無い日だけ（行がどれも無いと、出どころの分からない系列として入口が断る）。
+    const c = mk(row("2026-12-17", 1.8), period(WINTER, () => ({ min: null }) as unknown as Partial<WeatherRow>)).claim;
+    expect([c.value.kind, c.value.why]).toEqual(["unknown", "short"]);
+    expect(c.conds.expectedDays).toBe(WINTER.length);
+    expect(c.conds.excluded).toHaveLength(WINTER.length);
+    expect(c.conds.lowest).toBeUndefined();
   });
   it("R5-09 差が不明なら値の種類の条件は unknown（反証ではない）、種類が別なら violated", () => {
     const r = MIN_LOW_BY_ID.get("temp.min.yesterday.toRecord")!;
