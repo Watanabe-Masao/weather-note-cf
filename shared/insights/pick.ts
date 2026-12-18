@@ -1,13 +1,28 @@
-// 選び方（README 7.5）：点数の境目を越えた候補はすべて出す（今は数では切らない。12/13 J2：「新たな視点」だけ 1 画面 2 件までにする。種類は段2〜3 で入れる）。いちばん大事な1つを先頭に、残りは区切りごと。
+// 選び方（README 7.5）：点数の境目を越えた候補はすべて出す。数で切るのは書くものの 3 種類のうち「新たな視点」だけで、1 画面 2 件まで
+// （12/13 渡辺さん J2。入れたのは 12/19、段3 の残り）。いちばん大事な1つを先頭に、残りは区切りごと。
 import { P } from "./params";
+import { roleOf } from "./roles";
 import type { Insight, Picked, Section } from "./types";
 
 const DAY_ORDER: Section[] = ["back", "ahead", "month", "day"];
 const PAIR_ORDER: Section[] = ["premise", "other", "week"];
 const ISSUE_ORDER: Section[] = ["issue"];
 
+/**
+ * 新たな視点（roles.ts の view）を点数の高い順に P.views 件までにする（must を先に、同点は先に作った物）。ほかの種類は切らない。
+ * 発表と実績（issue）は、比べの画面の別の枠で、中身が全部 view（4 つの問いの答えではない）なので切らない（その枠の中身が無くなるため）。
+ */
+export function capViews(shown: Insight[], kind: "day" | "pair" | "issue"): Insight[] {
+  if (kind === "issue") return shown;
+  // 種類は日付で変わるのは台風・強風だけ（緊急か基本か）で、どちらも view ではないので、日付は渡さなくてよい。
+  const views = shown.filter((i) => roleOf(i.kind, "", "") === "view");
+  if (views.length <= P.views) return shown;
+  const keep = new Set([...views].sort((p, q) => Number(!!q.must) - Number(!!p.must) || q.score - p.score).slice(0, P.views));
+  return shown.filter((i) => roleOf(i.kind, "", "") !== "view" || keep.has(i));
+}
+
 export function pick(all: Insight[], kind: "day" | "pair" | "issue"): Picked {
-  const shown = all.filter((i) => i.must || i.score >= P.show);
+  const shown = capViews(all.filter((i) => i.must || i.score >= P.show), kind);
   let lead: Insight | null;
   if (kind === "pair") lead = shown.find((i) => i.kind === "pair.sky") ?? null;
   // 発表と実績：その日の種類の結論（当たったか／ここまでの実績／どう動いてきたか）が先頭。

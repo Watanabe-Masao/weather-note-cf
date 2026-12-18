@@ -28,6 +28,8 @@ export const P = {
   issue: { hit: 1, soFarFrom: 15, mainScore: 2, rangeScore: 0.8, changesScore: 0.7, closestMin: 3, rangeMin: 2, closestScore: 1 },
   /** 出す境目：これ未満の候補は出さない（must は別）。 */
   show: 0.5,
+  /** 書くものの 3 種類のうち「新たな視点」は 1 画面にこの数まで（点数の高い順。基本・即時は切らない）。 */
+  views: 2,
 } as const;
 
 /**
@@ -45,6 +47,7 @@ export const P = {
  *   4. 選んだ重みは種類を「決定」にし、いつ・何で決めたかを書く。並びが変われば意味修正の PR（渡辺さんの OK）。
  */
 export const BASIS: Record<string, { kind: "外の定義" | "決定" | "言葉の境目" | "仮"; why: string }> = {
+  views: { kind: "決定", why: "新たな視点は 1 画面 2 件まで（2026-12-13 渡辺さん、段2 の設計 J2。README 7.5）。入れたのは 2026-12-19（段3 の残り、渡辺さん「勧めどおり両方やってから完了」）" },
   "diurnal.at": { kind: "仮", why: "寒暖差 10℃ 以上（前の dayComment と同じ。見本で決めた）" },
   "diurnal.w": { kind: "仮", why: "毎日のように出る季節があるので低め（見本）" },
   "rain.at": { kind: "仮", why: "1mm 以上で必ず言う（2026-11-29 見本で雨が気温の差より下に来たのを直した）。気象庁の統計の「日降水量 1.0mm 以上の日数」と同じ線だが、それを根拠に決めた記録は無い" },

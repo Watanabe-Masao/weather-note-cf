@@ -11,6 +11,7 @@ import { fitLine } from "../../shared/insights/month";
 import type { WeatherRow } from "../../shared/types";
 import { ROWS, TODAY } from "./realData";
 import { mayWrite } from "../support/golden";
+import { roleOf } from "../../shared/insights/roles";
 import { withX1 } from "../support/x1";
 
 const g = (d: string) => ROWS[d] ?? null;
@@ -162,14 +163,21 @@ describe("比較の候補（主語は比較日）", () => {
 
 describe("選び方", () => {
   const days = Object.keys(ROWS).filter((d) => d >= "2026-11-01" && d <= "2026-11-29");
-  it("境目を越えた候補と、必ず言う候補は、1つも落ちない。同じ候補は2度出ない", () => {
+  it("境目を越えた候補と、必ず言う候補は、新たな視点のほかは1つも落ちない。新たな視点は点数の高い 2 件まで。同じ候補は2度出ない", () => {
     fc.assert(
       fc.property(fc.constantFrom(...days), (d) => {
         const all = dayInsights(dayIn(d));
         const p = pick(all, "day");
         const out = [...(p.lead ? [p.lead] : []), ...p.sections.flatMap((s) => s.items)];
         expect(new Set(out).size).toBe(out.length);
-        expect(out.length).toBe(all.filter((i) => i.must || i.score >= P.show).length);
+        const over = all.filter((i) => i.must || i.score >= P.show);
+        const isView = (i: (typeof all)[number]) => roleOf(i.kind, d, d) === "view";
+        // 基本・即時は全部出る
+        expect(out.filter((i) => !isView(i)).length).toBe(over.filter((i) => !isView(i)).length);
+        // 新たな視点は 2 件まで、出なかった物はどれも出た物より点数が高くない
+        const views = out.filter(isView);
+        expect(views.length).toBe(Math.min(P.views, over.filter(isView).length));
+        for (const left of over.filter((i) => isView(i) && !out.includes(i))) for (const v of views) expect(left.score).toBeLessThanOrEqual(v.score);
         for (const i of all) expect(i.score).toBeGreaterThanOrEqual(0), expect(i.score).toBeLessThanOrEqual(3.31);
       }),
     );
