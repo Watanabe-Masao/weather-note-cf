@@ -20,7 +20,7 @@
 //   鍵（R5-03）：def に、対象の定義と版・期間の意味と版・その演算を入れる（どれかが変われば別の鍵）。比べの決まりの版は rev（PERIOD_LOW_REV）。
 //   断る（値は unknown、conds.refused に code とわけ）：target・guarantee・frame・days（並び・入れ物と行の日のずれ）・grid・finding・kind・（WPE の断り）。
 //   差の値（value.v）は見せる差と同じ数（刻みの上なので丸める前の差と等しい。浮動小数の誤差を残さない、R6-01）。
-//   値の無いとき：対象の日が不明 → そのわけ、期間に使える日が無い → short。
+//   値の無いとき：対象の日が不明 → そのわけ、期間に使える日が無い → short。入口を通ったあとなら、どちらも採否を残す（R7-04）。
 import { addDays, daysBetween } from "../dates";
 import { seasonSoFarFrame } from "../seasonCalendar";
 import { roundJma } from "../numbers";
@@ -113,14 +113,27 @@ export function periodLowDiffClaim(p: PeriodLowInput): Claim {
 
   const a = aggregateOf(m.id, p.place, p.days, frame, p.now ? { now: p.now } : {});
   if (!a.answer.ok) return refuse(a.answer.refused, a.answer.why);
+  // 使わなかった日とわけは WPE の採否（adoption）から（R6-05・R5-07：集計し直さない）。
+  // 入口を通ったあとの早い return でも、分かっている範囲の採否を主張に残す（R7-04）：期間の答えが使えないときは conds の
+  // expectedDays・excluded に、使えるときは conds.lowest に（比べの欄 checked・kinds・shown は比べたときだけ）。
+  const excluded = a.adoption?.excluded ?? [];
+  const known: ClaimConds = { expectedDays: p.days.length, excluded };
   const f = finding(a.result);
-  if (!f) return no("short", {}, "期間に使える日が無い");
+  if (!f) return no("short", known, "期間に使える日が無い");
   const fw = lowestFindingWhy(f, m.op, date);
-  if (fw) return refuse("finding", fw);
+  if (fw) return no("refused", { ...known, refused: { code: "finding", why: fw } }, fw);
   const c = f.claim as { v: number; t: string; same: number; expected: number; used: number; unknownDays: number; limited: number };
-  if (!onGrid(c.v)) return refuse("grid", `期間のいちばん低い値 ${c.v} が 0.1℃ の刻みでない`);
-  if (t.value.kind === "unknown" || t.value.v == null) return no(t.value.why ?? "undetermined", {}, "対象の日の最低が無い");
-  if (t.value.kind !== "fixed" && t.value.kind !== "upper") return refuse("kind", `対象の値の種類が ${t.value.kind}（確定か上限だけ比べる）`);
+  if (!onGrid(c.v)) {
+    const why = `期間のいちばん低い値 ${c.v} が 0.1℃ の刻みでない`;
+    return no("refused", { ...known, refused: { code: "grid", why } }, why);
+  }
+  // asOf は期間の値の取得の時点（使った日の取得のいちばん遅い時刻）。
+  const period = { op: f.op, v: c.v, t: c.t, same: c.same, expected: c.expected, used: c.used, unknownDays: c.unknownDays, limited: c.limited, request, excluded, ...(f.asOf ? { asOf: f.asOf.cutoff } : {}) };
+  if (t.value.kind === "unknown" || t.value.v == null) return no(t.value.why ?? "undetermined", { expectedDays: c.expected, lowest: period }, "対象の日の最低が無い");
+  if (t.value.kind !== "fixed" && t.value.kind !== "upper") {
+    const why = `対象の値の種類が ${t.value.kind}（確定か上限だけ比べる）`;
+    return no("refused", { expectedDays: c.expected, lowest: period, refused: { code: "kind", why } }, why);
+  }
 
   const lowKind = f.upper?.includes("v") ? "upper" : "fixed";
   const kind = diffKind(t.value.kind, lowKind);
@@ -130,9 +143,8 @@ export function periodLowDiffClaim(p: PeriodLowInput): Claim {
   const shownL = shownSide(lowKind, c.v, digits);
   const d = roundJma(shownT - shownL, digits);
   const checked: "higher" | "equal" | "lower" | "unknown" = c.limited > 0 ? "unknown" : d > 0 ? "higher" : d < 0 ? "lower" : "equal";
-  // 使わなかった日とわけは WPE の採否（adoption）から（R6-05・R5-07：集計し直さない）。asOf は期間の値の取得の時点（使った日の取得のいちばん遅い時刻）。
-  const excluded = a.adoption?.excluded ?? [];
-  const lowest = { op: f.op, v: c.v, t: c.t, same: c.same, expected: c.expected, used: c.used, unknownDays: c.unknownDays, limited: c.limited, checked, request, excluded, ...(f.asOf ? { asOf: f.asOf.cutoff } : {}), kinds: { target: t.value.kind, low: lowKind } as const, shown: { target: shownT, low: shownL, d, digits } };
+  const { asOf, ...rest } = period;
+  const lowest = { ...rest, checked, ...(asOf ? { asOf } : {}), kinds: { target: t.value.kind, low: lowKind } as const, shown: { target: shownT, low: shownL, d, digits } };
   return {
     ...base,
     // 差の値も見せる差と同じ正規化（R6-01：0.3 − 0.2 を 0.09999999999999998 にしない）。刻みの上の値なので、これが丸める前の差。
