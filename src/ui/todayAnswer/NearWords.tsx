@@ -19,7 +19,7 @@ import type { WeatherStore } from "../../data/store";
 import { useX1Hours, x1InputOf } from "../../data/x1/input";
 import { Button, Glyph } from "../kit";
 import { useNearTime } from "../nearBars/nearPick";
-import { rainDaysOf } from "./rainDays";
+import { type RainDay, rainDaysOf } from "./rainDays";
 import "./todayAnswer.css";
 
 /** 雨の続きを数える日の数（昨日までの 30 日。頭まで続けば「少なくとも 30 日」）。 */
@@ -56,24 +56,33 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const ctx = { baseDate: today };
   const all = nearAll(x1InputOf(store, station, today, today, now), today, today);
   const rain = rainInputOf(store, station, today);
-  const rainSaid = rain && rain !== "loading" ? sayWord("rain.dry.streak.fixed", RAIN_DRY_BY_ID, rain, ctx) : null;
-  const lines = [
-    { key: "max", text: said(sayOneOf(TODAY_VS_YESTERDAY, MAX_NEAR_BY_ID, { compared: all[1]! }, ctx)) },
-    { key: "max", text: said(sayOneOf(TOMORROW_VS_TODAY, MAX_NEAR_BY_ID, { compared: all[2]! }, ctx)) },
-    { key: "rain", text: rainSaid ? said(rainSaid) : null },
-  ].filter((l): l is { key: string; text: string } => l.text != null);
-  if (!lines.length) return null;
+  const rainIn = rain && rain !== "loading" ? rain : null;
+  const streak = rainIn ? said(sayWord("rain.dry.streak.fixed", RAIN_DRY_BY_ID, rainIn, ctx)) : null;
+  // 最後の雨の日の言葉は、続きの言葉が出たときだけ添える（同じ主張から。頭まで続けば「確かめられていません」に縮む）。
+  const last = rainIn && streak ? said(sayWord("rain.dry.lastRain.fixed", RAIN_DRY_BY_ID, rainIn, ctx)) : null;
+  const maxLines = [said(sayOneOf(TODAY_VS_YESTERDAY, MAX_NEAR_BY_ID, { compared: all[1]! }, ctx)), said(sayOneOf(TOMORROW_VS_TODAY, MAX_NEAR_BY_ID, { compared: all[2]! }, ctx))].filter((t): t is string => t != null);
+  if (!streak && !maxLines.length) return null;
   return (
     <section className="near-words" aria-label="前後の日と比べて">
       <p className="ta-head">前後の日と比べて</p>
-      <ul className="nw-list">
-        {lines.map((l) => (
-          <li key={l.text} className="nw-line" data-key={l.key}>
-            {emph(l.text)}
-            {l.key === "rain" && rain && rain !== "loading" && <RainDays input={rain} />}
-          </li>
-        ))}
-      </ul>
+      <div className="nw-tiles">
+        {streak && rainIn && <RainTile input={rainIn} today={today} streak={streak} last={last} />}
+        {maxLines.length > 0 && (
+          <div className="dg-tile wide nw-tile" data-key="max">
+            <div className="btn quiet dg-tile-btn static">
+              <span className="dg-tile-head">
+                <span className="nw-lab">最高気温</span>
+                <span>昨日・明日と</span>
+              </span>
+              {maxLines.map((t) => (
+                <p key={t} className="nw-say">
+                  {emph(t)}
+                </p>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -81,15 +90,65 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
 const WHY: Record<string, string> = { pending: "予報", doubtful: "疑問値", insufficient: "資料不足", absent: "記録なし", missing: "記録なし" };
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 
-function RainDays({ input }: { input: StreakInput }) {
+/** 昨日を 1 とした何日前（暦の日数。左端の札）。 */
+const agoOf = (d: string, today: string) => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${d}T00:00:00Z`)) / 864e5);
+
+/**
+ * 数えた日の箱の並び（12/18 渡辺さんの見本「12日前 … 昨日」）：1 日 1 箱、左端は最後の 1 mm 以上の日（雨の色で塗る）か期間の頭、右端は昨日。
+ * 数えた日は沈んだ面の箱、分からない日は点線の箱。箱は 7 列より細くしない（日が少なくても大きくならない）。端の札は箱の列にそろえる。
+ */
+function RainStrip({ days, today }: { days: readonly RainDay[]; today: string }) {
+  const first = days[0];
+  if (!first) return null;
+  const n = days.length;
+  const cols = { gridTemplateColumns: `repeat(${Math.max(n, 7)}, minmax(0, 1fr))` };
+  const from = agoOf(first.date, today) === 1 ? "昨日" : `${agoOf(first.date, today)}日前`;
+  return (
+    <div className="nw-strip" aria-hidden="true">
+      <span className="nw-ends" style={cols}>
+        {n >= 4 ? (
+          <>
+            <span>{from}</span>
+            <span className="nw-end-last" style={{ gridColumn: n }}>
+              昨日
+            </span>
+          </>
+        ) : (
+          <span className="nw-end-all">{n > 1 ? `${from} 〜 昨日` : from}</span>
+        )}
+      </span>
+      <span className="nw-boxes" style={cols}>
+        {days.map((d) => (
+          <span key={d.date} className="nw-box" data-role={d.role} data-prov={d.provisional || undefined} />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * 雨の続きの札（1日の概要と同じ沈んだ面の札 .dg-tile、横いっぱい）：上に項目名（降水の色）と「昨日までの観測」、箱の並び、言葉（数だけ大きく）、
+ * 最後の雨の日の言葉、数え方の一言。「数えた日を見る」で日ごとの量と扱い。
+ */
+function RainTile({ input, today, streak, last }: { input: StreakInput; today: string; streak: string; last: string | null }) {
   const [open, setOpen] = useState(false);
   const days = rainDaysOf(input);
   return (
-    <div className="nw-check">
-      <Button size="sm" kind="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Glyph name={open ? "up" : "down"} size="12px" />
-        {open ? "数えた日を閉じる" : "数えた日を見る"}
-      </Button>
+    <div className="dg-tile wide nw-tile" data-key="rain">
+      <div className="btn quiet dg-tile-btn static">
+        <span className="dg-tile-head">
+          <span className="nw-lab">雨</span>
+          <span>昨日までの観測</span>
+        </span>
+        <RainStrip days={days} today={today} />
+        <p className="nw-say nw-lead">{emph(streak)}</p>
+        {last && <p className="dg-s">{last}</p>}
+        <p className="dg-s">日の降水量 1 mm 以上を「雨の日」として数えます。</p>
+        <div className="nw-check">
+          <Button size="sm" kind="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <Glyph name={open ? "up" : "down"} size="12px" />
+            {open ? "数えた日を閉じる" : "数えた日を見る"}
+          </Button>
       {open && (
         <>
           <ol className="nw-days" aria-label="数えた日">
@@ -107,6 +166,8 @@ function RainDays({ input }: { input: StreakInput }) {
           </p>
         </>
       )}
+        </div>
+      </div>
     </div>
   );
 }
