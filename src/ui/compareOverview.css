@@ -8,3 +8,5 @@
 .cs-face > .seg { display: grid; width: 100%; }
 /* 押さない札（比べる日の札）：形は押せる札と同じ、押せる見た目（手の形）だけ外す。 */
 .dg-tile-btn.btn.static { cursor: default; }
+/* 差はこの日の数のすぐ右（12/18 初見の予行のあと）。色は付けない（design-system 2.1）。 */
+.dg-tile .cs-ov-d { margin-left: var(--space-2); font-size: var(--size-sm); font-variant-numeric: tabular-nums; }

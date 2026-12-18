@@ -5,6 +5,7 @@ import { type ButtonHTMLAttributes, type CSSProperties, Fragment, type MouseEven
 import { dayTone } from "../../shared/holidays";
 import type { Confidence } from "../../shared/confidence";
 import { formatNumber } from "../../shared/numbers";
+import { SOURCE_TAGS, SOURCE_TEXT, type SourceTag, tagWord } from "../sourceTag";
 import { type BandMark, barLook, barPath, type DataColor, type LineDay, type LineKind, type LineLook, lineLook, RADIUS, SHAPE } from "../design/tokens";
 import { dateLabel, digitsOf, monthDay, num, phraseBreak, weekdayOf } from "../design/format";
 
@@ -226,12 +227,17 @@ export function IconButton({ label, onClick, children, size = "md", disabled }: 
 export type Kind = "確定" | "暫定" | "速報" | "府県" | "週間" | "補完";
 
 /** Status of a day's values: where they came from. */
-export function Badge({ kind, confidence }: { kind: Kind | "今日" | "昨日" | "明日"; confidence?: Confidence | null }) {
+/**
+ * 札。出どころの札は「予報」「観測」の言葉で書き、細かい種類（府県・確定 …）と説明は title と読み上げに（12/18 初見の予行、src/sourceTag.ts tagWord）。
+ * detail は細かい種類をそのまま書く所（予報の履歴・雨の答え合わせなど、府県と週間を見分ける所）。
+ */
+export function Badge({ kind, confidence, detail = false }: { kind: Kind | "今日" | "昨日" | "明日"; confidence?: Confidence | null; detail?: boolean }) {
   const forecast = kind === "府県" || kind === "週間" || kind === "補完";
   const cls = forecast ? "forecast" : kind === "暫定" || kind === "速報" ? "provisional" : kind === "確定" ? "actual" : "relative";
+  const src = (SOURCE_TAGS as string[]).includes(kind) ? (kind as SourceTag) : null;
   return (
-    <span className={`badge ${cls}`}>
-      {kind}
+    <span className={`badge ${cls}`} {...(src && !detail ? { title: `${src}：${SOURCE_TEXT[src]}` } : {})}>
+      {src && !detail ? tagWord(src) : kind}
       {forecast && confidence && <Conf value={confidence} jma={kind !== "補完"} />}
     </span>
   );

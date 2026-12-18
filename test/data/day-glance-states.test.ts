@@ -65,9 +65,10 @@ describe("ひと目の気圧の幅（R-07）", () => {
 // 状態の見せ方 S9（12/12 J1）：時間ごとの記録は読めたが値が無いとき、「値なし」ではなく無いわけ（正本 whyMissing の名前）を言う。
 describe("ひと目の札：値が無いときは無いわけ（S9）", () => {
   const noPressure = (raw: string) => ({ state: "ready", rows: Array.from({ length: 24 }, (_, i) => ({ ...hour(i + 1, 0), pressure: null, raw: { pressure: raw } }) as unknown as WeatherRow) });
-  it("元の表が × なら「欠測」、/// なら「観測値なし」、空欄なら「判定できない」", () => {
-    const got = ["×", "///", ""].map((raw) => tile(glance(noPressure(raw)), "気圧", "空気").match(/欠測|観測値なし|判定できない|値なし/)?.[0] ?? "なし");
-    expect(got.join(" ")).toBe("欠測 観測値なし 判定できない");
+  // 空欄（判定できない）は、札では「記録から値を確かめられません」と言う（12/18 初見の予行：「判定できない」の 1 語は壊れて見えた）。
+  it("元の表が × なら「欠測」、/// なら「観測値なし」、空欄なら「記録から値を確かめられません」（判定できない）", () => {
+    const got = ["×", "///", ""].map((raw) => tile(glance(noPressure(raw)), "気圧", "空気").match(/欠測|観測値なし|記録から値を確かめられません|判定できない|値なし/)?.[0] ?? "なし");
+    expect(got.join(" ")).toBe("欠測 観測値なし 記録から値を確かめられません");
   });
 });
 

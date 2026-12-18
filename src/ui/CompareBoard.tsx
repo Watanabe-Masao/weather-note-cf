@@ -16,7 +16,7 @@ import { dayRole, diffDays, matchDate, needsRewindow, stripWindow } from "../com
 import type { WeatherStore } from "../data/store";
 import { restTempFor } from "./restTemp";
 import { type ChartSeries, tableSeries } from "../chartMetrics";
-import { dayText, isJmaConfidence, OM_BIAS_NOTE, omValue, SOURCE_TAGS, SOURCE_TEXT, sourceTag } from "../sourceTag";
+import { dayText, isJmaConfidence, OM_BIAS_NOTE, omValue, SOURCE_TAGS, SOURCE_TEXT, sourceTag, tagWord, type SourceTag } from "../sourceTag";
 import { formatValue, type Metric, metricById } from "../metrics";
 import type { ViewState } from "../state";
 import type { CalendarSide } from "./CalendarModal";
@@ -219,7 +219,7 @@ export function Column({
         {state === "ready" && <TyphoonTag date={date} />}
       </span>
       <span className={state === "error" ? "cell-kind failed" : "cell-kind"}>
-        {state === "outside" ? "範囲外" : state === "error" ? "取得失敗" : kindLabel(store, station, date)}
+        {state === "outside" ? "範囲外" : state === "error" ? "取得失敗" : <KindWord tag={kindLabel(store, station, date)} />}
         {state === "ready" && confidenceOfRow(day?.row) && <Conf value={confidenceOfRow(day?.row)!} jma={isJmaConfidence(day?.row)} />}
       </span>
       {rows.map(({ s, unit, hourly }) => {
@@ -339,6 +339,11 @@ function Labels({
   );
 }
 
+/** 表の列の出どころ：「予報」「観測」の言葉で、細かい種類と説明は title と札の説明（ⓘ）に（12/18 初見の予行）。 */
+function KindWord({ tag }: { tag: SourceTag | "" }) {
+  return tag ? <span title={`${tag}：${SOURCE_TEXT[tag]}`}>{tagWord(tag)}</span> : null;
+}
+
 /** 札の説明（ⓘ で開く）：札ごとに、どこの値か。 */
 function SourceLegend({ station }: { station: string }) {
   return (
@@ -347,9 +352,11 @@ function SourceLegend({ station }: { station: string }) {
         {SOURCE_TAGS.map((t) => (
           <div key={t}>
             <dt>
-              <span className={`badge ${t === "府県" || t === "週間" || t === "補完" ? "forecast" : t === "確定" ? "actual" : "provisional"}`}>{t}</span>
+              <span className={`badge ${t === "府県" || t === "週間" || t === "補完" ? "forecast" : t === "確定" ? "actual" : "provisional"}`}>{tagWord(t)}</span>
             </dt>
-            <dd>{SOURCE_TEXT[t]}</dd>
+            <dd>
+              {t}：{SOURCE_TEXT[t]}
+            </dd>
           </div>
         ))}
         <div>
