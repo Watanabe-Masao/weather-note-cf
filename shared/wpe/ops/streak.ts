@@ -32,7 +32,9 @@
 //     ST-06 空・全部分からない＝足りない。重複・逆順・飛び＝断る（日の続き）。正しくない日付は op.ts の checkSeries が断る。
 //     ST-07 unknownDays は edge の次の日から終わりの日まで（edge が無ければ系列の全部）の分からない日。expected は系列の全部の日、used は使えた日。
 //     ST-08 系列の頭は観測の始まりとしない（反対の状態の日が無ければ上は開く）。観測の始まりが分かっている場合の扱いは決めていない。
-//     ST-T17 予報の行（pending）が入っていれば断る（観測の続きに予報を混ぜない）。
+//     R4-06（12/18 外部レビュー R4・渡辺さん「観測の問いでは不明として扱い、理由を保持する」）：予報の行（pending）は断らず（投げず）、
+//           分からない日にする（観測の続きに予報を混ぜない。理由は excluded の why "pending" に残る）。前は ST-T17 で投げていた。
+//     R4-07（同）：疑問値（#）は確定的な演算に使わない（doubtful: "exclude"。分からない日になり、理由は excluded の why "doubtful"）。
 //   打ち切りの値は外す（分からない日）：雨の「以上」の値でも成り立つと決めない（agg.count と同じ、慎重な側）。
 import { defineOp, type Point } from "../op";
 
@@ -49,6 +51,7 @@ export const aggStreak = defineOp({
   // 材料は今は雨だけ（使う意味が雨だけ。日照・最高・最低は使う所ができたときに足す）
   needs: ["day.rain"],
   time: ["sum"],
+  doubtful: "exclude",
   params: {
     atLeast: { value: 1, unit: "（系列の単位）", basis: "既定は雨の日（1 mm 以上）" },
     meets: { value: 0, unit: "（0 か 1）", basis: "1＝満たす日・0＝満たさない日", min: 0, max: 1, int: true },
@@ -63,8 +66,6 @@ export const aggStreak = defineOp({
     if (s.frame && nextDay(end) !== s.frame.to.slice(0, 10)) throw new Error(`agg.streak：終わりの日 ${end} が期間の最後でない`);
     // ST-05：終わりの日が取得の時点でまだ終わっていなければ断る（途中の日を終わった日として数えない）
     if (s.asOf && s.asOf.cutoff.slice(0, 16) < `${nextDay(end)}T00:00`) throw new Error(`agg.streak：${end} は取得の時点で終わっていない`);
-    // ST-T17：予報の行を観測の続きに入れない
-    if (s.points.some((x) => "none" in x.val && x.val.none === "pending")) throw new Error("agg.streak：予報の行がある");
     const byT = new Map<string, Point>(pts.map((x) => [x.t, x]));
     const want = p.meets === 1;
     // 終わりの日から 1 日ずつさかのぼる。state：true＝数える状態、false＝反対の状態、null＝分からない
