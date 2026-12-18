@@ -20,6 +20,7 @@ import { type ReactNode, useId, useRef } from "react";
 import { FIGURE, type FigureSize, heatFill } from "../../design/figure";
 import { barLook, barPath, lineLook, STROKE } from "../../design/tokens";
 import { ForecastHatch } from "../kit";
+import { linePath } from "./scale";
 import { useDrawnWidth } from "../useDrawnWidth";
 import "./figures.css";
 
@@ -327,6 +328,8 @@ export function HeatGrid({
   rows,
   steps = 5,
   cols = [],
+  onCell,
+  picked = null,
   label,
 }: {
   size?: FigureSize;
@@ -338,6 +341,10 @@ export function HeatGrid({
   steps?: 3 | 5;
   /** 列の字：その列（0 から）の左端に置く。 */
   cols?: { at: number; text: string }[];
+  /** ますを押したとき（行・列の番号と、押したます）。吹き出し（FloatNote）で値を出す所に使う。 */
+  onCell?: (row: number, col: number, target: Element) => void;
+  /** 選んでいるます（枠で囲む）。 */
+  picked?: { row: number; col: number } | null;
   label: string;
 }) {
   const rh = FIGURE.cell.row[size];
@@ -351,7 +358,22 @@ export function HeatGrid({
         return (
           <>
             {rows.map((row, ri) => (
-              <g key={ri} data-row={ri}>
+              <g
+                key={ri}
+                data-row={ri}
+                onClick={
+                  onCell &&
+                  ((e) => {
+                    // 行の中のどこを押しても、その横の位置のますを選ぶ（ますは小さいので、行の高さ全部を押せる所にする）。
+                    const cellsEl = Array.from(e.currentTarget.querySelectorAll("[data-cell]"));
+                    const hit = cellsEl.findIndex((r) => e.clientX <= r.getBoundingClientRect().right);
+                    const ci = hit < 0 ? cellsEl.length - 1 : hit;
+                    const el = cellsEl[ci];
+                    if (el) onCell(ri, ci, el);
+                  })
+                }
+              >
+                {onCell && <rect x={g.x0} y={ri * rh} width={g.x1 - g.x0} height={rh} className="fig-hit" />}
                 {size !== "s" && (
                   <text x={0} y={ri * rh + rh - 3} className="chart-tick">
                     {row.label}
@@ -367,6 +389,7 @@ export function HeatGrid({
                 })}
               </g>
             ))}
+            {picked && <rect data-picked x={g.x0 + picked.col * step - STROKE.hair} y={picked.row * rh - STROKE.hair} width={step - FIGURE.cell.gap + STROKE.focus} height={rh - FIGURE.cell.gap + STROKE.focus} rx={FIGURE.cell.radius} className="fig-picked" />}
             {cols.map((c) => (
               <text key={c.at} x={g.x0 + c.at * step} y={rows.length * rh + rulerH - 2} className="chart-tick">
                 {c.text}
@@ -436,6 +459,7 @@ export function FlowFigure({
   compare,
   now = null,
   forecastFrom = null,
+  smooth = true,
   start,
   mid,
   end,
@@ -444,6 +468,8 @@ export function FlowFigure({
   size?: FigureSize;
   color: string;
   scale: FigureScale;
+  /** 点の間を行き過ぎない滑らかな曲線でつなぐ（false は折れ線）。 */
+  smooth?: boolean;
   /** 時間の順の値。null で線は切れる（つながない）。 */
   points: V[];
   /** 比べる日（破線）。 */
@@ -473,7 +499,7 @@ export function FlowFigure({
               out.push(<circle key={`${day}-${run[0].i}`} data-lone={day} cx={xOf(run[0].i)} cy={yOf(run[0].v)} r={look.strokeWidth} fill={day === "target" ? look.stroke : "none"} stroke={day === "target" ? "none" : look.stroke} opacity={look.opacity} />);
             else if (run.length > 1)
               out.push(
-                <path key={`${day}-${run[0].i}`} data-line={day} d={run.map((p, k) => `${k ? "L" : "M"}${xOf(p.i)},${yOf(p.v)}`).join("")} fill="none" stroke={look.stroke} strokeWidth={look.strokeWidth} strokeDasharray={look.strokeDasharray} strokeLinecap={look.strokeDasharray ? "butt" : "round"} strokeLinejoin="round" opacity={look.opacity} />,
+                <path key={`${day}-${run[0].i}`} data-line={day} d={linePath(run.map((p) => ({ x: xOf(p.i), y: yOf(p.v) })), smooth)} fill="none" stroke={look.stroke} strokeWidth={look.strokeWidth} strokeDasharray={look.strokeDasharray} strokeLinecap={look.strokeDasharray ? "butt" : "round"} strokeLinejoin="round" opacity={look.opacity} />,
               );
             run = [];
           };

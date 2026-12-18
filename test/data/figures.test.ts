@@ -165,3 +165,38 @@ describe("統計の図", () => {
     expect(s).toMatch(/data-dev="low"[^>]*fill="#409ded"/);
   });
 });
+
+describe("吹き出し（FloatNote）", () => {
+  it("閉じているとき・押した所が無いときは何も出さない（サーバー側の描画でも落ちない）", async () => {
+    const { FloatNote } = await import("../../src/ui/figures/FloatNote");
+    expect(html(createElement(FloatNote, { anchor: null, open: true, onClose: () => {}, children: "x" }))).toBe("");
+    expect(html(createElement(FloatNote, { anchor: null, open: false, onClose: () => {}, children: "x" }))).toBe("");
+  });
+});
+
+describe("ものさしと曲線（d3-scale・d3-shape）", () => {
+  it("niceScale：両端をきりのいい値にし、目盛りは両端の中", async () => {
+    const { niceScale } = await import("../../src/ui/figures/scale");
+    const { scale, ticks } = niceScale(9.8, 24.8);
+    expect(scale).toEqual({ lo: 5, hi: 25 });
+    expect(ticks).toEqual([5, 10, 15, 20, 25]);
+  });
+  it("linePath：滑らかな線は点を必ず通り、点の値より上にも下にも膨らまない（無い山や谷を作らない）", async () => {
+    const { linePath } = await import("../../src/ui/figures/scale");
+    const pts = [{ x: 0, y: 10 }, { x: 10, y: 10 }, { x: 20, y: 0 }, { x: 30, y: 0 }];
+    const d = linePath(pts);
+    expect(d.startsWith("M0,10")).toBe(true);
+    const ys = [...d.matchAll(/-?\d+(?:\.\d+)?,(-?\d+(?:\.\d+)?)/g)].map((m) => Number(m[1]));
+    expect(ys.every((y) => y >= 0 && y <= 10)).toBe(true);
+    expect(linePath(pts, false)).toBe("M0,10L10,10L20,0L30,0");
+  });
+});
+
+describe("動きの基本", () => {
+  it("viewTransition：使えない所では、そのまま切り替える（結果は同じ）", async () => {
+    const { viewTransition } = await import("../../src/ui/figures/motion");
+    let n = 0;
+    viewTransition(() => n++);
+    expect(n).toBe(1);
+  });
+});

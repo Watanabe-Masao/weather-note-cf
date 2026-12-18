@@ -39,3 +39,6 @@ export function heatFill(color: string, level: number, steps: 3 | 5 = 5): string
   const pct = level <= 1 ? ramp[0] : (ramp[level - 1] ?? ramp[ramp.length - 1]);
   return `color-mix(in srgb, ${color} ${pct}%, var(--surface-inset))`;
 }
+
+/** 吹き出し（FloatNote）：押した所との間、画面の端との間、矢の大きさと角からの距離（px）。 */
+export const FLOAT = { gap: 8, edge: 8, arrow: 8, arrowInset: 10 } as const;
