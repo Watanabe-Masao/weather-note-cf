@@ -42,7 +42,7 @@ import {
   lentMark,
   lentNote,
 } from "../dayDetail";
-import { averageWord, devPairDiff, fewDaysNote, hourDiff, hourValueWhy, jmaDiffCell, jmaSameHour, pairDiff } from "../hourCompareRead";
+import { averageWord, dayMaxPair, devPairDiff, fewDaysNote, hourDiff, hourValueWhy, jmaDiffCell, jmaSameHour, pairDiff } from "../hourCompareRead";
 import { barLook, barPath, type DataColor, DATA, LIGHT_LEVELS, LINE, type LineLook, lineLook, onSkyVars } from "../design/tokens";
 import { NoValue } from "./NoValue";
 import type { NoValueWhy } from "../../shared/availability";
@@ -265,6 +265,11 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
   };
   // 中央値は、その時刻に値のあった日の数が期間より少ないときだけ「（5日）」と添える（記録は HourPoint の n）。
   const daysNote = fewDaysNote(metricId, [avgMain, avgOther].map((s) => s?.[shownHour - 1]?.n), avgWindow);
+  // 予報の日の札の最高と線の最高（V02）：別の量なので、出どころつきで並べるだけ（差は言わない）。
+  const maxOf = (d: string | null | undefined, hv: typeof hours | null | undefined) => (metricId === "temp" && d && hv?.state === "ready" ? dayMaxPair(store?.getDay(station, d).row, hv.rows) : null);
+  const [mxA, mxB] = [maxOf(date, hours), maxOf(other, otherHours)];
+  // 片側だけ札が気象庁の予報のとき、もう片側は空白（値が無いのではなく、並べる物が無い。行の高さは保つ）。
+  const mx = (p: typeof mxA, k: "tag" | "line") => (p ? formatNumber(p[k], 1) : "\u00a0");
   const jmaCell = jmaDiffCell({ observed: at(main), forecastHour: !!main[shownHour - 1]?.forecast, jmaSame: jmaAt(shownHour), jmaNear: jmaNear(shownHour), unit: metric.unit });
   // Same month and day a year apart would read "11/10" twice: the comparison day keeps its year.
   const mainLabel = dateLabel(date, { weekday: false });
@@ -317,6 +322,12 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
                   b: "—",
                   diff: "",
                 },
+              ]
+            : []),
+          ...(mxA || mxB
+            ? [
+                { key: "tagMax", label: "最高・気象庁", color: "var(--ink-secondary)", a: mx(mxA, "tag"), b: other ? mx(mxB, "tag") : "\u00a0", diff: "" },
+                { key: "lineMax", label: "線の山・毎正時", color: "var(--ink-secondary)", a: mx(mxA, "line"), b: other ? mx(mxB, "line") : "\u00a0", diff: "" },
               ]
             : []),
           // The same hour over each day's own weeks before it, and how far the day is from that.

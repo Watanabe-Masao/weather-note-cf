@@ -162,18 +162,23 @@ function nearInsight(kind: "day.flowBack" | "day.flowAhead", section: "back" | "
     facts,
     text: sentence(items, false),
     head: sentence([top], true),
-    // 短い形：「昨日（15時まで） 今日より −1.9℃」「明日（12/14） 今日の予報より +4.0℃」（前からの「今日より +6.3℃」の形。数は差の 1 つ）。
-    rows: items.map((i) => ({ k: i.who, v: !i.from ? i.short : i.short === "ほぼ同じ" ? `${i.from}とほぼ同じ` : `${i.from}より ${i.short}`, fc: i.fc })),
+    // 短い形：「昨日（15時まで） 今日より 1.9℃低い」「明日（12/14） 今日の予報より 4.0℃高い」（主語はその日。符号で言わない：V09、12/18）。
+    rows: items.map((i) => ({ k: i.who, v: !i.from ? i.short : i.short === "ほぼ同じ" ? `${i.from}とほぼ同じ` : i.short.startsWith("同じ") ? `${i.from}と${i.short}` : `${i.from}より ${i.short}`, fc: i.fc })),
   };
 }
 
 /**
- * 前後の日の比べの短い形の数（その日 − 見ている日）：「+1.9℃」「−1.5℃以下」「ほぼ同じ」。差が出せないときは相手の値「17.0℃」、
+ * 前後の日の比べの短い形（主語はその日。その日 − 見ている日の差を言葉で）：「1.9℃高い」「1.5℃以上低い」「ほぼ同じ」。差が出せないときは相手の値「17.0℃」、
  * 値も無ければ空。1 日の画面の比べの行と、ひと目の差の棒（src/ui/nearBars/NearBars.tsx）が同じ言葉を使う。
+ * 符号（+・−）では言わない（表示の矛盾の審査 V09、12/18 渡辺さん「1日の画面の数を言葉に」）：比較の画面の差は「対象 − 比較」で、
+ * 同じ「今日と昨日」の差が画面で逆の符号に見えた。言葉なら、どちらの日が高いかを取り違えない。
  */
 export function nearShort(v: NearView): string {
   if (!v.vsSeen) return v.partnerValue ? `${f1(v.partnerValue.v)}℃` : "";
   const { d, kind } = v.vsSeen;
   if (kind === "fixed" && Math.abs(d) < P.flow.same) return "ほぼ同じ";
-  return `${d > 0 ? "+" : d < 0 ? "−" : "±"}${f1(Math.abs(d))}℃${kind === "lower" ? "以上" : kind === "upper" ? "以下" : ""}`;
+  // 下限（d 以上）・上限（d 以下）で差が 0：向きは「同じか高い」「同じか低い」までしか言えない。
+  if (d === 0) return kind === "lower" ? "同じか高い" : kind === "upper" ? "同じか低い" : "同じ";
+  // 下限で正（d 以上高い）・上限で負（|d| 以上低い）は「以上」。向きの決まらない組（下限で負など）は nearView が vsSeen を作らない。
+  return `${f1(Math.abs(d))}℃${kind === "fixed" ? "" : "以上"}${d > 0 ? "高い" : "低い"}`;
 }

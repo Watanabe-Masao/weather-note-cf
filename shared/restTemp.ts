@@ -22,14 +22,18 @@ export function restAhead(key: "max" | "min", so: number | null, rest: RestTemp 
   return rest.complete ? null : "このあと変わることがある";
 }
 
-/** 添え書きの全部：「このあと（◯〜24時）の予報は ◯℃」と、restAhead の言葉。どちらも無ければ undefined。 */
+/**
+ * 添え書きの全部：「◯〜24時の予報は ◯℃」と、restAhead の言葉。どちらも無ければ undefined。
+ * 括弧の中に置かれる文なので、括弧を持たない（rd-25、12/18 渡辺さん「勧めで」：括弧の二重をやめる）。
+ * 2 つを並べるときは、変わるのが気温だと主語を言う（「予報は…、まだ下がりそう」では予報が下がるように読める）。
+ */
 export function restNote(key: "max" | "min", so: number | null, rest: RestTemp | null, digits: number): string | undefined {
   const parts: string[] = [];
   if (rest && rest.min != null && rest.max != null) {
     const range = roundJma(rest.min, digits) === roundJma(rest.max, digits) ? formatNumber(rest.min, digits) : `${formatNumber(rest.min, digits)}〜${formatNumber(rest.max, digits)}`;
-    parts.push(`このあと（${rest.from}〜${rest.to}時）の予報は ${range}℃`);
+    parts.push(`${rest.from}〜${rest.to}時の予報は ${range}℃`);
   }
   const ahead = restAhead(key, so, rest, digits);
-  if (ahead) parts.push(ahead);
+  if (ahead) parts.push(parts.length ? `気温は${ahead}` : ahead);
   return parts.length ? parts.join("、") : undefined;
 }

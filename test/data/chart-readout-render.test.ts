@@ -49,10 +49,11 @@ describe("グラフの読み取り：差の 1 文と値の表で同じ資料不�
   });
 });
 
-// 今日の答えとの重なり（12/17 段3）：比較の画面のシートで、今日を前年の同じ日付と比べているとき、差の 1 文は上の今日の答えが言う。
+// 今日の答えとの重なり（12/17 段3）：比較の画面のシートで、今日を今日の答えと同じ相手と比べているとき、差の 1 文は上の今日の答えが言う。
+// todayAnswered は今日の答えの相手の日（12/18 から比べ方に合わせる。画面では App の partner(today)）。
 // シートは表の数だけを残し、同じ差の 2 回目の文を言わない。今日の答えが出ていない（広げた表）・ほかの日・ほかの相手は、今までどおり文を言う。
 describe("グラフの読み取り：今日の答えと同じ差を 2 回言わない", () => {
-  const html = (target: string, partner: string, todayAnswered: boolean | undefined) => {
+  const html = (target: string, partner: string, todayAnswered: string | null) => {
     const rows: Record<string, WeatherRow> = { [target]: day(target, 12.3, false), [partner]: day(partner, 10.0, false) };
     const store = {
       getDay: (_s: string, d: string) => (rows[d] ? { state: "ready", row: rows[d], kind: "fixed" } : { state: "ready", row: null }),
@@ -74,15 +75,15 @@ describe("グラフの読み取り：今日の答えと同じ差を 2 回言わ�
     }
   };
   it("今日の答えが出ていて、今日を前年の同じ日付と比べている：文は言わず、表の数は残す", () => {
-    expect(html(T, P, true)).toBe("（文なし）｜12.3 10.0 +2.3");
+    expect(html(T, P, P)).toBe("（文なし）｜12.3 10.0 +2.3");
   });
   it("今日の答えが出ていない（広げた表など）：今までどおり文を言う", () => {
-    expect(html(T, P, false)).toBe("最高は前年より 2.3℃ 高い｜12.3 10.0 +2.3");
+    expect(html(T, P, null)).toBe("最高は前年より 2.3℃ 高い｜12.3 10.0 +2.3");
   });
   it("相手が前年の同じ日付でない（前年同曜日 ’25/11/11）：文を言う", () => {
-    expect(html(T, "2025-11-11", true)).toBe("最高は前年より 2.3℃ 高い｜12.3 10.0 +2.3");
+    expect(html(T, "2025-11-11", P)).toBe("最高は前年より 2.3℃ 高い｜12.3 10.0 +2.3");
   });
   it("見ている日が今日でない（11/9 と ’25/11/9）：文を言う", () => {
-    expect(html("2026-11-09", "2025-11-09", true)).toBe("最高は前年より 2.3℃ 高い｜12.3 10.0 +2.3");
+    expect(html("2026-11-09", "2025-11-09", P)).toBe("最高は前年より 2.3℃ 高い｜12.3 10.0 +2.3");
   });
 });

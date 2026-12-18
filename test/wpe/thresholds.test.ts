@@ -28,6 +28,9 @@ describe("判定条件の定義（意味ごとに 1 つ）", () => {
       [TH.hourRainAny, [-0.1, 0, 0.1], [false, false, true]],
       [TH.sunnyDay, [5.9, 6.0, 6.1], [false, true, true]],
       [TH.wideRangeDay, [9.9, 10.0, 10.1], [false, true, true]],
+      [TH.estimatedSunny, [0.59, 0.6, 0.61], [false, true, true]],
+      [TH.estimatedPartlySunny, [0.24, 0.25, 0.26], [false, true, true]],
+      [TH.estimatedRainyDay, [0.9, 1.0, 1.1], [false, true, true]],
     ];
     for (const [th, vs, want] of cases) expect(vs.map((v) => meets(th, v)), th.id).toEqual(want);
     expect(cases.length).toBe(Object.keys(TH).length);
@@ -46,6 +49,10 @@ describe("判定条件の定義（意味ごとに 1 つ）", () => {
       visPoor: ["<", 5],
       sunnyDay: [">=", 6],
       wideRangeDay: [">=", 10],
+      // 12/18 V15：shared/dayWeather.ts の直書き（SUNNY_SHARE 0.6・CLOUDY_SHARE 0.25・RAINY_MM 1）を移した（値と向きは同じ）
+      estimatedSunny: [">=", 0.6],
+      estimatedPartlySunny: [">=", 0.25],
+      estimatedRainyDay: [">=", 1],
     };
     expect(Object.fromEntries(Object.entries(TH).map(([k, t]) => [k, [t.cmp, t.value]]))).toEqual(before);
     expect(WORD_BOUNDS).toEqual({ tempSame: { month: 0.5, year: 0.3 }, rainSame: { month: { mm: 5, share: 0.15 }, year: { mm: 30, share: 0.1 } }, sunRatio: { month: { more: 1.1, less: 0.9 }, year: { more: 1.05, less: 0.95 } }, sunLittle: 1, trendFlat: 1 });

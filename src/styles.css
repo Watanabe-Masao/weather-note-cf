@@ -6451,7 +6451,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* 頭の右の短い言葉（読み込み中・値なし など）は語の途中で折らない。入らなければ言葉ごと次の行へ（R-06）。 */
 .dg-tile-head > span:last-child:not(:first-child) { text-align: right; margin-left: auto; white-space: nowrap; }
 .dg-radar { font-size: var(--size-xs); line-height: 1.4; }
-.dg-lead-note, .insight-lead-note { font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.4; }
+.insight-lead-note { font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.4; }
 .insight-lead-note { margin: 0; }
 .dg-temps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
 .dg-t { display: grid; gap: var(--space-1); min-width: 0; }
