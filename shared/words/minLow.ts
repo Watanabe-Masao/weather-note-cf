@@ -9,7 +9,7 @@
 // - 予報の最低は言い方を持たない（主張の側でも断る。W2-04）。
 import { addDays, daysBetween } from "../dates";
 import { claimKeyText } from "../claims/period";
-import { seasonOf, seasonSoFarFrame } from "../seasonWalk";
+import { seasonOf, seasonSoFarFrame } from "../seasonCalendar";
 import type { Claim } from "../claims/types";
 import { formatNumber } from "../numbers";
 import type { Condition, FormKey, WordRule } from "./rule";
@@ -94,16 +94,34 @@ const rule = (id: string, d: Day, conds: Condition<MinLowInput>[], text: string)
   forms: { [d === "today" ? "soFar" : "observed"]: text },
   formOf,
   bind,
-  // 使った主張の鍵（地点・対象の日・期間・両側の定義と版を含む。R5-08）
-  // 2 つ目はデータの版：同じ鍵でも、期間の取得の時点・両側の値・今日ここまでの時刻が違えば別の根拠（R5-T21・R6-T10、観測の訂正もここで分かる）。
-  evidence: (i) => {
-    const l = i.claim.conds.lowest;
-    const m = i.claim.marks;
-    return [claimKeyText(i.claim.key), `data:low=${l?.v ?? ""}@${l?.asOf ?? ""}|target=${i.claim.conds.pairA ?? ""}${m.soFar ? `@${m.soFarUntil ?? ""}` : ""}`];
-  },
+  // 使った主張の鍵（地点・対象の日・期間・両側の定義と版を含む。R5-08）と、主張の状態の版（R7-03）。
+  evidence: (i) => [claimKeyText(i.claim.key), lowStateText(i.claim)],
   fallbackIds: [],
   tests: ["test/words/minLow.test.ts"],
 });
+
+/**
+ * 主張の状態の版（R7-03）：言葉を選んだときの主張の中身を、決まった欄と順の JSON にした物。
+ * 同じ鍵でも、両側の値・種類、いちばん低い日と同じ値の日数、採否（予定・使った・不明・速報・使わなかった日）、
+ * 期間の取得の時点、今日ここまでの時刻、速報の印、比べの答えのどれかが違えば別の文字列になる（R5-T21・R6-T10・R7-T09〜T14）。
+ * 同じ主張を作り直せば同じ文字列（欄の順は下の並びで固定。excluded は WPE の採否の並び＝日付順のまま）。
+ */
+export function lowStateText(c: Claim): string {
+  const l = c.conds.lowest;
+  const m = c.marks;
+  const state = {
+    v: 1,
+    target: { v: c.conds.pairA ?? null, kind: l?.kinds?.target ?? null },
+    low: l ? { v: l.v, kind: l.kinds?.low ?? null, t: l.t, same: l.same } : null,
+    diff: { kind: c.value.kind, v: c.value.v },
+    adoption: l ? { expected: l.expected, used: l.used, unknownDays: l.unknownDays, limited: l.limited, excluded: (l.excluded ?? []).map((e) => [e.date, e.why]) } : null,
+    asOf: l?.asOf ?? null,
+    soFarUntil: m.soFar ? (m.soFarUntil ?? null) : null,
+    provisional: m.provisional === true,
+    checked: l?.checked ?? null,
+  };
+  return `state:${JSON.stringify(state)}`;
+}
 
 export const MIN_LOW: readonly WordRule<MinLowInput>[] = [
   rule("temp.min.today.toRecord", "today", [kind("upper"), sign(">")], "今日ここまでの最低気温は、今冬（{from} から {days} 日間）のいちばん低い最低気温まで、あと {x}℃"),

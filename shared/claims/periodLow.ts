@@ -4,7 +4,7 @@
 //
 // 意味の契約（数-1）：
 //   入力：対象の日の最低の主張（shared/claims/day.ts dayValueClaim、item min・帯なし）、地点、今冬の日々（AggDay、行の無い日も入れる）。
-//   期間：「今冬」は shared/seasonWalk.ts seasonOf の季節の初めの日から、対象の日の前の日まで（seasonLowFrame）。対象の日は期間に入れない。
+//   期間：「今冬」は shared/seasonCalendar.ts seasonOf の季節の初めの日から、対象の日の前の日まで（seasonLowFrame）。対象の日は期間に入れない。
 //   期間の答えはここで WPE の入口（aggregateOf("period.lowestMin", 地点, 日々, frame)）を呼んで作る。呼んだ地点・期間・意味と答えが
 //     離れないようにするため（R5-01：呼ぶ側が別の地点・別の期間の答えを渡せない）。日々は期間の日を 1 日ずつ全部持つこと（欠けた日は行なしで）。
 //   受ける答え（R5-02、許した物だけ）：演算は意味の台帳の period.lowestMin のもの（今は agg.extreme@2）で、欄は最低、変数は day.min、
@@ -22,7 +22,7 @@
 //   差の値（value.v）は見せる差と同じ数（刻みの上なので丸める前の差と等しい。浮動小数の誤差を残さない、R6-01）。
 //   値の無いとき：対象の日が不明 → そのわけ、期間に使える日が無い → short。
 import { addDays, daysBetween } from "../dates";
-import { seasonSoFarFrame } from "../seasonWalk";
+import { seasonSoFarFrame } from "../seasonCalendar";
 import { roundJma } from "../numbers";
 import { meaningOf } from "../wpe/ledger";
 import { type AggDay, aggregateOf } from "../wpe/publicPeriod";
@@ -40,7 +40,7 @@ export const PERIOD_LOW_MEANING = "period.lowestMin";
 const OPS_OK: readonly string[] = ["agg.extreme@2"];
 const SOURCE = "期間のいちばん低い値との比べ（shared/claims/periodLow.ts。対象の日は shared/claims/day.ts、期間は意味 period.lowestMin を WPE の入口で）";
 
-/** 今冬（その日を含む季節の初めの日から、その日の前の日まで）の frame。正本は shared/seasonWalk.ts seasonSoFarFrame（R6-06）。 */
+/** 今冬（その日を含む季節の初めの日から、その日の前の日まで）の frame。正本は shared/seasonCalendar.ts seasonSoFarFrame（R6-06・R7-01）。 */
 export const seasonLowFrame = seasonSoFarFrame;
 
 export interface PeriodLowInput {
@@ -132,7 +132,7 @@ export function periodLowDiffClaim(p: PeriodLowInput): Claim {
   const checked: "higher" | "equal" | "lower" | "unknown" = c.limited > 0 ? "unknown" : d > 0 ? "higher" : d < 0 ? "lower" : "equal";
   // 使わなかった日とわけは WPE の採否（adoption）から（R6-05・R5-07：集計し直さない）。asOf は期間の値の取得の時点（使った日の取得のいちばん遅い時刻）。
   const excluded = a.adoption?.excluded ?? [];
-  const lowest = { op: f.op, v: c.v, t: c.t, same: c.same, expected: c.expected, used: c.used, unknownDays: c.unknownDays, limited: c.limited, checked, request, excluded, ...(f.asOf ? { asOf: f.asOf.cutoff } : {}), shown: { target: shownT, low: shownL, d, digits } };
+  const lowest = { op: f.op, v: c.v, t: c.t, same: c.same, expected: c.expected, used: c.used, unknownDays: c.unknownDays, limited: c.limited, checked, request, excluded, ...(f.asOf ? { asOf: f.asOf.cutoff } : {}), kinds: { target: t.value.kind, low: lowKind } as const, shown: { target: shownT, low: shownL, d, digits } };
   return {
     ...base,
     // 差の値も見せる差と同じ正規化（R6-01：0.3 − 0.2 を 0.09999999999999998 にしない）。刻みの上の値なので、これが丸める前の差。

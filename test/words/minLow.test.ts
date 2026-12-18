@@ -9,7 +9,7 @@ import { periodLowDiffClaim, seasonLowFrame } from "../../shared/claims/periodLo
 import type { Claim } from "../../shared/claims/types";
 import type { WeatherRow } from "../../shared/types";
 import { fallbackErrors } from "../../shared/words/fallback";
-import { MIN_LOW, MIN_LOW_BY_ID, type MinLowInput } from "../../shared/words/minLow";
+import { lowStateText, MIN_LOW, MIN_LOW_BY_ID, type MinLowInput } from "../../shared/words/minLow";
 import { type FormKey, type WordContext, type WordRule, sayOneOf } from "../../shared/words/rule";
 import { addDays, daysBetween } from "../../shared/dates";
 import type { AggDay } from "../../shared/wpe/publicPeriod";
@@ -181,6 +181,50 @@ describe("R6-05・R5-T20・T21・R5-09 根拠と三値", () => {
     const b = sayOneOf(ALL, MIN_LOW_BY_ID, yday(1.3), BASE);
     expect([a.kind === "accepted" && a.wordId, b.kind === "accepted" && b.wordId]).toEqual(["temp.min.yesterday.record", "temp.min.yesterday.toRecord"]);
     expect(a.kind === "accepted" && b.kind === "accepted" && a.evidence[1] !== b.evidence[1]).toBe(true);
+  });
+  // R7-03：主張の状態の版。鍵（evidence[0]）が同じでも、保証・採否が変われば evidence[1] が変わる。
+  const ev = (i: MinLowInput) => {
+    const r = sayOneOf(ALL, MIN_LOW_BY_ID, i, BASE);
+    return r.kind === "accepted" ? { id: r.wordId, key: r.evidence[0], state: r.evidence[1] } : null;
+  };
+  const differ = (a: MinLowInput, b: MinLowInput) => {
+    const x = ev(a)!;
+    const y = ev(b)!;
+    expect(x.key).toBe(y.key);
+    expect(x.state).not.toBe(y.state);
+    return [x, y] as const;
+  };
+  it("R7-T09 いちばん低い日が変わっても値が同じ（12/9 の 1.2 → 12/15 の 1.2）なら、言葉は同じで根拠が違う", () => {
+    const moved = WINTER.map((v, i) => (i === 8 ? 1.9 : i === 14 ? 1.2 : v));
+    const [x, y] = differ(yday(1.8), yday(1.8, moved));
+    expect(x.id).toBe(y.id);
+    expect(JSON.parse(y.state.slice(6)).low).toEqual({ v: 1.2, kind: "fixed", t: "2026-12-15", same: 1 });
+  });
+  it("R7-T10 欠けた日が埋まれば（下限 → 確定）根拠が違う", () => {
+    const [x, y] = differ(yday(1.8, GAP), yday(1.8));
+    expect([JSON.parse(x.state.slice(6)).adoption.used, JSON.parse(y.state.slice(6)).adoption.used]).toEqual([15, 16]);
+  });
+  it("R7-T11 同じ値の日が増えれば（いちばん低い 1.2 が 2 日）根拠が違う", () => {
+    const twice = WINTER.map((v, i) => (i === 15 ? 1.2 : v));
+    const [x, y] = differ(yday(1.8), yday(1.8, twice));
+    expect(x.id).toBe(y.id);
+    expect(JSON.parse(y.state.slice(6)).low.same).toBe(2);
+  });
+  it("R7-T12 今日ここまでの時刻が進めば、値が同じでも根拠が違う", () => {
+    const at = (upTo: number) => mk({ ...row(TODAY, 1.8), type: "forecast", observed: { upTo, min: { n: upTo } } } as unknown as WeatherRow, period([...WINTER, 3]));
+    const [x, y] = differ(at(6), at(7));
+    expect(x.id).toBe(y.id);
+  });
+  it("R7-T13 期間の日の品質が変われば（速報で上限に）根拠が違う", () => {
+    const early = (d: string): Partial<WeatherRow> => (d === "2026-12-16" ? { provider: "JMA-recent", quality: { min: "partial" } } : {});
+    const a = yday(0.8);
+    const b = yday(0.8, WINTER, {}, early);
+    expect(JSON.parse(lowStateText(b.claim).slice(6)).adoption.limited).toBe(1);
+    expect(lowStateText(a.claim)).not.toBe(lowStateText(b.claim));
+  });
+  it("R7-T14 同じ主張を作り直せば根拠は同じ", () => {
+    expect(ev(yday(1.8))).toEqual(ev(yday(1.8)));
+    expect(ev(soFar(1.8))).toEqual(ev(soFar(1.8)));
   });
   it("R5-09 差が不明なら値の種類の条件は unknown（反証ではない）、種類が別なら violated", () => {
     const r = MIN_LOW_BY_ID.get("temp.min.yesterday.toRecord")!;

@@ -175,6 +175,8 @@ export interface ClaimConds {
     excluded?: { date: string; why: string }[];
     /** 期間の値の取得の時点（Finding.asOf.cutoff。同じ鍵でも、どの時点のデータから作ったかを分ける。R5-T21）。 */
     asOf?: string;
+    /** 両側の値の種類（対象の日：確定か上限、期間のいちばん低い値：確定か上限）。差の種類（value.kind）だけでは、どちらの側が上限かを分けられない（R7-03）。 */
+    kinds?: { target: "fixed" | "upper"; low: "fixed" | "upper" };
     shown?: { target: number; low: number; d: number; digits: number };
   };
 }
