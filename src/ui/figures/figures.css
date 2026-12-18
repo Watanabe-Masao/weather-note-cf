@@ -1,0 +1,37 @@
+/* 図の辞書（docs/design-system.md 4.1a）：札・カードの中の小さな図。色は役割ごとに 1 つ、透かしで弱めない（2.0b）。 */
+.fig { display: block; width: 100%; min-width: 0; }
+.fig svg { display: block; }
+.fig-ring { display: inline-flex; align-items: center; gap: var(--space-4); width: auto; }
+.fig-track { stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
+.fig-tick { stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
+.fig-none { stroke: var(--ink-disabled); stroke-width: var(--stroke-hair); fill: none; }
+.fig-band { fill: var(--chart-hatch); }
+.fig-hollow { fill: var(--surface-inset); }
+.fig-rest { fill: var(--chart-hatch); }
+.fig-ring-bg { stroke: var(--chart-hatch); }
+.fig-ring-mark { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
+.fig-cell-off { fill: var(--chart-grid); }
+.fig-cell-none { fill: none; stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
+.fig-legend { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-3) 0 0; font-size: var(--size-xs); color: var(--ink-secondary); }
+.fig-legend span { margin: 0 var(--space-2); }
+.fig-legend i { width: var(--space-7); height: var(--space-5); border-radius: var(--radius-tick); }
+.fig-legend .fig-legend-off { background: var(--chart-grid); }
+.fig-legend-none { margin-left: auto !important; display: inline-flex; align-items: center; gap: var(--space-2); }
+.fig-legend-none i { background: none; box-shadow: 0 0 0 var(--stroke-hair) var(--line-strong) inset; }
+
+/* 札の骨組み（FactCard）：どの札も同じ 4 段。①何の話か ②答え ③図 ④根拠。面は沈んだ面（4.13）の決まりを使う。 */
+.dg-tile.fact { display: grid; overflow: visible; grid-template-rows: auto auto auto auto; align-content: start; gap: var(--space-3); min-width: 0; padding: var(--space-5) var(--space-6); }
+.fact.wide { grid-column: 1 / -1; }
+.fact-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); font-size: var(--size-xs); font-weight: var(--weight-bold); color: var(--fact-tone, var(--ink-secondary)); white-space: nowrap; min-width: 0; }
+.fact-answer { display: flex; align-items: baseline; gap: var(--space-4); min-width: 0; }
+.fact-answer .fact-v { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-xl); line-height: 1.1; white-space: nowrap; }
+.fact.wide .fact-answer .fact-v { font-size: var(--size-lg); line-height: 1.35; white-space: normal; }
+.fact-answer .fact-v.none { color: var(--ink-disabled); }
+.fact-answer .fact-v small { font-weight: var(--weight-regular); font-size: var(--size-xs); color: var(--ink-secondary); margin-left: var(--space-1); }
+.fact-delta { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-base); white-space: nowrap; }
+.fact-basis { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--size-xs); color: var(--ink-secondary); min-width: 0; }
+.fact-basis > :last-child:not(:first-child) { text-align: right; }
+
+/* 統計の図：真ん中の値の線、散布図のほかの日の点。 */
+.fig-median { stroke: var(--ink-primary); stroke-width: var(--stroke-focus); }
+.fig-point { fill: var(--line-strong); }

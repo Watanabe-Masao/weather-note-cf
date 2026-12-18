@@ -1,0 +1,41 @@
+// ---- 図の辞書 (docs/design-system.md 4.1a、2026-12-19 渡辺さん「一つのグラフの種類に一つの意味」) ----------------
+//
+// 札・カードの中の小さな図（src/ui/figures）の寸法。大きさは 3 つ：s 札の中（ものさしの字なし）、m 全幅のカード
+// （両端の字）、l シート・広い面（途中の目盛りも）。値の線と棒の見た目は lineLook / barLook から受け取る。
+export type FigureSize = "s" | "m" | "l";
+export const FIGURE = {
+  /** 図の高さ（字を含む）と、ものさしの字の行の高さ。 */
+  size: {
+    s: { height: 22, ruler: 0, ticks: false },
+    m: { height: 38, ruler: 13, ticks: false },
+    l: { height: 64, ruler: 13, ticks: true },
+  },
+  /** 左右の余白（点の半径が端で切れない幅）。 */
+  pad: 6,
+  /** 点と帯：この日の点（塗り）・比べる日の点（枠）・帯の高さ（図の描く所に対する割合）。 */
+  dot: { target: 5, compare: 4.2, compareStroke: 1.6, band: 0.72 },
+  /** 0 からの棒 2 本（この日・比べる日）の太さと間。 */
+  pair: { bar: 6, gap: 4, zeroTick: 2 },
+  /** 輪：直径と線の太さ。 */
+  ring: { s: { d: 28, w: 4 }, m: { d: 38, w: 5 }, l: { d: 56, w: 7 } },
+  /** ます・ヒートマップ：ますの間と角、行の高さ。 */
+  cell: { gap: 1.2, radius: 2, row: { s: 8, m: 12, l: 16 }, label: 34 },
+  /** 幅の棒：太さ（列の幅に対する割合と上限）。 */
+  range: { share: 0.34, max: 8 },
+  /** 順に並べた棒・時間の棒：棒の太さ（列の幅に対する割合）。 */
+  bars: { share: 0.7 },
+  /** 値が無い・これから の印（点線）。 */
+  dash: { none: "2 4", pending: "1.5 1.5", tick: "1 2" },
+  /** 統計の図：箱の高さ（描く所に対する割合）、ヒストグラムの棒の太さ（列に対する割合）、散布図の高さと点。 */
+  stat: { box: 0.6, whiskerCap: 0.3, hist: 0.9, scatter: { s: 56, m: 104, l: 160 }, point: 2.2, axis: 22 },
+  /** ヒートマップの濃さの段（面の色に項目の色を混ぜる割合 %、薄い → 濃い）。 */
+  heat: { 3: [30, 62, 100], 5: [18, 38, 58, 78, 100] },
+} as const;
+
+/** ヒートマップの 1 ますの色：level 1..steps（0 は「無い」で、ますの地の色）。 */
+export function heatFill(color: string, level: number, steps: 3 | 5 = 5): string {
+  const ramp = FIGURE.heat[steps];
+  // level は整数（段に分けるのは呼ぶ側）。段の外は端に寄せる。
+  const pct = level <= 1 ? ramp[0] : (ramp[level - 1] ?? ramp[ramp.length - 1]);
+  return `color-mix(in srgb, ${color} ${pct}%, var(--surface-inset))`;
+}
