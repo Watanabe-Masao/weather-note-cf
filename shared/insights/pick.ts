@@ -33,7 +33,9 @@ export function pick(all: Insight[], kind: "day" | "pair" | "issue"): Picked {
     // 先頭は、今日（選んでいる日）のこと：先の日が主語になる比べ（明日・来週・この先・次の日の朝）は先頭にしない
     // （渡辺さん 11/29。11/30 の朝に一度外したが、実機を見て同じ日に戻した：「ここは今日又は選択している日のことを書きましょう」）。
     // その中でいちばん目立つ1つ。出すのは見出しの形（head：判断1つ）。
-    if (!lead) for (const i of shown) if (i.section !== "ahead" && (!lead || i.score > lead.score)) lead = i;
+    // 新たな視点は先頭にしない（基本の答えのあとに置く種類。12/19 渡辺さん 案 A「先頭は基本から選ぶ」：日ごとの画面で
+    // 「前後1か月でいちばん低い」が気温の札より上に割り込んでいた）。基本・即時が無ければ先頭は無し。
+    if (!lead) for (const i of shown) if (i.section !== "ahead" && roleOf(i.kind, "", "") !== "view" && (!lead || i.score > lead.score)) lead = i;
   }
   const order = kind === "pair" ? PAIR_ORDER : kind === "issue" ? ISSUE_ORDER : DAY_ORDER;
   const sections = order
