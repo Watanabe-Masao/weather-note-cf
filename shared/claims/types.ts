@@ -45,12 +45,18 @@ interface KeyBase {
    */
   upTo?: number;
 }
-export type ClaimKey = (KeyBase & { side: "value" }) | (KeyBase & { side: "diff"; against: ClaimSet; partner: Partner | NearPartner });
+export type ClaimKey = (KeyBase & { side: "value" }) | (KeyBase & { side: "diff"; against: ClaimSet; partner: Partner | NearPartner | LowestPartner });
 /**
  * 前後の日との比べ（X1、Project『X1_引き渡し_01_構想書第4.1版』5 章）。相手は 1 日・7 日前後の日。向きはいつも後の日 − 前の日で、
  * span が後の日、against が前の日。前年の比べ（Partner）とは別の問い（12/17 渡辺さん、E2：前年の比べは決定①のまま）。
  */
 export type NearPartner = "near";
+
+/**
+ * 期間のいちばん低い値との比べ（12/18 渡辺さん、カード「主張に比べの相手を 1 つ足す」。shared/claims/periodLow.ts）。span が対象の日、
+ * against が比べる期間（対象の日を含めない）。向きはいつも対象の日 − 期間のいちばん低い値。前年・前後の日の比べとは別の問い。
+ */
+export type LowestPartner = "periodLowest";
 
 /**
  * 対象の集まり（段3 の最初の条件 2、段2 完了審査 A の SA-C-10）。端の 2 日だけでは、11/1〜30 の全部と 11/1・11/30 だけと
@@ -148,6 +154,11 @@ export interface ClaimConds {
    * 発表や資料が新しくなっても鍵は変わらず、ここが変わる。差を後から確かめられる。why は差を作れなかったわけ（まだ・無い・断る）。
    */
   near?: { later?: NearSide; earlier?: NearSide; readAt: number; why?: { state: "wait" | "none" | "refused"; why: string } };
+  /**
+   * 期間のいちばん低い値との比べの根拠（shared/claims/periodLow.ts、鍵の外）。期間の値は WPE の答え（agg.extreme の Finding）のまま
+   * （丸めない）。shown は見せる桁の両側と、その差（対象の日 − 期間。言葉の層はこの数と符号を読み、引き算しない）。
+   */
+  lowest?: { op: string; v: number; t: string; same: number; expected: number; used: number; unknownDays: number; limited: number; shown?: { target: number; low: number; d: number; digits: number } };
 }
 
 /** 前後の日との比べの片側の根拠（X1）。 */
