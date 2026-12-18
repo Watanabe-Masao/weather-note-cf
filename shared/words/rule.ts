@@ -72,3 +72,16 @@ export function sayWord<I>(start: string, rules: ReadonlyMap<string, WordRule<I>
   const bindings = r.bind(input, ctx);
   return { kind: "accepted", wordId: r.id, version: r.version, step: hit.step, text: fill(r.forms[form]!, bindings), form, bindings, evidence: r.evidence(input), tried: hit.tried };
 }
+
+/** 並んだ言葉（縮退ではなく、互いに排他の言い分け。例：高い・低い・同じ）から、最初に成り立った言葉を返す。 */
+export function sayOneOf<I>(starts: readonly string[], rules: ReadonlyMap<string, WordRule<I>>, input: I, ctx: WordContext): WordResult {
+  const tried: string[] = [];
+  const verdicts: Record<string, Record<string, Verdict>> = {};
+  for (const s of starts) {
+    const r = sayWord(s, rules, input, ctx);
+    if (r.kind === "accepted") return { ...r, tried: [...tried, ...r.tried] };
+    tried.push(...r.tried);
+    Object.assign(verdicts, r.verdicts);
+  }
+  return { kind: "suppressed", tried, verdicts, reason: "成り立つ言葉が無い" };
+}
