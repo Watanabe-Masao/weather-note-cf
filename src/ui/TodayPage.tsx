@@ -4,6 +4,7 @@
 // 相手は比べ方に合わせる（12/18）。比較のまとめのシートには今日の答えを出さない（同じ差を 2 か所で言わない）。
 import { lazy, Suspense, useEffect } from "react";
 import type { WeatherStore } from "../data/store";
+import { CompareSummary } from "./CompareSummary";
 import { Button } from "./kit";
 import { TodayBoard } from "./today/TodayBoard";
 import type { CompareMode } from "../compare";
@@ -47,9 +48,12 @@ export function TodayPage({ store, station, today, mode, partnerOf, onMonth, onY
   }, [store, station, today, other]);
   return (
     <section className="today-page" aria-label="今日">
-      <TodayBoard store={store} station={station} today={today} mode={mode} partnerOf={partnerOf} />
-      <Suspense fallback={null}><NearWords store={store} station={station} today={today} /></Suspense>
-      <LookBack today={today} onMonth={onMonth} onYear={onYear} />
+      <CompareSummary store={store} station={station} target={today} other={other} today={today} all face="overview" noTiles top={<TodayBoard store={store} station={station} today={today} mode={mode} partnerOf={partnerOf} />} bottom={
+          <>
+            <Suspense fallback={null}><NearWords store={store} station={station} today={today} /></Suspense>
+            <LookBack today={today} onMonth={onMonth} onYear={onYear} />
+          </>
+        } />
     </section>
   );
 }
