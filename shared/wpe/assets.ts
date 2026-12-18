@@ -13,7 +13,7 @@ import { PATTERNS, type PatternDef, patternName, PATTERN_USES } from "./patterns
 import { type Recipe, RECIPES, recipeName } from "./recipes";
 import { type ReferenceDef, REFERENCES, referenceName } from "./reference";
 import { OP_REFS } from "./opRefs";
-import { OPS } from "./registry";
+import { OP_CARDS } from "./opCards";
 import { REF_TEMP_RISE_NORMAL } from "./tempNormals";
 
 /** 研究の検証状態（計画 3-4）。 */
@@ -187,7 +187,7 @@ const patternOp = (d: PatternDef): string => (d.op ? opName(d.op) : PATTERN_USES
 
 /** 登録したすべての資産（台帳の行）。meta が無い資産は試験で落とす。 */
 export function assetsOf(
-  ops: readonly Op<string>[] = OPS,
+  ops: readonly Pick<Op<string>, "id" | "version" | "label" | "uses" | "stage">[] = OP_CARDS,
   patterns: readonly PatternDef[] = PATTERNS,
   recipes: readonly Recipe[] = RECIPES,
   refs: readonly ReferenceDef[] = [...REFERENCES, REF_TEMP_RISE_NORMAL],

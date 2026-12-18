@@ -5,7 +5,7 @@ import type { WeatherRow } from "../../shared/types";
 import { fallbackErrors } from "../../shared/words/fallback";
 import { RAIN_DRY, RAIN_DRY_BY_ID, type StreakInput } from "../../shared/words/rainDry";
 import { type WordContext, type WordRule, sayWord } from "../../shared/words/rule";
-import { type AggDay, aggregateOf } from "../../shared/wpe/public";
+import { type AggDay, aggregateOf } from "../../shared/wpe/publicPeriod";
 
 const FETCHED = Date.parse("2026-11-11T03:00:00Z"); // 11/11 の朝に取得（11/10 までは終わっている）
 const row = (date: string, rain: number): WeatherRow => ({ date, n: 0, type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 10, max: 15, min: 5, rain, sun: 5 });

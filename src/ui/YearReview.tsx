@@ -27,7 +27,7 @@ import { isInsufficient } from "../../shared/availability";
 import { useDrawnWidth } from "./useDrawnWidth";
 import { dayStateCounts, dayStateNote } from "../data/dayStates";
 import { formatNumber } from "../../shared/numbers";
-import type { PairDiff } from "../../shared/wpe/public";
+import type { PairDiff } from "../../shared/wpe/publicPeriod";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
 const daysOfYear = (year: string, until: string) => {
