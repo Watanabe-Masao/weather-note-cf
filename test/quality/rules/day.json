@@ -2597,6 +2597,68 @@
      ]
     }
    ]
+  },
+  {
+   "id": "D29",
+   "rule": "1〜T 時の最高（前後の日の比べの、今日ここまでどうし）は、資料不足（気象庁の表の「]」）の時刻の気温を在るとしない（その日の側は無い）。わけは「n時の観測が資料不足」と、値の無い時刻と分けて言う。準正常（「)」）は使う。日の最高（observedDayMax）が資料不足を無いとするのと同じ（12/17 rd-26）",
+   "weight": "必須",
+   "source": "12/17 #1140 の記録して保留「時間ごとの観測の資料不足の印を 1〜T 時の最高が見ていない（日の最高は見ている）」。12/17 渡辺さん、rd-26 の残りに「資料不足の印を15時までの最高に反映」（「全てよろしくお願いします」）",
+   "scope": "src/data/x1/values.ts usable・todayHourState・upToTMax",
+   "canon": {
+    "define": "src/data/x1/values.ts usable",
+    "compute": "src/data/x1/values.ts upToTMax",
+    "use": [
+     "src/data/x1/compare.ts sideValue"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D29-a",
+     "why": "過ぎた日の 1〜T 時で、時刻の品質を見ない（前の形：資料不足の 21.0 を最大に使う）",
+     "file": "src/data/x1/values.ts",
+     "find": "r && r.type !== \"forecast\" && usable(r) ? \"here\" : \"none\"",
+     "replace": "r && r.type !== \"forecast\" && num(r.temp) != null ? \"here\" : \"none\"",
+     "catch": [
+      {
+       "file": "test/x1/values.test.ts",
+       "test": "X1 T と 1〜T 時の最高（3 章、D1・D2・D9） 過ぎた日：資料不足の時刻は在るとしない（8 時の 21.0 を最大に使わない）",
+       "wrong": "21",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D29-b",
+     "why": "使える気温の決まりから資料不足を落とす（今日の時刻も資料不足を在るとする）",
+     "file": "src/data/x1/values.ts",
+     "find": "const usable = (r: WeatherRow): boolean => num(r.temp) != null && r.quality?.temp !== \"insufficient\";",
+     "replace": "const usable = (r: WeatherRow): boolean => num(r.temp) != null;",
+     "catch": [
+      {
+       "file": "test/x1/values.test.ts",
+       "test": "X1 T と 1〜T 時の最高（3 章、D1・D2・D9） 今日：観測の行の気温が資料不足なら、その時刻は無い（在るとしない）",
+       "wrong": "here",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D29-c",
+     "why": "資料不足の時刻も「観測が無い」と言う（取れなかったと資料不足を同じ言い方にする）",
+     "file": "src/data/x1/values.ts",
+     "find": "const missing = want.filter((n, i) => states[i] === \"none\" && !isIns(n));",
+     "replace": "const missing = want.filter((n, i) => states[i] === \"none\");",
+     "catch": [
+      {
+       "file": "test/x1/values.test.ts",
+       "test": "X1 T と 1〜T 時の最高（3 章、D1・D2・D9） 過ぎた日：資料不足と値の無い時刻は、わけを分けて言う",
+       "wrong": "none:3・8時の観測が無い、8時の観測が資料不足",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [

@@ -12,7 +12,8 @@ const HOUR = 3_600_000;
  * - day：その日の 0〜24 時の連続した値の極値（気象庁の日の表、アメダスの締めの観測）
  * - daytime：その日の 9〜18 時の連続した値の極値の予報（府県天気予報 VPFD51）
  * - dayForecast：その日の 0〜24 時の連続した値の極値の予報（週間天気予報 VPFW50）
- * - dayOpenMeteo：Open-Meteo の 1 日の最高。作り方を確かめる（U6）までは、週間天気予報と別の量
+ * - dayOpenMeteo：Open-Meteo の 1 日の最高（モデルの格子の、毎正時の瞬時の値 24 個の最大）。週間天気予報（連続の極値）とは別の量
+ *   （U6、12/17 research/x1-remaining：高知の観測で、連続の極値は毎正時の最大より中央値 0.5℃・90% 点 1.1℃ 高い）
  */
 export type Quantity = "upToT" | "day" | "daytime" | "dayForecast" | "dayOpenMeteo";
 

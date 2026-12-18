@@ -2135,7 +2135,7 @@ button.label-feel:active { transform: scale(0.97); }
   font-family: var(--font-family);
   font-size: var(--size-sm);
   color: var(--ink-secondary);
-  white-space: nowrap;
+  white-space: normal; /* 2 日の表の見出し：「今日ここまでの最低」は 360 幅で値の列にはみ出すので折り返す（12/17 rd-26。1 日の横 1 列は下の .ro-strip で nowrap） */
 }
 
 .ro-unit {
