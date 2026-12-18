@@ -7,7 +7,7 @@ import { aheadAnswer, aheadPairs } from "../src/aheadAnswer";
 import { overlayObserved } from "../src/data/observed";
 import { todayAnswer } from "../src/todayAnswer";
 import { diffSentence } from "../src/ui/chartDiff";
-import { aheadMarks, answerTile } from "../src/ui/todayAnswer/tiles";
+import { aheadDays, answerTile } from "../src/ui/todayAnswer/tiles";
 import { day, STATION } from "./support/stage2Examples";
 
 const T = "2026-11-10";
@@ -90,23 +90,31 @@ describe("この先 3 日の印：文と同じ数を言う", () => {
     [[16, 16, 16], [16, 16, 16]],
     [[null, 18, 15], [18, null, 17]],
   ];
-  it("向きごとの日の数・比べられた日の数が、文の数と同じ（0 日の向きは出さない）", () => {
+  it("日ごとの矢印を数えると、文の向きごとの日の数・比べられた日の数と同じ（0 日の向きは文にも並びにも出ない）", () => {
     for (const [fc, pv] of cases) {
       const a = aheadAnswer(days(fc, pv));
-      const m = aheadMarks(a.dirs)!;
+      const d = aheadDays(a.dirs)!;
       const line = a.line!;
-      for (const x of m.marks) {
-        const said = line.includes(`${x.days}日とも`) ? x.days : Number(new RegExp(`${x.word}日が(\\d)日`).exec(line)?.[1] ?? (line.includes(`より${x.word}`) || line.includes(`と${x.word}`) ? 1 : NaN));
-        expect([line, x.word, x.days]).toEqual([line, x.word, said]);
+      for (const w of ["高い", "同じ", "低い"]) {
+        const n = d.filter((x) => x.word === w).length;
+        const said = line.includes(`日とも`) && new RegExp(`より${w}|と${w}見込み`).test(line) ? d.filter((x) => x.word !== "―").length : Number(new RegExp(`${w}日が(\\d)日`).exec(line)?.[1] ?? (new RegExp(`より${w}|と${w}見込み`).test(line) ? 1 : 0));
+        expect([line, w, n]).toEqual([line, w, said]);
       }
       const k = /比べられた(\d)日/.exec(line)?.[1];
-      expect(/比べられた(\d)日/.exec(m.lead)?.[1]).toBe(k);
-      for (const w of ["高い", "同じ", "低い"]) expect([line, m.marks.some((x) => x.word === w)]).toEqual([line, new RegExp(`${w}日が|より${w}|と${w}見込み`).test(line)]);
+      expect([line, d.filter((x) => x.word !== "―").length]).toEqual([line, k ? Number(k) : 3]);
     }
   });
-  it("比べられた日が無い・読み込み中は印にしない（文のまま）", () => {
-    expect(aheadMarks(aheadAnswer(days([null, null, null], [1, 2, 3])).dirs)).toBeNull();
-    expect(aheadMarks(undefined)).toBeNull();
+  it("明日・あさって・しあさっての順。比べられない日は「―」で矢印なし", () => {
+    const d = aheadDays(aheadAnswer(days([20, 18, 15], [18, null, 17])).dirs)!;
+    expect(d).toEqual([
+      { name: "明日", arrow: "↑", word: "高い" },
+      { name: "あさって", arrow: "", word: "―" },
+      { name: "しあさって", arrow: "↓", word: "低い" },
+    ]);
+  });
+  it("比べられた日が無い・読み込み中は並びにしない（文のまま）", () => {
+    expect(aheadDays(aheadAnswer(days([null, null, null], [1, 2, 3])).dirs)).toBeNull();
+    expect(aheadDays(undefined)).toBeNull();
   });
 });
 

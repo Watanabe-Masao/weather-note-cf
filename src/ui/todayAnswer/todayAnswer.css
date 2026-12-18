@@ -14,11 +14,16 @@
 .ta-tile .ta-v.ta-strong { font-weight: var(--weight-bold); }
 .ta-arrow { margin-right: 0.15em; }
 .ta-wait { min-height: 4.4em; } /* 読み込み中：札の場所を取っておく（あとから出て下が動かないように。12/17 e2e H、360 幅） */
-/* この先 3 日の答え（1 行、読み込み中も場所を取る）：向きごとの日の数を矢印で。 */
+/* この先 3 日の答え（読み込み中も場所を取る）：明日・あさって・しあさっての並びに矢印（12/18 初見の予行のあと）。
+   面は足さない（札の 3 枠と同じ列の幅で、線で区切るだけ。面を 3 重に入れ子にしない、design-system 4.13）。向きには色を付けない（2.1）。 */
 .ta-ahead { margin: 0; min-height: 1lh; font-size: var(--size-sm); color: var(--ink-primary); }
-.ta-marks { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-4); font-variant-numeric: tabular-nums; }
-.ta-ahead-lead { font-size: var(--size-xs); color: var(--ink-secondary); }
-.ta-mark { white-space: nowrap; }
+.ta-days { display: grid; gap: var(--space-1); }
+.ta-ahead-lead { margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); }
+.ta-day-row { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.ta-day { display: grid; justify-items: center; gap: 0; padding: var(--space-1) 0 0; border-top: var(--stroke-hair) solid var(--line-soft); min-width: 0; white-space: nowrap; }
+.ta-day-name { font-size: var(--size-xs); color: var(--ink-secondary); }
+.ta-day-v { font-size: var(--size-md); color: var(--ink-primary); }
+.ta-day[data-dir="none"] .ta-day-v { color: var(--ink-secondary); }
 /* 前後の日との言葉（NearWords）：概要の札の下に、1日の概要と同じ沈んだ面の札（.dg-tile、横いっぱい）を 2 枚まで。
    面を足さない（比べの要約の浮いた面の中の札は、概要の札と同じ 1 段）。色は項目名と、最後の雨の日の箱だけ（降水の色）。 */
 .near-words { display: grid; gap: var(--space-3); min-width: 0; margin-top: var(--space-4); }

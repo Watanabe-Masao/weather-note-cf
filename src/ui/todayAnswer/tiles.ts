@@ -52,24 +52,28 @@ export function answerTile(say: string): Tile | null {
   return null;
 }
 
-export interface AheadMarks {
-  /** 「明日から3日の最高」（比べられない日があれば「（比べられた2日）」を添える）。 */
-  lead: string;
-  /** 向きごとの日の数（0 日の向きは出さない。文と同じ順：高い・同じ・低い）。 */
-  marks: { arrow: "↑" | "＝" | "↓"; word: string; days: number }[];
+export interface AheadDay {
+  /** 「明日」「あさって」「しあさって」。 */
+  name: string;
+  /** 向き（比べられない日は空）。 */
+  arrow: "↑" | "＝" | "↓" | "";
+  /** 「高い」「同じ」「低い」、比べられない日は「―」。 */
+  word: string;
 }
 
+const DAY_NAMES = ["明日", "あさって", "しあさって"];
+
 /**
- * この先 3 日の答えを印にする。dirs は aheadAnswer の日ごとの向き（明日から順、比べられない日は null）で、文と同じ判定。
+ * この先 3 日の答えを、日ごとの矢印の並びにする（12/18 初見の予行：「↓低い 3日」の数の言い方では、何と比べたかも
+ * 「3日」が何かも分からなかった。渡辺さん「UI デザインで解決できる部分は解決したい」「美しく、すっきりと、でも直感的に」）。
+ * dirs は aheadAnswer の日ごとの向き（明日から順、比べられない日は null）で、文と同じ判定。
  * 比べられた日が無い・読み込み中・向きが無いときは null（文のまま出す）。
  */
-export function aheadMarks(dirs: readonly (1 | 0 | -1 | null)[] | undefined): AheadMarks | null {
-  if (!dirs?.length) return null;
-  const seen = dirs.filter((d): d is 1 | 0 | -1 => d != null);
-  if (!seen.length) return null;
-  const n = dirs.length;
-  const marks = ([[1, "↑", "高い"], [0, "＝", "同じ"], [-1, "↓", "低い"]] as const)
-    .map(([d, arrow, word]) => ({ arrow, word, days: seen.filter((x) => x === d).length }))
-    .filter((x) => x.days > 0);
-  return { lead: `明日から${n}日の最高${seen.length < n ? `（比べられた${seen.length}日）` : ""}`, marks };
+export function aheadDays(dirs: readonly (1 | 0 | -1 | null)[] | undefined): AheadDay[] | null {
+  if (!dirs?.length || !dirs.some((d) => d != null)) return null;
+  return dirs.map((d, i) => ({
+    name: DAY_NAMES[i] ?? `${i + 1}日後`,
+    arrow: d === 1 ? "↑" : d === 0 ? "＝" : d === -1 ? "↓" : "",
+    word: d === 1 ? "高い" : d === 0 ? "同じ" : d === -1 ? "低い" : "―",
+  }));
 }

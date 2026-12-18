@@ -9,7 +9,7 @@ import { sameDateBack } from "../../../shared/prevYear";
 import type { CompareMode } from "../../compare";
 import { aheadVsName, todayAnswer, todayVs } from "../../todayAnswer";
 import { restTempFor } from "../restTemp";
-import { aheadMarks, answerTile } from "./tiles";
+import { aheadDays, answerTile } from "./tiles";
 import "./todayAnswer.css";
 
 /**
@@ -36,7 +36,8 @@ export function TodayAnswer({ store, station, today, mode = "sameDate", partnerO
   const a = store.getDay(station, today);
   const b = prev ? store.getDay(station, prev) : null;
   const ans = todayAnswer(today, station, a, b, restTempFor(store, station, today, today), vs);
-  const ahead = aheadAnswer(pairs.map((p) => ({ a: store.getDay(station, p.day), b: p.partner ? store.getDay(station, p.partner) : null })), aheadVsName(today, mode, prev));
+  const aheadName = aheadVsName(today, mode, prev);
+  const ahead = aheadAnswer(pairs.map((p) => ({ a: store.getDay(station, p.day), b: p.partner ? store.getDay(station, p.partner) : null })), aheadName);
   return (
     <section className="today-answer" aria-label="今日の答え" aria-busy={ans.loading ? true : undefined}>
       <p className="ta-head">{ans.head}</p>
@@ -52,7 +53,7 @@ export function TodayAnswer({ store, station, today, mode = "sameDate", partnerO
         </ul>
       )}
       {/* 読み込み中も 1 行の場所を取っておく（あとから出て表が下に動かないように） */}
-      <AheadLine line={ahead.line} dirs={ahead.dirs} loading={!!ahead.loading} />
+      <AheadLine line={ahead.line} dirs={ahead.dirs} vsName={aheadName} loading={!!ahead.loading} />
     </section>
   );
 }
@@ -68,25 +69,40 @@ function AnswerTile({ say }: { say: string }) {
     <li className="ta-tile dg-tile" data-key={t.key ?? undefined}>
       <span className="sr-only ta-say">{say}</span>
       <div aria-hidden="true" className="btn quiet dg-tile-btn static">
-        <span className="dg-tile-head">
-          <span className="ta-lab">{t.label}</span>
-        </span>
+        <TileHead label={t.label} />
         <b className={t.strong ? "dg-v ta-v ta-strong" : "dg-v ta-v"}>
           {t.arrow && <span className="ta-arrow">{t.arrow}</span>}
           {t.value}
           {t.unit && <i>{t.unit}</i>}
         </b>
-        <small className="dg-s">{t.sub}</small>
+        <small className="dg-s">{subOf(t.label, t.sub)}</small>
         {t.note && <small className="dg-s">{t.note}</small>}
       </div>
     </li>
   );
 }
 
-/** この先 3 日の 1 行：向きごとの日の数を矢印で（文と同じ判定の dirs から）。印にできないときは文のまま。 */
-function AheadLine({ line, dirs, loading }: { line: string | null; dirs: readonly (1 | 0 | -1 | null)[] | undefined; loading: boolean }) {
-  const m = line ? aheadMarks(dirs) : null;
-  if (!m) {
+/**
+ * 札の見出しは項目名だけ。「今日ここまでの最低」は 390 幅で右が切れて「最低」が読めなかった（12/18 初見の予行）ので、
+ * 見出しは「最低」、数の下の言葉を「ここまで低い」にする（見出しの上に「今日」とあるので短く。言うことは文と同じ）。
+ */
+function TileHead({ label }: { label: string }) {
+  return (
+    <span className="dg-tile-head">
+      <span className="ta-lab">{label.replace(/^今日ここまでの/, "")}</span>
+    </span>
+  );
+}
+
+const subOf = (label: string, sub: string) => (/^今日ここまでの/.test(label) && /^(高い|低い|多い|少ない|どちらも)/.test(sub) ? `ここまで${sub}` : sub);
+
+/**
+ * この先 3 日：明日・あさって・しあさってを並べ、それぞれ相手より高い・低いを矢印で（文と同じ判定の dirs から）。
+ * 見出しに相手の名前（12/18 初見の予行：何と比べたかが分からなかった）。日の数は言わない（並びで見える）。印にできないときは文のまま。
+ */
+function AheadLine({ line, dirs, vsName, loading }: { line: string | null; dirs: readonly (1 | 0 | -1 | null)[] | undefined; vsName: string; loading: boolean }) {
+  const days = line ? aheadDays(dirs) : null;
+  if (!days) {
     return (
       <p className="ta-ahead" aria-busy={loading ? true : undefined}>
         {line}
@@ -94,20 +110,22 @@ function AheadLine({ line, dirs, loading }: { line: string | null; dirs: readonl
     );
   }
   return (
-    <p className="ta-ahead ta-marks">
+    <div className="ta-ahead ta-days">
       <span className="sr-only ta-say">{line}</span>
-      <span aria-hidden="true" className="ta-ahead-lead">
-        {m.lead}
-      </span>
-      {m.marks.map((x) => (
-        <span key={x.arrow} aria-hidden="true" className="ta-mark">
-          <span className="ta-arrow">{x.arrow}</span>
-          {x.word} {x.days}日
-        </span>
-      ))}
-      <span aria-hidden="true" className="ta-ahead-lead">
-        見込み
-      </span>
-    </p>
+      <p aria-hidden="true" className="ta-ahead-lead">
+        この先の最高の見込み（{vsName}と比べて）
+      </p>
+      <div aria-hidden="true" className="ta-day-row">
+        {days.map((d) => (
+          <span key={d.name} className="ta-day" data-dir={d.arrow || "none"}>
+            <span className="ta-day-name">{d.name}</span>
+            <span className="ta-day-v">
+              {d.arrow && <span className="ta-arrow">{d.arrow}</span>}
+              {d.word}
+            </span>
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
