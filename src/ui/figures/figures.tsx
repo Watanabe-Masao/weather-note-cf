@@ -91,6 +91,29 @@ export function Ruler({ g, start, mid, end, midX }: { g: { x0: number; x1: numbe
   );
 }
 
+/** 縦のものさしを出すか（s は字を出さない）と、そのときの左の幅。 */
+export const yLeft = (size: FigureSize, ticks?: readonly number[]) => (ticks?.length && size !== "s" ? FIGURE.yAxis.width : FIGURE.pad);
+
+/**
+ * 縦のものさし（12/19 渡辺さん「物差しを入れて欲しい」）：目盛りの高さに細い点線を引き、左に数を書く。目盛りの値は呼ぶ側が渡す
+ * （きりのいい値は scale.ts の niceScale）。s では出さない。
+ */
+export function YRuler({ g, ticks, yOf, format = String }: { g: { x0: number; x1: number; ruler: boolean }; ticks?: readonly number[]; yOf: (v: number) => number; format?: (v: number) => string }) {
+  if (!g.ruler || !ticks?.length) return null;
+  return (
+    <>
+      {ticks.map((v) => (
+        <g key={v} data-ytick={v}>
+          <line x1={g.x0} x2={g.x1} y1={yOf(v)} y2={yOf(v)} className="fig-tick" strokeDasharray={FIGURE.dash.tick} />
+          <text x={g.x0 - FIGURE.yAxis.gap} y={yOf(v) + FIGURE.yAxis.text} className="chart-tick" textAnchor="end">
+            {format(v)}
+          </text>
+        </g>
+      ))}
+    </>
+  );
+}
+
 // ---- 点と帯：ものさしの上の位置 ---------------------------------------------------------------------
 
 export function PositionFigure({
@@ -126,6 +149,7 @@ export function PositionFigure({
         const y = g.h / 2;
         const bh = g.h * FIGURE.dot.band;
         const look = lineLook("target", color);
+        const mid = band ? (xOf(band.lo) + xOf(band.hi)) / 2 : 0;
         return (
           <>
             {band && <rect data-band x={xOf(band.lo)} y={y - bh / 2} width={Math.max(0, xOf(band.hi) - xOf(band.lo))} height={bh} rx={FIGURE.cell.radius} className="fig-band" />}
@@ -134,7 +158,7 @@ export function PositionFigure({
             {target != null && compare != null && <line data-gap x1={xOf(target)} x2={xOf(compare)} y1={y} y2={y} stroke={look.stroke} strokeWidth={look.strokeWidth} />}
             {compare != null && <circle data-dot="compare" cx={xOf(compare)} cy={y} r={FIGURE.dot.compare} className="fig-hollow" stroke={color} strokeWidth={FIGURE.dot.compareStroke} />}
             {target != null && <circle data-dot="target" cx={xOf(target)} cy={y} r={FIGURE.dot.target} fill={color} />}
-            <Ruler g={g} start={format(scale.lo)} mid={band ? bandLabel : undefined} midX={band ? (xOf(band.lo) + xOf(band.hi)) / 2 : undefined} end={`${format(scale.hi)}${unit}`} />
+            <Ruler g={g} start={format(scale.lo)} mid={band && mid - g.x0 >= FIGURE.midClear && g.x1 - mid >= FIGURE.midClear ? bandLabel : undefined} midX={band ? mid : undefined} end={`${format(scale.hi)}${unit}`} />
           </>
         );
       }}
@@ -206,6 +230,8 @@ export function AmountBars({
   max,
   values,
   forecastFrom = null,
+  ticks,
+  format,
   start,
   mid,
   end,
@@ -213,6 +239,9 @@ export function AmountBars({
 }: {
   size?: FigureSize;
   color: string;
+  /** 縦のものさしの目盛り（量）と、その書き方。 */
+  ticks?: readonly number[];
+  format?: (v: number) => string;
   /** 棒の上端にあたる量。超える棒は上端で止まる。 */
   max: number;
   /** 時間（日）の順の量。null は値が無い。 */
@@ -226,7 +255,7 @@ export function AmountBars({
 }) {
   const hatch = useId();
   return (
-    <Frame size={size} label={label} kind="amount-bars">
+    <Frame size={size} label={label} kind="amount-bars" left={yLeft(size, ticks)}>
       {(g) => {
         const n = values.length || 1;
         const step = (g.x1 - g.x0) / n;
@@ -238,6 +267,7 @@ export function AmountBars({
               <ForecastHatch id={hatch} />
             </defs>
             {forecastFrom != null && forecastFrom < n && <rect data-hatch="forecast" x={g.x0 + forecastFrom * step} y={0} width={(n - forecastFrom) * step} height={foot} fill={`url(#${hatch})`} />}
+            <YRuler g={g} ticks={ticks} format={format} yOf={(v) => foot - share(v, { lo: 0, hi: max }) * (foot - 2)} />
             <line x1={g.x0} x2={g.x1} y1={foot} y2={foot} className="fig-track" />
             {values.map((v, i) => {
               const x = g.x0 + i * step + (step - bw) / 2;
@@ -426,9 +456,9 @@ export function HeatLegend({ color, lowColor, steps = 5, low, high, none }: { co
 
 // ---- 幅の棒：その日の上と下 -------------------------------------------------------------------------
 
-export function RangeFigure({ size = "m", color, scale, days, start, end, label }: { size?: FigureSize; color: string; scale: FigureScale; /** 日ごとの下と上。on＝この日（項目の色）。null は値が無い。 */ days: ({ lo: number; hi: number; on?: boolean } | null)[]; start?: string; end?: string; label: string }) {
+export function RangeFigure({ size = "m", color, scale, days, ticks, format, start, end, label }: { size?: FigureSize; color: string; scale: FigureScale; /** 縦のものさしの目盛りと、その書き方。 */ ticks?: readonly number[]; format?: (v: number) => string; /** 日ごとの下と上。on＝この日（項目の色）。null は値が無い。 */ days: ({ lo: number; hi: number; on?: boolean } | null)[]; start?: string; end?: string; label: string }) {
   return (
-    <Frame size={size} label={label} kind="range">
+    <Frame size={size} label={label} kind="range" left={yLeft(size, ticks)}>
       {(g) => {
         const n = days.length || 1;
         const step = (g.x1 - g.x0) / n;
@@ -436,6 +466,7 @@ export function RangeFigure({ size = "m", color, scale, days, start, end, label 
         const yOf = (v: number) => r2(2 + (1 - share(v, scale)) * (g.h - 4));
         return (
           <>
+            <YRuler g={g} ticks={ticks} format={format} yOf={yOf} />
             {days.map((d, i) => {
               const cx = g.x0 + (i + 0.5) * step;
               if (!d) return <line key={i} data-none x1={cx} x2={cx} y1={2} y2={g.h - 2} className="fig-none" strokeDasharray={FIGURE.dash.none} />;
@@ -460,6 +491,8 @@ export function FlowFigure({
   now = null,
   forecastFrom = null,
   smooth = true,
+  ticks,
+  format,
   start,
   mid,
   end,
@@ -468,6 +501,9 @@ export function FlowFigure({
   size?: FigureSize;
   color: string;
   scale: FigureScale;
+  /** 縦のものさしの目盛りと、その書き方。 */
+  ticks?: readonly number[];
+  format?: (v: number) => string;
   /** 点の間を行き過ぎない滑らかな曲線でつなぐ（false は折れ線）。 */
   smooth?: boolean;
   /** 時間の順の値。null で線は切れる（つながない）。 */
@@ -485,7 +521,7 @@ export function FlowFigure({
 }) {
   const hatch = useId();
   return (
-    <Frame size={size} label={label} kind="flow">
+    <Frame size={size} label={label} kind="flow" left={yLeft(size, ticks)}>
       {(g) => {
         const n = Math.max(2, points.length);
         const xOf = (i: number) => r2(g.x0 + (i / (n - 1)) * (g.x1 - g.x0));
@@ -514,6 +550,7 @@ export function FlowFigure({
               <ForecastHatch id={hatch} />
             </defs>
             {forecastFrom != null && forecastFrom < n && <rect data-hatch="forecast" x={xOf(forecastFrom)} y={0} width={g.x1 - xOf(forecastFrom)} height={g.h} fill={`url(#${hatch})`} />}
+            <YRuler g={g} ticks={ticks} format={format} yOf={yOf} />
             {compare && draw(compare, "compare")}
             {draw(points, "target")}
             {now != null && nowV != null && <circle data-now cx={xOf(now)} cy={yOf(nowV)} r={FIGURE.dot.compare} fill={color} />}
@@ -527,9 +564,9 @@ export function FlowFigure({
 
 // ---- 順に並べた棒：順位・めずらしさ ------------------------------------------------------------------
 
-export function RankFigure({ size = "m", color, scale, values, on, start, end, label }: { size?: FigureSize; color: string; scale: FigureScale; /** 並べた順の値（並べるのは呼ぶ側）。 */ values: number[]; /** この日の番号（0 から）。 */ on: number | null; start?: string; end?: string; label: string }) {
+export function RankFigure({ size = "m", color, scale, values, on, ticks, format, start, end, label }: { size?: FigureSize; color: string; scale: FigureScale; /** 縦のものさしの目盛りと、その書き方。 */ ticks?: readonly number[]; format?: (v: number) => string; /** 並べた順の値（並べるのは呼ぶ側）。 */ values: number[]; /** この日の番号（0 から）。 */ on: number | null; start?: string; end?: string; label: string }) {
   return (
-    <Frame size={size} label={label} kind="rank">
+    <Frame size={size} label={label} kind="rank" left={yLeft(size, ticks)}>
       {(g) => {
         const n = values.length || 1;
         const step = (g.x1 - g.x0) / n;
@@ -537,6 +574,7 @@ export function RankFigure({ size = "m", color, scale, values, on, start, end, l
         const foot = g.h - 1;
         return (
           <>
+            <YRuler g={g} ticks={ticks} format={format} yOf={(v) => foot - share(v, scale) * (foot - 2)} />
             {values.map((v, i) => {
               const bh = Math.max(2, share(v, scale) * (foot - 2));
               return <path key={i} data-rank={i === on ? "on" : "other"} d={barPath(g.x0 + i * step + (step - bw) / 2, foot - bh, bw, bh)} fill={i === on ? color : undefined} className={i === on ? undefined : "fig-rest"} />;

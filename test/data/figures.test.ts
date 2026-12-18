@@ -200,3 +200,22 @@ describe("動きの基本", () => {
     expect(n).toBe(1);
   });
 });
+
+describe("縦のものさし（12/19 渡辺さん「物差しを入れて欲しい」）", () => {
+  const days = [{ lo: 5, hi: 15 }, { lo: 8, hi: 20, on: true }];
+  it("目盛りを渡すと、その高さの線と数が出る（m・l）", () => {
+    const s = html(createElement(RangeFigure, { size: "l", color: C, scale: { lo: 0, hi: 30 }, ticks: [0, 10, 20, 30], format: (v: number) => `${v}℃`, days, label: "x" }));
+    expect((s.match(/data-ytick=/g) ?? []).length).toBe(4);
+    expect(s).toContain(">20℃<");
+  });
+  it("s は字を出さないので、目盛りも出さない／目盛りを渡さなければ今までどおり", () => {
+    expect(html(createElement(RangeFigure, { size: "s", color: C, scale: { lo: 0, hi: 30 }, ticks: [0, 10], days, label: "x" }))).not.toContain("data-ytick");
+    expect(html(createElement(RangeFigure, { size: "l", color: C, scale: { lo: 0, hi: 30 }, days, label: "x" }))).not.toContain("data-ytick");
+  });
+  it("折れ線・時間の棒・順の棒も同じ形で受け取る", () => {
+    const t = [0, 10];
+    expect(html(createElement(FlowFigure, { size: "l", color: C, scale: { lo: 0, hi: 10 }, ticks: t, points: [1, 5, 9], label: "x" }))).toContain('data-ytick="10"');
+    expect(html(createElement(AmountBars, { size: "m", color: C, max: 10, ticks: t, values: [1, 5], label: "x" }))).toContain('data-ytick="10"');
+    expect(html(createElement(RankFigure, { size: "m", color: C, scale: { lo: 0, hi: 10 }, ticks: t, values: [1, 5], on: 0, label: "x" }))).toContain('data-ytick="10"');
+  });
+});

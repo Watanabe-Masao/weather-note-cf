@@ -26,6 +26,7 @@ import { kindLabel } from "../CompareBoard";
 import { arrowDiff } from "../CompareSummary";
 import { FactCard } from "../figures/FactCard";
 import { AmountPair, FlowFigure, PositionFigure, RangeFigure, ShareRing } from "../figures/figures";
+import { niceScale } from "../figures/scale";
 import { Badge, type Kind } from "../kit";
 import { restTempFor } from "../restTemp";
 import { r1, spreadRefAt } from "../tempStanding";
@@ -34,6 +35,8 @@ import "./todayBoard.css";
 
 const f1 = (v: number) => formatNumber(v, 1);
 const subOf = (label: string, sub: string) => (/^今日ここまでの/.test(label) && /^(高い|低い|多い|少ない|どちらも)/.test(sub) ? `ここまで${sub}` : sub);
+/** ものさし（12/19 渡辺さん「物差しを入れて欲しい」）：端をきりのいい数にそろえ、途中の目盛りも数で書く。 */
+const ruled = (s: { lo: number; hi: number } | null, count: number, marks = count) => (s ? niceScale(s.lo, s.hi, count, marks) : null);
 const deltaOf = (t: Tile) => (t.arrow === "＝" ? "＝" : t.arrow ? `${t.arrow}${t.value}` : null);
 
 /** mode・partnerOf を渡さないときは前年の同じ日付（試験の入口）。 */
@@ -68,7 +71,7 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
   const hB = hoursOf(prev);
   const fcFrom = hA ? hA.findIndex((p) => p.forecast && p.v != null) : -1;
   const nowAt = hA ? hA.findLastIndex((p) => !p.forecast && p.v != null) : -1;
-  const flowScale = axisOf([...(hA ?? []), ...(hB ?? [])].map((p) => p.v), 1);
+  const flow = ruled(axisOf([...(hA ?? []), ...(hB ?? [])].map((p) => p.v), 1), 4, 2);
 
   // 段 2：気温の札の帯（平年値 ± 50% 点）と、同じ目盛り。
   const partnerVal = (t: Tile) => (t.key ? num(b?.row?.[t.key]) : null);
@@ -78,7 +81,7 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
     return n == null || !ref ? null : { lo: r1(n) - ref.p[0], hi: r1(n) + ref.p[0] };
   };
   const tempTiles = tiles.flatMap(({ t }) => (t && (t.key === "max" || t.key === "min") ? [t] : []));
-  const tempScale = axisOf(tempTiles.flatMap((t) => [tileValue(t, partnerVal(t)), partnerVal(t), bandOf(t.key as "max" | "min")?.lo ?? null, bandOf(t.key as "max" | "min")?.hi ?? null]), 2);
+  const tempScale = ruled(axisOf(tempTiles.flatMap((t) => [tileValue(t, partnerVal(t)), partnerVal(t), bandOf(t.key as "max" | "min")?.lo ?? null, bandOf(t.key as "max" | "min")?.hi ?? null]), 1), 4)?.scale;
   const answerCard = ({ say, t }: { say: string; t: Tile | null }) => {
     // 読み上げは文のまま（.ta-say）。読み取れない形の文は、札にせず文のまま出す。
     const read = <span className="sr-only ta-say">{say}</span>;
@@ -87,12 +90,12 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
     const v = tileValue(t, p);
     const tone = t.key === "max" ? DATA.hot : t.key === "min" ? DATA.cold : DATA.rain;
     const label = t.label.replace(/^今日ここまでの/, "");
-    const rainScale = t.key === "rain" ? axisOf([v, p], 0.15, true) : null;
+    const rain = t.key === "rain" ? ruled(axisOf([v, p], 0, true), 2) : null;
     const figure =
       t.key === "rain" ? (
-        <AmountPair color={tone} max={rainScale?.hi ?? 1} target={v} compare={p} label={say} />
+        <AmountPair size="m" color={tone} max={rain?.scale.hi ?? 1} ticks={rain?.ticks} maxLabel={`${rain?.scale.hi ?? 1}${t.unit}`} target={v} compare={p} label={say} />
       ) : (
-        <PositionFigure color={tone} scale={tempScale ?? { lo: 0, hi: 1 }} target={v} compare={p} band={bandOf(t.key)} label={say} />
+        <PositionFigure size="m" color={tone} scale={tempScale ?? { lo: 0, hi: 1 }} unit={t.unit} bandLabel="ふつう" target={v} compare={p} band={bandOf(t.key)} label={say} />
       );
     return (
       <FactCard key={say} tone={tone} label={label} tag={tag} answer={v == null ? t.value : f1(v)} unit={v == null ? undefined : t.unit} none={v == null} delta={deltaOf(t)} figure={figure} basis={p == null ? undefined : `○ ${f1(p)}${t.unit}`} note={[subOf(t.label, t.sub), t.note].filter(Boolean).join("、")}>
@@ -109,7 +112,8 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
     return <FactCard key={key} tone={tone} label={label} tag={tag} answer={c.a} unit={x == null ? undefined : unit} none={x == null} delta={c.diff ? arrowDiff(c.diff) : null} figure={figure(x, y)} basis={y == null ? undefined : `○ ${c.b}${unit}`} note={note} />;
   };
   const dayLen = shownDayLength(shownSun(today, station)) / 60;
-  const windScale = axisOf([num(a.row?.wind), num(b?.row?.wind)], 0.15, true);
+  const wind = ruled(axisOf([num(a.row?.wind), num(b?.row?.wind)], 0, true), 2);
+  const sunTicks = niceScale(0, dayLen, 3).ticks.filter((v) => v < dayLen);
 
   // 段 4：3 日前〜3 日後の最低〜最高。
   const range = week.map((d) => {
@@ -118,22 +122,22 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
     const hi = num(r?.max);
     return lo == null || hi == null ? null : { lo, hi, on: d === today };
   });
-  const rangeScale = axisOf(range.flatMap((d) => (d ? [d.lo, d.hi] : [])), 1);
+  const rangeRule = ruled(axisOf(range.flatMap((d) => (d ? [d.lo, d.hi] : [])), 1), 4, 2);
   const aheadName = aheadVsName(today, mode, prev);
   const ahead = aheadAnswer(pairs.map((p) => ({ a: store.getDay(station, p.day), b: p.partner ? store.getDay(station, p.partner) : null })), aheadName);
 
   return (
     <div className="today-board" aria-busy={ans.loading ? true : undefined}>
-      <FactCard wide tone={DATA.hot} label={ans.head} tag={tag} answer={ans.none ?? headline ?? "今日の気温の流れ"} figure={hA && flowScale ? <FlowFigure size="l" color={DATA.hot} scale={flowScale} points={hA.map((p) => p.v)} compare={hB?.map((p) => p.v)} now={nowAt >= 0 ? nowAt : null} forecastFrom={fcFrom >= 0 ? fcFrom : null} start="1時" mid={nowAt >= 0 ? "いま" : undefined} end="24時" label="今日の時間ごとの気温" /> : <span className="tb-wait" />} basis={hB ? `実線・●＝今日　破線・○＝${vs.name}` : "●＝今日"} />
+      <FactCard wide tone={DATA.hot} label={ans.head} tag={tag} answer={ans.none ?? headline ?? "今日の気温の流れ"} figure={hA && flow ? <FlowFigure size="l" color={DATA.hot} scale={flow.scale} ticks={flow.ticks} points={hA.map((p) => p.v)} compare={hB?.map((p) => p.v)} now={nowAt >= 0 ? nowAt : null} forecastFrom={fcFrom >= 0 ? fcFrom : null} start="1時" mid={nowAt >= 0 ? "いま" : undefined} end="24時" label="今日の時間ごとの気温" /> : <span className="tb-wait" />} basis={hB ? `実線・●＝今日　破線・○＝${vs.name}` : "●＝今日"} />
       {ready && (
         <>
           {tiles.map(answerCard)}
-          {dayCard("sun", "日照", UNIT.hours, DATA.sun, (x, y) => <AmountPair color={DATA.sun} max={dayLen} target={x} compare={y} label="日照時間" />, `昼の長さ ${f1(dayLen)}${UNIT.hours}`)}
-          {dayCard("wind", "風", UNIT.wind, DATA.wind, (x, y) => <AmountPair color={DATA.wind} max={windScale?.hi ?? 1} target={x} compare={y} label="平均風速" />, "1日の平均")}
-          {dayCard("humidity", "湿度", UNIT.percent, DATA.humidity, (x, y) => <ShareRing color={DATA.humidity} share={x == null ? null : x / 100} compare={y == null ? null : y / 100} label="平均湿度" />, "1日の平均")}
+          {dayCard("sun", "日照", UNIT.hours, DATA.sun, (x, y) => <AmountPair size="m" color={DATA.sun} max={dayLen} ticks={sunTicks} maxLabel={`${f1(dayLen)}${UNIT.hours}`} target={x} compare={y} label="日照時間" />, `昼の長さ ${f1(dayLen)}${UNIT.hours}`)}
+          {dayCard("wind", "風", UNIT.wind, DATA.wind, (x, y) => <AmountPair size="m" color={DATA.wind} max={wind?.scale.hi ?? 1} ticks={wind?.ticks} maxLabel={`${wind?.scale.hi ?? 1}${UNIT.wind}`} target={x} compare={y} label="平均風速" />, "1日の平均")}
+          {dayCard("humidity", "湿度", UNIT.percent, DATA.humidity, (x, y) => <ShareRing size="m" color={DATA.humidity} share={x == null ? null : x / 100} compare={y == null ? null : y / 100} label="平均湿度" />, "1日の平均")}
         </>
       )}
-      {rangeScale && <FactCard wide tone={DATA.hot} label="前後 3 日の気温" answer={ahead.line ?? "この先の予報を読み込んでいます"} figure={<RangeFigure size="l" color={DATA.hot} scale={rangeScale} days={range} start="3日前" end="3日後" label="3 日前から 3 日後の最低と最高" />} basis="棒＝その日の最低〜最高" note="色＝今日" />}
+      {rangeRule && <FactCard wide tone={DATA.hot} label="前後 3 日の気温" answer={ahead.line ?? "この先の予報を読み込んでいます"} figure={<RangeFigure size="l" color={DATA.hot} scale={rangeRule.scale} ticks={rangeRule.ticks} days={range} start="3日前" end="3日後" label="3 日前から 3 日後の最低と最高" />} basis="棒＝その日の最低〜最高" note="色＝今日" />}
     </div>
   );
 }

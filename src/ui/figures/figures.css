@@ -1,6 +1,7 @@
 /* 図の辞書（docs/design-system.md 4.1a）：札・カードの中の小さな図。色は役割ごとに 1 つ、透かしで弱めない（2.0b）。 */
 .fig { display: block; width: 100%; min-width: 0; }
-.fig svg { display: block; }
+/* 端の目盛りの数は、図の上端・下端から少しはみ出して書く（切らない）。 */
+.fig svg { display: block; overflow: visible; }
 .fig-ring { display: inline-flex; align-items: center; gap: var(--space-4); width: auto; }
 .fig-track { stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
 .fig-tick { stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
