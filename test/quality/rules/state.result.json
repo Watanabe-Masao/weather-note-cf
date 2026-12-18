@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/state.json",
  "only": false,
- "head": "5105913d",
- "at": "2026-12-16T23:26:47.696Z",
+ "head": "78c2bb9",
+ "at": "2026-12-18T15:07:12.522Z",
  "results": [
   {
    "rule": "S1",
@@ -438,7 +438,7 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '値なし 値なし 値なし' to be '欠測 観測値なし 判定できない' // Object.is equality",
+     "message": "AssertionError: expected '値なし 値なし 値なし' to be '欠測 観測値なし 記録から値を確かめられません' // Object.is equality",
      "received": [
       "値なし 値なし 値なし"
      ],
