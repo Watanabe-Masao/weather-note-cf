@@ -11,6 +11,7 @@ import { fitLine } from "../../shared/insights/month";
 import type { WeatherRow } from "../../shared/types";
 import { ROWS, TODAY } from "./realData";
 import { mayWrite } from "../support/golden";
+import { roleOf } from "../../shared/insights/roles";
 import { withX1 } from "../support/x1";
 
 const g = (d: string) => ROWS[d] ?? null;
@@ -162,14 +163,23 @@ describe("比較の候補（主語は比較日）", () => {
 
 describe("選び方", () => {
   const days = Object.keys(ROWS).filter((d) => d >= "2026-11-01" && d <= "2026-11-29");
-  it("境目を越えた候補と、必ず言う候補は、1つも落ちない。同じ候補は2度出ない", () => {
+  it("境目を越えた候補と、必ず言う候補は、新たな視点のほかは1つも落ちない。新たな視点は点数の高い 2 件まで。同じ候補は2度出ない", () => {
     fc.assert(
       fc.property(fc.constantFrom(...days), (d) => {
         const all = dayInsights(dayIn(d));
         const p = pick(all, "day");
         const out = [...(p.lead ? [p.lead] : []), ...p.sections.flatMap((s) => s.items)];
         expect(new Set(out).size).toBe(out.length);
-        expect(out.length).toBe(all.filter((i) => i.must || i.score >= P.show).length);
+        // 先頭は新たな視点にしない（12/19 案 A）
+        if (p.lead) expect(roleOf(p.lead.kind, d, d)).not.toBe("view");
+        const over = all.filter((i) => i.must || i.score >= P.show);
+        const isView = (i: (typeof all)[number]) => roleOf(i.kind, d, d) === "view";
+        // 基本・即時は全部出る
+        expect(out.filter((i) => !isView(i)).length).toBe(over.filter((i) => !isView(i)).length);
+        // 新たな視点は 2 件まで、出なかった物はどれも出た物より点数が高くない
+        const views = out.filter(isView);
+        expect(views.length).toBe(Math.min(P.views, over.filter(isView).length));
+        for (const left of over.filter((i) => isView(i) && !out.includes(i))) for (const v of views) expect(left.score).toBeLessThanOrEqual(v.score);
         for (const i of all) expect(i.score).toBeGreaterThanOrEqual(0), expect(i.score).toBeLessThanOrEqual(3.31);
       }),
     );
@@ -204,17 +214,20 @@ describe("ひと目で見る面（その日の要約のカード）の文", () =
     const p = pick(all, "day");
     const g = glance(all, null);
     expect(g).toHaveLength(3);
-    expect(g[0]).toBe(p.lead!.head ?? p.lead!.text);
+    // 先頭が無い日（基本・即時が無く、新たな視点は先頭にしない：12/19 案 A）は、点数の高い順だけ
+    const lead = p.lead ? [p.lead.head ?? p.lead.text] : [];
+    expect(g.slice(0, lead.length)).toEqual(lead);
     const rest = p.sections.flatMap((s) => s.items).sort((a, b) => b.score - a.score);
-    expect(g.slice(1)).toEqual(rest.slice(0, 2).map((i) => i.text));
+    expect(g.slice(lead.length)).toEqual(rest.slice(0, 3 - lead.length).map((i) => i.text));
     // どの文も、概要に出ている文（カードだけの文を作らない）
-    const shown = new Set([p.lead!.head ?? p.lead!.text, ...rest.map((i) => i.text)]);
+    const shown = new Set([...lead, ...rest.map((i) => i.text)]);
     for (const t of g) expect(shown.has(t), t).toBe(true);
   });
   it("比較日があれば、2つ目に比べる条件でいちばん大事な1つ（曜日の違いなど）", () => {
-    const g = glance(dayInsights(dayIn("2026-11-29")), pairInsights(pairIn("2026-11-29", "2025-11-29")));
+    const day = dayInsights(dayIn("2026-11-29"));
+    const g = glance(day, pairInsights(pairIn("2026-11-29", "2025-11-29")));
     expect(g).toHaveLength(3);
-    expect(g[1]).toBe("曜日が違います（対象日は日曜、比較日は土曜）。");
+    expect(g[pick(day, "day").lead ? 1 : 0]).toBe("曜日が違います（対象日は日曜、比較日は土曜）。");
   });
   it("台風の文があれば先頭。候補が少なければ、ある分だけ。値が無ければ何も言わない", () => {
     expect(glance(dayInsights({ ...dayIn("2026-11-29"), typhoon: "台風14号の暴風域に入った。" }), null)[0]).toBe("台風14号の暴風域に入った。");
