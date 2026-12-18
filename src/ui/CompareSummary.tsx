@@ -71,6 +71,8 @@ interface Props {
   face?: "overview" | "table";
   /** 概要の日付の下に置く物（今日の答え）。 */
   top?: ReactNode;
+  /** 概要の札の下に置く物（前後の日との言葉）。 */
+  bottom?: ReactNode;
 }
 
 /** 差の書き方（表の「+2.7」「−0.2」「±0」）を、今日の答えと同じ矢印に（↑ 2.7・↓ 0.2・＝）。上限つき（「+7.9以上」）・比べられない（「—」など）はそのまま。 */
@@ -127,7 +129,7 @@ function useCollapsed(): [boolean, (v: boolean) => void] {
   ];
 }
 
-export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, all = false, face = "table", top }: Props) {
+export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, all = false, face = "table", top, bottom }: Props) {
   const swipe = useSwipeDays(onStep);
   /** A date that opens its calendar when tapped (a button only when picking is offered). */
   const dateButton = (side: "target" | "compare", children: ReactNode) =>
@@ -490,6 +492,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
         <div className="cs-ov-wrap">
           {top}
           <Overview store={store} row={a} station={station} date={target} today={today} rows={rows} cells={cells} hasOther={other != null} answered={top != null} />
+          {bottom}
         </div>
       )}
       {all && face === "table" &&

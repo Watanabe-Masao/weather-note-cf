@@ -79,6 +79,7 @@ CASES.push(
   { name: "R4-02 明日と今日の差が確定でない形は予報に無い（予報の値はいつも確定）ので、下限の差は昨日・一昨日で確かめる：昨日が下限で低い → 出さない", in: () => past(12, 15, { kind: "lower" }), want: null },
   { name: "R4-05 予報どうしの比べが確定前の印を持てば断る（言い方が無い）", in: () => { const q0 = question(S, TODAY, 1, TODAY, at("15:30")); const f = (d: string, v: number) => ({ state: "ok" as const, value: val(d, v, "dayForecast", { how: "forecast", provisional: true }) }); return mk(combine(q0, f("2026-12-19", 20), f(TODAY, 17))); }, want: null },
   { name: "R4-04 入力は比べだけ：差の主張は比べから作るので、別の読み取りの主張と組にできない（型に claim が無い）", in: () => tvy(18, 19.5), want: "temp.max.todayVsYesterday.lower", text: "今日 15 時までの最高気温は、昨日の同じ時刻までより 1.5℃ 低い" },
+  { name: "予報の 1℃ 単位の差も小数 1 桁で見せる（4 でなく 4.0、design-system 3 章）", in: () => { const q0 = question(S, TODAY, 1, TODAY, at("15:30")); const f = (d: string, v: number) => ({ state: "ok" as const, value: { ...val(d, v, "dayForecast", { how: "forecast" }), knowing: { v, digits: 0 as const, kind: "fixed" as const, how: "forecast" as const } } }); return mk(combine(q0, f("2026-12-19", 24), f(TODAY, 20))); }, want: "temp.max.tomorrowVsToday.higher", text: "明日の最高気温は、今日より 4.0℃ 高くなる予報" },
   { name: "片側がまだ → 出さない", in: () => mk(combine(question(S, TODAY, -1, TODAY, at("15:30")), { state: "ok", value: val(TODAY, 18, "upToT", { T: 15 }) }, { state: "wait", why: "まだ" })), want: null },
 );
 

@@ -74,7 +74,8 @@ const bind = (i: MaxNearInput): Record<string, string | number> => {
   if (!c) return {};
   const s = shownDiff(c.later, c.earlier);
   const q = c.q;
-  return { x: formatNumber(Math.abs(s.d), s.digits), T: q.quantity.q === "upToT" ? q.quantity.T : "", later: q.later, earlier: q.earlier };
+  // 見せる差は小数 1 桁（予報の 1℃ 単位でも「4.0℃」。出どころで桁を変えない design-system 3 章、ひと目の差の棒 nearShort と同じ）。
+  return { x: formatNumber(Math.abs(s.d), 1), T: q.quantity.q === "upToT" ? q.quantity.T : "", later: q.later, earlier: q.earlier };
 };
 const rule = (id: string, p: Pair, want: ">" | "<" | "=", text: string): WordRule<MaxNearInput> => ({
   id,

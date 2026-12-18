@@ -19,3 +19,8 @@
 .ta-marks { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-4); font-variant-numeric: tabular-nums; }
 .ta-ahead-lead { font-size: var(--size-xs); color: var(--ink-secondary); }
 .ta-mark { white-space: nowrap; }
+/* 前後の日との言葉（NearWords）：概要の札の下。面は作らず、文字は今日の答えの 1 行と同じ（size-sm・ink-primary）。数だけ太く。 */
+.near-words { display: grid; gap: var(--space-2); min-width: 0; margin-top: var(--space-3); }
+.nw-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.nw-line { font-size: var(--size-sm); color: var(--ink-primary); line-height: 1.5; }
+.nw-line b { font-variant-numeric: tabular-nums; }
