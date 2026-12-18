@@ -64,6 +64,8 @@ export interface NearView {
   fc: boolean;
   /** 相手の値（見せる桁に丸めた数と桁）。無ければ null。 */
   partnerValue: { v: number; digits: 0 | 1 } | null;
+  /** 見ている日の側の値（見せる桁に丸めた数。下限なら lower）。ひと目の差の棒の真ん中の線の上に出す（12/18 渡辺さん 案A）。無ければ null。 */
+  seenValue: { v: number; digits: 0 | 1; lower: boolean } | null;
   vsSeen: { d: number; kind: Exclude<DiffKind, "unknown"> } | null;
   /** 差が出せないわけ（まだ・無い・断る・向きが決まらない）。 */
   why: "wait" | "none" | "refused" | "range" | null;
@@ -75,7 +77,9 @@ export function nearView(c: Compared, off: Offset): NearView {
   const fc = c.q.how === "forecast";
   const pk = c.state === "ok" ? (ahead ? c.later : c.earlier).knowing : ((g) => (g.state === "ok" ? g.value.knowing : null))(ahead ? c.later : c.earlier);
   const partnerValue = pk ? { v: roundJma(pk.v, pk.digits), digits: pk.digits } : null;
-  const base = { off, partner: c.q.partner, T, fc, partnerValue };
+  const sk = c.state === "ok" ? (ahead ? c.earlier : c.later).knowing : ((g) => (g.state === "ok" ? g.value.knowing : null))(ahead ? c.earlier : c.later);
+  const seenValue = sk ? { v: roundJma(sk.v, sk.digits), digits: sk.digits, lower: sk.kind === "lower" } : null;
+  const base = { off, partner: c.q.partner, T, fc, partnerValue, seenValue };
   if (c.state !== "ok") return { ...base, vsSeen: null, why: c.why.state };
   const shown: Diff = shownDiff(c.later, c.earlier);
   if (directionOf(shown) === "unknown") return { ...base, vsSeen: null, why: "range" };

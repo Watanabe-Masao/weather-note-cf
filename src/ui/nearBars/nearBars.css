@@ -1,7 +1,8 @@
-/* ひと目の最高気温の比べ（NearBars、X1 PR 5c）。線・文字はトークン（design-system 4・2.1〜2.3）、図の決まりは dg-bars に合わせる。 */
+/* ひと目の気温の比べ（最高 NearBars、X1 PR 5c。最低・平均 DayDiffBars、12/18 案A）。線・文字はトークン（design-system 4・2.1〜2.3）、図の決まりは dg-bars に合わせる。 */
 .nb { margin: 0; padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-soft); display: grid; gap: var(--space-1); min-width: 0; }
 .nb-mid { stroke: var(--data-hot); stroke-width: var(--stroke-select); }
 .nb-here { font-weight: var(--weight-bold); }
+.nb-here-v { fill: var(--data-hot); }
 .nb-who { fill: var(--ink-primary); font-size: var(--size-xs); }
 .nb-d { font-size: var(--size-xs); font-weight: var(--weight-bold); font-family: var(--font-numeric); }
 .nb-bar { stroke-width: var(--stroke-hair); }

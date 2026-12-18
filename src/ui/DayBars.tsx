@@ -1,14 +1,11 @@
 // ひと目の日の値の棒 4 本（先週・昨日・この日・明日）。src/ui/DayGlance.tsx から移した（12/15、移すだけ。DayGlance.tsx は行の上限に届いていて、
 // 差や比べの共通の確かめ（test/quality/comparisons.test.ts）の食い違いを直す場所を空けるため。渡辺さん 21:15「上限を上げずに関数を外へ」）。
 import { addDays } from "../../shared/dates";
-import { trendOf } from "../../shared/insights/month";
-import { P } from "../../shared/insights/params";
 import { diff } from "../../shared/insights/words";
 import type { AirHour } from "../../shared/airQuality";
 import type { WeatherRow } from "../../shared/types";
 import { formatNumber, roundJma } from "../../shared/numbers";
 import { airDay } from "../airSummary";
-import { dayInputOf } from "../data/insightInput";
 import type { WeatherStore } from "../data/store";
 import { restTempFor } from "./restTemp";
 import { num } from "../design/format";
@@ -24,19 +21,8 @@ export const OFFSET: Record<Who, number> = { prev: -1, week: -7, next: 1 };
 /** 差の書き方：+3.0 ／ −1.2 ／ ±0.0（丸めた値どうしの差）。 */
 const signedText = (d: number, digits = 1) => `${d > 0 ? "+" : d < 0 ? "−" : "±"}${formatNumber(Math.abs(d), digits)}`;
 
-/** 日の値の棒4本（先週・昨日・この日・明日）。この日は塗り、予報は斜線。差は この日 − その日。 */
-export function DayBars({
-  item,
-  valueKey: key,
-  store,
-  station,
-  date,
-  today,
-  rowOf,
-  airOf,
-  nameOf,
-  color,
-}: {
+/** 日の値の棒と差の棒（気温の最低・平均、src/ui/nearBars/DayDiffBars.tsx）が読む、日ごとの値（先週・昨日・この日・明日の順）。 */
+export interface DayBarsInput {
   item: Item;
   /** 棒の値の項目（気温は最高・最低・平均のどれか。空気は空）。 */
   valueKey: string;
@@ -47,8 +33,15 @@ export function DayBars({
   rowOf: (d: string) => WeatherRow | null;
   airOf: Record<Who | "self", AirHour[]>;
   nameOf: (w: Who) => string;
-  color: string;
-}) {
+}
+export interface DayBar {
+  w: Who | "self";
+  name: string;
+  v: number | null;
+  fc: boolean;
+}
+/** 日ごとの値・予報か・資料不足か・今日ここまでの添え書き（12/18 案A で DayBars から外へ出した。中身は前と同じ）。 */
+export function dayBarsOf({ item, valueKey: key, store, station, date, today, rowOf, airOf, nameOf }: DayBarsInput) {
   const digits = item === "humidity" || item === "pressure" || item === "air" ? 0 : 1;
   const valueOf = (w: Who | "self"): number | null => {
     if (item === "air") {
@@ -69,7 +62,7 @@ export function DayBars({
   const seen = (w: Who) => (key === "max" || key === "min") && !!(rowOf(addDays(date, OFFSET[w]))?.observed as Record<string, unknown> | undefined)?.[key];
   const side = (w: "week" | "prev") => ({ w, name: seen(w) ? nameOf(w).replace("（予報）", "") : nameOf(w), v: valueOf(w), fc: !seen(w) && (rowOf(addDays(date, OFFSET[w]))?.type === "forecast" || addDays(date, OFFSET[w]) > today) });
   const rest = restTempFor(store, station, date, today);
-  const bars: { w: Who | "self"; name: string; v: number | null; fc: boolean }[] = [side("week"), side("prev"),
+  const bars: DayBar[] = [side("week"), side("prev"),
     // 今日ここまでの観測なら、棒の名前で範囲を言う（12/15 21:16 決定 ①、#1102 の食い違い A。比較のグラフの todayLead と同じ決まり）。
     { w: "self", name: date !== today ? "この日" : todayLead(rowOf(date), station, { key, label: "" }, null, null, digits, date, today, rest).soFar ? "今日ここまで" : "今日", v: valueOf("self"), fc: rowOf(date)?.type === "forecast" },
     { w: "next", name: nameOf("next"), v: valueOf("next"), fc: rowOf(addDays(date, 1))?.type === "forecast" || addDays(date, 1) > today },
@@ -77,19 +70,18 @@ export function DayBars({
   const own = bars[2].v;
   // 今日ここまでの添え書き（このあとの予報。todayLead、12/16 指示書 3）があれば、図の説明で 1 回だけ添える。
   const note = bars.map((b) => (b.w === "self" ? undefined : todayLead(rowOf(date), station, { key, label: "" }, own, b.v, digits, date, today, rest).note)).find(Boolean);
-  // 気温：1か月の流れ（はっきりした流れのときだけ、要約の文と同じ計算）。
-  let trend: number | null = null;
-  if (item === "temp" && own != null) {
-    const x = dayInputOf(store, station, date, today, null);
-    const tk = key as TempKey;
-    const before = x.before.filter((r) => num(r[tk]) != null);
-    const t = before.length >= P.month.minDays ? trendOf(before, own, tk) : null;
-    if (t?.clear) trend = +(own - t.off).toFixed(1);
-  }
-  const vals = [...bars.map((b) => b.v), trend].filter((q): q is number => q != null);
+  return { bars, own, note, insOf, digits };
+}
+
+/** 日の値の棒4本（先週・昨日・この日・明日）。この日は塗り、予報は斜線。差は この日 − その日。 */
+export function DayBars(props: DayBarsInput & { color: string }) {
+  const { item, color } = props;
+  const { bars, own, note, insOf, digits } = dayBarsOf(props);
+  // 気温の最低・平均は差の棒（DayDiffBars、12/18 案A）に移ったので、1か月の流れの線（気温だけ）はここでは描かない。
+  const vals = bars.map((b) => b.v).filter((q): q is number => q != null);
   if (!vals.length) return null;
-  // 量（雨・日照・風・湿度・PM2.5）は 0 から。高さ（気温・気圧）は値の幅に合わせる。
-  const fit = item === "temp" || item === "pressure";
+  // 量（雨・日照・風・湿度・PM2.5）は 0 から。高さ（気圧）は値の幅に合わせる（気温は差の棒、NearBars・DayDiffBars）。
+  const fit = item === "pressure";
   let lo = 0;
   let hi = Math.max(...vals, 0.1) * 1.25;
   if (fit) {
@@ -105,7 +97,7 @@ export function DayBars({
   return (
     <figure className="dg-bars">
       <figcaption className="ds-note">
-        日の値（色の数は この日 − その日）{trend != null ? "・点線は1か月の流れ" : ""}
+        日の値（色の数は この日 − その日）
         {fit ? "・目盛りは0からではない" : ""}
         {note ? `・今日ここまでの値は、${note}` : ""}
       </figcaption>
@@ -144,14 +136,6 @@ export function DayBars({
             </g>
           );
         })}
-        {trend != null && (
-          <g>
-            <line x1={24} x2={BW - 30} y1={y(trend)} y2={y(trend)} className="dg-trend" />
-            <text x={BW - 4} y={y(trend) + 3} className="chart-tick" textAnchor="end">
-              流れ
-            </text>
-          </g>
-        )}
       </svg>
     </figure>
   );

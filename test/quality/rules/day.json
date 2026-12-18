@@ -1299,7 +1299,7 @@
     },
     {
      "id": "D13-g",
-     "why": "ひと目の棒の予報を行の種類で決める（前日＝今日の観測に替えた最低が「前日（予報）」の斜線。K2-08。12/17 から最高は X1 の差の棒）",
+     "why": "ひと目の棒の予報を行の種類で決める（前日＝今日の観測に替えた最低が「前日（予報）」の斜線。K2-08。12/17 から最高は X1 の差の棒、12/18 案A から最低は差の棒 DayDiffBars で、値は DayBars.tsx dayBarsOf から）",
      "file": "src/ui/DayBars.tsx",
      "find": "const seen = (w: Who) => (key === \"max\" || key === \"min\") && !!",
      "replace": "const seen = (w: Who) => false && !!",
@@ -1307,7 +1307,7 @@
       {
        "file": "test/data/glance-bars-observed.test.ts",
        "test": "前日＝今日の最低の棒の予報は、項目の出どころで（K2-08） 最低の棒：前日＝今日の最低が観測に替わった",
-       "wrong": "前週の月曜 前日（予報） 翌日（予報）｜— 予報 — 予報",
+       "wrong": "前週の月曜 前日（予報） 翌日（予報）｜— 予報 予報",
        "exact": true
       }
      ]
@@ -1536,13 +1536,13 @@
   },
   {
    "id": "D16",
-   "rule": "ひと目の日の値の棒：今日ここまでの観測なら、この日の棒の名前は「今日ここまで」。向きがまだ決まらない相手があれば、図の説明で 1 回「今日ここまでの値は、このあと上がることがある」と添える（12/15 21:16 決定 ①）。資料不足の値は「]」を添えて見せ、差を作らない（DS-10・決定 (a)）",
+   "rule": "ひと目の日の値の棒（12/18 案A から、気温の最低・平均は最高と同じ形の差の棒 DayDiffBars。値・名前・添え書きは同じ dayBarsOf から）：今日ここまでの観測なら、この日の棒の名前は「今日ここまで」。向きがまだ決まらない相手があれば、図の説明で 1 回「今日ここまでの値は、このあと上がることがある」と添える（12/15 21:16 決定 ①）。資料不足の値は「]」を添えて見せ、差を作らない（DS-10・決定 (a)）。気温の最低・平均の差の棒の差は「その日 − この日」を言葉で（主語はその日。右・DATA.hot が高い日、左・DATA.cold が低い日。最高の差の棒と同じ向き、12/18 渡辺さん 案A）。今日の平均など予報の値の名前は「今日（予報）」",
    "weight": "必須",
-   "source": "12/15 rd-20 の食い違い（#1102）、渡辺さんの決定 ①（21:16）",
-   "scope": "src/ui/DayBars.tsx DayBars",
+   "source": "12/15 rd-20 の食い違い（#1102）、渡辺さんの決定 ①（21:16）。12/18 渡辺さん 案A「差の棒にそろえる」（実機 14:53、最高と最低で色の向きが逆だった）",
+   "scope": "src/ui/DayBars.tsx DayBars・dayBarsOf、src/ui/nearBars/DayDiffBars.tsx DayDiffBars",
    "canon": {
     "define": "src/ui/chartDiff.ts todayLead（今日の範囲）・shared/availability.ts isInsufficient",
-    "compute": "src/ui/DayBars.tsx DayBars",
+    "compute": "src/ui/DayBars.tsx dayBarsOf（値・名前・添え書き）、src/ui/nearBars/DayDiffBars.tsx DayDiffBars（差の向きと言葉）",
     "use": [
      "src/ui/DayGlance.tsx Graph"
     ]
@@ -1559,17 +1559,17 @@
       {
        "file": "test/data/glance-bars-observed.test.ts",
        "test": "今日を開いて最低の棒：今日の最低が今日ここまでの観測なら、この日の棒は「今日ここまで」と言い、このあとの予報を添える（決定 ①、#1102） この日の棒の名前",
-       "wrong": "今日",
+       "wrong": "今日（予報）",
        "exact": true
       }
      ]
     },
     {
      "id": "D16-b",
-     "why": "今日ここまでの値に、このあとの予報を添えない",
-     "file": "src/ui/DayBars.tsx",
-     "find": "{note ? `・今日ここまでの値は、${note}` : \"\"}",
-     "replace": "{\"\"}",
+     "why": "今日ここまでの値に、このあとの予報を添えない（12/18 案A で最低の図は DayDiffBars に移ったので、壊す所も移した。DayBars の図の説明の添え書きは雨の棒に残る）",
+     "file": "src/ui/nearBars/DayDiffBars.tsx",
+     "find": "const tail = note ? (/^\\d/.test(note) ? note : `${here}の${kName}は、${note}`) : \"\";",
+     "replace": "const tail = \"\";",
      "catch": [
       {
        "file": "test/data/glance-bars-observed.test.ts",
@@ -1605,6 +1605,51 @@
        "file": "test/quality/comparisons.test.ts",
        "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の日の値の棒（src/ui/DayBars.tsx DayBars） B：B 資料不足",
        "wrong": "を「]」なしで見せている",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D16-e",
+     "why": "最低・平均の差の向きを前の日の値の棒の形（この日 − その日）に戻す（先週の方が高いのに左・青になる。最高の差の棒と逆）",
+     "file": "src/ui/nearBars/DayDiffBars.tsx",
+     "find": ": roundJma(b.v - own, digits);",
+     "replace": ": roundJma(own - b.v, digits);",
+     "catch": [
+      {
+       "file": "test/data/day-diff-bars.test.ts",
+       "test": "最低・平均の差の棒（案A） 最低：その日 − 今日を言葉で。先週（13.3）は高い＝右・hot、昨日（4.0）は低い＝左・cold、明日は予報（9.5）",
+       "wrong": "5.3℃低い",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D16-f",
+     "why": "今日の平均（予報の行の値）を「今日」とだけ言う（観測のように読める）",
+     "file": "src/ui/nearBars/DayDiffBars.tsx",
+     "find": "const here = self.name === \"今日ここまで\" || !self.fc ? self.name : `${self.name}（予報）`;",
+     "replace": "const here = self.name;",
+     "catch": [
+      {
+       "file": "test/data/day-diff-bars.test.ts",
+       "test": "最低・平均の差の棒（案A） 平均：今日の平均は予報の行の値なので「今日（予報）」。1℃ 未満の差は「ほぼ同じ」（最高の差の棒と同じ言い方）",
+       "wrong": "今日の平均 11.6",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "D16-g",
+     "why": "資料不足の値から最低の差を作る（差の棒に移ったあとの前の形）",
+     "file": "src/ui/nearBars/DayDiffBars.tsx",
+     "find": "own == null || b.v == null || insOf(\"self\") || insOf(b.w) ? null",
+     "replace": "own == null || b.v == null ? null",
+     "catch": [
+      {
+       "file": "test/quality/comparisons.test.ts",
+       "test": "層 2 差や比べの文を作る所（比べの登録） ひと目の気温の最低・平均の差の棒（src/ui/nearBars/DayDiffBars.tsx DayDiffBars） B：B 資料不足",
+       "wrong": "資料不足の値から差 4.5 を作っている",
        "exact": false
       }
      ]

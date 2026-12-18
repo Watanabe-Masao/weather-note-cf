@@ -57,6 +57,22 @@ describe("ひと目の最高気温の差の棒（15 時半）", () => {
   });
 });
 
+// 12/18 渡辺さん 案A「差の棒にそろえる」：真ん中の線の上に見ている日の値（前の日との比べの側。スライダーの T に合わせて変わる）。最低・平均の差の棒と同じ形。
+describe("真ん中の線の上の、見ている日の値（案A）", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(at("15:30")));
+  });
+  afterEach(() => vi.useRealTimers());
+  const here = (then?: (b: HTMLElement) => void, date = TODAY) =>
+    renderPart(DayGlance as never, { store: store(), station: STATION, date, today: TODAY, kind: "週間" } as never, then ?? null, (b) =>
+      [...b.querySelectorAll(".nb svg text.nb-here")].map((t) => t.textContent?.trim()).join(" "),
+    );
+  it("今日：15 時までの最高 18.9", () => expect(here()).toBe("今日 15時まで 18.9"));
+  it("スライダーで 12 時までにすると 12 時までの最高 12.0", () => expect(here(slide(12))).toBe("今日 12時まで 12.0"));
+  it("過ぎた日（先週の日曜）：日の最高 16.0", () => expect(here(undefined, PREV_WEEK)).toBe("この日 最高 16.0"));
+});
+
 describe("過ぎた日どうしの比べには、スライダーを出さない", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
