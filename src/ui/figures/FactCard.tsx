@@ -1,0 +1,65 @@
+// 札の骨組み（docs/design-system.md 4.13c、2026-12-19 渡辺さん）：どの札も同じ 4 段にそろえる。
+//   ① 何の話か（項目＝色、右に出どころの札）② 答え（数か一言、すぐ右に差）③ 図（図の辞書から 1 つ）④ 根拠（比べた相手・条件・値の無いわけ）
+// 値が無いときも段は同じ：答えに「—」（NO_VALUE）、図は点線、根拠にわけ。言葉と数は呼ぶ側が正本から渡す（ここでは作らない）。
+import type { CSSProperties, ReactNode } from "react";
+import "./figures.css";
+
+export function FactCard({
+  tone,
+  label,
+  tag,
+  answer,
+  unit,
+  none = false,
+  delta,
+  figure,
+  basis,
+  note,
+  wide = false,
+  children,
+}: {
+  /** 項目の色（DATA.*）。見出しの字に使う。 */
+  tone?: string;
+  label: ReactNode;
+  /** 出どころの札（Badge など）。 */
+  tag?: ReactNode;
+  /** 答え：数か一言。 */
+  answer: ReactNode;
+  unit?: string;
+  /** 値が無い（答えは欠測の字の色に）。 */
+  none?: boolean;
+  /** 差（↑↓ と数）。 */
+  delta?: ReactNode;
+  figure?: ReactNode;
+  /** 根拠の左（比べた相手）と右（条件）。 */
+  basis?: ReactNode;
+  note?: ReactNode;
+  /** 全幅のカード（文の答え）。 */
+  wide?: boolean;
+  /** 根拠の下に足すもの（畳んだ詳しい結果など）。 */
+  children?: ReactNode;
+}) {
+  return (
+    <div className={`dg-tile fact${wide ? " wide" : ""}`} style={tone ? ({ "--fact-tone": tone } as CSSProperties) : undefined}>
+      <div className="fact-head">
+        <span>{label}</span>
+        {tag}
+      </div>
+      <div className="fact-answer">
+        <span className={`fact-v${none ? " none" : ""}`}>
+          {answer}
+          {unit && !none && <small>{unit}</small>}
+        </span>
+        {delta != null && <span className="fact-delta">{delta}</span>}
+      </div>
+      {figure}
+      {(basis != null || note != null) && (
+        <div className="fact-basis">
+          <span>{basis}</span>
+          {note != null && <span>{note}</span>}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
