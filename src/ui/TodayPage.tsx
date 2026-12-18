@@ -5,6 +5,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import type { WeatherStore } from "../data/store";
 import { CompareSummary } from "./CompareSummary";
+import { Button } from "./kit";
 import { TodayAnswer } from "./todayAnswer/TodayAnswer";
 import type { CompareMode } from "../compare";
 import { monthOf } from "../../shared/dates";
@@ -15,7 +16,7 @@ const NearWords = lazy(() => import("./todayAnswer/NearWords").then((m) => ({ de
 
 /**
  * 今月・今年のふり返りへの入口（段3「今月・今年の答えまで 1 回」。12/18 初見の予行：カレンダーの奥にあり、3 人とも 5 回以上か、たどり着けなかった）。
- * 今日・この先 3 日の答えのすぐ下に置き、視線の流れを 今日 → この先 → 今月・今年 にする。押すと月・年の概要のシート（カレンダーからと同じ）。
+ * 今日・この先 3 日の答えのすぐ下に置き、視線の流れを 今日 → この先 → 今月・今年 にする。押すと月・年の概要のシート（カレンダーからと同じ）。ボタンは kit の Button（小）。
  */
 function LookBack({ today, onMonth, onYear }: { today: string; onMonth: (month: string) => void; onYear: (year: string) => void }) {
   const month = monthOf(today);
@@ -23,12 +24,12 @@ function LookBack({ today, onMonth, onYear }: { today: string; onMonth: (month: 
   return (
     <nav className="today-lookback" aria-label="今月・今年のふり返り">
       <span className="tl-lead">ふり返り</span>
-      <button type="button" className="chip sm" onClick={() => onMonth(month)}>
+      <Button size="sm" onClick={() => onMonth(month)}>
         今月（{Number(month.slice(5))}月）
-      </button>
-      <button type="button" className="chip sm" onClick={() => onYear(year)}>
+      </Button>
+      <Button size="sm" onClick={() => onYear(year)}>
         今年（{year}年）
-      </button>
+      </Button>
     </nav>
   );
 }
