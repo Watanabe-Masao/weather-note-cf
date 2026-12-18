@@ -33,15 +33,27 @@ const SAME: Condition<StreakInput>[] = [
   { id: "end.yesterday", says: "続きの終わりの日が基準日の前の日（昨日）", risks: ["K07"], evaluate: (i, c) => yes(i.finding.subject.to === addDays(c.baseDate, -1)) },
   { id: "n.positive", says: "確かめた続きが 1 日以上（下限 0 を言わない）", risks: ["K05"], evaluate: (i) => (n(i) == null ? "unknown" : yes(n(i)! >= 1)) },
 ];
-const EXACT: Condition<StreakInput> = { id: "exact", says: "始まりの前の日（1 mm 以上の日）が確かで、間に分からない日が無い", risks: ["K04", "K05"], evaluate: (i) => (unknownDays(i) == null ? "unknown" : yes(hasEdge(i) && unknownDays(i) === 0)) };
-// R4-03：主張の変数・閾値・向き。文の「1 mm」は atLeast と同じ数（閾値を替えた主張で同じ文を出さない）。
+// R4-11（12/18 外部レビュー R4）：確定・範囲・少なくともは、主張の保証の印（lower・upper）から決める。中身（edge・unknownDays・most）は
+// 印と食い違わないかを照らすだけで、食い違えば不明（その主張では言わない）。印：確定＝印なし、範囲＝lower n と upper most、少なくとも＝lower n だけ。
+const marked = (i: StreakInput, side: "lower" | "upper", k: string) => (i.finding[side] ?? []).includes(k);
+type Shape = "exact" | "range" | "open";
+const shapeByMarks = (i: StreakInput): Shape | null =>
+  !marked(i, "lower", "n") && !marked(i, "upper", "most") ? "exact" : marked(i, "lower", "n") && marked(i, "upper", "most") ? "range" : marked(i, "lower", "n") ? "open" : null;
+const shapeByContent = (i: StreakInput): Shape | null =>
+  unknownDays(i) == null ? null : !hasEdge(i) ? "open" : unknownDays(i) === 0 ? "exact" : most(i) != null ? "range" : null;
+const shaped = (want: Shape) => (i: StreakInput): Verdict => {
+  const m = shapeByMarks(i);
+  if (m == null || m !== shapeByContent(i)) return "unknown";
+  return yes(m === want);
+};
+const EXACT: Condition<StreakInput> = { id: "exact", says: "保証の印が確定（lower・upper が無い）。始まりの前の日（1 mm 以上の日）が確かで、間に分からない日が無い", risks: ["K04", "K05"], evaluate: shaped("exact") };
 const CLAIM: Condition<StreakInput>[] = [
   { id: "var.rain", says: "主張の変数が日の雨（day.rain）", risks: ["K15"], evaluate: (i) => yes(i.finding.var.id === "day.rain") },
   { id: "params.atLeast", says: "主張の閾値が文の 1 mm と同じ（params.atLeast が 1）", risks: ["K15", "K02"], evaluate: (i) => yes(i.finding.params.atLeast === 1) },
   { id: "params.meets", says: "数えたのは閾値に満たない日（params.meets が 0）。雨の日の続きを雨の無い日の続きと言わない", risks: ["K15", "K10"], evaluate: (i) => yes(i.finding.params.meets === 0) },
 ];
-const RANGE: Condition<StreakInput> = { id: "range", says: "始まりの前の日は確かだが、間に分からない日がある（n〜most の範囲）", risks: ["K04", "K05"], evaluate: (i) => (unknownDays(i) == null ? "unknown" : yes(hasEdge(i) && unknownDays(i)! >= 1 && most(i) != null)) };
-const OPEN: Condition<StreakInput> = { id: "open", says: "期間の頭まで続いている（始まりの前の日を確かめていない）", risks: ["K04", "K16"], evaluate: (i) => yes(!hasEdge(i)) };
+const RANGE: Condition<StreakInput> = { id: "range", says: "保証の印が範囲（lower n・upper most）。始まりの前の日は確かだが、間に分からない日がある", risks: ["K04", "K05"], evaluate: shaped("range") };
+const OPEN: Condition<StreakInput> = { id: "open", says: "保証の印が下限だけ（lower n）。期間の頭まで続いている（始まりの前の日を確かめていない）", risks: ["K04", "K16"], evaluate: shaped("open") };
 
 // 予報の行は agg.streak が分からない日にする（R4-06）ので、使った値は観測だけ。系列の出どころが観測でなければ言い方を持たない（断る）。
 // 数えた日：edge があれば edge の日（最後に確かに 1 mm 以上だった日。文の始まりを決める）から、無ければ期間の頭から、続きの終わりの日まで。そこに確定前の日があれば速報の言い方（R4-05）。
@@ -61,13 +73,17 @@ const rule = (r: Omit<WordRule<StreakInput>, "version" | "mainIndicator" | "form
 
 export const RAIN_DRY: readonly WordRule<StreakInput>[] = [
   // 10.1 続いた日数
-  rule({ id: "rain.dry.streak.fixed", conditions: [...SAME, ...CLAIM, EXACT], fallbackIds: ["rain.dry.streak.range"], forms: forms("昨日まで、1 mm 以上の雨が無い日が {n} 日続いています"), bind: (i) => ({ n: n(i)! }) }),
-  rule({ id: "rain.dry.streak.range", conditions: [...SAME, ...CLAIM, RANGE], fallbackIds: ["rain.dry.streak.atLeast"], forms: forms("昨日まで、1 mm 以上の雨が無い日は {n}〜{most} 日続いています"), bind: (i) => ({ n: n(i)!, most: most(i)! }) }),
+  rule({ id: "rain.dry.streak.fixed", conditions: [...SAME, ...CLAIM, EXACT], fallbackIds: [], forms: forms("昨日まで、1 mm 以上の雨が無い日が {n} 日続いています"), bind: (i) => ({ n: n(i)! }) }),
+  rule({ id: "rain.dry.streak.range", conditions: [...SAME, ...CLAIM, RANGE], fallbackIds: [], forms: forms("昨日まで、1 mm 以上の雨が無い日は {n}〜{most} 日続いています"), bind: (i) => ({ n: n(i)!, most: most(i)! }) }),
   rule({ id: "rain.dry.streak.atLeast", conditions: [...SAME, ...CLAIM, OPEN], fallbackIds: [], forms: forms("昨日まで、1 mm 以上の雨が無い日が少なくとも {n} 日続いています"), bind: (i) => ({ n: n(i)! }) }),
   // 10.2 最後に雨が降った日。何日前は暦の日数（基準日 − 終わりの日 ＋ n〜most）。終わりの日は昨日なので n＋1〜most＋1。
-  rule({ id: "rain.dry.lastRain.fixed", conditions: [...SAME, ...CLAIM, EXACT], fallbackIds: ["rain.dry.lastRain.range"], forms: forms("昨日までの記録で、最後に 1 mm 以上の雨が降ったのは {ago} 日前（{date}）です"), bind: (i, c) => ({ ago: n(i)! + 1, date: addDays(c.baseDate, -(n(i)! + 1)) }) }),
-  rule({ id: "rain.dry.lastRain.range", conditions: [...SAME, ...CLAIM, RANGE], fallbackIds: ["rain.dry.unseen.atLeast"], forms: forms("昨日までの記録で、最後に 1 mm 以上の雨が降ったのは {lo}〜{hi} 日前です"), bind: (i) => ({ lo: n(i)! + 1, hi: most(i)! + 1 }) }),
+  rule({ id: "rain.dry.lastRain.fixed", conditions: [...SAME, ...CLAIM, EXACT], fallbackIds: [], forms: forms("昨日までの記録で、最後に 1 mm 以上の雨が降ったのは {ago} 日前（{date}）です"), bind: (i, c) => ({ ago: n(i)! + 1, date: addDays(c.baseDate, -(n(i)! + 1)) }) }),
+  rule({ id: "rain.dry.lastRain.range", conditions: [...SAME, ...CLAIM, RANGE], fallbackIds: [], forms: forms("昨日までの記録で、最後に 1 mm 以上の雨が降ったのは {lo}〜{hi} 日前です"), bind: (i) => ({ lo: n(i)! + 1, hi: most(i)! + 1 }) }),
   // 期間の頭まで続くときは、最後の雨の日を言わない（WT-15）。
   rule({ id: "rain.dry.unseen.atLeast", conditions: [...SAME, ...CLAIM, OPEN], fallbackIds: [], forms: forms("昨日まで少なくとも {n} 日間、1 mm 以上の雨は確かめられていません"), bind: (i) => ({ n: n(i)! }) }),
 ];
+// R4-15：確定・範囲・少なくともは縮退でなく、互いに排他の言い分け（印で 1 つに決まる）。縮退の並び（fallbackIds）には入れず、
+// 並べて最初に成り立ったものを選ぶ（sayOneOf）。並びの中で 2 つ以上が同時に成り立たないことは試験で照らす。
+export const RAIN_DRY_STREAK = ["rain.dry.streak.fixed", "rain.dry.streak.range", "rain.dry.streak.atLeast"] as const;
+export const RAIN_DRY_LAST = ["rain.dry.lastRain.fixed", "rain.dry.lastRain.range", "rain.dry.unseen.atLeast"] as const;
 export const RAIN_DRY_BY_ID: ReadonlyMap<string, WordRule<StreakInput>> = new Map(RAIN_DRY.map((r) => [r.id, r]));

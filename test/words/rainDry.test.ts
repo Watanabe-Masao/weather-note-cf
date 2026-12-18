@@ -3,8 +3,8 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { fallbackErrors } from "../../shared/words/fallback";
-import { RAIN_DRY, RAIN_DRY_BY_ID, type StreakInput } from "../../shared/words/rainDry";
-import { type WordContext, type WordRule, sayWord } from "../../shared/words/rule";
+import { RAIN_DRY, RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, type StreakInput } from "../../shared/words/rainDry";
+import { judgeWord, type WordContext, type WordRule, sayOneOf, sayWord } from "../../shared/words/rule";
 import { type AggDay, aggregateOf } from "../../shared/wpe/publicPeriod";
 
 const FETCHED = Date.parse("2026-11-11T03:00:00Z"); // 11/11 の朝に取得（11/10 までは終わっている）
@@ -62,16 +62,22 @@ const CASES: Case[] = WORDS.flatMap((w): Case[] => {
   ];
 });
 CASES.push(
-  { name: "縮退：確定から範囲へ", start: "rain.dry.streak.fixed", in: () => input(R.gap), want: "rain.dry.streak.range" },
-  { name: "縮退：確定から少なくともへ", start: "rain.dry.streak.fixed", in: () => input(R.open), want: "rain.dry.streak.atLeast" },
+  { name: "言い分け：確定でなく範囲", start: "rain.dry.streak.fixed", in: () => input(R.gap), want: "rain.dry.streak.range" },
+  { name: "言い分け：確定でなく少なくとも", start: "rain.dry.streak.fixed", in: () => input(R.open), want: "rain.dry.streak.atLeast" },
   { name: "WT-15：頭まで続けば最後の雨の日を言わない", start: "rain.dry.lastRain.fixed", in: () => input(R.open), want: "rain.dry.unseen.atLeast" },
   { name: "WT-13：1 mm 未満の雨が毎日でも、雨なしとは言わない", start: "rain.dry.streak.fixed", in: () => input([0.5, 0.5, 0.5, 0.5, 0.5, 3, 0.5, 0.5, 0.5, 0.5]), want: "rain.dry.streak.fixed", text: "昨日まで、1 mm 以上の雨が無い日が 4 日続いています" },
   { name: "R4-05：最後の雨の日（edge）が速報なら添える", start: "rain.dry.lastRain.fixed", in: () => input(R.exact, FRAME, "47893", ["2026-11-06"]), want: "rain.dry.lastRain.fixed", text: "昨日までの記録で、最後に 1 mm 以上の雨が降ったのは 5 日前（2026-11-06）です（速報値を含む）" },
   { name: "R4-05：速報の日が数えた日の外（最後の雨より前）なら添えない", start: "rain.dry.streak.fixed", in: () => input(R.exact, FRAME, "47893", ["2026-11-05"]), want: "rain.dry.streak.fixed", text: "昨日まで、1 mm 以上の雨が無い日が 4 日続いています" },
   { name: "基準日が違えば出さない", start: "rain.dry.streak.fixed", in: () => input(R.exact), ctx: { baseDate: "2026-11-12" }, want: null },
+  // R4-11：保証の印と中身が食い違う主張では言わない（印だけ・中身だけを信じない）
+  { name: "R4-11：中身は範囲なのに印が確定（lower・upper を消した）なら言わない", start: "rain.dry.streak.fixed", in: () => tamper(input(R.gap), { lower: undefined, upper: undefined }), want: null },
+  { name: "R4-11：中身は確定なのに印が範囲なら言わない", start: "rain.dry.streak.fixed", in: () => tamper(input(R.exact), { lower: ["n"], upper: ["most"] }), want: null },
+  { name: "R4-11：中身は範囲なのに印が下限だけなら言わない", start: "rain.dry.streak.fixed", in: () => tamper(input(R.gap), { upper: undefined }), want: null },
 );
+// R4-15：確定・範囲・少なくともは排他の言い分けなので、並び（RAIN_DRY_STREAK・RAIN_DRY_LAST）から選ぶ。「成り立たない」例はその言葉だけを判定する。
+const groupOf = (id: string): readonly string[] => ((RAIN_DRY_STREAK as readonly string[]).includes(id) ? RAIN_DRY_STREAK : RAIN_DRY_LAST);
 const outcome = (rules: ReadonlyMap<string, WordRule<StreakInput>>, c: Case) => {
-  const r = sayWord(c.start, rules, c.in(), c.ctx ?? BASE);
+  const r = c.not != null ? sayWord(c.not, rules, c.in(), c.ctx ?? BASE) : sayOneOf(groupOf(c.start), rules, c.in(), c.ctx ?? BASE);
   return { r, id: r.kind === "accepted" ? r.wordId : null };
 };
 const ok = (rules: ReadonlyMap<string, WordRule<StreakInput>>, c: Case) => {
@@ -94,9 +100,18 @@ describe("続いた日数と最後の雨の言葉（10.1・10.2）", () => {
         expect(r.text.startsWith("昨日まで")).toBe(true); // WT-19：今を言わない
       }
     });
-  it("縮退で何段目か・使った主張・試した言葉を残す", () => {
-    const r = say(RAIN_DRY_BY_ID, CASES.find((c) => c.name === "縮退：確定から範囲へ")!);
-    expect(r).toMatchObject({ kind: "accepted", step: 1, tried: ["rain.dry.streak.fixed", "rain.dry.streak.range"], evidence: ["streak.dryDays@47893:2026-11-01..2026-11-11"], form: "observed" });
+  it("言い分けで、使った主張・試した言葉を残す", () => {
+    const r = say(RAIN_DRY_BY_ID, CASES.find((c) => c.name === "言い分け：確定でなく範囲")!);
+    expect(r).toMatchObject({ kind: "accepted", step: 0, tried: ["rain.dry.streak.fixed", "rain.dry.streak.range"], evidence: ["streak.dryDays@47893:2026-11-01..2026-11-11"], form: "observed" });
+  });
+  it("R4-15 並びの中で 2 つ以上が同時に成り立たない（全部の例で）・縮退の並びは使わない", () => {
+    for (const c of CASES)
+      for (const g of [RAIN_DRY_STREAK, RAIN_DRY_LAST]) {
+        const sat = g.filter((id) => judgeWord(RAIN_DRY_BY_ID.get(id)!, c.in(), c.ctx ?? BASE).verdict === "satisfied");
+        expect(sat.length, `${c.name}：${sat.join("、")}`).toBeLessThanOrEqual(1);
+      }
+    expect(RAIN_DRY.filter((r) => r.fallbackIds.length > 0).map((r) => r.id)).toEqual([]);
+    expect([...RAIN_DRY_STREAK, ...RAIN_DRY_LAST].sort()).toEqual(RAIN_DRY.map((r) => r.id).sort());
   });
   it("出さないときは、言葉ごと・条件ごとの答えを残す", () => {
     const r = say(RAIN_DRY_BY_ID, CASES.find((c) => c.name === "rain.dry.streak.fixed：0 日（WT-14）")!);
