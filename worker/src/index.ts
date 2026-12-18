@@ -27,6 +27,7 @@ import { copyTelegrams, saveCharts } from "./r2Archive";
 import { saveRadar } from "./radarArchive";
 import { saveRainForecast } from "./rainForecastArchive";
 import { saveAmedas } from "./amedasArchive";
+import { recordArrival } from "./amedasArrival";
 import { AIR_FIRST_DAY, saveAirQuality } from "./airQuality";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import { AIR_DAYS_MAX, AIR_FORECAST_DAYS, readAir, readAirDays, saveAirForecast } from "./airForecast";
@@ -438,6 +439,8 @@ export default {
         .then((due) => (due ? stage("weekly audit", (d) => runWeeklyAudit(d, env.ARCHIVE, event.scheduledTime))() : undefined))
         .catch((e) => console.error("weather-note: weekly audit", e)),
     );
+    // 毎正時の観測が初めて読めた時刻（amedasArrival.ts、12/18 X1 の観測待ちを実測で決める）：まだ読めていない正時があるときだけ。
+    ctx.waitUntil(stage("amedas arrival", (d) => recordArrival(d))());
     // 空気質（Open-Meteo の CAMS、airQuality.ts）：1時間に1回まで、終わった日の1時間ごとの値を D1 に。
     // 空気質の予測（airForecast.ts、11/25）：1時間に1回まで、今日から5日分を置き換える。そらまめくんは直近7日の CSV を15分ごと。
     ctx.waitUntil(
