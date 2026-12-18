@@ -7,6 +7,7 @@
 // - 「>=」「<=」「unknown」は出さない（「0℃ 以上」とも言わない）。確定前の値を含む比べは、言い方を決めるまで出さない。
 import { addDays } from "../dates";
 import type { Claim } from "../claims/types";
+import { formatNumber } from "../numbers";
 import { type Compared, shownDiff } from "../x1/question";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
@@ -67,7 +68,7 @@ const bind = (i: MaxNearInput): Record<string, string | number> => {
   if (!c) return {};
   const s = shownDiff(c.later, c.earlier);
   const q = c.q;
-  return { x: Math.abs(s.d).toFixed(s.digits), T: q.quantity.q === "upToT" ? q.quantity.T : "", later: q.later, earlier: q.earlier };
+  return { x: formatNumber(Math.abs(s.d), s.digits), T: q.quantity.q === "upToT" ? q.quantity.T : "", later: q.later, earlier: q.earlier };
 };
 const rule = (id: string, p: Pair, want: ">" | "<" | "=", text: string): WordRule<MaxNearInput> => ({
   id,
