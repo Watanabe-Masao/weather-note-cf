@@ -365,6 +365,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
           </>,
           <>
             <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³${pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` : air.failed ? "取れませんでした" : air.r ? "値なし" : "読み込み中"}</small>
+            {D("air")}
             {/* 環境基準（日平均 35）と並べるのは、24 時間そろった日平均だけ（airSummary.ts の決まり、全体レビュー S-04） */}
             <Bar value={pm?.pmMean ?? null} max={PM25_STANDARD * 2} color={DATA.humidityLow} marks={pm && pm.pmHours >= 24 ? [PM25_STANDARD] : []} label={pm && pm.pmHours >= 24 ? `環境基準 ${PM25_STANDARD}` : "PM2.5"} />
             <small className="dg-s">見通しの最小 {visMin == null ? plainWhy(hoursFieldWord(store, station, date, "visibility", today)) : `${formatNumber(visMin, 1)} km`}</small>
