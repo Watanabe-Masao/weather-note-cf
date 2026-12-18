@@ -47,7 +47,7 @@ describe("日照と天気の見込み（SA-R2-06）", () => {
   it("日照：今日が予報なら今日の値に見込み（前は「今日 1.0時間／比較日 7.0時間」と落ちていた）", () => {
     const s = all(row("2026-11-10", "forecast", 0, { sun: 1 }), row("2025-11-10", "actual", 0, { sun: 7 })).find((i) => i.kind === "pair.sun");
     expect(s?.rows?.[0].v).toBe("今日 1.0時間（見込み）／比較日 7.0時間");
-    expect(s?.text).toBe("日照は比較日が7.0時間、今日は1.0時間の見込みです。");
+    expect(s?.text).toBe("日照は今日 1.0時間の見込み、比較日 7.0時間。");
   });
   it("日照：比較日だけ予報なら比較日の値に見込み", () => {
     const s = all(row("2026-11-10", "actual", 0, { sun: 1 }), row("2026-11-17", "forecast", 0, { sun: 7 })).find((i) => i.kind === "pair.sun");

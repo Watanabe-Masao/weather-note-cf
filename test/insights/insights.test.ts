@@ -156,7 +156,7 @@ describe("比較の候補（主語は比較日）", () => {
   it("雨の有無の違い、週の流れ", () => {
     const all = pairInsights(pairIn("2026-11-24", "2025-11-24"));
     expect(of(all, "pair.rain")?.text).toBe("比較日は雨が0.0mm、対象日は雨が16.0mmです。");
-    expect(of(all, "week.trend")?.text).toBe("前後7日で見ても、7日すべて比較日の週のほうが高く、最高気温の差は平均4.4℃です。");
+    expect(of(all, "week.trend")?.text).toBe("最高は7日とも比較日の週が高い。差は平均 4.4℃。");
   });
 });
 
@@ -248,9 +248,9 @@ describe("短い形（概要の項目の欄に並べる）", () => {
   });
   it("形：左に相手、右に値、添える一言。「最高」「最低」だけでなく「最高気温」「最低気温」と書く", () => {
     const all = dayInsights(todayIn());
-    // どの行も「その日 − 今日」の差 1 つ（11/30 の向き。12/17 E4：数は差の 1 つ）。昨日は今日より高かった＝ +5.5℃。何時までの値かを名前に添える。
-    expect(of(all, "day.flowBack")?.rows).toEqual([{ k: "昨日（12時まで）", v: "今日より +5.5℃", fc: false }, { k: "先週の日曜（11/22・12時まで）", v: "今日より −1.5℃", fc: false }]);
-    expect(of(all, "day.flowAhead")?.rows?.[1]).toEqual({ k: "来週の日曜（12/6）", v: "今日の予報より +7.1℃", fc: true });
+    // どの行も「その日 − 今日」の差 1 つ（11/30 の向き。12/17 E4：数は差の 1 つ）。昨日は今日より高かった＝「今日より 5.5℃高い」（主語は昨日。符号で言わない：V09、12/18）。何時までの値かを名前に添える。
+    expect(of(all, "day.flowBack")?.rows).toEqual([{ k: "昨日（12時まで）", v: "今日より 5.5℃高い", fc: false }, { k: "先週の日曜（11/22・12時まで）", v: "今日より 1.5℃低い", fc: false }]);
+    expect(of(all, "day.flowAhead")?.rows?.[1]).toEqual({ k: "来週の日曜（12/6）", v: "今日の予報より 7.1℃高い", fc: true });
     expect(of(all, "day.nextMorning")?.rows).toEqual([{ k: "明日の朝", v: "4.0℃まで下がる", own: true, fc: true }]);
     for (const i of all) expect(`${i.text}${(i.rows ?? []).map((r) => r.k + r.v + (r.d ?? "")).join("")}`, i.kind).not.toMatch(/最高(?!気温)|最低(?!気温)/);
   });

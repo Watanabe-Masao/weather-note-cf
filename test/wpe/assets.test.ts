@@ -15,7 +15,7 @@ import { REFERENCES } from "../../shared/wpe/reference";
 import { OPS } from "../../shared/wpe/registry";
 import { REF_TEMP_RISE_NORMAL, TEMP_RISE_NORMAL_META } from "../../shared/wpe/tempNormals";
 import { sourceFiles } from "./calcSites";
-import { importedOpModules, opPrints, opsReached, opUsers, PUBLIC_ENTRY, unnamedOpRefs, wpeReach } from "./opSources";
+import { importedOpModules, opPrints, opsReached, opUsers, PUBLIC_ENTRIES, unnamedOpRefs, wpeReach } from "./opSources";
 import { NOT_PUBLIC } from "../../shared/wpe/gate";
 import { metaProblems, RESEARCHED } from "./assetChecks";
 
@@ -29,9 +29,9 @@ describe("解析資産の登録（M1a PR 1）", () => {
     expect(new Set(list.map((a) => a.name)).size).toBe(list.length);
   });
 
-  it("今の数：演算 10・パターン 8・組み合わせ 2・基準 4（数を固定するのではなく、登録の漏れを見つけるため。足したら直す）", () => {
+  it("今の数：演算 12・パターン 8・組み合わせ 2・基準 4（数を固定するのではなく、登録の漏れを見つけるため。足したら直す）", () => {
     const count = (k: Asset["kind"]) => list.filter((a) => a.kind === k).length;
-    expect([count("op"), count("pattern"), count("recipe"), count("reference")]).toEqual([10, 8, 2, 4]);
+    expect([count("op"), count("pattern"), count("recipe"), count("reference")]).toEqual([12, 8, 2, 4]);
   });
 
   it("研究記録どおりの検証状態・確かめた条件・研究で選んだ閾値・根拠の文書（MD-07〜10）", () => {
@@ -184,13 +184,13 @@ describe("段 2・3 の演算と公開していない資産を、画面から（
 });
 
 // ── 公開の入口（WPE M3a、12/7）─────────────────────────────────────────────
-describe("公開の入口（shared/wpe/public.ts）：画面は、ここを通るときだけ未公開の材料に届く", () => {
+describe("公開の入口（shared/wpe/public.ts・publicPeriod.ts）：画面は、ここを通るときだけ未公開の材料に届く", () => {
   const list = assetsOf();
-  const src = readFileSync(PUBLIC_ENTRY, "utf8");
   const tmp = resolve(__dirname, ".public-tmp");
   afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
-  it("入口の関数は、どれも checkUse を通し、断ったら結果を返さない", () => {
+  it.each(PUBLIC_ENTRIES.map((p) => [relative(resolve(__dirname, "../.."), p), p]))("入口の関数は、どれも checkUse を通し、断ったら結果を返さない（%s）", (_name, path) => {
+    const src = readFileSync(path, "utf8");
     const fns = [...src.matchAll(/^export function (\w+)\([\s\S]*?\n}\n/gm)];
     expect(fns.length).toBeGreaterThan(0);
     const names = fns.map((f) => f[1]);

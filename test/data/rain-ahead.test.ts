@@ -78,6 +78,41 @@ describe("今後の雨の 1 枚の見出しの時間の長さ（12/17 実機 15:
   it("1 時間のこまの間が 1 時間でないとき（発表の違うこまが混ざる）も、長さを割り算で出さない（「12.1666…時間」にしない）", () => {
     const h = hours([110, 170, 240, 300]);
     const label = aheadItems(NOW, frames, h, lv(frames, h), LIST_MS).find((i) => i.long)?.label ?? "";
-    expect(label).toBe("1:05から3時間");
+    // 使うこまは 1:05〜2:05・2:15〜3:15・3:15〜4:15（23:15 から手で数えた。110 分のこまは 5 分ごとの予報と重なるので使わない）。
+    // 間に穴があるので「1:05から3時間」と続けて言わず、始まりと終わりを言う（12/18 雨のレビュー RN-01）。
+    expect(label).toBe("1:05〜4:15の予報");
+  });
+  it("RN-01：こまの間に穴があれば、こまの数を続いた時間にしない。雨なしは「一部予報なし」で、穴の時刻を添える", () => {
+    const h = hours([110, 170, 240, 300]);
+    const long = aheadItems(NOW, frames, h, lv(frames, h), LIST_MS).find((i) => i.long);
+    expect(`${long?.value}｜${long?.sub}`).toBe("雨の予測なし（一部予報なし）｜2:05〜2:15は予報なし");
+  });
+  it("RN-01：穴が無ければ今までどおり「◯から N 時間」", () => {
+    const h = hours([120, 180, 240]);
+    expect(aheadItems(NOW, frames, h, lv(frames, h), LIST_MS).find((i) => i.long)?.label).toBe("0:15から3時間");
+  });
+});
+
+// 12/18 雨のレビュー RN-02・RN-03：5 分ごとの予報の見出しと、途中の穴・読めないこま。答えは 23:15 から手で数えた。
+describe("5 分ごとの予報の見出しと途中の穴", () => {
+  const short = (to: number, skip: number[] = []) => [f(0, "obs"), ...Array.from({ length: to / 5 }, (_, k) => f((k + 1) * 5, "nowcast")).filter((x) => !skip.includes(x.m))];
+  const h = hours([120, 180]);
+  it("RN-03：5 分ごとの予報が 30 分で終われば、見出しは「この先30分」（1 時間と言わない）", () => {
+    const fr = short(30);
+    expect(aheadItems(NOW, fr, h, lv(fr, h), LIST_MS).filter((i) => !i.long).map((i) => `${i.label}｜${i.value}`).join("／")).toBe("この先30分｜雨の予測なし");
+  });
+  it("RN-02：5 分ごとの予報の一覧に穴があれば、雨なしに「一部取れず」と、取れなかったこまの数を添える", () => {
+    const fr = short(60, [10]);
+    expect(aheadItems(NOW, fr, h, lv(fr, h), LIST_MS).filter((i) => !i.long).map((i) => `${i.label}｜${i.value}`).join("／")).toBe("この先1時間｜雨の予測なし（一部取れず）／この先1時間｜1こま取れなかった");
+  });
+  it("RN-02：雨のあと読めないこまがあれば、その先が雨なしでも「やむ」と言わず、読めた雨の終わりまで（最後まで雨とも言わない）", () => {
+    const fr = short(60);
+    const its = aheadItems(NOW, fr, h, lv(fr, h, { 5: 0, 10: "missing" }), LIST_MS);
+    expect(its.filter((i) => i.label === "やむ" || i.label === "その後").map((i) => `${i.label}｜${i.value}`).join("／")).toBe("その後｜23:20まで雨の予測");
+  });
+  it("RN-02：雨のあと一覧に穴があれば、穴の先の雨なしを「やむ」と言わない", () => {
+    const fr = short(60, [10]);
+    const its = aheadItems(NOW, fr, h, lv(fr, h, { 5: 0 }), LIST_MS);
+    expect(its.filter((i) => i.label === "やむ" || i.label === "その後").map((i) => `${i.label}｜${i.value}`).join("／")).toBe("その後｜23:20まで雨の予測");
   });
 });

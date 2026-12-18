@@ -10,7 +10,7 @@
 import { setOf, claimKeyText } from "../../shared/claims/period";
 import type { Claim } from "../../shared/claims/types";
 import type { WeatherStore } from "../../src/data/store";
-import type { PairDiff } from "../../shared/wpe/public";
+import type { PairDiff } from "../../shared/wpe/publicPeriod";
 import { setClaimTap, type Tapped } from "../../src/claimTap";
 
 export type Kind = "compared" | "otherKey" | "otherInput";

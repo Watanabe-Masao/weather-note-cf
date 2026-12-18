@@ -13,7 +13,7 @@ import { PATTERNS, type PatternDef, patternName, PATTERN_USES } from "./patterns
 import { type Recipe, RECIPES, recipeName } from "./recipes";
 import { type ReferenceDef, REFERENCES, referenceName } from "./reference";
 import { OP_REFS } from "./opRefs";
-import { OPS } from "./registry";
+import { OP_CARDS } from "./opCards";
 import { REF_TEMP_RISE_NORMAL } from "./tempNormals";
 
 /** 研究の検証状態（計画 3-4）。 */
@@ -82,6 +82,10 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
   "agg.mean@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。月・年・曜日・選んだ日々の、日の値の平均。欠けがあれば推定（estimated）、欠けが予定の日数の 10% を超えたら札（over）を付け、差・言葉・順位には使わない（集計の契約 Q7 B2）` },
   "agg.sum@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。日の値の合計。欠けがあれば下限（lower）で、「合計」とは言わない（集計の契約 Q2）。負にならない量だけ` },
   "agg.count@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。閾値以上の日の数。欠けた日は不明として数え、成立の日数は下限（集計の契約 2-5 の 3 値）` },
+  // 終わりから続いた日の数（2026-12-18 ウィジェットに要る型の 1 つ目）。画面にはまだつながない。契約は shared/wpe/ops/streak.ts の頭。
+  // 文字は最初に読む JS に入るので短く（上限 scripts/bundle-budget.json）
+  "agg.streak@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。欠けは下限・上限。下限 0 は否定にしない` },
+  "agg.extreme@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。欠けと締めの前の速報は、最低が上限・最高が下限` },
   "radiation.midday@1": { verification: "no-research", dataUses: ["past-observed", "today-partial", "forecast"], claimUses: ["fact"], published: true, limits: `${QUALITY}。日本時間 10〜14時の水平面の全天日射の平均（W/㎡）。朝夕・1日全体・瞬間最大・直射光だけの強さは表さない。予報は Open-Meteo の日射（前1時間の平均）を取得の契約の換算で受け、観測と混ぜない（外部審査 12/6）` },
   "series.features@4": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1"], limits: `${QUALITY}。段 2（予定の型）` },
   "temp.change@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: false, componentOf: ["recipe.rainCool@1", "temp.fallSharp@2"], limits: `${QUALITY}。段 2（予定の型）。直接は公開しない（12/8 M3b 設計審査：temp.fallSharp@2 の構成資産としてだけ使う）` },
@@ -183,7 +187,7 @@ const patternOp = (d: PatternDef): string => (d.op ? opName(d.op) : PATTERN_USES
 
 /** 登録したすべての資産（台帳の行）。meta が無い資産は試験で落とす。 */
 export function assetsOf(
-  ops: readonly Op<string>[] = OPS,
+  ops: readonly Pick<Op<string>, "id" | "version" | "label" | "uses" | "stage">[] = OP_CARDS,
   patterns: readonly PatternDef[] = PATTERNS,
   recipes: readonly Recipe[] = RECIPES,
   refs: readonly ReferenceDef[] = [...REFERENCES, REF_TEMP_RISE_NORMAL],

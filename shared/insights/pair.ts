@@ -77,15 +77,15 @@ export function pairInsights(x: PairInput): Insight[] {
   const sb = n(b.sun);
   // 日照の差の境目も、見せる数どうしの差で（diff、N9）。
   if (sa != null && sb != null && Math.abs(diff(sb, sa)) >= P.pair.sun) {
-    // 見込みは予報の側の値に付ける（SA-R2-06）。
+    // 見込みは予報の側の値に付ける（SA-R2-06）。主語は日照のまま（rd-25、12/18：「日照は比較日が◯時間の見込み」は主語が比較日にずれた）。
     const aFc = a?.type === "forecast";
     const bFc = b.type === "forecast";
     const fc = (on: boolean) => (on ? "の見込み" : "");
     const mark = (on: boolean) => (on ? "（見込み）" : "");
-    out.push({ kind: "pair.sun", section: "other", score: P.pair.sunW * cap(Math.abs(sb - sa) / P.pair.sun), facts: { sunB: sb, sunA: sa }, text: `日照は比較日が${f1(sb)}時間${fc(bFc)}、${T}は${f1(sa)}時間${fc(aFc)}です。`, rows: [{ k: "日照", v: `${T} ${f1(sa)}時間${mark(aFc)}／比較日 ${f1(sb)}時間${mark(bFc)}` }] });
+    out.push({ kind: "pair.sun", section: "other", score: P.pair.sunW * cap(Math.abs(sb - sa) / P.pair.sun), facts: { sunB: sb, sunA: sa }, text: `日照は${T} ${f1(sa)}時間${fc(aFc)}、比較日 ${f1(sb)}時間${fc(bFc)}。`, rows: [{ k: "日照", v: `${T} ${f1(sa)}時間${mark(aFc)}／比較日 ${f1(sb)}時間${mark(bFc)}` }] });
   }
 
-  // 週で見ると：表の7日どうしの最高の差。
+  // 前後7日（前は「週で見ると」）：表の7日どうしの最高の差。
   const ds: number[] = [];
   for (let i = 0; i < 7; i++) {
     const p = n(x.targetWeek[i]?.max);
@@ -103,10 +103,11 @@ export function pairInsights(x: PairInput): Insight[] {
     if (top >= Math.ceil((ds.length * P.pair.week) / 7))
       out.push({
         kind: "week.trend", section: "week", score: P.pair.weekW * cap(Math.max(1, Math.abs(mean) / P.pair.weekStep)), facts: { days: top, mean: Math.abs(mean), n: ds.length },
-        text: `${days}で見ても、${top === ds.length ? `${ds.length}日すべて` : `${top}日は`}比較日の週のほうが${up > down ? "高く" : "低く"}、最高気温の差は平均${f1(Math.abs(mean))}℃${weekFc ? "の見込み" : ""}です。`,
+        // 見出し（前後7日）と同じことを文の頭で繰り返さず、結論から（rd-25、12/18 渡辺さん「勧めで」：前は「週で見ると」の下に「前後7日で見ても、…ほうが…」）。
+        text: `最高は${ds.length === 7 ? "" : "値のある"}${ds.length}日${top === ds.length ? "とも" : `のうち${top}日、`}比較日の週が${up > down ? "高い" : "低い"}。差は平均 ${f1(Math.abs(mean))}℃${weekFc ? "（見込み）" : ""}。`,
         rows: [{ k: `${days}の最高気温`, v: `${top === ds.length ? `${ds.length}日すべて` : `${top}日は`}比較日の週が${up > down ? "高い" : "低い"}`, d: `差は平均${f1(Math.abs(mean))}℃`, ...(weekFc ? { fc: true } : {}) }],
       });
-    else out.push({ kind: "week.trend", section: "week", score: P.pair.weekW * P.pair.weekFlat, facts: { up, down, n: ds.length }, text: `${days}では、比較日の週のほうが高い日が${up}日、低い日が${down}日で、週としての差は${weekFc ? "はっきりしない見込みです" : "はっきりしません"}。`, rows: [{ k: `${days}の最高気温`, v: `比較日の週が高い日 ${up}日／低い日 ${down}日`, d: "差ははっきりしない", ...(weekFc ? { fc: true } : {}) }] });
+    else out.push({ kind: "week.trend", section: "week", score: P.pair.weekW * P.pair.weekFlat, facts: { up, down, n: ds.length }, text: `最高は${ds.length === 7 ? "" : "値のある"}${ds.length}日のうち、比較日の週が高い日 ${up}日、低い日 ${down}日。週としての差ははっきりしない${weekFc ? "（見込み）" : ""}。`, rows: [{ k: `${days}の最高気温`, v: `比較日の週が高い日 ${up}日／低い日 ${down}日`, d: "差ははっきりしない", ...(weekFc ? { fc: true } : {}) }] });
   }
   return out;
 }

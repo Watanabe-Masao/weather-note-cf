@@ -46,8 +46,8 @@ describe("前との比べ：15 時までどうし（1〜T 時、T は時計）",
   it("行：その日 − 今日 の差 1 つ。何時までの値かを名前に添え、日付の括弧は二重にしない", () => {
     expect(of(input(at1530()), "day.flowBack")?.rows?.map((r) => r.k).join("／")).toBe("昨日（15時まで）／先週の日曜（12/6・15時まで）");
     expect(of(input(at1530()), "day.flowBack")?.rows).toEqual([
-      { k: "昨日（15時まで）", v: "今日より −1.9℃", fc: false },
-      { k: "先週の日曜（12/6・15時まで）", v: "今日より −2.9℃", fc: false },
+      { k: "昨日（15時まで）", v: "今日より 1.9℃低い", fc: false },
+      { k: "先週の日曜（12/6・15時まで）", v: "今日より 2.9℃低い", fc: false },
     ]);
   });
   it("今日の最高が今日ここまでの観測に替わっていても、比べは同じ（表の行の値を使わない）", () => {
@@ -80,7 +80,7 @@ describe("先との比べ：予報どうし（量が同じときだけ）", () =
     const x = x1Of(rows, TODAY, TODAY, { now: at("15:30"), official: { [TODAY]: official(TODAY, "VPFD51", 15), [NEXT]: official(NEXT, "VPFD51", 19) } });
     const f = of(input(x, overlayObserved(rows[TODAY]!, [hr(TODAY, 9, 20)])!), "day.flowAhead");
     expect(f?.text).toBe("明日（12/14）の最高気温は、今日の予報より4.0℃高い見込み。");
-    expect(f?.rows?.[0]).toEqual({ k: "明日（12/14）", v: "今日の予報より +4.0℃", fc: true });
+    expect(f?.rows?.[0]).toEqual({ k: "明日（12/14）", v: "今日の予報より 4.0℃高い", fc: true });
   });
   it("量が違う（明日は週間＝1 日の最高、今日は府県＝日中の最高）：差は言わず、明日の値の見込み", () => {
     const x = x1Of(rows, TODAY, TODAY, { now: at("02:00"), official: { [TODAY]: official(TODAY, "VPFD51", 15), [NEXT]: official(NEXT, "VPFW50", 19) } });
@@ -93,7 +93,7 @@ describe("過ぎた日どうし：日の最高（締めの前の速報は下限�
     const early = { ...rows, [PREV]: day(PREV, "actual", 18.5, 4, 0, { provider: "JMA-recent", quality: { max: "partial" } }), "2026-12-11": day("2026-12-11", "actual", 17.0, 4, 0) };
     const x = x1Of(early, PREV, TODAY, { now: at("00:30") });
     const f = dayFlow({ date: PREV, today: TODAY, row: early[PREV]!, prev: early["2026-12-11"]!, prevWeek: null, next: null, nextWeek: null, before: [], after: [], rest: null, x1: x }).find((i) => i.kind === "day.flowBack");
-    expect([f?.text, f?.rows?.[0]]).toEqual(["最高気温は1日前より1.5℃以上高い。", { k: "1日前", v: "この日より −1.5℃以下", fc: false }]);
+    expect([f?.text, f?.rows?.[0]]).toEqual(["最高気温は1日前より1.5℃以上高い。", { k: "1日前", v: "この日より 1.5℃以上低い", fc: false }]);
   });
 });
 
@@ -112,6 +112,6 @@ describe("1 日の画面の文字のまとめ（親を描く。時計は 15 時�
       (b) => (b.querySelector(".dg-lead-btn") as HTMLElement | null)?.click(),
       (b) => [...b.querySelectorAll(".dd-sum-line")].find((x) => x.getAttribute("aria-label")?.startsWith("気温："))?.getAttribute("aria-label") ?? "",
     );
-    expect([aria.includes("明日（12/14） 今日の予報より +9.0℃の見込み"), aria.includes("今日ここまで"), aria.includes("今日の今日")], aria.slice(0, 80)).toEqual([true, false, false]);
+    expect([aria.includes("明日（12/14） 今日の予報より 9.0℃高い見込み"), aria.includes("今日ここまで"), aria.includes("今日の今日")], aria.slice(0, 80)).toEqual([true, false, false]);
   });
 });

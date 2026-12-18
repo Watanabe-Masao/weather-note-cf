@@ -2135,7 +2135,7 @@ button.label-feel:active { transform: scale(0.97); }
   font-family: var(--font-family);
   font-size: var(--size-sm);
   color: var(--ink-secondary);
-  white-space: nowrap;
+  white-space: normal; /* 2 日の表の見出し：「今日ここまでの最低」は 360 幅で値の列にはみ出すので折り返す（12/17 rd-26。1 日の横 1 列は下の .ro-strip で nowrap） */
 }
 
 .ro-unit {
@@ -6451,7 +6451,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* 頭の右の短い言葉（読み込み中・値なし など）は語の途中で折らない。入らなければ言葉ごと次の行へ（R-06）。 */
 .dg-tile-head > span:last-child:not(:first-child) { text-align: right; margin-left: auto; white-space: nowrap; }
 .dg-radar { font-size: var(--size-xs); line-height: 1.4; }
-.dg-lead-note, .insight-lead-note { font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.4; }
+.insight-lead-note { font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.4; }
 .insight-lead-note { margin: 0; }
 .dg-temps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
 .dg-t { display: grid; gap: var(--space-1); min-width: 0; }

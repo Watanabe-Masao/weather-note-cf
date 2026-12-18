@@ -40,6 +40,10 @@ export const MEANINGS: readonly Meaning[] = [
   { id: "period.hot25Days", label: "夏日の数（最高気温 25℃ 以上）", op: "agg.count@1", var: "day.max", params: { atLeast: TH.summerDay.value }, threshold: "summerDay", rev: 1, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
   // 曜日のページ（P6、12/12）：晴れの日は日照 6 時間以上の日の数。
   { id: "period.sunnyDays", label: "晴れの日の数（日照時間 6 時間以上）", op: "agg.count@1", var: "day.sun", params: { atLeast: TH.sunnyDay.value }, threshold: "sunnyDay", rev: 1, movedFrom: [], tests: ["test/data/week-value.test.ts"] },
+  // ウィジェットに要る型の 1 つ目（12/18 渡辺さん）：天気の窓「雨のない日が続いています（最後に雨が降ったのは N 日前）」。画面にはまだつながない。
+  // 雨の日が続いた日数（meets 1）などは、使う所ができたときに足す（最初に読む JS の上限のため、今は足さない）。
+  { id: "streak.dryDays", label: "1mm以上の雨が無い日が続いた日数", op: "agg.streak@1", var: "day.rain", params: { atLeast: TH.rainDay.value, meets: 0 }, threshold: "rainDay", rev: 1, movedFrom: [], tests: ["test/wpe/streak.test.ts"] },
+  { id: "period.lowestMin", label: "期間でいちばん低い最低気温", op: "agg.extreme@2", var: "day.min", params: { lowest: 1 }, rev: 1, movedFrom: [], tests: ["test/wpe/extreme.test.ts"] },
 ];
 
 export const meaningOf = (id: string): Meaning | undefined => MEANINGS.find((m) => m.id === id);
@@ -123,8 +127,8 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/ui/DayDetail.tsx#Parts.mean:reduce": { plan: "P7" },
   "src/ui/DayDetail.tsx#Parts.peak:Math.max": { plan: "P7" },
   "src/ui/DayDetail.tsx#Parts:mean": { plan: "P7" },
-  "src/ui/DayGlance.tsx#Tiles:Math.max": { plan: "P12" },
-  "src/ui/DayGlance.tsx#Tiles:Math.min": { plan: "P12" },
+  "src/ui/DayGlance.tsx#GlanceTiles:Math.max": { plan: "P12" },
+  "src/ui/DayGlance.tsx#GlanceTiles:Math.min": { plan: "P12" },
   "src/ui/FeelBar.tsx#bandGradient:reduce": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:Math.max": { out: "D WPE の対象外（分類表 第2版）" },
   "src/ui/HistoryCompareBoard.tsx#HistoryCompareBoard:Math.min": { out: "D WPE の対象外（分類表 第2版）" },

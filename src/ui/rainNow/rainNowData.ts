@@ -126,10 +126,14 @@ export const frameKey = (f: RainFrame) => `${f.product}/${f.basetime}/${f.member
  * まとめの雨の行の横のチップの短い言葉（#551、11/29 渡辺さん OK の案）：雨雲レーダー（実況・この先1時間・今後の雨 15 時間）で、
  * いちばん早い雨の時刻だけ。行は 1 時間ごとの予報だけで言い、レーダーはここに分ける（出どころを 1 行に混ぜない）。
  *   - こまの段がまだ読めていなければ「読み込み中」。雨なしとは言わない
- *   - どのこまも読めなければ「取れず」。一部だけ読めずに雨が無ければ「雨なし（一部取れず）」
+ *   - どのこまも読めなければ「取れず」。一部だけ読めずに雨が無ければ「雨なし（◯:◯◯ まで。一部取れず）」
  *   - 一覧が古い（実況が 60 分より前）ときは「一覧が古い」
- *   - 雨の時刻が今日（日本時間）でなければ「あす」を付ける（23時台に「0:00ごろ」と言うとき）
- * 今後の雨（1 時間の量）の時刻は、その 1 時間の始まり（「1時台」）。
+ *   - 雨の時刻が今日（日本時間）でなければ「あす」を付ける（23時台に「0:00ごろ」と言うとき）。今日かどうかは見ている時計で決める
+ *     （一覧の時刻でない。23:55 の一覧を 0:05 に見て、その日の予報を「あす」と言わない。12/18 雨のレビュー RN-06）
+ *   - 雨なしは、今から穴なく続けて読めた所まで（12/18 雨のレビュー RN-02）。一覧の穴（5 分ごとの予報の抜け、1 時間のこまの間）や
+ *     読めなかったこまの先は、その先が雨なしでも雨なしの範囲に入れない。言い方は「雨なし（予測は ◯:◯◯ まで）」（12/18 rd-25）。穴なら「一部予報なし」、読めなければ「一部取れず」を添える
+ * 今後の雨（1 時間の量）の時刻は、その 1 時間の始まり（「1時台」）。始まりが正時でなければ「1:05〜2:05」と 1 時間を言う
+ * （「1時台」と言うと、2 時台に降る分を 1 時台と言う。RN-06）。
  */
 export const RADAR_STALE_MIN = 60;
 /**
@@ -156,6 +160,21 @@ export function hoursAfterNowcast(frames: RainFrame[], hours: RainFrame[]): Rain
   const end = nowcastEnd(frames);
   return hours.filter((h) => h.m > 0 && h.m - 60 >= end);
 }
+/** 5 分ごとの予報のこまの間（分）。この間で並ばない所は、一覧の穴（その時刻の予報が無い）。 */
+export const NOWCAST_STEP_MIN = 5;
+/**
+ * 1 時間のこま（m−60〜m の 1 時間、今からの分）を、続いている所ごとにまとめる（12/18 雨のレビュー RN-01）。隣どうし（終わり＝次の始まり）
+ * だけつなぎ、すき間は埋めない。こまの数を続いた時間の長さにしないため。
+ */
+export function hourRuns(hours: RainFrame[]): { from: number; to: number }[] {
+  const runs: { from: number; to: number }[] = [];
+  for (const m of [...new Set(hours.map((h) => h.m))].sort((a, b) => a - b)) {
+    const last = runs.at(-1);
+    if (last && m - 60 <= last.to) last.to = Math.max(last.to, m);
+    else runs.push({ from: m - 60, to: m });
+  }
+  return runs;
+}
 /** 今からの分の時刻を「11時」「11:30」の形で（文の中の始まりの時刻）。 */
 export const hourWord = (now: string, m: number) => {
   const c = clockOf(now, m);
@@ -176,17 +195,48 @@ export function radarBrief(now: string | null, frames: RainFrame[], hours: RainF
   if (cur && cur.l >= 0) return "いま雨";
   const rain = ok.filter((x) => x.l >= 0).map((x) => ({ x, start: x.f.kind === "hourly" ? x.f.m - 60 : x.f.m })).sort((a, b) => a.start - b.start)[0];
   const day = (ms: number) => jst(ms).toISOString().slice(0, 10);
-  // 雨が無いときは、予測のある所までと言う（届いたこまの終わりまで。その先を雨なしとしない。12/16 外部の点検 B08）。
+  // 「あす」は見ている時計の日と比べる（一覧の時刻と比べない。RN-06）。
+  const tomorrow = (ms: number) => (day(ms) !== day(nowMs) ? "あす " : "");
+  // 雨が無いときは、今から穴なく続けて雨なしと読めた所までと言う（届いたこまの終わりまでとしない。途中の穴や読めないこまの先を
+  // 雨なしとしない。12/16 外部の点検 B08、12/18 雨のレビュー RN-02）。
   if (!rain) {
-    const end = msOf(now) + reachMinutes(ok.map((x) => x.f)) * 60_000;
+    const dry = new Set(ok.map((x) => frameKey(x.f)));
+    const known = (f: RainFrame | undefined) => f != null && dry.has(frameKey(f));
+    let t = 0;
+    let why: "穴" | "取れず" | "分からない" | null = null;
+    for (;;) {
+      const nc = ahead.find((f) => f.kind !== "hourly" && f.m === t + NOWCAST_STEP_MIN);
+      const hr = ahead.find((f) => f.kind === "hourly" && f.m - 60 === t);
+      const step = known(nc) ? nc : known(hr) ? hr : undefined;
+      if (step) {
+        t = step.m;
+        continue;
+      }
+      // 5 分ごとの予報の終わりと次の 1 時間のこまの間は、終わりをまたぐ 1 時間のこま（今後の雨の言葉には使わないこま）が雨なしなら、
+      // その 1 時間も雨なしの根拠なので埋める（12/18 渡辺さん、雨のレビューの PR-A）。雨なら埋めない（その先は分からない）。
+      const bridge = !nc && !hr ? hours.find((f) => f.m > t && f.m - 60 < t) : undefined;
+      const bl = bridge ? levels.get(frameKey(bridge)) : null;
+      if (bl === undefined) return "読み込み中";
+      if (bridge && bl === -1) {
+        t = bridge.m;
+        continue;
+      }
+      if (t < reachMinutes(ahead)) why = nc || hr ? "取れず" : !bridge ? "穴" : typeof bl === "number" ? "分からない" : "取れず";
+      break;
+    }
+    if (t <= 0) return "取れず";
+    const end = msOf(now) + t * 60_000;
     const e = jst(end);
-    const until = `${day(end) !== day(msOf(now)) ? "あす " : ""}${e.getUTCHours()}:${String(e.getUTCMinutes()).padStart(2, "0")}まで`;
-    return ok.length < ls.length ? `${until}雨なし（一部取れず）` : `${until}雨なし`;
+    // 結論（雨なし）を先に、どこまでかを後ろの括弧に（rd-25、12/18 渡辺さん「勧めで」：「あす 5:00まで雨なし」は 5 時から降るように読めた）。
+    const until = `${tomorrow(end)}${e.getUTCHours()}:${String(e.getUTCMinutes()).padStart(2, "0")} まで`;
+    const rest = why === "分からない" ? "その先は分からない" : why === "穴" ? "その先は一部予報なし" : why === "取れず" || ok.length < ls.length ? "一部取れず" : null;
+    return rest ? `雨なし（${until}。${rest}）` : `雨なし（予測は ${until}）`;
   }
   const at = msOf(now) + rain.start * 60_000;
-  const next = day(at) !== day(msOf(now)) ? "あす " : "";
+  const next = tomorrow(at);
   const d = jst(at);
-  return rain.x.f.kind === "hourly" ? `${next}${d.getUTCHours()}時台に雨` : `${next}${clockOf(now, rain.start)}ごろ雨`;
+  if (rain.x.f.kind !== "hourly") return `${next}${clockOf(now, rain.start)}ごろ雨`;
+  return d.getUTCMinutes() === 0 ? `${next}${d.getUTCHours()}時台に雨` : `${next}${clockOf(now, rain.start)}〜${clockOf(now, rain.x.f.m)}に雨`;
 }
 
 // ---- 言葉と時刻 ------------------------------------------------------------------------------------

@@ -8,11 +8,14 @@ import time
 import json, re, sys, datetime, random, threading, http.server, functools, os, traceback
 import math as _math
 from playwright.sync_api import sync_playwright
+from typhoon_fixture import TYPHOON_NOW, TYPHOON_TRACKS  # 台風の作りものの値（12/17、行数の上限で分けた）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The same wide face everywhere (DejaVu Sans is on CI and here, and is wider than the phones' faces),
 # so the layout checks see what CI sees, and what fits here fits on a phone.
 WIDE_FONT = ":root{--font-numeric:'DejaVu Sans',sans-serif!important;--font-family:'DejaVu Sans',sans-serif!important}"
+# 開くと「今日」のページ（12/18、入り口は手順 FO で見る）。ほかの手順は表の画面から：タブの間だけ覚える印を、まだ無いときだけ置く。
+BOARD = "try { if (!sessionStorage.getItem('weather-note:page')) sessionStorage.setItem('weather-note:page', 'board') } catch {}"
 DIST = os.environ.get("WN_DIST", os.path.join(HERE, "..", "dist", "client"))
 OUT = os.environ.get("WN_SHOTS", os.path.join(HERE, "shots"))
 TODAY = datetime.date.fromisoformat(os.environ.get("WN_TODAY", "2026-11-10"))  # WN_TODAY：今日を変えて走らせる（手順 DT だけ、12/12 rd-1e）
@@ -41,20 +44,28 @@ def row0(d, kind="actual"):
             "humidity": round(55 + 30 * r.random()), "wind": round(1 + 4 * r.random(), 1),
             "dayWeather": SKY[d.toordinal() % len(SKY)], "snow": (2.0 if (d.year, d.day) == (2025, 8) else 0), "pressure": round(1012 + 8 * r.random(), 1), "gust": round(6 + 6 * r.random(), 1), "humidityMin": round(30 + 20 * r.random()), "sun": round(9 * r.random(), 1), "temp": round(mx - 4, 1), "raw": {"max": str(mx)}, "quality": {}, "unpublished": []}
 
+def hourly_day(d):
+    # 時間ごとの表の作りものの 1 日（/api/hourly）。今日の 1〜12 時は観測で、/api/current も同じ行を返す。
+    math = _math
+    base = row(d)
+    rows = []
+    for n in range(1, 25):
+        f = (1 - math.cos((n - 5) / 24 * 2 * math.pi)) / 2 if 5 <= n <= 29 else 0
+        t = round(base["min"] + (base["max"] - base["min"]) * (math.sin(math.pi * max(0, min(1, (n - 5) / 14)))), 1)
+        # 降水と気温の下がりが重なった時間（WPE M3a、RC）の見本の日：3日前の 20・21時（雨 1.5 mm の時間）だけ気温を 4.5℃ 下げる。
+        # 18〜20時に 6.5℃・19〜21時に 4.5℃ の下がりが、雨と重なる（時間で重なる 2 組 → 本文は代表の 1 文）。
+        if d == RC_DAY and n in (20, 21): t = round(t - 4.5, 1)
+        rows.append({"date": d.isoformat(), "n": n, "type": ("forecast" if (d > TODAY or (d == TODAY and n > 12)) else "actual"), "provider": "JMA", **({} if d == RC_UNKNOWN_DAY and n == 20 else {"temp": t}),
+                     "humidity": 80 - (t - base["min"]) * 2, "pressure": round(base["pressure"] + 3 * math.sin(n / 4), 1), "wind": 1.5 + (n % 5) * 0.4,
+                     "sun": round(max(0, min(1, 1.1 * math.sin(math.pi * (n - 6) / 12))), 1) if 6 < n < 18 else 0, "rain": 1.5 if n in (20, 21) else 0, "radiation": round(max(0, 2.2 * math.sin(math.pi * (n - 6) / 12)), 2) if 6 < n < 18 else None,
+                     # 視程（km、11/25）：ふだん 20、前日の 9〜11時だけ黄砂のように下がる
+                     "visibility": ({9: 6.0, 10: 3.5, 11: 4.2}.get(n, 20.0) if d == TODAY - datetime.timedelta(days=1) else 20.0),
+                     "raw": {}, "quality": {}, "unpublished": []})
+    return rows
+
 ME = {"id": "u1", "loginId": "masao", "name": "渡辺", "role": "admin", "research": {"granted": True, "version": 2, "at": 1762800000000}, "consentVersion": 2, "researchWeather": {"granted": True, "version": 1, "at": 1764300000000}, "weatherConsentVersion": 1, "researchFrost": {"granted": True, "version": 1, "at": 1764600000000}, "frostConsentVersion": 1, "photoCount": 3}
 LOGGED_IN = os.environ.get("WN_LOGGED_OUT") != "1"
 
-# 近づいている台風 (/api/typhoon): one made-up typhoon (台風14号 テスト) south of Kochi, its 強風域 holding
-# the station and its 暴風警戒域 ahead over it.
-TYPHOON_NOW = {"ok": True, "fetchedAt": "2026-11-10T00:00:00Z", "typhoons": [{
-    "tc": "TC2699", "number": 14, "name": "テスト", "category": "台風", "scale": "大型", "intensity": "強い",
-    "issued": "2026-11-10T09:45:00+09:00",
-    "at": {"lat": 31.8, "lon": 133.4, "location": "足摺岬の南東約120km", "course": "北北東", "speedKmh": 25},
-    "pressure": 960, "wind": 40, "gust": 55,
-    "gale": {"lat": 31.9, "lon": 133.5, "km": 400}, "storm": {"lat": 31.8, "lon": 133.4, "km": 150},
-    "warning": [{"lat": 31.9, "lon": 133.5, "km": 180}, {"lat": 34.0, "lon": 134.5, "km": 220}],
-    "warningTimes": ["2026-11-10T09:00:00+09:00", "2026-11-11T21:00:00+09:00"],
-    "ahead": [{"validtime": "2026-11-10T21:00:00+09:00", "hours": 12, "center": [33.5, 134.0], "circleKm": 60}]}]}
 # 雨の見込み（確認用）: the frames as /api/rain-now builds them (now = 12:00 JST, the fixed clock), and made-up
 # tiles (a band of rain moving north-east, drawn in plain Python: no imaging library on CI). One past frame
 # (11:30) and one hourly frame (18:30〜19:30) answer 404, to show 「取れなかった」.
@@ -306,43 +317,18 @@ def api(path, q):
             if d.year < 2020:
                 days.append({"date": d.isoformat(), "rows": [], "fixed": False, "error": "テスト用に取得失敗"})
             else:
-                base = row(d)
-                rows = []
-                for n in range(1, 25):
-                    f = (1 - math.cos((n - 5) / 24 * 2 * math.pi)) / 2 if 5 <= n <= 29 else 0
-                    t = round(base["min"] + (base["max"] - base["min"]) * (math.sin(math.pi * max(0, min(1, (n - 5) / 14)))), 1)
-                    # 降水と気温の下がりが重なった時間（WPE M3a、RC）の見本の日：3日前の 20・21時（雨 1.5 mm の時間）だけ気温を 4.5℃ 下げる。
-                    # 18〜20時に 6.5℃・19〜21時に 4.5℃ の下がりが、雨と重なる（時間で重なる 2 組 → 本文は代表の 1 文）。
-                    if d == RC_DAY and n in (20, 21): t = round(t - 4.5, 1)
-                    rows.append({"date": d.isoformat(), "n": n, "type": ("forecast" if (d > TODAY or (d == TODAY and n > 12)) else "actual"), "provider": "JMA", **({} if d == RC_UNKNOWN_DAY and n == 20 else {"temp": t}),
-                                 "humidity": 80 - (t - base["min"]) * 2, "pressure": round(base["pressure"] + 3 * math.sin(n / 4), 1), "wind": 1.5 + (n % 5) * 0.4,
-                                 "sun": round(max(0, min(1, 1.1 * math.sin(math.pi * (n - 6) / 12))), 1) if 6 < n < 18 else 0, "rain": 1.5 if n in (20, 21) else 0, "radiation": round(max(0, 2.2 * math.sin(math.pi * (n - 6) / 12)), 2) if 6 < n < 18 else None,
-                                 # 視程（km、11/25）：ふだん 20、前日の 9〜11時だけ黄砂のように下がる
-                                 "visibility": ({9: 6.0, 10: 3.5, 11: 4.2}.get(n, 20.0) if d == TODAY - datetime.timedelta(days=1) else 20.0),
-                                 "raw": {}, "quality": {}, "unpublished": []})
-                days.append({"date": d.isoformat(), "rows": rows, "fixed": True})
+                days.append({"date": d.isoformat(), "rows": hourly_day(d), "fixed": True})
             d += datetime.timedelta(days=1)
         return {"station": "47893", "days": days, "fetchedAt": ""}
     if path == "/api/sun":
         return {"date": q["date"], "sunrise": q["date"] + "T06:31", "sunset": q["date"] + "T17:12"}
     if path == "/api/current":
-        return {"rows": [], "latest": None}
+        # 今日の過ぎた 1〜12 時の観測（12/17 rd-26、#1140 の保留：前は空で今日の側が「値が無い」）。最新の 10 分の値は今までどおり無し。
+        h = hourly_day(TODAY)
+        return {"rows": [dict(r, provider="JMA-amedas", provisional=True, observedAt=f"{r['n']:02d}:00") for r in h if r["type"] == "actual"], "latest": None}
     if path == "/api/recent":
         return {"daily": row(datetime.date.fromisoformat(q["date"])), "rows": []}
     return {"error": "nope"}
-
-# 台風の進路 (shared/typhoon.ts, compact): one made-up typhoon (2026年 99号) crossing Kochi on 20 October
-# 2026 (UTC), its 強風域 300 km all round and its 暴風域 80 km.
-def _ty_hours(y, m, d, h): return int(datetime.datetime(y, m, d, h, tzinfo=datetime.timezone.utc).timestamp() // 3600)
-TYPHOON_TRACKS = {"v": 1, "source": "e2e", "built": "2026-11-01T00:00:00Z", "storms": [{"y": 2026, "n": 99, "name": "E2E", "p": [
-    [_ty_hours(2026, 10, 19, 18), 5, 310, 1335, 960, [300, 300, -1], [80, 80, -1]],
-    [_ty_hours(2026, 10, 20, 0), 5, 335, 1335, 965, [300, 300, -1], [80, 80, -1]],
-    [_ty_hours(2026, 10, 20, 6), 5, 360, 1340, 975, [250, 250, -1], []],
-]}, {"y": 2025, "n": 98, "name": "E2E2", "p": [
-    [_ty_hours(2025, 11, 4, 18), 5, 310, 1335, 970, [300, 300, -1], []],
-    [_ty_hours(2025, 11, 5, 0), 5, 335, 1335, 975, [300, 300, -1], []],
-    [_ty_hours(2025, 11, 5, 6), 5, 360, 1340, 985, [250, 250, -1], []],
-]}]}
 
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -541,7 +527,7 @@ with sync_playwright() as p:
     ctx.add_init_script(CLOCK := """{const T=Date.parse('2026-11-10T03:00:00Z');const RD=Date;const off=T-RD.now();
       class D extends RD{constructor(...a){super(...(a.length?a:[RD.now()+off]))} static now(){return RD.now()+off}}
       globalThis.Date=D;}""".replace("2026-11-10", TODAY.isoformat()))
-    ctx.add_init_script(path=os.path.join(HERE, "calm.js"))
+    ctx.add_init_script(path=os.path.join(HERE, "calm.js")); ctx.add_init_script(BOARD)
     # 初めて開くと 1日モード（11/29）。この e2e は「比較」で始まる手順なので、比較を選んだことのある人として始める
     # （覚えている値が無いときだけ置く。手順の中で選び直した値は、読み直しても残る）。初めて開いたときは FO で確かめる。
     ctx.add_init_script("try { if (!localStorage.getItem('weather-note:view')) localStorage.setItem('weather-note:view', JSON.stringify({ single: false })) } catch {}")
@@ -832,7 +818,8 @@ with sync_playwright() as p:
         pg.locator(".admin-page-sheet .seg button", has_text="確認用").click(); calm()
         pg.locator(".admin-page-sheet button", has_text=label).click(); calm()
 
-    # FO. 初めて開いたとき（覚えている見かたが無い）は 1日モード（11/29 渡辺さん）。別の端末として新しく開いて確かめる。
+    # FO. 初めて開いたとき：入り口は「今日」のページ（12/18 渡辺さん「比較、1日とは別ページにしてそこを入り口に」）。
+    # 押さずに今日の答え（段3 の 0 回）。表の画面は、見かたを覚えていない端末では 1日モード（11/29 渡辺さん）。
     def fo():
         c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
         c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(CLOCK)  # 決まった時計（今日の答えの作り物の前年の行がある日）
@@ -840,19 +827,24 @@ with sync_playwright() as p:
         p2 = c2.new_page()
         p2.goto(f"http://127.0.0.1:{PORT}/")
         p2.wait_for_selector(".app-head .seg button[aria-selected='true']", timeout=15000)
-        sel = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
-        saved = p2.evaluate("localStorage.getItem('weather-note:view')")
-        p2.wait_for_selector(".today-answer li", timeout=15000)  # 今日の答え（段3 の 1 つ目、12/17）：押さずに見える所に、前年の同じ日付と最高・最低・降水
-        ta = p2.evaluate("(() => { const e = document.querySelector('.today-answer'), r = e.getBoundingClientRect(); return [r.top >= 0 && r.bottom <= innerHeight, e.querySelector('.ta-head').textContent, [...e.querySelectorAll('li')].map((x) => x.textContent)]; })()")
+        first = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
+        p2.wait_for_function("(document.querySelector('.today-page .today-answer .ta-ahead')?.textContent || '').includes('明日から')", timeout=15000)
+        ta = p2.evaluate("(() => { const e = document.querySelector('.today-page .today-answer'); const r = e.getBoundingClientRect(); return [r.top >= 0 && r.bottom <= innerHeight, e.querySelector('.ta-head').textContent, [...e.querySelectorAll('li')].map((x) => (x.querySelector('.ta-say') || x).textContent), (e.querySelector('.ta-ahead .ta-say') || e.querySelector('.ta-ahead')).textContent, [...document.querySelectorAll('.today-page .cs-overview .dg-tile-head')].map((h) => h.textContent.trim()), document.querySelectorAll('.item-bar').length]; })()")
+        check("TA0 開くと「今日」のページ：押さずに今日の答え（前年の同じ日と比べた最高・最低・降水）が画面の中に（段3 の 0 回）", first == "今日" and ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], (first, ta))
+        check("TA2 同じ枠の下に、この先 3 日の答え（明日から 3 日の最高を前年の同じ日と比べた日の数）", re.match(r"^明日から3日(?:のうち比べられた\d日)?の最高は、", ta[3] or "") is not None and "見込み" in ta[3], ta[3])
+        check("TA3 答えの下に概要の札（答えと重なる気温・降水は出さない）、下の帯は出さない", len(ta[4]) >= 4 and not any(h.startswith("気温") or h.startswith("降水") for h in ta[4]) and ta[5] == 0, ta[4:])
+        p2.locator(".app-head .seg button", has_text="1日").click(); p2.wait_for_timeout(1500)
+        sel, saved, no_ta = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip(), p2.evaluate("localStorage.getItem('weather-note:view')"), p2.locator(".today-answer").count()
+        p2.reload(); p2.wait_for_selector(".app-head .seg button[aria-selected='true']", timeout=15000); kept = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
         c2.close()
-        check("FO 初めて開くと 1日モード（見かたを覚えていない端末）", sel == "1日", (sel, saved))
-        check("TA1 開いた直後、今日の答え（前年の同じ日と比べた最高・最低・降水）が押さずに見える", ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], ta)
+        check("FO 表の画面は、初めて開くと 1日モード（見かたを覚えていない端末）。同じタブで読み込み直しても 1日のまま", sel == "1日" and kept == "1日", (sel, saved, kept))
+        check("TA1 1日の画面には今日の答えを載せない（「今日」のページに置く、12/18 渡辺さん）", no_ta == 0, no_ta)
     step("FO", fo)
     # CS. 比較の「まとめ」を、まっさらな端末で直接開く（外部の確かめ 12/10：先に「空気」を開かないと PM2.5・黄砂が「—」、
     # 気圧は別の画面で時間ごとの値を読んだかに左右されていた）。帯は「雨・風」（時間ごとの値を表のために読まない項目）から。
     def cs_fresh():
         c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
-        c2.add_init_script(path=os.path.join(HERE, "calm.js"))
+        c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(BOARD)
         c2.add_init_script("try { localStorage.setItem('weather-note:view', JSON.stringify({ single: false, metric: 'rain' })) } catch {}")
         c2.route("**/api/**", handle)
         p2 = c2.new_page()
@@ -861,6 +853,8 @@ with sync_playwright() as p:
         # 前の日（今日は観測がそろうまで気圧の最高・最低を出さない決まりなので、そろった日で見る）。
         p2.locator(".side .arrow").nth(0).click(); p2.wait_for_timeout(600)
         p2.locator(".item-bar .ib-sum").click()
+        # まとめは概要から開く（12/18 案 A）。両日の値と差を行で読むので「表」へ。
+        p2.locator("aside.sheet .cs-face [role='tab']", has_text="表").click()
         row = lambda name: p2.evaluate("""(name) => {
           const lab = [...document.querySelectorAll('aside.sheet .compare-summary.compact .cs-row .cs-label')].find(e => e.firstChild && e.firstChild.textContent.trim() === name);
           if (!lab) return null;
@@ -882,7 +876,7 @@ with sync_playwright() as p:
     # 失敗してもアプリ全体はエラーにせず、その場所に「読み込めませんでした」と「もう一度」。開けるか閉じるまで、通知の時刻つきの URL を残す。
     def rf():
         c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo", service_workers="block")
-        c2.add_init_script(path=os.path.join(HERE, "calm.js"))
+        c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(BOARD)
         c2.add_init_script("try { localStorage.setItem('weather-note:view', JSON.stringify({ single: false })) } catch {}")
         c2.route("**/api/**", handle)
         mode = {"v": "fail"}
@@ -927,6 +921,10 @@ with sync_playwright() as p:
         check("A00 比べる表：資料不足の 11/6 の最高と寒暖差だけに「]」、値は表のまま（DS-10、比べの台帳 C22）", all("11/6" in m["date"] for m in marks) and sorted(m["text"] for m in marks) == sorted([f"{r6['max']:.1f}]", f"{round(r6['max'] - r6['min'], 1):.1f}]"]), marks)
         # 比較の「まとめ」（12/10 渡辺さん a、改善レビュー R-04）：帯の先頭に 1日と同じ「まとめ」。押すと全部の項目を仲間ごとに（帯と同じ順）。
         pg.locator(".item-bar .ib-sum").click(); calm()
+        # まとめの 2 つの面（12/18 渡辺さん 案 A）：開くと概要（1日の概要と同じ札）。今日の答えは「今日」のページにあり、ここには出さない。
+        ov = pg.evaluate("(() => { const s = document.querySelector('aside.sheet'); const sel = s.querySelector('.cs-face [aria-selected=\"true\"]'); return [sel ? sel.textContent : '', [...s.querySelectorAll('.cs-overview .dg-tile-head')].map((e) => e.textContent.trim()), s.querySelectorAll('.cs-group-head').length, s.querySelectorAll('.today-answer').length]; })()")
+        check("A0o 比較のまとめは概要から：気温・降水を含む札が並び、表の仲間と今日の答えは出さない", ov[0] == "概要" and len(ov[1]) >= 6 and any(h.startswith("気温") for h in ov[1]) and ov[2] == 0 and ov[3] == 0, ov)
+        pg.locator("aside.sheet .cs-face [role='tab']", has_text="表").click(); calm()
         heads = [t.strip() for t in pg.locator("aside.sheet .cs-group-head").all_inner_texts()]
         check("A0 比較のまとめ：帯の先頭から開き、見出しは「まとめ」、仲間は帯と同じ順", pg.locator(".item-bar [data-item='summary'][aria-selected='true']").count() == 1 and heads == ["気温", "空・光", "雨・風", "大気", "空気"] and "まとめ" in pg.locator("aside.sheet .sheet-head-title").first.inner_text(), str(heads))
         det = lambda: pg.evaluate("document.querySelector('aside.sheet').dataset.detent")
@@ -1010,12 +1008,13 @@ with sync_playwright() as p:
     # TX. 質感 (design-system.md 4.1): values by the points, the 幅 view, rounded amount bars
     def tx():
         # グラフの読み取りの使う所（比べの台帳 C19・C22）：相手の列は作った値（前年 11/10 の最高）、差の 1 文は今日が主語で表の差と同じ向き・大きさ。
-        ro, b_want = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && /^(今日ここまでの)?最高/.test(e.textContent)); return i < 0 ? null : { a: g[i+1].textContent, b: g[i+2].textContent, diff: g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '' } })()"), row(TODAY.replace(year=TODAY.year - 1))["max"]
+        ro, b_want = pg.evaluate("(() => { const g = [...document.querySelectorAll('.sheet .readout-card .ro-grid > *')]; const i = g.findIndex(e => e.classList.contains('ro-label') && /^(今日ここまでの)?最高/.test(e.textContent)); return i < 0 ? null : { a: g[i+1].textContent, b: g[i+2].textContent, diff: g[i+3].textContent, lead: document.querySelector('.sheet .ro-lead')?.textContent ?? '', top: [...document.querySelectorAll('.today-answer li')].map((x) => (x.querySelector('.ta-say') || x).textContent).find((t) => /^(今日ここまでの)?最高/.test(t)) ?? '' } })()"), row(TODAY.replace(year=TODAY.year - 1))["max"]
         d = round(float(ro["a"]) - b_want, 1) if ro else None
         # 今日の 1 文は今日の範囲を言う（12/15 再審査 3 回目 K4-01・21:16 の決定 ①、台帳 C19）：今日ここまでの観測なら主語は「今日ここまでの最高」で、
         # 低いときは「（このあと上がることがある）」を添える。予報のままなら「…見込み」（どちらになるかは、走らせた日に今日の観測が予報を超えたかで決まる）。
         leads = {f"今日ここまでの最高は前年より {abs(d):.1f}℃ 低い（このあと上がることがある）", f"最高は前年より {abs(d):.1f}℃ 低い見込み"} if d is not None and d < 0 else {f"今日ここまでの最高は前年より {abs(d):.1f}℃ 高い", f"最高は前年より {abs(d):.1f}℃ 高い見込み"} if d is not None else set()
-        check("TX00 グラフの読み取り：相手の列は前年の最高（作った値）、差の 1 文は今日が主語で表の差と同じ向き・大きさ・今日の範囲", ro is not None and float(ro["b"]) == b_want and ro["lead"] in leads and ro["diff"].replace("−", "-") == f"{d:+.1f}", (ro, b_want))
+        # 今日の答えはまとめのシートに移った（12/18 渡辺さん）。気温のシートには今日の答えが無いので、差の 1 文はシートが言う。
+        check("TX00 グラフの読み取り：相手の列は前年の最高（作った値）、差の 1 文は今日が主語で表の差と同じ向き・大きさ・今日の範囲（今日の答えは「今日」のページにあり、ここには無い）", ro is not None and float(ro["b"]) == b_want and ro["top"] == "" and ro["lead"] in leads and ro["diff"].replace("−", "-") == f"{d:+.1f}", (ro, b_want))
         fit = pg.evaluate("(()=>{const b=document.querySelector('.sheet-body');return [b.scrollHeight,b.clientHeight]})()")
         check("TX0 日別のグラフはシートに収まる（縦にスクロールしない）", fit[0] <= fit[1] + 1, str(fit))
         cells = pg.locator(".sheet .readout-card .parts-wx-cell small").all_inner_texts()
@@ -1401,6 +1400,10 @@ with sync_playwright() as p:
         if os.environ.get("WN_SUN"): pg.locator(".sun-card").screenshot(path=os.environ["WN_SUN"] + "-pan.png")
         check("SS2r なぞって見る窓：はじめは太陽（南）、左へ 1/3 なぞると約 30° 西へ、← で 5° 戻る", h0.startswith("南") and az_of(h1) is not None and 25 <= az_of(h1) - az_of(h0) <= 35 and az_of(h1) - az_of(h2) == 5 and pg.locator(".sky-view.window").count() == 0, (h0, h1, h2))
         # 空の絵（β、11/27）：入れると窓の空が Canvas の空の絵に。細かい目盛りと通り道は「軌道・目盛り」で重ね、窓の下に出典。切ると元に戻る。
+        # 12/17 rd-26：12時は観測の時間（予報の全雲量を混ぜない）なので、予報の時間（SB3）をスライダーの 15:00 で見て、12:00 に戻す。
+        set_sun = lambda v: pg.evaluate("""(v) => { const r = document.querySelector('.sun-slider input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+          set.call(r, v); r.dispatchEvent(new Event('input', { bubbles: true })); }""", v)
+        set_sun("900"); calm()
         pg.locator(".sky-beta").click(); calm()
         sb = pg.evaluate("""(() => ({ on: document.querySelector('.sky-beta')?.getAttribute('aria-pressed'), canvas: document.querySelectorAll('.sky-pan .sky-canvas').length,
           grid: document.querySelectorAll('.sky-pan .sky-grid').length, src: (document.querySelector('.sky-src.below') || {}).textContent || '',
@@ -1411,6 +1414,7 @@ with sync_playwright() as p:
         pg.locator(".sky-pan .sky-guides").click(); calm()
         pg.locator(".sky-beta").click(); calm()
         sb_off = pg.evaluate("[document.querySelectorAll('.sky-pan .sky-canvas').length, document.querySelectorAll('.sky-src.below').length, document.querySelectorAll('.sky-pan .sky-grid').length]")
+        set_sun("720"); calm()
         check("SB1 空の絵 β：入れると Canvas の空・絵の根拠（雲を描いた／描いていない理由）、目盛りは「軌道・目盛り」で重なる。切ると元の窓", sb["on"] == "true" and sb["canvas"] == 1 and sb["grid"] == 0 and "雲" in sb["src"] and "天気なし" not in sb["src"], (sb, sb_grid, sb_off))
         # 根拠は絵の直下の1か所だけ（11/27）：β の間は空の帯の元（空の色：…）と空の帯の言葉を出さない（詳細欄の「空の帯（参考）」へ）
         check("SB4 空の絵 β：根拠は1か所。空の帯の元・言葉は出さない", sb["from"] == 0 and "・" not in sb["word"], sb)
@@ -2178,7 +2182,7 @@ with sync_playwright() as p:
         ra_link.click(); calm()
         settle(lambda: pg.locator(".day-detail .asof .asof-lead").count() == 1, 10)
         ra_tab = pg.locator(".day-detail[data-group='summary'] > .seg [role=tab][aria-selected='true']").inner_text().strip() if pg.locator(".day-detail[data-group='summary'] > .seg").count() else ""
-        # 今日は観測がまだ無い（e2e の今日の1時間ごとは予報だけ）ので、前の日（11/9：実績 3.0、予報 1.0）で見る。
+        # 今日は 12時までの観測で言う（12/17 rd-26）。差の文は、前の日（11/9：実績 3.0、予報 1.0）で見る。
         af_today = pg.locator(".day-detail .asof .asof-lead").inner_text() if pg.locator(".day-detail .asof .asof-lead").count() else ""
         pg.locator('.date-nav button[aria-label$="1日前へ"]').first.click(); calm()
         settle(lambda: "多く降りました" in (pg.locator(".day-detail .asof .asof-lead").inner_text() if pg.locator(".day-detail .asof .asof-lead").count() else ""), 10)
@@ -2222,8 +2226,8 @@ with sync_playwright() as p:
               is_past and is_past["first"] and re.search(r"^.+時の発表と比べて、[^。]+。$", is_past["lead"]) and len(is_past["vals"]) == 2 and "発表" in is_past["vals"][0] and is_past["vals"][1].startswith("実績") and is_past["heads"] == ["発表を通して見ると"] and len(is_past["rest"]) >= 1 and is_past["wide"] <= 0, str(is_past))
         check("IS2 今日（昼まで）：まだ「ここまでの実績」は言わず、予報の動きと変わった回数だけ（当たったかは言わない）。先頭の下は短い形",
               is_today and "実績" not in is_today["lead"] and any(t.startswith("最高気温の予報の幅") for t in is_today["rest"]), str(is_today))
-        check("RA0 雨・風の画面には行き方だけ。押すとまとめの「発表と実績」が開く。今日、まだ観測が無いときはその一文",
-              ra_here and ra_tab == "発表と実績" and af_today == "まだ今日の観測がそろっていません。", (ra_here, ra_tab, af_today))
+        check("RA0 雨・風の画面には行き方だけ。押すとまとめの「発表と実績」が開く。今日は観測のある 12時までで言う（まだ観測が無いときの一文は test/rain-as-of-start.test.ts）",
+              ra_here and ra_tab == "発表と実績" and af_today == "12時までの雨量は、予報1.0mm・実績0.0mm。", (ra_here, ra_tab, af_today))
         check("RA1 雨の量（参考）：発表と実績の表のあと。出どころが先（予報 Open-Meteo・実績 気象庁）、選んだ発表の時点の一文、3つの数は小数1桁、押すと0〜6時から6時間ごと、はみ出さない",
               af_closed and af["title"].startswith("雨の量") and "参考" in af["title"] and len(af["src"]) == 2 and "Open-Meteo" in af["src"][0] and "の発表の時点までに" in af["src"][0] and "気象庁" in af["src"][1]
               and re.search(r"^\d+/\d+ 17時の発表の時点の予報は0\.0mm、実績は3\.0mm（17時から）。予報より3\.0mm多く降りました。$", af["lead"])
@@ -2305,7 +2309,7 @@ with sync_playwright() as p:
         rd = pg.locator(".ahm-read").first.inner_text()
         hot = pg.locator(".ahm-sheet .ahm-row[data-key='pm2_5'] .ahm-c.l3, .ahm-sheet .ahm-row[data-key='pm2_5'] .ahm-c.l4").count()
         nu = pg.locator(".ahm-sheet .ahm-row[data-key='aod'] .ahm-c.nu").count()
-        check("AQ6 内訳はヒートマップ（CAMS 4行・実測 5行 × 24時）、列を押すとその時刻の値、ふだんと比べた段、比べられない項目は斜線", [k for k, _ in hrows] == ["pm2_5", "pm10", "dust", "aod", "pm2_5", "ox", "spm", "no2", "so2"] and all(n == 24 for _, n in hrows) and rd.startswith("0時") and "実測 オキシダント" in rd and hot > 0 and nu == 24 and "Weather Note の集計" in pg.locator(".ahm-sheet").inner_text(), (hrows[:3], rd[:80], hot, nu))
+        check("AQ6 内訳はヒートマップ（CAMS 4行・実測 5行・視程 1行 × 24時）、列を押すとその時刻の値、ふだんと比べた段、比べられない項目は斜線", [k for k, _ in hrows] == ["pm2_5", "pm10", "dust", "aod", "pm2_5", "ox", "spm", "no2", "so2", "visibility"] and all(n == 24 for _, n in hrows) and rd.startswith("0時") and "実測 オキシダント" in rd and hot > 0 and nu == 24 and "Weather Note の集計" in pg.locator(".ahm-sheet").inner_text(), (hrows[:3], rd[:80], hot, nu))
         pg.locator(".ahm-sheet .icon-btn.close").first.click(); calm()
         pg.locator('.item-bar .ib-cat[data-items^="humidity"]').first.click(); calm()
         chips = pg.evaluate("[...document.querySelectorAll('.item-bar .ib-open [data-item]')].map(e => e.dataset.item)")
@@ -2445,7 +2449,7 @@ with sync_playwright() as p:
         # 12/1：雨雲レーダーの1行は、ひと目の降水の札の中へ。グラフを降水にすると「雨雲レーダー」で開く。
         rtile = pg.locator(".dg-tile", has_text="降水").first
         settle(lambda: "レーダー" in rtile.inner_text(), 10)
-        check("RN00b ひと目の降水の札に雨雲レーダーの言葉（時刻）", re.search(r"レーダー：.*(時台に雨|ごろ雨|いま雨)", rtile.inner_text()) is not None, rtile.inner_text())
+        check("RN00b ひと目の降水の札に雨雲レーダーの言葉（時刻。正時でない 1 時間は「1:05〜2:05に雨」、12/18 RN-06）", re.search(r"レーダー：.*(時台に雨|ごろ雨|いま雨|\d:\d\dに雨)", rtile.inner_text()) is not None, rtile.inner_text())
         rtile.locator("button").first.click(); calm()
         rb = pg.locator(".dg-graph-head button", has_text="雨雲レーダー")
         if rb.count():
@@ -2799,18 +2803,8 @@ with sync_playwright() as p:
     # IN. まとめの文（気づき、shared/insights）：1日のまとめは先頭の1文と区切り、比較は比較日の表の下に。文は切らない。
     def ins():
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
-        ci = pg.locator(".side-compare .compare-insight")
-        check("IN1 比較日の表の下に、比較日のまとめが出る（先頭の1文は比較日が主語）", ci.count() == 1 and re.search(r"^([’']\d{2}/)?\d+/\d+（.）は、", txt(".compare-insight .insight-lead") or "") is not None, txt(".compare-insight") if ci.count() else "なし")
-        # シートを下げて上に送ると、最後の行までシートの上に出る（下の空き＝いちばん低いシート＋帯の高さ）。
-        pg.evaluate("__flick('.sheet-handle',600,120)"); calm()
-        gap = pg.evaluate("""() => { const e = document.querySelector('.compare-insight'); window.scrollTo(0, 99999);
-          [...document.querySelectorAll('*')].filter(x => x.scrollHeight > x.clientHeight + 20 && getComputedStyle(x).overflowY != 'visible' && x.contains(e)).forEach(x => x.scrollTop = 99999);
-          return Math.round(document.querySelector('.sheet').getBoundingClientRect().top - e.getBoundingClientRect().bottom) }""")
-        check("IN2 比較日のまとめは、最後の行までシートに隠れずに読める", gap >= 0, str(gap))
-        layout_ok("IN3", "比較日のまとめ")
-        check("IN4 横にはみ出さない（比較日のまとめ）", no_overflow())
-        pg.evaluate("window.scrollTo(0, 0); document.querySelectorAll('*').forEach(x => { if (x.scrollTop) x.scrollTop = 0 })"); calm()
-        pg.evaluate("__flick('.sheet-handle',-600,120)"); calm()
+        # 比較日のまとめ（比較日の天気の 1 文・比べる条件・週で見ると）は 12/18 に外した（渡辺さん「これも不要です」）。
+        check("IN1 比較日の表の下に、比較日のまとめは出ない（12/18 に外した）", pg.locator(".compare-insight").count() == 0, pg.locator(".compare-insight").count())
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         text_open()
         lead = pg.locator(".dd-say .insight-lead")
@@ -2838,9 +2832,12 @@ with sync_playwright() as p:
         pg.locator(".dd-sum-row", has_text="気温").locator(".dd-sum-line").click(); calm()
         check("IN9b 気温の欄を押すと気温の面へ", pg.get_attribute(".day-detail", "data-group") == "temp")
         cmp = pg.evaluate("({ heads: [...document.querySelectorAll('.dd-cmp .dd-sum-head')].map(e => e.textContent), rows: [...document.querySelectorAll('.dd-cmp .dd-sum-kv')].map(e => [e.querySelector('.dd-sum-k').textContent, e.querySelector('.dd-sum-v').textContent]) })")
-        check("IN9c 気温の面に、最高気温の比べを全部（昨日・明日…。どの行も「今日より ±n℃」の差 1 つか、差が出せないときは相手の値。12/17 X1）。その下に、この1か月",
+        check("IN9c 気温の面に、最高気温の比べを全部（昨日・明日…。どの行も「今日より n℃高い／低い」の差 1 つか、差が出せないときは相手の値。12/17 X1、12/18 V09 で言葉に）。その下に、この1か月",
               any(h.startswith("最高気温の比べ（今日との差）") for h in cmp["heads"]) and any(k.startswith("昨日") for k, _ in cmp["rows"]) and any(k.startswith("明日") for k, _ in cmp["rows"])
-              and all(re.fullmatch(r"(今日(の予報)?より [+−][\d.]+℃(以上|以下)?|今日(の予報)?とほぼ同じ|[\d.]+℃)", v) for k, v in cmp["rows"] if re.match(r"昨日|先週|明日|来週", k)), str(cmp))
+              and all(re.fullmatch(r"(今日(の予報)?より [\d.]+℃(以上)?(高い|低い)|今日(の予報)?と(ほぼ同じ|同じか(高い|低い))|[\d.]+℃)(見込み)?", v) for k, v in cmp["rows"] if re.match(r"昨日|先週|明日|来週", k)), str(cmp))
+        yrow = next(((k, v) for k, v in cmp["rows"] if k.startswith("昨日")), None)
+        check("IN9e 昨日の行は 12時までどうしの差（今日の過ぎた時間は観測。今日の側の値がある、12/17 rd-26）",
+              yrow is not None and "12時まで" in yrow[0] and re.fullmatch(r"今日より [\d.]+℃(高い|低い)|今日と(ほぼ同じ|同じか(高い|低い))", yrow[1]) is not None, str(yrow))
         check("IN9d 横にはみ出さない（気温の面の比べ）", no_overflow())
         pg.locator(".item-bar [data-items='summary']").click(); calm()
         pg.locator(".app-head .seg button", has_text="比較").click(); calm()
@@ -2849,10 +2846,7 @@ with sync_playwright() as p:
     def ai_():
         # 言い回し（Workers AI、β）は 11/30 に画面から外した（短い形にしたので掛ける文がほとんど無い。渡辺さん「パターンで出力した方が
         # 正しく出力できる」）。サーバーの仕組み（検査・保存・上限）は、月・年のふりかえりに使うために残してある。
-        settle(lambda: pg.locator(".compare-insight .insight-lead").count() == 1, 10)
-        kv0 = pg.evaluate("[...document.querySelectorAll('.compare-insight .insight-kv')].map(e => e.textContent)")
-        check("AI0 比較日のまとめ：先頭の1文の下は短い形（左に何が、右にどうか）。言い回しの印も、サーバーへの依頼も無い",
-              len(kv0) >= 1 and pg.locator(".compare-insight .insight-kv .insight-k").first.inner_text() != "" and pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0, str(kv0[:3]))
+        check("AI0 比較の画面：言い回しの印も、サーバーへの依頼も無い（比較日のまとめは 12/18 に外した）", pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0, SUMMARY_AI["posts"])
         day0 = txt(".side-target .date-button")
         pg.locator(".app-head .seg button", has_text="1日").click(); calm()
         check("AI1 1日の概要：言い回しの印も「言い回しを比べる」も無い", pg.locator(".day-detail .insight-ai").count() == 0 and pg.locator(".day-detail .dd-links .chip", has_text="言い回し").count() == 0)

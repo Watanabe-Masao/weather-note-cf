@@ -46,6 +46,9 @@ import { daytimeFeel, type FeelSettings } from "../../shared/feel";
 import { BasisSheet, ReportSheet } from "./lazyScreens";
 import { useCentreVisible } from "../beta/useReports";
 import { FeelContext } from "./FeelBar";
+import "./compareOverview.css";
+import { GlanceTiles } from "./DayGlance";
+import type { Item as GlanceItem } from "./DayBars";
 
 interface Props {
   store: WeatherStore | null;
@@ -61,6 +64,23 @@ interface Props {
   pick?: (side: CalendarSide) => void;
   /** 比較の「まとめ」（12/10 渡辺さん a、見本）：仲間ごとに見出しを付けて、全部の項目を並べる。 */
   all?: boolean;
+  /**
+   * まとめの面（12/18 渡辺さん 案 A「概要｜表 で 1日と同じ形」）：概要は 1日の概要と同じ札（気温・降水・日照・風・湿度・気圧・空気）で、
+   * 札の数は対象日、下に小さく比較日と差（数は表と同じ cells）。表は今までの表。渡さないときは表。
+   */
+  face?: "overview" | "table";
+  /** 概要の日付の下に置く物（今日の答え）。 */
+  top?: ReactNode;
+  /** 概要の札の下に置く物（前後の日との言葉）。 */
+  bottom?: ReactNode;
+}
+
+/** 差の書き方（表の「+2.7」「−0.2」「±0」）を、今日の答えと同じ矢印に（↑ 2.7・↓ 0.2・＝）。上限つき（「+7.9以上」）・比べられない（「—」など）はそのまま。 */
+export function arrowDiff(d: string): string {
+  if (/^\+/.test(d)) return `↑ ${d.slice(1)}`;
+  if (/^[−-]/.test(d)) return `↓ ${d.slice(1)}`;
+  if (/^±0+(?:\.0+)?(?:分)?$/.test(d)) return "＝";
+  return d;
 }
 
 
@@ -109,7 +129,7 @@ function useCollapsed(): [boolean, (v: boolean) => void] {
   ];
 }
 
-export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, all = false }: Props) {
+export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, all = false, face = "table", top, bottom }: Props) {
   const swipe = useSwipeDays(onStep);
   /** A date that opens its calendar when tapped (a button only when picking is offered). */
   const dateButton = (side: "target" | "compare", children: ReactNode) =>
@@ -468,7 +488,14 @@ export function CompareSummary({ store, station, target, other, today, metric, o
         {toggle}
       </div>
 
-      {all &&
+      {all && face === "overview" && (
+        <div className="cs-ov-wrap">
+          {top}
+          <Overview store={store} row={a} station={station} date={target} today={today} rows={rows} cells={cells} hasOther={other != null} answered={top != null} />
+          {bottom}
+        </div>
+      )}
+      {all && face === "table" &&
         ITEM_GROUPS.map((g) => [
           <p key={`h-${g.id}`} className="cs-group-head">{g.label}</p>,
           ...rows.filter((r) => g.items.includes(r.metric)).map(numRow),
@@ -483,13 +510,42 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       {!all && more &&
         otherGroups.map((g) => [...others.filter((r) => g.items.includes(r.metric)).map(numRow), ...extra(g.id)])}
 
-      {beta.enabled && group.id === "temp" && <BetaRows a={depA} b={depB} loadingA={stA.state === "loading"} loadingB={stB.state === "loading"} onReport={target === today ? () => setReporting(true) : undefined} onBasis={() => setBasis(true)} saved={saved} learning={beta.learning} hidden={{ a: !centreVisible(target), b: other != null && !centreVisible(other) }} />}
+      {face === "table" && beta.enabled && group.id === "temp" && <BetaRows a={depA} b={depB} loadingA={stA.state === "loading"} loadingB={stB.state === "loading"} onReport={target === today ? () => setReporting(true) : undefined} onBasis={() => setBasis(true)} saved={saved} learning={beta.learning} hidden={{ a: !centreVisible(target), b: other != null && !centreVisible(other) }} />}
     </section>
     </div>
     </div>
     {basis && <Suspense fallback={null}><BasisSheet store={store} station={station} target={target} other={other} onClose={() => setBasis(false)} /></Suspense>}
     {reporting && <ReportSheet store={store} station={station} today={today} onClose={() => setReporting(false)} onSaved={() => setSaved(true)} />}
     </>
+  );
+}
+
+/**
+ * まとめの概要（12/18 渡辺さん 案 A、「デザインはちゃんと揃えてください」）：1日の概要と同じ絵の札（GlanceTiles。輪・棒・風向き・24マスも同じ）で、
+ * 札の数は対象日、下に小さく「比較日 ○ ↑ 差」の 1 行。比較日の数と差は表と同じ cells（丸め・資料不足・上限の決まりも表と同じ）。
+ * 差の向きは矢印で言い、色は付けない（色は項目の値だけ、design-system 2.1）。札は押さない（下にグラフが無い）。
+ */
+const VS_KEYS: Partial<Record<GlanceItem, string[]>> = { rain: ["rain"], sun: ["sun"], wind: ["wind"], humidity: ["humidity"], pressure: ["pMin", "pMax"], air: ["pmMean"] };
+function Overview({ store, row, station, date, today, rows, cells, hasOther, answered }: { store: WeatherStore | null; row: WeatherRow | null; station: string; date: string; today: string; rows: Row[]; cells: (r: Row) => { a: string; b: string; diff: string }; hasOther: boolean; answered: boolean }) {
+  if (!row) return <div className="dg-empty skeleton" />;
+  // 今日の答えが上にあるとき（「今日」のページ）は、答えと同じ差（気温・降水）の札を出さない（同じ差を 2 か所で言わない）。
+  const vs = (it: GlanceItem, k?: string) => {
+    const keys = k ? [k] : (VS_KEYS[it] ?? []);
+    const rs = keys.map((key) => rows.find((r) => r.key === key)).filter((r): r is Row => r != null);
+    if (!hasOther || !rs.length) return null;
+    const b = rs.map((r) => (r.b == null ? "—" : cells(r).b)).join("〜");
+    const d = rs.map((r) => (r.a != null && r.b != null && cells(r).diff ? arrowDiff(cells(r).diff) : "")).filter(Boolean).join("・");
+    return (
+      <small className="dg-s cs-ov-vs">
+        比較日 {b}
+        {d && <span className="cs-ov-d">{d}</span>}
+      </small>
+    );
+  };
+  return (
+    <div className="cs-overview" aria-label="対象日と比較日（概要）">
+      <GlanceTiles store={store} row={row} station={station} date={date} today={today} vs={vs} hide={answered ? ["temp", "rain"] : []} />
+    </div>
   );
 }
 

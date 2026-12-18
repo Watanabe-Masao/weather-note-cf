@@ -23,6 +23,7 @@ import { useDrumPan } from "./useDrumPan";
 import { PartsWeather } from "./PartsWeather";
 import { atLeastCapOf, diffSentence, tableCells, todayLead } from "./chartDiff";
 import { comparable } from "../../shared/availability";
+import { todayAnswerSays } from "../todayAnswer";
 import { formatNumber, roundJma } from "../../shared/numbers";
 
 interface Props {
@@ -44,6 +45,8 @@ interface Props {
   roleOf?: (day: string) => string;
   /** 差の 1 文で比べる相手（前年・先週・1週前…、日付を選んだときは null）。 */
   nounOf?: (day: string) => string | null;
+  /** 画面の上に今日の答え（src/todayAnswer.ts）が出ているとき、その相手の日（出ていなければ null）。同じ差の 1 文をここで言わない（todayAnswerSays）。 */
+  todayAnswered?: string | null;
 }
 
 // 差の 1 文は chartDiff.ts（試験のため .ts に分けた）。これまでの読み込み先のために、ここからも出す。
@@ -138,7 +141,7 @@ const BUFFER = 4;
 /** Hold this long (ms) without moving to scrub instead of panning. */
 const LONG_PRESS = 280;
 
-export function Chart({ store, station, target, partner, metric, height = 190, onPickDay, onShiftDays, onToggleSun, roleOf, nounOf }: Props) {
+export function Chart({ store, station, target, partner, metric, height = 190, onPickDay, onShiftDays, onToggleSun, roleOf, nounOf, todayAnswered = null }: Props) {
   const feel = useContext(FeelContext);
   const beta = useContext(BetaContext);
   const { shown, toggle, reset } = useHidden(metric);
@@ -384,6 +387,8 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
           if (!shownPartner) return null;
           const first = series.find((x) => !x.compare && !x.s.thin && x.s.key !== "feel");
           if (!first) return null;
+          // 今日の答え（画面の上）がもう言っている差は、ここで 2 回目を言わない（表の数は残す。12/17 段3 の重なり）。
+          if (todayAnswered && todayAnswerSays(jstToday(), shownDay, shownPartner, first.s.key, todayAnswered)) return null;
           const a = first.points[shownIndex].v;
           const b = pick(first.s.key, true).points[shownIndex].v;
           // 読み込み中の側があれば、差の文は出さない（「確認できず」は、読み終わって値が無いときだけ。全体レビュー C-05）。
