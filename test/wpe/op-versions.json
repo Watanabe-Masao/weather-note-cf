@@ -2,11 +2,13 @@
   "agg.mean@1": "439c29d6166d",
   "agg.sum@1": "4922dfe6c10d",
   "agg.count@1": "444af489f972",
+  "agg.extreme@1": "9db0d67e091b",
   "series.features@4": "afbeb16196d1",
   "hour.mean@4": "5a3f8c185981",
   "hour.median@4": "009f0c62a08c",
   "radiation.midday@1": "44a222bd84e9",
   "standing.stats@2": "199febad83e8",
   "standing.rank@3": "59c0e477bcad",
+  "agg.streak@1": "cefaf380e5e9",
   "temp.change@2": "5c793b9ff064"
 }
