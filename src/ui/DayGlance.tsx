@@ -43,6 +43,7 @@ import type { Claim } from "../../shared/claims/types";
 import { claimUnitInText, claimValueText, dayRainWord, soFarLabel, tap } from "../claimWords";
 import { DayBars, type Item, OFFSET, type TempKey, type Who } from "./DayBars";
 import { NearBars } from "./nearBars/NearBars";
+import { DayDiffBars } from "./nearBars/DayDiffBars";
 
 const WHO: Who[] = ["prev", "week", "next"];
 const COLOR: Record<Item, string> = { temp: DATA.temp, rain: DATA.rain, sun: DATA.sun, wind: DATA.wind, humidity: DATA.humidity, pressure: DATA.pressure, air: DATA.humidityLow };
@@ -494,8 +495,8 @@ function Graph({
         ))}
       </div>
       {/* 日の値の棒は、比べる日を変えても同じ（中身が同じなのに変わったように見えないよう、なぞる面の外に、12/1 渡辺さん）。 */}
-      {/* 最高気温は、前後の日の比べ（X1）の差の棒（12/17 渡辺さん「C で」）。ほかの項目は日の値の棒のまま。 */}
-      {item === "temp" && tk === "max" ? <NearBars store={store} station={station} date={date} today={today} nameOf={nameOf} /> : <DayBars item={item} valueKey={item === "temp" ? tk : item === "air" ? "" : SERIES[item].key} store={store} station={station} date={date} today={today} rowOf={rowOf} airOf={airOf} nameOf={nameOf} color={color} />}
+      {/* 最高気温は、前後の日の比べ（X1）の差の棒（12/17 渡辺さん「C で」）。最低・平均も同じ形の差の棒（12/18 渡辺さん 案A「差の棒にそろえる」）。ほかの項目は日の値の棒のまま。 */}
+      {item === "temp" && tk === "max" ? <NearBars store={store} station={station} date={date} today={today} nameOf={nameOf} /> : item === "temp" ? <DayDiffBars item={item} valueKey={tk} store={store} station={station} date={date} today={today} rowOf={rowOf} airOf={airOf} nameOf={nameOf} /> : <DayBars item={item} valueKey={item === "air" ? "" : SERIES[item].key} store={store} station={station} date={date} today={today} rowOf={rowOf} airOf={airOf} nameOf={nameOf} color={color} />}
     </div>
   );
 }

@@ -454,9 +454,9 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/nearBars/NearBars.tsx#span:reduce": {
+  "src/ui/nearBars/DiffFigure.tsx#span:reduce": {
     "n": 1,
     "cls": "draw",
-    "why": "差の棒の長さの目盛り（いちばん大きい差。描くための値で、文には出さない。12/17 X1 PR 5c）"
+    "why": "差の棒の長さの目盛り（いちばん大きい差。描くための値で、文には出さない。12/17 X1 PR 5c。12/18 案A で最高・最低・平均が共用する図 DiffFigure へ移した）"
   }
 }

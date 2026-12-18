@@ -153,6 +153,21 @@ const glanceBars = (store: unknown, date: string, item?: string) =>
   )
     .split("\n")
     .filter(Boolean);
+/** ひと目の気温の最低・平均の差の棒（12/18 案A）：読み上げのラベル（この日の値と、相手ごとに「名前（何の値） 差か出せないわけ」）。 */
+const dayDiffBars = (store: unknown, date: string, item: string) =>
+  renderPart(DayGlance as never, { store, station: STATION, date, today: T, kind: "週間" } as never, (b) => ([...b.querySelectorAll("button")].find((x) => x.textContent?.trim() === item) as HTMLElement | undefined)?.click(), (b) => {
+    const svg = b.querySelector(".nb svg");
+    return svg ? (svg.getAttribute("aria-label") ?? "").split("、").join("\n") : "";
+  }).split("\n").filter(Boolean);
+/** B の店（最低）：insStore と同じ日々で、12/12 の最低だけ 1.5（mark なら資料不足）。ほかの日の最低は 6.0（差 4.5）。 */
+function insMinStore(mark: boolean) {
+  const rows: Record<string, WeatherRow> = {};
+  for (let i = -40; i <= 7; i++) rows[addDays(D, i)] = day(addDays(D, i), addDays(D, i) > T ? "forecast" : "actual", 13, 6, 3, { temp: 9.5 });
+  delete rows[addDays(D, -6)];
+  const d = day(D, "actual", 13, 1.5, 3, { temp: 9.5 });
+  rows[D] = mark ? ins(d, "min") : d;
+  return storeWith(FIXED, rows);
+}
 /** 比べのまとめ：列の名前（今日・昨日など）と、項目の行（値 見出し 差 値）。 */
 const summaryLine = (store: unknown, target: string, other: string, label: string) => {
   const t = renderPart(CompareSummary as never, { store, station: STATION, target, other, today: T, all: true } as never);
@@ -307,6 +322,22 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     }),
   },
   {
+    // 12/18 渡辺さん 案A「差の棒にそろえる」：気温の最低・平均の棒は、最高と同じ形の差の棒（その日 − この日を言葉で）。値は DayBars の dayBarsOf から。
+    // A（今日ここまで）の場面は最高で作っているので当てない（最低の今日ここまでの名前と添え書きは test/data/glance-bars-observed.test.ts）。
+    name: "ひと目の気温の最低・平均の差の棒（src/ui/nearBars/DayDiffBars.tsx DayDiffBars）",
+    reads: "その日と先週・前日・翌日の最低・平均（差の棒）",
+    files: ["src/ui/nearBars/DayDiffBars.tsx"],
+    scenes: () => ({
+      // 12/12 を開く（この日が資料不足：どの行も）と、12/13 を開く（前日が資料不足：昨日の行だけ。明日との「ほぼ同じ」は資料不足と関わらない）。最低の棒。
+      insufficient: {
+        texts: [...dayDiffBars(insMinStore(true), D, "最低"), ...dayDiffBars(insMinStore(true), T, "最低").filter((t) => t.startsWith("昨日"))],
+        value: "1.5",
+        diff: "4.5",
+        control: [...dayDiffBars(insMinStore(false), D, "最低"), ...dayDiffBars(insMinStore(false), T, "最低").filter((t) => t.startsWith("昨日"))],
+      },
+    }),
+  },
+  {
     name: "比べのまとめ（src/ui/CompareSummary.tsx、src/compareSummaryRead.ts・chartDiff.ts summaryCells）",
     reads: "対象日と比較日の最高・雨（まとめの行）",
     files: ["src/ui/CompareSummary.tsx", "src/compareSummaryRead.ts"],
@@ -377,7 +408,8 @@ describe(`層 2 ${COMPARISONS.name}（比べの登録）`, () => {
       // 当てない組：比較日の気づきの A（今日ここまでの最高と相手の差を言う文が無い。保留に書いた）。
       if (r.files.includes("shared/insights/pair.ts") && k === "A") continue;
       // 当てない組（12/17 X1 PR 5c）：ひと目の棒の A。最高の棒は X1 の差の棒（今日ここまでの最高とは比べない）、ほかの棒の A の場面は作っていない（最低は個別）。
-      if ((r.files.includes("src/ui/DayBars.tsx") || r.files.includes("src/ui/nearBars/NearBars.tsx")) && k === "A") continue;
+      // 12/18 案A：最低・平均の差の棒（DayDiffBars）も同じ（A の場面は最高で作っている。最低の今日ここまでは個別）。
+      if ((r.files.includes("src/ui/DayBars.tsx") || r.files.includes("src/ui/nearBars/NearBars.tsx") || r.files.includes("src/ui/nearBars/DayDiffBars.tsx")) && k === "A") continue;
       // 持ち主：rd-20（直すのはメイン）。戻す条件：その所を A・B の決まりのとおりに直したら、KNOWN から外す。
       if (KNOWN[key]) it.fails(`${key}：${KNOWN[key]}`, run);
       else it(`${key}：${COMPARISONS.checks.find((c) => c.startsWith(k))!.split("：")[0]}`, run);
