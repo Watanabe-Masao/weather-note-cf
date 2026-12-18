@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { RAIN_DRY_BY_ID } from "../../shared/words/rainDry";
 import { sayWord } from "../../shared/words/rule";
-import { type AggDay, aggregateOf } from "../../shared/wpe/public";
+import { type AggDay, aggregateOf } from "../../shared/wpe/publicPeriod";
 import { type RainDay, rainDaysOf } from "../../src/ui/todayAnswer/rainDays";
 
 const FETCHED = Date.parse("2026-11-11T03:00:00Z");

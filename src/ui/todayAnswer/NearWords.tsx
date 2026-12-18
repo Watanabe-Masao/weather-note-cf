@@ -11,7 +11,7 @@ import { formatNumber } from "../../../shared/numbers";
 import { RAIN_DRY_BY_ID, type StreakInput } from "../../../shared/words/rainDry";
 import { MAX_NEAR_BY_ID } from "../../../shared/words/maxNear";
 import { sayOneOf, sayWord, type WordResult } from "../../../shared/words/rule";
-import { aggregateOf } from "../../../shared/wpe/public";
+import { aggregateOf } from "../../../shared/wpe/publicPeriod";
 import { nearAll } from "../../../shared/x1/near";
 import { aggDayOf } from "../../bandRow";
 import { Priority } from "../../data/plan";
