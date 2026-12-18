@@ -9,7 +9,7 @@ import { nearAll, nearView, type NearView } from "../../../shared/x1/near";
 import { setNearPick, useNearTime } from "./nearPick";
 import type { WeatherStore } from "../../data/store";
 import { useX1Hours, x1InputOf } from "../../data/x1/input";
-import { nearShort } from "../../../shared/insights/day";
+import { nearBarWord, nearShort } from "../../../shared/insights/day";
 import { Slider } from "../kit";
 import type { Who } from "../DayBars";
 import { DiffFigure } from "./DiffFigure";
@@ -55,9 +55,13 @@ export function NearBars({ store, station, date, today, nameOf }: { store: Weath
       rows={views.map((r) => ({
         key: r.who,
         name: label(r),
-        sub: `${sub(r.v)}${r.v.partnerValue ? ` ${formatNumber(r.v.partnerValue.v, 1)}` : ""}`,
+        // 明日（予報どうし）の行は、比べた今日の予報の値も書く（真ん中の値は 1〜T 時の観測なので、差と合わないように見えた。12/18 渡辺さん ①）。
+        sub: r.v.fc
+          ? `予報${r.v.partnerValue ? ` ${formatNumber(r.v.partnerValue.v, 1)}` : ""}${r.v.seenValue ? `（${here}の予報 ${formatNumber(r.v.seenValue.v, r.v.seenValue.digits)}）` : ""}`
+          : `${sub(r.v)}${r.v.partnerValue ? ` ${formatNumber(r.v.partnerValue.v, 1)}` : ""}`,
         d: r.v.vsSeen?.d ?? null,
-        word: r.v.vsSeen ? word(r.v) : WHY[r.v.why ?? "none"],
+        // 棒の言葉は 1℃ 未満も数で（「0.9℃高い・ほぼ同じ」、②）。読み上げは文の比べの行と同じ nearShort のまま。
+        word: r.v.vsSeen ? nearBarWord(r.v) : WHY[r.v.why ?? "none"],
         fc: r.v.fc,
       }))}
     >

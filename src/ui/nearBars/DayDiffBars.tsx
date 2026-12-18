@@ -4,15 +4,25 @@
 // 値は日の値の棒と同じ所から読む（src/ui/DayBars.tsx dayBarsOf：予報か・資料不足か・今日ここまでの名前と添え書き）。
 // 何時までどうしの比べ（最低・平均の X1）は作らない（12/18 1:43 渡辺さん：X1 を最高の外へ広げる話は段3 のあと）。だからスライダーは無い。
 import { formatNumber, roundJma } from "../../../shared/numbers";
-import { nearShort } from "../../../shared/insights/day";
+import { num } from "../../design/format";
+import { overlayOfficial } from "../../data/official";
+import type { WeatherStore } from "../../data/store";
+import type { WeatherRow } from "../../../shared/types";
+import { nearBarWord } from "../../../shared/insights/day";
 import { type DayBarsInput, dayBarsOf, type Who } from "../DayBars";
 import { DiffFigure } from "./DiffFigure";
 import "./nearBars.css";
 
 const KEY_NAME: Record<string, string> = { min: "最低", temp: "平均" };
 
-/** 差の言葉は最高の差の棒と同じ所で作る（shared/insights/day.ts nearShort の確定の差。1℃ 未満は「ほぼ同じ」）。日の値どうしの差なので確定（fixed）。 */
-const wordOf = (d: number) => nearShort({ off: 1, partner: "", T: null, fc: false, partnerValue: null, seenValue: null, vsSeen: { d, kind: "fixed" }, why: null });
+/** 差の言葉は最高の差の棒と同じ所で作る（shared/insights/day.ts nearBarWord。1℃ 未満は「0.9℃高い・ほぼ同じ」）。日の値どうしの差なので確定（fixed）。 */
+const wordOf = (d: number) => nearBarWord({ off: 1, partner: "", T: null, fc: false, partnerValue: null, seenValue: null, vsSeen: { d, kind: "fixed" }, why: null });
+
+/** 今日の観測を重ねない日の行（気象庁の予報は重ねる。店の getDay と同じ重ね方：src/data/store.ts withOfficial）。予報の行でなければ null。 */
+function forecastRowOf(store: WeatherStore | null, station: string, date: string): WeatherRow | null {
+  const r = store?.rawDay(station, date)?.rec?.row;
+  return r && r.type === "forecast" ? overlayOfficial(r, store!.officialDay(station, date) ?? undefined) : null;
+}
 
 export function DayDiffBars(props: DayBarsInput) {
   const { bars, own, note, insOf, digits } = dayBarsOf(props);
@@ -23,23 +33,33 @@ export function DayDiffBars(props: DayBarsInput) {
   // この日の名前：今日ここまでの観測なら「今日ここまで」（決定 ①）。予報の値なら「（予報）」を添える（今日の平均は予報の行の値で、観測ではない）。
   const here = self.name === "今日ここまで" || !self.fc ? self.name : `${self.name}（予報）`;
   const mark = (w: Who | "self") => (insOf(w) ? "]" : "");
+  // 明日（予報）とは今日の予報どうしで比べる（12/18 渡辺さん「全部勧めどおり」③、最高の差の棒と同じ）。今日の最低が観測に替わっているときだけ、
+  // 観測を重ねない今日の行（forecastRowOf）の予報の値を相手にする。今日の平均や替わっていない最低は、もともと予報の値。
+  const swapped = props.date === props.today && !!(props.rowOf(props.date)?.observed as Record<string, unknown> | undefined)?.[props.valueKey];
+  const fcRaw = swapped ? num(forecastRowOf(props.store, props.station, props.date)?.[props.valueKey]) : null;
+  const ownFc = fcRaw == null ? null : roundJma(fcRaw, digits);
   const rows = others.map((b) => {
+    const vsFc = b.w === "next" && ownFc != null;
+    const base = vsFc ? ownFc : own;
     // 資料不足の値からは差を作らない（DS-10・決定 (a)）。値は「]」を添えて見せる。
-    const d = own == null || b.v == null || insOf("self") || insOf(b.w) ? null : roundJma(b.v - own, digits);
+    const d = base == null || b.v == null || insOf("self") || insOf(b.w) ? null : roundJma(b.v - base, digits);
     const why = b.v == null ? "値が無い" : own == null ? "この日の値が無い" : "資料不足";
     return {
       key: b.w,
       name: props.nameOf(b.w).replace("（予報）", ""),
-      sub: b.v == null ? (b.fc ? "予報" : kName) : `${b.fc ? "予報" : kName} ${formatNumber(b.v, digits)}${mark(b.w)}`,
+      // 今日の予報と比べた行は、比べた今日の予報の値も書く（真ん中の値と差が合わないように見えないため、①③）。
+      sub: b.v == null ? (b.fc ? "予報" : kName) : `${b.fc ? "予報" : kName} ${formatNumber(b.v, digits)}${mark(b.w)}${vsFc ? `（今日の予報 ${formatNumber(ownFc, digits)}）` : ""}`,
       d,
       word: d == null ? why : wordOf(d),
       fc: b.fc,
+      vsFc,
     };
   });
   const anyFc = rows.some((r) => r.fc);
+  const fcPair = rows.some((r) => r.vsFc);
   // 今日ここまでの添え書き（このあとの予報、todayLead）。時刻つきの予報の形はそのまま、「このあと下がることがある」の形は主語を言う。
   const tail = note ? (/^\d/.test(note) ? note : `${here}の${kName}は、${note}`) : "";
-  const caption = `真ん中の線が${here}の${kName}。左は低い日、右は高い日。${anyFc ? "予報は斜線。" : ""}${tail}`.replace(/。$/, "");
+  const caption = `真ん中の線が${here}の${kName}。左は低い日、右は高い日。${fcPair ? "明日とは予報どうし（斜線）。" : anyFc ? "予報は斜線。" : ""}${tail}`.replace(/。$/, "");
   return (
     <DiffFigure
       id={props.valueKey}
@@ -47,7 +67,7 @@ export function DayDiffBars(props: DayBarsInput) {
       here={here}
       hereValue={own == null ? null : `${formatNumber(own, digits)}${mark("self")}`}
       rows={rows}
-      label={[`${here}の${kName} ${own == null ? "値なし" : `${formatNumber(own, digits)}${mark("self")}`}`, ...rows.map((r) => `${r.name}（${r.sub}） ${r.d == null ? r.word : r.word === "ほぼ同じ" ? `${here}とほぼ同じ` : `${here}より ${r.word}`}`)].join("、")}
+      label={[`${here}の${kName} ${own == null ? "値なし" : `${formatNumber(own, digits)}${mark("self")}`}`, ...rows.map((r) => `${r.name}（${r.sub}） ${r.d == null ? r.word : r.word === "ほぼ同じ" ? `${here}とほぼ同じ` : `${r.vsFc ? "今日の予報" : here}より ${r.word}`}`)].join("、")}
     />
   );
 }
