@@ -107,7 +107,7 @@
  },
  "period.lowestMin": {
   "rev": 1,
-  "op": "agg.extreme@1",
+  "op": "agg.extreme@2",
   "var": "day.min",
   "params": {
    "lowest": 1

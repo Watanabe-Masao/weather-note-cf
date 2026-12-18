@@ -3,6 +3,7 @@
 // 印は項目ごと（SA-03）：予報の行なら、その項目に「予報」。資料不足（気象庁の表の「]」）・現象なし（「--」）も項目ごと。
 // 今日の行で観測に替えた最高・最低（src/data/observed.ts の observed）は、行が予報でも、その項目は観測（12/14 意味の鍵の審査 MK-06）。
 import { whyMissing } from "../availability";
+import { closingPending } from "../closing";
 import type { WeatherRow } from "../types";
 import { setOf } from "./period";
 import { rulesOf } from "./rules";
@@ -21,12 +22,8 @@ export const dayDef = (item: "max" | "min" | "rain", t: DayTarget): string => (t
 /** 時間帯で絞った日の値にしなかったわけ（src/bandRow.ts の BandMiss と同じ形。shared から src を読まないので形だけ持つ）。 */
 export type DayBandMiss = { why: string; hours?: { hour: number; why: string }[] };
 
-/**
- * 0 時の締めの前の速報の最高・最低か（worker/src/amedas.ts aggregateRecentDay：締めの観測の極値が無く、10 分ごとの観測から作った値。品質 partial）。
- * 最高は下限、最低は上限で、確定の値として差・順位に使わない（12/16 外部の点検 S2）。気象庁の表の「)」（準正常値）は入れない（出どころが JMA-recent のときだけ）。
- */
-export const closingPending = (row: Pick<WeatherRow, "provider" | "quality"> | null | undefined, item: string): boolean =>
-  (item === "max" || item === "min") && row?.provider === "JMA-recent" && row?.quality?.[item] === "partial";
+/** 0 時の締めの前の速報の最高・最低か（正本は shared/closing.ts。ここから読む所のために出す）。 */
+export { closingPending };
 
 /**
  * 1 日の 1 項目の単独の値。鍵は地点・その日・時間帯（bands。時間ごとの値から作った帯の行なら、その帯）を持つ（12/14 意味の鍵の独立審査 MK-04）。
