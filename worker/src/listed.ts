@@ -2,7 +2,9 @@
 //
 // 欠けた回を「取れなかった」と「提供元が出していない」に分けるための証拠：一覧を読めた回に、どの時刻が載っていたか。
 // 雨雲レーダー・解析雨量は一覧の時刻（30分ごと）、予報の電文は見張る予報区の定時の発表の時刻（一覧の updated）。
-// 判断は completeness.ts（載っていた → 取れなかった、読めた回に載っていなかった → 出ていない）。30日で消す。
+// 判断は completeness.ts（載っていた → 取れなかった、読めた回に載っていなかった → 出ていない）。120日で消す。
+// 初めて一覧で見た時刻（seen_at）は、届くまでの遅れを測る材料にもなる（2026-12-18 渡辺さん、最新情報の構想 L1。
+// 30 日では足りないので、観測の届いた時刻 amedasArrival.ts と同じ 120 日に延ばした）。
 
 import type { Db } from "./accounts";
 import { doneOnce } from "./once";
@@ -15,7 +17,7 @@ export const LISTED_SCHEMA = [
     PRIMARY KEY (source, item)
   )`,
 ];
-const KEEP_DAYS = 30;
+const KEEP_DAYS = 120;
 
 const done = new WeakSet<Db>(); // 済んだ印だけを共有する（once.ts）
 export function ensureListedSchema(db: Db): Promise<void> {
