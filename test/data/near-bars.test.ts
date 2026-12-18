@@ -71,6 +71,15 @@ describe("真ん中の線の上の、見ている日の値（案A）", () => {
   it("今日：15 時までの最高 18.9", () => expect(here()).toBe("今日 15時まで 18.9"));
   it("スライダーで 12 時までにすると 12 時までの最高 12.0", () => expect(here(slide(12))).toBe("今日 12時まで 12.0"));
   it("過ぎた日（先週の日曜）：日の最高 16.0", () => expect(here(undefined, PREV_WEEK)).toBe("この日 最高 16.0"));
+  // 12/18 19:59 渡辺さん ①：真ん中の値は 1〜T 時の観測なので、明日の行に比べた今日の予報（15.0）を書く（書かないと、差 9.0 が真ん中の 18.9 と合わないように見える）。
+  it("明日の行は予報どうし：比べた今日の予報の値も書く", () => {
+    const t = renderPart(DayGlance as never, { store: store(), station: STATION, date: TODAY, today: TODAY, kind: "週間" } as never, null, (b) => {
+      const g = b.querySelector('.nb svg g[data-who="next"]');
+      const ts = [...(g?.querySelectorAll("text") ?? [])].map((x) => x.textContent?.trim());
+      return `${ts[1]}｜${ts.at(-1)}`;
+    });
+    expect(t).toBe("予報 24.0（今日の予報 15.0）｜9.0℃高い");
+  });
 });
 
 describe("過ぎた日どうしの比べには、スライダーを出さない", () => {

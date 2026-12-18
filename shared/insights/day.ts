@@ -182,3 +182,14 @@ export function nearShort(v: NearView): string {
   // 下限で正（d 以上高い）・上限で負（|d| 以上低い）は「以上」。向きの決まらない組（下限で負など）は nearView が vsSeen を作らない。
   return `${f1(Math.abs(d))}℃${kind === "fixed" ? "" : "以上"}${d > 0 ? "高い" : "低い"}`;
 }
+
+/**
+ * ひと目の差の棒の言葉（12/18 19:59 渡辺さん「全部勧めどおり」）：1℃ 未満の差も数で言い、「ほぼ同じ」は添えるだけ（「0.9℃高い・ほぼ同じ」）。
+ * 境目の 1℃（P.flow.same）は仮の数で、言葉の境目として決めた数ではないので、棒では言い切りに使わない。差が 0 と、確定でない差は nearShort のまま。
+ * 1 日の画面の文の比べの行は nearShort のまま（変えていない）。
+ */
+export function nearBarWord(v: NearView): string {
+  const s = v.vsSeen;
+  if (!s || s.kind !== "fixed" || s.d === 0 || Math.abs(s.d) >= P.flow.same) return nearShort(v);
+  return `${f1(Math.abs(s.d))}℃${s.d > 0 ? "高い" : "低い"}・ほぼ同じ`;
+}

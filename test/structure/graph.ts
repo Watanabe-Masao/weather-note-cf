@@ -5,7 +5,8 @@
 // 読み込みの種類：
 //   runtime … ふつうの import・export … from・副作用だけの import・後から読む import("…")
 //   type    … import type・export type、名前がすべて type の import（実行時には消える）
-// 解決：相対の指定（./ ../）だけをファイルに解く。パスの別名は使っていない（使い始めたら unresolved に出る）。
+// 解決：相対の指定（./ ../）だけをファイルに解く。パスの別名は使っていない。`.` で始まらない指定はパッケージとして external に入る
+// （別名を使い始めても unresolved には出ない。言葉の層の見張りは external を決まった一覧で照らして見つける：R8-02）。
 // 解決できない相対の指定は、見逃さずに unresolved として返す（R-22）。パッケージ名は external に分けて数える。
 import { readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize, relative } from "node:path";
@@ -95,6 +96,32 @@ export function analyzeFile(path: string, src: string, known?: Set<string>): { e
       const [a, b] = (node.arguments as Node[] | undefined) ?? [];
       const meta = b?.type === "MemberExpression" && (b.object as Node)?.type === "MetaProperty" && (b.property as Node)?.name === "url";
       if (meta && a?.type === "Literal") add(a.value, "runtime", true);
+      else if (meta) unresolved.push("(new URL)");
+      return;
+    }
+    // 型の中の import("…").X（TSImportType）：型の線（R8-01）。
+    if (node.type === "TSImportType") {
+      const s = node.source as Node | undefined;
+      if (s?.type === "Literal") add(s.value, "type");
+      else unresolved.push("(type import)");
+      return;
+    }
+    // import x = require("…")（TSImportEqualsDeclaration）と require("…")：実行時の線。文字列でなければ unresolved（R8-04）。
+    if (node.type === "TSExternalModuleReference") {
+      const e = node.expression as Node | undefined;
+      if (e?.type === "Literal") add(e.value, "runtime");
+      else unresolved.push("(require)");
+      return;
+    }
+    if (node.type === "CallExpression" && (node.callee as Node)?.type === "Identifier" && (node.callee as Node).name === "require") {
+      const [a] = (node.arguments as Node[] | undefined) ?? [];
+      if (a?.type === "Literal") add(a.value, "runtime");
+      else unresolved.push("(require)");
+      return;
+    }
+    // import.meta.glob(…)：読み込む先を文字で決めないので、解かずに unresolved（R8-04）。
+    if (node.type === "MemberExpression" && (node.object as Node)?.type === "MetaProperty" && (node.property as Node)?.name === "glob") {
+      unresolved.push("(import.meta.glob)");
       return;
     }
     if (node.type === "ImportExpression") {
