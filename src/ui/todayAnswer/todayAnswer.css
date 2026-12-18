@@ -24,3 +24,13 @@
 .nw-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
 .nw-line { font-size: var(--size-sm); color: var(--ink-primary); line-height: 1.5; }
 .nw-line b { font-variant-numeric: tabular-nums; }
+/* 数えた日（雨の続きの確かめ）：1 日 1 箱、7 列。数えた日は沈んだ面の箱、その前の 1 mm 以上の日は雨の色の文字、分からない日は点線。 */
+.nw-check { display: grid; gap: var(--space-2); justify-items: start; margin-top: var(--space-1); }
+.nw-days { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); width: 100%; }
+.nw-day { display: grid; justify-items: center; gap: 0; padding: var(--space-1) 0; border-radius: var(--radius-tick); font-variant-numeric: tabular-nums; border: var(--stroke-hair) solid transparent; }
+.nw-day[data-role="counted"] { background: var(--surface-inset); border-color: var(--line-soft); }
+.nw-day[data-role="edge"] .nw-mm, .nw-day[data-role="edge"] .nw-tag { color: var(--data-rain); }
+.nw-day[data-role="unknown"] { border: var(--stroke-hair) dashed var(--line-strong); }
+.nw-date, .nw-tag { font-size: var(--size-xs); color: var(--ink-secondary); }
+.nw-mm { font-size: var(--size-sm); color: var(--ink-primary); }
+.nw-legend { margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); }
