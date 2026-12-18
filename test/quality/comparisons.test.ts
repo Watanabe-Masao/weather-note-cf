@@ -23,6 +23,8 @@ import { day, STATION } from "../support/stage2Examples";
 import { FIXED, storeWith } from "../support/store";
 import { noonOf } from "../support/x1";
 
+// 今日のページの配置（TodayBoard）は平年値を読む（札の帯）。台帳は文を見るので、平年値は無しで描く。
+vi.mock("../../src/data/normals", () => ({ useNormals: () => null }));
 vi.mock("../../src/data/air", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAir: () => ({ r: null, unsupported: false }), useAirDays: () => new Map() }));
 // test/quality の型の確かめ（tsconfig）は jsx を読まないので、部品（.tsx）は名前を式で作って読み込む（型は見ない。描いた文字で確かめる）。
 const part = async (name: string) => (await import(/* @vite-ignore */ `../../src/ui/${name}.tsx`))[name] as unknown;
@@ -31,7 +33,7 @@ const DaySummaryCard = await part("DaySummaryCard");
 const CompareSummary = await part("CompareSummary");
 const CompareBoard = await part("CompareBoard");
 const Chart = await part("Chart");
-const TodayAnswer = (await import(/* @vite-ignore */ `../../src/ui/todayAnswer/${"TodayAnswer"}.tsx`)).TodayAnswer as unknown;
+const TodayAnswer = (await import(/* @vite-ignore */ `../../src/ui/today/${"TodayBoard"}.tsx`)).TodayBoard as unknown;
 
 // ---- 場面の入力 ----
 const T = "2026-12-13"; // 今日（日曜）
@@ -178,7 +180,7 @@ const summaryLine = (store: unknown, target: string, other: string, label: strin
 };
 /** 今日の答え：項目ごとの 1 文のうち、keep で始まる行（場面の項目だけ。ほかの項目は場面の入力を読まない）。枠（矢印の 3 枠、12/18）は文から作るので、枠の読み上げの文（.ta-say）を読む。 */
 const answerLines = (store: unknown, keep = /^(?:今日ここまでの)?最高/) =>
-  renderPart(TodayAnswer as never, { store, station: STATION, today: T } as never, null, (b) => [...b.querySelectorAll(".ta-tiles li")].map((x) => (x.querySelector(".ta-say") ?? x).textContent?.trim() ?? "").join("\n"))
+  renderPart(TodayAnswer as never, { store, station: STATION, today: T } as never, null, (b) => [...b.querySelectorAll(".today-board .ta-say")].map((x) => x.textContent?.trim() ?? "").join("\n"))
     .split("\n")
     .filter((t) => keep.test(t));
 /** B の今日の答えの店：今日 12/13 は予報（最高 13.0・最低 6.0・雨 3.0）、前年の同じ日付 2025/12/13 が最高 17.5・雨 7.5（mark なら資料不足）。 */
@@ -366,9 +368,9 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     }),
   },
   {
-    name: "今日の答え（src/todayAnswer.ts・src/ui/todayAnswer/TodayAnswer.tsx、段3 の 1 つ目）",
+    name: "今日の答え（src/todayAnswer.ts・src/ui/today/TodayBoard.tsx、段3 の 1 つ目）",
     reads: "今日と前年の同じ日付の最高・最低・雨（項目ごとの 1 文）",
-    files: ["src/todayAnswer.ts"],
+    files: ["src/todayAnswer.ts", "src/ui/today/TodayBoard.tsx"],
     scenes: () => ({
       soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: answerLines(soFarStore(c.pm, HOURS, SO_FAR, true)) })), ...restScenes((st) => answerLines(st), true, true)],
       // ↑ 短い形（true）：最初の画面は結論と、向きがまだ決まらないときの短い言葉だけ。このあとの予報の値は奥の 1 文に（rd-25、12/18 渡辺さん「勧めで」）。

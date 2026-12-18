@@ -1,14 +1,14 @@
 // ものさしと曲線の計算（d3-scale・d3-shape、2026-12-19 渡辺さん「基本として使う」）。描くのは自前の SVG のまま：
 // ここは「値 → 画面の位置」と「点 → 線の形」だけを受け持つ（線・塗り・網かけの決まりは lineLook / barLook のまま）。
-import { scaleLinear } from "d3-scale";
+import { nice, ticks } from "d3-array";
 import { curveMonotoneX, line } from "d3-shape";
 import type { FigureScale } from "./figures";
 
-/** きりのいい両端のものさしと、その目盛り（count はおよその本数）。値の範囲を決めるのは呼ぶ側。 */
-export function niceScale(lo: number, hi: number, count = 4): { scale: FigureScale; ticks: number[] } {
-  const s = scaleLinear().domain([lo, hi]).nice(count);
-  const [a, b] = s.domain();
-  return { scale: { lo: a, hi: b }, ticks: s.ticks(count) };
+/** きりのいい両端のものさしと、その目盛り（count は端をそろえる細かさ、marks は数を書く目盛りのおよその本数）。値の範囲を決めるのは呼ぶ側。 */
+export function niceScale(lo: number, hi: number, count = 4, marks = count): { scale: FigureScale; ticks: number[] } {
+  // d3-scale の .nice()・.ticks() と同じ計算（d3-array）。scaleLinear を呼ぶと色・時刻・書式の部品まで最初の JS に入るので、ここでは使わない。
+  const [a, b] = nice(lo, hi, count);
+  return { scale: { lo: a, hi: b }, ticks: ticks(a, b, marks) };
 }
 
 /**
