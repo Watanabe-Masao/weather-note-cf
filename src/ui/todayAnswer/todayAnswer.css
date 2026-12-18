@@ -53,3 +53,26 @@
 .nw-date, .nw-tag { font-size: var(--size-xs); color: var(--ink-secondary); }
 .nw-mm { font-size: var(--size-sm); color: var(--ink-primary); }
 .nw-legend { margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); }
+/* 一言と、今年と相手の点（12/18 夜 見本2）。一言は札の上に大きく（主張）。点は今年＝項目の色、相手＝白抜き、間の線＝差（色なし、2.1）。 */
+.ta-headline-part { display: inline-block; }
+.ta-headline { text-wrap: balance; margin: 0; font-size: var(--size-lg); font-weight: var(--weight-bold); color: var(--ink-primary); line-height: 1.4; }
+.ta-tile { --ta-c: var(--ink-secondary); }
+.ta-tile[data-key="max"] { --ta-c: var(--data-hot); }
+.ta-tile[data-key="min"] { --ta-c: var(--data-cold); }
+.ta-tile[data-key="rain"] { --ta-c: var(--data-rain); }
+.ta-pair { --ta-dot: 11px; position: relative; display: block; height: 30px; margin: var(--space-2) 0 var(--space-1); }
+.ta-pair-track { position: absolute; left: 0; right: 0; top: calc(var(--ta-dot) / 2); border-top: var(--stroke-hair) solid var(--line-soft); }
+.ta-pair-gap { position: absolute; top: calc(var(--ta-dot) / 2 - var(--stroke-hair)); height: var(--stroke-focus); border-radius: var(--radius-tick); background: var(--ink-tertiary); }
+.ta-pair-dot { position: absolute; top: 0; width: var(--ta-dot); height: var(--ta-dot); border-radius: 50%; transform: translateX(-50%); box-sizing: border-box; }
+.ta-pair-n { position: absolute; top: calc(var(--ta-dot) + var(--space-1)); transform: translateX(-50%); font-family: var(--font-numeric); font-size: var(--size-xs); line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ta-pair-na { color: var(--ta-c); font-weight: var(--weight-bold); }
+.ta-pair-nb { color: var(--ink-tertiary); }
+.ta-key-a { background: var(--ta-c, var(--ink-secondary)); }
+.ta-key-b { background: var(--surface-inset); border: var(--stroke-select) solid var(--ink-tertiary); }
+.ta-day-fig { width: 40px; height: 46px; display: block; margin: var(--space-1) auto; overflow: visible; }
+.ta-fig-gap { stroke: var(--ink-tertiary); stroke-width: var(--stroke-focus); stroke-linecap: round; }
+.ta-fig-a { fill: var(--data-hot); }
+.ta-fig-b { fill: var(--surface-inset); stroke: var(--ink-tertiary); stroke-width: var(--stroke-select); }
+.ta-legend { display: flex; gap: var(--space-3); margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.ta-legend > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.ta-key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; }

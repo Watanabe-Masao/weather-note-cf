@@ -458,5 +458,15 @@
     "n": 1,
     "cls": "draw",
     "why": "差の棒の長さの目盛り（いちばん大きい差。描くための値で、文には出さない。12/17 X1 PR 5c。12/18 案A で最高・最低・平均が共用する図 DiffFigure へ移した）"
+  },
+  "src/ui/todayAnswer/tiles.ts#axisOf:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "今日の答えの点の目盛りの端（描画の範囲。値は札の差と行の値のまま）"
+  },
+  "src/ui/todayAnswer/tiles.ts#axisOf:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "今日の答えの点の目盛りの端（描画の範囲。値は札の差と行の値のまま）"
   }
 }

@@ -77,3 +77,66 @@ export function aheadDays(dirs: readonly (1 | 0 | -1 | null)[] | undefined): Ahe
     word: d === 1 ? "高い" : d === 0 ? "同じ" : d === -1 ? "低い" : "―",
   }));
 }
+
+// ── 一言と、今年と前年の点（12/18 夜、渡辺さんの参考の質感「大きな一言・小さな根拠・小さな図」。「グラフと表」「前年の話をしてるのに
+// 2日前？？？」→ 図も答えと同じ問い＝今年と相手の比べだけにする。見本：/mnt/project-files/dan3-finish/widget-feel/見本2_*）。
+
+/**
+ * 札の上の一言：最高と最低の向きだけを 1 文に（降水は札で）。主張の言葉は文と同じ（高い・低い・同じ）で、暖かい・寒いとは言わない。
+ * 見込み（予報が入る）とここまで（今日ここまでの観測）は、札の言葉と同じに付ける。言い分けられないとき（向きが無い・相手が違う）は null。
+ */
+export function headlineOf(says: readonly string[]): string | null {
+  const parts = says.map((say) => {
+    const t = answerTile(say);
+    if (!t || (t.key !== "max" && t.key !== "min") || !t.arrow) return null;
+    const noun = /^.+?は(.+?)より /.exec(say)?.[1] ?? (t.arrow === "＝" ? null : undefined);
+    const when = /^今日ここまでの/.test(t.label) ? "ここまで" : /見込み/.test(t.sub) ? "見込み" : "";
+    return { key: t.key, arrow: t.arrow, noun, when };
+  });
+  const mx = parts.find((p) => p?.key === "max");
+  const mn = parts.find((p) => p?.key === "min");
+  if (!mx || !mn || mx.arrow === "＝" || mn.arrow === "＝" || !mx.noun || mx.noun !== mn.noun) return null;
+  const word = (a: string, end: boolean) => (a === "↑" ? (end ? "高い" : "高く") : end ? "低い" : "低く");
+  const say = (p: { arrow: string; when: string }) => (p.when === "ここまで" ? `ここまで${word(p.arrow, true)}` : `${word(p.arrow, true)}${p.when}`);
+  if (mx.arrow === mn.arrow && mx.when === mn.when) return `最高も最低も、${mx.noun}より${say(mx)}`;
+  const also = mx.arrow === mn.arrow ? "も" : "は";
+  return `最高は${mx.noun}より${say(mx)}、最低${also}${say(mn)}`;
+}
+
+/**
+ * 札の今年の値：相手の値と札の差から作る（札の数と点の離れ具合がいつも一致するように。今日の最高は答えがこのあとの予報も足すので、
+ * その日の行の値とは限らない）。差の無い札・出せない札は null。
+ */
+export function tileValue(t: Tile, partner: number | null): number | null {
+  const d = Number(t.value);
+  if (partner == null || !Number.isFinite(d)) return null;
+  return t.arrow === "↑" ? partner + d : t.arrow === "↓" ? partner - d : t.arrow === "＝" ? partner : null;
+}
+
+/**
+ * 1 本の目盛りの上の 2 つの点（a 今年・b 相手）の置き場所と、点の下の数の置き場所（どれも幅の %）。
+ * 点は 4〜96%。数は近すぎるときは gap だけ開き、16〜84% に収める（端で切れないように）。
+ */
+export function pairLayout(a: number, b: number, lo: number, hi: number, gap = 44): { pa: number; pb: number; la: number; lb: number; gapLeft: number; gapWidth: number } {
+  const at = (v: number) => Math.max(4, Math.min(96, ((v - lo) / (hi - lo || 1)) * 100));
+  const pa = at(a);
+  const pb = at(b);
+  let l = Math.min(pa, pb);
+  let r = Math.max(pa, pb);
+  if (r - l < gap) {
+    const m = (l + r) / 2;
+    l = m - gap / 2;
+    r = m + gap / 2;
+  }
+  if (l < 16) [l, r] = [16, r + 16 - l];
+  if (r > 84) [l, r] = [l - (r - 84), 84];
+  return { pa, pb, la: pa <= pb ? l : r, lb: pa <= pb ? r : l, gapLeft: Math.min(pa, pb), gapWidth: Math.abs(pa - pb) };
+}
+
+/** 点の目盛りの端（描画の範囲）：値の小さい方−pad から大きい方＋pad。0 から始める量（降水）は from0。値が無ければ null。 */
+export function axisOf(values: readonly (number | null)[], pad: number, from0 = false): { lo: number; hi: number } | null {
+  const v = values.filter((x): x is number => x != null);
+  if (!v.length) return null;
+  const hi = Math.max(...v);
+  return from0 ? { lo: 0, hi: Math.max(hi, 1) * (1 + pad) } : { lo: Math.min(...v) - pad, hi: hi + pad };
+}
