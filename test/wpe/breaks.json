@@ -932,6 +932,72 @@
         "test/data/day-glance-states.test.ts"
       ],
       "expect": "読み込み中"
+    },
+    {
+      "id": "R-ST1",
+      "kind": "続いた日数：頭まで続く（始まりの前の日を確かめていない）のに確定にする（R4-14）",
+      "file": "shared/wpe/ops/streak.ts",
+      "from": "const exact = edge != null && unknownDays === 0;",
+      "to": "const exact = unknownDays === 0;",
+      "tests": [
+        "test/wpe/streak.test.ts"
+      ],
+      "expect": "頭より前"
+    },
+    {
+      "id": "R-ST2",
+      "kind": "続いた日数：分からない日より前の日も確かな日に数える（R4-14）",
+      "file": "shared/wpe/ops/streak.ts",
+      "from": "} else if (sure) n++;",
+      "to": "} else n++;",
+      "tests": [
+        "test/wpe/streak.test.ts"
+      ],
+      "expect": "T02"
+    },
+    {
+      "id": "R-ST3",
+      "kind": "続いた日数：結果を変えたのに版を上げない（演算だけの事例の golden が見つける、R4-14）",
+      "file": "shared/wpe/ops/streak.ts",
+      "from": "} else if (sure) n++;",
+      "to": "} else if (sure && n < 2) n++;",
+      "tests": [
+        "test/wpe/wpe-map.test.ts"
+      ],
+      "expect": "版を上げる"
+    },
+    {
+      "id": "R-EX1",
+      "kind": "期間の最低：欠けた日があるのに確定にする（R4-14）",
+      "file": "shared/wpe/ops/extreme.ts",
+      "from": "...(unknownDays || limited ? (low",
+      "to": "...(limited ? (low",
+      "tests": [
+        "test/wpe/extreme.test.ts"
+      ],
+      "expect": "欠けがあれば上限"
+    },
+    {
+      "id": "R-EX2",
+      "kind": "期間の最低：締めの前の速報の日を使ったのに確定にする（R4-01・R4-14）",
+      "file": "shared/wpe/ops/extreme.ts",
+      "from": "...(unknownDays || limited ? (low",
+      "to": "...(unknownDays ? (low",
+      "tests": [
+        "test/wpe/extreme.test.ts"
+      ],
+      "expect": "速報"
+    },
+    {
+      "id": "R-EX3",
+      "kind": "期間の最低：同じ値の日の数を数えない（R4-14）",
+      "file": "shared/wpe/ops/extreme.ts",
+      "from": "same: first.length",
+      "to": "same: 1",
+      "tests": [
+        "test/wpe/extreme.test.ts"
+      ],
+      "expect": "同じ値"
     }
   ]
 }

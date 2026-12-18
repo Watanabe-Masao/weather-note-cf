@@ -8,9 +8,9 @@
 import { useEffect, useState } from "react";
 import { addDays, daysBetween } from "../../../shared/dates";
 import { formatNumber } from "../../../shared/numbers";
-import { RAIN_DRY_BY_ID, type StreakInput } from "../../../shared/words/rainDry";
+import { RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, type StreakInput } from "../../../shared/words/rainDry";
 import { MAX_NEAR_BY_ID } from "../../../shared/words/maxNear";
-import { sayOneOf, sayWord, type WordResult } from "../../../shared/words/rule";
+import { sayOneOf, type WordResult } from "../../../shared/words/rule";
 import { aggregateOf } from "../../../shared/wpe/publicPeriod";
 import { nearAll } from "../../../shared/x1/near";
 import { aggDayOf } from "../../bandRow";
@@ -57,9 +57,9 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const all = nearAll(x1InputOf(store, station, today, today, now), today, today);
   const rain = rainInputOf(store, station, today);
   const rainIn = rain && rain !== "loading" ? rain : null;
-  const streak = rainIn ? said(sayWord("rain.dry.streak.fixed", RAIN_DRY_BY_ID, rainIn, ctx)) : null;
+  const streak = rainIn ? said(sayOneOf(RAIN_DRY_STREAK, RAIN_DRY_BY_ID, rainIn, ctx)) : null;
   // 最後の雨の日の言葉は、続きの言葉が出たときだけ添える（同じ主張から。頭まで続けば「確かめられていません」に縮む）。
-  const last = rainIn && streak ? said(sayWord("rain.dry.lastRain.fixed", RAIN_DRY_BY_ID, rainIn, ctx)) : null;
+  const last = rainIn && streak ? said(sayOneOf(RAIN_DRY_LAST, RAIN_DRY_BY_ID, rainIn, ctx)) : null;
   const maxLines = [said(sayOneOf(TODAY_VS_YESTERDAY, MAX_NEAR_BY_ID, { compared: all[1]! }, ctx)), said(sayOneOf(TOMORROW_VS_TODAY, MAX_NEAR_BY_ID, { compared: all[2]! }, ctx))].filter((t): t is string => t != null);
   if (!streak && !maxLines.length) return null;
   return (

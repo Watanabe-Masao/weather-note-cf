@@ -16,6 +16,24 @@ export const FIXTURES: Record<string, Val[]> = {
   準正常: [v(12.3, "partial"), v(15.1), v(9.8, "partial"), v(11)],
 };
 
+/**
+ * 演算ごとに足す事例（R4-14）：共通の事例だけでは答えが 1 通りしか出ない演算に、意味のある答え（例：続いた日が 1 日以上）を記録させる。
+ * 鍵は演算の id（版なし）。ここに事例を足すと、その演算の golden に行が増える。前からある行が一切変わらなければ、版を保って記録し直せる
+ * （npm run wpe-map が前の行との一致を確かめる）。共通の FIXTURES は全部の演算に効くので、ここには入れない。
+ */
+export const OP_FIXTURES: Record<string, Record<string, Val[]>> = {
+  // 雨の日の閾値は 1。○＝1 未満、×＝1 以上、?＝欠け
+  "agg.streak": {
+    "続き ×○○○": [v(12.3), v(0.5), v(0), v(0.4)],
+    "続き ×○?○": [v(12.3), v(0.5), { none: "absent" }, v(0.4)],
+    "続き ○○○（頭まで）": [v(0.2), v(0), v(0.5), v(0.4)],
+    "続き ×○資料不足": [v(12.3), v(0.5), v(0.3, "insufficient")],
+  },
+};
+
+/** その演算で走らせる事例：共通の事例と、その演算だけの事例。 */
+export const fixturesFor = (op: Pick<Op<string>, "id">): Record<string, Val[]> => ({ ...FIXTURES, ...(OP_FIXTURES[op.id] ?? {}) });
+
 /** 演算が受け付ける変数ごとの、試す変数（"hour.*" は打ち切りの無い物とある物）。 */
 export const varsFor = (op: Op<string>): string[] => op.needs.flatMap((n) => (n === "hour.*" ? ["hour.temp", "hour.visibility"] : [n]));
 

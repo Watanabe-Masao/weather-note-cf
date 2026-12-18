@@ -76,7 +76,11 @@ export function sayWord<I>(start: string, rules: ReadonlyMap<string, WordRule<I>
   return { kind: "accepted", wordId: r.id, version: r.version, step: hit.step, text: fill(r.forms[form]!, bindings), form, bindings, evidence: r.evidence(input), tried: hit.tried };
 }
 
-/** 並んだ言葉（縮退ではなく、互いに排他の言い分け。例：高い・低い・同じ）から、最初に成り立った言葉を返す。 */
+/**
+ * 並んだ言葉（縮退ではなく、互いに排他の言い分け。例：高い・低い・同じ、確定・範囲・少なくとも）から、最初に成り立った言葉を返す。
+ * 仕組みの分け（R4-15）：互いに排他の言い分けはこの並びで選ぶ。fallbackIds（sayWord）は、元の言葉が言えないときに「言うことを減らした」
+ * 別の言葉に落とす縮退だけに使う。並びの中で 2 つ以上が同時に成り立たないことは、言葉ごとの試験で照らす。
+ */
 export function sayOneOf<I>(starts: readonly string[], rules: ReadonlyMap<string, WordRule<I>>, input: I, ctx: WordContext): WordResult {
   const tried: string[] = [];
   const verdicts: Record<string, Record<string, Verdict>> = {};

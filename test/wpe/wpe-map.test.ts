@@ -15,14 +15,14 @@ import { RECIPES, recipeName } from "../../shared/wpe/recipes";
 import { REFERENCES, referenceName } from "../../shared/wpe/reference";
 import type { Series } from "../../shared/wpe/types";
 import { storageSites } from "./boundary";
-import { FIXTURES, overFor, seriesFor, varsFor } from "./fixtures";
+import { fixturesFor, overFor, seriesFor, varsFor } from "./fixtures";
 import { opPrints, opUsers } from "./opSources";
 
 const DOC = resolve(__dirname, "../../docs/wpe-map.md");
 const VERSIONS = resolve(__dirname, "op-versions.json");
 const GOLDEN = resolve(__dirname, "op-golden.json");
 /** 演算ごとの、決まった fixture での結果（JSON の文字）。 */
-const goldenNow = (): Record<string, string> => Object.fromEntries(OPS.map((op) => [opName(op), JSON.stringify(varsFor(op).flatMap((id) => Object.entries(FIXTURES).map(([k, vals]) => [id, k, run(op, seriesFor(id, vals, op.axis), overFor(op) as never)])))]));
+const goldenNow = (): Record<string, string> => Object.fromEntries(OPS.map((op) => [opName(op), JSON.stringify(varsFor(op).flatMap((id) => Object.entries(fixturesFor(op)).map(([k, vals]) => [id, k, run(op, seriesFor(id, vals, op.axis), overFor(op) as never)])))]));
 const WRITE = !!process.env.WPE_MAP_WRITE;
 
 function wpeMapDoc(users: Record<string, string[]>): string {
@@ -168,7 +168,12 @@ describe("WPE の依存の図（V15-1-03）", () => {
       // 記録し直してよいのは、結果（golden）が変わらない演算だけ（ER-06）。結果が変わった演算は版を上げる（名前が変わり、新しく記録される）。
       const old = JSON.parse(readFileSync(GOLDEN, "utf8")) as Record<string, string>;
       const g = goldenNow();
-      const changed = Object.keys(g).filter((k) => k in old && old[k] !== g[k]);
+      // 事例を足しただけ（前の行が全部、同じ値のまま残る）なら、版を保って記録し直せる（R4-14、OP_FIXTURES）。
+      const rowsKept = (a: string, b: string) => {
+        const now = new Map((JSON.parse(b) as [string, string, unknown][]).map(([id, c, r]) => [`${id}\u0000${c}`, JSON.stringify(r)]));
+        return (JSON.parse(a) as [string, string, unknown][]).every(([id, c, r]) => now.get(`${id}\u0000${c}`) === JSON.stringify(r));
+      };
+      const changed = Object.keys(g).filter((k) => k in old && old[k] !== g[k] && !rowsKept(old[k]!, g[k]!));
       if (changed.length) throw new Error(`結果が変わった演算は、記録し直せない（版を上げる）：${changed.join("、")}`);
       writeFileSync(GOLDEN, `${JSON.stringify(g, null, 2)}\n`);
       writeFileSync(VERSIONS, `${JSON.stringify(Object.fromEntries(opPrints().map((p) => [p.name, p.print])), null, 2)}\n`);
