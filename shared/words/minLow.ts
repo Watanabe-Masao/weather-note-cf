@@ -104,7 +104,10 @@ const rule = (id: string, d: Day, conds: Condition<MinLowInput>[], text: string)
  * 主張の状態の版（R7-03）：言葉を選んだときの主張の中身を、決まった欄と順の JSON にした物。
  * 同じ鍵でも、両側の値・種類、いちばん低い日と同じ値の日数、採否（予定・使った・不明・速報・使わなかった日）、
  * 期間の取得の時点、今日ここまでの時刻、速報の印、比べの答えのどれかが違えば別の文字列になる（R5-T21・R6-T10・R7-T09〜T14）。
- * 同じ主張を作り直せば同じ文字列（欄の順は下の並びで固定。excluded は WPE の採否の並び＝日付順のまま）。
+ * 同じ主張を作り直せば同じ文字列（欄の順は下の並びで固定。excluded はここで日付・わけの順に並べ直す：R8-07）。
+ * 入れていない物（R8-05・R8-06。主張は過去の時刻の再現を保証しない、仕様 第 3 版 末尾の R7-06）：
+ *   どの日が速報か（limited は日数だけ）、対象の日と期間の日の取得の時刻と provider（期間は asOf だけ）、
+ *   今日ここまでのいちばん低い値を観測した時刻（言葉で使わない）。excluded の why は自由な文なので、言い回しが変われば state も変わる。
  */
 export function lowStateText(c: Claim): string {
   const l = c.conds.lowest;
@@ -114,7 +117,7 @@ export function lowStateText(c: Claim): string {
     target: { v: c.conds.pairA ?? null, kind: l?.kinds?.target ?? null },
     low: l ? { v: l.v, kind: l.kinds?.low ?? null, t: l.t, same: l.same } : null,
     diff: { kind: c.value.kind, v: c.value.v },
-    adoption: l ? { expected: l.expected, used: l.used, unknownDays: l.unknownDays, limited: l.limited, excluded: (l.excluded ?? []).map((e) => [e.date, e.why]) } : null,
+    adoption: l ? { expected: l.expected, used: l.used, unknownDays: l.unknownDays, limited: l.limited, excluded: (l.excluded ?? []).map((e) => [e.date, e.why]).sort((a, b) => (a[0] + a[1] < b[0] + b[1] ? -1 : a[0] + a[1] > b[0] + b[1] ? 1 : 0)) } : null,
     asOf: l?.asOf ?? null,
     soFarUntil: m.soFar ? (m.soFarUntil ?? null) : null,
     provisional: m.provisional === true,

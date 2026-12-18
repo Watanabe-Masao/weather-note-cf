@@ -226,6 +226,13 @@ describe("R6-05・R5-T20・T21・R5-09 根拠と三値", () => {
     expect(ev(yday(1.8))).toEqual(ev(yday(1.8)));
     expect(ev(soFar(1.8))).toEqual(ev(soFar(1.8)));
   });
+  // 既知の失敗（R7-04、R8 の勧め）：早い return の主張は採否を持たない。
+  // 持ち主：このスレッド（ウィジェットに要る型）。戻す条件：periodLowDiffClaim の早い return に採否を持たせたら it に戻す。
+  it.fails("R7-T15 対象の日の最低が無くても、期間の採否（使わなかった日）は主張に残る", () => {
+    const c = mk(row("2026-12-17", 1.8, { min: null } as unknown as Partial<WeatherRow>), period(GAP)).claim;
+    expect(c.value.kind).toBe("unknown");
+    expect(c.conds.lowest?.excluded).toEqual([{ date: "2026-12-04", why: "行が無い" }]);
+  });
   it("R5-09 差が不明なら値の種類の条件は unknown（反証ではない）、種類が別なら violated", () => {
     const r = MIN_LOW_BY_ID.get("temp.min.yesterday.toRecord")!;
     const kind = r.conditions.find((x) => x.id === "kind.fixed")!;
