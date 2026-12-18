@@ -5,6 +5,7 @@
 // 今日の平均は予報の行の値（観測を重ねるのは最高・最低だけ、src/data/observed.ts）なので「今日（予報）」と言う。期待は手で書いた。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WeatherRow } from "../../shared/types";
+import { overlayObserved } from "../../src/data/observed";
 import { DATA } from "../../src/design/tokens";
 import { renderPart } from "../support/renderPart";
 import { day, STATION } from "../support/stage2Examples";
@@ -51,10 +52,28 @@ describe("最低・平均の差の棒（案A）", () => {
       ["今日（予報）の最低 8.0", "先週の日曜（最低 13.3） 今日（予報）より 5.3℃高い", "昨日（最低 4.0） 今日（予報）より 4.0℃低い", "明日（予報 9.5） 今日（予報）より 1.5℃高い", "右hot 左cold 右hot"].join("\n"),
     );
   });
-  it("平均：今日の平均は予報の行の値なので「今日（予報）」。1℃ 未満の差は「ほぼ同じ」（最高の差の棒と同じ言い方）", () =>
-    expect(read("平均")).toBe(
-      ["今日（予報）の平均 11.6", "先週の日曜（平均 15.0） 今日（予報）より 3.4℃高い", "昨日（平均 13.2） 今日（予報）より 1.6℃高い", "明日（予報 12.3） 今日（予報）とほぼ同じ", "右hot 右hot 右hot"].join("\n"),
-    ));
+  it("平均：今日の平均は予報の行の値なので「今日（予報）」。1℃ 未満の差も数で言い「ほぼ同じ」は添える", () => {
+    const t = read("平均");
+    // 先に明日の行だけを見る（落ちたときの知らせに、その行の言葉がそのまま出るように）。
+    expect(t.split("\n")[3]).toBe("明日（予報 12.3） 今日（予報）より 0.7℃高い・ほぼ同じ");
+    expect(t).toBe(
+      ["今日（予報）の平均 11.6", "先週の日曜（平均 15.0） 今日（予報）より 3.4℃高い", "昨日（平均 13.2） 今日（予報）より 1.6℃高い", "明日（予報 12.3） 今日（予報）より 0.7℃高い・ほぼ同じ", "右hot 右hot 右hot"].join("\n"),
+    );
+  });
+  it("最低：今日の最低が観測に替わっても、明日とは今日の予報の最低どうしで比べ、その値を明日の行に書く", () => {
+    // 3 時に 2.0℃（予報の最低 8 より低いので、今日の最低は観測の 2.0 に替わる）。明日の予報 9.5 は今日の予報 8.0 と比べて 1.5℃高い（観測の 2.0 とは比べない）。
+    const hr = (n: number, temp: number) => ({ ...day(TODAY, "actual", 0, 0, 0), n, temp, provider: "JMA-amedas" }) as unknown as WeatherRow;
+    // 試験の店は今日の行をそのまま返すので、観測を重ねた行を渡す（本物の店は getDay で重ねる）。重ねる前の記録（rawDay）は予報の行のまま、気象庁の予報は無し。
+    const fc = rows[TODAY]!;
+    const st = storeWith(FIXED, { ...rows, [TODAY]: overlayObserved(fc, [hr(3, 2.0), hr(9, 10), hr(13, 14)])! });
+    const store = new Proxy(st as object, { get: (o, k: string) => (k === "rawDay" ? (_s: string, d: string) => ({ state: "ready", rec: { row: d === TODAY ? fc : (rows[d] ?? null) }, liveAt: null }) : k === "officialDay" ? () => null : (o as Record<string, unknown>)[k]) });
+    const t = renderPart(DayGlance as never, { store, station: STATION, date: TODAY, today: TODAY, kind: "週間" } as never, pick("最低"), (b) =>
+      (b.querySelector(".nb svg")?.getAttribute("aria-label") ?? "（差の棒が無い）").split("、").filter((x) => x.startsWith("明日") || x.startsWith("今日")).join("｜"),
+    );
+    // 先に明日の差だけを見る（落ちたときの知らせに、その言葉がそのまま出るように）。
+    expect(t.split("｜")[1]?.split(" ").at(-2) + " " + t.split("｜")[1]?.split(" ").at(-1)).toBe("今日の予報より 1.5℃高い");
+    expect(t).toBe("今日ここまでの最低 2.0｜明日（予報 9.5（今日の予報 8.0）） 今日の予報より 1.5℃高い");
+  });
   it("最高は前と同じ差の棒（X1、スライダーつき）のまま：最低・平均の図に何時までのスライダーは無い", () => {
     const t = renderPart(DayGlance as never, { store: storeWith(FIXED, rows), station: STATION, date: TODAY, today: TODAY, kind: "週間" } as never, pick("最低"), (b) => (b.querySelector(".nb-t") ? "スライダーあり" : "スライダーなし"));
     expect(t).toBe("スライダーなし");
