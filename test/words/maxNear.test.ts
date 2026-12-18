@@ -65,6 +65,7 @@ const CASES: Case[] = Object.entries(POS).flatMap(([id, p]): Case[] => [
   { name: `${id}：比べが成り立たない（差の主張だけ残る）`, in: () => { const i = p.in(); return { ...i, compared: { state: "no" as const, q: i.compared.q, why: { state: "none" as const, why: "無い" }, later: { state: "none" as const, why: "無い" }, earlier: { state: "none" as const, why: "無い" } } }; }, want: null, not: id },
   { name: `${id}：知り方と量の組が言い方に無い`, in: () => { const i = p.in(); // 予報なのに日の最高、観測の 1〜T 時なのに予報、観測の日の最高なのに予報の量（T は変えない）
     return q(i, i.compared.q.how === "forecast" ? { quantity: { q: "day" } } : i.compared.q.quantity.q === "upToT" ? { how: "forecast" } : { quantity: { q: "sameForecast" } }); }, want: null, not: id },
+  ...(id.endsWith(".same") ? [] : [{ name: `${id}：差の主張が確定でない（R4-02）`, in: () => { const i = p.in(); return { ...i, claim: { ...i.claim, value: { ...i.claim.value, kind: id.endsWith(".higher") ? ("lower" as const) : ("upper" as const) } } }; }, want: null, not: id } as Case]),
   ...Object.keys(POS).filter((o) => o !== id && o.split(".").slice(0, 3).join(".") === id.split(".").slice(0, 3).join(".")).map((o): Case => ({ name: `${id}：向きが違う（${o}）`, in: POS[o]!.in, want: null, not: id })),
 ]);
 CASES.push(
@@ -72,7 +73,10 @@ CASES.push(
   { name: "WT-21 丸める前の差 0.12 でも、見せる数は 20.1 − 20.0 = 0.1", in: () => tvy(20.12, 20.0), want: "temp.max.todayVsYesterday.higher", text: "今日 15 時までの最高気温は、昨日の同じ時刻までより 0.1℃ 高い" },
   { name: "WT-09 今日が下限で差が負（向きが決まらない）→ 出さない", in: () => tvy(14, 15, { kind: "lower" }), want: null },
   { name: "今日が下限で差が 0（>=）→ 出さない（0℃ 以上とも言わない）", in: () => tvy(15, 15, { kind: "lower" }), want: null },
-  { name: "今日が下限で差が正 → 高い", in: () => tvy(16, 15, { kind: "lower" }), want: "temp.max.todayVsYesterday.higher" },
+  { name: "R4-02 今日が下限で差が正 → 出さない（「3.0℃ 高い」と言わない）", in: () => tvy(16, 15, { kind: "lower" }), want: null },
+  { name: "R4-02 昨日が下限 18.0・一昨日が確定 15.0（差は下限）→ 出さない", in: () => mk(combine(question(S, "2026-12-17", -1, TODAY, at("15:30")), { state: "ok", value: val("2026-12-17", 18, "day", { kind: "lower" }) }, { state: "ok", value: val("2026-12-16", 15, "day") })), want: null },
+  { name: "R4-02 昨日が確定 12.0・一昨日が下限 15.0（差は上限）→ 出さない", in: () => mk(combine(question(S, "2026-12-17", -1, TODAY, at("15:30")), { state: "ok", value: val("2026-12-17", 12, "day") }, { state: "ok", value: val("2026-12-16", 15, "day", { kind: "lower" }) })), want: null },
+  { name: "R4-08 見せる数は両側を丸めてから引く：22.14 と 19.25 は 22.1 − 19.3 = 2.8（丸める前の差 2.89 を丸めた 2.9 ではない）", in: () => tvy(22.14, 19.25), want: "temp.max.todayVsYesterday.higher", text: "今日 15 時までの最高気温は、昨日の同じ時刻までより 2.8℃ 高い" },
   { name: "片側がまだ → 出さない", in: () => mk(combine(question(S, TODAY, -1, TODAY, at("15:30")), { state: "ok", value: val(TODAY, 18, "upToT", { T: 15 }) }, { state: "wait", why: "まだ" })), want: null },
 );
 

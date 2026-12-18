@@ -81,3 +81,20 @@ describe("終わっていない日を入れない（EX-01・EX-02、共通仕様
     expect(runA(aggExtreme, ok, { lowest: 1 }).finding?.claim.v).toBe(1);
   });
 });
+
+describe("R4-01（暫定）：準正常（partial）は分からない日", () => {
+  it("締め前の速報の最低（JMA-recent・partial）を確定の最低にしない。期間の最低は上限になる", () => {
+    const f = low([3, 2, 0.9, 1.2, 4, 5], (d) => (d === "2026-12-03" ? { provider: "JMA-recent", quality: { min: "partial" } } : {})).finding!;
+    expect(f.claim).toMatchObject({ v: 1.2, t: "2026-12-04", unknownDays: 1 });
+    expect(f.upper).toEqual(["v"]);
+    expect(f.excluded).toEqual([{ t: "2026-12-03", why: "quality:partial" }]);
+  });
+  it("速報が確定の最低より高くても、期間の最低は確定にしない（R4-01 の反例 1：速報の日の本当の最低はもっと低いかもしれない）", () => {
+    const f = low([3, 2, 1.2, 2, 4, 1.5], (d) => (d === "2026-12-06" ? { provider: "JMA-recent", quality: { min: "partial" } } : {})).finding!;
+    expect([f.claim.v, f.claim.t, f.upper]).toEqual([1.2, "2026-12-03", ["v"]]);
+  });
+  it("気象庁の準正常値も今は同じ扱い（区別は品質と値の保証を分ける直しで）", () => {
+    const f = low([3, 2, 0.9, 1.2, 4, 5], (d) => (d === "2026-12-03" ? { quality: { min: "partial" } } : {})).finding!;
+    expect([f.claim.v, f.upper]).toEqual([1.2, ["v"]]);
+  });
+});

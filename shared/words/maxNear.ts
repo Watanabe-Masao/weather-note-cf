@@ -4,7 +4,7 @@
 //   Compared に向きを当て直さない。value.v（丸める前）や pairA − pairB（下限の側の丸めが違う）から X を作らない。
 // - 組は X1 の question が基準日から決める。基準日が今日のときに起きる組は 3 つ：今日と昨日（観測・1〜T 時）、明日と今日（予報）、
 //   昨日と一昨日（観測・日の最高）。言い方は X1 の問いが比べているものに合わせる（今日と昨日は「同じ時刻まで」）。
-// - 「>=」「<=」「unknown」は出さない（「0℃ 以上」とも言わない）。確定前の値を含む比べは、言い方を決めるまで出さない。
+// - 差が確定のときだけ言う（R4-02）。「>=」「<=」「unknown」は出さない（「0℃ 以上」とも言わない）。確定前の値を含む比べは、言い方を決めるまで出さない。
 import { addDays } from "../dates";
 import type { Claim } from "../claims/types";
 import { formatNumber } from "../numbers";
@@ -50,6 +50,10 @@ const common = (p: Pair): Condition<MaxNearInput>[] => [
   },
   { id: "notProvisional", says: "確定前の値を含まない（言い方を決めるまで出さない）", risks: ["K04"], evaluate: (i) => yes(i.claim.marks.provisional !== true) },
 ];
+// R4-02（12/18 外部レビュー）：「X℃ 高い・低い」は差が確定のときだけ。下限・上限の差でも向きは「>」「<」になる（x1/claim.ts directionOf）ので、
+// 値の種類を条件にする（仕様 8 章：値の種類と符号はその言葉の条件）。下限の言い方（「X℃ 以上高い」）が要るなら別の言葉として足す。
+// 「同じ」は向き「=」が確定の差だけに付く（directionOf）ので、この条件を重ねない（重ねると外しても落ちない条件になる）。
+const FIXED: Condition<MaxNearInput> = { id: "diff.fixed", says: "差の主張が確定（下限・上限の差で「X℃ 高い・低い」と言わない）", risks: ["K04", "K05"], evaluate: (i) => yes(i.claim.value.kind === "fixed") };
 const dir = (want: ">" | "<" | "="): Condition<MaxNearInput> => ({
   id: `dir${want}`,
   says: `差の主張の向き（answer.dir）が「${want}」`,
@@ -74,7 +78,7 @@ const rule = (id: string, p: Pair, want: ">" | "<" | "=", text: string): WordRul
   id,
   version: 1,
   mainIndicator: "x1.max",
-  conditions: [...common(p), dir(want)],
+  conditions: [...common(p), ...(want === "=" ? [] : [FIXED]), dir(want)],
   forms: { [PAIR[p].form]: text },
   formOf,
   bind,
