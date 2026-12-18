@@ -18,12 +18,6 @@ export type Val =
       bound?: Bound;
       /** 気象庁の疑問値（元の文字に #）。品質とは別の印（2026-12-03 案A）。使うかは演算ごと（Op.doubtful、WPE Phase 3 レビュー R3-05）。 */
       doubt?: true;
-      /**
-       * 値の保証（12/18 外部レビュー R4-01 の恒久）：本当の値に対して、この値が下限（lower：本当はこれ以上）か上限（upper：これ以下）か。
-       * 無ければ確定の値。今は 0 時の締めの前の速報の最高・最低だけ（shared/closing.ts、日の系列 seriesOfDayRows が付ける）。
-       * 品質（q）とは別の軸で、打ち切り（bound：計器の止め）とも別。読む演算が使い方を決める（読まない演算は値として使う）。
-       */
-      limit?: "lower" | "upper";
     }
   | { none: NoValueWhy | "insufficient" };
 
@@ -70,8 +64,6 @@ export interface Evidence {
   q: Quality;
   /** 打ち切りの値なら、その向き（ER-03：根拠からも打ち切りを落とさない）。 */
   bound?: Bound;
-  /** 値の保証（Val.limit）。根拠からも落とさない（R4-01 の恒久）。 */
-  limit?: "lower" | "upper";
 }
 
 /** 演算の結果：何が言えるか（claim の数）と、どの値からか。 */

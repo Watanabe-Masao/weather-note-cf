@@ -1,7 +1,6 @@
 // 値の系列を作る（WPE Phase 1 は日の値、M3a で時別の値）：WeatherRow の1つの欄を、Val の並びにする。
 // 品質（資料不足など）と出どころはそのまま持つ。外すかどうかは演算の側（op.ts の usable）が決める。
 import { isDoubtful } from "../availability";
-import { closingLimit } from "../closing";
 import type { WeatherRow } from "../types";
 import type { Series, Val } from "./types";
 import { SOURCES, sourceOf, varOf } from "./vars";
@@ -63,7 +62,6 @@ export interface DayFacts {
  *   - それぞれの日を、その日の取得の時刻で確かめる：取得の時刻が分からない日・その日が取得の時刻より後に始まる日は、値を使わない（判定できない）。
  *   - 予報の行（今日・先の日）は使わない（「まだ」）。月の集計は終わった日だけにする（Q6）ので、ふつうは渡されない。
  *   - 確定前の観測の日は使う（過去の観測）。どの日が確定前かは DayFacts に返す。
- *   - 0 時の締めの前の速報の最高・最低は、値の保証 limit（最高 lower・最低 upper）を付ける（R4-01 の恒久、下の本文）。
  *   - origin：使った行がすべて観測なら obs。source：提供元から日の取得の契約を 1 つに決められるときだけ。asOf：使った日の取得の時刻のいちばん遅いもの。
  */
 export function seriesOfDayRows(varId: string, days: readonly DayRow[], frame: { from: string; to: string }, opts: { where?: string; dates?: readonly string[] } = {}): { series: Series; facts: DayFacts } {
@@ -115,12 +113,7 @@ export function seriesOfDayRows(varId: string, days: readonly DayRow[], frame: {
     providers.add(row.provider);
     used.push(d.fetchedAt.slice(0, 16));
     const src = SOURCES.find((x) => x.grain === "1d" && x.provider === row.provider && x.items.some((i) => i.var === varId));
-    const read = src ? valOfItem(row, src.id, varId) : valOf(row, key, def.unit);
-    // 0 時の締めの前の速報（shared/closing.ts）：品質は partial のまま、値の保証を別の欄 limit に持つ（12/18 外部レビュー R4-01 の恒久・渡辺さん
-    // 「観測品質と値の保証を分ける」「速報は除外でなく上限・下限として使う」）。最高は lower（本当の最高はこれ以上）、最低は upper（これ以下）。
-    // 打ち切り（bound：計器の止め）とは混ぜない。使い方は演算が決める（Point.limit を読む。読まない演算は、今までどおり値として使う）。
-    const limit = "v" in read ? closingLimit(row, key) : null;
-    const val: Val = limit && "v" in read ? { ...read, limit } : read;
+    const val = src ? valOfItem(row, src.id, varId) : valOf(row, key, def.unit);
     // 確定か確定前かは、この項目の値を使える日だけに数える（12/15 意味の鍵の再審査 K2-05・R10：前は値の有無を見る前に数えたので、
     // 値が欠けて使わなかった日が確定前でも、確定前の印が立った）。値の無い日は使わなかった日とわけに入れる。
     if ("none" in val) facts.excluded.push({ date: t, why: "その項目の値が無い" });

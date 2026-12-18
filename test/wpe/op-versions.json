@@ -1,14 +1,14 @@
 {
-  "agg.mean@1": "c7b318acbf44",
-  "agg.sum@1": "bd1969647f0b",
-  "agg.count@1": "b738aad10a62",
-  "agg.extreme@2": "cd55a445e9fd",
-  "series.features@4": "f9289466c741",
-  "hour.mean@4": "2a75ab875e84",
-  "hour.median@4": "ab901efd4856",
-  "radiation.midday@1": "93b215560e0b",
-  "standing.stats@2": "ce3b476d1f6a",
-  "standing.rank@3": "3f1df57ecc1e",
-  "agg.streak@1": "3521239048e1",
-  "temp.change@2": "4c19db603f99"
+  "agg.mean@1": "439c29d6166d",
+  "agg.sum@1": "4922dfe6c10d",
+  "agg.count@1": "444af489f972",
+  "agg.extreme@2": "bd4ce1813b7a",
+  "series.features@4": "afbeb16196d1",
+  "hour.mean@4": "5a3f8c185981",
+  "hour.median@4": "009f0c62a08c",
+  "radiation.midday@1": "44a222bd84e9",
+  "standing.stats@2": "199febad83e8",
+  "standing.rank@3": "59c0e477bcad",
+  "agg.streak@1": "cefaf380e5e9",
+  "temp.change@2": "5c793b9ff064"
 }

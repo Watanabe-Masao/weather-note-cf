@@ -1,6 +1,8 @@
 // 期間のいちばん低い・高い値（shared/wpe/ops/extreme.ts、agg.extreme@2）と、その意味（ledger の period.lowestMin）の試験。
 // 2026-12-18 天気の窓の派生案 7「記録に近づくこと」の土台。契約の 3 つの場合と、欠けの保証の向き（最低は上限・最高は下限）を確かめる。
 import { describe, expect, it } from "vitest";
+import { closingLimit } from "../../shared/closing";
+import { closingPending } from "../../shared/claims/day";
 import type { WeatherRow } from "../../shared/types";
 import { run } from "../../shared/wpe/op";
 import { aggExtreme } from "../../shared/wpe/ops/extreme";
@@ -84,12 +86,12 @@ describe("終わっていない日を入れない（EX-01・EX-02、共通仕様
 
 describe("R4-01 の恒久：締めの前の速報は上限・下限として使う（品質と値の保証を分ける、12/18 渡辺さん）", () => {
   const RECENT = (on: string) => (d: string) => (d === on ? { provider: "JMA-recent", quality: { min: "partial" as const, max: "partial" as const } } : {});
-  it("速報の最低（JMA-recent・partial）は候補にして、期間の最低は上限。根拠に保証の向きが残る", () => {
+  it("速報の最低（JMA-recent・partial）は候補にして、期間の最低は上限。根拠に出どころと品質が残る（保証はそこから決まる）", () => {
     const f = low([3, 2, 0.9, 1.2, 4, 5], RECENT("2026-12-03")).finding!;
     expect(f.claim).toMatchObject({ v: 0.9, t: "2026-12-03", unknownDays: 0, used: 6, limited: 1 });
     expect(f.upper).toEqual(["v"]);
     expect(f.excluded).toEqual([]);
-    expect(f.evidence.find((e) => e.t === "2026-12-03")).toMatchObject({ v: 0.9, q: "partial", limit: "upper" });
+    expect(f.evidence.find((e) => e.t === "2026-12-03")).toMatchObject({ v: 0.9, q: "partial", src: "JMA-recent" });
   });
   it("速報が確定の最低より高くても、期間の最低は確定にしない（R4-01 の反例 1：速報の日の本当の最低はもっと低いかもしれない）", () => {
     const f = low([3, 2, 1.2, 2, 4, 1.5], RECENT("2026-12-06")).finding!;
@@ -122,21 +124,17 @@ describe("R4-01 の恒久：締めの前の速報は上限・下限として使�
   });
 });
 
-describe("日の系列が付ける値の保証（seriesOfDayRows、shared/closing.ts）", () => {
-  const one = (v: string, o: Partial<WeatherRow>) => series(v, days([3, 2, 1, 2, 3, 4], (d) => (d === "2026-12-02" ? o : {}))).points[1]!.val;
-  it("締めの前の速報（JMA-recent・partial）だけ：最高は lower、最低は upper。品質は partial のまま", () => {
-    expect(one("day.min", { provider: "JMA-recent", quality: { min: "partial" } })).toMatchObject({ v: 2, q: "partial", limit: "upper" });
-    expect(one("day.max", { provider: "JMA-recent", quality: { max: "partial" } })).toMatchObject({ v: 12, q: "partial", limit: "lower" });
+describe("値の保証の正本（shared/closing.ts closingLimit）", () => {
+  it("締めの前の速報（JMA-recent・partial）だけ：最高は lower、最低は upper", () => {
+    expect(closingLimit({ provider: "JMA-recent", quality: { min: "partial" } }, "min")).toBe("upper");
+    expect(closingLimit({ provider: "JMA-recent", quality: { max: "partial" } }, "max")).toBe("lower");
   });
-  it("気象庁の表の準正常（出どころ JMA）・速報でも正常の値・雨には付けない。打ち切り（bound）にもしない", () => {
-    for (const [v, o] of [
-      ["day.min", { quality: { min: "partial" } }],
-      ["day.min", { provider: "JMA-recent" }],
-      ["day.rain", { provider: "JMA-recent", quality: { rain: "partial" } }],
-    ] as const) {
-      const val = one(v, o as Partial<WeatherRow>);
-      expect("limit" in val || "bound" in val, `${v} ${JSON.stringify(o)}`).toBe(false);
-    }
-    expect("bound" in one("day.min", { provider: "JMA-recent", quality: { min: "partial" } })).toBe(false);
+  it("気象庁の表の準正常（出どころ JMA）・速報でも正常の値・雨には付けない", () => {
+    expect(closingLimit({ provider: "JMA", quality: { min: "partial" } }, "min")).toBeNull();
+    expect(closingLimit({ provider: "JMA-recent", quality: {} }, "min")).toBeNull();
+    expect(closingLimit({ provider: "JMA-recent", quality: { rain: "partial" } }, "rain")).toBeNull();
+  });
+  it("主張の側（closingPending）と同じ判定", () => {
+    for (const r of [{ provider: "JMA-recent", quality: { min: "partial" as const } }, { provider: "JMA", quality: { min: "partial" as const } }]) expect(closingLimit(r, "min") != null).toBe(closingPending(r, "min"));
   });
 });

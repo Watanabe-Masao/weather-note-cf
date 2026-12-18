@@ -28,8 +28,6 @@ export interface Param {
 /** compute が受け取る点：外す物を外したあとの、数（打ち切りを区間で持つ演算なら、その向きも）。 */
 export interface Point extends CPoint {
   t: string;
-  /** 値の保証（Val.limit：締めの前の速報なら、最高は lower・最低は upper）。読む演算だけが使い方を決める（R4-01 の恒久）。 */
-  limit?: "lower" | "upper";
 }
 
 export interface Op<P extends string = string> {
@@ -89,8 +87,8 @@ export function usable(s: Series, op: Pick<Op, "censored" | "quality" | "doubtfu
     else if (val.bound && op.censored !== "interval") excluded.push({ t, why: `bound:${val.bound}` });
     else if (val.doubt && op.doubtful === "exclude") excluded.push({ t, why: "doubtful" });
     else {
-      points.push({ t, v: val.v, ...(val.bound ? { bound: val.bound } : {}), ...(val.limit ? { limit: val.limit } : {}) });
-      evidence.push({ key: s.key, t, v: val.v, src: val.src, q: val.q, ...(val.bound ? { bound: val.bound } : {}), ...(val.limit ? { limit: val.limit } : {}) });
+      points.push({ t, v: val.v, ...(val.bound ? { bound: val.bound } : {}) });
+      evidence.push({ key: s.key, t, v: val.v, src: val.src, q: val.q, ...(val.bound ? { bound: val.bound } : {}) });
       quality[val.q] = (quality[val.q] ?? 0) + 1;
     }
   }
