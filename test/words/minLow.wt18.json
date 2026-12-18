@@ -1,0 +1,244 @@
+{
+  "temp.min.today.toRecord": {
+    "claim.periodLowest": [
+      "temp.min.today.toRecord：相手が期間のいちばん低い値でない"
+    ],
+    "day.base": [
+      "temp.min.today.toRecord：基準日が 1 日ずれる（W2-01）"
+    ],
+    "period.season": [
+      "temp.min.today.toRecord：期間の初めが季節の初めでない（WT-22・K17）",
+      "temp.min.today.toRecord：期間の終わりが対象の日の前の日でない"
+    ],
+    "season.winter": [
+      "temp.min.today.toRecord：夏の同じ組（季節の初めからの期間・基準日もそろえる。R5-06）"
+    ],
+    "kind.upper": [
+      "temp.min.today.toRecord：差の程度だけが違う",
+      "今日ここまで・期間に欠け（上限どうし、不明）→ 出さない"
+    ],
+    "shown>0": [
+      "temp.min.today.toRecord：比べの根拠（見せる差・確かめた日との関係）が無い",
+      "temp.min.today.toRecord：ほかの言葉の入力（temp.min.today.tie）",
+      "temp.min.today.toRecord：ほかの言葉の入力（temp.min.today.record）",
+      "temp.min.today.tie：成り立つ",
+      "temp.min.today.record：成り立つ"
+    ],
+    "form": [
+      "temp.min.today.toRecord：予報の保証（WT-20）",
+      "temp.min.today.toRecord：今日ここまでの印が合わない"
+    ]
+  },
+  "temp.min.today.tie": {
+    "claim.periodLowest": [
+      "temp.min.today.tie：相手が期間のいちばん低い値でない"
+    ],
+    "day.base": [
+      "temp.min.today.tie：基準日が 1 日ずれる（W2-01）"
+    ],
+    "period.season": [
+      "temp.min.today.tie：期間の初めが季節の初めでない（WT-22・K17）",
+      "temp.min.today.tie：期間の終わりが対象の日の前の日でない"
+    ],
+    "season.winter": [
+      "temp.min.today.tie：夏の同じ組（季節の初めからの期間・基準日もそろえる。R5-06）"
+    ],
+    "kind.upper": [
+      "temp.min.today.tie：差の程度だけが違う"
+    ],
+    "checked.equal": [
+      "temp.min.today.tie：比べの根拠（見せる差・確かめた日との関係）が無い",
+      "temp.min.today.tie：ほかの言葉の入力（temp.min.today.toRecord）",
+      "temp.min.today.tie：ほかの言葉の入力（temp.min.today.record）",
+      "temp.min.today.record：成り立つ"
+    ],
+    "form": [
+      "temp.min.today.tie：予報の保証（WT-20）",
+      "temp.min.today.tie：今日ここまでの印が合わない"
+    ]
+  },
+  "temp.min.today.record": {
+    "claim.periodLowest": [
+      "temp.min.today.record：相手が期間のいちばん低い値でない"
+    ],
+    "day.base": [
+      "temp.min.today.record：基準日が 1 日ずれる（W2-01）"
+    ],
+    "period.season": [
+      "temp.min.today.record：期間の初めが季節の初めでない（WT-22・K17）",
+      "temp.min.today.record：期間の終わりが対象の日の前の日でない"
+    ],
+    "season.winter": [
+      "temp.min.today.record：夏の同じ組（季節の初めからの期間・基準日もそろえる。R5-06）"
+    ],
+    "kind.upper": [
+      "temp.min.today.record：差の程度だけが違う"
+    ],
+    "checked.lower": [
+      "temp.min.today.record：比べの根拠（見せる差・確かめた日との関係）が無い",
+      "temp.min.today.record：ほかの言葉の入力（temp.min.today.toRecord）",
+      "temp.min.today.record：ほかの言葉の入力（temp.min.today.tie）"
+    ],
+    "form": [
+      "temp.min.today.record：予報の保証（WT-20）",
+      "temp.min.today.record：今日ここまでの印が合わない"
+    ]
+  },
+  "temp.min.yesterday.toRecord": {
+    "claim.periodLowest": [
+      "temp.min.yesterday.toRecord：相手が期間のいちばん低い値でない"
+    ],
+    "day.base": [
+      "temp.min.yesterday.toRecord：基準日が 1 日ずれる（W2-01）"
+    ],
+    "period.season": [
+      "temp.min.yesterday.toRecord：期間の初めが季節の初めでない（WT-22・K17）",
+      "temp.min.yesterday.toRecord：期間の終わりが対象の日の前の日でない"
+    ],
+    "season.winter": [
+      "temp.min.yesterday.toRecord：夏の同じ組（季節の初めからの期間・基準日もそろえる。R5-06）"
+    ],
+    "kind.fixed": [
+      "temp.min.yesterday.toRecord：差の程度だけが違う",
+      "temp.min.yesterday.toRecord：ほかの言葉の入力（temp.min.yesterday.toRecord.atLeast）",
+      "temp.min.yesterday.toRecord.atLeast：成り立つ",
+      "期間に速報の日があっても、少なくとも X℃ は言える（差の下限）",
+      "昨日が締めの前の速報（上限）→ 出さない（昨日の言葉は確定の対象だけ）"
+    ],
+    "shown>0": [
+      "temp.min.yesterday.toRecord：比べの根拠（見せる差・確かめた日との関係）が無い",
+      "temp.min.yesterday.toRecord：ほかの言葉の入力（temp.min.yesterday.tie）",
+      "temp.min.yesterday.toRecord：ほかの言葉の入力（temp.min.yesterday.record）",
+      "temp.min.yesterday.tie：成り立つ",
+      "temp.min.yesterday.record：成り立つ",
+      "R5-T16 3/1 に昨日（2/28、冬）を振り返るのは冬の言葉"
+    ],
+    "form": [
+      "temp.min.yesterday.toRecord：予報の保証（WT-20）",
+      "temp.min.yesterday.toRecord：今日ここまでの印が合わない"
+    ]
+  },
+  "temp.min.yesterday.tie": {
+    "claim.periodLowest": [
+      "temp.min.yesterday.tie：相手が期間のいちばん低い値でない"
+    ],
+    "day.base": [
+      "temp.min.yesterday.tie：基準日が 1 日ずれる（W2-01）"
+    ],
+    "period.season": [
+      "temp.min.yesterday.tie：期間の初めが季節の初めでない（WT-22・K17）",
+      "temp.min.yesterday.tie：期間の終わりが対象の日の前の日でない"
+    ],
+    "season.winter": [
+      "temp.min.yesterday.tie：夏の同じ組（季節の初めからの期間・基準日もそろえる。R5-06）"
+    ],
+    "kind.fixed": [
+      "temp.min.yesterday.tie：差の程度だけが違う",
+      "期間に欠け・差 0 → 出さない（仕様 10.4）"
+    ],
+    "shown=0": [
+      "temp.min.yesterday.tie：比べの根拠（見せる差・確かめた日との関係）が無い",
+      "temp.min.yesterday.tie：ほかの言葉の入力（temp.min.yesterday.toRecord）",
+      "temp.min.yesterday.tie：ほかの言葉の入力（temp.min.yesterday.record）",
+      "temp.min.yesterday.record：成り立つ",
+      "R5-T16 3/1 に昨日（2/28、冬）を振り返るのは冬の言葉"
+    ],
+    "form": [
+      "temp.min.yesterday.tie：予報の保証（WT-20）",
+      "temp.min.yesterday.tie：今日ここまでの印が合わない"
+    ]
+  },
+  "temp.min.yesterday.record": {
+    "claim.periodLowest": [
+      "temp.min.yesterday.record：相手が期間のいちばん低い値でない"
+    ],
+    "day.base": [
+      "temp.min.yesterday.record：基準日が 1 日ずれる（W2-01）"
+    ],
+    "period.season": [
+      "temp.min.yesterday.record：期間の初めが季節の初めでない（WT-22・K17）",
+      "temp.min.yesterday.record：期間の終わりが対象の日の前の日でない"
+    ],
+    "season.winter": [
+      "temp.min.yesterday.record：夏の同じ組（季節の初めからの期間・基準日もそろえる。R5-06）",
+      "R5-T11 7 月に冬の言葉を出さない（6/1〜7/16 のいちばん低い値を下回っても）"
+    ],
+    "kind.fixed": [
+      "temp.min.yesterday.record：差の程度だけが違う",
+      "temp.min.yesterday.record：ほかの言葉の入力（temp.min.yesterday.lowestOfChecked）",
+      "temp.min.yesterday.lowestOfChecked：成り立つ",
+      "R5-05 期間の確かめた日のいちばん低い日が速報なら「確かめられた日の中でいちばん低い」と言わない",
+      "WT-09 期間に欠け・差が負は「いちばん低くなりました」と言わない（WT-17）"
+    ],
+    "shown<0": [
+      "temp.min.yesterday.record：比べの根拠（見せる差・確かめた日との関係）が無い",
+      "temp.min.yesterday.record：ほかの言葉の入力（temp.min.yesterday.toRecord）",
+      "temp.min.yesterday.record：ほかの言葉の入力（temp.min.yesterday.tie）"
+    ],
+    "form": [
+      "temp.min.yesterday.record：予報の保証（WT-20）",
+      "temp.min.yesterday.record：今日ここまでの印が合わない"
+    ]
+  },
+  "temp.min.yesterday.toRecord.atLeast": {
+    "claim.periodLowest": [
+      "temp.min.yesterday.toRecord.atLeast：相手が期間のいちばん低い値でない"
+    ],
+    "day.base": [
+      "temp.min.yesterday.toRecord.atLeast：基準日が 1 日ずれる（W2-01）"
+    ],
+    "period.season": [
+      "temp.min.yesterday.toRecord.atLeast：期間の初めが季節の初めでない（WT-22・K17）",
+      "temp.min.yesterday.toRecord.atLeast：期間の終わりが対象の日の前の日でない"
+    ],
+    "season.winter": [
+      "temp.min.yesterday.toRecord.atLeast：夏の同じ組（季節の初めからの期間・基準日もそろえる。R5-06）"
+    ],
+    "kind.lower": [
+      "temp.min.yesterday.toRecord.atLeast：差の程度だけが違う",
+      "temp.min.yesterday.toRecord.atLeast：ほかの言葉の入力（temp.min.yesterday.toRecord）",
+      "昨日が締めの前の速報（上限）→ 出さない（昨日の言葉は確定の対象だけ）"
+    ],
+    "shown>0": [
+      "temp.min.yesterday.toRecord.atLeast：比べの根拠（見せる差・確かめた日との関係）が無い",
+      "temp.min.yesterday.toRecord.atLeast：ほかの言葉の入力（temp.min.yesterday.lowestOfChecked）",
+      "temp.min.yesterday.lowestOfChecked：成り立つ",
+      "R5-05 期間の確かめた日のいちばん低い日が速報なら「確かめられた日の中でいちばん低い」と言わない",
+      "期間に欠け・差 0 → 出さない（仕様 10.4）",
+      "WT-09 期間に欠け・差が負は「いちばん低くなりました」と言わない（WT-17）"
+    ],
+    "form": [
+      "temp.min.yesterday.toRecord.atLeast：予報の保証（WT-20）",
+      "temp.min.yesterday.toRecord.atLeast：今日ここまでの印が合わない"
+    ]
+  },
+  "temp.min.yesterday.lowestOfChecked": {
+    "claim.periodLowest": [
+      "temp.min.yesterday.lowestOfChecked：相手が期間のいちばん低い値でない"
+    ],
+    "day.base": [
+      "temp.min.yesterday.lowestOfChecked：基準日が 1 日ずれる（W2-01）"
+    ],
+    "period.season": [
+      "temp.min.yesterday.lowestOfChecked：期間の初めが季節の初めでない（WT-22・K17）",
+      "temp.min.yesterday.lowestOfChecked：期間の終わりが対象の日の前の日でない"
+    ],
+    "season.winter": [
+      "temp.min.yesterday.lowestOfChecked：夏の同じ組（季節の初めからの期間・基準日もそろえる。R5-06）"
+    ],
+    "kind.lower": [
+      "temp.min.yesterday.lowestOfChecked：差の程度だけが違う",
+      "temp.min.yesterday.lowestOfChecked：ほかの言葉の入力（temp.min.yesterday.record）"
+    ],
+    "checked.lower": [
+      "temp.min.yesterday.lowestOfChecked：比べの根拠（見せる差・確かめた日との関係）が無い",
+      "temp.min.yesterday.lowestOfChecked：ほかの言葉の入力（temp.min.yesterday.toRecord.atLeast）",
+      "R5-05 期間の確かめた日のいちばん低い日が速報なら「確かめられた日の中でいちばん低い」と言わない",
+      "期間に欠け・差 0 → 出さない（仕様 10.4）"
+    ],
+    "form": [
+      "temp.min.yesterday.lowestOfChecked：予報の保証（WT-20）",
+      "temp.min.yesterday.lowestOfChecked：今日ここまでの印が合わない"
+    ]
+  }
+}

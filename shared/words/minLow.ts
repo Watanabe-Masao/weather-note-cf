@@ -9,8 +9,7 @@
 // - 予報の最低は言い方を持たない（主張の側でも断る。W2-04）。
 import { addDays, daysBetween } from "../dates";
 import { claimKeyText } from "../claims/period";
-import { seasonLowFrame } from "../claims/periodLow";
-import { seasonOf } from "../seasonWalk";
+import { seasonOf, seasonSoFarFrame } from "../seasonCalendar";
 import type { Claim } from "../claims/types";
 import { formatNumber } from "../numbers";
 import type { Condition, FormKey, WordRule } from "./rule";
@@ -45,7 +44,7 @@ const common = (d: Day): Condition<MinLowInput>[] => [
     evaluate: (i) => {
       const k = i.claim.key;
       if (k.side !== "diff") return "violated";
-      return yes(k.against.from === seasonLowFrame(k.span.from).from && k.against.to === addDays(k.span.from, -1));
+      return yes(k.against.from === seasonSoFarFrame(k.span.from).from && k.against.to === addDays(k.span.from, -1));
     },
   },
   { id: "season.winter", says: "対象の日が冬（12〜2 月。文が「今冬」と言う）", risks: ["K06", "K08"], evaluate: (i) => yes(seasonOf(i.claim.key.span.from).name === "冬") },
@@ -55,7 +54,8 @@ const kind = (want: "fixed" | "lower" | "upper"): Condition<MinLowInput> => ({
   says:
     want === "fixed" ? "差が確定（対象の日も期間も確定）" : want === "lower" ? "差が下限（対象の日は確定、期間に欠けか速報の日がある）" : "差が上限（対象の日は今日ここまで、期間は確定）",
   risks: ["K04", "K05"],
-  evaluate: (i) => yes(i.claim.value.kind === want),
+  // 差が不明（資料が足りない・断った）は気象の関係が反証されたのではないので unknown。値の種類が別（入力の形が言葉と合わない）は violated（R5-09）。
+  evaluate: (i) => (i.claim.value.kind === "unknown" ? "unknown" : yes(i.claim.value.kind === want)),
 });
 const sign = (want: ">" | "=" | "<"): Condition<MinLowInput> => ({
   id: `shown${want}0`,
@@ -94,11 +94,37 @@ const rule = (id: string, d: Day, conds: Condition<MinLowInput>[], text: string)
   forms: { [d === "today" ? "soFar" : "observed"]: text },
   formOf,
   bind,
-  // 使った主張の鍵（地点・対象の日・期間・両側の定義と版を含む。R5-08）
-  evidence: (i) => [claimKeyText(i.claim.key)],
+  // 使った主張の鍵（地点・対象の日・期間・両側の定義と版を含む。R5-08）と、主張の状態の版（R7-03）。
+  evidence: (i) => [claimKeyText(i.claim.key), lowStateText(i.claim)],
   fallbackIds: [],
   tests: ["test/words/minLow.test.ts"],
 });
+
+/**
+ * 主張の状態の版（R7-03）：言葉を選んだときの主張の中身を、決まった欄と順の JSON にした物。
+ * 同じ鍵でも、両側の値・種類、いちばん低い日と同じ値の日数、採否（予定・使った・不明・速報・使わなかった日）、
+ * 期間の取得の時点、今日ここまでの時刻、速報の印、比べの答えのどれかが違えば別の文字列になる（R5-T21・R6-T10・R7-T09〜T14）。
+ * 同じ主張を作り直せば同じ文字列（欄の順は下の並びで固定。excluded はここで日付・わけの順に並べ直す：R8-07）。
+ * 入れていない物（R8-05・R8-06。主張は過去の時刻の再現を保証しない、仕様 第 3 版 末尾の R7-06）：
+ *   どの日が速報か（limited は日数だけ）、対象の日と期間の日の取得の時刻と provider（期間は asOf だけ）、
+ *   今日ここまでのいちばん低い値を観測した時刻（言葉で使わない）。excluded の why は自由な文なので、言い回しが変われば state も変わる。
+ */
+export function lowStateText(c: Claim): string {
+  const l = c.conds.lowest;
+  const m = c.marks;
+  const state = {
+    v: 1,
+    target: { v: c.conds.pairA ?? null, kind: l?.kinds?.target ?? null },
+    low: l ? { v: l.v, kind: l.kinds?.low ?? null, t: l.t, same: l.same } : null,
+    diff: { kind: c.value.kind, v: c.value.v },
+    adoption: l ? { expected: l.expected, used: l.used, unknownDays: l.unknownDays, limited: l.limited, excluded: (l.excluded ?? []).map((e) => [e.date, e.why]).sort((a, b) => (a[0] + a[1] < b[0] + b[1] ? -1 : a[0] + a[1] > b[0] + b[1] ? 1 : 0)) } : null,
+    asOf: l?.asOf ?? null,
+    soFarUntil: m.soFar ? (m.soFarUntil ?? null) : null,
+    provisional: m.provisional === true,
+    checked: l?.checked ?? null,
+  };
+  return `state:${JSON.stringify(state)}`;
+}
 
 export const MIN_LOW: readonly WordRule<MinLowInput>[] = [
   rule("temp.min.today.toRecord", "today", [kind("upper"), sign(">")], "今日ここまでの最低気温は、今冬（{from} から {days} 日間）のいちばん低い最低気温まで、あと {x}℃"),
