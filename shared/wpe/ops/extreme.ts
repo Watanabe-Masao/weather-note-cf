@@ -16,7 +16,9 @@
 //   打ち切りの値は外す（agg.* と同じ、慎重な側）。値は丸めない（見せる桁は呼ぶ側）。
 //   準正常（partial）の日は分からない日（R4-01 の暫定。締めの前の速報を確定の値にしない）。
 //   記録との比べに使うので、終わっていない日を期間に入れない（言葉の成立条件の共通仕様 第 3 版 10.4・WT-22）：
-//     EX-01 予報の行（pending）が入っていれば断る（今日の予報の最低を記録に混ぜない）。
+//     EX-01 予報の行（pending）は値に使わない。R4-06（12/18 外部レビュー R4・渡辺さん）で、断る（投げる）のをやめ、分からない日にした
+//           （いちばん低い値は上限になる。理由は excluded の why "pending" に残る）。
+//   R4-07（同）：疑問値（#）は確定的な演算に使わない（doubtful: "exclude"。分からない日になり、理由は excluded の why "doubtful"）。
 //     EX-02 期間の終わり（frame.to）が取得の時点（asOf.cutoff）より後なら断る（今日を期間に入れると「近づいた」と「更新した」を分けられない）。
 import { defineOp } from "../op";
 
@@ -34,10 +36,10 @@ export const aggExtreme = defineOp({
   // 最高は下限・最低は上限：shared/claims/day.ts closingPending）と気象庁の準正常値を系列が区別できるまで、どちらも確定の値として使わない。
   // 速報の値を上限・下限として伝えるのは、品質と値の保証を分ける直し（R4 の順 3）で。
   quality: ["normal", "none"],
+  doubtful: "exclude",
   params: { lowest: { value: 1, unit: "（0 か 1）", basis: "1＝低い・0＝高い", min: 0, max: 1, int: true } },
   enough: (pts) => (pts.length >= 1 ? null : { have: 0, need: 1, of: "日" }),
   compute: (pts, p, s) => {
-    if (s.points.some((x) => "none" in x.val && x.val.none === "pending")) throw new Error("agg.extreme：予報の行がある");
     if (s.frame && s.asOf && s.asOf.cutoff.slice(0, 16) < `${s.frame.to.slice(0, 10)}T00:00`) throw new Error(`agg.extreme：期間の終わり ${s.frame.to.slice(0, 10)} は取得の時点で終わっていない`);
     const low = p.lowest === 1;
     let best = pts[0];

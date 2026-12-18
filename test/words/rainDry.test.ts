@@ -12,12 +12,13 @@ const row = (date: string, rain: number): WeatherRow => ({ date, n: 0, type: "ac
 const D = Array.from({ length: 10 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`); // 11/1〜11/10
 const FRAME = { from: "2026-11-01", to: "2026-11-11" };
 const BASE: WordContext = { baseDate: "2026-11-11" };
-const input = (rain: (number | null)[], frame = FRAME, where = "47893"): StreakInput => {
-  const days: AggDay[] = D.map((d, i) => ({ date: d, row: rain[i] == null ? null : row(d, rain[i]!), fixed: true, fetchedAt: FETCHED }));
+/** prov：確定前（速報）の日。入口の facts.provisional から渡す（呼ぶ側が申告しない）。 */
+const input = (rain: (number | null)[], frame = FRAME, where = "47893", prov: readonly string[] = []): StreakInput => {
+  const days: AggDay[] = D.map((d, i) => ({ date: d, row: rain[i] == null ? null : row(d, rain[i]!), fixed: !prov.includes(d), fetchedAt: FETCHED }));
   const a = aggregateOf("streak.dryDays", where, days, frame);
   const finding = a.result && "finding" in a.result ? a.result.finding : undefined;
-  if (!finding) throw new Error("主張が作れない");
-  return { finding, meaning: "streak.dryDays", where, frame };
+  if (!finding || !a.facts) throw new Error("主張が作れない");
+  return { finding, meaning: "streak.dryDays", where, frame, provisional: a.facts.provisional };
 };
 
 // 例（入力 → 期待する言葉）。WT-18 でも使う。
@@ -52,6 +53,12 @@ const CASES: Case[] = WORDS.flatMap((w): Case[] => {
     { name: `${w.id}：期間の終わりが基準日でない`, start: w.id, in: () => tamper(pos(), {}, { frame: { ...FRAME, to: "2026-11-10" } }), want: null, not: w.id },
     { name: `${w.id}：続きの終わりが昨日でない`, start: w.id, in: () => tamper(pos(), { subject: { ...pos().finding.subject, to: "2026-11-09" } }), want: null, not: w.id },
     { name: `${w.id}：観測と言えない系列（言い方が無い、W2-04）`, start: w.id, in: () => tamper(pos(), { var: { id: "day.rain", origin: "fc" } }), want: null, not: w.id },
+    // R4-03：主張の変数・閾値・向きを照らす（意味の名前は同じまま、主張の欄だけを替える）
+    { name: `${w.id}：主張の向きが雨の日の続き（meets 1、R4-03）`, start: w.id, in: () => tamper(pos(), { params: { ...pos().finding.params, meets: 1 } }), want: null, not: w.id },
+    { name: `${w.id}：主張の閾値が文と違う（atLeast 5、R4-03）`, start: w.id, in: () => tamper(pos(), { params: { ...pos().finding.params, atLeast: 5 } }), want: null, not: w.id },
+    { name: `${w.id}：主張の変数が雨でない（R4-03）`, start: w.id, in: () => tamper(pos(), { var: { ...pos().finding.var, id: "day.sun" } }), want: null, not: w.id },
+    // R4-05：数えた日に確定前（速報）の日があれば、同じ言葉に「（速報値を含む）」
+    { name: `${w.id}：昨日が速報（R4-05）`, start: w.id, in: () => input(R[KIND[w.kind]], FRAME, "47893", ["2026-11-10"]), want: w.id, text: `${w.text}（速報値を含む）` },
   ];
 });
 CASES.push(
@@ -59,6 +66,8 @@ CASES.push(
   { name: "縮退：確定から少なくともへ", start: "rain.dry.streak.fixed", in: () => input(R.open), want: "rain.dry.streak.atLeast" },
   { name: "WT-15：頭まで続けば最後の雨の日を言わない", start: "rain.dry.lastRain.fixed", in: () => input(R.open), want: "rain.dry.unseen.atLeast" },
   { name: "WT-13：1 mm 未満の雨が毎日でも、雨なしとは言わない", start: "rain.dry.streak.fixed", in: () => input([0.5, 0.5, 0.5, 0.5, 0.5, 3, 0.5, 0.5, 0.5, 0.5]), want: "rain.dry.streak.fixed", text: "昨日まで、1 mm 以上の雨が無い日が 4 日続いています" },
+  { name: "R4-05：最後の雨の日（edge）が速報なら添える", start: "rain.dry.lastRain.fixed", in: () => input(R.exact, FRAME, "47893", ["2026-11-06"]), want: "rain.dry.lastRain.fixed", text: "昨日までの記録で、最後に 1 mm 以上の雨が降ったのは 5 日前（2026-11-06）です（速報値を含む）" },
+  { name: "R4-05：速報の日が数えた日の外（最後の雨より前）なら添えない", start: "rain.dry.streak.fixed", in: () => input(R.exact, FRAME, "47893", ["2026-11-05"]), want: "rain.dry.streak.fixed", text: "昨日まで、1 mm 以上の雨が無い日が 4 日続いています" },
   { name: "基準日が違えば出さない", start: "rain.dry.streak.fixed", in: () => input(R.exact), ctx: { baseDate: "2026-11-12" }, want: null },
 );
 const outcome = (rules: ReadonlyMap<string, WordRule<StreakInput>>, c: Case) => {

@@ -68,10 +68,17 @@ describe("意味の台帳と公開の入口（aggregateOf）", () => {
 });
 
 describe("終わっていない日を入れない（EX-01・EX-02、共通仕様 第 3 版 WT-22）", () => {
-  it("予報の行があれば断る（今日の予報の最低を記録に混ぜない）", () => {
+  it("予報の行は値に使わず分からない日にする（R4-06：投げない。いちばん低い値は上限、理由は pending で残す）", () => {
     const ds = days([3, 2, 1, 2, 3, 4]);
     ds[5] = { ...ds[5]!, row: row(D[5]!, { type: "forecast", min: -3 }) };
-    expect(() => runA(aggExtreme, series("day.min", ds), { lowest: 1 })).toThrow(/agg.extreme：予報の行がある/);
+    const f = runA(aggExtreme, series("day.min", ds), { lowest: 1 }).finding!;
+    expect([f.claim.v, f.claim.unknownDays, f.upper]).toEqual([1, 1, ["v"]]);
+    expect(f.excluded).toEqual([{ t: "2026-12-06", why: "pending" }]);
+  });
+  it("疑問値（#）の日は使わない（R4-07 の反例：12/3 の最低が疑問値の −9.9 でも、期間の最低にしない）", () => {
+    const f = low([3, 2, -9.9, 2, 1, 4], (d) => (d === "2026-12-03" ? { raw: { min: "-9.9#" } } : {})).finding!;
+    expect([f.claim.v, f.claim.unknownDays, f.upper]).toEqual([1, 1, ["v"]]);
+    expect(f.excluded).toEqual([{ t: "2026-12-03", why: "doubtful" }]);
   });
   it("期間の終わりが取得の時点より後なら断る（今日を期間に入れない）", () => {
     const s = series("day.min", days([3, 2, 1, 2, 3, 4]));
