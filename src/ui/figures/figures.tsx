@@ -98,14 +98,15 @@ export const yLeft = (size: FigureSize, ticks?: readonly number[]) => (ticks?.le
  * 縦のものさし（12/19 渡辺さん「物差しを入れて欲しい」）：目盛りの高さに細い点線を引き、左に数を書く。目盛りの値は呼ぶ側が渡す
  * （きりのいい値は scale.ts の niceScale）。s では出さない。
  */
-export function YRuler({ g, ticks, yOf, format = String }: { g: { x0: number; x1: number; ruler: boolean }; ticks?: readonly number[]; yOf: (v: number) => number; format?: (v: number) => string }) {
+export function YRuler({ g, ticks, yOf, format = String }: { g: { x0: number; x1: number; h: number; ruler: boolean }; ticks?: readonly number[]; yOf: (v: number) => number; format?: (v: number) => string }) {
   if (!g.ruler || !ticks?.length) return null;
   return (
     <>
       {ticks.map((v) => (
         <g key={v} data-ytick={v}>
           <line x1={g.x0} x2={g.x1} y1={yOf(v)} y2={yOf(v)} className="fig-tick" strokeDasharray={FIGURE.dash.tick} />
-          <text x={g.x0 - FIGURE.yAxis.gap} y={yOf(v) + FIGURE.yAxis.text} className="chart-tick" textAnchor="end">
+          {/* 端の目盛りの数は、図の中に収まる高さへ寄せる（上下で切らない）。 */}
+          <text x={g.x0 - FIGURE.yAxis.gap} y={Math.min(g.h, Math.max(FIGURE.yAxis.cap, yOf(v) + FIGURE.yAxis.text))} className="chart-tick" textAnchor="end">
             {format(v)}
           </text>
         </g>
@@ -158,7 +159,7 @@ export function PositionFigure({
             {target != null && compare != null && <line data-gap x1={xOf(target)} x2={xOf(compare)} y1={y} y2={y} stroke={look.stroke} strokeWidth={look.strokeWidth} />}
             {compare != null && <circle data-dot="compare" cx={xOf(compare)} cy={y} r={FIGURE.dot.compare} className="fig-hollow" stroke={color} strokeWidth={FIGURE.dot.compareStroke} />}
             {target != null && <circle data-dot="target" cx={xOf(target)} cy={y} r={FIGURE.dot.target} fill={color} />}
-            <Ruler g={g} start={format(scale.lo)} mid={band && mid - g.x0 >= FIGURE.midClear && g.x1 - mid >= FIGURE.midClear ? bandLabel : undefined} midX={band ? mid : undefined} end={`${format(scale.hi)}${unit}`} />
+            <Ruler g={g} start={format(scale.lo)} mid={band && mid - g.x0 >= FIGURE.midClear.start && g.x1 - mid >= FIGURE.midClear.end ? bandLabel : undefined} midX={band ? mid : undefined} end={`${format(scale.hi)}${unit}`} />
           </>
         );
       }}

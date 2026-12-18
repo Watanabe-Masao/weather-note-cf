@@ -1132,7 +1132,7 @@
     {
      "id": "D12-b",
      "why": "ひと目が「ここまで」を言わない",
-     "file": "src/ui/DayGlance.tsx",
+     "file": "src/ui/day/tileWords.tsx",
      "find": "soFarLabel(c, TEMP_NAME[k]).replace(\"今日\", \"\")",
      "replace": "TEMP_NAME[k]",
      "catch": [
@@ -1829,7 +1829,7 @@
     {
      "id": "D19-a",
      "why": "今日の札の予報の値に「見込み」を付けない（前の形）",
-     "file": "src/ui/DayGlance.tsx",
+     "file": "src/ui/day/tileWords.tsx",
      "find": "return fc ? `${TEMP_NAME[k]}の見込み` : TEMP_NAME[k];",
      "replace": "return TEMP_NAME[k];",
      "catch": [
@@ -1844,7 +1844,7 @@
     {
      "id": "D19-b",
      "why": "今日でない札（まるごと予報の明日）にも「見込み」を付ける",
-     "file": "src/ui/DayGlance.tsx",
+     "file": "src/ui/day/tileWords.tsx",
      "find": "const fc = date === today && (",
      "replace": "const fc = (",
      "catch": [

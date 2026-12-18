@@ -39,15 +39,14 @@ import { dayWeatherOf, hoursWeather } from "../../shared/dayWeather";
 import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { formatNumber, NO_VALUE } from "../../shared/numbers";
 import { dayValueClaim } from "../../shared/claims/day";
-import type { Claim } from "../../shared/claims/types";
-import { claimUnitInText, claimValueText, dayRainWord, soFarLabel, tap } from "../claimWords";
+import { claimValueText, dayRainWord, tap } from "../claimWords";
 import { DayBars, type Item, OFFSET, type TempKey, type Who } from "./DayBars";
 import { NearBars } from "./nearBars/NearBars";
+import { plainWhy, rangeText, TEMP_NAME, tempHead as headOfTemp, tempText } from "./day/tileWords";
 import { DayDiffBars } from "./nearBars/DayDiffBars";
 
 const WHO: Who[] = ["prev", "week", "next"];
 const COLOR: Record<Item, string> = { temp: DATA.temp, rain: DATA.rain, sun: DATA.sun, wind: DATA.wind, humidity: DATA.humidity, pressure: DATA.pressure, air: DATA.humidityLow };
-const TEMP_NAME: Record<TempKey, string> = { max: "最高", min: "最低", temp: "平均" };
 /** 項目の画面（帯）。空気は空気の画面。 */
 const METRIC: Partial<Record<Item, MetricId>> = { temp: "temp", rain: "rain", sun: "light", wind: "wind", humidity: "humidity", pressure: "pressure" };
 
@@ -154,16 +153,6 @@ function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; sta
   );
 }
 
-/** 丸めた最小と最大が同じなら 1 つだけ（R-07：「1015〜1015」と言わない）。 */
-const rangeText = (lo: number, hi: number, digits: number) => (formatNumber(lo, digits) === formatNumber(hi, digits) ? formatNumber(lo, digits) : `${formatNumber(lo, digits)}〜${formatNumber(hi, digits)}`);
-
-/**
- * 札の中の「値が無いわけ」の言い方。「判定できない」の 1 語は、初めての人には壊れて見えた（12/18 初見の予行）。
- * 札では「記録から値を確かめられません」と言う（意味は正本 shared/availability.ts の undetermined と同じ：まだ出ていないのか、
- * 観測していないのかを記録から決められない。欠測・取得失敗とは言わない）。ほかのわけはそのまま。
- */
-const plainWhy = (w: string) => (w === "判定できない" ? "記録から値を確かめられません" : w);
-
 /**
  * 絵の札7つ。押すと下のグラフがその項目に。
  * 比べる日の札（12/18 渡辺さん「デザインはちゃんと揃えてください」：「今日」のページと比較のまとめの概要）も同じ札を使う：
@@ -218,24 +207,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
       </div>
     );
 
-  // 気温の欄の見出し（12/16 渡辺さん、案 A）：今日ここまでの観測は「ここまでの最高」。今日の札で予報の値は「最高の見込み」と言い、
-  // 同じ札に並ぶ観測と見分ける（決定 ①：「見込み」は予報の値にだけ）。ほかの日の札はまるごと予報か実績なので、見出しはそのまま。
-  // 上限（締めの前の速報の最低「8.1℃以下」）は単位ごと文字に書く。ほかは数と小さな「℃」。
-  const tempText = (c: Claim) =>
-    claimUnitInText(c) ? (
-      claimValueText(c, 1, "℃")
-    ) : (
-      <>
-        {claimValueText(c, 1)}
-        <i>℃</i>
-      </>
-    );
-  const tempHead = (k: TempKey): string => {
-    const c = k === "temp" ? null : dayValueClaim(row, station, k);
-    if (c?.marks.soFar) return soFarLabel(c, TEMP_NAME[k]).replace("今日", "");
-    const fc = date === today && (c ? c.guarantee === "forecast" : row.type === "forecast");
-    return fc ? `${TEMP_NAME[k]}の見込み` : TEMP_NAME[k];
-  };
+  const tempHead = (k: TempKey) => headOfTemp(row, station, date, today, k);
 
   return (
     <div className="dg-tiles">
