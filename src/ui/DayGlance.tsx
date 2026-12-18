@@ -37,7 +37,7 @@ import { TyphoonTag } from "./TyphoonTag";
 import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { dayWeatherOf, hoursWeather } from "../../shared/dayWeather";
 import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
-import { formatNumber } from "../../shared/numbers";
+import { formatNumber, NO_VALUE } from "../../shared/numbers";
 import { dayValueClaim } from "../../shared/claims/day";
 import type { Claim } from "../../shared/claims/types";
 import { claimUnitInText, claimValueText, dayRainWord, soFarLabel, tap } from "../claimWords";
@@ -348,7 +348,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
         </>,
         <>
           <b className="dg-v tone-pressure">
-            {pLo == null || pHi == null ? "―" : rangeText(pLo, pHi, digitsOf("hPa"))}
+            {pLo == null || pHi == null ? <span className="dg-none">{NO_VALUE}</span> : rangeText(pLo, pHi, digitsOf("hPa"))}
             {pLo != null && pHi != null && <i>hPa</i>}
           </b>
           {D("pressure")}
@@ -364,8 +364,9 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
             <span>{air.r ? (air.r.kind === "forecast" ? "CAMS の予測" : "CAMS のモデル") : ""}</span>
           </>,
           <>
-            <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³${pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` : air.failed ? "取れませんでした" : air.r ? "値なし" : "読み込み中"}</small>
-            {D("air")}
+            <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³${pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` : air.failed ? "取れませんでした" : air.r ? "値なし" : "読み込み中"}
+              {D("air")}
+            </small>
             {/* 環境基準（日平均 35）と並べるのは、24 時間そろった日平均だけ（airSummary.ts の決まり、全体レビュー S-04） */}
             <Bar value={pm?.pmMean ?? null} max={PM25_STANDARD * 2} color={DATA.humidityLow} marks={pm && pm.pmHours >= 24 ? [PM25_STANDARD] : []} label={pm && pm.pmHours >= 24 ? `環境基準 ${PM25_STANDARD}` : "PM2.5"} />
             <small className="dg-s">見通しの最小 {visMin == null ? plainWhy(hoursFieldWord(store, station, date, "visibility", today)) : `${formatNumber(visMin, 1)} km`}</small>

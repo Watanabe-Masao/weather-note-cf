@@ -833,11 +833,11 @@ with sync_playwright() as p:
         check("TA0 開くと「今日」のページ：押さずに今日の答え（前年の同じ日と比べた最高・最低・降水）が画面の中に（段3 の 0 回）", first == "今日" and ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], (first, ta))
         check("TA2 同じ枠の下に、この先 3 日の答え（明日から 3 日の最高を前年の同じ日と比べた日の数）", re.match(r"^明日から3日(?:のうち比べられた\d日)?の最高は、", ta[3] or "") is not None and "見込み" in ta[3], ta[3])
         check("TA3 答えの下に概要の札（答えと重なる気温・降水は出さない）、下の帯は出さない", len(ta[4]) >= 4 and not any(h.startswith("気温") or h.startswith("降水") for h in ta[4]) and ta[5] == 0, ta[4:])
-        # 今月・今年のふり返りは、今日のページから 1 回で（段3「今月・今年の答えまで 1 回」、12/18 初見の予行のあと）。
-        p2.locator(".today-lookback button", has_text="今月").click()
+        # 今月・今年の概要は、今日のページから 1 回で（段3「今月・今年の答えまで 1 回」、12/18 初見の予行のあと）。
+        p2.locator(".today-lookback button", has_text="月の概要").click()
         p2.wait_for_selector(".month-review", timeout=15000); m_title = p2.locator(".month-review h2").first.inner_text().strip() if p2.locator(".month-review h2").count() else p2.locator(".month-review").first.inner_text()[:20]
         p2.keyboard.press("Escape"); p2.wait_for_selector(".month-review", state="detached", timeout=15000)
-        p2.locator(".today-lookback button", has_text="今年").click()
+        p2.locator(".today-lookback button", has_text="年の概要").click()
         p2.wait_for_selector(".year-review", timeout=15000); y_title = p2.locator(".year-review").first.inner_text()[:20]
         p2.keyboard.press("Escape"); p2.wait_for_selector(".year-review", state="detached", timeout=15000)
         check("TA4 今日のページから 1 回で、今月の概要と今年の概要が開く", "11月の概要" in m_title and "年の概要" in y_title, (m_title, y_title))

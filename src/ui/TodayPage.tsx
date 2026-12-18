@@ -16,19 +16,18 @@ const NearWords = lazy(() => import("./todayAnswer/NearWords").then((m) => ({ de
 
 /**
  * 今月・今年のふり返りへの入口（段3「今月・今年の答えまで 1 回」。12/18 初見の予行：カレンダーの奥にあり、3 人とも 5 回以上か、たどり着けなかった）。
- * 今日・この先 3 日の答えのすぐ下に置き、視線の流れを 今日 → この先 → 今月・今年 にする。押すと月・年の概要のシート（カレンダーからと同じ）。ボタンは kit の Button（小）。
+ * 今日・この先 3 日の答えのすぐ下に置き、視線の流れを 今日 → この先 → 今月・今年 にする。押すと月・年の概要のシート（カレンダーからと同じ）。名前は月・年の概要の名前のまま（design-system 4.14：「ふり返り」は 11/22 に「概要」に替えた）。ボタンは「補う」（quiet、4.12：詳しく見る）。
  */
 function LookBack({ today, onMonth, onYear }: { today: string; onMonth: (month: string) => void; onYear: (year: string) => void }) {
   const month = monthOf(today);
   const year = today.slice(0, 4);
   return (
-    <nav className="today-lookback" aria-label="今月・今年のふり返り">
-      <span className="tl-lead">ふり返り</span>
-      <Button size="sm" onClick={() => onMonth(month)}>
-        今月（{Number(month.slice(5))}月）
+    <nav className="today-lookback" aria-label="今月・今年の概要">
+            <Button kind="quiet" size="sm" onClick={() => onMonth(month)}>
+        {Number(month.slice(5))}月の概要
       </Button>
-      <Button size="sm" onClick={() => onYear(year)}>
-        今年（{year}年）
+      <Button kind="quiet" size="sm" onClick={() => onYear(year)}>
+        {year}年の概要
       </Button>
     </nav>
   );

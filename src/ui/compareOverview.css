@@ -10,3 +10,5 @@
 .dg-tile-btn.btn.static { cursor: default; }
 /* 差はこの日の数のすぐ右（12/18 初見の予行のあと）。色は付けない（design-system 2.1）。 */
 .dg-tile .cs-ov-d { margin-left: var(--space-2); font-size: var(--size-sm); font-variant-numeric: tabular-nums; }
+/* 値の無い札の「—」は欠測の決まり（design-system 3 章：ink.disabled）。項目の色は付けない。 */
+.dg-v .dg-none { color: var(--ink-disabled); }
