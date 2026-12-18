@@ -157,8 +157,22 @@ export interface ClaimConds {
   /**
    * 期間のいちばん低い値との比べの根拠（shared/claims/periodLow.ts、鍵の外）。期間の値は WPE の答え（agg.extreme の Finding）のまま
    * （丸めない）。shown は見せる桁の両側と、その差（対象の日 − 期間。言葉の層はこの数と符号を読み、引き算しない）。
+   * checked は対象の日の値と、期間の確かめた日のいちばん低い値の大小（速報の日が候補にあれば unknown。R5-05）。
+   * request は WPE の入口を呼んだ意味・地点・期間（to は含まない）と、対象の主張の鍵の文字（R5-07）。
    */
-  lowest?: { op: string; v: number; t: string; same: number; expected: number; used: number; unknownDays: number; limited: number; shown?: { target: number; low: number; d: number; digits: number } };
+  lowest?: {
+    op: string;
+    v: number;
+    t: string;
+    same: number;
+    expected: number;
+    used: number;
+    unknownDays: number;
+    limited: number;
+    checked?: "higher" | "equal" | "lower" | "unknown";
+    request?: { meaning: string; place: string; from: string; to: string; target: string };
+    shown?: { target: number; low: number; d: number; digits: number };
+  };
 }
 
 /** 前後の日との比べの片側の根拠（X1）。 */

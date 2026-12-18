@@ -3,10 +3,14 @@
 // （符号は conds.lowest.shown.d、値の種類は value.kind を読む。暦の日数を数えるのはよい）。
 // - 値の種類が対象と期間の保証の組を決める（X1 の言い直しの表）：確定＝対象も期間も確定、下限＝対象が確定で期間に欠けや速報の日、
 //   上限＝対象が上限（今日ここまで・締めの前の速報）で期間が確定。言葉ごとに値の種類を 1 つの条件にする（重ねない）。
-// - 今日ここまでで並んだ・下回ったは、渡辺さんの確認まで出さない（W2-08。12/18 10:34 の返事に答えが無かった）。登録しない。
+// - 今日ここまでで並んだ・下回った（12/18 18:34 渡辺さん、外部審査 R5 の勧め）：下回ったは今日のうちに消えない事実（上限 < 期間の確定値）。
+//   並んだは今の観測値が今冬の最低に等しいという今の状態（このあと下がれば「下回った」に移る）。どちらも確かめた日との関係（checked）で決める。
+// - 「今冬」は冬の言葉なので、対象の日が冬（seasonOf）であることを条件にする（R5-06）。
 // - 予報の最低は言い方を持たない（主張の側でも断る。W2-04）。
 import { addDays, daysBetween } from "../dates";
+import { claimKeyText } from "../claims/period";
 import { seasonLowFrame } from "../claims/periodLow";
+import { seasonOf } from "../seasonWalk";
 import type { Claim } from "../claims/types";
 import { formatNumber } from "../numbers";
 import type { Condition, FormKey, WordRule } from "./rule";
@@ -44,6 +48,7 @@ const common = (d: Day): Condition<MinLowInput>[] => [
       return yes(k.against.from === seasonLowFrame(k.span.from).from && k.against.to === addDays(k.span.from, -1));
     },
   },
+  { id: "season.winter", says: "対象の日が冬（12〜2 月。文が「今冬」と言う）", risks: ["K06", "K08"], evaluate: (i) => yes(seasonOf(i.claim.key.span.from).name === "冬") },
 ];
 const kind = (want: "fixed" | "lower" | "upper"): Condition<MinLowInput> => ({
   id: `kind.${want}`,
@@ -63,6 +68,16 @@ const sign = (want: ">" | "=" | "<"): Condition<MinLowInput> => ({
   },
 });
 
+const checked = (want: "higher" | "equal" | "lower"): Condition<MinLowInput> => ({
+  id: `checked.${want}`,
+  says: `対象の日の値が、期間の確かめた日のいちばん低い値より${want === "higher" ? "高い" : want === "lower" ? "低い" : "と等しい"}（速報の日が候補にあれば分からない）`,
+  risks: ["K04", "K05", "K12"],
+  evaluate: (i) => {
+    const c = i.claim.conds.lowest?.checked;
+    return c == null || c === "unknown" ? "unknown" : yes(c === want);
+  },
+});
+
 // 言い方の鍵：予報 → 言い方なし（断る）、今日ここまでの観測 → soFar、ほか（1 日の観測）→ observed。
 const formOf = (i: MinLowInput): FormKey | null => (i.claim.guarantee === "forecast" ? "forecast" : i.claim.guarantee !== "observed" ? null : i.claim.marks.soFar ? "soFar" : "observed");
 const bind = (i: MinLowInput): Record<string, string | number> => {
@@ -79,18 +94,21 @@ const rule = (id: string, d: Day, conds: Condition<MinLowInput>[], text: string)
   forms: { [d === "today" ? "soFar" : "observed"]: text },
   formOf,
   bind,
-  evidence: (i) => [`periodLowest:${i.claim.key.place}:${i.claim.key.span.from}`],
+  // 使った主張の鍵（地点・対象の日・期間・両側の定義と版を含む。R5-08）
+  evidence: (i) => [claimKeyText(i.claim.key)],
   fallbackIds: [],
   tests: ["test/words/minLow.test.ts"],
 });
 
 export const MIN_LOW: readonly WordRule<MinLowInput>[] = [
   rule("temp.min.today.toRecord", "today", [kind("upper"), sign(">")], "今日ここまでの最低気温は、今冬（{from} から {days} 日間）のいちばん低い最低気温まで、あと {x}℃"),
+  rule("temp.min.today.tie", "today", [kind("upper"), checked("equal")], "今日ここまでで、今冬のいちばん低い最低気温に並びました"),
+  rule("temp.min.today.record", "today", [kind("upper"), checked("lower")], "今日ここまでで、今冬のいちばん低い最低気温を下回りました"),
   rule("temp.min.yesterday.toRecord", "yesterday", [kind("fixed"), sign(">")], "昨日の最低気温は、今冬のいちばん低い最低気温まであと {x}℃ でした"),
   rule("temp.min.yesterday.tie", "yesterday", [kind("fixed"), sign("=")], "昨日の最低気温は、今冬のいちばん低い最低気温に並びました"),
   rule("temp.min.yesterday.record", "yesterday", [kind("fixed"), sign("<")], "昨日の最低気温は、今冬でいちばん低くなりました"),
   rule("temp.min.yesterday.toRecord.atLeast", "yesterday", [kind("lower"), sign(">")], "昨日の最低気温は、今冬のいちばん低い最低気温まで少なくとも {x}℃ ありました"),
-  // 期間に欠けがあるので「更新」とは言わない（WT-17）。差 0 は出さない（仕様 10.4）。
-  rule("temp.min.yesterday.lowestOfChecked", "yesterday", [kind("lower"), sign("<")], "昨日の最低気温は、今冬の確かめられた日の中でいちばん低い値でした"),
+  // 期間に欠けがあるので「更新」とは言わない（WT-17）。確かめた日との関係で決め、速報の日が候補にあれば言わない（R5-05）。差 0 は出さない（仕様 10.4）。
+  rule("temp.min.yesterday.lowestOfChecked", "yesterday", [kind("lower"), checked("lower")], "昨日の最低気温は、今冬の確かめられた日の中でいちばん低い値でした"),
 ];
 export const MIN_LOW_BY_ID: ReadonlyMap<string, WordRule<MinLowInput>> = new Map(MIN_LOW.map((r) => [r.id, r]));
