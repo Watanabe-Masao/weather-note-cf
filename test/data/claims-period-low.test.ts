@@ -149,6 +149,48 @@ describe("断る・出さない", () => {
   });
 });
 
+describe("R6-01 差の値は見せる差と同じ数（浮動小数の誤差を残さない）", () => {
+  it("R6-T01 0.3 − 0.2 は 0.1（0.09999999999999998 にしない）。確定・下限・上限で値と見せる差が等しい", () => {
+    const at = (mins: (number | null)[]) => period([...mins, ...WINTER.slice(mins.length)].map((v, i) => (i === 8 ? 0.2 : v)));
+    const fixed = cmp(row("2026-12-17", 0.3), at([]));
+    const lower = cmp(row("2026-12-17", 0.3), at([null]));
+    const upper = cmp(soFar(0.3), period([...WINTER.map((v, i) => (i === 8 ? 0.2 : v)), 3]));
+    expect([fixed.value, lower.value.kind, upper.value.kind]).toEqual([{ kind: "fixed", v: 0.1, unit: "℃" }, "lower", "upper"]);
+    for (const c of [fixed, lower, upper]) expect(c.value.v).toBe(c.conds.lowest?.shown?.d);
+  });
+  it("R6-T02 負の気温どうし：−0.3 − (−0.2) は −0.1、−1.1 − (−1.2) は 0.1", () => {
+    const neg = (t: number, low: number) => cmp(row("2026-12-17", t), period(WINTER.map((v, i) => (i === 8 ? low : 3))));
+    expect([neg(-0.3, -0.2).value.v, neg(-1.1, -1.2).value.v, neg(-1.2, -1.2).value.v]).toEqual([-0.1, 0.1, 0]);
+  });
+});
+
+describe("R6-02 入れ物の日と中の行の日", () => {
+  it("R6-T03 12/9 の入れ物に 12/8 の行（−0.5）→ 断る", () => {
+    const ds = period(WINTER);
+    ds[8] = { ...ds[8]!, row: row("2026-12-08", -0.5) };
+    expect(cmp(row("2026-12-17", 1.8), ds).conds.refused).toMatchObject({ code: "days", why: expect.stringMatching(/2026-12-09 の入れ物に 2026-12-08 の行/) });
+  });
+  it("R6-T04 同じ行を別の日にも渡す → 断る", () => {
+    const ds = period(WINTER);
+    ds[10] = { ...ds[10]!, row: ds[8]!.row };
+    expect(cmp(row("2026-12-17", 1.8), ds).conds.refused?.code).toBe("days");
+  });
+  it("行の無い日は欠けとして受ける", () => {
+    expect(cmp(row("2026-12-17", 1.8), period(WINTER.map((v, i) => (i === 2 ? null : v)))).conds.lowest?.unknownDays).toBe(1);
+  });
+});
+
+describe("R5-03・R6 鍵：どれか 1 つの定義・版が変われば、鍵の文字が変わる", () => {
+  it("対象の定義・対象の版・期間の意味の版・期間の演算・比べの版", () => {
+    const k = cmp(row("2026-12-17", 1.8), period(WINTER)).key;
+    const text = claimKeyText(k);
+    expect(k.def).toBe("day.min@1~period.lowestMin@1:agg.extreme@2");
+    const variants = ["day.min.soFar@1~period.lowestMin@1:agg.extreme@2", "day.min@2~period.lowestMin@1:agg.extreme@2", "day.min@1~period.lowestMin@2:agg.extreme@2", "day.min@1~period.lowestMin@1:agg.extreme@3"];
+    for (const def of variants) expect(claimKeyText({ ...k, def })).not.toBe(text);
+    expect(claimKeyText({ ...k, rev: 3 })).not.toBe(text);
+  });
+});
+
 describe("X1 の見せる差は変わらない（shownSide に分けた前と後を同じ入力で比べる）", () => {
   // 分ける前の shownDiff（12/18 c591556 の前）
   const before = (later: { v: number; kind: "fixed" | "lower"; digits: 0 | 1 }, earlier: { v: number; kind: "fixed" | "lower"; digits: 0 | 1 }) => {

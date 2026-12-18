@@ -18,7 +18,8 @@
 //     大小。期間の候補に締めの前の速報の日（その日の本当の最低はもっと低いかもしれない）があれば unknown。欠けた日は「確かめた日」に入らない。
 //   向き（answer.dir）：見せる差から（x1/claim.ts directionOf と同じ：確定は > = <、下限は > か >=、上限は < か <=、ほかは unknown）。
 //   鍵（R5-03）：def に、対象の定義と版・期間の意味と版・その演算を入れる（どれかが変われば別の鍵）。比べの決まりの版は rev（PERIOD_LOW_REV）。
-//   断る（値は unknown、conds.refused に code とわけ）：target・guarantee・frame・days・grid・finding・kind・（WPE の断り）。
+//   断る（値は unknown、conds.refused に code とわけ）：target・guarantee・frame・days（並び・入れ物と行の日のずれ）・grid・finding・kind・（WPE の断り）。
+//   差の値（value.v）は見せる差と同じ数（刻みの上なので丸める前の差と等しい。浮動小数の誤差を残さない、R6-01）。
 //   値の無いとき：対象の日が不明 → そのわけ、期間に使える日が無い → short。
 import { addDays, daysBetween } from "../dates";
 import { seasonOf } from "../seasonWalk";
@@ -107,6 +108,10 @@ export function periodLowDiffClaim(p: PeriodLowInput): Claim {
   const want = daysBetween(frame.from, addDays(frame.to, -1));
   const got = p.days.map((d) => d.date);
   if (got.length !== want.length || got.some((d, i) => d !== want[i])) return refuse("days", `日々が今冬の期間（${frame.from}〜${addDays(frame.to, -1)}、${want.length} 日）を 1 日ずつ持っていない（${got.length} 日）`);
+  // 入れ物の日と中の行の日がずれていれば断る（R6-02：別の日の行を入れても、日付の並びだけでは見分けられない）。
+  // 行は地点を持たない（WeatherRow）ので、地点は取得の入口（地点ごとの日の表）が守る。画面につなぐときの条件。
+  const off = p.days.find((d) => d.row != null && d.row.date !== d.date);
+  if (off) return refuse("days", `${off.date} の入れ物に ${off.row!.date} の行が入っている`);
   if (t.value.kind !== "unknown" && t.value.v != null && !onGrid(t.value.v)) return refuse("grid", `対象の日の値 ${t.value.v} が 0.1℃ の刻みでない`);
 
   const a = aggregateOf(m.id, p.place, p.days, frame, p.now ? { now: p.now } : {});
@@ -131,7 +136,8 @@ export function periodLowDiffClaim(p: PeriodLowInput): Claim {
   const lowest = { op: f.op, v: c.v, t: c.t, same: c.same, expected: c.expected, used: c.used, unknownDays: c.unknownDays, limited: c.limited, checked, request, shown: { target: shownT, low: shownL, d, digits } };
   return {
     ...base,
-    value: kind === "unknown" ? { kind, v: null, unit: "℃", why: "undetermined" } : { kind, v: t.value.v - c.v, unit: "℃" },
+    // 差の値も見せる差と同じ正規化（R6-01：0.3 − 0.2 を 0.09999999999999998 にしない）。刻みの上の値なので、これが丸める前の差。
+    value: kind === "unknown" ? { kind, v: null, unit: "℃", why: "undetermined" } : { kind, v: d, unit: "℃" },
     conds: { expectedDays: c.expected, pairA: shownT, pairB: shownL, lowest },
     answer: { dir: directionOf({ d, kind, digits: digits as 0 | 1 }), ...(kind === "unknown" ? { why: "両側とも上限（対象の日も期間も、本当はもっと低いかもしれない）" } : {}) },
   };

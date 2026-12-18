@@ -114,3 +114,31 @@ describe("WT-18：条件を 1 つずつ外すと、どれかの例が落ちる",
         expect(wrong.length).toBeGreaterThan(0);
       });
 });
+
+// R6-03：その時点で取れたデータと、その時点の時計で確かめる（上の例は値の比べなので、取得の時刻と今を先の日にしている）。
+// 期間の日はどれも次の日の 1 時に取った（締めのあと）。今日の行は今日ここまでの観測を重ねた予報の行、0 時の締めの前は速報。
+describe("R6-03 その時点で言えること（基準日・観測の時刻・取得の時刻・WPE の今をそろえる）", () => {
+  const fetched = (d: string) => Date.parse(`${addDays(d, 1)}T01:00:00+09:00`);
+  const winter = (until: string): AggDay[] => daysBetween("2026-12-01", until).map((d, i) => ({ date: d, row: row(d, [...WINTER, 3][i]!), fixed: true, fetchedAt: fetched(d) }));
+  const say = (target: WeatherRow, days: AggDay[], base: string, now: string) => {
+    const r = sayOneOf(ALL, MIN_LOW_BY_ID, { claim: periodLowDiffClaim({ target: dayValueClaim(target, P, "min"), place: P, days, now }) }, { baseDate: base });
+    return r.kind === "accepted" ? r.wordId : null;
+  };
+  const today = (v: number, upTo: number) => ({ ...row(TODAY, v), type: "forecast", observed: { upTo, min: { n: upTo } } }) as unknown as WeatherRow;
+  it("R6-T08 12/18 の朝：5 時 1.8℃ → 6 時 1.2℃ → 7 時 0.8℃ で、あと 0.6 → 並んだ → 下回った", () => {
+    const ds = winter("2026-12-17");
+    expect(say(today(1.8, 5), ds, TODAY, "2026-12-18T05:10")).toBe("temp.min.today.toRecord");
+    expect(say(today(1.2, 6), ds, TODAY, "2026-12-18T06:10")).toBe("temp.min.today.tie");
+    expect(say(today(0.8, 7), ds, TODAY, "2026-12-18T07:10")).toBe("temp.min.today.record");
+  });
+  it("R6-T06・T07 日付が変わると今日の言葉は引っ込み、締めの前の速報の間は昨日の言葉も出さない。締めのあとで昨日の言葉になる", () => {
+    const ds = winter("2026-12-17");
+    // 23:59：まだ 12/18 が今日
+    expect(say(today(0.8, 23), ds, TODAY, "2026-12-18T23:59")).toBe("temp.min.today.record");
+    // 0:10：基準日は 12/19。12/18 は締めの前の速報（最低は上限）なので、昨日の確定した言葉は出さない
+    const early = row(TODAY, 0.8, { provider: "JMA-recent", quality: { min: "partial" } });
+    expect(say(early, ds, "2026-12-19", "2026-12-19T00:10")).toBeNull();
+    // 締めのあと：12/18 の最低は確定
+    expect(say(row(TODAY, 0.8), ds, "2026-12-19", "2026-12-19T01:30")).toBe("temp.min.yesterday.record");
+  });
+});
