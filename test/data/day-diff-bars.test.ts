@@ -70,6 +70,8 @@ describe("最低・平均の差の棒（案A）", () => {
     const t = renderPart(DayGlance as never, { store, station: STATION, date: TODAY, today: TODAY, kind: "週間" } as never, pick("最低"), (b) =>
       (b.querySelector(".nb svg")?.getAttribute("aria-label") ?? "（差の棒が無い）").split("、").filter((x) => x.startsWith("明日") || x.startsWith("今日")).join("｜"),
     );
+    // 先に明日の差だけを見る（落ちたときの知らせに、その言葉がそのまま出るように）。
+    expect(t.split("｜")[1]?.split(" ").at(-2) + " " + t.split("｜")[1]?.split(" ").at(-1)).toBe("今日の予報より 1.5℃高い");
     expect(t).toBe("今日ここまでの最低 2.0｜明日（予報 9.5（今日の予報 8.0）） 今日の予報より 1.5℃高い");
   });
   it("最高は前と同じ差の棒（X1、スライダーつき）のまま：最低・平均の図に何時までのスライダーは無い", () => {
