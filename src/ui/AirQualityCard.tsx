@@ -18,7 +18,7 @@ import { airInRange, useAir, useMeasured } from "../data/air";
 import type { AirHour, MeasuredHour } from "../../shared/airQuality";
 import { formatNumber } from "../../shared/numbers";
 import type { WeatherRow } from "../../shared/types";
-import { AirBreakdownSheet } from "./AirBreakdownSheet";
+import { AirBreakdownSheet } from "./lazyScreens";
 import { Button, InfoNote } from "./kit";
 
 /** 気象庁の黄砂情報（黄砂解析予測図）。黄砂がふだんより多い日だけ、ひとことの下に出す（11/25 渡辺さん）。 */

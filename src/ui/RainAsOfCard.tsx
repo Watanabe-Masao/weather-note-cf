@@ -127,7 +127,7 @@ export function RainAsOfCard({
         <dl className="asof-nums">
           <div className="asof-num fc">
             <dt>
-              予報 <Badge kind="補完" />
+              予報 <Badge kind="補完" detail />
             </dt>
             <dd className="om">
               {f1(res.fc)}
@@ -135,7 +135,7 @@ export function RainAsOfCard({
             </dd>
           </div>
           <div className="asof-num">
-            <dt>実績 {tag && <Badge kind={tag} />}</dt>
+            <dt>実績 {tag && <Badge kind={tag} detail />}</dt>
             <dd>
               {f1(res.ac)}
               <small>mm</small>

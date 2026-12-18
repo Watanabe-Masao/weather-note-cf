@@ -105,6 +105,8 @@ export const TyphoonSheet = suspended("台風", () => import("./TyphoonSheet").t
 export const EventSheet = suspended("空のイベント", () => import("./EventSheet").then((m) => m.EventSheet));
 export const ReportSheet = suspended("今を記録 β", () => import("../beta/ReportSheet").then((m) => m.ReportSheet));
 // 画面の中の欄（12/11）：気温の立ち位置の［この季節］（季節の歩み・年の並び）。押したときに読む。
+// 4回目（12/18、今日の答えの点を足した分。渡辺さん「上げずに減らす方法を探す」）：空気の内訳（ヒートマップ）。押したときだけ。
+export const AirBreakdownSheet = suspended("空気の質の内訳", () => import("./AirBreakdownSheet").then((m) => m.AirBreakdownSheet));
 export const SeasonWalk = suspended("この季節の歩み", () => import("./SeasonWalk").then((m) => m.SeasonWalk), true);
 
 /** 開いたときだけ使うシートを、手が空いたときに先に読む（最初の読み込みには入れない）。失敗しても、開くときにもう一度読む。 */

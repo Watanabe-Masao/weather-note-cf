@@ -37,7 +37,7 @@ import { TyphoonTag } from "./TyphoonTag";
 import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { dayWeatherOf, hoursWeather } from "../../shared/dayWeather";
 import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
-import { formatNumber } from "../../shared/numbers";
+import { formatNumber, NO_VALUE } from "../../shared/numbers";
 import { dayValueClaim } from "../../shared/claims/day";
 import type { Claim } from "../../shared/claims/types";
 import { claimUnitInText, claimValueText, dayRainWord, soFarLabel, tap } from "../claimWords";
@@ -158,11 +158,20 @@ function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; sta
 const rangeText = (lo: number, hi: number, digits: number) => (formatNumber(lo, digits) === formatNumber(hi, digits) ? formatNumber(lo, digits) : `${formatNumber(lo, digits)}〜${formatNumber(hi, digits)}`);
 
 /**
+ * 札の中の「値が無いわけ」の言い方。「判定できない」の 1 語は、初めての人には壊れて見えた（12/18 初見の予行）。
+ * 札では「記録から値を確かめられません」と言う（意味は正本 shared/availability.ts の undetermined と同じ：まだ出ていないのか、
+ * 観測していないのかを記録から決められない。欠測・取得失敗とは言わない）。ほかのわけはそのまま。
+ */
+const plainWhy = (w: string) => (w === "判定できない" ? "記録から値を確かめられません" : w);
+
+/**
  * 絵の札7つ。押すと下のグラフがその項目に。
  * 比べる日の札（12/18 渡辺さん「デザインはちゃんと揃えてください」：「今日」のページと比較のまとめの概要）も同じ札を使う：
- * vs は札の下に足す 1 行（比較日の値と差、気温は列ごとに k）、hide は出さない札、onPick が無ければ押さない札。
+ * vs は札の下に足す 1 行（比較日の値、気温は列ごとに k）、diff はこの日の数のすぐ右に置く差（12/18 初見の予行：比較日の数の横の ↓ は
+ * どちらが下がったか迷った。渡辺さん 案「差は今日の数のすぐ右」）、hide は出さない札、onPick が無ければ押さない札。
  */
-export function GlanceTiles({ store, row, station, date, today, item = null, onPick, vs, hide = [] }: { store: WeatherStore | null; row: WeatherRow; station: string; date: string; today: string; item?: Item | null; onPick?: (it: Item) => void; vs?: (it: Item, k?: string) => ReactNode; hide?: Item[] }) {
+export function GlanceTiles({ store, row, station, date, today, item = null, onPick, vs, diff, hide = [] }: { store: WeatherStore | null; row: WeatherRow; station: string; date: string; today: string; item?: Item | null; onPick?: (it: Item) => void; vs?: (it: Item, k?: string) => ReactNode; diff?: (it: Item, k?: string) => ReactNode; hide?: Item[] }) {
+  const D = (it: Item, k?: string) => diff?.(it, k) ?? null;
   const v = (k: string, unit: string) => dayText(row, k, formatValue(row[k], unit));
   const hv = store?.getHours(station, date);
   const hours = hv?.state === "ready" && hv.rows.length ? hv.rows : null;
@@ -251,6 +260,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
                     tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)))
                   )}
                 </b>
+                {D("temp", k)}
                 {vs?.("temp", k)}
               </span>
             ))}
@@ -273,6 +283,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
             {claimValueText(rainC, 1)}
             <i>mm</i>
           </b>
+          {D("rain")}
           <svg className="dg-strip" viewBox="0 0 120 12" role="img" aria-label="1時間ごとの雨（降った時間を塗る）">
             {Array.from({ length: 24 }, (_, i) => {
               const r = num(hours?.find((h) => h.n === i + 1)?.rain);
@@ -293,6 +304,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
             {v("sun", "h")}
             <i>h</i>
           </b>
+          {D("sun")}
         </span>,
       )}
       {tile(
@@ -308,6 +320,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
               {v("wind", "m/s")}
               <i>m/s</i>
             </b>
+            {D("wind")}
           </span>
           <Bar value={windMax} max={25} color={DATA.wind} marks={[STORM.strong.mean, STORM.storm.mean]} label={`最大風速 ${windMax == null ? "—" : formatNumber(windMax, 1)}。強風 ${STORM.strong.mean}・暴風 ${STORM.storm.mean}`} />
         </>,
@@ -324,6 +337,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
             {v("humidity", "%")}
             <i>%</i>
           </b>
+          {D("humidity")}
         </span>,
       )}
       {tile(
@@ -334,9 +348,11 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
         </>,
         <>
           <b className="dg-v tone-pressure">
-            {pLo == null || pHi == null ? <small className="dg-s">{hoursFieldWord(store, station, date, "pressure", today)}</small> : rangeText(pLo, pHi, digitsOf("hPa"))}
+            {pLo == null || pHi == null ? <span className="dg-none">{NO_VALUE}</span> : rangeText(pLo, pHi, digitsOf("hPa"))}
             {pLo != null && pHi != null && <i>hPa</i>}
           </b>
+          {D("pressure")}
+          {(pLo == null || pHi == null) && <small className="dg-s">{plainWhy(hoursFieldWord(store, station, date, "pressure", today))}</small>}
           <Range lo={pLo} hi={pHi} min={980} max={1040} mark={1013} color={DATA.pressure} />
         </>,
       )}
@@ -348,10 +364,12 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
             <span>{air.r ? (air.r.kind === "forecast" ? "CAMS の予測" : "CAMS のモデル") : ""}</span>
           </>,
           <>
-            <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³${pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` : air.failed ? "取れませんでした" : air.r ? "値なし" : "読み込み中"}</small>
+            <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³${pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` : air.failed ? "取れませんでした" : air.r ? "値なし" : "読み込み中"}
+              {D("air")}
+            </small>
             {/* 環境基準（日平均 35）と並べるのは、24 時間そろった日平均だけ（airSummary.ts の決まり、全体レビュー S-04） */}
             <Bar value={pm?.pmMean ?? null} max={PM25_STANDARD * 2} color={DATA.humidityLow} marks={pm && pm.pmHours >= 24 ? [PM25_STANDARD] : []} label={pm && pm.pmHours >= 24 ? `環境基準 ${PM25_STANDARD}` : "PM2.5"} />
-            <small className="dg-s">見通しの最小 {visMin == null ? hoursFieldWord(store, station, date, "visibility", today) : `${formatNumber(visMin, 1)} km`}</small>
+            <small className="dg-s">見通しの最小 {visMin == null ? plainWhy(hoursFieldWord(store, station, date, "visibility", today)) : `${formatNumber(visMin, 1)} km`}</small>
           </>,
         )}
     </div>

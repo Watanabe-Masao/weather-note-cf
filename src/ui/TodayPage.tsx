@@ -5,13 +5,35 @@
 import { lazy, Suspense, useEffect } from "react";
 import type { WeatherStore } from "../data/store";
 import { CompareSummary } from "./CompareSummary";
+import { Button } from "./kit";
 import { TodayAnswer } from "./todayAnswer/TodayAnswer";
 import type { CompareMode } from "../compare";
+import { monthOf } from "../../shared/dates";
+import "./todayPage.css";
 
 // 前後の日との言葉は、あとから読む（言葉の台帳と雨の続きの入口の分。最初に読む JS の上限、12/18）。概要の札の下なので、あとから出ても上は動かない。
 const NearWords = lazy(() => import("./todayAnswer/NearWords").then((m) => ({ default: m.NearWords })));
 
-export function TodayPage({ store, station, today, mode, partnerOf }: { store: WeatherStore | null; station: string; today: string; mode: CompareMode; partnerOf: (d: string) => string | null }) {
+/**
+ * 今月・今年のふり返りへの入口（段3「今月・今年の答えまで 1 回」。12/18 初見の予行：カレンダーの奥にあり、3 人とも 5 回以上か、たどり着けなかった）。
+ * 今日・この先 3 日の答えのすぐ下に置き、視線の流れを 今日 → この先 → 今月・今年 にする。押すと月・年の概要のシート（カレンダーからと同じ）。名前は月・年の概要の名前のまま（design-system 4.14：「ふり返り」は 11/22 に「概要」に替えた）。ボタンは「補う」（quiet、4.12：詳しく見る）。
+ */
+function LookBack({ today, onMonth, onYear }: { today: string; onMonth: (month: string) => void; onYear: (year: string) => void }) {
+  const month = monthOf(today);
+  const year = today.slice(0, 4);
+  return (
+    <nav className="today-lookback" aria-label="今月・今年の概要">
+            <Button kind="quiet" size="sm" onClick={() => onMonth(month)}>
+        {Number(month.slice(5))}月の概要
+      </Button>
+      <Button kind="quiet" size="sm" onClick={() => onYear(year)}>
+        {year}年の概要
+      </Button>
+    </nav>
+  );
+}
+
+export function TodayPage({ store, station, today, mode, partnerOf, onMonth, onYear }: { store: WeatherStore | null; station: string; today: string; mode: CompareMode; partnerOf: (d: string) => string | null; onMonth: (month: string) => void; onYear: (year: string) => void }) {
   const other = partnerOf(today);
   // 表の画面が無いので、このページの 2 日（日の値と、気圧・風向などを作る時間ごとの値）を自分で頼む。
   useEffect(() => {
@@ -26,7 +48,12 @@ export function TodayPage({ store, station, today, mode, partnerOf }: { store: W
   }, [store, station, today, other]);
   return (
     <section className="today-page" aria-label="今日">
-      <CompareSummary store={store} station={station} target={today} other={other} today={today} all face="overview" top={<TodayAnswer store={store} station={station} today={today} mode={mode} partnerOf={partnerOf} />} bottom={<Suspense fallback={null}><NearWords store={store} station={station} today={today} /></Suspense>} />
+      <CompareSummary store={store} station={station} target={today} other={other} today={today} all face="overview" top={
+          <>
+            <TodayAnswer store={store} station={station} today={today} mode={mode} partnerOf={partnerOf} />
+            <LookBack today={today} onMonth={onMonth} onYear={onYear} />
+          </>
+        } bottom={<Suspense fallback={null}><NearWords store={store} station={station} today={today} /></Suspense>} />
     </section>
   );
 }

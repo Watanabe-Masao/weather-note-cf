@@ -24,7 +24,7 @@ function Row({ s }: { s: Slot }) {
     <li className="rw-row">
       <p className="rw-head">
         <b>{issueLabel(s.at)}</b>
-        <Badge kind={s.kind === "VPFD51" ? "府県" : "週間"} />
+        <Badge kind={s.kind === "VPFD51" ? "府県" : "週間"} detail />
         <small>{leadLabel(s.lead)}</small>
       </p>
       <p className={popChanged ? "rw-pop chg" : "rw-pop"}>

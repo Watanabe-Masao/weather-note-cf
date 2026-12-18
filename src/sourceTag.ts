@@ -26,6 +26,13 @@ export const SOURCE_TEXT: Record<SourceTag, string> = {
   補完: "Open-Meteo（気象庁の予報が無い日：8日先から、11時の発表までの7日先）。A・B・C は Open-Meteo のアンサンブル（ECMWF IFS）から Weather Note が計算",
 };
 
+/**
+ * 画面の札に書く言葉は「予報」「観測」「暫定」の 3 つだけ（12/18 初見の予行：府県・確定・週間の略語は初めての人に意味が分からず、
+ * 壊れて見えた。渡辺さん 案「札は予報・観測、細かい種類は ⓘ の中へ」。まだ確定していない実績（暫定・速報）は「暫定」：
+ * design-system 9 章、12/18 渡辺さん）。細かい種類（tag）と説明（SOURCE_TEXT）は札の説明と ⓘ に残す。
+ */
+export const tagWord = (t: SourceTag): "予報" | "観測" | "暫定" => (t === "府県" || t === "週間" || t === "補完" ? "予報" : t === "確定" ? "観測" : "暫定");
+
 /** 予報の札か（信頼度を添える札）。 */
 export const isForecastTag = (t: SourceTag | "" | null | undefined) => t === "府県" || t === "週間" || t === "補完";
 

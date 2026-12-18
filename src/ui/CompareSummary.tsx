@@ -534,17 +534,19 @@ function Overview({ store, row, station, date, today, rows, cells, hasOther, ans
     const rs = keys.map((key) => rows.find((r) => r.key === key)).filter((r): r is Row => r != null);
     if (!hasOther || !rs.length) return null;
     const b = rs.map((r) => (r.b == null ? "—" : cells(r).b)).join("〜");
+    return <small className="dg-s cs-ov-vs">比較日 {b}</small>;
+  };
+  // 差はこの日の数のすぐ右（12/18 初見の予行：「比較日 3.3 ↓2.8」の ↓ がどちらの下がりか迷った）。
+  const diff = (it: GlanceItem, k?: string) => {
+    const keys = k ? [k] : (VS_KEYS[it] ?? []);
+    const rs = keys.map((key) => rows.find((r) => r.key === key)).filter((r): r is Row => r != null);
+    if (!hasOther || !rs.length) return null;
     const d = rs.map((r) => (r.a != null && r.b != null && cells(r).diff ? arrowDiff(cells(r).diff) : "")).filter(Boolean).join("・");
-    return (
-      <small className="dg-s cs-ov-vs">
-        比較日 {b}
-        {d && <span className="cs-ov-d">{d}</span>}
-      </small>
-    );
+    return d ? <span className="cs-ov-d">{d}</span> : null;
   };
   return (
     <div className="cs-overview" aria-label="対象日と比較日（概要）">
-      <GlanceTiles store={store} row={row} station={station} date={date} today={today} vs={vs} hide={answered ? ["temp", "rain"] : []} />
+      <GlanceTiles store={store} row={row} station={station} date={date} today={today} vs={vs} diff={diff} hide={answered ? ["temp", "rain"] : []} />
     </div>
   );
 }

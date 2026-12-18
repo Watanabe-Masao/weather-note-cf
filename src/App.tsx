@@ -405,8 +405,9 @@ export function App(_: { theme?: string } = {}) {
               value={onToday ? "today" : view.single ? "single" : "compare"}
               options={[
                 { id: "today", label: "今日" },
-                { id: "compare", label: "比較" },
-                { id: "single", label: "1日" },
+                // 名前は中身のとおり（12/18 初見の予行：「1日」で何日分もの表が出て迷った。渡辺さん「今日・比べる・日ごと」）。
+                { id: "compare", label: "比べる" },
+                { id: "single", label: "日ごと" },
               ]}
               onChange={(v) => {
                 goPage(v === "today");
@@ -454,7 +455,7 @@ export function App(_: { theme?: string } = {}) {
 
       {/* 状態の行（取れなかった日・新しい版の知らせ）は「今日」のページにも出す。 */}
       <StatusBar store={store} station={view.station} days={onToday ? [today, partner(today)] : [view.target, compareDate]} />
-      {onToday && <TodayPage store={store} station={view.station} today={today} mode={view.linked ? view.mode : "custom"} partnerOf={partner} />}
+      {onToday && <TodayPage store={store} station={view.station} today={today} mode={view.linked ? view.mode : "custom"} partnerOf={partner} onMonth={setMonthReview} onYear={setYearReview} />}
       {!onToday && (<>
       <SeasonDays store={store} station={view.station} dates={[view.target, compareDate]} />
 

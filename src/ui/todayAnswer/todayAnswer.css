@@ -14,11 +14,16 @@
 .ta-tile .ta-v.ta-strong { font-weight: var(--weight-bold); }
 .ta-arrow { margin-right: 0.15em; }
 .ta-wait { min-height: 4.4em; } /* 読み込み中：札の場所を取っておく（あとから出て下が動かないように。12/17 e2e H、360 幅） */
-/* この先 3 日の答え（1 行、読み込み中も場所を取る）：向きごとの日の数を矢印で。 */
+/* この先 3 日の答え（読み込み中も場所を取る）：明日・あさって・しあさっての並びに矢印（12/18 初見の予行のあと）。
+   面は足さない（札の 3 枠と同じ列の幅で、線で区切るだけ。面を 3 重に入れ子にしない、design-system 4.13）。向きには色を付けない（2.1）。 */
 .ta-ahead { margin: 0; min-height: 1lh; font-size: var(--size-sm); color: var(--ink-primary); }
-.ta-marks { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-4); font-variant-numeric: tabular-nums; }
-.ta-ahead-lead { font-size: var(--size-xs); color: var(--ink-secondary); }
-.ta-mark { white-space: nowrap; }
+.ta-days { display: grid; gap: var(--space-1); }
+.ta-ahead-lead { margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); }
+.ta-day-row { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.ta-day { display: grid; justify-items: center; gap: 0; padding: var(--space-1) 0 0; border-top: var(--stroke-hair) solid var(--line-soft); min-width: 0; white-space: nowrap; }
+.ta-day-name { font-size: var(--size-xs); color: var(--ink-secondary); }
+.ta-day-v { font-size: var(--size-md); color: var(--ink-primary); }
+.ta-day[data-dir="none"] .ta-day-v { color: var(--ink-secondary); }
 /* 前後の日との言葉（NearWords）：概要の札の下に、1日の概要と同じ沈んだ面の札（.dg-tile、横いっぱい）を 2 枚まで。
    面を足さない（比べの要約の浮いた面の中の札は、概要の札と同じ 1 段）。色は項目名と、最後の雨の日の箱だけ（降水の色）。 */
 .near-words { display: grid; gap: var(--space-3); min-width: 0; margin-top: var(--space-4); }
@@ -48,3 +53,26 @@
 .nw-date, .nw-tag { font-size: var(--size-xs); color: var(--ink-secondary); }
 .nw-mm { font-size: var(--size-sm); color: var(--ink-primary); }
 .nw-legend { margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); }
+/* 一言と、今年と相手の点（12/18 夜 見本2）。一言は札の上に大きく（主張）。点は今年＝項目の色、相手＝白抜き、間の線＝差（色なし、2.1）。 */
+.ta-headline-part { display: inline-block; }
+.ta-headline { text-wrap: balance; margin: 0; font-size: var(--size-lg); font-weight: var(--weight-bold); color: var(--ink-primary); line-height: 1.4; }
+.ta-tile { --ta-c: var(--ink-secondary); }
+.ta-tile[data-key="max"] { --ta-c: var(--data-hot); }
+.ta-tile[data-key="min"] { --ta-c: var(--data-cold); }
+.ta-tile[data-key="rain"] { --ta-c: var(--data-rain); }
+.ta-pair { --ta-dot: 11px; position: relative; display: block; height: 30px; margin: var(--space-2) 0 var(--space-1); }
+.ta-pair-track { position: absolute; left: 0; right: 0; top: calc(var(--ta-dot) / 2); border-top: var(--stroke-hair) solid var(--line-soft); }
+.ta-pair-gap { position: absolute; top: calc(var(--ta-dot) / 2 - var(--stroke-hair)); height: var(--stroke-focus); border-radius: var(--radius-tick); background: var(--ink-tertiary); }
+.ta-pair-dot { position: absolute; top: 0; width: var(--ta-dot); height: var(--ta-dot); border-radius: 50%; transform: translateX(-50%); box-sizing: border-box; }
+.ta-pair-n { position: absolute; top: calc(var(--ta-dot) + var(--space-1)); transform: translateX(-50%); font-family: var(--font-numeric); font-size: var(--size-xs); line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ta-pair-na { color: var(--ta-c); font-weight: var(--weight-bold); }
+.ta-pair-nb { color: var(--ink-tertiary); }
+.ta-key-a { background: var(--ta-c, var(--ink-secondary)); }
+.ta-key-b { background: var(--surface-inset); border: var(--stroke-select) solid var(--ink-tertiary); }
+.ta-day-fig { width: 40px; height: 46px; display: block; margin: var(--space-1) auto; overflow: visible; }
+.ta-fig-gap { stroke: var(--ink-tertiary); stroke-width: var(--stroke-focus); stroke-linecap: round; }
+.ta-fig-a { fill: var(--data-hot); }
+.ta-fig-b { fill: var(--surface-inset); stroke: var(--ink-tertiary); stroke-width: var(--stroke-select); }
+.ta-legend { display: flex; gap: var(--space-3); margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.ta-legend > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.ta-key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; }
