@@ -44,13 +44,18 @@ export function rainInputOf(store: WeatherStore, station: string, today: string)
   return { finding, meaning: "streak.dryDays", where: station, frame, provisional: a.facts.provisional };
 }
 
-/** 根拠の段の小さな文（言葉の文のまま。読み上げは答えの段の sr-only）。 */
-function Small({ lines }: { lines: readonly string[] }) {
+/** 凡例の 1 行（今日の答えの札と同じ印：塗り＝その日、枠＝相手）。 */
+function Legend({ b }: { b: string }) {
   return (
-    <span className="nw-small" aria-hidden="true">
-      {lines.map((t) => (
-        <span key={t}>{t}</span>
-      ))}
+    <span className="ta-legend nw-legend-row">
+      <span>
+        <i className="ta-key ta-key-a" />
+        その日
+      </span>
+      <span>
+        <i className="ta-key ta-key-b" />
+        {b}
+      </span>
     </span>
   );
 }
@@ -165,12 +170,12 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
         {streak && rainIn && streakR?.kind === "accepted" && <RainTile input={rainIn} today={today} streak={streak} streakR={streakR} last={last} />}
         {anyMax && (
           <div className="nw-tile" data-key="max">
-            <FactCard wide tone={DATA.hot} label="最高気温" answer={<MaxCells cells={maxCells} />} basis={<Small lines={maxCells.flatMap((c) => (c ? [c.text] : []))} />} />
+            <FactCard wide tone={DATA.hot} label="最高気温" answer={<MaxCells cells={maxCells} />} basis={<Legend b="前の日（今日は昨日の同じ時刻まで）" />} />
           </div>
         )}
         {anyMin && (
           <div className="nw-tile" data-key="min">
-            <FactCard wide tone={DATA.cold} label="最低気温" tag={<span className="nw-src">今冬のいちばん低い値と</span>} answer={<MinCells cells={minCells} />} basis={<Small lines={minCells.flatMap((c) => (c ? [c.text] : []))} />} />
+            <FactCard wide tone={DATA.cold} label="最低気温" answer={<MinCells cells={minCells} />} basis={<Legend b="今冬のいちばん低い値" />} />
           </div>
         )}
       </div>
@@ -244,7 +249,7 @@ function RainTile({ input, today, streak, streakR, last }: { input: StreakInput;
           </>
         }
         figure={<RainStrip days={days} today={today} />}
-        basis={<Small lines={[...(last ? [last] : []), "日の降水量 1 mm 以上を「雨の日」として数えます。"]} />}
+        {...(last ? { basis: last } : {})}
       >
         <div className="nw-check">
           <Button size="sm" kind="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -263,7 +268,7 @@ function RainTile({ input, today, streak, streakR, last }: { input: StreakInput;
                 ))}
               </ol>
               <p className="nw-legend">
-                単位は mm。枠のある日が「1 mm 以上の雨が無い日」として数えた日（{days.filter((d) => d.role === "counted").length} 日）。
+                日の降水量 1 mm 以上を「雨の日」として数えます。単位は mm。枠のある日が「1 mm 以上の雨が無い日」として数えた日（{days.filter((d) => d.role === "counted").length} 日）。
                 {days.some((d) => d.role === "edge") ? "左端はその前の 1 mm 以上の日。" : `${md(input.frame.from)} より前は数えていない。`}
               </p>
             </>
