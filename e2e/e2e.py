@@ -2224,8 +2224,8 @@ with sync_playwright() as p:
         if shots: pg.locator(".day-detail .fh-say").screenshot(path=f"{shots}-issue-say.png")
         layout_ok("IS1b", "発表と実績の結論の文")
         # 予報との差の札（「最高（9〜18時）」など）が狭い画面で切れない（12/1 実機）：札と差の組が枠の中に収まる（過ぎた日で見る）
-        gapfit = pg.evaluate("""() => [...document.querySelectorAll('.day-detail .fh-gap')].flatMap(g => { const r = g.getBoundingClientRect();
-          return [...g.querySelectorAll('.fh-gap-p')].map(p => { const q = p.getBoundingClientRect(); return [p.textContent, q.right <= r.right + 0.5 && q.left >= r.left - 0.5]; }); })""")
+        gapfit = pg.evaluate("""() => [...document.querySelectorAll('.day-detail .fh-hit')].flatMap(g => { const r = g.getBoundingClientRect();
+          return [...g.querySelectorAll('.fact')].map(p => { const q = p.getBoundingClientRect(); return [p.textContent, q.right <= r.right + 0.5 && q.left >= r.left - 0.5]; }); })""")
         if shots: pg.locator(".day-detail .fh-split").first.screenshot(path=f"{shots}-split-gap.png")
         check("IS1c 予報との差：札（最高・最低）と差の組が枠に収まる（切れずに組ごと折り返す）", len(gapfit) == 2 and all(ok for _, ok in gapfit), gapfit)
         pg.locator('.date-nav button[aria-label$="1日後へ"]').first.click(); calm()

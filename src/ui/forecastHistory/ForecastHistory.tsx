@@ -25,6 +25,10 @@ import { pickIssue, usePickedIssue } from "../../data/forecastPick";
 import { historyCache, useForecastHistory } from "../../data/historyCache";
 import { comparablePairs, dayChanges, shownChanges } from "../../../shared/forecastChanges";
 import { ChangeList } from "./ChangeList";
+import { IssueTable } from "./IssueTable";
+import { FactCard } from "../figures/FactCard";
+import { DATA } from "../../design/tokens";
+import { FIGURE } from "../../design/figure";
 import { PointPicker } from "./PointPicker";
 import { corrected, latestAt, pointLabel } from "../../../shared/forecastPoint";
 import { RainAsOfCard } from "../RainAsOfCard";
@@ -142,11 +146,29 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
   return (
     <div className="fh">
       <InsightList picked={say} today={when === "today"} className="fh-say" label="発表と実績のまとめ" compact />
+      {/* 主役の図（12/19）：予報が実績へ近づく線。伝えることだけを描き、発表を選ぶ・細かい値は下の階段のグラフに。 */}
+      <FactCard
+        wide
+        tone={DATA.hot}
+        label="予報はどう変わったか"
+        answer={null}
+        figure={
+          <IssueTable
+            slots={slots}
+            actual={when === "past" && a ? (kind) => rangedTemps(kind, a, aPrev) : undefined}
+            rain={when === "past" && dayRow && dayRow.type !== "forecast" && typeof dayRow.rain === "number" ? dayRow.rain : null}
+            icon={dayRow && dayRow.type !== "forecast" ? <DayWeatherIcon row={dayRow} station={station} size={FIGURE.issueTable.icon} /> : null}
+            label="予報を出した日ごとの天気・最高・最低・降水確率"
+          />
+        }
+        basis="列＝予報を出した日"
+        note="▲▼＝前の発表から"
+      />
       <ChangeList changes={changes} pairs={pairs} onPick={pickByHand} />
       <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} rainAt={rainAtPoint} />
       {pointEmpty && <p className="fh-note">この時点の発表を確かめられません（保存している記録に、この時刻までの発表がない）。</p>}
       {focusSlot && (
-        <SplitHeader s={focusSlot} slots={slots} day={date} a={a} aPrev={aPrev} station={station} hoursState={hoursStateOf(store, station, date)} when={when} dayIcon={dayRow && dayRow.type !== "forecast" ? <DayWeatherIcon row={dayRow} station={station} size={32} compound /> : null} />
+        <SplitHeader s={focusSlot} slots={slots} day={date} a={a} aPrev={aPrev} station={station} hoursState={hoursStateOf(store, station, date)} when={when} dayIcon={dayRow && dayRow.type !== "forecast" ? <DayWeatherIcon row={dayRow} station={station} size={FIGURE.issueTable.icon} compound /> : null} />
       )}
       {point && pointLatest && corrected(pointLatest) && focusSlot?.key === pointLatest.key && (
         <p className="fh-note">この発表には訂正があり、上は今の版の値です。訂正がいつ出たかは記録に無いので、この時点で見えていた値かは言い切れません。</p>
