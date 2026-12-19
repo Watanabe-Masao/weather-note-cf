@@ -82,12 +82,17 @@
 .fh-today-label { fill: var(--ink-primary); font-weight: var(--weight-bold); }
 /* 上の枠：左右に分ける案 */
 .fh-split { display: grid; gap: var(--space-3); margin-bottom: var(--space-3); }
-.fh-split-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
-.fh-split-col { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-inset); }
-.fh-split-col.actual { outline: var(--stroke-hair) solid var(--line-strong); }
-.fh-split-top { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.fh-split-temps { font-family: var(--font-numeric); font-size: var(--size-xl); font-weight: var(--weight-bold); white-space: nowrap; }
 .fh-split-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); }
+.fh-split-meta .fh-split-pic { display: inline-grid; place-items: center; }
+/* 当たったかの札（ものさしの札 2 枚）：一言は文の字、差の数だけ大きく項目の色。 */
+.fh-hit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
+.fh-hit .fact-answer .fact-v { white-space: normal; }
+.fh-hit-say { font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-base); line-height: 1.35; }
+.fh-hit-say b { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-lg); color: var(--fact-tone); white-space: nowrap; }
+.fh-hit-d { white-space: nowrap; }
+.fh-hit-basis { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); font-family: var(--font-numeric); }
+.fh-wet { margin: 0; font-size: var(--size-base); }
+.fh-wet b { color: var(--data-rain); }
 .fh-focus-nopic.small { width: 40px; height: 40px; }
 .fh-ctab { display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-sm); overflow: hidden; font-variant-numeric: tabular-nums; }
 .fh-ctab > * { border-top: var(--stroke-hair) solid var(--line-soft); border-left: var(--stroke-hair) solid var(--line-soft); }
@@ -102,24 +107,15 @@
 .fh-ctab .icons { display: flex; gap: var(--space-1); }
 .fh-ctab .w-none { width: 16px; height: 16px; }
 /* 高さを変えない：発表を切り替えても、上の段・表の行の高さはいつも同じ */
-.fh-split-top { height: 44px; }
-.fh-split-meta { line-height: 1.5; min-height: 3em; align-content: flex-start; }
 .fh-ctab .c { height: 3.6em; min-height: 0; box-sizing: border-box; }
 .fh-ctab .c.span4 { align-items: center; }
 .fh-ctab { grid-template-rows: auto 3.6em 3.6em; }
-.fh-split-meta { height: 3em; overflow: hidden; }
-.fh-split-col { grid-template-rows: 44px 3em; }
-.fh-split-col.actual { grid-template-rows: 44px auto auto; }
-.fh-gap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-1); min-height: 1.6em; font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-sm); }
-.fh-split-col.actual .fh-split-meta { height: auto; min-height: 0; }
 .fh-band line { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
 .fh-band text { fill: var(--ink-secondary); }
 .fh-band-arrow { fill: var(--ink-tertiary); }
 .fh-band-split { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 3 3; }
 .fh-box { display: inline-block; width: 14px; height: 14px; border-radius: var(--radius-xs); border: var(--stroke-select) solid var(--ink-secondary); }
 .fh-box.four { background: repeating-linear-gradient(180deg, transparent 0 2.5px, var(--ink-secondary) 2.5px 3.5px); background-clip: content-box; }
-.fh-gap-p { display: inline-flex; align-items: baseline; gap: var(--space-1); white-space: nowrap; }
-.fh-gap-l { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); font-family: var(--font-family); }
 /* 降水確率の欄：タップで「6時間ごと」と「かんたん」を切り替える。見た目は変えず、キーボードで選んだときだけ枠 */
 .fh-pop-toggle { fill: transparent; pointer-events: none; outline: none; }
 .fh-pop-toggle:focus-visible { stroke: var(--accent-base); stroke-width: var(--stroke-select); }
@@ -169,10 +165,6 @@
 .dd-sub { margin: var(--space-2) 0 0; font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-secondary); }
 /* 詰める（2026-11-18 渡辺さん「空白でスクロールが長くなりすぎない」）：上の段の絵・余白、表の行の高さ、一覧の間。 */
 .fh-split { margin-bottom: 0; gap: var(--space-2); }
-.fh-split-col { padding: var(--space-2) var(--space-3); gap: var(--space-1); grid-template-rows: 36px 3em; }
-.fh-split-col.actual { grid-template-rows: 36px auto auto; }
-.fh-split-top { height: 36px; }
-.fh-split-temps { font-size: var(--size-lg); }
 .fh-focus-nopic.small { width: 32px; height: 32px; }
 .fh-ctab { grid-template-rows: auto 4.2em 3em; }
 .fh-ctab .c.fc3, .fh-ctab .c.span4 { height: 4.2em; }

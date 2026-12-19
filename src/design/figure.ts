@@ -33,6 +33,8 @@ export const FIGURE = {
    * 線の下の面の濃さ（面の色に項目の色を混ぜる割合 %、上 → 下）、数の字の大きさと点。
    */
   dayCurve: { height: 196, top: 24, floor: 92, bottom: 112, sun: 7, sunGap: 8, rainBase: 168, rain: 30, area: [42, 0], text: 14, dot: 3.5, now: 5.5 },
+  /** 発表と実績の主役の表（IssueTable）：天気の絵の大きさ。 */
+  issueTable: { icon: 20 },
   /**
    * 季節の中の最高気温（src/ui/todayAnswer/seasonCard.tsx）：全体の高さ、上の余白、軸の下の字の幅、右に空ける幅（今日の数の字）、
    * ふつうの幅の帯の濃さ（%）、ふだんの窓（今日からの日数）、窓を広げる刻みと余白、月の名前を書かない近さ（px）、点（今日・交点）、これまでの日の線の濃さ（項目の色を混ぜる %）、軸の上の帯の太さ、「これまでの日」の字の幅（px）。
