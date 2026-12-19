@@ -23,6 +23,9 @@ import { maxCardOf } from "./maxLines";
 import { minLowDates, minLowInputOf, minLowNeed, winterLineOf } from "./minLowInput";
 import { type Bead, RainBeads, Say, WarmthFlow, WinterLow } from "./nearCards";
 import { type RainDay, rainDaysOf } from "./rainDays";
+import { SunSplit, SunTurn } from "./sunCards";
+import { solsticeClaimOf } from "../../../shared/claims/solstice";
+import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, splitOfOrigin } from "../../../shared/words/solstice";
 import "./todayAnswer.css";
 
 /** 雨の続きを数える日の数（昨日までの 30 日。頭まで続けば「少なくとも 30 日」）。 */
@@ -61,7 +64,8 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const rainShown = rainIn && streakR && rainDryCardShown(streakR) ? { input: rainIn, say: said(streakR)!, last: said(sayOneOf(RAIN_DRY_LAST, RAIN_DRY_BY_ID, rainIn, ctx)) } : null;
   const max = maxCardOf(store, station, today, now);
   const min = minCardOf(store, station, today);
-  if (!rainShown && !max && !min) return null;
+  const sun = sunCardOf(station, today);
+  if (!rainShown && !max && !min && !sun) return null;
   return (
     <section className="near-words" aria-label="前後の日と比べて">
       <p className="ta-head">前後の日と比べて</p>
@@ -92,10 +96,51 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
             />
           </div>
         )}
+        {sun && <SunTile {...sun} />}
       </div>
     </section>
   );
 }
+
+/** 朝と夕方の折り返し（冬至のころ、12/19 渡辺さん）：計算の主張から、期間の中の日だけ。主文・添える行・分けの見出しは言葉の層から。 */
+function sunCardOf(station: string, today: string) {
+  const c = solsticeClaimOf(today, station);
+  if (c.kind !== "ok") return null;
+  const r = sayOneOf(SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, c, { baseDate: today });
+  if (r.kind !== "accepted") return null;
+  const origin = SOLSTICE_WORDS_BY_ID.get(r.wordId)!.origin;
+  const days = c.series.filter((d) => d.date >= c.marks.figureFrom && d.date <= c.marks.figureTo);
+  return { c, say: r.text, note: String(r.bindings.note), lead: String(r.bindings.lead), speech: String(r.bindings.speech), split: splitOfOrigin(c, origin), days };
+}
+
+function SunTile({ c, say, note, lead, speech, split, days }: NonNullable<ReturnType<typeof sunCardOf>>) {
+  return (
+    <div className="nw-tile" data-key="sun">
+      <FactCard
+        wide
+        tone={DATA.sun}
+        label="日の長さ"
+        tag={<span className="nw-src">計算</span>}
+        answer={
+          <span className="nw-sun-say">
+            <Say text={say} />
+            <span className="nw-note">{note}</span>
+          </span>
+        }
+        figure={
+          <span className="nw-sun-fig">
+            <SunTurn days={days} today={c.today.date} solstice={c.solstice.date} setTurn={{ date: c.setTurn.date, minute: c.setTurn.shown.minute }} riseTurn={{ date: c.riseTurn.date, minute: c.riseTurn.shown.minute }} riseFlat={{ from: c.marks.riseFlatFrom, to: c.marks.riseFlatTo }} color={DATA.sun} label="日の入りと日の出の時刻の流れ" />
+            <SunSplit lead={lead} morning={split.morning} evening={split.evening} day={split.day} />
+            <span className="sr-only">{speech}</span>
+          </span>
+        }
+        basis={<Lines lines={[`日の出・日の入りは計算・冬至 ${md(c.solstice.date)} ${c.solstice.at.replace(/^0/, "")}（${c.solstice.source === "naoj" ? "暦要項" : "計算"}）`]} />}
+      />
+    </div>
+  );
+}
+
+const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 
 function Lines({ lines }: { lines: readonly string[] }) {
   return (
@@ -135,7 +180,6 @@ function minCardOf(store: WeatherStore, station: string, today: string): MinCard
 }
 
 const WHY: Record<string, string> = { pending: "予報", doubtful: "疑問値", insufficient: "資料不足", absent: "記録なし", missing: "記録なし" };
-const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 
 
 /** 数珠の粒：最後の 1 mm 以上の日（左端）から昨日まで。端の字は左端の日付と「昨日」。 */

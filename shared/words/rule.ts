@@ -9,8 +9,21 @@ import { type Verdict, allOf } from "./verdict";
  * 保証の言い方の鍵（8 章の表：形ごとに何の欄から決まるか）。
  * outlook は観測と予報をつないだ流れ（昨日は観測、今日と明日は予報。maxFlow.ts、12/19 渡辺さん「流れの言葉を足す」）。
  * 〜Provisional は、使った値に確定前（速報）の日を含むときの言い方（R4-05、12/18 渡辺さん「成立する事実は表示し、必要に応じて確定前と添える」）。
+ * convention は暦の公表（冬至の日、暦要項）、computed は定義・モデル・入力からの計算（日の出・日の入り、表に無い年の冬至）。
+ * 計算の言い方の決まり（12/19 冬至の札の外部設計レビュー）：根拠は定義・モデル・入力／過去・今・先のどれにも使える／観測とも気象の予報とも
+ * 別に言う／計算と表示の精度を超えて言い切らない／条件を満たさなければ言わない／公表された暦を計算で上書きしない。
+ * 観測の平均のような、観測を根拠にする演算は computed にしない（observed のまま）。
  */
-export type FormKey = "observed" | "forecast" | "soFar" | "observedProvisional" | "soFarProvisional" | "outlook" | "outlookProvisional";
+export type FormKey =
+  | "observed"
+  | "forecast"
+  | "soFar"
+  | "observedProvisional"
+  | "soFarProvisional"
+  | "outlook"
+  | "outlookProvisional"
+  | "convention"
+  | "computed";
 
 /** 呼ぶ側が渡す文脈。基準日は入口の引数で、言葉の層は時計を読まない（4 章の 8、W2-01）。 */
 export interface WordContext {

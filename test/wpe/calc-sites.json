@@ -484,5 +484,15 @@
   "src/ui/todayAnswer/nearCards.tsx#WinterLow:Math.min": {
     "n": 1,
     "cls": "draw"
+  },
+  "src/ui/todayAnswer/sunCards.tsx#LaneOf:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "朝と夕方の谷の縦の範囲（描画の範囲。値は主張の時刻のまま）"
+  },
+  "src/ui/todayAnswer/sunCards.tsx#LaneOf:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "朝と夕方の谷の縦の範囲（描画の範囲。値は主張の時刻のまま）"
   }
 }

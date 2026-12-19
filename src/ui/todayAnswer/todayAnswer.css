@@ -94,3 +94,11 @@
 .nw-bead[data-last] { stroke: var(--ink-primary); stroke-width: var(--stroke-focus); }
 .nw-unit { font-size: var(--size-xs); font-weight: var(--weight-regular); }
 .nw-lines { display: grid; gap: var(--space-1); }
+/* 朝と夕方の折り返しの札（12/19）：添える行は小さく、図の下に分けの 3 つ（面は足さない）。 */
+.nw-sun-say, .nw-sun-fig { display: grid; gap: var(--space-1); width: 100%; }
+.nw-note { font-size: var(--size-sm); color: var(--ink-secondary); }
+.nw-split { margin-top: var(--space-2); }
+.nw-min { font-style: normal; font-size: var(--size-xs); color: var(--ink-secondary); margin-left: 0.15em; }
+.nw-halo { paint-order: stroke; stroke: var(--surface-base); stroke-width: var(--stroke-focus); }
+/* 折り返しの札の主文は 2 つの節（昼と夕方、朝と夕方）を言うので、320 幅でも切らずに 3 行まで。 */
+.nw-tile[data-key="sun"] .nw-say { -webkit-line-clamp: 3; }

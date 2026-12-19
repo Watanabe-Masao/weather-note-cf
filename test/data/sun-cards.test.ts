@@ -1,0 +1,81 @@
+// 「朝と夕方の折り返し」の図（src/ui/todayAnswer/sunCards.tsx、12/19 渡辺さん「いいですね」）：谷底から今日までの坂だけが太い線と面、
+// 先の日は点線、谷底と今日の時刻は主張の見せる分のまま、分けの 3 つは向きと数を取り違えない。値は呼ぶ側が主張から渡す。
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { solsticeClaimOf } from "../../shared/claims/solstice";
+import { clockOf } from "../../shared/dayParts";
+import { FIGURE } from "../../src/design/figure";
+import { SunSplit, SunTurn } from "../../src/ui/todayAnswer/sunCards";
+
+const html = (el: ReactElement) => renderToStaticMarkup(el);
+const count = (s: string, part: string) => s.split(part).length - 1;
+const lane = (s: string, l: "set" | "rise") => s.slice(s.indexOf(`data-lane="${l}"`), l === "set" ? s.indexOf('data-lane="rise"') : undefined);
+
+function turnOf(today: string) {
+  const c = solsticeClaimOf(today, "47893");
+  if (c.kind !== "ok") throw new Error(c.kind);
+  const days = c.series.filter((d) => d.date >= c.marks.figureFrom && d.date <= c.marks.figureTo);
+  return html(
+    createElement(SunTurn, {
+      days,
+      today,
+      solstice: c.solstice.date,
+      setTurn: { date: c.setTurn.date, minute: c.setTurn.shown.minute },
+      riseTurn: { date: c.riseTurn.date, minute: c.riseTurn.shown.minute },
+      riseFlat: { from: c.marks.riseFlatFrom, to: c.marks.riseFlatTo },
+      color: "#f5c865",
+      label: "x",
+    }),
+  );
+}
+
+describe("谷の曲線 2 本", () => {
+  it("冬至の前（12/19）：夕方だけ上った坂が太い線と面、朝はまだ谷底の前なので面も太い線も無い", () => {
+    const s = turnOf("2026-12-19");
+    expect(count(lane(s, "set"), 'data-line="climbed"')).toBe(1);
+    expect(count(lane(s, "set"), "data-area")).toBe(1);
+    expect(count(lane(s, "rise"), 'data-line="climbed"')).toBe(0);
+    expect(count(lane(s, "rise"), "data-area")).toBe(0);
+  });
+  it("朝の谷底の後（1/18）：朝も上った坂が太い線と面になる", () => {
+    const s = turnOf("2027-01-18");
+    expect(count(lane(s, "rise"), 'data-line="climbed"')).toBe(1);
+    expect(count(lane(s, "rise"), "data-area")).toBe(1);
+  });
+  it("先の日は点線、今日は 2 本とも白抜きの点", () => {
+    const s = turnOf("2026-12-22");
+    expect(s).toMatch(new RegExp(`data-line="ahead"[^>]*stroke-dasharray="${FIGURE.dash.none}"`));
+    expect(count(s, "data-now")).toBe(2);
+    expect(count(s, "fig-hollow")).toBe(2);
+    expect(s).toContain('data-mark="today"');
+    expect(s).toContain("今日");
+  });
+  it("谷底の時刻は主張の見せる分（高知 2026：夕方 16:57、朝 7:11）、朝の底の平らな間に線", () => {
+    const s = turnOf("2026-12-30").replace(/<!-- -->/g, "");
+    expect(lane(s, "set")).toContain(`12/5 ${clockOf(16 * 60 + 57)}`);
+    expect(lane(s, "rise")).toContain("1/8 7:11");
+    expect(count(lane(s, "rise"), "data-flat")).toBe(1);
+    expect(count(lane(s, "set"), "data-flat")).toBe(0);
+  });
+  it("図の期間はどの日も同じ（日を追うと今日が右へ進む）", () => {
+    const ends = (s: string) => [...s.matchAll(/class="chart-tick">([0-9/]+)</g)].map((m) => m[1]);
+    expect(ends(turnOf("2026-12-10"))).toEqual(ends(turnOf("2027-01-20")));
+  });
+});
+
+describe("分けの 3 つ", () => {
+  it("向きの矢印と符号と数、見出しは渡したまま", () => {
+    const s = html(createElement(SunSplit, { lead: "12/5 ごろから今日まで、明るい時間は", morning: -10, evening: 4, day: -6 })).replace(/<!-- -->/g, "");
+    expect(s).toContain("12/5 ごろから今日まで、明るい時間は");
+    expect(count(s, 'data-dir="down"')).toBe(2);
+    expect(count(s, 'data-dir="up"')).toBe(1);
+    expect(s).toContain("<b>−10</b>");
+    expect(s).toContain("<b>+4</b>");
+    expect(s).toContain("<b>−6</b>");
+  });
+  it("0 は向き無し", () => {
+    const s = html(createElement(SunSplit, { lead: "x", morning: 0, evening: 0, day: 0 }));
+    expect(count(s, 'data-dir="none"')).toBe(3);
+  });
+});
