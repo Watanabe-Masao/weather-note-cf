@@ -25,6 +25,8 @@ import { type Bead, RainBeads, Say, WarmthFlow, WinterLow } from "./nearCards";
 import { type RainDay, rainDaysOf } from "./rainDays";
 import { SunSplit, SunTurn } from "./sunCards";
 import { MonthRainTile } from "./monthRainCard";
+import { SeasonTile, seasonCardOf } from "./seasonCard";
+import { useNormals } from "../../data/normals";
 import { monthRainDates, monthRainInputOf } from "./monthRainInput";
 import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN } from "../../../shared/words/monthRainDays";
 import { solsticeClaimOf } from "../../../shared/claims/solstice";
@@ -52,6 +54,7 @@ const said = (r: WordResult) => (r.kind === "accepted" ? r.text : null);
 export function NearWords({ store, station, today }: { store: WeatherStore | null; station: string; today: string }) {
   const { nowT, now } = useNearTime(station, today, today);
   useX1Hours(store, "today", station, today, today, nowT);
+  const normals = useNormals(station);
   const need = [...new Set([...Array.from({ length: RAIN_DAYS }, (_, i) => addDays(today, i - RAIN_DAYS)), ...minLowNeed(today), ...monthRainDates(today).a, ...monthRainDates(today).b])].sort().join(",");
   useEffect(() => {
     if (!store) return;
@@ -69,7 +72,9 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const min = minCardOf(store, station, today);
   const sun = sunCardOf(station, today);
   const month = monthRainCardOf(store, station, today);
-  if (!rainShown && !month && !max && !min && !sun) return null;
+  // 季節の中の最高気温（12/19 渡辺さん T4）：今日の最高は今日のページの最高の札と同じ行の同じ主張（dayValueClaim、STP-09）。
+  const season = seasonCardOf(today, station, store.getDay(station, today).row ?? null, normals);
+  if (!rainShown && !month && !max && !season && !min && !sun) return null;
   return (
     <section className="near-words" aria-label="前後の日と比べて">
       <p className="ta-head">前後の日と比べて</p>
@@ -89,6 +94,7 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
             />
           </div>
         )}
+        {season && <SeasonTile c={season.c} result={season.result} />}
         {min && (
           <div className="nw-tile" data-key="min">
             <FactCard

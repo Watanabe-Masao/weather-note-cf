@@ -33,6 +33,11 @@ export const FIGURE = {
    * 線の下の面の濃さ（面の色に項目の色を混ぜる割合 %、上 → 下）、数の字の大きさと点。
    */
   dayCurve: { height: 196, top: 24, floor: 92, bottom: 112, sun: 7, sunGap: 8, rainBase: 168, rain: 30, area: [42, 0], text: 14, dot: 3.5, now: 5.5 },
+  /**
+   * 季節の中の最高気温（src/ui/todayAnswer/seasonCard.tsx）：全体の高さ、上の余白、軸の下の字の幅、右に空ける幅（今日の数の字）、
+   * ふつうの幅の帯の濃さ（%）、ふだんの窓（今日からの日数）、窓を広げる刻みと余白、月の名前を書かない近さ（px）、括弧の位置、点。
+   */
+  seasonCurve: { height: 160, top: 20, axis: 22, right: 40, band: 16, from: -75, to: 45, widen: 15, margin: 10, near: 30, bracket: 14, now: 5.5, hit: 4, end: 3 },
   /** 値が無い・これから の印（点線）。 */
   dash: { none: "2 4", pending: "1.5 1.5", tick: "1 2" },
   /** 統計の図：箱の高さ（描く所に対する割合）、ヒストグラムの棒の太さ（列に対する割合）、散布図の高さと点。 */

@@ -1,0 +1,159 @@
+// 季節の中の最高気温の札（12/19 渡辺さん T4、外部設計レビュー 第 2 版 → 設計 第 3 版、見本 第 2 版）。
+// 伝えたいこと：今日の最高気温を季節で言い直す（「11月下旬ごろの平年と同じくらい」）。
+// だから：いちばん上に数の無い一言（旬だけ項目の色で太字）→ 平年の最高気温の 1 年の線（ふつうの幅の帯つき）の上に今日の点を置き、
+// 同じ高さで平年の線と交わる所まで横の点線、そこから軸へ縦の線と日付 → 根拠の 1 行（今日・今日の平年）と ⓘ。
+// 交わる日が無い（1 年の端を越える）ときは、端の平年値から今日までを括弧で見せる。
+// 値・交点・代表日は主張（shared/claims/seasonTemp.ts）、一言と根拠の行は言葉の層（shared/words/seasonTemp.ts）から渡すだけ。図の側で計算し直さない（STP-05）。
+// 図の期間はふだん今日の前 75 日〜後 45 日（毎日同じ時間の目盛り）。交点・端の日がその外なら、その日が入るまで広げる。
+import { dayValueClaim } from "../../../shared/claims/day";
+import { type SeasonTempClaim, seasonNormalsOf, seasonTempClaimOf } from "../../../shared/claims/seasonTemp";
+import { formatNumber } from "../../../shared/numbers";
+import type { WeatherRow } from "../../../shared/types";
+import { SEASON_TEMP_BY_ID, SEASON_TEMP_MAIN } from "../../../shared/words/seasonTemp";
+import { sayOneOf, type WordResult } from "../../../shared/words/rule";
+import { FIGURE } from "../../design/figure";
+import { DATA } from "../../design/tokens";
+import { FactCard } from "../figures/FactCard";
+import { Frame } from "../figures/figures";
+import { linePath } from "../figures/scale";
+import { InfoNote } from "../kit";
+
+type Ok = Extract<SeasonTempClaim, { kind: "ok" }>;
+type Accepted = Extract<WordResult, { kind: "accepted" }>;
+const S = FIGURE.seasonCurve;
+const absOf = (x: number) => (x < 0 ? -x : x);
+const mix = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
+const c1 = (v: number) => formatNumber(v, 1) + "℃";
+
+/** 図の札に出すか：今日の行と平年値から、主張と言葉の層を通ったときだけ。読み込み中・言えないときは null。 */
+export function seasonCardOf(today: string, station: string, row: WeatherRow | null, normals: { period: string | null; days: ReadonlyMap<string, { md: string; max: number | null }> } | null) {
+  if (!row) return null;
+  const n = normals ? seasonNormalsOf(station, normals.period, [...normals.days.values()]) : null;
+  const c = seasonTempClaimOf(today, dayValueClaim(row, station, "max"), n);
+  if (c.kind !== "ok") return null;
+  const result = sayOneOf(SEASON_TEMP_MAIN, SEASON_TEMP_BY_ID, c, { baseDate: today });
+  return result.kind === "accepted" ? { c, result } : null;
+}
+
+/** 図の窓（今日からの日数）：ふだんは前 75 日〜後 45 日。交点・端の日が端の近くか外なら、刻みずつ広げる（探した窓の中まで）。 */
+export function curveWindow(c: Ok): { from: number; to: number; target: number } {
+  const target = c.chosen ? c.chosen.pos : c.beyond === "belowMin" ? c.min.repDays : c.max.repDays;
+  const lim = c.series[c.series.length - 1]!.k;
+  let from: number = S.from;
+  let to: number = S.to;
+  while (target < from + S.margin && from > -lim) from = from - S.widen < -lim ? -lim : from - S.widen;
+  while (target > to - S.margin && to < lim) to = to + S.widen > lim ? lim : to + S.widen;
+  return { from, to, target };
+}
+
+export function SeasonCurve({ c, tone, label }: { c: Ok; tone: string; label: string }) {
+  const { from, to, target } = curveWindow(c);
+  const days = c.series.filter((s) => s.k >= from && s.k <= to);
+  const ext = c.beyond === "belowMin" ? c.min : c.beyond === "aboveMax" ? c.max : null;
+  let lo = c.v;
+  let hi = c.v;
+  for (const s of days) {
+    const b = s.b ?? 0;
+    if (s.n - b < lo) lo = s.n - b;
+    if (s.n + b > hi) hi = s.n + b;
+  }
+  lo -= 1;
+  hi += 1;
+  const fc = c.guarantee === "forecast";
+  const AX = S.height - S.axis;
+  return (
+    <Frame size="l" label={label} kind="season-curve" height={S.height}>
+      {(g) => {
+        const X = (k: number) => g.x0 + ((k - from) / (to - from)) * (g.x1 - S.right - g.x0);
+        const Y = (t: number) => S.top + (1 - (t - lo) / (hi - lo)) * (AX - S.top - 6);
+        const x0 = X(0);
+        const xt = X(target);
+        const keep = (x: number) => absOf(x - x0) >= S.near && absOf(x - xt) >= S.near;
+        const months = days.filter((s) => s.date.endsWith("-01") && keep(X(s.k) + S.near / 2));
+        const band = days.filter((s) => s.b != null);
+        const area = [...band.map((s) => `${X(s.k)},${Y(s.n + s.b!)}`), ...band.map((s) => `${X(s.k)},${Y(s.n - s.b!)}`).reverse()].join(" ");
+        const anchor = (x: number) => (x < g.x0 + 16 ? "start" : x > g.x1 - 16 ? "end" : "middle");
+        const yv = Y(c.v);
+        const ahead = c.chosen != null && c.chosen.pos > 0;
+        return (
+          <>
+            <line x1={g.x0} x2={g.x1 - S.right} y1={AX} y2={AX} stroke="var(--line-soft)" />
+            {months.map((s) => (
+              <g key={s.date} data-mark="month">
+                <line x1={X(s.k)} x2={X(s.k)} y1={AX} y2={AX + 4} stroke="var(--line-strong)" />
+                <text x={X(s.k) + 3} y={AX + 14} className="chart-tick">{`${+s.date.slice(5, 7)}月`}</text>
+              </g>
+            ))}
+            {band.length > 1 && <polygon data-mark="band" points={area} fill={mix("var(--ink-tertiary)", S.band)} />}
+            <path data-mark="normal" d={linePath(days.map((s) => ({ x: X(s.k), y: Y(s.n) })))} fill="none" stroke="var(--ink-secondary)" style={{ strokeWidth: "var(--stroke-hair)" }} />
+            <text x={g.x0 + 2} y={Y(days[0]!.n) - 8} className="chart-tick">平年</text>
+            {c.chosen && (
+              <g data-mark="hit">
+                <line x1={xt} x2={x0} y1={yv} y2={yv} stroke={tone} strokeDasharray={FIGURE.dash.none} style={{ strokeWidth: "var(--stroke-select)" }} />
+                <line x1={xt} x2={xt} y1={yv} y2={AX} stroke={tone} strokeDasharray={FIGURE.dash.tick} style={{ strokeWidth: "var(--stroke-hair)" }} />
+                <circle cx={xt} cy={yv} r={S.hit} fill="var(--surface-raised)" stroke={tone} style={{ strokeWidth: "var(--stroke-select)" }} />
+                <text x={xt} y={AX + 14} textAnchor={anchor(xt)} className="chart-tick" fontWeight={700} fill={tone}>
+                  {md(c.chosen.rep)}
+                </text>
+              </g>
+            )}
+            {ext && (
+              <g data-mark="extreme">
+                <line x1={xt} x2={x0 - S.bracket} y1={Y(ext.v)} y2={Y(ext.v)} stroke="var(--ink-tertiary)" strokeDasharray={FIGURE.dash.tick} style={{ strokeWidth: "var(--stroke-hair)" }} />
+                <circle cx={xt} cy={Y(ext.v)} r={S.end} fill="var(--ink-secondary)" />
+                <text x={xt} y={c.beyond === "belowMin" ? Y(ext.v) - 7 : Y(ext.v) + 14} textAnchor={anchor(xt)} className="chart-tick">
+                  {c1(ext.v)}
+                </text>
+                <text x={xt} y={AX + 14} textAnchor={anchor(xt)} className="chart-tick">
+                  {md(ext.rep)}
+                </text>
+                <path d={`M${x0 - S.bracket + 4} ${Y(ext.v)} H${x0 - S.bracket} V${yv} H${x0 - S.bracket + 4}`} fill="none" stroke={tone} style={{ strokeWidth: "var(--stroke-select)" }} />
+              </g>
+            )}
+            <line x1={x0} x2={x0} y1={yv + S.now} y2={AX} stroke="var(--line-strong)" strokeDasharray={FIGURE.dash.tick} />
+            <circle data-mark="today" cx={x0} cy={yv} r={S.now} fill={fc ? "var(--surface-raised)" : tone} stroke={tone} strokeDasharray={fc ? FIGURE.dash.pending : undefined} style={{ strokeWidth: "var(--stroke-select)" }} />
+            {/* 今日の数は、横の点線の無い側に書く（交わる日が先なら左）。 */}
+            <text x={ahead ? x0 - 9 : x0 + 9} y={yv + 4} textAnchor={ahead ? "end" : "start"} className="chart-tick" fontWeight={700} fill="var(--ink-primary)">
+              {c1(c.v)}
+            </text>
+            <text x={x0} y={AX + 14} textAnchor="middle" className="chart-tick" fontWeight={700} fill="var(--ink-primary)">
+              今日
+            </text>
+          </>
+        );
+      }}
+    </Frame>
+  );
+}
+
+const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+
+/** ⓘ の中：平年と帯と端の説明（STP-06：端は平年値の 1 年の中の端で、観測の記録ではない）。 */
+const MORE =
+  "平年は 1991〜2020 年の平年値（気象庁）の日ごとの最高気温です。帯は、その時季に平年との差の半分が収まる幅（ふつうの幅）です。" +
+  "「いちばん寒いころ・暑いころの平年」は平年値の 1 年の中の端で、観測の記録ではありません。";
+
+export function SeasonTile({ c, result }: { c: Ok; result: Accepted }) {
+  const b = result.bindings;
+  const warm = b.side === "warm";
+  const tone = warm ? DATA.hot : DATA.cold;
+  return (
+    <div className="nw-tile" data-key="season">
+      <FactCard
+        wide
+        tone={tone}
+        label="季節の中の最高気温"
+        tag={<span className="nw-src">{c.guarantee === "forecast" ? "予報" : "観測"}</span>}
+        answer={
+          <span className="st-lead" data-side={warm ? "warm" : "cold"}>
+            {String(b.head)}
+            <b>{String(b.word)}</b>
+            {String(b.tail)}
+          </span>
+        }
+        figure={<SeasonCurve c={c} tone={tone} label={String(b.speech)} />}
+        basis={<InfoNote className="nw-lines" more={MORE}>{String(b.scope)}</InfoNote>}
+      />
+    </div>
+  );
+}
