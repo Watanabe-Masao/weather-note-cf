@@ -229,3 +229,37 @@ describe("帯の濃さの段（stepOf：見せ方の刻み）", () => {
     expect(html(createElement(FactCard, { label: "1 日の流れ", answer: null, figure: createElement("i") }))).not.toContain("fact-answer");
   });
 });
+
+describe("1 日の流れの図（DayCurve：線と色の面）", () => {
+  const T = [8, 7, 6, null, 9, 12, 15, 18, 20, 19, 16, 12];
+  const R = [0, 0, null, 0, 0, 0, 0, 0, 2.5, 9, 0, 0];
+  const S = [0, 0, 0, 0, 0.4, 1, 1, 0.6, 0, 0, 0, 0];
+  const draw = async (over: object = {}) => {
+    const { DayCurve } = await import("../../src/ui/day/DayCurve");
+    return html(createElement(DayCurve, { scale: { lo: 6, hi: 20 }, temp: T, sun: S, rain: R, rainTop: 5, peak: 8, trough: 2, rainPeak: 9, label: "x", ...over }));
+  };
+  it("いちばん高い時・低い時に数を置き、雨のいちばん多い時はそのままの量を書く（棒は上の端で止まる）", async () => {
+    const s = await draw();
+    expect(s).toMatch(/data-mark="peak">.*?>20\.0℃</);
+    expect(s).toMatch(/data-mark="trough">.*?>6\.0℃</);
+    expect(s).toContain(">9.0mm<");
+    expect(s).toContain(`height="${FIGURE.dayCurve.rain}"`);
+  });
+  it("値の無い時間は線でつながない。0 の雨・0 の日照は描かない。値の無い時に数を置かない", async () => {
+    const s = await draw({ peak: 3 });
+    expect(count(s, 'data-line="observed"')).toBe(2);
+    expect(count(s, "data-rain")).toBe(2);
+    expect(count(s, "data-sun")).toBe(4);
+    expect(s).not.toContain('data-mark="peak"');
+  });
+  it("予報の時間は網かけと点線、いまには値を書く。予報が無ければどちらも無い", async () => {
+    const s = await draw({ forecastFrom: 8, now: 7 });
+    expect(s).toContain('data-hatch="forecast"');
+    expect(count(s, 'data-line="forecast"')).toBe(1);
+    expect(s).toMatch(/いま(<!-- -->)? 18\.0℃/);
+    expect(await draw({ forecastFrom: 9, now: 8 })).toMatch(/いま<\/text>/);
+    const plain = await draw();
+    expect(plain).not.toContain("data-hatch");
+    expect(plain).not.toContain("data-now");
+  });
+});

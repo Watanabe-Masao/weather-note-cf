@@ -54,6 +54,9 @@
 .float-note[data-side="right"] .float-note-tip { left: calc(-1 * var(--space-2)); }
 .fig-hit { fill: transparent; pointer-events: all; cursor: pointer; }
 .fig-picked { fill: none; stroke: var(--ink-primary); stroke-width: var(--stroke-select); pointer-events: none; }
-/* 1 日の流れ：気温の線と、項目の帯を同じ時刻でそろえる（帯の左の名前の幅 34 と、線の左の数の幅 28 の差だけ線を右へ）。 */
-.day-flow { display: grid; gap: var(--space-1); min-width: 0; }
-.day-flow-line { padding-left: var(--space-3); }
+/* 1 日の流れ（線と色の面）：目が止まる数（最高・最低＝大、雨・いま＝小）、いまの縦線と白抜きの点。 */
+.day-curve-num { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-base); }
+.day-curve-rain { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-xs); }
+.day-curve-nowv { fill: var(--ink-primary); font-weight: var(--weight-regular); }
+.day-curve-now { stroke: var(--ink-primary); stroke-width: var(--stroke-hair); }
+circle.day-curve-now { stroke-width: var(--stroke-focus); }
