@@ -33,10 +33,8 @@ export const FIGURE = {
    * 線の下の面の濃さ（面の色に項目の色を混ぜる割合 %、上 → 下）、数の字の大きさと点。
    */
   dayCurve: { height: 196, top: 24, floor: 92, bottom: 112, sun: 7, sunGap: 8, rainBase: 168, rain: 30, area: [42, 0], text: 14, dot: 3.5, now: 5.5 },
-  /** 予報と実績の間の面（ずれ）の濃さ：面の色に項目の色を混ぜる割合 %（発表と実績の階段のグラフ）。 */
-  miss: 18,
-  /** 発表と実績の主役の図（IssueCurve）：高さ、天気の絵、降水確率の段の上端（100%）と下端（0%）、気温の線の上端と下端、右の実績の数の幅、数を線から離す量（上・下）。 */
-  issueCurve: { height: 246, icon: 20, popTop: 42, popBottom: 92, popGap: 30, top: 126, bottom: 214, gutter: 46, lift: 7, drop: 18 },
+  /** 発表と実績の主役の表（IssueTable）：天気の絵の大きさ。 */
+  issueTable: { icon: 20 },
   /** 値が無い・これから の印（点線）。 */
   dash: { none: "2 4", pending: "1.5 1.5", tick: "1 2" },
   /** 統計の図：箱の高さ（描く所に対する割合）、ヒストグラムの棒の太さ（列に対する割合）、散布図の高さと点。 */

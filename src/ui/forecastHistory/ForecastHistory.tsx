@@ -25,9 +25,10 @@ import { pickIssue, usePickedIssue } from "../../data/forecastPick";
 import { historyCache, useForecastHistory } from "../../data/historyCache";
 import { comparablePairs, dayChanges, shownChanges } from "../../../shared/forecastChanges";
 import { ChangeList } from "./ChangeList";
-import { IssueCurve } from "./IssueCurve";
+import { IssueTable } from "./IssueTable";
 import { FactCard } from "../figures/FactCard";
 import { DATA } from "../../design/tokens";
+import { FIGURE } from "../../design/figure";
 import { PointPicker } from "./PointPicker";
 import { corrected, latestAt, pointLabel } from "../../../shared/forecastPoint";
 import { RainAsOfCard } from "../RainAsOfCard";
@@ -149,11 +150,19 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
       <FactCard
         wide
         tone={DATA.hot}
-        label="予報の移り変わり"
+        label="予報はどう変わったか"
         answer={null}
-        figure={<IssueCurve slots={slots} actual={when === "past" && a ? (kind) => rangedTemps(kind, a, aPrev) : undefined} rain={when === "past" && dayRow && dayRow.type !== "forecast" && typeof dayRow.rain === "number" ? dayRow.rain : null} label="発表ごとの降水確率・最高・最低の予報と実績" />}
-        basis={when === "past" && a ? "点線＝予報　実線＝実績" : "点線＝予報（最高・最低）"}
-        note="上＝天気・降水確率"
+        figure={
+          <IssueTable
+            slots={slots}
+            actual={when === "past" && a ? (kind) => rangedTemps(kind, a, aPrev) : undefined}
+            rain={when === "past" && dayRow && dayRow.type !== "forecast" && typeof dayRow.rain === "number" ? dayRow.rain : null}
+            icon={dayRow && dayRow.type !== "forecast" ? <DayWeatherIcon row={dayRow} station={station} size={FIGURE.issueTable.icon} /> : null}
+            label="予報を出した日ごとの天気・最高・最低・降水確率"
+          />
+        }
+        basis="列＝予報を出した日"
+        note="▲▼＝前の発表から"
       />
       <ChangeList changes={changes} pairs={pairs} onPick={pickByHand} />
       <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} rainAt={rainAtPoint} />
