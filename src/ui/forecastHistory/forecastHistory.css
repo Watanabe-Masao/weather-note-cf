@@ -91,6 +91,8 @@
 .fh-hit-say b { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-lg); color: var(--fact-tone); white-space: nowrap; }
 .fh-hit-d { white-space: nowrap; }
 .fh-hit-basis { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); font-family: var(--font-numeric); }
+.fh-ctab .c.ch.wet { color: var(--data-rain); }
+.fh-rain-v { display: inline-flex; align-items: center; gap: var(--space-1); }
 .fh-wet { margin: 0; font-size: var(--size-base); }
 .fh-wet b { color: var(--data-rain); }
 .fh-focus-nopic.small { width: 40px; height: 40px; }
