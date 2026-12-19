@@ -70,7 +70,8 @@ describe("暦の季節の定義", () => {
       expect(k.seasonFrom <= k.from && k.to <= k.seasonTo, d).toBe(true);
       if (k.part !== prev.part) {
         changes++;
-        const i = KOYOMI_PARTS.findIndex((p) => p.name === prev.part);
+        const before = prev.part;
+        const i = KOYOMI_PARTS.findIndex((p) => p.name === before);
         expect(k.part, d).toBe(KOYOMI_PARTS[(i + 1) % 12].name);
         expect(k.from, d).toBe(d);
         expect(prev.to, d).toBe(d);
