@@ -48,20 +48,15 @@ describe("季節の中の最高気温の札", () => {
     expect(h).toContain("今日 18.0℃（予報）・今日の平年 13.8℃");
     expect(h).toContain(">予報<");
   });
-  it("確定の 9.6℃：交わる日が無く、1 年の端（1/24 の 11.8℃）から今日までの括弧", () => {
-    const { s, h } = html(day(T, "actual", 9.6, 2, 0));
-    expect(s.result.text).toBe("今日の最高気温は、いちばん寒いころの平年より低い");
-    expect(h).toContain('data-side="cold"');
-    expect(h).toContain('data-mark="extreme"');
-    expect(h).toContain(">1/24<");
-    expect(h).toContain(">11.8℃<");
-    expect(h).toMatch(/data-mark="today"[^>]*fill="var\(--data-cold\)"|data-mark="today"[^>]*fill="#/);
-    expect(h).toContain('aria-label="説明を開く"'); // 端は平年値の端で記録ではない、は ⓘ の中（STP-06）
+  it("確定の 9.6℃（1 年の平年の端より低い）は札を出さない（12/19 渡辺さん「これだけ不要」）", () => {
+    expect(card(day(T, "actual", 9.6, 2, 0))).toBeNull();
+    expect(card(day(T, "forecast", 9.6, 2, 0))).toBeNull();
+  });
+  it("夏の 36.0℃（1 年の平年の端より高い）も札を出さない（誤解を生みやすい、12/19 渡辺さん）", () => {
+    expect(card(day("2026-08-01", "actual", 36, 26, 0), "2026-08-01")).toBeNull();
   });
   it("図の窓はふだん −75〜+45 日、交点・端が近くか外なら入るまで広げる", () => {
     expect(curveWindow(card(day(T, "forecast", 18, 8, 0))!.c)).toMatchObject({ from: -75, to: 45 });
-    const low = curveWindow(card(day(T, "actual", 9.6, 2, 0))!.c);
-    expect([low.from, low.to, low.target]).toEqual([-75, 60, 36]);
     // 3/10 の 20℃ は 4 月の側：後ろへ広がる。窓は探した 183 日を越えない。
     const spring = curveWindow(card(day("2026-03-10", "actual", 22, 8, 0), "2026-03-10")!.c);
     expect(spring.target).toBeGreaterThan(35);
@@ -84,7 +79,6 @@ describe("季節の中の最高気温の札", () => {
     expect(card(day(T, "actual", 18, 8, 0))!.result.text).toBe("今日の最高気温は、11月下旬ごろの平年と同じくらい");
     expect(card(soFar(17.2))).toBeNull(); // ここまで 17.2℃ は段 +1（ふつうの差の内）
     expect(card(soFar(9.6))).toBeNull();
-    expect(card(day(T, "forecast", 9.6, 2, 0))!.result.text).toBe("今日の最高気温は、いちばん寒いころの平年より低くなる予報");
   });
   it("読み込み中（行・平年値が無い）と、ふつうの差（段 ±1）は出ない", () => {
     expect(card(null)).toBeNull();

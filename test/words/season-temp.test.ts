@@ -32,11 +32,12 @@ describe("一言（高知の本物の平年）", () => {
     expect(text(input("2026-12-19", 18.0, { kind: "lower" }))).toBe("ここまでの最高気温は、11月下旬ごろの平年と同じくらい");
     for (const w of SEASON_TEMP_WORDS) for (const f of Object.values(w.forms)) expect(f).not.toContain("平年並み");
   });
-  it("いちばん寒いころより低い：確定と予報だけ。ここまでの観測では言わない（T-ST14：予報から途中の観測に変わっても寒い札にしない）", () => {
-    expect(text(input("2026-12-19", 9.6))).toBe("今日の最高気温は、いちばん寒いころの平年より低い");
-    expect(text(input("2026-12-19", 9.6, { g: "forecast" }))).toBe("今日の最高気温は、いちばん寒いころの平年より低くなる予報");
+  it("1 年の平年の端より低い日は言わない（12/19 渡辺さん「いちばん寒いころの平年より低い」は不要）。寒い側のここまでも言わない（T-ST14）", () => {
+    expect(text(input("2026-12-19", 9.6))).toBeNull();
+    expect(text(input("2026-12-19", 9.6, { g: "forecast" }))).toBeNull();
     expect(text(input("2026-12-19", 9.6, { kind: "lower" }))).toBeNull();
     expect(text(input("2026-12-19", 13.0, { kind: "lower" }))).toBeNull(); // 午前の途中の観測（段は低い側）
+    expect(SEASON_TEMP_BY_ID.has("season.max.belowMin")).toBe(false);
   });
   it("T-ST01 ここまでの値が上がると言う季節が変わる：どの値でも「今日の最高気温」とは言わない", () => {
     const at18 = say(input("2026-12-19", 18.0, { kind: "lower" }));
@@ -67,11 +68,12 @@ describe("作った線での境目", () => {
     expect(SEASON_MIN_DAYS).toBe(14);
     expect(got).toEqual([[-13, false], [-14, true], [-15, true]]);
   });
-  it("T-ST11 1 年のいちばん高い平年とちょうど同じなら交点（「より高い」と言わない）、超えれば言う", () => {
+  it("T-ST11 1 年のいちばん高い平年とちょうど同じなら交点、超えれば言わない（端を越える言葉は不要、12/19 渡辺さん）", () => {
     const n = { station: ST, period: "t", max: new Map(ALL_MD.map((md) => [md, md === "08-10" ? 20 : 10])) } as SeasonNormals;
     expect(text(input("2026-12-19", 20, { normals: n, table: flatTable }))).toBe("今日の最高気温は、8月上旬ごろの平年と同じくらい");
-    expect(text(input("2026-12-19", 20.5, { normals: n, table: flatTable }))).toBe("今日の最高気温は、いちばん暑いころの平年より高い");
-    expect(text(input("2026-12-19", 20.5, { normals: n, table: flatTable, kind: "lower" }))).toBe("ここまでの最高気温は、すでにいちばん暑いころの平年より高い");
+    expect(text(input("2026-12-19", 20.5, { normals: n, table: flatTable }))).toBeNull();
+    expect(text(input("2026-12-19", 20.5, { normals: n, table: flatTable, kind: "lower" }))).toBeNull();
+    expect(SEASON_TEMP_WORDS.map((w) => w.id)).toEqual(["season.max.match", "season.max.match.soFar"]);
   });
   it("旬の境目（10・11・20・21 日）", () => {
     expect(["2026-11-10", "2026-11-11", "2026-11-20", "2026-11-21"].map(junOf)).toEqual(["11月上旬", "11月中旬", "11月中旬", "11月下旬"]);
@@ -93,9 +95,6 @@ describe("作った線での境目", () => {
       const loose = { ...r, conditions: r.conditions.filter((x) => x.id !== cond), forms: { ...r.forms, soFar: "x" } }; // 言い方の鍵の見張り（form）も外す
       expect(judgeWord(loose, i, { baseDate: base }).verdict, cond).toBe("satisfied");
     }
-    const lowCold = input("2026-12-19", 9.6, { kind: "lower" });
-    const below = SEASON_TEMP_BY_ID.get("season.max.belowMin")!;
-    expect(judgeWord({ ...below, conditions: below.conditions.filter((x) => x.id !== "value.whole"), forms: { ...below.forms, soFar: "x" } }, lowCold, { baseDate: "2026-12-19" }).verdict).toBe("satisfied");
   });
   it("主文はどの入力でも高々 1 つ（高知の本物で 1 年の毎日 × 8℃〜34℃）", () => {
     for (let k = 0; k < 365; k += 5)
