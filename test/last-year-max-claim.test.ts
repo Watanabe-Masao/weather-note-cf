@@ -46,6 +46,7 @@ describe("比べ（等しいは下回る・上回るに入れない）", () => {
     expect(c.high.dates).toEqual(["2025-12-10", "2025-12-17", "2025-12-24", "2025-12-31"]);
     expect(c.series).toHaveLength(31);
     expect(c.series[0]).toEqual({ date: "2025-12-04", v: 12 });
+    expect(c.gap).toEqual({ below: 0.5, above: null, soFarAbove: null });
   });
   it("ちょうど 12.0・15.0 は low・high（言葉は言わない側）", () => {
     expect(ok(claim(target(12))).side).toBe("low");
@@ -62,6 +63,8 @@ describe("今日の値の種類", () => {
   it("予報の行：保証は予報、ここまでの観測を一緒に持つ", () => {
     const c = ok(claim(target(11, { type: "forecast" }), window(), 12.4));
     expect([c.guarantee, c.valueKind, c.v, c.soFar, c.side, c.soFarSide]).toEqual(["forecast", "fixed", 11, 12.4, "below", "inside"]);
+    // 差は浮動小数の誤差を残さない（15.3 − 15.0 を 0.3000000000000007 にしない）
+    expect(ok(claim(target(16.1, { type: "forecast" }), window(), 15.3)).gap).toEqual({ below: null, above: 1.1, soFarAbove: 0.3 });
   });
   it("ここまでの観測が予報に届いた（lower）：観測の値なので soFar は持たない", () => {
     const t = target(15.4, { type: "forecast", observed: { upTo: 13, max: { n: 12 } } } as unknown as Partial<WeatherRow>);

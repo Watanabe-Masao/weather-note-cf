@@ -37,13 +37,17 @@ describe("去年のこの時期と比べる札", () => {
   it("確定 11.5℃：見出しは「最高気温」、一言は「低い」だけ太字、図は去年の線・いちばん低い線・塗りの今日、軸は去年の日付", () => {
     const { s, h } = html(day(T, "actual", 11.5, 4, 0));
     expect(s.result.text).toBe("今日の最高気温は、去年のこの時期のどの日よりも低い");
-    expect(h).toContain(">最高気温<");
+    expect(h).toContain(">最高気温　去年のこの時期と<");
+    expect(h).toContain(">今日<"); // 今日の点は去年の時間の軸の外の列
+    expect(h).toContain(">0.5℃</tspan><tspan style=\"fill:var(--ink-primary)\"> 低い<");
     expect(h).toContain("去年のこの時期のどの日<span class=\"ly-keep\">よりも<b>低い</b></span>");
     expect(h).toContain('data-mark="end"');
-    expect(h.match(/data-mark="end-day"/g)).toHaveLength(5);
+    expect(h.match(/data-mark="end-day"/g)).toHaveLength(1); // 輪は名前を付ける端の日だけ
+    expect(h).toContain('data-mark="range"');
     expect(h).toMatch(/data-mark="today"[^>]*fill="(?!var\(--surface-raised\))/);
     expect(h).toContain(">去年 12/4<");
     expect(h).toContain(">12/19<");
+    expect(h).not.toMatch(/<rect[^>]*fill="var\(--data/); // 気温は棒にしない
     expect(h).toContain(">1/3<");
     expect(h).toContain("今日 11.5℃・去年 12/4〜1/3 でいちばん低い 12.0℃（12/4 ほか 4 日）");
     expect(h).toContain(">観測<");

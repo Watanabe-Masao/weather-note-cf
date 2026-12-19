@@ -68,6 +68,8 @@ export type LastYearMaxClaim =
       high: LastYearEnd;
       side: LastYearSide;
       soFarSide: LastYearSide | null;
+      /** 外へ出た幅（表示の桁、正の数）：below＝去年のいちばん低い値 − 今日、above＝今日 − いちばん高い値。soFarAbove はここまでの観測の分。外でなければ null。 */
+      gap: { below: number | null; above: number | null; soFarAbove: number | null };
       /** 図に使う去年の日ごとの最高（WPE が使った値、古い順、31 日）。 */
       series: readonly { date: string; v: number }[];
     }
@@ -145,6 +147,12 @@ export function lastYearMaxClaimOf(p: LastYearMaxInput): LastYearMaxClaim {
     high,
     side: sideOf(v, low.v, high.v),
     soFarSide: soFar == null ? null : sideOf(soFar, low.v, high.v),
+    // 差は丸めの正本で桁にそろえる（両側とも 0.1℃ の刻みの上なので、丸める前の差と同じ。浮動小数の誤差を残さない）。
+    gap: {
+      below: v < low.v ? roundJma(low.v - v, CLAIM_DIGITS.max) : null,
+      above: v > high.v ? roundJma(v - high.v, CLAIM_DIGITS.max) : null,
+      soFarAbove: soFar != null && soFar > high.v ? roundJma(soFar - high.v, CLAIM_DIGITS.max) : null,
+    },
     series,
   };
 }
