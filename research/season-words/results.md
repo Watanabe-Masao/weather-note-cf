@@ -72,3 +72,26 @@
 | 秋・寒い | 7 | 冬 5 |
 
 - 季節名を言う日は 2 年で 44 日（札 100 日）。日中（最高）の 47 日と同じくらい。
+
+## 本番の判定で数え直す（count5.ts、12/20 外部実装レビュー SW-06）
+
+`npx tsx research/season-words/count5.ts research/standing-normal/data/kochi_normals_1991-2020.csv research/standing-normal/data/kochi_daily_2024-12_2026-11.csv`。
+主張 seasonTempClaimOf の picked と、言葉の層 sayOneOf の採用結果（主文の id）だけを数える。研究の側で交点を選び直さない（count3.ts はこれと別の選び方をしていた）。
+今日の最高は、日の主張と同じ形（今日 1 日の最高・確定の観測）で入口に渡す。平年値はこの研究の CSV（1991〜2020）。
+
+- 有効な日：729 日。CSV は 730 行で、最後の 2026-11-30 は値が空欄（数えない）。
+- 札の日：103 日（下の表の合計）。季節名を言う日（season.max.like）：47 日。count3.ts の表は夏・暖かいの 9 日（同じ夏なので季節名は言わない）を載せていなかったので 94 日に見えた。
+
+| 場合 | 札の日 | 季節名を言う日 | 主文（選び方） |
+|---|---|---|---|
+| 冬・暖かい | 23 | 春 23 | season.max.like（ahead） 23 |
+| 冬・寒い | 0 | 0 |  |
+| 春・暖かい | 24 | 夏 10 | season.max.match 14・season.max.like 10 |
+| 春・寒い | 9 | 冬 2 | season.max.match 7・season.max.like 2 |
+| 夏・暖かい | 9 | 0 | season.max.match 9 |
+| 夏・寒い | 7 | 春 5 | season.max.like 5・season.max.match 2 |
+| 秋・暖かい | 21 | 夏 2 | season.max.match 19・season.max.like 2 |
+| 秋・寒い | 10 | 冬 5 | season.max.match 5・season.max.like 5 |
+
+- 2 年で、冬の暖かい日に先の側の交点が無かった日（noAhead）は 0 日。冬のいちばん高い最高は 22.0℃。
+- 数えていないもの：札幌・東京・那覇（平年値が高知だけ）。

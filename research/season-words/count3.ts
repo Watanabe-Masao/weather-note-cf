@@ -1,5 +1,6 @@
 // 「春のような暖かさ」と気象の季節の名前で言う案を数える（12/19 渡辺さん）。交点の日の気象の季節（seasonOf）が今日の季節と違うときだけ言う。
 // 側の選び方は 冬の暖かさだけ先の側、ほかは近い方。
+// 12/20 外部実装レビュー SW-06：この数えは交点を研究の側で選び直していて、本番（主張の picked・言葉の層）と同じ判定ではない。数えの正本は count5.ts。
 // 使い方：npx tsx research/season-words/count3.ts <normals.json> <daily.csv>
 import { readFileSync } from "node:fs";
 import { seasonNormalsOf, seasonTempClaimOf, type SeasonCandidate } from "../../shared/claims/seasonTemp";

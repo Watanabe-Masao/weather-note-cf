@@ -12,11 +12,11 @@ import { feelOf, junOf, likeOf, SEASON_MIN_DAYS, SEASON_TEMP_BY_ID, SEASON_TEMP_
 
 const ST = "47893";
 const kochi = seasonNormalsOf(ST, "1991〜2020", readFileSync("research/standing-normal/data/kochi_normals_1991-2020.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(",")).map(([md, , max]) => ({ md: md!, max: Number(max) })))!;
-const claimOf = (v: number, kind: "fixed" | "lower" = "fixed", guarantee: "observed" | "forecast" = "observed") => ({ key: { place: ST, item: "max" }, value: { kind, v, unit: "℃" }, marks: {}, conds: {}, guarantee, source: "" }) as unknown as Claim;
+const claimOf = (v: number, kind: "fixed" | "lower" = "fixed", guarantee: "observed" | "forecast" = "observed", date = "2026-12-19") => ({ key: { place: ST, item: "max", grain: "day", side: "value", span: { from: date, to: date } }, value: { kind, v, unit: "℃" }, marks: {}, conds: {}, guarantee, source: "" }) as unknown as Claim;
 const ALL_MD = Array.from({ length: 366 }, (_, i) => addDays("2024-01-01", i).slice(5));
 const flatTable = [{ station: ST, period: { max: "t", min: "t", temp: "t" }, p: { max: ALL_MD.map(() => [1, 2, 3] as const), min: [], temp: [] } }] as unknown as typeof NORMAL_SPREAD;
 function input(today: string, v: number, o: { kind?: "fixed" | "lower"; g?: "observed" | "forecast"; normals?: SeasonNormals; table?: typeof NORMAL_SPREAD } = {}): SeasonTempInput {
-  const c = seasonTempClaimOf(today, claimOf(v, o.kind, o.g), o.normals ?? kochi, o.table ?? NORMAL_SPREAD);
+  const c = seasonTempClaimOf(today, claimOf(v, o.kind, o.g, today), o.normals ?? kochi, o.table ?? NORMAL_SPREAD);
   if (c.kind !== "ok") throw new Error(c.kind);
   return c;
 }
@@ -34,8 +34,8 @@ describe("一言（高知の本物の平年）", () => {
     expect(text(input("2026-10-20", 29.0, { g: "forecast" }))).toBe("今日の最高気温は、9月中旬ごろの平年と同じくらいになる予報");
     expect(text(input("2026-10-20", 29.0, { kind: "lower" }))).toBe("ここまでの最高気温は、9月中旬ごろの平年と同じくらい");
     // 冬の暖かい日は春の側を指し、季節名で言う（12/20）。ここまでの値は季節名を言わない。
-    expect(text(input("2026-12-19", 18.0))).toBe("今日は、春のような暖かさ");
-    expect(text(input("2026-12-19", 18.0, { g: "forecast" }))).toBe("今日は、春のような暖かさになる予報");
+    expect(text(input("2026-12-19", 18.0))).toBe("春のような暖かさ");
+    expect(text(input("2026-12-19", 18.0, { g: "forecast" }))).toBe("春のような暖かさになる予報");
     expect(text(input("2026-12-19", 18.0, { kind: "lower" }))).toBe("ここまでの最高気温は、3月下旬ごろの平年と同じくらい");
     for (const w of SEASON_TEMP_WORDS) for (const f of Object.values(w.forms)) expect(f).not.toContain("平年並み");
   });
@@ -116,9 +116,11 @@ describe("作った線での境目", () => {
   });
   it("T-ST11 1 年のいちばん高い平年とちょうど同じなら交点、超えれば言わない（端を越える言葉は不要、12/19 渡辺さん）", () => {
     const n = { station: ST, period: "t", max: new Map(ALL_MD.map((md) => [md, md === "08-10" ? 20 : 10])) } as SeasonNormals;
-    expect(text(input("2026-12-19", 20, { normals: n, table: flatTable }))).toBe("今日は、夏のような暑さ"); // 交点 8/10 は夏
+    // 12/19 は冬の暖かい日で、先の側の 8/10 は探す窓（183 日）の外：いちばん近い交点に戻るので季節名を言わず旬で言う（SW-02）。
+    expect(input("2026-12-19", 20, { normals: n, table: flatTable }).pickRule).toBe("noAhead");
+    expect(text(input("2026-12-19", 20, { normals: n, table: flatTable }))).toBe("今日の最高気温は、8月上旬ごろの平年と同じくらい");
     expect(text(input("2026-08-25", 20, { normals: n, table: flatTable }))).toBe("今日の最高気温は、8月上旬ごろの平年と同じくらい"); // 今日も交点も夏
-    expect(text(input("2026-09-19", 20, { normals: n, table: flatTable }))).toBe("今日は、夏のような暑さ"); // 9月は秋
+    expect(text(input("2026-09-19", 20, { normals: n, table: flatTable }))).toBe("夏のような暑さ"); // 9月は秋
     expect(text(input("2026-12-19", 20.5, { normals: n, table: flatTable }))).toBeNull();
     expect(text(input("2026-12-19", 20.5, { normals: n, table: flatTable, kind: "lower" }))).toBeNull();
     expect(SEASON_TEMP_WORDS.map((w) => w.id)).toEqual(["season.max.like", "season.max.match", "season.max.match.soFar"]);

@@ -70,7 +70,9 @@ export function curveWindow(c: Ok): { from: number; to: number; target: number }
   return { from, to, target };
 }
 
-export function SeasonCurve({ c, tone, label, past = [], like = false }: { c: Ok; tone: string; label: string; past?: readonly PastDot[]; like?: boolean }) {
+/** season：一言が言う季節名（言葉の層の bindings。季節名で言わない札は空）。図はこの季節を強調し、選び直さない（SW-03）。 */
+export function SeasonCurve({ c, tone, label, past = [], season = "" }: { c: Ok; tone: string; label: string; past?: readonly PastDot[]; season?: string }) {
+  const like = season !== "";
   const { from, to, target } = curveWindow(c);
   const days = c.series.filter((s) => s.k >= from && s.k <= to);
   const dots = past.filter((p) => p.k >= from && p.k < 0);
@@ -103,11 +105,17 @@ export function SeasonCurve({ c, tone, label, past = [], like = false }: { c: Ok
         const anchor = (x: number) => (x < g.x0 + 16 ? "start" : x > g.x1 - 16 ? "end" : "middle");
         const yv = Y(c.v);
         const ahead = c.picked != null && c.picked.pos > 0;
-        // 季節名で言う札：今日と交点の間で、気象の季節が変わる最初の日（暦の取り決め、主張の値ではない）。
+        const room = ahead ? x0 - g.x0 >= S.numRoom : g.x1 - S.right - x0 >= S.numRoom - S.right;
+        // 季節名で言う札：今日と交点の間で、気象の季節が変わる日を全部（暦の取り決めを描くだけ、主張の値ではない。SW-01）。
         const rep = c.picked?.rep ?? c.today;
         const inside = (d: string) => (ahead ? d > c.today && d <= rep : d <= c.today && d > rep);
-        const edge = like ? days.find((s, i) => days[i - 1] != null && inside(s.date) && seasonOf(s.date).name !== seasonOf(days[i - 1]!.date).name) : undefined;
+        const edges = like ? days.filter((s, i) => days[i - 1] != null && inside(s.date) && seasonOf(s.date).name !== seasonOf(days[i - 1]!.date).name) : [];
         const nameAt = (k: number) => seasonOf(addDays(c.today, k)).name;
+        const seasonLabel = (name: string, x: number, end: boolean) => (
+          <text key={`${name}${x}`} x={end ? x - 4 : x + 4} y={AX - 4} textAnchor={end ? "end" : "start"} className="chart-tick" fontWeight={name === season ? 700 : undefined} style={name === season ? { fill: tone } : undefined}>
+            {name}
+          </text>
+        );
         // これまでの日を、続いた日ごとの線に分ける（記録の無い日で切る）。
         const runs: PastDot[][] = [];
         for (const p of dots) {
@@ -150,13 +158,14 @@ export function SeasonCurve({ c, tone, label, past = [], like = false }: { c: Ok
               </text>
             )}
             {last?.k === -1 && <line data-mark="past-join" x1={X(-1)} x2={x0} y1={Y(last.v)} y2={yv} stroke={pastColor} strokeDasharray={FIGURE.dash.tick} style={{ strokeWidth: "var(--stroke-hair)" }} />}
-            {edge && (
-              <g data-mark="season-edge">
-                <line x1={X(edge.k)} x2={X(edge.k)} y1={AX - S.seasonTick} y2={AX} stroke="var(--line-strong)" style={{ strokeWidth: "var(--stroke-hair)" }} />
-                <text x={X(edge.k) - 4} y={AX - 4} textAnchor="end" className="chart-tick">{nameAt(edge.k - 1)}</text>
-                <text x={X(edge.k) + 4} y={AX - 4} className="chart-tick" fontWeight={700} style={{ fill: tone }}>{nameAt(edge.k)}</text>
+            {/* 境目ごとに印と右の季節名、最初の境目だけ左の季節名も（間の季節は 1 度だけ書く）。太字と項目の色は一言の季節だけ（SW-03）。 */}
+            {edges.map((e, n) => (
+              <g key={e.date} data-mark="season-edge" data-season={nameAt(e.k)}>
+                <line x1={X(e.k)} x2={X(e.k)} y1={AX - S.seasonTick} y2={AX} stroke="var(--line-strong)" style={{ strokeWidth: "var(--stroke-hair)" }} />
+                {n === 0 ? seasonLabel(nameAt(e.k - 1), X(e.k), true) : null}
+                {seasonLabel(nameAt(e.k), X(e.k), false)}
               </g>
-            )}
+            ))}
             {!like && c.picked && c.picked.pos !== 0 && (
               <rect data-mark="span" x={xt < x0 ? xt : x0} y={AX - S.span / 2} width={absOf(x0 - xt)} height={S.span} rx={S.span / 2} fill={tone} />
             )}
@@ -172,8 +181,8 @@ export function SeasonCurve({ c, tone, label, past = [], like = false }: { c: Ok
             )}
             <line x1={x0} x2={x0} y1={yv + S.now} y2={AX} stroke="var(--line-strong)" strokeDasharray={FIGURE.dash.tick} />
             <circle data-mark="today" cx={x0} cy={yv} r={S.now} fill={fc ? "var(--surface-raised)" : tone} stroke={tone} strokeDasharray={fc ? FIGURE.dash.pending : undefined} style={{ strokeWidth: "var(--stroke-select)" }} />
-            {/* 今日の数は、横の点線の無い側に書く（交わる日が先なら左）。 */}
-            <text x={ahead ? x0 - 9 : x0 + 9} y={yv + 4} textAnchor={ahead ? "end" : "start"} className="chart-tick" fontWeight={700} stroke="var(--surface-raised)" strokeWidth={S.halo} strokeLinejoin="round" paintOrder="stroke" style={{ fill: "var(--ink-primary)" }}>
+            {/* 今日の数は、横の点線の無い側に書く（交わる日が先なら左）。その側に字の幅が無ければ点の上に（320 幅で欠けない）。 */}
+            <text x={!room ? x0 : ahead ? x0 - 9 : x0 + 9} y={room ? yv + 4 : yv - 10} textAnchor={!room ? "middle" : ahead ? "end" : "start"} className="chart-tick" fontWeight={700} stroke="var(--surface-raised)" strokeWidth={S.halo} strokeLinejoin="round" paintOrder="stroke" style={{ fill: "var(--ink-primary)" }}>
               {c1(c.v)}
             </text>
             <text x={x0} y={AX + 14} textAnchor="middle" className="chart-tick" fontWeight={700} style={{ fill: "var(--ink-primary)" }}>
@@ -192,6 +201,9 @@ const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const MORE =
   "平年は 1991〜2020 年の平年値（気象庁）の日ごとの最高気温です。帯は、その時季に平年との差の半分が収まる幅（ふつうの幅）です。細い線は、これまでの日の最高気温（確定した観測）です。";
 
+/** 季節名で言う札の ⓘ に足す（外部実装レビュー 5 章：季節名は気象の分類で、体感の判定ではない）。 */
+const MORE_SEASON = "季節名は、最高気温が同じくらいになる平年の日を、春（3〜5 月）・夏（6〜8 月）・秋（9〜11 月）・冬（12〜2 月）の 3 か月ごとの季節に当てはめたものです。";
+
 export function SeasonTile({ c, result, past = [] }: { c: Ok; result: Accepted; past?: readonly PastDot[] }) {
   const b = result.bindings;
   const warm = b.side === "warm";
@@ -205,16 +217,17 @@ export function SeasonTile({ c, result, past = [] }: { c: Ok; result: Accepted; 
         tag={<span className="nw-src">{c.guarantee === "forecast" ? "予報" : "観測"}</span>}
         answer={
           <span className="st-lead" data-side={warm ? "warm" : "cold"}>
+            {b.srHead ? <span className="sr-only">{String(b.srHead)}</span> : null}
             {String(b.head)}
             <b>{String(b.word)}</b>
             {String(b.tail)}
           </span>
         }
         figure={
-          <SeasonCurve c={c} tone={tone} label={String(b.speech)} past={past} like={Boolean(b.basis)} />
+          <SeasonCurve c={c} tone={tone} label={String(b.speech)} past={past} season={b.basis ? String(b.season) : ""} />
         }
         basis={
-          <InfoNote className="nw-lines" more={MORE}>
+          <InfoNote className="nw-lines" more={b.basis ? `${MORE}${MORE_SEASON}` : MORE}>
             {b.basis ? (
               <>
                 <span className="st-basis">{String(b.basis)}</span>
