@@ -102,6 +102,11 @@ export interface PairDiff {
     /** 相手の無い日のうち、値を足した確定前の日（暦の差だけの印。共通の日の差には付けない。12/15 意味の鍵の再審査 K2-05・R07）。 */
     provisional: string[];
   };
+  /**
+   * 数えた日（日数の意味 agg.count だけ、12/19 今月の雨の日の札 外部設計レビュー MR-05・5 章）：組にした日のうち、演算が閾値以上として数えた日（両側、日の順）。
+   * 画面の図・読み上げが、同じ答えから「どの日を数えたか」を言う（画面で数え直さない）。件数は a・b と同じ。
+   */
+  counted?: { a: string[]; b: string[] };
 }
 
 /** 組が足りないときの答え：実際の組の数・予定の組の数と、判明した採用の組（両側の日）。 */
@@ -173,7 +178,13 @@ export function pairDiffOf(
   const usedA = sa.points.filter((_, i) => paired[i]).map((p) => p.t);
   const usedB = sb.points.filter((_, i) => paired[i]).map((p) => p.t);
   const provisional = [...new Set([...usedA.filter((t) => provA.has(t)), ...usedB.filter((t) => provB.has(t))])].sort();
-  return { answer, result: { a, b, d: a - b, pairs, expected, used: { a: usedA, b: usedB, provisional } } };
+  // 数えた日：演算と同じ使える点（usable）の上で、同じ閾値（台帳の params）以上の日。日数の意味だけ。
+  const atLeast = (params as Record<string, number>).atLeast;
+  const countedOf = (s: Series) => usable(masked(s), op).points.filter((p) => p.v >= atLeast).map((p) => p.t);
+  const countedAB = op.id === "agg.count" && typeof atLeast === "number" ? { a: countedOf(sa), b: countedOf(sb) } : null;
+  if (countedAB && (countedAB.a.length !== a || countedAB.b.length !== b)) throw new Error(`組でそろえた差：数えた日が日数と合わない（${meaning}）`);
+  const counted = countedAB ? { counted: countedAB } : {};
+  return { answer, result: { a, b, d: a - b, pairs, expected, used: { a: usedA, b: usedB, provisional }, ...counted } };
 }
 
 /**

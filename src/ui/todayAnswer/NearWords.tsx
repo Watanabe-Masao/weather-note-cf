@@ -1,36 +1,43 @@
-// 前後の日との言葉（12/18 渡辺さん「今日の画面においてください」）：言葉の層（shared/words）の言葉を「今日」のページに出す。
-// 言葉は台帳の条件を通ったものだけ（成り立たない・分からないときは、その行を出さない）。文は台帳の言い方そのまま（ここで言い換えない）。
-// 3 つ：今日ここまでの最高と昨日の同じ時刻まで（X1 の比べ、ひと目の差の棒と同じ材料）・明日の最高の予報と今日・1 mm 以上の雨が無い日の続き（昨日まで）。
-// 4 つ目（R4 の順 8）：最低気温と今冬のいちばん低い最低気温（今日ここまで・昨日。冬の間だけ、10.4 の言葉）。
-// 置き場所は概要の札の下（あとから出ても上の札が動かない）。面は作らない（比べの要約の面の中、面を 3 重にしない design-system 4.13）。
-// 文字の大きさ・色は今日の答えの 1 行（.ta-ahead）と同じ。数だけ太く（まとめの文と同じ、InsightList）。
-// 雨の続きは「数えた日を見る」で、数えた日を 1 日ずつ並べる（12/18 渡辺さん「正しくカウントされてるか確認したい」）。並べるのは
-// 演算が実際に使った値（Finding.evidence）と外した日とわけ（Finding.excluded）、確定前の日（入口の facts）だけで、ここで数え直さない。
+// 前後の日と比べて（12/18 渡辺さん「今日の画面においてください」）：言葉の層（shared/words）の言葉を「今日」のページに出す。
+// 12/19 渡辺さん「伝えたいことが主役。その一言をいちばん伝えやすくする形を必然として」：札ごとに伝えたいことを 1 つ決め、一言（台帳の文のまま）と
+// それを見せる図（nearCards.tsx）にする。雨＝しばらく降っていない（数珠）、最高＝暖かさの流れ（3 点の線）、最低＝今冬いちばんの冷え込みに近い（今冬の線）。
+// 札に出す境目は言葉の層が持つ（雨 3 日から・最低 あと 2℃ 以内）。言葉は台帳の条件を通ったものだけで、ここで言い換えない・数え直さない。
+// 置き場所は概要の札の下（あとから出ても上の札が動かない）。
 import { useEffect, useState } from "react";
 import { addDays, daysBetween } from "../../../shared/dates";
 import { formatNumber } from "../../../shared/numbers";
-import { RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, type StreakInput } from "../../../shared/words/rainDry";
-import { MAX_NEAR_BY_ID } from "../../../shared/words/maxNear";
-import { MIN_LOW, MIN_LOW_BY_ID } from "../../../shared/words/minLow";
+import { RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, rainDryCardShown, type StreakInput } from "../../../shared/words/rainDry";
+import { MIN_LOW, MIN_LOW_BY_ID, minLowCardShown } from "../../../shared/words/minLow";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
 import { aggregateOf } from "../../../shared/wpe/publicPeriod";
-import { nearAll } from "../../../shared/x1/near";
 import { aggDayOf } from "../../bandRow";
 import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
-import { useX1Hours, x1InputOf } from "../../data/x1/input";
+import { useX1Hours } from "../../data/x1/input";
+import { UNIT } from "../../design/format";
+import { DATA } from "../../design/tokens";
+import { FactCard } from "../figures/FactCard";
 import { Button, Glyph } from "../kit";
 import { useNearTime } from "../nearBars/nearPick";
-import { minLowInputOf, minLowNeed } from "./minLowInput";
+import { maxCardOf } from "./maxLines";
+import { minLowDates, minLowInputOf, minLowNeed, winterLineOf } from "./minLowInput";
+import { type Bead, RainBeads, Say, WarmthFlow, WinterLow } from "./nearCards";
 import { type RainDay, rainDaysOf } from "./rainDays";
+import { SunSplit, SunTurn } from "./sunCards";
+import { MonthRainTile } from "./monthRainCard";
+import { SeasonTile, seasonCardOf, seasonPastDates, seasonPastOf } from "./seasonCard";
+import { LastYearTile, lastYearCardOf, lastYearNeed } from "./lastYearCard";
+import { useNormals } from "../../data/normals";
+import { monthRainDates, monthRainInputOf } from "./monthRainInput";
+import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN } from "../../../shared/words/monthRainDays";
+import { solsticeClaimOf } from "../../../shared/claims/solstice";
+import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, splitOfOrigin } from "../../../shared/words/solstice";
 import "./todayAnswer.css";
 
 /** 雨の続きを数える日の数（昨日までの 30 日。頭まで続けば「少なくとも 30 日」）。 */
 export const RAIN_DAYS = 30;
 const OWNER = "today-words";
-const TODAY_VS_YESTERDAY = ["temp.max.todayVsYesterday.higher", "temp.max.todayVsYesterday.lower", "temp.max.todayVsYesterday.same"];
 const MIN_LOW_IDS = MIN_LOW.map((r) => r.id);
-const TOMORROW_VS_TODAY = ["temp.max.tomorrowVsToday.higher", "temp.max.tomorrowVsToday.lower", "temp.max.tomorrowVsToday.same"];
 
 /** 雨の続きの言葉の入力（入口 aggregateOf の答えと呼んだ引数）。読み込み中・作れないときは null。 */
 export function rainInputOf(store: WeatherStore, station: string, today: string): StreakInput | "loading" | null {
@@ -44,13 +51,12 @@ export function rainInputOf(store: WeatherStore, station: string, today: string)
 }
 
 const said = (r: WordResult) => (r.kind === "accepted" ? r.text : null);
-/** 数（と単位）を太く。 */
-const emph = (t: string) => t.split(/(\d+(?:\.\d+)?(?:〜\d+)?(?:℃| 日| 時))/).map((p, n) => (n % 2 ? <b key={n}>{p}</b> : p));
 
 export function NearWords({ store, station, today }: { store: WeatherStore | null; station: string; today: string }) {
   const { nowT, now } = useNearTime(station, today, today);
   useX1Hours(store, "today", station, today, today, nowT);
-  const need = [...new Set([...Array.from({ length: RAIN_DAYS }, (_, i) => addDays(today, i - RAIN_DAYS)), ...minLowNeed(today)])].sort().join(",");
+  const normals = useNormals(station);
+  const need = [...new Set([...Array.from({ length: RAIN_DAYS }, (_, i) => addDays(today, i - RAIN_DAYS)), ...minLowNeed(today), ...monthRainDates(today).a, ...monthRainDates(today).b, ...seasonPastDates(today), ...lastYearNeed(today)])].sort().join(",");
   useEffect(() => {
     if (!store) return;
     store.prefetch(station, need.split(","), OWNER, Priority.Prefetch);
@@ -58,141 +64,193 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   }, [store, station, need]);
   if (!store) return null;
   const ctx = { baseDate: today };
-  const all = nearAll(x1InputOf(store, station, today, today, now), today, today);
   const rain = rainInputOf(store, station, today);
   const rainIn = rain && rain !== "loading" ? rain : null;
-  const streak = rainIn ? said(sayOneOf(RAIN_DRY_STREAK, RAIN_DRY_BY_ID, rainIn, ctx)) : null;
-  // 最後の雨の日の言葉は、続きの言葉が出たときだけ添える（同じ主張から。頭まで続けば「確かめられていません」に縮む）。
-  const last = rainIn && streak ? said(sayOneOf(RAIN_DRY_LAST, RAIN_DRY_BY_ID, rainIn, ctx)) : null;
-  const maxLines = [said(sayOneOf(TODAY_VS_YESTERDAY, MAX_NEAR_BY_ID, { compared: all[1]! }, ctx)), said(sayOneOf(TOMORROW_VS_TODAY, MAX_NEAR_BY_ID, { compared: all[2]! }, ctx))].filter((t): t is string => t != null);
-  // 今冬の最低：今日ここまでの言葉と、昨日の言葉（どちらも成り立つときだけ。冬でなければ条件が止める）。
-  const minLine = (d: string) => {
-    const i = minLowInputOf(store, station, d);
-    return i && i !== "loading" ? said(sayOneOf(MIN_LOW_IDS, MIN_LOW_BY_ID, i, ctx)) : null;
-  };
-  const minLines = [minLine(today), minLine(addDays(today, -1))].filter((t): t is string => t != null);
-  if (!streak && !maxLines.length && !minLines.length) return null;
+  const streakR = rainIn ? sayOneOf(RAIN_DRY_STREAK, RAIN_DRY_BY_ID, rainIn, ctx) : null;
+  // 雨は続きが RAIN_DRY_CARD_FROM 日からだけ札に（12/19 渡辺さん）。最後の雨の日の言葉は根拠の行に（同じ主張から）。
+  const rainShown = rainIn && streakR && rainDryCardShown(streakR) ? { input: rainIn, say: said(streakR)!, last: said(sayOneOf(RAIN_DRY_LAST, RAIN_DRY_BY_ID, rainIn, ctx)) } : null;
+  const max = maxCardOf(store, station, today, now);
+  const min = minCardOf(store, station, today);
+  const sun = sunCardOf(station, today);
+  const month = monthRainCardOf(store, station, today);
+  // 季節の中の最高気温（12/19 渡辺さん T4）：今日の最高は今日のページの最高の札と同じ行の同じ主張（dayValueClaim、STP-09）。
+  const season = seasonCardOf(today, station, store.getDay(station, today).row ?? null, normals);
+  // 去年のこの時期と比べる（12/19）：今日の最高は同じ行の同じ主張。去年の窓の 31 日がそろったときだけ。
+  const lastYear = lastYearCardOf(store, station, today);
+  if (!rainShown && !month && !max && !season && !lastYear && !min && !sun) return null;
   return (
     <section className="near-words" aria-label="前後の日と比べて">
       <p className="ta-head">前後の日と比べて</p>
       <div className="nw-tiles">
-        {streak && rainIn && <RainTile input={rainIn} today={today} streak={streak} last={last} />}
-        {maxLines.length > 0 && (
-          <div className="dg-tile wide nw-tile" data-key="max">
-            <div className="btn quiet dg-tile-btn static">
-              <span className="dg-tile-head">
-                <span className="nw-lab">最高気温</span>
-                <span>昨日・明日と</span>
-              </span>
-              {maxLines.map((t) => (
-                <p key={t} className="nw-say">
-                  {emph(t)}
-                </p>
-              ))}
-            </div>
+        {rainShown && <RainTile input={rainShown.input} say={rainShown.say} last={rainShown.last} />}
+        {month && <MonthRainTile input={month.input} result={month.result} />}
+        {max && (
+          <div className="nw-tile" data-key="max">
+            <FactCard
+              wide
+              tone={DATA.hot}
+              label="最高気温"
+              tag={<span className="nw-src">{max.points ? "観測と予報" : "観測・予報"}</span>}
+              answer={<Say text={max.say} />}
+              {...(max.points ? { figure: <WarmthFlow color={DATA.hot} label="昨日・今日・明日の最高気温" points={max.points} /> } : {})}
+              {...(max.basis.length ? { basis: <Lines lines={max.basis} /> } : {})}
+            />
           </div>
         )}
-        {minLines.length > 0 && (
-          <div className="dg-tile wide nw-tile" data-key="min">
-            <div className="btn quiet dg-tile-btn static">
-              <span className="dg-tile-head">
-                <span className="nw-lab">最低気温</span>
-                <span>今冬と</span>
-              </span>
-              {minLines.map((t) => (
-                <p key={t} className="nw-say">
-                  {emph(t)}
-                </p>
-              ))}
-            </div>
+        {season && <SeasonTile c={season.c} result={season.result} past={seasonPastOf(today, station, (d) => store.getDay(station, d).row ?? null)} />}
+        {lastYear && <LastYearTile c={lastYear.c} result={lastYear.result} />}
+        {min && (
+          <div className="nw-tile" data-key="min">
+            <FactCard
+              wide
+              tone={DATA.cold}
+              label="最低気温"
+              tag={<span className="nw-src">観測</span>}
+              answer={<Say text={min.say} />}
+              {...(min.line ? { figure: <WinterLow color={DATA.cold} label="今冬の毎日の最低気温" {...min.line} /> } : {})}
+            />
           </div>
         )}
+        {sun && <SunTile {...sun} />}
       </div>
     </section>
   );
 }
 
-const WHY: Record<string, string> = { pending: "予報", doubtful: "疑問値", insufficient: "資料不足", absent: "記録なし", missing: "記録なし" };
-const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+/** 今月の雨の日（12/19 渡辺さん S1）：組の差の入力が言葉の層の条件を通ったときだけ。雨の続きの札の下に並べる（MR-11：別の問い）。 */
+function monthRainCardOf(store: WeatherStore, station: string, today: string) {
+  const input = monthRainInputOf(store, station, today); // 時計は月の概要と同じ（now を渡さない、MR-05）
+  if (!input || input === "loading") return null;
+  const result = sayOneOf(MONTH_RAIN_MAIN, MONTH_RAIN_BY_ID, input, { baseDate: today });
+  return result.kind === "accepted" ? { input, result } : null;
+}
 
-/** 昨日を 1 とした何日前（暦の日数。左端の札）。 */
-const agoOf = (d: string, today: string) => daysBetween(d, today).length - 1;
+/** 朝と夕方の折り返し（冬至のころ、12/19 渡辺さん）：計算の主張から、期間の中の日だけ。主文・添える行・分けの見出しは言葉の層から。 */
+function sunCardOf(station: string, today: string) {
+  const c = solsticeClaimOf(today, station);
+  if (c.kind !== "ok") return null;
+  const r = sayOneOf(SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, c, { baseDate: today });
+  if (r.kind !== "accepted") return null;
+  const origin = SOLSTICE_WORDS_BY_ID.get(r.wordId)!.origin;
+  const days = c.series.filter((d) => d.date >= c.marks.figureFrom && d.date <= c.marks.figureTo);
+  return { c, say: r.text, note: String(r.bindings.note), lead: String(r.bindings.lead), speech: String(r.bindings.speech), split: splitOfOrigin(c, origin), days };
+}
 
-/**
- * 数えた日の箱の並び（12/18 渡辺さんの見本「12日前 … 昨日」）：1 日 1 箱、左端は最後の 1 mm 以上の日（雨の色で塗る）か期間の頭、右端は昨日。
- * 数えた日は沈んだ面の箱、分からない日は点線の箱。箱は 7 列より細くしない（日が少なくても大きくならない）。端の札は箱の列にそろえる。
- */
-function RainStrip({ days, today }: { days: readonly RainDay[]; today: string }) {
-  const first = days[0];
-  if (!first) return null;
-  const n = days.length;
-  const cols = { gridTemplateColumns: `repeat(${Math.max(n, 7)}, minmax(0, 1fr))` };
-  const from = agoOf(first.date, today) === 1 ? "昨日" : `${agoOf(first.date, today)}日前`;
+function SunTile({ c, say, note, lead, speech, split, days }: NonNullable<ReturnType<typeof sunCardOf>>) {
   return (
-    <div className="nw-strip" aria-hidden="true">
-      <span className="nw-ends" style={cols}>
-        {n >= 4 ? (
-          <>
-            <span>{from}</span>
-            <span className="nw-end-last" style={{ gridColumn: n }}>
-              昨日
-            </span>
-          </>
-        ) : (
-          <span className="nw-end-all">{n > 1 ? `${from} 〜 昨日` : from}</span>
-        )}
-      </span>
-      <span className="nw-boxes" style={cols}>
-        {days.map((d) => (
-          <span key={d.date} className="nw-box" data-role={d.role} data-prov={d.provisional || undefined} />
-        ))}
-      </span>
+    <div className="nw-tile" data-key="sun">
+      <FactCard
+        wide
+        tone={DATA.sun}
+        label="日の長さ"
+        tag={<span className="nw-src">計算</span>}
+        answer={
+          <span className="nw-sun-say">
+            <Say text={say} />
+            <span className="nw-note">{note}</span>
+          </span>
+        }
+        figure={
+          <span className="nw-sun-fig">
+            <SunTurn days={days} today={c.today.date} solstice={c.solstice.date} setTurn={{ date: c.setTurn.date, minute: c.setTurn.shown.minute }} riseTurn={{ date: c.riseTurn.date, minute: c.riseTurn.shown.minute }} riseFlat={{ from: c.marks.riseFlatFrom, to: c.marks.riseFlatTo }} color={DATA.sun} label="日の入りと日の出の時刻の流れ" />
+            <SunSplit lead={lead} morning={split.morning} evening={split.evening} day={split.day} />
+            <span className="sr-only">{speech}</span>
+          </span>
+        }
+        basis={<Lines lines={[`日の出・日の入りは計算・冬至 ${md(c.solstice.date)} ${c.solstice.at.replace(/^0/, "")}（${c.solstice.source === "naoj" ? "暦要項" : "計算"}）`]} />}
+      />
     </div>
   );
 }
 
+const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+
+function Lines({ lines }: { lines: readonly string[] }) {
+  return (
+    <span className="nw-lines">
+      {lines.map((l) => (
+        <span key={l}>{l}</span>
+      ))}
+    </span>
+  );
+}
+
+interface MinCard {
+  say: string;
+  line: Omit<Parameters<typeof WinterLow>[0], "color" | "label"> | null;
+}
 /**
- * 雨の続きの札（1日の概要と同じ沈んだ面の札 .dg-tile、横いっぱい）：上に項目名（降水の色）と「昨日までの観測」、箱の並び、言葉（数だけ大きく）、
- * 最後の雨の日の言葉、数え方の一言。「数えた日を見る」で日ごとの量と扱い。
+ * 最低気温の札（12/19 渡辺さん「伝えたいことが主役」）：伝えたいことは今冬いちばんの冷え込みに近い・並んだ・下回った。
+ * 今日ここまでを先に、言えなければ昨日。札に出すかは言葉の層の境目（minLowCardShown、あと 2℃ 以内）。図は今冬の線と記録の横線。
  */
-function RainTile({ input, today, streak, last }: { input: StreakInput; today: string; streak: string; last: string | null }) {
+function minCardOf(store: WeatherStore, station: string, today: string): MinCard | null {
+  for (const [d, name] of [[today, "今日ここまで"], [addDays(today, -1), "昨日"]] as const) {
+    const i = minLowInputOf(store, station, d);
+    if (!i || i === "loading") continue;
+    const r = sayOneOf(MIN_LOW_IDS, MIN_LOW_BY_ID, i, { baseDate: today });
+    if (r.kind !== "accepted" || !minLowCardShown(r)) continue;
+    const low = i.claim.conds.lowest;
+    const values = winterLineOf(store, station, d, i);
+    const from = minLowDates(d)[0];
+    const recordI = low && from ? daysBetween(from, low.t).length - 1 : -1;
+    const line =
+      values && low && from && recordI >= 0 && typeof i.claim.conds.pairB === "number"
+        ? { values, record: { i: recordI, v: i.claim.conds.pairB, date: low.t }, target: { i: values.length - 1, name }, gap: r.wordId.endsWith(".toRecord") ? `${r.bindings.x}${UNIT.temp}` : null, startLabel: md(from) }
+        : null;
+    return { say: r.text, line };
+  }
+  return null;
+}
+
+const WHY: Record<string, string> = { pending: "予報", doubtful: "疑問値", insufficient: "資料不足", absent: "記録なし", missing: "記録なし" };
+
+
+/** 数珠の粒：最後の 1 mm 以上の日（左端）から昨日まで。端の字は左端の日付と「昨日」。 */
+const beadsOf = (days: readonly RainDay[]): Bead[] =>
+  days.map((d, i) => ({ role: d.role, ...(i === 0 ? { label: md(d.date) } : i === days.length - 1 ? { label: "昨日" } : {}) }));
+
+/**
+ * 雨の続きの札（12/19 渡辺さん「伝えたいことが主役」）：伝えたいことは「しばらく雨が降っていない」。一言は台帳の続きの言葉、図は数珠、
+ * 根拠は最後の雨の日の言葉。「数えた日を見る」で日ごとの量と扱い（12/18 渡辺さん「正しくカウントされてるか確認したい」）。
+ */
+function RainTile({ input, say, last }: { input: StreakInput; say: string; last: string | null }) {
   const [open, setOpen] = useState(false);
   const days = rainDaysOf(input);
   return (
-    <div className="dg-tile wide nw-tile" data-key="rain">
-      <div className="btn quiet dg-tile-btn static">
-        <span className="dg-tile-head">
-          <span className="nw-lab">雨</span>
-          <span>昨日までの観測</span>
-        </span>
-        <RainStrip days={days} today={today} />
-        <p className="nw-say nw-lead">{emph(streak)}</p>
-        {last && <p className="dg-s">{last}</p>}
-        <p className="dg-s">日の降水量 1 mm 以上を「雨の日」として数えます。</p>
+    <div className="nw-tile" data-key="rain">
+      <FactCard
+        wide
+        tone={DATA.rain}
+        label="雨"
+        tag={<span className="nw-src">昨日までの観測</span>}
+        answer={<Say text={say} />}
+        figure={<RainBeads beads={beadsOf(days)} color={DATA.rain} label="最後の雨の日から昨日まで" />}
+        {...(last ? { basis: last } : {})}
+      >
         <div className="nw-check">
           <Button size="sm" kind="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
             <Glyph name={open ? "up" : "down"} size="12px" />
             {open ? "数えた日を閉じる" : "数えた日を見る"}
           </Button>
-      {open && (
-        <>
-          <ol className="nw-days" aria-label="数えた日">
-            {days.map((d) => (
-              <li key={d.date} className="nw-day" data-role={d.role}>
-                <span className="nw-date">{md(d.date)}</span>
-                <span className="nw-mm">{d.mm == null ? (WHY[d.why ?? ""] ?? "") : formatNumber(d.mm, 1)}</span>
-                <span className="nw-tag">{d.role === "edge" ? "雨の日" : d.role === "unknown" ? "分からない" : d.provisional ? "速報" : "数えた"}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="nw-legend">
-            単位は mm。枠のある日が「1 mm 以上の雨が無い日」として数えた日（{days.filter((d) => d.role === "counted").length} 日）。
-            {days.some((d) => d.role === "edge") ? "左端はその前の 1 mm 以上の日。" : `${md(input.frame.from)} より前は数えていない。`}
-          </p>
-        </>
-      )}
+          {open && (
+            <>
+              <ol className="nw-days" aria-label="数えた日">
+                {days.map((d) => (
+                  <li key={d.date} className="nw-day" data-role={d.role}>
+                    <span className="nw-date">{md(d.date)}</span>
+                    <span className="nw-mm">{d.mm == null ? (WHY[d.why ?? ""] ?? "") : formatNumber(d.mm, 1)}</span>
+                    <span className="nw-tag">{d.role === "edge" ? "雨の日" : d.role === "unknown" ? "分からない" : d.provisional ? "速報" : "数えた"}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="nw-legend">
+                日の降水量 1 mm 以上を「雨の日」として数えます。単位は mm。枠のある日が「1 mm 以上の雨が無い日」として数えた日（{days.filter((d) => d.role === "counted").length} 日）。
+                {days.some((d) => d.role === "edge") ? "左端はその前の 1 mm 以上の日。" : `${md(input.frame.from)} より前は数えていない。`}
+              </p>
+            </>
+          )}
         </div>
-      </div>
+      </FactCard>
     </div>
   );
 }

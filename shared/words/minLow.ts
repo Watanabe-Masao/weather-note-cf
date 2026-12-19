@@ -138,3 +138,16 @@ export const MIN_LOW: readonly WordRule<MinLowInput>[] = [
   rule("temp.min.yesterday.lowestOfChecked", "yesterday", [kind("lower"), checked("lower")], "昨日の最低気温は、今冬の確かめられた日の中でいちばん低い値でした"),
 ];
 export const MIN_LOW_BY_ID: ReadonlyMap<string, WordRule<MinLowInput>> = new Map(MIN_LOW.map((r) => [r.id, r]));
+
+/**
+ * 札に出す差の上限（12/19 渡辺さん 決定、案 C）：言葉の種類＝言う価値の境目（事実の判定ではない）。
+ * 「あと x℃」は見せる差 x がこの値以下のときだけ札にする。並んだ・下回った・確かめた日でいちばん低いは差に関係なく出す。
+ * 「少なくとも x℃」は本当の差がもっと大きいかもしれないので札にしない（近いと言えない）。
+ */
+export const MIN_LOW_CARD_WITHIN = 2;
+export const minLowCardShown = (r: { kind: string; wordId?: string; bindings?: Record<string, string | number> }): boolean => {
+  if (r.kind !== "accepted" || !r.wordId) return false;
+  if (r.wordId.endsWith(".toRecord.atLeast")) return false;
+  if (r.wordId.endsWith(".toRecord")) return Number(r.bindings?.x) <= MIN_LOW_CARD_WITHIN;
+  return true;
+};

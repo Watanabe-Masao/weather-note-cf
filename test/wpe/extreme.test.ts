@@ -59,13 +59,20 @@ describe("いちばん高い値（lowest 0）", () => {
 });
 
 describe("意味の台帳と公開の入口（aggregateOf）", () => {
-  it("period.lowestMin は最低気温のいちばん低い値（最高の意味は使う所ができてから）", () => {
+  it("period.lowestMin は最低気温のいちばん低い値。最高の意味は去年のこの時期の札（12/19）から", () => {
     const ds = days([3.4, 0.2, null, 2, 1, 4]);
     const a = aggregateOf("period.lowestMin", "47893", ds, FRAME);
     const fa = a.result && "finding" in a.result ? a.result.finding : undefined;
     expect([a.answer.ok, fa?.claim.v, fa?.upper]).toEqual([true, 0.2, ["v"]]);
     expect(a.adoption?.excluded).toEqual([{ date: "2026-12-03", why: "行が無い" }]);
-    expect(aggregateOf("period.highestMax", "47893", ds, FRAME).answer.ok).toBe(false);
+    const fin = (id: string) => {
+      const r = aggregateOf(id, "47893", ds, FRAME).result;
+      return r && "finding" in r ? [r.finding.claim.v, r.finding.upper ?? r.finding.lower] : null;
+    };
+    // 最高（min＋10）は 13.4・10.2・無し・12・11・14。欠けがあるので、いちばん低い値は上限・高い値は下限。
+    expect(fin("period.lowestMax")).toEqual([10.2, ["v"]]);
+    expect(fin("period.highestMax")).toEqual([14, ["v"]]);
+    expect(aggregateOf("period.highestMin", "47893", ds, FRAME).answer.ok).toBe(false);
   });
 });
 

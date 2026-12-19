@@ -1707,8 +1707,8 @@
      "id": "Y12-a",
      "why": "組の差が使った組を持たない（件数だけで、どの組かが分からない。MK-02）",
      "file": "shared/wpe/publicPeriod.ts",
-     "find": "used: { a: usedA, b: usedB, provisional } } };",
-     "replace": "used: { a: [], b: usedB, provisional } } };",
+     "find": "used: { a: usedA, b: usedB, provisional }, ...counted } };",
+     "replace": "used: { a: [], b: usedB, provisional }, ...counted } };",
      "catch": [
       {
        "file": "test/data/claims-conds.test.ts",
