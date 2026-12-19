@@ -113,5 +113,23 @@
    "lowest": 1
   },
   "threshold": null
+ },
+ "period.lowestMax": {
+  "rev": 1,
+  "op": "agg.extreme@2",
+  "var": "day.max",
+  "params": {
+   "lowest": 1
+  },
+  "threshold": null
+ },
+ "period.highestMax": {
+  "rev": 1,
+  "op": "agg.extreme@2",
+  "var": "day.max",
+  "params": {
+   "lowest": 0
+  },
+  "threshold": null
  }
 }

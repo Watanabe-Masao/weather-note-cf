@@ -116,6 +116,9 @@
 .mr-dot { fill: var(--ink-tertiary); }
 /* 季節の中の最高気温（seasonCard.tsx）：一言は今月の雨の日と同じ大きさ、旬（言い切りの言葉）だけ項目の色で太字。 */
 .st-lead { font-size: var(--size-lg); font-weight: var(--weight-regular); line-height: 1.4; color: var(--ink-primary); }
+/* 去年のこの時期の札：横の線に重なる名前に札の面の色のふちを付けて読めるように。.ly-keep は「よりも低い」を 1 字だけ次の行に落とさない。 */
+.ly-keep { white-space: nowrap; }
+.ly-halo { paint-order: stroke; stroke: var(--surface-inset); stroke-width: var(--stroke-focus); stroke-linejoin: round; }
 .st-lead b { font-weight: var(--weight-bold); }
 .st-lead[data-side="warm"] b { color: var(--data-hot); }
 .st-lead[data-side="cold"] b { color: var(--data-cold); }
