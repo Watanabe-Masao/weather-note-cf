@@ -2,11 +2,12 @@
 // T14（描く範囲の外の点）・T21（上下の 1 分あたりの高さ）・T25・T26（幅と文字の大きさ）は図の試験なので、画面につなぐ PR で入れる。
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type SolsticeClaim, type SunDay, extremeOf, shownMinute, solsticeClaimOf } from "../../shared/claims/solstice";
+import { SOLSTICE_SEARCH_DAYS, type SolsticeClaim, type SunDay, extremeOf, shownMinute, solsticeClaimOf, splitOf } from "../../shared/claims/solstice";
+import { addDays } from "../../shared/dates";
 import { clockOf } from "../../shared/dayParts";
 import { MIDNIGHT_MARGIN_MIN, NAOJ_TERMS, TERM_ENGINE, TERM_SOURCES, type TermName, type TermSources, computedTermMs, nearSolstice, termOf } from "../../shared/solarTerms";
-import { type WordContext, type WordRule, judgeWord, sayOneOf, sayWord } from "../../shared/words/rule";
-import { SOLSTICE_MAIN, SOLSTICE_NOTES, SOLSTICE_WORDS, SOLSTICE_WORDS_BY_ID, type SolsticeInput } from "../../shared/words/solstice";
+import { type WordContext, type WordRule, judgeWord, sayOneOf } from "../../shared/words/rule";
+import { SOLSTICE_MAIN, SOLSTICE_WORDS, SOLSTICE_WORDS_BY_ID, type SolsticeInput, splitSpeech } from "../../shared/words/solstice";
 
 const KOCHI = "47893";
 const ok = (base: string, src?: TermSources): SolsticeInput => {
@@ -19,11 +20,11 @@ const main = (i: SolsticeInput, c = ctx(i)) => {
   const r = sayOneOf(SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, i, c);
   return r.kind === "accepted" ? r.text : null;
 };
-const note = (id: string, i: SolsticeInput, c = ctx(i)) => {
-  const r = sayWord(id, SOLSTICE_WORDS_BY_ID, i, c);
-  return r.kind === "accepted" ? r.text : null;
+const said = (i: SolsticeInput) => {
+  const r = sayOneOf(SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, i, ctx(i));
+  return r.kind === "accepted" ? { id: r.wordId, text: r.text, note: r.bindings.note, speech: r.bindings.speech } : null;
 };
-const notes = (i: SolsticeInput) => SOLSTICE_NOTES.map((id) => note(id, i)).filter((t): t is string => t != null);
+const hitsOf = (i: SolsticeInput, c = ctx(i)) => SOLSTICE_WORDS.filter((r) => judgeWord(r, i, c).verdict === "satisfied").map((r) => r.id);
 const jst = (ms: number) => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 16).replace("T", " ");
 
 describe("暦の正本（ST-04・ST-07、T07〜T10）", () => {
@@ -66,160 +67,219 @@ describe("暦の正本（ST-04・ST-07、T07〜T10）", () => {
   });
 });
 
-describe("札を出す範囲と年またぎ（ST-05・ST-10、T01〜T06・T19）", () => {
-  it("T01〜T04 冬至の 15 日前は出さない、14 日前・14 日後は出す、15 日後は出さない", () => {
+
+const STATIONS = { 札幌: "47412", 東京: "47662", 高知: "47893", 那覇: "47936" } as const;
+const YEARS = [2024, 2025, 2026, 2027] as const;
+const probe = (st: string, y: number) => {
+  const c = solsticeClaimOf(`${y}-12-20`, st);
+  if (c.kind !== "ok") throw new Error(`${st} ${y}: ${c.why}`);
+  return c;
+};
+
+describe("期間と年またぎ（判断 1、ST-05、R-08）", () => {
+  it("高知 2026 年の期間は 12/8〜1/21（終わりの日を含む）。12/7 と 1/22 は出さない", () => {
+    expect(probe(KOCHI, 2026).marks).toMatchObject({ from: "2026-12-08", to: "2027-01-21", switchDay: "2026-12-29", riseFlatFrom: "2027-01-04", riseFlatTo: "2027-01-13", riseDown: "2027-01-14" });
     expect(solsticeClaimOf("2026-12-07", KOCHI)).toMatchObject({ kind: "none", why: "outside" });
-    expect(ok("2026-12-08").days).toBe(-14);
-    expect(ok("2027-01-05").days).toBe(14);
-    expect(solsticeClaimOf("2027-01-06", KOCHI)).toMatchObject({ kind: "none", why: "outside" });
+    expect(solsticeClaimOf("2027-01-22", KOCHI)).toMatchObject({ kind: "none", why: "outside" });
   });
-  it("T05 1 月 2 日は前の年の冬至を見る", () => {
-    const i = ok("2027-01-02");
-    expect(i.solstice.date).toBe("2026-12-22");
-    expect(main(i)).toBe("冬至から 11 日");
-  });
-  it("T06 12/31 から 1/1 で暦日の差が続く", () => {
+  it("T05 1 月の基準日は前の年の冬至を見る。T06 12/31 から 1/1 で暦日の差が続く", () => {
+    expect(ok("2027-01-02").solstice.date).toBe("2026-12-22");
     expect([ok("2026-12-31").days, ok("2027-01-01").days]).toEqual([9, 10]);
   });
   it("T19 地点が無ければ主張を作らない（別の地点で埋めない）", () => {
     expect(solsticeClaimOf("2026-12-19", "00000")).toMatchObject({ kind: "none", why: "noStation" });
   });
-  it("前後に冬至が無い年の中ほど（夏）は出さない", () => {
-    expect(nearSolstice("2026-06-21", 14).kind).toBe("outside");
+  it("T6 範囲の包含：探す範囲 ⊇ 図 ⊇ 期間（4 地点 × 4 年）", () => {
+    for (const st of Object.values(STATIONS))
+      for (const y of YEARS) {
+        const c = probe(st, y);
+        const first = c.series[0]!.date;
+        const last = c.series[c.series.length - 1]!.date;
+        expect(c.series).toHaveLength(2 * SOLSTICE_SEARCH_DAYS + 1);
+        expect([first <= c.marks.figureFrom, c.marks.figureFrom <= c.marks.from, c.marks.to <= c.marks.figureTo, c.marks.figureTo <= last], `${st} ${y}`).toEqual([true, true, true, true]);
+      }
   });
 });
 
-describe("表示の分のいちばん（ST-03、T11・T12・T16）", () => {
-  const d = (date: string, setShown: number): SunDay => ({ date, rise: 400, set: setShown, daylight: setShown - 400, riseShown: 400, setShown });
-  it("T11 いちばんが何日か続けば、日の集合を持つ（代表は最初の日）", () => {
-    const e = extremeOf([d("2026-12-01", 1018), d("2026-12-02", 1017), d("2026-12-03", 1017), d("2026-12-04", 1018)], (x) => x.setShown, "min");
-    expect(e).toMatchObject({ minute: 1017, firstDate: "2026-12-02", lastDate: "2026-12-03", dates: ["2026-12-02", "2026-12-03"], atEdge: false });
+describe("T1 全日・全候補：4 地点 × 4 年の期間の毎日、主文はちょうど 1 つ。期間の外は主張を作らない（R-01・R-04）", () => {
+  for (const [name, st] of Object.entries(STATIONS))
+    for (const y of YEARS)
+      it(`${name} ${y}`, () => {
+        const m = probe(st, y).marks;
+        for (let d = addDays(m.from, -3); d <= addDays(m.to, 3); d = addDays(d, 1)) {
+          const c = solsticeClaimOf(d, st);
+          if (d < m.from || d > m.to) {
+            expect(c.kind, d).toBe("none");
+            continue;
+          }
+          if (c.kind !== "ok") throw new Error(`${d}: ${c.why}`);
+          expect(hitsOf(c), d).toHaveLength(1);
+        }
+      });
+});
+
+describe("高知 2026〜2027 年の時期の境目（統合審査 6 章の表）", () => {
+  const at = (d: string) => said(ok(d))!;
+  it("境目の日ごとの主文", () => {
+    const want: [string, string][] = [
+      ["2026-12-08", "sun.turn.before"],
+      ["2026-12-21", "sun.turn.before"],
+      ["2026-12-22", "sun.turn.day"],
+      ["2026-12-23", "sun.turn.after.early"],
+      ["2026-12-28", "sun.turn.after.early"],
+      ["2026-12-29", "sun.turn.after.longer"],
+      ["2027-01-03", "sun.turn.after.longer"],
+      ["2027-01-04", "sun.turn.riseFlat"],
+      ["2027-01-13", "sun.turn.riseFlat"],
+      ["2027-01-14", "sun.turn.bothLonger"],
+      ["2027-01-21", "sun.turn.bothLonger"],
+    ];
+    expect(want.map(([d]) => [d, at(d).id])).toEqual(want);
   });
-  it("T12 同じ分の日が続いていなくても、集合を持つ", () => {
-    const e = extremeOf([d("2026-12-01", 1018), d("2026-12-02", 1017), d("2026-12-03", 1018), d("2026-12-04", 1017), d("2026-12-05", 1019)], (x) => x.setShown, "min");
-    expect(e.dates).toEqual(["2026-12-02", "2026-12-04"]);
+  it("文・添える行・読み上げ（数は表示の時刻の差）", () => {
+    expect(at("2026-12-19")).toEqual({
+      id: "sun.turn.before",
+      text: "昼はまだ短くなっていますが、日の入りはもう遅くなっています",
+      note: "冬至まであと 3 日",
+      speech: "12/5 ごろから今日まで、朝は 10 分短く、夕方は 4 分長く、昼ぜんたいで 6 分短くなりました",
+    });
+    expect(at("2026-12-22").note).toBe("朝と夕方で、折り返す日が違います");
+    expect(at("2026-12-23").speech).toBe("12/5 ごろから今日まで、朝は 12 分短く、夕方は 5 分長く、昼ぜんたいで 7 分短くなりました");
+    expect(at("2026-12-30").speech).toBe("冬至の 12/22 から今日まで、朝は 4 分短く、夕方は 5 分長く、昼ぜんたいで 1 分長くなりました");
+    expect([at("2027-01-08").text, at("2027-01-08").note]).toEqual(["日の出はいちばん遅いころです。このあと朝も早くなっていきます", "日の出は 7:11 のままです"]);
+    expect(at("2027-01-18").speech).toBe("1/8 ごろから今日まで、朝は 2 分長く、夕方は 9 分長く、昼ぜんたいで 11 分長くなりました");
   });
-  it("T13 いちばんが探す範囲の端なら atEdge", () => {
+  it("R-02 表示の昼は行ったり来たりする（12/21 9:55・12/22 9:56・12/23 9:55）。切り替えは、ずっと +1 分以上のままの最初の日", () => {
+    const c = probe(KOCHI, 2026);
+    const dl = (d: string) => c.series.find((x) => x.date === d)!.daylightShown;
+    expect(["2026-12-21", "2026-12-22", "2026-12-23"].map(dl)).toEqual([595, 596, 595]);
+    const sol = dl("2026-12-22");
+    for (let d = c.marks.switchDay!; d <= c.marks.to; d = addDays(d, 1)) expect(dl(d) - sol, d).toBeGreaterThanOrEqual(1);
+    expect(dl(addDays(c.marks.switchDay!, -1)) - sol).toBeLessThan(1);
+  });
+  it("札幌 2026 年：切り替えは表示の昼が戻ったあとの日（12/25 に +1 分、12/26 に 0 分）", () => {
+    const c = probe(STATIONS.札幌, 2026);
+    const dl = (d: string) => c.series.find((x) => x.date === d)!.daylightShown - c.solsticeDay.daylightShown;
+    expect([dl("2026-12-25"), dl("2026-12-26")]).toEqual([1, 0]);
+    expect(c.marks.switchDay).toBe("2026-12-27");
+  });
+  it("那覇 2026 年：期間は 12/9〜1/24（日の出が表示で早くなるのは 1/17）", () => {
+    expect(probe(STATIONS.那覇, 2026).marks).toMatchObject({ from: "2026-12-09", riseDown: "2027-01-17", to: "2027-01-24" });
+  });
+});
+
+describe("T3 単調・T5 分けの足し算（R-09）", () => {
+  it("日の入りは折り返しの後、日の出は折り返しの前後で、丸める前の値が単調（期間の中）", () => {
+    for (const st of Object.values(STATIONS))
+      for (const y of YEARS) {
+        const c = probe(st, y);
+        const s = c.series.filter((x) => x.date >= c.marks.figureFrom && x.date <= c.marks.to);
+        for (let k = 1; k < s.length; k++) {
+          const [a, b] = [s[k - 1]!, s[k]!];
+          if (a.date >= c.setTurn.date) expect(b.set > a.set, `${st} ${b.date} 日の入り`).toBe(true);
+          if (b.date <= c.riseTurn.date) expect(b.rise > a.rise, `${st} ${b.date} 日の出`).toBe(true);
+          if (a.date >= c.riseTurn.date) expect(b.rise < a.rise, `${st} ${b.date} 日の出`).toBe(true);
+        }
+      }
+  });
+  it("T5 朝＋夕方＝昼ぜんたいで、どれも表示の時刻の差（clockOf の時刻を引いた数と同じ）", () => {
+    const toMin = (t: string) => +t.split(":")[0]! * 60 + +t.split(":")[1]!;
+    for (const d of ["2026-12-19", "2026-12-30", "2027-01-18"]) {
+      const i = ok(d);
+      for (const s of Object.values(i.split)) {
+        const from = i.series.find((x) => x.date === s.from)!;
+        expect(s.morning + s.evening).toBe(s.day);
+        expect(s.morning).toBe(toMin(clockOf(from.rise)) - toMin(clockOf(i.today.rise)));
+        expect(s.evening).toBe(toMin(clockOf(i.today.set)) - toMin(clockOf(from.set)));
+      }
+    }
+  });
+  it("読み上げ：0 分は「変わらず」、どちらも 0 なら「変わっていません」", () => {
+    const d = (date: string, riseShown: number, setShown: number): SunDay => ({ date, rise: riseShown, set: setShown, daylight: setShown - riseShown, riseShown, setShown, daylightShown: setShown - riseShown });
+    expect(splitSpeech("riseTurn", splitOf(d("2027-01-08", 431, 1034), d("2027-01-10", 431, 1036)))).toBe("1/8 ごろから今日まで、朝は変わらず、夕方は 2 分長く、昼ぜんたいで 2 分長くなりました");
+    expect(splitSpeech("solstice", splitOf(d("2026-12-22", 426, 1022), d("2026-12-23", 426, 1022)))).toBe("冬至の 12/22 から今日まで、明るい時間は変わっていません");
+  });
+});
+
+describe("表示の分のいちばん（ST-03、T11〜T13・T16）", () => {
+  const d = (date: string, setShown: number): SunDay => ({ date, rise: 400, set: setShown, daylight: setShown - 400, riseShown: 400, setShown, daylightShown: setShown - 400 });
+  it("T11・T12 いちばんの分の日の集合（続いていなくても持つ）。T13 端なら atEdge", () => {
+    expect(extremeOf([d("2026-12-01", 1018), d("2026-12-02", 1017), d("2026-12-03", 1018), d("2026-12-04", 1017), d("2026-12-05", 1019)], (x) => x.setShown, "min").dates).toEqual(["2026-12-02", "2026-12-04"]);
     expect(extremeOf([d("2026-12-01", 1016), d("2026-12-02", 1017)], (x) => x.setShown, "min").atEdge).toBe(true);
   });
-  it("T16 表示の分は、画面の時刻（clockOf）と同じ丸め。文の K 分は表示の時刻の差", () => {
-    const i = ok("2026-12-19");
-    for (const x of i.series) {
-      expect(clockOf(x.setShown)).toBe(clockOf(x.set));
-      expect(clockOf(x.riseShown)).toBe(clockOf(x.rise));
-    }
-    const k = i.today.setShown - i.earliestSet.minute;
-    expect(note("sun.set.later", i)).toContain(` ${k} 分`);
+  it("T16 表示の分は画面の時刻（clockOf）と同じ丸め", () => {
+    for (const x of ok("2026-12-19").series) expect([clockOf(x.setShown), clockOf(x.riseShown)]).toEqual([clockOf(x.set), clockOf(x.rise)]);
     expect(shownMinute(1016.5)).toBe(1017);
   });
-  it("高知の今季：日の入り 16:57 は 12/3〜12/7、日の出 7:11 は 1/4〜1/13（2026 年の冬）", () => {
-    const i = ok("2026-12-19");
-    expect([clockOf(i.earliestSet.minute), i.earliestSet.firstDate, i.earliestSet.lastDate]).toEqual(["16:57", "2026-12-03", "2026-12-07"]);
-    expect([clockOf(i.latestRise.minute), i.latestRise.firstDate, i.latestRise.lastDate]).toEqual(["7:11", "2027-01-04", "2027-01-13"]);
+  it("高知の今季：日の入りの折り返しは 12/5 ごろ 16:57（12/3〜12/7 が同じ分）、日の出は 1/8 ごろ 7:11（1/4〜1/13）", () => {
+    const c = probe(KOCHI, 2026);
+    expect([c.setTurn.date, clockOf(c.setTurn.shown.minute), c.setTurn.shown.firstDate, c.setTurn.shown.lastDate]).toEqual(["2026-12-05", "16:57", "2026-12-03", "2026-12-07"]);
+    expect([c.riseTurn.date, clockOf(c.riseTurn.shown.minute), c.riseTurn.shown.firstDate, c.riseTurn.shown.lastDate]).toEqual(["2027-01-08", "7:11", "2027-01-04", "2027-01-13"]);
   });
 });
 
-describe("言葉（ST-02・ST-08・ST-09、T15・T17・T18・T22・T23）", () => {
-  it("冬至の前・当日・後の主文", () => {
-    expect(main(ok("2026-12-19"))).toBe("あと 3 日で冬至");
-    expect(main(ok("2026-12-22"))).toBe("今日は冬至");
-    expect(main(ok("2026-12-26"))).toBe("冬至から 4 日");
-  });
-  it("T22 主文と補足は一緒に成り立つ（12/19：日の入り、12/26：昼の長さと日の出）", () => {
-    expect(notes(ok("2026-12-19"))).toEqual(["でも日の入りは、いちばん早かった 12/3〜12/7 より 4 分遅くなっています"]);
-    expect(notes(ok("2026-12-26"))).toEqual(["昼は少しずつ長くなっています", "日の出がいちばん遅くなるのは 1/4〜1/13 です"]);
-  });
-  it("T23 基準日を変えると、日数と文が一緒に変わる", () => {
-    expect([main(ok("2026-12-20")), notes(ok("2026-12-20"))[0]]).toEqual(["あと 2 日で冬至", "でも日の入りは、いちばん早かった 12/3〜12/7 より 4 分遅くなっています"]);
-    expect(main(ok("2026-12-21"))).toBe("あと 1 日で冬至");
-  });
-  it("主文は互いに排他（前後 14 日のどの日も、成り立つのは 1 つだけ）", () => {
-    for (let k = -14; k <= 14; k++) {
-      const base = new Date(Date.UTC(2026, 11, 22 + k)).toISOString().slice(0, 10);
-      const i = ok(base);
-      const hits = SOLSTICE_MAIN.filter((id) => judgeWord(SOLSTICE_WORDS_BY_ID.get(id)!, i, ctx(i)).verdict === "satisfied");
-      expect(hits, base).toHaveLength(1);
-    }
-  });
-  it("T15 日の入りの差が表示の分で 0 なら言わない", () => {
+// T2 作りの排他：区切りの日をばらばらに動かした入力でも、主文は最大 1 つ（条件の作りを守る。実際の値で毎日 1 つなのは T1）。
+describe("T2 作りの排他", () => {
+  it("区切りの日と冬至と基準日の並びを総当たりで動かしても、成り立つ主文は 0 か 1", () => {
     const i = ok("2026-12-19");
-    expect(note("sun.set.later", { ...i, today: { ...i.today, setShown: i.earliestSet.minute } })).toBeNull();
-  });
-  it("T17 冬至の後でも、昼が短くなっていれば「長くなっています」と言わない", () => {
-    const i = ok("2026-12-26");
-    const series = i.series.map((x) => (x.date === "2026-12-25" ? { ...x, daylight: i.today.daylight + 1 } : x));
-    expect(note("sun.daylight.longer", { ...i, series })).toBeNull();
-    expect(note("sun.daylight.longer", { ...i, today: { ...i.today, daylight: i.solsticeDay.daylight } })).toBeNull();
-  });
-  it("昼の長さは冬至の 1〜2 日後には言わない（3 日続けて長くなってから）", () => {
-    expect(note("sun.daylight.longer", ok("2026-12-23"))).toBeNull();
-    expect(note("sun.daylight.longer", ok("2026-12-24"))).toBeNull();
-    expect(note("sun.daylight.longer", ok("2026-12-25"))).toBe("昼は少しずつ長くなっています");
-  });
-  it("T18 日の出がこの先 1 分も遅くならないなら言わない（いちばん遅い日の中に入ったら言わない）", () => {
-    expect(note("sun.rise.latest", ok("2027-01-04"))).toBeNull();
-    const i = ok("2026-12-26");
-    expect(note("sun.rise.latest", { ...i, today: { ...i.today, riseShown: i.latestRise.minute } })).toBeNull();
+    const days = Array.from({ length: 12 }, (_, k) => addDays("2026-12-16", k * 3));
+    let n = 0;
+    for (const base of days)
+      for (const sol of days.slice(1, 6))
+        for (const sw of [null, ...days.slice(3, 8)])
+          for (const ff of days.slice(4, 10))
+            for (const ft of days.filter((x) => x >= ff).slice(0, 3)) {
+              const x: SolsticeInput = {
+                ...i,
+                base,
+                solstice: { ...i.solstice, date: sol },
+                marks: { ...i.marks, from: days[0]!, to: days[days.length - 1]!, switchDay: sw, riseFlatFrom: ff, riseFlatTo: ft, riseDown: addDays(ft, 1) },
+              };
+              expect(hitsOf(x).length, JSON.stringify({ base, sol, sw, ff, ft })).toBeLessThanOrEqual(1);
+              n++;
+            }
+    expect(n).toBeGreaterThan(1000);
   });
   it("冬至を「昼がいちばん短い」と言わない（どの言葉にも無い）", () => {
     for (const r of SOLSTICE_WORDS) for (const t of Object.values(r.forms)) expect(t).not.toMatch(/いちばん短い|最も短い/);
   });
 });
 
-// 条件を 1 つずつ外すと、反例で誤って出る（WT-18 と同じ考え）。どの条件にも、外すと誤って出る例が要る（要らない条件を持たない）。
-describe("条件を 1 つずつ外すと落ちる", () => {
+// U12：条件を 1 つずつ外すと、反例で誤って出る（どの条件にも、外すと誤って出る例が要る。要らない条件を持たない）。
+describe("U12 条件を 1 つずつ外すと落ちる", () => {
+  const days = Array.from({ length: 50 }, (_, k) => addDays("2026-12-05", k));
+  const real = days.map((d) => solsticeClaimOf(d, KOCHI)).filter((c): c is SolsticeInput => c.kind === "ok");
   const i19 = ok("2026-12-19");
-  const i22 = ok("2026-12-22");
-  const i26 = ok("2026-12-26");
-  const far = (i: SolsticeInput, days: number): SolsticeInput => ({ ...i, days });
-  const NEG: Record<string, () => { i: SolsticeInput; c: WordContext }> = {
-    "基準日が違う（前）": () => ({ i: i19, c: { baseDate: "2026-12-20" } }),
-    "基準日が違う（冬至の日）": () => ({ i: i22, c: { baseDate: "2026-12-23" } }),
-    "基準日が違う（後）": () => ({ i: i26, c: { baseDate: "2026-12-27" } }),
-    "札の範囲の外（前）": () => ({ i: far(i19, -20), c: ctx(i19) }),
-    "札の範囲の外（後）": () => ({ i: far(i26, 20), c: ctx(i26) }),
-    "冬至の前の日": () => ({ i: i19, c: ctx(i19) }),
-    "冬至の日": () => ({ i: i22, c: ctx(i22) }),
-    "冬至の後の日": () => ({ i: i26, c: ctx(i26) }),
-    "日の入りのいちばんが端": () => ({ i: { ...i19, earliestSet: { ...i19.earliestSet, atEdge: true } }, c: ctx(i19) }),
-    "日の入りのいちばんがまだ先": () => ({ i: { ...i19, earliestSet: { ...i19.earliestSet, lastDate: "2026-12-20" } }, c: ctx(i19) }),
-    "日の入りの差が 0 分": () => ({ i: { ...i19, today: { ...i19.today, setShown: i19.earliestSet.minute } }, c: ctx(i19) }),
-    "日の出のいちばんが端": () => ({ i: { ...i26, latestRise: { ...i26.latestRise, atEdge: true } }, c: ctx(i26) }),
-    "日の出のいちばんが過ぎた": () => ({ i: { ...i26, latestRise: { ...i26.latestRise, firstDate: "2026-12-25" } }, c: ctx(i26) }),
-    "日の出の差が 0 分": () => ({ i: { ...i26, today: { ...i26.today, riseShown: i26.latestRise.minute } }, c: ctx(i26) }),
-    "昼が冬至の日より短い": () => ({ i: { ...i26, today: { ...i26.today, daylight: i26.solsticeDay.daylight - 1 } }, c: ctx(i26) }),
-    "昼が前の日より短い日がある": () => ({ i: { ...i26, series: i26.series.map((x) => (x.date === "2026-12-24" ? { ...x, daylight: 9e9 } : x)) }, c: ctx(i26) }),
-    ...Object.fromEntries(
-      [i19, i22, i26].flatMap((i) => [
-        [`冬至の日の保証が観測（${i.base}、ありえない保証）`, () => ({ i: { ...i, solstice: { ...i.solstice, guarantee: "observed" as never } }, c: ctx(i) })],
-        [`時刻の保証が観測（${i.base}、ありえない保証）`, () => ({ i: { ...i, times: "observed" as never }, c: ctx(i) })],
-      ]),
-    ),
-  };
-  /** その言葉が、その例で言ってはいけないか（条件を全部持った言葉が言わない例を、誤りの例とする）。 */
-  const wrongs = (r: WordRule<SolsticeInput>) => Object.entries(NEG).filter(([, f]) => { const { i, c } = f(); return judgeWord(r, i, c).verdict !== "satisfied"; });
-  for (const r of SOLSTICE_WORDS) {
-    for (const cond of [...r.conditions.map((x) => x.id), "form"]) {
+  const NEG: { name: string; i: SolsticeInput; c: WordContext }[] = [
+    ...real.map((i) => ({ name: `高知 ${i.base}`, i, c: ctx(i) })),
+    ...real.map((i) => ({ name: `基準日が違う ${i.base}`, i, c: { baseDate: addDays(i.base, 1) } })),
+    ...real.map((i) => ({ name: `区切りが冬至の前に寄った ${i.base}`, i: { ...i, solstice: { ...i.solstice, date: "2027-01-30" } }, c: ctx(i) })),
+    ...real.map((i) => ({ name: `期間の外に置いた ${i.base}`, i: { ...i, marks: { ...i.marks, from: addDays(i.base, 1) } }, c: ctx(i) })),
+    ...real.map((i) => ({ name: `期間の外に置いた（後） ${i.base}`, i: { ...i, marks: { ...i.marks, to: addDays(i.base, -1) } }, c: ctx(i) })),
+    { name: "冬至の前に昼が延びた", i: { ...i19, yesterday: { ...i19.yesterday, daylight: i19.today.daylight - 1 } }, c: ctx(i19) },
+    { name: "冬至の前に日の出が止まった", i: { ...i19, marks: { ...i19.marks, riseFlatFrom: "2026-12-18" } }, c: ctx(i19) },
+    ...real.map((i) => ({ name: `冬至の日の保証が観測 ${i.base}`, i: { ...i, solstice: { ...i.solstice, guarantee: "observed" as never } }, c: ctx(i) })),
+    ...real.map((i) => ({ name: `時刻の保証が観測 ${i.base}`, i: { ...i, times: "observed" as never }, c: ctx(i) })),
+    ...real.map((i) => ({ name: `切り替えの日が無い ${i.base}`, i: { ...i, marks: { ...i.marks, switchDay: null } }, c: ctx(i) })),
+    ...real.map((i) => ({ name: `日の出の止まりが冬至の前 ${i.base}`, i: { ...i, marks: { ...i.marks, riseFlatFrom: "2026-12-10", riseFlatTo: "2026-12-30", riseDown: "2026-12-31" } }, c: ctx(i) })),
+  ];
+  const wrongs = (r: WordRule<SolsticeInput>) => NEG.filter((n) => judgeWord(r, n.i, n.c).verdict !== "satisfied");
+  for (const r of SOLSTICE_WORDS)
+    for (const cond of [...r.conditions.map((x) => x.id), "form"])
       it(`${r.id} から ${cond} を外すと、誤って出る例がある`, () => {
         const without: WordRule<SolsticeInput> =
-          cond === "form" ? { ...r, formOf: (i) => Object.keys(r.forms)[0] as never, conditions: r.conditions } : { ...r, conditions: r.conditions.filter((x) => x.id !== cond) };
-        const hit = wrongs(r).filter(([, f]) => { const { i, c } = f(); return judgeWord(without, i, c).verdict === "satisfied"; });
-        expect(hit.map(([n]) => n), `${r.id} − ${cond}`).not.toEqual([]);
+          cond === "form" ? { ...r, formOf: () => Object.keys(r.forms)[0] as never } : { ...r, conditions: r.conditions.filter((x) => x.id !== cond) };
+        const hit = wrongs(r).filter((n) => judgeWord(without, n.i, n.c).verdict === "satisfied");
+        expect(hit.map((n) => n.name), `${r.id} − ${cond}`).not.toEqual([]);
       });
-    }
-  }
 });
 
-describe("主張の形（ST-01・ST-12）", () => {
-  it("冬至の日の保証は暦要項なら convention、表の無い年の計算なら computed。時刻はいつも computed", () => {
+describe("主張の形（ST-01・R-06・ST-12）", () => {
+  it("冬至の日の保証は暦要項なら convention、表の無い年の計算なら computed。時刻はいつも computed。出どころを部分ごとに持つ", () => {
     const a: SolsticeClaim = ok("2026-12-19");
-    expect(a.kind === "ok" && [a.solstice.guarantee, a.times]).toEqual(["convention", "computed"]);
+    expect(a.kind === "ok" && [a.solstice.guarantee, a.times, a.solstice.ref, a.timesRef.startsWith("shared/sunTimes.ts")]).toEqual(["convention", "computed", "国立天文台 暦要項 2026 年", true]);
     const b = ok("2028-12-19");
     expect([b.solstice.guarantee, b.solstice.source]).toEqual(["computed", "computed"]);
-  });
-  it("系列は冬至の前後 45 日で、どの日も日の入りが日の出より後", () => {
-    const i = ok("2026-12-19");
-    expect(i.series).toHaveLength(91);
-    expect(i.series.every((x) => x.set > x.rise && x.daylight === x.set - x.rise)).toBe(true);
+    expect(said(ok("2026-12-19"))).not.toBeNull();
   });
 });

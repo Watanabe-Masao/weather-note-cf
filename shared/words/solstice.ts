@@ -1,9 +1,10 @@
-// 冬至と日の長さの言葉（冬至と日の長さの札、12/19 外部設計レビュー ST-02・ST-08・ST-09）。画面にはまだつながない。
-// 主張：shared/claims/solstice.ts の SolsticeClaim（kind ok）。言葉の層は型だけを読み、計算し直さない（差は表示の分どうし）。
-// 主文は 1 つ（前・当日・後で互いに排他、sayOneOf）。補足（日の入り・昼の長さ・日の出）は主文と別に、成り立つものを並べる（ST-09）。
-// 冬至を「昼がいちばん短い日」とは言わない（冬至の定義は視黄経 270 度。昼の長さは冬至のころ数秒しか変わらない）。
-import type { SolsticeClaim, SunDay } from "../claims/solstice";
-import { addDays } from "../dates";
+// 朝と夕方の折り返しの言葉（第 2 版の設計と統合審査 R-01〜R-04・R-10）。画面にはまだつながない。
+// 主張：shared/claims/solstice.ts の SolsticeClaim（kind ok）。言葉の層は型だけを読み、計算し直さない。
+// 主文 6 つは、基準日と主張の区切りの日（marks・冬至）を比べる条件だけで分かれ、作りで排他になる（R-01：sayOneOf の順に頼らない）。
+// 添える行（note）と読み上げの文（speech）は主文に従う（同じ言葉の bind で作る）。読み上げは主文の起点の分けを、主張の数のまま入れる。
+// 言わないこと：冬至を「昼がいちばん短い日」と言わない／1 日あたりの秒の差に数を付けない／折り返しの日は「ごろ」を付ける／
+// 表示の時刻が止まっている間に「まだ遅くなります」と言わない（R-03）。
+import type { SolsticeClaim, Split } from "../claims/solstice";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
@@ -11,88 +12,112 @@ export type SolsticeInput = Extract<SolsticeClaim, { kind: "ok" }>;
 
 const yes = (b: boolean): Verdict => (b ? "satisfied" : "violated");
 /** "2026-12-05" → "12/5"。 */
-const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
-/**
- * 同じ表示の分の日が 2 日以上なら、最初の日〜最後の日（ST-03）。高知では日の入り 16:57 が 12/3〜12/7、日の出 7:11 が 1/4〜1/13 と
- * 10 日続くので、最初の日だけに「ごろ」を付けると丸める前のいちばん（1/8 ごろ）とずれて読める。表示の分の精度で言える幅をそのまま言う。
- */
-const when = (dates: readonly string[]) => (dates.length > 1 ? `${md(dates[0]!)}〜${md(dates[dates.length - 1]!)}` : md(dates[0]!));
-const day = (i: SolsticeInput, d: string): SunDay | undefined => i.series.find((x) => x.date === d);
+const md = (d: string) => [String(+d.slice(5, 7)), String(+d.slice(8, 10))].join("/");
+/** 分を "7:11"。 */
+const hm = (min: number) => [String((min - (min % 60)) / 60), String(min % 60).padStart(2, "0")].join(":");
 
-/** 昼が長くなっていると言うのに要る、続けて長くなった日数（ST-02：冬至の後というだけでは言わない）。 */
-export const DAYLIGHT_LONGER_RUN = 3;
+type Cond = Condition<SolsticeInput>;
+const c = (id: string, says: string, risks: string[], f: (i: SolsticeInput) => boolean): Cond => ({ id, says, risks, evaluate: (i) => yes(f(i)) });
+const BASE: Cond = { id: "base", says: "主張の基準日が言葉の基準日と同じ", risks: ["K07"], evaluate: (i, ctx) => yes(i.base === ctx.baseDate) };
+const IN = c("window", "基準日が期間の中（始まり〜終わり、どちらも含む）", ["K07"], (i) => i.base >= i.marks.from && i.base <= i.marks.to);
+const BEFORE = c("before", "基準日が冬至の日より前", ["K07"], (i) => i.base < i.solstice.date);
+const ON = c("on", "基準日が冬至の日", ["K07"], (i) => i.base === i.solstice.date);
+const AFTER = c("after", "基準日が冬至の日より後", ["K07"], (i) => i.base > i.solstice.date);
+const PRE_SWITCH = c("preSwitch", "基準日が切り替えの日より前（切り替えの日が無ければ前とみる）", ["K16"], (i) => i.marks.switchDay == null || i.base < i.marks.switchDay);
+const SWITCHED = c("switched", "基準日が切り替えの日か、その後（表示の昼が冬至の日より 1 分以上長いまま）", ["K16"], (i) => i.marks.switchDay != null && i.base >= i.marks.switchDay);
+const PRE_FLAT = c("preFlat", "基準日が、表示の日の出がいちばん遅い分になる最初の日より前（表示の日の出はまだ遅くなる、R-03）", ["K16"], (i) => i.base < i.marks.riseFlatFrom);
+const FLAT = c("flat", "基準日が、表示の日の出がいちばん遅い分の日の中（最初〜最後）", ["K16"], (i) => i.base >= i.marks.riseFlatFrom && i.base <= i.marks.riseFlatTo);
+const DOWN = c("down", "基準日が、表示の日の出が 1 分以上早くなった最初の日か、その後", ["K16"], (i) => i.base >= i.marks.riseDown);
+const SHORTER = c("shorter", "今日の昼が前の日より短い（丸める前。向きだけを言う、判断 4）", ["K10"], (i) => i.today.daylight < i.yesterday.daylight);
 
-const BASE: Condition<SolsticeInput> = { id: "base", says: "主張の基準日が言葉の基準日と同じ", risks: ["K07"], evaluate: (i, c) => yes(i.base === c.baseDate) };
-const WITHIN: Condition<SolsticeInput> = { id: "within", says: "冬至の前後の、札を出す日数の中", risks: ["K07"], evaluate: (i) => yes(Math.abs(i.days) <= i.conds.cardDays) };
-const BEFORE: Condition<SolsticeInput> = { id: "before", says: "基準日が冬至の日より前", risks: ["K07"], evaluate: (i) => yes(i.days < 0) };
-const ON: Condition<SolsticeInput> = { id: "on", says: "基準日が冬至の日（札の範囲の中は、これで決まる）", risks: ["K07"], evaluate: (i) => yes(i.days === 0) };
-const AFTER: Condition<SolsticeInput> = { id: "after", says: "基準日が冬至の日より後", risks: ["K07"], evaluate: (i) => yes(i.days > 0) };
-const NOT_AFTER: Condition<SolsticeInput> = { id: "notAfter", says: "基準日が冬至の日か、その前（「でも」は冬至がまだのときの言い方）", risks: ["K07"], evaluate: (i) => yes(i.days <= 0) };
-
-const SET_LATER: Condition<SolsticeInput>[] = [
-  { id: "set.inside", says: "いちばん早い日の入りが探す範囲の端に無い（今季のいちばんと言える）", risks: ["K16"], evaluate: (i) => yes(!i.earliestSet.atEdge) },
-  { id: "set.past", says: "いちばん早い日の入りの日（同じ表示の分の最後の日）が基準日より前", risks: ["K07"], evaluate: (i) => yes(i.earliestSet.lastDate < i.base) },
-  { id: "set.diff", says: "今日の日の入りの表示の分が、いちばん早い日の入りより 1 分以上遅い（0 分の差を言わない）", risks: ["K05"], evaluate: (i) => yes(i.today.setShown - i.earliestSet.minute >= 1) },
-];
-const RISE_LATEST: Condition<SolsticeInput>[] = [
-  { id: "rise.inside", says: "いちばん遅い日の出が探す範囲の端に無い", risks: ["K16"], evaluate: (i) => yes(!i.latestRise.atEdge) },
-  { id: "rise.ahead", says: "いちばん遅い日の出の日（同じ表示の分の最初の日）が基準日より後", risks: ["K07"], evaluate: (i) => yes(i.latestRise.firstDate > i.base) },
-  { id: "rise.diff", says: "いちばん遅い日の出の表示の分が、今日より 1 分以上遅い（ST-08）", risks: ["K05"], evaluate: (i) => yes(i.latestRise.minute - i.today.riseShown >= 1) },
-];
-/** 基準日までの DAYLIGHT_LONGER_RUN 日、どの日も前の日より昼が長い（丸める前の値で）。 */
-const rising = (i: SolsticeInput): Verdict => {
-  for (let k = 0; k < DAYLIGHT_LONGER_RUN; k++) {
-    const a = day(i, addDays(i.base, -k - 1));
-    const b = day(i, addDays(i.base, -k));
-    if (!a || !b) return "unknown";
-    if (!(b.daylight > a.daylight)) return "violated";
-  }
-  return "satisfied";
-};
-// 冬至の後かどうかは条件に入れない：冬至の前は昼が短くなっていくので、下の 2 つが成り立たない（入れても外して落ちる例が無い）。
-const LONGER: Condition<SolsticeInput>[] = [
-  { id: "daylight.overSolstice", says: "今日の昼の長さが冬至の日より長い（丸める前の値で）", risks: ["K10"], evaluate: (i) => yes(i.today.daylight > i.solsticeDay.daylight) },
-  { id: "daylight.rising", says: `基準日までの ${DAYLIGHT_LONGER_RUN} 日、どの日も前の日より昼が長い（ST-02、ST-17）`, risks: ["K10", "K16"], evaluate: rising },
-];
-
-/** 主文：冬至の日の出どころ（暦要項＝convention、計算＝computed）。 */
-const mainForm = (i: SolsticeInput): FormKey | null => (i.solstice.guarantee === "convention" ? "convention" : i.solstice.guarantee === "computed" ? "computed" : null);
-/** 補足：時刻は計算。 */
+/** 冬至の日を言う文は冬至の出どころ（暦要項＝convention、計算＝computed）。時刻だけを言う文は computed。 */
+const solForm = (i: SolsticeInput): FormKey | null => (i.solstice.guarantee === "convention" ? "convention" : i.solstice.guarantee === "computed" ? "computed" : null);
 const timeForm = (i: SolsticeInput): FormKey | null => (i.times === "computed" ? "computed" : null);
-const evidence = (i: SolsticeInput) => [`solstice@${i.station}:${i.base}`, `${i.solstice.ref}`, `rev${i.conds.rev}`];
-const same = (t: string) => ({ convention: t, computed: t });
-const rule = (r: Omit<WordRule<SolsticeInput>, "version" | "evidence" | "tests" | "fallbackIds">): WordRule<SolsticeInput> => ({
+const both = (t: string) => ({ convention: t, computed: t });
+
+/** 分けの読み上げの 1 つ：「10 分短く」「4 分長く」「変わらず」。 */
+const part = (v: number) => (v === 0 ? "変わらず" : [" ", String(Math.abs(v)), v > 0 ? " 分長く" : " 分短く"].join(""));
+/** 起点の言い方：折り返しは丸める前のいちばんの日なので「ごろ」、冬至は暦の日なので付けない。 */
+export type Origin = "setTurn" | "solstice" | "riseTurn";
+const fromText = (o: Origin, s: Split) => (o === "solstice" ? ["冬至の ", md(s.from), " から"].join("") : [md(s.from), " ごろから"].join(""));
+/** 読み上げの文（図の代わり）。数は主張の分けのまま。 */
+export const splitSpeech = (o: Origin, s: Split): string =>
+  s.morning === 0 && s.evening === 0
+    ? [fromText(o, s), "今日まで、明るい時間は変わっていません"].join("")
+    : [fromText(o, s), "今日まで、朝は", part(s.morning), "、夕方は", part(s.evening), "、昼ぜんたいで", part(s.day), "なりました"].join("");
+/** 起点ごとの分け。 */
+export const splitOfOrigin = (i: SolsticeInput, o: Origin): Split => (o === "setTurn" ? i.split.fromSetTurn : o === "solstice" ? i.split.fromSolstice : i.split.fromRiseTurn);
+
+const evidence = (i: SolsticeInput) => [`solstice@${i.station}:${i.base}`, i.solstice.ref, i.timesRef, `rev${i.conds.rev}`];
+export type SolsticeRule = WordRule<SolsticeInput> & { origin: Origin };
+type Part = Pick<WordRule<SolsticeInput>, "id" | "conditions" | "forms" | "formOf"> & {
+  origin: Origin;
+  note: (i: SolsticeInput) => string;
+};
+const rule = (r: Part): SolsticeRule => ({
   version: 1,
+  mainIndicator: "sun.turn",
   evidence,
   tests: ["test/words/solstice.test.ts"],
   fallbackIds: [],
-  ...r,
+  id: r.id,
+  conditions: r.conditions,
+  forms: r.forms,
+  formOf: r.formOf,
+  origin: r.origin,
+  bind: (i) => ({ note: r.note(i), speech: splitSpeech(r.origin, splitOfOrigin(i, r.origin)) }),
 });
 
-export const SOLSTICE_WORDS: readonly WordRule<SolsticeInput>[] = [
-  rule({ id: "sun.solstice.before", mainIndicator: "solstice.days", conditions: [BASE, WITHIN, BEFORE], forms: same("あと {n} 日で冬至"), formOf: mainForm, bind: (i) => ({ n: -i.days }) }),
-  rule({ id: "sun.solstice.day", mainIndicator: "solstice.days", conditions: [BASE, ON], forms: same("今日は冬至"), formOf: mainForm, bind: () => ({}) }),
-  rule({ id: "sun.solstice.after", mainIndicator: "solstice.days", conditions: [BASE, WITHIN, AFTER], forms: same("冬至から {n} 日"), formOf: mainForm, bind: (i) => ({ n: i.days }) }),
+export const SOLSTICE_WORDS: readonly SolsticeRule[] = [
   rule({
-    id: "sun.set.later",
-    mainIndicator: "sun.set",
-    conditions: [BASE, WITHIN, NOT_AFTER, ...SET_LATER],
-    forms: { computed: "でも日の入りは、いちばん早かった {when} より {k} 分遅くなっています" },
-    formOf: timeForm,
-    bind: (i) => ({ when: when(i.earliestSet.dates), k: i.today.setShown - i.earliestSet.minute }),
+    id: "sun.turn.before",
+    conditions: [BASE, IN, BEFORE, PRE_FLAT, SHORTER],
+    forms: both("昼はまだ短くなっていますが、日の入りはもう遅くなっています"),
+    formOf: solForm,
+    note: (i) => ["冬至まであと", String(-i.days), "日"].join(" "),
+    origin: "setTurn",
   }),
-  rule({ id: "sun.daylight.longer", mainIndicator: "sun.daylight", conditions: [BASE, WITHIN, ...LONGER], forms: { computed: "昼は少しずつ長くなっています" }, formOf: timeForm, bind: () => ({}) }),
   rule({
-    id: "sun.rise.latest",
-    mainIndicator: "sun.rise",
-    conditions: [BASE, WITHIN, AFTER, ...RISE_LATEST],
-    forms: { computed: "日の出がいちばん遅くなるのは {when} です" },
+    id: "sun.turn.day",
+    conditions: [BASE, IN, ON, PRE_FLAT],
+    forms: both("今日は冬至。夕方はもう延びていて、朝はまだ遅くなります"),
+    formOf: solForm,
+    note: () => "朝と夕方で、折り返す日が違います",
+    origin: "setTurn",
+  }),
+  rule({
+    id: "sun.turn.after.early",
+    conditions: [BASE, IN, AFTER, PRE_SWITCH, PRE_FLAT],
+    forms: both("冬至を過ぎました。夕方はもう延びていて、朝はまだ遅くなります"),
+    formOf: solForm,
+    note: (i) => ["冬至から", String(i.days), "日"].join(" "),
+    origin: "setTurn",
+  }),
+  rule({
+    id: "sun.turn.after.longer",
+    conditions: [BASE, IN, AFTER, SWITCHED, PRE_FLAT],
+    forms: { computed: "昼は長くなってきましたが、朝はまだ遅くなります" },
     formOf: timeForm,
-    bind: (i) => ({ when: when(i.latestRise.dates) }),
+    note: (i) => ["冬至から", String(i.days), "日"].join(" "),
+    origin: "solstice",
+  }),
+  rule({
+    id: "sun.turn.riseFlat",
+    conditions: [BASE, IN, AFTER, FLAT],
+    forms: { computed: "日の出はいちばん遅いころです。このあと朝も早くなっていきます" },
+    formOf: timeForm,
+    note: (i) => ["日の出は", hm(i.riseTurn.shown.minute), "のままです"].join(" "),
+    origin: "solstice",
+  }),
+  rule({
+    id: "sun.turn.bothLonger",
+    conditions: [BASE, IN, AFTER, DOWN],
+    forms: { computed: "朝も夕方も、明るい時間が延びています" },
+    formOf: timeForm,
+    note: () => "日の出も、いちばん遅かったころより早くなりました",
+    origin: "riseTurn",
   }),
 ];
-export const SOLSTICE_WORDS_BY_ID: ReadonlyMap<string, WordRule<SolsticeInput>> = new Map(SOLSTICE_WORDS.map((r) => [r.id, r]));
-/** 主文（互いに排他）。 */
-export const SOLSTICE_MAIN = ["sun.solstice.before", "sun.solstice.day", "sun.solstice.after"] as const;
-/** 補足（成り立つものを、この順に並べる）。 */
-export const SOLSTICE_NOTES = ["sun.set.later", "sun.daylight.longer", "sun.rise.latest"] as const;
+export const SOLSTICE_WORDS_BY_ID: ReadonlyMap<string, SolsticeRule> = new Map(SOLSTICE_WORDS.map((r) => [r.id, r]));
+/** 主文（作りで互いに排他）。 */
+export const SOLSTICE_MAIN: readonly string[] = SOLSTICE_WORDS.map((r) => r.id);
