@@ -27,7 +27,7 @@ for (const [date, , max] of rows) {
   if (ahead) pick = c.candidates.filter((x) => x.pos > 0).sort((a, b) => a.pos - b.pos)[0] ?? null;
   if (!pick || abs(pick.repDays) < SEASON_MIN_DAYS) continue;
   const key = `${season}・${warm ? "暖かい" : "寒い"}`;
-  const g = groups.get(key) ?? { n: 0, near: new Map(), rule: new Map(), ex: [] };
+  const g = groups.get(key) ?? { n: 0, near: new Map<string, number>(), rule: new Map<string, number>(), ex: [] as string[] };
   g.n++;
   const kn = koyomiSeasonOf(c.chosen.rep);
   const kr = koyomiSeasonOf(pick.rep);
