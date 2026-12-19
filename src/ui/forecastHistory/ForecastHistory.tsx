@@ -142,15 +142,26 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
   return (
     <div className="fh">
       <InsightList picked={say} today={when === "today"} className="fh-say" label="発表と実績のまとめ" compact />
-      <ChangeList changes={changes} pairs={pairs} onPick={pickByHand} />
-      <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} rainAt={rainAtPoint} />
-      {pointEmpty && <p className="fh-note">この時点の発表を確かめられません（保存している記録に、この時刻までの発表がない）。</p>}
+      <StepChart
+        slots={slots}
+        day={date}
+        focus={focusKey}
+        onScrub={onScrub}
+        onSelect={pickByHand}
+        pop={pop}
+        hint
+        actual={when === "past" && a ? (kind) => rangedTemps(kind, a, aPrev) : undefined}
+        onTogglePop={() => setPop((v) => (v === "simple" ? "detail" : "simple"))}
+      />
       {focusSlot && (
         <SplitHeader s={focusSlot} slots={slots} day={date} a={a} aPrev={aPrev} station={station} hoursState={hoursStateOf(store, station, date)} when={when} dayIcon={dayRow && dayRow.type !== "forecast" ? <DayWeatherIcon row={dayRow} station={station} size={32} compound /> : null} />
       )}
       {point && pointLatest && corrected(pointLatest) && focusSlot?.key === pointLatest.key && (
         <p className="fh-note">この発表には訂正があり、上は今の版の値です。訂正がいつ出たかは記録に無いので、この時点で見えていた値かは言い切れません。</p>
       )}
+      <ChangeList changes={changes} pairs={pairs} onPick={pickByHand} />
+      <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} rainAt={rainAtPoint} />
+      {pointEmpty && <p className="fh-note">この時点の発表を確かめられません（保存している記録に、この時刻までの発表がない）。</p>}
       {/* 雨の量（参考、11/29）：選んだ発表・時点までに受け取った Open-Meteo の雨の量と、実績。気象庁の発表に無い値なので、
           発表と実績の表のあとに「参考」として添える。今日と過ぎた日だけ（先の日は実績が無い）。なぞっている間は変えない。 */}
       {date <= today && rainSlot && (
@@ -165,16 +176,6 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
           fromHour={fromHourOf(date, point ?? rainSlot.at)}
         />
       )}
-      <StepChart
-        slots={slots}
-        day={date}
-        focus={focusKey}
-        onScrub={onScrub}
-        onSelect={pickByHand}
-        pop={pop}
-        hint
-        onTogglePop={() => setPop((v) => (v === "simple" ? "detail" : "simple"))}
-      />
       {/* なぞっている間は変えず、離して選んだ発表で（絵の読み込みを指の速さで走らせない）。 */}
       {chart?.(pointEmpty ? null : ((k) => (k && k.state === "ok" ? k.at : null))(slots.find((s) => s.key === (sel ?? latest)) ?? null))}
       {/* 絞り込みは一覧の見出しの右に小さく（2026-11-18：全幅の切り替えをやめて短く） */}
