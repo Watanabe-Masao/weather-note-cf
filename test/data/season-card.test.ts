@@ -10,7 +10,7 @@ import type { WeatherRow } from "../../shared/types";
 import { overlayObserved } from "../../src/data/observed";
 import { num } from "../../src/design/format";
 import { todayAnswer } from "../../src/todayAnswer";
-import { curveWindow, SeasonTile, seasonCardOf } from "../../src/ui/todayAnswer/seasonCard";
+import { curveWindow, SEASON_PAST_DAYS, SeasonTile, seasonCardOf, seasonPastOf } from "../../src/ui/todayAnswer/seasonCard";
 import { answerTile, tileValue } from "../../src/ui/todayAnswer/tiles";
 import { day, STATION } from "../support/stage2Examples";
 
@@ -91,5 +91,20 @@ describe("季節の中の最高気温の札", () => {
     expect(seasonCardOf(T, STATION, day(T, "forecast", 18, 8, 0), null)).toBeNull();
     expect(card(day(T, "forecast", 15.5, 8, 0))).toBeNull();
     expect(seasonCardOf(T, "47662", day(T, "forecast", 18, 8, 0), normals)).toBeNull(); // 平年値が無い地点（散らばりの表は高知だけ）
+  });
+  it("これまでの日の最高気温は、確定の観測だけ薄い点に（予報・欠けは点にしない）。点は窓の過ぎた側だけで、凡例を添える", () => {
+    const rows: Record<string, WeatherRow> = {};
+    for (let i = 1; i <= SEASON_PAST_DAYS; i++) rows[addDays(T, -i)] = day(addDays(T, -i), "actual", 15 + (i % 3), 5, 0);
+    rows[addDays(T, -2)] = day(addDays(T, -2), "forecast", 30, 5, 0);
+    delete rows[addDays(T, -3)];
+    const past = seasonPastOf(T, STATION, (d) => rows[d] ?? null);
+    expect(past.length).toBe(SEASON_PAST_DAYS - 2);
+    expect(past.some((p) => p.k === -2 || p.k === -3)).toBe(false);
+    expect(past[0]).toEqual({ k: -SEASON_PAST_DAYS, v: 15 + (SEASON_PAST_DAYS % 3) });
+    const s = card(day(T, "forecast", 18, 8, 0))!;
+    const h = renderToStaticMarkup(createElement(SeasonTile, { c: s.c, result: s.result, past }));
+    expect(h.split('data-mark="past"').length - 1).toBe(past.length);
+    expect(h).toContain("これまでの日の最高気温（観測）");
+    expect(renderToStaticMarkup(createElement(SeasonTile, { c: s.c, result: s.result }))).not.toContain("これまでの日の");
   });
 });

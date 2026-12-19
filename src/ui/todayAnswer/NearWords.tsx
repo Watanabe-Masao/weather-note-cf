@@ -25,7 +25,7 @@ import { type Bead, RainBeads, Say, WarmthFlow, WinterLow } from "./nearCards";
 import { type RainDay, rainDaysOf } from "./rainDays";
 import { SunSplit, SunTurn } from "./sunCards";
 import { MonthRainTile } from "./monthRainCard";
-import { SeasonTile, seasonCardOf } from "./seasonCard";
+import { SeasonTile, seasonCardOf, seasonPastDates, seasonPastOf } from "./seasonCard";
 import { useNormals } from "../../data/normals";
 import { monthRainDates, monthRainInputOf } from "./monthRainInput";
 import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN } from "../../../shared/words/monthRainDays";
@@ -55,7 +55,7 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const { nowT, now } = useNearTime(station, today, today);
   useX1Hours(store, "today", station, today, today, nowT);
   const normals = useNormals(station);
-  const need = [...new Set([...Array.from({ length: RAIN_DAYS }, (_, i) => addDays(today, i - RAIN_DAYS)), ...minLowNeed(today), ...monthRainDates(today).a, ...monthRainDates(today).b])].sort().join(",");
+  const need = [...new Set([...Array.from({ length: RAIN_DAYS }, (_, i) => addDays(today, i - RAIN_DAYS)), ...minLowNeed(today), ...monthRainDates(today).a, ...monthRainDates(today).b, ...seasonPastDates(today)])].sort().join(",");
   useEffect(() => {
     if (!store) return;
     store.prefetch(station, need.split(","), OWNER, Priority.Prefetch);
@@ -94,7 +94,7 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
             />
           </div>
         )}
-        {season && <SeasonTile c={season.c} result={season.result} />}
+        {season && <SeasonTile c={season.c} result={season.result} past={seasonPastOf(today, station, (d) => store.getDay(station, d).row ?? null)} />}
         {min && (
           <div className="nw-tile" data-key="min">
             <FactCard

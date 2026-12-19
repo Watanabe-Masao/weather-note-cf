@@ -119,3 +119,5 @@
 .st-lead b { font-weight: var(--weight-bold); }
 .st-lead[data-side="warm"] b { color: var(--data-hot); }
 .st-lead[data-side="cold"] b { color: var(--data-cold); }
+.st-fig { display: grid; gap: var(--space-1); width: 100%; }
+.st-legend { display: inline-flex; align-items: center; gap: var(--space-1); }

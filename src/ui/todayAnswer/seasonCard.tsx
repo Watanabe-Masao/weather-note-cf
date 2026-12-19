@@ -5,7 +5,10 @@
 // 交わる日が無い（1 年の端を越える）ときは、端の平年値から今日までを括弧で見せる。
 // 値・交点・代表日は主張（shared/claims/seasonTemp.ts）、一言と根拠の行は言葉の層（shared/words/seasonTemp.ts）から渡すだけ。図の側で計算し直さない（STP-05）。
 // 図の期間はふだん今日の前 75 日〜後 45 日（毎日同じ時間の目盛り）。交点・端の日がその外なら、その日が入るまで広げる。
+// 過ぎた側には、これまでの日の最高気温（確定した観測だけ）を薄い点で重ねる（12/19 渡辺さん「過去の値が参考程度に載ってる方がいい」）。
+// 点は参考で、一言と交点には使わない（言葉の層の条件は今日の値だけ）。
 import { dayValueClaim } from "../../../shared/claims/day";
+import { addDays } from "../../../shared/dates";
 import { type SeasonTempClaim, seasonNormalsOf, seasonTempClaimOf } from "../../../shared/claims/seasonTemp";
 import { formatNumber } from "../../../shared/numbers";
 import type { WeatherRow } from "../../../shared/types";
@@ -35,6 +38,21 @@ export function seasonCardOf(today: string, station: string, row: WeatherRow | n
   return result.kind === "accepted" ? { c, result } : null;
 }
 
+/** 重ねる過ぎた日の数（図のふだんの窓の過去の側）。 */
+export const SEASON_PAST_DAYS = -S.from;
+/** 重ねる過ぎた日の日付（古い順）。 */
+export const seasonPastDates = (today: string) => Array.from({ length: SEASON_PAST_DAYS }, (_, i) => addDays(today, i - SEASON_PAST_DAYS));
+export type PastDot = { k: number; v: number };
+/** 過ぎた日の最高気温：日の主張が確定の観測のものだけ（予報・途中・欠けは点にしない）。k は今日からの日数。 */
+export function seasonPastOf(today: string, station: string, rowOf: (d: string) => WeatherRow | null): PastDot[] {
+  return seasonPastDates(today).flatMap((d, i) => {
+    const row = rowOf(d);
+    if (!row) return [];
+    const c = dayValueClaim(row, station, "max");
+    return c.value.kind === "fixed" && c.guarantee === "observed" && c.value.v != null ? [{ k: i - SEASON_PAST_DAYS, v: c.value.v }] : [];
+  });
+}
+
 /** 図の窓（今日からの日数）：ふだんは前 75 日〜後 45 日。交点・端の日が端の近くか外なら、刻みずつ広げる（探した窓の中まで）。 */
 export function curveWindow(c: Ok): { from: number; to: number; target: number } {
   const target = c.chosen ? c.chosen.pos : c.beyond === "belowMin" ? c.min.repDays : c.max.repDays;
@@ -46,9 +64,10 @@ export function curveWindow(c: Ok): { from: number; to: number; target: number }
   return { from, to, target };
 }
 
-export function SeasonCurve({ c, tone, label }: { c: Ok; tone: string; label: string }) {
+export function SeasonCurve({ c, tone, label, past = [] }: { c: Ok; tone: string; label: string; past?: readonly PastDot[] }) {
   const { from, to, target } = curveWindow(c);
   const days = c.series.filter((s) => s.k >= from && s.k <= to);
+  const dots = past.filter((p) => p.k >= from && p.k < 0);
   const ext = c.beyond === "belowMin" ? c.min : c.beyond === "aboveMax" ? c.max : null;
   let lo = c.v;
   let hi = c.v;
@@ -56,6 +75,10 @@ export function SeasonCurve({ c, tone, label }: { c: Ok; tone: string; label: st
     const b = s.b ?? 0;
     if (s.n - b < lo) lo = s.n - b;
     if (s.n + b > hi) hi = s.n + b;
+  }
+  for (const p of dots) {
+    if (p.v < lo) lo = p.v;
+    if (p.v > hi) hi = p.v;
   }
   lo -= 1;
   hi += 1;
@@ -85,8 +108,12 @@ export function SeasonCurve({ c, tone, label }: { c: Ok; tone: string; label: st
               </g>
             ))}
             {band.length > 1 && <polygon data-mark="band" points={area} fill={mix("var(--ink-tertiary)", S.band)} />}
+            {dots.map((p) => (
+              <circle key={p.k} data-mark="past" cx={X(p.k)} cy={Y(p.v)} r={S.past} fill={mix("var(--ink-tertiary)", S.pastTone)} />
+            ))}
             <path data-mark="normal" d={linePath(days.map((s) => ({ x: X(s.k), y: Y(s.n) })))} fill="none" stroke="var(--ink-secondary)" style={{ strokeWidth: "var(--stroke-hair)" }} />
-            <text x={g.x0 + 2} y={Y(days[0]!.n) - 8} className="chart-tick">平年</text>
+            {/* 「平年」の名前は線の右端（先の側にはこれまでの日の点が無い）。 */}
+            <text x={X(to)} y={Y(days[days.length - 1]!.n) - 10} textAnchor="end" className="chart-tick">平年</text>
             {c.chosen && (
               <g data-mark="hit">
                 <line x1={xt} x2={x0} y1={yv} y2={yv} stroke={tone} strokeDasharray={FIGURE.dash.none} style={{ strokeWidth: "var(--stroke-select)" }} />
@@ -133,7 +160,7 @@ const MORE =
   "平年は 1991〜2020 年の平年値（気象庁）の日ごとの最高気温です。帯は、その時季に平年との差の半分が収まる幅（ふつうの幅）です。" +
   "「いちばん寒いころ・暑いころの平年」は平年値の 1 年の中の端で、観測の記録ではありません。";
 
-export function SeasonTile({ c, result }: { c: Ok; result: Accepted }) {
+export function SeasonTile({ c, result, past = [] }: { c: Ok; result: Accepted; past?: readonly PastDot[] }) {
   const b = result.bindings;
   const warm = b.side === "warm";
   const tone = warm ? DATA.hot : DATA.cold;
@@ -151,7 +178,17 @@ export function SeasonTile({ c, result }: { c: Ok; result: Accepted }) {
             {String(b.tail)}
           </span>
         }
-        figure={<SeasonCurve c={c} tone={tone} label={String(b.speech)} />}
+        figure={
+          <span className="st-fig">
+            <SeasonCurve c={c} tone={tone} label={String(b.speech)} past={past} />
+            {past.length > 0 && (
+              <span className="nw-legend st-legend" aria-hidden="true">
+                <svg width={8} height={8}><circle cx={4} cy={4} r={S.past} fill={mix("var(--ink-tertiary)", S.pastTone)} /></svg>
+                これまでの日の最高気温（観測）
+              </span>
+            )}
+          </span>
+        }
         basis={<InfoNote className="nw-lines" more={MORE}>{String(b.scope)}</InfoNote>}
       />
     </div>
