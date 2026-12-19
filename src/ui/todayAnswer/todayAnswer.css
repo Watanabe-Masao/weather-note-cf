@@ -29,8 +29,10 @@
 .near-words { display: grid; gap: var(--space-3); min-width: 0; margin-top: var(--space-4); }
 .nw-tiles { display: grid; gap: var(--space-3); }
 .nw-src { font-size: var(--size-xs); color: var(--ink-secondary); }
-.nw-sub { display: block; font-size: var(--size-sm); color: var(--ink-primary); margin-bottom: var(--space-1); }
 .nw-says { display: grid; gap: var(--space-2); }
+.nw-says[data-many] { gap: var(--space-3); }
+.nw-says[data-many] .nw-say { font-size: var(--size-base); line-height: 1.5; }
+.nw-says[data-many] .nw-say b { font-size: var(--size-lg); }
 /* 札（FactCard wide）の答えの段の文：大きさは札の答えのまま、太さは数だけ。 */
 .nw-say { display: block; margin: 0; font-family: var(--font-family); font-weight: var(--weight-regular); color: var(--ink-primary); }
 .nw-say b { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }

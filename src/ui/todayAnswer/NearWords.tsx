@@ -42,10 +42,13 @@ export function rainInputOf(store: WeatherStore, station: string, today: string)
   return { finding, meaning: "streak.dryDays", where: station, frame, provisional: a.facts.provisional };
 }
 
-/** 札の答えの段：言葉を日の順に 1 行ずつ（数だけ太く）。言葉は shared/words の文のまま。 */
+/**
+ * 札の答えの段：言葉を日の順に 1 行ずつ（数だけ太く）。言葉は shared/words の文のまま。
+ * 文が 2 つ以上なら、文は本文の大きさで数だけ大きく（12/19 UI デザインの作業：大きな文が続くと目が止まる所が無い）。
+ */
 function Says({ lines }: { lines: readonly string[] }) {
   return (
-    <span className="nw-says">
+    <span className="nw-says" data-many={lines.length > 1 || undefined}>
       {lines.map((t) => (
         <span key={t} className="nw-say">
           {emph(t)}
@@ -91,12 +94,12 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
         {streak && rainIn && <RainTile input={rainIn} today={today} streak={streak} last={last} />}
         {maxLines.length > 0 && (
           <div className="nw-tile" data-key="max">
-            <FactCard wide tone={DATA.hot} label="最高気温" answer={<Says lines={maxLines.map((l) => l.text)} />} basis={maxLines.map((l) => l.pair).join("・")} />
+            <FactCard wide tone={DATA.hot} label="最高気温" answer={<Says lines={maxLines.map((l) => l.text)} />} />
           </div>
         )}
         {minLines.length > 0 && (
           <div className="nw-tile" data-key="min">
-            <FactCard wide tone={DATA.cold} label="最低気温" answer={<Says lines={minLines} />} basis="今冬のいちばん低い最低気温と" />
+            <FactCard wide tone={DATA.cold} label="最低気温" answer={<Says lines={minLines} />} />
           </div>
         )}
       </div>
@@ -157,14 +160,9 @@ function RainTile({ input, today, streak, last }: { input: StreakInput; today: s
         tone={DATA.rain}
         label="雨"
         tag={<span className="nw-src">昨日までの観測</span>}
-        answer={<Says lines={[streak]} />}
+        answer={<Says lines={last ? [streak, last] : [streak]} />}
         figure={<RainStrip days={days} today={today} />}
-        basis={
-          <>
-            {last && <span className="nw-sub">{last}</span>}
-            日の降水量 1 mm 以上を「雨の日」として数えます。
-          </>
-        }
+        basis="日の降水量 1 mm 以上を「雨の日」として数えます。"
       >
         <div className="nw-check">
           <Button size="sm" kind="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
