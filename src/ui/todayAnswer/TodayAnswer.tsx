@@ -117,7 +117,7 @@ function AnswerTile({ say, t, partner, scale }: { say: string; t: Tile | null; p
 }
 
 /** 札の中の 1 本の目盛り：今年（項目の色の点）と相手（白抜きの点）。間の線の長さが差（差には色を付けない、design-system 2.1）。数は点の下。 */
-function PairBar({ a, b, lo, hi }: { a: number; b: number; lo: number; hi: number }) {
+export function PairBar({ a, b, lo, hi }: { a: number; b: number; lo: number; hi: number }) {
   const { pa, pb, la, lb, gapLeft, gapWidth } = pairLayout(a, b, lo, hi);
   return (
     <span className="ta-pair">

@@ -29,13 +29,18 @@
 .near-words { display: grid; gap: var(--space-3); min-width: 0; margin-top: var(--space-4); }
 .nw-tiles { display: grid; gap: var(--space-3); }
 .nw-src { font-size: var(--size-xs); color: var(--ink-secondary); }
-.nw-says { display: grid; gap: var(--space-2); }
-.nw-says[data-many] { gap: var(--space-3); }
-.nw-says[data-many] .nw-say { font-size: var(--size-base); line-height: 1.5; }
-.nw-says[data-many] .nw-say b { font-size: var(--size-lg); }
-/* 札（FactCard wide）の答えの段の文：大きさは札の答えのまま、太さは数だけ。 */
-.nw-say { display: block; margin: 0; font-family: var(--font-family); font-weight: var(--weight-regular); color: var(--ink-primary); }
-.nw-say b { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+/* 答えの段のこま（12/19 渡辺さん「文字ばかりで見にくい」）：名前、向きと差（大きく）、今日の答えの札と同じ 2 つの点。文は読み上げと根拠の小さな行に。 */
+.nw-cells { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); width: 100%; }
+.nw-cells[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nw-cell { min-width: 0; --ta-c: var(--fact-tone, var(--ink-secondary)); }
+.nw-cell-in { display: grid; gap: var(--space-1); }
+.nw-cell-name { font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
+.nw-cell-name small { margin-left: var(--space-1); font-size: inherit; }
+.nw-cell-v { font-family: var(--font-numeric); font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.2; color: var(--ink-primary); white-space: nowrap; }
+.nw-cell-v i, .nw-rain-v i { font-style: normal; font-weight: var(--weight-regular); font-size: var(--size-xs); color: var(--ink-secondary); margin-left: 0.1em; }
+.nw-rain-v { font-family: var(--font-numeric); font-size: var(--size-xl); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.nw-rain-v small { font-family: var(--font-family); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); margin: 0 var(--space-2); }
+.nw-small { display: grid; gap: var(--space-1); }
 /* 箱の並び：端の札（何日前・昨日）と箱は同じ列。7 列より細くしない。 */
 .nw-strip { display: grid; gap: var(--space-2); width: 100%; margin: var(--space-1) 0; }
 .nw-ends, .nw-boxes { display: grid; column-gap: var(--space-1); }
@@ -78,3 +83,5 @@
 .ta-legend { display: flex; gap: var(--space-3); margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
 .ta-legend > span { display: inline-flex; align-items: center; gap: var(--space-1); }
 .ta-key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; }
+/* FactCard の答えの段に、こまの並びを全幅で置く。 */
+.nw-tile .fact-answer .fact-v { display: block; width: 100%; font-weight: var(--weight-regular); }
