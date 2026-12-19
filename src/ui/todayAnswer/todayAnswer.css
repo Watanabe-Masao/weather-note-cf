@@ -120,5 +120,7 @@
 .ly-keep { white-space: nowrap; }
 .ly-halo { paint-order: stroke; stroke: var(--surface-inset); stroke-width: var(--stroke-focus); stroke-linejoin: round; }
 .st-lead b { font-weight: var(--weight-bold); }
+.st-basis { color: var(--ink-primary); }
+.st-scope { color: var(--ink-secondary); }
 .st-lead[data-side="warm"] b { color: var(--data-hot); }
 .st-lead[data-side="cold"] b { color: var(--data-cold); }

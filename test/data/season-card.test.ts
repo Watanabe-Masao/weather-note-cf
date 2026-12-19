@@ -44,7 +44,10 @@ describe("季節の中の最高気温の札", () => {
     expect(h).toContain('data-mark="hit"');
     expect(h).toContain(">3/29<");
     expect(h).not.toContain(">11/23<"); // いちばん近い交点（秋の側）は図に出さない
-    expect(h).toContain("最高気温は 3月下旬ごろの平年と同じくらいになる予報<br/>");
+    expect(h).toContain('<span class="st-basis">最高気温は 3月下旬ごろの平年と同じくらいになる予報</span><br/><span class="st-scope">');
+    // 季節名で言う札：境目（3/1）の印と両側の季節名、軸の上の帯は無し（100 日の帯は今日の点と交点より強くなる）。
+    expect(h).toMatch(/data-mark="season-edge".*>冬<.*>春</);
+    expect(h).not.toContain('data-mark="span"');
     expect(h).not.toContain('data-mark="extreme"');
     expect(h).toMatch(/data-mark="today"[^>]*fill="var\(--surface-raised\)"/);
     expect(h).toContain("今日 18.0℃（予報）・今日の平年 13.8℃");
@@ -60,7 +63,7 @@ describe("季節の中の最高気温の札", () => {
   it("図の窓はふだん −75〜+45 日、交点・端が近くか外なら入るまで広げる", () => {
     expect(curveWindow(card(day("2026-10-20", "actual", 29, 18, 0), "2026-10-20")!.c)).toMatchObject({ from: -75, to: 45 });
     // 冬の暖かさは春の側（+100 日）を指すので、そこまで前へ広げる。
-    expect(curveWindow(card(day(T, "forecast", 18, 8, 0))!.c)).toMatchObject({ from: -75, to: 120, target: 100 });
+    expect(curveWindow(card(day(T, "forecast", 18, 8, 0))!.c)).toMatchObject({ from: -30, to: 120, target: 100 }); // 先へ広げたら過ぎた側は 30 日
     // 3/10 の 20℃ は 4 月の側：後ろへ広がる。窓は探した 183 日を越えない。
     const spring = curveWindow(card(day("2026-03-10", "actual", 22, 8, 0), "2026-03-10")!.c);
     expect(spring.target).toBeGreaterThan(35);
@@ -92,21 +95,22 @@ describe("季節の中の最高気温の札", () => {
     expect(seasonCardOf(T, "47662", day(T, "forecast", 18, 8, 0), normals)).toBeNull(); // 平年値が無い地点（散らばりの表は高知だけ）
   });
   it("これまでの日の最高気温は、確定の観測だけ細い線に（予報・欠けは点にしない）。線は窓の過ぎた側だけで、記録の無い日で切る", () => {
+    const P = "2026-10-20";
     const rows: Record<string, WeatherRow> = {};
-    for (let i = 1; i <= SEASON_PAST_DAYS; i++) rows[addDays(T, -i)] = day(addDays(T, -i), "actual", 15 + (i % 3), 5, 0);
-    rows[addDays(T, -2)] = day(addDays(T, -2), "forecast", 30, 5, 0);
-    delete rows[addDays(T, -3)];
-    const past = seasonPastOf(T, STATION, (d) => rows[d] ?? null);
+    for (let i = 1; i <= SEASON_PAST_DAYS; i++) rows[addDays(P, -i)] = day(addDays(P, -i), "actual", 15 + (i % 3), 5, 0);
+    rows[addDays(P, -2)] = day(addDays(P, -2), "forecast", 30, 5, 0);
+    delete rows[addDays(P, -3)];
+    const past = seasonPastOf(P, STATION, (d) => rows[d] ?? null);
     expect(past.length).toBe(SEASON_PAST_DAYS - 2);
     expect(past.some((p) => p.k === -2 || p.k === -3)).toBe(false);
     expect(past[0]).toEqual({ k: -SEASON_PAST_DAYS, v: 15 + (SEASON_PAST_DAYS % 3) });
-    const s = card(day(T, "forecast", 18, 8, 0))!;
+    const s = card(day(P, "actual", 29, 18, 0), P)!; // 同じ季節の中の札（旬で言う・窓はふだん）
     const h = renderToStaticMarkup(createElement(SeasonTile, { c: s.c, result: s.result, past }));
     // 記録の無い日（-3）と予報の日（-2）で切れて、続いた日ごとに 2 本の線（昨日 -1 だけの 1 点の線も 1 本）。昨日は今日の点へ点線でつなぐ。
     expect(h.split('data-mark="past"').length - 1).toBe(2);
     expect(h).toContain("これまでの日");
     expect(h).toContain('data-mark="past-join"');
-    expect(h).toContain('data-mark="span"'); // 軸の上の今日と交点（ここでは春の側 3/29）を結ぶ帯
+    expect(h).toContain('data-mark="span"'); // 軸の上の「9/20〜今日」の帯
     const none = renderToStaticMarkup(createElement(SeasonTile, { c: s.c, result: s.result }));
     expect(none).not.toContain('data-mark="past');
     expect(none).not.toContain(">これまでの日<");

@@ -42,7 +42,7 @@ export const FIGURE = {
   /** 去年のこの時期の札（12/19、UI 担当の直し）：去年の 31 日が占めた幅の面（fill ％）と線、右に今日の列（col px、間 colGap）。
    *  pad は今日の点の外側に取る字 1 行ぶんの余白、bracket は差の括弧の横の長さ。 */
   lastYear: { height: 156, top: 22, axis: 22, now: 5.5, hit: 4, col: 78, colGap: 12, fill: 16, pad: 24, bracket: 4 },
-  seasonCurve: { height: 160, top: 20, axis: 22, right: 40, band: 16, from: -75, to: 45, widen: 15, margin: 10, near: 30, now: 5.5, hit: 4, pastMix: 50, span: 4, labelWidth: 84 },
+  seasonCurve: { height: 160, top: 20, axis: 22, right: 40, band: 16, from: -75, to: 45, widen: 15, margin: 10, near: 30, now: 5.5, hit: 4, pastMix: 50, span: 4, labelWidth: 84, pastAhead: -30, seasonTick: 10, halo: 3 },
   /** 値が無い・これから の印（点線）。 */
   dash: { none: "2 4", pending: "1.5 1.5", tick: "1 2" },
   /** 統計の図：箱の高さ（描く所に対する割合）、ヒストグラムの棒の太さ（列に対する割合）、散布図の高さと点。 */
