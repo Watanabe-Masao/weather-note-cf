@@ -15,15 +15,21 @@ const TOMORROW_VS_TODAY = ["temp.max.tomorrowVsToday.higher", "temp.max.tomorrow
 const PREV = 1;
 const NEXT = 2;
 
+/** 最高気温の札の 1 行：比べた 2 つの日（根拠の段に書く）と言葉。 */
+export interface MaxLine {
+  pair: "昨日と一昨日" | "今日と昨日" | "明日と今日";
+  text: string;
+}
+
 /** 最高気温の札の言葉（日の順。成り立たない組は出さない）。now は読み取りの時点（ms）。 */
-export function maxLinesOf(store: WeatherStore, station: string, today: string, now: number): string[] {
+export function maxLinesOf(store: WeatherStore, station: string, today: string, now: number): MaxLine[] {
   const ctx = { baseDate: today };
   const yday = addDays(today, -1);
   const seenToday = nearAll(x1InputOf(store, station, today, today, now), today, today);
   const seenYday = nearAll(x1InputOf(store, station, yday, today, now), yday, today);
-  const said = (ids: string[], compared: (typeof seenToday)[number]) => {
+  const said = (pair: MaxLine["pair"], ids: string[], compared: (typeof seenToday)[number]): MaxLine | null => {
     const r = sayOneOf(ids, MAX_NEAR_BY_ID, { compared }, ctx);
-    return r.kind === "accepted" ? r.text : null;
+    return r.kind === "accepted" ? { pair, text: r.text } : null;
   };
-  return [said(PAST_PAIR, seenYday[PREV]!), said(TODAY_VS_YESTERDAY, seenToday[PREV]!), said(TOMORROW_VS_TODAY, seenToday[NEXT]!)].filter((t): t is string => t != null);
+  return [said("昨日と一昨日", PAST_PAIR, seenYday[PREV]!), said("今日と昨日", TODAY_VS_YESTERDAY, seenToday[PREV]!), said("明日と今日", TOMORROW_VS_TODAY, seenToday[NEXT]!)].filter((t): t is MaxLine => t != null);
 }

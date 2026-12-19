@@ -17,6 +17,8 @@ import { aggDayOf } from "../../bandRow";
 import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
 import { useX1Hours } from "../../data/x1/input";
+import { DATA } from "../../design/tokens";
+import { FactCard } from "../figures/FactCard";
 import { Button, Glyph } from "../kit";
 import { useNearTime } from "../nearBars/nearPick";
 import { maxLinesOf } from "./maxLines";
@@ -38,6 +40,19 @@ export function rainInputOf(store: WeatherStore, station: string, today: string)
   const finding = a.result && "finding" in a.result ? a.result.finding : undefined;
   if (!a.answer.ok || !finding || !a.facts) return null;
   return { finding, meaning: "streak.dryDays", where: station, frame, provisional: a.facts.provisional };
+}
+
+/** 札の答えの段：言葉を日の順に 1 行ずつ（数だけ太く）。言葉は shared/words の文のまま。 */
+function Says({ lines }: { lines: readonly string[] }) {
+  return (
+    <span className="nw-says">
+      {lines.map((t) => (
+        <span key={t} className="nw-say">
+          {emph(t)}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 const said = (r: WordResult) => (r.kind === "accepted" ? r.text : null);
@@ -75,33 +90,13 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
       <div className="nw-tiles">
         {streak && rainIn && <RainTile input={rainIn} today={today} streak={streak} last={last} />}
         {maxLines.length > 0 && (
-          <div className="dg-tile wide nw-tile" data-key="max">
-            <div className="btn quiet dg-tile-btn static">
-              <span className="dg-tile-head">
-                <span className="nw-lab">最高気温</span>
-                <span>前後の日と</span>
-              </span>
-              {maxLines.map((t) => (
-                <p key={t} className="nw-say">
-                  {emph(t)}
-                </p>
-              ))}
-            </div>
+          <div className="nw-tile" data-key="max">
+            <FactCard wide tone={DATA.hot} label="最高気温" answer={<Says lines={maxLines.map((l) => l.text)} />} basis={maxLines.map((l) => l.pair).join("・")} />
           </div>
         )}
         {minLines.length > 0 && (
-          <div className="dg-tile wide nw-tile" data-key="min">
-            <div className="btn quiet dg-tile-btn static">
-              <span className="dg-tile-head">
-                <span className="nw-lab">最低気温</span>
-                <span>今冬と</span>
-              </span>
-              {minLines.map((t) => (
-                <p key={t} className="nw-say">
-                  {emph(t)}
-                </p>
-              ))}
-            </div>
+          <div className="nw-tile" data-key="min">
+            <FactCard wide tone={DATA.cold} label="最低気温" answer={<Says lines={minLines} />} basis="今冬のいちばん低い最低気温と" />
           </div>
         )}
       </div>
@@ -156,40 +151,45 @@ function RainTile({ input, today, streak, last }: { input: StreakInput; today: s
   const [open, setOpen] = useState(false);
   const days = rainDaysOf(input);
   return (
-    <div className="dg-tile wide nw-tile" data-key="rain">
-      <div className="btn quiet dg-tile-btn static">
-        <span className="dg-tile-head">
-          <span className="nw-lab">雨</span>
-          <span>昨日までの観測</span>
-        </span>
-        <RainStrip days={days} today={today} />
-        <p className="nw-say nw-lead">{emph(streak)}</p>
-        {last && <p className="dg-s">{last}</p>}
-        <p className="dg-s">日の降水量 1 mm 以上を「雨の日」として数えます。</p>
+    <div className="nw-tile" data-key="rain">
+      <FactCard
+        wide
+        tone={DATA.rain}
+        label="雨"
+        tag={<span className="nw-src">昨日までの観測</span>}
+        answer={<Says lines={[streak]} />}
+        figure={<RainStrip days={days} today={today} />}
+        basis={
+          <>
+            {last && <span className="nw-sub">{last}</span>}
+            日の降水量 1 mm 以上を「雨の日」として数えます。
+          </>
+        }
+      >
         <div className="nw-check">
           <Button size="sm" kind="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
             <Glyph name={open ? "up" : "down"} size="12px" />
             {open ? "数えた日を閉じる" : "数えた日を見る"}
           </Button>
-      {open && (
-        <>
-          <ol className="nw-days" aria-label="数えた日">
-            {days.map((d) => (
-              <li key={d.date} className="nw-day" data-role={d.role}>
-                <span className="nw-date">{md(d.date)}</span>
-                <span className="nw-mm">{d.mm == null ? (WHY[d.why ?? ""] ?? "") : formatNumber(d.mm, 1)}</span>
-                <span className="nw-tag">{d.role === "edge" ? "雨の日" : d.role === "unknown" ? "分からない" : d.provisional ? "速報" : "数えた"}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="nw-legend">
-            単位は mm。枠のある日が「1 mm 以上の雨が無い日」として数えた日（{days.filter((d) => d.role === "counted").length} 日）。
-            {days.some((d) => d.role === "edge") ? "左端はその前の 1 mm 以上の日。" : `${md(input.frame.from)} より前は数えていない。`}
-          </p>
-        </>
-      )}
+          {open && (
+            <>
+              <ol className="nw-days" aria-label="数えた日">
+                {days.map((d) => (
+                  <li key={d.date} className="nw-day" data-role={d.role}>
+                    <span className="nw-date">{md(d.date)}</span>
+                    <span className="nw-mm">{d.mm == null ? (WHY[d.why ?? ""] ?? "") : formatNumber(d.mm, 1)}</span>
+                    <span className="nw-tag">{d.role === "edge" ? "雨の日" : d.role === "unknown" ? "分からない" : d.provisional ? "速報" : "数えた"}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="nw-legend">
+                単位は mm。枠のある日が「1 mm 以上の雨が無い日」として数えた日（{days.filter((d) => d.role === "counted").length} 日）。
+                {days.some((d) => d.role === "edge") ? "左端はその前の 1 mm 以上の日。" : `${md(input.frame.from)} より前は数えていない。`}
+              </p>
+            </>
+          )}
         </div>
-      </div>
+      </FactCard>
     </div>
   );
 }

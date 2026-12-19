@@ -28,13 +28,12 @@
    面を足さない（比べの要約の浮いた面の中の札は、概要の札と同じ 1 段）。色は項目名と、最後の雨の日の箱だけ（降水の色）。 */
 .near-words { display: grid; gap: var(--space-3); min-width: 0; margin-top: var(--space-4); }
 .nw-tiles { display: grid; gap: var(--space-3); }
-.nw-tile[data-key="rain"] .nw-lab { color: var(--data-rain); }
-.nw-tile[data-key="max"] .nw-lab { color: var(--data-hot); }
-.nw-tile[data-key="min"] .nw-lab { color: var(--data-cold); }
-.nw-say { margin: 0; font-size: var(--size-sm); color: var(--ink-primary); line-height: 1.5; }
-.nw-say b { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; }
-/* 雨の札の言葉：数を札の数と同じ大きさに（.dg-v）。 */
-.nw-lead b { font-size: var(--size-lg); }
+.nw-src { font-size: var(--size-xs); color: var(--ink-secondary); }
+.nw-sub { display: block; font-size: var(--size-sm); color: var(--ink-primary); margin-bottom: var(--space-1); }
+.nw-says { display: grid; gap: var(--space-2); }
+/* 札（FactCard wide）の答えの段の文：大きさは札の答えのまま、太さは数だけ。 */
+.nw-say { display: block; margin: 0; font-family: var(--font-family); font-weight: var(--weight-regular); color: var(--ink-primary); }
+.nw-say b { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
 /* 箱の並び：端の札（何日前・昨日）と箱は同じ列。7 列より細くしない。 */
 .nw-strip { display: grid; gap: var(--space-2); width: 100%; margin: var(--space-1) 0; }
 .nw-ends, .nw-boxes { display: grid; column-gap: var(--space-1); }
