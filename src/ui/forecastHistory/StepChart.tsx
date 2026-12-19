@@ -10,21 +10,15 @@
 import { useRef, type PointerEvent as RPointerEvent } from "react";
 import { svgTextSize, useDrawnWidth } from "../useDrawnWidth";
 import { DATA, lineLook, RADIUS } from "../../design/tokens";
-import { FIGURE } from "../../design/figure";
-import { formatNumber } from "../../../shared/numbers";
 import { hourOf, md, primaryAt, type Slot, STATE_TEXT, type V } from "../../../shared/forecastHistoryModel";
 import { vNum, Wx } from "./parts";
 
 const W = 300;
 const PAD_L = 26;
 const PAD_R = 8;
-/** 実績の線の右に数を書くときの、右の空き（12/19 発表と実績の主役の図）。 */
-const PAD_ACTUAL = 34;
 const HOLD_MS = 280;
 const ink = (c: string) => (c === "hot" ? "var(--data-hot)" : "var(--data-cold)");
 const quiet = (c: string) => `color-mix(in srgb, ${ink(c)} 55%, var(--surface-raised))`;
-/** 予報と実績の間の面（ずれ）：面の色に項目の色を混ぜる（透かしで弱めない）。 */
-const miss = (c: string) => `color-mix(in srgb, ${ink(c)} ${FIGURE.miss}%, var(--surface-inset))`;
 /** 降水確率のマスの色：確率の割合だけ雨の色を混ぜる（0% は面の色、100% は雨の色）。 */
 const cell = (p: number) =>
   `color-mix(in srgb, var(--data-rain) ${Math.round(12 + p * 0.88)}%, var(--surface-inset))`;
@@ -40,7 +34,6 @@ export function StepChart({
   pop = "detail",
   onTogglePop,
   hint = false,
-  actual,
 }: {
   slots: Slot[];
   day: string;
@@ -55,11 +48,6 @@ export function StepChart({
   onTogglePop?: () => void;
   /** 降水確率の欄が切り替えられることの目印（⇅ の絵）を左に出す（AB テスト）。 */
   hint?: boolean;
-  /**
-   * 実績（過ぎた日だけ渡す）：発表の種類ごとに、その発表と同じ範囲の最高・最低（府県＝日中の最高・朝の最低、週間＝日の最高・最低。
-   * actual.ts rangedTemps）。渡すと、予報の階段は点線、実績は実線になり、間をずれの面で満たす（12/19 渡辺さんの札「予報が実績へ近づく線」）。
-   */
-  actual?: (kind: Slot["kind"]) => { max: number | null; min: number | null };
   onScrub: (key: string | null, phase: "move" | "end") => void;
   onSelect: (key: string) => void;
 }) {
@@ -75,8 +63,7 @@ export function StepChart({
   const times = [...new Set(slots.map((z) => z.at))].sort(
     (a, b) => Date.parse(a) - Date.parse(b),
   );
-  const padR = actual ? PAD_ACTUAL : PAD_R;
-  const SPAN = W - PAD_L - padR;
+  const SPAN = W - PAD_L - PAD_R;
   const step = SPAN / times.length;
   // 発表 k の区間は [PAD_L + k*step, PAD_L + (k+1)*step]。点はその左端、マスは区間の中。
   const xi = (iso: string) => PAD_L + times.indexOf(iso) * step;
@@ -92,7 +79,6 @@ export function StepChart({
         if (v.upper != null) out.push(v.upper);
       }
     }
-    if (actual) for (const k of ["max", "min"] as const) { const v = actual(s.kind)[k]; if (v != null) out.push(v); }
     return out;
   });
   const lo = temps.length ? Math.floor(Math.min(...temps) / 5) * 5 : 0;
@@ -323,13 +309,13 @@ export function StepChart({
               </defs>
               {band(
                 PAD_L,
-                xs ?? W - padR,
+                xs ?? W - PAD_R,
                 simple ? "1日（週間）" : "1日ごと（週間）",
               )}
               {xs != null &&
                 band(
                   xs,
-                  W - padR,
+                  W - PAD_R,
                   simple ? "最大（府県）" : "6時間ごと（府県）",
                 )}
               {xs != null && (
@@ -462,7 +448,7 @@ export function StepChart({
           <g key={v}>
             <line
               x1={PAD_L}
-              x2={W - padR}
+              x2={W - PAD_R}
               y1={ty(v)}
               y2={ty(v)}
               className="fh-grid"
@@ -488,7 +474,7 @@ export function StepChart({
                 y={ty(b.hi)}
                 width={step}
                 height={Math.max(1, ty(b.lo) - ty(b.hi))}
-                className={`fh-step-band ${k}${actual ? " outline" : ""}`}
+                className={`fh-step-band ${k}`}
                 style={
                   recent
                     ? {
@@ -506,17 +492,8 @@ export function StepChart({
           stairs(k).map((r, i) => {
             const c = k === "max" ? "hot" : "cold";
             const stroke = r.kind === "VPFW50" ? quiet(c) : ink(c);
-            const av = actual ? actual(r.kind)[k] : null;
-            const x0 = r.pts[0].x0;
-            const x1 = r.pts[r.pts.length - 1].x1;
             return (
               <g key={`${k}${i}`}>
-                {av != null && (
-                  <g data-actual={k}>
-                    <path d={`${path(r.pts)}L${x1},${ty(av)}L${x0},${ty(av)}Z`} fill={miss(c)} data-miss={k} />
-                    <line x1={x0} x2={x1} y1={ty(av)} y2={ty(av)} stroke={ink(c)} className="fh-step-actual-line" />
-                  </g>
-                )}
                 {recent ? (
                   r.pts.map((p, j) => (
                     <path
@@ -535,8 +512,6 @@ export function StepChart({
                     stroke={stroke}
                     strokeWidth={width(c)}
                     strokeLinejoin="round"
-                    strokeDasharray={actual ? FIGURE.dash.none : undefined}
-                    strokeLinecap={actual ? "round" : undefined}
                   />
                 )}
                 {r.pts.map((p, j) => {
@@ -558,25 +533,6 @@ export function StepChart({
             );
           }),
         )}
-        {/* 実績の数：いちばん新しい発表の種類と同じ範囲の値を、線の右に。 */}
-        {actual &&
-          (["max", "min"] as const).map((k) => {
-            const last = stairs(k).at(-1);
-            const av = last ? actual(last.kind)[k] : null;
-            if (!last || av == null) return null;
-            return (
-              <text key={`a${k}`} data-actual-v={k} x={W - 1} y={ty(av) + 4} textAnchor="end" className={`fh-step-actual tone-${k === "max" ? "hot" : "cold"}`}>
-                {k === "max" && (
-                  <tspan x={W - 1} dy={-13} className="fh-tick">
-                    実績
-                  </tspan>
-                )}
-                <tspan x={W - 1} dy={k === "max" ? 13 : 0}>
-                  {formatNumber(av, 1)}
-                </tspan>
-              </text>
-            );
-          })}
         {/* 目盛り：発表の時刻（時）と日付 */}
         {times.map((t, k) => {
           const date = t.slice(0, 10);
@@ -694,18 +650,9 @@ export function StepChart({
           </>
         )}
         <span>
-          <i className={`fh-step-swatch band${actual ? " outline" : ""}`} />
+          <i className="fh-step-swatch band" />
           予測範囲
         </span>
-        {actual && (
-          <>
-            <span>
-              <i className="fh-step-swatch" style={{ background: miss("hot") }} />
-              実績とのずれ
-            </span>
-            <span>点線＝予報　実線＝実績</span>
-          </>
-        )}
         {/* 空いた所の見分け（2026-11-19）：発表にもともと無い値（点線）と、発表そのものが無い回（取れなかった・届いていない・記録なし） */}
         <span>
           <i className="fh-step-swatch none" />

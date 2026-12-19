@@ -60,3 +60,5 @@
 .day-curve-nowv { fill: var(--ink-primary); font-weight: var(--weight-regular); }
 .day-curve-now { stroke: var(--ink-primary); stroke-width: var(--stroke-hair); }
 circle.day-curve-now { stroke-width: var(--stroke-focus); }
+/* 発表と実績の主役の図：線の上に重なる数は、面の色で縁取って読めるようにする。 */
+.issue-num { paint-order: stroke; stroke: var(--surface-inset); stroke-width: calc(var(--stroke-focus) * 2); stroke-linejoin: round; }
