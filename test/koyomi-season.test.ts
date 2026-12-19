@@ -52,7 +52,8 @@ describe("暦の季節の定義", () => {
     for (const p of KOYOMI_PARTS) {
       const t = SOLAR_TERMS.find((s) => s.id === p.from);
       expect(t?.lon ? t.lon % 30 : -1, p.name).toBe(15);
-      expect(p.refs.length, p.name).toBeGreaterThan(0);
+      expect(p.refs.length, p.name).toBeGreaterThanOrEqual(2);
+      expect(p.refs.some((r) => r !== "origami"), `${p.name} は補いの資料だけではない`).toBe(true);
       for (const r of p.refs) expect(KOYOMI_REFS[r]).toBeTruthy();
     }
     expect(KOYOMI_PARTS.filter((p) => p.part === "初").map((p) => p.from)).toEqual(["risshun", "rikka", "risshu", "rittou"]);
