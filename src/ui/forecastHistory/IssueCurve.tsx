@@ -21,7 +21,13 @@ const f1 = (v: number) => formatNumber(v, 1);
 /** その発表の降水確率：週間は日の値、府県は残っている 6 時間ごとの値のいちばん大きいもの（下の階段のグラフの「最大」と同じ）。 */
 const popOf = (s: Slot): number | null => (s.kind === "VPFW50" ? vNum(s.values?.popDay) : (axisOf((s.values?.pop6 ?? []).map((q) => vNum(q)), 0)?.hi ?? null));
 
-export function IssueCurve({ slots, actual, label }: { slots: Slot[]; actual?: Actual; label: string }) {
+export function IssueCurve({ slots, actual, rain = null, label }: {
+  slots: Slot[];
+  actual?: Actual;
+  /** その日の雨の量の実績（mm、過ぎた日だけ）。降水確率の線の右に書く。 */
+  rain?: number | null;
+  label: string;
+}) {
   const cols = slots.filter((s) => s.state === "ok" && s.values);
   const D = FIGURE.issueCurve;
   const all = cols.flatMap((s) => (["max", "min"] as const).flatMap((k) => [vNum(s.values?.[k]), actual ? actual(s.kind)[k] : null]));
@@ -56,24 +62,57 @@ export function IssueCurve({ slots, actual, label }: { slots: Slot[]; actual?: A
           else days.push({ lead: s.lead, from: i, to: i, s });
         });
         const mid = (d: { from: number; to: number }) => (xa(d.from) + xa(d.to + 1)) / 2;
+        const py = (v: number) => D.popBottom - share(v, { lo: 0, hi: 100 }) * (D.popBottom - D.popTop);
+        const popRuns: { kind: Slot["kind"]; pts: { i: number; v: number }[] }[] = [];
+        cols.forEach((s, i) => {
+          const v = popOf(s);
+          if (v == null) return;
+          const last = popRuns[popRuns.length - 1];
+          if (last && last.kind === s.kind && last.pts[last.pts.length - 1].i === i - 1) last.pts.push({ i, v });
+          else popRuns.push({ kind: s.kind, pts: [{ i, v }] });
+        });
+        // 数を書く所：始め・値が変わった所・いちばん新しい発表。字が重なる近さ（D.popGap）なら、新しい方を残す。
+        const popPts = popRuns.flatMap((r) => r.pts);
+        const popMarks: { i: number; v: number }[] = [];
+        popPts.forEach((p, j) => {
+          const edge = j === 0 || j === popPts.length - 1;
+          if (!edge && p.v === popPts[j - 1].v) return;
+          const prev = popMarks[popMarks.length - 1];
+          if (prev && p.v === prev.v && !edge) return;
+          if (prev && popMarks.length > 1 && xa(p.i) - xa(prev.i) < D.popGap) popMarks.pop();
+          else if (prev && popMarks.length === 1 && xa(p.i) - xa(prev.i) < D.popGap) return;
+          popMarks.push(p);
+        });
+        const popStairs = (pts: { i: number; v: number }[]) => pts.map((p, j) => `${j ? "L" : "M"}${xa(p.i)},${py(p.v)}L${xa(p.i + 1)},${py(p.v)}`).join("");
         return (
           <>
             {days.map((d) => {
-              const pop = popOf(d.s);
               return (
-                <g key={d.lead} data-day={d.lead}>
-                  <foreignObject x={mid(d) - D.icon / 2} y={0} width={D.icon} height={D.icon}>
-                    <Wx s={d.s} size={D.icon} />
-                  </foreignObject>
-                  {pop != null && (
-                    <text x={mid(d)} y={D.pop} textAnchor="middle" className="day-curve-rain" fill={DATA.rain}>
-                      {formatNumber(pop, 0)}
-                      {UNIT.percent}
-                    </text>
-                  )}
-                </g>
+                <foreignObject key={d.lead} data-day={d.lead} x={mid(d) - D.icon / 2} y={0} width={D.icon} height={D.icon}>
+                  <Wx s={d.s} size={D.icon} />
+                </foreignObject>
               );
             })}
+            {/* 降水確率の変化：発表ごとの階段（0〜100%）。種類が変わる所で切る（週間＝1 日全体、府県＝残りの時間帯の最大）。数は始め・変わった所・いちばん新しい発表。 */}
+            {popRuns.map((r) => (
+              <g key={r.pts[0].i} data-pop-run={r.kind}>
+                <path d={`${popStairs(r.pts)}L${xa(r.pts[r.pts.length - 1].i + 1)},${D.popBottom}L${xa(r.pts[0].i)},${D.popBottom}Z`} fill={mix(DATA.rain, FIGURE.miss)} />
+                <path d={popStairs(r.pts)} fill="none" stroke={DATA.rain} strokeWidth={look.strokeWidth} strokeDasharray={FIGURE.dash.none} strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+            ))}
+            {popMarks.map((m, j) => (
+              <text key={m.i} data-pop={m.i} x={j === 0 ? xa(m.i) : xa(m.i) + step / 2} y={py(m.v) - D.lift} textAnchor={j === 0 ? "start" : "middle"} className="day-curve-rain issue-num" fill={DATA.rain}>
+                {formatNumber(m.v, 0)}
+                {j === 0 || j === popMarks.length - 1 ? UNIT.percent : null}
+              </text>
+            ))}
+            <line x1={g.x0} x2={xR} y1={D.popBottom} y2={D.popBottom} className="fig-track" />
+            {rain != null && (
+              <text data-rain-actual x={g.x1} y={D.popBottom} textAnchor="end" className="day-curve-rain" fill={DATA.rain}>
+                {f1(rain)}
+                {UNIT.rain}
+              </text>
+            )}
             {(["max", "min"] as const).map((k) => {
               const runs = runsOf(k);
               const color = COLOR[k];

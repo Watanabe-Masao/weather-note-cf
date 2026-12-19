@@ -42,12 +42,20 @@ describe("発表と実績の主役の図（IssueCurve）", () => {
     expect(s).toMatch(/data-actual-v="max"[^>]*>20\.3</);
     expect(s).toMatch(/data-actual-v="min"[^>]*>11\.2</);
   });
-  it("実績の値が無い側は、線も面も数も描かない。降水確率は値のある日だけ", () => {
+  it("実績の値が無い側は、線も面も数も描かない", () => {
     const s = draw(() => ({ max: 20.3, min: null }));
     expect(s).not.toContain('data-actual="min"');
     expect(s).not.toContain('data-miss="min"');
     expect(s).not.toContain('data-actual-v="min"');
-    expect(count(s, "%<")).toBe(2);
+  });
+  it("降水確率は階段の線で、数は始めと変わった所。実績の雨の量は渡したときだけ右に書く", () => {
+    const s = draw(undefined);
+    expect(s).toMatch(/data-pop="0"[^>]*>50(<!-- -->)?%</);
+    expect(s).toMatch(/data-pop="1"[^>]*>30(<!-- -->)?%</);
+    expect(count(s, "data-pop-run")).toBe(1);
+    expect(s).not.toContain("data-rain-actual");
+    const past = renderToStaticMarkup(createElement(IssueCurve, { slots: SLOTS, rain: 0, label: "x" }));
+    expect(past).toMatch(/data-rain-actual[^>]*>0\.0(<!-- -->)?mm</);
   });
   it("値のある発表が 1 つも無ければ、何も描かない", () => {
     expect(draw(undefined, [{ ...SLOTS[0], values: null }])).toBe("");

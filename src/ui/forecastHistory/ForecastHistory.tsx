@@ -151,9 +151,9 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
         tone={DATA.hot}
         label="予報の移り変わり"
         answer={null}
-        figure={<IssueCurve slots={slots} actual={when === "past" && a ? (kind) => rangedTemps(kind, a, aPrev) : undefined} label="発表ごとの最高・最低の予報と実績" />}
-        basis={when === "past" && a ? "点線＝予報　実線＝実績　色の面＝ずれ" : "点線＝予報（最高・最低）"}
-        note="上＝天気と降水確率"
+        figure={<IssueCurve slots={slots} actual={when === "past" && a ? (kind) => rangedTemps(kind, a, aPrev) : undefined} rain={when === "past" && dayRow && dayRow.type !== "forecast" && typeof dayRow.rain === "number" ? dayRow.rain : null} label="発表ごとの降水確率・最高・最低の予報と実績" />}
+        basis={when === "past" && a ? "点線＝予報　実線＝実績" : "点線＝予報（最高・最低）"}
+        note="上＝天気・降水確率"
       />
       <ChangeList changes={changes} pairs={pairs} onPick={pickByHand} />
       <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} rainAt={rainAtPoint} />
