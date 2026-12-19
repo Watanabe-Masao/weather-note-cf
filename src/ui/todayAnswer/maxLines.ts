@@ -1,54 +1,57 @@
-// 今日のページの最高気温の札（12/19 渡辺さん「残りもちょっと画面に繋げたい」「文字ばかりで見にくい」）。
-// 昨日と一昨日・今日と昨日・明日と今日の 3 こまを、日の順に。どのこまも X1 の比べ（nearAll）の 1 つを言葉の台帳（shared/words/maxNear.ts）で判定し、
-// 成り立ったこまだけ、言葉と同じ数（bindings.x）と向き（言葉の ID）を見せる。点の値は同じ比べの見せる値（nearView）から。
-// 昨日と一昨日は「見ている日＝昨日」の 1 日前の比べ（日の最高どうし、観測）。
+// 今日のページの最高気温の札（12/19 渡辺さん「伝えたいことが主役」「流れの言葉を足す」）：伝えたいことは暖かさの流れ（昨日 → 今日 → 明日）。
+// 一言は流れの言葉（shared/words/maxFlow.ts）。言えないとき（同じ・予報が外れた・値が無い）は明日と今日の言葉に落とす。
+// 2 日ずつの言葉（今日 T 時までと昨日・昨日と一昨日、shared/words/maxNear.ts）は根拠の行に。どれも言葉の台帳を通った文だけで、言い換えない。
+// 図の 3 点は、流れの言葉が読んだのと同じ比べの見せる値（nearView）から。
 import { addDays } from "../../../shared/dates";
+import { MAX_FLOW_BY_ID, MAX_FLOW_IDS } from "../../../shared/words/maxFlow";
 import { MAX_NEAR_BY_ID } from "../../../shared/words/maxNear";
-import { sayOneOf } from "../../../shared/words/rule";
-import { type NearView, nearAll, nearView } from "../../../shared/x1/near";
+import { sayOneOf, type WordResult } from "../../../shared/words/rule";
+import { nearAll, nearView } from "../../../shared/x1/near";
 import type { WeatherStore } from "../../data/store";
 import { x1InputOf } from "../../data/x1/input";
+import type { FlowPoint } from "./nearCards";
 
 const ids = (p: string) => ["higher", "lower", "same"].map((w) => `temp.max.${p}.${w}`);
 /** nearAll の並び（OFFSETS -7・-1・+1・+7）の中の、1 日前と 1 日後。 */
 const PREV = 1;
 const NEXT = 2;
 
-/** 最高気温の札の 1 こま。成り立たない組は null（こまの場所は空けたまま）。 */
-export interface MaxCell {
-  /** こまの名前（その日と、知り方）。 */
-  name: string;
-  /** 言葉の文（読み上げと根拠の行）。 */
-  text: string;
-  arrow: "↑" | "↓" | "＝";
-  /** 言葉と同じ見せる差（絶対値の文字）。 */
-  x: string;
-  /** その日（塗りの点）と比べる相手（枠の点）の見せる値。どちらかが無ければ点を置かない。 */
-  target: number | null;
-  partner: number | null;
-  provisional: boolean;
+export interface MaxCard {
+  /** 一言（流れの言葉か、明日と今日の言葉）。 */
+  say: string;
+  /** 流れの言葉が成り立ったときだけ、昨日・今日・明日の 3 点。 */
+  points: FlowPoint[] | null;
+  /** 根拠の行（2 日ずつの言葉）。 */
+  basis: string[];
 }
 
-const arrowOf = (id: string): MaxCell["arrow"] => (id.endsWith(".higher") ? "↑" : id.endsWith(".lower") ? "↓" : "＝");
-const vOf = (s: NearView["seenValue"] | NearView["partnerValue"]) => (s ? s.v : null);
+const text = (r: WordResult) => (r.kind === "accepted" ? r.text : null);
 
-/** 最高気温の札の 3 こま（昨日・今日・明日）。now は読み取りの時点（ms）。 */
-export function maxCellsOf(store: WeatherStore, station: string, today: string, now: number): (MaxCell | null)[] {
+/** 最高気温の札。言える言葉が 1 つも無ければ null。now は読み取りの時点（ms）。 */
+export function maxCardOf(store: WeatherStore, station: string, today: string, now: number): MaxCard | null {
   const ctx = { baseDate: today };
   const yday = addDays(today, -1);
   const seenToday = nearAll(x1InputOf(store, station, today, today, now), today, today);
   const seenYday = nearAll(x1InputOf(store, station, yday, today, now), yday, today);
-  const cell = (pair: string, compared: (typeof seenToday)[number], off: -1 | 1, name: (T: number | null) => string): MaxCell | null => {
-    const r = sayOneOf(ids(pair), MAX_NEAR_BY_ID, { compared }, ctx);
-    if (r.kind !== "accepted") return null;
-    const v = nearView(compared, off);
-    // 後ろ向き（相手が前の日）はその日＝見ている日、前向き（明日）はその日＝相手。
-    const [target, partner] = off < 0 ? [vOf(v.seenValue), vOf(v.partnerValue)] : [vOf(v.partnerValue), vOf(v.seenValue)];
-    return { name: name(v.T), text: r.text, arrow: arrowOf(r.wordId), x: String(r.bindings.x ?? ""), target, partner, provisional: r.form.endsWith("Provisional") };
-  };
-  return [
-    cell("pastPair", seenYday[PREV]!, -1, () => "昨日"),
-    cell("todayVsYesterday", seenToday[PREV]!, -1, (T) => (T != null ? `今日 ${T}時まで` : "今日")),
-    cell("tomorrowVsToday", seenToday[NEXT]!, 1, () => "明日 予報"),
-  ];
+  const past = seenYday[PREV]!;
+  const soFar = seenToday[PREV]!;
+  const ahead = seenToday[NEXT]!;
+  const flow = sayOneOf(MAX_FLOW_IDS, MAX_FLOW_BY_ID, { past, soFar, ahead }, ctx);
+  const aheadW = text(sayOneOf(ids("tomorrowVsToday"), MAX_NEAR_BY_ID, { compared: ahead }, ctx));
+  const soFarW = text(sayOneOf(ids("todayVsYesterday"), MAX_NEAR_BY_ID, { compared: soFar }, ctx));
+  const pastW = text(sayOneOf(ids("pastPair"), MAX_NEAR_BY_ID, { compared: past }, ctx));
+  const lines = [flow.kind === "accepted" ? flow.text : aheadW, soFarW, pastW].filter((t): t is string => t != null);
+  const [say, ...basis] = lines;
+  if (!say) return null;
+  let points: FlowPoint[] | null = null;
+  if (flow.kind === "accepted") {
+    const p = nearView(past, -1);
+    const a = nearView(ahead, 1);
+    points = [
+      { name: "昨日", v: p.seenValue?.v ?? null, known: true },
+      { name: "今日 予報", v: a.seenValue?.v ?? null, known: false },
+      { name: "明日 予報", v: a.partnerValue?.v ?? null, known: false },
+    ];
+  }
+  return { say, points, basis };
 }

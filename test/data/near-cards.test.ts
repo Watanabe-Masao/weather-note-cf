@@ -51,13 +51,14 @@ describe("最高の 3 点の線", () => {
 });
 
 describe("最低の今冬の線", () => {
-  const base = { color: C, label: "x", values: [3, 1, -1.8, 0.5, null, -0.6], record: { i: 2, v: -1.8 }, recordLabel: "今冬いちばん", target: { i: 5, name: "今朝" }, startLabel: "12/1" };
+  const base = { color: C, label: "x", values: [3, 1, -1.8, 0.5, null, -0.6], record: { i: 2, v: -1.8, date: "2026-12-12" }, target: { i: 5, name: "今朝" }, startLabel: "12/1" };
   it("記録の横線と対象の点、残りがあれば括弧と数", () => {
     const s = html(createElement(WinterLow, { ...base, gap: "1.2℃" }));
     expect(count(s, "data-record")).toBe(1);
     expect(count(s, "data-target")).toBe(1);
     expect(count(s, "data-gap")).toBe(1);
     expect(s).toContain("1.2℃");
+    expect(s).toContain("12/12");
   });
   it("並んだ・下回ったときは括弧を書かない", () => {
     expect(html(createElement(WinterLow, { ...base, gap: null }))).not.toContain("data-gap");

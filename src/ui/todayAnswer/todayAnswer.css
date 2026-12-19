@@ -93,3 +93,4 @@
 .nw-bead { stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
 .nw-bead[data-last] { stroke: var(--ink-primary); stroke-width: var(--stroke-focus); }
 .nw-unit { font-size: var(--size-xs); font-weight: var(--weight-regular); }
+.nw-lines { display: grid; gap: var(--space-1); }
