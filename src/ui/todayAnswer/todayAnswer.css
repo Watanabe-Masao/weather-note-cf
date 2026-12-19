@@ -114,3 +114,8 @@
 .mr-drops svg { display: block; }
 .mr-drop-line { fill: none; stroke: var(--ink-tertiary); stroke-width: var(--stroke-select); }
 .mr-dot { fill: var(--ink-tertiary); }
+/* 季節の中の最高気温（seasonCard.tsx）：一言は今月の雨の日と同じ大きさ、旬（言い切りの言葉）だけ項目の色で太字。 */
+.st-lead { font-size: var(--size-lg); font-weight: var(--weight-regular); line-height: 1.4; color: var(--ink-primary); }
+.st-lead b { font-weight: var(--weight-bold); }
+.st-lead[data-side="warm"] b { color: var(--data-hot); }
+.st-lead[data-side="cold"] b { color: var(--data-cold); }
