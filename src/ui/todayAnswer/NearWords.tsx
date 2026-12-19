@@ -22,7 +22,6 @@ import { FactCard } from "../figures/FactCard";
 import { Button, Glyph } from "../kit";
 import { useNearTime } from "../nearBars/nearPick";
 import { type MaxCell, maxCellsOf } from "./maxLines";
-import { axisOf } from "./tiles";
 import { minLowInputOf, minLowNeed } from "./minLowInput";
 import { type RainDay, rainDaysOf } from "./rainDays";
 import "./todayAnswer.css";
@@ -60,7 +59,7 @@ function Legend({ b }: { b: string }) {
 }
 
 /** こま：名前、向きと差（大きく）、2 つの点（塗り＝その日、枠＝相手。今日の答えの札と同じ PairBar）。 */
-function Cell({ name, arrow, x, note, a, b, scale, say }: { name: string; arrow: string; x: ReactNode; note?: string; a: number | null; b: number | null; scale: { lo: number; hi: number } | null; say: string }) {
+function Cell({ name, arrow, x, note, say }: { name: string; arrow: string; x: ReactNode; note?: string; say: string }) {
   return (
     <li className="nw-cell">
       <span className="sr-only ta-say">{say}</span>
@@ -85,12 +84,10 @@ const deg = (x: string) => (
 );
 
 function MaxCells({ cells }: { cells: readonly (MaxCell | null)[] }) {
-  // 3 こまの目盛りは同じ範囲（同じ ℃ なので、点の離れ具合を見比べられる）。
-  const scale = axisOf(cells.flatMap((c) => (c && c.target != null && c.partner != null ? [c.target, c.partner] : [])), 2);
   return (
     <ul className="nw-cells" data-n="3">
       {cells.map((c, i) =>
-        c ? <Cell key={c.name} name={c.name} arrow={c.arrow} x={c.arrow === "＝" ? "同じ" : deg(c.x)} {...(c.provisional ? { note: "速報値" } : {})} a={c.target} b={c.partner} scale={scale} say={c.text} /> : <li key={i} className="nw-cell nw-empty" />,
+        c ? <Cell key={c.name} name={c.name} arrow={c.arrow} x={c.arrow === "＝" ? "同じ" : deg(c.x)} {...(c.provisional ? { note: "速報値" } : {})} say={c.text} /> : <li key={i} className="nw-cell nw-empty" />,
       )}
     </ul>
   );
@@ -115,13 +112,12 @@ const minAnswer = (c: MinCell): { arrow: string; x: ReactNode } =>
         : { arrow: "↓", x: c.id.endsWith(".lowestOfChecked") ? "確かめた日で最も低い" : "いちばん低い" };
 
 function MinCells({ cells }: { cells: readonly (MinCell | null)[] }) {
-  const scale = axisOf(cells.flatMap((c) => (c && c.target != null && c.low != null ? [c.target, c.low] : [])), 2);
   return (
     <ul className="nw-cells" data-n="2">
       {cells.map((c, i) => {
         if (!c) return <li key={i} className="nw-cell nw-empty" />;
         const a = minAnswer(c);
-        return <Cell key={c.name} name={c.name} arrow={a.arrow} x={a.x} a={c.target} b={c.low} scale={scale} say={c.text} />;
+        return <Cell key={c.name} name={c.name} arrow={a.arrow} x={a.x} say={c.text} />;
       })}
     </ul>
   );
