@@ -197,3 +197,31 @@ describe("条件を外すと誤りが出る（T7）", () => {
       expect(MONTH_RAIN_WORDS.filter((w) => judgeWord(w, i, { baseDate: i.plan.a.length === 10 ? "2026-12-11" : "2026-12-19" }).verdict === "satisfied").length).toBe(1);
   });
 });
+
+describe("札の一言（lead・leadWord・scope、12/19 見本 第 3 版）", () => {
+  const acc = (i: MonthRainInput) => {
+    const r = say(i);
+    if (r.kind !== "accepted") throw new Error(r.kind);
+    return r;
+  };
+  it("少ない・多いだけを言い、数を入れない（欠けなし＝今月は）", () => {
+    const f = acc(inputOf("2026-12-19", pat(FEW_A), pat(FEW_B))).bindings;
+    expect([f.lead, f.leadWord]).toEqual(["今月は、前年より雨の日が", "少ない"]);
+    const m = acc(inputOf("2026-12-19", pat(MANY_A), pat(MANY_B))).bindings;
+    expect([m.lead, m.leadWord]).toEqual(["今月は、前年より雨の日が", "多い"]);
+    expect(String(f.lead) + String(f.leadWord)).not.toMatch(/[0-9０-９]/);
+    expect(f.scope).toBe("12/1〜12/18、前年は同じ曜日の日");
+  });
+  it("欠けがあれば「比べられた日では」と限り、根拠の行に比べた日と外した日の数（MR-01）", () => {
+    const b = acc(inputOf("2026-12-19", pat("101000001000000100"), pat("10x110010010100110"))).bindings;
+    expect([b.lead, b.leadWord]).toEqual(["比べられた日では、前年より雨の日が", "少ない"]);
+    expect(b.scope).toBe("比べられた 17 日（1 日は記録が無く外した）");
+  });
+  it("速報値を含めば根拠の行に添える", () => {
+    const b = acc(inputOf("2026-12-19", pat(FEW_A), pat(FEW_B), { provisional: ["2026-12-18"] })).bindings;
+    expect(b.scope).toBe("12/1〜12/18、前年は同じ曜日の日・速報値を含む");
+  });
+  it("一言の向きは主文の向きと同じ（4 つの主文すべて）", () => {
+    for (const r of MONTH_RAIN_WORDS) expect(r.id.endsWith("fewer")).toBe(String(r.bind(inputOf("2026-12-19", pat(FEW_A), pat(FEW_B)), { baseDate: "2026-12-19" }).leadWord) === "少ない");
+  });
+});

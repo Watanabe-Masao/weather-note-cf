@@ -68,7 +68,17 @@ const speechOf = (i: MonthRainInput) =>
     i.pair.used.provisional.length ? "速報値を含みます。" : "",
   ].join("");
 
-const rule = (id: string, conditions: Cond[], text: string): WordRule<MonthRainInput> => ({
+/** 札のいちばん上の一言（12/19 渡辺さん「何を伝えたいか、だからこう表現する」）：数を入れず、伝えたいこと（少ない・多い）だけを言う。
+ *  欠けのあるときは「比べられた日では」と限る（MR-01）。leadWord は太字にする語。主文（数の入った文）は読み上げに残す。 */
+const leadOf = (i: MonthRainInput) => (whole(i) ? "今月は、前年より雨の日が" : "比べられた日では、前年より雨の日が");
+/** 根拠の 1 行：欠けなし＝期間と相手、欠けあり＝比べた日と外した日の数。速報を含めば添える。 */
+const scopeOf = (i: MonthRainInput) =>
+  [
+    whole(i) ? [span(i.plan.a), "、前年は同じ曜日の日"].join("") : ["比べられた ", String(i.pair.pairs), " 日（", String(i.pair.expected - i.pair.pairs), " 日は記録が無く外した）"].join(""),
+    i.pair.used.provisional.length ? "・速報値を含む" : "",
+  ].join("");
+
+const rule = (id: string, conditions: Cond[], text: string, word: "少ない" | "多い"): WordRule<MonthRainInput> => ({
   version: 1,
   mainIndicator: "period.rainDays",
   id,
@@ -78,15 +88,15 @@ const rule = (id: string, conditions: Cond[], text: string): WordRule<MonthRainI
   evidence,
   tests: ["test/words/month-rain-days.test.ts"],
   fallbackIds: [],
-  bind: (i) => ({ a: i.pair.a, b: i.pair.b, pairs: i.pair.pairs, note: noteOf(i), basis: basisOf(i), speech: speechOf(i) }),
+  bind: (i) => ({ a: i.pair.a, b: i.pair.b, pairs: i.pair.pairs, lead: leadOf(i), leadWord: word, scope: scopeOf(i), note: noteOf(i), basis: basisOf(i), speech: speechOf(i) }),
 });
 
 export const MONTH_RAIN_WORDS: readonly WordRule<MonthRainInput>[] = [
-  rule("rainDays.month.fewer", [...SAME, WHOLE, FEWER], "今月、雨が降ったのはまだ {a} 日。前年の同じころは {b} 日でした"),
-  rule("rainDays.month.more", [...SAME, WHOLE, MORE], "今月はもう {a} 日雨が降りました。前年の同じころは {b} 日でした"),
+  rule("rainDays.month.fewer", [...SAME, WHOLE, FEWER], "今月、雨が降ったのはまだ {a} 日。前年の同じころは {b} 日でした", "少ない"),
+  rule("rainDays.month.more", [...SAME, WHOLE, MORE], "今月はもう {a} 日雨が降りました。前年の同じころは {b} 日でした", "多い"),
   // 欠けのあるときの言い方（縮退先、MR-01）：組の数を月全体の数と言わない。
-  rule("rainDays.pairs.fewer", [...SAME, PART, FEWER], "比べられた {pairs} 日では、雨の日は今年 {a} 日、前年 {b} 日でした"),
-  rule("rainDays.pairs.more", [...SAME, PART, MORE], "比べられた {pairs} 日では、雨の日は今年 {a} 日、前年 {b} 日でした"),
+  rule("rainDays.pairs.fewer", [...SAME, PART, FEWER], "比べられた {pairs} 日では、雨の日は今年 {a} 日、前年 {b} 日でした", "少ない"),
+  rule("rainDays.pairs.more", [...SAME, PART, MORE], "比べられた {pairs} 日では、雨の日は今年 {a} 日、前年 {b} 日でした", "多い"),
 ];
 export const MONTH_RAIN_BY_ID: ReadonlyMap<string, WordRule<MonthRainInput>> = new Map(MONTH_RAIN_WORDS.map((r) => [r.id, r]));
 export const MONTH_RAIN_MAIN: readonly string[] = MONTH_RAIN_WORDS.map((r) => r.id);

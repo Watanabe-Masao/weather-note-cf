@@ -102,3 +102,15 @@
 .nw-halo { paint-order: stroke; stroke: var(--surface-base); stroke-width: var(--stroke-focus); }
 /* 折り返しの札の主文は 2 つの節（昼と夕方、朝と夕方）を言うので、320 幅でも切らずに 3 行まで。 */
 .nw-tile[data-key="sun"] .nw-say { -webkit-line-clamp: 3; }
+/* 今月の雨の日（monthRainCard.tsx）：一言がいちばん大きく（少ない・多いだけ太字で雨の色）、しずくの列は一言を支える大きさ、根拠は小さく。 */
+.mr-lead { font-size: var(--size-lg); font-weight: var(--weight-regular); line-height: 1.4; color: var(--ink-primary); }
+.mr-lead b { font-weight: var(--weight-bold); color: var(--data-rain); }
+.mr-rows { display: grid; gap: var(--space-2); width: 100%; }
+.mr-row { display: grid; grid-template-columns: 2.4em 3.4em 1fr; align-items: start; line-height: 18px; }
+.mr-name { font-size: var(--size-xs); color: var(--ink-secondary); }
+.mr-n { font-family: var(--font-numeric); font-size: var(--size-base); font-weight: var(--weight-bold); color: var(--ink-primary); white-space: nowrap; }
+.mr-row[data-side="b"] .mr-n { color: var(--ink-secondary); }
+.mr-drops { display: grid; gap: var(--space-1); justify-items: start; }
+.mr-drops svg { display: block; }
+.mr-drop-line { fill: none; stroke: var(--ink-tertiary); stroke-width: var(--stroke-select); }
+.mr-dot { fill: var(--ink-tertiary); }

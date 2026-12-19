@@ -24,6 +24,9 @@ import { minLowDates, minLowInputOf, minLowNeed, winterLineOf } from "./minLowIn
 import { type Bead, RainBeads, Say, WarmthFlow, WinterLow } from "./nearCards";
 import { type RainDay, rainDaysOf } from "./rainDays";
 import { SunSplit, SunTurn } from "./sunCards";
+import { MonthRainTile } from "./monthRainCard";
+import { monthRainDates, monthRainInputOf } from "./monthRainInput";
+import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN } from "../../../shared/words/monthRainDays";
 import { solsticeClaimOf } from "../../../shared/claims/solstice";
 import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, splitOfOrigin } from "../../../shared/words/solstice";
 import "./todayAnswer.css";
@@ -49,7 +52,7 @@ const said = (r: WordResult) => (r.kind === "accepted" ? r.text : null);
 export function NearWords({ store, station, today }: { store: WeatherStore | null; station: string; today: string }) {
   const { nowT, now } = useNearTime(station, today, today);
   useX1Hours(store, "today", station, today, today, nowT);
-  const need = [...new Set([...Array.from({ length: RAIN_DAYS }, (_, i) => addDays(today, i - RAIN_DAYS)), ...minLowNeed(today)])].sort().join(",");
+  const need = [...new Set([...Array.from({ length: RAIN_DAYS }, (_, i) => addDays(today, i - RAIN_DAYS)), ...minLowNeed(today), ...monthRainDates(today).a, ...monthRainDates(today).b])].sort().join(",");
   useEffect(() => {
     if (!store) return;
     store.prefetch(station, need.split(","), OWNER, Priority.Prefetch);
@@ -65,12 +68,14 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const max = maxCardOf(store, station, today, now);
   const min = minCardOf(store, station, today);
   const sun = sunCardOf(station, today);
-  if (!rainShown && !max && !min && !sun) return null;
+  const month = monthRainCardOf(store, station, today);
+  if (!rainShown && !month && !max && !min && !sun) return null;
   return (
     <section className="near-words" aria-label="前後の日と比べて">
       <p className="ta-head">前後の日と比べて</p>
       <div className="nw-tiles">
         {rainShown && <RainTile input={rainShown.input} say={rainShown.say} last={rainShown.last} />}
+        {month && <MonthRainTile input={month.input} result={month.result} />}
         {max && (
           <div className="nw-tile" data-key="max">
             <FactCard
@@ -100,6 +105,14 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
       </div>
     </section>
   );
+}
+
+/** 今月の雨の日（12/19 渡辺さん S1）：組の差の入力が言葉の層の条件を通ったときだけ。雨の続きの札の下に並べる（MR-11：別の問い）。 */
+function monthRainCardOf(store: WeatherStore, station: string, today: string) {
+  const input = monthRainInputOf(store, station, today); // 時計は月の概要と同じ（now を渡さない、MR-05）
+  if (!input || input === "loading") return null;
+  const result = sayOneOf(MONTH_RAIN_MAIN, MONTH_RAIN_BY_ID, input, { baseDate: today });
+  return result.kind === "accepted" ? { input, result } : null;
 }
 
 /** 朝と夕方の折り返し（冬至のころ、12/19 渡辺さん）：計算の主張から、期間の中の日だけ。主文・添える行・分けの見出しは言葉の層から。 */
