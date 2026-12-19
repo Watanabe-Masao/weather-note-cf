@@ -168,7 +168,7 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
       <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} rainAt={rainAtPoint} />
       {pointEmpty && <p className="fh-note">この時点の発表を確かめられません（保存している記録に、この時刻までの発表がない）。</p>}
       {focusSlot && (
-        <SplitHeader s={focusSlot} slots={slots} day={date} a={a} aPrev={aPrev} station={station} hoursState={hoursStateOf(store, station, date)} when={when} dayIcon={dayRow && dayRow.type !== "forecast" ? <DayWeatherIcon row={dayRow} station={station} size={32} compound /> : null} />
+        <SplitHeader s={focusSlot} slots={slots} day={date} a={a} aPrev={aPrev} station={station} hoursState={hoursStateOf(store, station, date)} when={when} dayIcon={dayRow && dayRow.type !== "forecast" ? <DayWeatherIcon row={dayRow} station={station} size={FIGURE.issueTable.icon} compound /> : null} />
       )}
       {point && pointLatest && corrected(pointLatest) && focusSlot?.key === pointLatest.key && (
         <p className="fh-note">この発表には訂正があり、上は今の版の値です。訂正がいつ出たかは記録に無いので、この時点で見えていた値かは言い切れません。</p>

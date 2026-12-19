@@ -42,6 +42,12 @@ const d1 = (a: number, b: number) => +(+a.toFixed(1) - +b.toFixed(1)).toFixed(1)
 /** 「ほぼ予報どおり」「0.9℃低かった」。d は 実績 − 予報。 */
 const hit = (d: number) => (Math.abs(d) < P.issue.hit ? "ほぼ予報どおり" : `予報より${f1(Math.abs(d))}℃${d > 0 ? "高かった" : "低かった"}`);
 
+/** 札（発表と実績のものさしの札）でも同じ線・同じ言葉で言う：差 P.issue.hit 未満は「ほぼ予報どおり」、ほかは差の大きさと向き。 */
+export function hitOf(actual: number, forecast: number): { near: true } | { near: false; abs: string; dir: "高かった" | "低かった" } {
+  const d = d1(actual, forecast);
+  return Math.abs(d) < P.issue.hit ? { near: true } : { near: false, abs: f1(Math.abs(d)), dir: d > 0 ? "高かった" : "低かった" };
+}
+
 export function issueInsights(x: IssueInput): Insight[] {
   const out: Insight[] = [];
   const f = x.focus;

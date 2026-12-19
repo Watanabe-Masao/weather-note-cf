@@ -1,6 +1,6 @@
-// 予報の履歴 R6：上の枠を「左に予報、右に実績」に分ける案（2026-11-17）。
-// - 上の段：左に選んだ発表（天気の絵・最高／最低と前の発表からの差・種類の札）、右に対象日の実績。
-// - 下の段：時間帯の表を1つにまとめ、行を「予報」「実績」に分ける。同じ時間帯の列で上下に見比べられる。
+// 予報の履歴 R6：選んだ発表と実績（2026-11-17。12/19 渡辺さん「A ものさしの札 2 枚」で上の段を作り替え）。
+// - どの発表か（種類・時刻・何日前か）→ 当たったかの札 2 枚（最高・最低：一言、ものさしの上の予報の点と実績の点、根拠）→ 実績のそろい具合。
+// - 下の段：降った時間帯の一言と、時間帯の表（行が「予報」「実績」）。予報は降水確率の数、実績は天気の絵と量。棒は使わない（棒は雨の量に見える）。
 //   府県天気予報は4つの時間帯ごと、週間は「1日」で4列をまたぐ1マス。過ぎた時間帯は斜線の空き枠。
 
 import type { OneState } from "../../data/dayStates";
@@ -22,7 +22,15 @@ import {
 } from "../../../shared/forecastHistoryModel";
 import { Wx } from "./parts";
 import { InfoNote } from "../kit";
-import { formatNumber, roundJma } from "../../../shared/numbers";
+import { formatNumber } from "../../../shared/numbers";
+import { hitOf } from "../../../shared/insights/issue";
+import { FIGURE } from "../../design/figure";
+import { UNIT } from "../../design/format";
+import { DATA } from "../../design/tokens";
+import { FactCard } from "../figures/FactCard";
+import { PositionFigure } from "../figures/figures";
+import { niceScale } from "../figures/scale";
+import { axisOf } from "../todayAnswer/tiles";
 
 type Num = { s: string; v?: unknown } | null | undefined;
 const numOf = (x: Num) => (x && x.s === "value" ? Number(x.v) : null);
@@ -41,23 +49,68 @@ function Delta({ now, before }: { now: number | null; before: number | null }) {
 
 const SLOTS = ["00-06", "06-12", "12-18", "18-24"];
 
-/** 実績と予報の差（実績 − 予報）。0.05 未満は ±0°。 */
-function Gap({
-  actual,
-  fc,
-  tone,
-}: {
-  actual: number | null;
-  fc: number | null;
-  tone: "hot" | "cold";
-}) {
-  if (actual == null || fc == null) return <span className="fh-gap-v">—</span>;
-  const d = roundJma(actual - fc, 1);
-  const txt =
-    Math.abs(d) < 0.05
-      ? "±0°"
-      : `${d > 0 ? "+" : "−"}${formatNumber(Math.abs(d), 1)}°`;
-  return <span className={`fh-gap-v tone-${tone}`}>{txt}</span>;
+/** 「18-24」を「18〜24時」に。 */
+const slotWord = (n: string) => `${Number(n.slice(0, 2))}〜${Number(n.slice(3))}時`;
+
+/**
+ * 当たったかの札：一言（shared/insights/issue.ts hitOf と同じ線・同じ言葉）→ ものさしの上の予報（枠の点）と実績（塗りの点）→ 根拠。
+ * 実績が無い（今日・先の日）ときは予報の値だけ、予報が無いときは実績の値だけ。どちらも無ければ値なし。
+ */
+function HitTile({ label, tone, fc, actual, before }: { label: string; tone: string; fc: number | null; actual: number | null; before: number | null }) {
+  const span = axisOf([fc, actual], 1);
+  const ruled = span ? niceScale(span.lo - 0.5, span.hi + 0.5, 4) : null;
+  const word = fc != null && actual != null ? hitOf(actual, fc) : null;
+  const figure = ruled ? <PositionFigure size="m" color={tone} scale={ruled.scale} unit={UNIT.temp} target={actual} compare={fc} label={`${label}の予報と実績`} /> : undefined;
+  if (word)
+    return (
+      <FactCard
+        tone={tone}
+        label={label}
+        answer={
+          <span className="fh-hit-say">
+            {word.near ? (
+              "ほぼ予報どおり"
+            ) : (
+              <>
+                予報より{" "}
+                <span className="fh-hit-d">
+                  <b>
+                    {word.abs}
+                    {UNIT.temp}
+                  </b>{" "}
+                  {word.dir}
+                </span>
+              </>
+            )}
+          </span>
+        }
+        figure={figure}
+        basis={<HitBasis fc={fc} actual={actual} />}
+      />
+    );
+  const one = fc ?? actual;
+  return (
+    <FactCard
+      tone={tone}
+      label={label}
+      answer={fmt(one)}
+      unit={UNIT.temp}
+      none={one == null}
+      delta={fc != null ? <Delta now={fc} before={before} /> : null}
+      figure={figure}
+      basis={one == null ? undefined : <HitBasis fc={fc} actual={actual} />}
+    />
+  );
+}
+
+/** 根拠の行：○＝予報（図の枠の点）、●＝実績（図の塗りの点）。無い側は書かない。 */
+function HitBasis({ fc, actual }: { fc: number | null; actual: number | null }) {
+  return (
+    <span className="fh-hit-basis">
+      {fc != null && <span data-side="fc">○ 予報 {fmt(fc)}</span>}
+      {actual != null && <span data-side="actual">● 実績 {fmt(actual)}</span>}
+    </span>
+  );
 }
 
 /** 実績の時間ごとの値が 24 時間そろわないときの一言（FH-01）。 */
@@ -122,122 +175,65 @@ export function SplitHeader({
   const ranged = s.kind === "VPFD51";
   const { max: aMax, min: aMin } = rangedTemps(s.kind, a ?? null, aPrev ?? null);
 
+  // 時間帯ごとの雨の実績（6 時間がそろった時間帯だけ）。どこで降ったかの一言は、4 つともそろったときだけ言う。
+  const rains = [0, 1, 2, 3].map((c) => {
+    const hs = hours.filter((x) => x.h > c * 6 && x.h <= c * 6 + 6);
+    return { full: hs.length === 6, sum: Math.round(hs.reduce((t, x) => t + (x.precip ?? 0), 0) * 10) / 10 };
+  });
+  const wet = rains.every((r) => r.full) ? SLOTS.filter((_, c) => rains[c].sum > 0) : null;
+
   return (
     <div className="fh-split">
-      <div className="fh-split-cols">
-        {/* 左：予報 */}
-        <div className="fh-split-col">
-          <div className="fh-split-top">
-            <span className="fh-split-pic">
-              {ok ? (
-                <Wx s={s} size={32} />
-              ) : (
-                <span className="fh-focus-nopic small" />
-              )}
-            </span>
-            <span className="fh-split-temps">
-              {ok && (mx != null || mn != null) ? (
-                <>
-                  <span className="tone-hot">{fmt(mx)}</span>
-                  <Delta
-                    now={mx}
-                    before={prev?.values ? numOf(prev.values.max) : null}
-                  />
-                  <span className="dd-slash">/</span>
-                  <span className="tone-cold">{fmt(mn)}</span>
-                  <Delta
-                    now={mn}
-                    before={prev?.values ? numOf(prev.values.min) : null}
-                  />
-                </>
-              ) : !ok ? (
-                <span className="fh-focus-state">{STATE_TEXT[s.state]}</span>
-              ) : null}
-            </span>
-          </div>
-          <div className="fh-split-meta">
-            <span className={`fh-kchip ${s.kind}`}>{KIND_SHORT[s.kind]}</span>
-            <span>
-              {md(s.at.slice(0, 10))} {hourOf(s.at)}時
-            </span>
-            <span className="fh-lead">{leadLabel(s.lead)}</span>
-            {rel && <span className="fh-lead">信頼度{rel}</span>}
-          </div>
-          {/* 空欄の理由（2026-11-19）：取り損ねたのではなく、この発表にもともと無い値。府県天気予報の明後日は天気だけ */}
-          {ok && blanks.length > 0 && (
-            <InfoNote
-              className="fh-blanks"
-              more={blanks.map((b) => (
-                <span key={b.item} className="fh-blank">
-                  {b.item}：{b.reason}
-                </span>
-              ))}
-            >
-              {!hasNumbers(s)
-                ? s.kind === "VPFD51" && s.lead >= 2
-                  ? "降水確率・気温は無い発表（明後日は天気だけ）"
-                  : "降水確率・気温は無い発表"
-                : `空欄の理由（${blanks.length}）`}
-            </InfoNote>
-          )}
-        </div>
-        {/* 右：実績 */}
-        <div className="fh-split-col actual">
-          <div className="fh-split-top">
-            <span className="fh-split-pic">
-              {dayIcon ? (
-                dayIcon
-              ) : (
-                <span className="fh-focus-nopic small" />
-              )}
-            </span>
-            <span className="fh-split-temps">
-              {/* 左の予報と同じ範囲の値（府県：最高 9〜18時・最低 0〜9時、週間：1日） */}
-              {a && (aMax != null || aMin != null) ? (
-                <>
-                  <span className="tone-hot">{fmt(aMax)}</span>
-                  <span className="dd-slash">/</span>
-                  <span className="tone-cold">{fmt(aMin)}</span>
-                </>
-              ) : null}
-            </span>
-          </div>
-          <div className="fh-split-meta">
-            <span className="fh-kchip actual">実績</span>
-            <span>{md(day)}</span>
-            {ranged && <span className="fh-lead">9〜18時・0〜9時</span>}
-            {/* 実績のそろい具合（FH-01）：「まだ」は使わない（shared/availability.ts の予約の言葉）。今日は「N時まで」、
-                過ぎた日は、読み込み中・取れなかった・時間が欠けた・記録が無い、を分けて言う。 */}
-            {!done && <span className="fh-lead">{actualLead(when, hoursState, hours.length ? hours[hours.length - 1].h : null, hours.length)}</span>}
-            {/* 「—」の理由（2026-11-19）：今日はその範囲がまだ終わっていない。過ぎた日は時間ごとの値がそろわない */}
-            {!done && a && aMax == null && (
-              <span className="fh-lead">
-                {when === "today" ? (ranged ? "最高（9〜18時）は18時まで決まらない" : "最高はその日が終わるまで決まらない") : "最高は時間ごとの値がそろわず決められない"}
+      {/* どの発表か：種類・発表の時刻・何日前か（上の表や一覧で選んだ発表）。 */}
+      <div className="fh-split-meta fh-which">
+        <span className="fh-split-pic">{ok ? <Wx s={s} size={FIGURE.issueTable.icon} /> : null}</span>
+        <span className={`fh-kchip ${s.kind}`}>{KIND_SHORT[s.kind]}</span>
+        <span>
+          {md(s.at.slice(0, 10))} {hourOf(s.at)}時
+        </span>
+        <span className="fh-lead">{leadLabel(s.lead)}</span>
+        {rel && <span className="fh-lead">信頼度{rel}</span>}
+        {!ok && <span className="fh-focus-state">{STATE_TEXT[s.state]}</span>}
+        {/* 空欄の理由（2026-11-19）：取り損ねたのではなく、この発表にもともと無い値。府県天気予報の明後日は天気だけ */}
+        {ok && blanks.length > 0 && (
+          <InfoNote
+            className="fh-blanks"
+            more={blanks.map((b) => (
+              <span key={b.item} className="fh-blank">
+                {b.item}：{b.reason}
               </span>
-            )}
-          </div>
-          {/* 予報との差（実績 − 選んだ発表の予報）。▲▼（前の発表からの変化）と取り違えないよう、符号つきの数字と「差」の札で */}
-          <div className="fh-gap">
-            {a &&
-            (mx != null || mn != null) &&
-            (aMax != null || aMin != null) ? (
-              <>
-                {/* 札と差は1組で折り返さない（狭い画面では組ごと次の行へ。2026-12-01 実機で札が切れた） */}
-                <span className="fh-gap-p">
-                  <span className="fh-gap-l">{ranged ? JMA_MAX.label : "最高"}</span>
-                  <Gap actual={aMax} fc={mx} tone="hot" />
-                </span>
-                <span className="dd-slash">/</span>
-                <span className="fh-gap-p">
-                  <span className="fh-gap-l">{ranged ? JMA_MIN.label : "最低"}</span>
-                  <Gap actual={aMin} fc={mn} tone="cold" />
-                </span>
-              </>
-            ) : null}
-          </div>
-        </div>
+            ))}
+          >
+            {!hasNumbers(s)
+              ? s.kind === "VPFD51" && s.lead >= 2
+                ? "降水確率・気温は無い発表（明後日は天気だけ）"
+                : "降水確率・気温は無い発表"
+              : `空欄の理由（${blanks.length}）`}
+          </InfoNote>
+        )}
+      </div>
+      {/* 当たったか（12/19 渡辺さん「A ものさしの札 2 枚」）：一言 → ものさしの上の予報（枠の点）と実績（塗りの点）→ 根拠。
+          実績は、予報と同じ範囲の値（府県：最高 9〜18時・最低 0〜9時、週間：1 日）。 */}
+      <div className="fh-hit">
+        <HitTile label={ranged ? JMA_MAX.label : "最高気温"} tone={DATA.hot} fc={mx} actual={a ? aMax : null} before={prev?.values ? numOf(prev.values.max) : null} />
+        <HitTile label={ranged ? JMA_MIN.label : "最低気温"} tone={DATA.cold} fc={mn} actual={a ? aMin : null} before={prev?.values ? numOf(prev.values.min) : null} />
+      </div>
+      <div className="fh-split-meta fh-actual-meta">
+        {dayIcon && <span className="fh-split-pic">{dayIcon}</span>}
+        <span className="fh-kchip actual">実績</span>
+        <span>{md(day)}</span>
+        {/* 実績のそろい具合（FH-01）：「まだ」は使わない（shared/availability.ts の予約の言葉）。今日は「N時まで」、
+            過ぎた日は、読み込み中・取れなかった・時間が欠けた・記録が無い、を分けて言う。 */}
+        {!done && <span className="fh-lead">{actualLead(when, hoursState, hours.length ? hours[hours.length - 1].h : null, hours.length)}</span>}
+        {/* 値が無いわけ（2026-11-19）：今日はその範囲がまだ終わっていない。過ぎた日は時間ごとの値がそろわない */}
+        {!done && a && aMax == null && (
+          <span className="fh-lead">
+            {when === "today" ? (ranged ? "最高（9〜18時）は18時まで決まらない" : "最高はその日が終わるまで決まらない") : "最高は時間ごとの値がそろわず決められない"}
+          </span>
+        )}
       </div>
 
+      {wet && <p className="fh-wet">{wet.length ? <>降ったのは <b>{wet.map(slotWord).join("・")}</b></> : "どの時間帯も雨の観測なし"}</p>}
       {/* 時間帯の表：行が予報と実績、列が時間帯 */}
       <div className="fh-ctab">
         <span className="rh" />
@@ -334,10 +330,7 @@ export function SplitHeader({
         {/* 実績 */}
         <span className="rh ac">実績</span>
         {[0, 1, 2, 3].map((c) => {
-          const hs = hours.filter((x) => x.h > c * 6 && x.h <= c * 6 + 6);
-          const full = hs.length === 6;
-          const sum =
-            Math.round(hs.reduce((t, x) => t + (x.precip ?? 0), 0) * 10) / 10;
+          const { full, sum } = rains[c];
           const w = [c * 6 + 3, c * 6 + 6].map(
             (h) => hours.find((x) => x.h === h)?.wx ?? null,
           );
