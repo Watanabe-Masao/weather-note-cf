@@ -24,8 +24,8 @@ const PARTS: { name: string; read: (row: WeatherRow, today: string) => { max?: s
     name: "ひと目",
     read: (row) => {
       const t = renderPart(DayGlance, { store: storeWith(FIXED, { [row.date]: row }), station: ST, date: row.date, kind: "確定" });
-      const m = t.match(/最高 ([\d.—]+\]?)℃ 最低 ([\d.—]+\]?)℃/);
-      return { max: m?.[1], min: m?.[2] };
+      // 最高と最低は別の札（12/19 札の骨組みにそろえた）。
+      return { max: t.match(/最高 ([\d.—]+\]?)℃/)?.[1], min: t.match(/最低 ([\d.—]+\]?)℃/)?.[1] };
     },
   },
   {

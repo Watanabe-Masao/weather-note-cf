@@ -22,7 +22,6 @@ import { FactCard } from "../figures/FactCard";
 import { Button, Glyph } from "../kit";
 import { useNearTime } from "../nearBars/nearPick";
 import { type MaxCell, maxCellsOf } from "./maxLines";
-import { PairBar } from "./TodayAnswer";
 import { axisOf } from "./tiles";
 import { minLowInputOf, minLowNeed } from "./minLowInput";
 import { type RainDay, rainDaysOf } from "./rainDays";
@@ -74,7 +73,6 @@ function Cell({ name, arrow, x, note, a, b, scale, say }: { name: string; arrow:
           {arrow && <span className="ta-arrow">{arrow}</span>}
           {x}
         </b>
-        {a != null && b != null && scale && <PairBar a={a} b={b} lo={scale.lo} hi={scale.hi} />}
       </span>
     </li>
   );

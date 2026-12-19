@@ -71,6 +71,8 @@ interface Props {
   face?: "overview" | "table";
   /** 概要の日付の下に置く物（今日の答え）。 */
   top?: ReactNode;
+  /** 概要の札を出さない（「今日」のページ：札は top の配置が持つ。帯だけ使う、12/19）。 */
+  noTiles?: boolean;
   /** 概要の札の下に置く物（前後の日との言葉）。 */
   bottom?: ReactNode;
 }
@@ -129,7 +131,7 @@ function useCollapsed(): [boolean, (v: boolean) => void] {
   ];
 }
 
-export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, all = false, face = "table", top, bottom }: Props) {
+export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, all = false, face = "table", top, bottom, noTiles = false }: Props) {
   const swipe = useSwipeDays(onStep);
   /** A date that opens its calendar when tapped (a button only when picking is offered). */
   const dateButton = (side: "target" | "compare", children: ReactNode) =>
@@ -491,7 +493,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       {all && face === "overview" && (
         <div className="cs-ov-wrap">
           {top}
-          <Overview store={store} row={a} station={station} date={target} today={today} rows={rows} cells={cells} hasOther={other != null} answered={top != null} />
+          {!noTiles && <Overview store={store} row={a} station={station} date={target} today={today} rows={rows} cells={cells} hasOther={other != null} answered={top != null} />}
           {bottom}
         </div>
       )}

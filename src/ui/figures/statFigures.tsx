@@ -10,7 +10,7 @@ import { useId } from "react";
 import { FIGURE, type FigureSize } from "../../design/figure";
 import { barLook, barPath, lineLook, STROKE } from "../../design/tokens";
 import { ForecastHatch } from "../kit";
-import { type FigureScale, Frame, r2, Ruler, share } from "./figures";
+import { type FigureScale, Frame, r2, Ruler, share, YRuler, yLeft } from "./figures";
 
 type V = number | null;
 
@@ -218,12 +218,17 @@ export function DeviationBars({
   max,
   values,
   forecastFrom = null,
+  ticks,
+  format,
   start,
   mid,
   end,
   label,
 }: {
   size?: FigureSize;
+  /** 縦のものさしの目盛り（ずれ。正と負）と、その書き方。 */
+  ticks?: readonly number[];
+  format?: (v: number) => string;
   /** 基準より上の色。 */
   color: string;
   /** 基準より下の色。 */
@@ -240,7 +245,7 @@ export function DeviationBars({
 }) {
   const hatch = useId();
   return (
-    <Frame size={size} label={label} kind="deviation">
+    <Frame size={size} label={label} kind="deviation" left={yLeft(size, ticks)}>
       {(g) => {
         const n = values.length || 1;
         const step = (g.x1 - g.x0) / n;
@@ -253,6 +258,7 @@ export function DeviationBars({
               <ForecastHatch id={hatch} />
             </defs>
             {forecastFrom != null && forecastFrom < n && <rect data-hatch="forecast" x={g.x0 + forecastFrom * step} y={0} width={(n - forecastFrom) * step} height={g.h} fill={`url(#${hatch})`} />}
+            <YRuler g={g} ticks={ticks} format={format} yOf={(v) => zero - (v < 0 ? -1 : 1) * share(v < 0 ? -v : v, { lo: 0, hi: max }) * half} />
             {values.map((v, i) => {
               const x = g.x0 + i * step + (step - bw) / 2;
               if (v == null) return <line key={i} data-none x1={x} x2={x + bw} y1={zero} y2={zero} className="fig-none" strokeDasharray={FIGURE.dash.pending} />;
