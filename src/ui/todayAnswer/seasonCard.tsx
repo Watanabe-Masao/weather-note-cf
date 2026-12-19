@@ -3,7 +3,7 @@
 // だから：いちばん上に数の無い一言（旬だけ項目の色で太字）→ 平年の最高気温の 1 年の線（ふつうの幅の帯つき）の上に今日の点を置き、
 // 同じ高さで平年の線と交わる所まで横の点線、そこから軸へ縦の線と日付 → 根拠の 1 行（今日・今日の平年）と ⓘ。
 // 交わる日が無い（1 年の平年の端を越える）日は札を出さない（12/19 渡辺さん「誤解を生みやすい為」、言葉の層が言わない）。
-// 値・交点・代表日は主張（shared/claims/seasonTemp.ts）、一言と根拠の行は言葉の層（shared/words/seasonTemp.ts）から渡すだけ。図の側で計算し直さない（STP-05）。
+// 図と一言の旬は主張の picked（冬の暖かい日は春の側、12/20）を指す。値・交点・代表日は主張（shared/claims/seasonTemp.ts）、一言と根拠の行は言葉の層（shared/words/seasonTemp.ts）から渡すだけ。図の側で計算し直さない（STP-05）。
 // 図の期間はふだん今日の前 75 日〜後 45 日（毎日同じ時間の目盛り）。交点・端の日がその外なら、その日が入るまで広げる。
 // 過ぎた側には、これまでの日の最高気温（確定した観測だけ）を細い 1 本の線で重ねる（12/19 渡辺さん「過去の値が参考程度に載ってる方がいい」、
 // UI デザインの作業の案 A：点の群れは 1 つずつが見る物になり主役の横の点線と目を取り合うので、項目の色を薄めた hair の線に。昨日の値があれば今日の点へ点線でつなぐ。毎日の値は曲線でならさず折れ線のまま＝なめらかにすると無い山ができる）。
@@ -57,7 +57,7 @@ export function seasonPastOf(today: string, station: string, rowOf: (d: string) 
 
 /** 図の窓（今日からの日数）：ふだんは前 75 日〜後 45 日。交点・端の日が端の近くか外なら、刻みずつ広げる（探した窓の中まで）。 */
 export function curveWindow(c: Ok): { from: number; to: number; target: number } {
-  const target = c.chosen ? c.chosen.pos : 0; // 札に出るのは交わる日があるときだけ（言葉の層の match）
+  const target = c.picked ? c.picked.pos : 0; // 札に出るのは交わる日があるときだけ（言葉の層の match）
   const lim = c.series[c.series.length - 1]!.k;
   let from: number = S.from;
   let to: number = S.to;
@@ -98,7 +98,7 @@ export function SeasonCurve({ c, tone, label, past = [] }: { c: Ok; tone: string
         const area = [...band.map((s) => `${X(s.k)},${Y(s.n + s.b!)}`), ...band.map((s) => `${X(s.k)},${Y(s.n - s.b!)}`).reverse()].join(" ");
         const anchor = (x: number) => (x < g.x0 + 16 ? "start" : x > g.x1 - 16 ? "end" : "middle");
         const yv = Y(c.v);
-        const ahead = c.chosen != null && c.chosen.pos > 0;
+        const ahead = c.picked != null && c.picked.pos > 0;
         // これまでの日を、続いた日ごとの線に分ける（記録の無い日で切る）。
         const runs: PastDot[][] = [];
         for (const p of dots) {
@@ -140,16 +140,16 @@ export function SeasonCurve({ c, tone, label, past = [] }: { c: Ok; tone: string
               </text>
             )}
             {last?.k === -1 && <line data-mark="past-join" x1={X(-1)} x2={x0} y1={Y(last.v)} y2={yv} stroke={pastColor} strokeDasharray={FIGURE.dash.tick} style={{ strokeWidth: "var(--stroke-hair)" }} />}
-            {c.chosen && c.chosen.pos !== 0 && (
+            {c.picked && c.picked.pos !== 0 && (
               <rect data-mark="span" x={xt < x0 ? xt : x0} y={AX - S.span / 2} width={absOf(x0 - xt)} height={S.span} rx={S.span / 2} fill={tone} />
             )}
-            {c.chosen && (
+            {c.picked && (
               <g data-mark="hit">
                 <line x1={xt} x2={x0} y1={yv} y2={yv} stroke={tone} strokeDasharray={FIGURE.dash.none} style={{ strokeWidth: "var(--stroke-select)" }} />
                 <line x1={xt} x2={xt} y1={yv} y2={AX} stroke={tone} strokeDasharray={FIGURE.dash.tick} style={{ strokeWidth: "var(--stroke-hair)" }} />
                 <circle cx={xt} cy={yv} r={S.hit} fill="var(--surface-raised)" stroke={tone} style={{ strokeWidth: "var(--stroke-select)" }} />
                 <text x={xt} y={AX + 14} textAnchor={anchor(xt)} className="chart-tick" fontWeight={700} style={{ fill: tone }}>
-                  {md(c.chosen.rep)}
+                  {md(c.picked.rep)}
                 </text>
               </g>
             )}
@@ -196,7 +196,17 @@ export function SeasonTile({ c, result, past = [] }: { c: Ok; result: Accepted; 
         figure={
 <SeasonCurve c={c} tone={tone} label={String(b.speech)} past={past} />
         }
-        basis={<InfoNote className="nw-lines" more={MORE}>{String(b.scope)}</InfoNote>}
+        basis={
+          <InfoNote className="nw-lines" more={MORE}>
+            {b.basis ? (
+              <>
+                {String(b.basis)}
+                <br />
+              </>
+            ) : null}
+            {String(b.scope)}
+          </InfoNote>
+        }
       />
     </div>
   );

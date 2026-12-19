@@ -14,6 +14,7 @@
 // - 今日の最高が「ここまで」（lower）のときも数の主張は作る（値はここまでの最高）。どう言えるかは言葉の層が値の種類で決める（STP-01）。
 import { addDays } from "../dates";
 import { NORMAL_SPREAD } from "../normalSpread";
+import { seasonOf } from "../seasonCalendar";
 import { normalStep, r1, spreadAt, type Spread } from "../wpe/ops/standing";
 import type { Claim } from "./types";
 
@@ -82,6 +83,12 @@ export type SeasonTempClaim =
       candidates: readonly SeasonCandidate[];
       /** 選んだ候補（候補が無ければ null）。選び方は nearest・同じなら過ぎた側。 */
       chosen: SeasonCandidate | null;
+      /**
+       * 言葉と図が指す候補（12/20 渡辺さん「春のような暖かさ」）。今日が気象の冬（12〜2 月）で平年より高いときは、
+       * 今日より後の候補のうち今日にいちばん近いもの（春の側、pickRule は ahead）。後の候補が無いときと、ほかの季節は chosen（nearest）。
+       */
+      picked: SeasonCandidate | null;
+      pickRule: "nearest" | "ahead";
       min: SeasonExtreme;
       max: SeasonExtreme;
       /** 交点が無いわけ：1 年の最低より低い・最高より高い。 */
@@ -152,6 +159,9 @@ export function seasonTempClaimOf(today: string, claim: Claim, normals: SeasonNo
     }
   }
   const chosen = [...candidates].sort((a, b) => nearer(a.pos, b.pos))[0] ?? null;
+  // 冬の暖かい日は、これから来る春の側を指す（秋の側は「初冬」になり、冬の暖かさの言い方に合わない。研究 research/season-words）。
+  const ahead = seasonOf(today).name === "冬" && gap > 0 ? ([...candidates].filter((x) => x.pos > 0).sort((a, b) => a.pos - b.pos)[0] ?? null) : null;
+  const picked = ahead ?? chosen;
 
   const extreme = (pick: (a: number, b: number) => boolean): SeasonExtreme => {
     let best = at(0).n;
@@ -177,6 +187,8 @@ export function seasonTempClaimOf(today: string, claim: Claim, normals: SeasonNo
     spread,
     candidates,
     chosen,
+    picked,
+    pickRule: ahead ? "ahead" : "nearest",
     min,
     max,
     beyond,

@@ -37,12 +37,14 @@ const html = (row: WeatherRow) => {
 };
 
 describe("季節の中の最高気温の札", () => {
-  it("予報 18.0℃：一言は旬だけ太字、図は 11/23 に交わる線と白抜きの今日、根拠は今日と今日の平年", () => {
+  it("予報 18.0℃（冬の暖かさ）：一言は季節名だけ太字、図は春の側 3/29 に交わる線と白抜きの今日、根拠は旬と今日と今日の平年", () => {
     const { s, h } = html(day(T, "forecast", 18, 8, 0));
-    expect(s.result.text).toBe("今日の最高気温は、11月下旬ごろの平年と同じくらいになる予報");
-    expect(h).toContain('<span class="st-lead" data-side="warm">今日の最高気温は、<b>11月下旬</b>ごろの平年と同じくらいになる予報</span>');
+    expect(s.result.text).toBe("今日は、春のような暖かさになる予報");
+    expect(h).toContain('<span class="st-lead" data-side="warm">今日は、<b>春</b>のような暖かさになる予報</span>');
     expect(h).toContain('data-mark="hit"');
-    expect(h).toContain(">11/23<");
+    expect(h).toContain(">3/29<");
+    expect(h).not.toContain(">11/23<"); // いちばん近い交点（秋の側）は図に出さない
+    expect(h).toContain("最高気温は 3月下旬ごろの平年と同じくらいになる予報<br/>");
     expect(h).not.toContain('data-mark="extreme"');
     expect(h).toMatch(/data-mark="today"[^>]*fill="var\(--surface-raised\)"/);
     expect(h).toContain("今日 18.0℃（予報）・今日の平年 13.8℃");
@@ -56,7 +58,9 @@ describe("季節の中の最高気温の札", () => {
     expect(card(day("2026-08-01", "actual", 36, 26, 0), "2026-08-01")).toBeNull();
   });
   it("図の窓はふだん −75〜+45 日、交点・端が近くか外なら入るまで広げる", () => {
-    expect(curveWindow(card(day(T, "forecast", 18, 8, 0))!.c)).toMatchObject({ from: -75, to: 45 });
+    expect(curveWindow(card(day("2026-10-20", "actual", 29, 18, 0), "2026-10-20")!.c)).toMatchObject({ from: -75, to: 45 });
+    // 冬の暖かさは春の側（+100 日）を指すので、そこまで前へ広げる。
+    expect(curveWindow(card(day(T, "forecast", 18, 8, 0))!.c)).toMatchObject({ from: -75, to: 120, target: 100 });
     // 3/10 の 20℃ は 4 月の側：後ろへ広がる。窓は探した 183 日を越えない。
     const spring = curveWindow(card(day("2026-03-10", "actual", 22, 8, 0), "2026-03-10")!.c);
     expect(spring.target).toBeGreaterThan(35);
@@ -72,11 +76,12 @@ describe("季節の中の最高気温の札", () => {
     }
   });
   it("切り替え（STP-01・STP-09）：予報 → 暖かい側の途中の観測は「ここまでの」→ 確定は「今日の」、寒い側の途中の観測は出ない", () => {
-    expect(card(day(T, "forecast", 18, 8, 0))!.result.text).toMatch(/^今日の最高気温は、.*予報$/);
-    expect(card(soFar(18.0))!.result.text).toBe("ここまでの最高気温は、11月下旬ごろの平年と同じくらい");
+    expect(card(day(T, "forecast", 18, 8, 0))!.result.text).toBe("今日は、春のような暖かさになる予報");
+    // ここまでの値には季節名を言わない（あとで上がりうる）。旬は同じ春の側。
+    expect(card(soFar(18.0))!.result.text).toBe("ここまでの最高気温は、3月下旬ごろの平年と同じくらい");
     expect(html(soFar(18.0)).h).toMatch(/data-mark="today"[^>]*fill="(?!var\(--surface-raised\))/);
     expect(html(soFar(18.0)).h).toContain("今日 18.0℃（ここまで）");
-    expect(card(day(T, "actual", 18, 8, 0))!.result.text).toBe("今日の最高気温は、11月下旬ごろの平年と同じくらい");
+    expect(card(day(T, "actual", 18, 8, 0))!.result.text).toBe("今日は、春のような暖かさ");
     expect(card(soFar(17.2))).toBeNull(); // ここまで 17.2℃ は段 +1（ふつうの差の内）
     expect(card(soFar(9.6))).toBeNull();
   });
@@ -101,7 +106,7 @@ describe("季節の中の最高気温の札", () => {
     expect(h.split('data-mark="past"').length - 1).toBe(2);
     expect(h).toContain("これまでの日");
     expect(h).toContain('data-mark="past-join"');
-    expect(h).toContain('data-mark="span"'); // 軸の上の「11/23〜今日」の帯
+    expect(h).toContain('data-mark="span"'); // 軸の上の今日と交点（ここでは春の側 3/29）を結ぶ帯
     const none = renderToStaticMarkup(createElement(SeasonTile, { c: s.c, result: s.result }));
     expect(none).not.toContain('data-mark="past');
     expect(none).not.toContain(">これまでの日<");
