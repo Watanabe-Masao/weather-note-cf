@@ -202,6 +202,12 @@ export const DAY_REV = 1;
 /** 比べの向き（R2-01・L2）：6 つ。向きは組の差からだけ作る（単独の値からは作らない）。 */
 export type Direction = ">" | ">=" | "=" | "<=" | "<" | "unknown";
 
+/**
+ * 保証の種類：何を根拠に成り立つか（確かさの強さは ValueKind が持つ。12/19 冬至の札の外部設計レビュー ST-01）。
+ * convention＝暦などの取り決めと公表、computed＝定義・モデル・入力からの計算（日の出・日の入りなど）。観測の平均のような観測を根拠にする演算は observed のまま。
+ */
+export type ClaimGuarantee = "observed" | "forecast" | "estimate" | "convention" | "computed";
+
 export interface Claim {
   key: ClaimKey;
   /** 表示の役：画面のどちらの列か（a＝見ている側、b＝相手の側）と、どの比べの列か。意味ではないので鍵の外（審査の判断 2）。 */
@@ -209,7 +215,7 @@ export interface Claim {
   value: ClaimValue;
   marks: ClaimMarks;
   conds: ClaimConds;
-  guarantee: "observed" | "forecast" | "estimate" | "convention";
+  guarantee: ClaimGuarantee;
   /** 出どころ：どの関数・公開の入口から作ったか。 */
   source: string;
   /** 問いへの答え：組の差の主張だけが持つ。 */
