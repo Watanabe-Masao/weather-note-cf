@@ -37,6 +37,8 @@ export const FIGURE = {
    * 季節の中の最高気温（src/ui/todayAnswer/seasonCard.tsx）：全体の高さ、上の余白、軸の下の字の幅、右に空ける幅（今日の数の字）、
    * ふつうの幅の帯の濃さ（%）、ふだんの窓（今日からの日数）、窓を広げる刻みと余白、月の名前を書かない近さ（px）、点（今日・交点）、これまでの日の線の濃さ（項目の色を混ぜる %）、軸の上の帯の太さ、「これまでの日」の字の幅（px）。
    */
+  /** 去年のこの時期の札（12/19）：去年の 31 日の線と今日の点。near は端の日の名前を今日の名前と反対の横へ寄せる距離。 */
+  lastYear: { height: 150, top: 24, axis: 22, now: 5.5, hit: 4, dot: 1.6, gap: 4, near: 64 },
   seasonCurve: { height: 160, top: 20, axis: 22, right: 40, band: 16, from: -75, to: 45, widen: 15, margin: 10, near: 30, now: 5.5, hit: 4, pastMix: 50, span: 4, labelWidth: 84 },
   /** 値が無い・これから の印（点線）。 */
   dash: { none: "2 4", pending: "1.5 1.5", tick: "1 2" },

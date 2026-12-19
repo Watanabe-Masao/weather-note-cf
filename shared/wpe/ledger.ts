@@ -44,6 +44,10 @@ export const MEANINGS: readonly Meaning[] = [
   // 雨の日が続いた日数（meets 1）などは、使う所ができたときに足す（最初に読む JS の上限のため、今は足さない）。
   { id: "streak.dryDays", label: "1mm以上の雨が無い日が続いた日数", op: "agg.streak@1", var: "day.rain", params: { atLeast: TH.rainDay.value, meets: 0 }, threshold: "rainDay", rev: 1, movedFrom: [], tests: ["test/wpe/streak.test.ts"] },
   { id: "period.lowestMin", label: "期間でいちばん低い最低気温", op: "agg.extreme@2", var: "day.min", params: { lowest: 1 }, rev: 1, movedFrom: [], tests: ["test/wpe/extreme.test.ts"] },
+  // 去年のこの時期と比べる札（12/19 渡辺さん「この時期、今日の最高気温は去年のいちばん低い最高気温を下回った」、統合審査の段 A）：
+  // 去年の同じ日の前後 15 日の最高気温のいちばん低い値・高い値。主張は shared/claims/lastYearMax.ts。
+  { id: "period.lowestMax", label: "期間でいちばん低い最高気温", op: "agg.extreme@2", var: "day.max", params: { lowest: 1 }, rev: 1, movedFrom: [], tests: ["test/last-year-max-claim.test.ts"] },
+  { id: "period.highestMax", label: "期間でいちばん高い最高気温", op: "agg.extreme@2", var: "day.max", params: { lowest: 0 }, rev: 1, movedFrom: [], tests: ["test/last-year-max-claim.test.ts"] },
 ];
 
 export const meaningOf = (id: string): Meaning | undefined => MEANINGS.find((m) => m.id === id);
