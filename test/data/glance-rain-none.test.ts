@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 
 vi.mock("../../src/data/air", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAir: () => ({ r: null, unsupported: false }) }));
+// 概要の札（DayTiles）は平年値を読む（ふつうの幅の帯）。ここでは帯を見ないので、平年値は無いものとして描く。
+vi.mock("../../src/data/normals", () => ({ useNormals: () => null }));
 const { DayGlance } = await import("../../src/ui/DayGlance");
 
 const DATE = "2026-11-10";
@@ -16,9 +18,9 @@ function html(r: WeatherRow): string {
   return renderToStaticMarkup(createElement(DayGlance, { store, station: "47893", date: DATE, kind: "確定" }));
 }
 /** 降水の札の名前の横の言葉（札の頭の tone-rain の欄）。 */
-const rainWord = (r: WeatherRow): string | undefined => html(r).match(/<span>降水<\/span><span class="tone-rain">([^<]*)<\/span>/)?.[1];
-/** 降水の札の量（dg-v の欄）。 */
-const rainAmount = (r: WeatherRow): string => (html(r).match(/<b class="dg-v tone-rain">(.*?)<\/b>/)?.[1] ?? "").replace(/<[^>]+>/g, "");
+const rainWord = (r: WeatherRow): string | undefined => html(r).match(/<span>1時間ごと<\/span><span>([^<]*)<\/span>/)?.[1];
+/** 降水の札の量（答えの欄 .fact-v）。言葉は根拠の行の右（12/19 札の骨組みにそろえた）。 */
+const rainAmount = (r: WeatherRow): string => (html(r).match(/降水<\/span><\/div><div class="fact-answer"><span class="fact-v">(.*?)<\/span>/)?.[1] ?? "").replace(/<[^>]+>/g, "");
 
 describe("ひと目の降水の札：「雨なし」は実績の「--」だけ（DS-10、D10）", () => {
   it("実績の 0.0（品質の印なし）は「雨なし」と言わず、量 0.0mm を見せる", () => {

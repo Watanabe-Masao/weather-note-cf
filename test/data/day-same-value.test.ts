@@ -8,6 +8,8 @@ import { summaryLines } from "../../src/daySummaryLines";
 import { row } from "../support/weather";
 
 vi.mock("../../src/data/air", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAir: () => ({ r: null, unsupported: false }) }));
+// 概要の札（DayTiles）は平年値を読む（ふつうの幅の帯）。ここでは帯を見ないので、平年値は無いものとして描く。
+vi.mock("../../src/data/normals", () => ({ useNormals: () => null }));
 const { DayGlance } = await import("../../src/ui/DayGlance");
 
 const D = "2026-11-10";

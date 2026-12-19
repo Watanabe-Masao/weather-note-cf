@@ -53,7 +53,7 @@ import { axisWidth, dateLabel, niceTicks, shortDay, tickLabel } from "../design/
 import { FeelContext, legendOf, levelName, levelRanges } from "./FeelBar";
 import { levelOf, type Thresholds } from "../../shared/feel";
 import { Segmented } from "./kit";
-import { SunSheet } from "./SunSheet";
+import { SunSheet } from "./lazyScreens";
 import { hourOf, md, type Slot, type TempPoint } from "../../shared/forecastHistoryModel";
 import { jmaNearText, useJmaTemps } from "./jmaTemps";
 import { personalThresholds, useDayComfortState } from "../beta/useDayComfort";

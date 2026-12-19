@@ -34,7 +34,8 @@ import { answerTile, axisOf, headlineOf, tileValue, type Tile } from "../todayAn
 import "./todayBoard.css";
 
 const f1 = (v: number) => formatNumber(v, 1);
-const subOf = (label: string, sub: string) => (/^今日ここまでの/.test(label) && /^(高い|低い|多い|少ない|どちらも)/.test(sub) ? `ここまで${sub}` : sub);
+// 「どちらも」だけでは数の下を離れると言い切れないので、その文のまま出す（「降水はどちらも 0.0mm」）。
+const subOf = (label: string, sub: string, say: string) => sub === "どちらも" ? say : (/^今日ここまでの/.test(label) && /^(高い|低い|多い|少ない|どちらも)/.test(sub) ? `ここまで${sub}` : sub);
 /** ものさし（12/19 渡辺さん「物差しを入れて欲しい」）：端をきりのいい数にそろえ、途中の目盛りも数で書く。 */
 const ruled = (s: { lo: number; hi: number } | null, count: number, marks = count) => (s ? niceScale(s.lo, s.hi, count, marks) : null);
 const deltaOf = (t: Tile) => (t.arrow === "＝" ? "＝" : t.arrow ? `${t.arrow}${t.value}` : null);
@@ -98,7 +99,7 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
         <PositionFigure size="m" color={tone} scale={tempScale ?? { lo: 0, hi: 1 }} unit={t.unit} bandLabel="ふつう" target={v} compare={p} band={bandOf(t.key)} label={say} />
       );
     return (
-      <FactCard key={say} tone={tone} label={label} tag={tag} answer={v == null ? t.value : f1(v)} unit={v == null ? undefined : t.unit} none={v == null} delta={deltaOf(t)} figure={figure} basis={p == null ? undefined : `○ ${f1(p)}${t.unit}`} note={[subOf(t.label, t.sub), t.note].filter(Boolean).join("、")}>
+      <FactCard key={say} tone={tone} label={label} tag={tag} answer={v == null ? t.value : f1(v)} unit={v == null ? undefined : t.unit} none={v == null} delta={deltaOf(t)} figure={figure} basis={p == null ? undefined : `○ ${f1(p)}${t.unit}`} note={[subOf(t.label, t.sub, t.say), t.note].filter(Boolean).join("、")}>
         {read}
       </FactCard>
     );
