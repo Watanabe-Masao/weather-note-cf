@@ -468,5 +468,21 @@
     "n": 1,
     "cls": "draw",
     "why": "今日の答えの点の目盛りの端（描画の範囲。値は札の差と行の値のまま）"
+  },
+  "src/ui/todayAnswer/nearCards.tsx#WarmthFlow:Math.max": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/todayAnswer/nearCards.tsx#WarmthFlow:Math.min": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/todayAnswer/nearCards.tsx#WinterLow:Math.max": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/todayAnswer/nearCards.tsx#WinterLow:Math.min": {
+    "n": 1,
+    "cls": "draw"
   }
 }

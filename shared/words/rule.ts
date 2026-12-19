@@ -7,9 +7,10 @@ import { type Verdict, allOf } from "./verdict";
 
 /**
  * 保証の言い方の鍵（8 章の表：形ごとに何の欄から決まるか）。
+ * outlook は観測と予報をつないだ流れ（昨日は観測、今日と明日は予報。maxFlow.ts、12/19 渡辺さん「流れの言葉を足す」）。
  * 〜Provisional は、使った値に確定前（速報）の日を含むときの言い方（R4-05、12/18 渡辺さん「成立する事実は表示し、必要に応じて確定前と添える」）。
  */
-export type FormKey = "observed" | "forecast" | "soFar" | "observedProvisional" | "soFarProvisional";
+export type FormKey = "observed" | "forecast" | "soFar" | "observedProvisional" | "soFarProvisional" | "outlook" | "outlookProvisional";
 
 /** 呼ぶ側が渡す文脈。基準日は入口の引数で、言葉の層は時計を読まない（4 章の 8、W2-01）。 */
 export interface WordContext {

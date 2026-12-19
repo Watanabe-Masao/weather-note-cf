@@ -8,7 +8,7 @@ import { sayOneOf, sayWord } from "../../shared/words/rule";
 import { type AggDay, aggregateOf } from "../../shared/wpe/publicPeriod";
 import type { WeatherStore } from "../../src/data/store";
 import { fakeStore } from "../support/store";
-import { minLowDates, minLowInputOf } from "../../src/ui/todayAnswer/minLowInput";
+import { minLowDates, minLowInputOf, winterLineOf } from "../../src/ui/todayAnswer/minLowInput";
 import { type RainDay, rainDaysOf } from "../../src/ui/todayAnswer/rainDays";
 
 const FETCHED = Date.parse("2026-11-11T03:00:00Z");
@@ -62,6 +62,16 @@ describe("今冬の最低の札の入力（minLowInputOf）", () => {
   };
   it("要る日は今冬の始まりから対象の日まで", () => {
     expect(minLowDates("2026-12-18")).toEqual(Array.from({ length: 18 }, (_, i) => dec(i + 1)));
+  });
+  it("今冬の線（札の図）は比べと同じ入口が使った値だけ。欠けた日は null、最後は対象の日の見せる値", () => {
+    const s = store(soFar(1.8), { missing: ["2026-12-04"] });
+    const i = minLowInputOf(s, "47893", "2026-12-18");
+    if (!i || i === "loading") throw new Error("入力が無い");
+    const line = winterLineOf(s, "47893", "2026-12-18", i)!;
+    expect(line).toHaveLength(18);
+    expect(line[3]).toBeNull();
+    expect(line[8]).toBe(1.2);
+    expect(line[17]).toBe(i.claim.conds.pairA);
   });
   it("今日ここまでの最低が今冬いちばん低い値を下回れば、その言葉（数は正本の見せる差）", () => {
     expect(say(store(soFar(0.8)), "2026-12-18")).toBe("今日ここまでで、今冬のいちばん低い最低気温を下回りました");
