@@ -42,6 +42,7 @@ import { dayValueClaim } from "../../shared/claims/day";
 import { claimValueText, dayRainWord, tap } from "../claimWords";
 import { DayBars, type Item, OFFSET, type TempKey, type Who } from "./DayBars";
 import { NearBars } from "./nearBars/NearBars";
+import { DayTiles } from "./day/DayTiles";
 import { plainWhy, rangeText, TEMP_NAME, tempHead as headOfTemp, tempText } from "./day/tileWords";
 import { DayDiffBars } from "./nearBars/DayDiffBars";
 
@@ -112,7 +113,7 @@ export function DayGlance({
     <div className="ds-lead dg">
       <Lead row={row} station={station} date={date} kind={kind} lead={lead ?? null} onOpen={onOpenText} />
       {extra}
-      <GlanceTiles store={store} row={row} station={station} date={date} today={today} item={item} onPick={pick} />
+      <DayTiles store={store} row={row} station={station} date={date} today={today} item={item} onPick={pick} />
       <Graph store={store} station={station} date={date} today={today} items={items} item={item} setItem={setItem} tk={tk} setTk={setTk} who={who} setWho={setWho} onOpenRadar={onOpenRadar} />
     </div>
   );

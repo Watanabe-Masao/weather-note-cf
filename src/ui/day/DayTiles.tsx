@@ -53,14 +53,16 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
     const ref = spreadRefAt(NORMAL_SPREAD, station, k, date);
     return n == null || !ref ? null : { lo: r1(n) - ref.p[0], hi: r1(n) + ref.p[0] };
   };
-  const tempScale = ruled(axisOf([...month.flatMap((r) => [ok(r, "min"), ok(r, "max")]), bandOf("max")?.hi ?? null, bandOf("min")?.lo ?? null], 0), 4)?.scale;
+  // この 1 か月の幅：範囲の端は切り捨て・切り上げをせず、表示の桁（0.1℃）で言う（全体レビュー D-07）。下の端は最低、上の端は最高から。
+  const span = { lo: axisOf(month.map((r) => ok(r, "min")), 0)?.lo ?? null, hi: axisOf(month.map((r) => ok(r, "max")), 0)?.hi ?? null };
+  const spanText = span.lo != null && span.hi != null ? `この1か月 ${f1(span.lo)}〜${f1(span.hi)}${UNIT.temp}` : null;
+  const tempScale = ruled(axisOf([span.lo, span.hi, bandOf("max")?.hi ?? null, bandOf("min")?.lo ?? null], 0), 4)?.scale;
   const tempCard = (k: "max" | "min") => {
     const tone = k === "max" ? DATA.hot : DATA.cold;
     const band = bandOf(k);
     const x = ok(row, k);
-    const mean = num(row.temp);
     return (
-      <FactCard key={k} tone={tone} label={tempHead(row, station, date, today, k)} answer={<span className="fact-claim">{tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)))}</span>} none={x == null && num(row[k]) == null} figure={<PositionFigure size="m" color={tone} scale={tempScale ?? { lo: 0, hi: 1 }} unit={UNIT.temp} target={x} band={band} label={`${k === "max" ? "最高" : "最低"}気温と、ふつうの幅`} />} basis={band ? "帯＝ふつう" : undefined} note={k === "max" ? "この1か月の中" : mean == null ? undefined : `平均 ${f1(mean)}${UNIT.temp}`} {...press("temp")} />
+      <FactCard key={k} tone={tone} label={tempHead(row, station, date, today, k)} answer={<span className="fact-claim">{tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)))}</span>} none={x == null && num(row[k]) == null} figure={<PositionFigure size="m" color={tone} scale={tempScale ?? { lo: 0, hi: 1 }} unit={UNIT.temp} bandLabel="ふつう" target={x} band={band} label={`${k === "max" ? "最高" : "最低"}気温と、ふつうの幅`} />} basis={k === "max" ? (spanText ?? (band ? "帯＝ふつう" : undefined)) : `${tempHead(row, station, date, today, "temp")} ${v("temp", UNIT.temp)}${UNIT.temp}`} {...press("temp")} />
     );
   };
 
@@ -100,7 +102,7 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
       <FactCard tone={DATA.humidity} label="湿度" answer={hum == null ? NO_VALUE : v("humidity", UNIT.percent)} unit={UNIT.percent} none={hum == null} figure={<ShareRing size="m" color={DATA.humidity} share={hum == null ? null : hum / 100} label="平均湿度" />} basis="1日の平均" {...press("humidity")} />
       <FactCard tone={DATA.pressure} label="気圧" answer={pLo == null || pHi == null ? NO_VALUE : rangeText(pLo, pHi, digitsOf("hPa"))} unit="hPa" none={pLo == null || pHi == null} figure={pRule ? <FlowFigure size="m" color={DATA.pressure} scale={pRule.scale} ticks={pRule.ticks} points={hourOf("pressure")} start="1時" end="24時" label="1時間ごとの気圧" /> : undefined} basis={pRule ? "1日の流れ" : none(hoursFieldWord(store, station, date, "pressure", today))} note={pRule ? "数＝1日の幅" : undefined} {...press("pressure")} />
       {airOn && (
-        <FactCard tone={DATA.humidityLow} label="空気（PM2.5）" answer={pm?.pmMean != null ? formatNumber(pm.pmMean, 0) : air.failed ? "取れませんでした" : air.r ? "値なし" : "読み込み中"} unit="µg/m³" none={pm?.pmMean == null} figure={<AmountPair size="m" color={DATA.humidityLow} max={PM25_STANDARD * 2} ticks={pmFull ? [PM25_STANDARD] : []} maxLabel={pmFull ? `基準 ${PM25_STANDARD} は点線` : `${PM25_STANDARD * 2}`} target={pm?.pmMean ?? null} label={pmFull ? `PM2.5 と環境基準 ${PM25_STANDARD}` : "PM2.5"} />} basis={air.r ? (air.r.kind === "forecast" ? "CAMS の予測" : "CAMS のモデル") : undefined} note={pm && pm.pmHours < 24 ? `${pm.pmHours}時間の平均` : visMin == null ? undefined : `見通し ${f1(visMin)}km〜`} {...press("air")} />
+        <FactCard tone={DATA.humidityLow} label="空気（PM2.5）" answer={pm?.pmMean != null ? formatNumber(pm.pmMean, 0) : air.failed ? "取れませんでした" : air.r ? "値なし" : "読み込み中"} unit="µg/m³" none={pm?.pmMean == null} figure={<AmountPair size="m" color={DATA.humidityLow} max={PM25_STANDARD * 2} ticks={pmFull ? [PM25_STANDARD] : []} maxLabel={pmFull ? `基準 ${PM25_STANDARD} は点線` : `${PM25_STANDARD * 2}`} target={pm?.pmMean ?? null} label={pmFull ? `PM2.5 と環境基準 ${PM25_STANDARD}` : "PM2.5"} />} basis={`${air.r ? (air.r.kind === "forecast" ? "CAMS の予測" : "CAMS のモデル") : ""}${pm && pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` || undefined} note={`見通しの最小 ${visMin == null ? none(hoursFieldWord(store, station, date, "visibility", today)) : `${f1(visMin)} km`}`} {...press("air")} />
       )}
     </div>
   );

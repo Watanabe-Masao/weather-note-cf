@@ -70,7 +70,8 @@ describe("3 つの画面が同じ主張から「今日ここまでの最高」�
   });
   it("ひと目：「ここまでの最高 16.4℃」と「最低 5.0℃」（最低は予報のまま）", () => {
     const t = renderPart(DayGlance, { store: store(), station: STATION, date: TODAY, kind: "暫定" });
-    expect(t.match(/(\S*最高) ([\d.—]+)℃ (\S*最低) ([\d.—]+)℃/)?.slice(1, 5)).toEqual(["ここまでの最高", "16.4", "最低", "5.0"]);
+    // 最高と最低は別の札（12/19 札の骨組みにそろえた）。見出しと値を札ごとに読む。
+    expect([...(t.match(/(\S*最高) ([\d.—]+)℃/)?.slice(1, 3) ?? []), ...(t.match(/(\S*最低) ([\d.—]+)℃/)?.slice(1, 3) ?? [])]).toEqual(["ここまでの最高", "16.4", "最低", "5.0"]);
   });
   it("日のまとめの札：見出しが「今日ここまでの最高」、値 16.4 と 12.0。最低の見出しはそのまま", () => {
     const t = renderPart(DaySummaryCard, { store: store(), station: STATION, ask: { date: TODAY, other: OTHER }, typhoons: [] as never, onClose: noop });
