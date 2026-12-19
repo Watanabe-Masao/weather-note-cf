@@ -10,17 +10,16 @@ import { useEffect, useState } from "react";
 import { addDays, daysBetween } from "../../../shared/dates";
 import { formatNumber } from "../../../shared/numbers";
 import { RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, type StreakInput } from "../../../shared/words/rainDry";
-import { MAX_NEAR_BY_ID } from "../../../shared/words/maxNear";
 import { MIN_LOW, MIN_LOW_BY_ID } from "../../../shared/words/minLow";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
 import { aggregateOf } from "../../../shared/wpe/publicPeriod";
-import { nearAll } from "../../../shared/x1/near";
 import { aggDayOf } from "../../bandRow";
 import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
-import { useX1Hours, x1InputOf } from "../../data/x1/input";
+import { useX1Hours } from "../../data/x1/input";
 import { Button, Glyph } from "../kit";
 import { useNearTime } from "../nearBars/nearPick";
+import { maxLinesOf } from "./maxLines";
 import { minLowInputOf, minLowNeed } from "./minLowInput";
 import { type RainDay, rainDaysOf } from "./rainDays";
 import "./todayAnswer.css";
@@ -28,9 +27,7 @@ import "./todayAnswer.css";
 /** 雨の続きを数える日の数（昨日までの 30 日。頭まで続けば「少なくとも 30 日」）。 */
 export const RAIN_DAYS = 30;
 const OWNER = "today-words";
-const TODAY_VS_YESTERDAY = ["temp.max.todayVsYesterday.higher", "temp.max.todayVsYesterday.lower", "temp.max.todayVsYesterday.same"];
 const MIN_LOW_IDS = MIN_LOW.map((r) => r.id);
-const TOMORROW_VS_TODAY = ["temp.max.tomorrowVsToday.higher", "temp.max.tomorrowVsToday.lower", "temp.max.tomorrowVsToday.same"];
 
 /** 雨の続きの言葉の入力（入口 aggregateOf の答えと呼んだ引数）。読み込み中・作れないときは null。 */
 export function rainInputOf(store: WeatherStore, station: string, today: string): StreakInput | "loading" | null {
@@ -58,13 +55,13 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   }, [store, station, need]);
   if (!store) return null;
   const ctx = { baseDate: today };
-  const all = nearAll(x1InputOf(store, station, today, today, now), today, today);
   const rain = rainInputOf(store, station, today);
   const rainIn = rain && rain !== "loading" ? rain : null;
   const streak = rainIn ? said(sayOneOf(RAIN_DRY_STREAK, RAIN_DRY_BY_ID, rainIn, ctx)) : null;
   // 最後の雨の日の言葉は、続きの言葉が出たときだけ添える（同じ主張から。頭まで続けば「確かめられていません」に縮む）。
   const last = rainIn && streak ? said(sayOneOf(RAIN_DRY_LAST, RAIN_DRY_BY_ID, rainIn, ctx)) : null;
-  const maxLines = [said(sayOneOf(TODAY_VS_YESTERDAY, MAX_NEAR_BY_ID, { compared: all[1]! }, ctx)), said(sayOneOf(TOMORROW_VS_TODAY, MAX_NEAR_BY_ID, { compared: all[2]! }, ctx))].filter((t): t is string => t != null);
+  // 最高気温：昨日と一昨日・今日と昨日・明日と今日（日の順）。
+  const maxLines = maxLinesOf(store, station, today, now);
   // 今冬の最低：今日ここまでの言葉と、昨日の言葉（どちらも成り立つときだけ。冬でなければ条件が止める）。
   const minLine = (d: string) => {
     const i = minLowInputOf(store, station, d);
@@ -82,7 +79,7 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
             <div className="btn quiet dg-tile-btn static">
               <span className="dg-tile-head">
                 <span className="nw-lab">最高気温</span>
-                <span>昨日・明日と</span>
+                <span>前後の日と</span>
               </span>
               {maxLines.map((t) => (
                 <p key={t} className="nw-say">
