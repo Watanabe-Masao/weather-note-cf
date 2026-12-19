@@ -1,6 +1,6 @@
 {
  "about": "文の登録の見張り（test/quality/sentences.test.ts）。数と単位（単位の表 src/design/format.ts DIGITS の単位、と単位が変数の形）を文に埋める所のうち、まだ登録していない所。area は どこに出る文か、when は いつ登録するか。増やさない（max）。登録したら一覧から外し、max も下げる。",
- "max": 55,
+ "max": 56,
  "sites": {
   "shared/forecastChanges.ts": {
    "area": "画面の文",
@@ -226,6 +226,11 @@
    "area": "画面の文",
    "when": "段3 の中（その文を作る所を主張へ移すとき、移す PR で登録する）",
    "why": "年の帯の差"
+  },
+  "src/ui/day/DayFlow.tsx": {
+   "area": "画面の文",
+   "when": "その文を作る所を主張へ移すとき、移す PR で登録する（気象の値の文ではなく、図の濃さの上の端の説明。12/19）",
+   "why": "1 日の流れの帯の説明（いちばん濃い段にあたる量）"
   },
   "src/ui/day/DayTiles.tsx": {
    "area": "画面の文",

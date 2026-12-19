@@ -219,3 +219,13 @@ describe("縦のものさし（12/19 渡辺さん「物差しを入れて欲し�
     expect(html(createElement(RankFigure, { size: "m", color: C, scale: { lo: 0, hi: 10 }, ticks: t, values: [1, 5], on: 0, label: "x" }))).toContain('data-ytick="10"');
   });
 });
+
+describe("帯の濃さの段（stepOf：見せ方の刻み）", () => {
+  it("0 以下は地の色、0〜上の端を等分、上の端以上はいちばん濃い段、値が無ければ null", async () => {
+    const { stepOf } = await import("../../src/ui/figures/scale");
+    expect([null, 0, 0.1, 0.99, 1, 2.5, 4.99, 5, 30].map((v) => stepOf(v, 5))).toEqual([null, 0, 1, 1, 2, 3, 5, 5, 5]);
+  });
+  it("答えの無いカード（図が答え）は、答えの段を置かない", () => {
+    expect(html(createElement(FactCard, { label: "1 日の流れ", answer: null, figure: createElement("i") }))).not.toContain("fact-answer");
+  });
+});

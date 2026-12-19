@@ -54,3 +54,6 @@
 .float-note[data-side="right"] .float-note-tip { left: calc(-1 * var(--space-2)); }
 .fig-hit { fill: transparent; pointer-events: all; cursor: pointer; }
 .fig-picked { fill: none; stroke: var(--ink-primary); stroke-width: var(--stroke-select); pointer-events: none; }
+/* 1 日の流れ：気温の線と、項目の帯を同じ時刻でそろえる（帯の左の名前の幅 34 と、線の左の数の幅 28 の差だけ線を右へ）。 */
+.day-flow { display: grid; gap: var(--space-1); min-width: 0; }
+.day-flow-line { padding-left: var(--space-3); }

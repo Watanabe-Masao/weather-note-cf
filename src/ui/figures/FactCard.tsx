@@ -26,7 +26,7 @@ export function FactCard({
   label: ReactNode;
   /** 出どころの札（Badge など）。 */
   tag?: ReactNode;
-  /** 答え：数か一言。 */
+  /** 答え：数か一言。null なら答えの段を置かない（図が答えのカード：1 日の流れ）。 */
   answer: ReactNode;
   unit?: string;
   /** 値が無い（答えは欠測の字の色に）。 */
@@ -51,13 +51,15 @@ export function FactCard({
         <span>{label}</span>
         {tag}
       </div>
-      <div className="fact-answer">
-        <span className={`fact-v${none ? " none" : ""}`}>
-          {answer}
-          {unit && !none && <small>{unit}</small>}
-        </span>
-        {delta != null && <span className="fact-delta">{delta}</span>}
-      </div>
+      {answer != null && (
+        <div className="fact-answer">
+          <span className={`fact-v${none ? " none" : ""}`}>
+            {answer}
+            {unit && !none && <small>{unit}</small>}
+          </span>
+          {delta != null && <span className="fact-delta">{delta}</span>}
+        </div>
+      )}
       {figure}
       {(basis != null || note != null) && (
         <div className="fact-basis">

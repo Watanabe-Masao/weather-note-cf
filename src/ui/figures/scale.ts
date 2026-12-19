@@ -21,3 +21,14 @@ export function linePath(points: { x: number; y: number }[], smooth = true): str
     .y((p) => p.y);
   return (smooth ? gen.curve(curveMonotoneX) : gen)(points) ?? "";
 }
+
+/**
+ * 帯の濃さの段（見せ方の刻み。気象の判定ではない）：0〜top を steps 等分して 1..steps、0 以下は 0（地の色）、top 以上はいちばん濃い段。
+ * 値が無ければ null。top と段の数は呼ぶ側が渡し、図の下に端の数を書く。
+ */
+export function stepOf(v: number | null, top: number, steps = 5): number | null {
+  if (v == null) return null;
+  if (v <= 0) return 0;
+  // 段の下の端（top × i / steps）をいくつ越えたかを数える（丸めの計算はしない）。
+  return Array.from({ length: steps }, (_, i) => (top * i) / steps).filter((edge) => v >= edge).length;
+}
