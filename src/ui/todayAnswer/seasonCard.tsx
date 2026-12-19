@@ -5,8 +5,10 @@
 // 交わる日が無い（1 年の端を越える）ときは、端の平年値から今日までを括弧で見せる。
 // 値・交点・代表日は主張（shared/claims/seasonTemp.ts）、一言と根拠の行は言葉の層（shared/words/seasonTemp.ts）から渡すだけ。図の側で計算し直さない（STP-05）。
 // 図の期間はふだん今日の前 75 日〜後 45 日（毎日同じ時間の目盛り）。交点・端の日がその外なら、その日が入るまで広げる。
-// 過ぎた側には、これまでの日の最高気温（確定した観測だけ）を薄い点で重ねる（12/19 渡辺さん「過去の値が参考程度に載ってる方がいい」）。
-// 点は参考で、一言と交点には使わない（言葉の層の条件は今日の値だけ）。
+// 過ぎた側には、これまでの日の最高気温（確定した観測だけ）を細い 1 本の線で重ねる（12/19 渡辺さん「過去の値が参考程度に載ってる方がいい」、
+// UI デザインの作業の案 A：点の群れは 1 つずつが見る物になり主役の横の点線と目を取り合うので、項目の色を薄めた hair の線に。昨日の値があれば今日の点へ点線でつなぐ。毎日の値は曲線でならさず折れ線のまま＝なめらかにすると無い山ができる）。
+// 参考の値で、一言と交点には使わない（言葉の層の条件は今日の値だけ）。強さの順は 今日の点と横の点線 → 平年の線と帯 → これまでの日の線。
+// 交わる日があるときは、軸の上に「交わる日〜今日」の帯を置く（横の点線の意味＝季節でこれだけ戻った・進んだ、を下でもう一度読む）。
 import { dayValueClaim } from "../../../shared/claims/day";
 import { addDays } from "../../../shared/dates";
 import { type SeasonTempClaim, seasonNormalsOf, seasonTempClaimOf } from "../../../shared/claims/seasonTemp";
@@ -98,6 +100,15 @@ export function SeasonCurve({ c, tone, label, past = [] }: { c: Ok; tone: string
         const anchor = (x: number) => (x < g.x0 + 16 ? "start" : x > g.x1 - 16 ? "end" : "middle");
         const yv = Y(c.v);
         const ahead = c.chosen != null && c.chosen.pos > 0;
+        // これまでの日を、続いた日ごとの線に分ける（記録の無い日で切る）。
+        const runs: PastDot[][] = [];
+        for (const p of dots) {
+          const r = runs[runs.length - 1];
+          if (r && r[r.length - 1]!.k === p.k - 1) r.push(p);
+          else runs.push([p]);
+        }
+        const last = dots[dots.length - 1];
+        const pastColor = mix(tone, S.pastMix);
         return (
           <>
             <line x1={g.x0} x2={g.x1 - S.right} y1={AX} y2={AX} stroke="var(--line-soft)" />
@@ -108,18 +119,27 @@ export function SeasonCurve({ c, tone, label, past = [] }: { c: Ok; tone: string
               </g>
             ))}
             {band.length > 1 && <polygon data-mark="band" points={area} fill={mix("var(--ink-tertiary)", S.band)} />}
-            {dots.map((p) => (
-              <circle key={p.k} data-mark="past" cx={X(p.k)} cy={Y(p.v)} r={S.past} fill={mix("var(--ink-tertiary)", S.pastTone)} />
-            ))}
             <path data-mark="normal" d={linePath(days.map((s) => ({ x: X(s.k), y: Y(s.n) })))} fill="none" stroke="var(--ink-secondary)" style={{ strokeWidth: "var(--stroke-hair)" }} />
             {/* 「平年」の名前は線の右端（先の側にはこれまでの日の点が無い）。 */}
             <text x={X(to)} y={Y(days[days.length - 1]!.n) - 10} textAnchor="end" className="chart-tick">平年</text>
+            {runs.map((r, i) => (
+              <path key={r[0]!.k} data-mark="past" d={linePath(r.map((p) => ({ x: X(p.k), y: Y(p.v) })), false)} fill="none" stroke={pastColor} style={{ strokeWidth: "var(--stroke-hair)" }} data-run={i} />
+            ))}
+            {runs.length > 0 && (
+              <text x={X(runs[0]![0]!.k) + 4} y={Y(runs[0]![0]!.v) - 8} className="chart-tick" style={{ fill: pastColor }}>
+                これまでの日
+              </text>
+            )}
+            {last?.k === -1 && <line data-mark="past-join" x1={X(-1)} x2={x0} y1={Y(last.v)} y2={yv} stroke={pastColor} strokeDasharray={FIGURE.dash.tick} style={{ strokeWidth: "var(--stroke-hair)" }} />}
+            {c.chosen && c.chosen.pos !== 0 && (
+              <rect data-mark="span" x={xt < x0 ? xt : x0} y={AX - S.span / 2} width={absOf(x0 - xt)} height={S.span} rx={S.span / 2} fill={tone} />
+            )}
             {c.chosen && (
               <g data-mark="hit">
                 <line x1={xt} x2={x0} y1={yv} y2={yv} stroke={tone} strokeDasharray={FIGURE.dash.none} style={{ strokeWidth: "var(--stroke-select)" }} />
                 <line x1={xt} x2={xt} y1={yv} y2={AX} stroke={tone} strokeDasharray={FIGURE.dash.tick} style={{ strokeWidth: "var(--stroke-hair)" }} />
                 <circle cx={xt} cy={yv} r={S.hit} fill="var(--surface-raised)" stroke={tone} style={{ strokeWidth: "var(--stroke-select)" }} />
-                <text x={xt} y={AX + 14} textAnchor={anchor(xt)} className="chart-tick" fontWeight={700} fill={tone}>
+                <text x={xt} y={AX + 14} textAnchor={anchor(xt)} className="chart-tick" fontWeight={700} style={{ fill: tone }}>
                   {md(c.chosen.rep)}
                 </text>
               </g>
@@ -140,10 +160,10 @@ export function SeasonCurve({ c, tone, label, past = [] }: { c: Ok; tone: string
             <line x1={x0} x2={x0} y1={yv + S.now} y2={AX} stroke="var(--line-strong)" strokeDasharray={FIGURE.dash.tick} />
             <circle data-mark="today" cx={x0} cy={yv} r={S.now} fill={fc ? "var(--surface-raised)" : tone} stroke={tone} strokeDasharray={fc ? FIGURE.dash.pending : undefined} style={{ strokeWidth: "var(--stroke-select)" }} />
             {/* 今日の数は、横の点線の無い側に書く（交わる日が先なら左）。 */}
-            <text x={ahead ? x0 - 9 : x0 + 9} y={yv + 4} textAnchor={ahead ? "end" : "start"} className="chart-tick" fontWeight={700} fill="var(--ink-primary)">
+            <text x={ahead ? x0 - 9 : x0 + 9} y={yv + 4} textAnchor={ahead ? "end" : "start"} className="chart-tick" fontWeight={700} style={{ fill: "var(--ink-primary)" }}>
               {c1(c.v)}
             </text>
-            <text x={x0} y={AX + 14} textAnchor="middle" className="chart-tick" fontWeight={700} fill="var(--ink-primary)">
+            <text x={x0} y={AX + 14} textAnchor="middle" className="chart-tick" fontWeight={700} style={{ fill: "var(--ink-primary)" }}>
               今日
             </text>
           </>
@@ -157,7 +177,7 @@ const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 
 /** ⓘ の中：平年と帯と端の説明（STP-06：端は平年値の 1 年の中の端で、観測の記録ではない）。 */
 const MORE =
-  "平年は 1991〜2020 年の平年値（気象庁）の日ごとの最高気温です。帯は、その時季に平年との差の半分が収まる幅（ふつうの幅）です。" +
+  "平年は 1991〜2020 年の平年値（気象庁）の日ごとの最高気温です。帯は、その時季に平年との差の半分が収まる幅（ふつうの幅）です。細い線は、これまでの日の最高気温（確定した観測）です。" +
   "「いちばん寒いころ・暑いころの平年」は平年値の 1 年の中の端で、観測の記録ではありません。";
 
 export function SeasonTile({ c, result, past = [] }: { c: Ok; result: Accepted; past?: readonly PastDot[] }) {
@@ -179,15 +199,7 @@ export function SeasonTile({ c, result, past = [] }: { c: Ok; result: Accepted; 
           </span>
         }
         figure={
-          <span className="st-fig">
-            <SeasonCurve c={c} tone={tone} label={String(b.speech)} past={past} />
-            {past.length > 0 && (
-              <span className="nw-legend st-legend" aria-hidden="true">
-                <svg width={8} height={8}><circle cx={4} cy={4} r={S.past} fill={mix("var(--ink-tertiary)", S.pastTone)} /></svg>
-                これまでの日の最高気温（観測）
-              </span>
-            )}
-          </span>
+<SeasonCurve c={c} tone={tone} label={String(b.speech)} past={past} />
         }
         basis={<InfoNote className="nw-lines" more={MORE}>{String(b.scope)}</InfoNote>}
       />

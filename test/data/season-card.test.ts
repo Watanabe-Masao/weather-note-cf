@@ -92,7 +92,7 @@ describe("季節の中の最高気温の札", () => {
     expect(card(day(T, "forecast", 15.5, 8, 0))).toBeNull();
     expect(seasonCardOf(T, "47662", day(T, "forecast", 18, 8, 0), normals)).toBeNull(); // 平年値が無い地点（散らばりの表は高知だけ）
   });
-  it("これまでの日の最高気温は、確定の観測だけ薄い点に（予報・欠けは点にしない）。点は窓の過ぎた側だけで、凡例を添える", () => {
+  it("これまでの日の最高気温は、確定の観測だけ細い線に（予報・欠けは点にしない）。線は窓の過ぎた側だけで、記録の無い日で切る", () => {
     const rows: Record<string, WeatherRow> = {};
     for (let i = 1; i <= SEASON_PAST_DAYS; i++) rows[addDays(T, -i)] = day(addDays(T, -i), "actual", 15 + (i % 3), 5, 0);
     rows[addDays(T, -2)] = day(addDays(T, -2), "forecast", 30, 5, 0);
@@ -103,8 +103,13 @@ describe("季節の中の最高気温の札", () => {
     expect(past[0]).toEqual({ k: -SEASON_PAST_DAYS, v: 15 + (SEASON_PAST_DAYS % 3) });
     const s = card(day(T, "forecast", 18, 8, 0))!;
     const h = renderToStaticMarkup(createElement(SeasonTile, { c: s.c, result: s.result, past }));
-    expect(h.split('data-mark="past"').length - 1).toBe(past.length);
-    expect(h).toContain("これまでの日の最高気温（観測）");
-    expect(renderToStaticMarkup(createElement(SeasonTile, { c: s.c, result: s.result }))).not.toContain("これまでの日の");
+    // 記録の無い日（-3）と予報の日（-2）で切れて、続いた日ごとに 2 本の線（昨日 -1 だけの 1 点の線も 1 本）。昨日は今日の点へ点線でつなぐ。
+    expect(h.split('data-mark="past"').length - 1).toBe(2);
+    expect(h).toContain("これまでの日");
+    expect(h).toContain('data-mark="past-join"');
+    expect(h).toContain('data-mark="span"'); // 軸の上の「11/23〜今日」の帯
+    const none = renderToStaticMarkup(createElement(SeasonTile, { c: s.c, result: s.result }));
+    expect(none).not.toContain('data-mark="past');
+    expect(none).not.toContain(">これまでの日<");
   });
 });
