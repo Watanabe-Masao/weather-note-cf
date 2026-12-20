@@ -49,6 +49,15 @@ function Delta({ now, before }: { now: number | null; before: number | null }) {
 
 const SLOTS = ["00-06", "06-12", "12-18", "18-24"];
 
+/** しずくの印（降った時間帯）。字の大きさと色に合わせる。 */
+function RainDrop() {
+  return (
+    <svg className="fh-drop" viewBox="0 0 12 12" width="1em" height="1em" aria-hidden>
+      <path d="M6 1C6 1 2.2 5.6 2.2 7.9a3.8 3.8 0 0 0 7.6 0C9.8 5.6 6 1 6 1Z" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** 「18-24」を「18〜24時」に。 */
 const slotWord = (n: string) => `${Number(n.slice(0, 2))}〜${Number(n.slice(3))}時`;
 
@@ -337,7 +346,7 @@ export function SplitHeader({
           return (
             <span
               key={c}
-              className={`c${full ? "" : " past"}${full && sum > 0 ? " ch" : ""}`}
+              className={`c${full ? "" : " past"}${full && sum > 0 ? " ch wet" : ""}`}
             >
               {full && (
                 <span className="icons">
@@ -357,7 +366,13 @@ export function SplitHeader({
                   )}
                 </span>
               )}
-              {full ? `${fmt(sum)}mm` : ""}
+              {/* 降った時間帯は、しずくの印と雨の色（棒は使わない）。降らなかった時間帯は量の数だけ。 */}
+              {full && (
+                <span className="fh-rain-v">
+                  {sum > 0 && <RainDrop />}
+                  {`${fmt(sum)}mm`}
+                </span>
+              )}
             </span>
           );
         })}
