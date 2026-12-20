@@ -52,6 +52,8 @@ const KNOWN = [
   "shared/dates.ts", // 暦にある日かの確かめ（2026-02-29 を通さない）
   "shared/normals.ts", // 平年値の 2/29 の行（季節の線）
   "shared/normalSpread.ts", // 366 日の表（季節の線）
+  "shared/usualRange.ts", // 「ふつう」の物差しの 366 日の表（12/20）
+  "shared/usual.ts", // 「ふつう」の入口：366 日の表の位置（12/20）
   "shared/wpe/ops/standing.ts", // 366 日の表の位置（季節の線）
   "shared/seasonWalk.ts", // 季節の歩み：冬の並びに 2/29 の枠（月日合わせ。無い年は空）
   "shared/seasonCalendar.ts", // 季節の暦の正本（R7-01 で seasonWalk から分けた）：月日の並びの 2/29 の枠と、無い年の 2/29
