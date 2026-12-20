@@ -76,11 +76,18 @@ describe("一言（高知の本物の平年）", () => {
     expect([feelOf("warm", "春"), feelOf("warm", "夏"), feelOf("warm", "秋"), feelOf("warm", "冬")]).toEqual(["暖かさ", "暑さ", "暖かさ", null]);
     expect([feelOf("cold", "春"), feelOf("cold", "夏"), feelOf("cold", "秋"), feelOf("cold", "冬")]).toEqual(["涼しさ", null, "涼しさ", "寒さ"]);
   });
+  // 1 年の毎日（3 日おき）× 27 通りの値を回す網羅の試験（手元で約 2 秒、CI で 5 秒を越えた日があった。上限は vitest.config.ts の 1 か所、#1179）。
+  // 同じ (日, 値) の入力を 2 回作っていたのを 1 回にした（確かめることは前と同じ）。
   it("高知の本物で 1 年の毎日 × 8〜34℃：起きない組は出ず、季節名は今日と違う季節だけ、冬の暖かさは先の側（春、とても暖かい日だけ夏）", () => {
     const seen = new Set<string>();
     for (let k = 0; k < 365; k += 3)
       for (let v = 8; v <= 34; v += 1) {
         const i = input(addDays("2026-01-01", k), v);
+        // 高知の冬に起こりうる最高（25℃まで）なら、冬の暖かさは春だけ。
+        if (v <= 25 && seasonOfName(i.today) === "冬" && i.picked && i.step >= 2) {
+          expect(i.pickRule, `${i.today} ${v}`).toBe("ahead");
+          expect(seasonOfName(i.picked.rep), `${i.today} ${v}`).toBe("春");
+        }
         if (!i.picked || Math.abs(i.step) < 2) continue;
         const target = seasonOfName(i.picked.rep);
         const l = likeOf(i);
@@ -92,14 +99,6 @@ describe("一言（高知の本物の平年）", () => {
         }
       }
     expect(seen.has("冬→春")).toBe(true);
-    // 高知の冬に起こりうる最高（25℃まで）なら、冬の暖かさは春だけ。
-    for (let k = 0; k < 365; k += 3)
-      for (let v = 8; v <= 25; v += 1) {
-        const i = input(addDays("2026-01-01", k), v);
-        if (seasonOfName(i.today) !== "冬" || !i.picked || i.step < 2) continue;
-        expect(i.pickRule, `${i.today} ${v}`).toBe("ahead");
-        expect(seasonOfName(i.picked.rep), `${i.today} ${v}`).toBe("春");
-      }
   });
 });
 

@@ -1,4 +1,6 @@
 // 比較の候補：この比較日が何を教えてくれるか（主語は比較日）。どんな日だったか（天気）・比べる条件・週の中で。
+import { isInsufficient } from "../availability";
+import { closingPending } from "../closing";
 import { holidayName, weekdayOf } from "../holidays";
 import { P } from "./params";
 import type { Insight, PairInput, Sky } from "./types";
@@ -86,11 +88,16 @@ export function pairInsights(x: PairInput): Insight[] {
   }
 
   // 前後7日（前は「週で見ると」）：表の7日どうしの最高の差。
+  // どちらかの日が資料不足（「]」、DS-10）か 0 時の締めの前の速報（下限、S2）なら、その日は数えない（値のある日の数にも入れない）。
+  // この先 3 日の答え（src/aheadAnswer.ts direction）と同じ決まり（保守 12/20 ⚠3）。前は値があれば高い・低いに数えていた。
+  const usable = (r: PairInput["targetWeek"][number]) => !isInsufficient(r, "max") && !closingPending(r, "max");
   const ds: number[] = [];
   for (let i = 0; i < 7; i++) {
-    const p = n(x.targetWeek[i]?.max);
-    const q = n(x.compareWeek[i]?.max);
-    if (p != null && q != null) ds.push(diff(q, p));
+    const ra = x.targetWeek[i];
+    const rb = x.compareWeek[i];
+    const p = n(ra?.max);
+    const q = n(rb?.max);
+    if (p != null && q != null && usable(ra) && usable(rb)) ds.push(diff(q, p));
   }
   // 7 日のうち予報の日があれば「見込み」（12/13 段2 に足した 7 つの 1、探り P3。22:28 渡辺さん a）：予報を含む週を言い切らない。
   const weekFc = [...x.targetWeek, ...x.compareWeek].some((r) => r?.type === "forecast" && n(r.max) != null);

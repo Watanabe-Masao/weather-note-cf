@@ -2239,16 +2239,17 @@
   },
   {
    "id": "D24",
-   "rule": "今日の「明日の朝」は、今の観測が明日の最低の予報より高いときだけ下がる向き（「◯℃ まで」「まで下がりそう」）で言う。同じか低い、または今の観測が無いときは「明日の最低の予報は ◯℃」と予報の値だけ。まとめの気温の行と今日の分け方は同じ決め方（src/nextMorning.ts）（12/16 23:32 実機、段3 中の決まり①）",
+   "rule": "今日の「明日の朝」は、今の観測が明日の最低の予報より高いときだけ下がる向き（「◯℃ まで」「まで下がりそう」）で言う。同じか低い、または今の観測が無いときは「明日の最低の予報は ◯℃」と予報の値だけ。まとめの気温の行と今日の分け方と 1 日の気づき（day.nextMorning）は同じ決め方（shared/nextMorning.ts。src/nextMorning.ts が読む）（12/16 23:32 実機、段3 中の決まり①。気づきは保守 12/20 ⚠1 で合わせた：今日でない日はその日の最低と比べる）",
    "weight": "必須",
    "source": "12/16 23:32 の実機（main 2fdbb62）：「いま 11.7℃（23:20観測）。…明日の朝は 12.0℃ まで」。23:51 渡辺さんの指示書 2",
-   "scope": "src/nextMorning.ts／src/daySummaryLines.ts tempLine／src/todaySplit.ts restWord／src/ui/TodaySplit.tsx・DayDetail.tsx・useSummaryLines.ts（値と今の観測を渡す）",
+   "scope": "shared/nextMorning.ts／src/nextMorning.ts／src/daySummaryLines.ts tempLine／src/todaySplit.ts restWord／shared/insights/day.ts dayFlow／src/data/insightInput.ts dayInputOf・shared/insights/wire.ts（今の観測を気づきに渡す）／src/ui/TodaySplit.tsx・DayDetail.tsx・useSummaryLines.ts（値と今の観測を渡す）",
    "canon": {
-    "define": "src/nextMorning.ts nextMorningFalls",
+    "define": "shared/nextMorning.ts nextMorningFalls",
     "compute": "src/nextMorning.ts nextMorningWord",
     "use": [
      "src/daySummaryLines.ts",
-     "src/todaySplit.ts"
+     "src/todaySplit.ts",
+     "shared/insights/day.ts"
     ]
    },
    "answers": [],
@@ -2286,9 +2287,9 @@
     {
      "id": "D24-c",
      "why": "同じ値も下がる向きにする（境目を「以上」に）",
-     "file": "src/nextMorning.ts",
-     "find": "roundJma(nowTemp, 1) > roundJma(next.v, 1)",
-     "replace": "roundJma(nowTemp, 1) >= roundJma(next.v, 1)",
+     "file": "shared/nextMorning.ts",
+     "find": "roundJma(from, 1) > roundJma(next.v, 1)",
+     "replace": "roundJma(from, 1) >= roundJma(next.v, 1)",
      "catch": [
       {
        "file": "test/data/next-morning.test.ts",
@@ -2309,6 +2310,66 @@
        "file": "test/data/day-detail-claims.test.ts",
        "test": "1 日の画面：明日の朝の言い方の決め手（今の観測）を、今日の分け方に渡す（親の側） 今 15.0℃・明日の最低 12℃",
        "wrong": "明日の最低の予報は 12.0℃",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D24-e",
+     "why": "1 日の気づきだけ前の形に戻す（今の観測を見ず、いつも「まで下がる」）（保守 12/20 ⚠1）",
+     "file": "shared/insights/day.ts",
+     "find": "const falls = nextMorningFalls(isToday ? x.nowTemp : min, { v: nmin });",
+     "replace": "const falls = true;",
+     "catch": [
+      {
+       "file": "test/insights/next-morning-insight.test.ts",
+       "test": "1 日の気づきの「明日の朝」：今日は今の観測と明日の最低で向きを決める いま 11.7℃・明日の朝 12.0℃（12/16 の実機の値）",
+       "wrong": "明日の朝は12.0℃まで下がる見込み。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D24-f",
+     "why": "今日でない日も今の観測で決める（その日の最低と比べない）",
+     "file": "shared/insights/day.ts",
+     "find": "const falls = nextMorningFalls(isToday ? x.nowTemp : min, { v: nmin });",
+     "replace": "const falls = nextMorningFalls(x.nowTemp, { v: nmin });",
+     "catch": [
+      {
+       "file": "test/insights/next-morning-insight.test.ts",
+       "test": "今日でない日：その日の最低が明日の最低より高いときだけ「まで下がる」 5℃以下の側で、1日後の最低（4.5℃）がこの日の最低（4.0℃）より高い",
+       "wrong": "1日後の朝は4.5℃まで下がる見込み。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D24-g",
+     "why": "店から気づきの入力を組むときに、今の観測を渡さない（親の側）",
+     "file": "src/data/insightInput.ts",
+     "find": "nowTemp: date === today ? latestTemp(store, station) : null,",
+     "replace": "nowTemp: null,",
+     "catch": [
+      {
+       "file": "test/insights/next-morning-insight.test.ts",
+       "test": "同じ入力で 3 か所が同じ向き（まとめの気温の行・今日の分け方・1 日の気づき） いま 15.0℃",
+       "wrong": "[ '下がる', '下がる', '値だけ' ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D24-h",
+     "why": "Worker が送られた今の気温を読まない（端末と Worker で文が分かれる）",
+     "file": "shared/insights/wire.ts",
+     "find": "nowTemp = roundJma(b.now as number, 1);",
+     "replace": "nowTemp = null;",
+     "catch": [
+      {
+       "file": "test/insights/next-morning-insight.test.ts",
+       "test": "Worker へ送る物：今の気温を送り、Worker が作り直す文も同じ向き 今の気温の無い古い形の送りは受けて",
+       "wrong": "明日の最低気温は12.0℃の見込み。",
        "exact": true
       }
      ]
@@ -2744,6 +2805,55 @@
        "file": "test/x1/values.test.ts",
        "test": "X1 T と 1〜T 時の最高（3 章、D1・D2・D9） 過ぎた日：資料不足と値の無い時刻は、わけを分けて言う",
        "wrong": "none:3・8時の観測が無い、8時の観測が資料不足",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D30",
+   "rule": "前後1か月の「1日前からの下がり幅・上がり幅」の順位の差の列は、暦で隣り合う 2 日だけで作る（欠けた日をまたいだ 2 日分の差を入れない。12/12 D-05、月の概要の standoutsOf と同じ）。流れ（1 週間あたりの傾きと線からのずれ）の直線は、見ている日からの日数で引く。欠けの無い日は答えが変わらない",
+   "weight": "必須",
+   "source": "12/20 型にまとめられる個別の作り ⚠4（K2・K3）、12:39 渡辺さん「先に直す」（保守）",
+   "scope": "shared/insights/month.ts dayMonth（day.monthStep）・trendOf（day.trend）",
+   "canon": {
+    "define": "shared/insights/month.ts fitLineAt",
+    "compute": "shared/insights/month.ts dayMonth・trendOf",
+    "use": [
+     "src/ui/DayDetail.tsx",
+     "src/ui/DaySummaryCard.tsx",
+     "worker/src/summaryText.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D30-a",
+     "why": "差の列を詰めた並びの隣どうしに戻す",
+     "file": "shared/insights/month.ts",
+     "find": "if (before[i - 1].date === addDays(before[i].date, -1)) steps.push(",
+     "replace": "steps.push(",
+     "catch": [
+      {
+       "file": "test/insights/week-month-gaps.test.ts",
+       "test": "⚠4 前後1か月：差の列は暦で隣り合う 2 日、流れは日付で 前の日から −6℃",
+       "wrong": "1日前からの下がり幅（6.0℃）は、この1か月で2番目に大きい。",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D30-b",
+     "why": "流れの横軸を並びの番号に戻す",
+     "file": "shared/insights/month.ts",
+     "find": "fitLineAt(obs.map((r) => daysFrom(date, r.date)), obs.map((r) => n(r[key])!), 0)",
+     "replace": "fitLine(obs.map((r) => n(r[key])!), 1 + before.length - obs.length)",
+     "catch": [
+      {
+       "file": "test/insights/week-month-gaps.test.ts",
+       "test": "⚠4 前後1か月：差の列は暦で隣り合う 2 日、流れは日付で 欠けがあっても",
+       "wrong": "4.5",
        "exact": true
       }
      ]
