@@ -1,5 +1,6 @@
 // 統計の面の主役（12/20 渡辺さん「統計の在り方から見直し」「良いと思います」）：この日の値は、どのくらいふつうで、どのくらい珍しいか。
 // 同じ日を、いくつかのものさしで測って縦に並べる：この1週間・1か月・3か月（範囲の日の値）と、平年のこの時季。目盛りは共通、縦の線＝この日。
+// 右の言葉の前に「N日の中で」（比べた日の数。名前の横に数だけ置くと何の数か分からない、12/20 渡辺さん）。
 // 行ごとに 端＝いちばん低い・高い値、帯＝半分の日が入る幅（四分位）、縦の印＝真ん中（中央値）。右の言葉は「何番目」「どの段」だけ（気づきの一言は言わない）。
 // 平年の行は、帯＝平年との差が半分の日で収まる幅、端＝8 割の日が収まる幅（shared/normalSpread.ts）。点線の枠で、範囲の行と作りが違うことを示す。
 // 計算は下の立ち位置の図と同じ（TempStanding.tsx standOf、DS-11）。先の日は予報の値を白抜きの点で置き、「予報の値なら」と添える。
@@ -39,13 +40,13 @@ export function rulerRows({ tk, station, date, today, rowOf, normals }: { tk: Te
     const { values, stats } = standOf(tk, dates, rowOf);
     if (!stats || stats.n < 2) continue;
     const place = v == null ? null : placeWord(values, v);
-    rows.push({ key: String(n), name, count: `${stats.n}日`, lo: stats.lo, q1: stats.q1, median: stats.median, q3: stats.q3, hi: stats.hi, say: place && forecast ? `予報の値なら${place}` : place });
+    rows.push({ key: String(n), name, count: `${stats.n}日の中で`, lo: stats.lo, q1: stats.q1, median: stats.median, q3: stats.q3, hi: stats.hi, say: place && forecast ? `予報の値なら${place}` : place });
   }
   const nv = normals?.days.get(date.slice(5))?.[tk];
   const ref = spreadRefAt(NORMAL_SPREAD, station, tk, date);
   if (nv != null && ref) {
     const n = r1(nv);
-    rows.push({ key: "normal", name: "平年のこの時季", count: ref.normals, lo: n - ref.p[1], q1: n - ref.p[0], median: n, q3: n + ref.p[0], hi: n + ref.p[1], say: v == null ? null : normalWord(r1(v - n), ref.p), normal: true });
+    rows.push({ key: "normal", name: "平年のこの時季", count: "", lo: n - ref.p[1], q1: n - ref.p[0], median: n, q3: n + ref.p[0], hi: n + ref.p[1], say: v == null ? null : normalWord(r1(v - n), ref.p), normal: true });
   }
   return { rows, v, forecast };
 }
@@ -70,12 +71,14 @@ export function StandRulers({ rows, v, forecast, color, label }: { rows: RulerRo
                   {i > 0 && <line x1={g.x0} x2={g.x1} y1={D.top + D.row * i} y2={D.top + D.row * i} className="fig-tick" strokeDasharray={r.normal ? FIGURE.dash.none : undefined} />}
                   <text x={g.x0} y={D.top + D.row * i + D.name} className="stand-name">
                     {r.name}
-                    <tspan dx={D.gap} className="stand-n">
-                      {r.count}
-                    </tspan>
                   </text>
+                  {r.say && r.count && (
+                    <text data-count x={g.x1} y={D.top + D.row * i + D.name} textAnchor="end" className="stand-n">
+                      {r.count}
+                    </text>
+                  )}
                   {r.say && (
-                    <text data-say x={g.x1} y={D.top + D.row * i + D.name} textAnchor="end" className="stand-say" fill={color}>
+                    <text data-say x={g.x1} y={D.top + D.row * i + D.say} textAnchor="end" className="stand-say" fill={color}>
                       {r.say}
                     </text>
                   )}
