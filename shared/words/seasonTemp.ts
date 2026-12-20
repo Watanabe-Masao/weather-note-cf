@@ -32,7 +32,7 @@ const c = (id: string, says: string, risks: string[], f: (i: SeasonTempInput, ba
 const abs = (x: number) => (x < 0 ? -x : x);
 
 const SAME = c("today", "主張の今日が基準日（今日の最高気温の主張）", ["K07"], (i, b) => i.today === b && i.series.length > 0 && addDays(i.series[0]!.date, -i.series[0]!.k) === b);
-const FAR = c("step.far", "平年との差の段が ±SEASON_MIN_STEP 以上（ふつうの幅の内側は言わない）", ["K10"], (i) => abs(i.step) >= SEASON_MIN_STEP);
+const FAR = c("step.far", "平年との差の段が ±SEASON_MIN_STEP 以上（平年との差が小さい日は言わない）", ["K10"], (i) => abs(i.step) >= SEASON_MIN_STEP);
 const WARM = c("step.warm", "段が +SEASON_MIN_STEP 以上（平年より高い側）", ["K10"], (i) => i.step >= SEASON_MIN_STEP);
 const MATCH = c("match", "交点があり、指す代表日（picked）が今日から SEASON_MIN_DAYS 日以上離れる", ["K05"], (i) => i.beyond == null && i.picked != null && abs(i.picked.repDays) >= SEASON_MIN_DAYS);
 

@@ -52,7 +52,7 @@ export function spreadAt(table: readonly { station: string; p: Record<string, re
 export const NORMALS_PERIOD = "1991〜2020";
 
 /**
- * その地点・その日の境目と、その物差しの参照期間（ER-13、12/3）：「ふつう〜かなり」は記述の段で、統計の判定ではない（DS-13）。
+ * その地点・その日の境目と、その物差しの参照期間（ER-13、12/3）：平年との差の段は記述の段で、統計の判定ではない（DS-13）。
  * 段がどの物差しで決まったか（平年の版・散らばりを数えた実績の期間）を、境目と一緒に返す。表に無い地点は null。
  */
 export function spreadRefAt(
@@ -67,8 +67,8 @@ export function spreadRefAt(
 }
 
 /**
- * 平年との差（表示の桁に丸めたもの）が、時季の散らばりの境目のどの段か：−3（かなり低い）〜0（ふつう）〜+3（かなり高い）。
- * 境目ちょうどは内側（ふつう寄り）。言葉は画面の側（src/ui/tempStanding.ts の NORMAL_STEPS）。
+ * 平年との差（表示の桁に丸めたもの）が、時季の散らばりの境目のどの段か：−3〜0〜+3。
+ * 境目ちょうどは内側。平年を名指しして言う物差し（季節の札）で、この段には「ふつう」の名前を付けない（「ふつう」は shared/usual.ts だけ、12/20 渡辺さん）。
  */
 export function normalStep(gap: number, p: Spread): -3 | -2 | -1 | 0 | 1 | 2 | 3 {
   const a = Math.abs(gap);
@@ -76,7 +76,7 @@ export function normalStep(gap: number, p: Spread): -3 | -2 | -1 | 0 | 1 | 2 | 3
   return (gap < 0 ? -lv : lv) as -3 | -2 | -1 | 0 | 1 | 2 | 3;
 }
 
-/** 範囲の日の統計値（平均・中央値・ふつうの幅・母標準偏差・いちばん高い／低い）。2日に満たなければ足りない。 */
+/** 範囲の日の統計値（平均・中央値・真ん中の半分（四分位）・母標準偏差・いちばん高い／低い）。2日に満たなければ足りない。 */
 export const standingStats = defineOp({
   id: "standing.stats",
   version: 2,

@@ -2,8 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { dateIn, pairGap, runningGap, type SeasonDay, seasonGrid, seasonOf, yearStats } from "../../shared/seasonWalk";
 
-const P: [number, number, number] = [2, 3.5, 5];
-const d = (md: string, v: number | null, n = 10, ins?: boolean): SeasonDay => ({ md, v, n, p: P, ins });
+// 物差しは「ふつう」の形（shared/usual.ts）：中心 n、ふつう ±2・やや ±3.5・高め低め ±5（試験のための数）。
+const S = (n: number) => ({ key: "max" as const, date: "2024-12-01", mid: n, usual: [n - 2, n + 2] as const, slight: [n - 3.5, n + 3.5] as const, high: [n - 5, n + 5] as const, period: "試験" });
+const d = (md: string, v: number | null, n = 10, ins?: boolean): SeasonDay => ({ md, v, s: S(n), ins });
 
 describe("季節の区切り（気象庁）", () => {
   it("12〜2月は冬で、始まりの年は 12 月の年", () => {
@@ -26,7 +27,7 @@ describe("季節の区切り（気象庁）", () => {
 });
 
 describe("年ごとの数（箱）と 2 つの年の差（組）", () => {
-  it("値のある日だけで数え、資料不足は外す。段は平年との差の散らばり", () => {
+  it("値のある日だけで数え、資料不足は外す。段はふつうの物差し（中心からの差を数える）", () => {
     const s = yearStats([d("12-01", 11), d("12-02", 13), d("12-03", null), d("12-04", 7), d("12-05", 30, 10, true)]);
     expect(s.days).toBe(3);
     expect(s.normal).toBe(1); // +1

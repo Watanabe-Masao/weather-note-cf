@@ -2,17 +2,16 @@
 // 段 1 一言と今日の気温の流れ（折れ線）／段 2 札 6 枚（最高・最低・降水・日照・風・湿度）／段 4 前後 3 日の幅の棒。
 // 段 5（この 1 か月の中の位置＝箱ひげ図）は、統計値を WPE の公開の入口から読む形にしてから足す（画面から演算の内部を読まない：test/wpe/front-imports）。
 // 言葉と差は今までと同じ所から（src/todayAnswer.ts の文、./tiles.ts の読み取り、比べの表と同じ summaryCells）。ここでは値を作らず、札の骨組み（FactCard）と
-// 図の辞書（figures）に置くだけ。ふつうの幅の帯は「平年値 ± その時季の散らばりの 50% 点」（気温の立ち位置の「ふつう」と同じ境目、shared/normalSpread.ts）。
+// 図の辞書（figures）に置くだけ。「ふつう」の帯は、最近 5 年のこの時季に半分の日が入る範囲（shared/usual.ts の 1 か所。平年は使わない）。
 import { type ReactNode, useEffect } from "react";
 import { addDays } from "../../../shared/dates";
 import { DEFAULT_FEEL } from "../../../shared/feel";
-import { NORMAL_SPREAD } from "../../../shared/normalSpread";
+import { usualScaleAt } from "../../../shared/usual";
 import { formatNumber } from "../../../shared/numbers";
 import { sameDateBack } from "../../../shared/prevYear";
 import { aheadAnswer, aheadPairs } from "../../aheadAnswer";
 import type { CompareMode } from "../../compare";
 import { seriesInsufficient } from "../../compareBoardRead";
-import { useNormals } from "../../data/normals";
 import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
 import { shownDayLength, shownSun } from "../../data/sun";
@@ -29,7 +28,6 @@ import { AmountPair, FlowFigure, PositionFigure, RangeFigure, ShareRing } from "
 import { niceScale } from "../figures/scale";
 import { Badge, type Kind } from "../kit";
 import { restTempFor } from "../restTemp";
-import { r1, spreadRefAt } from "../tempStanding";
 import { answerTile, axisOf, headlineOf, tileValue, type Tile } from "../todayAnswer/tiles";
 import "./todayBoard.css";
 
@@ -46,7 +44,6 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
   const vs = todayVs(today, mode, prev);
   const pairs = aheadPairs(today, partnerOf);
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 3));
-  const normals = useNormals(station);
   const need = [...new Set([prev, ...pairs.flatMap((p) => [p.day, p.partner]), ...week].filter((d): d is string => d != null))].sort().join(",");
   useEffect(() => {
     if (!store) return;
@@ -74,12 +71,11 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
   const nowAt = hA ? hA.findLastIndex((p) => !p.forecast && p.v != null) : -1;
   const flow = ruled(axisOf([...(hA ?? []), ...(hB ?? [])].map((p) => p.v), 1), 4, 2);
 
-  // 段 2：気温の札の帯（平年値 ± 50% 点）と、同じ目盛り。
+  // 段 2：気温の札の帯（「ふつう」＝最近 5 年のこの時季に半分の日が入る範囲。shared/usual.ts の 1 か所から）と、同じ目盛り。
   const partnerVal = (t: Tile) => (t.key ? num(b?.row?.[t.key]) : null);
   const bandOf = (key: "max" | "min") => {
-    const n = normals?.days.get(today.slice(5))?.[key];
-    const ref = spreadRefAt(NORMAL_SPREAD, station, key, today);
-    return n == null || !ref ? null : { lo: r1(n) - ref.p[0], hi: r1(n) + ref.p[0] };
+    const s = usualScaleAt(station, key, today);
+    return s ? { lo: s.usual[0], hi: s.usual[1] } : null;
   };
   const tempTiles = tiles.flatMap(({ t }) => (t && (t.key === "max" || t.key === "min") ? [t] : []));
   const tempScale = ruled(axisOf(tempTiles.flatMap((t) => [tileValue(t, partnerVal(t)), partnerVal(t), bandOf(t.key as "max" | "min")?.lo ?? null, bandOf(t.key as "max" | "min")?.hi ?? null]), 1), 4)?.scale;

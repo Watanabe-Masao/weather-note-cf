@@ -7,6 +7,24 @@
     "n": 1,
     "cls": "weather"
   },
+  "src/bandRow.ts#bandDayOf:Math.max": {
+    "n": 1,
+    "cls": "weather",
+    "why": "時間帯の日の最高・最低（気温の計算。名前の見立て row で描画に入っていた）"
+  },
+  "src/bandRow.ts#bandDayOf:Math.min": {
+    "n": 1,
+    "cls": "weather",
+    "why": "時間帯の日の最高・最低（気温の計算。名前の見立て row で描画に入っていた）"
+  },
+  "src/bandRow.ts#bandDayOf:mean": {
+    "n": 4,
+    "cls": "weather"
+  },
+  "src/bandRow.ts#bandDayOf:sum": {
+    "n": 2,
+    "cls": "weather"
+  },
   "src/chartMetrics.ts#hourlyExtreme:Math.max": {
     "n": 1,
     "cls": "weather"
@@ -120,6 +138,14 @@
     "n": 1,
     "cls": "weather"
   },
+  "src/ui/DayBars.tsx#DayBars:Math.max": {
+    "n": 2,
+    "cls": "draw"
+  },
+  "src/ui/DayBars.tsx#DayBars:Math.min": {
+    "n": 1,
+    "cls": "draw"
+  },
   "src/ui/DayDetail.tsx#Parts.mean:reduce": {
     "n": 1,
     "cls": "weather"
@@ -132,13 +158,13 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/DayBars.tsx#DayBars:Math.max": {
-    "n": 2,
-    "cls": "draw"
-  },
-  "src/ui/DayBars.tsx#DayBars:Math.min": {
+  "src/ui/DayGlance.tsx#GlanceTiles:Math.max": {
     "n": 1,
-    "cls": "draw"
+    "cls": "weather"
+  },
+  "src/ui/DayGlance.tsx#GlanceTiles:Math.min": {
+    "n": 1,
+    "cls": "weather"
   },
   "src/ui/DayGlance.tsx#HourChart:Math.max": {
     "n": 2,
@@ -147,14 +173,6 @@
   "src/ui/DayGlance.tsx#HourChart:Math.min": {
     "n": 1,
     "cls": "draw"
-  },
-  "src/ui/DayGlance.tsx#GlanceTiles:Math.max": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/ui/DayGlance.tsx#GlanceTiles:Math.min": {
-    "n": 1,
-    "cls": "weather"
   },
   "src/ui/EventPath.tsx#EventPath:Math.max": {
     "n": 1,
@@ -262,24 +280,6 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/bandRow.ts#bandDayOf:Math.max": {
-    "n": 1,
-    "cls": "weather",
-    "why": "時間帯の日の最高・最低（気温の計算。名前の見立て row で描画に入っていた）"
-  },
-  "src/bandRow.ts#bandDayOf:Math.min": {
-    "n": 1,
-    "cls": "weather",
-    "why": "時間帯の日の最高・最低（気温の計算。名前の見立て row で描画に入っていた）"
-  },
-  "src/bandRow.ts#bandDayOf:mean": {
-    "n": 4,
-    "cls": "weather"
-  },
-  "src/bandRow.ts#bandDayOf:sum": {
-    "n": 2,
-    "cls": "weather"
-  },
   "src/ui/MoonSheet.tsx#MoonSheet:Math.max": {
     "n": 1,
     "cls": "weather"
@@ -317,10 +317,6 @@
     "cls": "weather"
   },
   "src/ui/MoonStory.tsx#progressToBeat:reduce": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/ui/NormalWhy.tsx#NormalWhy:Math.max": {
     "n": 1,
     "cls": "weather"
   },
@@ -363,14 +359,6 @@
     "cls": "weather"
   },
   "src/ui/SunTestBoard.tsx#SunTestBoard:Math.min": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/ui/TempStanding.tsx#TempStanding:Math.max": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/ui/TempStanding.tsx#TempStanding:Math.min": {
     "n": 1,
     "cls": "weather"
   },
@@ -442,6 +430,11 @@
     "n": 1,
     "cls": "weather"
   },
+  "src/ui/nearBars/DiffFigure.tsx#span:reduce": {
+    "n": 1,
+    "cls": "draw",
+    "why": "差の棒の長さの目盛り（いちばん大きい差。描くための値で、文には出さない。12/17 X1 PR 5c。12/18 案A で最高・最低・平均が共用する図 DiffFigure へ移した）"
+  },
   "src/ui/rainNow/RainNowBoard.tsx#aheadItems:reduce": {
     "n": 2,
     "cls": "weather"
@@ -453,21 +446,6 @@
   "src/ui/sheetMotion.ts#releaseTarget:reduce": {
     "n": 1,
     "cls": "weather"
-  },
-  "src/ui/nearBars/DiffFigure.tsx#span:reduce": {
-    "n": 1,
-    "cls": "draw",
-    "why": "差の棒の長さの目盛り（いちばん大きい差。描くための値で、文には出さない。12/17 X1 PR 5c。12/18 案A で最高・最低・平均が共用する図 DiffFigure へ移した）"
-  },
-  "src/ui/todayAnswer/tiles.ts#axisOf:Math.max": {
-    "n": 1,
-    "cls": "draw",
-    "why": "今日の答えの点の目盛りの端（描画の範囲。値は札の差と行の値のまま）"
-  },
-  "src/ui/todayAnswer/tiles.ts#axisOf:Math.min": {
-    "n": 1,
-    "cls": "draw",
-    "why": "今日の答えの点の目盛りの端（描画の範囲。値は札の差と行の値のまま）"
   },
   "src/ui/todayAnswer/nearCards.tsx#WarmthFlow:Math.max": {
     "n": 1,
@@ -494,5 +472,15 @@
     "n": 1,
     "cls": "draw",
     "why": "朝と夕方の谷の縦の範囲（描画の範囲。値は主張の時刻のまま）"
+  },
+  "src/ui/todayAnswer/tiles.ts#axisOf:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "今日の答えの点の目盛りの端（描画の範囲。値は札の差と行の値のまま）"
+  },
+  "src/ui/todayAnswer/tiles.ts#axisOf:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "今日の答えの点の目盛りの端（描画の範囲。値は札の差と行の値のまま）"
   }
 }

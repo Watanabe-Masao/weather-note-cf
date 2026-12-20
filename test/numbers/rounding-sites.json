@@ -1669,11 +1669,6 @@
   "n": 2,
   "why": "SVG の線の座標"
  },
- "src/ui/TempStanding.tsx#hit:Math.floor": {
-  "kind": "geom",
-  "n": 1,
-  "why": "触れた位置から棒の番号"
- },
  "src/ui/TimeBar.tsx#TimeBar:Math.ceil": {
   "kind": "time",
   "n": 1,

@@ -47,6 +47,8 @@ export const FIGURE = {
   standRulers: { top: 26, row: 68, name: 18, say: 35, bar: 52, box: 7, cap: 4, dot: 5.5, axis: 26, gap: 5, edge: 30, ends: 16 },
   /** 前の日との差を日付の順に並べた棒（src/ui/ChangeBars.tsx）：全体の高さ、上と下の余白（数の字）、軸の字の行、ほかの日の棒の濃さ、吹き出しの天気の絵。 */
   changeBars: { height: 132, pad: 16, axis: 18, dim: 0.42, icon: 28 },
+  /** 統計の面の日々の流れ（StandFlow）：高さ、描く所の上下、線の下の面の濃さ（上・下 %）、点、この日の点、数の字。 */
+  standFlow: { height: 184, top: 18, bottom: 160, area: [32, 0], dot: 2.5, self: 6, text: 14 },
   /** 値が無い・これから の印（点線）。 */
   dash: { none: "2 4", pending: "1.5 1.5", tick: "1 2" },
   /** 統計の図：箱の高さ（描く所に対する割合）、ヒストグラムの棒の太さ（列に対する割合）、散布図の高さと点。 */

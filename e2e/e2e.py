@@ -1888,67 +1888,35 @@ with sync_playwright() as p:
                   and pg.locator(".side-target .strip-col.is-center .cell-kind").count() == 1)
         check("SD1d 1日のまとめはひと目（絵）：表は天気・札・最高・最低・降水（肌感なし、12/6）、気温の比べ・項目の絵。いちばん上を押すと文字のまとめ", glance, sum_labels)
         if shots: pg.screenshot(path=f"{shots}-day-summary-table.png")  # まとめの表（画面の上、12/7 確認用）
-        # 気温の立ち位置（#646）：まとめの「統計」の面（12/1）。直近の日を棒で並べ、平均・中央値の線。棒に触るとその日が下の欄に出る。日付順に並べ替えられる。
+        # 日々の流れ（#646、12/20 見本 8）：「統計」の面の下の段。線と面・「ふつう」の帯（最近 5 年のこの時季、shared/usual.ts）・数の表。線に触れるとその日の吹き出し。
         no_stand_in_glance = pg.locator(".day-detail .dg-stand").count() == 0
         pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="統計").click(); calm()
-        settle(lambda: pg.locator(".dg-stand .dg-stand-bar").count() >= 2, 10)
-        st0 = pg.evaluate("""() => ({ bars: document.querySelectorAll('.dg-stand .dg-stand-bar').length, mean: document.querySelectorAll('.dg-stand-mean').length,
-          stats: document.querySelectorAll('.dg-stand-stats > div').length, pick: document.querySelector('.dg-stand-pick b')?.textContent ?? '' })""")
-        fig = pg.locator(".dg-stand-fig").first
-        st_ok = False
-        if fig.count():
-            fig.scroll_into_view_if_needed(); bb = fig.bounding_box()
-            pg.mouse.click(bb["x"] + bb["width"] * 0.06, bb["y"] + bb["height"] * 0.6); calm(300)
-            p1 = pg.locator(".dg-stand-pick b").first.text_content()
-            pg.locator(".dg-stand .chip", has_text="日付順").click(); calm(300)
-            st_ok = p1 != st0["pick"] or st0["bars"] <= 2
-            if os.environ.get("WN_D1"):
-                pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-stand.png"))
-            pg.locator(".dg-stand .chip", has_text="高い順").click(); calm(300)
-        # 資料不足の日（11/6 の最高）：棒は値のまま点線の枠で置き、順位・統計値からは外す。数を添え、ⓘ に要るデータと足りない資料（DS-10、12/1 Q10）。
-        ins = pg.evaluate("""() => { const s = document.querySelector('.dg-stand'); const b = s.querySelector('.dg-stand-bar.ins');
-          const r = b ? b.getBoundingClientRect() : null; return { n: s.querySelectorAll('.dg-stand-bar.ins').length, tag: s.querySelectorAll('.dg-stand-ins').length,
-          say: s.querySelector('.dg-stand-say').textContent, note: s.querySelector('.dg-stand-ins-note')?.textContent ?? '', x: r ? r.x + r.width / 2 : 0, y: r ? r.y + r.height - 2 : 0 } }""")
-        ins_pick, ins_more = "", ""
-        if ins["n"] == 1:
-            pg.mouse.click(ins["x"], ins["y"]); calm(300)
-            ins_pick = pg.locator(".dg-stand-pick").first.inner_text()
+        settle(lambda: pg.locator(".dg-stand [data-fig='stand-flow'] path[data-line]").count() >= 1, 10)
+        st0 = pg.evaluate("""() => { const s = document.querySelector('.dg-stand'); return { lines: s.querySelectorAll('path[data-line]').length, usual: s.querySelectorAll('path[data-usual]').length, mid: s.querySelectorAll('path[data-mid]').length,
+          rows: [...s.querySelectorAll('.stand-table tbody tr')].map((r) => r.querySelector('th').textContent), last: s.querySelector('.stand-table-usual td:last-child')?.textContent ?? '', text: s.innerText } }""")
+        hit = pg.locator(".dg-stand [data-fig='stand-flow'] .fig-hit").nth(2)
+        hit.scroll_into_view_if_needed(); hit.click(); calm(300)
+        note = pg.locator(".change-note").first.inner_text() if pg.locator(".change-note").count() else ""
+        hit.click(); calm(300)
+        if os.environ.get("WN_D1"): pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-stand.png"))
+        # 資料不足の日（11/6 の最高）：点線の丸で置き、数には入れない。数を添え、ⓘ に要るデータと足りない資料（DS-10、12/1 Q10）。
+        ins = pg.evaluate("""() => { const s = document.querySelector('.dg-stand'); return { n: s.querySelectorAll('circle[data-pt="ins"]').length, note: s.querySelector('.dg-stand-ins-note')?.textContent ?? '' } }""")
+        ins_more = ""
+        if pg.locator(".dg-stand-ins-note .info-btn").count():
             pg.locator(".dg-stand-ins-note .info-btn").click(); calm(300)
             ins_more = pg.locator(".dg-stand-ins-note .info-more").inner_text()
-            if os.environ.get("WN_D1"): pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-ins.png"))
-        check("SD1u 資料不足の日：棒は値のまま札つき、順位・統計値から外して「6日で比べています（1日は資料不足）」、ⓘ に要るデータと足りない資料",
-              ins["n"] == 1 and ins["tag"] == 1 and "6日で比べています（1日は資料不足）" in ins["say"] and ins["note"].startswith("資料不足（1日）")
-              and "11/6" in ins_pick and "資料不足（順位・統計値に入れない）" in ins_pick and "この機能に要るデータ" in ins_more and "足りない資料" in ins_more and "11/6" in ins_more,
-              (ins, ins_pick, ins_more))
-        # 平年との比べ（inbox-1・Q17）：「ふつう〜かなり」は平年との差（作った平年値は毎日 最高20℃、今日の最高 20.0℃ → 差 0 で「ふつう」）。
-        # 1か月は「季節の流れを含みます」、日付順の棒に平年の線。範囲の中の標準偏差の行は無い。
-        nrow = pg.locator(".dg-stand-normal-row").first.inner_text() if pg.locator(".dg-stand-normal-row").count() else ""
-        no_z = "標準偏差" not in pg.locator(".dg-stand").first.inner_text()
-        why = ""
-        if pg.locator(".dg-stand-normal-note .info-btn").count():
-            pg.locator(".dg-stand-normal-note .info-btn").click(); calm(300)
-            why = pg.locator(".dg-stand-normal-note .info-more").inner_text()
-            why += f" figs={pg.locator('.dg-stand-normal-note .nw-fig').count()} bars={pg.locator('.dg-stand-normal-note .nw-bar').count()}"
-            if os.environ.get("WN_D1"): pg.locator(".dg-stand-normal-note .nw").first.evaluate("e => e.scrollIntoView({block: \"start\"})"); calm(200); pg.locator(".dg-stand-normal-note .nw").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-why.png"))
-            pg.locator(".dg-stand-normal-note .info-btn").click(); calm(300)
-        pg.locator(".dg-stand .chip", has_text="1か月").click(); calm(300)
-        pg.locator(".dg-stand .chip", has_text="日付順").click(); calm(300)
-        n30 = pg.evaluate("""() => ({ say: document.querySelector('.dg-stand-say')?.textContent ?? '', line: document.querySelectorAll('.dg-stand-normal').length,
-          pick: document.querySelector('.dg-stand-pick')?.textContent ?? '' })""")
-        if os.environ.get("WN_D1"): pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-normal.png"))
-        pg.locator(".dg-stand .chip", has_text="高い順").click(); calm(300)
-        pg.locator(".dg-stand .chip", has_text="1週間").click(); calm(300)
-        check("SD1v 平年との比べ（ⓘ に高めに出やすいわけの図と年ごとのグラフ）：今日は平年より +0.0℃ →「ふつう」（時季の散らばりの境目と ⓘ）、1か月は季節の流れを含むと添え、日付順に平年の線。標準偏差の行は無い",
-              "平年より" in nrow and "「ふつう」" in nrow and "平年 20.0℃" in nrow and "この時季は" in nrow and no_z and "「高め」の側に出やすいわけ" in why and "1991〜2020年" in why and "figs=2" in why and "bars=10" in why
-              and "1か月は季節の流れを含みます" in n30["say"] and n30["line"] == 1 and "平年 20.0℃ より" in n30["pick"],
-              (nrow, no_z, why, n30))
-        check("SD1s 気温の立ち位置は「統計」の面（概要には無い）：直近の日の棒・平均の線・統計値。棒に触ると、その日が下の欄に出る（#646、12/1）", no_stand_in_glance and st0["bars"] >= 2 and st0["mean"] == 1 and st0["stats"] >= 4 and st_ok, str(st0))
+        check("SD1u 資料不足の日：点線の丸で置き、数に入れない。「資料不足（1日）」、ⓘ に要るデータと足りない資料",
+              ins["n"] == 1 and ins["note"].startswith("資料不足（1日）") and "この機能に要るデータ" in ins_more and "足りない資料" in ins_more and "11/6" in ins_more, (ins, ins_more))
+        check("SD1v ふつう（12/20 渡辺さん）：帯と中心の線は最近 5 年のこの時季（平年は使わない）、表の最後の 1 行だけが「ふつう」、期間の幅は「真ん中の半分」。標準偏差・平年の字は無い",
+              st0["usual"] == 1 and st0["mid"] == 1 and st0["rows"][-1:] == ["ふつう"] and st0["last"] == "最近5年のこの時季" and "真ん中の半分" in st0["text"]
+              and "帯＝ふつう：最近5年のこの時季" in st0["text"] and "標準偏差" not in st0["text"] and "平年" not in st0["text"], st0)
+        check("SD1s 日々の流れは「統計」の面（概要には無い）：線と面、期間の 3 行＋ふつうの表、線に触れるとその日の吹き出し（天気の絵・値・ふつうの段、12/20）", no_stand_in_glance and st0["lines"] >= 1 and st0["rows"] == ["この1週間", "この1か月", "この3か月", "ふつう"] and "最高" in note and "℃" in note, (st0["rows"], note))
         # 季節の歩み（道B の最初の出口、12/11）：［この季節］で今年と比べる年の 2 つの図、表は 4 行。‹ で 1 年さかのぼる。
         pg.locator(".dg-stand .chip", has_text="この季節").click(); settle(lambda: pg.locator(".sw .sw-fig").count() == 3, 10)
         sw0 = pg.evaluate("""() => { const f = [...document.querySelectorAll('.sw .sw-fig')].filter((e) => e.querySelector('.dg-stand-band')); const w = (e) => e.querySelector('.dg-stand-band').getBBox().width;
-          const tk = (e) => [...e.querySelectorAll('svg')][1] ? [...[...e.querySelectorAll('svg')][1].querySelectorAll('text.sw-ax')].slice(0, 4).map((t) => t.textContent).join(',') : '';
+          const tk = (e) => [...e.querySelectorAll('svg')][1] ? [...[...e.querySelectorAll('svg')][1].querySelectorAll('text.sw-ax')].filter((t) => t.getAttribute('text-anchor') === 'end' && /^[+−]\d+$/.test(t.textContent)).map((t) => t.textContent).join(',') : '';
           return { figs: document.querySelectorAll('.sw .sw-fig').length, rows: document.querySelectorAll('.sw-tb tbody tr').length, head: document.querySelector('.sw-cmp-head b')?.textContent ?? '', band: document.querySelectorAll('.sw .dg-stand-band').length,
-            sameBand: f.length === 2 && Math.abs(w(f[0]) - w(f[1])) < 1, sameRun: f.length === 2 && tk(f[0]) === tk(f[1]) } }""")
+            sameBand: f.length === 2 && Math.abs(w(f[0]) - w(f[1])) < 1, sameRun: f.length === 2 && tk(f[0]) !== '' && tk(f[0]) === tk(f[1]) } }""")
         pg.locator(".sw-cmp-head button[aria-label='前の年']").click(); calm(300)
         sw1 = pg.locator(".sw-cmp-head b").first.text_content() or ""
         if os.environ.get("WN_D1"): pg.locator(".dd-stats").first.screenshot(path=os.environ["WN_D1"].replace(".png", "-season.png"))
