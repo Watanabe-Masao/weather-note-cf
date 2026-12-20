@@ -23,6 +23,17 @@ export function placeWord(values: number[], v: number): string {
   return low === 1 ? "いちばん低い" : `低い方から${low}番目`;
 }
 
+/**
+ * 前の日との差を、差の向きの側から言う（統計の面の「何番目」だけの言葉。12/20 渡辺さん「前の日からの変わり幅」）：
+ * 下がった日は下がった方から、上がった日は上がった方から。差が 0 なら「前の日と同じ」。ds は範囲の日の差（同じ値は同じ順位）。
+ */
+export function changeWord(ds: number[], d: number): string {
+  if (d === 0) return "前の日と同じ";
+  const { high, low } = ranksOf(ds, d);
+  if (d < 0) return low === 1 ? "いちばん大きく下がった" : `下がった方から${low}番目`;
+  return high === 1 ? "いちばん大きく上がった" : `上がった方から${high}番目`;
+}
+
 /** 平均からの離れを、標準偏差の何個ぶんかで言う。 */
 export function spreadWord(z: number): string {
   const a = Math.abs(z);

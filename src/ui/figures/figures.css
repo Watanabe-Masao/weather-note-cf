@@ -53,6 +53,7 @@
 .float-note[data-side="left"] .float-note-tip { right: calc(-1 * var(--space-2)); }
 .float-note[data-side="right"] .float-note-tip { left: calc(-1 * var(--space-2)); }
 .fig-hit { fill: transparent; pointer-events: all; cursor: pointer; }
+.fig-hit:focus:not(:focus-visible) { outline: none; }
 .fig-picked { fill: none; stroke: var(--ink-primary); stroke-width: var(--stroke-select); pointer-events: none; }
 /* 1 日の流れ（線と色の面）：目が止まる数（最高・最低＝大、雨・いま＝小）、いまの縦線と白抜きの点。 */
 .day-curve-num { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-base); }
@@ -82,3 +83,9 @@ circle.day-curve-now { stroke-width: var(--stroke-focus); }
 .stand-whisker { stroke: var(--line-strong); stroke-width: var(--stroke-select); }
 .stand-box-normal { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
 .stand-self { stroke: var(--surface-inset); stroke-width: var(--stroke-focus); }
+/* 前の日との差の棒：吹き出しの中（天気の絵の右に、値と前の日からの差の 2 行）。 */
+.change-note { display: flex; align-items: center; gap: var(--space-4); }
+.change-note-v { display: grid; gap: var(--space-1); }
+.change-note-v > span { display: flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
+.change-note-v small { font-family: var(--font-family); font-size: var(--size-xs); color: var(--ink-secondary); }
+.change-note-v b { font-size: var(--size-md); font-weight: var(--weight-bold); }

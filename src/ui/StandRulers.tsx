@@ -51,18 +51,26 @@ export function rulerRows({ tk, station, date, today, rowOf, normals }: { tk: Te
   return { rows, v, forecast };
 }
 
-export function StandRulers({ rows, v, forecast, color, label }: { rows: RulerRow[]; v: number | null; forecast: boolean; color: string; label: string }) {
+/**
+ * 差のものさしにするときの足し（前の日からの変わり幅）：目盛りは 0 を真ん中に左右同じ幅、0 に点線（変わらない）、
+ * この日の数の書き方（self）、目盛りの書き方（tick）、軸の下の左右の言葉（ends：下がった・上がった）。
+ */
+export type RulerAround = { self: string; tick: (t: number) => string; ends: { low: string; high: string; lowColor: string; highColor: string } };
+
+export function StandRulers({ rows, v, forecast, color, label, around }: { rows: RulerRow[]; v: number | null; forecast: boolean; color: string; label: string; around?: RulerAround }) {
   const D = FIGURE.standRulers;
   const span = axisOf([v, ...rows.flatMap((r) => [r.lo, r.hi])], 0);
   if (!rows.length || !span) return null;
-  const ruled = niceScale(span.lo, span.hi, 5);
+  const reach = -span.lo > span.hi ? -span.lo : span.hi;
+  const ruled = around ? niceScale(-reach, reach, 4) : niceScale(span.lo, span.hi, 5);
   const bottom = D.top + D.row * rows.length;
   return (
-    <Frame size="l" label={label} kind="stand-rulers" height={bottom + D.axis}>
+    <Frame size="l" label={label} kind="stand-rulers" height={bottom + D.axis + (around ? D.ends : 0)}>
       {(g) => {
         const x = (t: number) => g.x0 + share(t, ruled.scale) * (g.x1 - g.x0);
         return (
           <>
+            {around && <line data-zero x1={x(0)} x2={x(0)} y1={D.top} y2={bottom} className="fig-none" strokeDasharray={FIGURE.dash.none} />}
             {v != null && <line data-self-line x1={x(v)} x2={x(v)} y1={D.top - D.gap} y2={bottom} stroke={color} strokeWidth={STROKE.select} />}
             {rows.map((r, i) => {
               const y = D.top + D.row * i + D.bar;
@@ -93,19 +101,29 @@ export function StandRulers({ rows, v, forecast, color, label }: { rows: RulerRo
             })}
             {v != null && (
               <text data-self-v x={Math.min(g.x1 - D.edge, Math.max(g.x0 + D.edge, x(v)))} y={D.top - D.gap * 2} textAnchor="middle" className="day-curve-num" fill={color}>
-                {formatNumber(v, 1)}
-                {UNIT.temp}
+                {around ? around.self : formatNumber(v, 1)}
+                {around ? null : UNIT.temp}
               </text>
             )}
             {ruled.ticks.map((t, i) => (
               <g key={t}>
                 <line x1={x(t)} x2={x(t)} y1={bottom + D.gap} y2={bottom + D.gap + D.cap} className="fig-track" />
-                <text x={x(t)} y={g.base} textAnchor={i === 0 ? "start" : i === ruled.ticks.length - 1 ? "end" : "middle"} className="chart-tick">
-                  {formatNumber(t, 0)}
+                <text x={x(t)} y={g.base - (around ? D.ends : 0)} textAnchor={i === 0 ? "start" : i === ruled.ticks.length - 1 ? "end" : "middle"} className="chart-tick">
+                  {around ? around.tick(t) : formatNumber(t, 0)}
                   {i === ruled.ticks.length - 1 ? UNIT.temp : null}
                 </text>
               </g>
             ))}
+            {around && (
+              <>
+                <text data-end="low" x={(g.x0 + x(0)) / 2} y={g.base} textAnchor="middle" className="chart-tick" style={{ fill: around.ends.lowColor }}>
+                  {around.ends.low}
+                </text>
+                <text data-end="high" x={(x(0) + g.x1) / 2} y={g.base} textAnchor="middle" className="chart-tick" style={{ fill: around.ends.highColor }}>
+                  {around.ends.high}
+                </text>
+              </>
+            )}
           </>
         );
       }}
