@@ -215,6 +215,14 @@ export const WORD_BOUNDS = {
   sunRatio: { month: { more: 1.1, less: 0.9 }, year: { more: 1.05, less: 0.95 } },
   /** 「日差しはほとんどなし」：その日の日照時間（時間）がこれ未満（まとめの文）。 */
   sunLittle: 1,
+  /**
+   * 「ほぼ同じ」「ほぼ予報どおり」：2 つの日の値（気温、℃）の差の大きさがこれ未満（12/20 渡辺さん「同じの線を 1 か所に」）。
+   * 前後の日との比べの文・差の棒（shared/insights/day.ts）、この先 7 日の平均（month.ts）、発表と実績（issue.ts）が読む。
+   * 仮の数で、言葉の境目として数えて決めた数ではない（前は flow.same・month.aheadSame・issue.hit の 3 か所に同じ 1 を別々に持っていた）。
+   * 「同じ」（向きの無い差）は差がちょうど 0 のときだけで、この線は使わない。月・年の「前年並み」は tempSame（期間の平均どうしの別のものさし）。
+   * 見張り：test/quality/near-same-word.test.ts（「ほぼ同じ」を書くファイルはこの線を読む）。
+   */
+  nearSame: 1,
   /** 月の報告の「月を通して大きな変化はなかった」：上旬と下旬の最高気温の平均の差（℃）がこれ未満。 */
   trendFlat: 1,
 } as const;

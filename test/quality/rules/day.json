@@ -1673,7 +1673,7 @@
      "id": "D16-i",
      "why": "1℃ 未満の差を棒で「ほぼ同じ」と言い切る（数を出さない、②の前の形）",
      "file": "shared/insights/day.ts",
-     "find": "  if (!s || s.kind !== \"fixed\" || s.d === 0 || Math.abs(s.d) >= P.flow.same) return nearShort(v);",
+     "find": "  if (!s || s.kind !== \"fixed\" || s.d === 0 || Math.abs(s.d) >= WORD_BOUNDS.nearSame) return nearShort(v);",
      "replace": "  return nearShort(v);",
      "catch": [
       {
