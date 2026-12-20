@@ -40,7 +40,7 @@ describe("1日の候補", () => {
   it("昨日・先週と、明日・来週との比べは、いつも言う（今日の言い方。X1：昨日・先週とは 12 時までどうし、明日・来週とは予報どうし）", () => {
     const all = dayInsights(todayIn());
     expect(of(all, "day.flowBack")?.text).toBe("12時までの最高気温は昨日より5.5℃低い。先週の日曜（11/22）より1.5℃高い。");
-    expect(of(all, "day.flowAhead")?.text).toBe("明日（11/30）の最高気温は、今日の予報とほぼ同じ見込み。来週の日曜（12/6）の最高気温は、今日の予報より7.1℃高い見込み。");
+    expect(of(all, "day.flowAhead")?.text).toBe("明日（11/30）の最高気温は、今日の予報と同じ見込み。来週の日曜（12/6）の最高気温は、今日の予報より7.1℃高い見込み。");
   });
   it("今日を含む比べは、時間の行が無いと作れない（表の日の最高どうしで代わりにしない）", () => {
     expect(of(dayInsights(dayIn(TODAY)), "day.flowBack")).toBeUndefined();
@@ -60,8 +60,8 @@ describe("1日の候補", () => {
     }
     for (const [t, c] of PAIRS) for (const i of pairInsights(pairIn(t, c))) if (i.rows) for (const r of i.rows) for (const x of nums(`${r.v}${r.d ?? ""}`)) expect(nums(i.text), `${i.kind} ${x}`).toContain(x);
   });
-  it("1℃ 未満の差は「ほぼ同じ」", () => {
-    expect(of(dayInsights(dayIn("2026-11-15")), "day.flowBack")?.text).toContain("最高気温は1日前とほぼ同じ。");
+  it("1℃ 未満の差は数と一緒に「（ほぼ同じ）」（12/20 渡辺さん「数と一緒に言う」）", () => {
+    expect(of(dayInsights(dayIn("2026-11-15")), "day.flowBack")?.text).toContain("最高気温は1日前より0.3℃低い（ほぼ同じ）。");
   });
   it("雨は必ず言う（気温の差より下に落ちない）。強風も", () => {
     expect(of(dayInsights(dayIn("2026-11-10")), "day.rain")).toMatchObject({ must: true, text: "雨が9.5mm、晴れ間もあり。" });

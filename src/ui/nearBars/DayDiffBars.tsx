@@ -67,7 +67,7 @@ export function DayDiffBars(props: DayBarsInput) {
       here={here}
       hereValue={own == null ? null : `${formatNumber(own, digits)}${mark("self")}`}
       rows={rows}
-      label={[`${here}の${kName} ${own == null ? "値なし" : `${formatNumber(own, digits)}${mark("self")}`}`, ...rows.map((r) => `${r.name}（${r.sub}） ${r.d == null ? r.word : r.word === "ほぼ同じ" ? `${here}とほぼ同じ` : `${r.vsFc ? "今日の予報" : here}より ${r.word}`}`)].join("、")}
+      label={[`${here}の${kName} ${own == null ? "値なし" : `${formatNumber(own, digits)}${mark("self")}`}`, ...rows.map((r) => `${r.name}（${r.sub}） ${r.d == null ? r.word : r.word.startsWith("同じ") ? `${r.vsFc ? "今日の予報" : here}と${r.word}` : `${r.vsFc ? "今日の予報" : here}より ${r.word}`}`)].join("、")}
     />
   );
 }

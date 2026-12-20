@@ -5,7 +5,7 @@ import { nextMorningFalls } from "../nextMorning";
 import { STORM, stormLevel } from "../storm";
 import { P } from "./params";
 import type { DayInput, Insight } from "./types";
-import { cap, diff, f1, md, n, s1, shown } from "./words";
+import { cap, diff, f1, md, n, nearSame, s1, shown } from "./words";
 import { nearAll, type NearView, nearView } from "../x1/near";
 import type { Compared, Offset } from "../x1/question";
 
@@ -140,12 +140,12 @@ function nearItem(c: Compared, off: Offset, who: string, isToday: boolean): Near
   const says = (): string => {
     if (ahead) {
       const head = `${who}の最高気温は、`;
-      if (kind === "fixed" && Math.abs(r) < WORD_BOUNDS.nearSame) return `${head}${base}とほぼ同じ${mi}。`;
-      // 相手 − 見ている日 で言う（明日が主語）。
-      return `${head}${base}より${f1(Math.abs(s))}℃${mark(sKind)}${s > 0 ? "高い" : "低い"}${mi}。`;
+      if (kind === "fixed" && s === 0) return `${head}${base}と同じ${mi}。`;
+      // 相手 − 見ている日 で言う（明日が主語）。1℃ 未満も数で言い、「ほぼ同じ」は添えるだけ（12/20 渡辺さん「数と一緒に言う」）。
+      return `${head}${base}より${f1(Math.abs(s))}℃${mark(sKind)}${s > 0 ? "高い" : "低い"}${mi}${kind === "fixed" && nearSame(s) ? "（ほぼ同じ）" : ""}。`;
     }
-    if (kind === "fixed" && Math.abs(r) < WORD_BOUNDS.nearSame) return `${who}とほぼ同じ${mi}。`;
-    return `${who}より${f1(Math.abs(r))}℃${mark(kind)}${r > 0 ? "高い" : "低い"}${mi}。`;
+    if (kind === "fixed" && r === 0) return `${who}と同じ${mi}。`;
+    return `${who}より${f1(Math.abs(r))}℃${mark(kind)}${r > 0 ? "高い" : "低い"}${mi}${kind === "fixed" && nearSame(r) ? "（ほぼ同じ）" : ""}。`;
   };
   return { who: label, T, d: r, kind, partner: value == null ? null : +value, short, fc, says, ahead, from: ahead ? base : isToday ? "今日" : "この日" };
 }
@@ -173,7 +173,7 @@ function nearInsight(kind: "day.flowBack" | "day.flowAhead", section: "back" | "
     text: sentence(items, false),
     head: sentence([top], true),
     // 短い形：「昨日（15時まで） 今日より 1.9℃低い」「明日（12/14） 今日の予報より 4.0℃高い」（主語はその日。符号で言わない：V09、12/18）。
-    rows: items.map((i) => ({ k: i.who, v: !i.from ? i.short : i.short === "ほぼ同じ" ? `${i.from}とほぼ同じ` : i.short.startsWith("同じ") ? `${i.from}と${i.short}` : `${i.from}より ${i.short}`, fc: i.fc })),
+    rows: items.map((i) => ({ k: i.who, v: !i.from ? i.short : i.short.startsWith("同じ") ? `${i.from}と${i.short}` : `${i.from}より ${i.short}`, fc: i.fc })),
   };
 }
 
@@ -186,20 +186,14 @@ function nearInsight(kind: "day.flowBack" | "day.flowAhead", section: "back" | "
 export function nearShort(v: NearView): string {
   if (!v.vsSeen) return v.partnerValue ? `${f1(v.partnerValue.v)}℃` : "";
   const { d, kind } = v.vsSeen;
-  if (kind === "fixed" && Math.abs(d) < WORD_BOUNDS.nearSame) return "ほぼ同じ";
   // 下限（d 以上）・上限（d 以下）で差が 0：向きは「同じか高い」「同じか低い」までしか言えない。
   if (d === 0) return kind === "lower" ? "同じか高い" : kind === "upper" ? "同じか低い" : "同じ";
   // 下限で正（d 以上高い）・上限で負（|d| 以上低い）は「以上」。向きの決まらない組（下限で負など）は nearView が vsSeen を作らない。
-  return `${f1(Math.abs(d))}℃${kind === "fixed" ? "" : "以上"}${d > 0 ? "高い" : "低い"}`;
+  // 確定の差が WORD_BOUNDS.nearSame 未満なら数のあとに「・ほぼ同じ」を添える（12/20 渡辺さん「数と一緒に言う」：今日のページの「0.8℃高い」と食い違わない）。
+  return `${f1(Math.abs(d))}℃${kind === "fixed" ? "" : "以上"}${d > 0 ? "高い" : "低い"}${kind === "fixed" && nearSame(d) ? "・ほぼ同じ" : ""}`;
 }
 
 /**
- * ひと目の差の棒の言葉（12/18 19:59 渡辺さん「全部勧めどおり」）：1℃ 未満の差も数で言い、「ほぼ同じ」は添えるだけ（「0.9℃高い・ほぼ同じ」）。
- * 境目の 1℃（WORD_BOUNDS.nearSame）は仮の数で、言葉の境目として決めた数ではないので、棒では言い切りに使わない。差が 0 と、確定でない差は nearShort のまま。
- * 1 日の画面の文の比べの行は nearShort のまま（変えていない）。
+ * ひと目の差の棒の言葉（12/18 渡辺さん「全部勧めどおり」の形）。12/20 から比べの文の行（nearShort）も同じ形になったので、同じものを返す。
  */
-export function nearBarWord(v: NearView): string {
-  const s = v.vsSeen;
-  if (!s || s.kind !== "fixed" || s.d === 0 || Math.abs(s.d) >= WORD_BOUNDS.nearSame) return nearShort(v);
-  return `${f1(Math.abs(s.d))}℃${s.d > 0 ? "高い" : "低い"}・ほぼ同じ`;
-}
+export const nearBarWord = nearShort;
