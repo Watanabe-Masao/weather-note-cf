@@ -8,6 +8,8 @@ import type { WeatherStore } from "../data/store";
 import { DATA } from "../design/tokens";
 import { Chip } from "./kit";
 import { RainCoolOverlap } from "./RainCoolOverlap";
+import { FactCard } from "./figures/FactCard";
+import { rulerRows, StandRulers } from "./StandRulers";
 import { TempStanding } from "./TempStanding";
 
 type TempKey = "max" | "min" | "temp";
@@ -21,6 +23,7 @@ export function StatsFace({ store, station, date, today }: { store: WeatherStore
     return v?.state === "ready" ? (v.row ?? null) : null;
   };
   const color = tk === "min" ? DATA.cold : DATA.hot;
+  const rulers = rulerRows({ tk, station, date, today, rowOf, normals });
   return (
     <div className="dd-sec dd-stats">
       <div className="dg-graph">
@@ -34,6 +37,17 @@ export function StatsFace({ store, station, date, today }: { store: WeatherStore
             ))}
           </span>
         </div>
+        {rulers.rows.length > 0 && (
+          <FactCard
+            wide
+            tone={color}
+            label={`${NAME[tk]}気温　ものさしを替えて見る`}
+            answer={null}
+            figure={<StandRulers {...rulers} color={color} label={`${NAME[tk]}気温を、この1週間・1か月・3か月と平年のものさしで見た位置`} />}
+            basis="縦の線＝この日　帯＝半分の日が入る幅"
+            note="点線の枠＝平年"
+          />
+        )}
         <TempStanding store={store} station={station} date={date} today={today} tk={tk} color={color} rowOf={rowOf} normals={normals} />
       </div>
       <RainCoolOverlap store={store} station={station} date={date} today={today} />

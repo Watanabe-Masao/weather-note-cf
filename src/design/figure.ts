@@ -43,6 +43,8 @@ export const FIGURE = {
    *  pad は今日の点の外側に取る字 1 行ぶんの余白、bracket は差の括弧の横の長さ。 */
   lastYear: { height: 156, top: 22, axis: 22, now: 5.5, hit: 4, col: 78, colGap: 12, fill: 16, pad: 24, bracket: 4 },
   seasonCurve: { height: 160, top: 20, axis: 22, right: 40, band: 16, from: -75, to: 45, widen: 15, margin: 10, near: 30, now: 5.5, hit: 4, pastMix: 50, span: 4, labelWidth: 84 },
+  /** 統計のものさしの図（src/ui/StandRulers.tsx）：上の余白（この日の数）、行の高さ、行の名前の位置、帯の位置、帯の高さの半分、端の印の半分、この日の点、軸の高さ、間、端から数を離す量。 */
+  standRulers: { top: 26, row: 52, name: 18, bar: 36, box: 7, cap: 4, dot: 5.5, axis: 26, gap: 5, edge: 30 },
   /** 値が無い・これから の印（点線）。 */
   dash: { none: "2 4", pending: "1.5 1.5", tick: "1 2" },
   /** 統計の図：箱の高さ（描く所に対する割合）、ヒストグラムの棒の太さ（列に対する割合）、散布図の高さと点。 */

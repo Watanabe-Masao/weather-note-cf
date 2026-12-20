@@ -33,6 +33,20 @@ const SPAN_NAME: Record<Span, string> = { 7: "1週間", 30: "1か月", 90: "3か
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const sg = (v: number) => `${v >= 0 ? "+" : "−"}${formatNumber(Math.abs(v), 1)}`;
 
+/**
+ * 範囲の日の値と統計値（下の立ち位置の図と同じ決まり：値の無い日・資料不足の日は入れない。統計値は WPE の演算 standing.stats）。
+ * ものさしの図（StandRulers）が、1週間・1か月・3か月を同じ計算で並べるために使う。
+ */
+export function standOf(tk: TempKey, dates: string[], rowOf: (d: string) => WeatherRow | null): { values: number[]; stats: Stats | null } {
+  const values: number[] = [];
+  for (const d of dates) {
+    const v = num(rowOf(d)?.[tk]);
+    if (v != null && !isInsufficient(rowOf(d), tk)) values.push(r1(v));
+  }
+  const ran = run(standingStats, seriesOfDays(`day.${tk}`, dates, rowOf));
+  return { values, stats: "finding" in ran ? (ran.finding.claim as unknown as Stats) : null };
+}
+
 export function TempStanding({
   store,
   station,
