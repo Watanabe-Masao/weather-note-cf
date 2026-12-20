@@ -5,10 +5,13 @@ import { useState } from "react";
 import type { WeatherRow } from "../../shared/types";
 import { useNormals } from "../data/normals";
 import type { WeatherStore } from "../data/store";
+import { UNIT } from "../design/format";
 import { DATA } from "../design/tokens";
 import { Chip } from "./kit";
 import { RainCoolOverlap } from "./RainCoolOverlap";
 import { FactCard } from "./figures/FactCard";
+import { ChangeBars, signed, signedTick } from "./ChangeBars";
+import { changeInputOf } from "./changeRows";
 import { rulerRows, StandRulers } from "./StandRulers";
 import { TempStanding } from "./TempStanding";
 
@@ -24,6 +27,9 @@ export function StatsFace({ store, station, date, today }: { store: WeatherStore
   };
   const color = tk === "min" ? DATA.cold : DATA.hot;
   const rulers = rulerRows({ tk, station, date, today, rowOf, normals });
+  const change = changeInputOf({ store, station, date, today, tk });
+  const changeColor = change?.d == null || change.d === 0 ? "var(--ink-secondary)" : change.d > 0 ? DATA.hot : DATA.cold;
+  const selfName = date === today ? "今日" : date > today ? "今日まで" : "この日";
   return (
     <div className="dd-sec dd-stats">
       <div className="dg-graph">
@@ -47,6 +53,37 @@ export function StatsFace({ store, station, date, today }: { store: WeatherStore
             basis="縦の線＝この日　帯＝半分の日が入る幅"
             note="点線の枠＝平年"
           />
+        )}
+        {change && (
+          <>
+            <FactCard
+              wide
+              tone={color}
+              label={`${NAME[tk]}気温　前の日からの変わり幅`}
+              answer={null}
+              figure={
+                <StandRulers
+                  rows={change.rows}
+                  v={change.d}
+                  forecast={false}
+                  color={changeColor}
+                  label={`${NAME[tk]}気温の前の日との差を、この1週間・1か月・3か月のものさしで見た位置`}
+                  around={{ self: change.d == null ? "" : `前の日から ${signed(change.d)}${UNIT.temp}`, tick: signedTick, ends: { low: "← 前の日より下がった", high: "上がった →", lowColor: DATA.cold, highColor: DATA.hot } }}
+                />
+              }
+              basis={change.d == null ? (date >= today ? "今日の差は、日が終わってから" : "この日の差は作れません") : "縦の線＝この日　帯＝半分の日が入る幅"}
+              note="点線＝変わらない"
+            />
+            <FactCard
+              wide
+              tone="var(--ink-secondary)"
+              label="この1か月の、前の日との差"
+              answer={null}
+              figure={<ChangeBars days={change.days} self={date} reach={change.reach} name={NAME[tk]} selfName={selfName} station={station} upColor={DATA.hot} downColor={DATA.cold} label={`この1か月の${NAME[tk]}気温の、前の日との差`} />}
+              basis="上＝上がった　下＝下がった"
+              note="棒に触れるとその日"
+            />
+          </>
         )}
         <TempStanding store={store} station={station} date={date} today={today} tk={tk} color={color} rowOf={rowOf} normals={normals} />
       </div>

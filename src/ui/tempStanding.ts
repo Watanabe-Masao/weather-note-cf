@@ -28,8 +28,13 @@ export function placeWord(values: number[], v: number): string {
  * 下がった日は下がった方から、上がった日は上がった方から。差が 0 なら「前の日と同じ」。ds は範囲の日の差（同じ値は同じ順位）。
  */
 export function changeWord(ds: number[], d: number): string {
-  if (d === 0) return "前の日と同じ";
   const { high, low } = ranksOf(ds, d);
+  return changeWordAt(d, low, high);
+}
+
+/** 順位（下がった方から low 番目・上がった方から high 番目）が分かっているときの言い方（順位は WPE の演算 day.delta が数える）。 */
+export function changeWordAt(d: number, low: number, high: number): string {
+  if (d === 0) return "前の日と同じ";
   if (d < 0) return low === 1 ? "いちばん大きく下がった" : `下がった方から${low}番目`;
   return high === 1 ? "いちばん大きく上がった" : `上がった方から${high}番目`;
 }
