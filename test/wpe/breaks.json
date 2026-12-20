@@ -998,6 +998,50 @@
         "test/wpe/extreme.test.ts"
       ],
       "expect": "同じ値"
+    },
+    {
+      "id": "R-DD1",
+      "kind": "前の日との差：丸める前に引く（決まり 2・N9。12/20）",
+      "file": "shared/wpe/ops/dayDelta.ts",
+      "from": "const d = r1(r1(val.get(t)!) - r1(val.get(prev)!));",
+      "to": "const d = r1(val.get(t)! - val.get(prev)!);",
+      "tests": [
+        "test/wpe/day-delta.test.ts"
+      ],
+      "expect": "丸めた値どうし"
+    },
+    {
+      "id": "R-DD2",
+      "kind": "前の日との差：差 0 を上がりに入れる（決まり 5）",
+      "file": "shared/wpe/ops/dayDelta.ts",
+      "from": "dir: d < 0 ? \"down\" : d > 0 ? \"up\" : \"same\"",
+      "to": "dir: d < 0 ? \"down\" : \"up\"",
+      "tests": [
+        "test/wpe/day-delta.test.ts"
+      ],
+      "expect": "同じ"
+    },
+    {
+      "id": "R-DD3",
+      "kind": "前の日との差：取得の時点で終わっていない日（今日の途中）を確かな値として引く（決まり 3）",
+      "file": "shared/wpe/ops/dayDelta.ts",
+      "from": "|| (cutoff != null && cutoff < `${nextDay(t)}T00:00`)",
+      "to": "",
+      "tests": [
+        "test/wpe/day-delta.test.ts"
+      ],
+      "expect": "今日の途中"
+    },
+    {
+      "id": "R-DD4",
+      "kind": "前の日との差：前の日が確定前でも印を付けない（決まり 4）",
+      "file": "shared/wpe/publicPeriod.ts",
+      "from": "prov.has(x.t) || prov.has(prevDay(x.t))",
+      "to": "prov.has(x.t)",
+      "tests": [
+        "test/wpe/day-delta.test.ts"
+      ],
+      "expect": "決まり 4"
     }
   ]
 }
