@@ -146,6 +146,24 @@
   "params": null,
   "threshold": null
  },
+ "run.maxDown": {
+  "rev": 1,
+  "op": "day.run@1",
+  "var": "day.max",
+  "params": {
+   "up": 0
+  },
+  "threshold": null
+ },
+ "run.maxUp": {
+  "rev": 1,
+  "op": "day.run@1",
+  "var": "day.max",
+  "params": {
+   "up": 1
+  },
+  "threshold": null
+ },
  "delta.temp": {
   "rev": 1,
   "op": "day.delta@1",

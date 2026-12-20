@@ -1086,6 +1086,40 @@
         "test/wpe/kinds.test.ts"
       ],
       "expect": "どの材料にも要素がある"
+    },
+    {
+      "id": "RUN-1",
+      "kind": "差 0 の日で続きを切らない",
+      "file": "shared/wpe/ops/dayRun.ts",
+      "from": "state: x.d === null ? null : x.dir === want",
+      "to": "state: x.d === null ? null : x.dir === want || x.dir === \"same\"",
+      "tests": [
+        "test/wpe/day-run.test.ts"
+      ],
+      "expect": "同じ値（差 0）の日で続きを切る"
+    },
+    {
+      "id": "RUN-2",
+      "kind": "分からない日を反対の日にする",
+      "file": "shared/wpe/ops/dayRun.ts",
+      "from": "state: x.d === null ? null : x.dir === want",
+      "to": "state: x.d === null ? false : x.dir === want",
+      "tests": [
+        "test/wpe/day-run.test.ts"
+      ],
+      "expect": "欠けた日があると n は下限"
+    },
+    {
+      "id": "RUN-3",
+      "kind": "続きの芯が分からない日を数える",
+      "file": "shared/wpe/ops/runBack.ts",
+      "from": "    } else if (sure) n++;",
+      "to": "    } else n++;",
+      "tests": [
+        "test/wpe/day-run.test.ts",
+        "test/wpe/streak.test.ts"
+      ],
+      "expect": "分からない日に当たったら n はそこで止まり"
     }
   ]
 }
