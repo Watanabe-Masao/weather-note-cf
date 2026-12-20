@@ -91,6 +91,7 @@ circle.day-curve-now { stroke-width: var(--stroke-focus); }
 .change-note-v b { font-size: var(--size-md); font-weight: var(--weight-bold); }
 /* 気温の立ち位置（TempStanding）：日付の順の線と、いちばん高い日・低い日の数。 */
 /* 統計の面の数の表（TempStanding、12/20 見本 8）：期間の 3 行と、ふつうの 1 行（点線の上）。 */
+.fact .dg-pick { margin-bottom: var(--space-2); }
 .stand-table { width: 100%; border-collapse: collapse; font-size: var(--size-sm); }
 .stand-table th, .stand-table td { padding: var(--space-1) 0; text-align: right; font-weight: var(--weight-regular); }
 .stand-table thead th { font-size: var(--size-xs); color: var(--ink-tertiary); }

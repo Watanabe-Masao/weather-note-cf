@@ -71,7 +71,7 @@ export function TempStanding({ store, station, date, today, tk, color, rowOf }: 
   if (span === "season") {
     return (
       <div className="dg-stand">
-        <FactCard wide tone={color} label={`${NAME[tk]}気温　この季節の歩み`} tag={spanPick} answer={null} figure={<SeasonWalk store={store} station={station} end={end} today={today} tk={tk} color={color} rowOf={rowOf} />} />
+        <FactCard wide tone={color} label={`${NAME[tk]}気温　この季節の歩み`} answer={null} figure={<>{spanPick}<SeasonWalk store={store} station={station} end={end} today={today} tk={tk} color={color} rowOf={rowOf} /></>} />
       </div>
     );
   }
@@ -106,9 +106,8 @@ export function TempStanding({ store, station, date, today, tk, color, rowOf }: 
         wide
         tone={color}
         label={`${NAME[tk]}気温　日々の流れ`}
-        tag={spanPick}
         answer={null}
-        figure={<StandFlow days={days} self={date} selfName={selfName} name={NAME[tk]} station={station} color={color} label={`この${SPAN_NAME[span]}の${NAME[tk]}気温の日々の流れと、ふつうの帯`} />}
+        figure={<>{spanPick}<StandFlow days={days} self={date} selfName={selfName} name={NAME[tk]} station={station} color={color} label={`この${SPAN_NAME[span]}の${NAME[tk]}気温の日々の流れと、ふつうの帯`} /></>}
         basis={usual ? "帯＝ふつう：最近5年のこの時季に、半分の日が入る範囲" : tk === "temp" ? "平均気温の「ふつう」は、5年分の記録がそろってから" : undefined}
         note="線に触れるとその日"
       >
