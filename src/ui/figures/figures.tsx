@@ -67,9 +67,40 @@ export function Frame({
   );
 }
 
-/** ものさしの字（左端・真ん中・右端）。s では出さない。 */
-export function Ruler({ g, start, mid, end, midX }: { g: { x0: number; x1: number; base: number; ruler: boolean }; start?: string; mid?: string; end?: string; midX?: number }) {
+/**
+ * 帯の意味を根拠の行にいつも書く（12/20 渡辺さん）：帯の名前は図の下でぶつかると消えるので、消えても帯が何かが分かるように
+ * 根拠の行の次の行に「帯＝〈帯の名前〉」を足す。帯が無い（ふつうの幅がまだ無い）ときは足さない。
+ */
+export function withBandNote(basis: ReactNode, band: unknown, name: string): ReactNode {
+  if (!band) return basis;
+  const note = <span>帯＝{name}</span>;
+  return basis == null || basis === "" ? note : <>{basis}<br />{note}</>;
+}
+
+/** ものさしの字の幅の見積もり（px）。全角（かな・漢字・記号）と半角（数・英字）で分ける。 */
+export function tickWidth(text: string): number {
+  let w = 0;
+  for (const c of text) w += c.charCodeAt(0) > 0xff ? FIGURE.tickText.wide : FIGURE.tickText.narrow;
+  return w;
+}
+
+/**
+ * 真ん中の字を書けるか（12/20 渡辺さん：Safari・Chrome・PWA の 3 枚で「いま」と「24時」が重なった）。真ん中の字が midX で動くときも、
+ * 両端の字とすき間を空けて重ならないときだけ書く。重なるなら真ん中の字を書かない（両端の目盛りの字は読むのに要るので残す）。
+ * 字の意味（帯＝ふつう など）は、図の下の根拠の行にいつも書く（消えても意味がなくならない）。動く字を持つ図はみなこの 1 か所を通る。
+ */
+export function midFits(g: { x0: number; x1: number }, mid: string, midX: number, start?: string, end?: string): boolean {
+  const half = tickWidth(mid) / 2;
+  const gap = FIGURE.tickText.gap;
+  const left = g.x0 + (start != null ? tickWidth(start) + gap : 0);
+  const right = g.x1 - (end != null ? tickWidth(end) + gap : 0);
+  return midX - half >= left && midX + half <= right;
+}
+
+/** ものさしの字（左端・真ん中・右端）。s では出さない。真ん中の字は両端と重なるなら書かない（midFits）。 */
+export function Ruler({ g, start, mid: wanted, end, midX }: { g: { x0: number; x1: number; base: number; ruler: boolean }; start?: string; mid?: string; end?: string; midX?: number }) {
   if (!g.ruler) return null;
+  const mid = wanted != null && midFits(g, wanted, midX ?? (g.x0 + g.x1) / 2, start, end) ? wanted : undefined;
   return (
     <>
       {start != null && (
@@ -159,7 +190,7 @@ export function PositionFigure({
             {target != null && compare != null && <line data-gap x1={xOf(target)} x2={xOf(compare)} y1={y} y2={y} stroke={look.stroke} strokeWidth={look.strokeWidth} />}
             {compare != null && <circle data-dot="compare" cx={xOf(compare)} cy={y} r={FIGURE.dot.compare} className="fig-hollow" stroke={color} strokeWidth={FIGURE.dot.compareStroke} />}
             {target != null && <circle data-dot="target" cx={xOf(target)} cy={y} r={FIGURE.dot.target} fill={color} />}
-            <Ruler g={g} start={format(scale.lo)} mid={band && mid - g.x0 >= FIGURE.midClear.start && g.x1 - mid >= FIGURE.midClear.end ? bandLabel : undefined} midX={band ? mid : undefined} end={`${format(scale.hi)}${unit}`} />
+            <Ruler g={g} start={format(scale.lo)} mid={band ? bandLabel : undefined} midX={band ? mid : undefined} end={`${format(scale.hi)}${unit}`} />
           </>
         );
       }}
