@@ -51,6 +51,9 @@ export const MEANINGS: readonly Meaning[] = [
   // 前の日との差（12/20 渡辺さん「今つくる」）：統計の面の「前の日からの変わり幅」。month.ts の下がり幅の順位・standoutsOf はあとの PR で寄せる。
   { id: "delta.max", label: "最高気温の前の日との差", op: "day.delta@1", var: "day.max", rev: 1, movedFrom: [], tests: ["test/wpe/day-delta.test.ts"] },
   { id: "delta.min", label: "最低気温の前の日との差", op: "day.delta@1", var: "day.min", rev: 1, movedFrom: [], tests: ["test/wpe/day-delta.test.ts"] },
+  // 続き型（12/20 渡辺さん「続きを切る」：差 0 の日で切る）。「最高気温は 11/7 から 3 日つづけて下がっている」。札は預かり（widget-candidates）。
+  { id: "run.maxDown", label: "最高気温が前の日より下がった日の続き", op: "day.run@1", var: "day.max", params: { up: 0 }, rev: 1, movedFrom: [], tests: ["test/wpe/day-run.test.ts"] },
+  { id: "run.maxUp", label: "最高気温が前の日より上がった日の続き", op: "day.run@1", var: "day.max", params: { up: 1 }, rev: 1, movedFrom: [], tests: ["test/wpe/day-run.test.ts"] },
   { id: "delta.temp", label: "平均気温の前の日との差", op: "day.delta@1", var: "day.temp", rev: 1, movedFrom: [], tests: ["test/wpe/day-delta.test.ts"] },
 ];
 

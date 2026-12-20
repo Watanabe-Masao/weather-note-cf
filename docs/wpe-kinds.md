@@ -7,7 +7,7 @@
 
 | 型 | 気温 | 雨・雪 | 日照・日射 | 風・湿度・気圧ほか | 天気・空 | 暦・天文 | 時別（変数を選ぶ） |
 |---|---|---|---|---|---|---|---|
-| 続き | — | ● `agg.streak@1` | — | — | — | — | ● `series.features@4` |
+| 続き | ● `day.run@1` | ● `agg.streak@1` | — | — | — | — | ● `series.features@4` |
 | 傾向 | ◐ `trendOf`<br>◐ `aheadOf` | — | — | — | — | — | ● `series.features@4` |
 | 出来事 | — | ◐ `summaryLines` | — | ◐ `summaryLines` | — | — | ● `series.features@4` |
 | 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◐ `dayMonth`<br>◐ `standoutsOf` | — | — | — | — | — | ● `series.features@4` |
