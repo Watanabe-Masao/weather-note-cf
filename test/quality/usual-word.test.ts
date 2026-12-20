@@ -15,7 +15,6 @@ const OWNER = "shared/usual.ts";
 /** 別の意味の「ふつう」。why を書く。 */
 const EXCEPT: Record<string, string> = {
   "shared/fullMoonNames.ts": "満月の物語の文。副詞の「ふつう（は）」で、天気の物差しの言葉ではない",
-  "src/beta/BasisSheet.tsx": "β の推定モデルの説明（どの要因も基準のときの中心）。管理者だけの画面。言い替えは別に決める（12/20 に渡辺さんへ報告）",
 };
 
 function files(dir: string): string[] {

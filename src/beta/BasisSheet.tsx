@@ -266,9 +266,9 @@ function describeParam(name: string): { what: string; show: (v: number) => strin
   const d = key ? DRIVERS[key as DriverKey] : null;
   switch (kind) {
     case "m0":
-      return { what: "中心（どの要因もふつうのとき）", show: (v) => formatNumber(v, 1), effect: false };
+      return { what: "中心（どの要因の効きも0のとき）", show: (v) => formatNumber(v, 1), effect: false };
     case "l0":
-      return { what: "範囲の半分の幅（ふつうのとき）", show: (v) => formatNumber(Math.exp(v), 1), effect: false };
+      return { what: "範囲の半分の幅（要因の効きが0のとき）", show: (v) => formatNumber(Math.exp(v), 1), effect: false };
     case "q0":
       return { what: "範囲の外の1段階の幅", show: (v) => formatNumber(Math.exp(v), 1), effect: false };
     case "r0":
