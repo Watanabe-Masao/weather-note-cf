@@ -276,7 +276,7 @@ with sync_playwright() as p:
     kinds = pg.locator(".ev-kinds li").count(); arts = pg.locator(".ev-kinds .brand-art").count(); hands = pg.locator(".ev-kinds .brand-event").count(); words = pg.locator(".ev-kinds .brand-art-word").count()
     year = pg.locator(".ev-year").inner_text(); meta = pg.locator(".ev-kinds").inner_text()
     if SHOTS: pg.locator(".ev-kinds").screenshot(path=f"{SHOTS}-preview-{W}.png")
-    check("確認ページ：20種類すべて絵の帯（コーンムーンと食6種類は文字なしの絵にアプリの文字を重ねる）、これからの1年に 11/24 ビーバームーン、次の日付つき", kinds == 20 and arts == 20 and hands == 0 and words == 7 and "2026/11/24" in year and "ビーバームーン" in year and "次は 2027/7/19" in meta, (kinds, arts, hands, words, year[:80]))
+    check("確認ページ：20種類すべて絵の帯（コーンムーン・ウルフムーンと食6種類は文字なしの絵にアプリの文字を重ねる）、これからの1年に 11/24 ビーバームーン、次の日付つき", kinds == 20 and arts == 20 and hands == 0 and words == 8 and "2026/11/24" in year and "ビーバームーン" in year and "次は 2027/7/19" in meta, (kinds, arts, hands, words, year[:80]))
     pg.locator(".ev-kinds li", has_text="ウルフムーン").locator(".brand-art").click(); pg.wait_for_selector(".event-sheet")
     t = pg.locator(".event-sheet").inner_text() if pg.locator(".event-sheet").count() else ""
     pg.locator(".event-sheet .icon-btn.close").click(); pg.wait_for_selector(".event-sheet", state="detached")
