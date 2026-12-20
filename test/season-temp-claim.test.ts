@@ -19,10 +19,10 @@ const kochi: SeasonNormals = seasonNormalsOf(
     .map((l) => l.split(","))
     .map(([md, , max]) => ({ md: md!, max: Number(max) })),
 )!;
-const claimOf = (v: number | null, kind: "fixed" | "lower" | "upper" = "fixed", guarantee: "observed" | "forecast" = "observed", place = ST) =>
-  ({ key: { place, item: "max" }, value: { kind: v == null ? "unknown" : kind, v, unit: "℃" }, marks: {}, conds: {}, guarantee, source: "" }) as unknown as Claim;
+const claimOf = (v: number | null, kind: "fixed" | "lower" | "upper" = "fixed", guarantee: "observed" | "forecast" = "observed", place = ST, date = "2026-12-19") =>
+  ({ key: { place, item: "max", grain: "day", side: "value", span: { from: date, to: date } }, value: { kind: v == null ? "unknown" : kind, v, unit: "℃" }, marks: {}, conds: {}, guarantee, source: "" }) as unknown as Claim;
 const ok = (today: string, v: number, o: { kind?: "fixed" | "lower"; g?: "observed" | "forecast"; normals?: SeasonNormals; table?: typeof NORMAL_SPREAD } = {}) => {
-  const c = seasonTempClaimOf(today, claimOf(v, o.kind, o.g), o.normals ?? kochi, o.table ?? NORMAL_SPREAD);
+  const c = seasonTempClaimOf(today, claimOf(v, o.kind, o.g, ST, today), o.normals ?? kochi, o.table ?? NORMAL_SPREAD);
   if (c.kind !== "ok") throw new Error(JSON.stringify(c));
   return c;
 };
@@ -120,6 +120,28 @@ describe("A 主張：作った線での反例", () => {
     expect(seasonTempClaimOf("2026-12-19", claimOf(18), null)).toEqual({ kind: "loading" });
     expect(ok("2026-12-19", 18, { g: "forecast" }).guarantee).toBe("forecast");
     expect(vee.max.size).toBeGreaterThan(300);
+  });
+  it("SW-T05〜T07 入口の契約：資料不足の印・別の日・選んだ時間帯・1〜T 時・差・推定の保証は断る（外部実装レビュー SW-05）", () => {
+    const base = claimOf(18) as unknown as { key: Record<string, unknown>; marks: Record<string, unknown>; guarantee: string };
+    const with_ = (o: { key?: Record<string, unknown>; marks?: Record<string, unknown>; guarantee?: string }) =>
+      seasonTempClaimOf("2026-12-19", { ...base, key: { ...base.key, ...o.key }, marks: { ...base.marks, ...o.marks }, guarantee: o.guarantee ?? base.guarantee } as unknown as Claim, kochi);
+    expect(with_({}).kind).toBe("ok");
+    expect(with_({ marks: { insufficient: true } })).toEqual({ kind: "none", why: "quality" });
+    expect(with_({ key: { span: { from: "2026-12-18", to: "2026-12-18" } } })).toEqual({ kind: "none", why: "target" });
+    expect(with_({ key: { span: { from: "2026-12-19", to: "2026-12-19", bands: "morning" } } })).toEqual({ kind: "none", why: "target" });
+    expect(with_({ key: { upTo: 12 } })).toEqual({ kind: "none", why: "target" });
+    expect(with_({ key: { grain: "month" } })).toEqual({ kind: "none", why: "target" });
+    expect(with_({ key: { side: "diff" } })).toEqual({ kind: "none", why: "target" });
+    for (const g of ["estimate", "convention", "computed"]) expect(with_({ guarantee: g })).toEqual({ kind: "none", why: "guarantee" });
+    expect(ok("2026-12-19", 18).guarantee).toBe("observed");
+  });
+  it("SW-02 冬の暖かい日：先の側に交点があれば ahead、窓の中に無ければ noAhead（いちばん近い交点）、ほかの季節は nearest", () => {
+    expect(ok("2026-01-01", 26).pickRule).toBe("ahead");
+    const far = ok("2026-01-01", 30);
+    expect(far.pickRule).toBe("noAhead");
+    expect(far.picked).toEqual(far.chosen);
+    expect(ok("2026-10-20", 29).pickRule).toBe("nearest");
+    expect(ok("2026-12-19", 10).pickRule).toBe("nearest"); // 冬でも寒い側は nearest
   });
   it("T-ST12 段は丸めた差で、80% 点ちょうどは段 1、超えると段 2（既にある normalStep と同じ）", () => {
     const n = made(() => 10);

@@ -43,4 +43,5 @@ export const OP_CARDS: readonly OpCard[] = [
   { id: "agg.count", version: 1, stage: 1, label: "閾値以上の日の数", params: { atLeast: { value: 1 } }, load: "later" },
   { id: "agg.streak", version: 1, stage: 1, label: "続いた日の数", params: { atLeast: { value: 1 }, meets: { value: 0 } }, load: "later" },
   { id: "agg.extreme", version: 2, stage: 1, label: "いちばん低い・高い値", params: { lowest: { value: 1 } }, load: "later" },
+  { id: "day.delta", version: 1, stage: 1, label: "前の日との差", params: {}, load: "later" },
 ];

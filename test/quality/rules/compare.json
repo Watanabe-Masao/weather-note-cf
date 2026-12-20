@@ -2184,6 +2184,54 @@
      ]
     }
    ]
+  },
+  {
+   "id": "C28",
+   "rule": "比較の「前後7日」の最高の向き（week.trend）は、どちらかの日が資料不足（「]」、DS-10）か 0 時の締めの前の速報（下限、S2）なら、その日を数えない（値のある日の数にも入れない）。この先 3 日の答え（C27、src/aheadAnswer.ts direction）と同じ決まり。「同じ」を数えるかは変えない",
+   "weight": "必須",
+   "source": "12/20 型にまとめられる個別の作り ⚠3（K4）、12:39 渡辺さん「先に直す」（保守）",
+   "scope": "shared/insights/pair.ts pairInsights（week.trend）",
+   "canon": {
+    "define": "shared/availability.ts isInsufficient・shared/closing.ts closingPending",
+    "compute": "shared/insights/pair.ts pairInsights（week.trend）",
+    "use": [
+     "src/ui/DaySummaryCard.tsx",
+     "worker/src/summaryText.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "C28-a",
+     "why": "資料不足の日も数える（前の形）",
+     "file": "shared/insights/pair.ts",
+     "find": "!isInsufficient(r, \"max\") && !closingPending(r, \"max\")",
+     "replace": "!closingPending(r, \"max\")",
+     "catch": [
+      {
+       "file": "test/insights/week-month-gaps.test.ts",
+       "test": "⚠3 前後7日の向き：資料不足と締めの前の速報の日は数えない 1 日が資料不足",
+       "wrong": "最高は7日のうち6日、比較日の週が高い。",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "C28-b",
+     "why": "締めの前の速報の日も数える（前の形）",
+     "file": "shared/insights/pair.ts",
+     "find": "!isInsufficient(r, \"max\") && !closingPending(r, \"max\")",
+     "replace": "!isInsufficient(r, \"max\")",
+     "catch": [
+      {
+       "file": "test/insights/week-month-gaps.test.ts",
+       "test": "⚠3 前後7日の向き：資料不足と締めの前の速報の日は数えない 1 日が 0 時の締めの前の速報",
+       "wrong": "最高は7日のうち6日、比較日の週が高い。",
+       "exact": false
+      }
+     ]
+    }
+   ]
   }
  ],
  "layers": "層 1 共通・層 2 型（test/support/packages/*.ts、当てる関数は test/quality/packages.test.ts）・層 3 個別。docs/test-quality.md「試験の層」",

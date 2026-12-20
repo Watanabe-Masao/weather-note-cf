@@ -42,7 +42,7 @@ export const FIGURE = {
   /** 去年のこの時期の札（12/19、UI 担当の直し）：去年の 31 日が占めた幅の面（fill ％）と線、右に今日の列（col px、間 colGap）。
    *  pad は今日の点の外側に取る字 1 行ぶんの余白、bracket は差の括弧の横の長さ。 */
   lastYear: { height: 156, top: 22, axis: 22, now: 5.5, hit: 4, col: 78, colGap: 12, fill: 16, pad: 24, bracket: 4 },
-  seasonCurve: { height: 160, top: 20, axis: 22, right: 40, band: 16, from: -75, to: 45, widen: 15, margin: 10, near: 30, now: 5.5, hit: 4, pastMix: 50, span: 4, labelWidth: 84 },
+  seasonCurve: { height: 160, top: 20, axis: 22, right: 40, band: 16, from: -75, to: 45, widen: 15, margin: 10, near: 30, now: 5.5, hit: 4, pastMix: 50, span: 4, labelWidth: 84, pastAhead: -30, seasonTick: 10, halo: 3, numRoom: 44 },
   /** 統計のものさしの図（src/ui/StandRulers.tsx）：上の余白（この日の数）、行の高さ、行の名前の位置、帯の位置、帯の高さの半分、端の印の半分、この日の点、軸の高さ、間、端から数を離す量。 */
   standRulers: { top: 26, row: 68, name: 18, say: 35, bar: 52, box: 7, cap: 4, dot: 5.5, axis: 26, gap: 5, edge: 30, ends: 16 },
   /** 前の日との差を日付の順に並べた棒（src/ui/ChangeBars.tsx）：全体の高さ、上と下の余白（数の字）、軸の字の行、ほかの日の棒の濃さ、吹き出しの天気の絵。 */

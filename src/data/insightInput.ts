@@ -40,9 +40,15 @@ export function dayInputOf(store: WeatherStore | null, station: string, date: st
     typhoon,
     // 今日の「このあと」の気温（比べのグラフ・表と同じ値、src/ui/restTemp.ts と同じ読み方。12/17 渡辺さん「おすすめで」）。
     rest: date === today ? restOfToday(store, station, date) : null,
+    // 今日の今の観測（明日の朝の言い方、shared/nextMorning.ts。1 日の画面の「いま」・今日の分け方と同じ値、store.getLatest）。
+    nowTemp: date === today ? latestTemp(store, station) : null,
     x1: store && now != null ? x1InputOf(store, station, date, today, now) : null,
   };
 }
+const latestTemp = (store: WeatherStore | null, station: string): number | null => {
+  const t = store?.getLatest(station)?.temp;
+  return typeof t === "number" && Number.isFinite(t) ? t : null;
+};
 const restOfToday = (store: WeatherStore | null, station: string, date: string) => {
   const h = store?.getHours(station, date);
   return h?.state === "ready" ? restTempOf(h.rows, jstHour()) : null;

@@ -2,6 +2,7 @@
   "agg.mean@1": "439c29d6166d",
   "agg.sum@1": "4922dfe6c10d",
   "agg.count@1": "444af489f972",
+  "day.delta@1": "e42c751d16b3",
   "agg.extreme@2": "d484ea60f122",
   "series.features@4": "afbeb16196d1",
   "hour.mean@4": "5a3f8c185981",

@@ -1,11 +1,12 @@
 // 期間の集計の公開の入口（WPE M6 Phase 7、12/18 R4-10 で shared/wpe/public.ts から分けた。中身は変えていない）。
 // 月・年のふり返り・週の札など、後から読む画面だけが呼ぶ。集計の演算の中身（registry.ts の OPS）はここから読むので、最初の JS に入らない。
 // 入口の確かめ（gate.ts の checkUse）は public.ts と同じで、登録の台帳（opCards.ts）を読む。
-import { checkUse, type UseAnswer, type UseRequest } from "./gate";
+import { checkUse, dataUseOf, jstNow, type UseAnswer, type UseRequest } from "./gate";
 import { meaningOf } from "./ledger";
 import { allowedMissing, PERIOD_DAYS } from "./needed";
 import { opName, run, usable } from "./op";
 import { jst } from "./public";
+import { dayDelta, type DayStep, dayStepsOf } from "./ops/dayDelta";
 import { OPS } from "./registry";
 import { type DayFacts, type DayRow, seriesOfDayRows } from "./series";
 import type { Outcome, Series } from "./types";
@@ -250,3 +251,51 @@ export function pairDiffWithOnlyOf(
   return { answer: base.answer, result: { a: A.v, b: B.v, d: A.v - B.v, pairs: r.pairs, expected: r.expected, used: r.used, only: { provisional: [...A.prov, ...B.prov].sort(), a: A.used, b: B.used, matched: { a: r.a, b: r.b } } } };
 }
 
+
+/** 前の日との差の 1 日（dayDeltaOf）：演算の日ごとの差に、確定前の日（その日か前の日）の印を足したもの。 */
+export type DeltaStep = DayStep & { provisional?: true };
+
+/**
+ * 前の日との差の公開の入口（12/20 渡辺さん「今つくる」、契約は shared/wpe/ops/dayDelta.ts の頭）：台帳の意味（delta.max・delta.min・delta.temp）だけを受ける。
+ * frame は差を見たい日の [from, to)。to の前の日が見ている日。前の日の値に from の前の日を使うので、days にはその日も入れる（無ければ最初の日は absent）。
+ * 予報の日（取得の時点でまだ始まっていない日）は系列に入れず、その日を pending（予報）として steps に足す（入口は観測の系列だけを受ける）。
+ *   見ている日が予報の日なら viewed は pending で、統計（result の claim）は取得の時点までの日だけの値。
+ * 確定前の日（決まり 4、R4-05）は外さずに使い、provisional の印を付ける（その日か前の日が確定前なら）。
+ * 入口（checkUse）を通してから走らせる。断ったら結果を返さない。
+ */
+export function dayDeltaOf(
+  meaning: string,
+  where: string,
+  days: readonly AggDay[],
+  frame: { from: string; to: string },
+  req: Pick<UseRequest, "now"> = {},
+): { answer: UseAnswer; result?: Outcome; steps?: DeltaStep[]; viewed?: DeltaStep; facts?: DayFacts } {
+  const m = meaningOf(meaning);
+  if (!m) return { answer: { ok: false, asset: meaning, refused: "unknown-meaning", why: `意味の台帳に無い：${meaning}` } };
+  if (!m.op.startsWith(`${dayDelta.id}@`)) return { answer: { ok: false, asset: meaning, refused: "unknown-meaning", why: `前の日との差の意味ではない：${meaning}` } };
+  const rows: DayRow[] = days.map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, ...(jst(d.fetchedAt) ? { fetchedAt: jst(d.fetchedAt)! } : {}) }));
+  const base = { from: prevDay(frame.from), to: frame.to };
+  // 取得の時点（実行の時刻と、使った日の取得の時刻のいちばん遅いもの、の早い方）より前に始まった日まで。その後の日は予報の日
+  const first = seriesOfDayRows(m.var, rows, base, { where });
+  const at = [req.now ?? jstNow(), first.series.asOf?.cutoff].filter((x): x is string => !!x).sort()[0].slice(0, 16);
+  let end = base.to;
+  while (end > base.from && `${prevDay(end)}T00:00` >= at) end = prevDay(end);
+  const ahead: DeltaStep[] = [];
+  for (let t = end; t < frame.to; t = nextDay(t)) if (t >= frame.from) ahead.push({ t, d: null, why: "pending", of: "this" });
+  if (end <= frame.from) return { answer: { ok: false, asset: m.op, refused: "frame", why: "見たい日がどれも、取得の時点でまだ始まっていない" }, steps: ahead, viewed: ahead.at(-1) };
+  const { series, facts } = end === base.to ? first : seriesOfDayRows(m.var, rows, { from: base.from, to: end }, { where });
+  const answer = checkUse(m.op, { channel: "public", dataUse: dataUseOfDelta(series, req.now), claimUse: "fact", inputs: [series], params: {}, ...req });
+  if (!answer.ok) return { answer };
+  const result = run(dayDelta, series);
+  const prov = new Set(facts.provisional);
+  const steps: DeltaStep[] = [...dayStepsOf(series).map((x) => (prov.has(x.t) || prov.has(prevDay(x.t)) ? { ...x, provisional: true as const } : x)), ...ahead];
+  return { answer, result, steps, viewed: steps.at(-1), facts };
+}
+
+/** 入力の用途（過去の観測か、今日の途中を含むか）：入口の判定（gate.ts dataUseOf）と同じ物を言う（違う用途を言って断られないように）。 */
+function dataUseOfDelta(s: Series, now?: string): UseRequest["dataUse"] {
+  const d = dataUseOf([s], undefined, now);
+  return "use" in d ? d.use : "past-observed";
+}
+const nextDay = (t: string) => new Date(Date.parse(`${t}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+const prevDay = (t: string) => new Date(Date.parse(`${t}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);

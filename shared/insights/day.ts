@@ -1,5 +1,6 @@
 // 1日の候補：その日のこと（雨・日照・風・寒暖差）と、前後との比べ（昨日・先週／明日・来週。今日以外の日は 1日前・1週前／1日後・1週後、#569 の言葉）。
 import { weekdayOf } from "../holidays";
+import { nextMorningFalls } from "../nextMorning";
 import { STORM, stormLevel } from "../storm";
 import { P } from "./params";
 import type { DayInput, Insight } from "./types";
@@ -47,17 +48,25 @@ export function dayFlow(x: DayInput): Insight[] {
   if (!row || max == null) return out;
   out.push(...nearFlow(x));
   const isToday = x.date === x.today;
-  // 次の日の朝の冷え込み（今日と先の日だけ）。
+  // 次の日の朝の冷え込み（今日と先の日だけ）。出す条件（3℃以上下がる・5℃以下）と点数は前のまま。
   const min = n(row.min);
   const nmin = n(x.next?.min);
-  if (x.date >= x.today && x.next && min != null && nmin != null && (diff(min, nmin) >= P.nextMorning.drop || s1(nmin) <= P.nextMorning.cold))
+  if (x.date >= x.today && x.next && min != null && nmin != null && (diff(min, nmin) >= P.nextMorning.drop || s1(nmin) <= P.nextMorning.cold)) {
+    // 「まで下がる」と向きで言うのは、比べのもとが明日の最低より高いときだけ（shared/nextMorning.ts、12/16 の決まり①。保守 12/20 ⚠1）：
+    // 今日は今の観測（まとめの気温の行・今日の分け方と同じ決め方）、今日でない日はその日の最低。5℃以下の側で出るときに、
+    // 明日の最低のほうが高くても「下がる」と言っていた。今の観測が無い（古い形の送り）ときは下がるとは言わない。
+    const falls = nextMorningFalls(isToday ? x.nowTemp : min, { v: nmin });
+    const who = isToday ? "明日" : "1日後";
+    const fcNext = x.next.type === "forecast";
+    const v = shown(x.next, nmin);
     out.push({
       kind: "day.nextMorning", section: "ahead",
       score: P.nextMorning.w * cap(Math.max(1, (min - nmin) / P.nextMorning.drop)),
       facts: { nextMin: nmin },
-      text: `${isToday ? "明日" : "1日後"}の朝は${shown(x.next, nmin)}℃まで下がる${x.next.type === "forecast" ? "見込み" : ""}。`,
-      rows: [{ k: `${isToday ? "明日" : "1日後"}の朝`, v: `${shown(x.next, nmin)}℃まで下がる`, own: true, fc: x.next.type === "forecast" }],
+      text: falls ? `${who}の朝は${v}℃まで下がる${fcNext ? "見込み" : ""}。` : `${who}の最低気温は${v}℃${fcNext ? "の見込み" : ""}。`,
+      rows: [falls ? { k: `${who}の朝`, v: `${v}℃まで下がる`, own: true, fc: fcNext } : { k: `${who}の最低気温`, v: `${v}℃`, own: true, fc: fcNext }],
     });
+  }
   return out;
 }
 

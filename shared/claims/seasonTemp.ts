@@ -14,6 +14,7 @@
 // - 今日の最高が「ここまで」（lower）のときも数の主張は作る（値はここまでの最高）。どう言えるかは言葉の層が値の種類で決める（STP-01）。
 import { addDays } from "../dates";
 import { NORMAL_SPREAD } from "../normalSpread";
+import { seasonOf } from "../seasonCalendar";
 import { normalStep, r1, spreadAt, type Spread } from "../wpe/ops/standing";
 import type { Claim } from "./types";
 
@@ -82,6 +83,16 @@ export type SeasonTempClaim =
       candidates: readonly SeasonCandidate[];
       /** 選んだ候補（候補が無ければ null）。選び方は nearest・同じなら過ぎた側。 */
       chosen: SeasonCandidate | null;
+      /**
+       * 言葉と図が指す候補（12/20 渡辺さん「春のような暖かさ」）。今日が気象の冬（12〜2 月）で平年より高いときは、
+       * 今日より後の候補のうち今日にいちばん近いもの（春の側、pickRule は ahead）。後の候補が無いときと、ほかの季節は chosen（nearest）。
+       */
+      picked: SeasonCandidate | null;
+      /**
+       * nearest＝いちばん近い候補、ahead＝冬の暖かい日の先の側、noAhead＝冬の暖かい日なのに先の側（探した窓の中）に候補が無く、
+       * いちばん近い候補に戻ったもの（外部実装レビュー SW-02：探す窓の都合で季節の意味が変わるので、言葉の層は季節名を言わない）。
+       */
+      pickRule: "nearest" | "ahead" | "noAhead";
       min: SeasonExtreme;
       max: SeasonExtreme;
       /** 交点が無いわけ：1 年の最低より低い・最高より高い。 */
@@ -90,7 +101,7 @@ export type SeasonTempClaim =
       series: readonly { date: string; k: number; n: number; b: number | null }[];
     }
   | { kind: "loading" }
-  | { kind: "none"; why: "noValue" | "valueKind" | "station" | "noSpread" | "normalGap" };
+  | { kind: "none"; why: "noValue" | "valueKind" | "station" | "noSpread" | "normalGap" | "target" | "quality" | "guarantee" };
 
 const absOf = (x: number) => (x < 0 ? -x : x);
 /** 今日により近い方（等しければ過ぎた側＝負の側）を先にする並べ方の比べ。 */
@@ -102,6 +113,14 @@ export function seasonTempClaimOf(today: string, claim: Claim, normals: SeasonNo
   const place = claim.key.place;
   if (normals.station !== place) return { kind: "none", why: "station" }; // T-ST15：別の地点の平年値を混ぜない
   if (claim.key.item !== "max" || claim.value.v == null) return { kind: "none", why: "noValue" };
+  // 入口の契約（外部実装レビュー SW-05）：今日 1 日まるごとの日の最高の値だけを受ける。別の日・選んだ日々や時間帯・1〜T 時の最高・差は断る。
+  const key = claim.key;
+  if (key.grain !== "day" || key.side !== "value" || key.span.from !== today || key.span.to !== today || key.span.days != null || key.span.bands != null || key.upTo != null) return { kind: "none", why: "target" };
+  // 資料不足の印のある値は、数があっても使わない（統計に使わない値で季節を言わない）。
+  if (claim.marks.insufficient) return { kind: "none", why: "quality" };
+  // 保証は観測か予報だけ（推定・取り決め・計算を観測に読み替えない）。
+  if (claim.guarantee !== "observed" && claim.guarantee !== "forecast") return { kind: "none", why: "guarantee" };
+  const guarantee = claim.guarantee;
   const vk = claim.value.kind;
   if (vk !== "fixed" && vk !== "lower") return { kind: "none", why: "valueKind" };
   const spread = spreadAt(table, place, "max", today);
@@ -152,6 +171,11 @@ export function seasonTempClaimOf(today: string, claim: Claim, normals: SeasonNo
     }
   }
   const chosen = [...candidates].sort((a, b) => nearer(a.pos, b.pos))[0] ?? null;
+  // 冬の暖かい日は、これから来る春の側を指す（秋の側は「初冬」になり、冬の暖かさの言い方に合わない。研究 research/season-words）。
+  const winterWarm = seasonOf(today).name === "冬" && gap > 0;
+  const ahead = winterWarm ? ([...candidates].filter((x) => x.pos > 0).sort((a, b) => a.pos - b.pos)[0] ?? null) : null;
+  const picked = ahead ?? chosen;
+  const pickRule = ahead ? "ahead" : winterWarm && chosen ? "noAhead" : "nearest";
 
   const extreme = (pick: (a: number, b: number) => boolean): SeasonExtreme => {
     let best = at(0).n;
@@ -170,13 +194,15 @@ export function seasonTempClaimOf(today: string, claim: Claim, normals: SeasonNo
     period: normals.period,
     v,
     valueKind: vk,
-    guarantee: claim.guarantee === "forecast" ? "forecast" : "observed",
+    guarantee,
     normal,
     gap,
     step,
     spread,
     candidates,
     chosen,
+    picked,
+    pickRule,
     min,
     max,
     beyond,

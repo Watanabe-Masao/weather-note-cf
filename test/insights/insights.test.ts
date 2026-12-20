@@ -69,7 +69,9 @@ describe("1日の候補", () => {
     expect(pick(dayInsights(dayIn("2026-11-28")), "day").lead?.kind).toBe("day.wind");
   });
   it("次の日の朝の冷え込みは、今日と先の日だけ", () => {
-    expect(of(dayInsights(dayIn("2026-11-29")), "day.nextMorning")?.text).toBe("明日の朝は4.0℃まで下がる見込み。");
+    // 今日は、今の観測が明日の最低より高いときだけ「まで下がる」（shared/nextMorning.ts、保守 12/20 ⚠1）。今の観測が無ければ予報の値だけ。
+    expect(of(dayInsights({ ...dayIn("2026-11-29"), nowTemp: 9.5 }), "day.nextMorning")?.text).toBe("明日の朝は4.0℃まで下がる見込み。");
+    expect(of(dayInsights(dayIn("2026-11-29")), "day.nextMorning")?.text).toBe("明日の最低気温は4.0℃の見込み。");
     expect(of(dayInsights(dayIn("2026-11-22")), "day.nextMorning")).toBeUndefined();
   });
   it("先頭の1文は、今日（選んでいる日）のこと：先の日との比べは先頭にしない。見出しの形は判断1つ", () => {
@@ -260,7 +262,7 @@ describe("短い形（概要の項目の欄に並べる）", () => {
     expect(seen).toBeGreaterThan(60);
   });
   it("形：左に相手、右に値、添える一言。「最高」「最低」だけでなく「最高気温」「最低気温」と書く", () => {
-    const all = dayInsights(todayIn());
+    const all = dayInsights({ ...todayIn(), nowTemp: 9.5 });
     // どの行も「その日 − 今日」の差 1 つ（11/30 の向き。12/17 E4：数は差の 1 つ）。昨日は今日より高かった＝「今日より 5.5℃高い」（主語は昨日。符号で言わない：V09、12/18）。何時までの値かを名前に添える。
     expect(of(all, "day.flowBack")?.rows).toEqual([{ k: "昨日（12時まで）", v: "今日より 5.5℃高い", fc: false }, { k: "先週の日曜（11/22・12時まで）", v: "今日より 1.5℃低い", fc: false }]);
     expect(of(all, "day.flowAhead")?.rows?.[1]).toEqual({ k: "来週の日曜（12/6）", v: "今日の予報より 7.1℃高い", fc: true });

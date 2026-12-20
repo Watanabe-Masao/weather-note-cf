@@ -1,6 +1,8 @@
 // CI の揺れの台帳（docs/ci-flakes.md、改善レビュー 12/10）：書き方と、同じ手順が 2 回出たら工程があること。
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUT_MS } from "../vitest.config";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -52,5 +54,39 @@ describe("CI の揺れの台帳（docs/ci-flakes.md）", () => {
   });
   it("同じ手順が 2 回出たら、直す工程がある", () => {
     expect(repeatedWithoutWork(rows)).toEqual([]);
+  });
+});
+
+// 試験の時間の上限は vitest.config.ts の 1 か所（docs/ci-flakes.md「試験の時間の上限」、12/20）。試験の側で延ばすのはよいが、短くはしない
+// （短くすると、CI で 3〜4 倍遅く走る日に、また日によって違う試験が落ちる）。
+/** 試験の上限を書いた所：行だけの「}, 60_000);」（it の終わり）と、it・describe の行の「{ timeout: 60_000 }」。 */
+const LIMIT = /^\s*\}, (\d[\d_]*)\);\s*$|\b(?:it|test|describe)(?:\.\w+)*\([^\n]*\{ timeout: (\d[\d_]*) \}/gm;
+describe("試験の時間の上限（docs/ci-flakes.md）", () => {
+  const files = (dir: string): string[] =>
+    readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith(".test.ts") ? [join(dir, e.name)] : []));
+  it("上限は 1 か所で、既定の 5 秒より長い", () => {
+    expect(TEST_TIMEOUT_MS).toBeGreaterThan(5_000);
+    expect(read("vitest.config.ts")).toContain("testTimeout: TEST_TIMEOUT_MS");
+  });
+  it("試験の側で書いた上限は、1 か所の上限より短くない", () => {
+    const short: string[] = [];
+    let found = 0;
+    for (const f of files("test").filter((x) => x !== "test/ci-flakes.test.ts")) {
+      const src = read(f);
+      for (const m of src.matchAll(LIMIT)) {
+        const v = (m[1] ?? m[2])!;
+        found++;
+        if (Number(v.replace(/_/g, "")) < TEST_TIMEOUT_MS) short.push(`${f}：${v}`);
+      }
+    }
+    expect(short).toEqual([]);
+    // 12/20 の時点で試験の側に書いた上限は 18 か所（wpe/assets の 120 秒など）。読めなくなったら気づくように
+    expect(found).toBeGreaterThanOrEqual(18);
+  });
+  it("見張りそのもの：短い上限を書いた文を見つける", () => {
+    const src = 'it("x", () => {\n}, 5_000);\ndescribe("y", { timeout: 10_000 }, () => {});';
+    expect([...src.matchAll(LIMIT)].map((m) => m[1] ?? m[2])).toEqual(["5_000", "10_000"]);
+    // 試験の入れ物でない関数の引数（「}, 1);」の途中の物・「f(x, { timeout: 5 })」）は数えない
+    expect([...'  expect(f({ a: 1 }, 1)).toBe(0);\n  load(url, { timeout: 5 });'.matchAll(LIMIT)]).toEqual([]);
   });
 });
