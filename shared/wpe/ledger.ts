@@ -48,6 +48,10 @@ export const MEANINGS: readonly Meaning[] = [
   // 去年の同じ日の前後 15 日の最高気温のいちばん低い値・高い値。主張は shared/claims/lastYearMax.ts。
   { id: "period.lowestMax", label: "期間でいちばん低い最高気温", op: "agg.extreme@2", var: "day.max", params: { lowest: 1 }, rev: 1, movedFrom: [], tests: ["test/last-year-max-claim.test.ts"] },
   { id: "period.highestMax", label: "期間でいちばん高い最高気温", op: "agg.extreme@2", var: "day.max", params: { lowest: 0 }, rev: 1, movedFrom: [], tests: ["test/last-year-max-claim.test.ts"] },
+  // 前の日との差（12/20 渡辺さん「今つくる」）：統計の面の「前の日からの変わり幅」。month.ts の下がり幅の順位・standoutsOf はあとの PR で寄せる。
+  { id: "delta.max", label: "最高気温の前の日との差", op: "day.delta@1", var: "day.max", rev: 1, movedFrom: [], tests: ["test/wpe/day-delta.test.ts"] },
+  { id: "delta.min", label: "最低気温の前の日との差", op: "day.delta@1", var: "day.min", rev: 1, movedFrom: [], tests: ["test/wpe/day-delta.test.ts"] },
+  { id: "delta.temp", label: "平均気温の前の日との差", op: "day.delta@1", var: "day.temp", rev: 1, movedFrom: [], tests: ["test/wpe/day-delta.test.ts"] },
 ];
 
 export const meaningOf = (id: string): Meaning | undefined => MEANINGS.find((m) => m.id === id);
