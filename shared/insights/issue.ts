@@ -5,6 +5,7 @@
 //   どの日も：変わった回数（同じ種類の発表どうし）
 // 材料は、発表ごとの値（shared/forecastHistoryModel.ts）と、画面の上の枠と同じ実績（府県は最高 9〜18時・最低 0〜9時、週間は1日）。
 // 新しい取得はしない。比べるのは、気象庁の発表の値と気象庁の実績だけ（雨の量は別の枠「雨の量（参考）」）。
+import { WORD_BOUNDS } from "../wpe/ledger";
 import { P } from "./params";
 import type { Insight } from "./types";
 import { f1 } from "./words";
@@ -49,13 +50,13 @@ export interface IssueInput {
 const fc = (v: number) => f1(v);
 const d1 = (a: number, b: number) => +(+a.toFixed(1) - +b.toFixed(1)).toFixed(1);
 /**
- * 札（発表と実績のものさしの札）と結論の文は、同じ線・同じ言葉で言う：差 P.issue.hit 未満は「ほぼ予報どおり」、ほかは差の大きさと向き。
+ * 札（発表と実績のものさしの札）と結論の文は、同じ線・同じ言葉で言う：差 WORD_BOUNDS.nearSame 未満は「ほぼ予報どおり」、ほかは差の大きさと向き。
  * 実績が幅のときは、幅の両端が同じ答えになるときだけ言う（near: null＝言い切れない）。差の大きさも幅で言う。
  */
 export function hitOf(actual: ActualValue, forecast: number): { near: true } | { near: false; abs: string; dir: "高かった" | "低かった" } | { near: null } {
   const { lo, hi } = ends(actual);
   const ds = [d1(lo, forecast), d1(hi, forecast)];
-  const side = (d: number) => (Math.abs(d) < P.issue.hit ? 0 : d > 0 ? 1 : -1);
+  const side = (d: number) => (Math.abs(d) < WORD_BOUNDS.nearSame ? 0 : d > 0 ? 1 : -1);
   if (side(ds[0]) !== side(ds[1])) return { near: null };
   if (side(ds[0]) === 0) return { near: true };
   const [a, b] = ds.map((d) => Math.abs(d)).sort((x, y) => x - y);
@@ -127,7 +128,7 @@ export function issueInsights(x: IssueInput): Insight[] {
   if (x.when === "today" && x.soFar && x.soFar.upTo >= P.issue.soFarFrom) {
     const head = `${x.soFar.upTo}時までの実績は最高気温${f1(x.soFar.max)}℃。`;
     const d = f?.max != null ? d1(x.soFar.max, f.max) : null;
-    const tail = f && f.max != null && d != null ? (Math.abs(d) < P.issue.hit ? `${f.word}の発表（${fc(f.max)}℃）とほぼ同じ。` : `${f.word}の発表（${fc(f.max)}℃）より${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}。`) : "";
+    const tail = f && f.max != null && d != null ? (Math.abs(d) < WORD_BOUNDS.nearSame ? `${f.word}の発表（${fc(f.max)}℃）とほぼ同じ。` : `${f.word}の発表（${fc(f.max)}℃）より${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}。`) : "";
     out.push({
       kind: "issue.soFar", section: "day", score: P.issue.mainScore, must: true, facts: { upTo: x.soFar.upTo, max: x.soFar.max },
       text: head + tail,

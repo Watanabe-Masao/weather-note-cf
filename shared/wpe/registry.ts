@@ -11,10 +11,11 @@ import { aggCount, aggMean, aggSum } from "./ops/agg";
 import { aggStreak } from "./ops/streak";
 import { aggExtreme } from "./ops/extreme";
 import { dayDelta } from "./ops/dayDelta";
+import { dayRun } from "./ops/dayRun";
 import { checkUse, type UseAnswer, type UseRequest } from "./gate";
 import type { Outcome, Series } from "./types";
 
-export const OPS: readonly Op<string>[] = [standingStats, standingRank, hourMean, hourMedian, seriesFeatures, tempChange, radiationMidday, aggMean, aggSum, aggCount, aggStreak, aggExtreme, dayDelta] as readonly Op<string>[];
+export const OPS: readonly Op<string>[] = [standingStats, standingRank, hourMean, hourMedian, seriesFeatures, tempChange, radiationMidday, aggMean, aggSum, aggCount, aggStreak, aggExtreme, dayDelta, dayRun] as readonly Op<string>[];
 
 /**
  * 名前で走らせる（V15-1-04）：画面・Worker・将来の MCP が、JSON で受け取った系列と名前（"standing.stats@1"）から同じ演算を呼ぶ入口。

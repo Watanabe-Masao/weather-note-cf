@@ -70,6 +70,8 @@ export const OP_KINDS: Readonly<Record<string, readonly Kind[]>> = {
   "agg.extreme": ["rank"],
   // 差と、その差の順位（low・high）。
   "day.delta": ["diff", "rank"],
+  // 前の日より下がった（上がった）日の続き（12/20 続き型）。
+  "day.run": ["streak"],
 };
 
 /**
