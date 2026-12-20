@@ -23,7 +23,8 @@ import {
 import { Wx } from "./parts";
 import { InfoNote } from "../kit";
 import { formatNumber } from "../../../shared/numbers";
-import { hitOf } from "../../../shared/insights/issue";
+import type { ActualRange } from "../../../shared/forecastCompare";
+import { type ActualValue, hitOf } from "../../../shared/insights/issue";
 import { FIGURE } from "../../design/figure";
 import { UNIT } from "../../design/format";
 import { DATA } from "../../design/tokens";
@@ -65,11 +66,14 @@ const slotWord = (n: string) => `${Number(n.slice(0, 2))}〜${Number(n.slice(3))
  * 当たったかの札：一言（shared/insights/issue.ts hitOf と同じ線・同じ言葉）→ ものさしの上の予報（枠の点）と実績（塗りの点）→ 根拠。
  * 実績が無い（今日・先の日）ときは予報の値だけ、予報が無いときは実績の値だけ。どちらも無ければ値なし。
  */
-function HitTile({ label, tone, fc, actual, before }: { label: string; tone: string; fc: number | null; actual: number | null; before: number | null }) {
-  const span = axisOf([fc, actual], 1);
+function HitTile({ label, tone, fc, actual, before, between }: { label: string; tone: string; fc: number | null; actual: ActualValue | null; before: number | null; between?: string }) {
+  const lo = actual == null ? null : typeof actual === "number" ? actual : actual.lo;
+  const hi = actual == null ? null : typeof actual === "number" ? actual : actual.hi;
+  const span = axisOf([fc, lo, hi], 1);
   const ruled = span ? niceScale(span.lo - 0.5, span.hi + 0.5, 4) : null;
   const word = fc != null && actual != null ? hitOf(actual, fc) : null;
-  const figure = ruled ? <PositionFigure size="m" color={tone} scale={ruled.scale} unit={UNIT.temp} target={actual} compare={fc} label={`${label}の予報と実績`} /> : undefined;
+  const figure = ruled ? <PositionFigure size="m" color={tone} scale={ruled.scale} unit={UNIT.temp} target={lo} targetTo={hi} compare={fc} label={`${label}の予報と実績`} /> : undefined;
+  const basis = <HitBasis fc={fc} lo={lo} hi={hi} between={between} />;
   if (word)
     return (
       <FactCard
@@ -79,6 +83,8 @@ function HitTile({ label, tone, fc, actual, before }: { label: string; tone: str
           <span className="fh-hit-say">
             {word.near ? (
               "ほぼ予報どおり"
+            ) : word.near === null ? (
+              "予報どおりか言い切れません"
             ) : (
               <>
                 予報より{" "}
@@ -94,10 +100,10 @@ function HitTile({ label, tone, fc, actual, before }: { label: string; tone: str
           </span>
         }
         figure={figure}
-        basis={<HitBasis fc={fc} actual={actual} />}
+        basis={basis}
       />
     );
-  const one = fc ?? actual;
+  const one = fc ?? lo;
   return (
     <FactCard
       tone={tone}
@@ -107,17 +113,24 @@ function HitTile({ label, tone, fc, actual, before }: { label: string; tone: str
       none={one == null}
       delta={fc != null ? <Delta now={fc} before={before} /> : null}
       figure={figure}
-      basis={one == null ? undefined : <HitBasis fc={fc} actual={actual} />}
+      basis={one == null ? undefined : basis}
     />
   );
 }
 
-/** 根拠の行：○＝予報（図の枠の点）、●＝実績（図の塗りの点）。無い側は書かない。 */
-function HitBasis({ fc, actual }: { fc: number | null; actual: number | null }) {
+/** 根拠の行：○＝予報（図の枠の点）、●＝実績（図の塗りの点、幅のときは帯）。無い側は書かない。幅のときは、何と何ではさんだか。 */
+function HitBasis({ fc, lo, hi, between }: { fc: number | null; lo: number | null; hi: number | null; between?: string }) {
+  const wide = lo != null && hi != null && lo !== hi;
   return (
     <span className="fh-hit-basis">
       {fc != null && <span data-side="fc">○ 予報 {fmt(fc)}</span>}
-      {actual != null && <span data-side="actual">● 実績 {fmt(actual)}</span>}
+      {lo != null && (
+        <span data-side="actual">
+          ● 実績 {fmt(lo)}
+          {wide && `〜${fmt(hi)}`}
+        </span>
+      )}
+      {wide && between && <span data-side="between">{between}</span>}
     </span>
   );
 }
@@ -137,6 +150,7 @@ export function SplitHeader({
   day,
   a,
   aPrev,
+  ranges = null,
   dayIcon,
   station,
   hoursState = "ready",
@@ -152,6 +166,8 @@ export function SplitHeader({
   a: ActualDay | null | undefined;
   /** 前の日の実績（朝の最低 0〜9時 の 0時の値＝前の日の24時の値のため） */
   aPrev?: ActualDay | null;
+  /** 予報と比べる実績（shared/forecastCompare.ts actualRange）。渡さなければ、毎正時の値だけ（前の作り）。 */
+  ranges?: { max: ActualRange; min: ActualRange } | null;
   /** 実績の日の天気の絵（アプリの日の表の天気、DayWeatherIcon） */
   dayIcon?: ReactNode;
   /** 天気の絵の夜（日の入りから日の出まで）を、その日・その地点の太陽で決める。 */
@@ -182,7 +198,12 @@ export function SplitHeader({
   // 予報と同じ範囲の実績（要件 R4「気温の範囲」）：府県天気予報は 最高（9〜18時）・最低（0〜9時）を
   // 1時間ごとの値（毎正時）から数え直す。週間は 0〜24時（日最高・日最低）のまま。
   const ranged = s.kind === "VPFD51";
-  const { max: aMax, min: aMin } = rangedTemps(s.kind, a ?? null, aPrev ?? null);
+  const plain = rangedTemps(s.kind, a ?? null, aPrev ?? null);
+  // 府県の時間帯の実績は、毎正時の値と日の値ではさんだ幅（12/20 段階 3）。資料不足・食い違う値は実績にしない。
+  const valueOf = (r: ActualRange): ActualValue | null => (r.state === "exact" ? r.v : r.state === "bounded" ? { lo: r.lo, hi: r.hi } : null);
+  const aMax: ActualValue | null = ranges ? valueOf(ranges.max) : plain.max;
+  const aMin: ActualValue | null = ranges ? valueOf(ranges.min) : plain.min;
+  const poor = !!ranges && [ranges.max, ranges.min].some((r) => r.state === "unknown" && r.reason === "insufficient-quality");
 
   // 時間帯ごとの雨の実績（6 時間がそろった時間帯だけ）。どこで降ったかの一言は、4 つともそろったときだけ言う。
   const rains = [0, 1, 2, 3].map((c) => {
@@ -224,8 +245,8 @@ export function SplitHeader({
       {/* 当たったか（12/19 渡辺さん「A ものさしの札 2 枚」）：一言 → ものさしの上の予報（枠の点）と実績（塗りの点）→ 根拠。
           実績は、予報と同じ範囲の値（府県：最高 9〜18時・最低 0〜9時、週間：1 日）。 */}
       <div className="fh-hit">
-        <HitTile label={ranged ? JMA_MAX.label : "最高気温"} tone={DATA.hot} fc={mx} actual={a ? aMax : null} before={prev?.values ? numOf(prev.values.max) : null} />
-        <HitTile label={ranged ? JMA_MIN.label : "最低気温"} tone={DATA.cold} fc={mn} actual={a ? aMin : null} before={prev?.values ? numOf(prev.values.min) : null} />
+        <HitTile label={ranged ? JMA_MAX.label : "最高気温"} tone={DATA.hot} fc={mx} actual={a ? aMax : null} before={prev?.values ? numOf(prev.values.max) : null} between="毎正時の最高〜日の最高" />
+        <HitTile label={ranged ? JMA_MIN.label : "最低気温"} tone={DATA.cold} fc={mn} actual={a ? aMin : null} before={prev?.values ? numOf(prev.values.min) : null} between="日の最低〜毎正時の最低" />
       </div>
       <div className="fh-split-meta fh-actual-meta">
         {dayIcon && <span className="fh-split-pic">{dayIcon}</span>}
@@ -235,6 +256,7 @@ export function SplitHeader({
             過ぎた日は、読み込み中・取れなかった・時間が欠けた・記録が無い、を分けて言う。 */}
         {!done && <span className="fh-lead">{actualLead(when, hoursState, hours.length ? hours[hours.length - 1].h : null, hours.length)}</span>}
         {/* 値が無いわけ（2026-11-19）：今日はその範囲がまだ終わっていない。過ぎた日は時間ごとの値がそろわない */}
+        {poor && <span className="fh-lead">資料不足の値があるので、予報とは比べません</span>}
         {!done && a && aMax == null && (
           <span className="fh-lead">
             {when === "today" ? (ranged ? "最高（9〜18時）は18時まで決まらない" : "最高はその日が終わるまで決まらない") : "最高は時間ごとの値がそろわず決められない"}

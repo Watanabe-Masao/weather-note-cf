@@ -10,6 +10,15 @@ import { P } from "./params";
 import type { Insight } from "./types";
 import { f1 } from "./words";
 
+/**
+ * 実績：1 つの数か、幅（lo〜hi。その間のどこかとしか言えない）。府県の最高（9〜18時）・最低（0〜9時）は、毎正時の値と日の値で
+ * はさんだ幅（shared/forecastCompare.ts actualRange、12/20 渡辺さん「B 幅ではさんで言う」）。
+ */
+export type ActualValue = number | { lo: number; hi: number };
+const ends = (a: ActualValue) => (typeof a === "number" ? { lo: a, hi: a } : a);
+/** 「12.4」「12.4〜12.9」。 */
+const av = (a: ActualValue) => (ends(a).lo === ends(a).hi ? f1(ends(a).lo) : `${f1(ends(a).lo)}〜${f1(ends(a).hi)}`);
+
 /** 1つの発表（発表あり、その日の値あり）。 */
 export interface IssueSlot {
   /** 「前日17時」「7日前11時」「当日5時」。 */
@@ -28,7 +37,7 @@ export interface IssueInput {
   /** 選んでいる発表（上の枠と同じ）。 */
   focus: IssueSlot | null;
   /** 選んでいる発表と同じ範囲の実績（上の枠の右と同じ値。府県：最高（9〜18時）・最低（0〜9時）、週間：日最高・日最低）。 */
-  actual: { max: number | null; min: number | null } | null;
+  actual: { max: ActualValue | null; min: ActualValue | null } | null;
   /** 発表の種類ごとの、同じ範囲の最高の実績（いちばん近かった発表を選ぶため）。 */
   actualMaxOf: Partial<Record<IssueSlot["kind"], number | null>>;
   /** 今日：ここまでの観測（何時までで、その最高）。 */
@@ -40,14 +49,24 @@ export interface IssueInput {
 /** 気象庁の予報の気温も、実績と同じ小数1桁（design-system 3章「20.0」、docs/data-selection.md DS-08、12/1）。 */
 const fc = (v: number) => f1(v);
 const d1 = (a: number, b: number) => +(+a.toFixed(1) - +b.toFixed(1)).toFixed(1);
-/** 「ほぼ予報どおり」「0.9℃低かった」。d は 実績 − 予報。 */
-const hit = (d: number) => (Math.abs(d) < WORD_BOUNDS.nearSame ? "ほぼ予報どおり" : `予報より${f1(Math.abs(d))}℃${d > 0 ? "高かった" : "低かった"}`);
-
-/** 札（発表と実績のものさしの札）でも同じ線・同じ言葉で言う：差 WORD_BOUNDS.nearSame 未満は「ほぼ予報どおり」、ほかは差の大きさと向き。 */
-export function hitOf(actual: number, forecast: number): { near: true } | { near: false; abs: string; dir: "高かった" | "低かった" } {
-  const d = d1(actual, forecast);
-  return Math.abs(d) < WORD_BOUNDS.nearSame ? { near: true } : { near: false, abs: f1(Math.abs(d)), dir: d > 0 ? "高かった" : "低かった" };
+/**
+ * 札（発表と実績のものさしの札）と結論の文は、同じ線・同じ言葉で言う：差 WORD_BOUNDS.nearSame 未満は「ほぼ予報どおり」、ほかは差の大きさと向き。
+ * 実績が幅のときは、幅の両端が同じ答えになるときだけ言う（near: null＝言い切れない）。差の大きさも幅で言う。
+ */
+export function hitOf(actual: ActualValue, forecast: number): { near: true } | { near: false; abs: string; dir: "高かった" | "低かった" } | { near: null } {
+  const { lo, hi } = ends(actual);
+  const ds = [d1(lo, forecast), d1(hi, forecast)];
+  const side = (d: number) => (Math.abs(d) < WORD_BOUNDS.nearSame ? 0 : d > 0 ? 1 : -1);
+  if (side(ds[0]) !== side(ds[1])) return { near: null };
+  if (side(ds[0]) === 0) return { near: true };
+  const [a, b] = ds.map((d) => Math.abs(d)).sort((x, y) => x - y);
+  return { near: false, abs: a === b ? f1(a) : `${f1(a)}〜${f1(b)}`, dir: ds[0] > 0 ? "高かった" : "低かった" };
 }
+/** 「ほぼ予報どおり」「予報より0.9℃低かった」「予報より1.1〜1.6℃低かった」「予報どおりか言い切れない」。 */
+const hit = (actual: ActualValue, forecast: number) => {
+  const h = hitOf(actual, forecast);
+  return h.near ? "ほぼ予報どおり" : h.near === null ? "予報どおりか言い切れない" : `予報より${h.abs}℃${h.dir}`;
+};
 
 export function issueInsights(x: IssueInput): Insight[] {
   const out: Insight[] = [];
@@ -60,16 +79,18 @@ export function issueInsights(x: IssueInput): Insight[] {
     const says: string[] = [];
     const facts: Record<string, number | string> = {};
     if (f.max != null && x.actual.max != null) {
-      parts.push([`最高気温${fc(f.max)}℃`, `最高気温${f1(x.actual.max)}℃`].join("|"));
-      says.push(`最高気温は${hit(d1(x.actual.max, f.max))}`);
+      parts.push([`最高気温${fc(f.max)}℃`, `最高気温${av(x.actual.max)}℃`].join("|"));
+      says.push(`最高気温は${hit(x.actual.max, f.max)}`);
       facts.fMax = f.max;
-      facts.aMax = x.actual.max;
+      facts.aMax = ends(x.actual.max).lo;
+      if (ends(x.actual.max).hi !== ends(x.actual.max).lo) facts.aMaxHi = ends(x.actual.max).hi;
     }
     if (f.min != null && x.actual.min != null) {
-      parts.push([`最低気温${fc(f.min)}℃`, `最低気温${f1(x.actual.min)}℃`].join("|"));
-      says.push(`最低気温は${hit(d1(x.actual.min, f.min))}`);
+      parts.push([`最低気温${fc(f.min)}℃`, `最低気温${av(x.actual.min)}℃`].join("|"));
+      says.push(`最低気温は${hit(x.actual.min, f.min)}`);
       facts.fMin = f.min;
-      facts.aMin = x.actual.min;
+      facts.aMin = ends(x.actual.min).lo;
+      if (ends(x.actual.min).hi !== ends(x.actual.min).lo) facts.aMinHi = ends(x.actual.min).hi;
     }
     if (parts.length) {
       const fcSide = parts.map((p) => p.split("|")[0]).join("・");
