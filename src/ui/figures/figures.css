@@ -71,6 +71,18 @@ circle.day-curve-now { stroke-width: var(--stroke-focus); }
 .issue-v { display: grid; justify-items: center; font-family: var(--font-numeric); font-size: var(--size-base); line-height: 1.2; white-space: nowrap; }
 .issue-v b { font-weight: var(--weight-bold); }
 .issue-v small { font-weight: var(--weight-regular); font-size: var(--size-xs); }
+.issue-table { grid-template-rows: auto auto; }
+.issue-kind { grid-row: 1; margin: 0 var(--space-1); padding-bottom: var(--space-1); border-bottom: var(--stroke-hair) solid var(--line-strong); font-size: var(--size-xs); line-height: 1.4; color: var(--ink-secondary); text-align: center; white-space: nowrap; overflow: hidden; }
+.issue-col { grid-row: 2; }
+.issue-col.actual { grid-row: 1 / span 2; align-content: end; margin-left: var(--space-2); }
+button.issue-v { width: 100%; margin: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; }
+button.issue-v[data-on] { box-shadow: 0 0 0 var(--stroke-select) var(--ink-primary); }
+.issue-col.none { grid-template-rows: auto 1fr; }
+.issue-none { display: grid; place-items: center; align-self: stretch; justify-self: stretch; margin: 0 var(--space-1); border: var(--stroke-hair) dashed var(--line-strong); border-radius: var(--radius-md); font-size: var(--size-xs); line-height: 1.3; color: var(--ink-secondary); text-align: center; writing-mode: vertical-rl; }
+.issue-move[data-band] { display: flex; justify-content: center; }
+.issue-move[data-band] small { letter-spacing: -0.04em; }
+.issue-note { display: grid; gap: var(--space-1); font-family: var(--font-family); }
+.issue-note span + span { color: var(--ink-secondary); }
 .issue-col.rows { justify-items: start; padding-right: var(--space-2); }
 .issue-row { font-family: var(--font-family); font-size: var(--size-xs); color: var(--ink-secondary); line-height: calc(var(--size-base) * 1.2); }
 .issue-move small { color: var(--ink-secondary); }

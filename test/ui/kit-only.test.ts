@@ -24,6 +24,8 @@ const ALLOWED: Record<string, number> = {
   "ui/TyphoonSheet.tsx": 4,
   "ui/ShortHistoryBoard.tsx": 2,
   "ui/forecastHistory/DayRows.tsx": 1,
+  // 出した日ごとの表：数のますを押す（ますそのものを押して、発表元と印が無いわけの吹き出し。12/20）。
+  "ui/forecastHistory/IssueTable.tsx": 1,
   // 週間天気予報の表：日の列を押す（列そのものを押す、カレンダーと同じ）。
   "ui/forecastHistory/IssueWeek.tsx": 1,
   "ui/SunTestBoard.tsx": 3,
