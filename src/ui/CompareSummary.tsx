@@ -62,6 +62,8 @@ interface Props {
   onStep?: (days: number) => void;
   /** Tap a date to pick it from the calendar. */
   pick?: (side: CalendarSide) => void;
+  /** 押して選べる側（既定は両方）。今日のページは比較の側だけ（今日は動かさない）。 */
+  pickSides?: readonly CalendarSide[];
   /** 比較の「まとめ」（12/10 渡辺さん a、見本）：仲間ごとに見出しを付けて、全部の項目を並べる。 */
   all?: boolean;
   /**
@@ -131,11 +133,11 @@ function useCollapsed(): [boolean, (v: boolean) => void] {
   ];
 }
 
-export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, all = false, face = "table", top, bottom, noTiles = false }: Props) {
+export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, pickSides = ["target", "compare"], all = false, face = "table", top, bottom, noTiles = false }: Props) {
   const swipe = useSwipeDays(onStep);
   /** A date that opens its calendar when tapped (a button only when picking is offered). */
   const dateButton = (side: "target" | "compare", children: ReactNode) =>
-    pick ? (
+    pick && pickSides.includes(side) ? (
       <button
         className="cs-date-btn"
         onClick={(e) => {
