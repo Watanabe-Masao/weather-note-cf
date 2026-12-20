@@ -120,7 +120,7 @@ function Summary({ store, station, target, partner }: Props) {
       {most >= 0 && (vs[most] === 0 || same) && (
         <p className="band-most">
           {vs[most] === 0 ? (
-            "どの時間区分も比較日とほぼ同じ"
+            "どの時間区分も比較日と同じ（1℃ 単位）"
           ) : (
             <>
               どの時間区分も比較日より

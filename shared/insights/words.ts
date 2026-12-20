@@ -19,10 +19,9 @@ export const s1 = (v: number) => roundJma(v, 1);
 export const shown = (_row: WeatherRow, v: number) => f1(v);
 /** 画面用の差（数と単位の正本 N9）：表の差（src/design/format.ts signedDiff）と同じ、小数1桁に丸めた値どうしの差。解析の差には使わない。 */
 export const diff = (a: number, b: number) => roundJma(roundJma(a, 1) - roundJma(b, 1), 1);
-/** 短い形の差：「+4.0℃」「−2.1℃」。same 未満は「ほぼ同じ」。 */
-export const signed = (d: number, same = 0) => (Math.abs(d) < same || d === 0 ? "ほぼ同じ" : `${d > 0 ? "+" : "−"}${f1(Math.abs(d))}℃`);
+/** 短い形の差：「+4.0℃」「−2.1℃」「±0.0℃」（差 0 も数で。12/20 渡辺さん「ほぼ同じは数と一緒に」：前は差 0 を「ほぼ同じ」と言っていた）。 */
+export const signed = (d: number) => (d === 0 ? `±${f1(0)}℃` : `${d > 0 ? "+" : "−"}${f1(Math.abs(d))}℃`);
+/** 差の大きさが WORD_BOUNDS.nearSame 未満か（「ほぼ同じ」を添える）。差 0 は「同じ」で、ここには入れない。 */
+export const nearSame = (d: number) => d !== 0 && Math.abs(d) < WORD_BOUNDS.nearSame;
 export const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 export const ord = (k: number) => (k === 1 ? "いちばん" : `${k}番目に`);
-/** 「昨日より6.3℃低く」「先週の日曜とほぼ同じ」。last は文の終わりの形。 */
-export const versus = (who: string, d: number, last: boolean, same = WORD_BOUNDS.nearSame) =>
-  Math.abs(d) < same ? `${who}とほぼ同じ${last ? "" : "で"}` : `${who}より${f1(Math.abs(d))}℃${d > 0 ? (last ? "高い" : "高く") : last ? "低い" : "低く"}`;

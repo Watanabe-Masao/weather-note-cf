@@ -2,7 +2,7 @@
 // 正本：shared/wpe/ledger.ts の WORD_BOUNDS.nearSame（2 つの日の気温の差の大きさがこれ未満なら「ほぼ同じ」）。
 // 見張り（画面と言葉のファイル src・shared）：
 //   1. コメントの外に「ほぼ同じ」「ほぼ予報どおり」を書くファイルは、WORD_BOUNDS.nearSame を読むか、その線で言葉を作る所
-//      （shared/insights/day.ts・issue.ts の言葉の関数）から受け取る。自前の線で「ほぼ同じ」と言うと落ちる。
+//      （shared/insights/day.ts・issue.ts の言葉の関数、words.ts の nearSame）から受け取る。自前の線で「ほぼ同じ」と言うと落ちる。
 //   2. 別の意味の「ほぼ同じ」と、まだ直していない所は EXCEPT に why と一緒に載せる。今も書いていること（使わなくなったら外す）。
 //   3. 線の数は 1 か所だけ：shared/insights/params.ts に「ほぼ同じ」の線（flow.same・aheadSame・issue.hit）が戻っていない。
 // 見ないもの：線を読んだうえで別の比べに使うこと（人が読んで止める）、docs と試験。
@@ -35,10 +35,12 @@ const WORD = /ほぼ同じ|ほぼ予報どおり/;
 const EXCEPT: Record<string, string> = {
   "src/ui/MoonSheet.tsx": "月の暦の値が場所でほぼ変わらないという説明。気温の差の言葉ではない",
   "src/flows/screenFlows.ts": "β の好みの指数の、前の自分との差（PAST_DIFF_MIN）。気温の差の言葉ではない",
-  "src/ui/BandMap.tsx": "時間区分ごとの差を整数に丸めて 0 のとき「ほぼ同じ」。線が 1℃ でなく丸め（0.5℃）。PR 2（数と一緒に言う）で直す",
-  "shared/insights/words.ts": "signed は差がちょうど 0 でも「ほぼ同じ」と言う（same の既定 0）。PR 2 で「同じ」に直す。versus の既定は nearSame",
 };
-const readsLine = (src: string) => src.includes("WORD_BOUNDS.nearSame") || /from\s+["'][./]*(?:\.\.\/)*(?:shared\/)?insights\/(?:day|issue)["']/.test(src);
+const readsLine = (src: string) =>
+  src.includes("WORD_BOUNDS.nearSame") ||
+  /from\s+["'][./]*(?:\.\.\/)*(?:shared\/)?insights\/(?:day|issue)["']/.test(src) ||
+  // 線で決める関数 nearSame（shared/insights/words.ts）を読む。
+  /import\s*\{[^}]*\bnearSame\b[^}]*\}\s*from\s+["'](?:\.\/|[./]*insights\/)words["']/.test(src);
 
 describe("「ほぼ同じ」の線は 1 か所", () => {
   const all = [...files("src"), ...files("shared")];
