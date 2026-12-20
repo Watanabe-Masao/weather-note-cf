@@ -155,14 +155,16 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
         figure={
           <IssueTable
             slots={slots}
+            day={date}
+            station={station}
             actual={when === "past" && a ? (kind) => rangedTemps(kind, a, aPrev) : undefined}
             rain={when === "past" && dayRow && dayRow.type !== "forecast" && typeof dayRow.rain === "number" ? dayRow.rain : null}
             icon={dayRow && dayRow.type !== "forecast" ? <DayWeatherIcon row={dayRow} station={station} size={FIGURE.issueTable.icon} /> : null}
             label="予報を出した日ごとの天気・最高・最低・降水確率"
           />
         }
-        basis="列＝予報を出した日"
-        note="▲▼＝前の発表から"
+        basis="列＝予報を出した日。数に触れると発表元"
+        note="▲▼＝前の日から"
       />
       <ChangeList changes={changes} pairs={pairs} onPick={pickByHand} />
       <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} rainAt={rainAtPoint} />
