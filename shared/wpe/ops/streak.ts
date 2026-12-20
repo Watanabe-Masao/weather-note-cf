@@ -37,6 +37,7 @@
 //     R4-07（同）：疑問値（#）は確定的な演算に使わない（doubtful: "exclude"。分からない日になり、理由は excluded の why "doubtful"）。
 //   打ち切りの値は外す（分からない日）：雨の「以上」の値でも成り立つと決めない（agg.count と同じ、慎重な側）。
 import { defineOp, type Point } from "../op";
+import { runBack } from "./runBack";
 
 /** 次の日（YYYY-MM-DD）。shared/dates.ts を読まない（演算が読む WPE の外のファイルは許した一覧だけ：test/wpe/m6-version.test.ts C-08b）。 */
 const nextDay = (t: string) => new Date(Date.parse(`${t}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
@@ -73,26 +74,10 @@ export const aggStreak = defineOp({
       const x = byT.get(t);
       return x ? x.v >= p.atLeast === want : null;
     };
-    let n = 0;
-    let sure = true;
-    let unknownDays = 0;
-    let edge: string | null = null;
-    let most = 0;
-    for (let i = s.points.length - 1; i >= 0; i--) {
-      const t = s.points[i].t;
-      const st = stateOf(t);
-      if (st === false) {
-        edge = t;
-        break;
-      }
-      most++;
-      if (st === null) {
-        unknownDays++;
-        sure = false;
-      } else if (sure) n++;
-    }
-    const exact = edge != null && unknownDays === 0;
-    const claim = { n, ...(edge != null ? { most, edge } : {}), unknownDays, expected: s.points.length, used: pts.length };
+    const r = runBack(s.points.map(({ t }) => ({ t, state: stateOf(t) })));
+    const claim = { n: r.n, ...(r.edge != null ? { most: r.most, edge: r.edge } : {}), unknownDays: r.unknownDays, expected: s.points.length, used: pts.length };
+    const exact = r.exact;
+    const edge = r.edge ?? null;
     return { claim, ...(exact ? {} : { lower: ["n"], ...(edge != null ? { upper: ["most"] } : {}) }), __full: true };
   },
 });
