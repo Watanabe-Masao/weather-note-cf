@@ -6,6 +6,7 @@ import { meaningOf } from "./ledger";
 import { allowedMissing, PERIOD_DAYS } from "./needed";
 import { opName, run, usable } from "./op";
 import { jst } from "./public";
+import { meetsLine } from "./ops/agg";
 import { dayDelta, type DayStep, dayStepsOf } from "./ops/dayDelta";
 import { OPS } from "./registry";
 import { type DayFacts, type DayRow, seriesOfDayRows } from "./series";
@@ -179,10 +180,10 @@ export function pairDiffOf(
   const usedA = sa.points.filter((_, i) => paired[i]).map((p) => p.t);
   const usedB = sb.points.filter((_, i) => paired[i]).map((p) => p.t);
   const provisional = [...new Set([...usedA.filter((t) => provA.has(t)), ...usedB.filter((t) => provB.has(t))])].sort();
-  // 数えた日：演算と同じ使える点（usable）の上で、同じ閾値（台帳の params）以上の日。日数の意味だけ。
-  const atLeast = (params as Record<string, number>).atLeast;
-  const countedOf = (s: Series) => usable(masked(s), op).points.filter((p) => p.v >= atLeast).map((p) => p.t);
-  const countedAB = op.id === "agg.count" && typeof atLeast === "number" ? { a: countedOf(sa), b: countedOf(sb) } : null;
+  // 数えた日：演算と同じ使える点（usable）の上で、演算と同じ線（台帳の params、meetsLine）を満たす日。日数の意味だけ。
+  const line = params as { value?: number; below?: number };
+  const countedOf = (s: Series) => usable(masked(s), op).points.filter((p) => meetsLine(p.v, { value: line.value!, below: line.below ?? 0 })).map((p) => p.t);
+  const countedAB = op.id === "agg.count" && typeof line.value === "number" ? { a: countedOf(sa), b: countedOf(sb) } : null;
   if (countedAB && (countedAB.a.length !== a || countedAB.b.length !== b)) throw new Error(`組でそろえた差：数えた日が日数と合わない（${meaning}）`);
   const counted = countedAB ? { counted: countedAB } : {};
   return { answer, result: { a, b, d: a - b, pairs, expected, used: { a: usedA, b: usedB, provisional }, ...counted } };
