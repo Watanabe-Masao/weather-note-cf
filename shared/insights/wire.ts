@@ -4,6 +4,7 @@
 // Worker は形と範囲を確かめ（外れたら断る）、shared/insights の同じコードでルールの文を作り直してから AI に渡す。
 // 第三者が AI を好きな文で動かす道を作らない。台風の文（自由な文）は送れないので、台風の日は言い回しを頼まない。
 import { addDays, isDay } from "../dates";
+import { roundJma } from "../numbers";
 import type { WeatherRow } from "../types";
 import type { DayInput, PairInput, Sky } from "./types";
 import { fromWireX1, toWireX1, type WireX1 } from "../x1/wire";
@@ -43,6 +44,11 @@ export interface WireDayInput {
   days: WireDay[];
   /** 前後の日との比べの材料（版 3 から。無ければ X1 の比べだけを止める）。 */
   x1?: WireX1;
+  /**
+   * 今日だけ：今の観測の気温（DayInput.nowTemp、小数 1 桁）。明日の朝を「まで下がる」と言うかの決め手（shared/nextMorning.ts、保守 12/20）。
+   * 版は上げない（どの版でも省いてよい項目。無い古い形の送りでは、下がるとは言わない側になる）。今日でない日には送れない。
+   */
+  now?: number;
 }
 
 export interface WirePairInput {
@@ -101,7 +107,8 @@ export function toWireDay(row: WeatherRow | null): WireDay | null {
 export function toWire(x: DayInput): WireDayInput {
   const rows = [...x.before, x.row, ...x.after].filter((r): r is WeatherRow => !!r);
   const days = rows.map((r) => toWireDay(r)!);
-  return x.x1 ? { v: 3, scope: "day", date: x.date, today: x.today, days, x1: toWireX1(x.x1) } : { v: WIRE_V, scope: "day", date: x.date, today: x.today, days };
+  const now = x.date === x.today && x.nowTemp != null && Number.isFinite(x.nowTemp) ? { now: roundJma(x.nowTemp, 1) } : {};
+  return x.x1 ? { v: 3, scope: "day", date: x.date, today: x.today, days, x1: toWireX1(x.x1), ...now } : { v: WIRE_V, scope: "day", date: x.date, today: x.today, days, ...now };
 }
 
 export function toWirePair(x: PairInput, name: WirePairInput["name"], year: boolean): WirePairInput {
@@ -163,9 +170,16 @@ export function fromWire(body: unknown): { scope: "day"; input: DayInput } | { s
       if (typeof got === "string") bad(got);
       x1 = got as Exclude<typeof got, string>;
     }
+    // 今の観測の気温：今日の送りだけ、気温と同じ範囲で受ける（無ければ null：明日の朝は下がるとは言わない）。
+    let nowTemp: number | null = null;
+    if (b.now != null) {
+      if (date !== b.today) bad("今の気温は今日の送りだけです。");
+      if (typeof b.now !== "number" || !Number.isFinite(b.now) || b.now < FIELDS.max[0] || b.now > FIELDS.max[1]) bad("今の気温が範囲の外です。");
+      nowTemp = roundJma(b.now as number, 1);
+    }
     return {
       scope: "day",
-      input: { date, today: b.today as string, row: at(0), prev: at(-1), next: at(1), prevWeek: at(-7), nextWeek: at(7), before: sorted.filter((r) => r.date < date), after: sorted.filter((r) => r.date > date), typhoon: null, rest: null, x1 },
+      input: { date, today: b.today as string, row: at(0), prev: at(-1), next: at(1), prevWeek: at(-7), nextWeek: at(7), before: sorted.filter((r) => r.date < date), after: sorted.filter((r) => r.date > date), typhoon: null, rest: null, x1, nowTemp },
     };
   }
   if (b.scope === "pair") {

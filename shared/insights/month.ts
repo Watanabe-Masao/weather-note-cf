@@ -6,23 +6,31 @@ import type { WeatherRow } from "../types";
 import type { DayInput, Insight } from "./types";
 import { cap, diff, f1, n, ord, shown, signed } from "./words";
 
-/** 最小二乗の直線：1日あたりの傾き・当てはまり（R²）・次の点（m 番目）の値。 */
+/** 最小二乗の直線：1日あたりの傾き・当てはまり（R²）・次の点（m 番目）の値。横軸は並びの番号（0, 1, 2, …）。 */
 /** ahead：最後の点からいくつ先を next にするか（ふだんは 1 つ先）。 */
 export function fitLine(ys: number[], ahead = 1): { slope: number; r2: number; next: number; mean: number } {
+  return fitLineAt(ys.map((_, i) => i), ys, ys.length - 1 + ahead);
+}
+
+/** 最小二乗の直線を、横軸 xs（日付からの日数など）で引く。next は横軸 at の位置の値。xs が 0, 1, …, m−1 なら fitLine と同じ答え。 */
+export function fitLineAt(xs: number[], ys: number[], at: number): { slope: number; r2: number; next: number; mean: number } {
   const m = ys.length;
-  const xm = (m - 1) / 2;
+  const xm = xs.reduce((s, q) => s + q, 0) / m;
   const ym = ys.reduce((s, q) => s + q, 0) / m;
   let sxy = 0;
   let sxx = 0;
   let syy = 0;
   ys.forEach((q, i) => {
-    sxy += (i - xm) * (q - ym);
-    sxx += (i - xm) ** 2;
+    sxy += (xs[i]! - xm) * (q - ym);
+    sxx += (xs[i]! - xm) ** 2;
     syy += (q - ym) ** 2;
   });
   const slope = sxx ? sxy / sxx : 0;
-  return { slope, r2: syy && sxx ? (sxy * sxy) / (sxx * syy) : 0, next: ym + slope * (m - 1 + ahead - xm), mean: ym };
+  return { slope, r2: syy && sxx ? (sxy * sxy) / (sxx * syy) : 0, next: ym + slope * (at - xm), mean: ym };
 }
+
+/** 日付 a から b までの日数（b − a）。どちらも UTC の 0 時なので割り切れる（丸めない）。 */
+const daysFrom = (a: string, b: string) => (Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000;
 
 export function dayMonth(x: DayInput): Insight[] {
   const out: Insight[] = [];
@@ -73,8 +81,10 @@ export function dayMonth(x: DayInput): Insight[] {
   const pm = n(x.prev?.max);
   if (pm != null) {
     const d = diff(max, pm);
+    // 差の列は暦で隣り合う 2 日だけで作る（12/12 D-05、月の概要の standoutsOf と同じ。保守 12/20 ⚠4）：前は欠けた日を詰めた並びの
+    // 隣どうしで差を取り、2 日分の差を「1日前からの下がり幅」として順位に入れていた。
     const steps: number[] = [];
-    for (let i = 1; i < before.length; i++) steps.push(diff(n(before[i].max)!, n(before[i - 1].max)!));
+    for (let i = 1; i < before.length; i++) if (before[i - 1].date === addDays(before[i].date, -1)) steps.push(diff(n(before[i].max)!, n(before[i - 1].max)!));
     if (Math.abs(d) >= P.month.step && steps.length) {
       const k = steps.filter((q) => (d < 0 ? q < d : q > d)).length + 1;
       if (k <= P.month.rank)
@@ -87,7 +97,7 @@ export function dayMonth(x: DayInput): Insight[] {
     }
   }
   // 流れ：前の30日の最高に直線を当てる。1週間あたりの傾きと、その線からのずれ。
-  const { line, perWeek, off, clear, obsDays } = trendOf(before, max);
+  const { line, perWeek, off, clear, obsDays } = trendOf(before, max, x.date);
   if (obsDays < P.month.minDays) {
     // 観測した日が足りなければ、流れの文は出さない（予報の日で埋めない）。
   } else if (clear) {
@@ -125,12 +135,14 @@ export function dayMonth(x: DayInput): Insight[] {
 /**
  * 前の30日の最高（key で最低も）の流れ（1週間あたりの傾き）と、その日の線からのずれ。はっきりした流れか（params.ts の境目）も。
  * 流れは観測した日だけで作る（12/14 渡辺さん b：先の日を見ると前の 30 日に予報の日が入り、「この1か月…平均は20.0℃」に予報が混ざっていた。
- * 過ぎた日の様子を言う文なので予報を混ぜない）。予報の日は前の 30 日の後ろにだけあるので、その数だけ線を先へ延ばして、その日の位置にする。
+ * 過ぎた日の様子を言う文なので予報を混ぜない）。線は見ている日（date）の位置まで延ばす（予報の日・欠けた日は横軸の日数に入るだけ）。
  * obsDays：流れに使った観測の日の数（呼ぶ側が要る日数を確かめる）。
  */
-export function trendOf(before: WeatherRow[], max: number, key: "max" | "min" | "temp" = "max") {
+export function trendOf(before: WeatherRow[], max: number, date: string, key: "max" | "min" | "temp" = "max") {
   const obs = before.filter((r) => r.type !== "forecast");
-  const line = fitLine(obs.map((r) => n(r[key])!), 1 + before.length - obs.length);
+  // 横軸は見ている日からの日数（保守 12/20 ⚠4）：前は並びの番号で引いたので、欠けた日があると時間が詰まり「1週間に◯℃」の 1 週間が
+  // 実際より長い期間になっていた。欠けの無い前の 30 日なら、並びの番号と同じ答え。その日の位置は 0（線をそこまで延ばす）。
+  const line = fitLineAt(obs.map((r) => daysFrom(date, r.date)), obs.map((r) => n(r[key])!), 0);
   const perWeek = +(line.slope * 7).toFixed(1);
   const off = +(max - line.next).toFixed(1);
   return { line, perWeek, off, obsDays: obs.length, clear: obs.length >= P.month.minDays && Math.abs(perWeek) >= P.month.slope && line.r2 >= P.month.r2 };
