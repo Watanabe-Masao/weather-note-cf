@@ -159,6 +159,10 @@
     "n": 1,
     "why": "WeekDetail から移しただけ（12/12 段1 月年 rd-1c。WeekDetail は 3 → 2、fmt は 1 → 0）。組が足りず差を出せないときの「—」"
   },
+  "src/monthWeek.ts#weekGroupText": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）。12/13 再審査 B-R2-05 で MonthReview の WeekDetail.show から移した（移すだけ）"
+  },
   "src/monthWeek.ts#weekText": {
     "n": 1,
     "why": "WeekDetail.fmt から移しただけ（12/12 段1 月年 rd-1c）。読み込み中か、使える値が 1 つも無い曜日の「—」（月の表と同じ）"
@@ -267,6 +271,10 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
+  "src/ui/DayBars.tsx#DayBars": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
   "src/ui/DayDetail.tsx#DayDetail": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
@@ -277,10 +285,6 @@
   },
   "src/ui/DayDetail.tsx#Parts": {
     "n": 6,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/DayBars.tsx#DayBars": {
-    "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
   "src/ui/DayGlance.tsx#GlanceTiles": {
@@ -363,10 +367,6 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
-  "src/ui/MonthReview.tsx#dayCardRow.cell": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった DayCard.one の 2 つを、12/13 F-05 で dayCardRow の 1 つにまとめた（増やさない。直したら減らす）"
-  },
   "src/ui/MonthReview.tsx#DayCard.time.f": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
@@ -406,6 +406,10 @@
   "src/ui/MonthReview.tsx#countShown": {
     "n": 2,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/MonthReview.tsx#dayCardRow.cell": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった DayCard.one の 2 つを、12/13 F-05 で dayCardRow の 1 つにまとめた（増やさない。直したら減らす）"
   },
   "src/ui/MonthReview.tsx#diffDays": {
     "n": 1,
@@ -487,10 +491,6 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
-  "src/ui/TempStanding.tsx#TempStanding": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
   "src/ui/TodaySplit.tsx#TodaySplit.cell": {
     "n": 4,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
@@ -566,9 +566,5 @@
   "src/ui/rainNow/RainNowBoard.tsx#Diag": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/monthWeek.ts#weekGroupText": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）。12/13 再審査 B-R2-05 で MonthReview の WeekDetail.show から移した（移すだけ）"
   }
 }

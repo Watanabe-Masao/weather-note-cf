@@ -1,16 +1,15 @@
 // 季節の歩み（「気温の立ち位置」の範囲［この季節］、12/11 渡辺さん 見本 v6 で OK）。上が基準の年（今の季節）、下が比べる年。
-// 2 つの図は同じ目盛り・同じ平年の線と「ふつうの幅」の帯。比べる年は横のスワイプ（と ‹ ›）で替える。
+// 2 つの図は同じ目盛り・同じ「ふつう」の帯と真ん中の線（shared/usual.ts：最近 5 年のこの時季。平年は使わない、12/20 渡辺さん）。比べる年は横のスワイプ（と ‹ ›）で替える。
 // 比べる年は、今年と同じ日々を濃く、そのあとを薄く描く。数は図の下の 1 つの表（今年・比べる年の同じ日々・差・比べる年の季節まるごと）。
 // 言葉の判定（「去年より暖かい」など）はしない。計算と決まりは shared/seasonWalk.ts。年の並び（1978 年から、YearStrip.tsx）は今年の図と比べる年の図の間。
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isInsufficient } from "../../shared/availability";
-import { NORMAL_SPREAD } from "../../shared/normalSpread";
 import { formatNumber } from "../../shared/numbers";
 import { dateIn, pairGap, runningGap, type SeasonDay, seasonGrid, seasonOf, yearStats } from "../../shared/seasonWalk";
 import type { WeatherRow } from "../../shared/types";
-import { r1, spreadRefAt } from "./tempStanding";
+import { usualScaleAt } from "../../shared/usual";
+import { r1 } from "./tempStanding";
 import { Priority } from "../data/plan";
-import type { Normals } from "../data/normals";
 import type { WeatherStore } from "../data/store";
 import { num } from "../design/format";
 import { Glyph, IconButton } from "./kit";
@@ -32,7 +31,6 @@ export function SeasonWalk({
   tk,
   color,
   rowOf,
-  normals,
 }: {
   store: WeatherStore | null;
   station: string;
@@ -42,7 +40,6 @@ export function SeasonWalk({
   tk: TempKey;
   color: string;
   rowOf: (d: string) => WeatherRow | null;
-  normals: Normals | null;
 }) {
   const season = seasonOf(end);
   const grid = useMemo(() => seasonGrid(season.startMonth), [season.startMonth]);
@@ -65,18 +62,16 @@ export function SeasonWalk({
     return () => store?.prefetch(station, [], "season");
   }, [store, station, baseDates, cmpDates, today]);
 
-  // 平年と帯は、その年に暦の日があれば引く（今年の先の日・予報の日にも。12/11 渡辺さん：予報も平年と比べられるように）。
+  // 帯と真ん中の線は、暦の日ごとに引く（今年の先の日・予報の日にも。12/11 渡辺さん：予報も比べられるように）。物差しは月日で決まる。
   // 値は観測だけ（useValue が false の日と予報の日は null）。数は観測の日だけで数える。
   const dayOf = (d: string | null, md: string, useValue = true): SeasonDay => {
-    const n0 = normals?.days.get(md)?.[tk];
     const row = d && useValue ? rowOf(d) : null;
     const v0 = num(row?.[tk]);
     const isFc = row?.type === "forecast";
     return {
       md,
       v: v0 == null || isFc ? null : r1(v0),
-      n: n0 == null ? null : r1(n0),
-      p: d ? spreadRefAt(NORMAL_SPREAD, station, tk, d)?.p ?? null : null,
+      s: usualScaleAt(station, tk, `2024-${md}`),
       ins: isInsufficient(row, tk) || undefined,
     };
   };
@@ -90,8 +85,8 @@ export function SeasonWalk({
     return row?.type === "forecast" && v != null ? r1(v) : null;
   });
   const same = endIdx < 0 ? 0 : endIdx + 1;
-  // 目盛りは 2 つの図で同じ：平年と薄い帯と、両方の年の値が全部入るように 5℃刻みで広げる。
-  const ext = [...base, ...cmp].flatMap((d) => [...(d.v != null ? [d.v] : []), ...(d.n != null && d.p ? [d.n - d.p[1], d.n + d.p[1]] : [])]);
+  // 目盛りは 2 つの図で同じ：薄い帯と、両方の年の値が全部入るように 5℃刻みで広げる。
+  const ext = [...base, ...cmp].flatMap((d) => [...(d.v != null ? [d.v] : []), ...(d.s ? [d.s.slight[0], d.s.slight[1]] : [])]);
   for (const v of fc) if (v != null) ext.push(v);
   const scale: [number, number] = ext.length ? [Math.floor((Math.min(...ext) - 1) / 5) * 5, Math.ceil((Math.max(...ext) + 1) / 5) * 5] : [0, 10];
   // 通算のずれ：今年は今日まで、比べる年は季節まるごと。目盛りは 2 つの図で同じ（両方の線が収まる幅、1℃ 刻み、少なくとも ±3℃）。
@@ -109,9 +104,8 @@ export function SeasonWalk({
   const sx = useRef<number | null>(null);
   const go = (d: number) => setBack((b) => Math.max(1, Math.min(maxBack, Math.min(b, Math.max(1, maxBack)) + d)));
 
-  if (endIdx < 0 || !normals) {
-    return <p className="ds-note">この季節：{normals ? "日付をそろえています" : "平年値を読み込んでいます"}</p>;
-  }
+  if (endIdx < 0) return <p className="ds-note">この季節：日付をそろえています</p>;
+  if (!base.some((d) => d.s)) return <p className="ds-note">この季節：この地点・この値には「ふつう」の物差しがまだありません</p>;
   return (
     <div className="sw">
       <Chart title={`今年（${span(season.startYear)}）`} sub={`${mdLabel(endMd)} まで・点線は予報`} days={base} upTo={endIdx} fc={fc} color={color} grid={grid} scale={scale} run={runBase} runSpan={runSpan} now />
@@ -127,7 +121,6 @@ export function SeasonWalk({
         baseGap={baseS.gap}
         cmpYear={cmpYear}
         color={color}
-        normals={normals}
         onPick={(y) => setBack(Math.max(1, season.startYear - y))}
       />
       <div
@@ -158,7 +151,7 @@ export function SeasonWalk({
           <thead>
             <tr>
               <th />
-              <th>平年との差</th>
+              <th>真ん中との差</th>
               <th>ふつう</th>
               <th>高め</th>
               <th>低め</th>
@@ -179,7 +172,7 @@ export function SeasonWalk({
         </table>
       </div>
       <p className="sw-foot">
-        帯は平年のまわりの「ふつうの幅」（濃い帯：平年との差がこの時季の半分の日に入る幅、薄い帯：8割の日）。平年は気象庁（1991〜2020）。高め・低めは、やや〜かなりをまとめた日数。差は両方に値のある同じ日だけで比べています。
+        濃い帯は「ふつう」（最近5年のこの時季に、半分の日が入る範囲）、薄い帯は8割の日が入る範囲、点線はその真ん中。差は真ん中との差。高め・低めは、やや〜かなりをまとめた日数。差は両方に値のある同じ日だけで比べています。
       </p>
     </div>
   );
@@ -255,9 +248,10 @@ function Chart({
     const up: string[] = [];
     const dn: string[] = [];
     days.forEach((d, i) => {
-      if (d.n == null || !d.p) return;
-      up.push(`${x(i).toFixed(1)} ${y(d.n + d.p[w]).toFixed(1)}`);
-      dn.unshift(`${x(i).toFixed(1)} ${y(d.n - d.p[w]).toFixed(1)}`);
+      if (!d.s) return;
+      const b = w ? d.s.slight : d.s.usual;
+      up.push(`${x(i).toFixed(1)} ${y(b[1]).toFixed(1)}`);
+      dn.unshift(`${x(i).toFixed(1)} ${y(b[0]).toFixed(1)}`);
     });
     return up.length ? `M${up.join("L")}L${dn.join("L")}Z` : "";
   };
@@ -282,7 +276,7 @@ function Chart({
           <b>{title}</b> <small>{sub}</small>
         </figcaption>
       )}
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title || "比べる年"}の気温と平年の図`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title || "比べる年"}の気温と、ふつうの帯の図`}>
         {ticks.map((v) => (
           <g key={v}>
             <line className="sw-grid" x1={L} x2={W - R} y1={y(v)} y2={y(v)} />
@@ -298,7 +292,7 @@ function Chart({
         ))}
         <path className="dg-stand-band" d={band(1)} />
         <path className="dg-stand-band" d={band(0)} />
-        <path className="sw-normal" d={line((i) => days[i].n, 0, N - 1)} />
+        <path className="sw-normal" d={line((i) => days[i].s?.mid ?? null, 0, N - 1)} />
         {!now && <path className="sw-val faint" d={line((i) => days[i].v, upTo, N - 1)} />}
         <path className="sw-val" d={line((i) => days[i].v, 0, upTo)} />
         {days.slice(0, upTo + 1).map((d, i) => (d.v == null ? null : <circle key={d.md} className={d.ins ? "sw-dot ins" : "sw-dot"} cx={x(i)} cy={y(d.v)} r={1.8} />))}
@@ -308,7 +302,7 @@ function Chart({
           {now ? "今日" : "同じ日"}
         </text>
       </svg>
-      <svg viewBox={`0 0 ${W} ${CH}`} role="img" aria-label="通算のずれ（季節の始まりからその日までの、平年との差の平均）">
+      <svg viewBox={`0 0 ${W} ${CH}`} role="img" aria-label="通算のずれ（季節の始まりからその日までの、ふつうの真ん中との差の平均）">
         <line className="sw-normal" x1={L} x2={W - R} y1={cy(0)} y2={cy(0)} />
         {runTicks.map((v) => (
           <g key={v}>
@@ -328,7 +322,7 @@ function Chart({
           </text>
         )}
         <text className="sw-ax" x={W - R} y={CH - 3} textAnchor="end">
-          通算のずれ（その日までの平年との差の平均）
+          通算のずれ（その日までの、真ん中との差の平均）
         </text>
       </svg>
     </figure>

@@ -1,11 +1,11 @@
 // 日ごとの概要の札（12/19 渡辺さん「日ごとの概要も変えたい」「気圧と空気用も作っておいた方が統一感出ます」）：今日の画面と同じ骨組み
 // （FactCard：何の話か → 答え → 図 → 根拠）と、ものさしつきの図（図の辞書 4.1a）。押すと下のグラフがその項目に（今までの札と同じ）。
 // 値と言葉は今までの札（GlanceTiles）と同じ所から読む：最高・最低・雨は日の主張、ほかは日の行と時間ごとの行。ここでは値を作らない。
-//   最高・最低＝点と帯（ふつうの幅＝平年値 ± その時季の散らばりの 50% 点。目盛りはこの 1 か月の幅）／降水＝時間の棒／日照・風・空気＝0 からの棒／
+//   最高・最低＝点と帯（ふつう＝最近 5 年のこの時季に半分の日が入る範囲、shared/usual.ts。目盛りはこの 1 か月の幅）／降水＝時間の棒／日照・風・空気＝0 からの棒／
 //   湿度＝輪／気圧＝折れ線（1 日の流れ）。
 import type { ReactNode } from "react";
 import { dayValueClaim } from "../../../shared/claims/day";
-import { NORMAL_SPREAD } from "../../../shared/normalSpread";
+import { usualScaleAt } from "../../../shared/usual";
 import { formatNumber, NO_VALUE } from "../../../shared/numbers";
 import { STORM } from "../../../shared/storm";
 import type { WeatherRow } from "../../../shared/types";
@@ -16,7 +16,6 @@ import { claimValueText, dayRainWord, tap } from "../../claimWords";
 import { airInRange, useAir } from "../../data/air";
 import { hoursFieldWord } from "../../data/dayStates";
 import { dayInputOf } from "../../data/insightInput";
-import { useNormals } from "../../data/normals";
 import type { WeatherStore } from "../../data/store";
 import { shownDayLength, shownSun } from "../../data/sun";
 import { digitsOf, formatValue, num, UNIT } from "../../design/format";
@@ -27,7 +26,6 @@ import { FactCard } from "../figures/FactCard";
 import { AmountBars, AmountPair, FlowFigure, PositionFigure, ShareRing } from "../figures/figures";
 import { niceScale } from "../figures/scale";
 import { useRadarText } from "../rainNow/RainNowCard";
-import { r1, spreadRefAt } from "../tempStanding";
 import { axisOf } from "../todayAnswer/tiles";
 import { plainWhy, rangeText, tempHead, tempText } from "./tileWords";
 
@@ -39,7 +37,6 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
   const hv = store?.getHours(station, date);
   const hours = hv?.state === "ready" && hv.rows.length ? hv.rows : null;
   const hourOf = (k: "rain" | "pressure") => HOURS.map((n) => num(hours?.find((h) => h.n === n)?.[k]));
-  const normals = useNormals(station);
   const air = useAir(station, date, true);
   const radar = useRadarText(station);
   const press = (it: Item) => ({ on: item === it, onPick: () => onPick(it) });
@@ -49,9 +46,8 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
   const ok = (r: WeatherRow, k: "max" | "min") => (r.quality?.[k] === "insufficient" ? null : num(r[k]));
   const month = [...dayInputOf(store, station, date, today, null).before.filter((r) => r.type !== "forecast"), row];
   const bandOf = (k: "max" | "min") => {
-    const n = normals?.days.get(date.slice(5))?.[k];
-    const ref = spreadRefAt(NORMAL_SPREAD, station, k, date);
-    return n == null || !ref ? null : { lo: r1(n) - ref.p[0], hi: r1(n) + ref.p[0] };
+    const s = usualScaleAt(station, k, date);
+    return s ? { lo: s.usual[0], hi: s.usual[1] } : null;
   };
   // この 1 か月の幅：範囲の端は切り捨て・切り上げをせず、表示の桁（0.1℃）で言う（全体レビュー D-07）。下の端は最低、上の端は最高から。
   const span = { lo: axisOf(month.map((r) => ok(r, "min")), 0)?.lo ?? null, hi: axisOf(month.map((r) => ok(r, "max")), 0)?.hi ?? null };

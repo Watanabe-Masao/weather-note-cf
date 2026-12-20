@@ -6,12 +6,13 @@ import { verifyLine } from "../shared/insights/verify";
 import { verifyReview } from "../shared/reviewText";
 import { NORMALS_PERIOD, spreadRefAt } from "../shared/wpe/ops/standing";
 import { NORMAL_SPREAD } from "../shared/normalSpread";
-import { NORMAL_STEPS, placeWord } from "../src/ui/tempStanding";
+import { USUAL_WORDS } from "../shared/usual";
+import { placeWord } from "../src/ui/tempStanding";
 
 describe("統計の判定の言葉（shared/judgement.ts）", () => {
   it("判定の言葉を見分け、記述の言葉は通す", () => {
     for (const w of ["異常な暑さ", "極端に少ない", "記録的な大雨", "観測史上いちばん", "めったにない", "珍しい寒さ"]) expect(hasStatJudgement(w), w).toBe(true);
-    for (const w of [...NORMAL_STEPS, "いちばん高い", "高い方から3番目", "5年の幅の中", "5年のどの年より高い", "ここ5年より 1.2℃ 高い"]) expect(hasStatJudgement(w), w).toBe(false);
+    for (const w of [...USUAL_WORDS, "いちばん高い", "高い方から3番目", "5年の幅の中", "5年のどの年より高い", "ここ5年より 1.2℃ 高い"]) expect(hasStatJudgement(w), w).toBe(false);
     expect(hasStatJudgement(placeWord([1, 2, 3], 3))).toBe(false);
   });
 });

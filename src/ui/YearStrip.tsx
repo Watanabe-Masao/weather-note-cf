@@ -1,12 +1,11 @@
-// 年の並び（季節の歩みの中、12/11 渡辺さん 見本 v6 で OK）：1978 年からの各年を、今年と同じ日々の「平年との差の平均」で 1 列に並べる。
+// 年の並び（季節の歩みの中、12/11 渡辺さん 見本 v6 で OK）：1978 年からの各年を、今年と同じ日々の「ふつうの真ん中との差の平均」で 1 列に並べる（物差しは shared/usual.ts、12/20）。
 // 今年は色の大きな点、比べている年は輪。点を押すと、その年が比べる年になる。順位の言葉は出さない（位置だけ）。
 // 並べるのは、同じ日々が全部そろった年だけ（欠け・資料不足のある年は外して数を添える。箱をそろえる：shared/seasonWalk.ts）。
 import { formatNumber } from "../../shared/numbers";
 import { INS_BIT, type SeasonHistoryResponse } from "../../shared/seasonHistory";
 import { dateIn, type SeasonDay, yearStats } from "../../shared/seasonWalk";
-import { NORMAL_SPREAD } from "../../shared/normalSpread";
-import { r1, spreadRefAt } from "./tempStanding";
-import type { Normals } from "../data/normals";
+import { usualScaleAt } from "../../shared/usual";
+import { r1 } from "./tempStanding";
 
 type TempKey = "max" | "min" | "temp";
 const W = 340;
@@ -28,7 +27,6 @@ export function YearStrip({
   baseGap,
   cmpYear,
   color,
-  normals,
   onPick,
 }: {
   history: SeasonHistoryResponse | null;
@@ -42,7 +40,6 @@ export function YearStrip({
   baseGap: number | null;
   cmpYear: number;
   color: string;
-  normals: Normals;
   onPick: (year: number) => void;
 }) {
   if (!history?.supported || !history.years?.length) {
@@ -64,8 +61,7 @@ export function YearStrip({
       need++;
       const d = by.get(md);
       const v = d ? (d[col] as number | null) : null;
-      const n = normals.days.get(md)?.[tk];
-      days.push({ md, v: v == null ? null : r1(v), n: n == null ? null : r1(n), p: spreadRefAt(NORMAL_SPREAD, station, tk, date)?.p ?? null, ins: d ? (d[4] & bit) !== 0 || undefined : undefined });
+      days.push({ md, v: v == null ? null : r1(v), s: usualScaleAt(station, tk, date), ins: d ? (d[4] & bit) !== 0 || undefined : undefined });
     }
     const s = yearStats(days);
     if (s.gap == null || s.days < need) {
@@ -97,10 +93,10 @@ export function YearStrip({
       <figcaption>
         <b>年の並び</b>{" "}
         <small>
-          同じ {md(grid[0])}〜{md(grid[endIdx])} の平年との差。点を押すとその年と比べる
+          同じ {md(grid[0])}〜{md(grid[endIdx])} の、ふつうの真ん中との差。点を押すとその年と比べる
         </small>
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${first ?? ""}年からの各年の、同じ日々の平年との差の並び`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${first ?? ""}年からの各年の、同じ日々のふつうの真ん中との差の並び`}>
         <line className="sw-normal" x1={x(0)} x2={x(0)} y1={6} y2={74} />
         {ticks.map((v) => (
           <text key={v} className="sw-ax" x={x(v)} y={90} textAnchor="middle">

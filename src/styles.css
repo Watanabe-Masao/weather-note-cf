@@ -6498,34 +6498,14 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* 気温の立ち位置（#646）：範囲の日の棒、平均・中央値の線、ふつうの幅の帯、触った日の欄、統計値の欄。 */
 .dg-stand { padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-soft); display: grid; gap: var(--space-2); min-width: 0; }
 .dd-stats .dg-stand { padding-top: 0; border-top: 0; }
-.dg-stand-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.dg-stand-say { margin: 0; font-size: var(--size-sm); line-height: 1.6; }
-.dg-stand-say b { font-size: var(--size-base); font-family: var(--font-numeric); }
-.dg-stand-say small, .dg-stand-pick, .dg-stand-stats dt, .dg-stand-stats small { font-size: var(--size-xs); color: var(--ink-secondary); }
-.dg-stand-fig { touch-action: pan-y; cursor: pointer; user-select: none; }
-.dg-stand-fig:focus-visible { outline: var(--stroke-focus) solid var(--line-focus); outline-offset: var(--space-1); }
-.dg-stand-pt { fill: var(--c); stroke: var(--surface-inset); stroke-width: var(--stroke-hair); }
 .sw-val.faint { opacity: 0.3; }
-.dg-stand-pt.near { opacity: 0.6; stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
-.dg-stand-pt.on { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
-.dg-stand-pt.fc { fill: none; stroke: var(--c); stroke-width: var(--stroke-select); stroke-dasharray: 3 2; }
 /* 資料不足（DS-10）：値のまま置くが、点線の枠と札で「計算に入れていない」と分かるように */
-.dg-stand-pt.ins { fill: none; stroke: var(--status-warning); stroke-width: var(--stroke-select); stroke-dasharray: 2 2; }
 .dg-stand-ins { fill: var(--status-warning); }
-.dg-stand-ins-tag { color: var(--status-warning); }
 .dg-stand-ins-note .info-more { display: grid; gap: var(--space-1); }
 .dg-stand-ins-note > p:first-child { color: var(--status-warning); }
 .dg-stand-ins-h { font-weight: var(--weight-bold); color: var(--ink-secondary); margin-top: var(--space-1); }
-.dg-stand-mark { fill: var(--ink-primary); }
-.dg-stand-me { fill: var(--ink-primary); font-weight: var(--weight-bold); }
 .dg-stand-band { fill: var(--ink-secondary); opacity: 0.08; }
 /* 平年の線（inbox-1・Q17）：平均・中央値の点線と分けて、実線の細い線 */
-.dg-stand-normal { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-select); stroke-linejoin: round; }
-.dg-stand-normal-l { fill: var(--ink-secondary); }
-.dg-stand-normal-row dd { margin: 0; }
-.dg-stand-steps { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); margin-top: var(--space-1); font-size: var(--size-xs); color: var(--ink-tertiary); }
-.dg-stand-steps .on { color: var(--ink-primary); font-weight: var(--weight-bold); }
-.dg-stand-normal-note .info-more { display: grid; gap: var(--space-1); }
 /* 平年より高めに出やすいわけの図とグラフ（ui-10）：ⓘ の中。考え方の図と、高知の年ごとの平年との差 */
 .nw { display: grid; gap: var(--space-2); margin-top: var(--space-1); }
 .nw-fig { width: 100%; height: auto; display: block; }
@@ -6538,21 +6518,11 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .nw-gap, .nw-axis { stroke: var(--line-soft); stroke-width: var(--stroke-hair); }
 .nw-gap { stroke: var(--ink-secondary); }
 .nw-lead { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 2 2; }
-.dg-stand-mean { stroke: var(--ink-primary); stroke-width: var(--stroke-hair); stroke-dasharray: 5 3; }
-.dg-stand-median { stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); stroke-dasharray: 1.5 2.5; }
-.dg-stand-pick { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--surface-raised); min-height: 40px; }
-.dg-stand-pick b { color: var(--ink-primary); font-size: var(--size-sm); font-family: var(--font-numeric); }
-.dg-stand-nb { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 /* 季節の歩み（「気温の立ち位置」の［この季節］、SeasonWalk.tsx）：上が今年、下が比べる年（横のスワイプで替える）。同じ目盛り・同じ帯。帯は dg-stand-band を 2 枚重ね（内側の「ふつうの幅」が濃く見える）、薄い線は dg-stand-pt.dim と同じ透かし */
 .sw, .sw-fig, .sw-cmp { display: grid; gap: var(--space-1); min-width: 0; margin: 0; } .sw { gap: var(--space-2); } .sw-cmp { touch-action: pan-y; user-select: none; } .sw-fig svg { width: 100%; height: auto; display: block; } .sw-fig figcaption, .sw-cmp-head { font-size: var(--size-sm); } .sw-fig figcaption small, .sw-foot { color: var(--ink-secondary); font-size: var(--size-xs); } .sw-foot { margin: 0; } .sw-cmp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .sw-grid { stroke: var(--line-soft); stroke-width: var(--stroke-hair); } .sw-ax { fill: var(--ink-tertiary); font-size: var(--size-xs); font-family: var(--font-numeric); } .sw-today { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 2 2; } .sw-normal { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-select); stroke-linejoin: round; }
 .sw-val { fill: none; stroke: var(--c); stroke-width: var(--stroke-select); stroke-linejoin: round; stroke-linecap: round; } .sw-val.faint { stroke-width: var(--stroke-hair); } .sw-val.fc { stroke-dasharray: 3 3; } .sw-dot { fill: var(--c); } .sw-yr { fill: var(--ink-tertiary); pointer-events: none; } .sw-yr-hit { fill: transparent; cursor: pointer; } .sw-yr.on { fill: none; stroke: var(--ink-primary); stroke-width: var(--stroke-select); } .sw-dot.ins { fill: none; stroke: var(--status-warning); stroke-width: var(--stroke-hair); }
 .sw-tw { overflow-x: auto; } .sw-tb { width: 100%; border-collapse: collapse; font-size: var(--size-sm); font-family: var(--font-numeric); font-variant-numeric: tabular-nums; } .sw-tb th, .sw-tb td { padding: var(--space-1); border-bottom: var(--stroke-hair) solid var(--line-soft); text-align: right; white-space: nowrap; } .sw-tb tbody th { text-align: left; font-weight: var(--weight-regular); color: var(--ink-secondary); white-space: normal; font-family: inherit; } .sw-tb thead th { font-size: var(--size-xs); color: var(--ink-secondary); font-weight: var(--weight-regular); } .sw-tb tr.diff th, .sw-tb tr.diff td { font-weight: var(--weight-bold); color: var(--ink-primary); } .sw-tb tr.dim th, .sw-tb tr.dim td { color: var(--ink-tertiary); }
-.dg-stand-stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-.dg-stand-stats > div { display: grid; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; min-width: 0; }
-.dg-stand-stats > div.wide { grid-column: 1 / -1; display: block; line-height: 1.6; }
-.dg-stand-stats dd { margin: 0; font-size: var(--size-base); font-family: var(--font-numeric); }
-.dg-stand-stats > div.wide dd, .dg-stand-stats > div.wide dt { display: inline; }
 .dg-dots { display: flex; justify-content: center; gap: var(--space-2); }
 .dg-dots i { width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--line-strong); }
 .dg-dots i.on { background: var(--ink-secondary); }
