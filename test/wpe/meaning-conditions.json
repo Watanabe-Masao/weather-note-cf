@@ -79,6 +79,21 @@
    "unit": "℃"
   }
  },
+ "period.winterDays": {
+  "rev": 1,
+  "op": "agg.count@2",
+  "var": "day.min",
+  "params": {
+   "value": 0,
+   "below": 1
+  },
+  "threshold": {
+   "id": "winterDay",
+   "cmp": "<",
+   "value": 0,
+   "unit": "℃"
+  }
+ },
  "period.sunnyDays": {
   "rev": 2,
   "op": "agg.count@2",

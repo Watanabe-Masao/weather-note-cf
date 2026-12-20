@@ -363,8 +363,8 @@
      "id": "Y3-b",
      "why": "前年同曜日の側：欠けがあっても日数を言う（prevDays）（12/13 完了審査 RM02）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "(whole(rowsB, k) ? `${lead}${n}日${tail}` : \"\");",
-     "replace": "(true ? `${lead}${n}日${tail}` : \"\");",
+     "find": "(counted(moB, k) ? `${lead}${moB[k]}日${tail}` : \"\");",
+     "replace": "(true ? `${lead}${moB[k]}日${tail}` : \"\");",
      "catch": [
       {
        "file": "test/data/month-report-words.test.ts",
@@ -378,8 +378,8 @@
      "id": "Y3-c",
      "why": "今月の側：欠けがあっても日数を言い切る（nDays）（12/13 完了審査 RM03）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "(whole(rs, k) ? `${n}日` : n ? `少なくとも ${n}日` : \"—\");",
-     "replace": "(`${n}日`);",
+     "find": "(counted(s, k) ? `${s[k]}日` : s[k] ? `少なくとも ${s[k]}日` : \"—\");",
+     "replace": "(`${s[k]}日`);",
      "catch": [
       {
        "file": "test/data/month-report-words.test.ts",
@@ -449,13 +449,13 @@
      "id": "Y3-g",
      "why": "晴れの日の日数：資料不足の値も数える（vals を通さない）（12/13 完了審査 RM30）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "  const sunnyDays = vals(rows, \"sun\").filter((v) => meets(TH.sunnyDay, v)).length;",
-     "replace": "  const sunnyDays = rows.map((r) => num(r?.sun)).filter((v): v is number => v != null).filter((v) => meets(TH.sunnyDay, v)).length;",
+     "find": "    sunnyDays: count(\"period.sunnyDays\", \"sunnyDays\"),",
+     "replace": "    sunnyDays: rows.map((r) => num(r?.sun)).filter((v): v is number => v != null).filter((v) => meets(TH.sunnyDay, v)).length,",
      "catch": [
       {
        "file": "test/data/month-report-words.test.ts",
        "test": "月のレポート：資料不足の日照は晴れの日に数えない（台帳 Y3、DS-10） 11/2 の日照 7 時間が資料不足なら、晴れの日は 少なくとも 2日",
-       "wrong": "日照 6時間以上の晴れの日は 少なくとも 3日。",
+       "wrong": "日照 6時間以上の晴れの日は 3日（前年同曜日 0日）。",
        "exact": true
       }
      ]

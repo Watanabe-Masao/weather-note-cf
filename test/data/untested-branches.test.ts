@@ -24,7 +24,9 @@ describe("N08：時間帯を選んでいて、時間ごとの記録がこれか�
   const daysB = days.map((d) => sameWeekdayBack(d));
   const row = (d: string) => ({ date: d, n: +d.slice(8), type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 15, max: 20, min: 12, rain: 0, sun: 7 }) as WeatherRow;
   const text = (hoursComing: boolean) => {
-    const store = fakeStore({ days: Object.fromEntries([...days, ...daysB].map((d) => [d, row(d)])), other: "ready", kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z"), hoursComing });
+    // 時間帯で絞った日の値は時間ごとの記録から作る（月のレポートの日数は月の数と同じ入口で数える、12/20）。日照は 7〜20 時に 0.5 時間ずつ（7 時間）。
+    const hours = Object.fromEntries([...days, ...daysB].map((d) => [d, Array.from({ length: 24 }, (_, i) => wrow({ date: d, n: i + 1, type: "actual", provider: "JMA", temp: 15, rain: 0, sun: i + 1 >= 7 && i + 1 <= 20 ? 0.5 : 0, humidity: 60, wind: 2, pressure: 1015 }))]));
+    const store = fakeStore({ days: Object.fromEntries([...days, ...daysB].map((d) => [d, row(d)])), hours, other: "ready", kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z"), hoursComing });
     return renderToStaticMarkup(createElement(MonthReport, { station: "47893", days, daysB, parts: new Set(SUN_BANDS.map((p) => p.id)), rows: days.map(row), rowsB: daysB.map(row), picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null, store }))
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ");

@@ -635,7 +635,7 @@
      "id": "S7-c",
      "why": "冬日：欠けた日があっても言い切る（whole.frost をいつも true）（12/13 完了審査 RS17）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "      frost: !loading && rows.length > 0 && rows.every((r) => r != null && !isInsufficient(r, \"min\") && num(r.min) != null),",
+     "find": "      frost: !loading && rows.length > 0 && !q.frost?.lower,",
      "replace": "      frost: !loading,",
      "catch": [
       {

@@ -80,6 +80,8 @@ export interface MonthStats {
   sun: number | null;
   hot30: number;
   hot25: number;
+  /** 晴れの日（日照 6 時間以上、台帳 period.sunnyDays）。月のレポートの文が使う。 */
+  sunnyDays: number;
   frost: number;
   storm: number;
   /**
@@ -95,11 +97,13 @@ export interface MonthStats {
    * 値の印（P5c-1、集計の契約 Q2・Q7・2-5）：lower＝欠けた日があり、取れた日の分（「少なくとも」。下限 0 は「—」）。
    * over＝欠けが予定の日数の 10% を超えた平均（値は出して札、差・言葉・順位・AI には使わない：Q7 の B2）。
    */
-  q: Partial<Record<StatKey, { lower?: true; prov?: true; over?: { expected: number; used: number }; est?: { expected: number; used: number } }>>; // prov：使った日に確定前の日（MK-08・C14）
+  q: Partial<Record<StatKey | CountKey, { lower?: true; prov?: true; over?: { expected: number; used: number }; est?: { expected: number; used: number } }>>; // prov：使った日に確定前の日（MK-08・C14）
   /** まだ読み込んでいない日がある（集計の契約：読み込み中の日があれば値を出さない。平均・合計・日数は「—」）。 */
   loading: boolean;
 }
 export type StatKey = "temp" | "max" | "min" | "rain" | "sun" | "rainDays" | "hot25" | "hot30";
+/** 組の差を出さない日数（印 q だけ持つ）：冬日・晴れの日。 */
+export type CountKey = "frost" | "sunnyDays";
 /** 差・言葉・順位・AI に使ってよい値（下限か札があれば null：集計の契約 2-5）。 */
 /** 下限の見せ方（12/13 段2 の審査 SA-01、本番の誤り）：下限は、見せる桁で切り捨てる（正本は shared/numbers.ts formatLower）。 */
 export const lowerText = (v: number, digits: number): string => formatLower(v, digits);
@@ -146,8 +150,6 @@ const INS_NAME: Record<string, string> = { temp: "平均気温", max: "最高気
 
 export function statsOf(store: WeatherStore | null, station: string, days: string[], parts: ReadonlySet<SunBandId> | null = null, skip: StatKey | null = null): MonthStats {
   const rows = days.map((d) => rowIn(store, station, d, parts));
-  // 資料不足の値は出すが、平均・合計・日数には入れない（DS-10、ui-9）。
-  const vals = (k: string) => rows.map((r) => (isInsufficient(r, k) ? null : num(r?.[k]))).filter((v): v is number => v != null);
   // 集計の入口に渡す日（行・確定か・取得時刻）。時間帯の行（parts）は rowIn が作った行のまま（P7 で移す）。
   const aggDays: AggDay[] = days.map((date, i) => aggDayOf(store, station, date, rows[i], parts));
   const frame = days.length ? { from: [...days].sort()[0], to: addDays([...days].sort().at(-1)!, 1) } : null;
@@ -158,7 +160,7 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
   const loading = days.some((d) => store?.getDay(station, d).state === "empty" || (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)));
   // 取得に失敗した日（日の記録、時間帯で絞っているときは時間ごとの記録も）：欠けに数え、わけを 1 行で言う（S-01）。
   const failed = days.filter((d) => store?.getDay(station, d).state === "error" || (parts != null && store?.getDay(station, d).row != null && store.getHours(station, d).state === "error")).length;
-  const mark = (k: StatKey, m: MonthStats["q"][StatKey]) => (q[k] = { ...q[k], ...m });
+  const mark = (k: StatKey | CountKey, m: MonthStats["q"][StatKey]) => (q[k] = { ...q[k], ...m });
   const usedDays: MonthStats["usedDays"] = {};
   // 平均・合計：値と印（P5c-1）。
   const agg = (meaning: string, k: StatKey): number | null => {
@@ -177,7 +179,7 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
     return f.claim.v as number;
   };
   // 日数（P5c-1、集計の契約 2-5 の 3 値）：欠けた日があれば成立の日数は下限。数えられる日が無ければ 0 の下限（「—」）。
-  const count = (meaning: string, k: StatKey): number => {
+  const count = (meaning: string, k: StatKey | CountKey): number => {
     const r = frame && !loading ? aggregateOf(meaning, station, aggDays, frame) : null;
     const f = r?.result && "finding" in r.result ? r.result.finding : null;
     if (!f) {
@@ -201,12 +203,15 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
     sun: agg("period.sunTotal", "sun"),
     hot30: count("period.hot30Days", "hot30"),
     hot25: count("period.hot25Days", "hot25"),
-    frost: vals("min").filter((v) => meets(TH.winterDay, v)).length,
+    sunnyDays: count("period.sunnyDays", "sunnyDays"),
+    // 冬日も集計の入口で（12/20 型×要素の表の 3 番目：前は「以上」しか数えられない演算に乗らず、ここで自前に数えていた）。
+    frost: count("period.winterDays", "frost"),
     // 強風・暴風の日は品質を見た 3 値で（shared/storm.ts の stormDays、12/13 完了審査 R1-01・02）
     storm: stormDays(rows).n,
     failed,
     whole: {
-      frost: !loading && rows.length > 0 && rows.every((r) => r != null && !isInsufficient(r, "min") && num(r.min) != null),
+      // 欠けた日（行の無い日・値の無い日・資料不足・予報の行）があれば、入口が下限にする（q.frost.lower）。
+      frost: !loading && rows.length > 0 && !q.frost?.lower,
       storm: !loading && stormDays(rows).whole,
     },
     insufficient,
@@ -1351,12 +1356,14 @@ export function MonthReport({
   // 気温：上旬から下旬への向きの文（「下がった」「大きな変化はなかった」）は言わない（12/9 渡辺さん、統計の相談）。
   // 1℃ は 10 日の平均の偶然の揺れの中の見込みで、季節の進みで予想される変化。「変化はなかった」は差が無い証拠のように読める。
   // 旬の値は上の表の数で見せる。ここ5年の同じ時期の変わり方（物差し）を数えたら、それと並べる形で戻す。
-  const hot = vals(rows, "max").filter((v) => meets(TH.summerDay, v)).length;
-  const hotB = vals(rowsB, "max").filter((v) => meets(TH.summerDay, v)).length;
-  // 日数の文（P5c-1、集計の契約 2-5）：欠けた日があれば今月の側は「少なくとも」、前年同曜日の側は数を言わない（そろっていないのに 0 日と言わない）。
+  // 夏日・晴れの日は月の数と同じ入口（台帳の意味）で数える（12/20：前はここで自前に数えていて、月のタイルと 2 つの数え方があった）。
+  const mo = statsOf(store, station, days, parts);
+  const moB = statsOf(store, station, daysB, parts);
+  const counted = (s: MonthStats, k: "hot25" | "sunnyDays") => !s.loading && !s.q[k]?.lower;
+  const nDays = (s: MonthStats, k: "hot25" | "sunnyDays") => (counted(s, k) ? `${s[k]}日` : s[k] ? `少なくとも ${s[k]}日` : "—");
+  const cPrev = (k: "hot25" | "sunnyDays", lead: string, tail = "") => (counted(moB, k) ? `${lead}${moB[k]}日${tail}` : "");
+  // 続いた日数の文（雨・晴れ）：値が全部の日にそろったか。そろっていなければ「少なくとも」。
   const whole = (rs: (WeatherRow | null)[], k: string) => rs.length > 0 && rs.every((r) => val(r, k) != null);
-  const nDays = (n: number, rs: (WeatherRow | null)[], k: string) => (whole(rs, k) ? `${n}日` : n ? `少なくとも ${n}日` : "—");
-  const prevDays = (n: number, k: string, lead: string, tail = "") => (whole(rowsB, k) ? `${lead}${n}日${tail}` : "");
   const spread = rows.map((r, i) => ({ d: days[i], v: val(r, "max") != null && val(r, "min") != null ? val(r, "max")! - val(r, "min")! : null })).filter((x) => x.v != null) as { d: string; v: number }[];
   const bigSpread = spread.filter((x) => meets(TH.wideRangeDay, x.v)).length;
   // 欠けた日（最高か最低が無い・資料不足）があれば「少なくとも」（P5c-1 と同じ。12/12 意味修正）。
@@ -1374,8 +1381,6 @@ export function MonthReport({
   // 見せる桁（mm の整数）で 2 つ目と同じなら「いちばん」と言わない（12/12 意味修正：同じ量の旬から 1 つを選ばない）。
   const wettest = monthDone && thirds.every((t) => t.rain != null) && f0(byRain[0].rain) !== f0(byRain[1].rain) ? byRain[0] : null;
   const thirdDays = (name: string) => THIRDS.filter(([n]) => n === name).map(([, lo, hi]) => days.filter((d) => +d.slice(8) >= lo && +d.slice(8) <= hi).length)[0] ?? 0;
-  const sunnyDays = vals(rows, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
-  const sunnyDaysB = vals(rowsB, "sun").filter((v) => meets(TH.sunnyDay, v)).length;
 
   // 強風・暴風 (shared/storm.ts, the marks on the table): the days that reached them.
   // 品質を見た 3 値（shared/storm.ts の stormDays、12/13 完了審査 R1-01・02）：資料不足の値で成立させない。判定できない日
@@ -1459,7 +1464,7 @@ export function MonthReport({
     [
       "気温",
       [
-        `夏日（25℃以上）は ${nDays(hot, rows, "max")}${prevDays(hotB, "max", "、前年同曜日は ")}。`,
+        `夏日（25℃以上）は ${nDays(mo, "hot25")}${cPrev("hot25", "、前年同曜日は ")}。`,
         bigSpread ? `寒暖差 ${TH.wideRangeDay.value}℃以上の日が ${spreadWhole ? "" : "少なくとも "}${bigSpread}日。` : "",
       ],
     ],
@@ -1478,7 +1483,7 @@ export function MonthReport({
             : vals(rows, "rain").length
               ? `取れた ${vals(rows, "rain").length}日の中では、雨（1mm以上）の日はなかった。`
               : "",
-        `日照 ${TH.sunnyDay.value}時間以上の晴れの日は ${nDays(sunnyDays, rows, "sun")}${prevDays(sunnyDaysB, "sun", "（前年同曜日 ", "）")}${sunny.n > 1 ? `、いちばん続いたのは ${whole(rows, "sun") ? "" : "少なくとも "}${sunny.n}日（${md(sunny.from)}〜${md(sunny.to)}）` : ""}。`,
+        `日照 ${TH.sunnyDay.value}時間以上の晴れの日は ${nDays(mo, "sunnyDays")}${cPrev("sunnyDays", "（前年同曜日 ", "）")}${sunny.n > 1 ? `、いちばん続いたのは ${whole(rows, "sun") ? "" : "少なくとも "}${sunny.n}日（${md(sunny.from)}〜${md(sunny.to)}）` : ""}。`,
       ],
     ],
     ["目立った日", [...standouts, stormLine()]],

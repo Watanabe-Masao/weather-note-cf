@@ -247,9 +247,9 @@
     "cls": "draw"
   },
   "src/ui/MonthReview.tsx#MonthReport:statsOf": {
-    "n": 1,
+    "n": 3,
     "cls": "weather",
-    "why": "旬の値（M-02）：月の表と同じ集計の入口（statsOf → aggregateOf）を通す。前は画面の中で mean・sum を 4 つずつ数えていた"
+    "why": "旬の値（M-02）と、夏日・晴れの日の文の日数（今月・前年同曜日、12/20）：月の表と同じ集計の入口（statsOf → aggregateOf）を通す。前は画面の中で mean・sum を 4 つずつ、夏日・晴れの日を filter で数えていた"
   },
   "src/ui/MonthReview.tsx#MonthReview:statsOf": {
     "n": 4,
