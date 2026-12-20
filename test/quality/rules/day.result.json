@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "78c2bb9",
- "at": "2026-12-18T14:59:11.973Z",
+ "head": "c64529f",
+ "at": "2026-12-20T14:24:37.907Z",
  "results": [
   {
    "rule": "D2",
@@ -688,15 +688,13 @@
      "wrong": "undefined / 1010.0〜1021.5",
      "echo": false,
      "found": 1,
-     "failed": 1,
-     "message": "AssertionError: expected 'undefined / 1010.0〜1021.5' to be '1010.0〜1021.5 / 1010.0〜1021.5' // Object.is equality",
-     "received": [
-      "undefined / 1010.0〜1021.5"
-     ],
-     "reason": "狙った誤答で落ちた"
+     "failed": 0,
+     "message": "",
+     "received": [],
+     "reason": "通った"
     }
    ],
-   "verdict": "守られている"
+   "verdict": "守られていない"
   },
   {
    "rule": "D9",
@@ -738,15 +736,13 @@
      "wrong": "ひと目のmax：9.8（",
      "echo": false,
      "found": 1,
-     "failed": 1,
-     "message": "Error: ひと目のmax：9.8（主張は 20.0）",
-     "received": [
-      "Error: ひと目のmax：9.8（主張は 20.0）"
-     ],
-     "reason": "狙った誤答で落ちた"
+     "failed": 0,
+     "message": "",
+     "received": [],
+     "reason": "通った"
     }
    ],
-   "verdict": "守られている"
+   "verdict": "守られていない"
   },
   {
    "rule": "D9",
@@ -987,15 +983,13 @@
      "exact": true,
      "echo": false,
      "found": 1,
-     "failed": 1,
-     "message": "AssertionError: expected 'この1か月 12.1〜30.0℃' to be 'この1か月 12.1〜20.0℃' // Object.is equality",
-     "received": [
-      "この1か月 12.1〜30.0℃"
-     ],
-     "reason": "狙った誤答で落ちた"
+     "failed": 0,
+     "message": "",
+     "received": [],
+     "reason": "通った"
     }
    ],
-   "verdict": "守られている"
+   "verdict": "守られていない"
   },
   {
    "rule": "D12",
@@ -1830,23 +1824,23 @@
   {
    "rule": "D16",
    "mutation": "D16-i",
-   "why": "1℃ 未満の差を棒で「ほぼ同じ」と言い切る（数を出さない、②の前の形）",
+   "why": "1℃ 未満の差を「ほぼ同じ」と言い切る（数を出さない、②の前の形。12/20 から比べの文の行も同じ nearShort）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "今日（予報）とほぼ同じ",
+   "wrong": "今日（予報）より ほぼ同じ",
    "catch": [
     {
      "file": "test/data/day-diff-bars.test.ts",
      "test": "最低・平均の差の棒（案A） 平均：今日の平均は予報の行の値なので「今日（予報）」。1℃ 未満の差も数で言い「ほぼ同じ」は添える",
-     "wrong": "今日（予報）とほぼ同じ",
+     "wrong": "今日（予報）より ほぼ同じ",
      "exact": false,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '明日（予報 12.3） 今日（予報）とほぼ同じ' to be '明日（予報 12.3） 今日（予報）より 0.7℃高い・ほぼ同じ' // Object.is equality",
+     "message": "AssertionError: expected '明日（予報 12.3） 今日（予報）より ほぼ同じ' to be '明日（予報 12.3） 今日（予報）より 0.7℃高い・ほぼ同じ' // Object.is equality",
      "received": [
-      "明日（予報 12.3） 今日（予報）とほぼ同じ"
+      "明日（予報 12.3） 今日（予報）より ほぼ同じ"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2700,6 +2694,110 @@
    "verdict": "守られている"
   },
   {
+   "rule": "D24",
+   "mutation": "D24-e",
+   "why": "1 日の気づきだけ前の形に戻す（今の観測を見ず、いつも「まで下がる」）（保守 12/20 ⚠1）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "明日の朝は12.0℃まで下がる見込み。",
+   "catch": [
+    {
+     "file": "test/insights/next-morning-insight.test.ts",
+     "test": "1 日の気づきの「明日の朝」：今日は今の観測と明日の最低で向きを決める いま 11.7℃・明日の朝 12.0℃（12/16 の実機の値）",
+     "wrong": "明日の朝は12.0℃まで下がる見込み。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '明日の朝は12.0℃まで下がる見込み。' to be '明日の最低気温は12.0℃の見込み。' // Object.is equality",
+     "received": [
+      "明日の朝は12.0℃まで下がる見込み。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D24",
+   "mutation": "D24-f",
+   "why": "今日でない日も今の観測で決める（その日の最低と比べない）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "1日後の朝は4.5℃まで下がる見込み。",
+   "catch": [
+    {
+     "file": "test/insights/next-morning-insight.test.ts",
+     "test": "今日でない日：その日の最低が明日の最低より高いときだけ「まで下がる」 5℃以下の側で、1日後の最低（4.5℃）がこの日の最低（4.0℃）より高い",
+     "wrong": "1日後の朝は4.5℃まで下がる見込み。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '1日後の朝は4.5℃まで下がる見込み。' to be '1日後の最低気温は4.5℃の見込み。' // Object.is equality",
+     "received": [
+      "1日後の朝は4.5℃まで下がる見込み。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D24",
+   "mutation": "D24-g",
+   "why": "店から気づきの入力を組むときに、今の観測を渡さない（親の側）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ '下がる', '下がる', '値だけ' ]",
+   "catch": [
+    {
+     "file": "test/insights/next-morning-insight.test.ts",
+     "test": "同じ入力で 3 か所が同じ向き（まとめの気温の行・今日の分け方・1 日の気づき） いま 15.0℃",
+     "wrong": "[ '下がる', '下がる', '値だけ' ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ '下がる', '下がる', '値だけ' ] to deeply equal [ '下がる', '下がる', '下がる' ]",
+     "received": [
+      "[ '下がる', '下がる', '値だけ' ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D24",
+   "mutation": "D24-h",
+   "why": "Worker が送られた今の気温を読まない（端末と Worker で文が分かれる）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "明日の最低気温は12.0℃の見込み。",
+   "catch": [
+    {
+     "file": "test/insights/next-morning-insight.test.ts",
+     "test": "Worker へ送る物：今の気温を送り、Worker が作り直す文も同じ向き 今の気温の無い古い形の送りは受けて",
+     "wrong": "明日の最低気温は12.0℃の見込み。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '明日の最低気温は12.0℃の見込み。' to be '明日の朝は12.0℃まで下がる見込み。' // Object.is equality",
+     "received": [
+      "明日の最低気温は12.0℃の見込み。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
    "rule": "D25",
    "mutation": "D25-a",
    "why": "越えるかを見ない（「まだ下がりそう」を言わない）",
@@ -3296,6 +3394,58 @@
     }
    ],
    "verdict": "守られている"
+  },
+  {
+   "rule": "D30",
+   "mutation": "D30-a",
+   "why": "差の列を詰めた並びの隣どうしに戻す",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "1日前からの下がり幅（6.0℃）は、この1か月で2番目に大きい。",
+   "catch": [
+    {
+     "file": "test/insights/week-month-gaps.test.ts",
+     "test": "⚠4 前後1か月：差の列は暦で隣り合う 2 日、流れは日付で 前の日から −6℃",
+     "wrong": "1日前からの下がり幅（6.0℃）は、この1か月で2番目に大きい。",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '1日前からの下がり幅（6.0℃）は、この1か月で2番目に大きい。' to be '1日前からの下がり幅（6.0℃）は、この1か月でいちばん大きい。' // Object.is equality",
+     "received": [
+      "1日前からの下がり幅（6.0℃）は、この1か月で2番目に大きい。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D30",
+   "mutation": "D30-b",
+   "why": "流れの横軸を並びの番号に戻す",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "4.5",
+   "catch": [
+    {
+     "file": "test/insights/week-month-gaps.test.ts",
+     "test": "⚠4 前後1か月：差の列は暦で隣り合う 2 日、流れは日付で 欠けがあっても",
+     "wrong": "4.5",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 4.5 to be 3.5 // Object.is equality",
+     "received": [
+      "4.5"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   }
  ],
  "restoredAndGreen": true,
@@ -3383,9 +3533,9 @@
  ],
  "noMutation": [],
  "strayFills": [],
- "areaVerdict": "済み",
- "areaWhy": null,
+ "areaVerdict": "済んでいない",
+ "areaWhy": "D9-a（守られていない）、D9-c（守られていない）、D11-a（守られていない）",
  "unverified": [],
  "excluded": [],
- "areaDone": true
+ "areaDone": false
 }
