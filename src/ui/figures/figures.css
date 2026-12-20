@@ -89,3 +89,6 @@ circle.day-curve-now { stroke-width: var(--stroke-focus); }
 .change-note-v > span { display: flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
 .change-note-v small { font-family: var(--font-family); font-size: var(--size-xs); color: var(--ink-secondary); }
 .change-note-v b { font-size: var(--size-md); font-weight: var(--weight-bold); }
+/* 気温の立ち位置（TempStanding）：日付の順の線と、いちばん高い日・低い日の数。 */
+.dg-stand-line { stroke: var(--c); stroke-width: var(--stroke-select); stroke-linecap: round; }
+.dg-stand-end { fill: var(--ink-primary); font-family: var(--font-numeric); }

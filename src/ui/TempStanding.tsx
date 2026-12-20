@@ -1,5 +1,5 @@
 // 気温の立ち位置（#646、12/1 渡辺さん「今日や明日の気温は、1週間や1か月の中でどこ？が見て分かる」）。
-// ひと目の気温のグラフの下。［最高｜最低｜平均］に合わせて切り替わる。範囲の日を棒で並べ（高い順／日付順）、
+// ひと目の気温のグラフの下。［最高｜最低｜平均］に合わせて切り替わる。範囲の日を日付の順の線と点で並べ（12/20 渡辺さん：気温は棒にしない。何番目かは上のものさしの図）、
 // 平均・中央値の線と「ふつうの幅」（中央の半分）の帯を重ねる。棒に触る（なぞる）と、その日と前後の日の何番目かが出る。
 // 決まり：docs/data-selection.md DS-11、計算：tempStanding.ts。
 // 平年との比べ（inbox-1・Q17、12/1）：順位は気温のまま。1か月・3か月は季節の流れを含むと添え、日付順の棒に平年の線。
@@ -68,7 +68,6 @@ export function TempStanding({
   normals?: Normals | null;
 }) {
   const [span, setSpan] = useState<Span | "season">(7);
-  const [order, setOrder] = useState<"rank" | "date">("rank");
   const [pick, setPick] = useState<string | null>(null);
   // 範囲は今日までで切る（先の日は予報なので、範囲にも統計値にも入れない）。
   const end = date > today ? today : date;
@@ -146,27 +145,43 @@ export function TempStanding({
   const aheadName = ahead === addDays(today, 1) ? "明日" : ahead ? md(ahead) : "";
   const list: (StandDay & { ahead?: boolean; ins?: boolean })[] = [...placed];
   if (ahead && aheadV != null) list.push({ date: ahead, v: aheadV, fc: true, ahead: true });
-  const hiFirst = tk !== "min";
-  if (order === "rank") list.sort((a, b) => (hiFirst ? b.v - a.v : a.v - b.v) || (a.date < b.date ? -1 : 1));
   const picked = pick ?? self?.date ?? selfIns?.date ?? (ahead && aheadV != null ? ahead : inRange[inRange.length - 1].date);
 
-  // 描く：棒（範囲の日）、帯（中央の半分）、平均・中央値の線。
+  // 描く：日付の順の線と点（範囲の日。気温は棒にしない＝図の辞書、12/20 渡辺さん）、帯（中央の半分）、平均・中央値の線。
   const W = 340;
   const L = 8;
   const R = 34;
   const base = 104;
-  // 平年の線（日付順のとき）：範囲のすべての日に平年値があるときだけ引く。
-  const normLine = order === "date" ? list.map((x) => normalOf(x.date)) : [];
+  // 平年の線：範囲のすべての日に平年値があるときだけ引く。
+  const normLine = list.map((x) => normalOf(x.date));
   const showNorm = normLine.length > 0 && normLine.every((v) => v != null);
   const all = [...list.map((x) => x.v), ...(showNorm ? (normLine as number[]) : [])];
   const vmax = Math.max(...all);
   const vmin = Math.min(...all);
   const lo = vmin - (vmax - vmin) * 0.15 - 0.5;
-  const hgt = (v: number) => 6 + ((v - lo) / (vmax - lo || 1)) * 70;
-  const Y = (v: number) => base - hgt(v);
+  const Y = (v: number) => base - 6 - ((v - lo) / (vmax - lo || 1)) * 70;
+  const X = (j: number) => L + j * bw + bw / 2;
+  // 線は、観測の日が 1 日ずつ続く所だけを結ぶ（値の無い日・資料不足の日・予報の日で切る）。
+  const joins = list.map((x, j) => j > 0 && !x.ins && !x.ahead && !list[j - 1].ins && !list[j - 1].ahead && addDays(list[j - 1].date, 1) === x.date);
   const bw = (W - L - R) / list.length;
   const every = span === 7 ? 1 : span === 30 ? 7 : 21;
   const near = new Set([addDays(picked, -1), addDays(picked, 1)]);
+
+  // 目が止まる数：範囲のいちばん高い日・低い日（順位に入る日だけ。同じ値なら新しい日）。見ている日・選んだ日には別に字があるので書かない。
+  let top: (typeof list)[number] | null = null;
+  let bottom: (typeof list)[number] | null = null;
+  for (const x of list) {
+    if (x.ins || x.ahead) continue;
+    if (!top || x.v >= top.v) top = x;
+    if (!bottom || x.v <= bottom.v) bottom = x;
+  }
+  // 右の名前（平均・中央・平年）は、線の高さに置き、近いときは下へずらして重ねない。
+  const tags = [
+    { y: Y(stats.mean), t: "平均", c: "chart-tick dg-stand-me" },
+    { y: Y(stats.median), t: "中央", c: "chart-tick" },
+    ...(showNorm ? [{ y: Y(normLine[normLine.length - 1] as number), t: "平年", c: "chart-tick dg-stand-normal-l" }] : []),
+  ].sort((a, b) => a.y - b.y);
+  for (let i = 1; i < tags.length; i++) if (tags[i].y - tags[i - 1].y < 11) tags[i].y = tags[i - 1].y + 11;
 
   const hit = (clientX: number) => {
     const el = figRef.current;
@@ -259,24 +274,13 @@ export function TempStanding({
           </span>
         ))}
       </p>
-      <div className="dg-stand-head">
-        <span />
-        <span className="dg-pick" role="group" aria-label="並べ方">
-          <Chip size="sm" on={order === "rank"} onClick={() => setOrder("rank")}>
-            {hiFirst ? "高い順" : "低い順"}
-          </Chip>
-          <Chip size="sm" on={order === "date"} onClick={() => setOrder("date")}>
-            日付順
-          </Chip>
-        </span>
-      </div>
       <svg
         ref={figRef}
         viewBox={`0 0 ${W} 140`}
         className="dg-chart dg-stand-fig"
         role="img"
         tabIndex={0}
-        aria-label={`${SPAN_NAME[span]}の${NAME[tk]}を${order === "rank" ? (hiFirst ? "高い順" : "低い順") : "日付順"}に並べた棒。左右の矢印で日を選ぶ`}
+        aria-label={`${SPAN_NAME[span]}の${NAME[tk]}を日付の順に並べた線。左右の矢印で日を選ぶ`}
         onPointerDown={(e) => {
           down.current = true;
           hit(e.clientX);
@@ -292,27 +296,34 @@ export function TempStanding({
         }}
       >
         <rect x={L} y={Y(stats.q3)} width={W - L - R} height={Math.max(1, Y(stats.q1) - Y(stats.q3))} className="dg-stand-band" />
+        {list.map((x, j) => (joins[j] ? <line key={x.date} x1={X(j - 1)} x2={X(j)} y1={Y(list[j - 1].v)} y2={Y(x.v)} className="dg-stand-line" style={{ ["--c" as string]: color }} /> : null))}
         {list.map((x, j) => {
           const bx = L + j * bw;
           const me = x.date === date;
           const on = x.date === picked;
-          const cls = ["dg-stand-bar", on ? "on" : "", !on && near.has(x.date) ? "near" : "", x.ahead ? "fc" : "", x.ins ? "ins" : "", !me && !on && !x.ahead && !x.ins && !near.has(x.date) ? "dim" : ""].filter(Boolean).join(" ");
+          const cls = ["dg-stand-pt", on ? "on" : "", !on && near.has(x.date) ? "near" : "", x.ahead ? "fc" : "", x.ins ? "ins" : "", !me && !on && !x.ahead && !x.ins && !near.has(x.date) ? "dim" : ""].filter(Boolean).join(" ");
           const label = me || x.ahead ? (x.ahead ? aheadName : selfName) : null;
           // 資料不足の札：棒が広い（1週間）ときは棒の上に。狭いときは棒の形（点線の枠）だけで、選ぶと下の欄に出る。
           const insTag = x.ins && span === 7 && !label;
-          const tick = order === "date" ? (x.ahead || (dates.indexOf(x.date) - (span - 1)) % every === 0) && !(span > 7 && me && ahead) : span === 7;
+          const tick = (x.ahead || (dates.indexOf(x.date) - (span - 1)) % every === 0) && !(span > 7 && me && ahead);
           return (
             <g key={x.date}>
-              <rect x={bx + bw * 0.12} y={Y(x.v)} width={Math.max(1, bw * 0.76)} height={hgt(x.v)} rx={bw > 8 ? 2 : 0} className={cls} style={{ ["--c" as string]: color }} />
-              {on && <path d={`M${bx + bw / 2 - 4} ${Y(x.v) - 9} h8 l-4 5z`} className="dg-stand-mark" />}
+              <circle cx={bx + bw / 2} cy={Y(x.v)} r={on || me ? 4.5 : span === 90 ? 1.6 : 3} className={cls} style={{ ["--c" as string]: color }} />
+              {on && <path d={`M${bx + bw / 2 - 4} ${Y(x.v) - 13} h8 l-4 5z`} className="dg-stand-mark" />}
               {insTag && (
-                <text x={bx + bw / 2} y={Y(x.v) - (on ? 12 : 4)} className="chart-tick dg-stand-ins" textAnchor="middle">
+                <text x={bx + bw / 2} y={Y(x.v) - (on ? 16 : 8)} className="chart-tick dg-stand-ins" textAnchor="middle">
                   {INSUFFICIENT.label}
                 </text>
               )}
+              {!label && !on && (x === top || x === bottom) && (
+                <text data-end={x === top ? "top" : "bottom"} x={Math.min(W - R - 12, Math.max(L + 12, bx + bw / 2))} y={x === top ? Y(x.v) - 7 : Y(x.v) + 14} className="chart-tick dg-stand-end" textAnchor="middle">
+                  {formatNumber(x.v, 1)}
+                </text>
+              )}
               {label && (
-                <text x={bx + bw / 2} y={Y(x.v) - (on ? 12 : 4)} className={on ? "chart-tick dg-stand-me" : "chart-tick"} textAnchor="middle">
+                <text x={bx + bw / 2 + (me && bx > W - R - 60 ? 8 : 0)} y={Y(x.v) - (on ? 16 : 8)} className={on ? "chart-tick dg-stand-me" : "chart-tick"} textAnchor={me && bx > W - R - 60 ? "end" : "middle"}>
                   {label}
+                  {me ? ` ${formatNumber(x.v, 1)}` : ""}
                 </text>
               )}
               {tick && (
@@ -326,24 +337,20 @@ export function TempStanding({
         {showNorm && (
           <>
             <polyline points={list.map((_, j) => `${L + j * bw + bw / 2},${Y(normLine[j] as number)}`).join(" ")} className="dg-stand-normal" />
-            <text x={W - 2} y={Y(normLine[normLine.length - 1] as number) + 3 + (Math.abs(Y(normLine[normLine.length - 1] as number) - Y(stats.mean)) < 9 ? 10 : 0)} className="chart-tick dg-stand-normal-l" textAnchor="end">
-              平年
-            </text>
           </>
         )}
         <line x1={L} x2={W - R} y1={Y(stats.mean)} y2={Y(stats.mean)} className="dg-stand-mean" />
-        <text x={W - 2} y={Y(stats.mean) + 3} className="chart-tick dg-stand-me" textAnchor="end">
-          平均
-        </text>
         <line x1={L} x2={W - R} y1={Y(stats.median)} y2={Y(stats.median)} className="dg-stand-median" />
-        <text x={W - 2} y={Y(stats.median) + (Math.abs(Y(stats.median) - Y(stats.mean)) < 9 ? (Y(stats.median) > Y(stats.mean) ? 10 : -4) : 3)} className="chart-tick" textAnchor="end">
-          中央
-        </text>
+        {tags.map((x) => (
+          <text key={x.t} x={W - 2} y={x.y + 3} className={x.c} textAnchor="end">
+            {x.t}
+          </text>
+        ))}
         <text x={L} y={136} className="chart-tick">
-          {order === "rank" ? `← ${hiFirst ? "高い" : "低い"}` : "← 前"}
+          ← 前
         </text>
         <text x={W - R} y={136} className="chart-tick" textAnchor="end">
-          {order === "rank" ? `${hiFirst ? "低い" : "高い"} →` : `${selfName}${ahead && aheadV != null ? `・${aheadName}` : ""} →`}
+          {`${selfName}${ahead && aheadV != null ? `・${aheadName}` : ""} →`}
         </text>
       </svg>
       <div className="dg-stand-pick" aria-live="polite">
