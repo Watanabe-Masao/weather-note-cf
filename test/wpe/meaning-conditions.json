@@ -35,11 +35,12 @@
   "threshold": null
  },
  "period.rainDays": {
-  "rev": 1,
-  "op": "agg.count@1",
+  "rev": 2,
+  "op": "agg.count@2",
   "var": "day.rain",
   "params": {
-   "atLeast": 1
+   "value": 1,
+   "below": 0
   },
   "threshold": {
    "id": "rainDay",
@@ -49,11 +50,12 @@
   }
  },
  "period.hot30Days": {
-  "rev": 1,
-  "op": "agg.count@1",
+  "rev": 2,
+  "op": "agg.count@2",
   "var": "day.max",
   "params": {
-   "atLeast": 30
+   "value": 30,
+   "below": 0
   },
   "threshold": {
    "id": "midsummerDay",
@@ -63,11 +65,12 @@
   }
  },
  "period.hot25Days": {
-  "rev": 1,
-  "op": "agg.count@1",
+  "rev": 2,
+  "op": "agg.count@2",
   "var": "day.max",
   "params": {
-   "atLeast": 25
+   "value": 25,
+   "below": 0
   },
   "threshold": {
    "id": "summerDay",
@@ -77,11 +80,12 @@
   }
  },
  "period.sunnyDays": {
-  "rev": 1,
-  "op": "agg.count@1",
+  "rev": 2,
+  "op": "agg.count@2",
   "var": "day.sun",
   "params": {
-   "atLeast": 6
+   "value": 6,
+   "below": 0
   },
   "threshold": {
    "id": "sunnyDay",
