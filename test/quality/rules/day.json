@@ -2354,8 +2354,8 @@
       {
        "file": "test/insights/next-morning-insight.test.ts",
        "test": "同じ入力で 3 か所が同じ向き（まとめの気温の行・今日の分け方・1 日の気づき） いま 15.0℃",
-       "wrong": "\"値だけ\"",
-       "exact": false
+       "wrong": "[ '下がる', '下がる', '値だけ' ]",
+       "exact": true
       }
      ]
     },
@@ -2838,8 +2838,8 @@
       {
        "file": "test/insights/week-month-gaps.test.ts",
        "test": "⚠4 前後1か月：差の列は暦で隣り合う 2 日、流れは日付で 前の日から −6℃",
-       "wrong": "2番目に大きい",
-       "exact": false
+       "wrong": "1日前からの下がり幅（6.0℃）は、この1か月で2番目に大きい。",
+       "exact": true
       }
      ]
     },
@@ -2853,8 +2853,8 @@
       {
        "file": "test/insights/week-month-gaps.test.ts",
        "test": "⚠4 前後1か月：差の列は暦で隣り合う 2 日、流れは日付で 欠けがあっても",
-       "wrong": "3.5",
-       "exact": false
+       "wrong": "4.5",
+       "exact": true
       }
      ]
     }
