@@ -1,4 +1,5 @@
 // 1日の候補：前後1か月の中での位置（順位・変化の大きさ）と、流れ（1週間あたりの傾きと、その線からのずれ）。
+import { WORD_BOUNDS } from "../wpe/ledger";
 import { addDays } from "../dates";
 import { P } from "./params";
 import { restAhead } from "../restTemp";
@@ -125,8 +126,8 @@ export function dayMonth(x: DayInput): Insight[] {
     out.push({
       kind: "day.trendAhead", section: "ahead", score: P.month.w * cap(Math.max(P.month.aheadFloor, Math.abs(d) / P.month.aheadStep)), facts: { meanAhead: +ma.toFixed(1), d: Math.abs(d), days },
       // 1文に判断は1つ：平均の値そのもの（20.8℃）は短い形（気温の面）に。文は、直前の7日との差だけを言う。
-      text: `この先${days}日の最高気温は、直前の7日${Math.abs(d) < P.month.aheadSame ? "と平均でほぼ同じ" : `より平均で${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}見込み。`,
-      rows: [{ k: `この先${days}日の平均`, v: `${f1(ma)}℃`, d: `直前の7日${Math.abs(d) < P.month.aheadSame ? "とほぼ同じ" : `より ${signed(d)}`}`, fc: true }],
+      text: `この先${days}日の最高気温は、直前の7日${Math.abs(d) < WORD_BOUNDS.nearSame ? "と平均でほぼ同じ" : `より平均で${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}見込み。`,
+      rows: [{ k: `この先${days}日の平均`, v: `${f1(ma)}℃`, d: `直前の7日${Math.abs(d) < WORD_BOUNDS.nearSame ? "とほぼ同じ" : `より ${signed(d)}`}`, fc: true }],
     });
   }
   return out;

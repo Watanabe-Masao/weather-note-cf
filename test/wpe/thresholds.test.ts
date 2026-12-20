@@ -55,7 +55,8 @@ describe("判定条件の定義（意味ごとに 1 つ）", () => {
       estimatedRainyDay: [">=", 1],
     };
     expect(Object.fromEntries(Object.entries(TH).map(([k, t]) => [k, [t.cmp, t.value]]))).toEqual(before);
-    expect(WORD_BOUNDS).toEqual({ tempSame: { month: 0.5, year: 0.3 }, rainSame: { month: { mm: 5, share: 0.15 }, year: { mm: 30, share: 0.1 } }, sunRatio: { month: { more: 1.1, less: 0.9 }, year: { more: 1.05, less: 0.95 } }, sunLittle: 1, trendFlat: 1 });
+    // 12/20「同じの線を 1 か所に」：flow.same・month.aheadSame・issue.hit（どれも 1）を nearSame 1 つに移した（値は同じ）
+    expect(WORD_BOUNDS).toEqual({ nearSame: 1, tempSame: { month: 0.5, year: 0.3 }, rainSame: { month: { mm: 5, share: 0.15 }, year: { mm: 30, share: 0.1 } }, sunRatio: { month: { more: 1.1, less: 0.9 }, year: { more: 1.05, less: 0.95 } }, sunLittle: 1, trendFlat: 1 });
   });
 
   it("根拠の種類：外部の定義は一次資料で確かめた出典を書く。名前は id と同じ", () => {
