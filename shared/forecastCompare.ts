@@ -100,8 +100,10 @@ export type ForecastField = "max" | "min" | "pop";
  * 発表の値の札。週間：日の最高・最低（0〜24時）、日の降水確率。府県：日中の最高（9〜18時）・朝の最低（0〜9時）、
  * 降水確率は対象の 6 時間ごとの値の最大（発表より前の時間帯は対象外で、時間帯の集まりに入らない）。
  * 対象の時間帯のうち 1 つでも値が無ければ、最大は言わない（none）。0〜100 の外は invalid。
+ * only：府県の降水確率を、その時間帯の集まりだけで数え直す（後の発表と同じ時間帯にそろえて比べるため。足りない時間帯があれば、
+ * 集まりが違う札になり、比べの答えは「比べられない」のまま）。
  */
-export function forecastFact(s: Slot, field: ForecastField, at: { day: string; station: string }): ValueFact {
+export function forecastFact(s: Slot, field: ForecastField, at: { day: string; station: string }, only?: readonly Span[]): ValueFact {
   const weekly = s.kind === "VPFW50";
   const origin: Origin = { from: "forecast", kind: s.kind, at: s.at, key: s.key, revised: s.copies.some((c) => c.info_type === "訂正") };
   const base = { day: at.day, station: at.station, grain: "continuous" as const, quality: "normal" as const, origin };
@@ -124,10 +126,8 @@ export function forecastFact(s: Slot, field: ForecastField, at: { day: string; s
     if (n == null) return none(whyOf(v.popDay), [DAY]);
     return inRange(n) ? { ...whole, v: n, why: null, spans: [DAY] } : none("invalid", [DAY]);
   }
-  const six = v.pop6;
-  if (!six) return none("absent");
-  // null＝発表より前の時間帯（対象外）。対象の時間帯だけを集まりに入れる。
-  const mine = six.map((q, i) => ({ q, span: POP_SPANS[i] })).filter((x): x is { q: V; span: Span } => x.q != null && x.span != null);
+  // null＝発表より前の時間帯（対象外）。対象の時間帯だけを集まりに入れる。only があれば、そのうち only にある時間帯だけ。
+  const mine = popSlots(s).filter((x): x is { q: V; span: Span } => x.q != null && (!only || only.some((o) => o[0] === x.span[0] && o[1] === x.span[1])));
   const spans = mine.map((x) => x.span);
   if (!mine.length) return none("absent");
   const nums = mine.map((x) => numOf(x.q));
@@ -136,6 +136,19 @@ export function forecastFact(s: Slot, field: ForecastField, at: { day: string; s
   if (!nums.every((n) => inRange(n!))) return none("invalid", spans);
   const top = popDayMax(nums, (n) => n);
   return top ? { ...whole, v: top.v, why: null, spans } : none("none", spans);
+}
+
+const popSlots = (s: Slot) => (s.state === "ok" ? (s.values?.pop6 ?? []) : []).map((q, i) => ({ q, span: POP_SPANS[i] })).filter((x) => x.span != null);
+
+/** 府県の発表の、時間帯ごとの降水確率（対象の時間帯だけ。値なし・0〜100 の外は null）。同じ時間帯どうしを並べて見せるため。 */
+export function popBands(s: Slot): { span: Span; v: number | null }[] {
+  if (s.kind !== "VPFD51") return [];
+  return popSlots(s)
+    .filter((x) => x.q != null)
+    .map((x) => {
+      const n = numOf(x.q);
+      return { span: x.span, v: n != null && n >= 0 && n <= 100 ? n : null };
+    });
 }
 
 /**
@@ -271,4 +284,40 @@ export function previousDay(groups: readonly IssueDayGroup[], i: number, field: 
   const j = before.findIndex((g) => g.cells[field]?.fact.v != null);
   if (j < 0) return { selection: { how: "previous-day", gap: before.length > 0, adjacent: null }, partner: null };
   return { selection: { how: "previous-day", gap: j > 0, adjacent: before[j].lead - groups[i].lead === 1 }, partner: before[j].cells[field] };
+}
+
+/**
+ * 予報の気温と比べる実績（段階 3、2026-12-20 渡辺さん「B 幅ではさんで言う」）。
+ *   - exact  ：連続の値どうし（週間の日の最高・最低 × 日の統計値）。そのまま比べられる。
+ *   - bounded：府県の時間帯（9〜18時・0〜9時）。その時間帯の本当の最高は、毎正時の値の最高より低くならず、日の最高より高くならない
+ *              （最低は逆：日の最低より低くならず、毎正時の値の最低より高くならない）。この幅 lo〜hi だけを言える。
+ *              当たったかは、幅の両端が同じ答えになるときだけ言う（線は言葉の側 shared/insights/issue.ts hitOf）。
+ *   - unknown：値が欠ける・資料不足・毎正時の値と日の値が食い違う（幅が逆になる）。
+ * どちらの端も気象庁の値。新しい値は作らない。
+ */
+export type ActualRange =
+  | { state: "exact"; v: number }
+  | { state: "bounded"; lo: number; hi: number }
+  | { state: "incomparable"; reason: Extract<Comparison, { state: "incomparable" }>["reason"] }
+  | { state: "unknown"; reason: Extract<Comparison, { state: "unknown" }>["reason"] };
+
+export function actualRange(forecast: ValueFact, day: WeatherRow | null | undefined, hours: readonly WeatherRow[] | null | undefined): ActualRange {
+  if (forecast.stat !== "temp.max" && forecast.stat !== "temp.min") return { state: "incomparable", reason: "different-statistic" };
+  if (!forecast.spans.length) return { state: "unknown", reason: UNKNOWN[forecast.why ?? "missing"] };
+  const usable = (f: ValueFact): Extract<ActualRange, { state: "unknown" }> | null =>
+    f.v == null ? { state: "unknown", reason: UNKNOWN[f.why ?? "missing"] } : f.quality !== "normal" ? { state: "unknown", reason: "insufficient-quality" } : null;
+  const same = observedTempFact(forecast, day, hours);
+  const c = compatibility(same, forecast);
+  if (!c.same) return { state: "incomparable", reason: c.reason };
+  const bad = usable(same);
+  if (bad) return bad;
+  const d = DIGITS.degC;
+  if (c.grain === "same") return { state: "exact", v: roundJma(same.v!, d) };
+  // 毎正時の値から数えた実績：日の統計値（連続の値）ではさむ。
+  const whole = observedTempFact({ ...forecast, spans: [DAY] }, day, hours);
+  const badWhole = usable(whole);
+  if (badWhole) return badWhole;
+  const [lo, hi] = forecast.stat === "temp.max" ? [same.v!, whole.v!] : [whole.v!, same.v!];
+  if (lo > hi) return { state: "unknown", reason: "invalid" };
+  return { state: "bounded", lo: roundJma(lo, d), hi: roundJma(hi, d) };
 }

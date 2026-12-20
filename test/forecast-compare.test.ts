@@ -1,7 +1,7 @@
 // 予報どうし・予報と実績を「比べてよいか」の決まり（shared/forecastCompare.ts）。外部レビューの反例（FH01〜03・05）と
 // 再審査の反証試験（CT の番号を題に書く）。画面・文に関わる CT（11 の言い方・14〜20・29・30）は、寄せる段階の PR で足す。
 import { describe, expect, it } from "vitest";
-import { compare, compatibility, forecastFact, issueDayGroups, normalSpans, observedTempFact, previousDay, previousIssue, type ValueFact } from "../shared/forecastCompare";
+import { actualRange, compare, compatibility, forecastFact, issueDayGroups, normalSpans, observedTempFact, previousDay, previousIssue, type ValueFact } from "../shared/forecastCompare";
 import type { Slot, SlotState, V } from "../shared/forecastHistoryModel";
 import type { WeatherRow } from "../shared/types";
 
@@ -186,5 +186,35 @@ describe("相手の選び方", () => {
     expect(g.cells.max).toMatchObject({ fact: { v: 18, origin: { at: am.at } }, carried: { later: "cancelled" } });
     const [f] = issueDayGroups([am, slot(1, 17, "VPFD51", null, "failed")], AT);
     expect(f.cells.max?.carried).toEqual({ later: "failed" });
+  });
+});
+
+describe("予報の気温と比べる実績（幅ではさむ、段階 3）", () => {
+  const hours = (peak: number, low: number) => Array.from({ length: 24 }, (_, i) => hour(i + 1, i + 1 === 14 ? peak : i + 1 === 6 ? low : 10));
+  const pref = (f: "max" | "min") => forecastFact(slot(1, 17, "VPFD51", { max: val(14), min: val(3) }), f, AT);
+  const week = (f: "max" | "min") => forecastFact(slot(3, 11, "VPFW50", { max: val(14), min: val(3) }), f, AT);
+  it("週間（1 日の値）は、日の統計値とそのまま比べられる", () => {
+    expect(actualRange(week("max"), dayRow({ max: 12.9, min: 2.8 }), hours(12.4, 3.1))).toEqual({ state: "exact", v: 12.9 });
+  });
+  it("府県の最高は 毎正時の最高〜日の最高、最低は 日の最低〜毎正時の最低", () => {
+    const d = dayRow({ max: 12.9, min: 2.8 });
+    expect(actualRange(pref("max"), d, hours(12.4, 3.1))).toEqual({ state: "bounded", lo: 12.4, hi: 12.9 });
+    expect(actualRange(pref("min"), d, hours(12.4, 3.1))).toEqual({ state: "bounded", lo: 2.8, hi: 3.1 });
+  });
+  it("毎正時の値が欠ける・日の値が無い・資料不足・予報の行は、幅を作らない", () => {
+    const d = dayRow({ max: 12.9, min: 2.8 });
+    expect(actualRange(pref("max"), d, hours(12.4, 3.1).filter((r) => r.n !== 11))).toEqual({ state: "unknown", reason: "missing" });
+    expect(actualRange(pref("max"), null, hours(12.4, 3.1))).toEqual({ state: "unknown", reason: "missing" });
+    expect(actualRange(pref("max"), dayRow({ max: 12.9, quality: { max: "insufficient" } }), hours(12.4, 3.1))).toEqual({ state: "unknown", reason: "insufficient-quality" });
+    expect(actualRange(pref("max"), dayRow({ max: 12.9, type: "forecast" }), hours(12.4, 3.1))).toEqual({ state: "unknown", reason: "missing" });
+    expect(actualRange(week("max"), dayRow({ max: 12.9, quality: { max: "insufficient" } }), null)).toEqual({ state: "unknown", reason: "insufficient-quality" });
+  });
+  it("毎正時の最高が日の最高を上回る（食い違う記録）は、幅にしない", () => {
+    expect(actualRange(pref("max"), dayRow({ max: 12.0 }), hours(12.4, 3.1))).toEqual({ state: "unknown", reason: "invalid" });
+    expect(actualRange(pref("min"), dayRow({ min: 3.5 }), hours(12.4, 3.1))).toEqual({ state: "unknown", reason: "invalid" });
+  });
+  it("気温でない札・取り消された発表の札からは作らない", () => {
+    expect(actualRange(forecastFact(slot(1, 17, "VPFW50", { popDay: val(30) }), "pop", AT), dayRow({ max: 12 }), null)).toEqual({ state: "incomparable", reason: "different-statistic" });
+    expect(actualRange(forecastFact(slot(1, 17, "VPFD51", { max: val(14) }, "cancelled"), "max", AT), dayRow({ max: 12 }), hours(12.4, 3.1))).toEqual({ state: "unknown", reason: "cancelled" });
   });
 });

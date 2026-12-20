@@ -21,6 +21,10 @@ describe("発表と実績の結論の文", () => {
     expect(hit.head).toBe("前日17時の発表と比べて、最高気温は予報より2.4℃高かった、最低気温は予報より1.5℃低かった。");
     expect(hit.rows).toEqual([{ k: "前日17時の発表", v: "最高気温 15.0℃・最低気温 6.0℃" }, { k: "実績（9〜18時・0〜9時）", v: "最高気温 17.4℃・最低気温 4.5℃" }]);
     expect(issueInsights(base).find((i) => i.kind === "issue.hit")!.head).toBe("前日17時の発表と比べて、最高気温も最低気温もほぼ予報どおり。");
+    // 実績が幅（府県の時間帯：毎正時の値〜日の値）：両端が同じ答えのときだけ言い、差も幅で。分かれたら言い切らない（12/20 段階 3）。
+    const wide = issueInsights({ ...base, actual: { max: { lo: 12.4, hi: 12.9 }, min: { lo: 4.9, hi: 5.3 } } }).find((i) => i.kind === "issue.hit")!;
+    expect(wide.head).toBe("前日17時の発表と比べて、最高気温は予報より2.1〜2.6℃低かった、最低気温は予報どおりか言い切れない。");
+    expect(wide.rows?.[1]).toEqual({ k: "実績（9〜18時・0〜9時）", v: "最高気温 12.4〜12.9℃・最低気温 4.9〜5.3℃" });
     expect(of({ ...base, focus: s("当日17時", null, null) }, "issue.hit")).toBeUndefined();
     expect(of({ ...base, actual: { max: null, min: null } }, "issue.hit")).toBeUndefined();
     expect(of({ ...base, focus: null }, "issue.hit")).toBeUndefined();
