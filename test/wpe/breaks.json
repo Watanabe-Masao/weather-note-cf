@@ -1042,6 +1042,50 @@
         "test/wpe/day-delta.test.ts"
       ],
       "expect": "決まり 4"
+    },
+    {
+      "id": "K-T1",
+      "kind": "演算の型を落とす",
+      "file": "shared/wpe/kinds.ts",
+      "from": "  \"agg.streak\": [\"streak\"],\n",
+      "to": "",
+      "tests": [
+        "test/wpe/kinds.test.ts"
+      ],
+      "expect": "どの演算にも型がある"
+    },
+    {
+      "id": "K-T2",
+      "kind": "外の場所が消える",
+      "file": "shared/wpe/kinds.ts",
+      "from": "shared/insights/month.ts#trendOf",
+      "to": "shared/insights/month.ts#trendOfGone",
+      "tests": [
+        "test/wpe/kinds.test.ts"
+      ],
+      "expect": "今もそのファイルに export されている"
+    },
+    {
+      "id": "K-T3",
+      "kind": "写しの寄せる先を落とす",
+      "file": "shared/wpe/kinds.ts",
+      "from": "role: \"copy\", to: \"day.delta@1\" }",
+      "to": "role: \"copy\" }",
+      "tests": [
+        "test/wpe/kinds.test.ts"
+      ],
+      "expect": "写しには寄せる先があり"
+    },
+    {
+      "id": "K-T4",
+      "kind": "要素の決まっていない材料",
+      "file": "shared/wpe/kinds.ts",
+      "from": "  \"hour.feel\": \"temp\",\n",
+      "to": "",
+      "tests": [
+        "test/wpe/kinds.test.ts"
+      ],
+      "expect": "どの材料にも要素がある"
     }
   ]
 }

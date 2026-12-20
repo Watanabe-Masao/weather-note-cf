@@ -1,0 +1,110 @@
+// WPE の型×要素の表の登録（12/20 渡辺さん「登録から自動で作る」：新しい正本を増やさず、管理できる形で守られる構造に）。
+// ここに書くのは、既にある登録に無い欄だけ：演算ごとの「型」、変数ごとの「要素」、WPE の外にある同じ種類の計算の場所。
+// 表そのもの（docs/wpe-kinds.md）は、ここと OPS・MEANINGS から試験（test/wpe/kinds.test.ts）が作る（npm run wpe-map）。手で直さない。
+// 画面と Worker は読まない（最初の JS に入れない。試験と文書だけが読む）。
+// 作る候補（まだ無いもの）はここに書かない：コードの事実だけを並べる。候補と作る順は、表の案の文書と工程表で持つ。
+
+/** 型：事実の形。1 つの演算が 2 つ以上の型を出すこともある（series.features など）。 */
+export const KINDS = {
+  streak: "続き",
+  trend: "傾向",
+  event: "出来事",
+  rank: "順位・極値",
+  count: "数え・割合・最多",
+  diff: "差",
+  place: "位置（最近 5 年の幅・平年の段・季節）",
+  alike: "類似",
+  calendar: "暦・天文",
+  value: "材料の値（平均・合計。ほかの型の土台）",
+} as const;
+export type Kind = keyof typeof KINDS;
+
+/** 要素：表の列。 */
+export const ELEMENTS = {
+  temp: "気温",
+  rain: "雨・雪",
+  sun: "日照・日射",
+  air: "風・湿度・気圧ほか",
+  weather: "天気・空",
+  calendar: "暦・天文",
+  hour: "時別（変数を選ぶ）",
+} as const;
+export type Element = keyof typeof ELEMENTS;
+
+/** 変数（shared/wpe/vars.ts の id と、材料の hour.*）→ 要素。変数を足すと、試験がここへの追加を求める。 */
+export const ELEMENT_OF_VAR: Readonly<Record<string, Element>> = {
+  "day.max": "temp",
+  "day.min": "temp",
+  "day.temp": "temp",
+  "day.rain": "rain",
+  "day.sun": "sun",
+  "hour.temp": "temp",
+  "hour.rain": "rain",
+  "hour.snow": "rain",
+  "hour.probability": "rain",
+  "hour.humidity": "air",
+  "hour.visibility": "air",
+  "hour.wind": "air",
+  "hour.radiation": "sun",
+  "hour.sun": "sun",
+  "hour.pressure": "air",
+  "hour.feel": "temp",
+  "hour.direction": "air",
+  "hour.*": "hour",
+};
+
+/** 演算（id）→ 型。OPS のすべての演算がちょうど 1 回ずつ載る（試験が見張る）。 */
+export const OP_KINDS: Readonly<Record<string, readonly Kind[]>> = {
+  "standing.stats": ["place"],
+  "standing.rank": ["rank"],
+  "hour.mean": ["value"],
+  "hour.median": ["value"],
+  // 出来事の幅・連続・回数、ピーク・傾き・前後の差。
+  "series.features": ["event", "streak", "rank", "trend", "diff"],
+  "temp.change": ["diff"],
+  "radiation.midday": ["value"],
+  "agg.mean": ["value"],
+  "agg.sum": ["value"],
+  "agg.count": ["count"],
+  "agg.streak": ["streak"],
+  "agg.extreme": ["rank"],
+  // 差と、その差の順位（low・high）。
+  "day.delta": ["diff", "rank"],
+};
+
+/**
+ * WPE の演算でない場所。at は「ファイル#export の名前」（試験が、その名前が本当に export されているかを見る：消えたり移ったりしたら落ちる）。
+ *   source：1 か所に決まった正本（入口がある）。WPE の演算に移す予定は無い。
+ *   copy：同じ種類の計算をもう一度している所。to に寄せる先（未定なら「未定」）。寄せたら、ここから外す。
+ */
+export interface Outside {
+  at: string;
+  label: string;
+  kinds: readonly Kind[];
+  els: readonly Element[];
+  role: "source" | "copy";
+  to?: string;
+}
+
+export const OUTSIDE: readonly Outside[] = [
+  { at: "shared/usual.ts#usualOf", label: "最近 5 年のこの時季の値の幅（画面の言葉は USUAL_WORDS）", kinds: ["place"], els: ["temp"], role: "source" },
+  { at: "shared/wpe/ops/standing.ts#normalStep", label: "平年の 7 段", kinds: ["place"], els: ["temp"], role: "source" },
+  { at: "shared/claims/seasonTemp.ts#seasonTempClaimOf", label: "季節の中の暖かさ（同じ平年の日を逆に引く）", kinds: ["place"], els: ["temp"], role: "source" },
+  { at: "shared/wpe/publicPeriod.ts#pairDiffOf", label: "2 つの期間の差（同じ日をそろえて比べる）", kinds: ["diff"], els: ["temp", "rain", "sun"], role: "source" },
+  { at: "shared/x1/near.ts#nearAll", label: "前後の日との比べ（X1、最高気温）", kinds: ["diff"], els: ["temp"], role: "source" },
+  { at: "shared/claims/solstice.ts#solsticeClaimOf", label: "朝と夕方の折り返し（冬至のころ）", kinds: ["calendar"], els: ["calendar"], role: "source" },
+  { at: "shared/koyomiSeason.ts#koyomiSeasonOf", label: "暦の季節（二十四節気）", kinds: ["calendar"], els: ["calendar"], role: "source" },
+  { at: "shared/seasonCalendar.ts#seasonOf", label: "気象の季節（3 か月）", kinds: ["calendar"], els: ["calendar"], role: "source" },
+  { at: "shared/seasonHistory.ts#seasonMonths", label: "季節の月（seasonOf と同じことをもう一度書いている：K9）", kinds: ["calendar"], els: ["calendar"], role: "copy", to: "shared/seasonCalendar.ts#seasonOf" },
+  { at: "shared/insights/month.ts#trendOf", label: "最近の気温の傾向", kinds: ["trend"], els: ["temp"], role: "copy", to: "未定（傾向の型 A24 を調べてから）" },
+  { at: "shared/insights/month.ts#aheadOf", label: "この先の気温の傾向", kinds: ["trend"], els: ["temp"], role: "copy", to: "未定（傾向の型 A24 を調べてから）" },
+  { at: "shared/insights/month.ts#dayMonth", label: "この 1 か月の中の順位・前の日からの下がり幅の順位", kinds: ["rank", "diff"], els: ["temp"], role: "copy", to: "standing.rank@3・day.delta@1" },
+  { at: "src/monthReport.ts#standoutsOf", label: "月の中で目立った日（前の日との差）", kinds: ["diff", "rank"], els: ["temp"], role: "copy", to: "day.delta@1" },
+  { at: "src/ui/chartDiff.ts#summaryCells", label: "項目ごとの比べた日との差", kinds: ["diff"], els: ["temp", "rain", "sun", "air"], role: "copy", to: "未定" },
+  { at: "src/aheadAnswer.ts#aheadAnswer", label: "この先の日の向きの数え（高い日・低い日）", kinds: ["count", "diff"], els: ["temp"], role: "copy", to: "未定" },
+  { at: "src/daySummaryLines.ts#summaryLines", label: "1 日のまとめの文（雨・風の出来事）", kinds: ["event"], els: ["rain", "air"], role: "copy", to: "series.features@4" },
+  { at: "src/ui/MonthReview.tsx#MonthReview", label: "冬日・嵐の日の数え（月の概要）", kinds: ["count"], els: ["temp", "air"], role: "copy", to: "agg.count@1" },
+];
+
+export const OUTSIDE_ROLE = { source: "◆", copy: "◐" } as const;
+export const OP_MARK = "●";
