@@ -651,8 +651,8 @@
     {
      "id": "Y4-a",
      "why": "選んだ日の間（日曜の次の月曜から次の日曜へ）も続いたと数える",
-     "file": "src/ui/MonthReview.tsx",
-     "find": "    if (n && addDays(days[i - 1], 1) !== d) n = 0;\n",
+     "file": "shared/longestRun.ts",
+     "find": "    if (n && addDays(days[i - 1].t, 1) !== t) n = 0;\n",
      "replace": "",
      "catch": [
       {
@@ -666,8 +666,8 @@
      "id": "Y4-b",
      "why": "欠けた日があっても続いた日数を確かな数で言う",
      "file": "src/ui/MonthReview.tsx",
-     "find": "? `雨（1mm以上）がいちばん続いたのは 少なくとも ${wet.n}日",
-     "replace": "? `雨（1mm以上）がいちばん続いたのは ${wet.n}日",
+     "find": "? `${rainSubj}がいちばん続いたのは 少なくとも ${wet.n}日",
+     "replace": "? `${rainSubj}がいちばん続いたのは ${wet.n}日",
      "catch": [
       {
        "file": "test/data/month-report-words.test.ts",
@@ -681,7 +681,7 @@
      "id": "Y4-c",
      "why": "雨の値が欠けていても「雨の日はなかった。」と言う（12/13 完了審査 RM01）。検査は、わけと同じ枝（雨が 0 日）を通る入力で見る（12/13 外の審査 T1-06）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "        whole(rows, \"rain\")\n          ? wet.n",
+     "find": "        wet.exact && rainKnown > 0\n          ? wet.n",
      "replace": "        true\n          ? wet.n",
      "catch": [
       {
@@ -696,7 +696,7 @@
      "id": "Y4-d",
      "why": "晴れの続いた日数に「少なくとも」を付けない（F-01 の前の形）（12/13 完了審査 NY4）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "いちばん続いたのは ${whole(rows, \"sun\") ? \"\" : \"少なくとも \"}${sunny.n}日",
+     "find": "いちばん続いたのは ${sunny.exact ? \"\" : \"少なくとも \"}${sunny.n}日",
      "replace": "いちばん続いたのは ${sunny.n}日",
      "catch": [
       {
@@ -708,10 +708,10 @@
     },
     {
      "id": "Y4-e",
-     "why": "晴れの続いた日数の線を、6 時間でなく 1（雨の日の線の数）にする（12/13 完了審査 RM29）",
-     "file": "src/ui/MonthReview.tsx",
-     "find": "  const sunny = longestRun(days, rows, (r) => meets(TH.sunnyDay, val(r, \"sun\") ?? 0));",
-     "replace": "  const sunny = longestRun(days, rows, (r) => meets(TH.rainDay, val(r, \"sun\") ?? 0));",
+     "why": "晴れの続いた日数の線を、6 時間でなく 1（雨の日の線の数）にする（12/13 完了審査 RM29。12/21 から続いた日数は台帳の晴れの日の意味の成立から作るので、壊すのは台帳の線）",
+     "file": "shared/wpe/ledger.ts",
+     "find": "var: \"day.sun\", params: { value: TH.sunnyDay.value, below: 0 }",
+     "replace": "var: \"day.sun\", params: { value: TH.rainDay.value, below: 0 }",
      "catch": [
       {
        "file": "test/data/month-report-words.test.ts",

@@ -39,7 +39,9 @@ import { type TyphoonRecord, unknownStretches, usesTelegrams } from "../../share
 import { formatLower, formatNumber, roundJma } from "../../shared/numbers";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import { meets, TH } from "../../shared/weatherThresholds";
-import { type AggDay, aggregateOf, type PairDiff, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/publicPeriod";
+import { countName, countNote, observedRow } from "../monthCountWords";
+import { longestRun } from "../../shared/longestRun";
+import { type AggDay, aggregateOf, type DayState, type PairDiff, pairDiffOf, pairDiffWithOnlyOf } from "../../shared/wpe/publicPeriod";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 import { aggDayOf, bandDayOf, rowIn, type BandDay } from "../bandRow";
 import { standoutText, standoutsOf } from "../monthReport";
@@ -72,6 +74,8 @@ export interface MonthStats {
   rows: (WeatherRow | null)[];
   /** 平均・合計で実際に値を使った日（項目ごと。12/15 意味の鍵の再審査 MK-02）。 */
   usedDays: Partial<Record<StatKey, string[]>>;
+  /** 日数の意味の、日ごとの成立（true）・不成立（false）・不明（null、わけ why）。予定の日の順（publicPeriod DayState、12/21 CNT-R02）。 */
+  states: Partial<Record<StatKey | CountKey, DayState[]>>;
   temp: number | null;
   max: number | null;
   min: number | null;
@@ -179,20 +183,26 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
     return f.claim.v as number;
   };
   // 日数（P5c-1、集計の契約 2-5 の 3 値）：欠けた日があれば成立の日数は下限。数えられる日が無ければ 0 の下限（「—」）。
+  // 日の無い期間（選んだ日が無い）も 0 の下限：確かな「0日」と言わない（12/21 外部レビュー CNT-R09）。
+  // 日ごとの成立・不成立・不明（states）と使った日・確定前の印も、同じ答えから持たせる（CNT-R02・R04：続いた日数の文が同じ採否を使う）。
+  const states: MonthStats["states"] = {};
   const count = (meaning: string, k: StatKey | CountKey): number => {
     const r = frame && !loading ? aggregateOf(meaning, station, aggDays, frame) : null;
     const f = r?.result && "finding" in r.result ? r.result.finding : null;
+    if (r?.states) states[k] = r.states;
     if (!f) {
-      if (days.length) mark(k, { lower: true });
+      mark(k, { lower: true });
       return 0;
     }
     if (f.lower?.length) mark(k, { lower: true });
+    if (r?.adoption?.used.some((u) => !u.fixed)) mark(k, { prov: true });
     return f.claim.n as number;
   };
   const insufficient = rows.flatMap((r, i) => (r ? INS_KEYS.filter((k) => isInsufficient(r, k)).map((key) => ({ date: days[i], key })) : []));
   return {
     rows,
     usedDays,
+    states,
     // 期間の平均と合計は、集計の公開入口（意味の台帳の名前）で出す（P5a、移すだけ：結果は今の式と同じ。test/data/month-agg.test.ts）。
     temp: agg("period.tempMean", "temp"),
     max: agg("period.maxMean", "max"),
@@ -207,12 +217,12 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
     // 冬日も集計の入口で（12/20 型×要素の表の 3 番目：前は「以上」しか数えられない演算に乗らず、ここで自前に数えていた）。
     frost: count("period.winterDays", "frost"),
     // 強風・暴風の日は品質を見た 3 値で（shared/storm.ts の stormDays、12/13 完了審査 R1-01・02）
-    storm: stormDays(rows).n,
+    storm: stormDays(rows.map(observedRow)).n,
     failed,
     whole: {
       // 欠けた日（行の無い日・値の無い日・資料不足・予報の行）があれば、入口が下限にする（q.frost.lower）。
       frost: !loading && rows.length > 0 && !q.frost?.lower,
-      storm: !loading && stormDays(rows).whole,
+      storm: !loading && stormDays(rows.map(observedRow)).whole,
     },
     insufficient,
     q,
@@ -405,10 +415,10 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
     { key: "max", label: "最高の平均", unit: "℃", color: DATA.hot, a: avgShown(a, "max"), b: avgShown(b, "max"), ...pairCell(pr.max, "℃") },
     { key: "min", label: "最低の平均", unit: "℃", color: DATA.cold, a: avgShown(a, "min"), b: avgShown(b, "min"), ...pairCell(pr.min, "℃") },
     { key: "rain", label: "降水の合計", unit: "mm", color: DATA.rain, a: shownOf(a, "rain", 1), b: shownOf(b, "rain", 1), ...pairCell(pr.rain, "mm") },
-    { key: "rainDays", label: "雨の日", text: true, unit: "", a: shownOf(a, "rainDays", 0, "日"), b: shownOf(b, "rainDays", 0, "日"), ...pairCell(pr.rainDays, 0) },
+    { key: "rainDays", label: countName("rainDays", parts != null), text: true, unit: "", a: shownOf(a, "rainDays", 0, "日"), b: shownOf(b, "rainDays", 0, "日"), ...pairCell(pr.rainDays, 0) },
     { key: "sun", label: "日照の合計", unit: "h", color: DATA.sun, a: shownOf(a, "sun", 1), b: shownOf(b, "sun", 1), ...pairCell(pr.sun, "h") },
-    { key: "hot25", label: "夏日", text: true, unit: "", a: shownOf(a, "hot25", 0, "日"), b: shownOf(b, "hot25", 0, "日"), ...pairCell(pr.hot25, 0) },
-    { key: "hot30", label: "真夏日", text: true, unit: "", a: shownOf(a, "hot30", 0, "日"), b: shownOf(b, "hot30", 0, "日"), ...pairCell(pr.hot30, 0) },
+    { key: "hot25", label: countName("hot25", parts != null), text: true, unit: "", a: shownOf(a, "hot25", 0, "日"), b: shownOf(b, "hot25", 0, "日"), ...pairCell(pr.hot25, 0) },
+    { key: "hot30", label: countName("hot30", parts != null), text: true, unit: "", a: shownOf(a, "hot30", 0, "日"), b: shownOf(b, "hot30", 0, "日"), ...pairCell(pr.hot30, 0) },
   ];
   // 差・言葉・AI に使う値（印があれば null）。
   // The days that stood out（src/monthReport.ts、12/12 に移した）。
@@ -568,9 +578,9 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
             <GraphReadout title={`${picked.size ? `${picked.size}日` : "月"}の値${parts == null ? "" : `（${partsLabel}）`}`} unit="" dates={picked.size ? { a: "", b: "前年同曜日" } : monthDates} rows={rows.filter((r) => !["temp", "rain", "sun"].includes(r.key))} />
             <OverNote a={a} b={b} keys={["max", "min"]} />
             <PairNote pairs={tap("month.pairNote", store, pr, rainClaims ? claimKeyText(rainClaims[2]!.key) : undefined)} keys={["temp", "max", "min", "rain", "rainDays", "sun", "hot25", "hot30"]} />
-            <p className="chart-key-note">雨の日は1mm以上、夏日は最高25℃以上、真夏日は30℃以上の日。</p>
+            <p className="chart-key-note">{countNote(parts != null)}</p>
             <SectionHead title={picked.size ? `選んだ ${picked.size}日のレポート` : "月のレポート"} />
-            <MonthReport store={store} station={station} days={sel} daysB={selB} parts={parts} rows={a.rows} rowsB={b.rows} picked={picked.size > 0} typhoons={typhoons} typhoonsB={typhoonsB} typhoonKnown={typhoonKnown} standouts={standouts.map((x) => standoutText(x, md))} />
+            <MonthReport store={store} station={station} days={sel} daysB={selB} parts={parts} mo={a} moB={b} picked={picked.size > 0} typhoons={typhoons} typhoonsB={typhoonsB} typhoonKnown={typhoonKnown} standouts={standouts.map((x) => standoutText(x, md))} />
           </>
         )}
         {tab === "days" && (
@@ -670,7 +680,7 @@ function MonthRange({ a, b, picked, days, focus, onFocus }: { a: (WeatherRow | n
 }
 
 /** 肌感 by time band over the month: for each band, how many days fell in each step (the month above, the year before below). */
-function FeelMonth({ store, station, days, daysB }: { store: WeatherStore | null; station: string; days: string[]; daysB: string[] }) {
+export function FeelMonth({ store, station, days, daysB }: { store: WeatherStore | null; station: string; days: string[]; daysB: string[] }) {
   const base = useContext(FeelContext);
   const scale = base.scale ?? 7;
   const steps = SCALE_STEPS[scale];
@@ -1284,24 +1294,6 @@ const THIRDS: [string, number, number][] = [
 ];
 /** A day counts as 晴れ with this much sunshine (h), as the hours' estimate leans (shared/dayWeather). */
 
-/** The longest run of days that pass `test`: its length and its first and last date. */
-function longestRun(days: string[], rows: (WeatherRow | null)[], test: (r: WeatherRow) => boolean) {
-  let best = { n: 0, from: "", to: "" };
-  let n = 0;
-  let from = "";
-  days.forEach((d, i) => {
-    const r = rows[i];
-    // A run is of following dates: a gap in the chosen days ends it.
-    if (n && addDays(days[i - 1], 1) !== d) n = 0;
-    if (r && test(r)) {
-      if (!n) from = d;
-      n++;
-      if (n > best.n) best = { n, from, to: d };
-    } else n = 0;
-  });
-  return best;
-}
-
 /**
  * The month as a report: the thirds of the month (上旬・中旬・下旬) beside 前年同曜日, then a few lines per
  * topic (気温, 雨と日差し, 目立った日, 日の出・日の入り). 曜日 and 肌感 have their own pages.
@@ -1312,8 +1304,8 @@ export function MonthReport({
   days,
   daysB,
   parts,
-  rows,
-  rowsB,
+  mo,
+  moB,
   picked,
   standouts,
   typhoons,
@@ -1326,8 +1318,9 @@ export function MonthReport({
   /** 比べる日（前年同曜日、days と同じ数・同じ順。旬の組は日付で引く：M-02）。 */
   daysB: string[];
   parts: ReadonlySet<SunBandId> | null;
-  rows: (WeatherRow | null)[];
-  rowsB: (WeatherRow | null)[];
+  /** 上の表と同じ集計（親の statsOf の答え。12/21 CNT-R10：ここで数え直さない）。行・日数・日ごとの成立はここから。 */
+  mo: MonthStats;
+  moB: MonthStats;
   picked: boolean;
   standouts: string[];
   /** 台風の日 of the month and of 前年同曜日, by date. */
@@ -1337,9 +1330,11 @@ export function MonthReport({
   typhoonKnown: { none: boolean; record: TyphoonRecord | null } | null;
 }) {
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
-  // 資料不足の値は外す（DS-10。月の集計の statsOf と同じ：P5b、意味修正）。
+  // 観測の行だけ（12/21 外部レビュー CNT-R02 の周り）：予報の行のままの日は、観測の数え（寒暖差・強風・台風の日）に入れない。
+  // 台帳の数え（予報の行は「まだ」）と同じ採否。資料不足の値も外す（DS-10。月の集計の statsOf と同じ：P5b、意味修正）。
+  const rows = mo.rows.map(observedRow);
+  const rowsB = moB.rows.map(observedRow);
   const val = (r: WeatherRow | null, k: string) => (isInsufficient(r, k) ? null : num(r?.[k]));
-  const vals = (rs: (WeatherRow | null)[], k: string) => rs.map((r) => val(r, k)).filter((v): v is number => v != null);
   // 旬の値と前年同曜日との差（M-02、P5b の続き）：月の表と同じ入口を通す。値は statsOf（欠けた日があれば「少なくとも」、
   // 読み込み中は「—」）、差は pairsOf（前年同曜日の日を日付で組にし、両側に値のある日どうし。欠けた組があれば「N日で」）。
   const thirds = THIRDS.map(([name, lo, hi]) => {
@@ -1357,22 +1352,29 @@ export function MonthReport({
   // 1℃ は 10 日の平均の偶然の揺れの中の見込みで、季節の進みで予想される変化。「変化はなかった」は差が無い証拠のように読める。
   // 旬の値は上の表の数で見せる。ここ5年の同じ時期の変わり方（物差し）を数えたら、それと並べる形で戻す。
   // 夏日・晴れの日は月の数と同じ入口（台帳の意味）で数える（12/20：前はここで自前に数えていて、月のタイルと 2 つの数え方があった）。
-  const mo = statsOf(store, station, days, parts);
-  const moB = statsOf(store, station, daysB, parts);
   const counted = (s: MonthStats, k: "hot25" | "sunnyDays") => !s.loading && !s.q[k]?.lower;
   const nDays = (s: MonthStats, k: "hot25" | "sunnyDays") => (counted(s, k) ? `${s[k]}日` : s[k] ? `少なくとも ${s[k]}日` : "—");
   const cPrev = (k: "hot25" | "sunnyDays", lead: string, tail = "") => (counted(moB, k) ? `${lead}${moB[k]}日${tail}` : "");
-  // 続いた日数の文（雨・晴れ）：値が全部の日にそろったか。そろっていなければ「少なくとも」。
-  const whole = (rs: (WeatherRow | null)[], k: string) => rs.length > 0 && rs.every((r) => val(r, k) != null);
   const spread = rows.map((r, i) => ({ d: days[i], v: val(r, "max") != null && val(r, "min") != null ? val(r, "max")! - val(r, "min")! : null })).filter((x) => x.v != null) as { d: string; v: number }[];
   const bigSpread = spread.filter((x) => meets(TH.wideRangeDay, x.v)).length;
   // 欠けた日（最高か最低が無い・資料不足）があれば「少なくとも」（P5c-1 と同じ。12/12 意味修正）。
   const spreadWhole = spread.length === days.length;
 
   // 雨と日差し: the longest wet and sunny runs, the wettest third.
-  // 資料不足の日は、値の無い日と同じく続きを切る（「少なくとも N 日」と言うのは P5c）。
-  const wet = longestRun(days, rows, (r) => meets(TH.rainDay, val(r, "rain") ?? 0));
-  const sunny = longestRun(days, rows, (r) => meets(TH.sunnyDay, val(r, "sun") ?? 0));
+  // 続いた日数と「雨の日はなかった」は、日数と同じ日ごとの成立・不成立・不明から（12/21 外部レビュー CNT-R02：前は予報の行も
+  // 判定して、日数は「少なくとも 1日」なのに「3日続いた」と言えた）。不明の日（予報の行・欠け・資料不足）は続きを切り、最長は下限。
+  // 入口が答えなかった（読み込み中・使える日が無い）ときは、どの日も不明。
+  const statesOf = (k: "rainDays" | "sunnyDays"): DayState[] => mo.states[k] ?? days.map((t) => ({ t, state: null }));
+  const wet = longestRun(statesOf("rainDays"));
+  const sunny = longestRun(statesOf("sunnyDays"));
+  const rainKnown = statesOf("rainDays").filter((x) => x.state !== null).length;
+  // 時間帯で絞ったときは 1 日全体の用語（夏日・雨の日・晴れの日）を使わず、線で言う（12/21 外部レビュー CNT-R03、表の countName と同じ考え）。
+  const banded = parts != null;
+  const rainSubj = banded ? `選んだ時間帯に${TH.rainDay.value}mm以上の雨があった日` : `雨（${TH.rainDay.value}mm以上）`;
+  const rainWord = banded ? rainSubj : `雨（${TH.rainDay.value}mm以上）の日`;
+  const hotSubj = banded ? `選んだ時間帯に${TH.summerDay.value}℃以上になった日は` : `夏日（${TH.summerDay.value}℃以上）は`;
+  const sunSubj = banded ? `選んだ時間帯の日照が${TH.sunnyDay.value}時間以上の日は` : `日照 ${TH.sunnyDay.value}時間以上の晴れの日は`;
+  const spreadSubj = banded ? `選んだ時間帯の寒暖差が ${TH.wideRangeDay.value}℃以上の日が` : `寒暖差 ${TH.wideRangeDay.value}℃以上の日が`;
   // いちばん雨の多かった旬（統計の相談 12/9）：3 つの旬が全部終わった月だけ（途中の旬・選んだ日は比べの相手にならない）。
   // 旬は気象庁の取り決めの区切りで、合計どうしで比べる。日数の違う旬（下旬 8〜11 日）は日数を添える。
   const last = days.at(-1);
@@ -1464,8 +1466,8 @@ export function MonthReport({
     [
       "気温",
       [
-        `夏日（25℃以上）は ${nDays(mo, "hot25")}${cPrev("hot25", "、前年同曜日は ")}。`,
-        bigSpread ? `寒暖差 ${TH.wideRangeDay.value}℃以上の日が ${spreadWhole ? "" : "少なくとも "}${bigSpread}日。` : "",
+        `${hotSubj} ${nDays(mo, "hot25")}${cPrev("hot25", "、前年同曜日は ")}。`,
+        bigSpread ? `${spreadSubj} ${spreadWhole ? "" : "少なくとも "}${bigSpread}日。` : "",
       ],
     ],
     [
@@ -1474,16 +1476,16 @@ export function MonthReport({
         // 雨の文（M-01、DS-10 の 3）：「雨の日はなかった」と、いちばん多かった旬は、雨の値が全部の日にそろったときだけ。
         // 欠けがあれば、続いた日数は「少なくとも」、雨の日が見つからなければ「取れた N 日の中では」と範囲を言う。読めた日が無ければ言わない。
         // 晴れの続いた日数も同じ（日照の欠けた日が晴れなら、もっと続いていたかもしれない。12/13 完了審査 R1-03・F-01、渡辺さん J3）。
-        whole(rows, "rain")
+        wet.exact && rainKnown > 0
           ? wet.n
-            ? `雨（1mm以上）がいちばん続いたのは ${wet.n}日（${md(wet.from)}${wet.n > 1 ? `〜${md(wet.to)}` : ""}）。${wettest ? `雨がいちばん多かったのは${wettest.name}（${thirdDays(wettest.name) === 10 ? "" : `${thirdDays(wettest.name)}日で `}${f0(wettest.rain)}mm）。` : ""}`
-            : "雨の日はなかった。"
+            ? `${rainSubj}がいちばん続いたのは ${wet.n}日（${md(wet.from)}${wet.n > 1 ? `〜${md(wet.to)}` : ""}）。${wettest ? `雨がいちばん多かったのは${wettest.name}（${thirdDays(wettest.name) === 10 ? "" : `${thirdDays(wettest.name)}日で `}${f0(wettest.rain)}mm）。` : ""}`
+            : banded ? `${rainSubj}はなかった。` : "雨の日はなかった。"
           : wet.n
-            ? `雨（1mm以上）がいちばん続いたのは 少なくとも ${wet.n}日（${md(wet.from)}${wet.n > 1 ? `〜${md(wet.to)}` : ""}）。`
-            : vals(rows, "rain").length
-              ? `取れた ${vals(rows, "rain").length}日の中では、雨（1mm以上）の日はなかった。`
+            ? `${rainSubj}がいちばん続いたのは 少なくとも ${wet.n}日（${md(wet.from)}${wet.n > 1 ? `〜${md(wet.to)}` : ""}）。`
+            : rainKnown
+              ? `取れた ${rainKnown}日の中では、${rainWord}はなかった。`
               : "",
-        `日照 ${TH.sunnyDay.value}時間以上の晴れの日は ${nDays(mo, "sunnyDays")}${cPrev("sunnyDays", "（前年同曜日 ", "）")}${sunny.n > 1 ? `、いちばん続いたのは ${whole(rows, "sun") ? "" : "少なくとも "}${sunny.n}日（${md(sunny.from)}〜${md(sunny.to)}）` : ""}。`,
+        `${sunSubj} ${nDays(mo, "sunnyDays")}${cPrev("sunnyDays", "（前年同曜日 ", "）")}${sunny.n > 1 ? `、いちばん続いたのは ${sunny.exact ? "" : "少なくとも "}${sunny.n}日（${md(sunny.from)}〜${md(sunny.to)}）` : ""}。`,
       ],
     ],
     ["目立った日", [...standouts, stormLine()]],

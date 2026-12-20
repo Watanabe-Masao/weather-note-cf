@@ -8,7 +8,7 @@ import { minHoursFor } from "../../shared/availability";
 import { SUN_BANDS } from "../../shared/timeBands";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import { dailyRadiation, extremePartial } from "../../src/chartMetrics";
-import { MonthReport } from "../../src/ui/MonthReview";
+import { MonthReport, statsOf } from "../../src/ui/MonthReview";
 import { fakeStore } from "../support/store";
 import { row as wrow } from "../support/weather";
 
@@ -27,16 +27,16 @@ describe("N08：時間帯を選んでいて、時間ごとの記録がこれか�
     // 時間帯で絞った日の値は時間ごとの記録から作る（月のレポートの日数は月の数と同じ入口で数える、12/20）。日照は 7〜20 時に 0.5 時間ずつ（7 時間）。
     const hours = Object.fromEntries([...days, ...daysB].map((d) => [d, Array.from({ length: 24 }, (_, i) => wrow({ date: d, n: i + 1, type: "actual", provider: "JMA", temp: 15, rain: 0, sun: i + 1 >= 7 && i + 1 <= 20 ? 0.5 : 0, humidity: 60, wind: 2, pressure: 1015 }))]));
     const store = fakeStore({ days: Object.fromEntries([...days, ...daysB].map((d) => [d, row(d)])), hours, other: "ready", kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z"), hoursComing });
-    return renderToStaticMarkup(createElement(MonthReport, { station: "47893", days, daysB, parts: new Set(SUN_BANDS.map((p) => p.id)), rows: days.map(row), rowsB: daysB.map(row), picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null, store }))
+    return renderToStaticMarkup(createElement(MonthReport, { station: "47893", days, daysB, parts: new Set(SUN_BANDS.map((p) => p.id)), mo: statsOf(store, "47893", days, new Set(SUN_BANDS.map((p) => p.id))), moB: statsOf(store, "47893", daysB, new Set(SUN_BANDS.map((p) => p.id))), picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null, store }))
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ");
   };
   // 長い画面の文に toContain を当てない（落ちたとき受け取った側が切られる。docs/test-quality.md 4 章）。あるか無いかだけを比べる。
   it("届く途中：出さない", () => {
-    expect(text(true).includes("晴れの日は")).toBe(false);
+    expect(text(true).includes("日照が6時間以上の日は")).toBe(false);
     expect(text(true).includes("読み込み中の日があるので")).toBe(true);
   });
-  it("届いたあと：出す", () => expect(text(false)).toContain("日照 6時間以上の晴れの日は 30日"));
+  it("届いたあと：出す", () => expect(text(false)).toContain("選んだ時間帯の日照が6時間以上の日は 30日"));
 });
 
 // 12/13 段1 の再審査 B-R2-02：壊しても落ちなかった関数の句（RM21・RD09）に、固定の入力の試験を足す。
@@ -47,7 +47,7 @@ describe("RM21：台風の進路データが読めないときは、台風の日
   const row = (d: string) => ({ date: d, n: +d.slice(8), type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 15, max: 20, min: 12, rain: 0, sun: 7 }) as WeatherRow;
   const text = (typhoonKnown: { none: boolean; record: null } | null) => {
     const store = fakeStore({ days: Object.fromEntries([...days, ...daysB].map((d) => [d, row(d)])), other: "ready", kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z") });
-    return renderToStaticMarkup(createElement(MonthReport, { station: "47893", days, daysB, parts: null, rows: days.map(row), rowsB: daysB.map(row), picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown, store }))
+    return renderToStaticMarkup(createElement(MonthReport, { station: "47893", days, daysB, parts: null, mo: statsOf(store, "47893", days), moB: statsOf(store, "47893", daysB), picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown, store }))
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ");
   };

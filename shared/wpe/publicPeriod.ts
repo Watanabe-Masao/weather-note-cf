@@ -55,7 +55,7 @@ export function aggregateOf(
   days: readonly AggDay[],
   frame: { from: string; to: string },
   req: Pick<UseRequest, "now"> = {},
-): { answer: UseAnswer; result?: Outcome; facts?: DayFacts; adoption?: DayAdoption } {
+): { answer: UseAnswer; result?: Outcome; facts?: DayFacts; adoption?: DayAdoption; states?: DayState[] } {
   const m = meaningOf(meaning);
   if (!m) return { answer: { ok: false, asset: meaning, refused: "unknown-meaning", why: `意味の台帳に無い：${meaning}` } };
   const op = OPS.find((o) => opName(o) === m.op);
@@ -67,7 +67,27 @@ export function aggregateOf(
   const answer = checkUse(m.op, { channel: "public", dataUse: "past-observed", claimUse: "fact", inputs: [series], params, ...req });
   if (!answer.ok) return { answer };
   const result = run(op, series, (m.params ?? {}) as never);
-  return { answer, result, facts, adoption: adoptionOf(result, series, facts, op) };
+  const adoption = adoptionOf(result, series, facts, op);
+  return { answer, result, facts, adoption, ...(op.id === "agg.count" ? { states: dayStatesOf(series, op, params as { value: number; below?: number }, result, facts) } : {}) };
+}
+
+/**
+ * 日ごとの成立・不成立・不明（日数の意味 agg.count だけ。12/21 外部レビュー CNT-R02：数えと、同じ日の続いた日数・否定の文が、
+ * 同じ採否から答えるため）。予定の日の順。true＝演算が使った値が線を満たす、false＝使った値が満たさない、null＝使えない日
+ * （値が無い・資料不足・予報の行・確定前で使わない日など。why に日の事実のわけ）。true の日の数は演算の日数と同じ（違えば投げる）。
+ */
+export interface DayState {
+  t: string;
+  state: boolean | null;
+  why?: string;
+}
+function dayStatesOf(series: Series, op: Parameters<typeof usable>[1], line: { value: number; below?: number }, o: Outcome, facts: DayFacts): DayState[] {
+  const known = new Map(facts.excluded.map((x) => [x.date, x.why] as const));
+  const ok = new Map(usable(series, op).points.map((p) => [p.t, meetsLine(p.v, { value: line.value, below: line.below ?? 0 })] as const));
+  const states: DayState[] = series.points.map((p) => (ok.has(p.t) ? { t: p.t, state: ok.get(p.t)! } : { t: p.t, state: null, why: known.get(p.t) ?? ("none" in p.val ? excludedWhy(p.val.none) : "使えない値") }));
+  const n = "finding" in o ? (o.finding.claim.n as number) : null;
+  if (n != null && states.filter((x) => x.state === true).length !== n) throw new Error("日ごとの成立が日数と合わない");
+  return states;
 }
 
 
@@ -105,7 +125,7 @@ export interface PairDiff {
     provisional: string[];
   };
   /**
-   * 数えた日（日数の意味 agg.count だけ、12/19 今月の雨の日の札 外部設計レビュー MR-05・5 章）：組にした日のうち、演算が閾値以上として数えた日（両側、日の順）。
+   * 数えた日（日数の意味 agg.count だけ、12/19 今月の雨の日の札 外部設計レビュー MR-05・5 章）：組にした日のうち、演算が線を満たすとして数えた日（台帳の線の向き：以上・未満。両側、日の順）。
    * 画面の図・読み上げが、同じ答えから「どの日を数えたか」を言う（画面で数え直さない）。件数は a・b と同じ。
    */
   counted?: { a: string[]; b: string[] };
@@ -300,3 +320,4 @@ function dataUseOfDelta(s: Series, now?: string): UseRequest["dataUse"] {
 }
 const nextDay = (t: string) => new Date(Date.parse(`${t}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const prevDay = (t: string) => new Date(Date.parse(`${t}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+

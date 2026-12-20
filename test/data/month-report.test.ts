@@ -3,17 +3,18 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import { MonthReport } from "../../src/ui/MonthReview";
+import { MonthReport, statsOf } from "../../src/ui/MonthReview";
 import type { WeatherStore } from "../../src/data/store";
 import { sameWeekdayBack } from "../../shared/prevYear";
 
 // 旬の表は月の表と同じ入口（statsOf・pairsOf）を通す（M-02）：行を日付で引ける小さな store を作る。前年同曜日は 364 日前。
-type Props = Omit<Parameters<typeof MonthReport>[0], "store" | "daysB" | "parts">;
+type Props = Omit<Parameters<typeof MonthReport>[0], "store" | "daysB" | "parts" | "mo" | "moB"> & { rows: (WeatherRow | null)[]; rowsB: (WeatherRow | null)[] };
 const mr = (p: Props) => {
   const daysB = p.days.map((d) => sameWeekdayBack(d));
   const by = new Map<string, WeatherRow | null>([...p.days.map((d, i) => [d, p.rows[i]] as const), ...daysB.map((d, i) => [d, p.rowsB[i] ? { ...p.rowsB[i]!, date: d } : null] as const)]);
   const store = { getDay: (_s: string, d: string) => ({ date: d, state: "ready", row: by.get(d) ?? null, kind: "fixed", fetchedAt: Date.parse("2027-02-01T00:00:00Z") }) } as unknown as WeatherStore;
-  return createElement(MonthReport, { ...p, store, daysB, parts: null });
+  const { rows: _r, rowsB: _rb, ...rest } = p;
+  return createElement(MonthReport, { ...rest, store, daysB, parts: null, mo: statsOf(store, p.station, p.days), moB: statsOf(store, p.station, daysB) });
 };
 
 const days = Array.from({ length: 10 }, (_, i) => `2026-08-${String(i + 1).padStart(2, "0")}`);

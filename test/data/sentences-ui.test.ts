@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../../src/data/store";
-import { MonthReport } from "../../src/ui/MonthReview";
+import { MonthReport, statsOf } from "../../src/ui/MonthReview";
 import { febNoteText } from "../../src/ui/YearReview";
 import { checkSentences, type SentenceScenes, UI_REGISTERED } from "../support/packages/sentences";
 import { fakeStore } from "../support/store";
@@ -18,7 +18,7 @@ const row = (d: string, o: Partial<WeatherRow> = {}) => ({ date: d, n: +d.slice(
 function monthTexts(rows: WeatherRow[]): string[] {
   const daysB = days.map((d) => sameWeekdayBack(d));
   const store = fakeStore({ days: Object.fromEntries([...days.map((d, i) => [d, rows[i]]), ...daysB.map((d) => [d, null])]), other: "ready", kind: "fixed", fetchedAt: Date.parse("2027-02-01T00:00:00Z") }) as unknown as WeatherStore;
-  const html = renderToStaticMarkup(createElement(MonthReport, { station: "47893", days, rows, rowsB: days.map(() => null), picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null, store, daysB, parts: null }));
+  const html = renderToStaticMarkup(createElement(MonthReport, { station: "47893", days, mo: statsOf(store, "47893", days), moB: statsOf(store, "47893", daysB), picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: null, store, daysB, parts: null }));
   return html
     .replace(/<[^>]+>/g, "\n")
     .split(/\n|(?<=。)/)

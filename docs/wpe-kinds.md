@@ -7,11 +7,11 @@
 
 | 型 | 気温 | 雨・雪 | 日照・日射 | 風・湿度・気圧ほか | 天気・空 | 暦・天文 | 時別（変数を選ぶ） |
 |---|---|---|---|---|---|---|---|
-| 続き | ● `day.run@1` | ● `agg.streak@1` | — | — | — | — | ● `series.features@4` |
+| 続き | ● `day.run@1` | ● `agg.streak@1`<br>◐ `longestRun` | ◐ `longestRun` | — | — | — | ● `series.features@4` |
 | 傾向 | ◐ `trendOf`<br>◐ `aheadOf` | — | — | — | — | — | ● `series.features@4` |
 | 出来事 | — | ◐ `summaryLines` | — | ◐ `summaryLines` | — | — | ● `series.features@4` |
 | 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◐ `dayMonth`<br>◐ `standoutsOf` | — | — | — | — | — | ● `series.features@4` |
-| 数え・割合・最多 | ● `agg.count@2`<br>◐ `aheadAnswer` | ● `agg.count@2` | ● `agg.count@2` | ◐ `MonthReview` | — | — | — |
+| 数え・割合・最多 | ● `agg.count@2`<br>◐ `aheadAnswer`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◐ `WeekDetail` | ◐ `MonthReview` | — | — | — |
 | 差 | ● `temp.change@2`<br>● `day.delta@1`<br>◆ `pairDiffOf`<br>◆ `nearAll`<br>◐ `dayMonth`<br>◐ `standoutsOf`<br>◐ `summaryCells`<br>◐ `aheadAnswer` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◐ `summaryCells` | — | — | ● `series.features@4` |
 | 位置（最近 5 年の幅・平年の段・季節） | ● `standing.stats@2`<br>◆ `usualOf`<br>◆ `normalStep`<br>◆ `seasonTempClaimOf` | — | — | — | — | — | — |
 | 類似 | — | — | — | — | — | — | — |
@@ -40,4 +40,8 @@
 | ◐ | `src/ui/chartDiff.ts#summaryCells` | 項目ごとの比べた日との差 | 差 | 未定 |
 | ◐ | `src/aheadAnswer.ts#aheadAnswer` | この先の日の向きの数え（高い日・低い日） | 数え・割合・最多・差 | 未定 |
 | ◐ | `src/daySummaryLines.ts#summaryLines` | 1 日のまとめの文（雨・風の出来事） | 出来事 | series.features@4 |
-| ◐ | `src/ui/MonthReview.tsx#MonthReview` | 嵐の日の数え（月の概要。冬日・夏日・晴れの日は 12/20 に agg.count@2 へ寄せた） | 数え・割合・最多 | agg.count@2 |
+| ◐ | `src/ui/MonthReview.tsx#MonthReview` | 嵐の日の数え（月の概要、shared/storm.ts stormDays。冬日・夏日・晴れの日は 12/20 に agg.count@2 へ寄せた。予報の行は 12/21 から数えない） | 数え・割合・最多 | agg.count@2 |
+| ◐ | `src/ui/MonthReview.tsx#MonthReport` | 寒暖差 10℃ 以上の日の数え（月のレポート。日の寒暖差の変数 day.range が無い） | 数え・割合・最多 | 未定（day.range の定義：最高と最低の日・時間帯・品質・出どころがそろうことを先に） |
+| ◐ | `src/ui/MonthReview.tsx#FeelMonth` | 肌感の段ごとの日数と構成比（月の概要） | 数え・割合・最多 | 未定（割合の部品のあと） |
+| ◐ | `src/ui/MonthReview.tsx#WeekDetail` | 曜日をまとめた日数の割合と割合の差（月の曜日） | 数え・割合・最多 | 未定（割合の部品のあと。分母はまとめた日の数） |
+| ◐ | `shared/longestRun.ts#longestRun` | いちばん長く続いた日（月のレポート。12/21 から日ごとの成立は agg.count@2 の答え） | 続き | 未定（期間の中の最長の問い。agg.streak・runBack は終わりの日からの続きで別の問い） |

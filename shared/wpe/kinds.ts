@@ -105,7 +105,11 @@ export const OUTSIDE: readonly Outside[] = [
   { at: "src/ui/chartDiff.ts#summaryCells", label: "項目ごとの比べた日との差", kinds: ["diff"], els: ["temp", "rain", "sun", "air"], role: "copy", to: "未定" },
   { at: "src/aheadAnswer.ts#aheadAnswer", label: "この先の日の向きの数え（高い日・低い日）", kinds: ["count", "diff"], els: ["temp"], role: "copy", to: "未定" },
   { at: "src/daySummaryLines.ts#summaryLines", label: "1 日のまとめの文（雨・風の出来事）", kinds: ["event"], els: ["rain", "air"], role: "copy", to: "series.features@4" },
-  { at: "src/ui/MonthReview.tsx#MonthReview", label: "嵐の日の数え（月の概要。冬日・夏日・晴れの日は 12/20 に agg.count@2 へ寄せた）", kinds: ["count"], els: ["air"], role: "copy", to: "agg.count@2" },
+  { at: "src/ui/MonthReview.tsx#MonthReview", label: "嵐の日の数え（月の概要、shared/storm.ts stormDays。冬日・夏日・晴れの日は 12/20 に agg.count@2 へ寄せた。予報の行は 12/21 から数えない）", kinds: ["count"], els: ["air"], role: "copy", to: "agg.count@2" },
+  { at: "src/ui/MonthReview.tsx#MonthReport", label: "寒暖差 10℃ 以上の日の数え（月のレポート。日の寒暖差の変数 day.range が無い）", kinds: ["count"], els: ["temp"], role: "copy", to: "未定（day.range の定義：最高と最低の日・時間帯・品質・出どころがそろうことを先に）" },
+  { at: "src/ui/MonthReview.tsx#FeelMonth", label: "肌感の段ごとの日数と構成比（月の概要）", kinds: ["count"], els: ["temp"], role: "copy", to: "未定（割合の部品のあと）" },
+  { at: "src/ui/MonthReview.tsx#WeekDetail", label: "曜日をまとめた日数の割合と割合の差（月の曜日）", kinds: ["count"], els: ["temp", "rain", "sun"], role: "copy", to: "未定（割合の部品のあと。分母はまとめた日の数）" },
+  { at: "shared/longestRun.ts#longestRun", label: "いちばん長く続いた日（月のレポート。12/21 から日ごとの成立は agg.count@2 の答え）", kinds: ["streak"], els: ["rain", "sun"], role: "copy", to: "未定（期間の中の最長の問い。agg.streak・runBack は終わりの日からの続きで別の問い）" },
 ];
 
 export const OUTSIDE_ROLE = { source: "◆", copy: "◐" } as const;
