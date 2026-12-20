@@ -24,6 +24,7 @@ import { summaryCells } from "../chartDiff";
 import { kindLabel } from "../CompareBoard";
 import { arrowDiff } from "../CompareSummary";
 import { FactCard } from "../figures/FactCard";
+import { NowCard } from "../NowCard";
 import { AmountPair, FlowFigure, PositionFigure, RangeFigure, ShareRing } from "../figures/figures";
 import { niceScale } from "../figures/scale";
 import { Badge, type Kind } from "../kit";
@@ -52,6 +53,7 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
   }, [store, station, need]);
   if (!store) return null;
   const a = store.getDay(station, today);
+  const latest = store.getLatest(station);
   const b = prev ? store.getDay(station, prev) : null;
   const ans = todayAnswer(today, station, a, b, restTempFor(store, station, today, today), vs);
   const ready = !ans.loading && !ans.none;
@@ -125,6 +127,8 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
 
   return (
     <div className="today-board" aria-busy={ans.loading ? true : undefined}>
+      {/* いま（12/20 渡辺さん「上に『いま』の1行を置く」）：札は 1 日の比べ、いまの値は別の問いなので札の上に 1 行。日ごとの「いま」と同じ元・同じ形。 */}
+      {latest && <NowCard latest={latest} group="today" />}
       <FactCard wide tone={DATA.hot} label={ans.head} tag={tag} answer={ans.none ?? headline ?? "今日の気温の流れ"} figure={hA && flow ? <FlowFigure size="l" color={DATA.hot} scale={flow.scale} ticks={flow.ticks} points={hA.map((p) => p.v)} compare={hB?.map((p) => p.v)} now={nowAt >= 0 ? nowAt : null} forecastFrom={fcFrom >= 0 ? fcFrom : null} start="1時" mid={nowAt >= 0 ? "いま" : undefined} end="24時" label="今日の時間ごとの気温" /> : <span className="tb-wait" />} basis={hB ? `実線・●＝今日　破線・○＝${vs.name}` : "●＝今日"} />
       {ready && (
         <>
