@@ -151,15 +151,16 @@ export function DayArcDoor() {
   ] as const;
   return (
     <div className="rd-play">
-      <svg viewBox="0 0 320 232" role="img" aria-label="模式図：11 月から 1 月まで、昼の弧は冬至まで縮み、そのまん中は日ごとに遅い方へずれていく。夕方の端は冬至より前に、朝の端は冬至より後に折り返す">
+      <svg viewBox="0 26 320 206" role="img" aria-label="模式図：11 月から 1 月まで、昼の弧は冬至まで縮み、そのまん中は日ごとに遅い方へずれていく。夕方の端は冬至より前に、朝の端は冬至より後に折り返す">
         <line className="rd-dr-base" x1="14" y1={H} x2="306" y2={H} />
         <path className="rd-dr-main" d={`M${xr.toFixed(1)} ${H}A${rx.toFixed(1)} ${ry.toFixed(1)} 0 0 1 ${xs.toFixed(1)} ${H}`} />
         <line className="rd-dr-mid" x1={xm} y1={H - ry} x2={xm} y2={H + 4} />
         <circle className="rd-dr-sun" cx={xm} cy={H - ry} r="5" />
-        <T x={xr + 6} y={H - 6} k="rd-dt-key" a="start">
+        {/* 端の名前は弧の外に（冬至のころは弧が狭く、内に置くと線に重なった） */}
+        <T x={xr - 5} y={H - 4} k="rd-dt-key" a="end">
           日の出
         </T>
-        <T x={xs - 6} y={H - 6} k="rd-dt-key" a="end">
+        <T x={xs + 5} y={H - 4} k="rd-dt-key" a="start">
           日の入り
         </T>
         <T x={xm + 9} y={H - ry - 4} k="rd-dt-key" a="start">
