@@ -10,7 +10,7 @@ vi.mock("../../src/ui/ModalSheet", () => ({
 }));
 vi.mock("../../src/reading/reading.css", () => ({}));
 
-const { ReadingSheet } = await import("../../src/reading/ReadingSheet");
+const { ReadingSheet, refsInParagraph } = await import("../../src/reading/ReadingSheet");
 const { TOJI, refsOf, sentencesOf } = await import("../../src/reading/toji");
 const html = renderToStaticMarkup(createElement(ReadingSheet, { onClose: () => {} }));
 const text = html.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"');
@@ -37,11 +37,15 @@ describe("読み物のシート", () => {
     expect(count("<table")).toBe(0);
     expect(count("rd-delta")).toBe(0);
   });
-  it("出典の印は文ごとに、その文の終わりに（説明・受け取り・仕様の文には付かない）", () => {
+  it("出典の印は文の終わりの字と組に（説明・受け取り・仕様の文には付かない。計算だけの段落は終わりに 1 つ）", () => {
+    const want = new Map<string, readonly string[]>();
+    for (const b of TOJI.sections.flatMap((s) => s.blocks)) if (b.k === "p") for (const [id, r] of refsInParagraph(b.s)) want.set(id, r);
     for (const x of sentencesOf()) {
-      const refs = refsOf(x);
-      const mark = refs.length ? `<button type="button" class="btn quiet rd-ref" aria-label="出典 ${refs.join("、")}" aria-expanded="false"><span class="rd-ref-dot" aria-hidden="true"></span></button></span>` : "</span>";
-      expect(html, x.id).toContain(`<span data-s="${x.id}">${x.text.replace(/"/g, "&quot;")}${mark}`);
+      const refs = want.get(x.id) ?? refsOf(x);
+      const t = x.text.replace(/"/g, "&quot;");
+      const mark = `<button type="button" class="btn quiet rd-ref" aria-label="出典 ${refs.join("、")}" aria-expanded="false"><span class="rd-ref-mark" aria-hidden="true"></span></button>`;
+      const shown = refs.length ? `<span data-s="${x.id}">${t.slice(0, -1)}<span class="rd-tail">${t.slice(-1)}${mark}</span></span>` : `<span data-s="${x.id}">${t}</span>`;
+      expect(html, x.id).toContain(shown);
     }
   });
   it("帯の模式図は 4 つ（と扉の模式）、読み上げの文つき。帯の位置は記事の数のまま", () => {
@@ -58,7 +62,7 @@ describe("読み物のシート", () => {
     expect(text).toContain("今日の空に戻る");
   });
   it("出典の印は読み上げで「出典」、外のページは新しいタブで", () => {
-    expect(html).toContain('aria-label="出典 N1、N5"');
+    expect(html).toContain('aria-label="出典 M1、N5"');
     expect(count('target="_blank" rel="noopener noreferrer"')).toBe(TOJI.sources.filter((s) => s.url).length);
   });
 });

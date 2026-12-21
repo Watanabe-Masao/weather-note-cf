@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { solsticeClaimOf, type SunDay } from "../../shared/claims/solstice";
 import { solarAltitude, solarNoon, stationLatLon } from "../../shared/sunTimes";
 import stationList from "../../shared/stations.json";
-import { TOJI, TOJI_FACTS as F, TOJI_FIXED_NUMBERS, refsOf, sentencesOf, type Block, type Sentence, type WordRange } from "../../src/reading/toji";
+import { TOJI, TOJI_FACTS as F, TOJI_FIXED_NUMBERS, keep, refsOf, sentencesOf, type Block, type Sentence, type WordRange } from "../../src/reading/toji";
 import { TOJI_ENTRY_WORDS, TOJI_PUBLISHED, TOJI_TITLE } from "../../src/reading/catalog";
 import { SOLSTICE_MAIN, SOLSTICE_WORDS, SPLIT_WORDS } from "../../shared/words/solstice";
 
@@ -45,8 +45,9 @@ const mid = (d: SunDay) => (d.rise + d.set) / 2;
 const step = (r: Row, d: string, f: (s: SunDay) => number) => (f(dayOf(r, addDays(d, 1))) - f(dayOf(r, d))) * 60;
 const between = (r: Row, from: string, to: string) => r.c.series.filter((s) => s.date >= from && s.date <= to);
 /** 月-日を、冬至の年の基準で並べられる数に（1 月は翌年）。 */
-const mdKey = (d: string) => (d.slice(5, 7) === "01" ? 13 : +d.slice(5, 7)) * 100 + +d.slice(8, 10);
-const rangeKey = (m: string) => (m.slice(0, 2) === "01" ? 13 : +m.slice(0, 2)) * 100 + +m.slice(3, 5);
+const monthKey = (m: number) => (m <= 6 ? m + 12 : m);
+const mdKey = (d: string) => monthKey(+d.slice(5, 7)) * 100 + +d.slice(8, 10);
+const rangeKey = (m: string) => monthKey(+m.slice(0, 2)) * 100 + +m.slice(3, 5);
 const inRange = (d: string, w: WordRange) => mdKey(d) >= rangeKey(w.from) && mdKey(d) <= rangeKey(w.to);
 const byYear = (y: number) => rows.filter((r) => r.year === y);
 const corr = (xs: number[], ys: number[]) => {
@@ -66,22 +67,24 @@ const argmin = (xs: SunDay[], f: (s: SunDay) => number) => xs.reduce((a, b) => (
 
 /** 判定ごとの、成り立たない例（空なら成り立つ）。 */
 const PREDICATES: Record<string, () => string[]> = {
-  set_before_solstice: () => rows.filter((r) => !(r.c.setTurn.date < r.c.solstice.date)).map((r) => `${r.year} ${r.name}`),
+  // 夕方の折り返しは冬至より前、そこから冬至まで日の入りは毎日遅くなる（U20）。
+  set_before_solstice: () =>
+    rows.flatMap((r) => {
+      if (!(r.c.setTurn.date < r.c.solstice.date)) return [`${r.year} ${r.name} 夕方の折り返しが冬至より後`];
+      const days = between(r, r.c.setTurn.date, r.c.solstice.date);
+      return days.slice(1).flatMap((d, k) => (d.set > days[k]!.set ? [] : [`${r.year} ${r.name} ${d.date} 日の入りが遅くならない`]));
+    }),
   rise_after_solstice: () =>
     rows.flatMap((r) => {
       if (!(r.c.solstice.date < r.c.riseTurn.date)) return [`${r.year} ${r.name} 朝の折り返しが冬至より前`];
       const days = between(r, r.c.solstice.date, r.c.riseTurn.date);
       return days.slice(1).flatMap((d, k) => (d.rise > days[k]!.rise ? [] : [`${r.year} ${r.name} ${d.date} 日の出が遅くならない`]));
     }),
-  half_month_before: () => rows.flatMap((r) => {
-    const n = dn(r.c.solstice.date) - dn(r.c.setTurn.date);
-    return n >= F.halfMonth.from && n <= F.halfMonth.to ? [] : [`${r.year} ${r.name} ${n} 日前`];
-  }),
   mid_near_noon: () =>
     rows.flatMap((r) =>
       between(r, r.c.setTurn.date, r.c.riseTurn.date).flatMap((d) => {
         const sec = Math.abs(mid(d) - solarNoon(d.date, r.lon)) * 60;
-        return sec <= F.midNoonMax ? [] : [`${r.year} ${r.name} ${d.date} ${sec.toFixed(1)} 秒`];
+        return sec <= F.midNoon.max ? [] : [`${r.year} ${r.name} ${d.date} ${sec.toFixed(1)} 秒`];
       }),
     ),
   mid_speed_at_solstice: () =>
@@ -95,9 +98,10 @@ const PREDICATES: Record<string, () => string[]> = {
       const spread = Math.max(...v) - Math.min(...v);
       return spread <= F.midSpeed.spreadMax ? [] : [`${y} 地点の差 ${spread.toFixed(2)} 秒`];
     }),
+  // 冬至の日をはさむ 2、3 日：前日→冬至の日と、冬至の日→翌日の 2 つ（U09）。
   daylight_small_at_solstice: () =>
     rows.flatMap((r) =>
-      between(r, addDays(r.c.solstice.date, -F.daylightNear.daysBefore), r.c.solstice.date).flatMap((d) => {
+      between(r, addDays(r.c.solstice.date, -1), r.c.solstice.date).flatMap((d) => {
         const v = Math.abs(step(r, d.date, (s) => s.daylight));
         return v <= F.daylightNear.max ? [] : [`${r.year} ${r.name} ${d.date} ${v.toFixed(2)} 秒`];
       }),
@@ -109,7 +113,7 @@ const PREDICATES: Record<string, () => string[]> = {
     }),
   mid_speed_grows: () =>
     rows.flatMap((r) => {
-      const days = between(r, `${r.year}-${F.midEarly.md}`, addDays(r.c.solstice.date, -1));
+      const days = between(r, r.c.setTurn.date, addDays(r.c.solstice.date, -1));
       const v = days.map((d) => step(r, d.date, mid));
       return v.slice(1).flatMap((x, k) => (x > v[k]! ? [] : [`${r.year} ${r.name} ${days[k + 1]!.date}`]));
     }),
@@ -130,12 +134,15 @@ const PREDICATES: Record<string, () => string[]> = {
       const v = step(r, r.c.riseTurn.date, (s) => s.rise);
       return Math.abs(v) <= 3 ? [] : [`${r.year} ${r.name} ${v.toFixed(2)} 秒`];
     }),
+  // 縮み方（冬至の前）とのび方（冬至の後）は北ほど大きい：前後の数日で緯度との相関を見る（U21）。
   north_shrinks_more: () =>
-    years.flatMap((y) => {
-      const rs = byYear(y);
-      const k = corr(rs.map((r) => r.lat), rs.map((r) => -step(r, `${y}-${F.midEarly.md}`, (s) => s.daylight)));
-      return k > 0.9 ? [] : [`${y} 相関 ${k.toFixed(2)}`];
-    }),
+    years.flatMap((y) =>
+      [`${y}-12-01`, `${y}-12-05`, `${y}-12-10`, `${y + 1}-01-05`, `${y + 1}-01-10`].flatMap((d) => {
+        const rs = byYear(y);
+        const k = corr(rs.map((r) => r.lat), rs.map((r) => Math.abs(step(r, d, (s) => s.daylight))));
+        return k > 0.9 ? [] : [`${d} 相関 ${k.toFixed(2)}`];
+      }),
+    ),
   north_closer: () =>
     years.flatMap((y) => {
       const rs = byYear(y);
@@ -160,11 +167,16 @@ const PREDICATES: Record<string, () => string[]> = {
       const d = byYear(y).map((r) => r.c.riseTurn.date).sort();
       return [...(inRange(d[0]!, F.riseTurn.north) ? [] : [`${y} いちばん早い ${d[0]}`]), ...(inRange(d.at(-1)!, F.riseTurn.south) ? [] : [`${y} いちばん遅い ${d.at(-1)}`])];
     }),
+  // 「一年で」いちばん低い：冬至をはさむ 365 日を回す（U21）。
   noon_lowest_at_solstice: () =>
     rows.flatMap((r) => {
-      const alt = (s: SunDay) => solarAltitude(s.date, solarNoon(s.date, r.lon), r.lat, r.lon);
-      const d = argmin([...r.c.series], alt);
-      return Math.abs(dn(d) - dn(r.c.solstice.date)) <= 1 ? [] : [`${r.year} ${r.name} ${d}`];
+      const alt = (d: string) => solarAltitude(d, solarNoon(d, r.lon), r.lat, r.lon);
+      let best = r.c.solstice.date;
+      for (let k = -182; k <= 182; k++) {
+        const d = addDays(r.c.solstice.date, k);
+        if (alt(d) < alt(best)) best = d;
+      }
+      return Math.abs(dn(best) - dn(r.c.solstice.date)) <= 1 ? [] : [`${r.year} ${r.name} ${best}`];
     }),
   daylight_shortest_at_solstice: () =>
     rows.flatMap((r) => {
@@ -175,13 +187,35 @@ const PREDICATES: Record<string, () => string[]> = {
   rounded_runs: () =>
     years.flatMap((y) => {
       const longest = Math.max(...byYear(y).map((r) => r.c.setTurn.shown.dates.length));
-      return longest >= 7 ? [] : [`${y} いちばん長く続いて ${longest} 日`];
+      return longest >= F.roundedRun.min ? [] : [`${y} いちばん長く続いて ${longest} 日`];
     }),
+  // 寒さの底（平年値、資料の値）：どの地点も「1 月下旬から 2 月上旬」の範囲の中（U08）。
+  normals_bottom_range: () =>
+    Object.entries(F.normals.stations).flatMap(([name, [a, b]]) =>
+      rangeKey(a) >= rangeKey(F.normals.bottom.from) && rangeKey(b) <= rangeKey(F.normals.bottom.to) ? [] : [`${name} ${a}〜${b}`],
+    ),
+  // 「そのあと」：朝の折り返しのいちばん遅い日（全地点・全年）より、平年値の底のいちばん早い日が後（U08）。
+  cold_after_rise_turn: () => {
+    const lastRise = Math.max(...rows.map((r) => mdKey(r.c.riseTurn.date)));
+    const firstCold = Math.min(...Object.values(F.normals.stations).map(([a]) => rangeKey(a)));
+    return lastRise < firstCold ? [] : [`朝の折り返し ${lastRise} ≥ 寒さの底 ${firstCold}`];
+  },
 };
 
 /** アプリの仕様の文が言うこと（札の側の作り）。 */
 const SPECS: Record<string, () => string[]> = {
-  札の分けは日の出と日の入り: () => (SPLIT_WORDS.morning.name === "日の出" && SPLIT_WORDS.evening.name === "日の入り" ? [] : ["分けの名前が違う"]),
+  // 札の分けの名前と、分けの数が「分に丸めた時刻の差」であること（U25）。
+  札の分けは日の出と日の入り: () => {
+    const bad = SPLIT_WORDS.morning.name === "日の出" && SPLIT_WORDS.evening.name === "日の入り" && SPLIT_WORDS.day.name === "昼の長さ" ? [] : ["分けの名前が違う"];
+    for (const r of rows.filter((x) => x.year === 2026)) {
+      const s = r.c.split.fromSetTurn;
+      const from = dayOf(r, s.from);
+      const to = r.c.today;
+      const want = { morning: from.riseShown - to.riseShown, evening: to.setShown - from.setShown, day: to.daylightShown - from.daylightShown };
+      if (s.morning !== want.morning || s.evening !== want.evening || s.day !== want.day) bad.push(`${r.name} ${JSON.stringify(s)} ≠ ${JSON.stringify(want)}`);
+    }
+    return bad;
+  },
   札は冬至をはさむ期間だけ: () =>
     rows.flatMap((r) => {
       const m = r.c.marks;
@@ -213,6 +247,25 @@ const SPECS: Record<string, () => string[]> = {
 const stationsByName = new Map(stations.map((s) => [s.name, s.blockNo]));
 
 const all = sentencesOf();
+const md2 = (m: string) => [+m.slice(0, 2), +m.slice(3, 5)];
+/** 数字を含む文と、その文に出てよい数（並びのまま）。 */
+const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
+  "sc-05": [12],
+  "sc-13": [1, F.midSpeed.sec],
+  "sc-15": [2, 3, 1],
+  "sc-18": [...md2(F.midEarly.md), 1, F.midEarly.sec],
+  "sc-22": [11, 12, 10],
+  "ko-06": [F.eclipticDeg],
+  "ko-02": [24],
+  "hi-01": [F.tenpo.from, 5, F.tenpo.to, 24, 24],
+  "hi-03": [6, F.tenpo.meiji6],
+  "hi-05": [F.yokoMonth],
+  "hi-06": [F.solstice.year, 12, 22, 5, 50],
+  "se-01": [1, 2],
+  "se-02": [F.normals.from, F.normals.to, 30],
+  "li-02": [1, 1],
+  "li-03": [1, 2],
+};
 const supportsOf = (t: "資料" | "計算" | "仕様") => all.flatMap((s) => (s.support ?? []).filter((x) => x.type === t).map((x) => ({ s, x })));
 
 describe("計算の判定（全地点 × 確かめる年）", () => {
@@ -259,6 +312,31 @@ describe("主張の台帳", () => {
     });
     expect(bad.map((s) => s.id)).toEqual([]);
   });
+  it("資料の支えは、原文のまま（quote）か言い換え（gist）のどちらか 1 つを持つ（U18）", () => {
+    const bad = supportsOf("資料").filter(({ x }) => x.type === "資料" && !!x.quote === !!x.gist);
+    expect(bad.map(({ s, x }) => `${s.id} ${x.type === "資料" ? x.id : ""}`)).toEqual([]);
+  });
+  it("程度の言葉は TOJI_FACTS の言葉のまま（判定の線と組、U11）", () => {
+    const text = (id: string) => all.find((s) => s.id === id)?.text ?? "";
+    const want: Record<string, string[]> = {
+      "in-04": [F.halfMonth],
+      "sc-14": [F.midSpeed.same],
+      "sc-15": [F.daylightNear.days, F.daylightNear.words],
+      "sc-22": [F.setTurn.south.words, F.setTurn.north.words, F.ends.south, F.ends.north],
+      "li-02": [F.riseTurn.north.words, F.riseTurn.south.words],
+      "se-01": [F.normals.bottom.words],
+      "li-03": [F.normals.bottom.words],
+      "no-05": [F.midNoon.words],
+      "no-08": [F.roundedRun.words],
+    };
+    const miss = Object.entries(want).flatMap(([id, ws]) => ws.filter((w) => !text(id).includes(keep(w))).map((w) => `${id}「${w}」`));
+    expect(miss).toEqual([]);
+  });
+  it("文ごとに、出てよい数だけが出る（数をほかの文へ写しても落ちる、U11）", () => {
+    const nums = (t: string) => (t.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+    const got = Object.fromEntries(all.filter((s) => /\d/.test(s.text)).map((s) => [s.id, nums(s.text)]));
+    expect(got).toEqual(NUMBERS_BY_SENTENCE);
+  });
   it("資料を支えにする文は、資料の言い方（voice）を持つ", () => {
     expect(all.filter((s) => s.support?.some((x) => x.type === "資料") && !s.voice).map((s) => s.id)).toEqual([]);
   });
@@ -287,7 +365,7 @@ describe("主張の台帳", () => {
   });
   it("2026 年の冬至の日時は、本文の 1 か所だけ（S18）", () => {
     const at = `${+F.solstice.at.slice(0, 2)}\u00a0時`;
-    expect(all.filter((s) => s.text.includes(at)).map((s) => s.id)).toEqual(["in-02"]);
+    expect(all.filter((s) => s.text.includes(at)).map((s) => s.id)).toEqual(["hi-06"]);
   });
 });
 

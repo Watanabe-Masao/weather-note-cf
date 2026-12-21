@@ -16,7 +16,7 @@ const SEASON_JA: Record<Article["season"], string> = { spring: "春", summer: "�
 
 export function ReadingSheet({ onClose }: { onClose: () => void }) {
   return (
-    <ModalSheet title={`空の読みもの　${TOJI.term}`} onClose={onClose} className="rd-sheet">
+    <ModalSheet title="空の読みもの" onClose={onClose} className="rd-sheet">
       <ReadingBody a={TOJI} />
     </ModalSheet>
   );
@@ -136,7 +136,7 @@ function Door({ a }: { a: Article }) {
           </ruby>
         </p>
         <p className="rd-flow" aria-label={`${SEASON_JA[a.season]}の節気。${prev}のあと、${next}の前`}>
-          <span className="rd-season-name">{SEASON_JA[a.season]}</span>
+          <span className="rd-season-name">{SEASON_JA[a.season]}の節気</span>
           <span>{prev}</span>
           <span className="rd-flow-line" aria-hidden />
           <b>{a.term}</b>
@@ -192,41 +192,57 @@ function BlockOf({ b, sources }: { b: Block; sources: Sources }): ReactNode {
   }
 }
 
-/** 段落：文を並べ、出典の印は文ごとに、その文の終わりに付ける（S07）。 */
+/**
+ * 段落：文を並べ、出典の印は文ごとに、その文の終わりに付ける（S07）。ただし印を持つ文がどれも計算（N5）だけの段落は、
+ * 段落の終わりに 1 つにまとめる（U04：印が多く注だらけに見えるため。受け取りの文は別の段落にしてあるので、資料つきには見えない）。
+ */
+export function refsInParagraph(s: readonly Sentence[]): Map<string, string[]> {
+  const each = new Map(s.map((x) => [x.id, refsOf(x)]));
+  const marked = [...each.values()].filter((r) => r.length > 0);
+  if (marked.length > 1 && marked.every((r) => r.length === 1 && r[0] === "N5")) return new Map(s.map((x, i) => [x.id, i === s.length - 1 ? ["N5"] : []]));
+  return each;
+}
+
 function P({ s, sources }: { s: readonly Sentence[]; sources: Sources }) {
+  const refs = refsInParagraph(s);
   return (
     <p>
       {s.map((x) => (
-        <S key={x.id} s={x} sources={sources} />
+        <S key={x.id} s={x} refs={refs.get(x.id) ?? []} sources={sources} />
       ))}
     </p>
   );
 }
 
-function S({ s, sources }: { s: Sentence; sources: Sources }) {
+/** 文：印は文の最後の字と組にして、印だけが行頭に落ちないようにする（U04）。 */
+function S({ s, refs = refsOf(s), sources }: { s: Sentence; refs?: readonly string[]; sources: Sources }) {
+  if (!refs.length) return <span data-s={s.id}>{s.text}</span>;
+  const head = s.text.slice(0, -1);
+  const tail = s.text.slice(-1);
   return (
     <span data-s={s.id}>
-      {s.text}
-      <Refs refs={refsOf(s)} sources={sources} />
+      {head}
+      <span className="rd-tail">
+        {tail}
+        <Refs refs={refs} sources={sources} />
+      </span>
     </span>
   );
 }
 
-/** 出典の印：文の終わりの小さな輪（番号は読む面に出さない）。押すと資料の名前の吹き出し（FloatNote）。読み上げでは「出典 N1、N5」。 */
+/** 出典の印：文の終わりの短い縦の線（番号は読む面に出さない。「°」と読まれない形、U04）。押せる範囲は 44px。押すと資料の名前の吹き出し（FloatNote）。読み上げでは「出典 N1、N5」。 */
 function Refs({ refs, sources }: { refs: readonly string[]; sources: Sources }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   if (!refs.length) return null;
   return (
     <>
       <Button kind="quiet" className="rd-ref" aria-label={`出典 ${refs.join("、")}`} aria-expanded={anchor != null} onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}>
-        <span className="rd-ref-dot" aria-hidden />
+        <span className="rd-ref-mark" aria-hidden />
       </Button>
-      <FloatNote anchor={anchor} open={anchor != null} onClose={() => setAnchor(null)} title="出典">
+      <FloatNote anchor={anchor} open={anchor != null} onClose={() => setAnchor(null)} title="出典" placement="bottom">
         <ul className="rd-ref-list">
           {refs.map((id) => (
-            <li key={id}>
-              <span className="rd-ref-id">{id}</span> {sources.get(id)?.name ?? id}
-            </li>
+            <li key={id}>{sources.get(id)?.name ?? id}</li>
           ))}
         </ul>
       </FloatNote>
@@ -256,6 +272,10 @@ function BandFigure({ label, band, speech }: { label: string; band: Band; speech
         {row(band.after, "変化の後", "after")}
         <div className="rd-band-axis" aria-hidden>
           <span>早い時刻</span>
+          <span className="rd-band-key">
+            <span className="rd-band-key-mark" />
+            帯の中心
+          </span>
           <span>遅い時刻</span>
         </div>
       </div>

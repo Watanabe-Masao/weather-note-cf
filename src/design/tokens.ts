@@ -308,7 +308,7 @@ const THEMES: Record<ThemeName, Palette> = {
       saturday: "#325fa0",
       holiday: "#9d423b",
     },
-    season: { spring: "#8a4a57", summer: "#1f6b68", autumn: "#8c4724", winter: "#435a75", light: "#7c5a14" },
+    season: { spring: "#8a4a57", summer: "#1f6b68", autumn: "#8c4724", winter: "#435a75", light: "#86661a" },
     status: {
       forecast: "#575f6a",
       provisional: "#795900",
@@ -387,7 +387,7 @@ const THEMES: Record<ThemeName, Palette> = {
       saturday: "#3e6cae",
       holiday: "#ac4f47",
     },
-    season: { spring: "#9a5664", summer: "#2a7773", autumn: "#9b5129", winter: "#4d6582", light: "#8a6418" },
+    season: { spring: "#9a5664", summer: "#2a7773", autumn: "#9b5129", winter: "#4d6582", light: "#a0761c" },
     status: {
       forecast: "#646c76",
       provisional: "#866614",
