@@ -424,7 +424,8 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "枝から飛び立ち、翼を広げる若い鷹",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "空を覚える、鷹の子",
+    head: "ひなが育つと、獲物も大きく",
+    turn: "雁が北へ帰ったあと、夏の森では鷹の子が飛ぶことを覚えます。",
     parts: [
       {
         stage: "情景",
@@ -439,7 +440,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "子育ての狩り",
-        text: "オオタカは、山地から平地の森で子を育てます。都市の近くで繁殖が確かめられたこともあります。\nひなが小さいうちは、メスがひなを温めるために巣を離れにくく、オスが小さな獲物を運びます。ひなが育つと、メスも狩りに出て、少し大きな獲物を持ち帰ります。\nふだんの獲物も、オスはスズメからハトほど、メスはムクドリからカラスほどの鳥と、大きさが違います。",
+        text: "オオタカのひなが小さいうちは、メスがひなを温めるために巣を離れにくく、オスが小さな獲物を運びます。\nひなが育つと、メスも狩りに出て、少し大きな獲物を持ち帰ります。",
         sources: [CANON_OOTAKA, SUNTORY_OOTAKA],
       },
     ],

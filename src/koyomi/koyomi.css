@@ -246,11 +246,12 @@
 .btn.quiet.koyomi-index-chip[aria-pressed="true"] { background: var(--ink-primary); color: var(--surface-page); border-color: transparent; }
 .koyomi-index-body { position: relative; }
 .koyomi-index-lines, .koyomi-index-marks, .koyomi-index-threads { display: flex; justify-content: space-between; width: calc(var(--space-6) * 9); flex: none; }
-.koyomi-index-lines { position: absolute; top: var(--space-9); bottom: 0; left: var(--space-4); pointer-events: none; }
+.koyomi-index-lines { position: absolute; top: calc(var(--size-xs) * 3.2); bottom: 0; left: var(--space-4); pointer-events: none; }
 .koyomi-index-lines i { width: var(--stroke-hair); background: var(--line-strong); }
 .koyomi-index-lines i[data-sel] { width: var(--stroke-select); background: var(--ink-primary); }
-.koyomi-index-marks { margin: 0 0 var(--space-4) var(--space-4); }
-.koyomi-index-marks span { width: 0; display: flex; justify-content: center; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-index-marks { height: calc(var(--size-xs) * 3.2); margin-left: var(--space-4); align-items: flex-start; }
+.koyomi-index-marks span { width: 0; display: flex; justify-content: center; line-height: 1.4; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-index-marks span:nth-child(even) { margin-top: 1.4em; } /* 列の幅が字より狭いので、1 列おきに下の段へ（字の中心は線の上） */
 .koyomi-index-marks span[data-sel] { color: var(--ink-primary); font-weight: var(--weight-bold); }
 .koyomi-index-term .btn.quiet.koyomi-index-termrow { width: auto; margin-left: calc(var(--space-4) + var(--space-6) * 9 + var(--space-5)); }
 .koyomi-index-threads i { position: relative; width: 0; height: var(--space-6); }

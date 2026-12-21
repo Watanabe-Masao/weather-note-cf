@@ -231,7 +231,8 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "夕空を南へ渡っていく燕",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "燕を見送る季節",
+    head: "渡る前の、大きなねぐら",
+    turn: "春に来た燕が、子を育て終えて南へ帰ります。",
     parts: [
       {
         stage: "情景",
@@ -240,13 +241,13 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "春の清明に「玄鳥至」で来た燕が、ここで去っていきます。",
-        sources: [KURASHI, KOYOMI_WIKI],
+        text: "巣立った若い燕は、出発の日まで、水辺の葦原や大きな木に集まって暮らします。\n秋には、数千から数万羽の群れになることもあります。",
+        sources: [TENKI_TSUBAMESARU],
       },
       {
         stage: "科学",
-        title: "渡る前の、大きなねぐら",
-        text: "巣立った若い燕は、出発の日まで、水辺の葦原や大きな木に集まって暮らします。二度目の子育てを終えた親鳥も加わり、秋には数千から数万羽の群れになることもあります。\n親鳥から先に南へ発ち、若い燕は渡る力がつくのを待つ、ともいわれます。多くは十月ごろまでに出発し、九州や南西の島々を通って、フィリピンやマレーシアなどの東南アジアを目指します。",
+        title: "南への道",
+        text: "多くは十月ごろまでに出発し、九州や南西の島々を通って、東南アジアを目指します。",
         sources: [TENKI_TSUBAMESARU],
       },
     ],
@@ -342,9 +343,14 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "稲架の並ぶ田の上を、列になって渡る雁",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "北から渡ってくる、雁",
+    head: "春に帰った雁が、同じ沼へ",
+    turn: "燕が南へ帰ったあと、北から雁が渡ってきます。",
     parts: [
-      { stage: "情景", text: "雁が、渡ってくるころ。", sources: [KURASHI] },
+      {
+        stage: "情景",
+        text: "雁が、渡ってくるころ。",
+        sources: [KURASHI],
+      },
       {
         stage: "発見",
         text: "春の清明に北へ帰った雁が、ふたたびやってきます。",
@@ -353,7 +359,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "宮城の沼に、十数万羽",
-        text: "二〇一〇年から二〇一四年の調査の平均では、東北地方で冬を越すマガンはおよそ十五万羽。そのほとんどが、宮城県の北部に集まっていました。\n蕪栗沼におよそ六万羽、伊豆沼におよそ五万羽。春の「鴻雁北」で北へ帰っていった雁の群れが、秋にはまた渡ってきます。",
+        text: "二〇一〇年から二〇一四年の調査の平均では、東北地方で冬を越すマガンはおよそ十五万羽。そのほとんどが、宮城県の北部に集まっていました。\n蕪栗沼におよそ六万羽、伊豆沼におよそ五万羽。",
         sources: [ENV_MAGAN],
       },
     ],
