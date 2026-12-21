@@ -105,3 +105,12 @@ export const TENKI_KIKU = "tenki.jp「菊・その光と陰の歴史とは? 七�
 export const JMA_FUKUOKA_SHIMO = "福岡管区気象台 はれるんマガジン 17 号「霜は晴れた日におりるのはどうして?」（2020-11-26）";
 export const IMIDAS_SHIGURE = "imidas 和の心 暦と行事「初時雨」（2007-11-16）";
 export const WN_KOUYOU = "ウェザーニュース「葉が赤や黄に色づくのはなぜ?」（2025-10）";
+// 12/22 立冬・小雪・大雪の 9 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const WN_SAZANKA = "ウェザーニュース「散り方が大きく違う!? ツバキとサザンカの見分け方」（2024-11）";
+export const JMA_KIDS_SHIMOBASHIRA = "気象庁 はれるんライブラリー「霜柱はどうしてできるの」";
+export const MHLW_SUISEN = "厚生労働省 広報誌「厚生労働」「食事にひそむキケン 有毒植物 スイセン・クワズイモほか」（2024-04）";
+export const JMA_KIDS_FUYU = "気象庁 はれるんライブラリー「冬に日本海側で雪が多いのはどうして」";
+export const JMA_KOGARASHI = "気象庁天気相談所「木枯らし 1 号について」（2020-11-04）";
+export const ENV_TACHIBANA = "環境省 皇居外苑「タチバナ」（2015-12-23）";
+export const TENKI_KUMA = "tenki.jp「熊蟄穴」（2015-12-12）";
+export const HOKUDAI_SAKE = "上田宏「サケが生まれた川に帰る謎」（北海道大学）";
