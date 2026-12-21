@@ -48,7 +48,8 @@ export interface KouNote {
   /** 挿絵（博物画風、依頼文 koyomi-head/挿絵の依頼文_七十二候_冬至の3候.md）。credit は絵の下に「挿絵」と並べて出す。 */
   /** file は src/koyomi/art の名前（絵の読み込みは KoyomiRing。試験の側が画像を読まないため）。 */
   art?: {
-    file: "kou-natsukarekusa" | "kou-sawashika" | "kou-mugi";
+    /** src/koyomi/art/{file}.webp（960×640）。 */
+    file: `kou-${string}`;
     alt: string;
     credit: string;
   };

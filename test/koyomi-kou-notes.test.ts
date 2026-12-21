@@ -1,6 +1,8 @@
 // 七十二候の「候の話」（src/koyomi/kouNotes.ts）の決まりを、データの側で確かめる。
 // 決まり：段は 情景 → 発見 → 科学 → 文化・歴史 → 暮らし の順（情景から始め、飛ばしてよい）、どの段も候の名前の字とつながる（tie）、
 // どの段にも資料がある、℃ を書かない、言い伝えは「伝わる」。
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { KOU } from "../src/koyomi/kou";
 import { KOU_NOTES, type KouNote, kouNoteOf, kouNoteOk } from "../src/koyomi/kouNotes";
@@ -79,6 +81,12 @@ describe("72 候のすべてに話（下書き）", () => {
   it("どの話にも文化・歴史（由来）の段があり、一行目（情景）は「ころ。」で結ぶ", () => {
     expect(names.filter((n) => !KOU_NOTES[n].parts.some((p) => p.stage === "文化・歴史"))).toEqual([]);
     expect(names.filter((n) => !/ころ。$/.test(KOU_NOTES[n].parts[0].text.split("\n")[0]))).toEqual([]);
+  });
+  it("挿絵の名前には、src/koyomi/art に同じ名前の絵がある（960×640 の webp）", () => {
+    const withArt = names.filter((n) => KOU_NOTES[n].art);
+    expect(withArt.length).toBeGreaterThanOrEqual(12);
+    expect(withArt.filter((n) => !existsSync(resolve(__dirname, `../src/koyomi/art/${KOU_NOTES[n].art?.file}.webp`)))).toEqual([]);
+    expect(withArt.filter((n) => !KOU_NOTES[n].art?.alt || !KOU_NOTES[n].art?.credit)).toEqual([]);
   });
   it("見出しは句点のない短い見出しで、一行目（「ころ。」）とは別の言葉。見出しどうしも重ならない", () => {
     const heads = names.map((n) => KOU_NOTES[n].head);

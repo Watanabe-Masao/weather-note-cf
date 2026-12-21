@@ -5,6 +5,11 @@ import { KOYOMI_WIKI, KURASHI, SAME_NAME as SAME } from "./sources";
 
 export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
   東風解凍: {
+    art: {
+      file: "kou-kochi",
+      alt: "岸の氷が縁から解け、水面に小さな波紋の広がる流れ",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "氷を解かす、春の風",
     parts: [
       {
@@ -23,6 +28,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   黄鶯睍睆: {
+    art: {
+      file: "kou-uguisu",
+      alt: "芽のふくらみかけた枝にとまって鳴く鶯",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "山里に、鶯の初音",
     parts: [
       {
@@ -45,6 +55,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   魚上氷: {
+    art: {
+      file: "kou-uo",
+      alt: "割れた氷のあいだの水に、魚の姿が見える流れ",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "割れた氷のあいだに、魚",
     parts: [
       {

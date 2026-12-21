@@ -18,9 +18,6 @@ import { SEASON_VAR } from "./KoyomiFigures";
 import { kouOf, sunLongitude } from "./kou";
 import { koyomiAskOf } from "./koyomiAsk";
 import { koyomiNow } from "./koyomiNow";
-import mugiArt from "./art/kou-mugi.webp";
-import natsukarekusaArt from "./art/kou-natsukarekusa.webp";
-import sawashikaArt from "./art/kou-sawashika.webp";
 import { KOU_NOTES, type KouNote, kouNoteOf } from "./kouNotes";
 import { KouRow, KouStory, storiesOf } from "./KouStory";
 
@@ -61,7 +58,11 @@ const speedWord = (sec: number) => {
 // 下書きの話は本番に出さない（KOU_NOTES_PUBLISHED、scripts/kou-drafts.mjs）。公開のときはこの条件を外す。
 const NO_NOTES: Readonly<Record<string, KouNote>> = {};
 const NOTES = import.meta.env.DEV ? KOU_NOTES : NO_NOTES;
-const ART: Readonly<Record<string, string>> = import.meta.env.DEV ? { "kou-natsukarekusa": natsukarekusaArt, "kou-sawashika": sawashikaArt, "kou-mugi": mugiArt } : {};
+// 挿絵は src/koyomi/art/kou-*.webp を名前で引く（KouNote の art.file）。絵を足しても、ここは書き換えない。
+const ART_FILES = import.meta.glob<string>("./art/kou-*.webp", { eager: true, import: "default" });
+const ART: Readonly<Record<string, string>> = import.meta.env.DEV
+  ? Object.fromEntries(Object.entries(ART_FILES).map(([p, url]) => [p.slice("./art/".length, -".webp".length), url]))
+  : {};
 const stories = storiesOf((name) => {
   const n = kouNoteOf(name, NOTES);
   return n ? { name, note: n, art: n.art && ART[n.art.file] } : null;

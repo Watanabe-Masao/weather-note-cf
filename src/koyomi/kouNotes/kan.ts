@@ -6,6 +6,11 @@ import { KOYOMI_WIKI, KURASHI } from "./sources";
 
 export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
   芹乃栄: {
+    art: {
+      file: "kou-seri",
+      alt: "水の張った浅い水辺に、青々とした芹の葉が群れて育つ",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "冬の水辺に、芹の緑",
     parts: [
       {
@@ -28,6 +33,11 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   水泉動: {
+    art: {
+      file: "kou-shimizu",
+      alt: "霜と薄い雪の残る草むらの中で、小さな泉の水がにじみ出ている",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "土の下の、泉のぬくもり",
     parts: [
       {
@@ -50,6 +60,11 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   雉始雊: {
+    art: {
+      file: "kou-kiji",
+      alt: "枯れ草の野に立ち、首を上げて鳴く雄の雉",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "野に響く、雉の声",
     parts: [
       { stage: "情景", text: "雉が、鳴き始めるころ。", sources: [KURASHI] },
@@ -68,6 +83,11 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   款冬華: {
+    art: {
+      file: "kou-fukinoto",
+      alt: "解けかけた雪と落ち葉のあいだから顔を出す、ふきのとう",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "雪の間から、ふきのとう",
     parts: [
       {
@@ -95,6 +115,11 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   水沢腹堅: {
+    art: {
+      file: "kou-sawamizu",
+      alt: "枯れた葦に囲まれ、一面に厚い氷の張った沢",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "沢に張る、厚い氷",
     parts: [
       {
@@ -117,6 +142,11 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   鶏始乳: {
+    art: {
+      file: "kou-niwatori",
+      alt: "藁の巣にうずくまる茶色の鶏と、そばの白い卵",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "春を待つ、鶏の卵",
     parts: [
       {
