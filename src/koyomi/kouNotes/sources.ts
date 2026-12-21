@@ -78,3 +78,12 @@ export const GENDAI_TSUYU = "週刊現代「多くの日本人が知らない「
 // 12/22 夏至の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
 export const NDL_HANASHOBU = "国立国会図書館 錦絵でたのしむ江戸の名所・花「花菖蒲」";
 export const WN_HANGE = "ウェザーニュース「西日本ではなぜ雑節「半夏生」にタコを食べる? 各地に存在する食文化」（2026-07）";
+// 12/22 小暑・大暑の 6 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const JMA_KIDS_TSUYU = "気象庁 はれるんライブラリー「梅雨はどうしておこるの」";
+export const TENKI_TSUYUAKE = "tenki.jp 日本気象協会「梅雨明けと暑さの傾向は?」（2021-06-25）";
+export const KORAKUEN_HASU = "岡山後楽園「ハス」（案内）";
+export const SUNTORY_OOTAKA = "サントリーの愛鳥活動「日本の鳥百科 オオタカ」";
+export const CANON_OOTAKA = "キヤノン バードブランチプロジェクト「オオタカ」";
+export const GOV_KIRI = "政府広報オンライン Highlighting Japan「シンプルな意匠に伝統の美が込められた日本の「紋章」の魅力」（2024-07）";
+export const SAITAMA_WBGT = "埼玉県環境科学国際センター「「暑さ指数」ってどのような指数なの?」";
+export const JMA_KIDS_YUDACHI = "気象庁 はれるんライブラリー「夕立はどうして夕方に多いの」";
