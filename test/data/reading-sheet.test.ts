@@ -49,7 +49,8 @@ describe("読み物のシート", () => {
     }
   });
   it("帯の模式図は 4 つ（と扉の模式、節の扉の図 6 つ）、読み上げの文つき。帯の位置は記事の数のまま", () => {
-    expect(count('role="img"')).toBe(5 + TOJI.sections.length); // 帯の 4 つと、扉の低い日の模式と、節ごとの扉の図
+    const figs = TOJI.sections.flatMap((s) => s.blocks).filter((b) => b.k === "fig").length;
+    expect(count('role="img"')).toBe(5 + TOJI.sections.length + figs); // 帯の 4 つと、扉の低い日の模式と、節ごとの扉の図と、本文の中の図
     const bands = TOJI.sections.flatMap((s) => s.blocks).flatMap((b) => (b.k === "band" ? [b] : []));
     for (const b of bands) {
       expect(html).toContain(`aria-label="${b.speech}"`);
