@@ -32,6 +32,8 @@ import { monthRainDates, monthRainInputOf } from "./monthRainInput";
 import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN } from "../../../shared/words/monthRainDays";
 import { solsticeClaimOf } from "../../../shared/claims/solstice";
 import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, splitOfOrigin } from "../../../shared/words/solstice";
+import { ReadingSheet } from "../lazyScreens";
+import { TOJI_ENTRY_WORDS, TOJI_STATION } from "../../reading/catalog";
 import "./todayAnswer.css";
 
 /** 雨の続きを数える日の数（昨日までの 30 日。頭まで続けば「少なくとも 30 日」）。 */
@@ -133,10 +135,19 @@ function sunCardOf(station: string, today: string) {
   if (r.kind !== "accepted") return null;
   const origin = SOLSTICE_WORDS_BY_ID.get(r.wordId)!.origin;
   const days = c.series.filter((d) => d.date >= c.marks.figureFrom && d.date <= c.marks.figureTo);
-  return { c, say: r.text, note: String(r.bindings.note), lead: String(r.bindings.lead), speech: String(r.bindings.speech), split: splitOfOrigin(c, origin), days };
+  return { c, wordId: r.wordId, say: r.text, note: String(r.bindings.note), lead: String(r.bindings.lead), speech: String(r.bindings.speech), split: splitOfOrigin(c, origin), days };
 }
 
-function SunTile({ c, say, note, lead, speech, split, days }: NonNullable<ReturnType<typeof sunCardOf>>) {
+/**
+ * 空の読みもの「冬至」への入口（12/21）：記事が読めて（下書きの間は開発の画面だけ）、主文が記事の問いに重なる 3 つのときだけ。
+ * 記事の例は高知の計算なので、いまは高知の札だけ（ほかの地点は札の日付と記事の日付が違って読まれるため）。
+ */
+export const readingEntryShown = (station: string, wordId: string) => ReadingSheet != null && station === TOJI_STATION && TOJI_ENTRY_WORDS.includes(wordId);
+
+function SunTile({ c, wordId, say, note, lead, speech, split, days }: NonNullable<ReturnType<typeof sunCardOf>>) {
+  const [reading, setReading] = useState(false);
+  // import.meta.env.DEV の字のまま：本番の build で入口の字ごと消える（下書きの間。公開のときは catalog の印と一緒に外す）。
+  const entry = import.meta.env.DEV && readingEntryShown(c.station, wordId);
   return (
     <div className="nw-tile" data-key="sun">
       <FactCard
@@ -158,7 +169,14 @@ function SunTile({ c, say, note, lead, speech, split, days }: NonNullable<Return
           </span>
         }
         basis={<Lines lines={[`日の出・日の入りは計算・冬至 ${md(c.solstice.date)} ${c.solstice.at.replace(/^0/, "")}（${c.solstice.source === "naoj" ? "暦要項" : "計算"}）`]} />}
-      />
+      >
+        {entry && (
+          <Button kind="quiet" size="sm" className="nw-read" aria-haspopup="dialog" onClick={() => setReading(true)}>
+            読みもの　夕暮れが先に遅くなるのはなぜ？
+          </Button>
+        )}
+      </FactCard>
+      {entry && reading && ReadingSheet && <ReadingSheet onClose={() => setReading(false)} />}
     </div>
   );
 }
