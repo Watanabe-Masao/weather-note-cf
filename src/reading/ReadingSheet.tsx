@@ -4,12 +4,13 @@
 //   「暦の一枚をめくる」読みもの。季節の差し色（tokens の --season-*）は 1 本だけ、題の下の線・節の印・模式図の帯の 3 か所に。
 //   開いた所は扉（低い冬の日の模式）。表・番号は置かず、出典は文の終わりの小さな印（押すと吹き出し）と、最後の折りたたみに。
 // 文と数は記事データ（./toji.ts）から。ここでは並べ方だけを決め、文を作らない。
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { HEADING_ICON, THEME_DOOR, THEME_ICON } from "./marks";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
 import { FloatNote } from "../ui/figures/FloatNote";
 import { Button } from "../ui/kit";
 import { ModalSheet, useSheetClose } from "../ui/ModalSheet";
-import { TOJI, refsOf, type Article, type Band, type Block, type Sentence } from "./toji";
+import { TOJI, refsOf, type Article, type Band, type Block, type Section, type Sentence } from "./toji";
 import tojiCulture from "./art/toji-culture.webp";
 import "./reading.css";
 
@@ -18,16 +19,72 @@ const ART: Record<Extract<Block, { k: "art" }>["art"], string> = { "toji-culture
 
 const SEASON_JA: Record<Article["season"], string> = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
 
+/** 節の漢数字（目次と上の帯）。 */
+const NUM = ["一", "二", "三", "四", "五", "六", "七", "八"] as const;
+
 export function ReadingSheet({ onClose }: { onClose: () => void }) {
+  const [at, setAt] = useState<Section | null>(null);
   return (
-    <ModalSheet title="空の読みもの" onClose={onClose} className="rd-sheet">
-      <ReadingBody a={TOJI} />
+    <ModalSheet title={<ReadingHead a={TOJI} at={at} />} label="空の読みもの" onClose={onClose} className="rd-sheet">
+      <ReadingBody a={TOJI} onSection={setAt} />
     </ModalSheet>
   );
 }
 
-function ReadingBody({ a }: { a: Article }) {
-  const body = useRef<HTMLDivElement>(null);
+/**
+ * 上の帯（シートの見出し）：いま読んでいる節（テーマと題）。扉と前書きのあいだは記事の題。
+ * 下の細い線が読み進んだ量、帯の地の空は、読み進むほど夕方の金から夜の色へ移る（--rd-p、ReadingBody が書く）。
+ */
+function ReadingHead({ a, at }: { a: Article; at: Section | null }) {
+  return (
+    <span className="rd-head">
+      <small>
+        {a.series}　{a.term}
+      </small>
+      <b aria-live="off">
+        {at && <i>{at.theme}</i>}
+        {at ? at.title : a.title}
+      </b>
+      <span className="rd-progress" aria-hidden />
+    </span>
+  );
+}
+
+/** 読み進んだ量（0–1）と、いまの節を、シートのスクロールから読む。動きを減らす設定でも数は書く（色が移るだけで、動かない）。 */
+function useReadingPosition(body: RefObject<HTMLElement | null>, sections: readonly Section[], onSection: (s: Section | null) => void) {
+  useEffect(() => {
+    const root = body.current?.closest<HTMLElement>(".msheet");
+    const article = body.current;
+    if (!root || !article) return;
+    const handle = root.querySelector<HTMLElement>(".sheet-handle");
+    if (handle) root.style.setProperty("--rd-handle", `${handle.offsetHeight}px`);
+    let frame = 0;
+    let last: string | null | undefined;
+    const paint = () => {
+      frame = 0;
+      const p = Math.max(0, Math.min(1, root.scrollTop / Math.max(1, root.scrollHeight - root.clientHeight)));
+      root.style.setProperty("--rd-p", p.toFixed(3));
+      const line = root.getBoundingClientRect().top + root.clientHeight * 0.25;
+      let cur: string | null = null;
+      for (const el of article.querySelectorAll<HTMLElement>("[data-section]")) if (el.getBoundingClientRect().top < line) cur = el.dataset.section ?? null;
+      if (cur !== last) {
+        last = cur;
+        onSection(sections.find((s) => s.id === cur) ?? null);
+      }
+    };
+    const on = () => (frame ||= requestAnimationFrame(paint));
+    paint();
+    root.addEventListener("scroll", on, { passive: true });
+    return () => {
+      root.removeEventListener("scroll", on);
+      cancelAnimationFrame(frame);
+    };
+  }, [body, sections, onSection]);
+}
+
+function ReadingBody({ a, onSection }: { a: Article; onSection: (s: Section | null) => void }) {
+  const body = useRef<HTMLElement>(null);
+  useReadingPosition(body, a.sections, onSection);
   const close = useSheetClose();
   const jump = (id: string) => {
     const el = body.current?.querySelector<HTMLElement>(`[data-section="${id}"]`);
@@ -38,15 +95,22 @@ function ReadingBody({ a }: { a: Article }) {
   return (
     <article className="rd" ref={body} aria-labelledby="rd-title" data-season={a.season}>
       <Door a={a} />
-      {a.intro.map((p) => (
-        <P key={p[0]!.id} s={p} sources={sources} />
+      {a.intro.map((p, i) => (
+        <P key={p[0]!.id} s={p} sources={sources} className={i === a.intro.length - 1 ? "rd-ask" : undefined} />
       ))}
-      <nav className="rd-toc" aria-label="目次">
+      <nav className="rd-toc" aria-labelledby="rd-toc-head">
+        <p className="rd-toc-head" id="rd-toc-head">
+          目次
+        </p>
         <ol>
-          {a.sections.map((s) => (
+          {a.sections.map((s, i) => (
             <li key={s.id}>
               <Button kind="quiet" className="rd-toc-item" onClick={() => jump(s.id)}>
-                <span className="rd-theme">{s.theme}</span>
+                <span className="rd-ic">{THEME_ICON[s.theme]}</span>
+                <span className="rd-theme">
+                  <span className="rd-num">{NUM[i]}</span>
+                  {s.theme}
+                </span>
                 <span className="rd-toc-title">
                   {s.title.split(/(?<=、)/).map((part) => (
                     <span key={part}>{part}</span>
@@ -61,10 +125,17 @@ function ReadingBody({ a }: { a: Article }) {
         <section key={s.id} className="rd-section" data-section={s.id} tabIndex={-1} aria-labelledby={`rd-${s.id}`}>
           <h3 id={`rd-${s.id}`}>
             <span className="rd-theme">{s.theme}</span>
-            {s.title}
+            <span className="rd-h3-row">
+              <span className="rd-ic rd-ic-lg">{THEME_ICON[s.theme]}</span>
+              <span>{s.title}</span>
+            </span>
           </h3>
+          <figure className="rd-door-mini">
+            {THEME_DOOR[s.theme].fig}
+            <figcaption>{THEME_DOOR[s.theme].caption}</figcaption>
+          </figure>
           {s.blocks.map((b, i) => (
-            <BlockOf key={i} b={b} sources={sources} />
+            <BlockOf key={i} b={b} sources={sources} className={i === 0 && b.k === "p" ? "rd-ask" : undefined} />
           ))}
         </section>
       ))}
@@ -189,10 +260,10 @@ function Door({ a }: { a: Article }) {
 
 type Sources = ReadonlyMap<string, Article["sources"][number]>;
 
-function BlockOf({ b, sources }: { b: Block; sources: Sources }): ReactNode {
+function BlockOf({ b, sources, className }: { b: Block; sources: Sources; className?: string }): ReactNode {
   switch (b.k) {
     case "p":
-      return <P s={b.s} sources={sources} />;
+      return <P s={b.s} sources={sources} className={className} />;
     case "lead":
       return (
         <p className="rd-lead">
@@ -200,7 +271,12 @@ function BlockOf({ b, sources }: { b: Block; sources: Sources }): ReactNode {
         </p>
       );
     case "h3":
-      return <h4>{b.text}</h4>;
+      return (
+        <h4>
+          {HEADING_ICON[b.text] && <span className="rd-ic">{HEADING_ICON[b.text]}</span>}
+          <span>{b.text}</span>
+        </h4>
+      );
     case "caption":
       return <p className="rd-note">{b.text}</p>;
     case "band":
@@ -232,10 +308,13 @@ export function refsInParagraph(s: readonly Sentence[]): Map<string, string[]> {
   return new Map(s.map((x, i) => [x.id, each[i]!.length && i + 1 < s.length && key(each[i + 1]!) === key(each[i]!) ? [] : each[i]!]));
 }
 
-function P({ s, sources }: { s: readonly Sentence[]; sources: Sources }) {
+/** 段落。文がどれも情景の段落は、左に細い線を引いて一段淡く（情景と事実の文を見分ける）。節の頭の問いは rd-ask。 */
+function P({ s, sources, className }: { s: readonly Sentence[]; sources: Sources; className?: string }) {
   const refs = refsInParagraph(s);
+  const scene = s.every((x) => x.kind === "情景");
+  const cls = [className, scene ? "rd-scene" : undefined].filter(Boolean).join(" ");
   return (
-    <p>
+    <p className={cls || undefined}>
       {s.map((x) => (
         <S key={x.id} s={x} refs={refs.get(x.id) ?? []} sources={sources} />
       ))}
@@ -294,8 +373,38 @@ export function ends(band: Band): [string, string][] {
   ];
 }
 
+/**
+ * 図が画面に入ってきたら、後の帯を前の帯の位置から後の位置へ動かす（1 回だけ。読む手を止めずに「どう変わったか」が見える）。
+ * 動きを減らす設定と、IntersectionObserver の無い環境では、はじめから後の位置。
+ */
+function useShownOnce<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (el.getBoundingClientRect().top < innerHeight * 0.7) return;
+    setShown(false);
+    const io = new IntersectionObserver(
+      (es) => {
+        if (es.some((e) => e.isIntersecting)) {
+          setShown(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -30% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return [ref, shown] as const;
+}
+
 function BandFigure({ label, band, speech }: { label: string; band: Band; speech: string }) {
-  const row = (r: readonly [number, number], name: string, kind: "before" | "after") => (
+  const [ref, shown] = useShownOnce<HTMLElement>();
+  const row = (r0: readonly [number, number], name: string, kind: "before" | "after") => {
+    const r = kind === "after" && !shown ? band.before : r0;
+    return (
     <div className="rd-band-row" data-band={kind}>
       <span className="rd-band-name">{name}</span>
       <span className="rd-band-track">
@@ -303,9 +412,10 @@ function BandFigure({ label, band, speech }: { label: string; band: Band; speech
         <span className="rd-band-mid" style={{ left: `${(r[0] + r[1]) / 2}%` }} />
       </span>
     </div>
-  );
+    );
+  };
   return (
-    <figure className="rd-band">
+    <figure className="rd-band" ref={ref} data-shown={shown || undefined}>
       <figcaption>{label}</figcaption>
       <div role="img" aria-label={speech}>
         {row(band.before, "変化の前", "before")}
