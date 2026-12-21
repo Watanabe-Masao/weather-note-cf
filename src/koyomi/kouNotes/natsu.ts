@@ -385,6 +385,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "熱をはらんだ、夏の風",
+    turn: "淡い春の虹から、熱をはらんだ夏の風へ。",
     parts: [
       { stage: "情景", text: "熱い風が、吹き始めるころ。", sources: [KURASHI] },
       {
@@ -499,6 +500,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "じっとりと、蒸す土",
+    turn: "吹きはじめた熱い風が、土まで蒸すようになります。",
     parts: [
       {
         stage: "情景",
@@ -522,6 +524,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "ときどきの、夏の大雨",
+    turn: "蒸した空気は、ときどきの大雨になって落ちてきます。",
     parts: [
       { stage: "情景", text: "ときどき、大雨が降るころ。", sources: [KURASHI] },
       {

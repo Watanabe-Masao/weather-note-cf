@@ -113,6 +113,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "虹の、見えない季節へ",
+    turn: "雨上がりにも、虹を見かけることが少なくなります。",
     parts: [
       {
         stage: "情景",
@@ -136,6 +137,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "木の葉を払う、北の風",
+    turn: "虹が隠れたあと、北の風が木の葉を払います。",
     parts: [
       {
         stage: "情景",
@@ -189,6 +191,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "空が閉ざされ、冬になる",
+    turn: "葉を払った北風のあと、空が閉ざされて冬になります。",
     parts: [
       {
         stage: "情景",

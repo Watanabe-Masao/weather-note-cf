@@ -332,6 +332,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "遠くに聞く、春の雷",
+    turn: "春の霞の向こうで、雷が鳴りはじめます。",
     parts: [
       { stage: "情景", text: "雷が、鳴り始めるころ。", sources: [KURASHI] },
       {
@@ -411,6 +412,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "雨上がりの、淡い虹",
+    turn: "雷の鳴る季節になって、雨上がりに虹が見えはじめます。",
     parts: [
       {
         stage: "情景",

@@ -30,6 +30,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "夏の終わりに、涼しい風",
+    turn: "夏の大雨のあと、ふと涼しい風が混じりはじめます。",
     parts: [
       {
         stage: "情景",
@@ -83,6 +84,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "立ちこめる、深い霧",
+    turn: "涼しい風が吹くころ、朝の水辺や山に霧が立ちます。",
     parts: [
       { stage: "情景", text: "深い霧が、立ちこめるころ。", sources: [KURASHI] },
       {
@@ -132,6 +134,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "暑さが、少しずつしずまる",
+    turn: "霧の立つ朝を重ねて、天地の暑さがしずまりはじめます。",
     parts: [
       {
         stage: "情景",
@@ -185,6 +188,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "草の上に、白い露",
+    turn: "暑さがしずまると、朝の草に露が白く光ります。",
     parts: [
       {
         stage: "情景",
@@ -193,8 +197,8 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "朝夕の涼しさが、際立ってきます。",
-        sources: [KURASHI],
+        text: "二十四節気の「白露」の名前を、そのまま朝の草の上に見るような候です。\n朝夕の涼しさが、際立ってきます。",
+        sources: [KURASHI, KOYOMI_WIKI],
       },
     ],
     origin: { text: "中国の暦では、ここは雁の候（鴻雁来）でした。\n貞享暦は雁を秋分の初めへ移し、ここを草の露にしました。雁は宝暦暦で寒露へ移っています。", sources: [KOYOMI_WIKI] },
@@ -268,6 +272,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "遠のいていく、夏の雷",
+    turn: "春分に鳴りはじめた雷が、秋分で声をおさめます。",
     parts: [
       {
         stage: "情景",
@@ -449,6 +454,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "山里に、初めての霜",
+    turn: "草の上の白いものが、露から霜に替わります。",
     parts: [
       {
         stage: "情景",
@@ -472,6 +478,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "ときどきの、秋の小雨",
+    turn: "霜の降りはじめた山里に、ときどき小雨が通ります。",
     parts: [
       { stage: "情景", text: "ときどき、小雨が降るころ。", sources: [KURASHI] },
       {
