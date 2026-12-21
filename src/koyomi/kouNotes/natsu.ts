@@ -35,7 +35,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "蛙が、鳴き始めるころ。",
+        text: "蛙が、鳴き始めるころ。\n田に水が入ると、夜の田んぼが急ににぎやかになります。\n昼のあいだは静かだった水面から、声がわき上がってきます。",
         sources: [KURASHI],
       },
       {
@@ -66,7 +66,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "みみずが、地上に出てくるころ。",
+        text: "みみずが、地上に出てくるころ。\n雨の上がった朝、湿った道の上に、みみずが何本も出てきています。\n乾いた日には、見かけない姿です。",
         sources: [KURASHI],
       },
       {
@@ -96,7 +96,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "たけのこが、出てくるころ。",
+        text: "たけのこが、出てくるころ。\n竹林の落ち葉が、ところどころ小さく盛り上がっています。\nその下から、茶色い皮に包まれた先がのぞいています。",
         sources: [KURASHI],
       },
       {
@@ -126,7 +126,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "蚕が、桑の葉を盛んに食べ始めるころ。",
+        text: "蚕が、桑の葉を盛んに食べ始めるころ。\n桑の葉を広げた棚から、さわさわと小さな音が聞こえてきます。\n蚕が、葉の縁から少しずつかじっていく音です。",
         sources: [KURASHI],
       },
       {
@@ -156,7 +156,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "紅花が、咲きほこるころ。",
+        text: "紅花が、咲きほこるころ。\n畑一面の紅花は、咲きはじめは黄色です。\n日がたつにつれて、花の先から赤みが差していきます。",
         sources: [KURASHI],
       },
       {
@@ -180,7 +180,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "麦の穂が、実り始めるころ。",
+        text: "麦の穂が、実り始めるころ。\n黄金色になった麦畑が、風が通るたびに、波のように揺れます。\n隣の田には、植えたばかりの苗が並んでいます。",
         sources: [KURASHI],
       },
       {
@@ -215,7 +215,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "かまきりが、卵からかえるころ。",
+        text: "かまきりが、卵からかえるころ。\n枝についた茶色い泡のかたまりから、細い糸のような子が、次々とぶら下がって出てきます。\n小さくても、前脚はもう鎌の形をしています。",
         sources: [KURASHI],
       },
       {
@@ -245,7 +245,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "草の中から蛍が舞い、光を放ち始めるころ。",
+        text: "草の中から蛍が舞い、光を放ち始めるころ。\n日が暮れて、川べりの草むらが暗くなるころ。\n草の葉の上で、小さな光が、ふっと灯っては消えます。",
         sources: [KURASHI],
       },
       {
@@ -275,7 +275,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "梅の実が、黄ばんで熟すころ。",
+        text: "梅の実が、黄ばんで熟すころ。\n梅の木の下の草の上に、熟した実がいくつか落ちています。\n拾い上げると、甘い香りがします。",
         sources: [KURASHI],
       },
       {
@@ -299,7 +299,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "夏枯草の花穂が黒ずみ、枯れたように見えるころ。",
+        text: "夏枯草の花穂が黒ずみ、枯れたように見えるころ。\n野の草が勢いよく伸びる中で、夏枯草の花穂だけが、茶色く色を変えています。\n花穂の下の葉は、まだ緑のままです。",
         sources: [KURASHI],
       },
       {
@@ -323,7 +323,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "花菖蒲が、咲き始めるころ。",
+        text: "花菖蒲が、咲き始めるころ。\n水辺の細い葉のあいだから、紫の花がすっと立ち上がっています。\n花びらの付け根に、黄色い筋が見えます。",
         sources: [KURASHI],
       },
       {
@@ -353,7 +353,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "半夏（はんげ）が、生え始めるころ。",
+        text: "半夏（はんげ）が、生え始めるころ。\n田の畦や畑の隅に、細い葉と、筒のような緑の花が、ひょろりと立っています。\n足を止めないと、見過ごしてしまう草です。",
         sources: [KURASHI],
       },
       {
@@ -387,7 +387,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     head: "熱をはらんだ、夏の風",
     turn: "淡い春の虹から、熱をはらんだ夏の風へ。",
     parts: [
-      { stage: "情景", text: "熱い風が、吹き始めるころ。", sources: [KURASHI] },
+      { stage: "情景", text: "熱い風が、吹き始めるころ。\n窓を開けると、外の風のほうが、部屋の中よりあたたかく感じられます。\n木の葉が裏を見せて、白くひるがえっています。", sources: [KURASHI] },
       {
         stage: "発見",
         text: "温風は、梅雨明けのころに吹く南風のこと。\n日に日に、暑さが増していきます。",
@@ -409,7 +409,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "蓮の花が、咲き始めるころ。",
+        text: "蓮の花が、咲き始めるころ。\n夜明けの池で、大きな葉のあいだのつぼみが、静かにほどけていきます。\n葉の上には、水の玉が転がっています。",
         sources: [KURASHI],
       },
       {
@@ -439,7 +439,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "鷹の子が、飛ぶ技を覚えるころ。",
+        text: "鷹の子が、飛ぶ技を覚えるころ。\n夏の森の上で、若い鷹が、まだぎこちなく輪を描いています。\n少し離れた枝から、親鳥の声が聞こえます。",
         sources: [KURASHI],
       },
       {
@@ -469,7 +469,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "桐の花が、実を結び始めるころ。",
+        text: "桐の花が、実を結び始めるころ。\n大きな葉の陰に、緑の丸い実が房になって下がっています。\n春に、紫の花が咲いていた所です。",
         sources: [KURASHI],
       },
       {
@@ -504,7 +504,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "土がじっとりとして、蒸し暑くなるころ。",
+        text: "土がじっとりとして、蒸し暑くなるころ。\n朝の庭の土が、乾かずに黒く湿ったままです。\n日が昇ると、地面から、むっとした空気が立ちのぼってきます。",
         sources: [KURASHI],
       },
       {
@@ -526,7 +526,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     head: "ときどきの、夏の大雨",
     turn: "蒸した空気は、ときどきの大雨になって落ちてきます。",
     parts: [
-      { stage: "情景", text: "ときどき、大雨が降るころ。", sources: [KURASHI] },
+      { stage: "情景", text: "ときどき、大雨が降るころ。\n午後の空に、白い雲がもくもくと高く盛り上がっていきます。\n急に風が冷たくなって、大粒の雨が地面をたたきはじめます。", sources: [KURASHI] },
       {
         stage: "発見",
         text: "湧き上がる入道雲が夕立になり、乾いた大地を潤します。",

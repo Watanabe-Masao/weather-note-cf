@@ -26,7 +26,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "芹が、盛んに育つころ。",
+        text: "芹が、盛んに育つころ。\n冬枯れの田の畦で、細い水の流れに沿って、緑が帯のように続いています。\n水の上に、芹の葉が小さく揺れています。",
         sources: [KURASHI],
       },
       {
@@ -61,7 +61,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "地中で凍っていた泉が、動き始めるころ。",
+        text: "地中で凍っていた泉が、動き始めるころ。\n霜で白い草むらの中で、湧き水の出る所だけが、黒く濡れています。\n冷えこんだ朝には、その水の上に、かすかな湯気が立つこともあります。",
         sources: [KURASHI],
       },
       {
@@ -84,7 +84,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "雉が、鳴き始めるころ。",
+        text: "雉が、鳴き始めるころ。\n枯れ草の野は、まだ冬の色のままです。\nその奥から、短く鋭い声が響いて、また静かになります。",
         sources: [KURASHI],
       },
       {
@@ -113,7 +113,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "雪の下から、ふきのとうが顔を出すころ。",
+        text: "雪の下から、ふきのとうが顔を出すころ。\n解けかけた雪と落ち葉のあいだに、淡い緑の小さな玉がのぞいています。\nまわりには、まだ葉の一枚も出ていません。",
         sources: [KURASHI],
       },
       {
@@ -149,7 +149,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "沢に、厚い氷が張りつめるころ。",
+        text: "沢に、厚い氷が張りつめるころ。\n枯れた葦のあいだで、沢は一面の白に変わっています。\n厚い氷の下では、水がまだ、見えないところを流れています。",
         sources: [KURASHI],
       },
       {
@@ -178,7 +178,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "鶏が鳥屋（とや）に入って、卵を産み始めるころ。",
+        text: "鶏が鳥屋（とや）に入って、卵を産み始めるころ。\n藁を敷いた小屋の隅で、鶏がじっとうずくまっています。\n立ち上がったあとに、まだ温かい卵がひとつ。",
         sources: [KURASHI],
       },
       {

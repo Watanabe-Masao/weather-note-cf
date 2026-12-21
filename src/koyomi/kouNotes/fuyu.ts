@@ -27,7 +27,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "山茶花が、咲き始めるころ。",
+        text: "山茶花が、咲き始めるころ。\n垣根の山茶花の下に、薄紅の花びらが散り敷いています。\n見上げると、まだつぼみも多く残っています。",
         sources: [KURASHI],
       },
       {
@@ -57,7 +57,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "大地が、凍り始めるころ。",
+        text: "大地が、凍り始めるころ。\n朝の畑の土が、ところどころ、わずかに持ち上がっています。\n崩れたかけらの断面に、細い氷の柱が並んでいます。",
         sources: [KURASHI],
       },
       {
@@ -87,7 +87,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "水仙が咲き、香りを放つころ。",
+        text: "水仙が咲き、香りを放つころ。\n冬枯れの庭の隅で、細い葉のあいだに、白い花がうつむいています。\n近くを通ると、香りのほうが先に届きます。",
         sources: [KURASHI],
       },
       {
@@ -117,7 +117,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "虹を見かけることが、少なくなるころ。",
+        text: "虹を見かけることが、少なくなるころ。\n冬の雨が上がったあとの空は、ただ灰色に明るくなっていきます。\n低い日差しが、濡れた屋根を一瞬だけ光らせます。",
         sources: [KURASHI],
       },
       {
@@ -141,7 +141,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "北風が、木の葉を吹き払うころ。",
+        text: "北風が、木の葉を吹き払うころ。\n北からの冷たい風が、木々に残った葉を、音を立てて払っていきます。\n道の端に、落ち葉が吹き寄せられて重なっています。",
         sources: [KURASHI],
       },
       {
@@ -165,7 +165,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "橘の実が、黄色く色づき始めるころ。",
+        text: "橘の実が、黄色く色づき始めるころ。\n濃い緑の葉のあいだで、小さな実が、少しずつ黄色を帯びてきています。\n冬の日差しの中で、葉のつやが目立ちます。",
         sources: [KURASHI],
       },
       {
@@ -195,7 +195,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "空が閉ざされ、真冬になるころ。",
+        text: "空が閉ざされ、真冬になるころ。\n低い灰色の雲が、一日じゅう空をふさいでいます。\n昼を過ぎても、あたりは薄暗いままです。",
         sources: [KURASHI],
       },
       {
@@ -219,7 +219,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "熊が、穴にこもって冬ごもりするころ。",
+        text: "熊が、穴にこもって冬ごもりするころ。\n山の木々はすっかり葉を落とし、斜面に雪が積もりはじめます。\n岩のすき間の奥は、外から見ても分からないほど静かです。",
         sources: [KURASHI],
       },
       {
@@ -249,7 +249,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "鮭が群がって、川を上るころ。",
+        text: "鮭が群がって、川を上るころ。\n雪の残る川の瀬で、水面が大きくうねっています。\n背びれを水の上に出しながら、鮭が上流へ進んでいきます。",
         sources: [KURASHI],
       },
       {

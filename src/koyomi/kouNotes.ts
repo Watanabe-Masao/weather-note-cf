@@ -86,7 +86,7 @@ const TOJI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。",
+        text: "夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。\n霜の降りた土の上に、茶色く乾いた去年の花穂が残っています。\nその根もとに、低く、小さな緑の葉が出ています。",
         sources: [KURASHI],
       },
       {
@@ -116,7 +116,7 @@ const TOJI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "大鹿（さわしか）の角が、落ちるころ。",
+        text: "大鹿（さわしか）の角が、落ちるころ。\n葉を落とした冬の林の、雪の上に、枝分かれした角がひとつ落ちています。\n持ち主の姿は、もう見えません。",
         sources: [KURASHI],
       },
       {
@@ -145,7 +145,7 @@ const TOJI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "雪の下で、麦が芽を出すころ。",
+        text: "雪の下で、麦が芽を出すころ。\n薄く雪をかぶった畑に、まっすぐな畝の筋が続いています。\n雪の切れ目から、細い緑の芽がのぞいています。",
         sources: [KURASHI],
       },
       {
