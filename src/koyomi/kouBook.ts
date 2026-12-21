@@ -13,12 +13,11 @@ export const SEKKI_YOMI: Readonly<Record<string, string>> = {
 };
 
 /** 節気の並び（小寒から）と、その 3 つの候の名前。 */
-export const TERMS: readonly { term: string; kou: readonly string[] }[] = ORDER.reduce<{ term: string; kou: string[] }[]>((acc, k) => {
-  const last = acc[acc.length - 1];
-  if (last?.term === k.term) last.kou.push(k.name);
-  else acc.push({ term: k.term, kou: [k.name] });
-  return acc;
-}, []);
+// 候は 3 つずつ同じ節気に並ぶ（ORDER は小寒の初候から）。数の集計ではなく並べ替えなので、3 つずつ切り分ける。
+export const TERMS: readonly { term: string; kou: readonly string[] }[] = ORDER.filter((k) => k.part === "初候").map((k) => ({
+  term: k.term,
+  kou: ORDER.filter((o) => o.term === k.term).map((o) => o.name),
+}));
 
 /** 候のページの終わりの資料：本文の段と暦の小さな話の資料を、出てくる順に一つずつ。 */
 export function sourcesOf(note: KouNote): string[] {
