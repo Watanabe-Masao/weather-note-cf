@@ -250,7 +250,6 @@ const all = sentencesOf();
 const md2 = (m: string) => [+m.slice(0, 2), +m.slice(3, 5)];
 /** 数字を含む文と、その文に出てよい数（並びのまま）。 */
 const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
-  "sc-05": [12],
   "sc-13": [1, F.midSpeed.sec],
   "sc-15": [2, 3, 1],
   "sc-18": [...md2(F.midEarly.md), 1, F.midEarly.sec],
@@ -261,7 +260,7 @@ const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
   "hi-03": [6, F.tenpo.meiji6],
   "hi-05": [F.yokoMonth],
   "hi-06": [F.solstice.year, 12, 22, 5, 50],
-  "se-01": [1, 2],
+  "se-01": [7, 1, 2],
   "se-02": [F.normals.from, F.normals.to, 30],
   "li-02": [1, 1],
   "li-03": [1, 2],
@@ -368,7 +367,7 @@ describe("主張の台帳", () => {
     expect(bad).toEqual([]);
   });
   it("文末は資料の言い方（voice）より強くしない（V09）", () => {
-    const END: Partial<Record<NonNullable<Sentence["voice"]>, RegExp>> = { 言い伝え: /(いわれて|言われて)います。$/, 考え方: /考えられていました。$/, かつての事実: /ました。$/ };
+    const END: Partial<Record<NonNullable<Sentence["voice"]>, RegExp>> = { 言い伝え: /((いわれて|言われて)います|言い伝えもあります)。$/, 考え方: /考えられていました。$/, かつての事実: /ました。$/ };
     const bad = all.filter((s) => s.voice && END[s.voice] && !END[s.voice]!.test(s.text));
     expect(bad.map((s) => `${s.id}（${s.voice}）`)).toEqual([]);
   });
@@ -376,7 +375,7 @@ describe("主張の台帳", () => {
     expect(all.filter((s) => s.support?.some((x) => x.type === "資料") && !s.voice).map((s) => s.id)).toEqual([]);
   });
   it("説明・受け取り・アプリの仕様の文は、出典の印も数字も持たない", () => {
-    const bad = all.filter((s) => (s.kind === "説明" || s.kind === "受け取り" || s.kind === "アプリの仕様") && (refsOf(s).length > 0 || /\d/.test(s.text)));
+    const bad = all.filter((s) => (s.kind === "説明" || s.kind === "情景" || s.kind === "受け取り" || s.kind === "アプリの仕様") && (refsOf(s).length > 0 || /\d/.test(s.text)));
     expect(bad.map((s) => s.id)).toEqual([]);
   });
   it("受け取りの文は 1 節に 1 つまで", () => {
