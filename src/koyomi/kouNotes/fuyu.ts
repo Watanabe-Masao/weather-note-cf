@@ -11,6 +11,11 @@ import {
 
 export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
   山茶始開: {
+    art: {
+      file: "kou-sazanka",
+      alt: "薄紅の花を開いた、山茶花の枝",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "冬の入口に、山茶花",
     parts: [
       { stage: "情景", text: "山茶花が、咲き始めるころ。", sources: [KURASHI] },
@@ -25,6 +30,11 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   地始凍: {
+    art: {
+      file: "kou-shimobashira",
+      alt: "霜柱の立つ、凍り始めた土",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "凍りはじめる、大地",
     parts: [
       { stage: "情景", text: "大地が、凍り始めるころ。", sources: [KURASHI] },
@@ -35,6 +45,11 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   金盞香: {
+    art: {
+      file: "kou-suisen",
+      alt: "白い花びらに黄色い副花冠の、水仙",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "金の盃に見立てた、水仙",
     parts: [
       {
@@ -53,6 +68,11 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   虹蔵不見: {
+    art: {
+      file: "kou-nijikakure",
+      alt: "低い雲のたれこめる、冬の山",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "虹の、見えない季節へ",
     parts: [
       {
@@ -71,6 +91,11 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   朔風払葉: {
+    art: {
+      file: "kou-kogarashi",
+      alt: "北風に払われて舞う、枯れ葉",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "木の葉を払う、北の風",
     parts: [
       {
@@ -89,6 +114,11 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   橘始黄: {
+    art: {
+      file: "kou-tachibana",
+      alt: "黄色く色づいた、橘の実",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "冬へ向かう庭に、黄色い実",
     parts: [
       {
@@ -107,6 +137,11 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   閉塞成冬: {
+    art: {
+      file: "kou-fuyuzora",
+      alt: "雪の野と、重い雲に閉ざされた冬の山",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "空が閉ざされ、冬になる",
     parts: [
       {
@@ -125,6 +160,11 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   熊蟄穴: {
+    art: {
+      file: "kou-kuma",
+      alt: "雪の岩穴で冬ごもりする熊",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "穴にこもる、熊の冬",
     parts: [
       {
@@ -143,6 +183,11 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   鱖魚群: {
+    art: {
+      file: "kou-sake",
+      alt: "雪の残る川の瀬を上る、鮭の群れ",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "北の川を上る、鮭の群れ",
     parts: [
       {
