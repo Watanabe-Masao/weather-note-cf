@@ -5,37 +5,13 @@
 // - 挿絵 → 一行目（情景の最初の一文を持ち上げる。新しい言い方は作らない）→ 段 → 線と「暦の小さな話」（文化・歴史）→ 暮らし。
 // - 横に指を滑らせると前後の話へめくれる。下に次の話の札。話の無い候へはめくらない（出せる話だけ）。
 import { type PointerEvent, useRef, useState } from "react";
-import { addDays } from "../../shared/dates";
 import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
 import { ModalSheet } from "../ui/ModalSheet";
-import { KOU, KOU_PART, kouOf } from "./kou";
+import { kouOf } from "./kou";
+import { kouIndex, kouSpan, kouStart, ORDER, wrapKou } from "./kouOrder";
 import type { KouNote, KouPart } from "./kouNotes";
 
-/** 小寒 初候 から数えた候の番号（0〜71）。 */
-const ORDER = Object.entries(KOU).flatMap(([term, t]) => t.map(([name, yomi], i) => ({ term, part: KOU_PART[i], name, yomi })));
-export const kouIndex = (name: string) => ORDER.findIndex((k) => k.name === name);
-/** 候の番号の差を 0〜71 に（大雪 末候の次は小寒 初候）。 */
-const wrapKou = (d: number) => (d + ORDER.length) % ORDER.length;
-
-/** その日を含む候の始まる日（さかのぼって候が替わる所。候は 4〜6 日）。 */
-export function kouStart(day: string): string {
-  const name = kouOf(day).name;
-  let d = day;
-  for (let i = 0; i < 7 && kouOf(addDays(d, -1)).name === name; i++) d = addDays(d, -1);
-  return d;
-}
-/** その名前の候の日々（today から半年以内の分）。候は 5° ごとなので、番号の差 × 5 日で見当をつけ、前後を探す。 */
-export function kouSpan(name: string, today: string): string[] {
-  const diff = ((((kouIndex(name) - kouIndex(kouOf(today).name)) % ORDER.length) + ORDER.length + ORDER.length / 2) % ORDER.length) - ORDER.length / 2;
-  const guess = addDays(today, diff * DAYS_PER_KOU);
-  const days: string[] = [];
-  for (let i = -SEARCH; i <= SEARCH; i++) {
-    const d = addDays(guess, i);
-    if (kouOf(d).name === name) days.push(d);
-  }
-  return days;
-}
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
 /** 輪のシートの下の押せる行。 */
@@ -204,9 +180,6 @@ export function KouStory({ stories, start, today, onClose }: { stories: readonly
   );
 }
 
-/** 見当に使う一つの候の日数（本当は 365.24 ÷ 72 ≒ 5.07 日）と、見当の日から探す幅（半年離れても 5 日ほどのずれ＋候の日数）。 */
-const DAYS_PER_KOU = 5;
-const SEARCH = 12;
 /** 本文の中で歌を置く行の印（KouPart.verse）。 */
 const VERSE = "［歌］";
 /** 段の並びの中で「暦の小さな話」の囲みを置く場所の印。 */
