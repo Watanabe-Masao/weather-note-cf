@@ -75,3 +75,6 @@ export const HONDA_OOKAMAKIRI = "Honda 生きもの図鑑「オオカマキリ�
 export const WN_HOTARU_HIKARI = "ウェザーニュース「ゲンジボタルの発光パターンの不思議」（2026-05）";
 export const WN_HOTARU_YORU = "ウェザーニュース「蛍が発光する時期や時間 観賞に適した気象条件とは?」（2026-05）";
 export const GENDAI_TSUYU = "週刊現代「多くの日本人が知らない「梅雨の語源」と「梅雨を表す別の言葉」」（2023-06-11）";
+// 12/22 夏至の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const NDL_HANASHOBU = "国立国会図書館 錦絵でたのしむ江戸の名所・花「花菖蒲」";
+export const WN_HANGE = "ウェザーニュース「西日本ではなぜ雑節「半夏生」にタコを食べる? 各地に存在する食文化」（2026-07）";
