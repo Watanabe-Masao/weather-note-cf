@@ -948,15 +948,30 @@
   "n": 2,
   "why": "読みものの読み進んだ量（0–1、--rd-p）と、いまの節の読んだ割合（%、--rd-f）の桁。気象の値ではない"
  },
- "src/reading/marks.tsx#valley:toFixed": {
-  "kind": "geom",
-  "n": 2,
-  "why": "読みものの季節の扉の模式図の、線の座標（SVG の d）の桁。気象の値ではない"
- },
  "src/reading/marks.tsx#pill:toFixed": {
   "kind": "geom",
   "n": 3,
   "why": "読みものの暦の模式図の帯（SVG の d）の座標の桁。気象の値ではない"
+ },
+ "src/reading/playFigs.tsx#arcSeries:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの触る図の、11 月 1 日から 1 月の終わりまでの日数（ミリ秒の差を日に）。気象の値ではない"
+ },
+ "src/reading/playFigs.tsx#trail:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの科学の扉の図の、端と中心の足あと（SVG の d）の座標の桁。気象の値ではない"
+ },
+ "src/reading/playFigs.tsx#DayArcDoor:toFixed": {
+  "kind": "geom",
+  "n": 4,
+  "why": "読みものの科学の扉の図の、昼の弧（SVG の d）の座標の桁。気象の値ではない"
+ },
+ "src/reading/playFigs.tsx#path:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの季節の扉の模式図の、線の座標（SVG の d）の桁。気象の値ではない"
  },
  "src/research/analysis.ts#quantile:Math.floor": {
   "kind": "other",

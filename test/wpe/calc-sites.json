@@ -98,6 +98,26 @@
     "n": 1,
     "cls": "weather"
   },
+  "src/reading/playFigs.tsx#DayArcDoor.mean:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの科学の扉の模式図（日の出・日の入りの天文の計算から、図の基準と折り返しの日を描く）。気象の値ではない"
+  },
+  "src/reading/playFigs.tsx#DayArcDoor.mean:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの科学の扉の模式図（日の出・日の入りの天文の計算から、図の基準と折り返しの日を描く）。気象の値ではない"
+  },
+  "src/reading/playFigs.tsx#DayArcDoor:mean": {
+    "n": 2,
+    "cls": "draw",
+    "why": "読みものの科学の扉の模式図（日の出・日の入りの天文の計算から、図の基準と折り返しの日を描く）。気象の値ではない"
+  },
+  "src/reading/playFigs.tsx#arcSeries.argBy:reduce": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの科学の扉の模式図（日の出・日の入りの天文の計算から、図の基準と折り返しの日を描く）。気象の値ではない"
+  },
   "src/startupTiming.ts#markFirstView:reduce": {
     "n": 1,
     "cls": "weather"
