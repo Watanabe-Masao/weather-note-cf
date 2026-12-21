@@ -179,8 +179,8 @@
   position: sticky;
   top: var(--rd-handle, 0px); /* つかみの高さ（ReadingSheet が測って書く） */
   z-index: 2;
-  margin: 0 calc(-1 * var(--space-7)) var(--space-4);
-  padding: var(--space-3) var(--space-7) var(--space-4);
+  margin: 0 calc(-1 * (var(--space-6) + var(--space-1))) var(--space-4); /* シートの左右の余白（14px）ちょうど。はみ出すと横に揺れる */
+  padding: var(--space-3) calc(var(--space-6) + var(--space-1)) var(--space-4);
   border-bottom: var(--stroke-hair) solid var(--line-soft);
   /* 夕方の金（読み始め）→ 夜の色（読み終わり）。混ぜる割合は読み進んだ量から。 */
   background:
@@ -278,4 +278,11 @@
 .msheet.rd-sheet {
   background: linear-gradient(180deg, color-mix(in oklab, var(--season-light) 16%, var(--surface-overlay)) 0, color-mix(in oklab, var(--season-light) 7%, var(--surface-overlay)) calc(var(--rd-at-science, 20%) - 4%), color-mix(in oklab, var(--season-winter) 6%, var(--surface-overlay)) var(--rd-at-science, 20%), color-mix(in oklab, var(--season-winter) 14%, var(--surface-overlay)) var(--rd-at-season, 60%), color-mix(in oklab, var(--season-winter) 16%, var(--surface-overlay)) var(--rd-at-culture, 70%), color-mix(in oklab, var(--season-light) 10%, var(--surface-overlay)) var(--rd-at-life, 85%), var(--surface-overlay) 100%);
   background-attachment: local;
+  overflow-x: hidden; /* 横には動かさない（実機でスワイプすると揺れた） */
 }
+
+/* 句読点で区切った塊（Phrases）：塊の途中では折り返さない。 */
+.rd-phrases > span { display: inline-block; }
+/* 読点・句点で終わる塊は、箱の外で半字ぶん詰める（行末で字の無い空きが残り、中央揃えが右へずれて見えるため）。
+   箱の中で詰めると箱の幅が足りなくなり、塊の中で折れる。 */
+.rd-phrases > .rd-punct { margin-right: -0.5em; }

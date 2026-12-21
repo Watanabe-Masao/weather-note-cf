@@ -40,7 +40,18 @@ describe("読み物のシート", () => {
   it("出典の印は文の終わりの字と組に（説明・受け取り・仕様の文には付かない。計算だけの段落は終わりに 1 つ）", () => {
     const want = new Map<string, readonly string[]>();
     for (const b of TOJI.sections.flatMap((s) => s.blocks)) if (b.k === "p") for (const [id, r] of refsInParagraph(b.s)) want.set(id, r);
+    // 節の締めの一文（lead）は印を持たず、句読点で区切った塊（Phrases）で出す。字は同じ。
+    const leads = new Set(TOJI.sections.flatMap((s) => s.blocks).flatMap((b) => (b.k === "lead" ? [b.s.id] : [])));
     for (const x of sentencesOf()) {
+      if (leads.has(x.id)) {
+        expect(refsOf(x), x.id).toEqual([]);
+        const chunks = x.text
+          .split(/(?<=[、。？])/)
+          .map((c, i, all) => (/[、。]$/.test(c) ? `<span class="rd-punct">${c}</span>` : `<span>${c}</span>`) + (/[。？]$/.test(c) && i < all.length - 1 ? "<br/>" : ""))
+          .join("");
+        expect(html, x.id).toContain(`<span data-s="${x.id}" class="rd-phrases">${chunks}</span>`);
+        continue;
+      }
       const refs = want.get(x.id) ?? refsOf(x);
       const t = x.text.replace(/"/g, "&quot;");
       const mark = `<button type="button" class="btn quiet rd-ref" aria-label="出典 ${refs.join("、")}" aria-expanded="false"><span class="rd-ref-mark" aria-hidden="true"></span></button>`;

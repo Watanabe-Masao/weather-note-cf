@@ -4,7 +4,7 @@
 //   「暦の一枚をめくる」読みもの。季節の差し色（tokens の --season-*）は 1 本だけ、題の下の線・節の印・模式図の帯の 3 か所に。
 //   開いた所は扉（低い冬の日の模式）。表・番号は置かず、出典は文の終わりの小さな印（押すと吹き出し）と、最後の折りたたみに。
 // 文と数は記事データ（./toji.ts）から。ここでは並べ方だけを決め、文を作らない。
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ARTICLE_FIG, HEADING_ICON, THEME_DOOR, THEME_ICON } from "./marks";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
 import { FloatNote } from "../ui/figures/FloatNote";
@@ -173,7 +173,9 @@ function ReadingBody({ a, onSection }: { a: Article; onSection: (s: Section | nu
           </h3>
           <figure className="rd-door-mini">
             {THEME_DOOR[s.theme].fig}
-            <figcaption>{THEME_DOOR[s.theme].caption}</figcaption>
+            <figcaption>
+              <Phrases text={THEME_DOOR[s.theme].caption} />
+            </figcaption>
           </figure>
           {s.blocks.map((b, i) => (
             <BlockOf key={i} b={b} sources={sources} className={i === 0 && b.k === "p" ? "rd-ask" : undefined} />
@@ -290,12 +292,30 @@ function Door({ a }: { a: Article }) {
         <figcaption>模式図</figcaption>
       </figure>
       <h2 className="rd-title" id="rd-title">
-        {a.title}
+        <Phrases text={a.title} />
       </h2>
       <p className="rd-meta">
         {a.themes}　約 {a.minutes} 分
       </p>
     </header>
+  );
+}
+
+/**
+ * 句読点のあとで折り返す文（扉の題・ひと息の一文など、中央にそろえる短い文）。句読点までを 1 つの塊（inline-block）にし、塊の途中では折り返さない。
+ * iPhone の Safari は word-break: auto-phrase を持たず、語の途中（「遅/く」）で切れるため（12/21 渡辺さんの実機の録画）。
+ * 読点・句点で終わる塊は半字詰める（行末の空きで中央が右へずれて見える）。文の中の句点・？のあとは改行し、詰めた句点が行の途中に来ないようにする。
+ */
+function Phrases({ text, id }: { text: string; id?: string }) {
+  return (
+    <span data-s={id} className="rd-phrases">
+      {text.split(/(?<=[、。？])/).map((part, i, all) => (
+        <Fragment key={i}>
+          <span className={/[、。]$/.test(part) ? "rd-punct" : undefined}>{part}</span>
+          {/[。？]$/.test(part) && i < all.length - 1 ? <br /> : null}
+        </Fragment>
+      ))}
+    </span>
   );
 }
 
@@ -309,14 +329,14 @@ function BlockOf({ b, sources, className }: { b: Block; sources: Sources; classN
       return (
         <figure className="rd-door-mini rd-fig">
           {ARTICLE_FIG[b.fig].fig}
-          <figcaption>{ARTICLE_FIG[b.fig].caption}</figcaption>
+          <figcaption>
+            <Phrases text={ARTICLE_FIG[b.fig].caption} />
+          </figcaption>
         </figure>
       );
     case "lead":
       return (
-        <p className="rd-lead">
-          <S s={b.s} sources={sources} />
-        </p>
+        <p className="rd-lead">{refsOf(b.s).length ? <S s={b.s} sources={sources} /> : <Phrases text={b.s.text} id={b.s.id} />}</p>
       );
     case "h3":
       return (
