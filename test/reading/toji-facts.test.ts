@@ -253,7 +253,6 @@ const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
   "sc-13": [1, F.midSpeed.sec],
   "sc-15": [2, 3, 1],
   "sc-18": [...md2(F.midEarly.md), 1, F.midEarly.sec],
-  "sc-22": [11, 12, 10],
   "ko-06": [F.eclipticDeg],
   "ko-02": [24],
   "hi-01": [F.tenpo.from, 5, F.tenpo.to, 24, 24],
@@ -262,7 +261,7 @@ const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
   "hi-06": [F.solstice.year, 12, 22, 5, 50],
   "se-01": [7, 1, 2],
   "se-02": [F.normals.from, F.normals.to, 30],
-  "li-02": [1, 1],
+  "li-02": [11, 12, 10, 1, 1],
   "li-03": [1, 2],
 };
 const supportsOf = (t: "資料" | "計算" | "仕様") => all.flatMap((s) => (s.support ?? []).filter((x) => x.type === t).map((x) => ({ s, x })));
@@ -318,11 +317,9 @@ describe("主張の台帳", () => {
   it("程度の言葉は TOJI_FACTS の言葉のまま（判定の線と組、U11）", () => {
     const text = (id: string) => all.find((s) => s.id === id)?.text ?? "";
     const want: Record<string, string[]> = {
-      "in-04": [F.halfMonth],
-      "sc-14": [F.midSpeed.same],
       "sc-15": [F.daylightNear.days, F.daylightNear.words],
-      "sc-22": [F.setTurn.south.words, F.setTurn.north.words, F.ends.south, F.ends.north],
-      "li-02": [F.riseTurn.north.words, F.riseTurn.south.words],
+      "sc-14": [F.midSpeed.same, F.ends.south, F.ends.north],
+      "li-02": [F.setTurn.south.words, F.setTurn.north.words, F.riseTurn.north.words, F.riseTurn.south.words],
       "se-01": [F.normals.bottom.words],
       "li-03": [F.normals.bottom.words],
       "no-05": [F.midNoon.words],
@@ -360,10 +357,6 @@ describe("主張の台帳", () => {
     if (F.daylightNear.days !== "2、3 日") bad.push(`「${F.daylightNear.days}」は表に無い（判定は前日→当日と当日→翌日の 2 つ）`);
     if (F.roundedRun.words !== "何日も" || F.roundedRun.min < 3) bad.push(`「${F.roundedRun.words}」${F.roundedRun.min} 日`);
     if (F.midSpeed.same !== "ほとんど変わりません" || F.midSpeed.spreadMax / F.midSpeed.sec > 0.05) bad.push(`「${F.midSpeed.same}」の差 ${F.midSpeed.spreadMax} 秒`);
-    // 「半月ほど前」は N1 の言い方：資料の支えに同じ字がある。
-    const n1 = all.find((s) => s.id === "in-04")?.support?.find((x) => x.type === "資料" && x.id === "N1");
-    const n1t = n1 && n1.type === "資料" ? (n1.quote ?? n1.gist ?? "") : "";
-    if (F.halfMonth !== "冬至の半月ほど前" || !n1t.includes("半月ほど")) bad.push(`「${F.halfMonth}」が N1 の言い方と違う`);
     expect(bad).toEqual([]);
   });
   it("文末は資料の言い方（voice）より強くしない（V09）", () => {

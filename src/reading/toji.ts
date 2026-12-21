@@ -1,6 +1,7 @@
 // 空の読みもの「冬至」（第 1 話）の記事データ。読者が読む文の正本はこのファイル。
 // 第 8 版（12/21）：骨組みの 4 回目のレビュー（S01〜S41、sky-reading/冬至_骨組み_7つの役のレビュー結果_2026-12-21.md）を受けた全文の書き直し。
 // 第 9 版（12/21）：第 8 版の 5 回目のレビュー（U01〜U36、sky-reading/冬至_第8版_PR1199_de17c07_7つの役のレビュー結果_2026-12-21.md）の直し。
+// 第 12 版（12/21）：渡辺さんが届けた「冬至 最終原稿候補」（WT-01〜10 の直し）を合わせた。日の入りの早い日は場所で違う（半月ほど、を外す）・釣り合う「ころ」・視黄経と日本標準時・一陽来復は辞書の語義（F4）・節の頭の問いでつなぐ。
 // 第 11 版（12/21）：渡辺さん「正しさを重視しすぎて楽しさを忘れてませんか？」「説明的であるという所は特に重要」を受けた全体の書き直し。
 //   読んで楽しいかを第一の軸に：情景と問いから入り、「折り返し」と一陽来復で節をつなぐ。出典の名前・地点の列挙は本文に書かず印と補足へ。
 //   外部の独立再レビュー（第 4 版が対象）から、南中が動く仕組みの一段（sc-27、N3 の原文）と、題の「夕暮れ」の意味（no-00）。
@@ -45,8 +46,6 @@ export const TOJI_FACTS = {
   riseTurn: { north: { words: "1 月の初め", from: "01-01", to: "01-10" }, south: { words: "1 月の半ば", from: "01-11", to: "01-20" } },
   /** アプリの地点の南の端と北の端（緯度）。 */
   ends: { south: "石垣島", north: "稚内" },
-  /** N1 の言い方（資料の文として書く、U10）。 */
-  halfMonth: "冬至の半月ほど前",
   /** 中心と南中の差（「数秒ほど」）の上限（秒）：夕方の折り返しから朝の折り返しまで。計算の最大は 5.6 秒。 */
   midNoon: { words: "大きくても数秒ほど", max: 6 },
   /** 分に丸めた日の入りのいちばん早い分が「何日も続くことがある」：どの年も、いちばん長く続く地点でこの日数以上。 */
@@ -193,10 +192,10 @@ const ARTICLE: Article = {
     [
       {
         id: "in-04",
-        text: `気のせいではありません。日の入りがいちばん早い日（夕方の折り返し）は${F.halfMonth}で、もう過ぎているのです。`,
+        text: "気のせいではありません。日本では、日の入りがいちばん早い日（夕方の折り返し）は冬至より前に来て、もう過ぎているのです。",
         kind: "資料",
         voice: "事実",
-        support: [gist("N1", "向き", "日の入りが最も早いのは冬至の半月ほど前、日本中どこでもほぼ同様")],
+        support: [gist("N1", "向き", "日本では、日の入りが最も早い日は冬至より前（日の出が最も遅い日は冬至より後）")],
       },
     ],
     [say("in-05", "昼がいちばん短いころに、夕方だけが先に延び始める。なぜでしょう。"), say("in-06", "かぎは、昼の「長さ」と「位置」にあります。")],
@@ -233,7 +232,6 @@ const ARTICLE: Article = {
         {
           k: "p",
           s: [
-            { id: "sc-11", text: "太陽が真南に来る時刻は、同じ場所でも一年を通して少しずつ動きます。", kind: "資料", voice: "事実", support: [gist("N3", "向き", "南中時刻は一年の間に変化する")] },
             {
               id: "sc-27",
               text: "太陽が真南に来てから次に真南に来るまでの間にも、地球は公転して進んでいます。そのぶん、地球はひと回りより少し余分に回らなければなりません。",
@@ -258,7 +256,7 @@ const ARTICLE: Article = {
           k: "p",
           s: [
             { id: "sc-13", text: `冬至のころ、帯の中心は 1 日におよそ ${F.midSpeed.sec} 秒ずつ、遅い方へずれていきます。`, kind: "計算", support: [calc("mid_speed_at_solstice", "値")] },
-            { id: "sc-14", text: `${F.ends.south}でも${F.ends.north}でも、この歩みは${F.midSpeed.same}。`, kind: "計算", support: [calc("mid_speed_same", "範囲")] },
+            { id: "sc-14", text: `${F.ends.south}でも${F.ends.north}でも、この歩みは${F.midSpeed.same}。`, kind: "計算", support: [calc("station_ends", "範囲"), calc("mid_speed_same", "範囲")] },
             { id: "sc-15", text: `一方、冬至をはさむ ${F.daylightNear.days}は、昼の長さは 1 日に${F.daylightNear.words}しか変わりません。`, kind: "計算", support: [calc("daylight_small_at_solstice", "値")] },
           ],
         },
@@ -274,21 +272,14 @@ const ARTICLE: Article = {
           k: "p",
           s: [
             { id: "sc-18", text: `${day(F.midEarly.md)}ごろ、中心のずれは 1 日に ${F.midEarly.sec} 秒ほどで、冬至に向けて速くなっていきます。`, kind: "計算", support: [calc("mid_speed_early", "値"), calc("mid_speed_grows", "向き")] },
-            { id: "sc-19", text: "一方で縮み方は冬至に近づくほど小さくなり、その半分と中心のずれが釣り合った日が、夕方の折り返しです。", kind: "計算", support: [calc("daylight_shrink_slows", "向き"), calc("set_turn_is_balance", "値")] },
+            { id: "sc-19", text: "一方で縮み方は冬至に近づくほど小さくなり、その半分と中心のずれが釣り合うころに、夕方が折り返します。", kind: "計算", support: [calc("daylight_shrink_slows", "向き"), calc("set_turn_is_balance", "値")] },
           ],
         },
         { k: "h3", text: "北と南で日が違うわけ" },
         {
           k: "p",
           s: [
-            { id: "sc-20", text: "帯の縮み方とのび方は、北の地点ほど大きくなります。", kind: "計算", support: [calc("north_shrinks_more", "向き")] },
-            { id: "sc-21", text: "そのため北ほど、夕方の折り返しも、日の出がいちばん遅い日（朝の折り返し）も、冬至に近づきます。", kind: "計算", support: [calc("north_closer", "向き")] },
-            {
-              id: "sc-22",
-              text: `このアプリの地点（${F.ends.south}から${F.ends.north}まで）で計算すると、日の入りがいちばん早い日は、南で ${F.setTurn.south.words}ごろ、北で ${F.setTurn.north.words}ごろです。`,
-              kind: "計算",
-              support: [calc("station_ends", "範囲"), calc("set_turn_range", "範囲"), calc("set_before_solstice", "順")],
-            },
+            { id: "sc-21", text: "帯の縮み方とのび方は北ほど大きいので、夕方の折り返しも、日の出がいちばん遅い日（朝の折り返し）も、北ほど冬至に近づきます。", kind: "計算", support: [calc("north_shrinks_more", "向き"), calc("north_closer", "向き")] },
           ],
         },
         { k: "h3", text: "冬至のあとも、朝はまだ遅れる" },
@@ -316,7 +307,7 @@ const ARTICLE: Article = {
       theme: "こよみ",
       title: "太陽の位置で決まる日",
       blocks: [
-        { k: "p", s: [say("ko-01", "夕方も朝もそれぞれの日に折り返すのに、冬至の日は太陽の位置で決まります。"), say("ko-08", "だから冬至は、暦の目印にもなってきました。")] },
+        { k: "p", s: [say("ko-01", "朝と夕方の折り返しは、場所ごとに違います。では、季節を数える共通の目印は？　"), say("ko-08", "冬至は、各地の日の入りではなく、太陽の位置で決まります。")] },
         {
           k: "p",
           s: [
@@ -327,8 +318,8 @@ const ARTICLE: Article = {
               voice: "事実",
               support: [gist("H1", "定義", "二十四節気"), gist("N9", "定義", "節気と中気")],
             },
-            { id: "ko-06", text: `冬至は、太陽の黄経が ${F.eclipticDeg} 度になる瞬間です。`, kind: "資料", voice: "事実", support: [gist("N9", "定義", "冬至：太陽黄経 270°")] },
-            say("ko-07", "その瞬間を含む日が、冬至の日です。"),
+            { id: "ko-06", text: `今の冬至は、地球から見た太陽の位置（視黄経）が ${F.eclipticDeg} 度になる瞬間です。`, kind: "資料", voice: "事実", support: [gist("N9", "定義", "冬至：太陽黄経 270°")] },
+            say("ko-07", "日本標準時でその瞬間を含む日が、冬至の日です。"),
           ],
         },
         {
@@ -352,6 +343,7 @@ const ARTICLE: Article = {
       theme: "歴史",
       title: "数え方は変わっても、目印は残った",
       blocks: [
+        { k: "p", s: [say("hi-07", "季節の目印を暦に刻むには、それを求める方法も要ります。")] },
         {
           k: "p",
           s: [
@@ -364,7 +356,7 @@ const ARTICLE: Article = {
             },
             {
               id: "hi-02",
-              text: "すると、一つの月に中気が二つ入ることも起こりうるため、冬至を含む月を十一月とし、春分は二月、夏至は五月、秋分は八月とする取り決めも加えられました。",
+              text: "すると一つの月に中気が二つ入ることも起こりうるため、冬至を含む月を十一月、春分は二月、夏至は五月、秋分は八月とする取り決めが加えられました。",
               kind: "資料",
               voice: "事実",
               support: [src("A4", "考え方", "ひと月の間に中気が2つ入ることがありうる。"), gist("A4", "考え方", "冬至・春分・夏至・秋分を含む月を十一月・二月・五月・八月となるように調整する")],
@@ -398,11 +390,11 @@ const ARTICLE: Article = {
       theme: "季節",
       title: "いちばん寒いのは、もう少し先",
       blocks: [
-        { k: "p", s: [scene("se-10", "冬至の朝、吐く息が白い。この日が、一年でいちばん寒いのでしょうか。")] },
+        { k: "p", s: [scene("se-10", "冬至の朝、吐く息が白い。"), say("se-11", "では、暮らしの季節も、冬至の日に折り返すのでしょうか。")] },
         {
           k: "p",
           s: [
-            { id: "se-06", text: "その前に一つ。冬が寒いのは、太陽から遠いからではありません。", kind: "資料", voice: "事実", support: [src("N10", "考え方", "太陽に近づくと夏、遠ざかると冬、ではありません。")] },
+            { id: "se-06", text: "冬が寒いのは、太陽から遠いからではありません。", kind: "資料", voice: "事実", support: [src("N10", "考え方", "太陽に近づくと夏、遠ざかると冬、ではありません。")] },
             { id: "se-07", text: "地球が自転軸を傾けたまま太陽のまわりを回ることで、季節が変わります。", kind: "資料", voice: "事実", support: [src("N10", "考え方", "地球が自転軸を傾けたまま公転することによって、季節が変化する")] },
             { id: "se-08", text: "冬至のころは、真南に来た太陽がいちばん低く、昼もいちばん短くなります。", kind: "計算", support: [calc("noon_lowest_at_solstice", "値"), calc("daylight_shortest_at_solstice", "値")] },
           ],
@@ -441,22 +433,24 @@ const ARTICLE: Article = {
       theme: "文化",
       title: "いちばん暗い日は、始まりの日",
       blocks: [
+        { k: "p", s: [say("cu-14", "昼は延び始めても、寒さはまだ深まる。そんな季節に、人は何を見てきたのでしょう。")] },
         {
           k: "p",
           s: [
-            { id: "cu-06", text: "昼がいちばん短い冬至は、運気が下がり、体も弱る日と考えられていました。", kind: "資料", voice: "考え方", support: [gist("F3", "考え方", "昼が最も短いことから、冬至は運気が下がり体も弱ると考えられていた")] },
-            { id: "cu-03", text: "その日を乗り越えようと、幸運を呼びこみ、無病息災を願う風習が生まれたと言われています。", kind: "資料", voice: "言い伝え", support: [src("F3", "習わし", "それを乗り越えるために、幸運を呼びこみ無病息災を願う風習が生まれたと言われています。")] },
-          ],
-        },
-        {
-          k: "p",
-          s: [
+            { id: "cu-02", text: "冬至を表す言葉に、「一陽来復（いちようらいふく）」があります。", kind: "資料", voice: "事実", support: [src("F4", "定義", "陰暦11月。または、冬至。")] },
             {
-              id: "cu-02",
-              text: "冬至には「一陽来復（いちようらいふく）」という呼び名もあり、悪い運が終わって幸運に向かう、始まりの日とも考えられていました。",
+              id: "cu-12",
+              text: "易では、陰がきわまって、冬至に陽が初めて生じると考えられていました。",
               kind: "資料",
               voice: "考え方",
-              support: [src("F3", "考え方", "冬至は「一陽来復（いちようらいふく）」とも呼ばれるように、悪い運が終わり幸運に向かう始まりの日でもあると考えられていたのです。")],
+              support: [src("F4", "考え方", "《易(えき)で、陰暦10月に陰がきわまって11月の冬至に陽が初めて生じることから》")],
+            },
+            {
+              id: "cu-13",
+              text: "冬が去り春が来ること、悪いことのあとにようやく物事がよい方へ向かうこと、という意味もある言葉です。",
+              kind: "資料",
+              voice: "事実",
+              support: [src("F4", "定義", "冬が去り春が来ること。"), src("F4", "定義", "悪いことが続いたあと、ようやく物事がよい方に向かうこと。")],
             },
             say("cu-09", "いちばん暗い日を、始まりの日と呼ぶ。人がそう名づけたころ、空では夕方がひと足先に折り返しています。"),
           ],
@@ -484,21 +478,21 @@ const ARTICLE: Article = {
       theme: "くらし",
       title: "冬至のころ、時計を見てみる",
       blocks: [
+        { k: "p", s: [say("li-09", "暦に刻み、名前をつけ、食卓や風呂に願いを込めてきた冬の空。今度は私たちが、時計とともに眺めてみましょう。")] },
         {
           k: "p",
           s: [
-            { id: "li-01", text: "夕方の折り返し、冬至、朝の折り返し。この三つは、このアプリのどの地点でもこの順に来ます。", kind: "計算", support: [calc("set_before_solstice", "順"), calc("rise_after_solstice", "順")] },
-            { id: "li-02", text: `朝の折り返しは、北で ${F.riseTurn.north.words}ごろ、南で ${F.riseTurn.south.words}ごろです。`, kind: "計算", support: [calc("rise_turn_range", "範囲")] },
+            { id: "li-02", text: `夕方の折り返しは南で ${F.setTurn.south.words}ごろ、北で ${F.setTurn.north.words}ごろ。朝の折り返しは北で ${F.riseTurn.north.words}ごろ、南で ${F.riseTurn.south.words}ごろです。`, kind: "計算", support: [calc("set_turn_range", "範囲"), calc("rise_turn_range", "範囲"), calc("set_before_solstice", "順")] },
             { id: "li-03", text: `寒さの底（平年値で ${F.normals.bottom.words}）は、そのあとにやってきます。`, kind: "資料＋計算", voice: "事実", support: [M1_BOTTOM, calc("normals_bottom_range", "範囲"), calc("cold_after_rise_turn", "順")] },
           ],
         },
         { k: "p", s: [say("li-06", "冬至のころ、ときどき朝と夕方の時計を見てみてください。二つが別々の日に折り返していくのが、見えてくるはずです。")] },
-        { k: "lead", s: say("li-08", "冬至のあとにも、朝の折り返しと、寒さの底が待っています。次の節気は、小寒です。") },
+        { k: "lead", s: say("li-08", "冬至のあとにも、朝の折り返しが待っています。気温の季節もまた、別の速さで進みます。次の節気は、小寒です。") },
       ],
     },
   ],
   questions: [
-    { id: "q1", q: "冬至の日が、日の入りのいちばん早い日？", a: `違います。日の入りがいちばん早い日は、${F.halfMonth}に来ます。`, answers: ["in-04"] },
+    { id: "q1", q: "冬至の日が、日の入りのいちばん早い日？", a: "違います。日本では、日の入りがいちばん早い日は冬至より前に来ます。折り返す日は場所によって違います。", answers: ["in-04"] },
     { id: "q2", q: "帯が短くなるのに、夕方の端が遅くなるのはなぜ？", a: "帯の中心が遅い方へずれる速さが、中心から見て夕方の端が早くなる速さ（縮み方の半分）を上回るからです。", answers: ["sc-16", "sc-17"] },
     { id: "q3", q: "冬至を過ぎたら、日の出はすぐ早くなる？", a: "まだです。帯ののび方の半分が、中心が遅い方へずれる速さを上回るまで、日の出は遅くなり続けます。", answers: ["sc-23"] },
     { id: "q4", q: "昔の暦の「十一月」は、今のカレンダーの月と同じ？", a: "違います。月の満ち欠けで数えた月で、冬至を含む月が十一月になるのが原則でした。", answers: ["ko-03", "ko-05"] },
@@ -552,7 +546,7 @@ const ARTICLE: Article = {
     { id: "S1", name: "Inside Science（米国物理学協会）「Solstice, Shmolstice: Why the Coldest Days Are Still to Come」", url: "https://www.aip.org/inside-science/solstice-shmolstice-why-the-coldest-days-are-still-to-come" },
     { id: "F1", name: "農林水産省「行事食について」", url: "https://www.maff.go.jp/j/syokuiku/kodomo_navi/learn/event.html" },
     { id: "F2", name: "農林水産省 北海道農政事務所「冬の行事と料理」（北海道の食ごよみ）", url: "https://www.maff.go.jp/hokkaido/suishin/shokuiku/huyu_gyoji.html" },
-    { id: "F3", name: "農林水産省「かぼちゃを冬至に食べるワケは？ 行事食に込められた先人の知恵」", url: "https://www.maff.go.jp/j/keikaku/syokubunka/oishiiwashoku/article/79/" },
+    { id: "F4", name: "コトバンク「一陽来復」（デジタル大辞泉・精選版 日本国語大辞典）", url: "https://kotobank.jp/word/%E4%B8%80%E9%99%BD%E6%9D%A5%E5%BE%A9-433829" },
   ],
 };
 
