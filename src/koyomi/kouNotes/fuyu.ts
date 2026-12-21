@@ -234,7 +234,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
         sources: [TENKI_KUMA],
       },
     ],
-    origin: { text: "中国の暦では、ここは「虎始交」、虎の候でした。\n江戸時代の貞享暦で、日本の暦は熊に替えました。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦では、ここは「虎始交」、虎の候でした。日本に伝わった暦では、「武始交」と書かれています。\n江戸時代の貞享暦で、日本の暦は熊に替えました。", sources: [KOYOMI_WIKI] },
     tie: "熊",
     checked: "2026-12-22",
   },

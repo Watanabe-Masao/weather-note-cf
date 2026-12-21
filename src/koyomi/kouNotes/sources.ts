@@ -35,25 +35,25 @@ export const YAMATOUTA_MICHIZANE = "千人万首「菅原道真」（拾遺集 1
 export const SUNTORY_UGUISU = "サントリーの愛鳥活動「日本の鳥百科 ウグイス」";
 export const JMA_SEIBUTSU = "気象庁「生物季節観測の種目・現象の変更について」（2020-11-10）";
 // 12/22 雨水の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
-export const JMA_KIDS_YUKI = "気象庁 はれるんライブラリー「雪はどうしてふるの」";
+export const JMA_KIDS_YUKI = "気象庁 はれるんライブラリー「雨はどんなとき雪に変わるの？」";
 export const JMA_TOKYO_YUKI = "東京管区気象台「南岸低気圧による大雪発生の仕組み」";
-export const JMA_KIDS_KIRI = "気象庁 はれるんライブラリー「霧ともやと霞の違い」";
+export const JMA_KIDS_KIRI = "気象庁 はれるんライブラリー「もや、霧、霞、雲のちがいは？」";
 export const TENKI_KIRI = "tenki.jp「霧の正体とは？もや・霞との違い」（2025-05-06）";
 export const HONDA_FUYUME = "Honda Woods「冬芽」";
 // 12/22 啓蟄の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
 export const IMIDAS_KEICHITSU = "imidas 暦・行事「啓蟄」";
-export const KOYOMI_WIKI_KEICHITSU = "国立天文台 暦Wiki「二十四節気の名称 啓蟄」";
+export const KOYOMI_WIKI_KEICHITSU = "国立天文台 暦Wiki「二十四節気/歴史」";
 export const NAGOYA_MOMO = "名古屋市熱田区「年中行事の花（3 月）」";
 export const SHIMANE_MONSHIRO = "島根県農業技術センター「モンシロチョウ」";
 // 12/22 春分の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
 export const SUNTORY_SUZUME = "サントリーの愛鳥活動「鳥のふしぎ Q&A スズメ」";
 export const JMA_SAKURA_FAQ = "気象庁「生物季節観測の情報についてよくお寄せ頂くご質問集」";
 export const JMA_SAKURA_KOCHI = "気象庁「さくらの開花日 平年値」（高知）";
-export const JMA_KIDS_ZENSEN = "気象庁 はれるんライブラリー「寒冷前線と温暖前線」";
+export const JMA_KIDS_ZENSEN = "気象庁 はれるんライブラリー「寒冷前線と温暖前線は、どうちがうの？」";
 // 12/22 清明の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
 export const WN_TSUBAME = "ウェザーニュース「意外と知らないツバメの生態 翌年も同じ巣に戻る? 巣の素材は?」（2026-05）";
 export const BR_MAGAN = "バードリサーチ 鳥類生態図鑑「マガン」";
-export const JMA_FUKUOKA_NIJI = "福岡管区気象台 はれるんの解説資料（harerun0095）「虹」";
+export const JMA_FUKUOKA_NIJI = "福岡管区気象台 はれるんマガジン 第 32 号「虹が弧を描いて見えるのはどうして？」";
 export const WN_NIJI = "ウェザーニュース「太陽が高い夏は昼に虹が見えない? 虹の狙いどきは」（2026-07）";
 // 12/22 穀雨の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
 export const EIC_YOSHI = "環境イノベーション情報機構 環境用語集「ヨシ」";
@@ -79,13 +79,13 @@ export const GENDAI_TSUYU = "週刊現代「多くの日本人が知らない「
 export const NDL_HANASHOBU = "国立国会図書館 錦絵でたのしむ江戸の名所・花「花菖蒲」";
 export const WN_HANGE = "ウェザーニュース「西日本ではなぜ雑節「半夏生」にタコを食べる? 各地に存在する食文化」（2026-07）";
 // 12/22 小暑・大暑の 6 候の書き直しで足した資料（原文を WebFetch で読んだ）。
-export const JMA_KIDS_TSUYU = "気象庁 はれるんライブラリー「梅雨はどうしておこるの」";
+export const JMA_KIDS_TSUYU = "気象庁 はれるんライブラリー「梅雨前線って何？」";
 export const KORAKUEN_HASU = "岡山後楽園「ハス」（案内）";
 export const SUNTORY_OOTAKA = "サントリーの愛鳥活動「日本の鳥百科 オオタカ」";
 export const CANON_OOTAKA = "キヤノン バードブランチプロジェクト「オオタカ」";
 export const GOV_KIRI = "政府広報オンライン Highlighting Japan「シンプルな意匠に伝統の美が込められた日本の「紋章」の魅力」（2024-07）";
 export const SAITAMA_WBGT = "埼玉県環境科学国際センター「「暑さ指数」ってどのような指数なの?」";
-export const JMA_KIDS_YUDACHI = "気象庁 はれるんライブラリー「夕立はどうして夕方に多いの」";
+export const JMA_KIDS_YUDACHI = "気象庁 はれるんライブラリー「夕立はなぜ降るの？ なぜ夕方に降るの？」";
 // 12/22 立秋・処暑・白露の 9 候の書き直しで足した資料（原文を WebFetch で読んだ）。
 export const JMA_KISETSU_YOGO = "気象庁「季節予報用語集」（令和 8 年 3 月版）";
 export const KOBE_HIGURASHI = "神戸新聞 虫顔図鑑「黄昏の訪問者・ヒグラシ」";
@@ -108,7 +108,7 @@ export const WN_KOUYOU = "ウェザーニュース「葉が赤や黄に色づく
 export const WN_SAZANKA = "ウェザーニュース「散り方が大きく違う!? ツバキとサザンカの見分け方」（2024-11）";
 export const JMA_KIDS_SHIMOBASHIRA = "気象庁 はれるんライブラリー「霜柱はどうしてできるの」";
 export const MHLW_SUISEN = "厚生労働省 広報誌「厚生労働」「食事にひそむキケン 有毒植物 スイセン・クワズイモほか」（2024-04）";
-export const JMA_KIDS_FUYU = "気象庁 はれるんライブラリー「冬に日本海側で雪が多いのはどうして」";
+export const JMA_KIDS_FUYU = "気象庁 はれるんライブラリー「冬にはなぜ日本海側の地方で雪がたくさん降るのですか？」";
 export const JMA_KOGARASHI = "気象庁天気相談所「木枯らし 1 号について」（2020-11-04）";
 export const ENV_TACHIBANA = "環境省 皇居外苑「タチバナ」（2015-12-23）";
 export const TENKI_KUMA = "tenki.jp「熊蟄穴」（2015-12-12）";
