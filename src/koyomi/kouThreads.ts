@@ -96,3 +96,15 @@ export function prevInThread(thread: KouThread, name: string): string | null {
   const i = thread.kou.indexOf(name);
   return i > 0 ? thread.kou[i - 1] : null;
 }
+
+/** 糸の一行（turn）が、糸の中の一つ前ではなく、もっと前の候から受け取っている候（対の候・種まきと実り・露と霜）。 */
+const RECEIVES: Readonly<Record<string, string>> = {
+  麦秋至: "雪下出麦",
+  乃東枯: "乃東生",
+  玄鳥去: "玄鳥至",
+  雷乃収声: "雷乃発声",
+  霜始降: "草露白",
+};
+
+/** 糸の枠の左に置く候：受けている候があればそれ、無ければ糸の中の一つ前。 */
+export const receivedFrom = (thread: KouThread, name: string): string | null => RECEIVES[name] ?? prevInThread(thread, name);

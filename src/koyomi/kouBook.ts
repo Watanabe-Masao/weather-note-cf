@@ -2,7 +2,7 @@
 // koyomi-head/暦の骨組み_見本_目次・節気の扉・候のページ_navy.png）。
 import type { KouNote } from "./kouNotes";
 import { ORDER } from "./kouOrder";
-import { KOU_THREADS, type KouThread, threadsOf } from "./kouThreads";
+import { KOU_THREADS, type KouThread, threadsOf, receivedFrom } from "./kouThreads";
 
 /** 二十四節気の読み（小寒から）。 */
 export const SEKKI_YOMI: Readonly<Record<string, string>> = {
@@ -24,12 +24,12 @@ export function sourcesOf(note: KouNote): string[] {
   return [...new Set([...note.parts.flatMap((p) => p.sources), ...note.origin.sources])];
 }
 
-/** 糸の枠：その候の最初の糸と、糸の中の前と次（糸の端なら null）。 */
+/** 糸の枠：その候の最初の糸と、左に置く候（一行が受けている候）と次（糸の端なら null）。 */
 export function threadFrameOf(name: string): { thread: KouThread; prev: string | null; next: string | null } | null {
   const thread = threadsOf(name)[0];
   if (!thread) return null;
   const i = thread.kou.indexOf(name);
-  return { thread, prev: thread.kou[i - 1] ?? null, next: thread.kou[i + 1] ?? null };
+  return { thread, prev: receivedFrom(thread, name), next: thread.kou[i + 1] ?? null };
 }
 
 /** 目次で、選んだ糸に乗る候か（null はすべて）。 */

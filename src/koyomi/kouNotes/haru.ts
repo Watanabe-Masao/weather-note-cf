@@ -32,7 +32,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "春の風が、川や湖の氷を解かし始めるころ。\n岸に張った氷の縁が、少しずつ丸くほどけていきます。\nほどけた所から、水面に小さなさざ波が立ちはじめます。",
+        text: "春の風が、川や湖の氷を解かし始めるころ。\n岸に張った氷の縁が、丸くなっています。\n風が渡ると、その先の水に、小さなさざ波が立ちます。",
         sources: [KURASHI],
       },
       {
@@ -63,7 +63,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "山里で、鶯が鳴き始めるころ。\nまだ芽の固い枝のあたりから、声が聞こえてきます。\n鳴きはじめのころは、節回しが少しぎこちないこともあります。",
+        text: "山里で、鶯が鳴き始めるころ。\nまだ芽の固い枝のあたりから、声が聞こえてきます。\n節回しはまだ少しぎこちなく、途中で切れます。",
         sources: [KURASHI],
       },
       {
@@ -142,11 +142,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "春霞にかすむ遠くの山並みと、手前の芽吹く枝",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "遠くの山に、春霞",
+    head: "輪郭のほどける、遠い山",
     parts: [
       {
         stage: "情景",
-        text: "春霞が、たなびき始めるころ。\n遠くの山の稜線が、ぼんやりとにじんで見えます。\n昨日までくっきりしていた尾根が、今日は空にとけています。",
+        text: "春霞が、たなびき始めるころ。\n昨日までくっきりしていた尾根が、今日は空にとけています。",
         sources: [KURASHI],
       },
       {
@@ -170,18 +170,18 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "草木が、芽吹き始めるころ。\n枯れ葉のあいだから、細い緑の先が、いくつも顔を出しています。\n枝の先の芽も、冬より少しふくらんで見えます。",
+        text: "草木が、芽吹き始めるころ。\n枯れ葉を一枚めくると、下の草が、もう緑です。\nまだ日に当たっていない根もとは、白いままです。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "草の芽が萌え出すことを、「草萌え」と言います。",
-        sources: [KURASHI],
+        text: "春にほころぶ木の芽は、去年のうちにできていた芽です。",
+        sources: [HONDA_FUYUME],
       },
       {
         stage: "科学",
-        title: "芽は、去年のうちに",
-        text: "木の芽吹きは、春に急に始まるわけではありません。\n落葉樹は夏から秋のうちに、次の春に葉や花になる小さな芽を「冬芽」に包み、そのまま冬を越します。\n春にほころぶ芽は、去年の夏から、枝の先で待っていた芽です。",
+        title: "枝の先の、冬芽",
+        text: "落葉樹は夏から秋のうちに、次の春に葉や花になる小さな芽を「冬芽」に包み、そのまま冬を越します。\n去年の夏から、枝の先で待っていた芽です。",
         sources: [HONDA_FUYUME],
       },
     ],
@@ -199,12 +199,12 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "冬ごもりの虫が、戸をひらいて出てくるころ。\n日だまりの土の上に、小さな穴がいくつも開いています。\n枯れ葉の下から、まだ動きのにぶい虫が、ゆっくり這い出してきます。",
+        text: "冬ごもりの虫が、戸をひらいて出てくるころ。\n日だまりの土の上に、小さな穴がいくつも開いています。\nそのひとつから、虫が一匹、土をつけた体を半分だけ出しています。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "「蟄」は、冬のあいだ土の中にこもっている虫のこと。「啓」は、ひらくこと。\n小さな虫の暮らしを、暦は「戸をひらく」と書きました。",
+        text: "「蟄」は、冬のあいだ土の中にこもっている虫のこと。「啓」は、ひらくこと。",
         sources: [IMIDAS_KEICHITSU],
       },
     ],
@@ -223,7 +223,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "桃の花が、咲き始めるころ。\nつぼみばかりの枝に、ひとつだけ、ほどけた花があります。\n次の日には、隣のつぼみも色を見せています。",
+        text: "桃の花が、咲き始めるころ。\nつぼみばかりの枝に、ひとつだけ、ほどけた花があります。\n隣のつぼみの先にも、もう色がのぞいています。",
         sources: [KURASHI],
       },
       {
@@ -253,7 +253,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "青虫が、紋白蝶になるころ。\n菜の花の畑の上を、白い蝶が低く、ふらふらと飛んでいます。\n肌寒い朝には、花の上で翅を閉じたまま、じっとしています。",
+        text: "青虫が、紋白蝶になるころ。\n菜の花の畑の上を、白い蝶が低く、ふらふらと飛んでいます。\nその一匹が花にとまり、翅を閉じて、動かなくなりました。",
         sources: [KURASHI],
       },
       {
@@ -332,7 +332,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       { stage: "情景", text: "雷が、鳴り始めるころ。\n遠くの山の上に、暗い雲がかかっています。\n一度だけ光って、しばらくしてから、低い音が転がってきます。", sources: [KURASHI] },
       {
         stage: "発見",
-        text: "春の雷は、「虫出しの雷」とも呼ばれます。",
+        text: "春の雷は、「虫出しの雷」とも呼ばれます。\n啓蟄にひらいた土の戸を、もう一度たたくような名前です。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
     ],
@@ -351,7 +351,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "燕が、南の国から渡ってくるころ。\n低い空を、燕がすばやく切り返して飛びます。\n去年の巣の残る軒下に、また泥を運ぶ姿が見えます。",
+        text: "燕が、南の国から渡ってくるころ。\n去年の巣の残る軒下を、燕が何度も出入りしています。\n巣のふちに、新しい泥が、濡れた色で乗っています。",
         sources: [KURASHI],
       },
       {
@@ -381,7 +381,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "雁が、北へ帰っていくころ。\nよく晴れた空を、雁の列が北へ向かっていきます。\n鳴き交わす声が、高いところから降ってきます。",
+        text: "雁が、北へ帰っていくころ。\nよく晴れた空を、雁の列が北へ遠ざかっていきます。\n姿が見えなくなってからも、声が少し残っています。",
         sources: [KURASHI],
       },
       {
@@ -406,7 +406,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "雨上がりの田と山の上にかかる、淡い虹",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "雨上がりの、淡い虹",
+    head: "端のほうから、消える虹",
     turn: "雷の鳴る季節になって、雨上がりに虹が見えはじめます。",
     parts: [
       {
@@ -430,12 +430,12 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "春の水辺に、細く伸び始めた葭の若い芽",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "水辺に、葭の芽",
+    head: "いつか、夏の日陰になる芽",
     turn: "野の芽吹きは、水辺へ。水の中から、葭の芽が出てきます。",
     parts: [
       {
         stage: "情景",
-        text: "水辺の葭（あし）が、芽吹き始めるころ。\n去年の枯れた葭の根もとから、細い芽がいくつも水の上へ伸びています。\n先はまだ、筆の穂のようにとがっています。",
+        text: "水辺の葭（あし）が、芽吹き始めるころ。\n枯れた去年の葭が、まだ立ったまま残っています。\nその足もとの水から、筆の穂のようにとがった先が、いくつも出ています。",
         sources: [KURASHI],
       },
       {

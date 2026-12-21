@@ -20,6 +20,7 @@ import {
   WN_TAKE,
   YAMATOUTA_KANAJO,
   WN_TSUYU,
+  BEPAL_KAMAKIRI,
 } from "./sources";
 
 export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
@@ -34,7 +35,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "蛙が、鳴き始めるころ。\n田に水が入ると、夜の田んぼが急ににぎやかになります。\n昼のあいだは静かだった水面から、声がわき上がってきます。",
+        text: "蛙が、鳴き始めるころ。\n水を張ったばかりの夜の田の、暗い隅で、一匹が鳴きます。\n少し間を置いて、向こうの隅が応えます。",
         sources: [KURASHI],
       },
       {
@@ -155,7 +156,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "紅花が、咲きほこるころ。\n畑の紅花は、咲きはじめは黄色です。\n日がたつにつれて、花びらの根もとから赤みが差していきます。",
+        text: "紅花が、咲きほこるころ。\nひと株に、黄色い花と、赤みの差した花が並んでいます。\n摘もうとした指に、葉のとげが当たります。",
         sources: [KURASHI],
       },
       {
@@ -179,7 +180,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "麦の穂が、実り始めるころ。\n黄金色になった麦畑が、風が通るたびに、波のように揺れます。\nまわりの草木は、夏へ向かう緑です。",
+        text: "麦の穂が、実り始めるころ。\n黄金色になった麦畑を、風が渡っていきます。\nすぐ隣の田では、植えたばかりの稲が、水の中でそよいでいます。",
         sources: [KURASHI],
       },
       {
@@ -214,7 +215,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "かまきりが、卵からかえるころ。\n枝についた茶色い泡のかたまりから、細い糸のような子が、次々とぶら下がって出てきます。\n小さくても、前脚はもう鎌の形をしています。",
+        text: "かまきりが、卵からかえるころ。\n枝についた茶色い泡のかたまりから、細い糸のような子が、次々とぶら下がって出てきます。\n先に出た一匹は、もう若葉の上で、鎌の形の前脚をそろえています。",
         sources: [KURASHI],
       },
       {
@@ -225,8 +226,8 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "二百のうち",
-        text: "図鑑では、かえるのは四月ごろとされていて、候の名前の季節より少し早めです。\n成虫まで育つのは、そのうち二、三匹とされます。",
-        sources: [HONDA_OOKAMAKIRI],
+        text: "かえるのは、図鑑では四月ごろ、関東では四月から五月ごろとされます。候の名前の季節より、ひと月からふた月ほど早めです。\n成虫まで育つのは、そのうち二、三匹とされます。",
+        sources: [HONDA_OOKAMAKIRI, BEPAL_KAMAKIRI],
       },
     ],
     origin: { text: SAME, sources: [KOYOMI_WIKI] },
@@ -269,12 +270,12 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "黄色く色づいた梅の実のなる枝",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "青い梅が、少しずつ黄色く",
+    head: "梅雨の字の中の、梅",
     turn: "紅花の咲くころ、梅の実は黄色みを帯びていきます。",
     parts: [
       {
         stage: "情景",
-        text: "梅の実が、黄ばんで熟すころ。\n葉のあいだで、実がひとつずつ、青から黄色へ変わっていきます。\n近づくと、甘い香りがします。",
+        text: "梅の実が、黄ばんで熟すころ。\n葉の陰の実に、片側だけ、黄みが差しています。\n雨粒がひとつ、その実の先にとどまっています。",
         sources: [KURASHI],
       },
       {
@@ -298,12 +299,12 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "夏枯草の花穂が黒ずみ、枯れたように見えるころ。\n野の草が勢いよく伸びる中で、その花穂だけが、茶色く色を変えています。\n花穂の下の葉は、まだ緑のままです。",
+        text: "夏枯草の花穂が黒ずみ、枯れたように見えるころ。\n野の草が勢いよく伸びる中で、その花穂だけが、茶色く色を変えています。\n隣の株には、紫の花が、まだ少し残っています。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "冬至の初候「乃東生」で芽を出した草です。\n昼のいちばん短いころと、いちばん長いころ。暦は、ひとつの草を一年の両側に置きました。",
+        text: "冬至の初候「乃東生」で芽を出した草です。\n昼のいちばん短いころに芽吹き、いちばん長いころに枯れて見える。一年のふたつの節目を、ひとつの草がつないでいます。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
     ],
@@ -322,7 +323,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "花菖蒲が、咲き始めるころ。\n水辺の細い葉のあいだから、紫の花がすっと立ち上がっています。\n花びらの付け根に、黄色い筋が見えます。",
+        text: "花菖蒲が、咲き始めるころ。\n水辺に、紫の花が、すっと立ち上がっています。\n風が渡ると、細い葉だけが、先に揺れます。",
         sources: [KURASHI],
       },
       {
@@ -352,7 +353,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "半夏（はんげ）が、生え始めるころ。\n田の畦や畑の隅に、三枚に分かれた葉と、緑の筒に包まれた花が、ひょろりと立っています。\n足を止めないと、見過ごしてしまう草です。",
+        text: "半夏（はんげ）が、生え始めるころ。\n田の畦や畑の隅に、三枚に分かれた葉と、緑の筒に包まれた花が、ひょろりと立っています。\n筒の先から、細い糸のようなものが、上へ長く伸びています。",
         sources: [KURASHI],
       },
       {
@@ -383,10 +384,10 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "夏の風に揺れる、野の草むら",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "熱をはらんだ、夏の風",
-    turn: "淡い春の虹から、熱をはらんだ夏の風へ。",
+    head: "草の原を渡る、熱",
+    turn: "淡い虹のかかった春の空から、今度は、熱をふくんだ風が吹いてきます。",
     parts: [
-      { stage: "情景", text: "熱い風が、吹き始めるころ。\n野の草が、いっせいに同じ向きへなびいています。\n吹いてくる風は、もう涼しくありません。", sources: [KURASHI] },
+      { stage: "情景", text: "熱い風が、吹き始めるころ。\n草の原を、風の通った跡が、こちらへ近づいてきます。\n頬に当たって、熱が通りすぎます。", sources: [KURASHI] },
       {
         stage: "発見",
         text: "温風は、梅雨明けのころに吹く南風のこと。\nひと月あとの立秋には、「涼風至」、涼しい風の候が置かれています。",
@@ -408,7 +409,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "蓮の花が、咲き始めるころ。\n夜明けの池で、大きな葉のあいだのつぼみが、静かにほどけていきます。\n葉の上には、水の玉が転がっています。",
+        text: "蓮の花が、咲き始めるころ。\n夜明けの池で、大きな葉のあいだのつぼみが、静かにほどけていきます。\n水面には、昨日までの花の、花びらが一枚浮いています。",
         sources: [KURASHI],
       },
       {
@@ -433,7 +434,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "枝から飛び立ち、翼を広げる若い鷹",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "ひなが育つと、獲物も大きく",
+    head: "もう一羽は、まだ枝の上",
     turn: "雁が北へ帰ったあと、夏の森では鷹の子が飛ぶことを覚えます。",
     parts: [
       {
@@ -468,12 +469,12 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "桐の花が、実を結び始めるころ。\n大きな葉の陰に、緑の実が房になって下がっています。\n春に、紫の花が咲いていた所です。",
+        text: "桐の花が、実を結び始めるころ。\n大きな葉の陰に、緑の実が房になって下がっています。\nつまむと、実はまだ固く閉じています。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "中国の暦では、桐は春の清明に「桐始華」、花の候でした。\n日本の暦は、夏のここに桐の実の候を置いています。花から実へ、桐の話は季節をまたいで続きます。",
+        text: "中国の暦では、桐は春の清明に「桐始華」、花の候でした。\n花から実へ、桐の話は季節をまたいで続きます。",
         sources: [KOYOMI_WIKI],
       },
       {
@@ -493,12 +494,12 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "雨のしずくが残る、湿った土と夏草",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "じっとりと、蒸す土",
+    head: "春の土と、同じ「潤」の字",
     turn: "吹きはじめた熱い風が、土まで蒸すようになります。",
     parts: [
       {
         stage: "情景",
-        text: "土がじっとりとして、蒸し暑くなるころ。\n朝の庭の土が、乾かずに黒く湿ったままです。\n日が昇ると、地面から、むっとした空気が立ちのぼってきます。",
+        text: "土がじっとりとして、蒸し暑くなるころ。\n朝の草の葉に、昨日の雨のしずくが残っています。\n日が昇ると、地面から、むっとした空気が立ちのぼってきます。",
         sources: [KURASHI],
       },
       {
@@ -517,13 +518,13 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "向こうの林を白く煙らせて降る、夏の大雨",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "ときどきの、夏の大雨",
+    head: "雨の前の、冷たい風",
     turn: "蒸した空気は、ときどきの大雨になって落ちてきます。",
     parts: [
       { stage: "情景", text: "ときどき、大雨が降るころ。\n午後の空に、白い雲がもくもくと高く盛り上がっていきます。\n急に風が冷たくなって、大粒の雨が地面をたたきはじめます。", sources: [KURASHI] },
       {
         stage: "発見",
-        text: "湧き上がる入道雲が夕立になり、乾いた大地を潤します。",
+        text: "湧き上がる入道雲が夕立になり、大地を潤します。",
         sources: [KURASHI],
       },
     ],

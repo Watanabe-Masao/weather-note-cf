@@ -13,6 +13,7 @@ import {
   SAME_NAME as SAME,
   TENKI_KUMA,
   WN_SAZANKA,
+  ENV_KUMA,
 } from "./sources";
 
 export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
@@ -27,7 +28,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "山茶花が、咲き始めるころ。\n濃い緑の葉のあいだに、薄紅の花がひとつ開いています。\nまわりには、まだつぼみがいくつも残っています。",
+        text: "山茶花が、咲き始めるころ。\n葉の濃い緑の中で、薄紅の花がひとつ開いています。\n根もとの土に、花びらが一枚落ちています。",
         sources: [KURASHI],
       },
       {
@@ -82,7 +83,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "水仙が咲き、香りを放つころ。\n庭の隅で、細い葉のあいだに、白い花がうつむいています。\n近くを通ると、香りのほうが先に届きます。",
+        text: "水仙が咲き、香りを放つころ。\n庭の隅へ近づくと、花より先に、香りが届きます。\n細い葉の陰で、白い花がうつむいています。",
         sources: [KURASHI],
       },
       {
@@ -131,12 +132,12 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       alt: "北風に払われて舞う、枯れ葉",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "木の葉を払う、北の風",
+    head: "残った葉を鳴らす、風",
     turn: "虹が隠れたあと、北の風が木の葉を払います。",
     parts: [
       {
         stage: "情景",
-        text: "北風が、木の葉を吹き払うころ。\n北からの冷たい風が、木々に残った葉を、音を立てて払っていきます。\n道の端に、落ち葉が吹き寄せられて重なっています。",
+        text: "北風が、木の葉を吹き払うころ。\n枝に残った葉が、かさかさと鳴っては、ちぎれて飛んでいきます。\n道の端に、落ち葉が吹き寄せられて重なっています。",
         sources: [KURASHI],
       },
       {
@@ -160,7 +161,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "橘の実が、黄色く色づき始めるころ。\n濃い緑の葉のあいだで、小さな実が、少しずつ黄色を帯びてきています。\n冬の日差しの中で、葉のつやが目立ちます。",
+        text: "橘の実が、黄色く色づき始めるころ。\n葉に隠れて、実がひとつ、もう黄色くなっています。\n隣の実は、まだ葉と同じ色です。",
         sources: [KURASHI],
       },
       {
@@ -185,12 +186,12 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       alt: "雪の野と、重い雲に閉ざされた冬の山",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "空が閉ざされ、冬になる",
+    head: "影の落ちない、雪の野",
     turn: "葉を払った北風のあと、空が閉ざされて冬になります。",
     parts: [
       {
         stage: "情景",
-        text: "空が閉ざされ、真冬になるころ。\n低い灰色の雲が、一日じゅう空をふさいでいます。\n昼を過ぎても、あたりは薄暗いままです。",
+        text: "空が閉ざされ、真冬になるころ。\n低い雲が、山の背にふれています。\n昼の雪の野に、影がひとつも落ちていません。",
         sources: [KURASHI],
       },
       {
@@ -214,7 +215,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "熊が、穴にこもって冬ごもりするころ。\n山の木々はすっかり葉を落とし、斜面に雪が積もりはじめます。\n穴の奥は、外から見ても分からないほど静かです。",
+        text: "熊が、穴にこもって冬ごもりするころ。\n雪の積もりはじめた斜面に、足跡がひとつもありません。\n岩のあいだに、暗いすき間が空いています。",
         sources: [KURASHI],
       },
       {
@@ -225,8 +226,8 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "冬ごもりの中で、子を産む",
-        text: "母熊は、冬ごもりの穴の中で子を産みます。\n母熊には近寄れないため、穴の中の子育ての様子には、まだよく分かっていないこともあるといわれます。",
-        sources: [TENKI_KUMA],
+        text: "母熊が穴の中で子を産むのは、年が明けた、一月の下旬から二月の上旬ごろです。\n母熊には近寄れないため、穴の中の子育ての様子には、まだよく分かっていないこともあるといわれます。",
+        sources: [ENV_KUMA, TENKI_KUMA],
       },
     ],
     origin: { text: "中国の暦では、ここは「虎始交」、虎の候でした。日本に伝わった暦では、「武始交」と書かれています。\n江戸時代の貞享暦で、日本の暦は熊に替えました。", sources: [KOYOMI_WIKI] },
@@ -249,7 +250,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "名前の「鱖魚」は、ここでは鮭のこと。\n鮭が上るのは北の川。日本海側では九州の北、太平洋側では利根川のあたりまでです。",
+        text: "名前の「鱖魚」は、ここでは鮭のこと。\n鮭が上るのは、おもに北の川。日本海側では九州の北、太平洋側では利根川のあたりまでです。",
         sources: [KURASHI, HONDA_SAKE],
       },
       {

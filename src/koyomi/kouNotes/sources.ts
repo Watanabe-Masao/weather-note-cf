@@ -113,3 +113,7 @@ export const JMA_KOGARASHI = "気象庁天気相談所「木枯らし 1 号に�
 export const ENV_TACHIBANA = "環境省 皇居外苑「鈴成の橘（たちばな）」（2015-12-22）";
 export const TENKI_KUMA = "tenki.jp「冬ごもりのクマ、寝ながらこんなことしていたとは?! 七十二候「熊蟄穴」」（2015-12-12）";
 export const HOKUDAI_SAKE = "上田宏「サケが生まれた川に帰る謎」（北海道大学）";
+// 12/22 第 5 回の外部レビューで足した資料。
+export const WORLDATLAS_ICE = "WorldAtlas「Why Rivers Freeze So Differently From Lakes」";
+export const BEPAL_KAMAKIRI = "BE-PAL「枯れ葉や落ち葉じゃ…ない!カマキリの寒い冬を耐え忍ぶ希少な生態を紹介」";
+export const ENV_KUMA = "環境省 クマ類の生態の資料（kuma-habitat）";

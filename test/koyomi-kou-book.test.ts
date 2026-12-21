@@ -20,6 +20,15 @@ describe("暦の本の組み", () => {
     expect(threadFrameOf("雉始雊")).toMatchObject({ prev: null, next: "黄鶯睍睆" });
     expect(threadFrameOf("雉始雊")!.thread.name).toBe("声と音");
   });
+  it("左の丸は、一行が受けている候（対の候など 5 つは隣ではなくもっと前の候）。どれも同じ糸の、前にある候", () => {
+    const from = { 麦秋至: "雪下出麦", 乃東枯: "乃東生", 玄鳥去: "玄鳥至", 雷乃収声: "雷乃発声", 霜始降: "草露白" };
+    for (const [name, prev] of Object.entries(from)) {
+      const f = threadFrameOf(name)!;
+      expect([name, f.prev]).toEqual([name, prev]);
+      expect(f.thread.kou.indexOf(prev)).toBeGreaterThanOrEqual(0);
+      expect(f.thread.kou.indexOf(prev)).toBeLessThan(f.thread.kou.indexOf(name));
+    }
+  });
   it("目次の糸の選び", () => {
     expect(onThread(null, "霜始降")).toBe(true);
     expect(onThread("koe", "蛙始鳴")).toBe(true);

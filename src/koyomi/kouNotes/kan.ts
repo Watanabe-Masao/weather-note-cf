@@ -12,6 +12,7 @@ import {
   TENKI_UO,
   WTAMU_ICE,
   YAMANASHI_TOU,
+  WORLDATLAS_ICE,
 } from "./sources";
 
 export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
@@ -26,7 +27,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "芹が、盛んに育つころ。\n冬の田の畦で、細い水の流れに沿って、緑が帯のように続いています。\n水の上に、芹の葉が小さく揺れています。",
+        text: "芹が、盛んに育つころ。\n冬の田の畦を、細い水が流れています。\nその水の上に、芹の葉が小さく揺れています。",
         sources: [KURASHI],
       },
       {
@@ -61,7 +62,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "地中で凍っていた泉が、動き始めるころ。\n霜で白い草むらの中で、湧き水の出る所だけが、黒く濡れています。\n冷えこんだ朝には、その水の上に、かすかな湯気が立つこともあります。",
+        text: "地中で凍っていた泉が、動き始めるころ。\n霜で白い草むらの中で、湧き水の出る所だけが、黒く濡れています。\n冷えこんだ朝。その水の上に、かすかな湯気が立っています。",
         sources: [KURASHI],
       },
       {
@@ -89,7 +90,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "雄が甲高い声で「ケーン」と鳴くのは、相手を呼ぶ声です。\n大寒を前にした、一年でいちばん寒い季節に、暦はもう、その声を置いています。",
+        text: "雄が甲高い声で「ケーン」と鳴くのは、相手を呼ぶ声です。\n一年でいちばん寒いころとされる大寒は、まだこの先です。",
         sources: [KURASHI, SUNTORY_KIJI],
       },
       {
@@ -113,12 +114,12 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "雪の下から、ふきのとうが顔を出すころ。\n解けかけた雪と落ち葉のあいだに、淡い緑の小さな玉がのぞいています。\nまわりには、まだ葉の一枚も出ていません。",
+        text: "雪の下から、ふきのとうが顔を出すころ。\n解けかけた雪を割って、淡い緑の小さな玉がのぞいています。\n玉の先に、雪どけの水がひとつぶ光っています。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "ふきのとうの中には、ふきの花の芽が入っています。\nふきの葉が地上に出てくるのは、花が終わるころ。寒さのきわまる大寒の入口に、暦はもう花の候を置いています。",
+        text: "ふきのとうの中には、ふきの花の芽が入っています。\nふきの葉が地上に出てくるのは、花が終わるころ。葉を待たずに、花だけが先に顔を出します。",
         sources: [BOTANIC_FUKI, KURASHI],
       },
       {
@@ -149,14 +150,14 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "沢に、厚い氷が張りつめるころ。\n枯れた葦のあいだで、沢は動きを止めています。\n岸に立っても、水の音は聞こえてきません。",
+        text: "沢に、厚い氷が張りつめるころ。\n枯れた葦の根もとが、氷に閉じこめられています。\n落ち葉が一枚、沈みかけた姿のまま、氷の中に止まっています。",
         sources: [KURASHI],
       },
       {
         stage: "科学",
         title: "氷は、上から張る",
-        text: "水は冷えると重くなって沈みます。ところが、四度ほどを下回ると、今度は軽くなって水面に残ります。\nそのため、池や湖の氷は水面から張り、その下には凍らない水が残ります。",
-        sources: [WTAMU_ICE, TENKI_UO],
+        text: "水は冷えると重くなって沈みます。ところが、四度ほどを下回ると、今度は軽くなって水面に残ります。\nそのため、池や湖の氷は水面から張り、その下には凍らない水が残ります。\n流れのある沢では、水が上から下まで混ざるので、凍り方が違います。",
+        sources: [WTAMU_ICE, TENKI_UO, WORLDATLAS_ICE],
       },
     ],
     origin: { text: "中国の暦では、この氷の候は大寒の末候にありました。ここは「鷙鳥厲疾」、鷹のような猛禽の候でした。\n日本の暦は氷の候を一つ前へ移し、大寒の終わりを鶏に渡しました。", sources: [KOYOMI_WIKI] },
