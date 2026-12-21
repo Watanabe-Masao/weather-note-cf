@@ -403,6 +403,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   葭始生: {
+    art: {
+      file: "kou-yoshi",
+      alt: "春の水辺に、細く伸び始めた葭の若い芽",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "水辺に、葭の芽",
     parts: [
       {
@@ -421,6 +426,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   霜止出苗: {
+    art: {
+      file: "kou-nawashiro",
+      alt: "山あいの田に、青々と並ぶ稲の苗",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "霜が終わり、苗が育つ",
     parts: [
       {
@@ -439,6 +449,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   牡丹華: {
+    art: {
+      file: "kou-botan",
+      alt: "大きく開いた薄紅の牡丹の花とつぼみ",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "大きくひらく、牡丹の花",
     parts: [
       {

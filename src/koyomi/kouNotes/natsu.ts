@@ -11,6 +11,11 @@ import {
 
 export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
   蛙始鳴: {
+    art: {
+      file: "kou-kaeru",
+      alt: "水辺の石の上で、喉をふくらませて鳴く蛙",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "聞こえはじめる、蛙の声",
     parts: [
       { stage: "情景", text: "蛙が、鳴き始めるころ。", sources: [KURASHI] },
@@ -25,6 +30,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蚯蚓出: {
+    art: {
+      file: "kou-mimizu",
+      alt: "湿った土の上に這い出してきたみみず",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "足元の土から、みみず",
     parts: [
       {
@@ -43,6 +53,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   竹笋生: {
+    art: {
+      file: "kou-takenoko",
+      alt: "竹林の落ち葉の間から顔を出したたけのこ",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "土から顔を出す、たけのこ",
     parts: [
       { stage: "情景", text: "たけのこが、出てくるころ。", sources: [KURASHI] },
@@ -57,6 +72,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蚕起食桑: {
+    art: {
+      file: "kou-kaiko",
+      alt: "桑の葉の上で葉を食べる白い蚕",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "桑の葉を食む、蚕",
     parts: [
       {
@@ -75,6 +95,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   紅花栄: {
+    art: {
+      file: "kou-benibana",
+      alt: "黄色から紅に色づく紅花の花",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "咲きほこる、紅花",
     parts: [
       { stage: "情景", text: "紅花が、咲きほこるころ。", sources: [KURASHI] },
@@ -89,6 +114,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   麦秋至: {
+    art: {
+      file: "kou-mugiaki",
+      alt: "黄金色に実った麦の穂が揺れる畑",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "初夏の、麦の秋",
     parts: [
       { stage: "情景", text: "麦の穂が、実り始めるころ。", sources: [KURASHI] },
@@ -108,6 +138,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蟷螂生: {
+    art: {
+      file: "kou-kamakiri",
+      alt: "若葉の上にいる、生まれたばかりの小さなかまきり",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "卵の袋から、かまきりの子",
     parts: [
       {
@@ -126,6 +161,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   腐草為蛍: {
+    art: {
+      file: "kou-hotaru",
+      alt: "夕暮れの水辺の草むらに光る蛍",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "草むらに、蛍の光",
     parts: [
       {
@@ -144,6 +184,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   梅子黄: {
+    art: {
+      file: "kou-ume",
+      alt: "黄色く色づいた梅の実のなる枝",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "黄色みを帯びる、梅の実",
     parts: [
       {
@@ -162,6 +207,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   乃東枯: {
+    art: {
+      file: "kou-utsubogusa",
+      alt: "紫の花穂と、茶色く枯れ始めた花穂の夏枯草",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "冬に芽吹いた草の、夏の姿",
     parts: [
       {
@@ -180,6 +230,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   菖蒲華: {
+    art: {
+      file: "kou-hanashobu",
+      alt: "水辺に咲く紫の花菖蒲",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "水辺に、花菖蒲",
     parts: [
       {
@@ -198,6 +253,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   半夏生: {
+    art: {
+      file: "kou-hange",
+      alt: "細い葉と、筒のような花を立てた半夏（からすびしゃく）",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "夏の半ばに生える、半夏",
     parts: [
       {
@@ -221,6 +281,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   温風至: {
+    art: {
+      file: "kou-atsukaze",
+      alt: "夏の風に揺れる、野の草むら",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "熱をはらんだ、夏の風",
     parts: [
       { stage: "情景", text: "熱い風が、吹き始めるころ。", sources: [KURASHI] },
@@ -235,6 +300,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蓮始開: {
+    art: {
+      file: "kou-hasu",
+      alt: "大きな葉の間に開いた薄紅の蓮の花",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "朝の水面に、蓮の花",
     parts: [
       { stage: "情景", text: "蓮の花が、咲き始めるころ。", sources: [KURASHI] },
@@ -249,6 +319,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   鷹乃学習: {
+    art: {
+      file: "kou-taka",
+      alt: "枝から飛び立ち、翼を広げる若い鷹",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "空を覚える、鷹の子",
     parts: [
       {
