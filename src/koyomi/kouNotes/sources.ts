@@ -61,3 +61,8 @@ export const TENKI_YOSHI = "tenki.jp「葦はよいもの悪いもの? 七十二
 export const TENKI_88YA = "tenki.jp「2026年の八十八夜はいつ? 気象が生み出す新茶のおいしさと季節の楽しみ方を紹介」（2026-05-01）";
 export const NDL_BOTAN = "国立国会図書館 錦絵でたのしむ江戸の名所・花「牡丹」";
 export const WN_BOTAN = "ウェザーニュース「見分けられる?これからの季節を彩る牡丹と芍薬」（2026-05）";
+// 12/22 立夏の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const GENDAI_KAERU = "講談社の動く図鑑MOVE「「カエルが鳴くと雨」「カメは万年」どこまでホントウ?」（現代ビジネス、2019-04-30）";
+export const YAMATOUTA_KANAJO = "千人万首「古今集仮名序」";
+export const LS_WORM = "Live Science「Why do worms come out in the rain?」";
+export const WN_TAKE = "ウェザーニュース「竹は木、草、どっち? 1日1m以上伸びるって本当?」（2026-04）";

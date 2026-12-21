@@ -3,10 +3,14 @@
 // 文化・歴史は暦Wiki「七十二候」の表（宣明暦以前・貞享暦・宝暦暦以降、12/21 WebFetch の要約）。中国の名前の言い換えは字の意味から（公開前に辞書と照らす）。
 import type { KouNote } from "../kouNotes";
 import {
+  GENDAI_KAERU,
   HONDA_KAMAKIRI,
   KOYOMI_WIKI,
   KURASHI,
+  LS_WORM,
   SAME_NAME as SAME,
+  WN_TAKE,
+  YAMATOUTA_KANAJO,
 } from "./sources";
 
 export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
@@ -23,6 +27,25 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
         stage: "発見",
         text: "名前の「蛙」は、「かわず」と読みます。\n「かわず」は、歌に詠むときの蛙の雅な呼び名です。\n水田で、蛙が活発に動き始めます。",
         sources: [KURASHI],
+      },
+      {
+        stage: "科学",
+        title: "雨の前の、ケッケッケッ",
+        text: "大きな声で鳴く蛙は、たいていオスです。メスを誘うときや、ほかのオスに縄張りを知らせるときに鳴きます。\nニホンアマガエルは、雨の降る前に「ケッケッケッケッ」と鳴くことがあります。気圧の変化を感じて、雨を知るのだと考えられています。\n卵もおたまじゃくしも、水の中で育ちます。蛙にとって、雨は大切なものです。",
+        sources: [GENDAI_KAERU],
+      },
+      {
+        stage: "文化・歴史",
+        title: "歌をよまないものは、いない",
+        text: "千百年ほど前、紀貫之は『古今和歌集』の序に、鶯と並べて蛙の声を書きました。\n［歌］\n花に鳴く鶯や、水に住む蛙の声を聞けば、生きているもので歌をよまないものがあるだろうか。蛙の声は、歌の始まりのたとえにされてきました。",
+        verse: { lines: ["花になくうぐひす、", "水にすむかはづのこゑをきけば、", "いきとしいけるもの、", "いづれかうたをよまざりける"], by: "紀貫之（古今和歌集 仮名序）" },
+        sources: [YAMATOUTA_KANAJO],
+      },
+      {
+        stage: "暮らし",
+        title: "夕方の声に、耳を",
+        text: "夕方、田んぼの蛙の声がにぎやかになったら、明日の空模様を確かめてみてください。",
+        sources: [GENDAI_KAERU],
       },
     ],
     origin: { text: "中国の暦では、ここは「螻蟈鳴」の候でした。\n貞享暦では別の字で書かれ、宝暦暦で今の「蛙」の字になりました。", sources: [KOYOMI_WIKI] },
@@ -47,6 +70,12 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
         text: "動き始めるのは、少し遅め。\nみみずは、畑の土をほぐします。",
         sources: [KURASHI],
       },
+      {
+        stage: "科学",
+        title: "雨の日に、地上へ",
+        text: "雨のあと、道にみみずが出ているのを見かけます。\n土が水につかっておぼれるから、と言われることがありますが、みみずには肺がなく、皮膚から酸素を取り入れています。おぼれないために出てくる、という見方には、疑問も出されています。\n酸素を多く必要とする種類ほど、強い雨で巣穴を出やすいという調べがあります。ぬれた地面は、遠くへ移るのにも動きやすい道です。理由は一つではなく、今も確かめられている途中です。",
+        sources: [LS_WORM],
+      },
     ],
     origin: { text: "中国の暦のころから、名前は変わっていません。\n中国の暦には冬至にもみみずの候（蚯蚓結）があり、日本の暦はそれを夏枯草の候に替えました。", sources: [KOYOMI_WIKI] },
     tie: "蚯蚓",
@@ -65,6 +94,12 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
         stage: "発見",
         text: "たけのこは育つのが早く、一晩でひと節伸びると言われます。",
         sources: [KURASHI],
+      },
+      {
+        stage: "科学",
+        title: "すべての節が、伸びる",
+        text: "モウソウチクのような大きな竹では、一日に一・二メートル伸びた記録があるとされます。\n竹は、すべての節に、細胞を増やして伸びる組織を持っています。節の数はたけのこのうちに決まっていて、その一つ一つが伸びるので、速いのです。\n二、三か月で十から二十メートルに育つと、それからは伸びることも、太ることもありません。地面の下では、竹どうしが地下茎でつながっています。",
+        sources: [WN_TAKE],
       },
     ],
     origin: { text: "中国の暦では、ここは「王瓜生」、王瓜（からすうり）が生える候でした。\n江戸時代の貞享暦で、日本の暦はたけのこに替えました。", sources: [KOYOMI_WIKI] },
