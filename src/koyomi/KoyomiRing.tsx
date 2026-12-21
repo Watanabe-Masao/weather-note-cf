@@ -2,7 +2,9 @@
 // 一年の輪と今日の太陽（12/21 渡辺さん「一日、一日が過ぎて季節が変わっていく…今その中にいることが楽しくなるように」）。
 // 輪は太陽の一年の通り道（視黄経）。下が冬至（太陽がいちばん低い）、左が春分、上が夏至、右が秋分で、時計回りに進む。
 // 二十四節気は 15° ごとの目盛り、七十二候は 5° ごとの小さな点。今日の太陽の点は 1 日に約 1° 進む。
-// 輪をなぞると季節を行き来でき、離すと今日へ戻る。輪の中は、その日の節気と候（暦の言葉）。下は、その日の昼の長さと前の日との違い（天文の計算。天気ではない）。
+// 知る楽しさ（docs/koyomi.md 1 章）：上に今日の問いが 1 つ。押すか輪をなぞると答えが見える（問い → 触る → 気づく）。
+// 輪の外の光の帯は、その日の昼の延び縮みの速さ（太いほど速い。金＝延びる、淡い＝縮む）。数は読ませず、形で気づかせる。
+// 輪をなぞると季節を行き来でき、離すと今日へ戻る。輪の中は、その日の節気と候（暦の言葉）。
 import type { CSSProperties, PointerEvent } from "react";
 import { useMemo, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
@@ -12,6 +14,7 @@ import { calendarDays, SOLAR_TERMS } from "../../shared/solarTerms";
 import { solarTimes } from "../../shared/sunTimes";
 import { SEASON_VAR } from "./KoyomiFigures";
 import { kouOf, sunLongitude } from "./kou";
+import { koyomiAskOf } from "./koyomiAsk";
 import { koyomiNow } from "./koyomiNow";
 
 const R = { size: 320, r: 128, tick: 6, major: 12, label: 152 } as const;
@@ -40,6 +43,14 @@ const dayLen = (d: string, w: Where) => {
   return t.set - t.rise; // 分（小数）
 };
 
+const speedWord = (sec: number) => {
+  const a = Math.abs(sec);
+  const dir = sec > 0 ? "延びる" : "縮む";
+  if (a < 20) return "昼の長さは、ほとんど変わらない";
+  if (a < 60) return `昼は、少しずつ${dir}`;
+  if (a < 100) return `昼は、どんどん${dir}`;
+  return `昼は、いちばん速く${dir}`;
+};
 const secText = (s: number) => (s < 60 ? `${s} 秒` : `${Math.floor(s / 60)} 分 ${s % 60} 秒`);
 
 export function KoyomiRing({ today, station, placeName }: { today: string; station: Where; placeName: string }) {
@@ -55,6 +66,21 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
   const len = dayLen(day, station);
   const diffSec = Math.round((len - dayLen(addDays(day, -1), station)) * 60);
   const shift = calendarDays(today, day);
+  const ask = useMemo(() => koyomiAskOf(today, station, placeName), [today, station, placeName]);
+  const [open, setOpen] = useState(false);
+  // 光の帯：今日から 1 年の毎日の昼の延び縮み（秒/日）を、その日の太陽の位置に置く。
+  const band = useMemo(() => {
+    const out: { L: number; sec: number }[] = [];
+    let prev = dayLen(addDays(today, -1), station);
+    for (let i = 0; i < 366; i++) {
+      const d = addDays(today, i);
+      const v = dayLen(d, station);
+      out.push({ L: sunLongitude(d), sec: (v - prev) * 60 });
+      prev = v;
+    }
+    return out;
+  }, [today, station]);
+  const maxSec = Math.max(...band.map((b) => Math.abs(b.sec)));
 
   const move = (e: PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -67,6 +93,11 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
   const end = () => {
     drag.current = false;
     setView(null);
+    if (ask.kind === "speed") setOpen(true);
+  };
+  const reveal = () => {
+    setOpen((o) => !o);
+    if (ask.kind === "turn") setView((v) => (v ? null : ask.date));
   };
   const tone = season.kind === "ok" ? SEASON_VAR[season.season] : "var(--ink-secondary)";
   const next = now.kind === "ok" ? now.next : null;
@@ -74,6 +105,15 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
 
   return (
     <section className="koyomi-ring" aria-label="一年の輪と今日の太陽" style={{ "--koyomi-tone": tone } as CSSProperties} data-moving={view ? "" : undefined}>
+      <div className="koyomi-ask">
+        <p className="koyomi-ask-kind">今日の問い</p>
+        <button type="button" className="koyomi-ask-q" aria-expanded={open} onClick={reveal}>
+          {ask.q.split("、").map((part, i, all) => (
+            <span key={i}>{i < all.length - 1 ? `${part}、` : part}</span>
+          ))}
+        </button>
+        {open ? <p className="koyomi-ask-a">{ask.a}</p> : <p className="koyomi-ask-hint">{ask.kind === "turn" ? "押すと、太陽がその日へ動きます" : "輪をなぞって、光の帯の太さを見てみましょう"}</p>}
+      </div>
       <div className="koyomi-ring-stage">
         <svg
           viewBox={`0 0 ${R.size} ${R.size}`}
@@ -94,6 +134,12 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
               <stop offset="1" stopColor="var(--season-light)" stopOpacity="0" />
             </radialGradient>
           </defs>
+          {band.map((b, i) => {
+            const w = (Math.abs(b.sec) / maxSec) * R.major * 1.1;
+            const [x1, y1] = pt(b.L, R.r - R.major - 2);
+            const [x2, y2] = pt(b.L, R.r - R.major - 2 - Math.max(w, 0.5));
+            return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={b.sec > 0 ? "koyomi-ring-grow" : "koyomi-ring-shrink"} />;
+          })}
           {SEASON_ARCS.map((a) => (
             <path key={a.s} d={arc(a.from, a.to, R.r)} className="koyomi-ring-season" stroke={SEASON_VAR[a.s]} />
           ))}
@@ -134,11 +180,10 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
         </div>
       </div>
       <p className="koyomi-ring-light">
-        <span>{placeName}の昼の長さ</span>
-        <b>
-          {Math.floor(len / 60)}時間{Math.floor(len % 60)}分
-        </b>
-        <small>{diffSec === 0 ? "前の日とほぼ同じ" : `前の日より ${secText(Math.abs(diffSec))}${diffSec > 0 ? "長い" : "短い"}`}</small>
+        <span>{speedWord(diffSec)}</span>
+        <small>
+          {placeName}　{Math.floor(len / 60)}時間{Math.floor(len % 60)}分（前の日より{diffSec === 0 ? "ほぼ同じ" : ` ${secText(Math.abs(diffSec))}${diffSec > 0 ? "長い" : "短い"}`}）
+        </small>
       </p>
     </section>
   );

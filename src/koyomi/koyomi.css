@@ -141,7 +141,7 @@
 .koyomi-ring-sun { transform-box: view-box; transform-origin: 50% 50%; }
 .koyomi-ring-sun-disc { fill: var(--season-light); stroke: var(--surface-raised); stroke-width: var(--stroke-select); }
 @media (prefers-reduced-motion: no-preference) { .koyomi-ring:not([data-moving]) .koyomi-ring-sun { transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); } }
-.koyomi-ring-center { position: absolute; inset: 22%; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; }
+.koyomi-ring-center { position: absolute; inset: 26%; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; }
 .koyomi-ring-center p { margin: 0; }
 .koyomi-ring-date { font-family: var(--font-numeric); font-size: var(--size-sm); color: var(--ink-secondary); }
 .koyomi-ring-date span { margin-left: var(--space-2); color: var(--ink-primary); }
@@ -151,6 +151,14 @@
 .koyomi-ring-kou span { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .koyomi-ring-yomi { margin-top: var(--space-1) !important; font-size: var(--size-xs); color: var(--ink-secondary); }
 .koyomi-ring-next { margin-top: var(--space-4) !important; font-size: var(--size-sm); color: var(--ink-secondary); }
-.koyomi-ring-light { display: flex; align-items: baseline; justify-content: center; gap: var(--space-3); margin: var(--space-4) 0 0; font-size: var(--size-sm); color: var(--ink-secondary); }
-.koyomi-ring-light b { font-family: var(--font-numeric); color: var(--ink-primary); font-size: var(--size-md); }
-.koyomi-ring-light small { font-size: var(--size-xs); }
+.koyomi-ring-light { display: grid; justify-items: center; gap: var(--space-1); margin: var(--space-4) 0 0; text-align: center; }
+.koyomi-ring-light span { font-size: var(--size-md); color: var(--ink-primary); }
+.koyomi-ring-light small { font-family: var(--font-numeric); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-ring-grow { stroke: var(--season-light); stroke-width: var(--stroke-focus); stroke-linecap: round; opacity: 0.7; }
+.koyomi-ring-shrink { stroke: var(--ink-tertiary); stroke-width: var(--stroke-focus); stroke-linecap: round; opacity: 0.45; }
+.koyomi-ask { margin: 0 0 var(--space-5); text-align: center; }
+.koyomi-ask-kind { margin: 0; font-size: var(--size-xs); letter-spacing: 0.2em; color: var(--ink-tertiary); }
+.koyomi-ask-q { display: block; width: 100%; min-height: var(--tap-min); margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-4); border: 0; background: none; font: inherit; font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.5; color: var(--ink-primary); cursor: pointer; text-wrap: balance; }
+.koyomi-ask-q span { display: inline-block; }
+.koyomi-ask-hint, .koyomi-ask-a { margin: var(--space-1) 0 0; font-size: var(--size-sm); color: var(--ink-secondary); text-wrap: pretty; }
+.koyomi-ask-a { color: var(--ink-primary); }
