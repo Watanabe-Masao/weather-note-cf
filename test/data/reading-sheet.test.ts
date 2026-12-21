@@ -47,7 +47,7 @@ describe("読み物のシート", () => {
         expect(refsOf(x), x.id).toEqual([]);
         const chunks = x.text
           .split(/(?<=[、。？])/)
-          .map((c, i, all) => (/[、。]$/.test(c) ? `<span class="rd-punct">${c}</span>` : `<span>${c}</span>`) + (/[。？]$/.test(c) && i < all.length - 1 ? "<br/>" : ""))
+          .map((c, i, all) => `<span>${c}</span>` + (/[。？]$/.test(c) && i < all.length - 1 ? "<br/>" : ""))
           .join("");
         expect(html, x.id).toContain(`<span data-s="${x.id}" class="rd-phrases">${chunks}</span>`);
         continue;

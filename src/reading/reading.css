@@ -41,7 +41,7 @@
 .rd-door-sun { fill: var(--rd-light); }
 .rd-door-label { fill: var(--ink-tertiary); font-size: var(--size-xs); letter-spacing: 0.06em; }
 .rd-door-label-low { fill: var(--ink-secondary); }
-.rd-door-fig figcaption { margin-top: var(--space-2); font-size: var(--size-xs); color: var(--ink-tertiary); letter-spacing: 0.1em; }
+.rd-door-fig figcaption { max-width: 320px; margin: var(--space-1) auto 0; text-align: right; font-size: var(--size-xs); color: var(--ink-tertiary); letter-spacing: 0.1em; } /* 図の右下の注記（図と題の間の中央に置くと、題の札に見えた） */
 
 .rd-title {
   margin: var(--space-6) auto var(--space-4);
@@ -138,18 +138,24 @@
 .rd-band-axis { display: flex; justify-content: space-between; align-items: center; margin: var(--space-3) 0 0 5em; padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-strong); font-size: var(--size-xs); color: var(--ink-tertiary); }
 
 /* 図の読み方：日の出・日の入り・昼がどちらへ動いたか（WR-01）。 */
-.rd-band-ends { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: var(--space-4) 0 0; font-size: var(--size-xs); color: var(--ink-secondary); }
-.rd-band-ends b { margin-left: var(--space-2); font-weight: var(--weight-bold); color: var(--ink-primary); }
-.rd-band-key { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.rd-band-ends { display: grid; grid-template-columns: repeat(3, 1fr); margin: var(--space-5) 0 0; border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-xs); color: var(--ink-tertiary); } /* 結果の 3 つ：日の出・日の入り・昼。一続きの字に読めないよう、升に分ける */
+.rd-band-ends > span { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding-top: var(--space-4); }
+.rd-band-ends > span + span { border-left: var(--stroke-hair) solid var(--line-soft); }
+.rd-band-ends b { font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.rd-band-key { display: flex; align-items: center; gap: var(--space-2); margin: calc(-1 * var(--space-2)) 0 var(--space-4) !important; font-size: var(--size-xs); color: var(--ink-tertiary); } /* 凡例は図の読み始め（題のすぐ下）に */
 .rd-band-key-mark { width: var(--stroke-select); height: 1em; border-radius: var(--radius-pill); background: var(--ink-primary); }
 
 /* 読み終えたら：縁側のひとこと。押すと答えが開く、静かな 1 問ずつ。 */
 .rd-q { border-top: var(--stroke-hair) solid var(--line-soft); }
 .rd-q:last-of-type { border-bottom: var(--stroke-hair) solid var(--line-soft); }
-.rd-q summary, .rd-fold summary { min-height: 44px; padding: var(--space-5) 0 var(--space-5) var(--space-1); cursor: pointer; list-style-position: inside; }
+.rd-q summary, .rd-fold summary { display: flex; align-items: baseline; gap: var(--space-5); min-height: 44px; padding: var(--space-5) 0 var(--space-5) var(--space-1); cursor: pointer; list-style: none; }
+.rd-q summary::-webkit-details-marker, .rd-fold summary::-webkit-details-marker { display: none; }
+/* 開閉の印：ブラウザの ▶ でなく、細い線の山形（開くと下を向く）。 */
+.rd-q summary::before, .rd-fold summary::before { content: ""; flex: none; width: 0.42em; height: 0.42em; border-right: var(--stroke-select) solid var(--ink-tertiary); border-bottom: var(--stroke-select) solid var(--ink-tertiary); transform: translateY(-0.1em) rotate(-45deg); transition: transform var(--motion-quick) var(--ease-standard); }
+.rd-q[open] > summary::before, .rd-fold[open] > summary::before { transform: translateY(-0.25em) rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .rd-q summary::before, .rd-fold summary::before { transition: none; } }
 .rd-q summary { font-size: var(--size-base); }
-.rd-q summary::marker { color: var(--ink-tertiary); }
-.rd-q p { margin: 0 0 var(--space-6) !important; padding-left: var(--space-6); font-size: var(--size-base); color: var(--ink-secondary); }
+.rd-q p { margin: 0 0 var(--space-6) !important; padding-left: calc(var(--space-1) + 0.42em + var(--space-5)); font-size: var(--size-base); color: var(--ink-secondary); }
 
 /* 今日の空に戻る：今日のページの札へ。 */
 .rd-back { margin: var(--space-9) 0 var(--space-8); }
@@ -283,6 +289,6 @@
 
 /* 句読点で区切った塊（Phrases）：塊の途中では折り返さない。 */
 .rd-phrases > span { display: inline-block; }
-/* 読点・句点で終わる塊は、箱の外で半字ぶん詰める（行末で字の無い空きが残り、中央揃えが右へずれて見えるため）。
-   箱の中で詰めると箱の幅が足りなくなり、塊の中で折れる。 */
-.rd-phrases > .rd-punct { margin-right: -0.5em; }
+/* 行末に来た読点・句点の塊（Phrases が測って data-end を付ける）は、箱の外で半字ぶん詰める（字の無い空きで中央揃えが右へずれて見えるため）。
+   箱の中で詰めると箱の幅が足りなくなり、塊の中で折れる。行の途中では詰めない（「,」のように見える）。 */
+.rd-phrases > [data-end] { margin-right: -0.5em; }

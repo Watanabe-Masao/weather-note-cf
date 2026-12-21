@@ -4,7 +4,7 @@
 //   「暦の一枚をめくる」読みもの。季節の差し色（tokens の --season-*）は 1 本だけ、題の下の線・節の印・模式図の帯の 3 か所に。
 //   開いた所は扉（低い冬の日の模式）。表・番号は置かず、出典は文の終わりの小さな印（押すと吹き出し）と、最後の折りたたみに。
 // 文と数は記事データ（./toji.ts）から。ここでは並べ方だけを決め、文を作らない。
-import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ARTICLE_FIG, HEADING_ICON, THEME_DOOR, THEME_ICON } from "./marks";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
 import { FloatNote } from "../ui/figures/FloatNote";
@@ -292,7 +292,7 @@ function Door({ a }: { a: Article }) {
         <figcaption>模式図</figcaption>
       </figure>
       <h2 className="rd-title" id="rd-title">
-        <Phrases text={a.title} />
+        <Phrases text={a.title} lines />
       </h2>
       <p className="rd-meta">
         {a.themes}　約 {a.minutes} 分
@@ -302,17 +302,37 @@ function Door({ a }: { a: Article }) {
 }
 
 /**
- * 句読点のあとで折り返す文（扉の題・ひと息の一文など、中央にそろえる短い文）。句読点までを 1 つの塊（inline-block）にし、塊の途中では折り返さない。
+ * 句読点のあとで折り返す文（扉の題・ひと息の一文・図の説明など、中央にそろえる短い文）。句読点までを 1 つの塊（inline-block）にし、塊の途中では折り返さない。
  * iPhone の Safari は word-break: auto-phrase を持たず、語の途中（「遅/く」）で切れるため（12/21 渡辺さんの実機の録画）。
- * 読点・句点で終わる塊は半字詰める（行末の空きで中央が右へずれて見える）。文の中の句点・？のあとは改行し、詰めた句点が行の途中に来ないようにする。
+ * 読点・句点が行末に来た塊だけ半字詰める（行末の空きで中央が右へずれて見える）。行の途中の読点は詰めない（「,」のように見える）。
+ * 行末かどうかは画面で測る（次の塊が下の行にあるか）。lines では文の中の句点・？のあとで改行する（ひと息の一文・題）。
  */
-function Phrases({ text, id }: { text: string; id?: string }) {
+function Phrases({ text, id, lines }: { text: string; id?: string; lines?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const host = el?.parentElement;
+    if (!el || !host) return;
+    const mark = () => {
+      const kids = [...el.children].filter((k): k is HTMLElement => k instanceof HTMLElement && k.tagName === "SPAN");
+      for (const k of kids) delete k.dataset.end;
+      kids.forEach((k, i) => {
+        const next = kids[i + 1];
+        if (/[、。]$/.test(k.textContent ?? "") && (!next || next.offsetTop > k.offsetTop)) k.dataset.end = "";
+      });
+    };
+    mark();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(mark);
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, [text]);
   return (
-    <span data-s={id} className="rd-phrases">
+    <span ref={ref} data-s={id} className="rd-phrases">
       {text.split(/(?<=[、。？])/).map((part, i, all) => (
         <Fragment key={i}>
-          <span className={/[、。]$/.test(part) ? "rd-punct" : undefined}>{part}</span>
-          {/[。？]$/.test(part) && i < all.length - 1 ? <br /> : null}
+          <span>{part}</span>
+          {lines && /[。？]$/.test(part) && i < all.length - 1 ? <br /> : null}
         </Fragment>
       ))}
     </span>
@@ -336,7 +356,7 @@ function BlockOf({ b, sources, className }: { b: Block; sources: Sources; classN
       );
     case "lead":
       return (
-        <p className="rd-lead">{refsOf(b.s).length ? <S s={b.s} sources={sources} /> : <Phrases text={b.s.text} id={b.s.id} />}</p>
+        <p className="rd-lead">{refsOf(b.s).length ? <S s={b.s} sources={sources} /> : <Phrases text={b.s.text} id={b.s.id} lines />}</p>
       );
     case "h3":
       return (
@@ -507,9 +527,13 @@ function BandFigure({ label, band, speech }: { label: string; band: Band; speech
   return (
     <figure className="rd-band" ref={ref} data-shown={shown || undefined}>
       <figcaption>{label}</figcaption>
+      <p className="rd-band-key" aria-hidden>
+        <span className="rd-band-key-mark" />
+        帯の中心（日の出と日の入りのまん中）
+      </p>
       <div role="img" aria-label={speech}>
-        {row(band.before, "変化の前", "before")}
-        {row(band.after, "変化の後", "after")}
+        {row(band.before, "もとの帯", "before")}
+        {row(band.after, "変わった帯", "after")}
         <div className="rd-band-axis" aria-hidden>
           <span>← 早い時刻</span>
           <span>遅い時刻 →</span>
@@ -518,14 +542,10 @@ function BandFigure({ label, band, speech }: { label: string; band: Band; speech
       <p className="rd-band-ends" aria-hidden>
         {ends(band).map(([k, v]) => (
           <span key={k}>
-            {k}
+            <span>{k}</span>
             <b>{v}</b>
           </span>
         ))}
-      </p>
-      <p className="rd-band-key" aria-hidden>
-        <span className="rd-band-key-mark" />
-        帯の中心（日の出と日の入りのまん中）
       </p>
     </figure>
   );
