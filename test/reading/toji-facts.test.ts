@@ -405,6 +405,7 @@ function textsOf(): string[] {
     for (const b of s.blocks) {
       if (b.k === "h3" || b.k === "caption") out.push(b.text);
       if (b.k === "band") out.push(b.label, b.speech);
+      if (b.k === "art") out.push(b.alt, b.credit);
     }
   }
   for (const q of TOJI.questions) out.push(q.q, q.a);

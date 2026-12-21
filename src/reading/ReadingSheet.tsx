@@ -10,7 +10,11 @@ import { FloatNote } from "../ui/figures/FloatNote";
 import { Button } from "../ui/kit";
 import { ModalSheet, useSheetClose } from "../ui/ModalSheet";
 import { TOJI, refsOf, type Article, type Band, type Block, type Sentence } from "./toji";
+import tojiCulture from "./art/toji-culture.webp";
 import "./reading.css";
+
+/** 挿絵の鍵と絵（1080×720、3:2）。 */
+const ART: Record<Extract<Block, { k: "art" }>["art"], string> = { "toji-culture": tojiCulture };
 
 const SEASON_JA: Record<Article["season"], string> = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
 
@@ -197,6 +201,13 @@ function BlockOf({ b, sources }: { b: Block; sources: Sources }): ReactNode {
       return <p className="rd-note">{b.text}</p>;
     case "band":
       return <BandFigure label={b.label} band={b.band} speech={b.speech} />;
+    case "art":
+      return (
+        <figure className="rd-art">
+          <img src={ART[b.art]} alt={b.alt} width={1080} height={720} loading="lazy" decoding="async" />
+          <figcaption>挿絵：{b.credit}</figcaption>
+        </figure>
+      );
   }
 }
 

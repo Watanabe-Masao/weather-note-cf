@@ -157,3 +157,8 @@
 .rd-sources li { display: grid; grid-template-columns: 2.8em 1fr; }
 .rd-ref-id { color: var(--ink-tertiary); font-size: var(--size-xs); }
 .rd-sources a { color: var(--accent-base); overflow-wrap: anywhere; }
+
+/* 挿絵（情景の絵。文化の節など）：幅いっぱい、角を丸め、下に小さく「挿絵：作った人」。差し色は使わない。 */
+.rd-art { margin: var(--space-6) 0 var(--space-7); }
+.rd-art img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: var(--radius-md); background: var(--surface-inset); }
+.rd-art figcaption { margin-top: var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); text-align: right; }

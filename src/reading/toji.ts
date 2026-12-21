@@ -110,6 +110,11 @@ export type Block =
   | { k: "h3"; text: string }
   | { k: "band"; label: string; band: Band; speech: string }
   | { k: "caption"; text: string }
+  /**
+   * 挿絵（情景の絵。史料・写真・説明の図ではない）。art は ReadingSheet が絵の URL に引く鍵、alt は読み上げの文、
+   * credit は絵の下に「挿絵」と並べて出す作った人。数字も出典の印も持たない（試験が照らす）。
+   */
+  | { k: "art"; art: "toji-culture"; alt: string; credit: string }
   | { k: "lead"; s: Sentence };
 
 export interface Section {
@@ -471,6 +476,12 @@ const ARTICLE: Article = {
             { id: "cu-07", text: "銭湯では、風邪の予防にゆず湯が立てられました。", kind: "資料", voice: "かつての事実", support: [src("F2", "習わし", "また、銭湯では風邪の予防にゆず湯が立てられました。")] },
           ],
         },
+        {
+          k: "art",
+          art: "toji-culture",
+          alt: "冬の夕方の台所。暮れてゆく空を背に、かぼちゃの煮ものから湯気が立ちのぼり、そばのざるには柚子が並んでいる。",
+          credit: "ChatGPT（AI 生成）",
+        },
         { k: "p", s: [scene("cu-10", "湯気の向こうに、かぼちゃの黄色と、柚子の香り。"), { id: "cu-08", text: "どちらも、いちばん短い日を元気に越したいという願いだったのでしょう。", kind: "受け取り" }] },
       ],
     },
@@ -554,7 +565,7 @@ const ARTICLE: Article = {
 /** 数と単位のあいだ（「5 時」「11 月」）では改行しない（Q37）。数字のあとの空白だけを、改行しない空白にする。 */
 export const keep = (t: string) => t.replace(/(\d) (?=\S)/g, "$1\u00a0");
 const keepS = (s: Sentence): Sentence => ({ ...s, text: keep(s.text) });
-const keepB = (b: Block): Block => (b.k === "p" ? { ...b, s: b.s.map(keepS) } : b.k === "lead" ? { ...b, s: keepS(b.s) } : b.k === "caption" ? { ...b, text: keep(b.text) } : b);
+const keepB = (b: Block): Block => (b.k === "p" ? { ...b, s: b.s.map(keepS) } : b.k === "lead" ? { ...b, s: keepS(b.s) } : b.k === "caption" ? { ...b, text: keep(b.text) } : b.k === "art" ? { ...b, alt: keep(b.alt) } : b);
 
 export const TOJI: Article = {
   ...ARTICLE,
