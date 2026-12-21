@@ -67,7 +67,7 @@ describe("暦のページ", () => {
   });
   it("候の話：話のある候（12/22 乃東生）は名前を押すと輪の下に開く（挿絵・情景からの段・暦の小さな話）。話の無い候（12/21 鱖魚群）は押せない", () => {
     const t = renderPart(KoyomiSheet, at("2026-12-22"), (body) => (body.querySelector(".koyomi-ring-kou-btn") as HTMLElement).click(), (body) => body.querySelector(".koyomi-kou-story")?.textContent ?? "");
-    expect(t).toContain("挿絵：AI 生成");
+    expect(t).toContain("挿絵：ChatGPT（AI 生成）");
     expect(t).toMatch(/初候\s*乃東生\s*なつかれくさしょうず/);
     expect(t).toMatch(/夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。[\s\S]*暦の中には、もう芽吹きの話が登場します。\s*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。/);
     expect(t).not.toMatch(/情景|発見/); // 段の名前は作る側の印

@@ -45,7 +45,7 @@ const KURASHI = "暮らし歳時記「七十二候」";
 /** 候の名前（漢字）ごとの話。作る順は冬至から（年間計画）。 */
 export const KOU_NOTES: Readonly<Record<string, KouNote>> = {
   乃東生: {
-    art: { file: "kou-natsukarekusa", alt: "冬の土の上に、茶色く乾いた夏枯草の花穂と、低く出た新しい緑の葉", credit: "AI 生成" },
+    art: { file: "kou-natsukarekusa", alt: "冬の土の上に、茶色く乾いた夏枯草の花穂と、低く出た新しい緑の葉", credit: "ChatGPT（AI 生成）" },
     parts: [
       { stage: "情景", text: "夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。", sources: [KURASHI] },
       {
@@ -59,7 +59,7 @@ export const KOU_NOTES: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-21",
   },
   麋角解: {
-    art: { file: "kou-sawashika", alt: "冬枯れの草の上に落ちている鹿の角", credit: "AI 生成" },
+    art: { file: "kou-sawashika", alt: "冬枯れの草の上に落ちている鹿の角", credit: "ChatGPT（AI 生成）" },
     parts: [
       { stage: "情景", text: "大鹿（さわしか）の角が、落ちるころ。", sources: [KURASHI] },
       { stage: "発見", text: "古い角は落ちて、また生え変わります。\n落ちることは、生え変わることのはじまりでもあります。", sources: [KURASHI] },
@@ -73,7 +73,7 @@ export const KOU_NOTES: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-21",
   },
   雪下出麦: {
-    art: { file: "kou-mugi", alt: "薄い雪をかぶった畑からのぞく、麦の小さな芽", credit: "AI 生成" },
+    art: { file: "kou-mugi", alt: "薄い雪をかぶった畑からのぞく、麦の小さな芽", credit: "ChatGPT（AI 生成）" },
     parts: [
       { stage: "情景", text: "雪の下で、麦が芽を出すころ。", sources: [KURASHI] },
       { stage: "発見", text: "雪に覆われた畑の下で、麦はもう伸び始めている。\n暦は、その見えないところを書き留めました。", sources: [KURASHI] },
@@ -94,7 +94,7 @@ export function kouNoteOk(name: string, n: KouNote): boolean {
   if (!n.tie || [...n.tie].some((c) => !name.includes(c))) return false;
   if (n.parts.length < 2 || n.parts[0].stage !== "情景") return false;
   const order = n.parts.map((p) => KOU_STAGES.indexOf(p.stage));
-  if (order.some((o, i) => i > 0 && o <= order[i - 1])) return false;
+  if (order.slice(1).some((o, i) => o <= order[i])) return false; // 1 つ前より後ろの段だけ
   for (const p of n.parts) {
     if (!p.text || p.sources.length === 0) return false;
     if (/℃/.test(p.text)) return false;
