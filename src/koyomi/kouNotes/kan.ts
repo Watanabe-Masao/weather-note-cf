@@ -13,6 +13,7 @@ import {
   WTAMU_ICE,
   YAMANASHI_TOU,
   WORLDATLAS_ICE,
+  KURASHI_SEKKI,
 } from "./sources";
 
 export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
@@ -91,7 +92,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       {
         stage: "発見",
         text: "雄が甲高い声で「ケーン」と鳴くのは、相手を呼ぶ声です。\n一年でいちばん寒いころとされる大寒は、まだこの先です。",
-        sources: [KURASHI, SUNTORY_KIJI],
+        sources: [KURASHI, SUNTORY_KIJI, KURASHI_SEKKI],
       },
       {
         stage: "科学",
@@ -156,7 +157,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "氷は、上から張る",
-        text: "水は冷えると重くなって沈みます。ところが、四度ほどを下回ると、今度は軽くなって水面に残ります。\nそのため、池や湖の氷は水面から張り、その下には凍らない水が残ります。\n流れのある沢では、水が上から下まで混ざるので、凍り方が違います。",
+        text: "水は冷えると重くなって沈みます。ところが、四度ほどを下回ると、今度は軽くなって水面に残ります。\nそのため、池や湖の氷は水面から張り、その下には凍らない水が残ります。\n流れる水は、上から下まで混ざるので、凍り方が違います。",
         sources: [WTAMU_ICE, TENKI_UO, WORLDATLAS_ICE],
       },
     ],

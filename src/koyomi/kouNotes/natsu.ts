@@ -226,7 +226,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "二百のうち",
-        text: "かえるのは、図鑑では四月ごろ、関東では四月から五月ごろとされます。候の名前の季節より、ひと月からふた月ほど早めです。\n成虫まで育つのは、そのうち二、三匹とされます。",
+        text: "かえるのは、図鑑では四月ごろ、関東では四月から五月ごろとされます。候の名前の季節よりも、早めです。\n成虫まで育つのは、そのうち二、三匹とされます。",
         sources: [HONDA_OOKAMAKIRI, BEPAL_KAMAKIRI],
       },
     ],
@@ -469,7 +469,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "桐の花が、実を結び始めるころ。\n大きな葉の陰に、緑の実が房になって下がっています。\nつまむと、実はまだ固く閉じています。",
+        text: "桐の花が、実を結び始めるころ。\n大きな葉の陰に、緑の実が房になって下がっています。\n葉も実も、まだ同じ緑です。",
         sources: [KURASHI],
       },
       {

@@ -18,6 +18,7 @@ import {
   WN_BOTAN,
   WN_TSUBAME,
   YAMATOUTA_MICHIZANE,
+  WN_MUSHIDASHI,
 } from "./sources";
 
 export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
@@ -333,7 +334,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       {
         stage: "発見",
         text: "春の雷は、「虫出しの雷」とも呼ばれます。\n啓蟄にひらいた土の戸を、もう一度たたくような名前です。",
-        sources: [KURASHI, KOYOMI_WIKI],
+        sources: [KURASHI, KOYOMI_WIKI, WN_MUSHIDASHI],
       },
     ],
     origin: { text: "中国の暦では、ここは「始電」、稲妻が光り始める候でした。\n宝暦暦で、一つ前にあった雷の声の候をここへ移しています。", sources: [KOYOMI_WIKI] },

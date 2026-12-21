@@ -116,4 +116,6 @@ export const HOKUDAI_SAKE = "上田宏「サケが生まれた川に帰る謎」
 // 12/22 第 5 回の外部レビューで足した資料。
 export const WORLDATLAS_ICE = "WorldAtlas「Why Rivers Freeze So Differently From Lakes」";
 export const BEPAL_KAMAKIRI = "BE-PAL「枯れ葉や落ち葉じゃ…ない!カマキリの寒い冬を耐え忍ぶ希少な生態を紹介」";
-export const ENV_KUMA = "環境省 クマ類の生態の資料（kuma-habitat）";
+export const ENV_KUMA = "環境省「クマの生態」";
+export const KURASHI_SEKKI = "暮らし歳時記「二十四節気」";
+export const WN_MUSHIDASHI = "ウェザーニュース「二十四節気「啓蟄」　山が笑い、沈丁花香る春が到来」（2026-03）";
