@@ -74,6 +74,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   土脉潤起: {
+    art: {
+      file: "kou-tsuchi",
+      alt: "雨にしっとり濡れた黒い土と、芽吹き始めた草",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "春の雨に、潤う土",
     parts: [
       {
@@ -92,6 +97,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   霞始靆: {
+    art: {
+      file: "kou-kasumi",
+      alt: "春霞にかすむ遠くの山並みと、手前の芽吹く枝",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "遠くの山に、春霞",
     parts: [
       {
@@ -110,6 +120,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   草木萌動: {
+    art: {
+      file: "kou-somoku",
+      alt: "枯れ葉の間から伸びる若い草と、芽のふくらむ枝",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "野に広がる、芽吹きの色",
     parts: [
       { stage: "情景", text: "草木が、芽吹き始めるころ。", sources: [KURASHI] },
@@ -124,6 +139,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蟄虫啓戸: {
+    art: {
+      file: "kou-sugomori",
+      alt: "土の穴から這い出してくる虫と、すみれの咲く地面",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "土の戸をひらく、虫たち",
     parts: [
       {
@@ -137,6 +157,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   桃始笑: {
+    art: {
+      file: "kou-momo",
+      alt: "つぼみの多い枝に、ひとつ咲いた桃の花",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "ほころぶ、桃の花",
     parts: [
       { stage: "情景", text: "桃の花が、咲き始めるころ。", sources: [KURASHI] },
@@ -151,6 +176,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   菜虫化蝶: {
+    art: {
+      file: "kou-monshiro",
+      alt: "菜の花にとまる紋白蝶",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "青虫から、紋白蝶へ",
     parts: [
       { stage: "情景", text: "青虫が、紋白蝶になるころ。", sources: [KURASHI] },
@@ -165,6 +195,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   雀始巣: {
+    art: {
+      file: "kou-suzume",
+      alt: "枯れ草をくわえて巣の材料を運ぶ雀",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "雀の、巣づくり",
     parts: [
       { stage: "情景", text: "雀が、巣を作り始めるころ。", sources: [KURASHI] },
@@ -179,6 +214,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   桜始開: {
+    art: {
+      file: "kou-sakura",
+      alt: "つぼみの間に、咲き始めた桜の花",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "桜の、咲きはじめ",
     parts: [
       { stage: "情景", text: "桜が、咲き始めるころ。", sources: [KURASHI] },
@@ -193,6 +233,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   雷乃発声: {
+    art: {
+      file: "kou-kaminari",
+      alt: "遠くの山の上の雨雲に光る、春の雷",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "遠くに聞く、春の雷",
     parts: [
       { stage: "情景", text: "雷が、鳴り始めるころ。", sources: [KURASHI] },
@@ -207,6 +252,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   玄鳥至: {
+    art: {
+      file: "kou-tsubame",
+      alt: "春の空を飛ぶ燕と、花の咲く枝",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "南の国から、燕が来る",
     parts: [
       {
@@ -225,6 +275,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   鴻雁北: {
+    art: {
+      file: "kou-gan",
+      alt: "列になって北の空へ飛んでいく雁",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "北へ帰る、雁の列",
     parts: [
       { stage: "情景", text: "雁が、北へ帰っていくころ。", sources: [KURASHI] },
@@ -239,6 +294,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   虹始見: {
+    art: {
+      file: "kou-niji",
+      alt: "雨上がりの田と山の上にかかる、淡い虹",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "雨上がりの、淡い虹",
     parts: [
       {
