@@ -1,0 +1,17 @@
+name: research-station-check
+
+# 一時の調べ（地点番号のずれ）：気象庁の「過去の気象データ検索」の都府県の頁から、
+# 気象台・測候所（s）の番号・名前・緯度経度を読み、shared/stations.json と照らす。
+# 作業ブランチへの push だけで動く。main には置かない。
+on:
+  push:
+    branches: [claude/project-thread-o93y59]
+    paths: [".github/workflows/research-station-check.yml", "research/station-check/**"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 research/station-check/check.py
