@@ -14,3 +14,8 @@ export const SAMAC_91 = "嵯峨嵐山文華館「小倉百人一首」91 番";
 export const NOAA_CRICKET = "NOAA「Can crickets tell the temperature?」";
 export const METRO_KOROGI = "都立科学技術高校「科高生物記 ツヅレサセコオロギ」";
 export const WN_MUSHI = "ウェザーニュース「秋の虫の声 聞き分けられますか？」";
+// 12/22 冬至の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const TUS_UTSUBO = "東京理科大学 薬用植物園「ウツボグサ」";
+export const KINDAI_YAKUSOU = "近畿大学 薬用植物園「季節の便り vol.6」";
+export const SAPPORO_EZOSHIKA = "札幌市円山動物園「エゾシカ」";
+export const NARO_YUKI = "農研機構 北海道農業研究センター研究報告 194 号";

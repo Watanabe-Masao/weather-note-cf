@@ -17,7 +17,15 @@ import { KOU_NOTES_FUYU } from "./kouNotes/fuyu";
 import { KOU_NOTES_HARU } from "./kouNotes/haru";
 import { KOU_NOTES_KAN } from "./kouNotes/kan";
 import { KOU_NOTES_NATSU } from "./kouNotes/natsu";
-import { KOYOMI_WIKI, KURASHI, ZENNOH_MUGI } from "./kouNotes/sources";
+import {
+  KINDAI_YAKUSOU,
+  KOYOMI_WIKI,
+  KURASHI,
+  NARO_YUKI,
+  SAPPORO_EZOSHIKA,
+  TUS_UTSUBO,
+  ZENNOH_MUGI,
+} from "./kouNotes/sources";
 
 /** 段の順番（12/21 23:58 渡辺さん）：情景 → 発見 → 科学 → 文化・歴史 → 暮らし。全部は要らない。無い段は飛ばし、順番は守る。 */
 export const KOU_STAGES = [
@@ -81,13 +89,25 @@ const TOJI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "半年後の夏至には、花が黒ずみ、枯れたような姿になります。\n冬至に芽吹き、夏至に枯れる。一年のふたつの節目を、同じ草がつないでいます。\n一年で昼がいちばん短くなるころ。暦の中には、もう芽吹きの話が登場します。",
-        sources: [KURASHI],
+        text: "一年で昼がいちばん短くなるころ。暦の中には、もう芽吹きの話が登場します。\n半年後の夏至には、同じ草が「乃東枯」として、もう一度暦に出てきます。冬至に芽吹き、夏至に枯れる。一年のふたつの節目を、ひとつの草がつないでいます。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "科学",
+        title: "夏に枯れて見える花",
+        text: "うつぼぐさは、夏至を過ぎると、花穂が下のほうから枯れて茶色に変わっていきます。\n「夏枯草」という名前は、この夏の姿から付きました。\n枯れて見えるのは花穂です。草そのものが一年で終わるわけではなく、冬至のころには、また新しい芽が出てきます。",
+        sources: [KINDAI_YAKUSOU, TUS_UTSUBO, KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        title: "矢を入れる道具の名前",
+        text: "「うつぼ」は、矢を束ねて入れ、背負って運ぶ道具「靫（うつぼ）」のこと。花穂の形が靫に似ていることから、この名前で呼ばれます。\n茶色くなりかけた花穂は、摘んで日に干し、「夏枯草（かごそう）」という生薬にもされてきました。",
+        sources: [TUS_UTSUBO, KINDAI_YAKUSOU],
       },
     ],
     origin: { text: "もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。\n江戸時代の貞享暦で、日本の暦はこの草の姿に替えました。", sources: [KOYOMI_WIKI] },
     tie: "乃東",
-    checked: "2026-12-21",
+    checked: "2026-12-22",
   },
   麋角解: {
     head: "冬の林に、落ちた角",
@@ -105,12 +125,18 @@ const TOJI: Readonly<Record<string, KouNote>> = {
       {
         stage: "発見",
         text: "古い角は落ちて、また生え変わります。\n落ちることは、生え変わることのはじまりでもあります。",
-        sources: [KURASHI],
+        sources: [KURASHI, SAPPORO_EZOSHIKA],
+      },
+      {
+        stage: "科学",
+        title: "角は、毎年つくり直される",
+        text: "鹿の角は、毎年根元から外れて落ち、また一から伸びてきます。\n落ちたあとに伸びるのは、皮膚に包まれ、柔らかい毛の生えた「袋角」。秋が近づくと皮膚が薄くなり、最後には硬い角だけが残ります。\n北海道のエゾシカでは、角が落ちるのは春、四月から五月ごろです。冬至に角を落とす大鹿は、中国の暦から受け継いだ言葉。日本の野山の鹿とは、角の季節が少し違います。",
+        sources: [SAPPORO_EZOSHIKA, KOYOMI_WIKI],
       },
     ],
     origin: { text: "中国の古い暦には、夏至にも「鹿の角が落ちる」候がありました。冬は大鹿、夏は鹿。一年の反対側に、ふたつの角が置かれていました。\nこの冬の候は、今も中国の暦と同じ名前のままです。夏至のほうは、日本の暦で夏枯草の候（乃東枯）に替わりました。", sources: [KOYOMI_WIKI] },
     tie: "麋角",
-    checked: "2026-12-21",
+    checked: "2026-12-22",
   },
   雪下出麦: {
     head: "雪の下の、麦の芽",
@@ -131,14 +157,21 @@ const TOJI: Readonly<Record<string, KouNote>> = {
         sources: [KURASHI],
       },
       {
+        stage: "科学",
+        title: "雪は、冷たい布団",
+        text: "雪は冷たいものですが、厚く積もった雪は熱を伝えにくく、外の冷たい空気と土とのあいだを隔てます。\nそのため雪の下では、冷え込む夜の空気から、麦の葉も根も、土の中の小さな生きものも守られます。\n雪の下で麦が伸びるという暦の言葉は、雪のこの働きとも重なっています。",
+        sources: [NARO_YUKI],
+      },
+      {
         stage: "暮らし",
-        text: "冬の麦畑では、芽を足で踏む「麦踏み」が行われます。\n霜柱で浮いた根を土に落ち着かせ、寒さに強く育てるためです。",
+        title: "麦を踏む冬",
+        text: "冬の麦畑では、芽を足で踏む「麦踏み」が行われます。\n霜柱で浮いた根を土に落ち着かせ、寒さに強く、倒れにくい麦に育てるためです。",
         sources: [KURASHI, ZENNOH_MUGI],
       },
     ],
     origin: { text: "中国の暦では、ここは「水泉動（しみずあたたかをふくむ）」の候でした。\n日本の暦で麦の候に替わり、水泉動は小寒の候へ移っています。", sources: [KOYOMI_WIKI] },
     tie: "麦",
-    checked: "2026-12-21",
+    checked: "2026-12-22",
   },
 };
 

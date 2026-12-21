@@ -72,7 +72,9 @@ describe("暦のページ", () => {
     expect(renderPart(KoyomiSheet, at("2026-12-22"), (body) => body, (body) => row(body)?.textContent ?? "")).toMatch(/冬至 初候\s*12\/22〜\s*乃東生\s*なつかれくさしょうず/);
     const t = renderPart(KoyomiSheet, at("2026-12-22"), (body) => row(body)?.click(), story);
     expect(t).toMatch(/^冬至\s*初候\s*乃東生\s*なつかれくさしょうず\s*12\/22–12\/26\s*挿絵：ChatGPT（AI 生成）\s*昼がいちばん短いころ、芽吹く草\s*夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。/);
-    expect(t).toMatch(/暦の中には、もう芽吹きの話が登場します。\s*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。/);
+    // 節は小見出しのあとに本文。文化・歴史のあとに暦の小さな話（由来の囲み）
+    expect(t).toMatch(/夏に枯れて見える花\s*うつぼぐさは、/);
+    expect(t).toMatch(/生薬にもされてきました。\s*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。/);
     expect(t).toMatch(/次の候　12\/27から\s*麋角解（冬至）$/);
     // この候の日々：5 日の点、今日（12/22）は 1 日目。12/24 に開くと 3 日目
     const days = (d: string) => renderPart(KoyomiSheet, at(d), (body) => row(body)?.click(), (body) => {
