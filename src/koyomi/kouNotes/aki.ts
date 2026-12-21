@@ -458,7 +458,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "山里に、霜が降り始めるころ。",
+        text: "山里に、霜が降り始めるころ。\n冷えこんだ朝、畑の端の枯れ草や落ち葉の縁が、白く粉をふいたように見えます。\n山の端を越えた日が差しこむと、その白さは、ほどなく消えていきます。",
         sources: [KURASHI],
       },
       {
