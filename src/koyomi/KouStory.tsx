@@ -132,7 +132,9 @@ export function KouStory({ stories, start, today, onClose }: { stories: readonly
         </header>
         {s.note.art && s.art && (
           <figure className="koyomi-story-art">
-            <img src={s.art} alt={s.note.art.alt} width={960} height={640} decoding="async" />
+            <span className="koyomi-story-paper">
+              <img src={s.art} alt={s.note.art.alt} width={960} height={640} decoding="async" />
+            </span>
             <figcaption>挿絵：{s.note.art.credit}</figcaption>
           </figure>
         )}
