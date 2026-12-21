@@ -458,7 +458,13 @@ function SectionTitle({ title }: { title: string }) {
   const em = parts.length > 1 ? parts.slice(1).join("") : title;
   return (
     <span className="rd-tz-title" ref={ref} data-shown={shown || undefined}>
-      {parts.length > 1 && <span className="rd-tz-lead">{parts[0]}</span>}
+      {parts.length > 1 && (
+        <span className="rd-tz-lead">
+          {parts[0]!.slice(0, -1)}
+          {/* 行末の読点は字の右半分が空き。半字ぶん詰め、行の見た目の幅を字の幅にそろえる（中央や下げの位置がずれて見えないように）。 */}
+          <span className="rd-tz-comma">{parts[0]!.slice(-1)}</span>
+        </span>
+      )}
       <span className="rd-tz-em">{em}</span>
     </span>
   );
