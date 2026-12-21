@@ -271,6 +271,7 @@
 .btn.quiet.koyomi-index-kou[data-dim] { opacity: 0.3; }
 .btn.quiet.koyomi-index-kou[data-now] { border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-md); }
 .koyomi-index-kou img, .koyomi-index-noart { flex: none; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--surface-inset); }
+.koyomi-index[data-thread] .koyomi-index-kou:not([data-dim]) img { outline: var(--stroke-hair) solid var(--season-light); outline-offset: 3px; } /* 選んだ糸の候：挿絵の外に少しあけて細い線（糸の枠の「この候」と同じ） */
 .koyomi-index-kou > span:not(.koyomi-index-threads) { flex: 1; display: grid; }
 .koyomi-index-kou small { font-size: var(--size-xs); color: var(--ink-tertiary); font-weight: var(--weight-regular); }
 .koyomi-index-kou b { font-size: var(--size-base); font-weight: var(--weight-regular); }

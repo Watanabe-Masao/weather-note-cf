@@ -130,7 +130,7 @@ export function SekkiDoor({ term, parts, notes, artOf, onOpen }: { term: string;
 export function KouIndex({ current, notes, artOf, onOpen, onTerm }: { current: string; notes: Readonly<Record<string, KouNote>>; artOf: ArtOf; onOpen: (name: string) => void; onTerm: (term: string) => void }) {
   const [thread, setThread] = useState<string | null>(null);
   return (
-    <article className="koyomi-index">
+    <article className="koyomi-index" data-thread={thread ?? undefined}>
       <p className="koyomi-index-lead">糸を選ぶと、一年を通して何が移っていくかが見えます。</p>
       <div className="koyomi-index-chips" role="group" aria-label="糸">
         {[{ id: null, name: "すべて" }, ...KOU_THREADS].map((t) => (
