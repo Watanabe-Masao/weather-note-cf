@@ -86,6 +86,10 @@ describe("72 候のすべてに話（下書き）", () => {
     expect(kouNoteOk("雪下出麦", { ...base, parts: [{ ...base.parts[0], title: "冬の麦" }, base.parts[1]] })).toBe(false);
     expect(names.filter((n) => !/ころ。$/.test(KOU_NOTES[n].parts[0].text.split("\n")[0]))).toEqual([]);
   });
+  it("72 候すべてに挿絵がある（文の書き直しで麋角解の挿絵が落ちたことがある）", () => {
+    expect(Object.keys(KOU_NOTES).length).toBe(72);
+    expect(Object.keys(KOU_NOTES).filter((n) => !KOU_NOTES[n].art)).toEqual([]);
+  });
   it("挿絵の名前には、src/koyomi/art に同じ名前の絵がある（960×640 の webp）", () => {
     const withArt = names.filter((n) => KOU_NOTES[n].art);
     expect(withArt.length).toBeGreaterThanOrEqual(12);

@@ -112,11 +112,16 @@ const TOJI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   麋角解: {
+    art: {
+      file: "kou-sawashika",
+      alt: "冬枯れの草の上に落ちている鹿の角",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "冬の林に、落ちた角",
     parts: [
       {
         stage: "情景",
-        text: "大鹿（さわしか）の角が、落ちるころ。\n葉を落とした冬の林の、雪の上に、枝分かれした角がひとつ落ちています。\n持ち主の姿は、もう見えません。",
+        text: "大鹿（さわしか）の角が、落ちるころ。\n葉を落とした冬の林の、枯れ草の上に、枝分かれした角がひとつ落ちています。\n持ち主の姿は、もう見えません。",
         sources: [KURASHI],
       },
       {
