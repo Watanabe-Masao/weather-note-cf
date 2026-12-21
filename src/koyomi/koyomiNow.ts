@@ -14,6 +14,8 @@ export type KoyomiNow =
       onDay: boolean;
       /** 次の節気（日付が決まらない年は null）。 */
       next: SolarTermMoment | null;
+      /** その次の節気（前後の節気の線の右の端。日付が決まらない年は null）。 */
+      after: SolarTermMoment | null;
       season: Extract<KoyomiSeason, { kind: "ok" }>;
     }
   | { kind: "none" };
@@ -38,12 +40,13 @@ export function koyomiNow(date: string): KoyomiNow {
   if (!list) return { kind: "none" };
   let cur = -1;
   for (let i = 0; i < list.length; i++) if (list[i].approx <= date) cur = i;
-  if (cur < 0 || cur + 1 >= list.length) return { kind: "none" };
+  if (cur < 0 || cur + 2 >= list.length) return { kind: "none" };
   const term = list[cur];
   // いまの節気の日が決まらない（0 時の近くの計算）ときは言わない。次の節気は決まらなければ添えない。
   if (term.date == null) return { kind: "none" };
   const next = list[cur + 1].date == null ? null : list[cur + 1];
-  return { kind: "ok", term, onDay: term.date === date, next, season };
+  const after = next && list[cur + 2].date != null ? list[cur + 2] : null;
+  return { kind: "ok", term, onDay: term.date === date, next, after, season };
 }
 
 /** 暦のカレンダーに出せる年（暦要項の表がある年だけ。計算の年は 0 時の近くで日付が決まらないことがあるので出さない）。 */
@@ -54,8 +57,9 @@ export type KoyomiDay = {
   /** 暦の季節（四立で区切る）と気象の季節（気象庁の 3 か月）。 */
   koyomi: SeasonName;
   meteo: SeasonName;
-  /** その日が節気の日なら、その名前。 */
+  /** その日が節気の日なら、その名前と時刻（中央標準時、暦要項）。 */
   term: string | null;
+  termAt: string | null;
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -65,8 +69,8 @@ const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate(
 export function koyomiYear(year: number): KoyomiDay[][] | null {
   const row = NAOJ_SOLAR_TERMS[year];
   if (!row) return null;
-  const termOn = new Map<string, string>();
-  SOLAR_TERMS.forEach((t, i) => termOn.set(`${year}-${row[i].slice(0, 5)}`, t.ja));
+  const termOn = new Map<string, { ja: string; at: string }>();
+  SOLAR_TERMS.forEach((t, i) => termOn.set(`${year}-${row[i].slice(0, 5)}`, { ja: t.ja, at: row[i].slice(6) }));
   const at = (id: string) => `${year}-${row[SOLAR_TERMS.findIndex((t) => t.id === id)].slice(0, 5)}`;
   const risshun = at("risshun"), rikka = at("rikka"), risshu = at("risshu"), rittou = at("rittou");
   const koyomiOf = (d: string): SeasonName =>
@@ -74,7 +78,7 @@ export function koyomiYear(year: number): KoyomiDay[][] | null {
   return Array.from({ length: 12 }, (_, mi) =>
     Array.from({ length: daysIn(year, mi + 1) }, (_, di) => {
       const date = `${year}-${pad(mi + 1)}-${pad(di + 1)}`;
-      return { date, koyomi: koyomiOf(date), meteo: seasonOf(date).name, term: termOn.get(date) ?? null };
+      return { date, koyomi: koyomiOf(date), meteo: seasonOf(date).name, term: termOn.get(date)?.ja ?? null, termAt: termOn.get(date)?.at ?? null };
     }),
   );
 }
@@ -86,31 +90,3 @@ export function termsOfYear(year: number): { ja: string; date: string; at: strin
   return SOLAR_TERMS.map((t, i) => ({ ja: t.ja, date: `${year}-${row[i].slice(0, 5)}`, at: row[i].slice(6) }));
 }
 
-/** 気象の季節の 3 か月（12〜2・3〜5・6〜8・9〜11 月）。start は始まりの年と月。 */
-export type KoyomiPage = { year: number; month: 12 | 3 | 6 | 9 };
-
-/** その 3 か月の月ごとのます（どれかの月が表の無い年なら null）。 */
-export function koyomiPage(p: KoyomiPage): { year: number; month: number; days: KoyomiDay[] }[] | null {
-  const out: { year: number; month: number; days: KoyomiDay[] }[] = [];
-  for (let k = 0; k < 3; k++) {
-    const m0 = p.month - 1 + k;
-    const year = p.year + Math.floor(m0 / 12);
-    const month = (m0 % 12) + 1;
-    const grid = koyomiYear(year);
-    if (!grid) return null;
-    out.push({ year, month, days: grid[month - 1] });
-  }
-  return out;
-}
-
-/** その日を含む 3 か月。 */
-export function pageOf(date: string): KoyomiPage {
-  const s = seasonOf(date);
-  return { year: s.startYear, month: s.startMonth };
-}
-
-/** 前後の 3 か月（step は ±1）。 */
-export function stepPage(p: KoyomiPage, step: 1 | -1): KoyomiPage {
-  const m0 = p.month - 1 + step * 3;
-  return { year: p.year + Math.floor(m0 / 12), month: (((m0 % 12) + 12) % 12 + 1) as KoyomiPage["month"] };
-}

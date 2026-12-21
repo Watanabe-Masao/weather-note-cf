@@ -1,0 +1,145 @@
+// 暦のカレンダーの 2 つの図（src/koyomi/KoyomiSheet.tsx から）：1 年のあらまし（帯 2 本）と 3 か月のます。
+// 季節の差し色（season.*）は季節の名前を表すこの塗りだけ（docs/design-system.md 2 章）。今日の印はアクセントの緑にしない。
+import type { KeyboardEvent } from "react";
+import { useMemo } from "react";
+import type { SeasonName } from "../../shared/seasonCalendar";
+import { RADIUS, STROKE } from "../design/tokens";
+import { type KoyomiDay, koyomiYear } from "./koyomiNow";
+
+export const SEASON_VAR: Record<SeasonName, string> = {
+  春: "var(--season-spring)",
+  夏: "var(--season-summer)",
+  秋: "var(--season-autumn)",
+  冬: "var(--season-winter)",
+};
+const SEASONS: SeasonName[] = ["春", "夏", "秋", "冬"];
+
+// 1 年のあらまし（viewBox の単位はほぼ px。390 幅のシートで約 350px に伸びる）。
+const BAND = { w: 360, left: 30, h: 8, label: 12 } as const;
+const BAND_GAP = BAND.h / 2;
+
+export function YearBand({ year, today }: { year: number; today: string }) {
+  const grid = useMemo(() => koyomiYear(year), [year]);
+  if (!grid) return null;
+  const days = grid.flat();
+  const dw = (BAND.w - BAND.left) / days.length;
+  const x = (i: number) => BAND.left + i * dw;
+  const idx = (d: string) => days.findIndex((k) => k.date === d);
+  // 同じ季節が続く所を 1 本の帯に。
+  const runs = (key: "koyomi" | "meteo") => {
+    const out: { from: number; to: number; s: SeasonName }[] = [];
+    days.forEach((d, i) => {
+      const last = out[out.length - 1];
+      if (last && last.s === d[key]) last.to = i + 1;
+      else out.push({ from: i, to: i + 1, s: d[key] });
+    });
+    return out;
+  };
+  const differ = days.filter((d) => d.koyomi !== d.meteo).length;
+  const ti = idx(today);
+  const y2 = BAND.h * 2 + BAND_GAP;
+  const H = y2 + BAND.label + 4;
+  return (
+    <figure className="koyomi-band">
+      <svg viewBox={`0 0 ${BAND.w} ${H}`} role="img" aria-label={`${year} 年の暦の季節と気象の季節。食い違う日は ${differ} 日`}>
+        <text x={0} y={BAND.h - 0.5} className="koyomi-band-label">暦</text>
+        <text x={0} y={y2 - 0.5} className="koyomi-band-label">気象</text>
+        {runs("koyomi").map((r) => (
+          <rect key={`k${r.from}`} x={x(r.from)} y={0} width={(r.to - r.from) * dw} height={BAND.h} fill={SEASON_VAR[r.s]} />
+        ))}
+        {runs("meteo").map((r) => (
+          <rect key={`m${r.from}`} x={x(r.from)} y={BAND.h + BAND_GAP} width={(r.to - r.from) * dw} height={BAND.h} fill={SEASON_VAR[r.s]} />
+        ))}
+        {grid.map((m, mi) => {
+          const i = idx(m[0].date);
+          return (
+            <text key={mi} x={x(i) + 1} y={H - 2} className="koyomi-band-month">
+              {mi + 1}
+            </text>
+          );
+        })}
+        {ti >= 0 && <line x1={x(ti) + dw / 2} x2={x(ti) + dw / 2} y1={-1} y2={y2 + 1} className="koyomi-band-today" />}
+      </svg>
+      <figcaption>
+        <span className="koyomi-legend">
+          {SEASONS.map((s) => (
+            <span key={s}>
+              <i style={{ background: SEASON_VAR[s] }} />
+              {s}
+            </span>
+          ))}
+        </span>
+        <span>
+          {year} 年：上＝暦の上の季節、下＝気象の季節（気象庁）。食い違う日 {differ} 日
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+// 365 日のます（12/19 の見本の形）：1 行が 1 か月、1 ますが 1 日。上の半分が暦の季節、下の半分が気象の季節。
+// 食い違う日は濃く縁取り、節気の日に点と名前、今日に輪。ますは小さいので、行のどこを押しても近い日を選ぶ（押せる範囲は 1 行の高さ）。
+const G = { left: 30, w: 10, gap: STROKE.hair, half: 8, name: 11, rowGap: 6 } as const;
+const G_ROW = G.name + G.half * 2 + G.rowGap;
+const G_W = G.left + 31 * (G.w + G.gap);
+
+export function YearGrid({ year, today, picked, onPick }: { year: number; today: string; picked: string | null; onPick: (el: Element, d: KoyomiDay) => void }) {
+  const grid = useMemo(() => koyomiYear(year), [year]);
+  if (!grid) return null;
+  const pick = (e: { currentTarget: SVGGElement; clientX: number }, days: KoyomiDay[]) => {
+    const box = e.currentTarget.ownerSVGElement?.getBoundingClientRect();
+    if (!box) return;
+    const ux = ((e.clientX - box.left) / box.width) * G_W;
+    const i = Math.max(0, Math.min(days.length - 1, Math.floor((ux - G.left) / (G.w + G.gap))));
+    const el = e.currentTarget.querySelector(`[data-date="${days[i].date}"]`);
+    if (el) onPick(el, days[i]);
+  };
+  const key = (e: KeyboardEvent<SVGGElement>, days: KoyomiDay[]) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    const d = days.find((x) => x.date === today) ?? days.find((x) => x.term) ?? days[0];
+    const el = e.currentTarget.querySelector(`[data-date="${d.date}"]`);
+    if (el) onPick(el, d);
+  };
+  return (
+    <svg className="koyomi-grid" viewBox={`0 0 ${G_W} ${G_ROW * 12}`} aria-label={`${year} 年の 365 日の暦の季節と気象の季節`}>
+      {grid.map((days, mi) => {
+        const y0 = mi * G_ROW;
+        const top = y0 + G.name;
+        return (
+          <g
+            key={mi}
+            role="button"
+            tabIndex={0}
+            aria-label={`${mi + 1}月。押すと、その日の暦の季節と気象の季節`}
+            className="koyomi-grid-row"
+            onClick={(e) => pick(e, days)}
+            onKeyDown={(e) => key(e, days)}
+          >
+            <rect x={G.left} y={y0} width={G_W - G.left} height={G_ROW} className="koyomi-hit" />
+            <text x={0} y={top + G.half + STROKE.focus * 2} className="koyomi-grid-month">{mi + 1}月</text>
+            {days.map((d, di) => {
+              const x = G.left + di * (G.w + G.gap);
+              const off = d.koyomi !== d.meteo;
+              const mark = d.date === today || d.date === picked;
+              return (
+                <g key={d.date} data-date={d.date} data-differ={off || undefined} data-today={d.date === today || undefined}>
+                  <rect x={x} y={top} width={G.w} height={G.half} fill={SEASON_VAR[d.koyomi]} className={off ? undefined : "koyomi-same"} />
+                  <rect x={x} y={top + G.half} width={G.w} height={G.half} fill={SEASON_VAR[d.meteo]} className={off ? "koyomi-meteo" : "koyomi-same koyomi-meteo"} />
+                  {off && <rect x={x} y={top} width={G.w} height={G.half * 2} rx={RADIUS.tick} className="koyomi-differ" />}
+                  {mark && <rect x={x - STROKE.select} y={top - STROKE.select} width={G.w + STROKE.select * 2} height={G.half * 2 + STROKE.select * 2} rx={RADIUS.tick} className={d.date === today ? "koyomi-today" : "koyomi-picked"} />}
+                  {d.term && (
+                    <>
+                      <circle cx={x + G.w / 2} cy={top + G.half} r={STROKE.focus} className="koyomi-dot" />
+                      <text x={x + G.w / 2} y={top - STROKE.focus} className="koyomi-grid-term" textAnchor="middle">{d.term}</text>
+                    </>
+                  )}
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

@@ -1,6 +1,6 @@
 // 見出しの下の暦の 1 行と暦のカレンダーのます（src/koyomi/koyomiNow.ts、12/21）。
 import { describe, expect, it } from "vitest";
-import { koyomiNow, koyomiPage, koyomiYear, pageOf, stepPage, termsOfYear } from "../src/koyomi/koyomiNow";
+import { koyomiNow, koyomiYear, termsOfYear } from "../src/koyomi/koyomiNow";
 
 describe("今の節気（koyomiNow）", () => {
   it("節気の日は onDay、前の日は前の節気（2026 年の冬至は暦要項で 12/22）", () => {
@@ -27,13 +27,5 @@ describe("暦のカレンダーのます", () => {
   it("表の無い年は出さない（計算の年は 0 時の近くで日付が決まらないことがある）", () => {
     expect(koyomiYear(2030)).toBeNull();
     expect(termsOfYear(2030)).toBeNull();
-    expect(koyomiPage({ year: 2023, month: 12 })).toBeNull();
-  });
-  it("3 か月は気象の季節の区切りで、年をまたいで送れる", () => {
-    const p = pageOf("2026-12-21");
-    expect(p).toEqual({ year: 2026, month: 12 });
-    expect(koyomiPage(p)!.map((m) => `${m.year}-${m.month}`)).toEqual(["2026-12", "2027-1", "2027-2"]);
-    expect(stepPage(p, 1)).toEqual({ year: 2027, month: 3 });
-    expect(stepPage({ year: 2026, month: 3 }, -1)).toEqual({ year: 2025, month: 12 });
   });
 });
