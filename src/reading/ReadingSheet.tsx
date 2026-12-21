@@ -5,7 +5,7 @@
 //   開いた所は扉（低い冬の日の模式）。表・番号は置かず、出典は文の終わりの小さな印（押すと吹き出し）と、最後の折りたたみに。
 // 文と数は記事データ（./toji.ts）から。ここでは並べ方だけを決め、文を作らない。
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { HEADING_ICON, THEME_DOOR, THEME_ICON } from "./marks";
+import { ARTICLE_FIG, HEADING_ICON, THEME_DOOR, THEME_ICON } from "./marks";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
 import { FloatNote } from "../ui/figures/FloatNote";
 import { Button } from "../ui/kit";
@@ -33,7 +33,7 @@ export function ReadingSheet({ onClose }: { onClose: () => void }) {
 
 /**
  * 上の帯（シートの見出し）：いま読んでいる節（テーマと題）。扉と前書きのあいだは記事の題。
- * 下の細い線が読み進んだ量、帯の地の空は、読み進むほど夕方の金から夜の色へ移る（--rd-p、ReadingBody が書く）。
+ * 下の 6 つの短い線が節（読んだ節は金、いまの節は読んだ分だけ金）。帯の地の空は、読み進むほど夕方の金から夜の色へ移る（--rd-p、ReadingBody が書く）。
  */
 function ReadingHead({ a, at }: { a: Article; at: Section | null }) {
   return (
@@ -45,10 +45,17 @@ function ReadingHead({ a, at }: { a: Article; at: Section | null }) {
         {at && <i>{at.theme}</i>}
         {at ? at.title : a.title}
       </b>
-      <span className="rd-progress" aria-hidden />
+      <span className="rd-six" aria-hidden>
+        {a.sections.map((s) => (
+          <i key={s.id} />
+        ))}
+      </span>
     </span>
   );
 }
+
+/** シートの地の空の止まる所（reading.css の .msheet.rd-sheet）：節の ID → CSS の変数。 */
+const SKY_AT: Record<string, string> = { science: "--rd-at-science", season: "--rd-at-season", culture: "--rd-at-culture", life: "--rd-at-life" };
 
 /** 読み進んだ量（0–1）と、いまの節を、シートのスクロールから読む。動きを減らす設定でも数は書く（色が移るだけで、動かない）。 */
 function useReadingPosition(body: RefObject<HTMLElement | null>, sections: readonly Section[], onSection: (s: Section | null) => void) {
@@ -60,23 +67,49 @@ function useReadingPosition(body: RefObject<HTMLElement | null>, sections: reado
     if (handle) root.style.setProperty("--rd-handle", `${handle.offsetHeight}px`);
     let frame = 0;
     let last: string | null | undefined;
+    const secs = () => [...article.querySelectorAll<HTMLElement>("[data-section]")];
+    // シートの地の空（節の位置で、夕方の金 → 冬の夜 → 明けの気配）：節の頭がシートの高さのどこにあるか（%）を変数に書く。大きさが変わったら測り直す。
+    const measure = () => {
+      const h = Math.max(1, root.scrollHeight);
+      const top0 = root.getBoundingClientRect().top - root.scrollTop;
+      for (const el of secs()) {
+        const name = SKY_AT[el.dataset.section ?? ""];
+        if (name) root.style.setProperty(name, `${(((el.getBoundingClientRect().top - top0) / h) * 100).toFixed(1)}%`);
+      }
+    };
     const paint = () => {
       frame = 0;
       const p = Math.max(0, Math.min(1, root.scrollTop / Math.max(1, root.scrollHeight - root.clientHeight)));
       root.style.setProperty("--rd-p", p.toFixed(3));
       const line = root.getBoundingClientRect().top + root.clientHeight * 0.25;
-      let cur: string | null = null;
-      for (const el of article.querySelectorAll<HTMLElement>("[data-section]")) if (el.getBoundingClientRect().top < line) cur = el.dataset.section ?? null;
+      const list = secs();
+      let k = -1;
+      list.forEach((el, i) => {
+        if (el.getBoundingClientRect().top < line) k = i;
+      });
+      // 上の帯の 6 つの線：読んだ節・いまの節（読んだ分の割合）・まだの節。
+      root.querySelectorAll<HTMLElement>(".rd-six i").forEach((e, i) => {
+        e.dataset.state = i < k ? "done" : i === k ? "now" : "";
+        if (i === k) {
+          const r = list[k]!.getBoundingClientRect();
+          e.style.setProperty("--rd-f", `${(Math.max(0, Math.min(1, (line - r.top) / Math.max(1, r.height))) * 100).toFixed(0)}%`);
+        }
+      });
+      const cur = k >= 0 ? (list[k]!.dataset.section ?? null) : null;
       if (cur !== last) {
         last = cur;
         onSection(sections.find((s) => s.id === cur) ?? null);
       }
     };
     const on = () => (frame ||= requestAnimationFrame(paint));
+    measure();
     paint();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => measure());
+    ro?.observe(article);
     root.addEventListener("scroll", on, { passive: true });
     return () => {
       root.removeEventListener("scroll", on);
+      ro?.disconnect();
       cancelAnimationFrame(frame);
     };
   }, [body, sections, onSection]);
@@ -121,14 +154,22 @@ function ReadingBody({ a, onSection }: { a: Article; onSection: (s: Section | nu
           ))}
         </ol>
       </nav>
-      {a.sections.map((s) => (
+      {a.sections.map((s, n) => (
         <section key={s.id} className="rd-section" data-section={s.id} tabIndex={-1} aria-labelledby={`rd-${s.id}`}>
+          <div className="rd-sep" aria-hidden />
+          {/* 節の頭は暦の一枚：左に縦の短冊（漢数字・テーマ・印）、右に題。読み上げは「テーマ 題」のまま。 */}
           <h3 id={`rd-${s.id}`}>
-            <span className="rd-theme">{s.theme}</span>
-            <span className="rd-h3-row">
-              <span className="rd-ic rd-ic-lg">{THEME_ICON[s.theme]}</span>
-              <span>{s.title}</span>
+            <span className="rd-tz" aria-hidden>
+              <b>{NUM[n]}</b>
+              <span className="rd-tz-v">
+                {[...s.theme].map((c, j) => (
+                  <span key={j}>{c}</span>
+                ))}
+              </span>
+              <span className="rd-ic">{THEME_ICON[s.theme]}</span>
             </span>
+            <span className="sr-only">{s.theme}　</span>
+            <SectionTitle title={s.title} />
           </h3>
           <figure className="rd-door-mini">
             {THEME_DOOR[s.theme].fig}
@@ -264,6 +305,13 @@ function BlockOf({ b, sources, className }: { b: Block; sources: Sources; classN
   switch (b.k) {
     case "p":
       return <P s={b.s} sources={sources} className={className} />;
+    case "fig":
+      return (
+        <figure className="rd-door-mini rd-fig">
+          {ARTICLE_FIG[b.fig].fig}
+          <figcaption>{ARTICLE_FIG[b.fig].caption}</figcaption>
+        </figure>
+      );
     case "lead":
       return (
         <p className="rd-lead">
@@ -398,6 +446,28 @@ function useShownOnce<T extends HTMLElement>() {
     return () => io.disconnect();
   }, []);
   return [ref, shown] as const;
+}
+
+/**
+ * 節の題：読点のあとで 2 行に分け、後ろの言葉（その節の答えの側）を強調する（12/21 渡辺さん「二行に分けて、もう少し先にエフェクトで強調」）。
+ * 題が画面に入ったとき、後ろの行が少し浮かび、下に季節の金の線が引かれる（1 回だけ）。動きを減らす設定では、はじめから引かれた姿。読点の無い題は 1 行で、全体を強調する。
+ */
+function SectionTitle({ title }: { title: string }) {
+  const [ref, shown] = useShownOnce<HTMLSpanElement>();
+  const parts = title.split(/(?<=、)/);
+  const em = parts.length > 1 ? parts.slice(1).join("") : title;
+  return (
+    <span className="rd-tz-title" ref={ref} data-shown={shown || undefined}>
+      {parts.length > 1 && (
+        <span className="rd-tz-lead">
+          {parts[0]!.slice(0, -1)}
+          {/* 行末の読点は字の右半分が空き。半字ぶん詰め、行の見た目の幅を字の幅にそろえる（中央や下げの位置がずれて見えないように）。 */}
+          <span className="rd-tz-comma">{parts[0]!.slice(-1)}</span>
+        </span>
+      )}
+      <span className="rd-tz-em">{em}</span>
+    </span>
+  );
 }
 
 function BandFigure({ label, band, speech }: { label: string; band: Band; speech: string }) {

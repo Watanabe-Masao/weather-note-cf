@@ -115,7 +115,13 @@ export type Block =
    * credit は絵の下に「挿絵」と並べて出す作った人。数字も出典の印も持たない（試験が照らす）。
    */
   | { k: "art"; art: "toji-culture"; alt: string; credit: string }
-  | { k: "lead"; s: Sentence };
+  /** 節の締めの一文（受け取り）。画面では余白の中に置く「ひと息」の一文。 */
+  | { k: "lead"; s: Sentence }
+  /**
+   * 本文の言葉を 1 枚の模式図で見せる所（marks.tsx の図）。turns＝くらしの節の「四つの時期」（夕方の折り返し・冬至・朝の折り返し・寒さの底）。
+   * 図の帯の端は TOJI_FACTS の言葉の範囲から読み、図の字は本文にある言葉だけ。数字も出典の印も持たない。
+   */
+  | { k: "fig"; fig: "turns" };
 
 export interface Section {
   id: string;
@@ -444,7 +450,7 @@ const ARTICLE: Article = {
             { id: "se-05", text: "主にそのため、気温は日差しより遅れてついてくるのです。", kind: "資料", voice: "事実", support: [gist("S1", "考え方", "primarily（気温が日差しより遅れる主なわけ）")] },
           ],
         },
-        { k: "p", s: [{ id: "se-03", text: "冬至は光の折り返し。平年値で見ると、寒さの底はもう少し先です。", kind: "受け取り" }] },
+        { k: "lead", s: { id: "se-03", text: "冬至は光の折り返し。平年値で見ると、寒さの底はもう少し先です。", kind: "受け取り" } },
       ],
     },
     {
@@ -511,6 +517,7 @@ const ARTICLE: Article = {
             { id: "li-03", text: "寒さの底は、そのあとにやってきます。", kind: "資料＋計算", voice: "事実", support: [M1_BOTTOM, calc("normals_bottom_range", "範囲"), calc("cold_after_rise_turn", "順")] },
           ],
         },
+        { k: "fig", fig: "turns" },
         { k: "p", s: [say("li-06", "冬至のころ、ときどき朝と夕方の時計を見てみてください。二つが別々の日に折り返していくのが、見えてくるはずです。")] },
         { k: "lead", s: say("li-08", "冬至のあとにも、朝の折り返しが待っています。昼が長くなり始めても、寒さはこれから深まります。次の節気は、小寒です。") },
       ],

@@ -311,3 +311,81 @@ export const THEME_DOOR: Record<Theme, { fig: ReactNode; caption: string }> = {
     ),
   },
 };
+
+/** 角の丸い帯（SVG の path。rx を使わず、両端を半円に）。 */
+const pill = (x1: number, x2: number, y: number, h: number) => {
+  const r = h / 2;
+  const w = Math.max(0, x2 - x1 - h);
+  return `M${(x1 + r).toFixed(1)} ${y}h${w.toFixed(1)}a${r} ${r} 0 0 1 0 ${h}h${(-w).toFixed(1)}a${r} ${r} 0 0 1 0 ${-h}z`;
+};
+
+/**
+ * くらしの節の「四つの時期」：夕方の折り返し（南・北）・冬至・朝の折り返し（北・南）・寒さの底（平年値）を、横の暦（11 月半ば〜2 月半ば）の上に。
+ * 帯の端は TOJI_FACTS の言葉の範囲（setTurn・riseTurn・normals.bottom の from/to）。冬至の縦の線は TOJI_FACTS の冬至の日。日付の字は図に書かない（本文の言葉の範囲を描く模式図）。
+ */
+export function TurnsFigure() {
+  const X0 = 14, W = 312, SPAN = 92, START = 14; // 11/15 から 92 日
+  const day = W / SPAN;
+  const x = (md: string) => X0 + (fromNov1(md) - START) * day;
+  const band = (r: { from: string; to: string }, y: number) => pill(x(r.from), x(r.to) + day, y, 8);
+  const mid = (r: { from: string; to: string }) => (x(r.from) + x(r.to) + day) / 2;
+  const sol = x(F.solstice.date.slice(5)) + day / 2;
+  const { setTurn: st, riseTurn: rt } = F;
+  const cold = F.normals.bottom;
+  const months: [string, string][] = [["12-01", "12月"], ["01-01", "1月"], ["02-01", "2月"]];
+  return (
+    <svg
+      viewBox="0 0 340 172"
+      role="img"
+      aria-label={`模式図：夕方の折り返しは冬至より前、南で${st.south.words}ごろ、北で${st.north.words}ごろ。朝の折り返しは冬至より後、北で${rt.north.words}ごろ、南で${rt.south.words}ごろ。寒さの底は平年値で${cold.words}。`}
+    >
+      <line className="rd-dr-mid" x1={sol} y1="12" x2={sol} y2="150" />
+      <T x={sol} y={8} k="rd-dt-key">
+        冬至
+      </T>
+      <T x={X0} y={28} k="rd-dt-strong" a="start">
+        夕方の折り返し
+      </T>
+      <path className="rd-dr-pill-key" d={band(st.south, 36)} />
+      <path className="rd-dr-pill-key" d={band(st.north, 36)} />
+      <T x={mid(st.south)} y={58} k="rd-dt-faint">
+        南
+      </T>
+      <T x={mid(st.north)} y={58} k="rd-dt-faint">
+        北
+      </T>
+      <T x={sol + 10} y={78} k="rd-dt-strong" a="start">
+        朝の折り返し
+      </T>
+      <path className="rd-dr-pill-sub" d={band(rt.north, 86)} />
+      <path className="rd-dr-pill-sub" d={band(rt.south, 86)} />
+      <T x={mid(rt.north)} y={108} k="rd-dt-faint">
+        北
+      </T>
+      <T x={mid(rt.south)} y={108} k="rd-dt-faint">
+        南
+      </T>
+      <T x={x(cold.to) + day} y={126} k="rd-dt-strong" a="end">
+        寒さの底（平年値）
+      </T>
+      <path className="rd-dr-pill-cold" d={band(cold, 132)} />
+      <line className="rd-dr-base" x1={X0} y1="150" x2={X0 + W} y2="150" />
+      <T x={X0} y={166} k="rd-dt-faint" a="start">
+        11月
+      </T>
+      {months.map(([md, label]) => (
+        <g key={md}>
+          <line className="rd-dr-base" x1={x(md)} y1="150" x2={x(md)} y2="155" />
+          <T x={x(md) + 3} y={166} k="rd-dt-faint" a="start">
+            {label}
+          </T>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** 本文の中の図（記事データの k: "fig"）。caption は図の言いたいことの 1 行（本文より先へ言わない）。 */
+export const ARTICLE_FIG: Record<"turns", { fig: ReactNode; caption: string }> = {
+  turns: { fig: <TurnsFigure />, caption: "折り返す日は、別々にやってくる（模式図。帯は本文の言葉が指す範囲）" },
+};

@@ -61,7 +61,7 @@ function scanCss(file: string, src: string, out: Hit[]) {
         } else if (prop === "opacity" && !val.includes("var(")) {
           add("透かし・不透明度", val);
         }
-        for (const cm of val.matchAll(/color-mix\(in (?:srgb|oklch), var\(--([a-z0-9-]+)\) (\d+(?:\.\d+)?)%/g)) add("透かし・混ぜる割合", `${cm[1]} ${cm[2]}%`);
+        for (const cm of val.matchAll(/color-mix\(in (?:srgb|oklch|oklab), var\(--([a-z0-9-]+)\) (\d+(?:\.\d+)?)%/g)) add("透かし・混ぜる割合", `${cm[1]} ${cm[2]}%`);
       }
     });
 }
