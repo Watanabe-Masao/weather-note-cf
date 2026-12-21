@@ -163,14 +163,24 @@
 .koyomi-story-art { margin: 0 0 var(--space-9); }
 .koyomi-story-art img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius-xs); }
 .koyomi-story-art figcaption { margin-top: var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); text-align: right; }
-.koyomi-story p { margin: 0 0 var(--space-9); font-size: var(--size-md); line-height: 1.9; letter-spacing: 0.02em; text-wrap: pretty; }
-.koyomi-story .koyomi-story-lead { margin-bottom: var(--space-9); font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.75; text-wrap: balance; }
-.koyomi-story-part[data-stage="文化・歴史"] { margin: calc(var(--space-9) * 1.5) 0 0; padding-top: var(--space-9); border-top: var(--stroke-hair) solid var(--line-soft); }
+.koyomi-story p { margin: 0 0 var(--space-7); font-size: var(--size-md); line-height: 1.9; letter-spacing: 0.02em; text-wrap: pretty; }
+.koyomi-story .koyomi-story-lead { margin-bottom: var(--space-8); font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.75; text-wrap: balance; }
+/* 段ごとのまとまり：段の中の文は詰め、段と段の間は広く（息つぎ）。暦の小さな話は淡い地で囲み、始まりと終わりを見せる。 */
+.koyomi-story-part + .koyomi-story-part { margin-top: calc(var(--space-9) * 1.5); }
+.koyomi-story-part > p:last-child, .koyomi-story-part[data-stage="文化・歴史"] p:last-child { margin-bottom: 0; }
+.koyomi-story-part[data-stage="文化・歴史"] { padding: var(--space-8); border-radius: var(--radius-lg); background: var(--surface-inset); }
 .koyomi-story .koyomi-story-part h3 { margin: 0 0 var(--space-6); font-size: var(--size-xs); font-weight: var(--weight-regular); letter-spacing: 0.15em; color: var(--ink-tertiary); }
-.koyomi-story-part[data-stage="文化・歴史"] p { font-size: var(--size-sm); line-height: 1.9; color: var(--ink-secondary); margin-bottom: var(--space-7); }
-.koyomi-story-part[data-stage="暮らし"] { margin-top: var(--space-9); }
+.koyomi-story-part[data-stage="文化・歴史"] p { font-size: var(--size-sm); line-height: 1.9; color: var(--ink-secondary); margin-bottom: var(--space-6); }
+/* この候の日々：日ごとの点。過ぎた日は淡く、今日は光の色、これからは輪郭だけ。 */
+.koyomi-story-days { display: grid; justify-items: center; gap: var(--space-3); margin: var(--space-6) 0 0 !important; }
+.koyomi-story-days span { display: flex; gap: var(--space-4); }
+.koyomi-story-days i { width: var(--space-3); height: var(--space-3); border-radius: 50%; border: var(--stroke-hair) solid var(--ink-tertiary); }
+.koyomi-story-days i[data-when="past"] { background: var(--ink-tertiary); border-color: transparent; opacity: 0.6; }
+.koyomi-story-days i[data-when="today"] { background: var(--season-light); border-color: transparent; }
+.koyomi-story-days small { font-size: var(--size-xs); letter-spacing: 0.05em; color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
 .btn.quiet.koyomi-story-next { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); width: 100%; height: auto; min-height: calc(var(--tap-min) + var(--space-7)); margin: calc(var(--space-9) * 1.5) 0 0; padding: var(--space-6) var(--space-8); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--ink-primary); text-align: left; white-space: normal; }
-.koyomi-story-next.btn > span { display: grid; gap: var(--space-1); }
+.koyomi-story-next.btn > span { flex: 1; display: grid; gap: var(--space-1); }
+.koyomi-story-next.btn > img, .koyomi-story-next-art { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--surface-inset); }
 .koyomi-story-next small { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .koyomi-story-next b { font-size: var(--size-base); font-weight: var(--weight-bold); }
 .koyomi-story-next.btn svg { flex: none; color: var(--ink-tertiary); }

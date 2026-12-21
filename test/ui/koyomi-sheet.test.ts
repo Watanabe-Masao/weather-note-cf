@@ -71,9 +71,16 @@ describe("暦のページ", () => {
     const row = (body: HTMLElement) => body.querySelector(".koyomi-kou-row") as HTMLElement | null;
     expect(renderPart(KoyomiSheet, at("2026-12-22"), (body) => body, (body) => row(body)?.textContent ?? "")).toMatch(/冬至 初候\s*12\/22〜\s*乃東生\s*なつかれくさしょうず/);
     const t = renderPart(KoyomiSheet, at("2026-12-22"), (body) => row(body)?.click(), story);
-    expect(t).toMatch(/^冬至\s*初候\s*乃東生\s*なつかれくさしょうず\s*挿絵：ChatGPT（AI 生成）\s*夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。/);
+    expect(t).toMatch(/^冬至\s*初候\s*乃東生\s*なつかれくさしょうず\s*12\/22–12\/26\s*挿絵：ChatGPT（AI 生成）\s*夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。/);
     expect(t).toMatch(/暦の中には、もう芽吹きの話が登場します。\s*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。/);
-    expect(t).toMatch(/次の候\s*麋角解（冬至）$/);
+    expect(t).toMatch(/次の候　12\/27から\s*麋角解（冬至）$/);
+    // この候の日々：5 日の点、今日（12/22）は 1 日目。12/24 に開くと 3 日目
+    const days = (d: string) => renderPart(KoyomiSheet, at(d), (body) => row(body)?.click(), (body) => {
+      const p = body.querySelector(".koyomi-story-days");
+      return `${p?.getAttribute("aria-label")} ${[...(p?.querySelectorAll("i") ?? [])].map((i) => i.dataset.when).join(",")}`;
+    });
+    expect(days("2026-12-22")).toBe("この候の1日目（5日のうち） today,ahead,ahead,ahead,ahead");
+    expect(days("2026-12-24")).toBe("この候の3日目（5日のうち） past,past,today,ahead,ahead");
     expect(t).not.toMatch(/情景|発見/); // 段の名前は作る側の印
     expect(t).not.toMatch(/℃/);
     // 次の候を押すとめくれる（題が替わり、最後の話には次の札が無い）

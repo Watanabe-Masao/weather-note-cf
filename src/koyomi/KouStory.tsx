@@ -23,6 +23,17 @@ export function kouStart(day: string): string {
   for (let i = 0; i < 7 && kouOf(addDays(d, -1)).name === name; i++) d = addDays(d, -1);
   return d;
 }
+/** その名前の候の日々（today から半年以内の分）。候は 5° ごとなので、番号の差 × 5 日で見当をつけ、前後を探す。 */
+export function kouSpan(name: string, today: string): string[] {
+  const diff = ((((kouIndex(name) - kouIndex(kouOf(today).name)) % ORDER.length) + ORDER.length + ORDER.length / 2) % ORDER.length) - ORDER.length / 2;
+  const guess = addDays(today, diff * DAYS_PER_KOU);
+  const days: string[] = [];
+  for (let i = -SEARCH; i <= SEARCH; i++) {
+    const d = addDays(guess, i);
+    if (kouOf(d).name === name) days.push(d);
+  }
+  return days;
+}
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
 /** 輪のシートの下の押せる行。 */
@@ -61,11 +72,30 @@ function KouStrip({ index }: { index: number }) {
   );
 }
 
+/** この候の日々：日ごとの点（過ぎた日・今日・これから）と始まりと終わりの日。今日がこの候の中のときだけ今日の点。 */
+function KouDays({ days, today }: { days: readonly string[]; today: string }) {
+  if (!days.length) return null;
+  const inside = days.includes(today);
+  const label = inside ? `この候の${days.indexOf(today) + 1}日目（${days.length}日のうち）` : `${md(days[0])}から${days.length}日`;
+  return (
+    <p className="koyomi-story-days" aria-label={label}>
+      <span aria-hidden>
+        {days.map((d) => (
+          <i key={d} data-when={d < today ? "past" : d === today ? "today" : "ahead"} />
+        ))}
+      </span>
+      <small>
+        {md(days[0])}–{md(days[days.length - 1])}
+      </small>
+    </p>
+  );
+}
+
 /** 話のある候だけを、一年の順（小寒から）に。 */
 export const storiesOf = (has: (name: string) => Story | null): Story[] => ORDER.map((k) => has(k.name)).filter((x): x is Story => x != null);
 export type Story = { name: string; note: KouNote; art?: string };
 
-export function KouStory({ stories, start, onClose }: { stories: readonly Story[]; start: string; onClose: () => void }) {
+export function KouStory({ stories, start, today, onClose }: { stories: readonly Story[]; start: string; today: string; onClose: () => void }) {
   const [at, setAt] = useState(() => Math.max(0, stories.findIndex((s) => s.name === start)));
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const s = stories[at];
@@ -98,6 +128,7 @@ export function KouStory({ stories, start, onClose }: { stories: readonly Story[
           </small>
           <h2>{s.name}</h2>
           <span>{k.yomi}</span>
+          <KouDays days={kouSpan(s.name, today)} today={today} />
         </header>
         {s.note.art && s.art && (
           <figure className="koyomi-story-art">
@@ -105,10 +136,12 @@ export function KouStory({ stories, start, onClose }: { stories: readonly Story[
             <figcaption>挿絵：{s.note.art.credit}</figcaption>
           </figure>
         )}
-        <p className="koyomi-story-lead">{lead}</p>
-        {sceneRest.map((t) => (
-          <p key={t}>{t}</p>
-        ))}
+        <section className="koyomi-story-part" data-stage={scene.stage}>
+          <p className="koyomi-story-lead">{lead}</p>
+          {sceneRest.map((t) => (
+            <p key={t}>{t}</p>
+          ))}
+        </section>
         {parts.map((p) => (
           <section key={p.stage} className="koyomi-story-part" data-stage={p.stage}>
             {p.stage === "文化・歴史" && <h3>暦の小さな話</h3>}
@@ -119,8 +152,11 @@ export function KouStory({ stories, start, onClose }: { stories: readonly Story[
         ))}
         {next && (
           <Button kind="quiet" className="koyomi-story-next" onClick={() => go(at + 1)}>
+            {next.art ? <img src={next.art} alt="" width={40} height={40} /> : <span className="koyomi-story-next-art" aria-hidden />}
             <span>
-              <small>{kouIndex(next.name) === kouIndex(s.name) + 1 ? "次の候" : "次の話"}</small>
+              <small>
+                {kouIndex(next.name) === kouIndex(s.name) + 1 ? "次の候" : "次の話"}　{md(kouSpan(next.name, today)[0] ?? today)}から
+              </small>
               <b>
                 {next.name}（{ORDER[kouIndex(next.name)].term}）
               </b>
@@ -133,5 +169,8 @@ export function KouStory({ stories, start, onClose }: { stories: readonly Story[
   );
 }
 
+/** 見当に使う一つの候の日数（本当は 365.24 ÷ 72 ≒ 5.07 日）と、見当の日から探す幅（半年離れても 5 日ほどのずれ＋候の日数）。 */
+const DAYS_PER_KOU = 5;
+const SEARCH = 12;
 /** めくる線（px）：指幅の 2 つ分ほど。 */
 const SWIPE_MIN = 56;

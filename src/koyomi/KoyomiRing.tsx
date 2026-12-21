@@ -204,7 +204,7 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
         </small>
       </p>
       {note && <KouRow day={day} art={note.art && ART[note.art.file]} onOpen={() => setStory(true)} />}
-      {story && note && <KouStory stories={stories} start={kou.name} onClose={() => setStory(false)} />}
+      {story && note && <KouStory stories={stories} start={kou.name} today={today} onClose={() => setStory(false)} />}
     </section>
   );
 }
