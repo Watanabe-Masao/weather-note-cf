@@ -284,7 +284,8 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "落ち葉の土手の穴に、こもる虫",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "土の戸を閉じる、虫たち",
+    head: "集まって、冬を越す",
+    turn: "蛍の夏が過ぎ、虫たちは土の戸を閉じはじめます。春の蟄虫啓戸でひらいた戸です。",
     parts: [
       {
         stage: "情景",
@@ -293,13 +294,13 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "冬ごもりの支度の季節です。\n春の啓蟄の候「蟄虫啓戸」で、この戸がひらかれます。",
-        sources: [KURASHI, KOYOMI_WIKI],
+        text: "冬を越す虫の姿は、種類によってさまざまです。\nナミテントウは、十一月ごろになると、冬を越すために白い建物などに集まります。",
+        sources: [HONDA_TENTOU],
       },
       {
         stage: "科学",
-        title: "集まって、冬を越す",
-        text: "冬を越す虫の姿は、種類によってさまざまです。ナミテントウは、十一月ごろになると、冬を越すために白い建物などに集まります。\n一匹でいるより、集まって冬を越すほうが、生き残る割合が高くなるとされています。越冬の場所を探して、家の中へ入ってくることもあります。",
+        title: "一匹より、集まって",
+        text: "一匹でいるより、集まって冬を越すほうが、生き残る割合が高くなるとされています。\n越冬の場所を探して、家の中へ入ってくることもあります。",
         sources: [HONDA_TENTOU],
       },
     ],

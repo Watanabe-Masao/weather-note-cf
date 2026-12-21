@@ -191,7 +191,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "土の穴から這い出してくる虫と、すみれの咲く地面",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "土の戸をひらく、虫たち",
+    head: "土の戸が、ひらく",
     parts: [
       {
         stage: "情景",
@@ -200,7 +200,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "「蟄」は、冬のあいだ土の中にこもっている虫のこと。「啓」は、ひらくこと。\n節気の名前「啓蟄」も、この候と同じ字でできています。冬ごもりの虫たちに、世界がひらかれる季節です。",
+        text: "「蟄」は、冬のあいだ土の中にこもっている虫のこと。「啓」は、ひらくこと。\n小さな虫の暮らしを、暦は「戸をひらく」と書きました。",
         sources: [IMIDAS_KEICHITSU],
       },
     ],
@@ -239,19 +239,24 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "菜の花にとまる紋白蝶",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "青虫から、紋白蝶へ",
+    head: "冬を越した、さなぎから",
+    turn: "土の戸をひらいた虫のあと、畑では青虫が蝶になります。",
     parts: [
-      { stage: "情景", text: "青虫が、紋白蝶になるころ。", sources: [KURASHI] },
       {
-        stage: "発見",
-        text: "「菜虫」は、菜を食べる青虫のこと。\n菜の花が咲き、春は本番を迎えます。",
+        stage: "情景",
+        text: "青虫が、紋白蝶になるころ。",
         sources: [KURASHI],
       },
       {
-        stage: "科学",
-        title: "さなぎで、冬を越す",
-        text: "紋白蝶は、さなぎの姿で冬を越します。さなぎがいるのは、畑のまわりの溝や壁、石垣など、植物から離れた場所が多いといいます。\n幼虫の青虫は、キャベツや白菜、大根など、アブラナ科の野菜の葉を食べて育ちます。\n暖かい平野では、一年に四、五回も代を重ねます。春いちばんに飛ぶ紋白蝶は、冬を越したさなぎから生まれた蝶です。",
+        stage: "発見",
+        text: "春いちばんに飛ぶ紋白蝶は、冬を越したさなぎから生まれた蝶です。\nさなぎがいるのは、畑のまわりの溝や壁、石垣など、植物から離れた場所が多いといいます。",
         sources: [SHIMANE_MONSHIRO],
+      },
+      {
+        stage: "科学",
+        title: "菜を食べる、青虫",
+        text: "「菜虫」は、菜を食べる青虫のこと。\n青虫は、キャベツや白菜、大根など、アブラナ科の野菜の葉を食べて育ちます。",
+        sources: [KURASHI, SHIMANE_MONSHIRO],
       },
     ],
     origin: { text: "中国の暦では、ここは「鷹化為鳩」、鷹が鳩になるという候でした。\n貞享暦で、日本の暦は畑の青虫が蝶になる姿に替えました。", sources: [KOYOMI_WIKI] },

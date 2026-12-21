@@ -19,7 +19,6 @@ import {
   SUNTORY_OOTAKA,
   WN_HANGE,
   WN_HOTARU_HIKARI,
-  WN_HOTARU_YORU,
   WN_TAKE,
   YAMATOUTA_KANAJO,
 } from "./sources";
@@ -62,7 +61,8 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "湿った土の上に這い出してきたみみず",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "足元の土から、みみず",
+    head: "雨の日の、みみず",
+    turn: "蝶の舞う下で、足元の土からはみみずが出てきます。",
     parts: [
       {
         stage: "情景",
@@ -71,13 +71,13 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "動き始めるのは、少し遅め。\nみみずは、畑の土をほぐします。",
+        text: "みみずは、畑の土をほぐします。",
         sources: [KURASHI],
       },
       {
         stage: "科学",
         title: "雨の日に、地上へ",
-        text: "雨のあと、道にみみずが出ているのを見かけます。\n土が水につかっておぼれるから、と言われることがありますが、みみずには肺がなく、皮膚から酸素を取り入れています。おぼれないために出てくる、という見方には、疑問も出されています。\n酸素を多く必要とする種類ほど、強い雨で巣穴を出やすいという調べがあります。ぬれた地面は、遠くへ移るのにも動きやすい道です。理由は一つではなく、今も確かめられている途中です。",
+        text: "雨のあと、道にみみずが出ているのを見かけます。\n土が水につかっておぼれるから、と言われることがありますが、みみずは皮膚から酸素を取り入れていて、その見方には疑問も出されています。\nぬれた地面は、遠くへ移るのにも動きやすい道です。理由は一つではなく、今も確かめられている途中です。",
         sources: [LS_WORM],
       },
     ],
@@ -116,7 +116,8 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "桑の葉の上で葉を食べる白い蚕",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "桑の葉を食む、蚕",
+    head: "眠って、起きて、また食べる",
+    turn: "土の中のみみずから、桑の葉の上の蚕へ。",
     parts: [
       {
         stage: "情景",
@@ -125,13 +126,13 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "蚕のつむいだ繭から、絹の糸ができます。",
-        sources: [KURASHI],
+        text: "蚕は、脱皮の前に一日ほど何も食べずにじっとしています。この時間を「眠（みん）」と呼びます。\n眠から起きては、また食べる。候の名前の「起」は、その姿とも重なります。",
+        sources: [SAGAMI_KAIKO],
       },
       {
         stage: "科学",
-        title: "眠って、脱いで、大きくなる",
-        text: "卵からかえった蚕は、三日から五日ごとに皮を脱いで大きくなります。脱皮の前には一日ほど、何も食べずにじっとしています。この時間を「眠（みん）」と呼びます。\n繭を作るまでに、脱皮は四回。そのあいだに、長さは三十倍、重さは二千倍にもなるといわれます。\n一生で食べる桑の葉は、およそ二十五グラム。そのほとんどを、最後の一週間ほどで食べます。眠から起きては、また食べる。候の名前の「起」は、その姿とも重なります。",
+        title: "最後の一週間",
+        text: "繭を作るまでに、脱皮は四回。\n幼虫のあいだに食べる桑の葉は、およそ二十五グラム。そのほとんどを、最後の一週間ほどで食べます。",
         sources: [SAGAMI_KAIKO],
       },
     ],
@@ -200,7 +201,8 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "若葉の上にいる、生まれたばかりの小さなかまきり",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "卵の袋から、かまきりの子",
+    head: "泡のかたまりから、いっせいに",
+    turn: "蚕が桑を食べるころ、草むらではかまきりの子がかえります。",
     parts: [
       {
         stage: "情景",
@@ -209,13 +211,13 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "卵は、ピンポン球ほどの泡のかたまり（卵鞘）に包まれて冬を越します。\nそのひとつから、たくさんの子がいっせいにかえります。",
-        sources: [KURASHI, HONDA_KAMAKIRI],
+        text: "卵は、ピンポン球ほどの泡のかたまり（卵鞘）に包まれて冬を越します。\nオオカマキリの卵鞘ひとつから、二百匹ほどの幼虫がいっせいにかえります。",
+        sources: [KURASHI, HONDA_KAMAKIRI, HONDA_OOKAMAKIRI],
       },
       {
         stage: "科学",
-        title: "二百のうち、二、三匹",
-        text: "オオカマキリの卵鞘からは、二百匹ほどの幼虫がいっせいにかえります。図鑑では、そのころは四月ごろとされていて、候の名前の季節より少し早めです。\n幼虫は六、七回皮を脱いで、七月には成虫になります。\n無事に成虫まで育つのは、そのうち二、三匹。多くは、仲間どうしで食べ合ったり、ほかの生き物に食べられたりします。",
+        title: "二百のうち",
+        text: "図鑑では、かえるのは四月ごろとされていて、候の名前の季節より少し早めです。\n成虫まで育つのは、そのうち二、三匹とされます。",
         sources: [HONDA_OOKAMAKIRI],
       },
     ],
@@ -229,7 +231,8 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "夕暮れの水辺の草むらに光る蛍",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "草むらに、蛍の光",
+    head: "光の間隔は、東と西で",
+    turn: "かまきりの子が育つころ、水辺の草むらに蛍の光。",
     parts: [
       {
         stage: "情景",
@@ -243,15 +246,9 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "科学",
-        title: "光の間隔は、東と西で違う",
-        text: "ゲンジボタルの幼虫は、川の中で育ちます。広い川で、オスとメスが出会うために使うのが光です。\n明滅の間隔は、東日本ではおよそ四秒ごと、西日本や九州では二秒ごと。長崎の五島列島の一部には、一秒ごとに光るものもいます。どうして違うのかは、まだよく分かっていません。",
+        title: "四秒と、二秒",
+        text: "ゲンジボタルの明滅の間隔は、東日本ではおよそ四秒ごと、西日本や九州では二秒ごととされます。\n長崎の五島列島の一部には、一秒ごとに光るものもいます。どうして違うのかは、まだよく分かっていません。",
         sources: [WN_HOTARU_HIKARI],
-      },
-      {
-        stage: "暮らし",
-        title: "蛍を見に行く夜",
-        text: "月明かりがなく、蒸して暖かく、風のない夜。八時過ぎから九時半ごろが、いちばんよく飛ぶ時間です。",
-        sources: [WN_HOTARU_YORU],
       },
     ],
     origin: { text: "中国の暦では、この候は真夏の大暑の初めにありました。日本の暦は、蛍の見られるこの季節へ移しました。\n「〜が〜になる」という中国の名前のうち、今の暦に残るのはこの候だけです。", sources: [KOYOMI_WIKI] },
