@@ -2,8 +2,10 @@
 // 決まりと資料の読み方は kan.ts の頭と同じ（情景・発見・暮らし＝暮らし歳時記、文化・歴史＝暦Wiki の表）。
 import type { KouNote } from "../kouNotes";
 import {
+  BR_MAGAN,
   HONDA_FUYUME,
   IMIDAS_KEICHITSU,
+  JMA_FUKUOKA_NIJI,
   JMA_KIDS_KIRI,
   JMA_KIDS_YUKI,
   JMA_KIDS_ZENSEN,
@@ -21,6 +23,8 @@ import {
   SUNTORY_UGUISU,
   TENKI_KIRI,
   TENKI_UO,
+  WN_NIJI,
+  WN_TSUBAME,
   YAMATOUTA_MICHIZANE,
 } from "./sources";
 
@@ -377,6 +381,18 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         text: "「玄鳥」は、燕の別の名前です。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
+      {
+        stage: "科学",
+        title: "人のそばの、泥の巣",
+        text: "燕は、三月上旬ごろから東南アジアなどを発ち、日本の各地へ渡ってきます。\n巣は、泥とわらを重ねて、軒下や店先に作ります。人の出入りの多い場所を選ぶのは、カラスが近寄りにくいからだと考えられています。\n新しく作るより、前の年の巣を直して使うことが多く、九月から十月ごろには、また南へ帰っていきます。",
+        sources: [WN_TSUBAME],
+      },
+      {
+        stage: "文化・歴史",
+        title: "迎えられてきた鳥",
+        text: "田畑の虫を食べてくれる燕は、農家では昔から縁起のよい鳥として迎えられてきました。\n人の暮らしのすぐそばで子を育てる、めずらしい野鳥です。",
+        sources: [WN_TSUBAME],
+      },
     ],
     origin: { text: "中国の暦では、ここは「桐始華」、桐の花が咲き始める候でした。\n燕の候はもともと春分の初めにあり、日本の暦が一つ節気を遅らせてここへ置きました。", sources: [KOYOMI_WIKI] },
     tie: "玄鳥",
@@ -393,8 +409,14 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       { stage: "情景", text: "雁が、北へ帰っていくころ。", sources: [KURASHI] },
       {
         stage: "発見",
-        text: "雁は夏をシベリアで、冬を日本で過ごす渡り鳥です。",
+        text: "雁は、冬を日本で過ごし、春に北へ帰っていく渡り鳥です。",
         sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "科学",
+        title: "北へ、乗り継いで",
+        text: "日本で冬を越すマガンの多くは、宮城県の北部に集まります。\n衛星で追いかけた調べでは、春の雁は秋田の八郎潟や北海道の宮島沼などに立ち寄りながら北へ進み、カムチャツカ半島へ渡りました。行き着く先は、ロシアの北極海に近い繁殖地です。\n雁は一夫一妻で、ペアは生涯続きます。親子も二、三年いっしょに過ごすことが多く、秋に繁殖地を離れるときも、家族の群れで旅立ちます。",
+        sources: [BR_MAGAN],
       },
     ],
     origin: { text: "中国の暦では、ここは「田鼠化為鴽」、野ねずみが鳥になるという候でした。\n中国の暦の雁は、もっと早い小寒のころに北へ向かっていました（雁北郷）。", sources: [KOYOMI_WIKI] },
@@ -418,6 +440,18 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         stage: "発見",
         text: "春の虹は淡く、消えやすいもの。季節が進むにつれ、くっきりしてきます。",
         sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "科学",
+        title: "虹は、太陽を背にして",
+        text: "虹は、雨粒の中で曲げられ、はね返された日の光です。だから、太陽を背にして、雨の降っている方を向いたときにだけ見えます。\n虹は、太陽と反対の方向から、いつもおよそ四十二度の角度に現れます。太陽が高く昇る夏の真昼には、虹は地平線の下に沈んで見えにくくなります。\n虹を探すなら、日の低い朝や夕方、にわか雨が通りすぎたあとです。",
+        sources: [JMA_FUKUOKA_NIJI, WN_NIJI],
+      },
+      {
+        stage: "暮らし",
+        title: "雨上がりに、ふり返る",
+        text: "夕方、にわか雨が上がって西の空が明るくなったら、東の空をふり返ってみてください。",
+        sources: [WN_NIJI],
       },
     ],
     origin: { text: SAME, sources: [KOYOMI_WIKI] },

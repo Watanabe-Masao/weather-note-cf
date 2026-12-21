@@ -50,3 +50,8 @@ export const SUNTORY_SUZUME = "サントリーの愛鳥活動「鳥のふしぎ 
 export const JMA_SAKURA_FAQ = "気象庁「生物季節観測の情報についてよくお寄せ頂くご質問集」";
 export const JMA_SAKURA_KOCHI = "気象庁「さくらの開花日 平年値」（高知）";
 export const JMA_KIDS_ZENSEN = "気象庁 はれるんライブラリー「寒冷前線と温暖前線」";
+// 12/22 清明の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const WN_TSUBAME = "ウェザーニュース「意外と知らないツバメの生態 翌年も同じ巣に戻る? 巣の素材は?」（2026-05）";
+export const BR_MAGAN = "バードリサーチ 鳥類生態図鑑「マガン」";
+export const JMA_FUKUOKA_NIJI = "福岡管区気象台 はれるんの解説資料（harerun0095）「虹」";
+export const WN_NIJI = "ウェザーニュース「太陽が高い夏は昼に虹が見えない? 虹の狙いどきは」（2026-07）";
