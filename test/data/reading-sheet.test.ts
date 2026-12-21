@@ -40,7 +40,18 @@ describe("読み物のシート", () => {
   it("出典の印は文の終わりの字と組に（説明・受け取り・仕様の文には付かない。計算だけの段落は終わりに 1 つ）", () => {
     const want = new Map<string, readonly string[]>();
     for (const b of TOJI.sections.flatMap((s) => s.blocks)) if (b.k === "p") for (const [id, r] of refsInParagraph(b.s)) want.set(id, r);
+    // 節の締めの一文（lead）は印を持たず、句読点で区切った塊（Phrases）で出す。字は同じ。
+    const leads = new Set(TOJI.sections.flatMap((s) => s.blocks).flatMap((b) => (b.k === "lead" ? [b.s.id] : [])));
     for (const x of sentencesOf()) {
+      if (leads.has(x.id)) {
+        expect(refsOf(x), x.id).toEqual([]);
+        const chunks = x.text
+          .split(/(?<=[、。？])/)
+          .map((c, i, all) => `<span>${c}</span>` + (/[。？]$/.test(c) && i < all.length - 1 ? "<br/>" : ""))
+          .join("");
+        expect(html, x.id).toContain(`<span data-s="${x.id}" class="rd-phrases">${chunks}</span>`);
+        continue;
+      }
       const refs = want.get(x.id) ?? refsOf(x);
       const t = x.text.replace(/"/g, "&quot;");
       const mark = `<button type="button" class="btn quiet rd-ref" aria-label="出典 ${refs.join("、")}" aria-expanded="false"><span class="rd-ref-mark" aria-hidden="true"></span></button>`;
@@ -49,7 +60,8 @@ describe("読み物のシート", () => {
     }
   });
   it("帯の模式図は 4 つ（と扉の模式、節の扉の図 6 つ）、読み上げの文つき。帯の位置は記事の数のまま", () => {
-    expect(count('role="img"')).toBe(5 + TOJI.sections.length); // 帯の 4 つと、扉の低い日の模式と、節ごとの扉の図
+    const figs = TOJI.sections.flatMap((s) => s.blocks).filter((b) => b.k === "fig").length;
+    expect(count('role="img"')).toBe(5 + TOJI.sections.length + figs); // 帯の 4 つと、扉の低い日の模式と、節ごとの扉の図と、本文の中の図
     const bands = TOJI.sections.flatMap((s) => s.blocks).flatMap((b) => (b.k === "band" ? [b] : []));
     for (const b of bands) {
       expect(html).toContain(`aria-label="${b.speech}"`);
