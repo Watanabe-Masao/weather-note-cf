@@ -33,7 +33,8 @@ import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN } from "../../../shared/words/monthRa
 import { solsticeClaimOf } from "../../../shared/claims/solstice";
 import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, splitOfOrigin } from "../../../shared/words/solstice";
 import { ReadingSheet } from "../lazyScreens";
-import { TOJI_ENTRY_WORDS, TOJI_TITLE } from "../../reading/catalog";
+import { TOJI_ENTRY_WORDS, TOJI_MINUTES, TOJI_TITLE } from "../../reading/catalog";
+import tojiThumb from "../../reading/art/toji-thumb.webp";
 import "./todayAnswer.css";
 
 /** 雨の続きを数える日の数（昨日までの 30 日。頭まで続けば「少なくとも 30 日」）。 */
@@ -171,8 +172,16 @@ function SunTile({ c, wordId, say, note, lead, speech, split, days }: NonNullabl
         basis={<Lines lines={[`日の出・日の入りは計算・冬至 ${md(c.solstice.date)} ${c.solstice.at.replace(/^0/, "")}（${c.solstice.source === "naoj" ? "暦要項" : "計算"}）`]} />}
       >
         {entry && (
-          <Button kind="quiet" size="sm" className="nw-read" aria-haspopup="dialog" onClick={() => setReading(true)}>
-            読みもの　{TOJI_TITLE}
+          <Button kind="quiet" className="nw-read" aria-haspopup="dialog" onClick={() => setReading(true)}>
+            <img className="nw-read-thumb" src={tojiThumb} alt="" width={64} height={64} loading="lazy" decoding="async" />
+            <span className="nw-read-text">
+              <span className="nw-read-kicker">空の読みもの　冬至</span>
+              <span className="nw-read-title">{TOJI_TITLE}</span>
+              <span className="nw-read-meta">約 {TOJI_MINUTES} 分の読みもの</span>
+            </span>
+            <span className="nw-read-go" aria-hidden>
+              ›
+            </span>
           </Button>
         )}
       </FactCard>

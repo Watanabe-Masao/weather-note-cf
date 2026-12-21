@@ -17,7 +17,7 @@
 // 計算から出る数と言葉の範囲は TOJI_FACTS に置き、本文へは差し込む（手で打たない）。
 // 文を変えるときは、科学の確かめ（守り③）を 1 回通す。
 
-import { TOJI_TITLE } from "./catalog";
+import { TOJI_MINUTES, TOJI_TITLE } from "./catalog";
 
 /** 言葉が指す日付の範囲（月-日、両端を含む）。計算の最小・最大がこの中に入るかを試験が照らす。 */
 export interface WordRange {
@@ -192,7 +192,7 @@ const ARTICLE: Article = {
   season: "winter",
   title: TOJI_TITLE,
   themes: "科学・こよみ・歴史・季節・文化・くらし",
-  minutes: 7,
+  minutes: TOJI_MINUTES,
   intro: [
     [scene("in-01", "冬至のころの夕方。帰り道の空が、このごろ少しだけ長く明るい気がしませんか。"), scene("in-02", "昼がいちばん短いころなのに。")],
     [

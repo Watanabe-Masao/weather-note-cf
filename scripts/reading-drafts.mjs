@@ -23,8 +23,8 @@ export function markersOf(article, near, catalog) {
   const title = catalog.match(/export const TOJI_TITLE = "([^"]+)";/)?.[1] ?? null;
   // 本文の目印：歴史の節の文（数の差し込みの無い文）
   const body = article.match(/text: "(それでも二十四節気は、季節を表す言葉として残っています。)"/)?.[1] ?? null;
-  // 入口のボタンの字：className="nw-read" の行の次の行の、題より前の字（「読みもの」）
-  const entry = near.match(/className="nw-read"[^\n]*\n\s*([^\n<{]+?)\s*\{TOJI_TITLE\}/)?.[1] ?? null;
+  // 入口のボタンの字：className="nw-read-kicker" の字（「空の読みもの　冬至」）
+  const entry = near.match(/className="nw-read-kicker">([^<{]+)</)?.[1] ?? null;
   return { 題: title, 本文: body, 入口の字: entry, 塊の名前: "ReadingSheet" };
 }
 
