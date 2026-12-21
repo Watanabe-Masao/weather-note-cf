@@ -1,69 +1,68 @@
 // @vitest-environment jsdom
-// 暦のカレンダー（src/koyomi/KoyomiSheet.tsx、12/21）と見出しの下の暦の 1 行（HeadLine）を描いて確かめる。
-// 決まり：暦の季節には「暦の上では」を付ける（shared/koyomiSeason.ts）。節気の名前は「二十四節気」と並べて天気に読ませない（12/21 渡辺さん）。気温の数は出さない。
+// 暦のページ（src/koyomi/KoyomiSheet.tsx・KoyomiRing.tsx、12/21）を描いて確かめる。決まりは docs/koyomi.md。
+// 芯は知る楽しさ：上に今日の問いと一年の輪、奥（もっと知る）に物差し・ます・節気。暦の季節には「暦の上では」を付け、気温の数は出さない。
 import { describe, expect, it } from "vitest";
 import { renderPart } from "../support/renderPart";
 
 // 部品は .tsx なので、型の確かめ（tsc）が JSX を読まない試験の側からは後から読む（comparisons.test.ts と同じ）。
 const KoyomiSheet = (await import(/* @vite-ignore */ `../../src/koyomi/${"KoyomiSheet"}.tsx`)).KoyomiSheet as never;
 const noop = () => {};
+const at = (today: string) => ({ today, station: "47893", placeName: "高知", onClose: noop });
+const note = (body: HTMLElement) => body.querySelector(".float-note")?.textContent ?? "";
 
-describe("暦のカレンダー", () => {
-  it("今の節気・次の節気まで・前後の節気・2 つの季節を言い、気温の数は出さない", () => {
-    const t = renderPart(KoyomiSheet, { today: "2026-12-21", onClose: noop });
-    expect(t).toMatch(/2026年12月21日・暦の上では\s*仲冬/);
-    expect(t).toContain("明日は冬至");
-    expect(t).toMatch(/大雪\s*12\/7\s*冬至\s*12\/22\s*小寒\s*1\/5/);
-    expect(t).toMatch(/暦の季節\s*仲冬\s*気象の季節\s*冬/);
-    expect(t).toMatch(/大雪は 12\/7 から 12\/21 まで/);
+describe("暦のページ", () => {
+  it("上は今日の問いと一年の輪：節気・七十二候・次の節気、昼の延び縮みは言葉で。気温の数は出さない", () => {
+    const t = renderPart(KoyomiSheet, at("2026-12-21"));
+    expect(t).toContain("今日の問い");
+    expect(t).toMatch(/冬至はまだなのに、\s*夕方はもう延び始めている？/);
+    expect(t).toMatch(/12\/21（月）\s*二十四節気\s*大雪\s*末候\s*鱖魚群\s*さけのうおむらがる\s*明日は冬至/);
+    expect(t).toContain("昼の長さは、ほとんど変わらない");
     expect(t).not.toMatch(/℃/);
-  });
-  it("節気の日は「今日から」、間の日は「あと N 日で」", () => {
-    expect(renderPart(KoyomiSheet, { today: "2026-12-22", onClose: noop })).toContain("今日から。次は1/5の小寒");
-    expect(renderPart(KoyomiSheet, { today: "2026-12-28", onClose: noop })).toContain("あと8日で小寒");
-  });
-  it("吹き出しの言葉は「食い違う」と言わず、意味を言う（12/21 渡辺さん）。四季の境目は日数の比べ", () => {
-    const t = renderPart(KoyomiSheet, { today: "2026-12-21", onClose: noop });
     expect(t).not.toContain("食い違");
-    expect(t).toMatch(/春\s*2\/4 立春\s*→?\s*3\/1\s*25日/);
-    expect(t).toContain("24〜27 日ほど早く");
   });
-  it("日の吹き出し（2 月の行を Enter ＝ 2/4 立春）：一言・2 つの季節の始まりと終わり・立春の意味", () => {
-    const t = renderPart(
-      KoyomiSheet,
-      { today: "2026-12-21", onClose: noop },
-      (body) => {
-        const feb = body.querySelectorAll(".koyomi-grid-row")[1];
-        feb.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-      },
-      (body) => body.querySelector(".float-note")?.textContent ?? "",
-    );
-    expect(t).toContain("2月4日（水）");
-    expect(t).toContain("暦は春を迎え、気象の季節はまだ冬。");
-    expect(t).toMatch(/暦の季節\s*初春\s*2月4日 立春から/);
-    expect(t).toMatch(/気象の季節\s*冬\s*2月28日まで/);
-    expect(t).toContain("立春は暖かくなった日ではなく、太陽の一年の動きをもとに");
+  it("問いを押すと答え（その地点の日の入りがいちばん早い日）。冬至のあとは朝の問い", () => {
+    const t = renderPart(KoyomiSheet, at("2026-12-21"), (body) => (body.querySelector(".koyomi-ask-q") as HTMLElement).click());
+    expect(t).toContain("高知で日の入りがいちばん早かったのは 12/5 ごろ。冬至より前に、もう向きが変わっています。");
+    expect(t).toMatch(/12\/5（土）\s*16 日前/); // 太陽がその日へ動く
+    expect(renderPart(KoyomiSheet, at("2026-12-22"))).toMatch(/冬至を過ぎたのに、\s*朝はまだ遅くなる？/);
+    expect(renderPart(KoyomiSheet, at("2026-05-10"))).toMatch(/昼が延びたり縮んだりする速さは、\s*一年じゅう同じ？/);
   });
-  it("4 段の見出し（現在地・全体像・詳しく見る・季節を知る）と読みものの入口", () => {
-    const t = renderPart(KoyomiSheet, { today: "2026-12-21", onClose: noop });
-    expect(t).toMatch(/01\s*現在地[\s\S]*02\s*全体像[\s\S]*03\s*詳しく見る[\s\S]*04\s*季節を知る/);
+  it("奥の段の見出しは問い、答えが先。季節の始まりの比べは 3〜4 週間、日数は根拠の表に", () => {
+    const t = renderPart(KoyomiSheet, at("2026-12-21"));
+    expect(t).toMatch(/もっと知る[\s\S]*暦の春と、気象の春。始まる日は同じ？\s*暦のほうが、3〜4 週間早く次の季節に入ります/);
+    expect(t).toMatch(/春\s*2\/4 立春\s*3\/1\s*25 日/);
+    expect(t).toMatch(/この日は、暦と気象で何の季節？[\s\S]*二十四節気は、何を刻む？/);
     expect(t).toContain("空の読みもの");
   });
-  it("365 日のますに今日の印、暦が先に進んだ日 101、節気の名前を押すとその日と時刻と暦の季節の始まり", () => {
-    const t = renderPart(
-      KoyomiSheet,
-      { today: "2026-12-21", onClose: noop },
-      (body) => {
-        expect(body.querySelector("[data-today]")?.getAttribute("data-date")).toBe("2026-12-21");
-        expect(body.querySelectorAll("[data-differ]")).toHaveLength(101);
-        const shokan = [...body.querySelectorAll(".koyomi-term-btn")].find((b) => b.textContent === "小寒");
-        (shokan as HTMLElement).click();
-      },
-      (body) => body.querySelector(".float-note")?.textContent ?? "",
-    );
-    expect(t).toContain("小寒");
-    expect(t).toContain("1/5 17:23");
-    expect(t).toContain("暦の上では晩冬の始まり");
+  it("日の吹き出し（2 月の行を Enter ＝ 2/4 立春）：一言・同じ粒の 2 つの季節・立春の意味・初春の読み違えの注意", () => {
+    const t = renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
+      body.querySelectorAll(".koyomi-grid-row")[1].dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    }, note);
+    expect(t).toContain("2/4（水）");
+    expect(t).toContain("暦は春を迎え、気象の季節はまだ冬。");
+    expect(t).toMatch(/暦の季節\s*春\s*暦の上では初春\s*2\/4 立春から/);
+    expect(t).toMatch(/気象の季節\s*冬\s*2\/28まで/);
+    expect(t).toContain("立春は暖かくなった日ではなく、太陽の一年の動きをもとに");
+    expect(t).toContain("新年の「はつはる」とは別");
+  });
+  it("ますに今日の印と暦が先に進んだ日 101。矢印で日を移る", () => {
+    const t = renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
+      expect(body.querySelector("[data-today]")?.getAttribute("data-date")).toBe("2026-12-21");
+      expect(body.querySelectorAll("[data-differ]")).toHaveLength(101);
+      const feb = body.querySelectorAll(".koyomi-grid-row")[1];
+      feb.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    }, note);
+    expect(t).toContain("2/4（水）");
+  });
+  it("節気の吹き出しは段ごとに意味を言う：二至二分は太陽、四立は季節の始まり、残りは間の節目。時刻は何の時刻かを添える", () => {
+    const pick = (ja: string) => renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
+      const b = [...body.querySelectorAll(".koyomi-term-btn")].find((x) => x.querySelector("span")?.textContent === ja);
+      (b as HTMLElement).click();
+    }, note);
+    expect(pick("冬至")).toContain("太陽がいちばん南に寄り、昼が一年でいちばん短くなる日。");
+    expect(pick("立春")).toContain("立春は暖かくなった日ではなく");
+    const s = pick("小寒");
+    expect(s).toContain("冬至と立春の間を刻む節目。暦の上では晩冬の始まり。");
+    expect(s).toMatch(/1\/5（月）[\s\S]*17:23\s*太陽がこの位置に来る瞬間/);
   });
 });
-

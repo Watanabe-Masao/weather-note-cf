@@ -43,8 +43,11 @@ export function YearBand({ year, today }: { year: number; today: string }) {
   const ti = idx(today);
   const y2 = BAND.h * 2 + BAND_GAP;
   const H = y2 + BAND.label + 4;
+  // 答え：早さはどの年も 3〜4 週間（21〜28 日）に収まる（2024〜2027 で 23〜27 日、test/koyomi-now.test.ts）。外れたら日数のまま言う。
+  const answer = lo >= 21 && hi <= 28 ? "暦のほうが、3〜4 週間早く次の季節に入ります" : `暦のほうが、${lo}〜${hi} 日早く次の季節に入ります`;
   return (
     <figure className="koyomi-band">
+      <p className="koyomi-answer">{answer}</p>
       <svg viewBox={`0 0 ${BAND.w} ${H}`} role="img" aria-label={`${year} 年の暦の季節と気象の季節。暦では ${lo}〜${hi} 日早く次の季節が始まる`}>
         <text x={0} y={BAND.h - 0.5} className="koyomi-band-label">暦</text>
         <text x={0} y={y2 - 0.5} className="koyomi-band-label">気象</text>
@@ -73,33 +76,35 @@ export function YearBand({ year, today }: { year: number; today: string }) {
             </span>
           ))}
         </span>
-        <span>上＝暦の季節（立春・立夏・立秋・立冬から）、下＝気象の季節（気象庁の区切り、3〜5 月が春）</span>
+        <span>上＝暦（立春・立夏・立秋・立冬から）、下＝気象（気象庁、3 か月ずつ）</span>
       </figcaption>
-      {/* 「何日ずれるか」の数を主役にせず、四季の境目がどれだけ早いかで見せる（12/21 渡辺さん）。 */}
-      <section className="koyomi-ahead" aria-label="暦は、どのくらい早く次の季節を迎えるか">
-        <p className="koyomi-ahead-q">暦は、どのくらい早く次の季節を迎える？</p>
-        <table>
-          <tbody>
-            {starts.map((x) => (
-              <tr key={x.season}>
-                <th scope="row">
-                  <i style={{ background: SEASON_VAR[x.season] }} />
-                  {x.season}
-                </th>
-                <td>
-                  {md(x.koyomi)} {x.term}
-                </td>
-                <td aria-hidden>→</td>
-                <td>{md(x.meteo)}</td>
-                <td className="koyomi-ahead-n">{x.ahead}日</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="koyomi-ahead-a">
-          暦では、気象の季節の区切りより {lo}〜{hi} 日ほど早く、次の季節が始まります。
-        </p>
-      </section>
+      {/* 数は答えの根拠として小さく（docs/koyomi.md 4 章 #14）。 */}
+      <table className="koyomi-ahead" aria-label="季節ごとの始まりの日">
+        <thead>
+          <tr>
+            <th scope="col">季節</th>
+            <th scope="col">暦</th>
+            <th scope="col">気象</th>
+            <th scope="col">早さ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {starts.map((x) => (
+            <tr key={x.season}>
+              <th scope="row">
+                <i style={{ background: SEASON_VAR[x.season] }} />
+                {x.season}
+              </th>
+              <td>
+                {md(x.koyomi)} {x.term}
+              </td>
+              <td>{md(x.meteo)}</td>
+              <td className="koyomi-ahead-n">{x.ahead} 日</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="koyomi-note-why">暦の季節は冬至・春分・夏至・秋分を真ん中に置いて区切り、気象の季節は月で 3 か月ずつ区切ります。物差しが違うので、始まる日も違います。</p>
     </figure>
   );
 }
@@ -131,9 +136,12 @@ export function YearGrid({ year, today, picked, onPick }: { year: number; today:
     }
   };
   const key = (e: KeyboardEvent<SVGGElement>, days: KoyomiDay[]) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
+    const i = days.findIndex((x) => x.date === picked);
+    let d: KoyomiDay | undefined;
+    if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && i >= 0) d = days[Math.max(0, Math.min(days.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)))];
+    else if (e.key === "Enter" || e.key === " ") d = days.find((x) => x.date === today) ?? days.find((x) => x.term) ?? days[0];
+    if (!d) return;
     e.preventDefault();
-    const d = days.find((x) => x.date === today) ?? days.find((x) => x.term) ?? days[0];
     const el = e.currentTarget.querySelector(`[data-date="${d.date}"]`);
     if (el) onPick(el, d);
   };
@@ -141,7 +149,7 @@ export function YearGrid({ year, today, picked, onPick }: { year: number; today:
     <svg
       className="koyomi-grid"
       viewBox={`0 0 ${G_W} ${G_ROW * 12}`}
-      aria-label={`${year} 年の 365 日の暦の季節と気象の季節`}
+      aria-label={`${year} 年の ${grid.flat().length} 日の暦の季節と気象の季節`}
       onPointerDown={(e) => {
         drag.current = true;
         last.current = null;
@@ -160,7 +168,7 @@ export function YearGrid({ year, today, picked, onPick }: { year: number; today:
             key={mi}
             role="button"
             tabIndex={0}
-            aria-label={`${mi + 1}月。押すと、その日の暦の季節と気象の季節`}
+            aria-label={`${mi + 1}月。押すと、その日の暦の季節と気象の季節。左右の矢印で日を移る`}
             className="koyomi-grid-row"
             onKeyDown={(e) => key(e, days)}
           >

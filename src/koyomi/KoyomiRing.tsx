@@ -12,6 +12,7 @@ import { latLonOf, type Where } from "../../shared/dayParts";
 import { koyomiSeasonOf } from "../../shared/koyomiSeason";
 import { calendarDays, SOLAR_TERMS } from "../../shared/solarTerms";
 import { solarTimes } from "../../shared/sunTimes";
+import { Button } from "../ui/kit";
 import { SEASON_VAR } from "./KoyomiFigures";
 import { kouOf, sunLongitude } from "./kou";
 import { koyomiAskOf } from "./koyomiAsk";
@@ -107,11 +108,11 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
     <section className="koyomi-ring" aria-label="一年の輪と今日の太陽" style={{ "--koyomi-tone": tone } as CSSProperties} data-moving={view ? "" : undefined}>
       <div className="koyomi-ask">
         <p className="koyomi-ask-kind">今日の問い</p>
-        <button type="button" className="koyomi-ask-q" aria-expanded={open} onClick={reveal}>
+        <Button kind="quiet" className="koyomi-ask-q" aria-expanded={open} onClick={reveal}>
           {ask.q.split("、").map((part, i, all) => (
             <span key={i}>{i < all.length - 1 ? `${part}、` : part}</span>
           ))}
-        </button>
+        </Button>
         {open ? <p className="koyomi-ask-a">{ask.a}</p> : <p className="koyomi-ask-hint">{ask.kind === "turn" ? "押すと、太陽がその日へ動きます" : "輪をなぞって、光の帯の太さを見てみましょう"}</p>}
       </div>
       <div className="koyomi-ring-stage">

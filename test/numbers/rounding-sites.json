@@ -938,6 +938,36 @@
   "n": 2,
   "why": "押した所・なぞる所の位置から何月の何日目のますかを決める（図の座標）。気象の値ではない"
  },
+ "src/koyomi/KoyomiRing.tsx#secText:Math.floor": {
+  "kind": "time",
+  "n": 1,
+  "why": "昼の長さの前の日との差（秒）を「N 分 M 秒」に分ける。天文の計算の時間で、気象の値ではない"
+ },
+ "src/koyomi/KoyomiRing.tsx#KoyomiRing:Math.round": {
+  "kind": "time",
+  "n": 1,
+  "why": "昼の長さの前の日との差を秒に丸める（日の出入りの計算の時間）"
+ },
+ "src/koyomi/KoyomiRing.tsx#move:Math.round": {
+  "kind": "geom",
+  "n": 1,
+  "why": "なぞった所の角度から、今日から何日目かを決める（図の座標）"
+ },
+ "src/koyomi/KoyomiRing.tsx#KoyomiRing:Math.floor": {
+  "kind": "time",
+  "n": 2,
+  "why": "昼の長さ（分）を「N時間M分」に分ける（日の出入りの計算の時間）"
+ },
+ "src/koyomi/KoyomiSheet.tsx#between:Math.floor": {
+  "kind": "geom",
+  "n": 2,
+  "why": "節気の視黄経から、前後の 45° の節目（二至二分・四立）を決める（暦の角度）"
+ },
+ "src/koyomi/kou.ts#kouOf:Math.floor": {
+  "kind": "geom",
+  "n": 2,
+  "why": "太陽の視黄経から、5° ごとの候の番号と節気の番号を決める（暦の角度）"
+ },
  "src/monthWeek.ts#weekGroupText:toFixed": {
   "kind": "ratio",
   "n": 1,

@@ -39,10 +39,6 @@
   transform: translateY(-50%);
 }
 
-/* 今（浮いた面。面・角・余白は styles.css のカードの規則） */
-.koyomi-now { margin: 0 0 var(--space-6); }
-.koyomi-now p { margin: 0; }
-
 /* 1 年のあらまし */
 .koyomi-band { margin: 0 0 var(--space-6); }
 .koyomi-band svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -54,7 +50,7 @@
 .koyomi-legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
 .koyomi-legend i { width: 10px; height: 10px; border-radius: var(--radius-tick); }
 
-/* 3 か月のます */
+/* 365 日のますの塗り */
 .koyomi-same { opacity: 0.5; } /* 2 つの季節が同じ日は控えめに（暦が先に次の季節へ進んだ日が目に入るため） */
 .koyomi-meteo { filter: saturate(0.8); }
 .koyomi-differ { fill: none; stroke: var(--ink-primary); stroke-width: var(--stroke-hair); }
@@ -64,36 +60,17 @@
 .koyomi-hit { fill: transparent; }
 .koyomi-source { margin-top: var(--space-4); }
 
-/* 今日を起点に季節の移ろいを見せる面（KoyomiNowCard、12/21 渡辺さんの見本） */
-.koyomi-now-date { font-size: var(--size-sm); color: var(--ink-secondary); }
-.koyomi-now-name { font-size: var(--size-xl); font-weight: var(--weight-bold); color: var(--ink-primary); }
-.koyomi-now-main { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-4) !important; }
-.koyomi-now-main .koyomi-now-next { margin-top: var(--space-2); font-size: var(--size-base); color: var(--ink-secondary); }
-.koyomi-sun { width: 96px; flex: none; }
-.koyomi-sun-arc { fill: none; stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 3 3; }
-.koyomi-sun-disc { fill: var(--season-light); }
-.koyomi-sun-hill { fill: var(--koyomi-tone); opacity: 0.5; }
-.koyomi-flow { position: relative; height: 88px; margin: var(--space-6) var(--space-6) var(--space-2); }
-.koyomi-flow-line { position: absolute; left: 0; right: 0; top: calc(var(--space-9) + var(--space-3)); height: 4px; border-radius: var(--radius-pill); background: var(--line-soft); }
-.koyomi-flow-done { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--radius-pill); background: var(--koyomi-tone); }
-.koyomi-flow-stop { position: absolute; top: var(--space-9); transform: translateX(-50%); display: grid; justify-items: center; gap: var(--space-1); font-size: var(--size-sm); color: var(--ink-primary); white-space: nowrap; }
-.koyomi-flow-stop b { font-weight: var(--weight-regular); margin-top: var(--space-2); }
-.koyomi-flow-stop small { font-family: var(--font-numeric); font-size: var(--size-xs); color: var(--ink-secondary); }
-.koyomi-flow-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--koyomi-tone); }
-.koyomi-flow-today { position: absolute; top: 0; transform: translateX(-50%); display: grid; justify-items: center; gap: var(--space-1); }
-.koyomi-flow-today small { font-size: var(--size-xs); color: var(--ink-primary); }
-.koyomi-flow-today i { width: 20px; height: 20px; border-radius: 50%; background: var(--season-light); box-shadow: 0 0 0 var(--stroke-select) var(--surface-raised); }
-.koyomi-now-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin: var(--space-5) 0 var(--space-3); padding-top: var(--space-5); border-top: var(--stroke-hair) solid var(--line-soft); }
-.koyomi-now-pair dt { font-size: var(--size-sm); color: var(--ink-secondary); }
-.koyomi-now-pair dd { margin: var(--space-1) 0 0; font-size: var(--size-lg); font-weight: var(--weight-bold); color: var(--ink-primary); }
-
-/* 4 段の見出し（01 現在地 … 04 季節を知る） */
-.koyomi-sec { margin: var(--space-7) 0 var(--space-3); }
-.koyomi-sec:first-of-type { margin-top: 0; }
-.koyomi-sec span { font-family: var(--font-numeric); font-size: var(--size-xs); color: var(--ink-tertiary); }
-.koyomi-sec h3 { margin: var(--space-1) 0 0; font-size: var(--size-md); color: var(--ink-primary); }
-.koyomi-hint { margin: 0 0 var(--space-2); font-size: var(--size-xs); color: var(--ink-tertiary); }
-.koyomi-year { display: flex; align-items: center; justify-content: center; gap: var(--space-5); margin: var(--space-7) 0 0; color: var(--ink-primary); font-size: var(--size-base); }
+/* 「もっと知る」の奥（物差し・ます・節気）。段の見出しは、その段が答える問い。 */
+.koyomi-more { margin: var(--space-6) 0 0; border-top: var(--stroke-hair) solid var(--line-soft); }
+.koyomi-more > summary { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--tap-min); font-size: var(--size-sm); color: var(--ink-secondary); cursor: pointer; list-style: none; }
+.koyomi-more > summary::-webkit-details-marker { display: none; }
+.koyomi-more > summary::after { content: "›"; transform: rotate(90deg); color: var(--ink-tertiary); }
+.koyomi-more[open] > summary::after { transform: rotate(-90deg); }
+.koyomi-sec { margin: var(--space-8) 0 var(--space-3); font-size: var(--size-md); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.koyomi-answer { margin: 0 0 var(--space-4); font-size: var(--size-lg); font-weight: var(--weight-bold); color: var(--ink-primary); text-wrap: balance; }
+.koyomi-lead { margin: 0 0 var(--space-4); font-size: var(--size-sm); color: var(--ink-secondary); text-wrap: pretty; }
+.koyomi-hint { margin: 0 0 var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-year { display: flex; align-items: center; justify-content: center; gap: var(--space-5); margin: var(--space-3) 0 0; color: var(--ink-primary); font-size: var(--size-base); }
 
 /* 365 日のます */
 .koyomi-grid { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
@@ -110,29 +87,31 @@
 .koyomi-note-pair dd.koyomi-note-when, .koyomi-note-when { font-size: var(--size-xs); color: var(--ink-secondary); font-weight: var(--weight-regular); }
 .koyomi-note-why { margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-xs); color: var(--ink-secondary); }
 
-/* 暦は、どのくらい早く次の季節を迎える？（02 の下） */
-.koyomi-ahead { margin-top: var(--space-5); }
-.koyomi-ahead-q { margin: 0 0 var(--space-2); font-size: var(--size-base); color: var(--ink-primary); font-weight: var(--weight-bold); }
-.koyomi-ahead table { border-collapse: collapse; font-size: var(--size-sm); color: var(--ink-secondary); }
-.koyomi-ahead th { text-align: left; font-weight: var(--weight-regular); color: var(--ink-primary); padding: var(--space-1) var(--space-4) var(--space-1) 0; }
+/* 季節ごとの始まりの日（02 の根拠。小さく） */
+.koyomi-ahead { margin-top: var(--space-5); border-collapse: collapse; font-size: var(--size-xs); color: var(--ink-secondary); }
+.koyomi-ahead thead th { font-weight: var(--weight-regular); color: var(--ink-tertiary); text-align: left; padding: 0 var(--space-5) var(--space-1) 0; }
+.koyomi-ahead tbody th { text-align: left; font-weight: var(--weight-regular); color: var(--ink-primary); padding: var(--space-1) var(--space-5) var(--space-1) 0; }
 .koyomi-ahead th i { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-tick); margin-right: var(--space-2); }
-.koyomi-ahead td { padding: var(--space-1) var(--space-3) var(--space-1) 0; font-family: var(--font-numeric); }
-.koyomi-ahead-n { color: var(--ink-primary); font-weight: var(--weight-bold); text-align: right; }
-.koyomi-ahead-a { margin: var(--space-2) 0 0; font-size: var(--size-sm); color: var(--ink-secondary); }
+.koyomi-ahead td { padding: var(--space-1) var(--space-5) var(--space-1) 0; font-family: var(--font-numeric); }
+.koyomi-ahead-n { color: var(--ink-primary); text-align: right; }
+.koyomi-band .koyomi-note-why { margin-top: var(--space-4); }
 
-/* 二十四節気（押すと日と時刻） */
-.koyomi-terms { list-style: none; margin: 0 0 var(--space-5); padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); }
-.koyomi-term-btn.btn { width: 100%; padding-inline: 0; }
-.koyomi-term-btn.is-past { color: var(--ink-tertiary); }
-.koyomi-term-btn.is-now { box-shadow: 0 0 0 var(--stroke-select) var(--ink-primary) inset; color: var(--ink-primary); }
+/* 二十四節気：6 列×4 行（小寒から）。3 列目が四立、6 列目が二至二分。字の重さで 3 つの段を見せる。色はアクセントにしない。 */
+.koyomi-terms { list-style: none; margin: 0 0 var(--space-5); padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-1) var(--space-2); }
+.koyomi-term-btn.btn { width: 100%; padding-inline: 0; display: grid; justify-items: center; gap: 0; color: var(--ink-secondary); font-weight: var(--weight-regular); }
+.koyomi-term-btn small { font-family: var(--font-numeric); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-term-btn.btn.is-start { color: var(--ink-primary); }
+.koyomi-term-btn.btn.is-solstice { color: var(--ink-primary); font-weight: var(--weight-bold); }
+.koyomi-term-btn.btn.is-past { opacity: 0.5; }
+.koyomi-term-btn.btn.is-now { box-shadow: 0 0 0 var(--stroke-select) var(--ink-primary) inset; opacity: 1; }
 .koyomi-read { margin-bottom: var(--space-3); }
 
 /* 一年の輪と今日の太陽（KoyomiRing、12/21 芯の組み直し） */
 .koyomi-ring { margin: 0 0 var(--space-7); }
 .koyomi-ring-stage { position: relative; max-width: 340px; margin: 0 auto; }
 .koyomi-ring svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
-.koyomi-ring-season { fill: none; stroke-width: 6; opacity: 0.35; stroke-linecap: butt; }
-.koyomi-ring-now { fill: none; stroke: var(--koyomi-tone); stroke-width: 6; stroke-linecap: round; }
+.koyomi-ring-season { fill: none; stroke-width: var(--space-3); opacity: 0.35; stroke-linecap: butt; }
+.koyomi-ring-now { fill: none; stroke: var(--koyomi-tone); stroke-width: var(--space-3); stroke-linecap: round; }
 .koyomi-ring-major { stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
 .koyomi-ring-term { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
 .koyomi-ring-kou { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); opacity: 0.6; }
@@ -146,7 +125,7 @@
 .koyomi-ring-date { font-family: var(--font-numeric); font-size: var(--size-sm); color: var(--ink-secondary); }
 .koyomi-ring-date span { margin-left: var(--space-2); color: var(--ink-primary); }
 .koyomi-ring-kind { margin-top: var(--space-4) !important; font-size: var(--size-xs); color: var(--ink-tertiary); letter-spacing: 0.2em; }
-.koyomi-ring-term { font-size: 28px; font-weight: var(--weight-bold); color: var(--ink-primary); letter-spacing: 0.08em; }
+.koyomi-ring-term { font-size: var(--size-xl); font-weight: var(--weight-bold); color: var(--ink-primary); letter-spacing: 0.08em; }
 .koyomi-ring-kou { margin-top: var(--space-3) !important; display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--size-base); color: var(--ink-primary); }
 .koyomi-ring-kou span { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .koyomi-ring-yomi { margin-top: var(--space-1) !important; font-size: var(--size-xs); color: var(--ink-secondary); }
@@ -158,7 +137,7 @@
 .koyomi-ring-shrink { stroke: var(--ink-tertiary); stroke-width: var(--stroke-focus); stroke-linecap: round; opacity: 0.45; }
 .koyomi-ask { margin: 0 0 var(--space-5); text-align: center; }
 .koyomi-ask-kind { margin: 0; font-size: var(--size-xs); letter-spacing: 0.2em; color: var(--ink-tertiary); }
-.koyomi-ask-q { display: block; width: 100%; min-height: var(--tap-min); margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-4); border: 0; background: none; font: inherit; font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.5; color: var(--ink-primary); cursor: pointer; text-wrap: balance; }
-.koyomi-ask-q span { display: inline-block; }
+.koyomi-ask-q.btn { display: block; height: auto; white-space: normal; width: 100%; min-height: var(--tap-min); margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-4); border: 0; background: none; font: inherit; font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.5; color: var(--ink-primary); cursor: pointer; text-wrap: balance; }
+.koyomi-ask-q.btn span { display: inline-block; }
 .koyomi-ask-hint, .koyomi-ask-a { margin: var(--space-1) 0 0; font-size: var(--size-sm); color: var(--ink-secondary); text-wrap: pretty; }
 .koyomi-ask-a { color: var(--ink-primary); }

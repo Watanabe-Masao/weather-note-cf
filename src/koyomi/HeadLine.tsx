@@ -23,7 +23,7 @@ export function HeadLine({ placeName, station, today, onPlace }: { placeName: st
         <b>{placeName}</b>の天気
       </button>
       {label && (
-        <button type="button" className="koyomi-line" onClick={() => setOpen(true)} aria-label={`二十四節気、${label}。暦のカレンダーを開く`}>
+        <button type="button" className="koyomi-line" onClick={() => setOpen(true)} aria-label={`二十四節気、${label}。暦のページを開く`}>
           <KoyomiIcon />
           <span className="koyomi-line-kind">二十四節気</span>
           <span className="koyomi-line-text">{label}</span>

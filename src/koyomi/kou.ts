@@ -3,7 +3,7 @@
 // 2026-12-21 に WebFetch の要約で読み取った。公開の前に人の目で原文と照らす。
 // 日付：天保暦からは候を日付に割り振らなくなった（暦Wiki）。ここでは今の一般の分け方として、太陽の視黄経 5° ごとに区切る
 // （節気の始まり＝初候、+5°＝次候、+10°＝末候）。暦要項には載らないので、画面では「暦の言葉」として名前だけを添え、日付の正本にしない。
-import { MakeTime, SearchSunLongitude, SunPosition } from "astronomy-engine";
+import { MakeTime, SunPosition } from "astronomy-engine";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
 
 export const KOU_SOURCE = "国立天文台 暦Wiki「七十二候」（宝暦暦以降）";
@@ -55,12 +55,4 @@ export function kouOf(date: string) {
   const term = SOLAR_TERMS[Math.floor(k / 3)];
   const [name, yomi] = KOU[term.ja][k % 3];
   return { term: term.ja, part: KOU_PART[k % 3], name, yomi, lon };
-}
-
-/** 次の候の始まる時刻（ms）：今の 5° の区切りの次を探す。 */
-export function nextKouMs(date: string): number | null {
-  const lon = sunLongitude(date);
-  const target = (Math.floor(lon / 5) + 1) * 5 % 360;
-  const t = SearchSunLongitude(target, MakeTime(new Date(Date.parse(`${date}T12:00:00Z`) - JST)), 10);
-  return t ? t.date.getTime() : null;
 }
