@@ -479,7 +479,7 @@ describe("入口と公開の印", () => {
   it("記事の題は catalog の題（入口と同じ字）", () => {
     expect(TOJI.title).toBe(TOJI_TITLE);
   });
-  it("いまは下書き（公開は渡辺さんの OK を受けた PR で）", () => {
-    expect(TOJI_PUBLISHED).toBe(false);
+  it("いまは公開（2026-12-21 渡辺さん「公開へ進めましょう」）", () => {
+    expect(TOJI_PUBLISHED).toBe(true);
   });
 });

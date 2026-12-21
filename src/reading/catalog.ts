@@ -7,8 +7,8 @@
 // 12/21 10:23 渡辺さん「よろしく」の 4 つの守りの 1 つ）：下書きなら dist に記事の文も入口も無い、公開なら両方ある。
 // 公開するのは、渡辺さんの OK を受けた PR で、この印と 2 か所の条件を一緒に変えるときだけ。
 
-/** 冬至の回（第 1 話）を公開したか。文の正本は ./toji.ts（第 8 版）。scripts/reading-drafts.mjs がこの行を読む。 */
-export const TOJI_PUBLISHED = false;
+/** 冬至の回（第 1 話）を公開したか（2026-12-21 19:43 渡辺さん「公開へ進めましょう」）。文の正本は ./toji.ts。scripts/reading-drafts.mjs がこの行を読む。 */
+export const TOJI_PUBLISHED = true;
 
 /** 記事の題。札の入口の字と記事の題の両方がここを読む（手で写すと食い違うため、S33）。 */
 export const TOJI_TITLE = "冬至の前から、夕暮れが遅くなり始めるのはなぜ？";

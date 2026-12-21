@@ -19,7 +19,7 @@ function dist(files: Record<string, string>) {
 
 describe("下書きの記事を本番に出さない見張り", () => {
   it("今のファイルから、印と 4 つの目印が読める", () => {
-    expect(publishedOf(readFileSync("src/reading/catalog.ts", "utf8"))).toBe(false);
+    expect(publishedOf(readFileSync("src/reading/catalog.ts", "utf8"))).toBe(true);
     expect(Object.values(markers).every((v) => typeof v === "string" && v.length > 0)).toBe(true);
   });
   it("印が読めない・目印が読めないときは落とす（空回りしない）", () => {

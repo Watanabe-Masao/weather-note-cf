@@ -109,9 +109,9 @@ export const ReportSheet = suspended("今を記録 β", () => import("../beta/Re
 // 太陽のシート（12/19：日ごとの概要の札を骨組みにそろえた分、最初に読む JS を空ける。開いたときだけ使う）。
 export const SunSheet = suspended("太陽と月", () => import("./SunSheet").then((m) => m.SunSheet));
 export const AirBreakdownSheet = suspended("空気の質の内訳", () => import("./AirBreakdownSheet").then((m) => m.AirBreakdownSheet));
-// 空の読みもの（12/21）：冬至の札の入口から開く読み物。下書きの間は開発の画面だけ（本番の build では塊ごと無い。src/reading/catalog.ts）。
-// 条件は import.meta.env.DEV の字のまま（別のファイルの定数だと build が記事の塊を作る）。公開のときは catalog の印と一緒に外す。
-export const ReadingSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/ReadingSheet").then((m) => m.ReadingSheet)) : null;
+// 空の読みもの（12/21）：冬至の札の入口から開く読み物。公開済み（src/reading/catalog.ts の TOJI_PUBLISHED）。開いたときだけ読む。
+// 次の話を下書きで足すときは、ここを import.meta.env.DEV ? … : null の字に戻す（別のファイルの定数だと build が記事の塊を作る）。
+export const ReadingSheet = suspended("空の読みもの", () => import("../reading/ReadingSheet").then((m) => m.ReadingSheet));
 export const SeasonWalk = suspended("この季節の歩み", () => import("./SeasonWalk").then((m) => m.SeasonWalk), true);
 
 /** 開いたときだけ使うシートを、手が空いたときに先に読む（最初の読み込みには入れない）。失敗しても、開くときにもう一度読む。 */

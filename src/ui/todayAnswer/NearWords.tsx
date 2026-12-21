@@ -146,8 +146,8 @@ export const readingEntryShown = (wordId: string) => ReadingSheet != null && TOJ
 
 function SunTile({ c, wordId, say, note, lead, speech, split, days }: NonNullable<ReturnType<typeof sunCardOf>>) {
   const [reading, setReading] = useState(false);
-  // import.meta.env.DEV の字のまま：本番の build で入口の字ごと消える（下書きの間。公開のときは catalog の印と一緒に外す）。
-  const entry = import.meta.env.DEV && readingEntryShown(wordId);
+  // 公開済み（catalog の TOJI_PUBLISHED）。下書きに戻すときは import.meta.env.DEV && … の字に戻す。
+  const entry = readingEntryShown(wordId);
   return (
     <div className="nw-tile" data-key="sun">
       <FactCard
