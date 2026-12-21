@@ -174,10 +174,10 @@ export const THEME_DOOR: Record<Theme, { fig: ReactNode; caption: string }> = {
         <circle className="rd-dr-sun" cx="170" cy="40" r="5" />
         <path className="rd-dr-arrow" d="M161 108h8m-3-3l3 3-3 3" />
         <T x={40} y={112} k="rd-dt-faint">
-          前の日の出
+          前日の日の出
         </T>
         <T x={280} y={112} k="rd-dt-faint">
-          前の日の入り
+          前日の日の入り
         </T>
         <T x={104} y={88} k="rd-dt-key">
           日の出
@@ -287,8 +287,8 @@ export const THEME_DOOR: Record<Theme, { fig: ReactNode; caption: string }> = {
     fig: (
       <svg viewBox="0 0 320 120" role="img" aria-label="模式図：冬至のころ、朝の日の出はまだ遅くなり、夕方の日の入りはもう遅くなっている">
         {([
-          [96, "朝の日の出", "まだ遅くなる", "rd-dr-clock", -7.5],
-          [224, "夕方の日の入り", "もう遅くなっている", "rd-dr-clock rd-dr-clock-key", 7.5],
+          [96, "日の出", "まだ遅くなっていく", "rd-dr-clock", -7.5],
+          [224, "日の入り", "もう遅くなり始めた", "rd-dr-clock rd-dr-clock-key", 7.5],
         ] as const).map(([x, name, say, k, hx]) => (
           <g key={x} className={k}>
             <circle cx={x} cy="52" r="30" />
@@ -387,5 +387,5 @@ export function TurnsFigure() {
 
 /** 本文の中の図（記事データの k: "fig"）。caption は図の言いたいことの 1 行（本文より先へ言わない）。 */
 export const ARTICLE_FIG: Record<"turns", { fig: ReactNode; caption: string }> = {
-  turns: { fig: <TurnsFigure />, caption: "折り返す日は、別々にやってくる（模式図。帯は本文の言葉が指す範囲）" },
+  turns: { fig: <TurnsFigure />, caption: "折り返す日は、別々にやってくる。帯は本文の言葉が指す範囲（模式図）" },
 };
