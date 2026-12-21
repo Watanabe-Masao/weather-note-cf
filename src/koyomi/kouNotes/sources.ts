@@ -40,3 +40,8 @@ export const JMA_TOKYO_YUKI = "東京管区気象台「南岸低気圧による�
 export const JMA_KIDS_KIRI = "気象庁 はれるんライブラリー「霧ともやと霞の違い」";
 export const TENKI_KIRI = "tenki.jp「霧の正体とは？もや・霞との違い」（2025-05-06）";
 export const HONDA_FUYUME = "Honda Woods「冬芽」";
+// 12/22 啓蟄の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const IMIDAS_KEICHITSU = "imidas 暦・行事「啓蟄」";
+export const KOYOMI_WIKI_KEICHITSU = "国立天文台 暦Wiki「二十四節気の名称 啓蟄」";
+export const NAGOYA_MOMO = "名古屋市熱田区「年中行事の花（3 月）」";
+export const SHIMANE_MONSHIRO = "島根県農業技術センター「モンシロチョウ」";
