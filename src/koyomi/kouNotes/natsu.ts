@@ -342,6 +342,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   桐始結花: {
+    art: {
+      file: "kou-kirinohana",
+      alt: "大きな葉の間に、緑の丸い実をつけた桐の枝",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "花から実へ、桐の夏",
     parts: [
       {
@@ -360,6 +365,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   土潤溽暑: {
+    art: {
+      file: "kou-mushiatsu",
+      alt: "雨のしずくが残る、湿った土と夏草",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "じっとりと、蒸す土",
     parts: [
       {
@@ -378,6 +388,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   大雨時行: {
+    art: {
+      file: "kou-taiu",
+      alt: "向こうの林を白く煙らせて降る、夏の大雨",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "ときどきの、夏の大雨",
     parts: [
       { stage: "情景", text: "ときどき、大雨が降るころ。", sources: [KURASHI] },

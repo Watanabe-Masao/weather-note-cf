@@ -15,6 +15,11 @@ import {
 
 export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
   涼風至: {
+    art: {
+      file: "kou-suzukaze",
+      alt: "穂の出始めた薄と、秋の草花",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "夏の終わりに、涼しい風",
     parts: [
       {
@@ -33,6 +38,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   寒蝉鳴: {
+    art: {
+      file: "kou-higurashi",
+      alt: "木の幹にとまる、ひぐらし",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "夕暮れに、ひぐらしの声",
     parts: [
       {
@@ -51,6 +61,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蒙霧升降: {
+    art: {
+      file: "kou-fukakiri",
+      alt: "山あいの谷に立ちこめる、深い霧",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "立ちこめる、深い霧",
     parts: [
       { stage: "情景", text: "深い霧が、立ちこめるころ。", sources: [KURASHI] },
@@ -65,6 +80,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   綿柎開: {
+    art: {
+      file: "kou-wata",
+      alt: "はじけた実からのぞく白い綿と、綿の花",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "はじけた実から、白い綿",
     parts: [
       {
@@ -83,6 +103,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   天地始粛: {
+    art: {
+      file: "kou-tenchi",
+      alt: "実り始めた田と、山すその里",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "暑さが、少しずつしずまる",
     parts: [
       {
@@ -101,6 +126,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   禾乃登: {
+    art: {
+      file: "kou-minoru",
+      alt: "黄金色に実って穂を垂れる稲",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "穂を垂れる、実りの稲",
     parts: [
       { stage: "情景", text: "稲が実り、穂を垂らすころ。", sources: [KURASHI] },
@@ -115,6 +145,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   草露白: {
+    art: {
+      file: "kou-tsuyu",
+      alt: "露をのせた薄と、秋の野の花",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "草の上に、白い露",
     parts: [
       {
@@ -133,6 +168,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   鶺鴒鳴: {
+    art: {
+      file: "kou-sekirei",
+      alt: "川の石の上で鳴く、せきれい",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "水辺に、せきれいの声",
     parts: [
       {
@@ -151,6 +191,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   玄鳥去: {
+    art: {
+      file: "kou-tsubamesaru",
+      alt: "夕空を南へ渡っていく燕",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "燕を見送る季節",
     parts: [
       {
@@ -169,6 +214,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   雷乃収声: {
+    art: {
+      file: "kou-kaminariosamu",
+      alt: "高く澄んだ秋の空と、薄の野",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "遠のいていく、夏の雷",
     parts: [
       {
@@ -192,6 +242,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蟄虫坏戸: {
+    art: {
+      file: "kou-mushikakure",
+      alt: "落ち葉の土手の穴に、こもる虫",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "土の戸を閉じる、虫たち",
     parts: [
       {
@@ -210,6 +265,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   水始涸: {
+    art: {
+      file: "kou-mizukaruru",
+      alt: "水を落とし、刈り取りの進む秋の田",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "水を落とした、秋の田",
     parts: [
       {
@@ -228,6 +288,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   鴻雁来: {
+    art: {
+      file: "kou-gankitaru",
+      alt: "稲架の並ぶ田の上を、列になって渡る雁",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "北から渡ってくる、雁",
     parts: [
       { stage: "情景", text: "雁が、渡ってくるころ。", sources: [KURASHI] },
@@ -242,6 +307,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   菊花開: {
+    art: {
+      file: "kou-kiku",
+      alt: "秋の野に咲く、黄色と薄紅の菊",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "秋の庭に、菊の花",
     parts: [
       { stage: "情景", text: "菊の花が、咲き始めるころ。", sources: [KURASHI] },
@@ -257,6 +327,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
   },
   // 12/22 渡辺さんの見本「72 本の小さな自然誌」の形（節に小見出し、題材を資料から広げる）。
   蟋蟀在戸: {
+    art: {
+      file: "kou-kirigirisu",
+      alt: "古い家の戸口の石に、こおろぎ",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "秋の声が、戸口まで",
     parts: [
       {
@@ -295,6 +370,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   霜始降: {
+    art: {
+      file: "kou-shimo",
+      alt: "霜の降りた草と落ち葉",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "山里に、初めての霜",
     parts: [
       {
@@ -313,6 +393,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   霎時施: {
+    art: {
+      file: "kou-kosame",
+      alt: "色づき始めた林に、静かに降る小雨",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "ときどきの、秋の小雨",
     parts: [
       { stage: "情景", text: "ときどき、小雨が降るころ。", sources: [KURASHI] },
@@ -327,6 +412,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   楓蔦黄: {
+    art: {
+      file: "kou-momiji",
+      alt: "赤や黄に色づいた楓と、幹をはう蔦",
+      credit: "ChatGPT（AI 生成）",
+    },
     head: "色づく、楓と蔦",
     parts: [
       { stage: "情景", text: "楓や蔦の葉が、色づくころ。", sources: [KURASHI] },
