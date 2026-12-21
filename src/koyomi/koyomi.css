@@ -212,7 +212,7 @@
 .koyomi-thread-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); margin-top: var(--space-7); }
 .koyomi-thread-cell, .btn.quiet.koyomi-thread-cell { display: grid; justify-items: center; align-content: start; gap: var(--space-2); height: auto; padding: var(--space-3) 0; white-space: normal; color: var(--ink-primary); }
 .koyomi-thread-cell img, .koyomi-thread-cell i { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: var(--surface-inset); }
-.koyomi-thread-cell[data-now] img { outline: var(--stroke-hair) solid var(--season-light); outline-offset: 3px; }
+.koyomi-thread-cell[data-now] img { outline: calc(var(--stroke-hair) / 2) solid var(--season-light); outline-offset: 1.5px; }
 .koyomi-thread-cell[data-end] i { background: none; border: var(--stroke-hair) dashed var(--ink-tertiary); }
 .koyomi-thread-cell b { font-size: var(--size-xs); font-weight: var(--weight-bold); }
 .koyomi-thread-cell small { font-size: var(--size-xs); color: var(--ink-tertiary); font-weight: var(--weight-regular); }
@@ -271,7 +271,7 @@
 .btn.quiet.koyomi-index-kou[data-dim] { opacity: 0.3; }
 .btn.quiet.koyomi-index-kou[data-now] { border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-md); }
 .koyomi-index-kou img, .koyomi-index-noart { flex: none; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--surface-inset); }
-.koyomi-index[data-thread] .koyomi-index-kou:not([data-dim]) img { outline: var(--stroke-hair) solid var(--season-light); outline-offset: 3px; } /* 選んだ糸の候：挿絵の外に少しあけて細い線（糸の枠の「この候」と同じ） */
+.koyomi-index[data-thread] .koyomi-index-kou:not([data-dim]) img { outline: calc(var(--stroke-hair) / 2) solid var(--season-light); outline-offset: 1.5px; } /* 選んだ糸の候：挿絵の外に少しあけて細い線（糸の枠の「この候」と同じ） */
 .koyomi-index-kou > span:not(.koyomi-index-threads) { flex: 1; display: grid; }
 .koyomi-index-kou small { font-size: var(--size-xs); color: var(--ink-tertiary); font-weight: var(--weight-regular); }
 .koyomi-index-kou b { font-size: var(--size-base); font-weight: var(--weight-regular); }
