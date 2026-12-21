@@ -144,7 +144,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       alt: "枯れた葦に囲まれ、一面に厚い氷の張った沢",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "厚い氷の下に、水",
+    head: "音の消えた、冬の沢",
     turn: "土の下で動きはじめた水の上で、地上の氷は厚くなっていきます。",
     parts: [
       {

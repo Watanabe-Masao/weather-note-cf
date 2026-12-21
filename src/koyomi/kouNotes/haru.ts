@@ -417,7 +417,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       {
         stage: "発見",
         text: "春の虹は淡く、消えやすいものとされます。\n季節が進むにつれ、少しずつ、はっきり見えるようになるといいます。",
-        sources: [KURASHI, KOYOMI_WIKI],
+        sources: [KURASHI],
       },
     ],
     origin: { text: SAME, sources: [KOYOMI_WIKI] },
@@ -466,7 +466,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "霜が降りなくなり、苗代で稲の苗が育つころ。\n苗代に、短い苗がぎっしりと並んでいます。\n朝の葉先に光っているのは、霜ではなく、露の玉です。",
+        text: "霜が降りなくなり、苗代で稲の苗が育つころ。\n苗代に、短い苗がぎっしりと並んでいます。\n朝の葉先に光っているのは、霜ではなく、水の玉です。",
         sources: [KURASHI],
       },
       {

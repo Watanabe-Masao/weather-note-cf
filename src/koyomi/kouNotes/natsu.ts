@@ -19,6 +19,7 @@ import {
   WN_HOTARU_HIKARI,
   WN_TAKE,
   YAMATOUTA_KANAJO,
+  WN_TSUYU,
 } from "./sources";
 
 export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
@@ -69,8 +70,8 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "畑の土をほぐすみみずは、ふだんは土の中にいます。\nその姿に気づくのは、たいてい雨のあとです。",
-        sources: [KURASHI],
+        text: "畑の土をほぐすみみずは、ふだんは土の中にいます。\n地上でその姿をよく見かけるのは、雨の日や、雨のあとです。",
+        sources: [KURASHI, LS_WORM],
       },
       {
         stage: "科学",
@@ -154,7 +155,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "紅花が、咲きほこるころ。\n畑一面の紅花は、咲きはじめは黄色です。\n日がたつにつれて、花の先から赤みが差していきます。",
+        text: "紅花が、咲きほこるころ。\n畑の紅花は、咲きはじめは黄色です。\n日がたつにつれて、花びらの根もとから赤みが差していきます。",
         sources: [KURASHI],
       },
       {
@@ -279,7 +280,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       {
         stage: "発見",
         text: "「梅雨」という言葉には、梅の字が入っています。\nその雨の季節に、梅の実が色づいていきます。",
-        sources: [KURASHI],
+        sources: [KURASHI, WN_TSUYU],
       },
     ],
     origin: { text: "中国の暦では、ここは「反舌無声」、鳥が鳴かなくなる候でした。\n貞享暦では「梅始黄」、宝暦暦で「梅子黄」と字が替わりました。", sources: [KOYOMI_WIKI] },
@@ -351,7 +352,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "半夏（はんげ）が、生え始めるころ。\n田の畦や畑の隅に、細い葉と、筒のような緑の花が、ひょろりと立っています。\n足を止めないと、見過ごしてしまう草です。",
+        text: "半夏（はんげ）が、生え始めるころ。\n田の畦や畑の隅に、三枚に分かれた葉と、緑の筒に包まれた花が、ひょろりと立っています。\n足を止めないと、見過ごしてしまう草です。",
         sources: [KURASHI],
       },
       {
@@ -467,7 +468,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "桐の花が、実を結び始めるころ。\n大きな葉の陰に、緑の丸い実が房になって下がっています。\n春に、紫の花が咲いていた所です。",
+        text: "桐の花が、実を結び始めるころ。\n大きな葉の陰に、緑の実が房になって下がっています。\n春に、紫の花が咲いていた所です。",
         sources: [KURASHI],
       },
       {

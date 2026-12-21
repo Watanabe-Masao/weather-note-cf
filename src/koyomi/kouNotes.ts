@@ -18,6 +18,7 @@ import { KOU_NOTES_HARU } from "./kouNotes/haru";
 import { KOU_NOTES_KAN } from "./kouNotes/kan";
 import { KOU_NOTES_NATSU } from "./kouNotes/natsu";
 import {
+  AKITA_MUGI,
   KINDAI_YAKUSOU,
   KOYOMI_WIKI,
   KURASHI,
@@ -155,14 +156,14 @@ const TOJI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "雪の下で、麦はもう伸び始めています。\n暦は、その見えないところを書き留めました。",
-        sources: [KURASHI],
+        text: "雪の下には、秋にまかれた麦があります。\n暦は、その見えないところを書き留めました。",
+        sources: [KURASHI, AKITA_MUGI],
       },
       {
         stage: "科学",
         title: "雪は、冷たい布団",
-        text: "雪は冷たいものですが、厚く積もった雪は熱を伝えにくく、外の冷たい空気と土とのあいだを隔てます。\nそのため雪の下では、麦の葉が、冷え込む夜の空気から守られます。根や、土の中の小さな生きもののすみかも、雪のない畑とは違ってきます。\n雪の下で麦が伸びるという暦の言葉は、雪のこの働きとも重なっています。",
-        sources: [NARO_YUKI],
+        text: "雪は冷たいものですが、厚く積もった雪は熱を伝えにくく、外の冷たい空気と土とのあいだを隔てます。\nそのため雪の下では、麦の葉が、冷え込む夜の空気から守られます。根や、土の中の小さな生きもののすみかも、雪のない畑とは違ってきます。\n雪の多い土地の麦は、その下で休みながら、春を待ちます。",
+        sources: [NARO_YUKI, AKITA_MUGI],
       },
       {
         stage: "暮らし",

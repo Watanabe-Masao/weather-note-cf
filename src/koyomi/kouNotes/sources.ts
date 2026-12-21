@@ -5,6 +5,9 @@ export const KURASHI = "暮らし歳時記「七十二候」";
 export const SAME_NAME =
   "中国の暦のころから、名前は変わっていません。";
 // 12/22 編集レビューの直しで足した資料（原文を WebFetch で読んだ）。
+/** 秋にまいた麦が、雪の下で休んで冬を越すこと（2026-12-22 出典の照合 ⑤）。 */
+export const AKITA_MUGI = "秋田県農業試験場 高橋裕則ほか「根雪期間 0 日の特徴的な気象が小麦品種「ネバリゴシ」の生育・収量に及ぼした影響」（東北農業研究 74 号、2021）";
+export const WN_TSUYU = "ウェザーニュース「「梅雨」だけじゃない!? “季節の案内役”の梅が刻む「梅暦」」（2026-06-09）";
 export const HONDA_SAKE = "Honda 釣り図鑑「シロザケ」";
 export const JMA_KAMINARI = "気象庁「雷検知数の季節的特徴」";
 export const ZENNOH_MUGI = "全農 営農情報「麦踏み」";

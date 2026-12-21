@@ -82,7 +82,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "水仙が咲き、香りを放つころ。\n冬枯れの庭の隅で、細い葉のあいだに、白い花がうつむいています。\n近くを通ると、香りのほうが先に届きます。",
+        text: "水仙が咲き、香りを放つころ。\n庭の隅で、細い葉のあいだに、白い花がうつむいています。\n近くを通ると、香りのほうが先に届きます。",
         sources: [KURASHI],
       },
       {
@@ -93,7 +93,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       {
         stage: "暮らし",
         title: "ニラに似た葉",
-        text: "水仙は、食べられない草です。\n葉がニラによく似ていて、取り違えて食べ、食中毒になる人が少なくありません。",
+        text: "水仙は、毒のある草です。\n葉がニラによく似ていて、取り違えて食べ、食中毒になる人が少なくありません。",
         sources: [MHLW_SUISEN],
       },
     ],
@@ -214,7 +214,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "熊が、穴にこもって冬ごもりするころ。\n山の木々はすっかり葉を落とし、斜面に雪が積もりはじめます。\n岩のすき間の奥は、外から見ても分からないほど静かです。",
+        text: "熊が、穴にこもって冬ごもりするころ。\n山の木々はすっかり葉を落とし、斜面に雪が積もりはじめます。\n穴の奥は、外から見ても分からないほど静かです。",
         sources: [KURASHI],
       },
       {
@@ -255,7 +255,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "生まれた川のにおい",
-        text: "秋、川へ帰ってきたシロザケのうち、およそ九割は、生まれた川を選んで上るとする研究があります。\n川ごとのにおいを嗅ぎ分けて帰る、という考えが、長く調べられてきました。",
+        text: "秋、川へ帰ってきたシロザケのうち、およそ九割は、生まれた川を選んで上るといわれています。\n川ごとのにおいを嗅ぎ分けて帰る、という考えが、長く調べられてきました。",
         sources: [HOKUDAI_SAKE],
       },
     ],
