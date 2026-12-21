@@ -58,7 +58,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "ひぐらしが、カナカナと鳴き始めるころ。\n日が傾くころ、林の奥から、カナカナと声が届きます。\n昼の蝉が静まったあとに、よく通る声です。",
+        text: "ひぐらしが、カナカナと鳴き始めるころ。\n日が傾くころ、林の奥から、澄んだ声が届きます。\n昼の蝉が静まったあとに、よく通る声です。",
         sources: [KURASHI],
       },
       {
@@ -108,7 +108,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "綿の実が開き、白い綿がのぞき始めるころ。\n畑の綿の木で、茶色くなった実がはじけ、白い綿がこぼれ出ています。\n指で触れると、ふわりとへこみます。",
+        text: "綿の実が開き、白い綿がのぞき始めるころ。\n畑の綿の木で、茶色くなった実がはじけ、白いものがこぼれ出ています。\n指で触れると、ふわりとへこみます。",
         sources: [KURASHI],
       },
       {
@@ -192,7 +192,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "草に降りた露が、白く光って見えるころ。\n朝の草むらが、一面に白く光っています。\n歩いたあとの草だけ、露が落ちて、緑の筋になっています。",
+        text: "草に降りた露が、白く光って見えるころ。\n朝の草むらが、ひと晩のうちに、細かな水の粒で覆われています。\n歩いたあとの草だけ、露が落ちて、緑の筋になっています。",
         sources: [KURASHI],
       },
       {

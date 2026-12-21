@@ -123,7 +123,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "雪がしっとりとした春の雨に変わり、大地が潤い始めるころ。\n霜で白かった畑の土が、雨のあと、黒くしっとりと色を変えています。\n歩いたあとに、足跡がやわらかく残ります。",
+        text: "雪がしっとりとした春の雨に変わり、大地が潤い始めるころ。\n霜で白かった畑の土が、雨のあと、黒く湿った色に変わっています。\n歩いたあとに、足跡がやわらかく残ります。",
         sources: [KURASHI],
       },
       {
@@ -495,7 +495,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "牡丹が、大きな花を咲かせるころ。\n重なり合った花びらが、自分の重みで少しうつむいています。\n風が吹くと、大きな花がゆっくりと揺れます。",
+        text: "牡丹が、大きな花を咲かせるころ。\n重なり合った花びらが、自分の重みで少しうつむいています。\n風が吹くと、花がゆっくりと揺れます。",
         sources: [KURASHI],
       },
       {
