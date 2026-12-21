@@ -1,7 +1,15 @@
 // 候の話：立春から穀雨までの候（下書き、12/22 渡辺さん「残りのものも下書きを進めて」）。立春・雨水・啓蟄は暮らし歳時記の説明の原文を写して読み、春分・清明・穀雨は要約で読んだ（natsu.ts の頭と同じ）。
 // 決まりと資料の読み方は kan.ts の頭と同じ（情景・発見・暮らし＝暮らし歳時記、文化・歴史＝暦Wiki の表）。
 import type { KouNote } from "../kouNotes";
-import { KOYOMI_WIKI, KURASHI, SAME_NAME as SAME } from "./sources";
+import {
+  JMA_SEIBUTSU,
+  KOYOMI_WIKI,
+  KURASHI,
+  SAME_NAME as SAME,
+  SUNTORY_UGUISU,
+  TENKI_UO,
+  YAMATOUTA_MICHIZANE,
+} from "./sources";
 
 export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
   東風解凍: {
@@ -21,6 +29,16 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         stage: "発見",
         text: "「東風」は「こち」とも読み、春風を表す言葉です。\n暦の上の春は、風から始まります。",
         sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        title: "東風吹かば",
+        text: "東風は、春を運ぶ風として歌にも詠まれてきました。\n［歌］\n都を離れて遠くへ移されるとき、家の梅の花を見て詠んだ歌です。東の風が吹いたら、香りを届けておくれ。主がいなくても、春を忘れずに咲いておくれ、と。",
+        verse: {
+          lines: ["こちふかば", "匂ひおこせよ", "梅の花", "あるじなしとて", "春をわするな"],
+          by: "菅原道真（拾遺和歌集）",
+        },
+        sources: [YAMATOUTA_MICHIZANE],
       },
     ],
     origin: { text: SAME, sources: [KOYOMI_WIKI] },
@@ -45,6 +63,18 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         text: "春の訪れを告げる鶯は、「春告鳥（はるつげどり）」とも呼ばれます。",
         sources: [KURASHI],
       },
+      {
+        stage: "科学",
+        title: "春の歌と、冬の声",
+        text: "「ホーホケキョ」は、鶯のさえずりです。ホーは吸う息、ホケキョは吐く息。胸をいっぱいにふくらませて鳴きます。\n秋や冬、山から平地へ下りてきた鶯は、「チャッ、チャッ」と短く鳴くだけです。\n羽の色は、緑というより暗い緑茶色。いつもやぶに隠れていて、声ははっきり聞こえても、姿はなかなか見えません。",
+        sources: [SUNTORY_UGUISU],
+      },
+      {
+        stage: "文化・歴史",
+        title: "初鳴きの記録",
+        text: "気象台は、鶯の初鳴きのような生きものの季節も、長く観測していました。\n2021年からは、生物季節の観測は梅や桜など植物の六つに絞られ、鶯の初鳴きは気象台の記録から外れています。\n今年はじめての声を聞いた日は、自分の暦に書き留めておくのもよさそうです。",
+        sources: [JMA_SEIBUTSU],
+      },
     ],
     origin: { text: "中国の暦では、ここは「蟄虫始振」、冬ごもりの虫が動き始める候でした。\n貞享暦では「梅花乃芳」、梅の花が香る候に。\n宝暦暦で、今の鶯の候になりました。", sources: [KOYOMI_WIKI] },
     tie: "鶯",
@@ -67,6 +97,12 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         stage: "発見",
         text: "春先の、薄く張る氷を「薄氷」と呼びます。\n凍っては解ける、その行き来が春の入口です。",
         sources: [KURASHI],
+      },
+      {
+        stage: "科学",
+        title: "氷の下の冬ごし",
+        text: "大寒の「水沢腹堅」で見たように、氷の下の水は、凍らずに残っています。\n池のコイやフナは、冬のあいだ体の働きを落とし、ほとんど餌を食べずに、水の深いところでじっと過ごします。\n水がぬるみはじめると、深いところから浅いところへ、餌を探して動き出します。",
+        sources: [TENKI_UO],
       },
     ],
     origin: { text: SAME, sources: [KOYOMI_WIKI] },

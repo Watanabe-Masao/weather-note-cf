@@ -30,3 +30,7 @@ export const WTAMU_ICE = "West Texas A&M Univ.「Why does ice form on the top of
 export const TENKI_UO = "tenki.jp「冬の間の魚たちのしのぎ・魚上氷」（2017-02-13）";
 export const JK_KAN = "ジャパンナレッジ「季節のことば 寒の入り」";
 export const YAMANASHI_TOU = "山梨県畜産試験場「点灯調整による産卵時間の集中化」";
+// 12/22 立春の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const YAMATOUTA_MICHIZANE = "千人万首「菅原道真」（拾遺集 1006）";
+export const SUNTORY_UGUISU = "サントリーの愛鳥活動「日本の鳥百科 ウグイス」";
+export const JMA_SEIBUTSU = "気象庁「生物季節観測の種目・現象の変更について」（2020-11-10）";
