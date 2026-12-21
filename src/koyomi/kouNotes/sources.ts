@@ -55,3 +55,9 @@ export const WN_TSUBAME = "ウェザーニュース「意外と知らないツ�
 export const BR_MAGAN = "バードリサーチ 鳥類生態図鑑「マガン」";
 export const JMA_FUKUOKA_NIJI = "福岡管区気象台 はれるんの解説資料（harerun0095）「虹」";
 export const WN_NIJI = "ウェザーニュース「太陽が高い夏は昼に虹が見えない? 虹の狙いどきは」（2026-07）";
+// 12/22 穀雨の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const EIC_YOSHI = "環境イノベーション情報機構 環境用語集「ヨシ」";
+export const TENKI_YOSHI = "tenki.jp「葦はよいもの悪いもの? 七十二候・葭始生」（2016-04-21）";
+export const TENKI_88YA = "tenki.jp「2026年の八十八夜はいつ? 気象が生み出す新茶のおいしさと季節の楽しみ方を紹介」（2026-05-01）";
+export const NDL_BOTAN = "国立国会図書館 錦絵でたのしむ江戸の名所・花「牡丹」";
+export const WN_BOTAN = "ウェザーニュース「見分けられる?これからの季節を彩る牡丹と芍薬」（2026-05）";
