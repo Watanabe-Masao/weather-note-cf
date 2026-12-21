@@ -47,3 +47,14 @@ describe("節気・いまへ移した話", () => {
     expect(SEKKI_NOTES["小雪"].some((p) => p.from === "虹蔵不見")).toBe(true);
   });
 });
+
+describe("前の候からの一行（turn）", () => {
+  it("糸の始まりの候には無く、ある候は糸の 2 つ目より後", () => {
+    for (const [name, n] of Object.entries(KOU_NOTES)) {
+      if (!n.turn) continue;
+      expect([name, threadsOf(name).some((t) => prevInThread(t, name) !== null)]).toEqual([name, true]);
+      expect(/℃/.test(n.turn)).toBe(false);
+    }
+    expect(KOU_NOTES["雉始雊"].turn).toBeUndefined();
+  });
+});
