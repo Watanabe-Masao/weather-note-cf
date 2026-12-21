@@ -18,7 +18,8 @@ import { Button, IconButton } from "../ui/kit";
 import { ReadingSheet } from "../ui/lazyScreens";
 import { ModalSheet } from "../ui/ModalSheet";
 import { SEASON_VAR, YearBand, YearGrid } from "./KoyomiFigures";
-import { NowCard } from "./KoyomiNowCard";
+import { KoyomiRing } from "./KoyomiRing";
+import type { Where } from "../../shared/dayParts";
 import { CALENDAR_YEARS, type KoyomiDay, koyomiNow, meteoSeasonEnd, SEASON_START_MEANING, SEASON_START_TERM, termsOfYear } from "./koyomiNow";
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
@@ -40,7 +41,7 @@ function Head({ n, kicker, title }: { n: string; kicker: string; title: string }
 
 type Picked = { el: Element; kind: "day"; d: KoyomiDay } | { el: Element; kind: "term"; ja: string; date: string; at: string };
 
-export function KoyomiSheet({ today, onClose }: { today: string; onClose: () => void }) {
+export function KoyomiSheet({ today, station, placeName, onClose }: { today: string; station: Where; placeName: string; onClose: () => void }) {
   const now = useMemo(() => koyomiNow(today), [today]);
   const first = CALENDAR_YEARS[0];
   const last = CALENDAR_YEARS[CALENDAR_YEARS.length - 1];
@@ -56,8 +57,7 @@ export function KoyomiSheet({ today, onClose }: { today: string; onClose: () => 
 
   return (
     <ModalSheet title="暦のカレンダー" onClose={onClose} className="koyomi-sheet" size="fit">
-      <Head n="01" kicker="現在地" title="今日の暦と次の節気" />
-      {now.kind === "ok" && <NowCard now={now} today={today} />}
+      <KoyomiRing today={today} station={station} placeName={placeName} />
 
       <div className="koyomi-year">
         <IconButton label="前の年" size="sm" onClick={() => go(year - 1)} disabled={year <= first}>

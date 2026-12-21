@@ -8,9 +8,10 @@ import { useMemo, useState } from "react";
 import { KoyomiIcon, PinIcon } from "../ui/icons";
 import { KoyomiSheet } from "../ui/lazyScreens";
 import { koyomiNow } from "./koyomiNow";
+import type { Where } from "../../shared/dayParts";
 import "./koyomi.css";
 
-export function HeadLine({ placeName, today, onPlace }: { placeName: string; today: string; onPlace: () => void }) {
+export function HeadLine({ placeName, station, today, onPlace }: { placeName: string; station: Where; today: string; onPlace: () => void }) {
   const now = useMemo(() => koyomiNow(today), [today]);
   const [open, setOpen] = useState(false);
   // 「高知の天気」のすぐ右なので、節気の名前だけだと天気（大雪＝おおゆき）に読める（12/21 渡辺さん）。前に「二十四節気」と言う。
@@ -29,7 +30,7 @@ export function HeadLine({ placeName, today, onPlace }: { placeName: string; tod
           <span className="koyomi-line-go" aria-hidden>›</span>
         </button>
       )}
-      {open && <KoyomiSheet today={today} onClose={() => setOpen(false)} />}
+      {open && <KoyomiSheet today={today} station={station} placeName={placeName} onClose={() => setOpen(false)} />}
     </div>
   );
 }

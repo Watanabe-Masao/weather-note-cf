@@ -436,7 +436,7 @@ export function App(_: { theme?: string } = {}) {
       )}
       {/* どこの天気か（11/29 見本 B、押すと設定）と今日の暦（12/21、押すと暦のカレンダー）：見出しの下に 1 行。 */}
       {!full && (
-        <HeadLine placeName={placeName} today={today} onPlace={() => setSettings(true)} />
+        <HeadLine placeName={placeName} station={view.station} today={today} onPlace={() => setSettings(true)} />
       )}
 
       {!full && (
