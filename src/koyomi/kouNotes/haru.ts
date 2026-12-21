@@ -214,9 +214,14 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "つぼみの多い枝に、ひとつ咲いた桃の花",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "ほころぶ、桃の花",
+    head: "花が咲くことを、笑うと書く",
+    turn: "雪間のふきのとうのあと、桃の花がほころびます。",
     parts: [
-      { stage: "情景", text: "桃の花が、咲き始めるころ。", sources: [KURASHI] },
+      {
+        stage: "情景",
+        text: "桃の花が、咲き始めるころ。",
+        sources: [KURASHI],
+      },
       {
         stage: "発見",
         text: "名前では、花が咲くことを「笑う」と書きます。\n春の山を「山笑う」と言うのも、同じ見立てです。",
@@ -225,11 +230,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       {
         stage: "文化・歴史",
         title: "邪気を払う花",
-        text: "桃は古代の中国から、邪気を払う神聖な木として大切にされてきました。\n三月三日の節句が「桃の節句」と呼ばれるのも、この花の力にあやかって、春を迎える行事だったからです。",
+        text: "桃は古代の中国から、邪気を払う木として大切にされてきました。\n三月三日の節句は、「桃の節句」とも呼ばれます。",
         sources: [NAGOYA_MOMO],
       },
     ],
-    origin: { text: "中国の暦では、ここは「倉庚鳴」、鳥が鳴く候でした。\n貞享暦では「寒雨間熟」。宝暦暦で桃の候になりました。\n中国の暦の「桃始華」の「華」を、日本の暦は「笑」と書いています。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦では、ここは「倉庚鳴」、鳥が鳴く候でした。貞享暦では「寒雨間熟」。宝暦暦で桃の候になりました。\n中国の暦の「桃始華」の「華」を、日本の暦は「笑」と書いています。", sources: [KOYOMI_WIKI] },
     tie: "笑",
     checked: "2026-12-22",
   },
@@ -293,16 +298,26 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "つぼみの間に、咲き始めた桜の花",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "桜の、咲きはじめ",
+    head: "桜の名前を持つ、ただ一つの候",
+    turn: "桃に続いて、桜が咲きはじめます。",
     parts: [
-      { stage: "情景", text: "桜が、咲き始めるころ。", sources: [KURASHI] },
+      {
+        stage: "情景",
+        text: "桜が、咲き始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "今の七十二候で、桜の名前を持つのはこの候だけです。\n江戸時代の貞享暦では、桜と桃が一つの候に並んでいました（桜始開桃始笑）。",
+        sources: [KOYOMI_WIKI],
+      },
       {
         stage: "暮らし",
         text: "桜前線の北上を待ち、お花見の季節がやってきます。",
         sources: [KURASHI],
       },
     ],
-    origin: { text: "中国の暦でも、江戸時代の貞享暦でも、ここは雷の候（雷乃発声）でした。\n貞享暦は次の候に「桜始開桃始笑」と桜と桃を並べ、宝暦暦で桜をここへ、雷を次の候へ移しました。\n今の七十二候で桜の名前を持つのは、この候だけです。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦でも、江戸時代の貞享暦でも、ここは雷の候（雷乃発声）でした。\n宝暦暦で桜をここへ、雷を次の候へ移しました。", sources: [KOYOMI_WIKI] },
     tie: "桜",
     checked: "2026-12-22",
   },
@@ -478,7 +493,8 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "大きく開いた薄紅の牡丹の花とつぼみ",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "大きくひらく、牡丹の花",
+    head: "春の候の、最後の花",
+    turn: "桜のあと、春の候は大きな牡丹の花で終わります。",
     parts: [
       {
         stage: "情景",
@@ -487,19 +503,13 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "牡丹は、「百花の王」と呼ばれます。\n春の候は、この大きな花で終わります。",
-        sources: [KURASHI],
-      },
-      {
-        stage: "科学",
-        title: "牡丹は木、芍薬は草",
-        text: "よく似た花の芍薬は草ですが、牡丹は背の低い木です。\n芍薬はまっすぐ伸び、牡丹は枝分かれして横へ広がります。「立てば芍薬、座れば牡丹」という言葉は、この姿の違いから生まれたのかもしれません。",
-        sources: [WN_BOTAN],
+        text: "牡丹は、「百花の王」と呼ばれます。\nよく似た花の芍薬は草ですが、牡丹は背の低い木です。",
+        sources: [KURASHI, WN_BOTAN],
       },
       {
         stage: "文化・歴史",
         title: "薬の木から、花の王へ",
-        text: "牡丹は、中国の生まれです。日本には奈良時代、薬の木として渡ってきました。\n江戸時代になると、見て楽しむ花として庶民にまで広がり、元禄から宝永のころには大はやりします。三百をこえる種類の牡丹を載せた園芸の本も出ました。",
+        text: "牡丹は、中国の生まれです。日本には奈良時代、薬の木として渡ってきました。\n江戸時代になると、見て楽しむ花として庶民にまで広がり、三百をこえる種類の牡丹を載せた園芸の本も出ました。",
         sources: [NDL_BOTAN],
       },
     ],

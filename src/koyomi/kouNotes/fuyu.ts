@@ -22,18 +22,23 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       alt: "薄紅の花を開いた、山茶花の枝",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "冬の入口に、山茶花",
+    head: "花びらで散る、山茶花",
+    turn: "色づいた葉が落ちるころ、冬の入口に山茶花が咲きます。",
     parts: [
-      { stage: "情景", text: "山茶花が、咲き始めるころ。", sources: [KURASHI] },
+      {
+        stage: "情景",
+        text: "山茶花が、咲き始めるころ。",
+        sources: [KURASHI],
+      },
       {
         stage: "発見",
-        text: "名前の読みは「つばき」。ここでは山茶花のことです。\n椿と混同されがちですが、先に咲くのは山茶花。",
-        sources: [KURASHI, KOYOMI_WIKI],
+        text: "名前の読みは「つばき」。ここでは山茶花のことです。\n椿は花の頭ごとぽとりと落ち、山茶花は花びらが一枚ずつはらはらと散ります。",
+        sources: [KURASHI, KOYOMI_WIKI, WN_SAZANKA],
       },
       {
         stage: "科学",
-        title: "花びらで散るか、花ごと落ちるか",
-        text: "山茶花と椿は、どちらもツバキの仲間です。花の季節に見分けやすいのは、花の終わり方。椿は花の頭ごとぽとりと落ち、山茶花は花びらが一枚ずつはらはらと散ります。\n山茶花の花びらは平たく薄く、香りがあります。ただ、山茶花の仲間には咲く時期の違う品種のまとまりがあり、冬のあいだは椿と花の季節が重なることもあります。",
+        title: "ツバキの仲間",
+        text: "山茶花と椿は、どちらもツバキの仲間です。\n山茶花の仲間には咲く時期の違う品種のまとまりがあり、冬のあいだは椿と花の季節が重なることもあります。",
         sources: [WN_SAZANKA],
       },
     ],
@@ -78,6 +83,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "金の盃に見立てた、水仙",
+    turn: "山茶花に続いて、水仙が香ります。",
     parts: [
       {
         stage: "情景",
@@ -92,7 +98,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       {
         stage: "暮らし",
         title: "ニラに似た葉",
-        text: "水仙は、葉がニラによく似ています。間違えて食べ、食中毒になる人が少なくありません。食べられる草か迷ったら、食べないこと。水仙は、香りと花を楽しむ草です。",
+        text: "水仙は、葉がニラによく似ています。間違えて食べ、食中毒になる人が少なくありません。食べられる草か迷ったら、食べないこと。",
         sources: [MHLW_SUISEN],
       },
     ],
@@ -152,7 +158,8 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       alt: "黄色く色づいた、橘の実",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "冬へ向かう庭に、黄色い実",
+    head: "冬にも葉を茂らせる、橘",
+    turn: "冬の花のあと、庭の橘の実が色づきます。",
     parts: [
       {
         stage: "情景",
@@ -161,13 +168,13 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "橘は、永遠の象徴とされてきました。",
-        sources: [KURASHI],
+        text: "橘は、寒い季節にも葉を茂らせ、よく実をつけます。\nその姿から、長寿のしるしのめでたい木として伝えられてきました。",
+        sources: [ENV_TACHIBANA],
       },
       {
         stage: "文化・歴史",
         title: "右近の橘",
-        text: "橘は、和歌山から九州の海に近い山地に自生する、日本固有のミカンの仲間です。\n京都御所の紫宸殿には「右近の橘」が植えられています。寒い季節にも葉を茂らせ、よく実をつける姿から、長寿のしるしのめでたい木として伝えられてきました。",
+        text: "橘は、和歌山から九州の海に近い山地に自生する、日本固有のミカンの仲間です。\n京都御所の紫宸殿には「右近の橘」が植えられています。",
         sources: [ENV_TACHIBANA],
       },
     ],

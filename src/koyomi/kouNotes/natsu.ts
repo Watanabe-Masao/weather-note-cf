@@ -146,19 +146,18 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "黄色から紅に色づく紅花の花",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "咲きほこる、紅花",
+    head: "山形から、京都へ",
+    turn: "牡丹の春が過ぎ、初夏の畑に紅花が咲きます。",
     parts: [
-      { stage: "情景", text: "紅花が、咲きほこるころ。", sources: [KURASHI] },
       {
-        stage: "発見",
-        text: "紅花は染料や口紅になり、大切にされてきました。",
+        stage: "情景",
+        text: "紅花が、咲きほこるころ。",
         sources: [KURASHI],
       },
       {
-        stage: "文化・歴史",
-        title: "山形から、京都へ",
+        stage: "発見",
         text: "紅花は、古くから染めものや口紅のもとに使われてきました。\n江戸時代、全国でも指折りの産地だった山形からは、「最上紅花」が京都へ送られていました。",
-        sources: [MAFF_BENIBANA],
+        sources: [KURASHI, MAFF_BENIBANA],
       },
     ],
     origin: { text: "中国の暦では、ここは「靡草死」、なびく細い草が枯れる候でした。\n貞享暦で、日本の暦は枯れる草の候を、咲く花の候に替えました。", sources: [KOYOMI_WIKI] },
@@ -261,7 +260,8 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "黄色く色づいた梅の実のなる枝",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "黄色みを帯びる、梅の実",
+    head: "青い梅が、少しずつ黄色く",
+    turn: "紅花の咲くころ、梅の実は黄色みを帯びていきます。",
     parts: [
       {
         stage: "情景",
@@ -307,7 +307,8 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "水辺に咲く紫の花菖蒲",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "水辺に、花菖蒲",
+    head: "あやめと読む、花菖蒲",
+    turn: "梅の実が熟すころ、水辺に花菖蒲が咲きます。",
     parts: [
       {
         stage: "情景",
@@ -322,7 +323,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       {
         stage: "文化・歴史",
         title: "江戸の、花菖蒲",
-        text: "花菖蒲には、江戸・肥後・伊勢の三つの系統があります。\n江戸時代の終わり、自らを菖翁と名のった旗本の松平定朝は、六十年あまりをかけて新しい花を生み出しました。天保のころには、堀切が花菖蒲の名所として知られ、錦絵にも描かれます。",
+        text: "花菖蒲には、江戸・肥後・伊勢の三つの系統があります。\n江戸時代の終わり、旗本の松平定朝は、六十年あまりをかけて新しい花を生み出しました。",
         sources: [NDL_HANASHOBU],
       },
     ],
@@ -390,24 +391,23 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "大きな葉の間に開いた薄紅の蓮の花",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "朝の水面に、蓮の花",
+    head: "四日間だけの、花",
+    turn: "花菖蒲の水辺から、朝の蓮の池へ。",
     parts: [
-      { stage: "情景", text: "蓮の花が、咲き始めるころ。", sources: [KURASHI] },
       {
-        stage: "発見",
-        text: "優美で清らかな蓮は、天上の花にたとえられます。",
+        stage: "情景",
+        text: "蓮の花が、咲き始めるころ。",
         sources: [KURASHI],
       },
       {
-        stage: "科学",
-        title: "四日間の花",
-        text: "蓮の花は夜明けとともに開き、日が高くなると閉じます。開いた花を楽しめるのは、午前中の早い時間だけです。\n一日目はわずかに開いて閉じ、二日目に大きく開いて見ごろに。三日目はさらに開いて色が白っぽくなり、四日目に開ききって散ります。",
+        stage: "発見",
+        text: "蓮の花は夜明けとともに開き、日が高くなると閉じます。\n一日目はわずかに開いて閉じ、二日目に大きく開き、三日目は色が白っぽくなり、四日目に開ききって散ります。",
         sources: [KORAKUEN_HASU],
       },
       {
         stage: "文化・歴史",
         title: "二千年の眠りから",
-        text: "一九五一年、植物学者の大賀一郎は、千葉の検見川の地層から見つかった三粒の蓮の実のうち、一粒を芽吹かせました。\n同じ地層の丸木舟の年代から、およそ二千年前の実と推定されています。この花は「大賀ハス」と呼ばれ、各地で咲いています。",
+        text: "一九五一年、植物学者の大賀一郎は、千葉の検見川の地層から見つかった蓮の実を芽吹かせました。\nおよそ二千年前の実と推定され、「大賀ハス」と呼ばれています。",
         sources: [KORAKUEN_HASU],
       },
     ],
@@ -451,12 +451,18 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       alt: "大きな葉の間に、緑の丸い実をつけた桐の枝",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "花から実へ、桐の夏",
+    head: "花の候から、実の候へ",
+    turn: "蓮の咲く夏、桐は実を結びはじめます。",
     parts: [
       {
         stage: "情景",
         text: "桐の花が、実を結び始めるころ。",
         sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "中国の暦では、桐は春の清明に「桐始華」、花の候でした。\n日本の暦は、夏のここに桐の実の候を置いています。花から実へ、桐の話は季節をまたいで続きます。",
+        sources: [KOYOMI_WIKI],
       },
       {
         stage: "文化・歴史",
@@ -470,7 +476,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
         sources: [KURASHI],
       },
     ],
-    origin: { text: "中国の暦では、ここは蛍の候（腐草為蛍）でした。\n日本の暦は蛍を芒種へ移し、ここに桐を置きました。\n中国の暦では、桐の花は春の清明の候（桐始華）でした。花から実へ、桐の話は夏に続きます。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦では、ここは蛍の候（腐草為蛍）でした。\n日本の暦は蛍を芒種へ移し、ここに桐を置きました。", sources: [KOYOMI_WIKI] },
     tie: "桐",
     checked: "2026-12-22",
   },

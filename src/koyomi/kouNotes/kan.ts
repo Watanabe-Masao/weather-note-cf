@@ -108,7 +108,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       alt: "解けかけた雪と落ち葉のあいだから顔を出す、ふきのとう",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "雪の間から、ふきのとう",
+    head: "葉より先に、花",
     parts: [
       {
         stage: "情景",
@@ -117,13 +117,13 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "名前の「款冬」は、ふきのこと。\n寒さのきわまる大寒の入口に、もう花の候が置かれています。",
-        sources: [KURASHI],
+        text: "ふきのとうは、ふきの花のつぼみです。\nふきの葉が地上に出てくるのは、花が終わるころ。寒さのきわまる大寒の入口に、暦はもう花の候を置いています。",
+        sources: [BOTANIC_FUKI, KURASHI],
       },
       {
         stage: "科学",
-        title: "葉より先に、花",
-        text: "ふきのとうは、ふきの花のつぼみです。花の芽を、苞（ほう）という葉が包んで守っています。\nふきの葉が地上に出てくるのは、花が終わるころ。ふきは、葉より先に花を咲かせる草です。\nふきには雌の株と雄の株があり、ひとつの株には、どちらか一方の花だけが咲きます。",
+        title: "苞に包まれた、花の芽",
+        text: "花の芽を、苞（ほう）という葉が包んで守っています。\nふきには雌の株と雄の株があり、ひとつの株には、どちらか一方の花だけが咲きます。",
         sources: [BOTANIC_FUKI],
       },
       {
