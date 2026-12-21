@@ -96,7 +96,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
         stage: "科学",
         title: "声と、翼の音",
         text: "雄は胸を張って「ケン、ケーン」と二度鳴き、続けて短い翼を打ち鳴らします。「母衣打ち（ほろうち）」と呼ばれ、居場所を知らせるためのものとされます。\n「母衣」は、鎧の背に張った布。風を受けてはためく音に、翼の音をなぞらえた名前です。\n野で見やすくなるのは、春の四月ごろ。暦の声は、それよりずっと早く始まります。",
-        sources: [SUNTORY_KIJI, BEPAL_HORO],
+        sources: [BEPAL_HORO],
       },
     ],
     origin: { text: "中国の暦でも、ここは雉の候（野雉始雊）でした。", sources: [KOYOMI_WIKI] },
@@ -118,7 +118,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "ふきのとうは、ふきの花のつぼみです。\nふきの葉が地上に出てくるのは、花が終わるころ。寒さのきわまる大寒の入口に、暦はもう花の候を置いています。",
+        text: "ふきのとうの中には、ふきの花の芽が入っています。\nふきの葉が地上に出てくるのは、花が終わるころ。寒さのきわまる大寒の入口に、暦はもう花の候を置いています。",
         sources: [BOTANIC_FUKI, KURASHI],
       },
       {
@@ -153,14 +153,9 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
         sources: [KURASHI],
       },
       {
-        stage: "発見",
-        text: "名前の「腹堅」は、沢の水が奥まで固く凍ること。\nけれど、固く閉ざされたように見える氷の下にも、水が残っていることがあります。",
-        sources: [KURASHI, WTAMU_ICE],
-      },
-      {
         stage: "科学",
         title: "氷は、上から張る",
-        text: "水は冷えると重くなって沈みます。ところが、ある温度より冷えると、今度は軽くなって水面に残ります。\nそのため、池や湖の氷は水面から張り、その下には凍らない水が残ります。",
+        text: "水は冷えると重くなって沈みます。ところが、四度ほどを下回ると、今度は軽くなって水面に残ります。\nそのため、池や湖の氷は水面から張り、その下には凍らない水が残ります。",
         sources: [WTAMU_ICE, TENKI_UO],
       },
     ],

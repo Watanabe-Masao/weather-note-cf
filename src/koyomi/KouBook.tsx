@@ -66,12 +66,12 @@ export function StoryColophon({ note }: { note: KouNote }) {
           ))}
         </ol>
       </section>
-      {note.art && (
-        <section>
-          <h3>注記</h3>
-          <p>挿絵：{note.art.credit}</p>
-        </section>
-      )}
+      <section>
+        <h3>注記</h3>
+        {/* 描写の文（情景の 2 行目から）は資料の写しではない。資料にあるように見せない（2026-12-22 出典の照合 ③）。 */}
+        <p>はじめの景色は、候の名前の意味をもとに描いたものです。</p>
+        {note.art && <p>挿絵：{note.art.credit}</p>}
+      </section>
     </footer>
   );
 }

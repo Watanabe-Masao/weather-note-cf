@@ -9,7 +9,6 @@ import {
   KOYOMI_WIKI,
   KURASHI,
   MATSUE_MOMEN,
-  METRO_KOROGI,
   NOAA_CRICKET,
   SAMAC_91,
   SAME_NAME as SAME,
@@ -54,7 +53,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "夏から続いていた声",
-    turn: "昼の田んぼの蛙から、夕暮れのひぐらしへ。声が、日の暮れる方へ移ります。",
+    turn: "夜の田んぼの蛙から、夕暮れの林のひぐらしへ。",
     parts: [
       {
         stage: "情景",
@@ -108,12 +107,12 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "綿の実が開き、白い綿がのぞき始めるころ。\n畑の綿の木で、茶色くなった実がはじけ、白いものがこぼれ出ています。\n指で触れると、ふわりとへこみます。",
+        text: "綿を包むがくが、開き始めるころ。\n畑の綿の木で、茶色くなった実がはじけ、白いものがこぼれ出ています。\n指で触れると、ふわりとへこみます。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "名前の「柎」は、花のがくのこと。\n白い綿を包んでいたがくが、ひらく。名前は、そこを見ています。",
+        text: "名前の「柎」は、花のがくのこと。\n目が行くのは白い綿のほうですが、名前は、それを包んでいたがくを見ています。",
         sources: [KURASHI],
       },
       {
@@ -173,7 +172,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "実りきるまで",
-        text: "稲づくりでは今も、花が咲いてから、もみの中に養分がたまって実りきるまでを、「登熟」と呼びます。",
+        text: "稲づくりでは今も、花が咲いてから実りきるまでを、「登熟」と呼びます。",
         sources: [TARC_INE],
       },
     ],
@@ -341,7 +340,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "刈り取りの前の、水",
-        text: "実りの時期の田んぼでは、穂が出てからしばらくは、水を切らさないことが大切とされます。\n水を落とすのは、刈り取りのおよそ五日から七日前まで。早く抜きすぎると、米の質にも響くと考えられています。",
+        text: "実りの時期の田んぼでは、穂が出てからしばらくは、水を切らさないことが大切とされます。\n水を落とすのは、刈り取りのおよそ五日から七日前までが目安で、土地や田によっても違います。早く抜きすぎると、米の質にも響くと考えられています。",
         sources: [ZENNOH_RAKUSUI],
       },
     ],
@@ -432,8 +431,8 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "冷えた夜の、ゆっくりした声",
-        text: "こおろぎの声は、雄が左右の前翅（まえばね）をこすり合わせて出す音です。\nまわりの気温で体の温かさが変わる生きものなので、同じ種類でも、冷えた夜には鳴き方がゆっくりになります。\nただし、その関係は虫の種類や鳴き声、温度の範囲によって違い、声から気温を言い当てられるわけではありません。",
-        sources: [WN_MUSHI, METRO_KOROGI, NOAA_CRICKET],
+        text: "こおろぎの声は、雄が左右の前翅（まえばね）をこすり合わせて出す音です。\nまわりの気温で体の温かさが変わる生きものなので、同じ種類でも、冷えた夜には鳴き方がゆっくりになります。\nただし、その関係は虫の種類によって違い、声から気温を言い当てられるわけではありません。",
+        sources: [WN_MUSHI, NOAA_CRICKET],
       },
       {
         stage: "文化・歴史",

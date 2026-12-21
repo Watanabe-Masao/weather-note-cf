@@ -6,7 +6,6 @@ import {
   BRAIN_MUGI,
   CANON_OOTAKA,
   GOV_KIRI,
-  HONDA_KAMAKIRI,
   HONDA_OOKAMAKIRI,
   KORAKUEN_HASU,
   KOYOMI_WIKI,
@@ -16,7 +15,6 @@ import {
   NDL_HANASHOBU,
   SAGAMI_KAIKO,
   SAME_NAME as SAME,
-  SUNTORY_OOTAKA,
   WN_HANGE,
   WN_HOTARU_HIKARI,
   WN_TAKE,
@@ -107,7 +105,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "節の数は、たけのこのうちに",
-        text: "竹は、節ごとに、細胞を増やして伸びる組織を持っています。節の数はたけのこのうちに決まっていて、その一つ一つが伸びていくので、速いのです。\n伸び方は竹の種類によって違いますが、伸びきってしまうと、それからは背が伸びることも、太ることもありません。",
+        text: "竹は、節ごとに、細胞を増やして伸びる組織を持っています。節の数はたけのこのうちに決まっていて、その一つ一つが伸びていくので、速いのです。\n伸びきってしまうと、それからは背が伸びることも、太ることもありません。",
         sources: [WN_TAKE],
       },
     ],
@@ -221,7 +219,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       {
         stage: "発見",
         text: "卵は、ピンポン球ほどの泡のかたまり（卵鞘）に包まれて冬を越します。\nオオカマキリの卵鞘ひとつから、二百匹ほどの幼虫がいっせいにかえります。",
-        sources: [KURASHI, HONDA_KAMAKIRI, HONDA_OOKAMAKIRI],
+        sources: [KURASHI, HONDA_OOKAMAKIRI],
       },
       {
         stage: "科学",
@@ -334,7 +332,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       {
         stage: "文化・歴史",
         title: "江戸の、花菖蒲",
-        text: "江戸時代の終わり、旗本の松平定朝は、六十年あまりをかけて新しい花を生み出しました。",
+        text: "江戸時代の後期、旗本の松平定朝は、六十年あまりをかけて新しい花を生み出しました。",
         sources: [NDL_HANASHOBU],
       },
     ],
@@ -451,7 +449,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
         stage: "科学",
         title: "子育ての狩り",
         text: "オオタカのひなが小さいうちは、メスがひなを温めるために巣を離れにくく、オスが小さな獲物を運びます。\nひなが育つと、メスも狩りに出て、少し大きな獲物を持ち帰ります。",
-        sources: [CANON_OOTAKA, SUNTORY_OOTAKA],
+        sources: [CANON_OOTAKA],
       },
     ],
     origin: { text: "中国の暦のころから、名前は変わっていません。\n中国の暦にあったほかの鷹の候（啓蟄の鷹化為鳩、処暑の鷹乃祭鳥）は外れ、ここだけが残りました。", sources: [KOYOMI_WIKI] },

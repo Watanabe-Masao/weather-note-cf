@@ -76,7 +76,7 @@ describe("暦のページ", () => {
     expect(t).toMatch(/夏に枯れて見える花\s*うつぼぐさは、/);
     expect(t).toMatch(/生薬にもされてきました。[\s\S]*糸　芽と草[\s\S]*糸はここまで?[\s\S]*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。/);
     // ページの終わり：糸の枠 → 暦の小さな話・資料・注記（12/22 UI 担当の見本）
-    expect(t).toMatch(/資料\s*暮らし歳時記[\s\S]*注記\s*挿絵：ChatGPT（AI 生成）\s*次の候/);
+    expect(t).toMatch(/資料\s*暮らし歳時記[\s\S]*注記\s*はじめの景色は、候の名前の意味をもとに描いたものです。\s*挿絵：ChatGPT（AI 生成）\s*次の候/);
     expect(t).toMatch(/次の候　12\/27から\s*麋角解（冬至）$/);
     // この候の日々：5 日の点、今日（12/22）は 1 日目。12/24 に開くと 3 日目
     const days = (d: string) => renderPart(KoyomiSheet, at(d), (body) => row(body)?.click(), (body) => {
