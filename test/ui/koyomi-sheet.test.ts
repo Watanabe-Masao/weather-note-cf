@@ -66,7 +66,7 @@ describe("暦のページ", () => {
     expect(s).toContain("冬至と立春の間を刻む節目。暦の上では晩冬の始まり。");
     expect(s).toMatch(/1\/5（月）[\s\S]*17:23\s*太陽がこの位置に来る瞬間/);
   });
-  it("候の話：話のある候（12/22 乃東生）は輪の下の行から読みもののページが開く（題・挿絵・一行目・段・暦の小さな話・次の候）。話の無い候（12/21 鱖魚群）は行が無い", () => {
+  it("候の話：話のある候（12/22 乃東生）は輪の下の行から読みもののページが開く（題・挿絵・一行目・段・暦の小さな話・次の候）。挿絵の無い候（12/21 鱖魚群）は絵なしで話が出る", () => {
     const story = (body: HTMLElement) => body.querySelector(".koyomi-story")?.textContent ?? "";
     const row = (body: HTMLElement) => body.querySelector(".koyomi-kou-row") as HTMLElement | null;
     expect(renderPart(KoyomiSheet, at("2026-12-22"), (body) => body, (body) => row(body)?.textContent ?? "")).toMatch(/冬至 初候\s*12\/22〜\s*乃東生\s*なつかれくさしょうず/);
@@ -92,9 +92,9 @@ describe("暦のページ", () => {
     });
     expect(t2).toMatch(/^冬至\s*末候\s*雪下出麦/);
     expect(t2).toContain("麦踏み");
-    expect(t2).not.toContain("次の");
-    expect(renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
-      if (row(body)) throw new Error("鱖魚群に話の入口がある");
-    })).toContain("鱖魚群");
+    expect(t2).toMatch(/次の候　1\/5から\s*芹乃栄（小寒）$/); // 一年は巡る：冬至の終わりの次は小寒の初め
+    // 挿絵がまだ無い候（12/21 鱖魚群）も行と話は出る。行にもページにも絵の所は作らない
+    const t3 = renderPart(KoyomiSheet, at("2026-12-21"), (body) => row(body)?.click(), (body) => `${body.querySelector(".koyomi-kou-row-art") ? "丸" : ""}|${body.querySelector(".koyomi-story-art") ? "絵" : ""}|${story(body)}`);
+    expect(t3).toMatch(/^\|\|大雪\s*末候\s*鱖魚群\s*さけのうおむらがる\s*12\/17–12\/21\s*鮭が群がって、川を上るころ。/);
   });
 });

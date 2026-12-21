@@ -15,6 +15,8 @@ import type { KouNote } from "./kouNotes";
 /** 小寒 初候 から数えた候の番号（0〜71）。 */
 const ORDER = Object.entries(KOU).flatMap(([term, t]) => t.map(([name, yomi], i) => ({ term, part: KOU_PART[i], name, yomi })));
 export const kouIndex = (name: string) => ORDER.findIndex((k) => k.name === name);
+/** 候の番号の差を 0〜71 に（大雪 末候の次は小寒 初候）。 */
+const wrapKou = (d: number) => (d + ORDER.length) % ORDER.length;
 
 /** その日を含む候の始まる日（さかのぼって候が替わる所。候は 4〜6 日）。 */
 export function kouStart(day: string): string {
@@ -41,7 +43,7 @@ export function KouRow({ day, art, onOpen }: { day: string; art?: string; onOpen
   const k = kouOf(day);
   return (
     <Button kind="quiet" className="koyomi-kou-row" onClick={onOpen} aria-label={`${k.term} ${k.part} ${k.name}（${k.yomi}）の話を開く`}>
-      {art ? <img className="koyomi-kou-row-art" src={art} alt="" width={56} height={56} /> : <span className="koyomi-kou-row-art" aria-hidden />}
+      {art && <img className="koyomi-kou-row-art" src={art} alt="" width={56} height={56} />}
       <span className="koyomi-kou-row-text">
         <small>
           {k.term} {k.part}　{md(kouStart(day))}〜
@@ -100,10 +102,12 @@ export function KouStory({ stories, start, today, onClose }: { stories: readonly
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const s = stories[at];
   const k = ORDER[kouIndex(s.name)];
-  const next = stories[at + 1];
+  // 一年は巡るので、冬至の終わりの次は小寒の初めへ（話が 1 つだけなら次は無い）。
+  const wrap = (i: number) => (i + stories.length) % stories.length;
+  const next = stories.length > 1 ? stories[wrap(at + 1)] : undefined;
   const go = (i: number) => {
-    if (i < 0 || i >= stories.length) return;
-    setAt(i);
+    if (stories.length < 2) return;
+    setAt(wrap(i));
     document.querySelector(".koyomi-story-sheet")?.scrollTo?.({ top: 0 });
   };
   const down = (e: PointerEvent<HTMLElement>) => (swipe.current = { x: e.clientX, y: e.clientY });
@@ -159,10 +163,10 @@ export function KouStory({ stories, start, today, onClose }: { stories: readonly
         ))}
         {next && (
           <Button kind="quiet" className="koyomi-story-next" onClick={() => go(at + 1)}>
-            {next.art ? <img src={next.art} alt="" width={40} height={40} /> : <span className="koyomi-story-next-art" aria-hidden />}
+            {next.art && <img src={next.art} alt="" width={40} height={40} />}
             <span>
               <small>
-                {kouIndex(next.name) === kouIndex(s.name) + 1 ? "次の候" : "次の話"}　{md(kouSpan(next.name, today)[0] ?? today)}から
+                {wrapKou(kouIndex(next.name) - kouIndex(s.name)) === 1 ? "次の候" : "次の話"}　{md(kouSpan(next.name, today)[0] ?? today)}から
               </small>
               <b>
                 {next.name}（{ORDER[kouIndex(next.name)].term}）

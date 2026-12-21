@@ -1,0 +1,330 @@
+// 候の話：立秋から霜降までの 18 候（下書き、12/22 渡辺さん「残りの69の下書きをまずは完成させ」）。決まりは ../kouNotes.ts の頭と docs/koyomi.md 3b。
+// 情景・発見・暮らしは暮らし歳時記「七十二候」の説明だけで書く（12/22 WebFetch の要約＝説明の事実の箇条書きで読んだ。原文の一字一句は写していない。公開前に原文と照らす）。
+// 文化・歴史は暦Wiki「七十二候」の表（宣明暦以前・貞享暦・宝暦暦以降、12/21 WebFetch の要約）。中国の名前の言い換えは字の意味から（公開前に辞書と照らす）。
+import type { KouNote } from "../kouNotes";
+import { KOYOMI_WIKI, KURASHI, SAME_NAME as SAME } from "./sources";
+
+export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
+  涼風至: {
+    parts: [
+      {
+        stage: "情景",
+        text: "涼しい風が、吹き始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "まだ暑いからこそ、ふとしたときに涼しさを感じます。\n立春の初候が春の風だったように、暦の秋も風から始まります。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
+    ],
+    tie: "涼",
+    checked: "2026-12-22",
+  },
+  寒蝉鳴: {
+    parts: [
+      {
+        stage: "情景",
+        text: "ひぐらしが、カナカナと鳴き始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "日暮れに響く声は、涼しさを感じさせます。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ひぐらしの候は一つ後の立秋の終わりにありました。\n貞享暦ではさらに後の処暑に置かれ、宝暦暦でここへ移りました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "蝉",
+    checked: "2026-12-22",
+  },
+  蒙霧升降: {
+    parts: [
+      { stage: "情景", text: "深い霧が、立ちこめるころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "秋は「霧」、春は「霞」と呼び分けます。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここはひぐらしの候（寒蝉鳴）でした。\n貞享暦でも霧の候でしたが、宝暦暦で名前が今の形になりました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "霧",
+    checked: "2026-12-22",
+  },
+  綿柎開: {
+    parts: [
+      {
+        stage: "情景",
+        text: "綿を包むがくが、開き始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "綿の実がはじけ、白い綿が顔をのぞかせます。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは鷹の候（鷹乃祭鳥）でした。\n貞享暦ではひぐらしの候、宝暦暦で綿の候になりました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "綿",
+    checked: "2026-12-22",
+  },
+  天地始粛: {
+    parts: [
+      {
+        stage: "情景",
+        text: "天地の暑さが、ようやくおさまり始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "「粛」は、縮む、しずまるという意味です。",
+        sources: [KURASHI],
+      },
+      { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
+    ],
+    tie: "粛",
+    checked: "2026-12-22",
+  },
+  禾乃登: {
+    parts: [
+      { stage: "情景", text: "稲が実り、穂を垂らすころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "「禾」は、稲穂が実った様子をかたどった字です。",
+        sources: [KURASHI],
+      },
+      { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
+    ],
+    tie: "禾",
+    checked: "2026-12-22",
+  },
+  草露白: {
+    parts: [
+      {
+        stage: "情景",
+        text: "草に降りた露が、白く光って見えるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "朝夕の涼しさが、際立ってきます。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは雁の候（鴻雁来）でした。\n貞享暦は雁を秋分の初めへ移し、ここを草の露にしました。雁は宝暦暦で寒露へ移っています。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "露",
+    checked: "2026-12-22",
+  },
+  鶺鴒鳴: {
+    parts: [
+      {
+        stage: "情景",
+        text: "せきれいが、鳴き始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "せきれいは日本の神話にも登場し、「恋教え鳥」という別の名前もあります。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは燕が帰る候（玄鳥帰）でした。\n日本の暦は燕を次の候へ移し、ここをせきれいにしました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "鶺鴒",
+    checked: "2026-12-22",
+  },
+  玄鳥去: {
+    parts: [
+      {
+        stage: "情景",
+        text: "燕が子育てを終え、南へ帰るころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "春の清明に「玄鳥至」で来た燕が、ここで去っていきます。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「群鳥養羞」、鳥たちが冬に備えて食べものをたくわえる候でした。\n日本の暦は、一つ前にあった燕の候をここへ移しています。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "玄鳥",
+    checked: "2026-12-22",
+  },
+  雷乃収声: {
+    parts: [
+      { stage: "情景", text: "雷が、鳴らなくなるころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "春分の末候「雷乃発声」で鳴り始めた雷が、ここで声をおさめます。\n春分と秋分に、雷の始まりと終わりが置かれています。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦でも、ここは雷の候でした。\n貞享暦では一度、雁の候（鴻雁来）に替わり、宝暦暦で雷が戻りました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "雷",
+    checked: "2026-12-22",
+  },
+  蟄虫坏戸: {
+    parts: [
+      {
+        stage: "情景",
+        text: "虫が土にもぐり、入口をふさぐころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "冬ごもりの支度の季節です。\n春の啓蟄の候「蟄虫啓戸」で、この戸がひらかれます。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
+    ],
+    tie: "戸",
+    checked: "2026-12-22",
+  },
+  水始涸: {
+    parts: [
+      {
+        stage: "情景",
+        text: "田の水を抜き、稲刈りの支度をするころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "井戸の水が枯れ始めるころ、という見方もあります。",
+        sources: [KURASHI],
+      },
+      { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
+    ],
+    tie: "水",
+    checked: "2026-12-22",
+  },
+  鴻雁来: {
+    parts: [
+      { stage: "情景", text: "雁が、渡ってくるころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "春の清明に北へ帰った雁が、ふたたびやってきます。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「鴻雁来賓」、雁が客として来る候でした。\n貞享暦では「棗栗零」、宝暦暦で雁の候が戻りました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "雁",
+    checked: "2026-12-22",
+  },
+  菊花開: {
+    parts: [
+      { stage: "情景", text: "菊の花が、咲き始めるころ。", sources: [KURASHI] },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「雀入大水為蛤」、雀が海に入って蛤になるという候でした。\n菊の候は中国の暦では一つ後（菊有黄華）にあり、宝暦暦でここへ移りました。",
+        sources: [KOYOMI_WIKI],
+      },
+      {
+        stage: "暮らし",
+        text: "旧暦では、重陽の節供のころ。菊で長寿を願いました。",
+        sources: [KURASHI],
+      },
+    ],
+    tie: "菊",
+    checked: "2026-12-22",
+  },
+  蟋蟀在戸: {
+    parts: [
+      { stage: "情景", text: "戸口で、秋の虫が鳴くころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "昔は「こおろぎ」を「きりぎりす」と呼びました。\n名前の「蟋蟀」は、今のこおろぎのことです。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは菊の候（菊有黄華）でした。\n中国の暦の夏の小暑には、同じ虫が壁にいる候（蟋蟀居壁）もありました。夏は壁に、秋は戸口に。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "蟋蟀",
+    checked: "2026-12-22",
+  },
+  霜始降: {
+    parts: [
+      {
+        stage: "情景",
+        text: "山里に、霜が降り始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "春の穀雨の候「霜止出苗」で止んだ霜が、ここでまた降り始めます。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「豺乃祭獣」、山犬が獲物を並べる候でした。\n江戸時代の貞享暦で、日本の暦は霜に替えました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "霜",
+    checked: "2026-12-22",
+  },
+  霎時施: {
+    parts: [
+      { stage: "情景", text: "ときどき、小雨が降るころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "「霎」は、「しぐれ」と読むこともあります。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「草木黄落」、草木の葉が黄ばんで落ちる候でした。\n貞享暦では「蔦楓紅葉」、宝暦暦で雨の候になり、色づく葉は次の候へ移りました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "霎",
+    checked: "2026-12-22",
+  },
+  楓蔦黄: {
+    parts: [
+      { stage: "情景", text: "楓や蔦の葉が、色づくころ。", sources: [KURASHI] },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「蟄虫咸俯」、虫たちがみな冬ごもりに入る候でした。\n貞享暦では「鶯雛鳴」、宝暦暦で色づく葉の候になりました。",
+        sources: [KOYOMI_WIKI],
+      },
+      { stage: "暮らし", text: "紅葉狩りの季節です。", sources: [KURASHI] },
+    ],
+    tie: "楓",
+    checked: "2026-12-22",
+  },
+};

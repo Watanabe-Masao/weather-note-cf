@@ -1,0 +1,177 @@
+// 候の話：立冬から大雪までの 9 候（冬至の 3 候は ../kouNotes.ts）（下書き、12/22 渡辺さん「残りの69の下書きをまずは完成させ」）。決まりは ../kouNotes.ts の頭と docs/koyomi.md 3b。
+// 情景・発見・暮らしは暮らし歳時記「七十二候」の説明だけで書く（12/22 WebFetch の要約＝説明の事実の箇条書きで読んだ。原文の一字一句は写していない。公開前に原文と照らす）。
+// 文化・歴史は暦Wiki「七十二候」の表（宣明暦以前・貞享暦・宝暦暦以降、12/21 WebFetch の要約）。中国の名前の言い換えは字の意味から（公開前に辞書と照らす）。
+import type { KouNote } from "../kouNotes";
+import { KOYOMI_WIKI, KURASHI, SAME_NAME as SAME } from "./sources";
+
+export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
+  山茶始開: {
+    parts: [
+      { stage: "情景", text: "山茶花が、咲き始めるころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "名前の読みは「つばき」。ここでは山茶花のことです。\n椿と混同されがちですが、先に咲くのは山茶花。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「水始氷」、水が凍り始める候でした。\n江戸時代の貞享暦で、日本の暦は冬の花に替えました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "山茶",
+    checked: "2026-12-22",
+  },
+  地始凍: {
+    parts: [
+      { stage: "情景", text: "大地が、凍り始めるころ。", sources: [KURASHI] },
+      { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
+      { stage: "暮らし", text: "霜柱を踏む季節です。", sources: [KURASHI] },
+    ],
+    tie: "地",
+    checked: "2026-12-22",
+  },
+  金盞香: {
+    parts: [
+      {
+        stage: "情景",
+        text: "水仙が咲き、香りを放つころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "「金盞」は金の盃のこと。水仙の黄色い冠を、盃に見立てています。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「野雉入大水為蜃」、雉が海に入って大蛤になるという候でした。\n貞享暦では水仙は大雪の候（水仙開）にあり、宝暦暦でここへ移りました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "金盞",
+    checked: "2026-12-22",
+  },
+  虹蔵不見: {
+    parts: [
+      {
+        stage: "情景",
+        text: "陽の光が弱まり、虹を見かけなくなるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "「蔵」には、潜むという意味があります。\n春の清明に「虹始見」で現れた虹が、ここで隠れます。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
+    ],
+    tie: "虹",
+    checked: "2026-12-22",
+  },
+  朔風払葉: {
+    parts: [
+      {
+        stage: "情景",
+        text: "北風が、木の葉を吹き払うころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "「朔風」は北の風のこと。木枯らしをさします。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「天気上騰地気下降」、天の気が昇り地の気が降りる候でした。\n貞享暦では「樹葉咸落」、葉がみな落ちる候。宝暦暦で、葉を払う北風の候になりました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "風",
+    checked: "2026-12-22",
+  },
+  橘始黄: {
+    parts: [
+      {
+        stage: "情景",
+        text: "橘の実が、黄色く色づき始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "橘は、永遠の象徴とされてきました。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「閉塞而成冬」、冬になる候でした。\n日本の暦はこの冬の候を次の大雪へ移し、ここに橘を置きました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "橘",
+    checked: "2026-12-22",
+  },
+  閉塞成冬: {
+    parts: [
+      {
+        stage: "情景",
+        text: "空が閉ざされ、真冬になるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "読みは「そらさむくふゆとなる」。\n閉ざされた空、という言い方で、冬の重さを書いています。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「鶡鳥不鳴」、鳥が鳴かなくなる候でした。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "冬",
+    checked: "2026-12-22",
+  },
+  熊蟄穴: {
+    parts: [
+      {
+        stage: "情景",
+        text: "熊が、穴にこもって冬ごもりするころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "冬ごもりの間は何も食べずに過ごすため、熊は秋に食いだめをします。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「虎始交」、虎の候でした。\n江戸時代の貞享暦で、日本の暦は熊に替えました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "熊",
+    checked: "2026-12-22",
+  },
+  鱖魚群: {
+    parts: [
+      {
+        stage: "情景",
+        text: "鮭が群がって、川を上るころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "名前の「鱖魚」は、ここでは鮭のこと。\n川で生まれた鮭は海を回遊し、生まれた川へ帰ってきます。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「茘挺出」の候でした。\n貞享暦では水仙の候、宝暦暦で鮭の候になりました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "鱖",
+    checked: "2026-12-22",
+  },
+};

@@ -60,6 +60,9 @@ Weather Note は、今日の天気を「いつも」や「去年」と比べて�
 - 下書きは本番に出さない：KOU_NOTES_PUBLISHED と KoyomiRing の `import.meta.env.DEV`。scripts/kou-drafts.mjs が build のあとに dist を見る（check に入れた）。公開は印と条件を一緒に変える。
 - 由来の表（暦Wiki の 3 列）は WebFetch の要約で読んだもの。公開の前に人の目で原文と照らす。
 
+- 話の置き場所（12/22）：冬至の 3 候は src/koyomi/kouNotes.ts、残り 69 候は季節ごとに src/koyomi/kouNotes/（kan・haru・natsu・aki・fuyu）。資料の名前と「名前が変わらない候」の文は kouNotes/sources.ts。合わせる join は @__PURE__ の印つき（付けないと下書きが本番の build に残る。scripts/kou-drafts.mjs が見張る）。
+- 72 候すべてに下書きがある（12/22）。情景・発見・暮らしは暮らし歳時記の説明の中だけで書き、文化・歴史は暦Wiki の表だけで書く。対になる候（雷・燕・雁・虹・虫の戸）は終わる側で一度だけ語る。公開の前に人の目で原文と辞書に照らす。
+
 ## 4. 照らした結果と直し（2026-12-21、PR #1203）
 
 1 の芯（知る楽しさ）に沿って組み直した。上は今日の問いと一年の輪（`KoyomiRing.tsx`・`koyomiAsk.ts`・`kou.ts`）、物差し・ます・節気は「もっと知る」の奥。部品の審査（新しい目の役）で見つけたものも含む。

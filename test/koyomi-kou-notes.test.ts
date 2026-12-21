@@ -4,6 +4,11 @@
 import { describe, expect, it } from "vitest";
 import { KOU } from "../src/koyomi/kou";
 import { KOU_NOTES, type KouNote, kouNoteOf, kouNoteOk } from "../src/koyomi/kouNotes";
+import { KOU_NOTES_AKI } from "../src/koyomi/kouNotes/aki";
+import { KOU_NOTES_FUYU } from "../src/koyomi/kouNotes/fuyu";
+import { KOU_NOTES_HARU } from "../src/koyomi/kouNotes/haru";
+import { KOU_NOTES_KAN } from "../src/koyomi/kouNotes/kan";
+import { KOU_NOTES_NATSU } from "../src/koyomi/kouNotes/natsu";
 
 const names = Object.values(KOU).flatMap((t) => t.map(([n]) => n));
 const base: KouNote = {
@@ -47,5 +52,33 @@ describe("候の話", () => {
     expect(ok({ ...base, parts: [base.parts[0]] })).toBeNull(); // 情景だけ
     expect(ok(base, "麦踏")).toBeNull(); // 72 候に無い名前
     expect(kouNoteOf("乃東生", {})).toBeNull();
+  });
+});
+
+describe("72 候のすべてに話（下書き）", () => {
+  const names = Object.values(KOU).flatMap((t) => t.map(([name]) => name));
+  it("季節ごとのファイルは、それぞれの節気の候だけを持ち、重ならない（寒 6・春 18・夏 18・秋 18・冬 9＋冬至 3）", () => {
+    const files = { KAN: KOU_NOTES_KAN, HARU: KOU_NOTES_HARU, NATSU: KOU_NOTES_NATSU, AKI: KOU_NOTES_AKI, FUYU: KOU_NOTES_FUYU };
+    expect(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, Object.keys(v).length]))).toEqual({ KAN: 6, HARU: 18, NATSU: 18, AKI: 18, FUYU: 9 });
+    const termOf = (n: string) => Object.entries(KOU).find(([, t]) => t.some(([name]) => name === n))?.[0];
+    const terms = (v: Record<string, KouNote>) => [...new Set(Object.keys(v).map(termOf))];
+    expect(terms(KOU_NOTES_KAN)).toEqual(["小寒", "大寒"]);
+    expect(terms(KOU_NOTES_HARU)).toEqual(["立春", "雨水", "啓蟄", "春分", "清明", "穀雨"]);
+    expect(terms(KOU_NOTES_NATSU)).toEqual(["立夏", "小満", "芒種", "夏至", "小暑", "大暑"]);
+    expect(terms(KOU_NOTES_AKI)).toEqual(["立秋", "処暑", "白露", "秋分", "寒露", "霜降"]);
+    expect(terms(KOU_NOTES_FUYU)).toEqual(["立冬", "小雪", "大雪"]);
+  });
+  it("72 候のどれにも、決まりを守った話がある", () => {
+    expect(names).toHaveLength(72);
+    expect(names.filter((n) => !KOU_NOTES[n])).toEqual([]);
+    expect(names.filter((n) => !kouNoteOk(n, KOU_NOTES[n]))).toEqual([]);
+  });
+  it("どの話にも文化・歴史（由来）の段があり、一行目（情景）は「ころ。」で結ぶ", () => {
+    expect(names.filter((n) => !KOU_NOTES[n].parts.some((p) => p.stage === "文化・歴史"))).toEqual([]);
+    expect(names.filter((n) => !/ころ。$/.test(KOU_NOTES[n].parts[0].text.split("\n")[0]))).toEqual([]);
+  });
+  it("言い過ぎ・正誤を思わせる言葉を使わない（食い違う・必ず・絶対・誤り）", () => {
+    const all = names.flatMap((n) => KOU_NOTES[n].parts.map((p) => `${n}：${p.text}`));
+    expect(all.filter((t) => /食い違|必ず|絶対|誤り|間違い/.test(t))).toEqual([]);
   });
 });

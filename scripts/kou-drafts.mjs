@@ -2,7 +2,7 @@
 // src/koyomi/kouNotes.ts の KOU_NOTES_PUBLISHED を読み、dist の中（client と worker の全部のファイル）を見る。
 //   下書き（false）：話の本文（text と origin の全部）が、どのファイルにも無いこと。
 //   公開（true）  ：本文が client にあること（印だけ変えて、KoyomiRing の import.meta.env.DEV を外し忘れたとき）。
-// 目印は kouNotes.ts から読む（ここに文を写さない）。読めなければ落とす（見張りが空回りしないため）。
+// 目印は kouNotes.ts と kouNotes/*.ts から読む（ここに文を写さない）。読めなければ落とす（見張りが空回りしないため）。
 //   node scripts/kou-drafts.mjs [dist]
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -46,9 +46,16 @@ export function checkKouDist(dist, published, markers) {
   return out;
 }
 
+/** 話の本文のあるファイルを全部つなげて読む（kouNotes.ts と、季節ごとに分けた kouNotes/*.ts）。 */
+export function kouNotesSource() {
+  const dir = new URL("../src/koyomi/kouNotes/", import.meta.url);
+  const parts = readdirSync(dir).filter((f) => f.endsWith(".ts")).sort().map((f) => readFileSync(new URL(f, dir), "utf8"));
+  return [readFileSync(new URL("../src/koyomi/kouNotes.ts", import.meta.url), "utf8"), ...parts].join("\n");
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const dist = process.argv[2] ?? "dist";
-  const notes = readFileSync(new URL("../src/koyomi/kouNotes.ts", import.meta.url), "utf8");
+  const notes = kouNotesSource();
   const published = kouPublishedOf(notes);
   const markers = kouMarkersOf(notes);
   const out = checkKouDist(dist, published, markers);

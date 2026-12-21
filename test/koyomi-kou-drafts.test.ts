@@ -1,12 +1,12 @@
 // 候の話の下書きを本番に出さない見張り（scripts/kou-drafts.mjs）の読み方と比べ方。本物の dist は check の vite build のあとに見る。
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
-import { checkKouDist, kouMarkersOf, kouPublishedOf } from "../scripts/kou-drafts.mjs";
+import { checkKouDist, kouMarkersOf, kouNotesSource, kouPublishedOf } from "../scripts/kou-drafts.mjs";
 
-const notes = readFileSync(new URL("../src/koyomi/kouNotes.ts", import.meta.url), "utf8");
+const notes: string = kouNotesSource();
 const distWith = (body: string) => {
   const d = mkdtempSync(join(tmpdir(), "kou-"));
   mkdirSync(join(d, "client"));

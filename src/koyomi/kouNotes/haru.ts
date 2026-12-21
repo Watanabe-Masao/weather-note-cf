@@ -1,0 +1,336 @@
+// 候の話：立春から穀雨までの候（下書き、12/22 渡辺さん「残りのものも下書きを進めて」）。立春・雨水・啓蟄は暮らし歳時記の説明の原文を写して読み、春分・清明・穀雨は要約で読んだ（natsu.ts の頭と同じ）。
+// 決まりと資料の読み方は kan.ts の頭と同じ（情景・発見・暮らし＝暮らし歳時記、文化・歴史＝暦Wiki の表）。
+import type { KouNote } from "../kouNotes";
+import { KOYOMI_WIKI, KURASHI, SAME_NAME as SAME } from "./sources";
+
+export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
+  東風解凍: {
+    parts: [
+      {
+        stage: "情景",
+        text: "春の風が、川や湖の氷を解かし始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "「東風」は「こち」とも読み、春風を表す言葉です。\n暦の上の春は、風から始まります。",
+        sources: [KURASHI],
+      },
+      { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
+    ],
+    tie: "東風",
+    checked: "2026-12-22",
+  },
+  黄鶯睍睆: {
+    parts: [
+      {
+        stage: "情景",
+        text: "山里で、鶯が鳴き始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "春の訪れを告げる鶯は、「春告鳥（はるつげどり）」とも呼ばれます。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「蟄虫始振」、冬ごもりの虫が動き始める候でした。\n貞享暦では「梅花乃芳」、梅の花が香る候に。\n宝暦暦で、今の鶯の候になりました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "鶯",
+    checked: "2026-12-22",
+  },
+  魚上氷: {
+    parts: [
+      {
+        stage: "情景",
+        text: "水がぬるみ、割れた氷の間から魚が跳ねるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "春先の、薄く張る氷を「薄氷」と呼びます。\n凍っては解ける、その行き来が春の入口です。",
+        sources: [KURASHI],
+      },
+      { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
+    ],
+    tie: "氷",
+    checked: "2026-12-22",
+  },
+  土脉潤起: {
+    parts: [
+      {
+        stage: "情景",
+        text: "雪がしっとりとした春の雨に変わり、大地が潤い始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "「脉」は「脈」の俗字です。\n土の中を、水が脈のようにめぐりはじめます。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「獺祭魚」、獺（かわうそ）と魚の候でした。\n江戸時代の貞享暦で、日本の暦は土の潤いに替えました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "土",
+    checked: "2026-12-22",
+  },
+  霞始靆: {
+    parts: [
+      {
+        stage: "情景",
+        text: "春霞が、たなびき始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "霞んだ春の月は、「朧月（おぼろづき）」と呼ばれます。\n景色の輪郭がやわらかくなるのも、春のしるしです。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「鴻雁来」、雁が来る候でした。この名前は今、秋の寒露の候に残っています。\n貞享暦では「霞彩碧空」。宝暦暦で、今の名前になりました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "霞",
+    checked: "2026-12-22",
+  },
+  草木萌動: {
+    parts: [
+      { stage: "情景", text: "草木が、芽吹き始めるころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "草の芽が萌え出すことを、「草萌え」と言います。",
+        sources: [KURASHI],
+      },
+      { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
+    ],
+    tie: "萌",
+    checked: "2026-12-22",
+  },
+  蟄虫啓戸: {
+    parts: [
+      {
+        stage: "情景",
+        text: "冬ごもりの虫が、戸をひらいて出てくるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「桃始華」、桃の花が咲き始める候でした。\n貞享暦でここは虫の候になり、桃の花は宝暦暦で次の候（桃始笑）に置かれました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "戸",
+    checked: "2026-12-22",
+  },
+  桃始笑: {
+    parts: [
+      { stage: "情景", text: "桃の花が、咲き始めるころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "名前では、花が咲くことを「笑う」と書きます。\n春の山を「山笑う」と言うのも、同じ見立てです。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「倉庚鳴」、鳥が鳴く候でした。\n貞享暦では「寒雨間熟」。宝暦暦で桃の候になりました。\n中国の暦の「桃始華」の「華」を、日本の暦は「笑」と書いています。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "笑",
+    checked: "2026-12-22",
+  },
+  菜虫化蝶: {
+    parts: [
+      { stage: "情景", text: "青虫が、紋白蝶になるころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "「菜虫」は、菜を食べる青虫のこと。\n菜の花が咲き、春は本番を迎えます。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「鷹化為鳩」、鷹が鳩になるという候でした。\n貞享暦で、日本の暦は畑の青虫が蝶になる姿に替えました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "蝶",
+    checked: "2026-12-22",
+  },
+  雀始巣: {
+    parts: [
+      { stage: "情景", text: "雀が、巣を作り始めるころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "昼が少しずつ長くなり、多くの小鳥が子育ての季節を迎えます。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「玄鳥至」、燕が来る候でした。\n日本の暦は燕を次の清明へ移し、ここを雀にしました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "雀",
+    checked: "2026-12-22",
+  },
+  桜始開: {
+    parts: [
+      { stage: "情景", text: "桜が、咲き始めるころ。", sources: [KURASHI] },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦でも、江戸時代の貞享暦でも、ここは雷の候（雷乃発声）でした。\n貞享暦は次の候に「桜始開桃始笑」と桜と桃を並べ、宝暦暦で桜をここへ、雷を次の候へ移しました。\n今の七十二候で桜の名前を持つのは、この候だけです。",
+        sources: [KOYOMI_WIKI],
+      },
+      {
+        stage: "暮らし",
+        text: "桜前線の北上を待ち、お花見の季節がやってきます。",
+        sources: [KURASHI],
+      },
+    ],
+    tie: "桜",
+    checked: "2026-12-22",
+  },
+  雷乃発声: {
+    parts: [
+      { stage: "情景", text: "雷が、鳴り始めるころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "春の雷は、「虫出しの雷」とも呼ばれます。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「始電」、稲妻が光り始める候でした。\n日本の暦は、一つ前にあった雷の声の候をここへ移しています。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "雷",
+    checked: "2026-12-22",
+  },
+  玄鳥至: {
+    parts: [
+      {
+        stage: "情景",
+        text: "燕が、南の国から渡ってくるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "「玄鳥」は、燕の別の名前です。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「桐始華」、桐の花が咲き始める候でした。\n燕の候はもともと春分の初めにあり、日本の暦が一つ節気を遅らせてここへ置きました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "玄鳥",
+    checked: "2026-12-22",
+  },
+  鴻雁北: {
+    parts: [
+      { stage: "情景", text: "雁が、北へ帰っていくころ。", sources: [KURASHI] },
+      {
+        stage: "発見",
+        text: "雁は夏をシベリアで、冬を日本で過ごす渡り鳥です。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「田鼠化為鴽」、野ねずみが鳥になるという候でした。\n中国の暦の雁は、もっと早い小寒のころに北へ向かっていました（雁北郷）。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "雁",
+    checked: "2026-12-22",
+  },
+  虹始見: {
+    parts: [
+      {
+        stage: "情景",
+        text: "雨上がりに、虹が見え始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "春の虹は淡く、消えやすいもの。季節が進むにつれ、くっきりしてきます。",
+        sources: [KURASHI, KOYOMI_WIKI],
+      },
+      { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
+    ],
+    tie: "虹",
+    checked: "2026-12-22",
+  },
+  葭始生: {
+    parts: [
+      {
+        stage: "情景",
+        text: "水辺の葭（あし）が、芽吹き始めるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "葭は夏に背を伸ばし、秋には黄金色の穂をなびかせます。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「萍始生」、浮草が生え始める候でした。\n江戸時代の貞享暦で、日本の暦は水辺の葭に替えました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "葭",
+    checked: "2026-12-22",
+  },
+  霜止出苗: {
+    parts: [
+      {
+        stage: "情景",
+        text: "霜が降りなくなり、苗代で稲の苗が育つころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "霜は、作物の大敵とされてきました。\nその霜が止んで、苗が育ちはじめます。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「鳴鳩払其羽」、鳩が羽を払う候でした。\n貞享暦では牡丹と霜の候が逆の順に並び、宝暦暦で今の順になりました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "苗",
+    checked: "2026-12-22",
+  },
+  牡丹華: {
+    parts: [
+      {
+        stage: "情景",
+        text: "牡丹が、大きな花を咲かせるころ。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "発見",
+        text: "牡丹は、「百花の王」と呼ばれます。\n春の候は、この大きな花で終わります。",
+        sources: [KURASHI],
+      },
+      {
+        stage: "文化・歴史",
+        text: "中国の暦では、ここは「戴勝降桑」、戴勝（やつがしら）という鳥が桑の木に降りる候でした。\n貞享暦で一つ前の候に入った牡丹を、宝暦暦でここへ移しました。",
+        sources: [KOYOMI_WIKI],
+      },
+    ],
+    tie: "牡丹",
+    checked: "2026-12-22",
+  },
+};
