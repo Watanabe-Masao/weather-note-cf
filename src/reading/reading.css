@@ -57,6 +57,7 @@
 
 /* 目次：静かな 2 列。押すとその節へ。 */
 .rd-toc { margin: var(--space-8) 0 var(--space-9); }
+.rd-toc .rd-toc-title > span { display: inline-block; } /* 読点のあとで折り返す（1 字だけ次の行に落とさない） */
 .rd-toc ol { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-5); list-style: none; margin: 0; padding: 0; }
 .rd-toc .btn.rd-toc-item {
   display: flex;
@@ -133,6 +134,9 @@
 .rd-band-mid { position: absolute; top: calc(-1 * var(--space-3)); bottom: calc(-1 * var(--space-3)); width: var(--stroke-select); transform: translateX(-50%); border-radius: var(--radius-pill); background: var(--ink-primary); }
 .rd-band-axis { display: flex; justify-content: space-between; align-items: center; margin: var(--space-3) 0 0 5em; padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-strong); font-size: var(--size-xs); color: var(--ink-tertiary); }
 
+/* 図の読み方：日の出・日の入り・昼がどちらへ動いたか（WR-01）。 */
+.rd-band-ends { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: var(--space-4) 0 0; font-size: var(--size-xs); color: var(--ink-secondary); }
+.rd-band-ends b { margin-left: var(--space-2); font-weight: var(--weight-bold); color: var(--ink-primary); }
 .rd-band-key { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
 .rd-band-key-mark { width: var(--stroke-select); height: 1em; border-radius: var(--radius-pill); background: var(--ink-primary); }
 

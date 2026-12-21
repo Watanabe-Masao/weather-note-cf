@@ -47,7 +47,11 @@ function ReadingBody({ a }: { a: Article }) {
             <li key={s.id}>
               <Button kind="quiet" className="rd-toc-item" onClick={() => jump(s.id)}>
                 <span className="rd-theme">{s.theme}</span>
-                <span className="rd-toc-title">{s.title}</span>
+                <span className="rd-toc-title">
+                  {s.title.split(/(?<=、)/).map((part) => (
+                    <span key={part}>{part}</span>
+                  ))}
+                </span>
               </Button>
             </li>
           ))}
@@ -279,6 +283,17 @@ function Refs({ refs, sources }: { refs: readonly string[]; sources: Sources }) 
  * 帯の模式図：共通の相対時刻軸 0–100（左ほど早い時刻）に、前と後の 2 本の帯。中心に短い縦線。
  * 説明用の形で、時刻の目盛りは置かない（実際の時刻と読まれないため）。読み上げは speech の文（図は 1 つの絵として読む）。
  */
+/** 図の帯から、端と長さがどちらへ動いたか（模式図の読み方、WR-01）。左の端＝日の出、右の端＝日の入り。 */
+export function ends(band: Band): [string, string][] {
+  const way = (d: number, more: string, less: string) => (d > 0 ? more : d < 0 ? less : "同じ");
+  const len = (r: readonly [number, number]) => r[1] - r[0];
+  return [
+    ["日の出", way(band.after[0] - band.before[0], "遅く", "早く")],
+    ["日の入り", way(band.after[1] - band.before[1], "遅く", "早く")],
+    ["昼", way(len(band.after) - len(band.before), "長く", "短く")],
+  ];
+}
+
 function BandFigure({ label, band, speech }: { label: string; band: Band; speech: string }) {
   const row = (r: readonly [number, number], name: string, kind: "before" | "after") => (
     <div className="rd-band-row" data-band={kind}>
@@ -300,6 +315,14 @@ function BandFigure({ label, band, speech }: { label: string; band: Band; speech
           <span>遅い時刻 →</span>
         </div>
       </div>
+      <p className="rd-band-ends" aria-hidden>
+        {ends(band).map(([k, v]) => (
+          <span key={k}>
+            {k}
+            <b>{v}</b>
+          </span>
+        ))}
+      </p>
       <p className="rd-band-key" aria-hidden>
         <span className="rd-band-key-mark" />
         帯の中心（日の出と日の入りのまん中）

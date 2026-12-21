@@ -231,6 +231,15 @@ const SPECS: Record<string, () => string[]> = {
     const leads = SOLSTICE_WORDS.map((rule) => String(rule.bind(r.c, { baseDate: r.c.base }).lead));
     return origins.size === 3 && leads.every((l) => l.endsWith("から今日まで")) ? [] : [`起点 ${[...origins].join("・")}／${leads.join("／")}`];
   },
+  // 入口の札（読みものへの入口がある主文）は、どれも夕方の折り返しから数える（「ごろ」の日＝夕方の折り返し、sc-29）。
+  入口の札の起点は夕方の折り返し: () => {
+    const bad = TOJI_ENTRY_WORDS.flatMap((id) => {
+      const rule = SOLSTICE_WORDS.find((r) => r.id === id);
+      return rule?.origin === "setTurn" ? [] : [`${id} の起点 ${rule?.origin ?? "無し"}`];
+    });
+    for (const r of rows.filter((x) => x.year === 2026)) if (r.c.split.fromSetTurn.from !== r.c.setTurn.date) bad.push(`${r.name} 起点 ${r.c.split.fromSetTurn.from} ≠ ${r.c.setTurn.date}`);
+    return bad;
+  },
   計算は水平な地平線: () =>
     rows.slice(0, 5).flatMap((r) => {
       const d = r.c.solsticeDay;
@@ -250,7 +259,9 @@ const all = sentencesOf();
 const md2 = (m: string) => [+m.slice(0, 2), +m.slice(3, 5)];
 /** 数字を含む文と、その文に出てよい数（並びのまま）。 */
 const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
+  "sc-12": [1],
   "sc-13": [1, F.midSpeed.sec],
+  "sc-28": [1],
   "sc-15": [2, 3, 1],
   "sc-18": [...md2(F.midEarly.md), 1, F.midEarly.sec],
   "ko-06": [F.eclipticDeg],
@@ -262,7 +273,6 @@ const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
   "se-01": [7, 1, 2],
   "se-02": [F.normals.from, F.normals.to, 30],
   "li-02": [11, 12, 10, 1, 1],
-  "li-03": [1, 2],
 };
 const supportsOf = (t: "資料" | "計算" | "仕様") => all.flatMap((s) => (s.support ?? []).filter((x) => x.type === t).map((x) => ({ s, x })));
 
@@ -321,7 +331,6 @@ describe("主張の台帳", () => {
       "sc-14": [F.midSpeed.same, F.ends.south, F.ends.north],
       "li-02": [F.setTurn.south.words, F.setTurn.north.words, F.riseTurn.north.words, F.riseTurn.south.words],
       "se-01": [F.normals.bottom.words],
-      "li-03": [F.normals.bottom.words],
       "no-05": [F.midNoon.words],
       "no-08": [F.roundedRun.words],
     };
@@ -426,11 +435,11 @@ describe("本文に出る数は、照らした数か、決まった数", () => {
     for (const t of textsOf()) for (const m of t.replace(/[①②③④]/g, "").match(/\d+(?:\.\d+)?/g) ?? []) if (!allowed.has(Number(m))) unknown.push(`${m}（${t.slice(0, 24)}…）`);
     expect(unknown).toEqual([]);
   });
-  it("本文（前書き〜くらし）は 2,600 字以内、季節は 400 字ほどまで（S37）", () => {
+  it("本文（前書き〜くらし）は 2,700 字以内（読者レビューのつなぎの分で 2,600 から広げた）、季節は 400 字ほどまで（S37）", () => {
     const len = (ss: Sentence[]) => ss.map((s) => s.text).join("").length;
     const secS = (id: string) => TOJI.sections.find((s) => s.id === id)!.blocks.flatMap((b) => (b.k === "p" ? b.s : b.k === "lead" ? [b.s] : []));
     const body = len(TOJI.intro.flat()) + TOJI.sections.reduce((n, s) => n + len(secS(s.id)), 0);
-    expect(body).toBeLessThanOrEqual(2600);
+    expect(body).toBeLessThanOrEqual(2700);
     expect(len(secS("season"))).toBeLessThanOrEqual(420);
     expect(len([...TOJI.notes])).toBeLessThanOrEqual(500);
   });
