@@ -2,7 +2,12 @@
 // 情景・発見・暮らしは暮らし歳時記「七十二候」の説明だけで書く（12/22 WebFetch の要約＝説明の事実の箇条書きで読んだ。原文の一字一句は写していない。公開前に原文と照らす）。
 // 文化・歴史は暦Wiki「七十二候」の表（宣明暦以前・貞享暦・宝暦暦以降、12/21 WebFetch の要約）。中国の名前の言い換えは字の意味から（公開前に辞書と照らす）。
 import type { KouNote } from "../kouNotes";
-import { KOYOMI_WIKI, KURASHI, SAME_NAME as SAME } from "./sources";
+import {
+  HONDA_KAMAKIRI,
+  KOYOMI_WIKI,
+  KURASHI,
+  SAME_NAME as SAME,
+} from "./sources";
 
 export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
   蛙始鳴: {
@@ -129,8 +134,8 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "ピンポン球ほどの卵から、数百匹の子が生まれます。",
-        sources: [KURASHI],
+        text: "卵は、ピンポン球ほどの泡のかたまり（卵鞘）に包まれて冬を越します。\nそのひとつから、たくさんの子がいっせいにかえります。",
+        sources: [KURASHI, HONDA_KAMAKIRI],
       },
       { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
     ],
@@ -167,7 +172,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "青い梅は黄色みを帯び、やがて赤く熟していきます。",
+        text: "青い梅が、少しずつ黄色みを帯びていきます。",
         sources: [KURASHI],
       },
       {
@@ -183,7 +188,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "夏枯草の花が黒ずみ、枯れたように見えるころ。",
+        text: "夏枯草の花穂が黒ずみ、枯れたように見えるころ。",
         sources: [KURASHI],
       },
       {
@@ -204,12 +209,12 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "あやめの花が、咲き始めるころ。",
+        text: "花菖蒲が、咲き始めるころ。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "ここでいう菖蒲は、端午の節供に使う菖蒲ではなく、花菖蒲のことです。",
+        text: "名前は「あやめ」と読みますが、ここでいう花は花菖蒲のこと。\n端午の節供に使う菖蒲とは、別の草です。",
         sources: [KURASHI],
       },
       {

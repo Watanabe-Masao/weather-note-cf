@@ -35,7 +35,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "名前の読みは「しみずあたたかをふくむ」。\n寒さの底へ向かう土の下で、泉がかすかなあたたかさを含みはじめます。",
+        text: "名前の読みは「しみずあたたかをふくむ」。\n寒さの底へ向かうなか、暦は土の下の泉に、かすかなあたたかさを見ていました。",
         sources: [KURASHI],
       },
       {
@@ -120,7 +120,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "本来、鶏は冬には卵を産まず、春が近づくと産みはじめました。\n大寒の終わりの候は、春の近さを卵で知らせています。",
+        text: "昔の鶏は、冬のあいだ卵を産むことが少なく、春が近づくと産みはじめたといいます。\n大寒の終わりの候は、春の近さを卵で知らせています。",
         sources: [KURASHI],
       },
       {

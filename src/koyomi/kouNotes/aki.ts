@@ -2,7 +2,12 @@
 // 情景・発見・暮らしは暮らし歳時記「七十二候」の説明だけで書く（12/22 WebFetch の要約＝説明の事実の箇条書きで読んだ。原文の一字一句は写していない。公開前に原文と照らす）。
 // 文化・歴史は暦Wiki「七十二候」の表（宣明暦以前・貞享暦・宝暦暦以降、12/21 WebFetch の要約）。中国の名前の言い換えは字の意味から（公開前に辞書と照らす）。
 import type { KouNote } from "../kouNotes";
-import { KOYOMI_WIKI, KURASHI, SAME_NAME as SAME } from "./sources";
+import {
+  JMA_KAMINARI,
+  KOYOMI_WIKI,
+  KURASHI,
+  SAME_NAME as SAME,
+} from "./sources";
 
 export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
   涼風至: {
@@ -64,12 +69,12 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "綿を包むがくが、開き始めるころ。",
+        text: "綿の実が開き、白い綿がのぞき始めるころ。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "綿の実がはじけ、白い綿が顔をのぞかせます。",
+        text: "名前の「柎」は、花のがくのこと。\nがくに守られて育った実がはじけ、中の綿が顔を出します。",
         sources: [KURASHI],
       },
       {
@@ -176,11 +181,20 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
   },
   雷乃収声: {
     parts: [
-      { stage: "情景", text: "雷が、鳴らなくなるころ。", sources: [KURASHI] },
+      {
+        stage: "情景",
+        text: "夏のあいだ鳴っていた雷が、声をおさめていくころ。",
+        sources: [KURASHI],
+      },
       {
         stage: "発見",
         text: "春分の末候「雷乃発声」で鳴り始めた雷が、ここで声をおさめます。\n春分と秋分に、雷の始まりと終わりが置かれています。",
         sources: [KURASHI, KOYOMI_WIKI],
+      },
+      {
+        stage: "科学",
+        text: "雷が冬にやむわけではありません。\n日本海の沿岸では、冬に雷が多くなります。大陸からの寒気が海で暖められて、雷雲ができるためです。",
+        sources: [JMA_KAMINARI],
       },
       {
         stage: "文化・歴史",

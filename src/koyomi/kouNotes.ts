@@ -17,7 +17,7 @@ import { KOU_NOTES_FUYU } from "./kouNotes/fuyu";
 import { KOU_NOTES_HARU } from "./kouNotes/haru";
 import { KOU_NOTES_KAN } from "./kouNotes/kan";
 import { KOU_NOTES_NATSU } from "./kouNotes/natsu";
-import { KOYOMI_WIKI, KURASHI } from "./kouNotes/sources";
+import { KOYOMI_WIKI, KURASHI, ZENNOH_MUGI } from "./kouNotes/sources";
 
 /** 段の順番（12/21 23:58 渡辺さん）：情景 → 発見 → 科学 → 文化・歴史 → 暮らし。全部は要らない。無い段は飛ばし、順番は守る。 */
 export const KOU_STAGES = [
@@ -133,8 +133,8 @@ const TOJI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "暮らし",
-        text: "冬の麦畑では、浮き上がった芽を足で踏む「麦踏み」が行われます。",
-        sources: [KURASHI],
+        text: "冬の麦畑では、芽を足で踏む「麦踏み」が行われます。\n霜柱で浮いた根を土に落ち着かせ、寒さに強く育てるためです。",
+        sources: [KURASHI, ZENNOH_MUGI],
       },
     ],
     tie: "麦",

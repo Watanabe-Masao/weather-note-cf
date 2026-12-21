@@ -2,7 +2,12 @@
 // 情景・発見・暮らしは暮らし歳時記「七十二候」の説明だけで書く（12/22 WebFetch の要約＝説明の事実の箇条書きで読んだ。原文の一字一句は写していない。公開前に原文と照らす）。
 // 文化・歴史は暦Wiki「七十二候」の表（宣明暦以前・貞享暦・宝暦暦以降、12/21 WebFetch の要約）。中国の名前の言い換えは字の意味から（公開前に辞書と照らす）。
 import type { KouNote } from "../kouNotes";
-import { KOYOMI_WIKI, KURASHI, SAME_NAME as SAME } from "./sources";
+import {
+  HONDA_SAKE,
+  KOYOMI_WIKI,
+  KURASHI,
+  SAME_NAME as SAME,
+} from "./sources";
 
 export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
   山茶始開: {
@@ -40,7 +45,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "「金盞」は金の盃のこと。水仙の黄色い冠を、盃に見立てています。",
+        text: "「きんせんか」と読みますが、花のキンセンカではなく水仙のこと。\n「金盞」は金の盃。水仙の黄色い冠を、盃に見立てています。",
         sources: [KURASHI],
       },
       {
@@ -56,7 +61,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "陽の光が弱まり、虹を見かけなくなるころ。",
+        text: "虹を見かけることが、少なくなるころ。",
         sources: [KURASHI],
       },
       {
@@ -162,8 +167,8 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "名前の「鱖魚」は、ここでは鮭のこと。\n川で生まれた鮭は海を回遊し、生まれた川へ帰ってきます。",
-        sources: [KURASHI],
+        text: "名前の「鱖魚」は、ここでは鮭のこと。\n川で生まれた鮭は海を回遊し、生まれた川へ帰ってきます。\n鮭が上るのは北の川。日本海側では九州の北、太平洋側では利根川のあたりまでです。",
+        sources: [KURASHI, HONDA_SAKE],
       },
       {
         stage: "文化・歴史",

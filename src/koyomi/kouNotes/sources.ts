@@ -4,3 +4,8 @@ export const KURASHI = "暮らし歳時記「七十二候」";
 /** 中国の暦（宣明暦以前）・貞享暦・宝暦暦以降の 3 つで名前が同じ候の「文化・歴史」。 */
 export const SAME_NAME =
   "中国の暦のころから、名前は変わっていません。\n七十二候のうち、もとのまま残った候のひとつです。";
+// 12/22 編集レビューの直しで足した資料（原文を WebFetch で読んだ）。
+export const HONDA_KAMAKIRI = "Honda 生きもの図鑑「オオカマキリ」";
+export const HONDA_SAKE = "Honda 釣り図鑑「シロザケ」";
+export const JMA_KAMINARI = "気象庁「雷検知数の季節的特徴」";
+export const ZENNOH_MUGI = "全農 営農情報「麦踏み」";
