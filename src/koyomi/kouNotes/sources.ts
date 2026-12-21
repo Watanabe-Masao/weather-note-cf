@@ -70,3 +70,8 @@ export const WN_TAKE = "ウェザーニュース「竹は木、草、どっち? 
 export const SAGAMI_KAIKO = "相模原市立博物館 秋山幸也「カイコに学ぶ その5 脱皮と成長」";
 export const MAFF_BENIBANA = "農林水産省 東北農政局「紅花の用途」";
 export const BRAIN_MUGI = "生研支援センター「こぼれ話 40 パンやしょうゆに適した小麦新品種」（2022-11-08）";
+// 12/22 芒種の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const HONDA_OOKAMAKIRI = "Honda 生きもの図鑑「オオカマキリ」";
+export const WN_HOTARU_HIKARI = "ウェザーニュース「ゲンジボタルの発光パターンの不思議」（2026-05）";
+export const WN_HOTARU_YORU = "ウェザーニュース「蛍が発光する時期や時間 観賞に適した気象条件とは?」（2026-05）";
+export const GENDAI_TSUYU = "週刊現代「多くの日本人が知らない「梅雨の語源」と「梅雨を表す別の言葉」」（2023-06-11）";
