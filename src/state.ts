@@ -66,8 +66,17 @@ export interface ViewState {
 }
 
 const SAVED = "weather-note:view";
-/** 前の番号 → 今の番号（shared/stations.json を直したとき）。 */
-const RENAMED_STATIONS: Record<string, string> = { "47896": "47899" };
+/**
+ * 地点の一覧の版（shared/stations.json）。覚えた地点の番号と一緒に保存し、どの版の番号かを分ける。
+ * 2：2026-12-21、全地点を気象庁の都府県の頁に合わせた（36 地点の番号）。番号が入れ替わった組
+ * （名護 47918 ⇄ 石垣島など）があるので、番号だけでは前の版の番号か今の版の番号か分からない。
+ * 版の無い保存は 1（それより前）とみなす。
+ */
+export const STATIONS_REV = 2;
+/** 版 1 の番号 → 版 2 の番号（同じ名前の地点）。47896 は 2026-11-23 の室戸岬（FS-02）。 */
+const RENAMED_STATIONS: Record<number, Record<string, string>> = {
+  1: { "47896": "47899", "47406": "47404", "47425": "47426", "47597": "47598", "47598": "47570", "47646": "47629", "47620": "47637", "47654": "47656", "47655": "47654", "47656": "47657", "47602": "47612", "47607": "47602", "47606": "47607", "47608": "47606", "47622": "47631", "47755": "47741", "47756": "47755", "47742": "47740", "47748": "47744", "47892": "47887", "47897": "47892", "47784": "47762", "47787": "47784", "47785": "47754", "47805": "47817", "47803": "47843", "47821": "47824", "47823": "47838", "47822": "47829", "47829": "47822", "47838": "47823", "47918": "47940", "47927": "47929", "47929": "47927", "47942": "47918", "47912": "47945", "47945": "47912" },
+};
 /** The days being looked at, for this session only: a reload (a new version, pwa.ts) keeps them. */
 const SESSION = "weather-note:view-days";
 const DEFAULTS: Omit<ViewState, "target" | "compare"> = {
@@ -82,9 +91,14 @@ const DEFAULTS: Omit<ViewState, "target" | "compare"> = {
   single: true,
 };
 
-/** 覚えていた地点の番号を、今の一覧の番号に（直した番号は新しい番号へ、一覧に無ければ高知）。 */
-export function knownStation(id: unknown): string {
-  const s = typeof id === "string" ? (RENAMED_STATIONS[id] ?? id) : "";
+/**
+ * 覚えていた地点の番号を、今の一覧の番号に（前の版の番号は同じ名前の地点の今の番号へ、一覧に無ければ高知）。
+ * rev は保存したときの一覧の版（版の無い保存は 1）。
+ */
+export function knownStation(id: unknown, rev: unknown = STATIONS_REV): string {
+  const from = typeof rev === "number" && rev >= 1 && rev <= STATIONS_REV ? rev : 1;
+  let s = typeof id === "string" ? id : "";
+  for (let r = from; r < STATIONS_REV; r++) s = RENAMED_STATIONS[r]?.[s] ?? s;
   return (stationList as { blockNo: string }[]).some((x) => x.blockNo === s) ? s : DEFAULTS.station;
 }
 
@@ -96,9 +110,9 @@ function load(today: string): ViewState {
     // Storage blocked or corrupt: start from defaults.
   }
   const base = { ...DEFAULTS, ...saved };
-  // 番号を直した地点（2026-11-23、FS-02：室戸岬は気象庁の 47899。47896 では気象庁の表が開けなかった）。
-  // 前の番号を覚えていたら新しい番号に。一覧に無い地点は既定（高知）に戻す。
-  base.station = knownStation(base.station);
+  // 番号を直した地点（2026-11-23 FS-02 の室戸岬、2026-12-21 の全地点）。前の版の番号を覚えていたら
+  // 同じ名前の地点の今の番号に。一覧に無い地点は既定（高知）に戻す。
+  base.station = knownStation(base.station, (saved as { stationsRev?: unknown }).stationsRev ?? 1);
   base.metric = knownMetric(base.metric);
   base.single = typeof saved.single === "boolean" ? saved.single : DEFAULTS.single;
   try {
@@ -135,7 +149,7 @@ export function useViewState() {
   useEffect(() => {
     const { station, linked, mode, offset, metric, sun, single } = view;
     try {
-      localStorage.setItem(SAVED, JSON.stringify({ station, linked, mode, offset, metric, sun, single }));
+      localStorage.setItem(SAVED, JSON.stringify({ station, stationsRev: STATIONS_REV, linked, mode, offset, metric, sun, single }));
       sessionStorage.setItem(SESSION, JSON.stringify({ today, target: view.target, compare: view.compare }));
     } catch {
       // Not saving preferences is harmless.
