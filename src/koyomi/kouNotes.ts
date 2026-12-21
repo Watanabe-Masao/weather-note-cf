@@ -37,6 +37,8 @@ export interface KouPart {
 }
 
 export interface KouNote {
+  /** 入口の見出し（12/22 渡辺さん、編集レビューの見本の向き）：短く、情景か気づきを一つ。言い切りすぎない。見出しの形で句点は付けない。題の下、一行目の上に出す。 */
+  head: string;
   /** 段の並び（KOU_STAGES の順、同じ段は 1 つ）。 */
   parts: readonly KouPart[];
   /** 候の名前のどの字とつながるか（その字を名前から写す。画面には出さない）。 */
@@ -58,6 +60,7 @@ export const KOU_NOTES_PUBLISHED = false;
 /** 候の名前（漢字）ごとの話。作る順は冬至から（年間計画）。 */
 const TOJI: Readonly<Record<string, KouNote>> = {
   乃東生: {
+    head: "昼がいちばん短いころ、芽吹く草",
     art: {
       file: "kou-natsukarekusa",
       alt: "冬の土の上に、茶色く乾いた夏枯草の花穂と、低く出た新しい緑の葉",
@@ -84,6 +87,7 @@ const TOJI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-21",
   },
   麋角解: {
+    head: "冬の林に、落ちた角",
     art: {
       file: "kou-sawashika",
       alt: "冬枯れの草の上に落ちている鹿の角",
@@ -110,6 +114,7 @@ const TOJI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-21",
   },
   雪下出麦: {
+    head: "雪の下の、麦の芽",
     art: {
       file: "kou-mugi",
       alt: "薄い雪をかぶった畑からのぞく、麦の小さな芽",
@@ -167,6 +172,8 @@ export function kouNoteOk(name: string, n: KouNote): boolean {
   if (!KOU_NAMES.has(name)) return false;
   if (!n.tie || [...n.tie].some((c) => !name.includes(c))) return false;
   if (n.parts.length < 2 || n.parts[0].stage !== "情景") return false;
+  // 見出しは見出しの形（句点で結ばない、文を重ねない）。℃ は書かない。
+  if (!n.head || /[。℃]/.test(n.head)) return false;
   const order = n.parts.map((p) => KOU_STAGES.indexOf(p.stage));
   if (order.slice(1).some((o, i) => o <= order[i])) return false; // 1 つ前より後ろの段だけ
   for (const p of n.parts) {

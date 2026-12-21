@@ -167,7 +167,9 @@
 .koyomi-story-art img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
 .koyomi-story-art figcaption { margin-top: var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); text-align: right; }
 .koyomi-story p { margin: 0 0 var(--space-7); font-size: var(--size-md); line-height: 1.9; letter-spacing: 0.02em; text-wrap: pretty; }
-.koyomi-story .koyomi-story-lead { margin-bottom: var(--space-8); font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.75; text-wrap: balance; }
+/* 見出し：読みものの節の見出し（.rd-section h3）と同じ大きさと太さ。句点なし。 */
+.koyomi-story .koyomi-story-part h3.koyomi-story-title { margin: 0 0 var(--space-6); font-size: var(--size-xl); font-weight: var(--weight-bold); line-height: 1.5; letter-spacing: 0.06em; color: var(--ink-primary); text-wrap: balance; }
+.koyomi-story .koyomi-story-lead { margin-bottom: var(--space-8); color: var(--ink-secondary); text-wrap: balance; }
 /* 段ごとのまとまり：段の中の文は詰め、段と段の間は広く（息つぎ）。暦の小さな話は淡い地で囲み、始まりと終わりを見せる。 */
 .koyomi-story-part + .koyomi-story-part { margin-top: calc(var(--space-9) * 1.5); }
 .koyomi-story-part > p:last-child, .koyomi-story-part[data-stage="文化・歴史"] p:last-child { margin-bottom: 0; }
@@ -192,5 +194,5 @@
 .koyomi-story-part[data-stage="情景"] { text-align: center; }
 .koyomi-story-part[data-stage="情景"]::after { content: ""; display: block; width: var(--space-9); height: var(--stroke-hair); margin: var(--space-9) auto 0; background: var(--season-light); opacity: 0.7; }
 .koyomi-story-part[data-stage="情景"] .koyomi-story-lead { letter-spacing: 0.08em; line-height: 1.9; }
-.koyomi-story-lead span { display: inline-block; }
+.koyomi-story-lead span, .koyomi-story-title span { display: inline-block; }
 .koyomi-story-part[data-stage="情景"] + .koyomi-story-part { margin-top: var(--space-9); }

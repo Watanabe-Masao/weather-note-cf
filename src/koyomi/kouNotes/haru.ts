@@ -5,6 +5,7 @@ import { KOYOMI_WIKI, KURASHI, SAME_NAME as SAME } from "./sources";
 
 export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
   東風解凍: {
+    head: "氷を解かす、春の風",
     parts: [
       {
         stage: "情景",
@@ -22,6 +23,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   黄鶯睍睆: {
+    head: "山里に、鶯の初音",
     parts: [
       {
         stage: "情景",
@@ -43,6 +45,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   魚上氷: {
+    head: "割れた氷のあいだに、魚",
     parts: [
       {
         stage: "情景",
@@ -60,6 +63,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   土脉潤起: {
+    head: "春の雨に、潤う土",
     parts: [
       {
         stage: "情景",
@@ -81,6 +85,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   霞始靆: {
+    head: "遠くの山に、春霞",
     parts: [
       {
         stage: "情景",
@@ -102,6 +107,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   草木萌動: {
+    head: "野に広がる、芽吹きの色",
     parts: [
       { stage: "情景", text: "草木が、芽吹き始めるころ。", sources: [KURASHI] },
       {
@@ -115,6 +121,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蟄虫啓戸: {
+    head: "土の戸をひらく、虫たち",
     parts: [
       {
         stage: "情景",
@@ -131,6 +138,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   桃始笑: {
+    head: "ほころぶ、桃の花",
     parts: [
       { stage: "情景", text: "桃の花が、咲き始めるころ。", sources: [KURASHI] },
       {
@@ -148,6 +156,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   菜虫化蝶: {
+    head: "青虫から、紋白蝶へ",
     parts: [
       { stage: "情景", text: "青虫が、紋白蝶になるころ。", sources: [KURASHI] },
       {
@@ -165,6 +174,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   雀始巣: {
+    head: "雀の、巣づくり",
     parts: [
       { stage: "情景", text: "雀が、巣を作り始めるころ。", sources: [KURASHI] },
       {
@@ -182,6 +192,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   桜始開: {
+    head: "桜の、咲きはじめ",
     parts: [
       { stage: "情景", text: "桜が、咲き始めるころ。", sources: [KURASHI] },
       {
@@ -199,6 +210,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   雷乃発声: {
+    head: "遠くに聞く、春の雷",
     parts: [
       { stage: "情景", text: "雷が、鳴り始めるころ。", sources: [KURASHI] },
       {
@@ -216,6 +228,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   玄鳥至: {
+    head: "南の国から、燕が来る",
     parts: [
       {
         stage: "情景",
@@ -237,6 +250,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   鴻雁北: {
+    head: "北へ帰る、雁の列",
     parts: [
       { stage: "情景", text: "雁が、北へ帰っていくころ。", sources: [KURASHI] },
       {
@@ -254,6 +268,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   虹始見: {
+    head: "雨上がりの、淡い虹",
     parts: [
       {
         stage: "情景",
@@ -271,6 +286,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   葭始生: {
+    head: "水辺に、葭の芽",
     parts: [
       {
         stage: "情景",
@@ -292,6 +308,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   霜止出苗: {
+    head: "霜が終わり、苗が育つ",
     parts: [
       {
         stage: "情景",
@@ -313,6 +330,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   牡丹華: {
+    head: "大きくひらく、牡丹の花",
     parts: [
       {
         stage: "情景",

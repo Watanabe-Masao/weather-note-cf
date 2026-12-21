@@ -16,7 +16,7 @@ export function kouPublishedOf(notes) {
 
 /** 目印：話の本文（各段の text）の段ごとの字。段の区切り「\n」は build で書き方が変わるので、段に分けて探す。 */
 export function kouMarkersOf(notes) {
-  return [...notes.matchAll(/\btext: "([^"]+)"/g)].flatMap((m) => m[1].split("\\n")).filter((t) => t.length >= 8);
+  return [...notes.matchAll(/\b(?:text|head): "([^"]+)"/g)].flatMap((m) => m[1].split("\\n")).filter((t) => t.length >= 8);
 }
 
 const forms = (s) => [s, [...s].map((c) => (c.charCodeAt(0) > 0x7e ? `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}` : c)).join("")];

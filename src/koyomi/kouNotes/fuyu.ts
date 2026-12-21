@@ -11,6 +11,7 @@ import {
 
 export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
   山茶始開: {
+    head: "冬の入口に、山茶花",
     parts: [
       { stage: "情景", text: "山茶花が、咲き始めるころ。", sources: [KURASHI] },
       {
@@ -28,6 +29,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   地始凍: {
+    head: "凍りはじめる、大地",
     parts: [
       { stage: "情景", text: "大地が、凍り始めるころ。", sources: [KURASHI] },
       { stage: "文化・歴史", text: SAME, sources: [KOYOMI_WIKI] },
@@ -37,6 +39,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   金盞香: {
+    head: "金の盃に見立てた、水仙",
     parts: [
       {
         stage: "情景",
@@ -58,6 +61,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   虹蔵不見: {
+    head: "虹の、見えない季節へ",
     parts: [
       {
         stage: "情景",
@@ -75,6 +79,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   朔風払葉: {
+    head: "木の葉を払う、北の風",
     parts: [
       {
         stage: "情景",
@@ -96,6 +101,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   橘始黄: {
+    head: "冬へ向かう庭に、黄色い実",
     parts: [
       {
         stage: "情景",
@@ -117,6 +123,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   閉塞成冬: {
+    head: "空が閉ざされ、冬になる",
     parts: [
       {
         stage: "情景",
@@ -138,6 +145,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   熊蟄穴: {
+    head: "穴にこもる、熊の冬",
     parts: [
       {
         stage: "情景",
@@ -159,6 +167,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   鱖魚群: {
+    head: "北の川を上る、鮭の群れ",
     parts: [
       {
         stage: "情景",

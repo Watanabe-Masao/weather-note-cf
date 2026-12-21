@@ -143,6 +143,11 @@ export function KouStory({ stories, start, today, onClose }: { stories: readonly
           </figure>
         )}
         <section className="koyomi-story-part" data-stage={scene.stage}>
+          <h3 className="koyomi-story-title">
+            {s.note.head.split(/(?<=、)/).map((t) => (
+              <span key={t}>{t}</span>
+            ))}
+          </h3>
           <p className="koyomi-story-lead">
             {/* 読点のあとだけで折る（真ん中に置いた一行目が「の／角が」のように句の途中で割れないように） */}
             {lead.split(/(?<=、)/).map((t) => (

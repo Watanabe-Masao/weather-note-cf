@@ -6,6 +6,7 @@ import { KOYOMI_WIKI, KURASHI } from "./sources";
 
 export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
   芹乃栄: {
+    head: "冬の水辺に、芹の緑",
     parts: [
       {
         stage: "情景",
@@ -27,6 +28,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   水泉動: {
+    head: "土の下の、泉のぬくもり",
     parts: [
       {
         stage: "情景",
@@ -48,6 +50,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   雉始雊: {
+    head: "野に響く、雉の声",
     parts: [
       { stage: "情景", text: "雉が、鳴き始めるころ。", sources: [KURASHI] },
       {
@@ -65,6 +68,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   款冬華: {
+    head: "雪の間から、ふきのとう",
     parts: [
       {
         stage: "情景",
@@ -91,6 +95,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   水沢腹堅: {
+    head: "沢に張る、厚い氷",
     parts: [
       {
         stage: "情景",
@@ -112,6 +117,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   鶏始乳: {
+    head: "春を待つ、鶏の卵",
     parts: [
       {
         stage: "情景",

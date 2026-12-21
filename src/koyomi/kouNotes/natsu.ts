@@ -11,6 +11,7 @@ import {
 
 export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
   蛙始鳴: {
+    head: "聞こえはじめる、蛙の声",
     parts: [
       { stage: "情景", text: "蛙が、鳴き始めるころ。", sources: [KURASHI] },
       {
@@ -28,6 +29,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蚯蚓出: {
+    head: "足元の土から、みみず",
     parts: [
       {
         stage: "情景",
@@ -49,6 +51,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   竹笋生: {
+    head: "土から顔を出す、たけのこ",
     parts: [
       { stage: "情景", text: "たけのこが、出てくるころ。", sources: [KURASHI] },
       {
@@ -66,6 +69,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蚕起食桑: {
+    head: "桑の葉を食む、蚕",
     parts: [
       {
         stage: "情景",
@@ -87,6 +91,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   紅花栄: {
+    head: "咲きほこる、紅花",
     parts: [
       { stage: "情景", text: "紅花が、咲きほこるころ。", sources: [KURASHI] },
       {
@@ -104,6 +109,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   麦秋至: {
+    head: "初夏の、麦の秋",
     parts: [
       { stage: "情景", text: "麦の穂が、実り始めるころ。", sources: [KURASHI] },
       {
@@ -126,6 +132,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蟷螂生: {
+    head: "卵の袋から、かまきりの子",
     parts: [
       {
         stage: "情景",
@@ -143,6 +150,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   腐草為蛍: {
+    head: "草むらに、蛍の光",
     parts: [
       {
         stage: "情景",
@@ -164,6 +172,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   梅子黄: {
+    head: "黄色みを帯びる、梅の実",
     parts: [
       {
         stage: "情景",
@@ -185,6 +194,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   乃東枯: {
+    head: "冬に芽吹いた草の、夏の姿",
     parts: [
       {
         stage: "情景",
@@ -206,6 +216,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   菖蒲華: {
+    head: "水辺に、花菖蒲",
     parts: [
       {
         stage: "情景",
@@ -227,6 +238,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   半夏生: {
+    head: "夏の半ばに生える、半夏",
     parts: [
       {
         stage: "情景",
@@ -253,6 +265,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   温風至: {
+    head: "熱をはらんだ、夏の風",
     parts: [
       { stage: "情景", text: "熱い風が、吹き始めるころ。", sources: [KURASHI] },
       {
@@ -266,6 +279,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蓮始開: {
+    head: "朝の水面に、蓮の花",
     parts: [
       { stage: "情景", text: "蓮の花が、咲き始めるころ。", sources: [KURASHI] },
       {
@@ -283,6 +297,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   鷹乃学習: {
+    head: "空を覚える、鷹の子",
     parts: [
       {
         stage: "情景",
@@ -304,6 +319,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   桐始結花: {
+    head: "花から実へ、桐の夏",
     parts: [
       {
         stage: "情景",
@@ -325,6 +341,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   土潤溽暑: {
+    head: "じっとりと、蒸す土",
     parts: [
       {
         stage: "情景",
@@ -342,6 +359,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   大雨時行: {
+    head: "ときどきの、夏の大雨",
     parts: [
       { stage: "情景", text: "ときどき、大雨が降るころ。", sources: [KURASHI] },
       {

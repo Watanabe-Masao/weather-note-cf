@@ -11,6 +11,7 @@ import {
 
 export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
   涼風至: {
+    head: "夏の終わりに、涼しい風",
     parts: [
       {
         stage: "情景",
@@ -28,6 +29,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   寒蝉鳴: {
+    head: "夕暮れに、ひぐらしの声",
     parts: [
       {
         stage: "情景",
@@ -49,6 +51,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蒙霧升降: {
+    head: "立ちこめる、深い霧",
     parts: [
       { stage: "情景", text: "深い霧が、立ちこめるころ。", sources: [KURASHI] },
       {
@@ -66,6 +69,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   綿柎開: {
+    head: "はじけた実から、白い綿",
     parts: [
       {
         stage: "情景",
@@ -87,6 +91,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   天地始粛: {
+    head: "暑さが、少しずつしずまる",
     parts: [
       {
         stage: "情景",
@@ -104,6 +109,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   禾乃登: {
+    head: "穂を垂れる、実りの稲",
     parts: [
       { stage: "情景", text: "稲が実り、穂を垂らすころ。", sources: [KURASHI] },
       {
@@ -117,6 +123,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   草露白: {
+    head: "草の上に、白い露",
     parts: [
       {
         stage: "情景",
@@ -138,6 +145,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   鶺鴒鳴: {
+    head: "水辺に、せきれいの声",
     parts: [
       {
         stage: "情景",
@@ -159,6 +167,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   玄鳥去: {
+    head: "燕を見送る季節",
     parts: [
       {
         stage: "情景",
@@ -180,6 +189,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   雷乃収声: {
+    head: "遠のいていく、夏の雷",
     parts: [
       {
         stage: "情景",
@@ -206,6 +216,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蟄虫坏戸: {
+    head: "土の戸を閉じる、虫たち",
     parts: [
       {
         stage: "情景",
@@ -223,6 +234,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   水始涸: {
+    head: "水を落とした、秋の田",
     parts: [
       {
         stage: "情景",
@@ -240,6 +252,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   鴻雁来: {
+    head: "北から渡ってくる、雁",
     parts: [
       { stage: "情景", text: "雁が、渡ってくるころ。", sources: [KURASHI] },
       {
@@ -257,6 +270,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   菊花開: {
+    head: "秋の庭に、菊の花",
     parts: [
       { stage: "情景", text: "菊の花が、咲き始めるころ。", sources: [KURASHI] },
       {
@@ -274,6 +288,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   蟋蟀在戸: {
+    head: "戸口に、秋の虫の声",
     parts: [
       { stage: "情景", text: "戸口で、秋の虫が鳴くころ。", sources: [KURASHI] },
       {
@@ -291,6 +306,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   霜始降: {
+    head: "山里に、初めての霜",
     parts: [
       {
         stage: "情景",
@@ -312,6 +328,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   霎時施: {
+    head: "ときどきの、秋の小雨",
     parts: [
       { stage: "情景", text: "ときどき、小雨が降るころ。", sources: [KURASHI] },
       {
@@ -329,6 +346,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-22",
   },
   楓蔦黄: {
+    head: "色づく、楓と蔦",
     parts: [
       { stage: "情景", text: "楓や蔦の葉が、色づくころ。", sources: [KURASHI] },
       {

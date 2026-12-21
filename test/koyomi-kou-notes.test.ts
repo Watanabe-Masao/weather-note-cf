@@ -10,8 +10,11 @@ import { KOU_NOTES_HARU } from "../src/koyomi/kouNotes/haru";
 import { KOU_NOTES_KAN } from "../src/koyomi/kouNotes/kan";
 import { KOU_NOTES_NATSU } from "../src/koyomi/kouNotes/natsu";
 
+/** 見出しの字数の上限（390 幅で 2 行に収まるくらい）。 */
+const HEAD_MAX = 16;
 const names = Object.values(KOU).flatMap((t) => t.map(([n]) => n));
 const base: KouNote = {
+  head: "雪の下の、麦の芽",
   parts: [
     { stage: "情景", text: "麦が芽を出すころ。", sources: ["暮らし歳時記"] },
     { stage: "文化・歴史", text: "中国の版では別の候でした。", sources: ["暦Wiki"] },
@@ -77,8 +80,16 @@ describe("72 候のすべてに話（下書き）", () => {
     expect(names.filter((n) => !KOU_NOTES[n].parts.some((p) => p.stage === "文化・歴史"))).toEqual([]);
     expect(names.filter((n) => !/ころ。$/.test(KOU_NOTES[n].parts[0].text.split("\n")[0]))).toEqual([]);
   });
+  it("見出しは句点のない短い見出しで、一行目（「ころ。」）とは別の言葉。見出しどうしも重ならない", () => {
+    const heads = names.map((n) => KOU_NOTES[n].head);
+    expect(names.filter((n) => [...KOU_NOTES[n].head].length > HEAD_MAX)).toEqual([]);
+    expect(names.filter((n) => /ころ。$/.test(KOU_NOTES[n].head))).toEqual([]);
+    expect(new Set(heads).size).toBe(heads.length);
+    expect(kouNoteOk("雪下出麦", { ...base, head: "" })).toBe(false);
+    expect(kouNoteOk("雪下出麦", { ...base, head: "雪の下の、麦の芽。" })).toBe(false);
+  });
   it("言い過ぎ・正誤を思わせる言葉を使わない（食い違う・必ず・絶対・誤り）", () => {
-    const all = names.flatMap((n) => KOU_NOTES[n].parts.map((p) => `${n}：${p.text}`));
+    const all = names.flatMap((n) => [`${n}：${KOU_NOTES[n].head}`, ...KOU_NOTES[n].parts.map((p) => `${n}：${p.text}`)]);
     expect(all.filter((t) => /食い違|必ず|絶対|誤り|間違い/.test(t))).toEqual([]);
   });
 });
