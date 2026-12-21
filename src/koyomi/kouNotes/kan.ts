@@ -56,7 +56,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       alt: "霜と薄い雪の残る草むらの中で、小さな泉の水がにじみ出ている",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "土の下の、泉のぬくもり",
+    head: "凍った土の下で、動く水",
     parts: [
       {
         stage: "情景",
@@ -65,7 +65,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "名前の読みは「しみずあたたかをふくむ」。\n寒さの底へ向かうなか、暦は土の下の泉に、かすかなあたたかさを見ていました。",
+        text: "名前の読みは「しみずあたたかをふくむ」。\n寒さの底へ向かうころに、暦は凍った地面ではなく、その下の水を見ていました。",
         sources: [KURASHI],
       },
     ],
@@ -143,7 +143,8 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       alt: "枯れた葦に囲まれ、一面に厚い氷の張った沢",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "沢に張る、厚い氷",
+    head: "厚い氷の下に、水",
+    turn: "土の下で動きはじめた水の上で、地上の氷は厚くなっていきます。",
     parts: [
       {
         stage: "情景",
@@ -152,17 +153,17 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "沢に流れる水さえ凍る、厳しい冬ならではの景色です。\n名前の「腹堅」は、沢の水が奥まで固く凍ること。",
-        sources: [KURASHI],
+        text: "名前の「腹堅」は、沢の水が奥まで固く凍ること。\nけれど、どれほど厚く張っても、氷の下には水が残っています。",
+        sources: [KURASHI, WTAMU_ICE],
       },
       {
         stage: "科学",
         title: "氷は、上から張る",
-        text: "水は冷えると重くなって沈みます。ところが、ある温度より冷えると、今度は軽くなって水面に残ります。\nそのため、沢や池の氷は水面から張り、その下には凍らない水が残ります。厚い氷の下でも、水の底はまだ水のままです。",
+        text: "水は冷えると重くなって沈みます。ところが、ある温度より冷えると、今度は軽くなって水面に残ります。\nそのため、池や湖の氷は水面から張り、その下には凍らない水が残ります。",
         sources: [WTAMU_ICE, TENKI_UO],
       },
     ],
-    origin: { text: "中国の暦では、この氷の候は大寒の末候にありました。\nここは「鷙鳥厲疾」、鷹のような猛禽の候でした。\n日本の暦は氷の候を一つ前へ移し、大寒の終わりを鶏に渡しました。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦では、この氷の候は大寒の末候にありました。ここは「鷙鳥厲疾」、鷹のような猛禽の候でした。\n日本の暦は氷の候を一つ前へ移し、大寒の終わりを鶏に渡しました。", sources: [KOYOMI_WIKI] },
     tie: "沢",
     checked: "2026-12-22",
   },

@@ -37,6 +37,7 @@ const EXCEPT: Record<string, string> = {
   "src/flows/screenFlows.ts": "β の好みの指数の、前の自分との差（PAST_DIFF_MIN）。気温の差の言葉ではない",
   "src/koyomi/KoyomiRing.tsx": "暦のページの昼の長さの、前の日との差が 0 秒のとき（計算の値そのもの）。気温の差の言葉ではない",
   "src/koyomi/KoyomiSheet.tsx": "春分・秋分の説明「昼と夜の長さがほぼ同じ」（天文の言い方）。気温の差の言葉ではない",
+  "src/koyomi/sekkiNotes.ts": "節気の扉の一言、春分・秋分の「昼と夜の長さが、ほぼ同じ」（天文の言い方）。気温の差の言葉ではない",
 };
 const readsLine = (src: string) =>
   src.includes("WORD_BOUNDS.nearSame") ||

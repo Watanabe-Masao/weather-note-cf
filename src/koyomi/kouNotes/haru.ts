@@ -28,7 +28,8 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "岸の氷が縁から解け、水面に小さな波紋の広がる流れ",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "氷を解かす、春の風",
+    head: "氷をほどく、春の風",
+    turn: "張りつめた氷を、春の風がゆるめはじめます。",
     parts: [
       {
         stage: "情景",
@@ -44,10 +45,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         stage: "文化・歴史",
         title: "東風吹かば",
         text: "東風は、春を運ぶ風として歌にも詠まれてきました。\n［歌］\n都を離れて遠くへ移されるとき、家の梅の花を見て詠んだ歌です。東の風が吹いたら、香りを届けておくれ。主がいなくても、春を忘れずに咲いておくれ、と。",
-        verse: {
-          lines: ["こちふかば", "匂ひおこせよ", "梅の花", "あるじなしとて", "春をわするな"],
-          by: "菅原道真（拾遺和歌集）",
-        },
+        verse: { lines: ["こちふかば", "匂ひおこせよ", "梅の花", "あるじなしとて", "春をわするな"], by: "菅原道真（拾遺和歌集）" },
         sources: [YAMATOUTA_MICHIZANE],
       },
     ],
@@ -91,7 +89,8 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "割れた氷のあいだの水に、魚の姿が見える流れ",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "割れた氷のあいだに、魚",
+    head: "薄くなった氷の、すき間",
+    turn: "大寒に厚く張った氷が、薄くなって割れはじめます。",
     parts: [
       {
         stage: "情景",
@@ -106,7 +105,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "氷の下の冬ごし",
-        text: "大寒の「水沢腹堅」で見たように、氷の下の水は、凍らずに残っています。\n池のコイやフナは、冬のあいだ体の働きを落とし、ほとんど餌を食べずに、水の深いところでじっと過ごします。\n水がぬるみはじめると、深いところから浅いところへ、餌を探して動き出します。",
+        text: "池のコイやフナは、冬のあいだ体の働きを落とし、ほとんど餌を食べずに、水の深いところでじっと過ごします。\n水がぬるみはじめると、深いところから浅いところへ、餌を探して動き出します。",
         sources: [TENKI_UO],
       },
     ],
@@ -120,7 +119,8 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "雨にしっとり濡れた黒い土と、芽吹き始めた草",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "春の雨に、潤う土",
+    head: "土にしみる、春の水",
+    turn: "割れた氷のあと、水は土の中へしみていきます。",
     parts: [
       {
         stage: "情景",

@@ -312,7 +312,8 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "水を落とし、刈り取りの進む秋の田",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "水を落とした、秋の田",
+    head: "実りの前に、水を落とす",
+    turn: "春に潤った田の土から、秋は水が引いていきます。",
     parts: [
       {
         stage: "情景",
@@ -327,7 +328,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "刈り取りの前の、水",
-        text: "実りの時期の田んぼでは、穂が出てからしばらくは、水を切らさないことが大切とされます。\n水を落とすのは、刈り取りのおよそ五日から七日前まで。早く水を抜きすぎると、実りの後半に稲の力が落ち、米の質にも響くと考えられています。",
+        text: "実りの時期の田んぼでは、穂が出てからしばらくは、水を切らさないことが大切とされます。\n水を落とすのは、刈り取りのおよそ五日から七日前まで。早く抜きすぎると、米の質にも響くと考えられています。",
         sources: [ZENNOH_RAKUSUI],
       },
     ],
