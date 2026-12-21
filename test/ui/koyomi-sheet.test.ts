@@ -65,4 +65,14 @@ describe("暦のページ", () => {
     expect(s).toContain("冬至と立春の間を刻む節目。暦の上では晩冬の始まり。");
     expect(s).toMatch(/1\/5（月）[\s\S]*17:23\s*太陽がこの位置に来る瞬間/);
   });
+  it("候の話：話のある候（12/22 乃東生）は名前を押すと吹き出しに由来と気づき。話の無い候（12/21 鱖魚群）は押せない", () => {
+    const t = renderPart(KoyomiSheet, at("2026-12-22"), (body) => (body.querySelector(".koyomi-ring-kou-btn") as HTMLElement).click(), note);
+    expect(t).toContain("乃東生（なつかれくさしょうず）");
+    expect(t).toContain("中国の版では、ここは「蚯蚓結（みみずむすぶ）」でした。");
+    expect(t).toMatch(/言葉\s*乃東は、夏に枯れる草/);
+    expect(t).not.toMatch(/℃/);
+    expect(renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
+      if (body.querySelector(".koyomi-ring-kou-btn")) throw new Error("鱖魚群に話の入口がある");
+    })).toContain("鱖魚群");
+  });
 });

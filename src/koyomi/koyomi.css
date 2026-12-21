@@ -141,3 +141,11 @@
 .koyomi-ask-q.btn span { display: inline-block; }
 .koyomi-ask-hint, .koyomi-ask-a { margin: var(--space-1) 0 0; font-size: var(--size-sm); color: var(--ink-secondary); text-wrap: pretty; }
 .koyomi-ask-a { color: var(--ink-primary); }
+/* 候の話：押せる形でも字の重さと色は押せない候と同じ。 */
+.koyomi-ring-kou-btn.btn .koyomi-ring-kou span { color: var(--ink-tertiary); }
+.koyomi-ring-kou-btn.btn .koyomi-ring-yomi { font-weight: var(--weight-regular); }
+/* 候の話：候の名前を押すと吹き出し（kouNotes.ts）。名前は輪の真ん中のまま、押せることは下の点線で知らせる。 */
+.koyomi-ring-kou-btn.btn { pointer-events: auto; display: grid; justify-items: center; min-height: var(--tap-min); padding: var(--space-1) var(--space-3); margin-top: var(--space-2); background: none; border: 0; color: inherit; }
+.koyomi-ring-kou-btn.btn .koyomi-ring-kou { margin-top: 0 !important; color: var(--ink-primary); font-weight: var(--weight-regular); text-decoration: underline dotted var(--ink-tertiary); text-underline-offset: var(--space-2); }
+.koyomi-kou-origin, .koyomi-kou-text { margin: 0; }
+.koyomi-kou-kind { margin: var(--space-4) 0 var(--space-1); font-size: var(--size-xs); color: var(--ink-tertiary); letter-spacing: 0.1em; }

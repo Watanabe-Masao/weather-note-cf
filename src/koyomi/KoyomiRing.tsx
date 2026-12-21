@@ -5,6 +5,7 @@
 // 知る楽しさ（docs/koyomi.md 1 章）：上に今日の問いが 1 つ。押すか輪をなぞると答えが見える（問い → 触る → 気づく）。
 // 輪の外の光の帯は、その日の昼の延び縮みの速さ（太いほど速い。金＝延びる、淡い＝縮む）。数は読ませず、形で気づかせる。
 // 輪をなぞると季節を行き来でき、離すと今日へ戻る。輪の中は、その日の節気と候（暦の言葉）。
+// 候に話（由来と気づき、kouNotes.ts）があれば、候の名前を押すと吹き出しで出る。
 import type { CSSProperties, PointerEvent } from "react";
 import { useMemo, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
@@ -12,11 +13,13 @@ import { latLonOf, type Where } from "../../shared/dayParts";
 import { koyomiSeasonOf } from "../../shared/koyomiSeason";
 import { calendarDays, SOLAR_TERMS } from "../../shared/solarTerms";
 import { solarTimes } from "../../shared/sunTimes";
+import { FloatNote } from "../ui/figures/FloatNote";
 import { Button } from "../ui/kit";
 import { SEASON_VAR } from "./KoyomiFigures";
 import { kouOf, sunLongitude } from "./kou";
 import { koyomiAskOf } from "./koyomiAsk";
 import { koyomiNow } from "./koyomiNow";
+import { KOU_NOTES, type KouNote, kouNoteOf } from "./kouNotes";
 
 const R = { size: 320, r: 128, tick: 6, major: 12, label: 152 } as const;
 const C = R.size / 2;
@@ -52,6 +55,9 @@ const speedWord = (sec: number) => {
   if (a < 100) return `昼は、どんどん${dir}`;
   return `昼は、いちばん速く${dir}`;
 };
+// 下書きの話は本番に出さない（KOU_NOTES_PUBLISHED、scripts/kou-drafts.mjs）。公開のときはこの条件を外す。
+const NO_NOTES: Readonly<Record<string, KouNote>> = {};
+const NOTES = import.meta.env.DEV ? KOU_NOTES : NO_NOTES;
 const secText = (s: number) => (s < 60 ? `${s} 秒` : `${Math.floor(s / 60)} 分 ${s % 60} 秒`);
 
 export function KoyomiRing({ today, station, placeName }: { today: string; station: Where; placeName: string }) {
@@ -69,6 +75,8 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
   const shift = calendarDays(today, day);
   const ask = useMemo(() => koyomiAskOf(today, station, placeName), [today, station, placeName]);
   const [open, setOpen] = useState(false);
+  const note = kouNoteOf(kou.name, NOTES);
+  const [noteAt, setNoteAt] = useState<HTMLElement | null>(null);
   // 光の帯：今日から 1 年の毎日の昼の延び縮み（秒/日）を、その日の太陽の位置に置く。
   const band = useMemo(() => {
     const out: { L: number; sec: number }[] = [];
@@ -172,11 +180,23 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
           </p>
           <p className="koyomi-ring-kind">二十四節気</p>
           <p className="koyomi-ring-term">{kou.term}</p>
-          <p className="koyomi-ring-kou">
-            <span>{kou.part}</span>
-            {kou.name}
-          </p>
-          <p className="koyomi-ring-yomi">{kou.yomi}</p>
+          {note ? (
+            <Button kind="quiet" className="koyomi-ring-kou-btn" aria-expanded={!!noteAt} aria-label={`${kou.part} ${kou.name}（${kou.yomi}）の話を開く`} onClick={(e) => setNoteAt(noteAt ? null : e.currentTarget)}>
+              <span className="koyomi-ring-kou">
+                <span>{kou.part}</span>
+                {kou.name}
+              </span>
+              <span className="koyomi-ring-yomi">{kou.yomi}</span>
+            </Button>
+          ) : (
+            <>
+              <p className="koyomi-ring-kou">
+                <span>{kou.part}</span>
+                {kou.name}
+              </p>
+              <p className="koyomi-ring-yomi">{kou.yomi}</p>
+            </>
+          )}
           {next && untilNext != null && <p className="koyomi-ring-next">{untilNext === 1 ? `明日は${next.ja}` : now.kind === "ok" && now.onDay ? `今日から${kou.term}` : `あと ${untilNext} 日で${next.ja}`}</p>}
         </div>
       </div>
@@ -186,6 +206,13 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
           {placeName}　{Math.floor(len / 60)}時間{Math.floor(len % 60)}分（前の日より{diffSec === 0 ? "ほぼ同じ" : ` ${secText(Math.abs(diffSec))}${diffSec > 0 ? "長い" : "短い"}`}）
         </small>
       </p>
+      {note && noteAt && (
+        <FloatNote anchor={noteAt} open onClose={() => setNoteAt(null)} title={`${kou.name}（${kou.yomi}）`}>
+          <p className="koyomi-kou-origin">{note.origin}</p>
+          <p className="koyomi-kou-kind">{note.kind}</p>
+          <p className="koyomi-kou-text">{note.text}</p>
+        </FloatNote>
+      )}
     </section>
   );
 }
