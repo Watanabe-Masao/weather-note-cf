@@ -2,6 +2,7 @@
 // 暦のページ（src/koyomi/KoyomiSheet.tsx・KoyomiRing.tsx、12/21）を描いて確かめる。決まりは docs/koyomi.md。
 // 芯は知る楽しさ：上に今日の問いと一年の輪、奥（もっと知る）に物差し・ます・節気。暦の季節には「暦の上では」を付け、気温の数は出さない。
 import { describe, expect, it } from "vitest";
+import { act } from "react";
 import { renderPart } from "../support/renderPart";
 
 // 部品は .tsx なので、型の確かめ（tsc）が JSX を読まない試験の側からは後から読む（comparisons.test.ts と同じ）。
@@ -65,15 +66,28 @@ describe("暦のページ", () => {
     expect(s).toContain("冬至と立春の間を刻む節目。暦の上では晩冬の始まり。");
     expect(s).toMatch(/1\/5（月）[\s\S]*17:23\s*太陽がこの位置に来る瞬間/);
   });
-  it("候の話：話のある候（12/22 乃東生）は名前を押すと輪の下に開く（挿絵・情景からの段・暦の小さな話）。話の無い候（12/21 鱖魚群）は押せない", () => {
-    const t = renderPart(KoyomiSheet, at("2026-12-22"), (body) => (body.querySelector(".koyomi-ring-kou-btn") as HTMLElement).click(), (body) => body.querySelector(".koyomi-kou-story")?.textContent ?? "");
-    expect(t).toContain("挿絵：ChatGPT（AI 生成）");
-    expect(t).toMatch(/初候\s*乃東生\s*なつかれくさしょうず/);
-    expect(t).toMatch(/夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。[\s\S]*暦の中には、もう芽吹きの話が登場します。\s*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。/);
+  it("候の話：話のある候（12/22 乃東生）は輪の下の行から読みもののページが開く（題・挿絵・一行目・段・暦の小さな話・次の候）。話の無い候（12/21 鱖魚群）は行が無い", () => {
+    const story = (body: HTMLElement) => body.querySelector(".koyomi-story")?.textContent ?? "";
+    const row = (body: HTMLElement) => body.querySelector(".koyomi-kou-row") as HTMLElement | null;
+    expect(renderPart(KoyomiSheet, at("2026-12-22"), (body) => body, (body) => row(body)?.textContent ?? "")).toMatch(/冬至 初候\s*12\/22〜\s*乃東生\s*なつかれくさしょうず/);
+    const t = renderPart(KoyomiSheet, at("2026-12-22"), (body) => row(body)?.click(), story);
+    expect(t).toMatch(/^冬至\s*初候\s*乃東生\s*なつかれくさしょうず\s*挿絵：ChatGPT（AI 生成）\s*夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。/);
+    expect(t).toMatch(/暦の中には、もう芽吹きの話が登場します。\s*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。/);
+    expect(t).toMatch(/次の候\s*麋角解（冬至）$/);
     expect(t).not.toMatch(/情景|発見/); // 段の名前は作る側の印
     expect(t).not.toMatch(/℃/);
+    // 次の候を押すとめくれる（題が替わり、最後の話には次の札が無い）
+    const t2 = renderPart(KoyomiSheet, at("2026-12-22"), (body) => row(body)?.click(), (body) => {
+      const next = () => act(() => (body.querySelector(".koyomi-story-next") as HTMLElement).click());
+      next();
+      next();
+      return story(body);
+    });
+    expect(t2).toMatch(/^冬至\s*末候\s*雪下出麦/);
+    expect(t2).toContain("麦踏み");
+    expect(t2).not.toContain("次の");
     expect(renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
-      if (body.querySelector(".koyomi-ring-kou-btn")) throw new Error("鱖魚群に話の入口がある");
+      if (row(body)) throw new Error("鱖魚群に話の入口がある");
     })).toContain("鱖魚群");
   });
 });

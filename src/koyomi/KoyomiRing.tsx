@@ -5,7 +5,7 @@
 // 知る楽しさ（docs/koyomi.md 1 章）：上に今日の問いが 1 つ。押すか輪をなぞると答えが見える（問い → 触る → 気づく）。
 // 輪の外の光の帯は、その日の昼の延び縮みの速さ（太いほど速い。金＝延びる、淡い＝縮む）。数は読ませず、形で気づかせる。
 // 輪をなぞると季節を行き来でき、離すと今日へ戻る。輪の中は、その日の節気と候（暦の言葉）。
-// 候に話（kouNotes.ts）があれば、候の名前を押すと輪の下に開く。
+// 候に話（kouNotes.ts）があれば、輪の下に押せる行が出て、読みもののページ（KouStory.tsx）が開く。
 import type { CSSProperties, PointerEvent } from "react";
 import { useMemo, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
@@ -22,6 +22,7 @@ import mugiArt from "./art/kou-mugi.webp";
 import natsukarekusaArt from "./art/kou-natsukarekusa.webp";
 import sawashikaArt from "./art/kou-sawashika.webp";
 import { KOU_NOTES, type KouNote, kouNoteOf } from "./kouNotes";
+import { KouRow, KouStory, storiesOf } from "./KouStory";
 
 const R = { size: 320, r: 128, tick: 6, major: 12, label: 152 } as const;
 const C = R.size / 2;
@@ -61,6 +62,10 @@ const speedWord = (sec: number) => {
 const NO_NOTES: Readonly<Record<string, KouNote>> = {};
 const NOTES = import.meta.env.DEV ? KOU_NOTES : NO_NOTES;
 const ART: Readonly<Record<string, string>> = import.meta.env.DEV ? { "kou-natsukarekusa": natsukarekusaArt, "kou-sawashika": sawashikaArt, "kou-mugi": mugiArt } : {};
+const stories = storiesOf((name) => {
+  const n = kouNoteOf(name, NOTES);
+  return n ? { name, note: n, art: n.art && ART[n.art.file] } : null;
+});
 const secText = (s: number) => (s < 60 ? `${s} 秒` : `${Math.floor(s / 60)} 分 ${s % 60} 秒`);
 
 export function KoyomiRing({ today, station, placeName }: { today: string; station: Where; placeName: string }) {
@@ -79,7 +84,7 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
   const ask = useMemo(() => koyomiAskOf(today, station, placeName), [today, station, placeName]);
   const [open, setOpen] = useState(false);
   const note = kouNoteOf(kou.name, NOTES);
-  // 話は輪の下に開く（吹き出しには長すぎる。12/22 挿絵を入れて吹き出しが画面からはみ出した）。
+  // 話は輪の下の押せる行から、読みもののページとして開く（KouStory.tsx）。
   const [story, setStory] = useState(false);
   // 光の帯：今日から 1 年の毎日の昼の延び縮み（秒/日）を、その日の太陽の位置に置く。
   const band = useMemo(() => {
@@ -184,23 +189,11 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
           </p>
           <p className="koyomi-ring-kind">二十四節気</p>
           <p className="koyomi-ring-term">{kou.term}</p>
-          {note ? (
-            <Button kind="quiet" className="koyomi-ring-kou-btn" aria-expanded={story} aria-label={`${kou.part} ${kou.name}（${kou.yomi}）の話を${story ? "閉じる" : "開く"}`} onClick={() => setStory((o) => !o)}>
-              <span className="koyomi-ring-kou">
-                <span>{kou.part}</span>
-                {kou.name}
-              </span>
-              <span className="koyomi-ring-yomi">{kou.yomi}</span>
-            </Button>
-          ) : (
-            <>
-              <p className="koyomi-ring-kou">
-                <span>{kou.part}</span>
-                {kou.name}
-              </p>
-              <p className="koyomi-ring-yomi">{kou.yomi}</p>
-            </>
-          )}
+          <p className="koyomi-ring-kou">
+            <span>{kou.part}</span>
+            {kou.name}
+          </p>
+          <p className="koyomi-ring-yomi">{kou.yomi}</p>
           {next && untilNext != null && <p className="koyomi-ring-next">{untilNext === 1 ? `明日は${next.ja}` : now.kind === "ok" && now.onDay ? `今日から${kou.term}` : `あと ${untilNext} 日で${next.ja}`}</p>}
         </div>
       </div>
@@ -210,29 +203,8 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
           {placeName}　{Math.floor(len / 60)}時間{Math.floor(len % 60)}分（前の日より{diffSec === 0 ? "ほぼ同じ" : ` ${secText(Math.abs(diffSec))}${diffSec > 0 ? "長い" : "短い"}`}）
         </small>
       </p>
-      {note && story && (
-        <section className="koyomi-kou-story" aria-label={`${kou.name}（${kou.yomi}）の話`} ref={(el) => el?.scrollIntoView?.({ block: "nearest", behavior: "smooth" })}>
-          <p className="koyomi-kou-title">
-            <span>{kou.part}</span>
-            {kou.name}
-            <small>{kou.yomi}</small>
-          </p>
-          {note.art && ART[note.art.file] && (
-            <figure className="koyomi-kou-art">
-              <img src={ART[note.art.file]} alt={note.art.alt} width={960} height={640} loading="lazy" decoding="async" />
-              <figcaption>挿絵：{note.art.credit}</figcaption>
-            </figure>
-          )}
-          {note.parts.map((part) => (
-            <div key={part.stage} className="koyomi-kou-part" data-stage={part.stage}>
-              {part.stage === "文化・歴史" && <p className="koyomi-kou-kind">暦の小さな話</p>}
-              {part.text.split("\n").map((t) => (
-                <p key={t} className="koyomi-kou-text">{t}</p>
-              ))}
-            </div>
-          ))}
-        </section>
-      )}
+      {note && <KouRow day={day} art={note.art && ART[note.art.file]} onOpen={() => setStory(true)} />}
+      {story && note && <KouStory stories={stories} start={kou.name} onClose={() => setStory(false)} />}
     </section>
   );
 }
