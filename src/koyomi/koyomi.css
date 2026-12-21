@@ -185,3 +185,9 @@
 .koyomi-story-next b { font-size: var(--size-base); font-weight: var(--weight-bold); }
 .koyomi-story-next.btn svg { flex: none; color: var(--ink-tertiary); }
 .btn.quiet.koyomi-kou-row:active:not(:disabled), .btn.quiet.koyomi-story-next:active:not(:disabled) { background: var(--surface-inset); }
+/* 一行目（情景）は扉の言葉として真ん中に。字の間を少し開け、下に光の色の短い線を引いて、本文へ一息おく。 */
+.koyomi-story-part[data-stage="情景"] { text-align: center; }
+.koyomi-story-part[data-stage="情景"]::after { content: ""; display: block; width: var(--space-9); height: var(--stroke-hair); margin: var(--space-9) auto 0; background: var(--season-light); opacity: 0.7; }
+.koyomi-story-part[data-stage="情景"] .koyomi-story-lead { letter-spacing: 0.08em; line-height: 1.9; }
+.koyomi-story-lead span { display: inline-block; }
+.koyomi-story-part[data-stage="情景"] + .koyomi-story-part { margin-top: var(--space-9); }
