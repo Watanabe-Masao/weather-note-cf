@@ -1,6 +1,6 @@
 // 見出しの下の暦の 1 行と暦のカレンダーのます（src/koyomi/koyomiNow.ts、12/21）。
 import { describe, expect, it } from "vitest";
-import { koyomiNow, koyomiYear, termsOfYear } from "../src/koyomi/koyomiNow";
+import { koyomiNow, koyomiYear, meteoSeasonEnd, seasonStarts, termsOfYear } from "../src/koyomi/koyomiNow";
 
 describe("今の節気（koyomiNow）", () => {
   it("節気の日は onDay、前の日は前の節気（2026 年の冬至は暦要項で 12/22）", () => {
@@ -15,8 +15,25 @@ describe("今の節気（koyomiNow）", () => {
   });
 });
 
+describe("四季の始まりの比べ（seasonStarts）と気象の季節の終わり", () => {
+  it("2026 年は暦が 25・27・25・24 日早い（渡辺さんの 12/21 の表と同じ）", () => {
+    expect(seasonStarts(2026)!.map((x) => [x.season, x.koyomi, x.meteo, x.ahead])).toEqual([
+      ["春", "2026-02-04", "2026-03-01", 25],
+      ["夏", "2026-05-05", "2026-06-01", 27],
+      ["秋", "2026-08-07", "2026-09-01", 25],
+      ["冬", "2026-11-07", "2026-12-01", 24],
+    ]);
+  });
+  it("気象の季節の終わり：冬は年をまたぎ、うるう年の 2 月も", () => {
+    expect(meteoSeasonEnd("2026-02-08")).toBe("2026-02-28");
+    expect(meteoSeasonEnd("2026-12-21")).toBe("2027-02-28");
+    expect(meteoSeasonEnd("2027-12-01")).toBe("2028-02-29");
+    expect(meteoSeasonEnd("2026-05-10")).toBe("2026-05-31");
+  });
+});
+
 describe("暦のカレンダーのます", () => {
-  it("暦の季節は四立の日から切り替わり、2026 年に食い違う日は 101 日（12/19 の見本と同じ）", () => {
+  it("暦の季節は四立の日から切り替わり、2026 年に暦が先に次の季節へ進んでいる日は 101 日（12/19 の見本と同じ）", () => {
     const days = koyomiYear(2026)!.flat();
     expect(days).toHaveLength(365);
     expect(days.find((d) => d.date === "2026-02-03")!.koyomi).toBe("冬");

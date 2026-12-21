@@ -22,12 +22,34 @@ describe("暦のカレンダー", () => {
     expect(renderPart(KoyomiSheet, { today: "2026-12-22", onClose: noop })).toContain("今日から。次は1/5の小寒");
     expect(renderPart(KoyomiSheet, { today: "2026-12-28", onClose: noop })).toContain("あと8日で小寒");
   });
+  it("吹き出しの言葉は「食い違う」と言わず、意味を言う（12/21 渡辺さん）。四季の境目は日数の比べ", () => {
+    const t = renderPart(KoyomiSheet, { today: "2026-12-21", onClose: noop });
+    expect(t).not.toContain("食い違");
+    expect(t).toMatch(/春\s*2\/4 立春\s*→?\s*3\/1\s*25日/);
+    expect(t).toContain("24〜27 日ほど早く");
+  });
+  it("日の吹き出し（2 月の行を Enter ＝ 2/4 立春）：一言・2 つの季節の始まりと終わり・立春の意味", () => {
+    const t = renderPart(
+      KoyomiSheet,
+      { today: "2026-12-21", onClose: noop },
+      (body) => {
+        const feb = body.querySelectorAll(".koyomi-grid-row")[1];
+        feb.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      },
+      (body) => body.querySelector(".float-note")?.textContent ?? "",
+    );
+    expect(t).toContain("2月4日（水）");
+    expect(t).toContain("暦は春を迎え、気象の季節はまだ冬。");
+    expect(t).toMatch(/暦の季節\s*初春\s*2月4日 立春から/);
+    expect(t).toMatch(/気象の季節\s*冬\s*2月28日まで/);
+    expect(t).toContain("立春は暖かくなった日ではなく、太陽の一年の動きをもとに");
+  });
   it("4 段の見出し（現在地・全体像・詳しく見る・季節を知る）と読みものの入口", () => {
     const t = renderPart(KoyomiSheet, { today: "2026-12-21", onClose: noop });
     expect(t).toMatch(/01\s*現在地[\s\S]*02\s*全体像[\s\S]*03\s*詳しく見る[\s\S]*04\s*季節を知る/);
     expect(t).toContain("空の読みもの");
   });
-  it("365 日のますに今日の印、食い違う日 101、節気の名前を押すとその日と時刻と暦の季節の始まり", () => {
+  it("365 日のますに今日の印、暦が先に進んだ日 101、節気の名前を押すとその日と時刻と暦の季節の始まり", () => {
     const t = renderPart(
       KoyomiSheet,
       { today: "2026-12-21", onClose: noop },

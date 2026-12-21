@@ -90,3 +90,46 @@ export function termsOfYear(year: number): { ja: string; date: string; at: strin
   return SOLAR_TERMS.map((t, i) => ({ ja: t.ja, date: `${year}-${row[i].slice(0, 5)}`, at: row[i].slice(6) }));
 }
 
+
+/** 四季の始まりの節気（四立）。暦の季節はこの日から。 */
+export const SEASON_START_TERM: Record<SeasonName, { id: "risshun" | "rikka" | "risshu" | "rittou"; ja: string; meteoMonth: number }> = {
+  春: { id: "risshun", ja: "立春", meteoMonth: 3 },
+  夏: { id: "rikka", ja: "立夏", meteoMonth: 6 },
+  秋: { id: "risshu", ja: "立秋", meteoMonth: 9 },
+  冬: { id: "rittou", ja: "立冬", meteoMonth: 12 },
+};
+
+/**
+ * 四立の意味（12/21 渡辺さん「違いを知らせるのではなく、違いの意味を伝える」）。暦の季節が先に来る日の吹き出しに添える。
+ * 言うのは暦の定義だけ（四立は太陽の通り道＝黄道の上で、二至二分のちょうど間：視黄経 315°・45°・135°・225°）。
+ * その日の気温や自然の様子は、ここからは言わない（言うなら観測・平年値の根拠が要る）。
+ */
+export const SEASON_START_MEANING: Record<SeasonName, string> = {
+  春: "立春は暖かくなった日ではなく、太陽の一年の動きをもとに、冬至と春分のちょうど間に置いた春の始まりです。",
+  夏: "立夏は暑くなった日ではなく、太陽の一年の動きをもとに、春分と夏至のちょうど間に置いた夏の始まりです。",
+  秋: "立秋は涼しくなった日ではなく、太陽の一年の動きをもとに、夏至と秋分のちょうど間に置いた秋の始まりです。",
+  冬: "立冬は寒くなった日ではなく、太陽の一年の動きをもとに、秋分と冬至のちょうど間に置いた冬の始まりです。",
+};
+
+const SEASON_ORDER: SeasonName[] = ["春", "夏", "秋", "冬"];
+
+/** その年の四季の始まり：暦（四立）と気象（3・6・9・12 月の 1 日）と、暦が何日早いか（表の年だけ）。 */
+export function seasonStarts(year: number): { season: SeasonName; term: string; koyomi: string; meteo: string; ahead: number }[] | null {
+  const row = NAOJ_SOLAR_TERMS[year];
+  if (!row) return null;
+  return SEASON_ORDER.map((season) => {
+    const s = SEASON_START_TERM[season];
+    const koyomi = `${year}-${row[SOLAR_TERMS.findIndex((t) => t.id === s.id)].slice(0, 5)}`;
+    const meteo = `${year}-${pad(s.meteoMonth)}-01`;
+    return { season, term: s.ja, koyomi, meteo, ahead: (Date.parse(meteo) - Date.parse(koyomi)) / 86_400_000 };
+  });
+}
+
+/** 気象の季節の最後の日（3 か月の終わり）。 */
+export function meteoSeasonEnd(date: string): string {
+  const s = seasonOf(date);
+  const endMonth0 = s.startMonth - 1 + 3; // 0 始まりの、次の季節の初めの月
+  const y = s.startYear + (endMonth0 >= 12 ? 1 : 0);
+  const m = endMonth0 % 12;
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+}

@@ -4,7 +4,9 @@ import type { KeyboardEvent } from "react";
 import { useMemo, useRef } from "react";
 import type { SeasonName } from "../../shared/seasonCalendar";
 import { RADIUS, STROKE } from "../design/tokens";
-import { type KoyomiDay, koyomiYear } from "./koyomiNow";
+import { type KoyomiDay, koyomiYear, seasonStarts } from "./koyomiNow";
+
+const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
 export const SEASON_VAR: Record<SeasonName, string> = {
   春: "var(--season-spring)",
@@ -35,13 +37,15 @@ export function YearBand({ year, today }: { year: number; today: string }) {
     });
     return out;
   };
-  const differ = days.filter((d) => d.koyomi !== d.meteo).length;
+  const starts = seasonStarts(year) ?? [];
+  const lo = Math.min(...starts.map((x) => x.ahead));
+  const hi = Math.max(...starts.map((x) => x.ahead));
   const ti = idx(today);
   const y2 = BAND.h * 2 + BAND_GAP;
   const H = y2 + BAND.label + 4;
   return (
     <figure className="koyomi-band">
-      <svg viewBox={`0 0 ${BAND.w} ${H}`} role="img" aria-label={`${year} 年の暦の季節と気象の季節。食い違う日は ${differ} 日`}>
+      <svg viewBox={`0 0 ${BAND.w} ${H}`} role="img" aria-label={`${year} 年の暦の季節と気象の季節。暦では ${lo}〜${hi} 日早く次の季節が始まる`}>
         <text x={0} y={BAND.h - 0.5} className="koyomi-band-label">暦</text>
         <text x={0} y={y2 - 0.5} className="koyomi-band-label">気象</text>
         {runs("koyomi").map((r) => (
@@ -69,16 +73,39 @@ export function YearBand({ year, today }: { year: number; today: string }) {
             </span>
           ))}
         </span>
-        <span>
-          {year} 年：上＝暦の上の季節、下＝気象の季節（気象庁）。食い違う日 {differ} 日
-        </span>
+        <span>上＝暦の季節（立春・立夏・立秋・立冬から）、下＝気象の季節（気象庁の区切り、3〜5 月が春）</span>
       </figcaption>
+      {/* 「何日ずれるか」の数を主役にせず、四季の境目がどれだけ早いかで見せる（12/21 渡辺さん）。 */}
+      <section className="koyomi-ahead" aria-label="暦は、どのくらい早く次の季節を迎えるか">
+        <p className="koyomi-ahead-q">暦は、どのくらい早く次の季節を迎える？</p>
+        <table>
+          <tbody>
+            {starts.map((x) => (
+              <tr key={x.season}>
+                <th scope="row">
+                  <i style={{ background: SEASON_VAR[x.season] }} />
+                  {x.season}
+                </th>
+                <td>
+                  {md(x.koyomi)} {x.term}
+                </td>
+                <td aria-hidden>→</td>
+                <td>{md(x.meteo)}</td>
+                <td className="koyomi-ahead-n">{x.ahead}日</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="koyomi-ahead-a">
+          暦では、気象の季節の区切りより {lo}〜{hi} 日ほど早く、次の季節が始まります。
+        </p>
+      </section>
     </figure>
   );
 }
 
 // 365 日のます（12/19 の見本の形）：1 行が 1 か月、1 ますが 1 日。上の半分が暦の季節、下の半分が気象の季節。
-// 食い違う日は濃く縁取り、節気の日に点と名前、今日に輪。ますは小さいので、行のどこを押しても近い日を選ぶ（押せる範囲は 1 行の高さ）。
+// 暦の季節が先に来ている日は濃く縁取り、節気の日に点と名前、今日に輪。ますは小さいので、行のどこを押しても近い日を選ぶ（押せる範囲は 1 行の高さ）。
 const G = { left: 30, w: 10, gap: STROKE.hair, half: 8, name: 11, rowGap: 6 } as const;
 const G_ROW = G.name + G.half * 2 + G.rowGap;
 const G_W = G.left + 31 * (G.w + G.gap);

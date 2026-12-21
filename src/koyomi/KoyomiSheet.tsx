@@ -7,7 +7,7 @@
 // 暦の季節を言うときは「暦の上では」か節気の名前を付ける（shared/koyomiSeason.ts）。気温の数は出さない。
 // 押した所の答えは吹き出し（FloatNote、design-system 4.2a）。
 import { useMemo, useState } from "react";
-import { KOYOMI_PARTS, KOYOMI_PREFIX } from "../../shared/koyomiSeason";
+import { KOYOMI_PARTS, KOYOMI_PREFIX, koyomiSeasonOf } from "../../shared/koyomiSeason";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
 import tojiThumb from "../reading/art/toji-thumb.webp";
 import { TOJI_MINUTES, TOJI_PUBLISHED, TOJI_TITLE } from "../reading/catalog";
@@ -16,11 +16,12 @@ import { ChevronIcon } from "../ui/icons";
 import { Button, IconButton } from "../ui/kit";
 import { ReadingSheet } from "../ui/lazyScreens";
 import { ModalSheet } from "../ui/ModalSheet";
-import { YearBand, YearGrid } from "./KoyomiFigures";
+import { SEASON_VAR, YearBand, YearGrid } from "./KoyomiFigures";
 import { NowCard } from "./KoyomiNowCard";
-import { CALENDAR_YEARS, type KoyomiDay, koyomiNow, termsOfYear } from "./koyomiNow";
+import { CALENDAR_YEARS, type KoyomiDay, koyomiNow, meteoSeasonEnd, SEASON_START_MEANING, SEASON_START_TERM, termsOfYear } from "./koyomiNow";
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+const mdj = (d: string) => `${Number(d.slice(5, 7))}月${Number(d.slice(8, 10))}日`;
 const wd = (d: string) => "日月火水木金土"[new Date(`${d}T00:00:00Z`).getUTCDay()];
 const hm = (t: string) => `${Number(t.slice(0, 2))}:${t.slice(3, 5)}`;
 const partOf = (ja: string) => KOYOMI_PARTS.find((p) => SOLAR_TERMS.find((t) => t.id === p.from)?.ja === ja)?.name ?? null;
@@ -113,7 +114,7 @@ export function KoyomiSheet({ today, onClose }: { today: string; onClose: () => 
       </p>
 
       {picked && (
-        <FloatNote anchor={picked.el} open onClose={() => setPicked(null)} title={picked.kind === "day" ? `${md(picked.d.date)}（${wd(picked.d.date)}）` : `${picked.ja}　${md(picked.date)} ${hm(picked.at)}`}>
+        <FloatNote anchor={picked.el} open onClose={() => setPicked(null)} title={picked.kind === "day" ? `${mdj(picked.d.date)}（${wd(picked.d.date)}）` : `${picked.ja}　${md(picked.date)} ${hm(picked.at)}`}>
           {picked.kind === "day" ? <DayNote d={picked.d} /> : <p>{partOf(picked.ja) ? `${KOYOMI_PREFIX}${partOf(picked.ja)}の始まり` : "二十四節気の 1 つ"}</p>}
         </FloatNote>
       )}
@@ -122,24 +123,45 @@ export function KoyomiSheet({ today, onClose }: { today: string; onClose: () => 
   );
 }
 
-/** 押した日の吹き出し：暦の季節（その日の節気）、気象の季節、節気の日なら名前と時刻、食い違う日ならそう言う。 */
+/**
+ * 押した日の吹き出し（12/21 渡辺さん「違いを知らせるのではなく、違いの意味を伝える」）：
+ * 一言（暦は春を迎え、気象の季節はまだ冬。／暦も気象の季節も冬。）、2 つの季節とその始まり・終わり、
+ * 暦の季節が先に来る日は四立の意味（暦の定義だけ。その日の気温や自然は言わない）。節気の日はその時刻。
+ */
 function DayNote({ d }: { d: KoyomiDay }) {
-  const k = koyomiNow(d.date);
+  const k = koyomiSeasonOf(d.date);
+  if (k.kind !== "ok") return <p>気象の季節は{d.meteo}</p>;
+  const ahead = k.season !== d.meteo;
+  const start = SEASON_START_TERM[k.season];
   return (
     <>
-      {k.kind === "ok" && (
-        <p>
-          {KOYOMI_PREFIX}
-          {k.season.part}（{k.term.ja}{k.onDay ? "の日" : "のころ"}）
-        </p>
-      )}
-      <p>気象の季節は{d.meteo}</p>
+      <p className="koyomi-note-lead">{ahead ? `暦は${k.season}を迎え、気象の季節はまだ${d.meteo}。` : `暦も気象の季節も${d.meteo}。`}</p>
+      <dl className="koyomi-note-pair">
+        <div>
+          <dt>暦の季節</dt>
+          <dd>
+            <i style={{ background: SEASON_VAR[k.season] }} />
+            {k.part}
+          </dd>
+          <dd className="koyomi-note-when">
+            {mdj(k.seasonFrom)} {start.ja}から
+          </dd>
+        </div>
+        <div>
+          <dt>気象の季節</dt>
+          <dd>
+            <i style={{ background: SEASON_VAR[d.meteo] }} />
+            {d.meteo}
+          </dd>
+          <dd className="koyomi-note-when">{mdj(meteoSeasonEnd(d.date))}まで</dd>
+        </div>
+      </dl>
+      {ahead && <p className="koyomi-note-why">{SEASON_START_MEANING[k.season]}</p>}
       {d.term && d.termAt && (
-        <p>
+        <p className="koyomi-note-when">
           {d.term}は {hm(d.termAt)}
         </p>
       )}
-      {d.koyomi !== d.meteo && <p className="koyomi-note-differ">2 つの季節の名前が食い違う日</p>}
     </>
   );
 }
