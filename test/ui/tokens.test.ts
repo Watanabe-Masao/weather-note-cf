@@ -51,10 +51,10 @@ describe("type scale", () => {
     expect(sizes.filter((v) => !ok(v))).toEqual([]);
   });
 
-  it("the title and display sizes are used only in the full-screen story (満月の物語, .ms-*), 2026-11-20, and title in the door of 空の読みもの (.rd-term), 2026-12-21", () => {
+  it("the title and display sizes are used only in the full-screen story (満月の物語, .ms-*), 2026-11-20, and title in the door of 空の読みもの (.rd-term), 2026-12-21, and title of the 暦 book pages (候の名前・節気の名前, 2026-12-22 UI 担当の見本の字の段)", () => {
     const rules = [...css.matchAll(/([^{}]+)\{[^}]*font-size:\s*var\(--size-(title|display)\)/g)].map((m) => ({ sel: m[1].trim(), size: m[2] }));
     expect(rules.length).toBeGreaterThan(0);
-    expect(rules.filter((r) => !/\.ms-/.test(r.sel) && !(r.size === "title" && r.sel === ".rd-term")).map((r) => r.sel)).toEqual([]);
+    expect(rules.filter((r) => !/\.ms-/.test(r.sel) && !(r.size === "title" && [".rd-term", ".koyomi-story-head h2", ".koyomi-door-head h2"].includes(r.sel))).map((r) => r.sel)).toEqual([]);
   });
 
   it("the story sizes (絵本の字幕・作品名, 2026-11-26) are used only in the full-screen story (.ms-*)", () => {

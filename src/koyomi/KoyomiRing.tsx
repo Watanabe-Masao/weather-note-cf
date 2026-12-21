@@ -20,6 +20,7 @@ import { koyomiAskOf } from "./koyomiAsk";
 import { koyomiNow } from "./koyomiNow";
 import { KOU_NOTES, type KouNote, kouNoteOf } from "./kouNotes";
 import { KouRow, KouStory, storiesOf } from "./KouStory";
+import { SEKKI_NOTES } from "./sekkiNotes";
 
 const R = { size: 320, r: 128, tick: 6, major: 12, label: 152 } as const;
 const C = R.size / 2;
@@ -58,6 +59,7 @@ const speedWord = (sec: number) => {
 // 下書きの話は本番に出さない（KOU_NOTES_PUBLISHED、scripts/kou-drafts.mjs）。公開のときはこの条件を外す。
 const NO_NOTES: Readonly<Record<string, KouNote>> = {};
 const NOTES = import.meta.env.DEV ? KOU_NOTES : NO_NOTES;
+const SEKKI: typeof SEKKI_NOTES = import.meta.env.DEV ? SEKKI_NOTES : {};
 // 挿絵は src/koyomi/art/kou-*.webp を名前で引く（KouNote の art.file）。絵を足しても、ここは書き換えない。
 const ART_FILES = import.meta.glob<string>("./art/kou-*.webp", { eager: true, import: "default" });
 const ART: Readonly<Record<string, string>> = import.meta.env.DEV
@@ -205,7 +207,7 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
         </small>
       </p>
       {note && <KouRow day={day} art={note.art && ART[note.art.file]} onOpen={() => setStory(true)} />}
-      {story && note && <KouStory stories={stories} start={kou.name} today={today} onClose={() => setStory(false)} />}
+      {story && note && <KouStory stories={stories} sekki={SEKKI} start={kou.name} today={today} onClose={() => setStory(false)} />}
     </section>
   );
 }

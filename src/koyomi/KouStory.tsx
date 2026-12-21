@@ -10,7 +10,10 @@ import { Button } from "../ui/kit";
 import { ModalSheet } from "../ui/ModalSheet";
 import { kouOf } from "./kou";
 import { kouIndex, kouSpan, kouStart, ORDER, wrapKou } from "./kouOrder";
-import type { KouNote, KouPart } from "./kouNotes";
+import { KouDays, KouStrip } from "./KouStrip";
+import { KouIndex, SekkiDoor, StoryColophon, ThreadFrame } from "./KouBook";
+import type { KouNote } from "./kouNotes";
+import type { SekkiPart } from "./sekkiNotes";
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
@@ -32,49 +35,23 @@ export function KouRow({ day, art, onOpen }: { day: string; art?: string; onOpen
   );
 }
 
-/** 72 候の細い目盛りと、この候の点と節気の名前。節気の始まり（初候）は少し長い。 */
-function KouStrip({ index }: { index: number }) {
-  const W = 288;
-  const step = W / 71;
-  const x = index * step;
-  return (
-    <svg className="koyomi-kou-strip" viewBox={`-4 0 ${W + 8} 28`} aria-hidden>
-      {ORDER.map((k, i) => (
-        <line key={k.name} x1={i * step} x2={i * step} y1={k.part === "初候" ? 3 : 5} y2={11} />
-      ))}
-      <circle cx={x} cy={7} r={3.5} className="koyomi-kou-strip-dot" />
-      <text x={x} y={25} textAnchor="middle">
-        {ORDER[index].term}
-      </text>
-    </svg>
-  );
-}
-
-/** この候の日々：日ごとの点（過ぎた日・今日・これから）と始まりと終わりの日。今日がこの候の中のときだけ今日の点。 */
-function KouDays({ days, today }: { days: readonly string[]; today: string }) {
-  if (!days.length) return null;
-  const inside = days.includes(today);
-  const label = inside ? `この候の${days.indexOf(today) + 1}日目（${days.length}日のうち）` : `${md(days[0])}から${days.length}日`;
-  return (
-    <p className="koyomi-story-days" aria-label={label}>
-      <span aria-hidden>
-        {days.map((d) => (
-          <i key={d} data-when={d < today ? "past" : d === today ? "today" : "ahead"} />
-        ))}
-      </span>
-      <small>
-        {md(days[0])}–{md(days[days.length - 1])}
-      </small>
-    </p>
-  );
-}
-
 /** 話のある候だけを、一年の順（小寒から）に。 */
 export const storiesOf = (has: (name: string) => Story | null): Story[] => ORDER.map((k) => has(k.name)).filter((x): x is Story => x != null);
 export type Story = { name: string; note: KouNote; art?: string };
 
-export function KouStory({ stories, start, today, onClose }: { stories: readonly Story[]; start: string; today: string; onClose: () => void }) {
+export function KouStory({ stories, sekki, start, today, onClose }: { stories: readonly Story[]; sekki: Readonly<Record<string, readonly SekkiPart[]>>; start: string; today: string; onClose: () => void }) {
   const [at, setAt] = useState(() => Math.max(0, stories.findIndex((s) => s.name === start)));
+  // 本の中の居場所：候のページ・節気の扉・目次（12/22 UI 担当の見本）。
+  const [view, setView] = useState<{ door: string } | "index" | null>(null);
+  const notes = Object.fromEntries(stories.map((x) => [x.name, x.note]));
+  const artOf = (n: string) => stories.find((x) => x.name === n)?.art;
+  const open = (n: string) => {
+    const i = stories.findIndex((x) => x.name === n);
+    if (i < 0) return;
+    setView(null);
+    setAt(i);
+    document.querySelector(".koyomi-story-sheet")?.scrollTo?.({ top: 0 });
+  };
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const s = stories[at];
   const k = ORDER[kouIndex(s.name)];
@@ -84,6 +61,10 @@ export function KouStory({ stories, start, today, onClose }: { stories: readonly
   const go = (i: number) => {
     if (stories.length < 2) return;
     setAt(wrap(i));
+    document.querySelector(".koyomi-story-sheet")?.scrollTo?.({ top: 0 });
+  };
+  const show = (v: { door: string } | "index") => {
+    setView(v);
     document.querySelector(".koyomi-story-sheet")?.scrollTo?.({ top: 0 });
   };
   const down = (e: PointerEvent<HTMLElement>) => (swipe.current = { x: e.clientX, y: e.clientY });
@@ -99,12 +80,39 @@ export function KouStory({ stories, start, today, onClose }: { stories: readonly
   const [scene, ...parts] = s.note.parts;
   const [lead, ...sceneRest] = scene.text.split("\n");
 
+  const nav = (
+    <nav className="koyomi-story-nav">
+      {view === null ? (
+        <Button kind="quiet" onClick={() => show({ door: k.term })}>
+          <ChevronIcon dir="left" /> {k.term}
+        </Button>
+      ) : view !== "index" ? (
+        <Button kind="quiet" onClick={() => show("index")}>
+          <ChevronIcon dir="left" /> 目次
+        </Button>
+      ) : (
+        <span />
+      )}
+      {view !== "index" && (
+        <Button kind="quiet" onClick={() => show("index")}>
+          目次
+        </Button>
+      )}
+    </nav>
+  );
+  const title = view === "index" ? "七十二候の目次" : <KouStrip index={kouIndex(s.name)} />;
   return (
-    <ModalSheet title={<KouStrip index={kouIndex(s.name)} />} label={`${s.name}の話`} onClose={onClose} className="koyomi-story-sheet">
+    <ModalSheet title={title} label={view === "index" ? "七十二候の目次" : `${s.name}の話`} onClose={onClose} className="koyomi-story-sheet">
+      {nav}
+      {view === "index" ? (
+        <KouIndex current={s.name} notes={notes} artOf={artOf} onOpen={open} onTerm={(t) => show({ door: t })} />
+      ) : view ? (
+        <SekkiDoor term={view.door} parts={sekki[view.door] ?? []} notes={notes} artOf={artOf} onOpen={open} />
+      ) : (
       <article className="koyomi-story" onPointerDown={down} onPointerUp={up} aria-roledescription="めくれる読みもの">
         <header className="koyomi-story-head">
           <small>
-            {k.term}　{k.part}
+            {k.term}の{["初候", "次候", "末候"].indexOf(k.part) + 1}つめの候
           </small>
           <h2>{s.name}</h2>
           <span>{k.yomi}</span>
@@ -115,7 +123,6 @@ export function KouStory({ stories, start, today, onClose }: { stories: readonly
             <span className="koyomi-story-paper">
               <img src={s.art} alt={s.note.art.alt} width={960} height={640} decoding="async" />
             </span>
-            <figcaption>挿絵：{s.note.art.credit}</figcaption>
           </figure>
         )}
         <section className="koyomi-story-part" data-stage={scene.stage}>
@@ -134,33 +141,26 @@ export function KouStory({ stories, start, today, onClose }: { stories: readonly
             <p key={t}>{t}</p>
           ))}
         </section>
-        {/* 段の並び：…文化・歴史 → 暦の小さな話（由来の囲み）→ 暮らし */}
-        {[...parts.filter((p) => p.stage !== "暮らし"), ORIGIN, ...parts.filter((p) => p.stage === "暮らし")].map((p) =>
-          p === ORIGIN ? (
-            <section key="origin" className="koyomi-story-part koyomi-story-origin">
-              <h3>暦の小さな話</h3>
-              {s.note.origin.text.split("\n").map((t) => (
+        {parts.map((p) => (
+          <section key={p.stage} className="koyomi-story-part" data-stage={p.stage}>
+            {p.title && <h3 className="koyomi-story-sub">{p.title}</h3>}
+            {p.text.split("\n").map((t) =>
+              t === VERSE && p.verse ? (
+                <blockquote key={t} className="koyomi-story-verse">
+                  {p.verse.lines.map((l) => (
+                    <span key={l}>{l}</span>
+                  ))}
+                  <cite>{p.verse.by}</cite>
+                </blockquote>
+              ) : (
                 <p key={t}>{t}</p>
-              ))}
-            </section>
-          ) : (
-            <section key={p.stage} className="koyomi-story-part" data-stage={p.stage}>
-              {p.title && <h3 className="koyomi-story-sub">{p.title}</h3>}
-              {p.text.split("\n").map((t) =>
-                t === VERSE && p.verse ? (
-                  <blockquote key={t} className="koyomi-story-verse">
-                    {p.verse.lines.map((l) => (
-                      <span key={l}>{l}</span>
-                    ))}
-                    <cite>{p.verse.by}</cite>
-                  </blockquote>
-                ) : (
-                  <p key={t}>{t}</p>
-                ),
-              )}
-            </section>
-          ),
-        )}
+              ),
+            )}
+          </section>
+        ))}
+        {/* ページの終わり：糸の枠 → 暦の小さな話・資料・注記 → 次の候（本の順）。余白で閉じる。 */}
+        <ThreadFrame name={s.name} note={s.note} artOf={artOf} onOpen={open} />
+        <StoryColophon note={s.note} />
         {next && (
           <Button kind="quiet" className="koyomi-story-next" onClick={() => go(at + 1)}>
             {next.art && <img src={next.art} alt="" width={40} height={40} />}
@@ -176,13 +176,12 @@ export function KouStory({ stories, start, today, onClose }: { stories: readonly
           </Button>
         )}
       </article>
+      )}
     </ModalSheet>
   );
 }
 
 /** 本文の中で歌を置く行の印（KouPart.verse）。 */
 const VERSE = "［歌］";
-/** 段の並びの中で「暦の小さな話」の囲みを置く場所の印。 */
-const ORIGIN: KouPart = { stage: "文化・歴史", text: "", sources: [] };
 /** めくる線（px）：指幅の 2 つ分ほど。 */
 const SWIPE_MIN = 56;

@@ -71,10 +71,12 @@ describe("暦のページ", () => {
     const row = (body: HTMLElement) => body.querySelector(".koyomi-kou-row") as HTMLElement | null;
     expect(renderPart(KoyomiSheet, at("2026-12-22"), (body) => body, (body) => row(body)?.textContent ?? "")).toMatch(/冬至 初候\s*12\/22〜\s*乃東生\s*なつかれくさしょうず/);
     const t = renderPart(KoyomiSheet, at("2026-12-22"), (body) => row(body)?.click(), story);
-    expect(t).toMatch(/^冬至\s*初候\s*乃東生\s*なつかれくさしょうず\s*12\/22–12\/26\s*挿絵：ChatGPT（AI 生成）\s*昼がいちばん短いころ、芽吹く草\s*夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。/);
+    expect(t).toMatch(/^冬至の1つめの候\s*乃東生\s*なつかれくさしょうず\s*12\/22–12\/26\s*昼がいちばん短いころ、芽吹く草\s*夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。/);
     // 節は小見出しのあとに本文。文化・歴史のあとに暦の小さな話（由来の囲み）
     expect(t).toMatch(/夏に枯れて見える花\s*うつぼぐさは、/);
-    expect(t).toMatch(/生薬にもされてきました。\s*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。/);
+    expect(t).toMatch(/生薬にもされてきました。[\s\S]*糸　芽と草[\s\S]*糸はここまで?[\s\S]*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。/);
+    // ページの終わり：糸の枠 → 暦の小さな話・資料・注記（12/22 UI 担当の見本）
+    expect(t).toMatch(/資料\s*暮らし歳時記[\s\S]*注記\s*挿絵：ChatGPT（AI 生成）\s*次の候/);
     expect(t).toMatch(/次の候　12\/27から\s*麋角解（冬至）$/);
     // この候の日々：5 日の点、今日（12/22）は 1 日目。12/24 に開くと 3 日目
     const days = (d: string) => renderPart(KoyomiSheet, at(d), (body) => row(body)?.click(), (body) => {
@@ -92,11 +94,11 @@ describe("暦のページ", () => {
       next();
       return story(body);
     });
-    expect(t2).toMatch(/^冬至\s*末候\s*雪下出麦/);
+    expect(t2).toMatch(/^冬至の3つめの候\s*雪下出麦/);
     expect(t2).toContain("麦踏み");
     expect(t2).toMatch(/次の候　1\/5から\s*芹乃栄（小寒）$/); // 一年は巡る：冬至の終わりの次は小寒の初め
     // 前の節気の候（12/21 鱖魚群）も行と話が出る。12/22 で 72 候すべてに挿絵が入った（行の丸とページの絵）
     const t3 = renderPart(KoyomiSheet, at("2026-12-21"), (body) => row(body)?.click(), (body) => `${body.querySelector(".koyomi-kou-row-art") ? "丸" : ""}|${body.querySelector(".koyomi-story-art") ? "絵" : ""}|${story(body)}`);
-    expect(t3).toMatch(/^丸\|絵\|大雪\s*末候\s*鱖魚群\s*さけのうおむらがる\s*12\/17–12\/21\s*挿絵：ChatGPT（AI 生成）\s*北の川を上る、鮭の群れ\s*鮭が群がって、川を上るころ。/);
+    expect(t3).toMatch(/^丸\|絵\|大雪の3つめの候\s*鱖魚群\s*さけのうおむらがる\s*12\/17–12\/21\s*北の川を上る、鮭の群れ\s*鮭が群がって、川を上るころ。/);
   });
 });
