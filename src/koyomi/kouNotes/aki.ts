@@ -39,7 +39,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "まだ暑いからこそ、ふとしたときに涼しさを感じます。\n立春の初候が春の風だったように、暦の秋も風から始まります。",
+        text: "立春の初候が春の風だったように、暦の秋も風から始まります。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
     ],
@@ -53,7 +53,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "木の幹にとまる、ひぐらし",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "夏の初めからいた声",
+    head: "夏から続いていた声",
     turn: "昼の田んぼの蛙から、夕暮れのひぐらしへ。声が、日の暮れる方へ移ります。",
     parts: [
       {
@@ -86,7 +86,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     head: "立ちこめる、深い霧",
     turn: "涼しい風が吹くころ、朝の水辺や山に霧が立ちます。",
     parts: [
-      { stage: "情景", text: "深い霧が、立ちこめるころ。\n朝の川沿いの道が、白い霧に包まれています。\n少し先の木も、輪郭だけになって並んでいます。", sources: [KURASHI] },
+      { stage: "情景", text: "深い霧が、立ちこめるころ。\n山あいを、白い霧がゆっくりと流れています。\n谷は隠れて、山の上のほうだけが浮かんで見えます。", sources: [KURASHI] },
       {
         stage: "発見",
         text: "秋は「霧」、春は「霞」と呼び分けます。",
@@ -113,7 +113,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "名前の「柎」は、花のがくのこと。\nがくに守られて育った実がはじけ、中の綿が顔を出します。",
+        text: "名前の「柎」は、花のがくのこと。\n白い綿を包んでいたがくが、ひらく。名前は、そこを見ています。",
         sources: [KURASHI],
       },
       {
@@ -177,7 +177,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
         sources: [TARC_INE],
       },
     ],
-    origin: { text: "中国の暦のころから、名前は変わっていません。\n七十二候のうち、もとのまま残った候のひとつです。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦のころから、名前は変わっていません。", sources: [KOYOMI_WIKI] },
     tie: "禾",
     checked: "2026-12-22",
   },
@@ -188,7 +188,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "草の上に、白い露",
-    turn: "暑さがしずまると、朝の草に露が白く光ります。",
+    turn: "天地の暑さがしずまり、朝の草が濡れるようになりました。",
     parts: [
       {
         stage: "情景",
@@ -197,7 +197,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "二十四節気の「白露」の名前を、そのまま朝の草の上に見るような候です。\n朝夕の涼しさが、際立ってきます。",
+        text: "二十四節気の「白露」の名前を、そのまま朝の草の上に見るような候です。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
     ],
@@ -272,7 +272,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "遠のいていく、夏の雷",
-    turn: "春分に鳴りはじめた雷が、秋分で声をおさめます。",
+    turn: "春分に鳴りはじめた雷が、遠くなっていきます。",
     parts: [
       {
         stage: "情景",
@@ -300,12 +300,12 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "虫が土にもぐり、入口をふさぐころ。\n落ち葉の積もった土手で、虫の姿を見かけることが少なくなりました。\n日だまりの壁に、てんとう虫がいくつか身を寄せ合っています。",
+        text: "虫が土にもぐり、入口をふさぐころ。\n落ち葉の混じる土手に、小さな穴がひとつ開いています。\nその口もとで、虫が一匹、ゆっくりと動いています。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "冬を越す虫の姿は、種類によってさまざまです。\nナミテントウは、十一月ごろになると、冬を越すために白い建物などに集まります。",
+        text: "冬を越す虫の姿は、種類によってさまざまです。\nナミテントウが、冬を越すために白い建物などに集まるのは、もう少し先の十一月ごろです。",
         sources: [HONDA_TENTOU],
       },
       {
@@ -330,7 +330,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "田の水を抜き、稲刈りの支度をするころ。\n水を落とした田の土が、端のほうから少しずつ乾いて、白っぽくなっていきます。\n稲の株のあいだに、もう水の光は見えません。",
+        text: "田の水を抜き、稲刈りの支度をするころ。\n水を落とした田の土が、端のほうから少しずつ乾いて、白っぽくなっていきます。\n残った浅い水に、空が小さく映っています。",
         sources: [KURASHI],
       },
       {
@@ -360,18 +360,18 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "雁が、渡ってくるころ。\n稲刈りの済んだ田の上を、雁の列が低く渡っていきます。\n春に北へ見送った声が、また同じ空から聞こえてきます。",
+        text: "雁が、渡ってくるころ。\n稲刈りの済んだ田の上を、雁の列が低く渡っていきます。\n鳴き交わす声が、少し遅れて届きます。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "春の清明に北へ帰った雁が、ふたたびやってきます。",
+        text: "春の清明に北へ見送った声が、また同じ空に戻ってきます。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
       {
         stage: "科学",
         title: "宮城の沼に、十数万羽",
-        text: "二〇一〇年から二〇一四年の調査の平均では、東北地方で冬を越すマガンはおよそ十五万羽。そのほとんどが、宮城県の北部に集まっていました。\n蕪栗沼におよそ六万羽、伊豆沼におよそ五万羽。",
+        text: "二〇一〇年から二〇一四年の調査の平均では、東北地方で冬を越すマガンはおよそ十五万羽。そのほとんどが、宮城県の北部に集まっていました。",
         sources: [ENV_MAGAN],
       },
     ],
@@ -417,11 +417,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "壁から、戸口へ",
-    turn: "水辺のせきれいから、夜の戸口のこおろぎへ。声は、昼の鳥から夜の虫へ移りました。",
+    turn: "水辺のせきれいから、夜の戸口のこおろぎへ。",
     parts: [
       {
         stage: "情景",
-        text: "戸口で、秋の虫が鳴くころ。\n日が暮れるのが早くなり、夜の空気にも冷たさを感じる季節です。",
+        text: "戸口で、秋の虫が鳴くころ。\n日の暮れた戸口の隅で、こおろぎが一匹、翅をふるわせています。\n戸を閉めても、その声は部屋の中まで届きます。",
         sources: [KURASHI],
       },
       {
@@ -515,11 +515,6 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
         title: "赤い色は、あとから",
         text: "赤い色は、アントシアニンという色素によるものです。昼と夜の気温の差や日当たりが関わるとされ、木の種類や年によっても色づき方は違います。",
         sources: [WN_KOUYOU],
-      },
-      {
-        stage: "暮らし",
-        text: "紅葉狩りの季節です。",
-        sources: [KURASHI],
       },
     ],
     origin: { text: "中国の暦では、ここは「蟄虫咸俯」、虫たちがみな冬ごもりに入る候でした。\n貞享暦では「鶯雛鳴」、宝暦暦で色づく葉の候になりました。", sources: [KOYOMI_WIKI] },

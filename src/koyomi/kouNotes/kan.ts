@@ -22,11 +22,11 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "冬の水辺に、芹の緑",
-    turn: "冬至に芽吹いた草から、水辺の芹へ。冬枯れの野でも、水のある所から緑が戻ります。",
+    turn: "冬至に芽吹いた野の草から、水辺の芹へ。",
     parts: [
       {
         stage: "情景",
-        text: "芹が、盛んに育つころ。\n冬枯れの田の畦で、細い水の流れに沿って、緑が帯のように続いています。\n水の上に、芹の葉が小さく揺れています。",
+        text: "芹が、盛んに育つころ。\n冬の田の畦で、細い水の流れに沿って、緑が帯のように続いています。\n水の上に、芹の葉が小さく揺れています。",
         sources: [KURASHI],
       },
       {
@@ -80,7 +80,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       alt: "枯れ草の野に立ち、首を上げて鳴く雄の雉",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "寒の入りに、春の声",
+    head: "寒のうちに、春の声",
     parts: [
       {
         stage: "情景",
@@ -89,7 +89,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "雄が甲高い声で「ケーン」と鳴くのは、相手を呼ぶ声です。\n一年でいちばん寒い季節の入口に、暦はもう、その声を置いています。",
+        text: "雄が甲高い声で「ケーン」と鳴くのは、相手を呼ぶ声です。\n大寒を前にした、一年でいちばん寒い季節に、暦はもう、その声を置いています。",
         sources: [KURASHI, SUNTORY_KIJI],
       },
       {
@@ -149,12 +149,12 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "沢に、厚い氷が張りつめるころ。\n枯れた葦のあいだで、沢は一面の白に変わっています。\n厚い氷の下では、水がまだ、見えないところを流れています。",
+        text: "沢に、厚い氷が張りつめるころ。\n枯れた葦のあいだで、沢は動きを止めています。\n岸に立っても、水の音は聞こえてきません。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "名前の「腹堅」は、沢の水が奥まで固く凍ること。\nけれど、どれほど厚く張っても、氷の下には水が残っています。",
+        text: "名前の「腹堅」は、沢の水が奥まで固く凍ること。\nけれど、固く閉ざされたように見える氷の下にも、水が残っていることがあります。",
         sources: [KURASHI, WTAMU_ICE],
       },
       {

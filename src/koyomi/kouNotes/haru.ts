@@ -59,16 +59,16 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "姿より先に、声が届く",
-    turn: "寒の入りの雉の声から、山里の鶯の声へ。",
+    turn: "寒のうちの雉の声から、山里の鶯の声へ。",
     parts: [
       {
         stage: "情景",
-        text: "山里で、鶯が鳴き始めるころ。\nまだ芽の固い枝のあたりから、声だけが聞こえてきます。\n鳴きはじめのころは、節回しが少しぎこちないこともあります。",
+        text: "山里で、鶯が鳴き始めるころ。\nまだ芽の固い枝のあたりから、声が聞こえてきます。\n鳴きはじめのころは、節回しが少しぎこちないこともあります。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "鶯は、いつもやぶに隠れています。声ははっきり聞こえても、姿はなかなか見えません。\n春を告げる鳥、「春告鳥（はるつげどり）」とも呼ばれます。",
+        text: "鶯は、やぶの中にいることの多い鳥です。声ははっきり聞こえても、姿はなかなか見えません。\n春を告げる鳥、「春告鳥（はるつげどり）」とも呼ばれます。",
         sources: [SUNTORY_UGUISU, KURASHI],
       },
       {
@@ -185,7 +185,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         sources: [HONDA_FUYUME],
       },
     ],
-    origin: { text: "中国の暦のころから、名前は変わっていません。\n七十二候のうち、もとのまま残った候のひとつです。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦のころから、名前は変わっていません。", sources: [KOYOMI_WIKI] },
     tie: "萌",
     checked: "2026-12-22",
   },
@@ -315,11 +315,6 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         text: "今の七十二候で、桜の名前を持つのはこの候だけです。\n江戸時代の貞享暦では、桜と桃が一つの候に並んでいました（桜始開桃始笑）。",
         sources: [KOYOMI_WIKI],
       },
-      {
-        stage: "暮らし",
-        text: "桜前線の北上を待ち、お花見の季節がやってきます。",
-        sources: [KURASHI],
-      },
     ],
     origin: { text: "中国の暦でも、江戸時代の貞享暦でも、ここは雷の候（雷乃発声）でした。\n宝暦暦で桜をここへ、雷を次の候へ移しました。", sources: [KOYOMI_WIKI] },
     tie: "桜",
@@ -334,7 +329,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     head: "遠くに聞く、春の雷",
     turn: "春の霞の向こうで、雷が鳴りはじめます。",
     parts: [
-      { stage: "情景", text: "雷が、鳴り始めるころ。\n夕方、遠くの山のほうで、低い音がごろごろと転がります。\n空を見上げても、光はどこにも見えません。", sources: [KURASHI] },
+      { stage: "情景", text: "雷が、鳴り始めるころ。\n遠くの山の上に、暗い雲がかかっています。\n一度だけ光って、しばらくしてから、低い音が転がってきます。", sources: [KURASHI] },
       {
         stage: "発見",
         text: "春の雷は、「虫出しの雷」とも呼ばれます。",
@@ -386,7 +381,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "雁が、北へ帰っていくころ。\n夕暮れの空を、雁の列が北へ向かっていきます。\n鳴き交わす声が、高い空から降ってきます。",
+        text: "雁が、北へ帰っていくころ。\nよく晴れた空を、雁の列が北へ向かっていきます。\n鳴き交わす声が、高いところから降ってきます。",
         sources: [KURASHI],
       },
       {
@@ -421,7 +416,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "春の虹は淡く、消えやすいもの。季節が進むにつれ、くっきりしてきます。",
+        text: "春の虹は淡く、消えやすいものとされます。\n季節が進むにつれ、少しずつ、はっきり見えるようになるといいます。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
     ],
@@ -440,7 +435,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "水辺の葭（あし）が、芽吹き始めるころ。\n去年の枯れた葭の根もとから、細い芽が水面を突き抜けて伸びています。\n先はまだ、筆の穂のようにとがっています。",
+        text: "水辺の葭（あし）が、芽吹き始めるころ。\n去年の枯れた葭の根もとから、細い芽がいくつも水の上へ伸びています。\n先はまだ、筆の穂のようにとがっています。",
         sources: [KURASHI],
       },
       {
@@ -476,7 +471,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "霜は、作物の大敵とされてきました。\nその霜が止んで、苗が育ちはじめます。",
+        text: "霜が止み、苗が出る。四つの文字に、去るものと来るものが並んでいます。\n霜は、作物の大敵とされてきました。",
         sources: [KURASHI],
       },
     ],

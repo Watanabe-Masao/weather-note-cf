@@ -27,7 +27,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "山茶花が、咲き始めるころ。\n垣根の山茶花の下に、薄紅の花びらが散り敷いています。\n見上げると、まだつぼみも多く残っています。",
+        text: "山茶花が、咲き始めるころ。\n濃い緑の葉のあいだに、薄紅の花がひとつ開いています。\nまわりには、まだつぼみがいくつも残っています。",
         sources: [KURASHI],
       },
       {
@@ -66,11 +66,6 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
         text: "霜柱は、土の中の水分が凍ってできたものです。地面がとても冷えていて、土の中が湿っているとき、土の中の水は地面に近づいたところで凍っていきます。\n霜柱の高さは、土の種類や温度によって変わります。",
         sources: [JMA_KIDS_SHIMOBASHIRA],
       },
-      {
-        stage: "暮らし",
-        text: "霜柱を踏む季節です。",
-        sources: [KURASHI],
-      },
     ],
     origin: { text: SAME, sources: [KOYOMI_WIKI] },
     tie: "地",
@@ -98,7 +93,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       {
         stage: "暮らし",
         title: "ニラに似た葉",
-        text: "水仙は、葉がニラによく似ています。間違えて食べ、食中毒になる人が少なくありません。食べられる草か迷ったら、食べないこと。",
+        text: "水仙は、食べられない草です。\n葉がニラによく似ていて、取り違えて食べ、食中毒になる人が少なくありません。",
         sources: [MHLW_SUISEN],
       },
     ],
@@ -117,7 +112,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "虹を見かけることが、少なくなるころ。\n冬の雨が上がったあとの空は、ただ灰色に明るくなっていきます。\n低い日差しが、濡れた屋根を一瞬だけ光らせます。",
+        text: "虹を見かけることが、少なくなるころ。\n雨が上がったあとの空は、ただ灰色に明るくなっていきます。\n低い日差しが、濡れた屋根を一瞬だけ光らせます。",
         sources: [KURASHI],
       },
       {
@@ -215,7 +210,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "眠りの穴で、生まれる子",
-    turn: "角を落とす鹿の冬から、一年をめぐって、穴にこもる熊の冬へ。",
+    turn: "角を落とす鹿から始まった一年の終わりに、熊が穴にこもります。",
     parts: [
       {
         stage: "情景",
@@ -249,7 +244,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "鮭が群がって、川を上るころ。\n雪の残る川の瀬で、水面が大きくうねっています。\n背びれを水の上に出しながら、鮭が上流へ進んでいきます。",
+        text: "鮭が群がって、川を上るころ。\n岸の石に雪の積もった川の瀬で、水面が大きくうねっています。\n背びれを水の上に出しながら、鮭が上流へ進んでいきます。",
         sources: [KURASHI],
       },
       {
