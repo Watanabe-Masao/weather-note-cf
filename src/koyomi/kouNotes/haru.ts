@@ -2,11 +2,16 @@
 // 決まりと資料の読み方は kan.ts の頭と同じ（情景・発見・暮らし＝暮らし歳時記、文化・歴史＝暦Wiki の表）。
 import type { KouNote } from "../kouNotes";
 import {
+  HONDA_FUYUME,
+  JMA_KIDS_KIRI,
+  JMA_KIDS_YUKI,
   JMA_SEIBUTSU,
+  JMA_TOKYO_YUKI,
   KOYOMI_WIKI,
   KURASHI,
   SAME_NAME as SAME,
   SUNTORY_UGUISU,
+  TENKI_KIRI,
   TENKI_UO,
   YAMATOUTA_MICHIZANE,
 } from "./sources";
@@ -127,6 +132,12 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         text: "「脉」は「脈」の俗字です。\n土の中を、水が脈のようにめぐりはじめます。",
         sources: [KURASHI],
       },
+      {
+        stage: "科学",
+        title: "雪か、雨か",
+        text: "空から落ちてくるものが雪になるか雨になるかは、上空と地面近くの気温、そして湿度で決まります。\n空気が乾いていると、気温が高めでも雪のまま降ってくることがあります。\n雪が雨に変わっていくのは、上空の空気も、地面近くの空気も、少しずつ春に近づいているしるしです。",
+        sources: [JMA_KIDS_YUKI, JMA_TOKYO_YUKI],
+      },
     ],
     origin: { text: "中国の暦では、ここは「獺祭魚」、獺（かわうそ）と魚の候でした。\n江戸時代の貞享暦で、日本の暦は土の潤いに替えました。", sources: [KOYOMI_WIKI] },
     tie: "土",
@@ -150,6 +161,12 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         text: "霞んだ春の月は、「朧月（おぼろづき）」と呼ばれます。\n景色の輪郭がやわらかくなるのも、春のしるしです。",
         sources: [KURASHI],
       },
+      {
+        stage: "科学",
+        title: "霞は、天気予報に出てこない",
+        text: "霧ともやは、空気中の水蒸気が細かい水滴になって浮かんでいるもの。見通せる距離が一キロメートルより短ければ霧、それより長ければもやと呼び分けます。\n霞は、気象の言葉ではありません。水滴に限らず、ちりや花粉、黄砂などの細かい粒で、遠くがぼんやりかすんで見えることをいいます。\nそのため天気予報では使われず、歌や句の中で、春の言葉として生きてきました。",
+        sources: [JMA_KIDS_KIRI, TENKI_KIRI],
+      },
     ],
     origin: { text: "中国の暦では、ここは「鴻雁来」、雁が来る候でした。この名前は今、秋の寒露の候に残っています。\n貞享暦では「霞彩碧空」。宝暦暦で、今の名前になりました。", sources: [KOYOMI_WIKI] },
     tie: "霞",
@@ -168,6 +185,12 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         stage: "発見",
         text: "草の芽が萌え出すことを、「草萌え」と言います。",
         sources: [KURASHI],
+      },
+      {
+        stage: "科学",
+        title: "芽は、去年のうちに",
+        text: "木の芽吹きは、春に急に始まるわけではありません。\n木は夏から秋のうちに次の春の準備を整え、葉や花や枝になる小さな芽を「冬芽」に包んで冬を越します。\n鱗のような皮を重ねたもの、ふさふさの毛に覆われたもの。冬芽の形は木によってさまざまですが、どれも寒さに耐えるための形です。暖かくなると、その冬芽がほころび、新しい芽が顔を出します。",
+        sources: [HONDA_FUYUME],
       },
     ],
     origin: { text: SAME, sources: [KOYOMI_WIKI] },

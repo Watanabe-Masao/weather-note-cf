@@ -34,3 +34,9 @@ export const YAMANASHI_TOU = "山梨県畜産試験場「点灯調整による�
 export const YAMATOUTA_MICHIZANE = "千人万首「菅原道真」（拾遺集 1006）";
 export const SUNTORY_UGUISU = "サントリーの愛鳥活動「日本の鳥百科 ウグイス」";
 export const JMA_SEIBUTSU = "気象庁「生物季節観測の種目・現象の変更について」（2020-11-10）";
+// 12/22 雨水の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const JMA_KIDS_YUKI = "気象庁 はれるんライブラリー「雪はどうしてふるの」";
+export const JMA_TOKYO_YUKI = "東京管区気象台「南岸低気圧による大雪発生の仕組み」";
+export const JMA_KIDS_KIRI = "気象庁 はれるんライブラリー「霧ともやと霞の違い」";
+export const TENKI_KIRI = "tenki.jp「霧の正体とは？もや・霞との違い」（2025-05-06）";
+export const HONDA_FUYUME = "Honda Woods「冬芽」";
