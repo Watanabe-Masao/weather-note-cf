@@ -80,7 +80,6 @@ export const NDL_HANASHOBU = "国立国会図書館 錦絵でたのしむ江戸�
 export const WN_HANGE = "ウェザーニュース「西日本ではなぜ雑節「半夏生」にタコを食べる? 各地に存在する食文化」（2026-07）";
 // 12/22 小暑・大暑の 6 候の書き直しで足した資料（原文を WebFetch で読んだ）。
 export const JMA_KIDS_TSUYU = "気象庁 はれるんライブラリー「梅雨はどうしておこるの」";
-export const TENKI_TSUYUAKE = "tenki.jp 日本気象協会「梅雨明けと暑さの傾向は?」（2021-06-25）";
 export const KORAKUEN_HASU = "岡山後楽園「ハス」（案内）";
 export const SUNTORY_OOTAKA = "サントリーの愛鳥活動「日本の鳥百科 オオタカ」";
 export const CANON_OOTAKA = "キヤノン バードブランチプロジェクト「オオタカ」";

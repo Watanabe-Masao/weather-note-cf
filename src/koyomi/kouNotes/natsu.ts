@@ -22,7 +22,6 @@ import {
   SAITAMA_WBGT,
   SAME_NAME as SAME,
   SUNTORY_OOTAKA,
-  TENKI_TSUYUAKE,
   WN_HANGE,
   WN_HOTARU_HIKARI,
   WN_HOTARU_YORU,
@@ -403,9 +402,9 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "科学",
-        title: "二つの高気圧の境目が、北へ",
-        text: "梅雨前線は、南から張り出す暖かく湿った太平洋高気圧と、北の冷たいオホーツク海高気圧がぶつかる境目にできます。\n夏に向かって太平洋高気圧が強まると、境目は北へ押し上げられ、晴れる日が多くなっていきます。\n候の名前の熱い風は、この梅雨の終わりのころ、南から吹いてくる風です。",
-        sources: [JMA_KIDS_TSUYU, TENKI_TSUYUAKE, KURASHI],
+        title: "雨の帯が、動いていく",
+        text: "梅雨のころ、日本の近くには、暖かく湿った空気と、比較的冷たい空気の境目に、雨の降りやすい帯ができます。これが梅雨前線です。\n夏が深まり、南から太平洋高気圧が張り出してくると、前線の位置も変わっていきます。\n候の始まる日は、その年の梅雨明けの日とは限りません。暦は、季節の移り変わりを、風の熱さで書き留めています。",
+        sources: [JMA_KIDS_TSUYU],
       },
     ],
     origin: { text: SAME, sources: [KOYOMI_WIKI] },
@@ -522,7 +521,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "汗が乾かない暑さ",
-        text: "蒸し暑さのもとは、空気の湿り気です。湿度が高いと汗が乾きにくくなり、体の熱を逃がしにくくなります。\n熱中症の目安に使われる「暑さ指数」は、気温だけでなく、湿度や日差しの熱を取り入れて計算されます。日の当たる屋外では、その七割を湿り気を含めて測る温度（湿球温度）が占めます。",
+        text: "蒸し暑さのもとは、空気の湿り気です。湿度が高いと汗が乾きにくくなり、体の熱を逃がしにくくなります。\n熱中症の目安に使われる「暑さ指数」は、気温だけでなく、空気の湿り気や日差しの熱も取り入れた目安です。同じ気温の日でも、体にかかる暑さの負担は変わります。",
         sources: [SAITAMA_WBGT],
       },
       {
