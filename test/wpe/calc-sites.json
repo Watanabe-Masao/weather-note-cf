@@ -90,6 +90,16 @@
     "cls": "weather",
     "why": "HourCompare から移しただけ（12/11 段1 比べ rd-1a）。中央値に使った日数の少ない方"
   },
+  "src/koyomi/KoyomiFigures.tsx#YearBand:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "暦で次の季節が早く始まる日数（四立と気象の区切りの差）の幅。暦の日付の数で、気象の値ではない"
+  },
+  "src/koyomi/KoyomiFigures.tsx#YearBand:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "暦で次の季節が早く始まる日数（四立と気象の区切りの差）の幅。暦の日付の数で、気象の値ではない"
+  },
   "src/monthMath.ts#mean:reduce": {
     "n": 1,
     "cls": "weather"
