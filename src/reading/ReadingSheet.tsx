@@ -90,6 +90,7 @@ function ReadingBody({ a }: { a: Article }) {
         </details>
         <details className="rd-fold">
           <summary>出典</summary>
+          <p className="rd-note">文の終わりの小さな点を押すと、その文の出典が開きます。</p>
           <ol className="rd-sources">
             {a.sources.map((s) => (
               <li key={s.id}>
@@ -146,6 +147,13 @@ function Door({ a }: { a: Article }) {
       </div>
       <figure className="rd-door-fig">
         <svg viewBox="0 0 320 132" role="img" aria-label="模式図：冬至の太陽は、夏至より低く短い道を通る">
+          <defs>
+            <linearGradient id="rd-door-glow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="currentColor" stopOpacity="0" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="1" />
+            </linearGradient>
+          </defs>
+          <rect className="rd-door-glow" x="0" y="72" width="320" height="40" fill="url(#rd-door-glow)" />
           <path className="rd-door-high" d={high} fill="none" />
           <path className="rd-door-low" d={low} fill="none" />
           <line className="rd-door-horizon" x1="0" x2="320" y1="112" y2="112" />
@@ -193,14 +201,20 @@ function BlockOf({ b, sources }: { b: Block; sources: Sources }): ReactNode {
 }
 
 /**
- * 段落：文を並べ、出典の印は文ごとに、その文の終わりに付ける（S07）。ただし印を持つ文がどれも計算（N5）だけの段落は、
- * 段落の終わりに 1 つにまとめる（U04：印が多く注だらけに見えるため。受け取りの文は別の段落にしてあるので、資料つきには見えない）。
+ * 段落：文を並べ、出典の印は文ごとに、その文の終わりに付ける（S07）。ただし、
+ * - すぐ次の文が同じ印を持つ文は、印を続きの最後の文にだけ付ける（V05：同じ資料が続く所の印を減らす）。
+ * - 印を持つ文がどれも計算（N5）だけの段落は、印を持つ文のうち最後の文に 1 つだけ付ける（U04・V12）。
+ * どちらも、印を持たない文（説明・受け取り・仕様）には印を移さない。
  */
 export function refsInParagraph(s: readonly Sentence[]): Map<string, string[]> {
-  const each = new Map(s.map((x) => [x.id, refsOf(x)]));
-  const marked = [...each.values()].filter((r) => r.length > 0);
-  if (marked.length > 1 && marked.every((r) => r.length === 1 && r[0] === "N5")) return new Map(s.map((x, i) => [x.id, i === s.length - 1 ? ["N5"] : []]));
-  return each;
+  const each = s.map((x) => refsOf(x));
+  const key = (r: readonly string[]) => r.join("、");
+  const marked = each.flatMap((r, i) => (r.length ? [i] : []));
+  if (marked.length > 1 && marked.every((i) => key(each[i]!) === "N5")) {
+    const last = marked[marked.length - 1]!;
+    return new Map(s.map((x, i) => [x.id, i === last ? ["N5"] : []]));
+  }
+  return new Map(s.map((x, i) => [x.id, each[i]!.length && i + 1 < s.length && key(each[i + 1]!) === key(each[i]!) ? [] : each[i]!]));
 }
 
 function P({ s, sources }: { s: readonly Sentence[]; sources: Sources }) {
@@ -230,7 +244,7 @@ function S({ s, refs = refsOf(s), sources }: { s: Sentence; refs?: readonly stri
   );
 }
 
-/** 出典の印：文の終わりの短い縦の線（番号は読む面に出さない。「°」と読まれない形、U04）。押せる範囲は 44px。押すと資料の名前の吹き出し（FloatNote）。読み上げでは「出典 N1、N5」。 */
+/** 出典の印：文の終わりの、差し色の小さな点（番号は読む面に出さない。図の帯の中心の縦の線と別の形、V05）。押せる範囲は 44px。押すと資料の名前の吹き出し（FloatNote）。読み上げでは「出典 N1、N5」。 */
 function Refs({ refs, sources }: { refs: readonly string[]; sources: Sources }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   if (!refs.length) return null;
@@ -271,14 +285,14 @@ function BandFigure({ label, band, speech }: { label: string; band: Band; speech
         {row(band.before, "変化の前", "before")}
         {row(band.after, "変化の後", "after")}
         <div className="rd-band-axis" aria-hidden>
-          <span>早い時刻</span>
-          <span className="rd-band-key">
-            <span className="rd-band-key-mark" />
-            帯の中心
-          </span>
-          <span>遅い時刻</span>
+          <span>← 早い時刻</span>
+          <span>遅い時刻 →</span>
         </div>
       </div>
+      <p className="rd-band-key" aria-hidden>
+        <span className="rd-band-key-mark" />
+        帯の中心（日の出と日の入りのまん中）
+      </p>
     </figure>
   );
 }

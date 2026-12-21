@@ -21,8 +21,8 @@
 
 /* 扉：暦の一枚。余白を広く、中央の 1 枚の模式と題だけ。 */
 /* 扉の地：上から下へ、季節の差し色のごく薄い膜（U06）。strong は見本の 2 案め。 */
-.rd-door { margin: 0 calc(-1 * var(--space-2)) var(--space-8); padding: var(--space-8) var(--space-6) var(--space-7); border-radius: var(--radius-lg); background: linear-gradient(180deg, color-mix(in srgb, var(--rd-accent) 12%, var(--surface-inset)), var(--surface-inset) 75%); text-align: center; }
-.rd[data-tone="strong"] .rd-door { background: linear-gradient(180deg, color-mix(in srgb, var(--rd-accent) 28%, var(--surface-inset)), var(--surface-inset)); }
+.rd-door { margin: 0 calc(-1 * var(--space-2)) var(--space-8); padding: var(--space-8) var(--space-6) var(--space-7); border-radius: var(--radius-lg); background: linear-gradient(180deg, color-mix(in oklch, var(--rd-accent) 12%, var(--surface-inset)), var(--surface-inset) 75%); text-align: center; }
+.rd[data-tone="strong"] .rd-door { background: linear-gradient(180deg, color-mix(in oklch, var(--rd-accent) 28%, var(--surface-inset)), var(--surface-inset)); }
 .rd-series { margin: 0 0 var(--space-6) !important; font-size: var(--size-xs); color: var(--ink-tertiary); letter-spacing: 0.18em; }
 .rd-door-name { display: grid; justify-items: center; gap: var(--space-3); }
 .rd-term { margin: 0 !important; font-size: var(--size-title); font-weight: var(--weight-bold); letter-spacing: 0.3em; line-height: 1.2; text-indent: 0.3em; }
@@ -34,6 +34,7 @@
 
 .rd-door-fig { margin: var(--space-6) 0 var(--space-3); }
 .rd-door-fig svg { display: block; width: 100%; max-width: 320px; margin: 0 auto; overflow: visible; }
+.rd-door-glow { color: var(--rd-light); opacity: 0.14; }
 .rd-door-high { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 2 5; stroke-linecap: round; }
 .rd-door-low { stroke: var(--rd-light); stroke-width: var(--stroke-focus); stroke-linecap: round; }
 .rd-door-horizon { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
@@ -113,8 +114,7 @@
 .rd .btn.rd-ref { position: relative; display: inline; min-height: 0; margin: 0; padding: 0 var(--space-2); border: none; background: none; font: inherit; line-height: inherit; color: var(--ink-tertiary); vertical-align: baseline; cursor: pointer; }
 /* 押せる範囲は 44px（字の大きさは変えない）。 */
 .rd .btn.rd-ref::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--tap-min); height: var(--tap-min); transform: translate(-50%, -50%); }
-.rd-ref-mark { display: inline-block; width: var(--stroke-select); height: 0.8em; border-radius: var(--radius-pill); background: var(--ink-tertiary); vertical-align: -0.05em; }
-.rd[data-tone="strong"] .rd-ref-mark { background: var(--rd-accent); }
+.rd-ref-mark { display: inline-block; width: 0.32em; height: 0.32em; border-radius: var(--radius-pill); background: var(--rd-accent); vertical-align: 0.5em; }
 .rd-ref-list { margin: 0; padding-left: 1em; }
 .rd-ref-list li + li { margin-top: var(--space-2); }
 
@@ -133,8 +133,8 @@
 .rd-band-mid { position: absolute; top: calc(-1 * var(--space-3)); bottom: calc(-1 * var(--space-3)); width: var(--stroke-select); transform: translateX(-50%); border-radius: var(--radius-pill); background: var(--ink-primary); }
 .rd-band-axis { display: flex; justify-content: space-between; align-items: center; margin: var(--space-3) 0 0 5em; padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-strong); font-size: var(--size-xs); color: var(--ink-tertiary); }
 
-.rd-band-key { display: inline-flex; align-items: center; gap: var(--space-2); }
-.rd-band-key-mark { width: var(--stroke-select); height: var(--space-6); border-radius: var(--radius-pill); background: var(--ink-primary); }
+.rd-band-key { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.rd-band-key-mark { width: var(--stroke-select); height: 1em; border-radius: var(--radius-pill); background: var(--ink-primary); }
 
 /* 読み終えたら：縁側のひとこと。押すと答えが開く、静かな 1 問ずつ。 */
 .rd-q { border-top: var(--stroke-hair) solid var(--line-soft); }

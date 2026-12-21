@@ -119,7 +119,7 @@ const PREDICATES: Record<string, () => string[]> = {
     }),
   daylight_shrink_slows: () =>
     rows.flatMap((r) => {
-      const days = between(r, `${r.year}-${F.midEarly.md}`, addDays(r.c.solstice.date, -1));
+      const days = between(r, r.c.setTurn.date, addDays(r.c.solstice.date, -1));
       const v = days.map((d) => -step(r, d.date, (s) => s.daylight));
       return v.slice(1).flatMap((x, k) => (x < v[k]! ? [] : [`${r.year} ${r.name} ${days[k + 1]!.date}`]));
     }),
@@ -336,6 +336,41 @@ describe("主張の台帳", () => {
     const nums = (t: string) => (t.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
     const got = Object.fromEntries(all.filter((s) => /\d/.test(s.text)).map((s) => [s.id, nums(s.text)]));
     expect(got).toEqual(NUMBERS_BY_SENTENCE);
+  });
+  it("程度の言葉は、意味の表（試験の側）の線の中。FACTS の線は表と同じか、より厳しい（V02）", () => {
+    // 言葉が指す範囲は、FACTS と別にここで持つ。FACTS の言葉や線だけを変えても、ここで落ちる。
+    const DATE_WORDS: Record<string, [string, string]> = {
+      "11 月の終わり": ["11-21", "11-30"],
+      "12 月 10 日": ["12-08", "12-12"],
+      "1 月の初め": ["01-01", "01-10"],
+      "1 月の半ば": ["01-11", "01-20"],
+      "1 月下旬から 2 月上旬": ["01-21", "02-10"],
+    };
+    const SEC_WORDS: Record<string, number> = { 数秒: 9, "大きくても数秒ほど": 9 };
+    const bad: string[] = [];
+    const date = (w: { words: string; from: string; to: string }) => {
+      const line = DATE_WORDS[w.words];
+      if (!line) return bad.push(`表に無い言葉「${w.words}」`);
+      if (rangeKey(w.from) < rangeKey(line[0]) || rangeKey(w.to) > rangeKey(line[1])) bad.push(`「${w.words}」の線 ${w.from}〜${w.to} が表 ${line.join("〜")} より広い`);
+    };
+    [F.setTurn.south, F.setTurn.north, F.riseTurn.north, F.riseTurn.south, F.normals.bottom].forEach(date);
+    for (const [w, max] of [[F.daylightNear.words, F.daylightNear.max], [F.midNoon.words, F.midNoon.max]] as const) {
+      if (!(w in SEC_WORDS)) bad.push(`表に無い言葉「${w}」`);
+      else if (max > SEC_WORDS[w]!) bad.push(`「${w}」の線 ${max} 秒が表 ${SEC_WORDS[w]} 秒より広い`);
+    }
+    if (F.daylightNear.days !== "2、3 日") bad.push(`「${F.daylightNear.days}」は表に無い（判定は前日→当日と当日→翌日の 2 つ）`);
+    if (F.roundedRun.words !== "何日も" || F.roundedRun.min < 3) bad.push(`「${F.roundedRun.words}」${F.roundedRun.min} 日`);
+    if (F.midSpeed.same !== "ほとんど変わりません" || F.midSpeed.spreadMax / F.midSpeed.sec > 0.05) bad.push(`「${F.midSpeed.same}」の差 ${F.midSpeed.spreadMax} 秒`);
+    // 「半月ほど前」は N1 の言い方：資料の支えに同じ字がある。
+    const n1 = all.find((s) => s.id === "in-04")?.support?.find((x) => x.type === "資料" && x.id === "N1");
+    const n1t = n1 && n1.type === "資料" ? (n1.quote ?? n1.gist ?? "") : "";
+    if (F.halfMonth !== "冬至の半月ほど前" || !n1t.includes("半月ほど")) bad.push(`「${F.halfMonth}」が N1 の言い方と違う`);
+    expect(bad).toEqual([]);
+  });
+  it("文末は資料の言い方（voice）より強くしない（V09）", () => {
+    const END: Partial<Record<NonNullable<Sentence["voice"]>, RegExp>> = { 言い伝え: /(いわれて|言われて)います。$/, 考え方: /考えられていました。$/, かつての事実: /ました。$/ };
+    const bad = all.filter((s) => s.voice && END[s.voice] && !END[s.voice]!.test(s.text));
+    expect(bad.map((s) => `${s.id}（${s.voice}）`)).toEqual([]);
   });
   it("資料を支えにする文は、資料の言い方（voice）を持つ", () => {
     expect(all.filter((s) => s.support?.some((x) => x.type === "資料") && !s.voice).map((s) => s.id)).toEqual([]);
