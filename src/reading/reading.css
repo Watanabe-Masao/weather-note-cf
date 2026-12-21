@@ -218,6 +218,7 @@
 .rd-tz-title { display: grid; gap: var(--space-2); align-self: center; line-height: 1.5; word-break: auto-phrase; }
 .rd-tz-lead { font-size: var(--size-lg); font-weight: var(--weight-regular); color: var(--ink-secondary); }
 /* 後ろの言葉：季節の金で、下に線。画面に入ると少し浮かび、線が左から引かれる（data-shown）。 */
+.rd-tz-lead + .rd-tz-em { margin-left: 1em; } /* 2 行目は 1 字下げ（前の行から続いて「気づき」へ降りる階段） */
 .rd-tz-em { justify-self: start; padding-bottom: var(--space-2); color: var(--ink-primary); background: linear-gradient(var(--season-light), var(--season-light)) left bottom / 0% var(--stroke-focus) no-repeat; opacity: 0; transform: translateY(var(--space-4)); }
 .rd-tz-title[data-shown] .rd-tz-em { opacity: 1; transform: none; background-size: 100% var(--stroke-focus); transition: opacity var(--motion-enter) var(--ease-standard), transform var(--motion-enter) var(--ease-standard), background-size var(--motion-enter) var(--ease-standard) var(--motion-base); }
 @media (prefers-reduced-motion: reduce) {
