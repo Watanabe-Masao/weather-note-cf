@@ -19,8 +19,9 @@ const base: KouNote = {
   head: "雪の下の、麦の芽",
   parts: [
     { stage: "情景", text: "麦が芽を出すころ。", sources: ["暮らし歳時記"] },
-    { stage: "文化・歴史", text: "中国の版では別の候でした。", sources: ["暦Wiki"] },
+    { stage: "暮らし", text: "冬の麦畑では、麦踏みが行われます。", sources: ["暮らし歳時記"] },
   ],
+  origin: { text: "中国の版では別の候でした。", sources: ["暦Wiki"] },
   tie: "麦",
   checked: "2026-12-21",
 };
@@ -35,11 +36,12 @@ describe("候の話", () => {
       expect(kouNoteOk(k, KOU_NOTES[k]), k).toBe(true);
     }
   });
-  it("作る順の始まり：冬至の 3 候に話があり、どれも情景と文化・歴史（由来）の段を持つ", () => {
+  it("作る順の始まり：冬至の 3 候に話があり、どれも情景から始まり、暦の小さな話（由来）を持つ", () => {
     for (const k of KOU.冬至.map(([n]) => n)) {
       const n = kouNoteOf(k, KOU_NOTES);
       expect(n, k).not.toBeNull();
-      expect(n?.parts.map((p) => p.stage), k).toEqual(expect.arrayContaining(["情景", "文化・歴史"]));
+      expect(n?.parts[0].stage, k).toBe("情景");
+      expect(n?.origin.text, k).toBeTruthy();
     }
   });
   it("決まりに合わない話は出さない", () => {
@@ -54,7 +56,7 @@ describe("候の話", () => {
     expect(ok({ ...base, parts: [...base.parts].reverse() })).toBeNull(); // 情景から始まらない・順番が逆
     expect(ok({ ...base, parts: [base.parts[0], { ...base.parts[1], stage: "暮らし" }, { ...base.parts[1], stage: "発見" }] })).toBeNull(); // 暮らしのあとに発見
     expect(ok({ ...base, parts: [base.parts[0], base.parts[1], base.parts[1]] })).toBeNull(); // 同じ段が 2 つ
-    expect(ok({ ...base, parts: [base.parts[0]] })).toBeNull(); // 情景だけ
+    expect(ok({ ...base, parts: [base.parts[0]] })).not.toBeNull(); // 情景と暦の小さな話だけでもよい（題材の少ない候）
     expect(ok(base, "麦踏")).toBeNull(); // 72 候に無い名前
     expect(kouNoteOf("乃東生", {})).toBeNull();
   });
@@ -78,8 +80,10 @@ describe("72 候のすべてに話（下書き）", () => {
     expect(names.filter((n) => !KOU_NOTES[n])).toEqual([]);
     expect(names.filter((n) => !kouNoteOk(n, KOU_NOTES[n]))).toEqual([]);
   });
-  it("どの話にも文化・歴史（由来）の段があり、一行目（情景）は「ころ。」で結ぶ", () => {
-    expect(names.filter((n) => !KOU_NOTES[n].parts.some((p) => p.stage === "文化・歴史"))).toEqual([]);
+  it("どの話にも暦の小さな話（由来）があり、一行目（情景）は「ころ。」で結ぶ", () => {
+    expect(names.filter((n) => !KOU_NOTES[n].origin.text || KOU_NOTES[n].origin.sources.length === 0)).toEqual([]);
+    expect(kouNoteOk("雪下出麦", { ...base, origin: { text: "", sources: [] } })).toBe(false);
+    expect(kouNoteOk("雪下出麦", { ...base, parts: [{ ...base.parts[0], title: "冬の麦" }, base.parts[1]] })).toBe(false);
     expect(names.filter((n) => !/ころ。$/.test(KOU_NOTES[n].parts[0].text.split("\n")[0]))).toEqual([]);
   });
   it("挿絵の名前には、src/koyomi/art に同じ名前の絵がある（960×640 の webp）", () => {
@@ -97,7 +101,7 @@ describe("72 候のすべてに話（下書き）", () => {
     expect(kouNoteOk("雪下出麦", { ...base, head: "雪の下の、麦の芽。" })).toBe(false);
   });
   it("言い過ぎ・正誤を思わせる言葉を使わない（食い違う・必ず・絶対・誤り）", () => {
-    const all = names.flatMap((n) => [`${n}：${KOU_NOTES[n].head}`, ...KOU_NOTES[n].parts.map((p) => `${n}：${p.text}`)]);
+    const all = names.flatMap((n) => [`${n}：${KOU_NOTES[n].head}`, ...KOU_NOTES[n].parts.map((p) => `${n}：${p.title ?? ""}${p.text}`), `${n}：${KOU_NOTES[n].origin.text}`]);
     expect(all.filter((t) => /食い違|必ず|絶対|誤り|間違い/.test(t))).toEqual([]);
   });
 });

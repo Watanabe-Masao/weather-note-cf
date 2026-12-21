@@ -172,10 +172,12 @@
 .koyomi-story .koyomi-story-lead { margin-bottom: var(--space-8); color: var(--ink-secondary); text-wrap: balance; }
 /* 段ごとのまとまり：段の中の文は詰め、段と段の間は広く（息つぎ）。暦の小さな話は淡い地で囲み、始まりと終わりを見せる。 */
 .koyomi-story-part + .koyomi-story-part { margin-top: calc(var(--space-9) * 1.5); }
-.koyomi-story-part > p:last-child, .koyomi-story-part[data-stage="文化・歴史"] p:last-child { margin-bottom: 0; }
-.koyomi-story-part[data-stage="文化・歴史"] { padding: var(--space-8); border-radius: var(--radius-lg); background: var(--surface-inset); }
+.koyomi-story-part > p:last-child, .koyomi-story-origin p:last-child { margin-bottom: 0; }
+.koyomi-story-origin { padding: var(--space-8); border-radius: var(--radius-lg); background: var(--surface-inset); }
 .koyomi-story .koyomi-story-part h3 { margin: 0 0 var(--space-6); font-size: var(--size-xs); font-weight: var(--weight-regular); letter-spacing: 0.15em; color: var(--ink-tertiary); }
-.koyomi-story-part[data-stage="文化・歴史"] p { font-size: var(--size-sm); line-height: 1.9; color: var(--ink-secondary); margin-bottom: var(--space-6); }
+/* 節の小見出し（自然誌の節）：読みものの小見出し（.rd h4）と同じ大きさ。 */
+.koyomi-story .koyomi-story-part h3.koyomi-story-sub { margin: 0 0 var(--space-6); font-size: var(--size-lg); font-weight: var(--weight-bold); letter-spacing: 0.04em; line-height: 1.5; color: var(--ink-primary); }
+.koyomi-story-origin p { font-size: var(--size-sm); line-height: 1.9; color: var(--ink-secondary); margin-bottom: var(--space-6); }
 /* この候の日々：日ごとの点。過ぎた日は淡く、今日は光の色、これからは輪郭だけ。 */
 .koyomi-story-days { display: grid; justify-items: center; gap: var(--space-3); margin: var(--space-6) 0 0 !important; }
 .koyomi-story-days span { display: flex; gap: var(--space-4); }
@@ -191,8 +193,12 @@
 .koyomi-story-next.btn svg { flex: none; color: var(--ink-tertiary); }
 .btn.quiet.koyomi-kou-row:active:not(:disabled), .btn.quiet.koyomi-story-next:active:not(:disabled) { background: var(--surface-inset); }
 /* 一行目（情景）は扉の言葉として真ん中に。字の間を少し開け、下に光の色の短い線を引いて、本文へ一息おく。 */
-.koyomi-story-part[data-stage="情景"] { text-align: center; }
-.koyomi-story-part[data-stage="情景"]::after { content: ""; display: block; width: var(--space-9); height: var(--stroke-hair); margin: var(--space-9) auto 0; background: var(--season-light); opacity: 0.7; }
+.koyomi-story-part[data-stage="情景"] > .koyomi-story-title, .koyomi-story-part[data-stage="情景"] > .koyomi-story-lead { text-align: center; }
+.koyomi-story-part[data-stage="情景"] > .koyomi-story-lead::after { content: ""; display: block; width: var(--space-9); height: var(--stroke-hair); margin: var(--space-9) auto 0; background: var(--season-light); opacity: 0.7; }
 .koyomi-story-part[data-stage="情景"] .koyomi-story-lead { letter-spacing: 0.08em; line-height: 1.9; }
 .koyomi-story-lead span, .koyomi-story-title span { display: inline-block; }
 .koyomi-story-part[data-stage="情景"] + .koyomi-story-part { margin-top: var(--space-9); }
+/* 歌：句ごとに行を分け、少し下げて静かに置く。詠んだ人は小さく右へ。 */
+.koyomi-story-verse { display: grid; gap: var(--space-2); margin: var(--space-8) 0 var(--space-8) var(--space-8); padding-left: var(--space-7); border-left: var(--stroke-hair) solid var(--season-light); letter-spacing: 0.1em; line-height: 1.8; }
+.koyomi-story-verse span:nth-child(even) { padding-left: var(--space-7); }
+.koyomi-story-verse cite { margin-top: var(--space-5); font-style: normal; font-size: var(--size-xs); letter-spacing: 0.04em; color: var(--ink-tertiary); text-align: right; }

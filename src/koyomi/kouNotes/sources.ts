@@ -9,3 +9,8 @@ export const HONDA_KAMAKIRI = "Honda 生きもの図鑑「オオカマキリ」"
 export const HONDA_SAKE = "Honda 釣り図鑑「シロザケ」";
 export const JMA_KAMINARI = "気象庁「雷検知数の季節的特徴」";
 export const ZENNOH_MUGI = "全農 営農情報「麦踏み」";
+// 12/22 「72 本の小さな自然誌」の見本（蟋蟀在戸）で足した資料（原文を WebFetch で読んだ）。
+export const SAMAC_91 = "嵯峨嵐山文華館「小倉百人一首」91 番";
+export const NOAA_CRICKET = "NOAA「Can crickets tell the temperature?」";
+export const METRO_KOROGI = "都立科学技術高校「科高生物記 ツヅレサセコオロギ」";
+export const WN_MUSHI = "ウェザーニュース「秋の虫の声 聞き分けられますか？」";

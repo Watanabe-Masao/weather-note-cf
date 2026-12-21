@@ -10,7 +10,7 @@ import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
 import { ModalSheet } from "../ui/ModalSheet";
 import { KOU, KOU_PART, kouOf } from "./kou";
-import type { KouNote } from "./kouNotes";
+import type { KouNote, KouPart } from "./kouNotes";
 
 /** 小寒 初候 から数えた候の番号（0〜71）。 */
 const ORDER = Object.entries(KOU).flatMap(([term, t]) => t.map(([name, yomi], i) => ({ term, part: KOU_PART[i], name, yomi })));
@@ -158,14 +158,33 @@ export function KouStory({ stories, start, today, onClose }: { stories: readonly
             <p key={t}>{t}</p>
           ))}
         </section>
-        {parts.map((p) => (
-          <section key={p.stage} className="koyomi-story-part" data-stage={p.stage}>
-            {p.stage === "文化・歴史" && <h3>暦の小さな話</h3>}
-            {p.text.split("\n").map((t) => (
-              <p key={t}>{t}</p>
-            ))}
-          </section>
-        ))}
+        {/* 段の並び：…文化・歴史 → 暦の小さな話（由来の囲み）→ 暮らし */}
+        {[...parts.filter((p) => p.stage !== "暮らし"), ORIGIN, ...parts.filter((p) => p.stage === "暮らし")].map((p) =>
+          p === ORIGIN ? (
+            <section key="origin" className="koyomi-story-part koyomi-story-origin">
+              <h3>暦の小さな話</h3>
+              {s.note.origin.text.split("\n").map((t) => (
+                <p key={t}>{t}</p>
+              ))}
+            </section>
+          ) : (
+            <section key={p.stage} className="koyomi-story-part" data-stage={p.stage}>
+              {p.title && <h3 className="koyomi-story-sub">{p.title}</h3>}
+              {p.text.split("\n").map((t) =>
+                t === VERSE && p.verse ? (
+                  <blockquote key={t} className="koyomi-story-verse">
+                    {p.verse.lines.map((l) => (
+                      <span key={l}>{l}</span>
+                    ))}
+                    <cite>{p.verse.by}</cite>
+                  </blockquote>
+                ) : (
+                  <p key={t}>{t}</p>
+                ),
+              )}
+            </section>
+          ),
+        )}
         {next && (
           <Button kind="quiet" className="koyomi-story-next" onClick={() => go(at + 1)}>
             {next.art && <img src={next.art} alt="" width={40} height={40} />}
@@ -188,5 +207,9 @@ export function KouStory({ stories, start, today, onClose }: { stories: readonly
 /** 見当に使う一つの候の日数（本当は 365.24 ÷ 72 ≒ 5.07 日）と、見当の日から探す幅（半年離れても 5 日ほどのずれ＋候の日数）。 */
 const DAYS_PER_KOU = 5;
 const SEARCH = 12;
+/** 本文の中で歌を置く行の印（KouPart.verse）。 */
+const VERSE = "［歌］";
+/** 段の並びの中で「暦の小さな話」の囲みを置く場所の印。 */
+const ORIGIN: KouPart = { stage: "文化・歴史", text: "", sources: [] };
 /** めくる線（px）：指幅の 2 つ分ほど。 */
 const SWIPE_MIN = 56;

@@ -31,6 +31,10 @@ export type KouStage = (typeof KOU_STAGES)[number];
 
 export interface KouPart {
   stage: KouStage;
+  /** 節の小見出し（12/22 渡辺さん「72 本の小さな自然誌」：節ごとに見出しを立てる）。情景には付けない（見出しは head）。 */
+  title?: string;
+  /** 歌・句（和歌・俳句）。本文の「［歌］」の行の所に、句ごとに行を分けて出す。by は詠んだ人。 */
+  verse?: { lines: readonly string[]; by: string };
   /** 本文。短い文を「\n」で段に分ける。 */
   text: string;
   sources: readonly string[];
@@ -41,6 +45,8 @@ export interface KouNote {
   head: string;
   /** 段の並び（KOU_STAGES の順、同じ段は 1 つ）。 */
   parts: readonly KouPart[];
+  /** 暦の小さな話：名前の由来（中国の暦・貞享暦・宝暦暦の移り変わり）。文化・歴史の段のあと、暮らしの前に囲みで出す。 */
+  origin: { text: string; sources: readonly string[] };
   /** 候の名前のどの字とつながるか（その字を名前から写す。画面には出さない）。 */
   tie: string;
   /** 資料と照らした日。 */
@@ -78,12 +84,8 @@ const TOJI: Readonly<Record<string, KouNote>> = {
         text: "半年後の夏至には、花が黒ずみ、枯れたような姿になります。\n冬至に芽吹き、夏至に枯れる。一年のふたつの節目を、同じ草がつないでいます。\n一年で昼がいちばん短くなるころ。暦の中には、もう芽吹きの話が登場します。",
         sources: [KURASHI],
       },
-      {
-        stage: "文化・歴史",
-        text: "もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。\n江戸時代の貞享暦で、日本の暦はこの草の姿に替えました。",
-        sources: [KOYOMI_WIKI],
-      },
     ],
+    origin: { text: "もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。\n江戸時代の貞享暦で、日本の暦はこの草の姿に替えました。", sources: [KOYOMI_WIKI] },
     tie: "乃東",
     checked: "2026-12-21",
   },
@@ -105,12 +107,8 @@ const TOJI: Readonly<Record<string, KouNote>> = {
         text: "古い角は落ちて、また生え変わります。\n落ちることは、生え変わることのはじまりでもあります。",
         sources: [KURASHI],
       },
-      {
-        stage: "文化・歴史",
-        text: "中国の古い暦には、夏至にも「鹿の角が落ちる」候がありました。冬は大鹿、夏は鹿。一年の反対側に、ふたつの角が置かれていました。\nこの冬の候は、今も中国の暦と同じ名前のままです。夏至のほうは、日本の暦で夏枯草の候（乃東枯）に替わりました。",
-        sources: [KOYOMI_WIKI],
-      },
     ],
+    origin: { text: "中国の古い暦には、夏至にも「鹿の角が落ちる」候がありました。冬は大鹿、夏は鹿。一年の反対側に、ふたつの角が置かれていました。\nこの冬の候は、今も中国の暦と同じ名前のままです。夏至のほうは、日本の暦で夏枯草の候（乃東枯）に替わりました。", sources: [KOYOMI_WIKI] },
     tie: "麋角",
     checked: "2026-12-21",
   },
@@ -133,16 +131,12 @@ const TOJI: Readonly<Record<string, KouNote>> = {
         sources: [KURASHI],
       },
       {
-        stage: "文化・歴史",
-        text: "中国の暦では、ここは「水泉動（しみずあたたかをふくむ）」の候でした。\n日本の暦で麦の候に替わり、水泉動は小寒の候へ移っています。",
-        sources: [KOYOMI_WIKI],
-      },
-      {
         stage: "暮らし",
         text: "冬の麦畑では、芽を足で踏む「麦踏み」が行われます。\n霜柱で浮いた根を土に落ち着かせ、寒さに強く育てるためです。",
         sources: [KURASHI, ZENNOH_MUGI],
       },
     ],
+    origin: { text: "中国の暦では、ここは「水泉動（しみずあたたかをふくむ）」の候でした。\n日本の暦で麦の候に替わり、水泉動は小寒の候へ移っています。", sources: [KOYOMI_WIKI] },
     tie: "麦",
     checked: "2026-12-21",
   },
@@ -172,7 +166,8 @@ const KOU_NAMES = new Set(
 export function kouNoteOk(name: string, n: KouNote): boolean {
   if (!KOU_NAMES.has(name)) return false;
   if (!n.tie || [...n.tie].some((c) => !name.includes(c))) return false;
-  if (n.parts.length < 2 || n.parts[0].stage !== "情景") return false;
+  if (n.parts.length < 1 || n.parts[0].stage !== "情景" || n.parts[0].title) return false;
+  if (!n.origin.text || n.origin.sources.length === 0 || /℃/.test(n.origin.text)) return false;
   // 見出しは見出しの形（句点で結ばない、文を重ねない）。℃ は書かない。
   if (!n.head || /[。℃]/.test(n.head)) return false;
   const order = n.parts.map((p) => KOU_STAGES.indexOf(p.stage));
