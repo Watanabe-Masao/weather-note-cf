@@ -155,8 +155,13 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "穂を垂れる、実りの稲",
+    turn: "半夏生のころまでに植えた苗が、穂を垂れるほどに実りました。",
     parts: [
-      { stage: "情景", text: "稲が実り、穂を垂らすころ。", sources: [KURASHI] },
+      {
+        stage: "情景",
+        text: "稲が実り、穂を垂らすころ。",
+        sources: [KURASHI],
+      },
       {
         stage: "発見",
         text: "「禾」は、稲穂が実った様子をかたどった字です。",
@@ -164,12 +169,12 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "科学",
-        title: "穂が出て、実るまで",
-        text: "稲の穂の先が、いちばん上の葉（止葉）の付け根から顔を出すことを、「出穂」と呼びます。田んぼ全体の半分の穂が出た日が、「出穂期」です。\n花が受精を終えると、もみの中に養分がたまる「登熟」が始まります。穂が出て花が咲いてから、実りきるまでの間です。",
+        title: "実りきるまで",
+        text: "稲づくりでは今も、花が咲いてから、もみの中に養分がたまって実りきるまでを、「登熟」と呼びます。",
         sources: [TARC_INE],
       },
     ],
-    origin: { text: SAME, sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦のころから、名前は変わっていません。\n七十二候のうち、もとのまま残った候のひとつです。", sources: [KOYOMI_WIKI] },
     tie: "禾",
     checked: "2026-12-22",
   },

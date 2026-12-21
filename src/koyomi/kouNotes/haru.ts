@@ -3,7 +3,6 @@
 import type { KouNote } from "../kouNotes";
 import {
   BR_MAGAN,
-  EIC_YOSHI,
   HONDA_FUYUME,
   IMIDAS_KEICHITSU,
   KOYOMI_WIKI,
@@ -166,9 +165,14 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "枯れ葉の間から伸びる若い草と、芽のふくらむ枝",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "野に広がる、芽吹きの色",
+    head: "春の芽は、去年のうちに",
+    turn: "水辺の芹から、野の草木へ。芽吹きが、あちこちで始まります。",
     parts: [
-      { stage: "情景", text: "草木が、芽吹き始めるころ。", sources: [KURASHI] },
+      {
+        stage: "情景",
+        text: "草木が、芽吹き始めるころ。",
+        sources: [KURASHI],
+      },
       {
         stage: "発見",
         text: "草の芽が萌え出すことを、「草萌え」と言います。",
@@ -177,11 +181,11 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "芽は、去年のうちに",
-        text: "木の芽吹きは、春に急に始まるわけではありません。\n木は夏から秋のうちに次の春の準備を整え、葉や花や枝になる小さな芽を「冬芽」に包んで冬を越します。\n鱗のような皮を重ねたもの、ふさふさの毛に覆われたもの。冬芽の形は木によってさまざまですが、どれも寒さに耐えるための形です。暖かくなると、その冬芽がほころび、新しい芽が顔を出します。",
+        text: "木の芽吹きは、春に急に始まるわけではありません。\n木は夏から秋のうちに、次の春に葉や花になる小さな芽を「冬芽」に包み、そのまま冬を越します。\n春にほころぶ芽は、去年の夏から、枝の先で待っていた芽です。",
         sources: [HONDA_FUYUME],
       },
     ],
-    origin: { text: SAME, sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦のころから、名前は変わっていません。\n七十二候のうち、もとのまま残った候のひとつです。", sources: [KOYOMI_WIKI] },
     tie: "萌",
     checked: "2026-12-22",
   },
@@ -430,6 +434,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "水辺に、葭の芽",
+    turn: "野の芽吹きは、水辺へ。水の中から、葭の芽が出てきます。",
     parts: [
       {
         stage: "情景",
@@ -437,20 +442,9 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         sources: [KURASHI],
       },
       {
-        stage: "発見",
-        text: "葭は夏に背を伸ばし、秋には黄金色の穂をなびかせます。",
-        sources: [KURASHI],
-      },
-      {
-        stage: "科学",
-        title: "水辺を支える、深い地下茎",
-        text: "葭は、北海道から沖縄まで、湖や川、水路や湿原に生える草です。背の高さは一から四メートル、地下茎は深さ一メートル近くまで伸びます。\n茂った葭原は、水鳥や魚、水の中の虫たちのすみかです。水に沈んだ茎には、コイやフナが卵を産みつけます。\n葭と、そこに付く小さな生き物たちは、水の汚れを取り込む働きでも知られています。",
-        sources: [EIC_YOSHI, TENKI_YOSHI],
-      },
-      {
         stage: "文化・歴史",
         title: "「あし」と「よし」",
-        text: "葭は、「あし」とも「よし」とも読みます。\n「あし」は「悪し」に通じるので「良し」と言い替えた、という話がよく知られていますが、確かな根拠はないともいわれます。役に立つ葭を、葭を扱う人たちが「よし」と呼んだのが広まった、という見方もあります。",
+        text: "葭は、「あし」とも「よし」とも読みます。\n「あし」は「悪し」に通じるので「良し」と言い替えた、という話がよく知られていますが、確かな根拠はないともいわれます。",
         sources: [TENKI_YOSHI],
       },
       {
@@ -471,6 +465,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "霜が終わり、苗が育つ",
+    turn: "雪の下の麦から、春の苗代へ。田畑の主役が、稲の苗に替わります。",
     parts: [
       {
         stage: "情景",

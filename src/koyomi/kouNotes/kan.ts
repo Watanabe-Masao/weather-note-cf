@@ -22,6 +22,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "冬の水辺に、芹の緑",
+    turn: "冬至に芽吹いた草から、水辺の芹へ。冬枯れの野でも、水のある所から緑が戻ります。",
     parts: [
       {
         stage: "情景",
@@ -36,14 +37,14 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       {
         stage: "文化・歴史",
         title: "競り合うように、伸びる草",
-        text: "群れて生えた芹は、まるで競り合うように丈を伸ばしていきます。「せり」という名前は、その姿から付いたともいわれています。\n春の七草のひとつで、昔から日本の野にあった草です。",
+        text: "群れて生えた芹は、まるで競り合うように丈を伸ばしていきます。「せり」という名前は、その姿から付いたともいわれています。",
         sources: [MAFF_SERI],
       },
       {
         stage: "暮らし",
         title: "七日の粥に",
-        text: "一月七日には、芹を入れた七草粥を食べる習わしがあります。\n秋田の湯沢では、白く長い根まで食べる芹が育てられ、きりたんぽ鍋に欠かせない味になっています。",
-        sources: [KURASHI, MAFF_SERI],
+        text: "一月七日の七草粥にも、芹が入ります。",
+        sources: [KURASHI],
       },
     ],
     origin: { text: "中国の暦では、ここは「雁北郷」、雁が北へ向かう候でした。\n江戸時代の貞享暦で、日本の暦は水辺の芹に替えました。", sources: [KOYOMI_WIKI] },
