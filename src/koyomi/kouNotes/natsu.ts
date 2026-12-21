@@ -3,11 +3,14 @@
 // 文化・歴史は暦Wiki「七十二候」の表（宣明暦以前・貞享暦・宝暦暦以降、12/21 WebFetch の要約）。中国の名前の言い換えは字の意味から（公開前に辞書と照らす）。
 import type { KouNote } from "../kouNotes";
 import {
+  BRAIN_MUGI,
   GENDAI_KAERU,
   HONDA_KAMAKIRI,
   KOYOMI_WIKI,
   KURASHI,
   LS_WORM,
+  MAFF_BENIBANA,
+  SAGAMI_KAIKO,
   SAME_NAME as SAME,
   WN_TAKE,
   YAMATOUTA_KANAJO,
@@ -124,6 +127,12 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
         text: "蚕のつむいだ繭から、絹の糸ができます。",
         sources: [KURASHI],
       },
+      {
+        stage: "科学",
+        title: "眠って、脱いで、大きくなる",
+        text: "卵からかえった蚕は、三日から五日ごとに皮を脱いで大きくなります。脱皮の前には一日ほど、何も食べずにじっとしています。この時間を「眠（みん）」と呼びます。\n繭を作るまでに、脱皮は四回。そのあいだに、長さは三十倍、重さは二千倍にもなるといわれます。\n一生で食べる桑の葉は、およそ二十五グラム。そのほとんどを、最後の一週間ほどで食べます。眠から起きては、また食べる。候の名前の「起」は、その姿とも重なります。",
+        sources: [SAGAMI_KAIKO],
+      },
     ],
     origin: { text: "中国の暦では、ここは「苦菜秀」、苦菜が穂を出す候でした。\n江戸時代の貞享暦で、日本の暦は蚕と桑に替えました。", sources: [KOYOMI_WIKI] },
     tie: "蚕",
@@ -143,6 +152,12 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
         text: "紅花は染料や口紅になり、大切にされてきました。",
         sources: [KURASHI],
       },
+      {
+        stage: "文化・歴史",
+        title: "山形から、京都へ",
+        text: "紅花は、古くから染めものや口紅のもとに使われてきました。\n江戸時代、全国でも指折りの産地だった山形からは、「最上紅花」が京都へ送られていました。",
+        sources: [MAFF_BENIBANA],
+      },
     ],
     origin: { text: "中国の暦では、ここは「靡草死」、なびく細い草が枯れる候でした。\n貞享暦で、日本の暦は枯れる草の候を、咲く花の候に替えました。", sources: [KOYOMI_WIKI] },
     tie: "紅花",
@@ -161,6 +176,12 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
         stage: "発見",
         text: "「麦秋」の「秋」は、実りの季節のこと。\n初夏のこの時期は、麦にとっての秋です。",
         sources: [KURASHI],
+      },
+      {
+        stage: "科学",
+        title: "梅雨の前に、刈りたい",
+        text: "小麦は、実った穂に雨が当たると、穂についたまま芽を出してしまうことがあります。「穂発芽」と呼ばれます。\n芽を出しかけた麦は、種の中のでんぷんやたんぱく質が分かれてしまい、パンがふくらみにくくなります。\n本州の多くでは、麦の刈り入れが梅雨のころに重なります。穂発芽しにくい麦の品種づくりが、長く望まれてきました。",
+        sources: [BRAIN_MUGI],
       },
       {
         stage: "暮らし",

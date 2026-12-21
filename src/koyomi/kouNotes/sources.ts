@@ -66,3 +66,7 @@ export const GENDAI_KAERU = "講談社の動く図鑑MOVE「「カエルが鳴�
 export const YAMATOUTA_KANAJO = "千人万首「古今集仮名序」";
 export const LS_WORM = "Live Science「Why do worms come out in the rain?」";
 export const WN_TAKE = "ウェザーニュース「竹は木、草、どっち? 1日1m以上伸びるって本当?」（2026-04）";
+// 12/22 小満の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const SAGAMI_KAIKO = "相模原市立博物館 秋山幸也「カイコに学ぶ その5 脱皮と成長」";
+export const MAFF_BENIBANA = "農林水産省 東北農政局「紅花の用途」";
+export const BRAIN_MUGI = "生研支援センター「こぼれ話 40 パンやしょうゆに適した小麦新品種」（2022-11-08）";
