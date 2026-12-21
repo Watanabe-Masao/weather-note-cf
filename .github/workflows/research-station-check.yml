@@ -1,12 +1,10 @@
 name: research-station-check
 
-# 一時の調べ（地点番号のずれ）：気象庁の「過去の気象データ検索」の都府県の頁から、
-# 気象台・測候所（s）の番号・名前・緯度経度を読み、shared/stations.json と照らす。
-# 作業ブランチへの push だけで動く。main には置かない。
+# 地点の照らし（2026-12-21）：気象庁「過去の気象データ検索」の都府県の頁から、気象台・測候所（viewPoint の 's'）の
+# 番号・名前・府県・緯度経度を読み、shared/stations.json と照らす。手で動かすだけ。ログの SNAPSHOT 行が
+# test/data/jma-stations.json の取り直し（気象庁が地点を移した・番号を変えたとき）。
 on:
-  push:
-    branches: [claude/project-thread-o93y59]
-    paths: [".github/workflows/research-station-check.yml", "research/station-check/**"]
+  workflow_dispatch:
 
 jobs:
   check:

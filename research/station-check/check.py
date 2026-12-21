@@ -1,4 +1,4 @@
-"""気象庁の都府県の頁の viewPoint('s', 番号, 名前, カナ, 緯度度, 緯度分, 経度度, 経度分, 高さ, ...) と stations.json を照らす。"""
+"""気象庁の都府県の頁の viewPoint('s', 番号, 名前, カナ, 緯度度, 緯度分, 経度度, 経度分, 高さ, ...) と stations.json を照らす（.github/workflows/research-station-check.yml）。"""
 import json, re, time, urllib.request
 
 stations = json.load(open("shared/stations.json", encoding="utf-8"))
