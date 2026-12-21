@@ -87,3 +87,13 @@ export const CANON_OOTAKA = "キヤノン バードブランチプロジェク�
 export const GOV_KIRI = "政府広報オンライン Highlighting Japan「シンプルな意匠に伝統の美が込められた日本の「紋章」の魅力」（2024-07）";
 export const SAITAMA_WBGT = "埼玉県環境科学国際センター「「暑さ指数」ってどのような指数なの?」";
 export const JMA_KIDS_YUDACHI = "気象庁 はれるんライブラリー「夕立はどうして夕方に多いの」";
+// 12/22 立秋・処暑・白露の 9 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const JMA_KISETSU_YOGO = "気象庁「季節予報用語集」（令和 8 年 3 月版）";
+export const KOBE_HIGURASHI = "神戸新聞 虫顔図鑑「黄昏の訪問者・ヒグラシ」";
+export const JMA_SAT_KIRI = "気象衛星センター「気象衛星画像 今月のトピックス 西日本に発生した放射霧」（2003-11）";
+export const MATSUE_MOMEN = "松江市「見立て番付に登場するものづくり 木綿」";
+export const IMIDAS_210 = "imidas 暦・行事「二百十日」";
+export const TARC_INE = "東北農業試験場「水稲の主要生育ステージとその特徴」";
+export const METOFFICE_DEW = "Met Office「Dew」";
+export const STRIX_SEKIREI = "藤巻裕蔵「北海道中部・南東部におけるキセキレイとハクセキレイの繁殖期の生息状況」（Strix 31、2015）";
+export const TENKI_TSUBAMESARU = "tenki.jp「七十二候「玄鳥去」。巣立ったヒナは、どんな旅に出るのでしょうか」（2015-09-18）";
