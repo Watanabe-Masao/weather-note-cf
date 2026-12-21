@@ -7,7 +7,7 @@
 //   - 言い伝えは「〜と伝わる」と書き、土地を添える。気温の数（℃）は書かない。資料が空なら出さない。
 //   - 書き方（12/21 23:55 渡辺さん）：幼くせず、情緒を盛りすぎず、静かで余白があり、読んだあと少しだけ世界の見え方が
 //     変わる文。科学の厳密さは裏側に持ち、表の言葉は自然に柔らかく。短い文を「\n」で段に分ける（画面で 1 段ずつ）。
-//   - 画面では段を順に並べ、「文化・歴史」の前にだけ「暦の小さな話」の小見出しと線を置く。段の名前は画面に出さない。
+//   - 画面（候の名前を押すと輪の下に開く）では段を順に並べ、「文化・歴史」の前にだけ「暦の小さな話」の小見出しと線を置く。段の名前は画面に出さない。
 // 由来の表は暦Wiki「七十二候」（宣明暦以前・貞享暦・宝暦暦以降の 3 列）を 12/21 に WebFetch の要約で読んだもの。
 // 公開の前に人の目で原文と照らす。KOU_NOTES_PUBLISHED が false の間は、使う所（KoyomiRing）の import.meta.env.DEV で
 // 本番に出さない。scripts/kou-drafts.mjs が build のあとに dist を見張る。
@@ -31,6 +31,9 @@ export interface KouNote {
   tie: string;
   /** 資料と照らした日。 */
   checked: string;
+  /** 挿絵（博物画風、依頼文 koyomi-head/挿絵の依頼文_七十二候_冬至の3候.md）。credit は絵の下に「挿絵」と並べて出す。 */
+  /** file は src/koyomi/art の名前（絵の読み込みは KoyomiRing。試験の側が画像を読まないため）。 */
+  art?: { file: "kou-natsukarekusa" | "kou-sawashika" | "kou-mugi"; alt: string; credit: string };
 }
 
 /** 公開の印。true にするときは KoyomiRing の import.meta.env.DEV の条件も外す（scripts/kou-drafts.mjs が見る）。 */
@@ -42,6 +45,7 @@ const KURASHI = "暮らし歳時記「七十二候」";
 /** 候の名前（漢字）ごとの話。作る順は冬至から（年間計画）。 */
 export const KOU_NOTES: Readonly<Record<string, KouNote>> = {
   乃東生: {
+    art: { file: "kou-natsukarekusa", alt: "冬の土の上に、茶色く乾いた夏枯草の花穂と、低く出た新しい緑の葉", credit: "AI 生成" },
     parts: [
       { stage: "情景", text: "夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。", sources: [KURASHI] },
       {
@@ -55,6 +59,7 @@ export const KOU_NOTES: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-21",
   },
   麋角解: {
+    art: { file: "kou-sawashika", alt: "冬枯れの草の上に落ちている鹿の角", credit: "AI 生成" },
     parts: [
       { stage: "情景", text: "大鹿（さわしか）の角が、落ちるころ。", sources: [KURASHI] },
       { stage: "発見", text: "古い角は落ちて、また生え変わります。\n落ちることは、生え変わることのはじまりでもあります。", sources: [KURASHI] },
@@ -68,6 +73,7 @@ export const KOU_NOTES: Readonly<Record<string, KouNote>> = {
     checked: "2026-12-21",
   },
   雪下出麦: {
+    art: { file: "kou-mugi", alt: "薄い雪をかぶった畑からのぞく、麦の小さな芽", credit: "AI 生成" },
     parts: [
       { stage: "情景", text: "雪の下で、麦が芽を出すころ。", sources: [KURASHI] },
       { stage: "発見", text: "雪に覆われた畑の下で、麦はもう伸び始めている。\n暦は、その見えないところを書き留めました。", sources: [KURASHI] },

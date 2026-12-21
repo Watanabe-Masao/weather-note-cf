@@ -65,9 +65,10 @@ describe("暦のページ", () => {
     expect(s).toContain("冬至と立春の間を刻む節目。暦の上では晩冬の始まり。");
     expect(s).toMatch(/1\/5（月）[\s\S]*17:23\s*太陽がこの位置に来る瞬間/);
   });
-  it("候の話：話のある候（12/22 乃東生）は名前を押すと吹き出しに由来と気づき。話の無い候（12/21 鱖魚群）は押せない", () => {
-    const t = renderPart(KoyomiSheet, at("2026-12-22"), (body) => (body.querySelector(".koyomi-ring-kou-btn") as HTMLElement).click(), note);
-    expect(t).toContain("乃東生（なつかれくさしょうず）");
+  it("候の話：話のある候（12/22 乃東生）は名前を押すと輪の下に開く（挿絵・情景からの段・暦の小さな話）。話の無い候（12/21 鱖魚群）は押せない", () => {
+    const t = renderPart(KoyomiSheet, at("2026-12-22"), (body) => (body.querySelector(".koyomi-ring-kou-btn") as HTMLElement).click(), (body) => body.querySelector(".koyomi-kou-story")?.textContent ?? "");
+    expect(t).toContain("挿絵：AI 生成");
+    expect(t).toMatch(/初候\s*乃東生\s*なつかれくさしょうず/);
     expect(t).toMatch(/夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。[\s\S]*暦の中には、もう芽吹きの話が登場します。\s*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。/);
     expect(t).not.toMatch(/情景|発見/); // 段の名前は作る側の印
     expect(t).not.toMatch(/℃/);
