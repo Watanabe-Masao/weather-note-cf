@@ -933,10 +933,10 @@
   "n": 1,
   "why": "評価の指標（RPS）を小数3桁に。気象の値ではない"
  },
- "src/koyomi/KoyomiFigures.tsx#pick:Math.floor": {
+ "src/koyomi/KoyomiFigures.tsx#at:Math.floor": {
   "kind": "geom",
-  "n": 1,
-  "why": "押した所の横の位置から何日目のますかを決める（図の座標）。気象の値ではない"
+  "n": 2,
+  "why": "押した所・なぞる所の位置から何月の何日目のますかを決める（図の座標）。気象の値ではない"
  },
  "src/monthWeek.ts#weekGroupText:toFixed": {
   "kind": "ratio",

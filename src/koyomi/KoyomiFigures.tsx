@@ -1,7 +1,7 @@
-// 暦のカレンダーの 2 つの図（src/koyomi/KoyomiSheet.tsx から）：1 年のあらまし（帯 2 本）と 3 か月のます。
+// 暦のカレンダーの 2 つの図（src/koyomi/KoyomiSheet.tsx から）：1 年のあらまし（帯 2 本）と 365 日のます。
 // 季節の差し色（season.*）は季節の名前を表すこの塗りだけ（docs/design-system.md 2 章）。今日の印はアクセントの緑にしない。
 import type { KeyboardEvent } from "react";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { SeasonName } from "../../shared/seasonCalendar";
 import { RADIUS, STROKE } from "../design/tokens";
 import { type KoyomiDay, koyomiYear } from "./koyomiNow";
@@ -85,14 +85,23 @@ const G_W = G.left + 31 * (G.w + G.gap);
 
 export function YearGrid({ year, today, picked, onPick }: { year: number; today: string; picked: string | null; onPick: (el: Element, d: KoyomiDay) => void }) {
   const grid = useMemo(() => koyomiYear(year), [year]);
+  const last = useRef<string | null>(null);
+  const drag = useRef(false);
   if (!grid) return null;
-  const pick = (e: { currentTarget: SVGGElement; clientX: number }, days: KoyomiDay[]) => {
-    const box = e.currentTarget.ownerSVGElement?.getBoundingClientRect();
-    if (!box) return;
-    const ux = ((e.clientX - box.left) / box.width) * G_W;
+  // 押した所・なぞっている所の日（12/21 渡辺さん「スワイプでも発火するように」）：行と列を指の位置から決める。
+  // 横になぞると日が替わり、縦の動きはシートのスクロールに任せる（touch-action: pan-y）。
+  const at = (svg: SVGSVGElement, clientX: number, clientY: number) => {
+    const box = svg.getBoundingClientRect();
+    const ux = ((clientX - box.left) / box.width) * G_W;
+    const uy = ((clientY - box.top) / box.height) * G_ROW * 12;
+    const mi = Math.max(0, Math.min(11, Math.floor(uy / G_ROW)));
+    const days = grid[mi];
     const i = Math.max(0, Math.min(days.length - 1, Math.floor((ux - G.left) / (G.w + G.gap))));
-    const el = e.currentTarget.querySelector(`[data-date="${days[i].date}"]`);
-    if (el) onPick(el, days[i]);
+    const el = svg.querySelector(`[data-date="${days[i].date}"]`);
+    if (el && days[i].date !== last.current) {
+      last.current = days[i].date;
+      onPick(el, days[i]);
+    }
   };
   const key = (e: KeyboardEvent<SVGGElement>, days: KoyomiDay[]) => {
     if (e.key !== "Enter" && e.key !== " ") return;
@@ -102,7 +111,20 @@ export function YearGrid({ year, today, picked, onPick }: { year: number; today:
     if (el) onPick(el, d);
   };
   return (
-    <svg className="koyomi-grid" viewBox={`0 0 ${G_W} ${G_ROW * 12}`} aria-label={`${year} 年の 365 日の暦の季節と気象の季節`}>
+    <svg
+      className="koyomi-grid"
+      viewBox={`0 0 ${G_W} ${G_ROW * 12}`}
+      aria-label={`${year} 年の 365 日の暦の季節と気象の季節`}
+      onPointerDown={(e) => {
+        drag.current = true;
+        last.current = null;
+        at(e.currentTarget, e.clientX, e.clientY);
+      }}
+      onPointerMove={(e) => drag.current && at(e.currentTarget, e.clientX, e.clientY)}
+      onPointerUp={() => (drag.current = false)}
+      onPointerCancel={() => (drag.current = false)}
+      onPointerLeave={() => (drag.current = false)}
+    >
       {grid.map((days, mi) => {
         const y0 = mi * G_ROW;
         const top = y0 + G.name;
@@ -113,7 +135,6 @@ export function YearGrid({ year, today, picked, onPick }: { year: number; today:
             tabIndex={0}
             aria-label={`${mi + 1}月。押すと、その日の暦の季節と気象の季節`}
             className="koyomi-grid-row"
-            onClick={(e) => pick(e, days)}
             onKeyDown={(e) => key(e, days)}
           >
             <rect x={G.left} y={y0} width={G_W - G.left} height={G_ROW} className="koyomi-hit" />

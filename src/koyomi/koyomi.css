@@ -96,7 +96,7 @@
 .koyomi-year { display: flex; align-items: center; justify-content: center; gap: var(--space-5); margin: var(--space-7) 0 0; color: var(--ink-primary); font-size: var(--size-base); }
 
 /* 365 日のます */
-.koyomi-grid { display: block; width: 100%; height: auto; overflow: visible; }
+.koyomi-grid { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .koyomi-grid-row { cursor: pointer; }
 .koyomi-grid-row { outline: none; } /* 押した日は輪で示す（行の枠は出さない） */
 .koyomi-grid-month { font-size: var(--size-xs); fill: var(--ink-secondary); }

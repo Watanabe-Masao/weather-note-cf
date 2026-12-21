@@ -71,8 +71,8 @@ export function KoyomiSheet({ today, onClose }: { today: string; onClose: () => 
       <YearBand year={year} today={today} />
 
       <Head n="03" kicker="詳しく見る" title="365 日の季節カレンダー" />
-      <p className="koyomi-hint">ますを押すと、その日の暦の季節と気象の季節が出ます。</p>
-      <YearGrid year={year} today={today} picked={picked?.kind === "day" ? picked.d.date : null} onPick={(el, d) => toggle({ el, kind: "day", d })} />
+      <p className="koyomi-hint">ますを押すか横になぞると、その日の暦の季節と気象の季節が出ます。</p>
+      <YearGrid year={year} today={today} picked={picked?.kind === "day" ? picked.d.date : null} onPick={(el, d) => setPicked({ el, kind: "day", d })} />
 
       <Head n="04" kicker="季節を知る" title="二十四節気と季節の読みもの" />
       {terms && (
