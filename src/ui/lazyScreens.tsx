@@ -112,6 +112,8 @@ export const AirBreakdownSheet = suspended("空気の質の内訳", () => import
 // 空の読みもの（12/21）：冬至の札の入口から開く読み物。公開済み（src/reading/catalog.ts の TOJI_PUBLISHED）。開いたときだけ読む。
 // 次の話を下書きで足すときは、ここを import.meta.env.DEV ? … : null の字に戻す（別のファイルの定数だと build が記事の塊を作る）。
 export const ReadingSheet = suspended("空の読みもの", () => import("../reading/ReadingSheet").then((m) => m.ReadingSheet));
+// 暦のカレンダー（12/21 渡辺さん、見出しの下の暦の 1 行から）。開いたときだけ読む。
+export const KoyomiSheet = suspended("暦のカレンダー", () => import("../koyomi/KoyomiSheet").then((m) => m.KoyomiSheet));
 export const SeasonWalk = suspended("この季節の歩み", () => import("./SeasonWalk").then((m) => m.SeasonWalk), true);
 
 /** 開いたときだけ使うシートを、手が空いたときに先に読む（最初の読み込みには入れない）。失敗しても、開くときにもう一度読む。 */

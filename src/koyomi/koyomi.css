@@ -1,0 +1,90 @@
+/* 見出しの下の 1 行と暦のカレンダー（src/koyomi/、12/21）。字・余白・線・角はデザインシステムの段だけ。 */
+
+/* 見出しの下の 1 行：左にどこの天気か、右に今の節気（添え書きの重さ、色なし）。 */
+.head-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
+  min-width: 0;
+}
+.head-line .place-line { margin: 0; flex: none; }
+.koyomi-line {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--size-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.koyomi-line-kind { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-line-text { overflow: hidden; text-overflow: ellipsis; }
+.koyomi-line-go { color: var(--ink-tertiary); }
+/* 押せる範囲は見た目のまま縦に 44（design-system 4.2）。 */
+.koyomi-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(100%, var(--tap-min));
+  transform: translateY(-50%);
+}
+
+/* 今（浮いた面。面・角・余白は styles.css のカードの規則） */
+.koyomi-now { margin: 0 0 var(--space-6); }
+.koyomi-now p { margin: 0; }
+.koyomi-now-head { display: flex; align-items: baseline; gap: var(--space-3); }
+.koyomi-now-kicker { font-size: var(--size-base); color: var(--ink-secondary); }
+.koyomi-now-name { font-size: var(--size-xl); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.koyomi-now-span { font-family: var(--font-numeric); font-size: var(--size-sm); color: var(--ink-secondary); }
+.koyomi-now-part { margin-top: var(--space-2) !important; font-size: var(--size-base); color: var(--ink-secondary); }
+.koyomi-now-part b { color: var(--ink-primary); font-weight: var(--weight-bold); }
+.koyomi-now-next { margin-top: var(--space-1) !important; font-size: var(--size-sm); color: var(--ink-secondary); }
+.koyomi-now-next b { color: var(--ink-primary); margin-right: var(--space-1); }
+
+/* 1 年のあらまし */
+.koyomi-band { margin: 0 0 var(--space-6); }
+.koyomi-band svg { display: block; width: 100%; height: auto; overflow: visible; }
+.koyomi-band-label, .koyomi-band-month { font-size: var(--size-xs); fill: var(--ink-tertiary); }
+.koyomi-band-page { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
+.koyomi-band-today { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
+.koyomi-band figcaption { display: grid; gap: var(--space-1); margin-top: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); }
+.koyomi-legend { display: flex; gap: var(--space-4); }
+.koyomi-legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.koyomi-legend i { width: 10px; height: 10px; border-radius: var(--radius-tick); }
+
+/* 3 か月のます */
+.koyomi-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: 0 0 var(--space-2); }
+.koyomi-nav h3 { margin: 0; font-size: var(--size-base); color: var(--ink-primary); }
+.koyomi-month { margin: 0 0 var(--space-3); }
+.koyomi-month figcaption { font-size: var(--size-sm); color: var(--ink-secondary); margin: 0 0 var(--space-1); }
+.koyomi-month svg { display: block; width: 100%; height: auto; overflow: visible; }
+.koyomi-same { opacity: 0.5; } /* 食い違わない日は控えめに（食い違う日が目に入るため） */
+.koyomi-meteo { filter: saturate(0.8); }
+.koyomi-differ { fill: none; stroke: var(--ink-primary); stroke-width: var(--stroke-hair); }
+.koyomi-today { fill: none; stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
+.koyomi-dot { fill: var(--ink-primary); stroke: var(--surface-base); stroke-width: var(--stroke-hair); }
+.koyomi-term { font-size: var(--size-xs); font-weight: var(--weight-bold); fill: var(--ink-primary); }
+.koyomi-day { font-size: var(--size-xs); fill: var(--ink-tertiary); }
+.koyomi-day.is-today { fill: var(--ink-primary); font-weight: var(--weight-bold); }
+
+/* その年の二十四節気 */
+.koyomi-terms { margin-top: var(--space-6); }
+.koyomi-terms h3 { margin: 0 0 var(--space-2); font-size: var(--size-base); color: var(--ink-primary); }
+.koyomi-terms ol { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-4); }
+.koyomi-terms li { display: grid; grid-template-columns: 2.6em 3.2em 1fr; align-items: baseline; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); font-size: var(--size-sm); color: var(--ink-secondary); }
+.koyomi-terms li b { color: var(--ink-primary); }
+.koyomi-terms li.is-past { opacity: 0.5; }
+.koyomi-terms li.is-now { box-shadow: 0 0 0 var(--stroke-select) var(--ink-primary) inset; }
+.koyomi-terms-date { font-family: var(--font-numeric); color: var(--ink-primary); }
+.koyomi-terms-at { font-family: var(--font-numeric); }
+.koyomi-terms-part { grid-column: 1 / -1; font-size: var(--size-xs); color: var(--ink-tertiary); }

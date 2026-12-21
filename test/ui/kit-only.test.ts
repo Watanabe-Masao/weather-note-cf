@@ -50,8 +50,9 @@ const ALLOWED: Record<string, number> = {
   "ui/CompareSummary.tsx": 3,
   "ui/StatusBar.tsx": 1,
   "ui/BandMap.tsx": 2,
-  // 見出しの下の「高知の天気」（文字の行そのものを押す、年の概要の 1 行と同じ。11/29）。
-  "App.tsx": 4,
+  "App.tsx": 3,
+  // 見出しの下の「高知の天気」と今の節気（文字の行そのものを押す、年の概要の 1 行と同じ。11/29・12/21）。
+  "koyomi/HeadLine.tsx": 2,
   // 項目の帯：仲間の名前と項目のタブ（絵の下に名前の縦組み、role="tab"。Chip の横組み・aria-pressed とは別の部品。11/22）。
   // 1日の「まとめ」（帯の先頭、開いた形と閉じた形、2026-11-24）：仲間の札と同じ作り。
   "ui/ItemBar.tsx": 5, // 狭い幅で、開いた仲間の選んでいる項目1つ（#569、11/30）。ほかの項目のボタンと同じ形の tab

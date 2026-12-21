@@ -1,6 +1,7 @@
 // Weather Note: compare a target day with a comparison day, around a 7-day centre-fixed strip.
 
 import { Brand } from "./ui/Brand";
+import { HeadLine } from "./koyomi/HeadLine";
 import { TodayPage } from "./ui/TodayPage";
 import { CalendarModal, ConditionSheet, DaySummaryCard, FeelSheet, MonthReview, preloadSheets, ReportSheet, Settings, TyphoonSheet, YearReview } from "./ui/lazyScreens";
 import { ItemBar } from "./ui/ItemBar";
@@ -33,7 +34,6 @@ import {
   ItemIcon,
   ExpandIcon,
   GearIcon,
-  PinIcon,
   LinkIcon,
   ShrinkIcon,
 } from "./ui/icons";
@@ -434,12 +434,9 @@ export function App(_: { theme?: string } = {}) {
           </div>
         </header>
       )}
-      {/* どこの天気か（11/29 渡辺さん、見本 B）：見出しの下に 1 行。押すと設定（いちばん上が「地点」）。 */}
+      {/* どこの天気か（11/29 見本 B、押すと設定）と今日の暦（12/21、押すと暦のカレンダー）：見出しの下に 1 行。 */}
       {!full && (
-        <button type="button" className="place-line" onClick={() => setSettings(true)} aria-label={`${placeName}の天気。地点を変えるには設定を開く`}>
-          <PinIcon />
-          <b>{placeName}</b>の天気
-        </button>
+        <HeadLine placeName={placeName} today={today} onPlace={() => setSettings(true)} />
       )}
 
       {!full && (
