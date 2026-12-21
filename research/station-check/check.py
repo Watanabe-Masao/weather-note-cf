@@ -45,3 +45,8 @@ have = {s["blockNo"] for s in stations}
 for k, v in sorted(jma.items()):
     if k not in have:
         print("EXTRA", k, v["name"], v["prec"], v["lat"], v["lon"])
+
+# 写し（test/data/jma-stations.json の元）：1 行の JSON で出す。
+snap = {"source": "https://www.data.jma.go.jp/stats/etrn/select/prefecture.php?prec_no=<precNo>", "read": time.strftime("%Y-%m-%d"),
+        "points": [dict(blockNo=k, precNo=v["prec"], name=v["name"], lat=[int(v["lat"][0]), v["lat"][1]], lon=[int(v["lon"][0]), v["lon"][1]]) for k, v in sorted(jma.items())]}
+print("SNAPSHOT " + json.dumps(snap, ensure_ascii=False))
