@@ -193,6 +193,8 @@
     linear-gradient(180deg, color-mix(in oklch, var(--season-light) calc((1 - var(--rd-p, 0)) * 22%), transparent), color-mix(in oklch, var(--season-winter) calc(var(--rd-p, 0) * 18%), transparent)),
     var(--surface-overlay);
 }
+/* 帯の下のふち：本文が帯の線でぷつりと切れて見えないよう、帯の色から本文の地へごく短くぼかす。 */
+.rd-sheet .msheet-head::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--space-7); background: linear-gradient(180deg, var(--surface-overlay), transparent); pointer-events: none; }
 .rd-head { position: relative; display: grid; line-height: 1.35; font-size: var(--size-sm); }
 .rd-head small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); letter-spacing: 0.08em; }
 .rd-head b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: var(--weight-bold); }
@@ -213,7 +215,7 @@
 .rd-num { margin-right: var(--space-4); color: var(--ink-tertiary); }
 .rd-toc .rd-toc-title { font-size: var(--size-md); }
 /* 節の頭は暦の一枚：左に縦の短冊（漢数字・テーマを 1 字ずつ縦に・印）、右に題。節と節のあいだに、両端の消える細い線と間。 */
-.rd-sep { height: calc(var(--space-9) * 4); display: grid; place-items: center; }
+.rd-sep { height: calc(var(--space-9) * 3); display: grid; place-items: center; } /* 節のあいだの間（実機で 4 段は空きすぎて、前の節と切れて見えた） */
 .rd-sep::before { content: ""; width: 60%; border-top: var(--stroke-hair) solid var(--line-strong); mask-image: linear-gradient(90deg, transparent, black, transparent); }
 .msheet .rd-section[data-section] h3 { flex-direction: row; align-items: stretch; gap: var(--space-7); margin-bottom: var(--space-7); font-size: var(--size-xl); }
 .rd-tz { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); flex: none; min-height: calc(var(--space-9) * 5); padding: var(--space-2) var(--space-6) var(--space-2) 0; border-right: var(--stroke-hair) solid var(--line-strong); font-size: var(--size-sm); font-weight: var(--weight-regular); line-height: 1; color: var(--ink-secondary); }
