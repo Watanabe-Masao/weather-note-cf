@@ -100,6 +100,9 @@ export function SekkiDoor({ term, parts, notes, artOf, onOpen }: { term: string;
           {p.text.split("\n").map((t) => (
             <p key={t}>{t}</p>
           ))}
+          <Button kind="quiet" className="koyomi-door-from" onClick={() => onOpen(p.from)} disabled={!notes[p.from]}>
+            <small>{ORDER[kouIndex(p.from)].term}の候</small> {p.from} <ChevronIcon dir="right" />
+          </Button>
         </section>
       ))}
       {parts.length > 1 && !more && (

@@ -12,6 +12,7 @@ import { kouOf } from "./kou";
 import { kouIndex, kouSpan, kouStart, ORDER, wrapKou } from "./kouOrder";
 import { KouDays, KouStrip } from "./KouStrip";
 import { KouIndex, SekkiDoor, StoryColophon, ThreadFrame } from "./KouBook";
+import { SekkiLink } from "./SekkiLink";
 import type { KouNote } from "./kouNotes";
 import type { SekkiPart } from "./sekkiNotes";
 
@@ -159,6 +160,7 @@ export function KouStory({ stories, sekki, start, today, onClose }: { stories: r
           </section>
         ))}
         {/* ページの終わり：糸の枠 → 暦の小さな話・資料・注記 → 次の候（本の順）。余白で閉じる。 */}
+        <SekkiLink name={s.name} sekki={sekki} onTerm={(t) => show({ door: t })} />
         <ThreadFrame name={s.name} note={s.note} artOf={artOf} onOpen={open} />
         <StoryColophon note={s.note} />
         {next && (

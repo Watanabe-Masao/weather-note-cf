@@ -41,4 +41,17 @@ describe("暦の本", () => {
     }, (b) => b.querySelector(".koyomi-story-head h2")?.textContent ?? "");
     expect(t).toBe("虹始見");
   });
+  it("候と節気の行き来：候のページの終わりに、移した仕組みの話（節気）への入口。扉の話からは元の候へ戻れる", () => {
+    const link = renderPart(KouStory, { ...props, start: "虹始見" }, null, (b) => b.querySelector(".koyomi-sekki-link")?.textContent ?? "");
+    expect(link).toMatch(/^清明の話\s*虹は、太陽を背にして\s*清明の話\s*雨上がりに、ふり返る/);
+    const door = renderPart(KouStory, { ...props, start: "虹始見" }, (b) => click(b, ".koyomi-sekki-link button", /太陽を背に/), (b) => b.querySelector(".koyomi-door h2")?.textContent ?? "");
+    expect(door).toBe("清明");
+    const back = renderPart(KouStory, { ...props, start: "虹始見" }, (b) => {
+      click(b, ".koyomi-sekki-link button", /太陽を背に/);
+      click(b, ".koyomi-door-from", /虹始見/);
+    }, (b) => b.querySelector(".koyomi-story-head h2")?.textContent ?? "");
+    expect(back).toBe("虹始見");
+    // 節気へ移した話の無い候には、入口を出さない
+    expect(renderPart(KouStory, { ...props, start: "蟋蟀在戸" }, null, (b) => String(b.querySelector(".koyomi-sekki-link")))).toBe("null");
+  });
 });
