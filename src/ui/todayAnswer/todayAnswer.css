@@ -126,4 +126,4 @@
 .st-lead[data-side="cold"] b { color: var(--data-cold); }
 
 /* 空の読みもの「冬至」への入口（冬至の札の根拠の下、src/reading）。字は札の根拠と同じ段。 */
-.nw-read.btn { align-self: flex-start; justify-content: flex-start; margin-top: var(--space-3); text-align: left; white-space: normal; }
+.nw-read.btn { align-self: flex-start; justify-content: flex-start; margin-top: var(--space-3); text-align: left; white-space: normal; word-break: auto-phrase; }

@@ -207,8 +207,8 @@ function BandFigure({ label, band, speech }: { label: string; band: Band; speech
     <figure className="rd-band">
       <figcaption>{label}</figcaption>
       <div role="img" aria-label={speech}>
-        {row(band.before, "前", "before")}
-        {row(band.after, "後", "after")}
+        {row(band.before, "変化の前", "before")}
+        {row(band.after, "変化の後", "after")}
         <div className="rd-band-axis" aria-hidden>
           <span>早い時刻</span>
           <span>遅い時刻</span>

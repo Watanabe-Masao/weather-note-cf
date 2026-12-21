@@ -61,7 +61,7 @@
   letter-spacing: 0.06em;
 }
 
-.rd-section { scroll-margin-top: 64px; outline: none; margin-top: var(--space-9); }
+.rd-section { scroll-margin-top: 40px; outline: none; margin-top: var(--space-9); }
 .msheet .rd-section h3 {
   display: flex;
   flex-direction: column;
@@ -94,19 +94,19 @@
 /* 帯の模式図：前は淡く、後は太陽の色。中心に縦の線。 */
 .rd-band { margin: var(--space-4) 0 var(--space-7); padding: var(--space-5) var(--space-6); border-radius: var(--radius-md); border: var(--stroke-hair) solid var(--line-soft); }
 .rd-band figcaption { margin-bottom: var(--space-4); font-size: var(--size-sm); font-weight: var(--weight-bold); }
-.rd-band-row { display: grid; grid-template-columns: 2em 1fr; align-items: center; height: 26px; }
+.rd-band-row { display: grid; grid-template-columns: 5em 1fr; align-items: center; height: 26px; }
 .rd-band-name { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .rd-band-track { position: relative; height: 12px; }
 .rd-band-bar { position: absolute; top: 0; bottom: 0; border-radius: var(--radius-pill); }
 [data-band="before"] .rd-band-bar { background: var(--line-strong); }
 [data-band="after"] .rd-band-bar { background: var(--data-sun); }
 .rd-band-mid { position: absolute; top: calc(-1 * var(--space-3)); bottom: calc(-1 * var(--space-3)); width: var(--stroke-select); transform: translateX(-50%); border-radius: var(--radius-pill); background: var(--ink-primary); }
-.rd-band-axis { display: flex; justify-content: space-between; margin: var(--space-3) 0 0 2em; padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-strong); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.rd-band-axis { display: flex; justify-content: space-between; margin: var(--space-3) 0 0 5em; padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-strong); font-size: var(--size-xs); color: var(--ink-tertiary); }
 
 /* 読み終えたら：問いを押すと答え。 */
 .rd-q { border-top: var(--stroke-hair) solid var(--line-soft); }
 .rd-q:last-child { border-bottom: var(--stroke-hair) solid var(--line-soft); }
-.rd-q summary, .rd-fold summary { min-height: 44px; padding: var(--space-5) 0; cursor: pointer; list-style-position: outside; }
+.rd-q summary, .rd-fold summary { min-height: 44px; padding: var(--space-5) 0 var(--space-5) var(--space-1); cursor: pointer; list-style-position: inside; }
 .rd-q summary { font-size: var(--size-base); }
 .rd-q p { margin: 0 0 var(--space-5) !important; padding-left: var(--space-6); border-left: var(--stroke-select) solid var(--data-sun); font-size: var(--size-base); color: var(--ink-secondary); }
 

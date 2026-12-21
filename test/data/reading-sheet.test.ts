@@ -52,7 +52,7 @@ describe("読み物のシート", () => {
     expect(count('<details class="rd-fold">')).toBe(2);
   });
   it("出典の印は読み上げで「出典」、外のページは新しいタブで", () => {
-    expect(html).toContain('aria-label="出典 N2"');
+    expect(html).toContain('aria-label="出典 N2、N9"');
     expect(count('target="_blank" rel="noopener noreferrer"')).toBe(TOJI.sources.filter((s) => s.url).length);
   });
 });

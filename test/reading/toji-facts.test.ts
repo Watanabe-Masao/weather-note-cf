@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 import { solsticeClaimOf } from "../../shared/claims/solstice";
 import { clockOf } from "../../shared/dayParts";
-import { solarTimes, stationLatLon } from "../../shared/sunTimes";
+import { solarNoon, solarTimes, stationLatLon } from "../../shared/sunTimes";
+import stationList from "../../shared/stations.json";
 import { TOJI, TOJI_FACTS as F, TOJI_FIXED_NUMBERS, type Block } from "../../src/reading/toji";
 import { TOJI_ENTRY_WORDS, TOJI_PUBLISHED } from "../../src/reading/catalog";
 import { SOLSTICE_MAIN } from "../../shared/words/solstice";
@@ -52,6 +53,55 @@ describe("本文の数をアプリの計算に照らす", () => {
     expect(sec(a.set - a.rise - (b.set - b.rise))).toBe(F.seconds.day);
     expect(sec((b.rise + b.set) / 2 - (a.rise + a.set) / 2)).toBe(F.seconds.mid);
     expect(Math.round(F.seconds.mid)).toBe(F.seconds.midAbout);
+  });
+  it("谷の日の「ごろ」：となりの日の片側とは 1 秒未満、もう片側とは 1 秒を超える（Q07）", () => {
+    const c = claim();
+    const at = (d: string) => c.series.find((x) => x.date === d)!;
+    const sec = (a: number, b: number) => Math.abs(a - b) * 60;
+    const near = (turn: string, nb: string, pick: (d: (typeof c.series)[number]) => number) => {
+      const i = c.series.findIndex((x) => x.date === turn);
+      const other = c.series[i + (c.series[i - 1]!.date === nb ? 1 : -1)]!;
+      return { near: sec(pick(at(turn)), pick(at(nb))), far: sec(pick(at(turn)), pick(other)) };
+    };
+    const set = near(F.setTurn, F.turnNeighbor.set, (d) => d.set);
+    const rise = near(F.riseTurn, F.turnNeighbor.rise, (d) => d.rise);
+    for (const r of [set, rise]) {
+      expect(r.near).toBeLessThan(1);
+      expect(r.far).toBeGreaterThan(1);
+    }
+  });
+  it("分に丸めた昼の長さ：21・23 日が 9 時間 55 分、冬至の 22 日が 9 時間 56 分。丸める前は冬至の日がいちばん短い（Q17）", () => {
+    const c = claim();
+    for (const r of F.roundedDaylight) expect(hm(c.series.find((x) => x.date === r.date)!.daylightShown)).toBe(r.daylight);
+    const shortest = c.series.reduce((a, b) => (b.daylight < a.daylight ? b : a));
+    expect(shortest.date).toBe(F.solstice.date);
+  });
+  it("天文台の表の日の入り（読んだ値）は、計算の分より 1 分遅い（注の「1 分違う日がよくある」の例）", () => {
+    const toMin = (t: string) => +t.split(":")[0]! * 60 + +t.split(":")[1]!;
+    F.table.forEach((r, i) => expect(toMin(F.naojSet[i]!) - toMin(r.set)).toBe(1));
+  });
+  it("アプリの全地点で、日の入りがいちばん早い日 < 冬至 < 日の出がいちばん遅い日（「日本では」「日付は地点によって変わる」）", () => {
+    const turns = new Set<string>();
+    for (const st of stationList as { blockNo: string }[]) {
+      const c = solsticeClaimOf(F.base, st.blockNo);
+      if (c.kind !== "ok") continue;
+      expect(c.setTurn.date < c.solstice.date && c.solstice.date < c.riseTurn.date, st.blockNo).toBe(true);
+      turns.add(c.setTurn.date);
+    }
+    expect(turns.size).toBeGreaterThan(1);
+  });
+  it("谷の間は、日の出と日の入りの中点が毎日遅くなり、遅れ方は冬至のころの方が 12/5 より大きい。中点と南中の差は数秒（10 秒未満）", () => {
+    const c = claim();
+    const at = stationLatLon(F.station)!;
+    const days = c.series.filter((d) => d.date >= F.setTurn && d.date <= F.riseTurn);
+    const mid = (d: (typeof days)[number]) => (d.rise + d.set) / 2;
+    for (let k = 1; k < days.length; k++) expect(mid(days[k]!) > mid(days[k - 1]!), days[k]!.date).toBe(true);
+    const step = (d: string) => {
+      const i = days.findIndex((x) => x.date === d);
+      return (mid(days[i + 1]!) - mid(days[i]!)) * 60;
+    };
+    expect(step(F.base)).toBeGreaterThan(step(F.setTurn));
+    for (const d of days) expect(Math.abs(mid(d) - solarNoon(d.date, at.lon)) * 60, d.date).toBeLessThan(10);
   });
   it("平年値の気温は、本文に字のまま同じ数で出る", () => {
     const season = TOJI.sections.find((s) => s.id === "season")!.blocks.map((b) => ("text" in b ? b.text : "")).join("");

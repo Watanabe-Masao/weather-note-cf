@@ -172,7 +172,7 @@ function SunTile({ c, wordId, say, note, lead, speech, split, days }: NonNullabl
       >
         {entry && (
           <Button kind="quiet" size="sm" className="nw-read" aria-haspopup="dialog" onClick={() => setReading(true)}>
-            読みもの　夕暮れが先に遅くなるのはなぜ？
+            読みもの　冬至の前から、夕暮れが遅くなるのはなぜ？
           </Button>
         )}
       </FactCard>

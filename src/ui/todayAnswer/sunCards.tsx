@@ -2,6 +2,7 @@
 // 伝えたいこと：朝と夕方で季節の折り返す日が違う。形＝日の入りと日の出の時刻の谷 2 本（明るい時間が長い方が上）。
 // 谷底から今日までの「もう通った坂」だけを太い実線と色の面で、先の日は細い点線（計算の値でも、先は予報と同じ見せ方）。
 // 図の期間はどの日も同じ（日を追うと今日が右へ進む）。値と言葉は呼ぶ側が正本（shared/claims/solstice.ts）から渡す。
+import { SPLIT_WORDS } from "../../../shared/words/solstice";
 import { useId } from "react";
 import type { SunDay } from "../../../shared/claims/solstice";
 import { clockOf } from "../../../shared/dayParts";
@@ -138,20 +139,17 @@ function LaneOf(p: SunTurnProps & { lane: Lane; y0: number; h: number; xOf: (d: 
   );
 }
 
-/** 朝・夕方・昼ぜんたいの分け（表示の時刻の差、分）。向きには色を付けない（design-system 2.1）、面は足さず線で区切る（今日の 3 枠と同じ）。 */
+/**
+ * 日の出・日の入り・昼の長さの分け（表示の時刻の差、分）。向きには色を付けない（design-system 2.1）、面は足さず線で区切る（今日の 3 枠と同じ）。
+ * 言い方は時刻の向き（「11 分遅く」）で、読み物の表の下の分けと同じ（12/21 レビュー Q02、SPLIT_WORDS）。data-dir は明るい時間の増減。
+ */
 export function SunSplit({ lead, morning, evening, day }: { lead: string; morning: number; evening: number; day: number }) {
-  const cell = (name: string, v: number) => (
+  const cell = (k: keyof typeof SPLIT_WORDS, v: number) => (
     <li className="ta-day" data-dir={v === 0 ? "none" : v > 0 ? "up" : "down"}>
-      <span className="ta-day-name">{name}</span>
+      <span className="ta-day-name">{SPLIT_WORDS[k].name}</span>
       <span className="ta-day-v">
-        <span className="ta-arrow" aria-hidden="true">
-          {v > 0 ? "↑" : v < 0 ? "↓" : "→"}
-        </span>
-        <b>
-          {v > 0 ? "+" : v < 0 ? "−" : ""}
-          {Math.abs(v)}
-        </b>
-        <i className="nw-min">分</i>
+        {v !== 0 && <b>{Math.abs(v)}</b>}
+        <i className="nw-min">{SPLIT_WORDS[k].word(v)}</i>
       </span>
     </li>
   );
@@ -159,9 +157,9 @@ export function SunSplit({ lead, morning, evening, day }: { lead: string; mornin
     <div className="ta-days nw-split">
       <p className="ta-ahead-lead">{lead}</p>
       <ul className="ta-day-row">
-        {cell("朝", morning)}
-        {cell("夕方", evening)}
-        {cell("昼ぜんたい", day)}
+        {cell("morning", morning)}
+        {cell("evening", evening)}
+        {cell("day", day)}
       </ul>
     </div>
   );
