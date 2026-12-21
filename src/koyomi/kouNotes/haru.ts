@@ -458,7 +458,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
   霜止出苗: {
     art: {
       file: "kou-nawashiro",
-      alt: "山あいの田に、青々と並ぶ稲の苗",
+      alt: "土の畦に囲まれた小さな苗代に、短い稲の苗がぎっしりと育つ",
       credit: "ChatGPT（AI 生成）",
     },
     head: "霜が終わり、苗が育つ",

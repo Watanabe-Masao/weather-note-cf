@@ -206,7 +206,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
   熊蟄穴: {
     art: {
       file: "kou-kuma",
-      alt: "雪の岩穴で冬ごもりする熊",
+      alt: "うすく雪をかぶった岩のすき間に、小さな穴の口がのぞく",
       credit: "ChatGPT（AI 生成）",
     },
     head: "眠りの穴で、生まれる子",

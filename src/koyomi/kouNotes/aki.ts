@@ -321,7 +321,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
   水始涸: {
     art: {
       file: "kou-mizukaruru",
-      alt: "水を落とし、刈り取りの進む秋の田",
+      alt: "穂を垂れた稲の足もとで、水が引いて土が見え、浅い水がわずかに残る",
       credit: "ChatGPT（AI 生成）",
     },
     head: "実りの前に、水を落とす",
