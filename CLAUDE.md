@@ -19,3 +19,4 @@
 - 試験の質（大事な決まりの台帳・壊して確かめる手順・チェックリスト）：`docs/test-quality.md`
 - 計算の決まり：`docs/engineering-principles.md`／WPE の型の研究の手順と基準：`docs/wpe-research-rules.md`（進め方と雛形：`docs/wpe-research-guide.md`）
 - 満月の物語：作り方 `docs/moon-story.md`、合否 `docs/moon-story-quality-standard.md`、手順 `docs/moon-story-quality-process.md`
+- 暦のカレンダー（二十四節気の行とシート）：役目・立ち振る舞い・中身の選び方 `docs/koyomi.md`

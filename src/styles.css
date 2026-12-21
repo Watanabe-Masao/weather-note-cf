@@ -3736,6 +3736,7 @@ svg.scrub {
 .set-group,
 .cond-list,
 .cond-table,
+.koyomi-now,
 .ds-lead {
   border-radius: var(--radius-lg);
   background: linear-gradient(180deg, var(--effect-gloss), transparent 40px), var(--surface-raised);
@@ -3744,6 +3745,7 @@ svg.scrub {
 .band-summary,
 .lt-head,
 .set-group,
+.koyomi-now,
 .ds-lead {
   padding: var(--space-6) var(--space-7);
 }
@@ -6598,3 +6600,4 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .temp-fall-nw { white-space: nowrap; }
 .temp-fall-rules { margin: var(--space-2) 0 0; font-size: var(--size-xs); }
 .cs-group-head { grid-column: 1 / -1; margin: var(--space-3) 0 var(--space-1); font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-secondary); }
+

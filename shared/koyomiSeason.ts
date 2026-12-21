@@ -67,7 +67,7 @@ export type KoyomiSeason =
       seasonTo: string;
       /** 暦要項の表か計算か（境目の 4 つのうち 1 つでも計算なら computed）。 */
       source: "naoj" | "computed";
-      /** 気象の季節（seasonOf）と名前が食い違う日か。 */
+      /** 気象の季節（seasonOf）と名前が違う日か。 */
       differsFromMeteo: boolean;
     }
   | { kind: "undetermined" | "failed" };
