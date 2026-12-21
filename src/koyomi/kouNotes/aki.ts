@@ -3,7 +3,11 @@
 // 文化・歴史は暦Wiki「七十二候」の表（宣明暦以前・貞享暦・宝暦暦以降、12/21 WebFetch の要約）。中国の名前の言い換えは字の意味から（公開前に辞書と照らす）。
 import type { KouNote } from "../kouNotes";
 import {
+  ENV_MAGAN,
+  HONDA_TENTOU,
   IMIDAS_210,
+  IMIDAS_SHIGURE,
+  JMA_FUKUOKA_SHIMO,
   JMA_KAMINARI,
   JMA_KISETSU_YOGO,
   JMA_SAT_KIRI,
@@ -18,8 +22,11 @@ import {
   SAME_NAME as SAME,
   STRIX_SEKIREI,
   TARC_INE,
+  TENKI_KIKU,
   TENKI_TSUBAMESARU,
+  WN_KOUYOU,
   WN_MUSHI,
+  ZENNOH_RAKUSUI,
 } from "./sources";
 
 export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
@@ -322,6 +329,12 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
         text: "冬ごもりの支度の季節です。\n春の啓蟄の候「蟄虫啓戸」で、この戸がひらかれます。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
+      {
+        stage: "科学",
+        title: "集まって、冬を越す",
+        text: "冬を越す虫の姿は、種類によってさまざまです。ナミテントウは、十一月ごろになると、冬を越すために白い建物などに集まります。\n一匹でいるより、集まって冬を越すほうが、生き残る割合が高くなるとされています。越冬の場所を探して、家の中へ入ってくることもあります。",
+        sources: [HONDA_TENTOU],
+      },
     ],
     origin: { text: SAME, sources: [KOYOMI_WIKI] },
     tie: "戸",
@@ -345,6 +358,12 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
         text: "井戸の水が枯れ始めるころ、という見方もあります。",
         sources: [KURASHI],
       },
+      {
+        stage: "科学",
+        title: "刈り取りの前の、水",
+        text: "実りの時期の田んぼでは、穂が出てからしばらくは、水を切らさないことが大切とされます。\n水を落とすのは、刈り取りのおよそ五日から七日前まで。早く水を抜きすぎると、実りの後半に稲の力が落ち、米の質にも響くと考えられています。",
+        sources: [ZENNOH_RAKUSUI],
+      },
     ],
     origin: { text: SAME, sources: [KOYOMI_WIKI] },
     tie: "水",
@@ -364,6 +383,12 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
         text: "春の清明に北へ帰った雁が、ふたたびやってきます。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
+      {
+        stage: "科学",
+        title: "宮城の沼に、十数万羽",
+        text: "東北地方で冬を越すマガンは、およそ十五万羽。そのほとんどが、宮城県の北部に集まります。\n蕪栗沼におよそ六万羽、伊豆沼におよそ五万羽。春の「鴻雁北」で北へ帰っていった雁の群れが、秋にはまた渡ってきます。",
+        sources: [ENV_MAGAN],
+      },
     ],
     origin: { text: "中国の暦では、ここは「鴻雁来賓」、雁が客として来る候でした。\n貞享暦では「棗栗零」、宝暦暦で雁の候が戻りました。", sources: [KOYOMI_WIKI] },
     tie: "雁",
@@ -378,6 +403,12 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     head: "秋の庭に、菊の花",
     parts: [
       { stage: "情景", text: "菊の花が、咲き始めるころ。", sources: [KURASHI] },
+      {
+        stage: "文化・歴史",
+        title: "高貴な花、薬の草",
+        text: "菊は、平安時代に中国から伝わったといわれます。高貴な花として、また薬草として大切にされ、王朝の暮らしを彩りました。\n鎌倉時代の初め、後鳥羽上皇は十六弁の菊紋を自らの印とし、やがてそれが天皇家の紋として定着していきます。江戸時代には品種づくりが盛んになり、富士山や人形をかたどる「菊細工」も生まれました。",
+        sources: [TENKI_KIKU],
+      },
       {
         stage: "暮らし",
         text: "旧暦では、重陽の節供のころ。菊で長寿を願いました。",
@@ -450,6 +481,18 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
         text: "春の穀雨の候「霜止出苗」で止んだ霜が、ここでまた降り始めます。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
+      {
+        stage: "科学",
+        title: "気温が零度より上でも",
+        text: "霜は、地面や草のすぐそばの空気が零度より下まで冷え、空気中の水蒸気が細かな氷の結晶になって、ものの表面につくものです。\n晴れて風が弱い夜は、地面から熱が逃げて、地面の近くだけが強く冷えます。そのため、天気予報の気温が三、四度まで下がると、霜が降りやすくなります。風が吹くと、冷えた空気がまわりと混ざり、冷え方は弱まります。",
+        sources: [JMA_FUKUOKA_SHIMO],
+      },
+      {
+        stage: "暮らし",
+        title: "晴れた夜の、予報に",
+        text: "雲のない夜に、風も弱い予報が出ていたら、明け方の草の上を見てみてください。",
+        sources: [JMA_FUKUOKA_SHIMO],
+      },
     ],
     origin: { text: "中国の暦では、ここは「豺乃祭獣」、山犬が獲物を並べる候でした。\n江戸時代の貞享暦で、日本の暦は霜に替えました。", sources: [KOYOMI_WIKI] },
     tie: "霜",
@@ -469,6 +512,13 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
         text: "「霎」は、「しぐれ」と読むこともあります。",
         sources: [KURASHI],
       },
+      {
+        stage: "文化・歴史",
+        title: "降っては止む、初時雨",
+        text: "ぱらぱらと降っては止み、また降っては止みながら、数時間で通り過ぎていく雨。それが時雨です。天気予報の「一時、雨」とは違い、初冬の季節感をともなう雨の呼び名です。\n冬の季節風が吹き始めるころ、その冬はじめての時雨を「初時雨」と呼びます。\n［歌］\n松尾芭蕉の亡くなった日は、初時雨のころにあたり、「時雨忌」と呼ばれています。",
+        verse: { lines: ["初しぐれ", "猿も小蓑を", "ほしげなり"], by: "松尾芭蕉（猿蓑）" },
+        sources: [IMIDAS_SHIGURE],
+      },
     ],
     origin: { text: "中国の暦では、ここは「草木黄落」、草木の葉が黄ばんで落ちる候でした。\n貞享暦では「蔦楓紅葉」、宝暦暦で雨の候になり、色づく葉は次の候へ移りました。", sources: [KOYOMI_WIKI] },
     tie: "霎",
@@ -483,6 +533,12 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     head: "色づく、楓と蔦",
     parts: [
       { stage: "情景", text: "楓や蔦の葉が、色づくころ。", sources: [KURASHI] },
+      {
+        stage: "科学",
+        title: "黄色は、もとからあった色",
+        text: "葉の黄色い色素は、夏のあいだも葉の中にあります。ふだんは緑の色素が多いので、緑に見えているだけです。落葉の前に緑の色素が分解されると、残った黄色が見えてきます。\n赤い色は、アントシアニンという色素によるものです。気温が下がると増え、葉はより赤くなります。日当たりがよく、糖をたくさん作った葉ほど、早く鮮やかに色づきます。日陰の木と色づき方に差が出るのは、そのためです。",
+        sources: [WN_KOUYOU],
+      },
       { stage: "暮らし", text: "紅葉狩りの季節です。", sources: [KURASHI] },
     ],
     origin: { text: "中国の暦では、ここは「蟄虫咸俯」、虫たちがみな冬ごもりに入る候でした。\n貞享暦では「鶯雛鳴」、宝暦暦で色づく葉の候になりました。", sources: [KOYOMI_WIKI] },

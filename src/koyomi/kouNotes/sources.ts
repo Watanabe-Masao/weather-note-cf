@@ -97,3 +97,11 @@ export const TARC_INE = "東北農業試験場「水稲の主要生育ステー�
 export const METOFFICE_DEW = "Met Office「Dew」";
 export const STRIX_SEKIREI = "藤巻裕蔵「北海道中部・南東部におけるキセキレイとハクセキレイの繁殖期の生息状況」（Strix 31、2015）";
 export const TENKI_TSUBAMESARU = "tenki.jp「七十二候「玄鳥去」。巣立ったヒナは、どんな旅に出るのでしょうか」（2015-09-18）";
+// 12/22 秋分・寒露・霜降の候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const HONDA_TENTOU = "Honda 生きもの図鑑「ナミテントウ」";
+export const ZENNOH_RAKUSUI = "全農 高品質米づくり「水管理について」";
+export const ENV_MAGAN = "環境省 モニタリングサイト 1000 ガンカモ類調査の報告（宮城県北部のマガン）";
+export const TENKI_KIKU = "tenki.jp「菊・その光と陰の歴史とは? 七十二候「菊花開」」（2016-10-13）";
+export const JMA_FUKUOKA_SHIMO = "福岡管区気象台 はれるんマガジン 17 号「霜は晴れた日におりるのはどうして?」（2020-11-26）";
+export const IMIDAS_SHIGURE = "imidas 和の心 暦と行事「初時雨」（2007-11-16）";
+export const WN_KOUYOU = "ウェザーニュース「葉が赤や黄に色づくのはなぜ?」（2025-10）";
