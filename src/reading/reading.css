@@ -5,7 +5,7 @@
   padding: 0 var(--space-2) var(--space-9);
   color: var(--ink-primary);
   font-size: var(--size-md);
-  line-height: 1.9;
+  line-height: 1.85;
 }
 .rd p { margin: 0 0 var(--space-6); }
 /* 見出しと問いは文節で折り返す（読める端末だけ。語の途中で切らない）。本文は右端がそろう、ふだんの折り返しのまま。 */
@@ -55,22 +55,23 @@
 .rd-title::after { content: ""; display: block; width: var(--space-9); margin: var(--space-5) auto 0; border-top: var(--stroke-select) solid var(--rd-accent); }
 .rd-meta { margin: 0 !important; font-size: var(--size-xs); color: var(--ink-tertiary); letter-spacing: 0.06em; }
 
-/* 目次：静かな 2 列。押すとその節へ。 */
+/* 目次：縦に一〜六。左に節の印（アイコン）を縦の細い線でつなぐ。押すとその節へ。 */
 .rd-toc { margin: var(--space-8) 0 var(--space-9); }
+.rd-toc-head { margin: 0 0 var(--space-3) !important; font-size: var(--size-xs); color: var(--ink-tertiary); letter-spacing: 0.2em; }
 .rd-toc .rd-toc-title > span { display: inline-block; } /* 読点のあとで折り返す（1 字だけ次の行に落とさない） */
-.rd-toc ol { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-5); list-style: none; margin: 0; padding: 0; }
+.rd-toc ol { position: relative; display: block; list-style: none; margin: 0; padding: 0; }
+.rd-toc ol::before { content: ""; position: absolute; left: calc(var(--tap-min) / 2 - var(--space-8)); top: var(--space-9); bottom: var(--space-9); border-left: var(--stroke-hair) solid var(--line-strong); }
 .rd-toc .btn.rd-toc-item {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-direction: row;
+  align-items: center;
   justify-content: flex-start;
-  gap: var(--space-1);
+  gap: var(--space-5);
   width: 100%;
   min-height: 44px;
   margin: 0;
-  padding: var(--space-4) 0;
+  padding: var(--space-3) 0;
   border: none;
-  border-top: var(--stroke-hair) solid var(--line-soft);
   border-radius: 0;
   background: none;
   font: inherit;
@@ -98,17 +99,17 @@
 .rd[data-tone="strong"] .rd-theme::before { border-top-width: var(--stroke-focus); }
 .rd[data-tone="strong"] .rd-theme { color: var(--rd-accent); }
 
-.rd-section { scroll-margin-top: 40px; outline: none; margin-top: calc(var(--space-9) * 2); }
+.rd-section { scroll-margin-top: calc(var(--rd-handle, 0px) + var(--space-9) * 3); outline: none; margin-top: calc(var(--space-9) * 2); }
 .msheet .rd-section h3 {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-6);
-  font-size: var(--size-lg);
+  gap: var(--space-4);
+  margin: 0 0 var(--space-5);
+  font-size: var(--size-xl);
   line-height: 1.5;
   color: var(--ink-primary);
 }
-.rd h4 { margin: var(--space-8) 0 var(--space-4); font-size: var(--size-md); font-weight: var(--weight-bold); line-height: 1.5; }
+.rd h4 { display: flex; align-items: center; gap: var(--space-5); margin: var(--space-9) 0 var(--space-4); font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.5; }
 
 /* 出典の印：文の終わりの小さな字。押すと吹き出し。読む面では目立たせない。 */
 .rd-tail { white-space: nowrap; }
@@ -166,3 +167,78 @@
 .rd-art { margin: var(--space-6) 0 var(--space-7); }
 .rd-art img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: var(--radius-md); background: var(--surface-inset); }
 .rd-art figcaption { margin-top: var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); text-align: right; }
+
+/* ---- 読む体験（12/21 渡辺さん「web だからこそできる読む体験」「文字だけじゃ伝わりにくい」） ---- */
+
+/* 上の帯：シートの見出しを貼りつけ、いまの節のテーマと題を出す。下の細い線が読み進んだ量。
+   帯の地の空は、読み進むほど（--rd-p 0→1）夕方の金から夜の色へ。色が移るだけで動かない。 */
+.rd-sheet .sheet-handle { background: var(--surface-overlay); }
+.rd-sheet .msheet-head {
+  position: sticky;
+  top: var(--rd-handle, 0px); /* つかみの高さ（ReadingSheet が測って書く） */
+  z-index: 2;
+  margin: 0 calc(-1 * var(--space-7)) var(--space-4);
+  padding: var(--space-3) var(--space-7) var(--space-4);
+  border-bottom: var(--stroke-hair) solid var(--line-soft);
+  /* 夕方の金（読み始め）→ 夜の色（読み終わり）。混ぜる割合は読み進んだ量から。 */
+  background:
+    linear-gradient(180deg, color-mix(in oklch, var(--season-light) calc((1 - var(--rd-p, 0)) * 22%), transparent), color-mix(in oklch, var(--season-winter) calc(var(--rd-p, 0) * 18%), transparent)),
+    var(--surface-overlay);
+}
+.rd-head { position: relative; display: grid; line-height: 1.35; font-size: var(--size-sm); }
+.rd-head small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); letter-spacing: 0.08em; }
+.rd-head b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: var(--weight-bold); }
+.rd-head i { margin-right: var(--space-4); font-style: normal; font-size: var(--size-xs); color: var(--season-light); letter-spacing: 0.14em; }
+.rd-progress { position: absolute; left: 0; right: 0; bottom: calc(-1 * var(--space-4) - var(--stroke-hair)); height: var(--stroke-focus); border-radius: var(--radius-pill); background: var(--season-light); transform: scaleX(var(--rd-p, 0)); transform-origin: left center; }
+
+/* 節と項目の印（線画のアイコン、24 の枠）。 */
+.rd-ic { display: inline-grid; place-items: center; flex: none; width: calc(var(--space-9) + var(--space-2)); height: calc(var(--space-9) + var(--space-2)); border-radius: var(--radius-pill); color: var(--season-light); box-shadow: 0 0 0 var(--stroke-hair) var(--line-strong); }
+.rd-ic-svg { width: var(--space-8); height: var(--space-8); fill: none; stroke: currentColor; stroke-width: var(--stroke-select); stroke-linecap: round; stroke-linejoin: round; }
+.rd-ic-fill { fill: currentColor; stroke: none; }
+.rd-ic-lg { width: calc(var(--space-9) + var(--space-6)); height: calc(var(--space-9) + var(--space-6)); background: color-mix(in oklch, var(--season-light) 14%, transparent); box-shadow: none; }
+.rd-ic-lg .rd-ic-svg { width: calc(var(--space-8) + var(--space-2)); height: calc(var(--space-8) + var(--space-2)); }
+.rd-toc .rd-ic { position: relative; z-index: 1; background: var(--surface-overlay); }
+.rd-toc .rd-theme { flex: none; width: 5.4em; white-space: nowrap; }
+.rd-toc .rd-theme::before { display: none; }
+.rd-num { margin-right: var(--space-4); color: var(--ink-tertiary); }
+.rd-toc .rd-toc-title { font-size: var(--size-md); }
+.rd-h3-row { display: flex; align-items: center; gap: var(--space-6); }
+
+/* 節の扉の図：その節の言いたいことを 1 枚で。地はごく薄い季節の色、主役の線は季節の金。 */
+.rd-door-mini { margin: 0 0 var(--space-7); padding: var(--space-5) var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: color-mix(in oklch, var(--rd-accent) 12%, var(--surface-inset)); }
+.rd-door-mini svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; overflow: visible; }
+.rd-door-mini figcaption { margin-top: var(--space-2); text-align: center; text-wrap: balance; word-break: auto-phrase; font-size: var(--size-sm); line-height: 1.6; color: var(--ink-secondary); }
+.rd-door-mini line, .rd-door-mini path, .rd-door-mini circle { fill: none; stroke-linecap: round; }
+.rd-dr-base { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
+.rd-dr-tick { stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
+.rd-dr-before { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 3 4; }
+.rd-dr-main { stroke: var(--season-light); stroke-width: var(--stroke-focus); }
+.rd-dr-sub { stroke: var(--ink-secondary); stroke-width: var(--stroke-select); stroke-dasharray: 5 4; }
+.rd-dr-mid, .rd-dr-arrow { stroke: var(--season-light); stroke-width: var(--stroke-select); }
+.rd-door-mini .rd-dr-sun, .rd-door-mini .rd-dr-sunfill { fill: var(--season-light); stroke: none; }
+.rd-dr-ring { stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
+.rd-dr-ring-key { stroke: var(--season-light); }
+.rd-dr-ray { stroke: var(--season-light); stroke-width: var(--stroke-focus); }
+.rd-door-mini .rd-dr-shade { fill: color-mix(in oklch, var(--ink-tertiary) 14%, transparent); stroke: none; }
+.rd-door-mini .rd-dr-zone { fill: color-mix(in oklch, var(--ink-tertiary) 14%, transparent); stroke: none; }
+.rd-dr-clock circle, .rd-dr-clock path, .rd-dr-hand { stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
+.rd-dr-clock-key circle, .rd-dr-clock-key path, .rd-dr-clock-key .rd-dr-hand { stroke: var(--season-light); }
+.rd-dr-hand { stroke-width: var(--stroke-focus); }
+.rd-dr-hand.rd-dr-hand-min { stroke-width: var(--stroke-select); }
+.rd-dt { fill: var(--ink-secondary); font-size: var(--size-xs); letter-spacing: 0.02em; }
+.rd-dt-faint { fill: var(--ink-tertiary); }
+.rd-dt-small { font-size: var(--size-xs); }
+.rd-dt-key { fill: var(--season-light); font-weight: var(--weight-bold); }
+.rd-dt-strong { fill: var(--ink-primary); font-weight: var(--weight-bold); }
+.rd-dt-title { fill: var(--season-light); font-size: var(--size-lg); font-weight: var(--weight-bold); letter-spacing: 0.12em; }
+
+/* 節の頭の問い：箱にせず、少し大きく淡い字で、余白で区切る。 */
+.rd p.rd-ask { margin-bottom: var(--space-8); font-size: var(--size-lg); line-height: 1.75; color: var(--ink-secondary); }
+/* 情景の段落：左に細い線、字を一段淡く（事実の文と見分ける）。 */
+.rd p.rd-scene { margin: var(--space-7) 0; padding-left: var(--space-6); border-left: var(--stroke-select) solid var(--season-light); color: var(--ink-secondary); }
+
+/* 帯の模式図：画面に入ってきたら、後の帯が前の位置から動く（1 回だけ）。動きを減らす設定では動かない。 */
+.rd-band [data-band="after"] .rd-band-bar, .rd-band [data-band="after"] .rd-band-mid { transition: left var(--motion-enter) var(--ease-standard), width var(--motion-enter) var(--ease-standard); transition-delay: var(--motion-base); }
+@media (prefers-reduced-motion: reduce) {
+  .rd-band [data-band="after"] .rd-band-bar, .rd-band [data-band="after"] .rd-band-mid { transition: none; }
+}

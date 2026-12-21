@@ -938,6 +938,16 @@
   "n": 1,
   "why": "日数の項目（count）の割合（%）。12/13 再審査 B-R2-05 で MonthReview の WeekDetail.show から移した（移すだけ）"
  },
+ "src/reading/ReadingSheet.tsx#paint:toFixed": {
+  "kind": "geom",
+  "n": 1,
+  "why": "読みものの読み進んだ量（0–1、CSS の変数 --rd-p）の桁。気象の値ではない"
+ },
+ "src/reading/marks.tsx#valley:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの季節の扉の模式図の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
  "src/research/analysis.ts#quantile:Math.floor": {
   "kind": "other",
   "n": 1,
