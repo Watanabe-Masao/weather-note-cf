@@ -45,3 +45,8 @@ export const IMIDAS_KEICHITSU = "imidas 暦・行事「啓蟄」";
 export const KOYOMI_WIKI_KEICHITSU = "国立天文台 暦Wiki「二十四節気の名称 啓蟄」";
 export const NAGOYA_MOMO = "名古屋市熱田区「年中行事の花（3 月）」";
 export const SHIMANE_MONSHIRO = "島根県農業技術センター「モンシロチョウ」";
+// 12/22 春分の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const SUNTORY_SUZUME = "サントリーの愛鳥活動「鳥のふしぎ Q&A スズメ」";
+export const JMA_SAKURA_FAQ = "気象庁「生物季節観測の情報についてよくお寄せ頂くご質問集」";
+export const JMA_SAKURA_KOCHI = "気象庁「さくらの開花日 平年値」（高知）";
+export const JMA_KIDS_ZENSEN = "気象庁 はれるんライブラリー「寒冷前線と温暖前線」";
