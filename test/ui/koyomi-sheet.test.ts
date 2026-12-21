@@ -68,8 +68,8 @@ describe("暦のページ", () => {
   it("候の話：話のある候（12/22 乃東生）は名前を押すと吹き出しに由来と気づき。話の無い候（12/21 鱖魚群）は押せない", () => {
     const t = renderPart(KoyomiSheet, at("2026-12-22"), (body) => (body.querySelector(".koyomi-ring-kou-btn") as HTMLElement).click(), note);
     expect(t).toContain("乃東生（なつかれくさしょうず）");
-    expect(t).toContain("中国の版では、ここは「蚯蚓結（みみずむすぶ）」でした。");
-    expect(t).toMatch(/言葉\s*乃東は、夏に枯れる草/);
+    expect(t).toMatch(/夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。[\s\S]*暦の中には、もう芽吹きの話が登場します。\s*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。/);
+    expect(t).not.toContain("言葉"); // 種類は作る側の印
     expect(t).not.toMatch(/℃/);
     expect(renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
       if (body.querySelector(".koyomi-ring-kou-btn")) throw new Error("鱖魚群に話の入口がある");

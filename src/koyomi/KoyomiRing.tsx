@@ -208,9 +208,13 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
       </p>
       {note && noteAt && (
         <FloatNote anchor={noteAt} open onClose={() => setNoteAt(null)} title={`${kou.name}（${kou.yomi}）`}>
-          <p className="koyomi-kou-origin">{note.origin}</p>
-          <p className="koyomi-kou-kind">{note.kind}</p>
-          <p className="koyomi-kou-text">{note.text}</p>
+          {note.text.split("\n").map((t) => (
+            <p key={t} className="koyomi-kou-text">{t}</p>
+          ))}
+          <p className="koyomi-kou-kind">暦の小さな話</p>
+          {note.origin.split("\n").map((t) => (
+            <p key={t} className="koyomi-kou-origin">{t}</p>
+          ))}
         </FloatNote>
       )}
     </section>

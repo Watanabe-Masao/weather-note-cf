@@ -14,9 +14,9 @@ export function kouPublishedOf(notes) {
   return m ? m[1] === "true" : null;
 }
 
-/** 目印：話の本文（origin と text の字）。 */
+/** 目印：話の本文（origin と text）の段ごとの字。段の区切り「\n」は build で書き方が変わるので、段に分けて探す。 */
 export function kouMarkersOf(notes) {
-  return [...notes.matchAll(/^\s*(?:origin|text): "([^"]+)",$/gm)].map((m) => m[1]);
+  return [...notes.matchAll(/^\s*(?:origin|text): "([^"]+)",$/gm)].flatMap((m) => m[1].split("\\n")).filter((t) => t.length >= 8);
 }
 
 const forms = (s) => [s, [...s].map((c) => (c.charCodeAt(0) > 0x7e ? `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}` : c)).join("")];

@@ -18,6 +18,8 @@ describe("候の話の見張り", () => {
   it("今のファイルから印と目印（由来と気づきの本文）が読める", () => {
     expect(kouPublishedOf(notes)).not.toBeNull();
     expect(kouMarkersOf(notes).length).toBeGreaterThanOrEqual(6); // 冬至の 3 候 × 由来・気づき
+    // 段の区切り（\n）は build で書き方が変わるので、目印は段に分けてある（分けないと見張りが空回りした）
+    for (const m of kouMarkersOf(notes)) expect(m).not.toContain("\\n");
   });
   it("下書きの本文が build にあれば落とし、無ければ通す。公開なのに無ければ落とす", () => {
     const m = kouMarkersOf(notes);
