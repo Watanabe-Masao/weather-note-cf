@@ -2,6 +2,7 @@
 // 図の数（年・角度・月・日付）は TOJI_FACTS から読む（図の中に数を直書きしない）ので、ここでは図の位置の読み方を照らす。
 import { describe, expect, it } from "vitest";
 import { fromNov1, HEADING_ICON, THEME_DOOR, THEME_ICON } from "../../src/reading/marks";
+import { arcSeries } from "../../src/reading/playFigs";
 import { TOJI, TOJI_FACTS as F } from "../../src/reading/toji";
 
 describe("空の読みもの：節と項目の印・扉の図", () => {
@@ -25,5 +26,20 @@ describe("空の読みもの：節と項目の印・扉の図", () => {
   });
   it("扉の 1 行は、こよみの角度を記事の定義から読む", () => {
     expect(THEME_DOOR["こよみ"].caption).toContain(`${F.eclipticDeg}°`);
+  });
+});
+
+describe("触って動かす科学の扉の図（playFigs.arcSeries）", () => {
+  it("図の夕方・朝の折り返しは本文の言葉の範囲（南〜北）に入り、夕方は冬至より前、朝は冬至より後", () => {
+    const s = arcSeries();
+    const md = (i: number) => s.days[i]!.date.slice(5);
+    expect(s.solstice).toBeGreaterThan(0);
+    expect(md(s.setTurn) >= F.setTurn.south.from && md(s.setTurn) <= F.setTurn.north.to, md(s.setTurn)).toBe(true);
+    expect(md(s.riseTurn) >= F.riseTurn.north.from && md(s.riseTurn) <= F.riseTurn.south.to, md(s.riseTurn)).toBe(true);
+    expect(s.setTurn).toBeLessThan(s.solstice);
+    expect(s.riseTurn).toBeGreaterThan(s.solstice);
+    // 昼の長さがいちばん短い日は冬至（前後 1 日の差は数秒なので、計算の日がずれても 1 日まで）。
+    const lens = s.days.map((d) => d.set - d.rise);
+    expect(Math.abs(lens.indexOf(Math.min(...lens)) - s.solstice)).toBeLessThanOrEqual(1);
   });
 });

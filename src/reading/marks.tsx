@@ -4,6 +4,9 @@
 // 線の太さ・字の大きさ・色は reading.css のクラスで決める（ここでは形だけ。デザインシステムの段に沿わせる）。
 import type { ReactNode } from "react";
 import { TOJI_FACTS as F, type Section } from "./toji";
+import { DayArcDoor, fromNov1, SeasonDoor } from "./playFigs";
+
+export { fromNov1 };
 
 type Theme = Section["theme"];
 
@@ -103,93 +106,11 @@ const T = ({ x, y, k = "", a = "middle", children }: { x: number; y: number; k?:
   </text>
 );
 
-/** 月日（"12-22"）を、11 月 1 日からの日数に（模式の横の位置。閏年は問わない）。 */
-const DAYS_BEFORE = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
-export function fromNov1(md: string): number {
-  const [m, d] = md.split("-").map(Number) as [number, number];
-  const doy = DAYS_BEFORE[m - 1]! + d - 1;
-  return (doy - 304 + 365) % 365;
-}
-
-/** 季節の扉：昼の長さの谷（冬至）と、寒さの谷（平年値の範囲）が、横の位置でずれて見える模式図。 */
-function SeasonDoor() {
-  const x0 = 20, x1 = 300, span = 151; // 11/1〜3/31
-  const xOf = (d: number) => x0 + ((x1 - x0) * d) / span;
-  const light = fromNov1(F.solstice.date.slice(5));
-  const cold = [fromNov1(F.normals.bottom.from), fromNov1(F.normals.bottom.to)] as const;
-  const coldMid = (cold[0] + cold[1]) / 2;
-  // y は下ほど大きい。谷（bottom の日）が low に来て、図の端でいちばん高くても rise まで上がる形（cos の谷を図の幅でならす）。
-  const valley = (bottom: number, low: number, rise: number) => {
-    const up = (d: number) => 1 - Math.cos((2 * Math.PI * (d - bottom)) / 365);
-    const most = Math.max(up(0), up(span));
-    return Array.from({ length: span + 1 }, (_, d) => `${d ? "L" : "M"}${xOf(d).toFixed(1)} ${(low - (rise * up(d)) / most).toFixed(1)}`).join("");
-  };
-  const months = ["11月", "12月", "1月", "2月", "3月"];
-  const starts = [0, 30, 61, 92, 120];
-  return (
-    <svg viewBox="0 0 320 120" role="img" aria-label="模式図：昼の長さがいちばん短いのは冬至。平年の気温がいちばん低いのは、それより後の 1 月下旬から 2 月上旬">
-      <rect className="rd-dr-zone" x={xOf(cold[0])} y="12" width={xOf(cold[1]) - xOf(cold[0])} height="88" />
-      <line className="rd-dr-base" x1={x0} y1="100" x2={x1} y2="100" />
-      {starts.map((d, i) => (
-        <g key={d}>
-          <line className="rd-dr-base" x1={xOf(d)} y1="100" x2={xOf(d)} y2="104" />
-          <T x={xOf(d) + 3} y={114} k="rd-dt-faint" a="start">
-            {months[i]}
-          </T>
-        </g>
-      ))}
-      <path className="rd-dr-main" d={valley(light, 76, 52)} />
-      <path className="rd-dr-sub" d={valley(coldMid, 88, 52)} />
-      <circle className="rd-dr-sun" cx={xOf(light)} cy="76" r="4" />
-      <circle className="rd-dr-ring" cx={xOf(coldMid)} cy="88" r="4" />
-      <T x={xOf(light)} y={94} k="rd-dt-key">
-        冬至
-      </T>
-      <T x={xOf(coldMid)} y={24}>
-        寒さの底
-      </T>
-      <line className="rd-dr-main" x1={x0 + 2} y1="10" x2={x0 + 16} y2="10" />
-      <T x={x0 + 20} y={13.5} k="rd-dt-faint" a="start">
-        昼の長さ
-      </T>
-      <line className="rd-dr-sub" x1={x0 + 2} y1="24" x2={x0 + 16} y2="24" />
-      <T x={x0 + 20} y={27.5} k="rd-dt-faint" a="start">
-        気温（模式）
-      </T>
-    </svg>
-  );
-}
-
 /** 節の扉の図。figcaption の文は図の言いたいことを 1 行で（本文の言い換えで、本文より先へ言わない）。 */
 export const THEME_DOOR: Record<Theme, { fig: ReactNode; caption: string }> = {
   科学: {
-    caption: "昼は短くなりながら、まん中が遅い方へずれていく（模式図）",
-    fig: (
-      <svg viewBox="0 0 320 120" role="img" aria-label="模式図：前の日の昼の弧より、後の日の弧は短く、そのまん中は遅い方へずれている">
-        <line className="rd-dr-base" x1="14" y1="96" x2="306" y2="96" />
-        <path className="rd-dr-before" d="M40 96 A 120 74 0 0 1 280 96" />
-        <line className="rd-dr-before" x1="160" y1="22" x2="160" y2="100" />
-        <path className="rd-dr-main" d="M78 96 A 92 56 0 0 1 262 96" />
-        <line className="rd-dr-mid" x1="170" y1="40" x2="170" y2="100" />
-        <circle className="rd-dr-sun" cx="170" cy="40" r="5" />
-        <path className="rd-dr-arrow" d="M161 108h8m-3-3l3 3-3 3" />
-        <T x={40} y={112} k="rd-dt-faint">
-          前日の日の出
-        </T>
-        <T x={280} y={112} k="rd-dt-faint">
-          前日の日の入り
-        </T>
-        <T x={104} y={88} k="rd-dt-key">
-          日の出
-        </T>
-        <T x={236} y={88} k="rd-dt-key">
-          日の入り
-        </T>
-        <T x={180} y={30} k="rd-dt-key" a="start">
-          まん中が遅れる
-        </T>
-      </svg>
-    ),
+    caption: "日付を動かすと、昼の弧は縮みながら遅い方へずれ、夕方の端が先に折り返す（日本の中ほどで計算し、動きを大きく描いた模式図）",
+    fig: <DayArcDoor />,
   },
   こよみ: {
     caption: `太陽の通り道を 24 に分けた目盛り。${F.eclipticDeg}° に来た瞬間が冬至`,
@@ -261,7 +182,7 @@ export const THEME_DOOR: Record<Theme, { fig: ReactNode; caption: string }> = {
       </svg>
     ),
   },
-  季節: { caption: "昼の長さの谷と、寒さの谷はずれている（模式図）", fig: <SeasonDoor /> },
+  季節: { caption: "日付を動かすと、昼が長くなり始めても、寒さはまだ深まっていく（模式図）", fig: <SeasonDoor /> },
   文化: {
     caption: "いちばん暗いころに、陽が初めて生じると考えた",
     fig: (

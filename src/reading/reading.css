@@ -292,3 +292,18 @@
 /* 行末に来た読点・句点の塊（Phrases が測って data-end を付ける）は、箱の外で半字ぶん詰める（字の無い空きで中央揃えが右へずれて見えるため）。
    箱の中で詰めると箱の幅が足りなくなり、塊の中で折れる。行の途中では詰めない（「,」のように見える）。 */
 .rd-phrases > [data-end] { margin-right: -0.5em; }
+
+/* 触って動かす扉の図（playFigs）：図の下に、再生の印・日付のスライダー・いまの日付、その下に動きの向きの升。 */
+.rd-play { display: flex; flex-direction: column; gap: var(--space-4); }
+.rd-door-mini .rd-dr-trail { stroke: var(--season-light); stroke-width: var(--stroke-select); }
+.rd-door-mini .rd-dr-trail-mid { stroke-dasharray: 2 3; }
+.rd-door-mini .rd-dr-dash { stroke-dasharray: 3 4; }
+.rd-door-mini .rd-dr-now { stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
+.rd-door-mini .rd-dr-ring-fill { fill: var(--surface-overlay); }
+.rd-scrub { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-6); max-width: 360px; width: 100%; margin: 0 auto; }
+.rd .btn.rd-scrub-play { display: inline-flex; align-items: center; justify-content: center; width: var(--tap-min); height: var(--tap-min); min-height: 0; padding: 0; border-radius: var(--radius-pill); border: var(--stroke-hair) solid var(--line-strong); background: none; color: var(--season-light); }
+.rd-scrub-play svg { width: 1em; height: 1em; }
+.rd-door-mini .rd-scrub-ic { fill: currentColor; stroke: none; }
+.rd-scrub-slider { min-width: 0; }
+.rd-scrub-date { min-width: 4.6em; text-align: right; font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.rd-scrub-says { width: 100%; max-width: 360px; margin: 0 auto !important; }
