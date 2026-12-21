@@ -14,6 +14,8 @@ import {
   TENKI_KUMA,
   WN_SAZANKA,
   ENV_KUMA,
+  WN_NIJI_FUYU,
+  BOTANIC_TACHIBANA,
 } from "./sources";
 
 export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
@@ -28,12 +30,12 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "山茶花が、咲き始めるころ。\n葉の濃い緑の中で、薄紅の花がひとつ開いています。\n根もとの土に、花びらが一枚落ちています。",
+        text: "山茶花が、咲き始めるころ。\n葉の濃い緑の中で、薄紅の花がいくつか開いています。\n根もとの土に、花びらが一枚落ちています。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "名前の読みは「つばき」。ここでは山茶花のことです。\n椿は花の頭ごとぽとりと落ち、山茶花は花びらが一枚ずつはらはらと散ります。",
+        text: "名前の読みは「つばき」。ここでは山茶花のことです。\n椿の多くは花の頭ごとぽとりと落ち、山茶花の多くは花びらが一枚ずつはらはらと散ります。",
         sources: [KURASHI, KOYOMI_WIKI, WN_SAZANKA],
       },
       {
@@ -54,7 +56,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "土の中の水が、柱になる",
-    turn: "水を落とした田のあと、冬は土の中の水が凍りはじめます。",
+    turn: "春に土を潤した水が、冬は土の中で凍ります。",
     parts: [
       {
         stage: "情景",
@@ -108,8 +110,8 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       alt: "低い雲のたれこめる、冬の山",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "虹の、見えない季節へ",
-    turn: "雨上がりにも、虹を見かけることが少なくなります。",
+    head: "暦の中で、虹が隠れる",
+    turn: "春に現れた虹が、暦の中で姿を隠します。",
     parts: [
       {
         stage: "情景",
@@ -118,8 +120,8 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "「蔵」には、潜むという意味があります。\n春の清明に「虹始見」で現れた虹が、ここで隠れます。",
-        sources: [KURASHI, KOYOMI_WIKI],
+        text: "春の清明に「虹始見」で現れた虹が、暦の中では、ここで隠れます。\n冬の虹も、無いわけではありません。",
+        sources: [KURASHI, KOYOMI_WIKI, WN_NIJI_FUYU],
       },
     ],
     origin: { text: SAME, sources: [KOYOMI_WIKI] },
@@ -133,7 +135,6 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "残った葉を鳴らす、風",
-    turn: "虹が隠れたあと、北の風が木の葉を払います。",
     parts: [
       {
         stage: "情景",
@@ -172,8 +173,8 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       {
         stage: "文化・歴史",
         title: "右近の橘",
-        text: "橘は、和歌山から九州の海に近い山地に自生する、日本固有のミカンの仲間です。\n京都御所の紫宸殿には「右近の橘」が植えられています。",
-        sources: [ENV_TACHIBANA],
+        text: "橘は、静岡から西の、暖かい海沿いに自生するミカンの仲間です。台湾や済州島にも分布しています。\n京都御所の紫宸殿には「右近の橘」が植えられています。",
+        sources: [BOTANIC_TACHIBANA, ENV_TACHIBANA],
       },
     ],
     origin: { text: "中国の暦では、ここは「閉塞而成冬」、冬になる候でした。\n日本の暦はこの冬の候を次の大雪へ移し、ここに橘を置きました。", sources: [KOYOMI_WIKI] },
@@ -186,7 +187,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       alt: "雪の野と、重い雲に閉ざされた冬の山",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "影の落ちない、雪の野",
+    head: "昼の、雪の野",
     turn: "葉を払った北風のあと、空が閉ざされて冬になります。",
     parts: [
       {
@@ -211,22 +212,22 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "眠りの穴で、生まれる子",
-    turn: "角を落とす鹿から始まった一年の終わりに、熊が穴にこもります。",
+    turn: "角を落とす鹿と、穴にこもる熊。冬の過ごし方は、獣ごとに違います。",
     parts: [
       {
         stage: "情景",
-        text: "熊が、穴にこもって冬ごもりするころ。\n雪の積もりはじめた斜面に、足跡がひとつもありません。\n岩のあいだに、暗いすき間が空いています。",
+        text: "熊が、穴にこもって冬ごもりするころ。\n雪の積もりはじめた斜面は、まだ誰にも踏まれていません。\nその途中に、暗い口がひとつ、のぞいています。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "冬ごもりの間は何も食べずに過ごすため、熊は秋に食いだめをします。",
-        sources: [KURASHI],
+        text: "冬ごもりをする熊は、秋のうちに多くを食べて、冬に備えます。",
+        sources: [KURASHI, ENV_KUMA],
       },
       {
         stage: "科学",
         title: "冬ごもりの中で、子を産む",
-        text: "母熊が穴の中で子を産むのは、年が明けた、一月の下旬から二月の上旬ごろです。\n母熊には近寄れないため、穴の中の子育ての様子には、まだよく分かっていないこともあるといわれます。",
+        text: "子を宿した母熊は、冬ごもりの穴の中で子を産みます。年が明けた、一月の下旬から二月の上旬ごろとされます。\nその時期の母熊には近寄れないため、穴の中の子育ての様子には、まだよく分かっていないこともあるといわれます。",
         sources: [ENV_KUMA, TENKI_KUMA],
       },
     ],
@@ -241,7 +242,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "北の川を上る、鮭の群れ",
-    turn: "山で熊が穴にこもるころ、北の川には鮭が帰ってきます。",
+    turn: "北の川には、海で育った鮭が帰ってきます。暦は、もうすぐ冬至へ戻ります。",
     parts: [
       {
         stage: "情景",
@@ -256,7 +257,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "生まれた川のにおい",
-        text: "秋、川へ帰ってきたシロザケのうち、およそ九割は、生まれた川を選んで上るといわれています。\n川ごとのにおいを嗅ぎ分けて帰る、という考えが、長く調べられてきました。",
+        text: "秋、海から帰ってくるシロザケの親は、およそ九割の精度で、生まれた川を選ぶといわれています。海へ出た鮭の九割が帰る、ということではありません。\n川ごとのにおいを嗅ぎ分けて帰る、という考えが、長く調べられてきました。",
         sources: [HOKUDAI_SAKE],
       },
     ],

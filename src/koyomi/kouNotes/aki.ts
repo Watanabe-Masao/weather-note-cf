@@ -19,6 +19,7 @@ import {
   WN_KOUYOU,
   WN_MUSHI,
   ZENNOH_RAKUSUI,
+  JMA_KAMINARI,
 } from "./sources";
 
 export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
@@ -28,7 +29,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "穂の出始めた薄と、秋の草花",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "春も秋も、風から始まる",
+    head: "真夏のような日の、夕方",
     turn: "夏の大雨のあと、ふと涼しい風が混じりはじめます。",
     parts: [
       {
@@ -82,7 +83,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "山あいの谷に立ちこめる、深い霧",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "谷が消えて、浮かぶ山",
+    head: "霞ではなく、霧",
     turn: "涼しい風が吹くころ、朝の水辺や山に霧が立ちます。",
     parts: [
       { stage: "情景", text: "深い霧が、立ちこめるころ。\n白い谷の底から、川の音だけが聞こえてきます。\n山の上のほうだけが、霧の上に浮かんで見えます。", sources: [KURASHI] },
@@ -112,7 +113,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "名前の「柎」は、花のがくのこと。\n名前にあるのは、白い綿ではなく、それを包んでいたほうです。",
+        text: "名前の「柎」は、花のがくのこと。\n名前にあるのは、白い綿ではなく、それを包んでいた、がくです。",
         sources: [KURASHI],
       },
       {
@@ -132,12 +133,12 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "実り始めた田と、山すその里",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "日陰に入ると、引く汗",
+    head: "昼の、木の陰",
     turn: "霧の立つ朝を重ねて、天地の暑さがしずまりはじめます。",
     parts: [
       {
         stage: "情景",
-        text: "天地の暑さが、ようやくおさまり始めるころ。\n昼の日差しは、まだ強いままです。\n木の陰に入ると、汗がすっと引いていきます。",
+        text: "天地の暑さが、ようやくおさまり始めるころ。\n木の陰に入ると、汗がすっと引いていきます。",
         sources: [KURASHI],
       },
       {
@@ -156,7 +157,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "黄金色に実って穂を垂れる稲",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "穂の擦れ合う、乾いた音",
+    head: "実った田の、音",
     turn: "半夏生のころまでに植えた苗が、穂を垂れるほどに実りました。",
     parts: [
       {
@@ -186,7 +187,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "露をのせた薄と、秋の野の花",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "歩いたあとの、緑の筋",
+    head: "朝の草を、歩く",
     turn: "天地の暑さがしずまり、朝の草が濡れるようになりました。",
     parts: [
       {
@@ -210,7 +211,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "川の石の上で鳴く、せきれい",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "川原の石を、渡る声",
+    head: "川原の石から、石へ",
     turn: "夕暮れのひぐらしのあと、水辺にせきれいの声。",
     parts: [
       {
@@ -271,7 +272,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "遠のいていく、夏の雷",
-    turn: "春分に鳴りはじめた雷が、遠くなっていきます。",
+    turn: "春分の候で鳴りはじめた雷が、暦の上では、ここで声をおさめます。",
     parts: [
       {
         stage: "情景",
@@ -280,8 +281,8 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "春分の末候「雷乃発声」で鳴り始めた雷が、ここで声をおさめます。\n春分と秋分に、雷の始まりと終わりが置かれています。",
-        sources: [KURASHI, KOYOMI_WIKI],
+        text: "春分の終わりに、雷の声が始まる候「雷乃発声」。半年後の秋分に、その声をおさめる候。\nどちらも、暦の上の始まりと終わりです。冬に雷の多い地域もあります。",
+        sources: [KURASHI, KOYOMI_WIKI, JMA_KAMINARI],
       },
     ],
     origin: { text: "中国の暦でも、ここは雷の候でした。\n貞享暦では一度、雁の候（鴻雁来）に替わり、宝暦暦で雷が戻りました。", sources: [KOYOMI_WIKI] },
@@ -295,16 +296,16 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "春にひらいた戸が、閉じる",
-    turn: "蛍の夏が過ぎ、虫たちは土にもぐる支度をはじめます。",
+    turn: "土の戸をひらく候から、ふさぐ候へ。",
     parts: [
       {
         stage: "情景",
-        text: "虫が土にもぐり、入口をふさぐころ。\n落ち葉の混じる土手に、小さな穴がひとつ開いています。\n口もとで、虫が一匹、土をかき寄せています。穴は、もう体の幅ほどしかありません。",
+        text: "虫が土にもぐり、入口をふさぐころ。\n落ち葉の混じる土手に、小さな穴がひとつ開いています。\n口もとに、虫が一匹。その奥は、もう暗くて見えません。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "春の啓蟄に「蟄虫啓戸」でひらいた戸が、ここで閉じます。\n半年あまり、開いていた戸です。",
+        text: "春の啓蟄に「蟄虫啓戸」でひらいてから、半年あまり。",
         sources: [KOYOMI_WIKI],
       },
       {
@@ -325,7 +326,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "刈り取りの前に、水を落とす",
-    turn: "春に潤った田の土から、秋は水が引いていきます。",
+    turn: "穂を垂れた稲の足もとから、水が引いていきます。",
     parts: [
       {
         stage: "情景",
@@ -385,11 +386,10 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "長寿を願った、秋の花",
-    turn: "綿の実がはじけたあと、秋の庭に菊が咲きます。",
     parts: [
       {
         stage: "情景",
-        text: "菊の花が、咲き始めるころ。\n外側の花びらだけ、ほどけた一輪があります。\nまんなかは、まだ固く巻いたままです。",
+        text: "菊の花が、咲き始めるころ。\n朝の庭に、外側の花びらだけほどけた一輪があります。\nまんなかは、まだ固く巻いたままです。",
         sources: [KURASHI],
       },
       {
@@ -453,7 +453,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "日が差すまでの、白",
-    turn: "草の上の白いものが、露から霜に替わります。",
+    turn: "朝の草を白く見せるものが、露の候から、霜の候へ移ります。",
     parts: [
       {
         stage: "情景",
@@ -462,7 +462,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "春の穀雨の候「霜止出苗」で止んだ霜が、ここでまた降り始めます。",
+        text: "春の穀雨の候「霜止出苗」で止んだ霜が、暦の上では、ここでまた降り始めます。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
     ],
@@ -501,7 +501,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "楓や蔦の葉が、色づくころ。\n一枚の楓の葉に、緑と黄が入りまじっています。\n隣の葉には、もう緑が残っていません。",
+        text: "楓や蔦の葉が、色づくころ。\n一枚の楓の葉に、緑と黄が入りまじっています。",
         sources: [KURASHI],
       },
       {

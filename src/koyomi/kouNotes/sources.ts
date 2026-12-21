@@ -119,3 +119,6 @@ export const BEPAL_KAMAKIRI = "BE-PAL「枯れ葉や落ち葉じゃ…ない!カ
 export const ENV_KUMA = "環境省「クマの生態」";
 export const KURASHI_SEKKI = "暮らし歳時記「二十四節気」";
 export const WN_MUSHIDASHI = "ウェザーニュース「二十四節気「啓蟄」　山が笑い、沈丁花香る春が到来」（2026-03）";
+// 12/22 第 6 回の外部レビューで足した資料。
+export const WN_NIJI_FUYU = "ウェザーニュース「東北の日本海側で虹　雨雲の隙間に入って出現」（2025-11-23）";
+export const BOTANIC_TACHIBANA = "BOTANIC GARDEN「たちばな（橘）」";

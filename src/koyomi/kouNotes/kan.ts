@@ -63,7 +63,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "地中で凍っていた泉が、動き始めるころ。\n霜で白い草むらの中で、湧き水の出る所だけが、黒く濡れています。\n冷えこんだ朝。その水の上に、かすかな湯気が立っています。",
+        text: "地中で、泉の水が動き始めるころ。\n霜で白い草むらの中で、湧き水の出る所だけが、黒く濡れています。\n冷えこんだ朝。その水の上に、かすかな湯気が立っています。",
         sources: [KURASHI],
       },
       {
@@ -120,7 +120,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "ふきのとうの中には、ふきの花の芽が入っています。\nふきの葉が地上に出てくるのは、花が終わるころ。葉を待たずに、花だけが先に顔を出します。",
+        text: "ふきのとうの中には、ふきの花の芽が入っています。\nふきの葉が地上に出てくるのは、花が終わるころです。",
         sources: [BOTANIC_FUKI, KURASHI],
       },
       {
@@ -147,7 +147,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "音の消えた、冬の沢",
-    turn: "土の下で動きはじめた水の上で、地上の氷は厚くなっていきます。",
+    turn: "小寒の候は、土の下で動く水。ここは、地上で張りつめる氷です。",
     parts: [
       {
         stage: "情景",
@@ -157,7 +157,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       {
         stage: "科学",
         title: "氷は、上から張る",
-        text: "水は冷えると重くなって沈みます。ところが、四度ほどを下回ると、今度は軽くなって水面に残ります。\nそのため、池や湖の氷は水面から張り、その下には凍らない水が残ります。\n流れる水は、上から下まで混ざるので、凍り方が違います。",
+        text: "水は冷えると重くなって沈みます。ところが、四度ほどを下回ると、今度は軽くなって水面に残ります。\nそのため、池や湖の氷は水面から張り、深いところでは、その下に凍らない水が残ります。\n上から下まで混ざりながら流れる沢では、また違います。",
         sources: [WTAMU_ICE, TENKI_UO, WORLDATLAS_ICE],
       },
     ],

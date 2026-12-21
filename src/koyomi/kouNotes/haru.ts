@@ -120,7 +120,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "土にしみる、春の水",
-    turn: "割れた氷のあと、水は土の中へしみていきます。",
+    turn: "氷から、雨へ。姿を変えた水が、土にしみていきます。",
     parts: [
       {
         stage: "情景",
@@ -166,23 +166,17 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "枯れ葉の間から伸びる若い草と、芽のふくらむ枝",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "春の芽は、去年のうちに",
+    head: "枯れ枝に見えた、枝の先",
     turn: "水辺の芹から、野の草木へ。芽吹きが、あちこちで始まります。",
     parts: [
       {
         stage: "情景",
-        text: "草木が、芽吹き始めるころ。\n枯れ葉を一枚めくると、下の草が、もう緑です。\nまだ日に当たっていない根もとは、白いままです。",
+        text: "草木が、芽吹き始めるころ。\n枝の先の芽が、少しふくらんでいます。\n重なった皮のすき間から、淡い緑がのぞいています。",
         sources: [KURASHI],
       },
       {
         stage: "発見",
-        text: "春にほころぶ木の芽は、去年のうちにできていた芽です。",
-        sources: [HONDA_FUYUME],
-      },
-      {
-        stage: "科学",
-        title: "枝の先の、冬芽",
-        text: "落葉樹は夏から秋のうちに、次の春に葉や花になる小さな芽を「冬芽」に包み、そのまま冬を越します。\n去年の夏から、枝の先で待っていた芽です。",
+        text: "この芽は「冬芽」。落葉樹の多くは、前の年の夏から秋のうちにつくり、そのまま冬を越します。\n冬の枝にも、次の季節の支度がありました。",
         sources: [HONDA_FUYUME],
       },
     ],
@@ -254,7 +248,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "青虫が、紋白蝶になるころ。\n菜の花の畑の上を、白い蝶が低く、ふらふらと飛んでいます。\nその一匹が花にとまり、翅を閉じて、動かなくなりました。",
+        text: "青虫が、紋白蝶になるころ。\n菜の花の畑の上を、白い蝶が低く、ふらふらと飛んでいます。\nその一匹が花にとまり、翅を閉じて、花といっしょに揺れています。",
         sources: [KURASHI],
       },
       {
@@ -333,7 +327,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       { stage: "情景", text: "雷が、鳴り始めるころ。\n遠くの山の上に、暗い雲がかかっています。\n一度だけ光って、しばらくしてから、低い音が転がってきます。", sources: [KURASHI] },
       {
         stage: "発見",
-        text: "春の雷は、「虫出しの雷」とも呼ばれます。\n啓蟄にひらいた土の戸を、もう一度たたくような名前です。",
+        text: "春の雷は、「虫出しの雷」とも呼ばれます。\n啓蟄にひらいた土の戸の、少しあとの候です。",
         sources: [KURASHI, KOYOMI_WIKI, WN_MUSHIDASHI],
       },
     ],
@@ -407,7 +401,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "雨上がりの田と山の上にかかる、淡い虹",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "端のほうから、消える虹",
+    head: "春の虹は、淡い",
     turn: "雷の鳴る季節になって、雨上がりに虹が見えはじめます。",
     parts: [
       {
@@ -431,7 +425,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "春の水辺に、細く伸び始めた葭の若い芽",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "いつか、夏の日陰になる芽",
+    head: "枯れた葭の、足もと",
     turn: "野の芽吹きは、水辺へ。水の中から、葭の芽が出てきます。",
     parts: [
       {
