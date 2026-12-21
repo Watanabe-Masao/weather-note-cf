@@ -251,16 +251,15 @@
 .koyomi-index-chips { display: flex; gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-4); margin-bottom: var(--space-6); }
 .btn.quiet.koyomi-index-chip { flex: none; height: auto; min-height: var(--tap-min); padding: 0 var(--space-6); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-pill); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); }
 .btn.quiet.koyomi-index-chip[aria-pressed="true"] { background: var(--ink-primary); color: var(--surface-page); border-color: transparent; }
-.koyomi-index-body { position: relative; }
-.koyomi-index-lines, .koyomi-index-marks, .koyomi-index-threads { display: flex; justify-content: space-between; width: calc(var(--space-6) * 9); flex: none; }
-.koyomi-index-lines { position: absolute; top: calc(var(--size-xs) * 3.2); bottom: 0; left: var(--space-4); pointer-events: none; }
+.koyomi-index-body { position: relative; --koyomi-index-w: calc(var(--size-xs) * 13); --koyomi-index-top: calc(var(--size-xs) * 2); } /* 列の間を字 1 つ半ほどに広げ、1 字を 1 段で線の真上に置く */
+.koyomi-index-lines, .koyomi-index-marks, .koyomi-index-threads { display: flex; justify-content: space-between; width: var(--koyomi-index-w); flex: none; }
+.koyomi-index-lines { position: absolute; top: var(--koyomi-index-top); bottom: 0; left: var(--space-4); pointer-events: none; }
 .koyomi-index-lines i { width: var(--stroke-hair); background: var(--line-strong); }
 .koyomi-index-lines i[data-sel] { width: var(--stroke-select); background: var(--ink-primary); }
-.koyomi-index-marks { height: calc(var(--size-xs) * 3.2); margin-left: var(--space-4); align-items: flex-start; }
+.koyomi-index-marks { height: var(--koyomi-index-top); margin-left: var(--space-4); align-items: flex-start; }
 .koyomi-index-marks span { width: 0; display: flex; justify-content: center; line-height: 1.4; font-size: var(--size-xs); color: var(--ink-tertiary); }
-.koyomi-index-marks span:nth-child(even) { margin-top: 1.4em; } /* 列の幅が字より狭いので、1 列おきに下の段へ（字の中心は線の上） */
 .koyomi-index-marks span[data-sel] { color: var(--ink-primary); font-weight: var(--weight-bold); }
-.koyomi-index-term .btn.quiet.koyomi-index-termrow { width: auto; margin-left: calc(var(--space-4) + var(--space-6) * 9 + var(--space-5)); }
+.koyomi-index-term .btn.quiet.koyomi-index-termrow { width: auto; margin-left: calc(var(--space-4) + var(--koyomi-index-w) + var(--space-5)); }
 .koyomi-index-threads i { position: relative; width: 0; height: var(--space-6); }
 .koyomi-index-threads i[data-on]::after { content: ""; position: absolute; top: 50%; left: 0; width: var(--space-3); height: var(--space-3); border-radius: 50%; background: var(--ink-secondary); transform: translate(-50%, -50%); }
 .koyomi-index-threads i[data-on][data-sel]::after { width: var(--space-5); height: var(--space-5); background: var(--ink-primary); box-shadow: 0 0 0 var(--stroke-select) var(--surface-page); }
