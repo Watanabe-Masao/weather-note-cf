@@ -33,7 +33,7 @@ import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN } from "../../../shared/words/monthRa
 import { solsticeClaimOf } from "../../../shared/claims/solstice";
 import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, splitOfOrigin } from "../../../shared/words/solstice";
 import { ReadingSheet } from "../lazyScreens";
-import { TOJI_ENTRY_WORDS, TOJI_STATION } from "../../reading/catalog";
+import { TOJI_ENTRY_WORDS, TOJI_TITLE } from "../../reading/catalog";
 import "./todayAnswer.css";
 
 /** 雨の続きを数える日の数（昨日までの 30 日。頭まで続けば「少なくとも 30 日」）。 */
@@ -140,14 +140,14 @@ function sunCardOf(station: string, today: string) {
 
 /**
  * 空の読みもの「冬至」への入口（12/21）：記事が読めて（下書きの間は開発の画面だけ）、主文が記事の問いに重なる 3 つのときだけ。
- * 記事の例は高知の計算なので、いまは高知の札だけ（ほかの地点は札の日付と記事の日付が違って読まれるため）。
+ * 記事は地点によらない仕組みの話（地点の時刻を持たない）なので、どの地点の札にも出す（S 段の書き直し）。
  */
-export const readingEntryShown = (station: string, wordId: string) => ReadingSheet != null && station === TOJI_STATION && TOJI_ENTRY_WORDS.includes(wordId);
+export const readingEntryShown = (wordId: string) => ReadingSheet != null && TOJI_ENTRY_WORDS.includes(wordId);
 
 function SunTile({ c, wordId, say, note, lead, speech, split, days }: NonNullable<ReturnType<typeof sunCardOf>>) {
   const [reading, setReading] = useState(false);
   // import.meta.env.DEV の字のまま：本番の build で入口の字ごと消える（下書きの間。公開のときは catalog の印と一緒に外す）。
-  const entry = import.meta.env.DEV && readingEntryShown(c.station, wordId);
+  const entry = import.meta.env.DEV && readingEntryShown(wordId);
   return (
     <div className="nw-tile" data-key="sun">
       <FactCard
@@ -172,7 +172,7 @@ function SunTile({ c, wordId, say, note, lead, speech, split, days }: NonNullabl
       >
         {entry && (
           <Button kind="quiet" size="sm" className="nw-read" aria-haspopup="dialog" onClick={() => setReading(true)}>
-            読みもの　冬至の前から、夕暮れが遅くなるのはなぜ？
+            読みもの　{TOJI_TITLE}
           </Button>
         )}
       </FactCard>

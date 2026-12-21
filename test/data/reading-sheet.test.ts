@@ -5,12 +5,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../src/ui/ModalSheet", () => ({
+  useSheetClose: () => () => {},
   ModalSheet: ({ title, children }: { title: string; children: unknown }) => createElement("div", { "data-title": title }, children as never),
 }));
 vi.mock("../../src/reading/reading.css", () => ({}));
 
 const { ReadingSheet } = await import("../../src/reading/ReadingSheet");
-const { TOJI } = await import("../../src/reading/toji");
+const { TOJI, refsOf, sentencesOf } = await import("../../src/reading/toji");
 const html = renderToStaticMarkup(createElement(ReadingSheet, { onClose: () => {} }));
 const text = html.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"');
 const count = (part: string) => html.split(part).length - 1;
@@ -23,24 +24,28 @@ describe("読み物のシート", () => {
     expect(TOJI.sections.map((s) => s.theme)).toEqual(["科学", "こよみ", "歴史", "季節", "文化", "くらし"]);
     expect(count('class="btn quiet rd-toc-item"')).toBe(6);
   });
-  it("段落・問い・補足・出典の文が、どれも字のまま出る", () => {
+  it("文・図の字・問い・補足・出典が、どれも字のまま出る", () => {
     const all = [
-      ...TOJI.intro.map((p) => p.text),
-      ...TOJI.sections.flatMap((s) => s.blocks.flatMap((b) => ("text" in b ? [b.text] : b.k === "band" ? [b.label] : b.k === "table" ? [b.caption] : []))),
+      ...sentencesOf().map((x) => x.text),
+      ...TOJI.sections.flatMap((s) => s.blocks.flatMap((b) => (b.k === "h3" || b.k === "caption" ? [b.text] : b.k === "band" ? [b.label] : []))),
       ...TOJI.questions.flatMap((q) => [q.q, q.a]),
-      ...TOJI.notes.map((n) => n.text),
       ...TOJI.sources.map((s) => s.name),
     ];
     expect(all.filter((t) => !text.includes(t))).toEqual([]);
   });
-  it("表は 2 日・3 行、分けは 3 つ", () => {
-    for (const r of TOJI.table.rows) for (const v of [r.rise, r.set, r.daylight]) expect(text).toContain(v);
-    expect(count('<th scope="row">')).toBe(3);
-    expect(text).toContain(`日の出${TOJI.table.split.morning} 分遅く`);
-    expect(text).toContain(`昼の長さ${TOJI.table.split.day} 分短く`);
+  it("時刻の表と分けは置かない（記事は仕組み、数は札）", () => {
+    expect(count("<table")).toBe(0);
+    expect(count("rd-delta")).toBe(0);
   });
-  it("帯の模式図は 3 つ、読み上げの文つき。帯の位置は記事の数のまま", () => {
-    expect(count('role="img"')).toBe(3);
+  it("出典の印は文ごとに、その文の終わりに（説明・受け取り・仕様の文には付かない）", () => {
+    for (const x of sentencesOf()) {
+      const refs = refsOf(x);
+      const mark = refs.length ? `<button type="button" class="btn quiet rd-ref" aria-label="出典 ${refs.join("、")}" aria-expanded="false"><span class="rd-ref-dot" aria-hidden="true"></span></button></span>` : "</span>";
+      expect(html, x.id).toContain(`<span data-s="${x.id}">${x.text.replace(/"/g, "&quot;")}${mark}`);
+    }
+  });
+  it("帯の模式図は 4 つ（と扉の模式）、読み上げの文つき。帯の位置は記事の数のまま", () => {
+    expect(count('role="img"')).toBe(5); // 帯の 4 つと、扉の低い日の模式
     const bands = TOJI.sections.flatMap((s) => s.blocks).flatMap((b) => (b.k === "band" ? [b] : []));
     for (const b of bands) {
       expect(html).toContain(`aria-label="${b.speech}"`);
@@ -50,9 +55,10 @@ describe("読み物のシート", () => {
   it("問いの答えと、計算の補足・出典はたたむ", () => {
     expect(count('<details class="rd-q">')).toBe(TOJI.questions.length);
     expect(count('<details class="rd-fold">')).toBe(2);
+    expect(text).toContain("今日の空に戻る");
   });
   it("出典の印は読み上げで「出典」、外のページは新しいタブで", () => {
-    expect(html).toContain('aria-label="出典 N2、N9"');
+    expect(html).toContain('aria-label="出典 N1、N5"');
     expect(count('target="_blank" rel="noopener noreferrer"')).toBe(TOJI.sources.filter((s) => s.url).length);
   });
 });

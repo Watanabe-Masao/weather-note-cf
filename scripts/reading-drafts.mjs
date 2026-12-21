@@ -18,12 +18,13 @@ export function publishedOf(catalog) {
 }
 
 /** 記事と入口の目印（題・本文の 1 文・入口の字・塊の名前）。読めなかったものは null のまま返す。 */
-export function markersOf(article, near) {
-  const title = article.match(/^\s*title: "([^"]+)",$/m)?.[1] ?? null;
+export function markersOf(article, near, catalog) {
+  // 題：catalog の TOJI_TITLE（記事と入口の両方がここを読む）
+  const title = catalog.match(/export const TOJI_TITLE = "([^"]+)";/)?.[1] ?? null;
   // 本文の目印：歴史の節の文（数の差し込みの無い文）
-  const body = article.match(/text: "(二十四節気の決め方は、時代によって変わっています。)/)?.[1] ?? null;
-  // 入口のボタンの字：className="nw-read" の行の次の行
-  const entry = near.match(/className="nw-read"[^\n]*\n\s*([^\n<{]+?)\s*\n/)?.[1] ?? null;
+  const body = article.match(/text: "(それでも二十四節気は、季節を表す言葉として残っています。)"/)?.[1] ?? null;
+  // 入口のボタンの字：className="nw-read" の行の次の行の、題より前の字（「読みもの」）
+  const entry = near.match(/className="nw-read"[^\n]*\n\s*([^\n<{]+?)\s*\{TOJI_TITLE\}/)?.[1] ?? null;
   return { 題: title, 本文: body, 入口の字: entry, 塊の名前: "ReadingSheet" };
 }
 
@@ -59,7 +60,7 @@ export function checkDist(dist, published, markers) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const dist = process.argv[2] ?? "dist";
   const published = publishedOf(src("src/reading/catalog.ts"));
-  const markers = markersOf(src("src/reading/toji.ts"), src("src/ui/todayAnswer/NearWords.tsx"));
+  const markers = markersOf(src("src/reading/toji.ts"), src("src/ui/todayAnswer/NearWords.tsx"), src("src/reading/catalog.ts"));
   const out = checkDist(dist, published, markers);
   console.log(`空の読みもの 冬至：${published ? "公開" : "下書き"}（目印 ${Object.values(markers).filter(Boolean).length} 個を ${dist} で見た）`);
   if (out.length) {

@@ -111,6 +111,10 @@ function LaneOf(p: SunTurnProps & { lane: Lane; y0: number; h: number; xOf: (d: 
       <text x={p.x0} y={p.y0 - 8} className="chart-tick">
         {p.lane === "set" ? "夕方（日の入り）" : "朝（日の出）"}
       </text>
+      {/* 線の向き（S29）：夕方は上ほど遅い、朝は下ほど遅い（どちらも明るい時間が長い方が上）。今日の線とぶつからない右の端に。 */}
+      <text x={p.x1} y={p.y0 - 8} textAnchor="end" className="chart-tick nw-halo" data-dir-hint>
+        {p.lane === "set" ? "上ほど遅い" : "下ほど遅い"}
+      </text>
       {climbed.length > 1 && <path data-area d={`${linePath(climbed, false)}L${climbed[climbed.length - 1]!.x},${p.y0 + p.h}L${climbed[0]!.x},${p.y0 + p.h}Z`} fill={`url(#${area})`} />}
       {past.length > 1 && <path data-line="past" d={linePath(past, false)} fill="none" stroke={p.color} style={{ strokeWidth: "var(--stroke-hair)" }} strokeLinecap="round" strokeLinejoin="round" />}
       {ahead.length > 1 && <path data-line="ahead" d={linePath(ahead, false)} fill="none" stroke={p.color} style={{ strokeWidth: "var(--stroke-hair)" }} strokeDasharray={FIGURE.dash.none} strokeLinecap="round" />}

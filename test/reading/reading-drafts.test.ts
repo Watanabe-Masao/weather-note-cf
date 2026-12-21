@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
 import { checkDist, markersOf, publishedOf } from "../../scripts/reading-drafts.mjs";
 
-const markers = markersOf(readFileSync("src/reading/toji.ts", "utf8"), readFileSync("src/ui/todayAnswer/NearWords.tsx", "utf8"));
+const markers = markersOf(readFileSync("src/reading/toji.ts", "utf8"), readFileSync("src/ui/todayAnswer/NearWords.tsx", "utf8"), readFileSync("src/reading/catalog.ts", "utf8"));
 function dist(files: Record<string, string>) {
   const dir = mkdtempSync(join(tmpdir(), "rd-"));
   for (const [p, s] of Object.entries(files)) {
