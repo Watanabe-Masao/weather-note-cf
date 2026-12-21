@@ -19,3 +19,14 @@ export const TUS_UTSUBO = "東京理科大学 薬用植物園「ウツボグサ�
 export const KINDAI_YAKUSOU = "近畿大学 薬用植物園「季節の便り vol.6」";
 export const SAPPORO_EZOSHIKA = "札幌市円山動物園「エゾシカ」";
 export const NARO_YUKI = "農研機構 北海道農業研究センター研究報告 194 号";
+// 12/22 小寒の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const MAFF_SERI = "農林水産省 aff 2021 年 3 月号「三関せり」";
+export const GSJ_CHIKA = "産業技術総合研究所 地質ニュース 66 号「地下水の温度」";
+export const SUNTORY_KIJI = "サントリーの愛鳥活動「日本の鳥百科 キジ」";
+export const BEPAL_HORO = "BE-PAL「キジの母衣打ちを観よう」";
+// 12/22 大寒の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
+export const BOTANIC_FUKI = "BOTANIC GARDEN「ふき」";
+export const WTAMU_ICE = "West Texas A&M Univ.「Why does ice form on the top of a lake?」";
+export const TENKI_UO = "tenki.jp「冬の間の魚たちのしのぎ・魚上氷」（2017-02-13）";
+export const JK_KAN = "ジャパンナレッジ「季節のことば 寒の入り」";
+export const YAMANASHI_TOU = "山梨県畜産試験場「点灯調整による産卵時間の集中化」";
