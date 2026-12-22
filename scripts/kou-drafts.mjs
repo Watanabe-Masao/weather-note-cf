@@ -35,7 +35,8 @@ function filesOf(dir) {
 export function checkKouDist(dist, published, markers) {
   if (published == null) return ["src/koyomi/kouNotes.ts の KOU_NOTES_PUBLISHED が読めない（見張りの読み方を直す）"];
   if (markers.length === 0) return ["src/koyomi/kouNotes.ts から話の本文が読めない（見張りの読み方を直す）"];
-  const files = filesOf(dist).map((p) => ({ p, s: readFileSync(p, "utf8") }));
+  // 文節の切れ目（U+200B、phraseBreaks.ts が組み立てのとき入れる）は、本文と照らす前に外す。
+  const files = filesOf(dist).map((p) => ({ p, s: readFileSync(p, "utf8").replace(/\u200B|\\u200B/gi, "") }));
   if (files.length === 0) return [`${dist} にファイルが無い（先に vite build）`];
   const out = [];
   for (const v of markers) {

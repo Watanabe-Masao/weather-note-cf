@@ -15,6 +15,7 @@ import { NextStory, OriginTale, SekkiDoor, StoryColophon, ThreadFrame } from "./
 import { KouIndex } from "./KouIndex";
 import { BackHead, KouThreadBar, TermBar } from "./KouThreadBar";
 import { backName, isBackTo, type Place, type View } from "./kouTrail";
+import { BookText } from "./BookText";
 import { SekkiLink } from "./SekkiLink";
 import type { KouNote } from "./kouNotes";
 import type { SekkiPart } from "./sekkiNotes";
@@ -146,12 +147,12 @@ export function KouStory({ stories, sekki, start, startView = null, today, onClo
           </h3>
           <p className="koyomi-story-lead">
             {/* 読点のあとだけで折る（真ん中に置いた一行目が「の／角が」のように句の途中で割れないように） */}
-            {lead.split(/(?<=、)/).map((t) => (
-              <span key={t}>{t}</span>
+            {lead.split(/(?<=、\u200B?)(?!\u200B)/).map((t) => (
+              <span key={t}><BookText>{t}</BookText></span>
             ))}
           </p>
           {sceneRest.map((t) => (
-            <p key={t}>{t}</p>
+            <p key={t}><BookText>{t}</BookText></p>
           ))}
         </section>
         {parts.map((p) => (
@@ -166,7 +167,7 @@ export function KouStory({ stories, sekki, start, startView = null, today, onClo
                   <cite>{p.verse.by}</cite>
                 </blockquote>
               ) : (
-                <p key={t}>{t}</p>
+                <p key={t}><BookText>{t}</BookText></p>
               ),
             )}
           </section>
