@@ -3,17 +3,12 @@
 import type { KeyboardEvent } from "react";
 import { useMemo, useRef } from "react";
 import type { SeasonName } from "../../shared/seasonCalendar";
+import { SEASON_VAR } from "./seasonColor";
 import { RADIUS, STROKE } from "../design/tokens";
 import { type KoyomiDay, koyomiYear, seasonStarts } from "./koyomiNow";
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
-export const SEASON_VAR: Record<SeasonName, string> = {
-  春: "var(--season-spring)",
-  夏: "var(--season-summer)",
-  秋: "var(--season-autumn)",
-  冬: "var(--season-winter)",
-};
 const SEASONS: SeasonName[] = ["春", "夏", "秋", "冬"];
 
 // 1 年のあらまし（viewBox の単位はほぼ px。390 幅のシートで約 350px に伸びる）。
