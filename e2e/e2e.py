@@ -8,7 +8,8 @@ import time
 import json, re, sys, datetime, random, threading, http.server, functools, os, traceback
 import math as _math
 from playwright.sync_api import sync_playwright
-from typhoon_fixture import TYPHOON_NOW, TYPHOON_TRACKS  # 台風の作りものの値（12/17、行数の上限で分けた）
+from typhoon_fixture import TYPHOON_NOW, TYPHOON_TRACKS
+from koyomi_steps import koyomi_book  # 暦の本の手順 KY（12/22、行数の上限で分けた）  # 台風の作りものの値（12/17、行数の上限で分けた）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The same wide face everywhere (DejaVu Sans is on CI and here, and is wider than the phones' faces),
@@ -3249,6 +3250,8 @@ with sync_playwright() as p:
         TYPHOON_ON["old"] = False
         reload()
     step("TY", ty)
+
+    step("KY", lambda: koyomi_book(pg, calm, settle, check, W))  # e2e/koyomi_steps.py
 
     def rot():
         # 比較の表で横向きにして縦に戻す（11/19）。あとの確かめに響かないよう最後に。
