@@ -18,13 +18,18 @@ describe("暦のページ", () => {
     expect(t).toMatch(/冬至はまだなのに、\s*夕方はもう延び始めている？/);
     expect(t).toMatch(/12\/21（月）\s*二十四節気\s*大雪\s*末候\s*鱖魚群\s*さけのうおむらがる\s*明日は冬至/);
     expect(t).toContain("昼の長さは、ほとんど変わらない");
+    expect(t).toContain("太陽を動かして確かめる"); // 押す所はボタン 1 つ（見直し 1）
+    expect(t.replace(/\s/g, "")).toMatch(/昼が延びる[\s\S]*昼が縮む/); // 光の帯の名前（見直し 4、1 字ずつ積む）
+    expect(t).toMatch(/日の入り \d+:\d\d/);
     expect(t).not.toMatch(/℃/);
     expect(t).not.toContain("食い違");
   });
   it("問いを押すと答え（その地点の日の入りがいちばん早い日）。冬至のあとは朝の問い", () => {
-    const t = renderPart(KoyomiSheet, at("2026-12-21"), (body) => (body.querySelector(".koyomi-ask-q") as HTMLElement).click());
+    const t = renderPart(KoyomiSheet, at("2026-12-21"), (body) => (body.querySelector(".koyomi-ask-go") as HTMLElement).click());
     expect(t).toContain("高知で日の入りがいちばん早かったのは 12/5 ごろ。冬至より前に、もう向きが変わっています。");
     expect(t).toMatch(/12\/5（土）\s*16 日前/); // 太陽がその日へ動く
+    expect(t).toContain("今日へ戻す"); // 答えの横に戻す（見直し 2）
+    expect(t).toMatch(/日の入り \d+:\d\d（今日は \d+:\d\d）/); // 根拠の時刻を 2 つ（見直し 3）
     // 冬至の当日（2026-12-22）は「過ぎた」と言わない。翌日からは「過ぎたのに」
     expect(renderPart(KoyomiSheet, at("2026-12-22"))).toMatch(/冬至を迎えたのに、\s*朝はまだ遅くなる？/);
     expect(renderPart(KoyomiSheet, at("2026-12-23"))).toMatch(/冬至を過ぎたのに、\s*朝はまだ遅くなる？/);
@@ -35,54 +40,52 @@ describe("暦のページ", () => {
     expect(t).toMatch(/もっと知る[\s\S]*暦の春と、気象の春。始まる日は同じ？\s*暦のほうが、3〜4 週間早く次の季節に入ります/);
     expect(t).toMatch(/25日\s*2\/4 立春\s*3\/1/);
     expect(t).not.toMatch(/早さ/); // 表は無くした（12/22 渡辺さん決定「試し C」）
-    expect(t).toMatch(/この日は、暦と気象で何の季節？[\s\S]*二十四節気は、何を刻む？/);
+    // 段の頭は「問い（小さく）→ 答え（大きく）→ 根拠」（見直し 9）。365 日のますはやめ、帯をなぞる（12/22 渡辺さん「A」）
+    expect(t).not.toContain("この日は、暦と気象で何の季節？");
+    expect(t).toMatch(/二十四節気は、何を刻む？\s*太陽の一年の通り道を、24 に分けた節目です/);
+    expect(t).toMatch(/七十二候の糸\s*一年の 72 の候を、9 本の糸でたどる/);
     expect(t).toContain("空の読みもの");
   });
-  it("日の吹き出し（2 月の行を Enter ＝ 2/4 立春）：一言・同じ粒の 2 つの季節・立春の意味・初春の読み違えの注意", () => {
-    const t = renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
-      body.querySelectorAll(".koyomi-grid-row")[1].dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    }, note);
-    expect(t).toContain("2/4（水）");
+  it("帯の下にはいつも、なぞった日の 2 つの季節（はじめは今日）。2/10 なら一言・同じ粒の 2 つの季節・立春の意味・初春の読み違えの注意", () => {
+    const day = (body: HTMLElement) => body.querySelector(".koyomi-band-day")?.textContent ?? "";
+    expect(renderPart(KoyomiSheet, at("2026-12-21"), (b) => b, day)).toMatch(/^12\/21（月）\s*帯をなぞると、ほかの日が出ます\s*暦も気象の季節も冬。/);
+    const t = renderPart(KoyomiSheet, at("2026-02-10"), (b) => b, day);
+    expect(t).toContain("2/10（火）");
     expect(t).toContain("暦は春を迎え、気象の季節はまだ冬。");
     expect(t).toMatch(/暦の季節\s*春\s*暦の上では初春\s*2\/4 立春から/);
     expect(t).toMatch(/気象の季節\s*冬\s*2\/28まで/);
     expect(t).toContain("立春は暖かくなった日ではなく、太陽の一年の動きをもとに");
     expect(t).toContain("新年の「はつはる」とは別");
+    // 矢印で 1 日、PageDown で 7 日進む（ここでは PageDown）（帯は今年の 1 本）
+    const moved = renderPart(KoyomiSheet, at("2026-02-10"), (b) => {
+      const svg = b.querySelector(".koyomi-band svg") as SVGElement;
+      act(() => void svg.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true })));
+    }, day);
+    expect(moved).toContain("2/17（火）");
   });
-  it("ますに今日の印と暦が先に進んだ日 101。矢印で日を移る", () => {
-    const t = renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
-      expect(body.querySelector("[data-today]")?.getAttribute("data-date")).toBe("2026-12-21");
-      expect(body.querySelectorAll("[data-differ]")).toHaveLength(101);
-      const feb = body.querySelectorAll(".koyomi-grid-row")[1];
-      feb.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    }, note);
-    expect(t).toContain("2/4（水）");
-  });
-  it("節気の吹き出しは段ごとに意味を言う：二至二分は太陽、四立は季節の始まり、残りは間の節目。時刻は何の時刻かを添える", () => {
-    const pick = (ja: string) => renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
-      const b = [...body.querySelectorAll(".koyomi-term-btn")].find((x) => x.querySelector("span")?.textContent === ja);
+  it("節気を押すと、その節気の扉が開く（見直し 12）。過ぎた節気は 70% の薄さ（css）", () => {
+    const door = renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
+      const b = [...body.querySelectorAll(".koyomi-term-btn")].find((x) => x.querySelector("span")?.textContent === "小寒");
       (b as HTMLElement).click();
-    }, note);
-    expect(pick("冬至")).toContain("太陽がいちばん南に寄り、昼が一年でいちばん短くなる日。");
-    expect(pick("立春")).toContain("立春は暖かくなった日ではなく");
-    const s = pick("小寒");
-    expect(s).toContain("冬至と立春の間を刻む節目。暦の上では晩冬の始まり。");
-    expect(s).toMatch(/1\/5（月）[\s\S]*17:23\s*太陽がこの位置に来る瞬間/);
+    }, (body) => body.querySelector(".koyomi-door")?.textContent ?? "");
+    expect(door).toMatch(/二十四節気　1 番目\s*小寒/);
+    const idx = renderPart(KoyomiSheet, at("2026-12-21"), (body) => (body.querySelector(".koyomi-to-threads") as HTMLElement).click(), (body) => body.querySelector(".koyomi-story-sheet")?.textContent ?? "");
+    expect(idx).toContain("七十二候の糸");
   });
   it("候の話：話のある候（12/22 乃東生）は輪の下の行から読みもののページが開く（題・挿絵・一行目・段・暦の小さな話・次の候）。前の節気の候（12/21 鱖魚群）も挿絵つきで話が出る", () => {
     const story = (body: HTMLElement) => body.querySelector(".koyomi-story")?.textContent ?? "";
     const row = (body: HTMLElement) => body.querySelector(".koyomi-kou-row") as HTMLElement | null;
     expect(renderPart(KoyomiSheet, at("2026-12-22"), (body) => body, (body) => row(body)?.textContent ?? "")).toMatch(/冬至 初候\s*12\/22〜\s*乃東生\s*なつかれくさしょうず/);
     const t = renderPart(KoyomiSheet, at("2026-12-22"), (body) => row(body)?.click(), story);
-    expect(t).toMatch(/^冬至の1つめの候\s*乃東生\s*なつかれくさしょうず\s*12\/22–12\/26\s*昼がいちばん短いころ、芽吹く草\s*夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。/);
+    expect(t).toMatch(/^冬至の1つめの候\s*乃東生\s*なつかれくさしょうず\s*12\/22\s*今日\s*12\/26\s*昼がいちばん短いころ、芽吹く草\s*夏枯草（うつぼぐさ）という小さな草が、芽を出すころ。/);
     // 節は小見出しのあとに本文。文化・歴史のあとに暦の小さな話（由来の囲み）
     // 夏に枯れて見える話は 37 乃東枯で気づかせる（12/22 第 6 回レビュー）ので、冬至のページでは先に明かさない
     expect(t).toMatch(/矢を入れる道具の名前\s*「うつぼ」は、/);
     // 本文では明かさない。下の糸の枠は一年をひと回りするので、端から巡った先（半夏生・夏至）の名前だけは出る（12/22）
-    expect(t.split("糸　芽と草")[0]).not.toMatch(/夏至/);
-    expect(t).toMatch(/生薬にもされてきました。[\s\S]*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。[\s\S]*糸　芽と草[\s\S]*半夏生[\s\S]*この候[\s\S]*芹乃栄/);
-    // ページの終わり：暦の小さな話 → 糸の枠 → 次の候 → 挿絵の名前。資料と注記は「資料 N と注記」にたたむ（12/22 UI 担当の見本）
-    expect(t).toMatch(/次の候　12\/27から\s*麋角解（冬至）\s*挿絵：ChatGPT（AI 生成）\s*資料 4 と注記\s*暮らし歳時記[\s\S]*はじめの景色は、候の名前の意味をもとに描いたものです。$/);
+    expect(t.split("芽と草の糸")[0]).not.toMatch(/夏至/);
+    expect(t).toMatch(/生薬にもされてきました。[\s\S]*暦の小さな話\s*もともと中国の暦では、ここはミミズの候（蚯蚓結）でした。[\s\S]*芽と草の糸[\s\S]*半夏生\s*夏至\s*乃東生\s*冬至\s*芹乃栄\s*小寒/);
+    // ページの終わり：暦の小さな話 → 糸の枠 → 次の候 → 挿絵の名前。資料と注記は「資料 N 件と注記」にたたむ（12/22 UI 担当の見本）
+    expect(t).toMatch(/次の候　12\/27から\s*麋角解\s*冬至 次候　さわしかのつのおつる\s*挿絵：ChatGPT（AI 生成）\s*資料 4 件と注記\s*暮らし歳時記[\s\S]*はじめの景色は、候の名前の意味をもとに描いたものです。$/);
     // この候の日々：5 日の点、今日（12/22）は 1 日目。12/24 に開くと 3 日目
     const days = (d: string) => renderPart(KoyomiSheet, at(d), (body) => row(body)?.click(), (body) => {
       const p = body.querySelector(".koyomi-story-days");
@@ -101,9 +104,9 @@ describe("暦のページ", () => {
     });
     expect(t2).toMatch(/^冬至の3つめの候\s*雪下出麦/);
     expect(t2).toContain("麦踏み");
-    expect(t2).toMatch(/次の候　1\/5から\s*芹乃栄（小寒）\s*挿絵：/); // 一年は巡る：冬至の終わりの次は小寒の初め
+    expect(t2).toMatch(/次の候　1\/5から\s*芹乃栄\s*小寒 初候　せりすなわちさかう\s*挿絵：/); // 一年は巡る：冬至の終わりの次は小寒の初め
     // 前の節気の候（12/21 鱖魚群）も行と話が出る。12/22 で 72 候すべてに挿絵が入った（行の丸とページの絵）
     const t3 = renderPart(KoyomiSheet, at("2026-12-21"), (body) => row(body)?.click(), (body) => `${body.querySelector(".koyomi-kou-row-art") ? "丸" : ""}|${body.querySelector(".koyomi-story-art") ? "絵" : ""}|${story(body)}`);
-    expect(t3).toMatch(/^丸\|絵\|大雪の3つめの候\s*鱖魚群\s*さけのうおむらがる\s*12\/17–12\/21\s*北の川を上る、鮭の群れ\s*鮭が群がって、川を上るころ。/);
+    expect(t3).toMatch(/^丸\|絵\|大雪の3つめの候\s*鱖魚群\s*さけのうおむらがる\s*12\/17\s*今日\s*12\/21\s*北の川を上る、鮭の群れ\s*鮭が群がって、川を上るころ。/);
   });
 });

@@ -3,7 +3,7 @@
 // - 上に 9 本の糸の頭（その糸の候の小さな丸い挿絵と 1 字）。押す・横になぞるとその糸がほどけ、もう一度か「束に戻す」で束に戻る。
 // - 下の一覧の左の点と糸の所を押しても、その候を通る糸がほどける。挿絵と名前を押すと候のページへ。
 // - ほどけるとき、選んだ糸はもとの位置にとどめ、ほかの糸を左右に寄せる（線の x を JS で動かし、線・点・曲線が同じ値を読む）。
-// - 金（season.light）は選んだ糸だけ。いまの候は生成り（ink-primary）の輪と「いま」。季節の色は境目の細い線と字だけ。
+// - 金（season.light）は選んだ糸だけ。いまの候は生成り（ink-primary）の輪と「いま」。季節の色は境目の小さな栞の印だけ（字は生成り・線は地の線、12/22 見直し 18 で決まりを変えた）。
 import { type MouseEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
@@ -30,6 +30,8 @@ const xv = (k: number) => `var(${X}${k})`;
 const reduce = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 const md = (d: string | undefined) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : "");
+// 今日と年が違う日付には「’27/」を付ける（一覧の上半分は来年、下半分は今年が並ぶため、12/22 見直し 20）
+const mdY = (d: string | undefined, today: string) => (d && d.slice(0, 4) !== today.slice(0, 4) ? `’${d.slice(2, 4)}/${md(d)}` : md(d));
 const scroller = (el: HTMLElement | null): HTMLElement | Window => (el?.closest<HTMLElement>(".msheet") ?? window);
 
 /** 9 本の線と、その行に乗る糸の点。base は一覧の高さを通る線。 */
@@ -219,12 +221,12 @@ export function KouIndex({ current, today, notes, artOf, onOpen, onTerm, thread 
         {TERMS.map((t, i) => (
           <section key={t.term} className="koyomi-index-term" data-term={t.term}>
             {startsSeason(t.term) && (
-              <p className="koyomi-index-season" data-season={TERM_SEASON[i]} style={seasonStyle(TERM_SEASON[i])}><b>{TERM_SEASON[i]}</b>暦の上では、ここから{TERM_SEASON[i]}</p>
+              <p className="koyomi-index-season" data-season={TERM_SEASON[i]} style={seasonStyle(TERM_SEASON[i])}><i className="koyomi-index-ribbon" aria-hidden /><b>{TERM_SEASON[i]}</b>暦の上では、ここから{TERM_SEASON[i]}</p>
             )}
             <Button kind="quiet" className="koyomi-index-termrow" onClick={() => onTerm(t.term)}>
               <b>{t.term}</b>
               <small>{SEKKI_YOMI[t.term]}</small>
-              <small className="koyomi-index-date">{md(kouSpan(t.kou[0], today)[0])}〜</small>
+              <small className="koyomi-index-date">{mdY(kouSpan(t.kou[0], today)[0], today)}〜</small>
               <ChevronIcon dir="right" />
             </Button>
             {t.kou.map((n) => {

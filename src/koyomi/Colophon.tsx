@@ -9,7 +9,7 @@ export function Colophon({ sources, notes, credit }: { sources: readonly string[
       {credit && <p className="koyomi-colophon-credit">挿絵：{credit}</p>}
       <details>
         <summary>
-          {sources.length > 0 ? `資料 ${sources.length} と注記` : "注記"}
+          {sources.length > 0 ? `資料 ${sources.length} 件と注記` : "注記"}
           <ChevronIcon dir="right" />
         </summary>
         {sources.length > 0 && (

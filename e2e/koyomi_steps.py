@@ -29,7 +29,16 @@ def koyomi_book(pg, calm, settle, check, W):
       const probe = document.createElement('i'); probe.style.color = ink; document.body.append(probe); const inkRgb = getComputedStyle(probe).color; probe.remove();
       return { ask: c('.koyomi-ask-q', 'color'), sec: c('.koyomi-sec', 'color'), secSize: c('.koyomi-sec', 'fontSize'), ink: inkRgb }; }""")
     check("KY5 今日の問いの字は生成り（押せる札の緑にならない）", st["ask"] == st["ink"], json.dumps(st))
-    check("KY6 暦の段の見出しは 15px・生成り（シートの小見出しの灰に負けない）", st["sec"] == st["ink"] and st["secSize"] == "15px", json.dumps(st))
+    # 段の頭は「問い（小さく）→ 答え（大きく）」（12/22 見直し 9）
+    ans = pg.evaluate("() => { const e = document.querySelector('.koyomi-answer'); return e ? getComputedStyle(e).fontSize : null; }")
+    check("KY6 段の問いは小さく 13px、答えはそれより大きい", st["secSize"] == "13px" and ans is not None and float(ans[:-2]) > 13, json.dumps([st, ans]))
+    # 押す所は丸いボタン 1 つ。押すと答えと「今日へ戻す」、輪に今日の白い輪（見直し 1・2・5）
+    check("KY12 今日の問いの下に押せる丸いボタン", on_top(".koyomi-ask-go"), "")
+    pg.locator(".koyomi-ask-go").first.click(); calm()
+    if shots: pg.screenshot(path=os.path.join(shots, f"{W}-ask-open.png"))
+    moved = pg.locator(".koyomi-ring[data-moving]").count()
+    check("KY13 押すと答えと「今日へ戻す」。太陽が動いたときは輪に今日の印", pg.locator(".koyomi-ask-back").count() == 1 and pg.locator(".koyomi-ring-today").count() == moved, str(moved))
+    pg.locator(".koyomi-ask-back").first.click(); calm()
     # もっと知る：暦と気象の季節の帯を斜めの帯でつなぐ（12/22 渡辺さん決定「試し C」、表と凡例は無い）
     pg.locator(".koyomi-sheet details > summary, details > summary").first.click(); calm()
     band = pg.locator(".koyomi-band").first
@@ -37,6 +46,14 @@ def koyomi_book(pg, calm, settle, check, W):
     if shots: band.screenshot(path=os.path.join(shots, f"{W}-band.png"))
     b = pg.evaluate("() => { const f = document.querySelector('.koyomi-band'); return f ? { edges: f.querySelectorAll('.koyomi-band-edge').length, joins: f.querySelectorAll('.koyomi-band-join').length, table: f.querySelectorAll('table').length, w: Math.round(f.querySelector('svg').getBoundingClientRect().width) } : null; }")
     check("KY10 もっと知るの季節の図：2 本の帯を斜めの帯でつなぎ、境目の線は 4 本、表は無い、横いっぱい", b is not None and b["edges"] == 4 and b["joins"] == 5 and b["table"] == 0 and b["w"] >= 300, json.dumps(b))
+    # 帯をなぞると、帯の下の日が替わる（12/22 渡辺さん「A」、365 日のますは無い）
+    before = pg.locator(".koyomi-band-day-head span").first.inner_text()
+    r = pg.locator(".koyomi-band svg").first.bounding_box()
+    pg.mouse.move(r["x"] + r["width"] * 0.2, r["y"] + r["height"] * 0.5); pg.mouse.down()
+    pg.mouse.move(r["x"] + r["width"] * 0.3, r["y"] + r["height"] * 0.5, steps=4); pg.mouse.up(); calm()
+    after = pg.locator(".koyomi-band-day-head span").first.inner_text()
+    if shots: band.screenshot(path=os.path.join(shots, f"{W}-band-pick.png"))
+    check("KY14 帯をなぞると帯の下の日が替わる。ますは無い", before != after and pg.locator(".koyomi-grid").count() == 0, json.dumps([before, after]))
     pg.locator(".koyomi-sheet details > summary, details > summary").first.click(); calm()
     pg.locator(".koyomi-kou-row").first.click(); calm()
     settle(lambda: pg.locator(".koyomi-story").count() > 0, 10)
