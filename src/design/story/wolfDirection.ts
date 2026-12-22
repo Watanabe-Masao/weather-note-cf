@@ -5,13 +5,16 @@ import { type BookDirection, type PageDirection, type TextUnit, unitsOf } from "
 
 /** 場面（WolfWorld）と同じ値で置く秒。 */
 export const WOLF_TIMES = {
+  /** 4P・5P の絵が先の秒（場面の時計と同じ値）。 */
+  intro4: 3.4,
+  intro5: 3.8,
   /** 3P「そのむこうに」の前：斜面をのぼりきって、尾根のむこうの月が見えてくる間（現象が先）。 */
   crest: 2.4,
   /** 4P「わかいオオカミも」の前：若いオオカミが頭を上げる間。 */
   join: 1.6,
   /** 4P 作品名の前：群れを引いて、声が重なったまま約 1 秒おく。 */
   chorus: 2.8,
-  /** 4P 作品名を読む秒。この中で一頭ずつ頭を下ろす（声は 4P で終わる）。 */
+  /** 4P 作品名を読む秒。この間に一頭ずつ頭を下ろす（声は 4P で終わる。時刻は作品名と独立、WolfWorld の LOWER_AT）。 */
   name: 3.8,
   /** 節を消す秒。 */
   clear: 0.6,
@@ -27,8 +30,8 @@ const PAGE: Pick<PageDirection, "intro" | "readHold" | "fadeOut" | "picture">[] 
   { intro: 1.6, readHold: 2.0, fadeOut: 0.7, picture: 0.8 }, // 1 昼の谷
   { intro: 1.0, readHold: 2.0, fadeOut: 0.6, picture: 0.8 }, // 2 雪をほる
   { intro: 1.6, readHold: 2.6, fadeOut: 0.8, picture: 1.0 }, // 3 尾根へ。月
-  { intro: 2.6, readHold: WOLF_TIMES.name, fadeOut: 0.8, picture: 0.8 }, // 4 最初の一頭が頭を上げるのが先
-  { intro: 2.6, readHold: WOLF_TIMES.lastRead, fadeOut: WOLF_TIMES.lastOut, picture: 1.6 }, // 5 夜の谷
+  { intro: WOLF_TIMES.intro4, readHold: WOLF_TIMES.name, fadeOut: 0.8, picture: 2.0 }, // 4 最初の一頭が先。声がやんで、文も消えた群れを 2 秒
+  { intro: WOLF_TIMES.intro5, readHold: WOLF_TIMES.lastRead, fadeOut: WOLF_TIMES.lastOut, picture: 1.6 }, // 5 夜の谷
 ];
 
 function rule(page: number) {

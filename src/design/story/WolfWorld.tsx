@@ -67,7 +67,9 @@ const RIDGE: { k: Wolf; x: number; y: number; foot: number; walkFoot: number; mo
 ];
 /** 頭を上げる順（b が最初、a は誰にも促されず最後）と、下ろす順（一頭ずつずらす）。 */
 export const HOWL_ORDER: Wolf[] = ["b", "e", "d", "c", "f", "a"];
-export const LOWER_ORDER: Wolf[] = ["e", "b", "c", "d", "f", "a"];
+export const LOWER_ORDER: Wolf[] = ["d", "e", "c", "f", "b", "a"];
+/** 頭を下ろす時刻：若いオオカミが加わる言葉（「わかい」）からの秒。間は不ぞろいに。作品名の出る時刻からは数えない。 */
+const LOWER_AT = [9.2, 9.8, 10.5, 10.8, 11.5, 11.9];
 const STAND_W = 74;
 const WALK_W = 72;
 
@@ -105,16 +107,17 @@ function Valley({ night }: { night?: boolean }): ReactElement {
         <rect x={-900} y={700} width={2200} height={1000} fill={night ? SNOW.night : SNOW.day} />
         <image href={A(`middle${v}`)} x={-28} y={430} width={860} height={286.7} />
         <image href={A(`snow${v}`)} x={-200} y={694} width={860} height={268} />
-        {SLEEPERS.map((s) => (
-          <Sleeper key={s.k} {...s} night={night} />
-        ))}
+        {!night && SLEEPERS.map((s) => <Sleeper key={s.k} {...s} />)}
         {night ? (
-          <>
+          <g className="ww-vn-pack" opacity={0}>
+            {SLEEPERS.map((s) => (
+              <Sleeper key={s.k} {...s} night />
+            ))}
             <Shadow x={PAIR.x} y={PAIR.y} w={80} id="ww-shade-n" />
             <g className="ww-breath" data-wolf-pair="">
               <image href={A("pair-night")} x={PAIR.x - 42.5} y={PAIR.y - (85 * 858) / 1834} width={85} height={(85 * 913) / 1834} />
             </g>
-          </>
+          </g>
         ) : (
           <>
             <Sleeper k="b" {...REST_B} />
@@ -137,6 +140,10 @@ function Valley({ night }: { night?: boolean }): ReactElement {
                   />
                 ))}
               </g>
+              {/* 顔を上げたとき、鼻先からこぼれる雪（まっ白）。 */}
+              {[[162.6, 686.5, 0.95], [164.8, 687.4, 0.7], [161, 688.2, 0.6]].map(([x, y, q], i) => (
+                <circle key={i} className="ww-crumb" cx={x} cy={y} r={q} fill="#ffffff" opacity={0} />
+              ))}
             </g>
           </>
         )}
@@ -155,13 +162,15 @@ function Ridge(): ReactElement {
     <>
       <rect x={-900} y={742} width={2200} height={1100} fill={SNOW[t]} />
       <image href={A(`ridge-${t}`)} x={-252} y={461} width={900} height={300} />
-      <image href={A(`snow-${t}`)} x={-220} y={724} width={860} height={268} />
+      <image href={A(`snow-${t}`)} x={-220} y={724} width={860} height={268} data-ridge-snow="" />
+      {/* 斜面をのぼる間は、尾根の層が上へずれて下の雪まで見える。もう一枚、左右を返して続ける。 */}
+      <image href={A(`snow-${t}`)} x={-640} y={918} width={860} height={268} transform="scale(-1 1)" data-ridge-snow="" />
     </>
   );
   return (
     <g className="ww-ridge" opacity={0}>
       <g className="ww-l-ridge">
-        <g className="ww-climb">
+        <g className="ww-climb"><g className="ww-crest">
           <g>{land("dusk")}</g>
           <g className="ww-ridge-eve" opacity={0}>{land("eve")}</g>
           <g className="ww-walkers" opacity={0}>
@@ -194,7 +203,7 @@ function Ridge(): ReactElement {
               );
             })}
           </g>
-        </g>
+        </g></g>
       </g>
     </g>
   );
@@ -237,7 +246,7 @@ export function WolfWorld(): ReactElement {
       {sky("dusk")}
       {sky("eve")}
       {sky("night")}
-      <g className="ww-l-sky">
+      <g>
         <g className="ww-stars-a" opacity={0}>{starsOf(10, 5)}</g>
         <g className="ww-stars-b" opacity={0}>{starsOf(34, 17)}</g>
         <g className="ww-moon-show" opacity={0}>
@@ -358,7 +367,7 @@ export function buildWolfScene(gsap: Gsap, root: Element, tl: Tween, loops = tru
 
 /**
  * カメラ：世界の点 (px, py) を画面の (sx, sy) に、倍率 s で。奥の層ほど動きを小さく（割合 d）。場所（昼の谷・尾根・夜の谷）ごとに
- * 別のカメラを持ち、場所が替わるときに前の場所の構図を引きずらない。空（星と月）は、いつもいちばん遠い層として一緒に動く。
+ * 別のカメラを持ち、場所が替わるときに前の場所の構図を引きずらない。空（星と月）は果てしなく遠いので、寄っても引いても動かさない。
  */
 const PLACES = {
   day: [[".ww-vd .ww-l-far", 0.42], [".ww-vd .ww-l-mid", 1], [".ww-vd .ww-l-near", 1.35]],
@@ -368,15 +377,14 @@ const PLACES = {
 type Place = keyof typeof PLACES;
 type Cam = { px: number; py: number; sx: number; sy: number; s: number };
 const WIDE: Cam = { px: 200, py: 430, sx: 200, sy: 430, s: 1 };
-const SKY_DEPTH = 0.03;
 /** 拡大の中心は初めに一度だけ決める（途中で決め直すと、gsap がそれまでの位置を保とうとしてずれる）。 */
 function placeCameras(tl: Tween) {
-  tl.set([...Object.values(PLACES).flatMap((ls) => ls.map(([sel]) => sel)), ".ww-l-sky"], { scale: 1, x: 0, y: 0, svgOrigin: "200 430" }, 0);
+  tl.set(Object.values(PLACES).flatMap((ls) => ls.map(([sel]) => sel)), { scale: 1, x: 0, y: 0, svgOrigin: "200 430" }, 0);
 }
 function camera(tl: Tween, place: Place, at: number, c: Cam, duration: number) {
   const x = c.sx - 200 - c.s * (c.px - 200);
   const y = c.sy - 430 - c.s * (c.py - 430);
-  for (const [layer, d] of [...PLACES[place], [".ww-l-sky", SKY_DEPTH] as const]) tl.to(layer, { scale: 1 + (c.s - 1) * d, x: x * d, y: y * d, duration, ease: "sine.inOut" }, at);
+  for (const [layer, d] of PLACES[place]) tl.to(layer, { scale: 1 + (c.s - 1) * d, x: x * d, y: y * d, duration, ease: "sine.inOut" }, at);
 }
 
 /** 背の低い画面で、絵（400×860）の上下が切れる長さ（片側、絵の単位）。5 ページの月を操作ボタンの下へ、群れを額縁の中へ収めるのに使う。 */
@@ -420,8 +428,9 @@ function day(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
   // 2 群れの端の若いオオカミへ。起きて、雪をほる。仲間はうしろで休んだまま。
   const p2 = pageClock(cueAt, 1, 1.0);
   camera(tl, "day", p2.at(-0.7), { px: 148, py: 704, sx: 186, sy: 640, s: 3.5 }, p2.dur(1.7));
-  fade(".ww-digger", 1, p2.at(-0.3), p2.dur(0.4));
-  fade(".ww-rest-a", 0, p2.at(-0.1), p2.dur(0.4));
+  // 丸まった姿と掘る姿の重なりは短く。
+  fade(".ww-digger", 1, p2.at(-0.2), p2.dur(0.16));
+  fade(".ww-rest-a", 0, p2.at(-0.12), p2.dur(0.14));
   // 「ざく、」「ざく。」：前足で掻くのに合わせて、体が小さく沈む。
   [p2.cue(0, 1), p2.cue(1, 1.7)].forEach((t) => tl.to(".ww-dig-move", { keyframes: { y: [0, 1.1, 0], x: [0, -0.7, 0] }, duration: p2.dur(0.4), ease: "sine.inOut" }, t));
   // 「わかいオオカミが、雪をほります。」で鼻先を雪に入れ、「鼻の先まで、」で顔を上げる。
@@ -431,22 +440,33 @@ function day(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
   fade(".ww-dig", 0, bury + p2.dur(0.15), p2.dur(0.2));
   fade(".ww-lift", 1, lift, p2.dur(0.25));
   fade(".ww-bury", 0, lift + p2.dur(0.15), p2.dur(0.2));
+  tl.fromTo(
+    ".ww-crumb",
+    { autoAlpha: 0, y: 0 },
+    { keyframes: [{ autoAlpha: 1, y: 1, duration: p2.dur(0.25) }, { y: 20, duration: p2.dur(0.9), ease: "power1.in" }, { autoAlpha: 0, y: 25, duration: p2.dur(0.25) }], stagger: p2.dur(0.32) },
+    lift + p2.dur(0.35),
+  );
 }
 
 /** 3 ページ：夕ぐれの斜面をのぼり、尾根の上に出ると、むこうの月が見えてくる。誰も頭を上げない。 */
 function climb(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
   const p = pageClock(cueAt, 2, 1.6);
   const top = p.cue(1, 6.4, -0.2);
-  const from = p.at(2.6); // 1 行目を読む間は、まだ斜面。月は行が消えてから見えてくる。
-  fade(".ww-ridge", 1, p.at(-0.7), p.dur(0.9));
+  // 場面が見えた時から歩いている。初めはゆっくりのぼり、1 行目が消えるころから尾根の線が下がって、月が見えてくる。
+  const from = p.at(-0.7);
+  const crest = p.at(5.0);
+  // 谷の群れが斜面に隠れきってから、歩く群れを出す（大きい若いオオカミと小さい群れを同時に見せない）。
+  fade(".ww-ridge", 1, p.at(-0.7), p.dur(0.55));
   fade(".ww-sky-dusk", 1, p.at(-0.7), p.dur(1.2));
   fade(".ww-vd", 0, p.at(0.25), p.dur(0.1));
-  tl.set(".ww-walkers", { autoAlpha: 1 }, p.at(-0.71));
+  fade(".ww-walkers", 1, p.at(-0.15), p.dur(0.35));
   // 月は初めから尾根のむこうにある（動かさない）。斜面が下がる（見る位置が上がる）ことで見えてくる。
   tl.set(".ww-moon-show", { autoAlpha: 1 }, p.at(0.3));
-  tl.fromTo(".ww-climb", { y: -205 }, { y: 0, duration: top - from, ease: "sine.inOut" }, from);
-  tl.fromTo(".ww-walk", { x: -150, y: 118 }, { x: 0, y: 0, duration: top - from, ease: "sine.inOut" }, from);
-  tl.to(".ww-step", { keyframes: { y: [0, -1.6, 0, -1.6, 0, -1.6, 0, -1.6, 0] }, duration: top - from, ease: "none" }, from);
+  tl.fromTo(".ww-climb", { y: -95 }, { y: 0, duration: top - from, ease: "sine.out" }, from);
+  tl.fromTo(".ww-crest", { y: -110 }, { y: 0, duration: top - crest, ease: "sine.inOut" }, crest);
+  // 歩いて見えるよう、横に大きく、縦は少し。
+  tl.fromTo(".ww-walk", { x: -230, y: 44 }, { x: 0, y: 0, duration: top - from, ease: "sine.out" }, from);
+  tl.to(".ww-step", { keyframes: { y: Array.from({ length: 29 }, (_, i) => (i % 2 ? -1.5 : 0)) }, duration: top - from, ease: "none", stagger: p.dur(0.11) }, from);
   // 尾根の上で立ち止まる。
   fade(".ww-standers", 1, top + p.dur(0.3), p.dur(0.5));
   fade(".ww-walkers", 0, top + p.dur(0.6), p.dur(0.4));
@@ -454,29 +474,32 @@ function climb(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
 
 /** 4 ページ：宵。ひとつ、またひとつと頭を上げ、若いオオカミが加わり、群れを引いて作品名。そのあと一頭ずつ頭を下ろす。 */
 function chorus(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
-  const p = pageClock(cueAt, 3, 2.6);
+  const p = pageClock(cueAt, 3, T.intro4);
   fade(".ww-sky-eve", 1, p.at(-0.8), p.dur(1.8));
   fade(".ww-ridge-eve", 1, p.at(-0.8), p.dur(1.8));
   fade(".ww-stars-a", 0.8, p.at(0), p.dur(1.8));
   // 時間がたって月の位置が変わる（昇るところは見せない。溶けて、東寄りの空に現れる）。このあと 4 ページの間は動かさない。
-  fade(".ww-moon-show", 0, p.at(-0.8), p.dur(0.7));
-  tl.set(".ww-moon", { attr: { transform: MOON_AT.eve } }, p.at(-0.05));
-  fade(".ww-moon-show", 1, p.at(0), p.dur(1.0));
+  fade(".ww-moon-show", 0, p.at(-0.5), p.dur(0.45));
+  tl.set(".ww-moon", { attr: { transform: MOON_AT.eve } }, p.at(-0.04));
+  fade(".ww-moon-show", 1, p.at(-0.03), p.dur(0.7));
   const y = { py: 560, sy: 632, s: 2 };
-  camera(tl, "ridge", p.at(-0.4), { px: 120, sx: 190, ...y }, p.dur(1.8));
+  // 空の色と月が替わりきってから、群れに寄る（同時に起こさない）。
+  camera(tl, "ridge", p.at(1.0), { px: 120, sx: 190, ...y }, p.dur(1.7));
   const raise = (k: Wolf, at: number) => {
     // 遠吠えの絵を重ねてから立ち姿を消す（半分ずつ溶かすと胴が薄く見えるため）。
     fade(`.ww-howl-${k}`, 1, at, p.dur(0.35));
     fade(`.ww-stand-${k}`, 0, at + p.dur(0.25), p.dur(0.2));
+    puff(k, at + p.dur(0.3));
+  };
+  const puff = (k: Wolf, at: number) =>
     tl.fromTo(
       `.ww-puff-${k}`,
       { autoAlpha: 0, scale: 0.4, x: 0, y: 0, transformOrigin: "50% 50%" },
       { keyframes: [{ autoAlpha: 0.55, scale: 1.1, x: 3, y: -1.5, duration: p.dur(0.9) }, { autoAlpha: 0, scale: 2.1, x: 8, y: -4, duration: p.dur(1.5) }], ease: "sine.out" },
-      at + p.dur(0.3),
+      at,
     );
-  };
   // 最初の一頭は、言葉より先に。
-  raise("b", p.cue(0, 2.6, -1.0));
+  raise("b", p.cue(0, T.intro4, -1.0));
   raise("e", p.cue(1, 4, 0));
   raise("d", p.cue(2, 4.9, 0));
   camera(tl, "ridge", p.cue(2, 4.9, 0.3), { px: 286, sx: 200, ...y }, p.dur(1.9));
@@ -485,8 +508,13 @@ function chorus(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
   raise("a", p.cue(3, 9.4, -1.0));
   // 声がいちばん重なった所で、群れ全体へ引く。約 1 秒おいて作品名。
   camera(tl, "ridge", p.cue(4, 14, -T.chorus), { px: 200, py: 560, sx: 200, sy: 600, s: 1.06 }, p.dur(T.chorus - 1));
+  // 声の重なっている間、二度目の息（時刻をずらして。全員同時にはしない）。
+  puff("c", p.cue(3, 9.4, 1.4));
+  puff("f", p.cue(3, 9.4, 3.3));
+  puff("b", p.cue(3, 9.4, 6.0));
+  puff("a", p.cue(3, 9.4, 7.3));
   LOWER_ORDER.forEach((k, i) => {
-    const at = p.cue(4, 14, 1.3 + i * 0.42);
+    const at = p.cue(3, 9.4, LOWER_AT[i]);
     fade(`.ww-stand-${k}`, 1, at, p.dur(0.3));
     fade(`.ww-howl-${k}`, 0, at + p.dur(0.2), p.dur(0.3));
   });
@@ -494,18 +522,22 @@ function chorus(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
 
 /** 5 ページ：夜更けの谷（1 ページと同じ所・同じ向き）。2 頭に寄り、文が消えてから谷へ引いて終わる。 */
 function night(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
-  const p = pageClock(cueAt, 4, 2.6);
+  const p = pageClock(cueAt, 4, T.intro5);
   const cut = cutOff();
   const valley: Cam = { ...WIDE, sy: WIDE.sy - cut * 0.4 };
-  camera(tl, "night", p.at(-0.72), valley, 0.002);
-  fade(".ww-vn", 1, p.at(-0.7), p.dur(1.4));
-  fade(".ww-sky-night", 1, p.at(-0.7), p.dur(1.8));
-  fade(".ww-ridge", 0, p.at(0.72), p.dur(0.1));
-  fade(".ww-stars-b", 0.75, p.at(-0.2), p.dur(1.8));
-  fade(".ww-moon-show", 0, p.at(-0.7), p.dur(0.7));
-  tl.set(".ww-moon", { attr: { transform: MOON_AT.night(cut) } }, p.at(0.02));
-  tl.set(".ww-moon-tint", { autoAlpha: 0.34 }, p.at(0.02));
-  fade(".ww-moon-show", 1, p.at(0.1), p.dur(1.2));
+  camera(tl, "night", p.at(-0.05), valley, 0.002);
+  // 声がやんだ尾根を絵だけで見せたあと（4 ページの picture）、立つ群れが先に消え、夜の雪と空だけになってから、眠る群れが現れる。
+  // 二つの群れは同時に見せない（若いオオカミが二頭いるように見えないように）。
+  fade(".ww-standers", 0, p.at(0), p.dur(0.6));
+  fade(".ww-vn", 1, p.at(0.5), p.dur(1.2));
+  fade(".ww-sky-night", 1, p.at(0.3), p.dur(1.6));
+  fade(".ww-ridge", 0, p.at(1.72), p.dur(0.1));
+  fade(".ww-vn-pack", 1, p.at(2.0), p.dur(0.9));
+  fade(".ww-stars-b", 0.75, p.at(0.6), p.dur(1.6));
+  fade(".ww-moon-show", 0, p.at(0.2), p.dur(0.6));
+  tl.set(".ww-moon", { attr: { transform: MOON_AT.night(cut) } }, p.at(0.84));
+  tl.set(".ww-moon-tint", { autoAlpha: 0.34 }, p.at(0.84));
+  fade(".ww-moon-show", 1, p.at(0.88), p.dur(0.9));
   const pair = p.cue(1, 9, -1.5);
   camera(tl, "night", pair, { px: PAIR.x, py: PAIR.y, sx: 204, sy: 650, s: 2.45 }, p.dur(2.4));
   // 最後の節を読み終えて文が消えはじめてから、引く。額縁はそのあと（wolfDirection の frameGap）。

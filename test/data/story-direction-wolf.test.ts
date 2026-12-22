@@ -34,6 +34,9 @@ const at = (beat: number) => tl.time(beat);
 const wolves = HOWL_ORDER;
 const howling = () => wolves.filter((k) => seen(`.ww-howl-${k}`) > 0.5);
 const moon = () => host.querySelector(".ww-moon")!.getAttribute("transform");
+const shift = (sel: string, axis = "y") => Number(gsap.getProperty(host.querySelector(sel), axis));
+/** ページ i の区間の頭から sec 秒の拍。 */
+const sec = (i: number, t: number) => segBeat(plan, i, t);
 /** ページの区間（文が消えはじめるまで）の頭と終わりの拍。 */
 const segEnd = (i: number) => segBeat(plan, i, plan.times[i].fadeStart);
 
@@ -85,7 +88,7 @@ describe("ウルフムーンの場面", () => {
     expect([...states]).toHaveLength(1);
   });
   it("3 ページの月は昇らない：位置はそのまま、斜面が下がって見えてくる。文「そのむこうに」より先", () => {
-    const y = () => Number(gsap.getProperty(host.querySelector(".ww-climb"), "y"));
+    const y = () => shift(".ww-climb") + shift(".ww-crest");
     at(cueAt[102][0] + 0.03);
     const [m0, y0] = [moon(), y()];
     at(cueAt[2][1]);
@@ -107,6 +110,72 @@ describe("ウルフムーンの場面", () => {
       expect(puff).toBeGreaterThan(Number(img.getAttribute("x")) + 74 * 0.55);
     }
     expect(mx).toBeLessThan(200);
+  });
+  it("3 ページは見えた時から歩いている（止まった群れを見せない）。横の動きが縦より大きく、雪は画面の下まである（12/22 外部レビュー 1・2・7）", () => {
+    const T = plan.times[2];
+    const x = () => shift(".ww-walk", "x");
+    const topAt = T.chars.findIndex((c) => c.at > T.chars[0].out!);
+    let last = Number.NaN;
+    // 尾根が見えきってから、のぼりきる 1 秒前まで、0.5 秒ごとに必ず進む（6 単位＝体の 1 割より多く）
+    for (let t = T.textStart - plan.pages[2].intro + 0.3; t < T.chars[topAt].at - 2; t += 0.5) {
+      at(sec(2, t));
+      if (!Number.isNaN(last)) expect(x() - last, `${t.toFixed(1)} 秒`).toBeGreaterThan(4);
+      last = x();
+      const low = Math.max(...[...host.querySelectorAll('.ww-ridge > g [data-ridge-snow]')].map((e) => Number(e.getAttribute("y")) + Number(e.getAttribute("height"))));
+      expect(low + shift(".ww-climb") + shift(".ww-crest")).toBeGreaterThan(860);
+    }
+    at(sec(2, T.textStart - plan.pages[2].intro));
+    const [x0, y0] = [x(), shift(".ww-walk")];
+    expect(Math.abs(x0)).toBeGreaterThan(3 * Math.abs(y0));
+  });
+  it("立つ群れと眠る群れは、同時に見えない。声がやんで作品名も消えたあと、群れだけを 1.5 秒以上見せる（外部レビュー 3・4）", () => {
+    for (let b = 3.5; b <= 4.6; b += 0.002) {
+      at(b);
+      expect(Math.min(seen(".ww-standers"), seen("[data-wolf-pair]")), `拍 ${b.toFixed(3)}`).toBeLessThan(0.02);
+      if (seen(".ww-standers") > 0.02 && b > 3.79) expect(seen(".ww-vn")).toBeLessThan(0.2);
+    }
+    // 2→3 ページ：大きく見えている若いオオカミは、斜面に隠れきってから、歩く群れが出る
+    for (let b = 1.75; b <= 2.1; b += 0.002) {
+      at(b);
+      expect(Math.min(seen(".ww-walkers"), 1 - seen(".ww-ridge")), `拍 ${b.toFixed(3)}`).toBeLessThan(0.02);
+    }
+    // 4 ページの文が消えきった時刻から 1.5 秒：まだ全員が立ち、誰も頭を上げていない
+    const gone = plan.pages[3].fadeOut;
+    for (const t of [0.1, 1.5]) {
+      at(sec(4, gone + t));
+      expect(howling()).toEqual([]);
+      expect(seen(".ww-standers")).toBeGreaterThan(0.98);
+    }
+  });
+  it("頭を下ろす時刻は、作品名の出る時刻と独立（作品名を動かしても変わらない）。間は等しくない（外部レビュー 5）", () => {
+    const downs = (cue: Record<number, number[]>) => {
+      const h = document.createElement("div");
+      h.innerHTML = renderToStaticMarkup(createElement(scene.World));
+      const t = gsap.timeline({ paused: true });
+      scene.build(gsap as never, h, t as never, false, cue);
+      const got = wolves.map((k) => t.getChildren().filter((c) => (c.targets?.() ?? []).some((e: Element) => e.classList?.contains(`ww-stand-${k}`))).at(-1)!.startTime());
+      t.kill();
+      return got;
+    };
+    // gsap は文書の中の要素を選ぶので、組み直したものも host の要素を指す。比べるのは始まりの時刻だけ。
+    const a = downs(cueAt);
+    const b = downs({ ...cueAt, 3: [...cueAt[3].slice(0, 4), cueAt[3][4] - 0.03] });
+    expect(b).toEqual(a);
+    const gaps = [...a].sort((p, q) => p - q).flatMap((v, i, all) => (i ? [v - all[i - 1]] : []));
+    expect(Math.max(...gaps)).toBeGreaterThan(1.5 * Math.min(...gaps));
+  });
+  it("5 ページで寄っても引いても、月は動かない（外部レビュー 12）", () => {
+    const where = () => {
+      let y = 0;
+      for (let e = host.querySelector(".ww-moon")!.parentElement; e && e !== host; e = e.parentElement) y += Number(gsap.getProperty(e, "y")) || 0;
+      return `${moon()}|${y}`;
+    };
+    at(cueAt[4][0]);
+    const w = where();
+    at(cueAt[4][2]);
+    expect(where()).toBe(w);
+    at(4.99);
+    expect(where()).toBe(w);
   });
   it("群れはいつも 6 頭：昼の谷・尾根・夜の谷（寄りそう 2 頭は一枚の絵）", () => {
     const n = (sel: string) => host.querySelectorAll(sel).length;
