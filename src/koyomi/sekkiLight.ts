@@ -76,9 +76,9 @@ export const SEKKI_LIGHT: Readonly<Record<string, SekkiLight>> = {
     sources: [NAO_HAKUMEI],
   },
   夏至: {
-    head: "梅雨の晴れ間の、真昼",
+    head: "雲の切れた、真昼",
     scene: [
-      "雲が切れて、足もとに影が落ちました。",
+      "足もとに、影が落ちました。",
       "靴のまわりに、小さく収まっています。",
     ],
     find: ["冬至の日、細い道を越えていた、同じ人の影です。", "梅雨の雲の下で、見ないまま過ぎる年もあります。"],
