@@ -315,7 +315,7 @@ export const SEKKI_LIGHT: Readonly<Record<string, SekkiLight>> = {
     ],
     find: ["厚い靴下まで、昼すぎには乾いていました。"],
     turn: "あの雲の下では、雪が降っています。",
-    art: { file: "sekki-taisetsu", alt: "よく晴れた空の下、白い布と厚い毛の靴下が風に揺れている。遠くの山に白い雲がかかる", credit: "ChatGPT（AI 生成）" },
+    art: { file: "sekki-taisetsu", alt: "よく晴れた空の下、白い布と厚い毛の靴下が風に揺れている。遠くの山なみの上に、白い雲が横に長くかかる", credit: "ChatGPT（AI 生成）" },
     sources: [JMA_KIDS_FUYU],
     place: true,
   },
