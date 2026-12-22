@@ -97,6 +97,8 @@ export const OUTSIDE: readonly Outside[] = [
   { at: "shared/claims/solstice.ts#solsticeClaimOf", label: "朝と夕方の折り返し（冬至のころ）", kinds: ["calendar"], els: ["calendar"], role: "source" },
   { at: "shared/koyomiSeason.ts#koyomiSeasonOf", label: "暦の季節（二十四節気）", kinds: ["calendar"], els: ["calendar"], role: "source" },
   { at: "shared/seasonCalendar.ts#seasonOf", label: "気象の季節（3 か月）", kinds: ["calendar"], els: ["calendar"], role: "source" },
+  { at: "shared/words/share.ts#shareOf", label: "日数の割合（数えの答えから。分母は確かめられた日と期間全体の 2 つ、言い方は SHARE_WORDS）", kinds: ["count"], els: ["rain"], role: "source" },
+  { at: "shared/dayKinds.ts#tallyKinds", label: "日の天気の種類ごとの日数（概況の初めの言葉で 晴れ・くもり・雨・雪。いちばん多かった天気の言い方は MOST_KIND_WORDS）", kinds: ["count"], els: ["weather"], role: "source" },
   { at: "shared/seasonHistory.ts#seasonMonths", label: "季節の月（seasonOf と同じことをもう一度書いている：K9）", kinds: ["calendar"], els: ["calendar"], role: "copy", to: "shared/seasonCalendar.ts#seasonOf" },
   { at: "shared/insights/month.ts#trendOf", label: "最近の気温の傾向", kinds: ["trend"], els: ["temp"], role: "copy", to: "未定（傾向の型 A24 を調べてから）" },
   { at: "shared/insights/month.ts#aheadOf", label: "この先の気温の傾向", kinds: ["trend"], els: ["temp"], role: "copy", to: "未定（傾向の型 A24 を調べてから）" },
