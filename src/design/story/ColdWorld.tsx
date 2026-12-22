@@ -58,6 +58,11 @@ const SKY = {
   /** 夜明け（9ページ）。 */
   dawn: ["#2f4a86", "#7891c4", "#dcb8b0", "#f2d3b6"],
 };
+/**
+ * 幹の光（日・月・夕方・夜明け）をかける横の範囲：二股の枝が画面の上へ出る所まで。明るさの向きは幹の幅で決め（グラデーションの x1・x2）、
+ * 範囲の端では切らない（12/22 実機：7ページの二股の左で、月明かりが幹の幅の四角のまま縦にまっすぐ切れていた）。
+ */
+const BARK_LIGHT = { x: 20, w: 310 };
 /** 平たい面の色（昼の色。夕方・夜は .cw-shade を重ねて沈める）。 */
 const C = {
   ridge: "#8796c4",
@@ -475,19 +480,19 @@ export function ColdWorld(): ReactElement {
         </filter>
         {/* 光を受けた世界（第3次品質改善）。幹の形の切り抜き、月の側（左）が明るい樹皮、日の側の暖色、月明かりの雪面（幹は抜く）。 */}
         {/* 幹の光は、描き込んだ幹（穴なし・穴・二股）の形と、上へのびる枝の形で切る（二股の所で光が途切れないように）。 */}
-        <mask id="cw-trunk-light-mask" maskUnits="userSpaceOnUse" x={BIRCH.x - 60} y={-340} width={180} height={1060} style={ALPHA_MASK}>
+        <mask id="cw-trunk-light-mask" maskUnits="userSpaceOnUse" x={BARK_LIGHT.x} y={-340} width={BARK_LIGHT.w} height={1060} style={ALPHA_MASK}>
           <path d={TRUNK3_D} fill="#ffffff" />
           <image href={A("trunk-plain")} x={PLAIN_IMG.x} y={PLAIN_IMG.y} width={PLAIN_IMG.w} height={PLAIN_IMG.h} />
           <image href={A("trunk-hole")} x={TRUNK_IMG.x} y={TRUNK_IMG.y} width={TRUNK_IMG.w} height={TRUNK_IMG.h} mask="url(#cw-trunk-mask)" />
           <image href={A("trunk-fork")} x={FORK_IMG.x} y={FORK_IMG.y} width={FORK_IMG.w} height={FORK_IMG.h} mask="url(#cw-fork-mask)" />
         </mask>
-        <linearGradient id="cw-bark-moon-g" x1="0" y1="0" x2="1" y2="0">
+        <linearGradient id="cw-bark-moon-g" gradientUnits="userSpaceOnUse" x1={BIRCH.x - 40} y1="0" x2={BIRCH.x + 80} y2="0">
           <stop offset="0" stopColor="#dfe8fb" stopOpacity={0.95} />
           <stop offset="0.45" stopColor="#c6d3ef" stopOpacity={0.35} />
           <stop offset="0.75" stopColor="#c6d3ef" stopOpacity={0} />
         </linearGradient>
         {/* 4P の夕方：日の沈む左が明るく、右（字の列の側）の樹皮は青いかげに。 */}
-        <linearGradient id="cw-bark-dusk-g" x1="0" y1="0" x2="1" y2="0">
+        <linearGradient id="cw-bark-dusk-g" gradientUnits="userSpaceOnUse" x1={BIRCH.x - 40} y1="0" x2={BIRCH.x + 80} y2="0">
           {/* 円筒の幹：光の面から陰へゆるやかに。右の縁には雪面からの弱い照り返し（陰を少し浅く、青く）。 */}
           <stop offset="0.14" stopColor="#1b2352" stopOpacity={0} />
           <stop offset="0.27" stopColor="#1b2352" stopOpacity={0.3} />
@@ -495,7 +500,7 @@ export function ColdWorld(): ReactElement {
           <stop offset="0.5" stopColor="#1b2352" stopOpacity={0.8} />
           <stop offset="0.58" stopColor="#2a3a72" stopOpacity={0.58} />
         </linearGradient>
-        <linearGradient id="cw-bark-sun-g" x1="0" y1="0" x2="1" y2="0">
+        <linearGradient id="cw-bark-sun-g" gradientUnits="userSpaceOnUse" x1={BIRCH.x - 40} y1="0" x2={BIRCH.x + 80} y2="0">
           <stop offset="0" stopColor="#f2c79a" stopOpacity={0.9} />
           <stop offset="0.28" stopColor="#f2c79a" stopOpacity={0.25} />
           <stop offset="0.5" stopColor="#f2c79a" stopOpacity={0} />
@@ -602,7 +607,7 @@ export function ColdWorld(): ReactElement {
           <stop offset="0.7" stopColor="#efd4d6" stopOpacity={0.4} />
           <stop offset="1" stopColor="#efd4d6" stopOpacity={0.1} />
         </linearGradient>
-        <linearGradient id="cw-bark-dawn-g" x1="1" y1="0" x2="0" y2="0">
+        <linearGradient id="cw-bark-dawn-g" gradientUnits="userSpaceOnUse" x1={BIRCH.x + 60} y1="0" x2={BIRCH.x - 60} y2="0">
           <stop offset="0" stopColor="#f5c3bb" stopOpacity={0.9} />
           <stop offset="0.35" stopColor="#f5c3bb" stopOpacity={0.3} />
           <stop offset="0.6" stopColor="#f5c3bb" stopOpacity={0} />
@@ -861,10 +866,10 @@ export function ColdWorld(): ReactElement {
           <rect className="cw-snowlit" x={-300} y={600} width={1000} height={700} fill="url(#cw-snowlit-g)" mask="url(#cw-snowlit-mask)" opacity={0} style={{ mixBlendMode: "screen" }} />
           {/* 第3次：樹皮に当たる光。昼は低い日の暖色、夜は月の側の青白い光（幹の形で切る）。 */}
           <g mask="url(#cw-trunk-light-mask)">
-            <rect className="cw-bark-sun" x={BIRCH.x - 40} y={-320} width={120} height={1020} fill="url(#cw-bark-sun-g)" opacity={0} style={{ mixBlendMode: "overlay" }} />
-            <rect className="cw-bark-moon" x={BIRCH.x - 40} y={-320} width={120} height={1020} fill="url(#cw-bark-moon-g)" opacity={0} style={{ mixBlendMode: "screen" }} />
-            <rect className="cw-bark-dusk" x={BIRCH.x - 40} y={-320} width={120} height={1020} fill="url(#cw-bark-dusk-g)" opacity={0} />
-            <rect className="cw-bark-dawn" x={BIRCH.x - 60} y={-320} width={120} height={1020} fill="url(#cw-bark-dawn-g)" opacity={0} style={{ mixBlendMode: "soft-light" }} />
+            <rect className="cw-bark-sun" x={BARK_LIGHT.x} y={-320} width={BARK_LIGHT.w} height={1020} fill="url(#cw-bark-sun-g)" opacity={0} style={{ mixBlendMode: "overlay" }} />
+            <rect className="cw-bark-moon" x={BARK_LIGHT.x} y={-320} width={BARK_LIGHT.w} height={1020} fill="url(#cw-bark-moon-g)" opacity={0} style={{ mixBlendMode: "screen" }} />
+            <rect className="cw-bark-dusk" x={BARK_LIGHT.x} y={-320} width={BARK_LIGHT.w} height={1020} fill="url(#cw-bark-dusk-g)" opacity={0} />
+            <rect className="cw-bark-dawn" x={BARK_LIGHT.x} y={-320} width={BARK_LIGHT.w} height={1020} fill="url(#cw-bark-dawn-g)" opacity={0} style={{ mixBlendMode: "soft-light" }} />
             {/* 3P：種をしまう樹皮のすきまのまわりだけ、ほんのり暖色。 */}
             <ellipse className="cw-bark-seedwarm" cx={SEED.at[0] + 8} cy={SEED.at[1]} rx={16} ry={22} fill="url(#cw-warm-g)" opacity={0} style={{ mixBlendMode: "soft-light" }} />
           </g>

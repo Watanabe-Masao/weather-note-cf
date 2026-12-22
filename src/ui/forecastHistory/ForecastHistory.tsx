@@ -10,7 +10,8 @@ import { hoursStateOf } from "../../data/dayStates";
 import { type ReactNode, useMemo, useState } from "react";
 import { addDays } from "../../../shared/dates";
 import { ForecastHistory as Model, hourOf, issueLabel, leadLabel, oneSource, type Slot } from "../../../shared/forecastHistoryModel";
-import { type IssueInput, issueInsights, type IssueSlot, pick } from "../../../shared/insights";
+import { type ActualRange, actualRange, forecastFact } from "../../../shared/forecastCompare";
+import { type ActualValue, type IssueInput, issueInsights, type IssueSlot, pick } from "../../../shared/insights";
 import { InsightList } from "../InsightList";
 import type { WeatherStore } from "../../data/store";
 import { Chip } from "../kit";
@@ -126,6 +127,10 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
   };
 
   // 結論の文（11/30、提案書 14.3）：選んでいる発表（なぞっている間の発表ではなく、離して選んだ発表）と実績。
+  // 予報と比べる実績（12/20 段階 3）：週間は日の値、府県の時間帯は毎正時の値と日の値ではさんだ幅（shared/forecastCompare.ts）。
+  const hourRows = hours?.state === "ready" ? hours.rows : null;
+  const rangeOf = (s: Slot, f: "max" | "min") => actualRange(forecastFact(s, f, { day: date, station }), dayRow, hourRows);
+  const valueOf = (r: ActualRange): ActualValue | null => (r.state === "exact" ? r.v : r.state === "bounded" ? { lo: r.lo, hi: r.hi } : null);
   const today = jstNow().slice(0, 10);
   const when: IssueInput["when"] = date < today ? "past" : date === today ? "today" : "ahead";
   const temps = (a?.hours ?? []).filter((x) => x.temp != null);
@@ -135,7 +140,7 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
       when,
       slots: slots.filter((s) => s.state === "ok" && s.values).map(issueSlot),
       focus: rainSlot ? issueSlot(rainSlot) : null,
-      actual: when === "past" && rainSlot ? rangedTemps(rainSlot.kind, a, aPrev) : null,
+      actual: when === "past" && rainSlot ? { max: valueOf(rangeOf(rainSlot, "max")), min: valueOf(rangeOf(rainSlot, "min")) } : null,
       actualMaxOf: when === "past" ? { VPFD51: rangedTemps("VPFD51", a, aPrev).max, VPFW50: a?.max ?? null } : {},
       soFar: when === "today" && temps.length ? { upTo: Math.max(...temps.map((x) => x.h)), max: Math.max(...temps.map((x) => x.temp!)) } : null,
       changes: { temp: all2.filter((c) => /^(max|min)/.test(c.kind)).length, rain: all2.filter((c) => /^(rain|pop)/.test(c.kind)).length, pairs },
@@ -157,7 +162,7 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
             slots={slots}
             day={date}
             station={station}
-            actual={when === "past" && a ? (kind) => rangedTemps(kind, a, aPrev) : undefined}
+            actual={when === "past" && a ? (fact) => actualRange(fact, dayRow, hourRows) : undefined}
             rain={when === "past" && dayRow && dayRow.type !== "forecast" && typeof dayRow.rain === "number" ? dayRow.rain : null}
             icon={dayRow && dayRow.type !== "forecast" ? <DayWeatherIcon row={dayRow} station={station} size={FIGURE.issueTable.icon} /> : null}
             label="予報を出した日ごとの天気・最高・最低・降水確率"
@@ -170,7 +175,7 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
       <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} rainAt={rainAtPoint} />
       {pointEmpty && <p className="fh-note">この時点の発表を確かめられません（保存している記録に、この時刻までの発表がない）。</p>}
       {focusSlot && (
-        <SplitHeader s={focusSlot} slots={slots} day={date} a={a} aPrev={aPrev} station={station} hoursState={hoursStateOf(store, station, date)} when={when} dayIcon={dayRow && dayRow.type !== "forecast" ? <DayWeatherIcon row={dayRow} station={station} size={FIGURE.issueTable.icon} compound /> : null} />
+        <SplitHeader s={focusSlot} slots={slots} day={date} a={a} aPrev={aPrev} ranges={when === "past" ? { max: rangeOf(focusSlot, "max"), min: rangeOf(focusSlot, "min") } : null} station={station} hoursState={hoursStateOf(store, station, date)} when={when} dayIcon={dayRow && dayRow.type !== "forecast" ? <DayWeatherIcon row={dayRow} station={station} size={FIGURE.issueTable.icon} compound /> : null} />
       )}
       {point && pointLatest && corrected(pointLatest) && focusSlot?.key === pointLatest.key && (
         <p className="fh-note">この発表には訂正があり、上は今の版の値です。訂正がいつ出たかは記録に無いので、この時点で見えていた値かは言い切れません。</p>

@@ -1,0 +1,280 @@
+/* 見出しの下の 1 行と暦のカレンダー（src/koyomi/、12/21）。字・余白・線・角はデザインシステムの段だけ。 */
+
+/* 見出しの下の 1 行：左にどこの天気か、右に今の節気（添え書きの重さ、色なし）。 */
+.head-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
+  min-width: 0;
+}
+.head-line .place-line { margin: 0; flex: none; }
+.koyomi-line {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--size-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.koyomi-line-kind { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-line-text { overflow: hidden; text-overflow: ellipsis; }
+.koyomi-line-go { color: var(--ink-tertiary); }
+/* 押せる範囲は見た目のまま縦に 44（design-system 4.2）。 */
+.koyomi-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(100%, var(--tap-min));
+  transform: translateY(-50%);
+}
+
+/* 1 年のあらまし */
+.koyomi-band { margin: 0 0 var(--space-6); }
+.koyomi-band svg { display: block; width: 100%; height: auto; overflow: visible; }
+.koyomi-band-label, .koyomi-band-month { font-size: var(--size-xs); fill: var(--ink-tertiary); }
+.koyomi-band-page { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
+.koyomi-band-today { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
+.koyomi-band figcaption { display: grid; gap: var(--space-1); margin-top: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); }
+.koyomi-legend { display: flex; gap: var(--space-4); }
+.koyomi-legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.koyomi-legend i { width: 10px; height: 10px; border-radius: var(--radius-tick); }
+
+/* 365 日のますの塗り */
+.koyomi-same { opacity: 0.5; } /* 2 つの季節が同じ日は控えめに（暦が先に次の季節へ進んだ日が目に入るため） */
+.koyomi-meteo { filter: saturate(0.8); }
+.koyomi-differ { fill: none; stroke: var(--ink-primary); stroke-width: var(--stroke-hair); }
+.koyomi-today { fill: none; stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
+.koyomi-dot { fill: var(--ink-primary); stroke: var(--surface-base); stroke-width: var(--stroke-hair); }
+
+.koyomi-hit { fill: transparent; }
+.koyomi-source { margin-top: var(--space-4); }
+
+/* 「もっと知る」の奥（物差し・ます・節気）。段の見出しは、その段が答える問い。 */
+.koyomi-more { margin: var(--space-6) 0 0; border-top: var(--stroke-hair) solid var(--line-soft); }
+.koyomi-more > summary { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--tap-min); font-size: var(--size-sm); color: var(--ink-secondary); cursor: pointer; list-style: none; }
+.koyomi-more > summary::-webkit-details-marker { display: none; }
+.koyomi-more > summary::after { content: "›"; transform: rotate(90deg); color: var(--ink-tertiary); }
+.koyomi-more[open] > summary::after { transform: rotate(-90deg); }
+.koyomi-sec { margin: var(--space-8) 0 var(--space-3); font-size: var(--size-md); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.koyomi-answer { margin: 0 0 var(--space-4); font-size: var(--size-lg); font-weight: var(--weight-bold); color: var(--ink-primary); text-wrap: balance; }
+.koyomi-lead { margin: 0 0 var(--space-4); font-size: var(--size-sm); color: var(--ink-secondary); text-wrap: pretty; }
+.koyomi-hint { margin: 0 0 var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-year { display: flex; align-items: center; justify-content: center; gap: var(--space-5); margin: var(--space-3) 0 0; color: var(--ink-primary); font-size: var(--size-base); }
+
+/* 365 日のます */
+.koyomi-grid { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.koyomi-grid-row { cursor: pointer; }
+.koyomi-grid-row { outline: none; } /* 押した日は輪で示す（行の枠は出さない） */
+.koyomi-grid-month { font-size: var(--size-xs); fill: var(--ink-secondary); }
+.koyomi-grid-term { font-size: var(--size-xs); font-weight: var(--weight-bold); fill: var(--ink-primary); }
+.koyomi-picked { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
+.koyomi-note-lead { color: var(--ink-primary); font-weight: var(--weight-bold); }
+.koyomi-note-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin: var(--space-3) 0; }
+.koyomi-note-pair dt { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-note-pair dd { margin: 0; color: var(--ink-primary); font-weight: var(--weight-bold); font-size: var(--size-md); }
+.koyomi-note-pair dd i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: var(--space-2); }
+.koyomi-note-pair dd.koyomi-note-when, .koyomi-note-when { font-size: var(--size-xs); color: var(--ink-secondary); font-weight: var(--weight-regular); }
+.koyomi-note-why { margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-xs); color: var(--ink-secondary); }
+
+/* 季節ごとの始まりの日（02 の根拠。小さく） */
+.koyomi-ahead { margin-top: var(--space-5); border-collapse: collapse; font-size: var(--size-xs); color: var(--ink-secondary); }
+.koyomi-ahead thead th { font-weight: var(--weight-regular); color: var(--ink-tertiary); text-align: left; padding: 0 var(--space-5) var(--space-1) 0; }
+.koyomi-ahead tbody th { text-align: left; font-weight: var(--weight-regular); color: var(--ink-primary); padding: var(--space-1) var(--space-5) var(--space-1) 0; }
+.koyomi-ahead th i { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-tick); margin-right: var(--space-2); }
+.koyomi-ahead td { padding: var(--space-1) var(--space-5) var(--space-1) 0; font-family: var(--font-numeric); }
+.koyomi-ahead-n { color: var(--ink-primary); text-align: right; }
+.koyomi-band .koyomi-note-why { margin-top: var(--space-4); }
+
+/* 二十四節気：6 列×4 行（小寒から）。3 列目が四立、6 列目が二至二分。字の重さで 3 つの段を見せる。色はアクセントにしない。 */
+.koyomi-terms { list-style: none; margin: 0 0 var(--space-5); padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-1) var(--space-2); }
+.koyomi-term-btn.btn { width: 100%; padding-inline: 0; display: grid; justify-items: center; gap: 0; color: var(--ink-secondary); font-weight: var(--weight-regular); }
+.koyomi-term-btn small { font-family: var(--font-numeric); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-term-btn.btn.is-start { color: var(--ink-primary); }
+.koyomi-term-btn.btn.is-solstice { color: var(--ink-primary); font-weight: var(--weight-bold); }
+.koyomi-term-btn.btn.is-past { opacity: 0.5; }
+.koyomi-term-btn.btn.is-now { box-shadow: 0 0 0 var(--stroke-select) var(--ink-primary) inset; opacity: 1; }
+.koyomi-read { margin-bottom: var(--space-3); }
+
+/* 一年の輪と今日の太陽（KoyomiRing、12/21 芯の組み直し） */
+.koyomi-ring { margin: 0 0 var(--space-7); }
+.koyomi-ring-stage { position: relative; max-width: 340px; margin: 0 auto; }
+.koyomi-ring svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.koyomi-ring-season { fill: none; stroke-width: var(--space-3); opacity: 0.35; stroke-linecap: butt; }
+.koyomi-ring-now { fill: none; stroke: var(--koyomi-tone); stroke-width: var(--space-3); stroke-linecap: round; }
+.koyomi-ring-major { stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
+.koyomi-ring-term { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
+.koyomi-ring-kou { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); opacity: 0.6; }
+.koyomi-ring-label { font-size: var(--size-xs); fill: var(--ink-tertiary); }
+.koyomi-ring-label.is-near { fill: var(--ink-primary); font-weight: var(--weight-bold); }
+.koyomi-ring-sun { transform-box: view-box; transform-origin: 50% 50%; }
+.koyomi-ring-sun-disc { fill: var(--season-light); stroke: var(--surface-raised); stroke-width: var(--stroke-select); }
+@media (prefers-reduced-motion: no-preference) { .koyomi-ring:not([data-moving]) .koyomi-ring-sun { transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); } }
+.koyomi-ring-center { position: absolute; inset: 26%; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; }
+.koyomi-ring-center p { margin: 0; }
+.koyomi-ring-date { font-family: var(--font-numeric); font-size: var(--size-sm); color: var(--ink-secondary); }
+.koyomi-ring-date span { margin-left: var(--space-2); color: var(--ink-primary); }
+.koyomi-ring-kind { margin-top: var(--space-4) !important; font-size: var(--size-xs); color: var(--ink-tertiary); letter-spacing: 0.2em; }
+.koyomi-ring-term { font-size: var(--size-xl); font-weight: var(--weight-bold); color: var(--ink-primary); letter-spacing: 0.08em; }
+.koyomi-ring-kou { margin-top: var(--space-3) !important; display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--size-base); color: var(--ink-primary); }
+.koyomi-ring-kou span { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-ring-yomi { margin-top: var(--space-1) !important; font-size: var(--size-xs); color: var(--ink-secondary); }
+.koyomi-ring-next { margin-top: var(--space-4) !important; font-size: var(--size-sm); color: var(--ink-secondary); }
+.koyomi-ring-light { display: grid; justify-items: center; gap: var(--space-1); margin: var(--space-4) 0 0; text-align: center; }
+.koyomi-ring-light span { font-size: var(--size-md); color: var(--ink-primary); }
+.koyomi-ring-light small { font-family: var(--font-numeric); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-ring-grow { stroke: var(--season-light); stroke-width: var(--stroke-focus); stroke-linecap: round; opacity: 0.7; }
+.koyomi-ring-shrink { stroke: var(--ink-tertiary); stroke-width: var(--stroke-focus); stroke-linecap: round; opacity: 0.45; }
+.koyomi-ask { margin: 0 0 var(--space-5); text-align: center; }
+.koyomi-ask-kind { margin: 0; font-size: var(--size-xs); letter-spacing: 0.2em; color: var(--ink-tertiary); }
+.koyomi-ask-q.btn { display: block; height: auto; white-space: normal; width: 100%; min-height: var(--tap-min); margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-4); border: 0; background: none; font: inherit; font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.5; color: var(--ink-primary); cursor: pointer; text-wrap: balance; }
+.koyomi-ask-q.btn span { display: inline-block; }
+.koyomi-ask-hint, .koyomi-ask-a { margin: var(--space-1) 0 0; font-size: var(--size-sm); color: var(--ink-secondary); text-wrap: pretty; }
+.koyomi-ask-a { color: var(--ink-primary); }
+/* 候の話の入口（KouStory.tsx KouRow）：輪の下の押せる行。小さな丸い挿絵・節気と候と始まる日・名前と読み・›。緑は使わない。 */
+.btn.quiet.koyomi-kou-row { display: flex; align-items: center; gap: var(--space-6); width: 100%; height: auto; min-height: calc(var(--tap-min) + var(--space-7)); margin: var(--space-7) 0 0; padding: var(--space-6) var(--space-7) var(--space-6) var(--space-6); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--ink-primary); text-align: left; white-space: normal; }
+.koyomi-kou-row-art { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--surface-inset); }
+.koyomi-kou-row-text { flex: 1; display: grid; gap: var(--space-1); min-width: 0; }
+.koyomi-kou-row-text small, .koyomi-kou-row-text span, .koyomi-story-next small { font-weight: var(--weight-regular); }
+.koyomi-kou-row-text small { font-size: var(--size-xs); color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
+.koyomi-kou-row-text b { font-size: var(--size-xl); font-weight: var(--weight-bold); letter-spacing: 0.06em; line-height: 1.2; }
+.koyomi-kou-row-text span { font-size: var(--size-xs); color: var(--ink-secondary); }
+.koyomi-kou-row.btn svg { flex: none; color: var(--ink-tertiary); }
+/* 候の話（KouStory）：読みもののページ。上に 72 候の目盛り、題は縦に積む、挿絵と文は同じ左右の余白、段の間は広く。 */
+.koyomi-story { padding: var(--space-4) var(--space-8) calc(var(--space-9) * 3); color: var(--ink-primary); touch-action: pan-y; }
+.koyomi-story-head { display: grid; justify-items: center; gap: var(--space-2); margin: var(--space-6) 0 var(--space-9); text-align: center; }
+.koyomi-story-head small { font-size: var(--size-sm); letter-spacing: 0.2em; color: var(--ink-tertiary); }
+.koyomi-story-head h2 { margin: 0; font-size: var(--size-title); font-weight: var(--weight-bold); letter-spacing: 0.2em; text-indent: 0.2em; line-height: 1.2; }
+.koyomi-story-head span { font-size: var(--size-sm); letter-spacing: 0.1em; color: var(--ink-secondary); }
+.koyomi-story-art { margin: 0 0 var(--space-9); }
+/* 挿絵は一枚の刷り物：縁は手漉きの紙の耳のように少し揺らし（art/paper-edge.svg の形で切り抜く）、内側に版の跡の細い線。影は付けない。 */
+.koyomi-story-paper { position: relative; display: block; -webkit-mask: url("./art/paper-edge.svg") center / 100% 100% no-repeat; mask: url("./art/paper-edge.svg") center / 100% 100% no-repeat; }
+.koyomi-story-paper::after { content: ""; position: absolute; inset: var(--space-6); border: var(--stroke-hair) solid color-mix(in oklch, var(--surface-page) 12%, transparent); pointer-events: none; }
+.koyomi-story-art img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.koyomi-story-art figcaption { margin-top: var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); text-align: right; }
+.koyomi-story p { margin: 0 0 var(--space-7); font-size: var(--size-md); line-height: 1.9; letter-spacing: 0.02em; text-wrap: pretty; }
+/* 見出し：読みものの節の見出し（.rd-section h3）と同じ大きさと太さ。句点なし。 */
+.koyomi-story .koyomi-story-part h3.koyomi-story-title { margin: 0 0 var(--space-6); font-size: var(--size-xl); font-weight: var(--weight-bold); line-height: 1.5; letter-spacing: 0.06em; color: var(--ink-primary); text-wrap: balance; }
+.koyomi-story .koyomi-story-lead { margin-bottom: var(--space-8); color: var(--ink-secondary); text-wrap: balance; }
+/* 段ごとのまとまり：段の中の文は詰め、段と段の間は広く（息つぎ）。暦の小さな話は淡い地で囲み、始まりと終わりを見せる。 */
+.koyomi-story-part + .koyomi-story-part { margin-top: calc(var(--space-9) * 1.5); }
+.koyomi-story-part > p:last-child, .koyomi-story-origin p:last-child { margin-bottom: 0; }
+.koyomi-story-origin { padding: var(--space-8); border-radius: var(--radius-lg); background: var(--surface-inset); }
+.koyomi-story .koyomi-story-part h3 { margin: 0 0 var(--space-6); font-size: var(--size-xs); font-weight: var(--weight-regular); letter-spacing: 0.15em; color: var(--ink-tertiary); }
+/* 節の小見出し（自然誌の節）：読みものの小見出し（.rd h4）と同じ大きさ。 */
+.koyomi-story .koyomi-story-part h3.koyomi-story-sub { margin: 0 0 var(--space-5); font-size: var(--size-sm); font-weight: var(--weight-bold); letter-spacing: 0.08em; line-height: 1.5; color: var(--ink-secondary); }
+.koyomi-story .koyomi-story-part h3.koyomi-story-sub::before { content: ""; display: block; width: var(--space-7); height: var(--stroke-hair); margin-bottom: var(--space-2); background: var(--ink-tertiary); }
+.koyomi-story-origin p { font-size: var(--size-sm); line-height: 1.9; color: var(--ink-secondary); margin-bottom: var(--space-6); }
+/* この候の日々：日ごとの点。過ぎた日は淡く、今日は光の色、これからは輪郭だけ。 */
+.koyomi-story-days { display: grid; justify-items: center; gap: var(--space-3); margin: var(--space-6) 0 0 !important; }
+.koyomi-story-days span { display: flex; gap: var(--space-4); }
+.koyomi-story-days i { width: var(--space-3); height: var(--space-3); border-radius: 50%; border: var(--stroke-hair) solid var(--ink-tertiary); }
+.koyomi-story-days i[data-when="past"] { background: var(--ink-tertiary); border-color: transparent; opacity: 0.6; }
+.koyomi-story-days i[data-when="today"] { background: var(--ink-primary); border-color: transparent; } /* 金は上の糸の「この候」だけ（12/22） */
+.koyomi-story-days small { font-size: var(--size-xs); letter-spacing: 0.05em; color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
+.btn.quiet.koyomi-story-next { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); width: 100%; height: auto; min-height: calc(var(--tap-min) + var(--space-7)); margin: calc(var(--space-9) * 1.5) 0 0; padding: var(--space-6) var(--space-8); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--ink-primary); text-align: left; white-space: normal; }
+.koyomi-story-next.btn > span { flex: 1; display: grid; gap: var(--space-1); }
+.koyomi-story-next.btn > img { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--surface-inset); }
+.koyomi-story-next small { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-story-next b { font-size: var(--size-base); font-weight: var(--weight-bold); }
+.koyomi-story-next.btn svg { flex: none; color: var(--ink-tertiary); }
+.btn.quiet.koyomi-kou-row:active:not(:disabled), .btn.quiet.koyomi-story-next:active:not(:disabled) { background: var(--surface-inset); }
+/* 一行目（情景）は扉の言葉として真ん中に。字の間を少し開け、下に光の色の短い線を引いて、本文へ一息おく。 */
+.koyomi-story-part[data-stage="情景"] > .koyomi-story-title, .koyomi-story-part[data-stage="情景"] > .koyomi-story-lead { text-align: center; }
+.koyomi-story-part[data-stage="情景"] .koyomi-story-lead { letter-spacing: 0.08em; line-height: 1.9; }
+.koyomi-story-lead span, .koyomi-story-title span { display: inline-block; }
+.koyomi-story-part[data-stage="情景"] + .koyomi-story-part { margin-top: var(--space-9); }
+/* 歌：句ごとに行を分け、少し下げて静かに置く。詠んだ人は小さく右へ。 */
+.koyomi-story-verse { display: grid; gap: var(--space-2); margin: var(--space-8) 0 var(--space-8) var(--space-8); padding-left: var(--space-7); border-left: var(--stroke-hair) solid var(--season-light); letter-spacing: 0.1em; line-height: 1.8; }
+.koyomi-story-verse span:nth-child(even) { padding-left: var(--space-7); }
+.koyomi-story-verse cite { margin-top: var(--space-5); font-style: normal; font-size: var(--size-xs); letter-spacing: 0.04em; color: var(--ink-tertiary); text-align: right; }
+
+/* 暦の本の組み（12/22 UI 担当の見本、KouBook.tsx）：上の行き来・糸の枠・奥付・節気の扉（七十二候の糸は KouIndex.tsx と kouIndex.css） */
+.koyomi-thread { margin: calc(var(--space-9) * 1.5) 0 0; padding: var(--space-8); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-lg); }
+.koyomi-thread-chip { display: inline-block; padding: var(--space-1) var(--space-5); border-radius: var(--radius-pill); background: var(--surface-inset); font-size: var(--size-xs); color: var(--ink-secondary); }
+.koyomi-story .koyomi-thread p { margin: var(--space-6) 0 0; font-size: var(--size-sm); line-height: 1.8; color: var(--ink-primary); }
+.koyomi-thread-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); margin-top: var(--space-7); }
+.koyomi-thread-cell, .btn.quiet.koyomi-thread-cell { display: grid; justify-items: center; align-content: start; gap: var(--space-2); height: auto; padding: var(--space-3) 0; white-space: normal; color: var(--ink-primary); }
+.koyomi-thread-cell img, .koyomi-thread-cell i { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: var(--surface-inset); }
+.koyomi-thread-cell[data-now] img { box-shadow: 0 0 0 var(--stroke-select) var(--surface-overlay), 0 0 0 calc(var(--stroke-select) * 2) var(--season-light); } /* 細い outline は実機で点線のように欠けた（12/22） */
+.koyomi-thread-cell[data-end] i { background: none; border: var(--stroke-hair) dashed var(--ink-tertiary); }
+.koyomi-thread-cell b { font-size: var(--size-xs); font-weight: var(--weight-bold); }
+.koyomi-thread-cell small { font-size: var(--size-xs); color: var(--ink-tertiary); font-weight: var(--weight-regular); }
+.koyomi-sekki-link { margin-top: calc(var(--space-9) * 1.5); display: grid; gap: var(--space-3); }
+.koyomi-sekki-link .btn.quiet { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; justify-items: start; column-gap: var(--space-4); height: auto; padding: var(--space-5) 0; border-top: var(--stroke-hair) solid var(--line-soft); border-radius: 0; white-space: normal; text-align: left; color: var(--ink-primary); }
+.koyomi-sekki-link small { font-size: var(--size-xs); color: var(--ink-tertiary); font-weight: var(--weight-regular); }
+.koyomi-sekki-link b { grid-row: 2; font-size: var(--size-sm); font-weight: var(--weight-bold); }
+.koyomi-sekki-link svg { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+.btn.quiet.koyomi-door-from { height: auto; margin-top: var(--space-3); padding: 0; gap: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); }
+.koyomi-door-from small { color: var(--ink-tertiary); }
+.koyomi-colophon { margin-top: calc(var(--space-9) * 1.5); padding-top: var(--space-8); border-top: var(--stroke-hair) solid var(--line-soft); }
+.koyomi-story .koyomi-colophon p, .koyomi-door .koyomi-colophon p, .koyomi-colophon li { margin: 0 0 var(--space-3); font-size: var(--size-xs); line-height: 1.8; color: var(--ink-secondary); }
+.koyomi-colophon ol { margin: 0; padding-left: var(--space-8); }
+.koyomi-door { padding: var(--space-4) var(--space-8) calc(var(--space-9) * 3); color: var(--ink-primary); }
+.koyomi-door-head { display: grid; justify-items: center; gap: var(--space-2); margin-bottom: var(--space-9); text-align: center; }
+.koyomi-door-head small { font-size: var(--size-xs); letter-spacing: 0.15em; color: var(--ink-tertiary); }
+.koyomi-door-head h2 { margin: 0; font-size: var(--size-title); font-weight: var(--weight-bold); letter-spacing: 0.2em; text-indent: 0.2em; }
+.koyomi-door-head span { font-size: var(--size-sm); color: var(--ink-secondary); }
+.koyomi-door-short { margin: 0 0 var(--space-9); font-size: var(--size-md); line-height: 1.9; color: var(--ink-secondary); text-align: center; }
+.koyomi-door .koyomi-door-part h3 { margin: 0 0 var(--space-6); font-size: var(--size-xl); font-weight: var(--weight-bold); line-height: 1.5; }
+.koyomi-door-part p { margin: 0 0 var(--space-7); font-size: var(--size-md); line-height: 1.9; }
+.koyomi-door-part + .koyomi-door-part { margin-top: var(--space-9); }
+/* 昼の光の一瞬（SekkiLightPart.tsx）：情景と発見の間に一息。次へ渡す一行は、真ん中に静かに置く。 */
+.koyomi-door .koyomi-door-light h3 { letter-spacing: 0.06em; text-align: center; text-wrap: balance; }
+.koyomi-door-find { margin-top: var(--space-9); color: var(--ink-secondary); }
+.koyomi-door-part p.koyomi-door-turn { margin: calc(var(--space-9) * 1.5) 0 0; font-size: var(--size-sm); letter-spacing: 0.06em; text-align: center; text-wrap: balance; color: var(--ink-secondary); }
+.koyomi-door-turn span { display: inline-block; }
+.koyomi-door-turn::before { content: ""; display: block; width: var(--space-8); height: var(--stroke-hair); margin: 0 auto var(--space-7); background: var(--season-light); }
+.btn.quiet.koyomi-door-more { height: auto; padding: 0; font-size: var(--size-sm); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.koyomi-door-kou { margin: calc(var(--space-9) * 1.5) 0 var(--space-6); padding-top: var(--space-8); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-xs); font-weight: var(--weight-regular); letter-spacing: 0.15em; color: var(--ink-tertiary); }
+.btn.quiet.koyomi-door-row { display: flex; align-items: center; gap: var(--space-6); width: 100%; height: auto; margin-bottom: var(--space-5); padding: var(--space-5) var(--space-7); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--ink-primary); text-align: left; white-space: normal; }
+.koyomi-door-row img, .koyomi-door-row > i { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: var(--surface-inset); }
+.koyomi-door-row > span { flex: 1; display: grid; gap: var(--space-1); }
+.koyomi-door-row small { font-size: var(--size-xs); color: var(--ink-tertiary); font-weight: var(--weight-regular); }
+.koyomi-door-row b { font-size: var(--size-lg); font-weight: var(--weight-bold); }
+/* 上の糸（KouThreadBar.tsx、12/22）：一年の長さの細い線、糸の候の玉、この候だけ金。押せる行。 */
+.btn.quiet.koyomi-bar { display: grid; justify-items: center; gap: var(--space-2); width: min(100%, 320px); height: auto; min-height: var(--tap-min); margin: 0 auto; padding: var(--space-2) 0; }
+.koyomi-bar small { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); letter-spacing: 0.1em; }
+.koyomi-bar svg { display: block; width: 100%; height: auto; overflow: visible; }
+.koyomi-bar-year { stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
+.koyomi-bar-span { stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); opacity: 0.7; }
+.koyomi-bar circle { fill: var(--ink-secondary); }
+.koyomi-bar .koyomi-bar-now { fill: var(--season-light); stroke: var(--surface-overlay); stroke-width: var(--stroke-focus); }
+.btn.quiet.koyomi-story-up { height: auto; min-height: var(--tap-min); padding: 0 var(--space-4); font-size: var(--size-sm); font-weight: var(--weight-regular); letter-spacing: 0.2em; color: var(--ink-tertiary); }
+.koyomi-story-up svg { margin-left: var(--space-1); }
+.koyomi-bar small svg { width: var(--space-6); height: var(--space-6); }
+/* 暦の小さな話：読みもの。本文に近い重さ（12/22）。資料と注記は下でたたむ */
+.koyomi-origin { margin-top: calc(var(--space-9) * 1.5); }
+.koyomi-story .koyomi-origin h3 { margin: 0 0 var(--space-6); font-size: var(--size-base); font-weight: var(--weight-bold); letter-spacing: 0.1em; color: var(--ink-primary); }
+.koyomi-story .koyomi-origin p { margin: 0 0 var(--space-6); font-size: var(--size-base); line-height: 2; color: var(--ink-primary); }
+.koyomi-colophon-credit { margin: 0 0 var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.koyomi-colophon details summary { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap-min); list-style: none; cursor: pointer; font-size: var(--size-xs); letter-spacing: 0.1em; color: var(--ink-tertiary); }
+.koyomi-colophon details summary::-webkit-details-marker { display: none; }
+.koyomi-colophon details summary svg { width: var(--space-6); height: var(--space-6); transition: transform var(--motion-quick) var(--ease-standard); }
+.koyomi-colophon details[open] summary svg { transform: rotate(90deg); }
+.koyomi-colophon details p, .koyomi-colophon details li { font-size: var(--size-xs); line-height: 1.8; color: var(--ink-tertiary); }
+/* 上の糸：季節の境目（四立）に細い縦の印、玉は小さく生成り、この候だけ金 */
+.koyomi-bar-season { stroke-width: var(--stroke-hair); opacity: 0.6; }
+.koyomi-bar-season[data-season="春"] { stroke: var(--season-spring); }
+.koyomi-bar-season[data-season="夏"] { stroke: var(--season-summer); }
+.koyomi-bar-season[data-season="秋"] { stroke: var(--season-autumn); }
+.koyomi-bar-season[data-season="冬"] { stroke: var(--season-winter); }
+.koyomi-bar-year { opacity: 0.5; }
+.koyomi-bar circle { fill: var(--ink-primary); opacity: 0.55; }
+.koyomi-bar .koyomi-bar-now { opacity: 1; }
+/* 戻る道（12/22）：シートの上の左に「‹ 戻る先」、右に ×。真ん中に上の糸 */
+.koyomi-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.koyomi-head .koyomi-bar { flex: 1; min-width: 0; }
+.koyomi-head-title { flex: 1; font-size: var(--size-lg); font-weight: var(--weight-bold); }
+.btn.quiet.koyomi-back { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); height: auto; min-height: var(--tap-min); padding: 0 var(--space-3) 0 0; font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.koyomi-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

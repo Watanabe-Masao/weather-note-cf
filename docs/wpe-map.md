@@ -23,7 +23,7 @@ flowchart LR
     radiation_midday_1["平均日射（10〜14時）<br><code>radiation.midday@1</code> 1h"]
     agg_mean_1["期間の平均<br><code>agg.mean@1</code> 1d<br><small>数：maxMissingShare・minDays</small>"]
     agg_sum_1["期間の合計<br><code>agg.sum@1</code> 1d"]
-    agg_count_1["閾値以上の日の数<br><code>agg.count@1</code> 1d<br><small>数：atLeast</small>"]
+    agg_count_2["線を満たす日の数<br><code>agg.count@2</code> 1d<br><small>数：value・below</small>"]
     agg_streak_1["続いた日の数<br><code>agg.streak@1</code> 1d<br><small>数：atLeast・meets</small>"]
     agg_extreme_2["いちばん低い・高い値<br><code>agg.extreme@2</code> 1d<br><small>数：lowest</small>"]
     day_delta_1["前の日との差<br><code>day.delta@1</code> 1d"]
@@ -58,10 +58,10 @@ flowchart LR
   m_day_min --> agg_mean_1
   m_day_rain --> agg_sum_1
   m_day_sun --> agg_sum_1
-  m_day_rain --> agg_count_1
-  m_day_sun --> agg_count_1
-  m_day_max --> agg_count_1
-  m_day_min --> agg_count_1
+  m_day_rain --> agg_count_2
+  m_day_sun --> agg_count_2
+  m_day_max --> agg_count_2
+  m_day_min --> agg_count_2
   m_day_rain --> agg_streak_1
   m_day_min --> agg_extreme_2
   m_day_max --> agg_extreme_2
@@ -94,7 +94,7 @@ flowchart LR
 | `radiation.midday@1` | 平均日射（10〜14時） | 1 | 1h | `hour.radiation` | — | `src/chartMetrics.ts` |
 | `agg.mean@1` | 期間の平均 | 1 | 1d | `day.temp`・`day.max`・`day.min` | — | （まだ無い） |
 | `agg.sum@1` | 期間の合計 | 1 | 1d | `day.rain`・`day.sun` | — | （まだ無い） |
-| `agg.count@1` | 閾値以上の日の数 | 1 | 1d | `day.rain`・`day.sun`・`day.max`・`day.min` | — | （まだ無い） |
+| `agg.count@2` | 線を満たす日の数 | 1 | 1d | `day.rain`・`day.sun`・`day.max`・`day.min` | — | （まだ無い） |
 | `agg.streak@1` | 続いた日の数 | 1 | 1d | `day.rain` | — | （まだ無い） |
 | `agg.extreme@2` | いちばん低い・高い値 | 1 | 1d | `day.min`・`day.max` | — | （まだ無い） |
 | `day.delta@1` | 前の日との差 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | （まだ無い） |
@@ -149,7 +149,7 @@ flowchart LR
 | `radiation.midday@1` | 演算 | 研究は要らない | — | — | past-observed・today-partial・forecast | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。日本時間 10〜14時の水平面の全天日射の平均（W/㎡）。朝夕・1日全体・瞬間最大・直射光だけの強さは表さない。予報は Open-Meteo の日射（前1時間の平均）を取得の契約の換算で受け、観測と混ぜない（外部審査 12/6） | — |
 | `agg.mean@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。月・年・曜日・選んだ日々の、日の値の平均。欠けがあれば推定（estimated）、欠けが予定の日数の 10% を超えたら札（over）を付け、差・言葉・順位には使わない（集計の契約 Q7 B2） | — |
 | `agg.sum@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。日の値の合計。欠けがあれば下限（lower）で、「合計」とは言わない（集計の契約 Q2）。負にならない量だけ | — |
-| `agg.count@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。閾値以上の日の数。欠けた日は不明として数え、成立の日数は下限（集計の契約 2-5 の 3 値） | — |
+| `agg.count@2` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。線（以上か未満か）を満たす日の数。欠けた日は不明として数え、成立の日数は下限（集計の契約 2-5 の 3 値） | — |
 | `agg.streak@1` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。欠けは下限・上限。下限 0 は否定にしない | — |
 | `agg.extreme@2` | 演算 | 研究は要らない | — | — | past-observed | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。欠けと締めの前の速報は、最低が上限・最高が下限 | — |
 | `day.delta@1` | 演算 | 研究は要らない | — | — | past-observed・today-partial | fact | する | — | 品質は golden・指紋・parity（Node・workerd・ブラウザ）で確かめる。暦で隣り合う2日だけ。欠け・締めの前・予報の日は理由つきで分からない | — |

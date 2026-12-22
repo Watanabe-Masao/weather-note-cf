@@ -83,7 +83,7 @@ export function EventMomentCard({ event, stage }: { event: SkyEvent; stage: Stag
         {solar ? (
           <SunMark kind={event.kind} />
         ) : (
-          <MoonSphere phase={moonPhase(event.at)} size={64} limb={moonLimb(event.at, lat, lon)} north={moonNorth(event.at, lat, lon)} tint={stage.glow} dark={false} />
+          <MoonSphere phase={moonPhase(event.at)} size={64} limb={moonLimb(event.at, lat, lon)} north={moonNorth(event.at, lat, lon)} tint={stage.glow} dark={false} still />
         )}
         <svg className="emc-clouds" viewBox="0 0 120 40">
           <path d="M8 34 C 6 26 16 22 22 26 C 26 18 40 18 44 26 C 52 24 58 30 54 34 Z" />

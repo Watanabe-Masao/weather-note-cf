@@ -38,6 +38,12 @@ interface Palette {
   accent: Record<"base" | "strong" | "wash" | "glow", string>;
   data: Record<(typeof DATA_KEYS)[number], string>;
   day: Record<"saturday" | "holiday", string>;
+  /**
+   * 季節の差し色（空の読みもの、2026-12-21 渡辺さん「日本の四季を UI でも表現」）。日本の伝統色を手がかりに、3 テーマで読みやすいよう調えた色：春＝桜鼠、夏＝水浅葱、
+   * 秋＝柿、冬＝藍鼠、light＝低い日の金。読みものの飾り（題の下の線・節の印・模式図の帯）だけに使い、気象の値には使わない
+   * （気象の色は借りない・1 色 1 意味）。どれも base と inset に 3:1（test/ui/themes.test.ts）。
+   */
+  season: Record<"spring" | "summer" | "autumn" | "winter" | "light", string>;
   status: Record<"forecast" | "provisional" | "warning" | "error", string>;
   icon: Record<"sun" | "moon" | "cloud" | "rain" | "glint", string>;
   feel: string[];
@@ -210,6 +216,7 @@ const THEMES: Record<ThemeName, Palette> = {
       dust: "#c9a46a",
     },
     day: { saturday: "#86b8ff", holiday: "#ff9a8f" },
+    season: { spring: "#d9a7b0", summer: "#7cc4bd", autumn: "#e2955f", winter: "#9db0c8", light: "#e6c37e" },
     status: {
       forecast: "#c6cfdb",
       provisional: "#d7b46a",
@@ -301,6 +308,7 @@ const THEMES: Record<ThemeName, Palette> = {
       saturday: "#325fa0",
       holiday: "#9d423b",
     },
+    season: { spring: "#8a4a57", summer: "#1f6b68", autumn: "#8c4724", winter: "#435a75", light: "#86661a" },
     status: {
       forecast: "#575f6a",
       provisional: "#795900",
@@ -379,6 +387,7 @@ const THEMES: Record<ThemeName, Palette> = {
       saturday: "#3e6cae",
       holiday: "#ac4f47",
     },
+    season: { spring: "#9a5664", summer: "#2a7773", autumn: "#9b5129", winter: "#4d6582", light: "#a0761c" },
     status: {
       forecast: "#646c76",
       provisional: "#866614",
@@ -611,6 +620,7 @@ export type BandMark = (typeof BAND_MARKS)[number];
 
 /** Day tones for dates: only the date and weekday text carry them. */
 const day = { ...THEMES.navy.day };
+const season = { ...THEMES.navy.season };
 
 const status = { ...THEMES.navy.status };
 
@@ -789,6 +799,7 @@ export function cssVariables(): Record<string, string> {
   put("chart", chart);
   put("data", DATA);
   put("day", day);
+  put("season", season);
   put("status", status);
   FEEL_LEVELS.forEach((c, i) => (out[`--feel-${i}`] = c));
   FEEL_EDGES.forEach((c, i) => (out[`--feel-edge-${i}`] = c));
@@ -858,6 +869,7 @@ export function applyTheme(
   Object.assign(chart, t.chart);
   Object.assign(DATA, t.data);
   Object.assign(day, t.day);
+  Object.assign(season, t.season);
   Object.assign(status, t.status);
   Object.assign(ICON, t.icon);
   Object.assign(shadow, t.shadow);

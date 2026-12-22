@@ -62,7 +62,7 @@ export const FULL_MOON_ART: Record<string, EventArtKey> = {
  * コーンムーンと日食・月食はコードで描いた文字なしの絵（scripts/event-art-drawn.ts、overlay）。渡辺さんの絵が届いたら差し替える。
  */
 export const EVENT_ART: Record<EventArtKey, EventArt | null> = {
-  wolf: { rev: 1, text: "baked", icon: 1 },
+  wolf: { rev: 2, text: "overlay", icon: 2 },
   snow: { rev: 1, text: "baked", icon: 1 },
   worm: { rev: 1, text: "baked", icon: 1 },
   pink: { rev: 1, text: "baked", icon: 1 },

@@ -5,9 +5,19 @@
 //   どの日も：変わった回数（同じ種類の発表どうし）
 // 材料は、発表ごとの値（shared/forecastHistoryModel.ts）と、画面の上の枠と同じ実績（府県は最高 9〜18時・最低 0〜9時、週間は1日）。
 // 新しい取得はしない。比べるのは、気象庁の発表の値と気象庁の実績だけ（雨の量は別の枠「雨の量（参考）」）。
+import { WORD_BOUNDS } from "../wpe/ledger";
 import { P } from "./params";
 import type { Insight } from "./types";
 import { f1 } from "./words";
+
+/**
+ * 実績：1 つの数か、幅（lo〜hi。その間のどこかとしか言えない）。府県の最高（9〜18時）・最低（0〜9時）は、毎正時の値と日の値で
+ * はさんだ幅（shared/forecastCompare.ts actualRange、12/20 渡辺さん「B 幅ではさんで言う」）。
+ */
+export type ActualValue = number | { lo: number; hi: number };
+const ends = (a: ActualValue) => (typeof a === "number" ? { lo: a, hi: a } : a);
+/** 「12.4」「12.4〜12.9」。 */
+const av = (a: ActualValue) => (ends(a).lo === ends(a).hi ? f1(ends(a).lo) : `${f1(ends(a).lo)}〜${f1(ends(a).hi)}`);
 
 /** 1つの発表（発表あり、その日の値あり）。 */
 export interface IssueSlot {
@@ -27,7 +37,7 @@ export interface IssueInput {
   /** 選んでいる発表（上の枠と同じ）。 */
   focus: IssueSlot | null;
   /** 選んでいる発表と同じ範囲の実績（上の枠の右と同じ値。府県：最高（9〜18時）・最低（0〜9時）、週間：日最高・日最低）。 */
-  actual: { max: number | null; min: number | null } | null;
+  actual: { max: ActualValue | null; min: ActualValue | null } | null;
   /** 発表の種類ごとの、同じ範囲の最高の実績（いちばん近かった発表を選ぶため）。 */
   actualMaxOf: Partial<Record<IssueSlot["kind"], number | null>>;
   /** 今日：ここまでの観測（何時までで、その最高）。 */
@@ -39,14 +49,36 @@ export interface IssueInput {
 /** 気象庁の予報の気温も、実績と同じ小数1桁（design-system 3章「20.0」、docs/data-selection.md DS-08、12/1）。 */
 const fc = (v: number) => f1(v);
 const d1 = (a: number, b: number) => +(+a.toFixed(1) - +b.toFixed(1)).toFixed(1);
-/** 「ほぼ予報どおり」「0.9℃低かった」。d は 実績 − 予報。 */
-const hit = (d: number) => (Math.abs(d) < P.issue.hit ? "ほぼ予報どおり" : `予報より${f1(Math.abs(d))}℃${d > 0 ? "高かった" : "低かった"}`);
-
-/** 札（発表と実績のものさしの札）でも同じ線・同じ言葉で言う：差 P.issue.hit 未満は「ほぼ予報どおり」、ほかは差の大きさと向き。 */
-export function hitOf(actual: number, forecast: number): { near: true } | { near: false; abs: string; dir: "高かった" | "低かった" } {
-  const d = d1(actual, forecast);
-  return Math.abs(d) < P.issue.hit ? { near: true } : { near: false, abs: f1(Math.abs(d)), dir: d > 0 ? "高かった" : "低かった" };
+/**
+ * 札（発表と実績のものさしの札）と結論の文は、同じ線・同じ言葉で言う：差 WORD_BOUNDS.nearSame 未満は「ほぼ予報どおり」、ほかは差の大きさと向き。
+ * 実績が幅のときは、幅の両端が同じ答えになるときだけ言う（near: null＝言い切れない）。差の大きさも幅で言う。
+ */
+export function hitOf(actual: ActualValue, forecast: number): { near: true } | { near: false; abs: string; dir: "高かった" | "低かった" } | { near: null } {
+  const { lo, hi } = ends(actual);
+  const ds = [d1(lo, forecast), d1(hi, forecast)];
+  const side = (d: number) => (Math.abs(d) < WORD_BOUNDS.nearSame ? 0 : d > 0 ? 1 : -1);
+  if (side(ds[0]) !== side(ds[1])) return { near: null };
+  if (side(ds[0]) === 0) return { near: true };
+  const [a, b] = ds.map((d) => Math.abs(d)).sort((x, y) => x - y);
+  return { near: false, abs: a === b ? f1(a) : `${f1(a)}〜${f1(b)}`, dir: ds[0] > 0 ? "高かった" : "低かった" };
 }
+/**
+ * 結論の文の言い方。線を越えない差も数で言い、「ほぼ予報どおり」は添えるだけ（12/20 渡辺さん「数と一緒に言う」）。差がちょうど 0 だけ「予報どおり」。
+ * 「予報どおり」「予報より0.4℃高かった（ほぼ予報どおり）」「予報より0.2〜0.5℃低かった（ほぼ予報どおり）」「予報との差は0.4℃以内（ほぼ予報どおり）」
+ * 「予報より0.9℃低かった」「予報より1.1〜1.6℃低かった」「予報どおりか言い切れない」。
+ */
+const hit = (actual: ActualValue, forecast: number) => {
+  const h = hitOf(actual, forecast);
+  if (h.near === null) return "予報どおりか言い切れない";
+  if (!h.near) return `予報より${h.abs}℃${h.dir}`;
+  const { lo, hi } = ends(actual);
+  const ds = [d1(lo, forecast), d1(hi, forecast)];
+  if (ds[0] === 0 && ds[1] === 0) return "予報どおり";
+  const [a, b] = ds.map((d) => Math.abs(d)).sort((x, y) => x - y);
+  // 幅の両端で向きが違う（0 をはさむ）ときは向きを言わず、差の大きさの上の端だけ。
+  if (ds[0] * ds[1] <= 0) return `予報との差は${f1(b)}℃以内（ほぼ予報どおり）`;
+  return `予報より${a === b ? f1(a) : `${f1(a)}〜${f1(b)}`}℃${ds[0] > 0 ? "高かった" : "低かった"}（ほぼ予報どおり）`;
+};
 
 export function issueInsights(x: IssueInput): Insight[] {
   const out: Insight[] = [];
@@ -59,24 +91,27 @@ export function issueInsights(x: IssueInput): Insight[] {
     const says: string[] = [];
     const facts: Record<string, number | string> = {};
     if (f.max != null && x.actual.max != null) {
-      parts.push([`最高気温${fc(f.max)}℃`, `最高気温${f1(x.actual.max)}℃`].join("|"));
-      says.push(`最高気温は${hit(d1(x.actual.max, f.max))}`);
+      parts.push([`最高気温${fc(f.max)}℃`, `最高気温${av(x.actual.max)}℃`].join("|"));
+      says.push(`最高気温は${hit(x.actual.max, f.max)}`);
       facts.fMax = f.max;
-      facts.aMax = x.actual.max;
+      facts.aMax = ends(x.actual.max).lo;
+      if (ends(x.actual.max).hi !== ends(x.actual.max).lo) facts.aMaxHi = ends(x.actual.max).hi;
     }
     if (f.min != null && x.actual.min != null) {
-      parts.push([`最低気温${fc(f.min)}℃`, `最低気温${f1(x.actual.min)}℃`].join("|"));
-      says.push(`最低気温は${hit(d1(x.actual.min, f.min))}`);
+      parts.push([`最低気温${fc(f.min)}℃`, `最低気温${av(x.actual.min)}℃`].join("|"));
+      says.push(`最低気温は${hit(x.actual.min, f.min)}`);
       facts.fMin = f.min;
-      facts.aMin = x.actual.min;
+      facts.aMin = ends(x.actual.min).lo;
+      if (ends(x.actual.min).hi !== ends(x.actual.min).lo) facts.aMinHi = ends(x.actual.min).hi;
     }
     if (parts.length) {
       const fcSide = parts.map((p) => p.split("|")[0]).join("・");
       const acSide = parts.map((p) => p.split("|")[1]).join("・");
       // 府県の実績は、予報と同じ範囲（最高（9〜18時）・最低（0〜9時））。日の最高・最低と違うことがあるので、そう書く。
       const range = f.kind === "VPFD51" ? "（9〜18時・0〜9時）" : ""; // 気象庁の範囲は時刻で書く（docs/time-bands.md 2章、11/30）
-      const bothHit = says.length === 2 && says.every((t) => t.endsWith("ほぼ予報どおり"));
-      const verdict = bothHit ? "最高気温も最低気温もほぼ予報どおり" : says.join("、");
+      // 2 つとも差 0 のときだけまとめて言う（ほぼ予報どおりは数を言うのでまとめない）。
+      const bothHit = says.length === 2 && says.every((t) => t.endsWith("は予報どおり"));
+      const verdict = bothHit ? "最高気温も最低気温も予報どおり" : says.join("、");
       out.push({
         kind: "issue.hit", section: "day", score: P.issue.mainScore, must: true, facts,
         text: `${f.word}の発表は${fcSide}、実績${range}は${acSide}。${verdict}。`,
@@ -106,7 +141,7 @@ export function issueInsights(x: IssueInput): Insight[] {
   if (x.when === "today" && x.soFar && x.soFar.upTo >= P.issue.soFarFrom) {
     const head = `${x.soFar.upTo}時までの実績は最高気温${f1(x.soFar.max)}℃。`;
     const d = f?.max != null ? d1(x.soFar.max, f.max) : null;
-    const tail = f && f.max != null && d != null ? (Math.abs(d) < P.issue.hit ? `${f.word}の発表（${fc(f.max)}℃）とほぼ同じ。` : `${f.word}の発表（${fc(f.max)}℃）より${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}。`) : "";
+    const tail = f && f.max != null && d != null ? (d === 0 ? `${f.word}の発表（${fc(f.max)}℃）と同じ。` : `${f.word}の発表（${fc(f.max)}℃）より${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}${Math.abs(d) < WORD_BOUNDS.nearSame ? "（ほぼ同じ）" : ""}。`) : "";
     out.push({
       kind: "issue.soFar", section: "day", score: P.issue.mainScore, must: true, facts: { upTo: x.soFar.upTo, max: x.soFar.max },
       text: head + tail,

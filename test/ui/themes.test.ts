@@ -38,6 +38,7 @@ describe.each(THEME_NAMES)("%s", (name) => {
       t.accent,
       t.data,
       t.day,
+      t.season,
       t.status,
       t.icon,
     ].flatMap((o) => Object.values(o));
@@ -50,6 +51,10 @@ describe.each(THEME_NAMES)("%s", (name) => {
       t.feel3.length,
       t.bands.length,
     ]).toEqual([7, 5, 3, 5]);
+  });
+  it("季節の差し色（読みものの飾り）は base と inset に 3:1", () => {
+    const low = Object.entries(t.season).flatMap(([k, c]) => [t.surface.base, t.surface.inset].filter((bg) => contrast(c, bg) < 3).map((bg) => `${k} on ${bg}`));
+    expect(low).toEqual([]);
   });
   it("text reads (4.5:1) on every face", () => {
     const pairs: [string, string, string][] = [];

@@ -63,13 +63,18 @@ describe("期間の合計（agg.sum@1、集計の契約 Q2）", () => {
   });
 });
 
-describe("閾値以上の日の数（agg.count@1、集計の契約 2-5 の 3 値）", () => {
+describe("線を満たす日の数（agg.count@2、集計の契約 2-5 の 3 値）", () => {
   it("欠けた日は不明として数え、成立の日数は下限", () => {
     const wet = (d: string) => ({ rain: d <= "2026-11-05" ? 3 : 0 });
     expect(runA(aggCount, series("day.rain", month([], wet))).finding!).toMatchObject({ claim: { n: 5, unknownDays: 0 } });
     const part = runA(aggCount, series("day.rain", month(["2026-11-20"], wet))).finding!;
     expect([part.claim.n, part.claim.unknownDays, part.lower]).toEqual([5, 1, ["n"]]);
-    expect(runA(aggCount, series("day.max", month()), { atLeast: 30 }).finding!.params.atLeast).toBe(30);
+    expect(runA(aggCount, series("day.max", month()), { value: 30 }).finding!.params.value).toBe(30);
+  });
+  it("線の向き：below 0 は以上（ちょうどの値も数える）、below 1 は未満（ちょうどの値は数えない。冬日 0℃ 未満）", () => {
+    const lows = (d: string) => ({ min: d === "2026-11-03" ? -0.1 : d === "2026-11-04" ? 0 : 5 });
+    expect(runA(aggCount, series("day.min", month([], lows)), { value: 0, below: 1 }).finding!.claim.n).toBe(1);
+    expect(runA(aggCount, series("day.min", month([], lows)), { value: 0, below: 0 }).finding!.claim.n).toBe(29);
   });
 });
 
@@ -93,7 +98,7 @@ describe("公開の入口 aggregateOf（意味の台帳の名前だけ）", () =
   });
   it("雨の日の数は、台帳の閾値（1 mm）で数え、結果の params に残る", () => {
     const r = aggregateOf("period.rainDays", "47893", month([], (d) => ({ rain: d === "2026-11-03" ? 0.5 : d === "2026-11-04" ? 1 : 0 })), NOV, { now: NOW });
-    expect([fin(r.result)?.claim.n, fin(r.result)?.params.atLeast]).toEqual([1, 1]);
+    expect([fin(r.result)?.claim.n, fin(r.result)?.params.value, fin(r.result)?.params.below]).toEqual([1, 1, 0]);
   });
 });
 
