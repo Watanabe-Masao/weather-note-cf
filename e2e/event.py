@@ -140,17 +140,37 @@ with sync_playwright() as p:
             pressed = auto.get_attribute("aria-pressed")
             pg.locator(".moon-story .ms-world-stage").dispatch_event("pointerdown"); pg.wait_for_timeout(300)
             check("満月の物語：「自動で読む」で進み、さわると止まる（ボタンは「止める」→「自動で読む」）", pressed == "true" and auto.inner_text() == "自動で読む" and auto.get_attribute("aria-pressed") == "false", (pressed, auto.inner_text()))
-            # 止める → 自動で読む（11/26）：「止める」はその場で止まり、また押すと止めた所から朗読の速さで続ける（ページの途中で
+            # 止める → 自動で読む（11/26）：「止める」で止まり（12/22 から、文が出かけなら句読点までの一区切りが出きる所まで進んで止まる）、また押すと止めた所から朗読の速さで続ける（ページの途中で
             # 止めても、次のページを飛ばさない。前は行き先まで運び続け、再開で次の区切りまで一度に運んでいた）。
             sc = "document.querySelector('.moon-story').scrollTop"
             auto.click()
             pg.wait_for_function("(() => { const c = document.querySelector('.moon-story .ms-cap[data-i=\"1\"]'); return c && +getComputedStyle(c).opacity > 0.9 })()", timeout=45000)
             pg.wait_for_timeout(1500)
-            auto.click(); p0 = pg.evaluate(sc); pg.wait_for_timeout(700); p1 = pg.evaluate(sc)
+            auto.click(); p0 = pg.evaluate(sc); pg.evaluate(settle_js); p1 = pg.evaluate(sc); pg.wait_for_timeout(700); p1b = pg.evaluate(sc)
             auto.click(); pg.wait_for_timeout(1200); p2 = pg.evaluate(sc)
             auto.click(); vh = pg.evaluate("innerHeight")
-            check("満月の物語：「止める」はその場で止まり、また押すと止めた所から朗読の速さで続ける（次のページを飛ばさない）",
-                  abs(p1 - p0) < 2 and 0 < p2 - p1 < vh * 0.4, (p0, p1, p2, vh))
+            check("満月の物語：「止める」で止まり（進んでも今の一区切りが出きるまで）、また押すと止めた所から朗読の速さで続ける（次のページを飛ばさない）",
+                  0 <= p1 - p0 < vh * 0.2 and abs(p1b - p1) < 2 and 0 < p2 - p1 < vh * 0.4, (p0, p1, p1b, p2, vh))
+            # 指でのさわり方（12/22 渡辺さん、iPhone の録画「途中で止まりましたね」）。本物の指の合図（touch → click の順）で：
+            # ①軽くふれただけでは自動で読むのは止まらない ②「止める」を指で押すと一度で止まり、ボタンも戻る ③指で送ると止まり、手で送れる
+            # ④手で送っている途中にふれて止めても、文が半分浮かんだまま残らない。
+            cdp = pg.context.new_cdp_session(pg)
+            touch = lambda k, *pts: cdp.send("Input.dispatchTouchEvent", {"type": k, "touchPoints": [{"x": x, "y": y} for x, y in pts]})
+            half_js = "[...document.querySelectorAll('.moon-story .ms-cap')].filter(c => +getComputedStyle(c).opacity > 0.05).flatMap(c => [...c.querySelectorAll('.ms-ch')].map(e => +getComputedStyle(e).opacity * +getComputedStyle(c).opacity)).filter(v => v > 0.05 && v < 0.95).length"
+            auto.tap(); pg.wait_for_timeout(1500)
+            t0 = pg.evaluate(sc); pg.touchscreen.tap(200, 600); pg.wait_for_timeout(1500); t1 = pg.evaluate(sc); still = auto.inner_text()
+            auto.tap(); pg.wait_for_timeout(200); off = (auto.inner_text(), auto.get_attribute("aria-pressed")); pg.evaluate(settle_js)
+            s0 = pg.evaluate(sc); pg.wait_for_timeout(800); s1 = pg.evaluate(sc)
+            auto.tap(); pg.wait_for_timeout(1200); d0 = pg.evaluate(sc)
+            touch("touchStart", (200, 600)); [touch("touchMove", (200, 600 - 12 * k)) or pg.wait_for_timeout(40) for k in range(1, 11)]; pg.wait_for_timeout(150); touch("touchEnd")
+            pg.wait_for_timeout(200); d1 = pg.evaluate(sc); taken = auto.inner_text()
+            check("満月の物語（指）：自動で読む間、軽くふれても止まらず進み続ける。「止める」は一度で止まってボタンも戻る。指で送ると止まり、手で送れる",
+                  still == "止める" and t1 - t0 > 10 and off == ("自動で読む", "false") and abs(s1 - s0) < 2 and taken == "自動で読む" and d1 - d0 > 60, (still, t0, t1, off, s0, s1, taken, d0, d1))
+            halves = []
+            for wait in (900, 2100, 3300, 4700):
+                pg.evaluate(settle_js); pg.touchscreen.tap(200, 600); pg.wait_for_timeout(wait); pg.touchscreen.tap(200, 600)
+                pg.evaluate(settle_js); pg.wait_for_timeout(900); halves.append(pg.evaluate(half_js))
+            check("満月の物語（指）：手で送っている途中にふれて止めても、文が半分浮かんだまま残らない", halves == [0, 0, 0, 0], halves)
             pg.locator(".moon-story .ms-skip > .btn").click()
             pg.wait_for_function("(() => { const s = document.querySelector('.moon-story'); const e = s.querySelector('[data-story-end]'); return Math.abs(s.scrollTop - e.offsetTop) < 4 })()", timeout=45000)
             pg.evaluate(settle_js)

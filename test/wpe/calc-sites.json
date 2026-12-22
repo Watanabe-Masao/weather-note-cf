@@ -349,19 +349,11 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/MoonStory.tsx#beatToProgress:reduce": {
-    "n": 2,
-    "cls": "weather"
-  },
   "src/ui/MoonStory.tsx#fitDirected.apply:Math.max": {
     "n": 1,
     "cls": "draw"
   },
   "src/ui/MoonStory.tsx#pauseSum:reduce": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/ui/MoonStory.tsx#progressToBeat:reduce": {
     "n": 1,
     "cls": "weather"
   },
@@ -489,6 +481,14 @@
     "cls": "weather"
   },
   "src/ui/sheetMotion.ts#releaseTarget:reduce": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/storyTiming.ts#beatToProgress:reduce": {
+    "n": 2,
+    "cls": "weather"
+  },
+  "src/ui/storyTiming.ts#progressToBeat:reduce": {
     "n": 1,
     "cls": "weather"
   },

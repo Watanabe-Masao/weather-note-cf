@@ -5,7 +5,9 @@
 //     区切り（ただし一度に最大 MAX_STEP 個まで。意図しない飛び越しを防ぐ）。
 //   - 行き先へは、指を離した速さを引き継いで、減速だけでゆっくり止まる（1.1〜1.8 秒、行き過ぎない）。
 //     requestAnimationFrame で動かすので、端末のリフレッシュレート（120Hz の iPhone も）に合わせて描く。
-//   - 動いている間に指が触れたら、その場で止めて指に返す（そのタップでは次へ進めない）。
+//   - 動いている間に指が触れたら、その場で止めて指に返す（そのタップでは次へ進めない）。離したとき、文が出かけなら出きる所まで
+//     進めて止める（rest）。自動で読む間は、軽く触れただけでは止めない（12/22 渡辺さん。指を動かしたら、そこから手で送る）。
+//   - ボタン（止める・下のドットなど）に触れたときは、止めも捨てもせず、ボタンの働きに任せる。
 //   - 朗読の速さで運ぶのは、次の区切りへ一つ進むときだけ。戻る・飛ぶ・とばすは 1.1〜1.8 秒。
 //   - マウスのホイール・トラックパッドは、一つの操作（間が空くまで）で一つ進む。
 //   - 絵本のページ（場面）の間は、横に払っても一つ進む・戻る（11/21 渡辺さん「横スワイプの方が絵本として自然」）。
@@ -41,6 +43,12 @@ type Opts = {
    * seconds 秒で（朗読の速さで）運ぶ。返さなければ、今までどおり直接。
    */
   entry?: (i: number, how: "dot" | "back") => { px: number; seconds: number } | undefined;
+  /** 自動で読んでいるか（読んでいる間は、軽く触れただけでは止めない）。 */
+  auto?: () => boolean;
+  /** 指を動かして、手で送りはじめたとき（自動で読むのをやめる）。 */
+  onTake?: () => void;
+  /** 途中で止めたとき、落ち着く位置（文が出かけなら、出きる所。storyRest.ts）。動かさなくてよければ undefined。 */
+  rest?: (y: number) => { to: number; seconds: number } | undefined;
 };
 
 /**
@@ -76,6 +84,9 @@ const COAST_S = 0.33;
 /** 横に払った、とみなす距離（px）と、受けない画面の端の幅（px）。 */
 const SIDE_PX = 40;
 const EDGE_PX = 24;
+/** 指を動かした、とみなす距離（px）。止めずに受けている間（自動で読む間・ボタンの上）は、軽く触れたときの揺れを動きとみなさない。 */
+const SLOP_PX = 3;
+const HELD_SLOP_PX = 10;
 
 export type Pager = {
   /** 区切りの位置を測り直す（大きさが変わったとき）。 */
@@ -87,7 +98,7 @@ export type Pager = {
   /** px の位置へ滑らかに運ぶ。 */
   glide: (to: number, v?: number) => void;
   /**
-   * 運んでいる途中なら、その場で止める（自動で読むの「止める」、11/26）。止めないと、行き先（今のページの終わり）まで
+   * 運んでいる途中なら、その場で止める（自動で読むの「止める」、11/26。文が出かけなら、出きる所まで進めて止める、12/22）。止めないと、行き先（今のページの終わり）まで
    * 運び続け、その途中で「自動で読む」を押すと行き先の次の区切りまで一度に運んで、ページを飛ばしていた。
    */
   halt: () => void;
@@ -117,6 +128,18 @@ export function storyPager(el: HTMLElement, o: Opts): Pager {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     target = null;
+    settling = false;
+  };
+  /** 文が出かけの所で止まったら、出きる所まで（rest）。 */
+  let settling = false;
+  const settle = () => {
+    const r = o.reduced?.() ? undefined : o.rest?.(el.scrollTop);
+    if (!r) return;
+    settling = true;
+    glideFrom(el.scrollTop, r.to, 0, false, r.seconds, () => {
+      settling = false;
+      report(r.to, true);
+    });
   };
 
   // 朗読するように運ぶ（11/20 23:14 渡辺さん「朗読するように再生」、22:06「ゆっくり、減速しながら止まる」）。
@@ -222,7 +245,7 @@ export function storyPager(el: HTMLElement, o: Opts): Pager {
   /** ゆっくりのスクロールで離したとき：節目へは運ばず、離した速さのまま少し進んで減速して止まる。 */
   const coast = (v: number) => {
     stop();
-    if (Math.abs(v) < 40) return;
+    if (Math.abs(v) < 40) return settle();
     const x0 = el.scrollTop;
     const D = Math.max(-x0, Math.min(last() - x0, v * COAST_S));
     let t0 = -1;
@@ -234,6 +257,7 @@ export function storyPager(el: HTMLElement, o: Opts): Pager {
         el.scrollTop = x0 + D;
         raf = 0;
         report(x0 + D, true);
+        settle();
         return;
       }
       el.scrollTop = x0 + D * k;
@@ -313,11 +337,15 @@ export function storyPager(el: HTMLElement, o: Opts): Pager {
     window.setTimeout(() => el.removeEventListener("click", eat, { capture: true }), 600);
   };
   let stoppedByTouch = false;
+  let held = false; // 止めずに受けている（自動で読む間・落ち着くまでの間）
+  let onButton = false;
   const onStart = (e: TouchEvent) => {
     if (e.touches.length !== 1) return;
     const wasMoving = raf !== 0;
-    stoppedByTouch = wasMoving;
-    stop();
+    onButton = !!(e.target as Element | null)?.closest?.("button, a");
+    held = !onButton && (settling || !!o.auto?.());
+    stoppedByTouch = wasMoving && !held && !onButton;
+    if (!held && !onButton) stop();
     tracking = true;
     decided = false;
     startY = e.touches[0].clientY;
@@ -326,22 +354,29 @@ export function storyPager(el: HTMLElement, o: Opts): Pager {
     startTop = el.scrollTop;
     startT = e.timeStamp;
     samples = [{ t: e.timeStamp, y: startY }];
-    // 動いている途中で触れて止めただけなら、その場で離してもそこに残らないよう、最初の動きで判断する。
-    if (wasMoving) decided = false;
   };
   const onMove = (e: TouchEvent) => {
     if (!tracking) return;
     const y = e.touches[0].clientY;
-    const dy = y - startY;
+    let dy = y - startY;
     const dx = e.touches[0].clientX - startX;
     if (side) {
       e.preventDefault();
       return;
     }
     if (!decided) {
-      if (Math.abs(dy) < 3 && Math.abs(dx) < 3) return;
+      const slop = held || onButton ? HELD_SLOP_PX : SLOP_PX;
+      if (Math.abs(dy) < slop && Math.abs(dx) < slop) return;
+      o.onTake?.();
+      const sideways = Math.abs(dx) > Math.abs(dy);
+      if (held || onButton) {
+        // ここから手で送る：進んでいた所で止めて、指の今の位置から数え直す（絵が飛ばないように）。
+        stop();
+        startTop = el.scrollTop;
+        startY = y;
+      }
       // 横の払い：絵本のページ（物語の本編の頭から、最後の区切りの手前まで）で、画面の端から始めていないときだけ。
-      if (Math.abs(dx) > Math.abs(dy)) {
+      if (sideways) {
         const inBook =
           (!o.freeBefore || startTop >= o.freeBefore() - 1) &&
           startTop < last() - 1 + (dx < 0 ? 2 : 0) &&
@@ -361,6 +396,7 @@ export function storyPager(el: HTMLElement, o: Opts): Pager {
         tracking = false; // ふつうのスクロールに任せる
         return;
       }
+      dy = y - startY;
     }
     e.preventDefault();
     el.scrollTop = Math.max(0, startTop - dy);
@@ -374,14 +410,15 @@ export function storyPager(el: HTMLElement, o: Opts): Pager {
     // 触れただけ（タップ）：動かさない（場面を押したときの「次のコマへ」は、押した側の処理）。動いている途中で触れて
     // 止めたのなら、そのタップでは進めない。
     if (!decided) {
-      if (stoppedByTouch) swallowClick();
+      if (stoppedByTouch || held) swallowClick();
+      if (stoppedByTouch) settle();
       return;
     }
     if (side) {
       side = false;
       const t = e.changedTouches[0];
       const dx = t ? t.clientX - startX : 0;
-      if (Math.abs(dx) < SIDE_PX) return;
+      if (Math.abs(dx) < SIDE_PX) return settle();
       // 左から右へ（dx > 0）で次、右から左へで前（縦書きの本と同じ）。
       const dir: 1 | -1 = dx > 0 ? 1 : -1;
       const top = el.scrollTop;
@@ -501,6 +538,7 @@ export function storyPager(el: HTMLElement, o: Opts): Pager {
       if (!raf && target === null) return;
       stop();
       report(el.scrollTop, true);
+      settle();
     },
     destroy: () => {
       stop();

@@ -9,7 +9,7 @@
 //   4. 知識：名前の由来・自然との関係（紙のページ）。次の満月の物語へ（一年を巡る13の物語）と、この年の一覧へ。
 // 文は毎年使える部分だけ（shared/fullMoonNames.ts）、その年だけのことは計算から。絵と動きは文化的なイメージで、実際の
 // 月の色や見え方とは別（ページの終わりに断る）。GSAP と ScrollTrigger は、このページを開いたときだけ読み込む。
-import { type BookDirection, type PageTimes, pageTimes as directedTimes, plainText } from "../design/story/direction";
+import { plainText } from "../design/story/direction";
 import {
   type CSSProperties,
   Fragment,
@@ -64,7 +64,10 @@ import { onSkyVars } from "../design/tokens";
 import { EventMomentCard, EventNightCard } from "./EventInfo";
 import { STARS } from "./eventBits";
 import { factTags } from "./FullMoonSheet";
-import { glideFrac, type Pager, storyPager } from "./storyPager";
+import { type Pager, storyPager } from "./storyPager";
+import { restAt, type TextSpot, textSpots } from "./storyRest";
+import { BEAT_REST, beatToProgress, DIR_GLIDE, type Directed, directedPlan, progressToBeat, segBeat } from "./storyTiming";
+export { BEAT_REST, beatToProgress, directedPlan, progressToBeat, segBeat } from "./storyTiming";
 import { CloseIcon } from "./icons";
 import { Button, Glyph, IconButton } from "./kit";
 
@@ -93,11 +96,6 @@ export function tateNum(t: string): string {
       );
     });
 }
-/**
- * 各コマで止まる所（コマの頭から 0〜1）。文が出そろい（〜0.6）、絵の動きが落ち着いた（場面の動きは 0.75 までに終える、
- * docs/moon-story.md 5章）あと、文が消えはじめる（0.84）前（11/20 22:06 渡辺さん「止まる所が描画とリンクしていない」）。
- */
-export const BEAT_REST = 0.78;
 /** 締めくくりのきらめき：[横 %, 縦 %, 大きさ（倍）, 遅れ（秒）]。文のまわりに散らし、同時には一つ二つだけ光る。 */
 const GLINTS: [number, number, number, number][] = [
   [18, 30, 0.9, 0.4],
@@ -226,54 +224,6 @@ export function revealTimes(text: string, seconds: number, lineAt?: number[], pa
 export function beatWeights(lines: string[], rests: number[] = [], holdLast = false, pauses: (number[] | undefined)[] = []): number[] {
   return beatSeconds(lines, rests, holdLast, pauses).map((s) => Math.min(1.6, Math.max(0.9, Math.sqrt(s / SEC_PER_BEAT))));
 }
-/** 場面の時間（コマの番号 i ＋ コマの中の 0〜1）を、スクロールの割合（0〜1）に。 */
-export function beatToProgress(w: number[], time: number): number {
-  const total = w.reduce((a, b) => a + b, 0) || 1;
-  const i = Math.max(0, Math.min(w.length - 1, Math.floor(time)));
-  const before = w.slice(0, i).reduce((a, b) => a + b, 0);
-  return Math.min(1, (before + (time - i) * (w[i] ?? 0)) / total);
-}
-/** スクロールの割合（0〜1）を、場面の時間に（beatToProgress の逆）。 */
-export function progressToBeat(w: number[], p: number): number {
-  const total = w.reduce((a, b) => a + b, 0) || 1;
-  let x = Math.max(0, Math.min(1, p)) * total;
-  for (let i = 0; i < w.length; i++) {
-    if (x <= w[i] || i === w.length - 1) return i + Math.min(1, x / (w[i] || 1));
-    x -= w[i];
-  }
-  return w.length;
-}
-
-/**
- * 文の出し方と時間を秒で決める本（第2次品質改善、11/26 確定。場面が direction を持つ本＝ビーバームーン・コールドムーン）。ページ i の区間は、
- * 一つ前の止まる所（i−1＋BEAT_REST）から、そのページの止まる所（i＋BEAT_REST）まで（最初のページは場面の頭から）。
- * 自動で運ぶときの速さの形（DIR_GLIDE：初めに加速、終わりに減速、間は一定）を storyPager と同じ式（glideFrac）で写すので、
- * 区間の中の秒がそのまま拍になる（自動で読むとき、字は決めた秒どおりに出る）。重みはどのコマも 1（指で送る量もそろう）。
- */
-const DIR_GLIDE = { a: 0.4, b: 0.8 };
-interface Directed extends BookDirection {
-  times: PageTimes[];
-  secs: number[];
-}
-export function directedPlan(book: BookDirection): Directed {
-  const { pages, title, frame, frameGap = 0 } = book;
-  const n = pages.length;
-  const times = pages.map((d, i) => {
-    const lead = i ? pages[i - 1].fadeOut + pages[i - 1].picture : 0;
-    const last = i === n - 1;
-    // 最後のページは、文が消えたあと（作品名・）額縁・絵だけまで同じ区間に入れる。
-    const tail = last ? (title ? title.gap + title.fadeIn + title.hold + title.fadeOut : 0) + frameGap + frame + d.picture : 0;
-    return directedTimes(d, lead, last, tail);
-  });
-  return { ...book, times, secs: times.map((t) => t.total) };
-}
-/** ページ i の区間の頭から t 秒の、場面の拍。 */
-export function segBeat(D: Directed, i: number, t: number): number {
-  const start = i ? i - 1 + BEAT_REST : 0;
-  const f = glideFrac(t, D.secs[i] ?? 1, i ? DIR_GLIDE.a : 0, DIR_GLIDE.b);
-  return start + f * (i + BEAT_REST - start);
-}
-
 /**
  * 秒で決める本の、言葉の合図の拍（場面に渡す cueAt）：合図の言葉の最初の字が浮かびはじめる拍。100＋i は i ページの「絵が先」の頭。
  * 見つからない言葉は NaN（場面は決めた拍のまま）。MoonStory から出した（#527：試験が同じ計算を写さずに確かめるため。中身は前のまま）。
@@ -747,7 +697,8 @@ export function MoonStory({
   const [ready, setReady] = useState(false);
   // 物語をとばす（今夜の情報へ）：情報が見えたら消す。場面を押すと次の場面へ（スクロールで進むのと同じ）。
   const [skip, setSkip] = useState(true);
-  // 自動で読む（11/25 渡辺さん）：押すと、今の所から1ページずつ朗読の速さで進む。指でさわる・ホイール・キーで止まる。
+  // 自動で読む（11/25 渡辺さん）：押すと、今の所から1ページずつ朗読の速さで進む。「止める」・指で送る・ホイール・キーで止まる
+  // （軽くふれただけでは止めない：12/22 iPhone で、知らないうちに止まっていた。指の動きは storyPager が onTake で知らせる）。
   const [auto, setAuto] = useState(false);
   const autoOn = useRef(false);
   const autoTimer = useRef(0);
@@ -760,10 +711,12 @@ export function MoonStory({
     const el = root.current;
     if (!el) return;
     const stopAuto = (e: Event) => {
-      if ((e.target as Element | null)?.closest?.(".ms-auto")) return;
+      const on = e.target as Element | null;
+      if (on?.closest?.(".ms-auto")) return;
+      if ((e as PointerEvent).pointerType === "touch" && !on?.closest?.("button, a")) return;
       if (autoOn.current) setAuto(false);
     };
-    const evs = ["touchstart", "wheel", "keydown", "pointerdown"] as const;
+    const evs = ["wheel", "keydown", "pointerdown"] as const;
     evs.forEach((ev) => el.addEventListener(ev, stopAuto, { passive: true }));
     return () => {
       window.clearTimeout(autoTimer.current);
@@ -1500,6 +1453,7 @@ export function MoonStory({
       let firstBeat = -1;
       let secs: (number | undefined)[] = [];
       let stopCount = 0;
+      let spots: TextSpot[] = [];
       const dots = [...el.querySelectorAll<HTMLElement>(".ms-beat")];
       const pg = storyPager(el, {
         measure: () => {
@@ -1515,10 +1469,16 @@ export function MoonStory({
             if (b - wt > 4) secs[firstBeat] = (directed.secs[0] * (b - a)) / (b - wt);
           }
           stopCount = m.px.length;
+          const w = el.querySelector<HTMLElement>(".ms-world");
+          const at = (i: number, t: number) => (w?.offsetTop ?? 0) + beatToProgress(weights, segBeat(directed!, i, t)) * ((w?.offsetHeight ?? 0) - el.clientHeight);
+          spots = directed && w ? textSpots(directed, directed.times, at) : [];
           return m.px;
         },
         reduced: () =>
           window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        auto: () => autoOn.current,
+        onTake: () => autoOn.current && setAuto(false),
+        rest: (y) => restAt(spots, y),
         seconds: (i) => secs[i],
         profile: (i) => (directed && firstBeat >= 0 && i >= firstBeat && i < firstBeat + lines.length ? DIR_GLIDE : undefined),
         // ページの冒頭から（11/26 渡辺さん「ドットでページを選択した場合は、そのページの冒頭から読める」「9ページを再読 → 結末の
