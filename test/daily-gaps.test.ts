@@ -48,6 +48,10 @@ describe("欠けの判定（observedGap）", () => {
     const dry = rowsOf(NOV).find((r) => r.raw?.rain === "--")!;
     expect(dry.rain).toBe(0);
     expect(observedGap(dry, "rain", TODAY)).toBeNull();
+    // 「--)」（現象なし・準正常。高知 2008/7/4 の降水量の書き方）も 0mm で、欠けではない
+    const [nearly] = rowsOf(edit(NOV, '1010.8</td><td class="data_0_0">0.0<', '1010.8</td><td class="data_0_0">-- )<'));
+    expect(nearly).toMatchObject({ rain: 0, raw: { rain: "--)" }, quality: { rain: "partial" }, unpublished: [] });
+    expect(observedGap(nearly, "rain", TODAY)).toBeNull();
   });
   it("空欄を待つのは30日目まで", () => {
     expect(maxCell("", "2025-12-01")).toBe("waiting"); // 11/1 から30日
