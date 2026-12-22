@@ -95,11 +95,16 @@ describe("ウルフムーンの場面", () => {
     const [m0, y0] = [moon(), y()];
     at(cueAt[2][1]);
     expect(moon()).toBe(m0);
-    expect(y0).toBeLessThan(-150);
+    // 初めは、尾根の線（560＋斜面）が月の上の端（466）よりずっと上にある。
+    expect(560 + y0).toBeLessThan(440);
     expect(y()).toBeCloseTo(0, 0);
     // 1 行目（群れは、谷から尾根へ。）を読んでいる間は、月（上の端 y 466）はまだ尾根の線（560＋斜面）のうしろ。
     at(segBeat(plan, 2, plan.times[2].chars[0].out!));
     expect(560 + y()).toBeLessThan(466);
+    // 月より先に、月のまわりの光だけを見せない。
+    expect(seen(".ww-moon-glow")).toBe(0);
+    at(cueAt[2][1] + 0.1);
+    expect(seen(".ww-moon-glow")).toBeCloseTo(1, 1);
   });
   it("月は画面の左、遠吠えの口は右を向く（視線の先に月を置かない）", () => {
     at(cueAt[3][4]);
