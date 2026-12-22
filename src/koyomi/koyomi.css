@@ -290,3 +290,7 @@
 .btn.quiet.koyomi-to-threads { display: flex; align-items: center; gap: var(--space-6); width: 100%; height: auto; min-height: var(--tap-min); margin: var(--space-7) 0 0; padding: var(--space-6) var(--space-7); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink-primary); text-align: left; white-space: normal; }
 .koyomi-to-threads > span { flex: 1; display: grid; gap: var(--space-1); font-size: var(--size-base); font-weight: var(--weight-bold); }
 .koyomi-to-threads small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); }
+
+/* 本文は文節の切れ目（組み立てのときに BudouX で入れた U+200B、phraseBreaks.ts）と句読点のあとでだけ折る。
+   切れ目の無い長い語は端で折る（はみ出さない）。12/22 渡辺さん「B」 */
+.koyomi-story p, .koyomi-door p, .koyomi-thread p, .koyomi-origin p { word-break: keep-all; overflow-wrap: anywhere; }
