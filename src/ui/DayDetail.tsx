@@ -15,8 +15,7 @@
 import { dayFigure, dayHighLow, isJmaConfidence, isJmaForecastDay, jmaValue, OM_BIAS_NOTE, rangeSource, SOURCE_TEXT, sourceTag, valueSource } from "../sourceTag";
 import { JmaForecastLink, OpenMeteoCredit } from "./SourceCredit";
 import { SECTORS, windSummary } from "../../shared/windDirection";
-import { nowValues } from "../daySummaryLines";
-import type { WeatherRow } from "../../shared/types";
+import { NowCard } from "./NowCard";
 import { Fragment, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { markFirstView } from "../startupTiming";
 import { clockOf, dayEdges } from "../../shared/dayParts";
@@ -490,28 +489,6 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         </div>
       )}
     </section>
-  );
-}
-
-function NowCard({ latest, group }: { latest: WeatherRow; group: string }) {
-  const { at, items } = nowValues(latest, group);
-  if (!items.length) return null;
-  return (
-    <div className="dd-now" role="group" aria-label="いまの値">
-      <p className="dd-now-head">いま{at ? <small>{at} 観測</small> : null}</p>
-      <div className="dd-now-vals">
-        {items.map((x) => (
-          <span key={x.key} className="dd-now-val">
-            <small>{x.label}</small>
-            <b className={`tone-${x.tone}`}>{x.text}</b>
-            <small>
-              {x.unit}
-              {x.note ? `・${x.note}` : ""}
-            </small>
-          </span>
-        ))}
-      </div>
-    </div>
   );
 }
 
