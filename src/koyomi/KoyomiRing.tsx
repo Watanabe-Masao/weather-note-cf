@@ -6,7 +6,7 @@
 // 輪の外の光の帯は、その日の昼の延び縮みの速さ（太いほど速い。金＝延びる、淡い＝縮む）。数は読ませず、形で気づかせる。
 // 輪をなぞると季節を行き来でき、離すと今日へ戻る。輪の中は、その日の節気と候（暦の言葉）。
 // 候に話（kouNotes.ts）があれば、輪の下に押せる行が出て、読みもののページ（KouStory.tsx）が開く。
-import type { CSSProperties, PointerEvent } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useMemo, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
 import { clockOf, latLonOf, type Where } from "../../shared/dayParts";
@@ -16,7 +16,7 @@ import { solarTimes } from "../../shared/sunTimes";
 import { Button } from "../ui/kit";
 import { SEASON_ARCS, SEASON_VAR } from "./seasonColor";
 import { kouOf, sunLongitude } from "./kou";
-import { koyomiAskOf } from "./koyomiAsk";
+import { koyomiAskOf, NORTH_SOUTH, type KoyomiAsk } from "./koyomiAsk";
 import { koyomiNow } from "./koyomiNow";
 import { KOU_NOTES, kouNoteOf } from "./kouNotes";
 import { KouRow, KouStory, storiesOf } from "./KouStory";
@@ -61,6 +61,14 @@ const stories = storiesOf((name) => {
   const n = kouNoteOf(name, KOU_NOTES);
   return n ? { name, note: n, art: n.art && ART[n.art.file] } : null;
 });
+const Hm = ({ min }: { min: number }) => (
+  <>
+    {Math.floor(min / 60)}時間{Math.floor(min % 60)}分
+  </>
+);
+/** 確かめるボタンの言葉：太陽を答えの日へ動かす問いと、輪の下の数で比べる問い。 */
+const goWord = (ask: KoyomiAsk) =>
+  ask.kind === "speed" ? "光の帯で確かめる" : ask.basis === "pair" ? "北と南の町の昼を比べる" : ask.basis === "shrink" ? "夏至と秋分の昼と比べる" : "太陽を動かして確かめる";
 const secText = (s: number) => (s < 60 ? `${s} 秒` : `${Math.floor(s / 60)} 分 ${s % 60} 秒`);
 
 /** 暦の本（候のページ・節気の扉・七十二候の糸）を、扉か糸から開く（もっと知るの節気・糸の入口、見直し 12）。 */
@@ -116,16 +124,35 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
   };
   const reveal = () => {
     setOpen(true);
-    if (ask.kind === "turn") setView(ask.date);
+    if (ask.date) setView(ask.date);
   };
   const back = () => {
     setOpen(false);
     setView(null);
   };
-  const edge = ask.kind === "turn" ? ask.edge : "rise";
+  // 問いの根拠を数で（見直し 3）。差は分の引き算だとずれるので、時刻や長さを 2 つ並べる。
+  // 答えを言ってしまう数（北と南・縮んだ分・90 日）は、確かめるを押してから出す。
+  const edge = ask.basis === "set" ? "set" : "rise";
   const edgeName = edge === "rise" ? "日の出" : "日の入り";
   const edgeAt = (d: string) => clockOf(Math.round(solarTimes(d, latLonOf(station).lat, latLonOf(station).lon)[edge]));
-  const edgeLine = view ? `${edgeName} ${edgeAt(day)}（今日は ${edgeAt(today)}）` : `${edgeName} ${edgeAt(today)}`;
+  const evidence: ReactNode[] =
+    ask.basis === "len" && ask.ref
+      ? [<>{ask.ref.name}の日の昼 <Hm min={dayLen(ask.ref.date, station)} /></>]
+      : ask.basis === "pair"
+        ? open
+          ? NORTH_SOUTH.map((p) => <>{p.name} <Hm min={dayLen(day, p.id)} /></>)
+          : []
+        : ask.basis === "shrink"
+          ? open && ask.shrink
+            ? [<>夏至から {Math.round(ask.shrink.done)} 分縮んだ（秋分までに {Math.round(ask.shrink.all)} 分）</>]
+            : []
+          : ask.basis === "span"
+            ? open && ask.span
+              ? [<>昼の長い 90 日　{md(ask.span[0])}〜{md(ask.span[1])}</>]
+              : []
+            : ask.ref
+              ? [`${edgeName} ${edgeAt(day)}（${ask.ref.name}の日は ${edgeAt(ask.ref.date)}）`]
+              : [view ? `${edgeName} ${edgeAt(day)}（今日は ${edgeAt(today)}）` : `${edgeName} ${edgeAt(today)}`];
   const tone = season.kind === "ok" ? SEASON_VAR[season.season] : "var(--ink-secondary)";
   const next = now.kind === "ok" ? now.next : null;
   const untilNext = next?.date ? calendarDays(day, next.date) : null;
@@ -151,7 +178,7 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
         ) : (
           <Button kind="secondary" className="koyomi-ask-go" aria-expanded={false} onClick={reveal}>
             <span className="koyomi-ask-dot" aria-hidden />
-            {ask.kind === "turn" ? "太陽を動かして確かめる" : "光の帯で確かめる"}
+            {goWord(ask)}
           </Button>
         )}
       </div>
@@ -185,6 +212,8 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
             <path key={a.s} d={arc(a.from, a.to, R.r)} className="koyomi-ring-season" stroke={SEASON_VAR[a.s]} />
           ))}
           <path d={arc(termStart, L, R.r)} className="koyomi-ring-now" />
+          {/* 立夏：昼の長い 90 日を、輪の外側に細い金の弧で（確かめるを押してから） */}
+          {open && ask.span && <path d={arc(sunLongitude(ask.span[0]), sunLongitude(ask.span[1]), R.r + 9)} className="koyomi-ring-span" />}
           {Array.from({ length: 72 }, (_, i) => {
             const Lk = i * 5;
             const big = Lk % 45 === 0;
@@ -234,10 +263,13 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
       <p className="koyomi-ring-light">
         <span>{speedWord(diffSec)}</span>
         <small>
-          {placeName}　{Math.floor(len / 60)}時間{Math.floor(len % 60)}分（前の日より{diffSec === 0 ? "ほぼ同じ" : ` ${secText(Math.abs(diffSec))}${diffSec > 0 ? "長い" : "短い"}`}）
+          {placeName}　<Hm min={len} />（前の日より{diffSec === 0 ? "ほぼ同じ" : ` ${secText(Math.abs(diffSec))}${diffSec > 0 ? "長い" : "短い"}`}）
         </small>
-        {/* 問いの根拠を数で（見直し 3）。差は分の引き算だとずれるので、時刻を 2 つ並べる */}
-        <small className="koyomi-ring-edge">{edgeLine}</small>
+        {evidence.map((t, i) => (
+          <small key={i} className="koyomi-ring-edge">
+            {t}
+          </small>
+        ))}
       </p>
       {note && <KouRow day={day} art={note.art && ART[note.art.file]} onOpen={() => setStory(true)} />}
       {story && note && <KouStory stories={stories} sekki={SEKKI_NOTES} start={kou.name} today={today} onClose={() => setStory(false)} />}

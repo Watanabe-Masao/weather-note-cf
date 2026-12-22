@@ -26,7 +26,7 @@ describe("本文の文節の切れ目", () => {
     expect(out.split("\\n")).toHaveLength(2);
   });
   it("区切る対象は候と節気の話のファイル。どのファイルも変換のあとに字が変わらない", () => {
-    const files = ["fuyu", "kan", "haru", "natsu", "aki"].map((f) => `src/koyomi/kouNotes/${f}.ts`).concat(["src/koyomi/kouNotes.ts", "src/koyomi/sekkiNotes.ts"]);
+    const files = ["fuyu", "kan", "haru", "natsu", "aki"].map((f) => `src/koyomi/kouNotes/${f}.ts`).concat(["src/koyomi/kouNotes.ts", "src/koyomi/sekkiNotes.ts", "src/koyomi/koyomiAsk.ts"]);
     for (const f of files) {
       expect(PHRASE_FILES.test(`/x/${f}`)).toBe(true);
       const src = readFileSync(f, "utf8");

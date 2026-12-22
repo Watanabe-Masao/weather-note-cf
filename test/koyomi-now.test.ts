@@ -69,11 +69,13 @@ describe("七十二候と今日の問い（暦のページの輪、docs/koyomi.m
     expect(koyomiAskOf("2026-12-01", "47893", "高知").kind).toBe("speed"); // 12/5 より前
     expect(koyomiAskOf("2027-01-05", "47893", "高知")).toMatchObject({ kind: "turn", date: "2027-01-08" });
     expect(koyomiAskOf("2027-01-15", "47893", "高知").kind).toBe("speed");
-    expect(koyomiAskOf("2026-06-25", "47893", "高知")).toMatchObject({ kind: "turn", date: "2026-06-30" });
+    // 至点の節気の間は、節気ごとの問い（test/koyomi-ask8.test.ts）
+    expect(koyomiAskOf("2026-06-25", "47893", "高知")).toMatchObject({ kind: "sekki", basis: "pair" });
+    expect(koyomiAskOf("2026-12-22", "47893", "高知")).toMatchObject({ kind: "sekki", date: "2027-01-08" });
     for (let i = 0; i < 365; i++) {
       const d = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
       const a = koyomiAskOf(d, "47893", "高知");
-      if (a.kind === "turn") expect(a.q.includes("まだなのに") ? a.date <= d : a.date >= d, d).toBe(true);
+      if (a.kind === "turn") expect(a.q.includes("まだなのに") ? a.date! <= d : a.date! >= d, d).toBe(true);
     }
   });
 });

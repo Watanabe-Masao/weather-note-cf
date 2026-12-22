@@ -30,10 +30,29 @@ describe("暦のページ", () => {
     expect(t).toMatch(/12\/5（土）\s*16 日前/); // 太陽がその日へ動く
     expect(t).toContain("今日へ戻す"); // 答えの横に戻す（見直し 2）
     expect(t).toMatch(/日の入り \d+:\d\d（今日は \d+:\d\d）/); // 根拠の時刻を 2 つ（見直し 3）
-    // 冬至の当日（2026-12-22）は「過ぎた」と言わない。翌日からは「過ぎたのに」
+    // 冬至の節気の間（12/22〜1/4）は節気の問い。小寒に入ってからは前の「過ぎたのに」
     expect(renderPart(KoyomiSheet, at("2026-12-22"))).toMatch(/冬至を迎えたのに、\s*朝はまだ遅くなる？/);
-    expect(renderPart(KoyomiSheet, at("2026-12-23"))).toMatch(/冬至を過ぎたのに、\s*朝はまだ遅くなる？/);
-    expect(renderPart(KoyomiSheet, at("2026-05-10"))).toMatch(/昼が延びたり縮んだりする速さは、\s*一年じゅう同じ？/);
+    expect(renderPart(KoyomiSheet, at("2027-01-04"))).toMatch(/冬至を迎えたのに、\s*朝はまだ遅くなる？/);
+    expect(renderPart(KoyomiSheet, at("2027-01-05"))).toMatch(/冬至を過ぎたのに、\s*朝はまだ遅くなる？/);
+    expect(renderPart(KoyomiSheet, at("2026-05-25"))).toMatch(/昼が延びたり縮んだりする速さは、\s*一年じゅう同じ？/); // 小満（8 つの外）
+  });
+  it("節気ごとの問い：答えを言ってしまう数は、確かめるを押してから。立夏は 90 日の金の弧、夏至は北と南の町、秋分は春分の日の入りと並べる", () => {
+    const go = (body: HTMLElement) => (body.querySelector(".koyomi-ask-go") as HTMLElement).click();
+    const k0 = renderPart(KoyomiSheet, at("2026-05-10"));
+    expect(k0).toMatch(/一年でいちばん昼の長い 90 日間は、\s*いつ始まる？/);
+    expect(k0).not.toContain("昼の長い 90 日　");
+    const k1 = renderPart(KoyomiSheet, at("2026-05-10"), go, (body) => `${body.querySelectorAll(".koyomi-ring-span").length} ${body.textContent}`);
+    expect(k1).toMatch(/^1 /);
+    expect(k1).toMatch(/昼の長い 90 日　5\/\d+〜8\/\d+/);
+    const g0 = renderPart(KoyomiSheet, at("2026-06-25"));
+    expect(g0).toMatch(/北と南の町の昼を比べる/);
+    expect(g0).not.toMatch(/札幌 \d+時間/);
+    expect(renderPart(KoyomiSheet, at("2026-06-25"), go)).toMatch(/札幌 15時間\d+分 那覇 13時間\d+分/);
+    expect(renderPart(KoyomiSheet, at("2026-08-10"), go)).toMatch(/夏至から \d+ 分縮んだ（秋分までに \d+ 分）/);
+    const f = renderPart(KoyomiSheet, at("2026-09-25"), go);
+    expect(f).toMatch(/秋分のほうが 1[56] 分ほど早く沈みます/);
+    expect(f).toMatch(/日の入り \d+:\d\d（秋分の日は \d+:\d\d）/);
+    expect(renderPart(KoyomiSheet, at("2027-02-10"), go)).toMatch(/立春の日の昼 10時間\d+分/);
   });
   it("奥の段の見出しは問い、答えが先。季節の始まりの比べは 3〜4 週間、2 本の帯を斜めにつなぎ、始まる日は帯の端・日数は斜めの線の横（表と凡例は無い）", () => {
     const t = renderPart(KoyomiSheet, at("2026-12-21"));

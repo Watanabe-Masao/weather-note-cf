@@ -36,6 +36,7 @@ const EXCEPT: Record<string, string> = {
   "src/ui/MoonSheet.tsx": "月の暦の値が場所でほぼ変わらないという説明。気温の差の言葉ではない",
   "src/flows/screenFlows.ts": "β の好みの指数の、前の自分との差（PAST_DIFF_MIN）。気温の差の言葉ではない",
   "src/koyomi/KoyomiRing.tsx": "暦のページの昼の長さの、前の日との差が 0 秒のとき（計算の値そのもの）。気温の差の言葉ではない",
+  "src/koyomi/koyomiAsk.ts": "立春の今日の問い「立春とほぼ同じ長さの昼」（昼の長さの差が 1 分より小さい日、試験 koyomi-ask8）。気温の差の言葉ではない",
   "src/koyomi/sekkiNotes.ts": "節気の扉の一言、春分・秋分の「昼と夜の長さが、ほぼ同じ」（天文の言い方）。気温の差の言葉ではない",
 };
 const readsLine = (src: string) =>
