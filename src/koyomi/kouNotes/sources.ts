@@ -130,3 +130,8 @@ export const NAO_HIRU = "国立天文台 暦Wiki「昼や夜の長さの季節�
 export const NAO_HAKUMEI = "国立天文台 暦計算室「薄明」";
 export const JMA_TSUYU_HOKKAIDO = "気象庁 日本の気候「盛夏期前の曇・雨天」";
 export const TENKI_KOHARU = "tenki.jp「小春日和とは？正しい使い方・誤った使い方を解説」（2023-11-09）";
+// 残り 14 の節気の扉（12/22）。どれも原文で読んだ。
+export const JMA_YOGO_KOUSUI = "気象庁「予報用語　降水」";
+export const JMA_YOGO_ZENSEN = "気象庁「予報用語　気団・前線・気圧配置・天気図・気圧系の発達、移動に関する用語」";
+export const WN_SHIO = "ウェザーニュース「湿度が低い冬も砂糖が固まってしまうのはなぜ? サラサラに戻す方法は?」（2025-01-14）";
+export const KONDO_HOSHA = "近藤純正「M104. 放射冷却、盆地では？樹木の近くでは？」";
