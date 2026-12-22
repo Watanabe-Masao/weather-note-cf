@@ -124,6 +124,7 @@ export function App(_: { theme?: string } = {}) {
     setLinked,
     setMode,
     pickCompare,
+    pickTodayCompare,
     setSingle,
     set,
   } = useViewState();
@@ -452,7 +453,7 @@ export function App(_: { theme?: string } = {}) {
 
       {/* 状態の行（取れなかった日・新しい版の知らせ）は「今日」のページにも出す。 */}
       <StatusBar store={store} station={view.station} days={onToday ? [today, partner(today)] : [view.target, compareDate]} />
-      {onToday && <TodayPage store={store} station={view.station} today={today} mode={view.linked ? view.mode : "custom"} partnerOf={partner} onMonth={setMonthReview} onYear={setYearReview} />}
+      {onToday && <TodayPage store={store} station={view.station} today={today} mode={view.linked ? view.mode : "custom"} partnerOf={partner} onMonth={setMonthReview} onYear={setYearReview} last={last} onPickCompare={(pick) => pickTodayCompare(today, pick)} />}
       {!onToday && (<>
       <SeasonDays store={store} station={view.station} dates={[view.target, compareDate]} />
 

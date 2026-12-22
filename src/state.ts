@@ -47,6 +47,13 @@ export function rollover(v: ViewState, oldToday: string, newToday: string): View
   return v.linked ? moved : named(moved);
 }
 
+/** 今日のページで比較日（または決まった比べ方）を選んだあとの状態。今日を基に、連動で。 */
+export function todayPick(v: ViewState, today: string, pick: { date: string } | { mode: CompareMode }): ViewState {
+  if ("mode" in pick) return { ...v, linked: true, mode: pick.mode, compare: matchDate(today, pick.mode, v.offset) ?? v.compare };
+  const preset = presetOf(today, pick.date);
+  return { ...v, linked: true, mode: preset ?? "custom", offset: offsetOf(today, pick.date), compare: pick.date };
+}
+
 export interface ViewState {
   station: string;
   target: string;
@@ -245,6 +252,15 @@ export function useViewState() {
     );
   }, []);
 
+  /**
+   * 今日のページの比較日を選ぶ（12/20 渡辺さん「ここをタップすると比較日が選べるように」）：比べるの画面の対象日ではなく、今日を基に
+   * 決める（対象日が今日でない日でも、今日のページの相手がずれない）。決まった比べ方ならその名前、ほかは今日からの間隔（カスタム）。
+   * どちらも連動にする（今日のページの相手は今日から決まる）。
+   */
+  const pickTodayCompare = useCallback((today: string, pick: { date: string } | { mode: CompareMode }) => {
+    setView((v) => (todayPick(v, today, pick)));
+  }, []);
+
   const setMode = useCallback((mode: CompareMode) => {
     // 対象日は動かさない（compare.ts の switchMode、決まり 17）。
     setView((v) => switchMode(v, mode));
@@ -259,5 +275,5 @@ export function useViewState() {
     setView((v) => ({ ...v, single }));
   }, []);
 
-  return { view, today, last, bounds, compareDate, gap, direction, moveTarget, moveCompare, setLinked, setMode, pickCompare, set, setSingle };
+  return { view, today, last, bounds, compareDate, gap, direction, moveTarget, moveCompare, setLinked, setMode, pickCompare, pickTodayCompare, set, setSingle };
 }
