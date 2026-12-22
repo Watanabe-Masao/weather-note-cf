@@ -203,7 +203,7 @@
 .koyomi-story-verse span:nth-child(even) { padding-left: var(--space-7); }
 .koyomi-story-verse cite { margin-top: var(--space-5); font-style: normal; font-size: var(--size-xs); letter-spacing: 0.04em; color: var(--ink-tertiary); text-align: right; }
 
-/* 暦の本の組み（12/22 UI 担当の見本、KouBook.tsx）：上の行き来・糸の枠・奥付・節気の扉・目次 */
+/* 暦の本の組み（12/22 UI 担当の見本、KouBook.tsx）：上の行き来・糸の枠・奥付・節気の扉（七十二候の糸は KouIndex.tsx と kouIndex.css） */
 .koyomi-story-nav { display: flex; justify-content: space-between; align-items: center; padding: 0 var(--space-6); }
 .koyomi-story-nav .btn.quiet { height: auto; min-height: var(--tap-min); padding: 0 var(--space-4); font-size: var(--size-sm); font-weight: var(--weight-regular); color: var(--ink-secondary); }
 .koyomi-thread { margin: calc(var(--space-9) * 1.5) 0 0; padding: var(--space-8); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-lg); }
@@ -228,7 +228,7 @@
 .koyomi-story .koyomi-colophon h3, .koyomi-door .koyomi-colophon h3 { margin: 0 0 var(--space-4); font-size: var(--size-xs); font-weight: var(--weight-regular); letter-spacing: 0.15em; color: var(--ink-tertiary); }
 .koyomi-story .koyomi-colophon p, .koyomi-door .koyomi-colophon p, .koyomi-colophon li { margin: 0 0 var(--space-3); font-size: var(--size-xs); line-height: 1.8; color: var(--ink-secondary); }
 .koyomi-colophon ol { margin: 0; padding-left: var(--space-8); }
-.koyomi-door, .koyomi-index { padding: var(--space-4) var(--space-8) calc(var(--space-9) * 3); color: var(--ink-primary); }
+.koyomi-door { padding: var(--space-4) var(--space-8) calc(var(--space-9) * 3); color: var(--ink-primary); }
 .koyomi-door-year { display: block; width: 100%; height: auto; margin: var(--space-4) 0 var(--space-8); }
 .koyomi-door-year circle { fill: var(--ink-tertiary); }
 .koyomi-door-year circle[data-now] { fill: var(--season-light); }
@@ -253,32 +253,3 @@
 .koyomi-door-row > span { flex: 1; display: grid; gap: var(--space-1); }
 .koyomi-door-row small { font-size: var(--size-xs); color: var(--ink-tertiary); font-weight: var(--weight-regular); }
 .koyomi-door-row b { font-size: var(--size-lg); font-weight: var(--weight-bold); }
-.koyomi-index-lead { margin: var(--space-4) 0 var(--space-6); font-size: var(--size-sm); color: var(--ink-secondary); }
-.koyomi-index-chips { display: flex; gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-4); margin-bottom: var(--space-6); }
-.btn.quiet.koyomi-index-chip { flex: none; height: auto; min-height: var(--tap-min); padding: 0 var(--space-6); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-pill); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); }
-.btn.quiet.koyomi-index-chip[aria-pressed="true"] { background: var(--ink-primary); color: var(--surface-page); border-color: transparent; }
-.koyomi-index-body { position: relative; --koyomi-index-w: calc(var(--size-xs) * 13); --koyomi-index-top: calc(var(--size-xs) * 2); } /* 列の間を字 1 つ半ほどに広げ、1 字を 1 段で線の真上に置く */
-.koyomi-index-lines, .koyomi-index-marks, .koyomi-index-threads { display: flex; justify-content: space-between; width: var(--koyomi-index-w); flex: none; }
-.koyomi-index-lines { position: absolute; top: var(--koyomi-index-top); bottom: 0; left: var(--space-4); pointer-events: none; }
-.koyomi-index-lines i { width: var(--stroke-hair); background: var(--line-strong); }
-.koyomi-index-lines i[data-sel] { width: var(--stroke-select); background: var(--ink-primary); }
-.koyomi-index-marks { height: var(--koyomi-index-top); margin-left: var(--space-4); align-items: flex-start; }
-.koyomi-index-marks span { width: 0; display: flex; justify-content: center; line-height: 1.4; font-size: var(--size-xs); color: var(--ink-tertiary); }
-.koyomi-index-marks span[data-sel] { color: var(--ink-primary); font-weight: var(--weight-bold); }
-.koyomi-index-term .btn.quiet.koyomi-index-termrow { width: auto; margin-left: calc(var(--space-4) + var(--koyomi-index-w) + var(--space-5)); }
-.koyomi-index-threads i { position: relative; width: 0; height: var(--space-6); }
-.koyomi-index-threads i[data-on]::after { content: ""; position: absolute; top: 50%; left: 0; width: var(--space-3); height: var(--space-3); border-radius: 50%; background: var(--ink-secondary); transform: translate(-50%, -50%); }
-.koyomi-index-threads i[data-on][data-sel]::after { width: var(--space-5); height: var(--space-5); background: var(--ink-primary); box-shadow: 0 0 0 var(--stroke-select) var(--surface-page); }
-.koyomi-index-term + .koyomi-index-term { margin-top: var(--space-6); }
-.btn.quiet.koyomi-index-termrow { display: flex; align-items: baseline; gap: var(--space-4); width: 100%; height: auto; min-height: var(--tap-min); padding: var(--space-3) var(--space-6); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink-primary); }
-.koyomi-index-termrow b { font-size: var(--size-base); font-weight: var(--weight-bold); }
-.koyomi-index-termrow small { flex: 1; text-align: left; font-size: var(--size-xs); color: var(--ink-tertiary); font-weight: var(--weight-regular); }
-.btn.quiet.koyomi-index-kou { display: flex; align-items: center; gap: var(--space-5); width: 100%; height: auto; min-height: var(--tap-min); padding: var(--space-2) var(--space-4); color: var(--ink-primary); text-align: left; }
-.btn.quiet.koyomi-index-kou[data-dim] { opacity: 0.3; }
-.btn.quiet.koyomi-index-kou[data-now] { border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-md); }
-.koyomi-index-kou img, .koyomi-index-noart { flex: none; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--surface-inset); }
-.koyomi-index[data-thread] .koyomi-index-kou:not([data-dim]) img { outline: calc(var(--stroke-hair) / 2) solid var(--season-light); outline-offset: 1.5px; } /* 選んだ糸の候：挿絵の外に少しあけて細い線（糸の枠の「この候」と同じ） */
-.koyomi-index-kou > span:not(.koyomi-index-threads) { flex: 1; display: grid; }
-.koyomi-index-kou small { font-size: var(--size-xs); color: var(--ink-tertiary); font-weight: var(--weight-regular); }
-.koyomi-index-kou b { font-size: var(--size-base); font-weight: var(--weight-regular); }
-.koyomi-index-nowchip { padding: 0 var(--space-4); border: var(--stroke-hair) solid var(--ink-secondary); border-radius: var(--radius-pill); }

@@ -933,6 +933,11 @@
   "n": 1,
   "why": "評価の指標（RPS）を小数3桁に。気象の値ではない"
  },
+ "src/koyomi/KouIndex.tsx#at:Math.round": {
+  "kind": "geom",
+  "n": 1,
+  "why": "七十二候の糸の頭：指の下の x から、いちばん近い糸の番号を選ぶ（図の座標）。気象の値ではない"
+ },
  "src/koyomi/KoyomiFigures.tsx#at:Math.floor": {
   "kind": "geom",
   "n": 2,

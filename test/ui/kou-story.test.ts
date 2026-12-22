@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 暦の本（src/koyomi/KouStory.tsx・KouBook.tsx）：候のページから節気の扉へ上がり、扉から目次へ、目次から候へ（12/22 UI 担当の見本）。
+// 暦の本（src/koyomi/KouStory.tsx・KouBook.tsx）：候のページから節気の扉へ上がり、扉から七十二候の糸へ、糸から候へ（12/22 UI 担当の見本）。
 import { describe, expect, it } from "vitest";
 import { flushSync } from "react-dom";
 import { renderPart } from "../support/renderPart";
@@ -39,17 +39,32 @@ describe("暦の本", () => {
     expect(geshi.t).toMatch(/同じ人の影です。/);
     expect([geshi.art, geshi.read]).toEqual([1, 0]);
   });
-  it("目次：糸を選ぶとその糸の候だけが明るく、候を押すとそのページへ", () => {
+  it("七十二候の糸：糸の頭を押すとその糸がほどけ、その糸の候だけが明るく残る。候を押すとそのページへ", () => {
+    const lit = (b: HTMLElement) => [...b.querySelectorAll(".koyomi-index-kou:not([data-dim])")].map((x) => x.querySelector(".koyomi-index-name b")?.textContent).join(",");
     const dim = renderPart(KouStory, props, (b) => {
-      click(b, ".koyomi-story-nav button", /^目次$/);
-      click(b, ".koyomi-index-chip", /声と音/);
-    }, (b) => [...b.querySelectorAll(".koyomi-index-kou:not([data-dim])")].map((x) => x.querySelector("b")?.textContent).join(","));
-    expect(dim).toBe("雉始雊,黄鶯睍睆,蛙始鳴,寒蝉鳴,鶺鴒鳴,蟋蟀在戸");
+      click(b, ".koyomi-story-nav button", /^糸$/);
+      click(b, '.koyomi-index-knot[aria-label="声と音の糸"]');
+    }, (b) => JSON.stringify({ lit: lit(b), say: b.querySelector(".koyomi-index-lead")?.textContent }));
+    expect(JSON.parse(dim)).toEqual({ lit: "雉始雊,黄鶯睍睆,蛙始鳴,寒蝉鳴,鶺鴒鳴,蟋蟀在戸", say: "声と音6 の候　小寒から寒露まで" });
+    // もう一度押すと束に戻る（どの候も暗くならない）
+    const back = renderPart(KouStory, props, (b) => {
+      click(b, ".koyomi-story-nav button", /^糸$/);
+      click(b, '.koyomi-index-knot[aria-label="声と音の糸"]');
+      click(b, '.koyomi-index-knot[aria-label="声と音の糸"]');
+    }, (b) => String(b.querySelectorAll(".koyomi-index-kou[data-dim]").length));
+    expect(back).toBe("0");
     const t = renderPart(KouStory, props, (b) => {
-      click(b, ".koyomi-story-nav button", /^目次$/);
+      click(b, ".koyomi-story-nav button", /^糸$/);
       click(b, ".koyomi-index-kou", /虹始見/);
     }, (b) => b.querySelector(".koyomi-story-head h2")?.textContent ?? "");
     expect(t).toBe("虹始見");
+  });
+  it("七十二候の糸：行の左の糸の所を押すと、その候を通る糸がほどけ、ページは開かない。年をまたぐ糸は画面の順で言う", () => {
+    const got = renderPart(KouStory, props, (b) => {
+      click(b, ".koyomi-story-nav button", /^糸$/);
+      click(b, '.koyomi-index-kou[data-name="熊蟄穴"] .koyomi-index-hit');
+    }, (b) => JSON.stringify({ say: b.querySelector(".koyomi-index-lead")?.textContent, page: b.querySelector(".koyomi-story-head h2")?.textContent ?? null }));
+    expect(JSON.parse(got)).toEqual({ say: "獣と魚3 の候　大雪から冬至まで", page: null });
   });
   it("候と節気の行き来：候のページの終わりに、移した仕組みの話（節気）への入口。扉の話からは元の候へ戻れる", () => {
     const link = renderPart(KouStory, { ...props, start: "虹始見" }, null, (b) => b.querySelector(".koyomi-sekki-link")?.textContent ?? "");
