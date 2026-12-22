@@ -207,6 +207,19 @@ with sync_playwright() as p:
     check("コールドムーン：雪の森の場面（9コマ・9ページ・穴のある幹・月は一つ）、表紙の絵と閉じた本の型押し、「物語をとばす」はあとがきへ",
           cw["h2"] == "コールドムーン" and cw["cw"] == 1 and cw["bw"] == 0 and cw["trunk"] == 1 and cw["caps"] == 9 and cw["beats"] == 9 and cw["cover"] == 1 and cw["medal"] and cw["moon"] == 1 and after == "物語のあとがき", (cw, after))
     ctx.close()
+    # ウルフムーン（12/22 PR-1）：場面がまだ無い間は、5ページの文 → あとがき → 自然と科学 → 今夜の月の順。古い物語の文は出ない。
+    ctx, pg, asked = page(b, "2027-01-22T11:00:00Z", "navy")
+    pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
+    pg.locator(".event-sheet .fm-book-btn").click(); pg.wait_for_selector(".moon-story.ready", timeout=10000)
+    wf = pg.evaluate("""() => { const s = document.querySelector('.moon-story'); const top = (e) => e ? e.getBoundingClientRect().top : NaN; const t = [...s.querySelectorAll('.ms-tale-line')];
+        const after = [...s.querySelectorAll('.ms-paper-kicker')].find(e => e.textContent === '物語のあとがき'), sci = [...s.querySelectorAll('h3')].find(e => e.textContent.trim() === '自然と科学'), info = s.querySelector('.ms-info');
+        return { n: t.length, name: t[3]?.innerText.trim().split('\\n').at(-1), last: t.at(-1)?.innerText, all: s.textContent.includes('仲間とともに生きる命の物語'), order: [top(t[0]), top(after), top(sci), top(info)] } }""")
+    check("ウルフムーン：5ページの文（名前は4ページの終わり、5ページは静けさ）→ あとがき → 自然と科学 → 今夜の月",
+          wf["n"] == 5 and wf["name"] == "ウルフムーン。" and "まるくなります" in (wf["last"] or "") and not wf["all"] and all(x == x for x in wf["order"]) and wf["order"] == sorted(wf["order"]), wf)
+    if SHOTS:
+        for i, sel in enumerate([".ms-tale", ".ms-paper-kicker", ".ms-info"]):
+            pg.locator(sel).first.scroll_into_view_if_needed(); pg.wait_for_timeout(1800); pg.screenshot(path=f"{SHOTS}-wolf-{i}-{W}.png")
+    ctx.close()
     # 下の案内（「タップかスワイプで次へ」）を数える補助（moon-10・moon-12）：0.1 秒ごとに scrollTop を window.__ys に残し、
     # 案内が出ていた回数と、そのうち案内の四角が見えている字（本文・あとがき。操作の表示は除く）と重なった回数を
     # window.__hint に数える。止めるときは clearInterval(window.__rec)。

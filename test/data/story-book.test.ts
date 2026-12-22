@@ -1,13 +1,17 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { STORY_SCENES } from "../../src/design/story/scenes";
 import { FULL_MOON_NAMES, fullMoonInfo } from "../../shared/fullMoonNames";
 
 // 絵本の形（11/21、承認C）：PR-1 でデータの形、PR-2 で本文（Project「ビーバームーン_絵コンテと本文」v0.3）。
 describe("絵本の形（book）", () => {
-  it("book を持つのはビーバームーンとコールドムーンだけ（ほかの満月は tale のまま。全作品を同時に変えない）", () => {
-    expect(FULL_MOON_NAMES.filter((n) => n.book).map((n) => n.name)).toEqual(["ビーバームーン", "コールドムーン"]);
+  it("book を持つのはウルフムーン・ビーバームーン・コールドムーンだけ（ほかの満月は tale のまま。全作品を同時に変えない）", () => {
+    expect(FULL_MOON_NAMES.filter((n) => n.book).map((n) => n.name)).toEqual(["ウルフムーン", "ビーバームーン", "コールドムーン"]);
   });
+  // 作品名を置くページ（本ごとに決める。12/22 承認C：前は「9ページで、最後の行が名前」。9 は始めの2作がたまたま同じだった数）。
+  // ここに無い本は最後のページ。
+  const NAME_PAGE: Record<string, number> = { ウルフムーン: 3 };
   // 層ごとに書いてよいこと（docs/moon-story.md、11/21）：作品をまたいで見張る。
   const books = FULL_MOON_NAMES.filter((n) => n.book);
   for (const n of books) {
@@ -24,10 +28,18 @@ describe("絵本の形（book）", () => {
       const lines = b.pages.flatMap((p) => p.lines).map((l) => l.replace(/\//g, "")); // "/" は組版の印
       expect(lines.some((l) => l.startsWith(n.tale!.tagline))).toBe(true);
     });
-    it(`${n.name}：9ページで、結末は名前だけ（最後のページの最後の行、または独立した作品名）`, () => {
-      expect(b.pages.length).toBe(9);
-      // 結末の作品名を独立して出す本（titleEnd）は、それが名前だけ。
-      expect(b.titleEnd ?? b.pages[8].lines.at(-1)).toBe(`${n.name}。`);
+    it(`${n.name}：名前だけの行はちょうど1つ（決めたページの最後の行、または独立した作品名）`, () => {
+      const name = `${n.name}。`;
+      const at = b.pages.flatMap((p, i) => p.lines.filter((l) => l.includes(n.name)).map((l) => ({ i, l })));
+      // 結末の作品名を独立して出す本（titleEnd）は、それが名前だけで、ページの中には名前を書かない。
+      if (b.titleEnd != null) return void expect([b.titleEnd, at]).toEqual([name, []]);
+      const page = NAME_PAGE[n.name] ?? b.pages.length - 1;
+      expect(at).toEqual([{ i: page, l: name }]);
+      expect(b.pages[page].lines.at(-1)).toBe(name);
+    });
+    it(`${n.name}：場面があれば、ページの数は場面のコマの数と同じ（1ページ＝1コマ）`, () => {
+      const scene = STORY_SCENES[n.name];
+      if (scene) expect(b.pages.length).toBe(scene.beats);
     });
   }
   it("コールドムーン：8・9ページは作品テーマのとおり（月を見守り役にしない、夜と戦う言い方をしない）", () => {
@@ -85,8 +97,15 @@ describe("絵本の形（book）", () => {
       expect([...new Set(all)].filter((c) => !have.has(c)), n.name).toEqual([]);
     }
   });
-  it("ページの数は場面のコマの数と同じ（1ページ＝1コマ）", () => {
-    const b = fullMoonInfo("ビーバームーン")!;
-    expect(b.book!.pages.length).toBe(9);
+  it("ウルフムーン：月と遠吠えを結びつけない（月の出るページに声が無く、声のページに月が無い。擬音で吠えさせない）", () => {
+    // 承認B（12/20）：オオカミは月に向かって吠えるのではない（Project「事実・出典管理シート_ウルフムーン」F-56）。絵と動きの側は場面で守る。
+    const b = fullMoonInfo("ウルフムーン")!.book!;
+    const page = b.pages.map((p) => p.lines.join("").replace(/ウルフムーン/g, ""));
+    const moon = page.flatMap((t, i) => (/月/.test(t) ? [i] : []));
+    const voice = page.flatMap((t, i) => (/声|吠|顔を上げ/.test(t) ? [i] : []));
+    expect([moon, voice]).toEqual([[2], [3]]);
+    expect(page.join("")).not.toMatch(/アオー|ワオー|ウォー|オォー/);
+    for (const w of ["遠吠え", "なわばり", "言い伝え"]) expect(page.join("")).not.toContain(w);
+    expect(b.science.sections.map((s) => s.text).join("")).toContain("月に向かって吠えるという証拠は、見つかっていません");
   });
 });
