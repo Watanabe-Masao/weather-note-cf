@@ -46,6 +46,18 @@ export const TH = {
     basis: "app",
     source: "雨の日（月・年の雨の日の数、週の雨の日、いちばん続いた雨の日）。気象庁の統計の「日降水量 1.0 mm 以上の日数」と同じ値だが、一次資料はまだ開いていない",
   }),
+  // 割合の札（12/22 渡辺さん「10mm以上」で言う）：気象庁の統計の階級別日数の 1 つ。
+  rain10Day: t({
+    id: "rain10Day",
+    var: "day.rain",
+    period: "day",
+    cmp: ">=",
+    value: 10,
+    unit: "mm",
+    kind: "fact",
+    basis: "external-definition",
+    source: "気象庁「気象観測統計指針」4.1.7 降水量の統計の度数：日降水量 10mm 以上の日数（≧10.0mm、2026-12-22 に開いて確かめた）",
+  }),
   calendarRainShown: t({
     id: "calendarRainShown",
     var: "day.rain",
