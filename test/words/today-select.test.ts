@@ -73,7 +73,7 @@ describe("今日の札の決まり", () => {
 });
 
 describe("見張り：今日のページの札が読む言葉は台帳にある", () => {
-  const listed = new Set(TODAY_CARDS.flatMap((e) => e.words));
+  const listed = new Set<string>(TODAY_CARDS.flatMap((e) => e.words));
   const NOT_CARDS = new Set(["shared/words/rule.ts", "shared/words/verdict.ts", "shared/words/fallback.ts"]);
   const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [join(dir, d.name)] : []));
 
