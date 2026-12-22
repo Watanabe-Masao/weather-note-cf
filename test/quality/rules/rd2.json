@@ -331,8 +331,8 @@
      "id": "RM11",
      "why": "月の概要：目立った日を、今年でなく前年同曜日の行から選ぶ（行の取り違え、使う所）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "  const standouts = standoutsOf(a.rows, sel);",
-     "replace": "  const standouts = standoutsOf(b.rows, sel);",
+     "find": "  const standouts = standoutsOf(a.observed, sel);",
+     "replace": "  const standouts = standoutsOf(b.observed, sel);",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり Y5",
      "catch": [
       {

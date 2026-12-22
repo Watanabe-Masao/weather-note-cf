@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import { MonthReport } from "../../src/ui/MonthReview";
+import { MonthReport, statsOf } from "../../src/ui/MonthReview";
 import { fakeStore } from "../support/store";
 import { sameWeekdayBack } from "../../shared/prevYear";
 
@@ -14,7 +14,7 @@ const text = (rows: (WeatherRow | null)[], x: Extra = {}) => {
   const ds = x.ds ?? days;
   const daysB = ds.map((d) => sameWeekdayBack(d));
   const store = fakeStore({ days: Object.fromEntries(ds.map((d, i) => [d, rows[i]])), ...(x.states ? { states: x.states } : {}), other: "ready", kind: "fixed", fetchedAt: Date.parse("2026-12-05T00:00:00Z") });
-  return renderToStaticMarkup(createElement(MonthReport, { station: "47893", days: ds, daysB, parts: null, rows, rowsB: ds.map(() => null), picked: x.picked ?? false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: x.typhoonKnown ?? null, store }))
+  return renderToStaticMarkup(createElement(MonthReport, { station: "47893", days: ds, daysB, parts: null, mo: statsOf(store, "47893", ds), moB: statsOf(store, "47893", daysB), picked: x.picked ?? false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: x.typhoonKnown ?? null, store }))
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ");
 };

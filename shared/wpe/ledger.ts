@@ -38,6 +38,8 @@ export const MEANINGS: readonly Meaning[] = [
   { id: "period.rainDays", label: "雨の日の数（日降水量 1 mm 以上）", op: "agg.count@2", var: "day.rain", params: { value: TH.rainDay.value, below: 0 }, threshold: "rainDay", rev: 2, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
   { id: "period.hot30Days", label: "真夏日の数（最高気温 30℃ 以上）", op: "agg.count@2", var: "day.max", params: { value: TH.midsummerDay.value, below: 0 }, threshold: "midsummerDay", rev: 2, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
   { id: "period.hot25Days", label: "夏日の数（最高気温 25℃ 以上）", op: "agg.count@2", var: "day.max", params: { value: TH.summerDay.value, below: 0 }, threshold: "summerDay", rev: 2, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
+  // 冬日は「未満」の線（12/20 型×要素の表の 3 番目：前は月の概要が自前で数えていた）。
+  { id: "period.winterDays", label: "冬日の数（最低気温 0℃ 未満）", op: "agg.count@2", var: "day.min", params: { value: TH.winterDay.value, below: 1 }, threshold: "winterDay", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:frost"], tests: ["test/wpe/agg.test.ts", "test/data/year-counts.test.ts"] },
   // 曜日のページ（P6、12/12）：晴れの日は日照 6 時間以上の日の数。
   { id: "period.sunnyDays", label: "晴れの日の数（日照時間 6 時間以上）", op: "agg.count@2", var: "day.sun", params: { value: TH.sunnyDay.value, below: 0 }, threshold: "sunnyDay", rev: 2, movedFrom: [], tests: ["test/data/week-value.test.ts"] },
   // ウィジェットに要る型の 1 つ目（12/18 渡辺さん）：天気の窓「雨のない日が続いています（最後に雨が降ったのは N 日前）」。画面にはまだつながない。

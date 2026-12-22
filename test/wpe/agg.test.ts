@@ -96,6 +96,10 @@ describe("公開の入口 aggregateOf（意味の台帳の名前だけ）", () =
     expect([fin(r.result)?.claim.v, fin(r.result)?.lower]).toEqual([58, ["v"]]);
     expect([r.facts?.provisional, r.facts?.excluded]).toEqual([["2026-11-29"], [{ date: "2026-11-30", why: "予報の行" }]]);
   });
+  it("冬日の数は、台帳の線（0℃ 未満）で数える。ちょうど 0.0℃ は冬日でない（12/20：前は月の概要が自前で数えていた）", () => {
+    const r = aggregateOf("period.winterDays", "47893", month([], (d) => ({ min: d === "2026-11-03" ? -0.1 : d === "2026-11-04" ? 0 : 5 })), NOV, { now: NOW });
+    expect([fin(r.result)?.claim.n, fin(r.result)?.params.value, fin(r.result)?.params.below]).toEqual([1, 0, 1]);
+  });
   it("雨の日の数は、台帳の閾値（1 mm）で数え、結果の params に残る", () => {
     const r = aggregateOf("period.rainDays", "47893", month([], (d) => ({ rain: d === "2026-11-03" ? 0.5 : d === "2026-11-04" ? 1 : 0 })), NOV, { now: NOW });
     expect([fin(r.result)?.claim.n, fin(r.result)?.params.value, fin(r.result)?.params.below]).toEqual([1, 1, 0]);

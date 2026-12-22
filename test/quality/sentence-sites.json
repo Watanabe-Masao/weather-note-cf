@@ -1,6 +1,6 @@
 {
  "about": "文の登録の見張り（test/quality/sentences.test.ts）。数と単位（単位の表 src/design/format.ts DIGITS の単位、と単位が変数の形）を文に埋める所のうち、まだ登録していない所。area は どこに出る文か、when は いつ登録するか。増やさない（max）。登録したら一覧から外し、max も下げる。",
- "max": 54,
+ "max": 55,
  "sites": {
   "shared/forecastChanges.ts": {
    "area": "画面の文",
@@ -271,6 +271,11 @@
    "area": "管理",
    "when": "登録しない（管理者・運用だけの文。利用者の画面に出ない）",
    "why": "台風の取得の見張りの文（経過時間）"
+  },
+  "src/monthCountWords.ts": {
+   "area": "画面の文",
+   "when": "月の概要の日数の文を主張へ移すとき（MonthReview の月のレポートと同じ PR）",
+   "why": "日数の呼び名と表の注（夏日・雨の日、時間帯で絞ったときの線の言い方。12/21 外部レビュー CNT-R03）。線の値は TH から入れる"
   }
  }
 }
