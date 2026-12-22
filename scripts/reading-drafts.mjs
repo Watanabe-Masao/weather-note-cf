@@ -1,0 +1,70 @@
+// 空の読みもの：下書きの記事を本番に出さない見張り（守り②、12/21 10:23 渡辺さん「よろしく」）。vite build のあとに走らせる。
+// src/reading/catalog.ts の TOJI_PUBLISHED を読み、dist の中（client と worker の全部のファイル）を見る。
+//   下書き（false）：記事の題・本文・札の入口の字・記事の塊（ReadingSheet）が、どのファイルにも無いこと。
+//   公開（true）  ：その 4 つが client にあること（印だけ変えて、使う所の条件を外し忘れたとき）。
+// 目印の字は記事のデータと札のファイルから読む（ここに文を写さない）。どれか 1 つでも読めなければ落とす（見張りが空回りしないため）。
+//   node scripts/reading-drafts.mjs [dist]
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = new URL("..", import.meta.url);
+const src = (p) => readFileSync(new URL(p, root), "utf8");
+
+/** catalog.ts の公開の印。読めなければ null。 */
+export function publishedOf(catalog) {
+  const m = catalog.match(/export const TOJI_PUBLISHED = (true|false);/);
+  return m ? m[1] === "true" : null;
+}
+
+/** 記事と入口の目印（題・本文の 1 文・入口の字・塊の名前）。読めなかったものは null のまま返す。 */
+export function markersOf(article, near, catalog) {
+  // 題：catalog の TOJI_TITLE（記事と入口の両方がここを読む）
+  const title = catalog.match(/export const TOJI_TITLE = "([^"]+)";/)?.[1] ?? null;
+  // 本文の目印：歴史の節の文（数の差し込みの無い文）
+  const body = article.match(/text: "(それでも二十四節気は、季節を表す言葉として残っています。)"/)?.[1] ?? null;
+  // 入口のボタンの字：className="nw-read-kicker" の字（「空の読みもの　冬至」）
+  const entry = near.match(/className="nw-read-kicker">([^<{]+)</)?.[1] ?? null;
+  return { 題: title, 本文: body, 入口の字: entry, 塊の名前: "ReadingSheet" };
+}
+
+/** 字のままと、\u の書き方の両方で探す（build が字を書き換えても見落とさない）。 */
+const forms = (s) => [s, [...s].map((c) => (c.charCodeAt(0) > 0x7e ? `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}` : c)).join("")];
+
+function filesOf(dir) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...filesOf(p));
+    else out.push(p);
+  }
+  return out;
+}
+
+/** 見張りの答え：落とすわけの並び（空ならよい）。 */
+export function checkDist(dist, published, markers) {
+  const out = [];
+  if (published == null) return ["src/reading/catalog.ts の TOJI_PUBLISHED が読めない（見張りの読み方を直す）"];
+  for (const [k, v] of Object.entries(markers)) if (!v) out.push(`目印「${k}」が記事か札のファイルから読めない（見張りの読み方を直す）`);
+  if (out.length) return out;
+  const files = filesOf(dist).map((p) => ({ p, s: readFileSync(p, "utf8") }));
+  if (files.length === 0) return [`${dist} にファイルが無い（先に vite build）`];
+  for (const [k, v] of Object.entries(markers)) {
+    const hit = files.filter((f) => forms(v).some((x) => f.s.includes(x) || f.p.includes(x)));
+    if (!published && hit.length) out.push(`下書きの記事の${k}「${v}」が本番の build にある：${hit.map((f) => f.p).join(", ")}`);
+    if (published && !hit.some((f) => f.p.split(/[\\/]/).includes("client"))) out.push(`公開の印なのに、記事の${k}「${v}」が client に無い（使う所の import.meta.env.DEV を外し忘れ）`);
+  }
+  return out;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const dist = process.argv[2] ?? "dist";
+  const published = publishedOf(src("src/reading/catalog.ts"));
+  const markers = markersOf(src("src/reading/toji.ts"), src("src/ui/todayAnswer/NearWords.tsx"), src("src/reading/catalog.ts"));
+  const out = checkDist(dist, published, markers);
+  console.log(`空の読みもの 冬至：${published ? "公開" : "下書き"}（目印 ${Object.values(markers).filter(Boolean).length} 個を ${dist} で見た）`);
+  if (out.length) {
+    for (const o of out) console.error(`NG ${o}`);
+    process.exit(1);
+  }
+}

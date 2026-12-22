@@ -1120,6 +1120,28 @@
         "test/wpe/streak.test.ts"
       ],
       "expect": "分からない日に当たったら n はそこで止まり"
+    },
+    {
+      "id": "CNT-1",
+      "kind": "数えの線の向き（below）を見ない",
+      "file": "shared/wpe/ops/agg.ts",
+      "from": "(p.below ? v < p.value : v >= p.value)",
+      "to": "(v >= p.value)",
+      "tests": [
+        "test/wpe/agg.test.ts"
+      ],
+      "expect": "線の向き"
+    },
+    {
+      "id": "CNT-2",
+      "kind": "「未満」をちょうどの値まで数える",
+      "file": "shared/wpe/ops/agg.ts",
+      "from": "(p.below ? v < p.value : v >= p.value)",
+      "to": "(p.below ? v <= p.value : v >= p.value)",
+      "tests": [
+        "test/wpe/agg.test.ts"
+      ],
+      "expect": "線の向き"
     }
   ]
 }

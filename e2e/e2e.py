@@ -2818,10 +2818,10 @@ with sync_playwright() as p:
         cmp = pg.evaluate("({ heads: [...document.querySelectorAll('.dd-cmp .dd-sum-head')].map(e => e.textContent), rows: [...document.querySelectorAll('.dd-cmp .dd-sum-kv')].map(e => [e.querySelector('.dd-sum-k').textContent, e.querySelector('.dd-sum-v').textContent]) })")
         check("IN9c 気温の面に、最高気温の比べを全部（昨日・明日…。どの行も「今日より n℃高い／低い」の差 1 つか、差が出せないときは相手の値。12/17 X1、12/18 V09 で言葉に）。その下に、この1か月",
               any(h.startswith("最高気温の比べ（今日との差）") for h in cmp["heads"]) and any(k.startswith("昨日") for k, _ in cmp["rows"]) and any(k.startswith("明日") for k, _ in cmp["rows"])
-              and all(re.fullmatch(r"(今日(の予報)?より [\d.]+℃(以上)?(高い|低い)|今日(の予報)?と(ほぼ同じ|同じか(高い|低い))|[\d.]+℃)(見込み)?", v) for k, v in cmp["rows"] if re.match(r"昨日|先週|明日|来週", k)), str(cmp))
+              and all(re.fullmatch(r"(今日(の予報)?より [\d.]+℃(以上)?(高い|低い)(・ほぼ同じ)?|今日(の予報)?と(同じ|同じか(高い|低い))|[\d.]+℃)(見込み)?", v) for k, v in cmp["rows"] if re.match(r"昨日|先週|明日|来週", k)), str(cmp))
         yrow = next(((k, v) for k, v in cmp["rows"] if k.startswith("昨日")), None)
         check("IN9e 昨日の行は 12時までどうしの差（今日の過ぎた時間は観測。今日の側の値がある、12/17 rd-26）",
-              yrow is not None and "12時まで" in yrow[0] and re.fullmatch(r"今日より [\d.]+℃(高い|低い)|今日と(ほぼ同じ|同じか(高い|低い))", yrow[1]) is not None, str(yrow))
+              yrow is not None and "12時まで" in yrow[0] and re.fullmatch(r"今日より [\d.]+℃(高い|低い)(・ほぼ同じ)?|今日と(同じ|同じか(高い|低い))", yrow[1]) is not None, str(yrow))
         check("IN9d 横にはみ出さない（気温の面の比べ）", no_overflow())
         pg.locator(".item-bar [data-items='summary']").click(); calm()
         pg.locator(".app-head .seg button", has_text="比べる").click(); calm()

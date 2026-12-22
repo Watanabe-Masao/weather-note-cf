@@ -11,7 +11,7 @@
 | 傾向 | ◐ `trendOf`<br>◐ `aheadOf` | — | — | — | — | — | ● `series.features@4` |
 | 出来事 | — | ◐ `summaryLines` | — | ◐ `summaryLines` | — | — | ● `series.features@4` |
 | 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◐ `dayMonth`<br>◐ `standoutsOf` | — | — | — | — | — | ● `series.features@4` |
-| 数え・割合・最多 | ● `agg.count@1`<br>◐ `aheadAnswer`<br>◐ `MonthReview` | ● `agg.count@1` | ● `agg.count@1` | ◐ `MonthReview` | — | — | — |
+| 数え・割合・最多 | ● `agg.count@2`<br>◐ `aheadAnswer`<br>◐ `MonthReview` | ● `agg.count@2` | ● `agg.count@2` | ◐ `MonthReview` | — | — | — |
 | 差 | ● `temp.change@2`<br>● `day.delta@1`<br>◆ `pairDiffOf`<br>◆ `nearAll`<br>◐ `dayMonth`<br>◐ `standoutsOf`<br>◐ `summaryCells`<br>◐ `aheadAnswer` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◐ `summaryCells` | — | — | ● `series.features@4` |
 | 位置（最近 5 年の幅・平年の段・季節） | ● `standing.stats@2`<br>◆ `usualOf`<br>◆ `normalStep`<br>◆ `seasonTempClaimOf` | — | — | — | — | — | — |
 | 類似 | — | — | — | — | — | — | — |
@@ -40,4 +40,4 @@
 | ◐ | `src/ui/chartDiff.ts#summaryCells` | 項目ごとの比べた日との差 | 差 | 未定 |
 | ◐ | `src/aheadAnswer.ts#aheadAnswer` | この先の日の向きの数え（高い日・低い日） | 数え・割合・最多・差 | 未定 |
 | ◐ | `src/daySummaryLines.ts#summaryLines` | 1 日のまとめの文（雨・風の出来事） | 出来事 | series.features@4 |
-| ◐ | `src/ui/MonthReview.tsx#MonthReview` | 冬日・嵐の日の数え（月の概要） | 数え・割合・最多 | agg.count@1 |
+| ◐ | `src/ui/MonthReview.tsx#MonthReview` | 冬日・嵐の日の数え（月の概要） | 数え・割合・最多 | agg.count@2 |

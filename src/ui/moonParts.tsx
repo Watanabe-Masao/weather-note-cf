@@ -78,7 +78,17 @@ function moonTexture(): Promise<ImageData> {
 
 const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
-export function MoonSphere({ phase, size, limb, north, tint, dark }: { phase: { illuminated: number }; size: number; limb: number; north: number; tint?: string; dark: boolean }) {
+/** still の月の、描き終えた絵（同じ月は描き直さない）。 */
+const stills = new Map<string, string>();
+
+/**
+ * still：向きも欠け方も動かない月（イベントの説明のカード）。描き終えたら画像に置きかえる。iPhone は画面の絵が増えると、出したままの
+ * キャンバスの中身を捨てることがあり（12/22 実機：絵本を見て戻ると、カードの月だけが消えて雲だけ残った）、画像なら残る。
+ */
+export function MoonSphere({ phase, size, limb, north, tint, dark, still = false }: { phase: { illuminated: number }; size: number; limb: number; north: number; tint?: string; dark: boolean; still?: boolean }) {
+  const key = [size, phase.illuminated, limb, north, tint, dark].join();
+  const [, setDone] = useState<string | null>(null); // 画像ができたら描き直す合図
+  const pic = still ? (stills.get(key) ?? null) : null;
   const ref = useRef<HTMLCanvasElement>(null);
   const [tex, setTex] = useState<ImageData | null>(null);
   useEffect(() => {
@@ -151,7 +161,12 @@ export function MoonSphere({ phase, size, limb, north, tint, dark }: { phase: { 
       g.fill();
     }
     g.drawImage(t, 0, 0);
-  }, [tex, size, phase.illuminated, limb, north, tint, dark]);
+    if (still) {
+      stills.set(key, cv.toDataURL());
+      setDone(key);
+    }
+  }, [tex, size, phase.illuminated, limb, north, tint, dark, still, key]);
+  if (pic) return <img src={pic} alt="" className="moon-glyph" width={size} height={size} aria-hidden />;
   return <canvas ref={ref} className="moon-glyph" style={{ width: size, height: size }} aria-hidden />;
 }
 

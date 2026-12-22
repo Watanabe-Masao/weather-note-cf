@@ -55,7 +55,8 @@ describe("判定条件の定義（意味ごとに 1 つ）", () => {
       estimatedRainyDay: [">=", 1],
     };
     expect(Object.fromEntries(Object.entries(TH).map(([k, t]) => [k, [t.cmp, t.value]]))).toEqual(before);
-    expect(WORD_BOUNDS).toEqual({ tempSame: { month: 0.5, year: 0.3 }, rainSame: { month: { mm: 5, share: 0.15 }, year: { mm: 30, share: 0.1 } }, sunRatio: { month: { more: 1.1, less: 0.9 }, year: { more: 1.05, less: 0.95 } }, sunLittle: 1, trendFlat: 1 });
+    // 12/20「同じの線を 1 か所に」：flow.same・month.aheadSame・issue.hit（どれも 1）を nearSame 1 つに移した（値は同じ）
+    expect(WORD_BOUNDS).toEqual({ nearSame: 1, tempSame: { month: 0.5, year: 0.3 }, rainSame: { month: { mm: 5, share: 0.15 }, year: { mm: 30, share: 0.1 } }, sunRatio: { month: { more: 1.1, less: 0.9 }, year: { more: 1.05, less: 0.95 } }, sunLittle: 1, trendFlat: 1 });
   });
 
   it("根拠の種類：外部の定義は一次資料で確かめた出典を書く。名前は id と同じ", () => {
@@ -74,11 +75,15 @@ describe("判定条件の定義（意味ごとに 1 つ）", () => {
 });
 
 describe("意味の解析条件（M6-P4-01：演算の指紋とは別の、解析条件の指紋）", () => {
-  it("閾値を持つ意味は、定義を参照し（写さない）、向きと変数が合う。agg.count の atLeast は向き >= の定義だけ", () => {
+  it("閾値を持つ意味は、定義を参照し（写さない）、向きと変数が合う。agg.count は value・below が定義の値と向き（>= は 0、< は 1）、ほかの atLeast は >= の定義だけ", () => {
     for (const m of MEANINGS.filter((x) => x.threshold)) {
       const th = TH[m.threshold as keyof typeof TH];
       expect(th, m.id).toBeDefined();
-      expect([th.cmp, th.var, m.params?.atLeast], m.id).toEqual([">=", m.var, th.value]);
+      if (m.op.startsWith("agg.count@")) {
+        expect([[">=", "<"].includes(th.cmp), th.var, m.params?.value, m.params?.below], m.id).toEqual([true, m.var, th.value, th.cmp === "<" ? 1 : 0]);
+      } else {
+        expect([th.cmp, th.var, m.params?.atLeast], m.id).toEqual([">=", m.var, th.value]);
+      }
     }
   });
   it("意味ごとの条件（rev・演算・変数・params・閾値の向きと単位）は記録と同じ。変えるなら rev を上げて記録を書き直す", () => {

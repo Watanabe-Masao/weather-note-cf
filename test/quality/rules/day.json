@@ -1397,7 +1397,7 @@
      "id": "D14-d",
      "why": "短い形を符号に戻す（「今日より −1.9℃」。比較の画面の「対象 − 比較」と逆の符号に読める、V09）",
      "file": "shared/insights/day.ts",
-     "find": "return `${f1(Math.abs(d))}℃${kind === \"fixed\" ? \"\" : \"以上\"}${d > 0 ? \"高い\" : \"低い\"}`;",
+     "find": "return `${f1(Math.abs(d))}℃${kind === \"fixed\" ? \"\" : \"以上\"}${d > 0 ? \"高い\" : \"低い\"}${kind === \"fixed\" && nearSame(d) ? \"・ほぼ同じ\" : \"\"}`;",
      "replace": "return `${d > 0 ? \"+\" : \"−\"}${f1(Math.abs(d))}℃${kind === \"lower\" ? \"以上\" : kind === \"upper\" ? \"以下\" : \"\"}`;",
      "catch": [
       {
@@ -1671,15 +1671,15 @@
     },
     {
      "id": "D16-i",
-     "why": "1℃ 未満の差を棒で「ほぼ同じ」と言い切る（数を出さない、②の前の形）",
+     "why": "1℃ 未満の差を「ほぼ同じ」と言い切る（数を出さない、②の前の形。12/20 から比べの文の行も同じ nearShort）",
      "file": "shared/insights/day.ts",
-     "find": "  if (!s || s.kind !== \"fixed\" || s.d === 0 || Math.abs(s.d) >= P.flow.same) return nearShort(v);",
-     "replace": "  return nearShort(v);",
+     "find": "  const { d, kind } = v.vsSeen;",
+     "replace": "  const { d, kind } = v.vsSeen; if (kind === \"fixed\" && nearSame(d)) return \"ほぼ同じ\";",
      "catch": [
       {
        "file": "test/data/day-diff-bars.test.ts",
        "test": "最低・平均の差の棒（案A） 平均：今日の平均は予報の行の値なので「今日（予報）」。1℃ 未満の差も数で言い「ほぼ同じ」は添える",
-       "wrong": "今日（予報）とほぼ同じ",
+       "wrong": "今日（予報）より ほぼ同じ",
        "exact": false
       }
      ]

@@ -418,7 +418,8 @@ select.chip {
 .brand-event::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--tap-min); transform: translateY(-50%); }
 /* 空のイベントの日の絵（11/20 渡辺さん「左側のロゴも無くして広げる」）：アイコンと文字の場所に1枚（横4：縦1）。
    高さはアイコンより少し高い 36px まで（見出しの高さを変えない、e2e/event.py）。押せる範囲は 44px 以上。 */
-.brand-art { position: relative; display: block; flex: none; height: calc(32px + var(--space-2)); width: auto; aspect-ratio: 4 / 1; padding: 0; border: 0; background: none; cursor: pointer; }
+/* 右の操作が多いとき（サインインすると「記録」が増える）は、ふだんの文字と同じように帯も縮む（12/22 実機：文字の終わりがタブの下に隠れた）。 */
+.brand-art { position: relative; display: block; flex: 0 1 calc((32px + var(--space-2)) * 4); min-width: 0; height: auto; aspect-ratio: 4 / 1; padding: 0; border: 0; background: none; cursor: pointer; }
 .brand-art img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-md); }
 .brand-art-word { position: absolute; right: 6%; top: 50%; height: 56%; width: auto; aspect-ratio: 692 / 184; transform: translateY(-50%); color: var(--ink-primary); }
 .brand-art::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--tap-min); transform: translateY(-50%); }
@@ -482,7 +483,7 @@ img.event-pic { object-fit: contain; }
 .emc-time i { font-style: normal; font-size: var(--size-base); margin: 0 var(--space-1) 0 0; }
 .event-stage:not(.light) .emc-time { text-shadow: 0 0 var(--space-5) var(--ev-glow); }
 .emc-sky { position: relative; flex: none; display: grid; place-items: center; width: 88px; height: 72px; }
-.emc-sky > canvas, .emc-sun { filter: drop-shadow(0 0 var(--space-4) var(--ev-glow)); }
+.emc-sky > canvas, .emc-sky > img, .emc-sun { filter: drop-shadow(0 0 var(--space-4) var(--ev-glow)); }
 .emc-sun { width: 64px; height: 64px; }
 .emc-sun-disc { fill: var(--ev-glow); }
 .emc-corona { fill: none; stroke: var(--ev-glow); stroke-width: var(--stroke-focus); opacity: 0.6; }
@@ -501,9 +502,9 @@ img.event-pic { object-fit: contain; }
 .ms-topband { position: fixed; inset: 0 0 auto; z-index: 2; height: calc(env(safe-area-inset-top, 0px) + var(--space-4) * 2 + var(--tap-min) + var(--space-4)); background: linear-gradient(var(--bk-night-1), transparent); opacity: 0.85; pointer-events: none; }
 /* 満月の物語の書体（11/20 19:52 渡辺さん「システムフォントは雰囲気台無し」）：しっぽり明朝と Cormorant Garamond（どちらも OFL）。
    物語で使う字だけに絞った woff2（scripts/story-fonts.py）。物語を開いたときだけ読む（/event/ の下、版つき）。 */
-@font-face { font-family: "Story Mincho"; src: url("/event/story/fonts/shippori-mincho-500.woff2?v=8") format("woff2"); font-weight: 400 500; font-display: block; }
-@font-face { font-family: "Story Mincho"; src: url("/event/story/fonts/shippori-mincho-600.woff2?v=8") format("woff2"); font-weight: 600 700; font-display: block; }
-@font-face { font-family: "Story Engrave"; src: url("/event/story/fonts/zen-old-mincho-700.woff2?v=7") format("woff2"); font-weight: 400 900; font-display: block; }
+@font-face { font-family: "Story Mincho"; src: url("/event/story/fonts/shippori-mincho-500.woff2?v=9") format("woff2"); font-weight: 400 500; font-display: block; }
+@font-face { font-family: "Story Mincho"; src: url("/event/story/fonts/shippori-mincho-600.woff2?v=9") format("woff2"); font-weight: 600 700; font-display: block; }
+@font-face { font-family: "Story Engrave"; src: url("/event/story/fonts/zen-old-mincho-700.woff2?v=8") format("woff2"); font-weight: 400 900; font-display: block; }
 @font-face { font-family: "Story Garamond"; src: url("/event/story/fonts/cormorant-garamond.woff2?v=1") format("woff2"); font-weight: 300 700; font-style: normal; font-display: block; }
 @font-face { font-family: "Story Garamond"; src: url("/event/story/fonts/cormorant-garamond-italic.woff2?v=1") format("woff2"); font-weight: 300 700; font-style: italic; font-display: block; }
 /* 本（11/20 渡辺さんの見本：紺の革の表紙・金の飾り・生成りの紙）。テーマによらず一つ（色は src/design/story）。
@@ -3736,6 +3737,7 @@ svg.scrub {
 .set-group,
 .cond-list,
 .cond-table,
+.koyomi-now,
 .ds-lead {
   border-radius: var(--radius-lg);
   background: linear-gradient(180deg, var(--effect-gloss), transparent 40px), var(--surface-raised);
@@ -3744,6 +3746,7 @@ svg.scrub {
 .band-summary,
 .lt-head,
 .set-group,
+.koyomi-now,
 .ds-lead {
   padding: var(--space-6) var(--space-7);
 }
@@ -6598,3 +6601,4 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .temp-fall-nw { white-space: nowrap; }
 .temp-fall-rules { margin: var(--space-2) 0 0; font-size: var(--size-xs); }
 .cs-group-head { grid-column: 1 / -1; margin: var(--space-3) 0 var(--space-1); font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-secondary); }
+

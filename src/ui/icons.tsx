@@ -46,6 +46,14 @@ export const PinIcon = () => (
   </Line>
 );
 
+/** 暦（見出しの下の「二十四節気」、12/21 渡辺さん「アイコン付きで」）。Lucide calendar。 */
+export const KoyomiIcon = () => (
+  <Line size={14}>
+    <path d="M8 2v4M16 2v4" />
+    <path d="M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 10h18" />
+  </Line>
+);
+
 export const ExpandIcon = () => (
   <Line size={16}>
     <path d="M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6" />

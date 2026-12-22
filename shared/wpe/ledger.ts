@@ -16,7 +16,7 @@ export interface Meaning {
   var: string;
   /** 呼ぶときのパラメータ（事実の判定の閾値：雨の日 1 mm など。集計の契約 2-6）。閾値は shared/weatherThresholds.ts を参照し、写さない。 */
   params?: Readonly<Record<string, number>>;
-  /** params の閾値の定義（shared/weatherThresholds.ts の id）。agg.count の atLeast は向き ">=" の定義だけ（照らし 2）。 */
+  /** params の閾値の定義（shared/weatherThresholds.ts の id）。agg.count の value・below は定義の値と向き（">=" は below 0、"<" は below 1。照らし 2）。 */
   threshold?: string;
   /**
    * 意味の版（P4a、設計審査 M6-P4-01：解析条件の指紋）。演算・変数・params・閾値の向きと単位は test/wpe/meaning-conditions.json に固定し、
@@ -35,11 +35,11 @@ export const MEANINGS: readonly Meaning[] = [
   { id: "period.minMean", label: "期間の最低気温の平均", op: "agg.mean@1", var: "day.min", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#periodMean:mean"], tests: ["test/wpe/agg.test.ts", "test/data/month-agg.test.ts"] },
   { id: "period.rainTotal", label: "期間の降水量の合計", op: "agg.sum@1", var: "day.rain", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:sum"], tests: ["test/wpe/agg.test.ts", "test/data/month-agg.test.ts"] },
   { id: "period.sunTotal", label: "期間の日照時間の合計", op: "agg.sum@1", var: "day.sun", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:sum"], tests: ["test/wpe/agg.test.ts", "test/data/month-agg.test.ts"] },
-  { id: "period.rainDays", label: "雨の日の数（日降水量 1 mm 以上）", op: "agg.count@1", var: "day.rain", params: { atLeast: TH.rainDay.value }, threshold: "rainDay", rev: 1, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
-  { id: "period.hot30Days", label: "真夏日の数（最高気温 30℃ 以上）", op: "agg.count@1", var: "day.max", params: { atLeast: TH.midsummerDay.value }, threshold: "midsummerDay", rev: 1, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
-  { id: "period.hot25Days", label: "夏日の数（最高気温 25℃ 以上）", op: "agg.count@1", var: "day.max", params: { atLeast: TH.summerDay.value }, threshold: "summerDay", rev: 1, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.rainDays", label: "雨の日の数（日降水量 1 mm 以上）", op: "agg.count@2", var: "day.rain", params: { value: TH.rainDay.value, below: 0 }, threshold: "rainDay", rev: 2, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.hot30Days", label: "真夏日の数（最高気温 30℃ 以上）", op: "agg.count@2", var: "day.max", params: { value: TH.midsummerDay.value, below: 0 }, threshold: "midsummerDay", rev: 2, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
+  { id: "period.hot25Days", label: "夏日の数（最高気温 25℃ 以上）", op: "agg.count@2", var: "day.max", params: { value: TH.summerDay.value, below: 0 }, threshold: "summerDay", rev: 2, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
   // 曜日のページ（P6、12/12）：晴れの日は日照 6 時間以上の日の数。
-  { id: "period.sunnyDays", label: "晴れの日の数（日照時間 6 時間以上）", op: "agg.count@1", var: "day.sun", params: { atLeast: TH.sunnyDay.value }, threshold: "sunnyDay", rev: 1, movedFrom: [], tests: ["test/data/week-value.test.ts"] },
+  { id: "period.sunnyDays", label: "晴れの日の数（日照時間 6 時間以上）", op: "agg.count@2", var: "day.sun", params: { value: TH.sunnyDay.value, below: 0 }, threshold: "sunnyDay", rev: 2, movedFrom: [], tests: ["test/data/week-value.test.ts"] },
   // ウィジェットに要る型の 1 つ目（12/18 渡辺さん）：天気の窓「雨のない日が続いています（最後に雨が降ったのは N 日前）」。画面にはまだつながない。
   // 雨の日が続いた日数（meets 1）などは、使う所ができたときに足す（最初に読む JS の上限のため、今は足さない）。
   { id: "streak.dryDays", label: "1mm以上の雨が無い日が続いた日数", op: "agg.streak@1", var: "day.rain", params: { atLeast: TH.rainDay.value, meets: 0 }, threshold: "rainDay", rev: 1, movedFrom: [], tests: ["test/wpe/streak.test.ts"] },
@@ -215,6 +215,14 @@ export const WORD_BOUNDS = {
   sunRatio: { month: { more: 1.1, less: 0.9 }, year: { more: 1.05, less: 0.95 } },
   /** 「日差しはほとんどなし」：その日の日照時間（時間）がこれ未満（まとめの文）。 */
   sunLittle: 1,
+  /**
+   * 「ほぼ同じ」「ほぼ予報どおり」：2 つの日の値（気温、℃）の差の大きさがこれ未満（12/20 渡辺さん「同じの線を 1 か所に」）。
+   * 前後の日との比べの文・差の棒（shared/insights/day.ts）、この先 7 日の平均（month.ts）、発表と実績（issue.ts）が読む。
+   * 仮の数で、言葉の境目として数えて決めた数ではない（前は flow.same・month.aheadSame・issue.hit の 3 か所に同じ 1 を別々に持っていた）。
+   * 「同じ」（向きの無い差）は差がちょうど 0 のときだけで、この線は使わない。月・年の「前年並み」は tempSame（期間の平均どうしの別のものさし）。
+   * 見張り：test/quality/near-same-word.test.ts（「ほぼ同じ」を書くファイルはこの線を読む）。
+   */
+  nearSame: 1,
   /** 月の報告の「月を通して大きな変化はなかった」：上旬と下旬の最高気温の平均の差（℃）がこれ未満。 */
   trendFlat: 1,
 } as const;

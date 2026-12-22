@@ -65,17 +65,24 @@ describe("谷の曲線 2 本", () => {
 });
 
 describe("分けの 3 つ", () => {
-  it("向きの矢印と符号と数、見出しは渡したまま", () => {
-    const s = html(createElement(SunSplit, { lead: "12/5 ごろから今日まで、明るい時間は", morning: -10, evening: 4, day: -6 })).replace(/<!-- -->/g, "");
-    expect(s).toContain("12/5 ごろから今日まで、明るい時間は");
+  it("時刻の向きで言う（日の出 10 分遅く・日の入り 4 分遅く・昼の長さ 6 分短く、読み物と同じ言い方）。見出しは渡したまま", () => {
+    const s = html(createElement(SunSplit, { lead: "12/5 ごろから今日まで", morning: -10, evening: 4, day: -6 })).replace(/<!-- -->/g, "");
+    expect(s).toContain("12/5 ごろから今日まで");
     expect(count(s, 'data-dir="down"')).toBe(2);
     expect(count(s, 'data-dir="up"')).toBe(1);
-    expect(s).toContain("<b>−10</b>");
-    expect(s).toContain("<b>+4</b>");
-    expect(s).toContain("<b>−6</b>");
+    const cells = [...s.matchAll(/ta-day-name">([^<]+)<\/span><span class="ta-day-v">(?:<b>(\d+)<\/b>)?<i class="nw-min">([^<]+)</g)].map((m) => `${m[1]} ${m[2] ?? ""}${m[3]}`);
+    expect(cells).toEqual(["日の出 10分遅く", "日の入り 4分遅く", "昼の長さ 6分短く"]);
+    expect(s).not.toMatch(/[↑↓+−]/);
   });
-  it("0 は向き無し", () => {
+  it("日の出が早くなる・日の入りが早くなる向きも言い分ける", () => {
+    const s = html(createElement(SunSplit, { lead: "x", morning: 2, evening: -1, day: 1 })).replace(/<!-- -->/g, "");
+    expect(s).toContain("分早く");
+    expect(s.split("分早く").length - 1).toBe(2);
+    expect(s).toContain("分長く");
+  });
+  it("0 は向き無しで「変わらず」", () => {
     const s = html(createElement(SunSplit, { lead: "x", morning: 0, evening: 0, day: 0 }));
     expect(count(s, 'data-dir="none"')).toBe(3);
+    expect(count(s, "変わらず")).toBe(3);
   });
 });

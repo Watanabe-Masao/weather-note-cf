@@ -6,11 +6,11 @@
 //   - ▲▼＝前の日の発表から。相手が 1 日前で、比べの答えが「比べられる」ときだけ付ける（種類・時間帯が違う、記録の無い日をはさむ、は付けない）。
 //   - 上の見出し＝発表の種類（週間予報は 1 日の値、府県予報は日中の最高・朝の最低・残りの時間帯の降水確率）。
 //   - 記録の無い日は、列を消さずに、わけを言葉で出す。
-//   - 降水確率が 1 日全体の値でないときは、数の下に時間帯を添える。
+//   - 降水確率が 1 日全体の値でないときは、数の下に時間帯を添える。前の日の発表とは、同じ時間帯だけで数え直して比べる。
 //   - 数に触れると、どの発表の・どの時間帯の値かと、印が無いわけ（吹き出し FloatNote）。
-// 実績の列は、いちばん新しい発表と同じ範囲の値（actual.ts rangedTemps）。実績の質と粒度は段階 3。
+// 実績の列は、いちばん新しい発表と比べる実績（forecastCompare の actualRange）。府県の時間帯は幅（毎正時の値〜日の値）。
 import { type ReactNode, useState } from "react";
-import { compare, type DayCell, type ForecastField, type IssueDayGroup, issueDayGroups, previousDay, type ValueFact } from "../../../shared/forecastCompare";
+import { type ActualRange, compare, type DayCell, type ForecastField, forecastFact, type IssueDayGroup, issueDayGroups, popBands, previousDay, type ValueFact } from "../../../shared/forecastCompare";
 import { issueLabel, KIND_SHORT, type Kind, leadLabel, type Slot, STATE_TEXT } from "../../../shared/forecastHistoryModel";
 import { formatNumber } from "../../../shared/numbers";
 import { FIGURE } from "../../design/figure";
@@ -20,7 +20,8 @@ import { FloatNote } from "../figures/FloatNote";
 import { Glyph } from "../kit";
 import { Val, Wx } from "./parts";
 
-type Actual = (kind: Slot["kind"]) => { max: number | null; min: number | null };
+/** 予報の札と比べる実績（shared/forecastCompare.ts actualRange）。 */
+type Actual = (forecast: ValueFact) => ActualRange;
 const FIELDS = ["max", "min", "pop"] as const;
 const COLOR = { max: DATA.hot, min: DATA.cold, pop: DATA.rain } as const;
 const ROW = { max: "最高", min: "最低", pop: "降水" } as const;
@@ -38,9 +39,19 @@ const spanText = (f: ValueFact) => (f.spans.length ? `${f.spans[0][0] / HOUR}〜
 /** 数の下の断り：24 時まで続く残りの時間帯は「12時〜」。 */
 const bandNote = (f: ValueFact) => (f.spans[f.spans.length - 1][1] === DAY_END ? `${f.spans[0][0] / HOUR}時〜` : spanText(f));
 
-export type Move = { mark: "up" | "down" | null; why: string | null };
+/** 時間帯ごとの降水確率の推移（前の日の発表 → この発表）。同じ時間帯どうしなので、向きを言える。 */
+export type BandMove = { span: string; before: number | null; now: number | null; dir: "up" | "down" | "same" | null };
+export type Move = { mark: "up" | "down" | null; why: string | null; bands?: BandMove[] };
 
-/** 前の日の発表からの印と、印が無いわけ（吹き出しに出す文）。印は、相手が 1 日前で「比べられる」ときだけ。 */
+const dirOf = (now: number | null, before: number | null) => (now == null || before == null ? null : now > before ? "up" : now < before ? "down" : "same");
+const slotOf = (g: IssueDayGroup, f: ValueFact) => g.slots.find((s) => f.origin.from === "forecast" && s.key === f.origin.key) ?? null;
+const said = (d: "up" | "down" | "same", head = "前の日の発表") => (d === "same" ? `${head}と同じ値です` : `${head}より${d === "up" ? "上がりました" : "下がりました"}`);
+
+/**
+ * 前の日の発表からの印と、印が無いわけ（吹き出しに出す文）。印は、相手が 1 日前で「比べられる」ときだけ。
+ * 府県の降水確率で時間帯が違うときは、前の日の発表を、この発表と同じ時間帯だけで数え直して比べる（12/20 渡辺さん：
+ * 同じ時間帯どうしなら、上がった・下がったを言える）。時間帯ごとの推移も返す。
+ */
 export function moveOf(groups: readonly IssueDayGroup[], i: number, field: ForecastField): Move {
   const now = groups[i].cells[field];
   if (!now || now.fact.v == null) return { mark: null, why: null };
@@ -48,10 +59,23 @@ export function moveOf(groups: readonly IssueDayGroup[], i: number, field: Forec
   if (!partner) return { mark: null, why: null };
   if (!selection.adjacent) return { mark: null, why: "前の日の発表の記録が無いので、上がった・下がったは言いません" };
   const c = compare(now.fact, partner.fact);
-  if (c.state === "comparable") return c.direction === "same" ? { mark: null, why: "前の日の発表と同じ値です" } : { mark: c.direction, why: c.direction === "up" ? "前の日の発表より上がりました" : "前の日の発表より下がりました" };
+  if (c.state === "comparable") return { mark: c.direction === "same" ? null : c.direction, why: said(c.direction) };
   const pk = kindOf(partner.fact);
   if (c.state === "incomparable" && pk && pk !== kindOf(now.fact)) return { mark: null, why: `前の日は${KIND_SHORT[pk]}予報の値です。別の値なので、上がった・下がったは言いません` };
-  if (c.state === "incomparable" && c.reason === "different-period") return { mark: null, why: `前の日は ${spanText(partner.fact)}の値です。時間帯が違うので、上がった・下がったは言いません` };
+  if (c.state === "incomparable" && c.reason === "different-period") {
+    const mine = slotOf(groups[i], now.fact);
+    const theirs = slotOf(groups[i - 1], partner.fact);
+    if (field === "pop" && mine && theirs) {
+      const again = compare(now.fact, forecastFact(theirs, "pop", { day: now.fact.day, station: now.fact.station }, now.fact.spans));
+      const before = popBands(theirs);
+      const bands = popBands(mine).map((b): BandMove => {
+        const p = before.find((x) => x.span[0] === b.span[0] && x.span[1] === b.span[1])?.v ?? null;
+        return { span: `${b.span[0] / HOUR}〜${b.span[1] / HOUR}時`, before: p, now: b.v, dir: dirOf(b.v, p) };
+      });
+      if (again.state === "comparable") return { mark: again.direction === "same" ? null : again.direction, why: said(again.direction, `同じ時間帯（${spanText(now.fact)}）で比べると、前の日の発表`), bands };
+    }
+    return { mark: null, why: `前の日は ${spanText(partner.fact)}の値です。時間帯が違うので、上がった・下がったは言いません` };
+  }
   return { mark: null, why: "前の日の発表とは比べられません" };
 }
 
@@ -105,13 +129,14 @@ export function IssueTable({ slots, day, station, actual, rain = null, icon = nu
   const groups = every.slice(every.findIndex((g) => g.last));
   if (!every.some((g) => g.last)) return null;
   const newest = (f: "max" | "min") => groups.findLast((g) => g.cells[f]?.fact.v != null)?.cells[f]?.fact ?? null;
-  const act = (f: "max" | "min") => {
-    const k = newest(f) && kindOf(newest(f)!);
-    return actual && k ? actual(k)[f] : null;
+  const act = (f: "max" | "min"): ActualRange | null => {
+    const fact = newest(f);
+    return actual && fact ? actual(fact) : null;
   };
   const pi = pick ? groups.findIndex((g) => g.lead === pick.lead) : -1;
   const pc: DayCell | null = pick && pi >= 0 ? groups[pi].cells[pick.field] : null;
   const origin = pc?.fact.origin.from === "forecast" ? pc.fact.origin : null;
+  const pm = pick && pi >= 0 ? moveOf(groups, pi, pick.field) : null;
   return (
     <div className="issue-table" role="group" aria-label={label} style={{ gridTemplateColumns: `auto repeat(${groups.length}, minmax(0, 1fr))${actual ? " minmax(0, 1.3fr)" : ""}` }}>
       {headRuns(groups).map((r) => (
@@ -161,16 +186,17 @@ export function IssueTable({ slots, day, station, actual, rain = null, icon = nu
                   ) : (
                     <Val v={f === "pop" ? undefined : g.last!.values?.[f]} />
                   )}
-                  {band ? (
-                    <i className="issue-move" data-band>
-                      <small>{band}</small>
-                    </i>
-                  ) : m.mark ? (
+                  {m.mark ? (
                     <i className="issue-move" data-move={m.mark} role="img" aria-label={m.mark === "up" ? "前の日の発表より上がった" : "前の日の発表より下がった"}>
                       <Glyph name={m.mark} size="1em" />
                     </i>
                   ) : (
-                    <i className="issue-move" aria-hidden />
+                    !band && <i className="issue-move" aria-hidden />
+                  )}
+                  {band && (
+                    <i className="issue-move" data-band>
+                      <small>{band}</small>
+                    </i>
                   )}
                 </button>
               );
@@ -188,11 +214,14 @@ export function IssueTable({ slots, day, station, actual, rain = null, icon = nu
           <span className="issue-when">実績</span>
           <span className="issue-wx">{icon}</span>
           {(["max", "min"] as const).map((f) => {
-            const v = act(f);
+            const r = act(f);
+            // 幅（府県の時間帯の実績）：小さい方の端を数で、大きい方の端を下の行に「〜」で。
+            const lo = r?.state === "exact" ? r.v : r?.state === "bounded" ? r.lo : null;
+            const hi = r?.state === "bounded" && r.hi !== r.lo ? r.hi : null;
             return (
               <span key={f} className="issue-v" data-f={f} style={{ color: COLOR[f] }} aria-label={NAME[f]}>
-                {v != null ? <b>{formatNumber(v, 1)}</b> : <Val v={undefined} />}
-                <i className="issue-move" aria-hidden />
+                {lo != null ? <b>{formatNumber(lo, 1)}</b> : <Val v={undefined} />}
+                <i className="issue-move" aria-hidden={hi == null || undefined}>{hi != null && <small>〜{formatNumber(hi, 1)}</small>}</i>
               </span>
             );
           })}
@@ -208,7 +237,16 @@ export function IssueTable({ slots, day, station, actual, rain = null, icon = nu
             {pc?.fact.v != null ? (
               <>
                 <span>{whatOf(pc.fact)}</span>
-                {moveOf(groups, pi, pick.field).why && <span>{moveOf(groups, pi, pick.field).why}</span>}
+                {pm?.bands?.map((b) => (
+                  <span key={b.span} className="issue-band">
+                    <span>{b.span}</span>
+                    <span>
+                      {b.before == null ? "値なし" : `${shown(b.before)}${UNIT.percent}`} → <b style={{ color: COLOR.pop }}>{b.now == null ? "値なし" : `${shown(b.now)}${UNIT.percent}`}</b>
+                    </span>
+                    <i className="issue-move" data-move={b.dir === "up" || b.dir === "down" ? b.dir : undefined} style={{ color: COLOR.pop }}>{(b.dir === "up" || b.dir === "down") && <Glyph name={b.dir} size="1em" />}</i>
+                  </span>
+                ))}
+                {pm?.why && <span>{pm.why}</span>}
                 {pc.carried && CARRIED[pc.carried.later] && <span>{CARRIED[pc.carried.later]}</span>}
                 {origin?.revised && <span>訂正のあった発表です（今の版の値）</span>}
               </>

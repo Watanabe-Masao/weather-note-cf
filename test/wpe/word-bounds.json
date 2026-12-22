@@ -24,5 +24,6 @@
   }
  },
  "sunLittle": 1,
+ "nearSame": 1,
  "trendFlat": 1
 }

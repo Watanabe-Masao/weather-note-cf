@@ -933,10 +933,85 @@
   "n": 1,
   "why": "評価の指標（RPS）を小数3桁に。気象の値ではない"
  },
+ "src/koyomi/KouIndex.tsx#at:Math.round": {
+  "kind": "geom",
+  "n": 1,
+  "why": "七十二候の糸の頭：指の下の x から、いちばん近い糸の番号を選ぶ（図の座標）。気象の値ではない"
+ },
+ "src/koyomi/KoyomiFigures.tsx#at:Math.floor": {
+  "kind": "geom",
+  "n": 2,
+  "why": "押した所・なぞる所の位置から何月の何日目のますかを決める（図の座標）。気象の値ではない"
+ },
+ "src/koyomi/KoyomiRing.tsx#secText:Math.floor": {
+  "kind": "time",
+  "n": 1,
+  "why": "昼の長さの前の日との差（秒）を「N 分 M 秒」に分ける。天文の計算の時間で、気象の値ではない"
+ },
+ "src/koyomi/KoyomiRing.tsx#KoyomiRing:Math.round": {
+  "kind": "time",
+  "n": 1,
+  "why": "昼の長さの前の日との差を秒に丸める（日の出入りの計算の時間）"
+ },
+ "src/koyomi/KoyomiRing.tsx#move:Math.round": {
+  "kind": "geom",
+  "n": 1,
+  "why": "なぞった所の角度から、今日から何日目かを決める（図の座標）"
+ },
+ "src/koyomi/KoyomiRing.tsx#KoyomiRing:Math.floor": {
+  "kind": "time",
+  "n": 2,
+  "why": "昼の長さ（分）を「N時間M分」に分ける（日の出入りの計算の時間）"
+ },
+ "src/koyomi/KoyomiSheet.tsx#between:Math.floor": {
+  "kind": "geom",
+  "n": 2,
+  "why": "節気の視黄経から、前後の 45° の節目（二至二分・四立）を決める（暦の角度）"
+ },
+ "src/koyomi/kou.ts#kouOf:Math.floor": {
+  "kind": "geom",
+  "n": 2,
+  "why": "太陽の視黄経から、5° ごとの候の番号と節気の番号を決める（暦の角度）"
+ },
  "src/monthWeek.ts#weekGroupText:toFixed": {
   "kind": "ratio",
   "n": 1,
   "why": "日数の項目（count）の割合（%）。12/13 再審査 B-R2-05 で MonthReview の WeekDetail.show から移した（移すだけ）"
+ },
+ "src/reading/ReadingSheet.tsx#measure:toFixed": {
+  "kind": "geom",
+  "n": 1,
+  "why": "読みものの節の頭の位置（シートの高さの %、CSS の変数 --rd-at-*）の桁。気象の値ではない"
+ },
+ "src/reading/ReadingSheet.tsx#paint:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの読み進んだ量（0–1、--rd-p）と、いまの節の読んだ割合（%、--rd-f）の桁。気象の値ではない"
+ },
+ "src/reading/marks.tsx#pill:toFixed": {
+  "kind": "geom",
+  "n": 3,
+  "why": "読みものの暦の模式図の帯（SVG の d）の座標の桁。気象の値ではない"
+ },
+ "src/reading/playFigs.tsx#arcSeries:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの触る図の、11 月 1 日から 1 月の終わりまでの日数（ミリ秒の差を日に）。気象の値ではない"
+ },
+ "src/reading/playFigs.tsx#trail:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの科学の扉の図の、端と中心の足あと（SVG の d）の座標の桁。気象の値ではない"
+ },
+ "src/reading/playFigs.tsx#DayArcDoor:toFixed": {
+  "kind": "geom",
+  "n": 4,
+  "why": "読みものの科学の扉の図の、昼の弧（SVG の d）の座標の桁。気象の値ではない"
+ },
+ "src/reading/playFigs.tsx#path:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの季節の扉の模式図の、線の座標（SVG の d）の桁。気象の値ではない"
  },
  "src/research/analysis.ts#quantile:Math.floor": {
   "kind": "other",

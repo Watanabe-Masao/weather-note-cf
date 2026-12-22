@@ -105,7 +105,7 @@ export const OUTSIDE: readonly Outside[] = [
   { at: "src/ui/chartDiff.ts#summaryCells", label: "項目ごとの比べた日との差", kinds: ["diff"], els: ["temp", "rain", "sun", "air"], role: "copy", to: "未定" },
   { at: "src/aheadAnswer.ts#aheadAnswer", label: "この先の日の向きの数え（高い日・低い日）", kinds: ["count", "diff"], els: ["temp"], role: "copy", to: "未定" },
   { at: "src/daySummaryLines.ts#summaryLines", label: "1 日のまとめの文（雨・風の出来事）", kinds: ["event"], els: ["rain", "air"], role: "copy", to: "series.features@4" },
-  { at: "src/ui/MonthReview.tsx#MonthReview", label: "冬日・嵐の日の数え（月の概要）", kinds: ["count"], els: ["temp", "air"], role: "copy", to: "agg.count@1" },
+  { at: "src/ui/MonthReview.tsx#MonthReview", label: "冬日・嵐の日の数え（月の概要）", kinds: ["count"], els: ["temp", "air"], role: "copy", to: "agg.count@2" },
 ];
 
 export const OUTSIDE_ROLE = { source: "◆", copy: "◐" } as const;
