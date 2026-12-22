@@ -1,27 +1,10 @@
-// Small weather icons drawn from the JMA summary text (晴 / 曇 / 雨 / 雪) or the forecast label.
+// Small weather icons drawn from the weather id (shared/ids/weather.ts), whatever source it came from.
 
-import { compoundOf, dayWeatherOf, isRainy, isSnowy } from "../../shared/dayWeather";
+import { dayWeatherOf } from "../../shared/dayWeather";
+import { compoundOf, pictureOf, plainWeather, type Weather, type WeatherPicture as Sky } from "../../shared/ids/weather";
 import type { WeatherRow } from "../../shared/types";
 import { ICON } from "../design/tokens";
 import { STORM, stormOfRow, stormReason, type StormLevel } from "../../shared/storm";
-
-type Sky = "sun" | "cloud" | "sunCloud" | "rain" | "sunRain" | "snow" | "thunder" | "fog" | "none";
-export function skyOf(text: string | null | undefined): Sky {
-  if (!text) return "none";
-  const first = text.split(/後|時々|一時|、/)[0];
-  if (/雷/.test(text)) return "thunder";
-  // 雨・雪のなかまは shared/dayWeather.ts の1か所で決める（自動観測の「降水」「みぞれ」「ひょう」… も、12/2）。
-  if (isSnowy(first)) return "snow";
-  // Rain with sunny spells (#171): 晴時々雨, 雨のち晴 … — the sun and the rain both in the picture.
-  if ((isRainy(first) && /晴/.test(text)) || (/晴/.test(first) && isRainy(text))) return "sunRain";
-  if (isRainy(first)) return "rain";
-  if (/霧/.test(first)) return "fog";
-  if (/晴/.test(first) && /曇/.test(text)) return "sunCloud";
-  if (/晴|快晴/.test(first)) return "sun";
-  if (/曇/.test(first)) return /晴/.test(text) ? "sunCloud" : "cloud";
-  if (isRainy(text)) return "rain";
-  return "cloud";
-}
 
 // Colours are named here and read from ICON when drawn, so a change of theme redraws them (#241).
 type Ink = keyof typeof ICON;
@@ -39,7 +22,7 @@ type Part = { color: Ink; d: string };
 /** The fillable part of a sky (closed outlines), laid under the line in the face's veil (#242). */
 type Shape = { color: Ink; d: string; fill?: string; parts?: Part[] };
 const SUN_RAIN = { sun: "M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128", moon: "M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36", rain: "M3 20a5 5 0 1 1 8.9-4H13a3 3 0 0 1 2 5.24M11 20v2M7 19v2" };
-const SKY: Record<Exclude<Sky, "none">, Shape> = {
+const SKY: Record<Sky, Shape> = {
   sun: { color: SUN, d: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41", fill: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" },
   sunCloud: { color: SUN, d: "M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z", fill: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z" },
   cloud: { color: CLOUD, d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z", fill: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" },
@@ -59,13 +42,13 @@ const NIGHT: Partial<Record<Sky, Shape>> = {
   sunCloud: { color: MOON, d: "M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6zM18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36", fill: "M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z" },
 };
 
-export function WeatherIcon({ text, size = 26, night = false }: { text: string | null | undefined; size?: number; night?: boolean }) {
-  const sky = skyOf(text);
-  if (sky === "none") return <span className="icon-none">—</span>;
+export function WeatherIcon({ wx, size = 26, night = false }: { wx: Weather | null | undefined; size?: number; night?: boolean }) {
+  const sky = wx ? pictureOf(wx) : null;
+  if (!sky) return <span className="icon-none">—</span>;
   const moon = night && !!NIGHT[sky];
   const { color, d, fill, parts } = (moon && NIGHT[sky]) || SKY[sky];
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={text ?? ""} data-sky={moon ? `${sky}-night` : sky} fill="none" stroke={ICON[color]} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+    <svg width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={wx?.words ?? ""} data-sky={moon ? `${sky}-night` : sky} fill="none" stroke={ICON[color]} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
       {fill && <path className="icon-veil" d={fill} fill="var(--effect-veil)" stroke="none" />}
       {parts ? parts.map((p) => <path key={p.d} d={p.d} stroke={ICON[p.color]} />) : <path d={d} />}
     </svg>
@@ -79,22 +62,22 @@ const BOLT = "M13 2 4 14h7l-1 8 9-12h-7z";
 /**
  * 天気の合成の絵（2026-12-03 渡辺さん）：1日のまとめ・日の予報だけ。時間帯には使わない。
  * のち（後）は同じ大きさで「›」をはさんで並べ、時々・一時は主の右上に小さく従を乗せる（一時も時々と同じ）。
- * 雷を伴う・大雨は右下に小さな印。区切りが1つで従も印も無ければ、今までの1つの絵と同じ。言葉の分け方は shared/dayWeather.ts の compoundOf。
+ * 雷を伴う・大雨は右下に小さな印。区切りが1つで従も印も無ければ、今までの1つの絵と同じ。分け方は shared/ids/weather.ts の compoundOf。
  */
-export function CompoundWeatherIcon({ text, size = 26 }: { text: string | null | undefined; size?: number }) {
-  const { segs, omitted, thunder, heavy } = compoundOf(text);
-  if (size < COMPOUND_MIN_SIZE || !segs.length || (segs.length === 1 && !segs[0].sub && !thunder && !heavy)) return <WeatherIcon text={text} size={size} />;
+export function CompoundWeatherIcon({ wx, size = 26 }: { wx: Weather | null | undefined; size?: number }) {
+  const { segs, omitted, thunder, heavy } = compoundOf(wx ?? null);
+  if (size < COMPOUND_MIN_SIZE || !segs.length || (segs.length === 1 && !segs[0].sub && !thunder && !heavy)) return <WeatherIcon wx={wx} size={size} />;
   const sub = Math.round(size * 0.55);
   return (
-    <span className="wx-compound" role="img" aria-label={text ?? ""} data-segs={segs.length} style={{ ["--wx-size" as string]: `${size}px`, ["--wx-sub" as string]: `${sub}px` }}>
+    <span className="wx-compound" role="img" aria-label={wx?.words ?? ""} data-segs={segs.length} style={{ ["--wx-size" as string]: `${size}px`, ["--wx-sub" as string]: `${sub}px` }}>
       {segs.map((g, i) => (
         <span key={i} className="wx-compound-step">
           {i > 0 && <span className="wx-compound-then" aria-hidden>{omitted && i === segs.length - 1 ? "…›" : "›"}</span>}
           <span className={`wx-compound-seg${g.sub ? " with-sub" : ""}`} aria-hidden>
-            <WeatherIcon text={g.main} size={size} />
+            <WeatherIcon wx={plainWeather(g.main)} size={size} />
             {g.sub && (
               <span className="wx-compound-sub">
-                <WeatherIcon text={g.sub} size={sub} />
+                <WeatherIcon wx={plainWeather(g.sub)} size={sub} />
               </span>
             )}
           </span>
@@ -121,19 +104,19 @@ export function CompoundWeatherIcon({ text, size = 26 }: { text: string | null |
  * compound：のち・時々・一時を合成の絵で出す（場所に幅のある所だけ、12/3）。
  */
 export function DayWeatherIcon({ row, station, size = 26, compound = false }: { row: WeatherRow | null | undefined; station: string | null; size?: number; compound?: boolean }) {
-  const { text, estimated, forecast } = dayWeatherOf(row, station);
+  const { wx, text, estimated, forecast } = dayWeatherOf(row, station);
   const Pic = compound ? CompoundWeatherIcon : WeatherIcon;
   const icon = !estimated ? (
     forecast ? (
       <span className="weather-forecast">
-        <Pic text={text} size={size} />
+        <Pic wx={wx} size={size} />
       </span>
     ) : (
-      <Pic text={text} size={size} />
+      <Pic wx={wx} size={size} />
     )
   ) : (
     <span className="weather-estimated" title={`${text}（推定：日照と降水から。気象庁の天気概況はまだ）`} aria-label={`${text}（推定）`}>
-      <Pic text={text} size={size} />
+      <Pic wx={wx} size={size} />
     </span>
   );
   const storm = stormOfRow(row);

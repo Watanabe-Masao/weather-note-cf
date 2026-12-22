@@ -3,9 +3,10 @@
 
 import { useRef } from "react";
 import { Chip } from "../ui/kit";
+import { WIND_DIR_IDS, windDirName } from "../../shared/ids/windDir";
 import { compass16 } from "./exif";
 
-const DIRS16 = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"];
+const DIRS16 = WIND_DIR_IDS.map(windDirName);
 const RAD = Math.PI / 180;
 const norm = (d: number) => ((Math.round(d) % 360) + 360) % 360;
 

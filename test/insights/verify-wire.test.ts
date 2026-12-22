@@ -2,7 +2,7 @@
 // 高知の実データ（realData.ts）のルールの文で確かめる。
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
-import { weatherGroup } from "../../shared/dayWeather";
+import { weatherGroupOf, weatherOf } from "../../shared/ids/weather";
 import { dayInsights, type DayInput, pairInsights, type PairInput, pick } from "../../shared/insights";
 import { half, numbersOf, verifyAll, verifyLine } from "../../shared/insights/verify";
 import { fromWire, toWire, toWirePair, WireError } from "../../shared/insights/wire";
@@ -23,7 +23,7 @@ const week = (d: string) => [-3, -2, -1, 0, 1, 2, 3].map((k) => g(addDays(d, k))
 /** 端末と同じ組み方（src/data/insightInput.ts）：呼び方と日付の書き方は見出しと同じ。 */
 const pairIn = (t: string, c: string): PairInput => ({
   target: t, compare: c, targetName: dayRole(t, TODAY), compareLabel: shortDay(c, TODAY, { weekday: true }),
-  targetWeek: week(t), compareWeek: week(c), targetSky: weatherGroup(g(t)?.dayWeather), compareSky: weatherGroup(g(c)?.dayWeather),
+  targetWeek: week(t), compareWeek: week(c), targetSky: weatherGroupOf(weatherOf(g(t)?.dayWeather)), compareSky: weatherGroupOf(weatherOf(g(c)?.dayWeather)),
 });
 const texts = (p: ReturnType<typeof pick>) => [...(p.lead ? [p.lead.text] : []), ...p.sections.flatMap((s) => s.items.map((i) => i.text))];
 

@@ -8,7 +8,8 @@
 import type { SkyColour } from "./sky";
 import type { WeatherRow } from "./types";
 import type { Where } from "./dayParts";
-import { hoursWeather, isRainy, isSnowy, isWet, NEAR_HOURS } from "./dayWeather";
+import { hoursWeather, NEAR_HOURS } from "./dayWeather";
+import { anyWet, type SkyKind, skyKindOf } from "./ids/weather";
 
 const RAD = Math.PI / 180;
 
@@ -19,7 +20,7 @@ export const SKY_SCENE_VERSION = 1;
  * その時間の天気（空の絵の元）。kind は天気の言葉から：晴れ、晴れ間（晴時々曇・曇時々晴）、にわか雨（晴一時雨など、
  * 雨は一部の時間・一部の空）、曇り、雨・雪（一面）、霧（雲の量にしない。霧は根拠のある事例で別に扱う）。
  */
-export type SkyKind = "clear" | "partly" | "showers" | "cloudy" | "rain" | "snow" | "fog";
+export type { SkyKind };
 /**
  * 出典：実績＝気象庁のその時間の天気（観測）、観測から推定＝天気の記録が無く、降水量・日照から推定した天気、予報、
  * 前後の時間＝その時間に天気が無く、前後の時間の天気から、なし＝天気が無い。
@@ -27,6 +28,8 @@ export type SkyKind = "clear" | "partly" | "showers" | "cloudy" | "rain" | "snow
 export type SkySource = "実績" | "観測から推定" | "予報" | "前後の時間" | "なし";
 export interface SkyWeather {
   kind: SkyKind | null;
+  /** 雨・雪・雷がどこかに入るか（雲の色を雨の灰にする。「曇時々雨」は曇りの空に雨の色を少し）。天気が無ければ付けない。 */
+  wet?: boolean;
   source: SkySource;
   /** 天気の言葉（気象庁の時別の天気など）と、何時台の値か（JMA の時間 n＝n−1〜n 時）。 */
   text: string | null;
@@ -76,7 +79,7 @@ export function skyWeatherFrom(rows: WeatherRow[], n: number, station: Where, co
       if (!w.text) continue;
       const row = rows.find((r) => r.n === h);
       const source: SkySource = h !== n ? "前後の時間" : w.estimated ? "観測から推定" : row?.type === "forecast" ? "予報" : "実績";
-      return withCover({ kind: skyKindOf(w.text), source, text: w.text, hour: h, visibilityKm, row: ownRow });
+      return withCover({ kind: skyKindOf(w.wx), wet: !!w.wx && anyWet(w.wx), source, text: w.text, hour: h, visibilityKm, row: ownRow });
     }
   }
   if (coverPct != null) return withCover({ kind: null, source: "予報", text: null, hour: null, visibilityKm, row: ownRow });
@@ -118,29 +121,6 @@ export function coverText(wx: SkyWeather, inside = false): string | null {
   const src = wx.coverSource ?? wx.source;
   return inside ? `${v}・${src}` : `${v}（${src}）`;
 }
-
-/**
- * 天気の言葉 → 種類。初めの言葉（「後・時々・一時・のち」より前）が主で、後ろは一部の時間（晴一時雨は、晴れの空ににわか雨。
- * 雨一色にしない）。霧は霧のまま（全天の曇りに換算しない）。
- */
-export function skyKindOf(text: string | null): SkyKind | null {
-  if (!text) return null;
-  const [main, ...rest] = text.split(/後|のち|時々|一時|、/);
-  const part = rest.join("");
-  const wet = isWet;
-  // 降るものを霧より先に見る（「霧雨」「霧雪」は降るもの。12/2：前は霧として扱っていた）。
-  if (isSnowy(main)) return "snow";
-  if (isRainy(main) || /雷/.test(main)) return "rain";
-  if (/霧/.test(main)) return "fog";
-  if (/晴/.test(main)) return wet(part) ? "showers" : /曇|くもり/.test(part) ? "partly" : "clear";
-  if (/曇|くもり/.test(main)) return wet(part) ? "cloudy" : /晴/.test(part) ? "partly" : "cloudy";
-  if (wet(text)) return "rain";
-  if (/霧/.test(text)) return "fog";
-  return null;
-}
-
-/** 雨・雪の空か（雲の色を雨の灰にする）。「曇時々雨」は曇りの空に雨の色を少し。 */
-const wetText = (text: string | null) => !!text && isWet(text);
 
 /** 雲の量のイメージ（天気の言葉から。全雲量が無いとき）。霧は雲の量にしない（null）。 */
 const KIND_AMOUNT: Record<SkyKind, number | null> = { clear: 0.12, partly: 0.5, showers: 0.55, cloudy: 0.9, rain: 1, snow: 1, fog: null };
@@ -308,7 +288,7 @@ export function cloudLayer(s: SceneInput, az: number, alt: number): { alpha: num
   const overcast = amount >= OVERCAST;
   const alpha = overcast ? 1 : cover * 0.92;
   const day = smooth(-6, 6, s.sunAlt);
-  const rainy = s.wx.kind === "rain" || s.wx.kind === "snow" || (s.wx.kind !== "fog" && wetText(s.wx.text));
+  const rainy = s.wx.kind === "rain" || s.wx.kind === "snow" || (s.wx.kind !== "fog" && !!s.wx.wet);
   const sunAng = angleBetween(az, alt, s.sunAz, s.sunAlt);
   const twilight = smooth(-11, -2, s.sunAlt) * (1 - smooth(4, 14, s.sunAlt));
   // 昼は白〜灰（雨は暗い灰）。夜は暗い底と、月の明かりを受けて明るむ所（月が明るく近いほど。塊の濃淡も）。

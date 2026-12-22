@@ -6,6 +6,7 @@
 import type { OneState } from "../../data/dayStates";
 import { JMA_MAX, JMA_MIN } from "../../../shared/timeBands";
 import { WeatherIcon } from "../WeatherIcon";
+import { weatherOf } from "../../../shared/ids/weather";
 import { isNightAt, shownSunHours } from "../../data/sun";
 import type { ReactNode } from "react";
 import { type ActualDay, rangedTemps } from "./actual";
@@ -16,7 +17,6 @@ import {
   KIND_SHORT,
   leadLabel,
   md,
-  skyText,
   type Slot,
   STATE_TEXT,
 } from "../../../shared/forecastHistoryModel";
@@ -336,7 +336,7 @@ export function SplitHeader({
                       t ? (
                         <WeatherIcon
                           key={k}
-                          text={skyText(t)}
+                          wx={weatherOf(t)}
                           size={16}
                           night={isNightAt((c * 2 + k) * 3 + 1.5, sunH)}
                         />
@@ -376,7 +376,7 @@ export function SplitHeader({
                     t ? (
                       <WeatherIcon
                         key={k}
-                        text={t}
+                        wx={weatherOf(t)}
                         size={16}
                         night={
                           c * 6 + (k + 1) * 3 <= 6 || c * 6 + (k + 1) * 3 > 18

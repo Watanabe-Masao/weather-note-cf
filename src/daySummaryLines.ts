@@ -10,7 +10,8 @@
 //   空気：見通し（視程）の最小と PM2.5・黄砂（CAMS、11/25）
 import { INSUFFICIENT, isInsufficient, MIN_HOURS, withoutInsufficient } from "../shared/availability";
 import { extremePartial, hourlyExtreme } from "./chartMetrics";
-import { SECTORS, sectorOf, windOf, windSummary } from "../shared/windDirection";
+import { CALM_NAME, compassAt, windDirName } from "../shared/ids/windDir";
+import { windOf, windSummary } from "../shared/windDirection";
 import { hoursOf } from "../shared/timeBands";
 import type { WeatherRow } from "../shared/types";
 import { formatNumber, roundJma } from "../shared/numbers";
@@ -236,7 +237,7 @@ function todayRainLine(x: SummaryInput): string {
 function windLine(x: SummaryInput): string {
   const hours = x.hours ?? [];
   const w = hours.length ? windSummary(hours) : null;
-  const dir = w && w.mode != null ? `${SECTORS[w.mode]}の風` : w && w.calm && !w.n ? "風はほとんどない" : null;
+  const dir = w && w.mode != null ? `${windDirName(w.mode)}の風` : w && w.calm && !w.n ? "風はほとんどない" : null;
   const want = hoursOf(x.daytime);
   const day = hours.filter((r) => want.includes(r.n)).map((r) => num(r.wind)).filter((v): v is number => v != null);
   // 日中（太陽基準）の時間が欠けていれば、取得できた範囲と添える（雨の行と同じ決まり、2026-11-24）。
@@ -324,7 +325,7 @@ export function nowValues(latest: WeatherRow, group: string) {
   const items = (NOW_ITEMS[group] ?? [])
     .map((x) => {
       const v = num(latest[x.key]);
-      return { ...x, v, text: v == null ? "" : formatNumber(v, x.digits), note: x.key === "wind" && w != null ? (w === "calm" ? "静穏" : SECTORS[sectorOf(w)]) : "" };
+      return { ...x, v, text: v == null ? "" : formatNumber(v, x.digits), note: x.key === "wind" && w != null ? (w === "calm" ? CALM_NAME : compassAt(w)) : "" };
     })
     .filter((x) => x.v != null);
   return { at: typeof latest.observedAt === "string" ? latest.observedAt : null, items };

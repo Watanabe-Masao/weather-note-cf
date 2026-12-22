@@ -35,7 +35,7 @@ import { dayWeatherOf } from "../../shared/dayWeather";
 import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { useAirDays } from "../data/air";
 import { ITEM_GROUPS } from "./ItemBar";
-import { SECTORS, windSummary } from "../../shared/windDirection";
+import { windSummary } from "../../shared/windDirection";
 import { chosenRows, extremeNoteParts, otherYear, relativeDay, splitBound, sunMinutes, windDirWord } from "../compareSummaryRead";
 import { BetaContext } from "../beta/settings";
 import { baselineStateOf, driversOfDay, useBaselineHistory } from "../beta/useBaseline";
@@ -310,7 +310,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   const dir = (d: string | null) => {
     const h = hoursOf(d);
     const w = h?.length ? windSummary(h) : null;
-    return windDirWord(w, SECTORS);
+    return windDirWord(w);
   };
   const textRow = (key: string, label: string, ta: string | null, tb: string | null, diff: string) => (
     <div key={key} className={`cs-row cs-sun${ta == null && (!other || tb == null) ? " empty" : ""}`}>

@@ -131,6 +131,10 @@
   "kind": "unclassified",
   "n": 2
  },
+ "shared/ids/windDir.ts#windDirAt:Math.round": {
+  "kind": "unclassified",
+  "n": 1
+ },
  "shared/insights/issue.ts#d1:toFixed": {
   "kind": "unclassified",
   "n": 3
@@ -347,10 +351,6 @@
   "kind": "unclassified",
   "n": 3
  },
- "shared/windDirection.ts#sectorOf:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
  "shared/windDirection.ts#windSummary:Math.round": {
   "kind": "unclassified",
   "n": 2
@@ -495,11 +495,6 @@
   "kind": "other",
   "n": 7,
   "why": "偏角・太陽の高さ（度）、絞り・焦点距離、位置（度）、ファイルの大きさ（MB）。気象の値ではない"
- },
- "src/account/exif.ts#compass16:Math.round": {
-  "kind": "other",
-  "n": 1,
-  "why": "16方位の区分の番号"
  },
  "src/account/maintenanceText.ts#age:Math.round": {
   "kind": "time",
@@ -1864,11 +1859,6 @@
   "kind": "geom",
   "n": 8,
   "why": "SVG の線の座標"
- },
- "src/ui/moonParts.tsx#dirName:Math.round": {
-  "kind": "geom",
-  "n": 1,
-  "why": "方位（°）から 16 方位の番号"
  },
  "src/ui/moonParts.tsx#MoonGlyph:toFixed": {
   "kind": "geom",

@@ -13,7 +13,8 @@ import {
   tempScale,
   wetParts,
 } from "../../shared/conditions";
-import { weatherGroup } from "../../shared/dayWeather";
+import { weatherGroupOf, weatherOf } from "../../shared/ids/weather";
+const weatherGroup = (t: unknown) => weatherGroupOf(weatherOf(t));
 import type { WeatherRow } from "../../shared/types";
 
 const day = (date: string, max: number, min: number, rain = 0): WeatherRow => ({
@@ -185,7 +186,7 @@ describe("searchConditions", () => {
   });
 });
 
-describe("weatherGroup (moved to dayWeather)", () => {
+describe("weatherGroupOf (shared/ids/weather.ts)", () => {
   it("still groups the weather text", () => {
     expect(weatherGroup("晴後一時曇")).toBe("sun");
     expect(weatherGroup("雨後晴")).toBe("rain");

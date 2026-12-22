@@ -10,6 +10,7 @@ import { lineLook } from "../../design/tokens";
 import { Frame, share, type FigureScale } from "../figures/figures";
 import { linePath } from "../figures/scale";
 import { WeatherIcon } from "../WeatherIcon";
+import { plainWeather } from "../../../shared/ids/weather";
 
 const mix = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, var(--surface-inset))`;
 const f1 = (v: number) => formatNumber(v, 1);
@@ -65,7 +66,7 @@ export function RainBeads({ beads, color, label }: { beads: readonly Bead[]; col
               b.role === "edge" ? (
                 <g key={i} data-bead="rain" transform={`translate(${xOf(i) - 11},${y - 11})`}>
                   <circle cx={11} cy={11} r={13} className="fig-hollow" />
-                  <WeatherIcon text="雨" size={22} />
+                  <WeatherIcon wx={plainWeather("rain")} size={22} />
                 </g>
               ) : (
                 <circle key={i} data-bead={b.role} cx={xOf(i)} cy={y} r={r} className="fig-hollow nw-bead" data-last={i === n - 1 || undefined} strokeDasharray={b.role === "unknown" ? FIGURE.dash.none : undefined} />

@@ -14,7 +14,8 @@
 
 import { dayFigure, dayHighLow, isJmaConfidence, isJmaForecastDay, jmaValue, OM_BIAS_NOTE, rangeSource, SOURCE_TEXT, sourceTag, valueSource } from "../sourceTag";
 import { JmaForecastLink, OpenMeteoCredit } from "./SourceCredit";
-import { SECTORS, windSummary } from "../../shared/windDirection";
+import { windDirName } from "../../shared/ids/windDir";
+import { windSummary } from "../../shared/windDirection";
 import { NowCard } from "./NowCard";
 import { Fragment, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { markFirstView } from "../startupTiming";
@@ -244,7 +245,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const wind = group === "rainwind" && rows?.length ? windSummary(rows) : null;
   const windNote =
     wind && (wind.n || wind.calm)
-      ? [`主な風向 ${wind.mode != null ? SECTORS[wind.mode] : "定まらない"}`, ...(wind.r != null ? [`まとまり ${wind.r.toFixed(2)}`] : []), ...(wind.calm ? [`静穏 ${wind.calm}時間`] : [])].join("・")
+      ? [`主な風向 ${wind.mode != null ? windDirName(wind.mode) : "定まらない"}`, ...(wind.r != null ? [`まとまり ${wind.r.toFixed(2)}`] : []), ...(wind.calm ? [`静穏 ${wind.calm}時間`] : [])].join("・")
       : "";
   // 今日の夜の冷え込みは、明日の朝の最低で言う（表の明日の最低と同じ値・同じ書き方、2026-11-24 渡辺さん C）。
   const next = date === today ? store?.getDay(station, addDays(date, 1)) : null;
@@ -556,7 +557,7 @@ function Parts({ store, station, date, today, show }: { store: WeatherStore | nu
           return (
             <button key={p.id} className={open === i ? "dd-part on" : "dd-part"} aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
               <small>{p.label.replace("（", "\u200b（")}</small>
-              <span className={wxMarkClass(wx).trim() || undefined}>{wx.text ? <WeatherIcon text={wx.text} size={20} night={mid < e.rise || mid > e.set} /> : "—"}</span>
+              <span className={wxMarkClass(wx).trim() || undefined}>{wx.text ? <WeatherIcon wx={wx.wx} size={20} night={mid < e.rise || mid > e.set} /> : "—"}</span>
               {show === "temp" ? <b className="tone-temp">{t == null ? "—" : `${formatNumber(t, 0)}°`}</b> : <b className="tone-rain">{pr == null ? "—" : `${Math.round(pr)}%`}</b>}
             </button>
           );
@@ -592,7 +593,7 @@ function Parts({ store, station, date, today, show }: { store: WeatherStore | nu
                 return (
                   <tr key={n}>
                     <td className="dd-h">{n}時</td>
-                    <td>{wx.text ? <span className={wxMarkClass(wx).trim() || undefined}><WeatherIcon text={wx.text} size={18} night={n * 60 < e.rise || n * 60 > e.set} /></span> : "—"}</td>
+                    <td>{wx.text ? <span className={wxMarkClass(wx).trim() || undefined}><WeatherIcon wx={wx.wx} size={18} night={n * 60 < e.rise || n * 60 > e.set} /></span> : "—"}</td>
                     <td className="tone-temp">{formatValue(at(temp, n), "℃")}</td>
                     <td className="tone-rain">{formatValue(at(rain, n), "mm")}</td>
                     {anyProb && <td className="tone-rain">{at(prob, n) == null ? "—" : `${at(prob, n)}%`}</td>}

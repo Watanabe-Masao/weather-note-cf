@@ -25,6 +25,7 @@ import { JmaForecastLink, OpenMeteoCredit } from "./SourceCredit";
 import { FeelBar, FeelContext } from "./FeelBar";
 import { Strip, StripSync } from "./Strip";
 import { DayWeatherIcon, WeatherIcon } from "./WeatherIcon";
+import { plainWeather } from "../../shared/ids/weather";
 import { TyphoonTag } from "./TyphoonTag";
 import { markFirstView, noteCompareStartup } from "../startupTiming";
 
@@ -332,7 +333,7 @@ function Labels({
           <span className="feel-word">肌感</span>
           {/* The table's own sky pictures, not ☀☁ characters: a drawn icon centres on the word
               the same in every font. */}
-          <WeatherIcon text={sun ? "晴" : "曇"} size={12} />
+          <WeatherIcon wx={plainWeather(sun ? "sunny" : "cloudy")} size={12} />
         </button>
       )}
     </div>
