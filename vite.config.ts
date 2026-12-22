@@ -10,7 +10,7 @@ import { defineConfig, type Plugin } from "vite";
  * worker (`public/sw.js`, placeholders `__ASSETS__` and `__VERSION__`).
  *  - Every file is cached at install, including the ones the page loads later (the β fitting
  *    worker), so the app works offline in full, not only the first screen.
- *  - 七十二候の挿絵（kou-*.webp、72 枚で約 4MB）だけは入れない：全員に全部を配らず、見た 1 枚を sw.js が取っておく
+ *  - 暦の挿絵（kou-*.webp・sekki-*.webp、80 枚で約 5MB）だけは入れない：全員に全部を配らず、見た 1 枚を sw.js が取っておく
  *    （イベントの日の見出しの絵と同じ考え）。
  *  - Each deploy changes the worker's bytes, so the browser installs the new worker, which caches
  *    the new files and then drops the old ones (no cache that only grows).
@@ -29,7 +29,7 @@ function serviceWorkerManifest(): Plugin {
       const sw = join(dir, "sw.js");
       const src = await readFile(sw, "utf8").catch(() => null);
       if (src == null || !src.includes("__ASSETS__")) return;
-      const assets = (await readdir(join(dir, "assets"))).filter((f) => !/^kou-.*\.webp$/.test(f)).sort().map((f) => `/assets/${f}`);
+      const assets = (await readdir(join(dir, "assets"))).filter((f) => !/^(?:kou|sekki)-.*\.webp$/.test(f)).sort().map((f) => `/assets/${f}`);
       const version = createHash("sha256").update(assets.join("\n")).digest("hex").slice(0, 12);
       await writeFile(sw, src.replace('"__ASSETS__"', JSON.stringify(assets)).replace("__VERSION__", version));
     },
