@@ -57,7 +57,9 @@ Weather Note は、今日の天気を「いつも」や「去年」と比べて�
 - どの段も候の名前の言葉か意味から出るものだけ（12/21 渡辺さん「候との言葉や意味のつながりは無視しない」）。日付が重なるだけの話は使わない。データの tie に名前のどの字とつながるかを書き、空か名前に無い字なら出さない（試験 test/koyomi-kou-notes）。
 - 言い伝えは「〜と伝わる」と書き土地を添える。℃ の数は書かない。資料が空なら出さない。
 - 書き方（12/21 23:55 渡辺さん）：幼くせず、情緒を盛りすぎず、静かで余白があり、読んだあと少しだけ世界の見え方が変わる文。科学の厳密さは裏側に持ち、表の言葉は自然に柔らかく。画面では段を順に並べ、文化・歴史の前にだけ「暦の小さな話」の小見出し。段の名前は画面に出さない。
-- 下書きは本番に出さない：KOU_NOTES_PUBLISHED と KoyomiRing の `import.meta.env.DEV`。scripts/kou-drafts.mjs が build のあとに dist を見る（check に入れた）。公開は印と条件を一緒に変える。
+- 2026-12-22 に公開（KOU_NOTES_PUBLISHED・SEKKI_NOTES_PUBLISHED）。scripts/kou-drafts.mjs が build のあとに dist を見て、本文が client に全部あることを確かめる（check に入れた）。下書きへ戻すときは、印と KoyomiRing の `import.meta.env.DEV` の条件を一緒に戻す。
+- 挿絵 72 枚は Service Worker の先取りに入れず、見た 1 枚を取っておく（vite.config.ts）。目次・扉の小さな絵は loading="lazy"。
+- 公開のあとに残ること：抜き書きだけで読んだ資料を人の目で開く、72 候を実機で通して見る、話のまだ無い節気 8 つ（冬至・大寒・立春・立夏・小満・夏至・寒露・立冬）。
 - 由来の表（暦Wiki の 3 列）は WebFetch の要約で読んだもの。公開の前に人の目で原文と照らす。
 
 - 話の置き場所（12/22）：冬至の 3 候は src/koyomi/kouNotes.ts、残り 69 候は季節ごとに src/koyomi/kouNotes/（kan・haru・natsu・aki・fuyu）。資料の名前と「名前が変わらない候」の文は kouNotes/sources.ts。合わせる join は @__PURE__ の印つき（付けないと下書きが本番の build に残る。scripts/kou-drafts.mjs が見張る）。

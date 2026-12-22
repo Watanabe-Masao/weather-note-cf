@@ -9,8 +9,7 @@
 //     変わる文。科学の厳密さは裏側に持ち、表の言葉は自然に柔らかく。短い文を「\n」で段に分ける（画面で 1 段ずつ）。
 //   - 画面（候の名前を押すと輪の下に開く）では段を順に並べ、「文化・歴史」の前にだけ「暦の小さな話」の小見出しと線を置く。段の名前は画面に出さない。
 // 由来の表は暦Wiki「七十二候」（宣明暦以前・貞享暦・宝暦暦以降の 3 列）を 12/21 に WebFetch の要約で読んだもの。
-// 公開の前に人の目で原文と照らす。KOU_NOTES_PUBLISHED が false の間は、使う所（KoyomiRing）の import.meta.env.DEV で
-// 本番に出さない。scripts/kou-drafts.mjs が build のあとに dist を見張る。
+// 2026-12-22 に公開（KOU_NOTES_PUBLISHED）。本文が本番の build に全部入っているかは scripts/kou-drafts.mjs が見る。
 import { KOU } from "./kou";
 import { KOU_NOTES_AKI } from "./kouNotes/aki";
 import { KOU_NOTES_FUYU } from "./kouNotes/fuyu";
@@ -73,8 +72,8 @@ export interface KouNote {
   };
 }
 
-/** 公開の印。true にするときは KoyomiRing の import.meta.env.DEV の条件も外す（scripts/kou-drafts.mjs が見る）。 */
-export const KOU_NOTES_PUBLISHED = false;
+/** 公開の印（2026-12-22 9:06 渡辺さん「一旦マージし公開できますか？」）。下書きへ戻すときは KoyomiRing に import.meta.env.DEV の条件も戻す（scripts/kou-drafts.mjs が見る）。 */
+export const KOU_NOTES_PUBLISHED = true;
 
 /** 候の名前（漢字）ごとの話。作る順は冬至から（年間計画）。 */
 const TOJI: Readonly<Record<string, KouNote>> = {
@@ -211,7 +210,7 @@ export function kouNoteOk(name: string, n: KouNote): boolean {
   return true;
 }
 
-/** その候の話。無いか、決まりに合わなければ null。notes は使う所で import.meta.env.DEV を通して渡す（下書きを本番の塊に入れない）。 */
+/** その候の話。無いか、決まりに合わなければ null。 */
 export function kouNoteOf(
   name: string,
   notes: Readonly<Record<string, KouNote>>,

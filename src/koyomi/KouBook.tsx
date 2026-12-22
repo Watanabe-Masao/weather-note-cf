@@ -19,13 +19,13 @@ export function ThreadFrame({ name, note, artOf, onOpen }: { name: string; note:
   const cell = (n: string | null, now = false) =>
     n && now ? (
       <span className="koyomi-thread-cell" data-now>
-        {artOf(n) ? <img src={artOf(n)} alt="" width={48} height={48} /> : <i />}
+        {artOf(n) ? <img src={artOf(n)} alt="" width={48} height={48} loading="lazy" decoding="async" /> : <i />}
         <b>{n}</b>
         <small>この候</small>
       </span>
     ) : n ? (
       <Button kind="quiet" className="koyomi-thread-cell" onClick={() => onOpen(n)} aria-label={`${n}の話へ`}>
-        {artOf(n) ? <img src={artOf(n)} alt="" width={48} height={48} /> : <i />}
+        {artOf(n) ? <img src={artOf(n)} alt="" width={48} height={48} loading="lazy" decoding="async" /> : <i />}
         <b>{n}</b>
         <small>{ORDER[kouIndex(n)].term}</small>
       </Button>
@@ -113,7 +113,7 @@ export function SekkiDoor({ term, parts, notes, artOf, onOpen }: { term: string;
       <h3 className="koyomi-door-kou">{term}の 3 つの候</h3>
       {TERMS[i].kou.map((n) => (
         <Button key={n} kind="quiet" className="koyomi-door-row" onClick={() => onOpen(n)} disabled={!notes[n]}>
-          {artOf(n) ? <img src={artOf(n)} alt="" width={48} height={48} /> : <i />}
+          {artOf(n) ? <img src={artOf(n)} alt="" width={48} height={48} loading="lazy" decoding="async" /> : <i />}
           <span>
             <small>{ORDER[kouIndex(n)].part}</small>
             <b>{n}</b>
@@ -167,7 +167,7 @@ export function KouIndex({ current, notes, artOf, onOpen, onTerm }: { current: s
                     <i key={th.id} data-on={threadsOf(n).includes(th) || undefined} data-sel={th.id === thread || undefined} />
                   ))}
                 </span>
-                {artOf(n) ? <img src={artOf(n)} alt="" width={32} height={32} /> : <i className="koyomi-index-noart" />}
+                {artOf(n) ? <img src={artOf(n)} alt="" width={32} height={32} loading="lazy" decoding="async" /> : <i className="koyomi-index-noart" />}
                 <span>
                   <small>{ORDER[kouIndex(n)].part}</small>
                   <b>{n}</b>
