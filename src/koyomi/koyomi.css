@@ -291,6 +291,19 @@
 .koyomi-to-threads > span { flex: 1; display: grid; gap: var(--space-1); font-size: var(--size-base); font-weight: var(--weight-bold); }
 .koyomi-to-threads small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); }
 
-/* 本文は文節の切れ目（組み立てのときに BudouX で入れた U+200B、phraseBreaks.ts）と句読点のあとでだけ折る。
-   切れ目の無い長い語は端で折る（はみ出さない）。12/22 渡辺さん「B」 */
-.koyomi-story p, .koyomi-door p, .koyomi-thread p, .koyomi-origin p { word-break: keep-all; overflow-wrap: anywhere; }
+/* 本文は文節の切れ目（組み立てのときに BudouX で入れた U+200B、phraseBreaks.ts）でだけ折る。句読点のあとの切れ目も U+200B で入れてある
+   （Safari の keep-all は句読点のあとの扱いが版で違うので、当てにしない）。切れ目の無い長い語は端で折る（はみ出さない）。12/22 渡辺さん「B」
+   text-wrap は pretty にしない：文節でだけ折るときに重ねると、Safari が段落ぜんたいの行を短くそろえ、右が大きく空く（実測で 1 行あたり平均 5.6 字 → 3.1 字、390px）。 */
+.koyomi-story p, .koyomi-door p, .koyomi-thread p, .koyomi-origin p { word-break: keep-all; overflow-wrap: anywhere; line-break: strict; text-wrap: wrap; }
+/* 資料と注記は切れ目を入れていないので、ふつうに折る */
+.koyomi-story .koyomi-colophon p, .koyomi-door .koyomi-colophon p { word-break: normal; text-wrap: pretty; }
+/* 真ん中にそろえる行（一行目・次へ渡す一行・一言）は、今までどおり行の長さをそろえる */
+.koyomi-story .koyomi-story-lead, .koyomi-door-part p.koyomi-door-turn, .koyomi-door p.koyomi-door-short { text-wrap: balance; }
+/* 本文の欄の幅は、字の幅（字送り 0.02em を含む）の整数倍。余りは左右の余白へ均等に配る（余白は 16px より狭くしない）：
+   360px では 18 字と 0.95 字分の余りだったのが 19 字ちょうどになる。字の 0.03 倍は端数で最後の字が落ちないためのゆとり */
+.koyomi-story { padding-inline: calc((100% - round(down, 100% - var(--space-7) * 2, var(--size-md) * 1.02) - var(--size-md) * 0.03) / 2); }
+.koyomi-door { padding-inline: calc((100% - round(down, 100% - var(--space-7) * 2, var(--size-md)) - var(--size-md) * 0.03) / 2); }
+/* 親の字と読み・短いかぎかっこは割らない。行が 12 字ほどより狭いときは割ってよい（はみ出さないことを先に） */
+.koyomi-nb { white-space: nowrap; }
+.koyomi-story-part, .koyomi-origin, .koyomi-door-part, .koyomi-thread { container-type: inline-size; }
+@container (max-width: 14em) { .koyomi-nb { white-space: normal; } }
