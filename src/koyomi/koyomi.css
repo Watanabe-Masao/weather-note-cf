@@ -103,6 +103,7 @@
 .koyomi-ring svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .koyomi-ring-season { fill: none; stroke-width: var(--space-3); opacity: 0.35; stroke-linecap: butt; }
 .koyomi-ring-now { fill: none; stroke: var(--koyomi-tone); stroke-width: var(--space-3); stroke-linecap: round; }
+.koyomi-ring-span { fill: none; stroke: var(--season-light); stroke-width: var(--stroke-select); stroke-linecap: round; }
 .koyomi-ring-major { stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
 .koyomi-ring-term { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
 .koyomi-ring-kou { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); opacity: 0.6; }
@@ -133,7 +134,9 @@
 /* 押す所は丸いボタン 1 つ。答えはこのボタンと同じ所に、同じ高さで出る（見直し 1・2） */
 .btn.secondary.koyomi-ask-go { display: inline-flex; align-items: center; gap: var(--space-4); min-height: var(--tap-min); margin: var(--space-2) auto 0; padding: 0 var(--space-7); border-radius: var(--radius-pill); font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-primary); }
 .koyomi-ask-dot { width: var(--space-5); height: var(--space-5); border-radius: 50%; background: var(--season-light); }
-.koyomi-ask-a { min-height: var(--tap-min); margin: var(--space-2) 0 0; font-size: var(--size-sm); color: var(--ink-primary); text-wrap: pretty; }
+.koyomi-ask-a { min-height: var(--tap-min); margin: var(--space-2) 0 0; font-size: var(--size-sm); color: var(--ink-primary); }
+/* 問いと答えも文節で折る（組み立てのときの切れ目、phraseBreaks.ts）。pretty は重ねない（右が空く） */
+.koyomi-ask-q, .koyomi-ask-a { word-break: keep-all; overflow-wrap: anywhere; }
 .btn.quiet.koyomi-ask-back { display: inline-flex; height: auto; min-height: 0; margin-left: var(--space-4); padding: 0; font-size: var(--size-sm); font-weight: var(--weight-bold); vertical-align: baseline; }
 .koyomi-ring-today { fill: var(--surface-overlay); stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
 .koyomi-ring-side { position: absolute; top: 50%; left: 31%; transform: translate(-50%, -50%); display: grid; justify-items: center; font-size: var(--size-xs); line-height: 1.2; color: var(--ink-tertiary); pointer-events: none; }

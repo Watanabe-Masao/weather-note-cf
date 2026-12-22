@@ -115,6 +115,11 @@
     "cls": "draw",
     "why": "光の帯の太さの物差し（1 年の昼の延び縮みの速さのいちばん大きい値）。図の太さに使うだけで、言わない"
   },
+  "src/koyomi/koyomiAsk.ts#nearest:reduce": {
+    "n": 1,
+    "cls": "draw",
+    "why": "暦の今日の問い：昼の長さがいちばん近い日を選ぶ（日の出入りの天文の計算。気象の値ではない）"
+  },
   "src/monthMath.ts#mean:reduce": {
     "n": 1,
     "cls": "weather"

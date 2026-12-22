@@ -943,6 +943,11 @@
   "n": 1,
   "why": "なぞる所の横の位置から何日目かを決める（図の座標）。気象の値ではない"
  },
+ "src/koyomi/KoyomiRing.tsx#Hm:Math.floor": {
+  "kind": "time",
+  "n": 2,
+  "why": "昼の長さ（分）を「N時間M分」に分ける（日の出入りの計算の時間）"
+ },
  "src/koyomi/KoyomiRing.tsx#secText:Math.floor": {
   "kind": "time",
   "n": 1,
@@ -950,8 +955,8 @@
  },
  "src/koyomi/KoyomiRing.tsx#KoyomiRing:Math.round": {
   "kind": "time",
-  "n": 1,
-  "why": "昼の長さの前の日との差を秒に丸める（日の出入りの計算の時間）"
+  "n": 3,
+  "why": "昼の長さの前の日との差を秒に、立秋の問いの夏至から縮んだ昼を分に丸める（日の出入りの計算の時間）"
  },
  "src/koyomi/KoyomiRing.tsx#move:Math.round": {
   "kind": "geom",
@@ -963,15 +968,15 @@
   "n": 1,
   "why": "日の出入りの時刻（分の小数）を分にそろえて「7:06」と書く（日の出入りの計算の時間）"
  },
- "src/koyomi/KoyomiRing.tsx#KoyomiRing:Math.floor": {
-  "kind": "time",
-  "n": 2,
-  "why": "昼の長さ（分）を「N時間M分」に分ける（日の出入りの計算の時間）"
- },
  "src/koyomi/kou.ts#kouOf:Math.floor": {
   "kind": "geom",
   "n": 2,
   "why": "太陽の視黄経から、5° ごとの候の番号と節気の番号を決める（暦の角度）"
+ },
+ "src/koyomi/koyomiAsk.ts#sekkiAskOf:Math.round": {
+  "kind": "time",
+  "n": 1,
+  "why": "秋分の問いの、春分と秋分の日の入りの差（分の小数）を分にそろえて言う（日の出入りの計算の時間）"
  },
  "src/monthWeek.ts#weekGroupText:toFixed": {
   "kind": "ratio",
