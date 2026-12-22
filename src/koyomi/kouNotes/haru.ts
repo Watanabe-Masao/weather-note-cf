@@ -179,6 +179,12 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
         text: "この芽は、去年の夏から秋のあいだに、もうできていました。",
         sources: [HONDA_FUYUME],
       },
+      {
+        stage: "科学",
+        title: "枝の先の、冬芽",
+        text: "落葉樹の多くは、夏から秋のうちに次の春の芽をつくり、そのまま冬を越します。\n冬の枝の先にあるこの芽を、「冬芽」と呼びます。",
+        sources: [HONDA_FUYUME],
+      },
     ],
     origin: { text: "中国の暦のころから、名前は変わっていません。", sources: [KOYOMI_WIKI] },
     tie: "萌",
