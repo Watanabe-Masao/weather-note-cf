@@ -72,7 +72,7 @@ const STAND_W = 74;
 const WALK_W = 72;
 
 /** 月の置き場所（向きと時刻から）：3 尾根のすぐ上（北東の低い空）、4 東寄りの空、5 南の高い空。どれも画面の左。 */
-const MOON_AT = { ridge: "translate(64 492) scale(0.42)", eve: "translate(74 238) scale(0.42)", night: (cut: number) => `translate(100 ${(158 + Math.max(0, cut - 43)).toFixed(1)}) scale(0.52)` };
+const MOON_AT = { ridge: "translate(64 492) scale(0.42)", eve: "translate(74 238) scale(0.42)", night: (cut: number) => `translate(100 ${158 + Math.max(0, cut - 43)}) scale(0.52)` };
 
 function Shadow({ x, y, w, id }: { x: number; y: number; w: number; id: string }): ReactElement {
   return <ellipse cx={x} cy={y - w * 0.02} rx={w * 0.52} ry={w * 0.085} fill={`url(#${id})`} />;
