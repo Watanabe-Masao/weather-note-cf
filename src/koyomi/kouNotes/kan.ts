@@ -33,7 +33,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "芹は、田の畦や湿地に群れて生える草です。\n冬枯れの野でも、水のあるところには、ひと足早い緑が残っています。",
+        text: "まわりの野は、まだ冬枯れの色です。",
         sources: [MAFF_SERI],
       },
       {
@@ -120,7 +120,7 @@ export const KOU_NOTES_KAN: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "ふきのとうの中には、ふきの花の芽が入っています。\nふきの葉が地上に出てくるのは、花が終わるころです。",
+        text: "玉の中に、花の芽が包まれています。\n葉が出てくるのは、この花が終わるころです。",
         sources: [BOTANIC_FUKI, KURASHI],
       },
       {

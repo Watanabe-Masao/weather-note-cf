@@ -39,7 +39,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "立春の初候が春の風だったように、暦の秋も風から始まります。",
+        text: "春も、はじめに来たのは風でした。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
     ],
@@ -89,7 +89,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       { stage: "情景", text: "深い霧が、立ちこめるころ。\n白い谷の底から、川の音だけが聞こえてきます。\n山の上のほうだけが、霧の上に浮かんで見えます。", sources: [KURASHI] },
       {
         stage: "発見",
-        text: "秋は「霧」、春は「霞」と呼び分けます。",
+        text: "春なら、「霞」と呼んでいた白さです。",
         sources: [KURASHI],
       },
     ],
@@ -143,11 +143,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "「粛」は、縮む、しずまるという意味です。",
+        text: "日なたへ戻ると、まだ夏です。",
         sources: [KURASHI],
       },
     ],
-    origin: { text: SAME, sources: [KOYOMI_WIKI] },
+    origin: { text: `${SAME}\n「粛」は、縮む、しずまるという意味です。`, sources: [KOYOMI_WIKI, KURASHI] },
     tie: "粛",
     checked: "2026-12-22",
   },
@@ -167,7 +167,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "「禾」は、稲穂が実った様子をかたどった字です。",
+        text: "初夏には、空を映していた田です。",
         sources: [KURASHI],
       },
       {
@@ -177,7 +177,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
         sources: [TARC_INE],
       },
     ],
-    origin: { text: "中国の暦のころから、名前は変わっていません。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦のころから、名前は変わっていません。\n「禾」は、稲穂が実った様子をかたどった字です。", sources: [KOYOMI_WIKI, KURASHI] },
     tie: "禾",
     checked: "2026-12-22",
   },
@@ -197,7 +197,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "二十四節気の「白露」の名前を、そのまま朝の草の上に見るような候です。",
+        text: "同じ草が、やがて霜で白くなります。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
     ],
@@ -281,11 +281,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "春分の終わりに、雷の声が始まる候「雷乃発声」。半年後の秋分に、その声をおさめる候。\nどちらも、暦の上の始まりと終わりです。冬にも、日本海の沿岸では雷が鳴ります。",
+        text: "春に一度だけ光った山の上にも、いまは暗い雲がありません。",
         sources: [KURASHI, KOYOMI_WIKI, JMA_KAMINARI],
       },
     ],
-    origin: { text: "中国の暦でも、ここは雷の候でした。\n貞享暦では一度、雁の候（鴻雁来）に替わり、宝暦暦で雷が戻りました。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦でも、ここは雷の候でした。\n貞享暦では一度、雁の候（鴻雁来）に替わり、宝暦暦で雷が戻りました。\n声をおさめるのは、暦の上のこと。冬にも、日本海の沿岸では雷が鳴ります。", sources: [KOYOMI_WIKI, JMA_KAMINARI] },
     tie: "雷",
     checked: "2026-12-22",
   },
@@ -305,7 +305,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "春の啓蟄に「蟄虫啓戸」でひらいてから、半年あまり。",
+        text: "春には、ここから体を半分だけ出していました。",
         sources: [KOYOMI_WIKI],
       },
       {
@@ -335,7 +335,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "井戸の水が枯れ始めるころ、という見方もあります。",
+        text: "土が乾けば、刈り取りに入れます。",
         sources: [KURASHI],
       },
       {
@@ -345,7 +345,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
         sources: [ZENNOH_RAKUSUI],
       },
     ],
-    origin: { text: SAME, sources: [KOYOMI_WIKI] },
+    origin: { text: `${SAME}\n井戸の水が枯れ始めるころ、という見方もあります。`, sources: [KOYOMI_WIKI, KURASHI] },
     tie: "水",
     checked: "2026-12-22",
   },
@@ -394,7 +394,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "旧暦では、重陽の節供のころ。菊で長寿を願いました。",
+        text: "旧暦の重陽の節供には、この花に、長寿を願いました。",
         sources: [KURASHI],
       },
       {
@@ -462,7 +462,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "春の穀雨の候「霜止出苗」で止んだ霜が、暦の上では、ここでまた降り始めます。",
+        text: "春、苗代の葉先から消えていた霜が、帰ってきました。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
     ],
@@ -482,11 +482,11 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       { stage: "情景", text: "ときどき、小雨が降るころ。\n晴れていた空から、さっと細かい雨が落ちてきて、すぐにまた日が差します。\n濡れた落ち葉の色が、少し濃くなっています。", sources: [KURASHI] },
       {
         stage: "発見",
-        text: "「霎」は、「しぐれ」と読むこともあります。",
+        text: "傘をひらく間もなく、過ぎていきます。",
         sources: [KURASHI],
       },
     ],
-    origin: { text: "中国の暦では、ここは「草木黄落」、草木の葉が黄ばんで落ちる候でした。\n貞享暦では「蔦楓紅葉」、宝暦暦で雨の候になり、色づく葉は次の候へ移りました。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦では、ここは「草木黄落」、草木の葉が黄ばんで落ちる候でした。\n貞享暦では「蔦楓紅葉」、宝暦暦で雨の候になり、色づく葉は次の候へ移りました。\n「霎」は、「しぐれ」と読むこともあります。", sources: [KOYOMI_WIKI, KURASHI] },
     tie: "霎",
     checked: "2026-12-22",
   },
@@ -506,13 +506,13 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "葉の黄色い色素は、夏のあいだも葉の中にあります。ふだんは緑の色素が多いので、緑に見えているだけです。\n落葉の前に緑の色素が分解されると、残った黄色が見えてきます。",
+        text: "夏の緑の下に、この黄色は、もうありました。",
         sources: [WN_KOUYOU],
       },
       {
         stage: "科学",
-        title: "赤い色は、あとから",
-        text: "赤い色は、アントシアニンという色素によるものです。昼と夜の気温の差や日当たりが関わるとされ、木の種類や年によっても色づき方は違います。",
+        title: "残る黄色と、生まれる赤",
+        text: "葉の黄色い色素は、夏のあいだも葉の中にあります。ふだんは緑の色素が多いので、緑に見えているだけです。\n落葉の前に緑の色素が分解されると、残った黄色が見えてきます。\n赤い色は、アントシアニンという色素によるものです。昼と夜の気温の差や日当たりが関わるとされ、木の種類や年によっても色づき方は違います。",
         sources: [WN_KOUYOU],
       },
     ],
