@@ -13,7 +13,7 @@
 import { FIRST_DAY } from "./dates";
 import { neededHours } from "./wpe/needed";
 import { inRevalidation } from "./fixed";
-import { isKnownCell } from "./jmaCell";
+import { isKnownCell, isUnreadable, type ObsGapField } from "./jmaCell";
 import { DEFAULT_LAT_LON, nightHour, radiationNightHour, stationLatLon } from "./sunTimes";
 import type { NoValueWhy, WeatherRow } from "./types";
 
@@ -348,9 +348,8 @@ function cellWhy(r: WeatherRow, field: string, hourly: boolean, at: { lat: numbe
 // whyMissing は画面で言うわけ、こちらは点検のための分け方：その欠けが正当か（気象庁の側の事情か）、こちらの取得・読み取りの
 // 問題かを分ける。whyMissing では「判定できない」に混ざる「列が無い・知らない書き方」を「読めない」に分ける。値は変えない（埋めない）。
 
-/** 点検する項目：月の概要の数が使う5つ。 */
-export const OBS_GAP_FIELDS = ["temp", "max", "min", "rain", "sun"] as const;
-export type ObsGapField = (typeof OBS_GAP_FIELDS)[number];
+// 点検する項目と「読めない」の判定は、確定の判定（shared/fixed.ts）も使うので shared/jmaCell.ts に置く。
+export { isUnreadable, OBS_GAP_FIELDS, type ObsGapField } from "./jmaCell";
 
 export type ObsGap = "untaken" | "unreadable" | "insufficient" | "absent" | "waiting" | "unexplained";
 
@@ -365,14 +364,6 @@ export const OBS_GAP: Record<ObsGap, { label: string; justified: boolean | null 
   unexplained: { label: "原因が不明", justified: false },
 };
 export const OBS_GAPS = Object.keys(OBS_GAP) as ObsGap[];
-
-/** こちらが読めなかった欄か：表にその列が見つからなかった、または知らない書き方のマス。空欄（列はある）は読めた。 */
-export function isUnreadable(row: WeatherRow, field: string): boolean {
-  if (row[field] != null) return false;
-  if (Array.isArray(row.columns) && !row.columns.includes(field)) return true;
-  const raw = row.raw?.[field];
-  return typeof raw === "string" && !isKnownCell(raw);
-}
 
 /**
  * 日ごとの観測の1日×1項目の欠け。上から順に当て、最初に当たった1つに決める。値があって使えるなら null。

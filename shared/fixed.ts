@@ -7,6 +7,7 @@
 // shared/corrections.ts.
 
 import { addDays, daysOfMonth } from "./dates";
+import { isUnreadable, OBS_GAP_FIELDS } from "./jmaCell";
 import type { WeatherRow } from "./types";
 
 /** Days at least this many days old can be fixed. */
@@ -14,11 +15,17 @@ export const FIXED_AFTER_DAYS = 3;
 
 const TEXT_FIELDS = new Set(["dayWeather", "nightWeather", "weather", "direction"]);
 
-/** A daily JMA row is fixed: 3+ days old, has the daytime summary, and no column is still unpublished. */
+/**
+ * A daily JMA row is fixed: 3+ days old, has the daytime summary, no column is still unpublished, and we
+ * could read the five values the app counts with (OBS_GAP_FIELDS). A column we did not find, or a cell written in a way we
+ * do not know, is our failure to read, not "no value": fixing it would keep the blank for good. Columns outside the
+ * five (snow, …) are not required, and a value JMA itself marks as missing (×, ///) is read.
+ */
 export function isFixedDay(row: WeatherRow | undefined | null, today: string): boolean {
   if (!row || row.type !== "actual" || row.provisional) return false;
   if (row.date > addDays(today, -FIXED_AFTER_DAYS)) return false;
   if (!row.dayWeather) return false;
+  if (OBS_GAP_FIELDS.some((f) => isUnreadable(row, f))) return false;
   if (Array.isArray(row.unpublished)) return row.unpublished.length === 0;
   const values = Object.entries(row.raw ?? {}).filter(([k]) => !TEXT_FIELDS.has(k));
   return values.length > 0 && values.every(([, v]) => v !== "" && v != null);
