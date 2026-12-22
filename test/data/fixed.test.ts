@@ -50,4 +50,9 @@ describe("corrections ledger", () => {
     expect(correctionRev("47893", "2025-06-13", "2025-06-30", ledger)).toBe(0);
     expect(correctionRev("47893", "2025-07-01", "2025-07-31", ledger)).toBe(0);
   });
+  it("本物の台帳：読み方を直した高知の 2008/7/4 の月だけ、版が上がる", () => {
+    expect(correctionRev("47893", "2008-07-01", "2008-07-31")).toBe(1);
+    expect(correctionRev("47893", "2008-08-01", "2008-08-31")).toBe(0);
+    expect(correctionRev("47936", "2008-07-01", "2008-07-31")).toBe(0);
+  });
 });

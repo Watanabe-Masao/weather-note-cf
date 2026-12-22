@@ -78,12 +78,16 @@ describe("試験 B：気象庁の時別の表（worker/src/jma-tables.ts）", ()
     expect(numericCell("11.6)", "temp")).toEqual({ value: 11.6, quality: "partial" });
     expect(numericCell("11.6]", "temp")).toEqual({ value: 11.6, quality: "insufficient" });
     expect(numericCell("--", "rain")).toEqual({ value: 0, quality: "none" });
+    // 「--」に印が付いたマス（日別の表に実際にある：高知 2008/7/4 の降水量、2025/11/13 の降雪）：量は 0、品質は印のとおり。
+    expect(numericCell("--)", "rain")).toEqual({ value: 0, quality: "partial" });
+    expect(numericCell("--)", "snow")).toEqual({ value: 0, quality: "partial" });
+    expect(numericCell("--]", "sun")).toEqual({ value: 0, quality: "insufficient" });
+    expect(numericCell("--)", "temp").value).toBeNull(); // 気温に「現象なし」は無い
     expect(numericCell("×", "temp")).toEqual({ value: null, quality: "missing" });
   });
 
   it("B-06 知らない品質の記号（例：11.6&）は、値として使わない（欠測と同じ扱い・元の文字は残す）。元の文字は raw に残す", () => {
     expect(numericCell("11.6&", "temp")).toEqual({ value: null, quality: "missing" });
-    expect(numericCell("--)", "snow")).toEqual({ value: null, quality: "partial" }); // 日別の表に実際にある書き方（知っている形）
     const rows = parseTable(HOURLY.replace(/<td class="data_0_0">11\.6<\/td>/, '<td class="data_0_0">11.6&amp;</td>'), true).map((r) => ({ ...r, date: "2025-11-01", type: "actual", provider: "JMA" }) as WeatherRow);
     expect([rows[0].temp, rows[0].raw.temp]).toEqual([null, "11.6&"]);
   });

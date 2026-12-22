@@ -49,8 +49,8 @@ export const DAILY_HISTORY_SCHEMA = [
   )`,
 ];
 
-/** 読み方の版（parseTable を直して読み直すときに上げる）。 */
-export const DAILY_HISTORY_PARSER = 1;
+/** 読み方の版（parseTable を直して読み直すときに上げる）。2（12/22）：「--)」を値なしでなく 0（準正常）と読む。 */
+export const DAILY_HISTORY_PARSER = 2;
 /** 年の並びのいちばん古い年（日ごとの値は 1977-01 からあるが、1977 年は移転で日付が 2 つあるので使わない：research/station-history）。 */
 export const HISTORY_FIRST_MONTH = "1978-01";
 /** 1 回の起動で取る月の数。 */

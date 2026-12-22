@@ -132,6 +132,23 @@ describe("原因が不明（dailyUnexplained、注意）", () => {
   });
 });
 
+describe("読み方の版を上げたとき", () => {
+  it("前の版で入れた確定の月も取り直し、「--)」で空だった降水量が 0mm になって、原因が不明の知らせが終わる", async () => {
+    const db = d1();
+    const html = edit('1010.8</td><td class="data_0_0">0.0<', '1010.8</td><td class="data_0_0">-- )<');
+    await run(db, html, NOW);
+    // 前の版の読み方で入った形に戻す：値なしのまま確定
+    db.raw.exec("UPDATE daily_history SET parser = 1; UPDATE daily_history SET rain = NULL, row = json_set(row, '$.rain', NULL) WHERE date = '2025-11-01'");
+    await runWeeklyAudit(db, undefined, NOW);
+    expect(keys((await judged(db, NOW)).notes)).toEqual(["dailyUnexplained"]);
+    expect(await run(db, html, NOW + H)).toBe(1);
+    expect(db.raw.prepare("SELECT rain FROM daily_history WHERE date = '2025-11-01'").get()).toEqual({ rain: 0 });
+    await runWeeklyAudit(db, undefined, NOW + H);
+    expect((await judged(db, NOW + H)).notes).toEqual([]);
+    expect(await run(db, html, NOW + 2 * H)).toBe(0); // 新しい版で確定したら、もう取らない
+  });
+});
+
 describe("今ある表への列の足し", () => {
   it("列の無い前の表にも足せて、前の記録は残る。取り込みがまだの DB では判断しない", async () => {
     const db = d1();
