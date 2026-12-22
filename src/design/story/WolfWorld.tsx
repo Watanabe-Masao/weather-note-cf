@@ -531,13 +531,14 @@ function night(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
   fade(".ww-standers", 0, p.at(0), p.dur(0.6));
   fade(".ww-vn", 1, p.at(0.5), p.dur(1.2));
   fade(".ww-sky-night", 1, p.at(0.3), p.dur(1.6));
-  fade(".ww-ridge", 0, p.at(1.72), p.dur(0.1));
+  // 尾根の雪は、谷の山なみより高い所にあるので、谷が見えてくるのと一緒に消す（山の切れ目に残さない）。
+  fade(".ww-ridge", 0, p.at(0.65), p.dur(0.6));
   fade(".ww-vn-pack", 1, p.at(2.0), p.dur(0.9));
   fade(".ww-stars-b", 0.75, p.at(0.6), p.dur(1.6));
-  fade(".ww-moon-show", 0, p.at(0.2), p.dur(0.6));
-  tl.set(".ww-moon", { attr: { transform: MOON_AT.night(cut) } }, p.at(0.84));
-  tl.set(".ww-moon-tint", { autoAlpha: 0.34 }, p.at(0.84));
-  fade(".ww-moon-show", 1, p.at(0.88), p.dur(0.9));
+  fade(".ww-moon-show", 0, p.at(0.3), p.dur(0.4));
+  tl.set(".ww-moon", { attr: { transform: MOON_AT.night(cut) } }, p.at(0.72));
+  tl.set(".ww-moon-tint", { autoAlpha: 0.34 }, p.at(0.72));
+  fade(".ww-moon-show", 1, p.at(0.73), p.dur(0.6));
   const pair = p.cue(1, 9, -1.5);
   camera(tl, "night", pair, { px: PAIR.x, py: PAIR.y, sx: 204, sy: 650, s: 2.45 }, p.dur(2.4));
   // 最後の節を読み終えて文が消えはじめてから、引く。額縁はそのあと（wolfDirection の frameGap）。

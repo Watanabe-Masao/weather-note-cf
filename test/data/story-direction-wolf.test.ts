@@ -177,6 +177,17 @@ describe("ウルフムーンの場面", () => {
     at(4.99);
     expect(where()).toBe(w);
   });
+  it("月が置き場所を変えるとき、月のほとんど見えない空は 0.5 秒より短い（外部レビュー 8）", () => {
+    for (const i of [3, 4]) {
+      let dark = 0;
+      for (let t = 0; t < plan.times[i].textStart; t += 0.02) {
+        at(sec(i, t));
+        if (seen(".ww-moon") < 0.3) dark += 0.02;
+      }
+      expect(dark, `${i + 1} ページ`).toBeLessThan(0.5);
+      expect(dark).toBeGreaterThan(0);
+    }
+  });
   it("群れはいつも 6 頭：昼の谷・尾根・夜の谷（寄りそう 2 頭は一枚の絵）", () => {
     const n = (sel: string) => host.querySelectorAll(sel).length;
     expect(n('.ww-vd image[href*="/rest-"]')).toBe(6);
