@@ -68,7 +68,7 @@ const Hm = ({ min }: { min: number }) => (
 );
 /** 確かめるボタンの言葉：太陽を答えの日へ動かす問いと、輪の下の数で比べる問い。 */
 const goWord = (ask: KoyomiAsk) =>
-  ask.kind === "speed" ? "光の帯で確かめる" : ask.basis === "pair" ? "北と南の町の昼を比べる" : ask.basis === "shrink" ? "夏至と秋分の昼と比べる" : "太陽を動かして確かめる";
+  ask.kind === "speed" ? "光の帯で確かめる" : ask.basis === "pair" ? "札幌と那覇の昼を比べる" : ask.basis === "shrink" ? "夏至と秋分の昼と比べる" : "太陽を動かして確かめる";
 const secText = (s: number) => (s < 60 ? `${s} 秒` : `${Math.floor(s / 60)} 分 ${s % 60} 秒`);
 
 /** 暦の本（候のページ・節気の扉・七十二候の糸）を、扉か糸から開く（もっと知るの節気・糸の入口、見直し 12）。 */

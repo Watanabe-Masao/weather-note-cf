@@ -2,7 +2,7 @@
 // 問いは天文の計算で答えが確かめられるものだけ。答えの日はその地点の日の出入り（shared/sunTimes.ts）から数える。
 // 二至二分・四立の 8 つの節気は、その節気の日から次の節気の前の日まで、節気ごとの問いを出す
 // （12/22 渡辺さん「24節季ごとにまずは変えます」「冬至を含めた8個から」、問いの文は編集レビュー 12/22 21:29 の案。
-//  文と計算の条件の正本は暦の文のスレッドの「8つの問い 第2版」。答えはどの地点・どの年でも成り立つ言い方だけにし、
+//  文と計算の条件の正本は暦の文のスレッドの「8つの問い 第3版」（外部レビュー RS06〜RS10・RS14 を入れた版）。答えはどの地点・どの年でも成り立つ言い方だけにし、
 //  全地点 × 暦要項のある年で試験が確かめる：test/koyomi-ask8.test.ts）。
 // ほかの 16 節気は、まだ決まっていないので前の問いのまま：至点の前後では「至点より先に朝・夕の向きが変わっている」問い。
 // 答えの日が今日と合わない向きのときは出さず、一年じゅう成り立つ「昼の延び縮みの速さ」の問いにする。
@@ -93,13 +93,15 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
   const now = termNow(today);
   if (!now) return null;
   const y = now.year;
-  const sun = sunOf(w);
-  const seen = new Map<string, number>(); // 立夏の 90 日の合計は同じ日を何度も足すので、日ごとに 1 回だけ数える
-  const L = (d: string) => seen.get(d) ?? seen.set(d, dayLength(d, w)).get(d)!;
+  // 同じ日を何度も見る（立夏の 90 日の合計・立冬の折り返し探し）ので、日ごとに 1 回だけ計算する
+  const raw = sunOf(w);
+  const seen = new Map<string, { rise: number; set: number }>();
+  const sun = (d: string) => seen.get(d) ?? seen.set(d, raw(d)).get(d)!;
+  const L = (d: string) => sun(d).set - sun(d).rise;
   switch (now.ja) {
     case "冬至": {
       const at = extreme(now.date, w, "rise", "max");
-      return { kind: "sekki", basis: "rise", date: at, q: "冬至を迎えたのに、朝はまだ遅くなる？", a: `日の出がいちばん遅くなるのは ${md(at)} ごろ。冬至のあとも、しばらく続きます。` };
+      return { kind: "sekki", basis: "rise", date: at, q: "冬至を迎えたのに、朝はまだ遅くなる？", a: `日の出がいちばん遅くなるのは ${md(at)} ごろ。冬至のあとも、しばらく朝は遅くなります。` };
     }
     case "立春": {
       if (!dateOf(y - 1, "立冬")) return null;
@@ -111,10 +113,11 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
         date: at,
         ref: { name: "立春", date: now.date },
         q: "立春とほぼ同じ長さの昼は、前にいつあった？",
-        a: `${md(at)}、立冬のころ。昼の長さは、もう冬の入口と同じくらいです。`,
+        a: `${md(at)}、立冬のころです。同じくらいの昼を、今度は春へ向かって通ります。`,
       };
     }
     case "春分": {
+      // 昼が 12 時間にもっとも近い日（ぴったり 12 時間の日とは言わない）
       const at = nearest(range(`${y}-03-05`, `${y}-04-05`), (d) => Math.abs(L(d) - 720));
       return {
         kind: "sekki",
@@ -122,19 +125,21 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
         date: at,
         ref: { name: "春分", date: now.date },
         q: "昼と夜がちょうど同じ長さになるのは、春分の日？",
-        a: `${md(at)} ごろ。春分には、もう昼のほうが少し長くなっています。`,
+        a: `いいえ。昼が 12 時間にもっとも近いのは ${md(at)} ごろ。春分には、もう昼のほうが少し長くなっています。`,
       };
     }
     case "立夏": {
-      // 連続 90 日の昼の長さの合計がいちばん大きい期間（暦の月では数えない）
-      let best = now.date;
-      let most = -Infinity;
-      for (const d of range(`${y}-04-25`, `${y}-05-25`)) {
-        let sum = 0;
-        for (let i = 0; i < 90; i++) sum += L(addDays(d, i));
+      // 連続 90 日の昼の長さの合計がいちばん大きい期間（暦の月では数えない）。1/1〜12/31 のすべての始まりを試す
+      // （年をまたぐ期間も含む、RS07）。合計は 1 日ずつずらして足し引きする。同じ合計なら早い始まり
+      const days = range(`${y}-01-01`, addDays(`${y}-12-31`, 89));
+      let sum = days.slice(0, 90).reduce((t, d) => t + L(d), 0);
+      let best = days[0];
+      let most = sum;
+      for (let i = 1; days[i] <= `${y}-12-31`; i++) {
+        sum += L(days[i + 89]) - L(days[i - 1]);
         if (sum > most) {
           most = sum;
-          best = d;
+          best = days[i];
         }
       }
       return {
@@ -143,11 +148,12 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
         date: best,
         span: [best, addDays(best, 89)],
         q: "一年でいちばん昼の長い 90 日間は、いつ始まる？",
-        a: "立夏のころから。立秋のころに終わります。暦の夏は、昼の長い季節です。",
+        a: "立夏のころから。立秋の少し前に終わります。",
       };
     }
     case "夏至":
-      return { kind: "sekki", basis: "pair", q: "北の町と南の町、夏至の昼が長いのはどちら？", a: "北の町です。春分と秋分にはほとんど同じになり、冬至には逆になります。" };
+      // 札幌と那覇の 2 地点だけを言う（ほかの地点どうしの順は言わない、RS09）。分は試験が確かめる
+      return { kind: "sekki", basis: "pair", q: "札幌と那覇、夏至の昼が長いのはどちら？", a: "札幌です。夏至には 95 分ほど長く、冬至には反対に、那覇の昼が 90 分ほど長くなります。" };
     case "立秋": {
       const g = dateOf(y, "夏至");
       const f = dateOf(y, "秋分");
@@ -157,7 +163,7 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
         basis: "shrink",
         shrink: { done: L(g) - L(now.date), all: L(g) - L(f) },
         q: "夏至から秋分までに縮む昼。立秋までに、半分は縮んだ？",
-        a: "まだ、三分の一ほど。縮み方が速くなるのは、これからです。",
+        a: "まだ、三分の一ほど。秋分に向けて、昼の縮む速さはさらに増していきます。",
       };
     }
     case "秋分": {
@@ -176,9 +182,15 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
     case "立冬": {
       const set0 = sun(now.date).set;
       const rise0 = sun(now.date).rise;
-      // 日の入りがいちばん早いころを過ぎ、立冬の日の入りの時刻以降に戻った最初の日。日の出も同じ（立冬の時刻以前に戻る日）
-      const back = range(addDays(now.date, 10), addDays(now.date, 120)).find((d) => sun(d).set >= set0);
-      const morning = range(addDays(now.date, 45), addDays(now.date, 180)).find((d) => sun(d).rise <= rise0);
+      // 日の入りがいちばん早い日を過ぎてから、初めて立冬の日の入りの時刻に届く日。日の出も同じ
+      // （いちばん遅い日を過ぎてから、初めて立冬の日の出の時刻に届く日）。前の日はまだ届いていない（RS10）
+      const ahead = range(now.date, addDays(now.date, 180));
+      const turn = (edge: "rise" | "set", most: "min" | "max") =>
+        ahead.reduce((b, d) => (most === "min" ? sun(d)[edge] < sun(b)[edge] : sun(d)[edge] > sun(b)[edge]) ? d : b);
+      const lowSet = turn("set", "min");
+      const lateRise = turn("rise", "max");
+      const back = ahead.find((d) => d > lowSet && sun(d).set >= set0);
+      const morning = ahead.find((d) => d > lateRise && sun(d).rise <= rise0);
       if (!back || !morning) return null;
       return {
         kind: "sekki",
@@ -186,7 +198,7 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
         date: back,
         ref: { name: "立冬", date: now.date },
         q: "立冬と同じくらいの日の入り時刻に戻るのは、いつ？",
-        a: `${md(back)} ごろ。日の出が戻るのは、もっと先の ${md(morning)} ごろです。`,
+        a: `${md(back)} ごろ。日の出が立冬のころの時刻に戻るのは、もっと先の ${md(morning)} ごろです。`,
       };
     }
   }

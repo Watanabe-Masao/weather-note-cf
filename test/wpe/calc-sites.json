@@ -120,6 +120,16 @@
     "cls": "draw",
     "why": "暦の今日の問い：昼の長さがいちばん近い日を選ぶ（日の出入りの天文の計算。気象の値ではない）"
   },
+  "src/koyomi/koyomiAsk.ts#sekkiAskOf.turn:reduce": {
+    "n": 1,
+    "cls": "draw",
+    "why": "暦の今日の問い（立冬）：日の入りがいちばん早い日・日の出がいちばん遅い日を選ぶ（日の出入りの天文の計算。気象の値ではない）"
+  },
+  "src/koyomi/koyomiAsk.ts#sekkiAskOf:reduce": {
+    "n": 1,
+    "cls": "draw",
+    "why": "暦の今日の問い（立夏）：最初の 90 日の昼の長さを足す（日の出入りの天文の計算。気象の値ではない）"
+  },
   "src/monthMath.ts#mean:reduce": {
     "n": 1,
     "cls": "weather"
