@@ -16,7 +16,8 @@ import { ChevronIcon } from "../ui/icons";
 import { Button, IconButton } from "../ui/kit";
 import { ReadingSheet } from "../ui/lazyScreens";
 import { ModalSheet } from "../ui/ModalSheet";
-import { SEASON_VAR, YearBand, YearGrid } from "./KoyomiFigures";
+import { YearBand, YearGrid } from "./KoyomiFigures";
+import { SEASON_VAR } from "./seasonColor";
 import { KoyomiRing } from "./KoyomiRing";
 import { CALENDAR_YEARS, type KoyomiDay, koyomiNow, meteoSeasonEnd, SEASON_START_MEANING, SEASON_START_TERM, termsOfYear } from "./koyomiNow";
 

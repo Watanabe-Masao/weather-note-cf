@@ -14,7 +14,7 @@ import { koyomiSeasonOf } from "../../shared/koyomiSeason";
 import { calendarDays, SOLAR_TERMS } from "../../shared/solarTerms";
 import { solarTimes } from "../../shared/sunTimes";
 import { Button } from "../ui/kit";
-import { SEASON_VAR } from "./KoyomiFigures";
+import { SEASON_ARCS, SEASON_VAR } from "./seasonColor";
 import { kouOf, sunLongitude } from "./kou";
 import { koyomiAskOf } from "./koyomiAsk";
 import { koyomiNow } from "./koyomiNow";
@@ -33,12 +33,6 @@ function arc(L1: number, L2: number, r: number) {
   const [x2, y2] = pt(L1 + span, r);
   return `M${x1} ${y1} A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${x2} ${y2}`;
 }
-const SEASON_ARCS = [
-  { s: "春", from: 315, to: 45 },
-  { s: "夏", from: 45, to: 135 },
-  { s: "秋", from: 135, to: 225 },
-  { s: "冬", from: 225, to: 315 },
-] as const;
 const MAJOR = SOLAR_TERMS.filter((t) => t.lon % 45 === 0);
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 const wd = (d: string) => "日月火水木金土"[new Date(`${d}T00:00:00Z`).getUTCDay()];
