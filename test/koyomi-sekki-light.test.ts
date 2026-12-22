@@ -1,6 +1,6 @@
 // 節気の「昼の光の一瞬」（src/koyomi/sekkiLight.ts）：文の決まりと、文が言っていることを 4 地点の計算で確かめる（docs/koyomi.md 3e）。
 import { existsSync } from "node:fs";
-import { Body, Observer, SearchAltitude, SearchHourAngle, SearchRiseSet } from "astronomy-engine";
+import { Body, Equator, Horizon, Observer, SearchAltitude, SearchHourAngle, SearchRiseSet } from "astronomy-engine";
 import { describe, expect, it } from "vitest";
 import { SOLAR_TERMS, solarTermOn } from "../shared/solarTerms";
 import { SEKKI_LIGHT } from "../src/koyomi/sekkiLight";
@@ -9,6 +9,11 @@ import { SEKKI_NOTES } from "../src/koyomi/sekkiNotes";
 const DAYS = { 冬至: "2026-12-22", 大寒: "2027-01-20", 立春: "2027-02-04", 春分: "2027-03-21", 立夏: "2027-05-06", 小満: "2027-05-21", 夏至: "2027-06-21", 立秋: "2027-08-08", 秋分: "2027-09-23", 寒露: "2027-10-08", 立冬: "2027-11-08" } as const;
 const PLACES = { 札幌: [43.06, 141.35], 東京: [35.68, 139.77], 高知: [33.57, 133.55], 那覇: [26.2, 127.7] } as const;
 
+const eqOf = (t: Date, o: Observer): [number, number] => {
+  const e = Equator(Body.Sun, t, o, true, true);
+  return [e.ra, e.dec];
+};
+
 const sunOf = (ymd: string, [lat, lon]: readonly [number, number]) => {
   const o = new Observer(lat, lon, 0);
   const t = new Date(`${ymd}T00:00:00+09:00`);
@@ -16,14 +21,15 @@ const sunOf = (ymd: string, [lat, lon]: readonly [number, number]) => {
   const set = SearchRiseSet(Body.Sun, o, -1, t, 1)!.date.getTime();
   const dusk = SearchAltitude(Body.Sun, o, -1, t, 1, -6)!.date.getTime();
   const alt = SearchHourAngle(Body.Sun, o, 0, t).hor.altitude;
+  const az = Horizon(new Date(set), o, ...eqOf(new Date(set), o), "normal").azimuth;
   const min = (ms: number) => (ms - t.getTime()) / 60000;
-  return { rise: min(rise), set: min(set), len: (set - rise) / 60000, glow: (dusk - set) / 60000, alt, shadow: 1 / Math.tan((alt * Math.PI) / 180) };
+  return { rise: min(rise), set: min(set), len: (set - rise) / 60000, glow: (dusk - set) / 60000, alt, az, shadow: 1 / Math.tan((alt * Math.PI) / 180) };
 };
 
 describe("節気の昼の光の一瞬：文の決まり", () => {
-  it("話の無かった 8 つにあり、sekkiNotes と合わせて 24 そろう", () => {
-    expect(Object.keys(SEKKI_LIGHT)).toHaveLength(8);
-    const all = [...Object.keys(SEKKI_LIGHT), ...Object.keys(SEKKI_NOTES)];
+  it("10 の節気にあり、sekkiNotes と合わせて 24 そろう", () => {
+    expect(Object.keys(SEKKI_LIGHT)).toHaveLength(10);
+    const all = [...new Set([...Object.keys(SEKKI_LIGHT), ...Object.keys(SEKKI_NOTES)])];
     expect(new Set(all)).toEqual(new Set(SOLAR_TERMS.map((t) => t.ja)));
     expect(all).toHaveLength(24);
   });
@@ -57,6 +63,13 @@ describe("節気の昼の光の一瞬：文が言っていることの計算", (
     // 立春「冬至には、奥の壁にあった日」＝同じ窓から入る日の届く長さが、四分の一ほど縮む
     expect(1 - s.立春.shadow / s.冬至.shadow).toBeGreaterThan(0.2);
     expect(1 - s.立春.shadow / s.冬至.shadow).toBeLessThan(0.3);
+    // 春分・秋分「道の、ちょうど先」＝どちらも真西（270 度）から 1.5 度の内。西を向いて、冬は左（南）、夏は右（北）
+    for (const k of ["春分", "秋分"] as const) expect(Math.abs(s[k].az - 270), k).toBeLessThan(1.5);
+    expect(s.冬至.az).toBeLessThan(250);
+    expect(s.夏至.az).toBeGreaterThan(290);
+    // 春分「右へ寄っていきます」、秋分「冬の屋根の方へ寄っていきます」
+    expect(s.立夏.az).toBeGreaterThan(s.春分.az + 5);
+    expect(s.寒露.az).toBeLessThan(s.秋分.az - 5);
     // 立夏「立秋も、昼の長さは、この日と同じくらい」「日の暮れるのも、少しずつ遅く」
     expect(s.小満.set).toBeGreaterThan(s.立夏.set + 5);
     expect(Math.abs(s.立夏.len - s.立秋.len)).toBeLessThan(3);

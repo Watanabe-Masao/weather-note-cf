@@ -46,6 +46,10 @@ describe("節気・いまへ移した話", () => {
     expect(SEKKI_NOTES["清明"].some((p) => p.from === "虹始見")).toBe(true);
     expect(SEKKI_NOTES["小雪"].some((p) => p.from === "虹蔵不見")).toBe(true);
   });
+  it("冬の日本海の雷は、秋分でなく大雪（12/22 渡辺さん）", () => {
+    expect(SEKKI_NOTES["大雪"].map((p) => p.from)).toEqual(["閉塞成冬", "雷乃収声"]);
+    expect(SEKKI_NOTES["秋分"]).toBeUndefined();
+  });
 });
 
 describe("前の候からの一行（turn）", () => {
