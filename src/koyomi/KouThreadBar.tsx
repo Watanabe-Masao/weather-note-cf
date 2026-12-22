@@ -9,6 +9,7 @@ import { Button } from "../ui/kit";
 import { TERM_SEASON, TERMS, startsSeason } from "./kouBook";
 import { kouIndex } from "./kouOrder";
 import { threadsOf } from "./kouThreads";
+import { seasonStyle } from "./seasonColor";
 
 const W = 300, H = 14, R = 2, NOW = 4;
 // 季節の境目（立春・立夏・立秋・立冬の初候）：一年の線だと分かるように、細い縦の印を季節の色で（12/22 アートディレクター役「進み具合の棒に見える」）
@@ -26,7 +27,7 @@ function Bar({ dots, now, label, name, onOpen }: { dots: number[]; now: number; 
       <svg viewBox={`${-NOW - 2} 0 ${W + NOW * 2 + 4} ${H}`} aria-hidden>
         <line className="koyomi-bar-year" x1={0} x2={W} y1={H / 2} y2={H / 2} />
         {SEASONS.map((m) => (
-          <line key={m.season} className="koyomi-bar-season" data-season={m.season} x1={at(m.x)} x2={at(m.x)} y1={H / 2 - 4} y2={H / 2 + 4} />
+          <line key={m.season} className="koyomi-bar-season" data-season={m.season} style={seasonStyle(m.season)} x1={at(m.x)} x2={at(m.x)} y1={H / 2 - 4} y2={H / 2 + 4} />
         ))}
         <line className="koyomi-bar-span" x1={at(lo)} x2={at(hi)} y1={H / 2} y2={H / 2} />
         {dots.map((i) => (i === now ? null : <circle key={i} cx={at(i)} cy={H / 2} r={R} />))}

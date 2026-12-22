@@ -57,7 +57,9 @@ export function koyomiAskOf(today: string, w: Where, placeName: string): KoyomiA
     return { kind: "turn", q, a, date: at, solstice: sol.ja };
   }
   if (!before && at >= today) {
-    const q = winter ? `${sol.ja}を過ぎたのに、朝はまだ遅くなる？` : `${sol.ja}を過ぎたのに、夕方はまだ延びる？`;
+    // 当日は「過ぎた」と言わない（12/22 暦のページ UI の見直し。言い回しは仮で、渡辺さんの返事待ち）
+    const past = today === sol.date ? "を迎えたのに" : "を過ぎたのに";
+    const q = winter ? `${sol.ja}${past}、朝はまだ遅くなる？` : `${sol.ja}${past}、夕方はまだ延びる？`;
     const a = `${where}日の${edge === "set" ? "入り" : "出"}がいちばん${most === "min" ? "早くなる" : "遅くなる"}のは ${md(at)} ごろ。${sol.ja}のあとも、しばらく続きます。`;
     return { kind: "turn", q, a, date: at, solstice: sol.ja };
   }

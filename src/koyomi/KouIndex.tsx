@@ -11,6 +11,7 @@ import { onThread, reachWords, SEKKI_YOMI, startsSeason, TERM_SEASON, TERMS, thr
 import type { KouNote } from "./kouNotes";
 import { kouIndex, kouSpan, ORDER } from "./kouOrder";
 import { KOU_THREADS, threadsOf } from "./kouThreads";
+import { seasonStyle } from "./seasonColor";
 import "./kouIndex.css";
 
 type ArtOf = (name: string) => string | undefined;
@@ -153,9 +154,11 @@ export function KouIndex({ current, today, notes, artOf, onOpen, onTerm, thread 
   const [seg, setSeg] = useState<[number, number] | null>(null);
   useLayoutEffect(() => {
     if (!reach || !body.current) return setSeg(null);
+    // 一覧（body）の上からの位置。offsetTop は節気の段（position: relative）の中の位置になるので使わない（12/22 見直しで見つかった）
+    const top = body.current.getBoundingClientRect().top;
     const mid = (n: string) => {
-      const el = body.current!.querySelector<HTMLElement>(`[data-name="${n}"]`);
-      return el ? el.offsetTop + el.offsetHeight / 2 : 0;
+      const r = body.current!.querySelector<HTMLElement>(`[data-name="${n}"]`)?.getBoundingClientRect();
+      return r ? r.top - top + r.height / 2 : 0;
     };
     setSeg([mid(reach.kou[0]), mid(reach.kou[reach.kou.length - 1])]);
   }, [sel]);
@@ -206,7 +209,7 @@ export function KouIndex({ current, today, notes, artOf, onOpen, onTerm, thread 
               {nowOff === "up" ? "↑" : "↓"} いまへ
             </Button>
           ) : (
-            <span className="koyomi-index-where" data-season={season}><i /><b>{season}</b> {where}</span>
+            <span className="koyomi-index-where" data-season={season} style={seasonStyle(season)}><i /><b>{season}</b> {where}</span>
           )}
         </div>
         <Heads sel={sel} onPick={setSel} root={root} artOf={artOf} nowThreads={nowThreads} />
@@ -216,7 +219,7 @@ export function KouIndex({ current, today, notes, artOf, onOpen, onTerm, thread 
         {TERMS.map((t, i) => (
           <section key={t.term} className="koyomi-index-term" data-term={t.term}>
             {startsSeason(t.term) && (
-              <p className="koyomi-index-season" data-season={TERM_SEASON[i]}><b>{TERM_SEASON[i]}</b>暦の上では、ここから{TERM_SEASON[i]}</p>
+              <p className="koyomi-index-season" data-season={TERM_SEASON[i]} style={seasonStyle(TERM_SEASON[i])}><b>{TERM_SEASON[i]}</b>暦の上では、ここから{TERM_SEASON[i]}</p>
             )}
             <Button kind="quiet" className="koyomi-index-termrow" onClick={() => onTerm(t.term)}>
               <b>{t.term}</b>

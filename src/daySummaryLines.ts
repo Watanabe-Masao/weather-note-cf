@@ -316,6 +316,8 @@ const NOW_ITEMS: Record<string, { key: string; label: string; unit: string; digi
   ],
   airq: [{ key: "visibility", label: "視程", unit: "km", digits: 1, tone: "visibility" }],
 };
+// 今日のページの上の「いま」の 1 行（12/20 渡辺さん「上に『いま』の1行を置く」）：仲間ごとの欄と同じ項目の決まりから、気温・湿度・風速・この1時間の降水。
+NOW_ITEMS.today = [NOW_ITEMS.temp[0], NOW_ITEMS.air[0], NOW_ITEMS.rainwind[1], { ...NOW_ITEMS.rainwind[0], label: "降水・1時間" }];
 
 export function nowValues(latest: WeatherRow, group: string) {
   const w = windOf(latest);

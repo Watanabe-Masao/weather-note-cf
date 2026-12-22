@@ -17,10 +17,6 @@
 .koyomi-index-where { flex: none; display: flex; align-items: center; gap: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
 .koyomi-index-where i { width: 8px; height: 8px; border-radius: 50%; background: var(--koyomi-season); }
 .koyomi-index-where b { color: var(--ink-primary); font-weight: var(--weight-bold); }
-[data-season="春"] { --koyomi-season: var(--season-spring); }
-[data-season="夏"] { --koyomi-season: var(--season-summer); }
-[data-season="秋"] { --koyomi-season: var(--season-autumn); }
-[data-season="冬"] { --koyomi-season: var(--season-winter); }
 
 /* 糸の頭：その糸の候の小さな丸い挿絵と 1 字。押す・横になぞるとほどける */
 .koyomi-index-heads { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }

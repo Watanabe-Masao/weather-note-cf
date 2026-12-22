@@ -25,7 +25,9 @@ describe("暦のページ", () => {
     const t = renderPart(KoyomiSheet, at("2026-12-21"), (body) => (body.querySelector(".koyomi-ask-q") as HTMLElement).click());
     expect(t).toContain("高知で日の入りがいちばん早かったのは 12/5 ごろ。冬至より前に、もう向きが変わっています。");
     expect(t).toMatch(/12\/5（土）\s*16 日前/); // 太陽がその日へ動く
-    expect(renderPart(KoyomiSheet, at("2026-12-22"))).toMatch(/冬至を過ぎたのに、\s*朝はまだ遅くなる？/);
+    // 冬至の当日（2026-12-22）は「過ぎた」と言わない。翌日からは「過ぎたのに」
+    expect(renderPart(KoyomiSheet, at("2026-12-22"))).toMatch(/冬至を迎えたのに、\s*朝はまだ遅くなる？/);
+    expect(renderPart(KoyomiSheet, at("2026-12-23"))).toMatch(/冬至を過ぎたのに、\s*朝はまだ遅くなる？/);
     expect(renderPart(KoyomiSheet, at("2026-05-10"))).toMatch(/昼が延びたり縮んだりする速さは、\s*一年じゅう同じ？/);
   });
   it("奥の段の見出しは問い、答えが先。季節の始まりの比べは 3〜4 週間、日数は根拠の表に", () => {

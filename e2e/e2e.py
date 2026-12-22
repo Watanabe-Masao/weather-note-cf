@@ -326,7 +326,9 @@ def api(path, q):
     if path == "/api/current":
         # 今日の過ぎた 1〜12 時の観測（12/17 rd-26、#1140 の保留：前は空で今日の側が「値が無い」）。最新の 10 分の値は今までどおり無し。
         h = hourly_day(TODAY)
-        return {"rows": [dict(r, provider="JMA-amedas", provisional=True, observedAt=f"{r['n']:02d}:00") for r in h if r["type"] == "actual"], "latest": None}
+        rows = [dict(r, provider="JMA-amedas", provisional=True, observedAt=f"{r['n']:02d}:00") for r in h if r["type"] == "actual"]
+        # 手順 FO だけ、最新の 10 分の値を返す（今日のページの「いま」の 1 行、12/20）。ほかの手順は今までどおり無し。
+        return {"rows": rows, "latest": dict(rows[-1], observedAt="11:50") if LATEST["on"] and rows else None}
     if path == "/api/recent":
         return {"daily": row(datetime.date.fromisoformat(q["date"])), "rows": []}
     return {"error": "nope"}
@@ -342,6 +344,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             self.path = "/index.html"
         return super().do_GET()
 
+LATEST = {"on": False}  # /api/current が最新の 10 分の値を返すか（手順 FO だけ）
 PORT = int(os.environ.get("WN_PORT", "8799"))  # another port lets two runs go side by side
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), functools.partial(H, directory=DIST))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -825,6 +828,7 @@ with sync_playwright() as p:
         c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
         c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(CLOCK)  # 決まった時計（今日の答えの作り物の前年の行がある日）
         c2.route("**/api/**", handle)
+        LATEST["on"] = True
         p2 = c2.new_page()
         p2.goto(f"http://127.0.0.1:{PORT}/")
         p2.wait_for_selector(".app-head .seg button[aria-selected='true']", timeout=15000)
@@ -842,6 +846,10 @@ with sync_playwright() as p:
         p2.wait_for_selector(".year-review", timeout=15000); y_title = p2.locator(".year-review").first.inner_text()[:20]
         p2.keyboard.press("Escape"); p2.wait_for_selector(".year-review", state="detached", timeout=15000)
         check("TA4 今日のページから 1 回で、今月の概要と今年の概要が開く", "11月の概要" in m_title and "年の概要" in y_title, (m_title, y_title))
+        # 札の上に「いま」の 1 行（12/20 渡辺さん）：アメダスの最新の観測の時刻と、気温・湿度・風速・この1時間の降水。
+        now_line = p2.evaluate("(() => { const e = document.querySelector('.today-page .today-board > .dd-now'); return e ? e.innerText.replace(/\\s+/g, ' ') : null; })()")
+        p2.evaluate("window.scrollTo(0, 0)"); p2.wait_for_timeout(300); p2.screenshot(path=os.path.join(OUT, f"today-now-line-{W}.png"))
+        check("TA6 今日のページの札の上に「いま」の 1 行（観測の時刻と気温）", bool(now_line) and now_line.startswith("いま") and "観測" in now_line and "気温" in now_line, str(now_line))
         # 比較日を押すとカレンダー（12/20 渡辺さん「ここをタップすると比較日が選べるように」）。今日の側は押せない。決まった比べ方を選ぶと相手が替わる。
         btns = p2.evaluate("[...document.querySelectorAll('.today-page .cs-date-btn')].map((b) => b.getAttribute('aria-label'))")
         p2.locator(".today-page .cs-date-btn").first.click()
@@ -855,7 +863,7 @@ with sync_playwright() as p:
         p2.locator(".app-head .seg button", has_text="日ごと").click(); p2.wait_for_timeout(1500)
         sel, saved, no_ta = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip(), p2.evaluate("localStorage.getItem('weather-note:view')"), p2.locator(".today-board").count()
         p2.reload(); p2.wait_for_selector(".app-head .seg button[aria-selected='true']", timeout=15000); kept = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
-        c2.close()
+        c2.close(); LATEST["on"] = False
         check("FO 表の画面は、初めて開くと 1日モード（見かたを覚えていない端末）。同じタブで読み込み直しても 1日のまま", sel == "日ごと" and kept == "日ごと", (sel, saved, kept))
         check("TA1 1日の画面には今日の答えを載せない（「今日」のページに置く、12/18 渡辺さん）", no_ta == 0, no_ta)
     step("FO", fo)

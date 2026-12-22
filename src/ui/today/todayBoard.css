@@ -2,3 +2,8 @@
 .today-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); min-width: 0; }
 .today-board > .wide { grid-column: 1 / -1; }
 .tb-wait { display: block; height: var(--space-8); }
+/* いまの 1 行（12/20 渡辺さん「上に『いま』の1行を置く」）：全幅で、見出しと 4 つの値を 1 行に並べる。形は日ごとの「いま」（.dd-now）のまま、数だけ小さく。 */
+.today-board > .dd-now { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); }
+.today-board > .dd-now .dd-now-head { margin: 0; }
+.today-board > .dd-now .dd-now-vals { gap: var(--space-1) var(--space-4); }
+.today-board > .dd-now .dd-now-val b { font-size: var(--size-lg); }
