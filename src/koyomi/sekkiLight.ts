@@ -49,7 +49,7 @@ export const SEKKI_LIGHT: Readonly<Record<string, SekkiLight>> = {
     ],
     find: ["真昼の影は、冬至のころより、四分の一ほど短くなっています。"],
     turn: "寒さの残る日々にも、日は少しずつ高くなっていきます。",
-    art: { file: "sekki-risshun", alt: "低い土塀の影の中にだけ霜が白く残り、日の当たる土は黒く湿っている", credit: "ChatGPT（AI 生成）" },
+    art: { file: "sekki-risshun", alt: "古い和室の畳の途中に、窓の形の日が落ちて、奥の壁には届いていない。窓の外の低い土塀の影では、土が黒く湿っている", credit: "ChatGPT（AI 生成）" },
     sources: [],
   },
   立夏: {
