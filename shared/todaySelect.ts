@@ -29,6 +29,9 @@ export const TODAY_CARDS = [
   { id: "minLow", kind: "nearRecord", item: "min", words: ["shared/words/minLow.ts"] },
   { id: "lastYearMax", kind: "nearRecord", item: "max", words: ["shared/words/lastYearMax.ts"] },
   { id: "seasonTemp", kind: "offUsual", item: "max", words: ["shared/words/seasonTemp.ts"] },
+  // 「この時季としては高め・低め」（usualOf）。季節名で言える日は季節の札を先にする（同じ最高の話なので 1 枚だけ残る）。
+  { id: "usualMax", kind: "offUsual", item: "max", words: ["shared/words/usualTemp.ts"] },
+  { id: "usualMin", kind: "offUsual", item: "min", words: ["shared/words/usualTemp.ts"] },
   { id: "monthRainDays", kind: "compare", item: "rain", words: ["shared/words/monthRainDays.ts"] },
   { id: "maxFlow", kind: "compare", item: "max", words: ["shared/words/maxFlow.ts", "shared/words/maxNear.ts"] },
   { id: "solstice", kind: "almanac", item: "sun", words: ["shared/words/solstice.ts"] },

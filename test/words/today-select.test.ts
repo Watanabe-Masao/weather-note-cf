@@ -55,7 +55,22 @@ describe("今日の札の決まり", () => {
   it("TS8 全部成り立つ日でも 2 枚", () => {
     const s = selectToday(TODAY_CARDS.map((e) => on(e.id)));
     expect(ids(s)).toEqual(["rainDry", "minLow"]);
-    expect(s.dropped.map((d) => d.why)).toEqual(["over-limit", "over-limit", "same-item", "over-limit", "over-limit"]);
+    expect(s.dropped).toEqual([
+      { card: "lastYearMax", why: "over-limit" },
+      { card: "seasonTemp", why: "over-limit" },
+      { card: "usualMax", why: "over-limit" },
+      { card: "usualMin", why: "same-item" },
+      { card: "monthRainDays", why: "same-item" },
+      { card: "maxFlow", why: "over-limit" },
+      { card: "solstice", why: "over-limit" },
+    ]);
+  });
+
+  it("TS8b ふつうから外れる：季節の札が先、同じ最高のふつうの札は外れ、最低のふつうの札は残る", () => {
+    const s = selectToday([on("usualMax"), on("usualMin"), on("seasonTemp")]);
+    expect(ids(s)).toEqual(["seasonTemp", "usualMin"]);
+    expect(s.dropped).toEqual([{ card: "usualMax", why: "same-item" }]);
+    expect(ids(selectToday([on("usualMax"), on("minLow")]))).toEqual(["minLow", "usualMax"]);
   });
 
   it("TS9 急ぎは上限に数えず先頭、同じ項目の後の札を止める", () => {
