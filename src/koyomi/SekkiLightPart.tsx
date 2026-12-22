@@ -6,6 +6,7 @@ import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
 import { ReadingSheet } from "../ui/lazyScreens";
 import type { SekkiLight } from "./sekkiLight";
+import { BookText } from "./BookText";
 import { Colophon } from "./Colophon";
 
 const ART_FILES = import.meta.glob<string>("./art/sekki-*.webp", { eager: true, import: "default" });
@@ -22,19 +23,19 @@ export function SekkiLightPart({ term, light }: { term: string; light: SekkiLigh
       <section className="koyomi-door-part koyomi-door-light">
         <h3>{light.head}</h3>
         {light.scene.map((t) => (
-          <p key={t}>{t}</p>
+          <p key={t}><BookText>{t}</BookText></p>
         ))}
         {light.find.length > 0 && (
           <div className="koyomi-door-find">
             {light.find.map((t) => (
-              <p key={t}>{t}</p>
+              <p key={t}><BookText>{t}</BookText></p>
             ))}
           </div>
         )}
         <p className="koyomi-door-turn">
           {/* 読点のあとだけで折る（候のページの一行目と同じ） */}
-          {light.turn.split(/(?<=、)/).map((t) => (
-            <span key={t}>{t}</span>
+          {light.turn.split(/(?<=、\u200B?)(?!\u200B)/).map((t) => (
+            <span key={t}><BookText>{t}</BookText></span>
           ))}
         </p>
       </section>

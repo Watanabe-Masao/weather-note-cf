@@ -3,6 +3,7 @@
 // 決まり：docs/koyomi.md 3d。節気＝空と光、候＝紙と生き物。光の一瞬のある節気の扉には挿絵を置く（2026-12-22 渡辺さんの挿絵 8 枚）。
 import { useState } from "react";
 import { ChevronIcon } from "../ui/icons";
+import { BookText } from "./BookText";
 import { Colophon } from "./Colophon";
 import { Button } from "../ui/kit";
 import { kouIndex, kouSpan, ORDER, wrapKou } from "./kouOrder";
@@ -41,7 +42,7 @@ export function ThreadFrame({ name, note, artOf, onOpen }: { name: string; note:
   return (
     <section className="koyomi-thread" aria-label={`糸：${f.thread.name}`}>
       <small className="koyomi-thread-chip">{f.thread.name}の糸</small>
-      {note.turn && <p>{note.turn}</p>}
+      {note.turn && <p><BookText>{note.turn}</BookText></p>}
       <div className="koyomi-thread-row">
         {cell(f.prev)}
         {cell(name, true)}
@@ -60,7 +61,7 @@ export function OriginTale({ name, note }: { name: string; note: KouNote }) {
       <span className="koyomi-origin-ribbon" aria-hidden />
       <h3>暦の小さな話</h3>
       {note.origin.text.split("\n").map((t) => (
-        <p key={t}>{t}</p>
+        <p key={t}><BookText>{t}</BookText></p>
       ))}
     </section>
   );
@@ -86,13 +87,13 @@ export function SekkiDoor({ term, all, parts, notes, artOf, onOpen }: { term: st
         <h2>{term}</h2>
         <span>{SEKKI_YOMI[term]}</span>
       </header>
-      {SEKKI_SHORT[term] && <p className="koyomi-door-short">{SEKKI_SHORT[term]}</p>}
+      {SEKKI_SHORT[term] && <p className="koyomi-door-short"><BookText>{SEKKI_SHORT[term]}</BookText></p>}
       {light && <SekkiLightPart key={term} term={term} light={light} />}
       {shown.map((p) => (
         <section key={p.title} className="koyomi-door-part">
           <h3>{p.title}</h3>
           {p.text.split("\n").map((t) => (
-            <p key={t}>{t}</p>
+            <p key={t}><BookText>{t}</BookText></p>
           ))}
           <Button kind="quiet" className="koyomi-door-from" onClick={() => onOpen(p.from)} disabled={!notes[p.from]}>
             <small>{ORDER[kouIndex(p.from)].term}の候</small> {p.from} <ChevronIcon dir="right" />

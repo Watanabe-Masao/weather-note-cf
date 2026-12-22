@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { breakSource, PHRASE_FILES } from "./phraseBreaks";
 
 /**
  * Writes the list of every built file (/assets/*) and a version made from it into the service
@@ -36,6 +37,18 @@ function serviceWorkerManifest(): Plugin {
   };
 }
 
+/** 候と節気の話の本文に、文節の切れ目を入れる（phraseBreaks.ts）。 */
+function phraseBreaks(): Plugin {
+  return {
+    name: "weather-note-phrase-breaks",
+    enforce: "pre",
+    transform(code, id) {
+      if (!PHRASE_FILES.test(id.split("?")[0])) return null;
+      return { code: breakSource(code), map: null };
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), cloudflare(), serviceWorkerManifest()],
+  plugins: [phraseBreaks(), react(), cloudflare(), serviceWorkerManifest()],
 });
