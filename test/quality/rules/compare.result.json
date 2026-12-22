@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/compare.json",
  "only": false,
- "head": "78c2bb9",
- "at": "2026-12-18T14:51:18.706Z",
+ "head": "2257d2e",
+ "at": "2026-12-20T13:49:14.713Z",
  "results": [
   {
    "rule": "C01",
@@ -1015,15 +1015,13 @@
      "exact": true,
      "echo": false,
      "found": 1,
-     "failed": 1,
-     "message": "AssertionError: expected 'この1か月 12.1〜28.4℃' to be 'この1か月 12.1〜20.0℃' // Object.is equality",
-     "received": [
-      "この1か月 12.1〜28.4℃"
-     ],
-     "reason": "狙った誤答で落ちた"
+     "failed": 0,
+     "message": "",
+     "received": [],
+     "reason": "通った"
     }
    ],
-   "verdict": "守られている"
+   "verdict": "守られていない"
   },
   {
    "rule": "C22",
@@ -1996,6 +1994,104 @@
     }
    ],
    "verdict": "守られている"
+  },
+  {
+   "rule": "C28",
+   "mutation": "C28-a",
+   "why": "資料不足の日も数える（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "最高は7日のうち6日、比較日の週が高い。",
+   "catch": [
+    {
+     "file": "test/insights/week-month-gaps.test.ts",
+     "test": "⚠3 前後7日の向き：資料不足と締めの前の速報の日は数えない 1 日が資料不足",
+     "wrong": "最高は7日のうち6日、比較日の週が高い。",
+     "exact": false,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '最高は7日のうち6日、比較日の週が高い。差は平均 0.1℃。' to be '最高は値のある6日とも比較日の週が高い。差は平均 2.0℃。' // Object.is equality",
+     "received": [
+      "最高は7日のうち6日、比較日の週が高い。差は平均 0.1℃。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C28",
+   "mutation": "C28-b",
+   "why": "締めの前の速報の日も数える（前の形）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "最高は7日のうち6日、比較日の週が高い。",
+   "catch": [
+    {
+     "file": "test/insights/week-month-gaps.test.ts",
+     "test": "⚠3 前後7日の向き：資料不足と締めの前の速報の日は数えない 1 日が 0 時の締めの前の速報",
+     "wrong": "最高は7日のうち6日、比較日の週が高い。",
+     "exact": false,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '最高は7日のうち6日、比較日の週が高い。差は平均 0.1℃。' to be '最高は値のある6日とも比較日の週が高い。差は平均 2.0℃。' // Object.is equality",
+     "received": [
+      "最高は7日のうち6日、比較日の週が高い。差は平均 0.1℃。"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C29",
+   "mutation": "C29-a",
+   "why": "その日に選んだ組み合わせを、日を確かめずに使う（次の日も 379日前のまま）",
+   "wrong": "custom -379",
+   "catch": [
+    {
+     "file": "test/data/state-pick.test.ts",
+     "test": "比べ方の保存：日付の指定と個別はその日かぎり 日付を選んだ（カスタム −379）：次の日は、前に使っていた決まった比べ方（前年の同じ曜日）に戻る",
+     "wrong": "true custom -379",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'true custom -379' to be 'true sameWeekday -364' // Object.is equality",
+     "received": [
+      "true custom -379"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "C29",
+   "mutation": "C29-b",
+   "why": "前の版の保存に残ったカスタム・個別を、そのまま使う（Safari の形が直らない）",
+   "wrong": "custom -379",
+   "catch": [
+    {
+     "file": "test/data/state-pick.test.ts",
+     "test": "比べ方の保存：日付の指定と個別はその日かぎり 前の版の保存にカスタムが残っていたら（Safari の形）、既定（前年の同じ日付）に戻す",
+     "wrong": "true custom -379",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'true custom -379' to be 'true sameDate -364' // Object.is equality",
+     "received": [
+      "true custom -379"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
   }
  ],
  "restoredAndGreen": true,
@@ -2081,14 +2177,14 @@
     "C21",
     "C22"
    ],
-   "state": "埋まっている"
+   "state": "一部"
   }
  ],
  "noMutation": [],
  "strayFills": [],
- "areaVerdict": "済み",
- "areaWhy": null,
+ "areaVerdict": "済んでいない",
+ "areaWhy": "C22-g（守られていない）、印（予報・補完・資料不足・打ち切り）を落とさない（C-b）・日付の境目（C-c）（一部）",
  "unverified": [],
  "excluded": [],
- "areaDone": true
+ "areaDone": false
 }

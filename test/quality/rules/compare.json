@@ -2232,6 +2232,73 @@
      ]
     }
    ]
+  },
+  {
+   "id": "C29",
+   "rule": "日付を選んだ比べ方（カスタム）と個別はその日かぎり。決まった比べ方（連動のプリセット）だけを日をまたいで覚える。前の版の保存に残ったカスタム・個別は既定に戻す",
+   "weight": "必須",
+   "source": "12/20 渡辺さん「その日かぎりにする」（Safari に前に選んだ 379日前が残り、今日のページが何日たっても 2025/12/6 と比べた）",
+   "scope": "開いたときの比べ方（src/state.ts savedRule・toSaved・load）。今日のページの相手もここから決まる（App.tsx partner）",
+   "canon": {
+    "define": "src/state.ts isRule",
+    "compute": "src/state.ts savedRule・toSaved",
+    "use": [
+     "src/state.ts load・useViewState の保存",
+     "src/App.tsx partner（今日のページの相手）"
+    ]
+   },
+   "answers": [
+    {
+     "module": "src/state.ts",
+     "expr": "(()=>{const s=M.toSaved({station:'47893',target:'2026-12-20',compare:'2025-12-06',linked:true,mode:'custom',offset:-379,metric:'temp',sun:true,single:false},'2026-12-20',{linked:true,mode:'sameWeekday',offset:-364});const r=M.savedRule(s,'2026-12-21');return r.mode+' '+r.offset})()",
+     "expect": "sameWeekday -364"
+    },
+    {
+     "module": "src/state.ts",
+     "expr": "(()=>{const r=M.savedRule({linked:true,mode:'custom',offset:-379},'2026-12-21');return r.mode+' '+r.offset})()",
+     "expect": "sameDate -364"
+    }
+   ],
+   "mutations": [
+    {
+     "id": "C29-a",
+     "why": "その日に選んだ組み合わせを、日を確かめずに使う（次の日も 379日前のまま）",
+     "file": "src/state.ts",
+     "find": "if (p && p.day === today && isDay(p.compare))",
+     "replace": "if (p && isDay(p.compare))",
+     "catch": [
+      {
+       "file": "test/data/state-pick.test.ts",
+       "test": "比べ方の保存：日付の指定と個別はその日かぎり 日付を選んだ（カスタム −379）：次の日は、前に使っていた決まった比べ方（前年の同じ曜日）に戻る",
+       "wrong": "true custom -379",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/state.ts",
+      "expr": "(()=>{const s=M.toSaved({station:'47893',target:'2026-12-20',compare:'2025-12-06',linked:true,mode:'custom',offset:-379,metric:'temp',sun:true,single:false},'2026-12-20',{linked:true,mode:'sameWeekday',offset:-364});const r=M.savedRule(s,'2026-12-21');return r.mode+' '+r.offset})()"
+     }
+    },
+    {
+     "id": "C29-b",
+     "why": "前の版の保存に残ったカスタム・個別を、そのまま使う（Safari の形が直らない）",
+     "file": "src/state.ts",
+     "find": "return isRule(rule) ? rule : { linked: DEFAULTS.linked, mode: DEFAULTS.mode, offset: DEFAULTS.offset };",
+     "replace": "return rule;",
+     "catch": [
+      {
+       "file": "test/data/state-pick.test.ts",
+       "test": "比べ方の保存：日付の指定と個別はその日かぎり 前の版の保存にカスタムが残っていたら（Safari の形）、既定（前年の同じ日付）に戻す",
+       "wrong": "true custom -379",
+       "exact": true
+      }
+     ],
+     "probe": {
+      "module": "src/state.ts",
+      "expr": "(()=>{const r=M.savedRule({linked:true,mode:'custom',offset:-379},'2026-12-21');return r.mode+' '+r.offset})()"
+     }
+    }
+   ]
   }
  ],
  "layers": "層 1 共通・層 2 型（test/support/packages/*.ts、当てる関数は test/quality/packages.test.ts）・層 3 個別。docs/test-quality.md「試験の層」",
