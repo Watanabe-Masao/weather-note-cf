@@ -150,7 +150,7 @@ const TOJI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "雪の下には、秋にまかれた麦があります。\n春に伸びる麦は、冬のあいだ、雪の下にいた麦です。",
+        text: "この麦は、秋にまかれました。\n雪の下で冬を越し、春に伸びます。",
         sources: [KURASHI, AKITA_MUGI],
       },
       {

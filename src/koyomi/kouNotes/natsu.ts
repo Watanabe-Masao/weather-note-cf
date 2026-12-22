@@ -42,7 +42,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "名前の「蛙」は、「かわず」と読みます。歌に詠むときの、蛙の雅な呼び名です。",
+        text: "二匹の声が、少しずつ重なっていきます。",
         sources: [KURASHI],
       },
       {
@@ -53,7 +53,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
         sources: [YAMATOUTA_KANAJO],
       },
     ],
-    origin: { text: "中国の暦では、ここは「螻蟈鳴」の候でした。\n貞享暦では別の字で書かれ、宝暦暦で今の「蛙」の字になりました。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦では、ここは「螻蟈鳴」の候でした。\n貞享暦では別の字で書かれ、宝暦暦で今の「蛙」の字になりました。\n名前の「蛙」は、「かわず」と読みます。歌に詠むときの、蛙の雅な呼び名です。", sources: [KOYOMI_WIKI, KURASHI] },
     tie: "蛙",
     checked: "2026-12-22",
   },
@@ -73,7 +73,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "畑の土をほぐすみみずは、ふだんは土の中にいます。\n地上でその姿をよく見かけるのは、雨の日や、雨のあとです。",
+        text: "晴れた日には、あまり見かけません。\nふだんは、この下の土の中にいます。",
         sources: [KURASHI, LS_WORM],
       },
       {
@@ -133,7 +133,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "蚕は、脱皮の前に一日ほど何も食べずにじっとしています。この時間を「眠（みん）」と呼びます。\n眠から起きては、また食べる。候の名前の「起」は、その姿とも重なります。",
+        text: "蚕は、脱皮の前に一日ほど何も食べずにじっとしています。この時間を「眠（みん）」と呼びます。\n眠から起きては、また食べる。",
         sources: [SAGAMI_KAIKO],
       },
       {
@@ -163,8 +163,14 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "紅花は、古くから染めものや口紅のもとに使われてきました。\n江戸時代、全国でも指折りの産地だった山形からは、「最上紅花」が京都へ送られていました。",
+        text: "黄色い花の中に、口紅の紅が入っています。",
         sources: [KURASHI, MAFF_BENIBANA],
+      },
+      {
+        stage: "文化・歴史",
+        title: "京都へ送られた、紅",
+        text: "紅花は、古くから染めものや口紅のもとに使われてきました。\n江戸時代、全国でも指折りの産地だった山形からは、「最上紅花」が京都へ送られていました。",
+        sources: [MAFF_BENIBANA],
       },
     ],
     origin: { text: "中国の暦では、ここは「靡草死」、なびく細い草が枯れる候でした。\n貞享暦で、日本の暦は枯れる草の候を、咲く花の候に替えました。", sources: [KOYOMI_WIKI] },
@@ -282,7 +288,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "「梅雨」という言葉には、梅の字が入っています。\nその雨の季節に、梅の実が色づいていきます。",
+        text: "この雨を、「梅雨」と書きます。",
         sources: [KURASHI, WN_TSUYU],
       },
     ],
@@ -306,7 +312,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "冬至の初候「乃東生」で芽を出した草です。\n芽吹きの候は昼のいちばん短いころ、枯れる候はいちばん長いころ。一年のふたつの節目を、ひとつの草がつないでいます。",
+        text: "冬至のころ、霜の土の上で、小さな葉を出していた草です。",
         sources: [KURASHI, KOYOMI_WIKI],
       },
       {
@@ -366,7 +372,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "「半夏」は、烏柄杓（からすびしゃく）の別の名前です。",
+        text: "畦の向こうの田は、もう植え終わっています。",
         sources: [KURASHI],
       },
       {
@@ -382,7 +388,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
         sources: [WN_HANGE],
       },
     ],
-    origin: { text: "中国の暦のころから、名前は変わっていません。\n「半夏生」は今も雑節として、暦に日付が載っています。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦のころから、名前は変わっていません。\n「半夏生」は今も雑節として、暦に日付が載っています。\n「半夏」は、烏柄杓（からすびしゃく）の別の名前です。", sources: [KOYOMI_WIKI, KURASHI] },
     tie: "半夏",
     checked: "2026-12-22",
   },
@@ -398,11 +404,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       { stage: "情景", text: "熱い風が、吹き始めるころ。\n草の原を、風の通った跡が、こちらへ近づいてきます。\n頬に当たって、熱が通りすぎます。", sources: [KURASHI] },
       {
         stage: "発見",
-        text: "温風は、梅雨明けのころに吹く南風のこと。\nひと月あとの立秋には、「涼風至」、涼しい風の候が置かれています。",
+        text: "暦では、ひと月あと、涼しい風の番になります。",
         sources: [KURASHI],
       },
     ],
-    origin: { text: SAME, sources: [KOYOMI_WIKI] },
+    origin: { text: `${SAME}\n温風は、梅雨明けのころに吹く南風のことです。`, sources: [KOYOMI_WIKI, KURASHI] },
     tie: "風",
     checked: "2026-12-22",
   },
@@ -422,6 +428,12 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
+        text: "その花は、四日目を終えました。\n隣のつぼみは、きょうが一日目です。",
+        sources: [KORAKUEN_HASU],
+      },
+      {
+        stage: "科学",
+        title: "四日の、開き方",
         text: "蓮の花は夜明けとともに開き、日が高くなると閉じます。\n一日目はわずかに開いて閉じ、二日目に大きく開き、三日目は色が白っぽくなり、四日目に開ききって散ります。",
         sources: [KORAKUEN_HASU],
       },
@@ -452,7 +464,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "巣立ちを迎え、獲物をとらえながら一人前になっていきます。",
+        text: "先に飛んだ一羽も、狩りは、まだ覚えはじめたばかりです。",
         sources: [KURASHI],
       },
       {
@@ -482,7 +494,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "中国の暦では、桐は春の清明に「桐始華」、花の候でした。\n花から実へ、桐の話は季節をまたいで続きます。",
+        text: "春には、この枝に花がありました。",
         sources: [KOYOMI_WIKI],
       },
       {
@@ -492,7 +504,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
         sources: [GOV_KIRI],
       },
     ],
-    origin: { text: "中国の暦では、ここは蛍の候（腐草為蛍）でした。\n日本の暦は蛍を芒種へ移し、ここに桐を置きました。", sources: [KOYOMI_WIKI] },
+    origin: { text: "中国の暦では、ここは蛍の候（腐草為蛍）でした。\n日本の暦は蛍を芒種へ移し、ここに桐を置きました。\n中国の暦では、桐は春の清明に「桐始華」、花の候でした。", sources: [KOYOMI_WIKI] },
     tie: "桐",
     checked: "2026-12-22",
   },
@@ -512,11 +524,11 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "蒸し暑いことを、「溽暑（じょくしょ）」と言います。\n春の「土脉潤起」と同じ「潤」の字が、夏の土にも使われています。",
+        text: "春の雨に湿ったのと、同じ土です。",
         sources: [KURASHI],
       },
     ],
-    origin: { text: SAME, sources: [KOYOMI_WIKI] },
+    origin: { text: `${SAME}\n蒸し暑いことを、「溽暑（じょくしょ）」と言います。`, sources: [KOYOMI_WIKI, KURASHI] },
     tie: "暑",
     checked: "2026-12-22",
   },
@@ -532,7 +544,7 @@ export const KOU_NOTES_NATSU: Readonly<Record<string, KouNote>> = {
       { stage: "情景", text: "ときどき、大雨が降るころ。\n午後の空に、白い雲がもくもくと高く盛り上がっていきます。\n急に風が冷たくなって、大粒の雨が地面をたたきはじめます。", sources: [KURASHI] },
       {
         stage: "発見",
-        text: "湧き上がる入道雲が夕立になり、大地を潤します。",
+        text: "さっきまで白く光っていた雲の、下にいます。",
         sources: [KURASHI],
       },
     ],
