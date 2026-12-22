@@ -122,3 +122,4 @@ export const WN_MUSHIDASHI = "ウェザーニュース「二十四節気「啓�
 // 12/22 第 6 回の外部レビューで足した資料。
 export const WN_NIJI_FUYU = "ウェザーニュース「東北の日本海側で虹　雨雲の隙間に入って出現」（2025-11-23）";
 export const BOTANIC_TACHIBANA = "BOTANIC GARDEN「たちばな（橘）」";
+export const GENDAI_EZOSHIKA = "マネー現代 佐藤圭「ああ、すっきりした！　春になり、角が落ちたばかりのエゾシカ発見！」（2019-04-20）";

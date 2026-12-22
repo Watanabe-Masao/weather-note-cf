@@ -120,7 +120,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "春の清明に「虹始見」で現れた虹が、暦の中では、ここで隠れます。\n冬の虹も、無いわけではありません。",
+        text: "春の清明に「虹始見」で現れた虹が、暦の中では、ここで隠れます。\nこの候のころに、虹が出ることもあります。",
         sources: [KURASHI, KOYOMI_WIKI, WN_NIJI_FUYU],
       },
     ],
@@ -212,7 +212,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "眠りの穴で、生まれる子",
-    turn: "角を落とす鹿と、穴にこもる熊。冬の過ごし方は、獣ごとに違います。",
+    turn: "暦の冬には、大鹿の角の候と、熊の冬ごもりの候があります。",
     parts: [
       {
         stage: "情景",

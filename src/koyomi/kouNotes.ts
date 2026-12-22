@@ -21,6 +21,7 @@ import {
   AKITA_MUGI,
   KINDAI_YAKUSOU,
   KOYOMI_WIKI,
+  GENDAI_EZOSHIKA,
   KURASHI,
   NARO_YUKI,
   SAPPORO_EZOSHIKA,
@@ -122,13 +123,13 @@ const TOJI: Readonly<Record<string, KouNote>> = {
       {
         stage: "発見",
         text: "雄の角は落ちて、また生え変わります。",
-        sources: [KURASHI, SAPPORO_EZOSHIKA],
+        sources: [KURASHI, SAPPORO_EZOSHIKA, GENDAI_EZOSHIKA],
       },
       {
         stage: "科学",
         title: "角は、毎年つくり直される",
         text: "エゾシカの雄の角は、毎年根元から外れて落ち、また一から伸びてきます。\n落ちるのは春、四月から五月ごろ。冬至に角を落とす大鹿は、中国の暦から受け継いだ言葉で、エゾシカとは角の季節が違います。",
-        sources: [SAPPORO_EZOSHIKA, KOYOMI_WIKI],
+        sources: [SAPPORO_EZOSHIKA, GENDAI_EZOSHIKA, KOYOMI_WIKI],
       },
     ],
     origin: { text: "中国の古い暦には、夏至にも「鹿の角が落ちる」候がありました。冬は大鹿、夏は鹿。一年の反対側に、ふたつの角が置かれていました。\nこの冬の候は、今も中国の暦と同じ名前のままです。夏至のほうは、日本の暦で夏枯草の候（乃東枯）に替わりました。", sources: [KOYOMI_WIKI] },

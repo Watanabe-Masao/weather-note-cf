@@ -281,7 +281,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "春分の終わりに、雷の声が始まる候「雷乃発声」。半年後の秋分に、その声をおさめる候。\nどちらも、暦の上の始まりと終わりです。冬に雷の多い地域もあります。",
+        text: "春分の終わりに、雷の声が始まる候「雷乃発声」。半年後の秋分に、その声をおさめる候。\nどちらも、暦の上の始まりと終わりです。冬にも、日本海の沿岸では雷が鳴ります。",
         sources: [KURASHI, KOYOMI_WIKI, JMA_KAMINARI],
       },
     ],
