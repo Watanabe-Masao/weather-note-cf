@@ -6,7 +6,8 @@ import { ChevronIcon } from "../ui/icons";
 import { Colophon } from "./Colophon";
 import { Button } from "../ui/kit";
 import { kouIndex, kouSpan, ORDER, wrapKou } from "./kouOrder";
-import { SEKKI_YOMI, sourcesOf, TERMS, threadFrameOf } from "./kouBook";
+import { SEKKI_YOMI, sourcesOf, TERM_SEASON, TERMS, threadFrameOf } from "./kouBook";
+import { seasonStyle } from "./seasonColor";
 import type { KouNote } from "./kouNotes";
 import { SEKKI_LIGHT } from "./sekkiLight";
 import { SekkiLightColophon, SekkiLightPart } from "./SekkiLightPart";
@@ -51,9 +52,12 @@ export function ThreadFrame({ name, note, artOf, onOpen }: { name: string; note:
 }
 
 /** 暦の小さな話：文化と歴史の読みもの。本文に近い重さで置く（裏付けの資料・注記とは分ける、12/22）。 */
-export function OriginTale({ note }: { note: KouNote }) {
+export function OriginTale({ name, note }: { name: string; note: KouNote }) {
+  // 栞（12/22 渡辺さん決定「栞 1」）：線から、その候の暦の季節の色の紐が下がる。地の色は変えない
+  const season = TERM_SEASON[TERMS.findIndex((t) => t.term === ORDER[kouIndex(name)].term)];
   return (
-    <section className="koyomi-origin">
+    <section className="koyomi-origin" style={season ? seasonStyle(season) : undefined}>
+      <span className="koyomi-origin-ribbon" aria-hidden />
       <h3>暦の小さな話</h3>
       {note.origin.text.split("\n").map((t) => (
         <p key={t}>{t}</p>

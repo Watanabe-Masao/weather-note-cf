@@ -30,10 +30,11 @@ describe("暦のページ", () => {
     expect(renderPart(KoyomiSheet, at("2026-12-23"))).toMatch(/冬至を過ぎたのに、\s*朝はまだ遅くなる？/);
     expect(renderPart(KoyomiSheet, at("2026-05-10"))).toMatch(/昼が延びたり縮んだりする速さは、\s*一年じゅう同じ？/);
   });
-  it("奥の段の見出しは問い、答えが先。季節の始まりの比べは 3〜4 週間、日数は根拠の表に", () => {
+  it("奥の段の見出しは問い、答えが先。季節の始まりの比べは 3〜4 週間、2 本の帯を斜めにつなぎ、始まる日は帯の端・日数は斜めの線の横（表と凡例は無い）", () => {
     const t = renderPart(KoyomiSheet, at("2026-12-21"));
     expect(t).toMatch(/もっと知る[\s\S]*暦の春と、気象の春。始まる日は同じ？\s*暦のほうが、3〜4 週間早く次の季節に入ります/);
-    expect(t).toMatch(/春\s*2\/4 立春\s*3\/1\s*25 日/);
+    expect(t).toMatch(/25日\s*2\/4 立春\s*3\/1/);
+    expect(t).not.toMatch(/早さ/); // 表は無くした（12/22 渡辺さん決定「試し C」）
     expect(t).toMatch(/この日は、暦と気象で何の季節？[\s\S]*二十四節気は、何を刻む？/);
     expect(t).toContain("空の読みもの");
   });

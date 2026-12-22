@@ -173,7 +173,7 @@ export function KouStory({ stories, sekki, start, today, onClose }: { stories: r
         ))}
         {/* ページの終わり：節気の話への入口 → 暦の小さな話（読みもの）→ 糸の枠 → 次の候 → 資料と注記（たたむ）。12/22 */}
         <SekkiLink name={s.name} sekki={sekki} onTerm={(t) => show({ door: t, all: true })} />
-        <OriginTale note={s.note} />
+        <OriginTale name={s.name} note={s.note} />
         <ThreadFrame name={s.name} note={s.note} artOf={artOf} onOpen={open} />
         {next && <NextStory next={next} from={s.name} today={today} onGo={() => go(at + 1)} />}
         <StoryColophon note={s.note} />
