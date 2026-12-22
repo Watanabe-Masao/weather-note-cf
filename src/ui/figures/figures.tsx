@@ -153,6 +153,7 @@ export function PositionFigure({
   color,
   scale,
   target,
+  targetTo = null,
   compare = null,
   band = null,
   bandLabel,
@@ -165,6 +166,8 @@ export function PositionFigure({
   scale: FigureScale;
   /** この日（塗りの点）。null は値が無い。 */
   target: V;
+  /** この日の値が幅のとき、もう一方の端（target〜targetTo を塗りの帯で描く。その間のどこか、の意味）。 */
+  targetTo?: V;
   /** 比べる日（枠の点）。 */
   compare?: V;
   /** ふつうの幅（帯）。 */
@@ -189,7 +192,8 @@ export function PositionFigure({
             {g.ticks && [scale.lo, (scale.lo + scale.hi) / 2, scale.hi].map((t) => <line key={t} x1={xOf(t)} x2={xOf(t)} y1={y - bh / 2} y2={y + bh / 2} className="fig-tick" strokeDasharray={FIGURE.dash.tick} />)}
             {target != null && compare != null && <line data-gap x1={xOf(target)} x2={xOf(compare)} y1={y} y2={y} stroke={look.stroke} strokeWidth={look.strokeWidth} />}
             {compare != null && <circle data-dot="compare" cx={xOf(compare)} cy={y} r={FIGURE.dot.compare} className="fig-hollow" stroke={color} strokeWidth={FIGURE.dot.compareStroke} />}
-            {target != null && <circle data-dot="target" cx={xOf(target)} cy={y} r={FIGURE.dot.target} fill={color} />}
+            {target != null && targetTo != null && targetTo !== target && <line data-dot="target-range" x1={xOf(target)} x2={xOf(targetTo)} y1={y} y2={y} stroke={color} strokeWidth={FIGURE.dot.target * 2} strokeLinecap="round" />}
+            {target != null && (targetTo == null || targetTo === target) && <circle data-dot="target" cx={xOf(target)} cy={y} r={FIGURE.dot.target} fill={color} />}
             <Ruler g={g} start={format(scale.lo)} mid={band ? bandLabel : undefined} midX={band ? mid : undefined} end={`${format(scale.hi)}${unit}`} />
           </>
         );

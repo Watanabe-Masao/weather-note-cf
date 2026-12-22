@@ -13,19 +13,19 @@ export const P = {
   sunshine: { much: 8, none: WORD_BOUNDS.sunLittle, w: 0.7 },
   /** 強風・暴風（shared/storm.ts）は必ず言う。 */
   wind: { w: 1.5 },
-  /** 前後との比べ：3℃ で 1.0 点。1℃ 未満は「ほぼ同じ」。 */
-  flow: { step: 3, same: 1 },
+  /** 前後との比べ：3℃ で 1.0 点。「ほぼ同じ」の線は WORD_BOUNDS.nearSame（shared/wpe/ledger.ts の 1 か所）。 */
+  flow: { step: 3 },
   /** 次の日の朝：その日の最低より 3℃ 以上低い、または 5℃ 以下。見本で 0.90 点で下に落ちたので 1.2 に。 */
   nextMorning: { drop: 3, cold: 5, w: 1.2 },
   /**
    * 1か月の中での位置と流れ。順位は3番目まで。先の日は、予報なら7日先まで（8日先からは変わりやすく、順位が日ごとに
    * 入れ替わるため、渡辺さん 11/29）。流れは1週間に 1℃ 以上で当てはまり（R²）0.3 以上、ずれは 2℃ から言う。
    */
-  month: { rank: 3, step: 3, slope: 1, r2: 0.3, off: 2, minDays: 20, aheadDays: 7, w: 1.1, rankStep: 0.4, flatScore: 0.6, aheadFloor: 0.6, aheadStep: 3, aheadSame: 1, aheadMin: 5 },
+  month: { rank: 3, step: 3, slope: 1, r2: 0.3, off: 2, minDays: 20, aheadDays: 7, w: 1.1, rankStep: 0.4, flatScore: 0.6, aheadFloor: 0.6, aheadStep: 3, aheadMin: 5 },
   /** 比較：雨の有無が違う（1mm）、日照が 4時間以上違う、週の向きは7日のうち5日以上そろう。 */
   pair: { rain: 1, sun: 4, week: 5, weekW: 0.9, rainStep: 10, sunW: 0.7, weekMin: 5, weekStep: 2, weekFlat: 0.8, premiseScore: 1 },
   /** 発表と実績：1℃ 未満の差は「ほぼ予報どおり」。今日の「ここまでの実績」は 15時から（朝のうちは最高がまだ出ていない）。 */
-  issue: { hit: 1, soFarFrom: 15, mainScore: 2, rangeScore: 0.8, changesScore: 0.7, closestMin: 3, rangeMin: 2, closestScore: 1 },
+  issue: { soFarFrom: 15, mainScore: 2, rangeScore: 0.8, changesScore: 0.7, closestMin: 3, rangeMin: 2, closestScore: 1 },
   /** 出す境目：これ未満の候補は出さない（must は別）。 */
   show: 0.5,
   /** 書くものの 3 種類のうち「新たな視点」は 1 画面にこの数まで（点数の高い順。基本・即時は切らない）。 */
@@ -62,7 +62,6 @@ export const BASIS: Record<string, { kind: "外の定義" | "決定" | "言葉�
   "sunshine.w": { kind: "仮", why: "寒暖差と同じ重さ（見本）" },
   "wind.w": { kind: "仮", why: "強風・暴風は必ず言う（must。安全に関わる。段は shared/storm.ts の気象庁の基準）。重みは並びの順だけに効き、数は見本" },
   "flow.step": { kind: "仮", why: "前後との差 3℃ で 1.0 点（見本）" },
-  "flow.same": { kind: "仮", why: "1℃ 未満は「ほぼ同じ」（見本。言葉の境目として数えていない）" },
   "nextMorning.drop": { kind: "仮", why: "その日の最低より 3℃ 以上低い（見本）" },
   "nextMorning.cold": { kind: "仮", why: "5℃ 以下（見本）" },
   "nextMorning.w": { kind: "仮", why: "見本で 0.90 点で下に落ちたので 1.2 に（2026-11-29）" },
@@ -78,7 +77,6 @@ export const BASIS: Record<string, { kind: "外の定義" | "決定" | "言葉�
   "month.flatScore": { kind: "仮", why: "「はっきりした流れはない」の点 0.6（見本。前は直書き）" },
   "month.aheadFloor": { kind: "仮", why: "この先 7 日の平均の点の下の端 0.6（見本。前は直書き）" },
   "month.aheadStep": { kind: "仮", why: "この先 7 日の平均の差 3℃ で 1.0 点（flow.step と同じ数だが別に持つ。前は直書き）" },
-  "month.aheadSame": { kind: "仮", why: "この先 7 日の平均の差 1℃ 未満は「ほぼ同じ」（flow.same と同じ数だが別に持つ。言葉の境目として数えていない。前は直書き 2 か所）" },
   "month.aheadMin": { kind: "仮", why: "この先・直前の 7 日のうち 5 日以上そろったときだけ言う（見本。前は直書き）" },
   "pair.rain": { kind: "仮", why: "雨の有無が違う（1mm。rain.at と同じ線）" },
   "pair.sun": { kind: "仮", why: "日照が 4 時間以上違う（見本）" },
@@ -90,7 +88,6 @@ export const BASIS: Record<string, { kind: "外の定義" | "決定" | "言葉�
   "pair.weekStep": { kind: "仮", why: "週の差の平均 2℃ で 1.0 点（見本。前は直書き）" },
   "pair.premiseScore": { kind: "仮", why: "比べの前提（空の違い・曜日・祝日・台風・値の種類）の点 1（must で必ず出す。並びの順だけに効く。前は直書き 5 か所）" },
   "pair.weekFlat": { kind: "仮", why: "週の差がはっきりしないときの点の倍率 0.8（見本。前は直書き）" },
-  "issue.hit": { kind: "仮", why: "予報と実績の差 1℃ 未満は「ほぼ予報どおり」（見本）" },
   "issue.soFarFrom": { kind: "仮", why: "今日の「ここまでの実績」は 15 時から（朝のうちは最高がまだ出ていない）" },
   "issue.mainScore": { kind: "仮", why: "当たったか・ここまでの実績・先の日の予報の動きの点 2（見本。前は直書き 3 か所）" },
   "issue.rangeScore": { kind: "仮", why: "過ぎた日・今日の予報の動きの点 0.8（見本。前は直書き）" },

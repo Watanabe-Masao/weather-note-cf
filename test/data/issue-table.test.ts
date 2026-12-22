@@ -65,17 +65,30 @@ describe("発表と実績の主役の表（IssueTable）", () => {
     expect(cell(col(s, 1), "min")).not.toContain("data-move");
     expect(cell(col(s, 1), "pop")).not.toContain("data-move");
     expect(cell(col(s, 0), "max")).toContain('data-move="down"');
-    // 前日は 0〜24時の最大 40、当日は 18〜24時だけの 10：時間帯が違うので印は付けず、時間帯を添える（FH02）。
-    expect(cell(col(s, 0), "pop")).not.toContain("data-move");
+    // 前日は 0〜24時の最大 40、当日は 18〜24時だけの 10：そのままは比べない（FH02）。前日の発表を同じ 18〜24時だけで数え直すと 30：
+    // 同じ時間帯どうしなので、下がったと言える（12/20 渡辺さん）。時間帯は数の下に添える。
+    expect(cell(col(s, 0), "pop")).toContain('data-move="down"');
     expect(cell(col(s, 0), "pop")).toContain("<small>18時〜</small>");
     expect(cell(col(s, 1), "pop")).not.toContain("data-band");
+  });
+  it("時間帯が違う降水確率：同じ時間帯で数え直して同じ値なら印なし。時間帯ごとの推移を返す", () => {
+    const g = issueDayGroups(SLOTS, AT);
+    const m = moveOf(g, 3, "pop");
+    expect(m.mark).toBe("down");
+    expect(m.why).toBe("同じ時間帯（18〜24時）で比べると、前の日の発表より下がりました");
+    expect(m.bands).toEqual([{ span: "18〜24時", before: 30, now: 10, dir: "down" }]);
+    // 前の日の最大は 0〜6時の 80、残りの 12〜24時は同じ 20：印は付けない（最大の 80→20 を「下がった」と言わない）。
+    const same = [slot("VPFD51", "2026-11-08T17:00:00+09:00", 1, 23, 17, [80, 20, 20, 20]), slot("VPFD51", "2026-11-09T11:00:00+09:00", 0, 22, null, [null, null, 20, 20])];
+    const ms = moveOf(issueDayGroups(same, AT), 1, "pop");
+    expect(ms.mark).toBeNull();
+    expect(ms.bands?.map((b) => b.dir)).toEqual(["same", "same"]);
+    expect(cell(col(draw({ slots: same }), 0), "pop")).not.toContain("data-move");
   });
   it("印が無いわけを言える（吹き出しの文）", () => {
     const g = issueDayGroups(SLOTS, AT);
     expect(moveOf(g, 0, "max")).toEqual({ mark: null, why: null });
     expect(moveOf(g, 1, "min").why).toBe("前の日の発表と同じ値です");
     expect(moveOf(g, 2, "max").why).toContain("週間予報");
-    expect(moveOf(g, 3, "pop").why).toContain("0〜24時");
     expect(moveOf(g, 3, "max")).toEqual({ mark: "down", why: "前の日の発表より下がりました" });
   });
   it("記録の無い日は、列を消さずに言葉で出す。その次の日には印を付けない（FH03）", () => {
@@ -106,14 +119,17 @@ describe("発表と実績の主役の表（IssueTable）", () => {
     expect(s).not.toContain("実績");
     expect(s).not.toContain("1.3fr");
   });
-  it("実績の列は、いちばん新しい発表の種類の値と雨の量。無い値は数にしない", () => {
-    const s = draw({ actual: (k) => (k === "VPFD51" ? { max: 20.3, min: null } : { max: 21, min: 11.2 }), rain: 0 });
+  it("実績の列は、いちばん新しい発表と比べる実績と雨の量。幅は「〜」で。無い値は数にしない", () => {
+    const s = draw({ actual: (f) => (f.stat === "temp.max" ? { state: "bounded", lo: 20.3, hi: 20.9 } : { state: "unknown", reason: "missing" }), rain: 0 });
     const a = s.split("data-actual")[1];
     expect(s).toContain("1.3fr");
     expect(cell(a, "max")).toContain("<b>20.3</b>");
+    expect(cell(a, "max")).toContain("<small>〜20.9</small>");
     expect(cell(a, "min")).not.toContain("<b>");
-    expect(cell(a, "min")).not.toContain("11.2");
     expect(cell(a, "rain")).toMatch(/<b>0\.0<\/b><i class="issue-move"><small>mm<\/small>/);
+    const exact = draw({ actual: () => ({ state: "exact", v: 21 }) }).split("data-actual")[1];
+    expect(cell(exact, "max")).toContain("<b>21.0</b>");
+    expect(cell(exact, "max")).not.toContain("〜");
   });
   it("降水確率は数で書く（棒にしない）。値のある発表が 1 つも無ければ、何も描かない", () => {
     const s = draw();

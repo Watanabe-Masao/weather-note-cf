@@ -63,23 +63,34 @@ export const aggSum = defineOp({
 });
 
 /**
- * 期間の中で、値が閾値以上の日の数（雨の日 1 mm・真夏日 30℃・夏日 25℃：事実の判定。閾値は呼ぶ側の上書きで、結果の params に残る）。
+ * 数える日の線（agg.count@2）：below 0 は value 以上の日（気象庁の「以上」：雨の日・夏日・真夏日・晴れの日）、below 1 は value 未満の日
+ * （「未満」：冬日）。数える演算と、組でそろえた差の入口（publicPeriod の数えた日）は、この 1 つで判定する。
+ */
+export const meetsLine = (v: number, p: { readonly value: number; readonly below: number }) => (p.below ? v < p.value : v >= p.value);
+
+/**
+ * 期間の中で、値が線を満たす日の数（雨の日 1 mm・真夏日 30℃・夏日 25℃・晴れの日 6 時間：事実の判定。線は呼ぶ側の上書きで、結果の params に残る）。
+ * 線の向きは below（以上か未満か。shared/weatherThresholds.ts の cmp の ">=" と "<"）。@1 は「以上」しか数えられず、冬日（0℃ 未満）を
+ * 画面が自前で数えていた（12/20 型×要素の表の 3 番目「数え・割合・最多」）。
  * 3 値（設計 2-5）：欠けた日は不明として数え（unknownDays）、成立の日数は下限（lower）。欠けが無ければ確定の数。
  */
 export const aggCount = defineOp({
   id: "agg.count",
-  version: 1,
+  version: 2,
   stage: 1,
-  label: "閾値以上の日の数",
+  label: "線を満たす日の数",
   unit: "日",
   grain: "1d",
   needs: ["day.rain", "day.sun", "day.max", "day.min"],
   time: ["sum", "max", "min"],
-  params: { atLeast: { value: 1, unit: "（系列の単位）", basis: "既定は雨の日（日降水量 1 mm 以上、気象庁の用語）。真夏日 30・夏日 25 は呼ぶ側が渡す" } },
+  params: {
+    value: { value: 1, unit: "（系列の単位）", basis: "既定は雨の日（日降水量 1 mm 以上、気象庁の用語）。真夏日 30・夏日 25・冬日 0 は呼ぶ側が渡す" },
+    below: { value: 0, unit: "（0 か 1）", basis: "0＝value 以上の日・1＝value 未満の日（気象庁の「以上」「未満」）", min: 0, max: 1, int: true },
+  },
   enough: () => null,
   compute: (pts, p, s) => {
     const c = counts(pts, s);
-    const n = pts.filter((x) => x.v >= p.atLeast).length;
+    const n = pts.filter((x) => meetsLine(x.v, p)).length;
     return { claim: { n, unknownDays: c.missing, expected: c.expected, used: c.used }, ...(c.missing ? { lower: ["n"] } : {}), __full: true };
   },
 });

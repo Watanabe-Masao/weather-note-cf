@@ -81,7 +81,7 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
   // 期間の集計（M6 Phase 7 P0c）。画面・文は公開の入口（public.ts の aggregateOf）だけから使う（見張り：test/wpe/agg.test.ts）
   "agg.mean@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。月・年・曜日・選んだ日々の、日の値の平均。欠けがあれば推定（estimated）、欠けが予定の日数の 10% を超えたら札（over）を付け、差・言葉・順位には使わない（集計の契約 Q7 B2）` },
   "agg.sum@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。日の値の合計。欠けがあれば下限（lower）で、「合計」とは言わない（集計の契約 Q2）。負にならない量だけ` },
-  "agg.count@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。閾値以上の日の数。欠けた日は不明として数え、成立の日数は下限（集計の契約 2-5 の 3 値）` },
+  "agg.count@2": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。線（以上か未満か）を満たす日の数。欠けた日は不明として数え、成立の日数は下限（集計の契約 2-5 の 3 値）` },
   // 終わりから続いた日の数（2026-12-18 ウィジェットに要る型の 1 つ目）。画面にはまだつながない。契約は shared/wpe/ops/streak.ts の頭。
   // 文字は最初に読む JS に入るので短く（上限 scripts/bundle-budget.json）
   "agg.streak@1": { verification: "no-research", dataUses: ["past-observed"], claimUses: ["fact"], published: true, limits: `${QUALITY}。欠けは下限・上限。下限 0 は否定にしない` },
