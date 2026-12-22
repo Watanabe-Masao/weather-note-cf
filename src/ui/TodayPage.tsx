@@ -2,13 +2,14 @@
 // アプリを開くと最初にここが出る（段3「今日の答えまで押さずに 0 回」）。上に今日の答え（矢印の 3 枠とこの先 3 日）、
 // 下に今日と相手の日の概要の札（比較のまとめの概要と同じ CompareSummary、今日の答えと重なる気温・降水の札は出さない）。
 // 相手は比べ方に合わせる（12/18）。比較のまとめのシートには今日の答えを出さない（同じ差を 2 か所で言わない）。
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { WeatherStore } from "../data/store";
 import { CompareSummary } from "./CompareSummary";
 import { Button } from "./kit";
 import { TodayBoard } from "./today/TodayBoard";
 import type { CompareMode } from "../compare";
-import { monthOf } from "../../shared/dates";
+import { FIRST_DAY, monthOf } from "../../shared/dates";
+import { CalendarModal } from "./lazyScreens";
 import "./todayPage.css";
 
 // 前後の日との言葉は、あとから読む（言葉の台帳と雨の続きの入口の分。最初に読む JS の上限、12/18）。概要の札の下なので、あとから出ても上は動かない。
@@ -33,8 +34,10 @@ function LookBack({ today, onMonth, onYear }: { today: string; onMonth: (month: 
   );
 }
 
-export function TodayPage({ store, station, today, mode, partnerOf, onMonth, onYear }: { store: WeatherStore | null; station: string; today: string; mode: CompareMode; partnerOf: (d: string) => string | null; onMonth: (month: string) => void; onYear: (year: string) => void }) {
+export function TodayPage({ store, station, today, mode, partnerOf, onMonth, onYear, last, onPickCompare }: { store: WeatherStore | null; station: string; today: string; mode: CompareMode; partnerOf: (d: string) => string | null; onMonth: (month: string) => void; onYear: (year: string) => void; /** 選べる最後の日（予報の最後）。 */ last: string; /** 比較日のカレンダーで選んだとき（今日を基に、state.ts todayPick）。 */ onPickCompare: (pick: { date: string } | { mode: CompareMode }) => void }) {
   const other = partnerOf(today);
+  // 比較日を押すとカレンダー（12/20 渡辺さん「ここをタップすると比較日が選べるように」）。今日の側は押せない（今日は動かさない）。
+  const [calendar, setCalendar] = useState(false);
   // 表の画面が無いので、このページの 2 日（日の値と、気圧・風向などを作る時間ごとの値）を自分で頼む。
   useEffect(() => {
     if (!store) return;
@@ -48,12 +51,40 @@ export function TodayPage({ store, station, today, mode, partnerOf, onMonth, onY
   }, [store, station, today, other]);
   return (
     <section className="today-page" aria-label="今日">
-      <CompareSummary store={store} station={station} target={today} other={other} today={today} all face="overview" noTiles top={<TodayBoard store={store} station={station} today={today} mode={mode} partnerOf={partnerOf} />} bottom={
+      <CompareSummary store={store} station={station} target={today} other={other} today={today} all face="overview" noTiles pick={() => setCalendar(true)} pickSides={["compare"]} top={<TodayBoard store={store} station={station} today={today} mode={mode} partnerOf={partnerOf} />} bottom={
           <>
             <Suspense fallback={null}><NearWords store={store} station={station} today={today} /></Suspense>
             <LookBack today={today} onMonth={onMonth} onYear={onYear} />
           </>
         } />
+      {calendar && (
+        <Suspense fallback={null}>
+          <CalendarModal
+            side="compare"
+            target={today}
+            compare={other}
+            mode={mode}
+            min={FIRST_DAY}
+            max={last}
+            store={store}
+            station={station}
+            today={today}
+            partnerOf={partnerOf}
+            onTarget={() => {}}
+            onCompare={(date) => onPickCompare({ date })}
+            onPreset={(m) => onPickCompare({ mode: m })}
+            onClose={() => setCalendar(false)}
+            onMonthReview={(m) => {
+              setCalendar(false);
+              onMonth(m);
+            }}
+            onYearReview={(y) => {
+              setCalendar(false);
+              onYear(y);
+            }}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }

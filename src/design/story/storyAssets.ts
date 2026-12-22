@@ -16,15 +16,32 @@ export type StoryAsset = {
   width?: number;
   /** webp の質（既定 0.9）。 */
   quality?: number;
+  /**
+   * 時間帯の色を焼き込む（昼に描いた絵から夕・夜の版を作る）：sat で彩度を落とし、mul をかけ、add を足す（0〜255）。
+   * 場面で色の面を重ねると（かけ算の重ね方）、iPhone では視点が動くたびに描き直しになるので、絵の側で済ませる。
+   */
+  tone?: { mul: [number, number, number]; sat: number; add?: [number, number, number] };
 };
+
+/** ウルフムーンの時間帯の色（群れの夕ぐれ・夜、手前の枯れ草の夜）。谷と尾根は図形で描き、色は wolfLand.tsx が持つ。 */
+const WOLF_TONE = {
+  duskPack: { mul: [0.78, 0.74, 0.86], sat: 0.9 },
+  nightGrass: { mul: [0.37, 0.45, 0.62], sat: 0.6 },
+  nightPack: { mul: [0.5, 0.57, 0.76], sat: 0.7, add: [4, 8, 18] },
+} satisfies Record<string, NonNullable<StoryAsset["tone"]>>;
+const WOLF = "design-src/story/wolf/pack";
+/** 6 頭（毛色と印は Project「ウルフムーン_物語企画シート」の台帳。a が主人公）。 */
+export const WOLF_PACK = ["a", "b", "c", "d", "e", "f"] as const;
+const perWolf = (make: (k: (typeof WOLF_PACK)[number]) => Record<string, StoryAsset>) => Object.assign({}, ...WOLF_PACK.map(make)) as Record<string, StoryAsset>;
 
 /**
  * 素材の URL の版。/event/ の下は「1 年取っておく、変わらない物」（public/_headers）なので、public/event/story/ の下の絵を
  * 差し替えたら必ず上げる（上げないと、前に開いた端末は古い絵を使い続ける）。
  * 3：#530 で A-11（hole-sleep）を外側をぼかした版に替えたのに 2 のままで、iPhone で 8P の幹に古い A-11 の四角い縁が残っていた（#525）。
+ * 4：ウルフムーンの絵を足した（既刊の絵は変えていない）。
  * 上げ忘れは test/data/story-asset-version.test.ts が落とす。
  */
-export const STORY_ASSET_VERSION = 3;
+export const STORY_ASSET_VERSION = 4;
 
 export const STORY_ASSETS: Record<string, Record<string, StoryAsset>> = {
   // どの満月にも使う物。本棚（11/20 18:50 渡辺さんの絵、1199×1312、外は透けている）。
@@ -153,6 +170,27 @@ export const STORY_ASSETS: Record<string, Record<string, StoryAsset>> = {
     "hole-sleep": { file: "design-src/story/cold/pack/a11-hole-sleep-feather.png", width: 1024 },
     // 動きを減らす設定の 8P の止まった絵（月の光が届いたあとの寝顔。A-11 に月の光と穴の縁の霜を重ねた 8P の画面から切り出した 720px 角。元は 8P の画面なので、場面を変えたら撮り直す）。
     "sleep-still": { file: "design-src/story/cold/pack/a11s-sleep-still.png", width: 720 },
+  },
+  // ウルフムーン（第1便の反映版と第2便、2026-12-21 検収。Project「ウルフムーン_第2便の検収」）。幅は画面で出す最大の大きさの約3倍。
+  // 立ち姿と遠吠えは同じ原点・倍率（1700×1500）なので、同じ幅で書き出して重ねる。
+  wolf: {
+    moon: { file: "design-src/story/common/moon.png", width: 512 },
+    emboss: { file: "design-src/story/common/emboss.png", width: 160 },
+    "emboss-medal": { file: `${WOLF}/w07-emboss-medal.png`, width: 520 },
+    grass: { file: `${WOLF}/w05-near-grass.png`, width: 1600, quality: 0.8 },
+    "grass-night": { file: `${WOLF}/w05-near-grass.png`, width: 1600, quality: 0.8, tone: WOLF_TONE.nightGrass },
+    dig: { file: `${WOLF}/w01-dig.png`, width: 860 },
+    bury: { file: `${WOLF}/w01-bury.png`, width: 900 },
+    lift: { file: `${WOLF}/w01-lift.png`, width: 800 },
+    ...perWolf((k) => ({
+      [`rest-${k}`]: { file: `${WOLF}/w03-${k}-rest.png`, width: k === "b" ? 520 : 360 },
+      [`walk-${k}`]: { file: `${WOLF}/w03-${k}-walk.png`, width: 320, tone: WOLF_TONE.duskPack },
+      [`stand-${k}`]: { file: `${WOLF}/w02-${k}-stand.png`, width: 600, tone: WOLF_TONE.duskPack },
+      [`howl-${k}`]: { file: `${WOLF}/w02-${k}-howl.png`, width: 600, tone: WOLF_TONE.duskPack },
+      // 夜は、a と b は寄りそう一枚（pair-night）。
+      ...(k === "a" || k === "b" ? {} : { [`rest-${k}-night`]: { file: `${WOLF}/w03-${k}-rest.png`, width: 360, tone: WOLF_TONE.nightPack } }),
+    })),
+    "pair-night": { file: `${WOLF}/w04-ab-rest.png`, width: 760, tone: WOLF_TONE.nightPack },
   },
 };
 

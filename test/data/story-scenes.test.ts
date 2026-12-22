@@ -30,6 +30,13 @@ describe("満月の物語の場面", () => {
         expect(world).toMatch(/preserveAspectRatio="xMidYMid slice"/);
         expect(world).toMatch(/aria-hidden="true"/);
       });
+      it("山と地面は、図形の平たい面で描く。描き込んだ遠景・雪原・尾根の絵を使わない（シリーズの描き方。12/22 渡辺さん）", () => {
+        for (const svg of [world, win, scene.CoverArt ? renderToStaticMarkup(createElement(scene.CoverArt)) : ""]) {
+          const names = [...svg.matchAll(/href="\/event\/story\/[a-z]+\/([a-z0-9-]+)\.webp/g)].map((m) => m[1]);
+          expect(names.filter((n) => /^(far|ridge|snow|hill|valley|ground|mountain)/.test(n) || n === "middle")).toEqual([]);
+        }
+        expect(world.match(/<path/g)?.length ?? 0).toBeGreaterThan(8);
+      });
       it("本のページの窓の絵と、窓から場面へつなぐ空の色がある", () => {
         expect(win).toMatch(/^<svg/);
         expect(scene.sky).toMatch(/^linear-gradient\(/);

@@ -25,7 +25,7 @@ import { kindLabel } from "../CompareBoard";
 import { arrowDiff } from "../CompareSummary";
 import { FactCard } from "../figures/FactCard";
 import { NowCard } from "../NowCard";
-import { AmountPair, FlowFigure, PositionFigure, RangeFigure, ShareRing } from "../figures/figures";
+import { AmountPair, FlowFigure, PositionFigure, RangeFigure, ShareRing, withBandNote } from "../figures/figures";
 import { niceScale } from "../figures/scale";
 import { Badge, type Kind } from "../kit";
 import { restTempFor } from "../restTemp";
@@ -74,6 +74,7 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
   const flow = ruled(axisOf([...(hA ?? []), ...(hB ?? [])].map((p) => p.v), 1), 4, 2);
 
   // 段 2：気温の札の帯（「ふつう」＝最近 5 年のこの時季に半分の日が入る範囲。shared/usual.ts の 1 か所から）と、同じ目盛り。
+  const BAND_NAME = "ふつう"; // 帯の名前（図の下の字と、根拠の行の「帯＝ふつう」）
   const partnerVal = (t: Tile) => (t.key ? num(b?.row?.[t.key]) : null);
   const bandOf = (key: "max" | "min") => {
     const s = usualScaleAt(station, key, today);
@@ -97,7 +98,7 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
         <PositionFigure size="m" color={tone} scale={tempScale ?? { lo: 0, hi: 1 }} unit={t.unit} bandLabel="ふつう" target={v} compare={p} band={bandOf(t.key)} label={say} />
       );
     return (
-      <FactCard key={say} tone={tone} label={label} tag={tag} answer={v == null ? t.value : f1(v)} unit={v == null ? undefined : t.unit} none={v == null} delta={deltaOf(t)} figure={figure} basis={p == null ? undefined : `○ ${f1(p)}${t.unit}`} note={[subOf(t.label, t.sub, t.say), t.note].filter(Boolean).join("、")}>
+      <FactCard key={say} tone={tone} label={label} tag={tag} answer={v == null ? t.value : f1(v)} unit={v == null ? undefined : t.unit} none={v == null} delta={deltaOf(t)} figure={figure} basis={t.key === "rain" ? (p == null ? undefined : `○ ${f1(p)}${t.unit}`) : withBandNote(p == null ? undefined : `○ ${f1(p)}${t.unit}`, bandOf(t.key), BAND_NAME)} note={[subOf(t.label, t.sub, t.say), t.note].filter(Boolean).join("、")}>
         {read}
       </FactCard>
     );

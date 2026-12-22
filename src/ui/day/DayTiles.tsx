@@ -23,7 +23,7 @@ import { DATA } from "../../design/tokens";
 import { dayText } from "../../sourceTag";
 import type { Item } from "../DayBars";
 import { FactCard } from "../figures/FactCard";
-import { AmountBars, AmountPair, FlowFigure, PositionFigure, ShareRing } from "../figures/figures";
+import { AmountBars, AmountPair, FlowFigure, PositionFigure, ShareRing, withBandNote } from "../figures/figures";
 import { niceScale } from "../figures/scale";
 import { useRadarText } from "../rainNow/RainNowCard";
 import { axisOf } from "../todayAnswer/tiles";
@@ -58,7 +58,7 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
     const band = bandOf(k);
     const x = ok(row, k);
     return (
-      <FactCard key={k} tone={tone} label={tempHead(row, station, date, today, k)} answer={<span className="fact-claim">{tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)))}</span>} none={x == null && num(row[k]) == null} figure={<PositionFigure size="m" color={tone} scale={tempScale ?? { lo: 0, hi: 1 }} unit={UNIT.temp} bandLabel="ふつう" target={x} band={band} label={`${k === "max" ? "最高" : "最低"}気温と、ふつうの幅`} />} basis={k === "max" ? (spanText ?? (band ? "帯＝ふつう" : undefined)) : `${tempHead(row, station, date, today, "temp")} ${v("temp", UNIT.temp)}${UNIT.temp}`} {...press("temp")} />
+      <FactCard key={k} tone={tone} label={tempHead(row, station, date, today, k)} answer={<span className="fact-claim">{tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)))}</span>} none={x == null && num(row[k]) == null} figure={<PositionFigure size="m" color={tone} scale={tempScale ?? { lo: 0, hi: 1 }} unit={UNIT.temp} bandLabel="ふつう" target={x} band={band} label={`${k === "max" ? "最高" : "最低"}気温と、ふつうの幅`} />} basis={withBandNote(k === "max" ? spanText : `${tempHead(row, station, date, today, "temp")} ${v("temp", UNIT.temp)}${UNIT.temp}`, band, "ふつう")} {...press("temp")} />
     );
   };
 

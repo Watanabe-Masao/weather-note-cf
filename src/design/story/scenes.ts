@@ -18,6 +18,8 @@ import {
 } from "./BeaverWorld";
 import { COLD_BEATS, COLD_CUES, COLD_SKY, ColdCoverArt, ColdPaperArt, ColdWindow, ColdWorld, buildColdScene } from "./ColdWorld";
 import { BOOK } from "./palette";
+import { buildWolfScene, WOLF_BEATS, WOLF_CUES, WOLF_SKY, WolfCoverArt, WolfPaperArt, WolfWindow, WolfWorld } from "./WolfWorld";
+import { wolfDirection } from "./wolfDirection";
 
 export type StoryScene = {
   /** 場面（コマ）の数。 */
@@ -75,9 +77,10 @@ export type StoryScene = {
    *            "left"＝画面の左上に置く（絵の主役が右にあるページ））。
    *   drop     縦に長い画面だけ、字の出はじめを下げる（svh。空の上の暗い所を避ける）。
    *   halo     字の縁取りの影を濃くし、字の後ろの沈めを列の端まで届く形にする（明るい幹に字の列がかかるページ。句読点まで）。
+   *   veil     false なら字の後ろの沈め（.ms-caps-veil）を出さない（空がもともと暗く、沈めの形が見えてしまうページ）。
    *   titleDrop 節に分けた結末の作品名（「…ムーン。」だけの節）を、本文の起点から下げて置く（svh。本文の続きに見せない）。
    */
-  captions?: Record<number, { tone?: "dark"; backdrop?: number; area?: "tall" | "sky" | "left"; drop?: number; halo?: boolean; titleDrop?: number }>;
+  captions?: Record<number, { tone?: "dark"; backdrop?: number; area?: "tall" | "sky" | "left"; drop?: number; halo?: boolean; titleDrop?: number; veil?: false }>;
   /** 動きを減らす設定で、そのページの文の前に置く止まった絵（物語の中心の絵だけ）。 */
   stills?: Record<number, { src: string; alt: string }>;
   /**
@@ -159,5 +162,25 @@ export const STORY_SCENES: Record<string, StoryScene> = {
     capShade: true,
     still: 6.78,
     bookSky: { start: BOOK.coldStart, end: BOOK.coldDawn, after: BOOK.coldAfter },
+  },
+  // 2026-12-22 PR-2（実装計画 v0.2、承認C）。
+  ウルフムーン: {
+    beats: WOLF_BEATS,
+    World: WolfWorld,
+    Window: WolfWindow,
+    sky: WOLF_SKY,
+    CoverArt: WolfCoverArt,
+    spineArt: { moon: storyAsset("wolf", "emboss"), emblem: storyAsset("wolf", "stand-a") },
+    closedArt: storyAsset("wolf", "emboss-medal"),
+    PaperArt: WolfPaperArt,
+    build: buildWolfScene,
+    cues: WOLF_CUES,
+    direction: wolfDirection,
+    // 2〜5 ページは絵が先（場面の時計の頭にも使う）。
+    pictureFirst: [1, 2, 3, 4],
+    captions: { 0: { tone: "dark" }, 1: { tone: "dark" }, 2: { veil: false }, 3: { veil: false }, 4: { veil: false } },
+    // 動きを減らす設定：4 ページの、声の重なった群れ。
+    still: 3.53,
+    bookSky: { start: BOOK.coldStart, end: BOOK.night, after: BOOK.deep },
   },
 };
