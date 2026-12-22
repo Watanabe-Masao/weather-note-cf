@@ -13,7 +13,7 @@ const C = "#ea7742";
 describe("図の部品：3 つの大きさ", () => {
   it("小は字なし、中・大はものさしの両端の字が出る。高さは FIGURE.size のとおり", () => {
     for (const size of ["s", "m", "l"] as const) {
-      const s = html(createElement(PositionFigure, { size, color: C, scale: { lo: 14, hi: 28 }, target: 20, compare: 23.8, band: { lo: 21.5, hi: 25 }, bandLabel: "ふつうの幅", unit: "℃", label: "x" }));
+      const s = html(createElement(PositionFigure, { size, color: C, scale: { lo: 14, hi: 28 }, target: 20, compare: 23.8, band: { lo: 21.5, hi: 25 }, bandLabel: "ふつう", unit: "℃", label: "x" }));
       expect(s).toContain(`height="${FIGURE.size[size].height}"`);
       expect(count(s, "<text")).toBe(size === "s" ? 0 : 3);
       expect(s.includes("28℃")).toBe(size !== "s");

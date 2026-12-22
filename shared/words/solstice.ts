@@ -35,16 +35,25 @@ const solForm = (i: SolsticeInput): FormKey | null => (i.solstice.guarantee === 
 const timeForm = (i: SolsticeInput): FormKey | null => (i.times === "computed" ? "computed" : null);
 const both = (t: string) => ({ convention: t, computed: t });
 
-/** 分けの読み上げの 1 つ：「10 分短く」「4 分長く」「変わらず」。 */
-const part = (v: number) => (v === 0 ? "変わらず" : [" ", String(Math.abs(v)), v > 0 ? " 分長く" : " 分短く"].join(""));
+/**
+ * 分けの言い方（12/21 読み物の 2 回目のレビュー Q02：札と記事で呼び方と向きをそろえる）。値は明るい時間の増減（朝は日の出が早いほど＋）。
+ * 札でも読み物でも、時刻の向きで言う：日の出「11 分遅く」、日の入り「4 分遅く」、昼の長さ「7 分短く」。
+ */
+export const SPLIT_WORDS = {
+  morning: { name: "日の出", word: (v: number) => (v === 0 ? "変わらず" : v < 0 ? "分遅く" : "分早く") },
+  evening: { name: "日の入り", word: (v: number) => (v === 0 ? "変わらず" : v > 0 ? "分遅く" : "分早く") },
+  day: { name: "昼の長さ", word: (v: number) => (v === 0 ? "変わらず" : v > 0 ? "分長く" : "分短く") },
+} as const;
+/** 分けの読み上げの 1 つ：「11 分遅く」「変わらず」。 */
+const part = (k: keyof typeof SPLIT_WORDS, v: number) => (v === 0 ? "変わらず" : [" ", String(Math.abs(v)), " ", SPLIT_WORDS[k].word(v)].join(""));
 /** 起点の言い方：折り返しは丸める前のいちばんの日なので「ごろ」、冬至は暦の日なので付けない。 */
 export type Origin = "setTurn" | "solstice" | "riseTurn";
 const fromText = (o: Origin, s: Split) => (o === "solstice" ? ["冬至の ", md(s.from), " から"].join("") : [md(s.from), " ごろから"].join(""));
 /** 読み上げの文（図の代わり）。数は主張の分けのまま。 */
 export const splitSpeech = (o: Origin, s: Split): string =>
   s.morning === 0 && s.evening === 0
-    ? [fromText(o, s), "今日まで、明るい時間は変わっていません"].join("")
-    : [fromText(o, s), "今日まで、朝は", part(s.morning), "、夕方は", part(s.evening), "、昼ぜんたいで", part(s.day), "なりました"].join("");
+    ? [fromText(o, s), "今日まで、日の出と日の入りの時刻は変わっていません"].join("")
+    : [fromText(o, s), "今日まで、日の出は", part("morning", s.morning), "、日の入りは", part("evening", s.evening), "、昼の長さは", part("day", s.day), "なりました"].join("");
 /** 起点ごとの分け。 */
 export const splitOfOrigin = (i: SolsticeInput, o: Origin): Split => (o === "setTurn" ? i.split.fromSetTurn : o === "solstice" ? i.split.fromSolstice : i.split.fromRiseTurn);
 
@@ -65,7 +74,7 @@ const rule = (r: Part): SolsticeRule => ({
   forms: r.forms,
   formOf: r.formOf,
   origin: r.origin,
-  bind: (i) => ({ note: r.note(i), lead: [fromText(r.origin, splitOfOrigin(i, r.origin)), "今日まで、明るい時間は"].join(""), speech: splitSpeech(r.origin, splitOfOrigin(i, r.origin)) }),
+  bind: (i) => ({ note: r.note(i), lead: [fromText(r.origin, splitOfOrigin(i, r.origin)), "今日まで"].join(""), speech: splitSpeech(r.origin, splitOfOrigin(i, r.origin)) }),
 });
 
 export const SOLSTICE_WORDS: readonly SolsticeRule[] = [

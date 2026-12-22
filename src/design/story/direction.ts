@@ -63,6 +63,8 @@ export interface BookDirection {
   title?: TitleTiming;
   /** 額縁が入る秒（最後のページ、文と作品名が消えきってから）。そのあと最後のページの picture 秒、絵だけ。 */
   frame: number;
+  /** 文（と作品名）が消えきってから、額縁が入りはじめるまで、絵だけを見せる秒（既定 0。ウルフムーンの引く動き）。 */
+  frameGap?: number;
 }
 
 /** 読む速さ（秒/字）と、読点・句点の間（秒）。 */

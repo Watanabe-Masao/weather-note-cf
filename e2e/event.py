@@ -97,9 +97,19 @@ with sync_playwright() as p:
         if SHOTS: pg.locator(".app-head").screenshot(path=f"{SHOTS}-event-{theme}-{W}.png")
         check(f"[{theme}] 満月の日：絵の帯が1枚（アイコンなし）、横4：縦1、見出しの高さはふだんと同じ、右の操作と重ならない",
               ev["img"] > 0 and ev["icon"] == 0 and ev["hand"] == 0 and abs(ev["art"]["w"] / ev["art"]["h"] - 4) < 0.15 and ev["head"] == base["head"] and (ev["left"] is None or ev["art"]["right"] <= ev["left"]), (ev, base["head"]))
+        # サインインすると右に「記録」が増える（12/22 実機：帯の文字の終わりがタブの下に隠れていた。サインインしていない形だけを見ていた）。
+        ADMIN["on"] = True
+        c3, p3, _ = page(b, "2026-11-24T03:00:00Z", theme)
+        p3.wait_for_selector(".head-report"); p3.wait_for_function("(document.querySelector('.brand-art img') || {}).naturalWidth > 0", timeout=5000)
+        si = p3.evaluate(HEAD); c3.close(); ADMIN["on"] = False
+        check(f"[{theme}] 満月の日にサインインしていても（右に「記録」が増える）、帯は縮んで右の操作と重ならない",
+              abs(si["art"]["w"] / si["art"]["h"] - 4) < 0.25 and si["art"]["w"] > 60 and si["art"]["right"] <= si["left"] and si["head"] == base["head"], (si, base["head"]))
         pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
         sheet = pg.locator(".event-sheet").inner_text() if pg.locator(".event-sheet").count() else ""
         pic = pg.evaluate("(() => { const i = document.querySelector('.event-sheet img.event-pic'); return i ? { src: i.getAttribute('src'), w: i.naturalWidth } : null })()")
+        # 月のカードの月は画像で持つ（キャンバスのままだと、iPhone で絵本を見て戻ったときに中身が捨てられて月だけ消えた。12/22 実機）。
+        until(pg, lambda: pg.locator(".event-sheet .emc-sky > img.moon-glyph").count() == 1)
+        check(f"[{theme}] 説明：月のカードの月は画像になっている", pg.evaluate("(() => { const i = document.querySelector('.event-sheet .emc-sky > img.moon-glyph'); return !!i && i.naturalWidth > 0 })()"))
         # 説明の主役は文字の無い四角い絵（11/20 渡辺さん「ロゴ入りをそのまま使うのは下品」）と、名前を大きく。
         check(f"[{theme}] 説明：主役は文字の無い四角い絵と名前（ロゴ入りの帯は出さない）、満月の時刻とあと何時間、月の出入り",
               pic and "/event/beaver-icon.webp" in pic["src"] and pic["w"] > 0 and pg.locator(".event-sheet .event-stage-text b", has_text="ビーバームーン").count() == 1
@@ -197,6 +207,21 @@ with sync_playwright() as p:
     check("コールドムーン：雪の森の場面（9コマ・9ページ・穴のある幹・月は一つ）、表紙の絵と閉じた本の型押し、「物語をとばす」はあとがきへ",
           cw["h2"] == "コールドムーン" and cw["cw"] == 1 and cw["bw"] == 0 and cw["trunk"] == 1 and cw["caps"] == 9 and cw["beats"] == 9 and cw["cover"] == 1 and cw["medal"] and cw["moon"] == 1 and after == "物語のあとがき", (cw, after))
     ctx.close()
+    # ウルフムーンの場面（12/22 PR-2、実装計画 v0.2）：5コマ・5ページ・6頭・月は一つ。表紙と閉じた本の型押し。場面のあとは
+    # あとがき → 自然と科学 → 今夜の月の順で、「物語をとばす」はあとがきへ。古い物語の文（tale）は出ない。
+    ctx, pg, asked = page(b, "2027-01-22T11:00:00Z", "navy")
+    pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
+    pg.locator(".event-sheet .fm-book-btn").click(); pg.wait_for_selector(".moon-story.ready", timeout=10000)
+    wf = pg.evaluate("""() => { const s = document.querySelector('.moon-story'); const n = (q) => s.querySelectorAll(q).length; const top = (e) => e ? e.getBoundingClientRect().top : NaN; const t = [...s.querySelectorAll('.ms-cap')];
+        const after = [...s.querySelectorAll('.ms-paper-kicker')].find(e => e.textContent === '物語のあとがき'), sci = [...s.querySelectorAll('h3')].find(e => e.textContent.trim() === '自然と科学'), info = s.querySelector('.ms-info');
+        return { n: t.length, beats: n('.ms-beat'), ww: n('svg.ww'), other: n('svg.cw, svg.bw'), pack: n('svg.ww [data-wolf-stand]'), moon: n('svg.ww [data-story-moon]'), cover: n('.bk-cover svg.bca'), medal: !!s.querySelector('img.ms-endbook-art[src*="/wolf/emboss-medal"]'),
+          name: t[3]?.textContent.replace(/\\s/g, '').endsWith('ウルフムーン。'), last: t.at(-1)?.textContent.replace(/\\s/g, ''), all: s.textContent.includes('仲間とともに生きる命の物語'), order: [top(t[0]), top(after), top(sci), top(info)] } }""")
+    pg.locator(".moon-story .ms-skip > .btn").click()
+    pg.wait_for_function("(() => { const s = document.querySelector('.moon-story'); const e = s.querySelector('[data-story-end]'); return Math.abs(s.scrollTop - e.offsetTop) < 4 })()", timeout=45000)
+    after = pg.evaluate("(() => { const s = document.querySelector('.moon-story'); return (s.querySelector('[data-story-end] .ms-paper-kicker') || {}).textContent })()")
+    check("ウルフムーン：雪の谷と尾根の場面（5コマ・6頭・月は一つ、名前は4ページの終わり）→ あとがき → 自然と科学 → 今夜の月。「物語をとばす」はあとがきへ",
+          wf["n"] == 5 and wf["beats"] == 5 and wf["ww"] == 1 and wf["other"] == 0 and wf["pack"] == 6 and wf["moon"] == 1 and wf["cover"] == 1 and wf["medal"] and wf["name"] and "まるくなります" in (wf["last"] or "") and not wf["all"] and all(x == x for x in wf["order"]) and wf["order"] == sorted(wf["order"]) and after == "物語のあとがき", (wf, after))
+    ctx.close()
     # 下の案内（「タップかスワイプで次へ」）を数える補助（moon-10・moon-12）：0.1 秒ごとに scrollTop を window.__ys に残し、
     # 案内が出ていた回数と、そのうち案内の四角が見えている字（本文・あとがき。操作の表示は除く）と重なった回数を
     # window.__hint に数える。止めるときは clearInterval(window.__rec)。
@@ -276,7 +301,7 @@ with sync_playwright() as p:
     kinds = pg.locator(".ev-kinds li").count(); arts = pg.locator(".ev-kinds .brand-art").count(); hands = pg.locator(".ev-kinds .brand-event").count(); words = pg.locator(".ev-kinds .brand-art-word").count()
     year = pg.locator(".ev-year").inner_text(); meta = pg.locator(".ev-kinds").inner_text()
     if SHOTS: pg.locator(".ev-kinds").screenshot(path=f"{SHOTS}-preview-{W}.png")
-    check("確認ページ：20種類すべて絵の帯（コーンムーンと食6種類は文字なしの絵にアプリの文字を重ねる）、これからの1年に 11/24 ビーバームーン、次の日付つき", kinds == 20 and arts == 20 and hands == 0 and words == 7 and "2026/11/24" in year and "ビーバームーン" in year and "次は 2027/7/19" in meta, (kinds, arts, hands, words, year[:80]))
+    check("確認ページ：20種類すべて絵の帯（コーンムーン・ウルフムーンと食6種類は文字なしの絵にアプリの文字を重ねる）、これからの1年に 11/24 ビーバームーン、次の日付つき", kinds == 20 and arts == 20 and hands == 0 and words == 8 and "2026/11/24" in year and "ビーバームーン" in year and "次は 2027/7/19" in meta, (kinds, arts, hands, words, year[:80]))
     pg.locator(".ev-kinds li", has_text="ウルフムーン").locator(".brand-art").click(); pg.wait_for_selector(".event-sheet")
     t = pg.locator(".event-sheet").inner_text() if pg.locator(".event-sheet").count() else ""
     pg.locator(".event-sheet .icon-btn.close").click(); pg.wait_for_selector(".event-sheet", state="detached")

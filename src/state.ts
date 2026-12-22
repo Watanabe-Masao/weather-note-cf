@@ -47,6 +47,13 @@ export function rollover(v: ViewState, oldToday: string, newToday: string): View
   return v.linked ? moved : named(moved);
 }
 
+/** 今日のページで比較日（または決まった比べ方）を選んだあとの状態。今日を基に、連動で。 */
+export function todayPick(v: ViewState, today: string, pick: { date: string } | { mode: CompareMode }): ViewState {
+  if ("mode" in pick) return { ...v, linked: true, mode: pick.mode, compare: matchDate(today, pick.mode, v.offset) ?? v.compare };
+  const preset = presetOf(today, pick.date);
+  return { ...v, linked: true, mode: preset ?? "custom", offset: offsetOf(today, pick.date), compare: pick.date };
+}
+
 export interface ViewState {
   station: string;
   target: string;
@@ -66,8 +73,17 @@ export interface ViewState {
 }
 
 const SAVED = "weather-note:view";
-/** 前の番号 → 今の番号（shared/stations.json を直したとき）。 */
-const RENAMED_STATIONS: Record<string, string> = { "47896": "47899" };
+/**
+ * 地点の一覧の版（shared/stations.json）。覚えた地点の番号と一緒に保存し、どの版の番号かを分ける。
+ * 2：2026-12-21、全地点を気象庁の都府県の頁に合わせた（36 地点の番号）。番号が入れ替わった組
+ * （名護 47918 ⇄ 石垣島など）があるので、番号だけでは前の版の番号か今の版の番号か分からない。
+ * 版の無い保存は 1（それより前）とみなす。
+ */
+export const STATIONS_REV = 2;
+/** 版 1 の番号 → 版 2 の番号（同じ名前の地点）。47896 は 2026-11-23 の室戸岬（FS-02）。 */
+const RENAMED_STATIONS: Record<number, Record<string, string>> = {
+  1: { "47896": "47899", "47406": "47404", "47425": "47426", "47597": "47598", "47598": "47570", "47646": "47629", "47620": "47637", "47654": "47656", "47655": "47654", "47656": "47657", "47602": "47612", "47607": "47602", "47606": "47607", "47608": "47606", "47622": "47631", "47755": "47741", "47756": "47755", "47742": "47740", "47748": "47744", "47892": "47887", "47897": "47892", "47784": "47762", "47787": "47784", "47785": "47754", "47805": "47817", "47803": "47843", "47821": "47824", "47823": "47838", "47822": "47829", "47829": "47822", "47838": "47823", "47918": "47940", "47927": "47929", "47929": "47927", "47942": "47918", "47912": "47945", "47945": "47912" },
+};
 /** The days being looked at, for this session only: a reload (a new version, pwa.ts) keeps them. */
 const SESSION = "weather-note:view-days";
 const DEFAULTS: Omit<ViewState, "target" | "compare"> = {
@@ -82,23 +98,66 @@ const DEFAULTS: Omit<ViewState, "target" | "compare"> = {
   single: true,
 };
 
-/** 覚えていた地点の番号を、今の一覧の番号に（直した番号は新しい番号へ、一覧に無ければ高知）。 */
-export function knownStation(id: unknown): string {
-  const s = typeof id === "string" ? (RENAMED_STATIONS[id] ?? id) : "";
+/**
+ * 覚えていた地点の番号を、今の一覧の番号に（前の版の番号は同じ名前の地点の今の番号へ、一覧に無ければ高知）。
+ * rev は保存したときの一覧の版（版の無い保存は 1）。
+ */
+export function knownStation(id: unknown, rev: unknown = STATIONS_REV): string {
+  const from = typeof rev === "number" && rev >= 1 && rev <= STATIONS_REV ? rev : 1;
+  let s = typeof id === "string" ? id : "";
+  for (let r = from; r < STATIONS_REV; r++) s = RENAMED_STATIONS[r]?.[s] ?? s;
   return (stationList as { blockNo: string }[]).some((x) => x.blockNo === s) ? s : DEFAULTS.station;
 }
 
+/**
+ * 日付を選んだ比べ方（カスタム）と個別は、その日かぎり（12/20 渡辺さん「その日かぎりにする」）。決まった比べ方（連動のプリセット）は
+ * 日をまたいで覚える。前は選んだ日付も localStorage に残り、何日たっても今日のページが「379日前」の日と比べ続けた（Safari）。
+ */
+export const isRule = (v: Pick<ViewState, "linked" | "mode">): boolean => v.linked && v.mode !== "custom";
+
+/** その日だけ覚える、日付を選んだ比べ方・個別の組み合わせ。 */
+interface DayPick {
+  day: string;
+  linked: boolean;
+  mode: CompareMode;
+  offset: number;
+  compare: string;
+}
+
+type Saved = Partial<Omit<ViewState, "target" | "compare">> & { pick?: DayPick; stationsRev?: unknown };
+
+/**
+ * 覚えていた値から、開いた日の比べ方を決める。その日に選んだ組み合わせ（pick）が今日のものならそれを、
+ * そうでなければ覚えている決まった比べ方を使う。決まった比べ方でない値が残っていたら（前の版の保存）、既定に戻す。
+ */
+export function savedRule(saved: Saved, today: string): Pick<ViewState, "linked" | "mode" | "offset"> & { compare?: string } {
+  const p = saved.pick;
+  if (p && p.day === today && isDay(p.compare)) return { linked: p.linked, mode: p.mode, offset: p.offset, compare: p.compare };
+  const rule = { linked: saved.linked ?? DEFAULTS.linked, mode: saved.mode ?? DEFAULTS.mode, offset: saved.offset ?? DEFAULTS.offset };
+  return isRule(rule) ? rule : { linked: DEFAULTS.linked, mode: DEFAULTS.mode, offset: DEFAULTS.offset };
+}
+
+/** 保存する値：決まった比べ方はそのまま、日付を選んだ・個別のときは前の決まった比べ方を残して、今日の組み合わせを pick に。 */
+export function toSaved(view: ViewState, today: string, before: Saved): Saved {
+  const { station, linked, mode, offset, metric, sun, single } = view;
+  if (isRule(view)) return { station, stationsRev: STATIONS_REV, linked, mode, offset, metric, sun, single };
+  const kept = savedRule({ ...before, pick: undefined }, today);
+  return { station, stationsRev: STATIONS_REV, linked: kept.linked, mode: kept.mode, offset: kept.offset, metric, sun, single, pick: { day: today, linked, mode, offset, compare: view.compare } };
+}
+
 function load(today: string): ViewState {
-  let saved: Partial<ViewState> = {};
+  let saved: Saved = {};
   try {
     saved = JSON.parse(localStorage.getItem(SAVED) ?? "{}");
   } catch {
     // Storage blocked or corrupt: start from defaults.
   }
-  const base = { ...DEFAULTS, ...saved };
-  // 番号を直した地点（2026-11-23、FS-02：室戸岬は気象庁の 47899。47896 では気象庁の表が開けなかった）。
-  // 前の番号を覚えていたら新しい番号に。一覧に無い地点は既定（高知）に戻す。
-  base.station = knownStation(base.station);
+  const { compare: picked, ...rule } = savedRule(saved, today);
+  const { pick: _pick, ...rest } = saved;
+  const base = { ...DEFAULTS, ...rest, ...rule };
+  // 番号を直した地点（2026-11-23 FS-02 の室戸岬、2026-12-21 の全地点）。前の版の番号を覚えていたら
+  // 同じ名前の地点の今の番号に。一覧に無い地点は既定（高知）に戻す。
+  base.station = knownStation(base.station, saved.stationsRev ?? 1);
   base.metric = knownMetric(base.metric);
   base.single = typeof saved.single === "boolean" ? saved.single : DEFAULTS.single;
   try {
@@ -108,6 +167,7 @@ function load(today: string): ViewState {
   } catch {
     // Not kept: start from today.
   }
+  if (!base.linked && picked) return { ...base, target: today, compare: picked };
   return { ...base, target: today, compare: matchDate(today, base.mode, base.offset) ?? sameWeekdayBack(today) };
 }
 
@@ -133,9 +193,14 @@ export function useViewState() {
   }, [today]);
 
   useEffect(() => {
-    const { station, linked, mode, offset, metric, sun, single } = view;
     try {
-      localStorage.setItem(SAVED, JSON.stringify({ station, linked, mode, offset, metric, sun, single }));
+      let before: Saved = {};
+      try {
+        before = JSON.parse(localStorage.getItem(SAVED) ?? "{}");
+      } catch {
+        // Corrupt: keep nothing from it.
+      }
+      localStorage.setItem(SAVED, JSON.stringify(toSaved(view, today, before)));
       sessionStorage.setItem(SESSION, JSON.stringify({ today, target: view.target, compare: view.compare }));
     } catch {
       // Not saving preferences is harmless.
@@ -187,6 +252,15 @@ export function useViewState() {
     );
   }, []);
 
+  /**
+   * 今日のページの比較日を選ぶ（12/20 渡辺さん「ここをタップすると比較日が選べるように」）：比べるの画面の対象日ではなく、今日を基に
+   * 決める（対象日が今日でない日でも、今日のページの相手がずれない）。決まった比べ方ならその名前、ほかは今日からの間隔（カスタム）。
+   * どちらも連動にする（今日のページの相手は今日から決まる）。
+   */
+  const pickTodayCompare = useCallback((today: string, pick: { date: string } | { mode: CompareMode }) => {
+    setView((v) => (todayPick(v, today, pick)));
+  }, []);
+
   const setMode = useCallback((mode: CompareMode) => {
     // 対象日は動かさない（compare.ts の switchMode、決まり 17）。
     setView((v) => switchMode(v, mode));
@@ -201,5 +275,5 @@ export function useViewState() {
     setView((v) => ({ ...v, single }));
   }, []);
 
-  return { view, today, last, bounds, compareDate, gap, direction, moveTarget, moveCompare, setLinked, setMode, pickCompare, set, setSingle };
+  return { view, today, last, bounds, compareDate, gap, direction, moveTarget, moveCompare, setLinked, setMode, pickCompare, pickTodayCompare, set, setSingle };
 }

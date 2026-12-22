@@ -20,7 +20,7 @@ for (const [moon, assets] of Object.entries(STORY_ASSETS)) {
   for (const [name, a] of Object.entries(assets)) {
     const png = readFileSync(a.file ?? sheet).toString("base64");
     const url: string = await page.evaluate(
-      async ({ png, a }: { png: string; a: { rect?: number[]; key?: boolean; width?: number; quality?: number } }) => {
+      async ({ png, a }: { png: string; a: { rect?: number[]; key?: boolean; width?: number; quality?: number; tone?: { mul: number[]; sat: number; add?: number[] } } }) => {
         const img = new Image();
         img.src = `data:image/png;base64,${png}`;
         await img.decode();
@@ -44,6 +44,17 @@ for (const [moon, assets] of Object.entries(STORY_ASSETS)) {
             const dist = Math.hypot(p[i] - bg[0], p[i + 1] - bg[1], p[i + 2] - bg[2]);
             const t = Math.min(1, Math.max(0, (dist - 18) / 50));
             p[i + 3] = Math.round(p[i + 3] * t * t * (3 - 2 * t));
+          }
+          g.putImageData(d, 0, 0);
+        }
+        if (a.tone) {
+          // 時間帯の色：彩度を落とし、かけて、足す（透けぐあいは変えない）。
+          const d = g.getImageData(0, 0, W, H);
+          const p = d.data;
+          const { mul, sat, add = [0, 0, 0] } = a.tone;
+          for (let i = 0; i < p.length; i += 4) {
+            const m = (p[i] + p[i + 1] + p[i + 2]) / 3;
+            for (let k = 0; k < 3; k++) p[i + k] = (m + (p[i + k] - m) * sat) * mul[k] + add[k];
           }
           g.putImageData(d, 0, 0);
         }

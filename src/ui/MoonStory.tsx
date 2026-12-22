@@ -256,13 +256,13 @@ interface Directed extends BookDirection {
   secs: number[];
 }
 export function directedPlan(book: BookDirection): Directed {
-  const { pages, title, frame } = book;
+  const { pages, title, frame, frameGap = 0 } = book;
   const n = pages.length;
   const times = pages.map((d, i) => {
     const lead = i ? pages[i - 1].fadeOut + pages[i - 1].picture : 0;
     const last = i === n - 1;
     // 最後のページは、文が消えたあと（作品名・）額縁・絵だけまで同じ区間に入れる。
-    const tail = last ? (title ? title.gap + title.fadeIn + title.hold + title.fadeOut : 0) + frame + d.picture : 0;
+    const tail = last ? (title ? title.gap + title.fadeIn + title.hold + title.fadeOut : 0) + frameGap + frame + d.picture : 0;
     return directedTimes(d, lead, last, tail);
   });
   return { ...book, times, secs: times.map((t) => t.total) };
@@ -298,12 +298,12 @@ export function directedCueAt(D: Directed, lines: string[], cues: Record<number,
 }
 
 /**
- * 字幕の後ろの沈め（.ms-caps-veil）をページごとにどうするか：濃い字のページ（captions の tone "dark"）は 0、ほかは元の濃さ（null）。
+ * 字幕の後ろの沈め（.ms-caps-veil）をページごとにどうするか：濃い字のページ（captions の tone "dark"）と、沈めの要らないページ（veil: false）は 0、ほかは元の濃さ（null）。
  * 濃い字のページが 1 つも無い本（captions の無い本を含む）は、沈めを動かさない（undefined）。MoonStory から出した（#527）。
  */
-export function veilPlan(captions: Record<number, { tone?: string }> | undefined, pages: number): (0 | null)[] | undefined {
+export function veilPlan(captions: Record<number, { tone?: string; veil?: false }> | undefined, pages: number): (0 | null)[] | undefined {
   if (!captions || !Object.values(captions).some((c) => c.tone === "dark")) return undefined;
-  return Array.from({ length: pages }, (_, i) => (captions[i]?.tone === "dark" ? 0 : null));
+  return Array.from({ length: pages }, (_, i) => (captions[i]?.tone === "dark" || captions[i]?.veil === false ? 0 : null));
 }
 
 /**
@@ -1102,6 +1102,7 @@ export function MoonStory({
                 .to(".ms-cap-title", { opacity: 0, duration: sb(lastI, t1 + te.fadeOut) - sb(lastI, t1), ease: "sine.inOut" }, sb(lastI, t1));
               gone = t1 + te.fadeOut;
             }
+            gone += D.frameGap ?? 0;
             // 額縁は文（と作品名）が消えきってから D.frame 秒で（11/25 渡辺さん「文字の消去完了後に額装を開始」）。そのあと
             // 止まる所まで絵だけ。
             const fa = sb(lastI, gone + 0.05);

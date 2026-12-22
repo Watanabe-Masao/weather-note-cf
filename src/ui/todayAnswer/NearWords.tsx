@@ -32,6 +32,9 @@ import { monthRainDates, monthRainInputOf } from "./monthRainInput";
 import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN } from "../../../shared/words/monthRainDays";
 import { solsticeClaimOf } from "../../../shared/claims/solstice";
 import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, splitOfOrigin } from "../../../shared/words/solstice";
+import { ReadingSheet } from "../lazyScreens";
+import { TOJI_ENTRY_WORDS, TOJI_MINUTES, TOJI_TITLE } from "../../reading/catalog";
+import tojiThumb from "../../reading/art/toji-thumb.webp";
 import "./todayAnswer.css";
 
 /** 雨の続きを数える日の数（昨日までの 30 日。頭まで続けば「少なくとも 30 日」）。 */
@@ -133,10 +136,19 @@ function sunCardOf(station: string, today: string) {
   if (r.kind !== "accepted") return null;
   const origin = SOLSTICE_WORDS_BY_ID.get(r.wordId)!.origin;
   const days = c.series.filter((d) => d.date >= c.marks.figureFrom && d.date <= c.marks.figureTo);
-  return { c, say: r.text, note: String(r.bindings.note), lead: String(r.bindings.lead), speech: String(r.bindings.speech), split: splitOfOrigin(c, origin), days };
+  return { c, wordId: r.wordId, say: r.text, note: String(r.bindings.note), lead: String(r.bindings.lead), speech: String(r.bindings.speech), split: splitOfOrigin(c, origin), days };
 }
 
-function SunTile({ c, say, note, lead, speech, split, days }: NonNullable<ReturnType<typeof sunCardOf>>) {
+/**
+ * 空の読みもの「冬至」への入口（12/21）：記事が読めて（下書きの間は開発の画面だけ）、主文が記事の問いに重なる 3 つのときだけ。
+ * 記事は地点によらない仕組みの話（地点の時刻を持たない）なので、どの地点の札にも出す（S 段の書き直し）。
+ */
+export const readingEntryShown = (wordId: string) => ReadingSheet != null && TOJI_ENTRY_WORDS.includes(wordId);
+
+function SunTile({ c, wordId, say, note, lead, speech, split, days }: NonNullable<ReturnType<typeof sunCardOf>>) {
+  const [reading, setReading] = useState(false);
+  // 公開済み（catalog の TOJI_PUBLISHED）。下書きに戻すときは import.meta.env.DEV && … の字に戻す。
+  const entry = readingEntryShown(wordId);
   return (
     <div className="nw-tile" data-key="sun">
       <FactCard
@@ -158,7 +170,22 @@ function SunTile({ c, say, note, lead, speech, split, days }: NonNullable<Return
           </span>
         }
         basis={<Lines lines={[`日の出・日の入りは計算・冬至 ${md(c.solstice.date)} ${c.solstice.at.replace(/^0/, "")}（${c.solstice.source === "naoj" ? "暦要項" : "計算"}）`]} />}
-      />
+      >
+        {entry && (
+          <Button kind="quiet" className="nw-read" aria-haspopup="dialog" onClick={() => setReading(true)}>
+            <img className="nw-read-thumb" src={tojiThumb} alt="" width={64} height={64} loading="lazy" decoding="async" />
+            <span className="nw-read-text">
+              <span className="nw-read-kicker">空の読みもの　冬至</span>
+              <span className="nw-read-title">{TOJI_TITLE}</span>
+              <span className="nw-read-meta">約 {TOJI_MINUTES} 分の読みもの</span>
+            </span>
+            <span className="nw-read-go" aria-hidden>
+              ›
+            </span>
+          </Button>
+        )}
+      </FactCard>
+      {entry && reading && ReadingSheet && <ReadingSheet onClose={() => setReading(false)} />}
     </div>
   );
 }

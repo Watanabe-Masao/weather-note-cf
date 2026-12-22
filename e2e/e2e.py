@@ -8,7 +8,8 @@ import time
 import json, re, sys, datetime, random, threading, http.server, functools, os, traceback
 import math as _math
 from playwright.sync_api import sync_playwright
-from typhoon_fixture import TYPHOON_NOW, TYPHOON_TRACKS  # 台風の作りものの値（12/17、行数の上限で分けた）
+from typhoon_fixture import TYPHOON_NOW, TYPHOON_TRACKS
+from koyomi_steps import koyomi_book  # 暦の本の手順 KY（12/22、行数の上限で分けた）  # 台風の作りものの値（12/17、行数の上限で分けた）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The same wide face everywhere (DejaVu Sans is on CI and here, and is wider than the phones' faces),
@@ -841,6 +842,16 @@ with sync_playwright() as p:
         p2.wait_for_selector(".year-review", timeout=15000); y_title = p2.locator(".year-review").first.inner_text()[:20]
         p2.keyboard.press("Escape"); p2.wait_for_selector(".year-review", state="detached", timeout=15000)
         check("TA4 今日のページから 1 回で、今月の概要と今年の概要が開く", "11月の概要" in m_title and "年の概要" in y_title, (m_title, y_title))
+        # 比較日を押すとカレンダー（12/20 渡辺さん「ここをタップすると比較日が選べるように」）。今日の側は押せない。決まった比べ方を選ぶと相手が替わる。
+        btns = p2.evaluate("[...document.querySelectorAll('.today-page .cs-date-btn')].map((b) => b.getAttribute('aria-label'))")
+        p2.locator(".today-page .cs-date-btn").first.click()
+        p2.wait_for_selector(".calendar .cal-presets", timeout=15000); cal_title = p2.locator(".msheet").last.inner_text()[:12]
+        p2.screenshot(path=os.path.join(OUT, f"today-pick-calendar-{W}.png"))
+        chip = p2.locator(".calendar .cal-presets button", has_text="1日前"); chip.click(); chip.click()
+        p2.wait_for_selector(".calendar", state="detached", timeout=15000); p2.wait_for_timeout(800)
+        head2 = p2.locator(".today-page .today-board .fact .fact-head").first.inner_text().strip()
+        p2.screenshot(path=os.path.join(OUT, f"today-pick-after-{W}.png"))
+        check("TA5 今日のページの比較日を押すとカレンダーが開き（今日の側は押せない）、「1日前」を選ぶと今日の答えの相手が昨日になる", btns == ["比較日を選ぶ（区間をカスタムに）"] and "比較日を選ぶ" in cal_title and head2.startswith("昨日（"), (btns, cal_title, head2))
         p2.locator(".app-head .seg button", has_text="日ごと").click(); p2.wait_for_timeout(1500)
         sel, saved, no_ta = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip(), p2.evaluate("localStorage.getItem('weather-note:view')"), p2.locator(".today-board").count()
         p2.reload(); p2.wait_for_selector(".app-head .seg button[aria-selected='true']", timeout=15000); kept = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
@@ -3249,6 +3260,8 @@ with sync_playwright() as p:
         TYPHOON_ON["old"] = False
         reload()
     step("TY", ty)
+
+    step("KY", lambda: koyomi_book(pg, calm, settle, check, W))  # e2e/koyomi_steps.py
 
     def rot():
         # 比較の表で横向きにして縦に戻す（11/19）。あとの確かめに響かないよう最後に。
