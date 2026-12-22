@@ -97,9 +97,19 @@ with sync_playwright() as p:
         if SHOTS: pg.locator(".app-head").screenshot(path=f"{SHOTS}-event-{theme}-{W}.png")
         check(f"[{theme}] 満月の日：絵の帯が1枚（アイコンなし）、横4：縦1、見出しの高さはふだんと同じ、右の操作と重ならない",
               ev["img"] > 0 and ev["icon"] == 0 and ev["hand"] == 0 and abs(ev["art"]["w"] / ev["art"]["h"] - 4) < 0.15 and ev["head"] == base["head"] and (ev["left"] is None or ev["art"]["right"] <= ev["left"]), (ev, base["head"]))
+        # サインインすると右に「記録」が増える（12/22 実機：帯の文字の終わりがタブの下に隠れていた。サインインしていない形だけを見ていた）。
+        ADMIN["on"] = True
+        c3, p3, _ = page(b, "2026-11-24T03:00:00Z", theme)
+        p3.wait_for_selector(".head-report"); p3.wait_for_function("(document.querySelector('.brand-art img') || {}).naturalWidth > 0", timeout=5000)
+        si = p3.evaluate(HEAD); c3.close(); ADMIN["on"] = False
+        check(f"[{theme}] 満月の日にサインインしていても（右に「記録」が増える）、帯は縮んで右の操作と重ならない",
+              abs(si["art"]["w"] / si["art"]["h"] - 4) < 0.25 and si["art"]["w"] > 60 and si["art"]["right"] <= si["left"] and si["head"] == base["head"], (si, base["head"]))
         pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
         sheet = pg.locator(".event-sheet").inner_text() if pg.locator(".event-sheet").count() else ""
         pic = pg.evaluate("(() => { const i = document.querySelector('.event-sheet img.event-pic'); return i ? { src: i.getAttribute('src'), w: i.naturalWidth } : null })()")
+        # 月のカードの月は画像で持つ（キャンバスのままだと、iPhone で絵本を見て戻ったときに中身が捨てられて月だけ消えた。12/22 実機）。
+        until(pg, lambda: pg.locator(".event-sheet .emc-sky > img.moon-glyph").count() == 1)
+        check(f"[{theme}] 説明：月のカードの月は画像になっている", pg.evaluate("(() => { const i = document.querySelector('.event-sheet .emc-sky > img.moon-glyph'); return !!i && i.naturalWidth > 0 })()"))
         # 説明の主役は文字の無い四角い絵（11/20 渡辺さん「ロゴ入りをそのまま使うのは下品」）と、名前を大きく。
         check(f"[{theme}] 説明：主役は文字の無い四角い絵と名前（ロゴ入りの帯は出さない）、満月の時刻とあと何時間、月の出入り",
               pic and "/event/beaver-icon.webp" in pic["src"] and pic["w"] > 0 and pg.locator(".event-sheet .event-stage-text b", has_text="ビーバームーン").count() == 1
