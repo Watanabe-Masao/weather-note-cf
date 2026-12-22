@@ -16,7 +16,7 @@ const ROOT = "public/event/story";
 const DIGESTS: Record<number, string> = {
   3: "09708e0571cbd97c0d6b8c6f21501d3e8aea69d9d8a1d16073227a89eb3a2952",
   // ウルフムーンの絵を足した（既刊の絵はそのまま）。
-  4: "0c67c9f62245786bdfdfda97f6911b4c5900e249549ee12d9c13a997d26bb3cc",
+  4: "52482784543819a72f58f195c12472cf0ad7b17b4b1fdb3d970baf1058bbb399",
 };
 
 function walk(dir: string): string[] {

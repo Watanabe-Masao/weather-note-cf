@@ -457,7 +457,7 @@ function climb(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
   fade(".ww-walkers", 1, p.at(-0.15), p.dur(0.35));
   // 月は初めから尾根のむこうにある（動かさない）。斜面が下がる（見る位置が上がる）ことで見えてくる。
   tl.set(".ww-moon-show", { autoAlpha: 1 }, p.at(0.3));
-  tl.fromTo(".ww-climb", { y: -95 }, { y: 0, duration: top - from, ease: "sine.out" }, from);
+  tl.fromTo(".ww-climb", { y: -45 }, { y: 0, duration: top - from, ease: "sine.out" }, from);
   tl.fromTo(".ww-crest", { y: -110 }, { y: 0, duration: top - crest, ease: "sine.inOut" }, crest);
   // 歩いて見えるよう、横に大きく。月が見えてくる間、群れはまだ尾根の線の下にいて（月と群れの間に線が見える）、そのあと尾根の上に出る。
   const stop = top + p.dur(1.9);

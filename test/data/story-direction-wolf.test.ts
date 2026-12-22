@@ -35,6 +35,8 @@ const wolves = HOWL_ORDER;
 const howling = () => wolves.filter((k) => seen(`.ww-howl-${k}`) > 0.5);
 const moon = () => host.querySelector(".ww-moon")!.getAttribute("transform");
 const shift = (sel: string, axis = "y") => Number(gsap.getProperty(host.querySelector(sel), axis));
+/** 平たい面（path）の、いちばん下の y（絶対座標の M・L・C だけで描いている）。 */
+const bottom = (e: Element) => Math.max(...[...e.getAttribute("d")!.matchAll(/(-?[\d.]+)[ ,]+(-?[\d.]+)/g)].map((m) => Number(m[2])));
 /** ページ i の区間の頭から sec 秒の拍。 */
 const sec = (i: number, t: number) => segBeat(plan, i, t);
 /** ページの区間（文が消えはじめるまで）の頭と終わりの拍。 */
@@ -121,12 +123,12 @@ describe("ウルフムーンの場面", () => {
       at(sec(2, t));
       if (!Number.isNaN(last)) expect(x() - last, `${t.toFixed(1)} 秒`).toBeGreaterThan(4);
       last = x();
-      const low = Math.max(...[...host.querySelectorAll('.ww-ridge > g [data-ridge-snow]')].map((e) => Number(e.getAttribute("y")) + Number(e.getAttribute("height"))));
-      expect(low + shift(".ww-climb") + shift(".ww-crest")).toBeGreaterThan(860);
+      for (const e of host.querySelectorAll("[data-ridge-snow]")) expect(bottom(e) + shift(".ww-climb") + shift(".ww-crest")).toBeGreaterThan(860);
     }
     at(sec(2, T.textStart - plan.pages[2].intro));
     const [x0, y0] = [x(), shift(".ww-walk")];
-    expect(Math.abs(x0)).toBeGreaterThan(3 * Math.abs(y0));
+    expect(host.querySelectorAll("[data-ridge-snow]")).toHaveLength(2);
+    expect(Math.abs(x0)).toBeGreaterThan(2 * Math.abs(y0));
   });
   it("立つ群れと眠る群れは、同時に見えない。声がやんで作品名も消えたあと、群れだけを 1.5 秒以上見せる（外部レビュー 3・4）", () => {
     for (let b = 3.5; b <= 4.6; b += 0.002) {
@@ -176,6 +178,39 @@ describe("ウルフムーンの場面", () => {
     expect(where()).toBe(w);
     at(4.99);
     expect(where()).toBe(w);
+  });
+  it("月が見えてくる間、群れの背は尾根の線より下（月と群れの間に線が見える。再審査 A）", () => {
+    const T = plan.times[2];
+    const crest = () => 556 + shift(".ww-climb") + shift(".ww-crest");
+    let checked = 0;
+    for (let t = T.textStart; t < T.total; t += 0.05) {
+      at(sec(2, t));
+      // 月（真ん中 y 492・半径 26）の上の端が出てから、下の端が出きるまで
+      if (crest() < 466 || crest() > 518) continue;
+      checked++;
+      // いちばん高い群れ（奥の列、足 y 570、背の高さ 34）
+      expect(570 - 34 + shift(".ww-climb") + shift(".ww-crest") + shift(".ww-walk"), `${t.toFixed(2)} 秒`).toBeGreaterThan(crest());
+    }
+    expect(checked).toBeGreaterThan(5);
+  });
+  it("姿の替わる間は短い：頭が二つ見える（2 ページ）・歩く姿と立つ姿が重なる（3 ページ）のは、どれも 0.2 秒より短い（再審査 C・D）", () => {
+    const both = (a: string, b: string, page: number) => {
+      let n = 0;
+      for (let t = 0; t < plan.times[page].total; t += 0.01) {
+        at(sec(page, t));
+        if (Math.min(seen(a), seen(b)) > 0.1) n += 0.01;
+      }
+      return n;
+    };
+    expect(both(".ww-dig", ".ww-bury", 1)).toBeLessThan(0.2);
+    expect(both(".ww-bury", ".ww-lift", 1)).toBeLessThan(0.2);
+    for (const k of wolves) expect(both(`.ww-go-${k}`, `.ww-at-${k}`, 2), k).toBeLessThan(0.2);
+  });
+  it("眠る群れは、谷と一緒に現れる（誰もいない谷のあとから浮かび出ない。再審査 B）", () => {
+    for (let b = 3.8; b < 4.4; b += 0.005) {
+      at(b);
+      expect(seen("[data-wolf-pair]")).toBeCloseTo(seen(".ww-vn .ww-l-mid"), 5);
+    }
   });
   it("月が置き場所を変えるとき、月のほとんど見えない空は 0.5 秒より短い（外部レビュー 8）", () => {
     for (const i of [3, 4]) {

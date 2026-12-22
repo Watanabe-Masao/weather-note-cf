@@ -23,13 +23,10 @@ export type StoryAsset = {
   tone?: { mul: [number, number, number]; sat: number; add?: [number, number, number] };
 };
 
-/** ウルフムーンの時間帯の色（夕ぐれ・宵・夜更け）。雪と群れで少し変える（群れは暗くしすぎない）。 */
+/** ウルフムーンの時間帯の色（群れの夕ぐれ・夜、手前の枯れ草の夜）。谷と尾根は図形で描き、色は wolfLand.tsx が持つ。 */
 const WOLF_TONE = {
-  duskSnow: { mul: [0.72, 0.66, 0.8], sat: 0.85 },
-  eveSnow: { mul: [0.47, 0.54, 0.72], sat: 0.7 },
   duskPack: { mul: [0.78, 0.74, 0.86], sat: 0.9 },
-  nightFar: { mul: [0.37, 0.45, 0.62], sat: 0.6 },
-  nightSnow: { mul: [0.45, 0.54, 0.7], sat: 0.6 },
+  nightGrass: { mul: [0.37, 0.45, 0.62], sat: 0.6 },
   nightPack: { mul: [0.5, 0.57, 0.76], sat: 0.7, add: [4, 8, 18] },
 } satisfies Record<string, NonNullable<StoryAsset["tone"]>>;
 const WOLF = "design-src/story/wolf/pack";
@@ -180,18 +177,8 @@ export const STORY_ASSETS: Record<string, Record<string, StoryAsset>> = {
     moon: { file: "design-src/story/common/moon.png", width: 512 },
     emboss: { file: "design-src/story/common/emboss.png", width: 160 },
     "emboss-medal": { file: `${WOLF}/w07-emboss-medal.png`, width: 520 },
-    far: { file: `${WOLF}/w05-far.png`, width: 1800, quality: 0.8 },
-    middle: { file: `${WOLF}/w05-middle.png`, width: 2172, quality: 0.8 },
     grass: { file: `${WOLF}/w05-near-grass.png`, width: 1600, quality: 0.8 },
-    snow: { file: `${WOLF}/w06-snow-feather.png`, width: 1672, quality: 0.8 },
-    "far-night": { file: `${WOLF}/w05-far.png`, width: 1800, quality: 0.8, tone: WOLF_TONE.nightFar },
-    "middle-night": { file: `${WOLF}/w05-middle.png`, width: 2172, quality: 0.8, tone: WOLF_TONE.nightSnow },
-    "grass-night": { file: `${WOLF}/w05-near-grass.png`, width: 1600, quality: 0.8, tone: WOLF_TONE.nightFar },
-    "snow-night": { file: `${WOLF}/w06-snow-feather.png`, width: 1672, quality: 0.8, tone: WOLF_TONE.nightSnow },
-    "ridge-dusk": { file: `${WOLF}/w06-ridge.png`, width: 2172, quality: 0.8, tone: WOLF_TONE.duskSnow },
-    "ridge-eve": { file: `${WOLF}/w06-ridge.png`, width: 2172, quality: 0.8, tone: WOLF_TONE.eveSnow },
-    "snow-dusk": { file: `${WOLF}/w06-snow-feather.png`, width: 1672, quality: 0.8, tone: WOLF_TONE.duskSnow },
-    "snow-eve": { file: `${WOLF}/w06-snow-feather.png`, width: 1672, quality: 0.8, tone: WOLF_TONE.eveSnow },
+    "grass-night": { file: `${WOLF}/w05-near-grass.png`, width: 1600, quality: 0.8, tone: WOLF_TONE.nightGrass },
     dig: { file: `${WOLF}/w01-dig.png`, width: 860 },
     bury: { file: `${WOLF}/w01-bury.png`, width: 900 },
     lift: { file: `${WOLF}/w01-lift.png`, width: 800 },
