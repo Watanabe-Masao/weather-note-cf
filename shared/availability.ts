@@ -12,6 +12,7 @@
 
 import { FIRST_DAY } from "./dates";
 import { neededHours } from "./wpe/needed";
+import { inRevalidation } from "./fixed";
 import { isKnownCell } from "./jmaCell";
 import { DEFAULT_LAT_LON, nightHour, radiationNightHour, stationLatLon } from "./sunTimes";
 import type { NoValueWhy, WeatherRow } from "./types";
@@ -340,4 +341,50 @@ function cellWhy(r: WeatherRow, field: string, hourly: boolean, at: { lat: numbe
   const night = field === "radiation" ? radiationNightHour(r.date, r.n, at) : nightHour(r.date, r.n, at);
   if (hourly && NIGHT_BLANK.has(field) && !r.unpublished?.includes(field) && night) return null;
   return "undetermined";
+}
+
+// ---- 日ごとの観測の欠けの判定（12/22 渡辺さん、提案書「日ごとの観測の欠けを確かめる見張り」の契約） ----------------
+//
+// whyMissing は画面で言うわけ、こちらは点検のための分け方：その欠けが正当か（気象庁の側の事情か）、こちらの取得・読み取りの
+// 問題かを分ける。whyMissing では「判定できない」に混ざる「列が無い・知らない書き方」を「読めない」に分ける。値は変えない（埋めない）。
+
+/** 点検する項目：月の概要の数が使う5つ。 */
+export const OBS_GAP_FIELDS = ["temp", "max", "min", "rain", "sun"] as const;
+export type ObsGapField = (typeof OBS_GAP_FIELDS)[number];
+
+export type ObsGap = "untaken" | "unreadable" | "insufficient" | "absent" | "waiting" | "unexplained";
+
+/** 種類ごとの名前と、正当か（true 正当・false 正当でない・null まだ言えない）。並びは判定の順。 */
+export const OBS_GAP: Record<ObsGap, { label: string; justified: boolean | null }> = {
+  untaken: { label: "取れていない", justified: false },
+  unreadable: { label: "読めない", justified: false },
+  insufficient: { label: "資料不足", justified: true },
+  // × は欠測、/// は「欠測または観測していない」（NO_VALUE の unobserved）。どちらも気象庁が値なしと示した印。
+  absent: { label: "気象庁の値なし（×・///）", justified: true },
+  waiting: { label: "公表待ち", justified: null },
+  unexplained: { label: "原因が不明", justified: false },
+};
+export const OBS_GAPS = Object.keys(OBS_GAP) as ObsGap[];
+
+/** こちらが読めなかった欄か：表にその列が見つからなかった、または知らない書き方のマス。空欄（列はある）は読めた。 */
+export function isUnreadable(row: WeatherRow, field: string): boolean {
+  if (row[field] != null) return false;
+  if (Array.isArray(row.columns) && !row.columns.includes(field)) return true;
+  const raw = row.raw?.[field];
+  return typeof raw === "string" && !isKnownCell(raw);
+}
+
+/**
+ * 日ごとの観測の1日×1項目の欠け。上から順に当て、最初に当たった1つに決める。値があって使えるなら null。
+ * row：その日の行（気象庁の日別の表から。無ければ null）。today：今日（日本時間の日付）。
+ */
+export function observedGap(row: WeatherRow | null | undefined, field: ObsGapField, today: string): ObsGap | null {
+  if (!row) return "untaken";
+  if (isUnreadable(row, field)) return "unreadable";
+  if (isInsufficient(row, field)) return "insufficient";
+  if (row[field] != null) return null;
+  const raw = row.raw?.[field];
+  if (typeof raw === "string" && /×|\/\/\//.test(raw)) return "absent";
+  if (raw === "" && inRevalidation(row.date, today)) return "waiting";
+  return "unexplained";
 }

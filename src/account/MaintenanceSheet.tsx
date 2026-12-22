@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { ModalSheet } from "../ui/ModalSheet";
 import { Button, Fold } from "../ui/kit";
 import { api } from "./account";
+import { dailyGapLines, type DailyGaps, dailyGapSpan } from "./dailyGapText";
 import { age, clock, digest, fullText, mb, NAME, type Summary, ymd } from "./maintenanceText";
 import { startupText } from "../startupTiming";
 
@@ -261,6 +262,9 @@ export function MaintenanceBody() {
                 毎時の欠けの発見（これまで）：{w.holes.map((h) => `${h.source.replace(/^(forecast|radar):/, "")} 取り戻せない ${h.lost}・後で取り戻した ${h.recovered}・出ていない ${h.absent}`).join("／")}
               </small>
             ) : null}
+            {(w.dailyGaps ?? []).map((g) => (
+              <DailyGapList key={g.station} g={g} />
+            ))}
             {w.failed.length ? <small className="set-help warn">読めなかった部分：{w.failed.map((f) => `${f.part}（${f.message}）`).join("・")}</small> : null}
             <small className="set-help">{clock(s.weeklyAudit!.at)} に点検した結果。</small>
           </>
@@ -405,6 +409,22 @@ export function MaintenanceBody() {
       ) : null}
       {error ? <p className="warn">{error}</p> : null}
     </div>
+  );
+}
+
+/** 週の点検の、日ごとの観測の欠け（数と、正当でない日の一覧）。 */
+function DailyGapList({ g }: { g: DailyGaps }) {
+  return (
+    <ul className="mt-list small">
+      <li>
+        {dailyGapLines(g).map((x, i) => (i ? <small key={x} className="set-help">{x}</small> : <b key={x}>{x}</b>))}
+        {g.bad.map((b) => (
+          <small key={dailyGapSpan(b)} className="set-help warn">
+            {dailyGapSpan(b)}
+          </small>
+        ))}
+      </li>
+    </ul>
   );
 }
 

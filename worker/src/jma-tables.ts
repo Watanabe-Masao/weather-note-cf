@@ -44,6 +44,9 @@ export interface ParsedRow {
   [field: string]: unknown;
 }
 
+/** 平均気温か降水量の列が見つからないときの断りの文。点検（dailyGaps.ts）が、取得の記録から「読めなかった月」を見分けるのにも使う。 */
+export const TABLE_CHANGED = "気象庁の表の形式が変わりました。列の対応を確認する必要があります。";
+
 /** Parse the "tablefix1" table of a daily or hourly page into rows keyed by day / hour. */
 /**
  * 数の1マスの読み方（値と品質）。表の読み取りと、研究の照らし合わせ（research/wpe-phase3/port.ts、WPE 外部レビュー R3-06）が同じ関数を使う。
@@ -142,7 +145,7 @@ export function columnMap(html: string, hourly = false): Record<string, number> 
 export function parseTable(html: string, hourly = false): ParsedRow[] {
   const { rows, map } = readTable(html, hourly);
   if (map.temp < 0 || map.rain < 0)
-    throw new SourceError("気象庁の表の形式が変わりました。列の対応を確認する必要があります。");
+    throw new SourceError(TABLE_CHANGED);
 
   const out: ParsedRow[] = [];
   for (const r of rows) {
