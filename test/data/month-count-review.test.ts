@@ -6,7 +6,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { sameWeekdayBack } from "../../shared/prevYear";
-import { countShown, MonthReport, shownOf, statsOf } from "../../src/ui/MonthReview";
+import { countShown, MonthReport, PairNote, shownOf, statsOf } from "../../src/ui/MonthReview";
+import { reviewWireOf } from "../../src/monthWire";
+import { standoutsOf } from "../../src/monthReport";
 import { countName } from "../../src/monthCountWords";
 import { fakeStore } from "../support/store";
 import { row as wrow } from "../support/weather";
@@ -51,9 +53,23 @@ describe("予報の行のままの日（T03・T04）", () => {
     expect(t.includes("雨の日はなかった")).toBe(false);
     expect(sentence(t, "取れた")).toBe("取れた 1日の中では、雨（1mm以上）の日はなかった。");
   });
-  it("T04c 予報の行の寒暖差・強風は観測の日数に入れない", () => {
-    const t = report({ "2026-11-01": row("2026-11-01", { max: 25, min: 10 }), "2026-11-02": fc("2026-11-02", { max: 25, min: 10, wind_max: 16 } as Partial<WeatherRow>), "2026-11-03": row("2026-11-03") });
+  it("T04c 予報の行の寒暖差・強風は観測の日数に入れない（強風の入力は windMax・gust、12/22 再レビュー CNT-R15）", () => {
+    const wind = { windMax: 16, gust: 25 } as Partial<WeatherRow>;
+    const t = report({ "2026-11-01": row("2026-11-01", { max: 25, min: 10, ...wind }), "2026-11-02": fc("2026-11-02", { max: 25, min: 10, ...wind }), "2026-11-03": row("2026-11-03", { windMax: 5, gust: 10 } as Partial<WeatherRow>) });
     expect(sentence(t, "寒暖差")).toBe("寒暖差 10℃以上の日が 少なくとも 1日。");
+    expect(sentence(t, "強風・暴風")).toBe("強風・暴風（風の目安）の日は 少なくとも 1日。");
+  });
+  it("T04d 台風の域に入った日が予報の行なら「うち台風」に数えない（台帳の穴 N28）", () => {
+    const wind = { windMax: 16, gust: 25 } as Partial<WeatherRow>;
+    const rows = { "2026-11-01": row("2026-11-01", wind), "2026-11-02": fc("2026-11-02", wind), "2026-11-03": row("2026-11-03", { windMax: 5, gust: 10 } as Partial<WeatherRow>) };
+    const store = storeOf(rows);
+    const daysB = days3.map((d) => sameWeekdayBack(d));
+    const ty = (date: string) => ({ date, storm: { id: "2026-25", year: 2026, number: 25, name: "TEST" }, gale: true, violent: false, nearestKm: 100, pressure: 970 });
+    const typhoons = new Map(days3.slice(0, 2).map((d) => [d, ty(d)] as const));
+    const t = renderToStaticMarkup(createElement(MonthReport, { station: S, days: days3, daysB, parts: null, mo: statsOf(store, S, days3), moB: statsOf(store, S, daysB), picked: false, standouts: [], typhoons, typhoonsB: new Map(), typhoonKnown: null, store }))
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ");
+    expect(sentence(t, "強風・暴風")).toBe("強風・暴風（風の目安）の日は 少なくとも 1日（うち台風 1日）。");
   });
 });
 
@@ -97,5 +113,49 @@ describe("確定前の日（T11）", () => {
   it("T11 確定前の観測を使った日数は、確定前の印を持つ", () => {
     const s = statsOf(storeOf(by(days3, (d) => row(d, { rain: 3 })), "variable"), S, days3);
     expect(!!s.q.rainDays?.prov).toBe(true);
+  });
+});
+
+// 12/22 再レビュー（CNT-R11〜R13・R16）：採否を変えたら、同じ行を読む文を全部確かめる。
+describe("目立った日と AI に渡す事実は観測の行だけ（R11・R16）", () => {
+  const ds = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
+  const rows = by(ds, (d, i) => (i === 29 ? fc(d, { max: 31, min: -3, rain: 88 }) : row(d, { max: 20 + (i % 3) * 0.5 })));
+  const store = storeOf(rows);
+  const a = statsOf(store, S, ds);
+  it("予報の行の 11/30（最高 31℃・雨 88mm）を、いちばん暑い日・雨がいちばん多い日にしない", () => {
+    const st = standoutsOf(a.observed, ds);
+    expect(st.some((x) => x.p?.dates.includes("2026-11-30"))).toBe(false);
+    expect(st.find((x) => x.label === "いちばん暑い日")?.used).toBe(29);
+  });
+  it("AI に渡す日の数は観測の行のある 29日", () => {
+    const b = statsOf(store, S, ds.map((d) => sameWeekdayBack(d)));
+    const w = reviewWireOf({ month: "2026-11", sel: ds, a, b, pr: {} as never, recent: undefined, standouts: standoutsOf(a.observed, ds) });
+    expect(w?.days).toBe(29);
+  });
+});
+
+describe("時間帯で絞ったときの組の注記（R12）", () => {
+  it("「夏日・真夏日・雨の日」でなく、表の行と同じ名前で言う", () => {
+    const p = { pairs: 29, expected: 30, a: 0, b: 0, d: 0, used: { a: [], b: [], provisional: [] } };
+    const pairs = { temp: { ...p, a: 15, b: 15 }, rainDays: p, hot25: p, hot30: p } as never;
+    const t = renderToStaticMarkup(createElement(PairNote, { pairs, keys: ["temp", "rainDays", "hot25", "hot30"], banded: true }));
+    expect(t.includes("夏日")).toBe(false);
+    expect(t.includes("・雨の日")).toBe(false);
+    expect(t).toContain("1mm以上の雨の日 29 日");
+    expect(t).toContain("25℃以上になった日 29 日");
+  });
+});
+
+describe("台風の未記録の注記（R13）", () => {
+  it("記録の届いていない日が予報の行でも、まだ記録に入っていないと言う", () => {
+    const ds = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
+    const rows = by(ds, (d, i) => (i >= 27 ? fc(d) : row(d)));
+    const store = storeOf(rows);
+    const daysB = ds.map((d) => sameWeekdayBack(d));
+    const record = { storms: [], ranges: [{ from: "2026-01-01", to: "2026-11-27", source: "best" as const }] };
+    const t = renderToStaticMarkup(createElement(MonthReport, { station: S, days: ds, daysB, parts: null, mo: statsOf(store, S, ds), moB: statsOf(store, S, daysB), picked: false, standouts: [], typhoons: new Map(), typhoonsB: new Map(), typhoonKnown: { none: false, record }, store }))
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ");
+    expect(sentence(t, "11/28〜11/30の台風は")).toBe("11/28〜11/30の台風は、まだ記録に入っていません。");
   });
 });

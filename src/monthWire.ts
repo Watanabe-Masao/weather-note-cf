@@ -42,7 +42,8 @@ export function reviewWireOf({ month, sel, a, b, pr, recent, standouts, rainDiff
       ? null
       : {
           month,
-          days: a.rows.filter(Boolean).length,
+          // 観測の行のある日（予報の行のままの日は数えない。12/22 再レビュー CNT-R16）。
+          days: a.observed.filter(Boolean).length,
           upTo: sel[sel.length - 1],
           temp: meanW("temp"),
           max: meanW("max"),

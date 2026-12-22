@@ -17,7 +17,7 @@ const without = (d: string): PairDiff => {
 const plan = planFor("sameWeekday", nov);
 const S = { rain: 30, q: {} };
 const claim = monthRainClaims({ place: "47893", grain: "month", plan, a: S, b: { rain: 20, q: {} }, pair: without("2026-11-08") })[2]!;
-const stats = { rows: [{}], q: {}, temp: 15, rain: 30, sun: null, rainDays: 3, whole: { frost: false } } as unknown as MonthStats;
+const stats = { rows: [{}], observed: [{}], q: {}, temp: 15, rain: 30, sun: null, rainDays: 3, whole: { frost: false } } as unknown as MonthStats;
 const wire = (rain: PairDiff, rainDiff: typeof claim | null = claim) => reviewWireOf({ month: "2026-11", sel: nov, a: stats, b: { ...stats, q: {} } as MonthStats, pr: { rain } as never, recent: undefined, standouts: [], rainDiff })?.rain?.pair;
 
 describe("雨の組の確かめ（AI に渡す直前）", () => {

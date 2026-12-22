@@ -447,7 +447,7 @@
     },
     {
      "id": "Y3-g",
-     "why": "晴れの日の日数：資料不足の値も数える（vals を通さない）（12/13 完了審査 RM30）",
+     "why": "晴れの日の日数：資料不足の値も数える（台帳の数えを通さない。12/13 完了審査 RM30。数の誤りと下限の印の両方を壊す。数だけの誤りは test/data/month-count-review.test.ts の T01・T02・T05 が落とす）",
      "file": "src/ui/MonthReview.tsx",
      "find": "    sunnyDays: count(\"period.sunnyDays\", \"sunnyDays\"),",
      "replace": "    sunnyDays: rows.map((r) => num(r?.sun)).filter((v): v is number => v != null).filter((v) => meets(TH.sunnyDay, v)).length,",
@@ -640,8 +640,8 @@
    "source": "月のレポートの注、design-system 月の振り返り、M-01",
    "scope": "月のレポートの続いた日数",
    "canon": {
-    "define": "src/ui/MonthReview.tsx longestRun",
-    "compute": "src/ui/MonthReview.tsx longestRun・MonthReport",
+    "define": "shared/longestRun.ts longestRun（日ごとの成立は shared/wpe/publicPeriod.ts aggregateOf の states）",
+    "compute": "shared/longestRun.ts longestRun・src/ui/MonthReview.tsx MonthReport",
     "use": [
      "src/ui/MonthReview.tsx MonthReport"
     ]

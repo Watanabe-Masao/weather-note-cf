@@ -121,7 +121,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const yearSoFar = days.length > 0 && days[days.length - 1] < `${year}-12-31` ? soFar(days[days.length - 1]) : "";
   // 目立った日は月の概要と同じ正本（src/monthReport.ts、12/12）：同じ値の日は並べ、比べられなかった日があれば範囲を添える。前の日からの変化は年では出さない。
   const COLORS: Record<string, string> = { いちばん暑い日: DATA.hot, いちばん寒い日: DATA.cold, 雨がいちばん多い日: DATA.rain, 寒暖差がいちばん大きい日: DATA.mean };
-  const standouts = ["いちばん暑い日", "いちばん寒い日", "雨がいちばん多い日", "寒暖差がいちばん大きい日"].map((label) => ({ ...standoutsOf(a.rows, days).find((x) => x.label === label)!, color: COLORS[label] }));
+  const standouts = ["いちばん暑い日", "いちばん寒い日", "雨がいちばん多い日", "寒暖差がいちばん大きい日"].map((label) => ({ ...standoutsOf(a.observed, days).find((x) => x.label === label)!, color: COLORS[label] }));
   const [tab, setTab] = useState<"sum" | "months" | "feel">("sum");
   // 状態の 1 行（S-02）：読み込み中は empty の日だけ。失敗・記録なしは読み込みが終わってから別に言う。
   const stateNote = dayStateNote(dayStateCounts(store, station, days), days.length);
