@@ -58,6 +58,12 @@ export interface HealthView {
     soramameLastOk?: string | null;
     /** 週の点検が最後に終わった時刻（worker/src/weeklyAudit.ts）。表が無いときは無い。 */
     weeklyAuditAt?: string | null;
+    /** 日ごとの観測の欠け（worker/src/dailyGaps.ts の dailyGapWatch）。どれも新しい月が先。古い health には無い。 */
+    dailyGaps?: {
+      unreadable: { month: string; days: Record<string, number> | null }[];
+      missing: { month: string; since: string }[];
+      unexplained: { count: number; latest: string | null } | null;
+    } | null;
     /** GitHub の控えにまだ置いていない日の数（worker/src/offsite.ts）。鍵が無いときは無い。 */
     offsitePending?: number;
     warnings?: {
@@ -105,6 +111,12 @@ export interface HealthView {
 }
 
 const H = 3_600_000;
+
+/** 日ごとの観測の月が取れないとき、知らせるまでの長さ（時間）。6時間ごとに試すので、8回ほど続けて失敗したとき。12/22 の本番で取れていない月は 0。 */
+const DAILY_MISSING_H = 48;
+const DAILY_FIELD: Record<string, string> = { temp: "平均気温", max: "最高気温", min: "最低気温", rain: "降水量", sun: "日照時間" };
+/** 「2026-11」→「2026年11月」。 */
+const monthName = (m: string) => `${m.slice(0, 4)}年${+m.slice(5)}月`;
 
 /** 日本時間の「11/18 3:05」。 */
 const jstClock = (iso: string) => {
@@ -161,6 +173,19 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
     }
     // 週の点検（#370）：7日ごと。8日を過ぎたら注意（点検が止まっても、データそのものは失われない）。
     if (s.weeklyAuditAt !== undefined && ago(s.weeklyAuditAt) > 8 * 24) note("weeklyAuditStale", `週の点検が最後に終わったのは ${s.weeklyAuditAt ? `${(ago(s.weeklyAuditAt) / 24).toFixed(1)}日前` : "記録なし"}（7日ごとのはず）。`);
+    // 日ごとの観測の欠け（12/22、提案書「日ごとの観測の欠けを確かめる見張り」段3）。読めない＝気象庁の表の見出しか書き方が
+    // 変わった合図で、直すまで新しい月も読めないので異常。取れていない・原因が不明は、ほかの日の値に響かないので注意。
+    const dg = s.dailyGaps;
+    if (dg) {
+      const u = dg.unreadable[0];
+      if (u) {
+        const what = u.days ? Object.entries(u.days).map(([f, n]) => `${DAILY_FIELD[f] ?? f} ${n}日`).join("・") : "表ごと";
+        problem("dailyUnreadable", `日ごとの観測で、気象庁の表を読めない月が ${dg.unreadable.length}か月（いちばん新しい ${monthName(u.month)}：${what}）。見出しか書き方が変わった見込み。`);
+      }
+      const gone = dg.missing.filter((x) => ago(x.since) > DAILY_MISSING_H);
+      if (gone.length) note("dailyMissing", `日ごとの観測で、2日より長く取れていない月が ${gone.length}か月（いちばん新しい ${monthName(gone[0].month)}）。`);
+      if (dg.unexplained?.count) note("dailyUnexplained", `日ごとの観測で、値が無い原因の分からない欠けが ${dg.unexplained.count}件${dg.unexplained.latest ? `（いちばん新しい ${dg.unexplained.latest.split("-").map(Number).join("/")}）` : ""}。`);
+    }
     // 原本の控え（#370）：5分ごとに1日ずつ置くので、ふだんは0日。3日より多くたまったら注意（原本は R2 に残っている）。
     if (s.offsitePending !== undefined && s.offsitePending > 3) note("offsiteBehind", `GitHub の控えが ${s.offsitePending}日分たまっています（原本は R2 にあり、失われてはいない）。`);
     if (s.longRangeLastOk !== undefined && ago(s.longRangeLastOk) > 12) note("longRangeStale", `長い先の予報の電文の保存が最後にうまくいったのは ${hours(ago(s.longRangeLastOk))}。`);

@@ -10,7 +10,7 @@ import { OBS_GAP, OBS_GAP_FIELDS, OBS_GAPS, type ObsGap, type ObsGapField, obser
 import { addDays, daysOfMonth, jstToday, lastDayOfMonth } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import type { Db } from "./accounts";
-import { HISTORY_STATIONS, historyMonths } from "./dailyHistory";
+import { HISTORY_STATIONS, historyMonths, type UnreadableDays } from "./dailyHistory";
 import { TABLE_CHANGED } from "./jma-tables";
 
 /** 正当でない日の一覧の長さ（続いた同じ欠けを1件にまとめ、新しい順）。 */
@@ -161,5 +161,57 @@ function spans(found: DailyGapSpan[]): DailyGapSpan[] {
 export async function auditDailyGaps(db: Db, now: number): Promise<DailyGaps[]> {
   const out: DailyGaps[] = [];
   for (const s of HISTORY_STATIONS) out.push(await auditStation(db, s, now));
+  return out;
+}
+
+/** 毎時の見張り（shared/healthJudge.ts）に渡す形。/api/health は公開なので、失敗の文言は入れない（月・項目・日数だけ）。 */
+export interface DailyGapWatch {
+  /** いちばん新しい取得で「読めない」日のあった月（新しい順）。days が null は、表ごと読めなかった月。 */
+  unreadable: { month: string; days: UnreadableDays | null }[];
+  /** 日のそろっていない月のうち、取得が失敗し続けている月（新しい順）と、続けて失敗し始めた時刻。 */
+  missing: { month: string; since: string }[];
+  /** 最後の週の点検で「原因が不明」だった項目×日の数と、いちばん新しい日。点検の結果がまだ無ければ null。 */
+  unexplained: { count: number; latest: string | null } | null;
+}
+
+/** 毎時の見張りの材料：取得の記録（月ごとの最後の結果）と、最後の週の点検の結果（weekly）。日ごとの行は全期間を読まない。 */
+export async function dailyGapWatch(db: Db, weekly: DailyGaps[] | undefined): Promise<DailyGapWatch | null> {
+  const out: DailyGapWatch = { unreadable: [], missing: [], unexplained: null };
+  try {
+    for (const station of HISTORY_STATIONS) {
+      const log = (
+        await db.prepare("SELECT month, at, ok, error, unreadable FROM daily_history_fetch_log WHERE station = ? ORDER BY at").bind(station).all<{ month: string; at: string; ok: number; error: string | null; unreadable: string | null }>()
+      ).results;
+      // 月ごとの、最後の結果と、続けて失敗し始めた時刻（最後に取れたあとの最初の失敗）
+      const last = new Map<string, { since: string | null; error: string | null; unreadable: string | null }>();
+      for (const r of log) last.set(r.month, { since: r.ok ? null : (last.get(r.month)?.since ?? r.at), error: r.error, unreadable: r.unreadable });
+      const failing: { month: string; since: string }[] = [];
+      for (const [month, r] of last) {
+        if (r.unreadable) out.unreadable.push({ month, days: JSON.parse(r.unreadable) as UnreadableDays });
+        else if (r.error === TABLE_CHANGED) out.unreadable.push({ month, days: null });
+        else if (r.since) failing.push({ month, since: r.since });
+      }
+      if (!failing.length) continue;
+      // 取り直しに失敗しているだけで、前に取った日がそろっている月は「取れていない」ではない
+      const ms = failing.map((x) => x.month).sort();
+      const have = new Map(
+        (
+          await db.prepare("SELECT substr(date, 1, 7) AS m, COUNT(*) AS n FROM daily_history WHERE station = ? AND date BETWEEN ? AND ? GROUP BY m").bind(station, `${ms[0]}-01`, lastDayOfMonth(ms[ms.length - 1])).all<{ m: string; n: number }>()
+        ).results.map((r) => [r.m, r.n]),
+      );
+      out.missing.push(...failing.filter((x) => (have.get(x.month) ?? 0) < daysOfMonth(x.month).length));
+    }
+  } catch (e) {
+    if (/no such (table|column)/i.test(String(e))) return null; // 取り込みがまだ一度も動いていない
+    throw e;
+  }
+  const newest = (a: { month: string }, b: { month: string }) => b.month.localeCompare(a.month);
+  out.unreadable.sort(newest);
+  out.missing.sort(newest);
+  if (weekly?.length)
+    out.unexplained = {
+      count: weekly.reduce((a, g) => a + g.items.reduce((b, x) => b + x.gaps.unexplained, 0), 0),
+      latest: weekly.flatMap((g) => g.bad.filter((b) => b.kind === "unexplained").map((b) => b.to)).sort().at(-1) ?? null,
+    };
   return out;
 }

@@ -11,7 +11,8 @@
 
 import { clientErrorCounts, cspLast7Days } from "./clientErrors";
 import { warningOutlookHealth } from "./warningOutlook";
-import { weeklyAuditLastAt } from "./weeklyAudit";
+import { dailyGapWatch } from "./dailyGaps";
+import { lastWeeklyAudit, weeklyAuditLastAt } from "./weeklyAudit";
 import { type ArchiveEnv, offsiteConfigured, pendingDays } from "./offsite";
 import { SHIROMATZ_SOURCE } from "../../shared/forecastShiromatz";
 import type { Db, Stmt } from "./accounts";
@@ -497,6 +498,8 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
       ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM soramame_fetch_log"))?.n ? { soramameLastOk: await lastOk("soramame_fetch_log") } : {}),
       // 週の点検（weeklyAudit.ts、#370）：最後に終わった時刻。表がまだ無ければ判断しない。
       ...(await weeklyAt(db)),
+      // 日ごとの観測の欠け（dailyGaps.ts、12/22 段3）：読めない月・取れていない月・原因が不明の数。取り込みがまだなら null。
+      dailyGaps: await dailyGapWatch(db, (await lastWeeklyAudit(db))?.result.dailyGaps),
       // 原本の控え（offsite.ts）：鍵が入っているときだけ、まだ置いていない日の数。
       ...(offsiteConfigured(env) ? { offsitePending: (await pendingDays(db, now)).length } : {}),
       // 欠けの発見（completeness.ts、#299）：定時の発表・30分ごとの時刻が1つずつそろっているか。数と時刻だけ。
