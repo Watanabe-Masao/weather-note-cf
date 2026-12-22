@@ -32,7 +32,7 @@ describe("暦の本", () => {
   it("光の一瞬の節気の扉：挿絵・情景・発見・次へ渡す一行・注記。読みものへの入口は冬至だけ", () => {
     const door = (start: string, term: RegExp): { t: string; art: number; read: number } => JSON.parse(renderPart(KouStory, { ...props, start }, (b) => click(b, ".koyomi-story-nav button", term), (b) => JSON.stringify({ t: b.querySelector(".koyomi-door")?.textContent ?? "", art: b.querySelectorAll(".koyomi-door .koyomi-story-art img").length, read: b.querySelectorAll('.koyomi-door [aria-label="読みものへ"]').length })));
     const toji = door("乃東生", /冬至/);
-    expect(toji.t).toMatch(/真昼の、奥の壁[\s\S]*奥の壁に当たっています。[\s\S]*光は折り返し、寒さはこれから深まります。[\s\S]*空の読みもの　冬至[\s\S]*冬至の 3 つの候[\s\S]*注記/);
+    expect(toji.t).toMatch(/真昼の、奥の壁[\s\S]*奥の壁に当たっています。[\s\S]*日はここから少しずつ、窓の方へ帰っていきます。[\s\S]*空の読みもの　冬至[\s\S]*冬至の 3 つの候[\s\S]*注記/);
     expect(toji.t).not.toMatch(/情景|発見/);
     expect([toji.art, toji.read]).toEqual([1, 1]);
     const geshi = door("乃東枯", /夏至/);

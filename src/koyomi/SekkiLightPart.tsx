@@ -23,11 +23,13 @@ export function SekkiLightPart({ term, light }: { term: string; light: SekkiLigh
         {light.scene.map((t) => (
           <p key={t}>{t}</p>
         ))}
-        <div className="koyomi-door-find">
-          {light.find.map((t) => (
-            <p key={t}>{t}</p>
-          ))}
-        </div>
+        {light.find.length > 0 && (
+          <div className="koyomi-door-find">
+            {light.find.map((t) => (
+              <p key={t}>{t}</p>
+            ))}
+          </div>
+        )}
         <p className="koyomi-door-turn">
           {/* 読点のあとだけで折る（候のページの一行目と同じ） */}
           {light.turn.split(/(?<=、)/).map((t) => (
