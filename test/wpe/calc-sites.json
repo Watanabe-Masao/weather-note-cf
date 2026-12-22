@@ -90,6 +90,16 @@
     "cls": "weather",
     "why": "HourCompare から移しただけ（12/11 段1 比べ rd-1a）。中央値に使った日数の少ない方"
   },
+  "src/koyomi/KouThreadBar.tsx#Bar:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "上の糸の玉の並びの端（どこから描くか）。候の順の位置で、気象の値ではない"
+  },
+  "src/koyomi/KouThreadBar.tsx#Bar:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "上の糸の玉の並びの端（どこから描くか）。候の順の位置で、気象の値ではない"
+  },
   "src/koyomi/KoyomiFigures.tsx#YearBand:Math.max": {
     "n": 1,
     "cls": "draw",

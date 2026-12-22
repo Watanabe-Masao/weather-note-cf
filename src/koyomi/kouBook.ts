@@ -26,12 +26,18 @@ export function sourcesOf(note: KouNote): string[] {
   return [...new Set([...note.parts.flatMap((p) => p.sources), ...note.origin.sources])];
 }
 
-/** 糸の枠：その候の最初の糸と、左に置く候（一行が受けている候）と次（糸の端なら null）。 */
+/**
+ * 糸の枠：その候の最初の糸と、左に置く候（一行が受けている候）と次。
+ * 一年は巡るので、糸の端では反対の端へつなぐ（12/22：「糸はここまで」が七十二候の糸の並びと食い違って見えた）。
+ * 1 つの候だけの糸は無いが、あれば前も次も null。
+ */
 export function threadFrameOf(name: string): { thread: KouThread; prev: string | null; next: string | null } | null {
   const thread = threadsOf(name)[0];
   if (!thread) return null;
   const i = thread.kou.indexOf(name);
-  return { thread, prev: receivedFrom(thread, name), next: thread.kou[i + 1] ?? null };
+  const n = thread.kou.length;
+  const other = (j: number) => (n > 1 ? thread.kou[(j + n) % n] : null);
+  return { thread, prev: receivedFrom(thread, name) ?? other(i - 1), next: thread.kou[i + 1] ?? other(i + 1) };
 }
 
 /** 七十二候の糸で、選んだ糸に乗る候か（null はすべて）。 */

@@ -6,6 +6,7 @@ import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
 import { ReadingSheet } from "../ui/lazyScreens";
 import type { SekkiLight } from "./sekkiLight";
+import { Colophon } from "./Colophon";
 
 const ART_FILES = import.meta.glob<string>("./art/sekki-*.webp", { eager: true, import: "default" });
 
@@ -54,23 +55,10 @@ export function SekkiLightPart({ term, light }: { term: string; light: SekkiLigh
 /** 扉の終わりの奥付：資料と、情景・計算の断り。 */
 export function SekkiLightColophon({ light }: { light: SekkiLight }) {
   return (
-    <footer className="koyomi-colophon">
-      {light.sources.length > 0 && (
-        <section>
-          <h3>資料</h3>
-          <ol>
-            {light.sources.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ol>
-        </section>
-      )}
-      <section>
-        <h3>注記</h3>
-        <p>はじめの景色は、節気のころの光をもとに描いたものです。</p>
-        <p>日の出と日の入り、日の沈む向き、影の長さ、日が沈んだあとの薄明の長さは、札幌・東京・高知・那覇で計算して確かめました。</p>
-        <p>挿絵：{light.art.credit}</p>
-      </section>
-    </footer>
+    <Colophon
+      sources={light.sources}
+      notes={["はじめの景色は、節気のころの光をもとに描いたものです。", "日の出と日の入り、日の沈む向き、影の長さ、日が沈んだあとの薄明の長さは、札幌・東京・高知・那覇で計算して確かめました。"]}
+      credit={light.art.credit}
+    />
   );
 }

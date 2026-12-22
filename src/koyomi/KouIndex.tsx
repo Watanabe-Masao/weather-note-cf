@@ -110,8 +110,9 @@ function Heads({ sel, onPick, root, artOf, nowThreads }: { sel: string | null; o
 }
 
 /** 七十二候の糸：節気ごとに縦に。9 本の糸のうち、ほどいた 1 本の候が明るく残る。 */
-export function KouIndex({ current, today, notes, artOf, onOpen, onTerm }: { current: string; today: string; notes: Readonly<Record<string, KouNote>>; artOf: ArtOf; onOpen: (name: string) => void; onTerm: (term: string) => void }) {
-  const [sel, setSel] = useState<string | null>(null);
+export function KouIndex({ current, today, notes, artOf, onOpen, onTerm, thread = null, focusTerm, onPick }: { thread?: string | null; focusTerm?: string; onPick?: (id: string | null) => void; current: string; today: string; notes: Readonly<Record<string, KouNote>>; artOf: ArtOf; onOpen: (name: string) => void; onTerm: (term: string) => void }) {
+  // 上の糸から来たときは、その糸をほどいた形・その節気の所で開く（12/22）
+  const [sel, setSel] = useState<string | null>(thread);
   const [where, setWhere] = useState(ORDER[kouIndex(current)].term);
   const [nowOff, setNowOff] = useState<"up" | "down" | null>(null);
   const root = useRef<HTMLElement>(null);
@@ -120,11 +121,12 @@ export function KouIndex({ current, today, notes, artOf, onOpen, onTerm }: { cur
   // いまの候の行（kit の Button は ref を渡さないので、印から探す）
   const nowRow = () => body.current?.querySelector<HTMLElement>(".koyomi-index-kou[data-now]") ?? null;
   const nowThreads = new Set(threadsOf(current).map((t) => t.id));
+  useEffect(() => onPick?.(sel), [sel]);
   const th = KOU_THREADS.find((t) => t.id === sel) ?? null;
   const s = th ? KOU_THREADS.indexOf(th) : -1;
   const reach = th ? threadReach(th) : null;
   // 糸の x：0〜80ms 色（CSS）、80〜350ms ほどける（ここで動かす）、350〜450ms 点と挿絵（CSS の遅れ）。
-  const cur = useRef(lanesX(-1));
+  const cur = useRef(lanesX(s));
   const put = (xs: number[]) => {
     xs.forEach((x, k) => root.current?.style.setProperty(`${X}${k}`, `${x}px`));
     cur.current = xs;
@@ -143,8 +145,9 @@ export function KouIndex({ current, today, notes, artOf, onOpen, onTerm }: { cur
     return () => cancelAnimationFrame(raf);
   }, [s]);
   useLayoutEffect(() => {
-    put(lanesX(-1));
-    nowRow()?.scrollIntoView?.({ block: "center" });
+    put(lanesX(thread ? KOU_THREADS.findIndex((t) => t.id === thread) : -1));
+    const to = focusTerm ? body.current?.querySelector<HTMLElement>(`[data-term="${focusTerm}"]`) : nowRow();
+    to?.scrollIntoView?.({ block: "center" });
   }, []);
   // 選んだ糸の金の区間：最初と最後の候の行の真ん中
   const [seg, setSeg] = useState<[number, number] | null>(null);

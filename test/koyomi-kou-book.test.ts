@@ -16,9 +16,9 @@ describe("暦の本の組み", () => {
     expect(s[0]).toMatch(/暮らし歳時記/);
     expect(s.some((x) => /暦Wiki/.test(x))).toBe(true);
   });
-  it("糸の枠：前と次、端は null", () => {
-    expect(threadFrameOf("蟋蟀在戸")).toMatchObject({ prev: "鶺鴒鳴", next: null });
-    expect(threadFrameOf("雉始雊")).toMatchObject({ prev: null, next: "黄鶯睍睆" });
+  it("糸の枠：前と次。端の候は反対の端へ巡る（一年をひと回りする糸、12/22）", () => {
+    expect(threadFrameOf("蟋蟀在戸")).toMatchObject({ prev: "鶺鴒鳴", next: "雉始雊" });
+    expect(threadFrameOf("雉始雊")).toMatchObject({ prev: "蟋蟀在戸", next: "黄鶯睍睆" });
     expect(threadFrameOf("雉始雊")!.thread.name).toBe("声と音");
   });
   it("左の丸は、一行が受けている候（対の候など 7 つは隣ではなくもっと前の候）。どれも同じ糸の、前にある候", () => {
