@@ -159,7 +159,7 @@ function Ridge(): ReactElement {
     <g className="ww-ridge" opacity={0}>
       <g className="ww-l-ridge">
         <g className="ww-climb"><g className="ww-crest">
-          <g><RidgeSnow t="dusk" /></g>
+          <g className="ww-ridge-dusk"><RidgeSnow t="dusk" /></g>
           <g className="ww-ridge-eve" opacity={0}><RidgeSnow t="eve" /></g>
           <g className="ww-walkers" opacity={0}>
             <g className="ww-walk">
@@ -403,6 +403,12 @@ function pageClock(cueAt: Record<number, number[]>, page: number, intro: number)
   };
 }
 
+/**
+ * 上の層にすっかり隠れた層は描かせない（12/22 実機：4・5 ページの寄りで、隠れた空と雪まで毎コマ描き直していた）。
+ * at は、上の層が出きった拍。戻るときは同じ拍で元に戻る。
+ */
+const cover = (tl: Tween, under: string[], at: number) => tl.set(under, { autoAlpha: 0 }, at);
+
 function buildBeats(tl: Tween, cueAt: Record<number, number[]>) {
   const fade = (sel: string, to: number, at: number, duration: number) => tl.to(sel, { autoAlpha: to, duration, ease: "sine.inOut" }, at);
   placeCameras(tl);
@@ -453,7 +459,10 @@ function climb(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
   // 谷の群れが斜面に隠れきってから、歩く群れを出す（大きい若いオオカミと小さい群れを同時に見せない）。
   fade(".ww-ridge", 1, p.at(-0.7), p.dur(0.55));
   fade(".ww-sky-dusk", 1, p.at(-0.7), p.dur(1.2));
+  // 斜面より高い昼の山は、斜面が出てくるのと一緒に溶かす（山だけを残さない）。
+  fade(".ww-vd .ww-l-far", 0, p.at(-0.65), p.dur(0.55));
   fade(".ww-vd", 0, p.at(0.25), p.dur(0.1));
+  cover(tl, [".ww-sky-day"], p.at(0.55));
   fade(".ww-walkers", 1, p.at(-0.15), p.dur(0.35));
   // 月は初めから尾根のむこうにある（動かさない）。斜面が下がる（見る位置が上がる）ことで見えてくる。
   tl.set(".ww-moon-show", { autoAlpha: 1 }, p.at(0.3));
@@ -482,6 +491,7 @@ function chorus(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
   const p = pageClock(cueAt, 3, T.intro4);
   fade(".ww-sky-eve", 1, p.at(-0.8), p.dur(1.8));
   fade(".ww-ridge-eve", 1, p.at(-0.8), p.dur(1.8));
+  cover(tl, [".ww-sky-dusk", ".ww-ridge-dusk"], p.at(1.02));
   fade(".ww-stars-a", 0.8, p.at(0), p.dur(1.8));
   // 時間がたって月の位置が変わる（昇るところは見せない。溶けて、東寄りの空に現れる）。このあと 4 ページの間は動かさない。
   fade(".ww-moon-show", 0, p.at(-0.5), p.dur(0.45));
@@ -536,6 +546,7 @@ function night(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
   fade(".ww-standers", 0, p.at(0), p.dur(0.6));
   fade(".ww-vn", 1, p.at(0.62), p.dur(1.3));
   fade(".ww-sky-night", 1, p.at(0.3), p.dur(1.6));
+  cover(tl, [".ww-sky-eve"], p.at(1.92));
   // 尾根の雪は、谷の山なみより高い所にあるので、谷が見えてくるのと一緒に消す（山の切れ目に残さない）。
   fade(".ww-ridge", 0, p.at(1.0), p.dur(0.7));
   fade(".ww-stars-b", 0.75, p.at(0.6), p.dur(1.6));

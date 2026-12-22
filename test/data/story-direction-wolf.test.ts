@@ -145,6 +145,8 @@ describe("ウルフムーンの場面", () => {
     for (let b = 1.75; b <= 2.1; b += 0.002) {
       at(b);
       expect(Math.min(seen(".ww-walkers"), 1 - seen(".ww-ridge")), `拍 ${b.toFixed(3)}`).toBeLessThan(0.02);
+      // 歩く群れが見えてきたら、斜面の上に昼の山は残っていない（12/22 実機の録画）
+      if (seen(".ww-walkers") > 0.2) expect(seen(".ww-vd .ww-l-far"), `拍 ${b.toFixed(3)}`).toBeLessThan(0.02);
     }
     // 4 ページの文が消えきった時刻から 1.5 秒：まだ全員が立ち、誰も頭を上げていない
     const gone = plan.pages[3].fadeOut;
@@ -240,6 +242,17 @@ describe("ウルフムーンの場面", () => {
       expect(seen(".ww-digger")).toBeGreaterThan(0.95);
       expect(seen(".ww-rest-a")).toBeLessThan(0.05);
     }
+  });
+  it("描く負荷：場面が替わりきったら、上の層に隠れた空と尾根は描かせない（どのページでも、描く空は 1 枚・雪の斜面は 1 枚まで）", () => {
+    const skies = ["day", "dusk", "eve", "night"].map((k) => `.ww-sky-${k}`);
+    // 各ページの文が出はじめてから、次のページへ移りはじめるまで
+    for (let i = 0; i < 5; i++)
+      for (const b of [cueAt[i][0], (cueAt[i][0] + segEnd(i)) / 2, segEnd(i)]) {
+        at(b);
+        expect(skies.filter((k) => seen(k) > 0), `${i + 1} ページ 拍 ${b.toFixed(2)}`).toHaveLength(1);
+        expect([".ww-ridge-dusk", ".ww-ridge-eve"].filter((k) => seen(k) > 0).length).toBeLessThanOrEqual(1);
+        expect([".ww-vd", ".ww-ridge", ".ww-vn"].filter((k) => seen(k) > 0)).toHaveLength(1);
+      }
   });
   it("5 ページ：谷から始まり、「まるくなります」で 2 頭に寄っていて、文が消えてから引き、額縁の前に 1 ページと同じ広さに戻る", () => {
     const zoom = () => Number(gsap.getProperty(host.querySelector(".ww-vn .ww-l-mid"), "scaleX"));
