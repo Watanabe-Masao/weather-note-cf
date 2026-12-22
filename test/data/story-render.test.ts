@@ -11,7 +11,7 @@ import { plainText } from "../../src/design/story/direction";
 import { STORY_SCENES } from "../../src/design/story/scenes";
 import { directedCueAt, directedPlan, fitCaps, Letters, tateNum, veilPlan } from "../../src/ui/MoonStory";
 
-const BOOKS = ["ビーバームーン", "コールドムーン"] as const;
+const BOOKS = ["ビーバームーン", "コールドムーン", "ウルフムーン"] as const;
 /** MoonStory と同じ作り方：1 行ずつ tateNum を通した文で演出を決め、ページの文は行を改行でつなぐ。 */
 function bookOf(name: (typeof BOOKS)[number]) {
   const book = fullMoonInfo(name)!.book!;
@@ -80,12 +80,15 @@ describe("字幕の後ろの沈め（veilPlan）", () => {
   it("コールドムーン：濃い字のページ（1〜3・9P）だけ沈めを消し、ほか（4〜8P）は元の濃さ", () => {
     expect(veilPlan(STORY_SCENES["コールドムーン"]!.captions, 9)).toEqual([0, 0, 0, null, null, null, null, null, 0]);
   });
+  it("ウルフムーン：昼は濃い字、夕ぐれから先は空が暗いので、どのページも沈めを出さない", () => {
+    expect(veilPlan(STORY_SCENES["ウルフムーン"]!.captions, 5)).toEqual([0, 0, 0, 0, 0]);
+  });
 });
 
 describe("言葉の合図（directedCueAt）は、場面が受け付ける範囲にある（切り上げ・切り下げが起きない）", () => {
   // 場面の受け付ける範囲は、それぞれの buildBeats の cue の式（ビーバームーン：ページの頭 −0.25 〜 +0.95、
-  // コールドムーン：−COLD_LEAD（0.22）〜 +0.74）。
-  const RANGE = { ビーバームーン: [-0.25, 0.95], コールドムーン: [-0.22, 0.74] } as const;
+  // コールドムーン：−COLD_LEAD（0.22）〜 +0.74、ウルフムーン：ページの区間の中 −0.22 〜 +0.78）。
+  const RANGE = { ビーバームーン: [-0.25, 0.95], コールドムーン: [-0.22, 0.74], ウルフムーン: [-0.22, 0.78] } as const;
   for (const name of BOOKS)
     it(name, () => {
       const { plan, lines, scene } = bookOf(name);

@@ -22,7 +22,7 @@ describe("場面へ入るときの覆い（.ms-dive-wrap）", () => {
   });
 
   it("秒で決める本は、どれも 1 ページ目の最初の字より先に覆いが消えきる", () => {
-    expect(directed.map((d) => d.name).sort()).toEqual(["コールドムーン", "ビーバームーン"]);
+    expect(directed.map((d) => d.name).sort()).toEqual(["ウルフムーン", "コールドムーン", "ビーバームーン"]);
     for (const { name, plan } of directed) {
       const first = Math.min(...plan.times[0].chars.map((c) => c.at));
       expect(DIVE_FADE_SEC, name).toBeLessThan(first);

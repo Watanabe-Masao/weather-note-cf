@@ -15,6 +15,8 @@ const ROOT = "public/event/story";
 /** 版ごとの、そのときの絵（webp）全部の指紋。版 2 までは、このテストの前（同じ版で中身が何度か変わった）。 */
 const DIGESTS: Record<number, string> = {
   3: "09708e0571cbd97c0d6b8c6f21501d3e8aea69d9d8a1d16073227a89eb3a2952",
+  // ウルフムーンの絵を足した（既刊の絵はそのまま）。
+  4: "0c67c9f62245786bdfdfda97f6911b4c5900e249549ee12d9c13a997d26bb3cc",
 };
 
 function walk(dir: string): string[] {
