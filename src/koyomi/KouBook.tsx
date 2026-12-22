@@ -78,11 +78,12 @@ export function StoryColophon({ note }: { note: KouNote }) {
 }
 
 /** 節気の扉：一年の 24 の点、題と読み、節気の話（候から移した空と季節の話）、その中の 3 つの候への入口。 */
-export function SekkiDoor({ term, parts, notes, artOf, onOpen }: { term: string; parts: readonly SekkiPart[]; notes: Readonly<Record<string, KouNote>>; artOf: ArtOf; onOpen: (name: string) => void }) {
+export function SekkiDoor({ term, all, parts, notes, artOf, onOpen }: { term: string; all: boolean; parts: readonly SekkiPart[]; notes: Readonly<Record<string, KouNote>>; artOf: ArtOf; onOpen: (name: string) => void }) {
   const i = TERMS.findIndex((t) => t.term === term);
-  const [more, setMore] = useState(false);
-  const shown = more ? parts : parts.slice(0, 1);
+  // 光の一瞬のある扉は、余韻のあとに仕組みの話をすぐ続けず「続きを読む」に置く。候の入口から話を選んで来たとき（all）は初めから出す。
+  const [more, setMore] = useState(all);
   const light = SEKKI_LIGHT[term];
+  const shown = more ? parts : parts.slice(0, light ? 0 : 1);
   return (
     <article className="koyomi-door">
       <svg className="koyomi-door-year" viewBox="0 0 240 8" aria-hidden>
@@ -108,7 +109,7 @@ export function SekkiDoor({ term, parts, notes, artOf, onOpen }: { term: string;
           </Button>
         </section>
       ))}
-      {parts.length > 1 && !more && (
+      {parts.length > shown.length && (
         <Button kind="quiet" className="koyomi-door-more" onClick={() => setMore(true)}>
           続きを読む <ChevronIcon dir="right" />
         </Button>
