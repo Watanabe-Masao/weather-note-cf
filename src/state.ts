@@ -102,17 +102,55 @@ export function knownStation(id: unknown, rev: unknown = STATIONS_REV): string {
   return (stationList as { blockNo: string }[]).some((x) => x.blockNo === s) ? s : DEFAULTS.station;
 }
 
+/**
+ * 日付を選んだ比べ方（カスタム）と個別は、その日かぎり（12/20 渡辺さん「その日かぎりにする」）。決まった比べ方（連動のプリセット）は
+ * 日をまたいで覚える。前は選んだ日付も localStorage に残り、何日たっても今日のページが「379日前」の日と比べ続けた（Safari）。
+ */
+export const isRule = (v: Pick<ViewState, "linked" | "mode">): boolean => v.linked && v.mode !== "custom";
+
+/** その日だけ覚える、日付を選んだ比べ方・個別の組み合わせ。 */
+interface DayPick {
+  day: string;
+  linked: boolean;
+  mode: CompareMode;
+  offset: number;
+  compare: string;
+}
+
+type Saved = Partial<Omit<ViewState, "target" | "compare">> & { pick?: DayPick; stationsRev?: unknown };
+
+/**
+ * 覚えていた値から、開いた日の比べ方を決める。その日に選んだ組み合わせ（pick）が今日のものならそれを、
+ * そうでなければ覚えている決まった比べ方を使う。決まった比べ方でない値が残っていたら（前の版の保存）、既定に戻す。
+ */
+export function savedRule(saved: Saved, today: string): Pick<ViewState, "linked" | "mode" | "offset"> & { compare?: string } {
+  const p = saved.pick;
+  if (p && p.day === today && isDay(p.compare)) return { linked: p.linked, mode: p.mode, offset: p.offset, compare: p.compare };
+  const rule = { linked: saved.linked ?? DEFAULTS.linked, mode: saved.mode ?? DEFAULTS.mode, offset: saved.offset ?? DEFAULTS.offset };
+  return isRule(rule) ? rule : { linked: DEFAULTS.linked, mode: DEFAULTS.mode, offset: DEFAULTS.offset };
+}
+
+/** 保存する値：決まった比べ方はそのまま、日付を選んだ・個別のときは前の決まった比べ方を残して、今日の組み合わせを pick に。 */
+export function toSaved(view: ViewState, today: string, before: Saved): Saved {
+  const { station, linked, mode, offset, metric, sun, single } = view;
+  if (isRule(view)) return { station, stationsRev: STATIONS_REV, linked, mode, offset, metric, sun, single };
+  const kept = savedRule({ ...before, pick: undefined }, today);
+  return { station, stationsRev: STATIONS_REV, linked: kept.linked, mode: kept.mode, offset: kept.offset, metric, sun, single, pick: { day: today, linked, mode, offset, compare: view.compare } };
+}
+
 function load(today: string): ViewState {
-  let saved: Partial<ViewState> = {};
+  let saved: Saved = {};
   try {
     saved = JSON.parse(localStorage.getItem(SAVED) ?? "{}");
   } catch {
     // Storage blocked or corrupt: start from defaults.
   }
-  const base = { ...DEFAULTS, ...saved };
+  const { compare: picked, ...rule } = savedRule(saved, today);
+  const { pick: _pick, ...rest } = saved;
+  const base = { ...DEFAULTS, ...rest, ...rule };
   // 番号を直した地点（2026-11-23 FS-02 の室戸岬、2026-12-21 の全地点）。前の版の番号を覚えていたら
   // 同じ名前の地点の今の番号に。一覧に無い地点は既定（高知）に戻す。
-  base.station = knownStation(base.station, (saved as { stationsRev?: unknown }).stationsRev ?? 1);
+  base.station = knownStation(base.station, saved.stationsRev ?? 1);
   base.metric = knownMetric(base.metric);
   base.single = typeof saved.single === "boolean" ? saved.single : DEFAULTS.single;
   try {
@@ -122,6 +160,7 @@ function load(today: string): ViewState {
   } catch {
     // Not kept: start from today.
   }
+  if (!base.linked && picked) return { ...base, target: today, compare: picked };
   return { ...base, target: today, compare: matchDate(today, base.mode, base.offset) ?? sameWeekdayBack(today) };
 }
 
@@ -147,9 +186,14 @@ export function useViewState() {
   }, [today]);
 
   useEffect(() => {
-    const { station, linked, mode, offset, metric, sun, single } = view;
     try {
-      localStorage.setItem(SAVED, JSON.stringify({ station, stationsRev: STATIONS_REV, linked, mode, offset, metric, sun, single }));
+      let before: Saved = {};
+      try {
+        before = JSON.parse(localStorage.getItem(SAVED) ?? "{}");
+      } catch {
+        // Corrupt: keep nothing from it.
+      }
+      localStorage.setItem(SAVED, JSON.stringify(toSaved(view, today, before)));
       sessionStorage.setItem(SESSION, JSON.stringify({ today, target: view.target, compare: view.compare }));
     } catch {
       // Not saving preferences is harmless.
