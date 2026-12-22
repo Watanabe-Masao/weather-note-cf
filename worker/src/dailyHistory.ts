@@ -10,12 +10,14 @@
 // - 原文（HTML）は R2 に gzip で残す（daily/<地点>/<年月>.html.gz）。読み方を直したら読み直せるように。
 // - 気象庁の直し（shared/corrections.ts の台帳）は、ここではまだ当てない（記録して保留。台帳の月は画面の道で取り直される）。
 // 出典：気象庁（過去の気象データ検索 日ごとの値）。
+import { isUnreadable, OBS_GAP_FIELDS, type ObsGapField } from "../../shared/availability";
 import { addDays, daysOfMonth } from "../../shared/dates";
 import { FIXED_AFTER_DAYS, isFixedMonth } from "../../shared/fixed";
 import { type HistoryDay, INS_BIT, type SeasonHistoryResponse, type SeasonStart, seasonMonths } from "../../shared/seasonHistory";
 import type { Station, WeatherRow } from "../../shared/types";
 import type { Db } from "./accounts";
 import { parseTable, tableUrl } from "./jma-tables";
+import { migrate } from "./migrate";
 import { doneOnce } from "./once";
 import { type Bucket, gzip } from "./r2Archive";
 import { retryingFetch } from "./retry";
@@ -67,12 +69,26 @@ const done = new WeakSet<Db>();
 export function ensureDailyHistorySchema(db: Db): Promise<void> {
   return doneOnce(done, db, async () => {
     for (const q of DAILY_HISTORY_SCHEMA) await db.prepare(q).run();
+    // 版1（12/22 日ごとの観測の欠けの見張り 段3）：入れた月の「読めない」日の数（項目 → 日数の JSON。無ければ NULL）。
+    // 毎時の見張りが、全部の行を読まずに拾えるようにする（dailyGaps.ts の dailyGapWatch）。
+    await migrate(db, "daily_history", [["ALTER TABLE daily_history_fetch_log ADD COLUMN unreadable TEXT"]]);
   });
 }
 
 export const dailyHistoryKey = (station: string, month: string) => `daily/${station}/${month}.html.gz`;
 
 const pad = (n: number) => String(n).padStart(2, "0");
+
+/** 項目ごとの「読めない」日の数（1日も無ければ null）。 */
+export type UnreadableDays = Partial<Record<ObsGapField, number>>;
+function unreadableDays(rows: readonly WeatherRow[]): UnreadableDays | null {
+  const out: UnreadableDays = {};
+  for (const f of OBS_GAP_FIELDS) {
+    const n = rows.filter((r) => isUnreadable(r, f)).length;
+    if (n) out[f] = n;
+  }
+  return Object.keys(out).length ? out : null;
+}
 
 /** 取ってよい月の並び（古い順）：HISTORY_FIRST_MONTH から、最後の日が確定まで待つ日数より前の月まで。 */
 export function historyMonths(today: string): string[] {
@@ -119,15 +135,16 @@ export async function collectDailyHistory(
   for (const s of stations) {
     if (!(HISTORY_STATIONS as readonly string[]).includes(s.blockNo)) continue;
     const have = await db
-      .prepare("SELECT substr(date, 1, 7) AS m, MIN(fixed) AS f, MIN(parser) AS p, MIN(fetched_at) AS t FROM daily_history WHERE station = ? GROUP BY m")
+      .prepare("SELECT substr(date, 1, 7) AS m, COUNT(*) AS n, MIN(fixed) AS f, MIN(parser) AS p, MIN(fetched_at) AS t FROM daily_history WHERE station = ? GROUP BY m")
       .bind(s.blockNo)
-      .all<{ m: string; f: number; p: number; t: string }>();
+      .all<{ m: string; n: number; f: number; p: number; t: string }>();
     const got = new Map(have.results.map((r) => [r.m, r]));
     const tried = await db.prepare("SELECT month, MAX(at) AS t FROM daily_history_fetch_log WHERE station = ? AND ok = 0 GROUP BY month").bind(s.blockNo).all<{ month: string; t: string }>();
     const failedAt = new Map(tried.results.map((r) => [r.month, r.t]));
     for (const month of historyOrder(historyMonths(today), today)) {
       const h = got.get(month);
-      if (h && h.p === DAILY_HISTORY_PARSER && (h.f === 1 || now - Date.parse(h.t) < RECHECK_MS)) continue;
+      // 日の足りない月（1日ずつ入れる途中で止まった）は、入っている日が確定でも取り直す。
+      if (h && h.n === daysOfMonth(month).length && h.p === DAILY_HISTORY_PARSER && (h.f === 1 || now - Date.parse(h.t) < RECHECK_MS)) continue;
       const f = failedAt.get(month);
       if (f && now - Date.parse(f) < RETRY_MS) continue;
       (f ? again : want).push({ s, month });
@@ -137,10 +154,10 @@ export async function collectDailyHistory(
   let fetched = 0;
   let failed = 0;
   for (const { s, month } of want.slice(0, PER_RUN)) {
-    const log = (ok: boolean, rows: number, fixed: boolean, error: string | null) =>
+    const log = (ok: boolean, rows: number, fixed: boolean, error: string | null, unreadable: UnreadableDays | null = null) =>
       db
-        .prepare("INSERT OR REPLACE INTO daily_history_fetch_log (at, station, month, ok, rows, fixed, error) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .bind(at, s.blockNo, month, ok ? 1 : 0, rows, fixed ? 1 : 0, error)
+        .prepare("INSERT OR REPLACE INTO daily_history_fetch_log (at, station, month, ok, rows, fixed, error, unreadable) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(at, s.blockNo, month, ok ? 1 : 0, rows, fixed ? 1 : 0, error, unreadable && JSON.stringify(unreadable))
         .run();
     try {
       const [y, m] = month.split("-").map(Number);
@@ -159,7 +176,7 @@ export async function collectDailyHistory(
           .prepare("INSERT OR REPLACE INTO daily_history (station, date, temp, max, min, rain, sun, row, fixed, parser, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
           .bind(s.blockNo, row.date, row.temp ?? null, row.max ?? null, row.min ?? null, row.rain ?? null, row.sun ?? null, JSON.stringify(row), fixed ? 1 : 0, DAILY_HISTORY_PARSER, at)
           .run();
-      await log(true, rows.length, fixed, null);
+      await log(true, rows.length, fixed, null, unreadableDays(rows));
       fetched++;
     } catch (e) {
       await log(false, 0, false, String(e instanceof Error ? e.message : e).slice(0, 300));
