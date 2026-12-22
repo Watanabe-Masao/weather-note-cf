@@ -6,11 +6,12 @@
 //     オオカミは右を向き、月は左の空に置く（視線の先に月が無い）。
 //   ・3 ページの月は昇らせない。見る位置が尾根の上へ出て、隠れていた月が見えてくる。
 //   ・声は 4 ページの中で始まって終わる。頭を下ろすのは一頭ずつで、作品名が消えるのを待たない。
-// 夕・宵・夜の色は、色の面を重ねず、絵に焼いた版を溶かして替える（storyAssets.ts の tone）。
+// 谷と尾根は、既刊と同じ平たい面で描く（wolfLand.tsx）。オオカミの夕・夜の色は、絵に焼いた版を溶かして替える（storyAssets.ts の tone）。
 import type { ReactElement } from "react";
 import { cssSky, MoonDefs, rand, SkyGradient as Sky, STORY_H as H, STORY_W as W, StoryMoon } from "./parts";
 import { storyAsset } from "./storyAssets";
 import { WOLF_TIMES as T } from "./wolfDirection";
+import { LandDefs, RidgeSnow, ValleyFar, ValleySnow } from "./wolfLand";
 
 /** 物語の一文の数（場面の数）。 */
 export const WOLF_BEATS = 5;
@@ -33,8 +34,6 @@ const SKY = {
   night: ["#060d26", "#0c1a42", "#1c3166", "#2f4a82"],
 };
 export const WOLF_SKY = cssSky(SKY.day);
-/** 絵の下の端から先の雪の色（時間帯ごと、絵の下の端の色）。 */
-const SNOW = { day: "#c3cbf1", night: "#596ea1", dusk: "#938bc3", eve: "#6272aa" };
 
 type Wolf = "a" | "b" | "c" | "d" | "e" | "f";
 /** 眠る 4 頭の接地の点（1・5 ページで同じ。間をあけて、それぞれに）。flip は左右を返す。 */
@@ -98,18 +97,17 @@ function Sleeper({ k, x, y, flip, night }: { k: Wolf; x: number; y: number; flip
 function Valley({ night }: { night?: boolean }): ReactElement {
   const v = night ? "-night" : "";
   const c = night ? "ww-vn" : "ww-vd";
+  const t = night ? "night" : "day";
   return (
     <g className={c} opacity={night ? 0 : 1}>
       <g className="ww-l-far">
-        <image href={A(`far${v}`)} x={-330} y={372} width={1060} height={353.4} />
+        <ValleyFar t={t} />
       </g>
       <g className="ww-l-mid">
-        <rect x={-900} y={700} width={2200} height={1000} fill={night ? SNOW.night : SNOW.day} />
-        <image href={A(`middle${v}`)} x={-28} y={430} width={860} height={286.7} />
-        <image href={A(`snow${v}`)} x={-200} y={694} width={860} height={268} />
+        <ValleySnow t={t} />
         {!night && SLEEPERS.map((s) => <Sleeper key={s.k} {...s} />)}
         {night ? (
-          <g className="ww-vn-pack" opacity={0}>
+          <g>
             {SLEEPERS.map((s) => (
               <Sleeper key={s.k} {...s} night />
             ))}
@@ -149,8 +147,7 @@ function Valley({ night }: { night?: boolean }): ReactElement {
         )}
       </g>
       <g className="ww-l-near">
-        <rect x={-900} y={846} width={2200} height={900} fill={night ? "#4e6096" : "#cfd6f3"} />
-        <image href={A(`near${v}`)} x={-60} y={590} width={800} height={266.7} />
+        <image href={A(`grass${v}`)} x={-60} y={598} width={800} height={266.7} />
       </g>
     </g>
   );
@@ -158,28 +155,19 @@ function Valley({ night }: { night?: boolean }): ReactElement {
 
 /** 尾根（夕ぐれと宵で同じ絵。色だけ替える）と 6 頭。 */
 function Ridge(): ReactElement {
-  const land = (t: "dusk" | "eve") => (
-    <>
-      <rect x={-900} y={742} width={2200} height={1100} fill={SNOW[t]} />
-      <image href={A(`ridge-${t}`)} x={-252} y={461} width={900} height={300} />
-      <image href={A(`snow-${t}`)} x={-220} y={724} width={860} height={268} data-ridge-snow="" />
-      {/* 斜面をのぼる間は、尾根の層が上へずれて下の雪まで見える。もう一枚、左右を返して続ける。 */}
-      <image href={A(`snow-${t}`)} x={-640} y={918} width={860} height={268} transform="scale(-1 1)" data-ridge-snow="" />
-    </>
-  );
   return (
     <g className="ww-ridge" opacity={0}>
       <g className="ww-l-ridge">
         <g className="ww-climb"><g className="ww-crest">
-          <g>{land("dusk")}</g>
-          <g className="ww-ridge-eve" opacity={0}>{land("eve")}</g>
+          <g><RidgeSnow t="dusk" /></g>
+          <g className="ww-ridge-eve" opacity={0}><RidgeSnow t="eve" /></g>
           <g className="ww-walkers" opacity={0}>
             <g className="ww-walk">
               {RIDGE.map((r) => (
-                <g key={r.k} className="ww-step" data-wolf-walk={r.k}>
+                <g key={r.k} className={`ww-go-${r.k}`} data-wolf-walk={r.k}><g className="ww-step">
                   <Shadow x={r.x} y={r.y} w={56} id="ww-shade-n" />
                   <image href={A(`walk-${r.k}`)} x={r.x - WALK_W / 2} y={r.y - (WALK_W * r.walkFoot) / 1536} width={WALK_W} height={(WALK_W * 1080) / 1536} />
-                </g>
+                </g></g>
               ))}
             </g>
           </g>
@@ -193,7 +181,7 @@ function Ridge(): ReactElement {
                 <image className={`ww-${p}-${r.k}`} href={A(`${p}-${r.k}`)} x={x0} y={y0} width={STAND_W} height={1500 * u} opacity={p === "howl" ? 0 : 1} />
               );
               return (
-                <g key={r.k} data-wolf-stand={r.k}>
+                <g key={r.k} className={`ww-at-${r.k}`} data-wolf-stand={r.k} opacity={0}>
                   <Shadow x={r.x} y={r.y} w={r.k === "d" || r.k === "f" ? 34 : 56} id="ww-shade-n" />
                   {img("stand")}
                   {img("howl")}
@@ -238,6 +226,7 @@ export function WolfWorld(): ReactElement {
           <Sky key={k} id={`ww-sky-${k}`} c={SKY[k]} />
         ))}
         <MoonDefs p="ww" />
+        <LandDefs />
         {soft("ww-shade-d", "#5d6fae", 0.55)}
         {soft("ww-shade-n", "#16204e", 0.7)}
         {soft("ww-puff", "#eef2ff", 0.85)}
@@ -267,12 +256,13 @@ export function WolfWindow(): ReactElement {
     <svg className="bk-window-art" viewBox="0 0 200 240" preserveAspectRatio="xMidYMid slice" aria-hidden>
       <defs>
         <Sky id="wkw-sky" c={SKY.day} />
+        <LandDefs />
       </defs>
       <rect width={200} height={240} fill="url(#wkw-sky)" />
-      <image href={A("far")} x={-120} y={84} width={440} height={146.7} />
-      <rect x={-10} y={200} width={220} height={50} fill={SNOW.day} />
-      <image href={A("middle")} x={-8} y={92} width={360} height={120} />
-      <image href={A("snow")} x={-60} y={190} width={330} height={103} />
+      <g transform="translate(-10 -146) scale(0.52)">
+        <ValleyFar t="day" />
+        <ValleySnow t="day" />
+      </g>
     </svg>
   );
 }
@@ -283,6 +273,7 @@ export function WolfCoverArt(): ReactElement {
     <svg className="bca" viewBox="0 0 300 260" preserveAspectRatio="xMidYMax slice" aria-hidden>
       <defs>
         <MoonDefs p="wca" />
+        <LandDefs />
         <radialGradient id="wca-fade" cx="0.5" cy="0.5" r="0.62">
           <stop offset="0.72" stopColor="#ffffff" />
           <stop offset="1" stopColor="#000000" />
@@ -294,9 +285,12 @@ export function WolfCoverArt(): ReactElement {
       <g mask="url(#wca-mask)">
         <circle cx={132} cy={92} r={150} fill="url(#wca-moon-glow)" />
         <image href={A("moon")} x={76} y={36} width={112} height={112} />
-        <image href={A("far-night")} x={-70} y={62} width={440} height={146.7} />
-        <rect x={-10} y={206} width={320} height={60} fill={SNOW.eve} />
-        <image href={A("ridge-eve")} x={-60} y={150} width={420} height={140} />
+        <g transform="translate(-10 -260) scale(0.72)">
+          <ValleyFar t="eve" />
+        </g>
+        <g transform="translate(-20 -232) scale(0.76)">
+          <RidgeSnow t="eve" />
+        </g>
         <image href={A("stand-a")} x={112} y={118} width={118} height={104} />
       </g>
     </svg>
@@ -436,10 +430,11 @@ function day(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
   // 「わかいオオカミが、雪をほります。」で鼻先を雪に入れ、「鼻の先まで、」で顔を上げる。
   const bury = p2.cue(2, 4, 0.2);
   const lift = p2.cue(3, 6.6, -0.1);
-  fade(".ww-bury", 1, bury, p2.dur(0.25));
-  fade(".ww-dig", 0, bury + p2.dur(0.15), p2.dur(0.2));
-  fade(".ww-lift", 1, lift, p2.dur(0.25));
-  fade(".ww-bury", 0, lift + p2.dur(0.15), p2.dur(0.2));
+  // 姿の替わる間（頭が二つ見える間）は 0.1 秒ほどに。
+  fade(".ww-bury", 1, bury, p2.dur(0.09));
+  fade(".ww-dig", 0, bury + p2.dur(0.04), p2.dur(0.08));
+  fade(".ww-lift", 1, lift, p2.dur(0.09));
+  fade(".ww-bury", 0, lift + p2.dur(0.04), p2.dur(0.08));
   tl.fromTo(
     ".ww-crumb",
     { autoAlpha: 0, y: 0 },
@@ -464,12 +459,19 @@ function climb(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
   tl.set(".ww-moon-show", { autoAlpha: 1 }, p.at(0.3));
   tl.fromTo(".ww-climb", { y: -95 }, { y: 0, duration: top - from, ease: "sine.out" }, from);
   tl.fromTo(".ww-crest", { y: -110 }, { y: 0, duration: top - crest, ease: "sine.inOut" }, crest);
-  // 歩いて見えるよう、横に大きく、縦は少し。
-  tl.fromTo(".ww-walk", { x: -230, y: 44 }, { x: 0, y: 0, duration: top - from, ease: "sine.out" }, from);
-  tl.to(".ww-step", { keyframes: { y: Array.from({ length: 29 }, (_, i) => (i % 2 ? -1.5 : 0)) }, duration: top - from, ease: "none", stagger: p.dur(0.11) }, from);
-  // 尾根の上で立ち止まる。
-  fade(".ww-standers", 1, top + p.dur(0.3), p.dur(0.5));
-  fade(".ww-walkers", 0, top + p.dur(0.6), p.dur(0.4));
+  // 歩いて見えるよう、横に大きく。月が見えてくる間、群れはまだ尾根の線の下にいて（月と群れの間に線が見える）、そのあと尾根の上に出る。
+  const stop = top + p.dur(1.9);
+  const over = p.at(7.0);
+  tl.fromTo(".ww-walk", { x: -230 }, { x: 0, duration: stop - from, ease: "sine.out" }, from);
+  tl.fromTo(".ww-walk", { y: 100 }, { y: 56, duration: over - from, ease: "none" }, from).to(".ww-walk", { y: 0, duration: stop - over, ease: "sine.inOut" }, over);
+  tl.to(".ww-step", { keyframes: { y: Array.from({ length: 35 }, (_, i) => (i % 2 ? -1.5 : 0)) }, duration: stop - from, ease: "none", stagger: p.dur(0.11) }, from);
+  // 尾根の上で、一頭ずつ立ち止まる（歩く姿と立つ姿の重なりは短く）。先頭の若いオオカミから。
+  tl.set(".ww-standers", { autoAlpha: 1 }, from);
+  (["a", "c", "f", "d", "b", "e"] as const).forEach((k, i) => {
+    const t = stop - p.dur(0.25) + p.dur(i * 0.16);
+    fade(`.ww-at-${k}`, 1, t, p.dur(0.1));
+    fade(`.ww-go-${k}`, 0, t + p.dur(0.05), p.dur(0.08));
+  });
 }
 
 /** 4 ページ：宵。ひとつ、またひとつと頭を上げ、若いオオカミが加わり、群れを引いて作品名。そのあと一頭ずつ頭を下ろす。 */
@@ -526,14 +528,13 @@ function night(tl: Tween, cueAt: Record<number, number[]>, fade: Fade) {
   const cut = cutOff();
   const valley: Cam = { ...WIDE, sy: WIDE.sy - cut * 0.4 };
   camera(tl, "night", p.at(-0.05), valley, 0.002);
-  // 声がやんだ尾根を絵だけで見せたあと（4 ページの picture）、立つ群れが先に消え、夜の雪と空だけになってから、眠る群れが現れる。
+  // 声がやんだ尾根を絵だけで見せたあと（4 ページの picture）、立つ群れが先に消え、雪と空だけになってから、眠る群れのいる谷が現れる。
   // 二つの群れは同時に見せない（若いオオカミが二頭いるように見えないように）。
   fade(".ww-standers", 0, p.at(0), p.dur(0.6));
-  fade(".ww-vn", 1, p.at(0.5), p.dur(1.2));
+  fade(".ww-vn", 1, p.at(0.62), p.dur(1.3));
   fade(".ww-sky-night", 1, p.at(0.3), p.dur(1.6));
   // 尾根の雪は、谷の山なみより高い所にあるので、谷が見えてくるのと一緒に消す（山の切れ目に残さない）。
-  fade(".ww-ridge", 0, p.at(0.65), p.dur(0.6));
-  fade(".ww-vn-pack", 1, p.at(2.0), p.dur(0.9));
+  fade(".ww-ridge", 0, p.at(1.0), p.dur(0.7));
   fade(".ww-stars-b", 0.75, p.at(0.6), p.dur(1.6));
   fade(".ww-moon-show", 0, p.at(0.3), p.dur(0.4));
   tl.set(".ww-moon", { attr: { transform: MOON_AT.night(cut) } }, p.at(0.72));
