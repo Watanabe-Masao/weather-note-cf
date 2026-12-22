@@ -42,13 +42,14 @@
 /* 1 年のあらまし */
 .koyomi-band { margin: 0 0 var(--space-6); }
 .koyomi-band svg { display: block; width: 100%; height: auto; overflow: visible; }
-.koyomi-band-label, .koyomi-band-month { font-size: var(--size-xs); fill: var(--ink-tertiary); }
+.koyomi-band-label, .koyomi-band-date { font-size: var(--size-xs); fill: var(--ink-tertiary); }
+/* 斜めの帯は季節の色を薄く、境目は細い線（塗りだけで季節を読ませない：始まる日と日数の字を添える） */
+.koyomi-band-join { opacity: 0.28; }
+.koyomi-band-edge { stroke: var(--ink-primary); stroke-width: var(--stroke-hair); opacity: 0.7; }
+.koyomi-band-days { font-size: var(--size-xs); font-weight: var(--weight-bold); fill: var(--ink-primary); }
 .koyomi-band-page { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
 .koyomi-band-today { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
-.koyomi-band figcaption { display: grid; gap: var(--space-1); margin-top: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); }
-.koyomi-legend { display: flex; gap: var(--space-4); }
-.koyomi-legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
-.koyomi-legend i { width: 10px; height: 10px; border-radius: var(--radius-tick); }
+.koyomi-band figcaption { margin-top: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); }
 
 /* 365 日のますの塗り */
 .koyomi-same { opacity: 0.5; } /* 2 つの季節が同じ日は控えめに（暦が先に次の季節へ進んだ日が目に入るため） */
@@ -89,12 +90,6 @@
 .koyomi-note-why { margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-xs); color: var(--ink-secondary); }
 
 /* 季節ごとの始まりの日（02 の根拠。小さく） */
-.koyomi-ahead { margin-top: var(--space-5); border-collapse: collapse; font-size: var(--size-xs); color: var(--ink-secondary); }
-.koyomi-ahead thead th { font-weight: var(--weight-regular); color: var(--ink-tertiary); text-align: left; padding: 0 var(--space-5) var(--space-1) 0; }
-.koyomi-ahead tbody th { text-align: left; font-weight: var(--weight-regular); color: var(--ink-primary); padding: var(--space-1) var(--space-5) var(--space-1) 0; }
-.koyomi-ahead th i { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-tick); margin-right: var(--space-2); }
-.koyomi-ahead td { padding: var(--space-1) var(--space-5) var(--space-1) 0; font-family: var(--font-numeric); }
-.koyomi-ahead-n { color: var(--ink-primary); text-align: right; }
 .koyomi-band .koyomi-note-why { margin-top: var(--space-4); }
 
 /* 二十四節気：6 列×4 行（小寒から）。3 列目が四立、6 列目が二至二分。字の重さで 3 つの段を見せる。色はアクセントにしない。 */
@@ -258,8 +253,10 @@
 .koyomi-story-up svg { margin-left: var(--space-1); }
 .koyomi-bar small svg { width: var(--space-6); height: var(--space-6); }
 /* 暦の小さな話：読みもの。本文に近い重さ（12/22）。資料と注記は下でたたむ */
-.koyomi-origin { margin-top: calc(var(--space-9) * 1.5); }
-.koyomi-story .koyomi-origin h3 { margin: 0 0 var(--space-6); font-size: var(--size-base); font-weight: var(--weight-bold); letter-spacing: 0.1em; color: var(--ink-primary); }
+.koyomi-origin { position: relative; margin-top: calc(var(--space-9) * 1.5); padding-top: var(--space-7); border-top: var(--stroke-hair) solid var(--line-soft); }
+/* 栞：線から下がる紐。色はその候の暦の季節（seasonColor.ts）、先は燕尾に切る。字には季節の色を使わない */
+.koyomi-origin-ribbon { position: absolute; left: var(--space-2); top: calc(-1 * var(--stroke-hair)); width: var(--space-4); height: calc(var(--space-9) + var(--space-5)); background: var(--koyomi-season); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
+.koyomi-story .koyomi-origin h3 { margin: 0 0 var(--space-6) var(--space-9); font-size: var(--size-base); font-weight: var(--weight-bold); letter-spacing: 0.1em; color: var(--ink-primary); }
 .koyomi-story .koyomi-origin p { margin: 0 0 var(--space-6); font-size: var(--size-md); line-height: 2; color: var(--ink-primary); }
 .koyomi-colophon-credit { margin: 0 0 var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); }
 .koyomi-colophon details summary { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap-min); list-style: none; cursor: pointer; font-size: var(--size-xs); letter-spacing: 0.1em; color: var(--ink-tertiary); }

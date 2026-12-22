@@ -30,11 +30,26 @@ def koyomi_book(pg, calm, settle, check, W):
       return { ask: c('.koyomi-ask-q', 'color'), sec: c('.koyomi-sec', 'color'), secSize: c('.koyomi-sec', 'fontSize'), ink: inkRgb }; }""")
     check("KY5 今日の問いの字は生成り（押せる札の緑にならない）", st["ask"] == st["ink"], json.dumps(st))
     check("KY6 暦の段の見出しは 15px・生成り（シートの小見出しの灰に負けない）", st["sec"] == st["ink"] and st["secSize"] == "15px", json.dumps(st))
+    # もっと知る：暦と気象の季節の帯を斜めの帯でつなぐ（12/22 渡辺さん決定「試し C」、表と凡例は無い）
+    pg.locator(".koyomi-sheet details > summary, details > summary").first.click(); calm()
+    band = pg.locator(".koyomi-band").first
+    band.scroll_into_view_if_needed(); calm()
+    if shots: band.screenshot(path=os.path.join(shots, f"{W}-band.png"))
+    b = pg.evaluate("() => { const f = document.querySelector('.koyomi-band'); return f ? { edges: f.querySelectorAll('.koyomi-band-edge').length, joins: f.querySelectorAll('.koyomi-band-join').length, table: f.querySelectorAll('table').length, w: Math.round(f.querySelector('svg').getBoundingClientRect().width) } : null; }")
+    check("KY10 もっと知るの季節の図：2 本の帯を斜めの帯でつなぎ、境目の線は 4 本、表は無い、横いっぱい", b is not None and b["edges"] == 4 and b["joins"] == 5 and b["table"] == 0 and b["w"] >= 300, json.dumps(b))
+    pg.locator(".koyomi-sheet details > summary, details > summary").first.click(); calm()
     pg.locator(".koyomi-kou-row").first.click(); calm()
     settle(lambda: pg.locator(".koyomi-story").count() > 0, 10)
     snap("page")
     fs = pg.evaluate("() => [document.querySelector('.koyomi-origin p'), document.querySelector('.koyomi-story-part p')].map((e) => e && getComputedStyle(e).fontSize)")
     check("KY7 暦の小さな話は本文と同じ字の大きさ（docs/koyomi.md 3g）", fs[0] is not None and fs[0] == fs[1], json.dumps(fs))
+    # 栞（12/22 渡辺さん決定）：線から、その候の暦の季節の色の紐が下がる
+    o = pg.locator(".koyomi-origin").first
+    o.scroll_into_view_if_needed(); calm()
+    if shots: pg.screenshot(path=os.path.join(shots, f"{W}-origin.png"))
+    r = pg.evaluate("() => { const e = document.querySelector('.koyomi-origin-ribbon'); if (!e) return null; const b = e.getBoundingClientRect(); return { bg: getComputedStyle(e).backgroundColor, w: Math.round(b.width), h: Math.round(b.height) }; }")
+    check("KY11 暦の小さな話に栞（季節の色の紐、細く縦長）", r is not None and not r["bg"].startswith("rgba(0, 0, 0, 0)") and 4 <= r["w"] <= 12 and r["h"] >= 24, json.dumps(r))
+    pg.evaluate("() => document.querySelector('.koyomi-story-sheet').scrollTo({ top: 0 })"); calm()
     w = bar_w()
     check("KY1 候のページの上の糸は横いっぱいに描く（ボタンの中の図の 14px に潰されない）", w >= 200, str(w))
     pg.locator(".koyomi-head .koyomi-bar").click(); calm()

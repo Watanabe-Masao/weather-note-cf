@@ -9,11 +9,12 @@ import { type KoyomiDay, koyomiYear, seasonStarts } from "./koyomiNow";
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
-const SEASONS: SeasonName[] = ["春", "夏", "秋", "冬"];
 
-// 1 年のあらまし（viewBox の単位はほぼ px。390 幅のシートで約 350px に伸びる）。
-const BAND = { w: 360, left: 30, h: 8, label: 12 } as const;
-const BAND_GAP = BAND.h / 2;
+// 1 年のあらまし：暦の季節の帯（上）と気象の季節の帯（下）を、同じ季節どうし斜めの帯でつなぐ（12/22 渡辺さん決定「試し C」。
+// 表と凡例はやめ、始まる日は帯の端に、遅れて始まる日数は斜めの線の横に書く）。viewBox の単位はほぼ px（390 幅のシートで約 360px）。
+const BAND_H = 12;
+// 斜めの帯の高さは帯の 2.5 本分（斜めの線が見分けられ、日数の字が間に入る）
+const BAND = { w: 360, left: 30, h: BAND_H, gap: BAND_H * 2.5, top: 16, label: 12 } as const;
 
 export function YearBand({ year, today }: { year: number; today: string }) {
   const grid = useMemo(() => koyomiYear(year), [year]);
@@ -32,73 +33,56 @@ export function YearBand({ year, today }: { year: number; today: string }) {
     });
     return out;
   };
+  const top = runs("koyomi");
+  const bottom = runs("meteo");
   const starts = seasonStarts(year) ?? [];
   const lo = Math.min(...starts.map((x) => x.ahead));
   const hi = Math.max(...starts.map((x) => x.ahead));
   const ti = idx(today);
-  const y2 = BAND.h * 2 + BAND_GAP;
-  const H = y2 + BAND.label + 4;
+  const y1 = BAND.top + BAND.h; // 上の帯の下の端
+  const y2 = y1 + BAND.gap; // 下の帯の上の端
+  const H = y2 + BAND.h + BAND.label + 4;
   // 答え：早さはどの年も 3〜4 週間（21〜28 日）に収まる（2024〜2027 で 23〜27 日、test/koyomi-now.test.ts）。外れたら日数のまま言う。
   const answer = lo >= 21 && hi <= 28 ? "暦のほうが、3〜4 週間早く次の季節に入ります" : `暦のほうが、${lo}〜${hi} 日早く次の季節に入ります`;
   return (
     <figure className="koyomi-band">
       <p className="koyomi-answer">{answer}</p>
-      <svg viewBox={`0 0 ${BAND.w} ${H}`} role="img" aria-label={`${year} 年の暦の季節と気象の季節。暦では ${lo}〜${hi} 日早く次の季節が始まる`}>
-        <text x={0} y={BAND.h - 0.5} className="koyomi-band-label">暦</text>
-        <text x={0} y={y2 - 0.5} className="koyomi-band-label">気象</text>
-        {runs("koyomi").map((r) => (
-          <rect key={`k${r.from}`} x={x(r.from)} y={0} width={(r.to - r.from) * dw} height={BAND.h} fill={SEASON_VAR[r.s]} />
+      <svg viewBox={`0 0 ${BAND.w} ${H}`} role="img" aria-label={`${year} 年の暦の季節と気象の季節を、季節ごとの斜めの帯でつないだ図。${starts.map((x) => `${x.season}は暦 ${md(x.koyomi)} ${x.term}、気象 ${md(x.meteo)}、${x.ahead} 日`).join("。")}`}>
+        <text x={0} y={y1 - 2} className="koyomi-band-label">暦</text>
+        <text x={0} y={y2 + BAND.h - 2} className="koyomi-band-label">気象</text>
+        {top.map((r) => (
+          <rect key={`k${r.from}`} x={x(r.from)} y={BAND.top} width={(r.to - r.from) * dw} height={BAND.h} fill={SEASON_VAR[r.s]} />
         ))}
-        {runs("meteo").map((r) => (
-          <rect key={`m${r.from}`} x={x(r.from)} y={BAND.h + BAND_GAP} width={(r.to - r.from) * dw} height={BAND.h} fill={SEASON_VAR[r.s]} />
+        {bottom.map((r) => (
+          <rect key={`m${r.from}`} x={x(r.from)} y={y2} width={(r.to - r.from) * dw} height={BAND.h} fill={SEASON_VAR[r.s]} />
         ))}
-        {grid.map((m, mi) => {
-          const i = idx(m[0].date);
+        {/* 同じ季節どうし（上の n 本目と下の n 本目）を斜めの帯で */}
+        {top.map((r, i) => {
+          const m = bottom[i];
+          if (!m || m.s !== r.s) return null;
+          return <polygon key={`j${r.from}`} className="koyomi-band-join" points={`${x(r.from)},${y1} ${x(r.to)},${y1} ${x(m.to)},${y2} ${x(m.from)},${y2}`} fill={SEASON_VAR[r.s]} />;
+        })}
+        {starts.map((s) => {
+          const a = x(idx(s.koyomi));
+          const b = x(idx(s.meteo));
           return (
-            <text key={mi} x={x(i) + 1} y={H - 2} className="koyomi-band-month">
-              {mi + 1}
-            </text>
+            <g key={s.season}>
+              <line x1={a} y1={y1} x2={b} y2={y2} className="koyomi-band-edge" />
+              <text x={a + (b - a) * 0.6 + 4} y={y1 + BAND.gap * 0.6 + 4} className="koyomi-band-days">
+                {s.ahead}日
+              </text>
+              <text x={a} y={BAND.top - 6} className="koyomi-band-date" textAnchor={a > BAND.w - 40 ? "end" : "middle"}>
+                {md(s.koyomi)} {s.term}
+              </text>
+              <text x={b} y={y2 + BAND.h + BAND.label} className="koyomi-band-date" textAnchor="middle">
+                {md(s.meteo)}
+              </text>
+            </g>
           );
         })}
-        {ti >= 0 && <line x1={x(ti) + dw / 2} x2={x(ti) + dw / 2} y1={-1} y2={y2 + 1} className="koyomi-band-today" />}
+        {ti >= 0 && <line x1={x(ti) + dw / 2} x2={x(ti) + dw / 2} y1={BAND.top - 3} y2={y2 + BAND.h + 3} className="koyomi-band-today" />}
       </svg>
-      <figcaption>
-        <span className="koyomi-legend">
-          {SEASONS.map((s) => (
-            <span key={s}>
-              <i style={{ background: SEASON_VAR[s] }} />
-              {s}
-            </span>
-          ))}
-        </span>
-        <span>上＝暦（立春・立夏・立秋・立冬から）、下＝気象（気象庁、3 か月ずつ）</span>
-      </figcaption>
-      {/* 数は答えの根拠として小さく（docs/koyomi.md 4 章 #14）。 */}
-      <table className="koyomi-ahead" aria-label="季節ごとの始まりの日">
-        <thead>
-          <tr>
-            <th scope="col">季節</th>
-            <th scope="col">暦</th>
-            <th scope="col">気象</th>
-            <th scope="col">早さ</th>
-          </tr>
-        </thead>
-        <tbody>
-          {starts.map((x) => (
-            <tr key={x.season}>
-              <th scope="row">
-                <i style={{ background: SEASON_VAR[x.season] }} />
-                {x.season}
-              </th>
-              <td>
-                {md(x.koyomi)} {x.term}
-              </td>
-              <td>{md(x.meteo)}</td>
-              <td className="koyomi-ahead-n">{x.ahead} 日</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <figcaption>同じ季節を、上（暦）から下（気象）へ斜めにつないだ図。数は気象の季節が遅れて始まる日数</figcaption>
       <p className="koyomi-note-why">暦の季節は冬至・春分・夏至・秋分を真ん中に置いて区切り、気象の季節は月で 3 か月ずつ区切ります。物差しが違うので、始まる日も違います。</p>
     </figure>
   );
