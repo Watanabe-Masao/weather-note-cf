@@ -45,7 +45,7 @@ describe("暦のページ", () => {
     expect(k1).toMatch(/^1 /);
     expect(k1).toMatch(/昼の長い 90 日　5\/\d+〜8\/\d+/);
     const g0 = renderPart(KoyomiSheet, at("2026-06-25"));
-    expect(g0).toMatch(/北と南の町の昼を比べる/);
+    expect(g0).toMatch(/札幌と那覇の昼を比べる/);
     expect(g0).not.toMatch(/札幌 \d+時間/);
     expect(renderPart(KoyomiSheet, at("2026-06-25"), go)).toMatch(/札幌 15時間\d+分 那覇 13時間\d+分/);
     expect(renderPart(KoyomiSheet, at("2026-08-10"), go)).toMatch(/夏至から \d+ 分縮んだ（秋分までに \d+ 分）/);
