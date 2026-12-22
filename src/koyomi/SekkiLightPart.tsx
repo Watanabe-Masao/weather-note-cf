@@ -53,12 +53,12 @@ export function SekkiLightPart({ term, light }: { term: string; light: SekkiLigh
   );
 }
 
-/** 扉の終わりの奥付：資料と、情景・計算の断り。 */
+/** 扉の終わりの奥付：資料と、情景・計算の断り（水と空気の扉は、土地の断り）。 */
 export function SekkiLightColophon({ light }: { light: SekkiLight }) {
   return (
     <Colophon
       sources={light.sources}
-      notes={["はじめの景色は、節気のころの光をもとに描いたものです。", "日の出と日の入り、日の沈む向き、影の長さ、日が沈んだあとの薄明の長さは、札幌・東京・高知・那覇で計算して確かめました。"]}
+      notes={light.place ? ["はじめの景色は、ある土地の一場面です。同じころでも、土地によって違います。"] : ["はじめの景色は、節気のころの光をもとに描いたものです。", "日の出と日の入り、日の沈む向き、影の長さ、日が沈んだあとの薄明の長さは、札幌・東京・高知・那覇で計算して確かめました。"]}
       credit={light.art.credit}
     />
   );

@@ -36,7 +36,15 @@ describe("暦の本", () => {
   it("「霜降の1つめの候 ›」で節気の扉：節気の話（霜は霜始降から移した）と 3 つの候", () => {
     const t = renderPart(KouStory, props, (b) => click(b, ".koyomi-story-up", /^霜降の1つめの候/), (b) => b.querySelector(".koyomi-door")?.textContent ?? "");
     expect(t).toMatch(/二十四節気　20 番目\s*霜降\s*そうこう/);
-    expect(t).toMatch(/気温が零度より上でも、葉は凍る/);
+    expect(t).toMatch(/同じ屋根の、朝[\s\S]*氷の張る朝は、もう少し先です。[\s\S]*続きを読む/);
+    expect(t).toMatch(/ある土地の一場面です。/);
+    // 仕組みの話は「続きを読む」のうしろ
+    expect(t).not.toMatch(/気温が零度より上でも、葉は凍る/);
+    const more = renderPart(KouStory, props, (b) => {
+      click(b, ".koyomi-story-up", /^霜降の1つめの候/);
+      click(b, ".koyomi-door-more");
+    }, (b) => b.querySelector(".koyomi-door")?.textContent ?? "");
+    expect(more).toMatch(/気温が零度より上でも、葉は凍る[\s\S]*降っては止む、初時雨/);
     expect(t).toMatch(/霜降の 3 つの候[\s\S]*霜始降[\s\S]*霎時施[\s\S]*楓蔦黄/);
   });
   it("光の一瞬の節気の扉：挿絵・情景・発見・次へ渡す一行・注記。読みものへの入口は冬至だけ", () => {
@@ -78,7 +86,7 @@ describe("暦の本", () => {
   });
   it("候と節気の行き来：候のページの終わりに、移した仕組みの話（節気）への入口。扉の話からは元の候へ戻れる", () => {
     const link = renderPart(KouStory, { ...props, start: "虹始見" }, null, (b) => b.querySelector(".koyomi-sekki-link")?.textContent ?? "");
-    expect(link).toMatch(/^清明の話\s*虹は、太陽を背にして\s*清明の話\s*雨上がりに、ふり返る/);
+    expect(link).toMatch(/^清明の話\s*虹は、太陽を背にして$/);
     const door = renderPart(KouStory, { ...props, start: "虹始見" }, (b) => click(b, ".koyomi-sekki-link button", /太陽を背に/), (b) => b.querySelector(".koyomi-door h2")?.textContent ?? "");
     expect(door).toBe("清明");
     const back = renderPart(KouStory, { ...props, start: "虹始見" }, (b) => {

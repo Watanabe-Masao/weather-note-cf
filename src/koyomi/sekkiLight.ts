@@ -1,11 +1,29 @@
 // 二十四節気の「昼の光の一瞬」（2026-12-22 渡辺さん「その書き方なら重なりにくいですね」、外部レビュー 2 件を反映した第2版）。
 // 全体を貫く主題：光の季節が先に進み、暖かさの季節があとから来る。真昼の日は、冬至に部屋の奥の壁まで届き、立春に床の途中で
 // 止まり、夏至に影が足もとに集まり、立冬からまた奥へ入る。決まり：docs/koyomi.md 3e。
+// 残り 14 の扉は水と空気をたどる：雪まじりの雨 → 雨 → 梅雨 → 湿り気 → 露 → 霜 → 山の向こうの雪。扉の文は約 2 週間ずっと同じで、
+// 一年のいつでも開けるので、「今日」「明日」を使わない。
 //   - 比べたいときは、数を言わず、前に見た同じ場所へ戻る（冬至の壁と立春の畳、冬至の細い道と夏至の足もと、春分と秋分の道の先）。
 //   - 情景（scene）は描写で、資料の写しではない。発見（find）は計算か資料で言えることだけ。turn は次へ渡す一行。
 //   - 日の時刻・影・薄明の数は test/koyomi-sekki-light.test.ts が 4 地点（札幌・東京・高知・那覇）で確かめる。
 //   - 真昼は南中のとき。影は平らな地面の同じ高さの物で比べる。空に明るさが残る時間は市民薄明（太陽の中心が −6°）で確かめた。
-import { JMA_KISETSU_YOGO, JMA_TSUYU_HOKKAIDO, NAO_HAKUMEI, NAO_HIRU, TENKI_KOHARU, WN_GESHI_KAGE, WN_TOJI_KAGE } from "./kouNotes/sources";
+import {
+  IMIDAS_210,
+  JMA_FUKUOKA_SHIMO,
+  JMA_KIDS_FUYU,
+  JMA_KISETSU_YOGO,
+  JMA_TSUYU_HOKKAIDO,
+  JMA_YOGO_KOUSUI,
+  KOYOMI_WIKI_KEICHITSU,
+  METOFFICE_DEW,
+  NAO_HAKUMEI,
+  NAO_HIRU,
+  TENKI_KOHARU,
+  WN_GESHI_KAGE,
+  WN_NIJI_FUYU,
+  WN_SHIO,
+  WN_TOJI_KAGE,
+} from "./kouNotes/sources";
 
 export interface SekkiLight {
   /** 見出し：場所と時だけを示し、発見の答えは言わない。 */
@@ -17,6 +35,8 @@ export interface SekkiLight {
   art: { file: `sekki-${string}`; alt: string; credit: string };
   /** 計算のほかに読んだ資料。計算だけなら空。 */
   sources: readonly string[];
+  /** 水と空気の扉（14）：一つの土地の一場面だと、終わりの注記で断る。無いときは光の扉（計算の断り）。 */
+  place?: true;
 }
 
 export const SEKKI_LIGHT: Readonly<Record<string, SekkiLight>> = {
@@ -60,7 +80,7 @@ export const SEKKI_LIGHT: Readonly<Record<string, SekkiLight>> = {
       "道ばたの草に、新しい緑がまじっています。",
     ],
     find: ["冬のあいだは、左の屋根のうしろに沈んでいました。"],
-    turn: "明日からは、少しずつ、右へ寄っていきます。",
+    turn: "このあとは、少しずつ、右へ寄っていきます。",
     art: { file: "sekki-shunbun", alt: "瓦屋根の家にはさまれた細い道。まっすぐ先の低い空に、沈みかけた日が見える。枯れ草に新しい緑がまじる", credit: "ChatGPT（AI 生成）" },
     sources: [],
   },
@@ -129,5 +149,174 @@ export const SEKKI_LIGHT: Readonly<Record<string, SekkiLight>> = {
     turn: "ここからまた、奥の壁へ向かいます。",
     art: { file: "sekki-ritto", alt: "日の当たる古い石段に、たたんだ上着が置かれている", credit: "ChatGPT（AI 生成）" },
     sources: [TENKI_KOHARU],
+  },
+  // ── ここから 14 は水と空気をたどる（2026-12-22 渡辺さん「第2版で決めて、挿絵へ進む」）。場所は一つの土地の一場面なので、終わりの注記で断る（place）。
+  小寒: {
+    head: "井戸端の朝",
+    scene: [
+      "桶の縁に、薄い氷が張っています。",
+      "汲みあげた水に、手を入れます。",
+    ],
+    find: ["ぬるく感じます。", "夏には、同じ水を、冷たいと感じました。"],
+    turn: "水を切った手が、すぐに冷えていきます。",
+    art: { file: "sekki-shokan", alt: "石の井戸の縁に置いた木の桶。桶の縁に薄い氷が張り、まわりの枯れ草に霜がついている", credit: "ChatGPT（AI 生成）" },
+    sources: [],
+    place: true,
+  },
+  雨水: {
+    head: "袖に落ちた、ひと粒",
+    scene: [
+      "軒先から、屋根の雪解けの水が落ちています。",
+      "そこへ、雨にまじって、白いものが降ってきました。",
+    ],
+    find: ["雪とも雨とも決まらないまま、袖の上で水になります。"],
+    turn: "足もとでは、軒の水が、土に細い筋をつけています。",
+    art: { file: "sekki-usui", alt: "残り雪のある瓦の軒先から、しずくが落ちている。灰色の空から、雨と白い雪片がまじって降る", credit: "ChatGPT（AI 生成）" },
+    sources: [JMA_YOGO_KOUSUI],
+    place: true,
+  },
+  啓蟄: {
+    head: "鉢の下の、土",
+    scene: [
+      "植木鉢を持ちあげると、下の土だけが、黒く湿っています。",
+      "丸まった虫が、ひとつ、動きません。",
+    ],
+    find: ["平安のころの暦は、この節気を「驚蟄」と書きました。"],
+    turn: "鉢を、そっと、元の所へ戻します。",
+    art: { file: "sekki-keichitsu", alt: "傾けた素焼きの植木鉢の下に、黒く湿った丸い土の跡。その中に、丸まった小さな虫が一匹いる", credit: "ChatGPT（AI 生成）" },
+    sources: [KOYOMI_WIKI_KEICHITSU],
+    place: true,
+  },
+  清明: {
+    head: "にわか雨の、あと",
+    scene: [
+      "西の空が明るくなって、残りの雨粒が光っています。",
+      "濡れた草の先まで、日が届きました。",
+    ],
+    find: ["ふり返ると、東の空に、虹がかかっていました。"],
+    turn: "真昼だったら、見つかりませんでした。",
+    art: { file: "sekki-seimei", alt: "にわか雨のあとの野原と小さな川。濡れた草の先が光り、灰色の空に淡い虹がかかっている", credit: "ChatGPT（AI 生成）" },
+    sources: [],
+    place: true,
+  },
+  穀雨: {
+    head: "雨のあがった畑",
+    scene: [
+      "畝のあいだに、細い水たまりが残っています。",
+      "小さな苗が、泥のはねをつけたまま、立っています。",
+    ],
+    find: ["春のはじめの雨には、まだ、白いものがまじっていました。"],
+    turn: "霜よけの布は、畑の隅に、たたんであります。",
+    art: { file: "sekki-kokuu", alt: "雨のあがった畑。畝のあいだに細い水たまりが残り、小さな苗が並ぶ。隅の木の箱に、たたんだ白い布がのっている", credit: "ChatGPT（AI 生成）" },
+    sources: [],
+    place: true,
+  },
+  芒種: {
+    head: "雨の日の台所",
+    scene: [
+      "窓の外は、朝から雨です。",
+      "かごの梅が、きのうより黄色くなっています。",
+    ],
+    find: ["ふたを開けると、壺の塩が、湿って固まっていました。"],
+    turn: "雨の音は、夕方になっても、やみません。",
+    art: { file: "sekki-boshu", alt: "雨のしずくが流れる窓辺に、黄色くなりかけた梅の実を盛ったかごと、ふたをずらした塩の壺", credit: "ChatGPT（AI 生成）" },
+    sources: [WN_SHIO],
+    place: true,
+  },
+  小暑: {
+    head: "雨雲の端",
+    scene: [
+      "朝までの雨がやんで、濡れた道が乾いていきます。",
+      "北の空に、灰色の雲が低く残っています。",
+    ],
+    find: ["ゆうべは、頭の上にありました。"],
+    turn: "まだ、戻ってくる日もあります。",
+    art: { file: "sekki-shosho-natsu", alt: "濡れた所と乾いた所のある田舎の道。空は晴れ、遠くの山の上に灰色の雲が低く残っている", credit: "ChatGPT（AI 生成）" },
+    sources: [],
+    place: true,
+  },
+  大暑: {
+    head: "木の陰の、午後",
+    scene: [
+      "木の陰に入っても、汗が引きません。",
+      "枝の葉は、どれも動きません。",
+    ],
+    find: ["さっき掛けた手ぬぐいが、まだ濡れています。"],
+    turn: "遠くで、低い音が、ひとつしました。",
+    art: { file: "sekki-taisho", alt: "大きな木の枝に掛けた、濡れた白い手ぬぐい。遠くの空に白い雲が立っている", credit: "ChatGPT（AI 生成）" },
+    sources: [],
+    place: true,
+  },
+  立秋: {
+    head: "暦の上の、秋",
+    scene: [
+      "暦では、もう秋です。",
+      "窓の外では、朝から蝉が鳴いています。",
+    ],
+    find: ["同じ暑さの名前が、「残暑」に変わりました。"],
+    turn: "うすい緑だった木の影が、いまは、黒く濃くなっています。",
+    art: { file: "sekki-risshu", alt: "濃い緑のもみじの枝の下に開いた白い本。ページに、葉の影が黒くくっきり落ちている", credit: "ChatGPT（AI 生成）" },
+    sources: [JMA_KISETSU_YOGO],
+    place: true,
+  },
+  処暑: {
+    head: "雲の速い日",
+    scene: [
+      "花の咲いた稲の上を、雲が速く流れていきます。",
+      "納屋の戸には、もう、つっかい棒がしてあります。",
+    ],
+    find: ["立春から数えて、二百十日目。", "風の来るころを、日を数えて待ちます。"],
+    turn: "何ごともなく過ぎた田では、穂が重くなっていきます。",
+    art: { file: "sekki-shosho", alt: "戸に木の棒を当てた古い納屋と、小さな白い花をつけた稲の田。空を薄い雲が流れる", credit: "ChatGPT（AI 生成）" },
+    sources: [IMIDAS_210],
+    place: true,
+  },
+  白露: {
+    head: "雨の降らなかった、朝",
+    scene: [
+      "ゆうべは、よく晴れて、風もありませんでした。",
+      "それなのに、車の屋根が濡れています。",
+    ],
+    find: ["軒の下の自転車は、乾いたままです。"],
+    turn: "日が高くなるころには、もう、跡もありません。",
+    art: { file: "sekki-hakuro", alt: "朝の空の下、車の丸い屋根に、水のつぶが一面についている。うしろは緑の垣根", credit: "ChatGPT（AI 生成）" },
+    sources: [METOFFICE_DEW],
+    place: true,
+  },
+  霜降: {
+    head: "同じ屋根の、朝",
+    scene: [
+      "車の屋根が、うっすらと白くなっています。",
+      "露の朝には、濡れていただけでした。",
+    ],
+    find: ["そばの水たまりは、凍っていません。"],
+    turn: "氷の張る朝は、もう少し先です。",
+    art: { file: "sekki-soko", alt: "白露の絵と同じ車の屋根が、白い霜でおおわれている。垣根の葉は色が変わりはじめている", credit: "ChatGPT（AI 生成）" },
+    sources: [JMA_FUKUOKA_SHIMO],
+    place: true,
+  },
+  小雪: {
+    head: "昼すぎの、北の空",
+    scene: [
+      "山の方から、細かな雨が、風に乗って飛んできます。",
+      "背中には、低い日が当たっています。",
+    ],
+    find: ["その雨の中に、虹が立っていました。"],
+    turn: "風といっしょに、雨ごと通りすぎていきます。",
+    art: { file: "sekki-shosetsu", alt: "枯れ草の野に細かな雨が降り、低い山のふもとから淡い虹が立っている", credit: "ChatGPT（AI 生成）" },
+    sources: [WN_NIJI_FUYU],
+    place: true,
+  },
+  大雪: {
+    head: "よく晴れた、物干し場",
+    scene: [
+      "洗濯物が、冷たい風に揺れています。",
+      "遠くの山の上にだけ、白い雲がかかっています。",
+    ],
+    find: ["厚い靴下まで、昼すぎには乾いていました。"],
+    turn: "あの雲の下では、雪が降っています。",
+    art: { file: "sekki-taisetsu", alt: "よく晴れた空の下、白い布と厚い毛の靴下が風に揺れている。遠くの山なみの上に、白い雲が横に長くかかる", credit: "ChatGPT（AI 生成）" },
+    sources: [JMA_KIDS_FUYU],
+    place: true,
   },
 };

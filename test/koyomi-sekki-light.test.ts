@@ -27,11 +27,17 @@ const sunOf = (ymd: string, [lat, lon]: readonly [number, number]) => {
 };
 
 describe("節気の昼の光の一瞬：文の決まり", () => {
-  it("10 の節気にあり、sekkiNotes と合わせて 24 そろう", () => {
-    expect(Object.keys(SEKKI_LIGHT)).toHaveLength(10);
-    const all = [...new Set([...Object.keys(SEKKI_LIGHT), ...Object.keys(SEKKI_NOTES)])];
-    expect(new Set(all)).toEqual(new Set(SOLAR_TERMS.map((t) => t.ja)));
-    expect(all).toHaveLength(24);
+  it("24 の節気の全部にあり、光の扉が 10、水と空気の扉（place）が 14。14 には続きの話がある", () => {
+    expect(new Set(Object.keys(SEKKI_LIGHT))).toEqual(new Set(SOLAR_TERMS.map((t) => t.ja)));
+    const water = Object.keys(SEKKI_LIGHT).filter((k) => SEKKI_LIGHT[k].place);
+    expect(water).toHaveLength(14);
+    for (const k of water) expect(SEKKI_NOTES[k]?.length, k).toBeGreaterThan(0);
+  });
+  it("挿絵は 24 枚とも別の絵", () => {
+    expect(new Set(Object.values(SEKKI_LIGHT).map((v) => v.art.file)).size).toBe(24);
+  });
+  it("扉の文は約 2 週間ずっと同じで、いつでも開けるので、「今日」「明日」と言わない", () => {
+    for (const [k, v] of Object.entries(SEKKI_LIGHT)) expect([v.head, ...v.scene, ...v.find, v.turn].join(""), k).not.toMatch(/今日|明日|昨日/);
   });
   it("見出しは句点なし、情景 2 行・発見 2 行まで、文は「。」で終わり、℃ や正誤の言葉を書かない。挿絵がある", () => {
     for (const [k, v] of Object.entries(SEKKI_LIGHT)) {
@@ -43,6 +49,32 @@ describe("節気の昼の光の一瞬：文の決まり", () => {
       expect([v.head, ...lines].join(""), k).not.toMatch(/℃|食い違|必ず|絶対|誤り|間違/);
       expect(existsSync(new URL(`../src/koyomi/art/${v.art.file}.webp`, import.meta.url)), k).toBe(true);
     }
+  });
+});
+
+describe("水と空気の扉：文が言っていることの計算", () => {
+  const altAt = (ymd: string, hour: number, [lat, lon]: readonly [number, number]) => {
+    const o = new Observer(lat, lon, 0);
+    // hour は太陽の時刻（南中が 12 時）
+    return SearchHourAngle(Body.Sun, o, (hour + 12) % 24, new Date(`${ymd}T00:00:00+09:00`)).hor.altitude;
+  };
+  const NIJI = 42; // 虹は太陽と反対の方向から約 42 度。日がこれより高いと、地平線の上に出ない
+  it.each(Object.entries(PLACES))("清明「真昼だったら、見つかりませんでした」・小雪「背中には、低い日」：%s", (_, ll) => {
+    for (const d of ["2027-04-05", "2027-04-19"]) {
+      expect(altAt(d, 12, ll), d).toBeGreaterThan(NIJI);
+      expect(altAt(d, 16.5, ll), d).toBeLessThan(NIJI - 10);
+      expect(altAt(d, 16.5, ll), d).toBeGreaterThan(5);
+    }
+    for (const d of ["2026-11-22", "2026-12-06"]) {
+      expect(altAt(d, 14, ll), d).toBeLessThan(NIJI);
+      expect(altAt(d, 14, ll), d).toBeGreaterThan(5);
+    }
+  });
+  it("処暑「立春から数えて、二百十日目」は、処暑の間にある", () => {
+    const day = new Date(Date.parse("2027-02-04T00:00:00Z") + 209 * 86400000).toISOString().slice(0, 10);
+    expect(day).toBe("2027-09-01");
+    expect(solarTermOn("2027-08-23")?.ja).toBe("処暑");
+    expect(solarTermOn("2027-09-08")?.ja).toBe("白露");
   });
 });
 

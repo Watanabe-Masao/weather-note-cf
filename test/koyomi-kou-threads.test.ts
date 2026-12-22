@@ -34,7 +34,10 @@ describe("七十二候の糸", () => {
 describe("節気・いまへ移した話", () => {
   it("移した話は元の候にもう無く、どれにも資料がある", () => {
     const moved = [...Object.values(SEKKI_NOTES).flat(), ...NOW_NOTES];
-    expect(moved.length).toBe(29);
+    // 移したのは 29 節。12/22 に清明の虹 2 つを 1 つに、穀雨の霜 3 つを 1 つに合わせて 26（中身は残した）
+    expect(moved.length).toBe(26);
+    expect(SEKKI_NOTES["清明"][0].text).toMatch(/夕方なら東の空/);
+    expect(SEKKI_NOTES["穀雨"][0].text).toMatch(/急に冷え込む[\s\S]*八十八夜の別れ霜[\s\S]*九十九夜の泣き霜[\s\S]*防霜ファン/);
     for (const p of moved) {
       expect(p.sources.length).toBeGreaterThan(0);
       expect(/℃/.test(p.text)).toBe(false);
