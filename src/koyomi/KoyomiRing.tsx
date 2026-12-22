@@ -18,11 +18,9 @@ import { SEASON_VAR } from "./KoyomiFigures";
 import { kouOf, sunLongitude } from "./kou";
 import { koyomiAskOf } from "./koyomiAsk";
 import { koyomiNow } from "./koyomiNow";
-import mugiArt from "./art/kou-mugi.webp";
-import natsukarekusaArt from "./art/kou-natsukarekusa.webp";
-import sawashikaArt from "./art/kou-sawashika.webp";
-import { KOU_NOTES, type KouNote, kouNoteOf } from "./kouNotes";
+import { KOU_NOTES, kouNoteOf } from "./kouNotes";
 import { KouRow, KouStory, storiesOf } from "./KouStory";
+import { SEKKI_NOTES } from "./sekkiNotes";
 
 const R = { size: 320, r: 128, tick: 6, major: 12, label: 152 } as const;
 const C = R.size / 2;
@@ -58,12 +56,13 @@ const speedWord = (sec: number) => {
   if (a < 100) return `昼は、どんどん${dir}`;
   return `昼は、いちばん速く${dir}`;
 };
-// 下書きの話は本番に出さない（KOU_NOTES_PUBLISHED、scripts/kou-drafts.mjs）。公開のときはこの条件を外す。
-const NO_NOTES: Readonly<Record<string, KouNote>> = {};
-const NOTES = import.meta.env.DEV ? KOU_NOTES : NO_NOTES;
-const ART: Readonly<Record<string, string>> = import.meta.env.DEV ? { "kou-natsukarekusa": natsukarekusaArt, "kou-sawashika": sawashikaArt, "kou-mugi": mugiArt } : {};
+// 挿絵は src/koyomi/art/kou-*.webp を名前で引く（KouNote の art.file）。絵を足しても、ここは書き換えない。
+const ART_FILES = import.meta.glob<string>("./art/kou-*.webp", { eager: true, import: "default" });
+const ART: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(ART_FILES).map(([p, url]) => [p.slice("./art/".length, -".webp".length), url]),
+);
 const stories = storiesOf((name) => {
-  const n = kouNoteOf(name, NOTES);
+  const n = kouNoteOf(name, KOU_NOTES);
   return n ? { name, note: n, art: n.art && ART[n.art.file] } : null;
 });
 const secText = (s: number) => (s < 60 ? `${s} 秒` : `${Math.floor(s / 60)} 分 ${s % 60} 秒`);
@@ -83,7 +82,7 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
   const shift = calendarDays(today, day);
   const ask = useMemo(() => koyomiAskOf(today, station, placeName), [today, station, placeName]);
   const [open, setOpen] = useState(false);
-  const note = kouNoteOf(kou.name, NOTES);
+  const note = kouNoteOf(kou.name, KOU_NOTES);
   // 話は輪の下の押せる行から、読みもののページとして開く（KouStory.tsx）。
   const [story, setStory] = useState(false);
   // 光の帯：今日から 1 年の毎日の昼の延び縮み（秒/日）を、その日の太陽の位置に置く。
@@ -204,7 +203,7 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
         </small>
       </p>
       {note && <KouRow day={day} art={note.art && ART[note.art.file]} onOpen={() => setStory(true)} />}
-      {story && note && <KouStory stories={stories} start={kou.name} today={today} onClose={() => setStory(false)} />}
+      {story && note && <KouStory stories={stories} sekki={SEKKI_NOTES} start={kou.name} today={today} onClose={() => setStory(false)} />}
     </section>
   );
 }

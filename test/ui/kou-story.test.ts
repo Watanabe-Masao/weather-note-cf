@@ -1,0 +1,57 @@
+// @vitest-environment jsdom
+// 暦の本（src/koyomi/KouStory.tsx・KouBook.tsx）：候のページから節気の扉へ上がり、扉から目次へ、目次から候へ（12/22 UI 担当の見本）。
+import { describe, expect, it } from "vitest";
+import { flushSync } from "react-dom";
+import { renderPart } from "../support/renderPart";
+import { KOU_NOTES } from "../../src/koyomi/kouNotes";
+import { SEKKI_NOTES } from "../../src/koyomi/sekkiNotes";
+
+const { KouStory, storiesOf } = (await import(/* @vite-ignore */ `../../src/koyomi/${"KouStory"}.tsx`)) as { KouStory: never; storiesOf: (f: (name: string) => unknown) => unknown[] };
+const stories = storiesOf((name: string) => (KOU_NOTES[name] ? { name, note: KOU_NOTES[name] } : null));
+const props = { stories, sekki: SEKKI_NOTES, start: "霜始降", today: "2026-10-25", onClose: () => {} };
+const click = (body: HTMLElement, sel: string, text?: RegExp): void => {
+  // 1 つの操作の中で続けて押すので、押すたびに描き直す（act は外側でまとめて描くため）。
+  flushSync(() => {
+    ([...body.querySelectorAll(sel)].find((b) => !text || text.test(b.textContent ?? "")) as HTMLElement).click();
+  });
+};
+
+describe("暦の本", () => {
+  it("候のページ：題・見出し・糸の枠・資料。前の候からの一行は糸の枠に", () => {
+    const t = renderPart(KouStory, { ...props, start: "蟋蟀在戸" }, null, (b) => b.querySelector(".koyomi-story")?.textContent ?? "");
+    expect(t).toMatch(/^寒露の3つめの候\s*蟋蟀在戸/);
+    expect(t).toMatch(/壁から、戸口へ/);
+    expect(t).toMatch(/糸　声と音\s*水辺のせきれいから、夜の戸口のこおろぎへ。[\s\S]*鶺鴒鳴[\s\S]*この候[\s\S]*糸はここまで/);
+  });
+  it("「‹ 霜降」で節気の扉：節気の話（霜は霜始降から移した）と 3 つの候", () => {
+    const t = renderPart(KouStory, props, (b) => click(b, ".koyomi-story-nav button", /霜降/), (b) => b.querySelector(".koyomi-door")?.textContent ?? "");
+    expect(t).toMatch(/二十四節気　20 番目\s*霜降\s*そうこう/);
+    expect(t).toMatch(/気温が零度より上でも、葉は凍る/);
+    expect(t).toMatch(/霜降の 3 つの候[\s\S]*霜始降[\s\S]*霎時施[\s\S]*楓蔦黄/);
+  });
+  it("目次：糸を選ぶとその糸の候だけが明るく、候を押すとそのページへ", () => {
+    const dim = renderPart(KouStory, props, (b) => {
+      click(b, ".koyomi-story-nav button", /^目次$/);
+      click(b, ".koyomi-index-chip", /声と音/);
+    }, (b) => [...b.querySelectorAll(".koyomi-index-kou:not([data-dim])")].map((x) => x.querySelector("b")?.textContent).join(","));
+    expect(dim).toBe("雉始雊,黄鶯睍睆,蛙始鳴,寒蝉鳴,鶺鴒鳴,蟋蟀在戸");
+    const t = renderPart(KouStory, props, (b) => {
+      click(b, ".koyomi-story-nav button", /^目次$/);
+      click(b, ".koyomi-index-kou", /虹始見/);
+    }, (b) => b.querySelector(".koyomi-story-head h2")?.textContent ?? "");
+    expect(t).toBe("虹始見");
+  });
+  it("候と節気の行き来：候のページの終わりに、移した仕組みの話（節気）への入口。扉の話からは元の候へ戻れる", () => {
+    const link = renderPart(KouStory, { ...props, start: "虹始見" }, null, (b) => b.querySelector(".koyomi-sekki-link")?.textContent ?? "");
+    expect(link).toMatch(/^清明の話\s*虹は、太陽を背にして\s*清明の話\s*雨上がりに、ふり返る/);
+    const door = renderPart(KouStory, { ...props, start: "虹始見" }, (b) => click(b, ".koyomi-sekki-link button", /太陽を背に/), (b) => b.querySelector(".koyomi-door h2")?.textContent ?? "");
+    expect(door).toBe("清明");
+    const back = renderPart(KouStory, { ...props, start: "虹始見" }, (b) => {
+      click(b, ".koyomi-sekki-link button", /太陽を背に/);
+      click(b, ".koyomi-door-from", /虹始見/);
+    }, (b) => b.querySelector(".koyomi-story-head h2")?.textContent ?? "");
+    expect(back).toBe("虹始見");
+    // 節気へ移した話の無い候には、入口を出さない
+    expect(renderPart(KouStory, { ...props, start: "蟋蟀在戸" }, null, (b) => String(b.querySelector(".koyomi-sekki-link")))).toBe("null");
+  });
+});
