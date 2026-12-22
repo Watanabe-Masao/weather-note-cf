@@ -11,7 +11,8 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { kouOf } from "./kou";
 import { kouIndex, kouSpan, kouStart, ORDER, wrapKou } from "./kouOrder";
 import { KouDays, KouStrip } from "./KouStrip";
-import { KouIndex, SekkiDoor, StoryColophon, ThreadFrame } from "./KouBook";
+import { SekkiDoor, StoryColophon, ThreadFrame } from "./KouBook";
+import { KouIndex } from "./KouIndex";
 import { SekkiLink } from "./SekkiLink";
 import type { KouNote } from "./kouNotes";
 import type { SekkiPart } from "./sekkiNotes";
@@ -42,7 +43,7 @@ export type Story = { name: string; note: KouNote; art?: string };
 
 export function KouStory({ stories, sekki, start, today, onClose }: { stories: readonly Story[]; sekki: Readonly<Record<string, readonly SekkiPart[]>>; start: string; today: string; onClose: () => void }) {
   const [at, setAt] = useState(() => Math.max(0, stories.findIndex((s) => s.name === start)));
-  // 本の中の居場所：候のページ・節気の扉・目次（12/22 UI 担当の見本）。
+  // 本の中の居場所：候のページ・節気の扉・七十二候の糸（12/22 UI 担当の見本）。
   const [view, setView] = useState<{ door: string; all?: boolean } | "index" | null>(null);
   const notes = Object.fromEntries(stories.map((x) => [x.name, x.note]));
   const artOf = (n: string) => stories.find((x) => x.name === n)?.art;
@@ -89,24 +90,24 @@ export function KouStory({ stories, sekki, start, today, onClose }: { stories: r
         </Button>
       ) : view !== "index" ? (
         <Button kind="quiet" onClick={() => show("index")}>
-          <ChevronIcon dir="left" /> 目次
+          <ChevronIcon dir="left" /> 糸
         </Button>
       ) : (
         <span />
       )}
       {view !== "index" && (
         <Button kind="quiet" onClick={() => show("index")}>
-          目次
+          糸
         </Button>
       )}
     </nav>
   );
-  const title = view === "index" ? "七十二候の目次" : <KouStrip index={kouIndex(s.name)} />;
+  const title = view === "index" ? "七十二候の糸" : <KouStrip index={kouIndex(s.name)} />;
   return (
-    <ModalSheet title={title} label={view === "index" ? "七十二候の目次" : `${s.name}の話`} onClose={onClose} className="koyomi-story-sheet">
+    <ModalSheet title={title} label={view === "index" ? "七十二候の糸" : `${s.name}の話`} onClose={onClose} className="koyomi-story-sheet">
       {nav}
       {view === "index" ? (
-        <KouIndex current={s.name} notes={notes} artOf={artOf} onOpen={open} onTerm={(t) => show({ door: t })} />
+        <KouIndex current={s.name} today={today} notes={notes} artOf={artOf} onOpen={open} onTerm={(t) => show({ door: t })} />
       ) : view ? (
         <SekkiDoor key={view.door} term={view.door} all={view.all ?? false} parts={sekki[view.door] ?? []} notes={notes} artOf={artOf} onOpen={open} />
       ) : (

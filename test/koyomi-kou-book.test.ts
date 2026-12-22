@@ -1,6 +1,7 @@
 // 暦の本の組みの決まり（src/koyomi/kouBook.ts）。
 import { describe, expect, it } from "vitest";
-import { onThread, SEKKI_YOMI, sourcesOf, TERMS, threadFrameOf } from "../src/koyomi/kouBook";
+import { onThread, reachWords, SEKKI_YOMI, sourcesOf, TERM_SEASON, TERMS, threadFrameOf, threadReach } from "../src/koyomi/kouBook";
+import { KOU_THREADS } from "../src/koyomi/kouThreads";
 import { KOU_NOTES } from "../src/koyomi/kouNotes";
 
 describe("暦の本の組み", () => {
@@ -29,9 +30,26 @@ describe("暦の本の組み", () => {
       expect(f.thread.kou.indexOf(prev)).toBeLessThan(f.thread.kou.indexOf(name));
     }
   });
-  it("目次の糸の選び", () => {
+  it("七十二候の糸の選び", () => {
     expect(onThread(null, "霜始降")).toBe(true);
     expect(onThread("koe", "蛙始鳴")).toBe(true);
     expect(onThread("koe", "霜始降")).toBe(false);
+  });
+  it("糸の範囲は画面の順（小寒から）で言う：年をまたぐ獣と魚は「大雪から冬至まで」", () => {
+    const of = (id: string) => reachWords(threadReach(KOU_THREADS.find((t) => t.id === id)!));
+    expect(of("kemono")).toBe("大雪から冬至まで");
+    expect(of("koe")).toBe("小寒から寒露まで");
+    for (const t of KOU_THREADS) {
+      const r = threadReach(t);
+      expect(new Set(r.kou)).toEqual(new Set(t.kou));
+      expect(TERMS.findIndex((x) => x.term === r.from)).toBeLessThanOrEqual(TERMS.findIndex((x) => x.term === r.to));
+    }
+  });
+  it("糸の頭の挿絵の候は、その糸に乗る候", () => {
+    for (const t of KOU_THREADS) expect([t.id, t.kou.includes(t.face)]).toEqual([t.id, true]);
+  });
+  it("節気ごとの暦の季節：立春・立夏・立秋・立冬から切り替わる", () => {
+    const at = (term: string) => TERM_SEASON[TERMS.findIndex((t) => t.term === term)];
+    expect([at("小寒"), at("大寒"), at("立春"), at("穀雨"), at("立夏"), at("立秋"), at("霜降"), at("立冬"), at("冬至")]).toEqual(["冬", "冬", "春", "春", "夏", "秋", "秋", "冬", "冬"]);
   });
 });

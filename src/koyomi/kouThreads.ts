@@ -6,8 +6,10 @@
 export interface KouThread {
   id: string;
   name: string;
-  /** 目次の線の上に置く 1 字の名前。 */
+  /** 糸の頭に置く 1 字の名前。 */
   mark: string;
+  /** 糸の頭に小さな丸で置く挿絵の候（kou のうちの 1 つ。12/22 渡辺さん「もの寂しい」→ 糸の頭にその糸の絵）。 */
+  face: string;
   /** 糸の中で、何が少しずつ移っていくか（制作側のための一言。画面の文ではない）。 */
   moves: string;
   /** 冬至の初候から数えた順の候の名前。 */
@@ -18,6 +20,7 @@ export const KOU_THREADS: readonly KouThread[] = [
   {
     id: "mizu",
     mark: "水",
+    face: "水沢腹堅",
     name: "水と氷",
     moves: "土の下の泉から、張りつめる氷、ゆるむ氷、潤う土へ。冬には、土の中の水がまた凍る",
     kou: ["水泉動", "水沢腹堅", "東風解凍", "魚上氷", "土脉潤起", "地始凍"],
@@ -25,6 +28,7 @@ export const KOU_THREADS: readonly KouThread[] = [
   {
     id: "koe",
     mark: "声",
+    face: "雉始雊",
     name: "声と音",
     moves: "冬の野の雉から春の鶯、夏の蛙とひぐらし、秋の夜のこおろぎへ。鳴く声が、昼の鳥から夜の虫へ移る",
     kou: ["雉始雊", "黄鶯睍睆", "蛙始鳴", "寒蝉鳴", "鶺鴒鳴", "蟋蟀在戸"],
@@ -32,6 +36,7 @@ export const KOU_THREADS: readonly KouThread[] = [
   {
     id: "tori",
     mark: "鳥",
+    face: "玄鳥至",
     name: "鳥の行き来",
     moves: "卵を産みはじめる鶏、巣をつくる雀、来て帰る燕と雁、飛ぶことを覚える鷹の子",
     kou: ["鶏始乳", "雀始巣", "玄鳥至", "鴻雁北", "鷹乃学習", "玄鳥去", "鴻雁来"],
@@ -39,6 +44,7 @@ export const KOU_THREADS: readonly KouThread[] = [
   {
     id: "mushi",
     mark: "虫",
+    face: "菜虫化蝶",
     name: "虫の一年",
     moves: "土の戸をひらいてから、蝶になり、光り、また戸を閉じるまで",
     kou: ["蟄虫啓戸", "菜虫化蝶", "蚯蚓出", "蚕起食桑", "蟷螂生", "腐草為蛍", "蟄虫坏戸"],
@@ -46,6 +52,7 @@ export const KOU_THREADS: readonly KouThread[] = [
   {
     id: "hana",
     mark: "花",
+    face: "桜始開",
     name: "花と実",
     moves: "雪間のふきのとうから、春の桃と桜、夏の水辺の花、秋の綿と菊、冬の庭の水仙と橘まで",
     kou: [
@@ -56,6 +63,7 @@ export const KOU_THREADS: readonly KouThread[] = [
   {
     id: "me",
     mark: "芽",
+    face: "乃東生",
     name: "芽と草",
     moves: "冬至に芽を出した草が、夏至に枯れて見えるまで。地面から伸びていくもの",
     kou: ["乃東生", "芹乃栄", "草木萌動", "葭始生", "竹笋生", "乃東枯", "半夏生"],
@@ -63,6 +71,7 @@ export const KOU_THREADS: readonly KouThread[] = [
   {
     id: "ta",
     mark: "田",
+    face: "禾乃登",
     name: "田畑の一年",
     moves: "雪の下の麦から、苗、麦の刈り入れ、田植えの区切り、稲の実り、水を落とす田まで",
     kou: ["雪下出麦", "霜止出苗", "麦秋至", "半夏生", "禾乃登", "水始涸"],
@@ -70,6 +79,7 @@ export const KOU_THREADS: readonly KouThread[] = [
   {
     id: "kemono",
     mark: "獣",
+    face: "熊蟄穴",
     name: "獣と魚",
     moves: "冬の林と山と川の、大きな生き物",
     kou: ["麋角解", "熊蟄穴", "鱖魚群"],
@@ -77,6 +87,7 @@ export const KOU_THREADS: readonly KouThread[] = [
   {
     id: "sora",
     mark: "空",
+    face: "虹始見",
     name: "空の便り",
     moves: "霞・雷・虹・霧・露・霜・時雨・北風。候では見えた一瞬だけを語り、仕組みは節気の話へ渡す",
     kou: [

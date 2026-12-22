@@ -1,7 +1,9 @@
-// 暦の本の組み（目次・節気の扉・候のページの終わり）で使う、画面によらない決まり（docs/koyomi.md 3d、12/22 UI 担当の見本
+// 暦の本の組み（七十二候の糸・節気の扉・候のページの終わり）で使う、画面によらない決まり（docs/koyomi.md 3d、12/22 UI 担当の見本
 // koyomi-head/暦の骨組み_見本_目次・節気の扉・候のページ_navy.png）。
 import type { KouNote } from "./kouNotes";
-import { ORDER } from "./kouOrder";
+import type { SeasonName } from "../../shared/seasonCalendar";
+import { kouIndex, ORDER } from "./kouOrder";
+import { SEASON_START_TERM } from "./koyomiNow";
 import { KOU_THREADS, type KouThread, threadsOf, receivedFrom } from "./kouThreads";
 
 /** 二十四節気の読み（小寒から）。 */
@@ -32,5 +34,26 @@ export function threadFrameOf(name: string): { thread: KouThread; prev: string |
   return { thread, prev: receivedFrom(thread, name), next: thread.kou[i + 1] ?? null };
 }
 
-/** 目次で、選んだ糸に乗る候か（null はすべて）。 */
+/** 七十二候の糸で、選んだ糸に乗る候か（null はすべて）。 */
 export const onThread = (id: string | null, name: string): boolean => id === null || (KOU_THREADS.find((t) => t.id === id)?.kou.includes(name) ?? false);
+
+/**
+ * 糸の候を、画面の順（小寒の初候から）に並べ、最初と最後の節気を添える。
+ * KOU_THREADS の kou は冬至の初候から並ぶので、そのまま端を読むと「冬至から大雪まで」のように画面と逆になる（12/22 実機）。
+ */
+export function threadReach(t: KouThread): { kou: string[]; from: string; to: string } {
+  const kou = [...t.kou].sort((a, b) => kouIndex(a) - kouIndex(b));
+  return { kou, from: ORDER[kouIndex(kou[0])].term, to: ORDER[kouIndex(kou[kou.length - 1])].term };
+}
+
+/** 範囲の言い方：「大雪から冬至まで」。1 つの節気の中だけなら「大雪のうち」。 */
+export const reachWords = (r: { from: string; to: string }): string => (r.from === r.to ? `${r.from}のうち` : `${r.from}から${r.to}まで`);
+
+/** 節気ごとの暦の季節（小寒から）。四立（SEASON_START_TERM）の節気から切り替わる。 */
+export const TERM_SEASON: readonly SeasonName[] = (() => {
+  let now: SeasonName = "冬"; // 小寒・大寒は立冬からの冬
+  return TERMS.map((t) => (now = (Object.keys(SEASON_START_TERM) as SeasonName[]).find((x) => SEASON_START_TERM[x].ja === t.term) ?? now));
+})();
+
+/** 暦の上で季節が始まる節気か（立春・立夏・立秋・立冬）。 */
+export const startsSeason = (term: string): boolean => Object.values(SEASON_START_TERM).some((x) => x.ja === term);

@@ -28,6 +28,8 @@ const ALLOWED: Record<string, number> = {
   "ui/forecastHistory/IssueTable.tsx": 1,
   // 週間天気予報の表：日の列を押す（列そのものを押す、カレンダーと同じ）。
   "ui/forecastHistory/IssueWeek.tsx": 1,
+  // 七十二候の糸：糸の頭（丸い挿絵と 1 字そのものを押す。横になぞっても選ぶので、radio の役の素のボタン。12/22）。
+  "koyomi/KouIndex.tsx": 1,
   "ui/SunTestBoard.tsx": 3,
   "ui/MonthReview.tsx": 6,
   "ui/ModalSheet.tsx": 1,
