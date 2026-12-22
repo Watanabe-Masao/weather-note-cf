@@ -36,6 +36,8 @@ export const MEANINGS: readonly Meaning[] = [
   { id: "period.rainTotal", label: "期間の降水量の合計", op: "agg.sum@1", var: "day.rain", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:sum"], tests: ["test/wpe/agg.test.ts", "test/data/month-agg.test.ts"] },
   { id: "period.sunTotal", label: "期間の日照時間の合計", op: "agg.sum@1", var: "day.sun", rev: 1, movedFrom: ["src/ui/MonthReview.tsx#statsOf:sum"], tests: ["test/wpe/agg.test.ts", "test/data/month-agg.test.ts"] },
   { id: "period.rainDays", label: "雨の日の数（日降水量 1 mm 以上）", op: "agg.count@2", var: "day.rain", params: { value: TH.rainDay.value, below: 0 }, threshold: "rainDay", rev: 2, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
+  // 割合の札（12/22 渡辺さん「10mm以上」）：数えるのは雨の日と同じ演算、線だけが違う。割合は演算にせず、この数えの答えから言葉の層が言う（shared/words/share.ts）。
+  { id: "period.rain10Days", label: "日降水量 10 mm 以上の日の数", op: "agg.count@2", var: "day.rain", params: { value: TH.rain10Day.value, below: 0 }, threshold: "rain10Day", rev: 1, movedFrom: [], tests: ["test/wpe/agg.test.ts", "test/words/share.test.ts"] },
   { id: "period.hot30Days", label: "真夏日の数（最高気温 30℃ 以上）", op: "agg.count@2", var: "day.max", params: { value: TH.midsummerDay.value, below: 0 }, threshold: "midsummerDay", rev: 2, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
   { id: "period.hot25Days", label: "夏日の数（最高気温 25℃ 以上）", op: "agg.count@2", var: "day.max", params: { value: TH.summerDay.value, below: 0 }, threshold: "summerDay", rev: 2, movedFrom: [], tests: ["test/wpe/agg.test.ts"] },
   // 冬日は「未満」の線（12/20 型×要素の表の 3 番目：前は月の概要が自前で数えていた）。

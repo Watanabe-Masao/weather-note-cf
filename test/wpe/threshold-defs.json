@@ -8,6 +8,15 @@
   "kind": "fact",
   "basis": "app"
  },
+ "rain10Day": {
+  "var": "day.rain",
+  "period": "day",
+  "cmp": ">=",
+  "value": 10,
+  "unit": "mm",
+  "kind": "fact",
+  "basis": "external-definition"
+ },
  "calendarRainShown": {
   "var": "day.rain",
   "period": "day",

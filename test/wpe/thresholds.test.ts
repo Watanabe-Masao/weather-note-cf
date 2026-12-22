@@ -18,6 +18,7 @@ describe("判定条件の定義（意味ごとに 1 つ）", () => {
   it("境界の試験：直前・ちょうど・直後（設計審査の表）", () => {
     const cases: [Threshold, number[], boolean[]][] = [
       [TH.rainDay, [0.9, 1.0, 1.1], [false, true, true]],
+      [TH.rain10Day, [9.9, 10.0, 10.1], [false, true, true]],
       [TH.calendarRainShown, [0.9, 1.0, 1.1], [false, true, true]],
       [TH.hourRainLikely, [0.4, 0.5, 0.6], [false, true, true]],
       [TH.summerDay, [24.9, 25.0, 25.1], [false, true, true]],
@@ -39,6 +40,8 @@ describe("判定条件の定義（意味ごとに 1 つ）", () => {
   it("移すだけ：移す前の画面の条件（向き・値）と同じ。値が同じでも意味の違う定義は別の名前（カレンダーの表示と雨の日の数え）", () => {
     const before: Record<keyof typeof TH, [string, number]> = {
       rainDay: [">=", 1],
+      // 12/22 割合の札（10mm以上）で足した新しい定義（移したものではない）
+      rain10Day: [">=", 10],
       calendarRainShown: [">=", 1],
       summerDay: [">=", 25],
       midsummerDay: [">=", 30],

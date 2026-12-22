@@ -49,6 +49,21 @@
    "unit": "mm"
   }
  },
+ "period.rain10Days": {
+  "rev": 1,
+  "op": "agg.count@2",
+  "var": "day.rain",
+  "params": {
+   "value": 10,
+   "below": 0
+  },
+  "threshold": {
+   "id": "rain10Day",
+   "cmp": ">=",
+   "value": 10,
+   "unit": "mm"
+  }
+ },
  "period.hot30Days": {
   "rev": 2,
   "op": "agg.count@2",
