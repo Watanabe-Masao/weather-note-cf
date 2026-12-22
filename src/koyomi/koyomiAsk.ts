@@ -9,7 +9,7 @@ import { solarTimes } from "../../shared/sunTimes";
 import { termsOfYear } from "./koyomiNow";
 
 export type KoyomiAsk =
-  | { kind: "turn"; q: string; a: string; date: string; solstice: "冬至" | "夏至" }
+  | { kind: "turn"; q: string; a: string; date: string; solstice: "冬至" | "夏至"; edge: "rise" | "set" }
   | { kind: "speed"; q: string; a: string };
 
 const SPEED: KoyomiAsk = {
@@ -54,14 +54,14 @@ export function koyomiAskOf(today: string, w: Where, placeName: string): KoyomiA
   if (before && at <= today) {
     const q = winter ? `${sol.ja}はまだなのに、夕方はもう延び始めている？` : `${sol.ja}はまだなのに、朝はもう遅くなり始めている？`;
     const a = `${where}日の${edge === "set" ? "入り" : "出"}がいちばん${most === "min" ? "早かった" : "遅かった"}のは ${md(at)} ごろ。${sol.ja}より前に、もう向きが変わっています。`;
-    return { kind: "turn", q, a, date: at, solstice: sol.ja };
+    return { kind: "turn", q, a, date: at, solstice: sol.ja, edge };
   }
   if (!before && at >= today) {
-    // 当日は「過ぎた」と言わない（12/22 暦のページ UI の見直し。言い回しは仮で、渡辺さんの返事待ち）
+    // 当日は「過ぎた」と言わない（12/22 暦のページ UI の見直し 7、渡辺さん「おすすめ通り」で「迎えたのに」）
     const past = today === sol.date ? "を迎えたのに" : "を過ぎたのに";
     const q = winter ? `${sol.ja}${past}、朝はまだ遅くなる？` : `${sol.ja}${past}、夕方はまだ延びる？`;
     const a = `${where}日の${edge === "set" ? "入り" : "出"}がいちばん${most === "min" ? "早くなる" : "遅くなる"}のは ${md(at)} ごろ。${sol.ja}のあとも、しばらく続きます。`;
-    return { kind: "turn", q, a, date: at, solstice: sol.ja };
+    return { kind: "turn", q, a, date: at, solstice: sol.ja, edge };
   }
   return SPEED;
 }

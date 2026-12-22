@@ -50,8 +50,10 @@
 .koyomi-index-lanes b[data-now] { box-shadow: 0 0 0 var(--stroke-focus) var(--surface-overlay), 0 0 0 calc(var(--stroke-focus) + var(--stroke-select)) var(--ink-primary); }
 
 /* 季節の境目：細い線と季節の字だけ（地の色は変えない） */
-.koyomi-index-season { display: flex; align-items: baseline; gap: var(--space-3); margin: var(--space-6) 0 0 var(--koyomi-text-left); padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--koyomi-season); font-size: var(--size-xs); color: var(--ink-secondary); }
-.koyomi-index-season b { color: var(--koyomi-season); font-size: var(--size-sm); font-weight: var(--weight-bold); }
+.koyomi-index-season { display: flex; align-items: baseline; gap: var(--space-3); margin: var(--space-6) 0 0 var(--koyomi-text-left); padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-xs); color: var(--ink-secondary); }
+/* 季節の色は、栞と同じ形の小さな印だけ（字には使わない、見直し 18） */
+.koyomi-index-ribbon { align-self: flex-start; flex: none; width: var(--space-3); height: var(--space-7); margin-top: calc(-1 * var(--space-2)); background: var(--koyomi-season); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
+.koyomi-index-season b { color: var(--ink-primary); font-size: var(--size-sm); font-weight: var(--weight-bold); }
 
 /* 節気の行（章の扉へ） */
 .koyomi-index-term { position: relative; padding-top: var(--space-4); }

@@ -9,7 +9,7 @@
 import type { CSSProperties, PointerEvent } from "react";
 import { useMemo, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
-import { latLonOf, type Where } from "../../shared/dayParts";
+import { clockOf, latLonOf, type Where } from "../../shared/dayParts";
 import { koyomiSeasonOf } from "../../shared/koyomiSeason";
 import { calendarDays, SOLAR_TERMS } from "../../shared/solarTerms";
 import { solarTimes } from "../../shared/sunTimes";
@@ -21,6 +21,8 @@ import { koyomiNow } from "./koyomiNow";
 import { KOU_NOTES, kouNoteOf } from "./kouNotes";
 import { KouRow, KouStory, storiesOf } from "./KouStory";
 import { SEKKI_NOTES } from "./sekkiNotes";
+import { ORDER } from "./kouOrder";
+import type { View } from "./kouTrail";
 
 const R = { size: 320, r: 128, tick: 6, major: 12, label: 152 } as const;
 const C = R.size / 2;
@@ -60,6 +62,12 @@ const stories = storiesOf((name) => {
   return n ? { name, note: n, art: n.art && ART[n.art.file] } : null;
 });
 const secText = (s: number) => (s < 60 ? `${s} 秒` : `${Math.floor(s / 60)} 分 ${s % 60} 秒`);
+
+/** 暦の本（候のページ・節気の扉・七十二候の糸）を、扉か糸から開く（もっと知るの節気・糸の入口、見直し 12）。 */
+export function KoyomiBook({ view, today, onClose }: { view: Exclude<View, null>; today: string; onClose: () => void }) {
+  const first = "door" in view ? ORDER.find((k) => k.term === view.door)?.name : kouOf(today).name;
+  return <KouStory stories={stories} sekki={SEKKI_NOTES} start={first ?? kouOf(today).name} startView={view} today={today} onClose={onClose} />;
+}
 
 export function KoyomiRing({ today, station, placeName }: { today: string; station: Where; placeName: string }) {
   const [view, setView] = useState<string | null>(null);
@@ -107,23 +115,45 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
     if (ask.kind === "speed") setOpen(true);
   };
   const reveal = () => {
-    setOpen((o) => !o);
-    if (ask.kind === "turn") setView((v) => (v ? null : ask.date));
+    setOpen(true);
+    if (ask.kind === "turn") setView(ask.date);
   };
+  const back = () => {
+    setOpen(false);
+    setView(null);
+  };
+  const edge = ask.kind === "turn" ? ask.edge : "rise";
+  const edgeName = edge === "rise" ? "日の出" : "日の入り";
+  const edgeAt = (d: string) => clockOf(Math.round(solarTimes(d, latLonOf(station).lat, latLonOf(station).lon)[edge]));
+  const edgeLine = view ? `${edgeName} ${edgeAt(day)}（今日は ${edgeAt(today)}）` : `${edgeName} ${edgeAt(today)}`;
   const tone = season.kind === "ok" ? SEASON_VAR[season.season] : "var(--ink-secondary)";
   const next = now.kind === "ok" ? now.next : null;
   const untilNext = next?.date ? calendarDays(day, next.date) : null;
 
   return (
     <section className="koyomi-ring" aria-label="一年の輪と今日の太陽" style={{ "--koyomi-tone": tone } as CSSProperties} data-moving={view ? "" : undefined}>
+      {/* 問いは読む文。押す所は下の丸いボタン 1 つ（12/22 暦のページ UI の見直し 1・2、渡辺さん「おすすめ通り」）。
+          押したあと、答えはボタンのあった所に同じ高さで出し、横に「今日へ戻す」。 */}
       <div className="koyomi-ask">
         <p className="koyomi-ask-kind">今日の問い</p>
-        <Button kind="quiet" className="koyomi-ask-q" aria-expanded={open} onClick={reveal}>
+        <h3 className="koyomi-ask-q">
           {ask.q.split("、").map((part, i, all) => (
             <span key={i}>{i < all.length - 1 ? `${part}、` : part}</span>
           ))}
-        </Button>
-        {open ? <p className="koyomi-ask-a">{ask.a}</p> : <p className="koyomi-ask-hint">{ask.kind === "turn" ? "押すと、太陽がその日へ動きます" : "輪をなぞって、光の帯の太さを見てみましょう"}</p>}
+        </h3>
+        {open ? (
+          <p className="koyomi-ask-a">
+            {ask.a}
+            <Button kind="quiet" className="koyomi-ask-back" onClick={back}>
+              今日へ戻す
+            </Button>
+          </p>
+        ) : (
+          <Button kind="secondary" className="koyomi-ask-go" aria-expanded={false} onClick={reveal}>
+            <span className="koyomi-ask-dot" aria-hidden />
+            {ask.kind === "turn" ? "太陽を動かして確かめる" : "光の帯で確かめる"}
+          </Button>
+        )}
       </div>
       <div className="koyomi-ring-stage">
         <svg
@@ -171,11 +201,22 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
               </text>
             );
           })}
+          {/* 動かしたあとも今日の位置に白い輪を残す（見直し 5）：動かした日との離れ具合が見える */}
+          {view && <circle cx={pt(L0, R.r)[0]} cy={pt(L0, R.r)[1]} r={5} className="koyomi-ring-today" />}
           <g className="koyomi-ring-sun" style={{ transform: `rotate(${L - L0}deg)` }}>
             <circle cx={pt(L0, R.r)[0]} cy={pt(L0, R.r)[1]} r={22} fill="url(#koyomi-sun-glow)" />
             <circle cx={pt(L0, R.r)[0]} cy={pt(L0, R.r)[1]} r={8} className="koyomi-ring-sun-disc" />
           </g>
         </svg>
+        {/* 光の帯の名前（見直し 4）。冬至から夏至へ（左回り）が延びる側、夏至から冬至が縮む側 */}
+        {/* 縦書き（writing-mode）は字体によって字が重なるので、1 字ずつ縦に積む */}
+        {(["昼が延びる", "昼が縮む"] as const).map((w, i) => (
+          <span key={w} className={i === 0 ? "koyomi-ring-side is-grow" : "koyomi-ring-side"} aria-hidden>
+            {[...w].map((c, j) => (
+              <i key={j}>{c}</i>
+            ))}
+          </span>
+        ))}
         <div className="koyomi-ring-center" aria-live="polite">
           <p className="koyomi-ring-date">
             {md(day)}（{wd(day)}）{shift !== 0 && <span>{shift > 0 ? `${shift} 日後` : `${-shift} 日前`}</span>}
@@ -195,6 +236,8 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
         <small>
           {placeName}　{Math.floor(len / 60)}時間{Math.floor(len % 60)}分（前の日より{diffSec === 0 ? "ほぼ同じ" : ` ${secText(Math.abs(diffSec))}${diffSec > 0 ? "長い" : "短い"}`}）
         </small>
+        {/* 問いの根拠を数で（見直し 3）。差は分の引き算だとずれるので、時刻を 2 つ並べる */}
+        <small className="koyomi-ring-edge">{edgeLine}</small>
       </p>
       {note && <KouRow day={day} art={note.art && ART[note.art.file]} onOpen={() => setStory(true)} />}
       {story && note && <KouStory stories={stories} sekki={SEKKI_NOTES} start={kou.name} today={today} onClose={() => setStory(false)} />}

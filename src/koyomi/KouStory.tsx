@@ -43,10 +43,10 @@ export function KouRow({ day, art, onOpen }: { day: string; art?: string; onOpen
 export const storiesOf = (has: (name: string) => Story | null): Story[] => ORDER.map((k) => has(k.name)).filter((x): x is Story => x != null);
 export type Story = { name: string; note: KouNote; art?: string };
 
-export function KouStory({ stories, sekki, start, today, onClose }: { stories: readonly Story[]; sekki: Readonly<Record<string, readonly SekkiPart[]>>; start: string; today: string; onClose: () => void }) {
+export function KouStory({ stories, sekki, start, startView = null, today, onClose }: { stories: readonly Story[]; sekki: Readonly<Record<string, readonly SekkiPart[]>>; start: string; startView?: View; today: string; onClose: () => void }) {
   const [at, setAt] = useState(() => Math.max(0, stories.findIndex((s) => s.name === start)));
   // 本の中の居場所：候のページ・節気の扉・七十二候の糸（12/22 UI 担当の見本）。
-  const [view, setView] = useState<View>(null);
+  const [view, setView] = useState<View>(startView);
   // 戻る道：候・扉・糸のあいだを移るたびに、いた所を積む（決まりは kouTrail.ts）。
   const [trail, setTrail] = useState<Place[]>([]);
   const sheet = () => document.querySelector<HTMLElement>(".koyomi-story-sheet");

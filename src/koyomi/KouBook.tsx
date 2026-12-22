@@ -24,7 +24,7 @@ export function ThreadFrame({ name, note, artOf, onOpen }: { name: string; note:
       <span className="koyomi-thread-cell" data-now>
         {artOf(n) ? <img src={artOf(n)} alt="" width={48} height={48} loading="lazy" decoding="async" /> : <i />}
         <b>{n}</b>
-        <small>この候</small>
+        <small>{ORDER[kouIndex(n)].term}</small>
       </span>
     ) : n ? (
       <Button kind="quiet" className="koyomi-thread-cell" onClick={() => onOpen(n)} aria-label={`${n}の話へ`}>
@@ -40,7 +40,7 @@ export function ThreadFrame({ name, note, artOf, onOpen }: { name: string; note:
     );
   return (
     <section className="koyomi-thread" aria-label={`糸：${f.thread.name}`}>
-      <small className="koyomi-thread-chip">糸　{f.thread.name}</small>
+      <small className="koyomi-thread-chip">{f.thread.name}の糸</small>
       {note.turn && <p>{note.turn}</p>}
       <div className="koyomi-thread-row">
         {cell(f.prev)}
@@ -132,9 +132,11 @@ export function NextStory({ next, from, today, onGo }: { next: { name: string; a
         <small>
           {wrapKou(kouIndex(next.name) - kouIndex(from)) === 1 ? "次の候" : "次の話"}　{md(kouSpan(next.name, today)[0] ?? today)}から
         </small>
-        <b>
-          {next.name}（{ORDER[kouIndex(next.name)].term}）
-        </b>
+        <b>{next.name}</b>
+        {/* 「麋角解（冬至）」だと読みに見えるので、節気の中の位置と読みを分けて書く（見直し 16） */}
+        <small>
+          {ORDER[kouIndex(next.name)].term} {ORDER[kouIndex(next.name)].part}　{ORDER[kouIndex(next.name)].yomi}
+        </small>
       </span>
       <ChevronIcon dir="right" />
     </Button>
