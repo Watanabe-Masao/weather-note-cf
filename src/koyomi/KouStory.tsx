@@ -1,18 +1,20 @@
 // 七十二候の「候の話」（kouNotes.ts）を読みもののページとして開く（12/22 渡辺さん「進めて磨きをかけて」、UI 担当の見本
 // koyomi-head/候の話_見本_読みもの_navy.png）。決まり：docs/koyomi.md 3b。
 // - 輪のシートの下に「押せる行」（小さな丸い挿絵・節気と候・始まる日・名前と読み・›）。押すとシートの上にもう 1 枚開く。
-// - 上に 72 候の細い目盛りとこの候の点（一年のどこの話か）。題は真ん中に縦に積む（節気 候／名前／読み）。
-// - 挿絵 → 一行目（情景の最初の一文を持ち上げる。新しい言い方は作らない）→ 段 → 線と「暦の小さな話」（文化・歴史）→ 暮らし。
+// - 上にこの候の糸（KouThreadBar.tsx、押すと七十二候の糸へ）と、戻るときは左に「‹ 戻る先」（kouTrail.ts）。題の上の「〇〇の n つめの候 ›」で節気の扉へ。
+// - 挿絵 → 一行目（情景の最初の一文を持ち上げる。新しい言い方は作らない）→ 段 → 節気への入口 → 暦の小さな話 → 糸の枠 → 次の候 → 挿絵の名前と、たたんだ資料・注記。
 // - 横に指を滑らせると前後の話へめくれる。下に次の話の札。話の無い候へはめくらない（出せる話だけ）。
 import { type PointerEvent, useRef, useState } from "react";
 import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
 import { ModalSheet } from "../ui/ModalSheet";
 import { kouOf } from "./kou";
-import { kouIndex, kouSpan, kouStart, ORDER, wrapKou } from "./kouOrder";
-import { KouDays, KouStrip } from "./KouStrip";
-import { SekkiDoor, StoryColophon, ThreadFrame } from "./KouBook";
+import { kouIndex, kouSpan, kouStart, ORDER } from "./kouOrder";
+import { KouDays } from "./KouStrip";
+import { NextStory, OriginTale, SekkiDoor, StoryColophon, ThreadFrame } from "./KouBook";
 import { KouIndex } from "./KouIndex";
+import { BackHead, KouThreadBar, TermBar } from "./KouThreadBar";
+import { backName, isBackTo, type Place, type View } from "./kouTrail";
 import { SekkiLink } from "./SekkiLink";
 import type { KouNote } from "./kouNotes";
 import type { SekkiPart } from "./sekkiNotes";
@@ -44,15 +46,31 @@ export type Story = { name: string; note: KouNote; art?: string };
 export function KouStory({ stories, sekki, start, today, onClose }: { stories: readonly Story[]; sekki: Readonly<Record<string, readonly SekkiPart[]>>; start: string; today: string; onClose: () => void }) {
   const [at, setAt] = useState(() => Math.max(0, stories.findIndex((s) => s.name === start)));
   // 本の中の居場所：候のページ・節気の扉・七十二候の糸（12/22 UI 担当の見本）。
-  const [view, setView] = useState<{ door: string; all?: boolean } | "index" | null>(null);
+  const [view, setView] = useState<View>(null);
+  // 戻る道：候・扉・糸のあいだを移るたびに、いた所を積む（決まりは kouTrail.ts）。
+  const [trail, setTrail] = useState<Place[]>([]);
+  const sheet = () => document.querySelector<HTMLElement>(".koyomi-story-sheet");
+  const toTop = () => sheet()?.scrollTo?.({ top: 0 });
+  const here = (): Place => ({ view, at, top: sheet()?.scrollTop ?? 0 });
+  const leave = () => setTrail((t) => [...t, here()]);
+  const back = () => {
+    const p = trail[trail.length - 1];
+    if (!p) return;
+    setTrail((t) => t.slice(0, -1));
+    setView(p.view);
+    setAt(p.at);
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => sheet()?.scrollTo?.({ top: p.top })); // 描き直したあとに、離れたときの位置へ
+  };
   const notes = Object.fromEntries(stories.map((x) => [x.name, x.note]));
   const artOf = (n: string) => stories.find((x) => x.name === n)?.art;
   const open = (n: string) => {
     const i = stories.findIndex((x) => x.name === n);
     if (i < 0) return;
+    if (isBackTo(trail, i)) return back(); // 扉の「〇〇の候 ›」が一つ前の候を指すとき（kouTrail.ts）
+    leave();
     setView(null);
     setAt(i);
-    document.querySelector(".koyomi-story-sheet")?.scrollTo?.({ top: 0 });
+    toTop();
   };
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const s = stories[at];
@@ -63,11 +81,12 @@ export function KouStory({ stories, sekki, start, today, onClose }: { stories: r
   const go = (i: number) => {
     if (stories.length < 2) return;
     setAt(wrap(i));
-    document.querySelector(".koyomi-story-sheet")?.scrollTo?.({ top: 0 });
+    toTop();
   };
-  const show = (v: { door: string; all?: boolean } | "index") => {
+  const show = (v: Exclude<View, null>) => {
+    leave();
     setView(v);
-    document.querySelector(".koyomi-story-sheet")?.scrollTo?.({ top: 0 });
+    toTop();
   };
   const down = (e: PointerEvent<HTMLElement>) => (swipe.current = { x: e.clientX, y: e.clientY });
   const up = (e: PointerEvent<HTMLElement>) => {
@@ -82,40 +101,32 @@ export function KouStory({ stories, sekki, start, today, onClose }: { stories: r
   const [scene, ...parts] = s.note.parts;
   const [lead, ...sceneRest] = scene.text.split("\n");
 
-  const nav = (
-    <nav className="koyomi-story-nav">
-      {view === null ? (
-        <Button kind="quiet" onClick={() => show({ door: k.term })}>
-          <ChevronIcon dir="left" /> {k.term}
-        </Button>
-      ) : view !== "index" ? (
-        <Button kind="quiet" onClick={() => show("index")}>
-          <ChevronIcon dir="left" /> 糸
-        </Button>
-      ) : (
-        <span />
-      )}
-      {view !== "index" && (
-        <Button kind="quiet" onClick={() => show("index")}>
-          糸
-        </Button>
-      )}
-    </nav>
+  // 上の糸：候のページはこの候の糸、扉は二十四節気。押すと七十二候の糸へ（目盛り・‹ 節気・「糸」の一字の代わり、12/22）。
+  const isIndex = view !== null && "index" in view;
+  const backTo = backName(trail, (i) => stories[i].name);
+  const bar = isIndex ? <span className="koyomi-head-title">七十二候の糸</span> : view && "door" in view ? (
+    <TermBar term={view.door} onOpen={() => show({ index: true, term: view.door })} />
+  ) : (
+    <KouThreadBar name={s.name} onOpen={(thread) => show({ index: true, thread })} />
   );
-  const title = view === "index" ? "七十二候の糸" : <KouStrip index={kouIndex(s.name)} />;
+  const title = (
+    <BackHead backTo={backTo} onBack={back}>
+      {bar}
+    </BackHead>
+  );
   return (
-    <ModalSheet title={title} label={view === "index" ? "七十二候の糸" : `${s.name}の話`} onClose={onClose} className="koyomi-story-sheet">
-      {nav}
-      {view === "index" ? (
-        <KouIndex current={s.name} today={today} notes={notes} artOf={artOf} onOpen={open} onTerm={(t) => show({ door: t })} />
-      ) : view ? (
+    <ModalSheet title={title} label={isIndex ? "七十二候の糸" : `${s.name}の話`} onClose={onClose} className="koyomi-story-sheet">
+      {view && "index" in view ? (
+        <KouIndex thread={view.thread ?? null} focusTerm={view.term} onPick={(thread) => setView({ ...view, thread: thread ?? undefined, term: undefined })} current={s.name} today={today} notes={notes} artOf={artOf} onOpen={open} onTerm={(t) => show({ door: t })} />
+      ) : view && "door" in view ? (
         <SekkiDoor key={view.door} term={view.door} all={view.all ?? false} parts={sekki[view.door] ?? []} notes={notes} artOf={artOf} onOpen={open} />
       ) : (
       <article className="koyomi-story" onPointerDown={down} onPointerUp={up} aria-roledescription="めくれる読みもの">
         <header className="koyomi-story-head">
-          <small>
+          <Button kind="quiet" className="koyomi-story-up" onClick={() => show({ door: k.term })} aria-label={`${k.term}の扉へ`}>
             {k.term}の{["初候", "次候", "末候"].indexOf(k.part) + 1}つめの候
-          </small>
+            <ChevronIcon dir="right" />
+          </Button>
           <h2>{s.name}</h2>
           <span>{k.yomi}</span>
           <KouDays days={kouSpan(s.name, today)} today={today} />
@@ -160,24 +171,12 @@ export function KouStory({ stories, sekki, start, today, onClose }: { stories: r
             )}
           </section>
         ))}
-        {/* ページの終わり：糸の枠 → 暦の小さな話・資料・注記 → 次の候（本の順）。余白で閉じる。 */}
+        {/* ページの終わり：節気の話への入口 → 暦の小さな話（読みもの）→ 糸の枠 → 次の候 → 資料と注記（たたむ）。12/22 */}
         <SekkiLink name={s.name} sekki={sekki} onTerm={(t) => show({ door: t, all: true })} />
+        <OriginTale note={s.note} />
         <ThreadFrame name={s.name} note={s.note} artOf={artOf} onOpen={open} />
+        {next && <NextStory next={next} from={s.name} today={today} onGo={() => go(at + 1)} />}
         <StoryColophon note={s.note} />
-        {next && (
-          <Button kind="quiet" className="koyomi-story-next" onClick={() => go(at + 1)}>
-            {next.art && <img src={next.art} alt="" width={40} height={40} />}
-            <span>
-              <small>
-                {wrapKou(kouIndex(next.name) - kouIndex(s.name)) === 1 ? "次の候" : "次の話"}　{md(kouSpan(next.name, today)[0] ?? today)}から
-              </small>
-              <b>
-                {next.name}（{ORDER[kouIndex(next.name)].term}）
-              </b>
-            </span>
-            <ChevronIcon dir="right" />
-          </Button>
-        )}
       </article>
       )}
     </ModalSheet>
@@ -188,3 +187,4 @@ export function KouStory({ stories, sekki, start, today, onClose }: { stories: r
 const VERSE = "［歌］";
 /** めくる線（px）：指幅の 2 つ分ほど。 */
 const SWIPE_MIN = 56;
+

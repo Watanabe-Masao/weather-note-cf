@@ -3,8 +3,9 @@
 // 決まり：docs/koyomi.md 3d。節気＝空と光、候＝紙と生き物。光の一瞬のある節気の扉には挿絵を置く（2026-12-22 渡辺さんの挿絵 8 枚）。
 import { useState } from "react";
 import { ChevronIcon } from "../ui/icons";
+import { Colophon } from "./Colophon";
 import { Button } from "../ui/kit";
-import { kouIndex, ORDER } from "./kouOrder";
+import { kouIndex, kouSpan, ORDER, wrapKou } from "./kouOrder";
 import { SEKKI_YOMI, sourcesOf, TERMS, threadFrameOf } from "./kouBook";
 import type { KouNote } from "./kouNotes";
 import { SEKKI_LIGHT } from "./sekkiLight";
@@ -49,32 +50,22 @@ export function ThreadFrame({ name, note, artOf, onOpen }: { name: string; note:
   );
 }
 
-/** ページの終わりの奥付：暦の小さな話・資料（番号つき）・注記。 */
-export function StoryColophon({ note }: { note: KouNote }) {
+/** 暦の小さな話：文化と歴史の読みもの。本文に近い重さで置く（裏付けの資料・注記とは分ける、12/22）。 */
+export function OriginTale({ note }: { note: KouNote }) {
   return (
-    <footer className="koyomi-colophon">
-      <section>
-        <h3>暦の小さな話</h3>
-        {note.origin.text.split("\n").map((t) => (
-          <p key={t}>{t}</p>
-        ))}
-      </section>
-      <section>
-        <h3>資料</h3>
-        <ol>
-          {sourcesOf(note).map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ol>
-      </section>
-      <section>
-        <h3>注記</h3>
-        {/* 描写の文（情景の 2 行目から）は資料の写しではない。資料にあるように見せない（2026-12-22 出典の照合 ③）。 */}
-        <p>はじめの景色は、候の名前の意味をもとに描いたものです。</p>
-        {note.art && <p>挿絵：{note.art.credit}</p>}
-      </section>
-    </footer>
+    <section className="koyomi-origin">
+      <h3>暦の小さな話</h3>
+      {note.origin.text.split("\n").map((t) => (
+        <p key={t}>{t}</p>
+      ))}
+    </section>
   );
+}
+
+/** ページの終わりの裏付け：資料（番号つき）と注記。たたんで置く。 */
+export function StoryColophon({ note }: { note: KouNote }) {
+  // 描写の文（情景の 2 行目から）は資料の写しではない。資料にあるように見せない（2026-12-22 出典の照合 ③）。
+  return <Colophon sources={sourcesOf(note)} notes={["はじめの景色は、候の名前の意味をもとに描いたものです。"]} credit={note.art?.credit} />;
 }
 
 /** 節気の扉：一年の 24 の点、題と読み、節気の話（候から移した空と季節の話）、その中の 3 つの候への入口。 */
@@ -86,11 +77,6 @@ export function SekkiDoor({ term, all, parts, notes, artOf, onOpen }: { term: st
   const shown = more ? parts : parts.slice(0, light ? 0 : 1);
   return (
     <article className="koyomi-door">
-      <svg className="koyomi-door-year" viewBox="0 0 240 8" aria-hidden>
-        {TERMS.map((t, j) => (
-          <circle key={t.term} cx={5 + j * (230 / 23)} cy={4} r={j === i ? 3 : 1.5} data-now={j === i || undefined} />
-        ))}
-      </svg>
       <header className="koyomi-door-head">
         <small>二十四節気　{i + 1} 番目</small>
         <h2>{term}</h2>
@@ -128,5 +114,25 @@ export function SekkiDoor({ term, all, parts, notes, artOf, onOpen }: { term: st
       ))}
       {light && <SekkiLightColophon light={light} />}
     </article>
+  );
+}
+
+const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+
+/** ページの下の次の話の札（KouStory.tsx から分けた）。隣の候なら「次の候」、話の無い候を飛ばすなら「次の話」。 */
+export function NextStory({ next, from, today, onGo }: { next: { name: string; art?: string }; from: string; today: string; onGo: () => void }) {
+  return (
+    <Button kind="quiet" className="koyomi-story-next" onClick={onGo}>
+      {next.art && <img src={next.art} alt="" width={40} height={40} />}
+      <span>
+        <small>
+          {wrapKou(kouIndex(next.name) - kouIndex(from)) === 1 ? "次の候" : "次の話"}　{md(kouSpan(next.name, today)[0] ?? today)}から
+        </small>
+        <b>
+          {next.name}（{ORDER[kouIndex(next.name)].term}）
+        </b>
+      </span>
+      <ChevronIcon dir="right" />
+    </Button>
   );
 }
