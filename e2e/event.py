@@ -106,9 +106,12 @@ with sync_playwright() as p:
               abs(si["art"]["w"] / si["art"]["h"] - 4) < 0.25 and si["art"]["w"] > 60 and si["art"]["right"] <= si["left"] and si["head"] == base["head"], (si, base["head"]))
         pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
         sheet = pg.locator(".event-sheet").inner_text() if pg.locator(".event-sheet").count() else ""
+        # 絵の読み込みを待ってから測る（12/22：遅い環境で、読み込む前の大きさ 0 を測って落ちた）。読めない絵なら、待ちきって下の確かめで落ちる。
+        loaded = lambda q: until(pg, lambda: pg.evaluate("(q) => ((document.querySelector(q) || {}).naturalWidth || 0) > 0", q))
+        loaded(".event-sheet img.event-pic")
         pic = pg.evaluate("(() => { const i = document.querySelector('.event-sheet img.event-pic'); return i ? { src: i.getAttribute('src'), w: i.naturalWidth } : null })()")
         # 月のカードの月は画像で持つ（キャンバスのままだと、iPhone で絵本を見て戻ったときに中身が捨てられて月だけ消えた。12/22 実機）。
-        until(pg, lambda: pg.locator(".event-sheet .emc-sky > img.moon-glyph").count() == 1)
+        loaded(".event-sheet .emc-sky > img.moon-glyph")
         check(f"[{theme}] 説明：月のカードの月は画像になっている", pg.evaluate("(() => { const i = document.querySelector('.event-sheet .emc-sky > img.moon-glyph'); return !!i && i.naturalWidth > 0 })()"))
         # 説明の主役は文字の無い四角い絵（11/20 渡辺さん「ロゴ入りをそのまま使うのは下品」）と、名前を大きく。
         check(f"[{theme}] 説明：主役は文字の無い四角い絵と名前（ロゴ入りの帯は出さない）、満月の時刻とあと何時間、月の出入り",
