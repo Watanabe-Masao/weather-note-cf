@@ -12,6 +12,7 @@
 
 import type { Db } from "./accounts";
 import type { Bucket } from "./r2Archive";
+import { auditDailyGaps, type DailyGaps } from "./dailyGaps";
 import { doneOnce } from "./once";
 import { CHART_HOURS } from "../../shared/wxchart";
 
@@ -80,6 +81,8 @@ export type WeeklyAuditResult = {
   /** 毎時の欠けの発見の累計（data_gaps：取り戻せない・後で埋まった、data_absent：気象庁が出していない）。 */
   holes: { source: string; lost: number; recovered: number; absent: number }[];
   r2: { checked: number; missing: string[]; wrongSize: string[] } | null;
+  /** 日ごとの観測の欠け（dailyGaps.ts、12/22）。数えるだけで、historyOk には入れない。これより前の結果には無い。 */
+  dailyGaps?: DailyGaps[];
   latestOk: boolean;
   historyOk: boolean;
   failed: { part: string; message: string }[];
@@ -274,11 +277,15 @@ export async function runWeeklyAudit(db: Db, bucket: Bucket | undefined, now: nu
     return { source, lost: l?.lost ?? 0, recovered: l?.recovered ?? 0, absent: absent.find((x) => x.source === source)?.n ?? 0 };
   });
   const r2 = bucket ? await soft(failed, "R2 の実物", () => checkR2(db, bucket, R2_SAMPLE), null) : null;
+  const dailyGaps = await soft(failed, "日ごとの観測の欠け", () => auditDailyGaps(db, now), []);
+  // 合計（値のある日＋6種類）が予定の日数と合わなければ、数えそこないなので点検の失敗にする。
+  for (const g of dailyGaps) for (const x of g.items) if (x.sum !== g.days) failed.push({ part: "日ごとの観測の欠け", message: `${g.station} ${x.field} の合計が合わない（${x.sum}/${g.days}日）` });
   const result: WeeklyAuditResult = {
     at,
     series,
     holes,
     r2,
+    dailyGaps,
     latestOk: series.every((s) => s.fresh),
     historyOk: series.every((s) => !s.gapCount) && !r2?.missing.length && !r2?.wrongSize.length,
     failed,

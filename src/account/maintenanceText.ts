@@ -1,6 +1,8 @@
 // データの保守の画面を文字にする（「まとめてコピー」「全部コピー」）と、その型・書き方。画面は MaintenanceSheet.tsx。
 // 文字だけの部分を分けたのは、単体テスト（test/maintenance-copy.test.ts）が JSX なしで読めるように。
 
+import { dailyGapLines, type DailyGaps, dailyGapSpan } from "./dailyGapText";
+
 export type Stage = { id: string; name: string; reach: string; lastOk: string | null; waiting: number | null; left: number; available: boolean; needed: boolean; why: string[]; last: { at: string; ok: boolean; detail: string } | null };
 export type Series = { expected: number; kept: number; pendingCount: number; lostCount: number; absentCount?: number; pending: string[]; lost: string[]; absent?: string[] };
 /** 空気のデータ（worker/src/airAudit.ts、11/25）。pending・absent は新しい順に6つまで。 */
@@ -27,6 +29,7 @@ export type Weekly = {
   series: { id: string; name: string; part: string; first: string | null; last: string | null; have: number; missing: number | null; gapCount: number; gaps: { from: string; to: string; n: number | null }[]; ageH: number | null; freshH: number; fresh: boolean; note: string }[];
   holes: { source: string; lost: number; recovered: number; absent: number }[];
   r2: { checked: number; missing: string[]; wrongSize: string[] } | null;
+  dailyGaps?: DailyGaps[];
   latestOk: boolean;
   historyOk: boolean;
   failed: { part: string; message: string }[];
@@ -94,6 +97,7 @@ export function fullText(s: Summary): string {
     }
     if (w.r2) out.push(`・R2 の実物：${w.r2.checked}件中 ${w.r2.checked - w.r2.missing.length - w.r2.wrongSize.length}件そのまま${w.r2.missing.length ? `・無い ${w.r2.missing.join("・")}` : ""}${w.r2.wrongSize.length ? `・大きさが違う ${w.r2.wrongSize.join("・")}` : ""}`);
     if (w.holes.length) out.push(`・毎時の欠けの発見（これまで）：${w.holes.map((h) => `${h.source} 取り戻せない ${h.lost}・後で取り戻した ${h.recovered}・出ていない ${h.absent}`).join("／")}`);
+    for (const g of w.dailyGaps ?? []) out.push(...dailyGapLines(g).map((x) => `・${x}`), ...g.bad.map((b) => `  ${dailyGapSpan(b)}`));
     if (w.failed.length) out.push(`・読めなかった部分：${w.failed.map((f) => `${f.part}（${f.message}）`).join("・")}`);
   }
   if (s.offsite)
