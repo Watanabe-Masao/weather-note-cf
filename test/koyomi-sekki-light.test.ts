@@ -46,12 +46,12 @@ describe("節気の昼の光の一瞬：文が言っていることの計算", (
   });
   it.each(Object.entries(PLACES))("%s で成り立つ", (_, ll) => {
     const s = Object.fromEntries(Object.entries(DAYS).map(([k, d]) => [k, sunOf(d, ll)])) as Record<keyof typeof DAYS, ReturnType<typeof sunOf>>;
-    // 冬至「夏よりずっと長い影」・夏至「いちばん短い影」
+    // 冬至「夏至の六倍より長い影」・夏至「いちばん短い影」
     expect(s.冬至.shadow / s.夏至.shadow).toBeGreaterThan(6);
-    // 大寒「延びた昼は、夕方の側に寄っています」「日の出の時刻は、まだ大きく変わっていません」
+    // 大寒「昼は、おもに夕方の側で延びています」「日の出の時刻は、まだ大きく変わっていません」
     expect(s.大寒.set - s.冬至.set).toBeGreaterThan(19);
     expect(Math.abs(s.大寒.rise - s.冬至.rise)).toBeLessThan(6);
-    // 大寒「夕方にふえた明るさが、朝にも届くころ」＝立春には日の出が早くなっている
+    // 大寒「朝の窓も明るくなりはじめるころ」＝立春には日の出が早くなっている
     expect(s.立春.rise).toBeLessThan(s.大寒.rise - 4);
     // 立春「四分の一ほど短く」
     expect(1 - s.立春.shadow / s.冬至.shadow).toBeGreaterThan(0.2);
