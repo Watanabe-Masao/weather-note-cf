@@ -43,7 +43,7 @@ export type Story = { name: string; note: KouNote; art?: string };
 export function KouStory({ stories, sekki, start, today, onClose }: { stories: readonly Story[]; sekki: Readonly<Record<string, readonly SekkiPart[]>>; start: string; today: string; onClose: () => void }) {
   const [at, setAt] = useState(() => Math.max(0, stories.findIndex((s) => s.name === start)));
   // 本の中の居場所：候のページ・節気の扉・目次（12/22 UI 担当の見本）。
-  const [view, setView] = useState<{ door: string } | "index" | null>(null);
+  const [view, setView] = useState<{ door: string; all?: boolean } | "index" | null>(null);
   const notes = Object.fromEntries(stories.map((x) => [x.name, x.note]));
   const artOf = (n: string) => stories.find((x) => x.name === n)?.art;
   const open = (n: string) => {
@@ -64,7 +64,7 @@ export function KouStory({ stories, sekki, start, today, onClose }: { stories: r
     setAt(wrap(i));
     document.querySelector(".koyomi-story-sheet")?.scrollTo?.({ top: 0 });
   };
-  const show = (v: { door: string } | "index") => {
+  const show = (v: { door: string; all?: boolean } | "index") => {
     setView(v);
     document.querySelector(".koyomi-story-sheet")?.scrollTo?.({ top: 0 });
   };
@@ -108,7 +108,7 @@ export function KouStory({ stories, sekki, start, today, onClose }: { stories: r
       {view === "index" ? (
         <KouIndex current={s.name} notes={notes} artOf={artOf} onOpen={open} onTerm={(t) => show({ door: t })} />
       ) : view ? (
-        <SekkiDoor term={view.door} parts={sekki[view.door] ?? []} notes={notes} artOf={artOf} onOpen={open} />
+        <SekkiDoor key={view.door} term={view.door} all={view.all ?? false} parts={sekki[view.door] ?? []} notes={notes} artOf={artOf} onOpen={open} />
       ) : (
       <article className="koyomi-story" onPointerDown={down} onPointerUp={up} aria-roledescription="めくれる読みもの">
         <header className="koyomi-story-head">
@@ -160,7 +160,7 @@ export function KouStory({ stories, sekki, start, today, onClose }: { stories: r
           </section>
         ))}
         {/* ページの終わり：糸の枠 → 暦の小さな話・資料・注記 → 次の候（本の順）。余白で閉じる。 */}
-        <SekkiLink name={s.name} sekki={sekki} onTerm={(t) => show({ door: t })} />
+        <SekkiLink name={s.name} sekki={sekki} onTerm={(t) => show({ door: t, all: true })} />
         <ThreadFrame name={s.name} note={s.note} artOf={artOf} onOpen={open} />
         <StoryColophon note={s.note} />
         {next && (

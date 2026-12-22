@@ -61,6 +61,13 @@ describe("暦の本", () => {
       click(b, ".koyomi-door-from", /虹始見/);
     }, (b) => b.querySelector(".koyomi-story-head h2")?.textContent ?? "");
     expect(back).toBe("虹始見");
+    // 光の一瞬のある扉は、仕組みの話を「続きを読む」に置く。候の入口から来たときは、選んだ話が初めから出ている
+    const text = (b: HTMLElement) => b.querySelector(".koyomi-door")?.textContent ?? "";
+    const quiet = renderPart(KouStory, { ...props, start: "雷乃発声" }, (b) => click(b, ".koyomi-story-nav button", /春分/), text);
+    expect(quiet).toMatch(/道の先の、日[\s\S]*続きを読む/);
+    expect(quiet).not.toMatch(/もぐりこむ寒冷前線/);
+    expect(renderPart(KouStory, { ...props, start: "雷乃発声" }, (b) => click(b, ".koyomi-sekki-link button", /寒冷前線/), text)).toMatch(/もぐりこむ寒冷前線/);
+    expect(renderPart(KouStory, { ...props, start: "雷乃収声" }, (b) => click(b, ".koyomi-sekki-link button", /雷/), text)).toMatch(/大雪[\s\S]*冬の日本海の雷/);
     // 節気へ移した話の無い候には、入口を出さない
     expect(renderPart(KouStory, { ...props, start: "蟋蟀在戸" }, null, (b) => String(b.querySelector(".koyomi-sekki-link")))).toBe("null");
   });

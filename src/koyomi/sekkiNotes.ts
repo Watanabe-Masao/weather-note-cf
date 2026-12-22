@@ -51,7 +51,7 @@ export const SEKKI_SHORT: Readonly<Record<string, string>> = {
   小雪: "雪が、降りはじめるころ。", 大雪: "雪が、多くなるころ。", 冬至: "一年で、昼がいちばん短い日。",
 };
 
-/** 公開の印。七十二候の話と一緒に 2026-12-22 に公開。ここに話の無い 8 つの節気は sekkiLight.ts が受け持つ。 */
+/** 公開の印。七十二候の話と一緒に 2026-12-22 に公開。ここに話の無い節気は sekkiLight.ts が受け持つ。 */
 export const SEKKI_NOTES_PUBLISHED = true;
 
 export const SEKKI_NOTES: Readonly<Record<string, readonly SekkiPart[]>> = {
@@ -193,14 +193,6 @@ export const SEKKI_NOTES: Readonly<Record<string, readonly SekkiPart[]>> = {
       sources: [METOFFICE_DEW],
     },
   ],
-  秋分: [
-    {
-      from: "雷乃収声",
-      title: "冬の日本海の雷",
-      text: "雷が冬にやむわけではありません。\n冬の雷は、日本海の沿岸で多く観測されます。大陸からの寒気が海で暖められて、雷雲ができるためです。",
-      sources: [JMA_KAMINARI],
-    },
-  ],
   霜降: [
     {
       from: "霜始降",
@@ -230,6 +222,12 @@ export const SEKKI_NOTES: Readonly<Record<string, readonly SekkiPart[]>> = {
       title: "日本海を渡る風",
       text: "冬になると、シベリアや中国大陸から、乾いた非常に冷たい北西の風が吹きます。この冷たい風が、比較的暖かい日本海の上を渡るうちに、雪を降らせる雲が生まれます。\n雪雲は高い山にぶつかって、日本海側の山沿いに多くの雪を降らせます。山を越えて吹き下りるころには、風はすっかり乾き、太平洋側は晴れて乾いた冬になります。同じ季節風が、山を境に、違う冬の景色をつくっています。",
       sources: [JMA_KIDS_FUYU],
+    },
+    {
+      from: "雷乃収声",
+      title: "冬の日本海の雷",
+      text: "雷が冬にやむわけではありません。\n冬の雷は、日本海の沿岸で多く観測されます。大陸からの寒気が海で暖められて、雷雲ができるためです。",
+      sources: [JMA_KAMINARI],
     },
   ],
 };

@@ -68,7 +68,7 @@ export function SekkiLightColophon({ light }: { light: SekkiLight }) {
       <section>
         <h3>注記</h3>
         <p>はじめの景色は、節気のころの光をもとに描いたものです。</p>
-        <p>日の出と日の入り、影の長さ、日が沈んだあとの薄明の長さは、札幌・東京・高知・那覇で計算して確かめました。</p>
+        <p>日の出と日の入り、日の沈む向き、影の長さ、日が沈んだあとの薄明の長さは、札幌・東京・高知・那覇で計算して確かめました。</p>
         <p>挿絵：{light.art.credit}</p>
       </section>
     </footer>
