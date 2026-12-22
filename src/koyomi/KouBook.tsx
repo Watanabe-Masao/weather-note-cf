@@ -1,6 +1,6 @@
 // 暦の本の部品：候のページの終わり（糸の枠・暦の小さな話・資料）、節気の扉、七十二候の目次（12/22 UI 担当の見本
 // koyomi-head/暦の骨組み_見本_目次・節気の扉・候のページ_navy.png、アートディレクター役の「めくり＋糸の一行」）。
-// 決まり：docs/koyomi.md 3d。節気＝空と光（挿絵なし、地にじか置き）、候＝紙と生き物。
+// 決まり：docs/koyomi.md 3d。節気＝空と光、候＝紙と生き物。光の一瞬のある節気の扉には挿絵を置く（2026-12-22 渡辺さんの挿絵 8 枚）。
 import { useState } from "react";
 import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
@@ -8,6 +8,8 @@ import { kouIndex, ORDER } from "./kouOrder";
 import { onThread, SEKKI_YOMI, sourcesOf, TERMS, threadFrameOf } from "./kouBook";
 import type { KouNote } from "./kouNotes";
 import { KOU_THREADS, threadsOf } from "./kouThreads";
+import { SEKKI_LIGHT } from "./sekkiLight";
+import { SekkiLightColophon, SekkiLightPart } from "./SekkiLightPart";
 import { SEKKI_SHORT, type SekkiPart } from "./sekkiNotes";
 
 type ArtOf = (name: string) => string | undefined;
@@ -81,6 +83,7 @@ export function SekkiDoor({ term, parts, notes, artOf, onOpen }: { term: string;
   const i = TERMS.findIndex((t) => t.term === term);
   const [more, setMore] = useState(false);
   const shown = more ? parts : parts.slice(0, 1);
+  const light = SEKKI_LIGHT[term];
   return (
     <article className="koyomi-door">
       <svg className="koyomi-door-year" viewBox="0 0 240 8" aria-hidden>
@@ -94,6 +97,7 @@ export function SekkiDoor({ term, parts, notes, artOf, onOpen }: { term: string;
         <span>{SEKKI_YOMI[term]}</span>
       </header>
       {SEKKI_SHORT[term] && <p className="koyomi-door-short">{SEKKI_SHORT[term]}</p>}
+      {light && <SekkiLightPart key={term} term={term} light={light} />}
       {shown.map((p) => (
         <section key={p.title} className="koyomi-door-part">
           <h3>{p.title}</h3>
@@ -122,6 +126,7 @@ export function SekkiDoor({ term, parts, notes, artOf, onOpen }: { term: string;
           <ChevronIcon dir="right" />
         </Button>
       ))}
+      {light && <SekkiLightColophon light={light} />}
     </article>
   );
 }

@@ -225,8 +225,8 @@
 .koyomi-door-from small { color: var(--ink-tertiary); }
 .koyomi-colophon { margin-top: calc(var(--space-9) * 1.5); padding-top: var(--space-8); border-top: var(--stroke-hair) solid var(--line-soft); }
 .koyomi-colophon section + section { margin-top: var(--space-8); }
-.koyomi-story .koyomi-colophon h3 { margin: 0 0 var(--space-4); font-size: var(--size-xs); font-weight: var(--weight-regular); letter-spacing: 0.15em; color: var(--ink-tertiary); }
-.koyomi-story .koyomi-colophon p, .koyomi-colophon li { margin: 0 0 var(--space-3); font-size: var(--size-xs); line-height: 1.8; color: var(--ink-secondary); }
+.koyomi-story .koyomi-colophon h3, .koyomi-door .koyomi-colophon h3 { margin: 0 0 var(--space-4); font-size: var(--size-xs); font-weight: var(--weight-regular); letter-spacing: 0.15em; color: var(--ink-tertiary); }
+.koyomi-story .koyomi-colophon p, .koyomi-door .koyomi-colophon p, .koyomi-colophon li { margin: 0 0 var(--space-3); font-size: var(--size-xs); line-height: 1.8; color: var(--ink-secondary); }
 .koyomi-colophon ol { margin: 0; padding-left: var(--space-8); }
 .koyomi-door, .koyomi-index { padding: var(--space-4) var(--space-8) calc(var(--space-9) * 3); color: var(--ink-primary); }
 .koyomi-door-year { display: block; width: 100%; height: auto; margin: var(--space-4) 0 var(--space-8); }
@@ -237,9 +237,15 @@
 .koyomi-door-head h2 { margin: 0; font-size: var(--size-title); font-weight: var(--weight-bold); letter-spacing: 0.2em; text-indent: 0.2em; }
 .koyomi-door-head span { font-size: var(--size-sm); color: var(--ink-secondary); }
 .koyomi-door-short { margin: 0 0 var(--space-9); font-size: var(--size-md); line-height: 1.9; color: var(--ink-secondary); text-align: center; }
-.koyomi-door-part h3 { margin: 0 0 var(--space-6); font-size: var(--size-xl); font-weight: var(--weight-bold); line-height: 1.5; }
+.koyomi-door .koyomi-door-part h3 { margin: 0 0 var(--space-6); font-size: var(--size-xl); font-weight: var(--weight-bold); line-height: 1.5; }
 .koyomi-door-part p { margin: 0 0 var(--space-7); font-size: var(--size-md); line-height: 1.9; }
 .koyomi-door-part + .koyomi-door-part { margin-top: var(--space-9); }
+/* 昼の光の一瞬（SekkiLightPart.tsx）：情景と発見の間に一息。次へ渡す一行は、真ん中に静かに置く。 */
+.koyomi-door .koyomi-door-light h3 { letter-spacing: 0.06em; text-align: center; text-wrap: balance; }
+.koyomi-door-find { margin-top: var(--space-9); color: var(--ink-secondary); }
+.koyomi-door-part p.koyomi-door-turn { margin: calc(var(--space-9) * 1.5) 0 0; font-size: var(--size-sm); letter-spacing: 0.06em; text-align: center; text-wrap: balance; color: var(--ink-secondary); }
+.koyomi-door-turn span { display: inline-block; }
+.koyomi-door-turn::before { content: ""; display: block; width: var(--space-8); height: var(--stroke-hair); margin: 0 auto var(--space-7); background: var(--season-light); }
 .btn.quiet.koyomi-door-more { height: auto; padding: 0; font-size: var(--size-sm); font-weight: var(--weight-regular); color: var(--ink-secondary); }
 .koyomi-door-kou { margin: calc(var(--space-9) * 1.5) 0 var(--space-6); padding-top: var(--space-8); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-xs); font-weight: var(--weight-regular); letter-spacing: 0.15em; color: var(--ink-tertiary); }
 .btn.quiet.koyomi-door-row { display: flex; align-items: center; gap: var(--space-6); width: 100%; height: auto; margin-bottom: var(--space-5); padding: var(--space-5) var(--space-7); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--ink-primary); text-align: left; white-space: normal; }

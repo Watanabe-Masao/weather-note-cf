@@ -51,7 +51,7 @@ export const SEKKI_SHORT: Readonly<Record<string, string>> = {
   小雪: "雪が、降りはじめるころ。", 大雪: "雪が、多くなるころ。", 冬至: "一年で、昼がいちばん短い日。",
 };
 
-/** 公開の印。七十二候の話と一緒に 2026-12-22 に公開。話のまだ無い節気（8 つ）の扉は、一言と 3 つの候だけを出す。 */
+/** 公開の印。七十二候の話と一緒に 2026-12-22 に公開。ここに話の無い 8 つの節気は sekkiLight.ts が受け持つ。 */
 export const SEKKI_NOTES_PUBLISHED = true;
 
 export const SEKKI_NOTES: Readonly<Record<string, readonly SekkiPart[]>> = {

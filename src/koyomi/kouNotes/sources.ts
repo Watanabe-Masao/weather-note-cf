@@ -123,3 +123,10 @@ export const WN_MUSHIDASHI = "ウェザーニュース「二十四節気「啓�
 export const WN_NIJI_FUYU = "ウェザーニュース「東北の日本海側で虹　雨雲の隙間に入って出現」（2025-11-23）";
 export const BOTANIC_TACHIBANA = "BOTANIC GARDEN「たちばな（橘）」";
 export const GENDAI_EZOSHIKA = "マネー現代 佐藤圭「ああ、すっきりした！　春になり、角が落ちたばかりのエゾシカ発見！」（2019-04-20）";
+// 二十四節気の「昼の光の一瞬」（sekkiLight.ts）。12/22 に原文で読んだ。
+export const WN_TOJI_KAGE = "ウェザーニュース「今日は1年で最も影が長い「冬至」」（2024-12-21）";
+export const WN_GESHI_KAGE = "ウェザーニュース「今日は一年で最も影が短い「夏至」」（2024-06-21）";
+export const NAO_HIRU = "国立天文台 暦Wiki「昼や夜の長さの季節変化」";
+export const NAO_HAKUMEI = "国立天文台 暦計算室「薄明」";
+export const JMA_TSUYU_HOKKAIDO = "気象庁 日本の気候「盛夏期前の曇・雨天」";
+export const TENKI_KOHARU = "tenki.jp「小春日和とは？正しい使い方・誤った使い方を解説」（2023-11-09）";
