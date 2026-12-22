@@ -7,7 +7,8 @@
 
 /* 上に貼りつく所：一文と、糸の頭。下にぼかしの帯（糸の束の右から。線を隠さない） */
 /* シートの上の帯（.sheet-handle、高さ約 24px、z 2）のすぐ下に貼りつく。地はシートと同じ色 */
-.koyomi-index-head { position: sticky; top: calc(var(--space-9) - var(--space-3)); z-index: 1; margin: 0; padding: var(--space-3) 0 0; background: var(--surface-overlay); }
+/* 上の帯（.msheet-head：押せる高さ＋下の余白）の下に貼りつく */
+.koyomi-index-head { position: sticky; top: calc(var(--space-9) + var(--tap-min)); z-index: 1; margin: 0; padding: var(--space-3) 0 0; background: var(--surface-overlay); }
 .koyomi-index-head::after { content: ""; position: absolute; left: calc(var(--koyomi-text-left) + var(--space-6)); right: 0; top: 100%; height: var(--space-8); background: linear-gradient(var(--surface-overlay), transparent); pointer-events: none; }
 .koyomi-index-sayrow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 32px; margin-bottom: var(--space-2); }
 .koyomi-index-lead { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--space-3); margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); }
