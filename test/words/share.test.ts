@@ -28,7 +28,7 @@ function inputOf(from: string, pat: string): ShareInput {
   const r = aggregateOf("period.rain10Days", ST, days.length === ds.length ? days : withPlan(ds, days), frame, { now: NOW });
   if (!r.result || !("finding" in r.result)) throw new Error(JSON.stringify(r.answer));
   const claim = r.result.finding.claim as unknown as ShareInput["count"];
-  return { meaning: "period.rain10Days", where: ST, from: ds[0]!, to: ds[ds.length - 1]!, name: "10mm以上の雨の日", count: claim, provisional: r.facts?.provisional ?? [] };
+  return { meaning: "period.rain10Days", where: ST, from: ds[0]!, to: ds[ds.length - 1]!, count: claim, provisional: r.facts?.provisional ?? [] };
 }
 /** 行の無い日は、行を null にして予定に残す。 */
 const withPlan = (ds: string[], days: AggDay[]): AggDay[] => ds.map((d) => days.find((x) => x.date === d) ?? ({ date: d, row: null, fixed: true, fetchedAt: FETCHED } as unknown as AggDay));

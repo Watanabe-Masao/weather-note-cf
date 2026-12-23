@@ -10,7 +10,7 @@
 // 今日と明日が同じ予報の量で幅なしなのは X1 の combine が確かめるので、条件を重ねない（重ねると外しても落ちない条件になる）。
 // 「同じ」の日は流れの言葉を持たない（明日と今日の言葉 maxNear が言う）。
 import { addDays } from "../dates";
-import { formatNumber } from "../numbers";
+import { sayNumber, type Slot } from "../said";
 import type { MaxFlowFacts, MaxFlowState } from "../x1/state";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
@@ -45,7 +45,7 @@ const formOf = (i: MaxFlowInput): FormKey | null => {
   if (!v || v.forecastProvisional) return null;
   return v.yesterdayProvisional ? "outlookProvisional" : "outlook";
 };
-const bind = (i: MaxFlowInput): Record<string, string | number> => (i.facts ? { y: formatNumber(i.facts.tomorrowShown, 1) } : {});
+const bind = (i: MaxFlowInput): Record<string, Slot> => (i.facts ? { y: sayNumber(i.facts.tomorrowShown, 1) } : {});
 const rule = (id: string, a: ">" | "<", b: ">" | "<", text: string): WordRule<MaxFlowInput> => ({
   id,
   version: 1,

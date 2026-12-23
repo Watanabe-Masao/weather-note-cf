@@ -9,6 +9,7 @@
 //   弱めるのは予報の部品（「見込み」、予報が確定前の印を持てば言わない）と、速報値を含む続き（「（速報値を含む）」を添える）だけ。
 // 画面にはまだつないでいない（外部レビュー 1 の再レビューのあと）。
 import type { FlowSay } from "../claims/dayFlow";
+import type { Slot } from "../said";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
@@ -45,7 +46,7 @@ const formOf = (i: MaxRunInput): FormKey | null => {
   if (!said(i.grounds.seen) || !i.seen) return null;
   return i.seen.provisional ? "observedProvisional" : "observed";
 };
-const bind = (i: MaxRunInput): Record<string, string | number> => (i.seen ? { n: i.seen.days } : {});
+const bind = (i: MaxRunInput): Record<string, Slot> => (i.seen ? { n: i.seen.days } : {});
 const seenText = (dir: Way, exact: boolean, through: Through) => `${through === "yesterday" ? "昨日まで" : ""}${exact ? "" : "少なくとも"}{n}日間連続で最高気温が${WORD[dir].did}`;
 const aheadText = (dir: Way, rel: Rel, through: Through) => {
   const day = through === "today" ? "明日" : "今日";

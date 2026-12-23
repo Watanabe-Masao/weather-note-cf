@@ -10,6 +10,7 @@ import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { fallbackErrors } from "../../shared/words/fallback";
 import { RAIN_LEAN_BY_ID, RAIN_LEAN_ORDER, RAIN_LEAN_WORDS, RAIN_SHAPE_BY_ID, RAIN_SHAPE_WORDS, rainShapeWords } from "../../shared/words/rainShape";
+import { readSaid } from "../../shared/said";
 import { judgeWord } from "../../shared/words/rule";
 import { hoursOf, sunDaytime } from "../../shared/timeBands";
 import { PATTERNS, patternsOf } from "../../shared/wpe/patterns";
@@ -54,7 +55,7 @@ const shape = (c: Case): RainShape => {
   if (r.kind !== "ok") throw new Error(r.why);
   return r;
 };
-const say = (c: Case) => rainShapeWords(shape(c), { baseDate: DAY }).join("。");
+const say = (c: Case) => rainShapeWords(shape(c), { baseDate: DAY }).map(readSaid).join("。");
 /** s 時から順に並べた量。 */
 const seq = (s: number, ...vs: V[]): Record<number, V> => Object.fromEntries(vs.map((v, i) => [s + i, v]));
 const DAYTIME = hoursOf(sunDaytime(DAY, ST));

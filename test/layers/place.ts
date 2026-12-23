@@ -34,7 +34,7 @@ const FACT = new Set([
   "rainAsOf", "rainNow", "recent", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonWalk", "sky", "skyAngle",
   "skyEvents", "skyHidden", "skyLook", "skyScene", "solarTerms", "stated", "stationPlaces", "storm", "sunLoad", "sunTimes", "timeBands", "types", "typhoon",
   "typhoonForecast", "typhoonMap", "typhoonRecent", "typhoonXml", "usual", "usualRange", "utci", "versions", "weatherCode", "weatherThresholds",
-  "weatherWords", "windDirection", "windowMoon", "wmoWeather", "wxchart",
+  "weatherWords", "windDirection", "windowMoon", "wordNames", "wmoWeather", "wxchart",
 ].map((n) => `shared/${n}.ts`));
 /** worker/src の直下の、取得・保存・知らせのファイル。 */
 const SERVER = new Set([

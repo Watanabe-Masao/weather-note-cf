@@ -6,6 +6,7 @@
 // 「N日に1日」は頻度のように読めるので、言ってよい所を線で限る（SHARE_LINE、12/22 渡辺さんが文の例を見て OK）。
 // 記録の無い日があれば「N日に1日」は言わず「少なくとも」。0 日は、そろったときだけ「一度もなかった」。
 import { roundJma } from "../numbers";
+import { type Said, say } from "../said";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
@@ -21,18 +22,19 @@ export interface CountClaim {
 }
 
 export interface ShareInput {
-  /** 数えの意味（例 period.rain10Days）。 */
+  /** 数えの意味（例 period.rain10Days）。文の主語は COUNTED から引く。 */
   meaning: string;
   where: string;
   /** 期間（予定の日の初めと終わり）。 */
   from: string;
   to: string;
-  /** 数える日の呼び名（例「10mm以上の雨の日」）。文の主語。 */
-  name: string;
   count: CountClaim;
   /** 使った日のうち確定前（速報）の日。 */
   provisional: readonly string[];
 }
+
+/** 数える日の呼び名（文の主語）。ここに無い数えは、言い方を持たないので言わない。 */
+const COUNTED: ReadonlyMap<string, Said> = new Map([["period.rain10Days", say`10mm以上の雨の日`]]);
 
 /** 2 つの分母の割合。確かめられた日が 0 なら among は null。 */
 export function shareOf(c: CountClaim): { among: number | null; whole: { lo: number; hi: number } } {
@@ -58,10 +60,10 @@ const ROUGH = c("rough", "割り切れない（いちばん近い整数にして
 
 const PROV = "（速報値を含む）";
 const forms = (t: string) => ({ observed: t, observedProvisional: [t, PROV].join("") });
-const formOf = (i: ShareInput): FormKey => (i.provisional.length ? "observedProvisional" : "observed");
+const formOf = (i: ShareInput): FormKey | null => (!COUNTED.has(i.meaning) ? null : i.provisional.length ? "observedProvisional" : "observed");
 const evidence = (i: ShareInput) => [`${i.meaning}@${i.where}:${i.from}..${i.to}`];
 const bind = (i: ShareInput) => ({
-  name: i.name,
+  name: COUNTED.get(i.meaning)!,
   n: i.count.n,
   days: i.count.expected,
   used: i.count.used,

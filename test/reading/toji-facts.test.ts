@@ -228,7 +228,7 @@ const SPECS: Record<string, () => string[]> = {
   "札の起点は主文で変わり、札に書く": () => {
     const origins = new Set(SOLSTICE_WORDS.map((r) => r.origin));
     const r = rows.find((x) => x.name === "高知" && x.year === 2026)!;
-    const leads = SOLSTICE_WORDS.map((rule) => String(rule.bind(r.c, { baseDate: r.c.base }).lead));
+    const leads = SOLSTICE_WORDS.map((rule) => String(rule.parts!(r.c, { baseDate: r.c.base }).lead));
     return origins.size === 3 && leads.every((l) => l.endsWith("から今日まで")) ? [] : [`起点 ${[...origins].join("・")}／${leads.join("／")}`];
   },
   // 入口の札（読みものへの入口がある主文）は、どれも夕方の折り返しから数える（「ごろ」の日＝夕方の折り返し、sc-29）。

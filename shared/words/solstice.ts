@@ -74,7 +74,8 @@ const rule = (r: Part): SolsticeRule => ({
   forms: r.forms,
   formOf: r.formOf,
   origin: r.origin,
-  bind: (i) => ({ note: r.note(i), lead: [fromText(r.origin, splitOfOrigin(i, r.origin)), "今日まで"].join(""), speech: splitSpeech(r.origin, splitOfOrigin(i, r.origin)) }),
+  bind: () => ({}),
+  parts: (i) => ({ note: r.note(i), lead: [fromText(r.origin, splitOfOrigin(i, r.origin)), "今日まで"].join(""), speech: splitSpeech(r.origin, splitOfOrigin(i, r.origin)) }),
 });
 
 export const SOLSTICE_WORDS: readonly SolsticeRule[] = [
