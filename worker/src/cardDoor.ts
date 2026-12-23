@@ -10,10 +10,13 @@ import { todayCards } from "./cards/today";
 const IDS: ReadonlySet<string> = new Set(TODAY_CARDS.map((c) => c.id));
 
 /** 札を、送る形にする（外から読むのは試験だけ）。 */
-export const wireOf = (cards: readonly SaidCard[]): CardWire => ({
+export const wireOf = (facts: CardFacts, cards: readonly SaidCard[]): CardWire => ({
+  day: facts.today,
+  station: facts.station,
   cards: cards.map((c) => {
     if (!IDS.has(c.card)) throw new TypeError("札の台帳に無い札");
     return { card: c.card, main: readSaid(c.main), more: c.more.map((s) => readSaid(s)) };
   }),
 });
-export const cardReply = (facts: CardFacts): Response => Response.json(wireOf(todayCards(facts)));
+/** 途中に取り置かせない（日付や観測が変わった後に、前の札を出さない）。取り置くと決めたら、秒数をここに書く。 */
+export const cardReply = (facts: CardFacts): Response => Response.json(wireOf(facts, todayCards(facts)), { headers: { "cache-control": "no-store" } });

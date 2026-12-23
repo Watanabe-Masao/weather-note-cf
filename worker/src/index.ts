@@ -1,6 +1,7 @@
 // Weather Note API. Static files (the app) are served by Workers static assets;
 // only /api/* reaches this code (see wrangler.jsonc).
 
+import { dayOf, stationIdOf } from "../../shared/facts";
 import { cardReply } from "./cardDoor";
 import { handleClientReport } from "./clientErrors";
 import { rainNow, rainTile } from "./rainNow";
@@ -371,7 +372,7 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
 
     // Worker が決めた今日の札（いまは空）。出口（cardDoor.ts）の答えをそのまま返す：ここで札や文を書かない・開かない（test/layers の card.route）。
     case "/api/today-cards":
-      return cardReply({ today, station: findStation(q.get("station")).blockNo });
+      return cardReply({ today: dayOf(today), station: stationIdOf(findStation(q.get("station")).blockNo)! });
     case "/api/sun": {
       const station = findStation(q.get("station"));
       const day = q.get("date");

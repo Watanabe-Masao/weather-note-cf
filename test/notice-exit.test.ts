@@ -2,6 +2,7 @@
 // 型の守りは @ts-expect-error で確かめる（守りがゆるむと、型の確かめ tsc -b がこの行で落ちる）。実行時の守りは expect で確かめる。
 import { describe, expect, it } from "vitest";
 import type { TyphoonState } from "../shared/claims/typhoonNear";
+import { clockOf, type StationId, stationIdOf } from "../shared/facts";
 import { stationNameOf } from "../shared/names";
 import { type Said, readSaid, say, sayNumber } from "../shared/said";
 import { keep, keptText, stated, readState } from "../shared/stated";
@@ -14,15 +15,17 @@ import { sendPush } from "../worker/src/webpush";
 
 const db = {} as Db;
 const place = stationNameOf("47893")!;
-const gale = typhoonDue({ number: "2632", kind: "gale", found_at: 0, detail: '{"kind":"gale","level":1,"at":"2026-11-18T15:00:00+09:00"}' }, undefined, "47893", 0)!;
+const kochi = stationIdOf("47893")!;
+const now = clockOf(Date.parse("2026-11-18T16:00:00+09:00"));
+const gale = typhoonDue({ number: "2632", kind: "gale", found_at: clockOf(Date.parse("2026-11-18T15:00:00+09:00")), detail: '{"kind":"gale","level":1,"at":"2026-11-18T15:00:00+09:00"}' }, undefined, kochi, clockOf(Date.parse("2026-11-18T16:00:00+09:00")))!;
 const cold = "明日の朝は冷え込みます";
 
 describe("ただの文字は、使う人への知らせにならない", () => {
   it("題や本文に文字を入れると、型が合わず、偽っても送る前に落ちる", () => {
     // @ts-expect-error 題がただの文字
-    expect(() => sendToUser(db, "u", { ...testNotice(0), title: cold }, 0)).toThrow(TypeError);
+    expect(() => sendToUser(db, "u", { ...testNotice(now), title: cold }, 0)).toThrow(TypeError);
     // @ts-expect-error 本文がただの文字
-    expect(() => sendToUser(db, "u", { ...testNotice(0), body: cold }, 0)).toThrow(TypeError);
+    expect(() => sendToUser(db, "u", { ...testNotice(now), body: cold }, 0)).toThrow(TypeError);
     expect(() => sendToUser(db, "u", JSON.parse(`{"title":"${cold}","body":"${cold}"}`) as PersonNotice, 0)).toThrow(TypeError);
   });
   it("封をしていない中身は、送る道具が受け取らない", async () => {
@@ -44,7 +47,7 @@ describe("管理者への知らせの題は、決めた種類から選ぶ", () =
 
 describe("どの文にするかは、状態の層が決めた状態だけで選ぶ", () => {
   it("状態を手で書くと、型が合わず、偽っても文になる前に落ちる", () => {
-    const inside = { number: 32, station: "47893", kind: "inside", area: "storm", at: { month: 1, day: 1, weekday: 0, hour: 0 } } as const;
+    const inside = { number: 32, station: kochi, kind: "inside", area: "storm", at: { month: 1, day: 1, weekday: 0, hour: 0 } } as const;
     // @ts-expect-error 状態の層が決めていない状態
     expect(() => typhoonNotice("2632", "gale", inside)).toThrow(TypeError);
     expect(() => typhoonNotice("2632", "gale", JSON.parse(JSON.stringify(gale)) as typeof gale)).toThrow(TypeError);
@@ -72,8 +75,8 @@ describe("say に差し込めるのは、数・名前・Said だけ", () => {
     expect(() => say(cold)).toThrow(TypeError);
     // 状態の中の数や地点の所に文字があっても、文にならない
     const at = { month: 1, day: 1, weekday: 0, hour: 0 } as const;
-    expect(() => typhoonNotice("2632", "gale", stated<TyphoonState>({ number: 32, station: cold, kind: "inside", area: "gale", at }))).toThrow(TypeError);
-    expect(() => typhoonNotice("2632", "gale", stated<TyphoonState>({ number: JSON.parse(`"${cold}"`) as number, station: "47893", kind: "inside", area: "gale", at }))).toThrow(TypeError);
+    expect(() => typhoonNotice("2632", "gale", stated<TyphoonState>({ number: 32, station: cold as StationId, kind: "inside", area: "gale", at }))).toThrow(TypeError);
+    expect(() => typhoonNotice("2632", "gale", stated<TyphoonState>({ number: JSON.parse(`"${cold}"`) as number, station: kochi, kind: "inside", area: "gale", at }))).toThrow(TypeError);
   });
   it("作った文や名前の型をたどって、別の文を作り直せない", () => {
     for (const x of [place, say`文`]) expect(() => Reflect.construct(x.constructor, [cold, cold])).toThrow(TypeError);

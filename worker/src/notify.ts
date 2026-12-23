@@ -8,6 +8,7 @@ import { BAND_ALARMS } from "../../shared/dayParts";
 import type { Said } from "../../shared/said";
 import type { Db, User } from "./accounts";
 import { sendToUser } from "./deliver";
+import { clockOf, stationIdOf } from "../../shared/facts";
 import { reportNotice } from "./notices/person";
 import { newVapidKeys, sendPush, type Subscription, type VapidKeys } from "./webpush";
 
@@ -196,7 +197,7 @@ export async function runSchedule(db: Db, now = Date.now(), send = sendPush): Pr
       const claim = await db.prepare("INSERT OR IGNORE INTO notify_log (user_id, slot, sent_at, devices) VALUES (?, ?, ?, 0)").bind(r.user_id, due.slot, now).run();
       if (!claim.meta.changes) continue;
       const st = await db.prepare("SELECT station FROM reports WHERE user_id = ? AND deleted = 0 ORDER BY at DESC LIMIT 1").bind(r.user_id).first<{ station: string | null }>();
-      const n = await sendToUser(db, r.user_id, reportNotice(due.at, st?.station ?? null), now, send);
+      const n = await sendToUser(db, r.user_id, reportNotice(clockOf(due.at), stationIdOf(st?.station)), now, send);
       await db.prepare("UPDATE notify_log SET devices = ? WHERE user_id = ? AND slot = ?").bind(n, r.user_id, due.slot).run();
       sent += n;
     }

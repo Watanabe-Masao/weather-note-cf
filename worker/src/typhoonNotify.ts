@@ -7,7 +7,7 @@
 // gale entry more than 12 hours old are dropped (kept with devices = -1), not sent late.
 // Weather Note's own reading (「目安」): never worded as JMA's warnings.
 
-import { stationNameOf } from "../../shared/names";
+import { clockOf, stationIdOf } from "../../shared/facts";
 import { keptText } from "../../shared/stated";
 import type { Announcement } from "../../shared/typhoonMap";
 import type { XmlTelegram } from "../../shared/typhoonXml";
@@ -53,7 +53,7 @@ export interface TyphoonNotifySettings {
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** 地点の表にある番号か。 */
-const known = (blockNo: string) => stationNameOf(blockNo) != null;
+const known = (blockNo: string) => stationIdOf(blockNo) != null;
 
 export function checkTyphoonSettings(raw: Record<string, unknown>): TyphoonNotifySettings {
   const station = typeof raw.station === "string" && known(raw.station) ? raw.station : null;
@@ -113,12 +113,14 @@ export async function runTyphoonNotify(db: Db, now = Date.now(), send = sendPush
   ).results;
   if (!people.length) return 0;
   const latest = await latestAnnouncements(db, now);
+  const at = clockOf(now);
   let sent = 0;
   const failed: unknown[] = [];
   for (const p of people) {
-    if (!known(p.station)) continue;
+    const station = stationIdOf(p.station);
+    if (!station) continue;
     for (const [number, a] of latest)
-      for (const seen of typhoonSeen(a, p.station, now))
+      for (const seen of typhoonSeen(a, station, at))
         await db
           .prepare("INSERT OR IGNORE INTO typhoon_notify_log (user_id, number, kind, found_at, detail) VALUES (?, ?, ?, ?, ?)")
           .bind(p.user_id, number, keptText(seen.kind), now, keptText(seen.detail))
@@ -134,7 +136,7 @@ export async function runTyphoonNotify(db: Db, now = Date.now(), send = sendPush
       try {
         // 伝えるか・何を伝えるかは状態の層が決める（もう予報に無い・古い物は null で、印だけ付けて送らない）。
         // 文は印を付ける前に作る：作れない・記録を読めないときは印を付けず、待ちのまま次の回に残す（先に印を付けると、二度と送られない）。
-        const state = typhoonDue(w, latest.get(w.number), p.station, now);
+        const state = typhoonDue({ ...w, found_at: clockOf(w.found_at) }, latest.get(w.number), station, at);
         const notice = state ? typhoonNotice(w.number, w.kind, state) : null;
         // Claim it first: a second run at the same moment finds it taken.
         const claim = await db
