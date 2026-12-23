@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { dayValueClaim } from "../../shared/claims/day";
-import { keyed } from "../../shared/claims/keyText";
+import { claimKeyText, keyed } from "../../shared/claims/keyText";
 import { periodLowDiffClaim, seasonLowFrame } from "../../shared/claims/periodLow";
 import type { Claim } from "../../shared/claims/types";
 import type { WeatherRow } from "../../shared/types";
@@ -203,6 +203,14 @@ describe("R6-05・R5-T20・T21・R5-09 根拠と三値", () => {
     const b = sayOneOf(ALL, MIN_LOW_BY_ID, yday(1.3), BASE);
     expect([a.kind === "accepted" && a.wordId, b.kind === "accepted" && b.wordId]).toEqual(["temp.min.yesterday.record", "temp.min.yesterday.toRecord"]);
     expect(a.kind === "accepted" && b.kind === "accepted" && a.evidence[1] !== b.evidence[1]).toBe(true);
+  });
+  // 根拠の 1 つ目は、渡した主張そのものの鍵の文字（R5-08。12/23 に鍵の文字を受け取る形にしたので、組の取り違えと抜けをここで見つける）。
+  it("根拠の鍵の文字は、その主張の鍵から作った文字", () => {
+    for (const p of Object.values(POS)) {
+      const i = p.in();
+      const r = sayOneOf(ALL, MIN_LOW_BY_ID, i, BASE);
+      expect(r.kind === "accepted" && r.evidence[0]).toBe(claimKeyText(i.claim.key));
+    }
   });
   // R7-03：主張の状態の版。鍵（evidence[0]）が同じでも、保証・採否が変われば evidence[1] が変わる。
   const ev = (i: MinLowInput) => {
