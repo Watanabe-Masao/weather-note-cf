@@ -16,5 +16,8 @@ export interface SaidCard {
 }
 /** 送っている間の形（Said は、送った所でただの文字になる）。 */
 export interface CardWire {
+  /** 札の文の「今日」の日と、札の地点。違う日や別の地点の返事を、端末が描かないために付ける。 */
+  day: string;
+  station: string;
   cards: { card: string; main: string; more: string[] }[];
 }

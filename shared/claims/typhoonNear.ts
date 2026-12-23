@@ -52,15 +52,19 @@ function seenIn(a: Announcement, station: StationId, now: Clock): Seen[] {
   if (ahead.length) out.push({ kind: "warning", first: ahead[0]!, issuedAt: a.issuedAt });
   const level = analysisLevel(a, p.lat, p.lon);
   const at = a.times.find((x) => x.hours === 0)?.validAt;
-  if (level > 0 && at) out.push({ kind: "gale", level: level as 1 | 2, at });
+  if (level > 0 && at && Number.isFinite(Date.parse(at))) out.push({ kind: "gale", level: level as 1 | 2, at });
   return out;
 }
 
-/** 保存した強風域の記録を読む。決めた形でなければ落ちる（呼ぶ側が待ちのまま残し、失敗として記録する）。 */
-function galeOf(detail: string): Gale {
-  const s = JSON.parse(detail) as Partial<Gale> | null;
-  if (s?.kind !== "gale" || (s.level !== 1 && s.level !== 2) || typeof s.at !== "string" || !Number.isFinite(Date.parse(s.at))) throw new TypeError("台風の知らせの、読めない記録");
-  return { kind: "gale", level: s.level, at: s.at };
+/** 保存した強風域の記録を読む。決めた形でなければ null。 */
+function galeOf(detail: string): Gale | null {
+  let s: Partial<Gale> | null;
+  try {
+    s = JSON.parse(detail) as Partial<Gale> | null;
+  } catch {
+    return null;
+  }
+  return s?.kind === "gale" && (s.level === 1 || s.level === 2) && typeof s.at === "string" && Number.isFinite(Date.parse(s.at)) ? { kind: "gale", level: s.level, at: s.at } : null;
 }
 
 /** いちばん新しい発表から見つけたこと（保存する）。 */
@@ -68,6 +72,8 @@ export const typhoonSeen = (a: Announcement, station: StationId, now: Clock): Ty
 
 /**
  * 待っている知らせで、今伝えること。伝えるのをやめる物は null。
+ * 記録は 1 つの台風に 1 行で上書きされないので、読めない記録のときは、いちばん新しい発表から見つけ直す（正しい知らせを失わない）。
+ * そこでも見つからなければ落ちる（呼ぶ側が待ちのまま残し、失敗として記録する）。
  * A warning is told as the latest announcement has it; one no longer forecast, or a stale gale entry, is dropped.
  */
 export function typhoonDue(w: TyphoonWaiting, latest: Announcement | undefined, station: StationId, now: Clock): Stated<TyphoonState> | null {
@@ -76,7 +82,10 @@ export function typhoonDue(w: TyphoonWaiting, latest: Announcement | undefined, 
     const s = latest && seenIn(latest, station, now).find((x) => x.kind === "warning");
     return s?.kind === "warning" ? stated<TyphoonState>({ ...where, kind: "warning", from: dayHour(s.first) }) : null;
   }
-  if (now - w.found_at > GALE_FRESH_MS) return null;
-  const s = galeOf(w.detail);
+  const kept = galeOf(w.detail);
+  const again = kept || !latest ? null : seenIn(latest, station, now).find((x): x is Gale => x.kind === "gale" && now - Date.parse(x.at) <= GALE_FRESH_MS);
+  if (!again && now - w.found_at > GALE_FRESH_MS) return null;
+  const s = kept ?? again;
+  if (!s) throw new TypeError("台風の知らせの、読めない記録");
   return stated<TyphoonState>({ ...where, kind: "inside", area: s.level === 2 ? "storm" : "gale", at: dayHour(Date.parse(s.at)) });
 }

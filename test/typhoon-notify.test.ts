@@ -123,7 +123,8 @@ describe("台風の目安の通知", () => {
     announce(telegram("2026-11-18T05:45:00+09:00", { galeHere: true }));
     await runTyphoonNotify(db, Date.parse("2026-11-18T06:00:00+09:00"), send); // 時間の外：見つけて待つだけ
     db.raw.prepare("UPDATE typhoon_notify_log SET detail = '{' WHERE user_id = 'A'").run(); // A の記録だけ読めなくする
-    await expect(runTyphoonNotify(db, Date.parse("2026-11-18T07:00:00+09:00"), send)).rejects.toThrow(SyntaxError);
+    announce(telegram("2026-11-18T06:30:00+09:00")); // 新しい発表では、もう中にいない（見つけ直せない）
+    await expect(runTyphoonNotify(db, Date.parse("2026-11-18T07:00:00+09:00"), send)).rejects.toThrow(TypeError);
     expect(sent).toHaveLength(1); // B には届く
     expect(log()).toEqual([
       { kind: "gale", devices: null },
@@ -133,19 +134,55 @@ describe("台風の目安の通知", () => {
     expect(await runTyphoonNotify(db, Date.parse("2026-11-18T07:05:00+09:00"), send)).toBe(1); // 次の回に A へ送る
   });
 
-  it("形の違う記録は、知らせにせず待ちのまま残し、失敗として記録に残す（「NaN時の解析」と送らない）", async () => {
+  it("形の違う記録は、いちばん新しい発表から見つけ直して知らせる。見つからなければ待ちのまま残し、失敗として記録に残す（「NaN時の解析」と送らない）", async () => {
     for (const detail of ["{}", "null", '{"kind":"gale"}', '{"kind":"gale","level":2}', '{"kind":"gale","level":2,"at":"きのう"}', '{"kind":"gale","level":3,"at":"2026-11-18T05:45:00+09:00"}', '{"kind":"storm","level":2,"at":"2026-11-18T05:45:00+09:00"}', '{"kind":"warning","first":0,"issuedAt":""}']) {
       const { db, settings, announce, send, sent, log } = await setup();
       settings();
       announce(telegram("2026-11-18T05:45:00+09:00", { galeHere: true }));
       await runTyphoonNotify(db, Date.parse("2026-11-18T06:00:00+09:00"), send); // 時間の外：見つけて待つだけ
       db.raw.prepare("UPDATE typhoon_notify_log SET detail = ?").run(detail);
+      announce(telegram("2026-11-18T06:30:00+09:00")); // もう中にいない
       await expect(runTyphoonNotify(db, Date.parse("2026-11-18T07:00:00+09:00"), send), detail).rejects.toThrow(TypeError);
       expect(sent, detail).toEqual([]);
       expect(log(), detail).toEqual([{ kind: "gale", devices: null }]);
+      const found = await setup(); // 正しい発表が後から来れば、失わずに知らせる
+      found.settings();
+      found.announce(telegram("2026-11-18T05:45:00+09:00", { galeHere: true }));
+      await runTyphoonNotify(found.db, Date.parse("2026-11-18T06:00:00+09:00"), found.send);
+      found.db.raw.prepare("UPDATE typhoon_notify_log SET detail = ?").run(detail);
+      found.announce(telegram("2026-11-18T06:45:00+09:00", { galeHere: true }));
+      expect(await runTyphoonNotify(found.db, Date.parse("2026-11-18T07:00:00+09:00"), found.send), detail).toBe(1);
+      expect(found.sent.map((m) => [m.title, m.body.slice(0, 7)]), detail).toEqual([["台風32号：高知が暴風域に入りました", "6時の解析。W"]]);
+      expect(found.log(), detail).toEqual([{ kind: "gale", devices: 1 }]);
       expect(await runTyphoonNotify(db, Date.parse("2026-11-18T18:05:00+09:00"), send), detail).toBe(0); // 12 時間を過ぎたら、読まずにやめる
       expect(log(), detail).toEqual([{ kind: "gale", devices: -1 }]);
     }
+  });
+
+  it("見つけてから 12 時間を過ぎた読めない記録でも、いまも中にいれば知らせる。発表そのものが 12 時間より古ければ知らせない", async () => {
+    for (const [again, sentNow] of [["2026-11-18T17:45:00+09:00", 1], ["2026-11-18T05:50:00+09:00", 0]] as const) {
+      const { db, settings, announce, send, log } = await setup();
+      settings();
+      announce(telegram("2026-11-18T05:45:00+09:00", { galeHere: true }));
+      await runTyphoonNotify(db, Date.parse("2026-11-18T06:00:00+09:00"), send);
+      db.raw.prepare("UPDATE typhoon_notify_log SET detail = '{}'").run();
+      announce(telegram(again, { galeHere: true }));
+      expect(await runTyphoonNotify(db, Date.parse("2026-11-18T18:05:00+09:00"), send)).toBe(sentNow);
+      expect(log()).toEqual([{ kind: "gale", devices: sentNow || -1 }]);
+    }
+  });
+
+  it("実況の時刻が読めない発表からは、記録を作らない。次の正しい発表で知らせる", async () => {
+    const { db, settings, announce, send, sent, log } = await setup();
+    settings();
+    const broken = telegram("2026-11-18T09:45:00+09:00", { galeHere: true });
+    broken.times[0]!.validAt = "きのう";
+    announce(broken);
+    expect(await runTyphoonNotify(db, Date.parse("2026-11-18T10:00:00+09:00"), send)).toBe(0);
+    expect(log()).toEqual([]);
+    announce(telegram("2026-11-18T12:45:00+09:00", { galeHere: true }));
+    expect(await runTyphoonNotify(db, Date.parse("2026-11-18T13:00:00+09:00"), send)).toBe(1);
+    expect(sent.map((m) => m.body.slice(0, 7))).toEqual(["12時の解析。"]);
   });
 
   it("reads 通知の時間帯 across midnight, and refuses a switch with no station", () => {
