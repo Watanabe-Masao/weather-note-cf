@@ -2,7 +2,8 @@
 // docs/day-flow.md（並び 64 通りの表）はこの試験が作る（npm run wpe-map）。手で直さない。
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FLOW_LOOKBACK, FLOW_STATES, ZIGZAG_MIN, type FlowDir, type FlowEdge, type FlowState, flowDirOf, flowStateOf, flowStateOfDirs, flowTrendOf, flowWeightOf } from "../../shared/claims/dayFlow";
+import { FLOW_LOOKBACK, FLOW_STATES, ZIGZAG_MIN, type FlowDir, type FlowEdge, type FlowState, flowDirOf, flowStateOf, flowSayOf, flowStateOfDirs, flowTrendOf, flowWeightOf } from "../../shared/claims/dayFlow";
+import { FLOW_GROUNDS } from "../../shared/claims/grounds";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 
 const DOC = "docs/day-flow.md";
@@ -171,6 +172,37 @@ describe("流れの状態", () => {
     expect(() => flowStateOf([e[0]!, { ...e[1]!, from: "2026-12-20" }])).toThrow(/続いていない/);
   });
 
+  it("札の文の材料（12/23 23:12 渡辺さん）：観測の続き＋明日の向き、2 つの関係（同じ・逆・ほぼ同じ）は状態の側で決める", () => {
+    const F: FlowEdge["basis"][] = ["observed", "observed", "observed", "forecast"];
+    // 上がり 3 回（観測）＝4 日間、明日も上がる
+    const up = flowSayOf(edges([1.5, 2, 1.2, 3], F));
+    expect(up.seen).toEqual({ dir: "up", rises: 3, days: 4, exact: false, to: "2026-12-13" });
+    expect(up.ahead).toEqual({ dir: "up", to: "2026-12-14" });
+    expect(up.relation).toBe("same");
+    expect(flowSayOf(edges([1.5, 2, 1.2, -2], F)).relation).toBe("opposite");
+    expect(flowSayOf(edges([1.5, 2, 1.2, 0.4], F)).relation).toBe("flat");
+    // 予報が分からなければ関係は無い（観測の続きは言える）
+    const noAhead = flowSayOf(edges([1.5, 2, 1.2, null], F));
+    expect(noAhead.seen?.days).toBe(4);
+    expect(noAhead.relation).toBeNull();
+    // 予報の無い並び：観測だけ
+    expect(flowSayOf(edges([-1.5, -2])).seen).toMatchObject({ dir: "down", rises: 2, days: 3 });
+    expect(flowSayOf(edges([-1.5, -2])).ahead).toBeNull();
+  });
+  it("札の文の材料：観測の続きは 2 つ以上・観測だけで数える。予報が途中にあれば作らない", () => {
+    const F: FlowEdge["basis"][] = ["observed", "observed", "forecast"];
+    expect(flowSayOf(edges([0.3, 2, 3], F)).seen).toBeNull(); // 観測の上がり 1 回は続きでない（動き出す）
+    expect(flowSayOf(edges([0.3, 2, 3], F)).relation).toBeNull();
+    expect(flowSayOf(edges([2, 2, 2], ["observed", "forecast", "observed"])).seen).toBeNull();
+    // 前が 1℃ 以上の下がりなら exact
+    expect(flowSayOf(edges([-2, 1.5, 2, 3], ["observed", "observed", "observed", "forecast"])).seen).toMatchObject({ rises: 2, days: 3, exact: true });
+  });
+  it("根拠の確かさは台帳（shared/claims/grounds.ts）が決め、状態は名前と場所を渡すだけ（いまは連続・傾向とも仮置き）", () => {
+    const s = flowSayOf(edges([1.5, 2]));
+    expect(s.grounds).toBe(FLOW_GROUNDS.run.grounds);
+    expect(s.groundsRef).toBe("research/one-degree/README.md");
+    for (const g of Object.values(FLOW_GROUNDS)) expect(readFileSync(g.ref, "utf8").length).toBeGreaterThan(0);
+  });
   it("docs/day-flow.md が表と同じ", () => {
     const rows = all64.map((p) => `| ${p.map((d) => MARK[d]).join(" | ")} | ${said(flowStateOfDirs(p))} |`);
     const now = [
