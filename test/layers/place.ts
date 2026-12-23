@@ -3,6 +3,7 @@
 // これは例外の一覧ではない（ここに書いても、その置き場の決まりは当たる）。src の画面は、置き場でなく範囲（scope.ts）で決める。
 //   words  … 言葉（文と、状態の名前から文を選ぶ条件だけ）
 //   state  … 状態（主張・X1。計算と線を持ち、文を持たない）
+//   weight … 重さ（札に出すか・どの重さで言うかの線と段の名前。状態を読み、状態からは読まれない。決まりは weighed.ts）
 //   wpe    … 演算と線の台帳
 //   insights … 前からある「言葉も計算も持つ」ふり返り。新しい物は足さない
 //   select … 札選び（状態で選ぶ。文を見ない）
@@ -11,11 +12,12 @@
 //   notice … 使う人への知らせの置き場（worker/src/notices/）。状態を言葉に渡して送れる形にするだけ
 //   fact   … 事実（取得した値の形・暦・単位・書き方）。言葉と札の状態を読まない
 //   server … Worker の取得・保存・知らせ。言葉と札の状態を読まない
-export type Place = "words" | "state" | "wpe" | "insights" | "select" | "card" | "door" | "notice" | "fact" | "server";
+export type Place = "words" | "state" | "weight" | "wpe" | "insights" | "select" | "card" | "door" | "notice" | "fact" | "server";
 
 const FOLDERS: readonly [RegExp, Place][] = [
   [/^shared\/words\//, "words"],
   [/^shared\/(claims|x1)\//, "state"],
+  [/^shared\/weight\//, "weight"],
   [/^shared\/wpe\//, "wpe"],
   [/^shared\/insights\/(day|index|issue|month|pair|params|pick|roles|types|verify|wire|words)\.ts$/, "insights"],
   [/^shared\/todaySelect\.ts$/, "select"],
@@ -32,7 +34,7 @@ const FACT = new Set([
   "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "longestRun", "monthForecast",
   "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "popDay", "prevYear", "provisionalNote", "radar",
   "rainAsOf", "rainNow", "recent", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonWalk", "sky", "skyAngle",
-  "skyEvents", "skyHidden", "skyLook", "skyScene", "solarTerms", "stated", "stationPlaces", "storm", "sunLoad", "sunTimes", "timeBands", "types", "typhoon",
+  "skyEvents", "skyHidden", "skyLook", "skyScene", "solarTerms", "stated", "weighed", "stationPlaces", "storm", "sunLoad", "sunTimes", "timeBands", "types", "typhoon",
   "typhoonForecast", "typhoonMap", "typhoonRecent", "typhoonXml", "usual", "usualRange", "utci", "versions", "weatherCode", "weatherThresholds",
   "weatherWords", "windDirection", "windowMoon", "wordNames", "wmoWeather", "wxchart",
 ].map((n) => `shared/${n}.ts`));

@@ -1,5 +1,6 @@
 // 季節の中の暖かさの言葉（12/19 渡辺さん T4、外部設計レビュー 第 2 版 STP-01・03・08）：主張 shared/claims/seasonTemp.ts の答えから一言を選ぶ。
-// 札に出す境目（段 ±2・14 日）は、移すまでここにある（重さを決める線は言葉の層に置かない、12/23 渡辺さん）。数の主張はこの境目で断らない（STP-08）。旬は代表日から（暦の日を読むだけ）。
+// 札に出す境目（段の大きさ・代表日の離れ）は重さの層（shared/weight/seasonTemp.ts、線は shared/weight/lines.ts）が決め、ここは段の名前（far・distant）だけを読む
+// （重さを決める線は言葉の層に置かない、12/23 渡辺さん）。数の主張はこの境目で断らない（STP-08）。旬は代表日から（暦の日を読むだけ）。
 // 言い分け：
 // - 確定・予報：「今日の最高気温は、…と同じくらい（になる予報）」。
 // - ここまで（下限）：主語を「ここまでの最高気温」に変える（STP-01。このあと上がれば季節が変わるので、今日の最高とは言わない）。
@@ -16,28 +17,24 @@ import { addDays } from "../dates";
 import { formatNumber } from "../numbers";
 import { type Said, say } from "../said";
 import { type SeasonName, seasonOf } from "../seasonCalendar";
-import type { SeasonTempClaim } from "../claims/seasonTemp";
+import type { SeasonTempWeighed } from "../weight/seasonTemp";
+import type { Weighed } from "../weighed";
 import { seasonNameOf } from "../wordNames";
-import type { OnDay, Stated } from "../stated";
-import { type Condition, type FormKey, sayState, type WordRule } from "./rule";
+import type { OnDay } from "../stated";
+import { type Condition, type FormKey, sayWeighed, type WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
-export type SeasonTempInput = Extract<SeasonTempClaim, { kind: "ok" }>;
-
-/** 札に出す段（散らばりの 80% 点の外）。編集上の境目（高知の 5 年で 1 年に約 69 日、設計 第 3 版）。 */
-export const SEASON_MIN_STEP = 2;
-/** 交点の代表日が今日からこの日数以上離れたときだけ言う（旬より細かいずれは言わない）。 */
-export const SEASON_MIN_DAYS = 14;
+/** 主張の答えと、重さの段の名前（weight）。 */
+export type SeasonTempInput = SeasonTempWeighed;
 
 const yes = (b: boolean): Verdict => (b ? "satisfied" : "violated");
 type Cond = Condition<SeasonTempInput>;
 const c = (id: string, says: string, risks: string[], f: (i: SeasonTempInput, base: string) => boolean): Cond => ({ id, says, risks, evaluate: (i, ctx) => yes(f(i, ctx.baseDate)) });
-const abs = (x: number) => (x < 0 ? -x : x);
 
 const SAME = c("today", "主張の今日が基準日（今日の最高気温の主張）", ["K07"], (i, b) => i.today === b && i.series.length > 0 && addDays(i.series[0]!.date, -i.series[0]!.k) === b);
-const FAR = c("step.far", "平年との差の段が ±SEASON_MIN_STEP 以上（平年との差が小さい日は言わない）", ["K10"], (i) => abs(i.step) >= SEASON_MIN_STEP);
-const WARM = c("step.warm", "段が +SEASON_MIN_STEP 以上（平年より高い側）", ["K10"], (i) => i.step >= SEASON_MIN_STEP);
-const MATCH = c("match", "交点があり、指す代表日（picked）が今日から SEASON_MIN_DAYS 日以上離れる", ["K05"], (i) => i.beyond == null && i.picked != null && abs(i.picked.repDays) >= SEASON_MIN_DAYS);
+const FAR = c("step.far", "段の大きさが重さの線以上（平年との差が小さい日は言わない）", ["K10"], (i) => i.weight.far);
+const WARM = c("step.warm", "平年より高い側で、段の大きさが重さの線以上", ["K10"], (i) => i.step > 0 && i.weight.far);
+const MATCH = c("match", "交点があり、指す代表日（picked）が重さの線の日数以上離れる", ["K05"], (i) => i.beyond == null && i.picked != null && i.weight.distant);
 
 type Feel = "暑さ" | "暖かさ" | "寒さ" | "涼しさ";
 const FEEL: Record<Feel, Said> = { 暑さ: say`暑さ`, 暖かさ: say`暖かさ`, 寒さ: say`寒さ`, 涼しさ: say`涼しさ` };
@@ -123,4 +120,4 @@ export const SEASON_TEMP_BY_ID: ReadonlyMap<string, WordRule<SeasonTempInput>> =
 export const SEASON_TEMP_MAIN: readonly string[] = SEASON_TEMP_WORDS.map((r) => r.id);
 
 /** Worker の札の文：今日の最高気温と同じ平年になる時季。 */
-export const seasonTempSaid = (s: Stated<OnDay<SeasonTempInput>>): Said | null => sayState(SEASON_TEMP_MAIN, SEASON_TEMP_BY_ID, s);
+export const seasonTempSaid = (s: Weighed<OnDay<SeasonTempInput>>): Said | null => sayWeighed(SEASON_TEMP_MAIN, SEASON_TEMP_BY_ID, s);

@@ -7,6 +7,7 @@ import { TODAY_CARDS } from "../../shared/todaySelect";
 import { resolveSpec } from "../structure/graph";
 import type { Node } from "../wpe/calcSites";
 import { placeOf } from "./place";
+import { weighsOne } from "./weighed";
 import { type Visit, type World, as, bare, boundNames, code, inType, isNumber, lastName, nameOf } from "./world";
 
 interface Found {
@@ -15,6 +16,7 @@ interface Found {
   what: string;
 }
 const STATED = "shared/stated.ts";
+const WEIGHED = "shared/weighed.ts";
 const SAID = "shared/said.ts";
 
 /**
@@ -36,7 +38,7 @@ const CARD_SHAPE = "worker/src/cards/card.ts";
 const CARD_LIST = "worker/src/cards/today.ts";
 
 /** その名前の型・関数を、どのファイルのどの名前から読んでいるか（このファイルの物なら null）。 */
-function homeOf(w: World, f: string, name: string): [string, string] | null {
+export function homeOf(w: World, f: string, name: string): [string, string] | null {
   for (const { node: n } of w.visits(f)) {
     if (n.type !== "ImportDeclaration") continue;
     const s = (n.specifiers as Node[]).find((x) => nameOf(x.local) === name);
@@ -44,11 +46,11 @@ function homeOf(w: World, f: string, name: string): [string, string] | null {
   }
   return null;
 }
-const isHome = (h: [string, string] | null, file: string, ...names: string[]) => h?.[0] === file && names.includes(h[1]);
+export const isHome = (h: [string, string] | null, file: string, ...names: string[]) => h?.[0] === file && names.includes(h[1]);
 
 type Leaf = (name: string, home: [string, string] | null) => boolean;
 /** 型の全部の部品が leaf を満たすか。無し（null）と、並び・表・readonly の包みは通す。それ以外の形（文字・数・真偽・関数・その場の形）は通さない。 */
-function typeIs(t: unknown, home: (name: string) => [string, string] | null, leaf: Leaf, wraps = true): boolean {
+export function typeIs(t: unknown, home: (name: string) => [string, string] | null, leaf: Leaf, wraps = true): boolean {
   const n = as(t);
   const again = (x: unknown) => typeIs(x, home, leaf, wraps);
   if (n.type === "TSUnionType") return (n.types as Node[]).every(again);
@@ -80,13 +82,13 @@ const isSealed: Leaf = (_, h) => isHome(h, STATED, "Stated", "Kept");
 const isSaid: Leaf = (_, h) => isHome(h, SAID, "Said");
 
 /** ファイルの中の、その名前の関数（const の矢印か function）。 */
-function functionOf(w: World, f: string, name: string): Node | null {
+export function functionOf(w: World, f: string, name: string): Node | null {
   const d = w.visits(f).map((v) => v.node).find((x) => ["VariableDeclarator", "FunctionDeclaration"].includes(x.type ?? "") && nameOf(x.id) === name);
   const fn = d?.type === "VariableDeclarator" ? as(d.init) : as(d);
   return /Function/.test(fn.type ?? "") && !fn.async && !fn.generator ? fn : null;
 }
-const paramType = (p: Node) => as(as(as(p.type === "AssignmentPattern" ? p.left : p).typeAnnotation).typeAnnotation);
-const returnType = (fn: Node) => as(as(fn.returnType).typeAnnotation);
+export const paramType = (p: Node) => as(as(as(p.type === "AssignmentPattern" ? p.left : p).typeAnnotation).typeAnnotation);
+export const returnType = (fn: Node) => as(as(fn.returnType).typeAnnotation);
 const isRuntime = (n: Node) => n.importKind !== "type" && n.exportKind !== "type";
 /** 実行時に読む名前の [行, 読む先, 名前]（丸ごとは空の名前）。出し直しも入れる。 */
 function reads(w: World, f: string): [number, string, string][] {
@@ -127,17 +129,19 @@ export function stateFacts(w: World): Found[] {
   });
 }
 
-/** 必須 1・3：札と知らせの置き場が読む言葉は、状態 1 つを受け取り文だけを返す関数。読む状態は、上の決まりが当たるファイルの物だけ。 */
+/** 必須 1・3：札と知らせの置き場が読む言葉は、状態 1 つ（か、重さの層がそれを包んだ物 1 つ）を受け取り文だけを返す関数。重さの関数は状態 1 つを受け取る物だけ。読む状態は、上の決まりが当たるファイルの物だけ。 */
 export function handedOver(w: World, f: string): Found[] {
   return reads(w, f).flatMap(([line, to, name]) => {
     const bad = (what: string) => [{ file: f, line, what: `${to} の ${what}` }];
     if (placeOf(to) === "state") return name && makesState(w, to) ? [] : bad(`${name || "全部"} は、中の見えない状態を返す関数ではない`);
+    if (placeOf(to) === "weight") return name && weighsOne(w, to, name) ? [] : bad(`${name || "全部"} は、状態 1 つを受け取り重さの答え（Weighed）を返す関数ではない`);
     if (placeOf(to) !== "words") return [];
     const fn = name ? functionOf(w, to, name) : null;
     if (!fn) return bad(`${name || "全部"} は、受け取る型を確かめられない`);
     const home = (x: string) => homeOf(w, to, x);
     const params = fn.params as Node[];
-    const one = params.length === 1 && paramType(params[0]!).type === "TSTypeReference" && typeIs(paramType(params[0]!), home, (_, h) => isHome(h, STATED, "Stated"), false);
+    // 重さの要る札は、重さの層が状態と段の名前を包んだ Weighed を 1 つ受け取る（test/layers/weighed.ts）。
+    const one = params.length === 1 && paramType(params[0]!).type === "TSTypeReference" && typeIs(paramType(params[0]!), home, (_, h) => isHome(h, STATED, "Stated") || isHome(h, WEIGHED, "Weighed"), false);
     return [
       ...(one || (!params.length && NO_STATE.includes(`${to} ${name}`)) ? [] : bad(`${name} が受け取る物が、状態 1 つだけではない：（${params.map((p) => code(w, to, p)).join("、")}）`)),
       ...(typeIs(returnType(fn), home, opened(w, to, isSaid), false) ? [] : bad(`${name} が、文でない物を返す（返す型を Said で書く）`)),

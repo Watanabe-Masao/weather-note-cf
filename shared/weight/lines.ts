@@ -1,0 +1,19 @@
+// 重さの線の表（2026-12-24、重さの層）。札に出すか・どの重さで言うかを決める線を、値・版・確かさ・根拠の場所の組で持つ。
+// 行の形は根拠の台帳の GroundsEntry（shared/claims/grounds.ts）と同じ。値を変えたら版を上げる（test/weight/lines.test.ts）。
+// 状態を決める線（1℃ の「ほぼ同じ」＝ WORD_BOUNDS.nearSame、続きの線）は状態の側なので、ここには入れない。
+// oneDegree：その線を数えたときに 1℃ の線を使ったか。使った行だけ版を書く。使った記録が無い行は "unused"。
+import type { GroundsEntry } from "../claims/grounds";
+
+export interface WeightLine extends GroundsEntry {
+  oneDegree: "unused" | { line: "nearSame"; version: number };
+}
+
+export const WEIGHT_LINES = {
+  // 季節の中の最高気温の札：段の大きさ（散らばりの 80% 点の外）。編集上の境目（高知の 5 年で 1 年に約 69 日、設計 第 3 版）。
+  "season.step": { says: "季節の札に出す、平年との差の段の大きさ（段）", value: { step: 2 }, version: 1, grounds: "provisional", ref: "設計 第 3 版（季節の中の最高気温の札）・PR #1173", oneDegree: "unused" },
+  // 季節の中の最高気温の札：交点の代表日が今日から離れる日数（旬より細かいずれは言わない）。
+  "season.days": { says: "季節の札に出す、交点の代表日が今日から離れる日数（日）", value: { days: 14 }, version: 1, grounds: "provisional", ref: "設計 第 3 版（季節の中の最高気温の札）・PR #1173", oneDegree: "unused" },
+  // この時季としての段の札：±2＝高め・低め以上（物差しの 10〜90% 点の外）。±1 では 2 日に 1 日ほど当たり、毎日のように出る。季節の札の段とは意味が違うので別の行。
+  "usual.cardStep": { says: "この時季としての段の札に出す、段の大きさ（段）", value: { step: 2 }, version: 1, grounds: "provisional", ref: "12/22 渡辺さん「おすすめで」（今日の札の決まり）", oneDegree: "unused" },
+} as const satisfies Record<string, WeightLine>;
+export type WeightLineId = keyof typeof WEIGHT_LINES;

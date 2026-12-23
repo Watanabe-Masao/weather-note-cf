@@ -3,23 +3,19 @@
 // 言い分け：
 // - 確定・予報：どの段も言う（「今日の最高気温は 18.2℃、この時季としては高め」）。
 // - 今日ここまで：最高は下限なので、高い側の段（+1 以上）だけ。最低は上限なので、低い側の段（−1 以下）だけ。主語を「ここまでの〜」にする。
-// 札に出す線（USUAL_CARD_STEP）はここに置く（選ぶ側で引き直さない）。
+// 札に出す線は重さの層（shared/weight/usualTemp.ts、線は shared/weight/lines.ts）が決め、ここは段の名前（card・inLine）だけを読む（選ぶ側で引き直さない）。
 // 何もない日の一言（usual.quiet.*）：札が 1 枚も無い日に、最高と最低の両方を確定か予報の値で言えるときだけ言う。
 import { type Said, sayNumber } from "../said";
-import type { UsualTempClaim } from "../claims/usualTemp";
+import type { UsualTempWeighed } from "../weight/usualTemp";
+import type { Weighed } from "../weighed";
 import { USUAL_WORDS } from "../usual";
 import { usualNameOf } from "../wordNames";
-import type { OnDay, Stated } from "../stated";
-import { type Condition, type FormKey, sayState, type WordRule } from "./rule";
+import type { OnDay } from "../stated";
+import { type Condition, type FormKey, sayWeighed, type WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
-export type UsualTempInput = Extract<UsualTempClaim, { kind: "ok" }>;
-
-/**
- * 札に出す段（±2＝高め・低め以上。物差しの 10〜90% 点の外）。言葉の境目（事実の判定ではない）。
- * ±1（やや）は真ん中の半分の外なので、ならせば 2 日に 1 日ほど当たり、毎日のように札が出てしまう。季節の中の最高気温の札（SEASON_MIN_STEP = 2）とそろえた。
- */
-export const USUAL_CARD_STEP = 2;
+/** 主張の答えと、重さの段の名前（weight）。 */
+export type UsualTempInput = UsualTempWeighed;
 
 const yes = (b: boolean): Verdict => (b ? "satisfied" : "violated");
 type Cond = Condition<UsualTempInput>;
@@ -46,7 +42,7 @@ const rule = (id: string, k: "max" | "min", conditions: Cond[], forms: Partial<R
   tests: ["test/words/usual-temp.test.ts"],
   fallbackIds: [],
   bind: (i) => ({ v: c1(i.v), word: usualNameOf(i.answer.step) }),
-  parts: (i) => ({ step: i.answer.step, side: i.answer.step > 0 ? "high" : i.answer.step < 0 ? "low" : "usual", period: i.answer.scale.period }),
+  parts: (i) => ({ step: i.answer.step, card: i.weight.card ? 1 : 0, side: i.answer.step > 0 ? "high" : i.answer.step < 0 ? "low" : "usual", period: i.answer.scale.period }),
 });
 const whole = (k: "max" | "min") => {
   const t = `今日の${NAME[k]}は{v}、この時季としては{word}`;
@@ -62,9 +58,8 @@ export const USUAL_TEMP_WORDS: readonly WordRule<UsualTempInput>[] = [
 export const USUAL_TEMP_BY_ID: ReadonlyMap<string, WordRule<UsualTempInput>> = new Map(USUAL_TEMP_WORDS.map((r) => [r.id, r]));
 export const USUAL_TEMP_MAIN: readonly string[] = USUAL_TEMP_WORDS.map((r) => r.id);
 
-/** 札に出すか（段が ±USUAL_CARD_STEP 以上）。 */
-export const usualCardShown = (r: { kind: string; bindings?: Record<string, string | number> }): boolean =>
-  r.kind === "accepted" && typeof r.bindings?.step === "number" && (r.bindings.step >= USUAL_CARD_STEP || r.bindings.step <= -USUAL_CARD_STEP);
+/** 札に出すか（重さの段の名前 card を、言葉の答えの parts で受け取る）。 */
+export const usualCardShown = (r: { kind: string; bindings?: Record<string, string | number> }): boolean => r.kind === "accepted" && r.bindings?.card === 1;
 
 // ── 何もない日の一言 ──
 export interface UsualQuietInput {
@@ -76,12 +71,11 @@ const Q_SAME: QCond = { id: "today", says: "最高も最低も主張の今日が
 const Q_PAIR: QCond = { id: "pair", says: "最高と最低が同じ地点の、最高・最低の組", risks: ["K15"], evaluate: (i) => yes(i.max.item === "max" && i.min.item === "min" && i.max.station === i.min.station) };
 const Q_WHOLE: QCond = { id: "kind.fixed", says: "最高も最低も確定（観測の日の値か予報の日の値）。ここまでの値ではふつうの範囲と言えない", risks: ["K04", "K05"], evaluate: (i) => yes(i.max.valueKind === "fixed" && i.min.valueKind === "fixed") };
 const Q_USUAL: QCond = { id: "both.usual", says: "最高も最低も段が 0（ふつう）", risks: ["K10"], evaluate: (i) => yes(i.max.answer.step === 0 && i.min.answer.step === 0) };
-const inLine = (s: number) => s > -USUAL_CARD_STEP && s < USUAL_CARD_STEP;
 const Q_NEAR: QCond = {
   id: "both.inLine.notUsual",
-  says: "最高も最低も札の線の内側（段が ±USUAL_CARD_STEP 未満）で、どちらかが 0 でない（両方ふつうの言葉と重ならない）",
+  says: "最高も最低も札の線の内側で、どちらかが 0 でない（両方ふつうの言葉と重ならない）",
   risks: ["K10"],
-  evaluate: (i) => yes(inLine(i.max.answer.step) && inLine(i.min.answer.step) && !(i.max.answer.step === 0 && i.min.answer.step === 0)),
+  evaluate: (i) => yes(i.max.weight.inLine && i.min.weight.inLine && !(i.max.answer.step === 0 && i.min.answer.step === 0)),
 };
 const qForm = (i: UsualQuietInput): FormKey =>
   i.max.guarantee === "forecast" || i.min.guarantee === "forecast" ? "forecast" : i.max.provisional || i.min.provisional ? "observedProvisional" : "observed";
@@ -107,4 +101,4 @@ export const USUAL_QUIET_MAIN: readonly string[] = USUAL_QUIET_WORDS.map((r) => 
 export const USUAL_TEMP_NAMES = USUAL_WORDS;
 
 /** Worker の札の文：今日の最高・最低気温の、この時季としての段。 */
-export const usualTempSaid = (s: Stated<OnDay<UsualTempInput>>): Said | null => sayState(USUAL_TEMP_MAIN, USUAL_TEMP_BY_ID, s);
+export const usualTempSaid = (s: Weighed<OnDay<UsualTempInput>>): Said | null => sayWeighed(USUAL_TEMP_MAIN, USUAL_TEMP_BY_ID, s);
