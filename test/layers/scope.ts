@@ -31,11 +31,11 @@ export const PAGES: readonly Page[] = [
   { name: "満月の絵本", area: "outside", entries: ["src/ui/MoonStory.tsx"], by: "12/23 22:02 渡辺さん" },
   { name: "読みもの", area: "outside", entries: ["src/reading/ReadingSheet.tsx"], by: "12/23 22:02 渡辺さん" },
   { name: "暦・七十二候", area: "outside", entries: ["src/koyomi/KoyomiSheet.tsx", "src/koyomi/HeadLine.tsx"], by: "12/23 22:03 渡辺さん" },
+  // 12/23 の時点では未定だった入口。天気の事実を伝えるものは比べる・日ごとと同じ扱い、アプリの操作だけのものは対象外。
   {
-    name: "ほかのシートと札",
-    area: "undecided",
+    name: "天気のシートと札",
+    area: "later",
     entries: [
-      "src/ui/CalendarModal.tsx",
       "src/ui/ConditionSheet.tsx",
       "src/ui/FeelSheet.tsx",
       "src/ui/TyphoonSheet.tsx",
@@ -43,18 +43,17 @@ export const PAGES: readonly Page[] = [
       "src/ui/EventSheet.tsx",
       "src/ui/SunSheet.tsx",
       "src/ui/AirBreakdownSheet.tsx",
-      "src/ui/Settings.tsx",
-      "src/account/AdminPage.tsx",
       "src/beta/BasisSheet.tsx",
       "src/beta/ReportSheet.tsx",
       "src/beta/AfterAnswer.tsx",
     ],
-    by: "まだ聞いていない（12/23 に挙がったのは上の画面だけ）",
+    by: "12/24 3:56 渡辺さん",
   },
+  { name: "設定・管理・カレンダー", area: "outside", entries: ["src/ui/Settings.tsx", "src/account/AdminPage.tsx", "src/ui/CalendarModal.tsx"], by: "12/24 3:56 渡辺さん" },
 ];
 
-/** 区分がまだ決まっていない入口の数の上限。新しい画面を「未定」で足して通さない。区分が決まったら下げる。 */
-export const UNDECIDED_MAX = 13;
+/** 区分がまだ決まっていない入口の数の上限。新しい画面を「未定」で足して通さない。区分が決まったら下げる（12/24 に 13 → 0）。 */
+export const UNDECIDED_MAX = 0;
 
 /** 画面の中身を持たない枠と共通の部品（src/App.tsx・src/main.tsx が直に読む .tsx のうち、画面でない物）。 */
 export const FRAME: Readonly<Record<string, string>> = {
