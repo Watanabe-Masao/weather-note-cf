@@ -118,7 +118,7 @@ export async function saveRecentDays(db: Db, bucket: Bucket | null, now = Date.n
       const last = Object.keys(data).filter((k) => k <= end).sort().at(-1);
       return last ? put(db, station, daily, at, hourly, keyTime(last)) : null;
     };
-    const upTo = (day: string, h: number) => Array.from({ length: Math.floor(h / 3) + 1 }, (_, i): [string, number] => [day, i * 3]);
+    const upTo = (day: string, h: number) => [0, 3, 6, 9, 12, 15, 18, 21].filter((b) => b <= h).map((b): [string, number] => [day, b]);
 
     const writes = [];
     // 昨日：まだ無い・日付が変わってから読んでいない・0時の観測がまだ入っていない（3時まで）とき。
