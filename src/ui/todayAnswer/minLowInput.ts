@@ -2,6 +2,7 @@
 // 主張は正本（dayValueClaim・periodLowDiffClaim）が作る。ここは店から行と日を集めて渡すだけで、値を比べない・数え直さない。
 // 期間は今冬の始まりから対象の日の前の日まで（seasonLowFrame）。冬でなければ言葉の条件（season.winter）が止める。
 import { dayValueClaim } from "../../../shared/claims/day";
+import { keyed } from "../../../shared/claims/keyText";
 import { PERIOD_LOW_MEANING, periodLowDiffClaim, seasonLowFrame } from "../../../shared/claims/periodLow";
 import { daysBetween } from "../../../shared/dates";
 import type { MinLowInput } from "../../../shared/words/minLow";
@@ -24,7 +25,7 @@ export function minLowInputOf(store: WeatherStore, station: string, date: string
   const before = dates.filter((d) => d < date);
   if (!before.length) return null; // 今冬の始まりの日は比べる日が無い
   const days = before.map((d) => aggDayOf(store, station, d, store.getDay(station, d).row ?? null));
-  return { claim: periodLowDiffClaim({ target: dayValueClaim(row, station, "min"), place: station, days }) };
+  return keyed(periodLowDiffClaim({ target: dayValueClaim(row, station, "min"), place: station, days }));
 }
 
 /** 今日と昨日の比べに要る日（昨日の比べの日は今日の分に含まれる。今冬の始まりの日の昨日は前の季節なので、冬の条件が止める）。 */
