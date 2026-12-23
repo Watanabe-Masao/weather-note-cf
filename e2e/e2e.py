@@ -814,7 +814,10 @@ with sync_playwright() as p:
     def sheet_h():
         return pg.evaluate("document.querySelector('.sheet').getBoundingClientRect().height")
     def esc():
-        pg.keyboard.press("Escape"); calm()
+        """手順の片づけ：重なったシートを全部閉じる（Esc 1 回で閉じるのは手前の 1 つ、12/24 src/ui/escLayers.ts）。"""
+        for _ in range(6):
+            pg.keyboard.press("Escape"); calm()
+            if pg.locator(".msheet").count() == 0: break
 
     # 研究用（テスト）の比べ板は、管理者ページの「確認用」に移した（11/24）。設定はもう開いている前提。
     def open_board(label):
