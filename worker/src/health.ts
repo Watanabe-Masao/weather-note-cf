@@ -260,6 +260,7 @@ const TABLES: [string, string | null][] = [
   ["amedas_saved", "fetched_at"],
   ["amedas_fetch_log", "at"],
   ["amedas_arrival", "obs_at"],
+  ["daily_recent", "fetched_at"],
   ["air_quality_hourly", "fetched_at"],
   ["air_quality_fetch_log", "at"],
   ["air_quality_forecast", "fetched_at"],
