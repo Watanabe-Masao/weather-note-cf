@@ -8,17 +8,15 @@
 // - 「今冬」は冬の言葉なので、対象の日が冬（seasonOf）であることを条件にする（R5-06）。
 // - 予報の最低は言い方を持たない（主張の側でも断る。W2-04）。
 import { addDays, daysBetween } from "../dates";
-import { claimKeyText } from "../claims/period";
+import type { KeyedClaim } from "../claims/keyText";
 import { seasonOf, seasonSoFarFrame } from "../seasonCalendar";
 import type { Claim } from "../claims/types";
 import { formatNumber } from "../numbers";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
-export interface MinLowInput {
-  /** periodLowDiffClaim の答え。 */
-  claim: Claim;
-}
+/** periodLowDiffClaim の答えと、その鍵の文字（keyed が組にする）。 */
+export type MinLowInput = KeyedClaim;
 
 const yes = (b: boolean): Verdict => (b ? "satisfied" : "violated");
 const shown = (i: MinLowInput) => i.claim.conds.lowest?.shown ?? null;
@@ -95,7 +93,7 @@ const rule = (id: string, d: Day, conds: Condition<MinLowInput>[], text: string)
   formOf,
   bind,
   // 使った主張の鍵（地点・対象の日・期間・両側の定義と版を含む。R5-08）と、主張の状態の版（R7-03）。
-  evidence: (i) => [claimKeyText(i.claim.key), lowStateText(i.claim)],
+  evidence: (i) => [i.keyText, lowStateText(i.claim)],
   fallbackIds: [],
   tests: ["test/words/minLow.test.ts"],
 });

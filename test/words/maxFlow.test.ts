@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { type Compared, combine, question } from "../../shared/x1/question";
 import type { Quantity, X1Value } from "../../shared/x1/types";
+import { type MaxFlowPairs, maxFlowState } from "../../shared/x1/state";
 import { MAX_FLOW, MAX_FLOW_BY_ID, MAX_FLOW_IDS, type MaxFlowInput } from "../../shared/words/maxFlow";
 import { type FormKey, type WordContext, type WordRule, sayOneOf } from "../../shared/words/rule";
 import { MIN_LOW_CARD_WITHIN, minLowCardShown } from "../../shared/words/minLow";
@@ -21,14 +22,14 @@ const val = (date: string, v: number, quantity: Quantity, o: O = {}): X1Value =>
 const ok = (v: X1Value) => ({ state: "ok" as const, value: v });
 const fc = (d: string, v: number, o: O = {}) => ok(val(d, v, "dayForecast", { how: "forecast", digits: 0, ...o }));
 /** y＝昨日の日の最高、t＝今日の予報、m＝明日の予報、s＝今日 12 時までの観測。 */
-const mk = (y: number, t: number, m: number, s = 6, o: { y?: O; t?: O; m?: O } = {}): MaxFlowInput => ({
+const mk = (y: number, t: number, m: number, s = 6, o: { y?: O; t?: O; m?: O } = {}): MaxFlowPairs => ({
   past: combine(question(S, "2026-12-17", -1, TODAY, at("12:30")), ok(val("2026-12-17", y, "day", o.y)), ok(val("2026-12-16", 7, "day"))),
   soFar: combine(question(S, TODAY, -1, TODAY, at("12:30")), ok(val(TODAY, s, "upToT", { T: 12 })), ok(val("2026-12-17", 5, "upToT", { T: 12 }))),
   ahead: combine(question(S, TODAY, 1, TODAY, at("12:30")), fc("2026-12-19", m, o.m), fc(TODAY, t, o.t)),
 });
-const say = (i: MaxFlowInput, ctx = BASE) => sayOneOf(MAX_FLOW_IDS, MAX_FLOW_BY_ID, i, ctx);
+const say = (i: MaxFlowPairs, ctx = BASE) => sayOneOf(MAX_FLOW_IDS, MAX_FLOW_BY_ID, maxFlowState(i), ctx);
 
-const POS: Record<string, { in: () => MaxFlowInput; text: string }> = {
+const POS: Record<string, { in: () => MaxFlowPairs; text: string }> = {
   "temp.max.flow.upDown": { in: () => mk(8.1, 13, 9), text: "今日は昨日より高く、明日は 4.0℃ 下がる予報" },
   "temp.max.flow.downUp": { in: () => mk(14.2, 10, 12), text: "今日は昨日より低く、明日は 2.0℃ 上がる予報" },
   "temp.max.flow.upUp": { in: () => mk(8.1, 11, 14), text: "今日は昨日より高く、明日はさらに 3.0℃ 上がる予報" },
@@ -76,13 +77,13 @@ describe("最高気温の流れ：言わない", () => {
     expect(say({ ...i, ahead: no }).kind).toBe("suppressed");
   });
   it("2 つ以上の言葉が同時に成り立たない", () => {
-    for (const p of Object.values(POS)) expect(MAX_FLOW.filter((r) => say(p.in()).kind === "accepted" && sayOneOf([r.id], MAX_FLOW_BY_ID, p.in(), BASE).kind === "accepted")).toHaveLength(1);
+    for (const p of Object.values(POS)) expect(MAX_FLOW.filter((r) => say(p.in()).kind === "accepted" && sayOneOf([r.id], MAX_FLOW_BY_ID, maxFlowState(p.in()), BASE).kind === "accepted")).toHaveLength(1);
   });
 });
 
 // 条件を 1 つ外す（いつも成り立つにする）と、その条件だけが止めていた入力が通ってしまう＝どの条件も効いている。
 describe("条件を 1 つずつ外すと落ちる", () => {
-  const BREAK: Record<string, () => MaxFlowInput> = {
+  const BREAK: Record<string, () => MaxFlowPairs> = {
     "days.base": () => mk(8.1, 13, 9),
     "yesterday.day": () => mk(8.1, 13, 9, 6, { y: { kind: "lower" } }),
     "soFar.notAbove": () => mk(8.1, 13, 9, 14.6),
@@ -94,14 +95,14 @@ describe("条件を 1 つずつ外すと落ちる", () => {
     it(c, () => {
       const ctx = c === "days.base" ? { baseDate: "2026-12-19" } : BASE;
       const loose: WordRule<MaxFlowInput> = { ...rule, conditions: rule.conditions.map((x) => (x.id === c ? { ...x, evaluate: () => "satisfied" as const } : x)) };
-      expect(sayOneOf([rule.id], MAX_FLOW_BY_ID, input(), ctx).kind).toBe("suppressed");
-      expect(sayOneOf([rule.id], new Map([[rule.id, loose]]), input(), ctx).kind).toBe("accepted");
+      expect(sayOneOf([rule.id], MAX_FLOW_BY_ID, maxFlowState(input()), ctx).kind).toBe("suppressed");
+      expect(sayOneOf([rule.id], new Map([[rule.id, loose]]), maxFlowState(input()), ctx).kind).toBe("accepted");
     });
   }
   it("言い方（form）", () => {
     const i = mk(8.1, 13, 9, 6, { t: { provisional: true } });
     const loose = { ...rule, formOf: () => "outlook" as FormKey };
-    expect(sayOneOf([rule.id], new Map([[rule.id, loose]]), i, BASE).kind).toBe("accepted");
+    expect(sayOneOf([rule.id], new Map([[rule.id, loose]]), maxFlowState(i), BASE).kind).toBe("accepted");
   });
 });
 

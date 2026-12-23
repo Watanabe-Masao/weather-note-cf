@@ -5,13 +5,14 @@
 // - 値がそろっている日は D1 の中で数え、値が空の日と資料不足の日の行だけを受け取る。
 // - 値のある日（D1 が数える）＋6種類（observedGap が数える）＝予定の日数。別々に数えるので、数え忘れ・二重の数えがあれば合わない。
 // - まだ一度も試していない月は、欠けに入れず「これから取る」として別に出す（過去の月を順に埋めている途中のため）。
-// - 表に入るのは終わった月だけなので、まだ入らない今月は、ページを1日1回だけ読んで同じ判定を当てる（checkOpenMonth、段4）。値は残さない。
+// - 表に入るのは終わった月だけなので、まだ入らない今月は、ページを1日1回だけ読んで同じ判定を当てる（checkOpenMonth、段4）。読んだ行は今月の日ごとの値の表へ（dailyRecent.ts、12/23）。
 // - 平均気温か降水量の列が見つからない月は、表ごと断るので行が入らない。最後の失敗の記録がその断りなら「読めない」に数える。
 import { OBS_GAP, OBS_GAP_FIELDS, OBS_GAPS, type ObsGap, type ObsGapField, observedGap } from "../../shared/availability";
 import { addDays, daysOfMonth, jstToday, lastDayOfMonth } from "../../shared/dates";
 import type { Station, WeatherRow } from "../../shared/types";
 import type { Db } from "./accounts";
 import { defaultFetch, ensureDailyHistorySchema, type Fetcher, HISTORY_STATIONS, historyMonths, openMonth, type UnreadableDays, unreadableDays } from "./dailyHistory";
+import { savePageDays } from "./dailyRecent";
 import { parseTable, TABLE_CHANGED, tableUrl } from "./jma-tables";
 
 /** 正当でない日の一覧の長さ（続いた同じ欠けを1件にまとめ、新しい順）。 */
@@ -98,7 +99,7 @@ const gapsOf = (row: WeatherRow, today: string) =>
 
 /**
  * まだ表に入らない今月のページを読み、前の日までに同じ判定を当てる。気象庁への取得は1日1回だけ（失敗しても、その日はもう読まない）。
- * 日の区切りは取り込みと同じ UTC（日本時間の9時）なので、前の日の値が出そろったころに読む。結果は取得の記録に残し、値は残さない。
+ * 日の区切りは取り込みと同じ UTC（日本時間の9時）なので、前の日の値が出そろったころに読む。結果は取得の記録に、読んだ行は daily_recent に残す。
  */
 export async function checkOpenMonth(db: Db, stations: readonly Station[], now = Date.now(), get: Fetcher = defaultFetch): Promise<{ checked: number; failed: number }> {
   await ensureDailyHistorySchema(db);
@@ -110,6 +111,7 @@ export async function checkOpenMonth(db: Db, stations: readonly Station[], now =
   let checked = 0;
   let failed = 0;
   for (const s of stations) {
+    let read: WeatherRow[] = [];
     if (!(HISTORY_STATIONS as readonly string[]).includes(s.blockNo)) continue;
     if (await db.prepare("SELECT 1 AS x FROM daily_history_fetch_log WHERE station = ? AND at >= ? AND month_check IS NOT NULL LIMIT 1").bind(s.blockNo, day).first()) continue;
     const log = (ok: boolean, rows: number, error: string | null, unreadable: UnreadableDays | null, check: MonthCheck | null) =>
@@ -132,11 +134,14 @@ export async function checkOpenMonth(db: Db, stations: readonly Station[], now =
       for (const row of rows) t.add(row.date, gapsOf(row, today));
       const items = t.items((f) => rows.filter((row) => observedGap(row, f, today) == null).length);
       await log(true, rows.length, null, unreadableDays(rows), { from: days[0], to: days[days.length - 1], days: days.length, items, bad: t.bad() });
+      read = rows;
       checked++;
     } catch (e) {
       await log(false, 0, String(e instanceof Error ? e.message : e).slice(0, 300), null, null);
       failed++;
     }
+    // 点検の外で残す：保存の失敗を、ページが読めなかったことにしない（段の失敗として cron_runs に残る）。
+    await savePageDays(db, s.blockNo, read, at);
   }
   return { checked, failed };
 }

@@ -1,7 +1,8 @@
 // WPE M6 試験 D：「わざと壊すと落ちる・戻すと通る」を一覧（test/wpe/breaks.json）のとおりに確かめる（npm run wpe-breaks）。
 // 1 件ずつ：元のファイルを読む → from を to に（ちょうど 1 回）→ 試験を走らせ、落ちること・expect に合う名前の試験が落ちたことを見る
 // → 必ず元に戻す（失敗しても）→ もう一度走らせ、通ることを見る。最後に表を出す（PR・Phase 8 の記録に貼る）。
-// CI には入れない（1 件ごとに試験を 2 回走らせるので重い）。壊した差分はコミットしない：終わったら作業の木に差分が無いことも確かめる。
+// CI には入れない（1 件ごとに試験を 2 回走らせるので重い）。一覧が今のコードに当たるか（壊す所・試験の名前）は CI で見る（test/wpe/breaks-fresh.test.ts）。
+// 壊すと本当に落ちるかは、ここを回さないと分からない。壊した差分はコミットしない：終わったら作業の木に差分が無いことも確かめる。
 // 使い方：npm run wpe-breaks [-- D-02 D-05]（id を並べるとそれだけ）
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
