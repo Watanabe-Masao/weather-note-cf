@@ -39,6 +39,7 @@
 //     足りないとき（つなぎが 1 つも無い）→ unknown。
 //   限界：差の知り方が違うつなぎ（観測どうしと予報どうし）も 1 本の並びにする（向きだけを使い、差の数は比べない）。
 //     数を言葉にするのは、同じ知り方どうしのつなぎだけ（言葉の側の決まり）。
+import { roundJma } from "../numbers";
 import { WORD_BOUNDS } from "../wpe/ledger";
 import { runBack } from "../wpe/ops/runBack";
 
@@ -187,7 +188,7 @@ export function flowTrendOf(edges: readonly FlowEdge[]): FlowTrend {
   if (tail.some((e) => e.d == null || !Number.isFinite(e.d) || e.bound != null)) return { trend: "unknown" };
   const ds = tail.map((e) => e.d as number);
   const line = WORD_BOUNDS.nearSame;
-  const sum = Math.round(ds.reduce((a, b) => a + b, 0) * 10) / 10;
+  const sum = roundJma(ds.reduce((a, b) => a + b, 0), 1);
   const forecast = tail.some((e) => e.basis === "forecast");
   for (const [dir, s] of [["up", 1], ["down", -1]] as const) {
     if (ds.some((d) => d * s <= -line)) continue;
