@@ -14,6 +14,9 @@
 //   つなぎの向き（flowDirOf）：差の大きさが WORD_BOUNDS.nearSame（1℃、shared/wpe/ledger.ts の 1 か所）未満は「ほぼ同じ」（same）、
 //     それ以上は up・down。atLeast は d ≥ 線 のときだけ up（このあと上がるかもしれないので down・same とは言わない）、ほかは分からない。
 //     atMost は d ≤ −線 のときだけ down、ほかは分からない。
+//     12/23 23:17 渡辺さん「ほぼ同じと出します。ですがN日連続の条件からは切ります。ですが、今後また上がるようなら今度は傾向を出せます」：
+//     1℃ 未満の動きは連続を切る（19:50 の決まりのまま）。小さな動きの向きは捨てず、つなぎの重さ（flowWeightOf）として返し、
+//     別の状態「傾向」（まだ作っていない、定義は数えてから相談）が読む。連続と傾向は同時に持ちうる（どちらを出すかは見せ方の重みで決める）。
 //     day.delta（差 0 だけが同じ）とは「同じ」の線が違う：あちらは 1 日の差そのもの、こちらは言葉の「上がる・下がる」の線（決めてほしいこと 4）。
 //   状態（flowStateOf）：最後のつなぎ c、1 つ前 b、2 つ前 a の向き（繰り返すはもっと前も）で、次の 6 つのちょうど 1 つ
 //     （並びの表は docs/day-flow.md、試験 test/data/day-flow.test.ts が作る）。
@@ -36,6 +39,8 @@
 //     足りないとき（つなぎが 1 つも無い）→ unknown。
 //   限界：差の知り方が違うつなぎ（観測どうしと予報どうし）も 1 本の並びにする（向きだけを使い、差の数は比べない）。
 //     数を言葉にするのは、同じ知り方どうしのつなぎだけ（言葉の側の決まり）。
+import { roundJma } from "../numbers";
+import { FLOW_GROUNDS, type Grounds } from "./grounds";
 import { WORD_BOUNDS } from "../wpe/ledger";
 import { runBack } from "../wpe/ops/runBack";
 
@@ -93,6 +98,21 @@ export function flowDirOf(e: Pick<FlowEdge, "d" | "bound">): FlowDir {
   return Math.abs(e.d) < line ? "same" : e.d > 0 ? "up" : "down";
 }
 
+/**
+ * つなぎの小さな動き（12/23 23:17 渡辺さん、傾向の材料）：連続の向き（flowDirOf）が「ほぼ同じ」でも、差の符号は捨てずに返す。
+ * slightUp・slightDown＝1℃ 未満の上がり・下がり、none＝差 0、clear＝1℃ 以上（向きは flowDirOf）、unknown＝決められない。
+ * 下限・上限の差は、線を越えていれば clear。越えていなければ、このあと越えるかもしれないので決めない。
+ */
+export type FlowWeight = "slightUp" | "slightDown" | "none" | "clear" | "unknown";
+
+export function flowWeightOf(e: Pick<FlowEdge, "d" | "bound">): FlowWeight {
+  const dir = flowDirOf(e);
+  if (dir === "unknown" || e.d == null) return "unknown";
+  if (dir === "up" || dir === "down") return "clear";
+  if (e.d === 0) return "none";
+  return e.d > 0 ? "slightUp" : "slightDown";
+}
+
 /** 並びの終わりからさかのぼって、want の向きが続いた数（runBack：分からない向きで止まり、確かな別の向きなら exact）。 */
 const countBack = (dirs: readonly FlowDir[], want: FlowDir): FlowCount => {
   const r = runBack(dirs.map((d, i) => ({ t: String(i), state: d === "unknown" ? null : d === want })));
@@ -148,4 +168,72 @@ export function flowStateOf(edges: readonly FlowEdge[]): { state: FlowState; dir
   const counted = tail.slice(tail.length - span);
   const ahead = counted.filter((e) => e.basis === "forecast").length;
   return { state, dirs, forecast: ahead > 0, split: { seen: counted.length - ahead, ahead } };
+}
+
+/**
+ * 傾向（12/23 23:17〜23:18 渡辺さん「連続と傾向を同時に持ち、優先順位を重みで決め出す」「別の状態で持つのではなく、既に持っている」）：
+ * 連続と同じつなぎの並びを、別の読み方で読む。保存はしない。
+ * 読み方 A（12/23 23:20 渡辺さんが選んだ。線は仮置き、根拠と確かめていないことは research/flow-trend/README.md）：最後の TREND_SPAN（5）つのつなぎがどれも値を持ち、
+ * 1℃ 以上の逆向きが無く、合計が TREND_SUM（2℃）以上、その向きのつなぎ（小さな動きを含む）が TREND_MOVES（3）つ以上、最後のつなぎもその向き。
+ * 下限・上限の差を含む並びは決めない（unknown）。どれにも当たらなければ none。
+ */
+export const TREND_SPAN = 5;
+export const TREND_SUM = 2;
+export const TREND_MOVES = 3;
+
+export type FlowTrend = { trend: "up" | "down"; sum: number; forecast: boolean } | { trend: "none" } | { trend: "unknown" };
+
+export function flowTrendOf(edges: readonly FlowEdge[]): FlowTrend {
+  if (edges.length < TREND_SPAN) return { trend: "unknown" };
+  const tail = edges.slice(edges.length - TREND_SPAN);
+  if (tail.some((e) => e.d == null || !Number.isFinite(e.d) || e.bound != null)) return { trend: "unknown" };
+  const ds = tail.map((e) => e.d as number);
+  const line = WORD_BOUNDS.nearSame;
+  const sum = roundJma(ds.reduce((a, b) => a + b, 0), 1);
+  const forecast = tail.some((e) => e.basis === "forecast");
+  for (const [dir, s] of [["up", 1], ["down", -1]] as const) {
+    if (ds.some((d) => d * s <= -line)) continue;
+    if (sum * s < TREND_SUM) continue;
+    if (ds.filter((d) => d * s > 0).length < TREND_MOVES) continue;
+    if (ds[ds.length - 1]! * s <= 0) continue;
+    return { trend: dir, sum, forecast };
+  }
+  return { trend: "none" };
+}
+
+/**
+ * 札の文の材料（12/23 23:12 渡辺さん「観測　3日間連続で最高気温が上がりました＋明日＋も（は）＋予報　上がる（下がる）見込みです」）。
+ * 観測の部品（seen）と予報の部品（ahead）を分け、2 つの関係（同じ向きか逆か）もここで決める。言葉の層は比べない。
+ *   seen：観測（今日ここまでを含む）のつなぎだけで、1℃ 以上の同じ向きが 2 つ以上続いたとき。rises＝つなぎの数、days＝値の日数（rises＋1、
+ *     12/23 渡辺さん決めたこと 4「上がり 3 回で 4 日間」）。exact でなければ（7 つ分さかのぼって止まった）下限。
+ *   ahead：最後のつなぎが予報のとき、その向き（flowDirOf）。
+ *   relation：seen と ahead の向きが同じ（same）・逆（opposite）・明日がほぼ同じ（flat）。どちらかが無ければ null。
+ *   予報のつなぎは最後の 1 つだけを読む（観測のつなぎのあとに予報が続く並び）。予報が途中にある並びは seen を作らない。
+ */
+export interface FlowSay {
+  seen: { dir: Way; rises: number; days: number; exact: boolean; to: string } | null;
+  ahead: { dir: FlowDir; to: string } | null;
+  relation: "same" | "opposite" | "flat" | null;
+  grounds: Grounds;
+  groundsRef: string;
+}
+
+export function flowSayOf(edges: readonly FlowEdge[]): FlowSay {
+  const tail = edges.slice(-(FLOW_LOOKBACK + 1));
+  const last = tail.at(-1);
+  const hasAhead = last != null && last.basis === "forecast";
+  const obs = hasAhead ? tail.slice(0, -1) : tail;
+  const { grounds, ref } = FLOW_GROUNDS.run;
+  let seen: FlowSay["seen"] = null;
+  if (obs.length > 0 && obs.every((e) => e.basis !== "forecast")) {
+    const s = flowStateOf(obs).state;
+    if (s.state === "run") seen = { dir: s.dir, rises: s.n, days: s.n + 1, exact: s.exact, to: obs.at(-1)!.to };
+  }
+  const ahead = hasAhead ? { dir: flowDirOf(last), to: last.to } : null;
+  let relation: FlowSay["relation"] = null;
+  if (seen && ahead) {
+    if (ahead.dir === "same") relation = "flat";
+    else if (ahead.dir === "up" || ahead.dir === "down") relation = ahead.dir === seen.dir ? "same" : "opposite";
+  }
+  return { seen, ahead, relation, grounds, groundsRef: ref };
 }

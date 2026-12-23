@@ -2,7 +2,8 @@
 // docs/day-flow.md（並び 64 通りの表）はこの試験が作る（npm run wpe-map）。手で直さない。
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FLOW_LOOKBACK, FLOW_STATES, ZIGZAG_MIN, type FlowDir, type FlowEdge, type FlowState, flowDirOf, flowStateOf, flowStateOfDirs } from "../../shared/claims/dayFlow";
+import { FLOW_LOOKBACK, FLOW_STATES, ZIGZAG_MIN, type FlowDir, type FlowEdge, type FlowState, flowDirOf, flowStateOf, flowSayOf, flowStateOfDirs, flowTrendOf, flowWeightOf } from "../../shared/claims/dayFlow";
+import { FLOW_GROUNDS } from "../../shared/claims/grounds";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 
 const DOC = "docs/day-flow.md";
@@ -80,7 +81,7 @@ describe("流れの状態", () => {
     expect(flowStateOfDirs([])).toEqual({ state: "unknown", at: "none" });
   });
 
-  it("つなぎの向き：1℃ 未満はほぼ同じ、今日ここまでの下限は上がるときだけ、上限は下がるときだけ", () => {
+  it("つなぎの向き：1℃ 未満はほぼ同じ（連続を切る）、今日ここまでの下限は上がるときだけ、上限は下がるときだけ", () => {
     const line = WORD_BOUNDS.nearSame;
     expect(flowDirOf({ d: line - 0.1 })).toBe("same");
     expect(flowDirOf({ d: -(line - 0.1) })).toBe("same");
@@ -92,6 +93,50 @@ describe("流れの状態", () => {
     expect(flowDirOf({ d: -line, bound: "atMost" })).toBe("down");
     expect(flowDirOf({ d: 3, bound: "atMost" })).toBe("unknown");
     expect(flowDirOf({ d: null })).toBe("unknown");
+  });
+
+  it("小さな動きの向きは捨てない（傾向の材料、12/23 23:17 渡辺さん）：1℃ 未満の上がり・下がり、差 0、1℃ 以上", () => {
+    const line = WORD_BOUNDS.nearSame;
+    expect(flowWeightOf({ d: 0.4 })).toBe("slightUp");
+    expect(flowWeightOf({ d: -(line - 0.1) })).toBe("slightDown");
+    expect(flowWeightOf({ d: 0 })).toBe("none");
+    expect(flowWeightOf({ d: line })).toBe("clear");
+    expect(flowWeightOf({ d: -2 })).toBe("clear");
+    expect(flowWeightOf({ d: null })).toBe("unknown");
+    expect(flowWeightOf({ d: 2, bound: "atLeast" })).toBe("clear");
+    expect(flowWeightOf({ d: 0.4, bound: "atLeast" })).toBe("unknown");
+  });
+
+  it("渡辺さんの例：2℃・0.4℃・2℃ と上がると、連続は 0.4℃ で切れて「動き出す」。0.4℃ は小さな上がりとして残る", () => {
+    const e = edges([2, 0.4, 2]);
+    expect(flowStateOf(e).state).toMatchObject({ state: "start", dir: "up" });
+    expect(e.map(flowWeightOf)).toEqual(["clear", "slightUp", "clear"]);
+  });
+
+  it("傾向（読み方 A、根拠 research/flow-trend）：同じつなぎを別の読み方で。5 つで 1℃ 以上の逆が無く、合計 2℃ 以上、その向き 3 つ以上、最後もその向き", () => {
+    // 小さな上がりが続き、連続は 0.4℃ で切れても、傾向は上がり
+    expect(flowTrendOf(edges([0.5, 0.4, -0.3, 0.6, 0.8]))).toEqual({ trend: "up", sum: 2, forecast: false });
+    expect(flowStateOf(edges([0.5, 0.4, -0.3, 0.6, 0.8])).state).toMatchObject({ state: "flat" });
+    // 連続と傾向を同時に持つ
+    const both = edges([1, 1, 0.2, 1, 1]);
+    expect(flowStateOf(both).state).toMatchObject({ state: "run", n: 2 });
+    expect(flowTrendOf(both)).toMatchObject({ trend: "up" });
+    // 1℃ 以上の下がりがあれば言わない・合計が足りない・最後が逆・上がりが 2 つだけ
+    expect(flowTrendOf(edges([2, 2, -1, 1, 1]))).toEqual({ trend: "none" });
+    expect(flowTrendOf(edges([0.3, 0.3, 0.3, 0.3, 0.3]))).toEqual({ trend: "none" });
+    expect(flowTrendOf(edges([0.8, 0.8, 0.8, 0.8, -0.2]))).toEqual({ trend: "none" });
+    expect(flowTrendOf(edges([0, 0, 0, 0.9, 0.9]))).toEqual({ trend: "none" });
+    expect(flowTrendOf(edges([0, 0, 0, 1.2, 1]))).toEqual({ trend: "none" }); // 合計 2.2 でも上がりは 2 つだけ
+    expect(flowTrendOf(edges([0, 0.9, 0, 0.9, 0.9]))).toMatchObject({ trend: "up" });
+    // 下がりも同じ形
+    expect(flowTrendOf(edges([-0.5, -0.4, 0.3, -0.6, -0.8]))).toEqual({ trend: "down", sum: -2, forecast: false });
+    // 欠け・短い・下限の差は決めない。予報の日が入れば forecast
+    expect(flowTrendOf(edges([0.5, null, 0.4, 0.6, 0.8]))).toEqual({ trend: "unknown" });
+    expect(flowTrendOf(edges([1, 1, 1]))).toEqual({ trend: "unknown" });
+    const b = edges([0.5, 0.4, 0.3, 0.6, 0.8]);
+    b[4] = { ...b[4]!, bound: "atLeast" };
+    expect(flowTrendOf(b)).toEqual({ trend: "unknown" });
+    expect(flowTrendOf(edges([0.5, 0.4, 0.3, 0.6, 0.8], ["observed", "observed", "observed", "observed", "forecast"]))).toMatchObject({ trend: "up", forecast: true });
   });
 
   it("予報の日が数えに入るときだけ forecast（言葉の「見込み」）", () => {
@@ -127,6 +172,37 @@ describe("流れの状態", () => {
     expect(() => flowStateOf([e[0]!, { ...e[1]!, from: "2026-12-20" }])).toThrow(/続いていない/);
   });
 
+  it("札の文の材料（12/23 23:12 渡辺さん）：観測の続き＋明日の向き、2 つの関係（同じ・逆・ほぼ同じ）は状態の側で決める", () => {
+    const F: FlowEdge["basis"][] = ["observed", "observed", "observed", "forecast"];
+    // 上がり 3 回（観測）＝4 日間、明日も上がる
+    const up = flowSayOf(edges([1.5, 2, 1.2, 3], F));
+    expect(up.seen).toEqual({ dir: "up", rises: 3, days: 4, exact: false, to: "2026-12-13" });
+    expect(up.ahead).toEqual({ dir: "up", to: "2026-12-14" });
+    expect(up.relation).toBe("same");
+    expect(flowSayOf(edges([1.5, 2, 1.2, -2], F)).relation).toBe("opposite");
+    expect(flowSayOf(edges([1.5, 2, 1.2, 0.4], F)).relation).toBe("flat");
+    // 予報が分からなければ関係は無い（観測の続きは言える）
+    const noAhead = flowSayOf(edges([1.5, 2, 1.2, null], F));
+    expect(noAhead.seen?.days).toBe(4);
+    expect(noAhead.relation).toBeNull();
+    // 予報の無い並び：観測だけ
+    expect(flowSayOf(edges([-1.5, -2])).seen).toMatchObject({ dir: "down", rises: 2, days: 3 });
+    expect(flowSayOf(edges([-1.5, -2])).ahead).toBeNull();
+  });
+  it("札の文の材料：観測の続きは 2 つ以上・観測だけで数える。予報が途中にあれば作らない", () => {
+    const F: FlowEdge["basis"][] = ["observed", "observed", "forecast"];
+    expect(flowSayOf(edges([0.3, 2, 3], F)).seen).toBeNull(); // 観測の上がり 1 回は続きでない（動き出す）
+    expect(flowSayOf(edges([0.3, 2, 3], F)).relation).toBeNull();
+    expect(flowSayOf(edges([2, 2, 2], ["observed", "forecast", "observed"])).seen).toBeNull();
+    // 前が 1℃ 以上の下がりなら exact
+    expect(flowSayOf(edges([-2, 1.5, 2, 3], ["observed", "observed", "observed", "forecast"])).seen).toMatchObject({ rises: 2, days: 3, exact: true });
+  });
+  it("根拠の確かさは台帳（shared/claims/grounds.ts）が決め、状態は名前と場所を渡すだけ（いまは連続・傾向とも仮置き）", () => {
+    const s = flowSayOf(edges([1.5, 2]));
+    expect(s.grounds).toBe(FLOW_GROUNDS.run.grounds);
+    expect(s.groundsRef).toBe("research/one-degree/README.md");
+    for (const g of Object.values(FLOW_GROUNDS)) expect(readFileSync(g.ref, "utf8").length).toBeGreaterThan(0);
+  });
   it("docs/day-flow.md が表と同じ", () => {
     const rows = all64.map((p) => `| ${p.map((d) => MARK[d]).join(" | ")} | ${said(flowStateOfDirs(p))} |`);
     const now = [
@@ -135,7 +211,7 @@ describe("流れの状態", () => {
       "試験（`test/data/day-flow.test.ts`）が作る表（`npm run wpe-map`）。手で直さない。決まりの本体は `shared/claims/dayFlow.ts` の頭。",
       "",
       "隣り合う日のつなぎの向き 3 つ（古い順。最後が札の主文のつなぎ）の並び 64 通りと、その状態。数はさかのぼって数えたつなぎの数で、この表は 3 つだけを渡したときの値（「以上」＝もっと前を渡せば伸びるかもしれない）。「繰り返す」は交互が " + ZIGZAG_MIN + " つ（5 日分）からなので、3 つの並びには出ない（試験は 4 つの並び 256 通りでも 1 つずつを確かめる）。",
-      `「ほぼ同じ」は差が ${WORD_BOUNDS.nearSame}℃ 未満（WORD_BOUNDS.nearSame）。さかのぼるのは ${FLOW_LOOKBACK} つまで。`,
+      `「ほぼ同じ」は差が ${WORD_BOUNDS.nearSame}℃ 未満（WORD_BOUNDS.nearSame）で、連続を切る。小さな動きの向きは flowWeightOf が別に返す（傾向の材料）。さかのぼるのは ${FLOW_LOOKBACK} つまで。`,
       "",
       `状態は 6 つ：${Object.values(FLOW_STATES).join("・")}。`,
       "",
