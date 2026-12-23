@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { XmlCircle, XmlTelegram, XmlTime } from "../shared/typhoonXml";
 import { ensureSchema } from "../worker/src/accounts";
 import { ensureTyphoonSchema } from "../worker/src/typhoonArchive";
-import { checkTyphoonSettings, inHours, runTyphoonNotify, typhoonState } from "../worker/src/typhoonNotify";
-import { typhoonNotice } from "../worker/src/notices/person";
+import { checkTyphoonSettings, inHours, runTyphoonNotify } from "../worker/src/typhoonNotify";
+import { typhoonFrom, typhoonNotice } from "../worker/src/notices/person";
 import { readSaid } from "../shared/said";
 import { stationNameOf } from "../shared/names";
 import type { Subscription } from "../worker/src/webpush";
@@ -144,6 +144,6 @@ describe("台風の目安の通知", () => {
     expect(inHours({ from: "22:00", to: "06:00" }, at("12:00"))).toBe(false);
     expect(() => checkTyphoonSettings({ enabled: true, station: null, from: "07:00", to: "22:00" })).toThrow();
     expect(checkTyphoonSettings({ enabled: true, station: "47893", from: "07:00", to: "22:00" }).station).toBe("47893");
-    expect(readSaid(typhoonNotice("2632", 32, stationNameOf("47893")!, typhoonState({ kind: "gale", level: 1, at: "2026-11-18T15:00:00+09:00" })).title)).toBe("台風32号：高知が強風域に入りました");
+    expect(readSaid(typhoonNotice("2632", 32, stationNameOf("47893")!, typhoonFrom('{"kind":"gale","level":1,"at":"2026-11-18T15:00:00+09:00"}')).title)).toBe("台風32号：高知が強風域に入りました");
   });
 });

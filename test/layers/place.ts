@@ -32,7 +32,7 @@ const FACT = new Set([
   "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "longestRun", "monthForecast",
   "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "popDay", "prevYear", "provisionalNote", "radar",
   "rainAsOf", "rainNow", "recent", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonWalk", "sky", "skyAngle",
-  "skyEvents", "skyHidden", "skyLook", "skyScene", "solarTerms", "stationPlaces", "storm", "sunLoad", "sunTimes", "timeBands", "types", "typhoon",
+  "skyEvents", "skyHidden", "skyLook", "skyScene", "solarTerms", "stated", "stationPlaces", "storm", "sunLoad", "sunTimes", "timeBands", "types", "typhoon",
   "typhoonForecast", "typhoonMap", "typhoonRecent", "typhoonXml", "usual", "usualRange", "utci", "versions", "weatherCode", "weatherThresholds",
   "weatherWords", "windDirection", "windowMoon", "wmoWeather", "wxchart",
 ].map((n) => `shared/${n}.ts`));

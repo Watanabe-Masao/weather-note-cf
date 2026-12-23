@@ -9,12 +9,12 @@
 
 import { stationNameOf } from "../../shared/names";
 import stationList from "../../shared/stations.json";
-import { analysisLevel, warningHours, type Announcement } from "../../shared/typhoonMap";
+import type { Announcement } from "../../shared/typhoonMap";
 import type { XmlTelegram } from "../../shared/typhoonXml";
 import type { Db } from "./accounts";
 import { sendToUser } from "./deliver";
 import { jst } from "./notify";
-import { typhoonNotice, type TyphoonState } from "./notices/person";
+import { type TyphoonFound, typhoonFound, typhoonFrom, typhoonNotice } from "./notices/person";
 import { sendPush } from "./webpush";
 
 export const TYPHOON_NOTIFY_SCHEMA = [
@@ -95,30 +95,6 @@ export function inHours(s: Pick<TyphoonNotifySettings, "from" | "to">, now: numb
   return a < b ? m >= a && m < b : m >= a || m < b;
 }
 
-export type Found =
-  | { kind: "warning"; first: number; issuedAt: string }
-  | { kind: "gale"; level: 1 | 2; at: string };
-
-/** What the latest announcement says for a station: the first hour ahead in its 暴風警戒域, and where it stands now. */
-export function readAnnouncement(a: Announcement, lat: number, lon: number, now: number): Found[] {
-  const out: Found[] = [];
-  const ahead = warningHours(a, lat, lon).filter((t) => t >= now - H);
-  if (ahead.length) out.push({ kind: "warning", first: ahead[0], issuedAt: a.issuedAt });
-  const level = analysisLevel(a, lat, lon);
-  const at = a.times.find((x) => x.hours === 0)?.validAt;
-  if (level > 0 && at) out.push({ kind: "gale", level: level as 1 | 2, at });
-  return out;
-}
-
-/** 日本時間の日と時（文にするのは言葉の層）。 */
-const dayHour = (t: number) => {
-  const d = new Date(t + 9 * H);
-  return { month: d.getUTCMonth() + 1, day: d.getUTCDate(), weekday: d.getUTCDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6, hour: d.getUTCHours() };
-};
-/** 見つけた物を、言葉の層が読む状態にする。 */
-export const typhoonState = (f: Found): TyphoonState =>
-  f.kind === "warning" ? { kind: "warning", from: dayHour(f.first) } : { kind: "inside", area: f.level === 2 ? "storm" : "gale", at: dayHour(Date.parse(f.at)) };
-
 async function latestAnnouncements(db: Db, now: number): Promise<Map<string, Announcement>> {
   const since = new Date(now - ACTIVE_MS + 9 * H).toISOString().slice(0, 19);
   const rows = (
@@ -148,14 +124,14 @@ export async function runTyphoonNotify(db: Db, now = Date.now(), send = sendPush
   for (const p of people) {
     const st = stationOf(p.station);
     if (!st) continue;
-    const reads = new Map<string, Found[]>();
+    const reads = new Map<string, TyphoonFound[]>();
     for (const [number, a] of latest) {
-      const found = readAnnouncement(a, st.lat, st.lon, now);
+      const found = typhoonFound(a, st.lat, st.lon, now);
       reads.set(number, found);
       for (const f of found)
         await db
           .prepare("INSERT OR IGNORE INTO typhoon_notify_log (user_id, number, kind, found_at, detail) VALUES (?, ?, ?, ?, ?)")
-          .bind(p.user_id, number, f.kind, now, JSON.stringify(f))
+          .bind(p.user_id, number, f.kind, now, f.record)
           .run();
     }
     if (!inHours({ from: p.hours_from, to: p.hours_to }, now)) continue;
@@ -168,10 +144,9 @@ export async function runTyphoonNotify(db: Db, now = Date.now(), send = sendPush
     for (const w of waiting) {
       try {
         // A warning is told as the latest announcement has it; one no longer forecast, or a stale gale entry, is dropped.
-        const now_ = reads.get(w.number)?.find((f) => f.kind === w.kind);
-        const f: Found | undefined = w.kind === "warning" ? now_ : now - w.found_at <= GALE_FRESH_MS ? (JSON.parse(w.detail) as Found) : undefined;
+        const f = w.kind === "warning" ? reads.get(w.number)?.find((x) => x.kind === w.kind) : now - w.found_at <= GALE_FRESH_MS ? typhoonFrom(w.detail) : undefined;
         // 文は印を付ける前に作る：作れなければ印を付けず、待ちのまま次の回に残す（先に印を付けると、二度と送られない）。
-        const notice = f ? typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)) : null;
+        const notice = f ? typhoonNotice(w.number, Number(w.number.slice(2)), st.name, f) : null;
         // Claim it first: a second run at the same moment finds it taken.
         const claim = await db
           .prepare("UPDATE typhoon_notify_log SET sent_at = ?, devices = 0 WHERE user_id = ? AND number = ? AND kind = ? AND sent_at IS NULL")
