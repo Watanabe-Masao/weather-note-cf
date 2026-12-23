@@ -72,12 +72,16 @@ export async function typhoonSettingsOf(db: Db, userId: string): Promise<Typhoon
 }
 
 export async function saveTyphoonSettings(db: Db, userId: string, s: TyphoonNotifySettings, now: number) {
-  await db
+  const upsert = db
     .prepare(
       "INSERT INTO typhoon_notify_settings (user_id, enabled, station, hours_from, hours_to, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET enabled = excluded.enabled, station = excluded.station, hours_from = excluded.hours_from, hours_to = excluded.hours_to, updated_at = excluded.updated_at",
     )
-    .bind(userId, s.enabled ? 1 : 0, s.station, s.from, s.to, now)
-    .run();
+    .bind(userId, s.enabled ? 1 : 0, s.station, s.from, s.to, now);
+  // 地点を変えたら、前の地点で見つけて待っている知らせを消す（残すと、新しい地点の名前で届く）。新しい地点の分は、次の定時処理が最新の発表から見つける。
+  const forget = db
+    .prepare("DELETE FROM typhoon_notify_log WHERE user_id = ?1 AND sent_at IS NULL AND EXISTS (SELECT 1 FROM typhoon_notify_settings WHERE user_id = ?1 AND station IS NOT ?2)")
+    .bind(userId, s.station);
+  await db.batch([forget, upsert]);
 }
 
 /** Inside 通知の時間帯 at `now` (Japan time). */

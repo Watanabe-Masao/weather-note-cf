@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { XmlCircle, XmlTelegram, XmlTime } from "../shared/typhoonXml";
 import { ensureSchema } from "../worker/src/accounts";
 import { ensureTyphoonSchema } from "../worker/src/typhoonArchive";
-import { checkTyphoonSettings, inHours, runTyphoonNotify } from "../worker/src/typhoonNotify";
+import { checkTyphoonSettings, inHours, runTyphoonNotify, saveTyphoonSettings } from "../worker/src/typhoonNotify";
 import type { Subscription } from "../worker/src/webpush";
 import { d1 } from "./d1";
 
@@ -105,12 +105,12 @@ describe("台風の目安の通知", () => {
     ]);
   });
 
-  it("番号の読めない台風の知らせも、失わずに送る（前の作りと同じ文）", async () => {
+  it("番号の読めない台風の知らせも、失わずに送る。番号は言わない", async () => {
     const { db, settings, announce, send, sent, log } = await setup();
     settings();
     announce(telegram("2026-11-18T09:45:00+09:00", { galeHere: true, number: "TC-A" }));
     expect(await runTyphoonNotify(db, Date.parse("2026-11-18T10:00:00+09:00"), send)).toBe(1);
-    expect(sent.map((m) => m.title)).toEqual(["台風NaN号：高知が暴風域に入りました"]);
+    expect(sent.map((m) => m.title)).toEqual(["台風：高知が暴風域に入りました"]);
     expect(log()).toEqual([{ kind: "gale", devices: 1 }]);
   });
 
@@ -183,6 +183,45 @@ describe("台風の目安の通知", () => {
     announce(telegram("2026-11-18T12:45:00+09:00", { galeHere: true }));
     expect(await runTyphoonNotify(db, Date.parse("2026-11-18T13:00:00+09:00"), send)).toBe(1);
     expect(sent.map((m) => m.body.slice(0, 7))).toEqual(["12時の解析。"]);
+  });
+
+  it("待つ間に地点を変えたら、前の地点の知らせは送らない。新しい地点の分は、最新の発表から見つける", async () => {
+    const night = Date.parse("2026-11-18T06:00:00+09:00");
+    const TOKYO = "47662";
+    const s = { enabled: true, from: "07:00", to: "22:00" };
+    const change = async (station: string | null, later?: XmlTelegram) => {
+      const { db, settings, announce, send, sent, log } = await setup();
+      settings();
+      announce(telegram("2026-11-18T05:45:00+09:00", { galeHere: true, warnHere: true }));
+      await runTyphoonNotify(db, night, send);
+      expect(log()).toHaveLength(2);
+      await saveTyphoonSettings(db, "A", { ...s, enabled: station != null, station }, night);
+      if (later) announce(later);
+      await runTyphoonNotify(db, Date.parse("2026-11-18T07:00:00+09:00"), send);
+      return { db, announce, send, titles: () => sent.map((m) => m.title).sort(), log };
+    };
+    const inTokyo = (at: string) => {
+      const t = telegram(at);
+      t.times[0] = { ...t.times[0]!, gale: circle(35.69, 139.75, 100), lat: 35.69, lon: 139.75 };
+      return t;
+    };
+    const away = await change(TOKYO);
+    expect([away.titles(), away.log()]).toEqual([[], []]); // 前は「東京が暴風域に入りました」と届いた
+    away.announce(inTokyo("2026-11-18T08:45:00+09:00"));
+    await runTyphoonNotify(away.db, Date.parse("2026-11-18T09:00:00+09:00"), away.send);
+    expect(away.titles()).toEqual(["台風32号：東京が強風域に入りました"]); // あとで入れば、知らせる
+    expect((await change(TOKYO, inTokyo("2026-11-18T06:45:00+09:00"))).titles()).toEqual(["台風32号：東京が強風域に入りました"]);
+    expect((await change("47893")).titles()).toEqual(["台風32号：高知が暴風域に入りました", "台風32号：高知が暴風警戒域に入る予報"]); // 同じ地点のまま保存しても消えない
+    expect((await change(null)).log()).toEqual([]);
+  });
+
+  it("地点を変えても、もう送った知らせは記録に残り、その台風では重ねて知らせない", async () => {
+    const { db, settings, announce, send, log } = await setup();
+    settings();
+    announce(telegram("2026-11-18T09:45:00+09:00", { galeHere: true }));
+    await runTyphoonNotify(db, Date.parse("2026-11-18T10:00:00+09:00"), send);
+    await saveTyphoonSettings(db, "A", { enabled: true, station: "47662", from: "07:00", to: "22:00" }, 1);
+    expect(log()).toEqual([{ kind: "gale", devices: 1 }]);
   });
 
   it("reads 通知の時間帯 across midnight, and refuses a switch with no station", () => {
