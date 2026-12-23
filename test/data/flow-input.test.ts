@@ -9,8 +9,8 @@ const B = "2026-12-14";
 const ST = "47893";
 const ISSUED = "2026-12-14T05:00:00+09:00";
 const day = (n: number) => new Date(Date.parse(B + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
-const ob = (n: number, v: number | null, extra: Partial<FlowDay> = {}): FlowDay => ({ station: ST, item: "max", date: day(n), v, digits: 1, how: "observed", ...extra });
-const fc = (n: number, v: number, extra: Partial<FlowDay> = {}): FlowDay => ({ station: ST, item: "max", date: day(n), v, digits: 0, how: "forecast", issuedAt: ISSUED, ...extra });
+const ob = (n: number, v: number | null, extra: Partial<FlowDay> = {}): FlowDay => ({ station: ST, item: "max", date: day(n), v, digits: 1, how: "observed", of: "day", ...extra });
+const fc = (n: number, v: number, extra: Partial<FlowDay> = {}): FlowDay => ({ station: ST, item: "max", date: day(n), v, digits: 0, how: "forecast", of: "day", issuedAt: ISSUED, ...extra });
 // 一昨日まで 3 日続けて上がり、昨日 14.4℃
 const rising = [ob(-5, 9), ob(-4, 9.2), ob(-3, 11), ob(-2, 12.5), ob(-1, 14.4)];
 const src = (o: Partial<FlowSource> = {}): FlowSource => ({ station: ST, item: "max", baseDate: B, hour: 9, observed: rising, todayHeld: "held", ...o });
@@ -154,6 +154,28 @@ describe("並びを作る部品（flowInputOf）", () => {
     for (const [x, y] of [[undefined, ISSUED], [ISSUED, undefined], [undefined, undefined]] as const)
       expect(input({ todayFc: fc(0, 16, { issuedAt: x }), tomorrowFc: fc(1, 18, { issuedAt: y }) }).tomorrowFc).toMatchObject({ d: null, why: "今日か明日の予報の発表の時刻が無い（同じ発表か確かめられない）" });
   });
+  it("何の最高か（再レビュー 3 回目 必須 2、12/24 札）：18 時で出そろったとするのは気象庁のその時点の最高だけ。10 分ごと・毎正時の極値は夕方も下限", () => {
+    const fcs = { todayFc: fc(0, 15), tomorrowFc: fc(1, 18) };
+    const running = { hour: 20, today: ob(0, 16.0, { upTo: 20, of: "running" }), ...fcs };
+    expect(say(running)).toBe("5日間連続で最高気温が上がりました。明日も上がる見込みです。");
+    const sampled = { hour: 20, today: ob(0, 16.0, { upTo: 20, of: "sampled" }), ...fcs };
+    expect(say(sampled)).toBeNull();
+    expect(input(sampled).today).toMatchObject({ d: null, why: expect.stringContaining("10 分ごと・毎正時") });
+    expect(input(sampled).tomorrowFc).toMatchObject({ d: null, why: expect.stringContaining("明日の予報と比べられない") });
+    // 高知 2026-08-01 の形：昨日まで 2 日下がり、今日の毎正時の極値 35.6℃（本当は 37.2℃）。前は「3日間連続で…下がりました」と言った
+    const aug = [ob(-3, 37.0), ob(-2, 37.8), ob(-1, 36.6)];
+    const fall = (of: "running" | "sampled", v: number) => say({ observed: aug, hour: 20, today: ob(0, v, { upTo: 20, of }), todayFc: fc(0, 36), tomorrowFc: fc(1, 37) });
+    expect(fall("sampled", 35.6)).toBeNull();
+    expect(fall("running", 37.2)).toBeNull();
+    expect(fall("running", 35.6)).toBe("3日間連続で最高気温が下がりました。明日は上がる見込みです。");
+    // 18 時より前は、どれも今日ここまで（下限）のまま
+    expect(input({ hour: 15, today: ob(0, 16.0, { upTo: 15, of: "sampled" }), ...fcs }).soFar).toMatchObject({ d: 1.6, bound: "atLeast" });
+    // 昨日までは締めた日の値だけを数える（0 時の締めの前の昨日は下限）
+    const early = input({ observed: rising.map((d) => (d.date === day(-1) ? { ...d, of: "running" as const } : d)) });
+    expect(early.past.at(-1)).toMatchObject({ d: null, why: expect.stringContaining("締めた日の値でない") });
+    // 予報は日の値でなければ断る
+    expect(flowInputOf(src({ todayFc: fc(0, 15, { of: "sampled" }) })).status).toBe("refused");
+  });
   it("断る：基準日の形・同じ日の観測が 2 つ・時刻が 0〜23 の整数でない", () => {
     expect(flowInputOf(src({ baseDate: "2026/12/14" })).status).toBe("refused");
     // 暦に無い日（Date.parse は通してしまう）
@@ -169,9 +191,9 @@ describe("並びを作る部品（flowInputOf）", () => {
     for (const hour of [-1, 24, 9.5]) expect(flowInputOf(src({ hour })).status).toBe("refused");
   });
   it("作った並びは、どの組み合わせでも部品に断られない（入口の決まりと食い違わない）", () => {
-    const todays = [undefined, ob(0, 16), ob(0, 16, { upTo: 0 }), ob(0, null), fc(0, 16)];
+    const todays = [undefined, ob(0, 16), ob(0, 16, { upTo: 0 }), ob(0, null), fc(0, 16), ob(0, 16, { upTo: 18, of: "running" }), ob(0, 16, { upTo: 18, of: "sampled" })];
     const fcs = [undefined, fc(0, 15), fc(0, 16, { provisional: true })];
     for (const hour of [0, 9, 17, 18, 23]) for (const today of todays) for (const todayFc of fcs) for (const tomorrowFc of [undefined, fc(1, 18)])
-      expect(flowSayOf(input({ hour, today, todayFc, tomorrowFc })).status).toBe("ok");
+      if ((today?.upTo ?? 0) <= hour) expect(flowSayOf(input({ hour, today, todayFc, tomorrowFc })).status).toBe("ok");
   });
 });

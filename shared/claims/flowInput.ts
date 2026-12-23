@@ -20,6 +20,12 @@
 //     夕方に観測がそろっていないときは、明日のつなぎも分からない（予報どうしに戻さない）。
 //     最高だけの決まり：最低は 18 時より後に出る日が 19.0%（再レビュー 2 回目、高知 16 年）なので、同じ線で出そろったとはしない
 //     （最低は切り替えず今日ここまでのまま。最低の札を作る段で決める）。
+//   何の最高か（再レビュー 3 回目 必須 2、12/24 渡辺さんの札「気象庁のその時点の最高を使う」）：of で持つ。
+//     day＝締めた日の値・予報の日の値／running＝気象庁のその時点の最高（10 分ごとの記録の maxTemp。記録と記録の間の山も拾う）／
+//     sampled＝10 分ごと・毎正時の値から取った極値（本当の日の最高より低い。高知 1 年で最大 1.1℃・1.8℃ 低い）。
+//     18 時で出そろったとするのは running（と day）だけ。sampled は夕方も下限のままなので、今日と明日のつなぎを分からないにする
+//     （高知 1 年で、毎正時の値を出そろったとすると誤りが 10 日、うち「下がりました」が 8 日。running なら 0 日）。
+//     昨日までの観測は day だけを数える（0 時の締めの前の昨日の値は下限なので、そこのつなぎは分からない）。予報は day でなければ断る。
 //   速報・確定前の印：その日の値の provisional を、つなぎの前の側・後の側に分けて写す。
 //   日付の確かめ（必須 3）：今日の観測・今日の予報は基準日、明日の予報は基準日の次の日でなければ断る。
 //   今日と明日の予報の発表が違えば（issuedAt、17 時の発表には今日が無い）、今日→明日のつなぎは分からない。どちらかの発表の時刻が無いときも分からない。
@@ -40,6 +46,8 @@ export interface FlowDay {
   v: number | null;
   digits: 0 | 1;
   how: "observed" | "forecast";
+  /** 何の値か：day（締めた日の値・予報の日の値）／running（気象庁のその時点の最高）／sampled（10 分ごと・毎正時の値の極値）。 */
+  of: FlowValueOf;
   provisional?: true;
   why?: string;
   /** 今日の観測が何時までの分か（日本時間の時、1〜24）。夕方の切り替えはこれで決める。 */
@@ -47,6 +55,8 @@ export interface FlowDay {
   /** 予報の発表の時刻（ISO）。今日と明日で違えば、今日→明日のつなぎは作らない。 */
   issuedAt?: string;
 }
+
+export type FlowValueOf = "day" | "running" | "sampled";
 
 export interface FlowSource {
   station: string;
@@ -88,6 +98,8 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
   if (s.tomorrowFc && s.tomorrowFc.date !== t1) return { status: "refused", why: "明日の予報の日付が基準日の次の日でない" };
   if (s.today?.upTo != null && (!Number.isInteger(s.today.upTo) || s.today.upTo < 0 || s.today.upTo > 24)) return { status: "refused", why: "今日の観測の時刻が 0〜24 の整数でない" };
   if (s.today?.upTo != null && s.today.upTo > s.hour) return { status: "refused", why: "今日の観測の時刻が今より先" };
+  const fcNotDay = [s.todayFc, s.tomorrowFc].find((d) => d != null && d.of !== "day");
+  if (fcNotDay) return { status: "refused", why: `${fcNotDay.date} の予報が日の値でない（${fcNotDay.of}）` };
   const byDate = new Map<string, FlowDay>();
   for (const d of s.observed) {
     if (byDate.has(d.date)) return { status: "refused", why: `${d.date} の観測が 2 つある` };
@@ -96,7 +108,8 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
   const obs = (date: string): FlowDay | undefined => {
     const d = byDate.get(date);
     if (d == null) return undefined;
-    return d.how === "observed" ? d : { ...d, v: null, why: `${date} の値が観測でない` };
+    if (d.how !== "observed") return { ...d, v: null, why: `${date} の値が観測でない` };
+    return d.of === "day" ? d : { ...d, v: null, why: `${date} の値が締めた日の値でない（${d.of}、本当の最高はこれ以上）` };
   };
   const y = addDays(b, -1);
   const past: FlowEdge[] = [];
@@ -108,10 +121,15 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
   const fc = (d: FlowDay | undefined) => (d == null || d.how === "forecast" ? d : { ...d, v: null, why: "予報でない" });
   const today = s.today && s.today.how !== "observed" ? { ...s.today, v: null, why: "今日の値が観測でない" } : s.today;
   // 出そろったかは観測の時刻で決める（最高だけ）。時計が過ぎたのに観測がそろわない夕方は、今日のつなぎを分からないにする
-  const settled = s.item === "max" && today?.upTo != null && today.upTo >= TODAY_SETTLED_HOUR;
+  // 出そろったとするのは、気象庁のその時点の最高（running）か日の値だけ。10 分ごと・毎正時の値の極値（sampled）は夕方も下限（必須 2）
+  const upToLate = today?.upTo != null && today.upTo >= TODAY_SETTLED_HOUR;
+  const settled = s.item === "max" && upToLate && today?.of !== "sampled";
   const lateWithout = s.item === "max" && !settled && s.hour >= TODAY_SETTLED_HOUR;
+  const lateWhy = upToLate
+    ? `今日の最高が 10 分ごと・毎正時の値の極値で、本当の最高はこれ以上で、出そろったと言えない`
+    : `${TODAY_SETTLED_HOUR} 時を過ぎたが、今日の観測が ${TODAY_SETTLED_HOUR} 時までそろっていない`;
   const todayEdge = lateWithout
-    ? ({ ...flowEdgeOf(obs(y), undefined, y, b, "observed"), d: null, why: `${TODAY_SETTLED_HOUR} 時を過ぎたが、今日の観測が ${TODAY_SETTLED_HOUR} 時までそろっていない` } satisfies FlowEdge)
+    ? ({ ...flowEdgeOf(obs(y), undefined, y, b, "observed"), d: null, why: lateWhy } satisfies FlowEdge)
     : today
       ? flowEdgeOf(obs(y), today, y, b, settled ? "observed" : "soFar")
       : undefined;
@@ -122,14 +140,14 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
     past,
     ...(todayEdge ? (settled || lateWithout ? { today: todayEdge } : { soFar: { ...todayEdge, bound } }) : {}),
     ...(s.todayFc ? { todayFc: flowEdgeOf(obs(y), fc(s.todayFc), y, b, "forecast") } : {}),
-    ...(s.tomorrowFc ? { tomorrowFc: settled ? flowEdgeOf(today, fc(s.tomorrowFc), b, t1, "forecast") : lateWithout ? lateTomorrow(b, t1) : tomorrowEdge(fc(s.todayFc), fc(s.tomorrowFc), b, t1) } : {}),
+    ...(s.tomorrowFc ? { tomorrowFc: settled ? flowEdgeOf(today, fc(s.tomorrowFc), b, t1, "forecast") : lateWithout ? lateTomorrow(b, t1, lateWhy) : tomorrowEdge(fc(s.todayFc), fc(s.tomorrowFc), b, t1) } : {}),
     todayHeld: s.todayHeld,
   };
   return { status: "ok", input };
 }
 
 /** 夕方に今日の観測がそろっていないときの今日→明日：今日の観測と比べられないので分からない（予報どうしに戻さない）。 */
-const lateTomorrow = (from: string, to: string): FlowEdge => ({ from, to, d: null, basis: "forecast", why: `今日の観測が ${TODAY_SETTLED_HOUR} 時までそろっていないので、明日の予報と比べられない` });
+const lateTomorrow = (from: string, to: string, why: string): FlowEdge => ({ from, to, d: null, basis: "forecast", why: `${why}。明日の予報と比べられない` });
 
 /** 今日の予報 → 明日の予報（同じ発表どうし）。発表が違う・どちらかの発表の時刻が無ければ分からない。 */
 function tomorrowEdge(a: FlowDay | undefined, c: FlowDay | undefined, from: string, to: string): FlowEdge {

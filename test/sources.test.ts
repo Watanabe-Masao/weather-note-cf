@@ -66,6 +66,21 @@ describe("AMeDAS observations", () => {
     expect(daily.dayWeather).toBeNull();
   });
 
+  it("締めが無い日は、いちばん新しい記録の気象庁のその時点の最高・最低を使い、作り方を coverage の of に残す（再レビュー 3 回目 必須 2）", () => {
+    // 見本は 21:00〜23:40 だけ：10 分ごとの気温は 14℃前後だが、その時点の最高は 19.7℃（3:45 UTC＝12:45）、最低は 9.2℃
+    const { daily } = aggregateRecentDay(evening, "2026-11-08");
+    expect(daily.max).toBe(19.7);
+    expect(daily.min).toBe(9.2);
+    expect(daily.quality.max).toBe("partial");
+    expect((daily.coverage as Record<string, { of?: string }>).max.of).toBe("running");
+    // その時点の最高が無い記録だけなら、10 分ごとの値の極値（sampled）
+    const bare = Object.fromEntries(Object.entries(evening).map(([k, v]) => { const { maxTemp: _a, minTemp: _b, ...rest } = v as Record<string, unknown>; return [k, rest]; })) as PointData;
+    const b = aggregateRecentDay(bare, "2026-11-08").daily;
+    expect(b.max).toBe(14.2);
+    expect((b.coverage as Record<string, { of?: string }>).max.of).toBe("sampled");
+    // 締めがあれば日の値
+    expect((aggregateRecentDay({ ...evening, ...midnight }, "2026-11-08").daily.coverage as Record<string, { of?: string }>).max.of).toBe("day");
+  });
   it("marks values from a partial day as partial", () => {
     const { daily } = aggregateRecentDay(evening, "2026-11-08");
     expect(daily.quality.temp).toBe("partial");
