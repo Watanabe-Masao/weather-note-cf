@@ -43,6 +43,16 @@ describe("月の報告と資料不足（P5b）", () => {
     // 前は晴れの側だけ「いちばん続いたのは 5日」と言い切る形を固定していた（今の実装を写した期待。12/13 完了審査 F-01）
     expect(t).toContain("晴れの日は 少なくとも 9日、いちばん続いたのは 少なくとも 5日（8/6〜8/10）");
   });
+  // 12/23 壊して確かめたら、この守りだけ試験が無かった（壊し方 P5b）。寒暖差は台帳の意味を通らず、画面が最高 − 最低を出している所。
+  it("寒暖差の日数は、資料不足の最高・最低で数えない。数えられない日があるので「少なくとも」", () => {
+    // 8/5 は 40 − 20 ＝ 20℃、8/6 は 29 − 5 ＝ 24℃ だが、片方が資料不足。確かに 10℃ 以上なのは 8/2（33 − 20 ＝ 13℃）だけ。
+    const wide = days.map((d) =>
+      d === "2026-08-02" ? row(d, { max: 33, min: 20 }) : d === "2026-08-05" ? row(d, { max: 40, min: 20, quality: { max: "insufficient" } }) : d === "2026-08-06" ? row(d, { min: 5, quality: { min: "insufficient" } }) : row(d),
+    );
+    expect(text(wide)).toContain("寒暖差 10℃以上の日が 少なくとも 1日。");
+    // 資料不足の日しか 10℃ 以上にならなければ、日数の文を出さない。
+    expect(t).not.toContain("寒暖差");
+  });
   it("資料不足が無ければ今のまま（全部の日）", () => {
     const all = text(days.map((d) => row(d)));
     expect(all).toContain("上旬 29.0 — 22.0 — 20 — 70 —");
@@ -92,6 +102,12 @@ describe("旬の言い方（統計の相談 12/9）", () => {
   const wetDays = (ds: string[]) => ds.map((d) => r(d, { rain: d.endsWith("-06") ? 73.5 : d.endsWith("-25") ? 20 : 0 }));
   it("途中の月（12/8 まで）では、雨がいちばん多かった旬を言わない（中旬・下旬はまだ無い）", () => {
     const ds = month(8, "2026", "12");
+    const t = rep(ds, wetDays(ds));
+    expect(t).toContain("雨（1mm以上）がいちばん続いたのは 1日");
+    expect(t).not.toContain("雨がいちばん多かったのは");
+  });
+  it("途中の月（11/25 まで、下旬も始まっている）でも言わない（3 つの旬に値があっても、下旬は終わっていない）", () => {
+    const ds = month(25);
     const t = rep(ds, wetDays(ds));
     expect(t).toContain("雨（1mm以上）がいちばん続いたのは 1日");
     expect(t).not.toContain("雨がいちばん多かったのは");
