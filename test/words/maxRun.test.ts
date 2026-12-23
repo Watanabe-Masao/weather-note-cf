@@ -51,10 +51,14 @@ describe("最高気温の続き：文", () => {
   it("さかのぼって止まった：日数は下限で「少なくとも」", () => {
     expect(say({ past: [null, 1.5, 2], todayFc: 3 })).toBe("昨日まで少なくとも3日間連続で最高気温が上がりました。今日も上がる見込みです。");
   });
-  it("言い切りの強さ（線の確かさと値の質、12/24 0:09 渡辺さん）：観測は仮置きでも言い切る。速報値は添える。予報が確定前なら予報の部品を言わない", () => {
+  it("言い切りの強さ（線の確かさと値の質、12/24 0:09 渡辺さん）：観測は仮置きでも言い切る。速報値は文に添えず根拠の行の印（12/24 札）。予報が確定前なら予報の部品を言わない", () => {
     const s = flowSayOf(inp({ past: [-2, 1.5, 2], todayFc: 3 }));
     expect(text({ ...s, grounds: { ...s.grounds, seen: "checked" } })).toBe(text({ ...s, grounds: { ...s.grounds, seen: "provisional" } }));
-    expect(text({ ...s, seen: { ...s.seen!, provisional: true } })).toBe("昨日まで3日間連続で最高気温が上がりました（速報値を含む）。今日も上がる見込みです。");
+    const p = sayOneOf(MAX_RUN_IDS, MAX_RUN_BY_ID, { ...s, seen: { ...s.seen!, provisional: true } }, { baseDate: s.baseDate });
+    expect(p).toMatchObject({ kind: "accepted", form: "observedProvisional", text: "昨日まで3日間連続で最高気温が上がりました。今日も上がる見込みです。" });
+    expect(p.kind === "accepted" && p.evidence).toContain("quality:provisional");
+    const q = sayOneOf(MAX_RUN_IDS, MAX_RUN_BY_ID, s, { baseDate: s.baseDate });
+    expect(q.kind === "accepted" && q.evidence).not.toContain("quality:provisional");
     expect(text({ ...s, ahead: { ...(s.ahead as Extract<FlowSay["ahead"], { status: "ok" }>), provisional: true } })).toBe("昨日まで3日間連続で最高気温が上がりました。");
   });
 });

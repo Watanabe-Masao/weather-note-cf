@@ -167,24 +167,31 @@ describe("最高気温の続き：ダミーの値の並びを網羅（" + scenar
       expect(sayIn({ ...i, soFar: { ...i.soFar!, bound: "atMost" } })).toBeNull();
     }
   });
-  it("速報の印（再レビュー必須 2）：昨日の観測が速報でも、朝の今日の見込みは消えない。数えたつなぎのどれかが速報なら添える。予報が確定前なら予報の部品だけ言わない", () => {
+  it("速報の印（再レビュー必須 2）：昨日の観測が速報でも、朝の今日の見込みは消えない。数えたつなぎのどれかが速報なら、文は同じで根拠の行の印（12/24 札）。予報が確定前なら予報の部品だけ言わない", () => {
     const some = scenarios.filter((sc) => expected(sc)?.includes("見込み") || expected(sc)?.includes("同じくらい")).filter((_, k) => k % 13 === 0);
     expect(some.length).toBeGreaterThan(50);
     for (const sc of some) {
       const want = expected(sc)!;
       const i = inp(sc);
       const [head, ...rest] = want.split("。");
-      const marked = `${head}（速報値を含む）。${rest.join("。")}`;
+      void rest;
+      const r = (x: FlowSayInput) => sayOneOf(MAX_RUN_IDS, MAX_RUN_BY_ID, flowSayOf(x), CTX);
+      const mark = (x: FlowSayInput) => {
+        const a = r(x);
+        return a.kind === "accepted" ? `${a.form}|${a.evidence.includes("quality:provisional")}|${a.text}` : null;
+      };
+      const marked = `observedProvisional|true|${want}`;
+      const plain = `observed|false|${want}`;
       // 昨日の値が速報：過去の最後のつなぎの後の側と、今日の予報のつなぎの前の側に印
       const yProv = { ...i, past: i.past.map((e, j) => (j === i.past.length - 1 ? { ...e, toProvisional: true as const } : e)), ...(i.todayFc ? { todayFc: { ...i.todayFc, fromProvisional: true as const } } : {}) };
-      expect(sayIn(yProv)).toBe(marked);
+      expect(mark(yProv)).toBe(marked);
       // 数えたつなぎの初めの方だけが速報でも添える（最後の 1 つだけを見る形を止める）
       const n = Number(/(\d+)日間/.exec(head!)![1]) - 1;
       const firstCounted = (want.startsWith("昨日まで") ? i.past.length : i.past.length + 1) - n;
       const early = { ...i, past: i.past.map((e, j) => (j === firstCounted ? { ...e, fromProvisional: true as const } : e)) };
-      expect(sayIn(early)).toBe(marked);
+      expect(mark(early)).toBe(marked);
       // 数えていないつなぎの速報は添えない（並び全部を見る形を止める）
-      if (firstCounted > 0) expect(sayIn({ ...i, past: i.past.map((e, j) => (j === 0 ? { ...e, fromProvisional: true as const } : e)) })).toBe(want);
+      if (firstCounted > 0) expect(mark({ ...i, past: i.past.map((e, j) => (j === 0 ? { ...e, fromProvisional: true as const } : e)) })).toBe(plain);
       // 予報の確定前：予報の部品を言わない（確定前を捨てる形・言う形を止める）
       const fcKey = want.startsWith("昨日まで") ? "todayFc" : "tomorrowFc";
       expect(sayIn({ ...i, [fcKey]: { ...i[fcKey]!, toProvisional: true as const } })).toBe(`${head}。`);
