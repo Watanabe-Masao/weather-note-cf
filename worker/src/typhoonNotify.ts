@@ -1,8 +1,8 @@
 // 台風の目安の通知 (#220): a person's station, read against JMA's typhoon telegrams (typhoonArchive.ts,
-// gathered every 5 minutes), tells them at most twice a typhoon:
+// gathered every 5 minutes), tells them at most twice a typhoon for each station:
 //   warning — a new announcement first puts the station inside the 暴風警戒域 ahead;
 //   gale    — an analysis first finds the station inside the 強風域 (or the 暴風域).
-// What is found is kept at once (typhoon_notify_log); it is sent only inside the person's hours
+// What is found is kept at once with its station (typhoon_notify_found); it is sent only inside the person's hours
 // (通知の時間帯) and waits there otherwise. When the hours come, a warning no longer forecast and a
 // gale entry more than 12 hours old are dropped (kept with devices = -1), not sent late.
 // Weather Note's own reading (「目安」): never worded as JMA's warnings.
@@ -36,6 +36,25 @@ export const TYPHOON_NOTIFY_SCHEMA = [
     devices INTEGER,
     PRIMARY KEY (user_id, number, kind)
   )`,
+  // 見つけた知らせは地点ごとに持つ（2026-12-24）：地点を変えると、前の地点で見つけた分が新しい地点の名前で届き、新しい地点の分が届かなかった。
+  // 前の表（typhoon_notify_log）は地点を持たないので、1 回だけ写して（TYPHOON_NOTIFY_MIGRATIONS）、もう読み書きしない。
+  `CREATE TABLE IF NOT EXISTS typhoon_notify_found (
+    user_id TEXT NOT NULL,
+    number TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    station TEXT NOT NULL,
+    found_at INTEGER NOT NULL,
+    detail TEXT NOT NULL,
+    sent_at INTEGER,
+    devices INTEGER,
+    PRIMARY KEY (user_id, number, kind, station)
+  )`,
+];
+export const TYPHOON_NOTIFY_MIGRATIONS = [
+  // v1：前の表の分を、その人のいまの地点の物として写す（前の作りが送るときと同じ見なし方）。
+  [
+    "INSERT OR IGNORE INTO typhoon_notify_found (user_id, number, kind, station, found_at, detail, sent_at, devices) SELECT l.user_id, l.number, l.kind, s.station, l.found_at, l.detail, l.sent_at, l.devices FROM typhoon_notify_log l JOIN typhoon_notify_settings s ON s.user_id = l.user_id WHERE s.station IS NOT NULL",
+  ],
 ];
 
 const H = 3_600_000;
@@ -72,16 +91,12 @@ export async function typhoonSettingsOf(db: Db, userId: string): Promise<Typhoon
 }
 
 export async function saveTyphoonSettings(db: Db, userId: string, s: TyphoonNotifySettings, now: number) {
-  const upsert = db
+  await db
     .prepare(
       "INSERT INTO typhoon_notify_settings (user_id, enabled, station, hours_from, hours_to, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET enabled = excluded.enabled, station = excluded.station, hours_from = excluded.hours_from, hours_to = excluded.hours_to, updated_at = excluded.updated_at",
     )
-    .bind(userId, s.enabled ? 1 : 0, s.station, s.from, s.to, now);
-  // 地点を変えたら、前の地点で見つけて待っている知らせを消す（残すと、新しい地点の名前で届く）。新しい地点の分は、次の定時処理が最新の発表から見つける。
-  const forget = db
-    .prepare("DELETE FROM typhoon_notify_log WHERE user_id = ?1 AND sent_at IS NULL AND EXISTS (SELECT 1 FROM typhoon_notify_settings WHERE user_id = ?1 AND station IS NOT ?2)")
-    .bind(userId, s.station);
-  await db.batch([forget, upsert]);
+    .bind(userId, s.enabled ? 1 : 0, s.station, s.from, s.to, now)
+    .run();
 }
 
 /** Inside 通知の時間帯 at `now` (Japan time). */
@@ -126,14 +141,14 @@ export async function runTyphoonNotify(db: Db, now = Date.now(), send = sendPush
     for (const [number, a] of latest)
       for (const seen of typhoonSeen(a, station, at))
         await db
-          .prepare("INSERT OR IGNORE INTO typhoon_notify_log (user_id, number, kind, found_at, detail) VALUES (?, ?, ?, ?, ?)")
-          .bind(p.user_id, number, keptText(seen.kind), now, keptText(seen.detail))
+          .prepare("INSERT OR IGNORE INTO typhoon_notify_found (user_id, number, kind, station, found_at, detail) VALUES (?, ?, ?, ?, ?, ?)")
+          .bind(p.user_id, number, keptText(seen.kind), station, now, keptText(seen.detail))
           .run();
     if (!inHours({ from: p.hours_from, to: p.hours_to }, now)) continue;
     const waiting = (
       await db
-        .prepare("SELECT number, kind, found_at, detail FROM typhoon_notify_log WHERE user_id = ? AND sent_at IS NULL ORDER BY kind DESC")
-        .bind(p.user_id)
+        .prepare("SELECT number, kind, found_at, detail FROM typhoon_notify_found WHERE user_id = ? AND station = ? AND sent_at IS NULL ORDER BY kind DESC")
+        .bind(p.user_id, station)
         .all<{ number: string; kind: string; found_at: number; detail: string }>()
     ).results;
     for (const w of waiting) {
@@ -144,12 +159,12 @@ export async function runTyphoonNotify(db: Db, now = Date.now(), send = sendPush
         const notice = state ? typhoonNotice(w.number, w.kind, state) : null;
         // Claim it first: a second run at the same moment finds it taken.
         const claim = await db
-          .prepare("UPDATE typhoon_notify_log SET sent_at = ?, devices = 0 WHERE user_id = ? AND number = ? AND kind = ? AND sent_at IS NULL")
-          .bind(now, p.user_id, w.number, w.kind)
+          .prepare("UPDATE typhoon_notify_found SET sent_at = ?, devices = 0 WHERE user_id = ? AND number = ? AND kind = ? AND station = ? AND sent_at IS NULL")
+          .bind(now, p.user_id, w.number, w.kind, station)
           .run();
         if (!claim.meta.changes) continue;
         const n = notice ? await sendToUser(db, p.user_id, notice, now, send) : -1;
-        await db.prepare("UPDATE typhoon_notify_log SET devices = ? WHERE user_id = ? AND number = ? AND kind = ?").bind(n, p.user_id, w.number, w.kind).run();
+        await db.prepare("UPDATE typhoon_notify_found SET devices = ? WHERE user_id = ? AND number = ? AND kind = ? AND station = ?").bind(n, p.user_id, w.number, w.kind, station).run();
         if (n > 0) sent += n;
       } catch (e) {
         failed.push(e); // 1 つの失敗で、後ろの知らせと後ろの人を止めない

@@ -102,7 +102,7 @@ function TyphoonNotify({ station }: { station: string }) {
     <div className="set-row notify">
       <span className="set-label">
         台風の目安
-        <Help text="設定の観測地点が、台風の暴風警戒域に入る予報になったときと、強風域（暴風域）に入ったときに知らせます。1つの台風で2回まで。気象庁の電文から Weather Note が判定する目安で、警報・注意報の代わりではありません。押すと台風の進路と予報が開きます。" />
+        <Help text="設定の観測地点が、台風の暴風警戒域に入る予報になったときと、強風域（暴風域）に入ったときに知らせます。1つの台風で、地点ごとに2回まで。気象庁の電文から Weather Note が判定する目安で、警報・注意報の代わりではありません。押すと台風の進路と予報が開きます。" />
       </span>
       <Segmented
         label="台風の目安"

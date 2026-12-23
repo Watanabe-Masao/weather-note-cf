@@ -27,7 +27,7 @@ interface Where {
 /** 台風の目安の状態：暴風警戒域に入る予報（いつから）／いま暴風域・強風域の中（いつの解析）。 */
 export type TyphoonState = Where & ({ kind: "warning"; from: DayHour } | { kind: "inside"; area: "storm" | "gale"; at: DayHour });
 
-/** 見つけたこと。待っている間に保存しておく形で、本番の表 typhoon_notify_log の detail に入っている（形を変えると、待っている分を読めない）。 */
+/** 見つけたこと。待っている間に保存しておく形で、本番の表 typhoon_notify_found の detail に入っている（形を変えると、待っている分を読めない）。 */
 type Seen = { kind: "warning"; first: number; issuedAt: string } | { kind: "gale"; level: 1 | 2; at: string };
 type Gale = Extract<Seen, { kind: "gale" }>;
 /** 保存する物。中は見ずに、表へそのまま入れる。 */

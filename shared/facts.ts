@@ -33,7 +33,7 @@ export function clockOf(ms: number): Clock {
 export interface SoFarMax {
   soFar: number | null;
 }
-/** 待っている台風の知らせの 1 行（本番の表 typhoon_notify_log）。number は台風の番号（2632 など）。 */
+/** 待っている台風の知らせの 1 行（本番の表 typhoon_notify_found）。number は台風の番号（2632 など）。 */
 export interface TyphoonWaiting {
   number: string;
   kind: string;
