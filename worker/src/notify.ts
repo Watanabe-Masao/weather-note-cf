@@ -5,9 +5,7 @@
 // time it was asked for (how long people take to answer is part of the analysis).
 
 import { BAND_ALARMS } from "../../shared/dayParts";
-import { sunBandNameOf } from "../../shared/names";
-import type { Name, Said } from "../../shared/said";
-import { SUN_BANDS, sunBandAt } from "../../shared/timeBands";
+import type { Said } from "../../shared/said";
 import type { Db, User } from "./accounts";
 import { sendToUser } from "./deliver";
 import { reportNotice } from "./notices/person";
@@ -181,17 +179,6 @@ export interface AdminNotice {
   tag: string;
 }
 
-/**
- * `station`: the person's (their latest report's), whose sun names the 時間帯; null: Japan's middle.
- * 題名の時間帯は、鳴った時刻が入る太陽基準の区分（shared/timeBands.ts の8つ、2026-11-30）。一日を覆うので、
- * いつ鳴っても名前がある（いままでは肌感の5つの帯で、夜の3時間のあとは名前が無かった）。
- */
-export const bandAt = (at: number, station: string | null = null): Name | null => {
-  const band = sunBandAt(at, station).id;
-  const known = SUN_BANDS.find((b) => b.id === band);
-  return known ? sunBandNameOf(known.id) : null;
-};
-
 /** The scheduled run: every person's due slots, each sent once. */
 export async function runSchedule(db: Db, now = Date.now(), send = sendPush): Promise<number> {
   const rows = (
@@ -209,7 +196,7 @@ export async function runSchedule(db: Db, now = Date.now(), send = sendPush): Pr
       const claim = await db.prepare("INSERT OR IGNORE INTO notify_log (user_id, slot, sent_at, devices) VALUES (?, ?, ?, 0)").bind(r.user_id, due.slot, now).run();
       if (!claim.meta.changes) continue;
       const st = await db.prepare("SELECT station FROM reports WHERE user_id = ? AND deleted = 0 ORDER BY at DESC LIMIT 1").bind(r.user_id).first<{ station: string | null }>();
-      const n = await sendToUser(db, r.user_id, reportNotice(due.at, bandAt(due.at, st?.station ?? null)), now, send);
+      const n = await sendToUser(db, r.user_id, reportNotice(due.at, st?.station ?? null), now, send);
       await db.prepare("UPDATE notify_log SET devices = ? WHERE user_id = ? AND slot = ?").bind(n, r.user_id, due.slot).run();
       sent += n;
     }

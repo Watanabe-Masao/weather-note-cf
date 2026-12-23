@@ -4,6 +4,7 @@
 // E … D に合わせて決まりを固めた後で考えた 30 件のうち、今は落ちる物（始めは 30 件中 16 件が通り、決まりを直した）
 // F … 再レビュー（2026-12-24）必須 1 を受け、使う人への知らせを型で止めた物。型だけで止まる形は test/notice-exit.test.ts
 // G … 知らせの試作のレビュー（2026-12-24、新しい 22 通りのうち 17 通りが通った）を受けて止めた物。文の全文を比べて止まる形は test/notice-text.test.ts
+// N … 出口・札・状態の型のレビュー（2026-12-24、新しい 24 通りのうち 20 通りが通った）を受けて止めた物（決まりは handed.ts）
 // find は今のコードにちょうど 1 か所当たること。書き換わって当たらなくなったら試験が落ちるので、この表が古いまま残らない。
 export interface Edit {
   file: string;
@@ -558,7 +559,7 @@ export const BREAKS: readonly Break[] = [
     how: "知らせの置き場に文を足す",
     rules: ["card.pure"],
     edits: [
-      { file: "worker/src/notices/person.ts", find: "  ...typhoonWords(number, place, f.state),", put: "  ...typhoonWords(number, place, f.state),\n  body: \"冷え込みます\"," },
+      { file: "worker/src/notices/person.ts", find: "  ...typhoonWords(state),", put: "  ...typhoonWords(state),\n  body: \"冷え込みます\"," },
     ],
   },
   {
@@ -849,7 +850,7 @@ export const BREAKS: readonly Break[] = [
     how: "先に作った知らせを、別の値から受ける",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "const notice = f ? typhoonNotice(w.number, Number(w.number.slice(2)), st.name, f) : null;", put: "const notice = f ? JSON.parse(w.detail) : null;" },
+      { file: "worker/src/typhoonNotify.ts", find: "const notice = state ? typhoonNotice(w.number, w.kind, state) : null;", put: "const notice = state ? JSON.parse(w.detail) : null;" },
     ],
   },
   {
@@ -969,7 +970,7 @@ export const BREAKS: readonly Break[] = [
     how: "index.ts が、文字の札を偽って返す",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/index.ts", after: "\nimport { cardReply } from \"./cardDoor\";\nexport const zz = () => cardReply([{ card: \"maxFlow\", main: \"冷え込みます\" as never, more: [] }]);\n" },
+      { file: "worker/src/index.ts", after: "\nexport const zz = () => cardReply([{ card: \"maxFlow\", main: \"冷え込みます\" as never, more: [] }]);\n" },
     ],
   },
   {
@@ -1035,6 +1036,24 @@ export const BREAKS: readonly Break[] = [
     edits: [{ file: "shared/wordNames.ts", after: '\nconst zz = nameFor("明日の朝は冷え込みます");\n' }],
   },
   {
+    id: "L06",
+    how: "札の置き場が、状態の型を通さずに材料を言葉の台帳へ渡す",
+    rules: ["state.handed"],
+    edits: [{ file: "worker/src/cards/zz.ts", create: 'import type { MaxFlowState } from "../../../shared/x1/state";\nimport { MAX_FLOW_BY_ID } from "../../../shared/words/maxFlow";\nimport { sayOneOf } from "../../../shared/words/rule";\nimport type { SaidCard } from "./card";\nexport const zz = (s: MaxFlowState, day: string): SaidCard | null => {\n  const r = sayOneOf(["temp.max.flow.upUp"], MAX_FLOW_BY_ID, s, { baseDate: day });\n  return r.kind === "accepted" ? { card: "maxFlow", main: r.said, more: [] } : null;\n};\n' }],
+  },
+  {
+    id: "L07",
+    how: "札の置き場が、どの言葉から選ぶかを自分で決める（状態は正しい型）",
+    rules: ["state.handed"],
+    edits: [{ file: "worker/src/cards/zz.ts", create: 'import type { MaxStates } from "../../../shared/claims/cardStates";\nimport { MAX_FLOW_BY_ID } from "../../../shared/words/maxFlow";\nimport { sayState } from "../../../shared/words/rule";\nexport const zz = (s: MaxStates) => sayState(["temp.max.flow.upUp"], MAX_FLOW_BY_ID, s.flow);\n' }],
+  },
+  {
+    id: "L08",
+    how: "札の置き場が、状態を自分で作って言葉へ渡す",
+    rules: ["exit.keys"],
+    edits: [{ file: "worker/src/cards/zz.ts", create: 'import { stated } from "../../../shared/stated";\nimport { maxFlowSaid } from "../../../shared/words/maxFlow";\nimport type { MaxFlowState } from "../../../shared/x1/state";\nexport const zz = (s: MaxFlowState, day: string) => maxFlowSaid(stated({ day, of: s }));\n' }],
+  },
+  {
     id: "K01",
     how: "保存のファイルが、状態を自分で作る",
     rules: ["exit.keys"],
@@ -1047,7 +1066,7 @@ export const BREAKS: readonly Break[] = [
     how: "保存のファイルが、状態の中を読んで場合分けする",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", after: "\nimport { readState } from \"../../shared/stated\";\nexport const zz = (f: TyphoonFound) => readState(f.state).kind === \"warning\";\n" },
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { readState } from \"../../shared/stated\";\nexport const zz = (s: ReturnType<typeof typhoonDue>) => s != null && readState(s).kind === \"warning\";\n" },
     ],
   },
   {
@@ -1071,7 +1090,7 @@ export const BREAKS: readonly Break[] = [
     how: "言葉が、中の見える状態を受け取る形に戻す",
     rules: ["state.handed"],
     edits: [
-      { file: "shared/words/notices.ts", after: "\nexport const zzWords = (s: \"warm\" | \"cold\"): NoticeWords => (s === \"warm\" ? testWords() : reportWords(null));\n" },
+      { file: "shared/words/notices.ts", after: "\nexport const zzWords = (s: \"warm\" | \"cold\"): NoticeWords => (s === \"warm\" ? testWords() : testWords());\n" },
       { file: "worker/src/notices/person.ts", after: "\nimport { zzWords } from \"../../../shared/words/notices\";\nexport const zz = (s: \"warm\" | \"cold\") => zzWords(s);\n" },
     ],
   },
@@ -1097,7 +1116,7 @@ export const BREAKS: readonly Break[] = [
     how: "言葉が、自分で状態を作って自分で読む",
     rules: ["exit.keys"],
     edits: [
-      { file: "shared/words/notices.ts", after: "\nimport { stated } from \"../stated\";\nexport const zz = (n: number) => typhoonWords(n, null as never, stated({ kind: \"inside\" }) as never);\n" },
+      { file: "shared/words/notices.ts", after: "\nimport { stated } from \"../stated\";\nexport const zz = () => typhoonWords(stated({ kind: \"inside\" }) as never);\n" },
     ],
   },
   {
@@ -1113,7 +1132,7 @@ export const BREAKS: readonly Break[] = [
     how: "保存のファイルが、台風の状態を決めるファイルを直に読む",
     rules: ["place.readsState"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", after: "\nexport { typhoonFound as zz } from \"../../shared/claims/typhoonNear\";\n" },
+      { file: "worker/src/typhoonNotify.ts", after: "\nexport { typhoonSeen as zz } from \"../../shared/claims/typhoonNear\";\n" },
     ],
   },
   {
@@ -1130,6 +1149,304 @@ export const BREAKS: readonly Break[] = [
     rules: ["state.handed"],
     edits: [
       { file: "worker/src/cards/zz.ts", create: "const ZZ: Record<string, null | true> = { up: true, down: null };\nexport const zz = (s: string) => ZZ[s];\n" },
+    ],
+  },
+  {
+    id: "N01",
+    how: "言葉が、番号を別に受け取って文を選ぶ",
+    rules: ["state.handed"],
+    edits: [
+      { file: "shared/words/notices.ts", after: "\nexport const zzWords = (s: Stated<TyphoonState>, n: number): Said => [say`A`, say`B`][n] ?? typhoonWords(s).title;\n" },
+      { file: "worker/src/notices/person.ts", after: "\nimport { zzWords } from \"../../../shared/words/notices\";\nexport const zz = (s: Stated<TyphoonState>, n: number) => zzWords(s, n);\n" },
+    ],
+  },
+  {
+    id: "N02",
+    how: "言葉が、名前か null かを受け取って文を選ぶ",
+    rules: ["state.handed"],
+    edits: [
+      { file: "shared/words/notices.ts", after: "\nimport type { Name } from \"../said\";\nexport const zzWords = (n: Name | null): Said => (n === null ? say`冷え込みます` : say`暖かくなります`);\n" },
+      { file: "worker/src/notices/person.ts", after: "\nimport { zzWords } from \"../../../shared/words/notices\";\nexport const zz = () => zzWords(null);\n" },
+    ],
+  },
+  {
+    id: "N03",
+    how: "言葉が、置き場でつないだ文の部品を受け取る",
+    rules: ["state.handed"],
+    edits: [
+      { file: "shared/words/notices.ts", after: "\nexport const zzWords = (a: Said): Said => say`${a}。`;\n" },
+      { file: "worker/src/notices/person.ts", after: "\nimport { zzWords } from \"../../../shared/words/notices\";\nexport const zz = () => zzWords(testWords().title);\n" },
+    ],
+  },
+  {
+    id: "N04",
+    how: "台風の知らせの地点の名前を、状態と別に渡す形に戻す",
+    rules: ["state.handed"],
+    edits: [
+      { file: "shared/words/notices.ts", find: "export const typhoonWords = (state: Stated<TyphoonState>): NoticeWords => {", put: "export const typhoonWords = (state: Stated<TyphoonState>, _place: string): NoticeWords => {" },
+      { file: "worker/src/notices/person.ts", find: "...typhoonWords(state),", put: "...typhoonWords(state, id)," },
+    ],
+  },
+  {
+    id: "N05",
+    how: "状態を作る関数が、線の値を受け取る",
+    rules: ["state.facts"],
+    edits: [
+      { file: "shared/claims/typhoonNear.ts", find: "station: StationId, now: Clock): TyphoonSeen[] =>", put: "station: StationId, now: Clock, _line: number): TyphoonSeen[] =>" },
+    ],
+  },
+  {
+    id: "N06",
+    how: "状態を作る関数が、もらった名前をそのまま状態にする",
+    rules: ["state.facts"],
+    edits: [
+      { file: "shared/claims/typhoonNear.ts", after: "\nexport const zz = (kind: \"up\" | \"down\"): Stated<{ kind: string }> => stated({ kind });\n" },
+    ],
+  },
+  {
+    id: "N07",
+    how: "状態を作る関数が、真偽を受け取る",
+    rules: ["state.facts"],
+    edits: [
+      { file: "shared/claims/zz.ts", create: "import { type Stated, stated } from \"../stated\";\nexport const zz = (cold: boolean): Stated<{ kind: string }> => stated({ kind: cold ? \"down\" : \"up\" });\n" },
+    ],
+  },
+  {
+    id: "N08",
+    how: "線の値を、状態の層で作った型の欄に入れて渡す",
+    rules: ["state.facts"],
+    edits: [
+      { file: "shared/claims/zz.ts", create: "import { type Stated, stated } from \"../stated\";\nexport interface ZzFacts {\n  v: number;\n  line: number;\n}\nexport const zz = (x: ZzFacts): Stated<{ kind: string }> => stated({ kind: x.v < x.line ? \"down\" : \"up\" });\n" },
+    ],
+  },
+  {
+    id: "N09",
+    how: "線の値を、事実のファイルに足した型で渡す",
+    rules: ["state.facts"],
+    edits: [
+      { file: "shared/facts.ts", after: "\nexport type Line = number;\n" },
+      { file: "shared/claims/zz.ts", create: "import type { Line } from \"../facts\";\nimport { type Stated, stated } from \"../stated\";\nexport const zz = (line: Line): Stated<{ kind: string }> => stated({ kind: line > 0 ? \"down\" : \"up\" });\n" },
+    ],
+  },
+  {
+    id: "N10",
+    how: "状態にする道具を、包んだ関数で外へ出す（型を書かない）",
+    rules: ["state.facts"],
+    edits: [
+      { file: "shared/claims/zz.ts", create: "import { stated } from \"../stated\";\nexport const zz = <T,>(x: T) => stated(x);\n" },
+    ],
+  },
+  {
+    id: "N11",
+    how: "状態を作るファイルが、中の見える状態も一緒に返す",
+    rules: ["state.facts"],
+    edits: [
+      { file: "shared/claims/zz.ts", create: "import type { Day } from \"../facts\";\nimport { type Stated, stated } from \"../stated\";\nexport interface Zz {\n  kind: string;\n  state: Stated<{ kind: string }>;\n}\nexport const zz = (day: Day): Zz => ({ kind: day, state: stated({ kind: day }) });\n" },
+    ],
+  },
+  {
+    id: "N12",
+    how: "状態にする道具を、別のファイルの関数に渡して作らせる",
+    rules: ["state.facts"],
+    edits: [
+      { file: "shared/claims/zz.ts", create: "import { stated } from \"../stated\";\nexport { stated as zz };\n" },
+    ],
+  },
+  {
+    id: "N13",
+    how: "保存のファイルが、保存用の記録を開いて場合分けする",
+    rules: ["state.facts"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nexport const zz = (s: ReturnType<typeof typhoonSeen>[number]) => JSON.parse(keptText(s.detail)).level === 2;\n" },
+    ],
+  },
+  {
+    id: "N14",
+    how: "知らせの置き場が、保存用の記録を開く",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/notices/person.ts", after: "\nimport { keptText } from \"../../../shared/stated\";\nexport const zz = keptText;\n" },
+    ],
+  },
+  {
+    id: "N15",
+    how: "言葉の関数が、状態の中身を返す",
+    rules: ["state.handed"],
+    edits: [
+      { file: "shared/words/notices.ts", after: "\nexport const zzWords = (s: Stated<TyphoonState>): string => readState(s).kind;\n" },
+      { file: "worker/src/notices/person.ts", after: "\nimport { zzWords } from \"../../../shared/words/notices\";\nexport const zz = (s: Stated<TyphoonState>) => zzWords(s);\n" },
+    ],
+  },
+  {
+    id: "N16",
+    how: "言葉の関数が、文と一緒に状態の中身を返す（返す型は書かない）",
+    rules: ["state.handed"],
+    edits: [
+      { file: "shared/words/notices.ts", after: "\nexport const zzWords = (s: Stated<TyphoonState>) => ({ ...typhoonWords(s), kind: readState(s).kind });\n" },
+      { file: "worker/src/notices/person.ts", after: "\nimport { zzWords } from \"../../../shared/words/notices\";\nexport const zz = (s: Stated<TyphoonState>) => zzWords(s);\n" },
+    ],
+  },
+  {
+    id: "N17",
+    how: "知らせの置き場が、型で包んでいない状態の関数を出し直す",
+    rules: ["state.handed"],
+    edits: [
+      { file: "worker/src/notices/person.ts", after: "\nexport { nearState } from \"../../../shared/x1/state\";\n" },
+    ],
+  },
+  {
+    id: "N18",
+    how: "知らせの置き場が、真偽で文を選ぶ",
+    rules: ["state.handed"],
+    edits: [
+      { file: "worker/src/notices/person.ts", after: "\nexport const zz = (yes: boolean, at: Clock) => (yes ? testNotice(at) : reportNotice(at, null));\n" },
+    ],
+  },
+  {
+    id: "N19",
+    how: "知らせの置き場が、早い return で文を選ぶ",
+    rules: ["state.handed"],
+    edits: [
+      { file: "worker/src/notices/person.ts", after: "\nexport const zz = (s: Stated<TyphoonState> | null, at: Clock) => {\n  if (s === null) return testNotice(at);\n  return reportNotice(at, null);\n};\n" },
+    ],
+  },
+  {
+    id: "N20",
+    how: "知らせの置き場が、並びから番号や条件で選ぶ",
+    rules: ["state.handed"],
+    edits: [
+      { file: "worker/src/notices/person.ts", after: "\nexport const zz = (n: number, at: Clock) => [testNotice(at), reportNotice(at, null)].at(n);\n" },
+    ],
+  },
+  {
+    id: "N21",
+    how: "最低の札に、別の札の文を入れる",
+    rules: ["card.ledger"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { MaxStates } from \"../../../shared/claims/cardStates\";\nimport { maxFlowSaid } from \"../../../shared/words/maxFlow\";\nimport type { SaidCard } from \"./card\";\nexport const zz = (s: MaxStates): SaidCard | null => {\n  const main = maxFlowSaid(s.flow);\n  return main === null ? null : { card: \"minLow\", main, more: [] };\n};\n" },
+    ],
+  },
+  {
+    id: "N22",
+    how: "札の名前を、外から受け取る",
+    rules: ["card.ledger"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { MaxStates } from \"../../../shared/claims/cardStates\";\nimport { maxFlowSaid } from \"../../../shared/words/maxFlow\";\nimport type { SaidCard } from \"./card\";\nexport const zz = (s: MaxStates, card: SaidCard[\"card\"]): SaidCard | null => {\n  const main = maxFlowSaid(s.flow);\n  return main === null ? null : { card: card, main, more: [] };\n};\n" },
+    ],
+  },
+  {
+    id: "N23",
+    how: "accounts.ts が、札の道で手書きの文を返す",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/accounts.ts", after: "\nexport const zz = (p: string) => (p === \"/api/today-cards\" ? Response.json({ cards: [{ card: \"maxFlow\", main: \"冷え込みます\", more: [] }] }) : null);\n" },
+    ],
+  },
+  {
+    id: "N24",
+    how: "accounts.ts が、札の道を先に取って手書きの文を返す（index.ts の前で受ける形）",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/accounts.ts", after: "\nconst ZZ = new Set([\"/api/today-cards\"]);\nexport const zz = (p: string) => (ZZ.has(p) ? Response.json({ cards: [] }) : null);\n" },
+    ],
+  },
+  {
+    id: "N25",
+    how: "index.ts が、札の道で手書きの札を返す",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/index.ts", find: "      return cardReply({ today, station: findStation(q.get(\"station\")).blockNo });", put: "      return Response.json({ cards: [{ card: \"maxFlow\", main: \"Cold\", more: [] }] });" },
+    ],
+  },
+  {
+    id: "N26",
+    how: "index.ts が、出口の答えを開いて書き替える",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/index.ts", after: "\nexport const zz = async () => {\n  const r = cardReply({ today: \"\", station: \"\" });\n  return Response.json({ ...((await r.json()) as object), note: \"Cold\" });\n};\n" },
+    ],
+  },
+  {
+    id: "N27",
+    how: "画面の別のファイルが、札の道を直に読む",
+    rules: ["card.route"],
+    edits: [
+      { file: "src/ui/todayAnswer/NearWords.tsx", after: "\nexport const zz = () => fetch(\"/api/today-cards\").then((r) => r.json());\n" },
+    ],
+  },
+  {
+    id: "N28",
+    how: "画面が、届いた文の初めの 1 文だけを出す（描く部品の中）",
+    rules: ["card.route"],
+    edits: [
+      { file: "src/ui/SaidText.tsx", find: "{readSaid(said)}", put: "{readSaid(said).split(\"。\")[0]}" },
+    ],
+  },
+  {
+    id: "N29",
+    how: "画面が、届いた文を自分で文字にする",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "src/ui/todayAnswer/NearWords.tsx", after: "\nimport { readSaid, type Said } from \"../../../shared/said\";\nexport const zz = (s: Said) => readSaid(s).split(\"。\")[0];\n" },
+    ],
+  },
+  {
+    id: "N30",
+    how: "端末の受け口が、届いた文を切ってから包む",
+    rules: ["card.route"],
+    edits: [
+      { file: "src/data/todayCards.ts", find: "main: heard(c.main)", put: "main: heard(c.main.split(\"。\")[0]!)" },
+    ],
+  },
+  {
+    id: "N31",
+    how: "画面が、自分で書いた文を札の文にする",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "src/ui/todayAnswer/NearWords.tsx", after: "\nimport { heard } from \"../../../shared/said\";\nexport const zz = heard(\"今日は冷え込みます\");\n" },
+    ],
+  },
+  {
+    id: "N32",
+    how: "画面が、文字を札の文と偽る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "src/ui/todayAnswer/NearWords.tsx", after: "\nimport type { Said } from \"../../../shared/said\";\nexport const zz = \"今日は冷え込みます\" as unknown as Said;\n" },
+    ],
+  },
+  {
+    id: "N33",
+    how: "受け取る型の途中に、ただの文字を挟む",
+    rules: ["state.handed"],
+    edits: [
+      { file: "shared/words/notices.ts", after: "\nexport const zzWords = (s: Stated<{ a: 1 }> | \"cold\" | Stated<{ b: 1 }>): Said => (s === \"cold\" ? say`冷え込みます` : say`暖かくなります`);\n" },
+      { file: "worker/src/notices/person.ts", after: "\nimport { zzWords } from \"../../../shared/words/notices\";\nexport const zz = () => zzWords(\"cold\");\n" },
+    ],
+  },
+  {
+    id: "N34",
+    how: "同じ名前の別の型を、状態と偽る",
+    rules: ["state.handed"],
+    edits: [
+      { file: "shared/words/zzNew.ts", create: "import { type Said, say } from \"../said\";\ntype Stated<T> = T | boolean;\nexport const zzWords = (s: Stated<boolean>): Said => (s ? say`A` : say`B`);\n" },
+      { file: "worker/src/notices/person.ts", after: "\nimport { zzWords } from \"../../../shared/words/zzNew\";\nexport const zz = () => zzWords(true);\n" },
+    ],
+  },
+  {
+    id: "N35",
+    how: "気象の知らせが、状態を受け取らずに文を返す",
+    rules: ["state.handed"],
+    edits: [
+      { file: "shared/words/notices.ts", after: "\nexport const coldWords = (): NoticeWords => ({ title: say`明日は冷え込みます`, body: GUIDE });\n" },
+      { file: "worker/src/notices/person.ts", after: "\nimport { coldWords } from \"../../../shared/words/notices\";\nexport const zz = () => coldWords();\n" },
+    ],
+  },
+  {
+    id: "N36",
+    how: "名前のファイルが、別のファイルに置いた文を名前にする",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "shared/names.ts", after: "\nimport { USUAL_WORDS } from \"./usual\";\nconst zz = nameFor(String(USUAL_WORDS));\n" },
     ],
   },
 ];
@@ -1165,11 +1482,18 @@ export const SAFE: readonly Omit<Break, "rules">[] = [
   },
   {
     id: "S06",
-    how: "状態の層が決めた状態を、知らせの置き場が中を見ずに言葉へ渡す",
+    how: "状態の層が事実から決めた状態を、知らせの置き場が中を見ずに言葉へ渡す（言えることが無ければ、何も出さない）",
     edits: [
-      { file: "shared/claims/zzSafe.ts", create: 'import { type Stated, stated } from "../stated";\nexport const zzSafe = (d: number, line: number): Stated<"up" | "flat"> => stated(d >= line ? "up" : "flat");\n' },
-      { file: "shared/words/notices.ts", after: '\nexport const zzWords = (s: Stated<"up" | "flat">, more: readonly Said[]): Said => (readState(s) === "up" ? say`上がりました` : (more[0] ?? say`同じくらいです`));\n' },
-      { file: "worker/src/notices/zzSafe.ts", create: 'import { zzSafe } from "../../../shared/claims/zzSafe";\nimport { zzWords } from "../../../shared/words/notices";\nexport const zz = (d: number, line: number) => zzWords(zzSafe(d, line), []);\n' },
+      { file: "shared/claims/zzSafe.ts", create: 'import type { Clock, StationId } from "../facts";\nimport { type Stated, stated } from "../stated";\nimport type { WeatherRow } from "../types";\nexport interface ZzState {\n  way: "up" | "flat";\n  station: StationId;\n}\nexport const zzSafe = (rows: readonly WeatherRow[], station: StationId, now: Clock): Stated<ZzState> | null => (rows.length > 1 && now > 0 ? stated<ZzState>({ way: Number(rows[1]!.max) - Number(rows[0]!.max) >= 1 ? "up" : "flat", station }) : null);\n' },
+      { file: "shared/words/notices.ts", after: '\nimport type { ZzState } from "../claims/zzSafe";\nexport const zzWords = (s: Stated<ZzState>): NoticeWords | null => (readState(s).way === "up" ? { title: say`上がりました`, body: GUIDE } : null);\n' },
+      { file: "worker/src/notices/zzSafe.ts", create: 'import type { ZzState } from "../../../shared/claims/zzSafe";\nimport type { Stated } from "../../../shared/stated";\nimport { zzWords } from "../../../shared/words/notices";\nexport { zzSafe } from "../../../shared/claims/zzSafe";\nexport const zz = (s: Stated<ZzState>) => {\n  const w = zzWords(s);\n  return w === null ? null : { ...w, url: "/", tag: "zz" };\n};\n' },
+    ],
+  },
+  {
+    id: "S07",
+    how: "札の置き場が、事実から決めた状態を言葉へ渡して、札の形にする",
+    edits: [
+      { file: "worker/src/cards/zzSafe.ts", create: 'import { maxStates } from "../../../shared/claims/cardStates";\nimport { maxFlowSaid } from "../../../shared/words/maxFlow";\nimport { maxNearSaid } from "../../../shared/words/maxNear";\nimport type { X1Input } from "../../../shared/x1/near";\nimport type { SaidCard } from "./card";\nexport const zzSafe = (today: string, a: X1Input, b: X1Input): SaidCard | null => {\n  const s = maxStates(today, a, b);\n  const main = maxFlowSaid(s.flow) ?? maxNearSaid(s.ahead);\n  const past = maxNearSaid(s.past);\n  return main == null ? null : { card: "maxFlow", main, more: past == null ? [] : [past] };\n};\n' },
     ],
   },
 ];

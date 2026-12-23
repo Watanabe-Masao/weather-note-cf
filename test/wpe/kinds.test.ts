@@ -176,7 +176,7 @@ describe("WPE の型×要素の表", () => {
   it("画面のたどり方：入口から届き、届くファイルの中に今日のページと WPE の入口がある", () => {
     expect(REACH.size).toBeGreaterThan(50);
     expect(REACH.has(resolve(ROOT, "src/ui/todayAnswer/NearWords.tsx"))).toBe(true); // 後から読む import("…") もたどる
-    expect(screenOfOp("agg.streak")).toContain("src/ui/todayAnswer/NearWords.tsx");
+    expect(screenOfOp("agg.streak")).toContain("shared/claims/rainDry.ts"); // 今日のページ（NearWords.tsx）が読む
     expect(screenOfOutside("shared/usual.ts#usualOf").length).toBeGreaterThan(0);
   });
 

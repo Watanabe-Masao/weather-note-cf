@@ -3,9 +3,6 @@ import type { XmlCircle, XmlTelegram, XmlTime } from "../shared/typhoonXml";
 import { ensureSchema } from "../worker/src/accounts";
 import { ensureTyphoonSchema } from "../worker/src/typhoonArchive";
 import { checkTyphoonSettings, inHours, runTyphoonNotify } from "../worker/src/typhoonNotify";
-import { typhoonFrom, typhoonNotice } from "../worker/src/notices/person";
-import { readSaid } from "../shared/said";
-import { stationNameOf } from "../shared/names";
 import type { Subscription } from "../worker/src/webpush";
 import { d1 } from "./d1";
 
@@ -136,6 +133,21 @@ describe("台風の目安の通知", () => {
     expect(await runTyphoonNotify(db, Date.parse("2026-11-18T07:05:00+09:00"), send)).toBe(1); // 次の回に A へ送る
   });
 
+  it("形の違う記録は、知らせにせず待ちのまま残し、失敗として記録に残す（「NaN時の解析」と送らない）", async () => {
+    for (const detail of ["{}", "null", '{"kind":"gale"}', '{"kind":"gale","level":2}', '{"kind":"gale","level":2,"at":"きのう"}', '{"kind":"gale","level":3,"at":"2026-11-18T05:45:00+09:00"}', '{"kind":"storm","level":2,"at":"2026-11-18T05:45:00+09:00"}', '{"kind":"warning","first":0,"issuedAt":""}']) {
+      const { db, settings, announce, send, sent, log } = await setup();
+      settings();
+      announce(telegram("2026-11-18T05:45:00+09:00", { galeHere: true }));
+      await runTyphoonNotify(db, Date.parse("2026-11-18T06:00:00+09:00"), send); // 時間の外：見つけて待つだけ
+      db.raw.prepare("UPDATE typhoon_notify_log SET detail = ?").run(detail);
+      await expect(runTyphoonNotify(db, Date.parse("2026-11-18T07:00:00+09:00"), send), detail).rejects.toThrow(TypeError);
+      expect(sent, detail).toEqual([]);
+      expect(log(), detail).toEqual([{ kind: "gale", devices: null }]);
+      expect(await runTyphoonNotify(db, Date.parse("2026-11-18T18:05:00+09:00"), send), detail).toBe(0); // 12 時間を過ぎたら、読まずにやめる
+      expect(log(), detail).toEqual([{ kind: "gale", devices: -1 }]);
+    }
+  });
+
   it("reads 通知の時間帯 across midnight, and refuses a switch with no station", () => {
     const at = (h: string) => Date.parse(`2026-11-17T${h}:00+09:00`);
     expect(inHours({ from: "07:00", to: "22:00" }, at("06:59"))).toBe(false);
@@ -144,6 +156,5 @@ describe("台風の目安の通知", () => {
     expect(inHours({ from: "22:00", to: "06:00" }, at("12:00"))).toBe(false);
     expect(() => checkTyphoonSettings({ enabled: true, station: null, from: "07:00", to: "22:00" })).toThrow();
     expect(checkTyphoonSettings({ enabled: true, station: "47893", from: "07:00", to: "22:00" }).station).toBe("47893");
-    expect(readSaid(typhoonNotice("2632", 32, stationNameOf("47893")!, typhoonFrom('{"kind":"gale","level":1,"at":"2026-11-18T15:00:00+09:00"}')).title)).toBe("台風32号：高知が強風域に入りました");
   });
 });

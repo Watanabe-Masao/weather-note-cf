@@ -8,16 +8,13 @@ import { addDays } from "../../../shared/dates";
 import { MAX_FLOW_BY_ID, MAX_FLOW_IDS } from "../../../shared/words/maxFlow";
 import { MAX_NEAR_BY_ID } from "../../../shared/words/maxNear";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
-import { nearAll, nearView } from "../../../shared/x1/near";
+import { maxPairsOf, nearView } from "../../../shared/x1/near";
 import { maxFlowState, nearState } from "../../../shared/x1/state";
 import type { WeatherStore } from "../../data/store";
 import { x1InputOf } from "../../data/x1/input";
 import type { FlowPoint } from "./nearCards";
 
 const ids = (p: string) => ["higher", "lower", "same"].map((w) => `temp.max.${p}.${w}`);
-/** nearAll の並び（OFFSETS -7・-1・+1・+7）の中の、1 日前と 1 日後。 */
-const PREV = 1;
-const NEXT = 2;
 
 export interface MaxCard {
   /** 一言（流れの言葉か、明日と今日の言葉）。 */
@@ -34,12 +31,9 @@ const text = (r: WordResult) => (r.kind === "accepted" ? r.text : null);
 export function maxCardOf(store: WeatherStore, station: string, today: string, now: number): MaxCard | null {
   const ctx = { baseDate: today };
   const yday = addDays(today, -1);
-  const seenToday = nearAll(x1InputOf(store, station, today, today, now), today, today);
-  const seenYday = nearAll(x1InputOf(store, station, yday, today, now), yday, today);
-  const past = seenYday[PREV]!;
-  const soFar = seenToday[PREV]!;
-  const ahead = seenToday[NEXT]!;
-  const flow = sayOneOf(MAX_FLOW_IDS, MAX_FLOW_BY_ID, maxFlowState({ past, soFar, ahead }), ctx);
+  const pairs = maxPairsOf(x1InputOf(store, station, today, today, now), x1InputOf(store, station, yday, today, now), today);
+  const { past, soFar, ahead } = pairs;
+  const flow = sayOneOf(MAX_FLOW_IDS, MAX_FLOW_BY_ID, maxFlowState(pairs), ctx);
   const aheadW = text(sayOneOf(ids("tomorrowVsToday"), MAX_NEAR_BY_ID, { ...nearState(ahead), todayHeld: todayMaxHeld(soFar, ahead) }, ctx));
   const soFarW = text(sayOneOf(ids("todayVsYesterday"), MAX_NEAR_BY_ID, nearState(soFar), ctx));
   const pastW = text(sayOneOf(ids("pastPair"), MAX_NEAR_BY_ID, nearState(past), ctx));

@@ -75,6 +75,7 @@
     "exact /api/stations",
     "exact /api/sun",
     "exact /api/telegram",
+    "exact /api/today-cards",
     "exact /api/typhoon",
     "exact /api/typhoon-recent",
     "exact /api/typhoon-telegrams",

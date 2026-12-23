@@ -11,8 +11,9 @@
 //   コードでないファイル（JSON など）に置いた文、意味の正しさ。
 import pkg from "../../package.json";
 import { TODAY_CARDS } from "../../shared/todaySelect";
-import { type Edge, resolveSpec } from "../structure/graph";
+import type { Edge } from "../structure/graph";
 import type { Node } from "../wpe/calcSites";
+import { RECEIVER, SAID_TEXT, cardLedger, cardRoute, chooses, handedOver, keptOpened, stateFacts } from "./handed";
 import { type Place, placeOf } from "./place";
 import { CONFIG, SW, GUARDS, type Scope, type Visit, type World, as, bare, boundNames, carries, carriesAcross, code, inType, isNumber, isText, lastName, nameOf, textOf } from "./world";
 
@@ -59,6 +60,7 @@ export const TOOLS: Readonly<Record<string, readonly string[]>> = {
   "shared/said.ts": ["say", "sayNumber", "sayDate", "sayForm", "readSaid"], // sayForm と readSaid は台帳 rule.ts だけ（exit.keys）
   "shared/wordNames.ts": ["usualNameOf", "dayKindNameOf", "seasonNameOf"],
   "shared/stated.ts": ["readState"],
+  "shared/names.ts": ["stationNameOf", "sunBandNameOf"],
 };
 /** 言葉が使ってよい、どこにでもある名前。 */
 const GLOBALS = new Set(["undefined", "String", "Object", "Array", "Set", "Map", "JSON"]);
@@ -187,19 +189,26 @@ const ADMIN_WATCH = ["worker/src/forecastWatch.ts", "worker/src/healthWatch.ts",
 const WORD_LEDGER = "shared/words/rule.ts";
 /** 出口の道具と、それを読み込んでよい所。型（Said・Name・Payload）はどこで読んでもよい。ここに無い名前は、このファイルから出してもいけない。 */
 const KEYS: Readonly<Record<string, Readonly<Record<string, (f: string) => boolean>>>> = {
-  "shared/said.ts": { say: (f) => is(f, "words"), sayNumber: (f) => is(f, "words"), sayDate: (f) => is(f, "words"), sayForm: (f) => f === WORD_LEDGER, nameFor: (f) => f === "shared/names.ts" || f === "shared/wordNames.ts", readSaid: (f) => f === "worker/src/deliver.ts" || f === WORD_LEDGER || is(f, "door") },
-  "shared/stated.ts": { stated: (f) => is(f, "state"), readState: (f) => is(f, "words") },
+  "shared/said.ts": { say: (f) => is(f, "words"), sayNumber: (f) => is(f, "words"), sayDate: (f) => is(f, "words"), sayForm: (f) => f === WORD_LEDGER, nameFor: (f) => f === "shared/names.ts" || f === "shared/wordNames.ts", heard: (f) => f === RECEIVER, readSaid: (f) => f === "worker/src/deliver.ts" || f === WORD_LEDGER || f === SAID_TEXT || f === "worker/src/cardDoor.ts" },
+  "shared/stated.ts": { stated: (f) => is(f, "state"), readState: (f) => is(f, "words"), keep: (f) => is(f, "state"), keptText: (f) => f === "worker/src/typhoonNotify.ts" },
   "shared/names.ts": { stationNameOf: () => true, sunBandNameOf: () => true },
   "shared/wordNames.ts": { usualNameOf: () => true, dayKindNameOf: () => true, seasonNameOf: () => true },
   "worker/src/payload.ts": { sealPayload: (f) => f === "worker/src/deliver.ts", payloadJson: (f) => f === "worker/src/webpush.ts" },
   "worker/src/deliver.ts": { sendToUser: () => true, tellAdmins: (f) => ADMIN_WATCH.includes(f) },
-  "worker/src/cardDoor.ts": { cardReply: (f) => f === "worker/src/index.ts" },
+  "worker/src/cardDoor.ts": { cardReply: (f) => f === "worker/src/index.ts", wireOf: () => false },
+};
+/** 名前を作るファイルが読んでよい表。ほかのファイルに置いた文を、名前にして差し込めないように。 */
+const NAME_SOURCES: Readonly<Record<string, readonly string[]>> = {
+  "shared/names.ts": ["shared/said.ts", "shared/stations.json", "shared/timeBands.ts"],
+  "shared/wordNames.ts": ["shared/said.ts", "shared/dayKinds.ts", "shared/seasonCalendar.ts", "shared/usual.ts"],
 };
 /** webpush.ts の、暗号と署名の道具（送る道具 sendPush は封をした中身しか受け取らないので、ここには入れない）。 */
 const RAW_PUSH = new Set(["encryptPayload", "vapidAuth"]);
 /** 出口の道具を持つファイル。ここには文を書かない。 */
 const KEEPERS = Object.keys(KEYS).filter((f) => f !== "shared/said.ts" && f !== "shared/stated.ts").concat("worker/src/webpush.ts");
-const SEALED = /\b(Said|Name|Payload|PersonNotice|NoticeWords|SaidCard|Stated)\b/;
+const SEALED = /\b(Said|Name|Payload|PersonNotice|NoticeWords|SaidCard|Stated|Kept)\b/;
+/** 画面には Name などの同じ名前の別の型があるので、札の文だけを見る。 */
+const SEALED_SCREEN = /\b(Said|SaidCard)\b/;
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
 const inNotice = (v: Visit) => v.up.some((u) => (u.type === "TaggedTemplateExpression" && nameOf(u.tag) === "say") || (u.type === "Property" && /^(title|body|main|more)$/.test(nameOf(u.key))) || (u.type === "CallExpression" && /^(sendToUser|sendPush|cardReply|\w*(Notice|Words))$/.test(lastName(u.callee) || nameOf(u.callee))));
 /** 読み込みの文が、出口の道具のどれを、どの名前で読むか（丸ごと・その場の読み込みは「全部」）。 */
@@ -234,7 +243,7 @@ function sends(w: World, v: Visit, f: string): string | null {
 }
 function exitKeys(w: World): Found[] {
   return each(w, w.files(/^(src|shared|worker)\//), (v, f) => {
-    if (/^TS(As|TypeAssertion)/.test(v.node.type ?? "") && !f.startsWith("src/") && (SEALED.test(code(w, f, v.node.typeAnnotation as Node)) || (/^(any|never)$/.test(code(w, f, v.node.typeAnnotation as Node)) && inNotice(v)))) return `型を偽る：${code(w, f, v.node)}`;
+    if (/^TS(As|TypeAssertion)/.test(v.node.type ?? "") && ((f.startsWith("src/") ? SEALED_SCREEN : SEALED).test(code(w, f, v.node.typeAnnotation as Node)) || (/^(any|never)$/.test(code(w, f, v.node.typeAnnotation as Node)) && !f.startsWith("src/") && inNotice(v)))) return `型を偽る：${code(w, f, v.node)}`;
     const text = textOf(v);
     if (KEEPERS.includes(f) && text != null && !isLog(v) && JA.test(text)) return `出口に直に書いた文「${text.slice(0, 60)}」`;
     const made = KEYS[f] && !inType(v) && /^Export(Named|Default|All)/.test(v.node.type ?? "") && v.node.exportKind !== "type" ? exportNames(v.node).filter((x) => !KEYS[f]![x]) : [];
@@ -326,30 +335,6 @@ export const isEdgeSearch = (v: Visit) => {
 };
 /** 線：答えの数を、答えでない物（数・定数・設定）と大小で比べる。答えどうしの大小（目盛りの端を探す）は入れない。 */
 export const isLine = (v: Visit, on: (n: unknown) => boolean) => !isEdgeSearch(v) && v.node.type === "BinaryExpression" && !inType(v) && RELATION.has(String(v.node.operator)) && on(v.node.left) !== on(v.node.right);
-/** 札と知らせの置き場が言葉に渡してよい物の型：状態の層が決めた状態・名前・文・数。ただの文字や、中の見える状態は入らない。 */
-const HANDED = /^(readonly )?(Stated|Name|Said|number|null)(\[\])?$/;
-/** 札と知らせの置き場が読む言葉の関数のうち、受け取る型がそれ以外の物。 */
-function takesPlain(w: World, f: string): Found[] {
-  return w.visits(f).flatMap((v) => {
-    const n = v.node;
-    if (!["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration"].includes(n.type ?? "") || !n.source || n.importKind === "type" || n.exportKind === "type") return [];
-    const to = resolveSpec(f, String(as(n.source).value), new Set(w.graph.files));
-    if (!to || !is(to, "words")) return [];
-    const bad = (what: string) => [{ file: f, line: v.line, what: `${to} の ${what}` }];
-    if (n.type === "ExportAllDeclaration") return bad("全部");
-    return (n.specifiers as Node[]).filter((s) => s.importKind !== "type" && s.exportKind !== "type").flatMap((s) => {
-      const name = nameOf(n.type === "ImportDeclaration" ? s.imported : s.local);
-      const made = w.visits(to).map((x) => x.node).find((x) => ["VariableDeclarator", "FunctionDeclaration"].includes(x.type ?? "") && nameOf(x.id) === name);
-      const fn = made?.type === "VariableDeclarator" ? bare(made.init) : made;
-      if (!fn || !/Function/.test(fn.type ?? "")) return bad(`${name || "全部"} は、受け取る型を確かめられない`);
-      return (fn.params as Node[]).flatMap((p) => {
-        const t = as(as(p.typeAnnotation).typeAnnotation);
-        const text = t.type ? code(w, to, t).replace(/\bStated<.*>/g, "Stated") : "";
-        return text && text.split(" | ").every((x) => HANDED.test(x)) ? [] : bad(`${name} が、状態の層を通らない物を受け取る：${code(w, to, p)}`);
-      });
-    });
-  });
-}
 /** 札の置き場の型に書いてよい、どこにでもある型の名前。D1Database・Env・Function など、中から何かを読める物は入れない。 */
 const PLAIN_TYPES = new Set(["Readonly", "ReadonlyArray", "ReadonlyMap", "ReadonlySet", "Array", "Record", "Partial", "Pick", "Omit", "Extract", "Exclude", "NonNullable", "Response", "const"]);
 /** データを自分で読む形：待つ・約束・その場の読み込みと、読む道具を隠して受け取れる型（関数・何でも入る型・道具の型）。D1・R2・fetch の答えは、待たないと中を見られない。 */
@@ -450,27 +435,32 @@ export const RULES: readonly Rule[] = [
     status: "draft",
     find: (w) => [
       ...at(w, "card", "door").flatMap((f) => readsData(w, f)),
-      ...edges(w, (e) => is(e.from, "card") && !is(e.to, "words", "state", "select", "card", "wpe", "fact")),
-      ...edges(w, (e) => is(e.from, "door") && !is(e.to, "card") && !["shared/said.ts", "shared/todaySelect.ts"].includes(e.to)),
+      ...edges(w, (e) => is(e.from, "card") && !is(e.to, "words", "state", "select", "card", "wpe", "fact") && e.to !== "shared/cardWire.ts"),
+      ...edges(w, (e) => is(e.from, "door") && !is(e.to, "card") && !["shared/said.ts", "shared/todaySelect.ts", "shared/cardWire.ts"].includes(e.to)),
       ...edges(w, (e) => is(e.to, "card") && !is(e.from, "card", "door")),
       ...at(w, "door").flatMap((f) => [...calcOf(w, f).filter((x) => !/^(Response|TypeError) を使う/.test(x.what)), ...lineOf(w, f)]),
     ],
   },
   {
-    id: "state.handed",
-    says: "Worker の札と知らせの置き場が言葉に渡すのは、状態の層が決めた状態（Stated）・名前・文・数だけ。置き場の中で、名前を見て場合分けしない（どの文にするかを、取得や保存の側や置き場で選ばない）",
+    id: "state.facts",
+    says: "状態を作る関数は、事実だけを受け取り（線の値・真偽・状態の名前を渡せない）、中の見えない型（Stated・Kept）だけを返す",
     status: "draft",
-    find: (w) => [
-      ...at(w, "card", "notice").flatMap((f) => takesPlain(w, f)),
-      ...each(w, at(w, "card", "notice"), (v, f) => (inType(v) ? null : v.node.type === "SwitchStatement" || (v.node.type === "BinaryExpression" && EQUAL.has(String(v.node.operator)) && [v.node.left, v.node.right].some(isText)) || (v.node.type === "MemberExpression" && v.node.computed && !isNumber(v.node.property)) ? `名前で場合分けする：${code(w, f, v.node)}` : null)),
-    ],
+    find: (w) => [...stateFacts(w), ...keptOpened(w)],
   },
+  {
+    id: "state.handed",
+    says: "Worker の札と知らせの置き場が読む言葉は、状態 1 つだけを受け取り、文だけを返す。置き場の中で、どの文にするかを選ばない（無ければ何も出さない、だけはよい）",
+    status: "draft",
+    find: (w) => at(w, "card", "notice").flatMap((f) => [...handedOver(w, f), ...each(w, [f], (v) => chooses(w, f, v))]),
+  },
+  { id: "card.ledger", says: "札のファイルは 1 枚ぶんで、入れる文は札の台帳（TODAY_CARDS）でその札に書いた言葉だけ", status: "draft", find: cardLedger },
+  { id: "card.route", says: "札の道は 1 本：Worker は出口の答えをそのまま返し、端末は受け口 1 つで受け、描く部品 1 つが 1 字も変えずに描く", status: "draft", find: cardRoute },
   { id: "worker.sentence", says: "Worker の取得と知らせは、向きや大小を言う文を持たない（札の文は言葉の層から受け取る）", status: "decided", find: (w) => each(w, at(w, "server"), (v) => { const t = textOf(v); return t != null && SAYS.test(t) && !isLog(v) ? `「${t.trim().slice(0, 60)}」` : null; }) },
   {
     id: "exit.keys",
     says: "使う人に届く文を作れるのは言葉の層だけ、出口で文字に戻せるのは送る所だけ（作る・読む・封をする道具を、決めた所の外で読み込まない）",
     status: "draft",
-    find: (w) => [...exitKeys(w), ...shown(w)],
+    find: (w) => [...exitKeys(w), ...edges(w, (e) => e.from in NAME_SOURCES && e.kind === "runtime" && !NAME_SOURCES[e.from]!.includes(e.to)), ...shown(w)],
   },
   {
     id: "exit.tag",
