@@ -11,6 +11,7 @@
 //   sheet's transform and scroll (it opened far above the screen).
 
 import { createPortal } from "react-dom";
+import { isTopTrap, useEscLayer } from "./escLayers";
 import { swallowGhostClick } from "./ghostClick";
 import { CloseIcon } from "./icons";
 import {
@@ -67,8 +68,6 @@ interface Props {
 type Phase = "entering" | "open" | "closing";
 
 let openSheets = 0;
-/** 開いているシートの並び（いちばん後ろが最前面）。Tab を回すのは最前面だけ（11/29 レビュー）。 */
-const sheetStack: HTMLElement[] = [];
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function ModalSheet({ title, label, headerEnd, onClose, className, size = "full", children }: Props) {
@@ -92,16 +91,17 @@ export function ModalSheet({ title, label, headerEnd, onClose, className, size =
     window.setTimeout(() => onCloseRef.current(), reduced ? 0 : CLOSE_MS);
   }, [reduced]);
 
+  // Esc は、いちばん手前に開いている物だけを閉じる（escLayers.ts）。
+  useEscLayer(close, { trap: () => panel.current });
+
   // Slide in on the frame after mounting. 開く前にフォーカスがあった所（設定のボタンなど）を覚えて、閉じたら戻す（11/29 レビュー）。
   useLayoutEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const el = panel.current;
-    if (el) sheetStack.push(el);
     const id = requestAnimationFrame(() => setPhase("open"));
     el?.focus({ preventScroll: true });
     return () => {
       cancelAnimationFrame(id);
-      if (el) sheetStack.splice(sheetStack.lastIndexOf(el), 1);
       if (opener && opener.isConnected) opener.focus({ preventScroll: true });
     };
   }, []);
@@ -110,7 +110,7 @@ export function ModalSheet({ title, label, headerEnd, onClose, className, size =
   useEffect(() => {
     const tab = (e: KeyboardEvent) => {
       const el = panel.current;
-      if (e.key !== "Tab" || !el || sheetStack[sheetStack.length - 1] !== el) return;
+      if (e.key !== "Tab" || !el || !isTopTrap(el)) return;
       const items = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((x) => x.offsetParent !== null || x === document.activeElement);
       if (!items.length) {
         e.preventDefault();
@@ -133,19 +133,16 @@ export function ModalSheet({ title, label, headerEnd, onClose, className, size =
     return () => window.removeEventListener("keydown", tab);
   }, []);
 
-  // Esc closes; the page behind stays still.
+  // The page behind stays still.
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("keydown", key);
     openSheets++;
     const html = document.documentElement;
     const before = html.style.overflow;
     html.style.overflow = "hidden";
     return () => {
-      window.removeEventListener("keydown", key);
       if (--openSheets === 0) html.style.overflow = before;
     };
-  }, [close]);
+  }, []);
 
   const begin = (y: number) => {
     drag.current = { startY: y, raw: 0 };
