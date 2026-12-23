@@ -34,6 +34,8 @@ import { minLowDates, minLowInputOf } from "../../src/ui/todayAnswer/minLowInput
 import { monthRainInputOf } from "../../src/ui/todayAnswer/monthRainInput";
 import { RAIN_DAYS, rainInputOf } from "../../src/ui/todayAnswer/NearWords";
 import { seasonCardOf } from "../../src/ui/todayAnswer/seasonCard";
+import { seasonTempWeighed } from "../../shared/weight/seasonTemp";
+import { usualTempWeighed, usualWeightOf } from "../../shared/weight/usualTemp";
 import { day, STATION } from "../support/stage2Examples";
 import { fakeStore } from "../support/store";
 
@@ -119,7 +121,7 @@ const PATHS: Record<TodayCardId, (today: string, s: ReturnType<typeof scene>) =>
   },
   seasonTemp: (t, { row }) => {
     const st = seasonTempState(dayOf(t), PLACE, row, seasonNormalsOf(STATION, NORMALS.period, [...NORMALS.days.values()]));
-    return [[text(st && seasonTempSaid(st))], [old(seasonCardOf(t, STATION, row, NORMALS)?.result)]];
+    return [[text(st && seasonTempSaid(seasonTempWeighed(st)))], [old(seasonCardOf(t, STATION, row, NORMALS)?.result)]];
   },
   usualMax: (t, { row }) => usual(t, row, "max"),
   usualMin: (t, { row }) => usual(t, row, "min"),
@@ -145,7 +147,7 @@ const PATHS: Record<TodayCardId, (today: string, s: ReturnType<typeof scene>) =>
 function usual(t: string, row: WeatherRow, item: "max" | "min"): [(string | null)[], (string | null)[]] {
   const st = (item === "max" ? usualMaxState : usualMinState)(dayOf(t), PLACE, row);
   const c = usualTempClaimOf(t, dayValueClaim(row, STATION, item));
-  return [[text(st && usualTempSaid(st))], [c.kind === "ok" ? old(sayOneOf(USUAL_TEMP_MAIN, USUAL_TEMP_BY_ID, c, { baseDate: t })) : null]];
+  return [[text(st && usualTempSaid(usualTempWeighed(st)))], [c.kind === "ok" ? old(sayOneOf(USUAL_TEMP_MAIN, USUAL_TEMP_BY_ID, { ...c, weight: usualWeightOf(c) }, { baseDate: t })) : null]];
 }
 
 describe("Worker の札の道は、今の画面と同じ文を作る", () => {

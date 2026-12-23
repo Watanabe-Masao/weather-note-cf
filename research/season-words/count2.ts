@@ -5,8 +5,11 @@ import { readFileSync } from "node:fs";
 import { seasonNormalsOf, seasonTempClaimOf, type SeasonCandidate } from "../../shared/claims/seasonTemp";
 import { koyomiSeasonOf } from "../../shared/koyomiSeason";
 import { seasonOf } from "../../shared/seasonCalendar";
-import { SEASON_MIN_DAYS, SEASON_MIN_STEP, junOf } from "../../shared/words/seasonTemp";
+import { junOf } from "../../shared/words/seasonTemp";
+import { WEIGHT_LINES } from "../../shared/weight/lines";
 import type { Claim } from "../../shared/claims/types";
+const SEASON_MIN_STEP = WEIGHT_LINES["season.step"].value.step;
+const SEASON_MIN_DAYS = WEIGHT_LINES["season.days"].value.days;
 
 const [nPath, dPath] = process.argv.slice(2);
 const nj = JSON.parse(readFileSync(nPath!, "utf8"));

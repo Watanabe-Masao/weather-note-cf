@@ -16,6 +16,7 @@ import { addDays } from "../../../shared/dates";
 import { type SeasonTempClaim, seasonNormalsOf, seasonTempClaimOf } from "../../../shared/claims/seasonTemp";
 import { formatNumber } from "../../../shared/numbers";
 import type { WeatherRow } from "../../../shared/types";
+import { seasonWeightOf } from "../../../shared/weight/seasonTemp";
 import { SEASON_TEMP_BY_ID, SEASON_TEMP_MAIN } from "../../../shared/words/seasonTemp";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
 import { seasonOf } from "../../../shared/seasonCalendar";
@@ -39,7 +40,7 @@ export function seasonCardOf(today: string, station: string, row: WeatherRow | n
   const n = normals ? seasonNormalsOf(station, normals.period, [...normals.days.values()]) : null;
   const c = seasonTempClaimOf(today, dayValueClaim(row, station, "max"), n);
   if (c.kind !== "ok") return null;
-  const result = sayOneOf(SEASON_TEMP_MAIN, SEASON_TEMP_BY_ID, c, { baseDate: today });
+  const result = sayOneOf(SEASON_TEMP_MAIN, SEASON_TEMP_BY_ID, { ...c, weight: seasonWeightOf(c) }, { baseDate: today });
   return result.kind === "accepted" ? { c, result } : null;
 }
 
