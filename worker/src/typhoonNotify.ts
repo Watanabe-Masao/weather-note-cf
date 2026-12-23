@@ -144,6 +144,7 @@ export async function runTyphoonNotify(db: Db, now = Date.now(), send = sendPush
   if (!people.length) return 0;
   const latest = await latestAnnouncements(db, now);
   let sent = 0;
+  const failed: unknown[] = [];
   for (const p of people) {
     const st = stationOf(p.station);
     if (!st) continue;
@@ -165,19 +166,26 @@ export async function runTyphoonNotify(db: Db, now = Date.now(), send = sendPush
         .all<{ number: string; kind: string; found_at: number; detail: string }>()
     ).results;
     for (const w of waiting) {
-      // A warning is told as the latest announcement has it; one no longer forecast, or a stale gale entry, is dropped.
-      const now_ = reads.get(w.number)?.find((f) => f.kind === w.kind);
-      const f: Found | undefined = w.kind === "warning" ? now_ : now - w.found_at <= GALE_FRESH_MS ? (JSON.parse(w.detail) as Found) : undefined;
-      // Claim it first: a second run at the same moment finds it taken.
-      const claim = await db
-        .prepare("UPDATE typhoon_notify_log SET sent_at = ?, devices = 0 WHERE user_id = ? AND number = ? AND kind = ? AND sent_at IS NULL")
-        .bind(now, p.user_id, w.number, w.kind)
-        .run();
-      if (!claim.meta.changes) continue;
-      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send) : -1;
-      await db.prepare("UPDATE typhoon_notify_log SET devices = ? WHERE user_id = ? AND number = ? AND kind = ?").bind(n, p.user_id, w.number, w.kind).run();
-      if (n > 0) sent += n;
+      try {
+        // A warning is told as the latest announcement has it; one no longer forecast, or a stale gale entry, is dropped.
+        const now_ = reads.get(w.number)?.find((f) => f.kind === w.kind);
+        const f: Found | undefined = w.kind === "warning" ? now_ : now - w.found_at <= GALE_FRESH_MS ? (JSON.parse(w.detail) as Found) : undefined;
+        // 文は印を付ける前に作る：作れなければ印を付けず、待ちのまま次の回に残す（先に印を付けると、二度と送られない）。
+        const notice = f ? typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)) : null;
+        // Claim it first: a second run at the same moment finds it taken.
+        const claim = await db
+          .prepare("UPDATE typhoon_notify_log SET sent_at = ?, devices = 0 WHERE user_id = ? AND number = ? AND kind = ? AND sent_at IS NULL")
+          .bind(now, p.user_id, w.number, w.kind)
+          .run();
+        if (!claim.meta.changes) continue;
+        const n = notice ? await sendToUser(db, p.user_id, notice, now, send) : -1;
+        await db.prepare("UPDATE typhoon_notify_log SET devices = ? WHERE user_id = ? AND number = ? AND kind = ?").bind(n, p.user_id, w.number, w.kind).run();
+        if (n > 0) sent += n;
+      } catch (e) {
+        failed.push(e); // 1 つの失敗で、後ろの知らせと後ろの人を止めない
+      }
     }
   }
+  if (failed.length) throw failed[0]; // 残りを送り終えてから、失敗として記録に残す
   return sent;
 }

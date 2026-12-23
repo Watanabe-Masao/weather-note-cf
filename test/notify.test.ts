@@ -4,33 +4,11 @@ import worker from "../worker/src/index";
 import { checkSettings, DEFAULT_TIMES, dueSlots, bandAt, runSchedule, WINDOW_MS } from "../worker/src/notify";
 import { reportNotice } from "../worker/src/notices/person";
 import { readSaid } from "../shared/said";
+import { b64u, encryptPayload, newVapidKeys, type Subscription, unb64u, vapidAuth } from "../worker/src/webpush";
+import { d1 } from "./d1";
+import { decrypt, enc, subtle } from "./pushReader";
 
 const reportAt = (at: number, station: string | null = null) => reportNotice(at, bandAt(at, station));
-import { b64u, encryptPayload, hkdf, newVapidKeys, type Subscription, unb64u, vapidAuth } from "../worker/src/webpush";
-import { d1 } from "./d1";
-
-const enc = new TextEncoder();
-// The test plays the browser with Node's WebCrypto; the Workers type definitions do not describe it.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const subtle: any = crypto.subtle;
-
-/** The browser's side: decrypt an aes128gcm push message (RFC 8291). */
-async function decrypt(body: Uint8Array, ua: CryptoKeyPair, auth: Uint8Array): Promise<string> {
-  const salt = body.slice(0, 16);
-  const idlen = body[20];
-  const asPublic = body.slice(21, 21 + idlen);
-  const sealed = body.slice(21 + idlen);
-  const uaPublic = new Uint8Array(await subtle.exportKey("raw", ua.publicKey));
-  const asKey = await subtle.importKey("raw", asPublic, { name: "ECDH", namedCurve: "P-256" }, false, []);
-  const ecdh = new Uint8Array(await subtle.deriveBits({ name: "ECDH", public: asKey }, ua.privateKey, 256));
-  const ikm = await hkdf(auth, ecdh, new Uint8Array([...enc.encode("WebPush: info\0"), ...uaPublic, ...asPublic]), 32);
-  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
-  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
-  const key = await subtle.importKey("raw", cek, "AES-GCM", false, ["decrypt"]);
-  const plain = new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: nonce }, key, sealed));
-  expect(plain[plain.length - 1]).toBe(2); // last-record delimiter
-  return new TextDecoder().decode(plain.slice(0, -1));
-}
 
 /** An EC key pair from RFC 8291's raw values. */
 async function pairFrom(pub: string, priv: string, usage: string[]): Promise<CryptoKeyPair> {

@@ -16,7 +16,7 @@
 import type { Db } from "./accounts";
 import { runbookTag } from "../../shared/runbook";
 import { tellAdmins } from "./deliver";
-import type { AdminNotice } from "./notify";
+import type { AdminNotice, AdminTitle } from "./notify";
 import { ensureTyphoonSchema } from "./typhoonArchive";
 import { sendPush } from "./webpush";
 import { doneOnce } from "./once";
@@ -88,7 +88,7 @@ interface Found {
   oneOff?: boolean;
 }
 
-const msg = (title: string, body: string): AdminNotice => ({
+const msg = (title: AdminTitle, body: string): AdminNotice => ({
   title,
   body,
   url: "/",

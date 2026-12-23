@@ -30,7 +30,7 @@ import type { Db } from "./accounts";
 import { runbookTag } from "../../shared/runbook";
 import { ensureForecastSchema } from "./forecastArchive";
 import { tellAdmins } from "./deliver";
-import type { AdminNotice } from "./notify";
+import type { AdminNotice, AdminTitle } from "./notify";
 import { sendPush } from "./webpush";
 import { doneOnce } from "./once";
 
@@ -109,7 +109,7 @@ export function scheduledBefore(kind: WatchedKind, t: number): number {
   }
 }
 
-const msg = (title: string, body: string): AdminNotice => ({
+const msg = (title: AdminTitle, body: string): AdminNotice => ({
   title,
   body,
   url: "/",

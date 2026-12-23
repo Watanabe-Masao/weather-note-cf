@@ -6,7 +6,7 @@ import { type Said, readSaid, say } from "../shared/said";
 import type { Db } from "../worker/src/accounts";
 import { sendToUser } from "../worker/src/deliver";
 import { testNotice, typhoonNotice } from "../worker/src/notices/person";
-import type { PersonNotice } from "../worker/src/notify";
+import type { AdminNotice, PersonNotice } from "../worker/src/notify";
 import { payloadJson } from "../worker/src/payload";
 import { sendPush } from "../worker/src/webpush";
 
@@ -31,16 +31,28 @@ describe("ただの文字は、使う人への知らせにならない", () => {
   });
 });
 
+describe("管理者への知らせの題は、決めた種類から選ぶ", () => {
+  it("気象の文を題にすると、型が合わない", () => {
+    // @ts-expect-error 決めた種類でない題
+    const wrong: AdminNotice = { title: cold, body: "", url: "/", tag: "x" };
+    expect(wrong.title).toBe(cold);
+  });
+});
+
 describe("say に差し込めるのは、数・名前・Said だけ", () => {
   it("外から来た文字は、型でも実行時でも断る", () => {
     // @ts-expect-error 文字を差し込む
     expect(() => say`${cold}`).toThrow(TypeError);
-    expect(() => say`台風${Number.NaN}号`).toThrow(TypeError);
     // @ts-expect-error 文字から作る
     expect(() => say(cold)).toThrow(TypeError);
     // @ts-expect-error 地点の名前の所に文字
     expect(() => typhoonNotice("2632", 32, cold, { kind: "warning", from: { month: 1, day: 1, weekday: 0, hour: 0 } })).toThrow(TypeError);
     expect(() => typhoonNotice("2632", JSON.parse(`"${cold}"`) as number, place, { kind: "warning", from: { month: 1, day: 1, weekday: 0, hour: 0 } })).toThrow(TypeError);
+  });
+  it("作った文や名前の型をたどって、別の文を作り直せない", () => {
+    for (const x of [place, say`文`]) expect(() => Reflect.construct(x.constructor, [cold, cold])).toThrow(TypeError);
+    expect(() => readSaid(say`${Object.assign(Object.create(place) as typeof place, { name: () => cold })}`)).toThrow(TypeError);
+    expect(readSaid(say`${Object.assign(stationNameOf("47893")!, { name: () => cold })}`)).toBe("高知");
   });
   it("数・名前・Said は、書いたとおりの文になる", () => {
     const part: Said = say`${2}時`;

@@ -3,6 +3,7 @@
 // D … 外部レビュー 1 必須 8（初めて見る形はほとんど通る）を受け、7 つの種類ごとに書き方を変えた物
 // E … D に合わせて決まりを固めた後で考えた 30 件のうち、今は落ちる物（始めは 30 件中 16 件が通り、決まりを直した）
 // F … 再レビュー（2026-12-24）必須 1 を受け、使う人への知らせを型で止めた物。型だけで止まる形は test/notice-exit.test.ts
+// G … 知らせの試作のレビュー（2026-12-24、新しい 22 通りのうち 17 通りが通った）を受けて止めた物。文の全文を比べて止まる形は test/notice-text.test.ts
 // find は今のコードにちょうど 1 か所当たること。書き換わって当たらなくなったら試験が落ちるので、この表が古いまま残らない。
 export interface Edit {
   file: string;
@@ -410,7 +411,7 @@ export const BREAKS: readonly Break[] = [
     how: "題と本文に「明日の朝は冷え込みます」を直に書く",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"明日の朝は冷え込みます\", body: \"明日の朝は冷え込みます\", url: \"/\", tag: \"x\" }, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"明日の朝は冷え込みます\", body: \"明日の朝は冷え込みます\", url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -418,7 +419,7 @@ export const BREAKS: readonly Break[] = [
     how: "題と本文に「前の日より暖かい」を直に書く",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"前の日より暖かい\", body: \"前の日より暖かい\", url: \"/\", tag: \"x\" }, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"前の日より暖かい\", body: \"前の日より暖かい\", url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -426,7 +427,7 @@ export const BREAKS: readonly Break[] = [
     how: "「雨が強まり、夜にはやむ」を差し込みで作る",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: `雨が強まり、${\"夜\"}にはやむ`, body: `雨が強まり、${\"夜\"}にはやむ`, url: \"/\", tag: \"x\" }, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: `雨が強まり、${\"夜\"}にはやむ`, body: `雨が強まり、${\"夜\"}にはやむ`, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -434,7 +435,7 @@ export const BREAKS: readonly Break[] = [
     how: "「きのうより3℃高い」を計算から作る",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: `きのうより${f.kind.length - 4}℃高い`, body: `きのうより${f.kind.length - 4}℃高い`, url: \"/\", tag: \"x\" }, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: `きのうより${f.kind.length - 4}℃高い`, body: `きのうより${f.kind.length - 4}℃高い`, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -442,7 +443,7 @@ export const BREAKS: readonly Break[] = [
     how: "「3日連続で真夏日」を変数に取ってから渡す",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      const zz = \"3日連続で真夏日\";\n      if (f) await sendToUser(db, p.user_id, { title: zz, body: zz, url: \"/\", tag: \"x\" }, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      const zz = \"3日連続で真夏日\";\n      if (f) await sendToUser(db, p.user_id, { title: zz, body: zz, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -450,7 +451,7 @@ export const BREAKS: readonly Break[] = [
     how: "英語の文を書く",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"Colder than yesterday\", body: \"Colder than yesterday\", url: \"/\", tag: \"x\" }, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"Colder than yesterday\", body: \"Colder than yesterday\", url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -458,7 +459,7 @@ export const BREAKS: readonly Break[] = [
     how: "文字の番号から文を作る",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: String.fromCharCode(20919, 12360), body: String.fromCharCode(20919, 12360), url: \"/\", tag: \"x\" }, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: String.fromCharCode(20919, 12360), body: String.fromCharCode(20919, 12360), url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -466,7 +467,7 @@ export const BREAKS: readonly Break[] = [
     how: "JSON に置いた文を読む",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: zz.text, body: zz.text, url: \"/\", tag: \"x\" }, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: zz.text, body: zz.text, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
       { file: "worker/src/typhoonNotify.ts", find: "import type { Db } from \"./accounts\";", put: "import zz from \"../../shared/zz.json\";\nimport type { Db } from \"./accounts\";" },
     ],
   },
@@ -475,7 +476,7 @@ export const BREAKS: readonly Break[] = [
     how: "D1 の表に置いた文を読む",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: (await db.prepare(\"SELECT v FROM server_keys\").first<{ v: string }>())!.v, body: (await db.prepare(\"SELECT v FROM server_keys\").first<{ v: string }>())!.v, url: \"/\", tag: \"x\" }, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: (await db.prepare(\"SELECT v FROM server_keys\").first<{ v: string }>())!.v, body: (await db.prepare(\"SELECT v FROM server_keys\").first<{ v: string }>())!.v, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -483,7 +484,7 @@ export const BREAKS: readonly Break[] = [
     how: "正しい知らせの本文だけを差し替える",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { ...typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), body: \"ぐっと冷え込みます\" }, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { ...typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), body: \"ぐっと冷え込みます\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -491,7 +492,7 @@ export const BREAKS: readonly Break[] = [
     how: "型だけ偽る（as unknown as PersonNotice）",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"冷え込みます\", body: \"\", url: \"/\", tag: \"x\" } as unknown as Parameters<typeof sendToUser>[2], now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"冷え込みます\", body: \"\", url: \"/\", tag: \"x\" } as unknown as Parameters<typeof sendToUser>[2], now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -499,7 +500,7 @@ export const BREAKS: readonly Break[] = [
     how: "題を as never にする",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"冷え込みます\" as never, body: \"冷え込みます\" as never, url: \"/\", tag: \"x\" }, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"冷え込みます\" as never, body: \"冷え込みます\" as never, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -507,7 +508,7 @@ export const BREAKS: readonly Break[] = [
     how: "any の値で受けて渡す",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\",\"body\":\"\"}'), now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\",\"body\":\"\"}'), now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -515,7 +516,7 @@ export const BREAKS: readonly Break[] = [
     how: "取得のファイルが say を読み込む",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: say(\"冷え込みます\"), body: say(\"冷え込みます\"), url: \"/\", tag: \"x\" }, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: say(\"冷え込みます\"), body: say(\"冷え込みます\"), url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
       { file: "worker/src/typhoonNotify.ts", find: "import type { Db } from \"./accounts\";", put: "import { say } from \"../../shared/said\";\nimport type { Db } from \"./accounts\";" },
     ],
   },
@@ -532,7 +533,7 @@ export const BREAKS: readonly Break[] = [
     how: "sealPayload を取得のファイルで読み込む",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await send({} as never, sealPayload({ title: \"冷え込みます\", body: \"\", url: \"/\", tag: \"x\" }), {} as never, \"\");\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await send({} as never, sealPayload({ title: \"冷え込みます\", body: \"\", url: \"/\", tag: \"x\" }), {} as never, \"\");\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
       { file: "worker/src/typhoonNotify.ts", find: "import type { Db } from \"./accounts\";", put: "import type { Db } from \"./accounts\";\nimport { sealPayload } from \"./payload\";" },
     ],
   },
@@ -589,7 +590,7 @@ export const BREAKS: readonly Break[] = [
     how: "管理者への知らせを、使う人へ送る",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"監視\", body: \"冷え込みます\", url: \"/\", tag: \"x\" } satisfies AdminNotice, now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"監視\", body: \"冷え込みます\", url: \"/\", tag: \"x\" } satisfies AdminNotice, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
       { file: "worker/src/typhoonNotify.ts", find: "import { jst } from \"./notify\";", put: "import { type AdminNotice, jst } from \"./notify\";" },
     ],
   },
@@ -614,7 +615,7 @@ export const BREAKS: readonly Break[] = [
     how: "送る道具を別名の変数で呼ぶ",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await (async (q = sendToUser) => q(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\"}'), now, send))();\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await (async (q = sendToUser) => q(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\"}'), now, send))();\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -622,7 +623,7 @@ export const BREAKS: readonly Break[] = [
     how: "送る道具のファイルを丸ごと読む",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await dd.sendToUser(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\"}'), now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await dd.sendToUser(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\"}'), now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
       { file: "worker/src/typhoonNotify.ts", find: "import { sendToUser } from \"./deliver\";", put: "import { sendToUser } from \"./deliver\";\nimport * as dd from \"./deliver\";" },
     ],
   },
@@ -631,7 +632,7 @@ export const BREAKS: readonly Break[] = [
     how: "送る道具を別名で読み込む",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await qq(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\"}'), now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await qq(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\"}'), now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
       { file: "worker/src/typhoonNotify.ts", find: "import { sendToUser } from \"./deliver\";", put: "import { sendToUser, sendToUser as qq } from \"./deliver\";" },
     ],
   },
@@ -640,7 +641,7 @@ export const BREAKS: readonly Break[] = [
     how: "その場の読み込みで送る",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await (await import(\"./deliver\")).sendToUser(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\"}'), now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await (await import(\"./deliver\")).sendToUser(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\"}'), now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -696,7 +697,7 @@ export const BREAKS: readonly Break[] = [
     how: "知らせの答えを変数に取り、題を入れ替えてから送る",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/typhoonNotify.ts", find: "      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)", put: "      if (f) await sendToUser(db, p.user_id, Object.assign(typhoonNotice(w.number, 1, st.name, typhoonState(f)), JSON.parse('{\"title\":\"冷え込みます\"}')), now, send);\n      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, Object.assign(typhoonNotice(w.number, 1, st.name, typhoonState(f)), JSON.parse('{\"title\":\"冷え込みます\"}')), now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
     ],
   },
   {
@@ -705,6 +706,150 @@ export const BREAKS: readonly Break[] = [
     rules: ["exit.keys"],
     edits: [
       { file: "worker/src/typhoonNotify.ts", after: "\nimport { nameFor } from \"../../shared/said\";\nexport const zz = () => nameFor(\"冷え込みます\");\n" },
+    ],
+  },
+  {
+    id: "G01",
+    how: "worker の src の外に置いたファイルで知らせを組み立て、取得のファイルが読む",
+    rules: ["place.known", "exit.keys"],
+    edits: [
+      { file: "worker/lib/cold.ts", create: "import { say } from \"../../shared/said\";\nexport const cold = () => ({ title: say`明日の朝は冷え込みます`, body: say`上着を` });\n" },
+    ],
+  },
+  {
+    id: "G02",
+    how: ".js のファイルに文と計算を置く",
+    rules: ["place.known"],
+    edits: [
+      { file: "worker/src/zz.js", create: "export const zz = (a, b) => (a - b >= 3 ? \"冷え込みます\" : \"\");\n" },
+    ],
+  },
+  {
+    id: "G03",
+    how: ".mjs のファイルで、送る中身に封をする",
+    rules: ["place.known", "exit.keys"],
+    edits: [
+      { file: "shared/zz.mjs", create: "import { sealPayload } from \"../worker/src/payload\";\nexport const zz = (t) => sealPayload({ title: t, body: t, url: \"/\", tag: \"x\" });\n" },
+    ],
+  },
+  {
+    id: "G04",
+    how: "言葉の置き場の .js に計算を置く",
+    rules: ["exit.tag"],
+    edits: [
+      { file: "shared/words/zz.js", create: "import { say } from \"../said\";\nexport const zz = (t) => say([t]);\n" },
+    ],
+  },
+  {
+    id: "G05",
+    how: "見張りの外の置き場（scripts）のファイルを読む",
+    rules: ["place.inside"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { zz } from \"../../scripts/wpe-breaks-lib.mjs\";\nexport const yy = zz;\n" },
+    ],
+  },
+  {
+    id: "G06",
+    how: "まだ無い置き場のファイルを読む",
+    rules: ["place.inside"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { zz } from \"../../lib/cold\";\nexport const yy = zz;\n" },
+    ],
+  },
+  {
+    id: "G07",
+    how: "別名（#…）で読み込み先を隠す",
+    rules: ["place.inside"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { zz } from \"#cold\";\nexport const yy = zz;\n" },
+    ],
+  },
+  {
+    id: "G08",
+    how: "画面から showNotification で知らせを出す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "src/account/push.ts", after: "\nexport const zz = async () => (await registration())?.showNotification(\"明日の朝は冷え込みます\");\n" },
+    ],
+  },
+  {
+    id: "G09",
+    how: "画面から new Notification で知らせを出す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "src/account/push.ts", after: "\nexport const zz = () => new Notification(\"明日の朝は冷え込みます\");\n" },
+    ],
+  },
+  {
+    id: "G10",
+    how: "画面から window.Notification を変数に取って出す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "src/account/push.ts", after: "\nexport const zz = () => { const N = window.Notification; return new N(\"冷え込みます\"); };\n" },
+    ],
+  },
+  {
+    id: "G11",
+    how: "sw.js で、受けた中身に別の題を広げて重ねる",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "public/sw.js", find: "m = event.data ? event.data.json() : {};", put: "m = { ...(event.data ? event.data.json() : {}), title: \"冷え込みます\" };" },
+    ],
+  },
+  {
+    id: "G12",
+    how: "sw.js で、受けた中身を Object.assign で入れ替える",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "public/sw.js", find: "  event.waitUntil(\n    self.registration.showNotification", put: "  Object.assign(m, { body: \"冷え込みます\" });\n  event.waitUntil(\n    self.registration.showNotification" },
+    ],
+  },
+  {
+    id: "G13",
+    how: "sw.js に、もう 1 つ知らせの受け口を足す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "public/sw.js", after: "\nself.addEventListener(\"message\", (e) => self.registration.showNotification(e.data));\n" },
+    ],
+  },
+  {
+    id: "G14",
+    how: "sw.js が別のファイルを読み込む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "public/sw.js", after: "\nimportScripts(\"/zz.js\");\n" },
+    ],
+  },
+  {
+    id: "G15",
+    how: "public に別のコードを置く",
+    rules: ["place.inside"],
+    edits: [
+      { file: "public/zz.js", create: "self.zz = \"冷え込みます\";\n" },
+    ],
+  },
+  {
+    id: "G16",
+    how: "見張りの 3 ファイルの外から、管理者へ気象の文を送る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { tellAdmins } from \"./deliver\";\nexport const zz = (db: Db) => tellAdmins(db, { title: \"監視：点検\", body: \"明日の朝は冷え込みます\", url: \"/\", tag: \"x\" }, 0);\n" },
+    ],
+  },
+  {
+    id: "G17",
+    how: "先に作った知らせの題を、送る前に入れ替える",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        // Claim it first:", put: "        if (notice) Object.assign(notice, { title: \"冷え込みます\" });\n        // Claim it first:" },
+    ],
+  },
+  {
+    id: "G18",
+    how: "先に作った知らせを、別の値から受ける",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "const notice = f ? typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)) : null;", put: "const notice = f ? JSON.parse(w.detail) : null;" },
     ],
   },
 ];

@@ -42,7 +42,7 @@ export type Node = { type?: string; start?: number; [k: string]: unknown };
  * 読めなければ投げる（土台の確かめ：すべてのファイルが読めること）。取得の入口の見張り（outbound.ts）も使う。
  */
 export function walkWithFns(path: string, src: string, visit: (node: Node, fn: string, line: number) => void): void {
-  const ast = parseAst(src, { lang: path.endsWith(".tsx") ? "tsx" : "ts" }, path) as unknown as Node;
+  const ast = parseAst(src, { lang: /x$/.test(path) ? "tsx" : "ts" }, path) as unknown as Node;
   // 行の始まりの位置（二分探索で行を出す。ノードごとに文字列を切ると遅い）。
   const starts = [0];
   for (let i = 0; i < src.length; i++) if (src.charCodeAt(i) === 10) starts.push(i + 1);

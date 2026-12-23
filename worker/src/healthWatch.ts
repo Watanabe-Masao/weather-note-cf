@@ -28,7 +28,7 @@ import { claimDigest, digestExtra, digestLines, digestMessage } from "./dailyDig
 import type { Db } from "./accounts";
 import { health } from "./health";
 import { tellAdmins } from "./deliver";
-import type { AdminNotice } from "./notify";
+import type { AdminNotice, AdminTitle } from "./notify";
 import type { UsageEnv } from "./usage";
 import { sendPush } from "./webpush";
 import { doneOnce } from "./once";
@@ -87,7 +87,7 @@ type Send = typeof sendPush;
 type Head = Parameters<typeof checkImport>[1];
 type UsageFetch = Parameters<typeof health>[3];
 
-const msg = (title: string, body: string): AdminNotice => ({ title, body, url: "/", tag: "weather-note-health-watch" });
+const msg = (title: AdminTitle, body: string): AdminNotice => ({ title, body, url: "/", tag: "weather-note-health-watch" });
 const list = (fs: string[]) => fs.map((t) => `・${t}`).join("\n");
 
 export interface HealthWatchResult {

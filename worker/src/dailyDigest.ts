@@ -13,7 +13,7 @@ import { runbookTag } from "../../shared/runbook";
 import type { Db } from "./accounts";
 import { readCompleteness } from "./completeness";
 import { cronGaps } from "./health";
-import type { AdminNotice } from "./notify";
+import type { AdminNotice, AdminTitle } from "./notify";
 
 /** 送る時間帯（日本時間の時）：7時から10時の前まで。 */
 export const DIGEST_FROM_HOUR = 7;
@@ -193,7 +193,7 @@ export async function digestExtra(db: Db, now: number, cf?: CloudflareRuns, driv
 export function digestMessage(lines: DigestLine[], problems: Finding[], notes: Finding[], extra: string[] = []): AdminNotice {
   const failing = lines.filter((l) => l.runs > 0 && l.ok < l.runs);
   const idle = lines.filter((l) => l.runs === 0);
-  const title = problems.length
+  const title: AdminTitle = problems.length
     ? `毎朝の点検：異常が${problems.length}件あります`
     : failing.length || idle.length
       ? "毎朝の点検：うまくいかなかった回があります"

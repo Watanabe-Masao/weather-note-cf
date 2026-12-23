@@ -160,9 +160,22 @@ export interface PersonNotice {
   url: string;
   tag: string;
 }
-/** 管理者への知らせ（取得の失敗・点検）。文はその場で書いてよいが、tellAdmins からしか送れず、使う人には届かない。 */
+/** 管理者への知らせの題：何の知らせかを、決めた種類から選ぶ。新しい種類はここに足す。 */
+export type AdminTitle =
+  | `${"予報の保存" | "監視" | "取り込める月があります" | "毎朝の点検"}：${string}`
+  | "台風の電文が取れていません"
+  | "読めない台風の電文があります"
+  | "今の台風情報が読めていません"
+  | "台風情報の食い違い"
+  | "台風の電文の収集が戻りました"
+  | "今の台風情報が読めるようになりました"
+  | "台風情報の食い違いが解けました";
+/**
+ * 管理者への知らせ（取得の失敗・点検）。本文はその場で書いてよいが、送れるのは tellAdmins だけで、使う人には届かない。
+ * tellAdmins を読み込めるのは、見張りの 3 ファイル（healthWatch・forecastWatch・typhoonWatch）だけ（test/layers の exit.keys）。
+ */
 export interface AdminNotice {
-  title: string;
+  title: AdminTitle;
   body: string;
   url: string;
   tag: string;

@@ -1,9 +1,8 @@
 // 層の見張りが読む物：本物のファイル（か、壊した写し）の構文木・読み込みの線・範囲。決まりは rules.ts。
-import { readFileSync } from "node:fs";
-import { relative } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
 import { parseAst } from "rolldown/parseAst";
 import { type Edge, type Graph, analyzeFile, resolveSpec } from "../structure/graph";
-import { type Node, sourceFiles } from "../wpe/calcSites";
+import type { Node } from "../wpe/calcSites";
 import { type Area, layerScope } from "./scope";
 
 /** 見張りの試験（緩めると守りが消えるもの）。 */
@@ -12,9 +11,9 @@ export const GUARDS = [
   "test/words/today-select.test.ts",
   "test/layers/layers.test.ts",
   "test/layers/breaks.test.ts",
-  "test/layers/pending.test.ts",
   "test/layers/scope.test.ts",
   "test/notice-exit.test.ts",
+  "test/notice-text.test.ts",
   "test/layers/try.ts",
   "test/structure/layer-guards.test.ts",
   "test/structure/structure.test.ts",
@@ -35,9 +34,15 @@ export type Sources = ReadonlyMap<string, string>;
 /** 端末で知らせを受けて表示する所。ここで文を替えると、出口の守りを抜ける。 */
 export const SW = "public/sw.js";
 
+/** アプリに入るコードの置き場。拡張子（.js・.mjs など）や、worker/ のどこに置いたかによらず、全部を読む。 */
+const ROOTS = ["src", "shared", "worker", "public"];
+const codeFiles = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.name !== "node_modules" && !e.name.startsWith("."))
+    .flatMap((e) => (e.isDirectory() ? codeFiles(`${dir}/${e.name}`) : /\.[cm]?[jt]sx?$/.test(e.name) && !/\.d\.[cm]?ts$/.test(e.name) ? [`${dir}/${e.name}`] : []));
+
 export function realSources(): Map<string, string> {
-  const files = ["src", "shared", "worker/src"].flatMap((r) => sourceFiles(r)).map((f) => relative(".", f));
-  return new Map([...files, ...GUARDS, CONFIG, SW].sort().map((f) => [f, readFileSync(f, "utf8")]));
+  return new Map([...ROOTS.flatMap(codeFiles), ...GUARDS, CONFIG].sort().map((f) => [f, readFileSync(f, "utf8")]));
 }
 
 export interface Visit {
@@ -71,7 +76,7 @@ const factCache = new Map<string, ReturnType<typeof analyzeFile>>();
 const cached = <T>(m: Map<string, T>, k: string, make: () => T): T => m.get(k) ?? (m.set(k, make()), m.get(k)!);
 
 function visitsOf(path: string, src: string): Visit[] {
-  const ast = parseAst(src, { lang: path.endsWith(".tsx") ? "tsx" : path.endsWith(".js") ? "js" : "ts" }, path) as unknown as Node;
+  const ast = parseAst(src, { lang: /[cm]?jsx?$/.test(path) ? "jsx" : path.endsWith(".tsx") ? "tsx" : "ts" }, path) as unknown as Node;
   const starts = [0];
   for (let i = 0; i < src.length; i++) if (src.charCodeAt(i) === 10) starts.push(i + 1);
   const lineAt = (p: number) => {
