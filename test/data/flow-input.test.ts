@@ -6,12 +6,14 @@ import { MAX_RUN_BY_ID, MAX_RUN_IDS } from "../../shared/words/maxRun";
 import { sayOneOf } from "../../shared/words/rule";
 
 const B = "2026-12-14";
+const ST = "47893";
+const ISSUED = "2026-12-14T05:00:00+09:00";
 const day = (n: number) => new Date(Date.parse(B + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
-const ob = (n: number, v: number | null, extra: Partial<FlowDay> = {}): FlowDay => ({ date: day(n), v, digits: 1, how: "observed", ...extra });
-const fc = (n: number, v: number, extra: Partial<FlowDay> = {}): FlowDay => ({ date: day(n), v, digits: 0, how: "forecast", ...extra });
+const ob = (n: number, v: number | null, extra: Partial<FlowDay> = {}): FlowDay => ({ station: ST, item: "max", date: day(n), v, digits: 1, how: "observed", ...extra });
+const fc = (n: number, v: number, extra: Partial<FlowDay> = {}): FlowDay => ({ station: ST, item: "max", date: day(n), v, digits: 0, how: "forecast", issuedAt: ISSUED, ...extra });
 // 一昨日まで 3 日続けて上がり、昨日 14.4℃
 const rising = [ob(-5, 9), ob(-4, 9.2), ob(-3, 11), ob(-2, 12.5), ob(-1, 14.4)];
-const src = (o: Partial<FlowSource> = {}): FlowSource => ({ item: "max", baseDate: B, hour: 9, observed: rising, todayHeld: "held", ...o });
+const src = (o: Partial<FlowSource> = {}): FlowSource => ({ station: ST, item: "max", baseDate: B, hour: 9, observed: rising, todayHeld: "held", ...o });
 const input = (o: Partial<FlowSource> = {}) => {
   const r = flowInputOf(src(o));
   if (r.status !== "ok") throw new Error(r.why);
@@ -94,14 +96,20 @@ describe("並びを作る部品（flowInputOf）", () => {
     expect(input({ hour: 20, today: ob(0, 16.0, { upTo: 20, provisional: true }), ...fcs }).tomorrowFc).toMatchObject({ fromProvisional: true });
     // 発表の違いは、予報どうしを比べないので響かない
     expect(input({ hour: 20, today: ob(0, 16.0, { upTo: 20 }), todayFc: fc(0, 19, { issuedAt: "a" }), tomorrowFc: fc(1, 18, { issuedAt: "b" }) }).tomorrowFc!.d).toBe(2);
+    // 今日の観測が今日の予報を越えた夕方も、明日は今日の観測と比べるので言う（丸めの外部レビュー：昨日 14・今日 16・今日の予報 15・明日の予報 18）
+    const over = [ob(-3, 11), ob(-2, 12.5), ob(-1, 14.0)];
+    expect(say({ observed: over, hour: 20, today: ob(0, 16.0, { upTo: 20 }), todayFc: fc(0, 15), tomorrowFc: fc(1, 18), todayHeld: "exceeded" })).toBe("少なくとも4日間連続で最高気温が上がりました。明日も上がる見込みです。");
+    // そろう前（今日ここまで）は、いままでどおり予報を越えたら予報の部品を言わない
+    expect(flowSayOf(input({ observed: over, hour: 15, today: ob(0, 16.0, { upTo: 15 }), todayFc: fc(0, 15), tomorrowFc: fc(1, 18), todayHeld: "exceeded" })).ahead).toMatchObject({ status: "unknown" });
     // 夕方に観測がそろっていなければ、明日のつなぎも分からない（予報どうしに戻さない）
     for (const today of [undefined, ob(0, 13.0, { upTo: 10 })]) expect(input({ hour: 20, today, ...fcs }).tomorrowFc).toMatchObject({ d: null, basis: "forecast" });
     // そろう前（17 時）は、いままでどおり今日の予報 → 明日の予報
     expect(input({ hour: 17, today: ob(0, 16.0, { upTo: 17 }), ...fcs }).tomorrowFc!.d).toBe(-1);
   });
   it("最低は 18 時で切り替えない（18 時より後に出る日が 19.0%。最低の札を作る段で決める）。印は上限", () => {
-    const down = [ob(-4, 9), ob(-3, 7), ob(-2, 5.5), ob(-1, 4)];
-    const i = input({ item: "min", observed: down, hour: 20, today: ob(0, 2.0, { upTo: 20 }) });
+    const mn = { item: "min" as const };
+    const down = [ob(-4, 9, mn), ob(-3, 7, mn), ob(-2, 5.5, mn), ob(-1, 4, mn)];
+    const i = input({ item: "min", observed: down, hour: 20, today: ob(0, 2.0, { upTo: 20, ...mn }) });
     expect(i.soFar).toEqual({ from: day(-1), to: B, d: -2, bound: "atMost", basis: "soFar" });
     expect(i.today).toBeUndefined();
   });
@@ -137,9 +145,21 @@ describe("並びを作る部品（flowInputOf）", () => {
     const same = input({ todayFc: fc(0, 16, { issuedAt: "2026-12-14T11:00:00+09:00" }), tomorrowFc: fc(1, 18, { issuedAt: "2026-12-14T11:00:00+09:00" }) });
     expect(same.tomorrowFc!.d).toBe(2);
     expect(input({ todayFc: fc(0, 16), tomorrowFc: ob(1, 18) }).tomorrowFc).toMatchObject({ d: null, why: "予報でない" });
+    // どちらかの発表の時刻が無ければ、同じ発表か確かめられないので分からない（丸めの外部レビュー）
+    for (const [x, y] of [[undefined, ISSUED], [ISSUED, undefined], [undefined, undefined]] as const)
+      expect(input({ todayFc: fc(0, 16, { issuedAt: x }), tomorrowFc: fc(1, 18, { issuedAt: y }) }).tomorrowFc).toMatchObject({ d: null, why: "今日か明日の予報の発表の時刻が無い（同じ発表か確かめられない）" });
   });
   it("断る：基準日の形・同じ日の観測が 2 つ・時刻が 0〜23 の整数でない", () => {
     expect(flowInputOf(src({ baseDate: "2026/12/14" })).status).toBe("refused");
+    // 暦に無い日（Date.parse は通してしまう）
+    for (const baseDate of ["2026-02-29", "2026-02-30", "2026-04-31"]) {
+      expect(flowInputOf(src({ baseDate })).status).toBe("refused");
+      expect(flowSayOf({ item: "max", baseDate, past: [], todayHeld: "held" }).status).toBe("refused");
+    }
+    // 別の地点・別の項目の値を混ぜない
+    expect(flowInputOf(src({ observed: rising.map((d) => (d.date === day(-2) ? { ...d, station: "47662" } : d)) })).status).toBe("refused");
+    expect(flowInputOf(src({ todayFc: fc(0, 16, { item: "min" }) })).status).toBe("refused");
+    expect(flowInputOf(src({ today: ob(0, 16, { station: "47662" }) })).status).toBe("refused");
     expect(flowInputOf(src({ observed: [...rising, ob(-1, 13)] })).status).toBe("refused");
     for (const hour of [-1, 24, 9.5]) expect(flowInputOf(src({ hour })).status).toBe("refused");
   });
