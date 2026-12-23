@@ -2,7 +2,7 @@
 // docs/day-flow.md（並び 64 通りの表）はこの試験が作る（npm run wpe-map）。手で直さない。
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FLOW_LOOKBACK, FLOW_STATES, ZIGZAG_MIN, type FlowDir, type FlowEdge, type FlowState, flowDirOf, flowStateOf, type FlowSayInput, TREND_MOVES, TREND_SPAN, TREND_SUM, flowSayOf, flowStateOfDirs, flowTrendOf, flowWeightOf } from "../../shared/claims/dayFlow";
+import { FLOW_LOOKBACK, FLOW_STATES, ZIGZAG_MIN, type FlowDir, type FlowEdge, type FlowState, flowDirOf, flowStateOf, type FlowSayInput, TODAY_SETTLED_HOUR, TREND_MOVES, TREND_SPAN, TREND_SUM, flowSayOf, flowStateOfDirs, flowTrendOf, flowWeightOf } from "../../shared/claims/dayFlow";
 import { GROUNDS } from "../../shared/claims/grounds";
 import type { TodayMaxHeld } from "../../shared/claims/todayMaxHeld";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
@@ -249,6 +249,7 @@ describe("流れの状態", () => {
     const FROZEN: Record<string, Record<number, string>> = {
       "flow.run.line": { 1: '{"nearSame":1}|provisional' },
       "flow.ahead.line": { 1: '{"nearSame":1}|provisional' },
+      "flow.today.settled": { 1: '{"hour":18}|provisional' },
       "flow.trend.max.up": { 1: '{"span":5,"sum":2,"moves":3}|provisional' },
       "flow.trend.max.down": { 1: '{"span":5,"sum":2,"moves":3}|provisional' },
       "flow.trend.min.up": { 1: '{"span":5,"sum":2,"moves":3}|provisional' },
@@ -261,6 +262,7 @@ describe("流れの状態", () => {
     // 台帳の値は部品の定数と同じ
     expect(GROUNDS["flow.run.line"].value.nearSame).toBe(WORD_BOUNDS.nearSame);
     expect(GROUNDS["flow.ahead.line"].value.nearSame).toBe(WORD_BOUNDS.nearSame);
+    expect(GROUNDS["flow.today.settled"].value.hour).toBe(TODAY_SETTLED_HOUR);
     for (const id of ["flow.trend.max.up", "flow.trend.max.down", "flow.trend.min.up", "flow.trend.min.down"] as const)
       expect(GROUNDS[id].value).toEqual({ span: TREND_SPAN, sum: TREND_SUM, moves: TREND_MOVES });
     expect(readFileSync("research/one-degree/README.md", "utf8").length).toBeGreaterThan(0);

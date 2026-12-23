@@ -167,24 +167,31 @@ describe("最高気温の続き：ダミーの値の並びを網羅（" + scenar
       expect(sayIn({ ...i, soFar: { ...i.soFar!, bound: "atMost" } })).toBeNull();
     }
   });
-  it("速報の印（再レビュー必須 2）：昨日の観測が速報でも、朝の今日の見込みは消えない。数えたつなぎのどれかが速報なら添える。予報が確定前なら予報の部品だけ言わない", () => {
+  it("速報の印（再レビュー必須 2）：昨日の観測が速報でも、朝の今日の見込みは消えない。数えたつなぎのどれかが速報なら、文は同じで根拠の行の印（12/24 札）。予報が確定前なら予報の部品だけ言わない", () => {
     const some = scenarios.filter((sc) => expected(sc)?.includes("見込み") || expected(sc)?.includes("同じくらい")).filter((_, k) => k % 13 === 0);
     expect(some.length).toBeGreaterThan(50);
     for (const sc of some) {
       const want = expected(sc)!;
       const i = inp(sc);
       const [head, ...rest] = want.split("。");
-      const marked = `${head}（速報値を含む）。${rest.join("。")}`;
+      void rest;
+      const r = (x: FlowSayInput) => sayOneOf(MAX_RUN_IDS, MAX_RUN_BY_ID, flowSayOf(x), CTX);
+      const mark = (x: FlowSayInput) => {
+        const a = r(x);
+        return a.kind === "accepted" ? `${a.form}|${a.evidence.includes("quality:provisional")}|${a.text}` : null;
+      };
+      const marked = `observedProvisional|true|${want}`;
+      const plain = `observed|false|${want}`;
       // 昨日の値が速報：過去の最後のつなぎの後の側と、今日の予報のつなぎの前の側に印
       const yProv = { ...i, past: i.past.map((e, j) => (j === i.past.length - 1 ? { ...e, toProvisional: true as const } : e)), ...(i.todayFc ? { todayFc: { ...i.todayFc, fromProvisional: true as const } } : {}) };
-      expect(sayIn(yProv)).toBe(marked);
+      expect(mark(yProv)).toBe(marked);
       // 数えたつなぎの初めの方だけが速報でも添える（最後の 1 つだけを見る形を止める）
       const n = Number(/(\d+)日間/.exec(head!)![1]) - 1;
       const firstCounted = (want.startsWith("昨日まで") ? i.past.length : i.past.length + 1) - n;
       const early = { ...i, past: i.past.map((e, j) => (j === firstCounted ? { ...e, fromProvisional: true as const } : e)) };
-      expect(sayIn(early)).toBe(marked);
+      expect(mark(early)).toBe(marked);
       // 数えていないつなぎの速報は添えない（並び全部を見る形を止める）
-      if (firstCounted > 0) expect(sayIn({ ...i, past: i.past.map((e, j) => (j === 0 ? { ...e, fromProvisional: true as const } : e)) })).toBe(want);
+      if (firstCounted > 0) expect(mark({ ...i, past: i.past.map((e, j) => (j === 0 ? { ...e, fromProvisional: true as const } : e)) })).toBe(plain);
       // 予報の確定前：予報の部品を言わない（確定前を捨てる形・言う形を止める）
       const fcKey = want.startsWith("昨日まで") ? "todayFc" : "tomorrowFc";
       expect(sayIn({ ...i, [fcKey]: { ...i[fcKey]!, toProvisional: true as const } })).toBe(`${head}。`);
@@ -194,6 +201,56 @@ describe("最高気温の続き：ダミーの値の並びを網羅（" + scenar
     const sc = scenarios.find((x) => expected(x) != null)!;
     expect(sayIn({ ...inp(sc), item: "min" })).toBeNull();
     for (const b of ["2026/12/14", "", "2026-13-40"]) expect(flowSayOf(inp(sc, b)).status).toBe("refused");
+  });
+  it("夕方（今日の値が出そろった後、12/24 渡辺さんの札）：今日の観測で数えて明日の予報を続ける。今日で切れたら言わない", () => {
+    const TODAY: V[] = [2, 1, 0.9, 0, -0.9, -1, null];
+    const eve = (sc: Sc, t: V): FlowSayInput => {
+      const { soFar: _s, ...i } = inp({ ...sc, soFar: "none" });
+      return { ...i, today: { from: day(-1), to: B, d: t, basis: "observed" } };
+    };
+    // 期待（部品を使わずに数える）：今日のつなぎは決まった値。今日まで続けば「N日間連続で…。明日…」、続かなければ何も言わない
+    const want = (sc: Sc, t: V): string | null => {
+      const ws: W[] = [...sc.past.map(way), way(t)];
+      const w = ws.at(-1)!;
+      if (w !== "up" && w !== "down") return null;
+      let n = 0;
+      let k = ws.length - 1;
+      while (k >= 0 && ws[k] === w) (n++, k--);
+      if (n < 2) return null;
+      let s = `${k < 0 || ws[k] == null ? "少なくとも" : ""}${n + 1}日間連続で最高気温が${w === "up" ? "上がりました" : "下がりました"}。`;
+      if (sc.tomorrowFc === "none" || sc.held !== "held") return s;
+      const f = way(sc.tomorrowFc);
+      if (f === "same") s += "明日の予報は今日と同じくらいです。";
+      else if (f === w) s += `明日も${w === "up" ? "上がる" : "下がる"}見込みです。`;
+      else if (f != null) s += `明日は${f === "up" ? "上がる" : "下がる"}見込みです。`;
+      return s;
+    };
+    const some = scenarios.filter((x) => x.soFar === "none");
+    let said = 0;
+    let silentAfterBreak = 0;
+    const bad: string[] = [];
+    for (const sc of some) for (const t of TODAY) {
+      const got = sayIn(eve(sc, t));
+      const exp = want(sc, t);
+      if (got !== exp) bad.push(`${row(sc)} ｜ 今日 ${show(t)} → ${got}（期待 ${exp}）`);
+      if (exp) said++;
+      // 昨日までは続いていたのに今日で切れた並び：朝の形（昨日まで…今日も…）に戻らない
+      else if (expected({ ...sc, soFar: "none" }) != null) silentAfterBreak++;
+    }
+    expect(bad.slice(0, 10)).toEqual([]);
+    expect(said).toBeGreaterThan(1000);
+    expect(silentAfterBreak).toBeGreaterThan(1000);
+    // 今日ここまでと一緒に渡す・印つき・予報として渡す・日がずれた：断る
+    const sc = some.find((x) => want(x, 2) != null)!;
+    const e = eve(sc, 2);
+    // 今日で切れた日も、答えの先の話は明日の予報から（今日の予報は夕方にはもう使わない）
+    const broke = eve({ ...sc, todayFc: 1, tomorrowFc: "none" }, -2);
+    expect(flowSayOf(broke)).toMatchObject({ status: "ok", seen: null, ahead: null });
+    expect(flowSayOf(eve({ ...sc, todayFc: 1, tomorrowFc: -1 }, -2)).ahead).toMatchObject({ day: "tomorrow", dir: "down" });
+    expect(flowSayOf({ ...e, soFar: { from: day(-1), to: B, d: 2, bound: "atLeast", basis: "soFar" } }).status).toBe("refused");
+    expect(flowSayOf({ ...e, today: { ...e.today!, bound: "atLeast" } }).status).toBe("refused");
+    expect(flowSayOf({ ...e, today: { ...e.today!, basis: "forecast" } }).status).toBe("refused");
+    expect(flowSayOf({ ...e, today: { ...e.today!, from: B, to: day(1) } }).status).toBe("refused");
   });
   it("長い続き：さかのぼるのは 7 つまで（それより長ければ「少なくとも」）", () => {
     const long: Sc = { past: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], soFar: "none", todayFc: 2, tomorrowFc: "none", held: "held" };

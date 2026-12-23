@@ -6,7 +6,9 @@
 //   朝など今日がまだ確かめられないときは「昨日まで」で切り、予報の部品は今日の日で言う（「昨日まで4日間連続で…。今日も上がる見込みです。」）。
 //   予報の差が 1℃ 未満のときは予報を主語にする（「明日の予報は今日と同じくらいです。」、予報の差 0 でも実際に 1℃ 未満は 56%＝PR 1241）。
 //   言い切りの強さは、線の確かさと値の質の 2 つで決める：観測で起きたことは線が仮置きでも言い切る（確かさが無い・分からないなら言わない）。
-//   弱めるのは予報の部品（「見込み」、予報が確定前の印を持てば言わない）と、速報値を含む続き（「（速報値を含む）」を添える）だけ。
+//   弱めるのは予報の部品（「見込み」、予報が確定前の印を持てば言わない）だけ。
+// 速報値を含む続き（12/24 渡辺さんの札「根拠の行に出す」）：文には添えない（ほぼ毎日出るため）。形 observedProvisional と根拠の印
+//   quality:provisional で答えに残し、根拠の行が「速報値を含む」と出す（根拠の行はまだ無い。画面につなぐときに作る）。
 // 画面にはまだつないでいない（外部レビュー 1 の再レビューのあと）。
 import type { FlowSay } from "../claims/dayFlow";
 import type { Slot } from "../said";
@@ -41,7 +43,7 @@ const conds = (dir: Way, rel: Rel, through: Through, exact: boolean): Condition<
   },
   { id: `seen.${exact ? "exact" : "atLeast"}`, says: exact ? "続きの始まりが確か（前は逆向きか、1℃ 未満）" : "さかのぼって止まった（7 つ分か、分からない日）：日数は下限", risks: ["K15"], evaluate: (i) => yes(i.seen?.exact === exact) },
 ];
-// 観測の確かさが無い・分からないなら言わない。速報値を含む続きは observedProvisional（添え書き）。
+// 観測の確かさが無い・分からないなら言わない。速報値を含む続きは observedProvisional（文は同じ、根拠の行に印）。
 const formOf = (i: MaxRunInput): FormKey | null => {
   if (!said(i.grounds.seen) || !i.seen) return null;
   return i.seen.provisional ? "observedProvisional" : "observed";
@@ -61,13 +63,13 @@ const rule = (dir: Way, rel: Rel, exact: boolean, through: Through): WordRule<Ma
   const tail = aheadText(dir, rel, through);
   return {
     id: `temp.max.run.${dir}.${through}.${rel ?? "alone"}${exact ? "" : ".atLeast"}`,
-    version: 2,
+    version: 3,
     mainIndicator: "x1.max",
     conditions: conds(dir, rel, through, exact),
-    forms: { observed: `${head}。${tail}`, observedProvisional: `${head}（速報値を含む）。${tail}` },
+    forms: { observed: `${head}。${tail}`, observedProvisional: `${head}。${tail}` },
     formOf,
     bind,
-    evidence: (i) => [i.seen?.to, i.ahead?.status === "ok" ? i.ahead.to : null].filter((x): x is string => x != null).map((x) => `flow:${x}`).concat([`grounds:${i.groundsIds.seen}`, `grounds:${i.groundsIds.ahead}`]),
+    evidence: (i) => [i.seen?.to, i.ahead?.status === "ok" ? i.ahead.to : null].filter((x): x is string => x != null).map((x) => `flow:${x}`).concat([`grounds:${i.groundsIds.seen}`, `grounds:${i.groundsIds.ahead}`], i.seen?.provisional ? ["quality:provisional"] : []),
     fallbackIds: [],
     tests: ["test/words/maxRun.test.ts", "test/words/maxRun-scenarios.test.ts"],
   };
