@@ -3,6 +3,7 @@
 //   データ … 自分では読まない。読んだ物を引数で受け取る（test/layers の card.reads）
 // 1 つのファイルに 1 枚。使える言葉は、札の台帳（TODAY_CARDS）でその札に書いた物だけ（card.ledger）。
 // 端末へ返せるのは出口（worker/src/cardDoor.ts）だけ。札が図のために数を渡すときは、ここに欄を足す前に、数で判断しない渡し方を決める。
+import type { SaidCard } from "../../../shared/cardWire";
 import type { Day, StationId } from "../../../shared/facts";
 
 export type { SaidCard } from "../../../shared/cardWire";
@@ -11,3 +12,5 @@ export interface CardFacts {
   today: Day;
   station: StationId;
 }
+/** 札 1 枚を作る関数。言えることが無ければ null。 */
+export type CardMaker = (facts: CardFacts) => SaidCard | null;

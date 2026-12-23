@@ -198,7 +198,7 @@ const KEYS: Readonly<Record<string, Readonly<Record<string, (f: string) => boole
   "shared/wordNames.ts": { usualNameOf: () => true, dayKindNameOf: () => true, seasonNameOf: () => true },
   "worker/src/payload.ts": { sealPayload: (f) => f === "worker/src/deliver.ts", payloadJson: (f) => f === "worker/src/webpush.ts" },
   "worker/src/deliver.ts": { sendToUser: () => true, tellAdmins: (f) => ADMIN_WATCH.includes(f) },
-  "worker/src/cardDoor.ts": { cardReply: (f) => f === "worker/src/index.ts", wireOf: () => false },
+  "worker/src/cardDoor.ts": { cardReply: (f) => f === "worker/src/index.ts", wireOf: () => false, wiresOf: () => false },
 };
 /** 名前を作るファイルが読んでよい表。ほかのファイルに置いた文を、名前にして差し込めないように。 */
 const NAME_SOURCES: Readonly<Record<string, readonly string[]>> = {
@@ -342,6 +342,8 @@ export const isEdgeSearch = (v: Visit) => {
 export const isLine = (v: Visit, on: (n: unknown) => boolean) => !isEdgeSearch(v) && v.node.type === "BinaryExpression" && !inType(v) && RELATION.has(String(v.node.operator)) && on(v.node.left) !== on(v.node.right);
 /** 札の置き場の型に書いてよい、どこにでもある型の名前。D1Database・Env・Function など、中から何かを読める物は入れない。 */
 const PLAIN_TYPES = new Set(["Readonly", "ReadonlyArray", "ReadonlyMap", "ReadonlySet", "Array", "Record", "Partial", "Pick", "Omit", "Extract", "Exclude", "NonNullable", "Response", "const"]);
+/** 書いてよい関数の型は、この 2 つだけ：札 1 枚を作る関数（事実を渡して札を受け取る）と、落ちたわけを渡すだけの関数（何も返らないので、データは読めない）。 */
+const PLAIN_CALLS: Readonly<Record<string, string>> = { "worker/src/cards/card.ts": "(facts: CardFacts) => SaidCard | null", "worker/src/cardDoor.ts": "(why: string) => void" };
 /** データを自分で読む形：待つ・約束・その場の読み込みと、読む道具を隠して受け取れる型（関数・何でも入る型・道具の型）。D1・R2・fetch の答えは、待たないと中を見られない。 */
 function readsData(w: World, f: string): Found[] {
   const known = new Set(w.visits(f).flatMap(({ node: n }) => (/^Import.*Specifier$/.test(n.type ?? "") ? [nameOf(n.local)] : /^TS(Interface|TypeAlias)Declaration$/.test(n.type ?? "") ? [nameOf(n.id)] : n.type === "TSTypeParameter" ? [typeof n.name === "string" ? n.name : nameOf(n.name)] : [])));
@@ -349,6 +351,7 @@ function readsData(w: World, f: string): Found[] {
     const n = v.node;
     if (n.async === true || n.await === true || n.generator === true || ["AwaitExpression", "YieldExpression", "ImportExpression", "TSImportType"].includes(n.type ?? "")) return `待つ・その場で読む：${code(w, f, n)}`;
     if (n.type === "MemberExpression" && /^(then|catch|finally)$/.test(lastName(n))) return `待つ：${code(w, f, n)}`;
+    if (n.type === "TSFunctionType" && w.src.get(f)!.slice(n.start as number, n.end as number) === PLAIN_CALLS[f]) return null;
     if (["TSAnyKeyword", "TSUnknownKeyword", "TSObjectKeyword", "TSFunctionType", "TSConstructorType", "TSMethodSignature", "TSCallSignatureDeclaration", "TSTypeQuery"].includes(n.type ?? "")) return `読む道具を隠せる型：${code(w, f, v.up[0] as Node)}`;
     const name = n.type === "TSTypeReference" ? code(w, f, n.typeName as Node).split(".")[0]! : "";
     return name && !known.has(name) && !PLAIN_TYPES.has(name) ? `どこの物か分からない型 ${name}` : null;
@@ -471,7 +474,7 @@ export const RULES: readonly Rule[] = [
     find: weightShape,
   },
   { id: "card.ledger", says: "札のファイルは 1 枚ぶんで、入れる文は札の台帳（TODAY_CARDS）でその札に書いた言葉だけ。一覧（today.ts）は札の関数を並べるだけ", status: "draft", find: cardLedger },
-  { id: "card.route", says: "札の道は 1 本：Worker は出口の答えをそのまま返し、端末は受け口 1 つで受け、描く部品 1 つが 1 字も変えずに描く（受け口と描く部品は決めた全文のとおり）", status: "draft", find: cardRoute },
+  { id: "card.route", says: "札の道は 1 本：Worker は出口の答えをそのまま返し、端末は受け口 1 つで受け、描く部品 1 つが 1 字も変えずに描く（受け口・描く部品・出口は決めた全文のとおり）", status: "draft", find: cardRoute },
   { id: "worker.sentence", says: "Worker の取得と知らせは、向きや大小を言う文を持たない（札の文は言葉の層から受け取る）", status: "decided", find: (w) => each(w, at(w, "server"), (v) => { const t = textOf(v); return t != null && SAYS.test(t) && !isLog(v) ? `「${t.trim().slice(0, 60)}」` : null; }) },
   {
     id: "exit.keys",
