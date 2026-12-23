@@ -37,6 +37,9 @@ export interface Graph {
 /** 計測の範囲（段階0 で固定：アプリの本体。試験・研究・e2e は入れない）。 */
 export const STRUCTURE_ROOTS = ["src", "shared", "worker/src"];
 
+/** 拡張子を省いた指定で探す順（ふつうの .ts・.tsx が先）。 */
+const CODE = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".mts", ".cjs", ".cts"];
+
 const exists = (p: string) => {
   try {
     return statSync(p).isFile();
@@ -49,7 +52,7 @@ const exists = (p: string) => {
 export function resolveSpec(from: string, spec: string, known?: Set<string>): string | null {
   const base = normalize(join(dirname(from), spec));
   const has = (p: string) => (known ? known.has(p) : exists(p));
-  for (const c of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")]) if (has(c)) return c;
+  for (const c of [base, ...CODE.map((x) => `${base}${x}`), ...CODE.map((x) => join(base, `index${x}`))]) if (has(c)) return c;
   // .js と書いて .ts を指す書き方
   const noJs = base.replace(/\.js$/, "");
   if (noJs !== base) for (const c of [`${noJs}.ts`, `${noJs}.tsx`]) if (has(c)) return c;
@@ -61,7 +64,7 @@ const BRANCH = new Set(["IfStatement", "ConditionalExpression", "ForStatement", 
 
 /** 1つのファイルの読み込みと事実。 */
 export function analyzeFile(path: string, src: string, known?: Set<string>): { edges: Edge[]; unresolved: string[]; facts: FileFacts } {
-  const ast = parseAst(src, { lang: path.endsWith(".tsx") ? "tsx" : "ts" }, path) as unknown as { body: Node[] };
+  const ast = parseAst(src, { lang: /x$/.test(path) ? "tsx" : "ts" }, path) as unknown as { body: Node[] };
   const edges: Edge[] = [];
   const unresolved: string[] = [];
   const external = new Set<string>();

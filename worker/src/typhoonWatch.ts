@@ -15,7 +15,8 @@
 
 import type { Db } from "./accounts";
 import { runbookTag } from "../../shared/runbook";
-import { type Message, sendToUser } from "./notify";
+import { tellAdmins } from "./deliver";
+import type { AdminNotice, AdminTitle } from "./notify";
 import { ensureTyphoonSchema } from "./typhoonArchive";
 import { sendPush } from "./webpush";
 import { doneOnce } from "./once";
@@ -82,12 +83,12 @@ interface Found {
   key: string;
   kind: string;
   detail: string;
-  open: Message;
+  open: AdminNotice;
   /** Told once and closed at once (a telegram that could not be read); the others are told again when over (closers). */
   oneOff?: boolean;
 }
 
-const msg = (title: string, body: string): Message => ({
+const msg = (title: AdminTitle, body: string): AdminNotice => ({
   title,
   body,
   url: "/",
@@ -239,25 +240,6 @@ async function lookNow(
   return { found, watched };
 }
 
-/** To every administrator's devices. Returns how many got it. (Also used by forecastWatch.ts.) */
-export async function tellAdmins(
-  db: Db,
-  m: Message,
-  now: number,
-  send: Send,
-): Promise<number> {
-  const admins = (
-    await db
-      .prepare(
-        "SELECT id FROM users WHERE role = 'admin' AND disabled_at IS NULL",
-      )
-      .all<{ id: string }>()
-  ).results;
-  let n = 0;
-  for (const a of admins) n += await sendToUser(db, a.id, m, now, send);
-  return n;
-}
-
 /** One scheduled look: open what is newly wrong, close what is over, and tell the administrators. */
 export async function watchTyphoonSources(
   db: Db,
@@ -316,7 +298,7 @@ export async function watchTyphoonSources(
   return { opened, closed };
 }
 
-const closers: Record<string, (openedAt: string, now: number) => Message> = {
+const closers: Record<string, (openedAt: string, now: number) => AdminNotice> = {
   collector: (openedAt, t) =>
     msg(
       "台風の電文の収集が戻りました",

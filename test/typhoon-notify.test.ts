@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { XmlCircle, XmlTelegram, XmlTime } from "../shared/typhoonXml";
 import { ensureSchema } from "../worker/src/accounts";
 import { ensureTyphoonSchema } from "../worker/src/typhoonArchive";
-import { checkTyphoonSettings, inHours, runTyphoonNotify, typhoonMessage } from "../worker/src/typhoonNotify";
+import { checkTyphoonSettings, inHours, runTyphoonNotify } from "../worker/src/typhoonNotify";
+import { typhoonFrom, typhoonNotice } from "../worker/src/notices/person";
+import { readSaid } from "../shared/said";
+import { stationNameOf } from "../shared/names";
 import type { Subscription } from "../worker/src/webpush";
 import { d1 } from "./d1";
 
@@ -27,7 +30,7 @@ const time = (validAt: string, hours: number, x: Partial<XmlTime>): XmlTime => (
   ...x,
 });
 /** A 32号 announcement: now far to the south (or over 高知 with `galeHere`), and, with `warnHere`, a 暴風警戒域 over 高知 a day ahead. */
-function telegram(issuedAt: string, { warnHere = false, galeHere = false } = {}): XmlTelegram {
+function telegram(issuedAt: string, { warnHere = false, galeHere = false, number = "2632" } = {}): XmlTelegram {
   const t0 = Date.parse(issuedAt);
   const iso = (h: number) => new Date(t0 + h * 3_600_000 + 9 * 3_600_000).toISOString().slice(0, 19) + "+09:00";
   return {
@@ -35,7 +38,7 @@ function telegram(issuedAt: string, { warnHere = false, galeHere = false } = {})
     issuedAt,
     targetAt: issuedAt,
     infoType: "発表",
-    number: "2632",
+    number,
     name: "CEMPAKA",
     nameKana: "チェンパカ",
     remark: null,
@@ -62,7 +65,7 @@ async function setup() {
       .run(`t${++n}`, t.number, t.issuedAt, t.targetAt, t.issuedAt, JSON.stringify(t));
   const sent: { title: string; body: string; url: string }[] = [];
   const send = async (_s: Subscription, m: unknown) => (sent.push(m as { title: string; body: string; url: string }), 201);
-  const log = () => db.raw.prepare("SELECT kind, devices FROM typhoon_notify_log ORDER BY kind").all();
+  const log = () => db.raw.prepare("SELECT kind, devices FROM typhoon_notify_log ORDER BY kind, user_id").all();
   return { db, settings, announce, send, sent, log };
 }
 
@@ -105,6 +108,34 @@ describe("台風の目安の通知", () => {
     ]);
   });
 
+  it("番号の読めない台風の知らせも、失わずに送る（前の作りと同じ文）", async () => {
+    const { db, settings, announce, send, sent, log } = await setup();
+    settings();
+    announce(telegram("2026-11-18T09:45:00+09:00", { galeHere: true, number: "TC-A" }));
+    expect(await runTyphoonNotify(db, Date.parse("2026-11-18T10:00:00+09:00"), send)).toBe(1);
+    expect(sent.map((m) => m.title)).toEqual(["台風NaN号：高知が暴風域に入りました"]);
+    expect(log()).toEqual([{ kind: "gale", devices: 1 }]);
+  });
+
+  it("文を作れない知らせは、送った印を付けずに残す。後ろの知らせは止めず、失敗は記録に残す", async () => {
+    const { db, settings, announce, send, sent, log } = await setup();
+    settings();
+    db.raw.prepare("INSERT INTO users (id, login_id, pw_hash, pw_salt, pw_iter, research_id, created_at) VALUES ('B', 'B', 'h', 's', 1, 'rB', 0)").run();
+    db.raw.prepare("INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth, created_at) VALUES ('https://push.test/b', 'B', 'p', 'a', 0)").run();
+    db.raw.prepare("INSERT INTO typhoon_notify_settings (user_id, enabled, station, hours_from, hours_to, updated_at) VALUES ('B', 1, '47893', '07:00', '22:00', 0)").run();
+    announce(telegram("2026-11-18T05:45:00+09:00", { galeHere: true }));
+    await runTyphoonNotify(db, Date.parse("2026-11-18T06:00:00+09:00"), send); // 時間の外：見つけて待つだけ
+    db.raw.prepare("UPDATE typhoon_notify_log SET detail = '{' WHERE user_id = 'A'").run(); // A の記録だけ読めなくする
+    await expect(runTyphoonNotify(db, Date.parse("2026-11-18T07:00:00+09:00"), send)).rejects.toThrow(SyntaxError);
+    expect(sent).toHaveLength(1); // B には届く
+    expect(log()).toEqual([
+      { kind: "gale", devices: null },
+      { kind: "gale", devices: 1 },
+    ]);
+    db.raw.prepare("UPDATE typhoon_notify_log SET detail = (SELECT detail FROM typhoon_notify_log WHERE user_id = 'B') WHERE user_id = 'A'").run();
+    expect(await runTyphoonNotify(db, Date.parse("2026-11-18T07:05:00+09:00"), send)).toBe(1); // 次の回に A へ送る
+  });
+
   it("reads 通知の時間帯 across midnight, and refuses a switch with no station", () => {
     const at = (h: string) => Date.parse(`2026-11-17T${h}:00+09:00`);
     expect(inHours({ from: "07:00", to: "22:00" }, at("06:59"))).toBe(false);
@@ -113,6 +144,6 @@ describe("台風の目安の通知", () => {
     expect(inHours({ from: "22:00", to: "06:00" }, at("12:00"))).toBe(false);
     expect(() => checkTyphoonSettings({ enabled: true, station: null, from: "07:00", to: "22:00" })).toThrow();
     expect(checkTyphoonSettings({ enabled: true, station: "47893", from: "07:00", to: "22:00" }).station).toBe("47893");
-    expect(typhoonMessage("2632", "高知", { kind: "gale", level: 1, at: "2026-11-18T15:00:00+09:00" }).title).toBe("台風32号：高知が強風域に入りました");
+    expect(readSaid(typhoonNotice("2632", 32, stationNameOf("47893")!, typhoonFrom('{"kind":"gale","level":1,"at":"2026-11-18T15:00:00+09:00"}')).title)).toBe("台風32号：高知が強風域に入りました");
   });
 });

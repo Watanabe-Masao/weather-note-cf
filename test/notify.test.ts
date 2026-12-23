@@ -1,32 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { COOKIE, ensureSchema } from "../worker/src/accounts";
 import worker from "../worker/src/index";
-import { checkSettings, DEFAULT_TIMES, dueSlots, reportMessage, runSchedule, WINDOW_MS } from "../worker/src/notify";
-import { b64u, encryptPayload, hkdf, newVapidKeys, type Subscription, unb64u, vapidAuth } from "../worker/src/webpush";
+import { checkSettings, DEFAULT_TIMES, dueSlots, bandAt, runSchedule, WINDOW_MS } from "../worker/src/notify";
+import { reportNotice } from "../worker/src/notices/person";
+import { readSaid } from "../shared/said";
+import { b64u, encryptPayload, newVapidKeys, type Subscription, unb64u, vapidAuth } from "../worker/src/webpush";
 import { d1 } from "./d1";
+import { decrypt, enc, subtle } from "./pushReader";
 
-const enc = new TextEncoder();
-// The test plays the browser with Node's WebCrypto; the Workers type definitions do not describe it.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const subtle: any = crypto.subtle;
-
-/** The browser's side: decrypt an aes128gcm push message (RFC 8291). */
-async function decrypt(body: Uint8Array, ua: CryptoKeyPair, auth: Uint8Array): Promise<string> {
-  const salt = body.slice(0, 16);
-  const idlen = body[20];
-  const asPublic = body.slice(21, 21 + idlen);
-  const sealed = body.slice(21 + idlen);
-  const uaPublic = new Uint8Array(await subtle.exportKey("raw", ua.publicKey));
-  const asKey = await subtle.importKey("raw", asPublic, { name: "ECDH", namedCurve: "P-256" }, false, []);
-  const ecdh = new Uint8Array(await subtle.deriveBits({ name: "ECDH", public: asKey }, ua.privateKey, 256));
-  const ikm = await hkdf(auth, ecdh, new Uint8Array([...enc.encode("WebPush: info\0"), ...uaPublic, ...asPublic]), 32);
-  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
-  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
-  const key = await subtle.importKey("raw", cek, "AES-GCM", false, ["decrypt"]);
-  const plain = new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: nonce }, key, sealed));
-  expect(plain[plain.length - 1]).toBe(2); // last-record delimiter
-  return new TextDecoder().decode(plain.slice(0, -1));
-}
+const reportAt = (at: number, station: string | null = null) => reportNotice(at, bandAt(at, station));
 
 /** An EC key pair from RFC 8291's raw values. */
 async function pairFrom(pub: string, priv: string, usage: string[]): Promise<CryptoKeyPair> {
@@ -137,15 +119,15 @@ describe("the scheduled run", () => {
     expect(await runSchedule(db, now, send)).toBe(1);
     expect(sent.map((s) => s.endpoint).sort()).toEqual(["https://push.test/a-gone", "https://push.test/a1"]);
     expect(sent[0].url).toBe(`/?report=1&n=${Date.parse("2026-11-12T07:30:00+09:00")}`);
-    expect(reportMessage(Date.parse("2026-11-12T07:30:00+09:00")).title).toBe("朝の感じ方は？");
-    expect(reportMessage(Date.parse("2026-11-12T13:00:00+09:00")).title).toBe("昼過ぎの感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-11-12T07:30:00+09:00")).title)).toBe("朝の感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-11-12T13:00:00+09:00")).title)).toBe("昼過ぎの感じ方は？");
     // 題名は太陽基準の8つの区分（2026-11-30）：一日を覆うので、夜遅くも明け方も名前がある。「夜（前の晩から）」は「夜」と書く。
-    expect(reportMessage(Date.parse("2026-11-12T22:00:00+09:00")).title).toBe("夜の感じ方は？");
-    expect(reportMessage(Date.parse("2026-11-12T02:00:00+09:00")).title).toBe("夜の感じ方は？");
-    expect(reportMessage(Date.parse("2026-11-12T05:40:00+09:00")).title).toBe("明け方の感じ方は？");
-    expect(reportMessage(Date.parse("2026-11-12T17:50:00+09:00")).title).toBe("宵の感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-11-12T22:00:00+09:00")).title)).toBe("夜の感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-11-12T02:00:00+09:00")).title)).toBe("夜の感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-11-12T05:40:00+09:00")).title)).toBe("明け方の感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-11-12T17:50:00+09:00")).title)).toBe("宵の感じ方は？");
     // 夏の19:00 はまだ市民薄明の前なので夕方（時計ではなく、その日の太陽で決まる）。
-    expect(reportMessage(Date.parse("2026-06-21T19:00:00+09:00")).title).toBe("夕方の感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-06-21T19:00:00+09:00")).title)).toBe("夕方の感じ方は？");
     expect(db.raw.prepare("SELECT endpoint FROM push_subscriptions WHERE user_id = 'A'").all()).toEqual([{ endpoint: "https://push.test/a1" }]);
     // The next run (5 minutes later) does not send the same slot again.
     expect(await runSchedule(db, now + 5 * 60_000, send)).toBe(0);

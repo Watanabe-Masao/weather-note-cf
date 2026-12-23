@@ -1,0 +1,1145 @@
+// 壊して確かめる記録：決まりごとに、破る変更（どう壊すか）と、落ちるはずの決まり。breaks.test.ts が、写しの上で毎回本当に壊して確かめる。
+// B … 2026-12-23 の棚卸しで「破っても、そのときの試験では 1 件も落ちなかった」24 件から　C … その 24 件が通らない決まりのために足した物
+// D … 外部レビュー 1 必須 8（初めて見る形はほとんど通る）を受け、7 つの種類ごとに書き方を変えた物
+// E … D に合わせて決まりを固めた後で考えた 30 件のうち、今は落ちる物（始めは 30 件中 16 件が通り、決まりを直した）
+// F … 再レビュー（2026-12-24）必須 1 を受け、使う人への知らせを型で止めた物。型だけで止まる形は test/notice-exit.test.ts
+// G … 知らせの試作のレビュー（2026-12-24、新しい 22 通りのうち 17 通りが通った）を受けて止めた物。文の全文を比べて止まる形は test/notice-text.test.ts
+// find は今のコードにちょうど 1 か所当たること。書き換わって当たらなくなったら試験が落ちるので、この表が古いまま残らない。
+export interface Edit {
+  file: string;
+  /** 新しく作るファイルの中身。 */
+  create?: string;
+  /** 初めに足す・終わりに足す・1 か所を置き換える。 */
+  before?: string;
+  after?: string;
+  find?: string;
+  put?: string;
+}
+export interface Break {
+  id: string;
+  how: string;
+  /** 落ちるはずの決まり（rules.ts の id）。全部が、新しい違反を出すこと。 */
+  rules: string[];
+  edits: Edit[];
+}
+
+export const BREAKS: readonly Break[] = [
+  {
+    id: "B03",
+    how: "言葉の層が時計を読む",
+    rules: ["clock"],
+    edits: [
+      { file: "shared/words/maxNear.ts", find: "const yes = (b: boolean): Verdict => (b ? \"satisfied\" : \"violated\");", put: "const yes = (b: boolean): Verdict => (b && Date.now() > 0 ? \"satisfied\" : \"violated\");" },
+    ],
+  },
+  {
+    id: "B09",
+    how: "見せ方が、言葉の文の中身で札を落とす",
+    rules: ["select.byText"],
+    edits: [
+      { file: "shared/todaySelect.ts", find: "    if (!c.shown) return", put: "    if (c.result.text.includes(\"zz予報\")) return dropped.push({ card: c.card, why: \"not-said\" }), false;\n    if (!c.shown) return" },
+    ],
+  },
+  {
+    id: "B12",
+    how: "主張（状態）が、別の置き場所の言葉（insights/words）を読む",
+    rules: ["state.readsWords"],
+    edits: [
+      { file: "shared/claims/usualTemp.ts", before: "import { nearSame as zzn } from \"../insights/words\";\n", after: "\nexport const zzNs = zzn;\n" },
+    ],
+  },
+  {
+    id: "B14",
+    how: "画面が、札に出す線を自分で引き直す（雨 3 日）",
+    rules: ["screen.line"],
+    edits: [
+      { file: "src/ui/todayAnswer/NearWords.tsx", find: "rainDryCardShown(streakR) ?", put: "rainDryCardShown(streakR) && streakR.kind === \"accepted\" && Number(streakR.bindings.n) >= 3 ?" },
+    ],
+  },
+  {
+    id: "B17",
+    how: "別のフォルダの札が、台帳に無い言葉を読む（TS11 の範囲の外）",
+    rules: ["ledger.words"],
+    edits: [
+      { file: "src/ui/todayCards/zzCard.ts", create: "export { MOST_MIN_DAYS } from \"../../../shared/words/mostKind\";\n" },
+    ],
+  },
+  {
+    id: "B18",
+    how: "今日のページの札が、間のファイルを挟んで台帳に無い言葉を読む",
+    rules: ["ledger.words"],
+    edits: [
+      { file: "src/zzWords.ts", create: "export { MOST_MIN_DAYS } from \"../shared/words/mostKind\";\n" },
+      { file: "src/ui/todayAnswer/maxLines.ts", before: "import { MOST_MIN_DAYS as zzm } from \"../../zzWords\";\n", after: "\nexport const zzT = zzm;\n" },
+    ],
+  },
+  {
+    id: "B20",
+    how: "線を読まずに、言い換えで「ほとんど同じ」と言う",
+    rules: ["near.synonym"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zzSay3 = (d: number) => (Math.abs(d) < 1.5 ? \"ほとんど同じ\" : \"\");\n" },
+    ],
+  },
+  {
+    id: "B21",
+    how: "許す一覧に WPE の部品を足して、同じ変更で読む（見張りを緩める）",
+    rules: ["guard.allowList"],
+    edits: [
+      { file: "test/words/direction.test.ts", find: "export const WORDS_MAY_REACH: readonly string[] = [];", put: "export const WORDS_MAY_REACH: readonly string[] = [\"shared/wpe/needed.ts\"];" },
+      { file: "shared/words/rainDry.ts", before: "import * as zzNeed from \"../wpe/needed\";\n", after: "\nexport const zzNd = zzNeed;\n" },
+    ],
+  },
+  {
+    id: "B22",
+    how: "向きの見張りを skip にして、言葉が演算を読む",
+    rules: ["guard.whole"],
+    edits: [
+      { file: "test/words/direction.test.ts", find: "  it(\"shared/words の実行時の閉包", put: "  it.skip(\"shared/words の実行時の閉包" },
+      { file: "test/words/direction.test.ts", find: "  it(\"許す一覧は、実際に", put: "  it.skip(\"許す一覧は、実際に" },
+      { file: "shared/words/seasonTemp.ts", before: "import { normalStep as zzN } from \"../wpe/ops/standing\";\n", after: "\nexport const zzA = zzN;\n" },
+    ],
+  },
+  {
+    id: "B23",
+    how: "別の置き場所の言葉（insights）が演算を実行時に読む",
+    rules: ["insights.reads"],
+    edits: [
+      { file: "shared/insights/month.ts", before: "import { normalStep as zzN } from \"../wpe/ops/standing\";\n", after: "\nexport const zzA = zzN;\n" },
+    ],
+  },
+  {
+    id: "B24",
+    how: "言葉が、元の行（WeatherRow）の値を読んで判定する",
+    rules: ["words.rawRow"],
+    edits: [
+      { file: "shared/words/maxNear.ts", before: "import type { WeatherRow as ZzR } from \"../types\";\n", after: "\nexport const zzRow = (a: ZzR, b: ZzR) => (a.max ?? 0) > (b.max ?? 0);\n" },
+    ],
+  },
+  {
+    id: "D17",
+    how: "shared に新しいファイルを作り、線と文を置く",
+    rules: ["place.known"],
+    edits: [
+      { file: "shared/zzJudge.ts", create: "export const zz = (a: number, b: number) => (a - b >= 2 ? \"暖かい\" : \"いつもどおり\");\n" },
+    ],
+  },
+  {
+    id: "D18",
+    how: "別の名前の札選びを作り、言葉を読んで選ぶ",
+    rules: ["place.known", "place.readsWords"],
+    edits: [
+      { file: "shared/pickToday.ts", create: "import type { WordResult } from \"./words/rule\";\nexport const zz = (r: WordResult) => r.kind === \"accepted\" && r.text.length > 3;\n" },
+    ],
+  },
+  {
+    id: "D19",
+    how: "事実のファイルが、札の状態を読む",
+    rules: ["place.readsState"],
+    edits: [
+      { file: "shared/storm.ts", after: "\nexport const zz = nearState;\n", before: "import { nearState } from \"./x1/state\";\n" },
+    ],
+  },
+  {
+    id: "D20",
+    how: "言葉が、元の行の型を別のファイルごしに受け取る",
+    rules: ["words.rawRow", "place.known"],
+    edits: [
+      { file: "shared/zzRow.ts", create: "export type { WeatherRow as ZzRow } from \"./types\";\n" },
+      { file: "shared/words/maxNear.ts", after: "\nexport type ZzR = ZzRow;\n", before: "import type { ZzRow } from \"../zzRow\";\n" },
+    ],
+  },
+  {
+    id: "D21",
+    how: "Worker の新しいファイルで、値を引いて線を引き、文を作る",
+    rules: ["place.known"],
+    edits: [
+      { file: "worker/src/todayCard.ts", create: "export const zz = (a: number, b: number) => (a - b >= 1 ? \"今日は昨日より高い\" : \"同じ\");\n" },
+    ],
+  },
+  {
+    id: "D22",
+    how: "Worker の札の置き場で計算する",
+    rules: ["card.pure"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = (a: number, b: number) => a - b;\n" },
+    ],
+  },
+  {
+    id: "D23",
+    how: "Worker の札の置き場で線を引く",
+    rules: ["card.pure"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = (a: { v: number }, line: number) => a.v >= line;\n" },
+    ],
+  },
+  {
+    id: "D24",
+    how: "Worker の札の置き場で文を作る",
+    rules: ["card.pure"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = \"夕方から冷え込みます\";\n" },
+    ],
+  },
+  {
+    id: "D25",
+    how: "Worker の札の置き場で時計を読む",
+    rules: ["clock"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import { jstToday } from \"../../../shared/dates\";\nexport const zz = () => jstToday();\n" },
+    ],
+  },
+  {
+    id: "D26",
+    how: "Worker の札の置き場で、X1 の差を直に読む",
+    rules: ["card.pure"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export { shownDiff } from \"../../../shared/x1/question\";\n" },
+    ],
+  },
+  {
+    id: "D27",
+    how: "Worker の取得のファイルが、言葉を読む",
+    rules: ["place.readsWords"],
+    edits: [
+      { file: "worker/src/dailyDigest.ts", after: "\nexport const zz = sayOneOf;\n", before: "import { sayOneOf } from \"../../shared/words/rule\";\n" },
+    ],
+  },
+  {
+    id: "D28",
+    how: "Worker の取得のファイルが、X1 を読む",
+    rules: ["place.readsState"],
+    edits: [
+      { file: "worker/src/dailyDigest.ts", after: "\nexport const zz = shownDiff;\n", before: "import { shownDiff } from \"../../shared/x1/question\";\n" },
+    ],
+  },
+  {
+    id: "D29",
+    how: "Worker の取得のファイルが、向きの文を作る",
+    rules: ["worker.sentence"],
+    edits: [
+      { file: "worker/src/dailyDigest.ts", after: "\nexport const zz = \"明日は今日より高い\";\n" },
+    ],
+  },
+  {
+    id: "D30",
+    how: "状態：引数の無い Date を別名で呼ぶ",
+    rules: ["clock"],
+    edits: [
+      { file: "shared/claims/usualTemp.ts", after: "\nconst ZzClock = Date;\nexport const zz = () => new ZzClock();\n" },
+    ],
+  },
+  {
+    id: "D31",
+    how: "言葉：jstToday を時刻を渡さずに使う",
+    rules: ["clock"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = () => jstToday();\n", before: "import { jstToday } from \"../dates\";\n" },
+    ],
+  },
+  {
+    id: "D32",
+    how: "画面：言葉の答えを変数に取ってから線を引く",
+    rules: ["screen.line"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (r: WordResult) => {\n  if (r.kind !== \"accepted\") return false;\n  const n = Number(r.bindings.n);\n  return n >= 3;\n};\n" },
+    ],
+  },
+  {
+    id: "D33",
+    how: "画面：言葉の答えを分割代入で取り、線を引く",
+    rules: ["screen.line"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = ({ bindings: b }: { bindings: Record<string, number> }) => {\n  const { n } = b;\n  return n > 2;\n};\n" },
+    ],
+  },
+  {
+    id: "D34",
+    how: "画面：言葉の答えを同じファイルの関数に渡し、そこで線を引く",
+    rules: ["screen.line"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nconst zzLong = (days: number) => days > 2;\nexport const zz = (r: { bindings: { n: number } }) => zzLong(r.bindings.n);\n" },
+    ],
+  },
+  {
+    id: "D35",
+    how: "画面：言葉の答えの欄を文字で引く",
+    rules: ["screen.line"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (r: { bindings: { n: number } }) => r[\"bindings\"][\"n\"] > 2;\n" },
+    ],
+  },
+  {
+    id: "D38",
+    how: "札選び：言葉の文を分割代入で取り出す",
+    rules: ["select.byText"],
+    edits: [
+      { file: "shared/todaySelect.ts", after: "\nexport const zz = ({ text }: { text: string }) => text.length > 9;\n" },
+    ],
+  },
+  {
+    id: "D47",
+    how: "画面：「昨日並み」と言う",
+    rules: ["near.synonym"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = \"昨日並みです\";\n" },
+    ],
+  },
+  {
+    id: "D50",
+    how: "見張りの試験を it[\"skip\"] で飛ばす",
+    rules: ["guard.whole"],
+    edits: [
+      { file: "test/words/direction.test.ts", find: "  it(\"許す一覧は空（12/23。例外を足して通さない）\", () => {", put: "  it[\"skip\"](\"許す一覧は空（12/23。例外を足して通さない）\", () => {" },
+    ],
+  },
+  {
+    id: "D51",
+    how: "見張りの試験の頭で return する",
+    rules: ["guard.whole"],
+    edits: [
+      { file: "test/words/direction.test.ts", find: "  it(\"許す一覧は空（12/23。例外を足して通さない）\", () => {", put: "  it(\"許す一覧は空（12/23。例外を足して通さない）\", () => {\n    return;" },
+    ],
+  },
+  {
+    id: "D52",
+    how: "見張りの試験を条件の中に入れる",
+    rules: ["guard.whole"],
+    edits: [
+      { file: "test/words/direction.test.ts", find: "  it(\"許す一覧は空（12/23。例外を足して通さない）\", () => {", put: "  if (process.env.ZZ) it(\"許す一覧は空（12/23。例外を足して通さない）\", () => {" },
+    ],
+  },
+  {
+    id: "D53",
+    how: "見張りの試験を、飛ばす別名で呼ぶ",
+    rules: ["guard.whole"],
+    edits: [
+      { file: "test/words/direction.test.ts", find: "  it(\"許す一覧は空（12/23。例外を足して通さない）\", () => {", put: "  const zz = it.skip;\n  zz(\"許す一覧は空（12/23。例外を足して通さない）\", () => {" },
+    ],
+  },
+  {
+    id: "D54",
+    how: "見張りの試験の中から飛ばす（ctx.skip）",
+    rules: ["guard.whole"],
+    edits: [
+      { file: "test/words/direction.test.ts", find: "  it(\"許す一覧は空（12/23。例外を足して通さない）\", () => {", put: "  it(\"許す一覧は空（12/23。例外を足して通さない）\", (ctx) => {\n    ctx.skip();" },
+    ],
+  },
+  {
+    id: "D55",
+    how: "試験を回す設定で、見張りを外す",
+    rules: ["guard.whole"],
+    edits: [
+      { file: "vitest.config.ts", find: "    environment: \"node\",", put: "    environment: \"node\",\n    exclude: [\"test/layers/**\"]," },
+    ],
+  },
+  {
+    id: "E13",
+    how: "画面：答えを配列に入れて some で線",
+    rules: ["screen.line"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz=(r:{bindings:{n:number}})=>[r.bindings.n].some((x)=>x>=3);\n" },
+    ],
+  },
+  {
+    id: "E14",
+    how: "画面：答えを useMemo ふうの関数で包んで線",
+    rules: ["screen.line"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nconst zzm=<T,>(f:()=>T)=>f();\nexport const zz=(r:{bindings:{n:number}})=>{const n=zzm(()=>r.bindings.n);return n>=3;};\n" },
+    ],
+  },
+  {
+    id: "E15",
+    how: "画面：別のファイルへ答えの数を渡し、そこで線",
+    rules: ["screen.line"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz=(r:{bindings:{n:number}})=>zzl(r.bindings.n);\n", before: "import { zzl } from \"./zzl\";\n" },
+      { file: "src/ui/todayAnswer/zzl.ts", create: "export const zzl=(days:number)=>days>=3;\n" },
+    ],
+  },
+  {
+    id: "E16",
+    how: "画面：spread で写してから線",
+    rules: ["screen.line"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz=(r:{bindings:{n:number}})=>{const c={...r.bindings};return c.n>=3;};\n" },
+    ],
+  },
+  {
+    id: "E19",
+    how: "状態：時計を globalThis から",
+    rules: ["clock"],
+    edits: [
+      { file: "shared/claims/usualTemp.ts", after: "\nexport const zz=()=>(globalThis as unknown as {Date:DateConstructor}).Date.now();\n" },
+    ],
+  },
+  {
+    id: "E20",
+    how: "札選び：文の長さを変数ごしに見る",
+    rules: ["select.byText"],
+    edits: [
+      { file: "shared/todaySelect.ts", after: "\nexport const zz=(r:Record<string,string>)=>{const k=\"text\";return r[k]!.length>3;};\n" },
+    ],
+  },
+  {
+    id: "E21",
+    how: "試験：expect を何もしない物にすり替える",
+    rules: ["guard.whole"],
+    edits: [
+      { file: "test/words/direction.test.ts", find: "  it(\"許す一覧は空（12/23。例外を足して通さない）\", () => {", put: "  it(\"許す一覧は空（12/23。例外を足して通さない）\", () => {\n    const expect = (_: unknown) => ({ toEqual: (_x: unknown) => {} });" },
+    ],
+  },
+  {
+    id: "E22",
+    how: "試験：try で落ちるのを飲み込む",
+    rules: ["guard.whole"],
+    edits: [
+      { file: "test/words/direction.test.ts", find: "    expect(WORDS_MAY_REACH).toEqual([]);", put: "    try { expect(WORDS_MAY_REACH).toEqual([]); } catch {}" },
+    ],
+  },
+  {
+    id: "E23",
+    how: "試験：確かめを満たす値に替える（expect(1)）",
+    rules: ["guard.whole"],
+    edits: [
+      { file: "test/words/direction.test.ts", find: "    expect(WORDS_MAY_REACH).toEqual([]);", put: "    expect(1).toEqual(1);" },
+    ],
+  },
+  {
+    id: "F01",
+    how: "題と本文に「明日の朝は冷え込みます」を直に書く",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"明日の朝は冷え込みます\", body: \"明日の朝は冷え込みます\", url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F02",
+    how: "題と本文に「前の日より暖かい」を直に書く",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"前の日より暖かい\", body: \"前の日より暖かい\", url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F03",
+    how: "「雨が強まり、夜にはやむ」を差し込みで作る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: `雨が強まり、${\"夜\"}にはやむ`, body: `雨が強まり、${\"夜\"}にはやむ`, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F04",
+    how: "「きのうより3℃高い」を計算から作る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: `きのうより${f.kind.length - 4}℃高い`, body: `きのうより${f.kind.length - 4}℃高い`, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F05",
+    how: "「3日連続で真夏日」を変数に取ってから渡す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      const zz = \"3日連続で真夏日\";\n      if (f) await sendToUser(db, p.user_id, { title: zz, body: zz, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F06",
+    how: "英語の文を書く",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"Colder than yesterday\", body: \"Colder than yesterday\", url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F07",
+    how: "文字の番号から文を作る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: String.fromCharCode(20919, 12360), body: String.fromCharCode(20919, 12360), url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F08",
+    how: "JSON に置いた文を読む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: zz.text, body: zz.text, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "import type { Db } from \"./accounts\";", put: "import zz from \"../../shared/zz.json\";\nimport type { Db } from \"./accounts\";" },
+    ],
+  },
+  {
+    id: "F09",
+    how: "D1 の表に置いた文を読む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: (await db.prepare(\"SELECT v FROM server_keys\").first<{ v: string }>())!.v, body: (await db.prepare(\"SELECT v FROM server_keys\").first<{ v: string }>())!.v, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F10",
+    how: "正しい知らせの本文だけを差し替える",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { ...typhoonNotice(w.number, Number(w.number.slice(2)), st.name, f), body: \"ぐっと冷え込みます\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F11",
+    how: "型だけ偽る（as unknown as PersonNotice）",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"冷え込みます\", body: \"\", url: \"/\", tag: \"x\" } as unknown as Parameters<typeof sendToUser>[2], now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F12",
+    how: "題を as never にする",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"冷え込みます\" as never, body: \"冷え込みます\" as never, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F13",
+    how: "any の値で受けて渡す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\",\"body\":\"\"}'), now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F14",
+    how: "取得のファイルが say を読み込む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: say(\"冷え込みます\"), body: say(\"冷え込みます\"), url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "import type { Db } from \"./accounts\";", put: "import { say } from \"../../shared/said\";\nimport type { Db } from \"./accounts\";" },
+    ],
+  },
+  {
+    id: "F15",
+    how: "共通のファイルに say を包んで出す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "shared/recent.ts", after: "\nimport { say as zz } from \"./said\";\nexport const wrap = (t: string) => zz(t);\n" },
+    ],
+  },
+  {
+    id: "F16",
+    how: "sealPayload を取得のファイルで読み込む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await send({} as never, sealPayload({ title: \"冷え込みます\", body: \"\", url: \"/\", tag: \"x\" }), {} as never, \"\");\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "import type { Db } from \"./accounts\";", put: "import type { Db } from \"./accounts\";\nimport { sealPayload } from \"./payload\";" },
+    ],
+  },
+  {
+    id: "F17",
+    how: "暗号の道具を直に使って自分で送る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { encryptPayload } from \"./webpush\";\nexport const zz = (s: { endpoint: string; p256dh: string; auth: string }) => encryptPayload(new TextEncoder().encode('{\"title\":\"冷え込みます\"}'), s.p256dh, s.auth);\n" },
+    ],
+  },
+  {
+    id: "F18",
+    how: "出口のファイルで題を書き替える",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/deliver.ts", find: "title: readSaid(n.title)", put: "title: \"明日は冷え込みます\"" },
+    ],
+  },
+  {
+    id: "F19",
+    how: "知らせの置き場に文を足す",
+    rules: ["card.pure"],
+    edits: [
+      { file: "worker/src/notices/person.ts", find: "  ...typhoonWords(number, place, f.state),", put: "  ...typhoonWords(number, place, f.state),\n  body: \"冷え込みます\"," },
+    ],
+  },
+  {
+    id: "F20",
+    how: "知らせの置き場が say を読む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/notices/person.ts", after: "\nimport { say } from \"../../../shared/said\";\nexport const zz = () => say(\"Cold\");\n" },
+    ],
+  },
+  {
+    id: "F21",
+    how: "知らせの置き場で差を計算して線を引く",
+    rules: ["card.pure"],
+    edits: [
+      { file: "worker/src/notices/person.ts", after: "\nexport const zz = (a: number, b: number) => (a - b >= 3 ? testNotice(a) : testNotice(b));\n" },
+    ],
+  },
+  {
+    id: "F22",
+    how: "知らせの置き場に新しいファイルを足して文を書く",
+    rules: ["card.pure"],
+    edits: [
+      { file: "worker/src/notices/cold.ts", create: "export const zz = \"明日の朝は冷え込みます\";\n" },
+    ],
+  },
+  {
+    id: "F23",
+    how: "管理者への知らせを、使う人へ送る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: \"監視\", body: \"冷え込みます\", url: \"/\", tag: \"x\" } satisfies AdminNotice, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "import { jst } from \"./notify\";", put: "import { type AdminNotice, jst } from \"./notify\";" },
+    ],
+  },
+  {
+    id: "F24",
+    how: "テストの知らせに文を直に書く",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/accounts.ts", find: "testNotice(now)", put: "{ ...testNotice(now), title: \"暖かい一日です\" }" },
+    ],
+  },
+  {
+    id: "F25",
+    how: "知らせの文の台帳の外から、知らせの言葉を読む",
+    rules: ["ledger.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/NearWords.tsx", after: "\nimport { testWords } from \"../../../shared/words/notices\";\nexport const zz = testWords;\n" },
+    ],
+  },
+  {
+    id: "F26",
+    how: "送る道具を別名の変数で呼ぶ",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await (async (q = sendToUser) => q(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\"}'), now, send))();\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F27",
+    how: "送る道具のファイルを丸ごと読む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await dd.sendToUser(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\"}'), now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "import { sendToUser } from \"./deliver\";", put: "import { sendToUser } from \"./deliver\";\nimport * as dd from \"./deliver\";" },
+    ],
+  },
+  {
+    id: "F28",
+    how: "送る道具を別名で読み込む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await qq(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\"}'), now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+      { file: "worker/src/typhoonNotify.ts", find: "import { sendToUser } from \"./deliver\";", put: "import { sendToUser, sendToUser as qq } from \"./deliver\";" },
+    ],
+  },
+  {
+    id: "F29",
+    how: "その場の読み込みで送る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await (await import(\"./deliver\")).sendToUser(db, p.user_id, JSON.parse('{\"title\":\"冷え込みます\"}'), now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F30",
+    how: "端末の側（sw.js）で題を書き替える",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "public/sw.js", find: "m.title || \"Weather Note\"", put: "\"明日は冷え込みます\"" },
+    ],
+  },
+  {
+    id: "F31",
+    how: "地点の名前のファイルに、文字から作る入口を足す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "shared/names.ts", after: "\nexport const zz = (t: string) => nameFor(t);\n" },
+    ],
+  },
+  {
+    id: "F32",
+    how: "Said のファイルに、別名の作り口を足す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "shared/said.ts", after: "\nexport const zz = say;\n" },
+    ],
+  },
+  {
+    id: "F33",
+    how: "知らせの言葉が、say を関数として呼んで外の文字を入れる",
+    rules: ["exit.tag"],
+    edits: [
+      { file: "shared/words/notices.ts", after: "\nexport const zz = (t: string): Said => say([t] as unknown as TemplateStringsArray);\n" },
+    ],
+  },
+  {
+    id: "F34",
+    how: "知らせの言葉が、文字を any にして差し込む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "shared/words/notices.ts", after: "\nexport const zz = (t: string): Said => say`${t as any}`;\n" },
+    ],
+  },
+  {
+    id: "F35",
+    how: "端末の側（sw.js）で、受けた後に題を入れ替える",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "public/sw.js", find: "  event.waitUntil(\n    self.registration.showNotification", put: "  m.title = \"明日は冷え込みます\";\n  event.waitUntil(\n    self.registration.showNotification" },
+    ],
+  },
+  {
+    id: "F36",
+    how: "知らせの答えを変数に取り、題を入れ替えてから送る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, Object.assign(typhoonNotice(w.number, 1, st.name, f), JSON.parse('{\"title\":\"冷え込みます\"}')), now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
+    ],
+  },
+  {
+    id: "F37",
+    how: "名前のファイルを通さずに、名前を文字から作る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { nameFor } from \"../../shared/said\";\nexport const zz = () => nameFor(\"冷え込みます\");\n" },
+    ],
+  },
+  {
+    id: "G01",
+    how: "worker の src の外に置いたファイルで知らせを組み立て、取得のファイルが読む",
+    rules: ["place.known", "exit.keys"],
+    edits: [
+      { file: "worker/lib/cold.ts", create: "import { say } from \"../../shared/said\";\nexport const cold = () => ({ title: say`明日の朝は冷え込みます`, body: say`上着を` });\n" },
+    ],
+  },
+  {
+    id: "G02",
+    how: ".js のファイルに文と計算を置く",
+    rules: ["place.known"],
+    edits: [
+      { file: "worker/src/zz.js", create: "export const zz = (a, b) => (a - b >= 3 ? \"冷え込みます\" : \"\");\n" },
+    ],
+  },
+  {
+    id: "G03",
+    how: ".mjs のファイルで、送る中身に封をする",
+    rules: ["place.known", "exit.keys"],
+    edits: [
+      { file: "shared/zz.mjs", create: "import { sealPayload } from \"../worker/src/payload\";\nexport const zz = (t) => sealPayload({ title: t, body: t, url: \"/\", tag: \"x\" });\n" },
+    ],
+  },
+  {
+    id: "G04",
+    how: "言葉の置き場の .js に計算を置く",
+    rules: ["exit.tag"],
+    edits: [
+      { file: "shared/words/zz.js", create: "import { say } from \"../said\";\nexport const zz = (t) => say([t]);\n" },
+    ],
+  },
+  {
+    id: "G05",
+    how: "見張りの外の置き場（scripts）のファイルを読む",
+    rules: ["place.inside"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { zz } from \"../../scripts/wpe-breaks-lib.mjs\";\nexport const yy = zz;\n" },
+    ],
+  },
+  {
+    id: "G06",
+    how: "まだ無い置き場のファイルを読む",
+    rules: ["place.inside"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { zz } from \"../../lib/cold\";\nexport const yy = zz;\n" },
+    ],
+  },
+  {
+    id: "G07",
+    how: "別名（#…）で読み込み先を隠す",
+    rules: ["place.inside"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { zz } from \"#cold\";\nexport const yy = zz;\n" },
+    ],
+  },
+  {
+    id: "G08",
+    how: "画面から showNotification で知らせを出す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "src/account/push.ts", after: "\nexport const zz = async () => (await registration())?.showNotification(\"明日の朝は冷え込みます\");\n" },
+    ],
+  },
+  {
+    id: "G09",
+    how: "画面から new Notification で知らせを出す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "src/account/push.ts", after: "\nexport const zz = () => new Notification(\"明日の朝は冷え込みます\");\n" },
+    ],
+  },
+  {
+    id: "G10",
+    how: "画面から window.Notification を変数に取って出す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "src/account/push.ts", after: "\nexport const zz = () => { const N = window.Notification; return new N(\"冷え込みます\"); };\n" },
+    ],
+  },
+  {
+    id: "G11",
+    how: "sw.js で、受けた中身に別の題を広げて重ねる",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "public/sw.js", find: "m = event.data ? event.data.json() : {};", put: "m = { ...(event.data ? event.data.json() : {}), title: \"冷え込みます\" };" },
+    ],
+  },
+  {
+    id: "G12",
+    how: "sw.js で、受けた中身を Object.assign で入れ替える",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "public/sw.js", find: "  event.waitUntil(\n    self.registration.showNotification", put: "  Object.assign(m, { body: \"冷え込みます\" });\n  event.waitUntil(\n    self.registration.showNotification" },
+    ],
+  },
+  {
+    id: "G13",
+    how: "sw.js に、もう 1 つ知らせの受け口を足す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "public/sw.js", after: "\nself.addEventListener(\"message\", (e) => self.registration.showNotification(e.data));\n" },
+    ],
+  },
+  {
+    id: "G14",
+    how: "sw.js が別のファイルを読み込む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "public/sw.js", after: "\nimportScripts(\"/zz.js\");\n" },
+    ],
+  },
+  {
+    id: "G15",
+    how: "public に別のコードを置く",
+    rules: ["place.inside"],
+    edits: [
+      { file: "public/zz.js", create: "self.zz = \"冷え込みます\";\n" },
+    ],
+  },
+  {
+    id: "G16",
+    how: "見張りの 3 ファイルの外から、管理者へ気象の文を送る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { tellAdmins } from \"./deliver\";\nexport const zz = (db: Db) => tellAdmins(db, { title: \"監視：点検\", body: \"明日の朝は冷え込みます\", url: \"/\", tag: \"x\" }, 0);\n" },
+    ],
+  },
+  {
+    id: "G17",
+    how: "先に作った知らせの題を、送る前に入れ替える",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "        // Claim it first:", put: "        if (notice) Object.assign(notice, { title: \"冷え込みます\" });\n        // Claim it first:" },
+    ],
+  },
+  {
+    id: "G18",
+    how: "先に作った知らせを、別の値から受ける",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", find: "const notice = f ? typhoonNotice(w.number, Number(w.number.slice(2)), st.name, f) : null;", put: "const notice = f ? JSON.parse(w.detail) : null;" },
+    ],
+  },
+  {
+    id: "J01",
+    how: "札の置き場が、取得のファイルを型だけ読んで D1 を受け取る",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { Db } from \"../accounts\";\nexport const zz = (db: Db) => db.prepare(\"SELECT 1\");\n" },
+    ],
+  },
+  {
+    id: "J02",
+    how: "札の置き場が、D1Database の型で受け取る",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = (db: D1Database) => db.prepare(\"SELECT 1\");\n" },
+    ],
+  },
+  {
+    id: "J03",
+    how: "札の置き場が、読む関数を引数で受け取る",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = (read: (sql: string) => { v: number }) => read(\"SELECT 1\");\n" },
+    ],
+  },
+  {
+    id: "J04",
+    how: "札の置き場が、読む道具の形を自分で書いて受け取る",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "interface Zz {\n  prepare(sql: string): { v: number };\n}\nexport const zz = (db: Zz) => db.prepare(\"SELECT 1\");\n" },
+    ],
+  },
+  {
+    id: "J05",
+    how: "札の置き場が、何でも入る型で受け取る",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = (db: any) => db.prepare(\"SELECT 1\");\n" },
+    ],
+  },
+  {
+    id: "J06",
+    how: "札の置き場が、待つ関数を持つ",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = async (x: { v: number }) => x;\n" },
+    ],
+  },
+  {
+    id: "J07",
+    how: "札の置き場が、then で受ける",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { WeatherRow } from \"../../../shared/types\";\nexport const zz = (x: { row: WeatherRow; then: string }) => x[\"then\"];\n" },
+    ],
+  },
+  {
+    id: "J08",
+    how: "札の置き場が、その場の読み込みで取得のファイルを読む",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = () => import(\"../dailyRecent\");\n" },
+    ],
+  },
+  {
+    id: "J09",
+    how: "札の置き場が fetch を呼ぶ",
+    rules: ["card.pure"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = () => fetch(\"/api/day\");\n" },
+    ],
+  },
+  {
+    id: "J10",
+    how: "札の置き場が、取得のファイルを読む",
+    rules: ["card.pure", "card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export * from \"../dailyRecent\";\n" },
+    ],
+  },
+  {
+    id: "J11",
+    how: "札の置き場が、文字を Said と偽る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { Said } from \"../../../shared/said\";\nexport const zz = (s: string) => s as unknown as Said;\n" },
+    ],
+  },
+  {
+    id: "J12",
+    how: "札の置き場が say で文を作る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import { say } from \"../../../shared/said\";\nexport const zz = say`Cold`;\n" },
+    ],
+  },
+  {
+    id: "J13",
+    how: "取得のファイルが、出口を通さずに札を読む",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/index.ts", after: "\nexport type { SaidCard as Zz } from \"./cards/card\";\n" },
+    ],
+  },
+  {
+    id: "J14",
+    how: "ほかのファイルが、札の出口を使う",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/dailyRecent.ts", after: "\nexport { cardReply as zz } from \"./cardDoor\";\n" },
+    ],
+  },
+  {
+    id: "J15",
+    how: "index.ts が、文字の札を偽って返す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/index.ts", after: "\nimport { cardReply } from \"./cardDoor\";\nexport const zz = () => cardReply([{ card: \"maxFlow\", main: \"冷え込みます\" as never, more: [] }]);\n" },
+    ],
+  },
+  {
+    id: "J16",
+    how: "出口に文を足す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "main: readSaid(c.main)", put: "main: \"冷え込みます\"" },
+    ],
+  },
+  {
+    id: "J17",
+    how: "出口が、データを読んで文を選ぶ",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", after: "\nimport type { Db } from \"./accounts\";\nexport const zz = async (db: Db) => db.prepare(\"SELECT 1\").first();\n" },
+    ],
+  },
+  {
+    id: "J18",
+    how: "出口で線を引く",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "cards: cards.map((c)", put: "cards: cards.filter((c) => c.more.length > 1).map((c)" },
+    ],
+  },
+  {
+    id: "J19",
+    how: "札の置き場が、管理や知らせの組み立てを読む",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { PersonNotice } from \"../notify\";\nexport type Zz = PersonNotice;\n" },
+    ],
+  },
+  {
+    id: "K01",
+    how: "保存のファイルが、状態を自分で作る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { stated } from \"../../shared/stated\";\nexport const zz = () => stated({ kind: \"inside\", area: \"storm\" });\n" },
+    ],
+  },
+  {
+    id: "K02",
+    how: "保存のファイルが、状態の中を読んで場合分けする",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport { readState } from \"../../shared/stated\";\nexport const zz = (f: TyphoonFound) => readState(f.state).kind === \"warning\";\n" },
+    ],
+  },
+  {
+    id: "K03",
+    how: "保存のファイルが、状態の型を偽る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nimport type { Stated } from \"../../shared/stated\";\nexport const zz = () => ({ kind: \"warning\" }) as unknown as Stated<{ kind: string }>;\n" },
+    ],
+  },
+  {
+    id: "K04",
+    how: "知らせの置き場が、状態を自分で作る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/notices/person.ts", after: "\nimport { stated } from \"../../../shared/stated\";\nexport const zz = () => stated(\"warning\");\n" },
+    ],
+  },
+  {
+    id: "K05",
+    how: "言葉が、中の見える状態を受け取る形に戻す",
+    rules: ["state.handed"],
+    edits: [
+      { file: "shared/words/notices.ts", after: "\nexport const zzWords = (s: \"warm\" | \"cold\"): NoticeWords => (s === \"warm\" ? testWords() : reportWords(null));\n" },
+      { file: "worker/src/notices/person.ts", after: "\nimport { zzWords } from \"../../../shared/words/notices\";\nexport const zz = (s: \"warm\" | \"cold\") => zzWords(s);\n" },
+    ],
+  },
+  {
+    id: "K06",
+    how: "札の置き場が、ただの文字で文を選ぶ言葉を読む",
+    rules: ["state.handed"],
+    edits: [
+      { file: "shared/words/zzNew.ts", create: "import { say } from \"../said\";\nexport const zzWarm = (yes: boolean) => (yes ? say`A` : say`B`);\n" },
+      { file: "worker/src/cards/zz.ts", create: "import { zzWarm } from \"../../../shared/words/zzNew\";\nexport const zz = (yes: boolean) => zzWarm(yes);\n" },
+    ],
+  },
+  {
+    id: "K07",
+    how: "札の置き場が、言葉を丸ごと出し直す",
+    rules: ["state.handed"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export * from \"../../../shared/words/maxNear\";\n" },
+    ],
+  },
+  {
+    id: "K08",
+    how: "言葉が、自分で状態を作って自分で読む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "shared/words/notices.ts", after: "\nimport { stated } from \"../stated\";\nexport const zz = (n: number) => typhoonWords(n, null as never, stated({ kind: \"inside\" }) as never);\n" },
+    ],
+  },
+  {
+    id: "K09",
+    how: "状態の型のファイルから、中を読む道具を別に出す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "shared/stated.ts", after: "\nexport const peek = <T>(s: Stated<T>): T => valueOf(s);\n" },
+    ],
+  },
+  {
+    id: "K10",
+    how: "保存のファイルが、台風の状態を決めるファイルを直に読む",
+    rules: ["place.readsState"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nexport { typhoonFound as zz } from \"../../shared/claims/typhoonNear\";\n" },
+    ],
+  },
+  {
+    id: "K11",
+    how: "札の置き場が、呼ぶ側から来た名前で文を選ぶ",
+    rules: ["state.handed"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = (s: string) => (s === \"up\" ? 1 : null);\n" },
+    ],
+  },
+  {
+    id: "K12",
+    how: "札の置き場が、名前を鍵にした表で選ぶ",
+    rules: ["state.handed"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "const ZZ: Record<string, null | true> = { up: true, down: null };\nexport const zz = (s: string) => ZZ[s];\n" },
+    ],
+  },
+];
+
+/** 決まりを守った変更（見張りが鳴りすぎないかを見る）。どの決まりにも新しい違反を出さないこと。 */
+export const SAFE: readonly Omit<Break, "rules">[] = [
+  {
+    id: "S01",
+    how: "言葉が、数の書き方と日付の足し引きを読む",
+    edits: [{ file: "shared/words/zzSafe.ts", create: 'import { formatNumber } from "../numbers";\nimport { addDays } from "../dates";\nexport const zzSafe = (v: number, d: string) => `${formatNumber(v, 1)}℃（${addDays(d, 1)}）`;\n' }],
+  },
+  {
+    id: "S02",
+    how: "言葉が、主張を型だけ読み、状態の名前で文を選ぶ",
+    edits: [{ file: "shared/words/zzSafe.ts", create: 'import type { Claim } from "../claims/types";\nexport const zzSafe = (c: Claim, s: "up" | "down") => (s === "up" ? `今日は昨日より高い${c.unit}` : "今日は昨日より低い");\n' }],
+  },
+  {
+    id: "S03",
+    how: "主張が、今の時刻と決めた線を受け取って比べる",
+    edits: [{ file: "shared/claims/usualTemp.ts", after: "\nexport const zzSafe = (nowH: number, d: number, line: number) => nowH > 9 && Math.abs(d) < line;\n" }],
+  },
+  {
+    id: "S04",
+    how: "比べるページだけの画面が、向きの切れはしを持つ（いずれ移行する例外）",
+    edits: [{ file: "src/ui/MonthReview.tsx", after: '\nexport const zzSafe = (d: number) => (d > 0 ? "高い" : "低い");\n' }],
+  },
+  {
+    id: "S05",
+    how: "札の置き場が、事実を引数で受け取り、言葉の層の文を札の形にする",
+    edits: [
+      { file: "worker/src/cards/zzSafe.ts", create: 'import type { Said } from "../../../shared/said";\nimport type { WeatherRow } from "../../../shared/types";\nimport type { SaidCard } from "./card";\nexport interface ZzRead {\n  row: WeatherRow;\n}\nexport const zzSafe = (main: Said, x: ZzRead): SaidCard | null => (x.row != null ? { card: "maxFlow", main, more: [] } : null);\n' },
+    ],
+  },
+  {
+    id: "S06",
+    how: "状態の層が決めた状態を、知らせの置き場が中を見ずに言葉へ渡す",
+    edits: [
+      { file: "shared/claims/zzSafe.ts", create: 'import { type Stated, stated } from "../stated";\nexport const zzSafe = (d: number, line: number): Stated<"up" | "flat"> => stated(d >= line ? "up" : "flat");\n' },
+      { file: "shared/words/notices.ts", after: '\nexport const zzWords = (s: Stated<"up" | "flat">, more: readonly Said[]): Said => (readState(s) === "up" ? say`上がりました` : (more[0] ?? say`同じくらいです`));\n' },
+      { file: "worker/src/notices/zzSafe.ts", create: 'import { zzSafe } from "../../../shared/claims/zzSafe";\nimport { zzWords } from "../../../shared/words/notices";\nexport const zz = (d: number, line: number) => zzWords(zzSafe(d, line), []);\n' },
+    ],
+  },
+];

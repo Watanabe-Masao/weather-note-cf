@@ -40,7 +40,9 @@
 //   限界：差の知り方が違うつなぎ（観測どうしと予報どうし）も 1 本の並びにする（向きだけを使い、差の数は比べない）。
 //     数を言葉にするのは、同じ知り方どうしのつなぎだけ（言葉の側の決まり）。
 import { roundJma } from "../numbers";
-import { FLOW_GROUNDS, type Grounds } from "./grounds";
+import { addDays } from "../dates";
+import { type Grounds, type GroundsId, groundsOf } from "./grounds";
+import type { TodayMaxHeld } from "./todayMaxHeld";
 import { WORD_BOUNDS } from "../wpe/ledger";
 import { runBack } from "../wpe/ops/runBack";
 
@@ -54,8 +56,17 @@ export interface FlowEdge {
   d: number | null;
   bound?: "atLeast" | "atMost";
   basis: FlowBasis;
+  /** 前の日・後の日の値が確定前（速報・予報の確定前の印）。値の質として答えに運ぶ（外部レビュー 1 必須 7）。
+   *  両側を分けて持つ（再レビュー必須 2）：昨日の観測→今日の予報のつなぎで、昨日の速報と予報の確定前を取り違えない。 */
+  fromProvisional?: true;
+  toProvisional?: true;
   why?: string;
 }
+
+/** つなぎが日の順に続いているか（前のつなぎの to が次の from）。 */
+const oneDay = (e: FlowEdge) => /^\d{4}-\d{2}-\d{2}$/.test(e.from) && addDays(e.from, 1) === e.to;
+/** つなぎが日の順に続いているか：どれもちょうど 1 日ぶんで（再レビュー必須 3）、前のつなぎの to が次の from。 */
+const continuous = (es: readonly FlowEdge[]) => es.every((e, i) => oneDay(e) && (i === 0 || es[i - 1]!.to === e.from));
 
 /** さかのぼって数えるつなぎの数の上限（12/23 渡辺さん「おすすめで」：7 日）。 */
 export const FLOW_LOOKBACK = 7;
@@ -181,12 +192,22 @@ export const TREND_SPAN = 5;
 export const TREND_SUM = 2;
 export const TREND_MOVES = 3;
 
-export type FlowTrend = { trend: "up" | "down"; sum: number; forecast: boolean } | { trend: "none" } | { trend: "unknown" };
+export type FlowItem = "max" | "min";
+export type FlowTrend =
+  | { trend: "up" | "down"; sum: number; forecast: boolean; grounds: Grounds; groundsId: GroundsId }
+  | { trend: "none" }
+  | { trend: "unknown"; why: string };
 
-export function flowTrendOf(edges: readonly FlowEdge[]): FlowTrend {
-  if (edges.length < TREND_SPAN) return { trend: "unknown" };
+/**
+ * 外部レビュー 1 必須 3：日が続いていない並び・全部が予報の並びは決めない（続きの判定と同じに断る）。答えに台帳の確かさを付ける。
+ * 傾向はまだどの言葉にもつないでいない（線は渡辺さんの答え待ち、言うときも先のことは言わない＝PR 1254）。
+ */
+export function flowTrendOf(edges: readonly FlowEdge[], item: FlowItem): FlowTrend {
+  if (edges.length < TREND_SPAN) return { trend: "unknown", why: "つなぎが足りない" };
   const tail = edges.slice(edges.length - TREND_SPAN);
-  if (tail.some((e) => e.d == null || !Number.isFinite(e.d) || e.bound != null)) return { trend: "unknown" };
+  if (!continuous(tail)) return { trend: "unknown", why: "日が続いていない" };
+  if (tail.every((e) => e.basis === "forecast")) return { trend: "unknown", why: "全部が予報" };
+  if (tail.some((e) => e.d == null || !Number.isFinite(e.d) || e.bound != null)) return { trend: "unknown", why: "値が無いか、下限・上限" };
   const ds = tail.map((e) => e.d as number);
   const line = WORD_BOUNDS.nearSame;
   const sum = roundJma(ds.reduce((a, b) => a + b, 0), 1);
@@ -196,44 +217,105 @@ export function flowTrendOf(edges: readonly FlowEdge[]): FlowTrend {
     if (sum * s < TREND_SUM) continue;
     if (ds.filter((d) => d * s > 0).length < TREND_MOVES) continue;
     if (ds[ds.length - 1]! * s <= 0) continue;
-    return { trend: dir, sum, forecast };
+    const groundsId = `flow.trend.${item}.${dir}` as GroundsId;
+    return { trend: dir, sum, forecast, grounds: groundsOf(groundsId), groundsId };
   }
   return { trend: "none" };
 }
 
 /**
  * 札の文の材料（12/23 23:12 渡辺さん「観測　3日間連続で最高気温が上がりました＋明日＋も（は）＋予報　上がる（下がる）見込みです」）。
- * 観測の部品（seen）と予報の部品（ahead）を分け、2 つの関係（同じ向きか逆か）もここで決める。言葉の層は比べない。
- *   seen：観測（今日ここまでを含む）のつなぎだけで、1℃ 以上の同じ向きが 2 つ以上続いたとき。rises＝つなぎの数、days＝値の日数（rises＋1、
- *     12/23 渡辺さん決めたこと 4「上がり 3 回で 4 日間」）。exact でなければ（7 つ分さかのぼって止まった）下限。
- *   ahead：最後のつなぎが予報のとき、その向き（flowDirOf）。
- *   relation：seen と ahead の向きが同じ（same）・逆（opposite）・明日がほぼ同じ（flat）。どちらかが無ければ null。
- *   予報のつなぎは最後の 1 つだけを読む（観測のつなぎのあとに予報が続く並び）。予報が途中にある並びは seen を作らない。
+ * 観測の部品（seen）と予報の部品（ahead）を分け、2 つの関係（同じ向き・逆・ほぼ同じ）もここで決める。言葉の層は比べない・数えない。
+ * 並びは入口で確かめる（外部レビュー 1 必須 4）：基準日を受け取り、past は観測だけで日が続き、最後が昨日。soFar・todayFc は昨日→今日、
+ *   tomorrowFc は今日→明日。どれかが合わなければ断る（refused、何も言わない）。
+ * どこまで数えるか（12/24 0:09 渡辺さん「朝は昨日までで切る」、外部レビュー 1 必須 5）：
+ *   今日ここまでの観測が、続きと同じ向きに 1℃ 以上動いたと分かれば、今日まで数え（through today）、予報の部品は明日（今日の予報→明日の予報）。
+ *   そうでなければ昨日まで数え（through yesterday）、予報の部品は今日（昨日の観測→今日の予報）。下がりは日が締まるまで今日を確かめられないので、
+ *   いつも昨日まで＋今日の見込みになる（上がりと下がりの扱いがそろう）。
+ * 予報を越えた日（todayHeld が held でない）は予報の部品を言わない（ahead は unknown、外部レビュー 1 必須 4・前回の必須 4 と同じ守り）。
+ * ahead：null＝予報が渡されていない（無い）、status unknown＝あるが読めない・使わない（わけ why）。2 つを分けて返す（勧め 5）。
+ * 答えは基準日・最後の観測の日・値の質（速報を含むか）を持つ（必須 7）。日が変わったら、呼ぶ側は前の答えを出さない。
+ * 確かさは観測の部品と予報の部品で別（勧め 2）。台帳の番号（GROUNDS の id）を指し、研究の場所は台帳だけが持つ（勧め 6）。
+ *   seen：観測のつなぎで、1℃ 以上の同じ向きが 2 つ以上続いたとき。rises＝つなぎの数、days＝値の日数（rises＋1、決めたこと 4「上がり 3 回で 4 日間」）。
+ *     exact でなければ（さかのぼって止まった）下限。
  */
-export interface FlowSay {
-  seen: { dir: Way; rises: number; days: number; exact: boolean; to: string } | null;
-  ahead: { dir: FlowDir; to: string } | null;
-  relation: "same" | "opposite" | "flat" | null;
-  grounds: Grounds;
-  groundsRef: string;
+export interface FlowSayInput {
+  /** 最高か最低か。今日ここまでの値の印（最高＝下限 atLeast、最低＝上限 atMost）を決め、答えに運ぶ（再レビュー任意 2）。 */
+  item: FlowItem;
+  baseDate: string;
+  /** 確定した日の観測のつなぎ（古い → 新しい、最後が 一昨日→昨日）。 */
+  past: readonly FlowEdge[];
+  /** 昨日 → 今日ここまでの観測（最高なら下限 atLeast）。 */
+  soFar?: FlowEdge;
+  /** 昨日の観測 → 今日の予報。 */
+  todayFc?: FlowEdge;
+  /** 今日の予報 → 明日の予報（同じ発表の予報どうし）。 */
+  tomorrowFc?: FlowEdge;
+  /** 今日の予報が今日ここまでの観測に越えられていないか（todayMaxHeld）。 */
+  todayHeld: TodayMaxHeld;
 }
 
-export function flowSayOf(edges: readonly FlowEdge[]): FlowSay {
-  const tail = edges.slice(-(FLOW_LOOKBACK + 1));
-  const last = tail.at(-1);
-  const hasAhead = last != null && last.basis === "forecast";
-  const obs = hasAhead ? tail.slice(0, -1) : tail;
-  const { grounds, ref } = FLOW_GROUNDS.run;
-  let seen: FlowSay["seen"] = null;
-  if (obs.length > 0 && obs.every((e) => e.basis !== "forecast")) {
-    const s = flowStateOf(obs).state;
-    if (s.state === "run") seen = { dir: s.dir, rises: s.n, days: s.n + 1, exact: s.exact, to: obs.at(-1)!.to };
+export type FlowAhead = { day: "today" | "tomorrow"; status: "ok"; dir: FlowDir; to: string; provisional: boolean } | { day: "today" | "tomorrow"; status: "unknown"; why: string };
+
+export interface FlowSay {
+  status: "ok" | "refused";
+  why?: string;
+  item: FlowItem;
+  baseDate: string;
+  seen: { dir: Way; rises: number; days: number; exact: boolean; to: string; through: "today" | "yesterday"; provisional: boolean } | null;
+  ahead: FlowAhead | null;
+  relation: "same" | "opposite" | "flat" | null;
+  grounds: { seen: Grounds; ahead: Grounds };
+  groundsIds: { seen: GroundsId; ahead: GroundsId };
+}
+
+const RUN_ID: GroundsId = "flow.run.line";
+const AHEAD_ID: GroundsId = "flow.ahead.line";
+
+export function flowSayOf(i: FlowSayInput): FlowSay {
+  const b = i.baseDate;
+  const base = { item: i.item, baseDate: b, grounds: { seen: groundsOf(RUN_ID), ahead: groundsOf(AHEAD_ID) }, groundsIds: { seen: RUN_ID, ahead: AHEAD_ID } };
+  const refused = (why: string): FlowSay => ({ status: "refused", why, seen: null, ahead: null, relation: null, ...base });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(b) || Number.isNaN(Date.parse(b))) return refused("基準日の形が違う");
+  const y = addDays(b, -1);
+  const past = i.past.slice(-FLOW_LOOKBACK);
+  if (!continuous(past)) return refused("観測のつなぎが 1 日ずつ続いていない");
+  if (past.some((e) => e.basis !== "observed")) return refused("past に観測でないつなぎ");
+  if (past.length > 0 && past.at(-1)!.to !== y) return refused("観測の最後が昨日でない");
+  const at = (e: FlowEdge | undefined, from: string, to: string, basis: FlowBasis) => e == null || (e.from === from && e.to === to && e.basis === basis);
+  if (!at(i.soFar, y, b, "soFar")) return refused("今日ここまでのつなぎの日か知り方が違う");
+  if (i.soFar && i.soFar.bound !== (i.item === "max" ? "atLeast" : "atMost")) return refused("今日ここまでの値の印（最高は下限・最低は上限）が無いか違う");
+  if (!at(i.todayFc, y, b, "forecast")) return refused("今日の予報のつなぎの日か知り方が違う");
+  if (!at(i.tomorrowFc, b, addDays(b, 1), "forecast")) return refused("明日の予報のつなぎの日か知り方が違う");
+
+  const runOf = (es: readonly FlowEdge[]) => {
+    if (es.length === 0) return null;
+    const s = flowStateOf(es.slice(-FLOW_LOOKBACK)).state;
+    return s.state === "run" ? s : null;
+  };
+  const withToday = i.soFar ? runOf([...past, i.soFar]) : null;
+  const through: "today" | "yesterday" = withToday ? "today" : "yesterday";
+  const run = withToday ?? runOf(past);
+  const counted = through === "today" ? [...past, i.soFar!] : past;
+  const seen: FlowSay["seen"] = run
+    ? { dir: run.dir, rises: run.n, days: run.n + 1, exact: run.exact, to: counted.at(-1)!.to, through, provisional: counted.slice(-run.n).some((e) => e.fromProvisional || e.toProvisional) }
+    : null;
+
+  const fc = through === "today" ? i.tomorrowFc : i.todayFc;
+  const day = through === "today" ? "tomorrow" : "today";
+  // 予報の確定前：今日の予報のつなぎは後の側（今日の予報）だけ、明日のつなぎは両側とも予報（再レビュー必須 2）
+  const fcProvisional = fc != null && (!!fc.toProvisional || (day === "tomorrow" && !!fc.fromProvisional));
+  const soFarDir = i.soFar ? flowDirOf(i.soFar) : "unknown";
+  let ahead: FlowAhead | null = null;
+  if (fc) {
+    const dir = flowDirOf(fc);
+    if (i.todayHeld !== "held") ahead = { day, status: "unknown", why: i.todayHeld === "exceeded" ? "今日の観測が今日の予報を越えた" : "今日の予報と観測を照らせない" };
+    else if (dir === "unknown") ahead = { day, status: "unknown", why: fc.why ?? "予報の向きが決まらない" };
+    // 今日ここまでの観測がもう向きを示しているのに、今日の予報の向きが違う（再レビュー必須 1 の 2 行目：もう上がっているのに「今日も下がる」）
+    else if (day === "today" && (soFarDir === "up" || soFarDir === "down") && dir !== soFarDir) ahead = { day, status: "unknown", why: "今日ここまでの観測と今日の予報の向きが違う" };
+    else ahead = { day, status: "ok", dir, to: fc.to, provisional: fcProvisional };
   }
-  const ahead = hasAhead ? { dir: flowDirOf(last), to: last.to } : null;
   let relation: FlowSay["relation"] = null;
-  if (seen && ahead) {
-    if (ahead.dir === "same") relation = "flat";
-    else if (ahead.dir === "up" || ahead.dir === "down") relation = ahead.dir === seen.dir ? "same" : "opposite";
-  }
-  return { seen, ahead, relation, grounds, groundsRef: ref };
+  if (seen && ahead?.status === "ok") relation = ahead.dir === "same" ? "flat" : ahead.dir === seen.dir ? "same" : "opposite";
+  return { status: "ok", seen, ahead, relation, ...base };
 }
