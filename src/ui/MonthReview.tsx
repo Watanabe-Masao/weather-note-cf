@@ -21,13 +21,14 @@ import { DayWeatherIcon } from "./WeatherIcon";
 import { dayTone } from "../../shared/holidays";
 import { BarSample, Chip, GraphReadout, InfoNote, LineSample, type ReadoutRow, SectionHead, Segmented } from "./kit";
 import { ModalSheet } from "./ModalSheet";
-import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
+import { isInsufficient } from "../../shared/availability";
 import { seriesInsufficient, withInsufficientMark } from "../compareBoardRead";
 import { RECENT_DIGITS, type RecentCompare, recentCompare, type RecentItem, recentLean, RECENT_WEIGHTS, RECENT_WEIGHTS_TEXT, RECENT_LEAP, RECENT_WITHOUT_2_29, roundTo, yearsWord } from "../../shared/recent";
 import { isContiguous, recentDaysBack, recentFetchDays } from "../../shared/calendar";
 import type { ReferenceDef } from "../../shared/wpe/reference";
 import { MonthOutlook } from "./MonthOutlook";
 import { ReviewTrial } from "./ReviewTrial";
+import { GapNote, InsufficientNote } from "./GapNote";
 import { tap } from "../claimTap";
 import type { ReviewWire } from "../../shared/reviewText";
 import { summaryAttr, useDaySummaryPress } from "./daySummaryPress";
@@ -152,7 +153,6 @@ export const diffDays = (a: MonthStats, b: MonthStats, k: StatKey): string => {
 };
 /** 月・年の数字に使う項目（資料不足を数える所）。 */
 const INS_KEYS = ["temp", "max", "min", "rain", "sun"] as const;
-const INS_NAME: Record<string, string> = { temp: "平均気温", max: "最高気温", min: "最低気温", rain: "降水量", sun: "日照時間" };
 
 export function statsOf(store: WeatherStore | null, station: string, days: string[], parts: ReadonlySet<SunBandId> | null = null, skip: StatKey | null = null): MonthStats {
   const rows = days.map((d) => rowIn(store, station, d, parts));
@@ -172,13 +172,14 @@ export function statsOf(store: WeatherStore | null, station: string, days: strin
   const agg = (meaning: string, k: StatKey): number | null => {
     if (!frame || loading || k === skip) return null; // skip：雨の入口の答えを後で入れる項目（数え直さない。src/periodRainInput.ts withRain）
     const r = aggregateOf(meaning, station, aggDays, frame);
+    // 実際に値を使った日（MK-02）：どの項目も演算の採否から。日の事実（facts）は品質を見る前なので、資料不足で外した日も入る（12/23 段5）。
+    if (r.adoption) usedDays[k] = r.adoption.used.map((u) => u.date);
     if (!(r.result && "finding" in r.result)) return null;
     const f = r.result.finding;
     if (f.lower?.length) mark(k, { lower: true });
-    // 雨の使った日と確定前の印は、演算が実際に使った点から（再審査 2 回目 K3-01）。ほかの項目は今までの日の事実（PR 2 以降で同じ道へ）。
+    // 雨の確定前の印は、演算が実際に使った点から（再審査 2 回目 K3-01）。ほかの項目は今までの日の事実（PR 2 以降で同じ道へ）。
     const used = k === "rain" && r.adoption ? r.adoption.used : r.facts ? [...r.facts.fixed.map((date) => ({ date, fixed: true })), ...r.facts.provisional.map((date) => ({ date, fixed: false }))] : null;
     if (used?.some((u) => !u.fixed)) mark(k, { prov: true });
-    if (used) usedDays[k] = used.map((u) => u.date).sort(); // 実際に値を使った日（MK-02）
     if (f.claim.over === 1) mark(k, { over: { expected: f.claim.expected as number, used: f.claim.used as number } });
     // 欠けた日を除いた平均（10% まで、札なし）：AI に渡す事実に「30日中29日の平均」と書くため（P5c-2b）。
     else if (f.estimated?.length) mark(k, { est: { expected: f.claim.expected as number, used: f.claim.used as number } });
@@ -398,6 +399,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
   // 前年との差は、両方の年に値のある日の組だけで（P5c-2、集計の契約 Q8）
   const { a, b, pr } = withRain(statsOf(store, station, sel, parts, "rain"), statsOf(store, station, selB, parts, "rain"), pairsOf(store, station, plan.a, plan.b, parts, "rain"), rain);
   const rainClaims = rain?.claims ?? null;
+  const failedA = parts == null ? 0 : a.failed; // 1 日まるごとのときは GapNote が日ごとに言う
   const rainTile = rainClaims ? { a: rainClaims[0]!, diff: rainClaims[2]! } : undefined;
   // ここ5年（ui-11、12/1 Q21〜Q23）：1日まるごとのときだけ（時間帯で絞った値は、5年前までの時間別をそろえない）。
   // 選んだ日々と同じ月日の5年分。気象庁の平年は統計の面だけ（DS-12）。
@@ -551,6 +553,7 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
             <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} claims={rainTile && { a: tap("month.rainTile.a", store, rainTile.a), diff: tap("month.rainTile.diff", store, rainTile.diff) }} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
             <Tile name="日照" a={a} b={b} k="sun" pair={pr.sun} unit="時間" digits={TILE_DIGITS.sun} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
           </div>
+          {parts == null && <GapNote s={a} days={sel} store={store} station={station} today={today} />}
           {thisMonth && (
             <p className="chart-key-note month-scope-note">
               {md(days[days.length - 1])} までの {days.length}日です。今日（{md(today)}）は途中なので入れていません。
@@ -558,8 +561,9 @@ export function MonthReview({ store, station, month, today, onClose }: { store: 
           )}
           <RecentScopeNote text={scope} />
           {rc && <RecentNote rc={rc} />}
-          <InsufficientNote list={a.insufficient} />
-          {a.failed + b.failed > 0 && <p className="chart-key-note">記録を取れなかった日があります（{[a.failed ? `この月 ${a.failed}日` : "", b.failed ? `前年同曜日 ${b.failed}日` : ""].filter(Boolean).join("・")}）。欠けとして数えています。</p>}
+          {/* 1 日まるごとの欠けは上の GapNote が日と理由で言う。時間帯で絞った値は時間ごとの記録からなので、今までの言い方のまま。 */}
+          {parts != null && <InsufficientNote list={a.insufficient} />}
+          {failedA + b.failed > 0 && <p className="chart-key-note">記録を取れなかった日があります（{[failedA ? `この月 ${failedA}日` : "", b.failed ? `前年同曜日 ${b.failed}日` : ""].filter(Boolean).join("・")}）。欠けとして数えています。</p>}
           {/* AI のふりかえりの試作（管理者だけ）：月まるごと・1日まるごとのときだけ（選んだ日・時間帯の数字は渡さない）。 */}
           {picked.size === 0 && parts == null && <ReviewTrial wire={tap("month.reviewTrial", store, reviewWire, rainClaims ? claimKeyText(rainClaims[2]!.key) : undefined)} />}
         </div>
@@ -801,30 +805,6 @@ export function recentScope(shown: readonly string[], rc: RecentCompare | null, 
 /** 比べた期間の1行（recentScope）。 */
 export function RecentScopeNote({ text }: { text: string | null }) {
   return text ? <p className="chart-key-note month-scope-note">{text}</p> : null;
-}
-
-/** 資料不足で計算から外した値（DS-10、ui-9）：数を言い、ⓘ に日付・項目。無ければ出さない。 */
-export function InsufficientNote({ list }: { list: MonthStats["insufficient"] }) {
-  if (!list.length) return null;
-  const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
-  return (
-    <InfoNote
-      className="chart-key-note month-ins-note"
-      more={
-        <span className="recent-more">
-          <span>足りない資料：</span>
-          {list.map((x) => (
-            <span key={`${x.date}-${x.key}`}>
-              ・{md(x.date)} {INS_NAME[x.key] ?? x.key}：{INSUFFICIENT.label}
-            </span>
-          ))}
-          <span>{INSUFFICIENT.note}</span>
-        </span>
-      }
-    >
-      {INSUFFICIENT.label}の値（{list.length}）は、平均・合計・日数・目立った日に入れていません。
-    </InfoNote>
-  );
 }
 
 /** 5年前までの同じ日々（取りに行く日）。 */
