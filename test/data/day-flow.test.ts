@@ -2,7 +2,7 @@
 // docs/day-flow.md（並び 64 通りの表）はこの試験が作る（npm run wpe-map）。手で直さない。
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FLOW_LOOKBACK, FLOW_STATES, ZIGZAG_MIN, type FlowDir, type FlowEdge, type FlowState, flowDirOf, flowStateOf, flowStateOfDirs, flowWeightOf } from "../../shared/claims/dayFlow";
+import { FLOW_LOOKBACK, FLOW_STATES, ZIGZAG_MIN, type FlowDir, type FlowEdge, type FlowState, flowDirOf, flowStateOf, flowStateOfDirs, flowTrendOf, flowWeightOf } from "../../shared/claims/dayFlow";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 
 const DOC = "docs/day-flow.md";
@@ -110,6 +110,32 @@ describe("流れの状態", () => {
     const e = edges([2, 0.4, 2]);
     expect(flowStateOf(e).state).toMatchObject({ state: "start", dir: "up" });
     expect(e.map(flowWeightOf)).toEqual(["clear", "slightUp", "clear"]);
+  });
+
+  it("傾向（案 A）：同じつなぎを別の読み方で。5 つで 1℃ 以上の逆が無く、合計 2℃ 以上、その向き 3 つ以上、最後もその向き", () => {
+    // 小さな上がりが続き、連続は 0.4℃ で切れても、傾向は上がり
+    expect(flowTrendOf(edges([0.5, 0.4, -0.3, 0.6, 0.8]))).toEqual({ trend: "up", sum: 2, forecast: false });
+    expect(flowStateOf(edges([0.5, 0.4, -0.3, 0.6, 0.8])).state).toMatchObject({ state: "flat" });
+    // 連続と傾向を同時に持つ
+    const both = edges([1, 1, 0.2, 1, 1]);
+    expect(flowStateOf(both).state).toMatchObject({ state: "run", n: 2 });
+    expect(flowTrendOf(both)).toMatchObject({ trend: "up" });
+    // 1℃ 以上の下がりがあれば言わない・合計が足りない・最後が逆・上がりが 2 つだけ
+    expect(flowTrendOf(edges([2, 2, -1, 1, 1]))).toEqual({ trend: "none" });
+    expect(flowTrendOf(edges([0.3, 0.3, 0.3, 0.3, 0.3]))).toEqual({ trend: "none" });
+    expect(flowTrendOf(edges([0.8, 0.8, 0.8, 0.8, -0.2]))).toEqual({ trend: "none" });
+    expect(flowTrendOf(edges([0, 0, 0, 0.9, 0.9]))).toEqual({ trend: "none" });
+    expect(flowTrendOf(edges([0, 0, 0, 1.2, 1]))).toEqual({ trend: "none" }); // 合計 2.2 でも上がりは 2 つだけ
+    expect(flowTrendOf(edges([0, 0.9, 0, 0.9, 0.9]))).toMatchObject({ trend: "up" });
+    // 下がりも同じ形
+    expect(flowTrendOf(edges([-0.5, -0.4, 0.3, -0.6, -0.8]))).toEqual({ trend: "down", sum: -2, forecast: false });
+    // 欠け・短い・下限の差は決めない。予報の日が入れば forecast
+    expect(flowTrendOf(edges([0.5, null, 0.4, 0.6, 0.8]))).toEqual({ trend: "unknown" });
+    expect(flowTrendOf(edges([1, 1, 1]))).toEqual({ trend: "unknown" });
+    const b = edges([0.5, 0.4, 0.3, 0.6, 0.8]);
+    b[4] = { ...b[4]!, bound: "atLeast" };
+    expect(flowTrendOf(b)).toEqual({ trend: "unknown" });
+    expect(flowTrendOf(edges([0.5, 0.4, 0.3, 0.6, 0.8], ["observed", "observed", "observed", "observed", "forecast"]))).toMatchObject({ trend: "up", forecast: true });
   });
 
   it("予報の日が数えに入るときだけ forecast（言葉の「見込み」）", () => {

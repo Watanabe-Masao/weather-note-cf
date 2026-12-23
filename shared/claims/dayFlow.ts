@@ -167,3 +167,34 @@ export function flowStateOf(edges: readonly FlowEdge[]): { state: FlowState; dir
   const ahead = counted.filter((e) => e.basis === "forecast").length;
   return { state, dirs, forecast: ahead > 0, split: { seen: counted.length - ahead, ahead } };
 }
+
+/**
+ * 傾向（12/23 23:17〜23:18 渡辺さん「連続と傾向を同時に持ち、優先順位を重みで決め出す」「別の状態で持つのではなく、既に持っている」）：
+ * 連続と同じつなぎの並びを、別の読み方で読む。保存はしない。
+ * 読み方（案 A、渡辺さんに確認中、高知 16 年の日最高で連続の無い日に月 1 回ほど）：最後の TREND_SPAN（5）つのつなぎがどれも値を持ち、
+ * 1℃ 以上の逆向きが無く、合計が TREND_SUM（2℃）以上、その向きのつなぎ（小さな動きを含む）が TREND_MOVES（3）つ以上、最後のつなぎもその向き。
+ * 下限・上限の差を含む並びは決めない（unknown）。どれにも当たらなければ none。
+ */
+export const TREND_SPAN = 5;
+export const TREND_SUM = 2;
+export const TREND_MOVES = 3;
+
+export type FlowTrend = { trend: "up" | "down"; sum: number; forecast: boolean } | { trend: "none" } | { trend: "unknown" };
+
+export function flowTrendOf(edges: readonly FlowEdge[]): FlowTrend {
+  if (edges.length < TREND_SPAN) return { trend: "unknown" };
+  const tail = edges.slice(edges.length - TREND_SPAN);
+  if (tail.some((e) => e.d == null || !Number.isFinite(e.d) || e.bound != null)) return { trend: "unknown" };
+  const ds = tail.map((e) => e.d as number);
+  const line = WORD_BOUNDS.nearSame;
+  const sum = Math.round(ds.reduce((a, b) => a + b, 0) * 10) / 10;
+  const forecast = tail.some((e) => e.basis === "forecast");
+  for (const [dir, s] of [["up", 1], ["down", -1]] as const) {
+    if (ds.some((d) => d * s <= -line)) continue;
+    if (sum * s < TREND_SUM) continue;
+    if (ds.filter((d) => d * s > 0).length < TREND_MOVES) continue;
+    if (ds[ds.length - 1]! * s <= 0) continue;
+    return { trend: dir, sum, forecast };
+  }
+  return { trend: "none" };
+}
