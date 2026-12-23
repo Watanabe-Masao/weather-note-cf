@@ -2,7 +2,9 @@
 // ここに書くのは、既にある登録に無い欄だけ：演算ごとの「型」、変数ごとの「要素」、WPE の外にある同じ種類の計算の場所。
 // 表そのもの（docs/wpe-kinds.md）は、ここと OPS・MEANINGS から試験（test/wpe/kinds.test.ts）が作る（npm run wpe-map）。手で直さない。
 // 画面と Worker は読まない（最初の JS に入れない。試験と文書だけが読む）。
-// 作る候補（まだ無いもの）はここに書かない：コードの事実だけを並べる。候補と作る順は、表の案の文書と工程表で持つ。
+// 作る候補（まだ無いもの）は、使い道（どの札・画面が要るか）と決めた日のあるものだけ PLANNED に書く（12/23 渡辺さん「1から進めてください」：
+// 実装待ちがいつでも表で見えるように）。使い道の無い思いつきは書かない（使い道が決まった型から作る）。作った型は PLANNED から外す（試験が見張る）。
+// 作る順は工程表で持つ。
 
 /** 型：事実の形。1 つの演算が 2 つ以上の型を出すこともある（series.features など）。 */
 export const KINDS = {
@@ -117,3 +119,38 @@ export const OUTSIDE: readonly Outside[] = [
 
 export const OUTSIDE_ROLE = { source: "◆", copy: "◐" } as const;
 export const OP_MARK = "●";
+
+/**
+ * 演算を画面から呼ぶ名前（意味の台帳の id 以外の入口）。表の「画面」の欄は、アプリの入口（src/main.tsx）から import をたどって届くファイルが、
+ * この名前を import しているか、その演算の意味の id（MEANINGS）を文字で書いているかで決める（試験 test/wpe/kinds.test.ts）。
+ */
+export const OP_ENTRIES: Readonly<Record<string, readonly string[]>> = {
+  "standing.stats": ["standingStats"],
+  "standing.rank": ["ranksOf"],
+  "hour.mean": ["hourMean"],
+  "hour.median": ["hourMedian"],
+  "series.features": ["rainCoolOfDay"],
+  "temp.change": ["rainCoolOfDay", "tempFallOfDay"],
+  "radiation.midday": ["radiationMidday"],
+  "day.delta": ["dayDeltaOf"],
+};
+
+/** まだ作っていない型。use＝どの札・画面が要るか、decided＝誰がいつ決めたか（どちらも空にしない）。 */
+export interface Planned {
+  name: string;
+  label: string;
+  kinds: readonly Kind[];
+  els: readonly Element[];
+  use: string;
+  decided: string;
+}
+
+export const PLANNED: readonly Planned[] = [
+  { name: "今日の雨", label: "今日の雨の出来事（降った時間・量）", kinds: ["event"], els: ["rain"], use: "今日の札「今日の目立つこと」の出来事", decided: "12/22 今日の札の決まり（渡辺さん「おすすめで」）：あとで作る" },
+  { name: "このあと", label: "今日の残りの時間で知っておくこと（雨の降り始め・晴れ間）", kinds: ["event"], els: ["hour"], use: "今日の札「このあと」", decided: "12/22 渡辺さん「おすすめで」：最初の版に入れず、あとで作る" },
+  { name: "雨と風のこの時季の幅", label: "最近 5 年のこの時季の雨・風の幅（気温の usualOf と同じ作り方）", kinds: ["place"], els: ["rain", "air"], use: "何もない日の一言に雨と風を入れる", decided: "12/22 渡辺さん「おすすめで」：今は気温だけ。最近 5 年の日ごとの記録を取り込んでから" },
+  { name: "day.range", label: "日の寒暖差（最高と最低の日・時間帯・品質・出どころがそろう日だけ）", kinds: ["value"], els: ["temp"], use: "月のレポートの寒暖差 10℃ 以上の数え（◐ MonthReport を寄せる先）", decided: "12/21 外部レビュー CNT-R を照らして寄せる先に決めた（day.range の定義が先）" },
+  { name: "傾向（A24）", label: "最近とこの先の気温の傾向", kinds: ["trend"], els: ["temp"], use: "◐ trendOf・aheadOf を寄せる先（月の概要の傾向の文）", decided: "12/18 渡辺さん：外部レビュー v2 の足りない 4 つは型の表の最初の材料" },
+  { name: "似た日", label: "似た天気の日を過去から探す", kinds: ["alike"], els: ["temp", "rain", "weather"], use: "ウィジェット構想 1「天気の記憶」", decided: "12/18 渡辺さん：ウィジェットは後で作る。要る型は型の表の材料にする" },
+];
+export const PLANNED_MARK = "○";
