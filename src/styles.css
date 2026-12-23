@@ -5859,7 +5859,9 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 
 /* 年の概要（2026-11-22） */
 .year-standouts { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: grid; gap: var(--space-2); }
-.year-standouts li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: var(--space-3); font-size: var(--size-sm); }
+/* 見出しは左、値と日付は右の端にそろえて折り返す（同じ値の日が 2 日以上でも、次の行の左に出さない。12/24）。 */
+.year-standouts li { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: var(--space-1) var(--space-3); font-size: var(--size-sm); }
+.year-standouts li > small:first-child { margin-right: auto; }
 .year-standouts small { color: var(--ink-secondary); font-size: var(--size-sm); }
 .year-standouts b { font-variant-numeric: tabular-nums; }
 .year-month { cursor: pointer; }
