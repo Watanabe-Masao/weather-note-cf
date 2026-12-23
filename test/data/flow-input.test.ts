@@ -82,6 +82,23 @@ describe("並びを作る部品（flowInputOf）", () => {
     // 朝は今日の観測が無くても昨日までで言う（いままでどおり）
     expect(say({ hour: 9, ...fcs })).toBe("昨日まで4日間連続で最高気温が上がりました。今日も上がる見込みです。");
   });
+  it("出そろったあとの明日の向きは、今日の観測（丸めない）と明日の予報で決める（再レビュー 2 回目 必須 1、12/24 渡辺さん「それでよろしくお願いします」）", () => {
+    // 今日の観測 16.0・今日の予報 19・明日の予報 18：予報どうしなら −1（下がる）だが、観測と比べれば +2（上がる）
+    const fcs = { todayFc: fc(0, 19), tomorrowFc: fc(1, 18) };
+    const i = input({ hour: 20, today: ob(0, 16.0, { upTo: 20 }), ...fcs });
+    expect(i.tomorrowFc).toEqual({ from: B, to: day(1), d: 2, basis: "forecast" });
+    expect(say({ hour: 20, today: ob(0, 16.0, { upTo: 20 }), ...fcs })).toBe("5日間連続で最高気温が上がりました。明日も上がる見込みです。");
+    // 観測は丸めない：17.4 → 18 は +0.6＝同じくらい（丸めて 17 なら +1＝上がる）
+    expect(input({ hour: 20, today: ob(0, 17.4, { upTo: 20 }), ...fcs }).tomorrowFc!.d).toBe(0.6);
+    // 今日の観測の速報の印は、明日のつなぎの前の側へ
+    expect(input({ hour: 20, today: ob(0, 16.0, { upTo: 20, provisional: true }), ...fcs }).tomorrowFc).toMatchObject({ fromProvisional: true });
+    // 発表の違いは、予報どうしを比べないので響かない
+    expect(input({ hour: 20, today: ob(0, 16.0, { upTo: 20 }), todayFc: fc(0, 19, { issuedAt: "a" }), tomorrowFc: fc(1, 18, { issuedAt: "b" }) }).tomorrowFc!.d).toBe(2);
+    // 夕方に観測がそろっていなければ、明日のつなぎも分からない（予報どうしに戻さない）
+    for (const today of [undefined, ob(0, 13.0, { upTo: 10 })]) expect(input({ hour: 20, today, ...fcs }).tomorrowFc).toMatchObject({ d: null, basis: "forecast" });
+    // そろう前（17 時）は、いままでどおり今日の予報 → 明日の予報
+    expect(input({ hour: 17, today: ob(0, 16.0, { upTo: 17 }), ...fcs }).tomorrowFc!.d).toBe(-1);
+  });
   it("最低は 18 時で切り替えない（18 時より後に出る日が 19.0%。最低の札を作る段で決める）。印は上限", () => {
     const down = [ob(-4, 9), ob(-3, 7), ob(-2, 5.5), ob(-1, 4)];
     const i = input({ item: "min", observed: down, hour: 20, today: ob(0, 2.0, { upTo: 20 }) });
