@@ -9,11 +9,12 @@
 //   decided … 渡辺さんが決めたことから決まる　draft … 層の分け方と根拠の持ち方の答えで形が変わる案
 // 見えないもの：注釈の無い数を if (n) で見る比べ、認めた道具や、事実・Worker の取得の「今あるファイル」に足した計算と語の無い文、英語の文、
 //   コードでないファイル（JSON など）に置いた文、意味の正しさ。
+import pkg from "../../package.json";
 import { TODAY_CARDS } from "../../shared/todaySelect";
 import type { Edge } from "../structure/graph";
 import type { Node } from "../wpe/calcSites";
 import { type Place, placeOf } from "./place";
-import { CONFIG, GUARDS, type Scope, type Visit, type World, as, bare, boundNames, carries, carriesAcross, code, inType, isNumber, isText, lastName, nameOf, textOf } from "./world";
+import { CONFIG, SW, GUARDS, type Scope, type Visit, type World, as, bare, boundNames, carries, carriesAcross, code, inType, isNumber, isText, lastName, nameOf, textOf } from "./world";
 
 export type Status = "decided" | "draft";
 export interface Violation {
@@ -36,10 +37,14 @@ export const each = (w: World, files: string[], f: (v: Visit, file: string) => s
 export const edges = (w: World, bad: (e: Edge) => boolean): Found[] =>
   [...new Set(w.graph.edges.filter(bad).map((e) => `${e.from}\n→ ${e.to}${e.kind === "type" ? "（型）" : ""}`))].map((x) => ({ file: x.split("\n")[0]!, line: 0, what: x.split("\n")[1]! }));
 
-export const at = (w: World, ...ps: Place[]) => w.files(/^(shared|worker\/src)\//).filter((f) => ps.includes(placeOf(f)!));
+export const at = (w: World, ...ps: Place[]) => w.files(/^(shared|worker)\//).filter((f) => ps.includes(placeOf(f)!));
 export const is = (f: string, ...ps: Place[]) => ps.includes(placeOf(f)!);
 export const inToday = (w: World, f: string) => ["target", "common"].includes(w.scope(f));
 export const screens = (w: World) => w.files(/^src\//).filter((f) => inToday(w, f));
+/** 読み込んでよい外の部品（package.json の dependencies と、Workers の道具）。 */
+const PACKAGES = new Set([...Object.keys(pkg.dependencies).map((n) => (n.startsWith("@") ? n : n.split("/")[0]!)), "cloudflare:workers"]);
+/** コードでないファイル（画面の色や絵・地点の表）。中に置いた文は、この見張りからは見えない。 */
+const DATA = /^(src|shared)\/.*\.(json|css|webp|png|jpe?g|svg|txt)$/;
 /** 計算の入口と内部（公開の入口でない物）。 */
 export const CALC = /^shared\/(wpe\/(?!public\.ts$|publicPeriod\.ts$)|x1\/(question|claim)\.ts$)/;
 
@@ -51,6 +56,7 @@ export const TOOLS: Readonly<Record<string, readonly string[]>> = {
   "shared/dates.ts": ["addDays", "daysBetween", "monthOf"],
   "shared/seasonCalendar.ts": ["seasonOf", "seasonSoFarFrame"],
   "shared/usual.ts": ["USUAL_WORDS"],
+  "shared/said.ts": ["say"],
 };
 /** 言葉が使ってよい、どこにでもある名前。 */
 const GLOBALS = new Set(["undefined", "String", "Object", "Array", "Set", "Map", "JSON"]);
@@ -173,6 +179,103 @@ export function toolReads(w: World, files: string[], inside: (to: string) => boo
   return out;
 }
 
+/** 管理者への知らせを送る見張り。ほかの所から管理者へ送らない（そこに気象の文を書けば、言葉の層を通らずに届くため）。 */
+const ADMIN_WATCH = ["worker/src/forecastWatch.ts", "worker/src/healthWatch.ts", "worker/src/typhoonWatch.ts"];
+/** 出口の道具と、それを読み込んでよい所。型（Said・Name・Payload）はどこで読んでもよい。ここに無い名前は、このファイルから出してもいけない。 */
+const KEYS: Readonly<Record<string, Readonly<Record<string, (f: string) => boolean>>>> = {
+  "shared/said.ts": { say: (f) => is(f, "words"), nameFor: (f) => f === "shared/names.ts", readSaid: (f) => f === "worker/src/deliver.ts" },
+  "shared/names.ts": { stationNameOf: () => true, sunBandNameOf: () => true },
+  "worker/src/payload.ts": { sealPayload: (f) => f === "worker/src/deliver.ts", payloadJson: (f) => f === "worker/src/webpush.ts" },
+  "worker/src/deliver.ts": { sendToUser: () => true, tellAdmins: (f) => ADMIN_WATCH.includes(f) },
+};
+/** webpush.ts の、暗号と署名の道具（送る道具 sendPush は封をした中身しか受け取らないので、ここには入れない）。 */
+const RAW_PUSH = new Set(["encryptPayload", "vapidAuth"]);
+/** 出口の道具を持つファイル。ここには文を書かない。 */
+const KEEPERS = Object.keys(KEYS).filter((f) => f !== "shared/said.ts").concat("worker/src/webpush.ts");
+const SEALED = /\b(Said|Name|Payload|PersonNotice|NoticeWords)\b/;
+/** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
+const inNotice = (v: Visit) => v.up.some((u) => (u.type === "TaggedTemplateExpression" && nameOf(u.tag) === "say") || (u.type === "Property" && /^(title|body)$/.test(nameOf(u.key))) || (u.type === "CallExpression" && /^(sendToUser|sendPush|\w*(Notice|Words))$/.test(lastName(u.callee) || nameOf(u.callee))));
+/** 読み込みの文が、出口の道具のどれを、どの名前で読むか（丸ごと・その場の読み込みは「全部」）。 */
+function keyReads(n: Node): [string, string][] {
+  if (!["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration", "ImportExpression"].includes(n.type ?? "") || !n.source || n.importKind === "type" || n.exportKind === "type") return [];
+  const spec = textOf({ node: as(n.source), up: [n] } as Visit) ?? String(as(n.source).value);
+  const to = Object.keys(KEYS).find((k) => spec.replace(/\.(js|ts)$/, "").endsWith(`/${k.split("/").at(-1)!.replace(/\.ts$/, "")}`));
+  if (!to) return [];
+  if (/ExportAll|ImportExpression/.test(n.type ?? "")) return [[to, "全部"]];
+  return (n.specifiers as Node[])
+    .filter((s) => s.importKind !== "type" && s.exportKind !== "type")
+    .map((s) => [to, /Import(Namespace|Default)/.test(s.type ?? "") ? "全部" : nameOf(n.type === "ExportNamedDeclaration" ? s.local : s.imported) + (nameOf(s.imported ?? s.local) === nameOf(s.local) ? "" : "（別名）")]);
+}
+/** 送る前に const で受けた知らせ（const n = 条件 ? 作る(…) : null）。送る・有無を見る以外に使っていれば、書き替えたかもしれないので認めない。 */
+function keptNotice(w: World, f: string, name: string): Node {
+  const uses = w.visits(f).filter((x) => x.node.type === "Identifier" && x.node.name === name && !inType(x));
+  const made = uses.filter((x) => as(x.up[0]).type === "VariableDeclarator" && as(x.up[0]).id === x.node && as(x.up[1]).kind === "const");
+  const rest = uses.filter((x) => !made.includes(x) && !(as(x.up[0]).type === "ConditionalExpression" && as(x.up[0]).test === x.node) && !(as(x.up[0]).type === "CallExpression" && nameOf(as(x.up[0]).callee) === "sendToUser"));
+  if (made.length !== 1 || rest.length) return as(null);
+  const init = as(as(made[0]!.up[0]).init);
+  return init.type === "ConditionalExpression" && as(init.alternate).type === "Literal" && as(init.alternate).value === null ? as(init.consequent) : init;
+}
+/** 使う人へ送る所（sendToUser）は、知らせの置き場から読んだ関数の答えを、そのまま渡すだけ。作り替え・別名・型の分からない値は通さない。 */
+function sends(w: World, v: Visit, f: string): string | null {
+  if (!f.startsWith("worker/") || f === "worker/src/deliver.ts" || !isUse(v) || v.node.name !== "sendToUser") return null;
+  const call = as(v.up[0]);
+  const given = call.type === "CallExpression" && call.callee === v.node ? as((call.arguments as Node[])[2]) : as(null);
+  const made = given.type === "Identifier" ? keptNotice(w, f, String(given.name)) : given;
+  const maker = made.type === "CallExpression" && as(made.callee).type === "Identifier" ? nameOf(made.callee) : "";
+  const known = w.visits(f).some((x) => x.node.type === "ImportDeclaration" && /^\.\/notices\//.test(String(as(x.node.source).value)) && (x.node.specifiers as Node[]).some((s) => nameOf(s.local) === maker && nameOf(s.imported) === maker));
+  return known ? null : `知らせの置き場の答えでない物を送る：${code(w, f, call)}`;
+}
+function exitKeys(w: World): Found[] {
+  return each(w, w.files(/^(src|shared|worker)\//), (v, f) => {
+    if (/^TS(As|TypeAssertion)/.test(v.node.type ?? "") && !f.startsWith("src/") && (SEALED.test(code(w, f, v.node.typeAnnotation as Node)) || (/^(any|never)$/.test(code(w, f, v.node.typeAnnotation as Node)) && inNotice(v)))) return `型を偽る：${code(w, f, v.node)}`;
+    const text = textOf(v);
+    if (KEEPERS.includes(f) && text != null && !isLog(v) && JA.test(text)) return `出口に直に書いた文「${text.slice(0, 60)}」`;
+    const made = KEYS[f] && !inType(v) && /^Export(Named|Default|All)/.test(v.node.type ?? "") && v.node.exportKind !== "type" ? exportNames(v.node).filter((x) => !KEYS[f]![x]) : [];
+    if (made.length) return `出口のファイルから、決めた物でない ${made.join("・")} を出す`;
+    if (/^ImportDecl/.test(v.node.type ?? "") && /\/webpush$/.test(String(as(v.node.source).value)) && (v.node.specifiers as Node[]).some((s) => s.type !== "ImportSpecifier" || RAW_PUSH.has(nameOf(s.imported)))) return `送る道具の中身を読む：${code(w, f, v.node)}`;
+    const sent = sends(w, v, f);
+    if (sent) return sent;
+    const bad = keyReads(v.node).filter(([to, name]) => name === "全部" || v.node.type !== "ImportDeclaration" || !KEYS[to]![name]?.(f));
+    return bad.length ? bad.map(([to, name]) => `${to} の ${name}`).join("・") : null;
+  });
+}
+/** 出口のファイルが外へ出す、型でない物の名前。 */
+const exportNames = (n: Node): string[] => {
+  const d = as(n.declaration);
+  if (/^TS/.test(d.type ?? "")) return [];
+  if (n.type !== "ExportNamedDeclaration") return ["全部"];
+  if (d.type === "VariableDeclaration") return (d.declarations as Node[]).flatMap((x) => boundNames(x.id).map(([b]) => b));
+  if (d.type) return [nameOf(d.id)];
+  return (n.specifiers as Node[]).filter((s) => s.exportKind !== "type").map((s) => nameOf(s.exported));
+};
+/** 端末で受けた知らせを出す所（public/sw.js）。届いた題と本文をそのまま出す、この形だけ。 */
+const PUSH = `self.addEventListener("push", (event) => { let m = {}; try { m = event.data ? event.data.json() : {}; } catch { m = {}; } event.waitUntil( self.registration.showNotification(m.title || "Weather Note", { body: m.body || "", tag: m.tag || "weather-note", renotify: true, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", data: { url: m.url || "/" }, }), ); })`;
+const HEARS = ["install", "activate", "fetch", "push", "notificationclick"];
+/** 端末に知らせを出す道具。許しを聞く・見るのはよい。 */
+const shows = (v: Visit) => {
+  const { node: n, up } = v;
+  const p = as(up[0]);
+  if (inType(v)) return false;
+  const name = n.type === "Identifier" || n.type === "PrivateIdentifier" ? n.name : n.type === "Literal" ? n.value : null;
+  if (name === "showNotification") return true;
+  if (name !== "Notification") return false;
+  return !(p.type === "MemberExpression" && p.object === n && /^(permission|requestPermission)$/.test(lastName(p))) && !(p.type === "BinaryExpression" && p.operator === "in" && p.left === n);
+};
+function shown(w: World): Found[] {
+  const whole = (n: Node) => w.src.get(SW)!.slice(n.start as number, n.end as number).replace(/\s+/g, " ");
+  const push = w.visits(SW).filter((v) => v.node.type === "CallExpression" && lastName(v.node.callee) === "addEventListener" && whole(v.node) === PUSH);
+  const inPush = (v: Visit) => push.some((p) => p.node === v.node || v.up.includes(p.node));
+  return [
+    ...each(w, w.files(/./), (v, f) => (shows(v) && !(f === SW && inPush(v)) ? `端末に知らせを出す：${code(w, f, v.up[0] as Node)}` : null)),
+    ...each(w, [SW], (v) => {
+      const n = v.node;
+      if (n.type === "CallExpression" && lastName(n.callee) === "addEventListener" && !inPush(v) && !HEARS.filter((h) => h !== "push").includes(String(as((n.arguments as Node[])[0]).value))) return `決めた形でない受け口：${code(w, SW, n)}`;
+      return n.type === "Identifier" && (/^(importScripts|onpush|onmessage)$/.test(String(n.name)) || (n.name === "registration" && !inPush(v))) ? code(w, SW, v.up[0] as Node) : null;
+    }),
+    ...(push.length === 1 ? [] : [{ file: SW, line: 0, what: `知らせを受けて出す所が、決めた形で ${push.length} か所` }]),
+  ];
+}
+
 export const JA = /[\u3040-\u30ff\u4e00-\u9fff]/;
 /** 向き・大小・続きを言う文字（画面と Worker の文を「先に直す物」に分けるための印。守りは、語を選ばない方の決まりが受け持つ）。 */
 export const SAYS = /(昨日|今日|明日|前日|翌日|一昨日|前年|去年|今年|平年|ふだん|いつも|先週|実際|同じ日|今朝|＿|）|^)より.*(高|低|多|少な(?!くとも)|強|弱|長|短)|^(より)?(高|低|多|少な)(い|く|かった)$|(?<!・)(上が|下が)(る|り|って|った)(?!・)|続いて|並びました|下回|上回/;
@@ -235,13 +338,27 @@ export const RULES: readonly Rule[] = [
     id: "place.known",
     says: "shared と Worker のファイルは、どの層の物かが決まっている（test/layers/place.ts に無いファイルを足さない）",
     status: "decided",
-    find: (w) => w.files(/^(shared|worker\/src)\//).filter((f) => placeOf(f) == null).map((file) => ({ file, line: 0, what: "置き場が決まっていない（test/layers/place.ts）" })),
+    find: (w) => w.files(/^(shared|worker)\//).filter((f) => placeOf(f) == null).map((file) => ({ file, line: 0, what: "置き場が決まっていない（test/layers/place.ts）" })),
+  },
+  {
+    id: "place.inside",
+    says: "アプリのコードは src・shared・worker/src に置き、ほかの置き場のコードを読み込まない（見張りの目の届かない所に文や計算を置かない）",
+    status: "decided",
+    find: (w) => {
+      const known = new Set(w.graph.files);
+      return [
+        ...edges(w, (e) => !known.has(e.to) && !DATA.test(e.to)),
+        ...w.graph.unresolved.filter((u) => !(u.spec === "(import.meta.glob)" && u.from.startsWith("src/"))).map((u) => ({ file: u.from, line: 0, what: `どこを読むか分からない：${u.spec}` })),
+        ...Object.entries(w.graph.facts).flatMap(([file, x]) => x.external.filter((e) => !PACKAGES.has(e)).map((e) => ({ file, line: 0, what: `package.json に無い読み込み：${e}` }))),
+        ...w.files(/^public\//).filter((f) => f !== SW).map((file) => ({ file, line: 0, what: "public に置いたコード" })),
+      ];
+    },
   },
   {
     id: "place.readsWords",
-    says: "言葉の層を読むのは、画面・札選び・Worker の札だけ（状態・WPE・事実・取得は型でも読まない）",
+    says: "言葉の層を読むのは、画面・札選び・Worker の札・使う人への知らせの置き場だけ（状態・WPE・事実・取得は型でも読まない）",
     status: "decided",
-    find: (w) => edges(w, (e) => is(e.to, "words") && !e.from.startsWith("src/") && !is(e.from, "words", "select", "card")),
+    find: (w) => edges(w, (e) => is(e.to, "words") && !e.from.startsWith("src/") && !is(e.from, "words", "select", "card", "notice")),
   },
   {
     id: "place.readsState",
@@ -255,7 +372,7 @@ export const RULES: readonly Rule[] = [
     status: "decided",
     find: (w) => edges(w, (e) => is(e.from, "words") && e.kind === "type" && !is(e.to, "words", "state", "wpe") && !(e.to in TOOLS)),
   },
-  { id: "clock", says: "言葉・状態・札選び・Worker の札は時計を読まない（今の時刻は呼ぶ側から受け取る）", status: "decided", find: (w) => at(w, "words", "state", "select", "card").flatMap((f) => readsClock(w, f)) },
+  { id: "clock", says: "言葉・状態・札選び・Worker の札は時計を読まない（今の時刻は呼ぶ側から受け取る）", status: "decided", find: (w) => at(w, "words", "state", "select", "card", "notice").flatMap((f) => readsClock(w, f)) },
   {
     id: "select.byText",
     says: "札選びは、言葉の答えの中身（文・id・差し込み）を見ない",
@@ -271,10 +388,10 @@ export const RULES: readonly Rule[] = [
   { id: "insights.reads", says: "言葉を作る insights は、WPE の演算と内部を実行時に読まない（境目の表 ledger は別の決まり）", status: "decided", find: (w) => edges(w, (e) => is(e.from, "insights") && e.kind === "runtime" && CALC.test(e.to) && e.to !== "shared/wpe/ledger.ts") },
   {
     id: "card.pure",
-    says: "Worker の札は、状態と言葉をつなぐだけ（計算・線・日本語を持たず、決めた道具と、言葉・状態・札選び・WPE の公開の入口だけを読む）",
+    says: "Worker の札と、使う人への知らせの置き場は、状態と言葉をつなぐだけ（計算・線・日本語を持たず、決めた道具と、言葉・状態・札選び・WPE の公開の入口だけを読む）",
     status: "decided",
     find: (w) =>
-      at(w, "card").flatMap((f) => [
+      at(w, "card", "notice").flatMap((f) => [
         ...toolReads(w, [f], (to) => is(to, "words", "state", "select", "card") && !CALC.test(to)),
         ...calcOf(w, f),
         ...lineOf(w, f),
@@ -283,6 +400,18 @@ export const RULES: readonly Rule[] = [
       ]),
   },
   { id: "worker.sentence", says: "Worker の取得と知らせは、向きや大小を言う文を持たない（札の文は言葉の層から受け取る）", status: "decided", find: (w) => each(w, at(w, "server"), (v) => { const t = textOf(v); return t != null && SAYS.test(t) && !isLog(v) ? `「${t.trim().slice(0, 60)}」` : null; }) },
+  {
+    id: "exit.keys",
+    says: "使う人に届く文を作れるのは言葉の層だけ、出口で文字に戻せるのは送る所だけ（作る・読む・封をする道具を、決めた所の外で読み込まない）",
+    status: "draft",
+    find: (w) => [...exitKeys(w), ...shown(w)],
+  },
+  {
+    id: "exit.tag",
+    says: "言葉の層は、文を say の後ろにそのまま書く（関数として呼ばない・別名にしない。外から来た文字を差し込めないのは型と実行時の守り）",
+    status: "draft",
+    find: (w) => each(w, at(w, "words"), (v, f) => (isUse(v) && v.node.name === "say" && as(v.up[0]).type !== "TaggedTemplateExpression" ? code(w, f, v.up[0] as Node) : null)),
+  },
   { id: "screen.line", says: "今日のページは、言葉の答えの数に線を引かない（変数に取ってからでも）", status: "decided", find: (w) => screens(w).flatMap((f) => { const on = answersAcross(w)(f); return each(w, [f], (v) => (isLine(v, on) ? code(w, f, v.node) : null)); }) },
   {
     id: "ledger.words",
@@ -290,7 +419,8 @@ export const RULES: readonly Rule[] = [
     status: "decided",
     find: (w) => {
       const listed = new Set<string>([...TODAY_CARDS.flatMap((c) => c.words), "shared/words/rule.ts", "shared/words/fallback.ts", "shared/words/verdict.ts"]);
-      return edges(w, (e) => !is(e.from, "words") && e.kind === "runtime" && is(e.to, "words") && !listed.has(e.to));
+      const notices = "shared/words/notices.ts"; // 知らせの文。読めるのは知らせの置き場だけ
+      return edges(w, (e) => !is(e.from, "words") && e.kind === "runtime" && is(e.to, "words") && !listed.has(e.to) && !(e.to === notices && is(e.from, "notice")));
     },
   },
   { id: "near.synonym", says: "「ほぼ同じ」を別の言い方で言わない（決めた線を通らないため。並べた言い方だけを見る補いの決まり）", status: "decided", find: (w) => each(w, w.files(/^(src|shared)\//).filter((f) => is(f, "words") || inToday(w, f)), (v) => { const t = textOf(v); return t != null && NEAR.test(t) ? `「${t.trim().slice(0, 60)}」` : null; }) },
