@@ -11,19 +11,18 @@
 //       atLeast：d はこれ以上（今日ここまでの最高＝下限 から作った差）。atMost：d はこれ以下（今日ここまでの最低＝上限 から）。
 //       d が null：分からない（値が無い・資料不足・確定前で使わない など。わけは why）。
 //     basis：後の日の知り方（observed 観測・soFar 今日ここまで・forecast 予報）。言い方の「見込み」を決める。
-//   つなぎの向き（flowDirOf）：差の符号で決める。d > 0 は up、d < 0 は down、d = 0 は same（横ばい、続きを切る＝12/20 の決まり）。
-//     12/23 23:14 渡辺さん「1度未満上がる時はほぼ同じと出します。ですが上がっている状態は持っておけば、次に2度あがった時に
-//     N日連続が使えます」：前は 1℃ 未満を same にして続きを切っていた（19:50 の「ほぼ同じで続きを切る」）。今は 1℃ 未満の上がりも
-//     up として数え、言い方だけ「ほぼ同じ」にする。言い方に使う重さは flowWeightOf（1℃ の線、WORD_BOUNDS.nearSame）が別に返す。
-//     差 0 と 1℃ 未満の下がりの扱いは渡辺さんに確認中（勧め＝0 は横ばい、わずかな下がりは down）。
-//     atLeast は d > 0 のときだけ up（このあと上がるかもしれないので down・same とは言わない）、ほかは分からない。
-//     atMost は d < 0 のときだけ down、ほかは分からない。
-//     day.delta（差 0 だけが同じ）と同じ線になった。
+//   つなぎの向き（flowDirOf）：差の大きさが WORD_BOUNDS.nearSame（1℃、shared/wpe/ledger.ts の 1 か所）未満は「ほぼ同じ」（same）、
+//     それ以上は up・down。atLeast は d ≥ 線 のときだけ up（このあと上がるかもしれないので down・same とは言わない）、ほかは分からない。
+//     atMost は d ≤ −線 のときだけ down、ほかは分からない。
+//     12/23 23:17 渡辺さん「ほぼ同じと出します。ですがN日連続の条件からは切ります。ですが、今後また上がるようなら今度は傾向を出せます」：
+//     1℃ 未満の動きは連続を切る（19:50 の決まりのまま）。小さな動きの向きは捨てず、つなぎの重さ（flowWeightOf）として返し、
+//     別の状態「傾向」（まだ作っていない、定義は数えてから相談）が読む。連続と傾向は同時に持ちうる（どちらを出すかは見せ方の重みで決める）。
+//     day.delta（差 0 だけが同じ）とは「同じ」の線が違う：あちらは 1 日の差そのもの、こちらは言葉の「上がる・下がる」の線（決めてほしいこと 4）。
 //   状態（flowStateOf）：最後のつなぎ c、1 つ前 b、2 つ前 a の向き（繰り返すはもっと前も）で、次の 6 つのちょうど 1 つ
 //     （並びの表は docs/day-flow.md、試験 test/data/day-flow.test.ts が作る）。
 //       unknown（分からない）：c か b が分からない。
-//       flat（横ばい）：c が同じ（差 0）。
-//       start（動き出す）：b が同じ（差 0）で、c に向きがある。
+//       flat（横ばい）：c がほぼ同じ。
+//       start（動き出す）：b がほぼ同じで、c に向きがある。
 //       run（続く）：b と c が同じ向き。n＝その向きが確かに続いたつなぎの数（下限、2 以上）。
 //       zigzag（繰り返す）：向きのあるつなぎが ZIGZAG_MIN（4 つ＝5 日分）以上、1 つごとに逆を向いて続いた。n＝交互が続いたつなぎの数。
 //         （12/23 外部レビュー 13：3 つの交互は上がっている途中でも出る＝9.5→13.2→11.5→16.7℃。差し引きの動きの線は見本で決める、まだ無い）
@@ -90,23 +89,26 @@ export type FlowState =
 
 /** つなぎの向き（契約の「つなぎの向き」）。 */
 export function flowDirOf(e: Pick<FlowEdge, "d" | "bound">): FlowDir {
+  const line = WORD_BOUNDS.nearSame;
   if (e.d == null || !Number.isFinite(e.d)) return "unknown";
-  if (e.bound === "atLeast") return e.d > 0 ? "up" : "unknown";
-  if (e.bound === "atMost") return e.d < 0 ? "down" : "unknown";
-  return e.d > 0 ? "up" : e.d < 0 ? "down" : "same";
+  if (e.bound === "atLeast") return e.d >= line ? "up" : "unknown";
+  if (e.bound === "atMost") return e.d <= -line ? "down" : "unknown";
+  return Math.abs(e.d) < line ? "same" : e.d > 0 ? "up" : "down";
 }
 
-/** つなぎの重さ：slight＝1℃ 未満の動き（言い方は「ほぼ同じ」）、clear＝1℃ 以上、none＝差 0、unknown＝決められない。向きは数えに使い、重さは言い方だけに使う。 */
-export type FlowWeight = "slight" | "clear" | "none" | "unknown";
+/**
+ * つなぎの小さな動き（12/23 23:17 渡辺さん、傾向の材料）：連続の向き（flowDirOf）が「ほぼ同じ」でも、差の符号は捨てずに返す。
+ * slightUp・slightDown＝1℃ 未満の上がり・下がり、none＝差 0、clear＝1℃ 以上（向きは flowDirOf）、unknown＝決められない。
+ * 下限・上限の差は、線を越えていれば clear。越えていなければ、このあと越えるかもしれないので決めない。
+ */
+export type FlowWeight = "slightUp" | "slightDown" | "none" | "clear" | "unknown";
 
 export function flowWeightOf(e: Pick<FlowEdge, "d" | "bound">): FlowWeight {
   const dir = flowDirOf(e);
   if (dir === "unknown" || e.d == null) return "unknown";
-  if (dir === "same") return "none";
-  const line = WORD_BOUNDS.nearSame;
-  // 下限・上限の差は、線を越えていれば確かに clear。越えていなければ、このあと越えるかもしれないので決めない
-  if (e.bound != null) return Math.abs(e.d) >= line ? "clear" : "unknown";
-  return Math.abs(e.d) < line ? "slight" : "clear";
+  if (dir === "up" || dir === "down") return "clear";
+  if (e.d === 0) return "none";
+  return e.d > 0 ? "slightUp" : "slightDown";
 }
 
 /** 並びの終わりからさかのぼって、want の向きが続いた数（runBack：分からない向きで止まり、確かな別の向きなら exact）。 */
@@ -115,7 +117,7 @@ const countBack = (dirs: readonly FlowDir[], want: FlowDir): FlowCount => {
   return { n: r.n, exact: r.exact };
 };
 
-/** 交互が続いた数（終わりから、向きのあるつなぎが 1 つごとに逆を向く間）。始まりか、分からない・同じ（差 0）・同じ向きで止まる。 */
+/** 交互が続いた数（終わりから、向きのあるつなぎが 1 つごとに逆を向く間）。始まりか、分からない・ほぼ同じ・同じ向きで止まる。 */
 const alternateBack = (dirs: readonly FlowDir[]): FlowCount => {
   let n = 1;
   for (let i = dirs.length - 2; i >= 0; i--) {
