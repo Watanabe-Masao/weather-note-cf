@@ -10,7 +10,7 @@
     "typecheck": "tsc -b && tsc --noEmit -p tsconfig.research.json",
     "test": "vitest run",
     "core-map": "CORE_MAP_WRITE=1 vitest run test/data/core-map.test.ts",
-    "wpe-map": "WPE_MAP_WRITE=1 vitest run test/wpe/wpe-map.test.ts test/wpe/reference.test.ts test/wpe/recipe-golden.test.ts test/wpe/kinds.test.ts test/words/rain-shape.test.ts",
+    "wpe-map": "WPE_MAP_WRITE=1 vitest run test/wpe/wpe-map.test.ts test/wpe/reference.test.ts test/wpe/recipe-golden.test.ts test/wpe/kinds.test.ts test/words/rain-shape.test.ts test/data/day-flow.test.ts",
     "wpe-breaks": "node scripts/wpe-breaks.mjs",
     "wpe-impact": "WPE_IMPACT_BASE=${WPE_IMPACT_BASE:-origin/main} vitest run test/wpe/impact.test.ts",
     "check": "npm run typecheck && npm run test && vite build && node scripts/bundle-budget.mjs && node scripts/reading-drafts.mjs && node scripts/kou-drafts.mjs",
