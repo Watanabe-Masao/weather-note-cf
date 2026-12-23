@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { seasonNormalsOf, seasonTempClaimOf } from "../../shared/claims/seasonTemp";
 import type { Claim } from "../../shared/claims/types";
 import { seasonOf } from "../../shared/seasonCalendar";
+import { seasonWeightOf } from "../../shared/weight/seasonTemp";
 import { sayOneOf } from "../../shared/words/rule";
 import { SEASON_TEMP_BY_ID, SEASON_TEMP_MAIN } from "../../shared/words/seasonTemp";
 
@@ -24,7 +25,7 @@ for (const [date, , max] of rows) {
   valid++;
   const c = seasonTempClaimOf(date!, claimOf(date!, Number(max)), normals);
   if (c.kind !== "ok") continue;
-  const r = sayOneOf(SEASON_TEMP_MAIN, SEASON_TEMP_BY_ID, c, { baseDate: date! });
+  const r = sayOneOf(SEASON_TEMP_MAIN, SEASON_TEMP_BY_ID, { ...c, weight: seasonWeightOf(c) }, { baseDate: date! });
   if (r.kind !== "accepted") continue;
   const key = `${seasonOf(date!).name}・${c.step > 0 ? "暖かい" : "寒い"}`;
   const g = byCase.get(key) ?? { card: 0, like: new Map<string, number>(), rules: new Map<string, number>() };

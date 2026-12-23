@@ -7,8 +7,10 @@ import { type SeasonNormals, seasonNormalsOf, seasonTempClaimOf } from "../../sh
 import type { Claim } from "../../shared/claims/types";
 import { NORMAL_SPREAD } from "../../shared/normalSpread";
 import { seasonOf } from "../../shared/seasonCalendar";
+import { WEIGHT_LINES } from "../../shared/weight/lines";
+import { seasonWeightOf } from "../../shared/weight/seasonTemp";
 import { judgeWord, sayOneOf } from "../../shared/words/rule";
-import { feelOf, junOf, likeOf, SEASON_MIN_DAYS, SEASON_TEMP_BY_ID, SEASON_TEMP_MAIN, SEASON_TEMP_WORDS, type SeasonTempInput } from "../../shared/words/seasonTemp";
+import { feelOf, junOf, likeOf, SEASON_TEMP_BY_ID, SEASON_TEMP_MAIN, SEASON_TEMP_WORDS, type SeasonTempInput } from "../../shared/words/seasonTemp";
 
 const ST = "47893";
 const kochi = seasonNormalsOf(ST, "1991〜2020", readFileSync("research/standing-normal/data/kochi_normals_1991-2020.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(",")).map(([md, , max]) => ({ md: md!, max: Number(max) })))!;
@@ -18,7 +20,7 @@ const flatTable = [{ station: ST, period: { max: "t", min: "t", temp: "t" }, p: 
 function input(today: string, v: number, o: { kind?: "fixed" | "lower"; g?: "observed" | "forecast"; normals?: SeasonNormals; table?: typeof NORMAL_SPREAD } = {}): SeasonTempInput {
   const c = seasonTempClaimOf(today, claimOf(v, o.kind, o.g, today), o.normals ?? kochi, o.table ?? NORMAL_SPREAD);
   if (c.kind !== "ok") throw new Error(c.kind);
-  return c;
+  return { ...c, weight: seasonWeightOf(c) };
 }
 const seasonOfName = (d: string) => seasonOf(d).name;
 const say = (i: SeasonTempInput, base = i.today) => sayOneOf(SEASON_TEMP_MAIN, SEASON_TEMP_BY_ID, i, { baseDate: base });
@@ -110,7 +112,7 @@ describe("作った線での境目", () => {
       const i = input("2026-12-19", 20, { normals: slope("2026-12-19", n), table: flatTable });
       return [i.chosen!.repDays, text(i) != null];
     });
-    expect(SEASON_MIN_DAYS).toBe(14);
+    expect(WEIGHT_LINES["season.days"].value.days).toBe(14);
     expect(got).toEqual([[-13, false], [-14, true], [-15, true]]);
   });
   it("T-ST11 1 年のいちばん高い平年とちょうど同じなら交点、超えれば言わない（端を越える言葉は不要、12/19 渡辺さん）", () => {

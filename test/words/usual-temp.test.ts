@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest";
 import type { Claim } from "../../shared/claims/types";
 import { usualTempClaimOf } from "../../shared/claims/usualTemp";
 import { USUAL_WORDS } from "../../shared/usual";
+import { WEIGHT_LINES } from "../../shared/weight/lines";
+import { usualWeightOf } from "../../shared/weight/usualTemp";
 import { judgeWord, sayOneOf } from "../../shared/words/rule";
 import {
-  USUAL_CARD_STEP,
   USUAL_QUIET_BY_ID,
   USUAL_QUIET_MAIN,
   USUAL_QUIET_WORDS,
@@ -26,7 +27,7 @@ const claimOf = (item: "max" | "min", v: number, o: O = {}) =>
 const input = (item: "max" | "min", v: number, o: O = {}): UsualTempInput => {
   const c = usualTempClaimOf(DAY, claimOf(item, v, o));
   if (c.kind !== "ok") throw new Error(c.why);
-  return c;
+  return { ...c, weight: usualWeightOf(c) };
 };
 const say = (i: UsualTempInput) => sayOneOf(USUAL_TEMP_MAIN, USUAL_TEMP_BY_ID, i, { baseDate: DAY });
 const text = (i: UsualTempInput) => {
@@ -74,7 +75,7 @@ describe("言葉：この時季としては", () => {
   });
 
   it("UT5 札に出すのは段が ±2 以上だけ", () => {
-    expect(USUAL_CARD_STEP).toBe(2);
+    expect(WEIGHT_LINES["usual.cardStep"].value.step).toBe(2);
     const shown = (i: UsualTempInput) => usualCardShown(say(i));
     expect(shown(input("max", 14))).toBe(false);
     expect(shown(input("max", 17))).toBe(false);
