@@ -10,11 +10,13 @@ describe("見張りの前提", () => {
   it("画面の入口と、たどるのを止めるファイルが実在する", () => {
     for (const f of [...ENTRIES.today, ...ENTRIES.except, ...ENTRIES.outside, ...STOP]) expect(world.src.has(f), f).toBe(true);
   });
-  it("読み込みの行き先が全部解ける（たどれない読み込みは、守りから抜ける）", () => {
-    expect(world.graph.unresolved).toEqual([]);
+  it("shared と今日のページで、読み込みの行き先が全部解ける（たどれない読み込みは、守りから抜ける）", () => {
+    // 暦の絵（import.meta.glob）は対象外のページなので、ここでは見ない。
+    expect(world.graph.unresolved.filter((u) => u.from.startsWith("shared/") || ["target", "common"].includes(world.scope(u.from)))).toEqual([]);
   });
   it("今日のページから言葉の層と札の主張に届く（たどり方が壊れて空になっていない）", () => {
-    for (const f of ["shared/words/maxNear.ts", "shared/claims/period.ts", "src/ui/todayAnswer/NearWords.tsx"]) expect(world.scope(f), f).toBe("target");
+    for (const f of ["shared/words/maxNear.ts", "src/ui/todayAnswer/NearWords.tsx"]) expect(world.scope(f), f).toBe("target");
+    expect(world.scope("shared/claims/period.ts")).toBe("common");
     expect(world.scope("src/ui/MonthReview.tsx")).toBe("except");
     expect(world.scope("src/reading/ReadingSheet.tsx")).toBe("outside");
   });
