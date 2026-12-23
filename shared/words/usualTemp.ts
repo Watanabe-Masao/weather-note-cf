@@ -5,11 +5,12 @@
 // - 今日ここまで：最高は下限なので、高い側の段（+1 以上）だけ。最低は上限なので、低い側の段（−1 以下）だけ。主語を「ここまでの〜」にする。
 // 札に出す線（USUAL_CARD_STEP）はここに置く（選ぶ側で引き直さない）。
 // 何もない日の一言（usual.quiet.*）：札が 1 枚も無い日に、最高と最低の両方を確定か予報の値で言えるときだけ言う。
-import { sayNumber } from "../said";
+import { type Said, sayNumber } from "../said";
 import type { UsualTempClaim } from "../claims/usualTemp";
 import { USUAL_WORDS } from "../usual";
 import { usualNameOf } from "../wordNames";
-import type { Condition, FormKey, WordRule } from "./rule";
+import type { OnDay, Stated } from "../stated";
+import { type Condition, type FormKey, sayState, type WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
 export type UsualTempInput = Extract<UsualTempClaim, { kind: "ok" }>;
@@ -104,3 +105,6 @@ export const USUAL_QUIET_BY_ID: ReadonlyMap<string, WordRule<UsualQuietInput>> =
 export const USUAL_QUIET_MAIN: readonly string[] = USUAL_QUIET_WORDS.map((r) => r.id);
 /** 段の名前が正本の外に出ないことの確かめ用。 */
 export const USUAL_TEMP_NAMES = USUAL_WORDS;
+
+/** Worker の札の文：今日の最高・最低気温の、この時季としての段。 */
+export const usualTempSaid = (s: Stated<OnDay<UsualTempInput>>): Said | null => sayState(USUAL_TEMP_MAIN, USUAL_TEMP_BY_ID, s);

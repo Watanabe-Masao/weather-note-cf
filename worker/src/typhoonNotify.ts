@@ -4,17 +4,17 @@
 //   gale    — an analysis first finds the station inside the 強風域 (or the 暴風域).
 // What is found is kept at once (typhoon_notify_log); it is sent only inside the person's hours
 // (通知の時間帯) and waits there otherwise. When the hours come, a warning no longer forecast and a
-// gale entry more than GALE_FRESH_MS old are dropped (kept with devices = -1), not sent late.
+// gale entry more than 12 hours old are dropped (kept with devices = -1), not sent late.
 // Weather Note's own reading (「目安」): never worded as JMA's warnings.
 
 import { stationNameOf } from "../../shared/names";
-import stationList from "../../shared/stations.json";
+import { keptText } from "../../shared/stated";
 import type { Announcement } from "../../shared/typhoonMap";
 import type { XmlTelegram } from "../../shared/typhoonXml";
 import type { Db } from "./accounts";
 import { sendToUser } from "./deliver";
 import { jst } from "./notify";
-import { type TyphoonFound, typhoonFound, typhoonFrom, typhoonNotice } from "./notices/person";
+import { typhoonDue, typhoonNotice, typhoonSeen } from "./notices/person";
 import { sendPush } from "./webpush";
 
 export const TYPHOON_NOTIFY_SCHEMA = [
@@ -41,8 +41,6 @@ export const TYPHOON_NOTIFY_SCHEMA = [
 const H = 3_600_000;
 /** A typhoon is followed while it has a telegram this recent. */
 const ACTIVE_MS = 36 * H;
-/** A gale entry still worth telling when the hours open (later, the person has lived through it). */
-export const GALE_FRESH_MS = 12 * H;
 export const DEFAULT_HOURS = { from: "07:00", to: "22:00" };
 
 export interface TyphoonNotifySettings {
@@ -54,15 +52,11 @@ export interface TyphoonNotifySettings {
 }
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const STATIONS: { blockNo: string; name: string; lat: number[]; lon: number[] }[] = stationList;
-const stationOf = (blockNo: string | null) => {
-  const s = blockNo ? STATIONS.find((x) => x.blockNo === blockNo) : undefined;
-  const name = s && stationNameOf(s.blockNo);
-  return s && name ? { name, lat: s.lat[0] + s.lat[1] / 60, lon: s.lon[0] + s.lon[1] / 60 } : null;
-};
+/** 地点の表にある番号か。 */
+const known = (blockNo: string) => stationNameOf(blockNo) != null;
 
 export function checkTyphoonSettings(raw: Record<string, unknown>): TyphoonNotifySettings {
-  const station = typeof raw.station === "string" && stationOf(raw.station) ? raw.station : null;
+  const station = typeof raw.station === "string" && known(raw.station) ? raw.station : null;
   const ok = typeof raw.enabled === "boolean" && typeof raw.from === "string" && TIME_RE.test(raw.from) && typeof raw.to === "string" && TIME_RE.test(raw.to) && raw.from !== raw.to;
   if (!ok) throw new Error("台風の通知の設定が正しくありません。");
   if (raw.enabled && !station) throw new Error("観測地点が分かりません。");
@@ -122,18 +116,13 @@ export async function runTyphoonNotify(db: Db, now = Date.now(), send = sendPush
   let sent = 0;
   const failed: unknown[] = [];
   for (const p of people) {
-    const st = stationOf(p.station);
-    if (!st) continue;
-    const reads = new Map<string, TyphoonFound[]>();
-    for (const [number, a] of latest) {
-      const found = typhoonFound(a, st.lat, st.lon, now);
-      reads.set(number, found);
-      for (const f of found)
+    if (!known(p.station)) continue;
+    for (const [number, a] of latest)
+      for (const seen of typhoonSeen(a, p.station, now))
         await db
           .prepare("INSERT OR IGNORE INTO typhoon_notify_log (user_id, number, kind, found_at, detail) VALUES (?, ?, ?, ?, ?)")
-          .bind(p.user_id, number, f.kind, now, f.record)
+          .bind(p.user_id, number, keptText(seen.kind), now, keptText(seen.detail))
           .run();
-    }
     if (!inHours({ from: p.hours_from, to: p.hours_to }, now)) continue;
     const waiting = (
       await db
@@ -143,10 +132,10 @@ export async function runTyphoonNotify(db: Db, now = Date.now(), send = sendPush
     ).results;
     for (const w of waiting) {
       try {
-        // A warning is told as the latest announcement has it; one no longer forecast, or a stale gale entry, is dropped.
-        const f = w.kind === "warning" ? reads.get(w.number)?.find((x) => x.kind === w.kind) : now - w.found_at <= GALE_FRESH_MS ? typhoonFrom(w.detail) : undefined;
-        // 文は印を付ける前に作る：作れなければ印を付けず、待ちのまま次の回に残す（先に印を付けると、二度と送られない）。
-        const notice = f ? typhoonNotice(w.number, Number(w.number.slice(2)), st.name, f) : null;
+        // 伝えるか・何を伝えるかは状態の層が決める（もう予報に無い・古い物は null で、印だけ付けて送らない）。
+        // 文は印を付ける前に作る：作れない・記録を読めないときは印を付けず、待ちのまま次の回に残す（先に印を付けると、二度と送られない）。
+        const state = typhoonDue(w, latest.get(w.number), p.station, now);
+        const notice = state ? typhoonNotice(w.number, w.kind, state) : null;
         // Claim it first: a second run at the same moment finds it taken.
         const claim = await db
           .prepare("UPDATE typhoon_notify_log SET sent_at = ?, devices = 0 WHERE user_id = ? AND number = ? AND kind = ? AND sent_at IS NULL")

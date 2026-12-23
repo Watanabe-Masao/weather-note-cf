@@ -5,7 +5,9 @@
 // 言わないこと：冬至を「昼がいちばん短い日」と言わない／1 日あたりの秒の差に数を付けない／折り返しの日は「ごろ」を付ける／
 // 表示の時刻が止まっている間に「まだ遅くなります」と言わない（R-03）。
 import type { SolsticeClaim, Split } from "../claims/solstice";
-import type { Condition, FormKey, WordRule } from "./rule";
+import type { Said } from "../said";
+import type { OnDay, Stated } from "../stated";
+import { type Condition, type FormKey, sayState, type WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
 export type SolsticeInput = Extract<SolsticeClaim, { kind: "ok" }>;
@@ -131,3 +133,6 @@ export const SOLSTICE_WORDS: readonly SolsticeRule[] = [
 export const SOLSTICE_WORDS_BY_ID: ReadonlyMap<string, SolsticeRule> = new Map(SOLSTICE_WORDS.map((r) => [r.id, r]));
 /** 主文（作りで互いに排他）。 */
 export const SOLSTICE_MAIN: readonly string[] = SOLSTICE_WORDS.map((r) => r.id);
+
+/** Worker の札の文：朝と夕方の折り返し。 */
+export const solsticeSaid = (s: Stated<OnDay<SolsticeInput>>): Said | null => sayState(SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, s);

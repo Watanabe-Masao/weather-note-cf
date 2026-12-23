@@ -5,20 +5,13 @@
 // R4-05（同、渡辺さん「成立する事実は表示し、必要に応じて確定前と添える」）：数えた日（続きの頭から昨日まで）に確定前（速報）の日があれば、
 //   同じ言葉に「（速報値を含む）」と添える（observedProvisional）。確定前の日は入口の facts.provisional から（呼ぶ側の申告にしない）。
 import { addDays } from "../dates";
-import { sayDate } from "../said";
-import type { Finding } from "../wpe/types";
-import type { Condition, FormKey, WordRule } from "./rule";
+import { type Said, sayDate } from "../said";
+import type { StreakInput } from "../claims/rainDry";
+import type { OnDay, Stated } from "../stated";
+import { type Condition, type FormKey, sayState, type WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
-/** 入口（aggregateOf）を呼んだときの引数と、返ってきた Finding。 */
-export interface StreakInput {
-  finding: Finding;
-  meaning: string;
-  where: string;
-  frame: { from: string; to: string };
-  /** 入口（aggregateOf）が返した facts.provisional：確定前（速報）の日。 */
-  provisional: readonly string[];
-}
+export type { StreakInput };
 
 const yes = (b: boolean): Verdict => (b ? "satisfied" : "violated");
 const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
@@ -97,3 +90,9 @@ export const RAIN_DRY_BY_ID: ReadonlyMap<string, WordRule<StreakInput>> = new Ma
 export const RAIN_DRY_CARD_FROM = 3;
 export const rainDryCardShown = (r: { kind: string; bindings?: Record<string, string | number> }): boolean =>
   r.kind === "accepted" && typeof r.bindings?.n === "number" && r.bindings.n >= RAIN_DRY_CARD_FROM;
+
+/** Worker の札の文：1 mm 以上の雨が無い日の続き。 */
+export const rainDrySaid = (s: Stated<OnDay<StreakInput>>): Said | null => sayState(RAIN_DRY_STREAK, RAIN_DRY_BY_ID, s);
+
+/** Worker の札の文：最後に 1 mm 以上の雨が降った日。 */
+export const rainDryLastSaid = (s: Stated<OnDay<StreakInput>>): Said | null => sayState(RAIN_DRY_LAST, RAIN_DRY_BY_ID, s);

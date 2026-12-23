@@ -9,7 +9,6 @@ import { formatNumber } from "../../../shared/numbers";
 import { RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, rainDryCardShown, type StreakInput } from "../../../shared/words/rainDry";
 import { MIN_LOW, MIN_LOW_BY_ID, minLowCardShown } from "../../../shared/words/minLow";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
-import { aggregateOf } from "../../../shared/wpe/publicPeriod";
 import { aggDayOf } from "../../bandRow";
 import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
@@ -30,6 +29,7 @@ import { LastYearTile, lastYearCardOf, lastYearNeed } from "./lastYearCard";
 import { useNormals } from "../../data/normals";
 import { monthRainDates, monthRainInputOf } from "./monthRainInput";
 import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN } from "../../../shared/words/monthRainDays";
+import { rainDryOf } from "../../../shared/claims/rainDry";
 import { solsticeClaimOf } from "../../../shared/claims/solstice";
 import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, splitOfOrigin } from "../../../shared/words/solstice";
 import { ReadingSheet } from "../lazyScreens";
@@ -46,11 +46,7 @@ const MIN_LOW_IDS = MIN_LOW.map((r) => r.id);
 export function rainInputOf(store: WeatherStore, station: string, today: string): StreakInput | "loading" | null {
   const dates = Array.from({ length: RAIN_DAYS }, (_, i) => addDays(today, i - RAIN_DAYS));
   if (dates.some((d) => store.getDay(station, d).state === "empty")) return "loading";
-  const frame = { from: dates[0]!, to: today };
-  const a = aggregateOf("streak.dryDays", station, dates.map((d) => aggDayOf(store, station, d, store.getDay(station, d).row ?? null)), frame);
-  const finding = a.result && "finding" in a.result ? a.result.finding : undefined;
-  if (!a.answer.ok || !finding || !a.facts) return null;
-  return { finding, meaning: "streak.dryDays", where: station, frame, provisional: a.facts.provisional };
+  return rainDryOf(station, today, dates.map((d) => aggDayOf(store, station, d, store.getDay(station, d).row ?? null)));
 }
 
 const said = (r: WordResult) => (r.kind === "accepted" ? r.text : null);

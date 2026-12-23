@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { COOKIE, ensureSchema } from "../worker/src/accounts";
 import worker from "../worker/src/index";
-import { checkSettings, DEFAULT_TIMES, dueSlots, bandAt, runSchedule, WINDOW_MS } from "../worker/src/notify";
+import { checkSettings, DEFAULT_TIMES, dueSlots, runSchedule, WINDOW_MS } from "../worker/src/notify";
 import { reportNotice } from "../worker/src/notices/person";
 import { readSaid } from "../shared/said";
 import { b64u, encryptPayload, newVapidKeys, type Subscription, unb64u, vapidAuth } from "../worker/src/webpush";
 import { d1 } from "./d1";
 import { decrypt, enc, subtle } from "./pushReader";
 
-const reportAt = (at: number, station: string | null = null) => reportNotice(at, bandAt(at, station));
+const reportAt = (at: number, station: string | null = null) => reportNotice(at, station);
 
 /** An EC key pair from RFC 8291's raw values. */
 async function pairFrom(pub: string, priv: string, usage: string[]): Promise<CryptoKeyPair> {

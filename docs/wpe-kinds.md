@@ -67,16 +67,16 @@
 | ● | `radiation.midday@1` | `src/chartMetrics.ts` |
 | ● | `agg.mean@1` | `src/monthWeek.ts`<br>`src/ui/MonthReview.tsx` |
 | ● | `agg.sum@1` | `shared/claims/period.ts`<br>`shared/claims/periodRain.ts`<br>`src/monthWeek.ts`<br>ほか 1 |
-| ● | `agg.count@2` | `shared/words/monthRainDays.ts`<br>`src/monthWeek.ts`<br>`src/ui/MonthReview.tsx`<br>ほか 1 |
-| ● | `agg.streak@1` | `shared/words/rainDry.ts`<br>`src/ui/todayAnswer/NearWords.tsx` |
+| ● | `agg.count@2` | `shared/claims/monthRain.ts`<br>`shared/words/monthRainDays.ts`<br>`src/monthWeek.ts`<br>ほか 1 |
+| ● | `agg.streak@1` | `shared/claims/rainDry.ts`<br>`shared/words/rainDry.ts` |
 | ● | `agg.extreme@2` | `shared/claims/lastYearMax.ts`<br>`shared/claims/periodLow.ts` |
 | ● | `day.delta@1` | `src/ui/changeRows.ts` |
 | ● | `day.run@1` | 画面なし |
 | ◆ | `usualOf` | `src/ui/StandRulers.tsx`<br>`src/ui/TempStanding.tsx` |
 | ◆ | `normalStep` | `shared/claims/seasonTemp.ts` |
 | ◆ | `seasonTempClaimOf` | `src/ui/todayAnswer/seasonCard.tsx` |
-| ◆ | `pairDiffOf` | `shared/claims/periodRain.ts`<br>`src/monthWeek.ts`<br>`src/ui/MonthReview.tsx`<br>ほか 1 |
-| ◆ | `nearAll` | `shared/insights/day.ts`<br>`src/ui/nearBars/NearBars.tsx`<br>`src/ui/todayAnswer/maxLines.ts` |
+| ◆ | `pairDiffOf` | `shared/claims/monthRain.ts`<br>`shared/claims/periodRain.ts`<br>`src/monthWeek.ts`<br>ほか 1 |
+| ◆ | `nearAll` | `shared/insights/day.ts`<br>`src/ui/nearBars/NearBars.tsx` |
 | ◆ | `flowStateOf` | 画面なし |
 | ◆ | `solsticeClaimOf` | `src/ui/todayAnswer/NearWords.tsx` |
 | ◆ | `koyomiSeasonOf` | `src/koyomi/KoyomiRing.tsx`<br>`src/koyomi/KoyomiSheet.tsx`<br>`src/koyomi/koyomiNow.ts` |

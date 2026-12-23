@@ -4,8 +4,10 @@
 // 欠けの無いときと、あるときで主文を分ける（欠けのあるときは「比べられた N 日では」と主文で限る）。差が小さいときは札にしない。
 // 前年同曜日を使うのは月の概要の比べ方を保つため（MR-02。気象として最適だからではない）。前年の期間は計画の日から言う（1 日ずれと決めつけない）。
 import { addDays } from "../dates";
-import type { PairDiff } from "../wpe/publicPeriod";
-import type { Condition, FormKey, WordRule } from "./rule";
+import type { MonthRainInput } from "../claims/monthRain";
+import type { Said } from "../said";
+import type { OnDay, Stated } from "../stated";
+import { type Condition, type FormKey, sayState, type WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
 /** 比べられた日がこれ未満なら札にしない（月の初めの数日の差は、たまたまの 1 日で向きが変わる。MR-09：暦の日数ではなく組の数で見る）。 */
@@ -15,16 +17,7 @@ export const MONTH_RAIN_MIN_DIFF = 3;
 /** 前年の同じ曜日（shared/prevYear.ts の PREV_SAME_WEEKDAY と同じ 364 日。言葉の層は dates だけを読むので数を持つ。試験で照らす）。 */
 export const SAME_WEEKDAY_DAYS = 364;
 
-/** 入口（pairDiffOf）を呼んだときの引数と、返ってきた組の差。 */
-export interface MonthRainInput {
-  meaning: string;
-  where: string;
-  /** 計画の日（今年＝今月の 1 日〜昨日、前年＝それぞれの 364 日前）。並びは組の順。 */
-  plan: { partner: string; a: readonly string[]; b: readonly string[] };
-  pair: PairDiff;
-  /** 使った日のどれかが、その日の終わりより前に受け取った行（途中の雨の量）。MR-04・T17。 */
-  partial: readonly string[];
-}
+export type { MonthRainInput };
 
 const yes = (b: boolean): Verdict => (b ? "satisfied" : "violated");
 const md = (d: string) => [String(+d.slice(5, 7)), String(+d.slice(8, 10))].join("/");
@@ -101,3 +94,6 @@ export const MONTH_RAIN_WORDS: readonly WordRule<MonthRainInput>[] = [
 ];
 export const MONTH_RAIN_BY_ID: ReadonlyMap<string, WordRule<MonthRainInput>> = new Map(MONTH_RAIN_WORDS.map((r) => [r.id, r]));
 export const MONTH_RAIN_MAIN: readonly string[] = MONTH_RAIN_WORDS.map((r) => r.id);
+
+/** Worker の札の文：今月の雨の日の数と、前年の同じ曜日の日々の数。 */
+export const monthRainSaid = (s: Stated<OnDay<MonthRainInput>>): Said | null => sayState(MONTH_RAIN_MAIN, MONTH_RAIN_BY_ID, s);
