@@ -600,7 +600,7 @@ export const BREAKS: readonly Break[] = [
     how: "テストの知らせに文を直に書く",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/accounts.ts", find: "testNotice(now)", put: "{ ...testNotice(now), title: \"暖かい一日です\" }" },
+      { file: "worker/src/accounts.ts", find: "testNotice(clockOf(now))", put: "{ ...testNotice(clockOf(now)), title: \"暖かい一日です\" }" },
     ],
   },
   {
@@ -1355,7 +1355,7 @@ export const BREAKS: readonly Break[] = [
     how: "index.ts が、札の道で手書きの札を返す",
     rules: ["card.route"],
     edits: [
-      { file: "worker/src/index.ts", find: "      return cardReply({ today, station: findStation(q.get(\"station\")).blockNo });", put: "      return Response.json({ cards: [{ card: \"maxFlow\", main: \"Cold\", more: [] }] });" },
+      { file: "worker/src/index.ts", find: "      return cardReply({ today: dayOf(today), station: stationIdOf(findStation(q.get(\"station\")).blockNo)! });", put: "      return Response.json({ cards: [{ card: \"maxFlow\", main: \"Cold\", more: [] }] });" },
     ],
   },
   {
@@ -1449,6 +1449,86 @@ export const BREAKS: readonly Break[] = [
       { file: "shared/names.ts", after: "\nimport { USUAL_WORDS } from \"./usual\";\nconst zz = nameFor(String(USUAL_WORDS));\n" },
     ],
   },
+  {
+    id: "N37",
+    how: "一覧が、最高の札の名前で冬至の文を組む",
+    rules: ["card.ledger"],
+    edits: [
+      { file: "worker/src/cards/today.ts", find: "export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];", put: "import { solsticeState } from \"../../../shared/claims/cardStates\";\nimport { solsticeSaid } from \"../../../shared/words/solstice\";\nexport const todayCards = (f: CardFacts): readonly SaidCard[] => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? [] : [{ card: \"maxFlow\", main, more: [] }];\n};" },
+    ],
+  },
+  {
+    id: "N38",
+    how: "一覧が、札の名前を付け替えて並べる",
+    rules: ["card.ledger"],
+    edits: [
+      { file: "worker/src/cards/today.ts", find: "export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];", put: "import { zz } from \"./zz\";\nexport const todayCards = (facts: CardFacts): readonly SaidCard[] => [zz(facts)].flatMap((c) => (c === null ? [] : [{ ...c, card: \"maxFlow\" }]));" },
+    ],
+  },
+  {
+    id: "N39",
+    how: "札のファイルが、別の札の答えを読んで名前を付け替える",
+    rules: ["card.ledger"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { CardFacts, SaidCard } from \"./card\";\nimport { todayCards } from \"./today\";\nexport const zz = (f: CardFacts): SaidCard[] => todayCards(f).map((c) => ({ ...c, card: \"minLow\" }));\n" },
+    ],
+  },
+  {
+    id: "N40",
+    how: "札の形のファイルに、札を作る関数を置く",
+    rules: ["card.ledger"],
+    edits: [
+      { file: "worker/src/cards/card.ts", after: "\nexport const zz = (main: import(\"../../../shared/said\").Said) => ({ card: \"minLow\", main, more: [] });\n" },
+    ],
+  },
+  {
+    id: "N41",
+    how: "線の値を、時刻の型と言い切って渡す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/notify.ts", after: "\nexport const zz = (v: number) => reportNotice(3 as Clock, null) && v < 3;\nimport type { Clock } from \"../../shared/facts\";\n" },
+    ],
+  },
+  {
+    id: "N42",
+    how: "状態の名前を、地点の型と言い切って渡す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/notify.ts", after: "\nimport type { StationId } from \"../../shared/facts\";\nexport const zz = (v: number) => (v < 3 ? \"cold\" : \"warm\") as unknown as StationId;\n" },
+    ],
+  },
+  {
+    id: "N43",
+    how: "端末の受け口が、文の語を見て札を落とす",
+    rules: ["card.route"],
+    edits: [
+      { file: "src/data/todayCards.ts", find: "return known ?", put: "return known && !c.main.includes(\"冷え\") ?" },
+    ],
+  },
+  {
+    id: "N44",
+    how: "端末の受け口が、文を 8 字に切ってから包む",
+    rules: ["card.route"],
+    edits: [
+      { file: "src/data/todayCards.ts", find: "  return got.cards.flatMap(", put: "  for (const c of got.cards) c.main = c.main.slice(0, 8);\n  return got.cards.flatMap(" },
+    ],
+  },
+  {
+    id: "N45",
+    how: "札の置き場が、失敗したかどうかで文を選ぶ",
+    rules: ["state.handed"],
+    edits: [
+      { file: "worker/src/notices/person.ts", after: "\nexport const zz = (at: Clock) => {\n  try {\n    return reportNotice(at, null);\n  } catch {\n    return testNotice(at);\n  }\n};\n" },
+    ],
+  },
+  {
+    id: "N46",
+    how: "札の置き場が、計算した名前の分割代入で選ぶ",
+    rules: ["state.handed"],
+    edits: [
+      { file: "worker/src/notices/person.ts", after: "\nexport const zz = (k: \"a\" | \"b\", at: Clock) => {\n  const { [k]: x } = { a: testNotice(at), b: reportNotice(at, null) };\n  return x;\n};\n" },
+    ],
+  },
 ];
 
 /** 決まりを守った変更（見張りが鳴りすぎないかを見る）。どの決まりにも新しい違反を出さないこと。 */
@@ -1493,7 +1573,16 @@ export const SAFE: readonly Omit<Break, "rules">[] = [
     id: "S07",
     how: "札の置き場が、事実から決めた状態を言葉へ渡して、札の形にする",
     edits: [
-      { file: "worker/src/cards/zzSafe.ts", create: 'import { maxStates } from "../../../shared/claims/cardStates";\nimport { maxFlowSaid } from "../../../shared/words/maxFlow";\nimport { maxNearSaid } from "../../../shared/words/maxNear";\nimport type { X1Input } from "../../../shared/x1/near";\nimport type { SaidCard } from "./card";\nexport const zzSafe = (today: string, a: X1Input, b: X1Input): SaidCard | null => {\n  const s = maxStates(today, a, b);\n  const main = maxFlowSaid(s.flow) ?? maxNearSaid(s.ahead);\n  const past = maxNearSaid(s.past);\n  return main == null ? null : { card: "maxFlow", main, more: past == null ? [] : [past] };\n};\n' },
+      { file: "worker/src/cards/zzSafe.ts", create: 'import { maxStates } from "../../../shared/claims/cardStates";\nimport { maxFlowSaid } from "../../../shared/words/maxFlow";\nimport { maxNearSaid } from "../../../shared/words/maxNear";\nimport type { X1Input } from "../../../shared/x1/near";\nimport type { Day } from "../../../shared/facts";\nimport type { SaidCard } from "./card";\nexport const zzSafe = (today: Day, a: X1Input, b: X1Input): SaidCard | null => {\n  const s = maxStates(today, a, b);\n  const main = maxFlowSaid(s.flow) ?? maxNearSaid(s.ahead);\n  const past = maxNearSaid(s.past);\n  return main == null ? null : { card: "maxFlow", main, more: past == null ? [] : [past] };\n};\n' },
+    ],
+  },
+  {
+    id: "S08",
+    how: "札のファイルを 2 枚足し、一覧に並べる",
+    edits: [
+      { file: "worker/src/cards/zzSun.ts", create: 'import { solsticeState } from "../../../shared/claims/cardStates";\nimport { solsticeSaid } from "../../../shared/words/solstice";\nimport type { CardFacts, SaidCard } from "./card";\nexport const zzSun = (f: CardFacts): SaidCard | null => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? null : { card: "solstice", main, more: [] };\n};\n' },
+      { file: "worker/src/cards/zzTwo.ts", create: 'import type { CardFacts, SaidCard } from "./card";\nexport const zzTwo = (_f: CardFacts): SaidCard | null => null;\n' },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];", put: "import { zzSun } from \"./zzSun\";\nimport { zzTwo } from \"./zzTwo\";\n\nexport const todayCards = (facts: CardFacts): readonly SaidCard[] => [\n  zzSun(facts),\n  zzTwo(facts),\n].flatMap((c) => c ?? []);" },
     ],
   },
 ];

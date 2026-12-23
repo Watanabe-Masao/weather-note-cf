@@ -207,6 +207,8 @@ const RAW_PUSH = new Set(["encryptPayload", "vapidAuth"]);
 /** 出口の道具を持つファイル。ここには文を書かない。 */
 const KEEPERS = Object.keys(KEYS).filter((f) => f !== "shared/said.ts" && f !== "shared/stated.ts").concat("worker/src/webpush.ts");
 const SEALED = /\b(Said|Name|Payload|PersonNotice|NoticeWords|SaidCard|Stated|Kept)\b/;
+/** 事実の印の付いた型。作ってよいのは shared/facts.ts の関数（中身を確かめてから印を付ける）だけ。 */
+const FACT_MARK = /\b(Day|StationId|Clock)\b/;
 /** 画面には Name などの同じ名前の別の型があるので、札の文だけを見る。 */
 const SEALED_SCREEN = /\b(Said|SaidCard)\b/;
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
@@ -243,7 +245,7 @@ function sends(w: World, v: Visit, f: string): string | null {
 }
 function exitKeys(w: World): Found[] {
   return each(w, w.files(/^(src|shared|worker)\//), (v, f) => {
-    if (/^TS(As|TypeAssertion)/.test(v.node.type ?? "") && ((f.startsWith("src/") ? SEALED_SCREEN : SEALED).test(code(w, f, v.node.typeAnnotation as Node)) || (/^(any|never)$/.test(code(w, f, v.node.typeAnnotation as Node)) && !f.startsWith("src/") && inNotice(v)))) return `型を偽る：${code(w, f, v.node)}`;
+    if (/^TS(As|TypeAssertion)/.test(v.node.type ?? "") && ((f.startsWith("src/") ? SEALED_SCREEN : SEALED).test(code(w, f, v.node.typeAnnotation as Node)) || (f !== "shared/facts.ts" && FACT_MARK.test(code(w, f, v.node.typeAnnotation as Node))) || (/^(any|never)$/.test(code(w, f, v.node.typeAnnotation as Node)) && !f.startsWith("src/") && inNotice(v)))) return `型を偽る：${code(w, f, v.node)}`;
     const text = textOf(v);
     if (KEEPERS.includes(f) && text != null && !isLog(v) && JA.test(text)) return `出口に直に書いた文「${text.slice(0, 60)}」`;
     const made = KEYS[f] && !inType(v) && /^Export(Named|Default|All)/.test(v.node.type ?? "") && v.node.exportKind !== "type" ? exportNames(v.node).filter((x) => !KEYS[f]![x]) : [];
@@ -453,8 +455,8 @@ export const RULES: readonly Rule[] = [
     status: "draft",
     find: (w) => at(w, "card", "notice").flatMap((f) => [...handedOver(w, f), ...each(w, [f], (v) => chooses(w, f, v))]),
   },
-  { id: "card.ledger", says: "札のファイルは 1 枚ぶんで、入れる文は札の台帳（TODAY_CARDS）でその札に書いた言葉だけ", status: "draft", find: cardLedger },
-  { id: "card.route", says: "札の道は 1 本：Worker は出口の答えをそのまま返し、端末は受け口 1 つで受け、描く部品 1 つが 1 字も変えずに描く", status: "draft", find: cardRoute },
+  { id: "card.ledger", says: "札のファイルは 1 枚ぶんで、入れる文は札の台帳（TODAY_CARDS）でその札に書いた言葉だけ。一覧（today.ts）は札の関数を並べるだけ", status: "draft", find: cardLedger },
+  { id: "card.route", says: "札の道は 1 本：Worker は出口の答えをそのまま返し、端末は受け口 1 つで受け、描く部品 1 つが 1 字も変えずに描く（受け口と描く部品は決めた全文のとおり）", status: "draft", find: cardRoute },
   { id: "worker.sentence", says: "Worker の取得と知らせは、向きや大小を言う文を持たない（札の文は言葉の層から受け取る）", status: "decided", find: (w) => each(w, at(w, "server"), (v) => { const t = textOf(v); return t != null && SAYS.test(t) && !isLog(v) ? `「${t.trim().slice(0, 60)}」` : null; }) },
   {
     id: "exit.keys",
