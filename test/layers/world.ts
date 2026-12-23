@@ -14,6 +14,7 @@ export const GUARDS = [
   "test/layers/breaks.test.ts",
   "test/layers/scope.test.ts",
   "test/layers/try.ts",
+  "test/structure/layer-guards.test.ts",
   "test/structure/structure.test.ts",
   "test/structure/file-size.test.ts",
   "test/wpe/front-imports.test.ts",
