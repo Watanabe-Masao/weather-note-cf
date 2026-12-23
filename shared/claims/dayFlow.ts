@@ -15,16 +15,22 @@
 //     それ以上は up・down。atLeast は d ≥ 線 のときだけ up（このあと上がるかもしれないので down・same とは言わない）、ほかは分からない。
 //     atMost は d ≤ −線 のときだけ down、ほかは分からない。
 //     day.delta（差 0 だけが同じ）とは「同じ」の線が違う：あちらは 1 日の差そのもの、こちらは言葉の「上がる・下がる」の線（決めてほしいこと 4）。
-//   状態（flowStateOf）：最後のつなぎ c、1 つ前 b、2 つ前 a の向きで、次の 6 つのちょうど 1 つ（並び 64 通りの表は docs/day-flow.md、
-//     試験 test/claims/day-flow.test.ts が作る）。
+//   状態（flowStateOf）：最後のつなぎ c、1 つ前 b、2 つ前 a の向き（繰り返すはもっと前も）で、次の 6 つのちょうど 1 つ
+//     （並びの表は docs/day-flow.md、試験 test/data/day-flow.test.ts が作る）。
 //       unknown（分からない）：c か b が分からない。
 //       flat（横ばい）：c がほぼ同じ。
 //       start（動き出す）：b がほぼ同じで、c に向きがある。
 //       run（続く）：b と c が同じ向き。n＝その向きが確かに続いたつなぎの数（下限、2 以上）。
-//       zigzag（繰り返す）：a・b・c に向きがあり交互（a＝c≠b）。n＝交互が続いたつなぎの数（3 以上）。
-//       turn（変わる）：b と c が逆向きで、a が b と同じ・ほぼ同じ・分からない・無い。before＝c の前に b の向きが続いた数（下限）。
+//       zigzag（繰り返す）：向きのあるつなぎが ZIGZAG_MIN（4 つ＝5 日分）以上、1 つごとに逆を向いて続いた。n＝交互が続いたつなぎの数。
+//         （12/23 外部レビュー 13：3 つの交互は上がっている途中でも出る＝9.5→13.2→11.5→16.7℃。差し引きの動きの線は見本で決める、まだ無い）
+//       turn（変わる）：b と c が逆向きで、交互が ZIGZAG_MIN に満たない。before＝c の前に b の向きが続いた数（下限）。
 //     数はさかのぼって数える（runBack と同じ芯：分からないつなぎで止め、止まった所が確かな反対でなければ exact でない＝「以上」）。
 //     さかのぼるのは FLOW_LOOKBACK（7 つ）まで（決めてほしいこと 5：「1 週間続けて」まで言える。それより前は渡さない＝数えは下限）。
+//   今日の値の持ち方（12/23 外部レビュー 8）：昨日→今日のつなぎは今日ここまでの値（下限・上限）でよいが、今日→明日のつなぎは
+//     予報どうし（X1 の明日と今日）で作る。今日ここまでの値で今日→明日を作ると「これ以下」になり、分かることが増えたのに
+//     「分からない」に落ちる。観測が今日の予報を越えたあとの今日→明日は、呼ぶ側の決まり（予報を越えたら主文を替える）に任せる。
+//   数の分け方（12/23 外部レビュー 9）：さかのぼった数のうち、観測（今日ここまでを含む）で確かめたつなぎの数 seen と、予報の
+//     つなぎの数 ahead を分けて返す。「2 日続けて上がり、明日も上がる見込み」のように、予報の分を「上がった」の数に入れない。
 //   状態は保存しない：日が進んだとき・予報が変わったときは、そのときの並びから計算し直す（1 日ずれた並びの状態が、その日の状態）。
 //   3 つの場合：そろったとき → 6 つのどれか。欠けがあるとき → 数は下限（exact: false）、最後か 1 つ前が欠けていれば unknown。
 //     足りないとき（つなぎが 1 つも無い）→ unknown。
@@ -48,6 +54,9 @@ export interface FlowEdge {
 
 /** さかのぼって数えるつなぎの数の上限（12/23 渡辺さん「おすすめで」：7 日）。 */
 export const FLOW_LOOKBACK = 7;
+
+/** 「繰り返す」と言う交互のつなぎの数の下限（12/23 外部レビュー 13：4 つ＝5 日分。それより短い交互は「変わる」）。 */
+export const ZIGZAG_MIN = 4;
 
 /** 6 つの状態（並びの表 docs/day-flow.md の見出しと、言葉の側の言い方の鍵）。 */
 export const FLOW_STATES = {
@@ -116,17 +125,27 @@ export function flowStateOfDirs(all: readonly FlowDir[]): FlowState {
   if (b == null || b === "unknown") return { state: "unknown", at: "prev" };
   if (b === "same") return { state: "start", dir: c };
   if (b === c) return { state: "run", dir: c, ...countBack(dirs, c) };
-  if (a === c) return { state: "zigzag", dir: c, ...alternateBack(dirs) };
+  if (a === c) {
+    const z = alternateBack(dirs);
+    if (z.n >= ZIGZAG_MIN) return { state: "zigzag", dir: c, ...z };
+  }
   return { state: "turn", dir: c, before: countBack(dirs.slice(0, -1), b) };
 }
 
-/** つなぎの並びから状態（向きは flowDirOf）。forecast は、状態の数えに予報の日が入るか（言葉の「見込み」）。 */
-export function flowStateOf(edges: readonly FlowEdge[]): { state: FlowState; dirs: FlowDir[]; forecast: boolean } {
+/** さかのぼった数の内訳：観測（今日ここまでを含む）で確かめたつなぎ seen と、予報のつなぎ ahead。 */
+export interface FlowSplit {
+  seen: number;
+  ahead: number;
+}
+
+/** つなぎの並びから状態（向きは flowDirOf）。forecast は状態の数えに予報の日が入るか（言葉の「見込み」）、split はその内訳。 */
+export function flowStateOf(edges: readonly FlowEdge[]): { state: FlowState; dirs: FlowDir[]; forecast: boolean; split: FlowSplit } {
   const tail = edges.slice(-FLOW_LOOKBACK);
   for (let i = 1; i < tail.length; i++) if (tail[i - 1]!.to !== tail[i]!.from) throw new Error(`流れの状態：つなぎが続いていない ${tail[i - 1]!.to}→${tail[i]!.from}`);
   const dirs = tail.map(flowDirOf);
   const state = flowStateOfDirs(dirs);
   const span = state.state === "run" || state.state === "zigzag" || state.state === "flat" ? state.n : state.state === "turn" ? state.before.n + 1 : state.state === "start" ? 2 : 0;
-  const forecast = tail.slice(tail.length - span).some((e) => e.basis === "forecast");
-  return { state, dirs, forecast };
+  const counted = tail.slice(tail.length - span);
+  const ahead = counted.filter((e) => e.basis === "forecast").length;
+  return { state, dirs, forecast: ahead > 0, split: { seen: counted.length - ahead, ahead } };
 }
