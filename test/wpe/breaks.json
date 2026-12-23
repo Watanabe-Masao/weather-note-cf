@@ -1241,6 +1241,72 @@
         "test/words/rain-shape.test.ts"
       ],
       "expect": "RS13"
+    },
+    {
+      "id": "LS-1",
+      "kind": "今日のページが読む部品（札のフォルダの外）が、台帳に無い言葉を読む（TS11。前はフォルダで見ていて抜けた）",
+      "file": "src/aheadAnswer.ts",
+      "from": "import { addDays } from \"../shared/dates\";",
+      "to": "import { addDays } from \"../shared/dates\";\nexport { MOST_MIN_DAYS } from \"../shared/words/mostKind\";",
+      "tests": [
+        "test/words/today-select.test.ts"
+      ],
+      "expect": "TS11"
+    },
+    {
+      "id": "LS-2",
+      "kind": "画面を足したのに、層の決まりの範囲の区分を書かない",
+      "file": "src/ui/lazyScreens.tsx",
+      "from": "export const Settings = lazy(",
+      "to": "export const Zz = lazy(() => import(\"./StatsFace\").then((m) => ({ default: m.StatsFace as never })));\nexport const Settings = lazy(",
+      "tests": [
+        "test/layers/scope.test.ts"
+      ],
+      "expect": "画面を並べる所"
+    },
+    {
+      "id": "LS-3",
+      "kind": "層の範囲：直に読むファイルだけにして、その先をたどらない",
+      "file": "test/layers/scope.ts",
+      "from": "        stack.push(t);\n",
+      "to": "",
+      "tests": [
+        "test/layers/scope.test.ts"
+      ],
+      "expect": "間に挟んだファイル"
+    },
+    {
+      "id": "LS-4",
+      "kind": "層の範囲：つなぎ目で止まらない（全部の画面が対象になる）",
+      "file": "test/layers/scope.ts",
+      "from": " && !seams.has(t)",
+      "to": "",
+      "tests": [
+        "test/layers/scope.test.ts"
+      ],
+      "expect": "つなぎ目で止まり"
+    },
+    {
+      "id": "LS-5",
+      "kind": "今日のページが、対象外の画面（満月の絵本）の中身を直に読む",
+      "file": "src/aheadAnswer.ts",
+      "from": "import { addDays } from \"../shared/dates\";",
+      "to": "import { addDays } from \"../shared/dates\";\nexport { MoonStory } from \"./ui/MoonStory\";",
+      "tests": [
+        "test/layers/scope.test.ts"
+      ],
+      "expect": "対象外の画面の中身を"
+    },
+    {
+      "id": "LS-6",
+      "kind": "層の範囲：2 つの区分から読まれるファイルを、弱い方の区分にする",
+      "file": "test/layers/scope.ts",
+      "from": "[\"target\", \"later\", \"undecided\", \"outside\"];",
+      "to": "[\"outside\", \"undecided\", \"later\", \"target\"];",
+      "tests": [
+        "test/layers/scope.test.ts"
+      ],
+      "expect": "強い方"
     }
   ]
 }
