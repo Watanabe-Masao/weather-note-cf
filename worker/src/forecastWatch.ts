@@ -48,13 +48,9 @@ export const FORECAST_WATCH_SCHEMA = [
 /** The office watched: 高知 (the app's own). */
 export const FORECAST_WATCH_OFFICE = "390000";
 const OFFICE_NAME = "高知";
-/** The regular issue times of each kind (JST hours of ReportDateTime; FH-04). */
-export const FORECAST_SCHEDULE = {
-  VPFD51: [5, 11, 17],
-  VPFW50: [11, 17],
-} as const;
-/** How long after a scheduled issue time before its absence is told. */
-export const FORECAST_GRACE_MS = 60 * 60_000;
+// 定時と猶予の正本は shared/forecastSchedule.ts（続きの文の予報の古さも同じ線で決める）。
+import { FORECAST_GRACE_MS, FORECAST_SCHEDULE } from "../../shared/forecastSchedule";
+export { FORECAST_GRACE_MS, FORECAST_SCHEDULE };
 type WatchedKind = keyof typeof FORECAST_SCHEDULE;
 const WATCHED_KINDS = Object.keys(FORECAST_SCHEDULE) as WatchedKind[];
 const KIND_NAME: Record<WatchedKind, string> = {
