@@ -56,19 +56,37 @@ describe("並びを作る部品（flowInputOf）", () => {
     expect(input({ today: fc(0, 20) }).soFar).toMatchObject({ d: null });
     expect(input({ todayFc: ob(0, 20) }).todayFc).toMatchObject({ d: null, why: "予報でない" });
   });
-  it(`夕方の切り替え（12/24 札）：${TODAY_SETTLED_HOUR} 時より前は今日ここまで（下限）、${TODAY_SETTLED_HOUR} 時からは出そろった今日の値`, () => {
-    const today = { ...ob(0, 16.5), digits: 1 as const };
-    const before = input({ hour: TODAY_SETTLED_HOUR - 1, today, todayFc: fc(0, 16), tomorrowFc: fc(1, 18) });
+  it(`夕方の切り替え（12/24 札）：今日の観測が ${TODAY_SETTLED_HOUR} 時までそろうまでは今日ここまで（下限）、そろったら出そろった今日の値`, () => {
+    const at = (upTo: number, v = 16.5) => ob(0, v, { upTo });
+    const fcs = { todayFc: fc(0, 16), tomorrowFc: fc(1, 18) };
+    const before = input({ hour: 17, today: at(17), ...fcs });
     expect(before.soFar).toEqual({ from: day(-1), to: B, d: 2.1, bound: "atLeast", basis: "soFar" });
     expect(before.today).toBeUndefined();
-    const after = input({ hour: TODAY_SETTLED_HOUR, today, todayFc: fc(0, 16), tomorrowFc: fc(1, 18) });
+    const after = input({ hour: 18, today: at(18), ...fcs });
     expect(after.today).toEqual({ from: day(-1), to: B, d: 2.1, basis: "observed" });
     expect(after.soFar).toBeUndefined();
-    expect(say({ hour: 20, today, tomorrowFc: fc(1, 18), todayFc: fc(0, 16) })).toBe("5日間連続で最高気温が上がりました。明日も上がる見込みです。");
+    expect(say({ hour: 20, today: at(20), ...fcs })).toBe("5日間連続で最高気温が上がりました。明日も上がる見込みです。");
     // 今日で切れた夕方は言わない（朝の形に戻らない）
-    expect(say({ hour: 20, today: ob(0, 14.0), todayFc: fc(0, 16), tomorrowFc: fc(1, 18) })).toBeNull();
-    // 同じ値でも 17 時なら今日ここまで（下限）なので、下がったとは言わず昨日までで言う
-    expect(say({ hour: 17, today: ob(0, 14.0), todayFc: fc(0, 16), tomorrowFc: fc(1, 18) })).toBe("昨日まで4日間連続で最高気温が上がりました。今日も上がる見込みです。");
+    expect(say({ hour: 20, today: at(20, 14.0), ...fcs })).toBeNull();
+    // 同じ値でも 17 時までの観測なら今日ここまで（下限）なので、下がったとは言わず昨日までで言う
+    expect(say({ hour: 17, today: at(17, 14.0), ...fcs })).toBe("昨日まで4日間連続で最高気温が上がりました。今日も上がる見込みです。");
+  });
+  it(`夕方なのに今日の観測がそろっていない・無い：言わない（再レビュー 2 回目 必須 2。夜に「今日も上がる見込み」と言わない）`, () => {
+    const fcs = { todayFc: fc(0, 16), tomorrowFc: fc(1, 18) };
+    for (const today of [undefined, ob(0, 13.0, { upTo: 10 }), ob(0, 16.5)]) {
+      expect(say({ hour: 20, today, ...fcs })).toBeNull();
+      expect(input({ hour: 20, today, ...fcs }).today).toMatchObject({ d: null });
+    }
+    // 日付が変わった直後に時刻だけ前の 23 のまま（今日の観測は 0 時の 1 つだけ）：数えない
+    expect(say({ hour: 23, today: ob(0, 11.0, { upTo: 0 }), ...fcs })).toBeNull();
+    // 朝は今日の観測が無くても昨日までで言う（いままでどおり）
+    expect(say({ hour: 9, ...fcs })).toBe("昨日まで4日間連続で最高気温が上がりました。今日も上がる見込みです。");
+  });
+  it("最低は 18 時で切り替えない（18 時より後に出る日が 19.0%。最低の札を作る段で決める）。印は上限", () => {
+    const down = [ob(-4, 9), ob(-3, 7), ob(-2, 5.5), ob(-1, 4)];
+    const i = input({ item: "min", observed: down, hour: 20, today: ob(0, 2.0, { upTo: 20 }) });
+    expect(i.soFar).toEqual({ from: day(-1), to: B, d: -2, bound: "atMost", basis: "soFar" });
+    expect(i.today).toBeUndefined();
   });
   it("速報・確定前の印は、その日の値からつなぎの前の側・後の側へ分けて写す", () => {
     const obsP = rising.map((d) => (d.date === day(-1) ? { ...d, provisional: true as const } : d));
@@ -80,13 +98,36 @@ describe("並びを作る部品（flowInputOf）", () => {
     const t = input({ todayFc: fc(0, 16, { provisional: true }), tomorrowFc: fc(1, 18) });
     expect(t.tomorrowFc).toMatchObject({ fromProvisional: true });
   });
+  it("日付の確かめ（必須 3）：今日の観測・今日の予報は基準日、明日の予報は次の日でなければ断る", () => {
+    for (const o of [{ today: ob(-1, 16) }, { today: ob(1, 16) }, { todayFc: fc(-1, 16) }, { todayFc: fc(1, 16) }, { tomorrowFc: fc(0, 18) }, { tomorrowFc: fc(2, 18) }])
+      expect(flowInputOf(src(o)).status).toBe("refused");
+    expect(flowInputOf(src({ today: ob(0, 16), todayFc: fc(0, 16), tomorrowFc: fc(1, 18) })).status).toBe("ok");
+    // 観測の時刻が今より先
+    expect(flowInputOf(src({ hour: 9, today: ob(0, 16, { upTo: 15 }) })).status).toBe("refused");
+    expect(flowInputOf(src({ hour: 9, today: ob(0, 16, { upTo: 25 }) })).status).toBe("refused");
+  });
+  it("値が数でない（NaN・無限大）はその日が分からない。桁の印と値が合わない（14.4 に 1℃ 単位）は断る", () => {
+    for (const v of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      const r = flowInputOf(src({ todayFc: fc(0, v) }));
+      expect(r.status === "ok" && r.input.todayFc).toMatchObject({ d: null, why: "値が数でない" });
+    }
+    expect(flowInputOf(src({ observed: rising.map((d) => (d.date === day(-1) ? { ...d, digits: 0 as const } : d)) })).status).toBe("refused");
+    expect(flowInputOf(src({ todayFc: fc(0, 15.5) })).status).toBe("refused");
+  });
+  it("今日と明日の予報の発表が違えば（17 時の発表には今日が無い）、今日→明日は分からない。明日の値が予報でなくても分からない", () => {
+    const t = input({ todayFc: fc(0, 16, { issuedAt: "2026-12-14T11:00:00+09:00" }), tomorrowFc: fc(1, 18, { issuedAt: "2026-12-14T17:00:00+09:00" }) });
+    expect(t.tomorrowFc).toMatchObject({ d: null, why: "今日と明日の予報の発表が違う" });
+    const same = input({ todayFc: fc(0, 16, { issuedAt: "2026-12-14T11:00:00+09:00" }), tomorrowFc: fc(1, 18, { issuedAt: "2026-12-14T11:00:00+09:00" }) });
+    expect(same.tomorrowFc!.d).toBe(2);
+    expect(input({ todayFc: fc(0, 16), tomorrowFc: ob(1, 18) }).tomorrowFc).toMatchObject({ d: null, why: "予報でない" });
+  });
   it("断る：基準日の形・同じ日の観測が 2 つ・時刻が 0〜23 の整数でない", () => {
     expect(flowInputOf(src({ baseDate: "2026/12/14" })).status).toBe("refused");
     expect(flowInputOf(src({ observed: [...rising, ob(-1, 13)] })).status).toBe("refused");
     for (const hour of [-1, 24, 9.5]) expect(flowInputOf(src({ hour })).status).toBe("refused");
   });
   it("作った並びは、どの組み合わせでも部品に断られない（入口の決まりと食い違わない）", () => {
-    const todays = [undefined, ob(0, 16), ob(0, null), fc(0, 16)];
+    const todays = [undefined, ob(0, 16), ob(0, 16, { upTo: 0 }), ob(0, null), fc(0, 16)];
     const fcs = [undefined, fc(0, 15), fc(0, 16, { provisional: true })];
     for (const hour of [0, 9, 17, 18, 23]) for (const today of todays) for (const todayFc of fcs) for (const tomorrowFc of [undefined, fc(1, 18)])
       expect(flowSayOf(input({ hour, today, todayFc, tomorrowFc })).status).toBe("ok");
