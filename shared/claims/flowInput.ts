@@ -22,16 +22,20 @@
 //     （最低は切り替えず今日ここまでのまま。最低の札を作る段で決める）。
 //   速報・確定前の印：その日の値の provisional を、つなぎの前の側・後の側に分けて写す。
 //   日付の確かめ（必須 3）：今日の観測・今日の予報は基準日、明日の予報は基準日の次の日でなければ断る。
-//   今日と明日の予報の発表が違えば（issuedAt、17 時の発表には今日が無い）、今日→明日のつなぎは分からない。
+//   今日と明日の予報の発表が違えば（issuedAt、17 時の発表には今日が無い）、今日→明日のつなぎは分からない。どちらかの発表の時刻が無いときも分からない。
+//   地点と項目：日ごとの値は FlowSource と同じ地点・項目でなければ断る。予報の最高（9〜18 時）と観測の最高（0〜24 時）の時間帯の違いは、印で分けず、比べ方の決まり（観測は丸めない・夕方の切り替え）で扱う。
 //   値が数でない（NaN・無限大）は、その日の値が無いのと同じ。桁の印と値が合わない（14.4 に 1℃ 単位）は断る。
-//   断る：基準日の形が違う、同じ日の観測が 2 つ、時刻が 0〜23 でない、観測の時刻が今より先、上の日付と桁。断ったら flowSayOf にも渡さない（呼ぶ側は言わない）。
-import { addDays } from "../dates";
+//   断る：基準日の形が違う・暦に無い日（2 月 30 日など）、同じ日の観測が 2 つ、時刻が 0〜23 でない、観測の時刻が今より先、上の日付と桁。断ったら flowSayOf にも渡さない（呼ぶ側は言わない）。
+import { addDays, isDay } from "../dates";
 import { roundJma } from "../numbers";
 import { FLOW_LOOKBACK, type FlowEdge, type FlowItem, type FlowSayInput, TODAY_SETTLED_HOUR } from "./dayFlow";
 import type { TodayMaxHeld } from "./todayMaxHeld";
 
 /** 1 日の値（観測か予報）。v は持っている桁のまま（観測 0.1℃、予報 1℃）。 */
 export interface FlowDay {
+  /** 地点の番号と項目。並びの全部が FlowSource と同じでなければ断る（別の地点・別の項目を混ぜない）。 */
+  station: string;
+  item: FlowItem;
   date: string;
   v: number | null;
   digits: 0 | 1;
@@ -45,6 +49,7 @@ export interface FlowDay {
 }
 
 export interface FlowSource {
+  station: string;
   item: FlowItem;
   baseDate: string;
   /** 日本時間の時（0〜23）。夕方の切り替えに使う。 */
@@ -70,9 +75,11 @@ export function flowEdgeOf(a: FlowDay | undefined, b: FlowDay | undefined, from:
 
 export function flowInputOf(s: FlowSource): FlowInputResult {
   const b = s.baseDate;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(b) || Number.isNaN(Date.parse(b))) return { status: "refused", why: "基準日の形が違う" };
+  if (!isDay(b)) return { status: "refused", why: "基準日の形が違うか、暦に無い日" };
   if (!Number.isInteger(s.hour) || s.hour < 0 || s.hour > 23) return { status: "refused", why: "時刻が 0〜23 の整数でない" };
   const all = [...s.observed, s.today, s.todayFc, s.tomorrowFc].filter((d): d is FlowDay => d != null);
+  const other = all.find((d) => d.station !== s.station || d.item !== s.item);
+  if (other) return { status: "refused", why: `${other.date} の値が別の地点か別の項目（${other.station}・${other.item}）` };
   const badDigits = all.find((d) => d.v != null && Number.isFinite(d.v) && roundJma(d.v, d.digits) !== d.v);
   if (badDigits) return { status: "refused", why: `${badDigits.date} の値 ${badDigits.v} が桁の印（${badDigits.digits}）と合わない` };
   const t1 = addDays(b, 1);
@@ -124,9 +131,11 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
 /** 夕方に今日の観測がそろっていないときの今日→明日：今日の観測と比べられないので分からない（予報どうしに戻さない）。 */
 const lateTomorrow = (from: string, to: string): FlowEdge => ({ from, to, d: null, basis: "forecast", why: `今日の観測が ${TODAY_SETTLED_HOUR} 時までそろっていないので、明日の予報と比べられない` });
 
-/** 今日の予報 → 明日の予報（同じ発表どうし）。発表が違えば分からない。 */
+/** 今日の予報 → 明日の予報（同じ発表どうし）。発表が違う・どちらかの発表の時刻が無ければ分からない。 */
 function tomorrowEdge(a: FlowDay | undefined, c: FlowDay | undefined, from: string, to: string): FlowEdge {
   const e = flowEdgeOf(a, c, from, to, "forecast");
-  if (a?.issuedAt != null && c?.issuedAt != null && a.issuedAt !== c.issuedAt) return { ...e, d: null, why: "今日と明日の予報の発表が違う" };
+  if (e.d == null) return e;
+  if (a?.issuedAt == null || c?.issuedAt == null) return { ...e, d: null, why: "今日か明日の予報の発表の時刻が無い（同じ発表か確かめられない）" };
+  if (a.issuedAt !== c.issuedAt) return { ...e, d: null, why: "今日と明日の予報の発表が違う" };
   return e;
 }

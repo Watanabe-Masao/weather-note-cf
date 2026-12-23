@@ -40,7 +40,7 @@
 //   限界：差の知り方が違うつなぎ（観測どうしと予報どうし）も 1 本の並びにする（向きだけを使い、差の数は比べない）。
 //     数を言葉にするのは、同じ知り方どうしのつなぎだけ（言葉の側の決まり）。
 import { roundJma } from "../numbers";
-import { addDays } from "../dates";
+import { addDays, isDay } from "../dates";
 import { type Grounds, type GroundsId, groundsOf } from "./grounds";
 import type { TodayMaxHeld } from "./todayMaxHeld";
 import { WORD_BOUNDS } from "../wpe/ledger";
@@ -233,6 +233,7 @@ export function flowTrendOf(edges: readonly FlowEdge[], item: FlowItem): FlowTre
  *   そうでなければ昨日まで数え（through yesterday）、予報の部品は今日（昨日の観測→今日の予報）。下がりは日が締まるまで今日を確かめられないので、
  *   いつも昨日まで＋今日の見込みになる（上がりと下がりの扱いがそろう）。
  * 予報を越えた日（todayHeld が held でない）は予報の部品を言わない（ahead は unknown、外部レビュー 1 必須 4・前回の必須 4 と同じ守り）。
+ * ただし今日が出そろったあと（today）の明日は、今日の観測と明日の予報のつなぎなので、この守りを当てない。
  * ahead：null＝予報が渡されていない（無い）、status unknown＝あるが読めない・使わない（わけ why）。2 つを分けて返す（勧め 5）。
  * 答えは基準日・最後の観測の日・値の質（速報を含むか）を持つ（必須 7）。日が変わったら、呼ぶ側は前の答えを出さない。
  * 確かさは観測の部品と予報の部品で別（勧め 2）。台帳の番号（GROUNDS の id）を指し、研究の場所は台帳だけが持つ（勧め 6）。
@@ -283,7 +284,7 @@ export function flowSayOf(i: FlowSayInput): FlowSay {
   const b = i.baseDate;
   const base = { item: i.item, baseDate: b, grounds: { seen: groundsOf(RUN_ID), ahead: groundsOf(AHEAD_ID) }, groundsIds: { seen: RUN_ID, ahead: AHEAD_ID } };
   const refused = (why: string): FlowSay => ({ status: "refused", why, seen: null, ahead: null, relation: null, ...base });
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(b) || Number.isNaN(Date.parse(b))) return refused("基準日の形が違う");
+  if (!isDay(b)) return refused("基準日の形が違うか、暦に無い日");
   const y = addDays(b, -1);
   const past = i.past.slice(-FLOW_LOOKBACK);
   if (!continuous(past)) return refused("観測のつなぎが 1 日ずつ続いていない");
@@ -323,7 +324,8 @@ export function flowSayOf(i: FlowSayInput): FlowSay {
   let ahead: FlowAhead | null = null;
   if (fc) {
     const dir = flowDirOf(fc);
-    if (i.todayHeld !== "held") ahead = { day, status: "unknown", why: i.todayHeld === "exceeded" ? "今日の観測が今日の予報を越えた" : "今日の予報と観測を照らせない" };
+    // 出そろった今日のあとの明日は、今日の観測と比べる（flowInput.ts、12/24 渡辺さん）ので、今日の予報を越えたかは響かない
+    if (i.todayHeld !== "held" && !settled) ahead = { day, status: "unknown", why: i.todayHeld === "exceeded" ? "今日の観測が今日の予報を越えた" : "今日の予報と観測を照らせない" };
     else if (dir === "unknown") ahead = { day, status: "unknown", why: fc.why ?? "予報の向きが決まらない" };
     // 今日ここまでの観測がもう向きを示しているのに、今日の予報の向きが違う（再レビュー必須 1 の 2 行目：もう上がっているのに「今日も下がる」）
     else if (day === "today" && (soFarDir === "up" || soFarDir === "down") && dir !== soFarDir) ahead = { day, status: "unknown", why: "今日ここまでの観測と今日の予報の向きが違う" };
