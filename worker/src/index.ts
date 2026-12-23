@@ -43,7 +43,7 @@ import { checkOpenMonth } from "./dailyGaps";
 import { saveRecentDays } from "./dailyRecent";
 import { collectDailyHistory, seasonHistoryOf } from "./dailyHistory";
 import { collectNormals, normalsOf } from "./normals";
-import { health, markStart, timed } from "./health";
+import { health, keepError, markStart, timed } from "./health";
 import { claimHealthWatch, watchHealth } from "./healthWatch";
 import { claimWeeklyAudit, runWeeklyAudit } from "./weeklyAudit";
 import { copyOffsite } from "./offsite";
@@ -371,8 +371,9 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
     }
 
     // Worker が決めた今日の札（いまは空）。出口（cardDoor.ts）の答えをそのまま返す：ここで札や文を書かない・開かない（test/layers の card.route）。
+    // 作れなかった札は、その札だけを出さず、エラーの記録に残す。
     case "/api/today-cards":
-      return cardReply({ today: dayOf(today), station: stationIdOf(findStation(q.get("station")).blockNo)! });
+      return cardReply({ today: dayOf(today), station: stationIdOf(findStation(q.get("station")).blockNo)! }, (why) => db && waitUntil(keepError(db, "card:today", why)));
     case "/api/sun": {
       const station = findStation(q.get("station"));
       const day = q.get("date");

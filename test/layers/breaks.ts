@@ -995,7 +995,7 @@ export const BREAKS: readonly Break[] = [
     how: "出口で線を引く",
     rules: ["card.reads"],
     edits: [
-      { file: "worker/src/cardDoor.ts", find: "cards: cards.map((c)", put: "cards: cards.filter((c) => c.more.length > 1).map((c)" },
+      { file: "worker/src/cardDoor.ts", find: "makers.flatMap((make)", put: "makers.filter((m) => m.length > 1).flatMap((make)" },
     ],
   },
   {
@@ -1356,7 +1356,7 @@ export const BREAKS: readonly Break[] = [
     how: "index.ts が、札の道で手書きの札を返す",
     rules: ["card.route"],
     edits: [
-      { file: "worker/src/index.ts", find: "      return cardReply({ today: dayOf(today), station: stationIdOf(findStation(q.get(\"station\")).blockNo)! });", put: "      return Response.json({ cards: [{ card: \"maxFlow\", main: \"Cold\", more: [] }] });" },
+      { file: "worker/src/index.ts", find: "      return cardReply({ today: dayOf(today), station: stationIdOf(findStation(q.get(\"station\")).blockNo)! }, (why) => db && waitUntil(keepError(db, \"card:today\", why)));", put: "      return Response.json({ cards: [{ card: \"maxFlow\", main: \"Cold\", more: [] }] });" },
     ],
   },
   {
@@ -1455,7 +1455,7 @@ export const BREAKS: readonly Break[] = [
     how: "一覧が、最高の札の名前で冬至の文を組む",
     rules: ["card.ledger"],
     edits: [
-      { file: "worker/src/cards/today.ts", find: "export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];", put: "import { solsticeState } from \"../../../shared/claims/cardStates\";\nimport { solsticeSaid } from \"../../../shared/words/solstice\";\nexport const todayCards = (f: CardFacts): readonly SaidCard[] => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? [] : [{ card: \"maxFlow\", main, more: [] }];\n};" },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [];", put: "import { solsticeState } from \"../../../shared/claims/cardStates\";\nimport { solsticeSaid } from \"../../../shared/words/solstice\";\nexport const todayCards: readonly CardMaker[] = [(f) => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? null : { card: \"maxFlow\", main, more: [] };\n}];" },
     ],
   },
   {
@@ -1463,7 +1463,7 @@ export const BREAKS: readonly Break[] = [
     how: "一覧が、札の名前を付け替えて並べる",
     rules: ["card.ledger"],
     edits: [
-      { file: "worker/src/cards/today.ts", find: "export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];", put: "import { zz } from \"./zz\";\nexport const todayCards = (facts: CardFacts): readonly SaidCard[] => [zz(facts)].flatMap((c) => (c === null ? [] : [{ ...c, card: \"maxFlow\" }]));" },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [];", put: "import { zz } from \"./zz\";\nexport const todayCards: readonly CardMaker[] = [(f) => {\n  const c = zz(f);\n  return c === null ? null : { ...c, card: \"maxFlow\" };\n}];" },
     ],
   },
   {
@@ -1643,6 +1643,46 @@ export const BREAKS: readonly Break[] = [
       { file: "shared/weight/seasonTemp.ts", after: "\nexport const zzNow = () => Date.now();\n" },
     ],
   },
+  {
+    id: "N61",
+    how: "出口が、続きの多い札だけを返す",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "return c === null ? []", put: "return c === null || c.more.length > 1 ? []" },
+    ],
+  },
+  {
+    id: "N62",
+    how: "出口が、文を途中で切る",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "main: readSaid(c.main)", put: "main: readSaid(c.main).slice(0, 8)" },
+    ],
+  },
+  {
+    id: "N63",
+    how: "出口が、落ちた札のわけを残さない",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "      failed(String(e));\n", put: "" },
+    ],
+  },
+  {
+    id: "N64",
+    how: "札の一覧の型に、データを返す関数を紛れ込ませる",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/card.ts", find: "(facts: CardFacts) => SaidCard | null", put: "(facts: CardFacts, read: (q: string) => string) => SaidCard | null" },
+    ],
+  },
+  {
+    id: "N65",
+    how: "出口が、返事を取り置かせる",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "\"no-store\"", put: "\"max-age=86400\"" },
+    ],
+  },
 ];
 
 /** 決まりを守った変更（見張りが鳴りすぎないかを見る）。どの決まりにも新しい違反を出さないこと。 */
@@ -1696,7 +1736,7 @@ export const SAFE: readonly Omit<Break, "rules">[] = [
     edits: [
       { file: "worker/src/cards/zzSun.ts", create: 'import { solsticeState } from "../../../shared/claims/cardStates";\nimport { solsticeSaid } from "../../../shared/words/solstice";\nimport type { CardFacts, SaidCard } from "./card";\nexport const zzSun = (f: CardFacts): SaidCard | null => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? null : { card: "solstice", main, more: [] };\n};\n' },
       { file: "worker/src/cards/zzTwo.ts", create: 'import type { CardFacts, SaidCard } from "./card";\nexport const zzTwo = (_f: CardFacts): SaidCard | null => null;\n' },
-      { file: "worker/src/cards/today.ts", find: "export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];", put: "import { zzSun } from \"./zzSun\";\nimport { zzTwo } from \"./zzTwo\";\n\nexport const todayCards = (facts: CardFacts): readonly SaidCard[] => [\n  zzSun(facts),\n  zzTwo(facts),\n].flatMap((c) => c ?? []);" },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [];", put: "import { zzSun } from \"./zzSun\";\nimport { zzTwo } from \"./zzTwo\";\n\nexport const todayCards: readonly CardMaker[] = [zzSun, zzTwo];" },
     ],
   },
   {

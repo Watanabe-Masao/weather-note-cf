@@ -4,21 +4,24 @@ import { describe, expect, it } from "vitest";
 import { jstToday } from "../shared/dates";
 import { dayOf, stationIdOf } from "../shared/facts";
 import { say } from "../shared/said";
-import { cardReply, wireOf } from "../worker/src/cardDoor";
+import { cardReply, wireOf, wiresOf } from "../worker/src/cardDoor";
 import { todayCards } from "../src/data/todayCards";
 import worker from "../worker/src/index";
-import type { SaidCard } from "../worker/src/cards/card";
+import type { CardFacts, SaidCard } from "../worker/src/cards/card";
 
 const facts = { today: dayOf("2026-12-24"), station: stationIdOf("47893")! };
 const cold = "明日の朝は冷え込みます";
 const card: SaidCard = { card: "maxFlow", main: say`昨日の最高は${12}℃でした`, more: [say`続きの文`] };
+/** 札が落ちないはずの所で渡す。 */
+const never = (why: string) => {
+  throw new Error(why);
+};
 
 describe("札の返事に入るのは、言葉の層が作った文だけ", () => {
   it("作った文は、書いたとおりに返る", async () => {
-    expect(wireOf(facts, [card])).toEqual({ day: "2026-12-24", station: "47893", cards: [{ card: "maxFlow", main: "昨日の最高は12℃でした", more: ["続きの文"] }] });
-    expect(wireOf(facts, [])).toEqual({ day: "2026-12-24", station: "47893", cards: [] });
+    expect(wireOf(card)).toEqual({ card: "maxFlow", main: "昨日の最高は12℃でした", more: ["続きの文"] });
     // 札はまだ 1 枚も無い。札の道は、出口の答えをそのまま返す
-    const reply = cardReply(facts);
+    const reply = cardReply(facts, never);
     expect(reply.headers.get("cache-control")).toBe("no-store");
     expect(await reply.json()).toEqual({ day: "2026-12-24", station: "47893", cards: [] });
     const r = await worker.fetch(new Request("https://x.test/api/today-cards?station=47893"), {} as never, { waitUntil: () => undefined } as never);
@@ -29,22 +32,40 @@ describe("札の返事に入るのは、言葉の層が作った文だけ", () =
     expect(await todayCards(jstToday(), "47893", real)).toEqual([]);
     await expect(todayCards(jstToday(), "zz", real)).rejects.toThrow("観測地点を選んでください。");
   });
+  it("札 1 枚が作れなくても、ほかの札は順のまま出て、落ちたわけが残る", () => {
+    const broken = new Error("観測の形が違う");
+    const failed: string[] = [];
+    const makers = [
+      () => card,
+      () => {
+        throw broken;
+      },
+      () => null,
+      () => JSON.parse(`{"card":"minFlow","main":"${cold}","more":[]}`) as SaidCard, // 偽の文の札
+      (f: CardFacts): SaidCard => ({ card: "solstice", main: say`${f.today === "2026-12-24" ? 24 : 0}日`, more: [] }),
+    ];
+    expect(wiresOf(facts, makers, (why) => failed.push(why))).toEqual([
+      { card: "maxFlow", main: "昨日の最高は12℃でした", more: ["続きの文"] },
+      { card: "solstice", main: "24日", more: [] },
+    ]);
+    expect(failed).toEqual(["Error: 観測の形が違う", expect.stringMatching(/^TypeError: /)]);
+  });
   it("主文や続きに文字を入れると、型が合わず、偽っても返す前に落ちる", () => {
     // @ts-expect-error 主文がただの文字
-    expect(() => wireOf(facts, [{ ...card, main: cold }])).toThrow(TypeError);
+    expect(() => wireOf({ ...card, main: cold })).toThrow(TypeError);
     // @ts-expect-error 続きがただの文字
-    expect(() => wireOf(facts, [{ ...card, more: [cold] }])).toThrow(TypeError);
-    expect(() => wireOf(facts, JSON.parse(`[{"card":"maxFlow","main":"${cold}","more":[]}]`) as SaidCard[])).toThrow(TypeError);
+    expect(() => wireOf({ ...card, more: [cold] })).toThrow(TypeError);
+    expect(() => wireOf(JSON.parse(`{"card":"maxFlow","main":"${cold}","more":[]}`) as SaidCard)).toThrow(TypeError);
   });
   it("札の名前の所に文を入れても、返す前に落ちる", () => {
     // @ts-expect-error 台帳に無い札
-    expect(() => wireOf(facts, [{ ...card, card: cold }])).toThrow(TypeError);
+    expect(() => wireOf({ ...card, card: cold })).toThrow(TypeError);
   });
   it("札に足した余分な欄は、端末へ出ない", () => {
-    expect(JSON.stringify(wireOf(facts, [Object.assign({ note: cold }, card)]))).not.toContain(cold);
+    expect(JSON.stringify(wireOf(Object.assign({ note: cold }, card)))).not.toContain(cold);
   });
   it("札や文を、出口へ直に渡せない（渡せるのは事実だけ）", () => {
     // @ts-expect-error 札を渡した
-    expect(cardReply([card]).status).toBe(200); // 渡しても、中身は使われない
+    expect(cardReply([card], never).status).toBe(200); // 渡しても、中身は使われない
   });
 });

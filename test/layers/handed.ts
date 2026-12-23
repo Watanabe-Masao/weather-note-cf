@@ -190,8 +190,8 @@ export function keptOpened(w: World): Found[] {
 
 /** ファイルの全文（文と文の間の注釈は入れない。空白はそろえる）。小さな決まった形のファイルを、全文で比べるときに使う。 */
 const wholeOf = (w: World, f: string) => w.visits(f).filter((v) => as(v.up[0]).type === "Program").map((v) => w.src.get(f)!.slice(v.node.start as number, v.node.end as number)).join(" ").replace(/\s+/g, " ");
-/** 一覧が書いてよい形：札のファイルの関数に、受け取った事実をそのまま渡して並べるだけ。ここで札を組んだり、文を入れ替えたりしない。 */
-const LIST = /^export const todayCards = \((_?facts): CardFacts\): readonly SaidCard\[\] => (?:\[\]|\[((?:\w+\(facts\)(?:, )?)+)\]\.flatMap\(\(c\) => c \?\? \[\]\));$/;
+/** 一覧が書いてよい形：札のファイルから読んだ関数の名前を並べるだけ（呼ぶのは出口）。ここで札を組んだり、文を入れ替えたりしない。 */
+const LIST = /^export const todayCards: readonly CardMaker\[\] = \[((?:\w+(?:, )?)*)\];$/;
 function cardList(w: World): Found[] {
   const f = CARD_LIST;
   const bad = (what: string) => [{ file: f, line: 0, what }];
@@ -200,7 +200,7 @@ function cardList(w: World): Found[] {
   const body = wholeOf(w, f).replace(/import (type )?\{[^}]*\} from "[^"]*"; ?/g, "").replace(/,? \]/g, "]").replace(/\[ /g, "[");
   const m = LIST.exec(body);
   if (!m) return bad(`札の関数を並べる形ではない：${body.slice(0, 90)}`);
-  const made = (m[2] ?? "").split(", ").filter(Boolean).map((x) => x.replace(/\(.*/, "").trim());
+  const made = m[1]!.split(", ").filter(Boolean);
   return [
     ...made.filter((x) => !from.has(x)).flatMap((x) => bad(`札のファイルから読んでいない ${x} を並べる`)),
     ...[...from].filter(([, to]) => placeOf(to) !== "card" || [CARD_SHAPE, CARD_LIST].includes(to)).flatMap(([name, to]) => bad(`札のファイルでない ${to} の ${name || "全部"} を読む`)),
@@ -229,16 +229,19 @@ const INDEX = "worker/src/index.ts";
 export const RECEIVER = "src/data/todayCards.ts";
 export const SAID_TEXT = "src/ui/SaidText.tsx";
 /**
- * 受け口と描く部品の全文。小さいので、sw.js の知らせの受け口と同じように、決めた形と丸ごと比べる（文を切る・語を見て札を落とす・足す、のどれも通さない）。
+ * 受け口・描く部品・出口の全文。小さいので、sw.js の知らせの受け口と同じように、決めた形と丸ごと比べる（文を切る・語を見て札を落とす・足す、のどれも通さない）。
  * 動きを変えると決めたら、ここも同じ PR で直す。
  */
 const RECEIVER_TEXT = `import type { CardWire, SaidCard } from "../../shared/cardWire"; import { heard } from "../../shared/said"; import { TODAY_CARDS } from "../../shared/todaySelect"; import { fetchJson } from "./fetchJson"; export async function todayCards(today: string, station: string, fetcher?: typeof fetch): Promise<SaidCard[]> { const got = await fetchJson<CardWire>(\`/api/today-cards?station=\${station}\`, fetcher); if (got.day !== today || got.station !== station) return []; return got.cards.flatMap((c) => { const known = TODAY_CARDS.find((x) => x.id === c.card); return known ? [{ card: known.id, main: heard(c.main), more: c.more.map((s) => heard(s)) }] : []; }); }`;
+/** 札の出口。札や文を足す・落とす・切る・取り置かせる、落ちた札を黙って消す、のどれも通さない。 */
+const DOOR = "worker/src/cardDoor.ts";
+const DOOR_TEXT = `import type { CardWire } from "../../shared/cardWire"; import { readSaid } from "../../shared/said"; import { TODAY_CARDS } from "../../shared/todaySelect"; import type { CardFacts, CardMaker, SaidCard } from "./cards/card"; import { todayCards } from "./cards/today"; const IDS: ReadonlySet<string> = new Set(TODAY_CARDS.map((c) => c.id)); export const wireOf = (c: SaidCard): CardWire["cards"][number] => { if (!IDS.has(c.card)) throw new TypeError("札の台帳に無い札"); return { card: c.card, main: readSaid(c.main), more: c.more.map((s) => readSaid(s)) }; }; export const wiresOf = (facts: CardFacts, makers: readonly CardMaker[], failed: (why: string) => void): CardWire["cards"] => makers.flatMap((make) => { try { const c = make(facts); return c === null ? [] : [wireOf(c)]; } catch (e) { failed(String(e)); return []; } }); export const cardReply = (facts: CardFacts, failed: (why: string) => void): Response => Response.json({ day: facts.today, station: facts.station, cards: wiresOf(facts, todayCards, failed) } satisfies CardWire, { headers: { "cache-control": "no-store" } });`;
 const SAID_TEXT_TEXT = `import { readSaid, type Said } from "../../shared/said"; export const SaidText = ({ said }: { said: Said }) => <>{readSaid(said)}</>;`;
-/** 必須 4：札の道は 1 本。道の名前を書くのは index.ts（出口の答えをそのまま返す）と端末の受け口だけで、受け口と描く部品は決めた全文のとおり。 */
+/** 必須 4：札の道は 1 本。道の名前を書くのは index.ts（出口の答えをそのまま返す）と端末の受け口だけで、受け口・描く部品・出口は決めた全文のとおり。 */
 export function cardRoute(w: World): Found[] {
   const out: Found[] = [];
-  for (const [f, text] of [[RECEIVER, RECEIVER_TEXT], [SAID_TEXT, SAID_TEXT_TEXT]] as const)
-    if (!w.src.has(f) || wholeOf(w, f) !== text) out.push({ file: f, line: 0, what: "札の受け口・描く部品が、決めた全文と違う（test/layers/handed.ts）" });
+  for (const [f, text] of [[RECEIVER, RECEIVER_TEXT], [SAID_TEXT, SAID_TEXT_TEXT], [DOOR, DOOR_TEXT]] as const)
+    if (!w.src.has(f) || wholeOf(w, f) !== text) out.push({ file: f, line: 0, what: "札の受け口・描く部品・出口が、決めた全文と違う（test/layers/handed.ts）" });
   for (const f of w.files(/^(src|shared|worker|public)\//)) {
     const uses = (name: string) => w.visits(f).filter((v) => v.node.type === "Identifier" && v.node.name === name && !inType(v) && !/^(Import|Export)/.test(as(v.up[0]).type ?? ""));
     const add = (v: Visit, what: string) => out.push({ file: f, line: v.line, what: `${what}：${code(w, f, v.up[0] ?? v.node)}` });
