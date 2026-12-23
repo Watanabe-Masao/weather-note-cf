@@ -1,0 +1,151 @@
+// 流れの状態（12/23 渡辺さん「明日上がった場合、上がって更に翌日上がる場合、上がったり下がったりを繰り返している場合、この状態を
+// 適切に管理する必要があります」、骨格の文書 https://claude.ai/artifact/2UVhUf9KmRBcHzt7ufbBCW の「2-2. 流れの状態」、
+// 決めてほしいこと 6 つは 12/23 渡辺さん「おすすめで」）。
+// 札の続きの言葉（さかのぼり・状態の一言・さらに）は、ここが決めた状態を読むだけにする。上がる・さらに上がる・上がったり下がったりの
+// 区別を、文の側でその場ごとに作らない。
+//
+// 意味の契約（数-1）：
+//   入力：1 つの項目（最高気温など）の、隣り合う日のつなぎの並び（古い → 新しい。最後が札の主文のつなぎ、最高の札なら 今日→明日）。
+//     つなぎ 1 つ＝差 d（後の日 − 前の日。呼ぶ側が見せる桁にそろえてから引いた差＝X1 の shownDiff と同じ）と、差の知り方。
+//       bound なし：両側とも値が決まっている（観測どうし・予報どうし・観測と予報）。
+//       atLeast：d はこれ以上（今日ここまでの最高＝下限 から作った差）。atMost：d はこれ以下（今日ここまでの最低＝上限 から）。
+//       d が null：分からない（値が無い・資料不足・確定前で使わない など。わけは why）。
+//     basis：後の日の知り方（observed 観測・soFar 今日ここまで・forecast 予報）。言い方の「見込み」を決める。
+//   つなぎの向き（flowDirOf）：差の大きさが WORD_BOUNDS.nearSame（1℃、shared/wpe/ledger.ts の 1 か所）未満は「ほぼ同じ」（same）、
+//     それ以上は up・down。atLeast は d ≥ 線 のときだけ up（このあと上がるかもしれないので down・same とは言わない）、ほかは分からない。
+//     atMost は d ≤ −線 のときだけ down、ほかは分からない。
+//     day.delta（差 0 だけが同じ）とは「同じ」の線が違う：あちらは 1 日の差そのもの、こちらは言葉の「上がる・下がる」の線（決めてほしいこと 4）。
+//   状態（flowStateOf）：最後のつなぎ c、1 つ前 b、2 つ前 a の向き（繰り返すはもっと前も）で、次の 6 つのちょうど 1 つ
+//     （並びの表は docs/day-flow.md、試験 test/data/day-flow.test.ts が作る）。
+//       unknown（分からない）：c か b が分からない。
+//       flat（横ばい）：c がほぼ同じ。
+//       start（動き出す）：b がほぼ同じで、c に向きがある。
+//       run（続く）：b と c が同じ向き。n＝その向きが確かに続いたつなぎの数（下限、2 以上）。
+//       zigzag（繰り返す）：向きのあるつなぎが ZIGZAG_MIN（4 つ＝5 日分）以上、1 つごとに逆を向いて続いた。n＝交互が続いたつなぎの数。
+//         （12/23 外部レビュー 13：3 つの交互は上がっている途中でも出る＝9.5→13.2→11.5→16.7℃。差し引きの動きの線は見本で決める、まだ無い）
+//       turn（変わる）：b と c が逆向きで、交互が ZIGZAG_MIN に満たない。before＝c の前に b の向きが続いた数（下限）。
+//     数はさかのぼって数える（runBack と同じ芯：分からないつなぎで止め、止まった所が確かな反対でなければ exact でない＝「以上」）。
+//     さかのぼるのは FLOW_LOOKBACK（7 つ）まで（決めてほしいこと 5：「1 週間続けて」まで言える。それより前は渡さない＝数えは下限）。
+//   今日の値の持ち方（12/23 外部レビュー 8）：昨日→今日のつなぎは今日ここまでの値（下限・上限）でよいが、今日→明日のつなぎは
+//     予報どうし（X1 の明日と今日）で作る。今日ここまでの値で今日→明日を作ると「これ以下」になり、分かることが増えたのに
+//     「分からない」に落ちる。観測が今日の予報を越えたあとの今日→明日は、呼ぶ側の決まり（予報を越えたら主文を替える）に任せる。
+//   数の分け方（12/23 外部レビュー 9）：さかのぼった数のうち、観測（今日ここまでを含む）で確かめたつなぎの数 seen と、予報の
+//     つなぎの数 ahead を分けて返す。「2 日続けて上がり、明日も上がる見込み」のように、予報の分を「上がった」の数に入れない。
+//   状態は保存しない：日が進んだとき・予報が変わったときは、そのときの並びから計算し直す（1 日ずれた並びの状態が、その日の状態）。
+//   3 つの場合：そろったとき → 6 つのどれか。欠けがあるとき → 数は下限（exact: false）、最後か 1 つ前が欠けていれば unknown。
+//     足りないとき（つなぎが 1 つも無い）→ unknown。
+//   限界：差の知り方が違うつなぎ（観測どうしと予報どうし）も 1 本の並びにする（向きだけを使い、差の数は比べない）。
+//     数を言葉にするのは、同じ知り方どうしのつなぎだけ（言葉の側の決まり）。
+import { WORD_BOUNDS } from "../wpe/ledger";
+import { runBack } from "../wpe/ops/runBack";
+
+export type FlowBasis = "observed" | "soFar" | "forecast";
+export type FlowDir = "up" | "down" | "same" | "unknown";
+
+/** 隣り合う 2 日のつなぎ（from の日 → to の日）。d は後の日 − 前の日（見せる桁にそろえてから引いた差）。 */
+export interface FlowEdge {
+  from: string;
+  to: string;
+  d: number | null;
+  bound?: "atLeast" | "atMost";
+  basis: FlowBasis;
+  why?: string;
+}
+
+/** さかのぼって数えるつなぎの数の上限（12/23 渡辺さん「おすすめで」：7 日）。 */
+export const FLOW_LOOKBACK = 7;
+
+/** 「繰り返す」と言う交互のつなぎの数の下限（12/23 外部レビュー 13：4 つ＝5 日分。それより短い交互は「変わる」）。 */
+export const ZIGZAG_MIN = 4;
+
+/** 6 つの状態（並びの表 docs/day-flow.md の見出しと、言葉の側の言い方の鍵）。 */
+export const FLOW_STATES = {
+  run: "続く",
+  turn: "変わる",
+  zigzag: "繰り返す",
+  start: "動き出す",
+  flat: "横ばい",
+  unknown: "分からない",
+} as const;
+export type FlowStateKey = keyof typeof FLOW_STATES;
+
+type Way = "up" | "down";
+/** さかのぼった数。exact でなければ下限（「以上」）。 */
+export interface FlowCount {
+  n: number;
+  exact: boolean;
+}
+
+export type FlowState =
+  | { state: "unknown"; at: "last" | "prev" | "none" }
+  | ({ state: "flat" } & FlowCount)
+  | { state: "start"; dir: Way }
+  | ({ state: "run"; dir: Way } & FlowCount)
+  | ({ state: "zigzag"; dir: Way } & FlowCount)
+  | { state: "turn"; dir: Way; before: FlowCount };
+
+/** つなぎの向き（契約の「つなぎの向き」）。 */
+export function flowDirOf(e: Pick<FlowEdge, "d" | "bound">): FlowDir {
+  const line = WORD_BOUNDS.nearSame;
+  if (e.d == null || !Number.isFinite(e.d)) return "unknown";
+  if (e.bound === "atLeast") return e.d >= line ? "up" : "unknown";
+  if (e.bound === "atMost") return e.d <= -line ? "down" : "unknown";
+  return Math.abs(e.d) < line ? "same" : e.d > 0 ? "up" : "down";
+}
+
+/** 並びの終わりからさかのぼって、want の向きが続いた数（runBack：分からない向きで止まり、確かな別の向きなら exact）。 */
+const countBack = (dirs: readonly FlowDir[], want: FlowDir): FlowCount => {
+  const r = runBack(dirs.map((d, i) => ({ t: String(i), state: d === "unknown" ? null : d === want })));
+  return { n: r.n, exact: r.exact };
+};
+
+/** 交互が続いた数（終わりから、向きのあるつなぎが 1 つごとに逆を向く間）。始まりか、分からない・ほぼ同じ・同じ向きで止まる。 */
+const alternateBack = (dirs: readonly FlowDir[]): FlowCount => {
+  let n = 1;
+  for (let i = dirs.length - 2; i >= 0; i--) {
+    const d = dirs[i]!;
+    if ((d === "up" || d === "down") && d !== dirs[i + 1]) n++;
+    else return { n, exact: d !== "unknown" };
+  }
+  return { n, exact: false };
+};
+
+/**
+ * 向きの並び（古い → 新しい。最後が主文のつなぎ）から状態を 1 つ。並びは FLOW_LOOKBACK までの長さを読む（それより前は見ない）。
+ * 64 通り（a・b・c がそれぞれ 4 つ）のどれにも、ちょうど 1 つの状態を返す（試験が表で見張る）。
+ */
+export function flowStateOfDirs(all: readonly FlowDir[]): FlowState {
+  const dirs = all.slice(-FLOW_LOOKBACK);
+  const c = dirs.at(-1);
+  const b = dirs.at(-2);
+  const a = dirs.at(-3);
+  if (c == null) return { state: "unknown", at: "none" };
+  if (c === "unknown") return { state: "unknown", at: "last" };
+  if (c === "same") return { state: "flat", ...countBack(dirs, "same") };
+  if (b == null || b === "unknown") return { state: "unknown", at: "prev" };
+  if (b === "same") return { state: "start", dir: c };
+  if (b === c) return { state: "run", dir: c, ...countBack(dirs, c) };
+  if (a === c) {
+    const z = alternateBack(dirs);
+    if (z.n >= ZIGZAG_MIN) return { state: "zigzag", dir: c, ...z };
+  }
+  return { state: "turn", dir: c, before: countBack(dirs.slice(0, -1), b) };
+}
+
+/** さかのぼった数の内訳：観測（今日ここまでを含む）で確かめたつなぎ seen と、予報のつなぎ ahead。 */
+export interface FlowSplit {
+  seen: number;
+  ahead: number;
+}
+
+/** つなぎの並びから状態（向きは flowDirOf）。forecast は状態の数えに予報の日が入るか（言葉の「見込み」）、split はその内訳。 */
+export function flowStateOf(edges: readonly FlowEdge[]): { state: FlowState; dirs: FlowDir[]; forecast: boolean; split: FlowSplit } {
+  const tail = edges.slice(-FLOW_LOOKBACK);
+  for (let i = 1; i < tail.length; i++) if (tail[i - 1]!.to !== tail[i]!.from) throw new Error(`流れの状態：つなぎが続いていない ${tail[i - 1]!.to}→${tail[i]!.from}`);
+  const dirs = tail.map(flowDirOf);
+  const state = flowStateOfDirs(dirs);
+  const span = state.state === "run" || state.state === "zigzag" || state.state === "flat" ? state.n : state.state === "turn" ? state.before.n + 1 : state.state === "start" ? 2 : 0;
+  const counted = tail.slice(tail.length - span);
+  const ahead = counted.filter((e) => e.basis === "forecast").length;
+  return { state, dirs, forecast: ahead > 0, split: { seen: counted.length - ahead, ahead } };
+}

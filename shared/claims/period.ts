@@ -11,6 +11,8 @@ import { checkedPlan, type ComparePlan } from "./plan";
 import { rulesOf } from "./rules";
 import { CLAIM_DIGITS, type Claim, type ClaimKey, type ClaimSet, type Direction, type Partner } from "./types";
 
+export { claimKeyText } from "./keyText";
+
 /** 期間の集計の片側（MonthStats の要るところだけ）。 */
 export interface PeriodSide {
   rain: number | null;
@@ -72,18 +74,6 @@ export function setOf(days: readonly string[], bands?: Iterable<string> | null):
   const unknown = b.find((x) => !BAND_IDS.has(x));
   if (unknown != null) throw new Error(`集まり：知らない時間帯 ${unknown}`);
   return { from, to, ...(runs.length > 1 ? { days: runs.join(",") } : {}), ...(b.length ? { bands: b.join("+") } : {}) };
-}
-
-const setText = (sp: ClaimSet) => [`${sp.from}..${sp.to}`, sp.days ?? "", sp.bands ?? ""].join("|");
-
-/**
- * 鍵を 1 本の文字にする（同じ鍵＝同じ文字）。食い違い 0 を鍵で確かめるときの比べ方。書式の版 v3（12/15 意味の鍵の再審査 MK-07）：
- * 差は相手の集まりと比べ方を持ち、定義は版つき、最後に決まりの版（rules）。前の書式（v1・v2）の文字とは比べない（まだ保存していない）。
- */
-export function claimKeyText(k: ClaimKey): string {
-  const tail = k.side === "diff" ? [setText(k.against), k.partner] : ["", ""];
-  // 1〜T 時の T（X1）は、持つ鍵だけ最後に足す（持たない鍵の文字は v3 のまま変わらない）。
-  return ["v3", k.place, k.item, k.grain, setText(k.span), k.side, ...tail, `${k.def}@${k.rev}`, k.rules, ...(k.upTo === undefined ? [] : [`T${k.upTo}`])].join("|");
 }
 
 /** 期間の主張の決まり：比べ方の計画はいつも、時間帯の決まりは帯を選んだときだけ。 */

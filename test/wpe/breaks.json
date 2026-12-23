@@ -105,10 +105,10 @@
     },
     {
       "id": "D-P7-03",
-      "kind": "資料不足を月の集計に混ぜる",
-      "file": "src/ui/MonthReview.tsx",
-      "from": "(isInsufficient(r, k) ? null : num(r?.[k]))",
-      "to": "num(r?.[k])",
+      "kind": "資料不足を月の集計に混ぜる（値の品質の印を系列へ渡さない。12/23：守りが画面の式から系列と演算の入口へ移った）",
+      "file": "shared/wpe/series.ts",
+      "from": "q: row.quality?.[key] ?? \"normal\", src",
+      "to": "q: \"normal\", src",
       "tests": [
         "test/data/m6-break-ui.test.ts"
       ],
@@ -486,8 +486,8 @@
       "id": "P4a-3",
       "kind": "画面で雨の日の閾値を直書きに戻す",
       "file": "src/ui/MonthReview.tsx",
-      "from": "rainDays: vals(\"rain\").filter((v) => meets(TH.rainDay, v)).length,",
-      "to": "rainDays: vals(\"rain\").filter((v) => v >= 1).length,",
+      "from": "    rainDays: count(\"period.rainDays\", \"rainDays\"),",
+      "to": "    rainDays: ((k: string) => rows.flatMap((r) => num(r?.[k]) ?? []))(\"rain\").filter((v) => v >= 1).length,",
       "tests": [
         "test/wpe/m6-break.test.ts"
       ],
@@ -495,20 +495,20 @@
     },
     {
       "id": "P4b-1",
-      "kind": "日の画面で「雨あり」の判定を直書きに戻す（rain > 0）",
-      "file": "src/ui/DayGlance.tsx",
-      "from": "meets(TH.dayRainAny, rain) ? \"雨あり\"",
-      "to": "rain > 0 ? \"雨あり\"",
+      "kind": "ひと目の札の言葉で「雨あり」の判定を直書きに戻す（rain > 0）",
+      "file": "src/claimWords.ts",
+      "from": "  return meets(TH.dayRainAny, v) ? \"雨あり\"",
+      "to": "  const rain = v;\n  return rain > 0 ? \"雨あり\"",
       "tests": [
         "test/wpe/thresholds-watch.test.ts"
       ],
-      "expect": "増えた場所"
+      "expect": "一覧に無い場所"
     },
     {
       "id": "P4b-2",
       "kind": "閾値でない比べの理由を消す（理由の無い not-threshold）",
       "file": "test/wpe/threshold-sites.json",
-      "from": "\"why\": \"符号の書き方（0 以上なら「+」を付ける）\"",
+      "from": "\"why\": \"有効な値の守り（0 より大きい値だけで比を出す）\"",
       "to": "\"why\": \"\"",
       "tests": [
         "test/wpe/thresholds-watch.test.ts"
@@ -541,8 +541,8 @@
       "id": "P5a",
       "kind": "月の概要の雨の合計を、画面で計算し直す（集計の入口を通らない）",
       "file": "src/ui/MonthReview.tsx",
-      "from": "    rain: agg(\"period.rainTotal\"),",
-      "to": "    rain: sum(vals(\"rain\")),",
+      "from": "    rain: agg(\"period.rainTotal\", \"rain\"),",
+      "to": "    rain: rows.reduce((t, r) => t + (num(r?.rain) ?? 0), 0),",
       "tests": [
         "test/wpe/calc-sites.test.ts"
       ],
@@ -550,19 +550,19 @@
     },
     {
       "id": "P5b",
-      "kind": "月の報告で資料不足の値を外さない（DS-10 を破る）",
+      "kind": "月の報告の寒暖差の日数で、資料不足の値を外さない（DS-10 を破る）",
       "file": "src/ui/MonthReview.tsx",
       "from": "  const val = (r: WeatherRow | null, k: string) => (isInsufficient(r, k) ? null : num(r?.[k]));",
       "to": "  const val = (r: WeatherRow | null, k: string) => num(r?.[k]);",
       "tests": [
         "test/data/month-report.test.ts"
       ],
-      "expect": "資料不足"
+      "expect": "寒暖差の日数は、資料不足"
     },
     {
       "id": "P5c-1a",
       "kind": "下限の値を差に使う（印を見ない）",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/monthWire.ts",
       "from": "export const cmpOf = (s: MonthStats, k: StatKey): number | null => (s.q[k]?.lower || s.q[k]?.over ? null : (s[k] as number | null));",
       "to": "export const cmpOf = (s: MonthStats, k: StatKey): number | null => s[k] as number | null;",
       "tests": [
@@ -574,8 +574,8 @@
       "id": "P5c-1b",
       "kind": "下限 0 を「少なくとも 0」と言う（無かったと読める）",
       "file": "src/ui/MonthReview.tsx",
-      "from": "if (s.q[k]?.lower) return v === 0 ? \"—\" : `少なくとも ${formatNumber(v, digits)}${unit}`;",
-      "to": "if (s.q[k]?.lower) return `少なくとも ${formatNumber(v, digits)}${unit}`;",
+      "from": "  if (s.q[k]?.lower) return v === 0 ? \"—\" : `",
+      "to": "  if (s.q[k]?.lower) return `",
       "tests": [
         "test/data/month-marks.test.ts"
       ],
@@ -585,8 +585,8 @@
       "id": "P5c-1c",
       "kind": "前年同曜日がそろっていないのに日数を言う（0 日と言う）",
       "file": "src/ui/MonthReview.tsx",
-      "from": "const prevDays = (n: number, k: string, lead: string, tail = \"\") => (whole(rowsB, k) ? `${lead}${n}日${tail}` : \"\");",
-      "to": "const prevDays = (n: number, k: string, lead: string, tail = \"\") => `${lead}${n}日${tail}`;",
+      "from": "(counted(moB, k) ? `${lead}${moB[k]}日${tail}` : \"\");",
+      "to": "`${lead}${moB[k]}日${tail}`;",
       "tests": [
         "test/data/month-report.test.ts"
       ],
@@ -595,7 +595,7 @@
     {
       "id": "P5c-1d",
       "kind": "選んだ日々の間の日を欠けと数える（土曜日だけで「資料不足」）",
-      "file": "shared/wpe/public.ts",
+      "file": "shared/wpe/publicPeriod.ts",
       "from": "seriesOfDayRows(m.var, rows, frame, { where, dates: days.map((d) => d.date) })",
       "to": "seriesOfDayRows(m.var, rows, frame, { where })",
       "tests": [
@@ -606,7 +606,7 @@
     {
       "id": "P5c-2a",
       "kind": "組をそろえずに差を出す（片側だけの日の相手の値が差に入る）",
-      "file": "shared/wpe/public.ts",
+      "file": "shared/wpe/publicPeriod.ts",
       "from": "const masked = (s: Series): Series => ({ ...s, points: s.points.map((p, i) => (paired[i] ? p : { t: p.t, val: { none: \"undetermined\" as const } })) });",
       "to": "const masked = (s: Series): Series => s;",
       "tests": [
@@ -617,7 +617,7 @@
     {
       "id": "P5c-2b",
       "kind": "欠けた組が 10% を超えても差を出す",
-      "file": "shared/wpe/public.ts",
+      "file": "shared/wpe/publicPeriod.ts",
       "from": "if (expected - pairs > allowedMissing(expected, PAIR_DAYS.maxMissingShare) || pairs < PAIR_DAYS.minDays)",
       "to": "if (pairs < PAIR_DAYS.minDays)",
       "tests": [
@@ -629,7 +629,7 @@
       "id": "P5c-2c",
       "kind": "組が欠けているのに「N 日で比べて」を添えない",
       "file": "src/ui/MonthReview.tsx",
-      "from": "${pair && pair.pairs < pair.expected ? `（${pair.pairs}日で）` : \"\"}",
+      "from": "${pair && pair.pairs < pair.expected ? `（${pairDaysText(pair)}）` : \"\"}",
       "to": "",
       "tests": [
         "test/data/month-marks.test.ts"
@@ -639,7 +639,7 @@
     {
       "id": "P5c-2d",
       "kind": "両側を 1 回で確かめる（前年の側の取得の時刻を今の側に当てて断る）",
-      "file": "shared/wpe/public.ts",
+      "file": "shared/wpe/publicPeriod.ts",
       "from": "const answer = ask(sa);\n  if (!answer.ok) return { answer };\n  const answerB = ask(sb);\n  if (!answerB.ok) return { answer: answerB };",
       "to": "const answer = checkUse(m.op, { channel: \"public\", dataUse: \"past-observed\", claimUse: \"fact\", inputs: [sa, sb], params, ...req });\n  if (!answer.ok) return { answer };",
       "tests": [
@@ -684,7 +684,7 @@
       "id": "R-M01a",
       "kind": "雨の値がそろっていないのに「雨の日はなかった」と言う",
       "file": "src/ui/MonthReview.tsx",
-      "from": "        whole(rows, \"rain\")\n          ? wet.n",
+      "from": "        wet.exact && rainKnown > 0\n          ? wet.n",
       "to": "        true\n          ? wet.n",
       "tests": [
         "test/data/month-report.test.ts"
@@ -748,21 +748,32 @@
     },
     {
       "id": "R-P01",
-      "kind": "途中の月・選んだ日でも、雨がいちばん多かった旬を言う",
+      "kind": "途中の月でも、雨がいちばん多かった旬を言う（月の終わりまで来たかを見ない）",
       "file": "src/ui/MonthReview.tsx",
-      "from": "const wettest = monthDone ?",
-      "to": "const wettest = true ?",
+      "from": "!picked && last != null && addDays(last, 1).slice(5, 7) !== last.slice(5, 7) && days.length",
+      "to": "!picked && last != null && days.length",
       "tests": [
         "test/data/month-report.test.ts"
       ],
-      "expect": "途中の月（12/8 まで）では"
+      "expect": "途中の月（11/25 まで"
+    },
+    {
+      "id": "R-P01b",
+      "kind": "選んだ日だけのレポートでも、雨がいちばん多かった旬を言う",
+      "file": "src/ui/MonthReview.tsx",
+      "from": "const monthDone = !picked && last",
+      "to": "const monthDone = last",
+      "tests": [
+        "test/data/month-report.test.ts"
+      ],
+      "expect": "選んだ日だけのレポート"
     },
     {
       "id": "R-G01",
       "kind": "旬の表の雨の差を、値と違う桁で出す",
       "file": "src/ui/MonthReview.tsx",
-      "from": "<em>{d1(t.rain, t.rainB, 0)}</em>",
-      "to": "<em>{d1(t.rain, t.rainB, 1)}</em>",
+      "from": "const cell = pairCell(t.pr[k], digits);",
+      "to": "const cell = pairCell(t.pr[k], 1);",
       "tests": [
         "test/data/month-report.test.ts"
       ],
@@ -783,8 +794,8 @@
       "id": "R-S01",
       "kind": "時間帯で絞った月で、時間ごとの記録が届く前の日を欠けとして数える",
       "file": "src/ui/MonthReview.tsx",
-      "from": "|| (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)));",
-      "to": "|| false);",
+      "from": "  const loading = days.some((d) => store?.getDay(station, d).state === \"empty\" || (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)));",
+      "to": "  const loading = days.some((d) => store?.getDay(station, d).state === \"empty\");",
       "tests": [
         "test/data/month-hours-loading.test.ts"
       ],
@@ -827,7 +838,7 @@
       "id": "R-B208",
       "kind": "組が欠けた差を、日数を添えずに「±0」と出す",
       "file": "src/ui/MonthReview.tsx",
-      "from": "...(p.pairs < p.expected ? { diffNote: `${p.pairs}日で` } : {})",
+      "from": "...(p.pairs < p.expected ? { diffNote: pairDaysText(p) } : {})",
       "to": "...({})",
       "tests": [
         "test/data/pair-cell.test.ts"
@@ -925,9 +936,9 @@
     {
       "id": "R-GL01",
       "kind": "ひと目の札で、時間ごとの記録の読み込み中・取れなかったを「—」にまとめる（R-01）",
-      "file": "src/ui/DayGlance.tsx",
-      "from": "const hoursShort = (s: OneState): string => (s === \"loading\" ? \"読み込み中\" : s === \"failed\" ? \"取れませんでした\" : \"値なし\");",
-      "to": "const hoursShort = (s: OneState): string => (s ? \"—\" : \"—\");",
+      "file": "src/ui/day/DayTiles.tsx",
+      "from": "none(hoursFieldWord(store, station, date, \"pressure\", today))",
+      "to": "none(\"—\")",
       "tests": [
         "test/data/day-glance-states.test.ts"
       ],
@@ -936,9 +947,9 @@
     {
       "id": "R-ST1",
       "kind": "続いた日数：頭まで続く（始まりの前の日を確かめていない）のに確定にする（R4-14）",
-      "file": "shared/wpe/ops/streak.ts",
-      "from": "const exact = edge != null && unknownDays === 0;",
-      "to": "const exact = unknownDays === 0;",
+      "file": "shared/wpe/ops/runBack.ts",
+      "from": "exact: edge != null && unknownDays === 0 }",
+      "to": "exact: unknownDays === 0 }",
       "tests": [
         "test/wpe/streak.test.ts"
       ],
@@ -947,7 +958,7 @@
     {
       "id": "R-ST2",
       "kind": "続いた日数：分からない日より前の日も確かな日に数える（R4-14）",
-      "file": "shared/wpe/ops/streak.ts",
+      "file": "shared/wpe/ops/runBack.ts",
       "from": "} else if (sure) n++;",
       "to": "} else n++;",
       "tests": [
@@ -958,7 +969,7 @@
     {
       "id": "R-ST3",
       "kind": "続いた日数：結果を変えたのに版を上げない（演算だけの事例の golden が見つける、R4-14）",
-      "file": "shared/wpe/ops/streak.ts",
+      "file": "shared/wpe/ops/runBack.ts",
       "from": "} else if (sure) n++;",
       "to": "} else if (sure && n < 2) n++;",
       "tests": [
@@ -1230,6 +1241,72 @@
         "test/words/rain-shape.test.ts"
       ],
       "expect": "RS13"
+    },
+    {
+      "id": "LS-1",
+      "kind": "今日のページが読む部品（札のフォルダの外）が、台帳に無い言葉を読む（TS11。前はフォルダで見ていて抜けた）",
+      "file": "src/aheadAnswer.ts",
+      "from": "import { addDays } from \"../shared/dates\";",
+      "to": "import { addDays } from \"../shared/dates\";\nexport { MOST_MIN_DAYS } from \"../shared/words/mostKind\";",
+      "tests": [
+        "test/words/today-select.test.ts"
+      ],
+      "expect": "TS11"
+    },
+    {
+      "id": "LS-2",
+      "kind": "画面を足したのに、層の決まりの範囲の区分を書かない",
+      "file": "src/ui/lazyScreens.tsx",
+      "from": "export const Settings = lazy(",
+      "to": "export const Zz = lazy(() => import(\"./StatsFace\").then((m) => ({ default: m.StatsFace as never })));\nexport const Settings = lazy(",
+      "tests": [
+        "test/layers/scope.test.ts"
+      ],
+      "expect": "画面を並べる所"
+    },
+    {
+      "id": "LS-3",
+      "kind": "層の範囲：直に読むファイルだけにして、その先をたどらない",
+      "file": "test/layers/scope.ts",
+      "from": "        stack.push(t);\n",
+      "to": "",
+      "tests": [
+        "test/layers/scope.test.ts"
+      ],
+      "expect": "間に挟んだファイル"
+    },
+    {
+      "id": "LS-4",
+      "kind": "層の範囲：つなぎ目で止まらない（全部の画面が対象になる）",
+      "file": "test/layers/scope.ts",
+      "from": " && !seams.has(t)",
+      "to": "",
+      "tests": [
+        "test/layers/scope.test.ts"
+      ],
+      "expect": "つなぎ目で止まり"
+    },
+    {
+      "id": "LS-5",
+      "kind": "今日のページが、対象外の画面（満月の絵本）の中身を直に読む",
+      "file": "src/aheadAnswer.ts",
+      "from": "import { addDays } from \"../shared/dates\";",
+      "to": "import { addDays } from \"../shared/dates\";\nexport { MoonStory } from \"./ui/MoonStory\";",
+      "tests": [
+        "test/layers/scope.test.ts"
+      ],
+      "expect": "対象外の画面の中身を"
+    },
+    {
+      "id": "LS-6",
+      "kind": "層の範囲：2 つの区分から読まれるファイルを、弱い方の区分にする",
+      "file": "test/layers/scope.ts",
+      "from": "[\"target\", \"later\", \"undecided\", \"outside\"];",
+      "to": "[\"outside\", \"undecided\", \"later\", \"target\"];",
+      "tests": [
+        "test/layers/scope.test.ts"
+      ],
+      "expect": "強い方"
     }
   ]
 }

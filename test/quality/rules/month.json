@@ -1451,7 +1451,7 @@
    "scope": "月・年の雨の主張の鍵（日の主張の鍵は段3 の C で親と合わせる）",
    "canon": {
     "define": "shared/claims/types.ts ClaimKey・ClaimSet・CLAIM_DIGITS",
-    "compute": "shared/claims/period.ts setOf・claimKeyText、shared/claims/plan.ts planOf、shared/wpe/public.ts pairDiffOf（日の順）",
+    "compute": "shared/claims/period.ts setOf・shared/claims/keyText.ts claimKeyText、shared/claims/plan.ts planOf、shared/wpe/public.ts pairDiffOf（日の順）",
     "use": [
      "src/ui/MonthReview.tsx 雨の主張とタイル（data-claim-*）",
      "src/ui/YearReview.tsx 雨の主張"
@@ -1506,7 +1506,7 @@
     {
      "id": "Y11-b",
      "why": "鍵の文字に時間帯を入れない（朝だけと 1 日が同じ鍵）",
-     "file": "shared/claims/period.ts",
+     "file": "shared/claims/keyText.ts",
      "find": "`${sp.from}..${sp.to}`, sp.days ?? \"\", sp.bands ?? \"\"]",
      "replace": "`${sp.from}..${sp.to}`, sp.days ?? \"\", \"\"]",
      "probe": {
@@ -1548,7 +1548,7 @@
     {
      "id": "Y11-d",
      "why": "差の鍵の文字に相手の集まりを入れない（A が同じなら B が違っても同じ鍵。MK-01）",
-     "file": "shared/claims/period.ts",
+     "file": "shared/claims/keyText.ts",
      "find": "k.side === \"diff\" ? [setText(k.against), k.partner]",
      "replace": "k.side === \"diff\" ? [\"||\", k.partner]",
      "probe": {
@@ -1571,7 +1571,7 @@
     {
      "id": "Y11-e",
      "why": "鍵の文字に定義の版を入れない（意味を変えても同じ鍵。MK-07）",
-     "file": "shared/claims/period.ts",
+     "file": "shared/claims/keyText.ts",
      "find": "`${k.def}@${k.rev}`",
      "replace": "k.def",
      "probe": {
@@ -2278,7 +2278,7 @@
     "define": "shared/claims/rules.ts RULE_REV・rulesOf",
     "compute": "src/bandRow.ts、shared/claims/plan.ts、shared/claims/day.ts、src/data/dayClaimOf.ts",
     "use": [
-     "shared/claims/period.ts claimKeyText",
+     "shared/claims/keyText.ts claimKeyText",
      "test/data/rule-versions.json"
     ]
    },
@@ -2347,7 +2347,7 @@
     {
      "id": "Y19-e",
      "why": "鍵の文字から決まりの版を落とす",
-     "file": "shared/claims/period.ts",
+     "file": "shared/claims/keyText.ts",
      "find": "`${k.def}@${k.rev}`, k.rules, ...(",
      "replace": "`${k.def}@${k.rev}`, \"\", ...(",
      "catch": [
