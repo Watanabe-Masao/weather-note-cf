@@ -9,8 +9,8 @@
 
 | 型 | 気温 | 雨・雪 | 日照・日射 | 風・湿度・気圧ほか | 天気・空 | 暦・天文 | 時別（変数を選ぶ） |
 |---|---|---|---|---|---|---|---|
-| 続き | ● `day.run@1`（画面なし） | ● `agg.streak@1`<br>◆ `rainShapeOf`（画面なし）<br>◐ `longestRun` | ◐ `longestRun` | — | — | — | ● `series.features@4` |
-| 傾向 | ◐ `trendOf`（画面なし）<br>◐ `aheadOf`（画面なし）<br>○ 傾向（A24） | — | — | — | — | — | ● `series.features@4` |
+| 続き | ● `day.run@1`（画面なし）<br>◆ `flowStateOf`（画面なし） | ● `agg.streak@1`<br>◆ `rainShapeOf`（画面なし）<br>◐ `longestRun` | ◐ `longestRun` | — | — | — | ● `series.features@4` |
+| 傾向 | ◆ `flowStateOf`（画面なし）<br>◐ `trendOf`（画面なし）<br>◐ `aheadOf`（画面なし）<br>○ 傾向（A24） | — | — | — | — | — | ● `series.features@4` |
 | 出来事 | — | ◆ `rainShapeOf`（画面なし）<br>◐ `summaryLines`<br>○ 今日の雨 | — | ◐ `summaryLines` | — | — | ● `series.features@4`<br>○ このあと |
 | 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◐ `dayMonth`<br>◐ `standoutsOf` | ◆ `rainShapeOf`（画面なし） | — | — | — | — | ● `series.features@4` |
 | 数え・割合・最多 | ● `agg.count@2`<br>◐ `aheadAnswer`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`（画面なし）<br>◐ `WeekDetail` | ● `agg.count@2`<br>◐ `WeekDetail` | ◐ `MonthReview` | ◆ `tallyKinds`（画面なし） | — | — |
@@ -31,6 +31,7 @@
 | ◆ | `shared/claims/seasonTemp.ts#seasonTempClaimOf` | 季節の中の暖かさ（同じ平年の日を逆に引く） | 位置（最近 5 年の幅・平年の段・季節） | — |
 | ◆ | `shared/wpe/publicPeriod.ts#pairDiffOf` | 2 つの期間の差（同じ日をそろえて比べる） | 差 | — |
 | ◆ | `shared/x1/near.ts#nearAll` | 前後の日との比べ（X1、最高気温） | 差 | — |
+| ◆ | `shared/claims/dayFlow.ts#flowStateOf` | 流れの状態（隣り合う日の上がり下がり 3 つから 続く・変わる・繰り返す・動き出す・横ばい・分からない。予報の日も含む。表は docs/day-flow.md） | 続き・傾向 | — |
 | ◆ | `shared/claims/solstice.ts#solsticeClaimOf` | 朝と夕方の折り返し（冬至のころ） | 暦・天文 | — |
 | ◆ | `shared/koyomiSeason.ts#koyomiSeasonOf` | 暦の季節（二十四節気） | 暦・天文 | — |
 | ◆ | `shared/seasonCalendar.ts#seasonOf` | 気象の季節（3 か月） | 暦・天文 | — |
@@ -76,6 +77,7 @@
 | ◆ | `seasonTempClaimOf` | `src/ui/todayAnswer/seasonCard.tsx` |
 | ◆ | `pairDiffOf` | `shared/claims/periodRain.ts`<br>`src/monthWeek.ts`<br>`src/ui/MonthReview.tsx`<br>ほか 1 |
 | ◆ | `nearAll` | `shared/insights/day.ts`<br>`src/ui/nearBars/NearBars.tsx`<br>`src/ui/todayAnswer/maxLines.ts` |
+| ◆ | `flowStateOf` | 画面なし |
 | ◆ | `solsticeClaimOf` | `src/ui/todayAnswer/NearWords.tsx` |
 | ◆ | `koyomiSeasonOf` | `src/koyomi/KoyomiRing.tsx`<br>`src/koyomi/KoyomiSheet.tsx`<br>`src/koyomi/koyomiNow.ts` |
 | ◆ | `seasonOf` | `shared/claims/seasonTemp.ts`<br>`shared/koyomiSeason.ts`<br>`shared/seasonWalk.ts`<br>ほか 4 |
