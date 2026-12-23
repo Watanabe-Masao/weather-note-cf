@@ -92,6 +92,11 @@ describe("並びを作る部品（flowInputOf）", () => {
     expect(say({ hour: 20, today: ob(0, 16.0, { upTo: 20 }), ...fcs })).toBe("5日間連続で最高気温が上がりました。明日も上がる見込みです。");
     // 観測は丸めない：17.4 → 18 は +0.6＝同じくらい（丸めて 17 なら +1＝上がる）
     expect(input({ hour: 20, today: ob(0, 17.4, { upTo: 20 }), ...fcs }).tomorrowFc!.d).toBe(0.6);
+    // 今日の観測に速報の印が付いても（Worker の今日の行はいつも付く）、夕方の「明日」は消えない。印は続きの側に残る（再レビュー 3 回目 必須 1）
+    const p = { hour: 20, today: ob(0, 16.0, { upTo: 20, provisional: true as const }), ...fcs };
+    expect(say(p)).toBe("5日間連続で最高気温が上がりました。明日も上がる見込みです。");
+    expect(flowSayOf(input(p)).seen).toMatchObject({ provisional: true });
+    expect(flowSayOf(input(p)).ahead).toMatchObject({ status: "ok", provisional: false });
     // 今日の観測の速報の印は、明日のつなぎの前の側へ
     expect(input({ hour: 20, today: ob(0, 16.0, { upTo: 20, provisional: true }), ...fcs }).tomorrowFc).toMatchObject({ fromProvisional: true });
     // 発表の違いは、予報どうしを比べないので響かない
