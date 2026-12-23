@@ -44,8 +44,8 @@ describe("見張りが働く（偽の一覧で）", () => {
     expect(stale({ expect: "前の名前" })).toEqual(["Z1：落ちるはずの試験の名前「前の名前」が、走らせる試験に無い"]);
     expect(stale({ expect: "" })).toEqual(["Z1：落ちるはずの試験の名前（expect）が空"]);
   });
-  it("試験の名前は、it・it.fails・it.each・describe の文字から読む（コメントや本文の文字は読まない）", () => {
-    expect(titlesIn("b.test.ts", 'it.fails("甲", () => { expect("乙").toBe(1); }); // it("丙")')).toEqual(["甲"]);
+  it("試験の名前は、it・it.only・it.each・describe の文字から読む（コメントや本文の文字は読まない）", () => {
+    expect(titlesIn("b.test.ts", 'it.only("甲", () => { expect("乙").toBe(1); }); // it("丙")')).toEqual(["甲"]);
   });
   it("名前を表から組み立てる試験は、表の文字も名前の材料として読む（表の行の名前が変われば見つかる）", () => {
     const src = 'const X = [{ name: "弱まる雨" }]; // 強まる雨\nfor (const x of X) it(`例：${x.name}`, () => {});';
