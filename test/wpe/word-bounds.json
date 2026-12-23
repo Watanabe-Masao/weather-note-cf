@@ -24,6 +24,11 @@
   }
  },
  "sunLittle": 1,
- "nearSame": 1,
+ "nearSame": {
+  "run": 1,
+  "word": 1,
+  "week": 1,
+  "hit": 1
+ },
  "trendFlat": 1
 }

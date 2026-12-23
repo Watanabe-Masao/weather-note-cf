@@ -1,5 +1,5 @@
 // 「ほぼ同じ」「ほぼ予報どおり」の線は 1 か所（2026-12-20 渡辺さん「同じの線を 1 か所に」、型×要素の表の順の 2 番目）。
-// 正本：shared/wpe/ledger.ts の WORD_BOUNDS.nearSame（2 つの日の気温の差の大きさがこれ未満なら「ほぼ同じ」）。
+// 正本：shared/wpe/ledger.ts の WORD_BOUNDS.nearSame（2 つの日の気温の差の大きさがこれ未満なら「ほぼ同じ」。意味ごとに run・word・week・hit の 4 つの名前）。
 // 見張り（画面と言葉のファイル src・shared）：
 //   1. コメントの外に「ほぼ同じ」「ほぼ予報どおり」を書くファイルは、WORD_BOUNDS.nearSame を読むか、その線で言葉を作る所
 //      （shared/insights/day.ts・issue.ts の言葉の関数、words.ts の nearSame、流れの状態の材料 FlowSay）から受け取る。自前の線で「ほぼ同じ」と言うと落ちる。
@@ -60,8 +60,26 @@ describe("「ほぼ同じ」の線は 1 か所", () => {
     for (const f of Object.keys(EXCEPT)) expect(writers, f).toContain(f);
   });
 
+  it("意味ごとの名前（12/24 渡辺さん）：続きの線・言葉の線・7 日平均・予報どおりは、それぞれ自分の名前を読む（名前の無い 1 本に戻さない）", () => {
+    const read = (f: string) => readFileSync(join(ROOT, f), "utf8");
+    const USES: Record<string, "run" | "word" | "week" | "hit"> = {
+      "shared/claims/dayFlow.ts": "run",
+      "shared/insights/day.ts": "word",
+      "shared/insights/words.ts": "word",
+      "shared/insights/month.ts": "week",
+      "shared/insights/issue.ts": "hit",
+    };
+    for (const [f, name] of Object.entries(USES)) {
+      const src = read(f);
+      expect(src, f).toContain(`WORD_BOUNDS.nearSame.${name}`);
+      // ほかの意味の名前を読まない（比べるページの線を直して続きの数えが変わる、を防ぐ）
+      for (const other of ["run", "word", "week", "hit"].filter((x) => x !== name)) expect(src.includes(`WORD_BOUNDS.nearSame.${other}`), `${f} が ${other} を読む`).toBe(false);
+    }
+  });
+
   it("線は 1 つ：数は WORD_BOUNDS.nearSame だけで、気づきの表に別の「ほぼ同じ」の数が無い", () => {
-    expect(WORD_BOUNDS.nearSame).toBe(1);
+    // 置き場は 1 か所で、意味ごとに 4 つの名前（12/24 渡辺さん）。数はどれも 1
+    expect(WORD_BOUNDS.nearSame).toEqual({ run: 1, word: 1, week: 1, hit: 1 });
     expect(P.flow).not.toHaveProperty("same");
     expect(P.month).not.toHaveProperty("aheadSame");
     expect(P.issue).not.toHaveProperty("hit");
