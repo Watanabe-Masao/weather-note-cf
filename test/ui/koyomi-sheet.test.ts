@@ -2,11 +2,13 @@
 // 暦のページ（src/koyomi/KoyomiSheet.tsx・KoyomiRing.tsx、12/21）を描いて確かめる。決まりは docs/koyomi.md。
 // 芯は知る楽しさ：上に今日の問いと一年の輪、奥（もっと知る）に物差し・ます・節気。暦の季節には「暦の上では」を付け、気温の数は出さない。
 import { describe, expect, it } from "vitest";
-import { act } from "react";
+import { act, createElement, type ComponentType } from "react";
 import { renderPart } from "../support/renderPart";
 
 // 部品は .tsx なので、型の確かめ（tsc）が JSX を読まない試験の側からは後から読む（comparisons.test.ts と同じ）。
 const KoyomiSheet = (await import(/* @vite-ignore */ `../../src/koyomi/${"KoyomiSheet"}.tsx`)).KoyomiSheet as never;
+const SekkiAskPart = (await import(/* @vite-ignore */ `../../src/koyomi/${"SekkiAskPart"}.tsx`)).SekkiAskPart as ComponentType<{ term: string; today: string }>;
+const { KoyomiPlace } = await import("../../src/koyomi/koyomiPlace");
 const noop = () => {};
 const at = (today: string) => ({ today, station: "47893", placeName: "高知", onClose: noop });
 const note = (body: HTMLElement) => body.querySelector(".float-note")?.textContent ?? "";
@@ -88,6 +90,12 @@ describe("暦のページ", () => {
       (b as HTMLElement).click();
     }, (body) => body.querySelector(".koyomi-door")?.textContent ?? "");
     expect(door).toMatch(/二十四節気　1 番目\s*小寒/);
+    expect(door).not.toContain("の問い"); // 小寒は 8 つの外なので、扉に問いは無い
+    const risshun = renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
+      const b = [...body.querySelectorAll(".koyomi-term-btn")].find((x) => x.querySelector("span")?.textContent === "立春");
+      (b as HTMLElement).click();
+    }, (body) => body.querySelector(".koyomi-door-ask")?.textContent ?? "");
+    expect(risshun).toMatch(/立春の問い\s*立春とほぼ同じ長さの昼は、前にいつあった？\s*答えを見る/);
     const idx = renderPart(KoyomiSheet, at("2026-12-21"), (body) => (body.querySelector(".koyomi-to-threads") as HTMLElement).click(), (body) => body.querySelector(".koyomi-story-sheet")?.textContent ?? "");
     expect(idx).toContain("七十二候の糸");
   });
@@ -127,5 +135,20 @@ describe("暦のページ", () => {
     // 前の節気の候（12/21 鱖魚群）も行と話が出る。12/22 で 72 候すべてに挿絵が入った（行の丸とページの絵）
     const t3 = renderPart(KoyomiSheet, at("2026-12-21"), (body) => row(body)?.click(), (body) => `${body.querySelector(".koyomi-kou-row-art") ? "丸" : ""}|${body.querySelector(".koyomi-story-art") ? "絵" : ""}|${story(body)}`);
     expect(t3).toMatch(/^丸\|絵\|大雪の3つめの候\s*鱖魚群\s*さけのうおむらがる\s*12\/17\s*今日\s*12\/21\s*北の川を上る、鮭の群れ\s*鮭が群がって、川を上るころ。/);
+  });
+  it("節気の扉の中でも、その節気の問いと答えが見られる（12/23 渡辺さん）。答えは次の回の、この地点の日", () => {
+    const at2 = (term: string, today: string) => ({ term, today });
+    const Door = ({ term, today }: { term: string; today: string }) =>
+      createElement(KoyomiPlace.Provider, { value: { station: "47893", placeName: "高知" } }, createElement(SekkiAskPart, { term, today }));
+    const go = (body: HTMLElement) => (body.querySelector(".koyomi-door-ask .koyomi-ask-go") as HTMLElement).click();
+    // 12/21（大雪）から見た立春は 2027/2/4 の回。前の秋でいちばん近い日は立冬のころ
+    expect(renderPart(Door, at2("立春", "2026-12-21"), go)).toMatch(/1[01]\/\d+、立冬のころです。[\s\S]*高知で数えています。立春のあいだは、暦のトップの輪で確かめられます。/);
+    // いま続いている節気は、その回。輪で確かめられると言う
+    expect(renderPart(Door, at2("冬至", "2026-12-23"), go)).toMatch(/日の出がいちばん遅くなるのは 1\/\d+ ごろ[\s\S]*暦のトップの輪で、太陽を動かして確かめられます。/);
+    // 夏至は札幌と那覇の話なので、地点の断りは付けない
+    const g = renderPart(Door, at2("夏至", "2026-12-23"), go);
+    expect(g).toContain("札幌です。");
+    expect(g).not.toContain("高知で数えています");
+    expect(renderPart(Door, at2("小寒", "2026-12-23"))).toBe("");
   });
 });

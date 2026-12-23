@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { ChevronIcon } from "../ui/icons";
 import { BookText } from "./BookText";
+import { SekkiAskPart } from "./SekkiAskPart";
 import { Colophon } from "./Colophon";
 import { Button } from "../ui/kit";
 import { kouIndex, kouSpan, ORDER, wrapKou } from "./kouOrder";
@@ -74,7 +75,7 @@ export function StoryColophon({ note }: { note: KouNote }) {
 }
 
 /** 節気の扉：一年の 24 の点、題と読み、節気の話（候から移した空と季節の話）、その中の 3 つの候への入口。 */
-export function SekkiDoor({ term, all, parts, notes, artOf, onOpen }: { term: string; all: boolean; parts: readonly SekkiPart[]; notes: Readonly<Record<string, KouNote>>; artOf: ArtOf; onOpen: (name: string) => void }) {
+export function SekkiDoor({ term, all, parts, notes, artOf, onOpen, today }: { term: string; all: boolean; parts: readonly SekkiPart[]; notes: Readonly<Record<string, KouNote>>; artOf: ArtOf; onOpen: (name: string) => void; today: string }) {
   const i = TERMS.findIndex((t) => t.term === term);
   // 光の一瞬のある扉は、余韻のあとに仕組みの話をすぐ続けず「続きを読む」に置く。候の入口から話を選んで来たとき（all）は初めから出す。
   const [more, setMore] = useState(all);
@@ -105,6 +106,7 @@ export function SekkiDoor({ term, all, parts, notes, artOf, onOpen }: { term: st
           続きを読む <ChevronIcon dir="right" />
         </Button>
       )}
+      <SekkiAskPart term={term} today={today} />
       <h3 className="koyomi-door-kou">{term}の 3 つの候</h3>
       {TERMS[i].kou.map((n) => (
         <Button key={n} kind="quiet" className="koyomi-door-row" onClick={() => onOpen(n)} disabled={!notes[n]}>
