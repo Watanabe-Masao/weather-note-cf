@@ -112,7 +112,7 @@ describe("流れの状態", () => {
     expect(e.map(flowWeightOf)).toEqual(["clear", "slightUp", "clear"]);
   });
 
-  it("傾向（案 A）：同じつなぎを別の読み方で。5 つで 1℃ 以上の逆が無く、合計 2℃ 以上、その向き 3 つ以上、最後もその向き", () => {
+  it("傾向（読み方 A、根拠 research/flow-trend）：同じつなぎを別の読み方で。5 つで 1℃ 以上の逆が無く、合計 2℃ 以上、その向き 3 つ以上、最後もその向き", () => {
     // 小さな上がりが続き、連続は 0.4℃ で切れても、傾向は上がり
     expect(flowTrendOf(edges([0.5, 0.4, -0.3, 0.6, 0.8]))).toEqual({ trend: "up", sum: 2, forecast: false });
     expect(flowStateOf(edges([0.5, 0.4, -0.3, 0.6, 0.8])).state).toMatchObject({ state: "flat" });
