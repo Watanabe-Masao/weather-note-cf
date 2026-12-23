@@ -3,6 +3,7 @@
 // 言い分け（確定・下限・範囲・符号）は forms で分けず、別の言葉（ID）にして、値の種類と符号はその言葉の条件にする（案 A）。
 // これで、条件を 1 つずつ外す試験（WT-18）が全部の言い分けに届く。
 import { readSaid, type Said, sayForm, type Slot } from "../said";
+import { type OnDay, readState, type Stated } from "../stated";
 import { type FallbackNode, firstSatisfied } from "./fallback";
 import { type Verdict, allOf } from "./verdict";
 
@@ -117,4 +118,11 @@ export function sayOneOf<I>(starts: readonly string[], rules: ReadonlyMap<string
     Object.assign(verdicts, r.verdicts);
   }
   return { kind: "suppressed", tried, verdicts, reason: "成り立つ言葉が無い" };
+}
+
+/** 状態の層が決めた状態から言う（Worker の札が使う入口。言葉のファイルごとの 〜Said が、並びと台帳を決めて呼ぶ）。言えなければ null。 */
+export function sayState<I>(starts: readonly string[], rules: ReadonlyMap<string, WordRule<I>>, state: Stated<OnDay<I>>): Said | null {
+  const { day, of } = readState(state);
+  const r = sayOneOf(starts, rules, of, { baseDate: day });
+  return r.kind === "accepted" ? r.said : null;
 }

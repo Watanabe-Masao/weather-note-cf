@@ -10,20 +10,13 @@
 // - R4-05（同、渡辺さん「成立する事実は表示し、必要に応じて確定前と添える」）：確定前（速報）の値を含む比べは、同じ言葉に「（速報値）」と添える。
 //   前は出さなかった。予報どうしの比べは確定前の印を持たない（持てば言い方が無く断る）。
 import { addDays } from "../dates";
-import type { TodayMaxHeld } from "../claims/todayMaxHeld";
-import { sayNumber, type Slot } from "../said";
-import type { NearState } from "../x1/state";
-import type { Condition, FormKey, WordRule } from "./rule";
+import { type Said, sayNumber, type Slot } from "../said";
+import type { MaxNearState } from "../x1/state";
+import type { OnDay, Stated } from "../stated";
+import { type Condition, type FormKey, sayState, type WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
-export type MaxNearInput = NearState & {
-  /**
-   * 明日と今日の比べだけが読む：今日の最高の予報が、今日ここまでの観測に越えられていないか（shared/claims/todayMaxHeld.ts）。
-   * 越えたあとは、今日の側の予報が事実とずれるので「明日は今日より…の予報」と言わない（12/23 外部レビュー 必須 4、DS-06）。
-   * 渡さなければ不明で、言わない。
-   */
-  todayHeld?: TodayMaxHeld;
-};
+export type MaxNearInput = MaxNearState;
 
 type Pair = "todayVsYesterday" | "tomorrowVsToday" | "pastPair";
 const yes = (b: boolean): Verdict => (b ? "satisfied" : "violated");
@@ -102,3 +95,7 @@ export const MAX_NEAR: readonly WordRule<MaxNearInput>[] = [
   rule("temp.max.pastPair.same", "pastPair", "=", "昨日の最高気温は、一昨日と同じだった"),
 ];
 export const MAX_NEAR_BY_ID: ReadonlyMap<string, WordRule<MaxNearInput>> = new Map(MAX_NEAR.map((r) => [r.id, r]));
+const MAX_NEAR_IDS = MAX_NEAR.map((r) => r.id);
+
+/** Worker の札の文：最高気温の 2 日の比べ（どの 2 日かは状態が決めている）。 */
+export const maxNearSaid = (s: Stated<OnDay<MaxNearInput>>): Said | null => sayState(MAX_NEAR_IDS, MAX_NEAR_BY_ID, s);

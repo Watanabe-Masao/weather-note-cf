@@ -9,7 +9,9 @@
 // 等しい値（去年の端と同じ）は言わない（主張の low・high）。
 import { formatNumber } from "../numbers";
 import type { LastYearMaxClaim } from "../claims/lastYearMax";
-import type { Condition, FormKey, WordRule } from "./rule";
+import type { Said } from "../said";
+import type { OnDay, Stated } from "../stated";
+import { type Condition, type FormKey, sayState, type WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
 export type LastYearMaxInput = Extract<LastYearMaxClaim, { kind: "ok" }>;
@@ -89,3 +91,6 @@ export const LAST_YEAR_WORDS: readonly WordRule<LastYearMaxInput>[] = [
 ];
 export const LAST_YEAR_BY_ID: ReadonlyMap<string, WordRule<LastYearMaxInput>> = new Map(LAST_YEAR_WORDS.map((r) => [r.id, r]));
 export const LAST_YEAR_MAIN: readonly string[] = LAST_YEAR_WORDS.map((r) => r.id);
+
+/** Worker の札の文：今日の最高気温と、去年のこの時期。 */
+export const lastYearMaxSaid = (s: Stated<OnDay<LastYearMaxInput>>): Said | null => sayState(LAST_YEAR_MAIN, LAST_YEAR_BY_ID, s);

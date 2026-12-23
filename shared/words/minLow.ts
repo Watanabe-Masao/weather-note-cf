@@ -11,8 +11,9 @@ import { addDays, daysBetween } from "../dates";
 import type { KeyedClaim } from "../claims/keyText";
 import { seasonOf, seasonSoFarFrame } from "../seasonCalendar";
 import type { Claim } from "../claims/types";
-import { say, sayNumber, type Slot } from "../said";
-import type { Condition, FormKey, WordRule } from "./rule";
+import { type Said, say, sayNumber, type Slot } from "../said";
+import type { OnDay, Stated } from "../stated";
+import { type Condition, type FormKey, sayState, type WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
 /** periodLowDiffClaim の答えと、その鍵の文字（keyed が組にする）。 */
@@ -136,6 +137,7 @@ export const MIN_LOW: readonly WordRule<MinLowInput>[] = [
   rule("temp.min.yesterday.lowestOfChecked", "yesterday", [kind("lower"), checked("lower")], "昨日の最低気温は、今冬の確かめられた日の中でいちばん低い値でした"),
 ];
 export const MIN_LOW_BY_ID: ReadonlyMap<string, WordRule<MinLowInput>> = new Map(MIN_LOW.map((r) => [r.id, r]));
+const MIN_LOW_IDS = MIN_LOW.map((r) => r.id);
 
 /**
  * 札に出す差の上限（12/19 渡辺さん 決定、案 C）：言葉の種類＝言う価値の境目（事実の判定ではない）。
@@ -149,3 +151,6 @@ export const minLowCardShown = (r: { kind: string; wordId?: string; bindings?: R
   if (r.wordId.endsWith(".toRecord")) return Number(r.bindings?.x) <= MIN_LOW_CARD_WITHIN;
   return true;
 };
+
+/** Worker の札の文：今冬のいちばん低い最低気温との比べ。 */
+export const minLowSaid = (s: Stated<OnDay<MinLowInput>>): Said | null => sayState(MIN_LOW_IDS, MIN_LOW_BY_ID, s);

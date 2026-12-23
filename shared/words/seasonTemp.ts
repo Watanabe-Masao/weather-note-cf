@@ -18,7 +18,8 @@ import { type Said, say } from "../said";
 import { type SeasonName, seasonOf } from "../seasonCalendar";
 import type { SeasonTempClaim } from "../claims/seasonTemp";
 import { seasonNameOf } from "../wordNames";
-import type { Condition, FormKey, WordRule } from "./rule";
+import type { OnDay, Stated } from "../stated";
+import { type Condition, type FormKey, sayState, type WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
 export type SeasonTempInput = Extract<SeasonTempClaim, { kind: "ok" }>;
@@ -120,3 +121,6 @@ export const SEASON_TEMP_WORDS: readonly WordRule<SeasonTempInput>[] = [
 ];
 export const SEASON_TEMP_BY_ID: ReadonlyMap<string, WordRule<SeasonTempInput>> = new Map(SEASON_TEMP_WORDS.map((r) => [r.id, r]));
 export const SEASON_TEMP_MAIN: readonly string[] = SEASON_TEMP_WORDS.map((r) => r.id);
+
+/** Worker の札の文：今日の最高気温と同じ平年になる時季。 */
+export const seasonTempSaid = (s: Stated<OnDay<SeasonTempInput>>): Said | null => sayState(SEASON_TEMP_MAIN, SEASON_TEMP_BY_ID, s);

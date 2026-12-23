@@ -2,6 +2,7 @@
 // 言葉の層（shared/words/maxNear.ts・maxFlow.ts）はこの答えだけを受け取り、X1 の計算を呼ばない（12/23 渡辺さん「ロジックは言葉に依存しない」、
 // R8-03 の許す一覧を空にする 1 本目）。ここは言葉も札も知らない。値は X1 の正本（x1DiffClaim・shownDiff）が決めた物を運ぶだけで、比べ直さない。
 // 比べと差の主張を別々に渡さない決まり（R4-04）は、1 つの比べからここだけが状態を作ることで守る。
+import type { TodayMaxHeld } from "../claims/todayMaxHeld";
 import type { Direction, ValueKind } from "../claims/types";
 import { x1DiffClaim } from "./claim";
 import { type Compared, type Question, shownDiff } from "./question";
@@ -19,6 +20,16 @@ export interface NearState {
   /** 見せる差の大きさ（両側を見せる桁に丸めてから引く、MK-11）。比べが成り立たなければ null。 */
   shown: number | null;
 }
+
+/** 最高気温の 2 日の比べの状態。 */
+export type MaxNearState = NearState & {
+  /**
+   * 明日と今日の比べだけが持つ：今日の最高の予報が、今日ここまでの観測に越えられていないか（shared/claims/todayMaxHeld.ts）。
+   * 越えたあとは、今日の側の予報が事実とずれるので「明日は今日より…の予報」と言わない（12/23 外部レビュー 必須 4、DS-06）。
+   * 渡さなければ不明で、言わない。
+   */
+  todayHeld?: TodayMaxHeld;
+};
 
 export function nearState(c: Compared): NearState {
   const claim = x1DiffClaim(c);

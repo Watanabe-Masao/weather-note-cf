@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { readSaid, say, sayDate, sayForm, sayNumber } from "../../shared/said";
 import { junOf, SEASON_TEMP_BY_ID } from "../../shared/words/seasonTemp";
 import { sayOneOf, type WordRule } from "../../shared/words/rule";
-import { cardReply } from "../../worker/src/cardDoor";
+import { wireOf } from "../../worker/src/cardDoor";
 
 const cold = "明日の朝は冷え込みます";
 const rule = (bind: WordRule<number>["bind"]): ReadonlyMap<string, WordRule<number>> =>
@@ -20,7 +20,7 @@ describe("言葉の答えの文", () => {
     const r = answer((i) => ({ x: sayNumber(i, 1), day: say`${12}/${24}` }));
     expect([readSaid(r.said), r.text]).toEqual(["差は 3.1℃、12/24", "差は 3.1℃、12/24"]);
     expect(r.bindings).toEqual({ x: "3.1", day: "12/24", note: "添え物" });
-    expect(await cardReply([{ card: "maxFlow", main: r.said, more: [] }]).json()).toEqual({ cards: [{ card: "maxFlow", main: "差は 3.1℃、12/24", more: [] }] });
+    expect(wireOf([{ card: "maxFlow", main: r.said, more: [] }])).toEqual({ cards: [{ card: "maxFlow", main: "差は 3.1℃、12/24", more: [] }] });
   });
   it("ただの文字を差し込むと、型が合わず、偽っても言葉を作る前に落ちる", () => {
     // @ts-expect-error 差し込む値がただの文字
@@ -30,7 +30,7 @@ describe("言葉の答えの文", () => {
   it("答えの文字（text）は、札に入らない", () => {
     const r = answer(() => ({ x: 1, day: 2 }));
     // @ts-expect-error 主文がただの文字
-    expect(() => cardReply([{ card: "maxFlow", main: r.text, more: [] }])).toThrow(TypeError);
+    expect(() => wireOf([{ card: "maxFlow", main: r.text, more: [] }])).toThrow(TypeError);
   });
   it("暦の日の所に、文は入らない", () => {
     expect(readSaid(sayDate("2026-12-24"))).toBe("2026-12-24");

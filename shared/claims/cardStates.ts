@@ -1,0 +1,58 @@
+// 今日の札の状態：事実（日の行・平年値・X1 の材料）から、札の台帳（TODAY_CARDS）の言葉が読む状態を決める。
+// 札の置き場（worker/src/cards/）はこの答えの中を見ずに、言葉の層の 〜Said へ渡すだけ（shared/stated.ts、test/layers の state.handed）。
+// 計算と比べは今の画面と同じ主張がする（ここは組にするだけ）。材料が足りず状態が決まらなければ null。
+// 受け取るのは事実だけ。線の値・段の名前・真偽は受け取らない（test/layers の state.facts）。
+// 札に出すかの線（あと 2℃ 以内・3 日からなど）と順は、ここで決めない。
+import type { Day, SoFarMax, StationId } from "../facts";
+import type { WeatherRow } from "../types";
+import { type OnDay, type Stated, stated } from "../stated";
+import type { AggDay } from "../wpe/publicPeriod";
+import { maxPairsOf, type X1Input } from "../x1/near";
+import { maxFlowState, type MaxFlowState, type MaxNearState, nearState } from "../x1/state";
+import { dayValueClaim } from "./day";
+import { type KeyedClaim, keyed } from "./keyText";
+import { type LastYearMaxClaim, lastYearMaxClaimOf } from "./lastYearMax";
+import { type MonthRainInput, monthRainOf } from "./monthRain";
+import { periodLowDiffClaim } from "./periodLow";
+import { rainDryOf, type StreakInput } from "./rainDry";
+import { type SeasonNormals, type SeasonTempClaim, seasonTempClaimOf } from "./seasonTemp";
+import { type SolsticeClaim, solsticeClaimOf } from "./solstice";
+import { todayMaxHeld } from "./todayMaxHeld";
+import { type UsualTempClaim, usualTempClaimOf } from "./usualTemp";
+
+type Ok<T> = Extract<T, { kind: "ok" }>;
+type State<T> = Stated<OnDay<T>>;
+const on = <T>(day: string, of: T | null): State<T> | null => (of == null ? null : stated({ day, of }));
+const ok = <T extends { kind: string }>(day: string, c: T): State<Ok<T>> | null => (c.kind === "ok" ? stated({ day, of: c as Ok<T> }) : null);
+
+/** 最高気温：流れと、2 日ずつの比べ（明日と今日・今日 T 時までと昨日・昨日と一昨日）。 */
+export interface MaxStates {
+  flow: State<MaxFlowState>;
+  ahead: State<MaxNearState>;
+  soFar: State<MaxNearState>;
+  past: State<MaxNearState>;
+}
+export function maxStates(today: Day, seenToday: X1Input, seenYday: X1Input): MaxStates {
+  const p = maxPairsOf(seenToday, seenYday, today);
+  const day = <T>(of: T): State<T> => stated({ day: today, of });
+  return { flow: day(maxFlowState(p)), ahead: day({ ...nearState(p.ahead), todayHeld: todayMaxHeld(p.soFar, p.ahead) }), soFar: day(nearState(p.soFar)), past: day(nearState(p.past)) };
+}
+/** 1 mm 以上の雨が無い日の続き。days は昨日までの日（古い順）。 */
+export const rainDryState = (today: Day, station: StationId, days: readonly AggDay[]): State<StreakInput> | null => on(today, rainDryOf(station, today, days));
+/** 今月の雨の日と前年の同じ曜日。 */
+export const monthRainState = (today: Day, station: StationId, dayOf: ReadonlyMap<Day, AggDay>): State<MonthRainInput> | null =>
+  on(today, monthRainOf(station, today, (date) => dayOf.get(date) ?? { date, row: null, fixed: false }));
+/** row の日（今日か昨日）の最低と、今冬のその前の日まで（days）のいちばん低い最低。 */
+export const minLowState = (today: Day, station: StationId, row: WeatherRow, days: readonly AggDay[]): State<KeyedClaim> | null =>
+  days.length ? stated({ day: today, of: keyed(periodLowDiffClaim({ target: dayValueClaim(row, station, "min"), place: station, days: [...days] })) }) : null;
+/** 今日の最高と去年のこの時期。seen は今日ここまでの観測。 */
+export const lastYearMaxState = (today: Day, station: StationId, row: WeatherRow, days: readonly AggDay[], seen: SoFarMax): State<Ok<LastYearMaxClaim>> | null =>
+  ok(today, lastYearMaxClaimOf({ today, target: dayValueClaim(row, station, "max"), place: station, days: [...days], soFar: seen.soFar }));
+/** 今日の最高と同じ平年になる時季。 */
+export const seasonTempState = (today: Day, station: StationId, row: WeatherRow, normals: SeasonNormals | null): State<Ok<SeasonTempClaim>> | null => ok(today, seasonTempClaimOf(today, dayValueClaim(row, station, "max"), normals));
+/** 今日の最高の、この時季としての段。 */
+export const usualMaxState = (today: Day, station: StationId, row: WeatherRow): State<Ok<UsualTempClaim>> | null => ok(today, usualTempClaimOf(today, dayValueClaim(row, station, "max")));
+/** 今日の最低の、この時季としての段。 */
+export const usualMinState = (today: Day, station: StationId, row: WeatherRow): State<Ok<UsualTempClaim>> | null => ok(today, usualTempClaimOf(today, dayValueClaim(row, station, "min")));
+/** 朝と夕方の折り返し（冬至のころ）。 */
+export const solsticeState = (today: Day, station: StationId): State<Ok<SolsticeClaim>> | null => ok(today, solsticeClaimOf(today, station));

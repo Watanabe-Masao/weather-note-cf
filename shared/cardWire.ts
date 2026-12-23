@@ -1,0 +1,20 @@
+// Worker が決めた札が、端末へ届くまでの 1 本の道（2026-12-24 外部レビュー 必須 4「札の返事の道を 1 本にする」）。
+// 道の名前は /api/today-cards。
+//   Worker … worker/src/index.ts が、この道に来た頼みへ、札の出口（cardDoor.ts の cardReply）の答えをそのまま返す
+//   端末   … src/data/todayCards.ts だけがこの道を読み、届いた文をすぐ Said に戻す。文字にできるのは描く部品 src/ui/SaidText.tsx だけ
+// ほかの所がこの道の名前を書いたり読んだりしないことは、test/layers の card.route が見る。
+import type { Said } from "./said";
+import type { TodayCardId } from "./todaySelect";
+
+/** 札 1 枚。文は言葉の層が作った物（Said）だけ。 */
+export interface SaidCard {
+  card: TodayCardId;
+  /** 主文。 */
+  main: Said;
+  /** 続きの文（無ければ空）。 */
+  more: readonly Said[];
+}
+/** 送っている間の形（Said は、送った所でただの文字になる）。 */
+export interface CardWire {
+  cards: { card: string; main: string; more: string[] }[];
+}

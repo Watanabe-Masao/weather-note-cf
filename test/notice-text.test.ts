@@ -1,13 +1,16 @@
 // 端末に届く知らせの全文：送る道具（webpush.ts の sendPush）まで本物を通し、暗号をほどいて、題・本文・開く先・印を 1 字ずつ比べる。
 // 出口のファイル（deliver.ts・payload.ts・webpush.ts）で文を足す・切る・替えると、ここで落ちる。文を変えるときは、ここの文も一緒に直す。
 import { afterEach, describe, expect, it } from "vitest";
-import { sunBandNameOf, stationNameOf } from "../shared/names";
+import type { TyphoonState } from "../shared/claims/typhoonNear";
+import { stationNameOf } from "../shared/names";
 import { say, readSaid } from "../shared/said";
+import { stated } from "../shared/stated";
 import stations from "../shared/stations.json";
 import { SUN_BANDS } from "../shared/timeBands";
+import { reportWords } from "../shared/words/notices";
 import { ensureSchema } from "../worker/src/accounts";
 import { sendToUser, tellAdmins } from "../worker/src/deliver";
-import { reportNotice, testNotice, typhoonFrom, typhoonNotice } from "../worker/src/notices/person";
+import { reportNotice, testNotice, typhoonDue, typhoonNotice } from "../worker/src/notices/person";
 import type { PersonNotice } from "../worker/src/notify";
 import { b64u } from "../worker/src/webpush";
 import { d1 } from "./d1";
@@ -42,10 +45,10 @@ describe("端末に届く知らせの全文", () => {
   it("感じ方の記録のすすめ（時間帯の名前の全部と、名前の無いとき）", async () => {
     const { send } = await phone();
     const rest = { body: REPORT_BODY, url: "/?report=1&n=5", tag: "weather-note-report" };
-    expect(await send(reportNotice(5, null))).toEqual({ title: "今、外はどう感じますか？", ...rest });
+    expect(await send({ ...reportNotice(5, null), ...reportWords(stated({ band: null })) })).toEqual({ title: "今、外はどう感じますか？", ...rest });
     const titles: Record<string, string> = {};
     for (const b of SUN_BANDS) {
-      const { title, ...other } = (await send(reportNotice(5, sunBandNameOf(b.id)))) as { title: string };
+      const { title, ...other } = (await send({ ...reportNotice(5, null), ...reportWords(stated({ band: b.id })) })) as { title: string };
       expect(other).toEqual(rest);
       titles[b.id] = title;
     }
@@ -69,7 +72,7 @@ describe("端末に届く知らせの全文", () => {
   it("台風の目安（暴風警戒域に入る予報・強風域・暴風域）", async () => {
     const { send } = await phone();
     for (const [i, w] of [..."日月火水木金土"].entries())
-      expect(await send(typhoonNotice("2632", 32, kochi, typhoonFrom(JSON.stringify({ kind: "warning", first: Date.parse(at(15 + i, i)), issuedAt: "" }))))).toEqual({
+      expect(await send(typhoonNotice("2632", "warning", stated<TyphoonState>({ number: 32, station: "47893", kind: "warning", from: { month: 11, day: 15 + i, weekday: i as 0, hour: i } })))).toEqual({
         title: "台風32号：高知が暴風警戒域に入る予報",
         body: `11/${15 + i}（${w}）${i}時ごろから。${GUIDE}`,
         url: "/?typhoon=32",
@@ -77,7 +80,7 @@ describe("端末に届く知らせの全文", () => {
       });
     for (let hour = 0; hour < 24; hour++)
       for (const area of ["gale", "storm"] as const)
-        expect(await send(typhoonNotice("2632", 32, kochi, typhoonFrom(JSON.stringify({ kind: "gale", level: area === "storm" ? 2 : 1, at: at(18, hour) }))))).toEqual({
+        expect(await send(typhoonNotice("2632", "gale", typhoonDue({ number: "2632", kind: "gale", found_at: 0, detail: JSON.stringify({ kind: "gale", level: area === "storm" ? 2 : 1, at: at(18, hour) }) }, undefined, "47893", 0)!))).toEqual({
           title: `台風32号：高知が${area === "storm" ? "暴風域" : "強風域"}に入りました`,
           body: `${hour}時の解析。${GUIDE}`,
           url: "/?typhoon=32",
@@ -87,7 +90,7 @@ describe("端末に届く知らせの全文", () => {
 
   it("言葉の層が作った文を、出口は 1 字も変えない（長い文・記号・別の言葉でも）", async () => {
     const { send } = await phone();
-    const long = say`一行目${1}\n"二行目" ${kochi} <b>&amp; \\ 🌀 ${-0.5}${say`おわり。`}`;
+    const long = say`一行目${1}\n"二行目" ${kochi} <b>&amp; \\ 🌀 ${0.5}${say`おわり。`}`;
     expect(await send({ title: long, body: long, url: "/?a=1&b=2", tag: "t" })).toEqual({ title: readSaid(long), body: readSaid(long), url: "/?a=1&b=2", tag: "t" });
   });
 

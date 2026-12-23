@@ -221,6 +221,9 @@
   "src/data/sun.ts#loadSun:fetch:/api/sun": {
     "n": 1
   },
+  "src/data/todayCards.ts#todayCards:fetchJson:/api/today-cards": {
+    "n": 1
+  },
   "src/data/typhoon.ts#loadTyphoonRecord:fetch:/api/typhoon-recent": {
     "n": 1
   },

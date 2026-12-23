@@ -1,11 +1,13 @@
 // X1：見ている日と前後の日（1 日・7 日）の比べを、両側の答えからまとめて作る（Project『X1_引き渡し_01_構想書第4.1版』3〜5 章）。
 // 端末は店から作った答えを、Worker は送られてきた答え（shared/x1/wire.ts）を入れる。どちらも同じ問いと同じ確かめを通る（構想書 7 章）。
 import { claimKeyText } from "../claims/period";
+import { addDays } from "../dates";
 import type { Claim } from "../claims/types";
 import { x1DiffClaim } from "./claim";
 import { type Compared, combine, type Diff, type DiffKind, flip, type Offset, type Question, question, roundDiff, shownDiff } from "./question";
 import { directionOf } from "./claim";
 import { roundJma } from "../numbers";
+import type { MaxFlowPairs } from "./state";
 import type { Got } from "./types";
 
 /** 問いが片側に頼む値の種類：T＝1〜T 時の最高、D＝日の最高（観測）、F＝予報の最高（量は正本が決める）。 */
@@ -86,4 +88,11 @@ export function nearView(c: Compared, off: Offset): NearView {
   // later − earlier を「その日 − 見ている日」にそろえる：後ろ向き（相手が前の日）は裏返す、前向きはそのまま。
   const v = ahead ? shown : flip(shown);
   return { ...base, vsSeen: { d: roundDiff(v)!, kind: v.kind as Exclude<DiffKind, "unknown"> }, why: null };
+}
+
+/** 最高気温の流れ（昨日 → 今日 → 明日）の 3 つの比べ。seenToday・seenYday は、今日・昨日を見ている日とした材料。 */
+export function maxPairsOf(seenToday: X1Input, seenYday: X1Input, today: string): MaxFlowPairs {
+  const [prev, next] = [OFFSETS.indexOf(-1), OFFSETS.indexOf(1)];
+  const near = nearAll(seenToday, today, today);
+  return { past: nearAll(seenYday, addDays(today, -1), today)[prev]!, soFar: near[prev]!, ahead: near[next]! };
 }
