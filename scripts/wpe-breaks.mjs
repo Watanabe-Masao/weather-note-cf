@@ -9,7 +9,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { judge, report, shard } from "./wpe-breaks-lib.mjs";
+import { failedNames, judge, report, shard } from "./wpe-breaks-lib.mjs";
 
 const list = JSON.parse(readFileSync("test/wpe/breaks.json", "utf8")).breaks;
 const { values: opt, positionals: only } = parseArgs({
@@ -33,7 +33,6 @@ const pick = only.length ? list.filter((b) => only.includes(b.id)) : opt.shard ?
 // GitHub の上では、わざと落とした試験が実行のまとめや注記に「失敗」と出ないよう、子の試験には GitHub の印を渡さない。
 const { GITHUB_ACTIONS: _a, GITHUB_STEP_SUMMARY: _s, ...env } = process.env;
 const run = (tests) => spawnSync("npx", ["vitest", "run", ...tests], { encoding: "utf8", env: { ...env, CI: "1" } });
-const failedNames = (out) => [...out.matchAll(/^\s*(?:×|✗|FAIL)\s+(.+)$/gm)].map((m) => m[1].trim());
 
 const rows = [];
 for (const b of pick) {

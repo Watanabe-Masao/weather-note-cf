@@ -1,6 +1,11 @@
 // わざと壊す一覧（test/wpe/breaks.json）を分けて回し、結果をまとめる所。scripts/wpe-breaks.mjs と .github/workflows/wpe-breaks.yml が使う。
 // 分けた一部が途中で止まっても「全部通った」と言わないよう、結果の無い id は「確かめられなかった」として不合格に数える。
 
+/** 試験の出力から、落ちた試験の名前を読む。CI の上では文字に色の印（ESC [ … m）が付き、行の頭の × が隠れるので、先に外す。 */
+export function failedNames(out) {
+  return [...out.replace(/\u001b\[[0-9;]*m/g, "").matchAll(/^\s*(?:×|✗|FAIL)\s+(.+)$/gm)].map((m) => m[1].trim());
+}
+
 /** 「2/4」の 2 番目の組。順に配るので、時間のかかる試験が 1 つの組に固まりにくい。 */
 export function shard(list, spec) {
   const m = /^(\d+)\/(\d+)$/.exec(spec ?? "");

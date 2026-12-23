@@ -2,12 +2,18 @@
 // 一部しか回らなかったのに「全部通った」と言わないことを確かめる。
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
-import { judge, report, shard } from "../../scripts/wpe-breaks-lib.mjs";
+import { failedNames, judge, report, shard } from "../../scripts/wpe-breaks-lib.mjs";
 
 const list = ["A", "B", "C", "D", "E"].map((id) => ({ id, kind: `破り方 ${id}`, file: `${id}.ts` }));
 const pass = (id: string) => ({ id, ok: true, note: "" });
 
 describe("わざと壊す試しのまとめ", () => {
+  it("落ちた試験の名前を、色の印が付いた出力（CI の上）からも読む", () => {
+    const esc = "\u001b";
+    expect(failedNames("   × TS11 札の言葉 12ms\n ✓ 通った試験")).toEqual(["TS11 札の言葉 12ms"]);
+    expect(failedNames(`${esc}[31m   ${esc}[31m×${esc}[31m TS11 札の言葉${esc}[39m${esc}[32m 12${esc}[2mms${esc}[22m${esc}[39m`)).toEqual(["TS11 札の言葉 12ms"]);
+  });
+
   it("分けた組を合わせると、一覧の全部がちょうど 1 回ずつになる", () => {
     const ids = [1, 2, 3, 4].flatMap((i) => shard(list, `${i}/4`).map((b: { id: string }) => b.id));
     expect(ids.sort()).toEqual(["A", "B", "C", "D", "E"]);
