@@ -1,7 +1,9 @@
 // 今日のページの最高気温の札（12/19 渡辺さん「伝えたいことが主役」「流れの言葉を足す」）：伝えたいことは暖かさの流れ（昨日 → 今日 → 明日）。
 // 一言は流れの言葉（shared/words/maxFlow.ts）。言えないとき（同じ・予報が外れた・値が無い）は明日と今日の言葉に落とす。
+// 今日の観測が今日の予報を越えたあとは、明日と今日の言葉も言わない（古い予報との差になる、12/23 外部レビュー 必須 4）。
 // 2 日ずつの言葉（今日 T 時までと昨日・昨日と一昨日、shared/words/maxNear.ts）は根拠の行に。どれも言葉の台帳を通った文だけで、言い換えない。
 // 図の 3 点は、流れの言葉が読んだのと同じ比べの見せる値（nearView）から。
+import { todayMaxHeld } from "../../../shared/claims/todayMaxHeld";
 import { addDays } from "../../../shared/dates";
 import { MAX_FLOW_BY_ID, MAX_FLOW_IDS } from "../../../shared/words/maxFlow";
 import { MAX_NEAR_BY_ID } from "../../../shared/words/maxNear";
@@ -38,7 +40,7 @@ export function maxCardOf(store: WeatherStore, station: string, today: string, n
   const soFar = seenToday[PREV]!;
   const ahead = seenToday[NEXT]!;
   const flow = sayOneOf(MAX_FLOW_IDS, MAX_FLOW_BY_ID, maxFlowState({ past, soFar, ahead }), ctx);
-  const aheadW = text(sayOneOf(ids("tomorrowVsToday"), MAX_NEAR_BY_ID, nearState(ahead), ctx));
+  const aheadW = text(sayOneOf(ids("tomorrowVsToday"), MAX_NEAR_BY_ID, { ...nearState(ahead), todayHeld: todayMaxHeld(soFar, ahead) }, ctx));
   const soFarW = text(sayOneOf(ids("todayVsYesterday"), MAX_NEAR_BY_ID, nearState(soFar), ctx));
   const pastW = text(sayOneOf(ids("pastPair"), MAX_NEAR_BY_ID, nearState(past), ctx));
   const lines = [flow.kind === "accepted" ? flow.text : aheadW, soFarW, pastW].filter((t): t is string => t != null);
