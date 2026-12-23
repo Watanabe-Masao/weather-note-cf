@@ -96,6 +96,7 @@ export const OUTSIDE: readonly Outside[] = [
   { at: "shared/claims/seasonTemp.ts#seasonTempClaimOf", label: "季節の中の暖かさ（同じ平年の日を逆に引く）", kinds: ["place"], els: ["temp"], role: "source" },
   { at: "shared/wpe/publicPeriod.ts#pairDiffOf", label: "2 つの期間の差（同じ日をそろえて比べる）", kinds: ["diff"], els: ["temp", "rain", "sun"], role: "source" },
   { at: "shared/x1/near.ts#nearAll", label: "前後の日との比べ（X1、最高気温）", kinds: ["diff"], els: ["temp"], role: "source" },
+  { at: "shared/claims/dayFlow.ts#flowStateOf", label: "流れの状態（隣り合う日の上がり下がり 3 つから 続く・変わる・繰り返す・動き出す・横ばい・分からない。予報の日も含む。表は docs/day-flow.md）", kinds: ["streak", "trend"], els: ["temp"], role: "source" },
   { at: "shared/claims/solstice.ts#solsticeClaimOf", label: "朝と夕方の折り返し（冬至のころ）", kinds: ["calendar"], els: ["calendar"], role: "source" },
   { at: "shared/koyomiSeason.ts#koyomiSeasonOf", label: "暦の季節（二十四節気）", kinds: ["calendar"], els: ["calendar"], role: "source" },
   { at: "shared/seasonCalendar.ts#seasonOf", label: "気象の季節（3 か月）", kinds: ["calendar"], els: ["calendar"], role: "source" },
