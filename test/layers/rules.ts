@@ -183,18 +183,19 @@ export function toolReads(w: World, files: string[], inside: (to: string) => boo
 const ADMIN_WATCH = ["worker/src/forecastWatch.ts", "worker/src/healthWatch.ts", "worker/src/typhoonWatch.ts"];
 /** 出口の道具と、それを読み込んでよい所。型（Said・Name・Payload）はどこで読んでもよい。ここに無い名前は、このファイルから出してもいけない。 */
 const KEYS: Readonly<Record<string, Readonly<Record<string, (f: string) => boolean>>>> = {
-  "shared/said.ts": { say: (f) => is(f, "words"), nameFor: (f) => f === "shared/names.ts", readSaid: (f) => f === "worker/src/deliver.ts" },
+  "shared/said.ts": { say: (f) => is(f, "words"), nameFor: (f) => f === "shared/names.ts", readSaid: (f) => f === "worker/src/deliver.ts" || is(f, "door") },
   "shared/names.ts": { stationNameOf: () => true, sunBandNameOf: () => true },
   "worker/src/payload.ts": { sealPayload: (f) => f === "worker/src/deliver.ts", payloadJson: (f) => f === "worker/src/webpush.ts" },
   "worker/src/deliver.ts": { sendToUser: () => true, tellAdmins: (f) => ADMIN_WATCH.includes(f) },
+  "worker/src/cardDoor.ts": { cardReply: (f) => f === "worker/src/index.ts" },
 };
 /** webpush.ts の、暗号と署名の道具（送る道具 sendPush は封をした中身しか受け取らないので、ここには入れない）。 */
 const RAW_PUSH = new Set(["encryptPayload", "vapidAuth"]);
 /** 出口の道具を持つファイル。ここには文を書かない。 */
 const KEEPERS = Object.keys(KEYS).filter((f) => f !== "shared/said.ts").concat("worker/src/webpush.ts");
-const SEALED = /\b(Said|Name|Payload|PersonNotice|NoticeWords)\b/;
+const SEALED = /\b(Said|Name|Payload|PersonNotice|NoticeWords|SaidCard)\b/;
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
-const inNotice = (v: Visit) => v.up.some((u) => (u.type === "TaggedTemplateExpression" && nameOf(u.tag) === "say") || (u.type === "Property" && /^(title|body)$/.test(nameOf(u.key))) || (u.type === "CallExpression" && /^(sendToUser|sendPush|\w*(Notice|Words))$/.test(lastName(u.callee) || nameOf(u.callee))));
+const inNotice = (v: Visit) => v.up.some((u) => (u.type === "TaggedTemplateExpression" && nameOf(u.tag) === "say") || (u.type === "Property" && /^(title|body|main|more)$/.test(nameOf(u.key))) || (u.type === "CallExpression" && /^(sendToUser|sendPush|cardReply|\w*(Notice|Words))$/.test(lastName(u.callee) || nameOf(u.callee))));
 /** 読み込みの文が、出口の道具のどれを、どの名前で読むか（丸ごと・その場の読み込みは「全部」）。 */
 function keyReads(n: Node): [string, string][] {
   if (!["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration", "ImportExpression"].includes(n.type ?? "") || !n.source || n.importKind === "type" || n.exportKind === "type") return [];
@@ -319,6 +320,20 @@ export const isEdgeSearch = (v: Visit) => {
 };
 /** 線：答えの数を、答えでない物（数・定数・設定）と大小で比べる。答えどうしの大小（目盛りの端を探す）は入れない。 */
 export const isLine = (v: Visit, on: (n: unknown) => boolean) => !isEdgeSearch(v) && v.node.type === "BinaryExpression" && !inType(v) && RELATION.has(String(v.node.operator)) && on(v.node.left) !== on(v.node.right);
+/** 札の置き場の型に書いてよい、どこにでもある型の名前。D1Database・Env・Function など、中から何かを読める物は入れない。 */
+const PLAIN_TYPES = new Set(["Readonly", "ReadonlyArray", "ReadonlyMap", "ReadonlySet", "Array", "Record", "Partial", "Pick", "Omit", "Extract", "Exclude", "NonNullable", "Response", "const"]);
+/** データを自分で読む形：待つ・約束・その場の読み込みと、読む道具を隠して受け取れる型（関数・何でも入る型・道具の型）。D1・R2・fetch の答えは、待たないと中を見られない。 */
+function readsData(w: World, f: string): Found[] {
+  const known = new Set(w.visits(f).flatMap(({ node: n }) => (/^Import.*Specifier$/.test(n.type ?? "") ? [nameOf(n.local)] : /^TS(Interface|TypeAlias)Declaration$/.test(n.type ?? "") ? [nameOf(n.id)] : n.type === "TSTypeParameter" ? [typeof n.name === "string" ? n.name : nameOf(n.name)] : [])));
+  return each(w, [f], (v) => {
+    const n = v.node;
+    if (n.async === true || n.await === true || n.generator === true || ["AwaitExpression", "YieldExpression", "ImportExpression", "TSImportType"].includes(n.type ?? "")) return `待つ・その場で読む：${code(w, f, n)}`;
+    if (n.type === "MemberExpression" && /^(then|catch|finally)$/.test(lastName(n))) return `待つ：${code(w, f, n)}`;
+    if (["TSAnyKeyword", "TSUnknownKeyword", "TSObjectKeyword", "TSFunctionType", "TSConstructorType", "TSMethodSignature", "TSCallSignatureDeclaration", "TSTypeQuery"].includes(n.type ?? "")) return `読む道具を隠せる型：${code(w, f, v.up[0] as Node)}`;
+    const name = n.type === "TSTypeReference" ? code(w, f, n.typeName as Node).split(".")[0]! : "";
+    return name && !known.has(name) && !PLAIN_TYPES.has(name) ? `どこの物か分からない型 ${name}` : null;
+  });
+}
 /** 1 つの写しの中で 1 度だけたどる。 */
 export const once = <T>(make: (w: World) => T) => { const m = new WeakMap<World, T>(); return (w: World): T => m.get(w) ?? (m.set(w, make(w)), m.get(w)!); };
 export const answersAcross = once((w) => carriesAcross(w, screens(w), (f) => answerFields(w, f)));
@@ -398,6 +413,18 @@ export const RULES: readonly Rule[] = [
         ...decides(w, f, answersIn(w, f)),
         ...each(w, [f], (v) => { const t = textOf(v); return t != null && JA.test(t) && !isLog(v) ? `「${t.slice(0, 60)}」` : null; }),
       ]),
+  },
+  {
+    id: "card.reads",
+    says: "Worker の札の置き場と出口は、データを自分で読まない（読んだ事実を引数で受け取る。待つ処理・取得や保存のファイル・読む道具を隠せる型を持たない）。札を読めるのは出口だけ",
+    status: "draft",
+    find: (w) => [
+      ...at(w, "card", "door").flatMap((f) => readsData(w, f)),
+      ...edges(w, (e) => is(e.from, "card") && !is(e.to, "words", "state", "select", "card", "wpe", "fact")),
+      ...edges(w, (e) => is(e.from, "door") && !is(e.to, "card") && !["shared/said.ts", "shared/todaySelect.ts"].includes(e.to)),
+      ...edges(w, (e) => is(e.to, "card") && !is(e.from, "card", "door")),
+      ...at(w, "door").flatMap((f) => [...calcOf(w, f).filter((x) => !/^(Response|TypeError) を使う/.test(x.what)), ...lineOf(w, f)]),
+    ],
   },
   { id: "worker.sentence", says: "Worker の取得と知らせは、向きや大小を言う文を持たない（札の文は言葉の層から受け取る）", status: "decided", find: (w) => each(w, at(w, "server"), (v) => { const t = textOf(v); return t != null && SAYS.test(t) && !isLog(v) ? `「${t.trim().slice(0, 60)}」` : null; }) },
   {

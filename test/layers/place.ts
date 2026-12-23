@@ -6,11 +6,12 @@
 //   wpe    … 演算と線の台帳
 //   insights … 前からある「言葉も計算も持つ」ふり返り。新しい物は足さない
 //   select … 札選び（状態で選ぶ。文を見ない）
-//   card   … Worker の札の置き場（札を決めるのは Worker：2026-12-23 渡辺さん）。まだ 1 つも無い
+//   card   … Worker の札の置き場（札を決めるのは Worker：2026-12-23 渡辺さん）。渡された事実を状態と言葉へ渡すだけで、データは読まない。札はまだ 1 つも無い
+//   door   … 札の出口（worker/src/cardDoor.ts）。札を端末へ返す所はここだけ
 //   notice … 使う人への知らせの置き場（worker/src/notices/）。状態を言葉に渡して送れる形にするだけ
 //   fact   … 事実（取得した値の形・暦・単位・書き方）。言葉と札の状態を読まない
 //   server … Worker の取得・保存・知らせ。言葉と札の状態を読まない
-export type Place = "words" | "state" | "wpe" | "insights" | "select" | "card" | "notice" | "fact" | "server";
+export type Place = "words" | "state" | "wpe" | "insights" | "select" | "card" | "door" | "notice" | "fact" | "server";
 
 const FOLDERS: readonly [RegExp, Place][] = [
   [/^shared\/words\//, "words"],
@@ -20,6 +21,7 @@ const FOLDERS: readonly [RegExp, Place][] = [
   [/^shared\/todaySelect\.ts$/, "select"],
   [/^shared\/ids\/(dayItems|items|skyKind|weather|windDir)\.ts$/, "fact"],
   [/^worker\/src\/cards\//, "card"],
+  [/^worker\/src\/cardDoor\.ts$/, "door"],
   [/^worker\/src\/notices\//, "notice"],
 ];
 /** shared の直下の、事実のファイル。 */

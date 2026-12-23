@@ -852,6 +852,158 @@ export const BREAKS: readonly Break[] = [
       { file: "worker/src/typhoonNotify.ts", find: "const notice = f ? typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)) : null;", put: "const notice = f ? JSON.parse(w.detail) : null;" },
     ],
   },
+  {
+    id: "J01",
+    how: "札の置き場が、取得のファイルを型だけ読んで D1 を受け取る",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { Db } from \"../accounts\";\nexport const zz = (db: Db) => db.prepare(\"SELECT 1\");\n" },
+    ],
+  },
+  {
+    id: "J02",
+    how: "札の置き場が、D1Database の型で受け取る",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = (db: D1Database) => db.prepare(\"SELECT 1\");\n" },
+    ],
+  },
+  {
+    id: "J03",
+    how: "札の置き場が、読む関数を引数で受け取る",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = (read: (sql: string) => { v: number }) => read(\"SELECT 1\");\n" },
+    ],
+  },
+  {
+    id: "J04",
+    how: "札の置き場が、読む道具の形を自分で書いて受け取る",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "interface Zz {\n  prepare(sql: string): { v: number };\n}\nexport const zz = (db: Zz) => db.prepare(\"SELECT 1\");\n" },
+    ],
+  },
+  {
+    id: "J05",
+    how: "札の置き場が、何でも入る型で受け取る",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = (db: any) => db.prepare(\"SELECT 1\");\n" },
+    ],
+  },
+  {
+    id: "J06",
+    how: "札の置き場が、待つ関数を持つ",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = async (x: { v: number }) => x;\n" },
+    ],
+  },
+  {
+    id: "J07",
+    how: "札の置き場が、then で受ける",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { WeatherRow } from \"../../../shared/types\";\nexport const zz = (x: { row: WeatherRow; then: string }) => x[\"then\"];\n" },
+    ],
+  },
+  {
+    id: "J08",
+    how: "札の置き場が、その場の読み込みで取得のファイルを読む",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = () => import(\"../dailyRecent\");\n" },
+    ],
+  },
+  {
+    id: "J09",
+    how: "札の置き場が fetch を呼ぶ",
+    rules: ["card.pure"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export const zz = () => fetch(\"/api/day\");\n" },
+    ],
+  },
+  {
+    id: "J10",
+    how: "札の置き場が、取得のファイルを読む",
+    rules: ["card.pure", "card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export * from \"../dailyRecent\";\n" },
+    ],
+  },
+  {
+    id: "J11",
+    how: "札の置き場が、文字を Said と偽る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { Said } from \"../../../shared/said\";\nexport const zz = (s: string) => s as unknown as Said;\n" },
+    ],
+  },
+  {
+    id: "J12",
+    how: "札の置き場が say で文を作る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import { say } from \"../../../shared/said\";\nexport const zz = say`Cold`;\n" },
+    ],
+  },
+  {
+    id: "J13",
+    how: "取得のファイルが、出口を通さずに札を読む",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/index.ts", after: "\nexport type { SaidCard as Zz } from \"./cards/card\";\n" },
+    ],
+  },
+  {
+    id: "J14",
+    how: "ほかのファイルが、札の出口を使う",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/dailyRecent.ts", after: "\nexport { cardReply as zz } from \"./cardDoor\";\n" },
+    ],
+  },
+  {
+    id: "J15",
+    how: "index.ts が、文字の札を偽って返す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/index.ts", after: "\nimport { cardReply } from \"./cardDoor\";\nexport const zz = () => cardReply([{ card: \"maxFlow\", main: \"冷え込みます\" as never, more: [] }]);\n" },
+    ],
+  },
+  {
+    id: "J16",
+    how: "出口に文を足す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "main: readSaid(c.main)", put: "main: \"冷え込みます\"" },
+    ],
+  },
+  {
+    id: "J17",
+    how: "出口が、データを読んで文を選ぶ",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", after: "\nimport type { Db } from \"./accounts\";\nexport const zz = async (db: Db) => db.prepare(\"SELECT 1\").first();\n" },
+    ],
+  },
+  {
+    id: "J18",
+    how: "出口で線を引く",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "cards: cards.map((c)", put: "cards: cards.filter((c) => c.more.length > 1).map((c)" },
+    ],
+  },
+  {
+    id: "J19",
+    how: "札の置き場が、管理や知らせの組み立てを読む",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { PersonNotice } from \"../notify\";\nexport type Zz = PersonNotice;\n" },
+    ],
+  },
 ];
 
 /** 決まりを守った変更（見張りが鳴りすぎないかを見る）。どの決まりにも新しい違反を出さないこと。 */
@@ -875,5 +1027,12 @@ export const SAFE: readonly Omit<Break, "rules">[] = [
     id: "S04",
     how: "比べるページだけの画面が、向きの切れはしを持つ（いずれ移行する例外）",
     edits: [{ file: "src/ui/MonthReview.tsx", after: '\nexport const zzSafe = (d: number) => (d > 0 ? "高い" : "低い");\n' }],
+  },
+  {
+    id: "S05",
+    how: "札の置き場が、事実を引数で受け取り、状態の名前で言葉を選んで札の形にする",
+    edits: [
+      { file: "worker/src/cards/zzSafe.ts", create: 'import type { Said } from "../../../shared/said";\nimport type { WeatherRow } from "../../../shared/types";\nimport type { SaidCard } from "./card";\nexport interface ZzRead {\n  row: WeatherRow;\n}\nexport const zzSafe = (main: Said, x: ZzRead, s: "up" | "down"): SaidCard | null => (s === "up" && x.row != null ? { card: "maxFlow", main, more: [] } : null);\n' },
+    ],
   },
 ];
