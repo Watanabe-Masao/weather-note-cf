@@ -1,12 +1,33 @@
 // 状態の層へ渡す事実の、小さな型。状態を作る関数が受け取ってよいのは、取得した値の型と、ここにある物だけ（test/layers の state.facts）。
 // 線の値・真偽・状態の名前は、事実ではないのでここに足さない：線は状態の層の側が持つ。
 
-/** 日本時間の日（YYYY-MM-DD）。 */
-export type Day = string;
-/** 観測地点の番号（shared/stations.json の blockNo）。 */
-export type StationId = string;
-/** 時刻（1970 年からのミリ秒）。今の時刻は呼ぶ側から渡す。 */
-export type Clock = number;
+// 日・地点・時刻は、ただの文字や数と区別できる型にする（2026-12-24 再レビュー 必須 3）。線の値（3 など）や状態の名前（"cold" など）は、
+// 型が合わず、作る関数も通らない。型の言い切り（as Clock など）は test/layers の exit.keys が断る。
+import stations from "./stations.json";
+
+declare const FACT: unique symbol;
+/** 日本時間の日（YYYY-MM-DD）。作るのは dayOf。 */
+export type Day = string & { readonly [FACT]: "day" };
+/** 観測地点の番号（shared/stations.json の blockNo）。作るのは stationIdOf。 */
+export type StationId = string & { readonly [FACT]: "station" };
+/** 時刻（1970 年からのミリ秒）。作るのは clockOf。今の時刻は呼ぶ側から渡す。 */
+export type Clock = number & { readonly [FACT]: "clock" };
+
+const STATIONS: ReadonlySet<string> = new Set((stations as { blockNo: string }[]).map((s) => s.blockNo));
+/** 時刻として読む範囲（2000 年から 2100 年まで）。 */
+const CLOCK_RANGE = [Date.UTC(2000, 0, 1), Date.UTC(2100, 0, 1)] as const;
+
+export function dayOf(text: string): Day {
+  const t = Date.parse(`${text}T00:00:00Z`);
+  if (!Number.isFinite(t) || new Date(t).toISOString().slice(0, 10) !== text) throw new RangeError("日付ではない");
+  return text as Day;
+}
+/** 地点の表に無い番号は null。 */
+export const stationIdOf = (blockNo: string | null | undefined): StationId | null => (blockNo != null && STATIONS.has(blockNo) ? (blockNo as StationId) : null);
+export function clockOf(ms: number): Clock {
+  if (!(ms >= CLOCK_RANGE[0] && ms < CLOCK_RANGE[1])) throw new RangeError("時刻ではない");
+  return ms as Clock;
+}
 
 /** 今日ここまでの観測の最高。まだ無ければ null。 */
 export interface SoFarMax {

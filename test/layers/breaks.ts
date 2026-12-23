@@ -4,6 +4,7 @@
 // E … D に合わせて決まりを固めた後で考えた 30 件のうち、今は落ちる物（始めは 30 件中 16 件が通り、決まりを直した）
 // F … 再レビュー（2026-12-24）必須 1 を受け、使う人への知らせを型で止めた物。型だけで止まる形は test/notice-exit.test.ts
 // G … 知らせの試作のレビュー（2026-12-24、新しい 22 通りのうち 17 通りが通った）を受けて止めた物。文の全文を比べて止まる形は test/notice-text.test.ts
+// N47〜 … 重さの層（shared/weight/・shared/weighed.ts、決まりは weighed.ts）。2026-12-24
 // N … 出口・札・状態の型のレビュー（2026-12-24、新しい 24 通りのうち 20 通りが通った）を受けて止めた物（決まりは handed.ts）
 // find は今のコードにちょうど 1 か所当たること。書き換わって当たらなくなったら試験が落ちるので、この表が古いまま残らない。
 export interface Edit {
@@ -600,7 +601,7 @@ export const BREAKS: readonly Break[] = [
     how: "テストの知らせに文を直に書く",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/accounts.ts", find: "testNotice(now)", put: "{ ...testNotice(now), title: \"暖かい一日です\" }" },
+      { file: "worker/src/accounts.ts", find: "testNotice(clockOf(now))", put: "{ ...testNotice(clockOf(now)), title: \"暖かい一日です\" }" },
     ],
   },
   {
@@ -1355,7 +1356,7 @@ export const BREAKS: readonly Break[] = [
     how: "index.ts が、札の道で手書きの札を返す",
     rules: ["card.route"],
     edits: [
-      { file: "worker/src/index.ts", find: "      return cardReply({ today, station: findStation(q.get(\"station\")).blockNo });", put: "      return Response.json({ cards: [{ card: \"maxFlow\", main: \"Cold\", more: [] }] });" },
+      { file: "worker/src/index.ts", find: "      return cardReply({ today: dayOf(today), station: stationIdOf(findStation(q.get(\"station\")).blockNo)! });", put: "      return Response.json({ cards: [{ card: \"maxFlow\", main: \"Cold\", more: [] }] });" },
     ],
   },
   {
@@ -1449,6 +1450,199 @@ export const BREAKS: readonly Break[] = [
       { file: "shared/names.ts", after: "\nimport { USUAL_WORDS } from \"./usual\";\nconst zz = nameFor(String(USUAL_WORDS));\n" },
     ],
   },
+  {
+    id: "N37",
+    how: "一覧が、最高の札の名前で冬至の文を組む",
+    rules: ["card.ledger"],
+    edits: [
+      { file: "worker/src/cards/today.ts", find: "export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];", put: "import { solsticeState } from \"../../../shared/claims/cardStates\";\nimport { solsticeSaid } from \"../../../shared/words/solstice\";\nexport const todayCards = (f: CardFacts): readonly SaidCard[] => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? [] : [{ card: \"maxFlow\", main, more: [] }];\n};" },
+    ],
+  },
+  {
+    id: "N38",
+    how: "一覧が、札の名前を付け替えて並べる",
+    rules: ["card.ledger"],
+    edits: [
+      { file: "worker/src/cards/today.ts", find: "export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];", put: "import { zz } from \"./zz\";\nexport const todayCards = (facts: CardFacts): readonly SaidCard[] => [zz(facts)].flatMap((c) => (c === null ? [] : [{ ...c, card: \"maxFlow\" }]));" },
+    ],
+  },
+  {
+    id: "N39",
+    how: "札のファイルが、別の札の答えを読んで名前を付け替える",
+    rules: ["card.ledger"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { CardFacts, SaidCard } from \"./card\";\nimport { todayCards } from \"./today\";\nexport const zz = (f: CardFacts): SaidCard[] => todayCards(f).map((c) => ({ ...c, card: \"minLow\" }));\n" },
+    ],
+  },
+  {
+    id: "N40",
+    how: "札の形のファイルに、札を作る関数を置く",
+    rules: ["card.ledger"],
+    edits: [
+      { file: "worker/src/cards/card.ts", after: "\nexport const zz = (main: import(\"../../../shared/said\").Said) => ({ card: \"minLow\", main, more: [] });\n" },
+    ],
+  },
+  {
+    id: "N41",
+    how: "線の値を、時刻の型と言い切って渡す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/notify.ts", after: "\nexport const zz = (v: number) => reportNotice(3 as Clock, null) && v < 3;\nimport type { Clock } from \"../../shared/facts\";\n" },
+    ],
+  },
+  {
+    id: "N42",
+    how: "状態の名前を、地点の型と言い切って渡す",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "worker/src/notify.ts", after: "\nimport type { StationId } from \"../../shared/facts\";\nexport const zz = (v: number) => (v < 3 ? \"cold\" : \"warm\") as unknown as StationId;\n" },
+    ],
+  },
+  {
+    id: "N43",
+    how: "端末の受け口が、文の語を見て札を落とす",
+    rules: ["card.route"],
+    edits: [
+      { file: "src/data/todayCards.ts", find: "return known ?", put: "return known && !c.main.includes(\"冷え\") ?" },
+    ],
+  },
+  {
+    id: "N44",
+    how: "端末の受け口が、文を 8 字に切ってから包む",
+    rules: ["card.route"],
+    edits: [
+      { file: "src/data/todayCards.ts", find: "  return got.cards.flatMap(", put: "  for (const c of got.cards) c.main = c.main.slice(0, 8);\n  return got.cards.flatMap(" },
+    ],
+  },
+  {
+    id: "N45",
+    how: "札の置き場が、失敗したかどうかで文を選ぶ",
+    rules: ["state.handed"],
+    edits: [
+      { file: "worker/src/notices/person.ts", after: "\nexport const zz = (at: Clock) => {\n  try {\n    return reportNotice(at, null);\n  } catch {\n    return testNotice(at);\n  }\n};\n" },
+    ],
+  },
+  {
+    id: "N46",
+    how: "札の置き場が、計算した名前の分割代入で選ぶ",
+    rules: ["state.handed"],
+    edits: [
+      { file: "worker/src/notices/person.ts", after: "\nexport const zz = (k: \"a\" | \"b\", at: Clock) => {\n  const { [k]: x } = { a: testNotice(at), b: reportNotice(at, null) };\n  return x;\n};\n" },
+    ],
+  },
+  {
+    id: "N47",
+    how: "重さが言葉の層を読む",
+    rules: ["weight.place"],
+    edits: [
+      { file: "shared/weight/seasonTemp.ts", before: "import { SEASON_TEMP_MAIN as zzM } from \"../words/seasonTemp\";\n", after: "\nexport const zzW = zzM;\n" },
+    ],
+  },
+  {
+    id: "N48",
+    how: "状態が重さを読む",
+    rules: ["weight.place"],
+    edits: [
+      { file: "shared/claims/usualTemp.ts", before: "import { usualWeightOf as zzU } from \"../weight/usualTemp\";\n", after: "\nexport const zzU2 = zzU;\n" },
+    ],
+  },
+  {
+    id: "N49",
+    how: "画面が重さの線の表を読み、自分で線を引く",
+    rules: ["weight.place"],
+    edits: [
+      { file: "src/ui/todayAnswer/seasonCard.tsx", before: "import { WEIGHT_LINES as zzL } from \"../../../shared/weight/lines\";\n", after: "\nexport const zzFar = (step: number) => step >= zzL[\"season.step\"].value.step;\n" },
+    ],
+  },
+  {
+    id: "N50",
+    how: "言葉が重さの関数を実行時に呼んで、段を引き直す",
+    rules: ["weight.place"],
+    edits: [
+      { file: "shared/words/seasonTemp.ts", find: "import type { SeasonTempWeighed } from \"../weight/seasonTemp\";", put: "import { type SeasonTempWeighed, seasonWeightOf } from \"../weight/seasonTemp\";\nexport const zzFar = (i: SeasonTempWeighed) => seasonWeightOf(i).far;" },
+    ],
+  },
+  {
+    id: "N51",
+    how: "重さの関数が、線の値を引数で受け取る",
+    rules: ["weight.shape"],
+    edits: [
+      { file: "shared/weight/seasonTemp.ts", after: "\nexport const zzFar = (i: SeasonTempOk, line: number): SeasonWeight => ({ far: i.step >= line, distant: false });\n" },
+    ],
+  },
+  {
+    id: "N52",
+    how: "重さの関数が、数を受け取って段の名前を返す",
+    rules: ["weight.shape"],
+    edits: [
+      { file: "shared/weight/seasonTemp.ts", after: "\nexport const zzFar = (step: number): SeasonWeight => ({ far: step >= 2, distant: false });\n" },
+    ],
+  },
+  {
+    id: "N53",
+    how: "重さの関数が、段の名前に線の数を混ぜて返す",
+    rules: ["weight.shape"],
+    edits: [
+      { file: "shared/weight/seasonTemp.ts", after: "\nexport interface ZzW {\n  far: boolean;\n  line: number;\n}\nexport const zzFar = (i: SeasonTempOk): ZzW => ({ far: i.step >= 2, line: 2 });\n" },
+    ],
+  },
+  {
+    id: "N54",
+    how: "重さの線の表から、線を 1 本だけ別の名前で出す",
+    rules: ["weight.shape"],
+    edits: [
+      { file: "shared/weight/lines.ts", after: "\nexport const ZZ_STEP = 2;\n" },
+    ],
+  },
+  {
+    id: "N55",
+    how: "重さの外（状態の層）で、重さの答えを作る",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "shared/claims/usualTemp.ts", before: "import { weighed as zzW } from \"../weighed\";\n", after: "\nexport const zzMade = zzW({ far: true });\n" },
+    ],
+  },
+  {
+    id: "N56",
+    how: "画面が、重さの答えを開いて読む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "src/ui/todayAnswer/seasonCard.tsx", before: "import { readWeighed as zzR } from \"../../../shared/weighed\";\n", after: "\nexport const zzOpen = zzR;\n" },
+    ],
+  },
+  {
+    id: "N57",
+    how: "言葉が、状態を重さの答えだと偽って読む",
+    rules: ["exit.keys"],
+    edits: [
+      { file: "shared/words/usualTemp.ts", after: "\nimport type { Stated as ZzS } from \"../stated\";\nexport const zzSaid = (s: ZzS<OnDay<UsualTempInput>>): Said | null => usualTempSaid(s as unknown as Weighed<OnDay<UsualTempInput>>);\n" },
+    ],
+  },
+  {
+    id: "N58",
+    how: "札の置き場が、状態と重さの答えを 2 つ受け取る言葉を読む",
+    rules: ["state.handed"],
+    edits: [
+      { file: "shared/words/seasonTemp.ts", after: "\nimport type { Stated as ZzS } from \"../stated\";\nexport const zzTwo = (s: ZzS<OnDay<SeasonTempInput>>, w: Weighed<OnDay<SeasonTempInput>>): Said | null => (s && w ? null : null);\n" },
+      { file: "worker/src/cards/zzBad.ts", create: "import { zzTwo } from \"../../../shared/words/seasonTemp\";\nimport type { SaidCard } from \"./card\";\nexport const zzBad = (): SaidCard | null => null;\nexport const zzT = zzTwo;\n" },
+    ],
+  },
+  {
+    id: "N59",
+    how: "札の置き場が、状態を通さない重さの関数（段の名前だけ）を読む",
+    rules: ["state.handed"],
+    edits: [
+      { file: "worker/src/cards/zzBad.ts", create: "import { seasonWeightOf } from \"../../../shared/weight/seasonTemp\";\nimport type { SaidCard } from \"./card\";\nexport const zzBad = (): SaidCard | null => null;\nexport const zzW = seasonWeightOf;\n" },
+    ],
+  },
+  {
+    id: "N60",
+    how: "重さが時計を読む",
+    rules: ["clock"],
+    edits: [
+      { file: "shared/weight/seasonTemp.ts", after: "\nexport const zzNow = () => Date.now();\n" },
+    ],
+  },
 ];
 
 /** 決まりを守った変更（見張りが鳴りすぎないかを見る）。どの決まりにも新しい違反を出さないこと。 */
@@ -1493,7 +1687,30 @@ export const SAFE: readonly Omit<Break, "rules">[] = [
     id: "S07",
     how: "札の置き場が、事実から決めた状態を言葉へ渡して、札の形にする",
     edits: [
-      { file: "worker/src/cards/zzSafe.ts", create: 'import { maxStates } from "../../../shared/claims/cardStates";\nimport { maxFlowSaid } from "../../../shared/words/maxFlow";\nimport { maxNearSaid } from "../../../shared/words/maxNear";\nimport type { X1Input } from "../../../shared/x1/near";\nimport type { SaidCard } from "./card";\nexport const zzSafe = (today: string, a: X1Input, b: X1Input): SaidCard | null => {\n  const s = maxStates(today, a, b);\n  const main = maxFlowSaid(s.flow) ?? maxNearSaid(s.ahead);\n  const past = maxNearSaid(s.past);\n  return main == null ? null : { card: "maxFlow", main, more: past == null ? [] : [past] };\n};\n' },
+      { file: "worker/src/cards/zzSafe.ts", create: 'import { maxStates } from "../../../shared/claims/cardStates";\nimport { maxFlowSaid } from "../../../shared/words/maxFlow";\nimport { maxNearSaid } from "../../../shared/words/maxNear";\nimport type { X1Input } from "../../../shared/x1/near";\nimport type { Day } from "../../../shared/facts";\nimport type { SaidCard } from "./card";\nexport const zzSafe = (today: Day, a: X1Input, b: X1Input): SaidCard | null => {\n  const s = maxStates(today, a, b);\n  const main = maxFlowSaid(s.flow) ?? maxNearSaid(s.ahead);\n  const past = maxNearSaid(s.past);\n  return main == null ? null : { card: "maxFlow", main, more: past == null ? [] : [past] };\n};\n' },
+    ],
+  },
+  {
+    id: "S08",
+    how: "札のファイルを 2 枚足し、一覧に並べる",
+    edits: [
+      { file: "worker/src/cards/zzSun.ts", create: 'import { solsticeState } from "../../../shared/claims/cardStates";\nimport { solsticeSaid } from "../../../shared/words/solstice";\nimport type { CardFacts, SaidCard } from "./card";\nexport const zzSun = (f: CardFacts): SaidCard | null => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? null : { card: "solstice", main, more: [] };\n};\n' },
+      { file: "worker/src/cards/zzTwo.ts", create: 'import type { CardFacts, SaidCard } from "./card";\nexport const zzTwo = (_f: CardFacts): SaidCard | null => null;\n' },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];", put: "import { zzSun } from \"./zzSun\";\nimport { zzTwo } from \"./zzTwo\";\n\nexport const todayCards = (facts: CardFacts): readonly SaidCard[] => [\n  zzSun(facts),\n  zzTwo(facts),\n].flatMap((c) => c ?? []);" },
+    ],
+  },
+  {
+    id: "S09",
+    how: "札の置き場が、状態を重さへ渡し、その答えを言葉へ渡して札の形にする",
+    edits: [
+      { file: "worker/src/cards/zzSafe.ts", create: "import { seasonTempState } from \"../../../shared/claims/cardStates\";\nimport type { SeasonNormals } from \"../../../shared/claims/seasonTemp\";\nimport type { Day, StationId } from \"../../../shared/facts\";\nimport type { WeatherRow } from \"../../../shared/types\";\nimport { seasonTempWeighed } from \"../../../shared/weight/seasonTemp\";\nimport { seasonTempSaid } from \"../../../shared/words/seasonTemp\";\nimport type { SaidCard } from \"./card\";\nexport const zzSafe = (today: Day, station: StationId, row: WeatherRow, normals: SeasonNormals | null): SaidCard | null => {\n  const s = seasonTempState(today, station, row, normals);\n  const main = s == null ? null : seasonTempSaid(seasonTempWeighed(s));\n  return main == null ? null : { card: \"seasonTemp\", main, more: [] };\n};\n" },
+    ],
+  },
+  {
+    id: "S10",
+    how: "重さに新しい段の名前を足す（状態の答えを 1 つ受け取り、線は表から読む）",
+    edits: [
+      { file: "shared/weight/zzSafe.ts", create: "import type { UsualTempClaim } from \"../claims/usualTemp\";\nimport { WEIGHT_LINES } from \"./lines\";\ntype Ok = Extract<UsualTempClaim, { kind: \"ok\" }>;\nexport interface ZzWeight {\n  high: boolean;\n}\nexport const zzSafe = (i: Ok): ZzWeight => ({ high: i.answer.step >= WEIGHT_LINES[\"usual.cardStep\"].value.step });\n" },
     ],
   },
 ];

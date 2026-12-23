@@ -40,8 +40,8 @@ export function maxStates(today: Day, seenToday: X1Input, seenYday: X1Input): Ma
 /** 1 mm 以上の雨が無い日の続き。days は昨日までの日（古い順）。 */
 export const rainDryState = (today: Day, station: StationId, days: readonly AggDay[]): State<StreakInput> | null => on(today, rainDryOf(station, today, days));
 /** 今月の雨の日と前年の同じ曜日。 */
-export const monthRainState = (today: Day, station: StationId, dayOf: ReadonlyMap<Day, AggDay>): State<MonthRainInput> | null =>
-  on(today, monthRainOf(station, today, (date) => dayOf.get(date) ?? { date, row: null, fixed: false }));
+export const monthRainState = (today: Day, station: StationId, days: readonly AggDay[]): State<MonthRainInput> | null =>
+  on(today, monthRainOf(station, today, (date) => days.find((d) => d.date === date) ?? { date, row: null, fixed: false }));
 /** row の日（今日か昨日）の最低と、今冬のその前の日まで（days）のいちばん低い最低。 */
 export const minLowState = (today: Day, station: StationId, row: WeatherRow, days: readonly AggDay[]): State<KeyedClaim> | null =>
   days.length ? stated({ day: today, of: keyed(periodLowDiffClaim({ target: dayValueClaim(row, station, "min"), place: station, days: [...days] })) }) : null;

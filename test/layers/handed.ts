@@ -7,6 +7,7 @@ import { TODAY_CARDS } from "../../shared/todaySelect";
 import { resolveSpec } from "../structure/graph";
 import type { Node } from "../wpe/calcSites";
 import { placeOf } from "./place";
+import { weighsOne } from "./weighed";
 import { type Visit, type World, as, bare, boundNames, code, inType, isNumber, lastName, nameOf } from "./world";
 
 interface Found {
@@ -15,6 +16,7 @@ interface Found {
   what: string;
 }
 const STATED = "shared/stated.ts";
+const WEIGHED = "shared/weighed.ts";
 const SAID = "shared/said.ts";
 
 /**
@@ -31,11 +33,12 @@ export const FACT_TYPES: Readonly<Record<string, readonly string[]>> = {
 };
 /** 気象のことを言わないので、状態を受け取らなくてよい言葉。 */
 const NO_STATE = ["shared/words/notices.ts testWords"];
-/** 札 1 枚のファイルでない、札の置き場の枠。 */
-const CARD_FRAME = ["worker/src/cards/card.ts", "worker/src/cards/today.ts"];
+/** 札の置き場の枠：札の形（型だけ）と、札を 1 つに並べる一覧。 */
+const CARD_SHAPE = "worker/src/cards/card.ts";
+const CARD_LIST = "worker/src/cards/today.ts";
 
 /** その名前の型・関数を、どのファイルのどの名前から読んでいるか（このファイルの物なら null）。 */
-function homeOf(w: World, f: string, name: string): [string, string] | null {
+export function homeOf(w: World, f: string, name: string): [string, string] | null {
   for (const { node: n } of w.visits(f)) {
     if (n.type !== "ImportDeclaration") continue;
     const s = (n.specifiers as Node[]).find((x) => nameOf(x.local) === name);
@@ -43,11 +46,11 @@ function homeOf(w: World, f: string, name: string): [string, string] | null {
   }
   return null;
 }
-const isHome = (h: [string, string] | null, file: string, ...names: string[]) => h?.[0] === file && names.includes(h[1]);
+export const isHome = (h: [string, string] | null, file: string, ...names: string[]) => h?.[0] === file && names.includes(h[1]);
 
 type Leaf = (name: string, home: [string, string] | null) => boolean;
 /** 型の全部の部品が leaf を満たすか。無し（null）と、並び・表・readonly の包みは通す。それ以外の形（文字・数・真偽・関数・その場の形）は通さない。 */
-function typeIs(t: unknown, home: (name: string) => [string, string] | null, leaf: Leaf, wraps = true): boolean {
+export function typeIs(t: unknown, home: (name: string) => [string, string] | null, leaf: Leaf, wraps = true): boolean {
   const n = as(t);
   const again = (x: unknown) => typeIs(x, home, leaf, wraps);
   if (n.type === "TSUnionType") return (n.types as Node[]).every(again);
@@ -79,13 +82,13 @@ const isSealed: Leaf = (_, h) => isHome(h, STATED, "Stated", "Kept");
 const isSaid: Leaf = (_, h) => isHome(h, SAID, "Said");
 
 /** ファイルの中の、その名前の関数（const の矢印か function）。 */
-function functionOf(w: World, f: string, name: string): Node | null {
+export function functionOf(w: World, f: string, name: string): Node | null {
   const d = w.visits(f).map((v) => v.node).find((x) => ["VariableDeclarator", "FunctionDeclaration"].includes(x.type ?? "") && nameOf(x.id) === name);
   const fn = d?.type === "VariableDeclarator" ? as(d.init) : as(d);
   return /Function/.test(fn.type ?? "") && !fn.async && !fn.generator ? fn : null;
 }
-const paramType = (p: Node) => as(as(as(p.type === "AssignmentPattern" ? p.left : p).typeAnnotation).typeAnnotation);
-const returnType = (fn: Node) => as(as(fn.returnType).typeAnnotation);
+export const paramType = (p: Node) => as(as(as(p.type === "AssignmentPattern" ? p.left : p).typeAnnotation).typeAnnotation);
+export const returnType = (fn: Node) => as(as(fn.returnType).typeAnnotation);
 const isRuntime = (n: Node) => n.importKind !== "type" && n.exportKind !== "type";
 /** 実行時に読む名前の [行, 読む先, 名前]（丸ごとは空の名前）。出し直しも入れる。 */
 function reads(w: World, f: string): [number, string, string][] {
@@ -126,17 +129,19 @@ export function stateFacts(w: World): Found[] {
   });
 }
 
-/** 必須 1・3：札と知らせの置き場が読む言葉は、状態 1 つを受け取り文だけを返す関数。読む状態は、上の決まりが当たるファイルの物だけ。 */
+/** 必須 1・3：札と知らせの置き場が読む言葉は、状態 1 つ（か、重さの層がそれを包んだ物 1 つ）を受け取り文だけを返す関数。重さの関数は状態 1 つを受け取る物だけ。読む状態は、上の決まりが当たるファイルの物だけ。 */
 export function handedOver(w: World, f: string): Found[] {
   return reads(w, f).flatMap(([line, to, name]) => {
     const bad = (what: string) => [{ file: f, line, what: `${to} の ${what}` }];
     if (placeOf(to) === "state") return name && makesState(w, to) ? [] : bad(`${name || "全部"} は、中の見えない状態を返す関数ではない`);
+    if (placeOf(to) === "weight") return name && weighsOne(w, to, name) ? [] : bad(`${name || "全部"} は、状態 1 つを受け取り重さの答え（Weighed）を返す関数ではない`);
     if (placeOf(to) !== "words") return [];
     const fn = name ? functionOf(w, to, name) : null;
     if (!fn) return bad(`${name || "全部"} は、受け取る型を確かめられない`);
     const home = (x: string) => homeOf(w, to, x);
     const params = fn.params as Node[];
-    const one = params.length === 1 && paramType(params[0]!).type === "TSTypeReference" && typeIs(paramType(params[0]!), home, (_, h) => isHome(h, STATED, "Stated"), false);
+    // 重さの要る札は、重さの層が状態と段の名前を包んだ Weighed を 1 つ受け取る（test/layers/weighed.ts）。
+    const one = params.length === 1 && paramType(params[0]!).type === "TSTypeReference" && typeIs(paramType(params[0]!), home, (_, h) => isHome(h, STATED, "Stated") || isHome(h, WEIGHED, "Weighed"), false);
     return [
       ...(one || (!params.length && NO_STATE.includes(`${to} ${name}`)) ? [] : bad(`${name} が受け取る物が、状態 1 つだけではない：（${params.map((p) => code(w, to, p)).join("、")}）`)),
       ...(typeIs(returnType(fn), home, opened(w, to, isSaid), false) ? [] : bad(`${name} が、文でない物を返す（返す型を Said で書く）`)),
@@ -159,7 +164,9 @@ export function chooses(w: World, f: string, v: Visit): string | null {
   if (n.type === "ConditionalExpression") return nullTest(n.test) && [n.consequent, n.alternate].some(isNothing) ? null : say("場合分けで選ぶ");
   if (n.type === "IfStatement") return nullTest(n.test) && !n.alternate && givesNothing(n.consequent) ? null : say("場合分けで選ぶ");
   if (n.type === "SwitchStatement" || (n.type === "LogicalExpression" && n.operator !== "??")) return say("場合分けで選ぶ");
+  if (n.type === "TryStatement") return say("失敗で選ぶ");
   if (n.type === "MemberExpression" && n.computed && !isNumber(n.property)) return say("名前や番号で引いて選ぶ");
+  if (n.type === "Property" && n.computed && as(v.up[0]).type === "ObjectPattern") return say("名前や番号で引いて選ぶ");
   if (n.type === "CallExpression" && bare(n.callee).type === "MemberExpression") {
     const m = lastName(n.callee);
     const args = n.arguments as Node[];
@@ -181,9 +188,30 @@ export function keptOpened(w: World): Found[] {
   );
 }
 
-/** 札のファイルは 1 枚ぶんで、使う言葉は札の台帳でその札に書いた物だけ。 */
+/** ファイルの全文（文と文の間の注釈は入れない。空白はそろえる）。小さな決まった形のファイルを、全文で比べるときに使う。 */
+const wholeOf = (w: World, f: string) => w.visits(f).filter((v) => as(v.up[0]).type === "Program").map((v) => w.src.get(f)!.slice(v.node.start as number, v.node.end as number)).join(" ").replace(/\s+/g, " ");
+/** 一覧が書いてよい形：札のファイルの関数に、受け取った事実をそのまま渡して並べるだけ。ここで札を組んだり、文を入れ替えたりしない。 */
+const LIST = /^export const todayCards = \((_?facts): CardFacts\): readonly SaidCard\[\] => (?:\[\]|\[((?:\w+\(facts\)(?:, )?)+)\]\.flatMap\(\(c\) => c \?\? \[\]\));$/;
+function cardList(w: World): Found[] {
+  const f = CARD_LIST;
+  const bad = (what: string) => [{ file: f, line: 0, what }];
+  if (!w.src.has(f)) return bad("札を並べる一覧が無い");
+  const from = new Map(reads(w, f).map(([, to, name]) => [name, to]));
+  const body = wholeOf(w, f).replace(/import (type )?\{[^}]*\} from "[^"]*"; ?/g, "").replace(/,? \]/g, "]").replace(/\[ /g, "[");
+  const m = LIST.exec(body);
+  if (!m) return bad(`札の関数を並べる形ではない：${body.slice(0, 90)}`);
+  const made = (m[2] ?? "").split(", ").filter(Boolean).map((x) => x.replace(/\(.*/, "").trim());
+  return [
+    ...made.filter((x) => !from.has(x)).flatMap((x) => bad(`札のファイルから読んでいない ${x} を並べる`)),
+    ...[...from].filter(([, to]) => placeOf(to) !== "card" || [CARD_SHAPE, CARD_LIST].includes(to)).flatMap(([name, to]) => bad(`札のファイルでない ${to} の ${name || "全部"} を読む`)),
+  ];
+}
+/** 札のファイルは 1 枚ぶんで、使う言葉は札の台帳でその札に書いた物だけ。別の札の答えを読んで、名前を付け替えることもしない。 */
 export function cardLedger(w: World): Found[] {
-  return w.files(/^worker\/src\/cards\//).filter((f) => !CARD_FRAME.includes(f)).flatMap((f) => {
+  const shape = w.visits(CARD_SHAPE).filter((v) => as(v.up[0]).type === "Program" && !/^TS|^ImportDecl/.test(v.node.type ?? "") && !(v.node.type === "ExportNamedDeclaration" && (v.node.exportKind === "type" || /^TS/.test(as(v.node.declaration).type ?? ""))));
+  const cardFiles = w.files(/^worker\/src\/cards\//).filter((f) => ![CARD_SHAPE, CARD_LIST].includes(f)).flatMap((f) => {
+    const others = reads(w, f).filter(([, to]) => placeOf(to) === "card");
+    if (others.length) return others.map(([line, to]) => ({ file: f, line, what: `別の札のファイルを読む：${to}` }));
     const cards = w.visits(f).filter((v) => v.node.type === "Property" && nameOf(v.node.key) === "card" && !inType(v)).map((v) => { const x = bare(v.node.value); return x.type === "Literal" ? String(x.value) : code(w, f, v.node); });
     const ids = [...new Set(cards)];
     const words = reads(w, f).filter(([, to]) => placeOf(to) === "words");
@@ -192,6 +220,7 @@ export function cardLedger(w: World): Found[] {
     const mine: readonly string[] = TODAY_CARDS.find((c) => c.id === ids[0])?.words ?? [];
     return words.filter(([, to]) => !mine.includes(to)).map(([line, to]) => ({ file: f, line, what: `札 ${ids[0]} に、別の札の文を入れる：${to}` }));
   });
+  return [...cardFiles, ...cardList(w), ...shape.map((v) => ({ file: CARD_SHAPE, line: v.line, what: `札の形のファイルに、型でない物を置く：${code(w, CARD_SHAPE, v.node)}` }))];
 }
 
 const PATH = /today-cards/;
@@ -199,31 +228,29 @@ const INDEX = "worker/src/index.ts";
 /** 端末の受け口と、Said を文字にして描く部品。どちらも 1 つだけ。 */
 export const RECEIVER = "src/data/todayCards.ts";
 export const SAID_TEXT = "src/ui/SaidText.tsx";
-/** 必須 4：札の道は 1 本。道の名前を書くのは index.ts（出口の答えをそのまま返す）と端末の受け口だけで、描く部品は 1 字も変えない。 */
+/**
+ * 受け口と描く部品の全文。小さいので、sw.js の知らせの受け口と同じように、決めた形と丸ごと比べる（文を切る・語を見て札を落とす・足す、のどれも通さない）。
+ * 動きを変えると決めたら、ここも同じ PR で直す。
+ */
+const RECEIVER_TEXT = `import type { CardWire, SaidCard } from "../../shared/cardWire"; import { heard } from "../../shared/said"; import { TODAY_CARDS } from "../../shared/todaySelect"; import { fetchJson } from "./fetchJson"; export async function todayCards(today: string, station: string, fetcher?: typeof fetch): Promise<SaidCard[]> { const got = await fetchJson<CardWire>(\`/api/today-cards?station=\${station}\`, fetcher); if (got.day !== today || got.station !== station) return []; return got.cards.flatMap((c) => { const known = TODAY_CARDS.find((x) => x.id === c.card); return known ? [{ card: known.id, main: heard(c.main), more: c.more.map((s) => heard(s)) }] : []; }); }`;
+const SAID_TEXT_TEXT = `import { readSaid, type Said } from "../../shared/said"; export const SaidText = ({ said }: { said: Said }) => <>{readSaid(said)}</>;`;
+/** 必須 4：札の道は 1 本。道の名前を書くのは index.ts（出口の答えをそのまま返す）と端末の受け口だけで、受け口と描く部品は決めた全文のとおり。 */
 export function cardRoute(w: World): Found[] {
   const out: Found[] = [];
+  for (const [f, text] of [[RECEIVER, RECEIVER_TEXT], [SAID_TEXT, SAID_TEXT_TEXT]] as const)
+    if (!w.src.has(f) || wholeOf(w, f) !== text) out.push({ file: f, line: 0, what: "札の受け口・描く部品が、決めた全文と違う（test/layers/handed.ts）" });
   for (const f of w.files(/^(src|shared|worker|public)\//)) {
     const uses = (name: string) => w.visits(f).filter((v) => v.node.type === "Identifier" && v.node.name === name && !inType(v) && !/^(Import|Export)/.test(as(v.up[0]).type ?? ""));
     const add = (v: Visit, what: string) => out.push({ file: f, line: v.line, what: `${what}：${code(w, f, v.up[0] ?? v.node)}` });
-    for (const v of w.visits(f)) {
+    for (const v of f === RECEIVER ? [] : w.visits(f)) {
       const n = v.node;
       const text = n.type === "Literal" && typeof n.value === "string" ? n.value : n.type === "TemplateElement" ? String((n.value as { cooked?: string }).cooked) : "";
       if (!PATH.test(text)) continue;
       const p = as(v.up[0]);
       const given = f === INDEX && p.type === "SwitchCase" && p.test === n && (p.consequent as Node[]).length === 1 && as((p.consequent as Node[])[0]).type === "ReturnStatement" && nameOf(bare(as((p.consequent as Node[])[0]).argument).callee) === "cardReply";
-      const taken = f === RECEIVER && p.type === "CallExpression" && nameOf(p.callee) === "fetchJson";
-      if (!given && !taken) add(v, "札の道を、出口の答えを返す所と端末の受け口のほかで使う");
+      if (!given) add(v, "札の道を、出口の答えを返す所と端末の受け口のほかで使う");
     }
     if (f === INDEX) for (const v of uses("cardReply")) if (as(v.up[0]).type !== "CallExpression" || as(v.up[0]).callee !== v.node || as(v.up[1]).type !== "ReturnStatement") add(v, "札の出口の答えを、そのまま返していない");
-    if (f === SAID_TEXT)
-      for (const v of uses("readSaid")) if (as(v.up[0]).type !== "CallExpression" || as(v.up[1]).type !== "JSXExpressionContainer") add(v, "届いた文を、そのまま描いていない");
-    if (f === RECEIVER)
-      for (const v of uses("heard")) {
-        const call = as(v.up[0]);
-        const arg = call.type === "CallExpression" ? bare((call.arguments as Node[])[0]) : as(null);
-        const plain = arg.type === "MemberExpression" ? bare(arg.object).type === "Identifier" && lastName(arg) === "main" : arg.type === "Identifier";
-        if (!plain) add(v, "届いた文を、そのまま受け取っていない");
-      }
   }
   return out;
 }

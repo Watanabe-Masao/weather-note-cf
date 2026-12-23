@@ -11,6 +11,7 @@ import { seasonNormalsOf } from "../../shared/claims/seasonTemp";
 import { solsticeClaimOf } from "../../shared/claims/solstice";
 import { usualTempClaimOf } from "../../shared/claims/usualTemp";
 import { addDays } from "../../shared/dates";
+import { dayOf, stationIdOf } from "../../shared/facts";
 import { readSaid, type Said } from "../../shared/said";
 import { stated } from "../../shared/stated";
 import { TODAY_CARDS, type TodayCardId } from "../../shared/todaySelect";
@@ -33,9 +34,12 @@ import { minLowDates, minLowInputOf } from "../../src/ui/todayAnswer/minLowInput
 import { monthRainInputOf } from "../../src/ui/todayAnswer/monthRainInput";
 import { RAIN_DAYS, rainInputOf } from "../../src/ui/todayAnswer/NearWords";
 import { seasonCardOf } from "../../src/ui/todayAnswer/seasonCard";
+import { seasonTempWeighed } from "../../shared/weight/seasonTemp";
+import { usualTempWeighed, usualWeightOf } from "../../shared/weight/usualTemp";
 import { day, STATION } from "../support/stage2Examples";
 import { fakeStore } from "../support/store";
 
+const PLACE = stationIdOf(STATION)!;
 const NORMALS = {
   period: "1991-2020",
   days: new Map(
@@ -94,14 +98,14 @@ const old = (w: WordResult | null | undefined) => (w?.kind === "accepted" ? w.te
 /** 札ごとの [Worker の道の文, 今の画面の文]。台帳に札が増えたら、ここに書くまで型が合わない。 */
 const PATHS: Record<TodayCardId, (today: string, s: ReturnType<typeof scene>) => [(string | null)[], (string | null)[]]> = {
   rainDry: (t, { store, agg }) => {
-    const st = rainDryState(t, STATION, Array.from({ length: RAIN_DAYS }, (_, i) => agg(addDays(t, i - RAIN_DAYS))));
+    const st = rainDryState(dayOf(t), PLACE, Array.from({ length: RAIN_DAYS }, (_, i) => agg(addDays(t, i - RAIN_DAYS))));
     const i = rainInputOf(store, STATION, t);
     if (i === "loading") throw new Error("loading");
     return [[text(st && rainDrySaid(st)), text(st && rainDryLastSaid(st))], [RAIN_DRY_STREAK, RAIN_DRY_LAST].map((ids) => old(i && sayOneOf(ids, RAIN_DRY_BY_ID, i, { baseDate: t })))];
   },
   minLow: (t, { store, agg, yday }) => {
     const ds = [t, yday];
-    const st = ds.map((d) => minLowState(t, STATION, store.getDay(STATION, d).row!, minLowDates(d).filter((x) => x < d).map(agg)));
+    const st = ds.map((d) => minLowState(dayOf(t), PLACE, store.getDay(STATION, d).row!, minLowDates(d).filter((x) => x < d).map(agg)));
     return [
       st.map((s) => text(s && minLowSaid(s))),
       ds.map((d) => {
@@ -112,38 +116,38 @@ const PATHS: Record<TodayCardId, (today: string, s: ReturnType<typeof scene>) =>
     ];
   },
   lastYearMax: (t, { store, agg, row }) => {
-    const st = lastYearMaxState(t, STATION, row, lastYearDates(t).map(agg), { soFar: tenth(Number(rows.get(t)!.max) - 0.4) });
+    const st = lastYearMaxState(dayOf(t), PLACE, row, lastYearDates(t).map(agg), { soFar: tenth(Number(rows.get(t)!.max) - 0.4) });
     return [[text(st && lastYearMaxSaid(st))], [old(lastYearCardOf(store, STATION, t)?.result)]];
   },
   seasonTemp: (t, { row }) => {
-    const st = seasonTempState(t, STATION, row, seasonNormalsOf(STATION, NORMALS.period, [...NORMALS.days.values()]));
-    return [[text(st && seasonTempSaid(st))], [old(seasonCardOf(t, STATION, row, NORMALS)?.result)]];
+    const st = seasonTempState(dayOf(t), PLACE, row, seasonNormalsOf(STATION, NORMALS.period, [...NORMALS.days.values()]));
+    return [[text(st && seasonTempSaid(seasonTempWeighed(st)))], [old(seasonCardOf(t, STATION, row, NORMALS)?.result)]];
   },
   usualMax: (t, { row }) => usual(t, row, "max"),
   usualMin: (t, { row }) => usual(t, row, "min"),
   monthRainDays: (t, { store, agg }) => {
     const { a, b } = monthRainDates(t);
-    const st = monthRainState(t, STATION, new Map([...a, ...b].map((d) => [d, agg(d)])));
+    const st = monthRainState(dayOf(t), PLACE, [...a, ...b].map(agg));
     const i = monthRainInputOf(store, STATION, t);
     if (i === "loading") throw new Error("loading");
     return [[text(st && monthRainSaid(st))], [old(i && sayOneOf(MONTH_RAIN_MAIN, MONTH_RAIN_BY_ID, i, { baseDate: t }))]];
   },
   maxFlow: (t, { store, now, yday }) => {
-    const s = maxStates(t, x1InputOf(store, STATION, t, t, now), x1InputOf(store, STATION, yday, t, now));
+    const s = maxStates(dayOf(t), x1InputOf(store, STATION, t, t, now), x1InputOf(store, STATION, yday, t, now));
     const card = maxCardOf(store, STATION, t, now);
     const said = [maxFlowSaid(s.flow) ?? maxNearSaid(s.ahead), maxNearSaid(s.soFar), maxNearSaid(s.past)].map(text).filter((x) => x != null);
     return [said, card ? [card.say, ...card.basis] : []];
   },
   solstice: (t) => {
-    const st = solsticeState(t, STATION);
+    const st = solsticeState(dayOf(t), PLACE);
     const c = solsticeClaimOf(t, STATION);
     return [[text(st && solsticeSaid(st))], [c.kind === "ok" ? old(sayOneOf(SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, c, { baseDate: t })) : null]];
   },
 };
 function usual(t: string, row: WeatherRow, item: "max" | "min"): [(string | null)[], (string | null)[]] {
-  const st = (item === "max" ? usualMaxState : usualMinState)(t, STATION, row);
+  const st = (item === "max" ? usualMaxState : usualMinState)(dayOf(t), PLACE, row);
   const c = usualTempClaimOf(t, dayValueClaim(row, STATION, item));
-  return [[text(st && usualTempSaid(st))], [c.kind === "ok" ? old(sayOneOf(USUAL_TEMP_MAIN, USUAL_TEMP_BY_ID, c, { baseDate: t })) : null]];
+  return [[text(st && usualTempSaid(usualTempWeighed(st)))], [c.kind === "ok" ? old(sayOneOf(USUAL_TEMP_MAIN, USUAL_TEMP_BY_ID, { ...c, weight: usualWeightOf(c) }, { baseDate: t })) : null]];
 }
 
 describe("Worker の札の道は、今の画面と同じ文を作る", () => {
@@ -174,7 +178,7 @@ describe("状態の型を通らない物は、言葉に渡せない", () => {
     expect(() => solsticeSaid({ day: t, of: c })).toThrow(TypeError);
   });
   it("別の札の状態は、型が合わない", () => {
-    const s = solsticeState(t, STATION)!;
+    const s = solsticeState(dayOf(t), PLACE)!;
     // @ts-expect-error 冬至の状態を、最高気温の言葉へ渡した
     expect(() => maxFlowSaid(s)).toThrow();
   });
