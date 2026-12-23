@@ -9,6 +9,7 @@
 // The form is TY-02's reading of the telegrams of 2026 (#220). Anything that does not read is left
 // out and said (`problems`), never guessed. 出典：気象庁（防災情報XML）。
 
+import { windDirDeg, windDirOfWord } from "./ids/windDir";
 export const TYPHOON_XML_PARSER = 1;
 
 export interface XmlRadius {
@@ -57,16 +58,8 @@ export interface XmlTelegram {
 }
 
 const NM_KM = 1.852;
-const BEARING: Record<string, number> = {
-  北: 0,
-  北東: 45,
-  東: 90,
-  南東: 135,
-  南: 180,
-  南西: 225,
-  西: 270,
-  北西: 315,
-};
+/** 8 方位の漢字 → 角度（shared/ids/windDir.ts）。「全域」などは向きなし。 */
+const bearing = (word: string): number | null => { const id = windDirOfWord(word); return id && id !== "calm" ? windDirDeg(id) : null; };
 
 const first = (xml: string, tag: string) =>
   new RegExp(`<${tag}(?:\\s[^>]*)?>([^<]*)</${tag}>`).exec(xml)?.[1]?.trim() ||
@@ -119,10 +112,7 @@ function circle(
     radius: {
       long: longest.nm! * NM_KM,
       short: shortest.nm! * NM_KM,
-      dir:
-        sized.length > 1 && longest.dir in BEARING
-          ? BEARING[longest.dir]
-          : null,
+      dir: sized.length > 1 ? bearing(longest.dir) : null,
     },
   };
 }

@@ -10,7 +10,7 @@ import { altitudeCurve, type DayEdges, dayEdges, dayParts, type PartWindow } fro
 import { BRIGHTNESS_LEVELS, brightnessLevel, brightnessRatio, dayLights, luxText, stepOutFeel, usualText } from "../../shared/brightness";
 import { usualLightOf } from "../light";
 import { daySky, luminanceText, SKY_STEPS, type SkyColour, stepTime } from "../../shared/sky";
-import { hoursWeather } from "../../shared/dayWeather";
+import { hoursWeather, type ShownWeather } from "../../shared/dayWeather";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
 import { Button, ForecastHatch, GraphReadout, GuideLines, InfoButton, InfoNote, LineSample } from "./kit";
@@ -568,7 +568,7 @@ const PAD = { right: 10, top: 18, bottom: 26 };
 const SUN_H = 22;
 
 /** One tick's weather, and its 強風／暴風 by the strongest hourly (mean) wind around it (#175). missing：天気が無いときの理由（値が無いときの印、shared/availability.ts）。 */
-type BandWx = { text: string | null; estimated: boolean; forecast?: boolean; storm?: StormLevel | null; why?: string; missing?: NoValueWhy; detail?: string };
+type BandWx = ShownWeather & { storm?: StormLevel | null; why?: string; missing?: NoValueWhy; detail?: string };
 
 /** The hours of the x axis's labels, under which the weather is shown. */
 const WX_TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
@@ -579,7 +579,7 @@ function HourWeather({ w, night = false }: { w: BandWx; night?: boolean }) {
   return (
     // Icon only: the value columns are narrow (the words are in the title and the label).
     <span className={`ro-wx${wxMarkClass(w)}`} title={w.estimated ? `${w.text}（日照と降水からの推定）` : w.text} aria-label={w.estimated ? `${w.text}（推定）` : w.text}>
-      <WeatherIcon text={w.text} size={20} night={night} />
+      <WeatherIcon wx={w.wx} size={20} night={night} />
     </span>
   );
 }
@@ -590,7 +590,7 @@ function BandWeatherIcons({ main, other, night, otherNight, dates }: { main: Ban
   const icon = (w: BandWx, size: number, cls: string, night: boolean, day: string | null, against: string | null) =>
     w.text ? (
       <span className={`${cls}${wxMarkClass(w)}${w.storm ? " wx-with-storm" : ""}`} title={w.estimated ? `${w.text}（推定：日照と降水から）` : w.text} {...summaryAttr(day, against)}>
-        <WeatherIcon text={w.text} size={size} night={night} />
+        <WeatherIcon wx={w.wx} size={size} night={night} />
         {w.storm && <StormMark level={w.storm} why={w.why} />}
       </span>
     ) : (

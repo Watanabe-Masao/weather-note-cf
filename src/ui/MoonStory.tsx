@@ -31,7 +31,7 @@ import {
 } from "../../shared/moon";
 import { eventNight, skyEventOn, skyEventShown, type SkyEvent } from "../../shared/skyEvents";
 import { BOOK } from "../design/story/palette";
-import { skyHidden } from "../../shared/dayWeather";
+import { skyHidden } from "../../shared/skyHidden";
 import { windowMoonLine } from "../../shared/windowMoon";
 import { dirName } from "./moonParts";
 import { DEFAULT_LAT_LON } from "../../shared/sunTimes";

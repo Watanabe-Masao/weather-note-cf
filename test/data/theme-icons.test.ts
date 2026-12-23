@@ -1,6 +1,7 @@
 // テーマ (#241): pictures drawn after a change of theme take its colours (read when drawn, not when
 // the module is loaded).
 
+import { plainWeather } from "../../shared/ids/weather";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -16,13 +17,13 @@ describe("pictures drawn after a change of theme", () => {
     applyTheme("mist", root);
     expect(
       renderToStaticMarkup(
-        createElement(WeatherIcon, { text: "晴", night: true }),
+        createElement(WeatherIcon, { wx: plainWeather("sunny"), night: true }),
       ),
     ).toContain(`stroke="${themePalette("mist").icon.moon}"`);
     applyTheme("navy", root);
     expect(
       renderToStaticMarkup(
-        createElement(WeatherIcon, { text: "晴", night: true }),
+        createElement(WeatherIcon, { wx: plainWeather("sunny"), night: true }),
       ),
     ).toContain(`stroke="${themePalette("navy").icon.moon}"`);
   });

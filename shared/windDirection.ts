@@ -2,37 +2,28 @@
 // 主な表示は16方位の最頻値、補助に円周平均（ベクトルで足した向き）と平均合成ベクトル長 R（0〜1、向きの
 // まとまり。北風と南風が同じだけ吹くと 0 に近く、円周平均は当てにならない）。静穏は向きに数えず別に数える。
 //
-// 出どころ：過去の気象データの表は「北北西」「静穏」などの文字、アメダスは角度と静穏の印（calm）、予報は角度。
+// 出どころの書き方（漢字・番号・角度）は shared/ids/windDir.ts が 16 方位の id に直す。ここは角度で持つ（平均の向きのため）。
 
+import { WIND_DIR_IDS, windDirAt, windDirDeg, type WindDirId, windDirOfWord } from "./ids/windDir";
 import type { WeatherRow } from "./types";
-
-export const SECTORS = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"] as const;
 
 /** 行の風向：角度（北 0°、時計回り）、静穏、または分からない（null）。 */
 export function windOf(r: WeatherRow): number | "calm" | null {
   if (r.calm === true) return "calm";
   const d = r.direction;
   if (typeof d === "number" && Number.isFinite(d)) return ((d % 360) + 360) % 360;
-  if (typeof d === "string") {
-    const t = d.replace(/[\s)\]）]/g, "");
-    if (t === "静穏") return "calm";
-    const i = SECTORS.indexOf(t as (typeof SECTORS)[number]);
-    return i >= 0 ? i * 22.5 : null;
-  }
-  return null;
+  const id = windDirOfWord(d);
+  return id == null || id === "calm" ? id : windDirDeg(id);
 }
-
-/** 角度 → 16方位の番号（北 0、北北東 1 …）。 */
-export const sectorOf = (deg: number) => Math.round(deg / 22.5) % 16;
 
 export interface WindSummary {
   /** 向きのあった時間の数（静穏は入れない）。 */
   n: number;
   calm: number;
-  /** 16方位ごとの時間の数。 */
+  /** 16方位ごとの時間の数（WIND_DIR_IDS の順：北から時計回り）。 */
   counts: number[];
-  /** 最頻の方位の番号。同じ数が並んだら、その方位の風速の合計が大きい方、それも同じなら null。 */
-  mode: number | null;
+  /** 最頻の方位。同じ数が並んだら、その方位の風速の合計が大きい方、それも同じなら null。 */
+  mode: WindDirId | null;
   /** 円周平均（°）。R が小さいときは当てにならない。 */
   mean: number | null;
   /** 平均合成ベクトル長（0〜1）。 */
@@ -53,7 +44,7 @@ export function windSummary(rows: WeatherRow[]): WindSummary {
       continue;
     }
     if (w == null) continue;
-    const s = sectorOf(w);
+    const s = WIND_DIR_IDS.indexOf(windDirAt(w));
     counts[s]++;
     speed[s] += typeof r.wind === "number" ? r.wind : 0;
     sx += Math.sin((w * Math.PI) / 180);
@@ -71,7 +62,7 @@ export function windSummary(rows: WeatherRow[]): WindSummary {
   }
   const r = Math.hypot(sx, sy) / n;
   const mean = r < 1e-9 ? null : ((Math.atan2(sx, sy) * 180) / Math.PI + 360) % 360;
-  return { n, calm, counts, mode, mean: mean == null ? null : Math.round(mean), r: Math.round(r * 100) / 100 };
+  return { n, calm, counts, mode: mode == null ? null : WIND_DIR_IDS[mode]!, mean: mean == null ? null : Math.round(mean), r: Math.round(r * 100) / 100 };
 }
 
 /** R の言葉（向きのまとまり）。 */

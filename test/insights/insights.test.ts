@@ -5,7 +5,7 @@ import { join } from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
-import { weatherGroup } from "../../shared/dayWeather";
+import { weatherGroupOf, weatherOf } from "../../shared/ids/weather";
 import { dayInsights, type DayInput, glance, type Insight, P, pairInsights, type PairInput, pick, whereOf } from "../../shared/insights";
 import { fitLine } from "../../shared/insights/month";
 import type { WeatherRow } from "../../shared/types";
@@ -26,7 +26,7 @@ const hr = (date: string, n: number, temp: number) => ({ date, n, type: "actual"
 const upTo12 = (date: string, peak: number) => Array.from({ length: 12 }, (_, i) => hr(date, i + 1, i === 10 ? peak : peak - 4));
 const todayIn = () => withX1({ ...dayIn(TODAY), x1: null }, { hours: { "2026-11-29": upTo12("2026-11-29", 14.5), "2026-11-28": upTo12("2026-11-28", 20.0), "2026-11-22": upTo12("2026-11-22", 13.0) } });
 const week = (d: string) => [-3, -2, -1, 0, 1, 2, 3].map((k) => g(addDays(d, k)));
-const pairIn = (t: string, c: string): PairInput => ({ target: t, compare: c, targetWeek: week(t), compareWeek: week(c), targetSky: weatherGroup(g(t)?.dayWeather), compareSky: weatherGroup(g(c)?.dayWeather) });
+const pairIn = (t: string, c: string): PairInput => ({ target: t, compare: c, targetWeek: week(t), compareWeek: week(c), targetSky: weatherGroupOf(weatherOf(g(t)?.dayWeather)), compareSky: weatherGroupOf(weatherOf(g(c)?.dayWeather)) });
 const kinds = (xs: Insight[]) => xs.map((i) => i.kind);
 const of = (xs: Insight[], kind: string) => xs.find((i) => i.kind === kind);
 

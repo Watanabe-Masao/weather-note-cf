@@ -5,7 +5,8 @@ import { clockOf, dayEdges, altitudeCurve, twilights, TWILIGHTS } from "../../sh
 import { SUN_DAY } from "../../shared/timeBands";
 import { shownClock, shownDayLength, shownSun } from "../data/sun";
 import { dateLabel, hoursMinutes, num, showAs } from "../design/format";
-import { hoursWeather, skyHidden } from "../../shared/dayWeather";
+import { hoursWeather } from "../../shared/dayWeather";
+import { skyHidden } from "../../shared/skyHidden";
 import type { WeatherRow } from "../../shared/types";
 import { skyAt, type SkyColour } from "../../shared/sky";
 import { ModalSheet } from "./ModalSheet";

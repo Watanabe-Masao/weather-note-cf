@@ -36,10 +36,6 @@ export const OWN_FROM = "2026-11-10";
 /**
  * 天気の名前は shared/weatherCode.ts の weatherCodeLabel（気象庁の表）を、天気の言葉の正本 shared/weatherWords.ts で書き方だけ直したもの（曇り・のち）。表にない番号は推測せず「番号 N」と出す。
  */
-/** WeatherIcon（skyOf）は漢字の 晴・曇・雨 で読むので、名前をその形にして渡す。 */
-export const skyText = (name: string | null) =>
-  name ? name.replace(/くもり/g, "曇").replace(/晴れ/g, "晴") : null;
-
 const H = 3_600_000;
 export const jstDate = (iso: string) =>
   new Date(Date.parse(iso) + 9 * H).toISOString().slice(0, 10);

@@ -42,12 +42,13 @@ describe("そらまめくん：保存と記録", () => {
   it("saves each hour (a missing value is null, an hour not out yet is not kept); this month every hour, the rest every 6 hours", async () => {
     const db = d1();
     const seen: string[] = [];
-    const search = [row("2026/11/21", "01", "14"), row("2026/11/21", "02", "-"), { ...row("2026/11/21", "23", ""), OX: "", SPM: " ", NO2: "", WD: "", WS: "" }, { ...row("2026/11/21", "03", "9"), SKT_CD: "39201360" }];
+    const search = [row("2026/11/21", "01", "14"), row("2026/11/21", "02", "-"), { ...row("2026/11/21", "23", ""), OX: "", SPM: " ", NO2: "", WD: "", WS: "" }, { ...row("2026/11/21", "03", "9"), SKT_CD: "39201360" }, { ...row("2026/11/21", "04", "5"), WD: "NNN" }];
     const get = async (url: string) => (seen.push(url), api(search)(url));
-    expect(await saveSoramame(db, NOW, get)).toEqual({ saved: 2, ok: true });
+    expect(await saveSoramame(db, NOW, get)).toEqual({ saved: 3, ok: true });
     expect(db.raw.prepare("SELECT date, hour, pm2_5, ox, so2, wd, ws FROM soramame_hourly ORDER BY hour").all()).toEqual([
       { date: "2026-11-21", hour: 1, pm2_5: 14, ox: 0.019, so2: null, wd: "N", ws: 1.1 },
       { date: "2026-11-21", hour: 2, pm2_5: null, ox: 0.019, so2: null, wd: "N", ws: 1.1 },
+      { date: "2026-11-21", hour: 4, pm2_5: 5, ox: 0.019, so2: null, wd: null, ws: 1.1 }, // 方位でない英字は分からない
     ]);
     // 6時間ごとの回：検索の API（直近2か月）と、直近7日の CSV。
     expect(seen).toEqual([expect.stringContaining("Start_YM=202610&End_YM=202611"), "https://soramame.env.go.jp/data/sokutei/NoudoTime/39201350/7day.csv"]);

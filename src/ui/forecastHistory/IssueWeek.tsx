@@ -5,10 +5,11 @@
 import { Fragment, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ForecastIssueResponse } from "../../../shared/forecastHistory";
-import { hourOf, jstDate, KIND_NAME, KIND_SHORT, type Kind, md, type DayValues, weekday, skyText, type IssueRow } from "../../../shared/forecastHistoryModel";
+import { hourOf, jstDate, KIND_NAME, KIND_SHORT, type Kind, md, type DayValues, weekday, type IssueRow } from "../../../shared/forecastHistoryModel";
 import { popDayMax } from "../../../shared/popDay";
 import { ModalSheet } from "../ModalSheet";
 import { WeatherIcon } from "../WeatherIcon";
+import { weatherOf } from "../../../shared/ids/weather";
 import { breakable, Val } from "./parts";
 import { issueDays } from "./issueDays";
 
@@ -122,7 +123,7 @@ function WeekTable({ rows, issue, day, title, weekly }: { rows: ReturnType<typeo
             const w = v.weather.s === "value" ? (v.weather as { name?: string | null }) : null;
             return (
               <span key={d} className={`fh-wk-c${d === pick ? " on" : ""}`}>
-                {w?.name ? <WeatherIcon text={skyText(w.name)} size={26} /> : <span className="fh-dash">—</span>}
+                {w?.name ? <WeatherIcon wx={weatherOf(w.name)} size={26} /> : <span className="fh-dash">—</span>}
               </span>
             );
           })}

@@ -6,7 +6,7 @@ import { type CSSProperties, Fragment, type PointerEvent, useContext, useEffect,
 import { daysOfMonth, monthOf } from "../../shared/dates";
 import { altitudeCurve, clockOf } from "../../shared/dayParts";
 import { daySky, skyAt, type SkyColour } from "../../shared/sky";
-import { skyHidden } from "../../shared/dayWeather";
+import { skyHidden } from "../../shared/skyHidden";
 import type { WeatherRow } from "../../shared/types";
 import { FeelContext } from "./FeelBar";
 import { fullMoonInfo } from "../../shared/fullMoonNames";

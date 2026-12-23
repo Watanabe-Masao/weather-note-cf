@@ -332,7 +332,7 @@ function Labels({
           <span className="feel-word">肌感</span>
           {/* The table's own sky pictures, not ☀☁ characters: a drawn icon centres on the word
               the same in every font. */}
-          <WeatherIcon text={sun ? "晴" : "曇"} size={12} />
+          <WeatherIcon wx={sun ? "sunny" : "cloudy"} size={12} />
         </button>
       )}
     </div>

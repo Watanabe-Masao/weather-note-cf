@@ -2,7 +2,8 @@
 // 吹いた時間の数（2日で同じ物差し）。下に、最頻の方位・向きのまとまり（平均合成ベクトル長 R）・静穏の時間。
 // 円周平均の向きは、R が十分なとき（0.4 以上）だけ細い針で。
 
-import { SECTORS, sectorOf, steadiness, windSummary } from "../../shared/windDirection";
+import { compassAt, WIND_DIR_IDS, windDirName } from "../../shared/ids/windDir";
+import { steadiness, windSummary } from "../../shared/windDirection";
 import type { WeatherStore } from "../data/store";
 import { shortDate } from "./HourCompare";
 
@@ -16,7 +17,7 @@ export function WindRose({ store, station, date, other }: { store: WeatherStore 
   return (
     <div className="wr" role="group" aria-label="風向の比べ（16方位）">
       {days.map(({ d, s, side }) => (
-        <figure className={`wr-day wr-${side}`} key={side} aria-label={`${shortDate(d)} 最も多い風向 ${s.mode == null ? "定まらない" : SECTORS[s.mode]}、静穏 ${s.calm}時間`}>
+        <figure className={`wr-day wr-${side}`} key={side} aria-label={`${shortDate(d)} 最も多い風向 ${s.mode == null ? "定まらない" : windDirName(s.mode)}、静穏 ${s.calm}時間`}>
           <svg viewBox="-50 -50 100 100" className="wr-rose" aria-hidden>
             <circle r={R1} className="wr-ring" />
             <circle r={R1 / 2} className="wr-ring" />
@@ -26,7 +27,7 @@ export function WindRose({ store, station, date, other }: { store: WeatherStore 
               const half = (9 * Math.PI) / 180;
               const len = R0 + (R1 - R0) * (c / top);
               const p = (ang: number, r: number) => `${(Math.cos(ang) * r).toFixed(2)},${(Math.sin(ang) * r).toFixed(2)}`;
-              return <path key={i} className={i === s.mode ? "wr-petal wr-top" : "wr-petal"} d={`M${p(a - half, R0)} L${p(a - half, len)} A${len},${len} 0 0 1 ${p(a + half, len)} L${p(a + half, R0)} Z`} />;
+              return <path key={i} className={WIND_DIR_IDS[i] === s.mode ? "wr-petal wr-top" : "wr-petal"} d={`M${p(a - half, R0)} L${p(a - half, len)} A${len},${len} 0 0 1 ${p(a + half, len)} L${p(a + half, R0)} Z`} />;
             })}
             {s.mean != null && (s.r ?? 0) >= 0.4 && <line className="wr-mean" x1={0} y1={0} x2={Math.sin((s.mean * Math.PI) / 180) * R1} y2={-Math.cos((s.mean * Math.PI) / 180) * R1} />}
             <text y={2} className="wr-calm">{s.calm ? `静${s.calm}` : ""}</text>
@@ -35,13 +36,13 @@ export function WindRose({ store, station, date, other }: { store: WeatherStore 
           <figcaption>
             <b>{shortDate(d)}</b>
             <span>
-              主な風向 <strong>{s.mode == null ? (s.n ? "定まらない" : "—") : SECTORS[s.mode]}</strong>
+              主な風向 <strong>{s.mode == null ? (s.n ? "定まらない" : "—") : windDirName(s.mode)}</strong>
             </span>
             <span>
               まとまり {s.r == null ? "—" : `${s.r.toFixed(2)}（${steadiness(s.r)}）`}
             </span>
             <span>
-              {s.mean != null && (s.r ?? 0) >= 0.4 ? `平均の向き ${SECTORS[sectorOf(s.mean)]}（${s.mean}°）・` : ""}静穏 {s.calm}時間
+              {s.mean != null && (s.r ?? 0) >= 0.4 ? `平均の向き ${compassAt(s.mean)}（${s.mean}°）・` : ""}静穏 {s.calm}時間
             </span>
           </figcaption>
         </figure>
