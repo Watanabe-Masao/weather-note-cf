@@ -16,7 +16,7 @@ const val = (date: string, v: number, quantity: Quantity, o: { T?: number; how?:
   knowing: { v, digits: 1, kind: o.kind ?? "fixed", how: o.how ?? "observed", ...(o.provisional ? { provisional: true as const } : {}) },
   basis: { maker: o.how === "forecast" ? "VPFW50" : "amedas", readAt: at("15:30") },
 });
-const mk = (c: Compared): MaxNearInput => ({ compared: c });
+const mk = (c: Compared): MaxNearInput => ({ compared: c, todayHeld: "held" });
 /** 今日と昨日（15 時までの観測）。y は昨日の側の上書き。 */
 const tvy = (today: number, yday: number, o: Parameters<typeof val>[3] = {}, y: Parameters<typeof val>[3] = {}) => {
   const q = question(S, TODAY, -1, TODAY, at("15:30"));
@@ -62,6 +62,10 @@ const CASES: Case[] = Object.entries(POS).flatMap(([id, p]): Case[] => [
   { name: `${id}：比べが成り立たない`, in: () => { const i = p.in(); return { compared: { state: "no" as const, q: i.compared.q, why: { state: "none" as const, why: "無い" }, later: { state: "none" as const, why: "無い" }, earlier: { state: "none" as const, why: "無い" } } }; }, want: null, not: id },
   { name: `${id}：知り方と量の組が言い方に無い`, in: () => { const i = p.in(); // 予報なのに日の最高、観測の 1〜T 時なのに予報、観測の日の最高なのに予報の量（T は変えない）
     return q(i, i.compared.q.how === "forecast" ? { quantity: { q: "day" } } : i.compared.q.quantity.q === "upToT" ? { how: "forecast" } : { quantity: { q: "sameForecast" } }); }, want: null, not: id },
+  // 必須 4（12/23 外部レビュー）：今日の観測が今日の予報を越えたあと・越えたか分からないときは、明日と今日を言わない
+  ...(id.startsWith("temp.max.tomorrowVsToday.")
+    ? (["exceeded", "unknown", undefined] as const).map((h): Case => ({ name: `${id}：今日の予報が観測に越えられた・分からない（${h ?? "渡さない"}）`, in: () => ({ ...p.in(), todayHeld: h }), want: null, not: id }))
+    : []),
   ...Object.keys(POS).filter((o) => o !== id && o.split(".").slice(0, 3).join(".") === id.split(".").slice(0, 3).join(".")).map((o): Case => ({ name: `${id}：向きが違う（${o}）`, in: POS[o]!.in, want: null, not: id })),
 ]);
 CASES.push(
