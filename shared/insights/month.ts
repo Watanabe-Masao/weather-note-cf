@@ -5,6 +5,7 @@ import { restAhead } from "../restTemp";
 import type { WeatherRow } from "../types";
 import type { DayInput, Insight } from "./types";
 import { cap, diff, f1, n, nearSame, ord, shown, signed } from "./words";
+import { WORD_BOUNDS } from "../wpe/ledger";
 
 /** 最小二乗の直線：1日あたりの傾き・当てはまり（R²）・次の点（m 番目）の値。横軸は並びの番号（0, 1, 2, …）。 */
 /** ahead：最後の点からいくつ先を next にするか（ふだんは 1 つ先）。 */
@@ -125,8 +126,8 @@ export function dayMonth(x: DayInput): Insight[] {
     out.push({
       kind: "day.trendAhead", section: "ahead", score: P.month.w * cap(Math.max(P.month.aheadFloor, Math.abs(d) / P.month.aheadStep)), facts: { meanAhead: +ma.toFixed(1), d: Math.abs(d), days },
       // 1文に判断は1つ：平均の値そのもの（20.8℃）は短い形（気温の面）に。文は、直前の7日との差だけを言う。
-      text: `この先${days}日の最高気温は、直前の7日${d === 0 ? "と平均で同じ" : `より平均で${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}見込み${nearSame(d) ? "（ほぼ同じ）" : ""}。`,
-      rows: [{ k: `この先${days}日の平均`, v: `${f1(ma)}℃`, d: `直前の7日${d === 0 ? "と同じ" : `より ${signed(d)}${nearSame(d) ? "・ほぼ同じ" : ""}`}`, fc: true }],
+      text: `この先${days}日の最高気温は、直前の7日${d === 0 ? "と平均で同じ" : `より平均で${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}見込み${nearSame(d, WORD_BOUNDS.nearSame.week) ? "（ほぼ同じ）" : ""}。`,
+      rows: [{ k: `この先${days}日の平均`, v: `${f1(ma)}℃`, d: `直前の7日${d === 0 ? "と同じ" : `より ${signed(d)}${nearSame(d, WORD_BOUNDS.nearSame.week) ? "・ほぼ同じ" : ""}`}`, fc: true }],
     });
   }
   return out;

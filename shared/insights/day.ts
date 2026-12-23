@@ -163,7 +163,7 @@ function nearInsight(kind: "day.flowBack" | "day.flowAhead", section: "back" | "
     list.map((i, k) => (i.d == null || i.ahead ? i.says() : `${k === 0 || list[k - 1]!.d == null ? subjectOf(i.T, head) : ""}${i.says()}`)).join("");
   // 見出し：差のいちばん大きい相手。先との比べは近い日を先に（明日との差が「ほぼ同じ」でなければ明日。前からの決まり）。
   const first = items[0]!;
-  const top = section === "ahead" && first.d != null && Math.abs(first.d) >= WORD_BOUNDS.nearSame ? first : [...items].sort((p, q) => Math.abs(q.d ?? -1) - Math.abs(p.d ?? -1))[0]!;
+  const top = section === "ahead" && first.d != null && Math.abs(first.d) >= WORD_BOUNDS.nearSame.word ? first : [...items].sort((p, q) => Math.abs(q.d ?? -1) - Math.abs(p.d ?? -1))[0]!;
   return {
     kind,
     section,
@@ -189,7 +189,7 @@ export function nearShort(v: NearView): string {
   // 下限（d 以上）・上限（d 以下）で差が 0：向きは「同じか高い」「同じか低い」までしか言えない。
   if (d === 0) return kind === "lower" ? "同じか高い" : kind === "upper" ? "同じか低い" : "同じ";
   // 下限で正（d 以上高い）・上限で負（|d| 以上低い）は「以上」。向きの決まらない組（下限で負など）は nearView が vsSeen を作らない。
-  // 確定の差が WORD_BOUNDS.nearSame 未満なら数のあとに「・ほぼ同じ」を添える（12/20 渡辺さん「数と一緒に言う」：今日のページの「0.8℃高い」と食い違わない）。
+  // 確定の差が WORD_BOUNDS.nearSame.word 未満なら数のあとに「・ほぼ同じ」を添える（12/20 渡辺さん「数と一緒に言う」：今日のページの「0.8℃高い」と食い違わない）。
   return `${f1(Math.abs(d))}℃${kind === "fixed" ? "" : "以上"}${d > 0 ? "高い" : "低い"}${kind === "fixed" && nearSame(d) ? "・ほぼ同じ" : ""}`;
 }
 

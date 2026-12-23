@@ -98,7 +98,7 @@ describe("流れの状態", () => {
   });
 
   it("つなぎの向き：1℃ 未満はほぼ同じ（連続を切る）、今日ここまでの下限は上がるときだけ、上限は下がるときだけ", () => {
-    const line = WORD_BOUNDS.nearSame;
+    const line = WORD_BOUNDS.nearSame.run;
     expect(flowDirOf({ d: line - 0.1 })).toBe("same");
     expect(flowDirOf({ d: -(line - 0.1) })).toBe("same");
     expect(flowDirOf({ d: line })).toBe("up");
@@ -112,7 +112,7 @@ describe("流れの状態", () => {
   });
 
   it("小さな動きの向きは捨てない（傾向の材料、12/23 23:17 渡辺さん）：1℃ 未満の上がり・下がり、差 0、1℃ 以上", () => {
-    const line = WORD_BOUNDS.nearSame;
+    const line = WORD_BOUNDS.nearSame.run;
     expect(flowWeightOf({ d: 0.4 })).toBe("slightUp");
     expect(flowWeightOf({ d: -(line - 0.1) })).toBe("slightDown");
     expect(flowWeightOf({ d: 0 })).toBe("none");
@@ -260,8 +260,8 @@ describe("流れの状態", () => {
       expect(g.ref.length).toBeGreaterThan(0);
     }
     // 台帳の値は部品の定数と同じ
-    expect(GROUNDS["flow.run.line"].value.nearSame).toBe(WORD_BOUNDS.nearSame);
-    expect(GROUNDS["flow.ahead.line"].value.nearSame).toBe(WORD_BOUNDS.nearSame);
+    expect(GROUNDS["flow.run.line"].value.nearSame).toBe(WORD_BOUNDS.nearSame.run);
+    expect(GROUNDS["flow.ahead.line"].value.nearSame).toBe(WORD_BOUNDS.nearSame.run);
     expect(GROUNDS["flow.today.settled"].value.hour).toBe(TODAY_SETTLED_HOUR);
     for (const id of ["flow.trend.max.up", "flow.trend.max.down", "flow.trend.min.up", "flow.trend.min.down"] as const)
       expect(GROUNDS[id].value).toEqual({ span: TREND_SPAN, sum: TREND_SUM, moves: TREND_MOVES });
@@ -275,7 +275,7 @@ describe("流れの状態", () => {
       "試験（`test/data/day-flow.test.ts`）が作る表（`npm run wpe-map`）。手で直さない。決まりの本体は `shared/claims/dayFlow.ts` の頭。",
       "",
       "隣り合う日のつなぎの向き 3 つ（古い順。最後が札の主文のつなぎ）の並び 64 通りと、その状態。数はさかのぼって数えたつなぎの数で、この表は 3 つだけを渡したときの値（「以上」＝もっと前を渡せば伸びるかもしれない）。「繰り返す」は交互が " + ZIGZAG_MIN + " つ（5 日分）からなので、3 つの並びには出ない（試験は 4 つの並び 256 通りでも 1 つずつを確かめる）。",
-      `「ほぼ同じ」は差が ${WORD_BOUNDS.nearSame}℃ 未満（WORD_BOUNDS.nearSame）で、連続を切る。小さな動きの向きは flowWeightOf が別に返す（傾向の材料）。さかのぼるのは ${FLOW_LOOKBACK} つまで。`,
+      `「ほぼ同じ」は差が ${WORD_BOUNDS.nearSame.run}℃ 未満（WORD_BOUNDS.nearSame.run、続きを切る線）で、連続を切る。小さな動きの向きは flowWeightOf が別に返す（傾向の材料）。さかのぼるのは ${FLOW_LOOKBACK} つまで。`,
       "",
       `状態は 6 つ：${Object.values(FLOW_STATES).join("・")}。`,
       "",

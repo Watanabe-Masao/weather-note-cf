@@ -11,7 +11,7 @@
 //       atLeast：d はこれ以上（今日ここまでの最高＝下限 から作った差）。atMost：d はこれ以下（今日ここまでの最低＝上限 から）。
 //       d が null：分からない（値が無い・資料不足・確定前で使わない など。わけは why）。
 //     basis：後の日の知り方（observed 観測・soFar 今日ここまで・forecast 予報）。言い方の「見込み」を決める。
-//   つなぎの向き（flowDirOf）：差の大きさが WORD_BOUNDS.nearSame（1℃、shared/wpe/ledger.ts の 1 か所）未満は「ほぼ同じ」（same）、
+//   つなぎの向き（flowDirOf）：差の大きさが WORD_BOUNDS.nearSame.run（続きを切る線、1℃、shared/wpe/ledger.ts の 1 か所）未満は「ほぼ同じ」（same）、
 //     それ以上は up・down。atLeast は d ≥ 線 のときだけ up（このあと上がるかもしれないので down・same とは言わない）、ほかは分からない。
 //     atMost は d ≤ −線 のときだけ down、ほかは分からない。
 //     12/23 23:17 渡辺さん「ほぼ同じと出します。ですがN日連続の条件からは切ります。ですが、今後また上がるようなら今度は傾向を出せます」：
@@ -102,7 +102,7 @@ export type FlowState =
 
 /** つなぎの向き（契約の「つなぎの向き」）。 */
 export function flowDirOf(e: Pick<FlowEdge, "d" | "bound">): FlowDir {
-  const line = WORD_BOUNDS.nearSame;
+  const line = WORD_BOUNDS.nearSame.run;
   if (e.d == null || !Number.isFinite(e.d)) return "unknown";
   if (e.bound === "atLeast") return e.d >= line ? "up" : "unknown";
   if (e.bound === "atMost") return e.d <= -line ? "down" : "unknown";
@@ -209,7 +209,7 @@ export function flowTrendOf(edges: readonly FlowEdge[], item: FlowItem): FlowTre
   if (tail.every((e) => e.basis === "forecast")) return { trend: "unknown", why: "全部が予報" };
   if (tail.some((e) => e.d == null || !Number.isFinite(e.d) || e.bound != null)) return { trend: "unknown", why: "値が無いか、下限・上限" };
   const ds = tail.map((e) => e.d as number);
-  const line = WORD_BOUNDS.nearSame;
+  const line = WORD_BOUNDS.nearSame.run;
   const sum = roundJma(ds.reduce((a, b) => a + b, 0), 1);
   const forecast = tail.some((e) => e.basis === "forecast");
   for (const [dir, s] of [["up", 1], ["down", -1]] as const) {

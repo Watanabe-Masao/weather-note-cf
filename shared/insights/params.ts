@@ -13,7 +13,7 @@ export const P = {
   sunshine: { much: 8, none: WORD_BOUNDS.sunLittle, w: 0.7 },
   /** 強風・暴風（shared/storm.ts）は必ず言う。 */
   wind: { w: 1.5 },
-  /** 前後との比べ：3℃ で 1.0 点。「ほぼ同じ」の線は WORD_BOUNDS.nearSame（shared/wpe/ledger.ts の 1 か所）。 */
+  /** 前後との比べ：3℃ で 1.0 点。「ほぼ同じ」の線は WORD_BOUNDS.nearSame.word（shared/wpe/ledger.ts の 1 か所）。 */
   flow: { step: 3 },
   /** 次の日の朝：その日の最低より 3℃ 以上低い、または 5℃ 以下。見本で 0.90 点で下に落ちたので 1.2 に。 */
   nextMorning: { drop: 3, cold: 5, w: 1.2 },
