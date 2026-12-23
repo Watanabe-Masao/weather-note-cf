@@ -7,22 +7,47 @@
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { brandIconSvg, type BrandTheme, WORDMARK } from "../design/brand";
-import { eventBannerSvg, eventStage } from "../design/eventLogo";
+import type { eventBannerSvg } from "../design/eventLogo";
+import { eventStage } from "../design/eventStage";
 import { EVENT_ART_SIZE, eventArt } from "../design/eventAssets";
 import { currentTheme } from "../design/tokens";
-import { skyEventOn, skyEventShown, SKY_EVENT_NAME, type SkyEvent, type SkyEventPhase } from "../../shared/skyEvents";
+import { eventDay, skyEventOn, skyEventShown, SKY_EVENT_NAME, type SkyEvent, type SkyEventPhase } from "../../shared/skyEvents";
 import { DEFAULT_LAT_LON } from "../../shared/sunTimes";
 import type { WeatherStore } from "../data/store";
 import { EventSheet } from "./lazyScreens";
 import { usePreviewDate } from "./eventPreview";
+
+/**
+ * イベントの一日の番号。開いたままでも、次の 5 時に一度だけ描き直す。画面に戻ったときにも見る（裏にいる間、端末は時計の仕掛けを
+ * 止めることがある）。前は、観測の取り直しなど別の用事で描き直されるまで、帯が 10 分ほど前の段階のままだった（12/22 の独立検証）。
+ */
+function useEventDay(now: number): number {
+  const { no, next } = eventDay(now);
+  const [, look] = useState(no);
+  useEffect(() => {
+    const check = () => look(eventDay(Date.now()).no);
+    // 仕掛けは少し早く鳴ることがある。まだ 5 時の前なら、残りをもう一度待つ。
+    let id = 0;
+    const wait = () => {
+      id = window.setTimeout(() => (Date.now() < next ? wait() : check()), next - Date.now());
+    };
+    wait();
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearTimeout(id);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [next]);
+  return no;
+}
 
 export function Brand({ store }: { store?: WeatherStore | null }) {
   const now = Date.now();
   // 「この日として見出しを表示」（確認用、src/ui/eventPreview.ts）：見出しだけその日（の夜）に。
   const preview = usePreviewDate();
   // 出す期間（11/21 渡辺さん「前日＋当日」、shared/skyEvents.ts の skyEventShown）：イベントの夜の前日と当日。夜明け
-  // （5時）で日が替わる扱いなので、その単位で計算し直す。観測地は高知（見出しは観測所を持たないので、既定の地点）。
-  const span = Math.floor((now + 4 * 3_600_000) / 86_400_000);
+  // （5時）で日が替わる扱いなので、その単位で計算し直す（useEventDay）。観測地は高知（見出しは観測所を持たないので、既定の地点）。
+  const span = useEventDay(now);
   const shown = useMemo(() => {
     const { lat, lon } = DEFAULT_LAT_LON;
     if (!preview) return skyEventShown(now, lat, lon);
@@ -32,7 +57,9 @@ export function Brand({ store }: { store?: WeatherStore | null }) {
   }, [preview, span]);
   const event = shown?.event ?? null;
   const phase = shown?.phase ?? "tonight";
-  const [open, setOpen] = useState(false);
+  // 開いている説明は、開いたときのイベントのまま持つ（12/24）：読んでいる途中で 5 時を過ぎて帯がしまわれても、説明も物語も閉じない。
+  // 閉じたら忘れる（「開いている」印だけが残ると、次の満月の予告で、押していないのに説明が開いた）。
+  const [open, setOpen] = useState<{ event: SkyEvent; phase: SkyEventPhase } | null>(null);
   const theme = currentTheme();
   // 前日に読んでおく（docs/event-banner.md 7章）：翌日の絵を、開いて少ししてから。当日に電波が弱くても出る。
   useEffect(() => {
@@ -49,8 +76,8 @@ export function Brand({ store }: { store?: WeatherStore | null }) {
   const [seen, setSeen] = useState(() => (event ? readSeen() === event.at : true));
   useEffect(() => setSeen(event ? readSeen() === event.at : true), [event]);
   const openSheet = () => {
-    setOpen(true);
     if (event) {
+      setOpen({ event, phase });
       writeSeen(event.at);
       setSeen(true);
     }
@@ -58,7 +85,7 @@ export function Brand({ store }: { store?: WeatherStore | null }) {
   return (
     <h1 className="brand" aria-label="Weather Note">
       <BrandMark event={event} theme={theme} id="wn-head" onOpen={openSheet} fresh={!seen} phase={phase} />
-      {open && event && createPortal(<EventSheet event={event} phase={phase} store={store} onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<EventSheet event={open.event} phase={event?.at === open.event.at ? phase : open.phase} store={store} onClose={() => setOpen(null)} />, document.body)}
     </h1>
   );
 }
@@ -72,6 +99,12 @@ export function BrandMark({ event, theme, id, onOpen, fresh = false, phase = "to
   // 読めなかった絵（その URL）。読めなければ手描きの帯に戻る。
   const [failed, setFailed] = useState<string | null>(null);
   const showArt = !!art && failed !== art.src;
+  // 手描きの帯の絵は、要るときだけ読む（場所は先に取ってあるので、読めても見出しは動かない）。
+  const [draw, setDraw] = useState<typeof eventBannerSvg | null>(null);
+  const byHand = !!event && !showArt;
+  useEffect(() => {
+    if (byHand) import("../design/eventLogo").then((m) => setDraw(() => m.eventBannerSvg), () => {});
+  }, [byHand]);
   const label = event ? `${event.kind === "full" ? `満月（${event.blue ? "ブルームーン" : event.name}）` : SKY_EVENT_NAME[event.kind]}。押すと説明が開きます` : "";
   const word = (className: string) => (
     <svg className={className} viewBox={WORDMARK.viewBox} aria-hidden>
@@ -95,7 +128,7 @@ export function BrandMark({ event, theme, id, onOpen, fresh = false, phase = "to
         </button>
       ) : event ? (
         <button type="button" className={cls("brand-event")} style={glow} aria-label={`${when}${label}`} onClick={onOpen}>
-          <span className="brand-event-art" aria-hidden dangerouslySetInnerHTML={{ __html: eventBannerSvg(theme, event.kind, event.name, event.blue, `${id}-ev`) }} />
+          <span className="brand-event-art" aria-hidden dangerouslySetInnerHTML={{ __html: draw?.(theme, event.kind, event.name, event.blue, `${id}-ev`) ?? "" }} />
           <span className="brand-star" aria-hidden />
         </button>
       ) : (

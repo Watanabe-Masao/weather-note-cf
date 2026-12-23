@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { skyEventOn, skyEventShown, type SkyEvent } from "../../shared/skyEvents";
+import { eventDay, skyEventOn, skyEventShown, type SkyEvent } from "../../shared/skyEvents";
 
 const KOCHI = { lat: 33.567, lon: 133.548 };
 const on = (d: string) => skyEventOn(d, KOCHI.lat, KOCHI.lon);
@@ -75,5 +75,18 @@ describe("見出しに出す期間（11/21 渡辺さん「前日＋当日」）"
     expect(at("2026-05-01T20:00:00+09:00")).toMatch(/^tonight:/);
     expect(at("2026-05-02T03:00:00+09:00")).toMatch(/^tonight:/);
     expect(at("2026-05-02T12:00:00+09:00")).toBeNull();
+  });
+  it("切り替わりは 5:00 ちょうど（1 ミリ秒前は前の段階）で、画面が描き直す時刻（eventDay）と同じ", () => {
+    const edges = [
+      ["2026-12-22T05:00:00.000+09:00", null, "eve:コールドムーン"],
+      ["2026-12-23T05:00:00.000+09:00", "eve:コールドムーン", "tonight:コールドムーン"],
+      ["2026-12-24T05:00:00.000+09:00", "tonight:コールドムーン", null],
+    ] as const;
+    for (const [iso, before, after] of edges) {
+      const t = Date.parse(iso);
+      expect([at(new Date(t - 1).toISOString()), at(iso)], iso).toEqual([before, after]);
+      expect(eventDay(t - 1).next, iso).toBe(t);
+      expect([eventDay(t).no - eventDay(t - 1).no, eventDay(t).next - t], iso).toEqual([1, 86_400_000]);
+    }
   });
 });

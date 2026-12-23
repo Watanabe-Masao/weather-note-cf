@@ -1091,11 +1091,6 @@
   "n": 1,
   "why": "真ん中の列の番号"
  },
- "src/ui/Brand.tsx#Brand:Math.floor": {
-  "kind": "time",
-  "n": 1,
-  "why": "夜明け（5時）で替わる日の番号"
- },
  "src/ui/CalendarModal.tsx#intervalLabel:Math.round": {
   "kind": "time",
   "n": 1,
