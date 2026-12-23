@@ -62,8 +62,8 @@ const RECHECK_MS = 7 * 86_400_000;
 /** 今は高知だけ（ほかの地点は、見たときに埋める形を次の段で作る）。 */
 export const HISTORY_STATIONS = ["47893"] as const;
 
-type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
-const defaultFetch: Fetcher = retryingFetch(25_000);
+export type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
+export const defaultFetch: Fetcher = retryingFetch(25_000);
 
 const done = new WeakSet<Db>();
 export function ensureDailyHistorySchema(db: Db): Promise<void> {
@@ -71,7 +71,8 @@ export function ensureDailyHistorySchema(db: Db): Promise<void> {
     for (const q of DAILY_HISTORY_SCHEMA) await db.prepare(q).run();
     // 版1（12/22 日ごとの観測の欠けの見張り 段3）：入れた月の「読めない」日の数（項目 → 日数の JSON。無ければ NULL）。
     // 毎時の見張りが、全部の行を読まずに拾えるようにする（dailyGaps.ts の dailyGapWatch）。
-    await migrate(db, "daily_history", [["ALTER TABLE daily_history_fetch_log ADD COLUMN unreadable TEXT"]]);
+    // 版2（同 段4）：今月の点検（dailyGaps.ts の checkOpenMonth）の記録だけに入る。点検の結果の JSON（取れなかったときは {}）。
+    await migrate(db, "daily_history", [["ALTER TABLE daily_history_fetch_log ADD COLUMN unreadable TEXT"], ["ALTER TABLE daily_history_fetch_log ADD COLUMN month_check TEXT"]]);
   });
 }
 
@@ -81,7 +82,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /** 項目ごとの「読めない」日の数（1日も無ければ null）。 */
 export type UnreadableDays = Partial<Record<ObsGapField, number>>;
-function unreadableDays(rows: readonly WeatherRow[]): UnreadableDays | null {
+export function unreadableDays(rows: readonly WeatherRow[]): UnreadableDays | null {
   const out: UnreadableDays = {};
   for (const f of OBS_GAP_FIELDS) {
     const n = rows.filter((r) => isUnreadable(r, f)).length;
@@ -108,6 +109,12 @@ export function historyMonths(today: string): string[] {
     }
   }
   return out;
+}
+
+/** 表にまだ入れない最初の月（historyMonths の次の月。月の初めの2日間は、まだ前の月）。 */
+export function openMonth(today: string): string {
+  const months = historyMonths(today);
+  return addDays(daysOfMonth(months[months.length - 1]).at(-1)!, 1).slice(0, 7);
 }
 
 /** 取る順：今の季節の月を新しい年から先に、そのあと残りを新しい月から。 */
@@ -139,7 +146,7 @@ export async function collectDailyHistory(
       .bind(s.blockNo)
       .all<{ m: string; n: number; f: number; p: number; t: string }>();
     const got = new Map(have.results.map((r) => [r.m, r]));
-    const tried = await db.prepare("SELECT month, MAX(at) AS t FROM daily_history_fetch_log WHERE station = ? AND ok = 0 GROUP BY month").bind(s.blockNo).all<{ month: string; t: string }>();
+    const tried = await db.prepare("SELECT month, MAX(at) AS t FROM daily_history_fetch_log WHERE station = ? AND ok = 0 AND month_check IS NULL GROUP BY month").bind(s.blockNo).all<{ month: string; t: string }>();
     const failedAt = new Map(tried.results.map((r) => [r.month, r.t]));
     for (const month of historyOrder(historyMonths(today), today)) {
       const h = got.get(month);
