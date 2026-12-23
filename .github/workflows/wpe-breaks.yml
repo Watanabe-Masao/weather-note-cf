@@ -1,0 +1,104 @@
+name: wpe-breaks
+
+# わざと壊す試し（2026-12-23）：test/wpe/breaks.json の決まりを 1 件ずつわざと破り、試験が落ちること・戻すと通ることを、毎日 1 回、全部確かめる。
+# PR ごとの check は「一覧が今のコードに当たるか」までしか見ない（test/wpe/breaks-fresh.test.ts）。破っても通る所は、ここで見つける。
+# 気づく所：不合格があれば、ラベル「wpe-breaks」の issue を開き（開いていれば中身を今の結果に替える）、この実行も赤くする。全部通れば issue を閉じる。
+# 一覧かこの仕組みを変える PR でも回す（そのときは issue に触らず、PR のチェックが赤くなる）。
+# 定時は間引かれて遅れることがある（docs/runbook.md）。本番の動きには関わらないので、遅れてよい。
+on:
+  schedule:
+    - cron: "41 18 * * *" # 日本時間 3:41
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "test/wpe/breaks.json"
+      - "scripts/wpe-breaks*.mjs"
+      - ".github/workflows/wpe-breaks.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wpe-breaks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  breaks:
+    name: breaks (${{ matrix.part }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      # 履歴を全部取る：再現の証拠の試験が、記録したコミットがあるかを確かめるため（check.yml と同じ）。
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # 不合格はここでは赤くせず、下の report が全部の組を合わせて決める（どの組にあっても 1 か所で読めるように）。
+      # 途中で止まった組は結果が残らないので、report が「確かめられなかった」に数える。
+      - run: npm run -s wpe-breaks -- --shard ${{ matrix.part }}/4 --out breaks-${{ matrix.part }}.json || test -s breaks-${{ matrix.part }}.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: breaks-${{ matrix.part }}
+          path: breaks-${{ matrix.part }}.json
+          retention-days: 7
+
+  report:
+    name: breaks
+    needs: breaks
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: mkdir -p results
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: breaks-*
+          path: results
+          merge-multiple: true
+      - name: 全部の組を合わせて決める
+        id: judge
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          code=0
+          node scripts/wpe-breaks.mjs --collect results --report report.md || code=$?
+          test -s report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: issue を開く・替える・閉じる
+        # 定時と、main を手で回したときだけ。枝の結果で main の知らせを動かさない。
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CODE: ${{ steps.judge.outputs.code }}
+        run: |
+          open=$(gh issue list --label wpe-breaks --state open --json number --jq '.[0].number // empty')
+          if [ "$CODE" != "0" ]; then
+            if [ -z "$open" ]; then
+              gh label create wpe-breaks --color FBCA04 --description "破っても試験で気づけない決まり（wpe-breaks.yml）" 2>/dev/null || true
+              gh issue create --title "見張り：わざと壊しても落ちない決まりがあります" --label wpe-breaks --body-file report.md
+            else
+              gh issue edit "$open" --body-file report.md
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "全部、壊すと落ちるようになりました（$(git rev-parse --short HEAD)）。"
+          fi
+      - name: 不合格なら赤くする
+        if: steps.judge.outputs.code != '0'
+        run: exit 1
