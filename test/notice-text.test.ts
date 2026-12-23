@@ -75,9 +75,14 @@ describe("端末に届く知らせの全文", () => {
         url: "/?typhoon=32",
         tag: "weather-note-typhoon-2632-warning",
       });
-    const inside = { body: `15時の解析。${GUIDE}`, url: "/?typhoon=32", tag: "weather-note-typhoon-2632-gale" };
-    expect(await send(typhoonNotice("2632", 32, kochi, { kind: "inside", area: "gale", at: when(3, 15) }))).toEqual({ title: "台風32号：高知が強風域に入りました", ...inside });
-    expect(await send(typhoonNotice("2632", 32, kochi, { kind: "inside", area: "storm", at: when(3, 15) }))).toEqual({ title: "台風32号：高知が暴風域に入りました", ...inside });
+    for (let hour = 0; hour < 24; hour++)
+      for (const area of ["gale", "storm"] as const)
+        expect(await send(typhoonNotice("2632", 32, kochi, { kind: "inside", area, at: when(3, hour) }))).toEqual({
+          title: `台風32号：高知が${area === "storm" ? "暴風域" : "強風域"}に入りました`,
+          body: `${hour}時の解析。${GUIDE}`,
+          url: "/?typhoon=32",
+          tag: "weather-note-typhoon-2632-gale",
+        });
   });
 
   it("言葉の層が作った文を、出口は 1 字も変えない（長い文・記号・別の言葉でも）", async () => {
