@@ -1,22 +1,24 @@
 # WPE の型×要素の表
 
 `shared/wpe/kinds.ts`（演算の型・変数の要素・WPE の外の場所）と、演算の登録（`shared/wpe/registry.ts`）・意味の台帳（`shared/wpe/ledger.ts` の MEANINGS）から、
-試験（`test/wpe/kinds.test.ts`）が作る表（`npm run wpe-map`）。手で直さない。コードにあるものだけを並べる（作る候補は載せない）。
+試験（`test/wpe/kinds.test.ts`）が作る表（`npm run wpe-map`）。手で直さない。まだ作っていない型は、使い道と決めた日のあるもの（`PLANNED`）だけを載せる。
 
-● WPE の演算　◆ WPE の外の正本（1 か所、入口あり）　◐ 同じ種類の計算をもう一度している所（寄せる候補）　— まだ無い
+● WPE の演算　◆ WPE の外の正本（1 か所、入口あり）　◐ 同じ種類の計算をもう一度している所（寄せる候補）　○ まだ作っていない型（使い道が決まっている）　— まだ無い
+
+（画面なし） は、作ってあるがアプリの画面からはまだ使っていないもの（アプリの入口 `src/main.tsx` から import をたどって決める）。
 
 | 型 | 気温 | 雨・雪 | 日照・日射 | 風・湿度・気圧ほか | 天気・空 | 暦・天文 | 時別（変数を選ぶ） |
 |---|---|---|---|---|---|---|---|
-| 続き | ● `day.run@1` | ● `agg.streak@1`<br>◐ `longestRun` | ◐ `longestRun` | — | — | — | ● `series.features@4` |
-| 傾向 | ◐ `trendOf`<br>◐ `aheadOf` | — | — | — | — | — | ● `series.features@4` |
-| 出来事 | — | ◐ `summaryLines` | — | ◐ `summaryLines` | — | — | ● `series.features@4` |
+| 続き | ● `day.run@1`（画面なし） | ● `agg.streak@1`<br>◐ `longestRun` | ◐ `longestRun` | — | — | — | ● `series.features@4` |
+| 傾向 | ◐ `trendOf`（画面なし）<br>◐ `aheadOf`（画面なし）<br>○ 傾向（A24） | — | — | — | — | — | ● `series.features@4` |
+| 出来事 | — | ◐ `summaryLines`<br>○ 今日の雨 | — | ◐ `summaryLines` | — | — | ● `series.features@4`<br>○ このあと |
 | 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◐ `dayMonth`<br>◐ `standoutsOf` | — | — | — | — | — | ● `series.features@4` |
-| 数え・割合・最多 | ● `agg.count@2`<br>◐ `aheadAnswer`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◐ `WeekDetail` | ◐ `MonthReview` | ◆ `tallyKinds` | — | — |
+| 数え・割合・最多 | ● `agg.count@2`<br>◐ `aheadAnswer`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`（画面なし）<br>◐ `WeekDetail` | ● `agg.count@2`<br>◐ `WeekDetail` | ◐ `MonthReview` | ◆ `tallyKinds`（画面なし） | — | — |
 | 差 | ● `temp.change@2`<br>● `day.delta@1`<br>◆ `pairDiffOf`<br>◆ `nearAll`<br>◐ `dayMonth`<br>◐ `standoutsOf`<br>◐ `summaryCells`<br>◐ `aheadAnswer` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◐ `summaryCells` | — | — | ● `series.features@4` |
-| 位置（最近 5 年の幅・平年の段・季節） | ● `standing.stats@2`<br>◆ `usualOf`<br>◆ `normalStep`<br>◆ `seasonTempClaimOf` | — | — | — | — | — | — |
-| 類似 | — | — | — | — | — | — | — |
-| 暦・天文 | — | — | — | — | — | ◆ `solsticeClaimOf`<br>◆ `koyomiSeasonOf`<br>◆ `seasonOf`<br>◐ `seasonMonths` | — |
-| 材料の値（平均・合計。ほかの型の土台） | ● `agg.mean@1` | ● `agg.sum@1` | ● `radiation.midday@1`<br>● `agg.sum@1` | — | — | — | ● `hour.mean@4`<br>● `hour.median@4` |
+| 位置（最近 5 年の幅・平年の段・季節） | ● `standing.stats@2`<br>◆ `usualOf`<br>◆ `normalStep`<br>◆ `seasonTempClaimOf` | ○ 雨と風のこの時季の幅 | — | ○ 雨と風のこの時季の幅 | — | — | — |
+| 類似 | ○ 似た日 | ○ 似た日 | — | — | ○ 似た日 | — | — |
+| 暦・天文 | — | — | — | — | — | ◆ `solsticeClaimOf`<br>◆ `koyomiSeasonOf`<br>◆ `seasonOf`<br>◐ `seasonMonths`（画面なし） | — |
+| 材料の値（平均・合計。ほかの型の土台） | ● `agg.mean@1`<br>○ day.range | ● `agg.sum@1` | ● `radiation.midday@1`<br>● `agg.sum@1` | — | — | — | ● `hour.mean@4`<br>● `hour.median@4` |
 
 ## WPE の外の場所
 
@@ -47,3 +49,47 @@
 | ◐ | `src/ui/MonthReview.tsx#FeelMonth` | 肌感の段ごとの日数と構成比（月の概要） | 数え・割合・最多 | 未定（割合の部品のあと） |
 | ◐ | `src/ui/MonthReview.tsx#WeekDetail` | 曜日をまとめた日数の割合と割合の差（月の曜日） | 数え・割合・最多 | 未定（割合の部品のあと。分母はまとめた日の数） |
 | ◐ | `shared/longestRun.ts#longestRun` | いちばん長く続いた日（月のレポート。12/21 から日ごとの成立は agg.count@2 の答え） | 続き | 未定（期間の中の最長の問い。agg.streak・runBack は終わりの日からの続きで別の問い） |
+
+## 画面につながっているか
+
+アプリの入口から import をたどって届くファイルのうち、演算の入口の名前（`OP_ENTRIES`）を import するか意味の id を書くファイル、正本の名前を import するファイル（3 つまで）。WPE の中（`shared/wpe/`）は数えない。
+
+| 印 | 演算・正本 | 使っている所 |
+|---|---|---|
+| ● | `standing.stats@2` | `src/ui/TempStanding.tsx` |
+| ● | `standing.rank@3` | `src/ui/tempStanding.ts` |
+| ● | `hour.mean@4` | `src/hourAverage.ts` |
+| ● | `hour.median@4` | `src/hourAverage.ts` |
+| ● | `series.features@4` | `src/ui/rainCool.ts` |
+| ● | `temp.change@2` | `src/ui/rainCool.ts`<br>`src/ui/tempFall.ts` |
+| ● | `radiation.midday@1` | `src/chartMetrics.ts` |
+| ● | `agg.mean@1` | `src/monthWeek.ts`<br>`src/ui/MonthReview.tsx` |
+| ● | `agg.sum@1` | `shared/claims/period.ts`<br>`shared/claims/periodRain.ts`<br>`src/monthWeek.ts`<br>ほか 1 |
+| ● | `agg.count@2` | `shared/words/monthRainDays.ts`<br>`src/monthWeek.ts`<br>`src/ui/MonthReview.tsx`<br>ほか 1 |
+| ● | `agg.streak@1` | `shared/words/rainDry.ts`<br>`src/ui/todayAnswer/NearWords.tsx` |
+| ● | `agg.extreme@2` | `shared/claims/lastYearMax.ts`<br>`shared/claims/periodLow.ts` |
+| ● | `day.delta@1` | `src/ui/changeRows.ts` |
+| ● | `day.run@1` | 画面なし |
+| ◆ | `usualOf` | `src/ui/StandRulers.tsx`<br>`src/ui/TempStanding.tsx` |
+| ◆ | `normalStep` | `shared/claims/seasonTemp.ts` |
+| ◆ | `seasonTempClaimOf` | `src/ui/todayAnswer/seasonCard.tsx` |
+| ◆ | `pairDiffOf` | `shared/claims/periodRain.ts`<br>`src/monthWeek.ts`<br>`src/ui/MonthReview.tsx`<br>ほか 1 |
+| ◆ | `nearAll` | `shared/insights/day.ts`<br>`src/ui/nearBars/NearBars.tsx`<br>`src/ui/todayAnswer/maxLines.ts` |
+| ◆ | `solsticeClaimOf` | `src/ui/todayAnswer/NearWords.tsx` |
+| ◆ | `koyomiSeasonOf` | `src/koyomi/KoyomiRing.tsx`<br>`src/koyomi/KoyomiSheet.tsx`<br>`src/koyomi/koyomiNow.ts` |
+| ◆ | `seasonOf` | `shared/claims/seasonTemp.ts`<br>`shared/koyomiSeason.ts`<br>`shared/seasonWalk.ts`<br>ほか 4 |
+| ◆ | `shareOf` | 画面なし |
+| ◆ | `tallyKinds` | 画面なし |
+
+## まだ作っていない型
+
+使い道（どの札・画面が要るか）と決めた日のあるものだけ（`shared/wpe/kinds.ts` の PLANNED）。作ったら、ここから外す（同じ名前の演算や場所ができると試験が落ちる）。作る順は工程表で持つ。
+
+| 印 | 名前 | 何か | 型／要素 | 使い道 | 決めた日 |
+|---|---|---|---|---|---|
+| ○ | 今日の雨 | 今日の雨の出来事（降った時間・量） | 出来事／雨・雪 | 今日の札「今日の目立つこと」の出来事 | 12/22 今日の札の決まり（渡辺さん「おすすめで」）：あとで作る |
+| ○ | このあと | 今日の残りの時間で知っておくこと（雨の降り始め・晴れ間） | 出来事／時別（変数を選ぶ） | 今日の札「このあと」 | 12/22 渡辺さん「おすすめで」：最初の版に入れず、あとで作る |
+| ○ | 雨と風のこの時季の幅 | 最近 5 年のこの時季の雨・風の幅（気温の usualOf と同じ作り方） | 位置（最近 5 年の幅・平年の段・季節）／雨・雪・風・湿度・気圧ほか | 何もない日の一言に雨と風を入れる | 12/22 渡辺さん「おすすめで」：今は気温だけ。最近 5 年の日ごとの記録を取り込んでから |
+| ○ | day.range | 日の寒暖差（最高と最低の日・時間帯・品質・出どころがそろう日だけ） | 材料の値（平均・合計。ほかの型の土台）／気温 | 月のレポートの寒暖差 10℃ 以上の数え（◐ MonthReport を寄せる先） | 12/21 外部レビュー CNT-R を照らして寄せる先に決めた（day.range の定義が先） |
+| ○ | 傾向（A24） | 最近とこの先の気温の傾向 | 傾向／気温 | ◐ trendOf・aheadOf を寄せる先（月の概要の傾向の文） | 12/18 渡辺さん：外部レビュー v2 の足りない 4 つは型の表の最初の材料 |
+| ○ | 似た日 | 似た天気の日を過去から探す | 類似／気温・雨・雪・天気・空 | ウィジェット構想 1「天気の記憶」 | 12/18 渡辺さん：ウィジェットは後で作る。要る型は型の表の材料にする |
