@@ -319,7 +319,8 @@ export function flowSayOf(i: FlowSayInput): FlowSay {
   const fc = toTomorrow ? i.tomorrowFc : i.todayFc;
   const day = toTomorrow ? "tomorrow" : "today";
   // 予報の確定前：今日の予報のつなぎは後の側（今日の予報）だけ、明日のつなぎは両側とも予報（再レビュー必須 2）
-  const fcProvisional = fc != null && (!!fc.toProvisional || (day === "tomorrow" && !!fc.fromProvisional));
+  // 今日が出そろったあとの明日のつなぎは、前の側が今日の観測（再レビュー 3 回目 必須 1）：観測の速報の印は予報の確定前に数えない（続きの側 seen.provisional に残る）
+  const fcProvisional = fc != null && (!!fc.toProvisional || (day === "tomorrow" && !settled && !!fc.fromProvisional));
   const soFarDir = i.soFar ? flowDirOf(i.soFar) : "unknown";
   let ahead: FlowAhead | null = null;
   if (fc) {
