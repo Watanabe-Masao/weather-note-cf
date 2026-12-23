@@ -1142,6 +1142,94 @@
         "test/wpe/agg.test.ts"
       ],
       "expect": "線の向き"
+    },
+    {
+      "id": "RS-1",
+      "kind": "欠けた時間があっても降り方を言う",
+      "file": "shared/claims/rainShape.ts",
+      "from": "if (got.length < hours.length) return",
+      "to": "if (false && got.length < hours.length) return",
+      "tests": [
+        "test/words/rain-shape.test.ts"
+      ],
+      "expect": "RS10"
+    },
+    {
+      "id": "RS-2",
+      "kind": "平らな雨を「集中」と言う",
+      "file": "shared/claims/rainShape.ts",
+      "from": "<= Math.max(R.evenMm, tidy(mid * R.evenShare))",
+      "to": "< 0",
+      "tests": [
+        "test/words/rain-shape.test.ts"
+      ],
+      "expect": "RS4"
+    },
+    {
+      "id": "RS-3",
+      "kind": "過ぎた時間に残った予報を使う",
+      "file": "shared/claims/rainShape.ts",
+      "from": "if (fc !== h > nowH) return null;",
+      "to": "",
+      "tests": [
+        "test/words/rain-shape.test.ts"
+      ],
+      "expect": "RS11"
+    },
+    {
+      "id": "RS-4",
+      "kind": "端の外へ続く雨を「短い」と言う",
+      "file": "shared/claims/rainShape.ts",
+      "from": "len <= RAIN_SHAPE.shortH && !cut",
+      "to": "len <= RAIN_SHAPE.shortH",
+      "tests": [
+        "test/words/rain-shape.test.ts"
+      ],
+      "expect": "RS9"
+    },
+    {
+      "id": "RS-5",
+      "kind": "途中で切れた山を「ピーク・集中」と言う",
+      "file": "shared/claims/rainShape.ts",
+      "from": "if (idx.every(([a, b]) => whole(a, b))) out[k]",
+      "to": "out[k]",
+      "tests": [
+        "test/words/rain-shape.test.ts"
+      ],
+      "expect": "RS8"
+    },
+    {
+      "id": "RS-6",
+      "kind": "弱まっただけの雨を「やむ」と言う",
+      "file": "shared/claims/rainShape.ts",
+      "from": "every((h) => h.zero)",
+      "to": "every(() => true)",
+      "tests": [
+        "test/words/rain-shape.test.ts"
+      ],
+      "expect": "途中で弱まる"
+    },
+    {
+      "id": "RS-7",
+      "kind": "雪を「雨」と言う",
+      "file": "shared/claims/rainShape.ts",
+      "from": "if (got.some((h) => h.snow)) return",
+      "to": "if (false) return",
+      "tests": [
+        "test/words/rain-shape.test.ts"
+      ],
+      "expect": "RS12"
+    },
+    {
+      "id": "RS-8",
+      "kind": "時刻が 1 時間ずれる",
+      "file": "shared/claims/rainShape.ts",
+      "from": "get(s + i + 1))",
+      "to": "get(s + i))",
+      "tests": [
+        "test/words/rain-shape.test.ts"
+      ],
+      "expect": "RS13"
     }
   ]
 }
