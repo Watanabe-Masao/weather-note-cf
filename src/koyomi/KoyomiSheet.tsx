@@ -17,6 +17,7 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { YearBand } from "./KoyomiFigures";
 import { SEASON_VAR } from "./seasonColor";
 import { KoyomiBook, KoyomiRing } from "./KoyomiRing";
+import { KoyomiPlace } from "./koyomiPlace";
 import type { View } from "./kouTrail";
 import { CALENDAR_YEARS, type KoyomiDay, koyomiNow, koyomiYear, meteoSeasonEnd, SEASON_START_MEANING, SEASON_START_TERM, termsOfYear } from "./koyomiNow";
 
@@ -39,6 +40,7 @@ export function KoyomiSheet({ today, station, placeName, onClose }: { today: str
   const [reading, setReading] = useState(false);
   const [book, setBook] = useState<Exclude<View, null> | null>(null);
   // もっと知るの図は今年（年の送りは節気の一覧だけ）
+  const place = useMemo(() => ({ station, placeName }), [station, placeName]);
   const thisYear = Math.min(Math.max(+today.slice(0, 4), first), last);
   // 帯でなぞった日（はじめは今日）。その日の 2 つの季節は帯のすぐ下にいつも出す（12/22 渡辺さん「A」）。
   const days = useMemo(() => koyomiYear(thisYear)?.flat() ?? [], [thisYear]);
@@ -49,6 +51,8 @@ export function KoyomiSheet({ today, station, placeName, onClose }: { today: str
 
   return (
     <ModalSheet title="暦" onClose={onClose} className="koyomi-sheet" size="fit">
+      {/* 地点は暦の本の扉（節気の問い）でも使う */}
+      <KoyomiPlace.Provider value={place}>
       <KoyomiRing today={today} station={station} placeName={placeName} />
 
       <details className="koyomi-more">
@@ -124,6 +128,7 @@ export function KoyomiSheet({ today, station, placeName, onClose }: { today: str
 
       {book && <KoyomiBook view={book} today={today} onClose={() => setBook(null)} />}
       {reading && <ReadingSheet onClose={() => setReading(false)} />}
+      </KoyomiPlace.Provider>
     </ModalSheet>
   );
 }
