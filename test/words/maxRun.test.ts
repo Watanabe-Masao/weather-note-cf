@@ -12,6 +12,7 @@ const CTX = { baseDate: B };
 const day = (n: number) => new Date(Date.parse(B + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 type Mk = { past: (number | null)[]; soFar?: number | null; todayFc?: number | null; tomorrowFc?: number | null; held?: TodayMaxHeld };
 const inp = (m: Mk): FlowSayInput => ({
+  item: "max",
   baseDate: B,
   past: m.past.map((d, k): FlowEdge => ({ from: day(k - m.past.length - 1), to: day(k - m.past.length), d, basis: "observed" })),
   ...(m.soFar !== undefined ? { soFar: { from: day(-1), to: B, d: m.soFar, bound: "atLeast" as const, basis: "soFar" as const } } : {}),
@@ -79,6 +80,7 @@ describe("最高気温の続き：言わない", () => {
     const r = MAX_RUN_BY_ID.get("temp.max.run.up.yesterday.same")!;
     const wrong: FlowSay[] = [
       { ...s, status: "refused" },
+      { ...s, item: "min" },
       { ...s, seen: { ...s.seen!, dir: "down" } },
       { ...s, seen: { ...s.seen!, through: "today" } },
       { ...s, relation: "opposite" },

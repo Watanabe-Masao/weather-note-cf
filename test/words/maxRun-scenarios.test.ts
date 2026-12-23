@@ -31,6 +31,7 @@ for (const s of [-2, 2, null]) for (const a of PAST) for (const b of PAST) for (
 
 const day = (n: number) => new Date(Date.parse(B + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 const inp = (sc: Sc, base = B): FlowSayInput => ({
+  item: "max",
   baseDate: base,
   past: sc.past.map((d, k): FlowEdge => ({ from: day(k - sc.past.length - 1), to: day(k - sc.past.length), d, basis: "observed" })),
   ...(sc.soFar !== "none" ? { soFar: { from: day(-1), to: B, d: sc.soFar, bound: "atLeast" as const, basis: "soFar" as const } } : {}),
@@ -78,6 +79,9 @@ function expected(sc: Sc): string | null {
   const fc = through === "today" ? sc.tomorrowFc : sc.todayFc;
   if (fc === "none" || sc.held !== "held") return t;
   const f = way(fc);
+  // 今日ここまでの観測がもう向きを示しているのに、今日の予報の向きが違えば、今日の見込みは言わない（再レビュー必須 1 の 2 行目）
+  const now = sc.soFar === "none" ? null : wayAtLeast(sc.soFar);
+  if (through === "yesterday" && now != null && f != null && f !== now) return t;
   const [dn, prev] = through === "today" ? ["明日", "今日"] : ["今日", "昨日"];
   if (f === "same") t += `${dn}の予報は${prev}と同じくらいです。`;
   else if (f === dir) t += `${dn}も${dir === "up" ? "上がる" : "下がる"}見込みです。`;
@@ -141,6 +145,55 @@ describe("最高気温の続き：ダミーの値の並びを網羅（" + scenar
       if (i.todayFc) expect(sayIn({ ...i, todayFc: { ...i.todayFc, basis: "observed" } })).toBeNull();
       if (i.soFar) expect(sayIn({ ...i, soFar: { ...i.soFar, basis: "forecast" } })).toBeNull();
     }
+  });
+  it("日が飛んだつなぎ（12/9→12/12 など）は、どこにあっても言わない（再レビュー必須 3）", () => {
+    const some = scenarios.filter((sc) => expected(sc) != null).filter((_, k) => k % 11 === 0);
+    for (const sc of some) {
+      const i = inp(sc);
+      for (let k = 0; k < i.past.length; k++) {
+        // k 番目のつなぎの始まりを 2 日前にずらし、前のつなぎの終わりもそろえる（続いてはいるが 3 日ぶん）
+        const past = i.past.map((e, j) => (j === k ? { ...e, from: day(-(i.past.length - k) - 3) } : j === k - 1 ? { ...e, to: day(-(i.past.length - k) - 3) } : e));
+        expect(sayIn({ ...i, past })).toBeNull();
+      }
+    }
+  });
+  it("今日ここまでに下限の印が無い・上限の印：言わない（印の付け忘れで、まだ上がる今日を下がりと数えない）", () => {
+    const some = scenarios.filter((sc) => expected(sc) != null && sc.soFar !== "none").filter((_, k) => k % 7 === 0);
+    expect(some.length).toBeGreaterThan(50);
+    for (const sc of some) {
+      const i = inp(sc);
+      const { bound: _b, ...noBound } = i.soFar!;
+      expect(sayIn({ ...i, soFar: noBound })).toBeNull();
+      expect(sayIn({ ...i, soFar: { ...i.soFar!, bound: "atMost" } })).toBeNull();
+    }
+  });
+  it("速報の印（再レビュー必須 2）：昨日の観測が速報でも、朝の今日の見込みは消えない。数えたつなぎのどれかが速報なら添える。予報が確定前なら予報の部品だけ言わない", () => {
+    const some = scenarios.filter((sc) => expected(sc)?.includes("見込み") || expected(sc)?.includes("同じくらい")).filter((_, k) => k % 13 === 0);
+    expect(some.length).toBeGreaterThan(50);
+    for (const sc of some) {
+      const want = expected(sc)!;
+      const i = inp(sc);
+      const [head, ...rest] = want.split("。");
+      const marked = `${head}（速報値を含む）。${rest.join("。")}`;
+      // 昨日の値が速報：過去の最後のつなぎの後の側と、今日の予報のつなぎの前の側に印
+      const yProv = { ...i, past: i.past.map((e, j) => (j === i.past.length - 1 ? { ...e, toProvisional: true as const } : e)), ...(i.todayFc ? { todayFc: { ...i.todayFc, fromProvisional: true as const } } : {}) };
+      expect(sayIn(yProv)).toBe(marked);
+      // 数えたつなぎの初めの方だけが速報でも添える（最後の 1 つだけを見る形を止める）
+      const n = Number(/(\d+)日間/.exec(head!)![1]) - 1;
+      const firstCounted = (want.startsWith("昨日まで") ? i.past.length : i.past.length + 1) - n;
+      const early = { ...i, past: i.past.map((e, j) => (j === firstCounted ? { ...e, fromProvisional: true as const } : e)) };
+      expect(sayIn(early)).toBe(marked);
+      // 数えていないつなぎの速報は添えない（並び全部を見る形を止める）
+      if (firstCounted > 0) expect(sayIn({ ...i, past: i.past.map((e, j) => (j === 0 ? { ...e, fromProvisional: true as const } : e)) })).toBe(want);
+      // 予報の確定前：予報の部品を言わない（確定前を捨てる形・言う形を止める）
+      const fcKey = want.startsWith("昨日まで") ? "todayFc" : "tomorrowFc";
+      expect(sayIn({ ...i, [fcKey]: { ...i[fcKey]!, toProvisional: true as const } })).toBe(`${head}。`);
+    }
+  });
+  it("最低の並び・基準日の形が違う：言わない（断る。エラーで止まらない）", () => {
+    const sc = scenarios.find((x) => expected(x) != null)!;
+    expect(sayIn({ ...inp(sc), item: "min" })).toBeNull();
+    for (const b of ["2026/12/14", "", "2026-13-40"]) expect(flowSayOf(inp(sc, b)).status).toBe("refused");
   });
   it("長い続き：さかのぼるのは 7 つまで（それより長ければ「少なくとも」）", () => {
     const long: Sc = { past: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], soFar: "none", todayFc: 2, tomorrowFc: "none", held: "held" };
