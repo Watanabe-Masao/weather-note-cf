@@ -93,6 +93,13 @@ flowchart LR
 
 **変わりうるデータ**：それ以外（未確定の実績、一昨日〜今日、予報）。
 
+**取得した値の id**（2026-12-22 渡辺さん）：取得元ごとに違う書き方（気象庁の番号と文、Open-Meteo の番号、アメダスの番号、英字の方位…）は、読むときに 1 度だけアプリの id に直し、絵・空・数え・比べ・言葉の分け方は id だけを読みます。決まりは 3 つの表にあります。
+- 天気：`shared/ids/weather.ts`（空の様子の id と、のち・時々・一時・「を伴う」の形。`曇一時雨後晴、雷を伴う` → `cloudy^rain>sunny+thunder`、画面の言葉は「曇り一時雨のち晴れ、雷を伴う」）。入口は `weatherOf`。
+- 風向：`shared/ids/windDir.ts`（16 方位と静穏）。角度のある取得元は角度も持ち続けます。
+- 項目そのもの：`shared/ids/items.ts`（取得元の欄 → `day.max`・`hour.direction` などの id と画面の名前。単位や時間の意味は `shared/wpe/vars.ts`）。
+
+元の文・番号は保存した行に残すので、表を直せば過ぎた日の分も直ります（取り直しは要りません）。ただし次の 3 つは取得のときに直して保存し、元の番号・文は残らないので、表を直しても保存した分は直りません：アメダスの風向（角度と静穏の印。北は 360）・アメダスの天気（表にある番号だけ文に。表に無い番号は番号のまま残す）・大気の測定局の風向（英字の方位）。読めない文は推測せず「分からない」にし、判定でも「晴れ・見える・雨なし」の側に入れません。「山沿い」「海上海岸」「所により」は場所の言い方なので id に入れず、言葉にだけ残します。新しい欄に id が無い、または変換の層の外で天気の文・番号・id の文字や方位の名前を読むと、`test/ids/` の試験が落ちます。
+
 **天気概況が出るまでの天気**：気象庁の天気概況は、その日の値より遅れて出ます。それまでの1〜2日は、測った値（降水量と、日の長さに対する日照時間の割合）から天気を推定して、薄いアイコンで示します（`shared/dayWeather.ts`。日照 60%以上は晴・25%以上は曇時々晴・それ未満は曇、降水 1mm 以上は雨の側）。推定は保存せず、確定の判定にも使いません。天気概況が出たら、それに置き換わります。
 
 **確定は「正本がそろった」という意味で、「もう変わらない」という意味ではありません**。気象庁が後から訂正することがあるので、次の3つを用意しています。
@@ -779,7 +786,7 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `src/beta/` | β版：最近の基準（`adaptation.ts`）、肌感の中心とちょうどよい範囲のモデル（`engine/`：正本の項目ごとのファイル。入口は `comfort.ts`）、感じ方の記録（`reports.ts`）、記録の同期（`sync.ts`・`useSync.ts`）、根拠の画面 |
 | `src/account/` | アカウント：ログイン中の人（`account.ts`）、設定のアカウント欄、ユーザー管理の画面 |
 | `worker/src/` | API（Cloudflare Worker）：気象庁・Open-Meteo からの取得と変換、エッジのキャッシュ、アカウントと記録の保存（`accounts.ts`、D1）。定時の処理：予報の電文（`forecastArchive.ts`・読む `forecastParse.ts`・見張り `forecastWatch.ts`・記録の取り込み `forecastImport.ts`）、台風（`typhoonArchive.ts`）、警報（`warningArchive.ts`）、R2（`r2Archive.ts` 電文の写しと天気図、`radarArchive.ts` 雨雲と解析雨量）、監視（`health.ts`・`healthWatch.ts`）。予報の履歴の API（`forecastHistory.ts`） |
-| `shared/` | 画面と API で共有：型、日付、確定の判定、訂正台帳、版数、肌感の式、信頼度、条件から選ぶ（`conditions.ts`）、祝日、太陽の計算（`sunTimes.ts`）、太陽で分けた一日（`dayParts.ts`）、一日の中の区切りの正本（`timeBands.ts`）、天気の推定（`dayWeather.ts`）、明るさ（`brightness.ts`）と移り変わり（`lightShift.ts`）、観測地点（`stations.json`） |
+| `shared/` | 画面と API で共有：型、日付、確定の判定、訂正台帳、版数、肌感の式、信頼度、条件から選ぶ（`conditions.ts`）、祝日、太陽の計算（`sunTimes.ts`）、太陽で分けた一日（`dayParts.ts`）、一日の中の区切りの正本（`timeBands.ts`）、天気の推定（`dayWeather.ts`）、取得した値の id（`ids/`：天気・風向・項目）、明るさ（`brightness.ts`）と移り変わり（`lightShift.ts`）、観測地点（`stations.json`） |
 | `public/` | そのまま配るファイル：PWA（manifest・アイコン・Service Worker）、キャッシュの指定（`_headers`） |
 | `research/` | 分析と検証。`comfort-model/`（モデルの数理の正本 `mathematical-contract.md`、合成データでの検証、採用の記録 `experiments/`）、`sun/`（太陽の計算を国立天文台の値と比べる）、`brightness/`（明るさの計算の見直し）、`data/`（研究用データの取り出しと DuckDB での集計：`build.ts`・`check.ts`・`run-models.ts`、作ったデータ `fixture.ts`）、CSV を使う分析（Python） |
 | `e2e/` | ブラウザでの操作テスト（Playwright・Python、13章） |

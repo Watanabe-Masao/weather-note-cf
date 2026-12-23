@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import type { WeatherStore } from "../data/store";
 import { type Baseline, type BaselineState, baselineState, historyDays, pastDay } from "./adaptation";
-import { weatherGroup } from "../../shared/dayWeather";
+import { weatherGroupOf, weatherOf } from "../../shared/ids/weather";
 import { type Drivers, driversFrom, nightOf } from "./comfort";
 import { addDays } from "../../shared/dates";
 import { windMemory } from "./reports";
@@ -60,7 +60,7 @@ export function driversOfDay(
     });
   // Sunny that day: the reported sky when given, else the day's own weather summary.
   const sky = moment.sky ?? (() => {
-    const g = weatherGroup(store.getDay(station, date).row?.dayWeather);
+    const g = weatherGroupOf(weatherOf(store.getDay(station, date).row?.dayWeather));
     return g == null ? null : g === "sun";
   })();
   // Night from sunset to sunrise of the moment (comfort-5); a moment not given is unknown.

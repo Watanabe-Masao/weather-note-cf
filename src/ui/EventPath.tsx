@@ -2,11 +2,11 @@
 // 一枚の夜空の絵にする。空を南から見上げた形：横は方角（左が東、真ん中が南、右が西）、縦は高さ。地平線の上の通り道を、
 // その時間の天気で描き分ける（晴れ間は光る実線、雲で見えにくい時間は点線、天気の分からない時間は淡い線）。
 // 3時間ごとに時刻の点、満月の瞬間・食のいちばん深い時刻に光る点。食の間は太く。出と入り（食は始めと終わり）は呼ぶ側の
-// 計算（大気差を入れた出入り）を両端に添える。天気は高知の観測所の記録・予報（shared/dayWeather.ts skyHidden）。
+// 計算（大気差を入れた出入り）を両端に添える。天気は高知の観測所の記録・予報（shared/skyHidden.ts）。
 import { type CSSProperties, useMemo, useRef } from "react";
 import { addDays } from "../../shared/dates";
 import { clockOf } from "../../shared/dayParts";
-import { skyHidden } from "../../shared/dayWeather";
+import { skyHidden } from "../../shared/skyHidden";
 import { moonTopo } from "../../shared/moon";
 import type { SkyEvent } from "../../shared/skyEvents";
 import { solarAltitude, solarAzimuth } from "../../shared/sunTimes";
@@ -77,7 +77,7 @@ export function EventPath({ event, date, lat, lon, weather, ends }: { event: Sky
     const rows = weather.rows[j.date];
     if (!rows?.length) return "unknown";
     const s = skyHidden(rows, Math.floor(j.min / 60) + 1, weather.station);
-    return !s ? "unknown" : s.hidden ? "cloud" : "clear";
+    return s?.hidden == null ? "unknown" : s.hidden ? "cloud" : "clear";
   };
   const top = Math.max(30, ...arc.map((p) => p.alt));
   const x = (az: number) => PAD.left + ((Math.min(AZ.to, Math.max(AZ.from, az)) - AZ.from) / (AZ.to - AZ.from)) * (W - PAD.left - PAD.right);

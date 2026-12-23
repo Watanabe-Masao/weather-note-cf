@@ -120,7 +120,7 @@ export function KouStory({ stories, sekki, start, startView = null, today, onClo
       {view && "index" in view ? (
         <KouIndex thread={view.thread ?? null} focusTerm={view.term} onPick={(thread) => setView({ ...view, thread: thread ?? undefined, term: undefined })} current={s.name} today={today} notes={notes} artOf={artOf} onOpen={open} onTerm={(t) => show({ door: t })} />
       ) : view && "door" in view ? (
-        <SekkiDoor key={view.door} term={view.door} all={view.all ?? false} parts={sekki[view.door] ?? []} notes={notes} artOf={artOf} onOpen={open} />
+        <SekkiDoor key={view.door} term={view.door} all={view.all ?? false} parts={sekki[view.door] ?? []} notes={notes} artOf={artOf} onOpen={open} today={today} />
       ) : (
       <article className="koyomi-story" onPointerDown={down} onPointerUp={up} aria-roledescription="めくれる読みもの">
         <header className="koyomi-story-head">

@@ -10,6 +10,7 @@
 //   - 細かいところ（detail）は「18 → 16℃ ▼2」「12〜18時 20 → 60% ▲40」：向きは ▲▼（一覧の書き方と同じ）。
 //   - 新しい順。いちばん大事な1つ（まとめの1行）は、雨の有無 → 降水確率 → 気温 の順で、その中の新しいもの。
 import { hourOf, leadLabel, oneSource, type Kind, type Slot, type V } from "./forecastHistoryModel";
+import { anyRain, weatherOf } from "./ids/weather";
 
 export const POP_STEP = 20;
 export const TEMP_STEP = 2;
@@ -55,7 +56,8 @@ const partial = (s: Slot) => {
   return w && w.s !== "absent" ? (w.partial ?? null) : null;
 };
 
-const rainy = (words: string) => /雨/.test(words);
+/** 雨が入るか。読めない天気は null（あるとも無いとも言わない）。 */
+const rainy = (words: string | null) => { const wx = weatherOf(words); return wx && anyRain(wx); };
 
 /** 「前日17時」「2日前11時」「当日5時」。 */
 const issueWord = (s: Pick<Slot, "lead" | "at">) => `${leadLabel(s.lead)}${hourOf(s.at)}時`;
@@ -86,10 +88,11 @@ export function dayChanges(all: Slot[]): DayChange[] {
         // 雨の有無（その日全体の天気どうし）
         const wp = weatherWords(prev);
         const wv = weatherWords(s);
+        const [was, now] = [rainy(wp), rainy(wv)];
         let rainChanged = false;
-        if (wp && wv && partial(prev) === partial(s) && rainy(wp) !== rainy(wv)) {
+        if (was != null && now != null && partial(prev) === partial(s) && was !== now) {
           rainChanged = true;
-          out.push({ ...base, kind: rainy(wv) ? "rainOn" : "rainOff", when, what: rainy(wv) ? "雨の予報に変わった" : "雨の予報がなくなった", detail: `${wp} → ${wv}` });
+          out.push({ ...base, kind: now ? "rainOn" : "rainOff", when, what: now ? "雨の予報に変わった" : "雨の予報がなくなった", detail: `${wp} → ${wv}` });
         }
         // 降水確率（雨の有無が変わらないとき）
         if (!rainChanged) {

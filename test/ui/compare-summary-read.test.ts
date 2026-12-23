@@ -32,17 +32,16 @@ describe("日の出の差（sunMinutes）", () => {
 });
 
 describe("主な風向の言葉（windDirWord）", () => {
-  const S = ["北", "北北東", "北東"];
   it("最頻の向きがあれば、その方位", () => {
-    expect(windDirWord({ n: 20, calm: 4, mode: 2 }, S)).toBe("北東");
+    expect(windDirWord({ n: 20, calm: 4, mode: "ne" })).toBe("北東");
   });
   it("風はあるが最頻が決まらなければ「定まらない」。静穏だけの日も同じ", () => {
-    expect(windDirWord({ n: 20, calm: 0, mode: null }, S)).toBe("定まらない");
-    expect(windDirWord({ n: 0, calm: 24, mode: null }, S)).toBe("定まらない");
+    expect(windDirWord({ n: 20, calm: 0, mode: null })).toBe("定まらない");
+    expect(windDirWord({ n: 0, calm: 24, mode: null })).toBe("定まらない");
   });
   it("風の記録が無い（欠け）なら無し", () => {
-    expect(windDirWord({ n: 0, calm: 0, mode: null }, S)).toBeNull();
-    expect(windDirWord(null, S)).toBeNull();
+    expect(windDirWord({ n: 0, calm: 0, mode: null })).toBeNull();
+    expect(windDirWord(null)).toBeNull();
   });
 });
 

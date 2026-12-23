@@ -49,7 +49,7 @@ export function TodaySplit({
         {wx && (
           <div className="ts-wx">
             <span className={wxMarkClass(w).trim() || undefined}>
-              <WeatherIcon text={wx} size={22} />
+              <WeatherIcon wx={w.wx} size={22} />
             </span>
             <span>{wx}</span>
           </div>

@@ -9,7 +9,8 @@ import { usualScaleAt } from "../../../shared/usual";
 import { formatNumber, NO_VALUE } from "../../../shared/numbers";
 import { STORM } from "../../../shared/storm";
 import type { WeatherRow } from "../../../shared/types";
-import { SECTORS, windSummary } from "../../../shared/windDirection";
+import { windDirName } from "../../../shared/ids/windDir";
+import { windSummary } from "../../../shared/windDirection";
 import { airDay, PM25_STANDARD } from "../../airSummary";
 import { hourlyExtreme } from "../../chartMetrics";
 import { claimValueText, dayRainWord, tap } from "../../claimWords";
@@ -94,7 +95,7 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
       {tempCard("min")}
       <FactCard tone={DATA.rain} label="降水" answer={claimValueText(rainC, 1)} unit={UNIT.rain} figure={<AmountBars size="m" color={DATA.rain} max={rainRule?.scale.hi ?? 1} ticks={rainRule ? [0, rainRule.scale.hi] : undefined} values={rainHours} start="1時" end="24時" label="1時間ごとの雨" />} basis={radarSay ?? "1時間ごと"} note={radarSay ? undefined : dayRainWord(rainC)} {...press("rain")} />
       <FactCard tone={DATA.sun} label="日照" answer={sun == null ? NO_VALUE : v("sun", UNIT.hours)} unit={UNIT.hours} none={sun == null} figure={<AmountPair size="m" color={DATA.sun} max={dayLen} ticks={sunTicks} maxLabel={`${f1(dayLen)}${UNIT.hours}`} target={sun} label="日照時間と昼の長さ" />} basis={sun != null && dayLen > 0 ? `昼の ${formatNumber((sun / dayLen) * 100, 0)}${UNIT.percent}` : undefined} note="右端＝昼の長さ" {...press("sun")} />
-      <FactCard tone={DATA.wind} label="風" answer={windMean == null ? NO_VALUE : v("wind", UNIT.wind)} unit={UNIT.wind} none={windMean == null} figure={<AmountPair size="m" color={DATA.wind} max={windRule?.scale.hi ?? 1} ticks={windRule?.ticks} maxLabel={`${windRule?.scale.hi ?? 1}${UNIT.wind}`} target={windMean} compare={windMax} label={`平均風速と最大風速。強風 ${STORM.strong.mean}・暴風 ${STORM.storm.mean}`} />} basis={windMax == null ? "1日の平均" : `枠＝最大 ${f1(windMax)}`} note={wind?.mode != null ? `主に${SECTORS[wind.mode]}` : undefined} {...press("wind")} />
+      <FactCard tone={DATA.wind} label="風" answer={windMean == null ? NO_VALUE : v("wind", UNIT.wind)} unit={UNIT.wind} none={windMean == null} figure={<AmountPair size="m" color={DATA.wind} max={windRule?.scale.hi ?? 1} ticks={windRule?.ticks} maxLabel={`${windRule?.scale.hi ?? 1}${UNIT.wind}`} target={windMean} compare={windMax} label={`平均風速と最大風速。強風 ${STORM.strong.mean}・暴風 ${STORM.storm.mean}`} />} basis={windMax == null ? "1日の平均" : `枠＝最大 ${f1(windMax)}`} note={wind?.mode != null ? `主に${windDirName(wind.mode)}` : undefined} {...press("wind")} />
       <FactCard tone={DATA.humidity} label="湿度" answer={hum == null ? NO_VALUE : v("humidity", UNIT.percent)} unit={UNIT.percent} none={hum == null} figure={<ShareRing size="m" color={DATA.humidity} share={hum == null ? null : hum / 100} label="平均湿度" />} basis="1日の平均" {...press("humidity")} />
       <FactCard tone={DATA.pressure} label="気圧" answer={pLo == null || pHi == null ? NO_VALUE : rangeText(pLo, pHi, digitsOf("hPa"))} unit="hPa" none={pLo == null || pHi == null} figure={pRule ? <FlowFigure size="m" color={DATA.pressure} scale={pRule.scale} ticks={pRule.ticks} points={hourOf("pressure")} start="1時" end="24時" label="1時間ごとの気圧" /> : undefined} basis={pRule ? "1日の流れ" : none(hoursFieldWord(store, station, date, "pressure", today))} note={pRule ? "数＝1日の幅" : undefined} {...press("pressure")} />
       {airOn && (

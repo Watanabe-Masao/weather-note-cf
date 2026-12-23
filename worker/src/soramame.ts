@@ -23,6 +23,7 @@ import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
 import type { MeasuredResponse } from "../../shared/airQuality";
 import { addDays } from "../../shared/dates";
+import { windDirCode, windDirOfWord } from "../../shared/ids/windDir";
 import { USUAL_DAYS, dayUsual, groupByDay, usualItem } from "../../shared/airUsual";
 
 export const SORAMAME_SCHEMA = [
@@ -117,8 +118,6 @@ const num = (v: unknown): number | null => {
 /** 直近7日の1時間値の CSV（サイトの「測定データ表示」の一覧と同じもの。今日の分も約1時間遅れで出る、11/25 確かめ）。 */
 export const soramameRecentUrl = (station: string) => `https://soramame.env.go.jp/data/sokutei/NoudoTime/${station}/7day.csv`;
 
-const EN16 = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
-
 interface Hour {
   date: string;
   hour: number;
@@ -157,8 +156,8 @@ export function parseRecentCsv(text: string): { hours: Hour[]; rows: number; dro
     }
     const v = (k: keyof typeof at) => (at[k] < 0 ? null : num(c[at[k]]));
     const w = at.wd < 0 ? "" : (c[at.wd] ?? "").trim();
-    const i = SECTORS_JA.indexOf(w);
-    hours.push({ date: `${y}-${m}-${d}`, hour: h, pm2_5: v("pm2_5"), ox: v("ox"), spm: v("spm"), no2: v("no2"), so2: v("so2"), wd: w === "静穏" ? "CALM" : i >= 0 ? EN16[i] : null, ws: v("ws") });
+    const dir = windDirOfWord(w);
+    hours.push({ date: `${y}-${m}-${d}`, hour: h, pm2_5: v("pm2_5"), ox: v("ox"), spm: v("spm"), no2: v("no2"), so2: v("so2"), wd: dir && windDirCode(dir), ws: v("ws") });
   }
   return { hours, rows: lines.length, dropped };
 }
@@ -174,7 +173,6 @@ async function textOf(r: { text(): Promise<string>; arrayBuffer?: () => Promise<
     return utf;
   }
 }
-const SECTORS_JA = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"];
 
 /**
  * 6時間に1回まで、検索の API で決まった月の範囲（直近2か月の取り直し、または古い側）を取る。そして毎回（15分に1回まで）、
@@ -270,8 +268,8 @@ export async function saveSoramame(db: Db, now = Date.now(), get: Fetcher = defa
             continue;
           }
           const v = Object.fromEntries(Object.entries(ITEMS).map(([k, name]) => [k, num(x[name])])) as Record<keyof typeof ITEMS, number | null>;
-          const wd = (x.WD ?? "").trim();
-          hours.push({ date: x.SKT_DATE.replaceAll("/", "-"), hour: Number(x.SKT_TIME), ...v, wd: /^[NESW]{1,3}$|^CALM$/i.test(wd) ? wd : null });
+          const dir = windDirOfWord(x.WD);
+          hours.push({ date: x.SKT_DATE.replaceAll("/", "-"), hour: Number(x.SKT_TIME), ...v, wd: dir && windDirCode(dir) });
         }
         await write(s.station, `${want.from}-01`, `${want.to}-31`, hours);
         // 検索の API で取った月の空欄も（11/25：直近7日より前の空欄に印が無く、週の点検で抜けに数えていた）。

@@ -2,6 +2,7 @@
 // 選んだ写真を JPEG にして渡すかは端末の設定しだいなので、見本で何が読めるかを確かめる）。ライブラリは使わない。
 // 読むもの：撮影時刻と時差、カメラ、露出時間・F 値・ISO・焦点距離、向き（GPS の写した方位）、位置。
 
+import { compassAt } from "../../shared/ids/windDir";
 export interface PhotoExif {
   /** 撮影時刻（"2026:11:27 17:05:12"、カメラの時計） */
   taken: string | null;
@@ -121,7 +122,4 @@ export function takenIso(x: PhotoExif): string | null {
 }
 
 /** 方位を 16 方位の言葉に。 */
-export function compass16(deg: number): string {
-  const names = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"];
-  return names[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
-}
+export const compass16 = compassAt;

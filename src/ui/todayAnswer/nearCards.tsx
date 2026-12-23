@@ -65,7 +65,7 @@ export function RainBeads({ beads, color, label }: { beads: readonly Bead[]; col
               b.role === "edge" ? (
                 <g key={i} data-bead="rain" transform={`translate(${xOf(i) - 11},${y - 11})`}>
                   <circle cx={11} cy={11} r={13} className="fig-hollow" />
-                  <WeatherIcon text="雨" size={22} />
+                  <WeatherIcon wx="rain" size={22} />
                 </g>
               ) : (
                 <circle key={i} data-bead={b.role} cx={xOf(i)} cy={y} r={r} className="fig-hollow nw-bead" data-last={i === n - 1 || undefined} strokeDasharray={b.role === "unknown" ? FIGURE.dash.none : undefined} />

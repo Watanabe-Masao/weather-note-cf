@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { windDirName, windDirOfAmedas } from "../shared/ids/windDir";
+import { windOf } from "../shared/windDirection";
 import { aggregateRecentDay, parseLivePoint, type PointData } from "../worker/src/amedas";
 import { normalizeForecast } from "../worker/src/open-meteo";
 import { fixtureJson as json } from "./fixture";
@@ -126,5 +128,17 @@ describe("AMeDAS observations just after midnight", () => {
     } finally {
       globalThis.fetch = real;
     }
+  });
+});
+
+describe("アメダスの風向の番号 → 行の角度", () => {
+  it("番号 × 22.5（shared/wpe/vars.ts の換算と同じ。北の 16 は 360）。0 は角度なしの静穏", () => {
+    const at = (no: number) => parseLivePoint({ "20261221010000": { windDirection: [no, 0], wind: [2, 0] } } as unknown as PointData, "2026-12-21").rows[0]!;
+    for (let no = 1; no <= 16; no++) {
+      expect(at(no).direction, String(no)).toBe(no * 22.5);
+      expect(windOf(at(no)), String(no)).toBe((no * 22.5) % 360);
+      expect(windDirName(windDirOfAmedas(no)!)).not.toBe("静穏");
+    }
+    expect(at(0)).toMatchObject({ direction: null, calm: true });
   });
 });

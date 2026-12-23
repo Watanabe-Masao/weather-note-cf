@@ -1,11 +1,11 @@
 // 月と方位の小さな部品（太陽と月のシート・月のシートで使う）。
+import { compassAt } from "../../shared/ids/windDir";
 import { ICON } from "../design/tokens";
 import { useEffect, useId, useRef, useState } from "react";
 import moonUrl from "../assets/moon.webp";
 
 /** 方位の名前（16方位、北0・東90）。 */
-const DIRS = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"];
-export const dirName = (az: number) => DIRS[Math.round(((az % 360) + 360) % 360 / 22.5) % 16];
+export const dirName = compassAt;
 
 /**
  * 月の満ち欠けの絵：照らされている割合（輝面比）と、満ちていくか欠けていくか（月齢 14.8 日の前か後か）から。

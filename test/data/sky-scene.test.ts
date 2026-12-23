@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { skyAt } from "../../shared/sky";
-import { angleBetween, azimuthDiff, clearLin, horizonBase, cloudAmount, cloudAt, coverText, moonOutlook, moonVeil, type SceneInput, sceneSeed, sceneTrace, skyBasis, skyHours, skyKindOf, skyRgb, skyWeatherFrom, type SkyWeather } from "../../shared/skyScene";
+import { skyKindOf as skyKindOfId } from "../../shared/ids/skyKind";
+import { anyWet, weatherOf } from "../../shared/ids/weather";
+import { angleBetween, azimuthDiff, clearLin, horizonBase, cloudAmount, cloudAt, coverText, moonOutlook, moonVeil, type SceneInput, sceneSeed, sceneTrace, skyBasis, skyHours, skyRgb, skyWeatherFrom, type SkyWeather } from "../../shared/skyScene";
 import type { WeatherRow } from "../../shared/types";
 
 // 空の絵（β）：空色エンジン バージョンアップ計画書（11/27）段階 2 の受け入れ条件。晴天大気と雲を分けて線形の光量で合成する。
 // 雲量 0 で晴天の空と一致、一面の不透明な雲で背景が透けない、同じ時刻に戻すと雲の配置が同じ、雲量の欠測の根拠を追える、
 // 月の案内（見えやすさの目安）は生成した雲によらない、視程のかすみは初期状態で使わない。
-const wx = (text: string | null, source: SkyWeather["source"] = "実績", extra: Partial<SkyWeather> = {}): SkyWeather => ({ kind: skyKindOf(text), source, text, hour: 2, ...extra });
+const skyKindOf = (t: string | null) => skyKindOfId(weatherOf(t));
+const wx = (text: string | null, source: SkyWeather["source"] = "実績", extra: Partial<SkyWeather> = {}): SkyWeather => ({ kind: skyKindOf(text), wet: !!text && anyWet(weatherOf(text)!), source, text, hour: 2, ...extra });
 const NONE: SkyWeather = { kind: null, source: "なし", text: null, hour: null };
 const base = (w: SkyWeather, over: Partial<SceneInput> = {}): SceneInput => ({
   clear: { zenith: "#1a2238", horizon: "#3a4258" } as SceneInput["clear"],
@@ -113,7 +116,7 @@ describe("空の絵（β）：予報の全雲量（#532 の 1）", () => {
   it("実績の時間には予報の全雲量を混ぜない（その時間の空は実績の天気で描く）", () => {
     const rows = [{ ...row(2, { weather: "晴" }), type: "actual" } as WeatherRow, row(3, { weather: "曇り", cover: 90 })];
     const w = skyWeatherFrom(rows, 2, "47893", 3); // 2時台（実績）を、3時の全雲量（予報）に近い時刻で見る
-    expect(w).toMatchObject({ source: "実績", text: "晴" });
+    expect(w).toMatchObject({ source: "実績", text: "晴れ" });
     expect(w.cover).toBeUndefined();
   });
 });
@@ -136,7 +139,7 @@ describe("空の絵（β）の根拠：絵の直下の1か所（11/27 渡辺さ�
   it("全雲量から・天気から・前後の時間から・霧", () => {
     expect(skyBasis(skyWeatherFrom([row(12, { cover: 84 }), row(13, {})], 13, "47893", 12))).toEqual(["12時の全雲量の予報 84% から雲を描いています（雲の形と位置はイメージ）。", "この時間の天気の予報はありません。"]);
     expect(skyBasis(skyWeatherFrom([row(13, { weather: "曇り" })], 13, "47893"))[0]).toBe("12時台の天気「曇り」（予報）から雲を描いています（全雲量がないため、雲の量は天気から決めたイメージ）。");
-    expect(skyBasis(skyWeatherFrom([row(13, {}), row(14, { weather: "晴" })], 13, "47893"))[0]).toContain("この時間の天気がないため、近い13時台の天気「晴」から");
+    expect(skyBasis(skyWeatherFrom([row(13, {}), row(14, { weather: "晴" })], 13, "47893"))[0]).toContain("この時間の天気がないため、近い13時台の天気「晴れ」から");
     expect(skyBasis(skyWeatherFrom([row(13, { weather: "霧" })], 13, "47893"))[0]).toContain("霧は雲の量にしないので、雲は描いていません");
   });
   it("空の帯の言葉と元は、詳細欄の「空の帯（参考）」にだけ（β には使っていないと書く）", () => {

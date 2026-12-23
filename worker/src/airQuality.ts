@@ -44,7 +44,7 @@ const MAX_DAYS = 31;
 const EVERY_MS = 3_600_000;
 const LOG_DAYS = 400;
 const SOURCE = "open-meteo-cams";
-const FIELDS = { pm2_5: "pm2_5", pm10: "pm10", dust: "dust", aod: "aerosol_optical_depth" } as const;
+export const AIR_FIELDS = { pm2_5: "pm2_5", pm10: "pm10", dust: "dust", aod: "aerosol_optical_depth" } as const;
 
 type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 const defaultFetch: Fetcher = retryingFetch(25_000);
@@ -60,7 +60,7 @@ const jstDay = (t: number) => new Date(t + 9 * 3_600_000).toISOString().slice(0,
 
 export const airUrl = (lat: number, lon: number, from: string, to: string) =>
   "https://air-quality-api.open-meteo.com/v1/air-quality?" +
-  `latitude=${lat}&longitude=${lon}&hourly=${Object.values(FIELDS).join(",")}` +
+  `latitude=${lat}&longitude=${lon}&hourly=${Object.values(AIR_FIELDS).join(",")}` +
   `&start_date=${from}&end_date=${to}&timezone=Asia%2FTokyo`;
 
 /** 次に取る日の範囲：新しい側の抜けを先に、無ければ古い側へ1か月。両方済んでいれば null。 */
@@ -130,7 +130,7 @@ export async function saveAirQuality(db: Db, now = Date.now(), get: Fetcher = de
       if (!times.length) throw new Error(`air quality ${range}: no hours`);
       const stmts = [];
       for (let i = 0; i < times.length; i++) {
-        const v = Object.fromEntries(Object.entries(FIELDS).map(([k, name]) => [k, (h?.[name]?.[i] as number | null) ?? null]));
+        const v = Object.fromEntries(Object.entries(AIR_FIELDS).map(([k, name]) => [k, (h?.[name]?.[i] as number | null) ?? null]));
         // 値の全く無い時間は残さない（その時間はまだ無い・提供されていない）。
         if (Object.values(v).every((x) => x == null)) continue;
         stmts.push(

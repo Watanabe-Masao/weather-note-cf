@@ -19,7 +19,8 @@ import { weekdayOf } from "../../shared/holidays";
 import { STORM, stormOfRow } from "../../shared/storm";
 import type { AirHour } from "../../shared/airQuality";
 import type { WeatherRow } from "../../shared/types";
-import { SECTORS, windSummary } from "../../shared/windDirection";
+import { windDirDeg, windDirName } from "../../shared/ids/windDir";
+import { windSummary } from "../../shared/windDirection";
 import { airDay, PM25_STANDARD } from "../airSummary";
 import { hourlyExtreme } from "../chartMetrics";
 import { airInRange, useAir } from "../data/air";
@@ -286,11 +287,11 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
         "wind",
         <>
           <span>風</span>
-          <span>{wind?.mode != null ? `主に${SECTORS[wind.mode]}` : ""}</span>
+          <span>{wind?.mode != null ? `主に${windDirName(wind.mode)}` : ""}</span>
         </>,
         <>
           <span className="dg-row">
-            {wind?.mode != null && <WindArrow sector={wind.mode} />}
+            {wind?.mode != null && <WindArrow deg={windDirDeg(wind.mode)} />}
             <b className="dg-v tone-wind">
               {v("wind", "m/s")}
               <i>m/s</i>
@@ -510,7 +511,7 @@ function TickWeather({ self, other, station, date, otherDate, selfState, otherSt
     return w.text ? (
       // 推定は下に点・予報は点線（Q177 B、wxMarkClass）
       <span className={`dg-tw-icon${wxMarkClass(w)}`}>
-        <WeatherIcon text={w.text} size={size} night={isNightAt(h === 0 ? 0.5 : h - 0.5, sun)} />
+        <WeatherIcon wx={w.wx} size={size} night={isNightAt(h === 0 ? 0.5 : h - 0.5, sun)} />
       </span>
     ) : (
       <NoValue why={why!} detail={wxMissingDetail(rows, around(h), why!)} />
@@ -663,12 +664,12 @@ function HourChart({
   );
 }
 
-function WindArrow({ sector }: { sector: number }) {
+function WindArrow({ deg }: { deg: number }) {
   return (
     <svg className="dg-arrow" viewBox="0 0 30 30" aria-hidden>
       <circle cx="15" cy="15" r="13" className="dg-ring-bg" fill="none" strokeWidth={STROKE.hair} />
       {/* 吹いてくる向きから、吹いていく向きへ（16方位の n 番目、北から時計回り）。 */}
-      <g transform={`rotate(${sector * 22.5 + 180} 15 15)`}>
+      <g transform={`rotate(${deg + 180} 15 15)`}>
         <path d="M15 4 L19 13 L15 11 L11 13 Z" fill={DATA.wind} />
         <line x1="15" y1="11" x2="15" y2="25" stroke={DATA.wind} strokeWidth={STROKE.focus} />
       </g>
