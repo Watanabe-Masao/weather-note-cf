@@ -26,6 +26,7 @@ const flip = (w: Way): Way => (w === "up" ? "down" : "up");
 
 const conds = (dir: Way, rel: Rel, through: Through, exact: boolean): Condition<MaxRunInput>[] => [
   { id: "status.ok", says: "並びが入口の確かめを通った（基準日・日付・知り方）", risks: ["K06", "K07"], evaluate: (i) => yes(i.status === "ok") },
+  { id: "item.max", says: "最高気温の並び（最低の並びで「最高気温が」と言わない）", risks: ["K04"], evaluate: (i) => yes(i.item === "max") },
   { id: `seen.${dir}`, says: `観測のつなぎで、1℃ 以上の${dir === "up" ? "上がり" : "下がり"}が 2 つ以上続いた（状態の側の数え）`, risks: ["K10"], evaluate: (i) => yes(i.seen?.dir === dir) },
   { id: `seen.through.${through}`, says: through === "today" ? "今日ここまでの観測まで数えた" : "昨日まで数えた（今日はまだ確かめられない）", risks: ["K04", "K06"], evaluate: (i) => yes(i.seen?.through === through) },
   {

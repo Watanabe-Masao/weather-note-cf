@@ -40,6 +40,7 @@ const B = "2026-12-14";
 type Mk = { past: number[]; soFar?: [number, "atLeast"?]; todayFc?: number | null; tomorrowFc?: number | null };
 const day = (base: string, n: number) => new Date(Date.parse(base + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 const inp = (m: Mk, base = B, held: TodayMaxHeld = "held"): FlowSayInput => ({
+  item: "max",
   baseDate: base,
   past: m.past.map((d, k) => ({ from: day(B, k - m.past.length - 1), to: day(B, k - m.past.length), d, basis: "observed" })),
   ...(m.soFar ? { soFar: { from: day(B, -1), to: B, d: m.soFar[0], basis: "soFar" as const, ...(m.soFar[1] ? { bound: m.soFar[1] } : {}) } } : {}),
@@ -232,7 +233,7 @@ describe("流れの状態", () => {
   });
   it("答えは基準日・値の質を持つ（必須 7）。速報を含む続きは provisional", () => {
     const i = inp({ past: [-2, 1.5, 2], todayFc: 2 });
-    const s = flowSayOf({ ...i, past: i.past.map((e, k) => (k === 2 ? { ...e, provisional: true as const } : e)) });
+    const s = flowSayOf({ ...i, past: i.past.map((e, k) => (k === 2 ? { ...e, toProvisional: true as const } : e)) });
     expect(s.baseDate).toBe(B);
     expect(s.seen?.provisional).toBe(true);
     expect(flowSayOf(i).seen?.provisional).toBe(false);
