@@ -10,12 +10,20 @@
 // - R4-05（同、渡辺さん「成立する事実は表示し、必要に応じて確定前と添える」）：確定前（速報）の値を含む比べは、同じ言葉に「（速報値）」と添える。
 //   前は出さなかった。予報どうしの比べは確定前の印を持たない（持てば言い方が無く断る）。
 import { addDays } from "../dates";
+import type { TodayMaxHeld } from "../claims/todayMaxHeld";
 import { formatNumber } from "../numbers";
 import type { NearState } from "../x1/state";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
-export type MaxNearInput = NearState;
+export type MaxNearInput = NearState & {
+  /**
+   * 明日と今日の比べだけが読む：今日の最高の予報が、今日ここまでの観測に越えられていないか（shared/claims/todayMaxHeld.ts）。
+   * 越えたあとは、今日の側の予報が事実とずれるので「明日は今日より…の予報」と言わない（12/23 外部レビュー 必須 4、DS-06）。
+   * 渡さなければ不明で、言わない。
+   */
+  todayHeld?: TodayMaxHeld;
+};
 
 type Pair = "todayVsYesterday" | "tomorrowVsToday" | "pastPair";
 const yes = (b: boolean): Verdict => (b ? "satisfied" : "violated");
@@ -61,12 +69,19 @@ const bind = (i: MaxNearInput): Record<string, string | number> => {
   // 見せる差は小数 1 桁（予報の 1℃ 単位でも「4.0℃」。出どころで桁を変えない design-system 3 章、ひと目の差の棒 nearShort と同じ）。
   return { x: formatNumber(i.shown, 1), T: q.quantity.q === "upToT" ? q.quantity.T : "", later: q.later, earlier: q.earlier };
 };
+// 明日と今日：今日の側（今日の予報の最高）が、今日の観測に越えられていない（越えたかの比べは shared/claims/todayMaxHeld.ts）。
+const HELD: Condition<MaxNearInput> = {
+  id: "today.forecastHeld",
+  says: "今日の最高の予報が、今日ここまでの観測に越えられていない（越えたあとは今日の側の予報が事実とずれる）",
+  risks: ["K04", "K11"],
+  evaluate: (i) => (i.todayHeld === "held" ? "satisfied" : i.todayHeld === "exceeded" ? "violated" : "unknown"),
+};
 const rule = (id: string, p: Pair, want: ">" | "<" | "=", text: string): WordRule<MaxNearInput> => ({
   id,
   version: 1,
   mainIndicator: "x1.max",
   // 予報どうしの比べは、X1 の combine が幅のある予報を断る（「予報が幅なしでない」）ので差はいつも確定。FIXED を重ねない（外しても落ちない条件になる）。
-  conditions: [...common(p), ...(want === "=" || p === "tomorrowVsToday" ? [] : [FIXED]), dir(want)],
+  conditions: [...common(p), ...(want === "=" || p === "tomorrowVsToday" ? [] : [FIXED]), ...(p === "tomorrowVsToday" ? [HELD] : []), dir(want)],
   forms: PAIR[p].form === "forecast" ? { forecast: text } : { [PAIR[p].form]: text, [`${PAIR[p].form}Provisional`]: `${text}（速報値）` },
   formOf,
   bind,

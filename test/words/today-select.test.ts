@@ -1,10 +1,11 @@
 // 今日の札の決まり（shared/todaySelect.ts）。12/22 渡辺さん「おすすめで」の 4 つ：
 // 同じ項目は先の 1 枚／順は 急ぎ・出来事・記録に近い・ふつうから外れる・比べ・暦／何もない日は quiet／「このあと」は入れない。
-import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { type CardEntry, type Candidate, STORY_ORDER, TODAY_CARDS, TODAY_MAX_CARDS, type TodayCardId, selectToday } from "../../shared/todaySelect";
 import type { WordResult } from "../../shared/words/rule";
+import { layerScope } from "../layers/scope";
+import { appGraph } from "../structure/graph";
 
 const said = (id: string): WordResult => ({ kind: "accepted", wordId: id, version: 1, step: 0, text: id, form: "observed", bindings: {}, evidence: [], tried: [id] });
 const silent: WordResult = { kind: "suppressed", tried: [], verdicts: {}, reason: "test" };
@@ -90,14 +91,17 @@ describe("今日の札の決まり", () => {
 describe("見張り：今日のページの札が読む言葉は台帳にある", () => {
   const listed = new Set<string>(TODAY_CARDS.flatMap((e) => e.words));
   const NOT_CARDS = new Set(["shared/words/rule.ts", "shared/words/verdict.ts", "shared/words/fallback.ts"]);
-  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [join(dir, d.name)] : []));
 
-  it("TS11 src/ui/todayAnswer・src/ui/today が import する shared/words の言葉は、どれも台帳の words にある", () => {
-    const used = new Set<string>();
-    for (const f of [...files("src/ui/todayAnswer"), ...files("src/ui/today")])
-      for (const m of readFileSync(f, "utf8").matchAll(/from "(?:\.\.\/)+shared\/words\/([A-Za-z]+)"/g)) used.add(`shared/words/${m[1]}.ts`);
+  // 範囲はフォルダの名前でなく、今日のページから読み込みをたどって決める（test/layers/scope.ts）。前は src/ui/todayAnswer・src/ui/today の
+  // 直の import だけを見ていて、別のフォルダの札と、間に 1 ファイル挟んだ読み込みが抜けた（12/23 棚卸し B17・B18）。
+  it("TS11 今日のページからたどれるファイルが import する shared/words の言葉は、どれも台帳の words にある", () => {
+    const g = appGraph();
+    const scope = layerScope(g);
+    const WORDS = "shared/words/";
+    const used = new Map<string, string>();
+    for (const e of g.edges) if (e.to.startsWith(WORDS) && !e.from.startsWith(WORDS) && scope.areaOf(e.from) === "target") used.set(e.to, e.from);
     expect(used.size).toBeGreaterThan(0);
-    const missing = [...used].filter((p) => !NOT_CARDS.has(p) && !listed.has(p));
+    const missing = [...used].filter(([p]) => !NOT_CARDS.has(p) && !listed.has(p)).map(([p, from]) => `${from} → ${p}`);
     expect(missing).toEqual([]);
   });
 

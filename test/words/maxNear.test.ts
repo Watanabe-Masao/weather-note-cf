@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { type Compared, combine, question } from "../../shared/x1/question";
 import type { Quantity, X1Value } from "../../shared/x1/types";
 import { nearState } from "../../shared/x1/state";
+import type { TodayMaxHeld } from "../../shared/claims/todayMaxHeld";
 import { fallbackErrors } from "../../shared/words/fallback";
 import { MAX_NEAR, MAX_NEAR_BY_ID, type MaxNearInput } from "../../shared/words/maxNear";
 import { type FormKey, type WordContext, type WordRule, sayOneOf } from "../../shared/words/rule";
@@ -39,7 +40,9 @@ const GROUPS = {
   pastPair: ["temp.max.pastPair.higher", "temp.max.pastPair.lower", "temp.max.pastPair.same"],
 };
 const ALL = Object.values(GROUPS).flat();
-type Case = { name: string; in: () => Compared; ctx?: WordContext; want: string | null; text?: string; not?: string };
+type Case = { name: string; in: () => Compared; ctx?: WordContext; want: string | null; text?: string; not?: string; held?: TodayMaxHeld | "absent" };
+// 明日と今日が読む「今日の予報が越えられていないか」（必須 4）。例では既定で越えられていない。
+const st = (c: Compared, held: TodayMaxHeld | "absent" = "held"): MaxNearInput => ({ ...nearState(c), ...(held === "absent" ? {} : { todayHeld: held }) });
 // 言葉ごとの成り立つ例（言い方の文も確かめる）
 // prov：同じ組で確定前（速報）の値を含む入力（R4-05）。予報どうしは持たない。
 const POS: Record<string, { in: () => Compared; text: string; prov?: () => Compared }> = {
@@ -62,6 +65,10 @@ const CASES: Case[] = Object.entries(POS).flatMap(([id, p]): Case[] => [
   { name: `${id}：比べが成り立たない`, in: () => { const i = p.in(); return { state: "no" as const, q: i.q, why: { state: "none" as const, why: "無い" }, later: { state: "none" as const, why: "無い" }, earlier: { state: "none" as const, why: "無い" } }; }, want: null, not: id },
   { name: `${id}：知り方と量の組が言い方に無い`, in: () => { const i = p.in(); // 予報なのに日の最高、観測の 1〜T 時なのに予報、観測の日の最高なのに予報の量（T は変えない）
     return q(i, i.q.how === "forecast" ? { quantity: { q: "day" } } : i.q.quantity.q === "upToT" ? { how: "forecast" } : { quantity: { q: "sameForecast" } }); }, want: null, not: id },
+  // 必須 4（12/23 外部レビュー）：今日の観測が今日の予報を越えたあと・越えたか分からないときは、明日と今日を言わない
+  ...(id.startsWith("temp.max.tomorrowVsToday.")
+    ? (["exceeded", "unknown", "absent"] as const).map((h): Case => ({ name: `${id}：今日の予報が観測に越えられた・分からない（${h}）`, in: p.in, held: h, want: null, not: id }))
+    : []),
   ...Object.keys(POS).filter((o) => o !== id && o.split(".").slice(0, 3).join(".") === id.split(".").slice(0, 3).join(".")).map((o): Case => ({ name: `${id}：向きが違う（${o}）`, in: POS[o]!.in, want: null, not: id })),
 ]);
 CASES.push(
@@ -84,7 +91,7 @@ CASES.push(
 );
 
 // 「この言葉は成り立たない」の例は、その言葉だけを判定する（並びの前の言葉に取られて見落とさない）
-const outcome = (rules: ReadonlyMap<string, WordRule<MaxNearInput>>, c: Case) => sayOneOf(c.not != null ? [c.not] : ALL, rules, nearState(c.in()), c.ctx ?? BASE);
+const outcome = (rules: ReadonlyMap<string, WordRule<MaxNearInput>>, c: Case) => sayOneOf(c.not != null ? [c.not] : ALL, rules, st(c.in(), c.held), c.ctx ?? BASE);
 const ok = (rules: ReadonlyMap<string, WordRule<MaxNearInput>>, c: Case) => {
   const r = outcome(rules, c);
   const id = r.kind === "accepted" ? r.wordId : null;
@@ -103,7 +110,7 @@ describe("最高気温の前の日との比べの言葉（10.3）", () => {
       if (r.kind === "accepted") expect(r.text).not.toMatch(/今日の最高気温は/); // WT-16
     });
   it("言い方の鍵は X1 の問いから：今日と昨日は今日ここまで、明日と今日は予報、過ぎた日どうしは観測", () => {
-    const f = (i: Compared) => { const r = sayOneOf(ALL, MAX_NEAR_BY_ID, nearState(i), BASE); return r.kind === "accepted" ? r.form : null; };
+    const f = (i: Compared) => { const r = sayOneOf(ALL, MAX_NEAR_BY_ID, st(i), BASE); return r.kind === "accepted" ? r.form : null; };
     expect([f(tvy(18, 15)), f(tmr(20, 17)), f(past(18, 15))]).toEqual(["soFar", "forecast", "observed"]);
   });
   it("台帳の縮退：無い ID も循環も無い", () => {

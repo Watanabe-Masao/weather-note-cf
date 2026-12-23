@@ -9,7 +9,18 @@ import { parseAst } from "rolldown/parseAst";
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { TODAY_CARDS } from "../../shared/todaySelect";
-import { type Scope, scopeOf } from "./scope";
+import { type Area, layerScope } from "./scope";
+
+/** 違反に付ける印。区分は scope.ts の答え。対象は、今日のページだけが読む物と、ほかの画面も読む物（直すとほかにも響く）に分ける。 */
+export type Scope = Area | "common" | "unlinked";
+export const SCOPE_NAME: Record<Scope, string> = { target: "対象（今日だけ）", common: "対象（ほかの画面と共通）", later: "いずれ移行する例外", undecided: "区分が未定", outside: "対象外", unlinked: "画面につながっていない" };
+export function scopeOf(g: Graph): (file: string) => Scope {
+  const s = layerScope(g);
+  return (f) => {
+    const a = s.areaOf(f) ?? "unlinked";
+    return a === "target" && s.pagesOf(f).length > 1 ? "common" : a;
+  };
+}
 
 export type Status = "decided" | "draft";
 export interface Violation {
@@ -34,6 +45,8 @@ export const GUARDS = [
   "test/words/today-select.test.ts",
   "test/layers/layers.test.ts",
   "test/layers/breaks.test.ts",
+  "test/layers/scope.test.ts",
+  "test/wpe/breaks-fresh.test.ts",
   "test/structure/structure.test.ts",
   "test/structure/file-size.test.ts",
   "test/wpe/front-imports.test.ts",
