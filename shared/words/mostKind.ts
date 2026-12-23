@@ -4,7 +4,9 @@
 // - 分からない日があるときは、1 位と 2 位の差が分からない日の数より大きいとき（分からない日が全部 2 位だったとしても抜かれない）だけ言う。
 //   言うときは「少なくとも」と分からない日の数を添える。並びの差が足りなければ言わない。
 // - 期間が MOST_MIN_DAYS 日より短ければ言わない（4 つの種類から選ぶ「いちばん」は、数日ではたまたまで決まる）。
-import { DAY_KIND_NAME, DAY_KINDS, type DayKind, type KindTally } from "../dayKinds";
+import { DAY_KINDS, type DayKind, type KindTally } from "../dayKinds";
+import { type Said, say } from "../said";
+import { dayKindNameOf } from "../wordNames";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
@@ -37,7 +39,9 @@ const SURE = c("sure", "分からない日があり、1 位と 2 位の差が分
 
 const formOf = (): FormKey => "observed";
 const evidence = (i: MostKindInput) => [`dayKinds@${i.where}:${i.from}..${i.to}`];
-const bind = (i: MostKindInput) => ({ days: i.tally.expected, top: DAY_KIND_NAME[ranked(i)[0]!], tops: tops(i).map((k) => DAY_KIND_NAME[k]).join("と"), n: first(i), unknown: i.tally.unknownDays });
+/** 並んだ種類を「と」でつなぐ（晴れとくもり）。 */
+const joined = ([k, ...more]: readonly DayKind[]): Said => (more.length ? say`${dayKindNameOf(k!)}と${joined(more)}` : say`${dayKindNameOf(k!)}`);
+const bind = (i: MostKindInput) => ({ days: i.tally.expected, top: dayKindNameOf(ranked(i)[0]!), tops: joined(tops(i)), n: first(i), unknown: i.tally.unknownDays });
 const rule = (id: string, conditions: Cond[], text: string): WordRule<MostKindInput> => ({
   version: 1,
   mainIndicator: "dayKinds.most",

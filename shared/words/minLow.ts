@@ -11,7 +11,7 @@ import { addDays, daysBetween } from "../dates";
 import type { KeyedClaim } from "../claims/keyText";
 import { seasonOf, seasonSoFarFrame } from "../seasonCalendar";
 import type { Claim } from "../claims/types";
-import { formatNumber } from "../numbers";
+import { say, sayNumber, type Slot } from "../said";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
@@ -20,7 +20,7 @@ export type MinLowInput = KeyedClaim;
 
 const yes = (b: boolean): Verdict => (b ? "satisfied" : "violated");
 const shown = (i: MinLowInput) => i.claim.conds.lowest?.shown ?? null;
-const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+const md = (d: string) => say`${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 type Day = "today" | "yesterday";
 const OFF: Record<Day, number> = { today: 0, yesterday: -1 };
 
@@ -78,11 +78,11 @@ const checked = (want: "higher" | "equal" | "lower"): Condition<MinLowInput> => 
 
 // 言い方の鍵：予報 → 言い方なし（断る）、今日ここまでの観測 → soFar、ほか（1 日の観測）→ observed。
 const formOf = (i: MinLowInput): FormKey | null => (i.claim.guarantee === "forecast" ? "forecast" : i.claim.guarantee !== "observed" ? null : i.claim.marks.soFar ? "soFar" : "observed");
-const bind = (i: MinLowInput): Record<string, string | number> => {
+const bind = (i: MinLowInput): Record<string, Slot> => {
   const s = shown(i);
   const k = i.claim.key;
   const days = k.side === "diff" ? daysBetween(k.against.from, k.against.to).length : 0;
-  return { x: s == null ? "" : formatNumber(Math.abs(s.d), s.digits), from: k.side === "diff" ? md(k.against.from) : "", days };
+  return { x: s == null ? say`` : sayNumber(Math.abs(s.d), s.digits), from: k.side === "diff" ? md(k.against.from) : say``, days };
 };
 const rule = (id: string, d: Day, conds: Condition<MinLowInput>[], text: string): WordRule<MinLowInput> => ({
   id,

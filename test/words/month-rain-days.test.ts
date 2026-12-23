@@ -222,6 +222,6 @@ describe("札の一言（lead・leadWord・scope、12/19 見本 第 3 版）", (
     expect(b.scope).toBe("12/1〜12/18、前年は同じ曜日の日・速報値を含む");
   });
   it("一言の向きは主文の向きと同じ（4 つの主文すべて）", () => {
-    for (const r of MONTH_RAIN_WORDS) expect(r.id.endsWith("fewer")).toBe(String(r.bind(inputOf("2026-12-19", pat(FEW_A), pat(FEW_B)), { baseDate: "2026-12-19" }).leadWord) === "少ない");
+    for (const r of MONTH_RAIN_WORDS) expect(r.id.endsWith("fewer")).toBe(String(r.parts!(inputOf("2026-12-19", pat(FEW_A), pat(FEW_B)), { baseDate: "2026-12-19" }).leadWord) === "少ない");
   });
 });

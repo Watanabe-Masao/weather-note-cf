@@ -72,7 +72,8 @@ const rule = (id: string, conditions: Cond[], forms: Partial<Record<FormKey, str
   evidence,
   tests: ["test/words/last-year-max.test.ts"],
   fallbackIds: [],
-  bind: (i) => {
+  bind: () => ({}),
+  parts: (i) => {
     const f = formOf(i);
     const word = side === "below" ? (f === "forecast" ? "低く" : "低い") : f === "forecast" ? "高く" : "高い";
     const head = f === "soFar" ? ["すでに", OF].join("") : OF;

@@ -5,9 +5,10 @@
 // - 今日ここまで：最高は下限なので、高い側の段（+1 以上）だけ。最低は上限なので、低い側の段（−1 以下）だけ。主語を「ここまでの〜」にする。
 // 札に出す線（USUAL_CARD_STEP）はここに置く（選ぶ側で引き直さない）。
 // 何もない日の一言（usual.quiet.*）：札が 1 枚も無い日に、最高と最低の両方を確定か予報の値で言えるときだけ言う。
-import { formatNumber } from "../numbers";
+import { sayNumber } from "../said";
 import type { UsualTempClaim } from "../claims/usualTemp";
 import { USUAL_WORDS } from "../usual";
+import { usualNameOf } from "../wordNames";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
@@ -22,7 +23,7 @@ export const USUAL_CARD_STEP = 2;
 const yes = (b: boolean): Verdict => (b ? "satisfied" : "violated");
 type Cond = Condition<UsualTempInput>;
 const NAME = { max: "最高気温", min: "最低気温" } as const;
-const c1 = (v: number) => formatNumber(v, 1) + "℃";
+const c1 = (v: number) => sayNumber(v, 1, "℃");
 
 const SAME: Cond = { id: "today", says: "主張の今日が基準日", risks: ["K07"], evaluate: (i, ctx) => yes(i.today === ctx.baseDate) };
 const item = (k: "max" | "min"): Cond => ({ id: `item.${k}`, says: `項目が${NAME[k]}`, risks: ["K15"], evaluate: (i) => yes(i.item === k) });
@@ -43,7 +44,8 @@ const rule = (id: string, k: "max" | "min", conditions: Cond[], forms: Partial<R
   evidence,
   tests: ["test/words/usual-temp.test.ts"],
   fallbackIds: [],
-  bind: (i) => ({ v: c1(i.v), word: i.answer.word, step: i.answer.step, side: i.answer.step > 0 ? "high" : i.answer.step < 0 ? "low" : "usual", period: i.answer.scale.period }),
+  bind: (i) => ({ v: c1(i.v), word: usualNameOf(i.answer.step) }),
+  parts: (i) => ({ step: i.answer.step, side: i.answer.step > 0 ? "high" : i.answer.step < 0 ? "low" : "usual", period: i.answer.scale.period }),
 });
 const whole = (k: "max" | "min") => {
   const t = `今日の${NAME[k]}は{v}、この時季としては{word}`;
@@ -92,7 +94,7 @@ const quiet = (id: string, conditions: QCond[], t: string): WordRule<UsualQuietI
   evidence: (i) => [...evidence(i.max), ...evidence(i.min)],
   tests: ["test/words/usual-temp.test.ts"],
   fallbackIds: [],
-  bind: (i) => ({ wmax: i.max.answer.word, wmin: i.min.answer.word, max: c1(i.max.v), min: c1(i.min.v) }),
+  bind: (i) => ({ wmax: usualNameOf(i.max.answer.step), wmin: usualNameOf(i.min.answer.step), max: c1(i.max.v), min: c1(i.min.v) }),
 });
 export const USUAL_QUIET_WORDS: readonly WordRule<UsualQuietInput>[] = [
   quiet("usual.quiet.both", [Q_USUAL], "最高も最低も、この時季のふつうの範囲"),

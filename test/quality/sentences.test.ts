@@ -19,6 +19,7 @@ import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
 import { summaryLines } from "../../src/daySummaryLines";
 import { dayValueClaim } from "../../shared/claims/day";
 import { rainShapeOf } from "../../shared/claims/rainShape";
+import { readSaid } from "../../shared/said";
 import { rainShapeWords } from "../../shared/words/rainShape";
 import { issueInsights, type IssueInput } from "../../shared/insights/issue";
 import { standoutsOf, standoutText } from "../../src/monthReport";
@@ -264,7 +265,7 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
       const say = (vs: number[], type: "actual" | "forecast", o: (n: number) => Record<string, unknown> = () => ({})) => {
         const hours = Array.from({ length: 24 }, (_, i) => ({ date: TODAY, n: i + 1, type, provider: "JMA", raw: {}, quality: {}, rain: vs[i - 9] ?? 0, ...o(i + 1) }) as unknown as WeatherRow);
         const r = rainShapeOf({ station: ST, date: TODAY, frame: { s: 0, e: 24 }, nowH: type === "forecast" ? 0 : 24, rows: hours });
-        return r.kind === "ok" ? rainShapeWords(r, { baseDate: TODAY }) : [];
+        return r.kind === "ok" ? rainShapeWords(r, { baseDate: TODAY }).map(readSaid) : [];
       };
       // 9 時から：無し・弱い・短い・同じ強さ・強まる・弱まる・1 時間に集中・3 時間に集中・ピーク・山 2 つ・途中で弱まる・2 回・降ったりやんだり
       const all = [[], [0.3, 0.4], [1.26, 2], [5, 5, 5.24, 5], [1, 2, 4, 6, 8], [8, 6, 4, 2, 1], [1, 12.34, 1], [1, 1, 7, 9, 8, 1], [2, 3, 5, 5, 8, 7, 4, 2], [2, 3, 8, 3, 2, 2, 3, 8, 3, 2], [1, 2, 0, 1], [1, 2, 0, 0, 0, 1], [1, 0, 1, 0, 1]];

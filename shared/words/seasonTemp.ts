@@ -14,8 +14,10 @@
 //   どちらの側の交点を指すかは主張の picked（冬の暖かい日だけ春の側）。図も同じ picked を描く。
 import { addDays } from "../dates";
 import { formatNumber } from "../numbers";
+import { type Said, say } from "../said";
 import { type SeasonName, seasonOf } from "../seasonCalendar";
 import type { SeasonTempClaim } from "../claims/seasonTemp";
+import { seasonNameOf } from "../wordNames";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
@@ -36,13 +38,15 @@ const FAR = c("step.far", "平年との差の段が ±SEASON_MIN_STEP 以上（�
 const WARM = c("step.warm", "段が +SEASON_MIN_STEP 以上（平年より高い側）", ["K10"], (i) => i.step >= SEASON_MIN_STEP);
 const MATCH = c("match", "交点があり、指す代表日（picked）が今日から SEASON_MIN_DAYS 日以上離れる", ["K05"], (i) => i.beyond == null && i.picked != null && abs(i.picked.repDays) >= SEASON_MIN_DAYS);
 
+type Feel = "暑さ" | "暖かさ" | "寒さ" | "涼しさ";
+const FEEL: Record<Feel, Said> = { 暑さ: say`暑さ`, 暖かさ: say`暖かさ`, 寒さ: say`寒さ`, 涼しさ: say`涼しさ` };
 /** 感じの言葉（交点の季節と向きで 1 つ）。起きない組は null。 */
-export function feelOf(side: "warm" | "cold", target: SeasonName): string | null {
+export function feelOf(side: "warm" | "cold", target: SeasonName): Feel | null {
   if (side === "warm") return target === "冬" ? null : target === "夏" ? "暑さ" : "暖かさ";
   return target === "夏" ? null : target === "冬" ? "寒さ" : "涼しさ";
 }
 /** 言う季節名と感じの言葉：交点の日の気象の季節が今日と違い、組が起きるものなら。 */
-export function likeOf(i: SeasonTempInput): { season: SeasonName; feel: string } | null {
+export function likeOf(i: SeasonTempInput): { season: SeasonName; feel: Feel } | null {
   if (!i.picked || i.pickRule === "noAhead") return null; // 探した窓の都合で指す季節が変わる日は、季節名を言わず旬で言う（SW-02）
   const target = seasonOf(i.picked.rep).name;
   if (target === seasonOf(i.today).name) return null;
@@ -59,6 +63,11 @@ export function junOf(date: string): string {
   const d = +date.slice(8, 10);
   return [String(+date.slice(5, 7)), "月", d <= 10 ? "上旬" : d <= 20 ? "中旬" : "下旬"].join("");
 }
+/** 同じ旬を、文に差し込む形で（junOf と同じ答えかは試験が見る）。 */
+const junSaid = (date: string): Said => {
+  const d = +date.slice(8, 10);
+  return say`${+date.slice(5, 7)}月${d <= 10 ? say`上旬` : d <= 20 ? say`中旬` : say`下旬`}`;
+};
 /** 気温を表示の桁 1 つで（℃ 付き）。 */
 const c1 = (v: number) => formatNumber(v, 1) + "℃";
 const md = (d: string) => [String(+d.slice(5, 7)), String(+d.slice(8, 10))].join("/");
@@ -78,6 +87,10 @@ const rule = (id: string, conditions: Cond[], forms: Partial<Record<FormKey, str
   tests: ["test/words/season-temp.test.ts"],
   fallbackIds: [],
   bind: (i) => {
+    const like = likeOf(i);
+    return { jun: junSaid(i.picked!.rep), ...(like ? { season: seasonNameOf(i.picked!.rep), feel: FEEL[like.feel] } : {}) };
+  },
+  parts: (i) => {
     const [head, word, tail] = parts(i, formOf(i));
     const rep = i.picked!.rep;
     const f = formOf(i);
@@ -89,7 +102,7 @@ const rule = (id: string, conditions: Cond[], forms: Partial<Record<FormKey, str
     const jun = junOf(rep);
     // 季節名の一言のときの根拠の 1 行目（旬）。季節名を言わない一言は旬を一言の中で言うので空。
     const basis = like && f !== "soFar" ? ["最高気温は ", jun, "ごろの平年と同じくらい", f === "forecast" ? "になる予報" : ""].join("") : "";
-    return { jun, season: like?.season ?? "", feel: like?.feel ?? "", basis, srHead: head === "" ? TODAY : "", head, word, tail, side: i.step > 0 ? "warm" : "cold", rep, repLabel: md(rep), v: i.v, normal: i.normal, scope, speech };
+    return { season: like?.season ?? "", feel: like?.feel ?? "", basis, srHead: head === "" ? TODAY : "", head, word, tail, side: i.step > 0 ? "warm" : "cold", rep, repLabel: md(rep), v: i.v, normal: i.normal, scope, speech };
   },
 });
 const TODAY = "今日の最高気温は、";
