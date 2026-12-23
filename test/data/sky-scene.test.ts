@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { skyAt } from "../../shared/sky";
-import { anyWet, skyKindOf as skyKindOfId, weatherOf } from "../../shared/ids/weather";
+import { skyKindOf as skyKindOfId } from "../../shared/ids/skyKind";
+import { anyWet, weatherOf } from "../../shared/ids/weather";
 import { angleBetween, azimuthDiff, clearLin, horizonBase, cloudAmount, cloudAt, coverText, moonOutlook, moonVeil, type SceneInput, sceneSeed, sceneTrace, skyBasis, skyHours, skyRgb, skyWeatherFrom, type SkyWeather } from "../../shared/skyScene";
 import type { WeatherRow } from "../../shared/types";
 

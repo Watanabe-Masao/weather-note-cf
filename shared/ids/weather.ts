@@ -22,67 +22,74 @@ export type SkyFamily = "sun" | "cloud" | "mist" | "rain" | "snow" | "thunder";
  */
 const FAMILY_BAD: Record<SkyFamily, number> = { sun: 0, cloud: 1, mist: 2, rain: 3, snow: 4, thunder: 6 };
 
-interface SkyRow {
-  /** 画面の言葉（取得元に依らない）。 */
-  name: string;
-  family: SkyFamily;
-  /** ひょう・あられの悪さ（ほかは FAMILY_BAD）。 */
-  bad?: 5;
-  /** name のほかの、出どころの書き方。name にもここにも無い言葉は読めない。 */
-  words?: readonly string[];
-  /** 強い雨（絵に「大」の印）。 */
-  heavy?: true;
-  /** 雨か雪か決まらない（雪の絵。雨としても数える）。 */
-  rainToo?: true;
-}
-
+/**
+ * 空の様子の表：大きな分け方ごとに、id → 「画面の言葉|出どころの書き方|…」。はじめの言葉が画面の言葉（取得元に依らない）で、
+ * ここに無い言葉は読めない。最初に読む JS に入るので、短い形で持つ。
+ */
 const SKY = {
-  clear: { name: "快晴", family: "sun" },
-  sunny: { name: "晴れ", family: "sun", words: ["晴"] },
-  thin: { name: "薄曇り", family: "cloud", words: ["薄曇"] },
-  cloudy: { name: "曇り", family: "cloud", words: ["くもり", "曇"] },
-  mist: { name: "もや", family: "mist" },
-  haze: { name: "煙霧", family: "mist" },
-  dustHaze: { name: "ちり煙霧", family: "mist" },
-  fog: { name: "霧", family: "mist" },
-  drizzle: { name: "霧雨", family: "rain" },
-  freezingDrizzle: { name: "着氷性の霧雨", family: "rain" },
-  fogOrDrizzle: { name: "霧か霧雨", family: "rain" },
-  shower: { name: "にわか雨", family: "rain", words: ["しゅう雨"] },
-  // 自動観測の区分。にわか雨と言い切れない（止み間のある雨も入る）ので、別の id にする。
-  showerOrBreaks: { name: "にわか雨か止み間のある雨", family: "rain", words: ["しゅう雨または止み間のある雨"] },
-  rain: { name: "雨", family: "rain" },
-  heavyRain: { name: "大雨", family: "rain", heavy: true },
-  rainstorm: { name: "暴風雨", family: "rain" },
-  freezingRain: { name: "着氷性の雨", family: "rain" },
-  icePellets: { name: "凍雨", family: "rain" },
-  precip: { name: "降水", family: "rain" },
-  rainOrSnow: { name: "雨か雪", family: "snow", rainToo: true },
-  snowOrRain: { name: "雪か雨", family: "snow", rainToo: true },
-  drizzleOrSnowGrains: { name: "霧雨か霧雪", family: "snow", rainToo: true },
-  sleet: { name: "みぞれ", family: "snow" },
-  snowShower: { name: "にわか雪", family: "snow", words: ["しゅう雪"] },
-  snowShowerOrBreaks: { name: "にわか雪か止み間のある雪", family: "snow", words: ["しゅう雪または止み間のある雪"] },
-  snow: { name: "雪", family: "snow" },
-  heavySnow: { name: "大雪", family: "snow" },
-  snowstorm: { name: "暴風雪", family: "snow" },
-  galeSnow: { name: "風雪強い", family: "snow" },
-  blowingSnow: { name: "ふぶき", family: "snow" },
-  snowGrains: { name: "霧雪", family: "snow" },
-  iceCrystals: { name: "細氷", family: "snow" },
-  graupel: { name: "あられ", family: "rain", bad: 5 },
-  hail: { name: "ひょう", family: "rain", bad: 5 },
-  thunderRain: { name: "雷雨", family: "thunder", rainToo: true },
-  rainOrThunder: { name: "雨か雷雨", family: "thunder", rainToo: true },
-  thunder: { name: "雷", family: "thunder", words: ["雷電"] },
-} as const satisfies Record<string, SkyRow>;
+  sun: { clear: "快晴", sunny: "晴れ|晴" },
+  cloud: { thin: "薄曇り|薄曇", cloudy: "曇り|くもり|曇" },
+  mist: { mist: "もや", haze: "煙霧", dustHaze: "ちり煙霧", dustStorm: "砂じん嵐", fog: "霧" },
+  rain: {
+    drizzle: "霧雨",
+    freezingDrizzle: "着氷性の霧雨",
+    fogOrDrizzle: "霧か霧雨",
+    shower: "にわか雨",
+    // 自動観測の区分。にわか雨と言い切れない（止み間のある雨も入る）ので、別の id にする。
+    showerOrBreaks: "にわか雨か止み間のある雨",
+    rain: "雨",
+    strongRain: "強い雨",
+    heavyRain: "大雨",
+    // 気象庁の番号 308「雨で暴風を伴う」は、観測の「暴風雨」と同じ天気（英語は RAINSTORM）。
+    rainstorm: "暴風雨|雨で暴風を伴う|雨、暴風を伴う",
+    freezingRain: "着氷性の雨",
+    icePellets: "凍雨",
+    precip: "降水",
+    graupel: "あられ",
+    hail: "ひょう",
+  },
+  snow: {
+    rainOrSnow: "雨か雪",
+    snowOrRain: "雪か雨",
+    drizzleOrSnowGrains: "霧雨か霧雪",
+    sleet: "みぞれ",
+    snowShower: "にわか雪",
+    snowShowerOrBreaks: "にわか雪か止み間のある雪",
+    snow: "雪",
+    heavySnow: "大雪",
+    snowstorm: "暴風雪",
+    galeSnow: "風雪強い",
+    blowingSnow: "ふぶき",
+    highDriftingSnow: "高い地ふぶき",
+    snowGrains: "霧雪",
+    iceCrystals: "細氷",
+  },
+  thunder: { thunderRain: "雷雨", rainOrThunder: "雨か雷雨", thunder: "雷|雷電|雷鳴" },
+} as const satisfies Record<SkyFamily, Record<string, string>>;
 
 /** 空の様子の id。 */
-export type SkyId = keyof typeof SKY;
-export const SKY_IDS = Object.keys(SKY) as SkyId[];
-const at = (id: SkyId): SkyRow => SKY[id];
+export type SkyId = { [F in SkyFamily]: keyof (typeof SKY)[F] }[SkyFamily];
+/** ひょう・あられ：悪さ 5（ほかは FAMILY_BAD）。 */
+const ICE: readonly SkyId[] = ["graupel", "hail"];
+/** 強い雨・大雨：絵に「大」の印。気象庁の用語では別の言葉なので、id は分ける。 */
+const HEAVY: readonly SkyId[] = ["strongRain", "heavyRain"];
+/** 雪・雷のなかまで、雨としても数えるもの（雨か雪か決まらない・雷雨）。 */
+const RAIN_TOO: readonly SkyId[] = ["rainOrSnow", "snowOrRain", "drizzleOrSnowGrains", "thunderRain", "rainOrThunder"];
+
+const FAMILY = new Map<SkyId, SkyFamily>();
+const NAME = new Map<SkyId, string>();
+const WORDS = new Map<string, SkyId>();
+for (const [family, rows] of Object.entries(SKY) as [SkyFamily, Record<SkyId, string>][])
+  for (const [id, words] of Object.entries(rows) as [SkyId, string][]) {
+    FAMILY.set(id, family);
+    for (const w of words.split("|")) WORDS.set(w, id);
+    NAME.set(id, words.split("|")[0]!);
+  }
+export const SKY_IDS: readonly SkyId[] = [...NAME.keys()];
+/** 大きな分け方。 */
+export const familyOf = (id: SkyId): SkyFamily => FAMILY.get(id)!;
 /** 空の様子の言葉（画面の書き方）。 */
-export const skyName = (id: SkyId): string => at(id).name;
+export const skyName = (id: SkyId): string => NAME.get(id)!;
 
 /** 従の入り方：時々・一時。 */
 export type Turn = "often" | "once";
@@ -104,19 +111,22 @@ export interface Weather {
 
 // ---- 文 → id -------------------------------------------------------------------------------------------------------
 
-const WORDS = new Map<string, SkyId>(SKY_IDS.flatMap((id) => [at(id).name, ...(at(id).words ?? [])].map((w) => [w, id] as const)));
 const skyOfWord = (w: string): SkyId | null => WORDS.get(w) ?? null;
 
 /**
- * 気象庁の番号の表にある、時刻・場所の言い方。「昼頃から・夜は」は後の天気に移ること、「朝夕・明け方・山沿い・海上海岸」は一部の時間・
- * 場所だけのことなので、のち・一時と同じ形にする（くわしい時刻は元の文に残る）。「午後」の「後」を区切りと読まないよう、先に直す。
+ * 気象庁の番号の表にある、時刻・場所の言い方。「昼頃から・夜は」は後の天気に移ること、「朝夕・明け方」は一部の時間のことなので、のち・一時と
+ * 同じ形にする（くわしい時刻は言葉に残る）。「山沿い・海上海岸は・所により」は場所の限定で、時間の一時ではないので id に入れない（言葉にだけ残す。
+ * 気象庁の表も、123 晴山沿い雷雨・124 晴山沿い雪には晴の絵、231 曇海上海岸は霧か霧雨には曇の絵を当てている）。「午後」の「後」を区切りと読まないよう、先に直す。
  */
-const plain = (t: string) => t.replace(/[\s　\u200b]/g, "").replace(/のち/g, "後");
+/** 空白と、言い方だけの違い（のち＝後、しゅう雨＝にわか雨、または＝か）をそろえる。 */
+const plain = (t: string) => t.replace(/[\s　\u200b]/g, "").replace(/のち/g, "後").replace(/しゅう(?=[雨雪])/g, "にわか").replace(/または/g, "か");
 const unify = (t: string) =>
   t
     .replace(/(昼頃から|夕方から|午後は|夜は)/g, "後")
     .replace(/^朝の内/, "")
-    .replace(/(?:朝夕|朝晩|朝の内|明け方|夕方|日中|山沿い|海上海岸は)(一時|時々)?/g, (_, turn = "一時") => turn);
+    .replace(/(時々|一時|、)(止む|止み間[^後、]*|(強く|激しく)降る)/g, "") // 止む時間は空の様子ではない。強い雨は parse が also に入れる
+    .replace(/、?(?:山沿い|海上海岸は|所により).*$/, "")
+    .replace(/(?:朝夕|朝晩|朝の内|明け方|夕方|日中)(一時|時々)?/g, (_, turn = "一時") => turn);
 
 const TURN: Record<Turn, string> = { often: "時々", once: "一時" };
 /** id の形 → 画面の言葉。段の主が前の段と同じなら繰り返さない（「曇りのち時々雨」）。 */
@@ -128,38 +138,28 @@ function nameOf(steps: readonly WeatherStep[], also: readonly SkyId[]): string {
 /** 文を読む。知らない言葉が 1 つでもあれば null（一部だけ読んだ答えを、分かったように出さない）。 */
 function parse(text: string): Weather | null {
   const src = plain(text);
+  const whole = skyOfWord(src);
+  if (whole) return plainWeather(whole);
   const read = unify(src);
   let dropped = read !== src; // id に入らない言い方があったか（あれば画面の言葉は元の文から）
-  const [body, ...tails] = read.split(/、|で(?=[^、]+を伴う)|所により/);
-  const also: SkyId[] = [];
-  // 添え書き：「〜を伴う」の空の様子（雷・みぞれ・あられ・霧…。いくつでも）と「激しく降る」。ほかの添え書き（暴風を伴う…）は天気の種類ではない。
+  const [body, ...tails] = read.split(/、|で(?=[^、]+を伴う)/);
+  const also: SkyId[] = /雨[^雪後]*(強く|激しく)降る/.test(src) ? ["strongRain"] : [];
+  // 添え書き：「〜を伴う」の空の様子（雷・みぞれ・あられ・霧…。いくつでも）と、強い雨。大風・暴風は風のことで、空の様子ではない（言葉にだけ残す）。
   for (const tail of tails) {
-    if (/激しく降る/.test(tail)) also.push("heavyRain");
-    const with_ = /^(.+)を伴う$/.exec(tail)?.[1];
-    for (const w of (with_ ?? tail).split(/[・と]/)) {
+    for (const w of (/^(.+)を伴う$/.exec(tail)?.[1] ?? "").split(/[・と]/)) {
       const sky = skyOfWord(w);
       if (sky) also.push(sky);
-      else dropped = true;
+      else if (w === "大風" || w === "暴風") dropped = true;
+      else return null;
     }
-    if (!with_) dropped = true;
   }
   const steps: { main: SkyId; subs: { sky: SkyId; turn: Turn }[] }[] = [];
   for (const part of body!.split("後")) {
     const [head, ...rest] = part.split(/(時々|一時)/);
-    const main = head ? skyOfWord(head) : (steps.at(-1)?.main ?? null); // 「曇後時々雨」：区切りの頭が時々・一時なら、主は前の段の空
+    const main = head ? skyOfWord(head) : rest.length ? (steps.at(-1)?.main ?? null) : null; // 「曇後時々雨」：区切りの頭が時々・一時なら、主は前の段の空。「後」で終わる文は読めない
     const subs: { sky: SkyId; turn: Turn }[] = [];
     for (let i = 0; i < rest.length; i += 2) {
-      const word = rest[i + 1]!;
-      if (/^(止む|止み間)/.test(word)) {
-        dropped = true; // 止む時間は空の様子ではない
-        continue;
-      }
-      if (/^(強く|激しく)降る$/.test(word)) {
-        if (main && at(main).family === "rain") also.push("heavyRain");
-        dropped = true;
-        continue;
-      }
-      const sky = skyOfWord(word);
+      const sky = skyOfWord(rest[i + 1]!);
       if (!sky) return null;
       subs.push({ sky, turn: rest[i] === "時々" ? "often" : "once" });
     }
@@ -187,36 +187,36 @@ export const plainWeather = (sky: SkyId): Weather => ({ id: sky, steps: [{ main:
 
 // ---- id → 分け方（絵・空・比べ・悪さは、ここの問いだけで決める） ---------------------------------------------------
 
-const all = (w: Weather): SkyId[] => [...w.steps.flatMap((s) => [s.main, ...s.subs.map((x) => x.sky)]), ...w.also];
+/** 入っている空ぜんぶ（はじめが、初めの空）。 */
+export const skiesOf = (w: Weather): SkyId[] => [...w.steps.flatMap((s) => [s.main, ...s.subs.map((x) => x.sky)]), ...w.also];
 /** 初めの空（その日・その時間の主）。 */
 export const leadSky = (w: Weather): SkyId => w.steps[0]!.main;
-const fam = (id: SkyId): SkyFamily => at(id).family;
-const badOf = (id: SkyId): number => at(id).bad ?? FAMILY_BAD[fam(id)];
-const has = (w: Weather, f: SkyFamily): boolean => all(w).some((x) => fam(x) === f);
+const badOf = (id: SkyId): number => ICE.includes(id) ? 5 : FAMILY_BAD[familyOf(id)];
+const has = (w: Weather, f: SkyFamily): boolean => skiesOf(w).some((x) => familyOf(x) === f);
 /** 降るものか、雷。 */
-export const isWetSky = (id: SkyId): boolean => ["rain", "snow", "thunder"].includes(fam(id));
-const isRain = (id: SkyId): boolean => fam(id) === "rain" || !!at(id).rainToo;
-const isThunder = (id: SkyId): boolean => fam(id) === "thunder";
+export const isWetSky = (id: SkyId): boolean => ["rain", "snow", "thunder"].includes(familyOf(id));
+const isRain = (id: SkyId): boolean => familyOf(id) === "rain" || RAIN_TOO.includes(id);
+const isThunder = (id: SkyId): boolean => familyOf(id) === "thunder";
 /** 雨のなかま（雨か雪か決まらないもの・雷雨も）がどこかに入るか。 */
-export const anyRain = (w: Weather): boolean => all(w).some(isRain);
+export const anyRain = (w: Weather): boolean => skiesOf(w).some(isRain);
 /** 雪のなかま（みぞれ・細氷・雨か雪も）か。 */
-export const isSnowSky = (id: SkyId): boolean => fam(id) === "snow";
+export const isSnowSky = (id: SkyId): boolean => familyOf(id) === "snow";
 /** 雨・雪・雷がどこかに入るか。 */
-export const anyWet = (w: Weather): boolean => all(w).some(isWetSky);
+export const anyWet = (w: Weather): boolean => skiesOf(w).some(isWetSky);
 export const anySun = (w: Weather): boolean => has(w, "sun");
 /** 天気の悪さ（入っている空のうち、いちばん悪いもの）。 */
-export const weatherBadness = (w: Weather): number => Math.max(...all(w).map(badOf));
+export const weatherBadness = (w: Weather): number => Math.max(...skiesOf(w).map(badOf));
 
 /** 1 枚の絵。雷があれば雷、あとは初めの空で決め、晴れと雨・晴れと曇りが混ざる日は 2 つの入った絵。 */
 export function pictureOf(w: Weather): WeatherPicture {
   const lead = leadSky(w);
   if (has(w, "thunder")) return "thunder";
-  if (fam(lead) === "snow") return "snow";
-  const rain = all(w).some(isRain);
-  if ((isRain(lead) && anySun(w)) || (fam(lead) === "sun" && rain)) return "sunRain"; // 晴れ間のある雨（#171）
+  if (familyOf(lead) === "snow") return "snow";
+  const rain = skiesOf(w).some(isRain);
+  if ((isRain(lead) && anySun(w)) || (familyOf(lead) === "sun" && rain)) return "sunRain"; // 晴れ間のある雨（#171）
   if (isRain(lead)) return "rain";
-  if (fam(lead) === "mist") return lead === "mist" ? "cloud" : "fog";
-  if (fam(lead) === "sun") return has(w, "cloud") ? "sunCloud" : "sun";
+  if (familyOf(lead) === "mist") return lead === "mist" ? "cloud" : "fog";
+  if (familyOf(lead) === "sun") return has(w, "cloud") ? "sunCloud" : "sun";
   return anySun(w) ? "sunCloud" : "cloud";
 }
 
@@ -225,24 +225,8 @@ export function weatherGroupOf(w: Weather | null): "sun" | "cloud" | "rain" | nu
   if (!w) return null;
   const lead = leadSky(w);
   if (isWetSky(lead)) return "rain";
-  if (fam(lead) === "sun") return "sun";
+  if (familyOf(lead) === "sun") return "sun";
   return lead === "mist" ? (anyWet(w) ? "rain" : null) : "cloud";
-}
-
-/** 雲で月や星が見えにくいか（晴れの入らない曇り・霧・雨・雪・雷）。「曇時々晴」は見える時間があるので入れない。 */
-export const hidesSky = (w: Weather | null): boolean => !!w && !anySun(w) && all(w).some((x) => x !== "mist");
-
-/** 空の絵の雲の種類。初めの空が主、あとは一部の時間（晴一時雨は、晴れの空ににわか雨）。霧は霧のまま（曇りに換算しない）。 */
-export type SkyKind = "clear" | "partly" | "showers" | "cloudy" | "rain" | "snow" | "fog";
-export function skyKindOf(w: Weather | null): SkyKind | null {
-  if (!w) return null;
-  const [lead, ...rest] = all(w) as [SkyId, ...SkyId[]];
-  const wet = rest.some(isWetSky);
-  if (fam(lead) === "snow") return "snow";
-  if (isWetSky(lead)) return "rain";
-  if (fam(lead) === "sun") return wet ? "showers" : rest.some((x) => fam(x) === "cloud") ? "partly" : "clear";
-  if (fam(lead) === "cloud") return !wet && rest.some((x) => fam(x) === "sun") ? "partly" : "cloudy";
-  return lead === "mist" ? (wet ? "rain" : null) : "fog";
 }
 
 /** 合成の絵の 1 つの区切り：主の空と、時々・一時で入る従（いちばん悪いもの 1 つ）。 */
@@ -264,5 +248,5 @@ export function compoundOf(w: Weather | null): { segs: WxSeg[]; omitted: boolean
   const omitted = raw.length > 3;
   const segs = omitted ? [raw[0]!, raw.slice(1, -1).reduce((best, s) => (bad(s) > bad(best) ? s : best)), raw.at(-1)!] : raw;
   const drawn = segs.some((s) => isThunder(s.main) || (s.sub != null && isThunder(s.sub)));
-  return { segs, omitted, thunder: has(w, "thunder") && !drawn, heavy: all(w).some((x) => !!at(x).heavy) };
+  return { segs, omitted, thunder: has(w, "thunder") && !drawn, heavy: skiesOf(w).some((x) => HEAVY.includes(x)) };
 }

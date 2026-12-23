@@ -7,7 +7,8 @@
 //   アプリの行の欄 … 下の ROW_ITEMS
 // 結び付かない欄が増えたら test/ids/items.test.ts が落ちる。数値の単位・時間の意味・範囲は shared/wpe/vars.ts の VARS（ここの id の一部）。
 // 日の項目の名前は shared/ids/dayItems.ts（画面が最初に読むのはそこだけ。ここは全体の一覧で、試験と文書が読む）。
-// value は値の持ち方：number 数、weather 天気の id（shared/ids/weather.ts）、direction 風向の id（shared/ids/windDir.ts）、grade 段（A・B・C）。
+// value は値の持ち方：number 数、weather 天気の id（shared/ids/weather.ts）、direction 風向の id（shared/ids/windDir.ts）、grade 段（A・B・C）、
+// text 文のまま（「南西の風　後　北の風」のように、1 つの id で言えないもの）。
 
 import { DAY_NAMES } from "./dayItems";
 
@@ -17,7 +18,7 @@ export const ELEMENT_NAMES = {
   cloud: "雲", visibility: "視程", air: "空気", feel: "肌感", reliability: "信頼度",
 } as const;
 export type ElementId = keyof typeof ELEMENT_NAMES;
-export type ValueForm = "number" | "weather" | "direction" | "grade";
+export type ValueForm = "number" | "weather" | "direction" | "grade" | "text";
 export interface Item {
   /** 画面の名前（取得元に依らない）。 */
   name: string;
@@ -40,6 +41,7 @@ export const ITEMS = {
   "day.wind": n("wind", DAY_NAMES["day.wind"]),
   "day.windMax": n("wind", DAY_NAMES["day.windMax"]),
   "day.gust": n("wind", DAY_NAMES["day.gust"]),
+  "day.windText": { name: "風の予報文", of: "wind", value: "text" },
   "day.humidity": n("humidity", DAY_NAMES["day.humidity"]),
   "day.humidityMin": n("humidity", DAY_NAMES["day.humidityMin"]),
   "day.pressure": n("pressure", DAY_NAMES["day.pressure"]),
@@ -112,11 +114,13 @@ export const OTHER_ITEMS: Readonly<Record<string, Readonly<Record<string, ItemId
 
 /** 行にならない取得（WPE の契約 SOURCES に無いもの）の欄 → 項目の id。 */
 export const FEED_ITEMS = {
-  /** 気象庁の予報の電文（府県天気予報・週間天気予報。shared/forecastHistory.ts の HISTORY_ELEMENTS）。 */
+  /** 気象庁の府県天気予報の電文（VPFD51）。欄は、週間と合わせて shared/forecastHistory.ts の HISTORY_ELEMENTS。 */
   forecast: {
     weather: "day.weather", weather_text: "day.weather", weather_code: "day.weather", weather_3h: "part.weather", pop: "part.probability", temp_max: "day.max", temp_min: "day.min",
-    reliability: "day.reliability", temp: "hour.temp", wind_text: "part.direction", wind_dir_3h: "part.direction", wind_speed_3h: "part.wind",
+    temp: "hour.temp", wind_text: "day.windText", wind_dir_3h: "part.direction", wind_speed_3h: "part.wind",
   },
+  /** 気象庁の府県週間天気予報の電文（VPFW50）。降水確率（pop）は 6 時間ごとでなく、日の値。 */
+  weekForecast: { weather: "day.weather", weather_code: "day.weather", pop: "day.probability", temp_max: "day.max", temp_min: "day.min", reliability: "day.reliability" },
   /** 空の履歴（Open-Meteo の予報を時刻つきで残す。worker/src/skyHistory.ts）。 */
   skyHistory: {
     weather_code: "hour.weather", rain: "hour.rain", cover: "hour.cloud", cover_low: "hour.cloudLow", cover_mid: "hour.cloudMid", cover_high: "hour.cloudHigh", visibility: "hour.visibility",

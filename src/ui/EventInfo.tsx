@@ -3,8 +3,9 @@
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { addDays } from "../../shared/dates";
 import { clockOf } from "../../shared/dayParts";
-import { hoursWeather, skyHidden } from "../../shared/dayWeather";
-import { hidesSky } from "../../shared/ids/weather";
+import { hoursWeather } from "../../shared/dayWeather";
+import { skyHidden, skyVerdict } from "../../shared/skyHidden";
+import { hidesSky } from "../../shared/ids/skyKind";
 import { moonLimb, moonNorth, moonPhase, moonTimes, moonTopo } from "../../shared/moon";
 import type { SkyEvent } from "../../shared/skyEvents";
 import { DEFAULT_LAT_LON, solarAltitude } from "../../shared/sunTimes";
@@ -149,8 +150,7 @@ export function EventNightCard({ event, stage, store, tag }: { event: SkyEvent; 
     // 無いのに「よく見えそう」と言い切っていた）。
     const lastSeen = Math.floor(jst(seen.at(-1)!.at).min / 60);
     const partial = seen.length < new Set(times.map((t) => Math.floor(t / HOUR_MS))).size;
-    const verdict =
-      (hidden === 0 ? "よく見えそう" : hidden === seen.length ? "雲で見えにくいかも" : "雲の切れ間から見えそう") + (partial ? `（${lastSeen}時台まで）` : "");
+    const verdict = skyVerdict(seen) + (partial ? `（${lastSeen}時台まで）` : "");
     const forecast = [...rows, ...nextRows].some((r) => r.type === "forecast");
     // 同じ天気の続く時間をまとめる：「17〜20時台 晴れ・21〜23時台 くもり」（日をまたいでも時刻だけ）。
     const runs: { from: number; to: number; text: string }[] = [];
@@ -166,7 +166,7 @@ export function EventNightCard({ event, stage, store, tag }: { event: SkyEvent; 
     // shared/timeBands.ts の sunDaytime）の時間で数える（2026-11-30。いままでは時計の 6〜17時を「昼」と呼んでいた）。
     const day = event.span ? null : hoursWeather(rows, hoursOf(sunDaytime(nightDate, STATION)), STATION);
     const dayFirst = day && hidesSky(day.wx) && hidden < seen.length ? `日中は${day.text}、夜は ` : "";
-    return { verdict, text: dayFirst + text, forecast, good: hidden === 0 };
+    return { verdict, text: dayFirst + text, forecast, good: seen.every((x) => x.hidden === false) };
   }, [rows, nextRows, event.span, event.at, nightDate, lat, lon]);
   const peakAlt = solar ? solarAltitude(date, jst(event.at).min, lat, lon) : moonTopo(event.at, lat, lon).altitude;
 

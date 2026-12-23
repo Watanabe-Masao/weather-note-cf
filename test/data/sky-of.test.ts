@@ -1,6 +1,7 @@
 // The weather picture chosen from the JMA text (#171: rain with sunny spells gets its own picture).
 import { describe, expect, it } from "vitest";
-import { anyWet, pictureOf, skyKindOf as skyKindOfId, weatherGroupOf, weatherOf } from "../../shared/ids/weather";
+import { skyKindOf as skyKindOfId } from "../../shared/ids/skyKind";
+import { anyWet, pictureOf, weatherGroupOf, weatherOf } from "../../shared/ids/weather";
 
 const skyOf = (t: string | null) => { const w = weatherOf(t); return w ? pictureOf(w) : "none"; };
 const skyKindOf = (t: string) => skyKindOfId(weatherOf(t));

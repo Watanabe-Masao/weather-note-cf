@@ -45,7 +45,8 @@ function toRow(key: string, source: Point, day: string): WeatherRow {
   const dir = windDirOfAmedas(value(source.windDirection));
   // 風向は16方位の番号（1 北北東 … 16 北）。0 は「静穏」（風が弱く向きが決まらない）で、値なしではない。
   // 角度にはできないので direction は null のまま、静穏であることを calm に残す。
-  row.direction = dir != null && dir !== "calm" ? windDirDeg(dir) : null;
+  // 北は 360（番号 16 × 22.5。shared/wpe/vars.ts の換算と同じ。0 にすると保存した行と値が変わる）。
+  row.direction = dir != null && dir !== "calm" ? windDirDeg(dir) || 360 : null;
   if (dir === "calm") row.calm = true;
   // 天気（自動観測、気象台など天気を観測する地点の正時だけ）：確かめた番号だけ文字に（shared/amedasWeather.ts）。
   const code = value(source.weather);

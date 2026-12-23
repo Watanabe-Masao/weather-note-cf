@@ -5,6 +5,9 @@ import { HISTORY_ELEMENTS } from "../../shared/forecastHistory";
 import { dayColumnName, dayItemOf } from "../../shared/ids/dayItems";
 import { ELEMENT_NAMES, FEED_ITEMS, ITEMS, OTHER_ITEMS, ROW_ITEMS, ROW_NOTES } from "../../shared/ids/items";
 import { CALM_NAME, compassAt, WIND_DIR_IDS, windDirAt, windDirCode, windDirDeg, windDirName, windDirOfAmedas, windDirOfWord } from "../../shared/ids/windDir";
+import { weatherOf } from "../../shared/ids/weather";
+import { WEATHER_CODES, weatherCodeText } from "../../shared/weatherCode";
+import { WMO_CODES, wmoText } from "../../shared/wmoWeather";
 import { SOURCES, VARS } from "../../shared/wpe/vars";
 import { AIR_FIELDS } from "../../worker/src/airQuality";
 import { SKY_HISTORY_UNITS } from "../../worker/src/skyHistory";
@@ -26,11 +29,34 @@ describe("取得する欄は、全部が項目の id に結び付く", () => {
     for (const k of ["day", "hour"] as const) expect([...seen[k]].filter((f) => !(f in ROW_ITEMS[k])), `${k} の行の欄に項目の id が無い`).toEqual([]);
   });
   it("予報の電文・空の履歴・大気の測定局・空気質", () => {
-    expect(keys(FEED_ITEMS.forecast)).toEqual([...HISTORY_ELEMENTS].sort());
+    expect(keys({ ...FEED_ITEMS.forecast, ...FEED_ITEMS.weekForecast })).toEqual([...HISTORY_ELEMENTS].sort());
     expect(keys(FEED_ITEMS.skyHistory)).toEqual(keys(SKY_HISTORY_UNITS));
     expect(keys(FEED_ITEMS.cams)).toEqual(keys(AIR_FIELDS));
     const [hour] = parseRecentCsv("年,月,日,時,SO2,NO2,OX,SPM,PM2.5,WD,WS\n2026,12,21,01,,,,,8,南南東,1.2").hours;
     expect(keys(FEED_ITEMS.soramame)).toEqual(keys(hour!).filter((k) => k !== "date" && k !== "hour"));
+  });
+  it("天気・風向の項目に結び付く欄は、取得元の言葉・番号の見本が、全部 id として読める", () => {
+    const codes = Object.keys(WEATHER_CODES).map(weatherCodeText);
+    const dirs8 = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
+    const samples: Record<string, readonly unknown[]> = {
+      // 府県・週間の電文：番号と、その基本天気の言葉。3 時間の天気は 5 語（気象庁「府県天気予報（R1）XML の解説」）、風向は 8 方位
+      "forecast.weather": codes, "forecast.weather_code": codes, "weekForecast.weather": codes, "weekForecast.weather_code": codes,
+      "forecast.weather_text": ["晴れ", "くもり　後　雨", "雨　時々　くもり　所により　昼過ぎ　から　雷　を伴う"],
+      "forecast.weather_3h": ["晴れ", "くもり", "雨", "雪", "雨または雪"],
+      "forecast.wind_dir_3h": dirs8,
+      "skyHistory.weather_code": [...WMO_CODES].map(wmoText),
+      "skyHistory.wind_dir": [0, 11.3, 180, 359.9].map((d) => windDirName(windDirAt(d))),
+      "soramame.wd": ["SSE", "CALM", "南南東", "静穏"],
+    };
+    for (const [feed, fields] of Object.entries(FEED_ITEMS))
+      for (const [field, id] of Object.entries(fields)) {
+        const form = ITEMS[id].value as string;
+        if (form !== "weather" && form !== "direction") continue;
+        const words = samples[`${feed}.${field}`] ?? [];
+        expect(words.length, `${feed}.${field}：見本が無い`).toBeGreaterThan(0);
+        expect(words.filter((w) => (form === "weather" ? weatherOf(w) : windDirOfWord(w)) == null), `${feed}.${field}：id として読めない`).toEqual([]);
+      }
+    expect(windDirOfWord("南西の風　後　北の風")).toBeNull(); // 風の予報文は風向の id ではない（day.windText）
   });
   it("要素と名前がある。使われない id は無い", () => {
     const used = new Set<string>([...VARS.map((v) => v.id), ...[OTHER_ITEMS, ROW_ITEMS, FEED_ITEMS].flatMap((t) => Object.values(t).flatMap((m) => Object.values(m as Record<string, string>)))]);

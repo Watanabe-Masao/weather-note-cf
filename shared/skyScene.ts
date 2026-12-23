@@ -8,8 +8,10 @@
 import type { SkyColour } from "./sky";
 import type { WeatherRow } from "./types";
 import type { Where } from "./dayParts";
-import { hoursWeather, NEAR_HOURS } from "./dayWeather";
-import { anyWet, type SkyKind, skyKindOf } from "./ids/weather";
+import { hoursWeather } from "./dayWeather";
+import { NEAR_HOURS } from "./skyHidden";
+import { type SkyKind, skyKindOf } from "./ids/skyKind";
+import { anyWet } from "./ids/weather";
 
 const RAD = Math.PI / 180;
 

@@ -1,7 +1,7 @@
 // Small weather icons drawn from the weather id (shared/ids/weather.ts), whatever source it came from.
 
 import { dayWeatherOf } from "../../shared/dayWeather";
-import { compoundOf, pictureOf, plainWeather, type Weather, type WeatherPicture as Sky } from "../../shared/ids/weather";
+import { compoundOf, pictureOf, plainWeather, type SkyId, type Weather, type WeatherPicture as Sky } from "../../shared/ids/weather";
 import type { WeatherRow } from "../../shared/types";
 import { ICON } from "../design/tokens";
 import { STORM, stormOfRow, stormReason, type StormLevel } from "../../shared/storm";
@@ -42,7 +42,9 @@ const NIGHT: Partial<Record<Sky, Shape>> = {
   sunCloud: { color: MOON, d: "M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6zM18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36", fill: "M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z" },
 };
 
-export function WeatherIcon({ wx, size = 26, night = false }: { wx: Weather | null | undefined; size?: number; night?: boolean }) {
+/** wx：天気の id。空の様子 1 つだけなら、その id（"rain"）をそのまま渡せる。 */
+export function WeatherIcon({ wx: of, size = 26, night = false }: { wx: Weather | SkyId | null | undefined; size?: number; night?: boolean }) {
+  const wx = typeof of === "string" ? plainWeather(of) : of;
   const sky = wx ? pictureOf(wx) : null;
   if (!sky) return <span className="icon-none">—</span>;
   const moon = night && !!NIGHT[sky];
@@ -74,10 +76,10 @@ export function CompoundWeatherIcon({ wx, size = 26 }: { wx: Weather | null | un
         <span key={i} className="wx-compound-step">
           {i > 0 && <span className="wx-compound-then" aria-hidden>{omitted && i === segs.length - 1 ? "…›" : "›"}</span>}
           <span className={`wx-compound-seg${g.sub ? " with-sub" : ""}`} aria-hidden>
-            <WeatherIcon wx={plainWeather(g.main)} size={size} />
+            <WeatherIcon wx={g.main} size={size} />
             {g.sub && (
               <span className="wx-compound-sub">
-                <WeatherIcon wx={plainWeather(g.sub)} size={sub} />
+                <WeatherIcon wx={g.sub} size={sub} />
               </span>
             )}
           </span>

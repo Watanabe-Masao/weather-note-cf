@@ -268,8 +268,8 @@ export async function saveSoramame(db: Db, now = Date.now(), get: Fetcher = defa
             continue;
           }
           const v = Object.fromEntries(Object.entries(ITEMS).map(([k, name]) => [k, num(x[name])])) as Record<keyof typeof ITEMS, number | null>;
-          const wd = (x.WD ?? "").trim();
-          hours.push({ date: x.SKT_DATE.replaceAll("/", "-"), hour: Number(x.SKT_TIME), ...v, wd: /^[NESW]{1,3}$|^CALM$/i.test(wd) ? wd : null });
+          const dir = windDirOfWord(x.WD);
+          hours.push({ date: x.SKT_DATE.replaceAll("/", "-"), hour: Number(x.SKT_TIME), ...v, wd: dir && windDirCode(dir) });
         }
         await write(s.station, `${want.from}-01`, `${want.to}-31`, hours);
         // 検索の API で取った月の空欄も（11/25：直近7日より前の空欄に印が無く、週の点検で抜けに数えていた）。
