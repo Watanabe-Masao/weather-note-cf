@@ -2,13 +2,13 @@
 // docs/day-flow.md（並び 64 通りの表）はこの試験が作る（npm run wpe-map）。手で直さない。
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FLOW_LOOKBACK, FLOW_STATES, ZIGZAG_MIN, type FlowDir, type FlowEdge, type FlowState, flowDirOf, flowStateOf, flowStateOfDirs } from "../../shared/claims/dayFlow";
+import { FLOW_LOOKBACK, FLOW_STATES, ZIGZAG_MIN, type FlowDir, type FlowEdge, type FlowState, flowDirOf, flowStateOf, flowStateOfDirs, flowWeightOf } from "../../shared/claims/dayFlow";
 import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 
 const DOC = "docs/day-flow.md";
 const WRITE = !!process.env.WPE_MAP_WRITE;
 const DIRS: FlowDir[] = ["up", "down", "same", "unknown"];
-const MARK: Record<FlowDir, string> = { up: "上", down: "下", same: "ほぼ同じ", unknown: "分からない" };
+const MARK: Record<FlowDir, string> = { up: "上", down: "下", same: "同じ（差 0）", unknown: "分からない" };
 
 const all64 = DIRS.flatMap((a) => DIRS.flatMap((b) => DIRS.map((c) => [a, b, c] as FlowDir[])));
 const said = (s: FlowState): string => {
@@ -80,18 +80,40 @@ describe("流れの状態", () => {
     expect(flowStateOfDirs([])).toEqual({ state: "unknown", at: "none" });
   });
 
-  it("つなぎの向き：1℃ 未満はほぼ同じ、今日ここまでの下限は上がるときだけ、上限は下がるときだけ", () => {
+  it("つなぎの向きは差の符号：1℃ 未満の上がりも上がり（12/23 23:14 渡辺さん）。今日ここまでの下限は上がるときだけ、上限は下がるときだけ", () => {
     const line = WORD_BOUNDS.nearSame;
-    expect(flowDirOf({ d: line - 0.1 })).toBe("same");
-    expect(flowDirOf({ d: -(line - 0.1) })).toBe("same");
+    expect(flowDirOf({ d: line - 0.6 })).toBe("up");
+    expect(flowDirOf({ d: 0.1 })).toBe("up");
+    expect(flowDirOf({ d: -0.1 })).toBe("down");
+    expect(flowDirOf({ d: 0 })).toBe("same");
     expect(flowDirOf({ d: line })).toBe("up");
     expect(flowDirOf({ d: -line })).toBe("down");
-    expect(flowDirOf({ d: line, bound: "atLeast" })).toBe("up");
+    expect(flowDirOf({ d: 0.3, bound: "atLeast" })).toBe("up");
     expect(flowDirOf({ d: -3, bound: "atLeast" })).toBe("unknown");
     expect(flowDirOf({ d: 0, bound: "atLeast" })).toBe("unknown");
-    expect(flowDirOf({ d: -line, bound: "atMost" })).toBe("down");
+    expect(flowDirOf({ d: -0.3, bound: "atMost" })).toBe("down");
     expect(flowDirOf({ d: 3, bound: "atMost" })).toBe("unknown");
     expect(flowDirOf({ d: null })).toBe("unknown");
+  });
+
+  it("重さは言い方だけに使う：1℃ 未満は slight（「ほぼ同じ」と言う）、1℃ 以上は clear、差 0 は none", () => {
+    const line = WORD_BOUNDS.nearSame;
+    expect(flowWeightOf({ d: 0.4 })).toBe("slight");
+    expect(flowWeightOf({ d: -(line - 0.1) })).toBe("slight");
+    expect(flowWeightOf({ d: line })).toBe("clear");
+    expect(flowWeightOf({ d: 0 })).toBe("none");
+    expect(flowWeightOf({ d: null })).toBe("unknown");
+    // 下限の差：線を越えていれば clear、越えていなければこのあと越えるかもしれないので決めない
+    expect(flowWeightOf({ d: 2, bound: "atLeast" })).toBe("clear");
+    expect(flowWeightOf({ d: 0.4, bound: "atLeast" })).toBe("unknown");
+  });
+
+  it("渡辺さんの例：2℃・0.4℃・2℃ と上がると、0.4℃ の日も続きに入り「4日間連続」（つなぎ 3 つ）が言える", () => {
+    const e = edges([2, 0.4, 2]);
+    expect(flowStateOf(e).state).toEqual({ state: "run", dir: "up", n: 3, exact: false });
+    expect(e.map(flowWeightOf)).toEqual(["clear", "slight", "clear"]);
+    // 差 0 の日は続きを切る（12/20 の決まり、渡辺さんに確認中の勧め）
+    expect(flowStateOf(edges([2, 0, 2])).state).toMatchObject({ state: "start", dir: "up" });
   });
 
   it("予報の日が数えに入るときだけ forecast（言葉の「見込み」）", () => {
@@ -135,7 +157,7 @@ describe("流れの状態", () => {
       "試験（`test/data/day-flow.test.ts`）が作る表（`npm run wpe-map`）。手で直さない。決まりの本体は `shared/claims/dayFlow.ts` の頭。",
       "",
       "隣り合う日のつなぎの向き 3 つ（古い順。最後が札の主文のつなぎ）の並び 64 通りと、その状態。数はさかのぼって数えたつなぎの数で、この表は 3 つだけを渡したときの値（「以上」＝もっと前を渡せば伸びるかもしれない）。「繰り返す」は交互が " + ZIGZAG_MIN + " つ（5 日分）からなので、3 つの並びには出ない（試験は 4 つの並び 256 通りでも 1 つずつを確かめる）。",
-      `「ほぼ同じ」は差が ${WORD_BOUNDS.nearSame}℃ 未満（WORD_BOUNDS.nearSame）。さかのぼるのは ${FLOW_LOOKBACK} つまで。`,
+      `向きは差の符号（1℃ 未満の上がり・下がりも向きに数える。言い方の「ほぼ同じ」は flowWeightOf、線は ${WORD_BOUNDS.nearSame}℃＝WORD_BOUNDS.nearSame）。さかのぼるのは ${FLOW_LOOKBACK} つまで。`,
       "",
       `状態は 6 つ：${Object.values(FLOW_STATES).join("・")}。`,
       "",
