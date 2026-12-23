@@ -1,7 +1,8 @@
 // 層の決まりの見張り（決まりの一覧は rules.ts、当てる範囲は scope.ts、壊して確かめた記録は breaks.ts）。
-// 赤い決まりの一覧が、これから直す所の一覧になる。例外の一覧で緑にしない（2026-12-23 渡辺さん「守らないと実装が通らない形に」）。
+// ここの決まりは、今のコードで違反が 0 の物だけ。例外の一覧で緑にしない（2026-12-23 渡辺さん「守らないと実装が通らない形に」）。
 import { describe, expect, it } from "vitest";
-import { RULES, SCOPE_NAME, realSources, textLine, violationsOf, worldOf } from "./rules";
+import { RULES, textLine, violationsOf } from "./rules";
+import { SCOPE_NAME, realSources, worldOf } from "./world";
 
 const world = worldOf(realSources());
 
@@ -21,7 +22,7 @@ describe("見張りの前提", () => {
 describe("層の決まり", () => {
   for (const r of RULES)
     it(`${r.status === "draft" ? "【案】" : ""}${r.id}：${r.says}`, () => {
-      const found = violationsOf(world, [r.id]);
+      const found = violationsOf(world, [r]);
       if (found.length) throw new Error(`違反 ${found.length} 件\n${found.map((v) => `  ${textLine(v)} … ${SCOPE_NAME[v.scope]}`).join("\n")}`);
     });
 });

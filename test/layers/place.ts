@@ -1,0 +1,45 @@
+// shared と Worker のファイルの置き場（どの層の物か）。層の決まりは、置き場ごとに当てる。
+// 新しいファイルは、ここのどれかに入れないと place.known が落ちる：計算・線・文を「どの層でもないファイル」へ逃がせないようにするため。
+// これは例外の一覧ではない（ここに書いても、その置き場の決まりは当たる）。src の画面は、置き場でなく範囲（scope.ts）で決める。
+//   words  … 言葉（文と、状態の名前から文を選ぶ条件だけ）
+//   state  … 状態（主張・X1。計算と線を持ち、文を持たない）
+//   wpe    … 演算と線の台帳
+//   insights … 前からある「言葉も計算も持つ」ふり返り。新しい物は足さない
+//   select … 札選び（状態で選ぶ。文を見ない）
+//   card   … Worker の札の置き場（札を決めるのは Worker：2026-12-23 渡辺さん）。まだ 1 つも無い
+//   fact   … 事実（取得した値の形・暦・単位・書き方）。言葉と札の状態を読まない
+//   server … Worker の取得・保存・知らせ。言葉と札の状態を読まない
+export type Place = "words" | "state" | "wpe" | "insights" | "select" | "card" | "fact" | "server";
+
+const FOLDERS: readonly [RegExp, Place][] = [
+  [/^shared\/words\//, "words"],
+  [/^shared\/(claims|x1)\//, "state"],
+  [/^shared\/wpe\//, "wpe"],
+  [/^shared\/insights\/(day|index|issue|month|pair|params|pick|roles|types|verify|wire|words)\.ts$/, "insights"],
+  [/^shared\/todaySelect\.ts$/, "select"],
+  [/^shared\/ids\/(dayItems|items|skyKind|weather|windDir)\.ts$/, "fact"],
+  [/^worker\/src\/cards\//, "card"],
+];
+/** shared の直下の、事実のファイル。 */
+const FACT = new Set([
+  "airDay", "airQuality", "airSchedule", "airStandards", "airUsual", "amedasWeather", "availability", "brightness", "budgets", "calendar", "closing",
+  "conditions", "confidence", "corrections", "dates", "dayKinds", "dayParts", "dayWeather", "declination", "feel", "fixed", "forecastChanges",
+  "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastShiromatz", "forecastTypes", "forecastXml", "frost",
+  "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "longestRun", "monthForecast",
+  "moon", "moonLook", "mrt", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "popDay", "prevYear", "provisionalNote", "radar",
+  "rainAsOf", "rainNow", "recent", "restTemp", "reviewText", "runbook", "season", "seasonCalendar", "seasonHistory", "seasonWalk", "sky", "skyAngle",
+  "skyEvents", "skyHidden", "skyLook", "skyScene", "solarTerms", "stationPlaces", "storm", "sunLoad", "sunTimes", "timeBands", "types", "typhoon",
+  "typhoonForecast", "typhoonMap", "typhoonRecent", "typhoonXml", "usual", "usualRange", "utci", "versions", "weatherCode", "weatherThresholds",
+  "weatherWords", "windDirection", "windowMoon", "wmoWeather", "wxchart",
+].map((n) => `shared/${n}.ts`));
+/** worker/src の直下の、取得・保存・知らせのファイル。 */
+const SERVER = new Set([
+  "accounts", "airAudit", "airForecast", "airQuality", "amedas", "amedasArchive", "amedasArrival", "cache", "clientErrors", "completeness", "config",
+  "dailyDigest", "dailyGaps", "dailyHistory", "dailyRecent", "errors", "forecastArchive", "forecastHistory", "forecastImport", "forecastParse",
+  "forecastTypeWatch", "forecastWatch", "frostObs", "health", "healthWatch", "index", "jma-tables", "listed", "longRangeArchive", "maintenance",
+  "migrate", "monthForecast", "normals", "notify", "offsite", "once", "open-meteo", "r2Archive", "radarArchive", "rainForecastArchive", "rainNow",
+  "refetch", "retry", "skyHistory", "skyPhotos", "soramame", "summaryText", "typhoon", "typhoonArchive", "typhoonNotify", "typhoonRecent",
+  "typhoonWatch", "usage", "warningArchive", "warningOutlook", "warningRead", "weatherObs", "webpush", "weeklyAudit", "wxchartSaved",
+].map((n) => `worker/src/${n}.ts`));
+
+export const placeOf = (f: string): Place | null => FOLDERS.find(([re]) => re.test(f))?.[1] ?? (FACT.has(f) ? "fact" : SERVER.has(f) ? "server" : null);
