@@ -16,13 +16,14 @@ import { DATA, FEEL_SCALE_COLORS, feelFillLook, RADIUS } from "../design/tokens"
 import { feelOn } from "../feelSeason";
 import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
+import { GapNote } from "./GapNote";
 import { ModalSheet } from "./ModalSheet";
 import { claimKeyText } from "../../shared/claims/period";
 import { periodRainOf } from "../../shared/claims/periodRain";
 import { rainInputOf, withRain } from "../periodRainInput";
 import { planFor } from "../../shared/claims/plan";
 import { tap } from "../claimTap";
-import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, type Pairs, pairsWithOnlyOf, InsufficientNote, overTag, recentDays, recentLeanOf, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, TILE_DIGITS, type MonthStats } from "./MonthReview";
+import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, type Pairs, pairsWithOnlyOf, overTag, recentDays, recentLeanOf, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, TILE_DIGITS, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { useDrawnWidth } from "./useDrawnWidth";
 import { dayStateCounts, dayStateNote } from "../data/dayStates";
@@ -123,7 +124,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const COLORS: Record<string, string> = { いちばん暑い日: DATA.hot, いちばん寒い日: DATA.cold, 雨がいちばん多い日: DATA.rain, 寒暖差がいちばん大きい日: DATA.mean };
   const standouts = ["いちばん暑い日", "いちばん寒い日", "雨がいちばん多い日", "寒暖差がいちばん大きい日"].map((label) => ({ ...standoutsOf(a.observed, days).find((x) => x.label === label)!, color: COLORS[label] }));
   const [tab, setTab] = useState<"sum" | "months" | "feel">("sum");
-  // 状態の 1 行（S-02）：読み込み中は empty の日だけ。失敗・記録なしは読み込みが終わってから別に言う。
+  // 状態の 1 行（S-02）：読み込み中は empty の日だけ。失敗・記録なしは、読み込みが終わってから GapNote が日と理由で言う。
   const stateNote = dayStateNote(dayStateCounts(store, station, days), days.length);
   const spanB = daysB.length ? `${md(daysB[0])}〜${md(daysB[daysB.length - 1])}` : "";
   // 元日：終わった日がまだ無い。数字もグラフも出さず、そう言うだけ（月の 1 日と同じ。0 日・0 mm と言わない）。
@@ -146,10 +147,10 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
           <Tile name="雨" a={a} b={b} k="rain" pair={pr.rain} claims={rainTile && { a: tap("year.rainTile.a", store, rainTile.a), diff: tap("year.rainTile.diff", store, rainTile.diff) }} unit="mm" digits={TILE_DIGITS.rain} color={DATA.rain} note={shownOf(a, "rainDays", 0, "日")} recent={rc?.rain} mark={!!scope} />
           <Tile name="日照" a={a} b={b} k="sun" pair={pr.sun} unit="時間" digits={TILE_DIGITS.sun} color={DATA.sun} recent={rc?.sun} mark={!!scope} />
         </div>
+        <GapNote s={a} days={days} store={store} station={station} today={today} />
         <RecentScopeNote text={scope} />
         {rc && <RecentNote rc={rc} />}
-        <InsufficientNote list={a.insufficient} />
-        {stateNote && <p className="chart-key-note">{stateNote}</p>}
+        {a.loading && stateNote && <p className="chart-key-note">{stateNote}</p>}
       </div>
       <div className="month-tabs">
         <Segmented

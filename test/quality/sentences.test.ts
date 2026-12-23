@@ -3,6 +3,7 @@
 // （材料の入口で資料不足を外すかも、ここで当たる。外部の n16）。答えは手で書いた。
 // 見張り：数と単位を文に埋める所（テンプレートの ${…}℃・${…}mm）は、登録するか、sentence-sites.json に理由つきで載せる。
 // 載っていない所が増えたら落ちる（登録し忘れ。外部の勧めの「一覧どうしを照らす試験」）。
+import { gapGroups, gapLine, gapMore } from "../../src/gapWords";
 import { restNote } from "../../shared/restTemp";
 import type { NextLow } from "../../src/nextMorning";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -222,6 +223,18 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
           control: texts(base.map((r, i) => (i === 6 ? R(r.date, "actual", { max: 30.44, min: 8.06, rain: 0 }) : r))),
         },
       };
+    },
+  },
+  {
+    // 欠けた日と理由（12/23 段5）。言うのは日数・日付・理由だけで、値は言わない（値を受け取らないので K4 の対照は作れない）。
+    name: "月・年の概要の欠けた日と理由（src/gapWords.ts gapLine・gapMore）",
+    files: ["src/gapWords.ts"],
+    scenes: () => {
+      const days = Array.from({ length: 5 }, (_, i) => `2026-11-0${i + 1}`);
+      const rows = days.map((d, i) => R(d, "actual", { max: 20.04, min: 8, temp: 14, rain: 0, sun: 5, ...(i === 2 ? { quality: { max: "insufficient" } } : {}) }));
+      const groups = gapGroups(days, rows, { temp: days, max: days.filter((_, i) => i !== 2), min: days, rain: days, sun: days }, () => false, "2026-12-23");
+      const texts = [gapLine(groups), ...gapMore(groups)];
+      return { observed: texts, plain: texts };
     },
   },
   {
