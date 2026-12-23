@@ -3,7 +3,8 @@
 //   言葉の向き：shared/words が実行時に読むファイルの閉包（間接を含む）に入ってよい正本（shared/wpe・claims・x1）のファイルは、
 //     下の許す一覧だけ（R8-03、12/18 渡辺さん「許す一覧にし、op.ts は今は許す」）。期間の集計の入口（publicPeriod）・
 //     期間との比べの主張（claims/periodLow）・演算の実行（wpe/registry・wpe/ops/）・系列や区間の平均の部品は入れない（R6-06・R7-01・R7-02）。
-//     型だけの読み込みはよい。op.ts は日付の確かめ validDay（claims/period・plan が読む）のために許す。validDay を dates へ移すと
+//     型だけの読み込みはよい。X1 の計算（x1/question・x1/claim）は 12/23 に外した：比べの状態は shared/x1/state.ts が作り、言葉は受け取るだけ。
+//     op.ts は日付の確かめ validDay（claims/period・plan が読む）のために許す。validDay を dates へ移すと
 //     全演算の指紋が変わるので、op.ts を次に触るときにまとめて移し、一覧から外す。
 //   外のパッケージ：shared が読むパッケージは決まった一覧だけ（R8-02：パスの別名は external に入るので、ここで見つける）。
 // 読み方は正規表現でなく構文木（test/structure/graph.ts の analyzeFile：rolldown の parseAst）。
@@ -27,9 +28,6 @@ export const WORDS_MAY_REACH = [
   "shared/wpe/op.ts", // validDay のため（今は許す。上の説明）
   "shared/wpe/types.ts",
   "shared/wpe/vars.ts",
-  "shared/x1/claim.ts",
-  "shared/x1/question.ts",
-  "shared/x1/types.ts",
 ];
 /** shared が読んでよい外のパッケージ（R8-02）。 */
 const SHARED_PACKAGES = ["astronomy-engine"];

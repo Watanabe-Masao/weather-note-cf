@@ -5,6 +5,7 @@ import { todayMaxHeld } from "../../shared/claims/todayMaxHeld";
 import { MAX_NEAR_BY_ID } from "../../shared/words/maxNear";
 import { sayOneOf } from "../../shared/words/rule";
 import { type Compared, combine, question } from "../../shared/x1/question";
+import { nearState } from "../../shared/x1/state";
 import type { Got, Quantity, X1Value } from "../../shared/x1/types";
 
 const S = "47893";
@@ -51,9 +52,9 @@ describe("今日の最高の予報が越えられたか", () => {
 
 describe("必須 4 の場面：今日の観測 14.3℃ が予報 12℃ を越えたあと、明日の予報 14℃", () => {
   const ids = ["higher", "lower", "same"].map((w) => `temp.max.tomorrowVsToday.${w}`);
-  const say = (s: Compared, a: Compared) => sayOneOf(ids, MAX_NEAR_BY_ID, { compared: a, todayHeld: todayMaxHeld(s, a) }, { baseDate: TODAY });
+  const say = (s: Compared, a: Compared) => sayOneOf(ids, MAX_NEAR_BY_ID, { ...nearState(a), todayHeld: todayMaxHeld(s, a) }, { baseDate: TODAY });
   it("前は「明日の最高気温は、今日より 2.0℃ 高くなる予報」と言った。今は言わない", () => {
-    expect(sayOneOf(ids, MAX_NEAR_BY_ID, { compared: ahead(14, 12), todayHeld: "held" }, { baseDate: TODAY })).toMatchObject({ kind: "accepted", text: "明日の最高気温は、今日より 2.0℃ 高くなる予報" });
+    expect(sayOneOf(ids, MAX_NEAR_BY_ID, { ...nearState(ahead(14, 12)), todayHeld: "held" }, { baseDate: TODAY })).toMatchObject({ kind: "accepted", text: "明日の最高気温は、今日より 2.0℃ 高くなる予報" });
     expect(say(soFar(obs(14.3)), ahead(14, 12)).kind).toBe("suppressed");
   });
   it("越える前（観測 11.0℃）は今までどおり言う", () => {
