@@ -15,6 +15,9 @@
 //     決める＝再レビュー 2 回目 必須 3）、出そろった今日の値（today、印なし）として渡す。そろう前は今日ここまで（soFar、最高は下限 atLeast）。
 //     時計が TODAY_SETTLED_HOUR 時を過ぎたのに観測がそろっていない・無いときは、今日のつなぎを「分からない」にする（言わない、必須 2）。
 //     朝の形（昨日まで…今日も…見込み）に戻すと、夜に「今日も上がる見込み」と言ってしまう。
+//     出そろったあとの明日の向き（再レビュー 2 回目 必須 1、12/24 6:47 渡辺さん 👍＝勧めの「今日の観測と比べる」）：今日の観測（丸めない）→ 明日の予報で決める。
+//     今日の予報 → 明日の予報で決めると、今日の観測 16.0℃・今日の予報 19℃・明日の予報 18℃ の日に、観測では +2 なのに「明日は下がる見込み」と言ってしまう。
+//     夕方に観測がそろっていないときは、明日のつなぎも分からない（予報どうしに戻さない）。
 //     最高だけの決まり：最低は 18 時より後に出る日が 19.0%（再レビュー 2 回目、高知 16 年）なので、同じ線で出そろったとはしない
 //     （最低は切り替えず今日ここまでのまま。最低の札を作る段で決める）。
 //   速報・確定前の印：その日の値の provisional を、つなぎの前の側・後の側に分けて写す。
@@ -112,11 +115,14 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
     past,
     ...(todayEdge ? (settled || lateWithout ? { today: todayEdge } : { soFar: { ...todayEdge, bound } }) : {}),
     ...(s.todayFc ? { todayFc: flowEdgeOf(obs(y), fc(s.todayFc), y, b, "forecast") } : {}),
-    ...(s.tomorrowFc ? { tomorrowFc: tomorrowEdge(fc(s.todayFc), fc(s.tomorrowFc), b, t1) } : {}),
+    ...(s.tomorrowFc ? { tomorrowFc: settled ? flowEdgeOf(today, fc(s.tomorrowFc), b, t1, "forecast") : lateWithout ? lateTomorrow(b, t1) : tomorrowEdge(fc(s.todayFc), fc(s.tomorrowFc), b, t1) } : {}),
     todayHeld: s.todayHeld,
   };
   return { status: "ok", input };
 }
+
+/** 夕方に今日の観測がそろっていないときの今日→明日：今日の観測と比べられないので分からない（予報どうしに戻さない）。 */
+const lateTomorrow = (from: string, to: string): FlowEdge => ({ from, to, d: null, basis: "forecast", why: `今日の観測が ${TODAY_SETTLED_HOUR} 時までそろっていないので、明日の予報と比べられない` });
 
 /** 今日の予報 → 明日の予報（同じ発表どうし）。発表が違えば分からない。 */
 function tomorrowEdge(a: FlowDay | undefined, c: FlowDay | undefined, from: string, to: string): FlowEdge {
