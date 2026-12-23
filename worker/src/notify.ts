@@ -5,8 +5,12 @@
 // time it was asked for (how long people take to answer is part of the analysis).
 
 import { BAND_ALARMS } from "../../shared/dayParts";
-import { sunBandAt, sunBandName } from "../../shared/timeBands";
+import { sunBandNameOf } from "../../shared/names";
+import type { Name, Said } from "../../shared/said";
+import { SUN_BANDS, sunBandAt } from "../../shared/timeBands";
 import type { Db, User } from "./accounts";
+import { sendToUser } from "./deliver";
+import { reportNotice } from "./notices/person";
 import { newVapidKeys, sendPush, type Subscription, type VapidKeys } from "./webpush";
 
 export const NOTIFY_SCHEMA = [
@@ -94,7 +98,7 @@ export async function vapidKeys(db: Db): Promise<VapidKeys> {
 export async function rememberOrigin(db: Db, origin: string) {
   await db.prepare("INSERT INTO server_keys (k, v) VALUES ('origin', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v").bind(origin).run();
 }
-const subjectOf = async (db: Db) => (await db.prepare("SELECT v FROM server_keys WHERE k = 'origin'").first<{ v: string }>())?.v ?? "mailto:weather-note@invalid";
+export const subjectOf = async (db: Db) => (await db.prepare("SELECT v FROM server_keys WHERE k = 'origin'").first<{ v: string }>())?.v ?? "mailto:weather-note@invalid";
 
 export function checkSubscription(raw: Record<string, unknown>): Subscription {
   const keys = (raw.keys ?? {}) as Record<string, unknown>;
@@ -146,7 +150,18 @@ export function dueSlots(s: NotifySettings, now: number): { slot: string; at: nu
   return out;
 }
 
-export interface Message {
+/**
+ * 使う人への知らせ。題と本文は言葉の層が作った文（shared/said.ts）だけで、ただの文字は入らない。
+ * 組み立てるのは notices/person.ts。
+ */
+export interface PersonNotice {
+  title: Said;
+  body: Said;
+  url: string;
+  tag: string;
+}
+/** 管理者への知らせ（取得の失敗・点検）。文はその場で書いてよいが、tellAdmins からしか送れず、使う人には届かない。 */
+export interface AdminNotice {
   title: string;
   body: string;
   url: string;
@@ -158,41 +173,11 @@ export interface Message {
  * 題名の時間帯は、鳴った時刻が入る太陽基準の区分（shared/timeBands.ts の8つ、2026-11-30）。一日を覆うので、
  * いつ鳴っても名前がある（いままでは肌感の5つの帯で、夜の3時間のあとは名前が無かった）。
  */
-export const reportMessage = (at: number, test = false, station: string | null = null): Message => {
-  const band = sunBandName(sunBandAt(at, station));
-  return {
-  title: test ? "通知のテスト" : band ? `${band}の感じ方は？` : "今、外はどう感じますか？",
-  body: test ? "この通知を押すと、感じ方の記録が開きます。" : "Weather Note：感じ方を記録しましょう（数秒で終わります）",
-  url: `/?report=1&n=${at}`,
-  tag: "weather-note-report",
-  };
+export const bandAt = (at: number, station: string | null = null): Name | null => {
+  const band = sunBandAt(at, station).id;
+  const known = SUN_BANDS.find((b) => b.id === band);
+  return known ? sunBandNameOf(known.id) : null;
 };
-
-/** Sends to every device of one person. Gone subscriptions are removed. Returns how many got it. */
-export async function sendToUser(db: Db, userId: string, message: Message, now: number, send = sendPush): Promise<number> {
-  const subs = (await db.prepare("SELECT endpoint, p256dh, auth, failures FROM push_subscriptions WHERE user_id = ?").bind(userId).all<Subscription & { failures: number }>()).results;
-  if (!subs.length) return 0;
-  const keys = await vapidKeys(db);
-  const subject = await subjectOf(db);
-  let ok = 0;
-  for (const s of subs) {
-    let status = 0;
-    try {
-      status = await send(s, message, keys, subject);
-    } catch {
-      status = 0;
-    }
-    if (status >= 200 && status < 300) {
-      ok += 1;
-      await db.prepare("UPDATE push_subscriptions SET last_ok = ?, failures = 0 WHERE endpoint = ?").bind(now, s.endpoint).run();
-    } else if (status === 404 || status === 410 || s.failures >= 9) {
-      await db.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").bind(s.endpoint).run(); // unsubscribed, or failing for days
-    } else {
-      await db.prepare("UPDATE push_subscriptions SET failures = failures + 1 WHERE endpoint = ?").bind(s.endpoint).run();
-    }
-  }
-  return ok;
-}
 
 /** The scheduled run: every person's due slots, each sent once. */
 export async function runSchedule(db: Db, now = Date.now(), send = sendPush): Promise<number> {
@@ -211,7 +196,7 @@ export async function runSchedule(db: Db, now = Date.now(), send = sendPush): Pr
       const claim = await db.prepare("INSERT OR IGNORE INTO notify_log (user_id, slot, sent_at, devices) VALUES (?, ?, ?, 0)").bind(r.user_id, due.slot, now).run();
       if (!claim.meta.changes) continue;
       const st = await db.prepare("SELECT station FROM reports WHERE user_id = ? AND deleted = 0 ORDER BY at DESC LIMIT 1").bind(r.user_id).first<{ station: string | null }>();
-      const n = await sendToUser(db, r.user_id, reportMessage(due.at, false, st?.station ?? null), now, send);
+      const n = await sendToUser(db, r.user_id, reportNotice(due.at, bandAt(due.at, st?.station ?? null)), now, send);
       await db.prepare("UPDATE notify_log SET devices = ? WHERE user_id = ? AND slot = ?").bind(n, r.user_id, due.slot).run();
       sent += n;
     }

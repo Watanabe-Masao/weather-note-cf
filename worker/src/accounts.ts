@@ -50,13 +50,13 @@ import {
   NOTIFY_SCHEMA,
   removeSubscription,
   rememberOrigin,
-  reportMessage,
   saveSettings,
   saveSubscription,
-  sendToUser,
   settingsOf,
   vapidKeys,
 } from "./notify";
+import { sendToUser } from "./deliver";
+import { testNotice } from "./notices/person";
 import { importShiromatzMonth, importSummary } from "./forecastImport";
 import { forecastTypeCases, forecastTypesSummary } from "./forecastTypeWatch";
 import { type Bucket, r2Summary } from "./r2Archive";
@@ -902,7 +902,7 @@ export async function handleAccounts(req: Request, env: AccountsEnv, now = Date.
     }
     if (path === "/api/push/test" && post) {
       await body(req);
-      const n = await sendToUser(db, u.id, reportMessage(now, true), now);
+      const n = await sendToUser(db, u.id, testNotice(now), now);
       if (!n) throw new Refused("通知を送れる端末がありません。この端末で通知をオンにしてください。", 409);
       return json({ devices: n });
     }

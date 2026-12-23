@@ -1,0 +1,49 @@
+// 使う人への知らせの出口（worker/src/deliver.ts）：言葉の層が作った文（Said）だけが通る。
+// 型の守りは @ts-expect-error で確かめる（守りがゆるむと、型の確かめ tsc -b がこの行で落ちる）。実行時の守りは expect で確かめる。
+import { describe, expect, it } from "vitest";
+import { stationNameOf } from "../shared/names";
+import { type Said, readSaid, say } from "../shared/said";
+import type { Db } from "../worker/src/accounts";
+import { sendToUser } from "../worker/src/deliver";
+import { testNotice, typhoonNotice } from "../worker/src/notices/person";
+import type { PersonNotice } from "../worker/src/notify";
+import { payloadJson } from "../worker/src/payload";
+import { sendPush } from "../worker/src/webpush";
+
+const db = {} as Db;
+const place = stationNameOf("47893")!;
+const cold = "明日の朝は冷え込みます";
+
+describe("ただの文字は、使う人への知らせにならない", () => {
+  it("題や本文に文字を入れると、型が合わず、偽っても送る前に落ちる", () => {
+    // @ts-expect-error 題がただの文字
+    expect(() => sendToUser(db, "u", { ...testNotice(0), title: cold }, 0)).toThrow(TypeError);
+    // @ts-expect-error 本文がただの文字
+    expect(() => sendToUser(db, "u", { ...testNotice(0), body: cold }, 0)).toThrow(TypeError);
+    expect(() => sendToUser(db, "u", JSON.parse(`{"title":"${cold}","body":"${cold}"}`) as PersonNotice, 0)).toThrow(TypeError);
+  });
+  it("封をしていない中身は、送る道具が受け取らない", async () => {
+    // @ts-expect-error 封をしていない
+    const sent = sendPush({ endpoint: "https://push.test/x", p256dh: "", auth: "" }, { title: cold, body: "", url: "/", tag: "x" }, {} as never, "");
+    await expect(sent).rejects.toThrow(TypeError);
+    // @ts-expect-error 封をしていない
+    expect(() => payloadJson({ title: cold })).toThrow(TypeError);
+  });
+});
+
+describe("say に差し込めるのは、数・名前・Said だけ", () => {
+  it("外から来た文字は、型でも実行時でも断る", () => {
+    // @ts-expect-error 文字を差し込む
+    expect(() => say`${cold}`).toThrow(TypeError);
+    expect(() => say`台風${Number.NaN}号`).toThrow(TypeError);
+    // @ts-expect-error 文字から作る
+    expect(() => say(cold)).toThrow(TypeError);
+    // @ts-expect-error 地点の名前の所に文字
+    expect(() => typhoonNotice("2632", 32, cold, { kind: "warning", from: { month: 1, day: 1, weekday: 0, hour: 0 } })).toThrow(TypeError);
+    expect(() => typhoonNotice("2632", JSON.parse(`"${cold}"`) as number, place, { kind: "warning", from: { month: 1, day: 1, weekday: 0, hour: 0 } })).toThrow(TypeError);
+  });
+  it("数・名前・Said は、書いたとおりの文になる", () => {
+    const part: Said = say`${2}時`;
+    expect(readSaid(say`${place}は${part}ごろ`)).toBe("高知は2時ごろ");
+  });
+});

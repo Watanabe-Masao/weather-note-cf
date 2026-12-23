@@ -7,11 +7,14 @@
 // gale entry more than GALE_FRESH_MS old are dropped (kept with devices = -1), not sent late.
 // Weather Note's own reading (「目安」): never worded as JMA's warnings.
 
+import { stationNameOf } from "../../shared/names";
 import stationList from "../../shared/stations.json";
 import { analysisLevel, warningHours, type Announcement } from "../../shared/typhoonMap";
 import type { XmlTelegram } from "../../shared/typhoonXml";
 import type { Db } from "./accounts";
-import { jst, sendToUser, type Message } from "./notify";
+import { sendToUser } from "./deliver";
+import { jst } from "./notify";
+import { typhoonNotice, type TyphoonState } from "./notices/person";
 import { sendPush } from "./webpush";
 
 export const TYPHOON_NOTIFY_SCHEMA = [
@@ -54,7 +57,8 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const STATIONS: { blockNo: string; name: string; lat: number[]; lon: number[] }[] = stationList;
 const stationOf = (blockNo: string | null) => {
   const s = blockNo ? STATIONS.find((x) => x.blockNo === blockNo) : undefined;
-  return s ? { name: s.name, lat: s.lat[0] + s.lat[1] / 60, lon: s.lon[0] + s.lon[1] / 60 } : null;
+  const name = s && stationNameOf(s.blockNo);
+  return s && name ? { name, lat: s.lat[0] + s.lat[1] / 60, lon: s.lon[0] + s.lon[1] / 60 } : null;
 };
 
 export function checkTyphoonSettings(raw: Record<string, unknown>): TyphoonNotifySettings {
@@ -106,28 +110,14 @@ export function readAnnouncement(a: Announcement, lat: number, lon: number, now:
   return out;
 }
 
-const WEEK = "日月火水木金土";
+/** 日本時間の日と時（文にするのは言葉の層）。 */
 const dayHour = (t: number) => {
   const d = new Date(t + 9 * H);
-  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${WEEK[d.getUTCDay()]}）${d.getUTCHours()}時`;
+  return { month: d.getUTCMonth() + 1, day: d.getUTCDate(), weekday: d.getUTCDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6, hour: d.getUTCHours() };
 };
-const hourOf = (iso: string) => `${new Date(Date.parse(iso) + 9 * H).getUTCHours()}時`;
-
-export function typhoonMessage(number: string, station: string, f: Found): Message {
-  const n = Number(number.slice(2));
-  const base = { url: `/?typhoon=${n}`, tag: `weather-note-typhoon-${number}-${f.kind}` };
-  return f.kind === "warning"
-    ? {
-        ...base,
-        title: `台風${n}号：${station}が暴風警戒域に入る予報`,
-        body: `${dayHour(f.first)}ごろから。Weather Note の目安です。警報・注意報は気象庁の発表で確かめてください。`,
-      }
-    : {
-        ...base,
-        title: `台風${n}号：${station}が${f.level === 2 ? "暴風域" : "強風域"}に入りました`,
-        body: `${hourOf(f.at)}の解析。Weather Note の目安です。警報・注意報は気象庁の発表で確かめてください。`,
-      };
-}
+/** 見つけた物を、言葉の層が読む状態にする。 */
+export const typhoonState = (f: Found): TyphoonState =>
+  f.kind === "warning" ? { kind: "warning", from: dayHour(f.first) } : { kind: "inside", area: f.level === 2 ? "storm" : "gale", at: dayHour(Date.parse(f.at)) };
 
 async function latestAnnouncements(db: Db, now: number): Promise<Map<string, Announcement>> {
   const since = new Date(now - ACTIVE_MS + 9 * H).toISOString().slice(0, 19);
@@ -184,7 +174,7 @@ export async function runTyphoonNotify(db: Db, now = Date.now(), send = sendPush
         .bind(now, p.user_id, w.number, w.kind)
         .run();
       if (!claim.meta.changes) continue;
-      const n = f ? await sendToUser(db, p.user_id, typhoonMessage(w.number, st.name, f), now, send) : -1;
+      const n = f ? await sendToUser(db, p.user_id, typhoonNotice(w.number, Number(w.number.slice(2)), st.name, typhoonState(f)), now, send) : -1;
       await db.prepare("UPDATE typhoon_notify_log SET devices = ? WHERE user_id = ? AND number = ? AND kind = ?").bind(n, p.user_id, w.number, w.kind).run();
       if (n > 0) sent += n;
     }

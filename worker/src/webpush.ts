@@ -1,6 +1,8 @@
 // Web Push without a library: VAPID (RFC 8292) to say who sends, and aes128gcm (RFC 8291) to
 // encrypt the message so that only the subscribed browser can read it. WebCrypto only.
 
+import { type Payload, payloadJson } from "./payload";
+
 const enc = new TextEncoder();
 /** Byte arrays as WebCrypto wants them (the runtime types are stricter than the bytes need). */
 const bs = (u: Uint8Array) => u as unknown as ArrayBuffer;
@@ -90,8 +92,8 @@ export interface Subscription {
 }
 
 /** Sends one message. Returns the push service's status (201 sent; 404/410 the subscription is gone). */
-export async function sendPush(sub: Subscription, message: unknown, keys: VapidKeys, subject: string, ttl = 3 * 3600): Promise<number> {
-  const body = await encryptPayload(enc.encode(JSON.stringify(message)), sub.p256dh, sub.auth);
+export async function sendPush(sub: Subscription, message: Payload, keys: VapidKeys, subject: string, ttl = 3 * 3600): Promise<number> {
+  const body = await encryptPayload(enc.encode(payloadJson(message)), sub.p256dh, sub.auth);
   const res = await fetch(sub.endpoint, {
     method: "POST",
     headers: {

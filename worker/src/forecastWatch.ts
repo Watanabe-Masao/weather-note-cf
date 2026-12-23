@@ -29,8 +29,8 @@
 import type { Db } from "./accounts";
 import { runbookTag } from "../../shared/runbook";
 import { ensureForecastSchema } from "./forecastArchive";
-import type { Message } from "./notify";
-import { tellAdmins } from "./typhoonWatch";
+import { tellAdmins } from "./deliver";
+import type { AdminNotice } from "./notify";
 import { sendPush } from "./webpush";
 import { doneOnce } from "./once";
 
@@ -109,7 +109,7 @@ export function scheduledBefore(kind: WatchedKind, t: number): number {
   }
 }
 
-const msg = (title: string, body: string): Message => ({
+const msg = (title: string, body: string): AdminNotice => ({
   title,
   body,
   url: "/",
@@ -124,7 +124,7 @@ const failed = (f: Failure | null) =>
   f ? `最後の失敗（${jst(f.at)}）：${f.error ?? "理由不明"}。` : "";
 
 interface Look {
-  found: { key: string; kind: string; detail: string; open: Message }[];
+  found: { key: string; kind: string; detail: string; open: AdminNotice }[];
   /** Keys this look can speak for: an open alert watched and not found is over. */
   watched: Set<string>;
   latest: Record<WatchedKind, Telegram | null>;
@@ -212,7 +212,7 @@ async function lookNow(db: Db, now: number): Promise<Look> {
   return { found, watched, latest };
 }
 
-const closeMessage = (key: string, look: Look): Message => {
+const closeMessage = (key: string, look: Look): AdminNotice => {
   if (key === "fetch")
     return msg(
       "予報の保存：復旧しました",

@@ -14,6 +14,7 @@ export const GUARDS = [
   "test/layers/breaks.test.ts",
   "test/layers/pending.test.ts",
   "test/layers/scope.test.ts",
+  "test/notice-exit.test.ts",
   "test/layers/try.ts",
   "test/structure/layer-guards.test.ts",
   "test/structure/structure.test.ts",
@@ -31,9 +32,12 @@ export const GUARDS = [
 export const CONFIG = "vitest.config.ts";
 
 export type Sources = ReadonlyMap<string, string>;
+/** 端末で知らせを受けて表示する所。ここで文を替えると、出口の守りを抜ける。 */
+export const SW = "public/sw.js";
+
 export function realSources(): Map<string, string> {
   const files = ["src", "shared", "worker/src"].flatMap((r) => sourceFiles(r)).map((f) => relative(".", f));
-  return new Map([...files, ...GUARDS, CONFIG].sort().map((f) => [f, readFileSync(f, "utf8")]));
+  return new Map([...files, ...GUARDS, CONFIG, SW].sort().map((f) => [f, readFileSync(f, "utf8")]));
 }
 
 export interface Visit {
@@ -67,7 +71,7 @@ const factCache = new Map<string, ReturnType<typeof analyzeFile>>();
 const cached = <T>(m: Map<string, T>, k: string, make: () => T): T => m.get(k) ?? (m.set(k, make()), m.get(k)!);
 
 function visitsOf(path: string, src: string): Visit[] {
-  const ast = parseAst(src, { lang: path.endsWith(".tsx") ? "tsx" : "ts" }, path) as unknown as Node;
+  const ast = parseAst(src, { lang: path.endsWith(".tsx") ? "tsx" : path.endsWith(".js") ? "js" : "ts" }, path) as unknown as Node;
   const starts = [0];
   for (let i = 0; i < src.length; i++) if (src.charCodeAt(i) === 10) starts.push(i + 1);
   const lineAt = (p: number) => {

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { COOKIE, ensureSchema } from "../worker/src/accounts";
 import worker from "../worker/src/index";
-import { checkSettings, DEFAULT_TIMES, dueSlots, reportMessage, runSchedule, WINDOW_MS } from "../worker/src/notify";
+import { checkSettings, DEFAULT_TIMES, dueSlots, bandAt, runSchedule, WINDOW_MS } from "../worker/src/notify";
+import { reportNotice } from "../worker/src/notices/person";
+import { readSaid } from "../shared/said";
+
+const reportAt = (at: number, station: string | null = null) => reportNotice(at, bandAt(at, station));
 import { b64u, encryptPayload, hkdf, newVapidKeys, type Subscription, unb64u, vapidAuth } from "../worker/src/webpush";
 import { d1 } from "./d1";
 
@@ -137,15 +141,15 @@ describe("the scheduled run", () => {
     expect(await runSchedule(db, now, send)).toBe(1);
     expect(sent.map((s) => s.endpoint).sort()).toEqual(["https://push.test/a-gone", "https://push.test/a1"]);
     expect(sent[0].url).toBe(`/?report=1&n=${Date.parse("2026-11-12T07:30:00+09:00")}`);
-    expect(reportMessage(Date.parse("2026-11-12T07:30:00+09:00")).title).toBe("朝の感じ方は？");
-    expect(reportMessage(Date.parse("2026-11-12T13:00:00+09:00")).title).toBe("昼過ぎの感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-11-12T07:30:00+09:00")).title)).toBe("朝の感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-11-12T13:00:00+09:00")).title)).toBe("昼過ぎの感じ方は？");
     // 題名は太陽基準の8つの区分（2026-11-30）：一日を覆うので、夜遅くも明け方も名前がある。「夜（前の晩から）」は「夜」と書く。
-    expect(reportMessage(Date.parse("2026-11-12T22:00:00+09:00")).title).toBe("夜の感じ方は？");
-    expect(reportMessage(Date.parse("2026-11-12T02:00:00+09:00")).title).toBe("夜の感じ方は？");
-    expect(reportMessage(Date.parse("2026-11-12T05:40:00+09:00")).title).toBe("明け方の感じ方は？");
-    expect(reportMessage(Date.parse("2026-11-12T17:50:00+09:00")).title).toBe("宵の感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-11-12T22:00:00+09:00")).title)).toBe("夜の感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-11-12T02:00:00+09:00")).title)).toBe("夜の感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-11-12T05:40:00+09:00")).title)).toBe("明け方の感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-11-12T17:50:00+09:00")).title)).toBe("宵の感じ方は？");
     // 夏の19:00 はまだ市民薄明の前なので夕方（時計ではなく、その日の太陽で決まる）。
-    expect(reportMessage(Date.parse("2026-06-21T19:00:00+09:00")).title).toBe("夕方の感じ方は？");
+    expect(readSaid(reportAt(Date.parse("2026-06-21T19:00:00+09:00")).title)).toBe("夕方の感じ方は？");
     expect(db.raw.prepare("SELECT endpoint FROM push_subscriptions WHERE user_id = 'A'").all()).toEqual([{ endpoint: "https://push.test/a1" }]);
     // The next run (5 minutes later) does not send the same slot again.
     expect(await runSchedule(db, now + 5 * 60_000, send)).toBe(0);
