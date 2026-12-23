@@ -56,7 +56,8 @@ export const TOOLS: Readonly<Record<string, readonly string[]>> = {
   "shared/dates.ts": ["addDays", "daysBetween", "monthOf"],
   "shared/seasonCalendar.ts": ["seasonOf", "seasonSoFarFrame"],
   "shared/usual.ts": ["USUAL_WORDS"],
-  "shared/said.ts": ["say"],
+  "shared/said.ts": ["say", "sayNumber", "sayDate", "sayForm", "readSaid"], // sayForm と readSaid は台帳 rule.ts だけ（exit.keys）
+  "shared/wordNames.ts": ["usualNameOf", "dayKindNameOf", "seasonNameOf"],
   "shared/stated.ts": ["readState"],
 };
 /** 言葉が使ってよい、どこにでもある名前。 */
@@ -182,11 +183,14 @@ export function toolReads(w: World, files: string[], inside: (to: string) => boo
 
 /** 管理者への知らせを送る見張り。ほかの所から管理者へ送らない（そこに気象の文を書けば、言葉の層を通らずに届くため）。 */
 const ADMIN_WATCH = ["worker/src/forecastWatch.ts", "worker/src/healthWatch.ts", "worker/src/typhoonWatch.ts"];
+/** 言葉の台帳：言い方の文に値を差し込み、今の画面のために文字も添える（札が Worker に移ったら、文字に戻す方は外す）。 */
+const WORD_LEDGER = "shared/words/rule.ts";
 /** 出口の道具と、それを読み込んでよい所。型（Said・Name・Payload）はどこで読んでもよい。ここに無い名前は、このファイルから出してもいけない。 */
 const KEYS: Readonly<Record<string, Readonly<Record<string, (f: string) => boolean>>>> = {
-  "shared/said.ts": { say: (f) => is(f, "words"), nameFor: (f) => f === "shared/names.ts", readSaid: (f) => f === "worker/src/deliver.ts" || is(f, "door") },
+  "shared/said.ts": { say: (f) => is(f, "words"), sayNumber: (f) => is(f, "words"), sayDate: (f) => is(f, "words"), sayForm: (f) => f === WORD_LEDGER, nameFor: (f) => f === "shared/names.ts" || f === "shared/wordNames.ts", readSaid: (f) => f === "worker/src/deliver.ts" || f === WORD_LEDGER || is(f, "door") },
   "shared/stated.ts": { stated: (f) => is(f, "state"), readState: (f) => is(f, "words") },
   "shared/names.ts": { stationNameOf: () => true, sunBandNameOf: () => true },
+  "shared/wordNames.ts": { usualNameOf: () => true, dayKindNameOf: () => true, seasonNameOf: () => true },
   "worker/src/payload.ts": { sealPayload: (f) => f === "worker/src/deliver.ts", payloadJson: (f) => f === "worker/src/webpush.ts" },
   "worker/src/deliver.ts": { sendToUser: () => true, tellAdmins: (f) => ADMIN_WATCH.includes(f) },
   "worker/src/cardDoor.ts": { cardReply: (f) => f === "worker/src/index.ts" },

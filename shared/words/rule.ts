@@ -2,6 +2,7 @@
 // 台帳は型付きの TypeScript。条件は名前の付いた関数の並びで、人が読む説明（says）はその条件に付ける。独自の記述言語は作らない。
 // 言い分け（確定・下限・範囲・符号）は forms で分けず、別の言葉（ID）にして、値の種類と符号はその言葉の条件にする（案 A）。
 // これで、条件を 1 つずつ外す試験（WT-18）が全部の言い分けに届く。
+import { readSaid, type Said, sayForm, type Slot } from "../said";
 import { type FallbackNode, firstSatisfied } from "./fallback";
 import { type Verdict, allOf } from "./verdict";
 
@@ -50,15 +51,24 @@ export interface WordRule<I> extends FallbackNode {
   forms: Partial<Record<FormKey, string>>;
   /** 読んだ主張の保証の言い方の鍵。決められなければ null（断る）。 */
   formOf: (input: I) => FormKey | null;
-  /** 見せる値。言葉の層は気象の値どうしを引かない（暦の日数を数えるのはよい、1 章の 3）。 */
-  bind: (input: I, ctx: WordContext) => Record<string, string | number>;
+  /**
+   * 文に差し込む値：数・名前・Said だけ（ただの文字は型が合わない。外から来た文字を文に入れないため、said.ts）。
+   * 言葉の層は気象の値どうしを引かない（暦の日数を数えるのはよい、1 章の 3）。
+   */
+  bind: (input: I, ctx: WordContext) => Readonly<Record<string, Slot>>;
+  /** 文に差し込まない、画面のための添え物（一言の分け・根拠の行・読み上げ）。 */
+  parts?: (input: I, ctx: WordContext) => Readonly<Record<string, string | number>>;
   /** 使った主張への参照（どの主張から成り立ったかを追うため）。 */
   evidence: (input: I) => readonly string[];
   tests: readonly string[];
 }
 
+/**
+ * 言葉の答え。said が文の正本で、Worker の札はこれだけを受け取る（SaidCard）。
+ * text は said を文字にした物で、札が Worker に移るまでの、今の画面のため。bindings は差し込んだ値（文字か数）と parts。
+ */
 export type WordResult =
-  | { kind: "accepted"; wordId: string; version: number; step: number; text: string; form: FormKey; bindings: Record<string, string | number>; evidence: readonly string[]; tried: readonly string[] }
+  | { kind: "accepted"; wordId: string; version: number; step: number; said: Said; text: string; form: FormKey; bindings: Record<string, string | number>; evidence: readonly string[]; tried: readonly string[] }
   | { kind: "suppressed"; tried: readonly string[]; verdicts: Record<string, Record<string, Verdict>>; reason: string };
 
 /** 1 つの言葉の判定：条件の三値のまとめと、言い方を持つ保証か。条件ごとの答えも返す。 */
@@ -71,7 +81,8 @@ export function judgeWord<I>(rule: WordRule<I>, input: I, ctx: WordContext): { v
   return { verdict: allOf(Object.values(each)), each };
 }
 
-const fill = (t: string, b: Record<string, string | number>) => t.replace(/\{(\w+)\}/g, (_, k: string) => (k in b ? String(b[k]) : `{${k}}`));
+/** 差し込んだ値を、画面が読む文字か数に戻す。 */
+const plain = (slots: Readonly<Record<string, Slot>>): Record<string, string | number> => Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, typeof v === "number" ? v : readSaid(sayForm("{v}", { v }))]));
 
 /** 台帳から言葉を選ぶ：start から縮退の並びをたどり、最初に成り立った言葉を返す（7 章）。 */
 export function sayWord<I>(start: string, rules: ReadonlyMap<string, WordRule<I>>, input: I, ctx: WordContext): WordResult {
@@ -86,8 +97,9 @@ export function sayWord<I>(start: string, rules: ReadonlyMap<string, WordRule<I>
   if (hit.id == null) return { kind: "suppressed", tried: hit.tried, verdicts, reason: "成り立つ言葉が無い" };
   const r = rules.get(hit.id)!;
   const form = r.formOf(input)!;
-  const bindings = r.bind(input, ctx);
-  return { kind: "accepted", wordId: r.id, version: r.version, step: hit.step, text: fill(r.forms[form]!, bindings), form, bindings, evidence: r.evidence(input), tried: hit.tried };
+  const slots = r.bind(input, ctx);
+  const said = sayForm(r.forms[form]!, slots);
+  return { kind: "accepted", wordId: r.id, version: r.version, step: hit.step, said, text: readSaid(said), form, bindings: { ...plain(slots), ...r.parts?.(input, ctx) }, evidence: r.evidence(input), tried: hit.tried };
 }
 
 /**

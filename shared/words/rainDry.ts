@@ -5,6 +5,7 @@
 // R4-05（同、渡辺さん「成立する事実は表示し、必要に応じて確定前と添える」）：数えた日（続きの頭から昨日まで）に確定前（速報）の日があれば、
 //   同じ言葉に「（速報値を含む）」と添える（observedProvisional）。確定前の日は入口の facts.provisional から（呼ぶ側の申告にしない）。
 import { addDays } from "../dates";
+import { sayDate } from "../said";
 import type { Finding } from "../wpe/types";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
@@ -77,7 +78,7 @@ export const RAIN_DRY: readonly WordRule<StreakInput>[] = [
   rule({ id: "rain.dry.streak.range", conditions: [...SAME, ...CLAIM, RANGE], fallbackIds: [], forms: forms("昨日まで、1 mm 以上の雨が無い日は {n}〜{most} 日続いています"), bind: (i) => ({ n: n(i)!, most: most(i)! }) }),
   rule({ id: "rain.dry.streak.atLeast", conditions: [...SAME, ...CLAIM, OPEN], fallbackIds: [], forms: forms("昨日まで、1 mm 以上の雨が無い日が少なくとも {n} 日続いています"), bind: (i) => ({ n: n(i)! }) }),
   // 10.2 最後に雨が降った日。何日前は暦の日数（基準日 − 終わりの日 ＋ n〜most）。終わりの日は昨日なので n＋1〜most＋1。
-  rule({ id: "rain.dry.lastRain.fixed", conditions: [...SAME, ...CLAIM, EXACT], fallbackIds: [], forms: forms("昨日までの記録で、最後に 1 mm 以上の雨が降ったのは {ago} 日前（{date}）です"), bind: (i, c) => ({ ago: n(i)! + 1, date: addDays(c.baseDate, -(n(i)! + 1)) }) }),
+  rule({ id: "rain.dry.lastRain.fixed", conditions: [...SAME, ...CLAIM, EXACT], fallbackIds: [], forms: forms("昨日までの記録で、最後に 1 mm 以上の雨が降ったのは {ago} 日前（{date}）です"), bind: (i, c) => ({ ago: n(i)! + 1, date: sayDate(addDays(c.baseDate, -(n(i)! + 1))) }) }),
   rule({ id: "rain.dry.lastRain.range", conditions: [...SAME, ...CLAIM, RANGE], fallbackIds: [], forms: forms("昨日までの記録で、最後に 1 mm 以上の雨が降ったのは {lo}〜{hi} 日前です"), bind: (i) => ({ lo: n(i)! + 1, hi: most(i)! + 1 }) }),
   // 期間の頭まで続くときは、最後の雨の日を言わない（WT-15）。
   rule({ id: "rain.dry.unseen.atLeast", conditions: [...SAME, ...CLAIM, OPEN], fallbackIds: [], forms: forms("昨日まで少なくとも {n} 日間、1 mm 以上の雨は確かめられていません"), bind: (i) => ({ n: n(i)! }) }),

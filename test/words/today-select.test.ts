@@ -3,11 +3,12 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { type CardEntry, type Candidate, STORY_ORDER, TODAY_CARDS, TODAY_MAX_CARDS, type TodayCardId, selectToday } from "../../shared/todaySelect";
+import { say } from "../../shared/said";
 import type { WordResult } from "../../shared/words/rule";
 import { layerScope } from "../layers/scope";
 import { appGraph } from "../structure/graph";
 
-const said = (id: string): WordResult => ({ kind: "accepted", wordId: id, version: 1, step: 0, text: id, form: "observed", bindings: {}, evidence: [], tried: [id] });
+const said = (id: string): WordResult => ({ kind: "accepted", wordId: id, version: 1, step: 0, said: say`札`, text: id, form: "observed", bindings: {}, evidence: [], tried: [id] });
 const silent: WordResult = { kind: "suppressed", tried: [], verdicts: {}, reason: "test" };
 const on = (card: TodayCardId, shown = true): Candidate => ({ card, result: said(card), shown });
 const ids = (s: { picked: readonly Candidate<string>[] }) => s.picked.map((c) => c.card);

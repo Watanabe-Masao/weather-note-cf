@@ -88,7 +88,8 @@ const rule = (id: string, conditions: Cond[], text: string, word: "少ない" | 
   evidence,
   tests: ["test/words/month-rain-days.test.ts"],
   fallbackIds: [],
-  bind: (i) => ({ a: i.pair.a, b: i.pair.b, pairs: i.pair.pairs, lead: leadOf(i), leadWord: word, scope: scopeOf(i), note: noteOf(i), basis: basisOf(i), speech: speechOf(i) }),
+  bind: (i) => ({ a: i.pair.a, b: i.pair.b, pairs: i.pair.pairs }),
+  parts: (i) => ({ lead: leadOf(i), leadWord: word, scope: scopeOf(i), note: noteOf(i), basis: basisOf(i), speech: speechOf(i) }),
 });
 
 export const MONTH_RAIN_WORDS: readonly WordRule<MonthRainInput>[] = [

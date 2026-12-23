@@ -11,7 +11,7 @@
 //   前は出さなかった。予報どうしの比べは確定前の印を持たない（持てば言い方が無く断る）。
 import { addDays } from "../dates";
 import type { TodayMaxHeld } from "../claims/todayMaxHeld";
-import { formatNumber } from "../numbers";
+import { sayNumber, type Slot } from "../said";
 import type { NearState } from "../x1/state";
 import type { Condition, FormKey, WordRule } from "./rule";
 import type { Verdict } from "./verdict";
@@ -63,11 +63,11 @@ const formOf = (i: MaxNearInput): FormKey | null => {
   if (q.quantity.q === "upToT") return prov ? "soFarProvisional" : "soFar";
   return q.quantity.q === "day" ? (prov ? "observedProvisional" : "observed") : null;
 };
-const bind = (i: MaxNearInput): Record<string, string | number> => {
+const bind = (i: MaxNearInput): Record<string, Slot> => {
   if (i.shown == null) return {};
   const q = i.q;
   // 見せる差は小数 1 桁（予報の 1℃ 単位でも「4.0℃」。出どころで桁を変えない design-system 3 章、ひと目の差の棒 nearShort と同じ）。
-  return { x: formatNumber(i.shown, 1), T: q.quantity.q === "upToT" ? q.quantity.T : "", later: q.later, earlier: q.earlier };
+  return { x: sayNumber(i.shown, 1), ...(q.quantity.q === "upToT" ? { T: q.quantity.T } : {}) };
 };
 // 明日と今日：今日の側（今日の予報の最高）が、今日の観測に越えられていない（越えたかの比べは shared/claims/todayMaxHeld.ts）。
 const HELD: Condition<MaxNearInput> = {

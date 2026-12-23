@@ -1005,6 +1005,36 @@ export const BREAKS: readonly Break[] = [
     ],
   },
   {
+    id: "L01",
+    how: "言葉のファイルが、台帳を通さずに外から来た文字を文にする",
+    rules: ["exit.keys"],
+    edits: [{ file: "shared/words/notices.ts", after: '\nimport { sayForm } from "../said";\nexport const zz = (t: string) => sayForm(t, {});\n' }],
+  },
+  {
+    id: "L02",
+    how: "言葉のファイルが、作った文を文字に戻して切る",
+    rules: ["exit.keys"],
+    edits: [{ file: "shared/words/maxFlow.ts", after: '\nimport { readSaid, type Said } from "../said";\nexport const zz = (s: Said) => readSaid(s).slice(0, 5);\n' }],
+  },
+  {
+    id: "L03",
+    how: "画面が、文を文字に戻す道具を直に読む",
+    rules: ["exit.keys"],
+    edits: [{ file: "src/ui/todayAnswer/maxLines.ts", after: '\nimport { readSaid } from "../../../shared/said";\nexport const zz = readSaid;\n' }],
+  },
+  {
+    id: "L04",
+    how: "言葉に差し込む名前のファイルが、渡された文字をそのまま名前にする道具を出す",
+    rules: ["exit.keys"],
+    edits: [{ file: "shared/wordNames.ts", after: "\nexport const zzName = (t: string): Name => nameFor(t);\n" }],
+  },
+  {
+    id: "L05",
+    how: "言葉に差し込む名前のファイルに、文を直に書く",
+    rules: ["exit.keys"],
+    edits: [{ file: "shared/wordNames.ts", after: '\nconst zz = nameFor("明日の朝は冷え込みます");\n' }],
+  },
+  {
     id: "K01",
     how: "保存のファイルが、状態を自分で作る",
     rules: ["exit.keys"],
