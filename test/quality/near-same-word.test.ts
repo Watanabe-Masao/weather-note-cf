@@ -2,7 +2,7 @@
 // 正本：shared/wpe/ledger.ts の WORD_BOUNDS.nearSame（2 つの日の気温の差の大きさがこれ未満なら「ほぼ同じ」）。
 // 見張り（画面と言葉のファイル src・shared）：
 //   1. コメントの外に「ほぼ同じ」「ほぼ予報どおり」を書くファイルは、WORD_BOUNDS.nearSame を読むか、その線で言葉を作る所
-//      （shared/insights/day.ts・issue.ts の言葉の関数、words.ts の nearSame）から受け取る。自前の線で「ほぼ同じ」と言うと落ちる。
+//      （shared/insights/day.ts・issue.ts の言葉の関数、words.ts の nearSame、流れの状態の材料 FlowSay）から受け取る。自前の線で「ほぼ同じ」と言うと落ちる。
 //   2. 別の意味の「ほぼ同じ」と、まだ直していない所は EXCEPT に why と一緒に載せる。今も書いていること（使わなくなったら外す）。
 //   3. 線の数は 1 か所だけ：shared/insights/params.ts に「ほぼ同じ」の線（flow.same・aheadSame・issue.hit）が戻っていない。
 // 見ないもの：線を読んだうえで別の比べに使うこと（人が読んで止める）、docs と試験。
@@ -43,7 +43,9 @@ const readsLine = (src: string) =>
   src.includes("WORD_BOUNDS.nearSame") ||
   /from\s+["'][./]*(?:\.\.\/)*(?:shared\/)?insights\/(?:day|issue)["']/.test(src) ||
   // 線で決める関数 nearSame（shared/insights/words.ts）を読む。
-  /import\s*\{[^}]*\bnearSame\b[^}]*\}\s*from\s+["'](?:\.\/|[./]*insights\/)words["']/.test(src);
+  /import\s*\{[^}]*\bnearSame\b[^}]*\}\s*from\s+["'](?:\.\/|[./]*insights\/)words["']/.test(src) ||
+  // 流れの状態の材料 FlowSay（shared/claims/dayFlow.ts が線で関係 flat を決める）を受け取る言葉（shared/words/maxRun.ts）。
+  /import\s+type\s*\{[^}]*\bFlowSay\b[^}]*\}\s*from\s+["'][./]*claims\/dayFlow["']/.test(src);
 
 describe("「ほぼ同じ」の線は 1 か所", () => {
   const all = [...files("src"), ...files("shared")];
