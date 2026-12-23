@@ -187,7 +187,7 @@ export const BREAKS: readonly Break[] = [
     how: "許す一覧に WPE の部品を足して、同じ変更で読む（見張りを緩める）",
     rules: ["guard.allowList","words.reads"],
     edits: [
-      { file: "test/words/direction.test.ts", find: "  \"shared/wpe/op.ts\", //", put: "  \"shared/wpe/needed.ts\",\n  \"shared/wpe/op.ts\", //" },
+      { file: "test/words/direction.test.ts", find: "export const WORDS_MAY_REACH: readonly string[] = [];", put: "export const WORDS_MAY_REACH: readonly string[] = [\"shared/wpe/needed.ts\"];" },
       { file: "shared/words/rainDry.ts", before: "import * as zzNeed from \"../wpe/needed\";\n", after: "\nexport const zzNd = zzNeed;\n" },
     ],
   },
