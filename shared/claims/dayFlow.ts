@@ -245,8 +245,11 @@ export interface FlowSayInput {
   baseDate: string;
   /** 確定した日の観測のつなぎ（古い → 新しい、最後が 一昨日→昨日）。 */
   past: readonly FlowEdge[];
-  /** 昨日 → 今日ここまでの観測（最高なら下限 atLeast）。 */
+  /** 昨日 → 今日ここまでの観測（最高なら下限 atLeast）。18 時より前に渡す。 */
   soFar?: FlowEdge;
+  /** 昨日 → 今日の観測で、今日の値が出そろったもの（TODAY_SETTLED_HOUR 時から。印なし、知り方は observed）。soFar とは一緒に渡さない。
+   *  12/24 渡辺さん（札）「18時から今日の観測で言う」：今日の観測を今日の値として数え、明日の予報を続ける。続きが今日で切れたら続きの文は無し。 */
+  today?: FlowEdge;
   /** 昨日の観測 → 今日の予報。 */
   todayFc?: FlowEdge;
   /** 今日の予報 → 明日の予報（同じ発表の予報どうし）。 */
@@ -269,6 +272,10 @@ export interface FlowSay {
   groundsIds: { seen: GroundsId; ahead: GroundsId };
 }
 
+/** 今日の最高が出そろったと見なす時刻（日本時間の時）。並びを作る側が、これより前は soFar、これから後は today で渡す。
+ *  値は根拠の台帳 flow.today.settled と同じ（試験が照らす）。 */
+export const TODAY_SETTLED_HOUR = 18;
+
 const RUN_ID: GroundsId = "flow.run.line";
 const AHEAD_ID: GroundsId = "flow.ahead.line";
 
@@ -285,6 +292,9 @@ export function flowSayOf(i: FlowSayInput): FlowSay {
   const at = (e: FlowEdge | undefined, from: string, to: string, basis: FlowBasis) => e == null || (e.from === from && e.to === to && e.basis === basis);
   if (!at(i.soFar, y, b, "soFar")) return refused("今日ここまでのつなぎの日か知り方が違う");
   if (i.soFar && i.soFar.bound !== (i.item === "max" ? "atLeast" : "atMost")) return refused("今日ここまでの値の印（最高は下限・最低は上限）が無いか違う");
+  if (i.soFar && i.today) return refused("今日ここまでと出そろった今日の値の両方がある");
+  if (!at(i.today, y, b, "observed")) return refused("出そろった今日のつなぎの日か知り方が違う");
+  if (i.today?.bound) return refused("出そろった今日の値に下限・上限の印がある");
   if (!at(i.todayFc, y, b, "forecast")) return refused("今日の予報のつなぎの日か知り方が違う");
   if (!at(i.tomorrowFc, b, addDays(b, 1), "forecast")) return refused("明日の予報のつなぎの日か知り方が違う");
 
@@ -293,16 +303,20 @@ export function flowSayOf(i: FlowSayInput): FlowSay {
     const s = flowStateOf(es.slice(-FLOW_LOOKBACK)).state;
     return s.state === "run" ? s : null;
   };
-  const withToday = i.soFar ? runOf([...past, i.soFar]) : null;
+  const todayEdge = i.today ?? i.soFar;
+  const settled = i.today != null;
+  const withToday = todayEdge ? runOf([...past, todayEdge]) : null;
   const through: "today" | "yesterday" = withToday ? "today" : "yesterday";
-  const run = withToday ?? runOf(past);
-  const counted = through === "today" ? [...past, i.soFar!] : past;
+  // 今日の値が出そろったあとは、今日で切れた続きを昨日まででは言わない（12/24 渡辺さんの札）
+  const run = withToday ?? (settled ? null : runOf(past));
+  const counted = through === "today" ? [...past, todayEdge!] : past;
   const seen: FlowSay["seen"] = run
     ? { dir: run.dir, rises: run.n, days: run.n + 1, exact: run.exact, to: counted.at(-1)!.to, through, provisional: counted.slice(-run.n).some((e) => e.fromProvisional || e.toProvisional) }
     : null;
 
-  const fc = through === "today" ? i.tomorrowFc : i.todayFc;
-  const day = through === "today" ? "tomorrow" : "today";
+  const toTomorrow = through === "today" || settled;
+  const fc = toTomorrow ? i.tomorrowFc : i.todayFc;
+  const day = toTomorrow ? "tomorrow" : "today";
   // 予報の確定前：今日の予報のつなぎは後の側（今日の予報）だけ、明日のつなぎは両側とも予報（再レビュー必須 2）
   const fcProvisional = fc != null && (!!fc.toProvisional || (day === "tomorrow" && !!fc.fromProvisional));
   const soFarDir = i.soFar ? flowDirOf(i.soFar) : "unknown";
