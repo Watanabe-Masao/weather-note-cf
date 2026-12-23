@@ -82,8 +82,8 @@ const EXAMPLES: Record<string, Example[]> = {
     EX("分からない時間がある", { fc: true, s: 12, at: seq(13, 1, 2, null, 1) }, "分かっている 11時間のうち、0.5mm 以上の雨の見込みは 3時間"),
   ],
   "量の寄り方（予報）": [
-    EX("同じ強さで続く", { fc: true, s: 6, at: seq(9, 5, 5, 5.2, 4.8, 5, 5) }, "9時ごろから15時ごろまで、降り続く見込み。1時間に 5mm 前後の雨が続く見込み"),
-    EX("日中に同じ強さで続く", { fc: true, s: 5, at: seq(8, 5, 5, 4, 5, 6, 5, 5, 5, 5), daytime: DAYTIME }, "日中は、降り続く見込み。1時間に 5mm 前後の雨が続く見込み"),
+    EX("同じ強さで続く", { fc: true, s: 6, at: seq(9, 5, 5, 5.2, 4.8, 5, 5) }, "9時ごろから15時ごろまで、降り続く見込み。1時間に 5.0mm 前後の雨が続く見込み"),
+    EX("日中に同じ強さで続く", { fc: true, s: 5, at: seq(8, 5, 5, 4, 5, 6, 5, 5, 5, 5), daytime: DAYTIME }, "日中は、降り続く見込み。1時間に 5.0mm 前後の雨が続く見込み"),
     EX("だんだん強まる", { fc: true, s: 6, at: seq(12, 1, 2, 4, 6, 8) }, "12時ごろから17時ごろまで、雨の見込み。だんだん強まり、16時台がいちばん強い見込み（1時間に 8.0mm）"),
     EX("だんだん弱まる", { fc: true, s: 6, at: seq(9, 8, 6, 4, 2, 1) }, "9時ごろから14時ごろまで、雨の見込み。9時台がいちばん強く（1時間に 8.0mm）、だんだん弱まる見込み"),
     EX("1時間に集中", { fc: true, s: 6, at: seq(13, 1, 2, 12, 3, 1) }, "13時ごろから18時ごろまで、雨の見込み。15時台に集中して降る見込み（12.0mm）"),
@@ -170,6 +170,9 @@ describe("雨の降り方：何が壊れるか", () => {
     expect(leans({ fc: true, s: 6, at: seq(13, 3, 5, 5, 5) })).toEqual([]);
     // 強い時間が雨の時間の半分を超えたら、ピークではない
     expect(leans({ fc: true, s: 6, at: seq(9, 2, 8, 8, 7, 8, 2) })).toEqual([]);
+  });
+  it("RS4b 弱い雨が同じ強さで続くとき、量を 1mm に丸めて倍に言わない（0.5mm は 0.5mm）", () => {
+    expect(say({ fc: true, s: 6, at: seq(9, 0.5, 0.5, 0.5, 0.5) })).toBe("9時ごろから13時ごろまで、雨の見込み。1時間に 0.5mm 前後の雨が続く見込み");
   });
   it("RS5 弱い雨（いちばん強い時間が 3mm 未満）に、集中・ピーク・強まると言わない", () => {
     expect(leans({ fc: true, s: 6, at: seq(9, 0.5, 2.9, 0.5) })).toEqual([]);
@@ -321,7 +324,8 @@ describe("雨の降り方：言葉の台帳", () => {
     expect(RAIN_SHAPE_BY_ID.size).toBe(RAIN_SHAPE_WORDS.length);
     expect(fallbackErrors(RAIN_SHAPE_WORDS)).toEqual([]);
     expect(fallbackErrors(RAIN_LEAN_WORDS)).toEqual([]);
-    expect([...RAIN_LEAN_BY_ID.keys()].sort()).toEqual([...RAIN_LEAN_ORDER].sort());
+    expect(RAIN_LEAN_BY_ID.size).toBe(RAIN_LEAN_WORDS.length);
+    expect(RAIN_LEAN_ORDER).toEqual(RAIN_LEANS.map((k) => `rain.lean.${k}`));
     expect(rainShapeWords(shape({ at: seq(15, 1, 2) }), { baseDate: addDays(DAY, 1) })).toEqual([]);
   });
 });

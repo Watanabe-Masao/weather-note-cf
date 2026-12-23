@@ -18,6 +18,8 @@ import type { WeatherRow } from "../../shared/types";
 import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
 import { summaryLines } from "../../src/daySummaryLines";
 import { dayValueClaim } from "../../shared/claims/day";
+import { rainShapeOf } from "../../shared/claims/rainShape";
+import { rainShapeWords } from "../../shared/words/rainShape";
 import { issueInsights, type IssueInput } from "../../shared/insights/issue";
 import { standoutsOf, standoutText } from "../../src/monthReport";
 import { diffSentence } from "../../src/ui/chartDiff";
@@ -251,6 +253,27 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         observed: t({}),
         // 今日は 15 時を過ぎてから「ここまでの実績」を言う（issue.soFar）。過ぎた日は発表が 3 つ以上で「いちばん近かった発表」（issue.closest）。
         plain: [...t({}), ...t({ when: "today", actual: null, soFar: { upTo: 16, max: 21.06 } }), ...t({ when: "ahead", actual: null })],
+      };
+    },
+  },
+  {
+    // 雨の降り方（12/23）。差は言わない（K3 は当てない）。1 時間でも資料不足なら「分かっている N 時間」とだけ言い、量を言わない（K4）。
+    name: "雨の降り方（shared/words/rainShape.ts rainShapeWords）",
+    files: ["shared/words/rainShape.ts"],
+    scenes: () => {
+      const say = (vs: number[], type: "actual" | "forecast", o: (n: number) => Record<string, unknown> = () => ({})) => {
+        const hours = Array.from({ length: 24 }, (_, i) => ({ date: TODAY, n: i + 1, type, provider: "JMA", raw: {}, quality: {}, rain: vs[i - 9] ?? 0, ...o(i + 1) }) as unknown as WeatherRow);
+        const r = rainShapeOf({ station: ST, date: TODAY, frame: { s: 0, e: 24 }, nowH: type === "forecast" ? 0 : 24, rows: hours });
+        return r.kind === "ok" ? rainShapeWords(r, { baseDate: TODAY }) : [];
+      };
+      // 9 時から：無し・弱い・短い・同じ強さ・強まる・弱まる・1 時間に集中・3 時間に集中・ピーク・山 2 つ・途中で弱まる・2 回・降ったりやんだり
+      const all = [[], [0.3, 0.4], [1.26, 2], [5, 5, 5.24, 5], [1, 2, 4, 6, 8], [8, 6, 4, 2, 1], [1, 12.34, 1], [1, 1, 7, 9, 8, 1], [2, 3, 5, 5, 8, 7, 4, 2], [2, 3, 8, 3, 2, 2, 3, 8, 3, 2], [1, 2, 0, 1], [1, 2, 0, 0, 0, 1], [1, 0, 1, 0, 1]];
+      const bad = (q: boolean) => say([1, 12.34, 1], "actual", (n) => (q && n === 11 ? { quality: { rain: "insufficient" } } : {}));
+      return {
+        forecast: all.flatMap((v) => say(v, "forecast")),
+        observed: all.flatMap((v) => say(v, "actual")),
+        plain: all.flatMap((v) => say(v, "actual")),
+        insufficient: { texts: bad(true), value: "12.3", control: bad(false) },
       };
     },
   },

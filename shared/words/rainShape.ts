@@ -3,7 +3,7 @@
 // 予報は「見込み」で終え、時刻に「ごろ」を付ける。観測は過ぎた形で言い切る。観測と予報の両方を使う日は、終わりに「◯時からは見込み」と添える。
 // 「やむ」と言うのは、間の時間が全部降っていないと確かなときだけ（予報の 0mm、観測の「--」）。0.5mm 未満の雨が残るなら「弱まる」。
 // 気象庁の「時々雨」「一時雨」とは言わない（段階5：時々雨との一致は 55 例中 13 例。shared/wpe/assets.ts の claimsNot）。
-import { type Edge, type HourSpan, RAIN_LEANS, type RainLean, type RainShape, type RainState } from "../claims/rainShape";
+import type { Edge, HourSpan, RainLean, RainShape, RainState } from "../claims/rainShape";
 import { formatNumber } from "../numbers";
 import { TH } from "../weatherThresholds";
 import { type Condition, type FormKey, sayOneOf, type WordContext, type WordRule } from "./rule";
@@ -123,7 +123,7 @@ const lean = (k: RainLean, says: string): Condition<I> => ({ id: `lean.${k}`, sa
 const leanBind = (k: RainLean) => (i: I) => ({ at: at(i, i.leans[k]!.spans[0]!), mm: mm(i.leans[k]!.mm) });
 
 export const RAIN_LEAN_WORDS: readonly WordRule<I>[] = [
-  rule({ id: "rain.lean.even", conditions: [lean("even", "ひとつながりで 4 時間以上、どの時間もほぼ同じ量")], forms: leanForms("1時間に {about}mm 前後の雨が続いた", "1時間に {about}mm 前後の雨が続く見込み", "1時間に {about}mm 前後の雨"), bind: (i) => ({ about: formatNumber(i.leans.even!.mm, 0) }) }),
+  rule({ id: "rain.lean.even", conditions: [lean("even", "ひとつながりで 4 時間以上、いちばん多い時間と少ない時間の差が、真ん中の値の 4 割か 1mm まで")], forms: leanForms("1時間に {about} 前後の雨が続いた", "1時間に {about} 前後の雨が続く見込み", "1時間に {about} 前後の雨"), bind: (i) => ({ about: mm(i.leans.even!.mm) }) }),
   rule({ id: "rain.lean.rise", conditions: [lean("rise", "一度も弱まらずに 2 倍以上になり、1 時間で跳ねない")], forms: leanForms("だんだん強まり、{at}がいちばん強かった（1時間に {mm}）", "だんだん強まり、{at}がいちばん強い見込み（1時間に {mm}）", "だんだん強まり、{at}がいちばん強い（1時間に {mm}）"), bind: leanBind("rise") }),
   rule({ id: "rain.lean.fall", conditions: [lean("fall", "一度も強まらずに半分以下になり、1 時間で跳ねない")], forms: leanForms("{at}がいちばん強く（1時間に {mm}）、だんだん弱まった", "{at}がいちばん強く（1時間に {mm}）、だんだん弱まる見込み", "{at}がいちばん強く（1時間に {mm}）、だんだん弱まる"), bind: leanBind("fall") }),
   rule({ id: "rain.lean.hour", conditions: [lean("hour", "1 時間に全体の半分以上、ほかの時間はその半分以下")], forms: leanForms("{at}に集中して降った（{mm}）", "{at}に集中して降る見込み（{mm}）", "{at}に集中（{mm}）"), bind: leanBind("hour") }),
@@ -140,8 +140,8 @@ export const RAIN_LEAN_WORDS: readonly WordRule<I>[] = [
 const byId = (xs: readonly WordRule<I>[]): ReadonlyMap<string, WordRule<I>> => new Map(xs.map((r) => [r.id, r]));
 export const RAIN_SHAPE_BY_ID = byId(RAIN_SHAPE_WORDS);
 export const RAIN_LEAN_BY_ID = byId(RAIN_LEAN_WORDS);
-/** 寄り方を言う順：成り立つもののうち先の 1 つだけ（順は RAIN_LEANS）。 */
-export const RAIN_LEAN_ORDER = RAIN_LEANS.map((k) => `rain.lean.${k}`);
+/** 寄り方を言う順：成り立つもののうち先の 1 つだけ。順は上の台帳の並び（主張の RAIN_LEANS と同じことは試験 RS20 が見る）。 */
+export const RAIN_LEAN_ORDER = RAIN_LEAN_WORDS.map((r) => r.id);
 
 /** 降り方の話：形 1 文と、寄り方 0〜1 文。形が言えなければ空。 */
 export function rainShapeWords(i: RainShape, ctx: WordContext): string[] {

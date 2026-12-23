@@ -9,6 +9,16 @@
   "why": "有効な値の守り（0 より大きい値だけで比を出す）",
   "n": 1
  },
+ "shared/claims/rainShape.ts#hourOf:field": {
+  "cls": "not-threshold",
+  "why": "値の守り（負の量は読めない値）と、値の印を読む所：0 ちょうど（「--」かどうかで「やんだ」と言えるかを分ける）・0 より大きい量のある時間だけ雪の印を見る。雨の時間の線は TH.hourRainLikely",
+  "n": 1
+ },
+ "shared/claims/rainShape.ts#leansOf.slope:callback": {
+  "cls": "not-threshold",
+  "why": "向きの符号（1 時間の変わりが一度も戻らない＝0 以上）。気象の線ではない",
+  "n": 1
+ },
  "shared/dayWeather.ts#estimateDayWeather:field": {
   "cls": "kept",
   "why": "台帳に無い shared の気象の解釈（候補、正本ではない）：天気の値の推定の雪 > 0。天気の値と雲量の段（P11、K1）で扱う",
