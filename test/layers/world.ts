@@ -12,6 +12,7 @@ export const GUARDS = [
   "test/layers/layers.test.ts",
   "test/layers/breaks.test.ts",
   "test/layers/scope.test.ts",
+  "test/card-exit.test.ts",
   "test/notice-exit.test.ts",
   "test/notice-text.test.ts",
   "test/layers/try.ts",
