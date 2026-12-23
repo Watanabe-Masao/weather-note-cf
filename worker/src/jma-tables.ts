@@ -17,7 +17,9 @@ const text = (s: string): string =>
     .trim();
 
 const TEXT_KEY = /Weather|weather|direction/;
-// "--" means the phenomenon did not occur: no rain, no sunshine, no snow.
+// "--" means the phenomenon did not occur: no rain, no sunshine, no snow. It can carry a quality mark like a number does
+// ("--)": nothing occurred, with a tolerable part of the day's data missing), and is then 0 with that quality.
+// 気象庁「値欄の記号の説明」（www.data.jma.go.jp/stats/data/mdrr/man/remark.html）。
 const ZERO_WHEN_DASH = new Set(["rain", "rainHour", "sun", "snow", "snowDepth"]);
 /**
  * 見出しの単位（括弧の中）の期待（M6 試験 B-08）。見出しに単位が書かれていて、これと違えば、その列は読まない（気温・降水量なら表を断る）。
@@ -57,7 +59,7 @@ export function numericCell(raw: string, key: string): { value: number | null; q
   // （) 準正常・] 資料不足・# 疑問値）が付いたもの、または記号だけのマス（空欄・×・///・--。印が付くこともある：--) は日別の表にある）。それ以外の文字が付いたマス
   // （例：11.6&）は、表の書き方が変わった合図なので、値として使わない（品質は欠測と同じ扱い、元の文字は raw に残る）。
   if (!isKnownCell(raw)) return { value: null, quality: "missing" };
-  const num = raw === "--" && ZERO_WHEN_DASH.has(key) ? 0 : parseFloat(raw);
+  const num = raw.startsWith("--") && ZERO_WHEN_DASH.has(key) ? 0 : parseFloat(raw);
   const value = Number.isFinite(num) ? num : null;
   const quality: Quality = raw.includes("]") ? "insufficient" : raw.includes(")") ? "partial" : raw === "--" ? "none" : value == null ? "missing" : "normal";
   return { value, quality };
