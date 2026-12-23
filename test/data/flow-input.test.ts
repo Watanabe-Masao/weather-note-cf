@@ -1,13 +1,14 @@
 // 続きの部品に渡す並びを日ごとの値から作る（shared/claims/flowInput.ts、再レビュー必須 4・12/24 渡辺さんの札 2 つ）。
 import { describe, expect, it } from "vitest";
 import { FLOW_LOOKBACK, flowSayOf, TODAY_SETTLED_HOUR } from "../../shared/claims/dayFlow";
-import { type FlowDay, type FlowSource, flowEdgeOf, flowInputOf } from "../../shared/claims/flowInput";
+import { dueIssueMs, type FlowDay, type FlowSource, flowEdgeOf, flowInputOf } from "../../shared/claims/flowInput";
 import { MAX_RUN_BY_ID, MAX_RUN_IDS } from "../../shared/words/maxRun";
 import { sayOneOf } from "../../shared/words/rule";
 
 const B = "2026-12-14";
 const ST = "47893";
-const ISSUED = "2026-12-14T05:00:00+09:00";
+// 17 時の定時の発表（夕方の試しでも古くない。朝の試しでは、出ているはずの発表より新しい）
+const ISSUED = "2026-12-14T17:00:00+09:00";
 const day = (n: number) => new Date(Date.parse(B + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 const ob = (n: number, v: number | null, extra: Partial<FlowDay> = {}): FlowDay => ({ station: ST, item: "max", date: day(n), v, digits: 1, how: "observed", of: "day", ...extra });
 const fc = (n: number, v: number, extra: Partial<FlowDay> = {}): FlowDay => ({ station: ST, item: "max", date: day(n), v, digits: 0, how: "forecast", of: "day", issuedAt: ISSUED, ...extra });
@@ -100,7 +101,7 @@ describe("並びを作る部品（flowInputOf）", () => {
     // 今日の観測の速報の印は、明日のつなぎの前の側へ
     expect(input({ hour: 20, today: ob(0, 16.0, { upTo: 20, provisional: true }), ...fcs }).tomorrowFc).toMatchObject({ fromProvisional: true });
     // 発表の違いは、予報どうしを比べないので響かない
-    expect(input({ hour: 20, today: ob(0, 16.0, { upTo: 20 }), todayFc: fc(0, 19, { issuedAt: "a" }), tomorrowFc: fc(1, 18, { issuedAt: "b" }) }).tomorrowFc!.d).toBe(2);
+    expect(input({ hour: 20, today: ob(0, 16.0, { upTo: 20 }), todayFc: fc(0, 19, { issuedAt: "2026-12-14T11:00:00+09:00" }), tomorrowFc: fc(1, 18) }).tomorrowFc!.d).toBe(2);
     // 今日の観測が今日の予報を越えた夕方も、明日は今日の観測と比べるので言う（丸めの外部レビュー：昨日 14・今日 16・今日の予報 15・明日の予報 18）
     const over = [ob(-3, 11), ob(-2, 12.5), ob(-1, 14.0)];
     expect(say({ observed: over, hour: 20, today: ob(0, 16.0, { upTo: 20 }), todayFc: fc(0, 15), tomorrowFc: fc(1, 18), todayHeld: "exceeded" })).toBe("少なくとも4日間連続で最高気温が上がりました。明日も上がる見込みです。");
@@ -152,7 +153,23 @@ describe("並びを作る部品（flowInputOf）", () => {
     expect(input({ todayFc: fc(0, 16), tomorrowFc: ob(1, 18) }).tomorrowFc).toMatchObject({ d: null, why: "予報でない" });
     // どちらかの発表の時刻が無ければ、同じ発表か確かめられないので分からない（丸めの外部レビュー）
     for (const [x, y] of [[undefined, ISSUED], [ISSUED, undefined], [undefined, undefined]] as const)
-      expect(input({ todayFc: fc(0, 16, { issuedAt: x }), tomorrowFc: fc(1, 18, { issuedAt: y }) }).tomorrowFc).toMatchObject({ d: null, why: "今日か明日の予報の発表の時刻が無い（同じ発表か確かめられない）" });
+      expect(input({ todayFc: fc(0, 16, { issuedAt: x }), tomorrowFc: fc(1, 18, { issuedAt: y }) }).tomorrowFc).toMatchObject({ d: null, why: expect.stringContaining("発表の時刻が無い") });
+  });
+  it("予報の古さ（再レビュー 3 回目の勧め）：いまの時刻までに出ているはずのいちばん新しい定時の発表（5・11・17 時、猶予 1 時間）より古い予報は使わない", () => {
+    expect(new Date(dueIssueMs(B, 20)).toISOString()).toBe("2026-12-14T08:00:00.000Z"); // 17 時
+    expect(new Date(dueIssueMs(B, 17)).toISOString()).toBe("2026-12-14T02:00:00.000Z"); // 17 時の猶予の間は 11 時
+    expect(new Date(dueIssueMs(B, 5)).toISOString()).toBe("2026-12-13T08:00:00.000Z"); // 5 時台は前の日の 17 時
+    const evening = (iss: string) => ({ hour: 20, today: ob(0, 16.0, { upTo: 20, of: "running" as const }), tomorrowFc: fc(1, 18, { issuedAt: iss }) });
+    // 10 日前の発表で「明日も上がる見込み」と言っていた（再レビューの見本）
+    expect(say(evening("2026-12-04T05:00:00+09:00"))).toBe("5日間連続で最高気温が上がりました。");
+    expect(input(evening("2026-12-04T05:00:00+09:00")).tomorrowFc).toMatchObject({ d: null, why: expect.stringContaining("予報の発表が古い") });
+    expect(say({ ...evening(ISSUED), tomorrowFc: fc(1, 18, { issuedAt: undefined }) })).toBe("5日間連続で最高気温が上がりました。"); // 発表の時刻が無ければ古さを確かめられない
+    expect(say(evening("2026-12-14T11:00:00+09:00"))).toBe("5日間連続で最高気温が上がりました。");
+    expect(say(evening("2026-12-14T17:00:00+09:00"))).toBe("5日間連続で最高気温が上がりました。明日も上がる見込みです。");
+    expect(say(evening("2026-12-14T21:00:00+09:00"))).toBe("5日間連続で最高気温が上がりました。明日も上がる見込みです。"); // 臨時の発表は新しいだけ
+    // 朝も同じ：今日の予報が前の日の 11 時の発表なら、今日の見込みは言わない
+    expect(input({ todayFc: fc(0, 16, { issuedAt: "2026-12-13T11:00:00+09:00" }) }).todayFc).toMatchObject({ d: null, why: expect.stringContaining("予報の発表が古い") });
+    expect(input({ todayFc: fc(0, 16, { issuedAt: "2026-12-14T05:00:00+09:00" }) }).todayFc!.d).toBe(1.6);
   });
   it("何の最高か（再レビュー 3 回目 必須 2、12/24 札）：18 時で出そろったとするのは気象庁のその時点の最高だけ。10 分ごと・毎正時の極値は夕方も下限", () => {
     const fcs = { todayFc: fc(0, 15), tomorrowFc: fc(1, 18) };

@@ -26,6 +26,10 @@
 //     18 時で出そろったとするのは running（と day）だけ。sampled は夕方も下限のままなので、今日と明日のつなぎを分からないにする
 //     （高知 1 年で、毎正時の値を出そろったとすると誤りが 10 日、うち「下がりました」が 8 日。running なら 0 日）。
 //     昨日までの観測は day だけを数える（0 時の締めの前の昨日の値は下限なので、そこのつなぎは分からない）。予報は day でなければ断る。
+//   予報の古さ（再レビュー 3 回目の勧め、12/24）：予報は、いまの時刻までに出ているはずのいちばん新しい定時の発表（府県天気予報の
+//     5・11・17 時、猶予 1 時間。発表が届かない見張りと同じ線 shared/forecastSchedule.ts）か、それより新しいものだけを使う。
+//     古い・発表の時刻が無い予報は、その日の値が無いのと同じ（今日・明日のつなぎは分からない）。10 日前の予報で「明日も上がる見込み」と言わない。
+//     時刻は時（hour）までしか持たないので、猶予は時の切りの良い所で数える（17 時の発表を求めるのは 18 時から）。
 //   速報・確定前の印：その日の値の provisional を、つなぎの前の側・後の側に分けて写す。
 //   日付の確かめ（必須 3）：今日の観測・今日の予報は基準日、明日の予報は基準日の次の日でなければ断る。
 //   今日と明日の予報の発表が違えば（issuedAt、17 時の発表には今日が無い）、今日→明日のつなぎは分からない。どちらかの発表の時刻が無いときも分からない。
@@ -33,6 +37,7 @@
 //   値が数でない（NaN・無限大）は、その日の値が無いのと同じ。桁の印と値が合わない（14.4 に 1℃ 単位）は断る。
 //   断る：基準日の形が違う・暦に無い日（2 月 30 日など）、同じ日の観測が 2 つ、時刻が 0〜23 でない、観測の時刻が今より先、上の日付と桁。断ったら flowSayOf にも渡さない（呼ぶ側は言わない）。
 import { addDays, isDay } from "../dates";
+import { FORECAST_GRACE_MS, FORECAST_SCHEDULE } from "../forecastSchedule";
 import { roundJma } from "../numbers";
 import { FLOW_LOOKBACK, type FlowEdge, type FlowItem, type FlowSayInput, TODAY_SETTLED_HOUR } from "./dayFlow";
 import type { TodayMaxHeld } from "./todayMaxHeld";
@@ -118,7 +123,15 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
     const from = addDays(to, -1);
     past.push(flowEdgeOf(obs(from), obs(to), from, to, "observed"));
   }
-  const fc = (d: FlowDay | undefined) => (d == null || d.how === "forecast" ? d : { ...d, v: null, why: "予報でない" });
+  const due = dueIssueMs(b, s.hour);
+  const fc = (d: FlowDay | undefined): FlowDay | undefined => {
+    if (d == null) return d;
+    if (d.how !== "forecast") return { ...d, v: null, why: "予報でない" };
+    const t = d.issuedAt == null ? NaN : Date.parse(d.issuedAt);
+    if (!Number.isFinite(t)) return { ...d, v: null, why: "予報の発表の時刻が無い（古さを確かめられない）" };
+    if (t < due) return { ...d, v: null, why: `予報の発表が古い（${new Date(due + 9 * 3600_000).toISOString().slice(0, 13).replace("T", " ")} 時の定時の発表より前）` };
+    return d;
+  };
   const today = s.today && s.today.how !== "observed" ? { ...s.today, v: null, why: "今日の値が観測でない" } : s.today;
   // 出そろったかは観測の時刻で決める（最高だけ）。時計が過ぎたのに観測がそろわない夕方は、今日のつなぎを分からないにする
   // 出そろったとするのは、気象庁のその時点の最高（running）か日の値だけ。10 分ごと・毎正時の値の極値（sampled）は夕方も下限（必須 2）
@@ -144,6 +157,14 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
     todayHeld: s.todayHeld,
   };
   return { status: "ok", input };
+}
+
+/** いまの時刻（基準日の hour 時）までに出ているはずの、いちばん新しい府県天気予報の定時の発表の時刻（ミリ秒）。猶予を過ぎた回だけ数える。 */
+export function dueIssueMs(baseDate: string, hour: number): number {
+  const midnight = Date.parse(`${baseDate}T00:00:00+09:00`);
+  const now = midnight + hour * 3600_000;
+  const times = [-1, 0].flatMap((k) => FORECAST_SCHEDULE.VPFD51.map((h) => midnight + (k * 24 + h) * 3600_000));
+  return Math.max(...times.filter((t) => t + FORECAST_GRACE_MS <= now));
 }
 
 /** 夕方に今日の観測がそろっていないときの今日→明日：今日の観測と比べられないので分からない（予報どうしに戻さない）。 */

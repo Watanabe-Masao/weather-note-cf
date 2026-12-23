@@ -30,7 +30,7 @@ const FOLDERS: readonly [RegExp, Place][] = [
 const FACT = new Set([
   "airDay", "airQuality", "airSchedule", "airStandards", "airUsual", "amedasWeather", "availability", "brightness", "budgets", "calendar", "closing",
   "conditions", "confidence", "corrections", "dates", "dayKinds", "dayParts", "dayWeather", "declination", "facts", "feel", "fixed", "forecastChanges",
-  "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastShiromatz", "forecastTypes", "forecastXml", "frost",
+  "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastSchedule", "forecastShiromatz", "forecastTypes", "forecastXml", "frost",
   "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "longestRun", "monthForecast",
   "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "popDay", "prevYear", "provisionalNote", "radar",
   "rainAsOf", "rainNow", "recent", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonWalk", "sky", "skyAngle",
