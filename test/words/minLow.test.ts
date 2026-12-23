@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { dayValueClaim } from "../../shared/claims/day";
+import { keyed } from "../../shared/claims/keyText";
 import { periodLowDiffClaim, seasonLowFrame } from "../../shared/claims/periodLow";
 import type { Claim } from "../../shared/claims/types";
 import type { WeatherRow } from "../../shared/types";
@@ -25,7 +26,7 @@ const period = (mins: (number | null)[], o: (d: string) => Partial<WeatherRow> =
 /** 12/1〜12/16 の最低（いちばん低いのは 12/9 の 1.2）。 */
 const WINTER = [5, 4.1, 3, 6, 2.5, 3.3, 4, 2, 1.2, 3, 4, 5, 2.2, 3.1, 1.9, 2.4];
 const GAP = WINTER.map((v, i) => (i === 3 ? null : v));
-const mk = (target: WeatherRow, days: AggDay[]): MinLowInput => ({ claim: periodLowDiffClaim({ target: dayValueClaim(target, P, "min"), place: P, days, now: "2027-08-01T09:00" }) });
+const mk = (target: WeatherRow, days: AggDay[]): MinLowInput => keyed(periodLowDiffClaim({ target: dayValueClaim(target, P, "min"), place: P, days, now: "2027-08-01T09:00" }));
 /** 対象の日の前の日までの季節の日々を、毎日同じ値で。 */
 const flat = (target: string, v: number): AggDay[] => {
   const f = seasonLowFrame(target);
@@ -54,7 +55,7 @@ const POS: Record<string, { in: () => MinLowInput; text: string }> = {
   "temp.min.yesterday.toRecord.atLeast": { in: () => yday(1.8, GAP), text: "昨日の最低気温は、今冬のいちばん低い最低気温まで少なくとも 0.6℃ ありました" },
   "temp.min.yesterday.lowestOfChecked": { in: () => yday(0.8, GAP), text: "昨日の最低気温は、今冬の確かめられた日の中でいちばん低い値でした" },
 };
-const tamper = (i: MinLowInput, f: (c: Claim) => Claim): MinLowInput => ({ claim: f(i.claim) });
+const tamper = (i: MinLowInput, f: (c: Claim) => Claim): MinLowInput => keyed(f(i.claim));
 const key = (i: MinLowInput, k: Record<string, unknown>) => tamper(i, (c) => ({ ...c, key: { ...c.key, ...k } as Claim["key"] }));
 /** 同じ組を夏に移す（対象の日と期間だけ。値・程度・根拠はそのまま）。 */
 const summer = (i: MinLowInput, today: boolean) => {
@@ -163,7 +164,7 @@ describe("R6-03 その時点で言えること（基準日・観測の時刻・�
   const fetched = (d: string) => Date.parse(`${addDays(d, 1)}T01:00:00+09:00`);
   const winter = (until: string): AggDay[] => daysBetween("2026-12-01", until).map((d, i) => ({ date: d, row: row(d, [...WINTER, 3][i]!), fixed: true, fetchedAt: fetched(d) }));
   const say = (target: WeatherRow, days: AggDay[], base: string, now: string) => {
-    const r = sayOneOf(ALL, MIN_LOW_BY_ID, { claim: periodLowDiffClaim({ target: dayValueClaim(target, P, "min"), place: P, days, now }) }, { baseDate: base });
+    const r = sayOneOf(ALL, MIN_LOW_BY_ID, keyed(periodLowDiffClaim({ target: dayValueClaim(target, P, "min"), place: P, days, now })), { baseDate: base });
     return r.kind === "accepted" ? r.wordId : null;
   };
   const today = (v: number, upTo: number) => ({ ...row(TODAY, v), type: "forecast", observed: { upTo, min: { n: upTo } } }) as unknown as WeatherRow;

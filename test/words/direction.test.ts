@@ -1,11 +1,8 @@
 // 依存の向き（言葉の成立条件の共通仕様 第 3 版 1 章、判断 1 の条件）。
 //   逆向き：事実と保証の正本（shared/wpe・shared/claims・shared/x1）は、言葉の層（shared/words）を、型も値も、間接にも読まない。
-//   言葉の向き：shared/words が実行時に読むファイルの閉包（間接を含む）に入ってよい正本（shared/wpe・claims・x1）のファイルは、
-//     下の許す一覧だけ（R8-03、12/18 渡辺さん「許す一覧にし、op.ts は今は許す」）。期間の集計の入口（publicPeriod）・
-//     期間との比べの主張（claims/periodLow）・演算の実行（wpe/registry・wpe/ops/）・系列や区間の平均の部品は入れない（R6-06・R7-01・R7-02）。
-//     型だけの読み込みはよい。X1 の計算（x1/question・x1/claim）は 12/23 に外した：比べの状態は shared/x1/state.ts が作り、言葉は受け取るだけ。
-//     op.ts は日付の確かめ validDay（claims/period・plan が読む）のために許す。validDay を dates へ移すと
-//     全演算の指紋が変わるので、op.ts を次に触るときにまとめて移し、一覧から外す。
+//   言葉の向き：shared/words が実行時に読むファイルの閉包（間接を含む）に、正本（shared/wpe・claims・x1）のファイルは 1 つも入らない。
+//     型だけの読み込みはよい。R8-03（12/18）の許す一覧は、12/23 に空にした（渡辺さん「ロジックは言葉に依存しない」を受けて、op.ts も含めて全部外した）：
+//     比べの状態は shared/x1/state.ts、主張の鍵の文字は shared/claims/keyText.ts が作り、言葉は受け取るだけ。
 //   外のパッケージ：shared が読むパッケージは決まった一覧だけ（R8-02：パスの別名は external に入るので、ここで見つける）。
 // 読み方は正規表現でなく構文木（test/structure/graph.ts の analyzeFile：rolldown の parseAst）。
 //   runtime … ふつうの import・export … from・export *・副作用だけの import・import("…")
@@ -18,17 +15,8 @@ import { sourceFiles } from "../wpe/calcSites";
 
 const WORDS = /^shared\/words\//;
 const SOURCES = /^shared\/(wpe|claims|x1)\//;
-/** 言葉の層の実行時の閉包に入ってよい正本のファイル（R8-03）。足すときは、そのファイルが演算の実行・集計・系列を作る部品を読まないことを確かめる。 */
-export const WORDS_MAY_REACH = [
-  "shared/claims/period.ts", // claimKeyText（主張の鍵の文字）
-  "shared/claims/plan.ts",
-  "shared/claims/rules.ts",
-  "shared/claims/types.ts",
-  "shared/wpe/ledger.ts",
-  "shared/wpe/op.ts", // validDay のため（今は許す。上の説明）
-  "shared/wpe/types.ts",
-  "shared/wpe/vars.ts",
-];
+/** 言葉の層の実行時の閉包に入ってよい正本のファイル（R8-03）。空のまま保つ：足さずに、正本の側で答えを作って渡す。 */
+export const WORDS_MAY_REACH: readonly string[] = [];
 /** shared が読んでよい外のパッケージ（R8-02）。 */
 const SHARED_PACKAGES = ["astronomy-engine"];
 
@@ -65,6 +53,9 @@ describe("言葉の層の依存の向き（構文木で、間接も含めて）"
   });
   it("正本（shared/wpe・shared/claims・shared/x1）は shared/words を型も値も間接にも読まない", () => {
     expect(reverseViolations(g)).toEqual([]);
+  });
+  it("許す一覧は空（12/23。例外を足して通さない）", () => {
+    expect(WORDS_MAY_REACH).toEqual([]);
   });
   it("shared/words の実行時の閉包に入る正本のファイルは、許す一覧だけ（R7-01・R7-02・R8-03）", () => {
     expect(wordsViolations(g)).toEqual([]);
