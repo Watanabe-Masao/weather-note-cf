@@ -15,7 +15,8 @@ import type { Said } from "../shared/said";
 import * as words from "../shared/words/airSummary";
 
 export { type AirDay, airDay, measuredMean, overShown } from "../shared/claims/airSummary";
-export { camsWord } from "../shared/words/airSummary";
+export { AIR_STEPS, airStepOf } from "../shared/claims/airSummary";
+export { airStepSaid, camsWord } from "../shared/words/airSummary";
 
 /** 環境省の PM2.5 の環境基準（1日平均、µg/m³ 以下）と、注意喚起の暫定的な指針（1日平均がこれを超えるとき）。正本は shared/airStandards.ts（P1c-1）。 */
 export const PM25_STANDARD = AIR_STANDARDS.pm25.dayMean;

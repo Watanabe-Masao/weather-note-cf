@@ -62,6 +62,11 @@ export function hourSpansOf(hours: readonly number[]): HourSpan[] {
   }
   return spans;
 }
+/** ふだんと比べた 5 段の名前（usualLevel の 0〜4 の順）。 */
+export const AIR_STEPS = ["few", "usual", "bitMany", "many", "veryMany"] as const;
+/** 1 マスの段：5 段か、値が無い（noValue）・ふだんが無くて比べられない（noBasis）。 */
+export type AirStep = (typeof AIR_STEPS)[number] | "noValue" | "noBasis";
+export const airStepOf = (level: number | null): AirStep => (level == null ? "noBasis" : (AIR_STEPS[level] ?? "noValue"));
 /** ふだんより多い（ふだんの 90% を超える＝段 3 以上）か。ふだんが無ければ false。 */
 export const isMany = (v: number | null | undefined, usual: UsualItem | null | undefined): boolean => (usualLevel(v, usual) ?? 0) >= MANY;
 /** 黄砂がふだんより多い時。 */

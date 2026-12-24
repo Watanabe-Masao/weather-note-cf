@@ -6,19 +6,18 @@
 import { type PointerEvent, useRef, useState } from "react";
 import { camsRows, fmt, type HeatRow, lastHour, measuredRows, notes, VIS_WORDS, visibilityRow, visLevel } from "../airBreakdown";
 import type { WeatherRow } from "../../shared/types";
-import { camsWord, measuredMissing } from "../airSummary";
+import { AIR_STEPS, airStepOf, airStepSaid, camsWord, measuredMissing } from "../airSummary";
 import type { AirResponse, MeasuredResponse } from "../../shared/airQuality";
-import { USUAL_WORDS, usualLevel } from "../../shared/airUsual";
+import { usualLevel } from "../../shared/airUsual";
 import { Button, Slider } from "./kit";
 import { ModalSheet } from "./ModalSheet";
 import { SaidText } from "./SaidText";
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 const lvClass = (lv: number | null) => (lv == null ? "nu" : lv < 0 ? "na" : `l${lv}`);
-const lvWord = (lv: number | null) => (lv == null ? "比べられない" : lv < 0 ? "値なし" : USUAL_WORDS[lv]);
 /** 行の色の段：ふだんと比べた5段か、視程は気象庁の見通しの区分。 */
 const levelOf = (r: HeatRow, v: number | null) => (r.scale === "vis" ? visLevel(v) : usualLevel(v, r.usual));
-const wordOf = (r: HeatRow, lv: number | null) => (r.scale === "vis" ? (lv != null && lv > 0 ? VIS_WORDS[lv] : "値なし") : lvWord(lv));
+const wordOf = (r: HeatRow, lv: number | null) => (r.scale === "vis" ? (lv != null && lv > 0 ? VIS_WORDS[lv] : "値なし") : <SaidText said={airStepSaid(airStepOf(lv))} />);
 
 function Rows({ rows, sel, onPick }: { rows: HeatRow[]; sel: number; onPick: (h: number) => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -118,10 +117,10 @@ export function AirBreakdownSheet({
           と比べた多さです。Weather Note の集計で、環境省の基準とは別です。列を押すと、その時刻の値が下に出ます。
         </p>
         <div className="ahm-legend">
-          {USUAL_WORDS.map((w, i) => (
-            <span key={w}>
+          {AIR_STEPS.map((step, i) => (
+            <span key={step}>
               <i className={`ahm-c l${i}`} />
-              {w}
+              <SaidText said={airStepSaid(step)} />
             </span>
           ))}
           <span>
