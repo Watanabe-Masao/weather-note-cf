@@ -19,5 +19,5 @@ export interface CardFacts {
   /** 今日から先の、気象庁の予報（同じく空のことがある）。 */
   ahead: readonly OfficialDay[];
 }
-/** 札 1 枚を作る関数。言えることが無ければ null。 */
+/** 札 1 枚を作る関数。言えることが無い・札に出す線を越えないときは null（ほかの札との並びや枚数は、ここでなく札選びが決める）。 */
 export type CardMaker = (facts: CardFacts) => SaidCard | null;

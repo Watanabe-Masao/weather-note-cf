@@ -310,6 +310,8 @@ const NEAR = /(ほとんど|だいたい|おおむね|あまり|たいして|さ
 export const isLog = (v: Visit) => v.up.some((u) => u.type === "ThrowStatement" || (u.type === "CallExpression" && /^console\./.test(nameOf(u.callee))));
 /** 言葉の答えの欄。 */
 const ANSWER = new Set(["bindings", "wordId", "text", "forms"]);
+/** 札選びが見てはいけない欄：言葉の答えの中身と、札の名前のほかの欄（shared/cardWire.ts）。 */
+const CARD_INSIDE = new Set([...ANSWER, "main", "more", "basis", "figure"]);
 /** この場所で「言葉の答え」とみる欄。text・forms はよくある名前なので、言葉の層を読むファイルだけで見る。 */
 const answerFields = (w: World, f: string) => {
   const words = is(f, "words") || w.graph.edges.some((e) => e.from === f && is(e.to, "words"));
@@ -399,9 +401,9 @@ export const RULES: readonly Rule[] = [
   },
   {
     id: "place.readsWords",
-    says: "言葉の層を読むのは、画面・札選び・Worker の札・使う人への知らせの置き場だけ（状態・WPE・事実・取得は型でも読まない）",
+    says: "言葉の層を読むのは、画面・Worker の札・使う人への知らせの置き場だけ（状態・WPE・札選び・事実・取得は型でも読まない）",
     status: "decided",
-    find: (w) => edges(w, (e) => is(e.to, "words") && !e.from.startsWith("src/") && !is(e.from, "words", "select", "card", "notice")),
+    find: (w) => edges(w, (e) => is(e.to, "words") && !e.from.startsWith("src/") && !is(e.from, "words", "card", "notice")),
   },
   {
     id: "place.readsState",
@@ -418,9 +420,9 @@ export const RULES: readonly Rule[] = [
   { id: "clock", says: "言葉・状態・重さ・札選び・Worker の札は時計を読まない（今の時刻は呼ぶ側から受け取る）", status: "decided", find: (w) => at(w, "words", "state", "weight", "select", "card", "notice").flatMap((f) => readsClock(w, f)) },
   {
     id: "select.byText",
-    says: "札選びは、言葉の答えの中身（文・id・差し込み）を見ない",
+    says: "札選びは札の名前だけを見る（言葉の答えの中身も、札の文・根拠・図も見ない）",
     status: "decided",
-    find: (w) => each(w, at(w, "select"), (v, f) => (inType(v) ? null : v.node.type === "Literal" && ANSWER.has(String(v.node.value)) && as(v.up[0]).type !== "MemberExpression" ? `欄の名前 ${String(v.node.value)}` : v.node.type === "MemberExpression" && ANSWER.has(lastName(v.node)) ? code(w, f, v.node) : v.node.type === "ObjectPattern" && (v.node.properties as Node[]).some((p) => ANSWER.has(nameOf(p.key))) ? code(w, f, v.node) : null)),
+    find: (w) => each(w, at(w, "select"), (v, f) => (inType(v) ? null : v.node.type === "Literal" && CARD_INSIDE.has(String(v.node.value)) && as(v.up[0]).type !== "MemberExpression" ? `欄の名前 ${String(v.node.value)}` : v.node.type === "MemberExpression" && CARD_INSIDE.has(lastName(v.node)) ? code(w, f, v.node) : v.node.type === "ObjectPattern" && (v.node.properties as Node[]).some((p) => CARD_INSIDE.has(nameOf(p.key))) ? code(w, f, v.node) : null)),
   },
   {
     id: "state.readsWords",
@@ -478,7 +480,7 @@ export const RULES: readonly Rule[] = [
     status: "draft",
     find: weightShape,
   },
-  { id: "card.ledger", says: "札のファイルは 1 枚ぶんで、入れる文は札の台帳（TODAY_CARDS）でその札に書いた言葉だけ。一覧（today.ts）は札の関数を並べるだけ", status: "draft", find: cardLedger },
+  { id: "card.ledger", says: "札のファイルは 1 枚ぶんで（1 枚に 1 つ）、入れる文は札の台帳（TODAY_CARDS）でその札に書いた言葉だけ。一覧（today.ts）は札の関数を 1 度ずつ並べるだけ", status: "draft", find: cardLedger },
   { id: "card.route", says: "札の道は 1 本：Worker は出口の答えをそのまま返し、端末は受け口 1 つで受け、描く部品 1 つが 1 字も変えずに描く（受け口・描く部品・出口は決めた全文のとおり）", status: "draft", find: cardRoute },
   { id: "worker.sentence", says: "Worker の取得と知らせは、向きや大小を言う文を持たない（札の文は言葉の層から受け取る）", status: "decided", find: (w) => each(w, at(w, "server"), (v) => { const t = textOf(v); return t != null && SAYS.test(t) && !isLog(v) ? `「${t.trim().slice(0, 60)}」` : null; }) },
   {

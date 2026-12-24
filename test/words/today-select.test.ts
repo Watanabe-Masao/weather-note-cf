@@ -1,18 +1,14 @@
 // 今日の札の決まり（shared/todaySelect.ts）。12/22 渡辺さん「おすすめで」の 4 つ：
-// 同じ項目は先の 1 枚／順は 急ぎ・出来事・記録に近い・ふつうから外れる・比べ・暦／何もない日は quiet／「このあと」は入れない。
+// 同じ項目は先の 1 枚／順は 急ぎ・出来事・記録に近い・ふつうから外れる・比べ・暦／上限は 2 枚／「このあと」は入れない。
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type CardEntry, type Candidate, STORY_ORDER, TODAY_CARDS, TODAY_MAX_CARDS, type TodayCardId, selectToday } from "../../shared/todaySelect";
-import { say } from "../../shared/said";
-import type { WordResult } from "../../shared/words/rule";
+import { type CardEntry, STORY_ORDER, TODAY_CARDS, TODAY_MAX_CARDS, type TodayCardId, selectToday } from "../../shared/todaySelect";
 import { ALWAYS_SAID } from "../layers/rules";
 import { layerScope } from "../layers/scope";
 import { appGraph } from "../structure/graph";
 
-const said = (id: string): WordResult => ({ kind: "accepted", wordId: id, version: 1, step: 0, said: say`札`, text: id, form: "observed", bindings: {}, evidence: [], tried: [id] });
-const silent: WordResult = { kind: "suppressed", tried: [], verdicts: {}, reason: "test" };
-const on = (card: TodayCardId, shown = true): Candidate => ({ card, result: said(card), shown });
-const ids = (s: { picked: readonly Candidate<string>[] }) => s.picked.map((c) => c.card);
+const on = (card: TodayCardId) => ({ card });
+const ids = (s: { picked: readonly { card: string }[] }) => s.picked.map((c) => c.card);
 
 describe("今日の札の決まり", () => {
   it("TS1 台帳：id は重ならず、種類は決まった順の中にある", () => {
@@ -22,11 +18,10 @@ describe("今日の札の決まり", () => {
     expect(TODAY_MAX_CARDS).toBe(2);
   });
 
-  it("TS2 候補が無い日・どれも成り立たない日は quiet", () => {
-    expect(selectToday([])).toEqual({ picked: [], dropped: [], quiet: true });
-    const s = selectToday([{ card: "rainDry", result: silent, shown: true }, on("minLow", false)]);
-    expect(s.quiet).toBe(true);
-    expect(s.dropped).toEqual([{ card: "rainDry", why: "not-said" }, { card: "minLow", why: "below-line" }]);
+  it("TS2 作れた札が無い日は、1 枚も出さない。選んだ札は、渡した物のまま返す", () => {
+    expect(selectToday([])).toEqual({ picked: [], dropped: [] });
+    const c = { card: "minLow", main: "文" };
+    expect(selectToday([c]).picked[0]).toBe(c);
   });
 
   it("TS3 渡す順に依らず、話の種類の順で選ぶ", () => {
@@ -49,10 +44,6 @@ describe("今日の札の決まり", () => {
 
   it("TS6 同じ項目で外れた札があっても、空いた枠は別の項目で埋まる", () => {
     expect(ids(selectToday([on("seasonTemp"), on("lastYearMax"), on("solstice")]))).toEqual(["lastYearMax", "solstice"]);
-  });
-
-  it("TS7 線を越えない札は、同じ項目の後の札を止めない", () => {
-    expect(ids(selectToday([on("lastYearMax", false), on("seasonTemp")]))).toEqual(["seasonTemp"]);
   });
 
   it("TS8 全部成り立つ日でも 2 枚", () => {
@@ -78,15 +69,30 @@ describe("今日の札の決まり", () => {
 
   it("TS9 急ぎは上限に数えず先頭、同じ項目の後の札を止める", () => {
     const ledger: CardEntry[] = [{ id: "gale", kind: "urgent", item: "wind", words: [] }, ...TODAY_CARDS, { id: "windy", kind: "compare", item: "wind", words: [] }];
-    const c = (card: string): Candidate<string> => ({ card, result: said(card), shown: true });
+    const c = (card: string) => ({ card });
     const s = selectToday([c("windy"), c("minLow"), c("gale"), c("rainDry")], ledger);
     expect(ids(s)).toEqual(["gale", "rainDry", "minLow"]);
     expect(s.dropped).toEqual([{ card: "windy", why: "same-item" }]);
   });
 
-  it("TS10 台帳に無い札・同じ札の 2 回は落とす", () => {
-    expect(() => selectToday([{ card: "nope" as TodayCardId, result: said("x"), shown: true }])).toThrow(/台帳に無い/);
-    expect(() => selectToday([on("minLow"), on("minLow")])).toThrow(/2 回/);
+  it("TS10 台帳に無い札・2 度目の同じ札は、その札だけ外す（ほかの札は出る）。急ぎの札でも 2 度は出さない", () => {
+    const first = { card: "minLow", n: 1 };
+    const s = selectToday([{ card: "nope", n: 0 }, first, { card: "minLow", n: 2 }, { card: "solstice", n: 3 }]);
+    expect(s.picked).toEqual([first, { card: "solstice", n: 3 }]);
+    expect(s.dropped).toEqual([{ card: "minLow", why: "twice" }, { card: "nope", why: "not-listed" }]);
+    const gale: CardEntry[] = [{ id: "gale", kind: "urgent", item: "wind", words: [] }];
+    expect(ids(selectToday([{ card: "gale" }, { card: "gale" }], gale))).toEqual(["gale"]);
+  });
+
+  it("TS13 どの組み合わせでも（台帳の札の 512 通り）、項目は重ならず、2 枚まで、外れた札にはわけがある", () => {
+    for (let bits = 0; bits < 2 ** TODAY_CARDS.length; bits++) {
+      const made = TODAY_CARDS.filter((_, i) => bits & (1 << i)).map((e) => on(e.id));
+      const s = selectToday([...made].reverse());
+      const items = s.picked.map((c) => TODAY_CARDS.find((e) => e.id === c.card)!.item);
+      expect(new Set(items).size).toBe(items.length);
+      expect(s.picked.length).toBe(Math.min(TODAY_MAX_CARDS, new Set(made.map((c) => TODAY_CARDS.find((e) => e.id === c.card)!.item)).size));
+      expect([...ids(s), ...s.dropped.map((d) => d.card)].sort()).toEqual(made.map((c) => c.card).sort());
+    }
   });
 });
 

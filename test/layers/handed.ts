@@ -203,13 +203,16 @@ function cardList(w: World): Found[] {
   if (!m) return bad(`札の関数を並べる形ではない：${body.slice(0, 90)}`);
   const made = m[1]!.split(", ").filter(Boolean);
   return [
+    ...made.filter((x, i) => made.indexOf(x) !== i).flatMap((x) => bad(`同じ札 ${x} を 2 度並べる`)),
     ...made.filter((x) => !from.has(x)).flatMap((x) => bad(`札のファイルから読んでいない ${x} を並べる`)),
     ...[...from].filter(([, to]) => placeOf(to) !== "card" || [CARD_SHAPE, CARD_LIST].includes(to)).flatMap(([name, to]) => bad(`札のファイルでない ${to} の ${name || "全部"} を読む`)),
   ];
 }
-/** 札のファイルは 1 枚ぶんで、使う言葉は札の台帳でその札に書いた物だけ。別の札の答えを読んで、名前を付け替えることもしない。 */
+/** 札のファイルは 1 枚ぶんで（一覧に、同じ札のファイルを 2 つ並べない）、使う言葉は札の台帳でその札に書いた物だけ。別の札の答えを読んで、名前を付け替えることもしない。 */
 export function cardLedger(w: World): Found[] {
   const shape = w.visits(CARD_SHAPE).filter((v) => as(v.up[0]).type === "Program" && !/^TS|^ImportDecl/.test(v.node.type ?? "") && !(v.node.type === "ExportNamedDeclaration" && (v.node.exportKind === "type" || /^TS/.test(as(v.node.declaration).type ?? ""))));
+  const listed = new Set(reads(w, CARD_LIST).map(([, to]) => to));
+  const taken = new Map<string, string>();
   const cardFiles = w.files(/^worker\/src\/cards\//).filter((f) => ![CARD_SHAPE, CARD_LIST].includes(f)).flatMap((f) => {
     const others = reads(w, f).filter(([, to]) => placeOf(to) === "card");
     if (others.length) return others.map(([line, to]) => ({ file: f, line, what: `別の札のファイルを読む：${to}` }));
@@ -218,6 +221,9 @@ export function cardLedger(w: World): Found[] {
     const words = reads(w, f).filter(([, to]) => placeOf(to) === "words");
     if (ids.length > 1) return [{ file: f, line: 0, what: `1 つのファイルに札が ${ids.length} 枚：${ids.join("・")}` }];
     if (!ids.length) return words.map(([line, to]) => ({ file: f, line, what: `どの札の文か分からない：${to}` }));
+    const twin = listed.has(f) ? taken.get(ids[0]!) : undefined;
+    if (twin) return [{ file: f, line: 0, what: `札 ${ids[0]} のファイルを 2 つ並べる：${twin}` }];
+    if (listed.has(f)) taken.set(ids[0]!, f);
     const mine: readonly string[] = TODAY_CARDS.find((c) => c.id === ids[0])?.words ?? [];
     return words.filter(([, to]) => !mine.includes(to)).map(([line, to]) => ({ file: f, line, what: `札 ${ids[0]} に、別の札の文を入れる：${to}` }));
   });
@@ -236,7 +242,7 @@ export const SAID_TEXT = "src/ui/SaidText.tsx";
 const RECEIVER_TEXT = `import type { CardWire, SaidCard } from "../../shared/cardWire"; import { heardPlotted } from "../../shared/plotted"; import { heard } from "../../shared/said"; import { TODAY_CARDS } from "../../shared/todaySelect"; import { fetchJson } from "./fetchJson"; export async function todayCards(today: string, station: string, fetcher?: typeof fetch): Promise<SaidCard[]> { const got = await fetchJson<CardWire>(\`/api/today-cards?station=\${station}\`, fetcher); if (got.day !== today || got.station !== station) return []; return got.cards.flatMap((c) => { const known = TODAY_CARDS.find((x) => x.id === c.card); return known ? [{ card: known.id, main: heard(c.main), more: c.more.map((s) => heard(s)), basis: c.basis.map((s) => heard(s)), figure: c.figure === null ? null : heardPlotted(c.figure) }] : []; }); }`;
 /** 札の出口。札や文を足す・落とす・切る・取り置かせる、落ちた札を黙って消す、のどれも通さない。 */
 const DOOR = "worker/src/cardDoor.ts";
-const DOOR_TEXT = `import type { CardWire } from "../../shared/cardWire"; import { readPlotted } from "../../shared/plotted"; import { readSaid } from "../../shared/said"; import { TODAY_CARDS } from "../../shared/todaySelect"; import type { CardFacts, CardMaker, SaidCard } from "./cards/card"; import { todayCards } from "./cards/today"; const IDS: ReadonlySet<string> = new Set(TODAY_CARDS.map((c) => c.id)); export const wireOf = (c: SaidCard): CardWire["cards"][number] => { if (!IDS.has(c.card)) throw new TypeError("札の台帳に無い札"); return { card: c.card, main: readSaid(c.main), more: c.more.map((s) => readSaid(s)), basis: c.basis.map((s) => readSaid(s)), figure: c.figure === null ? null : readPlotted(c.figure) }; }; export const wiresOf = (facts: CardFacts, makers: readonly CardMaker[], failed: (why: string) => void): CardWire["cards"] => makers.flatMap((make) => { try { const c = make(facts); return c === null ? [] : [wireOf(c)]; } catch (e) { failed(String(e)); return []; } }); export const cardReply = (facts: CardFacts, failed: (why: string) => void): Response => Response.json({ day: facts.today, station: facts.station, cards: wiresOf(facts, todayCards, failed) } satisfies CardWire, { headers: { "cache-control": "no-store" } });`;
+const DOOR_TEXT = `import type { CardWire } from "../../shared/cardWire"; import { readPlotted } from "../../shared/plotted"; import { readSaid } from "../../shared/said"; import { selectToday, TODAY_CARDS } from "../../shared/todaySelect"; import type { CardFacts, CardMaker, SaidCard } from "./cards/card"; import { todayCards } from "./cards/today"; const IDS: ReadonlySet<string> = new Set(TODAY_CARDS.map((c) => c.id)); export const wireOf = (c: SaidCard): CardWire["cards"][number] => { if (!IDS.has(c.card)) throw new TypeError("札の台帳に無い札"); return { card: c.card, main: readSaid(c.main), more: c.more.map((s) => readSaid(s)), basis: c.basis.map((s) => readSaid(s)), figure: c.figure === null ? null : readPlotted(c.figure) }; }; export const wiresOf = (facts: CardFacts, makers: readonly CardMaker[], failed: (why: string) => void): CardWire["cards"] => { const made = makers.flatMap((make) => { try { const c = make(facts); return c === null ? [] : [wireOf(c)]; } catch (e) { failed(String(e)); return []; } }); return [...selectToday(made).picked]; }; export const cardReply = (facts: CardFacts, failed: (why: string) => void): Response => Response.json({ day: facts.today, station: facts.station, cards: wiresOf(facts, todayCards, failed) } satisfies CardWire, { headers: { "cache-control": "no-store" } });`;
 const SAID_TEXT_TEXT = `import { readSaid, type Said } from "../../shared/said"; export const SaidText = ({ said, strong = false }: { said: Said; strong?: boolean }) => ( <>{strong ? readSaid(said).split(/(\\d+(?:\\.\\d+)?)/).map((t, i) => (i % 2 === 1 ? <b key={i}>{t}</b> : t)) : readSaid(said)}</> );`;
 /** 必須 4：札の道は 1 本。道の名前を書くのは index.ts（出口の答えをそのまま返す）と端末の受け口だけで、受け口・描く部品・出口は決めた全文のとおり。 */
 export function cardRoute(w: World): Found[] {
