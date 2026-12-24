@@ -3,7 +3,9 @@
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { solsticeClaimOf } from "../../shared/claims/solstice";
+import { shiftsOf, solsticeClaimOf } from "../../shared/claims/solstice";
+import { type Said, say } from "../../shared/said";
+import { shiftCells, sunFigureSaid } from "../../shared/words/solstice";
 import { clockOf } from "../../shared/dayParts";
 import { FIGURE } from "../../src/design/figure";
 import { SunSplit, SunTurn } from "../../src/ui/todayAnswer/sunCards";
@@ -21,9 +23,10 @@ function turnOf(today: string) {
       days,
       today,
       solstice: c.solstice.date,
-      setTurn: { date: c.setTurn.date, minute: c.setTurn.shown.minute },
-      riseTurn: { date: c.riseTurn.date, minute: c.riseTurn.shown.minute },
-      riseFlat: { from: c.marks.riseFlatFrom, to: c.marks.riseFlatTo },
+      setTurn: c.setTurn.date,
+      riseTurn: c.riseTurn.date,
+      riseFlat: c.turns.riseFlat,
+      said: sunFigureSaid(c),
       color: "#f5c865",
       label: "x",
     }),
@@ -64,9 +67,11 @@ describe("谷の曲線 2 本", () => {
   });
 });
 
+const splitHtml = (lead: Said, morning: number, evening: number, day: number) =>
+  html(createElement(SunSplit, { lead, cells: shiftCells(shiftsOf("setTurn", { from: "2026-12-05", morning, evening, day })) })).replace(/<!-- -->/g, "");
 describe("分けの 3 つ", () => {
   it("時刻の向きで言う（日の出 10 分遅く・日の入り 4 分遅く・昼の長さ 6 分短く、読み物と同じ言い方）。見出しは渡したまま", () => {
-    const s = html(createElement(SunSplit, { lead: "12/5 ごろから今日まで", morning: -10, evening: 4, day: -6 })).replace(/<!-- -->/g, "");
+    const s = splitHtml(say`12/5 ごろから今日まで`, -10, 4, -6);
     expect(s).toContain("12/5 ごろから今日まで");
     expect(count(s, 'data-dir="down"')).toBe(2);
     expect(count(s, 'data-dir="up"')).toBe(1);
@@ -75,13 +80,13 @@ describe("分けの 3 つ", () => {
     expect(s).not.toMatch(/[↑↓+−]/);
   });
   it("日の出が早くなる・日の入りが早くなる向きも言い分ける", () => {
-    const s = html(createElement(SunSplit, { lead: "x", morning: 2, evening: -1, day: 1 })).replace(/<!-- -->/g, "");
+    const s = splitHtml(say`x`, 2, -1, 1);
     expect(s).toContain("分早く");
     expect(s.split("分早く").length - 1).toBe(2);
     expect(s).toContain("分長く");
   });
   it("0 は向き無しで「変わらず」", () => {
-    const s = html(createElement(SunSplit, { lead: "x", morning: 0, evening: 0, day: 0 }));
+    const s = splitHtml(say`x`, 0, 0, 0);
     expect(count(s, 'data-dir="none"')).toBe(3);
     expect(count(s, "変わらず")).toBe(3);
   });

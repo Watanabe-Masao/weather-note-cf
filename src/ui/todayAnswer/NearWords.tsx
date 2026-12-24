@@ -23,6 +23,7 @@ import { useNearTime } from "../nearBars/nearPick";
 import { maxCardOf } from "./maxLines";
 import { minLowDates, minLowInputOf, minLowNeed, winterLineOf } from "./minLowInput";
 import { type Bead, RainBeads, Say, WarmthFlow, WinterLow } from "./nearCards";
+import { SaidText } from "../SaidText";
 import { RunTile } from "./RunCard";
 import { type RainDay, rainDaysOf } from "./rainDays";
 import { SunSplit, SunTurn } from "./sunCards";
@@ -34,10 +35,10 @@ import { useTodayCards } from "../../data/useTodayCards";
 import { monthRainDates, monthRainInputOf } from "./monthRainInput";
 import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN } from "../../../shared/words/monthRainDays";
 import { rainDryOf } from "../../../shared/claims/rainDry";
-import { solsticeClaimOf } from "../../../shared/claims/solstice";
-import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, splitOfOrigin } from "../../../shared/words/solstice";
+import { type SolsticeStage, solsticeClaimOf } from "../../../shared/claims/solstice";
+import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, sunSaid } from "../../../shared/words/solstice";
 import { ReadingSheet } from "../lazyScreens";
-import { TOJI_ENTRY_WORDS, TOJI_MINUTES, TOJI_TITLE } from "../../reading/catalog";
+import { TOJI_ENTRY_STAGES, TOJI_MINUTES, TOJI_TITLE } from "../../reading/catalog";
 import tojiThumb from "../../reading/art/toji-thumb.webp";
 import "./todayAnswer.css";
 
@@ -132,27 +133,27 @@ function monthRainCardOf(store: WeatherStore, station: string, today: string) {
   return result.kind === "accepted" ? { input, result } : null;
 }
 
-/** 朝と夕方の折り返し（冬至のころ、12/19 渡辺さん）：計算の主張から、期間の中の日だけ。主文・添える行・分けの見出しは言葉の層から。 */
+/** 朝と夕方の折り返し（冬至のころ、12/19 渡辺さん）：計算の主張から、期間の中の日だけ。文と図の字は言葉の層から。 */
 function sunCardOf(station: string, today: string) {
   const c = solsticeClaimOf(today, station);
   if (c.kind !== "ok") return null;
   const r = sayOneOf(SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, c, { baseDate: today });
-  if (r.kind !== "accepted") return null;
-  const origin = SOLSTICE_WORDS_BY_ID.get(r.wordId)!.origin;
+  const words = sunSaid(c);
+  if (r.kind !== "accepted" || !c.now || !words) return null;
   const days = c.series.filter((d) => d.date >= c.marks.figureFrom && d.date <= c.marks.figureTo);
-  return { c, wordId: r.wordId, say: r.text, note: String(r.bindings.note), lead: String(r.bindings.lead), speech: String(r.bindings.speech), split: splitOfOrigin(c, origin), days };
+  return { c, stage: c.now.stage, say: r.text, words, days };
 }
 
 /**
- * 空の読みもの「冬至」への入口（12/21）：記事が読めて（下書きの間は開発の画面だけ）、主文が記事の問いに重なる 3 つのときだけ。
+ * 空の読みもの「冬至」への入口（12/21）：記事が読めて（下書きの間は開発の画面だけ）、記事の問いに重なる 3 つの段のときだけ。
  * 記事は地点によらない仕組みの話（地点の時刻を持たない）なので、どの地点の札にも出す（S 段の書き直し）。
  */
-export const readingEntryShown = (wordId: string) => ReadingSheet != null && TOJI_ENTRY_WORDS.includes(wordId);
+export const readingEntryShown = (stage: SolsticeStage) => ReadingSheet != null && TOJI_ENTRY_STAGES.includes(stage);
 
-function SunTile({ c, wordId, say, note, lead, speech, split, days }: NonNullable<ReturnType<typeof sunCardOf>>) {
+function SunTile({ c, stage, say, words, days }: NonNullable<ReturnType<typeof sunCardOf>>) {
   const [reading, setReading] = useState(false);
   // 公開済み（catalog の TOJI_PUBLISHED）。下書きに戻すときは import.meta.env.DEV && … の字に戻す。
-  const entry = readingEntryShown(wordId);
+  const entry = readingEntryShown(stage);
   return (
     <div className="nw-tile" data-key="sun">
       <FactCard
@@ -163,17 +164,27 @@ function SunTile({ c, wordId, say, note, lead, speech, split, days }: NonNullabl
         answer={
           <span className="nw-sun-say">
             <Say text={say} />
-            <span className="nw-note">{note}</span>
+            <span className="nw-note">
+              <SaidText said={words.note} />
+            </span>
           </span>
         }
         figure={
           <span className="nw-sun-fig">
-            <SunTurn days={days} today={c.today.date} solstice={c.solstice.date} setTurn={{ date: c.setTurn.date, minute: c.setTurn.shown.minute }} riseTurn={{ date: c.riseTurn.date, minute: c.riseTurn.shown.minute }} riseFlat={{ from: c.marks.riseFlatFrom, to: c.marks.riseFlatTo }} color={DATA.sun} label="日の入りと日の出の時刻の流れ" />
-            <SunSplit lead={lead} morning={split.morning} evening={split.evening} day={split.day} />
-            <span className="sr-only">{speech}</span>
+            <SunTurn days={days} today={c.today.date} solstice={c.solstice.date} setTurn={c.setTurn.date} riseTurn={c.riseTurn.date} riseFlat={c.turns.riseFlat} said={words.figure} color={DATA.sun} label="日の入りと日の出の時刻の流れ" />
+            <SunSplit lead={words.lead} cells={words.cells} />
+            <span className="sr-only">
+              <SaidText said={words.speech} />
+            </span>
           </span>
         }
-        basis={<Lines lines={[`日の出・日の入りは計算・冬至 ${md(c.solstice.date)} ${c.solstice.at.replace(/^0/, "")}（${c.solstice.source === "naoj" ? "暦要項" : "計算"}）`]} />}
+        basis={
+          <span className="nw-lines">
+            <span>
+              <SaidText said={words.basis} />
+            </span>
+          </span>
+        }
       >
         {entry && (
           <Button kind="quiet" className="nw-read" aria-haspopup="dialog" onClick={() => setReading(true)}>

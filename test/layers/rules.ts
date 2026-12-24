@@ -58,7 +58,7 @@ export const TOOLS: Readonly<Record<string, readonly string[]>> = {
   "shared/dates.ts": ["addDays", "daysBetween", "monthOf"],
   "shared/seasonCalendar.ts": ["seasonOf", "seasonSoFarFrame"],
   "shared/usual.ts": ["USUAL_WORDS"],
-  "shared/said.ts": ["say", "sayNumber", "sayDate", "sayForm", "readSaid"], // sayForm と readSaid は台帳 rule.ts だけ（exit.keys）
+  "shared/said.ts": ["say", "sayNumber", "sayDate", "sayClock", "sayForm", "readSaid"], // sayForm と readSaid は台帳 rule.ts だけ（exit.keys）
   "shared/wordNames.ts": ["usualNameOf", "dayKindNameOf", "seasonNameOf"],
   "shared/stated.ts": ["readState"],
   "shared/weighed.ts": ["readWeighed"],
@@ -191,7 +191,7 @@ const ADMIN_WATCH = ["worker/src/forecastWatch.ts", "worker/src/healthWatch.ts",
 const WORD_LEDGER = "shared/words/rule.ts";
 /** 出口の道具と、それを読み込んでよい所。型（Said・Name・Payload）はどこで読んでもよい。ここに無い名前は、このファイルから出してもいけない。 */
 const KEYS: Readonly<Record<string, Readonly<Record<string, (f: string) => boolean>>>> = {
-  "shared/said.ts": { say: (f) => is(f, "words"), sayNumber: (f) => is(f, "words"), sayDate: (f) => is(f, "words"), sayForm: (f) => f === WORD_LEDGER, nameFor: (f) => f === "shared/names.ts" || f === "shared/wordNames.ts", heard: (f) => f === RECEIVER, readSaid: (f) => f === "worker/src/deliver.ts" || f === WORD_LEDGER || f === SAID_TEXT || f === "worker/src/cardDoor.ts" },
+  "shared/said.ts": { say: (f) => is(f, "words"), sayNumber: (f) => is(f, "words"), sayDate: (f) => is(f, "words"), sayClock: (f) => is(f, "words"), sayForm: (f) => f === WORD_LEDGER, nameFor: (f) => f === "shared/names.ts" || f === "shared/wordNames.ts", heard: (f) => f === RECEIVER, readSaid: (f) => f === "worker/src/deliver.ts" || f === WORD_LEDGER || f === SAID_TEXT || f === "worker/src/cardDoor.ts" },
   "shared/stated.ts": { stated: (f) => is(f, "state"), readState: (f) => is(f, "words", "weight"), keep: (f) => is(f, "state"), keptText: (f) => f === "worker/src/typhoonNotify.ts" },
   "shared/weighed.ts": { weighed: (f) => is(f, "weight"), readWeighed: (f) => is(f, "words") },
   "shared/plotted.ts": { plotted: (f) => is(f, "state"), heardPlotted: (f) => f === RECEIVER, readPlotted: (f) => f === "worker/src/cardDoor.ts" || ["src/ui/todayAnswer/RunCard.tsx", "src/ui/todayAnswer/PairCards.tsx"].includes(f) },

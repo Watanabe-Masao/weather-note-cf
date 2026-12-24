@@ -1,7 +1,7 @@
 // 言葉の答えの文（said）：台帳の言い方に差し込めるのは、数・名前・Said だけ。答えはそのまま Worker の札に入る。
 // 型の守りは @ts-expect-error で確かめる（守りがゆるむと tsc -b がこの行で落ちる）。実行時の守りは expect で確かめる。
 import { describe, expect, it } from "vitest";
-import { readSaid, say, sayDate, sayForm, sayNumber } from "../../shared/said";
+import { readSaid, say, sayClock, sayDate, sayForm, sayNumber } from "../../shared/said";
 import { junOf, SEASON_TEMP_BY_ID } from "../../shared/words/seasonTemp";
 import { sayOneOf, type WordRule } from "../../shared/words/rule";
 import { wireOf } from "../../worker/src/cardDoor";
@@ -35,6 +35,8 @@ describe("言葉の答えの文", () => {
   it("暦の日の所に、文は入らない", () => {
     expect(readSaid(sayDate("2026-12-24"))).toBe("2026-12-24");
     for (const t of [cold, "2026-12-24 は冷え込みます", "2026-12-24\n冷え込み", ""]) expect(() => sayDate(t), t).toThrow(TypeError);
+    expect(["7:11", "16:57", "0:03"].map((t) => readSaid(sayClock(t)))).toEqual(["7:11", "16:57", "0:03"]);
+    for (const t of [cold, "7:11 に冷え込みます", "7:1", "冷え込み 7:11", ""]) expect(() => sayClock(t), t).toThrow(TypeError);
   });
   it("差し込む値の無い所は、名前のまま残る（持っていない道具の名前も引かない）", () => {
     expect(readSaid(sayForm("{x}と{toString}", { x: 1 }))).toBe("1と{toString}");
