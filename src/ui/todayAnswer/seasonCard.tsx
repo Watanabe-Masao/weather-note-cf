@@ -13,19 +13,20 @@
 // 交点が先へ遠い（窓を前へ広げた）ときは、過ぎた側を 30 日に縮めて今日から交点までを図の真ん中に置く（UI デザインの作業、12/20）。
 import { dayValueClaim } from "../../../shared/claims/day";
 import { addDays } from "../../../shared/dates";
-import { type SeasonTempClaim, seasonNormalsOf, seasonTempClaimOf } from "../../../shared/claims/seasonTemp";
+import { aboveNormal, type SeasonTempClaim, seasonNormalsOf, seasonTempClaimOf } from "../../../shared/claims/seasonTemp";
 import { formatNumber } from "../../../shared/numbers";
 import type { WeatherRow } from "../../../shared/types";
 import { seasonWeightOf } from "../../../shared/weight/seasonTemp";
-import { SEASON_TEMP_BY_ID, SEASON_TEMP_MAIN } from "../../../shared/words/seasonTemp";
+import { SEASON_PAST_SAID, SEASON_TEMP_BY_ID, SEASON_TEMP_MAIN, seasonMonthSaid } from "../../../shared/words/seasonTemp";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
 import { seasonOf } from "../../../shared/seasonCalendar";
 import { FIGURE } from "../../design/figure";
 import { DATA } from "../../design/tokens";
 import { FactCard } from "../figures/FactCard";
-import { Frame } from "../figures/figures";
+import { Frame, share } from "../figures/figures";
 import { linePath } from "../figures/scale";
 import { InfoNote } from "../kit";
+import { SaidText } from "../SaidText";
 
 type Ok = Extract<SeasonTempClaim, { kind: "ok" }>;
 type Accepted = Extract<WordResult, { kind: "accepted" }>;
@@ -77,26 +78,16 @@ export function SeasonCurve({ c, tone, label, past = [], season = "" }: { c: Ok;
   const { from, to, target } = curveWindow(c);
   const days = c.series.filter((s) => s.k >= from && s.k <= to);
   const dots = past.filter((p) => p.k >= from && p.k < 0);
-  let lo = c.v;
-  let hi = c.v;
-  for (const s of days) {
-    const b = s.b ?? 0;
-    if (s.n - b < lo) lo = s.n - b;
-    if (s.n + b > hi) hi = s.n + b;
-  }
-  for (const p of dots) {
-    if (p.v < lo) lo = p.v;
-    if (p.v > hi) hi = p.v;
-  }
-  lo -= 1;
-  hi += 1;
+  // 縦のものさし：今日・平年の帯・これまでの日が全部入る幅に、上下 1℃ の余白。
+  const seen = [c.v, ...dots.map((p) => p.v)];
+  const scale = { lo: Math.min(...seen, ...days.map((s) => s.n - (s.b ?? 0))) - 1, hi: Math.max(...seen, ...days.map((s) => s.n + (s.b ?? 0))) + 1 };
   const fc = c.guarantee === "forecast";
   const AX = S.height - S.axis;
   return (
     <Frame size="l" label={label} kind="season-curve" height={S.height}>
       {(g) => {
         const X = (k: number) => g.x0 + ((k - from) / (to - from)) * (g.x1 - S.right - g.x0);
-        const Y = (t: number) => S.top + (1 - (t - lo) / (hi - lo)) * (AX - S.top - 6);
+        const Y = (t: number) => S.top + (1 - share(t, scale)) * (AX - S.top - 6);
         const x0 = X(0);
         const xt = X(target);
         const keep = (x: number) => absOf(x - x0) >= S.near && absOf(x - xt) >= S.near;
@@ -128,7 +119,7 @@ export function SeasonCurve({ c, tone, label, past = [], season = "" }: { c: Ok;
         const pastColor = mix(tone, S.pastMix);
         // 名前は線の始めの、平年の線から離れる側に（平年の線と帯に重ねない）。
         const first = runs[0]?.[0];
-        const pastAbove = first == null || first.v >= (days.find((s) => s.k === first.k)?.n ?? first.v);
+        const pastAbove = first == null || aboveNormal(c, first);
         // 名前の字の幅（labelWidth px）にかかる日々の上の端・下の端（字が線にかからない高さ）。
         let headHi = first?.v ?? 0;
         let headLo = first?.v ?? 0;
@@ -142,7 +133,7 @@ export function SeasonCurve({ c, tone, label, past = [], season = "" }: { c: Ok;
             {months.map((s) => (
               <g key={s.date} data-mark="month">
                 <line x1={X(s.k)} x2={X(s.k)} y1={AX} y2={AX + 4} stroke="var(--line-strong)" />
-                <text x={X(s.k) + 3} y={AX + 14} className="chart-tick">{`${+s.date.slice(5, 7)}月`}</text>
+                <text x={X(s.k) + 3} y={AX + 14} className="chart-tick"><SaidText said={seasonMonthSaid(s.date)} /></text>
               </g>
             ))}
             {band.length > 1 && <polygon data-mark="band" points={area} fill={mix("var(--ink-tertiary)", S.band)} />}
@@ -155,7 +146,7 @@ export function SeasonCurve({ c, tone, label, past = [], season = "" }: { c: Ok;
             {/* 過ぎた側を縮めた図では名前を書かない（今日の数と重なる。線の意味は ⓘ に）。 */}
             {runs.length > 0 && from !== S.pastAhead && (
               <text x={X(runs[0]![0]!.k) + 4} y={pastAbove ? Y(headHi) - 6 : Y(headLo) + 13} className="chart-tick" style={{ fill: pastColor }}>
-                これまでの日
+                <SaidText said={SEASON_PAST_SAID} />
               </text>
             )}
             {last?.k === -1 && <line data-mark="past-join" x1={X(-1)} x2={x0} y1={Y(last.v)} y2={yv} stroke={pastColor} strokeDasharray={FIGURE.dash.tick} style={{ strokeWidth: "var(--stroke-hair)" }} />}
@@ -198,16 +189,9 @@ export function SeasonCurve({ c, tone, label, past = [], season = "" }: { c: Ok;
 
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 
-/** ⓘ の中：平年と帯とこれまでの日の線の説明。 */
-const MORE =
-  "平年は 1991〜2020 年の平年値（気象庁）の日ごとの最高気温です。帯は、その時季に平年との差の半分が収まる幅です。細い線は、これまでの日の最高気温（確定した観測）です。";
-
-/** 季節名で言う札の ⓘ に足す（外部実装レビュー 5 章：季節名は気象の分類で、体感の判定ではない）。 */
-const MORE_SEASON = "季節名は、最高気温が同じくらいになる平年の日を、春（3〜5 月）・夏（6〜8 月）・秋（9〜11 月）・冬（12〜2 月）の 3 か月ごとの季節に当てはめたものです。";
-
 export function SeasonTile({ c, result, past = [] }: { c: Ok; result: Accepted; past?: readonly PastDot[] }) {
   const b = result.bindings;
-  const warm = b.side === "warm";
+  const warm = c.now.side === "warm";
   const tone = warm ? DATA.hot : DATA.cold;
   return (
     <div className="nw-tile" data-key="season">
@@ -215,7 +199,7 @@ export function SeasonTile({ c, result, past = [] }: { c: Ok; result: Accepted; 
         wide
         tone={tone}
         label="季節の中の最高気温"
-        tag={<span className="nw-src">{c.guarantee === "forecast" ? "予報" : "観測"}</span>}
+        tag={<span className="nw-src">{String(b.source)}</span>}
         answer={
           <span className="st-lead" data-side={warm ? "warm" : "cold"}>
             {b.srHead ? <span className="sr-only">{String(b.srHead)}</span> : null}
@@ -228,7 +212,7 @@ export function SeasonTile({ c, result, past = [] }: { c: Ok; result: Accepted; 
           <SeasonCurve c={c} tone={tone} label={String(b.speech)} past={past} season={b.basis ? String(b.season) : ""} />
         }
         basis={
-          <InfoNote className="nw-lines" more={b.basis ? `${MORE}${MORE_SEASON}` : MORE}>
+          <InfoNote className="nw-lines" more={String(b.note)}>
             {b.basis ? (
               <>
                 <span className="st-basis">{String(b.basis)}</span>

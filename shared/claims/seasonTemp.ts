@@ -15,7 +15,7 @@
 // - 今日の最高が「ここまで」（lower）のときも数の主張は作る（値はここまでの最高）。どう言えるかは言葉の層が値の種類で決める（STP-01）。
 import { addDays } from "../dates";
 import { NORMAL_SPREAD } from "../normalSpread";
-import { seasonOf } from "../seasonCalendar";
+import { type SeasonName, seasonOf } from "../seasonCalendar";
 import { normalStep, r1, spreadAt, type Spread } from "../wpe/ops/standing";
 import type { Claim } from "./types";
 
@@ -66,6 +66,20 @@ export interface SeasonExtreme {
   repDays: number;
 }
 
+/** 感じの名前：暑い・暖かい・寒い・涼しい（字は言葉の層）。 */
+export type SeasonFeel = "hot" | "warm" | "cold" | "cool";
+/** 言葉と図が読む状態（主張の答えから決める）。 */
+export interface SeasonTempNow {
+  /** 段の向き：平年より高い側か、低い側か（段 0 は低い側に入れる。言うのは重さの段が線以上の日だけ）。 */
+  side: "warm" | "cold";
+  /** 窓の日付が今日とそろっている（最初の日 − その日数 ＝ 今日）。 */
+  aligned: boolean;
+  /** 指す代表日（picked）と、その日の旬（1〜10 日・11〜20 日・21 日〜）。 */
+  pick: { date: string; third: "early" | "mid" | "late" } | null;
+  /** 言う季節名と感じの名前。交点の日の気象の季節が今日と違い、組が起きるときだけ。 */
+  like: { season: SeasonName; feel: SeasonFeel } | null;
+}
+
 export type SeasonTempClaim =
   | {
       kind: "ok";
@@ -100,6 +114,7 @@ export type SeasonTempClaim =
       beyond: "belowMin" | "aboveMax" | null;
       /** 図に使う窓（実際の日付と平年値、今日の前後 SEARCH_DAYS 日）。b はその日のふつうの幅の半分（平年との差の 50% 点、図の帯）。 */
       series: readonly { date: string; k: number; n: number; b: number | null }[];
+      now: SeasonTempNow;
     }
   | { kind: "loading" }
   | { kind: "none"; why: "noValue" | "valueKind" | "station" | "noSpread" | "normalGap" | "target" | "quality" | "guarantee" };
@@ -107,6 +122,42 @@ export type SeasonTempClaim =
 const absOf = (x: number) => (x < 0 ? -x : x);
 /** 今日により近い方（等しければ過ぎた側＝負の側）を先にする並べ方の比べ。 */
 const nearer = (a: number, b: number) => absOf(a) - absOf(b) || a - b;
+
+/** 日の旬（1〜10 日＝early、11〜20 日＝mid、21 日〜＝late）。 */
+export const thirdOf = (date: string): "early" | "mid" | "late" => {
+  const d = +date.slice(8, 10);
+  return d <= 10 ? "early" : d <= 20 ? "mid" : "late";
+};
+/** 感じの名前（交点の季節と向きで 1 つ）。起きない組（暖かい側で冬・寒い側で夏）は null。 */
+export function feelOf(side: "warm" | "cold", target: SeasonName): SeasonFeel | null {
+  if (side === "warm") return target === "冬" ? null : target === "夏" ? "hot" : "warm";
+  return target === "夏" ? null : target === "冬" ? "cold" : "cool";
+}
+type SeasonTempRaw = Omit<Extract<SeasonTempClaim, { kind: "ok" }>, "now">;
+/** 言う季節名と感じの名前：交点の日の気象の季節が今日と違い、組が起きるものなら。 */
+function likeOf(i: SeasonTempRaw, side: "warm" | "cold"): SeasonTempNow["like"] {
+  if (!i.picked || i.pickRule === "noAhead") return null; // 探した窓の都合で指す季節が変わる日は、季節名を言わず旬で言う（SW-02）
+  const season = seasonOf(i.picked.rep).name;
+  if (season === seasonOf(i.today).name) return null;
+  const feel = feelOf(side, season);
+  return feel ? { season, feel } : null;
+}
+/** 主張の答えに、言葉と図が読む状態を添える。 */
+export function withSeasonNow(i: SeasonTempRaw): Extract<SeasonTempClaim, { kind: "ok" }> {
+  const side = i.step > 0 ? "warm" : "cold";
+  const first = i.series[0];
+  return {
+    ...i,
+    now: {
+      side,
+      aligned: first != null && addDays(first.date, -first.k) === i.today,
+      pick: i.picked && { date: i.picked.rep, third: thirdOf(i.picked.rep) },
+      like: likeOf(i, side),
+    },
+  };
+}
+/** 図の名前の置き場：その日（今日からの日数 k）の値が、平年の線の上か（同じなら上。窓に無い日も上）。 */
+export const aboveNormal = (i: SeasonTempRaw, p: { k: number; v: number }): boolean => p.v >= (i.series.find((s) => s.k === p.k)?.n ?? p.v);
 
 /** table は散らばりの表（既定は shared/normalSpread.ts。試験で替える口）。 */
 export function seasonTempClaimOf(today: string, claim: Claim, normals: SeasonNormals | null, table: Parameters<typeof spreadAt>[0] = NORMAL_SPREAD): SeasonTempClaim {
@@ -188,7 +239,7 @@ export function seasonTempClaimOf(today: string, claim: Claim, normals: SeasonNo
   const min = extreme((a, b) => a < b);
   const max = extreme((a, b) => a > b);
   const beyond = v < min.v ? "belowMin" : v > max.v ? "aboveMax" : null;
-  return {
+  return withSeasonNow({
     kind: "ok",
     today,
     station: place,
@@ -208,6 +259,6 @@ export function seasonTempClaimOf(today: string, claim: Claim, normals: SeasonNo
     max,
     beyond,
     series,
-  };
+  });
 }
 
