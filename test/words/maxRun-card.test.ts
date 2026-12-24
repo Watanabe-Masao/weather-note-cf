@@ -51,7 +51,7 @@ describe("2 行に分けた文", () => {
 });
 
 describe("根拠の行", () => {
-  const basis = (o: Partial<MaxRunBasis> = {}): MaxRunBasis => ({ from: "2026-12-09", through: "today", quick: "today", against: "observed", late: null, ...o });
+  const basis = (o: Partial<MaxRunBasis> = {}): MaxRunBasis => ({ from: "2026-12-09", through: "today", quick: "today", against: "observed", late: null, waits: false, ...o });
   const lines = (o?: Partial<MaxRunBasis>) => [read(maxRunCountedSaid(stated({ day, of: basis(o) }))), read(maxRunWhySaid(stated({ day, of: basis(o) })))];
   it("数えた日と速報の印", () => {
     expect(lines()[0]).toBe("数えたのは12/9〜今日の観測（今日は速報値）");
@@ -63,6 +63,7 @@ describe("根拠の行", () => {
     expect(lines({ against: "forecast" })[1]).toBe("明日は、今日の予報と比べた向き");
     expect(lines({ against: null, late: "tomorrow" })[1]).toBe("明日の予報は、新しい発表がまだ届いていません");
     expect(lines({ against: null, late: "today" })[1]).toBe("今日の予報は、新しい発表がまだ届いていません");
+    expect(lines({ against: null, waits: true })[1]).toBe("明日は、18時の観測がそろってから比べます");
     expect(lines({ against: null })[1]).toBeNull();
   });
   it("言い分けは互いに重ならない", () => {
@@ -70,7 +71,7 @@ describe("根拠の行", () => {
     for (const through of ["today", "yesterday"] as const)
       for (const quick of ["none", "today", "some"] as const)
         expect(MAX_RUN_COUNTED.filter((r) => r.conditions.every((c) => c.evaluate(basis({ through, quick }), ctx) === "satisfied"))).toHaveLength(1);
-    for (const o of [{ against: "observed", late: null }, { against: "forecast", late: null }, { against: null, late: "today" }, { against: null, late: "tomorrow" }] as const)
+    for (const o of [{ against: "observed", late: null }, { against: "forecast", late: null }, { against: null, late: "today" }, { against: null, late: "tomorrow" }, { against: null, late: null, waits: true }] as const)
       expect(MAX_RUN_WHY.filter((r) => r.conditions.every((c) => c.evaluate(basis(o), ctx) === "satisfied"))).toHaveLength(1);
   });
 });

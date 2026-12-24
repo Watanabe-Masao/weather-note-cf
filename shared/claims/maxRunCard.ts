@@ -7,7 +7,8 @@
 //     （締めの観測があれば day、その時点の最高なら running、10 分ごとの値の極値なら sampled。書いていなければ sampled＝言わない側）。
 //     速報の行だけに速報の印を付ける。資料不足の最高は値が無いのと同じ。
 //   予報は気象庁の発表だけ（Open-Meteo では補わない）。値ごとに発表の時刻が付く。
-//   図の点は、文が数えた日の観測の全部と、文が言う予報だけ。言わない予報（古い・越えられた・発表が違う）は図にも置かない。
+//   図の点は、文が数えた日の観測の全部と、文が言う予報。朝（昨日まで数えて今日を言う）は、同じ発表の明日の予報も続けて置く。
+//     文が使えない予報（古い・越えられた・発表が違う）は図にも置かない。
 import { addDays } from "../dates";
 import type { Clock, Day, SeenDay, StationId } from "../facts";
 import type { OfficialDay } from "../jmaOfficial";
@@ -29,6 +30,8 @@ export interface MaxRunBasis {
   against: "forecast" | "observed" | null;
   /** 予報を言わないわけが、新しい発表がまだ届いていないことなら、その日。 */
   late: "today" | "tomorrow" | null;
+  /** 明日の予報はあるが、18 時の観測がそろうまで比べられない（今日の予報を越えた・今日と発表が違う・18 時の観測を待っている）。 */
+  waits: boolean;
 }
 export interface MaxRunCard {
   say: FlowSay;
@@ -89,6 +92,8 @@ export function maxRunCardOf(today: Day, station: StationId, now: Clock, days: r
   const told = say.ahead?.status === "ok";
   const next = through === "today" ? tomorrowFc : todayFc;
 
+  const late = !told && next && isOldIssue(next.issuedAt, today, hour) ? (through === "today" ? "tomorrow" : "today") : null;
+
   const points: PlotPoint[] = counted.map((d) => ({ date: d.date, v: d.v!, how: "observed", ...(d.date === today && d.upTo != null ? { upTo: d.upTo } : {}) }));
   const put = (d: FlowDay | undefined) => d?.v != null && points.push({ date: d.date, v: d.v, how: "forecast" });
   if (told && through === "today") {
@@ -106,7 +111,8 @@ export function maxRunCardOf(today: Day, station: StationId, now: Clock, days: r
       through,
       quick: !quickDays.length ? "none" : quickDays.every((d) => d.date === today) ? "today" : "some",
       against: told && through === "today" ? (settled ? "observed" : "forecast") : null,
-      late: !told && next && isOldIssue(next.issuedAt, today, hour) ? (through === "today" ? "tomorrow" : "today") : null,
+      late,
+      waits: !told && late === null && through === "today" && !settled && seenToday?.of !== "sampled" && tomorrowFc != null,
     },
     points,
   };

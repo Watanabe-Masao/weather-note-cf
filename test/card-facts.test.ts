@@ -107,8 +107,18 @@ describe("続きが言える日の札（見本 1 の場面）", () => {
   });
   it("17 時の発表が届いてから 18 時まで：今日と明日の予報の発表が違うので、明日を言わない。図にも置かない", async () => {
     expect(await of({ hour: 17, seen: { upTo: 17, max: 16 }, issues: [issue("11", 19, 18), issue("17", null, 18)] })).toEqual([
-      { card: "maxFlow", main: "6日間連続で最高気温が上がりました", more: [], basis: ["数えたのは12/9〜今日の観測（今日は速報値）"], points: "9観10 10観11 11観12 12観13 13観14 14観16〜17" },
+      { card: "maxFlow", main: "6日間連続で最高気温が上がりました", more: [], basis: ["数えたのは12/9〜今日の観測（今日は速報値）", "明日は、18時の観測がそろってから比べます"], points: "9観10 10観11 11観12 12観13 13観14 14観16〜17" },
     ]);
+  });
+  it("18 時すぎ、18 時の観測を待つ間：続きの札のまま（前からの札に戻って向きが逆に見えることが無い）。明日は 18 時の観測から", async () => {
+    const issues = [issue("11", 19, 18), issue("17", null, 18)];
+    expect(await of({ hour: 18, seen: { upTo: 17, max: 16 }, issues })).toEqual([
+      { card: "maxFlow", main: "6日間連続で最高気温が上がりました", more: [], basis: ["数えたのは12/9〜今日の観測（今日は速報値）", "明日は、18時の観測がそろってから比べます"], points: "9観10 10観11 11観12 12観13 13観14 14観16〜17" },
+    ]);
+    expect(await of({ hour: 18, seen: { upTo: 18, max: 16 }, issues })).toMatchObject([{ more: ["明日も上がる見込みです"] }]);
+  });
+  it("昼すぎに今日の予報を観測が越えた日：明日を言わないわけを根拠の行に", async () => {
+    expect(await of({ hour: 15, seen: { upTo: 15, max: 17 }, issues: [issue("11", 16, 18)] })).toMatchObject([{ more: [], basis: ["数えたのは12/9〜今日の観測（今日は速報値）", "明日は、18時の観測がそろってから比べます"] }]);
   });
   it("6. 予報が古い夕方：観測の部品だけにして、わけを根拠の行に", async () => {
     expect(await of({ hour: 20, seen: { upTo: 20, max: 16 }, issues: [issue("11", 16, 18)] })).toMatchObject([{ more: [], basis: ["数えたのは12/9〜今日の観測（今日は速報値）", "明日の予報は、新しい発表がまだ届いていません"], points: "9観10 10観11 11観12 12観13 13観14 14観16〜20" }]);
@@ -116,10 +126,10 @@ describe("続きが言える日の札（見本 1 の場面）", () => {
 });
 
 describe("続きを言わない日は、札を返さない（端末は前からの札を出す）", () => {
-  it("5. 夕方の今日の最高が 10 分ごとの値の極値だけ・18 時までの観測がまだ・続きが無い・観測が無い", async () => {
+  it("5. 夕方の今日の最高が 10 分ごとの値の極値だけ・下がりで 18 時までの観測がまだ・続きが無い・観測が無い", async () => {
     const issues = [issue("11", 16, 18), issue("17", null, 18)];
     expect(await of({ hour: 20, seen: { upTo: 20, max: 16, running: false }, issues })).toEqual([]);
-    expect(await of({ hour: 18, seen: { upTo: 17, max: 16 }, issues })).toEqual([]);
+    expect(await of({ hour: 18, past: [15, 18, 17, 16, 15, 14], seen: { upTo: 17, max: 12 }, issues })).toEqual([]);
     expect(await of({ hour: 20, past: [11.5, 13, 12, 13, 14, 12], seen: { upTo: 20, max: 13.5 }, issues })).toEqual([]);
     expect(await of({ hour: 9, past: [], issues })).toEqual([]);
   });

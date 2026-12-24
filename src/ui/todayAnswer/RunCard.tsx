@@ -43,13 +43,12 @@ export function RunFlow({ figure, color, label }: { figure: Plotted; color: stri
         const next = at.filter((p) => p.how === "forecast");
         const last = seen.at(-1);
         const narrow = step < NARROW;
-        const now = dates.indexOf(day);
-        /** 狭いとき：今日と明日のほかは、今日から 1 日おきに。 */
-        const named = (i: number) => !narrow || i >= now || (now - i) % 2 === 0;
-        /** 狭いとき：終わりの数は上と下に分け、それより前は 1 日おきに上へ。観測と予報の 2 つがある日の前の日は出さない。 */
-        const under = (date: string) => narrow && dates.length - dates.indexOf(date) === 2;
+        const now = dates.includes(day) ? dates.indexOf(day) : dates.length - 1;
+        /** 狭いとき：字を出すのは、今日と明日と、今日から 1 日おきの日。数と日の字は同じ日に付ける（別の日の値に読めないように）。 */
+        const named = (date: string) => !narrow || dates.indexOf(date) >= now || (now - dates.indexOf(date)) % 2 === 0;
         const both = (date: string) => seen.some((p) => p.date === date) && next.some((p) => p.date === date);
-        const numbered = (date: string) => !narrow || under(date) || ((dates.length - dates.indexOf(date)) % 2 === 1 && !both(addDays(date, 1)));
+        /** 狭いとき、今日と明日の数は下と上に分ける。 */
+        const under = (date: string) => narrow && dates.indexOf(date) === now && dates.length > now + 1;
         return (
           <>
             <defs>
@@ -62,7 +61,7 @@ export function RunFlow({ figure, color, label }: { figure: Plotted; color: stri
               <g key={p.date} data-point="observed">
                 <circle cx={p.x} cy={p.y} r={p === last ? D.now : D.dot} fill={color} />
                 {/* 同じ日の予報が上にあるときは、観測の数を点の下へ */}
-                {numbered(p.date) && (
+                {named(p.date) && (
                   <text x={p.x} y={under(p.date) || both(p.date) ? p.y + 19 : p.y - 10} textAnchor="middle" className="day-curve-num" fill="var(--ink-primary)">
                     {f1(p.v)}
                   </text>
@@ -78,7 +77,7 @@ export function RunFlow({ figure, color, label }: { figure: Plotted; color: stri
               </g>
             ))}
             {dates.map((d, i) => {
-              if (!named(i)) return null;
+              if (!named(d)) return null;
               // 狭いときの今日と明日は、字を左と右へ寄せて離す。
               const apart = narrow && i >= now && dates.length > now + 1;
               const tx = g.x0 + step * (i + 0.5) + (apart ? (i === now ? 10 : -8) : 0);

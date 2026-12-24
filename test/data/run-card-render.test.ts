@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 今日のページの最高気温の札（src/ui/todayAnswer/NearWords.tsx）：Worker の続きの札があれば入れ替え、無い・取れないときは前からの札。
 // 2 枚は並べない。答えを待つ間は、どちらも出さない。
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -113,6 +113,67 @@ async function figureOf(wire: CardWire, width: number) {
   return out;
 }
 
+describe("一度取れた札が古くなったとき（12/24 外部レビュー 必須 1）", () => {
+  const MORNING: CardWire = { ...WIRE, cards: [{ ...WIRE.cards[0]!, main: "昨日まで5日間連続で最高気温が上がりました", more: ["今日も上がる見込みです"] }] };
+  /** 朝 9 時に取れて、min 分たったあとの取り直しが again になった画面の、最高気温の札。 */
+  async function later(min: number, again: (() => Promise<Response>) | "offline"): Promise<string[]> {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const start = Date.parse(`${T}T09:00:00+09:00`);
+    vi.setSystemTime(start);
+    let answer: () => Promise<Response> = async () => Response.json(MORNING);
+    vi.stubGlobal("fetch", (path: string) => (path.startsWith("/api/today-cards") ? answer() : Promise.reject(new Error("この試験は取らない"))));
+    const el = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(el);
+    const client = new QueryClient();
+    const tiles = () => [...el.querySelectorAll('[data-key="max"]')].map((x) => x.textContent ?? "");
+    const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
+    act(() => root.render(createElement(QueryClientProvider, { client }, createElement(NearWords, { store, station: ST, today: T }))));
+    for (let i = 0; i < 20 && !tiles().length; i++) await wait(5);
+    expect(tiles()[0]).toContain("今日も上がる見込みです");
+    vi.setSystemTime(start + min * 60_000);
+    if (again === "offline") onlineManager.setOnline(false);
+    else answer = again;
+    act(() => void client.refetchQueries({ queryKey: ["worker-cards"] }));
+    await wait(30);
+    const out = tiles();
+    act(() => root.unmount());
+    el.remove();
+    onlineManager.setOnline(true);
+    return out;
+  }
+  it("夜 20 時の取り直しが失敗したら、朝の「今日も上がる見込みです」を残さず、前からの札に戻す（通信の失敗・電波なし・502・形の違う返事）", async () => {
+    for (const again of [() => Promise.reject(new TypeError("Load failed")), "offline", async () => Response.json({ error: "x" }, { status: 502 }), async () => Response.json({ day: T, station: ST })] as const) {
+      const out = await later(11 * 60, again);
+      expect(out).toHaveLength(1);
+      expect(out[0]).not.toContain("連続で");
+      expect(out[0]).toContain("昨日の最高気温は");
+    }
+  });
+  it("取り直しの返事を待つ間は、古い札も前からの札も出さない。20 分より前なら、1 回の失敗では札を替えない", async () => {
+    expect(await later(11 * 60, () => new Promise(() => {}))).toEqual([]);
+    expect((await later(12, () => Promise.reject(new TypeError("Load failed"))))[0]).toContain("今日も上がる見込みです");
+  });
+  it("取り直しが一度も走らなくても、20 分たてば自分で描き直して外す", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(`${T}T09:00:00+09:00`));
+    vi.stubGlobal("fetch", (path: string) => (path.startsWith("/api/today-cards") ? Promise.resolve(Response.json(MORNING)) : Promise.reject(new Error("この試験は取らない"))));
+    const el = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(el);
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    act(() => root.render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(NearWords, { store, station: ST, today: T }))));
+    await pass(100);
+    onlineManager.setOnline(false);
+    const text = () => el.querySelector('[data-key="max"]')?.textContent ?? "";
+    await pass(19 * 60_000);
+    expect(text()).toContain("今日も上がる見込みです");
+    await pass(2 * 60_000);
+    expect(text()).toContain("昨日の最高気温は");
+    act(() => root.unmount());
+    el.remove();
+    onlineManager.setOnline(true);
+  });
+});
+
 describe("続きの札の図", () => {
   it("観測は塗りの点と実線、予報は白抜きの点と点線。同じ日の観測と予報は同じ列で、日の字は 1 つ", async () => {
     const f = await figureOf(WIRE, 340);
@@ -124,12 +185,12 @@ describe("続きの札の図", () => {
     expect(f.nums).toEqual(["10.0", "11.0", "12.0", "13.0", "14.0", "16.0", "19.0", "18.0"]);
     expect(f.strong).toEqual(["6"]);
   });
-  it("続きが長くて列が狭いとき：点は全部置き、数と日の字だけを間引く。今日と明日の字と、終わりの 2 つの数は残す", async () => {
+  it("続きが長くて列が狭いとき：点は全部置き、数と日の字だけを間引く。残る数と日は同じ日の物で、今日と明日は必ず残す", async () => {
     const days = Array.from({ length: 8 }, (_, i) => ({ date: `2026-12-${String(6 + i).padStart(2, "0")}`, v: 11 + i, how: "observed" as const }));
     const points = [...days, { date: T, v: 20, how: "forecast" as const }, { date: "2026-12-15", v: 21.5, how: "forecast" as const }];
     const f = await figureOf({ ...WIRE, cards: [{ ...WIRE.cards[0]!, figure: { day: T, points } }] }, 250);
     expect([f.observed.length, f.forecast.length]).toEqual([8, 2]);
     expect(f.ticks).toEqual(["12/6", "12/8", "12/10", "12/12", "今日 予報", "明日 予報"]);
-    expect(f.nums).toEqual(["12.0", "14.0", "16.0", "18.0", "20.0", "21.5"]);
+    expect(f.nums).toEqual(["11.0", "13.0", "15.0", "17.0", "20.0", "21.5"]);
   });
 });

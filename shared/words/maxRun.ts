@@ -122,6 +122,7 @@ export const MAX_RUN_WHY: readonly BasisRule[] = [
   basisRule("against.observed", "outlook", "明日は、今日の観測と比べた向き", { id: "against.observed", says: "明日の予報を、出そろった今日の観測と比べた", risks: ["K04"], evaluate: (i) => yes(i.against === "observed") }),
   basisRule("against.forecast", "forecast", "明日は、今日の予報と比べた向き", { id: "against.forecast", says: "明日の予報を、今日の予報と比べた", risks: ["K04"], evaluate: (i) => yes(i.against === "forecast") }),
   ...(["today", "tomorrow"] as const).map((d) => basisRule(`late.${d}`, "forecast", `${d === "today" ? "今日" : "明日"}の予報は、新しい発表がまだ届いていません`, { id: `late.${d}`, says: "予報を言わないわけが、定時の発表がまだ届いていないこと", risks: ["K11"], evaluate: (i) => yes(i.late === d) })),
+  basisRule("waits", "forecast", "明日は、18時の観測がそろってから比べます", { id: "waits", says: "予報を言わないわけが、18 時の観測がまだそろっていないこと", risks: ["K11"], evaluate: (i) => yes(i.waits) }),
 ];
 const [COUNTED_BY_ID, WHY_BY_ID] = [byId(MAX_RUN_COUNTED), byId(MAX_RUN_WHY)];
 /** Worker の札の根拠の行：数えた日。 */
