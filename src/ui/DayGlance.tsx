@@ -33,7 +33,8 @@ import { DATA, STROKE } from "../design/tokens";
 import { dayText } from "../sourceTag";
 import type { MetricId } from "../metrics";
 import { Badge, Button, Chip, confidenceOfRow, Glyph, type Kind } from "./kit";
-import { useRadarText } from "./rainNow/RainNowCard";
+import { useRadarSay } from "./rainNow/RainNowCard";
+import { SaidText } from "./SaidText";
 import { TyphoonTag } from "./TyphoonTag";
 import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { dayWeatherOf, hoursWeather } from "../../shared/dayWeather";
@@ -185,7 +186,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
   const air = useAir(station, date, true);
   const pm = air.r?.hours.length ? airDay(air.r.hours) : null;
   const airOn = airInRange(date, today) && !air.unsupported;
-  const radar = useRadarText(station);
+  const radar = useRadarSay(station);
   // 気温：この1か月（前の30日は観測した日だけ、SA-C-02）とこの日の幅の中の、この日。資料不足の値は幅にも棒にも置かない（DS-10、SA-C-04）。
   const x = dayInputOf(store, station, date, today, null);
   const month = [...x.before.filter((r) => r.type !== "forecast"), row];
@@ -258,7 +259,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
         </>,
         <>
           {/* レーダーの一言は、名前の横ではなく下の行に（改善レビュー R-06、12/10 渡辺さん A）：横だと 2 行に折れて窮屈。 */}
-          {date === today && radar && <span className="dg-radar tone-rain">レーダー：{/雨$/.test(radar) && radar !== "いま雨" ? `${radar}の見込み` : radar}</span>}
+          {date === today && radar && <span className="dg-radar tone-rain">レーダー：<SaidText said={radar.said} /></span>}
           <b className="dg-v tone-rain">
             {claimValueText(rainC, 1)}
             <i>mm</i>

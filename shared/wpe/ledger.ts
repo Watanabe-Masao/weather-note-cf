@@ -198,7 +198,6 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/ui/forecastHistory/actual.ts#rangedTemps:Math.max": { plan: "P9a" },
   "src/ui/forecastHistory/actual.ts#rangedTemps:Math.min": { plan: "P9a" },
   "src/ui/jmaTemps.ts#jmaNearText:reduce": { keep: "C 表示処理（分類表 第2版）" },
-  "src/ui/rainNow/RainNowBoard.tsx#aheadItems:reduce": { plan: "P13" },
   "src/ui/rainNow/RainNowGraph.tsx#RainNowGraph.pick:reduce": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/sheetMotion.ts#releaseTarget:reduce": { out: "D WPE の対象外（分類表 第2版）" },
 };

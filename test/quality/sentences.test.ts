@@ -21,6 +21,8 @@ import { rainShapeOf } from "../../shared/claims/rainShape";
 import { readSaid } from "../../shared/said";
 import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
 import { rainShapeWords } from "../../shared/words/rainShape";
+import { frameKey, type Level, type RainFrame } from "../../shared/rainNow";
+import { aheadItems, radarBrief } from "../support/rainText";
 import { issueInsights, type IssueInput } from "../../shared/insights/issue";
 import { standoutsOf, standoutText } from "../../src/monthReport";
 import { diffSentence, restAheadOf } from "../support/dayDiffText";
@@ -324,6 +326,26 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         plain: all.flatMap((v) => say(v, "actual")),
         insufficient: { texts: bad(true), value: "12.3", control: bad(false) },
       };
+    },
+  },
+  {
+    // 雨雲レーダー（12/24）。値でなく画像の色から読んだ段で言うので、差（K3）と資料不足の値（K4）は当てない。段の幅（「1〜5mm/h」「10〜20mm」）は
+    // 気象庁の色の段の定義の数で、表の値ではないので、桁（K2）の場面からは mm を含む添え書きを外す（段の字は test/words/rain-radar.test.ts が確かめる）。
+    // この先の言葉は「雨の予測」と予報の言葉で言うので、K1 の予報の場面には短い言葉（◯の見込み）だけを入れる。
+    name: "雨雲レーダーの短い言葉と、この先の言葉（shared/words/rainRadar.ts）",
+    files: ["shared/words/rainRadar.ts"],
+    scenes: () => {
+      const now = "20261213030000"; // 12:00
+      const ms = Date.UTC(2026, 11, 13, 3, 0);
+      const f = (m: number, kind: RainFrame["kind"]): RainFrame => ({ m, kind, product: kind === "hourly" ? "rasrf" : "hrpns", basetime: now, member: "none", validtime: `${m}` });
+      const frames = [f(0, "obs"), ...Array.from({ length: 12 }, (_, i) => f((i + 1) * 5, "nowcast"))];
+      const hours = [120, 180, 240].map((m) => f(m, "hourly"));
+      const lv = (at: (m: number) => Level) => new Map([...frames, ...hours].map((x) => [frameKey(x), at(x.m)]));
+      const brief = (at: (m: number) => Level) => radarBrief(now, frames, hours, lv(at), ms);
+      const ahead = (at: (m: number) => Level) => aheadItems(now, frames, hours, lv(at), ms).flatMap((x) => [x.label, x.value, x.sub ?? ""]).filter((t) => t && !t.includes("mm"));
+      const wet = [(m: number) => (m >= 30 && m < 45 ? 3 : -1), (m: number) => (m === 180 ? 2 : -1)];
+      const dry = [() => -1, (m: number) => (m === 30 ? "missing" : -1)] as ((m: number) => Level)[];
+      return { forecast: wet.map(brief), observed: [brief(() => 1)], plain: [...dry, ...wet].flatMap((at) => [brief(at), ...ahead(at)]) };
     },
   },
   {

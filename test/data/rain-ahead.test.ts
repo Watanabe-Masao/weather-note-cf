@@ -1,9 +1,9 @@
-// 雨雲レーダーの「この先」の言葉（RainNowBoard.tsx aheadItems）。12/16 外部の点検 B08〜B11（段3 中の決まり①）。答えは手で書いた。
+// 雨雲レーダーの「この先」の言葉（src/rainRadar.ts aheadItems）。12/16 外部の点検 B08〜B11（段3 中の決まり①）。答えは手で書いた。
 // 今は 2026-11-27 23:15（UTC 14:15）。一覧の時刻と、いま見ている時計を分ける。
 import { describe, expect, it } from "vitest";
-import type { RainFrame } from "../../shared/rainNow";
-import { aheadItems, cardPair } from "../../src/ui/rainNow/RainNowBoard";
-import { frameKey, type Level } from "../../src/ui/rainNow/rainNowData";
+import { frameKey, type Level, type RainFrame } from "../../shared/rainNow";
+import { cardPair } from "../../src/rainRadar";
+import { aheadItems } from "../support/rainText";
 
 const NOW = "20261127141500";
 const LIST_MS = Date.UTC(2026, 10, 27, 14, 15);
