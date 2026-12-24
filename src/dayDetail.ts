@@ -9,7 +9,7 @@ import { sunshineRadiation } from "../shared/mrt";
 import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 import type { MetricId } from "./metrics";
-import { formatValue, signedDiff, sunshineMinutes } from "./design/format";
+import { formatValue, sunshineMinutes } from "./design/format";
 
 export type DetailView = "measured" | "feel";
 export type DetailMetricId = "temp" | "rain" | "snow" | "probability" | "humidity" | "visibility" | "wind" | "radiation" | "sun" | "pressure" | "feel";
@@ -47,29 +47,6 @@ export const FEEL_METRIC: DetailMetric = { id: "feel", label: "肌感", unit: "�
 
 /** 視程の上限（km）：観測（視程計）も予報（画面）もここで止まる。 */
 export const VISIBILITY_TOP = 20;
-
-/**
- * 上限つきの値の差（上限 cap は「それ以上」：視程の 20 km）。12/4 のレビューで決めた決まり（値の表・差の 1 文と同じ）：
- * - どちらも上限 → 差は「不明」
- * - 片方だけ上限 → 下の端どうしの差を、表の桁で**切り捨て**（言い切れる大きさだけ）。上限の側が a なら「+7.9以上」、b なら「−7.9以下」
- *   （20 km以上と 12.04 km は +7.9以上。切り捨ての前に丸めない）
- * - 切り捨てると 0 以下（20 km以上と 19.97 km）→ 向きは分かるが大きさは言えないので「長い（差は不明）」「短い（差は不明）」
- * - 上限かは丸める前の値で見る（19.97 は上限ではない）。どちらも上限の下なら、ふつうの表示の差（signedDiff）
- * - 片方が欠けたら ""（差を出さない）
- * 12/12 段1 比べ（外の審査 R-01）：時刻ごとの読み取りだけが、丸めてから引いて「+8.0以上」「±0以上」と出していたのを、ここへまとめた。
- */
-export function cappedDiff(a: number | null, b: number | null, digits: number, cap: number, words: readonly [string, string]): string {
-  if (a == null || b == null) return "";
-  if (a < cap && b < cap) return signedDiff(a, b, digits);
-  if (a >= cap && b >= cap) return "不明";
-  const k = 10 ** digits;
-  const least = Math.floor((a >= cap ? cap - b : cap - a) * k + 1e-9) / k;
-  if (least <= 0) return `${a >= cap ? words[0] : words[1]}（差は不明）`;
-  return a >= cap ? `+${formatNumber(least, digits)}以上` : `−${formatNumber(least, digits)}以下`;
-}
-
-/** 視程の a − b（時刻ごとの比べの読み取り）。決まりは cappedDiff（値の表・差の 1 文と同じ）。 */
-export const visibilityDiff = (a: number | null, b: number | null): string => cappedDiff(a, b, 1, VISIBILITY_TOP, ["長い", "短い"]);
 
 export const detailMetric = (id: DetailMetricId) => (id === "feel" ? FEEL_METRIC : MEASURED.find((m) => m.id === id)!);
 
@@ -171,7 +148,6 @@ export const lentMark = (p: HourPoint | undefined): string => (p?.lent && p.v !=
 /** 借りた値の注記（BandMap・根拠のシートと同じ言い方。日差しの値は日射）。 */
 export const lentNote = (m: DetailMetric): string => `＊${m.id === "radiation" ? "日射" : m.label}は予報の値で補った値`;
 
-
 /** The hour to point at first: the latest observed hour today, otherwise the warmest hour. */
 export function initialHour(points: HourPoint[], isToday: boolean, nowHour: number): number {
   if (isToday) return Math.min(24, Math.max(1, nowHour));
@@ -200,6 +176,5 @@ export function formatDetail(v: number | null, m: DetailMetric): string {
   if (m.id === "visibility" && v != null && v >= VISIBILITY_TOP) return `${formatNumber(VISIBILITY_TOP, 1)}+`;
   return formatValue(v, m.unit, true);
 }
-
 
 export { signedDiff } from "./design/format";

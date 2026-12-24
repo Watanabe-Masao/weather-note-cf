@@ -64,6 +64,11 @@
   "why": "観測が届いた時刻を、その日の何時までか（時間の数）にする",
   "n": 1
  },
+ "shared/claims/shownDiff.ts#pairDiffState:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "上限つきの値（視程 20 km以上）の下の端どうしの差を、表の桁で切り捨てる（chartDiff の floorTo と同じ決まり。時刻ごとの読み取り・値の表で共通、12/12 R-01）"
+ },
  "shared/conditions.ts#tempScale:Math.floor": {
   "kind": "unclassified",
   "n": 1
@@ -788,11 +793,6 @@
   "kind": "time",
   "n": 2,
   "why": "日の出・日の入りの時刻（分）"
- },
- "src/dayDetail.ts#cappedDiff:Math.floor": {
-  "kind": "other",
-  "n": 1,
-  "why": "上限つきの値（視程 20 km以上）の下の端どうしの差を、表の桁で切り捨てる（chartDiff の floorTo と同じ決まり。時刻ごとの読み取り・値の表で共通、12/12 R-01）"
  },
  "src/dayDetail.ts#hourSeries:toFixed": {
   "kind": "unclassified",

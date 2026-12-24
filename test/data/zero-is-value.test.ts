@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 import { boardDiffCell, cellNeedsWhy } from "../../src/compareBoardRead";
 import { formatValue } from "../../src/design/format";
-import { diffSentence, summaryCells } from "../../src/ui/chartDiff";
+import { diffSentence } from "../../src/ui/chartDiff";
+import { summaryCells } from "../support/diffText";
 
 describe("0 は値（比べの所）", () => {
   it("比べる表：0.0 mm は値として出し、理由の印を付けない", () => {

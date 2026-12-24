@@ -21,7 +21,7 @@ import { dayFigure } from "../../sourceTag";
 import { todayAnswer } from "../../todayAnswer";
 import { summaryCells } from "../chartDiff";
 import { kindLabel } from "../CompareBoard";
-import { arrowDiff } from "../CompareSummary";
+import { arrowDiffText } from "../DiffText";
 import { FactCard } from "../figures/FactCard";
 import { NowCard } from "../NowCard";
 import { AmountPair, FlowFigure, RangeFigure, ShareRing } from "../figures/figures";
@@ -71,7 +71,7 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
     const y = num(b?.row?.[key]);
     const digits = digitsOf(unit);
     const c = summaryCells(key, x, y, digits, (v, side) => dayFigure(side === "a" ? a.row : (b?.row ?? null), key, v, digits), { dates: [today, prev], insufficient: { a: seriesInsufficient(a.row, key), b: seriesInsufficient(b?.row, key) } });
-    return <FactCard key={key} tone={tone} label={label} tag={tag} answer={c.a} unit={x == null ? undefined : unit} none={x == null} delta={c.diff ? arrowDiff(c.diff) : null} figure={figure(x, y)} basis={y == null ? undefined : `○ ${c.b}${unit}`} note={note} />;
+    return <FactCard key={key} tone={tone} label={label} tag={tag} answer={c.a} unit={x == null ? undefined : unit} none={x == null} delta={arrowDiffText(c.diff)} figure={figure(x, y)} basis={y == null ? undefined : `○ ${c.b}${unit}`} note={note} />;
   };
   const dayLen = shownDayLength(shownSun(today, station)) / 60;
   const wind = ruled(axisOf([num(a.row?.wind), num(b?.row?.wind)], 0, true), 2);

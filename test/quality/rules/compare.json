@@ -357,7 +357,7 @@
    "scope": "上限（打ち切り）のある項目の差。今は視程だけ",
    "canon": {
     "define": "src/dayDetail.ts VISIBILITY_TOP・shared/wpe/vars.ts censorOf",
-    "compute": "src/dayDetail.ts cappedDiff",
+    "compute": "shared/claims/shownDiff.ts pairDiffState（書き方は shared/words/shownDiff.ts diffSaid）",
     "use": [
      "src/hourCompareRead.ts hourDiff（時刻ごとの読み取り）",
      "src/ui/chartDiff.ts tableCells・summaryCells・diffSentence"
@@ -365,17 +365,17 @@
    },
    "answers": [
     {
-     "module": "src/dayDetail.ts",
+     "module": "test/support/diffText.ts",
      "expr": "M.visibilityDiff(20, 12.04)",
      "expect": "+7.9以上"
     },
     {
-     "module": "src/dayDetail.ts",
+     "module": "test/support/diffText.ts",
      "expr": "M.visibilityDiff(20, 19.97)",
      "expect": "長い（差は不明）"
     },
     {
-     "module": "src/dayDetail.ts",
+     "module": "test/support/diffText.ts",
      "expr": "M.visibilityDiff(20, 20)",
      "expect": "不明"
     }
@@ -384,11 +384,11 @@
     {
      "id": "C07-a",
      "why": "下の端どうしの差を切り捨てずに四捨五入する（言い切れない大きさを言う）",
-     "file": "src/dayDetail.ts",
+     "file": "shared/claims/shownDiff.ts",
      "find": "Math.floor((a >= cap ? cap - b : cap - a) * k + 1e-9) / k",
      "replace": "Math.round((a >= cap ? cap - b : cap - a) * k) / k",
      "probe": {
-      "module": "src/dayDetail.ts",
+      "module": "test/support/diffText.ts",
       "expr": "M.visibilityDiff(20, 12.04)"
      },
      "catch": [
@@ -402,11 +402,11 @@
     {
      "id": "C07-b",
      "why": "境目：ちょうど 20 を上限と見ない（> と >= の取り違え）",
-     "file": "src/dayDetail.ts",
-     "find": "if (a >= cap && b >= cap) return \"不明\";",
-     "replace": "if (a > cap && b > cap) return \"不明\";",
+     "file": "shared/claims/shownDiff.ts",
+     "find": "if (a >= cap && b >= cap) return { kind: \"bothCapped\" };",
+     "replace": "if (a > cap && b > cap) return { kind: \"bothCapped\" };",
      "probe": {
-      "module": "src/dayDetail.ts",
+      "module": "test/support/diffText.ts",
       "expr": "M.visibilityDiff(20, 20)"
      },
      "catch": [

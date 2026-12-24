@@ -23,8 +23,10 @@ import { dayInputOf, insightDates, pairInputOf } from "../data/insightInput";
 import { dayInsights, glance, pairInsights } from "../../shared/insights";
 import { jstHour, jstToday } from "../../shared/dates";
 import { useX1Hours } from "../data/x1/input";
-import { dateLabel, formatValue, monthDay, num, shortDay, signedDiff } from "../design/format";
+import { dateLabel, digitsOf, formatValue, monthDay, num, shortDay } from "../design/format";
+import { shownDiffOf } from "../shownDiff";
 import { todayLead } from "./chartDiff";
+import { signedDiffText } from "./DiffText";
 import { DATA } from "../design/tokens";
 import { Badge, BarSample, confidenceOfRow, GraphReadout, type Kind, LineSample, Num, type ReadoutRow, SectionHead } from "./kit";
 import { MiniDayChart } from "./MiniDayChart";
@@ -61,7 +63,7 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   const v = (row: WeatherRow | null, k: string, unit: string) => (row ? dayText(row, k, formatValue(row[k], unit)) : "—");
   // 段2（移すだけ）：最高・最低・雨は日の主張から（1 日の画面・ひと目と同じ言葉、D9）。
   const cv = (row: WeatherRow | null, k: "max" | "min" | "rain") => (row ? claimValueText(tap(`summary.${row.date}.${k}`, store, dayValueClaim(row, station, k)), 1) : NO_VALUE);
-  const d = (k: string, unit: string) => (a && b && !seriesInsufficient(a, k) && !seriesInsufficient(b, k) && !closingPending(a, k) && !closingPending(b, k) ? signedDiff(num(a[k]), num(b[k]), unit) : ""); // 資料不足の値からは差を作らない（DS-10・決定 (a)、K4-02。比べの表・グラフと同じ空欄）
+  const d = (k: string, unit: string) => (a && b && !seriesInsufficient(a, k) && !seriesInsufficient(b, k) && !closingPending(a, k) && !closingPending(b, k) ? signedDiffText(shownDiffOf(num(a[k]), num(b[k]), digitsOf(unit))) : null); // 資料不足の値からは差を作らない（DS-10・決定 (a)、K4-02。比べの表・グラフと同じ空欄）
   // 今日ここまでの観測に替えた最高・最低は、見出しで「今日ここまでの」と言う（判断 4。1 日の画面・ひと目と同じ主張から）。
   const sf = (k: "max" | "min", name: string) => soFarLabel([a, b].map((r) => (r ? dayValueClaim(r, station, k) : null)).find((c) => c?.marks.soFar) ?? null, name);
   // An estimated weather says so in its word, and why under the words (not only in a title, #296).
