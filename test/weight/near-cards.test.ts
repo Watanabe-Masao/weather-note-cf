@@ -2,7 +2,7 @@
 // 移す前の条件（選ばれた言葉の名前と、文に差し込んだ数を読む式）をここに書き、正本の主張を作って、札に出す・出さないが同じになることを見る。
 import { describe, expect, it } from "vitest";
 import { dayValueClaim } from "../../shared/claims/day";
-import { keyed } from "../../shared/claims/keyText";
+import { minLowOf } from "../../shared/claims/minLow";
 import { periodLowDiffClaim } from "../../shared/claims/periodLow";
 import { rainDryOf } from "../../shared/claims/rainDry";
 import type { WeatherRow } from "../../shared/types";
@@ -30,7 +30,7 @@ describe("最低：あと 2℃ 以内・並んだ・下回った日だけ札に"
   /** 記録は 12/5 の 1.0。gap は 12/9 を欠けに、prov は 12/9 を速報の日に。 */
   const winter = (to: number, how: "full" | "gap" | "prov"): AggDay[] =>
     Array.from({ length: to }, (_, k) => k + 1).map((d) => (d === 9 && how === "gap" ? agg(dec(d), null) : agg(dec(d), { min: d === 5 ? 1 : 6 }, !(d === 9 && how === "prov"))));
-  const claim = (target: WeatherRow, days: AggDay[]): MinLowInput => keyed(periodLowDiffClaim({ target: dayValueClaim(target, P, "min"), place: P, days, now: "2027-08-01T09:00" }));
+  const claim = (target: WeatherRow, days: AggDay[]): MinLowInput => minLowOf(periodLowDiffClaim({ target: dayValueClaim(target, P, "min"), place: P, days, now: "2027-08-01T09:00" }));
   const make = {
     今日ここまで: (min: number, how: "full" | "gap" | "prov") => claim({ ...row(TODAY, { min }), type: "forecast", observed: { upTo: 6, min: { n: 5 } } } as unknown as WeatherRow, winter(17, how)),
     昨日: (min: number, how: "full" | "gap" | "prov") => claim(row(dec(17), { min }), winter(16, how)),

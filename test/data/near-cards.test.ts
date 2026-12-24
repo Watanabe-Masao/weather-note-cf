@@ -3,6 +3,7 @@
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { say, sayNumber } from "../../shared/said";
 import { FIGURE } from "../../src/design/figure";
 import { RainBeads, Say, WarmthFlow, WinterLow } from "../../src/ui/todayAnswer/nearCards";
 
@@ -51,14 +52,14 @@ describe("最高の 3 点の線", () => {
 });
 
 describe("最低の今冬の線", () => {
-  const base = { color: C, label: "x", values: [3, 1, -1.8, 0.5, null, -0.6], record: { i: 2, v: -1.8, date: "2026-12-12" }, target: { i: 5, name: "今朝" }, startLabel: "12/1" };
+  const base = { color: C, label: "x", values: [3, 1, -1.8, 0.5, null, -0.6], record: { i: 2, v: -1.8, said: say`今冬いちばん ${sayNumber(-1.8, 1, "℃")}（12/12）` }, target: { i: 5, name: "今朝" }, startLabel: "12/1" };
   it("記録の横線と対象の点、残りがあれば括弧と数", () => {
-    const s = html(createElement(WinterLow, { ...base, gap: "1.2℃" }));
+    const s = html(createElement(WinterLow, { ...base, gap: sayNumber(1.2, 1, "℃") }));
     expect(count(s, "data-record")).toBe(1);
     expect(count(s, "data-target")).toBe(1);
     expect(count(s, "data-gap")).toBe(1);
     expect(s).toContain("1.2℃");
-    expect(s).toContain("12/12");
+    expect(s).toContain("今冬いちばん -1.8℃（12/12）");
   });
   it("並んだ・下回ったときは括弧を書かない", () => {
     expect(html(createElement(WinterLow, { ...base, gap: null }))).not.toContain("data-gap");

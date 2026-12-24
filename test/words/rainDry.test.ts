@@ -1,6 +1,7 @@
 // 最初に登録する言葉（言葉の成立条件の共通仕様 第 3 版 10.1・10.2）：1 mm 以上の雨が無い日の続きと、最後に雨が降った日。
 // 主張は公開の入口（aggregateOf）から作る。反証の試験 WT-07・13・14・15・18・19 と、言い方を持たない保証を断ること（W2-04）。
 import { describe, expect, it } from "vitest";
+import { withRainDryNow } from "../../shared/claims/rainDry";
 import type { WeatherRow } from "../../shared/types";
 import { fallbackErrors } from "../../shared/words/fallback";
 import { RAIN_DRY, RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, type StreakInput } from "../../shared/words/rainDry";
@@ -18,7 +19,7 @@ const input = (rain: (number | null)[], frame = FRAME, where = "47893", prov: re
   const a = aggregateOf("streak.dryDays", where, days, frame);
   const finding = a.result && "finding" in a.result ? a.result.finding : undefined;
   if (!finding || !a.facts) throw new Error("主張が作れない");
-  return { finding, meaning: "streak.dryDays", where, frame, provisional: a.facts.provisional };
+  return withRainDryNow({ finding, meaning: "streak.dryDays", where, frame, provisional: a.facts.provisional });
 };
 
 // 例（入力 → 期待する言葉）。WT-18 でも使う。
@@ -32,7 +33,7 @@ const R = {
   open0: [0, 0, 0, 0, 0, 0, 0, 0, 0, null], // 昨日が欠け、頭まで雨が無い（下限 0）
 } satisfies Record<string, (number | null)[]>;
 // 1 つの欄だけを変えた主張（照らしの条件を 1 つずつ確かめる。言葉の層は演算の契約を信じず、自分で照らす）
-const tamper = (i: StreakInput, f: Partial<StreakInput["finding"]>, o: Partial<StreakInput> = {}): StreakInput => ({ ...i, ...o, finding: { ...i.finding, ...f } });
+const tamper = (i: StreakInput, f: Partial<StreakInput["finding"]>, o: Partial<StreakInput> = {}): StreakInput => withRainDryNow({ ...i, ...o, finding: { ...i.finding, ...f } });
 const KIND = { fixed: "exact", range: "gap", atLeast: "open" } as const;
 const WORDS: { id: string; kind: keyof typeof KIND; text: string }[] = [
   { id: "rain.dry.streak.fixed", kind: "fixed", text: "昨日まで、1 mm 以上の雨が無い日が 4 日続いています" },

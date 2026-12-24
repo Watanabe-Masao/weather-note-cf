@@ -4,11 +4,13 @@
 // 見込み・予報は点線と白抜きの点、図の中の数は .day-curve-num、日付は .chart-tick。値と言葉は呼ぶ側が正本から渡す（ここでは作らない）。
 import { useId } from "react";
 import { formatNumber } from "../../../shared/numbers";
+import type { Said } from "../../../shared/said";
 import { UNIT } from "../../design/format";
 import { FIGURE } from "../../design/figure";
 import { lineLook } from "../../design/tokens";
 import { Frame, share, type FigureScale } from "../figures/figures";
 import { linePath } from "../figures/scale";
+import { SaidText } from "../SaidText";
 import { WeatherIcon } from "../WeatherIcon";
 
 const mix = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, var(--surface-inset))`;
@@ -153,18 +155,16 @@ export function WarmthFlow({ points, color, minSpan = 5, label }: { points: read
 // ---- 最低：今冬の線と記録 ------------------------------------------------------------------------------
 
 /** 今冬の毎日の最低を線で、いちばん低い値に横線。対象の日の点を強め、横線までの残りを括弧と数で。線から横線までを色で満たす。 */
-const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
-
 export function WinterLow({ values, color, record, target, gap, startLabel, label }: {
   /** 今冬の始まりから対象の日までの最低（null は値が無い：線を切る）。 */
   values: readonly (number | null)[];
   color: string;
-  /** 記録（期間のいちばん低い値）の番号・見せる値・日。 */
-  record: { i: number; v: number; date: string };
+  /** 記録（期間のいちばん低い値）の番号・見せる値・字。 */
+  record: { i: number; v: number; said: Said };
   /** 対象の日（強める点）の番号と名前。 */
   target: { i: number; name: string };
   /** 横線までの残り（見せる差の字。null は括弧を書かない：並んだ・下回った）。 */
-  gap: string | null;
+  gap: Said | null;
   startLabel: string;
   label: string;
 }) {
@@ -205,8 +205,7 @@ export function WinterLow({ values, color, record, target, gap, startLabel, labe
             {runs.map((r, k) => (r.length > 1 ? <path key={`l${k}`} d={linePath(r)} fill="none" stroke={color} strokeWidth={look.strokeWidth} strokeLinecap="round" strokeLinejoin="round" /> : <circle key={`p${k}`} cx={r[0].x} cy={r[0].y} r={look.strokeWidth} fill={color} />))}
             <circle cx={xOf(record.i)} cy={ry} r={D.dot} fill={color} />
             <text x={Math.min(Math.max(xOf(record.i), g.x0 + 60), right - 60)} y={ry + D.text + 4} textAnchor="middle" className="day-curve-rain" fill={color}>
-              今冬いちばん {f1(record.v)}
-              {UNIT.temp}（{md(record.date)}）
+              <SaidText said={record.said} />
             </text>
             {ty != null && tv != null && (
               <g data-target>
@@ -219,7 +218,7 @@ export function WinterLow({ values, color, record, target, gap, startLabel, labe
                   <g data-gap>
                     <path d={`M${tx + 10},${ty}h8M${tx + 14},${ty}V${ry}M${tx + 10},${ry}h8`} stroke="var(--ink-primary)" style={{ strokeWidth: "var(--stroke-focus)" }} fill="none" strokeLinecap="round" />
                     <text x={tx + 24} y={(ty + ry) / 2 + 5} className="day-curve-num" fill="var(--ink-primary)">
-                      {gap}
+                      <SaidText said={gap} />
                     </text>
                   </g>
                 )}

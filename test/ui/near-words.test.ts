@@ -1,15 +1,16 @@
 // 今日のページの前後の日との言葉（src/ui/todayAnswer/NearWords.tsx・rainDays.ts）：雨の続きの「数えた日」（12/18 渡辺さん「正しくカウントされてるか確認したい」）。
 // 並べる日は演算の答え（使った値・外した日）と入口の確定前の日だけから作り、言葉の数と同じ日数を「数えた」にする。
 import { describe, expect, it } from "vitest";
+import { type RainDay, rainDaysOf, withRainDryNow } from "../../shared/claims/rainDry";
+import { readSaid } from "../../shared/said";
 import type { WeatherRow } from "../../shared/types";
 import { MIN_LOW, MIN_LOW_BY_ID } from "../../shared/words/minLow";
-import { RAIN_DRY_BY_ID } from "../../shared/words/rainDry";
+import { RAIN_DRY_BY_ID, rainDaysSaid } from "../../shared/words/rainDry";
 import { sayOneOf, sayWord } from "../../shared/words/rule";
 import { type AggDay, aggregateOf } from "../../shared/wpe/publicPeriod";
 import type { WeatherStore } from "../../src/data/store";
 import { fakeStore } from "../support/store";
 import { minLowDates, minLowInputOf, winterLineOf } from "../../src/ui/todayAnswer/minLowInput";
-import { type RainDay, rainDaysOf } from "../../src/ui/todayAnswer/rainDays";
 
 const FETCHED = Date.parse("2026-11-11T03:00:00Z");
 const D = Array.from({ length: 10 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
@@ -19,7 +20,7 @@ const input = (rain: (number | null)[], prov: string[] = [], o: (d: string) => P
   const days: AggDay[] = D.map((d, i) => ({ date: d, row: rain[i] == null ? null : row(d, rain[i]!, o(d)), fixed: !prov.includes(d), fetchedAt: FETCHED }));
   const a = aggregateOf("streak.dryDays", "47893", days, FRAME);
   const finding = a.result && "finding" in a.result ? a.result.finding : undefined;
-  return { finding: finding!, meaning: "streak.dryDays", where: "47893", frame: FRAME, provisional: a.facts!.provisional };
+  return withRainDryNow({ finding: finding!, meaning: "streak.dryDays", where: "47893", frame: FRAME, provisional: a.facts!.provisional });
 };
 const roles = (i: ReturnType<typeof input>) => rainDaysOf(i).map((d: RainDay) => `${d.date.slice(8)}:${d.role}${d.provisional ? "*" : ""}`);
 
@@ -39,6 +40,14 @@ describe("数えた日（雨の続きの確かめ）", () => {
   it("速報の日に印。1 mm 以上の日が期間に無ければ期間の頭から", () => {
     expect(roles(input([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ["2026-11-10"])).slice(-2)).toEqual(["09:counted", "10:counted*"]);
     expect(rainDaysOf(input([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))[0]).toMatchObject({ date: "2026-11-01", role: "counted" });
+  });
+  it("一覧の字：雨の量か、量が無いわけ・その日の扱い・下の説明（数えた日数と、左端の日）", () => {
+    const cells = (i: ReturnType<typeof input>) => rainDaysSaid(i).days.map(({ mm, tag }) => `${mm ? readSaid(mm) : "-"} ${readSaid(tag)}`);
+    const i = input([0, 0, 0, 0, 0, 3, 0, null, 0, 0.5], ["2026-11-10"], (d) => (d === "2026-11-09" ? { raw: { rain: "0.0#" } } : {}));
+    expect(cells(i)).toEqual(["3.0 雨の日", "0.0 数えた", "記録なし 分からない", "疑問値 分からない", "0.5 速報"]);
+    const HEAD = "日の降水量 1 mm 以上を「雨の日」として数えます。単位は mm。枠のある日が「1 mm 以上の雨が無い日」として数えた日";
+    expect(readSaid(rainDaysSaid(i).legend)).toBe(`${HEAD}（2 日）。左端はその前の 1 mm 以上の日。`);
+    expect(readSaid(rainDaysSaid(input([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])).legend)).toBe(`${HEAD}（10 日）。11/1 より前は数えていない。`);
   });
 });
 
