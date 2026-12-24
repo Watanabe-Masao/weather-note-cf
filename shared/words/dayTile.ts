@@ -14,11 +14,11 @@ export function tempHeadSaid({ key, as }: TempHead): Said {
 export const headNoteSaid = (head: TempHead, note: Said): Said => say`${tempHeadSaid(head)}は、${note}`;
 /**
  * 1 行に畳んだまとめの、2 つの値の見出し。そろって「ここまで」なら 1 回だけ言う（「ここまでの 最高/最低」）。
- * そろって「見込み」のときの切れ目（「最 高の見込み/低の見込み」）は前からの形のまま（2026-12-24 に見つけた。直すかは渡辺さんに聞いてから）。
+ * そろって「見込み」のときも 1 回だけ言う（「最高/最低の見込み」、2026-12-25 渡辺さん）。
  */
 export function headPairSaid(p: HeadPair): Said {
   if (p.as === "soFar") return say`ここまでの 最高/最低`;
-  if (p.as === "outlook") return say`最 高の見込み/低の見込み`;
+  if (p.as === "outlook") return say`最高/最低の見込み`;
   return say`${tempHeadSaid(p.first)}/${tempHeadSaid(p.second)}`;
 }
 
