@@ -394,6 +394,7 @@ export function App(_: { theme?: string } = {}) {
     <TyphoonDaysContext.Provider value={typhoonOn}>
     <div
       className={full ? "app full wide" : "app"}
+      data-page={onToday ? "today" : view.single ? "single" : "compare"}
       style={{ paddingBottom: onToday ? 24 : (view.single ? 24 : heights[sheetDetent] + 12) + barH }}
     >
       {!full && (

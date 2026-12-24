@@ -1,7 +1,7 @@
 // 端末のエラーと CSP の違反の報告（worker/src/clientErrors.ts、11/29 レビュー）。
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { cleanMessage, cspLast7Days, handleClientReport } from "../worker/src/clientErrors";
+import { cleanMessage, clientErrorPlaces, cspLast7Days, handleClientReport } from "../worker/src/clientErrors";
 import { d1 } from "./d1";
 
 const post = (path: string, body: unknown, type = "application/json") =>
@@ -34,6 +34,24 @@ describe("端末のエラーの報告", () => {
     const db = d1();
     await handleClientReport(post("/api/csp-report", { "csp-report": { "violated-directive": "img-src", "blocked-uri": "https://evil.test/x.png?u=1" } }, "application/csp-report"), db);
     expect(db.raw.prepare("SELECT kind, place, message FROM client_errors").all()).toEqual([{ kind: "csp", place: "img-src", message: "img-src https://evil.test" }]);
+  });
+});
+
+describe("起きた所（画面・前か裏か・版、12/25）", () => {
+  it("点検の数：同じ所・同じ名前をまとめ、文言は出さない。形の合わない物は other", async () => {
+    const db = d1();
+    const now = Date.parse("2026-12-25T10:00:00Z");
+    const send = (place: string, message: string, at = now) => handleClientReport(post("/api/client-error", { kind: "rejection", place, message }), db, at);
+    const here = "promise today/koyomi-sheet back BM-vAWnN"; // 端末の形は test/data/client-where.test.ts
+    await send(here, "AbortError: AbortError");
+    await send(here, "AbortError: secret text");
+    await send("promise buy at spam.example", "Visit spam.example: now");
+    await send(here, "TypeError: old", now - 25 * 3_600_000);
+    const got = await clientErrorPlaces(db, now);
+    expect(got).toEqual([
+      { kind: "rejection", place: "promise today/koyomi-sheet back BM-vAWnN", name: "AbortError", n: 2 },
+      { kind: "rejection", place: "other", name: "other", n: 1 },
+    ]);
   });
 });
 

@@ -9,7 +9,7 @@
 //                run; wall time is what can be measured from inside, and bounds it);
 //   app_errors — failures of the account requests (the log keeps them only 3–7 days, the count here 30).
 
-import { clientErrorCounts, cspLast7Days } from "./clientErrors";
+import { clientErrorCounts, clientErrorPlaces, cspLast7Days } from "./clientErrors";
 import { warningOutlookHealth } from "./warningOutlook";
 import { dailyGapWatch } from "./dailyGaps";
 import { lastWeeklyAudit, weeklyAuditLastAt } from "./weeklyAudit";
@@ -521,6 +521,8 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
       accountErrorKindsLastDay: errorKinds,
       // 端末のエラーと CSP の違反（clientErrors.ts、11/29）：種類ごとの数だけ。判定はまだしない（ふだんの数を見てから）。
       clientErrorsLastDay: await clientErrorCounts(db, now),
+      // どの画面・版で、どの名前のエラーか（12/25）。文言は出さない。
+      clientErrorPlacesLastDay: await clientErrorPlaces(db, now),
       // CSP の違反の 7 日分（日・指示・止めた先ごと）：強制モードへ移る判断の材料（wpe-12、12/2）。
       cspLast7Days: await cspLast7Days(db, now),
       forecastImport: importPosition(imported.map((r) => r.month)),
