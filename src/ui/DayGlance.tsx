@@ -16,10 +16,10 @@ import { wxMissing, wxMissingDetail } from "./wxMissing";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { addDays, jstToday } from "../../shared/dates";
 import { weekdayOf } from "../../shared/holidays";
-import { STORM, stormOfRow } from "../../shared/storm";
+import { STORM } from "../../shared/storm";
 import type { AirHour } from "../../shared/airQuality";
 import type { WeatherRow } from "../../shared/types";
-import { windDirDeg, windDirName } from "../../shared/ids/windDir";
+import { windDirDeg } from "../../shared/ids/windDir";
 import { windSummary } from "../../shared/windDirection";
 import { airDay, PM25_STANDARD } from "../airSummary";
 import { hourlyExtreme } from "../chartMetrics";
@@ -42,12 +42,12 @@ import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { formatNumber, NO_VALUE } from "../../shared/numbers";
 import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
 import { dayValueClaim } from "../../shared/claims/day";
-import { claimValueText, dayRainWord, tap } from "../claimWords";
+import { claimValueText, tap } from "../claimWords";
 import { DayBars, type Item, OFFSET, type TempKey, type Who } from "./DayBars";
 import { NearBars } from "./nearBars/NearBars";
 import { DayFlow } from "./day/DayFlow";
 import { DayTiles } from "./day/DayTiles";
-import { plainWhy, rangeText, TEMP_NAME, tempHead as headOfTemp, tempText } from "./day/tileWords";
+import { dayStormOf, inMonthSpanSaid, mainWindSaid, plainWhy, rainSeen, rangeText, stormSaid, sunShareOf, sunShareSaid, tempHead as headOfTemp, tempNameText, tempText, visibilityMinSaid } from "./day/tileWords";
 import { DayDiffBars } from "./nearBars/DayDiffBars";
 
 const WHO: Who[] = ["prev", "week", "next"];
@@ -126,7 +126,7 @@ export function DayGlance({
 
 /** 天気の面：天気の絵・出どころ・強風／暴風と、要約の1文。押すと文字のまとめ。 */
 function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; station: string; date: string; kind: string; lead: string | null; onOpen?: () => void }) {
-  const storm = stormOfRow(row);
+  const storm = dayStormOf(row);
   const words = dayWeatherWords(dayWeatherOf(row, station));
   const body = (
     <>
@@ -140,8 +140,7 @@ function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; sta
         {words && <b className="dg-words wx-words">{breakBeforeTurns(words)}</b>}
         {storm && (
           <b className="dg-storm">
-            {STORM[storm].label}
-            {row.type === "forecast" ? "の見込み" : ""}（最大瞬間 {dayText(row, "gust", formatValue(row.gust, "m/s"))} m/s）
+            <SaidText said={stormSaid(storm)} />（最大瞬間 {dayText(row, "gust", formatValue(row.gust, "m/s"))} m/s）
           </b>
         )}
         {lead && <span>{lead}</span>}
@@ -177,6 +176,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
   const short = (k: string) => (isInsufficient(row, k) ? INSUFFICIENT.label : null);
   const sun = usable("sun");
   const dayLen = shownDayLength(shownSun(date, station)) / 60;
+  const share = sunShareOf(sun, dayLen);
   const wind = hours ? windSummary(hours) : null;
   const windMax = usable("windMax");
   const hum = usable("humidity");
@@ -224,7 +224,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
         "temp",
         <>
           <span>気温</span>
-          <span>{mLo != null && mHi != null ? `この1か月 ${formatNumber(mLo, 1)}〜${formatNumber(mHi, 1)}℃ の中` : ""}</span>
+          <span>{mLo != null && mHi != null && <SaidText said={inMonthSpanSaid({ lo: mLo, hi: mHi })} />}</span>
         </>,
         <>
           <span className="dg-temps">
@@ -254,8 +254,8 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
         "rain",
         <>
           <span>降水</span>
-          {/* 「雨なし」は実績で気象庁の表が「--」（品質 none）のときだけ（DS-10、#1011）。決まりは主張の言葉 dayRainWord に移した。 */}
-          {!(date === today && radar) && <span className="tone-rain">{dayRainWord(rainC)}</span>}
+          {/* 「雨なし」は実績で気象庁の表が「--」（品質 none）のときだけ（DS-10、#1011）。決まりは shared/claims/dayTile.ts dayRainSeen。 */}
+          {!(date === today && radar) && <span className="tone-rain">{rainSeen(rainC)}</span>}
         </>,
         <>
           {/* レーダーの一言は、名前の横ではなく下の行に（改善レビュー R-06、12/10 渡辺さん A）：横だと 2 行に折れて窮屈。 */}
@@ -277,7 +277,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
         "sun",
         <>
           <span>日照</span>
-          <span>{short("sun") ?? (sun != null && dayLen > 0 ? `昼の ${Math.round(Math.min(1, sun / dayLen) * 100)}%` : "")}</span>
+          <span>{short("sun") ?? (share != null && <SaidText said={sunShareSaid(Math.round(Math.min(100, share)))} />)}</span>
         </>,
         <span className="dg-row">
           <Ring part={sun != null && dayLen > 0 ? Math.min(1, sun / dayLen) : null} color={DATA.sun} />
@@ -292,7 +292,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
         "wind",
         <>
           <span>風</span>
-          <span>{short("wind") ?? short("windMax") ?? (wind?.mode != null ? `主に${windDirName(wind.mode)}` : "")}</span>
+          <span>{short("wind") ?? short("windMax") ?? (wind?.mode != null && <SaidText said={mainWindSaid({ dir: wind.mode })} />)}</span>
         </>,
         <>
           <span className="dg-row">
@@ -350,7 +350,10 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
             </small>
             {/* 環境基準（日平均 35）と並べるのは、24 時間そろった日平均だけ（airSummary.ts の決まり、全体レビュー S-04） */}
             <Bar value={pm?.pmMean ?? null} max={PM25_STANDARD * 2} color={DATA.humidityLow} marks={pm && pm.pmHours >= 24 ? [PM25_STANDARD] : []} label={pm && pm.pmHours >= 24 ? `環境基準 ${PM25_STANDARD}` : "PM2.5"} />
-            <small className="dg-s">見通しの最小 {visMin == null ? plainWhy(hoursFieldWord(store, station, date, "visibility", today)) : `${formatNumber(visMin, 1)} km`}</small>
+            <small className="dg-s">
+              <SaidText said={visibilityMinSaid(visMin)} />
+              {visMin == null && plainWhy(hoursFieldWord(store, station, date, "visibility", today))}
+            </small>
           </>,
         )}
     </div>
@@ -447,7 +450,7 @@ function Graph({
           <span className="dg-pick" role="group" aria-label="棒で比べる気温">
             {(["max", "min", "temp"] as const).map((k) => (
               <Chip key={k} size="sm" on={tk === k} tone={k === "min" ? DATA.cold : DATA.hot} onClick={() => setTk(k)}>
-                {TEMP_NAME[k]}
+                {tempNameText(k)}
               </Chip>
             ))}
           </span>

@@ -224,6 +224,7 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/daySummary.ts": "src/daySummaryLines.ts", // 1 日のまとめの 6 行
   "shared/words/todaySplit.ts": "src/todaySplit.ts", // 今日の「ここまで／このあと」の 1 行
   "shared/words/rainRadar.ts": "src/rainRadar.ts", // 雨雲レーダーの短い言葉と、この先の言葉
+  "shared/words/dayTile.ts": "src/ui/day/tileWords.tsx", // 1 日の概要の札の見出しと根拠の行
   "shared/words/dayDiff.ts": "src/dayDiff.ts", // 差の 1 文と、今日ここまでの添え書き
   "shared/words/airSummary.ts": "src/airSummary.ts", // 空気質のまとめの 1 行・実測の名前
   "shared/words/airVerdict.ts": "src/airVerdict.ts", // 空気のひとこと

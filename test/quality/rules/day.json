@@ -1035,9 +1035,9 @@
     {
      "id": "D10-b",
      "why": "ひと目の札で、0 の雨を品質を見ずに「雨なし」と言う（決まりは段2 で主張の言葉 dayRainWord に移した）",
-     "file": "src/claimWords.ts",
-     "find": ": c.marks.noPhenomenon ? \"雨なし\" : \"\";",
-     "replace": ": \"雨なし\";",
+     "file": "shared/claims/dayTile.ts",
+     "find": ": c.marks.noPhenomenon ? \"none\" : null;",
+     "replace": ": \"none\";",
      "catch": [
       {
        "file": "test/data/glance-rain-none.test.ts",
@@ -1132,9 +1132,9 @@
     {
      "id": "D12-b",
      "why": "ひと目が「ここまで」を言わない",
-     "file": "src/ui/day/tileWords.tsx",
-     "find": "soFarLabel(c, TEMP_NAME[k]).replace(\"今日\", \"\")",
-     "replace": "TEMP_NAME[k]",
+     "file": "shared/words/dayTile.ts",
+     "find": "as === \"soFar\" ? say`ここまでの${name}` : ",
+     "replace": "",
      "catch": [
       {
        "file": "test/data/claims-so-far.test.ts",
@@ -1816,9 +1816,9 @@
    "rule": "ひと目の気温の欄：今日の札で予報の値（最高・最低・平均）の見出しは「最高の見込み」など。今日ここまでの観測は「ここまでの最高・最低」。ほかの日の札（まるごと予報か実績）は見出しをそのまま（12/16 渡辺さん、案 A・決定 ①）。比べのまとめ（CompareSummary）の最高・最低の行の見出しも同じ言葉（12/17 渡辺さん「おすすめで」）",
    "weight": "必須",
    "source": "12/16 9:46 渡辺さんの iPhone の画面（rd-21）：「最高 15.0（予報）」と「ここまでの最低 9.8（観測）」が同じ形で並んでいた。案 A は 9:48 の決定",
-   "scope": "src/ui/DayGlance.tsx tempHead（ひと目の気温の欄）／src/ui/CompareSummary.tsx（行の見出し）",
+   "scope": "shared/claims/dayTile.ts tempHeadOf（ひと目の気温の欄）／src/ui/CompareSummary.tsx（行の見出し）",
    "canon": {
-    "define": "src/ui/DayGlance.tsx tempHead",
+    "define": "shared/claims/dayTile.ts tempHeadOf",
     "compute": "shared/claims/day.ts dayValueClaim（guarantee・marks.soFar）",
     "use": [
      "src/ui/DayGlance.tsx"
@@ -1829,9 +1829,9 @@
     {
      "id": "D19-a",
      "why": "今日の札の予報の値に「見込み」を付けない（前の形）",
-     "file": "src/ui/day/tileWords.tsx",
-     "find": "return fc ? `${TEMP_NAME[k]}の見込み` : TEMP_NAME[k];",
-     "replace": "return TEMP_NAME[k];",
+     "file": "shared/words/dayTile.ts",
+     "find": "as === \"outlook\" ? say`${name}の見込み` : name",
+     "replace": "name",
      "catch": [
       {
        "file": "test/data/glance-forecast-label.test.ts",
@@ -1844,7 +1844,7 @@
     {
      "id": "D19-b",
      "why": "今日でない札（まるごと予報の明日）にも「見込み」を付ける",
-     "file": "src/ui/day/tileWords.tsx",
+     "file": "shared/claims/dayTile.ts",
      "find": "const fc = date === today && (",
      "replace": "const fc = (",
      "catch": [

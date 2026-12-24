@@ -15,6 +15,8 @@ import { INSIGHT_KINDS } from "../../shared/insights/roles";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
+import { dayStormOf, tempHeadOf } from "../../shared/claims/dayTile";
+import { inMonthSpanSaid, monthSpanSaid, stormSaid, tempHeadSaid } from "../../shared/words/dayTile";
 import { summaryLines } from "../support/daySummaryText";
 import { dayValueClaim } from "../../shared/claims/day";
 import { rainShapeOf } from "../../shared/claims/rainShape";
@@ -191,6 +193,23 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         control: summaryTexts(R("2026-12-10", "actual", { rain: 12.64, sun: 7.44 }), true),
       },
     }),
+  },
+  {
+    // 予報の値の見出し（今日の札）と予報の日の強風の印は「見込み」。根拠の行の数は表と同じ桁。資料不足は札の側（日の主張の「]」、test/data/insufficient-tiles.test.ts）。
+    name: "1 日の概要の札の見出しと根拠の行（shared/words/dayTile.ts）",
+    files: ["shared/words/dayTile.ts"],
+    scenes: () => {
+      const head = (type: "actual" | "forecast") => readSaid(tempHeadSaid(tempHeadOf(R(TODAY, type), ST, TODAY, TODAY, "temp")));
+      const storm = (type: "actual" | "forecast") => {
+        const s = dayStormOf(R(TODAY, type, { windMax: 20.4, gust: 31 }));
+        return s ? readSaid(stormSaid(s)) : "（印が出ない）";
+      };
+      return {
+        forecast: [head("forecast"), storm("forecast")],
+        observed: [head("actual"), storm("actual")],
+        plain: [monthSpanSaid, inMonthSpanSaid].map((f) => readSaid(f({ lo: -1.26, hi: 22 }))),
+      };
+    },
   },
   {
     // 段3 の最初の条件 4（12/14）：計画が名指しした差の 1 文。単位は呼ぶ側が渡す（表の単位）。
