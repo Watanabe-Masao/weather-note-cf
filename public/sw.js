@@ -9,7 +9,8 @@
 //   fitting worker — is cached at install, and the app works offline in full.
 //   暦の挿絵（kou-*.webp・sekki-*.webp）だけは ASSETS に入れず、見た 1 枚を取っておく（vite.config.ts）。
 // - Icons and the manifest: the cached copy at once, refreshed in the background.
-// - イベントの日の見出しの絵（/event/*）：入れたときには保存せず、読んだ1枚だけを取っておく（版つきの URL）。
+// - イベントの日の見出しの絵と物語の絵（/event/*）：入れたときには保存せず、読んだ1枚だけを取っておく（版つきの URL）。取っておく
+//   所はアプリの版と分ける（ART）：版は 1 日に何度も出るので、版ごとの控えに入れると、2 回出ただけで読んだ絵が消えた。
 // - 試作・診断のページ（/lab/*）も触らない（アプリとは別の HTML。navigate で「/」の控えを上書きしないため）。
 // - The API (/api/*) is never touched here: the app keeps its own weather data (IndexedDB) and its
 //   own rules for what is fresh (正本管理). A cached API answer would bypass them.
@@ -24,6 +25,11 @@ const ASSETS = "__ASSETS__";
 const CACHE = `weather-note-${VERSION}`;
 const PREFIX = "weather-note-";
 const NAV_TIMEOUT = 4000;
+/** 絵の控え。名前を PREFIX で始めない（始めると、1 つ前の版の控えと取り違える）。 */
+const ART = "wn-event-art";
+/** 取っておく絵の枚数。1 つの物語が 40 枚ほどなので、4 か月分ほど。超えたら、先に入れた物から消す。 */
+const ART_MAX = 160;
+const isArt = (url) => new URL(url).pathname.startsWith("/event/");
 const STATIC = ["/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png", "/icons/apple-touch-icon.png"];
 
 /** The page, the icons and every built file. */
@@ -40,15 +46,31 @@ self.addEventListener("install", (event) => {
   event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
+/** 版ごとの控えに入っている絵を、絵の控えへ移す（消す前に）。多すぎる分は消す。 */
+async function keepArt() {
+  const art = await caches.open(ART);
+  for (const k of (await caches.keys()).filter((k) => k.startsWith(PREFIX))) {
+    const c = await caches.open(k);
+    for (const req of await c.keys()) {
+      if (!isArt(req.url)) continue;
+      const res = await c.match(req);
+      if (res && !(await art.match(req))) await art.put(req, res);
+    }
+  }
+  const all = await art.keys();
+  await Promise.all(all.slice(0, Math.max(0, all.length - ART_MAX)).map((req) => art.delete(req)));
+}
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
+    keepArt()
+      .catch(() => {}) // 絵が移せなくても、新しい版は受け持つ
+      .then(() => caches.keys())
       .then((keys) => {
         // Oldest first: keep this version and the one just before it.
         const ours = keys.filter((k) => k.startsWith(PREFIX)); // also the first worker's "weather-note-shell-v1"
         const previous = ours.filter((k) => k !== CACHE).slice(-1);
-        return Promise.all(keys.filter((k) => k !== CACHE && !previous.includes(k)).map((k) => caches.delete(k)));
+        return Promise.all(keys.filter((k) => k !== CACHE && k !== ART && !previous.includes(k)).map((k) => caches.delete(k)));
       })
       .then(() => self.clients.claim()),
   );
@@ -58,6 +80,21 @@ const save = (req, res) => {
   if (res.ok) {
     const copy = res.clone();
     caches.open(CACHE).then((c) => c.put(req, copy));
+  }
+  return res;
+};
+
+/** 絵：同じ絵の前の版は消して入れる。絵でない返事（無い URL に返るアプリのページなど）は取っておかない。 */
+const saveArt = (req, res) => {
+  if (res.ok && (res.headers.get("content-type") || "").startsWith("image/")) {
+    const copy = res.clone();
+    caches
+      .open(ART)
+      .then(async (c) => {
+        await c.delete(req, { ignoreSearch: true });
+        await c.put(req, copy);
+      })
+      .catch(() => {});
   }
   return res;
 };
@@ -94,8 +131,9 @@ self.addEventListener("fetch", (event) => {
 
   // イベントの日の見出しの絵（docs/event-banner.md）：入れたときには保存しない（全員に全部を配らない）。読んだ1枚を
   // 取っておき、次からはそれを使う（前日に読んだ絵が、当日に電波が無くても出る）。URL に版が付くので古い絵は残らない。
-  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/event/")) {
-    event.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => save(req, res))));
+  if (url.pathname.startsWith("/assets/") || isArt(req.url)) {
+    const keep = isArt(req.url) ? saveArt : save;
+    event.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => keep(req, res))));
     return;
   }
 

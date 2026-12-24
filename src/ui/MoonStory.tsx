@@ -37,7 +37,7 @@ import { dirName } from "./moonParts";
 import { DEFAULT_LAT_LON } from "../../shared/sunTimes";
 import type { WeatherStore } from "../data/store";
 import { eventArt, eventIcon } from "../design/eventAssets";
-import { eventStage } from "../design/eventLogo";
+import { eventStage } from "../design/eventStage";
 import {
   bookVars,
   Flourish,
@@ -63,7 +63,9 @@ import { storyAsset } from "../design/story/storyAssets";
 import { onSkyVars } from "../design/tokens";
 import { EventMomentCard, EventNightCard } from "./EventInfo";
 import { STARS } from "./eventBits";
+import { useEscLayer } from "./escLayers";
 import { factTags } from "./FullMoonSheet";
+import { useHideBrokenArt } from "./storyArt";
 import { type Pager, storyPager } from "./storyPager";
 import { restAt, type TextSpot, textSpots } from "./storyRest";
 import { BEAT_REST, beatToProgress, DIR_GLIDE, type Directed, directedPlan, progressToBeat, segBeat } from "./storyTiming";
@@ -489,6 +491,7 @@ export function MoonStory({
 }) {
   const { lat, lon } = DEFAULT_LAT_LON;
   const root = useRef<HTMLDivElement>(null);
+  useHideBrokenArt(root);
   const pager = useRef<Pager | null>(null);
   /** 場面の最初のコマの区切りの番号（ドットの 0 番）。場面が無ければ -1。 */
   const beatAt = useRef(-1);
@@ -656,13 +659,12 @@ export function MoonStory({
   const daysTo = (ms: number) =>
     Math.round((Date.parse(`${jst(ms).date}T00:00:00+09:00`) - Date.parse(`${jst(Date.now()).date}T00:00:00+09:00`)) / 86_400_000);
 
-  // 閉じる：Esc と、開いている間は後ろをスクロールさせない。
+  // 閉じる：Esc（後ろの説明は閉じない、escLayers.ts）と、開いている間は後ろをスクロールさせない。
   // 開いている間は、Tab のフォーカスを物語の中で回し、閉じたら開いたボタンへ戻す（11/21 レビュー：Tab で後ろのアプリへ
   // 出ていき、閉じたあとは body に残っていた）。
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return onClose();
       const el = root.current;
       if (e.key !== "Tab" || !el) return;
       const f = [...el.querySelectorAll<HTMLElement>("button, a[href], input, [tabindex]:not([tabindex='-1'])")].filter(
@@ -689,7 +691,8 @@ export function MoonStory({
       document.body.style.overflow = prev;
       if (opener && document.contains(opener)) opener.focus();
     };
-  }, [onClose]);
+  }, []);
+  useEscLayer(onClose, { trap: () => root.current });
 
   // スクロールの演出（GSAP + ScrollTrigger、このページを開いたときだけ読み込む）。GSAP 公式スキル（greensock/gsap-skills）
   // の決まりに合わせる：動きを減らす設定は gsap.matchMedia で分け（設定が変わっても直る）、ScrollTrigger はページの上から

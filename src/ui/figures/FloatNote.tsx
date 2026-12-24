@@ -6,6 +6,7 @@ import { arrow, autoUpdate, flip, offset, shift, useFloating, type Placement } f
 import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { FLOAT } from "../../design/figure";
+import { useEscLayer } from "../escLayers";
 import "./figures.css";
 
 /** 押した所：要素（SVG のますも可）か、画面の上の四角。 */
@@ -38,6 +39,7 @@ export function FloatNote({
   useEffect(() => {
     refs.setReference(anchor);
   }, [anchor, refs]);
+  useEscLayer(onClose, { active: open });
   // 外を押す・Esc で閉じる。押した所（anchor）自身は外に数えない（もう一度押して閉じるのは呼ぶ側が決める）。
   useEffect(() => {
     if (!open) return;
@@ -46,13 +48,8 @@ export function FloatNote({
       if (t && (refs.floating.current?.contains(t) || (anchor instanceof Element && anchor.contains(t)))) return;
       onClose();
     };
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("pointerdown", down, true);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", down, true);
-      document.removeEventListener("keydown", key);
-    };
+    return () => document.removeEventListener("pointerdown", down, true);
   }, [open, onClose, anchor, refs]);
   if (!open || !anchor || typeof document === "undefined") return null;
   const side = placed.split("-")[0];

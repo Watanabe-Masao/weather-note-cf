@@ -9,6 +9,7 @@ import { hoursWeather } from "../../shared/dayWeather";
 import { skyHidden } from "../../shared/skyHidden";
 import type { WeatherRow } from "../../shared/types";
 import { skyAt, type SkyColour } from "../../shared/sky";
+import { useEscLayer } from "./escLayers";
 import { ModalSheet } from "./ModalSheet";
 import { Button, Fold, IconButton, InfoNote, Segmented } from "./kit";
 import { TimeBar } from "./TimeBar";
@@ -1071,13 +1072,9 @@ function SkyFull({ sky, controls, onClose }: { sky: (w: number, h: number) => Re
   useEffect(() => {
     const on = () => setSize({ w: window.innerWidth, h: window.innerHeight });
     window.addEventListener("resize", on);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", esc);
-    return () => {
-      window.removeEventListener("resize", on);
-      window.removeEventListener("keydown", esc);
-    };
-  }, [onClose]);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  useEscLayer(onClose);
   // 横向き（11/19 渡辺さん「画面の横向きに対応できますか？」）：低い横長の画面では、操作を右の縦の欄に寄せ、空はその左に。
   // 真ん中の＋や拡大の真ん中が欄の下に隠れないよう、空の幅は欄を除いた分にする。
   const land = size.w > size.h && size.h < 520;
