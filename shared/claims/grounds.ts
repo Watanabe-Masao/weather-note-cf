@@ -36,7 +36,7 @@ export const GROUNDS = {
   "flow.trend.min.up": { says: "傾向（最低・上がり）", value: TREND_A, version: 1, grounds: "provisional", ref: TREND_REF },
   "flow.trend.min.down": { says: "傾向（最低・下がり）", value: TREND_A, version: 1, grounds: "provisional", ref: TREND_REF },
   // 1 日の日照が「ほとんど無い」。まとめの文の言葉の境目で、気づき（shared/insights/params.ts）と同じ数（shared/wpe/ledger.ts WORD_BOUNDS.sunLittle）。数えて決めた数ではない
-  "day.sun.little": { says: "1 日の日照がほとんど無いとみなす線（時間、これ未満）", value: { hours: 1 }, version: 1, grounds: "provisional", ref: "shared/wpe/ledger.ts WORD_BOUNDS.sunLittle（集計の契約 2-6）" },
+  "day.sun.little": { says: "1 日の日照がほとんど無いとみなす線（時間、これ未満）", value: { hours: 1 }, version: 1, grounds: "provisional", ref: "shared/wpe/ledger.ts WORD_BOUNDS.sunLittle" },
 } as const satisfies Record<string, GroundsEntry>;
 export type GroundsId = keyof typeof GROUNDS;
 

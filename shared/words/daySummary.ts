@@ -4,6 +4,7 @@
 import type { AirState, RainAmount, RainState, RainWait, RestRain, SkyState, TempState, VisibilityState, WindState } from "../claims/daySummary";
 import { type Said, say, sayClock, sayNumber } from "../said";
 import { feelNameOf, windDirNameOf } from "../wordNames";
+import { nextMorningSaid } from "./nextMorning";
 
 /** 言うことが無い行。 */
 export const NOTHING_SAID = say`—`;
@@ -18,7 +19,7 @@ const partNote = (partial: boolean): Said => (partial ? say`（${PART}）` : say
 export function tempSaid({ now, feel, next }: TempState): Said {
   const at = now && now.at !== null ? say`（${sayClock(now.at)}観測）` : say``;
   const nowSaid = now && say`いま ${sayNumber(now.v, 1)}℃${at}`;
-  const nextSaid = next && (next.falls ? say`明日の朝は ${sayNumber(next.v, 1)}℃ まで` : say`明日の最低の予報は ${sayNumber(next.v, 1)}℃`);
+  const nextSaid = next && nextMorningSaid(next, say`まで`);
   return join(join(nowSaid, STOP, feel && say`日中は${feelNameOf(feel)}`), STOP, nextSaid) ?? NOTHING_SAID;
 }
 

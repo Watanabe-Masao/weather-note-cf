@@ -8,7 +8,7 @@ import { fromWire, toWire } from "../../shared/insights/wire";
 import type { WeatherRow } from "../../shared/types";
 import { dayInputOf } from "../../src/data/insightInput";
 import { summaryLines } from "../support/daySummaryText";
-import { restWord, shownOf, splitToday } from "../../src/todaySplit";
+import { restWord, shownOf, splitToday } from "../support/todaySplitText";
 import { FIXED, storeWith } from "../support/store";
 import { day, STATION } from "../support/stage2Examples";
 

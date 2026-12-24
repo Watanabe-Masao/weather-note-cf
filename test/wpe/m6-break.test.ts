@@ -24,7 +24,7 @@ import type { OfficialDay } from "../../shared/jmaOfficial";
 import type { WeatherRow } from "../../shared/types";
 import { dailyRadiation, hourlyExtreme } from "../../src/chartMetrics";
 import { overlayOfficial } from "../../src/data/official";
-import { rainCoverage, rainPartNote, splitToday } from "../../src/todaySplit";
+import { rainCoverage, rainPartNote, splitToday } from "../support/todaySplitText";
 import { rangedTemps } from "../../src/ui/forecastHistory/actual";
 import { sitesIn, sourceFiles } from "./calcSites";
 

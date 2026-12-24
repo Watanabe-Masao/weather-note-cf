@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { summaryLines } from "../support/daySummaryText";
-import { restWord, splitToday } from "../../src/todaySplit";
+import { restWord, splitToday } from "../support/todaySplitText";
 
 const row = (n: number, rain: number, observed = false): WeatherRow =>
   ({ date: "2026-11-24", n, type: observed ? "actual" : "forecast", provider: observed ? "JMA" : "Open-Meteo", quality: {}, raw: {}, rain }) as WeatherRow;

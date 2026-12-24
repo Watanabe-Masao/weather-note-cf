@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import { restWord, splitToday, shownOf } from "../../src/todaySplit";
+import { restWord, splitToday, shownOf } from "../support/todaySplitText";
 import { TodaySplit } from "../../src/ui/TodaySplit";
 
 const D = "2026-12-13";
