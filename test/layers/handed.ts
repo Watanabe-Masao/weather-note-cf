@@ -24,8 +24,9 @@ const SAID = "shared/said.ts";
  * 新しい札や知らせが別の事実を要るときは、取得した値の型だけをここに足す（線の値・真偽・状態の名前の型は足さない）。
  */
 export const FACT_TYPES: Readonly<Record<string, readonly string[]>> = {
-  "shared/facts.ts": ["Day", "StationId", "Clock", "SoFarMax", "TyphoonWaiting"],
+  "shared/facts.ts": ["Day", "StationId", "Clock", "SoFarMax", "SeenDay", "TyphoonWaiting"],
   "shared/types.ts": ["WeatherRow"],
+  "shared/jmaOfficial.ts": ["OfficialDay"], // 気象庁の予報の日ごとの値と、その発表
   "shared/typhoonMap.ts": ["Announcement"],
   "shared/wpe/publicPeriod.ts": ["AggDay"],
   "shared/x1/near.ts": ["X1Input"], // 観測と予報の値を、日と種類で引ける形にした物
@@ -78,7 +79,7 @@ function opened(w: World, f: string, leaf: Leaf, depth = 3): Leaf {
   };
 }
 const isFact: Leaf = (_, h) => h != null && (FACT_TYPES[h[0]] ?? []).includes(h[1]);
-const isSealed: Leaf = (_, h) => isHome(h, STATED, "Stated", "Kept");
+const isSealed: Leaf = (_, h) => isHome(h, STATED, "Stated", "Kept") || isHome(h, "shared/plotted.ts", "Plotted");
 const isSaid: Leaf = (_, h) => isHome(h, SAID, "Said");
 
 /** ファイルの中の、その名前の関数（const の矢印か function）。 */
@@ -232,11 +233,11 @@ export const SAID_TEXT = "src/ui/SaidText.tsx";
  * 受け口・描く部品・出口の全文。小さいので、sw.js の知らせの受け口と同じように、決めた形と丸ごと比べる（文を切る・語を見て札を落とす・足す、のどれも通さない）。
  * 動きを変えると決めたら、ここも同じ PR で直す。
  */
-const RECEIVER_TEXT = `import type { CardWire, SaidCard } from "../../shared/cardWire"; import { heard } from "../../shared/said"; import { TODAY_CARDS } from "../../shared/todaySelect"; import { fetchJson } from "./fetchJson"; export async function todayCards(today: string, station: string, fetcher?: typeof fetch): Promise<SaidCard[]> { const got = await fetchJson<CardWire>(\`/api/today-cards?station=\${station}\`, fetcher); if (got.day !== today || got.station !== station) return []; return got.cards.flatMap((c) => { const known = TODAY_CARDS.find((x) => x.id === c.card); return known ? [{ card: known.id, main: heard(c.main), more: c.more.map((s) => heard(s)) }] : []; }); }`;
+const RECEIVER_TEXT = `import type { CardWire, SaidCard } from "../../shared/cardWire"; import { heardPlotted } from "../../shared/plotted"; import { heard } from "../../shared/said"; import { TODAY_CARDS } from "../../shared/todaySelect"; import { fetchJson } from "./fetchJson"; export async function todayCards(today: string, station: string, fetcher?: typeof fetch): Promise<SaidCard[]> { const got = await fetchJson<CardWire>(\`/api/today-cards?station=\${station}\`, fetcher); if (got.day !== today || got.station !== station) return []; return got.cards.flatMap((c) => { const known = TODAY_CARDS.find((x) => x.id === c.card); return known ? [{ card: known.id, main: heard(c.main), more: c.more.map((s) => heard(s)), basis: c.basis.map((s) => heard(s)), figure: c.figure === null ? null : heardPlotted(c.figure) }] : []; }); }`;
 /** 札の出口。札や文を足す・落とす・切る・取り置かせる、落ちた札を黙って消す、のどれも通さない。 */
 const DOOR = "worker/src/cardDoor.ts";
-const DOOR_TEXT = `import type { CardWire } from "../../shared/cardWire"; import { readSaid } from "../../shared/said"; import { TODAY_CARDS } from "../../shared/todaySelect"; import type { CardFacts, CardMaker, SaidCard } from "./cards/card"; import { todayCards } from "./cards/today"; const IDS: ReadonlySet<string> = new Set(TODAY_CARDS.map((c) => c.id)); export const wireOf = (c: SaidCard): CardWire["cards"][number] => { if (!IDS.has(c.card)) throw new TypeError("札の台帳に無い札"); return { card: c.card, main: readSaid(c.main), more: c.more.map((s) => readSaid(s)) }; }; export const wiresOf = (facts: CardFacts, makers: readonly CardMaker[], failed: (why: string) => void): CardWire["cards"] => makers.flatMap((make) => { try { const c = make(facts); return c === null ? [] : [wireOf(c)]; } catch (e) { failed(String(e)); return []; } }); export const cardReply = (facts: CardFacts, failed: (why: string) => void): Response => Response.json({ day: facts.today, station: facts.station, cards: wiresOf(facts, todayCards, failed) } satisfies CardWire, { headers: { "cache-control": "no-store" } });`;
-const SAID_TEXT_TEXT = `import { readSaid, type Said } from "../../shared/said"; export const SaidText = ({ said }: { said: Said }) => <>{readSaid(said)}</>;`;
+const DOOR_TEXT = `import type { CardWire } from "../../shared/cardWire"; import { readPlotted } from "../../shared/plotted"; import { readSaid } from "../../shared/said"; import { TODAY_CARDS } from "../../shared/todaySelect"; import type { CardFacts, CardMaker, SaidCard } from "./cards/card"; import { todayCards } from "./cards/today"; const IDS: ReadonlySet<string> = new Set(TODAY_CARDS.map((c) => c.id)); export const wireOf = (c: SaidCard): CardWire["cards"][number] => { if (!IDS.has(c.card)) throw new TypeError("札の台帳に無い札"); return { card: c.card, main: readSaid(c.main), more: c.more.map((s) => readSaid(s)), basis: c.basis.map((s) => readSaid(s)), figure: c.figure === null ? null : readPlotted(c.figure) }; }; export const wiresOf = (facts: CardFacts, makers: readonly CardMaker[], failed: (why: string) => void): CardWire["cards"] => makers.flatMap((make) => { try { const c = make(facts); return c === null ? [] : [wireOf(c)]; } catch (e) { failed(String(e)); return []; } }); export const cardReply = (facts: CardFacts, failed: (why: string) => void): Response => Response.json({ day: facts.today, station: facts.station, cards: wiresOf(facts, todayCards, failed) } satisfies CardWire, { headers: { "cache-control": "no-store" } });`;
+const SAID_TEXT_TEXT = `import { readSaid, type Said } from "../../shared/said"; export const SaidText = ({ said, strong = false }: { said: Said; strong?: boolean }) => ( <>{strong ? readSaid(said).split(/(\\d+(?:\\.\\d+)?)/).map((t, i) => (i % 2 === 1 ? <b key={i}>{t}</b> : t)) : readSaid(said)}</> );`;
 /** 必須 4：札の道は 1 本。道の名前を書くのは index.ts（出口の答えをそのまま返す）と端末の受け口だけで、受け口・描く部品・出口は決めた全文のとおり。 */
 export function cardRoute(w: World): Found[] {
   const out: Found[] = [];

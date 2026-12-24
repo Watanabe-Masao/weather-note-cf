@@ -80,6 +80,15 @@ describe("並びを作る部品（flowInputOf）", () => {
       expect(say({ hour: 20, today, ...fcs })).toBeNull();
       expect(input({ hour: 20, today, ...fcs }).today).toMatchObject({ d: null });
     }
+    // 18 時の観測を待つ間も、もう確かめた上がりは残す（12/24 外部レビュー、PR 1285）。明日は言わない。今日の見込みにも戻らない
+    const waits = { hour: 18, today: ob(0, 16.5, { upTo: 17 }), ...fcs };
+    expect(say(waits)).toBe("5日間連続で最高気温が上がりました。");
+    expect(input(waits).soFar).toMatchObject({ d: 2.1, bound: "atLeast" });
+    expect(input(waits).tomorrowFc).toMatchObject({ d: null });
+    // 10 分ごとの値の極値・昨日までが下がり（今日上がって切れた）・まだ 1℃ 上がっていない：待つ間も言わない
+    expect(say({ ...waits, today: ob(0, 16.5, { upTo: 17, of: "sampled" }) })).toBeNull();
+    expect(say({ ...waits, observed: [ob(-4, 19), ob(-3, 17), ob(-2, 15), ob(-1, 13)] })).toBeNull();
+    expect(say({ ...waits, today: ob(0, 15.3, { upTo: 17 }) })).toBeNull();
     // 日付が変わった直後に時刻だけ前の 23 のまま（今日の観測は 0 時の 1 つだけ）：数えない
     expect(say({ hour: 23, today: ob(0, 11.0, { upTo: 0 }), ...fcs })).toBeNull();
     // 朝は今日の観測が無くても昨日までで言う（いままでどおり）

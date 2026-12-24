@@ -3,6 +3,7 @@
 // 決めた欄だけを写すので、札に足した余分な物も端末へ出ない。このファイルは文もデータの読み出しも持たない（test/layers の exit.keys・card.reads）。
 // 札は 1 枚ずつ作る：1 枚が落ちたら、その札だけを出さず、わけを呼ぶ側に渡して残す（ほかの札は出す）。
 import type { CardWire } from "../../shared/cardWire";
+import { readPlotted } from "../../shared/plotted";
 import { readSaid } from "../../shared/said";
 import { TODAY_CARDS } from "../../shared/todaySelect";
 import type { CardFacts, CardMaker, SaidCard } from "./cards/card";
@@ -14,7 +15,7 @@ const IDS: ReadonlySet<string> = new Set(TODAY_CARDS.map((c) => c.id));
 /** 札 1 枚を、送る形にする（外から読むのは試験だけ）。 */
 export const wireOf = (c: SaidCard): CardWire["cards"][number] => {
   if (!IDS.has(c.card)) throw new TypeError("札の台帳に無い札");
-  return { card: c.card, main: readSaid(c.main), more: c.more.map((s) => readSaid(s)) };
+  return { card: c.card, main: readSaid(c.main), more: c.more.map((s) => readSaid(s)), basis: c.basis.map((s) => readSaid(s)), figure: c.figure === null ? null : readPlotted(c.figure) };
 };
 /** 並んだ札を 1 枚ずつ作る（外から読むのは試験だけ）。 */
 export const wiresOf = (facts: CardFacts, makers: readonly CardMaker[], failed: (why: string) => void): CardWire["cards"] =>

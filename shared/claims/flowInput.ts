@@ -39,7 +39,7 @@
 import { addDays, isDay } from "../dates";
 import { FORECAST_GRACE_MS, FORECAST_SCHEDULE } from "../forecastSchedule";
 import { roundJma } from "../numbers";
-import { FLOW_LOOKBACK, type FlowEdge, type FlowItem, type FlowSayInput, TODAY_SETTLED_HOUR } from "./dayFlow";
+import { FLOW_LOOKBACK, type FlowEdge, type FlowItem, type FlowSayInput, flowDirOf, TODAY_SETTLED_HOUR } from "./dayFlow";
 import type { TodayMaxHeld } from "./todayMaxHeld";
 
 /** 1 日の値（観測か予報）。v は持っている桁のまま（観測 0.1℃、予報 1℃）。 */
@@ -129,7 +129,7 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
     if (d.how !== "forecast") return { ...d, v: null, why: "予報でない" };
     const t = d.issuedAt == null ? NaN : Date.parse(d.issuedAt);
     if (!Number.isFinite(t)) return { ...d, v: null, why: "予報の発表の時刻が無い（古さを確かめられない）" };
-    if (t < due) return { ...d, v: null, why: `予報の発表が古い（${new Date(due + 9 * 3600_000).toISOString().slice(0, 13).replace("T", " ")} 時の定時の発表より前）` };
+    if (isOldIssue(d.issuedAt, b, s.hour)) return { ...d, v: null, why: `予報の発表が古い（${new Date(due + 9 * 3600_000).toISOString().slice(0, 13).replace("T", " ")} 時の定時の発表より前）` };
     return d;
   };
   const today = s.today && s.today.how !== "observed" ? { ...s.today, v: null, why: "今日の値が観測でない" } : s.today;
@@ -138,10 +138,16 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
   const upToLate = today?.upTo != null && today.upTo >= TODAY_SETTLED_HOUR;
   const settled = s.item === "max" && upToLate && today?.of !== "sampled";
   const lateWithout = s.item === "max" && !settled && s.hour >= TODAY_SETTLED_HOUR;
+  // 18 時の観測を待つ間も、もう確かめた上がりは残す（12/24 外部レビュー）：その時点の最高は下限なので、このあと高くなっても上がりは変わらない。
+  // 昨日までが上がりで続くときだけ。下がり・切れたかは待つ間は決まらないので、今までどおり言わない。明日もまだ比べない（下の lateTomorrow）。
+  const soFarEdge = today?.upTo != null && today.of !== "sampled" ? flowEdgeOf(obs(y), today, y, b, "soFar") : undefined;
+  const keepsRise = lateWithout && !upToLate && soFarEdge != null && flowDirOf({ ...soFarEdge, bound: "atLeast" }) === "up" && flowDirOf(past.at(-1)!) === "up";
   const lateWhy = upToLate
     ? `今日の最高が 10 分ごと・毎正時の値の極値で、本当の最高はこれ以上で、出そろったと言えない`
     : `${TODAY_SETTLED_HOUR} 時を過ぎたが、今日の観測が ${TODAY_SETTLED_HOUR} 時までそろっていない`;
-  const todayEdge = lateWithout
+  const todayEdge = keepsRise
+    ? soFarEdge
+    : lateWithout
     ? ({ ...flowEdgeOf(obs(y), undefined, y, b, "observed"), d: null, why: lateWhy } satisfies FlowEdge)
     : today
       ? flowEdgeOf(obs(y), today, y, b, settled ? "observed" : "soFar")
@@ -151,7 +157,7 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
     item: s.item,
     baseDate: b,
     past,
-    ...(todayEdge ? (settled || lateWithout ? { today: todayEdge } : { soFar: { ...todayEdge, bound } }) : {}),
+    ...(todayEdge ? (settled || (lateWithout && !keepsRise) ? { today: todayEdge } : { soFar: { ...todayEdge, bound } }) : {}),
     ...(s.todayFc ? { todayFc: flowEdgeOf(obs(y), fc(s.todayFc), y, b, "forecast") } : {}),
     ...(s.tomorrowFc ? { tomorrowFc: settled ? flowEdgeOf(today, fc(s.tomorrowFc), b, t1, "forecast") : lateWithout ? lateTomorrow(b, t1, lateWhy) : tomorrowEdge(fc(s.todayFc), fc(s.tomorrowFc), b, t1) } : {}),
     todayHeld: s.todayHeld,
@@ -166,6 +172,9 @@ export function dueIssueMs(baseDate: string, hour: number): number {
   const times = [-1, 0].flatMap((k) => FORECAST_SCHEDULE.VPFD51.map((h) => midnight + (k * 24 + h) * 3600_000));
   return Math.max(...times.filter((t) => t + FORECAST_GRACE_MS <= now));
 }
+
+/** その予報の発表が、いまの時刻までに出ているはずの定時の発表より前か。発表の時刻が無い・読めないときは false（古いとは言えない）。 */
+export const isOldIssue = (issuedAt: string | undefined, baseDate: string, hour: number): boolean => issuedAt != null && Date.parse(issuedAt) < dueIssueMs(baseDate, hour);
 
 /** 夕方に今日の観測がそろっていないときの今日→明日：今日の観測と比べられないので分からない（予報どうしに戻さない）。 */
 const lateTomorrow = (from: string, to: string, why: string): FlowEdge => ({ from, to, d: null, basis: "forecast", why: `${why}。明日の予報と比べられない` });

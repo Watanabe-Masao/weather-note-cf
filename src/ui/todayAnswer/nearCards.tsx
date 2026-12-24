@@ -16,7 +16,7 @@ const f1 = (v: number) => formatNumber(v, 1);
 const D = FIGURE.dayCurve;
 
 /** 線の下を満たす縦のぼかし（上が項目の色、下が面の色）。 */
-function Area({ id, color }: { id: string; color: string }) {
+export function Area({ id, color }: { id: string; color: string }) {
   return (
     <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
       <stop offset="0" stopColor={mix(color, D.area[0])} />
