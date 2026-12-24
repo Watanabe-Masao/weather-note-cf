@@ -480,8 +480,8 @@ describe("共通の確かめそのもの（手で書いた例）", () => {
 });
 
 // ---- 見張り：差を作る関数を呼ぶファイルは、登録するか、理由つきで NOT_REGISTERED に載せる ----
-/** 差を作る関数（src/design/format.ts signedDiff、src/ui/chartDiff.ts、src/compareBoardRead.ts、src/dayDetail.ts、shared/insights/words.ts の diff・signed など）。 */
-const DIFF_CALL = /\b(?:signedDiff|diffSentence|boardDiffCell|summaryCells|tableCells|cappedDiff|visibilityDiff|signedText|weekDiff|pairShown)\s*\(/;
+/** 差を作る関数（src/design/format.ts signedDiff、src/ui/chartDiff.ts、src/compareBoardRead.ts、shared/claims/shownDiff.ts、shared/insights/words.ts の diff・signed など）。 */
+const DIFF_CALL = /\b(?:signedDiff|diffSentence|boardDiffCell|summaryCells|tableCells|pairDiffState|diffSaid|shownDiffOf|signedText|weekDiff|pairShown)\s*\(/;
 /** shared/insights/words.ts の diff・signed を呼ぶ（その部品を読み込むファイルだけ）。 */
 const WORDS_CALL = /\b(?:diff|signed)\(/;
 const importsWords = (src: string) => /from "(?:\.\/|\.\.\/(?:\.\.\/)?shared\/insights\/)words"/.test(src) && /import \{[^}]*\b(?:diff|signed)\b[^}]*\} from "[^"]*words"/.test(src);
@@ -499,7 +499,9 @@ function files(dir: string): string[] {
 /** まだ登録しない所（手で書いた。どれも差を作る関数を呼ぶが、共通の場面の入力＝今日の日の行・資料不足の日の値を、この形では読まない）。 */
 const NOT_REGISTERED: Record<string, string> = {
   "src/design/format.ts": "差の関数そのもの（signedDiff の正本）。呼ぶ所の側で登録する",
-  "src/dayDetail.ts": "時刻ごとの差（cappedDiff・visibilityDiff）。日の値でなく時間の値",
+  "shared/claims/shownDiff.ts": "見せる差の状態そのもの（pairDiffState）。呼ぶ所の側で登録する",
+  "shared/words/shownDiff.ts": "見せる差の書き方そのもの（diffSaid）。呼ぶ所の側で登録する",
+  "src/shownDiff.ts": "見せる差の入口（shownDiffOf）。呼ぶ所の側で登録する",
   "src/hourCompareRead.ts": "時刻ごとの比べ（HourCompare）の差。時間の値",
   "src/ui/BandTrend.tsx": "時間区分の肌感の差。時間の値から作る",
   "src/claimPeriodWords.ts": "月・年の組の差の文字。集計の入口（aggregateOf・pairDiffOf）が資料不足を外す。今日の範囲は月・年の側の決まり",

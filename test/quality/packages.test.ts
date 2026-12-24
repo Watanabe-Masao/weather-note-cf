@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { signedDiff } from "../../src/design/format";
-import { hourDiff, pairDiff } from "../../src/hourCompareRead";
 import { boardDiffCell } from "../../src/compareBoardRead";
-import { diffSentence, summaryCells, tableCells } from "../../src/ui/chartDiff";
+import { diffSentence } from "../../src/ui/chartDiff";
+import { hourDiff, pairDiff, summaryCells, tableCells } from "../support/diffText";
 import { checkMissingPair, COMMON } from "../support/packages/common";
 import { checkDiff, DIFF } from "../support/packages/diff";
 import { checkSentence, SENTENCE } from "../support/packages/sentence";
@@ -73,7 +73,7 @@ describe("層 1 共通 C-b（印を運ぶ）", () => {
   it("比べのまとめの行（summaryCells）", () =>
     fail(checkInsufficient((a, b, ins) => summaryCells("max", a, b, 1, undefined, { insufficient: ins }), "")));
   it("グラフの読み取りの表（tableCells）", () =>
-    fail(checkInsufficient((a, b, ins) => tableCells(a, b, 1, signedDiff, undefined, { unit: "℃", insufficient: ins }), "")));
+    fail(checkInsufficient((a, b, ins) => tableCells(a, b, 1, undefined, { unit: "℃", insufficient: ins }), "")));
   it("差の 1 文（diffSentence）", () =>
     fail(checkInsufficient((a, b, ins) => ({ diff: diffSentence("最高気温", "℃", a, b, 1, "前年", false, undefined, false, ins.a || ins.b) }), "最高気温は資料不足の値があるため、差は出せません")));
   it("出どころの札（sourceTag）", () => fail(checkSourceTag((r, kind) => sourceTag(r, kind))));

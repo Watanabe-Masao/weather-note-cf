@@ -4,17 +4,18 @@ import { type NoValueWhy, whyMissing } from "../shared/availability";
 import { DEFAULT_LAT_LON, nightHour, radiationNightHour, stationLatLon } from "../shared/sunTimes";
 import type { WeatherRow } from "../shared/types";
 import type { DetailMetricId } from "./dayDetail";
-import { VISIBILITY_TOP, visibilityDiff } from "./dayDetail";
-import { signedDiff } from "./design/format";
+import { VISIBILITY_TOP } from "./dayDetail";
+import { digitsOf, signedDiff } from "./design/format";
 import { hourlyExtreme } from "./chartMetrics";
+import { type DiffSaid, shownDiffOf } from "./shownDiff";
 
-/** 2 つの値の差の文字。視程は 20（「20 km 以上」）がからむと「…以下・…以上」か、分からない（visibilityDiff） */
-export const hourDiff = (metricId: DetailMetricId, unit: string, x: number | null, y: number | null): string =>
-  metricId === "visibility" ? visibilityDiff(x, y) : signedDiff(x, y, unit);
+/** 2 つの値の差。視程は 20（「20 km 以上」）がからむと「…以下・…以上」か、分からない（決まりは値の表と同じ shared/claims/shownDiff.ts） */
+export const hourDiff = (metricId: DetailMetricId, unit: string, x: number | null, y: number | null): DiffSaid | null =>
+  metricId === "visibility" ? shownDiffOf(x, y, 1, { cap: VISIBILITY_TOP, unit: "km" }) : shownDiffOf(x, y, digitsOf(unit));
 
 /** 対象と比較の同じ時刻の差。比べる日が無いとき・日照時間（h）は出さない */
-export const pairDiff = (hasOther: boolean, metricId: DetailMetricId, unit: string, x: number | null, y: number | null): string =>
-  hasOther && unit !== "h" ? hourDiff(metricId, unit, x, y) : "";
+export const pairDiff = (hasOther: boolean, metricId: DetailMetricId, unit: string, x: number | null, y: number | null): DiffSaid | null =>
+  hasOther && unit !== "h" ? hourDiff(metricId, unit, x, y) : null;
 
 /** 手前の期間の代表の言葉：視程は中央値（上限 20 で止まり、霞んだ日に引っぱられるため。2026-11-22 渡辺さん）、ほかは平均 */
 export const averageWord = (metricId: DetailMetricId): string => (metricId === "visibility" ? "中央値" : "平均");

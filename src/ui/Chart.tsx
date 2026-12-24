@@ -15,13 +15,14 @@ import { Button, Chip, ForecastHatch, GraphReadout, GuideLines, BarSample, InfoN
 import type { WeatherStore } from "../data/store";
 import { restTempFor } from "./restTemp";
 import { seriesInsufficient } from "../compareBoardRead";
-import { dateLabel, digitsOf, niceTicks, shortDay, signedDiff, tickLabel } from "../design/format";
+import { dateLabel, digitsOf, niceTicks, shortDay, tickLabel } from "../design/format";
 import { FeelContext } from "./FeelBar";
 import { BetaContext } from "../beta/settings";
 import { baselineOf, useBaselineHistory } from "../beta/useBaseline";
 import { useDrumPan } from "./useDrumPan";
 import { PartsWeather } from "./PartsWeather";
 import { atLeastCapOf, diffSentence, tableCells, todayLead } from "./chartDiff";
+import { signedDiffText } from "./DiffText";
 import { comparable } from "../../shared/availability";
 import { todayAnswerSays } from "../todayAnswer";
 import { formatNumber, roundJma } from "../../shared/numbers";
@@ -140,6 +141,9 @@ const MAX_SVG = 640;
 const BUFFER = 4;
 /** Hold this long (ms) without moving to scrub instead of panning. */
 const LONG_PRESS = 280;
+
+/** 表の 1 行の値と差を、読み取りの枠に渡す形に。 */
+const withDiffText = ({ a, b, diff }: ReturnType<typeof tableCells>) => ({ a, b, diff: signedDiffText(diff) });
 
 export function Chart({ store, station, target, partner, metric, height = 190, onPickDay, onShiftDays, onToggleSun, roleOf, nounOf, todayAnswered = null }: Props) {
   const feel = useContext(FeelContext);
@@ -418,11 +422,11 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
               // 上限のある項目（視程）は、上の 1 文と同じ判定で「20以上」「不明」「+7.9以上」（12/4 レビュー）。
               // 観測の方法が違う日どうし（視程の目視と自動）は、値を残して差だけ「比べられない」（12/4 19:51 渡辺さん）。
               // 資料不足（「]」）は値に札、差は出さない（DS-10、12/12）。
-              ...tableCells(a, b, d, signedDiff, atLeastCapOf(metric.id), {
+              ...withDiffText(tableCells(a, b, d, atLeastCapOf(metric.id), {
                 unit: s.unit ?? metric.unit,
                 apart,
                 insufficient: { a: seriesInsufficient(store?.getDay(station, shownDay).row, s.key), b: !!shownPartner && seriesInsufficient(store?.getDay(station, shownPartner).row, s.key) },
-              }),
+              })),
             };
           })}
         footer={
@@ -879,5 +883,3 @@ function RangeBars({
     </g>
   );
 }
-
-

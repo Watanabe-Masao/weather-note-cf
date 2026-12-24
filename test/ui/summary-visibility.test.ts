@@ -1,7 +1,8 @@
 // 比較のまとめ（src/ui/CompareSummary.tsx）の「視程最小」の行：視程の上限（20 km で止まる＝「20 km以上」）を保って値と差を出す
 // （外部レビュー第8回 R8-04）。判定は日のグラフの表と同じ tableCells（src/ui/chartDiff.ts、#758）で、上限は atLeastCapOf から。
 import { describe, expect, it } from "vitest";
-import { atLeastCapOf, summaryCells, tableCells } from "../../src/ui/chartDiff";
+import { atLeastCapOf } from "../../src/ui/chartDiff";
+import { summaryCells, tableCells } from "../support/diffText";
 
 describe("比較のまとめの視程最小の行（上限を保つ）", () => {
   const cap = atLeastCapOf("visibility");
@@ -31,8 +32,8 @@ describe("比較のまとめの視程最小の行（上限を保つ）", () => {
   });
 
   it("日のグラフの表も同じ言葉（単位の言葉から。km は長い・短い）", () => {
-    expect(tableCells(20, 19.97, 1, () => "", 20, { unit: "km" }).diff).toBe("長い（差は不明）");
-    expect(tableCells(19.97, 20, 1, () => "", 20, { unit: "km" }).diff).toBe("短い（差は不明）");
+    expect(tableCells(20, 19.97, 1, 20, { unit: "km" }).diff).toBe("長い（差は不明）");
+    expect(tableCells(19.97, 20, 1, 20, { unit: "km" }).diff).toBe("短い（差は不明）");
   });
 
   // 観測の方法が違う日どうし（高知の視程は 2020-02-03 の昼に目視から自動に。当日は混ざる）：両日の値は残し、差だけ「比べられない」
@@ -50,7 +51,7 @@ describe("比較のまとめの視程最小の行（上限を保つ）", () => {
   });
 
   it("日のグラフの表でも同じ（apart を渡すと差だけ「比べられない」）", () => {
-    expect(tableCells(20, 12, 1, () => "", 20, { unit: "km", apart: true })).toEqual({ a: "20以上", b: "12.0", diff: "比べられない" });
+    expect(tableCells(20, 12, 1, 20, { unit: "km", apart: true })).toEqual({ a: "20以上", b: "12.0", diff: "比べられない" });
   });
 
   it("どちらも上限より下・片方が無いときは、これまでどおり", () => {

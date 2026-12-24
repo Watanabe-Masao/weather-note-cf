@@ -1,9 +1,8 @@
 // 日のグラフの差の 1 文（Chart.tsx の値の表のいちばん上の行）。試験できるよう .tsx から分けた。
 
 import { censorOf } from "../../shared/wpe/vars";
-import { signedDiff } from "../design/format";
-import { comparable, INCOMPARABLE } from "../../shared/availability";
-import { cappedDiff } from "../dayDetail";
+import { comparable } from "../../shared/availability";
+import { type DiffSaid, shownDiffOf } from "../shownDiff";
 import { formatNumber, roundJma } from "../../shared/numbers";
 import { dayValueClaim } from "../../shared/claims/day";
 import type { WeatherRow } from "../../shared/types";
@@ -69,7 +68,7 @@ const floorTo = (x: number, digits: number) => {
 /**
  * 差の 1 文（11/29 渡辺さんの言葉の案）：値の表のいちばん上の行（気温なら最高）で言う。
  * 差は表に出す桁に丸めた値どうし。0 なら「どちらも」、片方が無ければ「確認できず」。見ている日が今日より先なら「見込み」。
- * `cap`（上限、視程の 20）を渡すと、上限の値は「それ以上」の下の端として扱う（時間ごとの visibilityDiff と同じ考え方）。
+ * `cap`（上限、視程の 20）を渡すと、上限の値は「それ以上」の下の端として扱う（時刻ごとの読み取りと同じ決まり）。
  * 上限かは丸める前の値で見る（19.97 km は上限ではない。12/4 レビュー）：どちらも上限なら差は分からない、片方だけなら「少なくとも」で、
  * 差は下の端どうしを表の桁で切り捨てる（言い切れる大きさだけ）。
  */
@@ -111,23 +110,19 @@ export function tableCells(
   a: number | null,
   b: number | null,
   digits: number,
-  signedDiff: (a: number | null, b: number | null, d: number) => string,
   cap?: number,
   opts: { unit?: string; apart?: boolean; insufficient?: { a?: boolean; b?: boolean } } = {},
-): { a: string; b: string; diff: string } {
+): { a: string; b: string; diff: DiffSaid | null } {
   const text = (v: number | null) => (v == null ? "—" : cap != null && v >= cap ? `${cap}以上` : formatNumber(v, digits));
   // 資料不足（「]」）：値は札つき、差は出さない（DS-10、12/12 渡辺さん。グラフの読み取りの表も比べの表・まとめと同じ）。
   const ins = opts.insufficient ?? {};
   if (ins.a || ins.b) {
     const mark = (t: string, on?: boolean) => (on && /\d$/.test(t) ? `${t}]` : t);
-    return { a: mark(text(a), ins.a), b: mark(text(b), ins.b), diff: "" };
+    return { a: mark(text(a), ins.a), b: mark(text(b), ins.b), diff: null };
   }
-  // 観測の方法が違う日どうし（comparable）：両日の値は残し、差だけ「比べられない」（12/4 19:51 渡辺さん）。
-  if (opts.apart && a != null && b != null) return { a: text(a), b: text(b), diff: INCOMPARABLE.label };
-  if (cap == null || a == null || b == null || (a < cap && b < cap)) return { a: text(a), b: text(b), diff: signedDiff(a, b, digits) };
-  // 上限がからむ差の決まりは cappedDiff（src/dayDetail.ts、時刻ごとの読み取りと同じ 1 か所。12/12 R-01）。
-  // 下限が表の桁で 0 のとき（20以上と 19.97）は「長い（差は不明）」（12/4 19:51 渡辺さん。「±0」は確定した差の書き方と紛れる）。
-  return { a: text(a), b: text(b), diff: cappedDiff(a, b, digits, cap, MORE_LESS[opts.unit ?? ""] ?? ["大きい", "小さい"]) };
+  // 観測の方法が違う日どうし（comparable）は値を残して差だけ「比べられない」（12/4 19:51 渡辺さん）。上限がからむ差の決まりは shared/claims/shownDiff.ts
+  // （時刻ごとの読み取りと同じ 1 か所。12/12 R-01）。
+  return { a: text(a), b: text(b), diff: shownDiffOf(a, b, digits, { cap, apart: opts.apart, unit: opts.unit }) };
 }
 
 /**
@@ -141,7 +136,7 @@ const SUMMARY_UNIT: Record<string, string> = { visibilityMin: "km" };
 /**
  * 比較のまとめの1行の文字（見ている日・比べる日・差）。上限のある行（視程最小）は値の表（tableCells）と同じ判定で
  * 「20以上」「不明」「+7.9以上」「−8.0以下」。ほかの行はこれまでどおり：値は `figure`（まとめは日の値の書き方 dayFigure を渡す）、
- * 差は表に出す値どうし（signedDiff）。値が無いときは "—"、差が出せないときは ""。
+ * 差は表に出す値どうし（src/shownDiff.ts）。値が無いときは "—"、差が出せないときは null。
  */
 export function summaryCells(
   key: string,
@@ -150,7 +145,7 @@ export function summaryCells(
   digits: number,
   figure: (v: number, side: "a" | "b") => string = (v) => formatNumber(v, digits),
   opts: { dates?: [string | null | undefined, string | null | undefined]; insufficient?: { a?: boolean; b?: boolean } } = {},
-): { a: string; b: string; diff: string } {
+): { a: string; b: string; diff: DiffSaid | null } {
   const fin = (v: number | null) => (v != null && Number.isFinite(v) ? v : null);
   const x = fin(a);
   const y = fin(b);
@@ -158,10 +153,10 @@ export function summaryCells(
   const cap = metric ? atLeastCapOf(metric) : undefined;
   // 観測の方法が違う日どうし（CompareBoard の差の列と同じ comparable）。方法の変わり目を持つ項目（視程）だけに効く。
   const apart = !!metric && !!opts.dates && !comparable(metric, opts.dates[0], opts.dates[1]);
-  if (cap != null) return tableCells(x, y, digits, signedDiff, cap, { unit: SUMMARY_UNIT[key], apart });
+  if (cap != null) return tableCells(x, y, digits, cap, { unit: SUMMARY_UNIT[key], apart });
   // 資料不足（「]」）：値は札つきで出し、差は出さない（DS-10、12/12 渡辺さん）。
   const ins = opts.insufficient ?? {};
   const mark = (t: string, on?: boolean) => (on && /\d$/.test(t) ? `${t}]` : t);
   const cells = { a: mark(x == null ? "—" : figure(x, "a"), ins.a), b: mark(y == null ? "—" : figure(y, "b"), ins.b) };
-  return { ...cells, diff: ins.a || ins.b ? "" : signedDiff(x, y, digits) };
+  return { ...cells, diff: shownDiffOf(x, y, digits, { insufficient: ins.a || ins.b }) };
 }

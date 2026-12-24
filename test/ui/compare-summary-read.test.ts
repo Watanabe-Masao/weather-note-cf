@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chosenRows, extremeNoteParts, otherYear, relativeDay, splitBound, sunMinutes, windDirWord } from "../../src/compareSummaryRead";
+import { chosenRows, extremeNoteParts, otherYear, relativeDay, sunMinutes, windDirWord } from "../../src/compareSummaryRead";
 
 // 比べのまとめの、日の呼び方・日の出の差・主な風向・極値の添え書き・上限つきの差・並べる行（段1 比べ、rd-1a）。
 // 12/11 に CompareSummary の中から移しただけ。決め方を変えていないことを、変種（月末・年末・うるう年・欠け・風の無い日・途中の日）で確かめる。
@@ -56,15 +56,6 @@ describe("時間から出す極値の添え書き（extremeNoteParts）", () => 
   });
   it("何も無ければ何も書かない", () => {
     expect(extremeNoteParts(null, null)).toEqual({ partial: null, waiting: [] });
-  });
-});
-
-describe("上限つきの差（splitBound）", () => {
-  it("「以上・以下」を分け、言葉は変えない", () => {
-    expect(splitBound("−18.3以下")).toEqual({ head: "−18.3", bound: "以下" });
-    expect(splitBound("+7.9以上")).toEqual({ head: "+7.9", bound: "以上" });
-    expect(splitBound("+1.2")).toEqual({ head: "+1.2", bound: null });
-    expect(splitBound("")).toEqual({ head: "", bound: null });
   });
 });
 

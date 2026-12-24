@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { boardDiffCell } from "../../src/compareBoardRead";
 import { digitsOf, signedDiff } from "../../src/design/format";
-import { summaryCells } from "../../src/ui/chartDiff";
+import { summaryCells } from "../support/diffText";
 
 describe("桁の表（量の定義の桁）", () => {
   it("単位ごとの桁は固定の答えのとおり", () => {
