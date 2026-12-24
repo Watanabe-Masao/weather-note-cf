@@ -76,6 +76,18 @@ jobs:
       - run: npm ci
       # 手元（作業環境）と同じ版（#371：11/19 に CI の古い Chromium でだけ落ちた。版をそろえて、手元で再現できるように）。
       - run: pip install playwright==1.63.0
+      # 字などの部品（apt の .deb）を取っておき、次からは取りに行かない（外部レビュー 12/24）。鏡が遅い日に 22MB を取るだけで 17 分かかり、
+      # 直前の 38 回のうち 7 回で準備が 2 分を超えていた。鍵にランナーの版を入れるので、版が変われば取り直す。apt は一覧を毎回取り直し、
+      # 版が変わった部品だけを取りに行く。入れる部品と、下のやり直しは変わらない。
+      - id: debs
+        run: |
+          mkdir -p "$HOME/apt-debs/partial"
+          echo "Dir::Cache::archives \"$HOME/apt-debs/\";" | sudo tee /etc/apt/apt.conf.d/98-debs >/dev/null
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/apt-debs/*.deb
+          key: apt-debs-chromium-pw1.63.0-${{ steps.debs.outputs.image }}
       # 11/27 に3回、ランナーの apt の取得元（packages.microsoft.com）が 403 を返して、ブラウザの準備で落ちた（テストの前、約40秒）。
       # 12/1 にも3回。Ubuntu 26.04 で「Unable to locate package fonts-…」、security.ubuntu.com から fonts-wqy-zenhei が
       # 数分にわたって取れない（やり直しても同じ）。そこで：2回まで、一覧を取り直してやり直す。それでもだめなら、要る部品の一覧を
@@ -144,6 +156,16 @@ jobs:
           python-version: "3.12"
       - run: npm ci
       - run: pip install playwright==1.63.0
+      # 部品（apt の .deb）を取っておく（上の e2e と同じ。WebKit の分も入るので約 140MB）。
+      - id: debs
+        run: |
+          mkdir -p "$HOME/apt-debs/partial"
+          echo "Dir::Cache::archives \"$HOME/apt-debs/\";" | sudo tee /etc/apt/apt.conf.d/98-debs >/dev/null
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/apt-debs/*.deb
+          key: apt-debs-both-pw1.63.0-${{ steps.debs.outputs.image }}
       # ブラウザの準備。e2e と同じく apt の取得元が止まることがある（12/2 #712：1回目の apt が10分止まり、打ち切ったあとも
       # apt-get が残って dpkg の錠を持ったままになり、2・3回目が「Could not get lock」で落ちた）。そこで：
       #   取りに行く先を最初から archive の鏡に替え、apt の待ちを区切る（e2e の3段目と同じ）。
