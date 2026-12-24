@@ -25,7 +25,7 @@ describe("まとめの行", () => {
   });
   it("数字は表（天気・最高・最低）に無いものだけ：気温の行は肌感と明日の朝の最低", () => {
     const t = text(summaryLines(base), "気温");
-    expect(t).toBe("日中は肌寒い。明日の最低の予報は 5.0℃"); // 今の観測が無いので、下がるとは言わない（src/nextMorning.ts、12/16）
+    expect(t).toBe("日中は肌寒い。明日の最低の予報は 5.0℃"); // 今の観測が無いので、下がるとは言わない（shared/words/nextMorning.ts、12/16）
     expect(t).not.toMatch(/16|10/);
   });
   it("雨：雨のある時間の数・量・いちばん多い時刻（時台）", () => {

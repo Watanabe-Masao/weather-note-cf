@@ -6,10 +6,9 @@ import { hoursWeather } from "../../shared/dayWeather";
 import type { WeatherRow } from "../../shared/types";
 import { WeatherIcon, wxMarkClass } from "./WeatherIcon";
 
-import { fig, rainPartNote, restWord, splitToday, t1, shownOf, type Shown, type SplitGroup } from "../todaySplit";
-import type { NextLow } from "../nextMorning";
+import { fig, rainPart, restLine, splitToday, t1, shownOf, type Shown, type SplitGroup } from "../todaySplit";
 import { formatNumber } from "../../shared/numbers";
-
+import { SaidText } from "./SaidText";
 
 export function TodaySplit({
   rows,
@@ -22,9 +21,9 @@ export function TodaySplit({
   rows: WeatherRow[] | null;
   station: string;
   group: SplitGroup;
-  /** 明日の最低（値と、表と同じ書き方の文字。夜の冷え込みは明日の朝の最低で言う、2026-11-24 渡辺さん C） */
-  nextMin: NextLow | null;
-  /** 今の観測の気温（アメダスのいちばん新しい 10 分）。明日の朝を「下がりそう」と言うかの決め手（src/nextMorning.ts）。無ければ null。 */
+  /** 明日の最低（夜の冷え込みは明日の朝の最低で言う、2026-11-24 渡辺さん C） */
+  nextMin: number | null;
+  /** 今の観測の気温（アメダスのいちばん新しい 10 分）。明日の朝を「下がりそう」と言うかの決め手（shared/nextMorning.ts）。無ければ null。 */
   nowTemp: number | null;
   /** 今の時（0〜23、日本時間）。「このあと」をこの時より後の予報の時間にする。渡さなければ観測の最後の次から（前の形）。 */
   hourNow?: number;
@@ -37,6 +36,7 @@ export function TodaySplit({
   const cell = (p: Shown, kind: "obs" | "fc") => {
     const w = hoursWeather(s.rows, p.hours, station);
     const wx = w.text;
+    const part = rainPart(s, kind);
     return (
       <div className={`ts-cell ${kind}`}>
         <p className="ts-cap">
@@ -83,7 +83,7 @@ export function TodaySplit({
           <dd>
             <b className="tone-rain">{p.rain == null ? "—" : formatNumber(p.rain, 1)}</b>
             {/* 欠けた時間があれば、合計は分かっている時間の分だと添える（そろった合計に見せない。12/13 外の審査 T1-01） */}
-            <small>mm{p.rain == null ? "" : rainPartNote(s, kind)}</small>
+            <small>mm{p.rain != null && part && <SaidText said={part} />}</small>
           </dd>
           <dt>風</dt>
           <dd>
@@ -96,14 +96,14 @@ export function TodaySplit({
       </div>
     );
   };
-  const word = restWord(s, group, nextMin, nowTemp);
+  const word = restLine(s, group, nextMin, nowTemp);
   return (
     <section className="ts" aria-label="今日：ここまでの観測と、このあとの予報">
       <div className="ts-cells">
         {cell(s.obs, "obs")}
         {cell(s.fc, "fc")}
       </div>
-      {word && <p className="ts-say">{word}</p>}
+      {word && <p className="ts-say"><SaidText said={word} /></p>}
     </section>
   );
 }

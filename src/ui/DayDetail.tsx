@@ -12,7 +12,7 @@
 // Nothing here is computed anew: the values, hours, parts and words are the ones the comparison
 // screens already use (chartMetrics, dayDetail, dayParts, dayComment).
 
-import { dayFigure, dayHighLow, isJmaConfidence, isJmaForecastDay, jmaValue, OM_BIAS_NOTE, rangeSource, SOURCE_TEXT, sourceTag, valueSource } from "../sourceTag";
+import { dayHighLow, isJmaConfidence, isJmaForecastDay, jmaValue, OM_BIAS_NOTE, rangeSource, SOURCE_TEXT, sourceTag, valueSource } from "../sourceTag";
 import { JmaForecastLink, OpenMeteoCredit } from "./SourceCredit";
 import { windDirName } from "../../shared/ids/windDir";
 import { windSummary } from "../../shared/windDirection";
@@ -252,8 +252,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   // 今日の夜の冷え込みは、明日の朝の最低で言う（表の明日の最低と同じ値・同じ書き方、2026-11-24 渡辺さん C）。
   const next = date === today ? store?.getDay(station, addDays(date, 1)) : null;
   const nextRow = next?.state === "ready" ? next.row : null;
-  const nextLow = dayHighLow(nextRow).min;
-  const nextMin = nextLow == null ? null : { v: nextLow, text: dayFigure(nextRow, "min", nextLow) };
+  const nextMin = dayHighLow(nextRow).min;
   const latest = date === today ? (store?.getLatest(station) ?? null) : null;
   // まとめの6行（src/ui/useSummaryLines.ts、その日の要約と同じ行）。
   const lines = useSummaryLines(store, station, date, today, { saysNextMorning, air: group === "summary" });

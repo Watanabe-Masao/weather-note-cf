@@ -10,6 +10,7 @@ import type { WeatherRow } from "../types";
 import { meets, TH } from "../weatherThresholds";
 import { windSummary } from "../windDirection";
 import { GROUNDS } from "./grounds";
+import type { NextMorning } from "./todaySplit";
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 /** 「H:MM」の形の時刻。ほかの形は、時刻が無いのと同じに扱う。 */
@@ -64,7 +65,7 @@ export interface TempState {
   now: { v: number; at: string | null } | null;
   feel: FeelStep | null;
   /** 明日の朝の最低。falls：今の観測より低い（下がる向きで言ってよい。決め方は shared/nextMorning.ts）。 */
-  next: { v: number; falls: boolean } | null;
+  next: NextMorning | null;
 }
 export function tempState({ now, feel, nextMin }: DaySummaryInput): TempState {
   // 今日は、いちばん先に今の気温を1つだけ（観測の時刻つき）。湿度・風などの今の値は項目の画面で（2026-11-24 渡辺さん）。

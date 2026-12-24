@@ -4,7 +4,7 @@
 // 見張り：数と単位を文に埋める所（テンプレートの ${…}℃・${…}mm）は、登録するか、sentence-sites.json に理由つきで載せる。
 // 載っていない所が増えたら落ちる（登録し忘れ。外部の勧めの「一覧どうしを照らす試験」）。
 import { gapGroups, gapLine, gapMore } from "../../src/gapWords";
-import type { NextLow } from "../../src/nextMorning";
+import type { NextLow } from "../support/todaySplitText";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { noonOf } from "../support/x1";
@@ -27,7 +27,7 @@ import { issueInsights, type IssueInput } from "../../shared/insights/issue";
 import { standoutsOf, standoutText } from "../../src/monthReport";
 import { diffSentence, restAheadOf } from "../support/dayDiffText";
 import { todayText } from "../support/todayText";
-import { restWord, shownOf, splitToday } from "../../src/todaySplit";
+import { restWord, shownOf, splitToday } from "../support/todaySplitText";
 import { DIGIT_UNITS } from "../../src/design/format";
 import { FIXED, storeWith } from "../support/store";
 import { airGistText, airSummaryText } from "../../src/airSummary";
@@ -353,7 +353,7 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
     // 雨・風の言葉は「Xmm の予報」と予報の言葉で言うので、K1 の予報の場面（「見込み」）には入れず、桁（K2）だけを見る。
     // 資料不足は時間ごとの行の印を見ない作り（このあとは時間の値。12/16 B02 から日の値を入れない）なので、K4 は当てない（日の行の資料不足は日の画面の側）。
     name: "今日のまとめの「ここまで・このあと」（src/todaySplit.ts restWord）",
-    files: ["src/todaySplit.ts", "src/nextMorning.ts"],
+    files: ["src/todaySplit.ts", "shared/words/todaySplit.ts", "shared/words/nextMorning.ts"],
     scenes: () => {
       const hourRows = (temps: number[], obsUpTo: number, rain: (n: number) => number = () => 0) =>
         temps.map((temp, i) => ({ date: TODAY, n: i + 1, type: i + 1 <= obsUpTo ? "actual" : "forecast", provider: "JMA", raw: {}, quality: {}, temp, rain: rain(i + 1) }) as unknown as WeatherRow);
@@ -369,7 +369,7 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         forecast: sentencesOf(say(hourRows(temps, 10), "temp")).filter((x) => x.startsWith("このあと")),
         observed: sentencesOf(say(hourRows(temps, 18), "temp")).filter((x) => x.startsWith("今日ここまで")),
         plain: [
-          // 明日の朝は 2 つの言い方（今の観測が明日の最低より高い → 下がりそう、同じか低い → 予報の値だけ。src/nextMorning.ts、12/16）
+          // 明日の朝は 2 つの言い方（今の観測が明日の最低より高い → 下がりそう、同じか低い → 予報の値だけ。shared/nextMorning.ts、12/16）
           ...say(hourRows(temps, 10), "temp", { max: 18.04, min: 5.06 }, { v: 4, text: "4.0" }, 11.7),
           ...say(hourRows(temps, 10), "temp", { max: 18.04, min: 5.06 }, { v: 12, text: "12.0" }, 11.7),
           ...say(hourRows(temps, 18), "temp", { max: 14.06, min: 5.06 }),

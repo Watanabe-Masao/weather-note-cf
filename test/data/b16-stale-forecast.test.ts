@@ -3,7 +3,7 @@
 // 前の形では 5 件のうち 4 件で、新しい予報に無い 20 時の値を古い予報で数えていた（いちばん危ないのは、古い 0mm で雨を否定する形）。
 import { describe, expect, it } from "vitest";
 import { decideHours } from "../../src/data/authority";
-import { rainCoverage, restWord, shownOf, splitToday } from "../../src/todaySplit";
+import { rainCoverage, restWord, shownOf, splitToday } from "../support/todaySplitText";
 import type { HourRecord } from "../../src/data/db";
 import type { WeatherRow } from "../../shared/types";
 

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { summaryLines } from "../support/daySummaryText";
-import { restWord, splitToday, shownOf } from "../../src/todaySplit";
+import { restWord, splitToday, shownOf } from "../support/todaySplitText";
 import { glanceLines, linePath, type LinePt } from "../../src/ui/glanceLine";
 
 const D = "2026-12-16";
