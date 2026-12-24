@@ -1,14 +1,16 @@
 // 前後の日と比べて（12/18 渡辺さん「今日の画面においてください」）：言葉の層（shared/words）の言葉を「今日」のページに出す。
 // 12/19 渡辺さん「伝えたいことが主役。その一言をいちばん伝えやすくする形を必然として」：札ごとに伝えたいことを 1 つ決め、一言（台帳の文のまま）と
 // それを見せる図（nearCards.tsx）にする。雨＝しばらく降っていない（数珠）、最高＝暖かさの流れ（3 点の線）、最低＝今冬いちばんの冷え込みに近い（今冬の線）。
-// 札に出す境目は言葉の層が持つ（雨 3 日から・最低 あと 2℃ 以内）。言葉は台帳の条件を通ったものだけで、ここで言い換えない・数え直さない。
+// 札に出す線は重さの層が持つ（shared/weight。雨 3 日から・最低 あと 2℃ 以内）。言葉は台帳の条件を通ったものだけで、ここで言い換えない・数え直さない。
 // 置き場所は概要の札の下（あとから出ても上の札が動かない）。
 import { useEffect, useState } from "react";
 import { addDays, daysBetween } from "../../../shared/dates";
 import { formatNumber } from "../../../shared/numbers";
-import { RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, rainDryCardShown, type StreakInput } from "../../../shared/words/rainDry";
-import { MIN_LOW, MIN_LOW_BY_ID, minLowCardShown } from "../../../shared/words/minLow";
+import { RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, type StreakInput } from "../../../shared/words/rainDry";
+import { MIN_LOW, MIN_LOW_BY_ID } from "../../../shared/words/minLow";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
+import { minLowWeightOf } from "../../../shared/weight/minLow";
+import { rainDryWeightOf } from "../../../shared/weight/rainDry";
 import { aggDayOf } from "../../bandRow";
 import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
@@ -69,8 +71,8 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const rain = rainInputOf(store, station, today);
   const rainIn = rain && rain !== "loading" ? rain : null;
   const streakR = rainIn ? sayOneOf(RAIN_DRY_STREAK, RAIN_DRY_BY_ID, rainIn, ctx) : null;
-  // 雨は続きが RAIN_DRY_CARD_FROM 日からだけ札に（12/19 渡辺さん）。最後の雨の日の言葉は根拠の行に（同じ主張から）。
-  const rainShown = rainIn && streakR && rainDryCardShown(streakR) ? { input: rainIn, say: said(streakR)!, last: said(sayOneOf(RAIN_DRY_LAST, RAIN_DRY_BY_ID, rainIn, ctx)) } : null;
+  // 雨は続きが重さの線（rainDry.card）以上の日だけ札に（12/19 渡辺さん）。最後の雨の日の言葉は根拠の行に（同じ主張から）。
+  const rainShown = rainIn && streakR?.kind === "accepted" && rainDryWeightOf(rainIn).card ? { input: rainIn, say: said(streakR)!, last: said(sayOneOf(RAIN_DRY_LAST, RAIN_DRY_BY_ID, rainIn, ctx)) } : null;
   // 最高気温：続きが言える日は Worker の札（12/24 渡辺さん「見本の形でつなぐ」）。無い日・取れなかったときは前からの札。同じ話の 2 枚は並べない。
   const run = cards?.find((c) => c.card === "maxFlow");
   const max = cards && !run ? maxCardOf(store, station, today, now) : null;
@@ -210,14 +212,14 @@ interface MinCard {
 }
 /**
  * 最低気温の札（12/19 渡辺さん「伝えたいことが主役」）：伝えたいことは今冬いちばんの冷え込みに近い・並んだ・下回った。
- * 今日ここまでを先に、言えなければ昨日。札に出すかは言葉の層の境目（minLowCardShown、あと 2℃ 以内）。図は今冬の線と記録の横線。
+ * 今日ここまでを先に、言えなければ昨日。札に出すかは重さの線（minLow.card、あと 2℃ 以内）。図は今冬の線と記録の横線。
  */
 function minCardOf(store: WeatherStore, station: string, today: string): MinCard | null {
   for (const [d, name] of [[today, "今日ここまで"], [addDays(today, -1), "昨日"]] as const) {
     const i = minLowInputOf(store, station, d);
     if (!i || i === "loading") continue;
     const r = sayOneOf(MIN_LOW_IDS, MIN_LOW_BY_ID, i, { baseDate: today });
-    if (r.kind !== "accepted" || !minLowCardShown(r)) continue;
+    if (r.kind !== "accepted" || !minLowWeightOf(i).card) continue;
     const low = i.claim.conds.lowest;
     const values = winterLineOf(store, station, d, i);
     const from = minLowDates(d)[0];

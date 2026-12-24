@@ -55,7 +55,7 @@ export const BREAKS: readonly Break[] = [
     how: "画面が、札に出す線を自分で引き直す（雨 3 日）",
     rules: ["screen.line"],
     edits: [
-      { file: "src/ui/todayAnswer/NearWords.tsx", find: "rainDryCardShown(streakR) ?", put: "rainDryCardShown(streakR) && streakR.kind === \"accepted\" && Number(streakR.bindings.n) >= 3 ?" },
+      { file: "src/ui/todayAnswer/NearWords.tsx", find: "rainDryWeightOf(rainIn).card ?", put: "Number(streakR.bindings.n) >= 3 ?" },
     ],
   },
   {
