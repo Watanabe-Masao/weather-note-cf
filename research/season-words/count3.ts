@@ -3,7 +3,7 @@
 // 12/20 外部実装レビュー SW-06：この数えは交点を研究の側で選び直していて、本番（主張の picked・言葉の層）と同じ判定ではない。数えの正本は count5.ts。
 // 使い方：npx tsx research/season-words/count3.ts <normals.json> <daily.csv>
 import { readFileSync } from "node:fs";
-import { seasonNormalsOf, seasonTempClaimOf, type SeasonCandidate } from "../../shared/claims/seasonTemp";
+import { seasonNormalsOf, seasonTempClaimOf, type SeasonCandidate, thirdOf } from "../../shared/claims/seasonTemp";
 
 import { seasonOf } from "../../shared/seasonCalendar";
 import { junOf } from "../../shared/words/seasonTemp";
@@ -37,7 +37,7 @@ for (const [date, , max] of rows) {
   const kr = { kind: "ok", part: seasonOf(pick.rep).name === season ? "同じ季節" : seasonOf(pick.rep).name } as const;
   add(g.near, kn.kind === "ok" ? kn.part : "-");
   add(g.rule, kr.kind === "ok" ? kr.part : "-");
-  if (g.ex.length < 3) g.ex.push(`${date} ${c.v}℃ → ${junOf(pick.rep)}（${kr.kind === "ok" ? kr.part : "-"}）`);
+  if (g.ex.length < 3) g.ex.push(`${date} ${c.v}℃ → ${junOf({ date: pick.rep, third: thirdOf(pick.rep) })}（${kr.kind === "ok" ? kr.part : "-"}）`);
   groups.set(key, g);
 }
 const s = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join("・");

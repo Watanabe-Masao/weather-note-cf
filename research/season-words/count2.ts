@@ -2,7 +2,7 @@
 // 案：春・秋は今日にいちばん近い交点（いまの札と同じ）。冬の暖かさ・夏の寒さは、これから来る側（今日より後）の交点。
 // 使い方：npx tsx research/season-words/count2.ts <normals.json> <daily.csv>
 import { readFileSync } from "node:fs";
-import { seasonNormalsOf, seasonTempClaimOf, type SeasonCandidate } from "../../shared/claims/seasonTemp";
+import { seasonNormalsOf, seasonTempClaimOf, type SeasonCandidate, thirdOf } from "../../shared/claims/seasonTemp";
 import { koyomiSeasonOf } from "../../shared/koyomiSeason";
 import { seasonOf } from "../../shared/seasonCalendar";
 import { junOf } from "../../shared/words/seasonTemp";
@@ -36,7 +36,7 @@ for (const [date, , max] of rows) {
   const kr = koyomiSeasonOf(pick.rep);
   add(g.near, kn.kind === "ok" ? kn.part : "-");
   add(g.rule, kr.kind === "ok" ? kr.part : "-");
-  if (g.ex.length < 3) g.ex.push(`${date} ${c.v}℃ → ${junOf(pick.rep)}（${kr.kind === "ok" ? kr.part : "-"}）`);
+  if (g.ex.length < 3) g.ex.push(`${date} ${c.v}℃ → ${junOf({ date: pick.rep, third: thirdOf(pick.rep) })}（${kr.kind === "ok" ? kr.part : "-"}）`);
   groups.set(key, g);
 }
 const s = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join("・");

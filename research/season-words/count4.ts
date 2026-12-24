@@ -4,7 +4,7 @@
 // 側の選び方は 冬の暖かさだけ先の側、ほかは近い方。
 // 使い方：npx tsx research/season-words/count4.ts <normals.json> <daily.csv>
 import { readFileSync } from "node:fs";
-import { seasonNormalsOf, seasonTempClaimOf, type SeasonCandidate } from "../../shared/claims/seasonTemp";
+import { seasonNormalsOf, seasonTempClaimOf, type SeasonCandidate, thirdOf } from "../../shared/claims/seasonTemp";
 
 import { seasonOf } from "../../shared/seasonCalendar";
 import { junOf } from "../../shared/words/seasonTemp";
@@ -40,7 +40,7 @@ for (const [date, , , max] of rows) {
   const kr = { kind: "ok", part: seasonOf(pick.rep).name === season ? "同じ季節" : seasonOf(pick.rep).name } as const;
   add(g.near, kn.kind === "ok" ? kn.part : "-");
   add(g.rule, kr.kind === "ok" ? kr.part : "-");
-  if (g.ex.length < 3) g.ex.push(`${date} ${c.v}℃ → ${junOf(pick.rep)}（${kr.kind === "ok" ? kr.part : "-"}）`);
+  if (g.ex.length < 3) g.ex.push(`${date} ${c.v}℃ → ${junOf({ date: pick.rep, third: thirdOf(pick.rep) })}（${kr.kind === "ok" ? kr.part : "-"}）`);
   groups.set(key, g);
 }
 const s = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join("・");
