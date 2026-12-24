@@ -10,6 +10,7 @@ import { RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, type StreakInput } from
 import { MIN_LOW, MIN_LOW_BY_ID } from "../../../shared/words/minLow";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
 import { minLowWeightOf } from "../../../shared/weight/minLow";
+import { monthRainWeightOf } from "../../../shared/weight/monthRain";
 import { rainDryWeightOf } from "../../../shared/weight/rainDry";
 import { aggDayOf } from "../../bandRow";
 import { Priority } from "../../data/plan";
@@ -33,7 +34,7 @@ import { LastYearTile, lastYearCardOf, lastYearNeed } from "./lastYearCard";
 import { useNormals } from "../../data/normals";
 import { useTodayCards } from "../../data/useTodayCards";
 import { monthRainDates, monthRainInputOf } from "./monthRainInput";
-import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN } from "../../../shared/words/monthRainDays";
+import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN, monthRainCardSaid } from "../../../shared/words/monthRainDays";
 import { rainDryOf } from "../../../shared/claims/rainDry";
 import { type SolsticeStage, solsticeClaimOf } from "../../../shared/claims/solstice";
 import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, sunSaid } from "../../../shared/words/solstice";
@@ -90,7 +91,7 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
       <p className="ta-head">前後の日と比べて</p>
       <div className="nw-tiles">
         {rainShown && <RainTile input={rainShown.input} say={rainShown.say} last={rainShown.last} />}
-        {month && <MonthRainTile input={month.input} result={month.result} />}
+        {month && <MonthRainTile input={month.input} result={month.result} words={month.words} />}
         {run && <RunTile card={run} />}
         {max && (
           <div className="nw-tile" data-key="max">
@@ -129,8 +130,10 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
 function monthRainCardOf(store: WeatherStore, station: string, today: string) {
   const input = monthRainInputOf(store, station, today); // 時計は月の概要と同じ（now を渡さない、MR-05）
   if (!input || input === "loading") return null;
-  const result = sayOneOf(MONTH_RAIN_MAIN, MONTH_RAIN_BY_ID, input, { baseDate: today });
-  return result.kind === "accepted" ? { input, result } : null;
+  const weighed = { ...input, weight: monthRainWeightOf(input) };
+  const result = sayOneOf(MONTH_RAIN_MAIN, MONTH_RAIN_BY_ID, weighed, { baseDate: today });
+  const words = monthRainCardSaid(weighed);
+  return result.kind === "accepted" && words ? { input, result, words } : null;
 }
 
 /** 朝と夕方の折り返し（冬至のころ、12/19 渡辺さん）：計算の主張から、期間の中の日だけ。文と図の字は言葉の層から。 */

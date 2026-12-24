@@ -19,5 +19,9 @@ export const WEIGHT_LINES = {
   "minLow.card": { says: "今冬のいちばん低い最低気温まで「あと x℃」の札に出す、差の上限（℃）", value: { within: 2 }, version: 1, grounds: "provisional", ref: "12/19 渡辺さん 決定、案 C・PR #1169", oneDegree: "unused" },
   // 雨が無い日の続きの札：続いた日数の下限（12/18 の「1 日でも出す」から変えた）。
   "rainDry.card": { says: "1 mm 以上の雨が無い日の続きの札に出す、日数の下限（日）", value: { days: 3 }, version: 1, grounds: "provisional", ref: "12/19 渡辺さん 決定、案 A・PR #1169", oneDegree: "unused" },
+  // 今月の雨の日の札：比べられた日の数の下限（月の初めの数日の差は、たまたまの 1 日で向きが変わる。MR-09：暦の日数ではなく組の数で見る）。
+  "monthRain.pairs": { says: "今月の雨の日の札に出す、前年と比べられた日の数の下限（日）", value: { days: 6 }, version: 1, grounds: "provisional", ref: "12/19 外部設計レビュー 第 2 版 MR-09・PR #1172", oneDegree: "unused" },
+  // 今月の雨の日の札：前年との差の下限（言葉の境目の取り決め。意味のある差の検定ではない。月の概要の WORD_BOUNDS と同じ扱い、判断 3）。
+  "monthRain.diff": { says: "今月の雨の日の札に出す、前年との日数の差の下限（日）", value: { days: 3 }, version: 1, grounds: "provisional", ref: "12/19 外部設計レビュー 第 2 版 判断 3・PR #1172", oneDegree: "unused" },
 } as const satisfies Record<string, WeightLine>;
 export type WeightLineId = keyof typeof WEIGHT_LINES;
