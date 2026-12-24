@@ -1770,6 +1770,24 @@ export const BREAKS: readonly Break[] = [
     rules: ["state.facts"],
     edits: [{ file: "shared/claims/ahead.ts", find: "pairs: readonly DayPair[]): Stated", put: "pairs: readonly DayPair[], _line = 1): Stated" }],
   },
+  {
+    id: "N78",
+    how: "今日の答えの言葉を、決めた入口のほかの画面のファイルから読む",
+    rules: ["ledger.words"],
+    edits: [{ file: "src/ui/today/TodayBoard.tsx", after: "\nimport { todayPairSaid } from \"../../../shared/words/todayPair\";\nexport const zz = todayPairSaid;\n" }],
+  },
+  {
+    id: "N79",
+    how: "今日の答えの比べに、線の値を引数で渡す",
+    rules: ["state.facts"],
+    edits: [{ file: "shared/claims/todayPair.ts", find: "now: Clock): TodayPairAnswer", put: "now: Clock, _line = 3): TodayPairAnswer" }],
+  },
+  {
+    id: "N80",
+    how: "今日の答えの札が、文を文字に戻して読み取り、矢印を作る（12/24 までの形）",
+    rules: ["exit.keys"],
+    edits: [{ file: "src/ui/todayAnswer/PairCards.tsx", after: "\nimport { readSaid } from \"../../../shared/said\";\nexport const zz = (c: PairCardSaid) => (/高い/.test(readSaid(c.full)) ? \"↑\" : \"↓\");\n" }],
+  },
 ];
 
 /** 決まりを守った変更（見張りが鳴りすぎないかを見る）。どの決まりにも新しい違反を出さないこと。 */

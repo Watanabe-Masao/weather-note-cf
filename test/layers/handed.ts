@@ -24,7 +24,7 @@ const SAID = "shared/said.ts";
  * 新しい札や知らせが別の事実を要るときは、取得した値の型だけをここに足す（線の値・真偽・状態の名前の型は足さない）。
  */
 export const FACT_TYPES: Readonly<Record<string, readonly string[]>> = {
-  "shared/facts.ts": ["Day", "StationId", "Clock", "SoFarMax", "SeenDay", "TyphoonWaiting", "ChosenCompare", "DayPair"],
+  "shared/facts.ts": ["Day", "StationId", "Clock", "SoFarMax", "SeenDay", "TyphoonWaiting", "ChosenCompare", "DayPair", "FetchedDay"],
   "shared/types.ts": ["WeatherRow"],
   "shared/jmaOfficial.ts": ["OfficialDay"], // 気象庁の予報の日ごとの値と、その発表
   "shared/typhoonMap.ts": ["Announcement"],

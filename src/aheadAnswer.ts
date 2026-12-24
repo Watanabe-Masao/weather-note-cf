@@ -2,12 +2,10 @@
 // 比べと数えは状態（shared/claims/ahead.ts）、文は言葉（shared/words/ahead.ts）。4 つの問いの対応表（shared/claims/questions.ts）の「この先」。
 import { aheadState } from "../shared/claims/ahead";
 import { addDays } from "../shared/dates";
-import { type CompareMode, dayOf } from "../shared/facts";
+import { type CompareMode, dayOf, type FetchedDay } from "../shared/facts";
 import { sameDateBack } from "../shared/prevYear";
 import type { Said } from "../shared/said";
-import type { WeatherRow } from "../shared/types";
 import { aheadSaid } from "../shared/words/ahead";
-import type { DayState } from "./todayAnswer";
 
 /** この先の日の数（明日から）。 */
 export const AHEAD_DAYS = 3;
@@ -19,7 +17,7 @@ export const AHEAD_DAYS = 3;
 export const aheadPairs = (today: string, partnerOf: (day: string) => string | null = sameDateBack): { day: string; partner: string | null }[] =>
   Array.from({ length: AHEAD_DAYS }, (_, i) => addDays(today, i + 1)).map((day) => ({ day, partner: partnerOf(day) }));
 
-type Side = { row: WeatherRow | null; state: DayState };
+type Side = FetchedDay;
 const waiting = (x: Side | null) => x != null && x.state === "empty" && !x.row;
 
 /**

@@ -51,6 +51,13 @@ export interface DayPair {
   row: WeatherRow | null;
   partnerRow: WeatherRow | null;
 }
+/** 片側の日の読み込みの結果（読めた・まだ・取れなかった・持っている範囲の外）。 */
+export type DayState = "ready" | "empty" | "error" | "outside";
+/** 取りに行った 1 日の行と、その結果。読めたのに行が無いのは、記録が無い日。 */
+export interface FetchedDay {
+  row: WeatherRow | null;
+  state: DayState;
+}
 /** 待っている台風の知らせの 1 行（本番の表 typhoon_notify_found）。number は台風の番号（2632 など）。 */
 export interface TyphoonWaiting {
   number: string;

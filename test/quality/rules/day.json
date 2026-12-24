@@ -2381,9 +2381,9 @@
    "rule": "今日ここまでの最高・最低の添え書きは、過ぎたこと（ここまでの観測）とこれから（このあとの予報）を分けて言う：「◯〜24時の予報は ◯℃」（12/18 rd-25 渡辺さん「勧めで」：括弧の中に置くので括弧を持たない。前は「このあと（◯〜24時）の予報は ◯℃」）。このあとの予報がここまでの値を越えうるときだけ「まだ下がりそう／上がりそう」（予報の値と並べるときは「気温はまだ下がりそう」と主語を言う）、予報の無い時間（観測待ちを含む）が残るときは「このあと変わることがある」。todayLead を呼ぶ 6 か所（比べる表・ひと目の棒 2・比べのまとめ・グラフ・日のまとめの札）が同じ添え書き（12/16 23:42 実機、段3 中の決まり①）。1 日の画面の気づき（dayFlow・dayMonth）も同じ決め方で、括弧の短い形（「（まだ上がりそう）」「（このあと変わることがある）」、越えない夜は何も添えない）（12/17 渡辺さん「おすすめで」）。今日の答え（最初の画面）も同じ短い形（12/18 rd-25）",
    "weight": "必須",
    "source": "12/16 23:42 の実機（main 2fdbb62）：残り 18 分・いま 11.7℃・このあとの予報は約 12℃ なのに「ここまでの最低は、このあと下がることがある」。23:46 渡辺さん「過ぎたこととこれからの事を分けて言うのはどうですか？」、23:51 の指示書 3",
-   "scope": "src/ui/chartDiff.ts todayLead／shared/restTemp.ts restAhead・restNote（1 日の画面の気づきも同じ、12/17）／src/todaySplit.ts restTempOf／src/ui/restTemp.ts restTempFor／呼ぶ所：src/ui/CompareBoard.tsx・DayBars.tsx・CompareSummary.tsx・Chart.tsx・DaySummaryCard.tsx／src/data/insightInput.ts dayInputOf（rest を渡す）・shared/insights/day.ts・month.ts",
+   "scope": "src/ui/chartDiff.ts todayLead／shared/restTemp.ts restTempOf・restOutlook・restAhead・restNote（1 日の画面の気づきも同じ、12/17）／src/ui/restTemp.ts restTempFor／呼ぶ所：src/ui/CompareBoard.tsx・DayBars.tsx・CompareSummary.tsx・Chart.tsx・DaySummaryCard.tsx／src/data/insightInput.ts dayInputOf（rest を渡す）・shared/insights/day.ts・month.ts",
    "canon": {
-    "define": "src/todaySplit.ts restTempOf",
+    "define": "shared/restTemp.ts restTempOf",
     "compute": "src/ui/chartDiff.ts todayLead",
     "use": [
      "src/ui/CompareBoard.tsx",
@@ -2399,8 +2399,8 @@
      "id": "D25-a",
      "why": "越えるかを見ない（「まだ下がりそう」を言わない）",
      "file": "shared/restTemp.ts",
-     "find": "if (crosses) return key === \"min\"",
-     "replace": "if (false) return key === \"min\"",
+     "find": "if (crosses) return \"crosses\"",
+     "replace": "if (false) return \"crosses\"",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
@@ -2414,8 +2414,8 @@
      "id": "D25-b",
      "why": "欠けが無くても、いつも「このあと変わることがある」と添える（前の形に近い：時刻も予報も見ない）",
      "file": "shared/restTemp.ts",
-     "find": "return rest.complete ? null : \"このあと変わることがある\";",
-     "replace": "return \"このあと変わることがある\";",
+     "find": "return rest.complete ? null : \"open\";",
+     "replace": "return \"open\";",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
@@ -2428,7 +2428,7 @@
     {
      "id": "D25-c",
      "why": "観測待ちの時間（最後の観測の次〜今の時）を見ない",
-     "file": "src/todaySplit.ts",
+     "file": "shared/restTemp.ts",
      "find": "let complete = last >= hourNow;",
      "replace": "let complete = true;",
      "catch": [

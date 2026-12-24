@@ -24,6 +24,7 @@ import { rainShapeWords } from "../../shared/words/rainShape";
 import { issueInsights, type IssueInput } from "../../shared/insights/issue";
 import { standoutsOf, standoutText } from "../../src/monthReport";
 import { diffSentence } from "../../src/ui/chartDiff";
+import { todayText } from "../support/todayText";
 import { restWord, shownOf, splitToday } from "../../src/todaySplit";
 import { DIGIT_UNITS } from "../../src/design/format";
 import { FIXED, storeWith } from "../support/store";
@@ -204,6 +205,27 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         // 最高 23.44 が資料不足：差の文に 23.4 を出さない。比較日を 23.41 にして、守りが無ければ「どちらも 23.4℃」と値が文に出る形にする
         // （差だけの文では値が出ず、K4 が空振りする。段2 完了審査 A：1 日のまとめの K4 は空振りだった）。
         insufficient: { texts: [d(false, true, 23.44, 23.41)], value: "23.4", control: [d(false, false, 23.44, 23.41)] },
+      };
+    },
+  },
+  {
+    // 12/24：今日の答えの札を状態から作る形にしたので、diffSentence とは別に登録する。
+    name: "今日の答えの文と札（shared/words/todayPair.ts）",
+    files: ["shared/words/todayPair.ts"],
+    scenes: () => {
+      // 今日 12/13 と前年の同じ日付。最高 22.14 と 19.26 は、表が 22.1 と 19.3 で差 2.8（引いてから丸めると 2.9）。
+      const cards = (type: "forecast" | "actual", over: Record<string, unknown> = {}, b: Record<string, unknown> = {}) =>
+        todayText(TODAY, { row: R(TODAY, type, { max: 22.14, min: 5.04, rain: 5.04, ...over }), state: "ready" }, { row: R("2025-12-13", "actual", { max: 19.26, min: 3.04, rain: 0, ...b }), state: "ready" }).cards;
+      const says = (...a: Parameters<typeof cards>) => cards(...a).map((c) => c.say);
+      const tiles = (...a: Parameters<typeof cards>) => cards(...a).map((c) => `${c.label} ${c.value}${c.unit ?? ""} ${c.delta ?? ""} ${c.note}`);
+      const ins = { max: 23.44, quality: { max: "insufficient" } };
+      return {
+        forecast: [...says("forecast"), ...tiles("forecast")],
+        observed: [...says("actual"), ...tiles("actual"), ...says("forecast", { rain: null, observed: { upTo: 12, max: { n: 12 }, min: { n: 5 } } }, { rain: null })],
+        plain: [...says("actual"), ...tiles("actual")],
+        diff: { texts: says("actual"), want: "2.8℃", wrong: "2.9℃" },
+        // 最高 23.44 が資料不足、前年が 23.41：守りが無ければ「どちらも 23.4℃」と値が文と札に出る。
+        insufficient: { texts: [...says("actual", ins, { max: 23.41 }), ...tiles("actual", ins, { max: 23.41 })], value: "23.4", control: says("actual", { max: 23.44 }, { max: 23.41 }) },
       };
     },
   },

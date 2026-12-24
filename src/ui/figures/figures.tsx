@@ -37,6 +37,9 @@ export const share = (v: number, s: FigureScale) => (s.hi === s.lo ? 0 : clamp01
 /** 図の座標（丸めない：気象の値ではなく、画面の位置）。 */
 export const r2 = (n: number) => n;
 
+/** 図の名前（読み上げ）：文字か、同じことを言う文の id（その文を名前にする）。 */
+export type FigureName = string | { by: string };
+
 /** 図の枠：幅を測り、描く所（plot）とものさしの字の行を分ける。 */
 export function Frame({
   size,
@@ -47,7 +50,7 @@ export function Frame({
   children,
 }: {
   size: FigureSize;
-  label: string;
+  label: FigureName;
   kind: string;
   height?: number;
   left?: number;
@@ -60,7 +63,7 @@ export function Frame({
   const h = total - sz.ruler;
   return (
     <div ref={ref} className="fig" data-fig={kind} data-size={size}>
-      <svg width={w} height={total} role="img" aria-label={label}>
+      <svg width={w} height={total} role="img" {...(typeof label === "string" ? { "aria-label": label } : { "aria-labelledby": label.by })}>
         {children({ w, x0: left, x1: w - FIGURE.pad, top: 0, h, base: total - 2, ruler: sz.ruler > 0, ticks: sz.ticks })}
       </svg>
     </div>
@@ -175,7 +178,7 @@ export function PositionFigure({
   bandLabel?: string;
   format?: (v: number) => string;
   unit?: string;
-  label: string;
+  label: FigureName;
 }) {
   return (
     <Frame size={size} label={label} kind="position">
@@ -226,7 +229,7 @@ export function AmountPair({
   format?: (v: number) => string;
   /** 右端の字（例：「昼の長さ 10.3h」）。無ければ max。 */
   maxLabel?: string;
-  label: string;
+  label: FigureName;
 }) {
   return (
     <Frame size={size} label={label} kind="amount-pair">
