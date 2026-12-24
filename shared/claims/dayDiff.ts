@@ -16,8 +16,8 @@ export const isSoFarItem = (key: string): key is SoFarItem => key === "max" || k
 /** 今日ここまでの値に添える、このあとのこと。 */
 export interface RestAhead {
   item: SoFarItem;
-  /** このあとの予報の気温（from〜to 時。見せる桁に丸めた、低い方と高い方）。 */
-  range: { from: number; to: number; low: number; high: number; digits: number } | null;
+  /** このあとの予報の気温（from〜to 時。見せる桁に丸めた、低い方と高い方。同じ数なら high は null）。 */
+  range: { from: number; to: number; low: number; high: number | null; digits: number } | null;
   /** 予報が今の値を越えうる・予報の無い時間が残る（雨は、相手以下のとき）・変わらない。 */
   later: "crosses" | "open" | null;
 }
@@ -27,8 +27,13 @@ export type DayScope = { target: "soFar"; rest: RestAhead | null } | { target: "
 /** 今日ここまでの最高・最低に添えること。何も無ければ null。 */
 export function restAheadOf(item: "max" | "min", so: number | null, rest: RestTemp | null, digits: number): RestAhead | null {
   const later = restOutlook(item, so, rest, digits);
-  const range = rest && rest.min != null && rest.max != null ? { from: rest.from, to: rest.to, low: roundJma(rest.min, digits), high: roundJma(rest.max, digits), digits } : null;
+  const range = rangeOf(rest, digits);
   return range || later ? { item, range, later } : null;
+}
+function rangeOf(rest: RestTemp | null, digits: number): RestAhead["range"] {
+  if (!rest || rest.min == null || rest.max == null) return null;
+  const [low, high] = [roundJma(rest.min, digits), roundJma(rest.max, digits)];
+  return { from: rest.from, to: rest.to, low, high: low === high ? null : high, digits };
 }
 
 export interface ScopeInput {

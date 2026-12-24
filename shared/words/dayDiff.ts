@@ -45,7 +45,7 @@ export function restSaid(r: RestAhead): Said | null {
   const later = laterSaid(r);
   if (!r.range) return later;
   const { from, to, low, high, digits } = r.range;
-  const range = say`${from}〜${to}時の予報は ${low === high ? sayNumber(low, digits) : say`${sayNumber(low, digits)}〜${sayNumber(high, digits)}`}℃`;
+  const range = say`${from}〜${to}時の予報は ${high == null ? sayNumber(low, digits) : say`${sayNumber(low, digits)}〜${sayNumber(high, digits)}`}℃`;
   return later ? say`${range}、気温は${later}` : range;
 }
 /** 範囲の主語を付けた添え書き（「今日ここまでの最高は、…」）。 */
@@ -54,13 +54,19 @@ export function soFarNote(scope: DayScope, name: Said): Said | null {
   return note ? say`${scopedName(scope, name)}は、${note}` : null;
 }
 
-/** 比べる表の下に 1 回だけ言う範囲と添え書き。今日ここまでの値の項目が無ければ null。 */
-export function boardSoFar(items: readonly { name: Said; scope: DayScope }[]): Said | null {
-  const seen = items.filter((x) => x.scope.target === "soFar");
-  if (!seen.length) return null;
-  const names = seen.map((x) => x.name).reduce((s, x) => say`${s}・${x}`);
-  const notes = seen.flatMap((x) => soFarNote(x.scope, x.name) ?? []);
-  return notes.reduce((s, x) => say`${s}。${x}`, say`今日の${names}は今日ここまでの値で、差は今日ここまでの${names}との差`);
+/** 今日ここまでの値の項目。 */
+export interface SoFarOf {
+  name: Said;
+  scope: DayScope;
+}
+/** 比べる表の下に 1 回だけ言う範囲と添え書き。項目は 1 つか 2 つ（最高と最低）。 */
+export function boardSoFar(first: SoFarOf, second: SoFarOf | null): Said {
+  const names = second ? say`${first.name}・${second.name}` : first.name;
+  const note = (x: SoFarOf | null): Said => {
+    const said = x && soFarNote(x.scope, x.name);
+    return said ? say`。${said}` : say``;
+  };
+  return say`今日の${names}は今日ここまでの値で、差は今日ここまでの${names}との差${note(first)}${note(second)}`;
 }
 
 const WEEKDAY: readonly Said[] = [say`日`, say`月`, say`火`, say`水`, say`木`, say`金`, say`土`];
@@ -68,8 +74,8 @@ const WEEKDAY: readonly Said[] = [say`日`, say`月`, say`火`, say`水`, say`�
 export function versusSaid(v: DiffVersus): Said {
   if (v.kind === "date") {
     const { date } = v;
-    const md = say`${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}（${WEEKDAY[v.weekday]!}）`;
-    return v.otherYear ? say`’${Number(date[2])}${Number(date[3])}/${md}` : md;
+    const md = say`${+date.slice(5, 7)}/${+date.slice(8, 10)}（${WEEKDAY[v.weekday]!}）`;
+    return v.otherYear ? say`’${+date.slice(2, 3)}${+date.slice(3, 4)}/${md}` : md;
   }
   switch (v.mode) {
     case "sameDate":

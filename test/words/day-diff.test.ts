@@ -6,7 +6,7 @@ import { dayDiff, type DayScope, restAheadOf } from "../../shared/claims/dayDiff
 import { formatNumber, roundJma } from "../../shared/numbers";
 import { type RestTemp, restAhead } from "../../shared/restTemp";
 import { readSaid, say } from "../../shared/said";
-import { boardSoFar, dayDiffSaid, LEAD_NAME, restSaid } from "../../shared/words/dayDiff";
+import { dayDiffSaid, LEAD_NAME, restSaid } from "../../shared/words/dayDiff";
 import { graphSeries } from "../../src/chartMetrics";
 import { boardNote, partnerDay, partnerNoun } from "../../src/dayDiff";
 import { shortDay } from "../../src/design/format";
@@ -111,8 +111,9 @@ describe("比べる表の下の 1 行", () => {
     const min: DayScope = { target: "soFar", rest: null };
     const line = (items: Parameters<typeof boardNote>[0]) => { const s = boardNote(items); return s && readSaid(s); };
     expect(line([{ item: "max", scope: max }, { item: "min", scope: min }])).toBe("今日の最高・最低は今日ここまでの値で、差は今日ここまでの最高・最低との差。今日ここまでの最高は、このあと変わることがある");
+    expect(line([{ item: "max", scope: max }, { item: "min", scope: { target: "soFar", rest: { item: "min", range: null, later: "crosses" } } }])).toBe("今日の最高・最低は今日ここまでの値で、差は今日ここまでの最高・最低との差。今日ここまでの最高は、このあと変わることがある。今日ここまでの最低は、まだ下がりそう");
     expect(line([{ item: "rain", scope: { target: "soFar", rest: { item: "rain", range: null, later: "open" } } }])).toBe("今日の降水量は今日ここまでの値で、差は今日ここまでの降水量との差。今日ここまでの降水量は、このあと増えることがある");
     expect(line([{ item: "max", scope: { target: "forecast" } }])).toBeNull();
-    expect(boardSoFar([])).toBeNull();
+    expect(line([])).toBeNull();
   });
 });

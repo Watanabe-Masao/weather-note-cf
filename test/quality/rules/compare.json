@@ -1823,8 +1823,8 @@
      "id": "C24-d",
      "why": "比べる表で、向きが決まらないのに添え書きを出さない",
      "file": "shared/words/dayDiff.ts",
-     "find": "const notes = seen.flatMap((x) => soFarNote(x.scope, x.name) ?? []);",
-     "replace": "const notes = [] as Said[];",
+     "find": "const said = x && soFarNote(x.scope, x.name);",
+     "replace": "const said = null as Said | null;",
      "catch": [
       {
        "file": "test/quality/comparisons.test.ts",

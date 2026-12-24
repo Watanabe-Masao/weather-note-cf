@@ -43,5 +43,8 @@ export const soFarName = (scope: DayScope, item: SoFarItem): Said | null => (sco
 export const restNote = (scope: DayScope): Said | null => (scope.target === "soFar" && scope.rest ? restSaid(scope.rest) : null);
 /** 主語つきの添え書き。 */
 export const soFarNoteOf = (scope: DayScope, item: SoFarItem): Said | null => soFarNote(scope, LEAD_NAME[item]);
-/** 比べる表の下の 1 行。 */
-export const boardNote = (items: readonly { item: SoFarItem; scope: DayScope }[]): Said | null => boardSoFar(items.map(({ item, scope }) => ({ name: LEAD_NAME[item], scope })));
+/** 比べる表の下の 1 行。今日ここまでの値の項目が無ければ null。 */
+export function boardNote(items: readonly { item: SoFarItem; scope: DayScope }[]): Said | null {
+  const [first, second] = items.filter((x) => x.scope.target === "soFar").map(({ item, scope }) => ({ name: LEAD_NAME[item], scope }));
+  return first ? boardSoFar(first, second ?? null) : null;
+}

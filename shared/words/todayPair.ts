@@ -31,8 +31,8 @@ export interface TodayPairSaid {
 
 /** 月/日。今日と違う年なら「’25/11/10」。 */
 function dateSaid(date: string, today: string): Said {
-  const md = say`${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
-  return date.slice(0, 4) === today.slice(0, 4) ? md : say`’${Number(date[2])}${Number(date[3])}/${md}`;
+  const md = say`${+date.slice(5, 7)}/${+date.slice(8, 10)}`;
+  return date.slice(0, 4) === today.slice(0, 4) ? md : say`’${+date.slice(2, 3)}${+date.slice(3, 4)}/${md}`;
 }
 /** 相手の日の呼び方。日付を選んだときは日付。 */
 function nameSaid({ mode, date }: PairVersus, today: string): Said {
