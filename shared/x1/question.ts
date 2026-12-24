@@ -127,9 +127,9 @@ export function roundDiff(x: Diff): number | null {
  * 下限の側は切り下げ、上限の側は切り上げで見せる（shared/numbers.ts formatLower・formatUpper と同じ）。程度は言い直しの表のまま。
  * 構想書 4 章の「差は丸める前の値で取る」は主張の値（Diff.d）に残し、見せる数と向きはこちらで決める。
  */
-export function shownDiff(later: X1Value, earlier: X1Value): Diff {
+export function shownDiff(later: Pick<X1Value, "knowing">, earlier: Pick<X1Value, "knowing">): Diff {
   const digits = Math.min(later.knowing.digits, earlier.knowing.digits) as 0 | 1;
-  const side = (x: X1Value) => shownSide(x.knowing.kind, x.knowing.v, digits);
+  const side = (x: Pick<X1Value, "knowing">) => shownSide(x.knowing.kind, x.knowing.v, digits);
   return { d: roundJma(side(later) - side(earlier), digits), kind: diffKind(later.knowing.kind, earlier.knowing.kind), digits };
 }
 

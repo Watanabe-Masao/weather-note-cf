@@ -9,10 +9,13 @@
 //   弱めるのは予報の部品（「見込み」、予報が確定前の印を持てば言わない）だけ。
 // 速報値を含む続き（12/24 渡辺さんの札「根拠の行に出す」）：文には添えない（ほぼ毎日出るため）。形 observedProvisional と根拠の印
 //   quality:provisional で答えに残し、根拠の行が「速報値を含む」と出す（根拠の行はまだ無い。画面につなぐときに作る）。
-// 画面にはまだつないでいない（外部レビュー 1 の再レビューのあと）。
+// 今日のページの最高気温の札が、続きを言える日だけ使う（12/24 渡辺さん「見本の形でつなぐ」、worker/src/cards/maxFlow.ts）。札は観測の部品と予報の部品を
+//   2 行に分けるので、同じ条件の台帳から、部品だけの文（MAX_RUN_SEEN・MAX_RUN_AHEAD）も作る。根拠の行の文は下の MAX_RUN_COUNTED から。
 import type { FlowSay } from "../claims/dayFlow";
-import type { Slot } from "../said";
-import type { Condition, FormKey, WordRule } from "./rule";
+import type { MaxRunBasis } from "../claims/maxRunCard";
+import type { Said, Slot } from "../said";
+import type { OnDay, Stated } from "../stated";
+import { type Condition, type FormKey, sayState, type WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
 export type MaxRunInput = FlowSay;
@@ -54,19 +57,22 @@ const aheadText = (dir: Way, rel: Rel, through: Through) => {
   const day = through === "today" ? "明日" : "今日";
   const prev = through === "today" ? "今日" : "昨日";
   if (rel == null) return "";
-  if (rel === "flat") return `${day}の予報は${prev}と同じくらいです。`;
-  return rel === "same" ? `${day}も${WORD[dir].will}見込みです。` : `${day}は${WORD[flip(dir)].will}見込みです。`;
+  if (rel === "flat") return `${day}の予報は${prev}と同じくらいです`;
+  return rel === "same" ? `${day}も${WORD[dir].will}見込みです` : `${day}は${WORD[flip(dir)].will}見込みです`;
 };
 
-const rule = (dir: Way, rel: Rel, exact: boolean, through: Through): WordRule<MaxRunInput> => {
+/** 札の 1 行目（観測の部品）・2 行目（予報の部品）・1 つにつないだ文。条件はどれも同じ。 */
+type Piece = "whole" | "seen" | "ahead";
+const rule = (dir: Way, rel: Rel, exact: boolean, through: Through, piece: Piece = "whole"): WordRule<MaxRunInput> => {
   const head = seenText(dir, exact, through);
   const tail = aheadText(dir, rel, through);
+  const text = piece === "seen" ? head : piece === "ahead" ? tail : tail === "" ? `${head}。` : `${head}。${tail}。`;
   return {
-    id: `temp.max.run.${dir}.${through}.${rel ?? "alone"}${exact ? "" : ".atLeast"}`,
+    id: `temp.max.run.${dir}.${through}.${rel ?? "alone"}${exact ? "" : ".atLeast"}${piece === "whole" ? "" : `.${piece}`}`,
     version: 3,
     mainIndicator: "x1.max",
     conditions: conds(dir, rel, through, exact),
-    forms: { observed: `${head}。${tail}`, observedProvisional: `${head}。${tail}` },
+    forms: { observed: text, observedProvisional: text },
     formOf,
     bind,
     evidence: (i) => [i.seen?.to, i.ahead?.status === "ok" ? i.ahead.to : null].filter((x): x is string => x != null).map((x) => `flow:${x}`).concat([`grounds:${i.groundsIds.seen}`, `grounds:${i.groundsIds.ahead}`], i.seen?.provisional ? ["quality:provisional"] : []),
@@ -76,8 +82,49 @@ const rule = (dir: Way, rel: Rel, exact: boolean, through: Through): WordRule<Ma
 };
 
 const RELS: Rel[] = ["same", "opposite", "flat", null];
-export const MAX_RUN: readonly WordRule<MaxRunInput>[] = (["up", "down"] as Way[]).flatMap((d) =>
-  (["today", "yesterday"] as Through[]).flatMap((t) => RELS.flatMap((r) => [rule(d, r, true, t), rule(d, r, false, t)])),
-);
+const all = (rels: readonly Rel[], piece?: Piece) =>
+  (["up", "down"] as Way[]).flatMap((d) => (["today", "yesterday"] as Through[]).flatMap((t) => rels.flatMap((r) => [rule(d, r, true, t, piece), rule(d, r, false, t, piece)])));
+export const MAX_RUN: readonly WordRule<MaxRunInput>[] = all(RELS);
 export const MAX_RUN_BY_ID: ReadonlyMap<string, WordRule<MaxRunInput>> = new Map(MAX_RUN.map((r) => [r.id, r]));
 export const MAX_RUN_IDS = MAX_RUN.map((r) => r.id);
+
+const byId = <I>(rules: readonly WordRule<I>[]): ReadonlyMap<string, WordRule<I>> => new Map(rules.map((r) => [r.id, r]));
+export const MAX_RUN_SEEN = all(RELS, "seen");
+export const MAX_RUN_AHEAD = all(["same", "opposite", "flat"], "ahead");
+const [SEEN_BY_ID, AHEAD_BY_ID] = [byId(MAX_RUN_SEEN), byId(MAX_RUN_AHEAD)];
+
+/** Worker の札の文：観測の部品（1 行目）。 */
+export const maxRunSeenSaid = (s: Stated<OnDay<MaxRunInput>>): Said | null => sayState(MAX_RUN_SEEN.map((r) => r.id), SEEN_BY_ID, s);
+/** Worker の札の文：予報の部品（2 行目。言わない日は null）。 */
+export const maxRunAheadSaid = (s: Stated<OnDay<MaxRunInput>>): Said | null => sayState(MAX_RUN_AHEAD.map((r) => r.id), AHEAD_BY_ID, s);
+
+// ---- 根拠の行 ----（どの日を数えたか・明日の向きを何と比べたか・予報を言わないわけ。材料は shared/claims/maxRunCard.ts が決める）
+type BasisRule = WordRule<MaxRunBasis>;
+const basisRule = (id: string, form: FormKey, text: string, condition: Condition<MaxRunBasis>, dated = false): BasisRule => ({
+  id: `temp.max.run.${id}`,
+  version: 1,
+  mainIndicator: "x1.max",
+  conditions: [condition],
+  forms: { [form]: text },
+  formOf: () => form,
+  bind: (i): Record<string, Slot> => (dated ? { m: +i.from.slice(5, 7), d: +i.from.slice(8, 10) } : {}),
+  evidence: (i) => [`flow:${i.from}`],
+  fallbackIds: [],
+  tests: ["test/words/maxRun-card.test.ts"],
+});
+const QUICK: Record<MaxRunBasis["quick"], string> = { none: "", today: "（今日は速報値）", some: "（速報値を含む）" };
+export const MAX_RUN_COUNTED: readonly BasisRule[] = (["today", "yesterday"] as Through[]).flatMap((t) =>
+  (["none", "today", "some"] as const).map((q) =>
+    basisRule(`counted.${t}.${q}`, q === "none" ? "observed" : "observedProvisional", `数えたのは{m}/{d}〜${t === "today" ? "今日" : "昨日"}の観測${QUICK[q]}`, { id: `counted.${t}.${q}`, says: `${t === "today" ? "今日" : "昨日"}まで数え、速報の値は${q === "none" ? "無い" : q === "today" ? "今日だけ" : "今日のほかにもある"}`, risks: ["K06"], evaluate: (i) => yes(i.through === t && i.quick === q) }, true),
+  ),
+);
+export const MAX_RUN_WHY: readonly BasisRule[] = [
+  basisRule("against.observed", "outlook", "明日は、今日の観測と比べた向き", { id: "against.observed", says: "明日の予報を、出そろった今日の観測と比べた", risks: ["K04"], evaluate: (i) => yes(i.against === "observed") }),
+  basisRule("against.forecast", "forecast", "明日は、今日の予報と比べた向き", { id: "against.forecast", says: "明日の予報を、今日の予報と比べた", risks: ["K04"], evaluate: (i) => yes(i.against === "forecast") }),
+  ...(["today", "tomorrow"] as const).map((d) => basisRule(`late.${d}`, "forecast", `${d === "today" ? "今日" : "明日"}の予報は、新しい発表がまだ届いていません`, { id: `late.${d}`, says: "予報を言わないわけが、定時の発表がまだ届いていないこと", risks: ["K11"], evaluate: (i) => yes(i.late === d) })),
+];
+const [COUNTED_BY_ID, WHY_BY_ID] = [byId(MAX_RUN_COUNTED), byId(MAX_RUN_WHY)];
+/** Worker の札の根拠の行：数えた日。 */
+export const maxRunCountedSaid = (s: Stated<OnDay<MaxRunBasis>>): Said | null => sayState(MAX_RUN_COUNTED.map((r) => r.id), COUNTED_BY_ID, s);
+/** Worker の札の根拠の行：明日を何と比べたか、または予報を言わないわけ（どちらも無ければ null）。 */
+export const maxRunWhySaid = (s: Stated<OnDay<MaxRunBasis>>): Said | null => sayState(MAX_RUN_WHY.map((r) => r.id), WHY_BY_ID, s);

@@ -194,6 +194,7 @@ const KEYS: Readonly<Record<string, Readonly<Record<string, (f: string) => boole
   "shared/said.ts": { say: (f) => is(f, "words"), sayNumber: (f) => is(f, "words"), sayDate: (f) => is(f, "words"), sayForm: (f) => f === WORD_LEDGER, nameFor: (f) => f === "shared/names.ts" || f === "shared/wordNames.ts", heard: (f) => f === RECEIVER, readSaid: (f) => f === "worker/src/deliver.ts" || f === WORD_LEDGER || f === SAID_TEXT || f === "worker/src/cardDoor.ts" },
   "shared/stated.ts": { stated: (f) => is(f, "state"), readState: (f) => is(f, "words", "weight"), keep: (f) => is(f, "state"), keptText: (f) => f === "worker/src/typhoonNotify.ts" },
   "shared/weighed.ts": { weighed: (f) => is(f, "weight"), readWeighed: (f) => is(f, "words") },
+  "shared/plotted.ts": { plotted: (f) => is(f, "state"), heardPlotted: (f) => f === RECEIVER, readPlotted: (f) => f === "worker/src/cardDoor.ts" || f === "src/ui/todayAnswer/RunCard.tsx" },
   "shared/names.ts": { stationNameOf: () => true, sunBandNameOf: () => true },
   "shared/wordNames.ts": { usualNameOf: () => true, dayKindNameOf: () => true, seasonNameOf: () => true },
   "worker/src/payload.ts": { sealPayload: (f) => f === "worker/src/deliver.ts", payloadJson: (f) => f === "worker/src/webpush.ts" },
@@ -209,11 +210,11 @@ const NAME_SOURCES: Readonly<Record<string, readonly string[]>> = {
 const RAW_PUSH = new Set(["encryptPayload", "vapidAuth"]);
 /** 出口の道具を持つファイル。ここには文を書かない。 */
 const KEEPERS = Object.keys(KEYS).filter((f) => f !== "shared/said.ts" && f !== "shared/stated.ts" && f !== "shared/weighed.ts").concat("worker/src/webpush.ts");
-const SEALED = /\b(Said|Name|Payload|PersonNotice|NoticeWords|SaidCard|Stated|Kept|Weighed)\b/;
+const SEALED = /\b(Said|Name|Payload|PersonNotice|NoticeWords|SaidCard|Stated|Kept|Weighed|Plotted)\b/;
 /** 事実の印の付いた型。作ってよいのは shared/facts.ts の関数（中身を確かめてから印を付ける）だけ。 */
 const FACT_MARK = /\b(Day|StationId|Clock)\b/;
 /** 画面には Name などの同じ名前の別の型があるので、札の文だけを見る。 */
-const SEALED_SCREEN = /\b(Said|SaidCard)\b/;
+const SEALED_SCREEN = /\b(Said|SaidCard|Plotted)\b/;
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
 const inNotice = (v: Visit) => v.up.some((u) => (u.type === "TaggedTemplateExpression" && nameOf(u.tag) === "say") || (u.type === "Property" && /^(title|body|main|more)$/.test(nameOf(u.key))) || (u.type === "CallExpression" && /^(sendToUser|sendPush|cardReply|\w*(Notice|Words))$/.test(lastName(u.callee) || nameOf(u.callee))));
 /** 読み込みの文が、出口の道具のどれを、どの名前で読むか（丸ごと・その場の読み込みは「全部」）。 */
@@ -444,7 +445,7 @@ export const RULES: readonly Rule[] = [
     find: (w) => [
       ...at(w, "card", "door").flatMap((f) => readsData(w, f)),
       ...edges(w, (e) => is(e.from, "card") && !is(e.to, "words", "state", "weight", "select", "card", "wpe", "fact") && e.to !== "shared/cardWire.ts"),
-      ...edges(w, (e) => is(e.from, "door") && !is(e.to, "card") && !["shared/said.ts", "shared/todaySelect.ts", "shared/cardWire.ts"].includes(e.to)),
+      ...edges(w, (e) => is(e.from, "door") && !is(e.to, "card") && !["shared/said.ts", "shared/plotted.ts", "shared/todaySelect.ts", "shared/cardWire.ts"].includes(e.to)),
       ...edges(w, (e) => is(e.to, "card") && !is(e.from, "card", "door")),
       ...at(w, "door").flatMap((f) => [...calcOf(w, f).filter((x) => !/^(Response|TypeError) を使う/.test(x.what)), ...lineOf(w, f)]),
     ],

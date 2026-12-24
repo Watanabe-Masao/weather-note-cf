@@ -129,7 +129,7 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
     if (d.how !== "forecast") return { ...d, v: null, why: "予報でない" };
     const t = d.issuedAt == null ? NaN : Date.parse(d.issuedAt);
     if (!Number.isFinite(t)) return { ...d, v: null, why: "予報の発表の時刻が無い（古さを確かめられない）" };
-    if (t < due) return { ...d, v: null, why: `予報の発表が古い（${new Date(due + 9 * 3600_000).toISOString().slice(0, 13).replace("T", " ")} 時の定時の発表より前）` };
+    if (isOldIssue(d.issuedAt, b, s.hour)) return { ...d, v: null, why: `予報の発表が古い（${new Date(due + 9 * 3600_000).toISOString().slice(0, 13).replace("T", " ")} 時の定時の発表より前）` };
     return d;
   };
   const today = s.today && s.today.how !== "observed" ? { ...s.today, v: null, why: "今日の値が観測でない" } : s.today;
@@ -166,6 +166,9 @@ export function dueIssueMs(baseDate: string, hour: number): number {
   const times = [-1, 0].flatMap((k) => FORECAST_SCHEDULE.VPFD51.map((h) => midnight + (k * 24 + h) * 3600_000));
   return Math.max(...times.filter((t) => t + FORECAST_GRACE_MS <= now));
 }
+
+/** その予報の発表が、いまの時刻までに出ているはずの定時の発表より前か。発表の時刻が無い・読めないときは false（古いとは言えない）。 */
+export const isOldIssue = (issuedAt: string | undefined, baseDate: string, hour: number): boolean => issuedAt != null && Date.parse(issuedAt) < dueIssueMs(baseDate, hour);
 
 /** 夕方に今日の観測がそろっていないときの今日→明日：今日の観測と比べられないので分からない（予報どうしに戻さない）。 */
 const lateTomorrow = (from: string, to: string, why: string): FlowEdge => ({ from, to, d: null, basis: "forecast", why: `${why}。明日の予報と比べられない` });
