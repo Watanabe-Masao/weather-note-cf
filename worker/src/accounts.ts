@@ -566,6 +566,7 @@ export function validReport(r: Record<string, unknown>): boolean {
   if (!intIn(r.sensation, -3, 3)) return false;
   if (r.intensity !== undefined && !isIntensityOf(r.sky, r.intensity)) return false;
   if (!oneOf(r.thermalPreference, ["warmer", "same", "cooler"]) || !oneOf(r.drinkPreference, ["warm", "either", "cold"])) return false;
+  if (!oneOf(r.outside, ["indoor", "just", "while"]) || (r.outsideVersion !== undefined && !intIn(r.outsideVersion, 1, 100))) return false;
   if (r.preferenceVersion !== undefined && !intIn(r.preferenceVersion, 1, 100)) return false;
   if (r.scaleVersion !== undefined && !intIn(r.scaleVersion, 1, 100)) return false;
   const snap = r.snapshot as Record<string, unknown> | null | undefined;

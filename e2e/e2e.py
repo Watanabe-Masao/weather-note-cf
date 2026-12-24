@@ -9,7 +9,7 @@ import json, re, sys, datetime, random, threading, http.server, functools, os, t
 import math as _math
 from playwright.sync_api import sync_playwright
 from typhoon_fixture import TYPHOON_NOW, TYPHOON_TRACKS
-from tile_steps import tiles_out; from koyomi_steps import koyomi_book  # 暦の本の手順 KY（12/22、行数の上限で分けた）  # 台風の作りものの値（12/17、行数の上限で分けた）
+from tile_steps import tiles_out; from koyomi_steps import koyomi_book; from report_steps import optional_questions  # 暦の本の手順 KY（12/22、行数の上限で分けた）  # 台風の作りものの値（12/17、行数の上限で分けた）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The same wide face everywhere (DejaVu Sans is on CI and here, and is wider than the phones' faces),
@@ -2566,9 +2566,7 @@ with sync_playwright() as p:
         t = txt(".report-save")
         check("R3 押せない間は足りないものを出す", "あと" in t and "感じ方" in t and "今の天気" in t, t)
         pg.locator(".msheet button", has_text="涼しい").first.click(); calm()
-        # 必ず答える4つが上、任意の2つは「答えられたら（任意）」の中に、その下（#569、11/30）。
-        order = pg.evaluate("""(() => { const f = document.querySelector('.report-mode:not([hidden]) .report-form'); const labels = [...f.querySelectorAll(':scope > .set-row > .set-label')].map(e => e.textContent.trim()); const opt = f.querySelector('.report-optional'); return { labels, opt: !!opt, optAfterSky: !!opt && labels.includes('今の天気') && (opt.compareDocumentPosition([...f.querySelectorAll(':scope > .set-row')].pop()) & Node.DOCUMENT_POSITION_PRECEDING) > 0 }; })()""")
-        check("R4b 必ず答える4つが上、任意の2つはその下にまとめる", order["labels"][:4] == ["感じ方", "いる場所", "風", "今の天気"] and order["optAfterSky"], str(order))
+        optional_questions(pg, calm, check, txt)
         t = txt(".report-save")
         check("R4 答えると足りないものが減る", "感じ方" not in t and "あと" in t, t)
         pg.locator(".msheet").last.evaluate("e => e.scrollTop = e.scrollHeight / 2"); calm()

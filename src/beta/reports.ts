@@ -89,6 +89,20 @@ export type DrinkPreference = (typeof DRINK_PREFERENCES)[number]["id"];
 /** The version of these two questions' wording; set on every report they were shown on. */
 export const PREFERENCE_VERSION = 1;
 
+/**
+ * One optional question (2026-12-25): indoors, just come outside (up to about 10 minutes, a provisional
+ * line), or outside for a while. The snapshot's weather is the outdoors', so an answer given indoors or
+ * right after going out may miss for that reason. Kept for the comparisons only: no model reads it.
+ */
+export const OUTSIDE = [
+  { id: "indoor", label: "室内" },
+  { id: "just", label: "外に出てすぐ" },
+  { id: "while", label: "しばらく外" },
+] as const;
+export type Outside = (typeof OUTSIDE)[number]["id"];
+/** The version of this question's wording; set on every report it was shown on. */
+export const OUTSIDE_VERSION = 1;
+
 /** What the sky looks like where the person is (JMA's observation words), to set beside the forecast. Shared with the weather record (#553). */
 export { SKIES, type Sky, type Intensity, intensitiesOf, intensityTitle } from "../../shared/nowWeather";
 
@@ -227,6 +241,9 @@ export interface Report {
   thermalPreference?: ThermalPreference;
   drinkPreference?: DrinkPreference;
   preferenceVersion?: number;
+  /** Indoors or out (OUTSIDE). Undefined = not answered; without `outsideVersion` it was not asked. */
+  outside?: Outside;
+  outsideVersion?: number;
   /** When the report screen was opened (a notification's time can differ from `at`, the sending). */
   openedAt?: string;
   /** When the notification that led here was due (ISO), if the report came from one: how long
@@ -539,6 +556,8 @@ const COLUMNS: readonly string[] = [
   "ctx_prediction_seen",
   "ctx_sensation_at_prediction",
   "ctx_changed_after_prediction",
+  "outside",
+  "outside_version",
 ] as const;
 
 const cell = (v: unknown) => {
@@ -652,6 +671,8 @@ export function toCsv(reports: Report[]): string {
       r.context ? (r.context.predictionSeen ? 1 : 0) : null,
       r.context?.sensationAtPrediction ?? null,
       r.context ? (r.context.changedAfterPrediction ? 1 : 0) : null,
+      r.outside ?? null,
+      r.outsideVersion ?? null,
     ]
       .map(cell)
       .join(","),
