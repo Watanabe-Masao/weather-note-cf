@@ -1,6 +1,6 @@
 {
  "about": "文の登録の見張り（test/quality/sentences.test.ts）。数と単位（単位の表 src/design/format.ts DIGITS の単位、と単位が変数の形）を文に埋める所のうち、まだ登録していない所。area は どこに出る文か、when は いつ登録するか。増やさない（max）。登録したら一覧から外し、max も下げる。",
- "max": 54,
+ "max": 52,
  "sites": {
   "shared/forecastChanges.ts": {
    "area": "画面の文",
@@ -66,16 +66,6 @@
    "area": "画面の文",
    "when": "段3 の中（その文を作る所を主張へ移すとき、移す PR で登録する）",
    "why": "空気の内訳の文"
-  },
-  "src/airSummary.ts": {
-   "area": "画面の文",
-   "when": "段3 の中（その文を作る所を主張へ移すとき、移す PR で登録する）",
-   "why": "空気のまとめの文"
-  },
-  "src/airVerdict.ts": {
-   "area": "画面の文",
-   "when": "段3 の中（その文を作る所を主張へ移すとき、移す PR で登録する）",
-   "why": "空気の見通しの事実の文"
   },
   "src/beta/BasisSheet.tsx": {
    "area": "β・試作",
