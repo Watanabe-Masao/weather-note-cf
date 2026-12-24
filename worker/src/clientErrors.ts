@@ -104,6 +104,35 @@ export async function clientErrorCounts(db: Db, now = Date.now()): Promise<{ kin
   ).results;
 }
 
+const ERROR_NAMES = new Set(["AbortError", "ChunkLoadError", "DataCloneError", "Error", "InvalidStateError", "NetworkError", "NotAllowedError", "NotFoundError", "QuotaExceededError", "RangeError", "ReferenceError", "SecurityError", "SyntaxError", "TimeoutError", "TypeError", "UnknownError"]);
+/** 端末の whereNow（src/clientErrors.ts）の形：入口 画面/シート 前か裏か 版。 */
+const PLACE = /^[a-z]{1,20} (?:today|compare|single|-)(?:\/[a-z-]{1,30})? (?:front|back) [\w-]{1,16}$/;
+
+/**
+ * /api/health に出す、起きた所ごとの数（24 時間、多い順に 10 まで、2026-12-25）：画面・前か裏か・版と、エラーの名前。
+ * だれでも送れる入口なので、決まった形と名前の一覧に合う物だけをそのまま出し、ほかは「other」。文言は出さない（公開の記録に残るため）。
+ */
+export async function clientErrorPlaces(db: Db, now = Date.now()): Promise<{ kind: string; place: string; name: string; n: number }[]> {
+  await ensureClientErrorSchema(db);
+  const rows = (
+    await db
+      .prepare("SELECT kind, place, message FROM client_errors WHERE kind != 'csp' AND at >= ?")
+      .bind(new Date(now - 86_400_000).toISOString())
+      .all<{ kind: string; place: string; message: string }>()
+  ).results;
+  const out = new Map<string, { kind: string; place: string; name: string; n: number }>();
+  for (const r of rows) {
+    const place = PLACE.test(r.place) ? r.place : "other";
+    const head = r.message.split(":")[0] ?? "";
+    const name = ERROR_NAMES.has(head) ? head : "other";
+    const key = `${r.kind}|${place}|${name}`;
+    const o = out.get(key) ?? { kind: r.kind, place, name, n: 0 };
+    o.n++;
+    out.set(key, o);
+  }
+  return [...out.values()].sort((a, b) => b.n - a.n).slice(0, 10);
+}
+
 /** CSP の違反の 7 日分：日（UTC）・指示・止めた先（origin）ごとの数。強制モードへ移る判断の材料（wpe-12）。 */
 export async function cspLast7Days(db: Db, now = Date.now()): Promise<{ day: string; directive: string; blocked: string; from?: string; n: number }[]> {
   await ensureClientErrorSchema(db);
