@@ -134,18 +134,21 @@ function nearItem(c: Compared, off: Offset, who: string, isToday: boolean): Near
   const sKind = v.vsSeen.kind;
   const r = s === 0 ? 0 : -s;
   const kind = sKind === "lower" ? "upper" : sKind === "upper" ? "lower" : "fixed";
-  const mark = (k: string) => (k === "lower" ? "以上" : k === "upper" ? "以下" : "");
+  // 文の差は大きさ（|差|）で言うので、幅のある差（下限で正・上限で負。向きの決まらない組は nearView が作らない）は、どちらの向きでも「以上」。
+  // 差 0 で幅があるときは、向きは「同じか高い」「同じか低い」までしか言えない（12/25 渡辺さん「正しい向きに直す」。前は「0.0℃以上低い」）。
+  const more = kind === "fixed" ? "" : "以上";
+  const level = (k: string) => (k === "lower" ? "同じか高い" : k === "upper" ? "同じか低い" : "同じ");
   const short = nearShort(v);
   const base = `${isToday ? "今日" : "この日"}${fc ? "の予報" : ""}`;
   const says = (): string => {
     if (ahead) {
       const head = `${who}の最高気温は、`;
-      if (kind === "fixed" && s === 0) return `${head}${base}と同じ${mi}。`;
+      if (s === 0) return `${head}${base}と${level(sKind)}${mi}。`;
       // 相手 − 見ている日 で言う（明日が主語）。1℃ 未満も数で言い、「ほぼ同じ」は添えるだけ（12/20 渡辺さん「数と一緒に言う」）。
-      return `${head}${base}より${f1(Math.abs(s))}℃${mark(sKind)}${s > 0 ? "高い" : "低い"}${mi}${kind === "fixed" && nearSame(s) ? "（ほぼ同じ）" : ""}。`;
+      return `${head}${base}より${f1(Math.abs(s))}℃${more}${s > 0 ? "高い" : "低い"}${mi}${kind === "fixed" && nearSame(s) ? "（ほぼ同じ）" : ""}。`;
     }
-    if (kind === "fixed" && r === 0) return `${who}と同じ${mi}。`;
-    return `${who}より${f1(Math.abs(r))}℃${mark(kind)}${r > 0 ? "高い" : "低い"}${mi}${kind === "fixed" && nearSame(r) ? "（ほぼ同じ）" : ""}。`;
+    if (r === 0) return `${who}と${level(kind)}${mi}。`;
+    return `${who}より${f1(Math.abs(r))}℃${more}${r > 0 ? "高い" : "低い"}${mi}${kind === "fixed" && nearSame(r) ? "（ほぼ同じ）" : ""}。`;
   };
   return { who: label, T, d: r, kind, partner: value == null ? null : +value, short, fc, says, ahead, from: ahead ? base : isToday ? "今日" : "この日" };
 }
