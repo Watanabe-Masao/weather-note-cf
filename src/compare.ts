@@ -24,27 +24,6 @@ export function dayRole(target: string, today: string): string {
   return "対象日";
 }
 
-/**
- * 差の 1 文で比べる相手の呼び方（11/29）：今日を基準にするときは「昨日・先週」、ほかの日を基準にするときは
- * 「1日前・1週前」。前年は「前年」。日付を選んだときは null（文では日付で言う）。
- */
-export function compareNoun(mode: CompareMode, target: string, today: string): string | null {
-  const now = target === today;
-  switch (mode) {
-    case "sameDate":
-    case "sameWeekday":
-      return "前年";
-    case "yesterday":
-      return now ? "昨日" : "1日前";
-    case "lastWeek":
-      return now ? "先週" : "1週前";
-    case "nextWeek":
-      return now ? "来週" : "1週後";
-    default:
-      return null;
-  }
-}
-
 const DAY_MS = 86_400_000;
 const toTime = (d: string) => Date.parse(d + "T00:00:00Z");
 export const diffDays = (from: string, to: string) => Math.round((toTime(to) - toTime(from)) / DAY_MS);

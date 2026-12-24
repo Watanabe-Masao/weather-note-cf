@@ -21,8 +21,12 @@ import { BetaContext } from "../beta/settings";
 import { baselineOf, useBaselineHistory } from "../beta/useBaseline";
 import { useDrumPan } from "./useDrumPan";
 import { PartsWeather } from "./PartsWeather";
-import { atLeastCapOf, diffSentence, tableCells, todayLead } from "./chartDiff";
+import { dayScope, diffSentence, partnerDay } from "../dayDiff";
+import { atLeastCapOf, tableCells } from "./chartDiff";
+import type { Said } from "../../shared/said";
 import { signedDiffText } from "./DiffText";
+import { rowNameOf } from "./RowName";
+import { SaidText } from "./SaidText";
 import { comparable } from "../../shared/availability";
 import { todayAnswerSays } from "../todayAnswer";
 import { formatNumber, roundJma } from "../../shared/numbers";
@@ -45,13 +49,12 @@ interface Props {
   /** 見ている日の呼び方（今日・明日・昨日・対象日、11/29）：値の表の列の頭。 */
   roleOf?: (day: string) => string;
   /** 差の 1 文で比べる相手（前年・先週・1週前…、日付を選んだときは null）。 */
-  nounOf?: (day: string) => string | null;
+  nounOf?: (day: string) => Said | null;
   /** 画面の上に今日の答え（src/todayAnswer.ts）が出ているとき、その相手の日（出ていなければ null）。同じ差の 1 文をここで言わない（todayAnswerSays）。 */
   todayAnswered?: string | null;
 }
 
 // 差の 1 文は chartDiff.ts（試験のため .ts に分けた）。これまでの読み込み先のために、ここからも出す。
-export { diffSentence } from "./chartDiff";
 
 /** Data colours from the design tokens. */
 const COLORS = DATA;
@@ -398,13 +401,17 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
           // 読み込み中の側があれば、差の文は出さない（「確認できず」は、読み終わって値が無いときだけ。全体レビュー C-05）。
           const loadingOf = (d: string) => dayStateOf(store, station, d) === "loading" || (!!metric.needsHours && hoursStateOf(store, station, d) === "loading");
           if ((a == null && loadingOf(shownDay)) || (b == null && loadingOf(shownPartner))) return null;
-          const who = nounOf?.(shownDay) ?? shortDay(shownPartner, shownDay, { weekday: true });
-          const tl = todayLead(store?.getDay(station, shownDay).row, station, first.s, a, b, digitsOf(first.s.unit ?? metric.unit), shownDay, jstToday(), restTempFor(store, station, shownDay, jstToday())); // 今日ここまで・予報のまま（K4-01）
+          const who = nounOf?.(shownDay) ?? partnerDay(shownPartner, shownDay);
+          const unit = first.s.unit ?? metric.unit;
+          const digits = digitsOf(unit);
+          const today = jstToday();
+          const scope = dayScope(store?.getDay(station, shownDay).row, station, first.s.key, { a, b, digits, day: shownDay, today, rest: restTempFor(store, station, shownDay, today) }); // 今日ここまで・予報のまま（K4-01）
           const cap = atLeastCapOf(metric.id);
           // 上限のある項目（視程）は「最小視程」のように項目の名前まで言う（12/4 レビューの言い方）。
           // 資料不足（「]」）の値からは差の文を作らない（DS-10、12/12 渡辺さん）。
           const ins = seriesInsufficient(store?.getDay(station, shownDay).row, first.s.key) || seriesInsufficient(store?.getDay(station, shownPartner).row, first.s.key);
-          return diffSentence(cap != null ? `${tl.label}${metric.label}` : tl.label, first.s.unit ?? metric.unit, a, b, digitsOf(first.s.unit ?? metric.unit), who, tl.future, cap, apart, ins, tl.note);
+          const said = diffSentence({ key: first.s.key, unit, digits, a, b, scope, who, cap, apart, insufficient: ins });
+          return said && <SaidText said={said} />;
         })()}
         rows={series
           .filter((x) => !x.compare && !x.s.thin)
@@ -414,7 +421,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
             const d = digitsOf(s.unit ?? metric.unit);
             return {
               key: s.key,
-              label: s.key === "feel" ? (feel.sun ? "肌感（日なた）" : "肌感（日かげ）") : todayLead(store?.getDay(station, shownDay).row, station, s, null, null, 1, shownDay, jstToday(), restTempFor(store, station, shownDay, jstToday())).label,
+              label: s.key === "feel" ? (feel.sun ? "肌感（日なた）" : "肌感（日かげ）") : rowNameOf(store, station, shownDay, s),
               color: COLORS[s.tone],
               // 肌感 is an index, not a temperature (D18): no ℃ on its row.
               ...(s.key === "feel" ? { unit: "" } : {}),

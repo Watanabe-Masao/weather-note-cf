@@ -1541,7 +1541,7 @@
    "source": "12/15 rd-20 の食い違い（#1102）、渡辺さんの決定 ①（21:16）。12/18 渡辺さん 案A「差の棒にそろえる」（実機 14:53、最高と最低で色の向きが逆だった）",
    "scope": "src/ui/DayBars.tsx DayBars・dayBarsOf、src/ui/nearBars/DayDiffBars.tsx DayDiffBars",
    "canon": {
-    "define": "src/ui/chartDiff.ts todayLead（今日の範囲）・shared/availability.ts isInsufficient",
+    "define": "shared/claims/dayDiff.ts dayScope（今日の範囲）・shared/availability.ts isInsufficient",
     "compute": "src/ui/DayBars.tsx dayBarsOf（値・名前・添え書き）、src/ui/nearBars/DayDiffBars.tsx DayDiffBars（差の向きと言葉）",
     "use": [
      "src/ui/DayGlance.tsx Graph"
@@ -1553,8 +1553,8 @@
      "id": "D16-a",
      "why": "この日の棒の名前で今日ここまでを言わない（前の形「今日」）",
      "file": "src/ui/DayBars.tsx",
-     "find": ".soFar ? \"今日ここまで\" : \"今日\"",
-     "replace": ".soFar ? \"今日\" : \"今日\"",
+     "find": ".target === \"soFar\" ? \"今日ここまで\" : \"今日\"",
+     "replace": ".target === \"soFar\" ? \"今日\" : \"今日\"",
      "catch": [
       {
        "file": "test/data/glance-bars-observed.test.ts",
@@ -1568,8 +1568,8 @@
      "id": "D16-b",
      "why": "今日ここまでの値に、このあとの予報を添えない（12/18 案A で最低の図は DayDiffBars に移ったので、壊す所も移した。DayBars の図の説明の添え書きは雨の棒に残る）",
      "file": "src/ui/nearBars/DayDiffBars.tsx",
-     "find": "const tail = note ? (/^\\d/.test(note) ? note : `${here}の${kName}は、${note}`) : \"\";",
-     "replace": "const tail = \"\";",
+     "find": "const tail = scope?.target === \"soFar\" ? (scope.rest?.range ? note : soFarNoteOf(scope, \"min\")) : null;",
+     "replace": "const tail = null as typeof note;",
      "catch": [
       {
        "file": "test/data/glance-bars-observed.test.ts",
@@ -1708,7 +1708,7 @@
    "source": "12/15 決定 ① で外れた 2 か所（#1104）、渡辺さんの決定 ①（21:16）",
    "scope": "src/ui/DaySummaryCard.tsx の表の下・shared/insights/month.ts dayMonth",
    "canon": {
-    "define": "src/ui/chartDiff.ts todayLead・shared/insights/day.ts dayFlow（soFar）",
+    "define": "shared/claims/dayDiff.ts dayScope・shared/insights/day.ts dayFlow（soFar）",
     "compute": "同じ",
     "use": [
      "src/ui/DaySummaryCard.tsx",
@@ -1860,8 +1860,8 @@
      "id": "D19-c",
      "why": "比べのまとめの行の見出しに、今日の予報でも「見込み」を付けない（前の形：札と言葉が違う）",
      "file": "src/ui/CompareSummary.tsx",
-     "find": "return { ...l, label: fc ? `${l.label}の見込み` : l.label.replace(/^今日/, \"\") };",
-     "replace": "return { ...l, label: l.label.replace(/^今日/, \"\") };",
+     "find": "fc ? `${label}の見込み` : label };",
+     "replace": "label };",
      "catch": [
       {
        "file": "test/data/glance-forecast-label.test.ts",
@@ -2381,10 +2381,10 @@
    "rule": "今日ここまでの最高・最低の添え書きは、過ぎたこと（ここまでの観測）とこれから（このあとの予報）を分けて言う：「◯〜24時の予報は ◯℃」（12/18 rd-25 渡辺さん「勧めで」：括弧の中に置くので括弧を持たない。前は「このあと（◯〜24時）の予報は ◯℃」）。このあとの予報がここまでの値を越えうるときだけ「まだ下がりそう／上がりそう」（予報の値と並べるときは「気温はまだ下がりそう」と主語を言う）、予報の無い時間（観測待ちを含む）が残るときは「このあと変わることがある」。todayLead を呼ぶ 6 か所（比べる表・ひと目の棒 2・比べのまとめ・グラフ・日のまとめの札）が同じ添え書き（12/16 23:42 実機、段3 中の決まり①）。1 日の画面の気づき（dayFlow・dayMonth）も同じ決め方で、括弧の短い形（「（まだ上がりそう）」「（このあと変わることがある）」、越えない夜は何も添えない）（12/17 渡辺さん「おすすめで」）。今日の答え（最初の画面）も同じ短い形（12/18 rd-25）",
    "weight": "必須",
    "source": "12/16 23:42 の実機（main 2fdbb62）：残り 18 分・いま 11.7℃・このあとの予報は約 12℃ なのに「ここまでの最低は、このあと下がることがある」。23:46 渡辺さん「過ぎたこととこれからの事を分けて言うのはどうですか？」、23:51 の指示書 3",
-   "scope": "src/ui/chartDiff.ts todayLead／shared/restTemp.ts restTempOf・restOutlook・restAhead・restNote（1 日の画面の気づきも同じ、12/17）／src/ui/restTemp.ts restTempFor／呼ぶ所：src/ui/CompareBoard.tsx・DayBars.tsx・CompareSummary.tsx・Chart.tsx・DaySummaryCard.tsx／src/data/insightInput.ts dayInputOf（rest を渡す）・shared/insights/day.ts・month.ts",
+   "scope": "shared/claims/dayDiff.ts dayScope・restAheadOf／shared/words/dayDiff.ts restSaid／shared/restTemp.ts restTempOf・restOutlook・restAhead（1 日の画面の気づきも同じ、12/17）／src/ui/restTemp.ts restTempFor／呼ぶ所：src/ui/CompareBoard.tsx・DayBars.tsx・CompareSummary.tsx・Chart.tsx・DaySummaryCard.tsx／src/data/insightInput.ts dayInputOf（rest を渡す）・shared/insights/day.ts・month.ts",
    "canon": {
     "define": "shared/restTemp.ts restTempOf",
-    "compute": "src/ui/chartDiff.ts todayLead",
+    "compute": "shared/claims/dayDiff.ts dayScope",
     "use": [
      "src/ui/CompareBoard.tsx",
      "src/ui/DayBars.tsx",
@@ -2444,8 +2444,8 @@
      "id": "D25-d",
      "why": "日のまとめの札が、このあとの予報を渡さない",
      "file": "src/ui/DaySummaryCard.tsx",
-     "find": "1, date, today, restTempFor(store, station, date, today)) })).find((x) => x.l.note);",
-     "replace": "1, date, today, null) })).find((x) => x.l.note);",
+     "find": "  const rest = restTempFor(store, station, date, today);",
+     "replace": "  const rest = null as ReturnType<typeof restTempFor>;",
      "catch": [
       {
        "file": "test/quality/comparisons.test.ts",
@@ -2459,8 +2459,8 @@
      "id": "D25-e",
      "why": "比べる表が、このあとの予報を渡さない",
      "file": "src/ui/CompareBoard.tsx",
-     "find": "view.target, today, restTempFor(store, station, view.target, today)) }]",
-     "replace": "view.target, today, null) }]",
+     "find": "const rest = restTempFor(store, station, view.target, today);",
+     "replace": "const rest = null as ReturnType<typeof restTempFor>;",
      "catch": [
       {
        "file": "test/quality/comparisons.test.ts",

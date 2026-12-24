@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffSentence } from "../../src/ui/chartDiff";
+import { diffSentence } from "../support/dayDiffText";
 import { hourDiff, summaryCells, tableCells, visibilityDiff } from "../support/diffText";
 
 // 視程の上限（20 km以上）がからむ差（段1 比べ、外の審査 R-01、12/12）。

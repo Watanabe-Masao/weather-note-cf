@@ -11,7 +11,8 @@ import { restTempFor } from "./restTemp";
 import { num } from "../design/format";
 import { DATA } from "../design/tokens";
 import { isInsufficient } from "../../shared/availability";
-import { todayLead } from "./chartDiff";
+import { dayScope, restNote } from "../dayDiff";
+import { SaidText } from "./SaidText";
 
 export type Item = "temp" | "rain" | "sun" | "wind" | "humidity" | "pressure" | "air";
 export type TempKey = "max" | "min" | "temp";
@@ -62,15 +63,17 @@ export function dayBarsOf({ item, valueKey: key, store, station, date, today, ro
   const seen = (w: Who) => (key === "max" || key === "min") && !!(rowOf(addDays(date, OFFSET[w]))?.observed as Record<string, unknown> | undefined)?.[key];
   const side = (w: "week" | "prev") => ({ w, name: seen(w) ? nameOf(w).replace("（予報）", "") : nameOf(w), v: valueOf(w), fc: !seen(w) && (rowOf(addDays(date, OFFSET[w]))?.type === "forecast" || addDays(date, OFFSET[w]) > today) });
   const rest = restTempFor(store, station, date, today);
+  const scopeWith = (a: number | null, b: number | null) => dayScope(rowOf(date), station, key, { a, b, digits, day: date, today, rest });
   const bars: DayBar[] = [side("week"), side("prev"),
-    // 今日ここまでの観測なら、棒の名前で範囲を言う（12/15 21:16 決定 ①、#1102 の食い違い A。比較のグラフの todayLead と同じ決まり）。
-    { w: "self", name: date !== today ? "この日" : todayLead(rowOf(date), station, { key, label: "" }, null, null, digits, date, today, rest).soFar ? "今日ここまで" : "今日", v: valueOf("self"), fc: rowOf(date)?.type === "forecast" },
+    // 今日ここまでの観測なら、棒の名前で範囲を言う（12/15 21:16 決定 ①、#1102 の食い違い A。比較のグラフと同じ決まり、src/dayDiff.ts）。
+    { w: "self", name: date !== today ? "この日" : scopeWith(null, null).target === "soFar" ? "今日ここまで" : "今日", v: valueOf("self"), fc: rowOf(date)?.type === "forecast" },
     { w: "next", name: nameOf("next"), v: valueOf("next"), fc: rowOf(addDays(date, 1))?.type === "forecast" || addDays(date, 1) > today },
   ];
   const own = bars[2].v;
-  // 今日ここまでの添え書き（このあとの予報。todayLead、12/16 指示書 3）があれば、図の説明で 1 回だけ添える。
-  const note = bars.map((b) => (b.w === "self" ? undefined : todayLead(rowOf(date), station, { key, label: "" }, own, b.v, digits, date, today, rest).note)).find(Boolean);
-  return { bars, own, note, insOf, digits };
+  // 今日ここまでの添え書き（このあとの予報。12/16 指示書 3）があれば、図の説明で 1 回だけ添える。
+  const scope = bars.filter((b) => b.w !== "self").map((b) => scopeWith(own, b.v)).find(restNote) ?? null;
+  const note = scope && restNote(scope);
+  return { bars, own, scope, note, insOf, digits };
 }
 
 /** 日の値の棒4本（先週・昨日・この日・明日）。この日は塗り、予報は斜線。差は この日 − その日。 */
@@ -99,7 +102,7 @@ export function DayBars(props: DayBarsInput & { color: string }) {
       <figcaption className="ds-note">
         日の値（色の数は この日 − その日）
         {fit ? "・目盛りは0からではない" : ""}
-        {note ? `・今日ここまでの値は、${note}` : ""}
+        {note && <>・今日ここまでの値は、<SaidText said={note} /></>}
       </figcaption>
       <svg viewBox={`0 0 ${BW} 98`} className="dg-chart" role="img" aria-label={bars.map((b) => `${b.name} ${b.v == null ? "値なし" : `${b.v}${insOf(b.w) ? "]" : ""}`}`).join("、")}>
         <defs>

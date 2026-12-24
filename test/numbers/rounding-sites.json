@@ -1806,11 +1806,6 @@
   "n": 1,
   "why": "年の並びの図：目盛りの幅（1℃ 刻みへ広げる天井）と、点を重ねる 0.25℃ の段。値の丸めは formatNumber"
  },
- "src/ui/chartDiff.ts#floorTo:Math.floor": {
-  "kind": "other",
-  "n": 1,
-  "why": "上限つきの値（視程 20 km以上）の下の端どうしの差を、表の桁で切り捨てる。端の意味を保つため四捨五入にしない（設計 第2版 N6）"
- },
  "src/ui/eventBits.ts#countdown:Math.floor": {
   "kind": "time",
   "n": 6,

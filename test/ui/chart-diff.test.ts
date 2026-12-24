@@ -1,7 +1,8 @@
 // 日のグラフの差の 1 文（src/ui/chartDiff.ts）：視程の上限（20 km で止まる＝「20 km以上」）は下の端として扱う。
 // 時間ごとの表（src/hourCompareRead.ts の hourDiff）と同じ考え方：どちらも上限なら差は分からない、片方だけなら「少なくとも」。
 import { describe, expect, it } from "vitest";
-import { atLeastCapOf, diffSentence } from "../../src/ui/chartDiff";
+import { atLeastCapOf } from "../../src/ui/chartDiff";
+import { diffSentence } from "../support/dayDiffText";
 import { tableCells } from "../support/diffText";
 import { hourlyExtreme } from "../../src/chartMetrics";
 import type { WeatherRow } from "../../shared/types";

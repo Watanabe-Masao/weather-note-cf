@@ -10,7 +10,8 @@ import type { WeatherRow } from "../../shared/types";
 import { overlayObserved } from "../../src/data/observed";
 import { METRICS } from "../../src/metrics";
 import { Chart } from "../../src/ui/Chart";
-import { todayLead } from "../../src/ui/chartDiff";
+import { todayLead } from "../support/dayDiffText";
+import { nameFor, say } from "../../shared/said";
 import { type RestTemp, restTempOf } from "../../src/todaySplit";
 import { renderPart } from "../support/renderPart";
 import { FIXED, storeWith } from "../support/store";
@@ -34,7 +35,7 @@ const head = (today: WeatherRow, partnerMax: number, target = T) => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(`${T}T05:00:00Z`)); // 日本時間 14 時
   const store = storeWith(FIXED, rowsWith(today, partnerMax), { [T]: hours });
-  return renderPart(Chart as never, { store, station: STATION, target, partner: (d: string) => addDays(d, -364), metric, roleOf: (d: string) => (d === T ? "今日" : d), nounOf: () => "前年同曜日" } as never, null, (b) => (b.textContent ?? "").slice(0, 90));
+  return renderPart(Chart as never, { store, station: STATION, target, partner: (d: string) => addDays(d, -364), metric, roleOf: (d: string) => (d === T ? "今日" : d), nounOf: () => say`${nameFor("前年同曜日")}` } as never, null, (b) => (b.textContent ?? "").slice(0, 90));
 };
 afterEach(() => vi.useRealTimers());
 const lead = (t: string) => t.split(/\d+\/\d+（/)[0];

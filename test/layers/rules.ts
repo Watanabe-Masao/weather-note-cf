@@ -220,6 +220,7 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/ahead.ts": "src/aheadAnswer.ts", // この先 3 日
   "shared/words/todayPair.ts": "src/todayAnswer.ts", // 今日の答え
   "shared/words/shownDiff.ts": "src/shownDiff.ts", // 見せる差の符号と矢印
+  "shared/words/dayDiff.ts": "src/dayDiff.ts", // 差の 1 文と、今日ここまでの添え書き
 };
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
 const inNotice = (v: Visit) => v.up.some((u) => (u.type === "TaggedTemplateExpression" && nameOf(u.tag) === "say") || (u.type === "Property" && /^(title|body|main|more)$/.test(nameOf(u.key))) || (u.type === "CallExpression" && /^(sendToUser|sendPush|cardReply|\w*(Notice|Words))$/.test(lastName(u.callee) || nameOf(u.callee))));

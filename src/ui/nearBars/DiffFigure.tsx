@@ -26,7 +26,7 @@ const MAX_LEN = 44;
 /** 棒のいちばん長い長さに当たる差。いちばん大きい差が端に収まるよう縮める（3℃ より小さい差は 3℃ の幅で描く）。描くための値で、文には出さない。 */
 const span = (rows: DiffRow[]) => rows.reduce((m, r) => (Math.abs(r.d ?? 0) > m ? Math.abs(r.d!) : m), 3);
 
-export function DiffFigure({ id, caption, here, hereValue, rows, label, children }: { id: string; caption: string; here: string; hereValue: string | null; rows: DiffRow[]; label: string; children?: ReactNode }) {
+export function DiffFigure({ id, caption, here, hereValue, rows, label, children }: { id: string; caption: ReactNode; here: string; hereValue: string | null; rows: DiffRow[]; label: string; children?: ReactNode }) {
   const k = MAX_LEN / span(rows);
   // 線の上は名前と値の 2 行（値が無ければ名前だけ）。
   const top = hereValue ? 30 : 18;

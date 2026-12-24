@@ -4,7 +4,6 @@
 // 見張り：数と単位を文に埋める所（テンプレートの ${…}℃・${…}mm）は、登録するか、sentence-sites.json に理由つきで載せる。
 // 載っていない所が増えたら落ちる（登録し忘れ。外部の勧めの「一覧どうしを照らす試験」）。
 import { gapGroups, gapLine, gapMore } from "../../src/gapWords";
-import { restNote } from "../../shared/restTemp";
 import type { NextLow } from "../../src/nextMorning";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +22,7 @@ import { readSaid } from "../../shared/said";
 import { rainShapeWords } from "../../shared/words/rainShape";
 import { issueInsights, type IssueInput } from "../../shared/insights/issue";
 import { standoutsOf, standoutText } from "../../src/monthReport";
-import { diffSentence } from "../../src/ui/chartDiff";
+import { diffSentence, restAheadOf } from "../support/dayDiffText";
 import { todayText } from "../support/todayText";
 import { restWord, shownOf, splitToday } from "../../src/todaySplit";
 import { DIGIT_UNITS } from "../../src/design/format";
@@ -190,13 +189,13 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
   },
   {
     // 段3 の最初の条件 4（12/14）：計画が名指しした差の 1 文。単位は呼ぶ側が渡す（表の単位）。
-    name: "グラフの読み取りの差の 1 文（src/ui/chartDiff.ts diffSentence）",
-    files: ["src/ui/chartDiff.ts", "shared/restTemp.ts"],
+    name: "グラフの読み取りの差の 1 文（shared/words/dayDiff.ts dayDiffSaid）",
+    files: ["shared/words/dayDiff.ts"],
     scenes: () => {
       // 対象日の最高 22.14、比較日 19.26：表は 22.1 と 19.3 で差 2.8（引いてから丸めると 2.9）。
       const d = (future: boolean, ins = false, a = 22.14, b = 19.26, label = "最高気温", unit = "℃") => diffSentence(label, unit, a, b, 1, "比較日", future, undefined, false, ins) ?? "";
-      // 今日ここまでの添え書き（shared/restTemp.ts restNote、12/16 指示書 3）：このあとの予報は「予報」と言い、ここまでの観測に「見込み」を付けない。
-      const so = (rest: Parameters<typeof restNote>[2]) => diffSentence("今日ここまでの最高", "℃", 17.04, 19.26, 1, "比較日", false, undefined, false, false, restNote("max", 17.04, rest, 1)) ?? "";
+      // 今日ここまでの添え書き（restSaid、12/16 指示書 3）：このあとの予報は「予報」と言い、ここまでの観測に「見込み」を付けない。
+      const so = (rest: Parameters<typeof restAheadOf>[2]) => diffSentence("最高", "℃", 17.04, 19.26, 1, "比較日", false, undefined, false, false, restAheadOf("max", 17.04, rest, 1)) ?? "";
       return {
         forecast: [d(true), d(true, false, 5.04, 0, "雨", "mm")],
         observed: [d(false), d(false, false, 5.04, 0, "雨", "mm"), so({ from: 23, to: 24, min: 12.04, max: 12.04, complete: true }), so({ from: 6, to: 24, min: 15.04, max: 18.04, complete: true }), so(null)],
