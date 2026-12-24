@@ -7,7 +7,8 @@ import { type AirDayRow, airDaysOf } from "../../worker/src/airForecast";
 import type { AirHour, MeasuredHour } from "../../shared/airQuality";
 import { DAY_MIN_HOURS, dayValue } from "../../shared/airUsual";
 import { dayStats } from "../../src/airBreakdown";
-import { airDay, measuredLabel, measuredMean } from "../../src/airSummary";
+import { airDay, measuredMean } from "../../src/airSummary";
+import { measuredLabel } from "../support/airText";
 
 const finite = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 /** 移す前（#880 の main）の式。黄砂の同点だけは P1c-2 で決めた形（早い時刻）に合わせた。 */

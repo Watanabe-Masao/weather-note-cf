@@ -20,6 +20,7 @@ import { formatNumber } from "../../shared/numbers";
 import type { WeatherRow } from "../../shared/types";
 import { AirBreakdownSheet } from "./lazyScreens";
 import { Button, InfoNote } from "./kit";
+import { SaidText } from "./SaidText";
 
 /** 気象庁の黄砂情報（黄砂解析予測図）。黄砂がふだんより多い日だけ、ひとことの下に出す（11/25 渡辺さん）。 */
 export const JMA_KOSA_PAGE = "https://www.data.jma.go.jp/env/kosa/fcst/";
@@ -159,7 +160,7 @@ function Panels({ hours, measured, vis, usual, nowH, sel, onSel }: { hours: AirH
 }
 
 /** 値の札：大きな数・単位・誰の値か。 */
-function Val({ label, value, unit, who, tone }: { label: string; value: string; unit: string; who: ReactNode; tone?: string }) {
+function Val({ label, value, unit, who, tone }: { label: ReactNode; value: string; unit: string; who: ReactNode; tone?: string }) {
   return (
     <span className="aq-val">
       <small>{label}</small>
@@ -192,7 +193,15 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
   const measAt = (h: number) => mh.find((m) => m.hour - 1 === h && m.pm2_5 != null) ?? null;
   const lastM = latestMeasured(mh);
   // 実測が無いとき：読み込み中・取れなかった・まだ出ていない（速報値は遅れて出る）・無い を分けて言う（11/25 ルールの見直し）。
-  const measuredWho = measured.r == null ? (measured.failed ? "介良局・読み込めませんでした" : "介良局・読み込み中") : `介良局・${measuredMissing(date, measured.r.newestOut)}`;
+  const measuredWho =
+    measured.r == null ? (
+      measured.failed ? "介良局・読み込めませんでした" : "介良局・読み込み中"
+    ) : (
+      <>
+        介良局・
+        <SaidText said={measuredMissing(date, measured.r.newestOut)} />
+      </>
+    );
   const meanM = measuredMean(mh);
   // 視程の最小は表・比較の「視程最小」と同じ値（chartMetrics の hourlyExtreme：1時間ごとの値のいちばん小さいもの、
   // 時間が足りなければ —）。同じ日の同じ値は、どこに出しても同じ数字（2026-11-24 の決まり）。
@@ -232,12 +241,14 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
           {verdict.facts.length ? (
             verdict.facts.map((f) => (
               <span key={f.key} className={`aq-fact ${f.key}`}>
-                {f.text}
-                <small>{f.who}</small>
+                <SaidText said={f.text} />
+                <small>
+                  <SaidText said={f.who} />
+                </small>
               </span>
             ))
           ) : (
-            <span className="aq-fact quiet">{verdict.quiet}</span>
+            <span className="aq-fact quiet">{verdict.quiet && <SaidText said={verdict.quiet} />}</span>
           )}
           <small className="aq-judge">Weather Note の判定</small>
         </InfoNote>
@@ -259,7 +270,7 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
               <Val label={d.pmHours && d.pmHours < 24 ? `PM2.5 ${d.pmHours}時間の平均` : "PM2.5 日平均"} value={r0(d.pmMean)} unit="µg/m³" tone="pm25" who={camsWho || "—"} />
               <Val label="黄砂 最大" value={r0(d.dustMax?.v)} unit="µg/m³" tone="dust" who={d.dustMax ? `${camsWho}・${d.dustMax.h}時` : camsWho || "—"} />
               <Val label="視程 最小" value={r1(visMin)} unit="km" tone="visibility" who={visWho} />
-              {date <= today && <Val label={measuredLabel(meanM, date < today)} value={r0(meanM?.mean)} unit="µg/m³" who={meanM ? "介良局" : measuredWho} />}
+              {date <= today && <Val label={<SaidText said={measuredLabel(meanM, date < today)} />} value={r0(meanM?.mean)} unit="µg/m³" who={meanM ? "介良局" : measuredWho} />}
             </>
           )}
         </div>

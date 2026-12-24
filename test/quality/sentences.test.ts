@@ -28,6 +28,8 @@ import { todayText } from "../support/todayText";
 import { restWord, shownOf, splitToday } from "../../src/todaySplit";
 import { DIGIT_UNITS } from "../../src/design/format";
 import { FIXED, storeWith } from "../support/store";
+import { airGistText, airSummaryText } from "../../src/airSummary";
+import { measuredLabel, measuredMissing, verdictText } from "../support/airText";
 import { checkSentences, SENTENCES, type SentenceScenes, UI_REGISTERED } from "../support/packages/sentences";
 
 const ST = "47893";
@@ -282,6 +284,24 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         observed: t({}),
         // 今日は 15 時を過ぎてから「ここまでの実績」を言う（issue.soFar）。過ぎた日は発表が 3 つ以上で「いちばん近かった発表」（issue.closest）。
         plain: [...t({}), ...t({ when: "today", actual: null, soFar: { upTo: 16, max: 21.06 } }), ...t({ when: "ahead", actual: null })],
+      };
+    },
+  },
+  {
+    // 12/24：空気質の文を状態と言葉の層に分けて登録した。元は 1 時間ごとの CAMS と介良局の値で、品質の印も差も無いので K3・K4 は当てない。
+    // 数字を並べる文（airSummaryText）とひとことの予測は「CAMS の予測」「CAMS」と言うので、K1 の予報の場面は要点の文だけ。
+    name: "空気質のまとめの 1 行とひとこと（shared/words/airSummary.ts・airVerdict.ts）",
+    files: ["shared/words/airSummary.ts", "shared/words/airVerdict.ts"],
+    scenes: () => {
+      const usual = { from: "2026-11-13", to: "2026-12-12", items: { pm2_5: { n: 720, q: [3, 10, 14, 18] as [number, number, number, number] }, dust: { n: 720, q: [0, 2, 5, 10] as [number, number, number, number] } }, days: { pm2_5: { n: 30, p90: 12 }, dust: { n: 30, p90: 6 } } };
+      const hours = (pm: number, dust: number, n = 24) => Array.from({ length: n }, (_, h) => ({ h, pm2_5: pm, pm10: null, dust: h === 13 ? dust : 1, aod: null }));
+      const gist = (kind: "past" | "forecast") => [airGistText({ kind, hours: hours(8, 1), usual })!, airGistText({ kind, hours: hours(40.4, 20.4), usual })!, airGistText({ kind, hours: hours(8, 20.4, 15), usual })!];
+      const vis = Array.from({ length: 24 }, (_, i) => ({ ...R(TODAY, "actual", { visibility: i < 9 ? 3 : 20 }), n: i + 1 }) as unknown as WeatherRow);
+      const facts = verdictText({ hours: hours(40.4, 20.4), usual }, null, vis).facts.flatMap((f) => [f.text, f.who]);
+      return {
+        forecast: gist("forecast"),
+        observed: gist("past"),
+        plain: [airSummaryText({ kind: "past", hours: hours(8, 20.4), usual })!, airSummaryText({ kind: "forecast", hours: hours(8, 1, 12) })!, ...facts, verdictText(null, null, null).quiet!, measuredLabel({ n: 21 }, true), measuredMissing(TODAY, "2026-12-12 22")],
       };
     },
   },
