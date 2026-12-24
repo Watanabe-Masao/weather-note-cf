@@ -12,7 +12,7 @@ import { DEFAULT_LAT_LON, solarAltitude } from "../../shared/sunTimes";
 import { hoursOf, sunDaytime } from "../../shared/timeBands";
 import type { WeatherStore } from "../data/store";
 import { Priority } from "../data/plan";
-import type { eventStage } from "../design/eventLogo";
+import type { eventStage } from "../design/eventStage";
 import { onSkyVars } from "../design/tokens";
 import { dirName, MoonSphere, PhaseIcon } from "./moonParts";
 import { EventPath, pathDays } from "./EventPath";

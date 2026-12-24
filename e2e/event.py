@@ -210,7 +210,7 @@ with sync_playwright() as p:
         check(f"[{theme}] 押すと説明（ビーバームーン）、閉じると消える", "ビーバームーン" in sheet and pg.locator(".event-sheet").count() == 0, sheet[:40])
         ctx.close()
         ctx, pg, asked = page(b, "2026-11-24T03:00:00Z", theme, block=True)
-        pg.wait_for_selector(".brand-event")
+        pg.wait_for_selector(".brand-event-art svg")  # 帯の絵は要るときに読む（12/24）
         fb = pg.evaluate(HEAD)
         check(f"[{theme}] 絵が読めないと手描きの帯（アイコンつき）、見出しの高さは同じ", fb["art"] is None and fb["hand"] == 1 and fb["icon"] == 1 and fb["head"] == base["head"], fb)
         ctx.close()
@@ -311,6 +311,33 @@ with sync_playwright() as p:
     hint = pg.evaluate("() => { clearInterval(window.__rec); return window.__hint }")
     tap = pg.evaluate("document.querySelector('.ms-swipe-hint').classList.contains('on')")
     check("満月の物語（ふだんの設定）：手で送って止まると、今までどおり下の案内が出る", hint[0] > 0 and tap, {"出ていた回数": hint[0]})
+    ctx.close()
+    # 5:00 の切り替え（12/22 の独立検証。イベントの一日は日本時間の 5:00 で替わる＝20:00Z）。開いたままの画面も、ほかの用事で描き
+    # 直されるのを待たずに替わる：5:00 の数秒前に開いて、帯がしまわれるのを待つ（前は 6〜25 分かかった）。
+    ctx, pg, asked = page(b, "2026-12-23T19:59:52Z", "navy")
+    was = pg.locator(".brand-art").count()
+    gone = until(pg, lambda: pg.locator(".brand-tap").count() == 0, 25.0)
+    check("5:00 の切り替え：開いたままでも、5:00 を過ぎたらすぐ帯がしまわれる", was == 1 and gone and pg.evaluate("Date.now()") >= 1798056000000, (was, gone))
+    ctx.close()
+    # 読んでいる途中で 5:00 を過ぎても、物語と説明は閉じない。閉じたあと、次の満月の予告で勝手に開かない。Esc は手前の 1 つだけを閉じる。
+    later = """(ms) => { const D = Date; globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + ms])) } static now() { return D.now() + ms } };
+      document.dispatchEvent(new Event('visibilitychange')) }"""
+    ctx, pg, asked = page(b, "2026-12-23T19:00:00Z", "navy")
+    pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
+    pg.locator(".event-sheet .fm-book-btn").click(); pg.wait_for_selector(".moon-story.ready", timeout=10000)
+    left = lambda: (pg.locator(".moon-story").count(), pg.locator(".event-sheet").count(), pg.locator(".brand-tap").count())
+    pg.evaluate(later, 2 * 3_600_000); until(pg, lambda: left()[2] == 0)
+    pg.wait_for_timeout(600); over = left()  # 閉じないことを確かめるので、わざと固定の待ち（閉じる動きより長く）
+    # Tab は物語の中を順に回る（前は後ろの説明も Tab を受けて、いつも最初のボタンへ戻っていた）。
+    seen = []
+    for _ in range(3): pg.keyboard.press("Tab"); seen.append(pg.evaluate("[!!document.activeElement.closest('.moon-story'), document.activeElement.textContent + document.activeElement.ariaLabel].join()"))
+    pg.keyboard.press("Escape"); pg.wait_for_selector(".moon-story", state="detached"); pg.wait_for_timeout(600); esc1 = left()
+    pg.keyboard.press("Escape"); pg.wait_for_selector(".event-sheet", state="detached")
+    pg.evaluate(later, 28 * 86_400_000); until(pg, lambda: left()[2] == 1); pg.wait_for_timeout(600); next_moon = left()
+    check("5:00 の切り替え：読んでいる途中の物語と説明は閉じない（帯はしまわれる）", over == (1, 1, 0), over)
+    check("物語で Tab を押すと、物語の中を順に回る", len(set(seen)) == 3 and all(s.startswith("true") for s in seen), seen)
+    check("物語で Esc を押すと物語だけ閉じて説明に戻り、もう一度で説明が閉じる", esc1 == (0, 1, 0), esc1)
+    check("次の満月の予告になっても、押していないのに説明が開かない", next_moon == (0, 0, 1) and "ウルフムーン" in pg.locator(".brand-tap").get_attribute("aria-label"), next_moon)
     ctx.close()
     # 確認ページ（管理者だけ、docs/event-banner.md 5章）：全部の種類の帯（見出しと同じ物）と台帳の状態、これからの1年。
     # 「この日として見出しを表示」で、ふだんの日（11/10）の見出しが 2026/11/24 のビーバームーンの帯になり、元に戻すと戻る。

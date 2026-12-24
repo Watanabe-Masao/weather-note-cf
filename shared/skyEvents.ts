@@ -94,6 +94,13 @@ export type SkyEventPhase = "eve" | "tonight";
 /** 夜明け前（日本時間の5時まで）は、前の晩の続き。 */
 const DAWN_MIN = 5 * 60;
 
+/** その時刻が入る「イベントの一日」（日本時間の夜明けの 5 時から翌日の 5 時まで）の番号と、次に替わる時刻。 */
+export function eventDay(now: number): { no: number; next: number } {
+  const shift = 9 * 3_600_000 - DAWN_MIN * 60_000;
+  const into = (((now + shift) % DAY_MS) + DAY_MS) % DAY_MS;
+  return { no: (now + shift - into) / DAY_MS, next: now - into + DAY_MS };
+}
+
 /**
  * 見出しに出すイベント（11/21 渡辺さん「前日＋当日」）：イベントの夜（eventNight）の前日と当日に出し、その夜が明けたら
  * （翌朝5時）しまう。明け方の満月は前の晩が当日。当日のイベントを前日の予告より先に。無ければ null。
