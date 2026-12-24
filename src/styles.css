@@ -825,6 +825,8 @@ img.event-pic { object-fit: contain; }
   .ms-caps .ms-still { display: block; width: 100%; max-width: 22rem; aspect-ratio: 1; margin: var(--space-3) auto 0; border-radius: var(--radius-md); object-fit: cover; }
 }
 .ms-still { display: none; }
+/* 読めなかった絵（src/ui/storyArt.ts）。演出が付ける visibility より強く。 */
+.moon-story [data-broken] { visibility: hidden !important; }
 @keyframes ev-twinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.95; } }
 @keyframes ev-shoot { 0% { opacity: 0; transform: translateX(0) rotate(16deg); } 2% { opacity: 1; } 9% { opacity: 0; transform: translateX(260%) rotate(16deg); } 100% { opacity: 0; transform: translateX(260%) rotate(16deg); } }
 @keyframes ev-rise { from { opacity: 0; transform: translateY(var(--space-6)) scale(0.92); } to { opacity: 1; transform: none; } }

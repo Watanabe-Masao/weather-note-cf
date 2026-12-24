@@ -65,6 +65,7 @@ import { EventMomentCard, EventNightCard } from "./EventInfo";
 import { STARS } from "./eventBits";
 import { useEscLayer } from "./escLayers";
 import { factTags } from "./FullMoonSheet";
+import { useHideBrokenArt } from "./storyArt";
 import { type Pager, storyPager } from "./storyPager";
 import { restAt, type TextSpot, textSpots } from "./storyRest";
 import { BEAT_REST, beatToProgress, DIR_GLIDE, type Directed, directedPlan, progressToBeat, segBeat } from "./storyTiming";
@@ -490,6 +491,7 @@ export function MoonStory({
 }) {
   const { lat, lon } = DEFAULT_LAT_LON;
   const root = useRef<HTMLDivElement>(null);
+  useHideBrokenArt(root);
   const pager = useRef<Pager | null>(null);
   /** 場面の最初のコマの区切りの番号（ドットの 0 番）。場面が無ければ -1。 */
   const beatAt = useRef(-1);

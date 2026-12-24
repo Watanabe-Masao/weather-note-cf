@@ -1,7 +1,8 @@
 // 月と方位の小さな部品（太陽と月のシート・月のシートで使う）。
 import { compassAt } from "../../shared/ids/windDir";
-import { ICON } from "../design/tokens";
+import { ICON, MOTION } from "../design/tokens";
 import { useEffect, useId, useRef, useState } from "react";
+import { drawn } from "./moonStill";
 import moonUrl from "../assets/moon.webp";
 
 /** 方位の名前（16方位、北0・東90）。 */
@@ -78,6 +79,9 @@ function moonTexture(): Promise<ImageData> {
 
 const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
+/** 空だったときに描き直す回数。 */
+const RETRY_MAX = 3;
+
 /** still の月の、描き終えた絵（同じ月は描き直さない）。 */
 const stills = new Map<string, string>();
 
@@ -87,6 +91,7 @@ const stills = new Map<string, string>();
  */
 export function MoonSphere({ phase, size, limb, north, tint, dark, still = false }: { phase: { illuminated: number }; size: number; limb: number; north: number; tint?: string; dark: boolean; still?: boolean }) {
   const key = [size, phase.illuminated, limb, north, tint, dark].join();
+  const [again, setAgain] = useState(0);
   const [, setDone] = useState<string | null>(null); // 画像ができたら描き直す合図
   const pic = still ? (stills.get(key) ?? null) : null;
   const ref = useRef<HTMLCanvasElement>(null);
@@ -162,10 +167,16 @@ export function MoonSphere({ phase, size, limb, north, tint, dark, still = false
     }
     g.drawImage(t, 0, 0);
     if (still) {
-      stills.set(key, cv.toDataURL());
-      setDone(key);
+      // 中身が失われたキャンバスも空の画像を返すので、描いたはずの画素を見てから覚える（12/24）。空なら覚えず、少しして描き直す。
+      if (drawn(d, (x, y) => g.getImageData(x, y, 1, 1).data[3], N)) {
+        stills.set(key, cv.toDataURL());
+        setDone(key);
+      } else if (again < RETRY_MAX) {
+        const id = window.setTimeout(() => setAgain(again + 1), MOTION.enter);
+        return () => window.clearTimeout(id);
+      }
     }
-  }, [tex, size, phase.illuminated, limb, north, tint, dark, still, key]);
+  }, [again, tex, size, phase.illuminated, limb, north, tint, dark, still, key]);
   if (pic) return <img src={pic} alt="" className="moon-glyph" width={size} height={size} aria-hidden />;
   return <canvas ref={ref} className="moon-glyph" style={{ width: size, height: size }} aria-hidden />;
 }

@@ -5,17 +5,20 @@ import functools, http.server, shutil, tempfile, threading, os, sys
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "..", "dist", "client")
+SRC = os.environ.get("WN_DIST") or os.path.join(HERE, "..", "dist", "client")
 DIST = os.path.join(tempfile.mkdtemp(), "dist")
 shutil.rmtree(DIST, ignore_errors=True)
 shutil.copytree(SRC, DIST)
 
+DOWN = {"on": False}
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
     def do_GET(self):
+        if DOWN["on"]:  # 圏外の代わり：すべての接続を切る
+            self.close_connection = True; self.connection.close(); return
         if self.path.startswith("/api/"):
             self.send_response(503); self.end_headers(); return
         if not os.path.exists(os.path.join(DIST, self.path.split("?")[0].lstrip("/"))):
@@ -72,6 +75,40 @@ with sync_playwright() as p:
     except Exception: pass  # 違えば下の確認で落ちる
     check("裏に回ったら再読み込みして新しい版に", pg.evaluate("window.__marker") is None)
     check("見ていた日はそのまま", pg.locator(".side .date-button").first.inner_text() == day, day)
+    pg.context.close()
+
+    # 圏外で満月の物語を開く（12/22 の独立検証）。読んだ絵は、そのあと新しい版が 2 回出ても残る。読めない絵は「読めない画像」の印を出さない。
+    MOON = """{const T=Date.parse('2026-12-23T11:00:00Z');const RD=Date;const off=T-RD.now();
+      class D extends RD{constructor(...a){super(...(a.length?a:[RD.now()+off]))} static now(){return RD.now()+off}}
+      globalThis.Date=D;}"""
+    ART = """() => { const f = [...document.querySelectorAll('.moon-story image, .moon-story img')].map((e) => [e.getAttribute('href') || e.getAttribute('src'), e]).filter(([u]) => u && u.startsWith('/event/'));
+      return Promise.all([...new Set(f.map(([u]) => u))].map((u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = u })))
+        .then((r) => ({ all: r.length, bad: r.filter((x) => !x).length, shown: f.filter(([, e]) => e.hasAttribute('data-broken') && getComputedStyle(e).visibility !== 'hidden').length, marked: f.filter(([, e]) => e.hasAttribute('data-broken')).length })) }"""
+    def story(ctx):
+        pg = ctx.new_page(); pg.goto("http://127.0.0.1:8811/"); pg.wait_for_selector(".brand-tap", timeout=20000)
+        pg.wait_for_function("navigator.serviceWorker.controller !== null", timeout=20000)
+        pg.locator(".brand-tap").click(); pg.locator(".event-sheet .fm-book-btn").click(); pg.wait_for_selector(".moon-story.ready", timeout=20000)
+        pg.wait_for_timeout(1500)  # 絵の読み込み（か失敗）が終わるまで。何枚読めたかを数えるので、わざと固定の待ち
+        return pg, pg.evaluate(ART)
+    def visitor(read):
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, locale="ja-JP", timezone_id="Asia/Tokyo")
+        ctx.add_init_script(MOON); ctx.add_init_script("try { sessionStorage.setItem('weather-note:page', 'board') } catch {}")
+        pg = ctx.new_page(); pg.goto("http://127.0.0.1:8811/"); pg.wait_for_function("navigator.serviceWorker.controller !== null", timeout=20000); pg.close()
+        if read:
+            pg, _ = story(ctx); pg.close()
+            for n in (1, 2):
+                src = open(f"{DIST}/sw.js").read()
+                with open(f"{DIST}/sw.js", "w") as f: f.write(src.replace('const VERSION = "', f'const VERSION = "n{n}-', 1))
+                pg = ctx.new_page(); pg.goto("http://127.0.0.1:8811/"); pg.evaluate("navigator.serviceWorker.getRegistration().then((r) => r.update())")
+                pg.wait_for_function("(v) => caches.keys().then((k) => k.some((x) => x.startsWith('weather-note-' + v)))", arg=f"n{n}-", timeout=20000)
+                pg.wait_for_timeout(1000); pg.close()
+        DOWN["on"] = True
+        pg, got = story(ctx); DOWN["on"] = False; ctx.close()
+        return got
+    got = visitor(True)
+    check("圏外の物語：前に読んだ絵は、新しい版が 2 回出たあとでも全部出る", got["all"] > 20 and got["bad"] == 0 and got["marked"] == 0, got)
+    got = visitor(False)
+    check("圏外の物語：読んだことの無い絵は、「読めない画像」の印を出さない", got["bad"] > 20 and got["marked"] > 20 and got["shown"] == 0, got)
     b.close()
 srv.shutdown()
 print("ALL OK" if ok else "FAILED")
