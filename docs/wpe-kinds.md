@@ -11,7 +11,7 @@
 |---|---|---|---|---|---|---|---|
 | 続き | ● `day.run@1`（画面なし）<br>◆ `flowStateOf`（画面なし） | ● `agg.streak@1`<br>◆ `rainShapeOf`（画面なし）<br>◐ `longestRun` | ◐ `longestRun` | — | — | — | ● `series.features@4` |
 | 傾向 | ◆ `flowStateOf`（画面なし）<br>◐ `trendOf`（画面なし）<br>◐ `aheadOf`（画面なし）<br>○ 傾向（A24） | — | — | — | — | — | ● `series.features@4` |
-| 出来事 | — | ◆ `rainShapeOf`（画面なし）<br>◐ `summaryLines`<br>○ 今日の雨 | — | ◐ `summaryLines` | — | — | ● `series.features@4`<br>○ このあと |
+| 出来事 | — | ◆ `rainShapeOf`（画面なし）<br>◐ `rainState`<br>○ 今日の雨 | — | ◐ `rainState` | — | — | ● `series.features@4`<br>○ このあと |
 | 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◐ `dayMonth`<br>◐ `standoutsOf` | ◆ `rainShapeOf`（画面なし） | — | — | — | — | ● `series.features@4` |
 | 数え・割合・最多 | ● `agg.count@2`<br>◐ `aheadState`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`（画面なし）<br>◐ `WeekDetail` | ● `agg.count@2`<br>◐ `WeekDetail` | ◐ `MonthReview` | ◆ `tallyKinds`（画面なし） | — | — |
 | 差 | ● `temp.change@2`<br>● `day.delta@1`<br>◆ `pairDiffOf`<br>◆ `nearAll`<br>◐ `dayMonth`<br>◐ `standoutsOf`<br>◐ `summaryCells`<br>◐ `aheadState` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◐ `summaryCells` | — | — | ● `series.features@4` |
@@ -45,7 +45,7 @@
 | ◐ | `src/monthReport.ts#standoutsOf` | 月の中で目立った日（前の日との差） | 差・順位・極値 | day.delta@1 |
 | ◐ | `src/ui/chartDiff.ts#summaryCells` | 項目ごとの比べた日との差 | 差 | 未定 |
 | ◐ | `shared/claims/ahead.ts#aheadState` | この先の日の向きの数え（高い日・低い日） | 数え・割合・最多・差 | 未定 |
-| ◐ | `src/daySummaryLines.ts#summaryLines` | 1 日のまとめの文（雨・風の出来事） | 出来事 | series.features@4 |
+| ◐ | `shared/claims/daySummary.ts#rainState` | 1 日のまとめの文（雨・風の出来事） | 出来事 | series.features@4 |
 | ◐ | `src/ui/MonthReview.tsx#MonthReview` | 嵐の日の数え（月の概要、shared/storm.ts stormDays。冬日・夏日・晴れの日は 12/20 に agg.count@2 へ寄せた。予報の行は 12/21 から数えない） | 数え・割合・最多 | agg.count@2 |
 | ◐ | `src/ui/MonthReview.tsx#MonthReport` | 寒暖差 10℃ 以上の日の数え（月のレポート。日の寒暖差の変数 day.range が無い） | 数え・割合・最多 | 未定（day.range の定義：最高と最低の日・時間帯・品質・出どころがそろうことを先に） |
 | ◐ | `src/ui/MonthReview.tsx#FeelMonth` | 肌感の段ごとの日数と構成比（月の概要） | 数え・割合・最多 | 未定（割合の部品のあと） |

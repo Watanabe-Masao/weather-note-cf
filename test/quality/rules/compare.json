@@ -435,7 +435,7 @@
     "use": [
      "src/compareBoardRead.ts boardDiffCell",
      "src/ui/CompareSummary.tsx 行の digits",
-     "src/daySummaryLines.ts airLine",
+     "shared/claims/daySummary.ts airState",
      "shared/insights/words.ts shown（気づきの文の数。12/13 段2 に足した 7 つの 7）"
     ]
    },
@@ -1329,7 +1329,7 @@
      "shared/insights/pair.ts pairInsights（比較日の天気・週の差の見込み）",
      "shared/insights/month.ts trendOf（この1か月の流れは観測した日だけ。12/14 渡辺さん b）",
      "shared/insights/month.ts dayMonth（順位）",
-     "src/daySummaryLines.ts rainText・skyLine"
+     "shared/claims/daySummary.ts isOutlook（雨・日照）"
     ]
    },
    "answers": [
@@ -1394,7 +1394,7 @@
      "expect": "最高気温5.0℃は、前後1か月でいちばん低い見込み。"
     },
     {
-     "module": "src/daySummaryLines.ts",
+     "module": "test/support/daySummaryText.ts",
      "expr": "(()=>{const L=M.summaryLines({row:{date:'2026-12-16',n:16,type:'forecast',provider:'OM',raw:{},quality:{},rain:12.6,sun:9.04},hours:[],feelWord:null,nextMin:null,daytime:{from:516,to:1045},sun:{rise:'6:45',set:'16:59'},past:false});return L.find(l=>l.label==='雨').text+'／'+L.find(l=>l.label==='空・光').text})()",
      "expect": "雨 12.6mmの見込み／日照 9.0時間の見込み。日の出 6:45・日の入り 16:59"
     },
@@ -1653,9 +1653,9 @@
     {
      "id": "C23-i8",
      "why": "予報の日の 1 日のまとめの雨の行を言い切る（審査 B 4 章の 1 の前の形）",
-     "file": "src/daySummaryLines.ts",
-     "find": "  return isFc(x) ? line.replace(/(\\d)mm(?!に)/, \"$1mmの見込み\") : line;",
-     "replace": "  return line;",
+     "file": "shared/words/daySummary.ts",
+     "find": "${a.outlook ? say`の見込み` : say``}`);",
+     "replace": "`);",
      "catch": [
       {
        "file": "test/quality/sentences.test.ts",
@@ -1664,16 +1664,16 @@
       }
      ],
      "probe": {
-      "module": "src/daySummaryLines.ts",
+      "module": "test/support/daySummaryText.ts",
       "expr": "(()=>{const L=M.summaryLines({row:{date:'2026-12-16',n:16,type:'forecast',provider:'OM',raw:{},quality:{},rain:12.6,sun:9.04},hours:[],feelWord:null,nextMin:null,daytime:{from:516,to:1045},sun:{rise:'6:45',set:'16:59'},past:false});return L.find(l=>l.label==='雨').text+'／'+L.find(l=>l.label==='空・光').text})()"
      }
     },
     {
      "id": "C23-i9",
      "why": "予報の日の 1 日のまとめの日照を言い切る",
-     "file": "src/daySummaryLines.ts",
-     "find": "  const fc = isFc(x) ? \"の見込み\" : \"\";",
-     "replace": "  const fc = \"\";",
+     "file": "shared/words/daySummary.ts",
+     "find": "時間${s.outlook ? say`の見込み` : say``}`;",
+     "replace": "時間`;",
      "catch": [
       {
        "file": "test/quality/sentences.test.ts",
@@ -1682,7 +1682,7 @@
       }
      ],
      "probe": {
-      "module": "src/daySummaryLines.ts",
+      "module": "test/support/daySummaryText.ts",
       "expr": "(()=>{const L=M.summaryLines({row:{date:'2026-12-16',n:16,type:'forecast',provider:'OM',raw:{},quality:{},rain:12.6,sun:9.04},hours:[],feelWord:null,nextMin:null,daytime:{from:516,to:1045},sun:{rise:'6:45',set:'16:59'},past:false});return L.find(l=>l.label==='雨').text+'／'+L.find(l=>l.label==='空・光').text})()"
      }
     },
@@ -1739,9 +1739,9 @@
     {
      "id": "C23-i13",
      "why": "過ぎた日の 1 日のまとめの雨・日照にも「見込み」を付ける（K1 の反対側）",
-     "file": "src/daySummaryLines.ts",
-     "find": "const isFc = (x: SummaryInput) => !x.today && !x.past && x.row?.type === \"forecast\";",
-     "replace": "const isFc = (x: SummaryInput) => !x.today;",
+     "file": "shared/claims/daySummary.ts",
+     "find": "const isOutlook = (x: DaySummaryInput) => !x.today && !x.past && x.row?.type === \"forecast\";",
+     "replace": "const isOutlook = (x: DaySummaryInput) => !x.today;",
      "catch": [
       {
        "file": "test/quality/sentences.test.ts",

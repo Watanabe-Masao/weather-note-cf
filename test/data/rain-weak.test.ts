@@ -6,7 +6,7 @@
 // 入力の形は板 A の試験案（rain-review.test.ts）による。
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import { summaryLines } from "../../src/daySummaryLines";
+import { summaryLines } from "../support/daySummaryText";
 import { restWord, splitToday } from "../../src/todaySplit";
 
 const row = (n: number, rain: number, observed = false): WeatherRow =>

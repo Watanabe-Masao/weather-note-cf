@@ -59,7 +59,7 @@ export const TOOLS: Readonly<Record<string, readonly string[]>> = {
   "shared/seasonCalendar.ts": ["seasonOf", "seasonSoFarFrame"],
   "shared/usual.ts": ["USUAL_WORDS"],
   "shared/said.ts": ["say", "sayNumber", "sayDate", "sayClock", "sayForm", "readSaid"], // sayForm と readSaid は台帳 rule.ts だけ（exit.keys）
-  "shared/wordNames.ts": ["usualNameOf", "dayKindNameOf", "seasonNameOf"],
+  "shared/wordNames.ts": ["usualNameOf", "dayKindNameOf", "seasonNameOf", "feelNameOf", "windDirNameOf"],
   "shared/stated.ts": ["readState"],
   "shared/weighed.ts": ["readWeighed"],
   "shared/names.ts": ["stationNameOf", "sunBandNameOf"],
@@ -196,7 +196,7 @@ const KEYS: Readonly<Record<string, Readonly<Record<string, (f: string) => boole
   "shared/weighed.ts": { weighed: (f) => is(f, "weight"), readWeighed: (f) => is(f, "words") },
   "shared/plotted.ts": { plotted: (f) => is(f, "state"), heardPlotted: (f) => f === RECEIVER, readPlotted: (f) => f === "worker/src/cardDoor.ts" || ["src/ui/todayAnswer/RunCard.tsx", "src/ui/todayAnswer/PairCards.tsx"].includes(f) },
   "shared/names.ts": { stationNameOf: () => true, sunBandNameOf: () => true },
-  "shared/wordNames.ts": { usualNameOf: () => true, dayKindNameOf: () => true, seasonNameOf: () => true },
+  "shared/wordNames.ts": { usualNameOf: () => true, dayKindNameOf: () => true, seasonNameOf: () => true, feelNameOf: () => true, windDirNameOf: () => true },
   "worker/src/payload.ts": { sealPayload: (f) => f === "worker/src/deliver.ts", payloadJson: (f) => f === "worker/src/webpush.ts" },
   "worker/src/deliver.ts": { sendToUser: () => true, tellAdmins: (f) => ADMIN_WATCH.includes(f) },
   "worker/src/cardDoor.ts": { cardReply: (f) => f === "worker/src/index.ts", wireOf: () => false, wiresOf: () => false },
@@ -204,7 +204,7 @@ const KEYS: Readonly<Record<string, Readonly<Record<string, (f: string) => boole
 /** 名前を作るファイルが読んでよい表。ほかのファイルに置いた文を、名前にして差し込めないように。 */
 const NAME_SOURCES: Readonly<Record<string, readonly string[]>> = {
   "shared/names.ts": ["shared/said.ts", "shared/stations.json", "shared/timeBands.ts"],
-  "shared/wordNames.ts": ["shared/said.ts", "shared/dayKinds.ts", "shared/seasonCalendar.ts", "shared/usual.ts"],
+  "shared/wordNames.ts": ["shared/said.ts", "shared/dayKinds.ts", "shared/feel.ts", "shared/ids/windDir.ts", "shared/seasonCalendar.ts", "shared/usual.ts"],
 };
 /** webpush.ts の、暗号と署名の道具（送る道具 sendPush は封をした中身しか受け取らないので、ここには入れない）。 */
 const RAW_PUSH = new Set(["encryptPayload", "vapidAuth"]);
@@ -221,6 +221,7 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/todayPair.ts": "src/todayAnswer.ts", // 今日の答え
   "shared/words/shownDiff.ts": "src/shownDiff.ts", // 見せる差の符号と矢印
   "shared/words/todayBoard.ts": "src/ui/today/TodayBoard.tsx", // 今日のページの札の見出しと添え書き
+  "shared/words/daySummary.ts": "src/daySummaryLines.ts", // 1 日のまとめの 6 行
   "shared/words/rainRadar.ts": "src/rainRadar.ts", // 雨雲レーダーの短い言葉と、この先の言葉
   "shared/words/dayDiff.ts": "src/dayDiff.ts", // 差の 1 文と、今日ここまでの添え書き
   "shared/words/airSummary.ts": "src/airSummary.ts", // 空気質のまとめの 1 行・実測の名前

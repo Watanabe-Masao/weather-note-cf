@@ -159,6 +159,12 @@ export const SCALE_STEPS: Record<Scale, { label: string; of: Level[] }[]> = {
   ],
 };
 
+/** 肌感の段と、いま選んでいる段の数。 */
+export interface FeelStep {
+  level: Level;
+  scale: Scale;
+}
+
 /** The step (0-based, within the scale) that a seven-step level falls in. */
 export function stepOf(level: Level, scale: Scale): number {
   return SCALE_STEPS[scale].findIndex((st) => st.of.includes(level));

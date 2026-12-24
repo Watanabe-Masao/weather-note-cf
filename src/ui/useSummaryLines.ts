@@ -10,9 +10,12 @@ import { shownClock, shownSun } from "../data/sun";
 import { summaryLines } from "../daySummaryLines";
 import { dayValueClaim } from "../../shared/claims/day";
 import { tap } from "../claimTap";
-import { dayFigure, dayHighLow } from "../sourceTag";
-import { dayFeelWord } from "./dayFeelWord";
+import { dayHighLow } from "../sourceTag";
+import { dayFeelStep } from "./dayFeelStep";
 import { FeelContext } from "./FeelBar";
+
+/** 日の出・日の入りの時刻。無い日は null。 */
+const clock = (min: number | null) => (min == null ? null : shownClock(min));
 
 export function useSummaryLines(store: WeatherStore | null, station: string, date: string, today: string, opts: { saysNextMorning: boolean; air: boolean }) {
   const day = store?.getDay(station, date);
@@ -21,8 +24,7 @@ export function useSummaryLines(store: WeatherStore | null, station: string, dat
   const rows = hours?.state === "ready" ? hours.rows : null;
   const next = date === today ? store?.getDay(station, addDays(date, 1)) : null;
   const nextRow = next?.state === "ready" ? next.row : null;
-  const nextLow = dayHighLow(nextRow).min;
-  const nextMin = nextLow == null ? null : { v: nextLow, text: dayFigure(nextRow, "min", nextLow) };
+  const nextMin = dayHighLow(nextRow).min;
   const feelSettings = useContext(FeelContext);
   const sunTimes = useMemo(() => shownSun(date, station), [date, station]);
   const latest = date === today ? (store?.getLatest(station) ?? null) : null;
@@ -35,9 +37,9 @@ export function useSummaryLines(store: WeatherStore | null, station: string, dat
     // 雨の行の日の量は、ひと目・日のカードと同じ日の主張から（12/15 再審査 2 回目 4 章「1 日の雨が T35 にない」、渡辺さん (a)）。
     rainDay: row ? tap(`summaryLine.${date}.rain`, store, dayValueClaim(row, station, "rain")) : null,
     hours: rows,
-    feelWord: dayFeelWord(rows, station, feelSettings),
+    feel: dayFeelStep(rows, station, feelSettings),
     nextMin: opts.saysNextMorning ? null : nextMin,
-    sun: { rise: shownClock(sunTimes.rise), set: shownClock(sunTimes.set) },
+    sun: { rise: clock(sunTimes.rise), set: clock(sunTimes.set) },
     daytime: sunDaytime(date, station),
     past: date < today,
     today: date === today,

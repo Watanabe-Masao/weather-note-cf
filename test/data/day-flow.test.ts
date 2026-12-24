@@ -254,6 +254,7 @@ describe("流れの状態", () => {
       "flow.trend.max.down": { 1: '{"span":5,"sum":2,"moves":3}|provisional' },
       "flow.trend.min.up": { 1: '{"span":5,"sum":2,"moves":3}|provisional' },
       "flow.trend.min.down": { 1: '{"span":5,"sum":2,"moves":3}|provisional' },
+      "day.sun.little": { 1: '{"hours":1}|provisional' },
     };
     for (const [id, g] of Object.entries(GROUNDS)) {
       expect(FROZEN[id]?.[g.version], id).toBe(`${JSON.stringify(g.value)}|${g.grounds}`);
@@ -262,6 +263,7 @@ describe("流れの状態", () => {
     // 台帳の値は部品の定数と同じ
     expect(GROUNDS["flow.run.line"].value.nearSame).toBe(WORD_BOUNDS.nearSame.run);
     expect(GROUNDS["flow.ahead.line"].value.nearSame).toBe(WORD_BOUNDS.nearSame.run);
+    expect(GROUNDS["day.sun.little"].value.hours).toBe(WORD_BOUNDS.sunLittle);
     expect(GROUNDS["flow.today.settled"].value.hour).toBe(TODAY_SETTLED_HOUR);
     for (const id of ["flow.trend.max.up", "flow.trend.max.down", "flow.trend.min.up", "flow.trend.min.down"] as const)
       expect(GROUNDS[id].value).toEqual({ span: TREND_SPAN, sum: TREND_SUM, moves: TREND_MOVES });
