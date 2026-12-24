@@ -220,6 +220,7 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/ahead.ts": "src/aheadAnswer.ts", // この先 3 日
   "shared/words/todayPair.ts": "src/todayAnswer.ts", // 今日の答え
   "shared/words/shownDiff.ts": "src/shownDiff.ts", // 見せる差の符号と矢印
+  "shared/words/todayBoard.ts": "src/ui/today/TodayBoard.tsx", // 今日のページの札の見出しと添え書き
   "shared/words/dayDiff.ts": "src/dayDiff.ts", // 差の 1 文と、今日ここまでの添え書き
 };
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */

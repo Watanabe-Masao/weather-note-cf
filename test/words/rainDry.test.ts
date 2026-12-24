@@ -103,7 +103,7 @@ describe("続いた日数と最後の雨の言葉（10.1・10.2）", () => {
     });
   it("言い分けで、使った主張・試した言葉を残す", () => {
     const r = say(RAIN_DRY_BY_ID, CASES.find((c) => c.name === "言い分け：確定でなく範囲")!);
-    expect(r).toMatchObject({ kind: "accepted", step: 0, tried: ["rain.dry.streak.fixed", "rain.dry.streak.range"], evidence: ["streak.dryDays@47893:2026-11-01..2026-11-11"], form: "observed" });
+    expect(r).toMatchObject({ kind: "accepted", above: [], tried: ["rain.dry.streak.fixed", "rain.dry.streak.range"], evidence: ["streak.dryDays@47893:2026-11-01..2026-11-11"], form: "observed" });
   });
   it("R4-15 並びの中で 2 つ以上が同時に成り立たない（全部の例で）・縮退の並びは使わない", () => {
     for (const c of CASES)

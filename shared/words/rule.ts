@@ -70,7 +70,7 @@ export interface WordRule<I> extends FallbackNode {
  * text は said を文字にした物で、札が Worker に移るまでの、今の画面のため。bindings は差し込んだ値（文字か数）と parts。
  */
 export type WordResult =
-  | { kind: "accepted"; wordId: string; version: number; step: number; said: Said; text: string; form: FormKey; bindings: Record<string, string | number>; evidence: readonly string[]; tried: readonly string[] }
+  | { kind: "accepted"; wordId: string; version: number; above: readonly string[]; said: Said; text: string; form: FormKey; bindings: Record<string, string | number>; evidence: readonly string[]; tried: readonly string[] }
   | { kind: "suppressed"; tried: readonly string[]; verdicts: Record<string, Record<string, Verdict>>; reason: string };
 
 /** 1 つの言葉の判定：条件の三値のまとめと、言い方を持つ保証か。条件ごとの答えも返す。 */
@@ -101,7 +101,7 @@ export function sayWord<I>(start: string, rules: ReadonlyMap<string, WordRule<I>
   const form = r.formOf(input)!;
   const slots = r.bind(input, ctx);
   const said = sayForm(r.forms[form]!, slots);
-  return { kind: "accepted", wordId: r.id, version: r.version, step: hit.step, said, text: readSaid(said), form, bindings: { ...plain(slots), ...r.parts?.(input, ctx) }, evidence: r.evidence(input), tried: hit.tried };
+  return { kind: "accepted", wordId: r.id, version: r.version, above: hit.above, said, text: readSaid(said), form, bindings: { ...plain(slots), ...r.parts?.(input, ctx) }, evidence: r.evidence(input), tried: hit.tried };
 }
 
 /**

@@ -8,6 +8,7 @@ import { addDays } from "../../../shared/dates";
 import { DEFAULT_FEEL } from "../../../shared/feel";
 import { formatNumber } from "../../../shared/numbers";
 import { sameDateBack } from "../../../shared/prevYear";
+import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, dayLengthSaid, FLOW_HEAD, flowLinesSaid, NOW_NAME } from "../../../shared/words/todayBoard";
 import { aheadAnswer, aheadPairs } from "../../aheadAnswer";
 import type { CompareMode } from "../../compare";
 import { seriesInsufficient } from "../../compareBoardRead";
@@ -66,12 +67,12 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
   const flow = ruled(axisOf([...(hA ?? []), ...(hB ?? [])].map((p) => p.v), 1), 4, 2);
 
   // 日照・風・湿度：値と差は比べの表と同じ書き方（summaryCells・dayFigure）。
-  const dayCard = (key: "sun" | "wind" | "humidity", label: string, unit: string, tone: string, figure: (x: number | null, y: number | null) => ReactNode, note?: string) => {
+  const dayCard = (key: "sun" | "wind" | "humidity", unit: string, tone: string, figure: (x: number | null, y: number | null) => ReactNode, note?: ReactNode) => {
     const x = num(a.row?.[key]);
     const y = num(b?.row?.[key]);
     const digits = digitsOf(unit);
     const c = summaryCells(key, x, y, digits, (v, side) => dayFigure(side === "a" ? a.row : (b?.row ?? null), key, v, digits), { dates: [today, prev], insufficient: { a: seriesInsufficient(a.row, key), b: seriesInsufficient(b?.row, key) } });
-    return <FactCard key={key} tone={tone} label={label} tag={tag} answer={c.a} unit={x == null ? undefined : unit} none={x == null} delta={arrowDiffText(c.diff)} figure={figure(x, y)} basis={y == null ? undefined : `○ ${c.b}${unit}`} note={note} />;
+    return <FactCard key={key} tone={tone} label={<SaidText said={DAY_LABEL[key]} />} tag={tag} answer={c.a} unit={x == null ? undefined : unit} none={x == null} delta={arrowDiffText(c.diff)} figure={figure(x, y)} basis={y == null ? undefined : `○ ${c.b}${unit}`} note={note} />;
   };
   const dayLen = shownDayLength(shownSun(today, station)) / 60;
   const wind = ruled(axisOf([num(a.row?.wind), num(b?.row?.wind)], 0, true), 2);
@@ -91,16 +92,16 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
     <div className="today-board" aria-busy={answer ? undefined : true}>
       {/* いま（12/20 渡辺さん「上に『いま』の1行を置く」）：札は 1 日の比べ、いまの値は別の問いなので札の上に 1 行。日ごとの「いま」と同じ元・同じ形。 */}
       {latest && <NowCard latest={latest} group="today" />}
-      <FactCard wide tone={DATA.hot} label={<SaidText said={vs.head} />} tag={tag} answer={answer?.said.top ? <SaidText said={answer.said.top} /> : "今日の気温の流れ"} figure={hA && flow ? <FlowFigure size="l" color={DATA.hot} scale={flow.scale} ticks={flow.ticks} points={hA.map((p) => p.v)} compare={hB?.map((p) => p.v)} now={nowAt >= 0 ? nowAt : null} forecastFrom={fcFrom >= 0 ? fcFrom : null} start="1時" mid={nowAt >= 0 ? "いま" : undefined} end="24時" label="今日の時間ごとの気温" /> : <span className="tb-wait" />} basis={hB ? <>実線・●＝今日　破線・○＝<SaidText said={vs.name} /></> : "●＝今日"} />
+      <FactCard wide tone={DATA.hot} label={<SaidText said={vs.head} />} tag={tag} answer={<SaidText said={answer?.said.top ?? FLOW_HEAD} />} figure={hA && flow ? <FlowFigure size="l" color={DATA.hot} scale={flow.scale} ticks={flow.ticks} points={hA.map((p) => p.v)} compare={hB?.map((p) => p.v)} now={nowAt >= 0 ? nowAt : null} forecastFrom={fcFrom >= 0 ? fcFrom : null} start="1時" mid={nowAt >= 0 ? NOW_NAME : undefined} end="24時" label="今日の時間ごとの気温" /> : <span className="tb-wait" />} basis={<SaidText said={flowLinesSaid(hB ? vs.name : null)} />} />
       {answer && cards && (
         <>
           <PairCards cards={cards} figures={answer.figures} station={station} today={today} tag={tag} />
-          {dayCard("sun", "日照", UNIT.hours, DATA.sun, (x, y) => <AmountPair size="m" color={DATA.sun} max={dayLen} ticks={sunTicks} maxLabel={`${f1(dayLen)}${UNIT.hours}`} target={x} compare={y} label="日照時間" />, `昼の長さ ${f1(dayLen)}${UNIT.hours}`)}
-          {dayCard("wind", "風", UNIT.wind, DATA.wind, (x, y) => <AmountPair size="m" color={DATA.wind} max={wind?.scale.hi ?? 1} ticks={wind?.ticks} maxLabel={`${wind?.scale.hi ?? 1}${UNIT.wind}`} target={x} compare={y} label="平均風速" />, "1日の平均")}
-          {dayCard("humidity", "湿度", UNIT.percent, DATA.humidity, (x, y) => <ShareRing size="m" color={DATA.humidity} share={x == null ? null : x / 100} compare={y == null ? null : y / 100} label="平均湿度" />, "1日の平均")}
+          {dayCard("sun", UNIT.hours, DATA.sun, (x, y) => <AmountPair size="m" color={DATA.sun} max={dayLen} ticks={sunTicks} maxLabel={`${f1(dayLen)}${UNIT.hours}`} target={x} compare={y} label="日照時間" />, <SaidText said={dayLengthSaid(dayLen)} />)}
+          {dayCard("wind", UNIT.wind, DATA.wind, (x, y) => <AmountPair size="m" color={DATA.wind} max={wind?.scale.hi ?? 1} ticks={wind?.ticks} maxLabel={`${wind?.scale.hi ?? 1}${UNIT.wind}`} target={x} compare={y} label="平均風速" />, <SaidText said={DAY_MEAN} />)}
+          {dayCard("humidity", UNIT.percent, DATA.humidity, (x, y) => <ShareRing size="m" color={DATA.humidity} share={x == null ? null : x / 100} compare={y == null ? null : y / 100} label="平均湿度" />, <SaidText said={DAY_MEAN} />)}
         </>
       )}
-      {rangeRule && <FactCard wide tone={DATA.hot} label="前後 3 日の気温" answer={ahead ? <SaidText said={ahead} /> : "この先の予報を読み込んでいます"} figure={<RangeFigure size="l" color={DATA.hot} scale={rangeRule.scale} ticks={rangeRule.ticks} days={range} start="3日前" end="3日後" label="3 日前から 3 日後の最低と最高" />} basis="棒＝その日の最低〜最高" note="色＝今日" />}
+      {rangeRule && <FactCard wide tone={DATA.hot} label="前後 3 日の気温" answer={<SaidText said={ahead ?? AHEAD_WAIT} />} figure={<RangeFigure size="l" color={DATA.hot} scale={rangeRule.scale} ticks={rangeRule.ticks} days={range} start="3日前" end="3日後" label="3 日前から 3 日後の最低と最高" />} basis="棒＝その日の最低〜最高" note="色＝今日" />}
     </div>
   );
 }
