@@ -58,7 +58,7 @@ export const TOOLS: Readonly<Record<string, readonly string[]>> = {
   "shared/dates.ts": ["addDays", "daysBetween", "monthOf"],
   "shared/seasonCalendar.ts": ["seasonOf", "seasonSoFarFrame"],
   "shared/usual.ts": ["USUAL_WORDS"],
-  "shared/said.ts": ["say", "sayNumber", "sayDate", "sayForm", "readSaid"], // sayForm と readSaid は台帳 rule.ts だけ（exit.keys）
+  "shared/said.ts": ["say", "sayNumber", "sayDate", "sayClock", "sayForm", "readSaid"], // sayForm と readSaid は台帳 rule.ts だけ（exit.keys）
   "shared/wordNames.ts": ["usualNameOf", "dayKindNameOf", "seasonNameOf"],
   "shared/stated.ts": ["readState"],
   "shared/weighed.ts": ["readWeighed"],
@@ -191,14 +191,15 @@ const ADMIN_WATCH = ["worker/src/forecastWatch.ts", "worker/src/healthWatch.ts",
 const WORD_LEDGER = "shared/words/rule.ts";
 /** 出口の道具と、それを読み込んでよい所。型（Said・Name・Payload）はどこで読んでもよい。ここに無い名前は、このファイルから出してもいけない。 */
 const KEYS: Readonly<Record<string, Readonly<Record<string, (f: string) => boolean>>>> = {
-  "shared/said.ts": { say: (f) => is(f, "words"), sayNumber: (f) => is(f, "words"), sayDate: (f) => is(f, "words"), sayForm: (f) => f === WORD_LEDGER, nameFor: (f) => f === "shared/names.ts" || f === "shared/wordNames.ts", heard: (f) => f === RECEIVER, readSaid: (f) => f === "worker/src/deliver.ts" || f === WORD_LEDGER || f === SAID_TEXT || f === "worker/src/cardDoor.ts" },
+  "shared/said.ts": { say: (f) => is(f, "words"), sayNumber: (f) => is(f, "words"), sayDate: (f) => is(f, "words"), sayClock: (f) => is(f, "words"), sayForm: (f) => f === WORD_LEDGER, nameFor: (f) => f === "shared/names.ts" || f === "shared/wordNames.ts", heard: (f) => f === RECEIVER, readSaid: (f) => f === "worker/src/deliver.ts" || f === WORD_LEDGER || f === SAID_TEXT || f === "worker/src/cardDoor.ts" },
   "shared/stated.ts": { stated: (f) => is(f, "state"), readState: (f) => is(f, "words", "weight"), keep: (f) => is(f, "state"), keptText: (f) => f === "worker/src/typhoonNotify.ts" },
   "shared/weighed.ts": { weighed: (f) => is(f, "weight"), readWeighed: (f) => is(f, "words") },
+  "shared/plotted.ts": { plotted: (f) => is(f, "state"), heardPlotted: (f) => f === RECEIVER, readPlotted: (f) => f === "worker/src/cardDoor.ts" || ["src/ui/todayAnswer/RunCard.tsx", "src/ui/todayAnswer/PairCards.tsx"].includes(f) },
   "shared/names.ts": { stationNameOf: () => true, sunBandNameOf: () => true },
   "shared/wordNames.ts": { usualNameOf: () => true, dayKindNameOf: () => true, seasonNameOf: () => true },
   "worker/src/payload.ts": { sealPayload: (f) => f === "worker/src/deliver.ts", payloadJson: (f) => f === "worker/src/webpush.ts" },
   "worker/src/deliver.ts": { sendToUser: () => true, tellAdmins: (f) => ADMIN_WATCH.includes(f) },
-  "worker/src/cardDoor.ts": { cardReply: (f) => f === "worker/src/index.ts", wireOf: () => false },
+  "worker/src/cardDoor.ts": { cardReply: (f) => f === "worker/src/index.ts", wireOf: () => false, wiresOf: () => false },
 };
 /** 名前を作るファイルが読んでよい表。ほかのファイルに置いた文を、名前にして差し込めないように。 */
 const NAME_SOURCES: Readonly<Record<string, readonly string[]>> = {
@@ -209,11 +210,18 @@ const NAME_SOURCES: Readonly<Record<string, readonly string[]>> = {
 const RAW_PUSH = new Set(["encryptPayload", "vapidAuth"]);
 /** 出口の道具を持つファイル。ここには文を書かない。 */
 const KEEPERS = Object.keys(KEYS).filter((f) => f !== "shared/said.ts" && f !== "shared/stated.ts" && f !== "shared/weighed.ts").concat("worker/src/webpush.ts");
-const SEALED = /\b(Said|Name|Payload|PersonNotice|NoticeWords|SaidCard|Stated|Kept|Weighed)\b/;
+const SEALED = /\b(Said|Name|Payload|PersonNotice|NoticeWords|SaidCard|Stated|Kept|Weighed|Plotted)\b/;
 /** 事実の印の付いた型。作ってよいのは shared/facts.ts の関数（中身を確かめてから印を付ける）だけ。 */
 const FACT_MARK = /\b(Day|StationId|Clock)\b/;
 /** 画面には Name などの同じ名前の別の型があるので、札の文だけを見る。 */
-const SEALED_SCREEN = /\b(Said|SaidCard)\b/;
+const SEALED_SCREEN = /\b(Said|SaidCard|Plotted)\b/;
+/** 選ばれなくてもいつも出す答えの言葉と、それを読んでよい所（札の台帳 TODAY_CARDS に載らない物）。1 つの言葉に入口は 1 つ。 */
+export const ALWAYS_SAID: Readonly<Record<string, string>> = {
+  "shared/words/ahead.ts": "src/aheadAnswer.ts", // この先 3 日
+  "shared/words/todayPair.ts": "src/todayAnswer.ts", // 今日の答え
+  "shared/words/shownDiff.ts": "src/shownDiff.ts", // 見せる差の符号と矢印
+  "shared/words/dayDiff.ts": "src/dayDiff.ts", // 差の 1 文と、今日ここまでの添え書き
+};
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
 const inNotice = (v: Visit) => v.up.some((u) => (u.type === "TaggedTemplateExpression" && nameOf(u.tag) === "say") || (u.type === "Property" && /^(title|body|main|more)$/.test(nameOf(u.key))) || (u.type === "CallExpression" && /^(sendToUser|sendPush|cardReply|\w*(Notice|Words))$/.test(lastName(u.callee) || nameOf(u.callee))));
 /** 読み込みの文が、出口の道具のどれを、どの名前で読むか（丸ごと・その場の読み込みは「全部」）。 */
@@ -305,6 +313,8 @@ const NEAR = /(ほとんど|だいたい|おおむね|あまり|たいして|さ
 export const isLog = (v: Visit) => v.up.some((u) => u.type === "ThrowStatement" || (u.type === "CallExpression" && /^console\./.test(nameOf(u.callee))));
 /** 言葉の答えの欄。 */
 const ANSWER = new Set(["bindings", "wordId", "text", "forms"]);
+/** 札選びが見てはいけない欄：言葉の答えの中身と、札の名前のほかの欄（shared/cardWire.ts）。 */
+const CARD_INSIDE = new Set([...ANSWER, "main", "more", "basis", "figure"]);
 /** この場所で「言葉の答え」とみる欄。text・forms はよくある名前なので、言葉の層を読むファイルだけで見る。 */
 const answerFields = (w: World, f: string) => {
   const words = is(f, "words") || w.graph.edges.some((e) => e.from === f && is(e.to, "words"));
@@ -342,6 +352,8 @@ export const isEdgeSearch = (v: Visit) => {
 export const isLine = (v: Visit, on: (n: unknown) => boolean) => !isEdgeSearch(v) && v.node.type === "BinaryExpression" && !inType(v) && RELATION.has(String(v.node.operator)) && on(v.node.left) !== on(v.node.right);
 /** 札の置き場の型に書いてよい、どこにでもある型の名前。D1Database・Env・Function など、中から何かを読める物は入れない。 */
 const PLAIN_TYPES = new Set(["Readonly", "ReadonlyArray", "ReadonlyMap", "ReadonlySet", "Array", "Record", "Partial", "Pick", "Omit", "Extract", "Exclude", "NonNullable", "Response", "const"]);
+/** 書いてよい関数の型は、この 2 つだけ：札 1 枚を作る関数（事実を渡して札を受け取る）と、落ちたわけを渡すだけの関数（何も返らないので、データは読めない）。 */
+const PLAIN_CALLS: Readonly<Record<string, string>> = { "worker/src/cards/card.ts": "(facts: CardFacts) => SaidCard | null", "worker/src/cardDoor.ts": "(why: string) => void" };
 /** データを自分で読む形：待つ・約束・その場の読み込みと、読む道具を隠して受け取れる型（関数・何でも入る型・道具の型）。D1・R2・fetch の答えは、待たないと中を見られない。 */
 function readsData(w: World, f: string): Found[] {
   const known = new Set(w.visits(f).flatMap(({ node: n }) => (/^Import.*Specifier$/.test(n.type ?? "") ? [nameOf(n.local)] : /^TS(Interface|TypeAlias)Declaration$/.test(n.type ?? "") ? [nameOf(n.id)] : n.type === "TSTypeParameter" ? [typeof n.name === "string" ? n.name : nameOf(n.name)] : [])));
@@ -349,6 +361,7 @@ function readsData(w: World, f: string): Found[] {
     const n = v.node;
     if (n.async === true || n.await === true || n.generator === true || ["AwaitExpression", "YieldExpression", "ImportExpression", "TSImportType"].includes(n.type ?? "")) return `待つ・その場で読む：${code(w, f, n)}`;
     if (n.type === "MemberExpression" && /^(then|catch|finally)$/.test(lastName(n))) return `待つ：${code(w, f, n)}`;
+    if (n.type === "TSFunctionType" && w.src.get(f)!.slice(n.start as number, n.end as number) === PLAIN_CALLS[f]) return null;
     if (["TSAnyKeyword", "TSUnknownKeyword", "TSObjectKeyword", "TSFunctionType", "TSConstructorType", "TSMethodSignature", "TSCallSignatureDeclaration", "TSTypeQuery"].includes(n.type ?? "")) return `読む道具を隠せる型：${code(w, f, v.up[0] as Node)}`;
     const name = n.type === "TSTypeReference" ? code(w, f, n.typeName as Node).split(".")[0]! : "";
     return name && !known.has(name) && !PLAIN_TYPES.has(name) ? `どこの物か分からない型 ${name}` : null;
@@ -391,9 +404,9 @@ export const RULES: readonly Rule[] = [
   },
   {
     id: "place.readsWords",
-    says: "言葉の層を読むのは、画面・札選び・Worker の札・使う人への知らせの置き場だけ（状態・WPE・事実・取得は型でも読まない）",
+    says: "言葉の層を読むのは、画面・Worker の札・使う人への知らせの置き場だけ（状態・WPE・札選び・事実・取得は型でも読まない）",
     status: "decided",
-    find: (w) => edges(w, (e) => is(e.to, "words") && !e.from.startsWith("src/") && !is(e.from, "words", "select", "card", "notice")),
+    find: (w) => edges(w, (e) => is(e.to, "words") && !e.from.startsWith("src/") && !is(e.from, "words", "card", "notice")),
   },
   {
     id: "place.readsState",
@@ -408,11 +421,12 @@ export const RULES: readonly Rule[] = [
     find: (w) => edges(w, (e) => is(e.from, "words") && e.kind === "type" && !is(e.to, "words", "state", "weight", "wpe") && !(e.to in TOOLS)),
   },
   { id: "clock", says: "言葉・状態・重さ・札選び・Worker の札は時計を読まない（今の時刻は呼ぶ側から受け取る）", status: "decided", find: (w) => at(w, "words", "state", "weight", "select", "card", "notice").flatMap((f) => readsClock(w, f)) },
+  { id: "select.reads", says: "札選びは言葉の層を読まない（型も）。状態と条件で選び、選んだ札に言葉を付けるのはその後", status: "draft", find: (w) => edges(w, (e) => is(e.from, "select") && is(e.to, "words")) },
   {
     id: "select.byText",
-    says: "札選びは、言葉の答えの中身（文・id・差し込み）を見ない",
+    says: "札選びは札の名前だけを見る（言葉の答えの中身も、札の文・根拠・図も見ない）",
     status: "decided",
-    find: (w) => each(w, at(w, "select"), (v, f) => (inType(v) ? null : v.node.type === "Literal" && ANSWER.has(String(v.node.value)) && as(v.up[0]).type !== "MemberExpression" ? `欄の名前 ${String(v.node.value)}` : v.node.type === "MemberExpression" && ANSWER.has(lastName(v.node)) ? code(w, f, v.node) : v.node.type === "ObjectPattern" && (v.node.properties as Node[]).some((p) => ANSWER.has(nameOf(p.key))) ? code(w, f, v.node) : null)),
+    find: (w) => each(w, at(w, "select"), (v, f) => (inType(v) ? null : v.node.type === "Literal" && CARD_INSIDE.has(String(v.node.value)) && as(v.up[0]).type !== "MemberExpression" ? `欄の名前 ${String(v.node.value)}` : v.node.type === "MemberExpression" && CARD_INSIDE.has(lastName(v.node)) ? code(w, f, v.node) : v.node.type === "ObjectPattern" && (v.node.properties as Node[]).some((p) => CARD_INSIDE.has(nameOf(p.key))) ? code(w, f, v.node) : null)),
   },
   {
     id: "state.readsWords",
@@ -441,7 +455,7 @@ export const RULES: readonly Rule[] = [
     find: (w) => [
       ...at(w, "card", "door").flatMap((f) => readsData(w, f)),
       ...edges(w, (e) => is(e.from, "card") && !is(e.to, "words", "state", "weight", "select", "card", "wpe", "fact") && e.to !== "shared/cardWire.ts"),
-      ...edges(w, (e) => is(e.from, "door") && !is(e.to, "card") && !["shared/said.ts", "shared/todaySelect.ts", "shared/cardWire.ts"].includes(e.to)),
+      ...edges(w, (e) => is(e.from, "door") && !is(e.to, "card") && !["shared/said.ts", "shared/plotted.ts", "shared/todaySelect.ts", "shared/cardWire.ts"].includes(e.to)),
       ...edges(w, (e) => is(e.to, "card") && !is(e.from, "card", "door")),
       ...at(w, "door").flatMap((f) => [...calcOf(w, f).filter((x) => !/^(Response|TypeError) を使う/.test(x.what)), ...lineOf(w, f)]),
     ],
@@ -470,8 +484,8 @@ export const RULES: readonly Rule[] = [
     status: "draft",
     find: weightShape,
   },
-  { id: "card.ledger", says: "札のファイルは 1 枚ぶんで、入れる文は札の台帳（TODAY_CARDS）でその札に書いた言葉だけ。一覧（today.ts）は札の関数を並べるだけ", status: "draft", find: cardLedger },
-  { id: "card.route", says: "札の道は 1 本：Worker は出口の答えをそのまま返し、端末は受け口 1 つで受け、描く部品 1 つが 1 字も変えずに描く（受け口と描く部品は決めた全文のとおり）", status: "draft", find: cardRoute },
+  { id: "card.ledger", says: "札のファイルは 1 枚ぶんで（1 枚に 1 つ）、入れる文は札の台帳（TODAY_CARDS）でその札に書いた言葉だけ。一覧（today.ts）は札の関数を 1 度ずつ並べるだけ", status: "draft", find: cardLedger },
+  { id: "card.route", says: "札の道は 1 本：Worker は出口の答えをそのまま返し、端末は受け口 1 つで受け、描く部品 1 つが 1 字も変えずに描く（受け口・描く部品・出口は決めた全文のとおり）", status: "draft", find: cardRoute },
   { id: "worker.sentence", says: "Worker の取得と知らせは、向きや大小を言う文を持たない（札の文は言葉の層から受け取る）", status: "decided", find: (w) => each(w, at(w, "server"), (v) => { const t = textOf(v); return t != null && SAYS.test(t) && !isLog(v) ? `「${t.trim().slice(0, 60)}」` : null; }) },
   {
     id: "exit.keys",
@@ -488,12 +502,12 @@ export const RULES: readonly Rule[] = [
   { id: "screen.line", says: "今日のページは、言葉の答えの数に線を引かない（変数に取ってからでも）", status: "decided", find: (w) => screens(w).flatMap((f) => { const on = answersAcross(w)(f); return each(w, [f], (v) => (isLine(v, on) ? code(w, f, v.node) : null)); }) },
   {
     id: "ledger.words",
-    says: "言葉の層の言葉を読む所は、置き場所や間のファイルによらず、札の台帳（TODAY_CARDS）にある言葉だけを読む",
+    says: "言葉の層の言葉を読む所は、置き場所や間のファイルによらず、札の台帳（TODAY_CARDS）にある言葉だけを読む（いつも出す答えの言葉は、決めた入口 1 つだけが読む）",
     status: "decided",
     find: (w) => {
       const listed = new Set<string>([...TODAY_CARDS.flatMap((c) => c.words), "shared/words/rule.ts", "shared/words/fallback.ts", "shared/words/verdict.ts"]);
       const notices = "shared/words/notices.ts"; // 知らせの文。読めるのは知らせの置き場だけ
-      return edges(w, (e) => !is(e.from, "words") && e.kind === "runtime" && is(e.to, "words") && !listed.has(e.to) && !(e.to === notices && is(e.from, "notice")));
+      return edges(w, (e) => !is(e.from, "words") && e.kind === "runtime" && is(e.to, "words") && !listed.has(e.to) && !(e.to === notices && is(e.from, "notice")) && ALWAYS_SAID[e.to] !== e.from);
     },
   },
   { id: "near.synonym", says: "「ほぼ同じ」を別の言い方で言わない（決めた線を通らないため。並べた言い方だけを見る補いの決まり）", status: "decided", find: (w) => each(w, w.files(/^(src|shared)\//).filter((f) => is(f, "words") || inToday(w, f)), (v) => { const t = textOf(v); return t != null && NEAR.test(t) ? `「${t.trim().slice(0, 60)}」` : null; }) },

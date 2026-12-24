@@ -34,5 +34,8 @@ export function todayMaxHeld(soFar: Compared, ahead: Compared): TodayMaxHeld {
   if (s == null || s.knowing.how !== "observed") return "unknown";
   const t = ahead.earlier;
   if (t.knowing.how !== "forecast") return "unknown";
-  return shownDiff(t, s).d >= 0 ? "held" : "exceeded";
+  return heldBy(t, s);
 }
+
+/** 今日の予報 fc が、今日ここまでの観測 seen に越えられていないか（見せる桁で比べる）。 */
+export const heldBy = (fc: Pick<X1Value, "knowing">, seen: Pick<X1Value, "knowing">): "held" | "exceeded" => (shownDiff(fc, seen).d >= 0 ? "held" : "exceeded");

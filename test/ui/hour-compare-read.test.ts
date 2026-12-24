@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { averageWord, devPairDiff, fewDaysNote, hourDiff, hourValueWhy, jmaDiffCell, jmaSameHour, pairDiff } from "../../src/hourCompareRead";
+import { averageWord, devPairDiff, fewDaysNote, hourValueWhy, jmaDiffCell, jmaSameHour } from "../../src/hourCompareRead";
+import { hourDiff, pairDiff } from "../support/diffText";
 import { row } from "../support/weather";
 
 // 時刻ごとの比べの読み取りの枠で、差を出すか・どの言葉にするか（段1 比べ、rd-1a）。

@@ -715,7 +715,7 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `GET /api/current?station=47893` | 今日の観測（アメダス）。地点・日ごとにエッジに1分 |
 | `GET /api/forecast?station=47893` | 16日間の予報（今日＋15日）と信頼度（Open-Meteo）。エッジに30分保存 |
 | `GET /api/sun?station=47893&date=2026-11-10` | 日の出・日の入り（今日＋15日まで） |
-| `GET /api/today-cards?station=47893` | Worker が決めた今日の札（札はまだ無く、空を返す。画面も読んでいない）。返事に、札の「今日」の日と地点が付く。取り置かない（no-store）。返すのは札の出口 `worker/src/cardDoor.ts` だけ |
+| `GET /api/today-cards?station=47893` | Worker が決めた今日の札（いまは、最高気温の続きが言える日の札 1 種類。高知だけ、ほかの地点は空）。文・根拠の行・図の点を返し、今日のページがそのまま描く。返事に、札の「今日」の日と地点が付く。取り置かない（no-store）。返すのは札の出口 `worker/src/cardDoor.ts` だけ。どの札を何枚出すかは、出口が札選び `shared/todaySelect.ts`（順・同じ項目は 1 枚・2 枚まで）に通して決める。1 枚が作れなくても、ほかの札は返し、わけはエラーの記録（`card:today`）に残す |
 | `GET /api/forecast-official?station=` | 予報の出典：今日から先の日ごとの値の、気象庁のいちばん新しい発表と出どころ。エッジに10分 |
 | `GET /api/forecast-issue?station=&id=` | 1つの発表の先の日ぜんぶ（発表の一覧の行から開く「その発表の週間天気予報」）。エッジに10分 |
 | `GET /api/telegram?id=` | 保存した気象庁の予報の電文（防災情報XML）の原文を1通。エッジに1日 |

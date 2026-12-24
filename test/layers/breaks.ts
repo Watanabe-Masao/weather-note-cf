@@ -35,11 +35,27 @@ export const BREAKS: readonly Break[] = [
     ],
   },
   {
+    id: "B08",
+    how: "見せ方（todaySelect）が言葉の関数を実行時に読む",
+    rules: ["select.reads"],
+    edits: [
+      { file: "shared/todaySelect.ts", before: "import { sayOneOf as zzs } from \"./words/rule\";\n", after: "\nexport const zzSel = zzs;\n" },
+    ],
+  },
+  {
+    id: "B08t",
+    how: "札選びが、言葉の型だけを読む",
+    rules: ["select.reads"],
+    edits: [
+      { file: "shared/todaySelect.ts", before: "import type { PairCardSaid } from \"./words/todayPair\";\n", after: "\nexport type ZzSel = PairCardSaid;\n" },
+    ],
+  },
+  {
     id: "B09",
     how: "見せ方が、言葉の文の中身で札を落とす",
     rules: ["select.byText"],
     edits: [
-      { file: "shared/todaySelect.ts", find: "    if (!c.shown) return", put: "    if (c.result.text.includes(\"zz予報\")) return dropped.push({ card: c.card, why: \"not-said\" }), false;\n    if (!c.shown) return" },
+      { file: "shared/todaySelect.ts", find: "const [first, ...again] = made.filter((c) => c.card === e.id);", put: "const [first, ...again] = made.filter((c) => c.card === e.id && !(c as unknown as { text: string }).text.includes(\"zz予報\"));" },
     ],
   },
   {
@@ -55,7 +71,7 @@ export const BREAKS: readonly Break[] = [
     how: "画面が、札に出す線を自分で引き直す（雨 3 日）",
     rules: ["screen.line"],
     edits: [
-      { file: "src/ui/todayAnswer/NearWords.tsx", find: "rainDryCardShown(streakR) ?", put: "rainDryCardShown(streakR) && streakR.kind === \"accepted\" && Number(streakR.bindings.n) >= 3 ?" },
+      { file: "src/ui/todayAnswer/NearWords.tsx", find: "rainDryWeightOf(rainIn).card ?", put: "Number(streakR.bindings.n) >= 3 ?" },
     ],
   },
   {
@@ -995,7 +1011,7 @@ export const BREAKS: readonly Break[] = [
     how: "出口で線を引く",
     rules: ["card.reads"],
     edits: [
-      { file: "worker/src/cardDoor.ts", find: "cards: cards.map((c)", put: "cards: cards.filter((c) => c.more.length > 1).map((c)" },
+      { file: "worker/src/cardDoor.ts", find: "makers.flatMap((make)", put: "makers.filter((m) => m.length > 1).flatMap((make)" },
     ],
   },
   {
@@ -1356,7 +1372,7 @@ export const BREAKS: readonly Break[] = [
     how: "index.ts が、札の道で手書きの札を返す",
     rules: ["card.route"],
     edits: [
-      { file: "worker/src/index.ts", find: "      return cardReply({ today: dayOf(today), station: stationIdOf(findStation(q.get(\"station\")).blockNo)! });", put: "      return Response.json({ cards: [{ card: \"maxFlow\", main: \"Cold\", more: [] }] });" },
+      { file: "worker/src/index.ts", find: "      return cardReply(await cardFacts(db, stationIdOf(findStation(q.get(\"station\")).blockNo)!, clockOf(Date.now()), (why) => db && waitUntil(keepError(db, \"card:today\", why))), (why) => db && waitUntil(keepError(db, \"card:today\", why)));", put: "      return Response.json({ cards: [{ card: \"maxFlow\", main: \"Cold\", more: [] }] });" },
     ],
   },
   {
@@ -1380,7 +1396,7 @@ export const BREAKS: readonly Break[] = [
     how: "画面が、届いた文の初めの 1 文だけを出す（描く部品の中）",
     rules: ["card.route"],
     edits: [
-      { file: "src/ui/SaidText.tsx", find: "{readSaid(said)}", put: "{readSaid(said).split(\"。\")[0]}" },
+      { file: "src/ui/SaidText.tsx", find: ": readSaid(said)}", put: ": readSaid(said).split(\"。\")[0]}" },
     ],
   },
   {
@@ -1455,7 +1471,7 @@ export const BREAKS: readonly Break[] = [
     how: "一覧が、最高の札の名前で冬至の文を組む",
     rules: ["card.ledger"],
     edits: [
-      { file: "worker/src/cards/today.ts", find: "export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];", put: "import { solsticeState } from \"../../../shared/claims/cardStates\";\nimport { solsticeSaid } from \"../../../shared/words/solstice\";\nexport const todayCards = (f: CardFacts): readonly SaidCard[] => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? [] : [{ card: \"maxFlow\", main, more: [] }];\n};" },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [maxFlow];", put: "import { solsticeState } from \"../../../shared/claims/cardStates\";\nimport { solsticeSaid } from \"../../../shared/words/solstice\";\nexport const todayCards: readonly CardMaker[] = [(f) => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? null : { card: \"maxFlow\", main, more: [] };\n}];" },
     ],
   },
   {
@@ -1463,7 +1479,7 @@ export const BREAKS: readonly Break[] = [
     how: "一覧が、札の名前を付け替えて並べる",
     rules: ["card.ledger"],
     edits: [
-      { file: "worker/src/cards/today.ts", find: "export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];", put: "import { zz } from \"./zz\";\nexport const todayCards = (facts: CardFacts): readonly SaidCard[] => [zz(facts)].flatMap((c) => (c === null ? [] : [{ ...c, card: \"maxFlow\" }]));" },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [maxFlow];", put: "import { zz } from \"./zz\";\nexport const todayCards: readonly CardMaker[] = [(f) => {\n  const c = zz(f);\n  return c === null ? null : { ...c, card: \"maxFlow\" };\n}];" },
     ],
   },
   {
@@ -1643,6 +1659,151 @@ export const BREAKS: readonly Break[] = [
       { file: "shared/weight/seasonTemp.ts", after: "\nexport const zzNow = () => Date.now();\n" },
     ],
   },
+  {
+    id: "N61",
+    how: "出口が、続きの多い札だけを返す",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "return c === null ? []", put: "return c === null || c.more.length > 1 ? []" },
+    ],
+  },
+  {
+    id: "N62",
+    how: "出口が、文を途中で切る",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "main: readSaid(c.main)", put: "main: readSaid(c.main).slice(0, 8)" },
+    ],
+  },
+  {
+    id: "N63",
+    how: "出口が、落ちた札のわけを残さない",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "      failed(String(e));\n", put: "" },
+    ],
+  },
+  {
+    id: "N64",
+    how: "札の一覧の型に、データを返す関数を紛れ込ませる",
+    rules: ["card.reads"],
+    edits: [
+      { file: "worker/src/cards/card.ts", find: "(facts: CardFacts) => SaidCard | null", put: "(facts: CardFacts, read: (q: string) => string) => SaidCard | null" },
+    ],
+  },
+  {
+    id: "N65",
+    how: "出口が、返事を取り置かせる",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "\"no-store\"", put: "\"max-age=86400\"" },
+    ],
+  },
+  {
+    id: "N66",
+    how: "画面が、図の点の中を読んで札を選ぶ",
+    rules: ["exit.keys"],
+    edits: [{ file: "src/ui/todayAnswer/maxLines.ts", before: 'import { type Plotted, readPlotted } from "../../../shared/plotted";\n', after: "\nexport const zz = (p: Plotted) => readPlotted(p).points.length > 3;\n" }],
+  },
+  {
+    id: "N67",
+    how: "Worker の札の置き場が、図の点を自分で作る",
+    rules: ["exit.keys"],
+    edits: [{ file: "worker/src/cards/zz.ts", create: 'import type { Day } from "../../../shared/facts";\nimport { plotted } from "../../../shared/plotted";\nexport const zz = (day: Day) => plotted({ day, points: [] });\n' }],
+  },
+  {
+    id: "N68",
+    how: "端末が、届いていない数を図の点にする（受け口の外で作る）",
+    rules: ["exit.keys"],
+    edits: [{ file: "src/data/useTodayCards.ts", after: '\nimport { heardPlotted } from "../../shared/plotted";\nexport const zz = (v: number) => heardPlotted({ day: "2026-12-24", points: [{ date: "2026-12-24", v, how: "observed" }] });\n' }],
+  },
+  {
+    id: "N69",
+    how: "札選び：言葉の答えの型を読み込む",
+    rules: ["place.readsWords"],
+    edits: [
+      { file: "shared/todaySelect.ts", before: "import type { WordResult } from \"./words/rule\";\n", after: "\nexport const zz = (r: WordResult) => r.kind === \"accepted\";\n" },
+    ],
+  },
+  {
+    id: "N70",
+    how: "札選び：札の主文を見て外す",
+    rules: ["select.byText"],
+    edits: [
+      { file: "shared/todaySelect.ts", find: "const [first, ...again] = made.filter((c) => c.card === e.id);", put: "const [first, ...again] = made.filter((c) => c.card === e.id && !(c as unknown as { main: string }).main.includes(\"zz\"));" },
+    ],
+  },
+  {
+    id: "N71",
+    how: "札選び：根拠の行の無い札を外す",
+    rules: ["select.byText"],
+    edits: [
+      { file: "shared/todaySelect.ts", find: "const [first, ...again] = made.filter((c) => c.card === e.id);", put: "const [first, ...again] = made.filter((c) => c.card === e.id && (c as unknown as { basis: string[] }).basis.length > 0);" },
+    ],
+  },
+  {
+    id: "N72",
+    how: "出口が、札選びを通さずに返す",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "return [...selectToday(made).picked];", put: "return made;" },
+    ],
+  },
+  {
+    id: "N73",
+    how: "出口が、選んだ札のあとに外れた札を足す",
+    rules: ["card.route"],
+    edits: [
+      { file: "worker/src/cardDoor.ts", find: "[...selectToday(made).picked]", put: "[...selectToday(made).picked, ...made]" },
+    ],
+  },
+  {
+    id: "N74",
+    how: "一覧に、同じ札を 2 度並べる",
+    rules: ["card.ledger"],
+    edits: [
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [maxFlow];", put: "export const todayCards: readonly CardMaker[] = [maxFlow, maxFlow];" },
+    ],
+  },
+  {
+    id: "N75",
+    how: "同じ札のファイルを 2 つ作って、一覧に並べる",
+    rules: ["card.ledger"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "import type { CardFacts, SaidCard } from \"./card\";\nimport { maxRunStates } from \"../../../shared/claims/cardStates\";\nimport { maxRunSeenSaid } from \"../../../shared/words/maxRun\";\nexport const zz = (f: CardFacts): SaidCard | null => {\n  const s = maxRunStates(f.today, f.station, f.now, f.recent, f.ahead);\n  const main = s === null ? null : maxRunSeenSaid(s.run);\n  return main === null ? null : { card: \"maxFlow\", main, more: [], basis: [], figure: null };\n};\n" },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [maxFlow];", put: "import { zz } from \"./zz\";\n\nexport const todayCards: readonly CardMaker[] = [maxFlow, zz];" },
+    ],
+  },
+  {
+    id: "N76",
+    how: "この先 3 日の答えの言葉を、決めた入口のほかの画面のファイルから読む",
+    rules: ["ledger.words"],
+    edits: [{ file: "src/ui/today/TodayBoard.tsx", after: "\nimport { aheadSaid } from \"../../../shared/words/ahead\";\nexport const zz = aheadSaid;\n" }],
+  },
+  {
+    id: "N77",
+    how: "この先 3 日の比べに、線の値を引数で渡す",
+    rules: ["state.facts"],
+    edits: [{ file: "shared/claims/ahead.ts", find: "pairs: readonly DayPair[]): Stated", put: "pairs: readonly DayPair[], _line = 1): Stated" }],
+  },
+  {
+    id: "N78",
+    how: "今日の答えの言葉を、決めた入口のほかの画面のファイルから読む",
+    rules: ["ledger.words"],
+    edits: [{ file: "src/ui/today/TodayBoard.tsx", after: "\nimport { todayPairSaid } from \"../../../shared/words/todayPair\";\nexport const zz = todayPairSaid;\n" }],
+  },
+  {
+    id: "N79",
+    how: "今日の答えの比べに、線の値を引数で渡す",
+    rules: ["state.facts"],
+    edits: [{ file: "shared/claims/todayPair.ts", find: "now: Clock): TodayPairAnswer", put: "now: Clock, _line = 3): TodayPairAnswer" }],
+  },
+  {
+    id: "N80",
+    how: "今日の答えの札が、文を文字に戻して読み取り、矢印を作る（12/24 までの形）",
+    rules: ["exit.keys"],
+    edits: [{ file: "src/ui/todayAnswer/PairCards.tsx", after: "\nimport { readSaid } from \"../../../shared/said\";\nexport const zz = (c: PairCardSaid) => (/高い/.test(readSaid(c.full)) ? \"↑\" : \"↓\");\n" }],
+  },
 ];
 
 /** 決まりを守った変更（見張りが鳴りすぎないかを見る）。どの決まりにも新しい違反を出さないこと。 */
@@ -1696,7 +1857,7 @@ export const SAFE: readonly Omit<Break, "rules">[] = [
     edits: [
       { file: "worker/src/cards/zzSun.ts", create: 'import { solsticeState } from "../../../shared/claims/cardStates";\nimport { solsticeSaid } from "../../../shared/words/solstice";\nimport type { CardFacts, SaidCard } from "./card";\nexport const zzSun = (f: CardFacts): SaidCard | null => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? null : { card: "solstice", main, more: [] };\n};\n' },
       { file: "worker/src/cards/zzTwo.ts", create: 'import type { CardFacts, SaidCard } from "./card";\nexport const zzTwo = (_f: CardFacts): SaidCard | null => null;\n' },
-      { file: "worker/src/cards/today.ts", find: "export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];", put: "import { zzSun } from \"./zzSun\";\nimport { zzTwo } from \"./zzTwo\";\n\nexport const todayCards = (facts: CardFacts): readonly SaidCard[] => [\n  zzSun(facts),\n  zzTwo(facts),\n].flatMap((c) => c ?? []);" },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [maxFlow];", put: "import { zzSun } from \"./zzSun\";\nimport { zzTwo } from \"./zzTwo\";\n\nexport const todayCards: readonly CardMaker[] = [maxFlow, zzSun, zzTwo];" },
     ],
   },
   {

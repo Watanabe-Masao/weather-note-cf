@@ -6,8 +6,6 @@ import type { Quantity, X1Value } from "../../shared/x1/types";
 import { type MaxFlowPairs, maxFlowState } from "../../shared/x1/state";
 import { MAX_FLOW, MAX_FLOW_BY_ID, MAX_FLOW_IDS, type MaxFlowInput } from "../../shared/words/maxFlow";
 import { type FormKey, type WordContext, type WordRule, sayOneOf } from "../../shared/words/rule";
-import { MIN_LOW_CARD_WITHIN, minLowCardShown } from "../../shared/words/minLow";
-import { RAIN_DRY_CARD_FROM, rainDryCardShown } from "../../shared/words/rainDry";
 
 const S = "47893";
 const TODAY = "2026-12-18";
@@ -103,22 +101,5 @@ describe("条件を 1 つずつ外すと落ちる", () => {
     const i = mk(8.1, 13, 9, 6, { t: { provisional: true } });
     const loose = { ...rule, formOf: () => "outlook" as FormKey };
     expect(sayOneOf([rule.id], new Map([[rule.id, loose]]), maxFlowState(i), BASE).kind).toBe("accepted");
-  });
-});
-
-describe("札に出す境目（12/19 渡辺さん）", () => {
-  const acc = (wordId: string, b: Record<string, string | number>) => ({ kind: "accepted", wordId, bindings: b });
-  it(`雨は ${RAIN_DRY_CARD_FROM} 日から`, () => {
-    expect(rainDryCardShown(acc("rain.dry.streak.fixed", { n: 2 }))).toBe(false);
-    expect(rainDryCardShown(acc("rain.dry.streak.fixed", { n: 3 }))).toBe(true);
-    expect(rainDryCardShown(acc("rain.dry.streak.range", { n: 3, most: 5 }))).toBe(true);
-    expect(rainDryCardShown({ kind: "suppressed" })).toBe(false);
-  });
-  it(`最低は ${MIN_LOW_CARD_WITHIN}℃ 以内、並んだ・下回ったはいつも、少なくともは出さない`, () => {
-    expect(minLowCardShown(acc("temp.min.today.toRecord", { x: "2.0" }))).toBe(true);
-    expect(minLowCardShown(acc("temp.min.today.toRecord", { x: "2.1" }))).toBe(false);
-    expect(minLowCardShown(acc("temp.min.yesterday.toRecord.atLeast", { x: "0.5" }))).toBe(false);
-    expect(minLowCardShown(acc("temp.min.today.tie", {}))).toBe(true);
-    expect(minLowCardShown(acc("temp.min.yesterday.record", {}))).toBe(true);
   });
 });

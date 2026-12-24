@@ -1,9 +1,10 @@
 // 日のグラフの差の 1 文（src/ui/chartDiff.ts）：視程の上限（20 km で止まる＝「20 km以上」）は下の端として扱う。
-// 時間ごとの表（src/dayDetail.ts の visibilityDiff）と同じ考え方：どちらも上限なら差は分からない、片方だけなら「少なくとも」。
+// 時間ごとの表（src/hourCompareRead.ts の hourDiff）と同じ考え方：どちらも上限なら差は分からない、片方だけなら「少なくとも」。
 import { describe, expect, it } from "vitest";
-import { atLeastCapOf, diffSentence, tableCells } from "../../src/ui/chartDiff";
+import { atLeastCapOf } from "../../src/ui/chartDiff";
+import { diffSentence } from "../support/dayDiffText";
+import { tableCells } from "../support/diffText";
 import { hourlyExtreme } from "../../src/chartMetrics";
-import { signedDiff } from "../../src/design/format";
 import type { WeatherRow } from "../../shared/types";
 import { censorOf } from "../../shared/wpe/vars";
 
@@ -37,11 +38,11 @@ describe("差の 1 文と打ち切りのある値（視程）", () => {
   });
 
   it("値の表も同じ判定：上限は「20以上」、どちらも上限なら差は「不明」、片方だけなら下の端どうしを切り捨て", () => {
-    expect(tableCells(20, 20, 1, signedDiff, cap)).toEqual({ a: "20以上", b: "20以上", diff: "不明" });
-    expect(tableCells(20, 12.04, 1, signedDiff, cap)).toEqual({ a: "20以上", b: "12.0", diff: "+7.9以上" });
-    expect(tableCells(12, 20, 1, signedDiff, cap)).toEqual({ a: "12.0", b: "20以上", diff: "−8.0以下" });
-    expect(tableCells(15, 12, 1, signedDiff, cap)).toEqual({ a: "15.0", b: "12.0", diff: "+3.0" });
-    expect(tableCells(20, 12, 1, signedDiff)).toEqual({ a: "20.0", b: "12.0", diff: "+8.0" });
+    expect(tableCells(20, 20, 1, cap)).toEqual({ a: "20以上", b: "20以上", diff: "不明" });
+    expect(tableCells(20, 12.04, 1, cap)).toEqual({ a: "20以上", b: "12.0", diff: "+7.9以上" });
+    expect(tableCells(12, 20, 1, cap)).toEqual({ a: "12.0", b: "20以上", diff: "−8.0以下" });
+    expect(tableCells(15, 12, 1, cap)).toEqual({ a: "15.0", b: "12.0", diff: "+3.0" });
+    expect(tableCells(20, 12, 1)).toEqual({ a: "20.0", b: "12.0", diff: "+8.0" });
   });
 
   it("どちらも上限より下なら、これまでどおり", () => {

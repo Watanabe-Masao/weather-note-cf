@@ -82,15 +82,6 @@ export const RAIN_DRY_STREAK = ["rain.dry.streak.fixed", "rain.dry.streak.range"
 export const RAIN_DRY_LAST = ["rain.dry.lastRain.fixed", "rain.dry.lastRain.range", "rain.dry.unseen.atLeast"] as const;
 export const RAIN_DRY_BY_ID: ReadonlyMap<string, WordRule<StreakInput>> = new Map(RAIN_DRY.map((r) => [r.id, r]));
 
-/**
- * 札に出す日数の下限（12/19 渡辺さん 決定、案 widget-types/前後の日と比べて_伝えたいことと形_案 A）：言葉の種類＝言う価値の境目（事実の判定ではない）。
- * 1〜2 日の続きは「おととい降った」と同じ話なので、札にしない（言葉そのものは成り立つ）。範囲・少なくともは下の端 n で照らす。
- * 12/18 の「1 日続いています」もいったん出す、を変えた。
- */
-export const RAIN_DRY_CARD_FROM = 3;
-export const rainDryCardShown = (r: { kind: string; bindings?: Record<string, string | number> }): boolean =>
-  r.kind === "accepted" && typeof r.bindings?.n === "number" && r.bindings.n >= RAIN_DRY_CARD_FROM;
-
 /** Worker の札の文：1 mm 以上の雨が無い日の続き。 */
 export const rainDrySaid = (s: Stated<OnDay<StreakInput>>): Said | null => sayState(RAIN_DRY_STREAK, RAIN_DRY_BY_ID, s);
 

@@ -7,6 +7,8 @@
 // 12/21 10:23 渡辺さん「よろしく」の 4 つの守りの 1 つ）：下書きなら dist に記事の文も入口も無い、公開なら両方ある。
 // 公開するのは、渡辺さんの OK を受けた PR で、この印と 2 か所の条件を一緒に変えるときだけ。
 
+import type { SolsticeStage } from "../../shared/claims/solstice";
+
 /** 冬至の回（第 1 話）を公開したか（2026-12-21 19:43 渡辺さん「公開へ進めましょう」）。文の正本は ./toji.ts。scripts/reading-drafts.mjs がこの行を読む。 */
 export const TOJI_PUBLISHED = true;
 
@@ -17,7 +19,7 @@ export const TOJI_TITLE = "冬至の前から、夕暮れが遅くなり始め�
 export const TOJI_MINUTES = 7;
 
 /**
- * 札からの入口を出す主文（冬至の札 sun.turn の 6 つのうち）。記事の問い（題）に、その日の札の主文がそのまま重なる 3 つだけ
- * （D6 の勧め）。冬至から日がたった日（after.longer など）は出さない。記事は地点によらない仕組みの話なので、入口はどの地点の札にも出る。
+ * 札からの入口を出す段（冬至の札の 6 つのうち、shared/claims/solstice.ts）。記事の問い（題）に、その日の札の主文がそのまま重なる 3 つだけ
+ * （D6 の勧め）。冬至から日がたった日（afterLonger など）は出さない。記事は地点によらない仕組みの話なので、入口はどの地点の札にも出る。
  */
-export const TOJI_ENTRY_WORDS: readonly string[] = ["sun.turn.before", "sun.turn.day", "sun.turn.after.early"];
+export const TOJI_ENTRY_STAGES: readonly SolsticeStage[] = ["before", "day", "afterEarly"];

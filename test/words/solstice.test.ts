@@ -2,12 +2,13 @@
 // T14（描く範囲の外の点）・T21（上下の 1 分あたりの高さ）・T25・T26（幅と文字の大きさ）は図の試験なので、画面につなぐ PR で入れる。
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SOLSTICE_SEARCH_DAYS, type SolsticeClaim, type SunDay, extremeOf, shownMinute, solsticeClaimOf, splitOf } from "../../shared/claims/solstice";
+import { SOLSTICE_SEARCH_DAYS, type SolsticeClaim, type SolsticeStage, type StageInput, type SunDay, extremeOf, shiftsOf, shownMinute, solsticeClaimOf, solsticeNowOf, splitOf, stageOf } from "../../shared/claims/solstice";
 import { addDays } from "../../shared/dates";
 import { clockOf } from "../../shared/dayParts";
 import { MIDNIGHT_MARGIN_MIN, NAOJ_TERMS, TERM_ENGINE, TERM_SOURCES, type TermName, type TermSources, computedTermMs, nearSolstice, termOf } from "../../shared/solarTerms";
+import { readSaid } from "../../shared/said";
 import { type WordContext, type WordRule, judgeWord, sayOneOf } from "../../shared/words/rule";
-import { SOLSTICE_MAIN, SOLSTICE_WORDS, SOLSTICE_WORDS_BY_ID, type SolsticeInput, splitSpeech } from "../../shared/words/solstice";
+import { SOLSTICE_MAIN, SOLSTICE_WORDS, SOLSTICE_WORDS_BY_ID, type SolsticeInput, shiftSpeech, sunSaid } from "../../shared/words/solstice";
 
 const KOCHI = "47893";
 const ok = (base: string, src?: TermSources): SolsticeInput => {
@@ -22,7 +23,8 @@ const main = (i: SolsticeInput, c = ctx(i)) => {
 };
 const said = (i: SolsticeInput) => {
   const r = sayOneOf(SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, i, ctx(i));
-  return r.kind === "accepted" ? { id: r.wordId, text: r.text, note: r.bindings.note, speech: r.bindings.speech } : null;
+  const more = sunSaid(i);
+  return r.kind === "accepted" && more ? { id: r.wordId, text: r.text, note: readSaid(more.note), speech: readSaid(more.speech) } : null;
 };
 const hitsOf = (i: SolsticeInput, c = ctx(i)) => SOLSTICE_WORDS.filter((r) => judgeWord(r, i, c).verdict === "satisfied").map((r) => r.id);
 const jst = (ms: number) => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 16).replace("T", " ");
@@ -196,10 +198,11 @@ describe("T3 単調・T5 分けの足し算（R-09）", () => {
       }
     }
   });
+  const speech = (...x: Parameters<typeof shiftsOf>) => readSaid(shiftSpeech(shiftsOf(...x)));
   it("読み上げ：0 分は「変わらず」、どちらも 0 なら「変わっていません」", () => {
     const d = (date: string, riseShown: number, setShown: number): SunDay => ({ date, rise: riseShown, set: setShown, daylight: setShown - riseShown, riseShown, setShown, daylightShown: setShown - riseShown });
-    expect(splitSpeech("riseTurn", splitOf(d("2027-01-08", 431, 1034), d("2027-01-10", 431, 1036)))).toBe("1/8 ごろから今日まで、日の出は変わらず、日の入りは 2 分遅く、昼の長さは 2 分長くなりました");
-    expect(splitSpeech("solstice", splitOf(d("2026-12-22", 426, 1022), d("2026-12-23", 426, 1022)))).toBe("冬至の 12/22 から今日まで、日の出と日の入りの時刻は変わっていません");
+    expect(speech("riseTurn", splitOf(d("2027-01-08", 431, 1034), d("2027-01-10", 431, 1036)))).toBe("1/8 ごろから今日まで、日の出は変わらず、日の入りは 2 分遅く、昼の長さは 2 分長くなりました");
+    expect(speech("solstice", splitOf(d("2026-12-22", 426, 1022), d("2026-12-23", 426, 1022)))).toBe("冬至の 12/22 から今日まで、日の出と日の入りの時刻は変わっていません");
   });
 });
 
@@ -220,27 +223,46 @@ describe("表示の分のいちばん（ST-03、T11〜T13・T16）", () => {
   });
 });
 
-// T2 作りの排他：区切りの日をばらばらに動かした入力でも、主文は最大 1 つ（条件の作りを守る。実際の値で毎日 1 つなのは T1）。
-describe("T2 作りの排他", () => {
-  it("区切りの日と冬至と基準日の並びを総当たりで動かしても、成り立つ主文は 0 か 1", () => {
+// 段の決まり（前は言葉の条件だった。12/24 状態の側へ）。ここに書いた条件の組と、stageOf の答えを照らす。
+const LATER = (i: StageInput) => i.base < i.marks.riseFlatFrom;
+const STAGE_RULES: Record<SolsticeStage, (i: StageInput) => boolean> = {
+  before: (i) => i.base < i.solstice.date && LATER(i) && i.today.daylight < i.yesterday.daylight,
+  day: (i) => i.base === i.solstice.date && LATER(i),
+  afterEarly: (i) => i.base > i.solstice.date && (i.marks.switchDay == null || i.base < i.marks.switchDay) && LATER(i),
+  afterLonger: (i) => i.base > i.solstice.date && i.marks.switchDay != null && i.base >= i.marks.switchDay && LATER(i),
+  riseFlat: (i) => i.base > i.solstice.date && i.base >= i.marks.riseFlatFrom && i.base <= i.marks.riseFlatTo,
+  bothLonger: (i) => i.base > i.solstice.date && i.base >= i.marks.riseDown,
+};
+const stagesBy = (i: StageInput) => (i.base >= i.marks.from && i.base <= i.marks.to ? (Object.keys(STAGE_RULES) as SolsticeStage[]).filter((s) => STAGE_RULES[s](i)) : []);
+
+describe("T2 段は作りで排他", () => {
+  it("区切りの日と冬至と基準日と昼の向きの並びを総当たりで動かしても、条件の組は 0 か 1 で、stageOf と同じ。主文もその段の 1 つだけ", () => {
     const i = ok("2026-12-19");
     const days = Array.from({ length: 12 }, (_, k) => addDays("2026-12-16", k * 3));
+    const seen = new Set<SolsticeStage | null>();
     let n = 0;
-    for (const base of days)
+    for (const base of [addDays(days[0]!, -1), ...days, addDays(days[11]!, 1)])
       for (const sol of days.slice(1, 6))
         for (const sw of [null, ...days.slice(3, 8)])
           for (const ff of days.slice(4, 10))
-            for (const ft of days.filter((x) => x >= ff).slice(0, 3)) {
-              const x: SolsticeInput = {
-                ...i,
-                base,
-                solstice: { ...i.solstice, date: sol },
-                marks: { ...i.marks, from: days[0]!, to: days[days.length - 1]!, switchDay: sw, riseFlatFrom: ff, riseFlatTo: ft, riseDown: addDays(ft, 1) },
-              };
-              expect(hitsOf(x).length, JSON.stringify({ base, sol, sw, ff, ft })).toBeLessThanOrEqual(1);
-              n++;
-            }
+            for (const ft of days.filter((x) => x >= ff).slice(0, 3))
+              for (const longer of [-1, 0, 1]) {
+                const raw = {
+                  ...i,
+                  base,
+                  solstice: { ...i.solstice, date: sol },
+                  yesterday: { ...i.yesterday, daylight: i.today.daylight - longer },
+                  marks: { ...i.marks, from: days[0]!, to: days[days.length - 1]!, switchDay: sw, riseFlatFrom: ff, riseFlatTo: ft, riseDown: addDays(ft, 1) },
+                };
+                const x: SolsticeInput = { ...raw, now: solsticeNowOf(raw) };
+                const by = stagesBy(x);
+                const stage = stageOf(x);
+                if (by.length > 1 || (by[0] ?? null) !== stage || hitsOf(x).length !== by.length) throw new Error(JSON.stringify({ base, sol, sw, ff, ft, longer, by, stage, hits: hitsOf(x) }));
+                seen.add(stage);
+                n++;
+              }
     expect(n).toBeGreaterThan(1000);
+    expect(seen.size, "6 つの段と「どれでもない」が全部出る").toBe(7);
   });
   it("冬至を「昼がいちばん短い」と言わない（どの言葉にも無い）", () => {
     for (const r of SOLSTICE_WORDS) for (const t of Object.values(r.forms)) expect(t).not.toMatch(/いちばん短い|最も短い/);
@@ -251,19 +273,11 @@ describe("T2 作りの排他", () => {
 describe("U12 条件を 1 つずつ外すと落ちる", () => {
   const days = Array.from({ length: 50 }, (_, k) => addDays("2026-12-05", k));
   const real = days.map((d) => solsticeClaimOf(d, KOCHI)).filter((c): c is SolsticeInput => c.kind === "ok");
-  const i19 = ok("2026-12-19");
   const NEG: { name: string; i: SolsticeInput; c: WordContext }[] = [
     ...real.map((i) => ({ name: `高知 ${i.base}`, i, c: ctx(i) })),
     ...real.map((i) => ({ name: `基準日が違う ${i.base}`, i, c: { baseDate: addDays(i.base, 1) } })),
-    ...real.map((i) => ({ name: `区切りが冬至の前に寄った ${i.base}`, i: { ...i, solstice: { ...i.solstice, date: "2027-01-30" } }, c: ctx(i) })),
-    ...real.map((i) => ({ name: `期間の外に置いた ${i.base}`, i: { ...i, marks: { ...i.marks, from: addDays(i.base, 1) } }, c: ctx(i) })),
-    ...real.map((i) => ({ name: `期間の外に置いた（後） ${i.base}`, i: { ...i, marks: { ...i.marks, to: addDays(i.base, -1) } }, c: ctx(i) })),
-    { name: "冬至の前に昼が延びた", i: { ...i19, yesterday: { ...i19.yesterday, daylight: i19.today.daylight - 1 } }, c: ctx(i19) },
-    { name: "冬至の前に日の出が止まった", i: { ...i19, marks: { ...i19.marks, riseFlatFrom: "2026-12-18" } }, c: ctx(i19) },
     ...real.map((i) => ({ name: `冬至の日の保証が観測 ${i.base}`, i: { ...i, solstice: { ...i.solstice, guarantee: "observed" as never } }, c: ctx(i) })),
     ...real.map((i) => ({ name: `時刻の保証が観測 ${i.base}`, i: { ...i, times: "observed" as never }, c: ctx(i) })),
-    ...real.map((i) => ({ name: `切り替えの日が無い ${i.base}`, i: { ...i, marks: { ...i.marks, switchDay: null } }, c: ctx(i) })),
-    ...real.map((i) => ({ name: `日の出の止まりが冬至の前 ${i.base}`, i: { ...i, marks: { ...i.marks, riseFlatFrom: "2026-12-10", riseFlatTo: "2026-12-30", riseDown: "2026-12-31" } }, c: ctx(i) })),
   ];
   const wrongs = (r: WordRule<SolsticeInput>) => NEG.filter((n) => judgeWord(r, n.i, n.c).verdict !== "satisfied");
   for (const r of SOLSTICE_WORDS)

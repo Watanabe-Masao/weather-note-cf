@@ -291,7 +291,7 @@
     "compute": "shared/availability.ts comparable",
     "use": [
      "src/compareBoardRead.ts boardDiffCell",
-     "src/ui/chartDiff.ts diffSentence・tableCells・summaryCells"
+     "src/ui/chartDiff.ts tableCells・summaryCells、差の 1 文は shared/claims/dayDiff.ts dayDiff"
     ]
    },
    "answers": [
@@ -301,7 +301,7 @@
      "expect": false
     },
     {
-     "module": "src/ui/chartDiff.ts",
+     "module": "test/support/dayDiffText.ts",
      "expr": "M.diffSentence('最小視程', 'km', 20, 12, 1, '前年', false, 20, true)",
      "expect": "最小視程は、観測の方法が違う日どうしなので比べません"
     }
@@ -328,11 +328,11 @@
     {
      "id": "C06-b",
      "why": "使う所：差の 1 文が「比べられない」の印を無視する",
-     "file": "src/ui/chartDiff.ts",
-     "find": "  if (apart) return `${label}は、観測の方法が違う日どうしなので比べません`;\n",
-     "replace": "",
+     "file": "shared/claims/dayDiff.ts",
+     "find": "pairDiffState(a, b, digits, { cap, apart });",
+     "replace": "pairDiffState(a, b, digits, { cap });",
      "probe": {
-      "module": "src/ui/chartDiff.ts",
+      "module": "test/support/dayDiffText.ts",
       "expr": "M.diffSentence('最小視程', 'km', 20, 12, 1, '前年', false, 20, true)"
      },
      "catch": [
@@ -357,25 +357,25 @@
    "scope": "上限（打ち切り）のある項目の差。今は視程だけ",
    "canon": {
     "define": "src/dayDetail.ts VISIBILITY_TOP・shared/wpe/vars.ts censorOf",
-    "compute": "src/dayDetail.ts cappedDiff",
+    "compute": "shared/claims/shownDiff.ts pairDiffState（書き方は shared/words/shownDiff.ts diffSaid）",
     "use": [
      "src/hourCompareRead.ts hourDiff（時刻ごとの読み取り）",
-     "src/ui/chartDiff.ts tableCells・summaryCells・diffSentence"
+     "src/ui/chartDiff.ts tableCells・summaryCells、差の 1 文は shared/claims/dayDiff.ts dayDiff"
     ]
    },
    "answers": [
     {
-     "module": "src/dayDetail.ts",
+     "module": "test/support/diffText.ts",
      "expr": "M.visibilityDiff(20, 12.04)",
      "expect": "+7.9以上"
     },
     {
-     "module": "src/dayDetail.ts",
+     "module": "test/support/diffText.ts",
      "expr": "M.visibilityDiff(20, 19.97)",
      "expect": "長い（差は不明）"
     },
     {
-     "module": "src/dayDetail.ts",
+     "module": "test/support/diffText.ts",
      "expr": "M.visibilityDiff(20, 20)",
      "expect": "不明"
     }
@@ -384,11 +384,11 @@
     {
      "id": "C07-a",
      "why": "下の端どうしの差を切り捨てずに四捨五入する（言い切れない大きさを言う）",
-     "file": "src/dayDetail.ts",
+     "file": "shared/claims/shownDiff.ts",
      "find": "Math.floor((a >= cap ? cap - b : cap - a) * k + 1e-9) / k",
      "replace": "Math.round((a >= cap ? cap - b : cap - a) * k) / k",
      "probe": {
-      "module": "src/dayDetail.ts",
+      "module": "test/support/diffText.ts",
       "expr": "M.visibilityDiff(20, 12.04)"
      },
      "catch": [
@@ -402,11 +402,11 @@
     {
      "id": "C07-b",
      "why": "境目：ちょうど 20 を上限と見ない（> と >= の取り違え）",
-     "file": "src/dayDetail.ts",
-     "find": "if (a >= cap && b >= cap) return \"不明\";",
-     "replace": "if (a > cap && b > cap) return \"不明\";",
+     "file": "shared/claims/shownDiff.ts",
+     "find": "if (a >= cap && b >= cap) return { kind: \"bothCapped\" };",
+     "replace": "if (a > cap && b > cap) return { kind: \"bothCapped\" };",
      "probe": {
-      "module": "src/dayDetail.ts",
+      "module": "test/support/diffText.ts",
       "expr": "M.visibilityDiff(20, 20)"
      },
      "catch": [
@@ -747,21 +747,21 @@
    "source": "11/29 渡辺さんの言葉の案、外の審査 R-17（文の意味は強く）、12/15 再審査 3 回目 K4-01、12/15 21:16 渡辺さんの決定 ①",
    "scope": "比べのグラフの差の 1 文",
    "canon": {
-    "define": "src/ui/chartDiff.ts diffSentence",
-    "compute": "src/ui/chartDiff.ts diffSentence",
+    "define": "shared/words/dayDiff.ts dayDiffSaid（状態は shared/claims/dayDiff.ts、入口は src/dayDiff.ts）",
+    "compute": "shared/words/dayDiff.ts dayDiffSaid（状態は shared/claims/dayDiff.ts、入口は src/dayDiff.ts）",
     "use": [
      "src/ui/Chart.tsx（表のいちばん上の行で 1 文）",
-     "src/ui/chartDiff.ts todayLead（今日の範囲）"
+     "shared/claims/dayDiff.ts dayScope（今日の範囲）"
     ]
    },
    "answers": [
     {
-     "module": "src/ui/chartDiff.ts",
+     "module": "test/support/dayDiffText.ts",
      "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',false)",
      "expect": "最高気温は前年より 2.5℃ 高い"
     },
     {
-     "module": "src/ui/chartDiff.ts",
+     "module": "test/support/dayDiffText.ts",
      "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',true)",
      "expect": "最高気温は前年より 2.5℃ 高い見込み"
     }
@@ -770,11 +770,11 @@
     {
      "id": "C19-a",
      "why": "向きの言葉を逆にする",
-     "file": "src/ui/chartDiff.ts",
-     "find": "${d > 0 ? words[0] : words[1]}${tail}`;",
-     "replace": "${d < 0 ? words[0] : words[1]}${tail}`;",
+     "file": "shared/words/dayDiff.ts",
+     "find": "${u} ${WAY[unit][r.way]}${tail}`;",
+     "replace": "${u} ${WAY[unit][r.way === \"more\" ? \"less\" : \"more\"]}${tail}`;",
      "probe": {
-      "module": "src/ui/chartDiff.ts",
+      "module": "test/support/dayDiffText.ts",
       "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',false)"
      },
      "catch": [
@@ -788,11 +788,11 @@
     {
      "id": "C19-b",
      "why": "先の日に「見込み」を付け忘れる",
-     "file": "src/ui/chartDiff.ts",
-     "find": "  const tail = future ? \"見込み\" : note ? `（${note}）` : \"\";",
-     "replace": "  const tail = future ? \"\" : note ? `（${note}）` : \"\";",
+     "file": "shared/words/dayDiff.ts",
+     "find": "const tail = scope.target === \"forecast\" ? say`見込み` : note;",
+     "replace": "const tail = note;",
      "probe": {
-      "module": "src/ui/chartDiff.ts",
+      "module": "test/support/dayDiffText.ts",
       "expr": "M.diffSentence('最高気温','℃',12.5,10,1,'前年',true)"
      },
      "catch": [
@@ -806,9 +806,9 @@
     {
      "id": "C19-c",
      "why": "今日の範囲を見ない（前の形：見込みは先の日だけ）",
-     "file": "src/ui/chartDiff.ts",
-     "find": "const scope = day === today && row && station && (s.key === \"max\"",
-     "replace": "const scope = false && row && station && (s.key === \"max\"",
+     "file": "shared/claims/dayDiff.ts",
+     "find": "const marks = day === today && row",
+     "replace": "const marks = false && row",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
@@ -821,9 +821,9 @@
     {
      "id": "C19-d",
      "why": "今日ここまでの観測で言い切るとき、主語に範囲を言わない",
-     "file": "src/ui/chartDiff.ts",
-     "find": "return { label: `今日ここまでの${s.label}`, future: false, soFar: true, ...(note ? { note } : {}) };",
-     "replace": "return { label: s.label, future: false, soFar: true, ...(note ? { note } : {}) };",
+     "file": "shared/words/dayDiff.ts",
+     "find": "(scope.target === \"soFar\" ? say`今日ここまでの${name}` : name);",
+     "replace": "name;",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
@@ -836,9 +836,9 @@
     {
      "id": "C19-e",
      "why": "今日ここまでの気温に、このあとの添え書きを付けない（12/16 から、向きでなく、このあとの予報で添える）",
-     "file": "src/ui/chartDiff.ts",
-     "find": "const note = restNote(s.key, a, rest, digits);",
-     "replace": "const note = undefined as string | undefined;",
+     "file": "shared/claims/dayDiff.ts",
+     "find": "rest: restAheadOf(key, a, rest, digits) };",
+     "replace": "rest: null };",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
@@ -851,9 +851,9 @@
     {
      "id": "C19-f",
      "why": "今日ここまでの差に「見込み」を付ける（決定 ① の前の形：一日の差を予想したように読める）",
-     "file": "src/ui/chartDiff.ts",
-     "find": "return { label: `今日ここまでの${s.label}`, future: false, soFar: true, ...(note",
-     "replace": "return { label: `今日ここまでの${s.label}`, future: true, soFar: true, ...(note",
+     "file": "shared/words/dayDiff.ts",
+     "find": "const tail = scope.target === \"forecast\" ? say`見込み`",
+     "replace": "const tail = scope.target !== \"settled\" ? say`見込み`",
      "catch": [
       {
        "file": "test/data/chart-today-lead.test.ts",
@@ -881,10 +881,10 @@
    "scope": "比べる表・比べのまとめ・差の 1 文",
    "canon": {
     "define": "src/design/format.ts formatValue（null だけが欠け）",
-    "compute": "src/design/format.ts・src/ui/chartDiff.ts",
+    "compute": "src/design/format.ts・src/ui/chartDiff.ts・shared/claims/dayDiff.ts",
     "use": [
      "src/compareBoardRead.ts cellNeedsWhy・boardDiffCell",
-     "src/ui/chartDiff.ts summaryCells・diffSentence"
+     "src/ui/chartDiff.ts summaryCells、差の 1 文は shared/claims/dayDiff.ts dayDiff"
     ]
    },
    "answers": [
@@ -894,7 +894,7 @@
      "expect": "0.0"
     },
     {
-     "module": "src/ui/chartDiff.ts",
+     "module": "test/support/dayDiffText.ts",
      "expr": "M.diffSentence('降水量','mm',0,2.5,1,'前年',false)",
      "expect": "降水量は前年より 2.5mm 少ない"
     }
@@ -921,11 +921,11 @@
     {
      "id": "C20-b",
      "why": "差の 1 文で 0 を欠けとして扱う",
-     "file": "src/ui/chartDiff.ts",
-     "find": "  if (a == null || b == null) return `${b == null",
-     "replace": "  if (!a || !b) return `${!b",
+     "file": "shared/claims/dayDiff.ts",
+     "find": "if (a == null || b == null) return of({ kind: \"missing\", side: b == null ?",
+     "replace": "if (!a || !b) return of({ kind: \"missing\", side: !b ?",
      "probe": {
-      "module": "src/ui/chartDiff.ts",
+      "module": "test/support/dayDiffText.ts",
       "expr": "M.diffSentence('降水量','mm',0,2.5,1,'前年',false)"
      },
      "catch": [
@@ -1098,7 +1098,7 @@
    "scope": "比べる表・比べのまとめ・差の 1 文・出どころの札・グラフの読み取りの表・月の日ごとの日のカード（12/13 F-05）・気づきの文の材料（src/data/insightInput.ts。12/13 段2 に足した 7 つの 3、外部の n16）・主張の言葉（src/claimWords.ts claimValueText：ひと目の札・まとめの札・1 日の画面の見出し・日のカードの欄。12/14 SA-C-04）・ひと目の「この1か月」の幅（統計値なので入れない）",
    "canon": {
     "define": "shared/availability.ts isInsufficient、src/sourceTag.ts sourceTag",
-    "compute": "src/compareBoardRead.ts seriesInsufficient・withInsufficientMark・boardDiffCell、src/ui/chartDiff.ts summaryCells・diffSentence",
+    "compute": "src/compareBoardRead.ts seriesInsufficient・withInsufficientMark・boardDiffCell、src/ui/chartDiff.ts summaryCells、shared/claims/dayDiff.ts dayDiff",
     "use": [
      "src/ui/CompareBoard.tsx",
      "src/ui/CompareSummary.tsx",
@@ -1122,7 +1122,7 @@
      "expect": "—"
     },
     {
-     "module": "src/ui/chartDiff.ts",
+     "module": "test/support/dayDiffText.ts",
      "expr": "M.diffSentence('最高気温','℃',12.3,10,1,'前年',false,undefined,false,true)",
      "expect": "最高気温は資料不足の値があるため、差は出せません"
     },
@@ -1177,11 +1177,11 @@
     {
      "id": "C22-c",
      "why": "資料不足でも差の 1 文を作る",
-     "file": "src/ui/chartDiff.ts",
-     "find": "  if (insufficient && a != null && b != null) return",
-     "replace": "  if (false && insufficient && a != null && b != null) return",
+     "file": "shared/claims/dayDiff.ts",
+     "find": "if (insufficient) return of(",
+     "replace": "if (false && insufficient) return of(",
      "probe": {
-      "module": "src/ui/chartDiff.ts",
+      "module": "test/support/dayDiffText.ts",
       "expr": "M.diffSentence('最高気温','℃',12.3,10,1,'前年',false,undefined,false,true)"
      },
      "catch": [
@@ -1765,8 +1765,8 @@
    "source": "12/15 rd-20 の食い違い（#1102）、渡辺さんの決定 ①（21:16）",
    "scope": "src/ui/CompareSummary.tsx の行・src/ui/CompareBoard.tsx の表の下の注",
    "canon": {
-    "define": "src/ui/chartDiff.ts todayLead",
-    "compute": "src/ui/chartDiff.ts todayLead",
+    "define": "shared/claims/dayDiff.ts dayScope",
+    "compute": "shared/claims/dayDiff.ts dayScope",
     "use": [
      "src/ui/CompareSummary.tsx",
      "src/ui/CompareBoard.tsx"
@@ -1793,8 +1793,8 @@
      "id": "C24-b",
      "why": "まとめで、向きが決まらないのに添え書きを出さない",
      "file": "src/ui/CompareSummary.tsx",
-     "find": "? lead(r.key, r.label).note : undefined;",
-     "replace": "? undefined : undefined;",
+     "find": "? lead(r.key, r.label).note : null;",
+     "replace": "? null : null;",
      "catch": [
       {
        "file": "test/quality/comparisons.test.ts",
@@ -1808,7 +1808,7 @@
      "id": "C24-c",
      "why": "比べる表で今日ここまでの範囲を言わない（前の形）",
      "file": "src/ui/CompareBoard.tsx",
-     "find": "{soFarNote && <p className=\"compare-gap board-sofar\">{soFarNote}</p>}",
+     "find": "{soFarNote && <p className=\"compare-gap board-sofar\"><SaidText said={soFarNote} /></p>}",
      "replace": "",
      "catch": [
       {
@@ -1822,9 +1822,9 @@
     {
      "id": "C24-d",
      "why": "比べる表で、向きが決まらないのに添え書きを出さない",
-     "file": "src/ui/CompareBoard.tsx",
-     "find": "const open = leads.filter((e) => e.l.note).map((e) => `今日ここまでの${e.x.tableLabel ?? e.x.label}は、${e.l.note}`);",
-     "replace": "const open = [] as string[];",
+     "file": "shared/words/dayDiff.ts",
+     "find": "const said = x && soFarNote(x.scope, x.name);",
+     "replace": "const said = null as Said | null;",
      "catch": [
       {
        "file": "test/quality/comparisons.test.ts",
@@ -1841,10 +1841,10 @@
    "rule": "今日の答え（段3 の 1 つ目、12/17 案 A）：最初の画面のいちばん上で、今日を比べ方の相手と比べた最高・最低・降水を 1 文ずつ言う。相手は比べ方の画面と同じ相手（12/18 渡辺さん「比べ方に合わせてください」。はじめは前年の同じ日付で、閏日は相手なしと言い、ほかの日で埋めない）。見出し・「〜より」・比べられないわけは、その相手の呼び方で言う。文は日のグラフと同じ関数（todayLead・diffSentence）から作り、今日ここまでの観測なら主語を「今日ここまで」にする。資料不足・0 時の締めの前の速報からは差を作らない。比べられないときは、前年の記録が無い／取れなかった／今日の予報をまだ取れていない を言い分け、読み込み中は何も言わない",
    "weight": "必須",
    "source": "12/17 段3 の止める線の始めの数え（今日の答えが最初の画面に無い）、渡辺さん「よろしくお願いします」（案 A）、対応表 shared/claims/questions.ts の今日（12/14 8a）",
-   "scope": "src/todayAnswer.ts・src/ui/today/TodayBoard.tsx（App の見出しの下）",
+   "scope": "src/todayAnswer.ts・shared/claims/todayPair.ts・shared/words/todayPair.ts・src/ui/today/TodayBoard.tsx（App の見出しの下）",
    "canon": {
     "define": "shared/claims/questions.ts（今日の問い）",
-    "compute": "src/todayAnswer.ts todayAnswer",
+    "compute": "shared/claims/todayPair.ts todayPair",
     "use": [
      "src/ui/today/TodayBoard.tsx"
     ]
@@ -1869,9 +1869,9 @@
     {
      "id": "C25-b",
      "why": "降水を言わない（今日の答えは 3 つの全部、12/14 渡辺さん）",
-     "file": "src/todayAnswer.ts",
-     "find": "  { key: \"rain\", label: \"降水\", unit: UNIT.rain },\n",
-     "replace": "",
+     "file": "shared/claims/todayPair.ts",
+     "find": "[\"max\", \"min\", \"rain\"]",
+     "replace": "[\"max\", \"min\"]",
      "catch": [
       {
        "file": "test/today-answer.test.ts",
@@ -1884,9 +1884,9 @@
     {
      "id": "C25-c",
      "why": "資料不足の値から差を作る（DS-10）",
-     "file": "src/todayAnswer.ts",
-     "find": "const insufficient = seriesInsufficient(ra, key) || seriesInsufficient(rb, key);",
-     "replace": "const insufficient = false;",
+     "file": "shared/claims/todayPair.ts",
+     "find": "if (isInsufficient(a, item) || isInsufficient(b, item)) return",
+     "replace": "if (false) return",
      "catch": [
       {
        "file": "test/today-answer.test.ts",
@@ -1899,8 +1899,8 @@
     {
      "id": "C25-d",
      "why": "0 時の締めの前の速報から差を作る（12/16 S2）",
-     "file": "src/todayAnswer.ts",
-     "find": "if (closingPending(ra, key) || closingPending(rb, key)) return",
+     "file": "shared/claims/todayPair.ts",
+     "find": "if (closingPending(a, item) || closingPending(b, item)) return",
      "replace": "if (false) return",
      "catch": [
       {
@@ -1914,9 +1914,9 @@
     {
      "id": "C25-e",
      "why": "今日ここまでの差を「見込み」で言う（決定 ①）",
-     "file": "src/todayAnswer.ts",
-     "find": "vs.noun, false, undefined, false, insufficient, short);",
-     "replace": "vs.noun, true, undefined, false, insufficient, short);",
+     "file": "shared/words/todayPair.ts",
+     "find": "${scope === \"forecast\" ? say`見込み` : later ? say`（${later}）` : say``}",
+     "replace": "${scope !== \"observed\" ? say`見込み` : later ? say`（${later}）` : say``}",
      "catch": [
       {
        "file": "test/today-answer.test.ts",
@@ -1929,9 +1929,9 @@
     {
      "id": "C25-f",
      "why": "取れなかった日を「記録が無い」と言う（Q4）",
-     "file": "src/todayAnswer.ts",
-     "find": "none: b.state === \"error\" ? `${vs.name}の${future ? \"予報\" : \"記録\"}を取れず、比べられません` : `${vs.name}の${future ? \"予報\" : \"記録\"}が無く、比べられません`",
-     "replace": "none: `${vs.name}の${future ? \"予報\" : \"記録\"}が無く、比べられません`",
+     "file": "shared/claims/todayPair.ts",
+     "find": "why: b?.state === \"error\" ? \"failed\" : \"noRecord\"",
+     "replace": "why: \"noRecord\"",
      "catch": [
       {
        "file": "test/today-answer.test.ts",
@@ -1945,8 +1945,8 @@
      "id": "C25-g",
      "why": "読み込み中に「記録が無い」と言う（途中で言い切る）",
      "file": "src/todayAnswer.ts",
-     "find": "if (!b || (b.state === \"empty\" && !b.row) || (a.state === \"empty\" && !a.row)) return { head, lines: [], loading: true };",
-     "replace": "if (!b) return { head, lines: [], loading: true };",
+     "find": "const waiting = (x: FetchedDay | null) => !x || (x.state === \"empty\" && !x.row);",
+     "replace": "const waiting = (x: FetchedDay | null) => !x;",
      "catch": [
       {
        "file": "test/today-answer.test.ts",
@@ -2040,10 +2040,10 @@
    "rule": "この先 3 日の答え（段3 の 2 つ目、12/17 案 A）：今日の答えの枠に 1 行で、明日から 3 日の最高を比べ方の相手と比べ、高い・同じ・低いの日の数を言う。相手は比べ方の画面と同じ（12/18 渡辺さん「比べ方に合わせてください」。はじめは前年の同じ日付、閏日は相手なしでほかの日で埋めない）。向きは表に出す桁どうしの差（N9）。比べられない日（記録が無い・取れない・資料不足・締めの前の速報・閏日）は数えず、比べられた日の数を添える（L2）。1 日も比べられなければ大小を言わない。読み込み中は何も言わない",
    "weight": "必須",
    "source": "12/17 段3 の止める線の数え直し（この先の答えの文が無い）、渡辺さん 案 A（決定の札、12/17 15:26）、対応表 shared/claims/questions.ts のこの先（J8）",
-   "scope": "src/aheadAnswer.ts・src/ui/today/TodayBoard.tsx（今日の答えの枠の下の 1 行）",
+   "scope": "shared/claims/ahead.ts・shared/words/ahead.ts・src/aheadAnswer.ts・src/ui/today/TodayBoard.tsx（今日の答えの枠の下の 1 行）",
    "canon": {
     "define": "shared/claims/questions.ts（この先の問い）",
-    "compute": "src/aheadAnswer.ts aheadAnswer",
+    "compute": "shared/claims/ahead.ts aheadState（文は shared/words/ahead.ts、画面の入口は src/aheadAnswer.ts）",
     "use": [
      "src/ui/today/TodayBoard.tsx"
     ]
@@ -2059,32 +2059,29 @@
      ]
     },
     {
-     "module": "src/aheadAnswer.ts",
-     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line",
+     "module": "test/support/aheadText.ts",
+     "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])",
      "expect": "明日から3日の最高は、前年の同じ日より高い日が2日・低い日が1日の見込み"
     },
     {
-     "module": "src/aheadAnswer.ts",
-     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 18.04}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17.96}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line",
+     "module": "test/support/aheadText.ts",
+     "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 18.04}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17.96}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])",
      "expect": "明日から3日の最高は、前年の同じ日と比べ、高い日が1日・同じ日が1日・低い日が1日の見込み"
     },
     {
-     "module": "src/aheadAnswer.ts",
-     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17, \"quality\": {\"max\": \"insufficient\"}}, \"state\": \"ready\"}}]).line",
+     "module": "test/support/aheadText.ts",
+     "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17, \"quality\": {\"max\": \"insufficient\"}}, \"state\": \"ready\"}}])",
      "expect": "明日から3日のうち比べられた2日の最高は、2日とも前年の同じ日より高い見込み"
     },
     {
-     "module": "src/aheadAnswer.ts",
-     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line",
+     "module": "test/support/aheadText.ts",
+     "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])",
      "expect": "明日から3日のうち比べられた2日の最高は、前年の同じ日より高い日が1日・低い日が1日の見込み"
     },
     {
-     "module": "src/aheadAnswer.ts",
-     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"empty\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])",
-     "expect": {
-      "line": null,
-      "loading": true
-     }
+     "module": "test/support/aheadText.ts",
+     "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"empty\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])",
+     "expect": null
     }
    ],
    "mutations": [
@@ -2110,12 +2107,12 @@
     {
      "id": "C27-b",
      "why": "表の桁に丸めずに向きを決める（18.04 と 17.96 を「高い」と言う、N9）",
-     "file": "src/aheadAnswer.ts",
-     "find": "const d = roundJma(roundJma(va, digits) - roundJma(vb, digits), digits);",
-     "replace": "const d = va - vb;",
+     "file": "shared/claims/ahead.ts",
+     "find": "  return isInsufficient(row, \"max\") || closingPending(row, \"max\") ? null : roundJma(row.max, SHOWN_DIGITS);\n}\nfunction wayOf({ row, partnerRow }: DayPair): \"higher\" | \"same\" | \"lower\" | null {\n  const [a, b] = [shownMax(row), shownMax(partnerRow)];\n  if (a == null || b == null) return null;\n  const d = roundJma(a - b, SHOWN_DIGITS);",
+     "replace": "  return isInsufficient(row, \"max\") || closingPending(row, \"max\") ? null : row.max;\n}\nfunction wayOf({ row, partnerRow }: DayPair): \"higher\" | \"same\" | \"lower\" | null {\n  const [a, b] = [shownMax(row), shownMax(partnerRow)];\n  if (a == null || b == null) return null;\n  const d = a - b;",
      "probe": {
-      "module": "src/aheadAnswer.ts",
-      "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 18.04}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17.96}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line"
+      "module": "test/support/aheadText.ts",
+      "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 18.04}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17.96}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])"
      },
      "catch": [
       {
@@ -2129,12 +2126,12 @@
     {
      "id": "C27-c",
      "why": "資料不足の値から向きを作る（DS-10）",
-     "file": "src/aheadAnswer.ts",
-     "find": "  if (seriesInsufficient(a.row, \"max\") || seriesInsufficient(b.row, \"max\")) return null;",
-     "replace": "  if (false) return null;",
+     "file": "shared/claims/ahead.ts",
+     "find": "isInsufficient(row, \"max\") || closingPending(row, \"max\") ? null",
+     "replace": "closingPending(row, \"max\") ? null",
      "probe": {
-      "module": "src/aheadAnswer.ts",
-      "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17, \"quality\": {\"max\": \"insufficient\"}}, \"state\": \"ready\"}}]).line"
+      "module": "test/support/aheadText.ts",
+      "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17, \"quality\": {\"max\": \"insufficient\"}}, \"state\": \"ready\"}}])"
      },
      "catch": [
       {
@@ -2148,12 +2145,12 @@
     {
      "id": "C27-d",
      "why": "比べられた日の数を添えず、全部の日と比べたように言う（L2）",
-     "file": "src/aheadAnswer.ts",
-     "find": "  const k = dirs.length;",
-     "replace": "  const k = n;",
+     "file": "shared/claims/ahead.ts",
+     "find": "reach: compared < pairs.length ? \"part\" : \"whole\"",
+     "replace": "reach: \"whole\"",
      "probe": {
-      "module": "src/aheadAnswer.ts",
-      "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line"
+      "module": "test/support/aheadText.ts",
+      "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])"
      },
      "catch": [
       {
@@ -2168,11 +2165,11 @@
      "id": "C27-e",
      "why": "読み込み中に数を言い切る（途中の数）",
      "file": "src/aheadAnswer.ts",
-     "find": "  if (days.some(({ a, b }) => (a.state === \"empty\" && !a.row) || (b != null && b.state === \"empty\" && !b.row))) return { line: null, loading: true };\n",
+     "find": "  if (days.some(({ a, b }) => waiting(a) || waiting(b))) return null;\n",
      "replace": "",
      "probe": {
-      "module": "src/aheadAnswer.ts",
-      "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"empty\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])"
+      "module": "test/support/aheadText.ts",
+      "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"empty\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])"
      },
      "catch": [
       {
@@ -2187,7 +2184,7 @@
   },
   {
    "id": "C28",
-   "rule": "比較の「前後7日」の最高の向き（week.trend）は、どちらかの日が資料不足（「]」、DS-10）か 0 時の締めの前の速報（下限、S2）なら、その日を数えない（値のある日の数にも入れない）。この先 3 日の答え（C27、src/aheadAnswer.ts direction）と同じ決まり。「同じ」を数えるかは変えない",
+   "rule": "比較の「前後7日」の最高の向き（week.trend）は、どちらかの日が資料不足（「]」、DS-10）か 0 時の締めの前の速報（下限、S2）なら、その日を数えない（値のある日の数にも入れない）。この先 3 日の答え（C27、shared/claims/ahead.ts）と同じ決まり。「同じ」を数えるかは変えない",
    "weight": "必須",
    "source": "12/20 型にまとめられる個別の作り ⚠3（K4）、12:39 渡辺さん「先に直す」（保守）",
    "scope": "shared/insights/pair.ts pairInsights（week.trend）",

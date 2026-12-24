@@ -2,6 +2,7 @@
 // 一言は流れの言葉（shared/words/maxFlow.ts）。言えないとき（同じ・予報が外れた・値が無い）は明日と今日の言葉に落とす。
 // 今日の観測が今日の予報を越えたあとは、明日と今日の言葉も言わない（古い予報との差になる、12/23 外部レビュー 必須 4）。
 // 2 日ずつの言葉（今日 T 時までと昨日・昨日と一昨日、shared/words/maxNear.ts）は根拠の行に。どれも言葉の台帳を通った文だけで、言い換えない。
+// 12/24 から：続きが言える日は、この札の代わりに Worker の続きの札（RunCard.tsx、中身は shared/claims/maxRunCard.ts）を出す。ここはそれ以外の日の札。
 // 図の 3 点は、流れの言葉が読んだのと同じ比べの見せる値（nearView）から。
 import { todayMaxHeld } from "../../../shared/claims/todayMaxHeld";
 import { addDays } from "../../../shared/dates";

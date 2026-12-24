@@ -52,7 +52,7 @@ export function dayMonth(x: DayInput): Insight[] {
   // 主語を「今日ここまでの最高」にし、今日の値については「見込み」を付けない（12/15 21:16 決定 ①）。このあと上がれば変わる文には添える。
   const seen = (k: "max" | "min") => fc && row.observed != null && typeof row.observed === "object" && (row.observed as Record<string, unknown>)[k] != null;
   const soFar = seen("max");
-  // このあと上がれば変わる文に添える言葉（shared/insights/day.ts dayFlow・比較のグラフの todayLead と同じ決め方、shared/restTemp.ts）。越えない夜は空。
+  // このあと上がれば変わる文に添える言葉（shared/insights/day.ts dayFlow・比較のグラフと同じ決め方、shared/restTemp.ts restOutlook）。越えない夜は空。
   const ahead = soFar ? restAhead("max", max, x.rest, 1) : null;
   const MAY = ahead ? `（${ahead}）` : "";
   const anyFc = fc || after.some((r) => r.type === "forecast");

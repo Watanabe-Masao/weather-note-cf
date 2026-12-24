@@ -13,12 +13,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense } from 
 import { addDays, FIRST_DAY } from "../shared/dates";
 import {
   COMPARE_MODES,
-  compareNoun,
   dayRole,
   type CompareMode,
   diffDays,
   matchDate,
 } from "./compare";
+import { partnerNoun } from "./dayDiff";
 import { useWeatherStore } from "./data";
 import { metricById } from "./metrics";
 import { useFeelSettings } from "./feelSettings";
@@ -635,7 +635,7 @@ export function App(_: { theme?: string } = {}) {
                 onShiftDays={(n) => moveTarget(addDays(view.target, n))}
                 onToggleSun={() => set("sun", !view.sun)}
                 roleOf={(d) => dayRole(d, today)}
-                nounOf={(d) => (view.linked ? compareNoun(view.mode, d, today) : null)}
+                nounOf={(d) => (view.linked ? partnerNoun(view.mode, d, today) : null)}
                 todayAnswered={null}
               />
             ) : (

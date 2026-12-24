@@ -31,13 +31,14 @@ export const typhoonWords = (state: Stated<TyphoonState>): NoticeWords => {
   const s = readState(state);
   const place = stationNameOf(s.station);
   if (place === null) throw new TypeError("地点の表に無い番号");
+  const typhoon = s.number === null ? say`台風` : say`台風${s.number}号`;
   return s.kind === "warning"
     ? {
-        title: say`台風${s.number}号：${place}が暴風警戒域に入る予報`,
+        title: say`${typhoon}：${place}が暴風警戒域に入る予報`,
         body: say`${dayHour(s.from)}ごろから。${GUIDE}`,
       }
     : {
-        title: say`台風${s.number}号：${place}が${s.area === "storm" ? say`暴風域` : say`強風域`}に入りました`,
+        title: say`${typhoon}：${place}が${s.area === "storm" ? say`暴風域` : say`強風域`}に入りました`,
         body: say`${s.at.hour}時の解析。${GUIDE}`,
       };
 };

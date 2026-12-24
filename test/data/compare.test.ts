@@ -121,8 +121,8 @@ describe("対象日は比較のしかたから独立（2026-11-24 渡辺さん�
   });
 });
 
-import { compareNoun, dayRole } from "../../src/compare";
-import { diffSentence } from "../../src/ui/Chart";
+import { dayRole } from "../../src/compare";
+import { compareNoun, diffSentence } from "../support/dayDiffText";
 
 describe("見出しの呼び方と差の 1 文（11/29 渡辺さんの言葉の案）", () => {
   it("今日・明日・昨日、ほかは対象日。今日を基準なら昨日・先週、ほかの日なら 1日前・1週前", () => {

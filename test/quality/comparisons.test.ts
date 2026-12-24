@@ -7,6 +7,7 @@
 // 所ごとに、今日の最高（B は最高と雨）と相手を比べて言う文・行を、画面と同じ入口（部品を描く・insightInput.ts）から取り出して渡す。
 // 決まりは手で書いた（今の出力を写していない）。手の決まりと今の出力が違う所は it.fails で固定し、PR のコメントに書いた（直すのはメイン）。
 // 見張り：差を作る関数を呼ぶファイルは、登録するか、NOT_REGISTERED に理由つきで載せる（test/quality/sentences.test.ts と同じ形）。
+import { nameFor, say } from "../../shared/said";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -112,7 +113,7 @@ const insightTexts = (list: Insight[]) => list.flatMap((i) => [i.text, i.head ??
 const tableRow = (text: string, label: string) => new RegExp(`\\S*${label} \\S+ \\S+ \\S+`).exec(text)?.[0] ?? "";
 const metric = (id: string) => METRICS.find((m) => m.id === id)!;
 const chartText = (store: unknown, target: string, id: string) =>
-  renderPart(Chart as never, { store, station: STATION, target, partner: (x: string) => addDays(x, -364), metric: metric(id), roleOf: (x: string) => (x === T ? "今日" : x), nounOf: () => "前年同曜日" } as never);
+  renderPart(Chart as never, { store, station: STATION, target, partner: (x: string) => addDays(x, -364), metric: metric(id), roleOf: (x: string) => (x === T ? "今日" : x), nounOf: () => say`${nameFor("前年同曜日")}` } as never);
 /** グラフ：差の 1 文（日付の前まで）と、表の行。 */
 const chartLines = (store: unknown, target: string, id: string, label: string) => {
   const t = chartText(store, target, id);
@@ -255,9 +256,9 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     },
   },
   {
-    name: "比較のグラフの差の 1 文と表（src/ui/chartDiff.ts diffSentence・todayLead・tableCells、src/ui/Chart.tsx）",
+    name: "比較のグラフの差の 1 文と表（src/dayDiff.ts、src/ui/chartDiff.ts tableCells、src/ui/Chart.tsx）",
     reads: "見ている日と相手の最高・雨（今日は日の主張の範囲）",
-    files: ["src/ui/chartDiff.ts", "src/ui/Chart.tsx"],
+    files: ["src/ui/chartDiff.ts", "src/dayDiff.ts", "shared/claims/dayDiff.ts", "shared/words/dayDiff.ts", "src/ui/Chart.tsx"],
     scenes: () => ({
       soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: chartLines(soFarStore(c.pm), T, "temp", "最高℃") })), ...restScenes((st) => chartLines(st, T, "temp", "最高℃"))],
       insufficient: {
@@ -370,7 +371,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
   {
     name: "今日の答え（src/todayAnswer.ts・src/ui/today/TodayBoard.tsx、段3 の 1 つ目）",
     reads: "今日と前年の同じ日付の最高・最低・雨（項目ごとの 1 文）",
-    files: ["src/todayAnswer.ts", "src/ui/today/TodayBoard.tsx"],
+    files: ["src/todayAnswer.ts", "shared/claims/todayPair.ts", "shared/words/todayPair.ts", "src/ui/today/TodayBoard.tsx"],
     scenes: () => ({
       soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: answerLines(soFarStore(c.pm, HOURS, SO_FAR, true)) })), ...restScenes((st) => answerLines(st), true, true)],
       // ↑ 短い形（true）：最初の画面は結論と、向きがまだ決まらないときの短い言葉だけ。このあとの予報の値は奥の 1 文に（rd-25、12/18 渡辺さん「勧めで」）。
@@ -480,8 +481,8 @@ describe("共通の確かめそのもの（手で書いた例）", () => {
 });
 
 // ---- 見張り：差を作る関数を呼ぶファイルは、登録するか、理由つきで NOT_REGISTERED に載せる ----
-/** 差を作る関数（src/design/format.ts signedDiff、src/ui/chartDiff.ts、src/compareBoardRead.ts、src/dayDetail.ts、shared/insights/words.ts の diff・signed など）。 */
-const DIFF_CALL = /\b(?:signedDiff|diffSentence|boardDiffCell|summaryCells|tableCells|cappedDiff|visibilityDiff|signedText|weekDiff|pairShown)\s*\(/;
+/** 差を作る関数（src/design/format.ts signedDiff、src/ui/chartDiff.ts、src/dayDiff.ts、src/compareBoardRead.ts、shared/claims/shownDiff.ts、shared/insights/words.ts の diff・signed など）。 */
+const DIFF_CALL = /\b(?:signedDiff|diffSentence|boardDiffCell|summaryCells|tableCells|pairDiffState|diffSaid|dayDiffSaid|shownDiffOf|signedText|weekDiff|pairShown)\s*\(/;
 /** shared/insights/words.ts の diff・signed を呼ぶ（その部品を読み込むファイルだけ）。 */
 const WORDS_CALL = /\b(?:diff|signed)\(/;
 const importsWords = (src: string) => /from "(?:\.\/|\.\.\/(?:\.\.\/)?shared\/insights\/)words"/.test(src) && /import \{[^}]*\b(?:diff|signed)\b[^}]*\} from "[^"]*words"/.test(src);
@@ -499,7 +500,9 @@ function files(dir: string): string[] {
 /** まだ登録しない所（手で書いた。どれも差を作る関数を呼ぶが、共通の場面の入力＝今日の日の行・資料不足の日の値を、この形では読まない）。 */
 const NOT_REGISTERED: Record<string, string> = {
   "src/design/format.ts": "差の関数そのもの（signedDiff の正本）。呼ぶ所の側で登録する",
-  "src/dayDetail.ts": "時刻ごとの差（cappedDiff・visibilityDiff）。日の値でなく時間の値",
+  "shared/claims/shownDiff.ts": "見せる差の状態そのもの（pairDiffState）。呼ぶ所の側で登録する",
+  "shared/words/shownDiff.ts": "見せる差の書き方そのもの（diffSaid）。呼ぶ所の側で登録する",
+  "src/shownDiff.ts": "見せる差の入口（shownDiffOf）。呼ぶ所の側で登録する",
   "src/hourCompareRead.ts": "時刻ごとの比べ（HourCompare）の差。時間の値",
   "src/ui/BandTrend.tsx": "時間区分の肌感の差。時間の値から作る",
   "src/claimPeriodWords.ts": "月・年の組の差の文字。集計の入口（aggregateOf・pairDiffOf）が資料不足を外す。今日の範囲は月・年の側の決まり",

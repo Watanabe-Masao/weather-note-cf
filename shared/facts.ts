@@ -4,6 +4,7 @@
 // 日・地点・時刻は、ただの文字や数と区別できる型にする（2026-12-24 再レビュー 必須 3）。線の値（3 など）や状態の名前（"cold" など）は、
 // 型が合わず、作る関数も通らない。型の言い切り（as Clock など）は test/layers の exit.keys が断る。
 import stations from "./stations.json";
+import type { WeatherRow } from "./types";
 
 declare const FACT: unique symbol;
 /** 日本時間の日（YYYY-MM-DD）。作るのは dayOf。 */
@@ -33,7 +34,31 @@ export function clockOf(ms: number): Clock {
 export interface SoFarMax {
   soFar: number | null;
 }
-/** 待っている台風の知らせの 1 行（本番の表 typhoon_notify_log）。number は台風の番号（2632 など）。 */
+/** 1 日の観測の行（worker/src/dailyRecent.ts の表の 1 行）。observed_to は、速報の行に入っているいちばん新しい観測の時刻（気象庁の表の行は null）。 */
+export interface SeenDay {
+  row: WeatherRow;
+  observed_to: Clock | null;
+}
+/** 人が選んだ比べ方（前年の同じ日付・前年の同じ曜日・1日前・1週前・1週後・日付を選ぶ）。 */
+export type CompareMode = "sameDate" | "sameWeekday" | "yesterday" | "lastWeek" | "nextWeek" | "custom";
+/** 選んだ比べ方と、その比べ方での今日の相手の日（無ければ null）。 */
+export interface ChosenCompare {
+  mode: CompareMode;
+  partnerOfToday: Day | null;
+}
+/** 比べる 2 日の行。日が無い・記録が無い・取れないときは null。 */
+export interface DayPair {
+  row: WeatherRow | null;
+  partnerRow: WeatherRow | null;
+}
+/** 片側の日の読み込みの結果（読めた・まだ・取れなかった・持っている範囲の外）。 */
+export type DayState = "ready" | "empty" | "error" | "outside";
+/** 取りに行った 1 日の行と、その結果。読めたのに行が無いのは、記録が無い日。 */
+export interface FetchedDay {
+  row: WeatherRow | null;
+  state: DayState;
+}
+/** 待っている台風の知らせの 1 行（本番の表 typhoon_notify_found）。number は台風の番号（2632 など）。 */
 export interface TyphoonWaiting {
   number: string;
   kind: string;
