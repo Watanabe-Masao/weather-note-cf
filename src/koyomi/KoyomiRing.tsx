@@ -16,7 +16,7 @@ import { solarTimes } from "../../shared/sunTimes";
 import { Button } from "../ui/kit";
 import { SEASON_ARCS, SEASON_VAR } from "./seasonColor";
 import { kouOf, sunLongitude } from "./kou";
-import { koyomiAskOf, NORTH_SOUTH, type KoyomiAsk } from "./koyomiAsk";
+import { koyomiAskOf, NORTH_SOUTH, sentencesOf, type KoyomiAsk } from "./koyomiAsk";
 import { koyomiNow } from "./koyomiNow";
 import { KOU_NOTES, kouNoteOf } from "./kouNotes";
 import { KouRow, KouStory, storiesOf } from "./KouStory";
@@ -170,7 +170,9 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
         </h3>
         {open ? (
           <p className="koyomi-ask-a">
-            {ask.a}
+            {sentencesOf(ask.a).map((t) => (
+              <span key={t}>{t}</span>
+            ))}
             <Button kind="quiet" className="koyomi-ask-back" onClick={back}>
               今日へ戻す
             </Button>

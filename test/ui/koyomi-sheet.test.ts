@@ -28,7 +28,8 @@ describe("暦のページ", () => {
   });
   it("問いを押すと答え（その地点の日の入りがいちばん早い日）。冬至のあとは朝の問い", () => {
     const t = renderPart(KoyomiSheet, at("2026-12-21"), (body) => (body.querySelector(".koyomi-ask-go") as HTMLElement).click());
-    expect(t).toContain("高知で日の入りがいちばん早かったのは 12/5 ごろ。冬至より前に、もう向きが変わっています。");
+    // 答えは一文ごとに行を送る（言葉の途中や 1 語だけの行で折らない。12/24 実機の立春の扉）
+    expect(t).toMatch(/高知で日の入りがいちばん早かったのは 12\/5 ごろ。\s*冬至より前に、もう向きが変わっています。/);
     expect(t).toMatch(/12\/5（土）\s*16 日前/); // 太陽がその日へ動く
     expect(t).toContain("今日へ戻す"); // 答えの横に戻す（見直し 2）
     expect(t).toMatch(/日の入り \d+:\d\d（今日は \d+:\d\d）/); // 根拠の時刻を 2 つ（見直し 3）
@@ -142,7 +143,12 @@ describe("暦のページ", () => {
       createElement(KoyomiPlace.Provider, { value: { station: "47893", placeName: "高知" } }, createElement(SekkiAskPart, { term, today }));
     const go = (body: HTMLElement) => (body.querySelector(".koyomi-door-ask .koyomi-ask-go") as HTMLElement).click();
     // 12/21（大雪）から見た立春は 2027/2/4 の回。前の秋でいちばん近い日は立冬のころ
-    expect(renderPart(Door, at2("立春", "2026-12-21"), go)).toMatch(/1[01]\/\d+、立冬のころです。[\s\S]*高知で数えています。立春のあいだは、暦のトップの輪で確かめられます。/);
+    expect(renderPart(Door, at2("立春", "2026-12-21"), go)).toMatch(/1[01]\/\d+、立冬のころです。[\s\S]*高知で数えています。\s*立春のあいだは、暦のトップの輪で確かめられます。/);
+    // 一文ごとに塊にする：答え 2 文・注 2 文（言葉の途中で割れない。12/24 実機で「確かめら／れます」と割れていた）
+    const spans = renderPart(Door, at2("立春", "2026-12-21"), go, (b) =>
+      [...b.querySelectorAll(".koyomi-door-ask .koyomi-ask-a > span, .koyomi-door-ask .koyomi-ask-a small > span")].map((e) => e.textContent?.replaceAll("\u200B", "")).join("|"),
+    );
+    expect(spans).toMatch(/^1[01]\/\d+、立冬のころです。\|同じくらいの昼を、今度は春へ向かって通ります。\|高知で数えています。\|立春のあいだは、暦のトップの輪で確かめられます。$/);
     // いま続いている節気は、その回。輪で確かめられると言う
     expect(renderPart(Door, at2("冬至", "2026-12-23"), go)).toMatch(/日の出がいちばん遅くなるのは 1\/\d+ ごろ[\s\S]*暦のトップの輪で、太陽を動かして確かめられます。/);
     // 夏至は札幌と那覇の話なので、地点の断りは付けない

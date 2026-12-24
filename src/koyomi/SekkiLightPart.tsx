@@ -21,7 +21,9 @@ export function SekkiLightPart({ term, light }: { term: string; light: SekkiLigh
         </span>
       </figure>
       <section className="koyomi-door-part koyomi-door-light">
-        <h3>{light.head}</h3>
+        <h3>
+          {light.head.split(/(、)/).map((t, i) => (t === "、" ? <span key={i} className="koyomi-halt">、</span> : t))}
+        </h3>
         {light.scene.map((t) => (
           <p key={t}><BookText>{t}</BookText></p>
         ))}
