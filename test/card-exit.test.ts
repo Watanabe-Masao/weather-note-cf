@@ -51,6 +51,18 @@ describe("札の返事に入るのは、言葉の層が作った文だけ", () =
     ]);
     expect(failed).toEqual(["Error: 観測の形が違う", expect.stringMatching(/^TypeError: /)]);
   });
+  it("作れた札から、決まった順・同じ項目は 1 枚・2 枚までで選んで返す（並べた順に依らない）", () => {
+    const of = (id: SaidCard["card"]) => (): SaidCard => ({ card: id, main: say`${1}日`, more: [], basis: [], figure: null });
+    const picked = (...ids: SaidCard["card"][]) => wiresOf(facts, ids.map(of), never).map((c) => c.card);
+    expect(picked("solstice", "maxFlow", "minLow")).toEqual(["minLow", "maxFlow"]);
+    expect(picked("maxFlow", "lastYearMax", "solstice")).toEqual(["lastYearMax", "solstice"]);
+  });
+  it("作れなかった札は、枠も項目も取らない（同じ項目の次の札が出る）", () => {
+    const failed: string[] = [];
+    const bad = () => JSON.parse(`{"card":"lastYearMax","main":"${cold}","more":[],"basis":[],"figure":null}`) as SaidCard;
+    expect(wiresOf(facts, [bad, () => card], (why) => failed.push(why))).toEqual([WIRE]);
+    expect(failed).toEqual([expect.stringMatching(/^TypeError: /)]);
+  });
   it("主文や続きに文字を入れると、型が合わず、偽っても返す前に落ちる", () => {
     // @ts-expect-error 主文がただの文字
     expect(() => wireOf({ ...card, main: cold })).toThrow(TypeError);
