@@ -4,17 +4,16 @@ import { dayValueClaim, type DayBandMiss } from "../shared/claims/day";
 import type { Claim } from "../shared/claims/types";
 import { NO_VALUE } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
-import { LEAP_DAY_TEXT } from "../shared/calendar";
+import type { Said } from "../shared/said";
 import { claimValueText } from "./claimWords";
-import { signedDiff } from "./design/format";
+import { pairedDiffSaid, signedDiff } from "./shownDiff";
 
-/** 組の差の文字：出せなければ NO_VALUE。組が欠けていれば比べた日数を添える。 */
-export function claimDiffText(c: Claim, digits: number): string {
+/** 組の差の言葉：出せなければ null。組が欠けていれば比べた日数を添える。 */
+export function claimDiffText(c: Claim, digits: number): Said | null {
   const { pairA, pairB, pairs, expectedPairs, onlyUsed } = c.conds;
   // 差は確定の値だけ言う（上限・推定・下限の差を確定の差の形で言わない。段3 条件 5。組の差は今は確定か不明だけ）。
-  if (c.value.kind !== "fixed" || pairA == null || pairB == null) return NO_VALUE;
-  const days = pairs != null && expectedPairs != null && pairs < expectedPairs ? `（${pairs}日${onlyUsed?.length ? `と${LEAP_DAY_TEXT}` : ""}で）` : "";
-  return `${signedDiff(pairA, pairB, digits)}${days}`;
+  const diff = c.value.kind === "fixed" ? signedDiff(pairA, pairB, digits) : null;
+  return diff && pairedDiffSaid(diff, pairs != null && expectedPairs != null && pairs < expectedPairs ? { days: pairs, leap: !!onlyUsed?.length } : null);
 }
 
 /** 表の欄の文字：主張が無ければ NO_VALUE。資料不足の「]」は claimValueText が添える（DS-10。12/14 SA-C-04 で入口を 1 つにした）。 */

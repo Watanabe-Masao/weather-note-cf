@@ -2,10 +2,15 @@
 // 12/24 まで、矢印は表の文字（「+2.7」）を読み取って作っていた。前の書き替え方を試験の中に書き、同じ文字になることを見る。
 import { describe, expect, it } from "vitest";
 import { readSaid } from "../../shared/said";
-import { signedDiff } from "../../src/design/format";
+import { formatNumber, roundJma } from "../../shared/numbers";
 import { type DiffSaid, shownDiffOf } from "../../src/shownDiff";
 
 const parts = (d: DiffSaid | null) => d && { signed: readSaid(d.signed), head: readSaid(d.head), bound: d.bound && readSaid(d.bound), arrow: readSaid(d.arrow) };
+/** 前の符号つきの差（12/24 までの src/design/format.ts signedDiff）。今の入口と比べるために、ここに書いて残す。 */
+const signedDiff = (a: number, b: number, digits: number): string => {
+  const d = roundJma(roundJma(a, digits) - roundJma(b, digits), digits);
+  return d === 0 ? `±${formatNumber(0, digits)}` : d > 0 ? `+${formatNumber(d, digits)}` : `−${formatNumber(-d, digits)}`;
+};
 /** 前の決め方（src/dayDetail.ts cappedDiff）。 */
 const cappedBefore = (a: number, b: number, digits: number, cap: number, words: readonly [string, string]): string => {
   if (a < cap && b < cap) return signedDiff(a, b, digits);

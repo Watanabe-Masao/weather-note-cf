@@ -2,7 +2,7 @@
 // 部品は受け取って描くだけ。ここは 12/11 に部品の中から移しただけで、決め方は変えていない。
 import { isInsufficient } from "../shared/availability";
 import type { WeatherRow } from "../shared/types";
-import { signedDiff } from "./design/format";
+import { type DiffSaid, signedDiff, signedDiffRuler } from "./shownDiff";
 
 /** 表の行（系列）が読む行の項目。1日の値を時別から出す系列は、その時別の項目。 */
 const SERIES_FIELD: Record<string, string> = {
@@ -48,13 +48,14 @@ export const cellNeedsWhy = (state: string, text: string, seriesKey: string, for
 
 /**
  * 差の欄（比べる日の列の、対象の日との差）。
- * - text：符号つきの差。作れなければ「—」
+ * - diff：符号つきの差。作れなければ null
+ * - ruler：差の数の長さを測る文字（欄の字の大きさを決める）
  * - apart：両方に値があるが、観測の方法が違う日どうし（2020-02-03 までの目視の視程など）。差を出さずに「比べられない」（11/25 渡辺さん）。
  *   comparable は両方に値があるときだけ呼ぶ（日が無いときは呼ばない）
  */
-export function boardDiffCell(a: number | null, b: number | null, unit: string, comparable: () => boolean, insufficient = false): { text: string; apart: boolean } {
+export function boardDiffCell(a: number | null, b: number | null, unit: string, comparable: () => boolean, insufficient = false): { diff: DiffSaid | null; ruler: string; apart: boolean } {
   // どちらかが資料不足なら差は出さない（DS-10、12/12）。
-  return { text: (insufficient ? "" : signedDiff(a, b, unit)) || "—", apart: !insufficient && a != null && b != null && !comparable() };
+  return { diff: insufficient ? null : signedDiff(a, b, unit), ruler: insufficient ? "" : signedDiffRuler(a, b, unit), apart: !insufficient && a != null && b != null && !comparable() };
 }
 
 /** 比べる表が過去の日の行だけにするか：比べる日が無いか、今日より前（予報の日なら予報だけの行も出す） */

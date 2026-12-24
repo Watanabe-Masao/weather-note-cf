@@ -1,6 +1,6 @@
 // 表の差の欄（全体レビュー B2-08）：組が欠けていれば、その行で比べた日数を添える。
 import { describe, expect, it } from "vitest";
-import { pairCell } from "../../src/ui/MonthReview";
+import { pairCell } from "../support/signedText";
 import { NO_USED } from "../support/pairs";
 
 describe("表の差の欄（B2-08）", () => {

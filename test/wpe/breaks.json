@@ -329,8 +329,8 @@
       "id": "P0-4",
       "kind": "集計：画面が集計の演算を入口を通さず直に使う",
       "file": "src/ui/MonthReview.tsx",
-      "from": "import { type CSSProperties, Fragment, useContext, useEffect, useMemo, useRef, useState } from \"react\";",
-      "to": "import { aggMean } from \"../../shared/wpe/ops/agg\";\nexport const __aggDirect = aggMean;\nimport { type CSSProperties, Fragment, useContext, useEffect, useMemo, useRef, useState } from \"react\";",
+      "from": "import { type CSSProperties, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from \"react\";",
+      "to": "import { aggMean } from \"../../shared/wpe/ops/agg\";\nexport const __aggDirect = aggMean;\nimport { type CSSProperties, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from \"react\";",
       "tests": [
         "test/wpe/agg.test.ts"
       ],
@@ -628,9 +628,9 @@
     {
       "id": "P5c-2c",
       "kind": "組が欠けているのに「N 日で比べて」を添えない",
-      "file": "src/ui/MonthReview.tsx",
-      "from": "${pair && pair.pairs < pair.expected ? `（${pairDaysText(pair)}）` : \"\"}",
-      "to": "",
+      "file": "src/pairDiffRead.ts",
+      "from": "p.pairs < p.expected ? { days: p.pairs, leap: withLeap(p) } : null",
+      "to": "null",
       "tests": [
         "test/data/month-marks.test.ts"
       ],
@@ -673,8 +673,8 @@
       "id": "P5c-2g",
       "kind": "タイルの前年の差を、値と違う桁で出す（雨 100mm に +99.5）",
       "file": "src/ui/MonthReview.tsx",
-      "from": "${pairShown(pair, digits)}",
-      "to": "${pairShown(pair, unit)}",
+      "from": "pairSaid(pair, digits)",
+      "to": "pairSaid(pair, unit)",
       "tests": [
         "test/data/month-marks.test.ts"
       ],
@@ -837,7 +837,7 @@
     {
       "id": "R-B208",
       "kind": "組が欠けた差を、日数を添えずに「±0」と出す",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/pairDiffRead.ts",
       "from": "...(p.pairs < p.expected ? { diffNote: pairDaysText(p) } : {})",
       "to": "...({})",
       "tests": [

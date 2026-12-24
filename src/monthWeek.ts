@@ -6,7 +6,8 @@ import type { AggDay, PairDiff } from "../shared/wpe/publicPeriod";
 import { aggregateOf, pairDiffOf } from "../shared/wpe/publicPeriod";
 import { addDays } from "../shared/dates";
 import { formatLower, formatNumber } from "../shared/numbers";
-import { signedDiff } from "./design/format";
+import type { Said } from "../shared/said";
+import { pairedDiffSaid, signedDiff } from "./shownDiff";
 
 export type WeekMeasure = "max" | "min" | "rainDays" | "rain" | "sun" | "sunnyDays" | "warmNoon";
 
@@ -75,8 +76,11 @@ export const weekText = (x: WeekVal, count: boolean, digits: number): string =>
 /** 値に添える日数：日数は「/5」（分母はその曜日の日の数）。平均・合計は、使えなかった日があれば「（5日中4日）」、降水量はいつも日数。 */
 export const weekDays = (x: WeekVal, count: boolean, rain: boolean): string =>
   lowerZero(x) ? "" : count ? `/${x.expected}` : x.v != null && x.used < x.expected ? `（${x.expected}日中${x.used}日）` : rain ? `（${x.expected}日）` : "";
-/** 差の文字：組でそろえた差。組が欠けたら「（3日で）」。出せなければ「—」。 */
-export const weekDiff = (p: PairDiff | null, digits: number): string => (p ? `${signedDiff(p.a, p.b, digits)}${p.pairs < p.expected ? `（${p.pairs}日で）` : ""}` : "—");
+/** 差の言葉：組でそろえた差。組が欠けたら「（3日で）」。出せなければ null。 */
+export function weekDiff(p: PairDiff | null, digits: number): Said | null {
+  const diff = p && signedDiff(p.a, p.b, digits);
+  return p && diff && pairedDiffSaid(diff, p.pairs < p.expected ? { days: p.pairs, leap: false } : null);
+}
 
 /**
  * まとめた曜日の値の文字（曜日のページの「まとめて比べる」）。日数の項目は日数の割合で、欠けがあれば「少なくとも」

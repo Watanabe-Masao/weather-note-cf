@@ -5,9 +5,9 @@ import { DEFAULT_LAT_LON, nightHour, radiationNightHour, stationLatLon } from ".
 import type { WeatherRow } from "../shared/types";
 import type { DetailMetricId } from "./dayDetail";
 import { VISIBILITY_TOP } from "./dayDetail";
-import { digitsOf, signedDiff } from "./design/format";
+import { digitsOf } from "./design/format";
 import { hourlyExtreme } from "./chartMetrics";
-import { type DiffSaid, shownDiffOf } from "./shownDiff";
+import { type DiffSaid, shownDiffOf, signedDiff } from "./shownDiff";
 
 /** 2 つの値の差。視程は 20（「20 km 以上」）がからむと「…以下・…以上」か、分からない（決まりは値の表と同じ shared/claims/shownDiff.ts） */
 export const hourDiff = (metricId: DetailMetricId, unit: string, x: number | null, y: number | null): DiffSaid | null =>
@@ -27,23 +27,24 @@ export function fewDaysNote(metricId: DetailMetricId, counts: (number | null | u
   return few.length ? `（${Math.min(...few)}日）` : "";
 }
 
-/** 手前との差どうしの差（対象のずれ − 比較のずれ）。視程で 20（以上）がからむと、ずれの差は分からない（空） */
-export function devPairDiff(metricId: DetailMetricId, unit: string, main: number | null, avgMain: number | null, other: number | null, avgOther: number | null): string {
-  if (metricId === "visibility" && [main, avgMain, other, avgOther].some((v) => v != null && v >= VISIBILITY_TOP)) return "";
+/** 手前との差どうしの差（対象のずれ − 比較のずれ）。視程で 20（以上）がからむと、ずれの差は分からない（null） */
+export function devPairDiff(metricId: DetailMetricId, unit: string, main: number | null, avgMain: number | null, other: number | null, avgOther: number | null): DiffSaid | null {
+  if (metricId === "visibility" && [main, avgMain, other, avgOther].some((v) => v != null && v >= VISIBILITY_TOP)) return null;
   const dev = (v: number | null, a: number | null) => (v == null || a == null ? null : v - a);
   return signedDiff(dev(main, avgMain), dev(other, avgOther), unit);
 }
 
 /**
  * 気象庁の予報（3時間ごと）との差の欄。
- * - diff：同じ時刻の予報があり、観測の値がある（予報の時間どうしは比べない）。差が作れなければ「—」
+ * - diff：同じ時刻の予報があり、観測の値がある（予報の時間どうしは比べない）。
  * - why：予報は近い時刻の値（時刻が違う）しか無い。差は出さず、ⓘ で理由を（DS-05）
  * - none：それ以外（観測の値が無い・予報の時間・予報の点が無い）
  */
-export type JmaDiffCell = { kind: "diff"; text: string } | { kind: "why" } | { kind: "none" };
+export type JmaDiffCell = { kind: "diff"; diff: DiffSaid } | { kind: "why" } | { kind: "none" };
 export function jmaDiffCell(p: { observed: number | null; forecastHour: boolean; jmaSame: number | null; jmaNear: string; unit: string }): JmaDiffCell {
   const measured = p.observed != null && !p.forecastHour;
-  if (p.jmaSame != null && measured) return { kind: "diff", text: signedDiff(p.observed, p.jmaSame, p.unit) || "—" };
+  const diff = measured ? signedDiff(p.observed, p.jmaSame, p.unit) : null;
+  if (diff) return { kind: "diff", diff };
   if (p.jmaSame == null && p.jmaNear !== "—" && measured) return { kind: "why" };
   return { kind: "none" };
 }

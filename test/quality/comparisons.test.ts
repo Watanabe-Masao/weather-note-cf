@@ -482,8 +482,8 @@ describe("共通の確かめそのもの（手で書いた例）", () => {
 });
 
 // ---- 見張り：差を作る関数を呼ぶファイルは、登録するか、理由つきで NOT_REGISTERED に載せる ----
-/** 差を作る関数（src/design/format.ts signedDiff、src/ui/chartDiff.ts、src/dayDiff.ts、src/compareBoardRead.ts、shared/claims/shownDiff.ts、shared/insights/words.ts の diff・signed など）。 */
-const DIFF_CALL = /\b(?:signedDiff|diffSentence|boardDiffCell|summaryCells|tableCells|pairDiffState|diffSaid|dayDiffSaid|shownDiffOf|signedText|weekDiff|pairShown)\s*\(/;
+/** 差を作る関数（src/shownDiff.ts signedDiff、src/ui/chartDiff.ts、src/dayDiff.ts、src/compareBoardRead.ts、shared/claims/shownDiff.ts、shared/insights/words.ts の diff・signed など）。 */
+const DIFF_CALL = /\b(?:signedDiff|diffSentence|boardDiffCell|summaryCells|tableCells|pairDiffState|diffSaid|dayDiffSaid|shownDiffOf|signedText|weekDiff|pairSaid|pairRead|claimDiffText)\s*\(/;
 /** shared/insights/words.ts の diff・signed を呼ぶ（その部品を読み込むファイルだけ）。 */
 const WORDS_CALL = /\b(?:diff|signed)\(/;
 const importsWords = (src: string) => /from "(?:\.\/|\.\.\/(?:\.\.\/)?shared\/insights\/)words"/.test(src) && /import \{[^}]*\b(?:diff|signed)\b[^}]*\} from "[^"]*words"/.test(src);
@@ -500,7 +500,6 @@ function files(dir: string): string[] {
 }
 /** まだ登録しない所（手で書いた。どれも差を作る関数を呼ぶが、共通の場面の入力＝今日の日の行・資料不足の日の値を、この形では読まない）。 */
 const NOT_REGISTERED: Record<string, string> = {
-  "src/design/format.ts": "差の関数そのもの（signedDiff の正本）。呼ぶ所の側で登録する",
   "shared/claims/shownDiff.ts": "見せる差の状態そのもの（pairDiffState）。呼ぶ所の側で登録する",
   "shared/words/shownDiff.ts": "見せる差の書き方そのもの（diffSaid）。呼ぶ所の側で登録する",
   "src/shownDiff.ts": "見せる差の入口（shownDiffOf）。呼ぶ所の側で登録する",
@@ -508,7 +507,8 @@ const NOT_REGISTERED: Record<string, string> = {
   "src/ui/BandTrend.tsx": "時間区分の肌感の差。時間の値から作る",
   "src/claimPeriodWords.ts": "月・年の組の差の文字。集計の入口（aggregateOf・pairDiffOf）が資料不足を外す。今日の範囲は月・年の側の決まり",
   "src/monthWeek.ts": "曜日のページの差。集計の入口が資料不足を外す",
-  "src/ui/MonthReview.tsx": "月の振り返りの差（pairShown など）。集計の入口が資料不足を外す",
+  "src/pairDiffRead.ts": "月・年の概要の組の差。集計の入口が資料不足を外す",
+  "src/ui/MonthReview.tsx": "月の振り返りの差（pairSaid など）。集計の入口が資料不足を外す",
 };
 const hits = ["src", "shared", "worker"].flatMap(files).map((p) => p.replace(/\\/g, "/")).filter((p) => callsDiff(readFileSync(p, "utf8")));
 const registered = new Set(REGISTRY.flatMap((r) => r.files));

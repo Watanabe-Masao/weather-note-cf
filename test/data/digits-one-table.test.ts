@@ -4,8 +4,8 @@
 // 期待値は固定の答え（関数から作らない）。
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { boardDiffCell } from "../../src/compareBoardRead";
-import { digitsOf, signedDiff } from "../../src/design/format";
+import { boardDiffCell, signedDiff } from "../support/signedText";
+import { digitsOf } from "../../src/design/format";
 import { summaryCells } from "../support/diffText";
 
 describe("桁の表（量の定義の桁）", () => {

@@ -437,6 +437,8 @@ export interface ReadoutRow {
   diffNote?: string;
   /** Words, not numbers (明るさ, 空): smaller, and may take two lines rather than run into the next column. */
   text?: boolean;
+  /** a・b が部品で描いた数のとき（差の書き方など）：文字の数と同じに、単位を付けて数の形で描く。 */
+  number?: boolean;
 }
 
 /**
@@ -479,7 +481,7 @@ export function GraphReadout({
       <div className={live ? "readout-card ro-strip live" : "readout-card ro-strip"} aria-live="polite">
         <b className="ro-title">{title}</b>
         {rows.map((r) => {
-          const u = r.text || (r.a != null && typeof r.a === "object") ? "" : (r.unit ?? unit);
+          const u = r.text || (r.a != null && typeof r.a === "object" && !r.number) ? "" : (r.unit ?? unit);
           return (
             <span key={r.key} className={r.text ? "ro-cell ro-cell-text" : "ro-cell"}>
               <small className="ro-label">
@@ -500,8 +502,8 @@ export function GraphReadout({
   // 2日を比べるとき（2026-11-18）：列の頭は日付だけの1行（対象・比較の言葉は読み上げで）。
   const line = (r: ReadoutRow) => {
     const words = (v: ReactNode) => (r.text && typeof v === "string" ? <span className="ro-words">{phraseBreak(v)}</span> : v);
-    const u = r.text || (r.a != null && typeof r.a === "object") ? "" : (r.unit ?? unit);
-    const kind = (v: ReactNode) => (typeof v === "string" || typeof v === "number" ? "" : " ro-icon");
+    const u = r.text || (r.a != null && typeof r.a === "object" && !r.number) ? "" : (r.unit ?? unit);
+    const kind = (v: ReactNode) => (r.number || typeof v === "string" || typeof v === "number" ? "" : " ro-icon");
     return (
       <Fragment key={r.key}>
         <span className={r.text ? "ro-label ro-text-label" : "ro-label"}>

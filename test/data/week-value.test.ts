@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import type { AggDay } from "../../shared/wpe/publicPeriod";
 import { insufficient, row } from "../support/weather";
-import { weekDays, weekDiff, weekPair, weekText, weekValue } from "../../src/monthWeek";
+import { weekDays, weekPair, weekText, weekValue } from "../../src/monthWeek";
+import { weekDiff } from "../support/signedText";
 
 const S = "47893";
 const FETCHED = Date.parse("2026-12-01T00:00:00Z");

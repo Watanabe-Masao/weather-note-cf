@@ -8,7 +8,7 @@ import { planOf } from "../../shared/claims/plan";
 import type { Claim } from "../../shared/claims/types";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import type { WeatherRow } from "../../shared/types";
-import { claimDiffText } from "../../src/claimPeriodWords";
+import { claimDiffText } from "../support/signedText";
 import { pairsOf, statsOf } from "../../src/ui/MonthReview";
 import { FIXED, storeWith, VARIABLE } from "../support/store";
 import { MONTH_DAYS, monthRows, STATION } from "../support/stage2Examples";

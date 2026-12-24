@@ -13,7 +13,9 @@ import { dayTone } from "../../shared/holidays";
 import type { WeatherStore } from "../data/store";
 import { feelOn } from "../feelSeason";
 import { BAND_LINES, BAND_MARKS, lineLook, RADIUS } from "../design/tokens";
-import { niceTicks, signedDiff, tickLabel, monthDay, dateLabel } from "../design/format";
+import { signedDiff } from "../shownDiff";
+import { signedDiffText } from "./DiffText";
+import { niceTicks, tickLabel, monthDay, dateLabel } from "../design/format";
 import { Chip, ForecastHatch, GraphReadout, GuideLines, Mark, MarkIcon, LineSample, LevelScale } from "./kit";
 import { FeelContext, levelRanges } from "./FeelBar";
 import { DRUM_BUFFER, drumOffsets, useDayDrum } from "./useDayDrum";
@@ -126,7 +128,7 @@ export function BandTrend({ store, station, target, partner, onStep }: Props) {
         rows={chosen.map((i) => {
           const a = mine[shownDay]?.[i]?.feel ?? null;
           const b = theirs[shownDay]?.[i]?.feel ?? null;
-          return { key: PARTS[i].id, label: PARTS[i].label, mark: BAND_MARKS[i], color: BAND_COLORS[i], a: fmt(a), b: fmt(b), diff: signedDiff(a, b, 0) };
+          return { key: PARTS[i].id, label: PARTS[i].label, mark: BAND_MARKS[i], color: BAND_COLORS[i], a: fmt(a), b: fmt(b), diff: signedDiffText(signedDiff(a, b, 0)) };
         })}
       />
       <div ref={drumRef} className="drum-pane">

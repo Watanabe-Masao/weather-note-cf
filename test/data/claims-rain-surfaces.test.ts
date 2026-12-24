@@ -7,7 +7,7 @@ import { monthRainClaims } from "../../shared/claims/period";
 import { planOf } from "../../shared/claims/plan";
 import type { Claim } from "../../shared/claims/types";
 import { sameWeekdayBack } from "../../shared/prevYear";
-import { claimDiffText } from "../../src/claimPeriodWords";
+import { claimDiffText } from "../support/signedText";
 import { reviewWireOf } from "../../src/monthWire";
 import { pairsOf, statsOf, Tile } from "../../src/ui/MonthReview";
 import { renderPart } from "../support/renderPart";

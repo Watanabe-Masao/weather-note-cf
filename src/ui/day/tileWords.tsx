@@ -11,7 +11,7 @@ import { claimUnitInText, claimValueText } from "../../claimWords";
 import { SaidText } from "../SaidText";
 
 export { dayStormOf, sunShareOf } from "../../../shared/claims/dayTile";
-export { rowHeadOf } from "../../../shared/claims/dayTile";
+export { headPairOf, rowHeadOf } from "../../../shared/claims/dayTile";
 export { headNoteSaid, headPairSaid, inMonthSpanSaid, mainWindSaid, monthSpanSaid, stormSaid, sunShareSaid, tempHeadSaid, visibilityMinSaid } from "../../../shared/words/dayTile";
 
 /** 丸めた最小と最大が同じなら 1 つだけ（R-07：「1015〜1015」と言わない）。 */

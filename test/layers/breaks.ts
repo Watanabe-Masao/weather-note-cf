@@ -1804,6 +1804,38 @@ export const BREAKS: readonly Break[] = [
     rules: ["exit.keys"],
     edits: [{ file: "src/ui/todayAnswer/PairCards.tsx", after: "\nimport { readSaid } from \"../../../shared/said\";\nexport const zz = (c: PairCardSaid) => (/高い/.test(readSaid(c.full)) ? \"↑\" : \"↓\");\n" }],
   },
+  {
+    id: "H08",
+    how: "画面：差の符号を自分で付ける",
+    rules: ["screen.sign"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (d: number) => `${d > 0 ? \"+\" : \"−\"}${d}`;\n" },
+    ],
+  },
+  {
+    id: "H09",
+    how: "画面：矢印を文字の番号で書く",
+    rules: ["screen.sign"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (d: number) => `\\u2191 ${d}`;\n" },
+    ],
+  },
+  {
+    id: "H10",
+    how: "画面：矢印の後ろに値を差し込む",
+    rules: ["screen.sign"],
+    edits: [
+      { file: "src/ui/todayAnswer/sunCards.tsx", after: "\nexport const Zz = (p: { up: boolean }) => <b>{p.up ? \"▲\" : \"▼\"}</b>;\n" },
+    ],
+  },
+  {
+    id: "H08c",
+    how: "画面の共通の部品：数の部品に、差の符号の書き方を戻す",
+    rules: ["screen.sign"],
+    edits: [
+      { file: "src/design/format.ts", after: "\nexport const zz = (d: number) => (d === 0 ? \"±0\" : d > 0 ? `+${d}` : `−${-d}`);\n" },
+    ],
+  },
 ];
 
 /** 決まりを守った変更（見張りが鳴りすぎないかを見る）。どの決まりにも新しい違反を出さないこと。 */
@@ -1872,6 +1904,13 @@ export const SAFE: readonly Omit<Break, "rules">[] = [
     how: "重さに新しい段の名前を足す（状態の答えを 1 つ受け取り、線は表から読む）",
     edits: [
       { file: "shared/weight/zzSafe.ts", create: "import type { UsualTempClaim } from \"../claims/usualTemp\";\nimport { WEIGHT_LINES } from \"./lines\";\ntype Ok = Extract<UsualTempClaim, { kind: \"ok\" }>;\nexport interface ZzWeight {\n  high: boolean;\n}\nexport const zzSafe = (i: Ok): ZzWeight => ({ high: i.answer.step >= WEIGHT_LINES[\"usual.cardStep\"].value.step });\n" },
+    ],
+  },
+  {
+    id: "S11",
+    how: "画面に、上限の印（20+）と日付の区切りを書く（符号ではない）",
+    edits: [
+      { file: "src/ui/todayAnswer/sunCards.tsx", after: "\nexport const zzCap = (n: number, m: number) => [`${n}+`, `${n}-${m}`];\n" },
     ],
   },
 ];

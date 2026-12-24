@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signedDiff } from "../../src/design/format";
+import { signedDiff } from "../support/signedText";
 
 describe("差は表示している値どうし (#151)", () => {
   it("rounds each value first, so the numbers on screen add up", () => {

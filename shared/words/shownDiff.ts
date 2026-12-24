@@ -52,3 +52,8 @@ export const minutesDiffSaid = (d: ShownDiff): Said | null =>
 export const spanDiffSaid = (diff: DiffSaid): Said => say`幅 ${diff.signed}`;
 /** ちょうどよい範囲の中か外か（「範囲内」「外 +1.2」）。外なら、いちばん近い端からの差（作れなければ null）を渡す。 */
 export const comfortPlaceSaid = (place: "inside" | DiffSaid | null): Said => (place === "inside" ? say`範囲内` : place ? say`外 ${place.signed}` : say`外 —`);
+/** 日をそろえて比べた差。両側に値のある日が欠けたときだけ、比べた日数を添える（「+10.0（27日で）」「+10.0（364日と2/29で）」）。 */
+export const pairedDiffSaid = (diff: DiffSaid, short: { days: number; leap: boolean } | null): Said =>
+  short === null ? diff.signed : short.leap ? say`${diff.signed}（${short.days}日と2/29で）` : say`${diff.signed}（${short.days}日で）`;
+/** 割合どうしの差（「+12%」）。 */
+export const shareDiffSaid = (diff: DiffSaid): Said => say`${diff.signed}%`;

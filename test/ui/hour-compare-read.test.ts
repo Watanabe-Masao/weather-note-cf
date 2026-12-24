@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { averageWord, devPairDiff, fewDaysNote, hourValueWhy, jmaDiffCell, jmaSameHour } from "../../src/hourCompareRead";
+import { averageWord, fewDaysNote, hourValueWhy, jmaSameHour } from "../../src/hourCompareRead";
+import { devPairDiff, jmaDiffCell } from "../support/signedText";
 import { hourDiff, pairDiff } from "../support/diffText";
 import { row } from "../support/weather";
 

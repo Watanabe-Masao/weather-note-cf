@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../../src/data/store";
-import { cmpOf, diffDays, overTag, PairNote, pairShown, pairsOf, shownOf, statsOf, Tile } from "../../src/ui/MonthReview";
+import { cmpOf, diffDays, overTag, PairNote, pairsOf, shownOf, statsOf, Tile } from "../../src/ui/MonthReview";
+import { pairShown } from "../support/signedText";
 
 const days = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
 const row = (d: string, o: Partial<WeatherRow> = {}) => ({ date: d, n: +d.slice(8), type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 15, max: 20, min: 10, rain: 2, sun: 5, ...o }) as WeatherRow;
@@ -64,7 +65,7 @@ describe("前年との差は組でそろえて（P5c-2、集計の契約 Q8）",
     const st = both(["2026-11-12", "2026-11-13", "2026-11-14"], [], () => ({ rain: 3 }));
     const p = pairsOf(st, "47893", days, prev);
     expect(p.rain).toMatchObject({ a: 81, b: 54, d: 27, pairs: 27, expected: 30 });
-    expect([pairShown(p.rain, "mm"), pairShown(p.rainDays, 0)]).toEqual(["+27.0", "±0"]);
+    expect([pairShown(p.rain, "mm"), pairShown(p.rainDays, 0)]).toEqual(["+27.0（27日で）", "±0（27日で）"]);
   });
   it("欠けた組が 10% を超えたら差は「—」", () => {
     const p = pairsOf(both(["2026-11-01", "2026-11-02"], ["2025-11-20", "2025-11-21"]), "47893", days, prev);

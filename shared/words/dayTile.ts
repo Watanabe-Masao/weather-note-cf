@@ -1,5 +1,5 @@
 // 言葉：1 日の概要の札の見出しと根拠の行。状態（shared/claims/dayTile.ts）の名前から選ぶだけで、数えない・比べない。
-import type { DayRainSeen, DayStorm, MainWind, TempHead } from "../claims/dayTile";
+import type { DayRainSeen, HeadPair, DayStorm, MainWind, TempHead } from "../claims/dayTile";
 import { type Said, say, sayNumber } from "../said";
 import { windDirNameOf } from "../wordNames";
 
@@ -16,12 +16,10 @@ export const headNoteSaid = (head: TempHead, note: Said): Said => say`${tempHead
  * 1 行に畳んだまとめの、2 つの値の見出し。そろって「ここまで」なら 1 回だけ言う（「ここまでの 最高/最低」）。
  * そろって「見込み」のときの切れ目（「最 高の見込み/低の見込み」）は前からの形のまま（2026-12-24 に見つけた。直すかは渡辺さんに聞いてから）。
  */
-export function headPairSaid(a: TempHead, b: TempHead): Said {
-  if (a.key === "max" && b.key === "min" && a.as === b.as) {
-    if (a.as === "soFar") return say`ここまでの 最高/最低`;
-    if (a.as === "outlook") return say`最 高の見込み/低の見込み`;
-  }
-  return say`${tempHeadSaid(a)}/${tempHeadSaid(b)}`;
+export function headPairSaid(p: HeadPair): Said {
+  if (p.as === "soFar") return say`ここまでの 最高/最低`;
+  if (p.as === "outlook") return say`最 高の見込み/低の見込み`;
+  return say`${tempHeadSaid(p.first)}/${tempHeadSaid(p.second)}`;
 }
 
 /** この 1 か月の最低〜最高（表示の桁、全体レビュー D-07）。 */
