@@ -3,14 +3,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
-import { type SeasonNormals, seasonNormalsOf, seasonTempClaimOf } from "../../shared/claims/seasonTemp";
+import { feelOf, type SeasonNormals, seasonNormalsOf, seasonTempClaimOf, thirdOf } from "../../shared/claims/seasonTemp";
 import type { Claim } from "../../shared/claims/types";
 import { NORMAL_SPREAD } from "../../shared/normalSpread";
 import { seasonOf } from "../../shared/seasonCalendar";
 import { WEIGHT_LINES } from "../../shared/weight/lines";
 import { seasonWeightOf } from "../../shared/weight/seasonTemp";
 import { judgeWord, sayOneOf } from "../../shared/words/rule";
-import { feelOf, junOf, likeOf, SEASON_TEMP_BY_ID, SEASON_TEMP_MAIN, SEASON_TEMP_WORDS, type SeasonTempInput } from "../../shared/words/seasonTemp";
+import { junOf, SEASON_TEMP_BY_ID, SEASON_TEMP_MAIN, SEASON_TEMP_WORDS, type SeasonTempInput } from "../../shared/words/seasonTemp";
 
 const ST = "47893";
 const kochi = seasonNormalsOf(ST, "1991〜2020", readFileSync("research/standing-normal/data/kochi_normals_1991-2020.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(",")).map(([md, , max]) => ({ md: md!, max: Number(max) })))!;
@@ -75,8 +75,8 @@ describe("一言（高知の本物の平年）", () => {
     expect([spring.pickRule, spring.picked]).toEqual(["nearest", spring.chosen]);
   });
   it("感じの言葉の組：暖かい側は夏だけ暑さ、寒い側は冬だけ寒さ、起きない組は null", () => {
-    expect([feelOf("warm", "春"), feelOf("warm", "夏"), feelOf("warm", "秋"), feelOf("warm", "冬")]).toEqual(["暖かさ", "暑さ", "暖かさ", null]);
-    expect([feelOf("cold", "春"), feelOf("cold", "夏"), feelOf("cold", "秋"), feelOf("cold", "冬")]).toEqual(["涼しさ", null, "涼しさ", "寒さ"]);
+    expect([feelOf("warm", "春"), feelOf("warm", "夏"), feelOf("warm", "秋"), feelOf("warm", "冬")]).toEqual(["warm", "hot", "warm", null]);
+    expect([feelOf("cold", "春"), feelOf("cold", "夏"), feelOf("cold", "秋"), feelOf("cold", "冬")]).toEqual(["cool", null, "cool", "cold"]);
   });
   // 1 年の毎日（3 日おき）× 27 通りの値を回す網羅の試験（手元で約 2 秒、CI で 5 秒を越えた日があった。上限は vitest.config.ts の 1 か所、#1179）。
   // 同じ (日, 値) の入力を 2 回作っていたのを 1 回にした（確かめることは前と同じ）。
@@ -92,7 +92,7 @@ describe("一言（高知の本物の平年）", () => {
         }
         if (!i.picked || Math.abs(i.step) < 2) continue;
         const target = seasonOfName(i.picked.rep);
-        const l = likeOf(i);
+        const l = i.now.like;
         if (target !== seasonOfName(i.today)) expect(feelOf(i.step > 0 ? "warm" : "cold", target), `${i.today} ${v}`).not.toBeNull();
         if (l) {
           expect(l.season).not.toBe(seasonOfName(i.today));
@@ -127,7 +127,7 @@ describe("作った線での境目", () => {
     expect(SEASON_TEMP_WORDS.map((w) => w.id)).toEqual(["season.max.like", "season.max.match", "season.max.match.soFar"]);
   });
   it("旬の境目（10・11・20・21 日）", () => {
-    expect(["2026-11-10", "2026-11-11", "2026-11-20", "2026-11-21"].map(junOf)).toEqual(["11月上旬", "11月中旬", "11月中旬", "11月下旬"]);
+    expect(["2026-11-10", "2026-11-11", "2026-11-20", "2026-11-21"].map((date) => junOf({ date, third: thirdOf(date) }))).toEqual(["11月上旬", "11月中旬", "11月中旬", "11月下旬"]);
   });
   it("T-ST18 読み上げだけでも確定・予報・ここまでが分かる（文の頭と終わりが違う）", () => {
     const t = ["fixed", "forecast", "lower"].map((k) => text(input("2026-12-19", 18, k === "forecast" ? { g: "forecast" } : k === "lower" ? { kind: "lower" } : {})));

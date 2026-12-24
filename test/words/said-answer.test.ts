@@ -2,6 +2,7 @@
 // 型の守りは @ts-expect-error で確かめる（守りがゆるむと tsc -b がこの行で落ちる）。実行時の守りは expect で確かめる。
 import { describe, expect, it } from "vitest";
 import { readSaid, say, sayClock, sayDate, sayForm, sayNumber } from "../../shared/said";
+import { thirdOf } from "../../shared/claims/seasonTemp";
 import { junOf, SEASON_TEMP_BY_ID } from "../../shared/words/seasonTemp";
 import { sayOneOf, type WordRule } from "../../shared/words/rule";
 import { wireOf } from "../../worker/src/cardDoor";
@@ -48,8 +49,9 @@ describe("旬：文に差し込む形と、図と根拠の行の形が同じ", (
     const bind = SEASON_TEMP_BY_ID.get("season.max.match")!.bind;
     for (let t = Date.UTC(2024, 0, 1); t < Date.UTC(2025, 0, 1); t += 864e5) {
       const rep = new Date(t).toISOString().slice(0, 10);
-      const slots = bind({ picked: { rep }, today: rep, step: 1 } as never, { baseDate: rep });
-      expect(readSaid(sayForm("{jun}", slots))).toBe(junOf(rep));
+      const pick = { date: rep, third: thirdOf(rep) };
+      const slots = bind({ now: { pick, like: null } } as never, { baseDate: rep });
+      expect(readSaid(sayForm("{jun}", slots))).toBe(junOf(pick));
     }
   });
 });
