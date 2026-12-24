@@ -89,7 +89,7 @@ export function pairInsights(x: PairInput): Insight[] {
 
   // 前後7日（前は「週で見ると」）：表の7日どうしの最高の差。
   // どちらかの日が資料不足（「]」、DS-10）か 0 時の締めの前の速報（下限、S2）なら、その日は数えない（値のある日の数にも入れない）。
-  // この先 3 日の答え（src/aheadAnswer.ts direction）と同じ決まり（保守 12/20 ⚠3）。前は値があれば高い・低いに数えていた。
+  // この先 3 日の答え（shared/claims/ahead.ts）と同じ決まり（保守 12/20 ⚠3）。前は値があれば高い・低いに数えていた。
   const usable = (r: PairInput["targetWeek"][number]) => !isInsufficient(r, "max") && !closingPending(r, "max");
   const ds: number[] = [];
   for (let i = 0; i < 7; i++) {

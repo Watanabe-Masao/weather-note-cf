@@ -109,7 +109,7 @@ export const OUTSIDE: readonly Outside[] = [
   { at: "shared/insights/month.ts#dayMonth", label: "この 1 か月の中の順位・前の日からの下がり幅の順位", kinds: ["rank", "diff"], els: ["temp"], role: "copy", to: "standing.rank@3・day.delta@1" },
   { at: "src/monthReport.ts#standoutsOf", label: "月の中で目立った日（前の日との差）", kinds: ["diff", "rank"], els: ["temp"], role: "copy", to: "day.delta@1" },
   { at: "src/ui/chartDiff.ts#summaryCells", label: "項目ごとの比べた日との差", kinds: ["diff"], els: ["temp", "rain", "sun", "air"], role: "copy", to: "未定" },
-  { at: "src/aheadAnswer.ts#aheadAnswer", label: "この先の日の向きの数え（高い日・低い日）", kinds: ["count", "diff"], els: ["temp"], role: "copy", to: "未定" },
+  { at: "shared/claims/ahead.ts#aheadState", label: "この先の日の向きの数え（高い日・低い日）", kinds: ["count", "diff"], els: ["temp"], role: "copy", to: "未定" },
   { at: "src/daySummaryLines.ts#summaryLines", label: "1 日のまとめの文（雨・風の出来事）", kinds: ["event"], els: ["rain", "air"], role: "copy", to: "series.features@4" },
   { at: "src/ui/MonthReview.tsx#MonthReview", label: "嵐の日の数え（月の概要、shared/storm.ts stormDays。冬日・夏日・晴れの日は 12/20 に agg.count@2 へ寄せた。予報の行は 12/21 から数えない）", kinds: ["count"], els: ["air"], role: "copy", to: "agg.count@2" },
   { at: "src/ui/MonthReview.tsx#MonthReport", label: "寒暖差 10℃ 以上の日の数え（月のレポート。日の寒暖差の変数 day.range が無い）", kinds: ["count"], els: ["temp"], role: "copy", to: "未定（day.range の定義：最高と最低の日・時間帯・品質・出どころがそろうことを先に）" },

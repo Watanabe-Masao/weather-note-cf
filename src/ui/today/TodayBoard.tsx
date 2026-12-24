@@ -19,7 +19,7 @@ import { hourSeries } from "../../dayDetail";
 import { DATA } from "../../design/tokens";
 import { digitsOf, num, UNIT } from "../../design/format";
 import { dayFigure } from "../../sourceTag";
-import { aheadVsName, todayAnswer, todayVs } from "../../todayAnswer";
+import { todayAnswer, todayVs } from "../../todayAnswer";
 import { summaryCells } from "../chartDiff";
 import { kindLabel } from "../CompareBoard";
 import { arrowDiff } from "../CompareSummary";
@@ -29,6 +29,7 @@ import { AmountPair, FlowFigure, PositionFigure, RangeFigure, ShareRing, withBan
 import { niceScale } from "../figures/scale";
 import { Badge, type Kind } from "../kit";
 import { restTempFor } from "../restTemp";
+import { SaidText } from "../SaidText";
 import { answerTile, axisOf, headlineOf, tileValue, type Tile } from "../todayAnswer/tiles";
 import "./todayBoard.css";
 
@@ -123,8 +124,7 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
     return lo == null || hi == null ? null : { lo, hi, on: d === today };
   });
   const rangeRule = ruled(axisOf(range.flatMap((d) => (d ? [d.lo, d.hi] : [])), 1), 4, 2);
-  const aheadName = aheadVsName(today, mode, prev);
-  const ahead = aheadAnswer(pairs.map((p) => ({ a: store.getDay(station, p.day), b: p.partner ? store.getDay(station, p.partner) : null })), aheadName);
+  const ahead = aheadAnswer(today, pairs.map((p) => ({ a: store.getDay(station, p.day), b: p.partner ? store.getDay(station, p.partner) : null })), mode, prev);
 
   return (
     <div className="today-board" aria-busy={ans.loading ? true : undefined}>
@@ -139,7 +139,7 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
           {dayCard("humidity", "湿度", UNIT.percent, DATA.humidity, (x, y) => <ShareRing size="m" color={DATA.humidity} share={x == null ? null : x / 100} compare={y == null ? null : y / 100} label="平均湿度" />, "1日の平均")}
         </>
       )}
-      {rangeRule && <FactCard wide tone={DATA.hot} label="前後 3 日の気温" answer={ahead.line ?? "この先の予報を読み込んでいます"} figure={<RangeFigure size="l" color={DATA.hot} scale={rangeRule.scale} ticks={rangeRule.ticks} days={range} start="3日前" end="3日後" label="3 日前から 3 日後の最低と最高" />} basis="棒＝その日の最低〜最高" note="色＝今日" />}
+      {rangeRule && <FactCard wide tone={DATA.hot} label="前後 3 日の気温" answer={ahead ? <SaidText said={ahead} /> : "この先の予報を読み込んでいます"} figure={<RangeFigure size="l" color={DATA.hot} scale={rangeRule.scale} ticks={rangeRule.ticks} days={range} start="3日前" end="3日後" label="3 日前から 3 日後の最低と最高" />} basis="棒＝その日の最低〜最高" note="色＝今日" />}
     </div>
   );
 }

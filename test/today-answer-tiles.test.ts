@@ -1,13 +1,12 @@
 // 今日の答えの見た目（矢印の 3 枠、12/18 渡辺さん 案 B、src/ui/todayAnswer/tiles.ts）：枠は文の言い換えで、意味を変えない。
-// 文を作る所（todayAnswer・diffSentence・aheadAnswer）が出しうる形を全部作って、枠が文と同じことを言うかを見る：
+// 文を作る所（todayAnswer・diffSentence）が出しうる形を全部作って、枠が文と同じことを言うかを見る：
 // 向き（高い・多い ↔ ↑、低い・少ない ↔ ↓、どちらも ↔ ＝）、数、見込みの有無、主語（今日ここまで）、添え書き、差を出せないわけ。
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../shared/types";
-import { aheadAnswer, aheadPairs } from "../src/aheadAnswer";
 import { overlayObserved } from "../src/data/observed";
 import { todayAnswer } from "../src/todayAnswer";
 import { diffSentence } from "../src/ui/chartDiff";
-import { aheadDays, answerTile, headlineOf, pairLayout, tileValue } from "../src/ui/todayAnswer/tiles";
+import { answerTile, headlineOf, pairLayout, tileValue } from "../src/ui/todayAnswer/tiles";
 import { day, STATION } from "./support/stage2Examples";
 
 const T = "2026-11-10";
@@ -76,45 +75,6 @@ describe("今日の答えの枠：文と同じことを言う", () => {
   });
   it("読み取れない形の文は枠にしない（文のまま出す。言い換えを推測しない）", () => {
     expect(answerTile("最高は前年とほぼ同じ")).toBeNull();
-  });
-});
-
-describe("この先 3 日の印：文と同じ数を言う", () => {
-  const days = (fc: (number | null)[], pv: (number | null)[]) =>
-    aheadPairs(T).map((p, i) => ({ a: ready(fc[i] == null ? null : day(p.day, "forecast", fc[i]!, 5, 0)), b: ready(pv[i] == null ? null : day(p.partner!, "actual", pv[i]!, 5, 0)) }));
-  const cases: [(number | null)[], (number | null)[]][] = [
-    [[20, 18, 15], [18, 16, 17]],
-    [[20, 18, 15], [18, 18, 17]],
-    [[20, 21, 22], [18, 16, 17]],
-    [[20, 18, 15], [18, null, 17]],
-    [[16, 16, 16], [16, 16, 16]],
-    [[null, 18, 15], [18, null, 17]],
-  ];
-  it("日ごとの矢印を数えると、文の向きごとの日の数・比べられた日の数と同じ（0 日の向きは文にも並びにも出ない）", () => {
-    for (const [fc, pv] of cases) {
-      const a = aheadAnswer(days(fc, pv));
-      const d = aheadDays(a.dirs)!;
-      const line = a.line!;
-      for (const w of ["高い", "同じ", "低い"]) {
-        const n = d.filter((x) => x.word === w).length;
-        const said = line.includes(`日とも`) && new RegExp(`より${w}|と${w}見込み`).test(line) ? d.filter((x) => x.word !== "―").length : Number(new RegExp(`${w}日が(\\d)日`).exec(line)?.[1] ?? (new RegExp(`より${w}|と${w}見込み`).test(line) ? 1 : 0));
-        expect([line, w, n]).toEqual([line, w, said]);
-      }
-      const k = /比べられた(\d)日/.exec(line)?.[1];
-      expect([line, d.filter((x) => x.word !== "―").length]).toEqual([line, k ? Number(k) : 3]);
-    }
-  });
-  it("明日・あさって・しあさっての順。比べられない日は「―」で矢印なし", () => {
-    const d = aheadDays(aheadAnswer(days([20, 18, 15], [18, null, 17])).dirs)!;
-    expect(d).toEqual([
-      { name: "明日", arrow: "↑", word: "高い" },
-      { name: "あさって", arrow: "", word: "―" },
-      { name: "しあさって", arrow: "↓", word: "低い" },
-    ]);
-  });
-  it("比べられた日が無い・読み込み中は並びにしない（文のまま）", () => {
-    expect(aheadDays(aheadAnswer(days([null, null, null], [1, 2, 3])).dirs)).toBeNull();
-    expect(aheadDays(undefined)).toBeNull();
   });
 });
 
