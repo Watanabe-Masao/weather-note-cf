@@ -1778,7 +1778,7 @@
      "id": "C24-a",
      "why": "まとめの行の見出しで今日ここまでを言わない（前の形「最高」）",
      "file": "src/ui/CompareSummary.tsx",
-     "find": "r(\"max\", \"temp\", lead(\"max\", \"最高\").label,",
+     "find": "r(\"max\", \"temp\", lead(\"max\").head,",
      "replace": "r(\"max\", \"temp\", \"最高\",",
      "catch": [
       {
@@ -1793,7 +1793,7 @@
      "id": "C24-b",
      "why": "まとめで、向きが決まらないのに添え書きを出さない",
      "file": "src/ui/CompareSummary.tsx",
-     "find": "? lead(r.key, r.label).note : null;",
+     "find": "? lead(r.key) : null;",
      "replace": "? null : null;",
      "catch": [
       {

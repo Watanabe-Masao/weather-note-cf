@@ -44,3 +44,11 @@ export function diffSaid(d: ShownDiff, scale: DiffScale): DiffSaid | null {
     }
   }
 }
+
+/** 時刻の差（分）：「+7分」「−3分」「±0」。差を書かないときは null。 */
+export const minutesDiffSaid = (d: ShownDiff): Said | null =>
+  d.kind === "same" ? say`±0` : d.kind === "differs" ? (d.way === "more" ? say`+${sayNumber(d.by, 0)}分` : say`−${sayNumber(d.by, 0)}分`) : null;
+/** 幅どうしの差（「幅 +0.4」）。 */
+export const spanDiffSaid = (diff: DiffSaid): Said => say`幅 ${diff.signed}`;
+/** ちょうどよい範囲の中か外か（「範囲内」「外 +1.2」）。外なら、いちばん近い端からの差（作れなければ null）を渡す。 */
+export const comfortPlaceSaid = (place: "inside" | DiffSaid | null): Said => (place === "inside" ? say`範囲内` : place ? say`外 ${place.signed}` : say`外 —`);

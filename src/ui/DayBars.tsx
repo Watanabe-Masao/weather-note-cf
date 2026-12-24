@@ -11,16 +11,15 @@ import { restTempFor } from "./restTemp";
 import { num } from "../design/format";
 import { DATA } from "../design/tokens";
 import { isInsufficient } from "../../shared/availability";
-import { dayScope, restNote } from "../dayDiff";
+import { dayScope, restNote, soFarValueSaid } from "../dayDiff";
+import { shownDiffOf } from "../shownDiff";
+import { signedDiffText } from "./DiffText";
 import { SaidText } from "./SaidText";
 
 export type Item = "temp" | "rain" | "sun" | "wind" | "humidity" | "pressure" | "air";
 export type TempKey = "max" | "min" | "temp";
 export type Who = "prev" | "week" | "next";
 export const OFFSET: Record<Who, number> = { prev: -1, week: -7, next: 1 };
-
-/** 差の書き方：+3.0 ／ −1.2 ／ ±0.0（丸めた値どうしの差）。 */
-const signedText = (d: number, digits = 1) => `${d > 0 ? "+" : d < 0 ? "−" : "±"}${formatNumber(Math.abs(d), digits)}`;
 
 /** 日の値の棒と差の棒（気温の最低・平均、src/ui/nearBars/DayDiffBars.tsx）が読む、日ごとの値（先週・昨日・この日・明日の順）。 */
 export interface DayBarsInput {
@@ -102,7 +101,7 @@ export function DayBars(props: DayBarsInput & { color: string }) {
       <figcaption className="ds-note">
         日の値（色の数は この日 − その日）
         {fit ? "・目盛りは0からではない" : ""}
-        {note && <>・今日ここまでの値は、<SaidText said={note} /></>}
+        {note && <>・<SaidText said={soFarValueSaid(note)} /></>}
       </figcaption>
       <svg viewBox={`0 0 ${BW} 98`} className="dg-chart" role="img" aria-label={bars.map((b) => `${b.name} ${b.v == null ? "値なし" : `${b.v}${insOf(b.w) ? "]" : ""}`}`).join("、")}>
         <defs>
@@ -130,7 +129,7 @@ export function DayBars(props: DayBarsInput & { color: string }) {
               </text>
               {d != null && (
                 <text x={cx} y={y(b.v) - 16} className="chart-tick" textAnchor="middle" style={{ fill: d > 0 ? DATA.hot : d < 0 ? DATA.cold : undefined }}>
-                  {signedText(d, digits)}
+                  {signedDiffText(shownDiffOf(d, 0, digits))}
                 </text>
               )}
               <text x={cx} y={94} className="chart-tick" textAnchor="middle">

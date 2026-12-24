@@ -4,6 +4,7 @@ import { type StormLevel, stormOfRow } from "../storm";
 import type { WeatherRow } from "../types";
 import { meets, TH } from "../weatherThresholds";
 import { dayValueClaim } from "./day";
+import type { DayScope } from "./dayDiff";
 import type { Claim } from "./types";
 
 export type TempKey = "max" | "min" | "temp";
@@ -13,7 +14,7 @@ export type TempKey = "max" | "min" | "temp";
  * 同じ札に並ぶ観測と見分ける（決定 ①：「見込み」は予報の値にだけ）。ほかの日の札はまるごと予報か実績なので、見出しはそのまま。
  */
 export interface TempHead {
-  key: TempKey;
+  key: TempKey | "rain";
   as: "soFar" | "outlook" | "plain";
 }
 export function tempHeadOf(row: WeatherRow, station: string, date: string, today: string, key: TempKey): TempHead {
@@ -22,6 +23,12 @@ export function tempHeadOf(row: WeatherRow, station: string, date: string, today
   const fc = date === today && (c ? c.guarantee === "forecast" : row.type === "forecast");
   return { key, as: fc ? "outlook" : "plain" };
 }
+
+/** 比べのまとめの行の見出し：値の範囲（shared/claims/dayDiff.ts dayScope）から、札と同じ決め方で。「見込み」は今日の気温の予報の値にだけ。 */
+export const rowHeadOf = (key: "max" | "min" | "rain", target: DayScope["target"], isToday: boolean): TempHead => ({
+  key,
+  as: target === "soFar" ? "soFar" : key !== "rain" && isToday && target === "forecast" ? "outlook" : "plain",
+});
 
 /** 事実として言える値か（確定か、0 より大きい下限）。上限・推定・不明は「雨あり」などの言葉の材料にしない（段3 条件 5）。 */
 export const isFactValue = (c: Claim): boolean => c.value.v != null && (c.value.kind === "fixed" || (c.value.kind === "lower" && c.value.v > 0));
