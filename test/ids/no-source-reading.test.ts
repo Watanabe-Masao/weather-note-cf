@@ -64,7 +64,6 @@ const ALLOWED: Record<string, { reads: string[]; why: string }> = {
   "src/koyomi/kouBook.ts": { reads: ["鍵：大雪"], why: "二十四節気の「大雪」（天気ではない）" },
   "src/koyomi/sekkiLight.ts": { reads: ["鍵：大雪"], why: "二十四節気の「大雪」（天気ではない）" },
   "src/koyomi/sekkiNotes.ts": { reads: ["鍵：大雪", "鍵：大雪"], why: "二十四節気の「大雪」（天気ではない）" },
-  "src/ui/CompareSummary.tsx": { reads: ["lead に渡す：降水"], why: APP_WORDS },
   "src/ui/ConditionSheet.tsx": { reads: ["/雨$/"], why: APP_WORDS },
   "src/ui/DayDetail.tsx": { reads: ["鍵：雨", "比べ：雨", "比べ：雨"], why: APP_WORDS },
   "src/ui/EventPath.tsx": { reads: ["配列：東", "配列：南", "配列：西"], why: "空の図の、東・南・西の目盛りの文字（風向ではない）" },

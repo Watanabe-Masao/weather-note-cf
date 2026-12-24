@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { chosenRows, extremeNoteParts, otherYear, relativeDay, sunMinutes, windDirWord } from "../../src/compareSummaryRead";
+import { chosenRows, extremeNoteParts, otherYear, relativeDay } from "../../src/compareSummaryRead";
+import { sunMinutes } from "../support/diffText";
 
-// 比べのまとめの、日の呼び方・日の出の差・主な風向・極値の添え書き・上限つきの差・並べる行（段1 比べ、rd-1a）。
+// 比べのまとめの、日の呼び方・日の出の差・極値の添え書き・上限つきの差・並べる行（段1 比べ、rd-1a）。
 // 12/11 に CompareSummary の中から移しただけ。決め方を変えていないことを、変種（月末・年末・うるう年・欠け・風の無い日・途中の日）で確かめる。
 
 describe("日の呼び方（relativeDay）", () => {
@@ -19,7 +20,7 @@ describe("日の呼び方（relativeDay）", () => {
   });
 });
 
-describe("日の出の差（sunMinutes）", () => {
+describe("日の出の差（minutesDiffOf）", () => {
   it("丸めた時刻どうしの差", () => {
     expect(sunMinutes(410.4, 403.2)).toBe("+7分");
     expect(sunMinutes(403.2, 406.6)).toBe("−4分");
@@ -28,20 +29,6 @@ describe("日の出の差（sunMinutes）", () => {
   it("片方が無ければ空", () => {
     expect(sunMinutes(null, 400)).toBe("");
     expect(sunMinutes(400, null)).toBe("");
-  });
-});
-
-describe("主な風向の言葉（windDirWord）", () => {
-  it("最頻の向きがあれば、その方位", () => {
-    expect(windDirWord({ n: 20, calm: 4, mode: "ne" })).toBe("北東");
-  });
-  it("風はあるが最頻が決まらなければ「定まらない」。静穏だけの日も同じ", () => {
-    expect(windDirWord({ n: 20, calm: 0, mode: null })).toBe("定まらない");
-    expect(windDirWord({ n: 0, calm: 24, mode: null })).toBe("定まらない");
-  });
-  it("風の記録が無い（欠け）なら無し", () => {
-    expect(windDirWord({ n: 0, calm: 0, mode: null })).toBeNull();
-    expect(windDirWord(null)).toBeNull();
   });
 });
 

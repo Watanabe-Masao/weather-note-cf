@@ -1859,9 +1859,9 @@
     {
      "id": "D19-c",
      "why": "比べのまとめの行の見出しに、今日の予報でも「見込み」を付けない（前の形：札と言葉が違う）",
-     "file": "src/ui/CompareSummary.tsx",
-     "find": "fc ? `${label}の見込み` : label };",
-     "replace": "label };",
+     "file": "shared/claims/dayTile.ts",
+     "find": "key !== \"rain\" && isToday && target === \"forecast\" ? \"outlook\" : \"plain\"",
+     "replace": "\"plain\"",
      "catch": [
       {
        "file": "test/data/glance-forecast-label.test.ts",

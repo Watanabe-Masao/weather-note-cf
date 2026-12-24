@@ -4,12 +4,15 @@ import { dayRainSeen, type TempKey, tempHeadOf } from "../../../shared/claims/da
 import type { Claim } from "../../../shared/claims/types";
 import { formatNumber } from "../../../shared/numbers";
 import type { WeatherRow } from "../../../shared/types";
-import { dayRainSaid, tempHeadSaid } from "../../../shared/words/dayTile";
+import type { WindDirId } from "../../../shared/ids/windDir";
+import type { Said } from "../../../shared/said";
+import { dayRainSaid, tempHeadSaid, windRowSaid } from "../../../shared/words/dayTile";
 import { claimUnitInText, claimValueText } from "../../claimWords";
 import { SaidText } from "../SaidText";
 
 export { dayStormOf, sunShareOf } from "../../../shared/claims/dayTile";
-export { inMonthSpanSaid, mainWindSaid, monthSpanSaid, stormSaid, sunShareSaid, visibilityMinSaid } from "../../../shared/words/dayTile";
+export { rowHeadOf } from "../../../shared/claims/dayTile";
+export { headNoteSaid, headPairSaid, inMonthSpanSaid, mainWindSaid, monthSpanSaid, stormSaid, sunShareSaid, tempHeadSaid, visibilityMinSaid } from "../../../shared/words/dayTile";
 
 /** 丸めた最小と最大が同じなら 1 つだけ（R-07：「1015〜1015」と言わない）。 */
 export const rangeText = (lo: number, hi: number, digits: number) => (formatNumber(lo, digits) === formatNumber(hi, digits) ? formatNumber(lo, digits) : `${formatNumber(lo, digits)}〜${formatNumber(hi, digits)}`);
@@ -36,6 +39,8 @@ export const tempText = (c: Claim): ReactNode =>
 export const tempHead = (row: WeatherRow, station: string, date: string, today: string, k: TempKey): ReactNode => <SaidText said={tempHeadSaid(tempHeadOf(row, station, date, today, k))} />;
 /** 気温の値の名前（最高・最低・平均）。 */
 export const tempNameText = (key: TempKey): ReactNode => <SaidText said={tempHeadSaid({ key, as: "plain" })} />;
+/** 比べのまとめの「主な風向」：風の記録が無ければ null。風があって最頻の向きが決まらなければ「定まらない」。 */
+export const mainWindRow = (w: { n: number; calm: number; mode: WindDirId | null } | null): Said | null => (w && (w.n || w.calm) ? windRowSaid(w.mode != null ? { dir: w.mode } : null) : null);
 /** 雨の札の言葉（「雨あり」「雨なし」）。言わないときは null。 */
 export const rainSeen = (c: Claim): ReactNode => {
   const said = dayRainSaid(dayRainSeen(c));

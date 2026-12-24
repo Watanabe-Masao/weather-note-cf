@@ -54,6 +54,9 @@ export function soFarNote(scope: DayScope, name: Said): Said | null {
   return note ? say`${scopedName(scope, name)}は、${note}` : null;
 }
 
+/** 日の値の棒の図の説明に添えるとき（項目の名前は図の見出しが言う）。 */
+export const soFarValueSaid = (note: Said): Said => say`今日ここまでの値は、${note}`;
+
 /** 今日ここまでの値の項目。 */
 export interface SoFarOf {
   name: Said;

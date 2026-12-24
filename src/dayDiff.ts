@@ -41,6 +41,7 @@ export function diffSentence({ key, unit, digits, a, b, scope, who, ...opts }: D
 export const soFarName = (scope: DayScope, item: SoFarItem): Said | null => (scope.target === "soFar" ? scopedName(scope, LEAD_NAME[item]) : null);
 /** 添え書きだけ（主語は置く所が言う）。 */
 export const restNote = (scope: DayScope): Said | null => (scope.target === "soFar" && scope.rest ? restSaid(scope.rest) : null);
+export { soFarValueSaid } from "../shared/words/dayDiff";
 /** 主語つきの添え書き。 */
 export const soFarNoteOf = (scope: DayScope, item: SoFarItem): Said | null => soFarNote(scope, LEAD_NAME[item]);
 /** 比べる表の下の 1 行。今日ここまでの値の項目が無ければ null。 */

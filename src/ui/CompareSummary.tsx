@@ -13,7 +13,8 @@
 import { type SourceTag, sourceTag } from "../sourceTag";
 import { Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 import type { CalendarSide } from "./CalendarModal";
-import { formatNumber, roundJma } from "../../shared/numbers";
+import type { TempHead } from "../../shared/claims/dayTile";
+import { formatNumber } from "../../shared/numbers";
 import { createPortal } from "react-dom";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
@@ -22,9 +23,12 @@ import type { WeatherStore } from "../data/store";
 import { restTempFor } from "./restTemp";
 import { shownClock, shownSun } from "../data/sun";
 import { dayFigure } from "../sourceTag";
-import { digitsOf, lineLabel, lineValues, num, signedDiff, UNIT, yearMark } from "../design/format";
+import { digitsOf, lineLabel, lineValues, num, UNIT, yearMark } from "../design/format";
 import { dayScope, restNote } from "../dayDiff";
+import { comfortPlaceSaid, minutesDiffOf, shownDiffOf, spanDiffSaid } from "../shownDiff";
+import { headNoteSaid, headPairSaid, mainWindRow, rowHeadOf, tempHeadSaid } from "./day/tileWords";
 import { summaryCells } from "./chartDiff";
+import type { Said } from "../../shared/said";
 import { arrowDiffText, joined, signedDiffText } from "./DiffText";
 import { SaidText } from "./SaidText";
 import { seriesInsufficient } from "../compareBoardRead";
@@ -39,7 +43,7 @@ import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { useAirDays } from "../data/air";
 import { ITEM_GROUPS } from "./ItemBar";
 import { windSummary } from "../../shared/windDirection";
-import { chosenRows, extremeNoteParts, otherYear, relativeDay, sunMinutes, windDirWord } from "../compareSummaryRead";
+import { chosenRows, extremeNoteParts, otherYear, relativeDay } from "../compareSummaryRead";
 import { BetaContext } from "../beta/settings";
 import { baselineStateOf, driversOfDay, useBaselineHistory } from "../beta/useBaseline";
 import type { BaselineState } from "../beta/adaptation";
@@ -98,13 +102,22 @@ interface Row {
   metric: MetricId;
   /** Not on the one-line summary (平均：the line keeps 最高／最低). */
   minor?: boolean;
-  label: string;
+  /** 行の名前。今日ここまで・見込みを言い分ける行（最高・最低・降水）は、見出しの状態。 */
+  label: string | TempHead;
   unit: string;
   tone?: string;
   digits: number;
   a: number | null;
   b: number | null;
 }
+
+const rowLabel = (r: Row): ReactNode => (typeof r.label === "string" ? r.label : <SaidText said={tempHeadSaid(r.label)} />);
+/** 1 行に畳んだまとめの、選んだ項目の名前（1 つか 2 つ）。 */
+const lineName = (rows: readonly Row[]): ReactNode => {
+  const [p, q] = rows.map((r) => r.label);
+  if (p && q && typeof p !== "string" && typeof q !== "string") return <SaidText said={headPairSaid(p, q)} />;
+  return rows.length === 1 ? rowLabel(rows[0]) : lineLabel(rows.map((r) => r.label).filter((l) => typeof l === "string"));
+};
 
 function useCollapsed(): [boolean, (v: boolean) => void] {
   const [v, set] = useState(() => {
@@ -204,7 +217,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
 
   // One line per value. 桁は表と同じ 1 つの表（format.ts の digitsOf、量の定義の桁。12/12 渡辺さん）：
   // 前は全部の行を小数 1 桁にしていて、同じ 2 日の湿度・気圧の差が表（±0）とまとめ（+0.8）で違って出た。
-  const r = (key: string, metric: MetricId, label: string, unit: string, a: number | null, b: number | null, tone?: DataColor): Row => ({
+  const r = (key: string, metric: MetricId, label: Row["label"], unit: string, a: number | null, b: number | null, tone?: DataColor): Row => ({
     key,
     metric,
     label,
@@ -217,19 +230,18 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   // 今日ここまでの観測（12/15 21:16 決定 ①、#1102 の食い違い）：行の見出しで範囲を言い、向きがまだ決まらないときは行の下に 1 行添える（比較のグラフと同じ決まり、src/dayDiff.ts）。
   // 見出しは「ここまでの最高」（ひと目の札と同じ。左の列が今日の列なので「今日」は重ねない。真ん中の列が狭く、長い見出しは差に重なった：12/16 の見本）。
   // 今日の予報の値は「最高の見込み」（同じく札と同じ）。
-  const lead = (key: "max" | "min" | "rain", label: string) => {
+  const lead = (key: "max" | "min" | "rain") => {
     const scope = dayScope(a, station, key, { a: num(a?.[key]), b: num(b?.[key]), digits: digitsOf(key === "rain" ? UNIT.rain : UNIT.temp), day: target, today, rest: restTempFor(store, station, target, today) });
-    // 今日の予報の値は「最高の見込み」（ひと目の札の見出しと同じ決め方、DayGlance tempHead。12/17 渡辺さん「おすすめで」：同じ値に同じ言葉）。
+    // 今日の予報の値は「最高の見込み」（ひと目の札の見出しと同じ言葉、shared/words/dayTile.ts。12/17 渡辺さん「おすすめで」：同じ値に同じ言葉）。
     // ほかの日はまるごと予報か実績なので、見出しはそのまま（札と同じ）。
-    const fc = key !== "rain" && target === today && scope.target === "forecast";
-    return { note: restNote(scope), label: scope.target === "soFar" ? `ここまでの${label}` : fc ? `${label}の見込み` : label };
+    return { note: restNote(scope), head: rowHeadOf(key, scope.target, target === today) };
   };
   const rows: Row[] = [
-    r("max", "temp", lead("max", "最高").label, UNIT.temp, num(a?.max), num(b?.max), "hot"),
-    r("min", "temp", lead("min", "最低").label, UNIT.temp, num(a?.min), num(b?.min), "cold"),
+    r("max", "temp", lead("max").head, UNIT.temp, num(a?.max), num(b?.max), "hot"),
+    r("min", "temp", lead("min").head, UNIT.temp, num(a?.min), num(b?.min), "cold"),
     // 平均は表の「平均」と同じ値（日の行の temp、chartMetrics の気温の平均）。
     { ...r("temp", "temp", "平均", UNIT.temp, num(a?.temp), num(b?.temp), "mean"), minor: true },
-    r("rain", "rain", lead("rain", "降水").label, UNIT.rain, num(a?.rain), num(b?.rain), "rain"),
+    r("rain", "rain", lead("rain").head, UNIT.rain, num(a?.rain), num(b?.rain), "rain"),
     r("radiation", "radiation", "日射", UNIT.radiation, dailyRadiation(a, hoursOf(target), null, station), dailyRadiation(b, hoursOf(other), null, station), "radiation"),
     r("sun", "light", "日照", UNIT.hours, num(a?.sun), num(b?.sun), "sun"),
     r("humidity", "humidity", "湿度", UNIT.percent, num(a?.humidity), num(b?.humidity), "humidity"),
@@ -304,29 +316,33 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   const dir = (d: string | null) => {
     const h = hoursOf(d);
     const w = h?.length ? windSummary(h) : null;
-    return windDirWord(w);
+    return mainWindRow(w);
   };
-  const textRow = (key: string, label: string, ta: string | null, tb: string | null, diff: string) => (
+  const textRow = (key: string, label: string, ta: ReactNode, tb: ReactNode, diff: Said | null) => (
     <div key={key} className={`cs-row cs-sun${ta == null && (!other || tb == null) ? " empty" : ""}`}>
       <span className="cs-val cs-a">{ta ?? "—"}</span>
       <span className="cs-mid cs-grid">
         <span className="cs-label">{label}</span>
-        <span className="cs-diff">{diff}</span>
+        <span className="cs-diff">{diff && <SaidText said={diff} />}</span>
       </span>
       <span className="cs-val cs-b">{other ? (tb ?? "—") : "—"}</span>
     </div>
   );
-  const sunRow = textRow("sun-times", "日の出", `${shownClock(sunA.rise)}–${shownClock(sunA.set)}`, sunB ? `${shownClock(sunB.rise)}–${shownClock(sunB.set)}` : null, sunMinutes(sunA.rise, sunB?.rise ?? null));
-  const dirRow = textRow("wind-dir", "主な風向", dir(target), dir(other), "");
+  const sunRow = textRow("sun-times", "日の出", `${shownClock(sunA.rise)}–${shownClock(sunA.set)}`, sunB ? `${shownClock(sunB.rise)}–${shownClock(sunB.set)}` : null, minutesDiffOf(sunA.rise, sunB?.rise ?? null));
+  const dirText = (d: string | null) => {
+    const said = dir(d);
+    return said && <SaidText said={said} />;
+  };
+  const dirRow = textRow("wind-dir", "主な風向", dirText(target), dirText(other), null);
   // 時間から出す日の最高・最低（気圧・視程）の添え書き（12/4 16:30 渡辺さん、chartMetrics の extremeNote）：その項目の最後の行の下に、
   // 20〜23 時間の観測から出した側は「観測できた範囲」、今日で観測がそろう前は理由を 1 行。
   const NOTE_AFTER: Record<string, string> = { pMin: "pressure", visibilityMin: "visibility" };
   const obsNote = (r: Row) => {
-    const so = r.key === "max" || r.key === "min" || r.key === "rain" ? lead(r.key, r.label).note : null;
-    if (so)
+    const so = r.key === "max" || r.key === "min" || r.key === "rain" ? lead(r.key) : null;
+    if (so?.note)
       return (
         <p className="compare-gap cs-sofar" style={{ gridColumn: "1 / -1" }}>
-          {r.label}は、<SaidText said={so} />
+          <SaidText said={headNoteSaid(so.head, so.note)} />
         </p>
       );
     const key = NOTE_AFTER[r.key];
@@ -359,7 +375,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       {/* The unit once, after the name (as in the readouts); the difference right-aligned in its column. */}
       <span className="cs-mid cs-grid">
         <span className="cs-label">
-          {r.label}
+          {rowLabel(r)}
           <small className="unit">{r.unit}</small>
         </span>
         {/* 上限つきの差（「−18.3以下」）：「以上」「以下」は小さく同じ行に（12/10 渡辺さん A） */}
@@ -416,7 +432,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
         <small>{lineRows[0].unit}</small>
       </span>
       <span className="cs-mid cs-line-mid">
-        <span className="cs-label">{lineLabel(lineRows.map((r) => r.label))}</span>
+        <span className="cs-label">{lineName(lineRows)}</span>
         <span className="cs-diff">{joined(lineRows.map((r) => signedDiffText(cells(r).diff) ?? "—"), " / ")}</span>
       </span>
       <span className="cs-line cs-b">
@@ -618,15 +634,16 @@ function BetaRows({
   onBasis?: () => void;
   saved?: boolean;
 }) {
-  // 表示の差（小数1桁）。有限でない数は「—」（roundJma は投げるので）。
-  const signed = (v: number) => (Number.isFinite(v) ? ((r) => `${r > 0 ? "+" : r < 0 ? "−" : "±"}${formatNumber(Math.abs(r), 1)}`)(roundJma(v, 1)) : "—");
+  // 表示の差（小数1桁）。有限でない数は「—」。
+  const signed = (v: number) => shownDiffOf(v, 0, 1);
   const where = (d: DayComfort, e: number | null) => {
-    if (e == null) return <span className="cs-none">—</span>;
+    const fromCentre = e == null ? null : signed(e - d.st.mu);
+    if (e == null || !fromCentre) return <span className="cs-none">—</span>;
     const out = beyondComfort(d.st, e);
     return (
       <>
-        <span className="cs-num">{signed(e - d.st.mu)}</span>
-        <small className={out === 0 ? "beta-in" : "beta-out"}>{out === 0 ? "範囲内" : `外 ${signed(out)}`}</small>
+        <span className="cs-num">{signedDiffText(fromCentre)}</span>
+        <small className={out === 0 ? "beta-in" : "beta-out"}><SaidText said={comfortPlaceSaid(out === 0 ? "inside" : signed(out))} /></small>
       </>
     );
   };
@@ -706,6 +723,7 @@ function BetaRows({
       {open && rows.map((r) => {
         const x = a ? r.value(a) : null;
         const y = b ? r.value(b) : null;
+        const diff = shownDiffOf(x, y, digitsOf("℃"));
         return (
           <div key={r.key} className="cs-row beta">
             <span className="cs-val cs-a">{cell(a, r, loadingA, hidden?.a)}</span>
@@ -715,7 +733,7 @@ function BetaRows({
                 {r.label}
                 <small className="unit">℃</small>
               </span>
-              <span className="cs-diff">{r.key === "range" ? (x != null && y != null ? `幅 ${signedDiff(x, y, "℃")}` : "") : signedDiff(x, y, "℃")}</span>
+              <span className="cs-diff">{r.key === "range" ? diff && <SaidText said={spanDiffSaid(diff)} /> : signedDiffText(diff)}</span>
             </span>
             <span className="cs-val cs-b">{cell(b, r, loadingB, hidden?.b)}</span>
           </div>
