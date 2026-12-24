@@ -10,7 +10,7 @@
 import { dayValueClaim } from "../../../shared/claims/day";
 import { LAST_YEAR_HALF, lastYearDates, type LastYearMaxClaim, lastYearMaxClaimOf } from "../../../shared/claims/lastYearMax";
 import { formatNumber } from "../../../shared/numbers";
-import { LAST_YEAR_BY_ID, LAST_YEAR_MAIN, lastYearPick } from "../../../shared/words/lastYearMax";
+import { LAST_YEAR_BY_ID, LAST_YEAR_MAIN, LAST_YEAR_NOTE, lastYearGapSaid } from "../../../shared/words/lastYearMax";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
 import { observedExtremes } from "../../data/observed";
 import type { WeatherStore } from "../../data/store";
@@ -18,9 +18,10 @@ import { aggDayOf } from "../../bandRow";
 import { FIGURE } from "../../design/figure";
 import { DATA } from "../../design/tokens";
 import { FactCard } from "../figures/FactCard";
-import { Frame } from "../figures/figures";
+import { Frame, share } from "../figures/figures";
 import { linePath } from "../figures/scale";
 import { InfoNote } from "../kit";
+import { SaidText } from "../SaidText";
 
 type Ok = Extract<LastYearMaxClaim, { kind: "ok" }>;
 type Accepted = Extract<WordResult, { kind: "accepted" }>;
@@ -49,20 +50,13 @@ export function lastYearCardOf(store: WeatherStore, station: string, today: stri
 }
 
 export function LastYearCurve({ c, tone, label }: { c: Ok; tone: string; label: string }) {
-  const pick = lastYearPick(c);
+  // 今日の点の値・比べる端・差は、どれも主張の now（「すでに」はここまでの観測の値）。予報の文は白抜きの点線。
+  const { pick, end, shown } = c.now;
   const below = pick?.side === "below";
-  const end = below ? c.low : c.high;
-  // 今日の点：「すでに」はここまでの観測の値（予報の値ではない）。予報の文は白抜きの点線。差も同じ値の側（主張の gap）。
-  const already = pick?.form === "soFar" && c.guarantee === "forecast" && c.soFar != null;
-  const v = already ? c.soFar! : c.v;
-  const gap = below ? c.gap.below : already ? c.gap.soFarAbove : c.gap.above;
+  const gap = lastYearGapSaid(c);
   const fc = pick?.form === "forecast";
-  let lo = v;
-  let hi = v;
-  for (const s of c.series) {
-    if (s.v < lo) lo = s.v;
-    if (s.v > hi) hi = s.v;
-  }
+  const all = [shown.v, ...c.series.map((s) => s.v)];
+  const scale = { lo: Math.min(...all), hi: Math.max(...all) };
   const AX = S.height - S.axis;
   // 縦：今日の点の外側（低い側は下、高い側は上）に字 1 行ぶんの余白を取る。目盛りはゆがめない。
   const yTop = S.top + (below ? 0 : S.pad);
@@ -74,12 +68,11 @@ export function LastYearCurve({ c, tone, label }: { c: Ok; tone: string; label: 
         const xd = g.x1 - S.col; // 去年の日の右の端
         const xc = xd + S.colGap + S.now; // 今日の列（去年の時間の軸の外）
         const X = (i: number) => g.x0 + (i / (n - 1)) * (xd - S.colGap - g.x0);
-        const Y = (t: number) => yTop + (1 - (t - lo) / (hi - lo || 1)) * (yBot - yTop);
-        const yv = Y(v);
+        const Y = (t: number) => yTop + (1 - share(t, scale)) * (yBot - yTop);
+        const yv = Y(shown.v);
         const yr = Y(end.v);
-        const yHi = Y(c.high.v);
-        const yLo = Y(c.low.v);
-        const named = c.series.map((s, i) => ({ ...s, i })).find((s) => s.date === end.dates[0])!;
+        const box = { top: Y(c.high.v), bottom: Y(c.low.v) };
+        const named = c.series.map((s, i) => ({ ...s, i })).find((s) => s.date === end.date)!;
         const xn = X(named.i);
         const anchor = (x: number) => (x < g.x0 + 24 ? "start" : x > xd - 40 ? "end" : "middle");
         // 差の字は今日の点の外側（低い側は下、高い側は上）。括弧は点と端の線の間。
@@ -87,7 +80,7 @@ export function LastYearCurve({ c, tone, label }: { c: Ok; tone: string; label: 
         const by = below ? [yr, yv] : [yv, yr];
         return (
           <>
-            <rect data-mark="range" x={g.x0} y={yHi} width={xd - S.colGap - g.x0} height={yLo - yHi} fill={mix(tone, S.fill)} />
+            <rect data-mark="range" x={g.x0} y={box.top} width={xd - S.colGap - g.x0} height={box.bottom - box.top} fill={mix(tone, S.fill)} />
             <text x={xd - S.colGap} y={12} textAnchor="end" className="chart-tick">去年のこの時期の毎日の最高気温</text>
             <line x1={g.x0} x2={g.x1} y1={AX} y2={AX} stroke="var(--line-soft)" />
             <path data-mark="days" d={linePath(c.series.map((s, i) => ({ x: X(i), y: Y(s.v) })), false)} fill="none" stroke="var(--ink-secondary)" style={{ strokeWidth: "var(--stroke-hair)" }} />
@@ -96,18 +89,18 @@ export function LastYearCurve({ c, tone, label }: { c: Ok; tone: string; label: 
             <text x={xn} y={below ? yr + 15 : yr - 8} textAnchor={anchor(xn)} className="chart-tick ly-halo" style={{ fill: "var(--ink-primary)" }}>
               {[md(named.date), c1(end.v)].join(" ")}
             </text>
-            {gap != null && (
+            {gap && (
               <g data-mark="gap">
                 <path d={`M${xc - S.now - 3 - S.bracket},${by[0]} h${S.bracket} V${by[1]} h${-S.bracket}`} fill="none" stroke={tone} style={{ strokeWidth: "var(--stroke-hair)" }} />
                 <text x={xc} y={gy} textAnchor="middle" className="chart-tick ly-halo">
-                  <tspan fontWeight={700} style={{ fill: tone }}>{c1(gap)}</tspan>
-                  <tspan style={{ fill: "var(--ink-primary)" }}>{below ? " 低い" : " 高い"}</tspan>
+                  <tspan fontWeight={700} style={{ fill: tone }}><SaidText said={gap.by} /></tspan>
+                  <tspan style={{ fill: "var(--ink-primary)" }}><SaidText said={gap.way} /></tspan>
                 </text>
               </g>
             )}
             <circle data-mark="today" cx={xc} cy={yv} r={S.now} fill={fc ? "var(--surface-raised)" : tone} stroke={tone} strokeDasharray={fc ? FIGURE.dash.pending : undefined} style={{ strokeWidth: "var(--stroke-select)" }} />
             <text x={xc + S.now + 5} y={yv + 4} className="chart-tick ly-halo" fontWeight={700} style={{ fill: "var(--ink-primary)" }}>
-              {c1(v)}
+              {c1(shown.v)}
             </text>
             <text x={X(0)} y={AX + 14} className="chart-tick">{["去年 ", md(c.window.from)].join("")}</text>
             <text x={X(LAST_YEAR_HALF)} y={AX + 14} textAnchor="middle" className="chart-tick">
@@ -124,13 +117,9 @@ export function LastYearCurve({ c, tone, label }: { c: Ok; tone: string; label: 
   );
 }
 
-/** ⓘ の中：窓と、上回る日の多さが去年の暖かさで変わること（R-07）。 */
-const MORE =
-  "去年の同じ日の前後 15 日（31 日）の毎日の最高気温（確定した観測）と比べています。31 日のうち 1 日でも記録が欠けていれば出しません。同じ値は「よりも」に入れません。上回る日・下回る日の多さは、去年のこの時期が暖かかったか寒かったかで変わります。";
-
 export function LastYearTile({ c, result }: { c: Ok; result: Accepted }) {
   const b = result.bindings;
-  const below = b.side === "below";
+  const below = c.now.pick?.side === "below";
   const tone = below ? DATA.cold : DATA.hot;
   return (
     <div className="nw-tile" data-key="lastYear">
@@ -138,7 +127,7 @@ export function LastYearTile({ c, result }: { c: Ok; result: Accepted }) {
         wide
         tone={tone}
         label="最高気温　去年のこの時期と"
-        tag={<span className="nw-src">{lastYearPick(c)?.form === "forecast" ? "予報" : "観測"}</span>}
+        tag={<span className="nw-src">{String(b.source)}</span>}
         answer={
           <span className="st-lead" data-side={below ? "cold" : "warm"}>
             <span className="sr-only">{result.text}</span>
@@ -153,7 +142,7 @@ export function LastYearTile({ c, result }: { c: Ok; result: Accepted }) {
           </span>
         }
         figure={<LastYearCurve c={c} tone={tone} label={[String(b.scope), "。去年の日ごとの最高気温の線と、今日の点"].join("")} />}
-        basis={<InfoNote className="nw-lines" more={MORE}>{String(b.scope)}</InfoNote>}
+        basis={<InfoNote className="nw-lines" more={LAST_YEAR_NOTE}>{String(b.scope)}</InfoNote>}
       />
     </div>
   );

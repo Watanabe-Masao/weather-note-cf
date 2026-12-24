@@ -515,6 +515,16 @@
     "n": 1,
     "cls": "draw"
   },
+  "src/ui/todayAnswer/lastYearCard.tsx#LastYearCurve:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "図の縦のものさしの端（描く値の下と上）"
+  },
+  "src/ui/todayAnswer/lastYearCard.tsx#LastYearCurve:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "図の縦のものさしの端（描く値の下と上）"
+  },
   "src/ui/todayAnswer/nearCards.tsx#WarmthFlow:Math.max": {
     "n": 1,
     "cls": "draw"

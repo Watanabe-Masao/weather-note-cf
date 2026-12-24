@@ -1,6 +1,6 @@
 // 去年のこの時期と比べる（12/19 渡辺さん「この時期、今日の最高気温は去年のいちばん低い最高気温を下回った」。統合審査の段 A）。
 // 今日の最高気温を、去年の同じ日の前後 LAST_YEAR_HALF 日（31 日）の最高気温のいちばん低い値・いちばん高い値と比べる。
-// 数の主張はここまで。どの文を言うか（確かさの順、R-01）は言葉の層（shared/words/lastYearMax.ts）が決める。
+// どちらの側をどの確かさで言えるか（R-01 の順）も、ここが状態（now）として決める。文は言葉の層（shared/words/lastYearMax.ts）。
 //
 // 意味の契約（数-1）：
 //   入力：今日の最高の主張（shared/claims/day.ts dayValueClaim、item max・帯なし）、地点、去年の窓の日々（AggDay、行の無い日も入れる）、
@@ -51,6 +51,22 @@ export interface LastYearEnd {
   dates: readonly string[];
 }
 
+/** 言う向き（去年のどの日より低い・高い）と、確かさ（確定の観測・予報・今日ここまでの観測）。 */
+export type LastYearPick = { side: "below" | "above"; form: "observed" | "forecast" | "soFar" };
+/** 言葉と図が読む状態（主張の答えから決める）。 */
+export interface LastYearNow {
+  /** 去年の窓の全部の日の値を持っている。 */
+  whole: boolean;
+  /** 言う向きと確かさ。言わないなら null。 */
+  pick: LastYearPick | null;
+  /** 見せる今日の値と、その知り方。「すでに」はここまでの観測の値（予報の値ではない）。 */
+  shown: { v: number; how: "soFar" | "forecast" | "day" };
+  /** 比べる去年の端：値・いちばん古い日・ほかにもある日の数（無ければ null）。 */
+  end: { v: number; date: string; others: number | null };
+  /** 見せる今日の値が、去年の端の外へ出た幅（表示の桁、正の数）。 */
+  gap: number | null;
+}
+
 export type LastYearMaxClaim =
   | {
       kind: "ok";
@@ -72,6 +88,7 @@ export type LastYearMaxClaim =
       gap: { below: number | null; above: number | null; soFarAbove: number | null };
       /** 図に使う去年の日ごとの最高（WPE が使った値、古い順、31 日）。 */
       series: readonly { date: string; v: number }[];
+      now: LastYearNow;
     }
   | { kind: "none"; code: "target" | "station" | "days" | "gap" | "grid" | "finding" | "refused"; why: string };
 
@@ -81,6 +98,46 @@ const findingOf = (r: ReturnType<typeof aggregateOf>["result"]): Finding | null 
 /** 比べ（等しいは below・above に入れない）。 */
 export function sideOf(v: number, low: number, high: number): LastYearSide {
   return v < low ? "below" : v === low ? "low" : v > high ? "above" : v === high ? "high" : "inside";
+}
+
+type LastYearRaw = Omit<Extract<LastYearMaxClaim, { kind: "ok" }>, "now">;
+/**
+ * 確かさの順で、言う向きと形を 1 つ選ぶ（R-01、どの組み合わせでも 0 か 1）。
+ *   確定の観測        → そのまま。
+ *   予報（＋ここまで）：高い側は、ここまでの観測がすでに去年のいちばん高い値を超えていれば soFar、まだなら forecast。
+ *                       低い側は、ここまでの観測が去年のいちばん低い値以上なら言わない（日の最高はもう下回れない）。まだ下なら forecast。
+ *   ここまでの観測が予報に届いた（lower・soFar の印）：高い側は soFar。低い側は、予報も観測以下なので forecast。
+ *   締めの前の速報など、予報の無い lower：高い側だけ soFar。低い側は言わない（このあと上がりうる）。
+ */
+function pickOf(i: LastYearRaw): LastYearPick | null {
+  if (i.guarantee === "observed" && i.valueKind === "fixed") return i.side === "below" || i.side === "above" ? { side: i.side, form: "observed" } : null;
+  if (i.guarantee === "observed") {
+    // lower：日の最高は v 以上。
+    if (i.side === "above") return { side: "above", form: "soFar" };
+    if (i.side === "below" && i.soFarMark) return { side: "below", form: "forecast" }; // 予報は観測以下（overlayObserved が観測に替えた）
+    return null;
+  }
+  // 予報の値（ここまでの観測 soFar は予報より低い）。
+  if (i.soFarSide === "above") return { side: "above", form: "soFar" };
+  if (i.side === "above") return { side: "above", form: "forecast" };
+  if (i.side === "below") return i.soFar != null && i.soFar >= i.low.v ? null : { side: "below", form: "forecast" };
+  return null;
+}
+function withLastYearNow(i: LastYearRaw): Extract<LastYearMaxClaim, { kind: "ok" }> {
+  const pick = pickOf(i);
+  const below = pick?.side === "below";
+  const already = pick?.form === "soFar" && i.guarantee === "forecast" && i.soFar != null;
+  const end = below ? i.low : i.high;
+  return {
+    ...i,
+    now: {
+      whole: i.series.length === 2 * LAST_YEAR_HALF + 1,
+      pick,
+      shown: { v: already ? i.soFar! : i.v, how: pick?.form === "soFar" ? "soFar" : i.guarantee === "forecast" ? "forecast" : "day" },
+      end: { v: end.v, date: end.dates[0]!, others: end.dates.length > 1 ? end.dates.length - 1 : null },
+      gap: below ? i.gap.below : already ? i.gap.soFarAbove : i.gap.above,
+    },
+  };
 }
 
 export interface LastYearMaxInput {
@@ -133,7 +190,7 @@ export function lastYearMaxClaimOf(p: LastYearMaxInput): LastYearMaxClaim {
   const v = r1(t.value.v);
   const guarantee = t.guarantee === "forecast" ? "forecast" : "observed";
   const soFar = guarantee === "forecast" && typeof p.soFar === "number" && Number.isFinite(p.soFar) ? r1(p.soFar) : null;
-  return {
+  return withLastYearNow({
     kind: "ok",
     today: p.today,
     station: p.place,
@@ -154,5 +211,5 @@ export function lastYearMaxClaimOf(p: LastYearMaxInput): LastYearMaxClaim {
       soFarAbove: soFar != null && soFar > high.v ? roundJma(soFar - high.v, CLAIM_DIGITS.max) : null,
     },
     series,
-  };
+  });
 }
