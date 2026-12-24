@@ -101,7 +101,7 @@
 ### DS-04 日をまたいだとき
 - 過ぎた日で捨てるのは**予報だけ**。アメダスの観測は、気象庁の時間別の表が出て時間ごとに置き換わるまで出し続ける（2026-12-01、#636）。
 - 直近2日の時間別は、気象庁の表が出るまでアメダスの速報で最後の時間まで埋める（#639）。
-- コード：`src/data/store.ts`（`obsoleteDay`・`obsoleteHours`・`recentTask`）。
+- コード：`src/data/stored.ts`（`obsoleteDay`・`obsoleteHours`）・`src/data/store.ts`（`recentTask`）。
 
 ### DS-05 間の時刻の値
 - グラフの線は欠けた時間で切る。補間しない。気象庁の3時間ごとの気温は点だけ。
