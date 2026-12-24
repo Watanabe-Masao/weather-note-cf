@@ -68,16 +68,15 @@ function hourly({ hours }: SummaryInput): Pick<DaySummaryInput, "pressure" | "vi
 export function summaryLines(input: SummaryInput): SummaryLine[] {
   // 資料不足の値（気象庁の表の「]」）は、まとめの文に入れない（DS-10、全体レビュー D-02）。品質の印は残るので、行は「資料不足」と言える。
   const x: DaySummaryInput = { ...input, row: withoutInsufficient(input.row), insufficientRain: insufficientAmount(input), ...hourly(input), digits: { humidity: digitsOf("%"), pressure: digitsOf("hPa") } };
-  const line = (group: SummaryGroup, label: string, said: Said): SummaryLine => ({ group, label, said, air: null });
   const air = input.air ?? null;
   const vis = visibilitySaid(visibilityState(x));
   return [
-    line("temp", "気温", tempSaid(tempState(x))),
-    line("rainwind", "雨", rainSaid(rainState(x))),
-    line("rainwind", "風", windSaid(windState(x))),
-    line("sky", "空・光", skySaid(skyState(x))),
+    { group: "temp", label: "気温", said: tempSaid(tempState(x)), air: null },
+    { group: "rainwind", label: "雨", said: rainSaid(rainState(x)), air: null },
+    { group: "rainwind", label: "風", said: windSaid(windState(x)), air: null },
+    { group: "sky", label: "空・光", said: skySaid(skyState(x)), air: null },
     // まとめの欄の名前は具体的に（#569、11/30 渡辺さん）。下の帯の名前（大気・空気）は、ボタンが狭いのでそのまま。
-    line("air", "湿度・気圧", airSaid(airState(x))),
+    { group: "air", label: "湿度・気圧", said: airSaid(airState(x)), air: null },
     // 空気の行（11/25 渡辺さん「項目を分けませんか」）：見通しの最小と、PM2.5・黄砂。
     { group: "airq", label: "黄砂・PM2.5・視程", said: vis ?? (air === null ? NOTHING_SAID : null), air },
   ];
