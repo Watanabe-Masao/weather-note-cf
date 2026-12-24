@@ -29,7 +29,7 @@
      "expect": ""
     },
     {
-     "module": "src/daySummaryLines.ts",
+     "module": "test/support/daySummaryText.ts",
      "expr": "(()=>{const R=(n,rain,obs)=>({date:'2026-11-24',n,type:obs?'actual':'forecast',provider:obs?'JMA':'Open-Meteo',raw:{},quality:{},rain});const T=(hours,o)=>M.summaryLines({hours,row:R(24,o.day??0),today:o.today,past:false,...(o.today?{hourNow:12,now:{at:'12:10',rain:0,temp:15}}:{}),sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},feelWord:null,nextMin:null}).find(l=>l.label==='雨').text;return T(Array.from({length:24},(_,i)=>i<12?R(i+1,0,true):R(i+1,0.2)),{today:true,day:2.4})})()",
      "expect": "このあと 2.4mm の予報（どの1時間も0.5mmに届かない）"
     }
@@ -103,9 +103,9 @@
     {
      "id": "D2-d",
      "why": "今日の残りの弱い雨：0.5mm 以上の時間だけを足し、合計を言わずに否定の文に進む（#989 の前の形。A-R2-01）",
-     "file": "src/daySummaryLines.ts",
-     "find": "!wet.length && amountWord(roundJma(all, 1))",
-     "replace": "false",
+     "file": "shared/claims/daySummary.ts",
+     "find": "if (isWet(roundJma(mm, 1))) return",
+     "replace": "if (false) return",
      "catch": [
       {
        "file": "test/data/rain-weak.test.ts",
@@ -115,7 +115,7 @@
       }
      ],
      "probe": {
-      "module": "src/daySummaryLines.ts",
+      "module": "test/support/daySummaryText.ts",
       "expr": "(()=>{const R=(n,rain,obs)=>({date:'2026-11-24',n,type:obs?'actual':'forecast',provider:obs?'JMA':'Open-Meteo',raw:{},quality:{},rain});const T=(hours,o)=>M.summaryLines({hours,row:R(24,o.day??0),today:o.today,past:false,...(o.today?{hourNow:12,now:{at:'12:10',rain:0,temp:15}}:{}),sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},feelWord:null,nextMin:null}).find(l=>l.label==='雨').text;return T(Array.from({length:24},(_,i)=>i<12?R(i+1,0,true):R(i+1,0.2)),{today:true,day:2.4})})()"
      }
     }
@@ -274,9 +274,9 @@
     {
      "id": "D4-d",
      "why": "資料不足の時間雨量も雨の時間に数える（R1-04 の前の形）（12/13 完了審査 ND4a）",
-     "file": "src/daySummaryLines.ts",
-     "find": "  const known = hours.filter((r) => !isInsufficient(r, \"rain\") && num(r.rain) != null);",
-     "replace": "  const known = hours.filter((r) => num(r.rain) != null);",
+     "file": "shared/claims/daySummary.ts",
+     "find": "const known = hours.filter((r) => !isInsufficient(r, \"rain\") && num(r.rain) != null);",
+     "replace": "const known = hours.filter((r) => num(r.rain) != null);",
      "catch": [
       {
        "file": "test/data/day-summary-lines.test.ts",
@@ -290,8 +290,8 @@
      "id": "D4-e",
      "why": "気圧の「取得できた範囲」を、数がある時間で数える（R1-04 の前の形）（12/13 完了審査 ND4b）",
      "file": "src/daySummaryLines.ts",
-     "find": "  const pPart = extremePartial(x.hours, \"pressure\");",
-     "replace": "  const pPart = (x.hours ?? []).filter((r) => num(r.pressure) != null).length < DAY_HOURS;",
+     "find": "partial: extremePartial(hours, \"pressure\")",
+     "replace": "partial: (hours ?? []).filter((r) => num(r.pressure) != null).length < 24",
      "catch": [
       {
        "file": "test/data/day-summary-lines.test.ts",
@@ -561,7 +561,7 @@
    "scope": "1 日のまとめの文と、気づきの文（shared/insights/day.ts・pair.ts。12/13 段2 に足した 7 つの 5）",
    "canon": {
     "define": "shared/wpe/ledger.ts WORD_BOUNDS",
-    "compute": "src/daySummaryLines.ts skyLine・rainLine",
+    "compute": "shared/claims/daySummary.ts skyState・rainState",
     "use": [
      "src/ui/DaySummaryCard.tsx",
      "shared/insights/day.ts dayOwn（雨・日照・寒暖差の境目）",
@@ -570,17 +570,17 @@
    },
    "answers": [
     {
-     "module": "src/daySummaryLines.ts",
+     "module": "test/support/daySummaryText.ts",
      "expr": "M.summaryLines({row:{date:'2026-11-24',n:24,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},sun:1},hours:[],sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:false,feelWord:'',nextMin:null}).find((l)=>l.label==='空・光').text.split('。')[0]",
      "expect": "日照 1.0時間の見込み"
     },
     {
-     "module": "src/daySummaryLines.ts",
+     "module": "test/support/daySummaryText.ts",
      "expr": "(()=>{const R=(n,rain,obs)=>({date:'2026-11-24',n,type:obs?'actual':'forecast',provider:obs?'JMA':'Open-Meteo',raw:{},quality:{},rain});const T=(hours,o)=>M.summaryLines({hours,row:R(24,o.day??0),today:o.today,past:false,...(o.today?{hourNow:12,now:{at:'12:10',rain:0,temp:15}}:{}),sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},feelWord:null,nextMin:null}).find(l=>l.label==='雨').text;return T(Array.from({length:23},(_,i)=>R(i+2,0.2)),{today:false,day:4.8})})()",
      "expect": "雨 4.8mmの見込み（分かっている 23時間は、どの1時間も0.5mmに届かない）"
     },
     {
-     "module": "src/daySummaryLines.ts",
+     "module": "test/support/daySummaryText.ts",
      "expr": "(()=>{const R=(n,rain,obs)=>({date:'2026-11-24',n,type:obs?'actual':'forecast',provider:obs?'JMA':'Open-Meteo',raw:{},quality:{},rain});const T=(hours,o)=>M.summaryLines({hours,row:R(24,o.day??0),today:o.today,past:false,...(o.today?{hourNow:12,now:{at:'12:10',rain:0,temp:15}}:{}),sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},feelWord:null,nextMin:null}).find(l=>l.label==='雨').text;return T(Array.from({length:24},(_,i)=>R(i+1,0)),{today:false,day:0.5})})()",
      "expect": "雨 0.5mmの見込み（どの1時間も0.5mmに届かない）"
     },
@@ -599,9 +599,9 @@
     {
      "id": "D7-a",
      "why": "境目ちょうどを「ほとんどなし」に入れる（< を <= に）",
-     "file": "src/daySummaryLines.ts",
-     "find": "roundJma(sun, 1) < WORD_BOUNDS.sunLittle ? (fc",
-     "replace": "roundJma(sun, 1) <= WORD_BOUNDS.sunLittle ? (fc",
+     "file": "shared/claims/daySummary.ts",
+     "find": "roundJma(v, 1) < GROUNDS[\"day.sun.little\"].value.hours",
+     "replace": "roundJma(v, 1) <= GROUNDS[\"day.sun.little\"].value.hours",
      "catch": [
       {
        "file": "test/data/day-summary-lines.test.ts",
@@ -610,15 +610,15 @@
       }
      ],
      "probe": {
-      "module": "src/daySummaryLines.ts",
+      "module": "test/support/daySummaryText.ts",
       "expr": "M.summaryLines({row:{date:'2026-11-24',n:24,type:'forecast',provider:'Open-Meteo',raw:{},quality:{},sun:1},hours:[],sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:false,feelWord:'',nextMin:null}).find((l)=>l.label==='空・光').text.split('。')[0]"
      }
     },
     {
      "id": "D7-b",
      "why": "日の量を見ずに「雨の見込みはありません」（F-04 の前の形）（12/13 完了審査 ND7a）",
-     "file": "src/daySummaryLines.ts",
-     "find": "  if (total != null && amountWord(total)) return `雨 ${formatNumber(total, 1)}mm（${part ? `分かっている ${known.length}時間は、` : \"\"}どの1時間も${LIKELY}mmに届かない）`;\n",
+     "file": "shared/claims/daySummary.ts",
+     "find": "  if (total != null && isWet(total)) return { kind: \"weak\", amount: full(total), known: part, line: LIKELY };\n",
      "replace": "",
      "catch": [
       {
@@ -632,9 +632,9 @@
     {
      "id": "D7-c",
      "why": "日照の言葉を丸める前の値で決める（F-02 の前の形）（12/13 完了審査 ND7b）",
-     "file": "src/daySummaryLines.ts",
-     "find": "roundJma(sun, 1) < WORD_BOUNDS.sunLittle",
-     "replace": "sun < WORD_BOUNDS.sunLittle",
+     "file": "shared/claims/daySummary.ts",
+     "find": "roundJma(v, 1) < GROUNDS[\"day.sun.little\"]",
+     "replace": "v < GROUNDS[\"day.sun.little\"]",
      "catch": [
       {
        "file": "test/data/day-summary-lines.test.ts",
@@ -647,9 +647,9 @@
     {
      "id": "D7-d",
      "why": "時間が 1 つ欠けたら、日の量を捨てて「分かっている範囲（その中では雨なし）」と言う（#989 の前の形。A-R2-01・B-R2-10）",
-     "file": "src/daySummaryLines.ts",
-     "find": "  if (total != null && amountWord(total)) return `雨 ${formatNumber(total, 1)}mm（${part",
-     "replace": "  if (!part && total != null && amountWord(total)) return `雨 ${formatNumber(total, 1)}mm（${part",
+     "file": "shared/claims/daySummary.ts",
+     "find": "  if (total != null && isWet(total)) return { kind: \"weak\"",
+     "replace": "  if (part == null && total != null && isWet(total)) return { kind: \"weak\"",
      "catch": [
       {
        "file": "test/data/rain-weak.test.ts",
@@ -659,16 +659,16 @@
       }
      ],
      "probe": {
-      "module": "src/daySummaryLines.ts",
+      "module": "test/support/daySummaryText.ts",
       "expr": "(()=>{const R=(n,rain,obs)=>({date:'2026-11-24',n,type:obs?'actual':'forecast',provider:obs?'JMA':'Open-Meteo',raw:{},quality:{},rain});const T=(hours,o)=>M.summaryLines({hours,row:R(24,o.day??0),today:o.today,past:false,...(o.today?{hourNow:12,now:{at:'12:10',rain:0,temp:15}}:{}),sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},feelWord:null,nextMin:null}).find(l=>l.label==='雨').text;return T(Array.from({length:23},(_,i)=>R(i+2,0.2)),{today:false,day:4.8})})()"
      }
     },
     {
      "id": "D7-e",
      "why": "日の量が 0.5mm ちょうどのとき量で言わない（境目ちょうど、>= を >。B-R2-07、N15）",
-     "file": "src/daySummaryLines.ts",
-     "find": "const amountWord = (mm: number) => meets(TH.hourRainLikely, mm);",
-     "replace": "const amountWord = (mm: number) => mm > LIKELY;",
+     "file": "shared/claims/daySummary.ts",
+     "find": "const isWet = (mm: number) => meets(TH.hourRainLikely, mm);",
+     "replace": "const isWet = (mm: number) => mm > LIKELY;",
      "catch": [
       {
        "file": "test/data/rain-weak.test.ts",
@@ -678,7 +678,7 @@
       }
      ],
      "probe": {
-      "module": "src/daySummaryLines.ts",
+      "module": "test/support/daySummaryText.ts",
       "expr": "(()=>{const R=(n,rain,obs)=>({date:'2026-11-24',n,type:obs?'actual':'forecast',provider:obs?'JMA':'Open-Meteo',raw:{},quality:{},rain});const T=(hours,o)=>M.summaryLines({hours,row:R(24,o.day??0),today:o.today,past:false,...(o.today?{hourNow:12,now:{at:'12:10',rain:0,temp:15}}:{}),sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},feelWord:null,nextMin:null}).find(l=>l.label==='雨').text;return T(Array.from({length:24},(_,i)=>R(i+1,0)),{today:false,day:0.5})})()"
      }
     },
@@ -795,7 +795,7 @@
     "compute": "src/chartMetrics.ts hourlyExtreme",
     "use": [
      "src/ui/DayGlance.tsx 気圧の札",
-     "src/daySummaryLines.ts airLine"
+     "shared/claims/daySummary.ts airState"
     ]
    },
    "answers": [],
@@ -993,16 +993,16 @@
    "scope": "1 日の画面のまとめの雨の行と、ひと目の降水の札",
    "canon": {
     "define": "worker/src/jma-tables.ts numericCell（品質 none）",
-    "compute": "src/daySummaryLines.ts pastNoRain",
+    "compute": "shared/claims/daySummary.ts pastDry",
     "use": [
-     "src/daySummaryLines.ts rainLine",
+     "shared/claims/daySummary.ts rainState",
      "src/ui/DayGlance.tsx Tiles（降水の札の言葉）"
     ]
    },
    "answers": [
     {
-     "module": "src/daySummaryLines.ts",
-     "expr": "(()=>{const R=o=>({date:'2026-11-24',n:24,type:'actual',provider:'JMA',raw:{},quality:{},...o});const hs=Array.from({length:24},(_,i)=>R({n:i+1,rain:0,quality:i===13?{}:{rain:'none'}}));return M.summaryLines({row:R({rain:0}),hours:hs,feelWord:'',nextMin:'',sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:true}).find(l=>l.label==='雨').text})()",
+     "module": "test/support/daySummaryText.ts",
+     "expr": "(()=>{const R=o=>({date:'2026-11-24',n:24,type:'actual',provider:'JMA',raw:{},quality:{},...o});const hs=Array.from({length:24},(_,i)=>R({n:i+1,rain:0,quality:i===13?{}:{rain:'none'}}));return M.summaryLines({row:R({rain:0}),hours:hs,feelWord:'',nextMin:null,sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:true}).find(l=>l.label==='雨').text})()",
      "expect": "0.5mm 以上の雨は無し"
     }
    ],
@@ -1010,7 +1010,7 @@
     {
      "id": "D10-a",
      "why": "「0.0」も現象なしとみなす（品質の印なしを none と同じに扱う）",
-     "file": "src/daySummaryLines.ts",
+     "file": "shared/claims/daySummary.ts",
      "find": "rows.every((r) => r?.quality?.rain === \"none\")",
      "replace": "rows.every((r) => r?.quality?.rain !== \"insufficient\")",
      "catch": [
@@ -1028,8 +1028,8 @@
       }
      ],
      "probe": {
-      "module": "src/daySummaryLines.ts",
-      "expr": "(()=>{const R=o=>({date:'2026-11-24',n:24,type:'actual',provider:'JMA',raw:{},quality:{},...o});const hs=Array.from({length:24},(_,i)=>R({n:i+1,rain:0,quality:i===13?{}:{rain:'none'}}));return M.summaryLines({row:R({rain:0}),hours:hs,feelWord:'',nextMin:'',sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:true}).find(l=>l.label==='雨').text})()"
+      "module": "test/support/daySummaryText.ts",
+      "expr": "(()=>{const R=o=>({date:'2026-11-24',n:24,type:'actual',provider:'JMA',raw:{},quality:{},...o});const hs=Array.from({length:24},(_,i)=>R({n:i+1,rain:0,quality:i===13?{}:{rain:'none'}}));return M.summaryLines({row:R({rain:0}),hours:hs,feelWord:'',nextMin:null,sun:{rise:'6:45',set:'16:59'},daytime:{from:516,to:1045},past:true}).find(l=>l.label==='雨').text})()"
      }
     },
     {
@@ -1430,12 +1430,12 @@
    "rule": "1 日の画面で同じ日量を言う所（ひと目・日のカード・まとめの雨の行）は、同じ日の主張から読み、資料不足の量はどこでも値に「]」を添える（否定・比べには使わない）。帯で絞った日の主張は、出どころを「時間ごとの記録から」と言い、帯の入口が値にしなかった日はそのわけ（時刻ごと）を持つ",
    "weight": "必須",
    "source": "12/15 再審査 2 回目 4 章「1 日の雨が T35 にない」・MK-03 の残り、渡辺さんの決定 (a)（12/15 16:14）、実装計画 1f",
-   "scope": "src/daySummaryLines.ts rainLine、src/ui/useSummaryLines.ts、shared/claims/day.ts dayValueClaim、src/claimPeriodWords.ts claimCardRow、src/ui/MonthReview.tsx DayCard",
+   "scope": "shared/claims/daySummary.ts rainState、src/ui/useSummaryLines.ts、shared/claims/day.ts dayValueClaim、src/claimPeriodWords.ts claimCardRow、src/ui/MonthReview.tsx DayCard",
    "canon": {
     "define": "shared/claims/day.ts dayValueClaim",
     "compute": "src/bandRow.ts bandDayOf（帯のわけ）",
     "use": [
-     "src/daySummaryLines.ts rainLine",
+     "shared/claims/daySummary.ts rainState",
      "src/ui/DayGlance.tsx",
      "src/ui/MonthReview.tsx DayCard"
     ]
@@ -1461,8 +1461,8 @@
      "id": "D15-b",
      "why": "まとめの雨の行で、資料不足の量を見せない（前の形）",
      "file": "src/daySummaryLines.ts",
-     "find": "  if (!c?.marks.insufficient || !isInsufficient(x.row, \"rain\")) return null;",
-     "replace": "  if (c || !c) return null;",
+     "find": "c?.marks.insufficient && isInsufficient(row, \"rain\") ? claimValueParts(c, 1) : null",
+     "replace": "null",
      "catch": [
       {
        "file": "test/data/day-rain-same.test.ts",
@@ -1475,8 +1475,8 @@
     {
      "id": "D15-c",
      "why": "日の量が資料不足でも、時間の雨が届かなければ「無し」と言う",
-     "file": "src/daySummaryLines.ts",
-     "find": "  if (ins) return `雨 ${ins}`;",
+     "file": "shared/claims/daySummary.ts",
+     "find": "  if (short) return { kind: \"amount\", amount: short };\n",
      "replace": "",
      "catch": [
       {
@@ -1878,10 +1878,10 @@
    "rule": "今日の「このあと」は時計で決める（今の時より後の予報の時間だけ）。最後の観測を時計の代わりにしない。過ぎた時間の予報は「このあと」にも過ぎた日の雨にも数えない。ひと目の線は観測の最後より後の予報だけでつなぎ、欠けた時刻を飛び越えない（12/16 外部の点検 B03・B04・B06・B12、段3 中の決まり①）",
    "weight": "必須",
    "source": "12/16 外部の点検「24時間予報の境界と影響範囲」（対象 329594f8、メインが probe を再実行して 16 件一致）。12:43 渡辺さん「優先順位としては表示の方」",
-   "scope": "src/todaySplit.ts splitToday・rainAllKnown・rainCoverage／src/ui/TodaySplit.tsx・DayDetail.tsx（今の時を渡す）／src/daySummaryLines.ts rainLine（過ぎた日）／src/ui/glanceLine.ts（ひと目の線）",
+   "scope": "src/todaySplit.ts splitToday・rainAllKnown・rainCoverage／src/ui/TodaySplit.tsx・DayDetail.tsx（今の時を渡す）／shared/claims/daySummary.ts rainState（過ぎた日）／src/ui/glanceLine.ts（ひと目の線）",
    "canon": {
     "define": "src/todaySplit.ts splitToday（hourNow）",
-    "compute": "src/daySummaryLines.ts todayRainLine（同じ hourNow）",
+    "compute": "shared/claims/daySummary.ts restRain（同じ hourNow）",
     "use": [
      "src/ui/TodaySplit.tsx",
      "src/ui/DayDetail.tsx",
@@ -1923,7 +1923,7 @@
     {
      "id": "D20-c",
      "why": "過ぎた日の雨に予報の行を数える（前の形）",
-     "file": "src/daySummaryLines.ts",
+     "file": "shared/claims/daySummary.ts",
      "find": "(x.hours ?? []).filter((r) => !x.past || r.type !== \"forecast\")",
      "replace": "(x.hours ?? [])",
      "catch": [
@@ -2242,7 +2242,7 @@
    "rule": "今日の「明日の朝」は、今の観測が明日の最低の予報より高いときだけ下がる向き（「◯℃ まで」「まで下がりそう」）で言う。同じか低い、または今の観測が無いときは「明日の最低の予報は ◯℃」と予報の値だけ。まとめの気温の行と今日の分け方と 1 日の気づき（day.nextMorning）は同じ決め方（shared/nextMorning.ts。src/nextMorning.ts が読む）（12/16 23:32 実機、段3 中の決まり①。気づきは保守 12/20 ⚠1 で合わせた：今日でない日はその日の最低と比べる）",
    "weight": "必須",
    "source": "12/16 23:32 の実機（main 2fdbb62）：「いま 11.7℃（23:20観測）。…明日の朝は 12.0℃ まで」。23:51 渡辺さんの指示書 2",
-   "scope": "shared/nextMorning.ts／src/nextMorning.ts／src/daySummaryLines.ts tempLine／src/todaySplit.ts restWord／shared/insights/day.ts dayFlow／src/data/insightInput.ts dayInputOf・shared/insights/wire.ts（今の観測を気づきに渡す）／src/ui/TodaySplit.tsx・DayDetail.tsx・useSummaryLines.ts（値と今の観測を渡す）",
+   "scope": "shared/nextMorning.ts／src/nextMorning.ts／shared/claims/daySummary.ts tempState／src/todaySplit.ts restWord／shared/insights/day.ts dayFlow／src/data/insightInput.ts dayInputOf・shared/insights/wire.ts（今の観測を気づきに渡す）／src/ui/TodaySplit.tsx・DayDetail.tsx・useSummaryLines.ts（値と今の観測を渡す）",
    "canon": {
     "define": "shared/nextMorning.ts nextMorningFalls",
     "compute": "src/nextMorning.ts nextMorningWord",
@@ -2257,9 +2257,9 @@
     {
      "id": "D24-a",
      "why": "まとめの気温の行だけ前の形に戻す（いつも「まで」）",
-     "file": "src/daySummaryLines.ts",
-     "find": "x.nextMin != null ? nextMorningWord(x.now?.temp, x.nextMin, \"まで\") : null",
-     "replace": "x.nextMin != null ? `明日の朝は ${x.nextMin.text}℃ まで` : null",
+     "file": "shared/claims/daySummary.ts",
+     "find": "falls: nextMorningFalls(now?.temp, { v: nextMin })",
+     "replace": "falls: true",
      "catch": [
       {
        "file": "test/data/next-morning.test.ts",
@@ -2492,10 +2492,10 @@
    "rule": "今日のまとめの雨の行の「このあと」の量は、分かっている時間の全部の合計で言い、0.5mm 以上の雨の時間は数で別に言う（「このあと 合計 1.0mm、0.5mm 以上の雨は 1時間の見込み」）。今日の分け方の「このあと雨 ◯mm」と同じ量（12/16 外部の点検 B05、段3 中の決まり①）",
    "weight": "必須",
    "source": "12/16 外部の点検「24時間予報の境界と影響範囲」B05：「1時間・1.0mm」と「1.4mm」が同じ「このあと」。12/17 06:21 渡辺さん「できる部分を進めてください」",
-   "scope": "src/daySummaryLines.ts todayRainLine",
+   "scope": "shared/claims/daySummary.ts restRain",
    "canon": {
-    "define": "src/daySummaryLines.ts todayRainLine",
-    "compute": "src/daySummaryLines.ts todayRainLine",
+    "define": "shared/claims/daySummary.ts restRain",
+    "compute": "shared/claims/daySummary.ts restRain",
     "use": [
      "src/ui/useSummaryLines.ts"
     ]
@@ -2505,9 +2505,9 @@
     {
      "id": "D26-a",
      "why": "量を 0.5mm 以上の時間の分だけにする（前の形）",
-     "file": "src/daySummaryLines.ts",
-     "find": "`このあと 合計 ${formatNumber(all, 1)}mm、",
-     "replace": "`このあと 合計 ${formatNumber(wet.reduce((a, s) => a + (s.rain ?? 0), 0), 1)}mm、",
+     "file": "shared/claims/daySummary.ts",
+     "find": "const mm = known.reduce((a, s) => a + s.rain, 0);",
+     "replace": "const mm = known.reduce((a, s) => a + (first && !isWet(s.rain) ? 0 : s.rain), 0);",
      "catch": [
       {
        "file": "test/data/rain-weak.test.ts",

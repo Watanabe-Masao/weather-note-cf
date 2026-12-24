@@ -127,22 +127,6 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
-  "src/daySummaryLines.ts#airLine": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/daySummaryLines.ts#airqLine": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/daySummaryLines.ts#tempLine": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/daySummaryLines.ts#windLine": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
   "src/design/format.ts#formatValue": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"

@@ -15,7 +15,7 @@ import { INSIGHT_KINDS } from "../../shared/insights/roles";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
-import { summaryLines } from "../../src/daySummaryLines";
+import { summaryLines } from "../support/daySummaryText";
 import { dayValueClaim } from "../../shared/claims/day";
 import { rainShapeOf } from "../../shared/claims/rainShape";
 import { readSaid } from "../../shared/said";
@@ -168,7 +168,7 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
   },
   {
     name: "1 日のまとめの文（src/daySummaryLines.ts summaryLines）",
-    files: ["src/daySummaryLines.ts"],
+    files: ["src/daySummaryLines.ts", "shared/words/daySummary.ts"],
     scenes: () => ({
       // 予報の日（12/16）の雨と空・光の行は「見込み」（12/13 渡辺さん a。段2 完了審査 B 4 章の 1）。風・大気の行は段3（一覧の整理のとき）。
       forecast: [R("2026-12-16", "forecast", { rain: 12.6, sun: 9.04 }), R("2026-12-16", "forecast", { rain: 0, sun: 0.4 })].flatMap((row) =>

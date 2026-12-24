@@ -7,7 +7,7 @@ import { claimWhyName } from "../../shared/claims/why";
 import type { WeatherRow } from "../../shared/types";
 import { claimCardRow } from "../../src/claimPeriodWords";
 import { claimValueText } from "../../src/claimWords";
-import { summaryLines } from "../../src/daySummaryLines";
+import { summaryLines } from "../support/daySummaryText";
 
 const ST = "47893";
 const DAY = "2026-12-10";

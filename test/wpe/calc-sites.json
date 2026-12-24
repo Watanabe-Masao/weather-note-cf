@@ -49,26 +49,6 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/daySummaryLines.ts#hourNowOf:Math.max": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/daySummaryLines.ts#rainLine:reduce": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/daySummaryLines.ts#todayRainLine:reduce": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/daySummaryLines.ts#windLine:Math.max": {
-    "n": 1,
-    "cls": "weather"
-  },
-  "src/daySummaryLines.ts#windLine:Math.min": {
-    "n": 1,
-    "cls": "weather"
-  },
   "src/design/format.ts#axisWidth:Math.max": {
     "n": 1,
     "cls": "draw"

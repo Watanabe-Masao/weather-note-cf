@@ -3,7 +3,7 @@
 // 時間ごとの線は、逆に走らず、欠けた時刻を飛び越えない。入力は点検と同じ合成の形（実際の高知の予報ではない）。答えは手で書いた。
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import { summaryLines } from "../../src/daySummaryLines";
+import { summaryLines } from "../support/daySummaryText";
 import { restWord, splitToday, shownOf } from "../../src/todaySplit";
 import { glanceLines, linePath, type LinePt } from "../../src/ui/glanceLine";
 

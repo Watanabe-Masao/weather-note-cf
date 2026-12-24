@@ -2,7 +2,7 @@
 // 黄砂は多い・少ないを言わない、時間がそろっていなければ「取得できた範囲」、値が無ければまとめに何も足さない。
 import { describe, expect, it } from "vitest";
 import { airDay, airGistText, airSummaryText, dustReading, latestMeasured, measuredMean, pmReading } from "../../src/airSummary";
-import { summaryLines } from "../../src/daySummaryLines";
+import { summaryLines } from "../support/daySummaryText";
 import type { AirHour, MeasuredHour } from "../../shared/airQuality";
 
 const day = (pm: (h: number) => number | null, dust: (h: number) => number | null = (h) => h): AirHour[] =>

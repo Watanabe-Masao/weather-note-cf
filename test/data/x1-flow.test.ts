@@ -110,7 +110,7 @@ describe("1 日の画面の文字のまとめ（親を描く。時計は 15 時�
       DayDetail,
       { store, station: STATION, date: TODAY, today: TODAY, metric: null as never, summary: true, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop },
       (b) => (b.querySelector(".dg-lead-btn") as HTMLElement | null)?.click(),
-      (b) => [...b.querySelectorAll(".dd-sum-line")].find((x) => x.getAttribute("aria-label")?.startsWith("気温："))?.getAttribute("aria-label") ?? "",
+      (b) => [...b.querySelectorAll(".dd-sum-line")].map((x) => b.querySelector(`[id="${x.getAttribute("aria-labelledby")}"]`)?.textContent ?? "").find((x) => x.startsWith("気温：")) ?? "",
     );
     expect([aria.includes("明日（12/14） 今日の予報より 9.0℃高い見込み"), aria.includes("今日ここまで"), aria.includes("今日の今日")], aria.slice(0, 80)).toEqual([true, false, false]);
   });

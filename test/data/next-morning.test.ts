@@ -2,7 +2,7 @@
 // 今日の分け方（todaySplit restWord）が、同じ決め方（src/nextMorning.ts）で言う。決め手は今の観測と明日の最低の予報の 2 つだけ。
 // きっかけ：「いま 11.7℃（23:20観測）。…明日の朝は 12.0℃ まで」と、いまより高い値に下がる向きの言葉。答えは手で書いた。
 import { describe, expect, it } from "vitest";
-import { summaryLines } from "../../src/daySummaryLines";
+import { summaryLines } from "../support/daySummaryText";
 import { restWord, shownOf, splitToday } from "../../src/todaySplit";
 import type { WeatherRow } from "../../shared/types";
 

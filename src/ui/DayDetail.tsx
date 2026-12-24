@@ -17,7 +17,7 @@ import { JmaForecastLink, OpenMeteoCredit } from "./SourceCredit";
 import { windDirName } from "../../shared/ids/windDir";
 import { windSummary } from "../../shared/windDirection";
 import { NowCard } from "./NowCard";
-import { Fragment, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useContext, useEffect, useId, useMemo, useState } from "react";
 import { markFirstView } from "../startupTiming";
 import { clockOf, dayEdges } from "../../shared/dayParts";
 import { hoursOf, SUN_DAY } from "../../shared/timeBands";
@@ -62,6 +62,7 @@ import { tap } from "../claimTap";
 import { claimValueParts, claimValueText, dayMaxHead } from "../claimWords";
 import { AirQualityCard } from "./AirQualityCard";
 import { useSummaryLines } from "./useSummaryLines";
+import { SummaryText } from "./SummaryText";
 import { DayGlance } from "./DayGlance";
 import { dateLabel } from "../design/format";
 import { ModalSheet } from "./ModalSheet";
@@ -236,6 +237,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         )}
       </span>
     ));
+  const sumId = useId();
   const [wasSummary, setWasSummary] = useState(summary);
   if (wasSummary !== summary) {
     setWasSummary(summary);
@@ -359,11 +361,19 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             <div className="dd-sum" role="list" aria-label="項目ごとのまとめ">
               {ordered.map((l) => (
                 <div key={l.label} className="dd-sum-row" role="listitem">
+                  {/* ボタンの読み上げの名前。文は描く部品だけが文字にできるので、aria-label でなく、見せない字を指す。 */}
+                  <span id={`${sumId}-${l.label}`} hidden>
+                    {l.label}：<SummaryText line={l} />
+                    {rowMore(l.label)
+                      .flatMap((g) => g.rows.map((r) => `、${`${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? (/い$/.test(`${r.d ?? r.v}`) ? "見込み" : "の見込み") : ""}`.trim()}`))
+                      .join("")}
+                    。押すと{l.label}の画面
+                  </span>
                   <Button
                     kind="quiet"
                     className="dd-sum-line"
                     onClick={() => (setTextOpen(false), l.group === "airq" ? onPickAirq() : onPickItem(ITEM_GROUPS.find((g) => g.id === l.group)!.items[l.label === "風" ? 1 : 0] as MetricId))}
-                    aria-label={`${l.label}：${[l.text, ...rowMore(l.label).flatMap((g) => g.rows.map((r) => `${r.k} ${r.v}${r.d ? ` ${r.d}` : ""}${r.fc ? (/い$/.test(`${r.d ?? r.v}`) ? "見込み" : "の見込み") : ""}`.trim()))].join("、")}。押すと${l.label}の画面`}
+                    aria-labelledby={`${sumId}-${l.label}`}
                   >
                     {/* 項目名は欄の左上、矢印は右上、本文はその下に全幅で（11/30：横に並べると本文が狭く、日付や単位が途中で折れる）。 */}
                     <span className="dd-sum-label">{l.label}</span>
@@ -374,11 +384,15 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
                           <RadarSay station={station} />
                           <span className="dd-sum-kv dd-sum-src">
                             <span className="dd-sum-k">時間ごとの予報</span>
-                            <span className="dd-sum-v">{l.text}</span>
+                            <span className="dd-sum-v">
+                              <SummaryText line={l} />
+                            </span>
                           </span>
                         </span>
                       ) : (
-                        <span className="dd-sum-text">{l.text}</span>
+                        <span className="dd-sum-text">
+                          <SummaryText line={l} />
+                        </span>
                       )}
                       {kvGroups(rowMore(l.label))}
                     </span>

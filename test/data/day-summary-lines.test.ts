@@ -1,6 +1,6 @@
 // 1日の「まとめ」の行（2026-11-24 渡辺さん）：src/daySummaryLines.ts。
 import { describe, expect, it } from "vitest";
-import { summaryLines } from "../../src/daySummaryLines";
+import { summaryLines } from "../support/daySummaryText";
 import type { WeatherRow } from "../../shared/types";
 
 const row = (o: Partial<WeatherRow>): WeatherRow => ({ date: "2026-11-24", n: 24, type: "forecast", provider: "Open-Meteo", raw: {}, quality: {}, ...o });
@@ -9,7 +9,7 @@ const hours = Array.from({ length: 24 }, (_, i) =>
 );
 /** 過ぎた日の時間は観測（12/16：過ぎた日の文は観測だけを読む。予報の行は数えない、外部の点検 B06）。 */
 const seen = (hs: WeatherRow[]) => hs.map((h) => ({ ...h, type: "actual" as const, provider: "JMA" }));
-const base = { row: row({ rain: 19, sun: 0.4, humidity: 73.2, max: 16, min: 10 }), hours, feelWord: "肌寒い", nextMin: { v: 5, text: "5" }, sun: { rise: "6:45", set: "16:59" }, daytime: { from: 8 * 60 + 36, to: 17 * 60 + 25 }, past: false };
+const base = { row: row({ rain: 19, sun: 0.4, humidity: 73.2, max: 16, min: 10 }), hours, feelWord: "肌寒い", nextMin: { v: 5 }, sun: { rise: "6:45", set: "16:59" }, daytime: { from: 8 * 60 + 36, to: 17 * 60 + 25 }, past: false };
 const text = (lines: ReturnType<typeof summaryLines>, label: string) => lines.find((l) => l.label === label)!.text;
 
 describe("まとめの行", () => {
@@ -25,7 +25,7 @@ describe("まとめの行", () => {
   });
   it("数字は表（天気・最高・最低）に無いものだけ：気温の行は肌感と明日の朝の最低", () => {
     const t = text(summaryLines(base), "気温");
-    expect(t).toBe("日中は肌寒い。明日の最低の予報は 5℃"); // 今の観測が無いので、下がるとは言わない（src/nextMorning.ts、12/16）
+    expect(t).toBe("日中は肌寒い。明日の最低の予報は 5.0℃"); // 今の観測が無いので、下がるとは言わない（src/nextMorning.ts、12/16）
     expect(t).not.toMatch(/16|10/);
   });
   it("雨：雨のある時間の数・量・いちばん多い時刻（時台）", () => {
@@ -98,7 +98,7 @@ describe("今日のまとめ：今の気温と雨の降り始め（2026-11-24 �
   );
   const now = { temp: 15.2, rain: 0, at: "07:10" };
   it("気温の行は、いちばん先に今の気温を1つ（観測の時刻つき）", () => {
-    expect(text(summaryLines({ ...base, now }), "気温")).toBe("いま 15.2℃（07:10観測）。日中は肌寒い。明日の朝は 5℃ まで");
+    expect(text(summaryLines({ ...base, now }), "気温")).toBe("いま 15.2℃（07:10観測）。日中は肌寒い。明日の朝は 5.0℃ まで");
   });
   it("まだ降っていなければ、予報で最初に降る時刻から（量と時間は「このあと」の予報の分）", () => {
     expect(text(summaryLines({ ...base, today: true, hours: today, now }), "雨")).toBe("9時ごろから雨の見込み（このあと 合計 6.0mm、0.5mm 以上の雨は 4時間の見込み）");
