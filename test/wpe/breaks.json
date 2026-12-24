@@ -496,9 +496,9 @@
     {
       "id": "P4b-1",
       "kind": "ひと目の札の言葉で「雨あり」の判定を直書きに戻す（rain > 0）",
-      "file": "src/claimWords.ts",
-      "from": "  return meets(TH.dayRainAny, v) ? \"雨あり\"",
-      "to": "  const rain = v;\n  return rain > 0 ? \"雨あり\"",
+      "file": "shared/claims/dayTile.ts",
+      "from": "  return meets(TH.dayRainAny, v) ? \"seen\"",
+      "to": "  const rain = v;\n  return rain > 0 ? \"seen\"",
       "tests": [
         "test/wpe/thresholds-watch.test.ts"
       ],

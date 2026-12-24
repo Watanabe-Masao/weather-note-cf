@@ -4,7 +4,6 @@
 // 組が欠けたら「（N日で）」、相手の無い日を足していれば「（N日と」＋LEAP_DAY_TEXT＋「で）」、「雨なし」は実績の「--」だけ（DS-10）。
 import { formatLower, formatNumber, formatUpper, NO_VALUE } from "../shared/numbers";
 import type { Claim } from "../shared/claims/types";
-import { meets, TH } from "../shared/weatherThresholds";
 // 照合の口（src/claimTap.ts）：主張の言葉を作る所から一緒に読めるように（ひと目は行の上限ちょうどなので、読む行を増やさない）。
 export { tap } from "./claimTap";
 
@@ -41,9 +40,6 @@ export const soFarLabel = (c: Claim | null, name: string): string => (c?.marks.s
 /** 1 日の画面の最高気温の見出し：「高知の最高気温」か「今日ここまでの最高気温」（「今日の今日ここまでの…」と重ねない。12/15 K2-06）。 */
 export const dayMaxHead = (here: string, c: Claim): string => (c.marks.soFar ? soFarLabel(c, "最高気温") : `${here}の最高気温`);
 
-/** 事実として言える値か（確定か、0 より大きい下限）。上限・推定・不明は「雨あり」などの言葉の材料にしない（段3 条件 5）。 */
-export const isFactValue = (c: Claim): boolean => c.value.v != null && (c.value.kind === "fixed" || (c.value.kind === "lower" && c.value.v > 0));
-
 /**
  * 単独の値の文字：不明・下限 0 は NO_VALUE（「—」）、下限は「少なくとも 」＋切り捨て、ほかは見せる桁。
  * 資料不足の値には気象庁の表と同じ「]」を添える（DS-10。12/14 段2 の完了審査 A の SA-C-04：前は日のカードの欄だけが添え、
@@ -59,11 +55,3 @@ export function claimValueText(c: Claim, digits: number, unit = ""): string {
 
 /** 値の文字の中に単位を書くか（上限の「8.1℃以下」）。書くなら、部品は単位を別に描かない。 */
 export const claimUnitInText = (c: Claim): boolean => claimValueParts(c, 1)?.upper === true;
-
-/** ひと目の降水の札の言葉：0 より多ければ「雨あり」、実績の「--」なら「雨なし」、ほかは言わない。 */
-export function dayRainWord(c: Claim): string {
-  const v = c.value.v;
-  if (v == null || !isFactValue(c)) return "";
-  return meets(TH.dayRainAny, v) ? "雨あり" : c.marks.noPhenomenon ? "雨なし" : "";
-}
-

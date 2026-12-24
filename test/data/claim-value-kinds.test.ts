@@ -2,7 +2,9 @@
 // 上限・推定は、言い方が決まるまで見せない（確定の値の形で言わない）。前は claimValueParts が fixed と同じ数の形にしていた。答えは手で書いた。
 import { describe, it } from "vitest";
 import type { Claim, ValueKind } from "../../shared/claims/types";
-import { claimValueText, dayRainWord, isFactValue } from "../../src/claimWords";
+import { isFactValue } from "../../shared/claims/dayTile";
+import { claimValueText } from "../../src/claimWords";
+import { dayRainWord } from "../support/rainSeenText";
 import { claimDiffText } from "../../src/claimPeriodWords";
 
 const claim = (kind: ValueKind, v: number | null, conds: Claim["conds"] = {}): Claim =>

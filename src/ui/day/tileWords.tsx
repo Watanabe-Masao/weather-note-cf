@@ -1,13 +1,15 @@
 // 概要の札の言葉（1日の概要の札 GlanceTiles と、骨組みをそろえた札 DayTiles が同じ物を読む）。値と言い方は主張から（shared/claims/day.ts・src/claimWords.ts）。
 import type { ReactNode } from "react";
-import { dayValueClaim } from "../../../shared/claims/day";
+import { dayRainSeen, type TempKey, tempHeadOf } from "../../../shared/claims/dayTile";
 import type { Claim } from "../../../shared/claims/types";
 import { formatNumber } from "../../../shared/numbers";
 import type { WeatherRow } from "../../../shared/types";
-import { claimUnitInText, claimValueText, soFarLabel } from "../../claimWords";
-import type { TempKey } from "../DayBars";
+import { dayRainSaid, tempHeadSaid } from "../../../shared/words/dayTile";
+import { claimUnitInText, claimValueText } from "../../claimWords";
+import { SaidText } from "../SaidText";
 
-export const TEMP_NAME: Record<TempKey, string> = { max: "最高", min: "最低", temp: "平均" };
+export { dayStormOf, sunShareOf } from "../../../shared/claims/dayTile";
+export { inMonthSpanSaid, mainWindSaid, monthSpanSaid, stormSaid, sunShareSaid, visibilityMinSaid } from "../../../shared/words/dayTile";
 
 /** 丸めた最小と最大が同じなら 1 つだけ（R-07：「1015〜1015」と言わない）。 */
 export const rangeText = (lo: number, hi: number, digits: number) => (formatNumber(lo, digits) === formatNumber(hi, digits) ? formatNumber(lo, digits) : `${formatNumber(lo, digits)}〜${formatNumber(hi, digits)}`);
@@ -30,13 +32,12 @@ export const tempText = (c: Claim): ReactNode =>
     </>
   );
 
-/**
- * 気温の欄の見出し（12/16 渡辺さん、案 A）：今日ここまでの観測は「ここまでの最高」。今日の札で予報の値は「最高の見込み」と言い、
- * 同じ札に並ぶ観測と見分ける（決定 ①：「見込み」は予報の値にだけ）。ほかの日の札はまるごと予報か実績なので、見出しはそのまま。
- */
-export function tempHead(row: WeatherRow, station: string, date: string, today: string, k: TempKey): string {
-  const c = k === "temp" ? null : dayValueClaim(row, station, k);
-  if (c?.marks.soFar) return soFarLabel(c, TEMP_NAME[k]).replace("今日", "");
-  const fc = date === today && (c ? c.guarantee === "forecast" : row.type === "forecast");
-  return fc ? `${TEMP_NAME[k]}の見込み` : TEMP_NAME[k];
-}
+/** 気温の欄の見出し（「ここまでの最高」「最高の見込み」「最高」。決め方は shared/claims/dayTile.ts）。 */
+export const tempHead = (row: WeatherRow, station: string, date: string, today: string, k: TempKey): ReactNode => <SaidText said={tempHeadSaid(tempHeadOf(row, station, date, today, k))} />;
+/** 気温の値の名前（最高・最低・平均）。 */
+export const tempNameText = (key: TempKey): ReactNode => <SaidText said={tempHeadSaid({ key, as: "plain" })} />;
+/** 雨の札の言葉（「雨あり」「雨なし」）。言わないときは null。 */
+export const rainSeen = (c: Claim): ReactNode => {
+  const said = dayRainSaid(dayRainSeen(c));
+  return said && <SaidText said={said} />;
+};
