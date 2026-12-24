@@ -4,7 +4,7 @@
 // item a day, read by the finger), 曜日 (the weekdays side by side) and 肌感 (the bands over the month).
 // Opened from the calendar's month (CalendarModal). See docs/design-system.md「月の振り返り」.
 
-import { type CSSProperties, Fragment, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useDrawnWidth } from "./useDrawnWidth";
 import { addDays } from "../../shared/dates";
 import { dayEdges, PARTS } from "../../shared/dayParts";
@@ -14,7 +14,7 @@ import { stormDayOf, stormDays } from "../../shared/storm";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../data/store";
 import { Priority } from "../data/plan";
-import { niceTicks, num, signedDiff, tickLabel } from "../design/format";
+import { niceTicks, num, tickLabel } from "../design/format";
 import { barLook, barPath, DATA, FEEL_SCALE_COLORS, feelFillLook, lineLook, RADIUS, SHAPE } from "../design/tokens";
 import { bandsFor, FeelBar, FeelContext } from "./FeelBar";
 import { DayWeatherIcon } from "./WeatherIcon";
@@ -54,6 +54,9 @@ import { planFor } from "../../shared/claims/plan";
 import { CLAIM_DIGITS, type Claim } from "../../shared/claims/types";
 import { claimValueParts } from "../claimWords";
 import { claimCardRow, claimDiffText } from "../claimPeriodWords";
+import { pairRead, pairSaid } from "../pairDiffRead";
+import { shareDiffSaid, signedDiff } from "../shownDiff";
+import { diffOrNone, signedDiffText } from "./DiffText";
 export { cmpOf };
 import { type WeekMeasure, type WeekVal, weekDays, weekDiff, weekGroupText, weekPair, weekText, weekValue } from "../monthWeek";
 
@@ -319,16 +322,11 @@ export function pairsWithOnlyOf(store: WeatherStore | null, station: string, day
   }
   return out;
 }
-/** 差の文字（P5c-2）：組でそろえた差。出せなければ「—」。日数は整数。 */
-export const pairShown = (p: PairDiff | null | undefined, unit: string | number): string => (p ? signedDiff(p.a, p.b, unit) : "—");
-/**
- * 表の差の欄（全体レビュー B2-08）：組が欠けていれば、その行の差の下に「N日で」と比べた日数を添える（差の欄の幅は広げない）。
- * 片側が「—」（下限 0）や「少なくとも」なのに差だけが「±0」と出て、「両年とも 0 日」と読まれないように。
- */
-export const pairCell = (p: PairDiff | null | undefined, unit: string | number): { diff: string; diffNote?: string } =>
-  p ? { diff: signedDiff(p.a, p.b, unit), ...(p.pairs < p.expected ? { diffNote: pairDaysText(p) } : {}) } : { diff: "—" };
-/** 比べた日数の言葉（組が欠けたとき）：「364日で」。2/29（相手の無い日）を足していれば「364日と2/29で」（12/10 渡辺さん、画面で気づいた）。 */
-export const pairDaysText = (p: PairDiff): string => `${p.pairs}日${p.only && [...p.only.a, ...p.only.b].some((x) => x.used) ? "と2/29" : ""}で`;
+/** 表の差の欄（読み方は src/pairDiffRead.ts）。出せなければ「—」。 */
+export const pairCell = (p: PairDiff | null | undefined, unit: string | number): { diff: ReactNode; diffNote?: string } => {
+  const { diff, diffNote } = pairRead(p, unit);
+  return { diff: diffOrNone(diff?.signed), ...(diffNote ? { diffNote } : {}) };
+};
 /** 組が欠けた項目の注記（P5c-2）：「前年との差は、両方の年に値のある日どうしで比べています（平均気温 28 日…／30 日）」。欠けが無ければ何も出さない。 */
 export function PairNote({ pairs, keys, banded = false }: { pairs: Pairs; keys: StatKey[]; banded?: boolean }) {
   // 日数の名前は表の行と同じ countName（12/22 CNT-R12）。
@@ -754,6 +752,7 @@ export function Tile({ name, a, b, k, unit, digits, color, note, recent, mark = 
   // 主張があれば、差は主張だけから（読み込み中・組が足りないも「—」。印の無い値どうしの差に戻らない。12/14 意味の鍵の独立審査 T36）。
   const shown = claims ? claimValueParts(claims.a, digits) : value == null || (lower && value === 0) ? null : { lower, num: lower ? lowerText(value, digits) : formatNumber(value, digits) };
   const claimDiff = claims ? claimDiffText(claims.diff, digits) : undefined;
+  const diff = claimDiff !== undefined ? claimDiff : pair !== undefined ? pairSaid(pair, digits) : (signedDiff(cmpOf(a, k), cmpOf(b, k), digits)?.signed ?? null);
   return (
     <div className="month-tile" data-claim-value={claims && claimKeyText(claims.a.key)} data-claim-diff={claims && claimKeyText(claims.diff.key)}>
       <small>{name}</small>
@@ -773,11 +772,11 @@ export function Tile({ name, a, b, k, unit, digits, color, note, recent, mark = 
       <em>
         {/* 前年の差：組でそろえた差を渡されたらそれ（P5c-2。組が欠けていれば「（N日で）」）、無ければ印の無い値どうし。
             桁はタイルの値と同じ（12/9 渡辺さん：雨 100mm に「前年 +99.5」と桁が違っていた。見えている数どうしの差、N9）。 */}
-        {note ? `${note}・` : ""}前年 {claimDiff !== undefined ? claimDiff : pair !== undefined ? `${pairShown(pair, digits)}${pair && pair.pairs < pair.expected ? `（${pairDaysText(pair)}）` : ""}` : signedDiff(cmpOf(a, k), cmpOf(b, k), digits) || "—"}
+        {note ? `${note}・` : ""}前年 {diffOrNone(diff)}
       </em>
       {recent?.diff != null && (
         <em className="month-tile-normal">
-          ここ5年 {signedDiff(recent.diff, 0, digits) || "±0"}
+          ここ5年 {signedDiffText(signedDiff(recent.diff, 0, digits))}
           {mark && <sup className="month-tile-mark">※</sup>}
         </em>
       )}
@@ -1239,7 +1238,7 @@ export function dayCardRow(label: string, key: string, unit: string, color: stri
   const insA = seriesInsufficient(a, key);
   const insB = seriesInsufficient(b, key);
   const cell = (v: number | null, ins: boolean) => withInsufficientMark(v == null ? "—" : formatNumber(v, d), ins);
-  return { key, label, unit, color, a: cell(va, insA), b: cell(vb, insB), diff: insA || insB ? "" : signedDiff(va, vb, unit) };
+  return { key, label, unit, color, a: cell(va, insA), b: cell(vb, insB), diff: insA || insB ? "" : signedDiffText(signedDiff(va, vb, unit)) };
 }
 function DayCard({ m, date, dateB, a, b, station, parts, missing }: { m: MonthMetric | null; date: string; dateB: string | null; a: WeatherRow | null; b: WeatherRow | null; station: string; parts: ReadonlySet<SunBandId> | null; missing?: { a?: BandDay["missing"]; b?: BandDay["missing"] } }) {
   const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
@@ -1604,7 +1603,12 @@ export function WeekDetail({
   // 平日 and 土日 side by side: the days pooled, not the weekdays' values averaged. 日数は割合（分母はまとめた日の数、下限なら「少なくとも」）。
   const groupVals = groups.map((ws) => valOf(ws.flatMap((w) => of(w))));
   const show = (x: WeekVal) => weekGroupText(x, m);
-  const showDiff = (p: PairDiff | null) => (p ? (m.count ? `${signedDiff((p.a / p.pairs) * 100, (p.b / p.pairs) * 100, 0)}%` : weekDiff(p, m.digits)) : "");
+  const showDiff = (p: PairDiff | null): ReactNode => {
+    if (!p) return null;
+    if (!m.count) return diffOrNone(weekDiff(p, m.digits));
+    const share = signedDiff((p.a / p.pairs) * 100, (p.b / p.pairs) * 100, 0);
+    return diffOrNone(share && shareDiffSaid(share));
+  };
   return (
     <div className="week-detail">
       <div className="chip-row chip-row-scroll" role="group" aria-label="曜日の傾向の項目">
@@ -1630,7 +1634,7 @@ export function WeekDetail({
                   {weekText(c.a, !!m.count, m.digits)}
                   {c.g.length ? <small>{weekDays(c.a, !!m.count, m.id === "rain")}</small> : null}
                 </i>
-                <small>{weekDiff(c.p, m.count ? 0 : m.digits)}</small>
+                <small>{diffOrNone(weekDiff(c.p, m.count ? 0 : m.digits))}</small>
               </span>
               <span className="week-detail-icons">
                 {c.g.map((x) => (
@@ -1654,7 +1658,7 @@ export function WeekDetail({
             <span className="week-group-val">
               <b style={{ color }}>{ws.length ? show(groupVals[gi].a) : "—"}</b>
               <small>前年同曜日 {ws.length ? show(groupVals[gi].b) : "—"}</small>
-              <small>{ws.length && groupVals[gi].p ? `差 ${showDiff(groupVals[gi].p)}` : ""}</small>
+              <small>{ws.length && groupVals[gi].p ? <>差 {showDiff(groupVals[gi].p)}</> : ""}</small>
             </span>
           </div>
         ))}

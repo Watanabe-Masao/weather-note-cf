@@ -9,7 +9,7 @@ import type { Claim } from "../../shared/claims/types";
 import { addDays } from "../../shared/dates";
 import { formatNumber } from "../../shared/numbers";
 import { sameDatePairs } from "../../shared/prevYear";
-import { claimDiffText } from "../../src/claimPeriodWords";
+import { claimDiffText } from "../support/signedText";
 import { claimValueText } from "../../src/claimWords";
 import { dayRainWord } from "../support/rainSeenText";
 import { pairsOf, pairsWithOnlyOf, statsOf, TILE_DIGITS } from "../../src/ui/MonthReview";

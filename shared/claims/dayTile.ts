@@ -30,6 +30,11 @@ export const rowHeadOf = (key: "max" | "min" | "rain", target: DayScope["target"
   as: target === "soFar" ? "soFar" : key !== "rain" && isToday && target === "forecast" ? "outlook" : "plain",
 });
 
+/** 1 行に畳んだまとめの、2 つの見出し。最高と最低がそろって同じ添え方なら一度に言える（soFar・outlook）。ほかは 1 つずつ（each）。 */
+export type HeadPair = { as: "soFar" } | { as: "outlook" } | { as: "each"; first: TempHead; second: TempHead };
+export const headPairOf = (first: TempHead, second: TempHead): HeadPair =>
+  first.key === "max" && second.key === "min" && first.as === second.as && first.as !== "plain" ? { as: first.as } : { as: "each", first, second };
+
 /** 事実として言える値か（確定か、0 より大きい下限）。上限・推定・不明は「雨あり」などの言葉の材料にしない（段3 条件 5）。 */
 export const isFactValue = (c: Claim): boolean => c.value.v != null && (c.value.kind === "fixed" || (c.value.kind === "lower" && c.value.v > 0));
 

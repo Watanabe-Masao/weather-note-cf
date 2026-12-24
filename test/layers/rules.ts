@@ -389,6 +389,9 @@ const readsClock = (w: World, f: string) =>
     return /^(jstToday|jstHour)$/.test(String(n.name)) && !(p.type === "CallExpression" && p.callee === n && (p.arguments as Node[]).length) ? `${n.name} を時刻を渡さずに使う` : null;
   });
 
+/** 向きを表す矢印と符号：それだけの文字か、すぐ後ろに値を差し込む形。前に値がある「20+」や日付の区切りは入らない。 */
+const SIGN = /[↑↓↗↘⬆⬇⇧⇩▲▼△▽]\s*(＿|$)|(^|[^\d\w＿])[+＋−±]\s*(＿|$)/;
+
 export const RULES: readonly Rule[] = [
   {
     id: "place.known",
@@ -436,6 +439,7 @@ export const RULES: readonly Rule[] = [
     status: "decided",
     find: (w) => each(w, at(w, "select"), (v, f) => (inType(v) ? null : v.node.type === "Literal" && CARD_INSIDE.has(String(v.node.value)) && as(v.up[0]).type !== "MemberExpression" ? `欄の名前 ${String(v.node.value)}` : v.node.type === "MemberExpression" && CARD_INSIDE.has(lastName(v.node)) ? code(w, f, v.node) : v.node.type === "ObjectPattern" && (v.node.properties as Node[]).some((p) => CARD_INSIDE.has(nameOf(p.key))) ? code(w, f, v.node) : null)),
   },
+  { id: "screen.sign", says: "今日のページと共通の部品は、矢印と符号（↑ ↓ + −）を自分で付けない。文と同じに、向きは状態の側から、書き方は言葉の層から受け取る（12/24 渡辺さん）", status: "decided", find: (w) => each(w, screens(w), (v, f) => { const t = textOf(v); return t != null && SIGN.test(t) ? `「${t.trim()}」：${code(w, f, v.up[0] as Node)}` : null; }) },
   {
     id: "state.readsWords",
     says: "状態の側（主張・X1・WPE）は、言葉を作る insights やふり返りの文を型でも読まない",

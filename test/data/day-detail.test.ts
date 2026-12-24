@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_FEEL } from "../../shared/feel";
 import type { WeatherRow } from "../../shared/types";
 import { hourOfDay } from "../../src/data/sun";
-import { axisRange, detailMetric, formatDetail, hourSeries, initialHour, signedDiff } from "../../src/dayDetail";
+import { axisRange, detailMetric, formatDetail, hourSeries, initialHour } from "../../src/dayDetail";
+import { signedDiff } from "../support/signedText";
 
 const hour = (n: number, temp: number | null, extra: Partial<WeatherRow> = {}): WeatherRow => ({
   date: "2026-11-10",

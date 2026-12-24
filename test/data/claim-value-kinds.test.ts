@@ -5,7 +5,7 @@ import type { Claim, ValueKind } from "../../shared/claims/types";
 import { isFactValue } from "../../shared/claims/dayTile";
 import { claimValueText } from "../../src/claimWords";
 import { dayRainWord } from "../support/rainSeenText";
-import { claimDiffText } from "../../src/claimPeriodWords";
+import { claimDiffText } from "../support/signedText";
 
 const claim = (kind: ValueKind, v: number | null, conds: Claim["conds"] = {}): Claim =>
   ({ key: { place: "47893", item: "rain", grain: "day", span: { from: "2026-12-10", to: "2026-12-10" }, side: "value", def: "t", rev: 1 }, value: { kind, v, unit: "mm" }, marks: {}, conds, guarantee: "observed", source: "t" }) as Claim;

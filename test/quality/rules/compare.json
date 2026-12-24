@@ -88,8 +88,8 @@
    "source": "#151、数と単位の正本 N9（12/6）",
    "scope": "画面に出す差（signedDiff）。解析の差・打ち切りの差・ずれの差は別の決まり（R-09）・気づきの文の差（shared/insights/words.ts diff。12/13 段2 に足した 7 つの 2、外部の n13）・1 日の画面の前後の日の比べの差（shared/x1/question.ts shownDiff。12/17 X1 PR 5b で words.ts diff から移った）",
    "canon": {
-    "define": "src/design/format.ts signedDiff",
-    "compute": "src/design/format.ts signedDiff",
+    "define": "src/shownDiff.ts signedDiff",
+    "compute": "src/shownDiff.ts signedDiff",
     "use": [
      "src/compareBoardRead.ts boardDiffCell",
      "src/ui/chartDiff.ts summaryCells・tableCells",
@@ -100,12 +100,12 @@
    },
    "answers": [
     {
-     "module": "src/design/format.ts",
+     "module": "test/support/signedText.ts",
      "expr": "M.signedDiff(22.14, 21.26, 1)",
      "expect": "+0.8"
     },
     {
-     "module": "src/design/format.ts",
+     "module": "test/support/signedText.ts",
      "expr": "M.signedDiff(-2.44, 2.54, 1)",
      "expect": "−4.9"
     },
@@ -120,7 +120,7 @@
      "expect": 2.8
     },
     {
-     "module": "src/claimPeriodWords.ts",
+     "module": "test/support/signedText.ts",
      "expr": "M.claimDiffText({value:{kind:'fixed'},conds:{pairA:22.14,pairB:21.26}},1)",
      "expect": "+0.8"
     }
@@ -129,11 +129,11 @@
     {
      "id": "C04-a",
      "why": "引いてから丸める（丸める前の差を出す。画面の数が足し算で合わなくなる）。層 2 のパッケージと、二重の守りの個別の答え（format.test）の両方で落ちるはず",
-     "file": "src/design/format.ts",
-     "find": "roundJma(roundJma(x, digits) - roundJma(y, digits), digits)",
-     "replace": "roundJma(x - y, digits)",
+     "file": "shared/claims/shownDiff.ts",
+     "find": "roundJma(roundJma(a, digits) - roundJma(b, digits), digits)",
+     "replace": "roundJma(a - b, digits)",
      "probe": {
-      "module": "src/design/format.ts",
+      "module": "test/support/signedText.ts",
       "expr": "M.signedDiff(22.14, 21.26, 1)"
      },
      "catch": [
@@ -194,8 +194,8 @@
      "id": "C04-c1",
      "why": "組の差の文字を、引いてから丸めた差で書く（12/14 段2 完了審査 A の M17、B の C12）",
      "file": "src/claimPeriodWords.ts",
-     "find": "return `${signedDiff(pairA, pairB, digits)}${days}`;",
-     "replace": "return `${signedDiff(+(pairA - pairB).toFixed(digits), 0, digits)}${days}`;",
+     "find": "signedDiff(pairA, pairB, digits)",
+     "replace": "signedDiff(+(pairA! - pairB!).toFixed(digits), 0, digits)",
      "catch": [
       {
        "file": "test/data/claims-child-side.test.ts",
@@ -204,7 +204,7 @@
       }
      ],
      "probe": {
-      "module": "src/claimPeriodWords.ts",
+      "module": "test/support/signedText.ts",
       "expr": "M.claimDiffText({value:{kind:'fixed'},conds:{pairA:22.14,pairB:21.26}},1)"
      }
     }
@@ -226,8 +226,8 @@
    "source": "意味の契約 継-1（欠けを 0 とみなさない）、DS-10",
    "scope": "画面の差（signedDiff を使う所すべて）",
    "canon": {
-    "define": "src/design/format.ts signedDiff",
-    "compute": "src/design/format.ts signedDiff",
+    "define": "src/shownDiff.ts signedDiff",
+    "compute": "src/shownDiff.ts signedDiff",
     "use": [
      "src/hourCompareRead.ts hourDiff",
      "src/compareBoardRead.ts boardDiffCell"
@@ -235,12 +235,12 @@
    },
    "answers": [
     {
-     "module": "src/design/format.ts",
+     "module": "test/support/signedText.ts",
      "expr": "M.signedDiff(12, null, '℃')",
      "expect": ""
     },
     {
-     "module": "src/design/format.ts",
+     "module": "test/support/signedText.ts",
      "expr": "M.signedDiff(null, 12, '℃')",
      "expect": ""
     }
@@ -249,11 +249,11 @@
     {
      "id": "C05-a",
      "why": "比べる側の欠けを 0 として差を出す",
-     "file": "src/design/format.ts",
-     "find": "  const y = num(b);\n  if (x == null || y == null) return \"\";",
-     "replace": "  const y = num(b) ?? 0;\n  if (x == null) return \"\";",
+     "file": "shared/claims/shownDiff.ts",
+     "find": "if (insufficient || !known(a) || !known(b)) return { kind: \"none\" };",
+     "replace": "if (insufficient || !known(a)) return { kind: \"none\" };\n  if (!known(b)) b = 0;",
      "probe": {
-      "module": "src/design/format.ts",
+      "module": "test/support/signedText.ts",
       "expr": "M.signedDiff(12, null, '℃')"
      },
      "catch": [
@@ -431,7 +431,7 @@
    "scope": "比べる表・比べのまとめ・1 日のまとめの空気の行・気づきの文の数（shared/insights/words.ts shown）",
    "canon": {
     "define": "src/design/format.ts DIGITS",
-    "compute": "src/design/format.ts digitsOf・signedDiff",
+    "compute": "src/design/format.ts digitsOf、src/shownDiff.ts signedDiff",
     "use": [
      "src/compareBoardRead.ts boardDiffCell",
      "src/ui/CompareSummary.tsx 行の digits",
@@ -446,7 +446,7 @@
      "expect": 1
     },
     {
-     "module": "src/design/format.ts",
+     "module": "test/support/signedText.ts",
      "expr": "M.signedDiff(10, 10, 1)",
      "expect": "±0.0"
     },
@@ -483,11 +483,11 @@
     {
      "id": "C16-b",
      "why": "差が 0 のとき桁を落とす（前の ±0）",
-     "file": "src/design/format.ts",
-     "find": "return d === 0 ? `±${formatNumber(0, digits)}` : d > 0",
-     "replace": "return d === 0 ? \"±0\" : d > 0",
+     "file": "shared/words/shownDiff.ts",
+     "find": "say`±${sayNumber(0, d.digits)}`",
+     "replace": "say`±0`",
      "probe": {
-      "module": "src/design/format.ts",
+      "module": "test/support/signedText.ts",
       "expr": "M.signedDiff(10, 10, 1)"
      },
      "catch": [
@@ -1117,7 +1117,7 @@
      "expect": "12.3]"
     },
     {
-     "module": "src/compareBoardRead.ts",
+     "module": "test/support/signedText.ts",
      "expr": "M.boardDiffCell(12.3, 10, '℃', () => true, true).text",
      "expect": "—"
     },
@@ -1160,10 +1160,10 @@
      "id": "C22-b",
      "why": "資料不足でも比べる表の差を出す",
      "file": "src/compareBoardRead.ts",
-     "find": "(insufficient ? \"\" : signedDiff(a, b, unit))",
-     "replace": "(insufficient ? signedDiff(a, b, unit) : signedDiff(a, b, unit))",
+     "find": "diff: insufficient ? null : signedDiff(a, b, unit)",
+     "replace": "diff: signedDiff(a, b, unit)",
      "probe": {
-      "module": "src/compareBoardRead.ts",
+      "module": "test/support/signedText.ts",
       "expr": "M.boardDiffCell(12.3, 10, '℃', () => true, true).text"
      },
      "catch": [
@@ -1217,8 +1217,8 @@
      "id": "C22-e",
      "why": "月の日ごとの日のカード：資料不足の値からも差を出す（12/13 完了審査 F-05 の前の形）",
      "file": "src/ui/MonthReview.tsx",
-     "find": "diff: insA || insB ? \"\" : signedDiff(va, vb, unit)",
-     "replace": "diff: signedDiff(va, vb, unit)",
+     "find": "diff: insA || insB ? \"\" : signedDiffText(signedDiff(va, vb, unit))",
+     "replace": "diff: signedDiffText(signedDiff(va, vb, unit))",
      "catch": [
       {
        "file": "test/data/day-card-row.test.ts",

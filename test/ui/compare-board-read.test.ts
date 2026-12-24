@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { boardDiffCell, cellNeedsWhy, cellShowsValue, columnState, COMPUTED_SERIES, comparePastOf, seriesField } from "../../src/compareBoardRead";
+import { cellNeedsWhy, cellShowsValue, columnState, COMPUTED_SERIES, comparePastOf, seriesField } from "../../src/compareBoardRead";
+import { boardDiffCell } from "../support/signedText";
 
 // 比べる表の、列の状態・値を出すか・無いわけ・差の欄（段1 比べ、rd-1a）。
 // 12/11 に CompareBoard の中から移しただけ。決め方を変えていないことを、変種（読み込み中・失敗・範囲外・欠け・予報だけの行・観測方法の違い）で確かめる。

@@ -18,6 +18,8 @@ import type { WeatherStore } from "../data/store";
 import { restTempFor } from "./restTemp";
 import { type ChartSeries, tableSeries } from "../chartMetrics";
 import { dayText, isJmaConfidence, OM_BIAS_NOTE, omValue, SOURCE_TAGS, SOURCE_TEXT, sourceTag, tagWord, type SourceTag } from "../sourceTag";
+import { NO_VALUE } from "../../shared/numbers";
+import { signedDiffText } from "./DiffText";
 import { formatValue, type Metric, metricById } from "../metrics";
 import type { ViewState } from "../state";
 import type { CalendarSide } from "./CalendarModal";
@@ -257,10 +259,10 @@ export function Column({
           // 観測の方法が違う日どうしは「比べられない」（boardDiffCell）。比べられるかは availability.ts の comparable。
           // どちらかが資料不足なら差は出さない（DS-10、12/12）。
           const ins = !!against && (seriesInsufficient(store?.getDay(station, against).row, s.key) || seriesInsufficient(day?.row, s.key));
-          const { text, apart } = boardDiffCell(a, b, unit, () => comparable(seriesField(s.key), against!, date), ins);
+          const { diff, ruler, apart } = boardDiffCell(a, b, unit, () => comparable(seriesField(s.key), against!, date), ins);
           return (
-            <span key={"diff-" + s.key} className={`cell-value cell-diff${sizeClass(text)}`}>
-              {apart ? <Incomparable /> : <GridNum text={text} />}
+            <span key={"diff-" + s.key} className={`cell-value cell-diff${sizeClass(ruler)}`}>
+              {apart ? <Incomparable /> : (signedDiffText(diff) ?? <GridNum text={NO_VALUE} />)}
             </span>
           );
         })}

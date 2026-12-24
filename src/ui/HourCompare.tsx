@@ -308,9 +308,10 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
                 {
                   key: "jmaDiff",
                   label: "予報との差",
+                  number: jmaCell.kind === "diff",
                   a:
                     jmaCell.kind === "diff" ? (
-                      jmaCell.text
+                      signedDiffText(jmaCell.diff)
                     ) : jmaCell.kind === "why" ? (
                       // 予報は近い時刻の値（時刻が違う）：差は出さず、ⓘ で理由を（DS-05）。
                       <span className="ro-why">
@@ -350,7 +351,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
                   a: (avgMain && diffOf(at(main), at(avgMain))) || "—",
                   b: (avgOther && diffOf(at(second), at(avgOther))) || "—",
                   // 視程で 20（以上）がからむと、ずれの差は分からない。
-                  diff: avgMain && avgOther ? devPairDiff(metricId, metric.unit, at(main), at(avgMain), at(second), at(avgOther)) : "",
+                  diff: avgMain && avgOther ? signedDiffText(devPairDiff(metricId, metric.unit, at(main), at(avgMain), at(second), at(avgOther))) : "",
                 },
               ]
             : []),

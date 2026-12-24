@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signedDiff } from "../../src/design/format";
-import { boardDiffCell } from "../../src/compareBoardRead";
+import { boardDiffCell, signedDiff } from "../support/signedText";
 import { diffSentence } from "../support/dayDiffText";
 import { hourDiff, pairDiff, summaryCells, tableCells } from "../support/diffText";
 import { checkMissingPair, COMMON } from "../support/packages/common";

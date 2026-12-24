@@ -176,5 +176,3 @@ export function formatDetail(v: number | null, m: DetailMetric): string {
   if (m.id === "visibility" && v != null && v >= VISIBILITY_TOP) return `${formatNumber(VISIBILITY_TOP, 1)}+`;
   return formatValue(v, m.unit, true);
 }
-
-export { signedDiff } from "./design/format";

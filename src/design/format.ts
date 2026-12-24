@@ -1,6 +1,6 @@
 // How numbers, units, differences and dates are written — everywhere the same.
 // Rules: docs/design-system.md, "数値と日付".
-import { formatNumber, roundJma } from "../../shared/numbers";
+import { formatNumber } from "../../shared/numbers";
 
 /** Units as they are written (always after the number, small). */
 export const UNIT = {
@@ -62,22 +62,6 @@ export function formatValue(v: unknown, unit: string, hourly = false): string {
 
 /** Hourly sunshine reads as minutes ("40分"); a day's sunshine as hours. */
 export const sunshineMinutes = (h: number | null) => (h == null ? "—" : `${formatNumber(h * 60, 0)}分`);
-
-/**
- * Difference a − b with its sign: "+1.2", "−0.4", "±0.0"; "" when either side is missing.
- * 差が 0 のときも桁をそろえる（1 桁なら ±0.0、整数なら ±0。12/12 渡辺さん：並べた数の小数点をそろえる）。
- * Digits follow the unit (or are given).
- */
-export function signedDiff(a: unknown, b: unknown, unitOrDigits: string | number = 1): string {
-  const x = num(a);
-  const y = num(b);
-  if (x == null || y == null) return "";
-  const digits = typeof unitOrDigits === "number" ? unitOrDigits : digitsOf(unitOrDigits);
-  // 画面用の差（数と単位の正本 N9）：表示の値どうしの差（それぞれを先に丸める）。画面の数が足し算で合う：
-  // 22.14 と 21.36 は 22.1 と 21.3 の差 +0.8（丸める前の差 +0.78 の +0.8 とは別の量）。解析の差には使わない。
-  const d = roundJma(roundJma(x, digits) - roundJma(y, digits), digits);
-  return d === 0 ? `±${formatNumber(0, digits)}` : d > 0 ? `+${formatNumber(d, digits)}` : `−${formatNumber(-d, digits)}`;
-}
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 export const weekdayOf = (d: string) => WEEKDAYS[new Date(d + "T00:00:00Z").getUTCDay()];

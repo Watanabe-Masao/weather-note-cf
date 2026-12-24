@@ -26,7 +26,7 @@ import { dayFigure } from "../sourceTag";
 import { digitsOf, lineLabel, lineValues, num, UNIT, yearMark } from "../design/format";
 import { dayScope, restNote } from "../dayDiff";
 import { comfortPlaceSaid, minutesDiffOf, shownDiffOf, spanDiffSaid } from "../shownDiff";
-import { headNoteSaid, headPairSaid, mainWindRow, rowHeadOf, tempHeadSaid } from "./day/tileWords";
+import { headNoteSaid, headPairOf, headPairSaid, mainWindRow, rowHeadOf, tempHeadSaid } from "./day/tileWords";
 import { summaryCells } from "./chartDiff";
 import type { Said } from "../../shared/said";
 import { arrowDiffText, joined, signedDiffText } from "./DiffText";
@@ -115,7 +115,7 @@ const rowLabel = (r: Row): ReactNode => (typeof r.label === "string" ? r.label :
 /** 1 行に畳んだまとめの、選んだ項目の名前（1 つか 2 つ）。 */
 const lineName = (rows: readonly Row[]): ReactNode => {
   const [p, q] = rows.map((r) => r.label);
-  if (p && q && typeof p !== "string" && typeof q !== "string") return <SaidText said={headPairSaid(p, q)} />;
+  if (p && q && typeof p !== "string" && typeof q !== "string") return <SaidText said={headPairSaid(headPairOf(p, q))} />;
   return rows.length === 1 ? rowLabel(rows[0]) : lineLabel(rows.map((r) => r.label).filter((l) => typeof l === "string"));
 };
 

@@ -2,7 +2,8 @@
 // 欠け（— や理由の印）にせず、差にも文にも入る。期待値は固定の答え。
 // 気象庁の「--」（現象なし）は取り込みで 0 になる（test/jma-table-cells.test.ts）。ここではその先の比べを見る。
 import { describe, expect, it } from "vitest";
-import { boardDiffCell, cellNeedsWhy } from "../../src/compareBoardRead";
+import { cellNeedsWhy } from "../../src/compareBoardRead";
+import { boardDiffCell } from "../support/signedText";
 import { formatValue } from "../../src/design/format";
 import { diffSentence } from "../support/dayDiffText";
 import { summaryCells } from "../support/diffText";

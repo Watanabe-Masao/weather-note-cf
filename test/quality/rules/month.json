@@ -29,12 +29,12 @@
      "expect": "（4日中3日）"
     },
     {
-     "module": "src/monthWeek.ts",
+     "module": "test/support/signedText.ts",
      "expr": "(()=>{const agg=(date,o)=>({date,row:o?{date,n:+date.slice(8),type:\"actual\",provider:\"JMA\",raw:{},quality:{},...o}:null,fixed:true,fetchedAt:Date.parse(\"2026-12-01T00:00:00Z\")});const a=[\"02\",\"09\",\"16\"].map((d,i)=>agg(\"2026-11-\"+d,{rain:[5,0,1][i],max:10+i*2,sun:[8,2,6][i]}));const s=\"47893\";return M.weekDiff(M.weekPair(\"sun\",s,a,[\"03\",\"10\",\"17\"].map((d,i)=>agg(\"2025-11-\"+d,{sun:[5,2,5][i]}))),1)})()",
      "expect": "+1.3"
     },
     {
-     "module": "src/monthWeek.ts",
+     "module": "test/support/signedText.ts",
      "expr": "(()=>{const agg=(date,o)=>({date,row:o?{date,n:+date.slice(8),type:\"actual\",provider:\"JMA\",raw:{},quality:{},...o}:null,fixed:true,fetchedAt:Date.parse(\"2026-12-01T00:00:00Z\")});const a=[\"02\",\"09\",\"16\"].map((d,i)=>agg(\"2026-11-\"+d,{rain:[5,0,1][i],max:10+i*2,sun:[8,2,6][i]}));const s=\"47893\";return M.weekDiff({a:12,b:11,pairs:18,expected:20},1)})()",
      "expect": "+1.0（18日で）"
     },
@@ -133,7 +133,7 @@
       }
      ],
      "probe": {
-      "module": "src/monthWeek.ts",
+      "module": "test/support/signedText.ts",
       "expr": "(()=>{const agg=(date,o)=>({date,row:o?{date,n:+date.slice(8),type:\"actual\",provider:\"JMA\",raw:{},quality:{},...o}:null,fixed:true,fetchedAt:Date.parse(\"2026-12-01T00:00:00Z\")});const a=[\"02\",\"09\",\"16\"].map((d,i)=>agg(\"2026-11-\"+d,{rain:[5,0,1][i],max:10+i*2,sun:[8,2,6][i]}));const s=\"47893\";return M.weekDiff(M.weekPair(\"sun\",s,a,[\"03\",\"10\",\"17\"].map((d,i)=>agg(\"2025-11-\"+d,{sun:[5,2,5][i]}))),1)})()"
      }
     },
@@ -141,8 +141,8 @@
      "id": "Y6-e",
      "why": "曜日の差：欠けた組があっても「（N日で）」を添えない（12/13 完了審査 RM19）",
      "file": "src/monthWeek.ts",
-     "find": "(p ? `${signedDiff(p.a, p.b, digits)}${p.pairs < p.expected ? `（${p.pairs}日で）` : \"\"}` : \"—\");",
-     "replace": "(p ? `${signedDiff(p.a, p.b, digits)}` : \"—\");",
+     "find": "p.pairs < p.expected ? { days: p.pairs, leap: false } : null",
+     "replace": "null",
      "catch": [
       {
        "file": "test/data/week-value.test.ts",
@@ -152,7 +152,7 @@
       }
      ],
      "probe": {
-      "module": "src/monthWeek.ts",
+      "module": "test/support/signedText.ts",
       "expr": "(()=>{const agg=(date,o)=>({date,row:o?{date,n:+date.slice(8),type:\"actual\",provider:\"JMA\",raw:{},quality:{},...o}:null,fixed:true,fetchedAt:Date.parse(\"2026-12-01T00:00:00Z\")});const a=[\"02\",\"09\",\"16\"].map((d,i)=>agg(\"2026-11-\"+d,{rain:[5,0,1][i],max:10+i*2,sun:[8,2,6][i]}));const s=\"47893\";return M.weekDiff({a:12,b:11,pairs:18,expected:20},1)})()"
      }
     },
@@ -746,7 +746,7 @@
    },
    "answers": [
     {
-     "module": "src/claimPeriodWords.ts",
+     "module": "test/support/signedText.ts",
      "expr": "M.claimDiffText({value:{kind:'fixed'},conds:{pairA:30,pairB:20,pairs:364,expectedPairs:365,onlyUsed:['x']}},1).startsWith('+10.0（364日と')",
      "expect": true
     }
@@ -786,8 +786,8 @@
      "id": "Y7-c1",
      "why": "月・年のタイルの組の差の文字で、相手の無い日を足した断りを落とす（12/14 段2 完了審査 A の M18）",
      "file": "src/claimPeriodWords.ts",
-     "find": "${onlyUsed?.length ? `と${LEAP_DAY_TEXT}` : \"\"}",
-     "replace": "",
+     "find": "leap: !!onlyUsed?.length",
+     "replace": "leap: false",
      "catch": [
       {
        "file": "test/data/claims-child-side.test.ts",
@@ -796,7 +796,7 @@
       }
      ],
      "probe": {
-      "module": "src/claimPeriodWords.ts",
+      "module": "test/support/signedText.ts",
       "expr": "M.claimDiffText({value:{kind:'fixed'},conds:{pairA:30,pairB:20,pairs:364,expectedPairs:365,onlyUsed:['x']}},1).startsWith('+10.0（364日と')"
      }
     }
