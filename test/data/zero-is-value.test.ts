@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { boardDiffCell, cellNeedsWhy } from "../../src/compareBoardRead";
 import { formatValue } from "../../src/design/format";
-import { diffSentence } from "../../src/ui/chartDiff";
+import { diffSentence } from "../support/dayDiffText";
 import { summaryCells } from "../support/diffText";
 
 describe("0 は値（比べの所）", () => {

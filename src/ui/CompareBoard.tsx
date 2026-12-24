@@ -7,7 +7,8 @@ import type { NoValueWhy, WeatherRow } from "../../shared/types";
 import { Incomparable, NoValue, NoValueLegend } from "./NoValue";
 import { Conf, confidenceOfRow, InfoButton } from "./kit";
 import { summaryAttr, useDaySummaryPress } from "./daySummaryPress";
-import { todayLead } from "./chartDiff";
+import { boardNote, dayScope, isSoFarItem } from "../dayDiff";
+import { SaidText } from "./SaidText";
 import { boardDiffCell, cellNeedsWhy, cellShowsValue, columnState, comparePastOf, seriesField, seriesInsufficient, withInsufficientMark } from "../compareBoardRead";
 import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { addDays, daysBetween } from "../../shared/dates";
@@ -433,12 +434,13 @@ export function CompareBoard({
   const soFarNote = (() => {
     const at = (d: string | null | undefined) => (d ? store?.getDay(station, d).row : null);
     const v = (r: WeatherRow | null | undefined, k: string) => (typeof r?.[k] === "number" && Number.isFinite(r[k]) ? (r[k] as number) : null);
-    const leads = diffSeries(metric).flatMap((x) => (x.key === "max" || x.key === "min" || x.key === "rain" ? [{ x, l: todayLead(at(view.target), station, { key: x.key, label: x.tableLabel ?? x.label }, v(at(view.target), x.key), v(at(compareDate), x.key), 1, view.target, today, restTempFor(store, station, view.target, today)) }] : [])).filter((e) => e.l.soFar);
-    if (!leads.length) return null;
-    const names = leads.map((e) => e.x.tableLabel ?? e.x.label).join("・");
-    // 添え書きは、向きが決まらない項目の名前で言う（最低は「下がる」。12/16 の見本：まとめて「上がる」と言っていた）。
-    const open = leads.filter((e) => e.l.note).map((e) => `今日ここまでの${e.x.tableLabel ?? e.x.label}は、${e.l.note}`);
-    return `今日の${names}は今日ここまでの値で、差は今日ここまでの${names}との差${open.length ? `。${open.join("。")}` : ""}`;
+    const rest = restTempFor(store, station, view.target, today);
+    return boardNote(
+      diffSeries(metric)
+        .map((x) => x.key)
+        .filter(isSoFarItem)
+        .map((item) => ({ item, scope: dayScope(at(view.target), station, item, { a: v(at(view.target), item), b: v(at(compareDate), item), digits: 1, day: view.target, today, rest }) })),
+    );
   })();
   // 起動の時間：比較の画面で、見ている日と比べる日の数字が両方そろったとき（src/startupTiming.ts、1日は DayDetail）。
   const targetReady = store?.getDay(station, view.target).state === "ready";
@@ -622,7 +624,7 @@ export function CompareBoard({
             />
           </div>
         </div>
-        {soFarNote && <p className="compare-gap board-sofar">{soFarNote}</p>}
+        {soFarNote && <p className="compare-gap board-sofar"><SaidText said={soFarNote} /></p>}
         {/* 比較日のまとめ（README 7.5）は 12/18 に外した（渡辺さん「これも不要です」：比較日の天気の 1 文・比べる条件・週で見ると）。 */}
       </div>
       )}

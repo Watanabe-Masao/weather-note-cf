@@ -423,7 +423,7 @@ export function GuideLines({
 
 export interface ReadoutRow {
   key: string;
-  label: string;
+  label: ReactNode;
   /** Text colour of the values (a data colour), or none. */
   color?: string;
   mark?: BandMark;
