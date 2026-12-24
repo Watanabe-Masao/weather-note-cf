@@ -421,6 +421,7 @@ export const RULES: readonly Rule[] = [
     find: (w) => edges(w, (e) => is(e.from, "words") && e.kind === "type" && !is(e.to, "words", "state", "weight", "wpe") && !(e.to in TOOLS)),
   },
   { id: "clock", says: "言葉・状態・重さ・札選び・Worker の札は時計を読まない（今の時刻は呼ぶ側から受け取る）", status: "decided", find: (w) => at(w, "words", "state", "weight", "select", "card", "notice").flatMap((f) => readsClock(w, f)) },
+  { id: "select.reads", says: "札選びは言葉の層を読まない（型も）。状態と条件で選び、選んだ札に言葉を付けるのはその後", status: "draft", find: (w) => edges(w, (e) => is(e.from, "select") && is(e.to, "words")) },
   {
     id: "select.byText",
     says: "札選びは札の名前だけを見る（言葉の答えの中身も、札の文・根拠・図も見ない）",
