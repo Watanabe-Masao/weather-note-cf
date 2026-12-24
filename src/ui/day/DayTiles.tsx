@@ -27,7 +27,8 @@ import type { Item } from "../DayBars";
 import { FactCard } from "../figures/FactCard";
 import { AmountBars, AmountPair, FlowFigure, PositionFigure, ShareRing, withBandNote } from "../figures/figures";
 import { niceScale } from "../figures/scale";
-import { useRadarText } from "../rainNow/RainNowCard";
+import { useRadarSay } from "../rainNow/RainNowCard";
+import { SaidText } from "../SaidText";
 import { axisOf } from "../todayAnswer/tiles";
 import { plainWhy, rangeText, tempHead, tempText } from "./tileWords";
 
@@ -40,7 +41,7 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
   const hours = hv?.state === "ready" && hv.rows.length ? hv.rows : null;
   const hourOf = (k: "rain" | "pressure") => HOURS.map((n) => num(hours?.find((h) => h.n === n)?.[k]));
   const air = useAir(station, date, true);
-  const radar = useRadarText(station);
+  const radar = useRadarSay(station);
   const press = (it: Item) => ({ on: item === it, onPick: () => onPick(it) });
   const v = (k: string, unit: string) => dayText(row, k, formatValue(row[k], unit));
 
@@ -71,7 +72,7 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
   const rainC = tap(`glance.${date}.rain`, store, dayValueClaim(row, station, "rain"));
   const rainHours = hourOf("rain");
   const rainRule = ruled(axisOf(rainHours, 0, true), 2);
-  const radarSay = date === today && radar ? `レーダー：${/雨$/.test(radar) && radar !== "いま雨" ? `${radar}の見込み` : radar}` : null;
+  const radarSay = date === today && radar ? <>レーダー：<SaidText said={radar.said} /></> : null;
 
   const sun = num(row.sun);
   const dayLen = shownDayLength(shownSun(date, station)) / 60;
