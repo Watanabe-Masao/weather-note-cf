@@ -13,9 +13,9 @@ import { maxPairsOf, type X1Input } from "../x1/near";
 import { maxFlowState, type MaxFlowState, type MaxNearState, nearState } from "../x1/state";
 import { dayValueClaim } from "./day";
 import type { FlowSay } from "./dayFlow";
-import { type KeyedClaim, keyed } from "./keyText";
 import { type LastYearMaxClaim, lastYearMaxClaimOf } from "./lastYearMax";
 import { type MaxRunBasis, maxRunCardOf } from "./maxRunCard";
+import { type MinLowInput, minLowOf } from "./minLow";
 import { type MonthRainInput, monthRainOf } from "./monthRain";
 import { periodLowDiffClaim } from "./periodLow";
 import { rainDryOf, type StreakInput } from "./rainDry";
@@ -57,8 +57,8 @@ export const rainDryState = (today: Day, station: StationId, days: readonly AggD
 export const monthRainState = (today: Day, station: StationId, days: readonly AggDay[]): State<MonthRainInput> | null =>
   on(today, monthRainOf(station, today, (date) => days.find((d) => d.date === date) ?? { date, row: null, fixed: false }));
 /** row の日（今日か昨日）の最低と、今冬のその前の日まで（days）のいちばん低い最低。 */
-export const minLowState = (today: Day, station: StationId, row: WeatherRow, days: readonly AggDay[]): State<KeyedClaim> | null =>
-  days.length ? stated({ day: today, of: keyed(periodLowDiffClaim({ target: dayValueClaim(row, station, "min"), place: station, days: [...days] })) }) : null;
+export const minLowState = (today: Day, station: StationId, row: WeatherRow, days: readonly AggDay[]): State<MinLowInput> | null =>
+  days.length ? stated({ day: today, of: minLowOf(periodLowDiffClaim({ target: dayValueClaim(row, station, "min"), place: station, days: [...days] })) }) : null;
 /** 今日の最高と去年のこの時期。seen は今日ここまでの観測。 */
 export const lastYearMaxState = (today: Day, station: StationId, row: WeatherRow, days: readonly AggDay[], seen: SoFarMax): State<Ok<LastYearMaxClaim>> | null =>
   ok(today, lastYearMaxClaimOf({ today, target: dayValueClaim(row, station, "max"), place: station, days: [...days], soFar: seen.soFar }));

@@ -5,9 +5,8 @@
 // 置き場所は概要の札の下（あとから出ても上の札が動かない）。
 import { useEffect, useState } from "react";
 import { addDays, daysBetween } from "../../../shared/dates";
-import { formatNumber } from "../../../shared/numbers";
-import { RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, type StreakInput } from "../../../shared/words/rainDry";
-import { MIN_LOW, MIN_LOW_BY_ID } from "../../../shared/words/minLow";
+import { RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, rainDaysSaid, type StreakInput } from "../../../shared/words/rainDry";
+import { MIN_LOW, MIN_LOW_BY_ID, minLowFigureSaid } from "../../../shared/words/minLow";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
 import { minLowWeightOf } from "../../../shared/weight/minLow";
 import { monthRainWeightOf } from "../../../shared/weight/monthRain";
@@ -16,7 +15,6 @@ import { aggDayOf } from "../../bandRow";
 import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
 import { useX1Hours } from "../../data/x1/input";
-import { UNIT } from "../../design/format";
 import { DATA } from "../../design/tokens";
 import { FactCard } from "../figures/FactCard";
 import { Button, Glyph } from "../kit";
@@ -26,7 +24,6 @@ import { minLowDates, minLowInputOf, minLowNeed, winterLineOf } from "./minLowIn
 import { type Bead, RainBeads, Say, WarmthFlow, WinterLow } from "./nearCards";
 import { SaidText } from "../SaidText";
 import { RunTile } from "./RunCard";
-import { type RainDay, rainDaysOf } from "./rainDays";
 import { SunSplit, SunTurn } from "./sunCards";
 import { MonthRainTile } from "./monthRainCard";
 import { SeasonTile, seasonCardOf, seasonPastDates, seasonPastOf } from "./seasonCard";
@@ -35,7 +32,7 @@ import { useNormals } from "../../data/normals";
 import { useTodayCards } from "../../data/useTodayCards";
 import { monthRainDates, monthRainInputOf } from "./monthRainInput";
 import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN, monthRainCardSaid } from "../../../shared/words/monthRainDays";
-import { rainDryOf } from "../../../shared/claims/rainDry";
+import { type RainDay, rainDryOf } from "../../../shared/claims/rainDry";
 import { type SolsticeStage, solsticeClaimOf } from "../../../shared/claims/solstice";
 import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, sunSaid } from "../../../shared/words/solstice";
 import { ReadingSheet } from "../lazyScreens";
@@ -234,21 +231,19 @@ function minCardOf(store: WeatherStore, station: string, today: string): MinCard
     if (!i || i === "loading") continue;
     const r = sayOneOf(MIN_LOW_IDS, MIN_LOW_BY_ID, i, { baseDate: today });
     if (r.kind !== "accepted" || !minLowWeightOf(i).card) continue;
-    const low = i.claim.conds.lowest;
+    const { record } = i.now;
+    const figure = minLowFigureSaid(i);
     const values = winterLineOf(store, station, d, i);
     const from = minLowDates(d)[0];
-    const recordI = low && from ? daysBetween(from, low.t).length - 1 : -1;
+    const recordI = record && from ? daysBetween(from, record.date).length - 1 : -1;
     const line =
-      values && low && from && recordI >= 0 && typeof i.claim.conds.pairB === "number"
-        ? { values, record: { i: recordI, v: i.claim.conds.pairB, date: low.t }, target: { i: values.length - 1, name }, gap: r.wordId.endsWith(".toRecord") ? `${r.bindings.x}${UNIT.temp}` : null, startLabel: md(from) }
+      values && record && figure.record && from && recordI >= 0
+        ? { values, record: { i: recordI, v: record.v, said: figure.record }, target: { i: values.length - 1, name }, gap: figure.gap, startLabel: md(from) }
         : null;
     return { say: r.text, line };
   }
   return null;
 }
-
-const WHY: Record<string, string> = { pending: "予報", doubtful: "疑問値", insufficient: "資料不足", absent: "記録なし", missing: "記録なし" };
-
 
 /** 数珠の粒：最後の 1 mm 以上の日（左端）から昨日まで。端の字は左端の日付と「昨日」。 */
 const beadsOf = (days: readonly RainDay[]): Bead[] =>
@@ -260,7 +255,7 @@ const beadsOf = (days: readonly RainDay[]): Bead[] =>
  */
 function RainTile({ input, say, last }: { input: StreakInput; say: string; last: string | null }) {
   const [open, setOpen] = useState(false);
-  const days = rainDaysOf(input);
+  const list = rainDaysSaid(input);
   return (
     <div className="nw-tile" data-key="rain">
       <FactCard
@@ -269,7 +264,7 @@ function RainTile({ input, say, last }: { input: StreakInput; say: string; last:
         label="雨"
         tag={<span className="nw-src">昨日までの観測</span>}
         answer={<Say text={say} />}
-        figure={<RainBeads beads={beadsOf(days)} color={DATA.rain} label="最後の雨の日から昨日まで" />}
+        figure={<RainBeads beads={beadsOf(input.now.days)} color={DATA.rain} label="最後の雨の日から昨日まで" />}
         {...(last ? { basis: last } : {})}
       >
         <div className="nw-check">
@@ -280,17 +275,18 @@ function RainTile({ input, say, last }: { input: StreakInput; say: string; last:
           {open && (
             <>
               <ol className="nw-days" aria-label="数えた日">
-                {days.map((d) => (
+                {list.days.map(({ day: d, mm, tag }) => (
                   <li key={d.date} className="nw-day" data-role={d.role}>
                     <span className="nw-date">{md(d.date)}</span>
-                    <span className="nw-mm">{d.mm == null ? (WHY[d.why ?? ""] ?? "") : formatNumber(d.mm, 1)}</span>
-                    <span className="nw-tag">{d.role === "edge" ? "雨の日" : d.role === "unknown" ? "分からない" : d.provisional ? "速報" : "数えた"}</span>
+                    <span className="nw-mm">{mm && <SaidText said={mm} />}</span>
+                    <span className="nw-tag">
+                      <SaidText said={tag} />
+                    </span>
                   </li>
                 ))}
               </ol>
               <p className="nw-legend">
-                日の降水量 1 mm 以上を「雨の日」として数えます。単位は mm。枠のある日が「1 mm 以上の雨が無い日」として数えた日（{days.filter((d) => d.role === "counted").length} 日）。
-                {days.some((d) => d.role === "edge") ? "左端はその前の 1 mm 以上の日。" : `${md(input.frame.from)} より前は数えていない。`}
+                <SaidText said={list.legend} />
               </p>
             </>
           )}
