@@ -56,7 +56,7 @@ function resultOf(higher: number, same: number, lower: number): AheadResult {
 }
 function versusOf(today: Day, { mode, partnerOfToday }: ChosenCompare): AheadVersus {
   if (mode !== "custom") return { kind: mode };
-  const n = partnerOfToday ? Math.round((Date.parse(partnerOfToday) - Date.parse(today)) / DAY_MS) : 0;
+  const n = partnerOfToday ? (Date.parse(partnerOfToday) - Date.parse(today)) / DAY_MS : 0;
   return n < 0 ? { kind: "before", days: -n } : { kind: "after", days: n };
 }
 
