@@ -5,7 +5,7 @@ import { dayValueClaim } from "../../shared/claims/day";
 import { lastYearDates, lastYearMaxClaimOf } from "../../shared/claims/lastYearMax";
 import type { WeatherRow } from "../../shared/types";
 import { judgeWord, sayOneOf } from "../../shared/words/rule";
-import { LAST_YEAR_BY_ID, LAST_YEAR_MAIN, LAST_YEAR_WORDS, type LastYearMaxInput, lastYearPick } from "../../shared/words/lastYearMax";
+import { LAST_YEAR_BY_ID, LAST_YEAR_MAIN, LAST_YEAR_WORDS, type LastYearMaxInput } from "../../shared/words/lastYearMax";
 
 const P = "47893";
 const TODAY = "2026-12-19";
@@ -88,7 +88,7 @@ describe("R-01 確かさの順", () => {
           const i = input(k, v, s);
           const ok = LAST_YEAR_WORDS.filter((w) => judgeWord(w, i, { baseDate: TODAY }).verdict === "satisfied");
           expect(ok.length, `${k} ${v} ${s}`).toBeLessThanOrEqual(1);
-          expect(ok.length === 1, `${k} ${v} ${s}`).toBe(lastYearPick(i) != null);
+          expect(ok.length === 1, `${k} ${v} ${s}`).toBe(i.now.pick != null);
           n++;
         }
     expect(n).toBeGreaterThan(60);
