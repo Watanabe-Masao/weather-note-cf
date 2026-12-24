@@ -131,11 +131,26 @@ export function aggregateRecentDay(data: PointData, day: string): { daily: Weath
   const temps = samples("temp");
   const max = closingValue("maxTemp");
   const min = closingValue("minTemp");
+  // 締めが無いときの今日ここまで：その日のいちばん新しい記録の maxTemp・minTemp（気象庁のその時点の最高・最低。10 分ごとの記録と記録の
+  // 間の山も拾う。0:10 の記録から数え直し、0:00 の記録は前の日の締め。12/24 確かめ）。10 分ごとの値の極値（sampled）はそれより低い
+  // ことがある（高知 1 年で最高は最大 1.1℃）。どちらで作ったかを coverage の of に残す（続きの文は running だけを 18 時で出そろったとする。
+  // 再レビュー 3 回目 必須 2、12/24 渡辺さんの札）。
+  const lastKey = Object.keys(data)
+    .filter((k) => k.startsWith(compact(day)) && k.slice(8) !== "000000")
+    .sort()
+    .at(-1);
+  const runningValue = (name: string) => (lastKey ? value(data[lastKey][name]) : null);
+  const runMax = runningValue("maxTemp");
+  const runMin = runningValue("minTemp");
   // 締めの観測の最高・最低（気象庁の日の極値）が無いときは、10 分ごとの観測の極値で、最高は下限・最低は上限（10 分ごとより細かい観測の
   // 極値は 10 分ごとの値を超えうる）。144 点そろっていても確定にしない（数に締めの気温も入るので、前は 144/144 で normal になっていた。
   // 12/16 外部の点検 4、#1115 の記録して保留）。最高と最低は別々に見る（片方だけ締めにあることもある）。
-  set("max", max ?? (temps.length ? Math.max(...temps) : null), max != null ? 144 : temps.length, 144);
-  set("min", min ?? (temps.length ? Math.min(...temps) : null), min != null ? 144 : temps.length, 144);
+  const tMax = temps.length ? Math.max(...temps) : null;
+  const tMin = temps.length ? Math.min(...temps) : null;
+  set("max", max ?? (runMax != null ? Math.max(runMax, tMax ?? runMax) : tMax), max != null ? 144 : temps.length, 144);
+  set("min", min ?? (runMin != null ? Math.min(runMin, tMin ?? runMin) : tMin), min != null ? 144 : temps.length, 144);
+  for (const [k, closed, run] of [["max", max, runMax], ["min", min, runMin]] as const)
+    if (coverage[k]) (coverage[k] as { of?: string }).of = closed != null ? "day" : run != null ? "running" : "sampled";
   // 数（coverage）はそのまま、品質だけ partial にする（数は実際に使った点の数）。
   if (max == null && out.max != null) out.quality.max = "partial";
   if (min == null && out.min != null) out.quality.min = "partial";

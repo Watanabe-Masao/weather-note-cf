@@ -7,7 +7,7 @@
 //   wpe    … 演算と線の台帳
 //   insights … 前からある「言葉も計算も持つ」ふり返り。新しい物は足さない
 //   select … 札選び（状態で選ぶ。文を見ない）
-//   card   … Worker の札の置き場（札を決めるのは Worker：2026-12-23 渡辺さん）。渡された事実を状態と言葉へ渡すだけで、データは読まない。札はまだ 1 つも無い
+//   card   … Worker の札の置き場（札を決めるのは Worker：2026-12-23 渡辺さん）。渡された事実を状態と言葉へ渡すだけで、データは読まない
 //   door   … 札の出口（worker/src/cardDoor.ts）と、端末までの道の名前と形（shared/cardWire.ts）。札を端末へ返す所はここだけ
 //   notice … 使う人への知らせの置き場（worker/src/notices/）。状態を言葉に渡して送れる形にするだけ
 //   fact   … 事実（取得した値の形・暦・単位・書き方）。言葉と札の状態を読まない
@@ -30,9 +30,9 @@ const FOLDERS: readonly [RegExp, Place][] = [
 const FACT = new Set([
   "airDay", "airQuality", "airSchedule", "airStandards", "airUsual", "amedasWeather", "availability", "brightness", "budgets", "calendar", "closing",
   "conditions", "confidence", "corrections", "dates", "dayKinds", "dayParts", "dayWeather", "declination", "facts", "feel", "fixed", "forecastChanges",
-  "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastShiromatz", "forecastTypes", "forecastXml", "frost",
+  "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastSchedule", "forecastShiromatz", "forecastTypes", "forecastXml", "frost",
   "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "longestRun", "monthForecast",
-  "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "popDay", "prevYear", "provisionalNote", "radar",
+  "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "plotted", "popDay", "prevYear", "provisionalNote", "radar",
   "rainAsOf", "rainNow", "recent", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonWalk", "sky", "skyAngle",
   "skyEvents", "skyHidden", "skyLook", "skyScene", "solarTerms", "stated", "weighed", "stationPlaces", "storm", "sunLoad", "sunTimes", "timeBands", "types", "typhoon",
   "typhoonForecast", "typhoonMap", "typhoonRecent", "typhoonXml", "usual", "usualRange", "utci", "versions", "weatherCode", "weatherThresholds",
@@ -40,7 +40,7 @@ const FACT = new Set([
 ].map((n) => `shared/${n}.ts`));
 /** worker/src の直下の、取得・保存・知らせのファイル。 */
 const SERVER = new Set([
-  "accounts", "airAudit", "airForecast", "airQuality", "amedas", "amedasArchive", "amedasArrival", "cache", "clientErrors", "completeness", "config",
+  "accounts", "airAudit", "airForecast", "airQuality", "amedas", "amedasArchive", "amedasArrival", "cache", "cardFacts", "clientErrors", "completeness", "config",
   "dailyDigest", "dailyGaps", "dailyHistory", "dailyRecent", "deliver", "errors", "forecastArchive", "forecastHistory", "forecastImport", "forecastParse",
   "forecastTypeWatch", "forecastWatch", "frostObs", "health", "healthWatch", "index", "jma-tables", "listed", "longRangeArchive", "maintenance",
   "migrate", "monthForecast", "normals", "notify", "offsite", "once", "open-meteo", "payload", "r2Archive", "radarArchive", "rainForecastArchive", "rainNow",

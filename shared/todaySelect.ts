@@ -33,7 +33,8 @@ export const TODAY_CARDS = [
   { id: "usualMax", kind: "offUsual", item: "max", words: ["shared/words/usualTemp.ts"] },
   { id: "usualMin", kind: "offUsual", item: "min", words: ["shared/words/usualTemp.ts"] },
   { id: "monthRainDays", kind: "compare", item: "rain", words: ["shared/words/monthRainDays.ts"] },
-  { id: "maxFlow", kind: "compare", item: "max", words: ["shared/words/maxFlow.ts", "shared/words/maxNear.ts"] },
+  // 続きが言える日は、同じ札の文が続きの文（maxRun）に替わる（12/24 渡辺さん「見本の形でつなぐ」。作るのは worker/src/cards/maxFlow.ts）。
+  { id: "maxFlow", kind: "compare", item: "max", words: ["shared/words/maxFlow.ts", "shared/words/maxNear.ts", "shared/words/maxRun.ts"] },
   { id: "solstice", kind: "almanac", item: "sun", words: ["shared/words/solstice.ts"] },
 ] as const satisfies readonly CardEntry[];
 export type TodayCardId = (typeof TODAY_CARDS)[number]["id"];

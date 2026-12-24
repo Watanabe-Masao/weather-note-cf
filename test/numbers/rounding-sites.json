@@ -59,6 +59,11 @@
   "kind": "unclassified",
   "n": 1
  },
+ "shared/claims/maxRunCard.ts#observedDay:Math.floor": {
+  "kind": "time",
+  "why": "観測が届いた時刻を、その日の何時までか（時間の数）にする",
+  "n": 1
+ },
  "shared/conditions.ts#tempScale:Math.floor": {
   "kind": "unclassified",
   "n": 1

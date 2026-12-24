@@ -2,16 +2,17 @@
 // 型の守りは @ts-expect-error で確かめる（守りがゆるむと tsc -b がこの行で落ちる）。実行時の守りは expect で確かめる。
 import { describe, expect, it } from "vitest";
 import { jstToday } from "../shared/dates";
-import { dayOf, stationIdOf } from "../shared/facts";
+import { clockOf, dayOf, stationIdOf } from "../shared/facts";
 import { say } from "../shared/said";
 import { cardReply, wireOf, wiresOf } from "../worker/src/cardDoor";
 import { todayCards } from "../src/data/todayCards";
 import worker from "../worker/src/index";
 import type { CardFacts, SaidCard } from "../worker/src/cards/card";
 
-const facts = { today: dayOf("2026-12-24"), station: stationIdOf("47893")! };
+const facts: CardFacts = { today: dayOf("2026-12-24"), station: stationIdOf("47893")!, now: clockOf(Date.parse("2026-12-24T09:00:00+09:00")), recent: [], ahead: [] };
 const cold = "明日の朝は冷え込みます";
-const card: SaidCard = { card: "maxFlow", main: say`昨日の最高は${12}℃でした`, more: [say`続きの文`] };
+const card: SaidCard = { card: "maxFlow", main: say`昨日の最高は${12}℃でした`, more: [say`続きの文`], basis: [say`根拠の行`], figure: null };
+const WIRE = { card: "maxFlow", main: "昨日の最高は12℃でした", more: ["続きの文"], basis: ["根拠の行"], figure: null };
 /** 札が落ちないはずの所で渡す。 */
 const never = (why: string) => {
   throw new Error(why);
@@ -19,8 +20,8 @@ const never = (why: string) => {
 
 describe("札の返事に入るのは、言葉の層が作った文だけ", () => {
   it("作った文は、書いたとおりに返る", async () => {
-    expect(wireOf(card)).toEqual({ card: "maxFlow", main: "昨日の最高は12℃でした", more: ["続きの文"] });
-    // 札はまだ 1 枚も無い。札の道は、出口の答えをそのまま返す
+    expect(wireOf(card)).toEqual(WIRE);
+    // 事実が無ければ札も無い。札の道は、出口の答えをそのまま返す（本物の札が端末まで届くことは test/card-facts.test.ts）
     const reply = cardReply(facts, never);
     expect(reply.headers.get("cache-control")).toBe("no-store");
     expect(await reply.json()).toEqual({ day: "2026-12-24", station: "47893", cards: [] });
@@ -42,11 +43,11 @@ describe("札の返事に入るのは、言葉の層が作った文だけ", () =
       },
       () => null,
       () => JSON.parse(`{"card":"minFlow","main":"${cold}","more":[]}`) as SaidCard, // 偽の文の札
-      (f: CardFacts): SaidCard => ({ card: "solstice", main: say`${f.today === "2026-12-24" ? 24 : 0}日`, more: [] }),
+      (f: CardFacts): SaidCard => ({ card: "solstice", main: say`${f.today === "2026-12-24" ? 24 : 0}日`, more: [], basis: [], figure: null }),
     ];
     expect(wiresOf(facts, makers, (why) => failed.push(why))).toEqual([
-      { card: "maxFlow", main: "昨日の最高は12℃でした", more: ["続きの文"] },
-      { card: "solstice", main: "24日", more: [] },
+      WIRE,
+      { card: "solstice", main: "24日", more: [], basis: [], figure: null },
     ]);
     expect(failed).toEqual(["Error: 観測の形が違う", expect.stringMatching(/^TypeError: /)]);
   });
@@ -64,8 +65,10 @@ describe("札の返事に入るのは、言葉の層が作った文だけ", () =
   it("札に足した余分な欄は、端末へ出ない", () => {
     expect(JSON.stringify(wireOf(Object.assign({ note: cold }, card)))).not.toContain(cold);
   });
-  it("札や文を、出口へ直に渡せない（渡せるのは事実だけ）", () => {
-    // @ts-expect-error 札を渡した
-    expect(cardReply([card], never).status).toBe(200); // 渡しても、中身は使われない
+  it("札や文を、出口へ直に渡せない（渡せるのは事実だけ）", async () => {
+    // @ts-expect-error 札を渡した（事実の欄が無いので、札は 1 枚も作られない）
+    expect(await cardReply([card], () => undefined).json()).toEqual({ cards: [] });
+    // 事実に札や文を添えても、返事には出ない
+    expect(await cardReply(Object.assign({ cards: [card], main: cold }, facts), never).json()).toEqual({ day: "2026-12-24", station: "47893", cards: [] });
   });
 });

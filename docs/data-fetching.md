@@ -30,6 +30,7 @@
 | `src/data/monthForecast.ts` | 向こう1か月の見通し（`/api/month-forecast`、気象庁の地方１か月予報のいちばん新しい発表）。発表は週1回、30分は取り直さない |
 | `src/data/normals.ts` | 平年値（`/api/normals`、気象庁の日ごとの平年値）。固定の値なので、一度取れたら取り直さない |
 | `src/data/seasonHistory.ts` | 季節の各年の日ごとの値（`/api/season-history`、日ごとの記録の表から。年の並び）。表は定時に埋まっていくので、30 分で取り直す |
+| `src/data/useTodayCards.ts` | Worker が決めた今日の札（`/api/today-cards`、受け口は `src/data/todayCards.ts`）。元の観測は 1 時間ごと、予報は 1 日 3 回変わるので、開いている間は 10 分ごとに取り直す。取れないときは取り直しを待たず、その札だけを出さない |
 | `src/data/rainAsOf.ts` | 雨の量（参考）の予報（`/api/rain-asof`、締め切りは選んだ発表・時点）。締め切りを過ぎた答えは変わらないので、一度取れたら古くならない |
 
 ## 置き換える順（予定）

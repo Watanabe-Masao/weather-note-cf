@@ -39,6 +39,7 @@ import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { dayWeatherOf, hoursWeather } from "../../shared/dayWeather";
 import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { formatNumber, NO_VALUE } from "../../shared/numbers";
+import { INSUFFICIENT, isInsufficient } from "../../shared/availability";
 import { dayValueClaim } from "../../shared/claims/day";
 import { claimValueText, dayRainWord, tap } from "../claimWords";
 import { DayBars, type Item, OFFSET, type TempKey, type Who } from "./DayBars";
@@ -170,11 +171,14 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
   const hours = hv?.state === "ready" && hv.rows.length ? hv.rows : null;
   // 段2（移すだけ）：最高・最低・雨の数と雨の札の言葉は、日の主張から（shared/claims/day.ts・src/claimWords.ts。1 日の画面と同じ）。
   const rainC = tap(`glance.${date}.rain`, store, dayValueClaim(row, station, "rain"));
-  const sun = num(row.sun);
+  // 日照・風・湿度・平均気温も、資料不足の値は「]」（dayText）と「資料不足」を添えるだけで、輪・棒・割合にはしない（DS-10、12/24）。
+  const usable = (k: string) => (isInsufficient(row, k) ? null : num(row[k]));
+  const short = (k: string) => (isInsufficient(row, k) ? INSUFFICIENT.label : null);
+  const sun = usable("sun");
   const dayLen = shownDayLength(shownSun(date, station)) / 60;
   const wind = hours ? windSummary(hours) : null;
-  const windMax = num(row.windMax);
-  const hum = num(row.humidity);
+  const windMax = usable("windMax");
+  const hum = usable("humidity");
   const pLo = hourlyExtreme(hours, "pressure", "min");
   const pHi = hourlyExtreme(hours, "pressure", "max");
   const visMin = hourlyExtreme(hours, "visibility", "min");
@@ -241,7 +245,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
               </span>
             ))}
           </span>
-          {mLo != null && mHi != null && <TempRange lo={ok(row, "min")} hi={ok(row, "max")} mean={num(row.temp)} min={mLo} max={mHi} />}
+          {mLo != null && mHi != null && <TempRange lo={ok(row, "min")} hi={ok(row, "max")} mean={usable("temp")} min={mLo} max={mHi} />}
         </>,
         true,
       )}
@@ -272,7 +276,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
         "sun",
         <>
           <span>日照</span>
-          <span>{sun != null && dayLen > 0 ? `昼の ${Math.round(Math.min(1, sun / dayLen) * 100)}%` : ""}</span>
+          <span>{short("sun") ?? (sun != null && dayLen > 0 ? `昼の ${Math.round(Math.min(1, sun / dayLen) * 100)}%` : "")}</span>
         </>,
         <span className="dg-row">
           <Ring part={sun != null && dayLen > 0 ? Math.min(1, sun / dayLen) : null} color={DATA.sun} />
@@ -287,7 +291,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
         "wind",
         <>
           <span>風</span>
-          <span>{wind?.mode != null ? `主に${windDirName(wind.mode)}` : ""}</span>
+          <span>{short("wind") ?? short("windMax") ?? (wind?.mode != null ? `主に${windDirName(wind.mode)}` : "")}</span>
         </>,
         <>
           <span className="dg-row">
@@ -305,7 +309,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
         "humidity",
         <>
           <span>湿度</span>
-          <span>1日の平均</span>
+          <span>{short("humidity") ?? "1日の平均"}</span>
         </>,
         <span className="dg-row">
           <Ring part={hum == null ? null : hum / 100} color={DATA.humidity} />
