@@ -8,6 +8,7 @@
 // syncing (β③).
 
 import { type IDBPDatabase, openDB } from "idb";
+import { heard } from "../data/db";
 import { inputQuality } from "./quality";
 import type { Intensity, Sky } from "../../shared/nowWeather";
 import { FEEL_TRANSFORM, feelOf, type FeelSettings, radiationOf, wind10Of } from "../../shared/feel";
@@ -693,12 +694,12 @@ export function reportStore(): ReportStore {
     }
   };
   return {
-    all: () => safe((d) => d.getAll(STORE) as Promise<Report[]>, () => [...memory.values()]),
+    all: () => safe((d) => heard(d.transaction(STORE)).store.getAll() as Promise<Report[]>, () => [...memory.values()]),
     put: (r) => safe(async (d) => void (await d.put(STORE, r)), () => void memory.set(r.id, r)),
     remove: (id) =>
       safe(
         async (d) => {
-          const r = (await d.get(STORE, id)) as Report | undefined;
+          const r = (await heard(d.transaction(STORE)).store.get(id)) as Report | undefined;
           if (r) await d.put(STORE, { ...r, deleted: true, updatedAt: Date.now() });
         },
         () => {
@@ -710,8 +711,8 @@ export function reportStore(): ReportStore {
     drop: (ids) =>
       safe(
         async (d) => {
-          const tx = d.transaction(STORE, "readwrite");
-          await Promise.all([...ids.map((id) => tx.store.delete(id)), tx.done]);
+          const tx = heard(d.transaction(STORE, "readwrite"));
+          await Promise.all([...ids.map(async (id) => tx.store.delete(id)), tx.done]);
         },
         () => ids.forEach((id) => memory.delete(id)),
       ),
