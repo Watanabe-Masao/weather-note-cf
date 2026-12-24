@@ -2040,10 +2040,10 @@
    "rule": "この先 3 日の答え（段3 の 2 つ目、12/17 案 A）：今日の答えの枠に 1 行で、明日から 3 日の最高を比べ方の相手と比べ、高い・同じ・低いの日の数を言う。相手は比べ方の画面と同じ（12/18 渡辺さん「比べ方に合わせてください」。はじめは前年の同じ日付、閏日は相手なしでほかの日で埋めない）。向きは表に出す桁どうしの差（N9）。比べられない日（記録が無い・取れない・資料不足・締めの前の速報・閏日）は数えず、比べられた日の数を添える（L2）。1 日も比べられなければ大小を言わない。読み込み中は何も言わない",
    "weight": "必須",
    "source": "12/17 段3 の止める線の数え直し（この先の答えの文が無い）、渡辺さん 案 A（決定の札、12/17 15:26）、対応表 shared/claims/questions.ts のこの先（J8）",
-   "scope": "src/aheadAnswer.ts・src/ui/today/TodayBoard.tsx（今日の答えの枠の下の 1 行）",
+   "scope": "shared/claims/ahead.ts・shared/words/ahead.ts・src/aheadAnswer.ts・src/ui/today/TodayBoard.tsx（今日の答えの枠の下の 1 行）",
    "canon": {
     "define": "shared/claims/questions.ts（この先の問い）",
-    "compute": "src/aheadAnswer.ts aheadAnswer",
+    "compute": "shared/claims/ahead.ts aheadState（文は shared/words/ahead.ts、画面の入口は src/aheadAnswer.ts）",
     "use": [
      "src/ui/today/TodayBoard.tsx"
     ]
@@ -2059,32 +2059,29 @@
      ]
     },
     {
-     "module": "src/aheadAnswer.ts",
-     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line",
+     "module": "test/support/aheadText.ts",
+     "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])",
      "expect": "明日から3日の最高は、前年の同じ日より高い日が2日・低い日が1日の見込み"
     },
     {
-     "module": "src/aheadAnswer.ts",
-     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 18.04}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17.96}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line",
+     "module": "test/support/aheadText.ts",
+     "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 18.04}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17.96}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])",
      "expect": "明日から3日の最高は、前年の同じ日と比べ、高い日が1日・同じ日が1日・低い日が1日の見込み"
     },
     {
-     "module": "src/aheadAnswer.ts",
-     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17, \"quality\": {\"max\": \"insufficient\"}}, \"state\": \"ready\"}}]).line",
+     "module": "test/support/aheadText.ts",
+     "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17, \"quality\": {\"max\": \"insufficient\"}}, \"state\": \"ready\"}}])",
      "expect": "明日から3日のうち比べられた2日の最高は、2日とも前年の同じ日より高い見込み"
     },
     {
-     "module": "src/aheadAnswer.ts",
-     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line",
+     "module": "test/support/aheadText.ts",
+     "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])",
      "expect": "明日から3日のうち比べられた2日の最高は、前年の同じ日より高い日が1日・低い日が1日の見込み"
     },
     {
-     "module": "src/aheadAnswer.ts",
-     "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"empty\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])",
-     "expect": {
-      "line": null,
-      "loading": true
-     }
+     "module": "test/support/aheadText.ts",
+     "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"empty\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])",
+     "expect": null
     }
    ],
    "mutations": [
@@ -2110,12 +2107,12 @@
     {
      "id": "C27-b",
      "why": "表の桁に丸めずに向きを決める（18.04 と 17.96 を「高い」と言う、N9）",
-     "file": "src/aheadAnswer.ts",
-     "find": "const d = roundJma(roundJma(va, digits) - roundJma(vb, digits), digits);",
-     "replace": "const d = va - vb;",
+     "file": "shared/claims/ahead.ts",
+     "find": "  return isInsufficient(row, \"max\") || closingPending(row, \"max\") ? null : roundJma(row.max, SHOWN_DIGITS);\n}\nfunction wayOf({ row, partnerRow }: DayPair): \"higher\" | \"same\" | \"lower\" | null {\n  const [a, b] = [shownMax(row), shownMax(partnerRow)];\n  if (a == null || b == null) return null;\n  const d = roundJma(a - b, SHOWN_DIGITS);",
+     "replace": "  return isInsufficient(row, \"max\") || closingPending(row, \"max\") ? null : row.max;\n}\nfunction wayOf({ row, partnerRow }: DayPair): \"higher\" | \"same\" | \"lower\" | null {\n  const [a, b] = [shownMax(row), shownMax(partnerRow)];\n  if (a == null || b == null) return null;\n  const d = a - b;",
      "probe": {
-      "module": "src/aheadAnswer.ts",
-      "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 18.04}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17.96}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line"
+      "module": "test/support/aheadText.ts",
+      "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 18.04}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17.96}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])"
      },
      "catch": [
       {
@@ -2129,12 +2126,12 @@
     {
      "id": "C27-c",
      "why": "資料不足の値から向きを作る（DS-10）",
-     "file": "src/aheadAnswer.ts",
-     "find": "  if (seriesInsufficient(a.row, \"max\") || seriesInsufficient(b.row, \"max\")) return null;",
-     "replace": "  if (false) return null;",
+     "file": "shared/claims/ahead.ts",
+     "find": "isInsufficient(row, \"max\") || closingPending(row, \"max\") ? null",
+     "replace": "closingPending(row, \"max\") ? null",
      "probe": {
-      "module": "src/aheadAnswer.ts",
-      "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17, \"quality\": {\"max\": \"insufficient\"}}, \"state\": \"ready\"}}]).line"
+      "module": "test/support/aheadText.ts",
+      "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 16}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17, \"quality\": {\"max\": \"insufficient\"}}, \"state\": \"ready\"}}])"
      },
      "catch": [
       {
@@ -2148,12 +2145,12 @@
     {
      "id": "C27-d",
      "why": "比べられた日の数を添えず、全部の日と比べたように言う（L2）",
-     "file": "src/aheadAnswer.ts",
-     "find": "  const k = dirs.length;",
-     "replace": "  const k = n;",
+     "file": "shared/claims/ahead.ts",
+     "find": "reach: compared < pairs.length ? \"part\" : \"whole\"",
+     "replace": "reach: \"whole\"",
      "probe": {
-      "module": "src/aheadAnswer.ts",
-      "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}]).line"
+      "module": "test/support/aheadText.ts",
+      "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])"
      },
      "catch": [
       {
@@ -2168,11 +2165,11 @@
      "id": "C27-e",
      "why": "読み込み中に数を言い切る（途中の数）",
      "file": "src/aheadAnswer.ts",
-     "find": "  if (days.some(({ a, b }) => (a.state === \"empty\" && !a.row) || (b != null && b.state === \"empty\" && !b.row))) return { line: null, loading: true };\n",
+     "find": "  if (days.some(({ a, b }) => waiting(a) || waiting(b))) return null;\n",
      "replace": "",
      "probe": {
-      "module": "src/aheadAnswer.ts",
-      "expr": "M.aheadAnswer([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"empty\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])"
+      "module": "test/support/aheadText.ts",
+      "expr": "M.aheadText([{\"a\": {\"row\": {\"max\": 20}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}}, {\"a\": {\"row\": {\"max\": 18}, \"state\": \"ready\"}, \"b\": {\"row\": null, \"state\": \"empty\"}}, {\"a\": {\"row\": {\"max\": 15}, \"state\": \"ready\"}, \"b\": {\"row\": {\"max\": 17}, \"state\": \"ready\"}}])"
      },
      "catch": [
       {
@@ -2187,7 +2184,7 @@
   },
   {
    "id": "C28",
-   "rule": "比較の「前後7日」の最高の向き（week.trend）は、どちらかの日が資料不足（「]」、DS-10）か 0 時の締めの前の速報（下限、S2）なら、その日を数えない（値のある日の数にも入れない）。この先 3 日の答え（C27、src/aheadAnswer.ts direction）と同じ決まり。「同じ」を数えるかは変えない",
+   "rule": "比較の「前後7日」の最高の向き（week.trend）は、どちらかの日が資料不足（「]」、DS-10）か 0 時の締めの前の速報（下限、S2）なら、その日を数えない（値のある日の数にも入れない）。この先 3 日の答え（C27、shared/claims/ahead.ts）と同じ決まり。「同じ」を数えるかは変えない",
    "weight": "必須",
    "source": "12/20 型にまとめられる個別の作り ⚠3（K4）、12:39 渡辺さん「先に直す」（保守）",
    "scope": "shared/insights/pair.ts pairInsights（week.trend）",

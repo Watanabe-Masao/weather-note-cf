@@ -215,6 +215,10 @@ const SEALED = /\b(Said|Name|Payload|PersonNotice|NoticeWords|SaidCard|Stated|Ke
 const FACT_MARK = /\b(Day|StationId|Clock)\b/;
 /** 画面には Name などの同じ名前の別の型があるので、札の文だけを見る。 */
 const SEALED_SCREEN = /\b(Said|SaidCard|Plotted)\b/;
+/** 選ばれなくてもいつも出す答えの言葉と、それを読んでよい所（札の台帳 TODAY_CARDS に載らない物）。1 つの言葉に入口は 1 つ。 */
+export const ALWAYS_SAID: Readonly<Record<string, string>> = {
+  "shared/words/ahead.ts": "src/aheadAnswer.ts", // この先 3 日
+};
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
 const inNotice = (v: Visit) => v.up.some((u) => (u.type === "TaggedTemplateExpression" && nameOf(u.tag) === "say") || (u.type === "Property" && /^(title|body|main|more)$/.test(nameOf(u.key))) || (u.type === "CallExpression" && /^(sendToUser|sendPush|cardReply|\w*(Notice|Words))$/.test(lastName(u.callee) || nameOf(u.callee))));
 /** 読み込みの文が、出口の道具のどれを、どの名前で読むか（丸ごと・その場の読み込みは「全部」）。 */
@@ -492,12 +496,12 @@ export const RULES: readonly Rule[] = [
   { id: "screen.line", says: "今日のページは、言葉の答えの数に線を引かない（変数に取ってからでも）", status: "decided", find: (w) => screens(w).flatMap((f) => { const on = answersAcross(w)(f); return each(w, [f], (v) => (isLine(v, on) ? code(w, f, v.node) : null)); }) },
   {
     id: "ledger.words",
-    says: "言葉の層の言葉を読む所は、置き場所や間のファイルによらず、札の台帳（TODAY_CARDS）にある言葉だけを読む",
+    says: "言葉の層の言葉を読む所は、置き場所や間のファイルによらず、札の台帳（TODAY_CARDS）にある言葉だけを読む（いつも出す答えの言葉は、決めた入口 1 つだけが読む）",
     status: "decided",
     find: (w) => {
       const listed = new Set<string>([...TODAY_CARDS.flatMap((c) => c.words), "shared/words/rule.ts", "shared/words/fallback.ts", "shared/words/verdict.ts"]);
       const notices = "shared/words/notices.ts"; // 知らせの文。読めるのは知らせの置き場だけ
-      return edges(w, (e) => !is(e.from, "words") && e.kind === "runtime" && is(e.to, "words") && !listed.has(e.to) && !(e.to === notices && is(e.from, "notice")));
+      return edges(w, (e) => !is(e.from, "words") && e.kind === "runtime" && is(e.to, "words") && !listed.has(e.to) && !(e.to === notices && is(e.from, "notice")) && ALWAYS_SAID[e.to] !== e.from);
     },
   },
   { id: "near.synonym", says: "「ほぼ同じ」を別の言い方で言わない（決めた線を通らないため。並べた言い方だけを見る補いの決まり）", status: "decided", find: (w) => each(w, w.files(/^(src|shared)\//).filter((f) => is(f, "words") || inToday(w, f)), (v) => { const t = textOf(v); return t != null && NEAR.test(t) ? `「${t.trim().slice(0, 60)}」` : null; }) },

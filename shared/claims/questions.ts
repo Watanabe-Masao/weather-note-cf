@@ -40,7 +40,7 @@ export const QUESTIONS: readonly Question[] = [
     claims: { items: ["max"], grain: "day", partner: "sameDate" },
     taps: 0,
     say: {
-      // 12/17 渡辺さん 案 A：高い・同じ・低いの日の数（0 日の向きは言わない）。画面の文は src/aheadAnswer.ts。
+      // 12/17 渡辺さん 案 A：高い・同じ・低いの日の数（0 日の向きは言わない）。画面の文は shared/words/ahead.ts。
       normal: "明日から3日の最高は、前年の同じ日より高い日が2日・低い日が1日の見込み",
       partial: "明日から3日のうち比べられた2日の最高は、前年の同じ日より高い日が1日・低い日が1日の見込み",
       none: "明日から3日は、前年の同じ日と比べられる日がありません",

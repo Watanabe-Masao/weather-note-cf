@@ -10,7 +10,7 @@ import { type RestTemp, restAhead } from "../shared/restTemp";
 import type { WeatherRow } from "../shared/types";
 import { diffSentence, todayLead } from "./ui/chartDiff";
 import { seriesInsufficient } from "./compareBoardRead";
-import { compareNoun, diffDays, type CompareMode } from "./compare";
+import { compareNoun, type CompareMode } from "./compare";
 import { digitsOf, num, shortDay, UNIT } from "./design/format";
 
 /** 片側の日の読み込みの状態（store.getDay の state と同じ言葉）。 */
@@ -60,14 +60,6 @@ export function todayVs(today: string, mode: CompareMode, partner: string | null
 
 /** はじめの相手（前年の同じ日付）。 */
 export const defaultVs = (today: string): TodayVs => todayVs(today, "sameDate", todayPartner(today));
-
-/** この先 3 日の相手の呼び方（「明日から3日の最高は、〜より」）。日付を選んだ比べ方は、何日前・何日後の日。 */
-export function aheadVsName(today: string, mode: CompareMode, partnerOfToday: string | null): string {
-  const named: Partial<Record<CompareMode, string>> = { sameDate: "前年の同じ日", sameWeekday: "前年の同じ曜日", yesterday: "前の日", lastWeek: "1週前の同じ曜日", nextWeek: "1週後の同じ曜日" };
-  if (named[mode]) return named[mode]!;
-  const n = partnerOfToday ? diffDays(today, partnerOfToday) : 0;
-  return n < 0 ? `${-n}日前の日` : `${n}日後の日`;
-}
 
 /**
  * 今日の答えがもう言っている比べか（見ている日が今日、相手が前年の同じ日付、項目が最高・最低・降水のどれか）。

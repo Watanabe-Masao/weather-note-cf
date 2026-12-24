@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { type CardEntry, type Candidate, STORY_ORDER, TODAY_CARDS, TODAY_MAX_CARDS, type TodayCardId, selectToday } from "../../shared/todaySelect";
 import { say } from "../../shared/said";
 import type { WordResult } from "../../shared/words/rule";
+import { ALWAYS_SAID } from "../layers/rules";
 import { layerScope } from "../layers/scope";
 import { appGraph } from "../structure/graph";
 
@@ -91,7 +92,7 @@ describe("今日の札の決まり", () => {
 
 describe("見張り：今日のページの札が読む言葉は台帳にある", () => {
   const listed = new Set<string>(TODAY_CARDS.flatMap((e) => e.words));
-  const NOT_CARDS = new Set(["shared/words/rule.ts", "shared/words/verdict.ts", "shared/words/fallback.ts"]);
+  const NOT_CARDS = new Set(["shared/words/rule.ts", "shared/words/verdict.ts", "shared/words/fallback.ts", ...Object.keys(ALWAYS_SAID)]);
 
   // 範囲はフォルダの名前でなく、今日のページから読み込みをたどって決める（test/layers/scope.ts）。前は src/ui/todayAnswer・src/ui/today の
   // 直の import だけを見ていて、別のフォルダの札と、間に 1 ファイル挟んだ読み込みが抜けた（12/23 棚卸し B17・B18）。

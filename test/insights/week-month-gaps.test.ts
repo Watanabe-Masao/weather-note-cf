@@ -1,6 +1,6 @@
 // 保守 12/20 の意味のずれ（⚠3・⚠4）。答えは手で書いた。
 // ⚠3 比較の「前後7日」（shared/insights/pair.ts week.trend）：資料不足（「]」、DS-10）と 0 時の締めの前の速報（S2）の日は数えない
-//    （この先 3 日の答え src/aheadAnswer.ts direction と同じ）。前は値があれば高い・低いに数えていた。
+//    （この先 3 日の答え shared/claims/ahead.ts と同じ）。前は値があれば高い・低いに数えていた。
 // ⚠4 前後1か月（shared/insights/month.ts）：差の列は暦で隣り合う 2 日だけ（12/12 D-05）、流れの直線は日付からの日数で引く。
 //    前は欠けた日を詰めた並びで、2 日分の差を「1日前からの下がり幅」の順位に入れ、流れの時間も詰まっていた。
 import { describe, expect, it } from "vitest";

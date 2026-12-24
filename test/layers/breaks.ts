@@ -1701,6 +1701,18 @@ export const BREAKS: readonly Break[] = [
     rules: ["exit.keys"],
     edits: [{ file: "src/data/useTodayCards.ts", after: '\nimport { heardPlotted } from "../../shared/plotted";\nexport const zz = (v: number) => heardPlotted({ day: "2026-12-24", points: [{ date: "2026-12-24", v, how: "observed" }] });\n' }],
   },
+  {
+    id: "N76",
+    how: "この先 3 日の答えの言葉を、決めた入口のほかの画面のファイルから読む",
+    rules: ["ledger.words"],
+    edits: [{ file: "src/ui/today/TodayBoard.tsx", after: "\nimport { aheadSaid } from \"../../../shared/words/ahead\";\nexport const zz = aheadSaid;\n" }],
+  },
+  {
+    id: "N77",
+    how: "この先 3 日の比べに、線の値を引数で渡す",
+    rules: ["state.facts"],
+    edits: [{ file: "shared/claims/ahead.ts", find: "pairs: readonly DayPair[]): Stated", put: "pairs: readonly DayPair[], _line = 1): Stated" }],
+  },
 ];
 
 /** 決まりを守った変更（見張りが鳴りすぎないかを見る）。どの決まりにも新しい違反を出さないこと。 */

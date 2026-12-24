@@ -39,6 +39,18 @@ export interface SeenDay {
   row: WeatherRow;
   observed_to: Clock | null;
 }
+/** 人が選んだ比べ方（前年の同じ日付・前年の同じ曜日・1日前・1週前・1週後・日付を選ぶ）。 */
+export type CompareMode = "sameDate" | "sameWeekday" | "yesterday" | "lastWeek" | "nextWeek" | "custom";
+/** 選んだ比べ方と、その比べ方での今日の相手の日（無ければ null）。 */
+export interface ChosenCompare {
+  mode: CompareMode;
+  partnerOfToday: Day | null;
+}
+/** 比べる 2 日の行。日が無い・記録が無い・取れないときは null。 */
+export interface DayPair {
+  row: WeatherRow | null;
+  partnerRow: WeatherRow | null;
+}
 /** 待っている台風の知らせの 1 行（本番の表 typhoon_notify_found）。number は台風の番号（2632 など）。 */
 export interface TyphoonWaiting {
   number: string;

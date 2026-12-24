@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../shared/types";
 import { overlayObserved } from "../src/data/observed";
 import { addDays } from "../shared/dates";
-import { aheadAnswer, aheadPairs } from "../src/aheadAnswer";
+import { aheadPairs } from "../src/aheadAnswer";
 import type { CompareMode } from "../src/compare";
-import { aheadVsName, todayAnswer, todayAnswerSays, todayVs } from "../src/todayAnswer";
+import { todayAnswer, todayAnswerSays, todayVs } from "../src/todayAnswer";
+import { aheadText } from "./support/aheadText";
 import { day, STATION } from "./support/stage2Examples";
 
 const T = "2026-11-10";
@@ -124,9 +125,6 @@ describe("この先 3 日の答え：相手は比べ方に合わせる", () => {
     const pairs = aheadPairs(T, (d) => addDays(d, -7));
     expect(pairs.map((p) => p.partner).join(",")).toBe("2026-11-04,2026-11-05,2026-11-06");
     const days = pairs.map((p, i) => ({ a: ready(day(p.day, "forecast", [20, 18, 15][i], 5, 0)), b: ready(day(p.partner!, "actual", [18, 16, 17][i], 5, 0)) }));
-    expect(aheadAnswer(days, aheadVsName(T, "lastWeek", "2026-11-03")).line).toBe("明日から3日の最高は、1週前の同じ曜日より高い日が2日・低い日が1日の見込み");
-  });
-  it("呼び方：前年の同じ日・前年の同じ曜日・前の日・1週後の同じ曜日、日付を選んだときは何日前の日", () => {
-    expect([aheadVsName(T, "sameDate", B), aheadVsName(T, "sameWeekday", "2025-11-11"), aheadVsName(T, "yesterday", "2026-11-09"), aheadVsName(T, "nextWeek", "2026-11-17"), aheadVsName(T, "custom", "2026-10-31")]).toEqual(["前年の同じ日", "前年の同じ曜日", "前の日", "1週後の同じ曜日", "10日前の日"]);
+    expect(aheadText(days, "lastWeek", "2026-11-03")).toBe("明日から3日の最高は、1週前の同じ曜日より高い日が2日・低い日が1日の見込み");
   });
 });
