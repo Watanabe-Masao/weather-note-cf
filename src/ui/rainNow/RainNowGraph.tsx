@@ -4,6 +4,7 @@
 // 取れなかった所は破線の枠（下の段は「×」も）、雨なしは空白、予測は灰の網かけ。
 import { useRef, type PointerEvent as RPE } from "react";
 import { clockOf, frameKey, type Level, levelHex, type RainFrame } from "../../../shared/rainNow";
+import { hourRuns } from "../../../shared/claims/rainRadar";
 import { ForecastHatch } from "../kit";
 
 const W = 330;
@@ -69,6 +70,9 @@ export function RainNowGraph({
   const fiveTo = (five.at(-1)?.m ?? 0) + 5;
   const hourFrom = hours.length ? hours[0].m - 60 : 0;
   const hourTo = hours.at(-1)?.m ?? 0;
+  // 1 時間の量の途中の穴（値の無い時間）。空白は「雨なし」なので、底の線を点線にして分ける。広い所は「データなし」とも書く。
+  const runs = hourRuns(hours);
+  const gaps = runs.slice(1).map((r, k): [number, number] => [runs[k]!.to, r.from]);
   const none = (a: number, b: number, r: { top: number; base: number }) =>
     from < b && a < to && cx(b) - cx(a) > 24 ? (
       <text x={(cx(a) + cx(b)) / 2} y={(r.top + r.base) / 2 + 4} textAnchor="middle" className="rn-none">
@@ -159,6 +163,12 @@ export function RainNowGraph({
       {sel && sel.kind !== "hourly" && inView(m, m + 5) && <rect x={cx(m)} y={R1.top} width={Math.max(2, cx(m + 5) - cx(m))} height={R1.base - R1.top} className="rn-sel" />}
       {selHour && inView(selHour.a, selHour.b) && <rect x={cx(selHour.a)} y={R2.top} width={cx(selHour.b) - cx(selHour.a)} height={R2.base - R2.top} className="rn-sel" />}
       <line x1={x(0)} x2={x(0)} y1={R1.top - 2} y2={R2.base + 2} className="rn-now" />
+      {gaps.map(([a, b]) => (
+        <g key={a} data-gap={a}>
+          {inView(a, b) && <line x1={cx(a)} x2={cx(b)} y1={R2.base} y2={R2.base} className="rn-gap" />}
+          {cx(b) - cx(a) > 60 && none(a, b, R2)}
+        </g>
+      ))}
       {ticks
         .filter((t) => t > from && t < to)
         .map((t) => (

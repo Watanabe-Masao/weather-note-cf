@@ -223,7 +223,10 @@ export function rainAheadOf(now: string, frames: readonly RainFrame[], hours: re
   for (const x of out) x.span = { from: 0, to: end };
   // 今後の雨：雨の時間の数と、いちばん多い1時間（段で）。5 分ごとの予報の終わりから先の時間だけ（出どころの違う予報は、同じ時間に
   // ついて言わない。12/17 渡辺さん）。始まりは届いた 5 分ごとの予報の終わりから取る（固定しない）。
-  const next = hoursAfterNowcast(frames, hours).map((f) => ({ f, l: lv(f) }));
+  // 5 分ごとの予報の終わりをまたぐ 1 時間は、終わりの時刻も、その 1 時間も雨のときだけ入れる（雨どうしなら逆のことを言わない）。
+  const last = lv(ahead.find((f) => f.m === end));
+  const over = hours.filter((h) => h.m > end && h.m - 60 < end && h.m - 60 >= 0).filter((h) => typeof last === "number" && last >= 0 && ((l) => typeof l === "number" && l >= 0)(lv(h)));
+  const next = [...over, ...hoursAfterNowcast(frames, hours)].map((f) => ({ f, l: lv(f) }));
   if (!next.length) out.push({ long: true, state: { kind: "hoursNone", listed: hours.some((f) => f.m > 0) } });
   else if (next.some((x) => x.l === undefined)) out.push({ long: true, state: { kind: "hoursLoading" } });
   else {
