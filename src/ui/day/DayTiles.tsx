@@ -4,6 +4,7 @@
 //   最高・最低＝点と帯（ふつう＝最近 5 年のこの時季に半分の日が入る範囲、shared/usual.ts。目盛りはこの 1 か月の幅）／降水＝時間の棒／日照・風・空気＝0 からの棒／
 //   湿度＝輪／気圧＝折れ線（1 日の流れ）。
 import type { ReactNode } from "react";
+import { INSUFFICIENT, isInsufficient } from "../../../shared/availability";
 import { dayValueClaim } from "../../../shared/claims/day";
 import { usualScaleAt } from "../../../shared/usual";
 import { formatNumber, NO_VALUE } from "../../../shared/numbers";
@@ -43,6 +44,10 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
   const press = (it: Item) => ({ on: item === it, onPick: () => onPick(it) });
   const v = (k: string, unit: string) => dayText(row, k, formatValue(row[k], unit));
 
+  // 日照・風・湿度：資料不足の値は数に「]」（dayText）と「資料不足」を添えるだけで、棒・輪・割合にはしない（DS-10、12/24 渡辺さん）。
+  const usable = (k: string) => (isInsufficient(row, k) ? null : num(row[k]));
+  const short = (...ks: string[]) => (ks.some((k) => isInsufficient(row, k)) ? INSUFFICIENT.label : null);
+
   // 最高・最低：この 1 か月（観測した日だけ）の幅を目盛りに、ふつうの幅を帯に。資料不足の値は点にしない（DS-10）。
   const ok = (r: WeatherRow, k: "max" | "min") => (r.quality?.[k] === "insufficient" ? null : num(r[k]));
   const month = [...dayInputOf(store, station, date, today, null).before.filter((r) => r.type !== "forecast"), row];
@@ -75,9 +80,10 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
   const wind = hours ? windSummary(hours) : null;
   const windMean = num(row.wind);
   const windMax = num(row.windMax);
-  const windRule = ruled(axisOf([windMean, windMax], 0, true), 2);
+  const windRule = ruled(axisOf([usable("wind"), usable("windMax")], 0, true), 2);
 
   const hum = num(row.humidity);
+  const humShare = usable("humidity");
 
   const pLo = hourlyExtreme(hours, "pressure", "min");
   const pHi = hourlyExtreme(hours, "pressure", "max");
@@ -94,9 +100,9 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
       {tempCard("max")}
       {tempCard("min")}
       <FactCard tone={DATA.rain} label="降水" answer={claimValueText(rainC, 1)} unit={UNIT.rain} figure={<AmountBars size="m" color={DATA.rain} max={rainRule?.scale.hi ?? 1} ticks={rainRule ? [0, rainRule.scale.hi] : undefined} values={rainHours} start="1時" end="24時" label="1時間ごとの雨" />} basis={radarSay ?? "1時間ごと"} note={radarSay ? undefined : dayRainWord(rainC)} {...press("rain")} />
-      <FactCard tone={DATA.sun} label="日照" answer={sun == null ? NO_VALUE : v("sun", UNIT.hours)} unit={UNIT.hours} none={sun == null} figure={<AmountPair size="m" color={DATA.sun} max={dayLen} ticks={sunTicks} maxLabel={`${f1(dayLen)}${UNIT.hours}`} target={sun} label="日照時間と昼の長さ" />} basis={sun != null && dayLen > 0 ? `昼の ${formatNumber((sun / dayLen) * 100, 0)}${UNIT.percent}` : undefined} note="右端＝昼の長さ" {...press("sun")} />
-      <FactCard tone={DATA.wind} label="風" answer={windMean == null ? NO_VALUE : v("wind", UNIT.wind)} unit={UNIT.wind} none={windMean == null} figure={<AmountPair size="m" color={DATA.wind} max={windRule?.scale.hi ?? 1} ticks={windRule?.ticks} maxLabel={`${windRule?.scale.hi ?? 1}${UNIT.wind}`} target={windMean} compare={windMax} label={`平均風速と最大風速。強風 ${STORM.strong.mean}・暴風 ${STORM.storm.mean}`} />} basis={windMax == null ? "1日の平均" : `枠＝最大 ${f1(windMax)}`} note={wind?.mode != null ? `主に${windDirName(wind.mode)}` : undefined} {...press("wind")} />
-      <FactCard tone={DATA.humidity} label="湿度" answer={hum == null ? NO_VALUE : v("humidity", UNIT.percent)} unit={UNIT.percent} none={hum == null} figure={<ShareRing size="m" color={DATA.humidity} share={hum == null ? null : hum / 100} label="平均湿度" />} basis="1日の平均" {...press("humidity")} />
+      <FactCard tone={DATA.sun} label="日照" answer={sun == null ? NO_VALUE : v("sun", UNIT.hours)} unit={UNIT.hours} none={sun == null} figure={<AmountPair size="m" color={DATA.sun} max={dayLen} ticks={sunTicks} maxLabel={`${f1(dayLen)}${UNIT.hours}`} target={usable("sun")} label="日照時間と昼の長さ" />} basis={short("sun") ?? (sun != null && dayLen > 0 ? `昼の ${formatNumber((sun / dayLen) * 100, 0)}${UNIT.percent}` : undefined)} note="右端＝昼の長さ" {...press("sun")} />
+      <FactCard tone={DATA.wind} label="風" answer={windMean == null ? NO_VALUE : v("wind", UNIT.wind)} unit={UNIT.wind} none={windMean == null} figure={<AmountPair size="m" color={DATA.wind} max={windRule?.scale.hi ?? 1} ticks={windRule?.ticks} maxLabel={`${windRule?.scale.hi ?? 1}${UNIT.wind}`} target={usable("wind")} compare={usable("windMax")} label={`平均風速と最大風速。強風 ${STORM.strong.mean}・暴風 ${STORM.storm.mean}`} />} basis={[short("wind", "windMax"), windMax == null ? "1日の平均" : `枠＝最大 ${v("windMax", UNIT.wind)}`].filter(Boolean).join("・")} note={wind?.mode != null ? `主に${windDirName(wind.mode)}` : undefined} {...press("wind")} />
+      <FactCard tone={DATA.humidity} label="湿度" answer={hum == null ? NO_VALUE : v("humidity", UNIT.percent)} unit={UNIT.percent} none={hum == null} figure={<ShareRing size="m" color={DATA.humidity} share={humShare == null ? null : humShare / 100} label="平均湿度" />} basis="1日の平均" note={short("humidity")} {...press("humidity")} />
       <FactCard tone={DATA.pressure} label="気圧" answer={pLo == null || pHi == null ? NO_VALUE : rangeText(pLo, pHi, digitsOf("hPa"))} unit="hPa" none={pLo == null || pHi == null} figure={pRule ? <FlowFigure size="m" color={DATA.pressure} scale={pRule.scale} ticks={pRule.ticks} points={hourOf("pressure")} start="1時" end="24時" label="1時間ごとの気圧" /> : undefined} basis={pRule ? "1日の流れ" : none(hoursFieldWord(store, station, date, "pressure", today))} note={pRule ? "数＝1日の幅" : undefined} {...press("pressure")} />
       {airOn && (
         <FactCard tone={DATA.humidityLow} label="空気（PM2.5）" answer={pm?.pmMean != null ? formatNumber(pm.pmMean, 0) : air.failed ? "取れませんでした" : air.r ? "値なし" : "読み込み中"} unit="µg/m³" none={pm?.pmMean == null} figure={<AmountPair size="m" color={DATA.humidityLow} max={PM25_STANDARD * 2} ticks={pmFull ? [PM25_STANDARD] : []} maxLabel={pmFull ? `基準 ${PM25_STANDARD} は点線` : `${PM25_STANDARD * 2}`} target={pm?.pmMean ?? null} label={pmFull ? `PM2.5 と環境基準 ${PM25_STANDARD}` : "PM2.5"} />} basis={`${air.r ? (air.r.kind === "forecast" ? "CAMS の予測" : "CAMS のモデル") : ""}${pm && pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` || undefined} note={`見通しの最小 ${visMin == null ? none(hoursFieldWord(store, station, date, "visibility", today)) : `${f1(visMin)} km`}`} {...press("air")} />

@@ -11,6 +11,7 @@ import type { Observed } from "./data/observed";
 import type { JmaSource, JmaSources } from "./data/official";
 import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
+import { seriesInsufficient, withInsufficientMark } from "./compareBoardRead";
 
 export type SourceTag = "確定" | "暫定" | "速報" | "府県" | "週間" | "補完";
 
@@ -134,9 +135,10 @@ export function jmaValue(row: WeatherRow | null | undefined, key: string): boole
  * 表・1日の見出し・項目の札・比較のまとめ・日のまとめは、同じ日の同じ項目なら同じ数字を出す。
  * 桁は項目ごとに 1 つ（formatValue の桁）。出どころで変えない（2026-11-29 渡辺さん「20 と 20.3 ではなく 20.0。
  * その表示ブロックで丸めるなら丸める、丸めないなら丸めない」）。前は気象庁の予報の値だけ整数のまま（「20」）だった。
+ * 資料不足の値には、どの項目でも気象庁の表と同じ「]」を添える（DS-10。12/24：前は最高・最低・雨だけで、日照・風・湿度・平均気温は印なしだった）。
  * 気象庁の予報が 1℃ 単位であることは、出典の札（府県・週間）と ⓘ で伝える。
  */
-export const dayText = (_row: WeatherRow | null | undefined, _key: string, text: string) => text;
+export const dayText = (row: WeatherRow | null | undefined, key: string, text: string) => withInsufficientMark(text, seriesInsufficient(row, key));
 
 /** dayText の数から：v を digits 桁で書く。 */
 export const dayFigure = (_row: WeatherRow | null | undefined, _key: string, v: number | null | undefined, digits = 1) =>
