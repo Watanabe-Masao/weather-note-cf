@@ -1271,7 +1271,7 @@ const dowName = (d: string) => WEEK[(new Date(`${d}T00:00:00Z`).getUTCDay() + 6)
 
 // ---- 月のレポート（まとめ） ---------------------------------------------------------------------------
 /** 旬の表の列（項目・桁・色）。 */
-const THIRD_COLS = [["max", 1, DATA.hot], ["min", 1, DATA.cold], ["rain", 0, DATA.rain], ["sun", 0, DATA.sun]] as const;
+const THIRD_COLS = [["max", 1, "hot"], ["min", 1, "cold"], ["rain", 0, "rain"], ["sun", 0, "sun"]] as const;
 const THIRDS: [string, number, number][] = [
   ["上旬", 1, 10],
   ["中旬", 11, 20],
@@ -1494,14 +1494,14 @@ export function MonthReport({
         {thirds.map((t) => (
           <Fragment key={t.name}>
             <b>{t.name}</b>
-            {THIRD_COLS.map(([k, digits, color]) => {
+            {THIRD_COLS.map(([k, digits, tone]) => {
               const shown = shownOf(t.st, k, digits); // 日の無い旬（選んだ日）も statsOf が null を返し「—」
               const lower = shown.startsWith("少なくとも ");
               const cell = pairCell(t.pr[k], digits);
               return (
                 <span key={k}>
                   {lower && <small className="month-thirds-lower">少なくとも</small>}
-                  <i style={{ color }}>{lower ? shown.slice("少なくとも ".length) : shown}</i>
+                  <i style={{ color: DATA[tone] }}>{lower ? shown.slice("少なくとも ".length) : shown}</i>
                   <em>{cell.diff}</em>
                   {cell.diffNote && <em>{cell.diffNote}</em>}
                 </span>

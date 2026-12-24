@@ -23,7 +23,8 @@ import { Val, Wx } from "./parts";
 /** 予報の札と比べる実績（shared/forecastCompare.ts actualRange）。 */
 type Actual = (forecast: ValueFact) => ActualRange;
 const FIELDS = ["max", "min", "pop"] as const;
-const COLOR = { max: DATA.hot, min: DATA.cold, pop: DATA.rain } as const;
+/** 行の色の名前。値は描くときに DATA から読む（テーマで入れ替わる、design-system 2.0b）。 */
+const TONE = { max: "hot", min: "cold", pop: "rain" } as const;
 const ROW = { max: "最高", min: "最低", pop: "降水" } as const;
 const NAME = { max: "最高", min: "最低", pop: "降水確率" } as const;
 const KIND_HEAD: Record<Kind, string> = { VPFW50: "週間予報（1日の値）", VPFD51: "府県予報" };
@@ -174,7 +175,7 @@ export function IssueTable({ slots, day, station, actual, rain = null, icon = nu
                   className="issue-v"
                   data-f={f}
                   data-on={on || undefined}
-                  style={{ color: COLOR[f] }}
+                  style={{ color: DATA[TONE[f]] }}
                   aria-label={`${NAME[f]} ${fact?.v != null ? shown(fact.v) : "値なし"}`}
                   onClick={(e) => setPick(on ? null : { at: e.currentTarget, lead: g.lead, field: f })}
                 >
@@ -219,13 +220,13 @@ export function IssueTable({ slots, day, station, actual, rain = null, icon = nu
             const lo = r?.state === "exact" ? r.v : r?.state === "bounded" ? r.lo : null;
             const hi = r?.state === "bounded" && r.hi !== r.lo ? r.hi : null;
             return (
-              <span key={f} className="issue-v" data-f={f} style={{ color: COLOR[f] }} aria-label={NAME[f]}>
+              <span key={f} className="issue-v" data-f={f} style={{ color: DATA[TONE[f]] }} aria-label={NAME[f]}>
                 {lo != null ? <b>{formatNumber(lo, 1)}</b> : <Val v={undefined} />}
                 <i className="issue-move" aria-hidden={hi == null || undefined}>{hi != null && <small>〜{formatNumber(hi, 1)}</small>}</i>
               </span>
             );
           })}
-          <span className="issue-v" data-f="rain" style={{ color: COLOR.pop }} aria-label="雨の量">
+          <span className="issue-v" data-f="rain" style={{ color: DATA[TONE.pop] }} aria-label="雨の量">
             {rain != null ? <b>{formatNumber(rain, 1)}</b> : <Val v={undefined} />}
             <i className="issue-move">{rain != null && <small>{UNIT.rain}</small>}</i>
           </span>
@@ -241,9 +242,9 @@ export function IssueTable({ slots, day, station, actual, rain = null, icon = nu
                   <span key={b.span} className="issue-band">
                     <span>{b.span}</span>
                     <span>
-                      {b.before == null ? "値なし" : `${shown(b.before)}${UNIT.percent}`} → <b style={{ color: COLOR.pop }}>{b.now == null ? "値なし" : `${shown(b.now)}${UNIT.percent}`}</b>
+                      {b.before == null ? "値なし" : `${shown(b.before)}${UNIT.percent}`} → <b style={{ color: DATA[TONE.pop] }}>{b.now == null ? "値なし" : `${shown(b.now)}${UNIT.percent}`}</b>
                     </span>
-                    <i className="issue-move" data-move={b.dir === "up" || b.dir === "down" ? b.dir : undefined} style={{ color: COLOR.pop }}>{(b.dir === "up" || b.dir === "down") && <Glyph name={b.dir} size="1em" />}</i>
+                    <i className="issue-move" data-move={b.dir === "up" || b.dir === "down" ? b.dir : undefined} style={{ color: DATA[TONE.pop] }}>{(b.dir === "up" || b.dir === "down") && <Glyph name={b.dir} size="1em" />}</i>
                   </span>
                 ))}
                 {pm?.why && <span>{pm.why}</span>}

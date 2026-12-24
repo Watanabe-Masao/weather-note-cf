@@ -29,7 +29,7 @@ import { Priority } from "../data/plan";
 import type { WeatherStore } from "../data/store";
 import { isNightAt, shownDayLength, shownSun, shownSunHours } from "../data/sun";
 import { dateLabel, digitsOf, formatValue, num } from "../design/format";
-import { DATA, STROKE } from "../design/tokens";
+import { DATA, type DataColor, STROKE } from "../design/tokens";
 import { dayText } from "../sourceTag";
 import type { MetricId } from "../metrics";
 import { Badge, Button, Chip, confidenceOfRow, Glyph, type Kind } from "./kit";
@@ -51,7 +51,8 @@ import { dayStormOf, inMonthSpanSaid, mainWindSaid, plainWhy, rainSeen, rangeTex
 import { DayDiffBars } from "./nearBars/DayDiffBars";
 
 const WHO: Who[] = ["prev", "week", "next"];
-const COLOR: Record<Item, string> = { temp: DATA.temp, rain: DATA.rain, sun: DATA.sun, wind: DATA.wind, humidity: DATA.humidity, pressure: DATA.pressure, air: DATA.humidityLow };
+/** 項目の色の名前。値は描くときに DATA から読む（テーマで入れ替わる、design-system 2.0b）。 */
+const TONE: Record<Item, DataColor> = { temp: "temp", rain: "rain", sun: "sun", wind: "wind", humidity: "humidity", pressure: "pressure", air: "humidityLow" };
 /** 項目の画面（帯）。空気は空気の画面。 */
 const METRIC: Partial<Record<Item, MetricId>> = { temp: "temp", rain: "rain", sun: "light", wind: "wind", humidity: "humidity", pressure: "pressure" };
 
@@ -199,7 +200,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
 
   const tile = (it: Item, head: ReactNode, body: ReactNode, wide = false) =>
     hide.includes(it) ? null : (
-      <div key={it} className={`dg-tile${wide ? " wide" : ""}${item === it ? " on" : ""}`} style={{ ["--tile-tone" as string]: COLOR[it] }}>
+      <div key={it} className={`dg-tile${wide ? " wide" : ""}${item === it ? " on" : ""}`} style={{ ["--tile-tone" as string]: DATA[TONE[it]] }}>
         {onPick ? (
           <Button kind="quiet" className="dg-tile-btn" onClick={() => onPick(it)} aria-pressed={item === it}>
             <span className="dg-tile-head">{head}</span>
@@ -433,7 +434,7 @@ function Graph({
   const airWeek = useAir(station, addDays(date, -7), airNear);
   const airNext = useAir(station, addDays(date, 1), airNear);
   const airOf: Record<Who | "self", AirHour[]> = { self: air.r?.hours ?? [], prev: airPrev.r?.hours ?? [], week: airWeek.r?.hours ?? [], next: airNext.r?.hours ?? [] };
-  const color = COLOR[item];
+  const color = DATA[TONE[item]];
   const title = { temp: "気温", rain: "降水", sun: "日照", wind: "風", humidity: "湿度", pressure: "気圧", air: "空気（PM2.5）" }[item];
   const night = useMemo(() => {
     const s = shownSun(date, station);
@@ -475,7 +476,7 @@ function Graph({
                   <>
                     {/* 気温は、0・6・12・18・24時の天気を、この日（大）と比べる日（小）で（12/1 渡辺さん「時間帯の名前は不要、時刻に絞る」）。 */}
                     {it === "temp" && <TickWeather self={self} other={hoursOf(other)} station={station} date={date} otherDate={other} selfState={stateOf(date)} otherState={stateOf(other)} />}
-                    <HourChart item={it} selfState={it === "air" ? (air.failed ? "failed" : air.r ? "ready" : "loading") : stateOf(date)} future={date > today} self={self} other={hoursOf(other)} airSelf={airOf.self} airOther={airOf[w]} otherName={nameOf(w)} otherForecast={nameOf(w).endsWith("（予報）")} color={COLOR[it]} now={isToday} night={it === "sun" ? night : null} />
+                    <HourChart item={it} selfState={it === "air" ? (air.failed ? "failed" : air.r ? "ready" : "loading") : stateOf(date)} future={date > today} self={self} other={hoursOf(other)} airSelf={airOf.self} airOther={airOf[w]} otherName={nameOf(w)} otherForecast={nameOf(w).endsWith("（予報）")} color={DATA[TONE[it]]} now={isToday} night={it === "sun" ? night : null} />
                   </>
                 )}
               </section>
