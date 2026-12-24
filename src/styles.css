@@ -6464,6 +6464,9 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dg-t { display: grid; gap: var(--space-1); min-width: 0; }
 .dg-t small { font-size: var(--size-xs); color: var(--ink-secondary); }
 .dg-t b, .dg-v { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-lg); line-height: 1.1; white-space: nowrap; }
+/* 気圧の幅（「1014.5〜1020.5hPa」）は、札より長ければ「〜」のあとで折る。数と単位は離さない（.fact-v と同じ、12/24）。 */
+.dg-v { white-space: normal; word-break: keep-all; }
+.dg-v i { white-space: nowrap; }
 .dg-t b i, .dg-v i { font-style: normal; font-weight: var(--weight-regular); font-size: var(--size-xs); margin-left: var(--space-1); color: var(--ink-secondary); }
 .dg-row { display: flex; align-items: center; gap: var(--space-3); }
 .dg-s { font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.4; }
@@ -6535,8 +6538,9 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dg-dots i.on { background: var(--ink-secondary); }
 .dg-none { padding: var(--space-6) 0; text-align: center; }
 .chart-night { fill: var(--line-soft); opacity: 0.45; }
-/* 幅 370 以下：札の値を一段小さく（気圧の「1015〜1015 hPa」が札からはみ出した、12/1）。 */
+/* 幅 370 以下：札の値を一段小さく（気圧の「1015〜1015 hPa」が札からはみ出した、12/1。年の概要の日照「1443.9時間」も隣の列に届いた、12/24）。 */
 @media (max-width: 370px) {
+  .month-tile b { font-size: var(--size-lg); }
   .dg-t b, .dg-v { font-size: var(--size-md); }
   .dg-tile-btn.btn { padding: var(--space-4) var(--space-5); }
 }
