@@ -2,6 +2,7 @@
 // 「このあと」は残りの時間の予報の値で言い、日の予報の値（表の最高・最低）は入れない（12/16 外部の点検 B02、渡辺さん「する」。
 // 前は日の値にそろえていた：2026-11-24 渡辺さん「揃えてください」、withDay）。日の値は表の欄だけ。
 import { nextMorningFalls } from "../nextMorning";
+import { roundJma } from "../numbers";
 import type { WeatherRow } from "../types";
 import { meets, TH } from "../weatherThresholds";
 
@@ -108,7 +109,7 @@ export interface NextMorning {
 export interface RestTempState {
   /** 今日ここまでの最高と、その時刻。 */
   high: { v: number; n: number } | null;
-  /** このあとの幅（1 つの値なら hi は null）。known は、予報の気温が欠けた時刻があるときの、予報のある時間の数（そろった幅に見せない）。 */
+  /** このあとの幅（画面の桁、小数 1 桁で同じ数になるなら hi は null。「5.0〜5.0℃」と書かない、12/25 渡辺さん）。known は、予報の気温が欠けた時刻があるときの、予報のある時間の数（そろった幅に見せない）。 */
   rest: { from: number; to: number; lo: number; hi: number | null; known: number | null } | null;
   next: NextMorning | null;
 }
@@ -119,7 +120,7 @@ export function restTempState(s: Halves, nextMin: number | null, nowTemp: number
   const known = tempHours?.length ?? expected;
   return {
     high: s.obs.max,
-    rest: max && min ? { from, to, lo: min.v, hi: max.v === min.v ? null : max.v, known: known < expected ? known : null } : null,
+    rest: max && min ? { from, to, lo: min.v, hi: roundJma(max.v, 1) === roundJma(min.v, 1) ? null : max.v, known: known < expected ? known : null } : null,
     next: nextMin != null ? { v: nextMin, falls: nextMorningFalls(nowTemp, { v: nextMin }) } : null,
   };
 }

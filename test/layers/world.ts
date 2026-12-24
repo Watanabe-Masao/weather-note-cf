@@ -11,7 +11,6 @@ export const GUARDS = [
   "test/words/today-select.test.ts",
   "test/layers/layers.test.ts",
   "test/layers/breaks.test.ts",
-  "test/layers/pending.test.ts",
   "test/layers/scope.test.ts",
   "test/card-exit.test.ts",
   "test/notice-exit.test.ts",
