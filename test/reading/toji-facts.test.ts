@@ -3,12 +3,13 @@
 // 値の写しを手で台帳に書かない（S05）：言葉の範囲（「11 月の終わり」＝11/21〜30 など）は TOJI_FACTS にあり、計算の最小と最大がそこに入るかを照らす。
 // 地点の数は stations.json の長さで数え、計算できない地点（kind が ok でない）があれば落とす。
 import { describe, expect, it } from "vitest";
-import { solsticeClaimOf, type SunDay } from "../../shared/claims/solstice";
+import { STAGE_ORIGIN, shiftsOf, solsticeClaimOf, type SolsticeStage, type SunDay } from "../../shared/claims/solstice";
 import { solarAltitude, solarNoon, stationLatLon } from "../../shared/sunTimes";
 import stationList from "../../shared/stations.json";
 import { TOJI, TOJI_FACTS as F, TOJI_FIXED_NUMBERS, keep, refsOf, sentencesOf, type Block, type Sentence, type WordRange } from "../../src/reading/toji";
-import { TOJI_ENTRY_WORDS, TOJI_PUBLISHED, TOJI_TITLE } from "../../src/reading/catalog";
-import { SOLSTICE_MAIN, SOLSTICE_WORDS, SPLIT_WORDS } from "../../shared/words/solstice";
+import { TOJI_ENTRY_STAGES, TOJI_PUBLISHED, TOJI_TITLE } from "../../src/reading/catalog";
+import { readSaid } from "../../shared/said";
+import { shiftCells, sunSaid } from "../../shared/words/solstice";
 
 type Ok = Extract<ReturnType<typeof solsticeClaimOf>, { kind: "ok" }>;
 interface Row {
@@ -202,11 +203,12 @@ const PREDICATES: Record<string, () => string[]> = {
   },
 };
 
+const STAGES = Object.keys(STAGE_ORIGIN) as SolsticeStage[];
 /** アプリの仕様の文が言うこと（札の側の作り）。 */
 const SPECS: Record<string, () => string[]> = {
   // 札の分けの名前と、分けの数が「分に丸めた時刻の差」であること（U25）。
   札の分けは日の出と日の入り: () => {
-    const bad = SPLIT_WORDS.morning.name === "日の出" && SPLIT_WORDS.evening.name === "日の入り" && SPLIT_WORDS.day.name === "昼の長さ" ? [] : ["分けの名前が違う"];
+    const bad = shiftCells(shiftsOf("setTurn", rows[0]!.c.split.fromSetTurn)).map((x) => `${x.key} ${readSaid(x.name)}`).join() === "morning 日の出,evening 日の入り,day 昼の長さ" ? [] : ["分けの名前が違う"];
     for (const r of rows.filter((x) => x.year === 2026)) {
       const s = r.c.split.fromSetTurn;
       const from = dayOf(r, s.from);
@@ -226,17 +228,14 @@ const SPECS: Record<string, () => string[]> = {
       return bad;
     }),
   "札の起点は主文で変わり、札に書く": () => {
-    const origins = new Set(SOLSTICE_WORDS.map((r) => r.origin));
+    const origins = new Set(Object.values(STAGE_ORIGIN));
     const r = rows.find((x) => x.name === "高知" && x.year === 2026)!;
-    const leads = SOLSTICE_WORDS.map((rule) => String(rule.parts!(r.c, { baseDate: r.c.base }).lead));
+    const leads = STAGES.map((stage) => { const origin = STAGE_ORIGIN[stage]; const split = { setTurn: r.c.split.fromSetTurn, solstice: r.c.split.fromSolstice, riseTurn: r.c.split.fromRiseTurn }[origin]; return readSaid(sunSaid({ ...r.c, now: { stage, away: 0, shifts: shiftsOf(origin, split) } })!.lead); });
     return origins.size === 3 && leads.every((l) => l.endsWith("から今日まで")) ? [] : [`起点 ${[...origins].join("・")}／${leads.join("／")}`];
   },
   // 入口の札（読みものへの入口がある主文）は、どれも夕方の折り返しから数える（「ごろ」の日＝夕方の折り返し、sc-29）。
   入口の札の起点は夕方の折り返し: () => {
-    const bad = TOJI_ENTRY_WORDS.flatMap((id) => {
-      const rule = SOLSTICE_WORDS.find((r) => r.id === id);
-      return rule?.origin === "setTurn" ? [] : [`${id} の起点 ${rule?.origin ?? "無し"}`];
-    });
+    const bad = TOJI_ENTRY_STAGES.flatMap((s) => (STAGE_ORIGIN[s] === "setTurn" ? [] : [`${s} の起点 ${STAGE_ORIGIN[s]}`]));
     for (const r of rows.filter((x) => x.year === 2026)) if (r.c.split.fromSetTurn.from !== r.c.setTurn.date) bad.push(`${r.name} 起点 ${r.c.split.fromSetTurn.from} ≠ ${r.c.setTurn.date}`);
     return bad;
   },
@@ -473,8 +472,8 @@ describe("帯の模式図", () => {
 });
 
 describe("入口と公開の印", () => {
-  it("入口の主文は、冬至の札の主文の中にある", () => {
-    for (const id of TOJI_ENTRY_WORDS) expect(SOLSTICE_MAIN).toContain(id);
+  it("入口の段は、冬至の札の段の中にある", () => {
+    for (const s of TOJI_ENTRY_STAGES) expect(STAGES).toContain(s);
   });
   it("記事の題は catalog の題（入口と同じ字）", () => {
     expect(TOJI.title).toBe(TOJI_TITLE);

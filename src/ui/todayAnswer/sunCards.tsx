@@ -2,14 +2,16 @@
 // 伝えたいこと：朝と夕方で季節の折り返す日が違う。形＝日の入りと日の出の時刻の谷 2 本（明るい時間が長い方が上）。
 // 谷底から今日までの「もう通った坂」だけを太い実線と色の面で、先の日は細い点線（計算の値でも、先は予報と同じ見せ方）。
 // 図の期間はどの日も同じ（日を追うと今日が右へ進む）。値と言葉は呼ぶ側が正本（shared/claims/solstice.ts）から渡す。
-import { SPLIT_WORDS } from "../../../shared/words/solstice";
 import { useId } from "react";
 import type { SunDay } from "../../../shared/claims/solstice";
 import { clockOf } from "../../../shared/dayParts";
+import type { Said } from "../../../shared/said";
+import type { LaneSaid, ShiftCell, SunFigureSaid } from "../../../shared/words/solstice";
 import { FIGURE } from "../../design/figure";
 import { lineLook } from "../../design/tokens";
 import { Frame } from "../figures/figures";
 import { linePath } from "../figures/scale";
+import { SaidText } from "../SaidText";
 
 const D = FIGURE.dayCurve;
 const mix = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, var(--surface-inset))`;
@@ -25,11 +27,13 @@ export interface SunTurnProps {
   days: readonly SunDay[];
   today: string;
   solstice: string;
-  /** 夕方の谷底（丸める前のいちばんの日）と、その日の見せる時刻（分）。 */
-  setTurn: { date: string; minute: number };
-  riseTurn: { date: string; minute: number };
-  /** 日の出が見せる分でいちばん遅いままの間。 */
-  riseFlat: { from: string; to: string };
+  /** 夕方と朝の谷底（丸める前のいちばんの日）。 */
+  setTurn: string;
+  riseTurn: string;
+  /** 日の出が見せる分でいちばん遅いままの間（1 日だけなら null）。 */
+  riseFlat: { from: string; to: string } | null;
+  /** 図の字（言葉の層の sunFigureSaid）。 */
+  said: SunFigureSaid;
   color: string;
   label: string;
 }
@@ -65,7 +69,7 @@ export function SunTurn(p: SunTurnProps) {
               {md(first)}
             </text>
             <text x={sx} y={axis} textAnchor="middle" className="chart-tick" fontWeight={solDay ? 700 : undefined} fill={solDay ? "var(--ink-primary)" : undefined}>
-              冬至 {md(p.solstice)}
+              <SaidText said={p.said.solstice} />
             </text>
             <text x={g.x1} y={axis} textAnchor="end" className="chart-tick">
               {md(last)}
@@ -88,12 +92,14 @@ function LaneOf(p: SunTurnProps & { lane: Lane; y0: number; h: number; xOf: (d: 
   const yOf = (val: number) => p.y0 + p.h - ((val - lo) / span) * p.h;
   const pt = (s: SunDay) => ({ x: p.xOf(s.date), y: yOf(v(s)) });
   const turn = p.lane === "set" ? p.setTurn : p.riseTurn;
+  const said: LaneSaid = p.said[p.lane];
   const past = p.days.filter((s) => s.date <= p.today).map(pt);
   const ahead = p.days.filter((s) => s.date >= p.today).map(pt);
-  const climbed = p.days.filter((s) => s.date >= turn.date && s.date <= p.today).map(pt);
-  const bottom = p.days.find((s) => s.date === turn.date);
+  const climbed = p.days.filter((s) => s.date >= turn && s.date <= p.today).map(pt);
+  const bottom = p.days.find((s) => s.date === turn);
   const now = p.days.find((s) => s.date === p.today);
-  const flat = p.lane === "rise" ? p.days.filter((s) => s.date >= p.riseFlat.from && s.date <= p.riseFlat.to).map(pt) : [];
+  const still = p.lane === "rise" ? p.riseFlat : null;
+  const flat = still ? p.days.filter((s) => s.date >= still.from && s.date <= still.to).map(pt) : [];
   const w = p.x1 - p.x0;
   const b = bottom ? pt(bottom) : null;
   const n = now ? pt(now) : null;
@@ -109,11 +115,11 @@ function LaneOf(p: SunTurnProps & { lane: Lane; y0: number; h: number; xOf: (d: 
         </linearGradient>
       </defs>
       <text x={p.x0} y={p.y0 - 8} className="chart-tick">
-        {p.lane === "set" ? "夕方（日の入り）" : "朝（日の出）"}
+        <SaidText said={said.name} />
       </text>
       {/* 線の向き（S29）：夕方は上ほど遅い、朝は下ほど遅い（どちらも明るい時間が長い方が上）。今日の線とぶつからない右の端に。 */}
       <text x={p.x1} y={p.y0 - 8} textAnchor="end" className="chart-tick nw-halo" data-dir-hint>
-        {p.lane === "set" ? "上ほど遅い" : "下ほど遅い"}
+        <SaidText said={said.hint} />
       </text>
       {climbed.length > 1 && <path data-area d={`${linePath(climbed, false)}L${climbed[climbed.length - 1]!.x},${p.y0 + p.h}L${climbed[0]!.x},${p.y0 + p.h}Z`} fill={`url(#${area})`} />}
       {past.length > 1 && <path data-line="past" d={linePath(past, false)} fill="none" stroke={p.color} style={{ strokeWidth: "var(--stroke-hair)" }} strokeLinecap="round" strokeLinejoin="round" />}
@@ -124,10 +130,7 @@ function LaneOf(p: SunTurnProps & { lane: Lane; y0: number; h: number; xOf: (d: 
         <g data-turn>
           <circle cx={b.x} cy={b.y} r={D.dot} fill={p.color} />
           <text x={b.x} y={b.y + (flat.length > 1 || near ? 20 : 16)} textAnchor={bAnchor} className="chart-tick nw-halo" fill="var(--ink-primary)">
-            {md(turn.date)}
-            {p.narrow ? " " : " ごろ "}
-            {clockOf(turn.minute)}
-            {flat.length > 1 && !p.narrow && `（${md(p.riseFlat.from)}〜${md(p.riseFlat.to)} 同じ）`}
+            <SaidText said={p.narrow ? said.narrow : said.turn} />
           </text>
         </g>
       )}
@@ -145,25 +148,28 @@ function LaneOf(p: SunTurnProps & { lane: Lane; y0: number; h: number; xOf: (d: 
 
 /**
  * 日の出・日の入り・昼の長さの分け（表示の時刻の差、分）。向きには色を付けない（design-system 2.1）、面は足さず線で区切る（今日の 3 枠と同じ）。
- * 言い方は時刻の向き（「11 分遅く」）で、読み物の表の下の分けと同じ（12/21 レビュー Q02、SPLIT_WORDS）。data-dir は明るい時間の増減。
+ * 言い方は時刻の向き（「11 分遅く」）で、読み物の表の下の分けと同じ（12/21 レビュー Q02、言葉の層の shiftCells）。data-dir は明るい時間の増減。
  */
-export function SunSplit({ lead, morning, evening, day }: { lead: string; morning: number; evening: number; day: number }) {
-  const cell = (k: keyof typeof SPLIT_WORDS, v: number) => (
-    <li className="ta-day" data-dir={v === 0 ? "none" : v > 0 ? "up" : "down"}>
-      <span className="ta-day-name">{SPLIT_WORDS[k].name}</span>
-      <span className="ta-day-v">
-        {v !== 0 && <b>{Math.abs(v)}</b>}
-        <i className="nw-min">{SPLIT_WORDS[k].word(v)}</i>
-      </span>
-    </li>
-  );
+export function SunSplit({ lead, cells }: { lead: Said; cells: readonly ShiftCell[] }) {
   return (
     <div className="ta-days nw-split">
-      <p className="ta-ahead-lead">{lead}</p>
+      <p className="ta-ahead-lead">
+        <SaidText said={lead} />
+      </p>
       <ul className="ta-day-row">
-        {cell("morning", morning)}
-        {cell("evening", evening)}
-        {cell("day", day)}
+        {cells.map((c) => (
+          <li key={c.key} className="ta-day" data-dir={c.light}>
+            <span className="ta-day-name">
+              <SaidText said={c.name} />
+            </span>
+            <span className="ta-day-v">
+              {c.min != null && <b>{c.min}</b>}
+              <i className="nw-min">
+                <SaidText said={c.word} />
+              </i>
+            </span>
+          </li>
+        ))}
       </ul>
     </div>
   );

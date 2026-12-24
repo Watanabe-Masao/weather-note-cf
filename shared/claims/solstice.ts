@@ -4,13 +4,14 @@
 // 保証（ST-01・R-06）：冬至の日付は暦要項なら convention、表に無い年の計算なら computed。日の出・日の入り・昼の長さとその差は computed。
 // 入口は基準日と地点だけを受け、前後 45 日の冬至を自分で選ぶ（ST-05）。地点が無い・計算が有限でないときは主張を作らない（ST-06）。
 // 時刻は丸める前の分（日本時間 0 時からの分）と、表示の分（shared/numbers の roundJma で 0 桁。clockOf と同じ向き）を両方持つ。
-// 時期の区切り（R-01〜R-03）は、ここで日付として決める。言葉の層は基準日と区切りの日を比べるだけで、主文は区切りの作りで排他になる。
+// 時期の区切り（R-01〜R-03）は、ここで日付として決め、基準日がいる段（SolsticeStage）もここで 1 つに決める。言葉の層は段の名前だけを読む。
 //   区切りの決まり（統合審査 6 章）：
 //   - 期間の始まり：日の入りの丸める前のいちばん早い日の後で、表示の日の入りがいちばん早い分より 1 分以上遅い最初の日。
 //   - 切り替えの日：冬至の後で、表示の昼の長さが冬至の日より 1 分以上長く、期間の終わりまでずっとそのままの最初の日（R-02）。
 //   - 日の出がいちばん遅いころ：表示の日の出がいちばん遅い分と同じ日（最初〜最後）（R-03）。
 //   - 日の出が早くなった日：その最後の日の後で、表示の日の出がいちばん遅い分より 1 分以上早い最初の日。期間の終わりはその 7 日後（含む）。
 import { addDays } from "../dates";
+import { clockOf } from "../dayParts";
 import { roundJma } from "../numbers";
 import { type TermMoment, type TermSources, TERM_ENGINE, TERM_SOURCES, calendarDays, nearSolstice } from "../solarTerms";
 import { solarTimes, stationLatLon } from "../sunTimes";
@@ -80,6 +81,44 @@ export interface SolsticeMarks {
   figureTo: string;
 }
 
+/**
+ * 基準日がいる段。主文 6 つはこの名前だけで分かれるので、作りで排他になる（R-01：sayOneOf の順に頼らない）。
+ *   before … 冬至の前で、日の出がまだ遅くなる　day … 冬至の日で、日の出がまだ遅くなる
+ *   afterEarly … 冬至の後で、切り替えの日より前　afterLonger … 切り替えの日から後（表示の昼が冬至の日より 1 分以上長いまま、R-02）
+ *   riseFlat … 表示の日の出がいちばん遅い分の間（R-03）　bothLonger … 表示の日の出が 1 分以上早くなった日から
+ */
+export type SolsticeStage = "before" | "day" | "afterEarly" | "afterLonger" | "riseFlat" | "bothLonger";
+/** 分けを数える起点：日の入りの折り返し・冬至・日の出の折り返し。 */
+export type SolsticeOrigin = "setTurn" | "solstice" | "riseTurn";
+/** 段ごとの起点（読み物の入口の札は、どれも日の入りの折り返しから数える）。 */
+export const STAGE_ORIGIN: Readonly<Record<SolsticeStage, SolsticeOrigin>> = { before: "setTurn", day: "setTurn", afterEarly: "setTurn", afterLonger: "solstice", riseFlat: "solstice", bothLonger: "riseTurn" };
+
+/** 時刻と長さの変わった向き（表示の分）。 */
+export type SunWay = "same" | "later" | "earlier" | "longer" | "shorter";
+/** 分けの 1 つ：大きさ（分）と向き。light は明るい時間が延びたか（日の出は早いほど延びる）。 */
+export interface SunShift {
+  min: number;
+  way: SunWay;
+  light: "none" | "up" | "down";
+}
+/** 起点から今日までの分けの、向きと大きさ。moved は、日の出か日の入りの時刻が動いたか。 */
+export interface SunShifts {
+  origin: SolsticeOrigin;
+  from: string;
+  moved: boolean;
+  morning: SunShift;
+  evening: SunShift;
+  day: SunShift;
+}
+/** 言葉と図が読む、基準日の状態。 */
+export interface SolsticeNow {
+  stage: SolsticeStage;
+  /** 冬至の日までか、冬至の日からの日数（向きは段が言う）。 */
+  away: number;
+  shifts: SunShifts;
+}
+
+type SolsticeOk = Extract<SolsticeClaim, { kind: "ok" }>;
 export type SolsticeClaim =
   | {
       kind: "ok";
@@ -102,6 +141,10 @@ export type SolsticeClaim =
       marks: SolsticeMarks;
       /** 起点ごとの分け：日の入りの折り返し・冬至・日の出の折り返しから今日まで。 */
       split: { fromSetTurn: Split; fromSolstice: Split; fromRiseTurn: Split };
+      /** 基準日の段と分けの向き。どの段にも入らなければ null（言わない）。 */
+      now: SolsticeNow | null;
+      /** 折り返しの日の見せる時刻と、日の出が見せる分でいちばん遅いままの間（1 日だけなら null）。 */
+      turns: { set: string; rise: string; riseFlat: { from: string; to: string } | null };
       /** 版を追うための決まり（ST-12）。 */
       conds: { rev: number; searchDays: number; bothLongerDays: number; figureLeadDays: number; round: "minute:roundJma0"; engine: string };
       source: string;
@@ -137,6 +180,39 @@ export function splitOf(from: SunDay, today: SunDay): Split {
   const morning = from.riseShown - today.riseShown;
   const evening = today.setShown - from.setShown;
   return { from: from.date, morning, evening, day: morning + evening };
+}
+
+const shiftOf = (v: number, more: SunWay, less: SunWay): SunShift => (v === 0 ? { min: 0, way: "same", light: "none" } : v > 0 ? { min: v, way: more, light: "up" } : { min: -v, way: less, light: "down" });
+/** 分け（明るい時間の増減）を、時刻の向きと大きさにする（12/21 読み物の 2 回目のレビュー Q02：札と記事で向きをそろえる）。 */
+export const shiftsOf = (origin: SolsticeOrigin, s: Split): SunShifts => ({
+  origin,
+  from: s.from,
+  moved: s.morning !== 0 || s.evening !== 0,
+  morning: shiftOf(s.morning, "earlier", "later"),
+  evening: shiftOf(s.evening, "later", "earlier"),
+  day: shiftOf(s.day, "longer", "shorter"),
+});
+
+/** 段を決める材料。 */
+export type StageInput = Pick<SolsticeOk, "base" | "marks"> & { solstice: { date: string }; today: Pick<SunDay, "daylight">; yesterday: Pick<SunDay, "daylight"> };
+/** 基準日がいる段。期間の外と、どの段にも入らない日（冬至の前なのに昼が延びた、など）は null。 */
+export function stageOf({ base, solstice, marks: m, today, yesterday }: StageInput): SolsticeStage | null {
+  if (base < m.from || base > m.to) return null;
+  // 表示の日の出がまだ遅くなる間（R-03：止まっている間に「まだ遅くなります」と言わない）。
+  const riseLater = base < m.riseFlatFrom;
+  if (base < solstice.date) return riseLater && today.daylight < yesterday.daylight ? "before" : null; // 昼の向きは丸める前（判断 4）
+  if (base === solstice.date) return riseLater ? "day" : null;
+  if (riseLater) return m.switchDay != null && base >= m.switchDay ? "afterLonger" : "afterEarly";
+  if (base <= m.riseFlatTo) return "riseFlat";
+  return base >= m.riseDown ? "bothLonger" : null;
+}
+/** 基準日の状態。 */
+export function solsticeNowOf(i: StageInput & Pick<SolsticeOk, "days" | "split">): SolsticeNow | null {
+  const stage = stageOf(i);
+  if (stage == null) return null;
+  const origin = STAGE_ORIGIN[stage];
+  const split = { setTurn: i.split.fromSetTurn, solstice: i.split.fromSolstice, riseTurn: i.split.fromRiseTurn }[origin];
+  return { stage, away: Math.abs(i.days), shifts: shiftsOf(origin, split) };
 }
 
 /** 基準日と地点から、朝と夕方の折り返しの主張を作る。期間の外なら none（outside）。 */
@@ -179,12 +255,15 @@ export function solsticeClaimOf(base: string, station: string, src: TermSources 
   if (base < from || base > to) return { kind: "none", why: "outside", says: `期間（${from}〜${to}）の外` };
   const today = byDate(base)!;
   const yesterday = byDate(addDays(base, -1))!;
+  const days = calendarDays(m.date, base);
+  const marks: SolsticeMarks = { from, to, switchDay, riseFlatFrom: riseTurn.shown.firstDate, riseFlatTo: riseTurn.shown.lastDate, riseDown, figureFrom, figureTo: to };
+  const split = { fromSetTurn: splitOf(byDate(setTurn.date)!, today), fromSolstice: splitOf(sol, today), fromRiseTurn: splitOf(byDate(riseTurn.date)!, today) };
   return {
     kind: "ok",
     base,
     station,
     solstice: { date: m.date, at: m.at, source: m.source, ref: m.ref, guarantee: m.source === "naoj" ? "convention" : "computed" },
-    days: calendarDays(m.date, base),
+    days,
     times: "computed",
     timesRef: `shared/sunTimes.ts solarTimes（${at.lat}, ${at.lon}）`,
     series,
@@ -193,8 +272,10 @@ export function solsticeClaimOf(base: string, station: string, src: TermSources 
     solsticeDay: sol,
     setTurn,
     riseTurn,
-    marks: { from, to, switchDay, riseFlatFrom: riseTurn.shown.firstDate, riseFlatTo: riseTurn.shown.lastDate, riseDown, figureFrom, figureTo: to },
-    split: { fromSetTurn: splitOf(byDate(setTurn.date)!, today), fromSolstice: splitOf(sol, today), fromRiseTurn: splitOf(byDate(riseTurn.date)!, today) },
+    marks,
+    split,
+    now: solsticeNowOf({ base, solstice: sol, marks, today, yesterday, days, split }),
+    turns: { set: clockOf(setTurn.shown.minute), rise: clockOf(riseTurn.shown.minute), riseFlat: marks.riseFlatFrom < marks.riseFlatTo ? { from: marks.riseFlatFrom, to: marks.riseFlatTo } : null },
     conds: { rev: SOLSTICE_REV, searchDays: SOLSTICE_SEARCH_DAYS, bothLongerDays: BOTH_LONGER_DAYS, figureLeadDays: FIGURE_LEAD_DAYS, round: "minute:roundJma0", engine: TERM_ENGINE },
     source: `冬至＝${m.ref}、日の出・日の入り＝shared/sunTimes.ts solarTimes（${at.lat}, ${at.lon}）`,
   };
