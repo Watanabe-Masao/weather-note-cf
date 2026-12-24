@@ -35,6 +35,22 @@ export const BREAKS: readonly Break[] = [
     ],
   },
   {
+    id: "B08",
+    how: "見せ方（todaySelect）が言葉の関数を実行時に読む",
+    rules: ["select.reads"],
+    edits: [
+      { file: "shared/todaySelect.ts", before: "import { sayOneOf as zzs } from \"./words/rule\";\n", after: "\nexport const zzSel = zzs;\n" },
+    ],
+  },
+  {
+    id: "B08t",
+    how: "札選びが、言葉の型だけを読む",
+    rules: ["select.reads"],
+    edits: [
+      { file: "shared/todaySelect.ts", before: "import type { PairCardSaid } from \"./words/todayPair\";\n", after: "\nexport type ZzSel = PairCardSaid;\n" },
+    ],
+  },
+  {
     id: "B09",
     how: "見せ方が、言葉の文の中身で札を落とす",
     rules: ["select.byText"],
