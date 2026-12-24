@@ -5472,6 +5472,9 @@ select.chip.sm {
 .month-tile b { font-family: var(--font-numeric); font-size: var(--size-xl); font-weight: var(--weight-regular); }
 .month-tile b .unit { font-size: var(--size-xs); color: var(--ink-tertiary); margin-left: var(--space-1); }
 .month-tile em { font-style: normal; font-size: var(--size-xs); color: var(--ink-secondary); font-family: var(--font-numeric); }
+/* 数と単位は離さない。前に付く「少なくとも」は数の上の行に（12/24 渡辺さん：単位だけが次の行に落ちていた）。 */
+.month-tile b { white-space: nowrap; }
+.month-tile-lower:first-child { display: block; }
 /* 欠けのある値（WPE M6 P5c-1、案 A）：下限の「少なくとも」は数より小さく、平均の札は注意の色の小さな札。 */
 .month-tile-lower { font-size: var(--size-xs); font-family: var(--font-family); color: var(--ink-secondary); }
 .month-tile-tag { display: inline-block; align-self: flex-start; font-size: var(--size-xs); padding: 0 var(--space-1); border-radius: var(--radius-xs); border: var(--stroke-hair) solid var(--status-warning); color: var(--status-warning); }
