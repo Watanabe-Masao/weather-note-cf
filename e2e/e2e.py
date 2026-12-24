@@ -470,8 +470,9 @@ ONLY = [x for x in os.environ.get("WN_ONLY", "").split(",") if x]
 # WN_PART=1 or 2 (#371, CI の時間)：手順を2つに分けて、CI で並べて走らせる。1 は SPLIT より前、2 は SPLIT から後
 # （どちらも最初の画面 A は走らせる）。分け目は、時間がほぼ半分ずつになる所（AV が長い）。空なら全部。
 # 11/30：J から RN に動かした（J・TH・SD を前半へ）。CI で前半 約140秒・後半 約232秒と偏り、後半が全体の長さを決めていた。
+# 12/24：RN から SD に動かした（SD・RC・TF を後半へ）。CI で前半 約317秒・後半 約190秒と偏り、前半が全体の長さを決めていた。
 PART = os.environ.get("WN_PART", "")
-SPLIT = "RN"
+SPLIT = "SD"
 _seen_split = [False]
 
 TIMES = []
