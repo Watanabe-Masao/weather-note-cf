@@ -15,5 +15,9 @@ export const WEIGHT_LINES = {
   "season.days": { says: "季節の札に出す、交点の代表日が今日から離れる日数（日）", value: { days: 14 }, version: 1, grounds: "provisional", ref: "設計 第 3 版（季節の中の最高気温の札）・PR #1173", oneDegree: "unused" },
   // この時季としての段の札：±2＝高め・低め以上（物差しの 10〜90% 点の外）。±1 では 2 日に 1 日ほど当たり、毎日のように出る。季節の札の段とは意味が違うので別の行。
   "usual.cardStep": { says: "この時季としての段の札に出す、段の大きさ（段）", value: { step: 2 }, version: 1, grounds: "provisional", ref: "12/22 渡辺さん「おすすめで」（今日の札の決まり）", oneDegree: "unused" },
+  // 今冬のいちばん低い最低気温との比べの札：「あと x℃」の x（見せる差）の上限。並んだ・下回った日には掛けない。
+  "minLow.card": { says: "今冬のいちばん低い最低気温まで「あと x℃」の札に出す、差の上限（℃）", value: { within: 2 }, version: 1, grounds: "provisional", ref: "12/19 渡辺さん 決定、案 C・PR #1169", oneDegree: "unused" },
+  // 雨が無い日の続きの札：続いた日数の下限（12/18 の「1 日でも出す」から変えた）。
+  "rainDry.card": { says: "1 mm 以上の雨が無い日の続きの札に出す、日数の下限（日）", value: { days: 3 }, version: 1, grounds: "provisional", ref: "12/19 渡辺さん 決定、案 A・PR #1169", oneDegree: "unused" },
 } as const satisfies Record<string, WeightLine>;
 export type WeightLineId = keyof typeof WEIGHT_LINES;
