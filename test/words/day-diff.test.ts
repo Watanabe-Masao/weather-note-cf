@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { dayDiff, type DayScope, restAheadOf } from "../../shared/claims/dayDiff";
 import { formatNumber, roundJma } from "../../shared/numbers";
-import { type RestTemp, restAhead } from "../../shared/restTemp";
+import { type RestTemp, restOutlook } from "../../shared/restTemp";
 import { readSaid, say } from "../../shared/said";
 import { dayDiffSaid, LEAD_NAME, restSaid } from "../../shared/words/dayDiff";
 import { graphSeries } from "../../src/chartMetrics";
@@ -39,7 +39,8 @@ function restBefore(key: "max" | "min", so: number | null, rest: RestTemp | null
     const range = roundJma(rest.min, digits) === roundJma(rest.max, digits) ? formatNumber(rest.min, digits) : `${formatNumber(rest.min, digits)}〜${formatNumber(rest.max, digits)}`;
     parts.push(`${rest.from}〜${rest.to}時の予報は ${range}℃`);
   }
-  const ahead = restAhead(key, so, rest, digits);
+  const outlook = restOutlook(key, so, rest, digits);
+  const ahead = outlook === "crosses" ? (key === "min" ? "まだ下がりそう" : "まだ上がりそう") : outlook === "open" ? "このあと変わることがある" : null;
   if (ahead) parts.push(parts.length ? `気温は${ahead}` : ahead);
   return parts.length ? parts.join("、") : undefined;
 }

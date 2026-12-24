@@ -6,7 +6,7 @@
 // 前の試験（test/data/flow-so-far.test.ts・flow-many-partners.test.ts）は、今日ここまでの最高と比べる決まり（決定 ①）を 1 日の画面の比べに
 // 当てていた。E2 で 1 日の画面の比べは X1 に寄せたので、ここに置き換えた。期待は手で書いた。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { dayFlow } from "../../shared/insights/day";
+import { dayFlow } from "../support/insightText";
 import type { DayInput } from "../../shared/insights";
 import type { WeatherRow } from "../../shared/types";
 import { overlayObserved } from "../../src/data/observed";

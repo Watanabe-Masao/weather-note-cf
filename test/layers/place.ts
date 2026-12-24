@@ -5,21 +5,23 @@
 //   state  … 状態（主張・X1。計算と線を持ち、文を持たない）
 //   weight … 重さ（札に出すか・どの重さで言うかの線と段の名前。状態を読み、状態からは読まれない。決まりは weighed.ts）
 //   wpe    … 演算と線の台帳
-//   insights … 前からある「言葉も計算も持つ」ふり返り。新しい物は足さない
+//   insights … 前からあるふり返り。1 日の気づき（day・month）は状態だけを作り、文は join が付ける。比べる・発表と実績（pair・issue）は、まだ文も持つ。新しい物は足さない
 //   select … 札選び（作れた札の名前だけで選ぶ。文も言葉の答えも見ない。呼ぶのは札の出口）
 //   card   … Worker の札の置き場（札を決めるのは Worker：2026-12-23 渡辺さん）。渡された事実を状態と言葉へ渡すだけで、データは読まない
 //   door   … 札の出口（worker/src/cardDoor.ts）と、端末までの道の名前と形（shared/cardWire.ts）。札を端末へ返す所はここだけ
 //   notice … 使う人への知らせの置き場（worker/src/notices/）。状態を言葉に渡して送れる形にするだけ
+//   join   … 気づきに文を付ける所（shared/insightText.ts）。端末と、AI の言い回しを作る Worker が同じ文を持つための 1 か所。状態を言葉に渡すだけ
 //   fact   … 事実（取得した値の形・暦・単位・書き方）。言葉と札の状態を読まない
 //   server … Worker の取得・保存・知らせ。言葉と札の状態を読まない
-export type Place = "words" | "state" | "weight" | "wpe" | "insights" | "select" | "card" | "door" | "notice" | "fact" | "server";
+export type Place = "words" | "state" | "weight" | "wpe" | "insights" | "select" | "card" | "door" | "notice" | "join" | "fact" | "server";
 
 const FOLDERS: readonly [RegExp, Place][] = [
   [/^shared\/words\//, "words"],
   [/^shared\/(claims|x1)\//, "state"],
   [/^shared\/weight\//, "weight"],
   [/^shared\/wpe\//, "wpe"],
-  [/^shared\/insights\/(day|index|issue|month|pair|params|pick|roles|types|verify|wire|words)\.ts$/, "insights"],
+  [/^shared\/insights\/(day|index|issue|month|nearGap|pair|params|pick|roles|types|verify|wire|words)\.ts$/, "insights"],
+  [/^shared\/insightText\.ts$/, "join"],
   [/^shared\/todaySelect\.ts$/, "select"],
   [/^shared\/ids\/(dayItems|items|skyKind|weather|windDir)\.ts$/, "fact"],
   [/^worker\/src\/cards\//, "card"],

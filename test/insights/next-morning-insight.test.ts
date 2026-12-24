@@ -3,7 +3,8 @@
 // 明日の最低のほうが高くても「下がる」と言いえた）。出す条件（3℃以上下がる・5℃以下）と点数は前のまま。答えは手で書いた。
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
-import { dayInsights, type DayInput } from "../../shared/insights";
+import { dayInsights } from "../../shared/insightText";
+import { type DayInput } from "../../shared/insights";
 import { fromWire, toWire } from "../../shared/insights/wire";
 import type { WeatherRow } from "../../shared/types";
 import { dayInputOf } from "../../src/data/insightInput";

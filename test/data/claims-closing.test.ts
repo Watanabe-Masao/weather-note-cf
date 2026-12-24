@@ -4,7 +4,7 @@
 // 気象庁の表の「)」（準正常値、jma-tables.ts でも partial）は気象庁が出した日の値なので、確定のまま。答えは手で書いた。
 import { describe, expect, it } from "vitest";
 import { closingPending, dayValueClaim } from "../../shared/claims/day";
-import { dayFlow } from "../../shared/insights/day";
+import { dayFlow } from "../support/insightText";
 import type { WeatherRow } from "../../shared/types";
 import { aggregateRecentDay, type PointData } from "../../worker/src/amedas";
 import { claimValueText } from "../../src/claimWords";

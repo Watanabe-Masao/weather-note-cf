@@ -1,5 +1,5 @@
 // ひと目の気温の差の棒（src/ui/nearBars）と日の値の棒（src/ui/DayBars.tsx）が言うことの状態。何の値か・どこまでの値か・差が出せないわけを名前で決め、
-// 文は持たない（文は shared/words/diffBars.ts）。差そのものの言葉は 1 日の画面の比べの行と同じ所（shared/insights/day.ts nearShort）。
+// 文は持たない（文は shared/words/diffBars.ts）。差そのものの言葉は 1 日の画面の比べの行と同じ所（shared/words/nearGap.ts）。
 import type { NearView } from "../x1/near";
 import type { TempKey } from "./dayTile";
 

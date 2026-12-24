@@ -5,6 +5,7 @@
 // F … 再レビュー（2026-12-24）必須 1 を受け、使う人への知らせを型で止めた物。型だけで止まる形は test/notice-exit.test.ts
 // G … 知らせの試作のレビュー（2026-12-24、新しい 22 通りのうち 17 通りが通った）を受けて止めた物。文の全文を比べて止まる形は test/notice-text.test.ts
 // N47〜 … 重さの層（shared/weight/・shared/weighed.ts、決まりは weighed.ts）。2026-12-24
+// Q … 気づきに文を付ける所（shared/insightText.ts）を足したときに、文・線・道の抜け道を止めた物。2026-12-25
 // N … 出口・札・状態の型のレビュー（2026-12-24、新しい 24 通りのうち 20 通りが通った）を受けて止めた物（決まりは handed.ts）
 // find は今のコードにちょうど 1 か所当たること。書き換わって当たらなくなったら試験が落ちるので、この表が古いまま残らない。
 export interface Edit {
@@ -1834,6 +1835,62 @@ export const BREAKS: readonly Break[] = [
     rules: ["screen.sign"],
     edits: [
       { file: "src/design/format.ts", after: "\nexport const zz = (d: number) => (d === 0 ? \"±0\" : d > 0 ? `+${d}` : `−${-d}`);\n" },
+    ],
+  },
+  {
+    id: "D49",
+    how: "前からある insights に、向きの文を足す",
+    rules: ["elsewhere.sentence"],
+    edits: [
+      { file: "shared/insights/words.ts", after: "\nexport const zz = \"今日は昨日より高い\";\n" },
+    ],
+  },
+  {
+    id: "Q01",
+    how: "気づきに文を付ける所が、自分で文を足す",
+    rules: ["join.only"],
+    edits: [
+      { file: "shared/insightText.ts", after: "\nexport const zzJ = (x: DayInput) => dayInsights(x).map((i) => ({ ...i, text: `${i.text}暖かい日です。` }));\n" },
+    ],
+  },
+  {
+    id: "Q02",
+    how: "気づきに文を付ける所が、線を引いて出す物を選ぶ",
+    rules: ["join.only"],
+    edits: [
+      { file: "shared/insightText.ts", find: "dayFindings(x).map(worded)", put: "dayFindings(x).filter((f) => f.score > 1).map(worded)" },
+    ],
+  },
+  {
+    id: "Q03",
+    how: "気づきに文を付ける所が、文の中身で落とす",
+    rules: ["join.only"],
+    edits: [
+      { file: "shared/insightText.ts", find: "dayFindings(x).map(worded)", put: "dayFindings(x).map(worded).filter((i) => !i.text.includes(\"zz\"))" },
+    ],
+  },
+  {
+    id: "Q04",
+    how: "気づきに文を付ける所が、演算を読む",
+    rules: ["join.only"],
+    edits: [
+      { file: "shared/insightText.ts", before: "import { normalStep as zzN } from \"./wpe/ops/standing\";\n", after: "\nexport const zzA = zzN;\n" },
+    ],
+  },
+  {
+    id: "Q05",
+    how: "Worker の知らせが、気づきに文を付けた形を読む",
+    rules: ["join.only"],
+    edits: [
+      { file: "worker/src/notify.ts", before: "import { dayInsights as zzD } from \"../../shared/insightText\";\n", after: "\nexport const zzI = zzD;\n" },
+    ],
+  },
+  {
+    id: "Q06",
+    how: "Worker の AI の言い回しが、文を付ける所を通らずに言葉の層を直に読む",
+    rules: ["place.readsWords", "ledger.words"],
+    edits: [
+      { file: "worker/src/summaryText.ts", before: "import { foundText as zzF } from \"../../shared/words/dayInsight\";\n", after: "\nexport const zzT = zzF;\n" },
     ],
   },
 ];

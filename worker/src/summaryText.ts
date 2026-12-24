@@ -9,7 +9,8 @@
 //   5. モデルが決まっていない・1日の上限に達した・AI が失敗した、のときは lines: null と理由を返す（端末はルールの文のまま）。
 // ログインした人だけ（/api/me/）。保存の鍵はハッシュで、だれがどの日を見たかは残さない（数字そのものも保存しない）。
 // モデルの名前はここの 1 か所（SUMMARY_MODEL）。採用・変更は、先に渡辺さんの OK（docs/thread-rules.md）。
-import { dayInsights, pairInsights, pick } from "../../shared/insights";
+import { dayInsights } from "../../shared/insightText";
+import { pairInsights, pick } from "../../shared/insights";
 import { half, verifyAll, type VerifyReason } from "../../shared/insights/verify";
 import { readReviewWire, REVIEW_SYSTEM, reviewChosen, reviewFacts, type ReviewReason, ReviewWireError, verifyReview } from "../../shared/reviewText";
 import { fromWire, WireError } from "../../shared/insights/wire";

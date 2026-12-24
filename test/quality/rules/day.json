@@ -585,8 +585,8 @@
      "expect": "雨 0.5mmの見込み（どの1時間も0.5mmに届かない）"
     },
     {
-     "module": "shared/insights/day.ts",
-     "expr": "(()=>{const R={date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:0,sun:0.96};return M.dayOwn({date:'2026-11-10',today:'2026-12-13',row:R,prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.sunshine')?.text??'（無い）'})()",
+     "module": "shared/insightText.ts",
+     "expr": "(()=>{const R={date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:0,sun:0.96};return M.dayInsights({date:'2026-11-10',today:'2026-12-13',row:R,prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.sunshine')?.text??'（無い）'})()",
      "expect": "（無い）"
     },
     {
@@ -697,8 +697,8 @@
       }
      ],
      "probe": {
-      "module": "shared/insights/day.ts",
-      "expr": "(()=>{const R={date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:0,sun:0.96};return M.dayOwn({date:'2026-11-10',today:'2026-12-13',row:R,prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.sunshine')?.text??'（無い）'})()"
+      "module": "shared/insightText.ts",
+      "expr": "(()=>{const R={date:'2026-11-10',n:10,type:'actual',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:0,sun:0.96};return M.dayInsights({date:'2026-11-10',today:'2026-12-13',row:R,prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.sunshine')?.text??'（無い）'})()"
      }
     },
     {
@@ -1163,8 +1163,8 @@
      "id": "D12-d",
      "why": "観測どうしの比べの文に見込みを付ける（予報の言い方。12/13 段2 に足した 7 つの 1）",
      "file": "shared/insights/day.ts",
-     "find": "const mi = fc ? \"見込み\" : \"\";",
-     "replace": "const mi = \"見込み\";",
+     "find": "T: v.T, outlook: v.fc,",
+     "replace": "T: v.T, outlook: true,",
      "catch": [
       {
        "file": "test/data/x1-flow.test.ts",
@@ -1270,9 +1270,9 @@
     {
      "id": "D13-e",
      "why": "見出しの主語から何時までを落とす（表の日の最高との差と読める）",
-     "file": "shared/insights/day.ts",
-     "find": "(t != null ? `${t}時までの最高気温は${head ? \"、\" : \"\"}`",
-     "replace": "(t != null && !head ? `${t}時までの最高気温は`",
+     "file": "shared/words/dayInsight.ts",
+     "find": "s.T !== null ? `${s.T}時までの最高気温は${head ? \"、\" : \"\"}`",
+     "replace": "s.T !== null && !head ? `${s.T}時までの最高気温は`",
      "catch": [
       {
        "file": "test/data/x1-flow.test.ts",
@@ -1285,9 +1285,9 @@
     {
      "id": "D13-f",
      "why": "相手の値の文から何時までを落とす（表の昨日の値と読める）",
-     "file": "shared/insights/day.ts",
-     "find": "`${who}の${T != null ? `${T}時までの` : \"\"}最高気温は${value}℃",
-     "replace": "`${who}の最高気温は${value}℃",
+     "file": "shared/words/dayInsight.ts",
+     "find": "の${s.T === null ? \"\" : `${s.T}時までの`}最高気温は",
+     "replace": "の最高気温は",
      "catch": [
       {
        "file": "test/data/x1-flow.test.ts",
@@ -1315,9 +1315,9 @@
     {
      "id": "D13-h",
      "why": "2 つ目からの文でも主語をくり返す（同じ主語は省いて引き継ぐ。#1088）",
-     "file": "shared/insights/day.ts",
-     "find": "k === 0 || list[k - 1]!.d == null ? subjectOf(i.T, head) : \"\"",
-     "replace": "subjectOf(i.T, head)",
+     "file": "shared/words/dayInsight.ts",
+     "find": "${opens ? subject(s, head) : \"\"}",
+     "replace": "${subject(s, head)}",
      "catch": [
       {
        "file": "test/data/x1-flow.test.ts",
@@ -1351,9 +1351,9 @@
     {
      "id": "D14-a",
      "why": "明日との比べの基準から「の予報」を落とす（今日ここまでの観測と比べているように読める）",
-     "file": "shared/insights/day.ts",
-     "find": "const base = `${isToday ? \"今日\" : \"この日\"}${fc ? \"の予報\" : \"\"}`;",
-     "replace": "const base = `${isToday ? \"今日\" : \"この日\"}`;",
+     "file": "shared/words/dayInsight.ts",
+     "find": "`${hereName(s.fromToday)}${side === \"ahead\" && s.outlook ? \"の予報\" : \"\"}`",
+     "replace": "hereName(s.fromToday)",
      "catch": [
       {
        "file": "test/data/x1-flow.test.ts",
@@ -1366,9 +1366,9 @@
     {
      "id": "D14-b",
      "why": "相手の名前から何時までの値かを外す（表の昨日と違う数になるわけが分からない）",
-     "file": "shared/insights/day.ts",
-     "find": "const label = T == null ? who : who.endsWith(\"）\") ? `${who.slice(0, -1)}・${T}時まで）` : `${who}（${T}時まで）`;",
-     "replace": "const label = who;",
+     "file": "shared/words/dayInsight.ts",
+     "find": "[p.date, s.T === null ? null : `${s.T}時まで`]",
+     "replace": "[p.date]",
      "catch": [
       {
        "file": "test/data/x1-flow.test.ts",
@@ -1396,9 +1396,9 @@
     {
      "id": "D14-d",
      "why": "短い形を符号に戻す（「今日より −1.9℃」。比較の画面の「対象 − 比較」と逆の符号に読める、V09）",
-     "file": "shared/insights/day.ts",
-     "find": "return `${f1(Math.abs(d))}℃${kind === \"fixed\" ? \"\" : \"以上\"}${d > 0 ? \"高い\" : \"低い\"}${kind === \"fixed\" && nearSame(d) ? \"・ほぼ同じ\" : \"\"}`;",
-     "replace": "return `${d > 0 ? \"+\" : \"−\"}${f1(Math.abs(d))}℃${kind === \"lower\" ? \"以上\" : kind === \"upper\" ? \"以下\" : \"\"}`;",
+     "file": "shared/words/nearGap.ts",
+     "find": "(g.kind === \"level\" ? levelText(g) : `${apartText(g)}${g.near ? \"・ほぼ同じ\" : \"\"}`)",
+     "replace": "(g.kind === \"level\" ? levelText(g) : `${g.way === \"more\" ? \"+\" : \"−\"}${formatNumber(g.by, 1)}℃${g.atLeast ? \"以上\" : \"\"}`)",
      "catch": [
       {
        "file": "test/data/near-bars.test.ts",
@@ -1672,9 +1672,9 @@
     {
      "id": "D16-i",
      "why": "1℃ 未満の差を「ほぼ同じ」と言い切る（数を出さない、②の前の形。12/20 から比べの文の行も同じ nearShort）",
-     "file": "shared/insights/day.ts",
-     "find": "  const { d, kind } = v.vsSeen;",
-     "replace": "  const { d, kind } = v.vsSeen; if (kind === \"fixed\" && nearSame(d)) return \"ほぼ同じ\";",
+     "file": "shared/words/nearGap.ts",
+     "find": "(g.kind === \"level\" ? levelText(g) : `${apartText(g)}${g.near ? \"・ほぼ同じ\" : \"\"}`)",
+     "replace": "(g.kind === \"level\" ? levelText(g) : g.near ? \"ほぼ同じ\" : apartText(g))",
      "catch": [
       {
        "file": "test/data/day-diff-bars.test.ts",
@@ -1736,8 +1736,8 @@
      "id": "D17-b",
      "why": "1 日前からの下がり幅を、今日ここまでの値なのに「見込み」で言う（決定 ① の前の形）",
      "file": "shared/insights/month.ts",
-     "find": "${soFar ? (d < 0 ? MAY : \"\") : fc ? \"見込み\" : \"\"}",
-     "replace": "${fc ? \"見込み\" : \"\"}",
+     "find": "mark: soFar ? (d < 0 ? later : null) : fc ? \"outlook\" : null",
+     "replace": "mark: fc ? \"outlook\" : null",
      "catch": [
       {
        "file": "test/quality/comparisons.test.ts",
@@ -2381,7 +2381,7 @@
    "rule": "今日ここまでの最高・最低の添え書きは、過ぎたこと（ここまでの観測）とこれから（このあとの予報）を分けて言う：「◯〜24時の予報は ◯℃」（12/18 rd-25 渡辺さん「勧めで」：括弧の中に置くので括弧を持たない。前は「このあと（◯〜24時）の予報は ◯℃」）。このあとの予報がここまでの値を越えうるときだけ「まだ下がりそう／上がりそう」（予報の値と並べるときは「気温はまだ下がりそう」と主語を言う）、予報の無い時間（観測待ちを含む）が残るときは「このあと変わることがある」。todayLead を呼ぶ 6 か所（比べる表・ひと目の棒 2・比べのまとめ・グラフ・日のまとめの札）が同じ添え書き（12/16 23:42 実機、段3 中の決まり①）。1 日の画面の気づき（dayFlow・dayMonth）も同じ決め方で、括弧の短い形（「（まだ上がりそう）」「（このあと変わることがある）」、越えない夜は何も添えない）（12/17 渡辺さん「おすすめで」）。今日の答え（最初の画面）も同じ短い形（12/18 rd-25）",
    "weight": "必須",
    "source": "12/16 23:42 の実機（main 2fdbb62）：残り 18 分・いま 11.7℃・このあとの予報は約 12℃ なのに「ここまでの最低は、このあと下がることがある」。23:46 渡辺さん「過ぎたこととこれからの事を分けて言うのはどうですか？」、23:51 の指示書 3",
-   "scope": "shared/claims/dayDiff.ts dayScope・restAheadOf／shared/words/dayDiff.ts restSaid／shared/restTemp.ts restTempOf・restOutlook・restAhead（1 日の画面の気づきも同じ、12/17）／src/ui/restTemp.ts restTempFor／呼ぶ所：src/ui/CompareBoard.tsx・DayBars.tsx・CompareSummary.tsx・Chart.tsx・DaySummaryCard.tsx／src/data/insightInput.ts dayInputOf（rest を渡す）・shared/insights/day.ts・month.ts",
+   "scope": "shared/claims/dayDiff.ts dayScope・restAheadOf／shared/words/dayDiff.ts restSaid／shared/restTemp.ts restTempOf・restOutlook（1 日の画面の気づきも同じ、12/17）／src/ui/restTemp.ts restTempFor／呼ぶ所：src/ui/CompareBoard.tsx・DayBars.tsx・CompareSummary.tsx・Chart.tsx・DaySummaryCard.tsx／src/data/insightInput.ts dayInputOf（rest を渡す）・shared/insights/day.ts・month.ts",
    "canon": {
     "define": "shared/restTemp.ts restTempOf",
     "compute": "shared/claims/dayDiff.ts dayScope",

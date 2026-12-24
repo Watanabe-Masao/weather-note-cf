@@ -2,7 +2,7 @@
 // 壊し方の一覧のうち PR 4 の分：送っても意味を保つ（Worker への送りから下限の印を外す）、公開の途中でも食い違わない（古い形の送りで
 // X1 だけ止まる、ほかの気づきは同じ）。期待値は手で書いた。
 import { describe, expect, it } from "vitest";
-import { dayInsights } from "../../shared/insights";
+import { dayInsights } from "../../shared/insightText";
 import { fromWire } from "../../shared/insights/wire";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import type { WeatherRow } from "../../shared/types";

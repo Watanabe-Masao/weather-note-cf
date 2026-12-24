@@ -5,7 +5,8 @@
 //    前は欠けた日を詰めた並びで、2 日分の差を「1日前からの下がり幅」の順位に入れ、流れの時間も詰まっていた。
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
-import { dayInsights, type DayInput, pairInsights, type PairInput } from "../../shared/insights";
+import { dayInsights } from "../../shared/insightText";
+import { type DayInput, pairInsights, type PairInput } from "../../shared/insights";
 import { fitLine, fitLineAt, trendOf } from "../../shared/insights/month";
 import type { WeatherRow } from "../../shared/types";
 

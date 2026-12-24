@@ -37,7 +37,7 @@ export function restTempOf(rows: readonly WeatherRow[] | null, hourNow: number):
 /**
  * このあと変わりうるか：このあとの予報がここまでの値を越えうる（最低なら このあとの最低 ≤ ここまでの最低、最高は逆。見せる桁で比べる）
  * →「まだ下がりそう／上がりそう」。越えないが、予報の無い時間が残る（rest が分からないときも）→「このあと変わることがある」。どちらでもない → null。
- * 決めるのは restOutlook（crosses・open・null）、言葉にするのは shared/words/dayDiff.ts（1 日の画面の気づきは、下の restAhead）。
+ * 決めるのは restOutlook（crosses・open・null）、言葉にするのは shared/words/dayDiff.ts と shared/words/dayInsight.ts。
  */
 export function restOutlook(key: "max" | "min", so: number | null, rest: RestTemp | null, digits: number): "crosses" | "open" | null {
   if (!rest) return "open";
@@ -46,9 +46,4 @@ export function restOutlook(key: "max" | "min", so: number | null, rest: RestTem
   const crosses = so != null && ahead != null && (key === "min" ? r(ahead) <= r(so) : r(ahead) >= r(so));
   if (crosses) return "crosses";
   return rest.complete ? null : "open";
-}
-export function restAhead(key: "max" | "min", so: number | null, rest: RestTemp | null, digits: number): string | null {
-  const outlook = restOutlook(key, so, rest, digits);
-  if (outlook === "crosses") return key === "min" ? "まだ下がりそう" : "まだ上がりそう";
-  return outlook === "open" ? "このあと変わることがある" : null;
 }

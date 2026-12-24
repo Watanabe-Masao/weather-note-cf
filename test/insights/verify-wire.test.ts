@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
 import { weatherGroupOf, weatherOf } from "../../shared/ids/weather";
-import { dayInsights, type DayInput, pairInsights, type PairInput, pick } from "../../shared/insights";
+import { dayInsights } from "../../shared/insightText";
+import { type DayInput, pairInsights, type PairInput, pick } from "../../shared/insights";
 import { half, numbersOf, verifyAll, verifyLine } from "../../shared/insights/verify";
 import { fromWire, toWire, toWirePair, WireError } from "../../shared/insights/wire";
 import type { WeatherRow } from "../../shared/types";

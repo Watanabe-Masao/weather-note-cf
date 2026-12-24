@@ -9,16 +9,16 @@ import { num } from "../../design/format";
 import { overlayOfficial } from "../../data/official";
 import type { WeatherStore } from "../../data/store";
 import type { WeatherRow } from "../../../shared/types";
-import { nearBarWord } from "../../../shared/insights/day";
+import { nearGapOf } from "../../../shared/insights/nearGap";
 import { type DayBarsInput, dayBarsOf, type Who } from "../DayBars";
 import { soFarNoteOf } from "../../dayDiff";
 import { SaidText } from "../SaidText";
-import { type BarValue, barValueSaid, basisValueSaid, dayCaptionSaid, gapHeadSaid, gapLink, type HereDay, hereSaid, hereValueSaid, type NoGap, noGapSaid, versusOutlookSaid } from "./barWords";
+import { type BarValue, barValueSaid, basisValueSaid, dayCaptionSaid, gapHeadSaid, gapLink, type HereDay, hereSaid, hereValueSaid, nearGapText, type NoGap, noGapSaid, versusOutlookSaid } from "./barWords";
 import { DiffFigure } from "./DiffFigure";
 import "./nearBars.css";
 
-/** 差の言葉は最高の差の棒と同じ所で作る（shared/insights/day.ts nearBarWord。1℃ 未満は「0.9℃高い・ほぼ同じ」）。日の値どうしの差なので確定（fixed）。 */
-const wordOf = (d: number) => nearBarWord({ off: 1, partner: "", T: null, fc: false, partnerValue: null, seenValue: null, vsSeen: { d, kind: "fixed" }, why: null });
+/** 差の言葉は最高の差の棒と同じ所で作る（shared/words/nearGap.ts。1℃ 未満は「0.9℃高い・ほぼ同じ」）。日の値どうしの差なので確定（fixed）。 */
+const wordOf = (d: number) => nearGapText(nearGapOf({ d, kind: "fixed" }));
 
 /** 今日の観測を重ねない日の行（気象庁の予報は重ねる。店の getDay と同じ重ね方：src/data/store.ts withOfficial）。予報の行でなければ null。 */
 function forecastRowOf(store: WeatherStore | null, station: string, date: string): WeatherRow | null {

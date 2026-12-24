@@ -45,7 +45,9 @@ const readsLine = (src: string) =>
   // 線で決める関数 nearSame（shared/insights/words.ts）を読む。
   /import\s*\{[^}]*\bnearSame\b[^}]*\}\s*from\s+["'](?:\.\/|[./]*insights\/)words["']/.test(src) ||
   // 流れの状態の材料 FlowSay（shared/claims/dayFlow.ts が線で関係 flat を決める）を受け取る言葉（shared/words/maxRun.ts）。
-  /import\s+type\s*\{[^}]*\bFlowSay\b[^}]*\}\s*from\s+["'][./]*claims\/dayFlow["']/.test(src);
+  /import\s+type\s*\{[^}]*\bFlowSay\b[^}]*\}\s*from\s+["'][./]*claims\/dayFlow["']/.test(src) ||
+  // 前後の日との差の状態 NearGap（ほぼ同じと添えるかは shared/insights/nearGap.ts・month.ts が線で決める）を受け取る言葉（shared/words/nearGap.ts・dayInsight.ts）。
+  /import\s+type\s*\{[^}]*\bNearGap\b[^}]*\}\s*from\s+["'][./]*claims\/dayInsight["']/.test(src);
 
 describe("「ほぼ同じ」の線は 1 か所", () => {
   const all = [...files("src"), ...files("shared")];
