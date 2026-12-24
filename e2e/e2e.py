@@ -9,7 +9,7 @@ import json, re, sys, datetime, random, threading, http.server, functools, os, t
 import math as _math
 from playwright.sync_api import sync_playwright
 from typhoon_fixture import TYPHOON_NOW, TYPHOON_TRACKS
-from koyomi_steps import koyomi_book  # 暦の本の手順 KY（12/22、行数の上限で分けた）  # 台風の作りものの値（12/17、行数の上限で分けた）
+from tile_steps import tiles_out; from koyomi_steps import koyomi_book  # 暦の本の手順 KY（12/22、行数の上限で分けた）  # 台風の作りものの値（12/17、行数の上限で分けた）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The same wide face everywhere (DejaVu Sans is on CI and here, and is wider than the phones' faces),
@@ -899,7 +899,7 @@ with sync_playwright() as p:
             if all(ok(r) for r in got.values()) and got["PM2.5 平均"][1]:
                 break
             p2.wait_for_timeout(250)
-        c2.close()
+        out = tiles_out(p2, f"http://127.0.0.1:{PORT}/"); c2.close(); check("CS2 札の数と単位が札からはみ出さない（比べるのまとめ・日ごとの概要の気圧の幅、12/24）", not any(out.values()), str(out))
         check("CS1 まっさらな端末で比較の「まとめ」を直接開く：両日の PM2.5・黄砂と差、気圧の最高・最低が出る",
               all(ok(r) for r in got.values()) and bool(got["PM2.5 平均"][1]) and bool(got["気圧最高"][1]), str(got))
     step("CS", cs_fresh)
