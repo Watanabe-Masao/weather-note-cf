@@ -5,7 +5,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
-import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN, SAME_WEEKDAY_DAYS, type MonthRainInput } from "../../shared/words/monthRainDays";
+import { type MonthRainInput, withMonthRainNow } from "../../shared/claims/monthRain";
+import { PREV_SAME_WEEKDAY } from "../../shared/prevYear";
+import { readSaid } from "../../shared/said";
+import { monthRainWeightOf } from "../../shared/weight/monthRain";
+import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN, monthRainCardSaid } from "../../shared/words/monthRainDays";
 import { sayOneOf } from "../../shared/words/rule";
 import { type AggDay, pairDiffOf } from "../../shared/wpe/publicPeriod";
 import { DROPS_PER_ROW, dropRows, MonthRainTile } from "../../src/ui/todayAnswer/monthRainCard";
@@ -15,28 +19,30 @@ const row = (date: string, rain: number | null) => ({ date, n: +date.slice(8), t
 function inputOf(a: string, b: string): MonthRainInput {
   const da: string[] = [];
   for (let d = "2026-12-01"; d < TODAY; d = addDays(d, 1)) da.push(d);
-  const db = da.map((d) => addDays(d, -SAME_WEEKDAY_DAYS));
+  const db = da.map((d) => addDays(d, -PREV_SAME_WEEKDAY));
   const v = (c: string) => (c === "1" ? 5 : c === "x" ? null : 0);
   const day = (d: string, c: string): AggDay => ({ date: d, row: row(d, v(c)), fixed: true, fetchedAt: Date.parse(`${addDays(d, 3)}T00:00:00+09:00`) });
   const fr = (ds: string[]) => ({ from: ds[0]!, to: addDays(ds[ds.length - 1]!, 1) });
   const r = pairDiffOf("period.rainDays", "47893", { a: da.map((d, i) => day(d, a[i]!)), b: db.map((d, i) => day(d, b[i]!)) }, { a: fr(da), b: fr(db) }, { now: "2026-12-25T00:00:00+09:00" });
   if (!r.result || !("d" in r.result)) throw new Error("no pair");
-  return { meaning: "period.rainDays", where: "47893", plan: { partner: "sameWeekday", a: da, b: db }, pair: r.result, partial: [] };
+  return withMonthRainNow({ meaning: "period.rainDays", where: "47893", plan: { partner: "sameWeekday", a: da, b: db }, pair: r.result, partial: [] });
 }
 function render(i: MonthRainInput) {
-  const r = sayOneOf(MONTH_RAIN_MAIN, MONTH_RAIN_BY_ID, i, { baseDate: TODAY });
-  if (r.kind !== "accepted") throw new Error(r.kind);
-  return { r, html: renderToStaticMarkup(createElement(MonthRainTile, { input: i, result: r })) };
+  const w = { ...i, weight: monthRainWeightOf(i) };
+  const r = sayOneOf(MONTH_RAIN_MAIN, MONTH_RAIN_BY_ID, w, { baseDate: TODAY });
+  const words = monthRainCardSaid(w);
+  if (r.kind !== "accepted" || !words) throw new Error(r.kind);
+  return { r, words, html: renderToStaticMarkup(createElement(MonthRainTile, { input: i, result: r, words })) };
 }
 const side = (h: string, s: "a" | "b") => h.slice(h.indexOf(`data-side="${s}"`), s === "a" ? h.indexOf('data-side="b"') : h.indexOf("nw-check"));
 const drops = (h: string) => h.split("<path").length - 1;
 
 describe("今月の雨の日の札", () => {
   it("一言は言葉の層のまま（少ないだけ太字）、主文は読み上げに残す", () => {
-    const { r, html } = render(inputOf("001000001000000100", "100110010010100110"));
+    const { r, words, html } = render(inputOf("001000001000000100", "100110010010100110"));
     expect(html).toContain('<span class="mr-lead">今月は、前年より雨の日が<b>少ない</b>');
     expect(html).toContain(`<span class="sr-only">。${r.text}</span>`);
-    expect(html).toContain(String(r.bindings.speech));
+    expect(html).toContain(readSaid(words.speech));
     expect(html).toContain("12/1〜12/18、前年は同じ曜日の日");
   });
   it("しずくの数は組の差の a・b と同じ（今年は塗り、前年は枠）", () => {

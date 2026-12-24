@@ -1,14 +1,17 @@
 // 今月の雨の日の札（12/19 渡辺さん S1、見本 第 3 版）。伝えたいことは「今月は、前年より雨の日が少ない（多い）」。
-// だから：いちばん上に数の無い一言（言葉の層の lead・leadWord）→ 雨の日 1 日にしずく 1 つの 2 列（今年＝塗り、前年＝枠だけ、左でそろえて長さで見せる。
+// だから：いちばん上に数の無い一言（言葉の層の monthRainCardSaid の lead・leadWord）→ 雨の日 1 日にしずく 1 つの 2 列（今年＝塗り、前年＝枠だけ、左でそろえて長さで見せる。
 // 左に日数）→ 根拠の 1 行と「数えた日を見る」（日ごとの今年・前年、外した日、1 mm の定義）。
 // しずくは縮めない（大きさが変わると、別の月と見比べたときに長さの意味が変わる）。1 段 DROPS_PER_ROW で折り返し、2 段目も左端にそろえる。
 // 数は言葉の層を通った組の差（pair.counted）だけ。ここで数え直さない。主文（数の入った文）と読み上げは sr-only に残す。
 import { useState } from "react";
-import type { MonthRainInput } from "../../../shared/words/monthRainDays";
+import type { MonthRainInput } from "../../../shared/claims/monthRain";
+import type { Said } from "../../../shared/said";
+import type { MonthRainCardSaid } from "../../../shared/words/monthRainDays";
 import type { WordResult } from "../../../shared/words/rule";
 import { DATA } from "../../design/tokens";
 import { FactCard } from "../figures/FactCard";
 import { Button, Glyph } from "../kit";
+import { SaidText } from "../SaidText";
 
 /** 1 段に置くしずくの数（320 幅で 日数の字＋9 つが収まる）。 */
 export const DROPS_PER_ROW = 9;
@@ -37,11 +40,13 @@ export function dropRows(n: number): number[] {
   return rows;
 }
 
-function DropRow({ name, n, filled }: { name: string; n: number; filled: boolean }) {
+function DropRow({ name, n, count, filled }: { name: string; n: number; count: Said; filled: boolean }) {
   return (
     <div className="mr-row" data-side={filled ? "a" : "b"}>
       <span className="mr-name">{name}</span>
-      <span className="mr-n">{n} 日</span>
+      <span className="mr-n">
+        <SaidText said={count} />
+      </span>
       <span className="mr-drops" aria-hidden="true">
         {dropRows(n).map((k, r) => (
           <svg key={r} width={k * DROP} height={DROP}>
@@ -56,11 +61,8 @@ function DropRow({ name, n, filled }: { name: string; n: number; filled: boolean
 }
 
 /** 数えた日：今年の日ごとに、今年（塗り）と前年の同じ曜日の日（枠）の雨。組にできなかった日は「外す」。 */
-function CountedDays({ input }: { input: MonthRainInput }) {
+function CountedDays({ days }: { days: MonthRainCardSaid["days"] }) {
   const [open, setOpen] = useState(false);
-  const ca = new Set(input.pair.counted?.a ?? []);
-  const cb = new Set(input.pair.counted?.b ?? []);
-  const used = new Set(input.pair.used.a);
   return (
     <div className="nw-check">
       <Button size="sm" kind="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -70,23 +72,21 @@ function CountedDays({ input }: { input: MonthRainInput }) {
       {open && (
         <>
           <ol className="nw-days" aria-label="数えた日">
-            {input.plan.a.map((d, k) => {
-              const b = input.plan.b[k]!;
-              const u = used.has(d);
+            {days.map(({ day: { date, partner, seen }, label, left }) => {
               return (
-                <li key={d} className="nw-day" data-role={u ? "counted" : "unknown"}>
-                  <span className="nw-date">{md(d)}</span>
+                <li key={date} className="nw-day" data-role={seen ? "counted" : "unknown"}>
+                  <span className="nw-date">{md(date)}</span>
                   <span className="nw-mm">
-                    {u ? (
-                      <svg width={30} height={12} role="img" aria-label={`今年 ${ca.has(d) ? "雨" : "雨なし"}、前年 ${cb.has(b) ? "雨" : "雨なし"}`}>
-                        {ca.has(d) ? <g transform="scale(0.66)"><Drop x={0} filled /></g> : <circle cx={6} cy={7} r={1.5} className="mr-dot" />}
-                        {cb.has(b) ? <g transform="translate(16,0) scale(0.66)"><Drop x={0} filled={false} /></g> : <circle cx={22} cy={7} r={1.5} className="mr-dot" />}
+                    {seen ? (
+                      <svg width={30} height={12} role="img" aria-label={label ?? undefined}>
+                        {seen.a ? <g transform="scale(0.66)"><Drop x={0} filled /></g> : <circle cx={6} cy={7} r={1.5} className="mr-dot" />}
+                        {seen.b ? <g transform="translate(16,0) scale(0.66)"><Drop x={0} filled={false} /></g> : <circle cx={22} cy={7} r={1.5} className="mr-dot" />}
                       </svg>
                     ) : (
-                      "外す"
+                      left && <SaidText said={left} />
                     )}
                   </span>
-                  <span className="nw-tag">{md(b)}</span>
+                  <span className="nw-tag">{md(partner)}</span>
                 </li>
               );
             })}
@@ -98,8 +98,7 @@ function CountedDays({ input }: { input: MonthRainInput }) {
   );
 }
 
-export function MonthRainTile({ input, result }: { input: MonthRainInput; result: Extract<WordResult, { kind: "accepted" }> }) {
-  const b = result.bindings;
+export function MonthRainTile({ input, result, words }: { input: MonthRainInput; result: Extract<WordResult, { kind: "accepted" }>; words: MonthRainCardSaid }) {
   return (
     <div className="nw-tile" data-key="rainMonth">
       <FactCard
@@ -109,21 +108,31 @@ export function MonthRainTile({ input, result }: { input: MonthRainInput; result
         tag={<span className="nw-src">観測</span>}
         answer={
           <span className="mr-lead">
-            {String(b.lead)}
-            <b>{String(b.leadWord)}</b>
+            <SaidText said={words.lead} />
+            <b>
+              <SaidText said={words.leadWord} />
+            </b>
             <span className="sr-only">。{result.text}</span>
           </span>
         }
         figure={
           <span className="mr-rows">
-            <DropRow name="今年" n={input.pair.a} filled />
-            <DropRow name="前年" n={input.pair.b} filled={false} />
-            <span className="sr-only">{String(b.speech)}</span>
+            <DropRow name="今年" n={input.pair.a} count={words.counts.a} filled />
+            <DropRow name="前年" n={input.pair.b} count={words.counts.b} filled={false} />
+            <span className="sr-only">
+              <SaidText said={words.speech} />
+            </span>
           </span>
         }
-        basis={<span className="nw-lines"><span>{String(b.scope)}</span></span>}
+        basis={
+          <span className="nw-lines">
+            <span>
+              <SaidText said={words.scope} />
+            </span>
+          </span>
+        }
       >
-        <CountedDays input={input} />
+        <CountedDays days={words.days} />
       </FactCard>
     </div>
   );

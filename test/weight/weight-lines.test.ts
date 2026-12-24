@@ -17,6 +17,8 @@ describe("線の表", () => {
       "usual.cardStep": [{ step: 2 }, 1, "provisional", "unused"],
       "minLow.card": [{ within: 2 }, 1, "provisional", "unused"],
       "rainDry.card": [{ days: 3 }, 1, "provisional", "unused"],
+      "monthRain.pairs": [{ days: 6 }, 1, "provisional", "unused"],
+      "monthRain.diff": [{ days: 3 }, 1, "provisional", "unused"],
     });
   });
   it("どの行も、根拠の場所と、人が読む説明を持つ", () => {
