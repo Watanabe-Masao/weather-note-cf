@@ -4,7 +4,7 @@
 // （画像から読めるのは段まで。shared/rainNow.ts の RAIN_LEVELS）。
 
 import { useEffect, useRef, useState } from "react";
-import { levelOfPixel, msOf, pixelOf, type RainFrame, type RainNowResponse, rainPlace, RAIN_LEVELS } from "../../../shared/rainNow";
+import { clockOf, frameKey, type Level, levelOfPixel, pixelOf, type RainFrame, type RainNowResponse, rainPlace } from "../../../shared/rainNow";
 
 export type Tile = { s: "ok"; img: ImageBitmap } | { s: "missing"; code: number };
 const tiles = new Map<string, Promise<Tile>>();
@@ -25,8 +25,6 @@ export function loadTile(path: string): Promise<Tile> {
   return p;
 }
 
-/** 地点の段：-1＝雨なし、0〜7＝段、"unread"＝色が読めない、"missing"＝取れなかった。 */
-export type Level = number | "unread" | "missing";
 const scratch = typeof document !== "undefined" ? document.createElement("canvas") : null;
 async function levelAt(f: RainFrame, lat: number, lon: number): Promise<Level> {
   const p = pixelOf(lat, lon, 8);
@@ -120,136 +118,9 @@ export function useLevels(station: string, frames: RainFrame[]): Map<string, Lev
   }, [station, key]);
   return levels;
 }
-export const frameKey = (f: RainFrame) => `${f.product}/${f.basetime}/${f.member}/${f.validtime}`;
-
-/**
- * まとめの雨の行の横のチップの短い言葉（#551、11/29 渡辺さん OK の案）：雨雲レーダー（実況・この先1時間・今後の雨 15 時間）で、
- * いちばん早い雨の時刻だけ。行は 1 時間ごとの予報だけで言い、レーダーはここに分ける（出どころを 1 行に混ぜない）。
- *   - こまの段がまだ読めていなければ「読み込み中」。雨なしとは言わない
- *   - どのこまも読めなければ「取れず」。一部だけ読めずに雨が無ければ「雨なし（◯:◯◯ まで。一部取れず）」
- *   - 一覧が古い（実況が 60 分より前）ときは「一覧が古い」
- *   - 雨の時刻が今日（日本時間）でなければ「あす」を付ける（23時台に「0:00ごろ」と言うとき）。今日かどうかは見ている時計で決める
- *     （一覧の時刻でない。23:55 の一覧を 0:05 に見て、その日の予報を「あす」と言わない。12/18 雨のレビュー RN-06）
- *   - 雨なしは、今から穴なく続けて読めた所まで（12/18 雨のレビュー RN-02）。一覧の穴（5 分ごとの予報の抜け、1 時間のこまの間）や
- *     読めなかったこまの先は、その先が雨なしでも雨なしの範囲に入れない。言い方は「雨なし（予測は ◯:◯◯ まで）」（12/18 rd-25）。穴なら「一部予報なし」、読めなければ「一部取れず」を添える
- * 今後の雨（1 時間の量）の時刻は、その 1 時間の始まり（「1時台」）。始まりが正時でなければ「1:05〜2:05」と 1 時間を言う
- * （「1時台」と言うと、2 時台に降る分を 1 時台と言う。RN-06）。
- */
-export const RADAR_STALE_MIN = 60;
-/**
- * 届いたこまのうち、いちばん先の時刻（今からの分）。予測の届く範囲を言うためで、気象の値の集計ではない
- * （calc-sites の数える形にしないのは、雨の量などの値でなく、こまの時刻の並びだから）。こまが無ければ 0。
- */
-export function reachMinutes(frames: RainFrame[]): number {
-  return frames.map((f) => f.m).sort((a, b) => a - b).at(-1) ?? 0;
-}
-
-/**
- * 出どころの違う予報は、同じ時間について言わない（12/17 渡辺さん、段3 中の①：1 日の画面で「降りはじめ 10:20ごろ」の隣に
- * 「この先14時間 雨の予測なし」と並び、10〜11 時について 2 つの予報が逆のことを言っていた）。
- * 5 分ごとの予報（降水ナウキャスト）が届いた終わり（今からの分）。5 分ごとのこまは、その時刻の強さ。無ければ 0（今）。
- */
-export function nowcastEnd(frames: RainFrame[]): number {
-  return reachMinutes(frames.filter((f) => f.kind !== "hourly" && f.m >= 0));
-}
-/**
- * 今後の雨（1 時間の量のこま。こまは m−60〜m の 1 時間）のうち、5 分ごとの予報の終わりから先の時間だけ。始まりは固定でなく、
- * 届いた 5 分ごとの予報の終わりから取る（1 時間のこまが終わりをまたぐなら、そのこまは使わず次のこまから）。
- */
-export function hoursAfterNowcast(frames: RainFrame[], hours: RainFrame[]): RainFrame[] {
-  const end = nowcastEnd(frames);
-  return hours.filter((h) => h.m > 0 && h.m - 60 >= end);
-}
-/** 5 分ごとの予報のこまの間（分）。この間で並ばない所は、一覧の穴（その時刻の予報が無い）。 */
-export const NOWCAST_STEP_MIN = 5;
-/**
- * 1 時間のこま（m−60〜m の 1 時間、今からの分）を、続いている所ごとにまとめる（12/18 雨のレビュー RN-01）。隣どうし（終わり＝次の始まり）
- * だけつなぎ、すき間は埋めない。こまの数を続いた時間の長さにしないため。
- */
-export function hourRuns(hours: RainFrame[]): { from: number; to: number }[] {
-  const runs: { from: number; to: number }[] = [];
-  for (const m of [...new Set(hours.map((h) => h.m))].sort((a, b) => a - b)) {
-    const last = runs.at(-1);
-    if (last && m - 60 <= last.to) last.to = Math.max(last.to, m);
-    else runs.push({ from: m - 60, to: m });
-  }
-  return runs;
-}
-/** 今からの分の時刻を「11時」「11:30」の形で（文の中の始まりの時刻）。 */
-export const hourWord = (now: string, m: number) => {
-  const c = clockOf(now, m);
-  return c.endsWith(":00") ? `${c.slice(0, -3)}時` : c;
-};
-
-export function radarBrief(now: string | null, frames: RainFrame[], hours: RainFrame[], levels: Map<string, Level>, nowMs = Date.now()): string {
-  if (!now) return "取れず";
-  if ((nowMs - msOf(now)) / 60_000 > RADAR_STALE_MIN) return "一覧が古い";
-  // 今後の雨は 5 分ごとの予報の終わりから先だけ（同じ時間を 2 つの予報で言わない。12/17）。
-  const ahead = [...frames.filter((f) => f.kind !== "hourly" && f.m >= 0), ...hoursAfterNowcast(frames, hours)];
-  if (!ahead.length) return "取れず";
-  const ls = ahead.map((f) => ({ f, l: levels.get(frameKey(f)) }));
-  if (ls.some((x) => x.l === undefined)) return "読み込み中";
-  const ok = ls.filter((x): x is { f: RainFrame; l: number } => typeof x.l === "number");
-  if (!ok.length) return "取れず";
-  const cur = ok.find((x) => x.f.kind !== "hourly" && x.f.m === 0);
-  if (cur && cur.l >= 0) return "いま雨";
-  const rain = ok.filter((x) => x.l >= 0).map((x) => ({ x, start: x.f.kind === "hourly" ? x.f.m - 60 : x.f.m })).sort((a, b) => a.start - b.start)[0];
-  const day = (ms: number) => jst(ms).toISOString().slice(0, 10);
-  // 「あす」は見ている時計の日と比べる（一覧の時刻と比べない。RN-06）。
-  const tomorrow = (ms: number) => (day(ms) !== day(nowMs) ? "あす " : "");
-  // 雨が無いときは、今から穴なく続けて雨なしと読めた所までと言う（届いたこまの終わりまでとしない。途中の穴や読めないこまの先を
-  // 雨なしとしない。12/16 外部の点検 B08、12/18 雨のレビュー RN-02）。
-  if (!rain) {
-    const dry = new Set(ok.map((x) => frameKey(x.f)));
-    const known = (f: RainFrame | undefined) => f != null && dry.has(frameKey(f));
-    let t = 0;
-    let why: "穴" | "取れず" | "分からない" | null = null;
-    for (;;) {
-      const nc = ahead.find((f) => f.kind !== "hourly" && f.m === t + NOWCAST_STEP_MIN);
-      const hr = ahead.find((f) => f.kind === "hourly" && f.m - 60 === t);
-      const step = known(nc) ? nc : known(hr) ? hr : undefined;
-      if (step) {
-        t = step.m;
-        continue;
-      }
-      // 5 分ごとの予報の終わりと次の 1 時間のこまの間は、終わりをまたぐ 1 時間のこま（今後の雨の言葉には使わないこま）が雨なしなら、
-      // その 1 時間も雨なしの根拠なので埋める（12/18 渡辺さん、雨のレビューの PR-A）。雨なら埋めない（その先は分からない）。
-      const bridge = !nc && !hr ? hours.find((f) => f.m > t && f.m - 60 < t) : undefined;
-      const bl = bridge ? levels.get(frameKey(bridge)) : null;
-      if (bl === undefined) return "読み込み中";
-      if (bridge && bl === -1) {
-        t = bridge.m;
-        continue;
-      }
-      if (t < reachMinutes(ahead)) why = nc || hr ? "取れず" : !bridge ? "穴" : typeof bl === "number" ? "分からない" : "取れず";
-      break;
-    }
-    if (t <= 0) return "取れず";
-    const end = msOf(now) + t * 60_000;
-    const e = jst(end);
-    // 結論（雨なし）を先に、どこまでかを後ろの括弧に（rd-25、12/18 渡辺さん「勧めで」：「あす 5:00まで雨なし」は 5 時から降るように読めた）。
-    const until = `${tomorrow(end)}${e.getUTCHours()}:${String(e.getUTCMinutes()).padStart(2, "0")} まで`;
-    const rest = why === "分からない" ? "その先は分からない" : why === "穴" ? "その先は一部予報なし" : why === "取れず" || ok.length < ls.length ? "一部取れず" : null;
-    return rest ? `雨なし（${until}。${rest}）` : `雨なし（予測は ${until}）`;
-  }
-  const at = msOf(now) + rain.start * 60_000;
-  const next = tomorrow(at);
-  const d = jst(at);
-  if (rain.x.f.kind !== "hourly") return `${next}${clockOf(now, rain.start)}ごろ雨`;
-  return d.getUTCMinutes() === 0 ? `${next}${d.getUTCHours()}時台に雨` : `${next}${clockOf(now, rain.start)}〜${clockOf(now, rain.x.f.m)}に雨`;
-}
 
 // ---- 言葉と時刻 ------------------------------------------------------------------------------------
-const jst = (ms: number) => new Date(ms + 9 * 3_600_000);
-/** 「今」（UTC の名前）から m 分の時刻を「15:05」に。 */
-export const clockOf = (now: string, m: number) => {
-  const d = jst(msOf(now) + m * 60_000);
-  return `${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
-};
-export const clockOfName = (t: string) => {
-  const d = jst(msOf(t));
-  return `${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
-};
+export const clockOfName = (t: string) => clockOf(t, 0);
 export const frameLabel = (now: string, f: Pick<RainFrame, "m" | "kind">) =>
   f.kind === "hourly" ? `${clockOf(now, f.m - 60)}〜${clockOf(now, f.m)}` : clockOf(now, f.m);
 const span = (min: number) => {
@@ -266,10 +137,6 @@ export function relLabel(f: Pick<RainFrame, "m" | "kind">): string {
   }
   return f.m === 0 ? "今" : f.m < 0 ? `${span(-f.m)}前` : `${span(f.m)}後`;
 }
-export const levelLabel = (l: number) => (l < 0 ? "なし" : RAIN_LEVELS[l].label);
-/** 強さの段の呼び方（気象庁の「雨の強さと降り方」：10〜20 やや強い、20〜30 強い、30〜50 激しい、50〜80 非常に激しい、80以上 猛烈な）。 */
-export const strengthOf = (l: number) =>
-  l >= 7 ? "猛烈な雨" : l >= 6 ? "非常に激しい雨" : l >= 5 ? "激しい雨" : l >= 4 ? "強い雨" : l >= 3 ? "やや強い雨" : l >= 1 ? "雨" : "弱い雨";
 
 /** 再生の速さ（1こまを出す時間、ミリ秒）：5分＝0.3秒、1時間＝1.2秒。1時間ごとは時間が3倍速く進む。 */
 export const STEP_MS = { five: 300, hour: 1200 };

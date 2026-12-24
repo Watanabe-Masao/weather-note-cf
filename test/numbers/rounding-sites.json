@@ -1870,7 +1870,7 @@
   "n": 1,
   "why": "経過の分"
  },
- "src/ui/rainNow/RainNowBoard.tsx#aheadItems:Math.floor": {
+ "shared/claims/rainRadar.ts#rainAheadOf:Math.floor": {
   "kind": "time",
   "n": 1,
   "why": "一覧の時刻からの経過の分（「◯分後」を今の時計から数える）"

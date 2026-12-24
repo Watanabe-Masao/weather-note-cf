@@ -1,8 +1,8 @@
 // #551（11/29）：まとめの雨の行の横のチップ「雨雲レーダー：…」の言葉。行（1 時間ごとの予報）と出どころを分け、
 // レーダーの言葉はチップだけで言う。読めていない・取れなかったを「雨なし」と言わない。
 import { describe, expect, it } from "vitest";
-import { frameKey, type Level, radarBrief } from "../../src/ui/rainNow/rainNowData";
-import type { RainFrame } from "../../shared/rainNow";
+import { frameKey, type Level, type RainFrame } from "../../shared/rainNow";
+import { radarBrief } from "../support/rainText";
 
 // 「今」＝ 2026-11-27 23:15 JST（14:15 UTC）
 const NOW = "20261127141500";
@@ -38,19 +38,19 @@ describe("雨雲レーダーのチップの言葉", () => {
   });
   it("RN-06：「あす」は見ている時計の日で決める（23:55 の一覧を 0:05 に見たら、0:10 の雨は「あす」でない）", () => {
     const now = "20261127145500";
-    expect(radarBrief(now, frames, hours, all(-1, { 15: 0 }), Date.UTC(2026, 10, 27, 15, 5))).toBe("0:10ごろ雨");
+    expect(radarBrief(now, frames, hours, all(-1, { 15: 0 }), Date.UTC(2026, 10, 27, 15, 5))).toBe("0:10ごろ雨の見込み");
   });
   it("RN-06：1 時間のこまの始まりが正時でなければ「◯時台」と言わず、その 1 時間を言う（1:05〜2:05 を「1時台」と言わない）", () => {
     const h = [f(110, "hourly"), f(170, "hourly")];
     const m = new Map<string, Level>([...frames.map((x) => [frameKey(x), -1] as const), [frameKey(h[0]), -1] as const, [frameKey(h[1]), 0] as const]);
-    expect(radarBrief(NOW, frames, h, m, NOW_MS)).toBe("あす 1:05〜2:05に雨");
+    expect(radarBrief(NOW, frames, h, m, NOW_MS)).toBe("あす 1:05〜2:05に雨の見込み");
   });
   it("23時台に 0:00 ごろから雨なら「あす 0:00ごろ雨」", () => {
-    expect(radarBrief(NOW, frames, hours, all(-1, { 45: 0, 50: 0 }), NOW_MS)).toBe("あす 0:00ごろ雨");
+    expect(radarBrief(NOW, frames, hours, all(-1, { 45: 0, 50: 0 }), NOW_MS)).toBe("あす 0:00ごろ雨の見込み");
   });
   it("いま降っていれば「いま雨」、今後の雨だけなら「H時台に雨」（1時間の始まり、日をまたげば「あす」）", () => {
     expect(radarBrief(NOW, frames, hours, all(-1, { 0: 1 }), NOW_MS)).toBe("いま雨");
-    expect(radarBrief(NOW, frames, hours, all(-1, {}, { 165: 0 }), NOW_MS)).toBe("あす 1時台に雨");
+    expect(radarBrief(NOW, frames, hours, all(-1, {}, { 165: 0 }), NOW_MS)).toBe("あす 1時台に雨の見込み");
   });
   // 12/16 外部の点検 B08：雨なしは、予測のある所まで（届いたこまの終わり、23:15 から 225 分＝あす 3:00）と言う。その先を雨なしとしない。
   it("どのこまも雨なしなら「◯時まで雨なし」、一部が読めなければそう添える、全部読めなければ「取れず」", () => {

@@ -93,6 +93,11 @@ export interface RainNowResponse {
 /** UTC の名前（yyyyMMddHHmmss）を ms に。 */
 export const msOf = (t: string) =>
   Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(8, 10), +t.slice(10, 12), +t.slice(12, 14));
+/** 「今」（UTC の名前）から m 分の時刻を、日本時間の「15:05」に。 */
+export const clockOf = (now: string, m: number) => {
+  const d = new Date(msOf(now) + m * 60_000 + 9 * 3_600_000);
+  return `${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+};
 const minutesBetween = (a: string, b: string) => Math.round((msOf(b) - msOf(a)) / 60_000);
 const onHour = (t: string) => t.slice(10, 14) === "0000";
 
@@ -211,6 +216,10 @@ export function levelOfPixel(r: number, g: number, b: number, a: number): number
   });
   return dist <= 40 * 40 ? best : null;
 }
+
+/** 地点の段：-1＝雨なし、0〜7＝段、"unread"＝色が読めない、"missing"＝取れなかった。 */
+export type Level = number | "unread" | "missing";
+export const frameKey = (f: RainFrame) => `${f.product}/${f.basetime}/${f.member}/${f.validtime}`;
 
 /** 地点がタイルのどの画素か（段階 z、256px）。 */
 export function pixelOf(lat: number, lon: number, z: number): { x: number; y: number; px: number; py: number } {

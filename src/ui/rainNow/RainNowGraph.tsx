@@ -3,9 +3,8 @@
 // 「今」の線・予測の網かけ・選んだ時刻は上下を通して1本、時刻の目盛りは下に1組。データの無い所は「データなし」（「なし」だと雨なしに読める。12/16）、
 // 取れなかった所は破線の枠（下の段は「×」も）、雨なしは空白、予測は灰の網かけ。
 import { useRef, type PointerEvent as RPE } from "react";
-import { levelHex, type RainFrame } from "../../../shared/rainNow";
+import { clockOf, frameKey, type Level, levelHex, type RainFrame } from "../../../shared/rainNow";
 import { ForecastHatch } from "../kit";
-import { clockOf, frameKey, type Level } from "./rainNowData";
 
 const W = 330;
 const PAD_L = 26;

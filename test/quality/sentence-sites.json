@@ -1,6 +1,6 @@
 {
  "about": "文の登録の見張り（test/quality/sentences.test.ts）。数と単位（単位の表 src/design/format.ts DIGITS の単位、と単位が変数の形）を文に埋める所のうち、まだ登録していない所。area は どこに出る文か、when は いつ登録するか。増やさない（max）。登録したら一覧から外し、max も下げる。",
- "max": 55,
+ "max": 54,
  "sites": {
   "shared/forecastChanges.ts": {
    "area": "画面の文",
@@ -241,11 +241,6 @@
    "area": "画面の文",
    "when": "段3 の中（その文を作る所を主張へ移すとき、移す PR で登録する）",
    "why": "雨と冷え込みの条件の文"
-  },
-  "src/ui/rainNow/RainNowBoard.tsx": {
-   "area": "画面の文",
-   "when": "段3 の中（その文を作る所を主張へ移すとき、移す PR で登録する）",
-   "why": "雨雲の今の強さ（mm/h）"
   },
   "src/ui/rainNow/rainNowData.ts": {
    "area": "文でない",
