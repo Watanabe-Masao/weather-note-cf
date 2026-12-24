@@ -194,7 +194,7 @@ const KEYS: Readonly<Record<string, Readonly<Record<string, (f: string) => boole
   "shared/said.ts": { say: (f) => is(f, "words"), sayNumber: (f) => is(f, "words"), sayDate: (f) => is(f, "words"), sayForm: (f) => f === WORD_LEDGER, nameFor: (f) => f === "shared/names.ts" || f === "shared/wordNames.ts", heard: (f) => f === RECEIVER, readSaid: (f) => f === "worker/src/deliver.ts" || f === WORD_LEDGER || f === SAID_TEXT || f === "worker/src/cardDoor.ts" },
   "shared/stated.ts": { stated: (f) => is(f, "state"), readState: (f) => is(f, "words", "weight"), keep: (f) => is(f, "state"), keptText: (f) => f === "worker/src/typhoonNotify.ts" },
   "shared/weighed.ts": { weighed: (f) => is(f, "weight"), readWeighed: (f) => is(f, "words") },
-  "shared/plotted.ts": { plotted: (f) => is(f, "state"), heardPlotted: (f) => f === RECEIVER, readPlotted: (f) => f === "worker/src/cardDoor.ts" || f === "src/ui/todayAnswer/RunCard.tsx" },
+  "shared/plotted.ts": { plotted: (f) => is(f, "state"), heardPlotted: (f) => f === RECEIVER, readPlotted: (f) => f === "worker/src/cardDoor.ts" || ["src/ui/todayAnswer/RunCard.tsx", "src/ui/todayAnswer/PairCards.tsx"].includes(f) },
   "shared/names.ts": { stationNameOf: () => true, sunBandNameOf: () => true },
   "shared/wordNames.ts": { usualNameOf: () => true, dayKindNameOf: () => true, seasonNameOf: () => true },
   "worker/src/payload.ts": { sealPayload: (f) => f === "worker/src/deliver.ts", payloadJson: (f) => f === "worker/src/webpush.ts" },
@@ -218,6 +218,7 @@ const SEALED_SCREEN = /\b(Said|SaidCard|Plotted)\b/;
 /** 選ばれなくてもいつも出す答えの言葉と、それを読んでよい所（札の台帳 TODAY_CARDS に載らない物）。1 つの言葉に入口は 1 つ。 */
 export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/ahead.ts": "src/aheadAnswer.ts", // この先 3 日
+  "shared/words/todayPair.ts": "src/todayAnswer.ts", // 今日の答え
 };
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
 const inNotice = (v: Visit) => v.up.some((u) => (u.type === "TaggedTemplateExpression" && nameOf(u.tag) === "say") || (u.type === "Property" && /^(title|body|main|more)$/.test(nameOf(u.key))) || (u.type === "CallExpression" && /^(sendToUser|sendPush|cardReply|\w*(Notice|Words))$/.test(lastName(u.callee) || nameOf(u.callee))));

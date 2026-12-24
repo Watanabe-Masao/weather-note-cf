@@ -9,10 +9,9 @@ import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { overlayObserved } from "../../src/data/observed";
 import { num } from "../../src/design/format";
-import { todayAnswer } from "../../src/todayAnswer";
 import { curveWindow, SEASON_PAST_DAYS, SeasonTile, seasonCardOf, seasonPastOf } from "../../src/ui/todayAnswer/seasonCard";
-import { answerTile, tileValue } from "../../src/ui/todayAnswer/tiles";
 import { day, STATION } from "../support/stage2Examples";
+import { todayText } from "../support/todayText";
 
 const T = "2026-12-19";
 const normals = {
@@ -116,9 +115,9 @@ describe("季節の中の最高気温の札", () => {
   it("今日のページの最高の札と同じ行・同じ値（STP-09・T-ST16）：予報・途中の観測・確定", () => {
     const b = day(addDays(T, -364), "actual", 14, 6, 0);
     for (const row of [day(T, "forecast", 18, 8, 0), soFar(18.4), day(T, "actual", 18.6, 8, 0)]) {
-      const ans = todayAnswer(T, STATION, { row, state: "ready" }, { row: b, state: "ready" }, null);
-      const t = ans.lines.map(answerTile).find((x) => x?.key === "max")!;
-      expect(tileValue(t, num(b.max))).toBeCloseTo(card(row)!.c.v, 6);
+      const max = todayText(T, { row, state: "ready" }, { row: b, state: "ready" }).cards.find((x) => x.item === "max")!;
+      expect(max.dots).toEqual([card(row)!.c.v, b.max]);
+      expect(max.value).toBe(card(row)!.c.v.toFixed(1));
     }
   });
   it("切り替え（STP-01・STP-09）：予報 → 暖かい側の途中の観測は「ここまでの」→ 確定は「今日の」、寒い側の途中の観測は出ない", () => {

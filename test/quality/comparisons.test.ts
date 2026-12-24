@@ -370,7 +370,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
   {
     name: "今日の答え（src/todayAnswer.ts・src/ui/today/TodayBoard.tsx、段3 の 1 つ目）",
     reads: "今日と前年の同じ日付の最高・最低・雨（項目ごとの 1 文）",
-    files: ["src/todayAnswer.ts", "src/ui/today/TodayBoard.tsx"],
+    files: ["src/todayAnswer.ts", "shared/claims/todayPair.ts", "shared/words/todayPair.ts", "src/ui/today/TodayBoard.tsx"],
     scenes: () => ({
       soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: answerLines(soFarStore(c.pm, HOURS, SO_FAR, true)) })), ...restScenes((st) => answerLines(st), true, true)],
       // ↑ 短い形（true）：最初の画面は結論と、向きがまだ決まらないときの短い言葉だけ。このあとの予報の値は奥の 1 文に（rd-25、12/18 渡辺さん「勧めで」）。

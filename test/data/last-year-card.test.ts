@@ -10,10 +10,9 @@ import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../../src/data/store";
 import { fakeStore } from "../support/store";
 import { num } from "../../src/design/format";
-import { todayAnswer } from "../../src/todayAnswer";
 import { LastYearTile, lastYearCardOf } from "../../src/ui/todayAnswer/lastYearCard";
-import { answerTile, tileValue } from "../../src/ui/todayAnswer/tiles";
 import { day, STATION } from "../support/stage2Examples";
+import { todayText } from "../support/todayText";
 
 const T = "2026-12-19";
 const FETCHED = Date.parse("2026-12-19T00:00:00Z");
@@ -78,9 +77,9 @@ describe("去年のこの時期と比べる札", () => {
   it("今日のページの最高の札と同じ行・同じ値：予報・確定", () => {
     const b = day(addDays(T, -364), "actual", 14, 6, 0);
     for (const row of [day(T, "forecast", 16, 8, 0), day(T, "actual", 11.5, 4, 0)]) {
-      const ans = todayAnswer(T, STATION, { row, state: "ready" }, { row: b, state: "ready" }, null);
-      const t = ans.lines.map(answerTile).find((x) => x?.key === "max")!;
-      expect(tileValue(t, num(b.max))).toBeCloseTo(card(row)!.c.v, 6);
+      const max = todayText(T, { row, state: "ready" }, { row: b, state: "ready" }).cards.find((x) => x.item === "max")!;
+      expect(max.dots).toEqual([card(row)!.c.v, b.max]);
+      expect(max.value).toBe(card(row)!.c.v.toFixed(1));
     }
   });
 });
