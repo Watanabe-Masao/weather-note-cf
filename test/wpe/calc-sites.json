@@ -3,10 +3,6 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/airVerdict.ts#latestMeasuredHour:Math.max": {
-    "n": 1,
-    "cls": "weather"
-  },
   "src/bandRow.ts#bandDayOf:Math.max": {
     "n": 1,
     "cls": "weather",

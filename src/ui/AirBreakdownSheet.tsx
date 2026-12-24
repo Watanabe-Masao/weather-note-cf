@@ -11,6 +11,7 @@ import type { AirResponse, MeasuredResponse } from "../../shared/airQuality";
 import { USUAL_WORDS, usualLevel } from "../../shared/airUsual";
 import { Button, Slider } from "./kit";
 import { ModalSheet } from "./ModalSheet";
+import { SaidText } from "./SaidText";
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 const lvClass = (lv: number | null) => (lv == null ? "nu" : lv < 0 ? "na" : `l${lv}`);
@@ -161,7 +162,7 @@ export function AirBreakdownSheet({
               </small>
             </h3>
             {measShown.length ? <Rows rows={measShown} sel={sel} onPick={setSel} /> : null}
-            {meas && !hasMeas && <p className="aq-note">介良局の実測：{measuredMissing(date, measured!.newestOut)}</p>}
+            {meas && !hasMeas && <p className="aq-note">介良局の実測：<SaidText said={measuredMissing(date, measured!.newestOut)} /></p>}
           </>
         )}
         <div className="ahm-block ahm-axis" aria-hidden="true">

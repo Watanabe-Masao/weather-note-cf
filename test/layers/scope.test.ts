@@ -34,10 +34,11 @@ describe("層の決まりの範囲は、画面の一覧と合っている", () =
     const open = reachFrom(g, PAGES.find((p) => p.area === "target")!.entries, new Set());
     expect(Object.keys(SEAMS).filter((f) => !open.has(f))).toEqual([]);
   });
-  it("言葉の層で画面に出る物は、どれも対象に入る", () => {
+  // 12/24 から、ほかの画面（いずれ移行する例外）の文も言葉の層へ移している。対象外の画面の文は入れない。
+  it("言葉の層で画面に出る物は、どれも対象か、いずれ移行する画面に入る", () => {
     const words = g.files.filter((f) => f.startsWith("shared/words/"));
     expect(words.filter((f) => scope.areaOf(f) === "target").length).toBeGreaterThan(5);
-    expect(words.filter((f) => ![null, "target"].includes(scope.areaOf(f)))).toEqual([]);
+    expect(words.filter((f) => ![null, "target", "later"].includes(scope.areaOf(f)))).toEqual([]);
   });
 });
 

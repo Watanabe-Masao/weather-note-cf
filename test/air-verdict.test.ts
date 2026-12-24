@@ -1,6 +1,7 @@
 // 空気のひとこと（src/airVerdict.ts、11/25）：ふだんより多い時間・見通し 5km 未満だけを拾う。そろわなければ「違いは無い」と言わない。
 import { describe, expect, it } from "vitest";
-import { airVerdict, hourSpans } from "../src/airVerdict";
+import { hourSpansOf } from "../shared/claims/airSummary";
+import { verdictText as airVerdict } from "./support/airText";
 import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import type { WeatherRow } from "../shared/types";
 
@@ -17,8 +18,9 @@ const vis = (f: (n: number) => number, type: "actual" | "forecast" = "actual"): 
 
 describe("空気のひとこと（1日の値で「ふだんより多い日」、11/25）", () => {
   it("spans of hours", () => {
-    expect(hourSpans([13, 14, 15, 9])).toBe("9時・13〜15時");
-    expect(hourSpans([8, 9], "時台")).toBe("8〜9時台");
+    expect(hourSpansOf([13, 14, 15, 9, 13])).toEqual([{ from: 9, to: null }, { from: 13, to: 15 }]);
+    expect(hourSpansOf([])).toEqual([]);
+    expect(airVerdict(null, null, vis((n) => ([13, 14, 15, 9].includes(n) ? 3 : 20))).facts[0]!.text).toBe("見通しが 5km 未満（9時・13〜15時）");
   });
   it("黄砂：日最大が日最大の目安を超えた日だけ、1時間の目安を超えた時間を添える（CAMS）", () => {
     const v = airVerdict({ hours: hours((h) => ({ dust: h >= 13 && h <= 15 ? 8 : 1 })), usual }, null, null);

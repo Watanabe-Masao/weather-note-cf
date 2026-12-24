@@ -406,7 +406,7 @@
     {
       "id": "P1c-2a",
       "kind": "基準との比べを丸めずにする（見せる桁と言葉が食い違う）",
-      "file": "src/airSummary.ts",
+      "file": "shared/claims/airSummary.ts",
       "from": "export const overShown = (v: number, limit: number, digits = 0) => roundJma(v, digits) > limit;",
       "to": "export const overShown = (v: number, limit: number, digits = 0) => v > limit;",
       "tests": [
