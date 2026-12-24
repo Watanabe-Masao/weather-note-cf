@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import { overlayObserved } from "../../src/data/observed";
 import { DATA } from "../../src/design/tokens";
+import { accName } from "../support/accName";
 import { renderPart } from "../support/renderPart";
 import { day, STATION } from "../support/stage2Examples";
 import { FIXED, storeWith } from "../support/store";
@@ -35,7 +36,7 @@ const read = (item: string) =>
       const c = r.getAttribute("stroke");
       return `${right ? "右" : "左"}${c === DATA.hot ? "hot" : c === DATA.cold ? "cold" : c}`;
     });
-    return `${(svg?.getAttribute("aria-label") ?? "（差の棒が無い）").split("、").join("\n")}\n${sides.join(" ")}`;
+    return `${(accName(svg) ?? "（差の棒が無い）").split("、").join("\n")}\n${sides.join(" ")}`;
   });
 
 describe("最低・平均の差の棒（案A）", () => {
@@ -68,7 +69,7 @@ describe("最低・平均の差の棒（案A）", () => {
     const st = storeWith(FIXED, { ...rows, [TODAY]: overlayObserved(fc, [hr(3, 2.0), hr(9, 10), hr(13, 14)])! });
     const store = new Proxy(st as object, { get: (o, k: string) => (k === "rawDay" ? (_s: string, d: string) => ({ state: "ready", rec: { row: d === TODAY ? fc : (rows[d] ?? null) }, liveAt: null }) : k === "officialDay" ? () => null : (o as Record<string, unknown>)[k]) });
     const t = renderPart(DayGlance as never, { store, station: STATION, date: TODAY, today: TODAY, kind: "週間" } as never, pick("最低"), (b) =>
-      (b.querySelector(".nb svg")?.getAttribute("aria-label") ?? "（差の棒が無い）").split("、").filter((x) => x.startsWith("明日") || x.startsWith("今日")).join("｜"),
+      (accName(b.querySelector(".nb svg")) ?? "（差の棒が無い）").split("、").filter((x) => x.startsWith("明日") || x.startsWith("今日")).join("｜"),
     );
     // 先に明日の差だけを見る（落ちたときの知らせに、その言葉がそのまま出るように）。
     expect(t.split("｜")[1]?.split(" ").at(-2) + " " + t.split("｜")[1]?.split(" ").at(-1)).toBe("今日の予報より 1.5℃高い");
