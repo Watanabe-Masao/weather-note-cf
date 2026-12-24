@@ -2,9 +2,9 @@
 // 答えは 2 行：観測の部品（数だけ大きく）と、予報の部品。図は続いた日の全部（塗りの点と実線）と、この先の予報（白抜きの点と点線）。
 import { useId } from "react";
 import type { SaidCard } from "../../../shared/cardWire";
-import { addDays } from "../../../shared/dates";
 import { formatNumber } from "../../../shared/numbers";
 import { type Plotted, readPlotted } from "../../../shared/plotted";
+import { plotDaySaid, plotHowSaid, runSourceSaid } from "../../../shared/words/plotDay";
 import { FIGURE } from "../../design/figure";
 import { DATA, lineLook } from "../../design/tokens";
 import { FactCard } from "../figures/FactCard";
@@ -19,8 +19,6 @@ const f1 = (v: number) => formatNumber(v, 1);
 const MIN_SPAN = 5;
 /** 1 日の列がこれより狭い（続きの長い日・細い画面）と、数と日の字が隣と重なるので、字を間引く。点と線は間引かない。 */
 const NARROW = 32;
-/** 図の下の字：昨日・今日・明日と、それより前は月/日。 */
-const nameOf = (date: string, today: string) => (date === today ? "今日" : date === addDays(today, -1) ? "昨日" : date === addDays(today, 1) ? "明日" : `${+date.slice(5, 7)}/${+date.slice(8, 10)}`);
 
 export function RunFlow({ figure, color, label }: { figure: Plotted; color: string; label: string }) {
   const area = useId();
@@ -82,13 +80,15 @@ export function RunFlow({ figure, color, label }: { figure: Plotted; color: stri
               const apart = narrow && i >= now && dates.length > now + 1;
               const tx = g.x0 + step * (i + 0.5) + (apart ? (i === now ? 10 : -8) : 0);
               const first = points.find((p) => p.date === d)!;
-              const sub = first.how === "forecast" ? "予報" : first.upTo != null ? `〜${first.upTo}時` : null;
+              const sub = plotHowSaid(first.how, first.upTo);
               return (
                 <text key={d} y={H - 17} textAnchor={apart ? (i === now ? "end" : "start") : "middle"} className="chart-tick">
-                  <tspan x={tx}>{nameOf(d, day)}</tspan>
+                  <tspan x={tx}>
+                    <SaidText said={plotDaySaid(d, day)} />
+                  </tspan>
                   {sub && (
                     <tspan x={tx} dy={14}>
-                      {sub}
+                      <SaidText said={sub} />
                     </tspan>
                   )}
                 </text>
@@ -108,7 +108,11 @@ export function RunTile({ card }: { card: SaidCard }) {
         wide
         tone={DATA.hot}
         label="最高気温"
-        tag={<span className="nw-src">{card.more.length ? "観測と予報" : "観測"}</span>}
+        tag={
+          <span className="nw-src">
+            <SaidText said={runSourceSaid(card.more.length > 0)} />
+          </span>
+        }
         answer={
           <span className="nw-run-say">
             <span className="nw-say">

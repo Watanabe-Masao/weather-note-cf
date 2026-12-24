@@ -6,7 +6,8 @@
 // 図の 3 点は、流れの言葉が読んだのと同じ比べの見せる値（nearView）から。
 import { todayMaxHeld } from "../../../shared/claims/todayMaxHeld";
 import { addDays } from "../../../shared/dates";
-import { MAX_FLOW_BY_ID, MAX_FLOW_IDS } from "../../../shared/words/maxFlow";
+import type { Said } from "../../../shared/said";
+import { MAX_FLOW_BY_ID, MAX_FLOW_IDS, maxSourceSaid } from "../../../shared/words/maxFlow";
 import { MAX_NEAR_BY_ID } from "../../../shared/words/maxNear";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
 import { maxPairsOf, nearView } from "../../../shared/x1/near";
@@ -22,6 +23,8 @@ export interface MaxCard {
   say: string;
   /** 流れの言葉が成り立ったときだけ、昨日・今日・明日の 3 点。 */
   points: FlowPoint[] | null;
+  /** 出どころの印。 */
+  source: Said;
   /** 根拠の行（2 日ずつの言葉）。 */
   basis: string[];
 }
@@ -51,5 +54,5 @@ export function maxCardOf(store: WeatherStore, station: string, today: string, n
       { name: "明日 予報", v: a.partnerValue?.v ?? null, known: false },
     ];
   }
-  return { say, points, basis };
+  return { say, points, basis, source: maxSourceSaid(points ? "flow" : "lines") };
 }

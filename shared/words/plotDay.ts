@@ -1,0 +1,18 @@
+// 図の下の日の字（最高気温の続きの札の図、src/ui/todayAnswer/RunCard.tsx）と、その札の出どころの印。
+// 日・観測か予報か・何時までの観測かは、Worker の状態の側が決めた点（shared/plotted.ts）のまま。ここは字にするだけ。
+import { addDays } from "../dates";
+import { type Said, say } from "../said";
+
+/** 昨日・今日・明日と、それより前は月/日。 */
+export const plotDaySaid = (date: string, today: string): Said => {
+  if (date === today) return say`今日`;
+  if (date === addDays(today, -1)) return say`昨日`;
+  return date === addDays(today, 1) ? say`明日` : say`${+date.slice(5, 7)}/${+date.slice(8, 10)}`;
+};
+/** 日の字の下：予報の日は「予報」、今日ここまでの観測は「〜17時」、締めた日は無し。 */
+export const plotHowSaid = (how: "observed" | "forecast", upTo?: number): Said | null => {
+  if (how === "forecast") return say`予報`;
+  return upTo === undefined ? null : say`〜${upTo}時`;
+};
+/** 札の印：この先の予報も言う日は「観測と予報」。 */
+export const runSourceSaid = (ahead: boolean): Said => (ahead ? say`観測と予報` : say`観測`);

@@ -10,7 +10,7 @@
 // 今日と明日が同じ予報の量で幅なしなのは X1 の combine が確かめるので、条件を重ねない（重ねると外しても落ちない条件になる）。
 // 「同じ」の日は流れの言葉を持たない（明日と今日の言葉 maxNear が言う）。
 import { addDays } from "../dates";
-import { type Said, sayNumber, type Slot } from "../said";
+import { type Said, say, sayNumber, type Slot } from "../said";
 import type { MaxFlowFacts, MaxFlowState } from "../x1/state";
 import type { OnDay, Stated } from "../stated";
 import { type Condition, type FormKey, sayState, type WordRule } from "./rule";
@@ -68,6 +68,9 @@ export const MAX_FLOW: readonly WordRule<MaxFlowInput>[] = [
 ];
 export const MAX_FLOW_BY_ID: ReadonlyMap<string, WordRule<MaxFlowInput>> = new Map(MAX_FLOW.map((r) => [r.id, r]));
 export const MAX_FLOW_IDS = MAX_FLOW.map((r) => r.id);
+
+/** 最高の札の出どころの印：流れを言う札は観測と予報の 3 点の図、ほかは観測か予報の行の並び。 */
+export const maxSourceSaid = (card: "flow" | "lines"): Said => (card === "flow" ? say`観測と予報` : say`観測・予報`);
 
 /** Worker の札の文：昨日から明日への最高気温の流れ。 */
 export const maxFlowSaid = (s: Stated<OnDay<MaxFlowInput>>): Said | null => sayState(MAX_FLOW_IDS, MAX_FLOW_BY_ID, s);
