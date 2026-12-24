@@ -9,7 +9,7 @@ import { usualLightOf } from "../light";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { addDays, jstToday } from "../../shared/dates";
 import { dayTone } from "../../shared/holidays";
-import { type ChartMetric, type ChartSeries, extremeNote, graphSeries } from "../chartMetrics";
+import { type ChartMetric, extremeNote, graphSeries } from "../chartMetrics";
 import { barLook, barPath, DATA, lineLook, RADIUS, SHAPE } from "../design/tokens";
 import { Button, Chip, ForecastHatch, GraphReadout, GuideLines, BarSample, InfoNote, LineSample, RangeSample, Segmented } from "./kit";
 import type { WeatherStore } from "../data/store";
@@ -21,10 +21,11 @@ import { BetaContext } from "../beta/settings";
 import { baselineOf, useBaselineHistory } from "../beta/useBaseline";
 import { useDrumPan } from "./useDrumPan";
 import { PartsWeather } from "./PartsWeather";
-import { dayScope, diffSentence, isSoFarItem, partnerDay, soFarName } from "../dayDiff";
+import { dayScope, diffSentence, partnerDay } from "../dayDiff";
 import { atLeastCapOf, tableCells } from "./chartDiff";
 import type { Said } from "../../shared/said";
 import { signedDiffText } from "./DiffText";
+import { rowNameOf } from "./RowName";
 import { SaidText } from "./SaidText";
 import { comparable } from "../../shared/availability";
 import { todayAnswerSays } from "../todayAnswer";
@@ -353,13 +354,6 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
   const shownPartner = partner(shownDay);
   // 観測の方法が違う日どうし（高知の視程は 2020-02-03 に目視から自動に。当日は混ざる）：表と1文は差を言わない（12/4 19:51 渡辺さん）。
   const apart = !!shownPartner && !comparable(metric.id, shownDay, shownPartner);
-  // 表の行の名前：今日ここまでの値なら範囲を付ける（K4-01）。
-  const rowName = (s: ChartSeries) => {
-    if (!isSoFarItem(s.key)) return s.label;
-    const today = jstToday();
-    const said = soFarName(dayScope(store?.getDay(station, shownDay).row, station, s.key, { a: null, b: null, digits: 1, day: shownDay, today, rest: null }), s.key);
-    return said ? <SaidText said={said} /> : s.label;
-  };
   // 時間から出す日の最高・最低（気圧・視程）の添え書き（12/4 16:30 渡辺さん、chartMetrics の extremeNote）：今日は観測が
   // そろうまで空のまま理由を 1 行、20〜23 時間の観測から出した値には「観測できた範囲」。
   const obsNotes = (() => {
@@ -427,7 +421,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
             const d = digitsOf(s.unit ?? metric.unit);
             return {
               key: s.key,
-              label: s.key === "feel" ? (feel.sun ? "肌感（日なた）" : "肌感（日かげ）") : rowName(s),
+              label: s.key === "feel" ? (feel.sun ? "肌感（日なた）" : "肌感（日かげ）") : rowNameOf(store, station, shownDay, s),
               color: COLORS[s.tone],
               // 肌感 is an index, not a temperature (D18): no ℃ on its row.
               ...(s.key === "feel" ? { unit: "" } : {}),
