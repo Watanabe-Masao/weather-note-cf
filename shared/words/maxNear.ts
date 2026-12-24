@@ -22,10 +22,10 @@ type Pair = "todayVsYesterday" | "tomorrowVsToday" | "pastPair";
 const yes = (b: boolean): Verdict => (b ? "satisfied" : "violated");
 
 /** 組ごとの条件：両側の日と基準日の関係と、言い方（知り方と量の組）。 */
-const PAIR: Record<Pair, { later: number; earlier: number; form: FormKey }> = {
-  todayVsYesterday: { later: 0, earlier: -1, form: "soFar" },
-  tomorrowVsToday: { later: 1, earlier: 0, form: "forecast" },
-  pastPair: { later: -1, earlier: -2, form: "observed" },
+const PAIR: Record<Pair, { on: (q: MaxNearInput["q"], base: string) => boolean; form: FormKey }> = {
+  todayVsYesterday: { on: (q, base) => q.later === base && q.earlier === addDays(base, -1), form: "soFar" },
+  tomorrowVsToday: { on: (q, base) => q.later === addDays(base, 1) && q.earlier === base, form: "forecast" },
+  pastPair: { on: (q, base) => q.later === addDays(base, -1) && q.earlier === addDays(base, -2), form: "observed" },
 };
 
 // 比べが成り立たないときは、差の主張の値が unknown で答えが無いので、向きの条件（dir）が不明にする。比べの成立だけの条件は重ねない
@@ -35,7 +35,7 @@ const common = (p: Pair): Condition<MaxNearInput>[] => [
     id: "days.base",
     says: "後の日・前の日と基準日の関係が組のとおり（今日と昨日・明日と今日・昨日と一昨日）",
     risks: ["K06", "K07"],
-    evaluate: (i, c) => yes(i.q.later === addDays(c.baseDate, PAIR[p].later) && i.q.earlier === addDays(c.baseDate, PAIR[p].earlier)),
+    evaluate: (i, c) => yes(PAIR[p].on(i.q, c.baseDate)),
   },
 ];
 // R4-02（12/18 外部レビュー）：「X℃ 高い・低い」は差が確定のときだけ。下限・上限の差でも向きは「>」「<」になる（x1/claim.ts directionOf）ので、

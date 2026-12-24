@@ -96,7 +96,7 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
               wide
               tone={DATA.hot}
               label="最高気温"
-              tag={<span className="nw-src">{max.points ? "観測と予報" : "観測・予報"}</span>}
+              tag={<span className="nw-src"><SaidText said={max.source} /></span>}
               answer={<Say text={max.say} />}
               {...(max.points ? { figure: <WarmthFlow color={DATA.hot} label="昨日・今日・明日の最高気温" points={max.points} /> } : {})}
               {...(max.basis.length ? { basis: <Lines lines={max.basis} /> } : {})}
