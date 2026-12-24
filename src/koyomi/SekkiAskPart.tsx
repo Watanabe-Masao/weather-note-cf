@@ -4,7 +4,7 @@
 // 押すと答え。輪の上で太陽を動かして確かめるのは、その節気のあいだの暦のトップ。
 import { useContext, useMemo, useState } from "react";
 import { Button } from "../ui/kit";
-import { sekkiAskOf, termNow } from "./koyomiAsk";
+import { doorAskNote, sekkiAskOf, sentencesOf, termNow } from "./koyomiAsk";
 import { CALENDAR_YEARS, termsOfYear } from "./koyomiNow";
 import { KoyomiPlace } from "./koyomiPlace";
 
@@ -36,10 +36,14 @@ export function SekkiAskPart({ term, today }: { term: string; today: string }) {
       </h3>
       {open ? (
         <p className="koyomi-ask-a">
-          {ask.a}
+          {/* 一文ごとに行を送る（言葉の途中や、1 語だけの行で折らない） */}
+          {sentencesOf(ask.a).map((t) => (
+            <span key={t}>{t}</span>
+          ))}
           <small>
-            {placeName && ask.basis !== "pair" && `${placeName}で数えています。`}
-            {during ? "暦のトップの輪で、太陽を動かして確かめられます。" : `${term}のあいだは、暦のトップの輪で確かめられます。`}
+            {sentencesOf(doorAskNote(ask, term, placeName, during)).map((t) => (
+              <span key={t}>{t}</span>
+            ))}
           </small>
         </p>
       ) : (

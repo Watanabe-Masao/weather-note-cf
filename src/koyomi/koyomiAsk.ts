@@ -235,3 +235,13 @@ export function koyomiAskOf(today: string, w: Where, placeName: string): KoyomiA
   }
   return SPEED;
 }
+
+/** 扉の中の答えの下の小さな注（SekkiAskPart.tsx）。文はここに置き、組み立てのときに文節で区切る（phraseBreaks.ts）。 */
+export function doorAskNote(ask: KoyomiAsk, term: string, placeName: string, during: boolean): string {
+  const place = placeName && ask.basis !== "pair" ? `${placeName}で数えています。` : "";
+  return place + (during ? "暦のトップの輪で、太陽を動かして確かめられます。" : `${term}のあいだは、暦のトップの輪で確かめられます。`);
+}
+
+/** 一文ずつに分ける（句点と、そのあとの切れ目の印で区切る）。画面では一文ごとに、入らなければ次の行へ送る。 */
+export const sentencesOf = (text: string): string[] => text.split(/(?<=。\u{200B}?)(?!\u{200B})/u);
+
