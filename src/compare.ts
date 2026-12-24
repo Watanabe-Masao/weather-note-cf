@@ -1,9 +1,10 @@
 // Comparison dates and the arithmetic behind the date strips. Pure functions, tested in test/data/compare.test.ts.
 
 import { addDays, FIRST_DAY } from "../shared/dates";
+import type { CompareMode } from "../shared/facts";
 import { prevYearCompare } from "../shared/prevYear";
 
-export type CompareMode = "sameDate" | "sameWeekday" | "yesterday" | "lastWeek" | "nextWeek" | "custom";
+export type { CompareMode };
 
 /** 比べ方の名前（11/29 渡辺さん：お店でふだん使う言葉に。前は 前年同日・前年同曜日・前日・前週・翌週・カスタム）。 */
 export const COMPARE_MODES: { mode: CompareMode; label: string }[] = [
@@ -21,27 +22,6 @@ export function dayRole(target: string, today: string): string {
   if (target === addDays(today, 1)) return "明日";
   if (target === addDays(today, -1)) return "昨日";
   return "対象日";
-}
-
-/**
- * 差の 1 文で比べる相手の呼び方（11/29）：今日を基準にするときは「昨日・先週」、ほかの日を基準にするときは
- * 「1日前・1週前」。前年は「前年」。日付を選んだときは null（文では日付で言う）。
- */
-export function compareNoun(mode: CompareMode, target: string, today: string): string | null {
-  const now = target === today;
-  switch (mode) {
-    case "sameDate":
-    case "sameWeekday":
-      return "前年";
-    case "yesterday":
-      return now ? "昨日" : "1日前";
-    case "lastWeek":
-      return now ? "先週" : "1週前";
-    case "nextWeek":
-      return now ? "来週" : "1週後";
-    default:
-      return null;
-  }
 }
 
 const DAY_MS = 86_400_000;

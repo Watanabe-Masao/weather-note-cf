@@ -507,6 +507,14 @@
     "n": 1,
     "cls": "weather"
   },
+  "src/ui/todayAnswer/RunCard.tsx#RunFlow:Math.max": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/todayAnswer/RunCard.tsx#RunFlow:Math.min": {
+    "n": 1,
+    "cls": "draw"
+  },
   "src/ui/todayAnswer/nearCards.tsx#WarmthFlow:Math.max": {
     "n": 1,
     "cls": "draw"

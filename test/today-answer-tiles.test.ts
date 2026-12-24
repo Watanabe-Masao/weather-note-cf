@@ -1,181 +1,136 @@
-// 今日の答えの見た目（矢印の 3 枠、12/18 渡辺さん 案 B、src/ui/todayAnswer/tiles.ts）：枠は文の言い換えで、意味を変えない。
-// 文を作る所（todayAnswer・diffSentence・aheadAnswer）が出しうる形を全部作って、枠が文と同じことを言うかを見る：
-// 向き（高い・多い ↔ ↑、低い・少ない ↔ ↓、どちらも ↔ ＝）、数、見込みの有無、主語（今日ここまで）、添え書き、差を出せないわけ。
+// 今日の答えの札（矢印の 3 枠、12/18 渡辺さん 案 B）：札の部品（数・矢印・添え書き・図の点）と読み上げの 1 文が、同じことを言う。
+// どちらも 1 つの状態（shared/claims/todayPair.ts）から言葉の層（shared/words/todayPair.ts）が作る。前は、画面が日本語の文を読み取って作っていた（12/24 まで）。
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../shared/types";
-import { aheadAnswer, aheadPairs } from "../src/aheadAnswer";
-import { overlayObserved } from "../src/data/observed";
-import { todayAnswer } from "../src/todayAnswer";
-import { diffSentence } from "../src/ui/chartDiff";
-import { aheadDays, answerTile, headlineOf, pairLayout, tileValue } from "../src/ui/todayAnswer/tiles";
-import { day, STATION } from "./support/stage2Examples";
+import { digitsOf, UNIT } from "../src/design/format";
+import { day } from "./support/stage2Examples";
+import { todayText } from "./support/todayText";
 
 const T = "2026-11-10";
 const B = "2025-11-10";
+type V = number | null;
+type Kind = "forecast" | "actual" | "soFar" | "early";
 const ready = (row: WeatherRow | null) => ({ row, state: "ready" as const });
-
-/** 枠が文と同じことを言うか（外れた所を返す）。 */
-function agrees(say: string): string[] {
-  const t = answerTile(say);
-  if (!t) return [`枠にできない文：${say}`];
-  const out: string[] = [];
-  const all = [t.label, t.value, t.unit, t.sub, t.note ?? ""].join(" ");
-  if (!say.startsWith(t.label) && !say.includes(`の${t.label}を`)) out.push(`主語が文と違う：${t.label}／${say}`);
-  if (/今日ここまで/.test(say) !== /今日ここまで/.test(t.label)) out.push(`今日ここまでが枠で落ちた・増えた：${say}`);
-  if (/見込み/.test(say) !== /見込み/.test(all)) out.push(`見込みが枠で落ちた・増えた：${say}`);
-  const up = /より [\d.]+\S+ (高い|多い)/.test(say);
-  const down = /より [\d.]+\S+ (低い|少ない)/.test(say);
-  const same = /どちらも/.test(say);
-  if ((t.arrow === "↑") !== up || (t.arrow === "↓") !== down || (t.arrow === "＝") !== same) out.push(`向きが文と違う（${t.arrow || "なし"}）：${say}`);
-  const n = /(?:より|どちらも) ([\d.]+)/.exec(say)?.[1];
-  if (n ? t.value !== n : t.value !== "―") out.push(`数が文と違う（${t.value}）：${say}`);
-  const note = /（(.+)）$/.exec(say)?.[1];
-  if ((note ?? "") !== (t.note ?? "")) out.push(`添え書きが文と違う：${say}`);
-  if (/資料不足/.test(say) !== /資料不足/.test(all)) out.push(`資料不足が枠で落ちた：${say}`);
-  if (/締めの前/.test(say) !== /締めの前/.test(all)) out.push(`締めの前が枠で落ちた：${say}`);
-  if (/確認できず/.test(say) !== /確認できず/.test(all)) out.push(`確認できずが枠で落ちた：${say}`);
-  if (/出せません/.test(say) && t.arrow) out.push(`差を出せないのに矢印がある：${say}`);
-  return out;
+/** 今日の行。soFar は最高・最低が今日ここまでの観測、early は 0 時の締めの前の速報。 */
+function rowOf(kind: Kind, [max, min, rain]: readonly [V, V, V]): WeatherRow {
+  const row = day(T, kind === "forecast" || kind === "soFar" ? "forecast" : "actual", max as number, min as number, rain as number);
+  if (kind === "early") return { ...row, provider: "JMA-recent", quality: { max: "partial", min: "partial" } } as unknown as WeatherRow;
+  return kind === "soFar" ? ({ ...row, observed: { upTo: 12, max: { n: 12 }, min: { n: 5 } } } as unknown as WeatherRow) : row;
 }
+const partner = (v: readonly [V, V, V], quality?: object) => ({ ...day(B, "actual", v[0] as number, v[1] as number, v[2] as number), ...(quality ? { quality } : {}) }) as unknown as WeatherRow;
+/** 12 時まで観測、このあとは temp ℃ の予報（12 時に見る）。 */
+const hoursTo = (temp: number) => Array.from({ length: 24 }, (_, i) => ({ ...day(T, i < 12 ? "actual" : "forecast", 0, 0, 0), n: i + 1, temp: i < 12 ? 15 : temp }) as unknown as WeatherRow);
+const cardsOf = (kind: Kind, a: readonly [V, V, V], b: readonly [V, V, V], opt: { quality?: object; rest?: number } = {}) => todayText(T, ready(rowOf(kind, a)), ready(partner(b, opt.quality)), opt.rest === undefined ? {} : { hours: hoursTo(opt.rest) });
 
-describe("今日の答えの枠：文と同じことを言う", () => {
-  it("差の文が出しうる形（向き・同じ・見込み・添え書き・資料不足・確認できず）を全部、枠にでき、意味が同じ", () => {
-    const says: string[] = [];
-    for (const [label, unit] of [["最高", "℃"], ["最低", "℃"], ["降水", "mm"], ["今日ここまでの最高", "℃"], ["今日ここまでの降水", "mm"]] as const)
-      for (const [a, b] of [[20, 18.7], [15, 18.9], [0, 0], [3.5, 0], [null, 2], [2, null]] as const)
-        for (const future of [true, false])
-          for (const note of [undefined, "このあと上がることがある"])
-            for (const insufficient of [false, true]) {
-              const s = diffSentence(label, unit, a, b, 1, "前年", future, undefined, false, insufficient, note);
-              if (s) says.push(s);
-            }
-    expect(says.length).toBeGreaterThan(100);
-    expect(says.flatMap(agrees)).toEqual([]);
-  });
-  it("今日の答えの文（予報・今日ここまで・締めの前・資料不足・前年の値なし）も、全部枠にでき、意味が同じ", () => {
-    const obs = (n: number, temp: number) => ({ ...day(T, "actual", 0, 0, 0), n, temp, provider: "JMA-amedas" }) as unknown as WeatherRow;
-    const soFar = overlayObserved(day(T, "forecast", 15, 7, 3), [obs(9, 20), obs(13, 17)])!;
-    const early = { ...day(T, "actual", 20, 10, 2), provider: "JMA-recent", quality: { max: "partial", min: "partial" } } as unknown as WeatherRow;
-    const insB = { ...day(B, "actual", 17.5, 6, 7.5), quality: { max: "insufficient", rain: "insufficient" } } as unknown as WeatherRow;
-    const lines = [
-      todayAnswer(T, STATION, ready(day(T, "forecast", 20, 10, 0)), ready(day(B, "actual", 23.8, 13.9, 5.1)), null),
-      todayAnswer(T, STATION, ready(soFar), ready(day(B, "actual", 24, 7, 0)), null),
-      todayAnswer(T, STATION, ready(soFar), ready(day(B, "actual", 12, 7, 0)), null),
-      todayAnswer(T, STATION, ready(early), ready(day(B, "actual", 23.8, 13.9, 5.1)), null),
-      todayAnswer(T, STATION, ready(day(T, "forecast", 13, 6, 3)), ready(insB), null),
-      todayAnswer(T, STATION, ready(day(T, "forecast", 20, 10, 0)), ready(day(B, "actual", 23.8, 13.9, null as never)), null),
-    ].flatMap((a) => a.lines);
-    expect(lines.length).toBe(18);
-    expect(lines.flatMap(agrees)).toEqual([]);
-  });
-  it("例：最高 1.3℃ 高い見込み → ↑ 1.3℃ 高い見込み。3 以上は太字。どちらも 0.0mm → ＝ 0.0mm どちらも", () => {
-    expect(answerTile("最高は前年より 1.3℃ 高い見込み")).toMatchObject({ key: "max", label: "最高", arrow: "↑", value: "1.3", unit: "℃", sub: "高い見込み" });
-    expect(answerTile("最高は前年より 1.3℃ 高い見込み")?.strong).toBeUndefined();
-    expect(answerTile("今日ここまでの最低は前年より 3.9℃ 低い")).toMatchObject({ key: "min", arrow: "↓", sub: "低い", strong: true });
-    expect(answerTile("降水はどちらも 0.0mm")).toMatchObject({ key: "rain", arrow: "＝", value: "0.0", unit: "mm", sub: "どちらも" });
-  });
-  it("読み取れない形の文は枠にしない（文のまま出す。言い換えを推測しない）", () => {
-    expect(answerTile("最高は前年とほぼ同じ")).toBeNull();
-  });
-});
-
-describe("この先 3 日の印：文と同じ数を言う", () => {
-  const days = (fc: (number | null)[], pv: (number | null)[]) =>
-    aheadPairs(T).map((p, i) => ({ a: ready(fc[i] == null ? null : day(p.day, "forecast", fc[i]!, 5, 0)), b: ready(pv[i] == null ? null : day(p.partner!, "actual", pv[i]!, 5, 0)) }));
-  const cases: [(number | null)[], (number | null)[]][] = [
-    [[20, 18, 15], [18, 16, 17]],
-    [[20, 18, 15], [18, 18, 17]],
-    [[20, 21, 22], [18, 16, 17]],
-    [[20, 18, 15], [18, null, 17]],
-    [[16, 16, 16], [16, 16, 16]],
-    [[null, 18, 15], [18, null, 17]],
-  ];
-  it("日ごとの矢印を数えると、文の向きごとの日の数・比べられた日の数と同じ（0 日の向きは文にも並びにも出ない）", () => {
-    for (const [fc, pv] of cases) {
-      const a = aheadAnswer(days(fc, pv));
-      const d = aheadDays(a.dirs)!;
-      const line = a.line!;
-      for (const w of ["高い", "同じ", "低い"]) {
-        const n = d.filter((x) => x.word === w).length;
-        const said = line.includes(`日とも`) && new RegExp(`より${w}|と${w}見込み`).test(line) ? d.filter((x) => x.word !== "―").length : Number(new RegExp(`${w}日が(\\d)日`).exec(line)?.[1] ?? (new RegExp(`より${w}|と${w}見込み`).test(line) ? 1 : 0));
-        expect([line, w, n]).toEqual([line, w, said]);
-      }
-      const k = /比べられた(\d)日/.exec(line)?.[1];
-      expect([line, d.filter((x) => x.word !== "―").length]).toEqual([line, k ? Number(k) : 3]);
-    }
-  });
-  it("明日・あさって・しあさっての順。比べられない日は「―」で矢印なし", () => {
-    const d = aheadDays(aheadAnswer(days([20, 18, 15], [18, null, 17])).dirs)!;
-    expect(d).toEqual([
-      { name: "明日", arrow: "↑", word: "高い" },
-      { name: "あさって", arrow: "", word: "―" },
-      { name: "しあさって", arrow: "↓", word: "低い" },
+describe("今日の答えの札：状態ごとの、読み上げの文と札の部品（全文）", () => {
+  const say = (r: ReturnType<typeof cardsOf>) => r.cards.map((c) => [c.say, `${c.label}｜${c.value}${c.unit ?? ""}｜${c.delta ?? "差なし"}｜○ ${c.partner ?? "なし"}｜${c.note}`]);
+  it("予報：高い・低い・少ないを、見込みで言う", () =>
+    expect(say(cardsOf("forecast", [25.1, 10, 0], [23.8, 13.9, 5.1]))).toEqual([
+      ["最高は前年より 1.3℃ 高い見込み", "最高｜25.1℃｜↑1.3｜○ 23.8℃｜高い見込み"],
+      ["最低は前年より 3.9℃ 低い見込み", "最低｜10.0℃｜↓3.9｜○ 13.9℃｜低い見込み"],
+      ["降水は前年より 5.1mm 少ない見込み", "降水｜0.0mm｜↓5.1｜○ 5.1mm｜少ない見込み"],
+    ]));
+  it("1 日の観測：見込みを付けない", () =>
+    expect(say(cardsOf("actual", [25.1, 10, 7], [23.8, 10, 5.1]))).toEqual([
+      ["最高は前年より 1.3℃ 高い", "最高｜25.1℃｜↑1.3｜○ 23.8℃｜高い"],
+      ["最低はどちらも 10.0℃", "最低｜10.0℃｜＝｜○ 10.0℃｜最低はどちらも 10.0℃"],
+      ["降水は前年より 1.9mm 多い", "降水｜7.0mm｜↑1.9｜○ 5.1mm｜多い"],
+    ]));
+  it("今日ここまで：このあとの予報が越えうるときと、時間の行が無いとき", () => {
+    expect(say(cardsOf("soFar", [20, 10, 0], [23.8, 7, 0], { rest: 21 })).slice(0, 2)).toEqual([
+      ["今日ここまでの最高は前年より 3.8℃ 低い（まだ上がりそう）", "最高｜20.0℃｜↓3.8｜○ 23.8℃｜ここまで低い、まだ上がりそう"],
+      ["今日ここまでの最低は前年より 3.0℃ 高い", "最低｜10.0℃｜↑3.0｜○ 7.0℃｜ここまで高い"],
+    ]);
+    expect(say(cardsOf("soFar", [20, 10, 0], [23.8, 7, 0])).slice(0, 2)).toEqual([
+      ["今日ここまでの最高は前年より 3.8℃ 低い（このあと変わることがある）", "最高｜20.0℃｜↓3.8｜○ 23.8℃｜ここまで低い、このあと変わることがある"],
+      ["今日ここまでの最低は前年より 3.0℃ 高い（このあと変わることがある）", "最低｜10.0℃｜↑3.0｜○ 7.0℃｜ここまで高い、このあと変わることがある"],
     ]);
   });
-  it("比べられた日が無い・読み込み中は並びにしない（文のまま）", () => {
-    expect(aheadDays(aheadAnswer(days([null, null, null], [1, 2, 3])).dirs)).toBeNull();
-    expect(aheadDays(undefined)).toBeNull();
+  it("今日ここまでで同じ値：このあとの言葉は 1 回だけ言う（12/24 まで 2 回出ていた）", () =>
+    expect(say(cardsOf("soFar", [20, 10, 0], [20, 10, 0], { rest: 9 })).slice(0, 2)).toEqual([
+      ["今日ここまでの最高はどちらも 20.0℃", "最高｜20.0℃｜＝｜○ 20.0℃｜今日ここまでの最高はどちらも 20.0℃"],
+      ["今日ここまでの最低はどちらも 10.0℃（まだ下がりそう）", "最低｜10.0℃｜＝｜○ 10.0℃｜今日ここまでの最低はどちらも 10.0℃（まだ下がりそう）"],
+    ]));
+  it("氷点下で同じ値も、ほかの日と同じ札にする（12/24 まで、図の無い文だけの札になっていた）", () => {
+    const c = cardsOf("forecast", [5, -3.2, 0], [5, -3.2, 0]).cards[1]!;
+    expect(c).toMatchObject({ item: "min", say: "最低はどちらも -3.2℃", value: "-3.2", unit: "℃", delta: "＝", dots: [-3.2, -3.2] });
   });
+  it("差を出せないとき：わけを言い、数・矢印・今日の点を出さない。相手の値は単位を付けて残す（12/24 まで単位が落ちていた）", () => {
+    expect(say(cardsOf("forecast", [13, 6, 3], [17.5, 6, 7.5], { quality: { max: "insufficient", rain: "insufficient" } }))).toEqual([
+      ["最高は資料不足の値があるため、差は出せません", "最高｜―｜差なし｜○ 17.5℃｜資料不足のため差は出せません"],
+      ["最低はどちらも 6.0℃", "最低｜6.0℃｜＝｜○ 6.0℃｜最低はどちらも 6.0℃"],
+      ["降水は資料不足の値があるため、差は出せません", "降水｜―｜差なし｜○ 7.5mm｜資料不足のため差は出せません"],
+    ]);
+    const early = cardsOf("early", [20, 10, 2], [23.8, 13.9, 5.1]);
+    expect(say(early).slice(0, 2)).toEqual([
+      ["最高は、0 時の締めの前の値なので、差はまだ出せません", "最高｜―｜差なし｜○ 23.8℃｜0 時の締めの前の値で、差はまだ出せません"],
+      ["最低は、0 時の締めの前の値なので、差はまだ出せません", "最低｜―｜差なし｜○ 13.9℃｜0 時の締めの前の値で、差はまだ出せません"],
+    ]);
+    expect(early.cards[0]!.dots).toEqual([null, 23.8]);
+    expect(say(cardsOf("forecast", [null, 10, 0], [23.8, null, null]))).toEqual([
+      ["この日の最高を確認できず、差は出せません", "最高｜―｜差なし｜○ 23.8℃｜今日の値を確認できず、差は出せません"],
+      ["前年の最低を確認できず、差は出せません", "最低｜―｜差なし｜○ なし｜前年の値を確認できず、差は出せません"],
+      ["前年の降水を確認できず、差は出せません", "降水｜―｜差なし｜○ なし｜前年の値を確認できず、差は出せません"],
+    ]);
+  });
+  it("どちらの値も無い項目は、札を出さない", () => expect(cardsOf("forecast", [20, null, 0], [18, null, 0]).cards.map((c) => c.item)).toEqual(["max", "rain"]));
 });
 
-describe("今日の答えの枠：比べ方の相手でも文と同じことを言う（12/18）", () => {
-  it("昨日・先週・日付を選んだ相手の文も枠にでき、意味が同じ", () => {
-    const says: string[] = [];
-    for (const who of ["昨日", "先週", "来週", "10/31"])
-      for (const [a, b] of [[20, 18.7], [15, 18.9], [0, 0], [null, 2], [2, null]] as const)
-        for (const future of [true, false]) {
-          const s = diffSentence("最高", "℃", a, b, 1, who, future, undefined, false, false, undefined);
-          if (s) says.push(s);
-        }
-    expect(says.flatMap(agrees)).toEqual([]);
+describe("今日の答えの札：矢印・数・図の点・文が、いつも同じ向きを言う", () => {
+  it("値と範囲の組を全部（4 つの範囲 × 36 組 × 3 項目）", () => {
+    const vs: V[] = [-3.2, 0, 10, 10.1, 23.8, null];
+    let n = 0;
+    for (const kind of ["forecast", "actual", "soFar", "early"] as const)
+      for (const a of vs)
+        for (const b of vs)
+          for (const c of cardsOf(kind, [a, a, a], [b, b, b]).cards) {
+            n++;
+            const [x, y] = c.dots as [V, V];
+            expect(y).toBe(b);
+            if (c.delta == null) {
+              expect([x, c.value, c.unit, /出せません$/.test(c.say)]).toEqual([null, "―", null, true]);
+              continue;
+            }
+            const d = x! - y!;
+            expect(x).toBe(a);
+            expect(c.value).toBe(a!.toFixed(1));
+            expect(c.delta).toBe(d === 0 ? "＝" : `${d > 0 ? "↑" : "↓"}${Math.abs(d).toFixed(1)}`);
+            expect(/ (高い|多い)/.test(c.say)).toBe(d > 0);
+            expect(/ (低い|少ない)/.test(c.say)).toBe(d < 0);
+            // 今日ここまでの日も、雨は 1 日の予報のまま（観測に替えるのは最高・最低だけ）。
+            const expected = d !== 0 && (kind === "forecast" || (kind === "soFar" && c.item === "rain"));
+            expect([/見込み/.test(c.say), /見込み/.test(c.note)]).toEqual([expected, expected]);
+            expect(c.say.startsWith("今日ここまでの")).toBe(kind === "soFar" && c.item !== "rain");
+          }
+    expect(n).toBeGreaterThan(400);
   });
+  it("札に出す桁は、画面の桁の決まり（src/design/format.ts）と同じ", () => expect([digitsOf(UNIT.temp), digitsOf(UNIT.rain)]).toEqual([1, 1]));
 });
 
-// 一言と、今年と相手の点（12/18 夜 見本2）：一言は札と同じ向き・同じ見込み／ここまで、点の離れ具合は札の数と同じ。
-describe("今日の答えの一言（headlineOf）", () => {
-  it("最高も最低も同じ向き・同じ見込みなら 1 つにまとめる", () => {
-    expect(headlineOf(["最高は前年より 3.8℃ 低い見込み", "最低は前年より 4.1℃ 低い見込み", "降水は前年より 5.1mm 少ない見込み"])).toBe("最高も最低も、前年より低い見込み");
+// 一言（12/18 夜 見本2）：札と同じ向き・同じ見込み／ここまで。
+describe("今日の答えの一言", () => {
+  const one = (kind: Kind, a: readonly [V, V, V], b: readonly [V, V, V], opt = {}) => cardsOf(kind, a, b, opt).headline;
+  it("最高も最低も同じ向き・同じ範囲なら 1 つにまとめる", () => {
+    expect(one("forecast", [20, 10, 0], [23.8, 13.9, 5.1])).toBe("最高も最低も、前年より低い見込み");
+    expect(one("actual", [20, 10, 0], [18, 9, 0])).toBe("最高も最低も、前年より高い");
+    expect(one("soFar", [20, 10, 0], [23.8, 13.9, 5.1])).toBe("最高も最低も、前年よりここまで低い");
   });
-  it("最低が今日ここまでなら「ここまで」と分けて言う（札の言葉と同じ）", () => {
-    expect(headlineOf(["最高は前年より 3.8℃ 低い見込み", "今日ここまでの最低は前年より 4.1℃ 低い"])).toBe("最高は前年より低い見込み、最低もここまで低い");
+  it("最低だけ今日ここまでなら「ここまで」と分けて言う（札の言葉と同じ）", () => {
+    const row = { ...rowOf("forecast", [20, 10, 0]), observed: { upTo: 12, min: { n: 5 } } } as unknown as WeatherRow;
+    expect(todayText(T, ready(row), ready(partner([23.8, 14.1, 0]))).headline).toBe("最高は前年より低い見込み、最低もここまで低い");
   });
   it("向きが違えば「最高は…、最低は…」", () => {
-    expect(headlineOf(["最高は前年より 1.2℃ 高い見込み", "最低は前年より 0.4℃ 低い見込み"])).toBe("最高は前年より高い見込み、最低は低い見込み");
-  });
-  it("相手の名前は文のまま（比べ方に合わせる）", () => {
-    expect(headlineOf(["最高は平年より 2.0℃ 高い", "最低は平年より 1.0℃ 高い"])).toBe("最高も最低も、平年より高い");
+    expect(one("forecast", [20, 10, 0], [18.8, 10.4, 0])).toBe("最高は前年より高い見込み、最低は低い見込み");
+    expect(one("actual", [18, 11, 0], [18.8, 10.4, 0])).toBe("最高は前年より低い、最低は高い");
   });
   it("同じ・差を出せない札があれば一言にしない（札だけで言う）", () => {
-    expect(headlineOf(["最高はどちらも 20.0℃", "最低は前年より 1.0℃ 低い"])).toBeNull();
-    expect(headlineOf(["最高は資料不足の値があるため、差は出せません", "最低は前年より 1.0℃ 低い"])).toBeNull();
-    expect(headlineOf(["最高は前年より 1.0℃ 低い"])).toBeNull();
+    expect(one("forecast", [20, 10, 0], [20, 13.9, 0])).toBeNull();
+    expect(one("forecast", [20, 10, 0], [23.8, 13.9, 0], { quality: { max: "insufficient" } })).toBeNull();
+    expect(one("forecast", [20, null, 0], [23.8, null, 0])).toBeNull();
   });
-  it("一言の向きは札の矢印と同じ（作れる文を全部）", () => {
-    for (const mx of ["高い", "低い"]) for (const mn of ["高い", "低い"]) {
-      const h = headlineOf([`最高は前年より 1.0℃ ${mx}`, `最低は前年より 2.0℃ ${mn}`])!;
-      expect(h).toContain(mx === mn ? `前年より${mx}` : `最高は前年より${mx}`);
-      if (mx !== mn) expect(h.endsWith(`最低は${mn}`)).toBe(true);
-    }
-  });
-});
-
-describe("今年と相手の点（tileValue・pairLayout）", () => {
-  it("今年の値は相手の値と札の差から作る（離れ具合が札の数と同じ）", () => {
-    expect(tileValue(answerTile("最高は前年より 3.8℃ 低い見込み")!, 23.8)).toBeCloseTo(20.0);
-    expect(tileValue(answerTile("降水は前年より 5.1mm 多い見込み")!, 0)).toBeCloseTo(5.1);
-    expect(tileValue(answerTile("最高はどちらも 20.0℃")!, 20)).toBe(20);
-    expect(tileValue(answerTile("最高は資料不足の値があるため、差は出せません")!, 20)).toBeNull();
-    expect(tileValue(answerTile("最高は前年より 3.8℃ 低い見込み")!, null)).toBeNull();
-  });
-  it("点は値の順に並び、数は重ならず端で切れない", () => {
-    for (const [a, b] of [[20, 23.8], [23.8, 20], [9.8, 13.9], [0, 5.1], [10, 10.1], [0, 0]]) {
-      const { pa, pb, la, lb } = pairLayout(a, b, Math.min(a, b) - 2, Math.max(a, b) + 2);
-      if (a < b) expect(pa).toBeLessThan(pb);
-      if (a > b) expect(pa).toBeGreaterThan(pb);
-      expect(Math.abs(la - lb)).toBeGreaterThanOrEqual(44 - 1e-9);
-      for (const v of [la, lb]) expect(v >= 16 && v <= 84).toBe(true);
-      for (const v of [pa, pb]) expect(v >= 4 && v <= 96).toBe(true);
-      expect(Math.sign(la - lb) || 0).toBe(a === b ? Math.sign(la - lb) : Math.sign(pa - pb));
-    }
+  it("相手の呼び方は、比べ方に合わせる", () => {
+    const of = (mode: "yesterday" | "lastWeek" | "custom", date: string) => todayText(T, ready(rowOf("forecast", [20, 10, 0])), ready({ ...partner([18, 9, 0]), date } as WeatherRow), { mode, partner: date });
+    expect([of("yesterday", "2026-11-09").headline, of("lastWeek", "2026-11-03").headline, of("custom", "2005-03-07").headline]).toEqual(["最高も最低も、昨日より高い見込み", "最高も最低も、先週より高い見込み", "最高も最低も、’05/3/7より高い見込み"]);
+    expect(of("custom", "2005-03-07")).toMatchObject({ name: "’05/3/7", head: "’05/3/7と比べて" });
   });
 });

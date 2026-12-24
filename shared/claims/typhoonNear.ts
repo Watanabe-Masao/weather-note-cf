@@ -19,15 +19,15 @@ export interface DayHour {
   weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   hour: number;
 }
-/** どの台風（「台風32号」の数）が、どの地点に。読めない番号は NaN のまま（知らせは失わない）。 */
+/** どの台風（「台風32号」の数。番号が読めなければ null で、知らせは失わない）が、どの地点に。 */
 interface Where {
-  number: number;
+  number: number | null;
   station: StationId;
 }
 /** 台風の目安の状態：暴風警戒域に入る予報（いつから）／いま暴風域・強風域の中（いつの解析）。 */
 export type TyphoonState = Where & ({ kind: "warning"; from: DayHour } | { kind: "inside"; area: "storm" | "gale"; at: DayHour });
 
-/** 見つけたこと。待っている間に保存しておく形で、本番の表 typhoon_notify_log の detail に入っている（形を変えると、待っている分を読めない）。 */
+/** 見つけたこと。待っている間に保存しておく形で、本番の表 typhoon_notify_found の detail に入っている（形を変えると、待っている分を読めない）。 */
 type Seen = { kind: "warning"; first: number; issuedAt: string } | { kind: "gale"; level: 1 | 2; at: string };
 type Gale = Extract<Seen, { kind: "gale" }>;
 /** 保存する物。中は見ずに、表へそのまま入れる。 */
@@ -38,6 +38,8 @@ export interface TyphoonSeen {
   detail: Kept;
 }
 
+/** 台風の番号（2632 など、年の下 2 桁と号）の号。決めた形でなければ null。 */
+const numberOf = (id: string): number | null => (/^\d{4}$/.test(id) && +id.slice(2) > 0 ? +id.slice(2) : null);
 const dayHour = (t: number): DayHour => {
   const d = new Date(t + 9 * H);
   return { month: d.getUTCMonth() + 1, day: d.getUTCDate(), weekday: d.getUTCDay() as DayHour["weekday"], hour: d.getUTCHours() };
@@ -77,7 +79,7 @@ export const typhoonSeen = (a: Announcement, station: StationId, now: Clock): Ty
  * A warning is told as the latest announcement has it; one no longer forecast, or a stale gale entry, is dropped.
  */
 export function typhoonDue(w: TyphoonWaiting, latest: Announcement | undefined, station: StationId, now: Clock): Stated<TyphoonState> | null {
-  const where: Where = { number: Number(w.number.slice(2)), station };
+  const where: Where = { number: numberOf(w.number), station };
   if (w.kind === "warning") {
     const s = latest && seenIn(latest, station, now).find((x) => x.kind === "warning");
     return s?.kind === "warning" ? stated<TyphoonState>({ ...where, kind: "warning", from: dayHour(s.first) }) : null;

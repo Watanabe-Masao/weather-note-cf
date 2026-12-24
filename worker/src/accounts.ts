@@ -66,7 +66,7 @@ import { dupCheck, maintenanceSummary, tableAudit } from "./maintenance";
 import { claimWeeklyAudit, runWeeklyAudit } from "./weeklyAudit";
 import { keepError } from "./health";
 import { archiveSummary } from "./typhoonArchive";
-import { checkTyphoonSettings, saveTyphoonSettings, TYPHOON_NOTIFY_SCHEMA, typhoonSettingsOf } from "./typhoonNotify";
+import { checkTyphoonSettings, saveTyphoonSettings, TYPHOON_NOTIFY_MIGRATIONS, TYPHOON_NOTIFY_SCHEMA, typhoonSettingsOf } from "./typhoonNotify";
 import { alertSummary } from "./typhoonWatch";
 import { doneOnce } from "./once";
 import { deleteAllPhotoFiles, deletePhoto, listAllPhotos, listPhotos, photoCount, photoFile, PhotoRefused, type ResearchBucket, savePhoto, SKY_PHOTO_MIGRATIONS, SKY_PHOTO_SCHEMA } from "./skyPhotos";
@@ -277,6 +277,8 @@ export function ensureSchema(db: Db): Promise<void> {
     await migrate(db, "weather_obs", WEATHER_OBS_MIGRATIONS);
     // 空の写真：アプリで撮るの列（2026-11-29）。
     await migrate(db, "sky_photos", SKY_PHOTO_MIGRATIONS);
+    // 台風の目安の知らせ：見つけた分を地点ごとの表へ写す（2026-12-24）。
+    await migrate(db, "typhoon_notify", TYPHOON_NOTIFY_MIGRATIONS);
     // 重なった要求がそれぞれ作っても1行だけ（読んでから書くと、間に別の要求が入ると2行になる）。
     await db.prepare("INSERT INTO schema_version (v) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM schema_version)").bind(SCHEMA_VERSION).run();
   });
@@ -409,7 +411,7 @@ async function body(req: Request): Promise<Record<string, unknown>> {
 async function deleteAccount(db: Db, who: { id: string; research_id: string }, now: number) {
   await db.batch([
     db.prepare("INSERT INTO research_withdrawals (research_id, at, reason) VALUES (?, ?, 'account-deleted')").bind(who.research_id, now),
-    ...["reports", "weather_obs", "frost_obs", "sky_photos", "sessions", "consents", "push_subscriptions", "notify_settings", "notify_log", "typhoon_notify_settings", "typhoon_notify_log"].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(who.id)),
+    ...["reports", "weather_obs", "frost_obs", "sky_photos", "sessions", "consents", "push_subscriptions", "notify_settings", "notify_log", "typhoon_notify_settings", "typhoon_notify_log", "typhoon_notify_found"].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(who.id)),
     db.prepare("DELETE FROM users WHERE id = ?").bind(who.id),
   ]);
 }

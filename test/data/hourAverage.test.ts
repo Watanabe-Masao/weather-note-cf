@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { HourPoint } from "../../src/dayDetail";
 import { daysBefore, meanByHour, medianByHour, nextWindow } from "../../src/hourAverage";
-import { detailMetric, formatDetail, visibilityDiff } from "../../src/dayDetail";
+import { detailMetric, formatDetail } from "../../src/dayDetail";
+import { visibilityDiff } from "../support/diffText";
 
 const day = (f: (h: number) => number | null): HourPoint[] => Array.from({ length: 24 }, (_, i) => ({ hour: i + 1, v: f(i + 1), forecast: false }));
 

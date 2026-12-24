@@ -23,7 +23,10 @@ import { restTempFor } from "./restTemp";
 import { shownClock, shownSun } from "../data/sun";
 import { dayFigure } from "../sourceTag";
 import { digitsOf, lineLabel, lineValues, num, signedDiff, UNIT, yearMark } from "../design/format";
-import { summaryCells, todayLead } from "./chartDiff";
+import { dayScope, restNote } from "../dayDiff";
+import { summaryCells } from "./chartDiff";
+import { arrowDiffText, joined, signedDiffText } from "./DiffText";
+import { SaidText } from "./SaidText";
 import { seriesInsufficient } from "../compareBoardRead";
 import type { DataColor } from "../design/tokens";
 import { Badge, Button, CheckGlyph, confidenceOfRow, DayLabel, Glyph, SwipeHint } from "./kit";
@@ -36,7 +39,7 @@ import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { useAirDays } from "../data/air";
 import { ITEM_GROUPS } from "./ItemBar";
 import { windSummary } from "../../shared/windDirection";
-import { chosenRows, extremeNoteParts, otherYear, relativeDay, splitBound, sunMinutes, windDirWord } from "../compareSummaryRead";
+import { chosenRows, extremeNoteParts, otherYear, relativeDay, sunMinutes, windDirWord } from "../compareSummaryRead";
 import { BetaContext } from "../beta/settings";
 import { baselineStateOf, driversOfDay, useBaselineHistory } from "../beta/useBaseline";
 import type { BaselineState } from "../beta/adaptation";
@@ -78,15 +81,6 @@ interface Props {
   /** 概要の札の下に置く物（前後の日との言葉）。 */
   bottom?: ReactNode;
 }
-
-/** 差の書き方（表の「+2.7」「−0.2」「±0」）を、今日の答えと同じ矢印に（↑ 2.7・↓ 0.2・＝）。上限つき（「+7.9以上」）・比べられない（「—」など）はそのまま。 */
-export function arrowDiff(d: string): string {
-  if (/^\+/.test(d)) return `↑ ${d.slice(1)}`;
-  if (/^[−-]/.test(d)) return `↓ ${d.slice(1)}`;
-  if (/^±0+(?:\.0+)?(?:分)?$/.test(d)) return "＝";
-  return d;
-}
-
 
 const COLLAPSED = "weather-note:summary-collapsed";
 
@@ -220,15 +214,15 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     a,
     b,
   });
-  // 今日ここまでの観測（12/15 21:16 決定 ①、#1102 の食い違い）：行の見出しで範囲を言い、向きがまだ決まらないときは行の下に 1 行添える（比較のグラフの todayLead と同じ決まり）。
+  // 今日ここまでの観測（12/15 21:16 決定 ①、#1102 の食い違い）：行の見出しで範囲を言い、向きがまだ決まらないときは行の下に 1 行添える（比較のグラフと同じ決まり、src/dayDiff.ts）。
   // 見出しは「ここまでの最高」（ひと目の札と同じ。左の列が今日の列なので「今日」は重ねない。真ん中の列が狭く、長い見出しは差に重なった：12/16 の見本）。
   // 今日の予報の値は「最高の見込み」（同じく札と同じ）。
   const lead = (key: "max" | "min" | "rain", label: string) => {
-    const l = todayLead(a, station, { key, label }, num(a?.[key]), num(b?.[key]), digitsOf(key === "rain" ? UNIT.rain : UNIT.temp), target, today, restTempFor(store, station, target, today));
+    const scope = dayScope(a, station, key, { a: num(a?.[key]), b: num(b?.[key]), digits: digitsOf(key === "rain" ? UNIT.rain : UNIT.temp), day: target, today, rest: restTempFor(store, station, target, today) });
     // 今日の予報の値は「最高の見込み」（ひと目の札の見出しと同じ決め方、DayGlance tempHead。12/17 渡辺さん「おすすめで」：同じ値に同じ言葉）。
     // ほかの日はまるごと予報か実績なので、見出しはそのまま（札と同じ）。
-    const fc = !l.soFar && key !== "rain" && target === today && l.future;
-    return { ...l, label: fc ? `${l.label}の見込み` : l.label.replace(/^今日/, "") };
+    const fc = key !== "rain" && target === today && scope.target === "forecast";
+    return { note: restNote(scope), label: scope.target === "soFar" ? `ここまでの${label}` : fc ? `${label}の見込み` : label };
   };
   const rows: Row[] = [
     r("max", "temp", lead("max", "最高").label, UNIT.temp, num(a?.max), num(b?.max), "hot"),
@@ -328,11 +322,11 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   // 20〜23 時間の観測から出した側は「観測できた範囲」、今日で観測がそろう前は理由を 1 行。
   const NOTE_AFTER: Record<string, string> = { pMin: "pressure", visibilityMin: "visibility" };
   const obsNote = (r: Row) => {
-    const so = r.key === "max" || r.key === "min" || r.key === "rain" ? lead(r.key, r.label).note : undefined;
+    const so = r.key === "max" || r.key === "min" || r.key === "rain" ? lead(r.key, r.label).note : null;
     if (so)
       return (
         <p className="compare-gap cs-sofar" style={{ gridColumn: "1 / -1" }}>
-          {r.label}は、{so}
+          {r.label}は、<SaidText said={so} />
         </p>
       );
     const key = NOTE_AFTER[r.key];
@@ -357,18 +351,6 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       </>
     );
   };
-  // 上限つきの差（「−18.3以下」）：「以上」「以下」は小さく同じ行に（12/10 渡辺さん A）。言葉は変えない。
-  const bounded = (d: string) => {
-    const { head, bound } = splitBound(d);
-    return bound ? (
-      <>
-        {head}
-        <small className="cs-bound">{bound}</small>
-      </>
-    ) : (
-      d
-    );
-  };
   const numRow = (r: Row) => (
     <Fragment key={r.key}>
     {/* 両方とも値が無い行は、行を残したまま名前を薄く（日を替えても行の位置が動かない。12/10 渡辺さん A）。 */}
@@ -380,7 +362,8 @@ export function CompareSummary({ store, station, target, other, today, metric, o
           {r.label}
           <small className="unit">{r.unit}</small>
         </span>
-        <span className="cs-diff">{bounded(cells(r).diff)}</span>
+        {/* 上限つきの差（「−18.3以下」）：「以上」「以下」は小さく同じ行に（12/10 渡辺さん A） */}
+        <span className="cs-diff">{signedDiffText(cells(r).diff, "cs-bound")}</span>
       </span>
       <span className={`cs-val cs-b${r.tone ? ` tone-${r.tone}` : ""}`}>{value(r.b, cells(r).b)}</span>
     </div>
@@ -434,7 +417,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       </span>
       <span className="cs-mid cs-line-mid">
         <span className="cs-label">{lineLabel(lineRows.map((r) => r.label))}</span>
-        <span className="cs-diff">{lineRows.map((r) => cells(r).diff || "—").join(" / ")}</span>
+        <span className="cs-diff">{joined(lineRows.map((r) => signedDiffText(cells(r).diff) ?? "—"), " / ")}</span>
       </span>
       <span className="cs-line cs-b">
         {lineRows.map((r, i) => (
@@ -530,7 +513,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
  * 差の向きは矢印で言い、色は付けない（色は項目の値だけ、design-system 2.1）。札は押さない（下にグラフが無い）。
  */
 const VS_KEYS: Partial<Record<GlanceItem, string[]>> = { rain: ["rain"], sun: ["sun"], wind: ["wind"], humidity: ["humidity"], pressure: ["pMin", "pMax"], air: ["pmMean"] };
-function Overview({ store, row, station, date, today, rows, cells, hasOther, answered }: { store: WeatherStore | null; row: WeatherRow | null; station: string; date: string; today: string; rows: Row[]; cells: (r: Row) => { a: string; b: string; diff: string }; hasOther: boolean; answered: boolean }) {
+function Overview({ store, row, station, date, today, rows, cells, hasOther, answered }: { store: WeatherStore | null; row: WeatherRow | null; station: string; date: string; today: string; rows: Row[]; cells: (r: Row) => ReturnType<typeof summaryCells>; hasOther: boolean; answered: boolean }) {
   if (!row) return <div className="dg-empty skeleton" />;
   // 今日の答えが上にあるとき（「今日」のページ）は、答えと同じ差（気温・降水）の札を出さない（同じ差を 2 か所で言わない）。
   const vs = (it: GlanceItem, k?: string) => {
@@ -545,8 +528,8 @@ function Overview({ store, row, station, date, today, rows, cells, hasOther, ans
     const keys = k ? [k] : (VS_KEYS[it] ?? []);
     const rs = keys.map((key) => rows.find((r) => r.key === key)).filter((r): r is Row => r != null);
     if (!hasOther || !rs.length) return null;
-    const d = rs.map((r) => (r.a != null && r.b != null && cells(r).diff ? arrowDiff(cells(r).diff) : "")).filter(Boolean).join("・");
-    return d ? <span className="cs-ov-d">{d}</span> : null;
+    const d = rs.flatMap((r) => (r.a != null && r.b != null ? (cells(r).diff ?? []) : []));
+    return d.length ? <span className="cs-ov-d">{joined(d.map(arrowDiffText), "・")}</span> : null;
   };
   return (
     <div className="cs-overview" aria-label="対象日と比較日（概要）">
@@ -741,4 +724,3 @@ function BetaRows({
     </div>
   );
 }
-

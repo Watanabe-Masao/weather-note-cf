@@ -3,15 +3,19 @@
 // 計算と比べは今の画面と同じ主張がする（ここは組にするだけ）。材料が足りず状態が決まらなければ null。
 // 受け取るのは事実だけ。線の値・段の名前・真偽は受け取らない（test/layers の state.facts）。
 // 札に出すかの線（あと 2℃ 以内・3 日からなど）と順は、ここで決めない。
-import type { Day, SoFarMax, StationId } from "../facts";
+import type { Clock, Day, SeenDay, SoFarMax, StationId } from "../facts";
+import type { OfficialDay } from "../jmaOfficial";
+import { type Plotted, plotted } from "../plotted";
 import type { WeatherRow } from "../types";
 import { type OnDay, type Stated, stated } from "../stated";
 import type { AggDay } from "../wpe/publicPeriod";
 import { maxPairsOf, type X1Input } from "../x1/near";
 import { maxFlowState, type MaxFlowState, type MaxNearState, nearState } from "../x1/state";
 import { dayValueClaim } from "./day";
+import type { FlowSay } from "./dayFlow";
 import { type KeyedClaim, keyed } from "./keyText";
 import { type LastYearMaxClaim, lastYearMaxClaimOf } from "./lastYearMax";
+import { type MaxRunBasis, maxRunCardOf } from "./maxRunCard";
 import { type MonthRainInput, monthRainOf } from "./monthRain";
 import { periodLowDiffClaim } from "./periodLow";
 import { rainDryOf, type StreakInput } from "./rainDry";
@@ -36,6 +40,16 @@ export function maxStates(today: Day, seenToday: X1Input, seenYday: X1Input): Ma
   const p = maxPairsOf(seenToday, seenYday, today);
   const day = <T>(of: T): State<T> => stated({ day: today, of });
   return { flow: day(maxFlowState(p)), ahead: day({ ...nearState(p.ahead), todayHeld: todayMaxHeld(p.soFar, p.ahead) }), soFar: day(nearState(p.soFar)), past: day(nearState(p.past)) };
+}
+/** 最高気温の続き（言える日だけ）：文の材料・根拠の行の材料・図の点。now は今の時刻、days は今日ここまでと前の日の観測、ahead は今日からの気象庁の予報。 */
+export interface MaxRunStates {
+  run: State<FlowSay>;
+  basis: State<MaxRunBasis>;
+  figure: Plotted;
+}
+export function maxRunStates(today: Day, station: StationId, now: Clock, days: readonly SeenDay[], ahead: readonly OfficialDay[]): MaxRunStates | null {
+  const c = maxRunCardOf(today, station, now, days, ahead);
+  return c && { run: stated({ day: today, of: c.say }), basis: stated({ day: today, of: c.basis }), figure: plotted({ day: today, points: c.points }) };
 }
 /** 1 mm 以上の雨が無い日の続き。days は昨日までの日（古い順）。 */
 export const rainDryState = (today: Day, station: StationId, days: readonly AggDay[]): State<StreakInput> | null => on(today, rainDryOf(station, today, days));

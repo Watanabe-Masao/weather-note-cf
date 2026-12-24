@@ -470,8 +470,9 @@ ONLY = [x for x in os.environ.get("WN_ONLY", "").split(",") if x]
 # WN_PART=1 or 2 (#371, CI の時間)：手順を2つに分けて、CI で並べて走らせる。1 は SPLIT より前、2 は SPLIT から後
 # （どちらも最初の画面 A は走らせる）。分け目は、時間がほぼ半分ずつになる所（AV が長い）。空なら全部。
 # 11/30：J から RN に動かした（J・TH・SD を前半へ）。CI で前半 約140秒・後半 約232秒と偏り、後半が全体の長さを決めていた。
+# 12/24：RN から SD に動かした（SD・RC・TF を後半へ）。CI で前半 約317秒・後半 約190秒と偏り、前半が全体の長さを決めていた。
 PART = os.environ.get("WN_PART", "")
-SPLIT = "RN"
+SPLIT = "SD"
 _seen_split = [False]
 
 TIMES = []
@@ -2913,6 +2914,9 @@ with sync_playwright() as p:
         check("YR1 カレンダーの下の1行で年の概要が開く（カレンダーは閉じる）", pg.locator(".year-review").count() == 1 and pg.locator(".msheet.calendar").count() == 0)
         check("YR2 まとめ：3つの数字・年の値・目立った日", pg.locator(".year-review .month-tile").count() == 3 and pg.locator(".year-standouts li").count() >= 3)
         settle(lambda: pg.locator(".year-review .month-tile-normal").count() == 3, 30)
+        # 目立った日：同じ値の日が 2 日以上でも、値と日付は見出しより右にあり、右の端がそろう（12/24：2 つ目の日付が次の行の左に出た）。
+        so = pg.evaluate("[...document.querySelectorAll('.year-review .year-standouts li')].map((li) => { const l = li.querySelector('small').getBoundingClientRect(), xs = [...li.querySelectorAll('b, button')].map((e) => e.getBoundingClientRect()); return { n: xs.length, ok: xs.every((r) => r.left >= l.right - 1) && Math.abs(Math.max(...[...li.querySelectorAll('b, button, small')].map((e) => e.getBoundingClientRect().right)) - li.getBoundingClientRect().right) < 2 } })")
+        check("YR2e 目立った日：値と日付が右にまとまる（同じ値の日が 2 日以上でも）", len(so) >= 3 and all(x["ok"] for x in so) and any(x["n"] >= 3 for x in so), so)
         nm = pg.locator(".year-review .month-tile-normal").all_inner_texts()
         ln = pg.locator(".year-review .month-lean-normal")
         # ここ5年（ui-11、12/1 Q21〜Q23）：概要は気象庁の平年でなく、過去5年の同じ日々の加重平均（Weather Note の計算）。言葉は5年の幅で。

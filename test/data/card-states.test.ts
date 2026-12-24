@@ -34,6 +34,7 @@ import { minLowDates, minLowInputOf } from "../../src/ui/todayAnswer/minLowInput
 import { monthRainInputOf } from "../../src/ui/todayAnswer/monthRainInput";
 import { RAIN_DAYS, rainInputOf } from "../../src/ui/todayAnswer/NearWords";
 import { seasonCardOf } from "../../src/ui/todayAnswer/seasonCard";
+import { monthRainWeighed, monthRainWeightOf } from "../../shared/weight/monthRain";
 import { seasonTempWeighed } from "../../shared/weight/seasonTemp";
 import { usualTempWeighed, usualWeightOf } from "../../shared/weight/usualTemp";
 import { day, STATION } from "../support/stage2Examples";
@@ -130,7 +131,7 @@ const PATHS: Record<TodayCardId, (today: string, s: ReturnType<typeof scene>) =>
     const st = monthRainState(dayOf(t), PLACE, [...a, ...b].map(agg));
     const i = monthRainInputOf(store, STATION, t);
     if (i === "loading") throw new Error("loading");
-    return [[text(st && monthRainSaid(st))], [old(i && sayOneOf(MONTH_RAIN_MAIN, MONTH_RAIN_BY_ID, i, { baseDate: t }))]];
+    return [[text(st && monthRainSaid(monthRainWeighed(st)))], [old(i && sayOneOf(MONTH_RAIN_MAIN, MONTH_RAIN_BY_ID, { ...i, weight: monthRainWeightOf(i) }, { baseDate: t }))]];
   },
   maxFlow: (t, { store, now, yday }) => {
     const s = maxStates(dayOf(t), x1InputOf(store, STATION, t, t, now), x1InputOf(store, STATION, yday, t, now));

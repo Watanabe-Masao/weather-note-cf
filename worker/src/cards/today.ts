@@ -1,6 +1,7 @@
-// 今日の札の一覧：札ごとのファイルを、ここで 1 つに並べる。札はまだ 1 枚も無い。
-// 書いてよいのは、札のファイルから読んだ関数に事実を渡して並べる、この形だけ（test/layers の card.ledger）：
-//   (facts) => [rainDry(facts), minLow(facts)].flatMap((c) => c ?? [])
-import type { CardFacts, SaidCard } from "./card";
+// 今日の札の一覧：札ごとのファイルの関数を、ここで 1 つに並べる。
+// 書いてよいのは、札のファイルから読んだ関数の名前を並べる、この形だけ（test/layers の card.ledger）：[rainDry, minLow]
+// 呼ぶのは出口（cardDoor.ts）で、1 枚ずつ呼ぶ（1 枚が落ちても、ほかの札は出る）。並べる順は出す順ではない：どれを何枚出すかは、出口が札選び（shared/todaySelect.ts）に通して決める。
+import type { CardMaker } from "./card";
+import { maxFlow } from "./maxFlow";
 
-export const todayCards = (_facts: CardFacts): readonly SaidCard[] => [];
+export const todayCards: readonly CardMaker[] = [maxFlow];

@@ -28,7 +28,7 @@ export function FactCard({
   tag?: ReactNode;
   /** 答え：数か一言。null なら答えの段を置かない（図が答えのカード：1 日の流れ）。 */
   answer: ReactNode;
-  unit?: string;
+  unit?: ReactNode;
   /** 値が無い（答えは欠測の字の色に）。 */
   none?: boolean;
   /** 差（↑↓ と数）。 */

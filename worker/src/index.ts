@@ -1,8 +1,9 @@
 // Weather Note API. Static files (the app) are served by Workers static assets;
 // only /api/* reaches this code (see wrangler.jsonc).
 
-import { dayOf, stationIdOf } from "../../shared/facts";
+import { clockOf, stationIdOf } from "../../shared/facts";
 import { cardReply } from "./cardDoor";
+import { cardFacts } from "./cardFacts";
 import { handleClientReport } from "./clientErrors";
 import { rainNow, rainTile } from "./rainNow";
 import { addDays, daysBetween, FIRST_DAY, FORECAST_DAYS, isDay, isMonth, jstToday, lastDayOfMonth, monthOf } from "../../shared/dates";
@@ -43,7 +44,7 @@ import { checkOpenMonth } from "./dailyGaps";
 import { saveRecentDays } from "./dailyRecent";
 import { collectDailyHistory, seasonHistoryOf } from "./dailyHistory";
 import { collectNormals, normalsOf } from "./normals";
-import { health, markStart, timed } from "./health";
+import { health, keepError, markStart, timed } from "./health";
 import { claimHealthWatch, watchHealth } from "./healthWatch";
 import { claimWeeklyAudit, runWeeklyAudit } from "./weeklyAudit";
 import { copyOffsite } from "./offsite";
@@ -370,9 +371,10 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       });
     }
 
-    // Worker が決めた今日の札（いまは空）。出口（cardDoor.ts）の答えをそのまま返す：ここで札や文を書かない・開かない（test/layers の card.route）。
+    // Worker が決めた今日の札。事実は cardFacts.ts が読み、出口（cardDoor.ts）の答えをそのまま返す：ここで札や文を書かない・開かない（test/layers の card.route）。
+    // 作れなかった札は、その札だけを出さず、エラーの記録に残す。
     case "/api/today-cards":
-      return cardReply({ today: dayOf(today), station: stationIdOf(findStation(q.get("station")).blockNo)! });
+      return cardReply(await cardFacts(db, stationIdOf(findStation(q.get("station")).blockNo)!, clockOf(Date.now()), (why) => db && waitUntil(keepError(db, "card:today", why))), (why) => db && waitUntil(keepError(db, "card:today", why)));
     case "/api/sun": {
       const station = findStation(q.get("station"));
       const day = q.get("date");

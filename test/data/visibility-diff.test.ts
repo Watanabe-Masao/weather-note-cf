@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { visibilityDiff } from "../../src/dayDetail";
-import { hourDiff } from "../../src/hourCompareRead";
-import { signedDiff } from "../../src/design/format";
-import { diffSentence, summaryCells, tableCells } from "../../src/ui/chartDiff";
+import { diffSentence } from "../support/dayDiffText";
+import { hourDiff, summaryCells, tableCells, visibilityDiff } from "../support/diffText";
 
 // 視程の上限（20 km以上）がからむ差（段1 比べ、外の審査 R-01、12/12）。
 // 答えは決まり（12/4 のレビュー・渡辺さん）から手で書いた固定の答え。実装から作らない：
@@ -12,7 +10,7 @@ import { diffSentence, summaryCells, tableCells } from "../../src/ui/chartDiff";
 // - 上限かは丸める前の値で見る（19.97 は上限でない）
 // 時刻ごとの読み取り（visibilityDiff・hourDiff）・値の表（tableCells）・まとめ（summaryCells）・差の 1 文（diffSentence）が同じ答えを言うこと。
 
-const table = (a: number | null, b: number | null) => tableCells(a, b, 1, (x, y, d) => signedDiff(x, y, d), 20, { unit: "km" }).diff;
+const table = (a: number | null, b: number | null) => tableCells(a, b, 1, 20, { unit: "km" }).diff;
 const summary = (a: number | null, b: number | null) => summaryCells("visibilityMin", a, b, 1).diff;
 
 const CASES: { a: number | null; b: number | null; diff: string; sentence: string | null }[] = [

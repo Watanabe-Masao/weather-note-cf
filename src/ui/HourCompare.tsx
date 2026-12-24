@@ -42,6 +42,7 @@ import {
   lentMark,
   lentNote,
 } from "../dayDetail";
+import { signedDiffText } from "./DiffText";
 import { averageWord, dayMaxPair, devPairDiff, fewDaysNote, hourDiff, hourValueWhy, jmaDiffCell, jmaSameHour, pairDiff } from "../hourCompareRead";
 import { barLook, barPath, type DataColor, DATA, LIGHT_LEVELS, LINE, type LineLook, lineLook, onSkyVars } from "../design/tokens";
 import { NoValue } from "./NoValue";
@@ -168,7 +169,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
   const avgMain = averageOf(daySeriesMain, avgDaysMain, date, avgWindow);
   const avgWord = averageWord(metricId);
   // 差の出し方・言葉は src/hourCompareRead.ts（段1 比べ、12/11 に移した）。
-  const diffOf = (x: number | null, y: number | null) => hourDiff(metricId, metric.unit, x, y);
+  const diffOf = (x: number | null, y: number | null) => signedDiffText(hourDiff(metricId, metric.unit, x, y));
   const avgOther = other ? averageOf(daySeriesOther, avgDaysOther, other, avgWindow) : null;
   // The axis: the days' own values and every span's averages, whichever span is shown.
   const axisExtra = AVERAGE_WINDOWS.flatMap((w) => [averageOf(daySeriesMain, avgDaysMain, date, w), other ? averageOf(daySeriesOther, avgDaysOther, other, w) : null])
@@ -297,7 +298,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
             // 値が無い時刻は「—」でなく無いわけの印（状態の見せ方 S9、正本 whyMissing、12/12）。
             a: valueOrWhy(at(main), main[shownHour - 1], hours, date),
             b: other ? valueOrWhy(at(second), second[shownHour - 1], otherHours ?? undefined, other) : "—",
-            diff: pairDiff(!!other, metricId, metric.unit, at(main), at(second)),
+            diff: signedDiffText(pairDiff(!!other, metricId, metric.unit, at(main), at(second))),
           },
           // 気象庁の予報（3時間ごと。間の時刻はいちばん近い時刻の値を時刻つき、DS-05）と、観測との差（同じ時刻の値があって観測のある時刻だけ。
           // 時刻の違う値どうしは比べない。予報の時間どうしも比べない）。

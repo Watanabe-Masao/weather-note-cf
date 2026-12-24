@@ -1,5 +1,6 @@
 // グラフの読み取り（Chart → GraphReadout）を描いて、差の 1 文と値の表が同じ資料不足の判定を使うかを確かめる（12/12 渡辺さん）。
 // 3 通り：対象日だけ資料不足／比較日だけ資料不足／両日ふつう。期待値は固定の答え（最高 12.3 と 10.0）。
+import { say } from "../../shared/said";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -28,7 +29,7 @@ const render = (insT: boolean, insP: boolean) => {
     wantDay: () => {},
     subscribe: () => () => {},
   } as unknown as Parameters<typeof Chart>[0]["store"];
-  const html = renderToStaticMarkup(createElement(Chart, { store, station: "47893", target: T, partner: (d: string) => (d === T ? P : null), metric: metricById("temp")!, nounOf: () => "前年", roleOf: () => "対象日" }));
+  const html = renderToStaticMarkup(createElement(Chart, { store, station: "47893", target: T, partner: (d: string) => (d === T ? P : null), metric: metricById("temp")!, nounOf: () => say`前年`, roleOf: () => "対象日" }));
   const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const lead = html.match(/class="ro-lead"[^>]*>(.*?)<\//)?.[1] ?? "";
   // 値の表の最高の行：ラベルの次の 3 つ（対象・比較・差）
@@ -66,7 +67,7 @@ describe("グラフの読み取り：今日の答えと同じ差を 2 回言わ�
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(`${T}T03:00:00Z`)); // 今日 11/10 の 12 時（日本時間）
     try {
-      const h = renderToStaticMarkup(createElement(Chart, { store, station: "47893", target, partner: (d: string) => (d === target ? partner : null), metric: metricById("temp")!, nounOf: () => "前年", roleOf: () => "今日", todayAnswered }));
+      const h = renderToStaticMarkup(createElement(Chart, { store, station: "47893", target, partner: (d: string) => (d === target ? partner : null), metric: metricById("temp")!, nounOf: () => say`前年`, roleOf: () => "今日", todayAnswered }));
       const lead = h.match(/class="ro-lead"[^>]*>(.*?)<\//)?.[1] ?? "（文なし）";
       const max = [...h.matchAll(/<span class="ro-label"[^>]*>(.*?)<\/span>(.*?)(?=<span class="ro-label"|<\/div>)/g)].map((m) => [m[1].replace(/<[^>]+>/g, ""), m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()]).find(([l]) => /最高/.test(l))?.[1] ?? "（最高の行なし）";
       return `${lead}｜${max}`;

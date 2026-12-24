@@ -10,6 +10,8 @@ import type { WeatherStore } from "../../data/store";
 import type { WeatherRow } from "../../../shared/types";
 import { nearBarWord } from "../../../shared/insights/day";
 import { type DayBarsInput, dayBarsOf, type Who } from "../DayBars";
+import { soFarNoteOf } from "../../dayDiff";
+import { SaidText } from "../SaidText";
 import { DiffFigure } from "./DiffFigure";
 import "./nearBars.css";
 
@@ -25,7 +27,7 @@ function forecastRowOf(store: WeatherStore | null, station: string, date: string
 }
 
 export function DayDiffBars(props: DayBarsInput) {
-  const { bars, own, note, insOf, digits } = dayBarsOf(props);
+  const { bars, own, scope, note, insOf, digits } = dayBarsOf(props);
   const kName = KEY_NAME[props.valueKey] ?? "";
   const self = bars.find((b) => b.w === "self")!;
   const others = bars.filter((b): b is typeof b & { w: Who } => b.w !== "self");
@@ -57,9 +59,17 @@ export function DayDiffBars(props: DayBarsInput) {
   });
   const anyFc = rows.some((r) => r.fc);
   const fcPair = rows.some((r) => r.vsFc);
-  // 今日ここまでの添え書き（このあとの予報、todayLead）。時刻つきの予報の形はそのまま、「このあと下がることがある」の形は主語を言う。
-  const tail = note ? (/^\d/.test(note) ? note : `${here}の${kName}は、${note}`) : "";
-  const caption = `真ん中の線が${here}の${kName}。左は低い日、右は高い日。${fcPair ? "明日とは予報どうし（斜線）。" : anyFc ? "予報は斜線。" : ""}${tail}`.replace(/。$/, "");
+  // 今日ここまでの添え書き（このあとの予報、src/dayDiff.ts。最低だけ）。時刻つきの予報の形はそのまま、「このあと下がることがある」の形は主語を言う。
+  const tail = scope?.target === "soFar" ? (scope.rest?.range ? note : soFarNoteOf(scope, "min")) : null;
+  const lines = `真ん中の線が${here}の${kName}。左は低い日、右は高い日。${fcPair ? "明日とは予報どうし（斜線）。" : anyFc ? "予報は斜線。" : ""}`;
+  const caption = tail ? (
+    <>
+      {lines}
+      <SaidText said={tail} />
+    </>
+  ) : (
+    lines.replace(/。$/, "")
+  );
   return (
     <DiffFigure
       id={props.valueKey}

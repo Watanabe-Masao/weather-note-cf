@@ -23,8 +23,11 @@ import { dayInputOf, insightDates, pairInputOf } from "../data/insightInput";
 import { dayInsights, glance, pairInsights } from "../../shared/insights";
 import { jstHour, jstToday } from "../../shared/dates";
 import { useX1Hours } from "../data/x1/input";
-import { dateLabel, formatValue, monthDay, num, shortDay, signedDiff } from "../design/format";
-import { todayLead } from "./chartDiff";
+import { dateLabel, digitsOf, formatValue, monthDay, num, shortDay } from "../design/format";
+import { shownDiffOf } from "../shownDiff";
+import { dayScope, soFarNoteOf } from "../dayDiff";
+import { signedDiffText } from "./DiffText";
+import { SaidText } from "./SaidText";
 import { DATA } from "../design/tokens";
 import { Badge, BarSample, confidenceOfRow, GraphReadout, type Kind, LineSample, Num, type ReadoutRow, SectionHead } from "./kit";
 import { MiniDayChart } from "./MiniDayChart";
@@ -61,7 +64,7 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   const v = (row: WeatherRow | null, k: string, unit: string) => (row ? dayText(row, k, formatValue(row[k], unit)) : "—");
   // 段2（移すだけ）：最高・最低・雨は日の主張から（1 日の画面・ひと目と同じ言葉、D9）。
   const cv = (row: WeatherRow | null, k: "max" | "min" | "rain") => (row ? claimValueText(tap(`summary.${row.date}.${k}`, store, dayValueClaim(row, station, k)), 1) : NO_VALUE);
-  const d = (k: string, unit: string) => (a && b && !seriesInsufficient(a, k) && !seriesInsufficient(b, k) && !closingPending(a, k) && !closingPending(b, k) ? signedDiff(num(a[k]), num(b[k]), unit) : ""); // 資料不足の値からは差を作らない（DS-10・決定 (a)、K4-02。比べの表・グラフと同じ空欄）
+  const d = (k: string, unit: string) => (a && b && !seriesInsufficient(a, k) && !seriesInsufficient(b, k) && !closingPending(a, k) && !closingPending(b, k) ? signedDiffText(shownDiffOf(num(a[k]), num(b[k]), digitsOf(unit))) : null); // 資料不足の値からは差を作らない（DS-10・決定 (a)、K4-02。比べの表・グラフと同じ空欄）
   // 今日ここまでの観測に替えた最高・最低は、見出しで「今日ここまでの」と言う（判断 4。1 日の画面・ひと目と同じ主張から）。
   const sf = (k: "max" | "min", name: string) => soFarLabel([a, b].map((r) => (r ? dayValueClaim(r, station, k) : null)).find((c) => c?.marks.soFar) ?? null, name);
   // An estimated weather says so in its word, and why under the words (not only in a title, #296).
@@ -88,8 +91,9 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
   // カードはひと目で読む物なので、数で切る決まりは残す。1か月の流れに要る日は、開いたときに取りに行く。
   const today = jstToday();
   // 今日ここまでの観測で、相手に対して向きがまだ決まらないとき（今日ここまでの最高が相手以下など）は、表の下に 1 回添える
-  // （12/15 21:16 決定 ①。比較のグラフの todayLead と同じ決まり。差の数は今日ここまでの観測の事実なので出したまま）。
-  const soFarNote = (["max", "min"] as const).map((k) => ({ k, l: todayLead(a, station, { key: k, label: k === "max" ? "最高" : "最低" }, num(a?.[k]), num(b?.[k]), 1, date, today, restTempFor(store, station, date, today)) })).find((x) => x.l.note);
+  // （12/15 21:16 決定 ①。比較のグラフと同じ決まり、src/dayDiff.ts。差の数は今日ここまでの観測の事実なので出したまま）。
+  const rest = restTempFor(store, station, date, today);
+  const soFarNote = (["max", "min"] as const).map((k) => soFarNoteOf(dayScope(a, station, k, { a: num(a?.[k]), b: num(b?.[k]), digits: 1, day: date, today, rest }), k)).find(Boolean);
   useEffect(() => store?.prefetch(station, insightDates(date), "summary-insights"), [store, station, date]);
   useX1Hours(store, "card", station, date, today, jstHour());
   // 要約の文の前後の日の比べは、ひと目の差の棒のスライダーと同じ T で（表示の矛盾の審査 V12）。
@@ -153,7 +157,7 @@ export function DaySummaryCard({ store, station, ask, typhoons, onClose }: { sto
         rows={rows}
         footer={<PartsWeather store={store} station={station} date={date} partner={other} />}
       />}
-      {other && soFarNote && <p className="ds-note ds-sofar">{`${soFarNote.l.label}は、${soFarNote.l.note}`}</p>}
+      {other && soFarNote && <p className="ds-note ds-sofar"><SaidText said={soFarNote} /></p>}
       {/* 時間ごと: the day's temperature beside its comparison day's, and its rain, at a glance. */}
       {other && (hoursA || hoursB) && (
         <>

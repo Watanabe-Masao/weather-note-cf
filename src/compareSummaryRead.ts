@@ -31,12 +31,6 @@ export function extremeNoteParts(na: ExtremeNote, nb: ExtremeNote): { partial: {
   return { partial, waiting };
 }
 
-/** 上限つきの差（「−18.3以下」）を、数と「以上・以下」に分ける（言葉は変えない。小さく同じ行に、12/10 渡辺さん A） */
-export function splitBound(d: string): { head: string; bound: "以上" | "以下" | null } {
-  const m = /^(.*?)(以上|以下)$/.exec(d);
-  return m ? { head: m[1], bound: m[2] as "以上" | "以下" } : { head: d, bound: null };
-}
-
 /** 選んだ項目の 1 行に使う行：その項目の主な行（平均などの小さな行を除く）。無ければ全部 */
 export function chosenRows<R extends { metric: string; minor?: boolean }>(rows: R[], metric: string | undefined): R[] {
   const chosen = rows.filter((r) => r.metric === (metric ?? "temp") && !r.minor);

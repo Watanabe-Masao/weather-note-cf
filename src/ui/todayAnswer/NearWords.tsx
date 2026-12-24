@@ -1,14 +1,17 @@
 // 前後の日と比べて（12/18 渡辺さん「今日の画面においてください」）：言葉の層（shared/words）の言葉を「今日」のページに出す。
 // 12/19 渡辺さん「伝えたいことが主役。その一言をいちばん伝えやすくする形を必然として」：札ごとに伝えたいことを 1 つ決め、一言（台帳の文のまま）と
 // それを見せる図（nearCards.tsx）にする。雨＝しばらく降っていない（数珠）、最高＝暖かさの流れ（3 点の線）、最低＝今冬いちばんの冷え込みに近い（今冬の線）。
-// 札に出す境目は言葉の層が持つ（雨 3 日から・最低 あと 2℃ 以内）。言葉は台帳の条件を通ったものだけで、ここで言い換えない・数え直さない。
+// 札に出す線は重さの層が持つ（shared/weight。雨 3 日から・最低 あと 2℃ 以内）。言葉は台帳の条件を通ったものだけで、ここで言い換えない・数え直さない。
 // 置き場所は概要の札の下（あとから出ても上の札が動かない）。
 import { useEffect, useState } from "react";
 import { addDays, daysBetween } from "../../../shared/dates";
 import { formatNumber } from "../../../shared/numbers";
-import { RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, rainDryCardShown, type StreakInput } from "../../../shared/words/rainDry";
-import { MIN_LOW, MIN_LOW_BY_ID, minLowCardShown } from "../../../shared/words/minLow";
+import { RAIN_DRY_BY_ID, RAIN_DRY_LAST, RAIN_DRY_STREAK, type StreakInput } from "../../../shared/words/rainDry";
+import { MIN_LOW, MIN_LOW_BY_ID } from "../../../shared/words/minLow";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
+import { minLowWeightOf } from "../../../shared/weight/minLow";
+import { monthRainWeightOf } from "../../../shared/weight/monthRain";
+import { rainDryWeightOf } from "../../../shared/weight/rainDry";
 import { aggDayOf } from "../../bandRow";
 import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
@@ -21,19 +24,22 @@ import { useNearTime } from "../nearBars/nearPick";
 import { maxCardOf } from "./maxLines";
 import { minLowDates, minLowInputOf, minLowNeed, winterLineOf } from "./minLowInput";
 import { type Bead, RainBeads, Say, WarmthFlow, WinterLow } from "./nearCards";
+import { SaidText } from "../SaidText";
+import { RunTile } from "./RunCard";
 import { type RainDay, rainDaysOf } from "./rainDays";
 import { SunSplit, SunTurn } from "./sunCards";
 import { MonthRainTile } from "./monthRainCard";
 import { SeasonTile, seasonCardOf, seasonPastDates, seasonPastOf } from "./seasonCard";
 import { LastYearTile, lastYearCardOf, lastYearNeed } from "./lastYearCard";
 import { useNormals } from "../../data/normals";
+import { useTodayCards } from "../../data/useTodayCards";
 import { monthRainDates, monthRainInputOf } from "./monthRainInput";
-import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN } from "../../../shared/words/monthRainDays";
+import { MONTH_RAIN_BY_ID, MONTH_RAIN_MAIN, monthRainCardSaid } from "../../../shared/words/monthRainDays";
 import { rainDryOf } from "../../../shared/claims/rainDry";
-import { solsticeClaimOf } from "../../../shared/claims/solstice";
-import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, splitOfOrigin } from "../../../shared/words/solstice";
+import { type SolsticeStage, solsticeClaimOf } from "../../../shared/claims/solstice";
+import { SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, sunSaid } from "../../../shared/words/solstice";
 import { ReadingSheet } from "../lazyScreens";
-import { TOJI_ENTRY_WORDS, TOJI_MINUTES, TOJI_TITLE } from "../../reading/catalog";
+import { TOJI_ENTRY_STAGES, TOJI_MINUTES, TOJI_TITLE } from "../../reading/catalog";
 import tojiThumb from "../../reading/art/toji-thumb.webp";
 import "./todayAnswer.css";
 
@@ -55,6 +61,7 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const { nowT, now } = useNearTime(station, today, today);
   useX1Hours(store, "today", station, today, today, nowT);
   const normals = useNormals(station);
+  const cards = useTodayCards(station, today);
   const need = [...new Set([...Array.from({ length: RAIN_DAYS }, (_, i) => addDays(today, i - RAIN_DAYS)), ...minLowNeed(today), ...monthRainDates(today).a, ...monthRainDates(today).b, ...seasonPastDates(today), ...lastYearNeed(today)])].sort().join(",");
   useEffect(() => {
     if (!store) return;
@@ -66,9 +73,11 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const rain = rainInputOf(store, station, today);
   const rainIn = rain && rain !== "loading" ? rain : null;
   const streakR = rainIn ? sayOneOf(RAIN_DRY_STREAK, RAIN_DRY_BY_ID, rainIn, ctx) : null;
-  // 雨は続きが RAIN_DRY_CARD_FROM 日からだけ札に（12/19 渡辺さん）。最後の雨の日の言葉は根拠の行に（同じ主張から）。
-  const rainShown = rainIn && streakR && rainDryCardShown(streakR) ? { input: rainIn, say: said(streakR)!, last: said(sayOneOf(RAIN_DRY_LAST, RAIN_DRY_BY_ID, rainIn, ctx)) } : null;
-  const max = maxCardOf(store, station, today, now);
+  // 雨は続きが重さの線（rainDry.card）以上の日だけ札に（12/19 渡辺さん）。最後の雨の日の言葉は根拠の行に（同じ主張から）。
+  const rainShown = rainIn && streakR?.kind === "accepted" && rainDryWeightOf(rainIn).card ? { input: rainIn, say: said(streakR)!, last: said(sayOneOf(RAIN_DRY_LAST, RAIN_DRY_BY_ID, rainIn, ctx)) } : null;
+  // 最高気温：続きが言える日は Worker の札（12/24 渡辺さん「見本の形でつなぐ」）。無い日・取れなかったときは前からの札。同じ話の 2 枚は並べない。
+  const run = cards?.find((c) => c.card === "maxFlow");
+  const max = cards && !run ? maxCardOf(store, station, today, now) : null;
   const min = minCardOf(store, station, today);
   const sun = sunCardOf(station, today);
   const month = monthRainCardOf(store, station, today);
@@ -76,13 +85,14 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const season = seasonCardOf(today, station, store.getDay(station, today).row ?? null, normals);
   // 去年のこの時期と比べる（12/19）：今日の最高は同じ行の同じ主張。去年の窓の 31 日がそろったときだけ。
   const lastYear = lastYearCardOf(store, station, today);
-  if (!rainShown && !month && !max && !season && !lastYear && !min && !sun) return null;
+  if (!rainShown && !month && !run && !max && !season && !lastYear && !min && !sun) return null;
   return (
     <section className="near-words" aria-label="前後の日と比べて">
       <p className="ta-head">前後の日と比べて</p>
       <div className="nw-tiles">
         {rainShown && <RainTile input={rainShown.input} say={rainShown.say} last={rainShown.last} />}
-        {month && <MonthRainTile input={month.input} result={month.result} />}
+        {month && <MonthRainTile input={month.input} result={month.result} words={month.words} />}
+        {run && <RunTile card={run} />}
         {max && (
           <div className="nw-tile" data-key="max">
             <FactCard
@@ -120,31 +130,33 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
 function monthRainCardOf(store: WeatherStore, station: string, today: string) {
   const input = monthRainInputOf(store, station, today); // 時計は月の概要と同じ（now を渡さない、MR-05）
   if (!input || input === "loading") return null;
-  const result = sayOneOf(MONTH_RAIN_MAIN, MONTH_RAIN_BY_ID, input, { baseDate: today });
-  return result.kind === "accepted" ? { input, result } : null;
+  const weighed = { ...input, weight: monthRainWeightOf(input) };
+  const result = sayOneOf(MONTH_RAIN_MAIN, MONTH_RAIN_BY_ID, weighed, { baseDate: today });
+  const words = monthRainCardSaid(weighed);
+  return result.kind === "accepted" && words ? { input, result, words } : null;
 }
 
-/** 朝と夕方の折り返し（冬至のころ、12/19 渡辺さん）：計算の主張から、期間の中の日だけ。主文・添える行・分けの見出しは言葉の層から。 */
+/** 朝と夕方の折り返し（冬至のころ、12/19 渡辺さん）：計算の主張から、期間の中の日だけ。文と図の字は言葉の層から。 */
 function sunCardOf(station: string, today: string) {
   const c = solsticeClaimOf(today, station);
   if (c.kind !== "ok") return null;
   const r = sayOneOf(SOLSTICE_MAIN, SOLSTICE_WORDS_BY_ID, c, { baseDate: today });
-  if (r.kind !== "accepted") return null;
-  const origin = SOLSTICE_WORDS_BY_ID.get(r.wordId)!.origin;
+  const words = sunSaid(c);
+  if (r.kind !== "accepted" || !c.now || !words) return null;
   const days = c.series.filter((d) => d.date >= c.marks.figureFrom && d.date <= c.marks.figureTo);
-  return { c, wordId: r.wordId, say: r.text, note: String(r.bindings.note), lead: String(r.bindings.lead), speech: String(r.bindings.speech), split: splitOfOrigin(c, origin), days };
+  return { c, stage: c.now.stage, say: r.text, words, days };
 }
 
 /**
- * 空の読みもの「冬至」への入口（12/21）：記事が読めて（下書きの間は開発の画面だけ）、主文が記事の問いに重なる 3 つのときだけ。
+ * 空の読みもの「冬至」への入口（12/21）：記事が読めて（下書きの間は開発の画面だけ）、記事の問いに重なる 3 つの段のときだけ。
  * 記事は地点によらない仕組みの話（地点の時刻を持たない）なので、どの地点の札にも出す（S 段の書き直し）。
  */
-export const readingEntryShown = (wordId: string) => ReadingSheet != null && TOJI_ENTRY_WORDS.includes(wordId);
+export const readingEntryShown = (stage: SolsticeStage) => ReadingSheet != null && TOJI_ENTRY_STAGES.includes(stage);
 
-function SunTile({ c, wordId, say, note, lead, speech, split, days }: NonNullable<ReturnType<typeof sunCardOf>>) {
+function SunTile({ c, stage, say, words, days }: NonNullable<ReturnType<typeof sunCardOf>>) {
   const [reading, setReading] = useState(false);
   // 公開済み（catalog の TOJI_PUBLISHED）。下書きに戻すときは import.meta.env.DEV && … の字に戻す。
-  const entry = readingEntryShown(wordId);
+  const entry = readingEntryShown(stage);
   return (
     <div className="nw-tile" data-key="sun">
       <FactCard
@@ -155,17 +167,27 @@ function SunTile({ c, wordId, say, note, lead, speech, split, days }: NonNullabl
         answer={
           <span className="nw-sun-say">
             <Say text={say} />
-            <span className="nw-note">{note}</span>
+            <span className="nw-note">
+              <SaidText said={words.note} />
+            </span>
           </span>
         }
         figure={
           <span className="nw-sun-fig">
-            <SunTurn days={days} today={c.today.date} solstice={c.solstice.date} setTurn={{ date: c.setTurn.date, minute: c.setTurn.shown.minute }} riseTurn={{ date: c.riseTurn.date, minute: c.riseTurn.shown.minute }} riseFlat={{ from: c.marks.riseFlatFrom, to: c.marks.riseFlatTo }} color={DATA.sun} label="日の入りと日の出の時刻の流れ" />
-            <SunSplit lead={lead} morning={split.morning} evening={split.evening} day={split.day} />
-            <span className="sr-only">{speech}</span>
+            <SunTurn days={days} today={c.today.date} solstice={c.solstice.date} setTurn={c.setTurn.date} riseTurn={c.riseTurn.date} riseFlat={c.turns.riseFlat} said={words.figure} color={DATA.sun} label="日の入りと日の出の時刻の流れ" />
+            <SunSplit lead={words.lead} cells={words.cells} />
+            <span className="sr-only">
+              <SaidText said={words.speech} />
+            </span>
           </span>
         }
-        basis={<Lines lines={[`日の出・日の入りは計算・冬至 ${md(c.solstice.date)} ${c.solstice.at.replace(/^0/, "")}（${c.solstice.source === "naoj" ? "暦要項" : "計算"}）`]} />}
+        basis={
+          <span className="nw-lines">
+            <span>
+              <SaidText said={words.basis} />
+            </span>
+          </span>
+        }
       >
         {entry && (
           <Button kind="quiet" className="nw-read" aria-haspopup="dialog" onClick={() => setReading(true)}>
@@ -204,14 +226,14 @@ interface MinCard {
 }
 /**
  * 最低気温の札（12/19 渡辺さん「伝えたいことが主役」）：伝えたいことは今冬いちばんの冷え込みに近い・並んだ・下回った。
- * 今日ここまでを先に、言えなければ昨日。札に出すかは言葉の層の境目（minLowCardShown、あと 2℃ 以内）。図は今冬の線と記録の横線。
+ * 今日ここまでを先に、言えなければ昨日。札に出すかは重さの線（minLow.card、あと 2℃ 以内）。図は今冬の線と記録の横線。
  */
 function minCardOf(store: WeatherStore, station: string, today: string): MinCard | null {
   for (const [d, name] of [[today, "今日ここまで"], [addDays(today, -1), "昨日"]] as const) {
     const i = minLowInputOf(store, station, d);
     if (!i || i === "loading") continue;
     const r = sayOneOf(MIN_LOW_IDS, MIN_LOW_BY_ID, i, { baseDate: today });
-    if (r.kind !== "accepted" || !minLowCardShown(r)) continue;
+    if (r.kind !== "accepted" || !minLowWeightOf(i).card) continue;
     const low = i.claim.conds.lowest;
     const values = winterLineOf(store, station, d, i);
     const from = minLowDates(d)[0];

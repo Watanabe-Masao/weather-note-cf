@@ -19,6 +19,13 @@ const num = (v: unknown): number | null => (typeof v === "number" && Number.isFi
 export type DayTarget = "observed" | "soFar" | "forecast";
 export const dayDef = (item: "max" | "min" | "rain", t: DayTarget): string => (t === "observed" ? `day.${item}` : `day.${item}.${t}`);
 
+/** その行のその項目が、どの対象の値か。今日の行で観測に替えた最高・最低は、行が予報でも「今日ここまでの観測」（MK-06）。 */
+export function dayTargetOf(row: WeatherRow, item: "max" | "min" | "rain"): DayTarget {
+  const all = row.observed && typeof row.observed === "object" ? (row.observed as Record<string, unknown>) : null;
+  if (item !== "rain" && all && typeof all[item] === "object" && all[item] != null) return "soFar";
+  return row.type === "forecast" ? "forecast" : "observed";
+}
+
 /** 時間帯で絞った日の値にしなかったわけ（src/bandRow.ts の BandMiss と同じ形。shared から src を読まないので形だけ持つ）。 */
 export type DayBandMiss = { why: string; hours?: { hour: number; why: string }[] };
 
@@ -36,8 +43,9 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
   const bs = bands == null ? [] : [...bands];
   const all = row.observed && typeof row.observed === "object" ? (row.observed as { upTo?: number } & Record<string, { n?: number } | number | undefined>) : null;
   const obs = item !== "rain" && all && typeof all[item] === "object" ? (all[item] as { n?: number }) : null;
-  const seen = obs != null;
-  const fc = row.type === "forecast" && !seen;
+  const target = dayTargetOf(row, item);
+  const seen = target === "soFar";
+  const fc = target === "forecast";
   const q = row.quality?.[item];
   // 0 時の締めの前の速報（worker/src/amedas.ts aggregateRecentDay：締めの観測の最高・最低がまだ無く、10 分ごとの観測から作った途中の値。
   // 品質は partial）：その日の最高は「少なくとも」、最低は「これ以下」（12/16 渡辺さん、段3 中の決まり①）。気象庁の表の「)」（準正常値）は
@@ -59,7 +67,7 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
     ...(q === "insufficient" ? { insufficient: true as const } : {}),
     ...(!fc && q === "none" ? { noPhenomenon: true as const } : {}),
     // soFarUntil は気温を観測した最後の時刻、soFarAt はその極値の時刻（K2-04・R05：前は極値の時刻を「まで」に入れていた）。
-    ...(seen ? { soFar: true as const, ...(typeof all?.upTo === "number" ? { soFarUntil: all.upTo } : {}), ...(typeof obs.n === "number" ? { soFarAt: obs.n } : {}) } : {}),
+    ...(seen ? { soFar: true as const, ...(typeof all?.upTo === "number" ? { soFarUntil: all.upTo } : {}), ...(typeof obs?.n === "number" ? { soFarAt: obs.n } : {}) } : {}),
   };
   return {
     key: { place, item, grain: "day", span: setOf([row.date], bs), side: "value", def: dayDef(item, seen ? "soFar" : fc ? "forecast" : "observed"), rev: DAY_REV, rules: rulesOf("day.target", bs.length > 0 && "band.complete") },

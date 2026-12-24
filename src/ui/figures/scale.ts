@@ -11,6 +11,9 @@ export function niceScale(lo: number, hi: number, count = 4, marks = count): { s
   return { scale: { lo: a, hi: b }, ticks: ticks(a, b, marks) };
 }
 
+/** 点の目盛りの端（axisOf）から作るものさし（12/19 渡辺さん「物差しを入れて欲しい」）：端をきりのいい数にそろえ、途中の目盛りも数で書く。 */
+export const ruled = (s: FigureScale | null, count: number, marks = count) => (s ? niceScale(s.lo, s.hi, count, marks) : null);
+
 /**
  * 点をつなぐ線の形（SVG の d）。値と値の間は、行き過ぎない滑らかな曲線（単調：点より上にも下にも膨らまない＝無い山や谷を作らない）。
  * smooth=false は折れ線。

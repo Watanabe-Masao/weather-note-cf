@@ -1,7 +1,7 @@
 // 言葉の層が作った文の型（2026-12-24、外部レビュー 1 の再レビュー 必須 1「文の守りを、語の一覧でなく出口で掛ける」）。
 // 人に届く出口（まずは端末の知らせ）は Said だけを受け取る。ただの文字は型が合わず、型だけ偽っても送る前に落ちる。
 //   say      … 文を作る。書いた文字そのままと、数・名前・別の Said だけを差し込める。外から来た文字は差し込めない（言葉の層だけが読み込む）
-//   sayNumber・sayDate … 桁をそろえた数・暦の日（YYYY-MM-DD）を、差し込める形にする。形を確かめるので、別の文は入らない
+//   sayNumber・sayDate・sayClock … 桁をそろえた数・暦の日（YYYY-MM-DD）・時刻（7:11）を、差し込める形にする。形を確かめるので、別の文は入らない
 //   sayForm  … 台帳の言い方（{名前} の入った文）に値を差し込む（言葉の台帳 shared/words/rule.ts だけが読み込む）
 //   nameFor  … 差し込む名前を作る（shared/names.ts・shared/wordNames.ts だけが読み込む。表にある名前だけを渡す）
 //   heard    … Worker の札の出口から届いた文を、端末の受け口（src/data/todayCards.ts）がこの型に戻す
@@ -57,6 +57,10 @@ export const sayNumber = (v: number, digits: number, unit: "" | "℃" = ""): Sai
 export const sayDate = (date: string): Said => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new TypeError("暦の日（YYYY-MM-DD）ではない");
   return new Said(KEY, date);
+};
+export const sayClock = (clock: string): Said => {
+  if (!/^\d{1,2}:\d{2}$/.test(clock)) throw new TypeError("時刻（7:11）ではない");
+  return new Said(KEY, clock);
 };
 export const sayForm = (form: string, slots: Readonly<Record<string, Slot>>): Said => new Said(KEY, form.replace(/\{(\w+)\}/g, (all, k: string) => (Object.hasOwn(slots, k) ? slot(slots[k]!) : all)));
 export const nameFor = (name: string): Name => new Name(KEY, name);
