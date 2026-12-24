@@ -2,9 +2,9 @@
 // 今日（この日）を真ん中の線にした差の棒。左は低い、右は高い。昨日・先週とは 1〜T 時の最高どうし、明日とは予報どうし（斜線）。
 // 差は言葉 1 つ（主語はその日：「1.9℃低い」。符号で言わない、V09）で、1 日の画面の比べの行と同じ（shared/x1/near.ts nearView を両方が使う）。
 // スライダーで T（何時までの最高で比べるか）を 1 時から今の時まで変えられる。明日との比べ（予報どうし）は T に関わらない。
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { addDays } from "../../../shared/dates";
-import { formatNumber } from "../../../shared/numbers";
+import type { Said } from "../../../shared/said";
 import { nearAll, nearView, type NearView } from "../../../shared/x1/near";
 import { setNearPick, useNearTime } from "./nearPick";
 import type { WeatherStore } from "../../data/store";
@@ -12,6 +12,8 @@ import { useX1Hours, x1InputOf } from "../../data/x1/input";
 import { nearBarWord, nearShort } from "../../../shared/insights/day";
 import { Slider } from "../kit";
 import type { Who } from "../DayBars";
+import { SaidText } from "../SaidText";
+import { type BarValue, basisSaid, basisValueSaid, degreesSaid, gapHeadSaid, gapLink, type HereDay, hereSaid, nearBasis, nearCaptionSaid, noGapSaid, seenBasis, versusOutlookSaid } from "./barWords";
 import { DiffFigure } from "./DiffFigure";
 import "./nearBars.css";
 
@@ -20,9 +22,6 @@ const ROWS: { who: Who; off: -7 | -1 | 1 }[] = [
   { who: "prev", off: -1 },
   { who: "next", off: 1 },
 ];
-/** 差が出せないわけの短い言葉。 */
-const WHY: Record<NonNullable<NearView["why"]>, string> = { wait: "観測待ち", none: "値が無い", refused: "比べない", range: "向きが決まらない" };
-
 export function NearBars({ store, station, date, today, nameOf }: { store: WeatherStore | null; station: string; date: string; today: string; nameOf: (w: Who) => string }) {
   // スライダーで選んだ T（この日を開いている間だけ。日を変えたら今の時に戻す）。今の時より先は選べない。
   // 見出しの文も同じ T を読む（nearPick.ts、表示の矛盾の審査 V12）。棒が消えたら時計に戻す。
@@ -36,39 +35,58 @@ export function NearBars({ store, station, date, today, nameOf }: { store: Weath
   // 1〜T 時どうしの比べがあるときだけ、スライダーを出す（過ぎた日どうしは日の最高どうしで、時刻で切らない）。
   const usesT = views.some((r) => r.v.T != null);
   if (views.every((r) => !r.v.vsSeen && !r.v.partnerValue)) return null;
-  const here = date === today ? "今日" : "この日";
-  // 差の言葉は 1 日の画面の比べの行と同じ（shared/insights/day.ts nearShort）。
-  const word = (v: NearView) => nearShort(v) || WHY.none;
-  const sub = (v: NearView) => (v.T != null ? `${v.T}時まで` : v.fc ? "予報どうし" : "日の最高");
+  const here: HereDay = { name: date === today ? "today" : "day", outlook: false };
   const label = (r: (typeof views)[number]) => nameOf(r.who).replace("（予報）", "");
+  const partnerOf = (v: NearView): BarValue | null => (v.partnerValue ? { v: v.partnerValue.v, digits: 1, mark: null } : null);
+  const seenOf = (v: NearView): BarValue | null => (v.seenValue ? { v: v.seenValue.v, digits: v.seenValue.digits, mark: v.seenValue.lower ? "atLeast" : null } : null);
   // 真ん中の線の上の値（12/18 案A）：前の日との比べ（1〜T 時か日の最高）の見ている日の側。前の比べが無ければ明日との比べ（予報）の側。
-  const seenOf = views.find((r) => r.off < 0 && r.v.seenValue) ?? views.find((r) => r.v.seenValue);
-  const sv = seenOf?.v.seenValue;
-  const hereValue = sv ? `${seenOf!.v.T != null ? `${seenOf!.v.T}時まで` : seenOf!.v.fc ? "予報" : "最高"} ${formatNumber(sv.v, sv.digits)}${sv.lower ? "以上" : ""}` : null;
+  const seenView = (views.find((r) => r.off < 0 && r.v.seenValue) ?? views.find((r) => r.v.seenValue))?.v;
+  // 明日（予報どうし）の行は、比べた今日の予報の値も書く（真ん中の値は 1〜T 時の観測なので、差と合わないように見えた。12/18 渡辺さん ①）。
+  const sub = (v: NearView): Said => {
+    const seen = v.seenValue && { v: v.seenValue.v, digits: v.seenValue.digits, mark: null };
+    if (!v.fc) return basisValueSaid(nearBasis(v), partnerOf(v));
+    const own = basisValueSaid({ kind: "forecast" }, partnerOf(v));
+    return seen ? versusOutlookSaid(own, here, seen) : own;
+  };
+  // 差の言葉は 1 日の画面の比べの行と同じ（shared/insights/day.ts nearShort）。差が出せないときは相手の値か、わけ。
+  const spoken = (v: NearView): ReactNode => {
+    const partner = partnerOf(v);
+    return v.vsSeen ? (
+      <>
+        <SaidText said={gapHeadSaid(here, v.fc ? "outlook" : "value", gapLink(v.vsSeen.d))} />
+        {nearShort(v)}
+      </>
+    ) : (
+      <SaidText said={partner ? degreesSaid(partner) : noGapSaid("none")} />
+    );
+  };
   return (
     <DiffFigure
       id="max"
-      caption={`真ん中の線が${here}。左は${here}より低い日、右は高い日。${usesT ? `昨日・先週とは${T}時までの最高どうし、` : ""}明日とは予報どうし（斜線）`}
-      here={here}
-      hereValue={hereValue}
-      label={views.map((r) => `${label(r)}（${sub(r.v)}） ${r.v.vsSeen ? `${here}${r.v.fc ? "の予報" : ""}${/^(ほぼ)?同じ/.test(word(r.v)) ? "と" : "より "}${word(r.v)}` : word(r.v)}`).join("、")}
+      caption={<SaidText said={nearCaptionSaid(here, usesT ? T : null)} />}
+      here={hereSaid(here)}
+      hereValue={seenView ? basisValueSaid(seenBasis(seenView), seenOf(seenView)) : null}
+      label={views.map((r) => (
+        <>
+          {label(r)}（<SaidText said={basisSaid(nearBasis(r.v))} />） {spoken(r.v)}
+        </>
+      ))}
       rows={views.map((r) => ({
         key: r.who,
         name: label(r),
-        // 明日（予報どうし）の行は、比べた今日の予報の値も書く（真ん中の値は 1〜T 時の観測なので、差と合わないように見えた。12/18 渡辺さん ①）。
-        sub: r.v.fc
-          ? `予報${r.v.partnerValue ? ` ${formatNumber(r.v.partnerValue.v, 1)}` : ""}${r.v.seenValue ? `（${here}の予報 ${formatNumber(r.v.seenValue.v, r.v.seenValue.digits)}）` : ""}`
-          : `${sub(r.v)}${r.v.partnerValue ? ` ${formatNumber(r.v.partnerValue.v, 1)}` : ""}`,
+        sub: sub(r.v),
         d: r.v.vsSeen?.d ?? null,
-        // 棒の言葉は 1℃ 未満も数で（「0.9℃高い・ほぼ同じ」、②）。読み上げは文の比べの行と同じ nearShort のまま。
-        word: r.v.vsSeen ? nearBarWord(r.v) : WHY[r.v.why ?? "none"],
+        // 棒の言葉は 1℃ 未満も数で（「0.9℃高い・ほぼ同じ」、②）。
+        word: r.v.vsSeen ? nearBarWord(r.v) : <SaidText said={noGapSaid(r.v.why ?? "none")} />,
         fc: r.v.fc,
       }))}
     >
       {usesT && nowT > 1 && (
         <div className="nb-t">
           <Slider min={1} max={nowT} step={1} thumbs={[{ value: T, label: "何時までの最高で比べるか", valueText: `${T}時まで`, onChange: (v) => setNearPick({ station, date, T: v }) }]} />
-          <span className="nb-t-v">{T}時まで</span>
+          <span className="nb-t-v">
+            <SaidText said={basisSaid({ kind: "upTo", T })} />
+          </span>
         </div>
       )}
     </DiffFigure>

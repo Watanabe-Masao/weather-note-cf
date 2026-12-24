@@ -19,6 +19,7 @@ import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
 import { overlayObserved } from "../../src/data/observed";
 import { METRICS } from "../../src/metrics";
 import { checkInsufficient, checkSoFar, COMPARISONS, type ComparisonScenes } from "../support/packages/comparisons";
+import { accName } from "../support/accName";
 import { renderPart } from "../support/renderPart";
 import { day, STATION } from "../support/stage2Examples";
 import { FIXED, storeWith } from "../support/store";
@@ -127,7 +128,7 @@ const cardText = (store: unknown, date: string, other: string) => renderPart(Day
 const nearBars = (store: unknown, date: string) =>
   renderPart(DayGlance as never, { store, station: STATION, date, today: T, kind: "週間" } as never, null, (b) => {
     const svg = b.querySelector(".nb svg");
-    return svg ? (svg.getAttribute("aria-label") ?? "").split("、").join("\n") : "";
+    return svg ? (accName(svg) ?? "").split("、").join("\n") : "";
   }).split("\n").filter(Boolean);
 /** ひと目の日の値の棒：相手の棒ごとに「図の説明 この日の名前 値 相手の名前 値 差」。 */
 const glanceBars = (store: unknown, date: string, item?: string) =>
@@ -160,7 +161,7 @@ const glanceBars = (store: unknown, date: string, item?: string) =>
 const dayDiffBars = (store: unknown, date: string, item: string) =>
   renderPart(DayGlance as never, { store, station: STATION, date, today: T, kind: "週間" } as never, (b) => ([...b.querySelectorAll("button")].find((x) => x.textContent?.trim() === item) as HTMLElement | undefined)?.click(), (b) => {
     const svg = b.querySelector(".nb svg");
-    return svg ? (svg.getAttribute("aria-label") ?? "").split("、").join("\n") : "";
+    return svg ? (accName(svg) ?? "").split("、").join("\n") : "";
   }).split("\n").filter(Boolean);
 /** B の店（最低）：insStore と同じ日々で、12/12 の最低だけ 1.5（mark なら資料不足）。ほかの日の最低は 6.0（差 4.5）。 */
 function insMinStore(mark: boolean) {

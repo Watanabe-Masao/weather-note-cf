@@ -4,6 +4,7 @@
 // 期待は手で書いた（test/data/x1-flow.test.ts と同じ材料：今日の 15 時までの最高 18.9、昨日 15 時まで 17.0（20 時に 21.0）、先週の日曜 16.0）。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WeatherRow } from "../../shared/types";
+import { accName } from "../support/accName";
 import { renderPart } from "../support/renderPart";
 import { day, STATION } from "../support/stage2Examples";
 import { FIXED, storeWith } from "../support/store";
@@ -34,7 +35,7 @@ const store = () =>
 /** 読み上げのラベル（相手ごと）と、スライダーの横の言葉。then でスライダーを動かす。 */
 const read = (then?: (b: HTMLElement) => void) =>
   renderPart(DayGlance as never, { store: store(), station: STATION, date: TODAY, today: TODAY, kind: "週間" } as never, then ?? null, (b) =>
-    [b.querySelector(".nb svg")?.getAttribute("aria-label") ?? "（差の棒が無い）", b.querySelector(".nb-t-v")?.textContent ?? "（スライダーが無い）"].join("｜"),
+    [accName(b.querySelector(".nb svg")) ?? "（差の棒が無い）", b.querySelector(".nb-t-v")?.textContent ?? "（スライダーが無い）"].join("｜"),
   );
 /** スライダーを v にする（React の入力の値は、ネイティブの setter を通してから input を送る）。 */
 const slide = (v: number) => (b: HTMLElement) => {
@@ -89,7 +90,7 @@ describe("過ぎた日どうしの比べには、スライダーを出さない"
   });
   afterEach(() => vi.useRealTimers());
   it("先週の日曜（12/6、16.0）を見る：前後の日は日の最高どうしで、スライダーは無い", () => {
-    const t = renderPart(DayGlance as never, { store: store(), station: STATION, date: PREV_WEEK, today: TODAY, kind: "確定" } as never, null, (b) => `${b.querySelector(".nb svg")?.getAttribute("aria-label") ?? "（差の棒が無い）"}｜${b.querySelector(".nb-t") ? "スライダーあり" : "スライダーなし"}`);
+    const t = renderPart(DayGlance as never, { store: store(), station: STATION, date: PREV_WEEK, today: TODAY, kind: "確定" } as never, null, (b) => `${accName(b.querySelector(".nb svg")) ?? "（差の棒が無い）"}｜${b.querySelector(".nb-t") ? "スライダーあり" : "スライダーなし"}`);
     expect(t).toBe("前週の日曜（日の最高） この日より 2.0℃高い、前日（日の最高） この日より 1.5℃低い、翌日（日の最高） この日より 1.0℃高い｜スライダーなし");
   });
 });

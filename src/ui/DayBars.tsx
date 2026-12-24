@@ -1,5 +1,6 @@
 // ひと目の日の値の棒 4 本（先週・昨日・この日・明日）。src/ui/DayGlance.tsx から移した（12/15、移すだけ。DayGlance.tsx は行の上限に届いていて、
 // 差や比べの共通の確かめ（test/quality/comparisons.test.ts）の食い違いを直す場所を空けるため。渡辺さん 21:15「上限を上げずに関数を外へ」）。
+import { type ReactNode, useId } from "react";
 import { addDays } from "../../shared/dates";
 import { diff } from "../../shared/insights/words";
 import type { AirHour } from "../../shared/airQuality";
@@ -13,7 +14,8 @@ import { DATA } from "../design/tokens";
 import { isInsufficient } from "../../shared/availability";
 import { dayScope, restNote, soFarValueSaid } from "../dayDiff";
 import { shownDiffOf } from "../shownDiff";
-import { signedDiffText } from "./DiffText";
+import { joined, signedDiffText } from "./DiffText";
+import { type HereDay, hereSaid, valueOrNoneSaid } from "./nearBars/barWords";
 import { SaidText } from "./SaidText";
 
 export type Item = "temp" | "rain" | "sun" | "wind" | "humidity" | "pressure" | "air";
@@ -36,7 +38,7 @@ export interface DayBarsInput {
 }
 export interface DayBar {
   w: Who | "self";
-  name: string;
+  name: ReactNode;
   v: number | null;
   fc: boolean;
 }
@@ -63,21 +65,23 @@ export function dayBarsOf({ item, valueKey: key, store, station, date, today, ro
   const side = (w: "week" | "prev") => ({ w, name: seen(w) ? nameOf(w).replace("（予報）", "") : nameOf(w), v: valueOf(w), fc: !seen(w) && (rowOf(addDays(date, OFFSET[w]))?.type === "forecast" || addDays(date, OFFSET[w]) > today) });
   const rest = restTempFor(store, station, date, today);
   const scopeWith = (a: number | null, b: number | null) => dayScope(rowOf(date), station, key, { a, b, digits, day: date, today, rest });
+  const self: HereDay["name"] = date !== today ? "day" : scopeWith(null, null).target === "soFar" ? "soFar" : "today";
   const bars: DayBar[] = [side("week"), side("prev"),
     // 今日ここまでの観測なら、棒の名前で範囲を言う（12/15 21:16 決定 ①、#1102 の食い違い A。比較のグラフと同じ決まり、src/dayDiff.ts）。
-    { w: "self", name: date !== today ? "この日" : scopeWith(null, null).target === "soFar" ? "今日ここまで" : "今日", v: valueOf("self"), fc: rowOf(date)?.type === "forecast" },
+    { w: "self", name: <SaidText said={hereSaid({ name: self, outlook: false })} />, v: valueOf("self"), fc: rowOf(date)?.type === "forecast" },
     { w: "next", name: nameOf("next"), v: valueOf("next"), fc: rowOf(addDays(date, 1))?.type === "forecast" || addDays(date, 1) > today },
   ];
   const own = bars[2].v;
   // 今日ここまでの添え書き（このあとの予報。12/16 指示書 3）があれば、図の説明で 1 回だけ添える。
   const scope = bars.filter((b) => b.w !== "self").map((b) => scopeWith(own, b.v)).find(restNote) ?? null;
   const note = scope && restNote(scope);
-  return { bars, own, scope, note, insOf, digits };
+  return { bars, self, own, scope, note, insOf, digits };
 }
 
 /** 日の値の棒4本（先週・昨日・この日・明日）。この日は塗り、予報は斜線。差は この日 − その日。 */
 export function DayBars(props: DayBarsInput & { color: string }) {
   const { item, color } = props;
+  const labelId = useId();
   const { bars, own, note, insOf, digits } = dayBarsOf(props);
   // 気温の最低・平均は差の棒（DayDiffBars、12/18 案A）に移ったので、1か月の流れの線（気温だけ）はここでは描かない。
   const vals = bars.map((b) => b.v).filter((q): q is number => q != null);
@@ -103,7 +107,10 @@ export function DayBars(props: DayBarsInput & { color: string }) {
         {fit ? "・目盛りは0からではない" : ""}
         {note && <>・<SaidText said={soFarValueSaid(note)} /></>}
       </figcaption>
-      <svg viewBox={`0 0 ${BW} 98`} className="dg-chart" role="img" aria-label={bars.map((b) => `${b.name} ${b.v == null ? "値なし" : `${b.v}${insOf(b.w) ? "]" : ""}`}`).join("、")}>
+      <span id={labelId} hidden>
+        {joined(bars.map((b) => <>{b.name} {b.v == null ? <SaidText said={valueOrNoneSaid(null)} /> : `${b.v}${insOf(b.w) ? "]" : ""}`}</>), "、")}
+      </span>
+      <svg viewBox={`0 0 ${BW} 98`} className="dg-chart" role="img" aria-labelledby={labelId}>
         <defs>
           <pattern id={`dg-bh-${item}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="5" stroke={color} className="dg-hatch" />

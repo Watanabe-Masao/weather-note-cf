@@ -1553,8 +1553,8 @@
      "id": "D16-a",
      "why": "この日の棒の名前で今日ここまでを言わない（前の形「今日」）",
      "file": "src/ui/DayBars.tsx",
-     "find": ".target === \"soFar\" ? \"今日ここまで\" : \"今日\"",
-     "replace": ".target === \"soFar\" ? \"今日\" : \"今日\"",
+     "find": ".target === \"soFar\" ? \"soFar\" : \"today\"",
+     "replace": ".target === \"soFar\" ? \"today\" : \"today\"",
      "catch": [
       {
        "file": "test/data/glance-bars-observed.test.ts",
@@ -1628,8 +1628,8 @@
      "id": "D16-f",
      "why": "今日の平均（予報の行の値）を「今日」とだけ言う（観測のように読める）",
      "file": "src/ui/nearBars/DayDiffBars.tsx",
-     "find": "const here = self.name === \"今日ここまで\" || !self.fc ? self.name : `${self.name}（予報）`;",
-     "replace": "const here = self.name;",
+     "find": "outlook: selfName !== \"soFar\" && self.fc };",
+     "replace": "outlook: false };",
      "catch": [
       {
        "file": "test/data/day-diff-bars.test.ts",
@@ -1688,8 +1688,8 @@
      "id": "D16-j",
      "why": "最高の明日の行に、比べた今日の予報の値を書かない（真ん中の 1〜T 時の値と差が合わないように見える、①の前の形）",
      "file": "src/ui/nearBars/NearBars.tsx",
-     "find": "${r.v.seenValue ? `（${here}の予報 ${formatNumber(r.v.seenValue.v, r.v.seenValue.digits)}）` : \"\"}",
-     "replace": "",
+     "find": "return seen ? versusOutlookSaid(own, here, seen) : own;",
+     "replace": "return own;",
      "catch": [
       {
        "file": "test/data/near-bars.test.ts",
