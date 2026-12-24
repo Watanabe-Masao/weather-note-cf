@@ -19,6 +19,7 @@ import { summaryLines } from "../../src/daySummaryLines";
 import { dayValueClaim } from "../../shared/claims/day";
 import { rainShapeOf } from "../../shared/claims/rainShape";
 import { readSaid } from "../../shared/said";
+import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
 import { rainShapeWords } from "../../shared/words/rainShape";
 import { issueInsights, type IssueInput } from "../../shared/insights/issue";
 import { standoutsOf, standoutText } from "../../src/monthReport";
@@ -227,6 +228,12 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         insufficient: { texts: [...says("actual", ins, { max: 23.41 }), ...tiles("actual", ins, { max: 23.41 })], value: "23.4", control: says("actual", { max: 23.44 }, { max: 23.41 }) },
       };
     },
+  },
+  {
+    // 12/24：今日のページの札の見出しと添え書き。気象の値を言うのは昼の長さ（計算）だけで、予報・差・資料不足の場面は無い。
+    name: "今日のページの札の見出しと添え書き（shared/words/todayBoard.ts）",
+    files: ["shared/words/todayBoard.ts"],
+    scenes: () => ({ plain: [FLOW_HEAD, flowLinesSaid(null), flowLinesSaid(DAY_MEAN), ...Object.values(DAY_LABEL), dayLengthSaid(9.96), DAY_MEAN, AHEAD_WAIT].map(readSaid) }),
   },
   {
     // 段3 の最初の条件 4（12/14）：月の報告の目立った日（第7版 3 章 4 の急ぐ所）。材料は月の行（資料不足は standoutsOf が外す）。

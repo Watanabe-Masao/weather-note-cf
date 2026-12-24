@@ -38,13 +38,13 @@ describe("縮退（7 章）", () => {
   it("WT-11：縮退先も判定し直し、成り立たなければさらに縮退、どれも成り立たなければ出さない", () => {
     const rules = new Map([n("a", "b"), n("b", "c"), n("c")].map((r) => [r.id, r]));
     const v = (ok: string[]) => (id: string): Verdict => (ok.includes(id) ? "satisfied" : "unknown");
-    expect(firstSatisfied("a", rules, v(["a", "c"]))).toEqual({ id: "a", step: 0, tried: ["a"] });
-    expect(firstSatisfied("a", rules, v(["c"]))).toEqual({ id: "c", step: 2, tried: ["a", "b", "c"] });
+    expect(firstSatisfied("a", rules, v(["a", "c"]))).toEqual({ id: "a", above: [], tried: ["a"] });
+    expect(firstSatisfied("a", rules, v(["c"]))).toEqual({ id: "c", above: ["a", "b"], tried: ["a", "b", "c"] });
     expect(firstSatisfied("a", rules, v([]))).toEqual({ id: null, tried: ["a", "b", "c"] });
   });
   it("縮退先は ID の順に深さ優先。不成立でも縮退先を試す（否定の文は作らない）", () => {
     const rules = new Map([n("a", "b", "c"), n("b", "d"), n("c"), n("d")].map((r) => [r.id, r]));
     const judge = (id: string): Verdict => (id === "a" ? "violated" : id === "d" || id === "c" ? "satisfied" : "unknown");
-    expect(firstSatisfied("a", rules, judge)).toEqual({ id: "d", step: 2, tried: ["a", "b", "d"] });
+    expect(firstSatisfied("a", rules, judge)).toEqual({ id: "d", above: ["a", "b"], tried: ["a", "b", "d"] });
   });
 });

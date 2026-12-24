@@ -34,7 +34,7 @@ export function fallbackErrors(rules: readonly FallbackNode[]): string[] {
 }
 
 /**
- * 縮退の並び：元の言葉から ID の順に深さ優先で判定し、最初に成立した言葉と何段目か（0 が元）を返す。どれも成り立たなければ null。
+ * 縮退の並び：元の言葉から ID の順に深さ優先で判定し、最初に成立した言葉と、そこまでたどった元の言葉（above。空なら縮退していない）を返す。どれも成り立たなければ null。
  * 各段の判定は呼ぶ側の関数（その言葉の要る主張と成立条件）で、着いたところで判定し直す。tried は判定した順の ID。
  * 循環は登録で断る前提だが、ここでも 1 度見た ID は判定しない。
  */
@@ -42,20 +42,20 @@ export function firstSatisfied(
   start: string,
   rules: ReadonlyMap<string, FallbackNode>,
   judge: (id: string) => Verdict,
-): { id: string; step: number; tried: string[] } | { id: null; tried: string[] } {
+): { id: string; above: readonly string[]; tried: string[] } | { id: null; tried: string[] } {
   const tried: string[] = [];
   const seen = new Set<string>();
-  const walk = (id: string, step: number): { id: string; step: number } | null => {
+  const walk = (id: string, above: readonly string[]): { id: string; above: readonly string[] } | null => {
     if (seen.has(id)) return null;
     seen.add(id);
     tried.push(id);
-    if (judge(id) === "satisfied") return { id, step };
+    if (judge(id) === "satisfied") return { id, above };
     for (const f of rules.get(id)?.fallbackIds ?? []) {
-      const hit = walk(f, step + 1);
+      const hit = walk(f, [...above, id]);
       if (hit) return hit;
     }
     return null;
   };
-  const hit = walk(start, 0);
+  const hit = walk(start, []);
   return hit ? { ...hit, tried } : { id: null, tried };
 }
