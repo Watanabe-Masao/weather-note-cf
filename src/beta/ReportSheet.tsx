@@ -47,6 +47,7 @@ function Body({ store, station, today, onSaved, notifiedAt }: Omit<Props, "onClo
   const [sky, setSky] = useState<Sky | null>(null);
   const [intensity, setIntensity] = useState<Intensity | null>(null);
   const [thermal, setThermal] = useState<ThermalPreference | null>(null);
+  const [outside, setOutside] = useState<"" | "indoor" | "just" | "while">("");
   const [drink, setDrink] = useState<DrinkPreference | null>(null);
   // Opened now; sent maybe much later (from a notification): both are kept, and the prediction is
   // computed again at sending, from the values of that moment.
@@ -240,6 +241,11 @@ function Body({ store, station, today, onSaved, notifiedAt }: Omit<Props, "onClo
       {/* 必ず答える4つ（感じ方・いる場所・風・今の天気）を上に、任意の2つはその下にまとめる（#569、11/30 渡辺さん）。 */}
       <div className="report-optional">
         <span className="report-optional-head">答えられたら<small className="set-help">（任意）</small></span>
+      <div className="set-row">
+        <span className="set-label">室内ですか、外ですか</span>
+        <Segmented label="室内か外か" value={outside} options={[{ id: "indoor", label: "室内" }, { id: "just", label: "外に出てすぐ" }, { id: "while", label: "しばらく外" }]} onChange={setOutside} onReselect={() => setOutside("")} />
+        <InfoNote more="外に出たばかりのときは、直前までいた所の暑さ・寒さが感じ方に残ることがあります。選んだものをもう一度押すと、答えない状態に戻ります。">「すぐ」は、外に出て10分くらいまでです。</InfoNote>
+      </div>
       {/* #63 P1: what is wanted, apart from what is felt. Optional; tap the chosen one again to clear. */}
       <div className="set-row">
         <span className="set-label">
