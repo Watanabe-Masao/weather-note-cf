@@ -2171,8 +2171,8 @@
      "id": "D22-h",
      "why": "時間の長さを始まりと終わりの割り算で出す（こまの間が 1 時間でないと「12.1666…時間」、12/17 実機 15:01）。12/18：穴が無ければ割り算とこまの数は同じなので、穴の分かれ道ごと前の形に戻して壊す",
      "file": "shared/claims/rainRadar.ts",
-     "find": "from > 0 ? { kind: \"from\", at: timeOf(now, from), hours: hoursLong }",
-     "replace": "from > 0 ? { kind: \"from\", at: timeOf(now, from), hours: (to - from) / 60 }",
+     "find": "const title: HoursTitle = gaps.length ? { kind: \"range\", from: clockOf(now, from), to: clockOf(now, to) } : from > 0 ? { kind: \"from\", at: timeOf(now, from), hours: hoursLong } : { kind: \"ahead\", hours: hoursLong };",
+     "replace": "const title: HoursTitle = from > 0 ? { kind: \"from\", at: timeOf(now, from), hours: (to - from) / 60 } : { kind: \"ahead\", hours: (to - from) / 60 };",
      "catch": [
       {
        "file": "test/data/rain-ahead.test.ts",
