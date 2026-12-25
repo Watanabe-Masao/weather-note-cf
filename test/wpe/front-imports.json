@@ -1,16 +1,4 @@
 {
-  "src/chartMetrics.ts -> shared/wpe/op.ts": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/chartMetrics.ts -> shared/wpe/ops/radiation.ts": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/chartMetrics.ts -> shared/wpe/series.ts": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
   "src/chartMetrics.ts -> shared/wpe/vars.ts": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"

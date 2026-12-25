@@ -7,10 +7,7 @@ import { daytimeFeel, type FeelSettings, MJ_PER_HOUR_TO_W, radiationOf } from ".
 import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 import { dayRangeOf } from "../shared/claims/dayRange";
-import { run } from "../shared/wpe/op";
-import { radiationMidday } from "../shared/wpe/ops/radiation";
-import { valOfItem } from "../shared/wpe/series";
-import type { Series } from "../shared/wpe/types";
+import { type MiddayRadiation, middayRadiationOfDay } from "../shared/wpe/public";
 import { censorOf } from "../shared/wpe/vars";
 import { DEFAULT_LAT_LON, radiationNightHour, stationLatLon } from "../shared/sunTimes";
 import { digitsOf } from "./design/format";
@@ -239,59 +236,15 @@ export function dailyRadiation(row: WeatherRow | null | undefined, hours: Weathe
   return any ? Math.round(total * 100) / 100 : null;
 }
 
-/**
- * 平均日射（10〜14時、W/㎡）：WPE の演算 radiation.midday@1（shared/wpe/ops/radiation.ts、12/6 外部審査）。
- * 1時間ごとの行から、1つの出どころだけの系列を作って渡す（観測と予報を混ぜない、審査 ⑤⑥）：
- *   - 観測：気象庁の時別の全天日射量（MJ/㎡）。日の行が予報でも（今日）、窓の4時間が観測なら出る。
- *     気象庁の観測でない時間（予報から借りた・予報の時間・速報）は「値なし」。
- *   - 予報：観測の系列で出せず、窓の4時間がすべて Open-Meteo の予報の行なら、その日射（W/m²、前1時間の平均）を、取得の契約の換算で
- *     MJ/㎡ にした系列（12/6 渡辺さん「変数は1つ・換算を契約に」。換算は shared/wpe/series.ts の valOfItem だけ）。
- *     今日の朝のように窓の一部がもう観測なら、予報の系列も観測の系列も4つそろわないので出さない。
- * 品質・疑問値・資料不足の扱いは演算が決める。
- */
+/** 平均日射（10〜14時、W/㎡）。計算と、観測と予報を混ぜない決まりは WPE の公開の入口（shared/wpe/public.ts の middayRadiationOfDay）。 */
 export function middayRadiation(row: WeatherRow | null | undefined, hours: WeatherRow[] | null): number | null {
   return middayRadiationOf(row, hours)?.mean ?? null;
 }
 
 /** 平均日射（10〜14時）と、その出どころ（obs：気象庁の観測、fc：Open-Meteo の予報）。出せなければ null。 */
-export function middayRadiationOf(row: WeatherRow | null | undefined, hours: WeatherRow[] | null): { mean: number; origin: "obs" | "fc" } | null {
-  if (!row || !hours?.length) return null;
-  const date = row.date ?? hours[0]?.date;
-  if (!date) return null;
-  const next = new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-  const stamp = (n: number) => (n === 24 ? `${next}T00:00` : `${date}T${String(n).padStart(2, "0")}:00`);
-  const own = hours.filter((h) => h.date === date && Number.isInteger(h.n) && h.n >= 1 && h.n <= 24).sort((a, b) => a.n - b.n);
-  // 同じ時刻の行が2つあれば、どちらが正しいか分からないので出さない
-  if (new Set(own.map((h) => h.n)).size !== own.length) return null;
-  const frame = { from: `${date}T00:00`, to: `${next}T00:00` };
-  const meanOf = (s: Series) => {
-    const r = run(radiationMidday, s);
-    return "finding" in r && typeof r.finding.claim.mean === "number" ? r.finding.claim.mean : null;
-  };
-  const observed = (h: WeatherRow) => h.type !== "forecast" && h.provider === "JMA" && (h.origin as Record<string, string> | undefined)?.radiation !== "forecast";
-  const obs = meanOf({
-    var: "hour.radiation",
-    key: "radiation",
-    unit: "MJ/㎡",
-    grain: "1h",
-    source: "jma.hourly",
-    origin: "obs",
-    frame,
-    points: own.map((h) => ({ t: stamp(h.n), val: observed(h) ? valOfItem(h, "jma.hourly", "hour.radiation") : { none: "absent" } })),
-  });
-  if (obs != null) return { mean: obs, origin: "obs" };
-  const forecast = (h: WeatherRow) => h.type === "forecast" && h.provider === "Open-Meteo";
-  const fc = meanOf({
-    var: "hour.radiation",
-    key: "radiation",
-    unit: "MJ/㎡",
-    grain: "1h",
-    source: "open-meteo",
-    origin: "fc",
-    frame,
-    points: own.map((h) => ({ t: stamp(h.n), val: forecast(h) ? valOfItem(h, "open-meteo", "hour.radiation") : { none: "absent" } })),
-  });
-  return fc != null ? { mean: fc, origin: "fc" } : null;
+export function middayRadiationOf(row: WeatherRow | null | undefined, hours: WeatherRow[] | null): MiddayRadiation | null {
+  const date = row && hours?.length ? (row.date ?? hours[0]?.date) : null;
+  return date && hours ? middayRadiationOfDay(date, hours) : null;
 }
 
 /**

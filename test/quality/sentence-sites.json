@@ -82,7 +82,7 @@
    "when": "β・試作を利用者の画面に出すと決めたとき",
    "why": "β の足りない材料の文"
   },
-  "src/beta/quality.ts": {
+  "shared/words/learning.ts": {
    "area": "β・試作",
    "when": "β・試作を利用者の画面に出すと決めたとき",
    "why": "β の入力の品質の文"

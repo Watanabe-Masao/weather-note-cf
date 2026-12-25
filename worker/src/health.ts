@@ -17,6 +17,7 @@ import { type ArchiveEnv, offsiteConfigured, pendingDays } from "./offsite";
 import { SHIROMATZ_SOURCE } from "../../shared/forecastShiromatz";
 import type { Db, Stmt } from "./accounts";
 import { importPosition } from "./forecastImport";
+import { missMaterialsAt } from "./missMaterials";
 import { modelForecastsAt } from "./modelForecasts";
 import { monthUsage, scheduledRuns, type UsageEnv } from "./usage";
 import { readCompleteness } from "./completeness";
@@ -258,6 +259,8 @@ const TABLES: [string, string | null][] = [
   ["radar_fetch_log", "at"],
   ["rain_forecast_saved", "fetched_at"],
   ["rain_forecast_fetch_log", "at"],
+  ["miss_saved", "fetched_at"],
+  ["miss_fetch_log", "at"],
   ["amedas_saved", "fetched_at"],
   ["amedas_fetch_log", "at"],
   ["amedas_arrival", "obs_at"],
@@ -340,8 +343,10 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
     radarDay: await one<{ n: number; bytes: number | null }>(db, "SELECT COUNT(*) AS n, SUM(bytes) AS bytes FROM radar_saved WHERE fetched_at >= ?", dayAgo),
     // 長い先の予報の電文（longRangeArchive.ts、gzip）。
     longRange: await one<{ n: number; bytes: number | null }>(db, "SELECT COUNT(*) AS n, SUM(bytes) AS bytes FROM longrange_telegrams"),
+    // 予報が外れた理由を調べる材料（missMaterials.ts）。
+    miss: await one<{ n: number; bytes: number | null }>(db, "SELECT COUNT(*) AS n, SUM(bytes) AS bytes FROM miss_saved"),
   };
-  const r2Bytes = (r2.telegrams?.bytes ?? 0) + (r2.charts?.bytes ?? 0) + (r2.radar?.bytes ?? 0) + (r2.longRange?.bytes ?? 0);
+  const r2Bytes = (r2.telegrams?.bytes ?? 0) + (r2.charts?.bytes ?? 0) + (r2.radar?.bytes ?? 0) + (r2.longRange?.bytes ?? 0) + (r2.miss?.bytes ?? 0);
 
   const lastOk = async (t: string) => (await one<{ at: string }>(db, `SELECT MAX(at) AS at FROM ${t} WHERE ok = 1`))?.at ?? null;
   const latest = await all<{ kind: string; issued_at: string }>(
@@ -499,6 +504,7 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
       ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM air_quality_fetch_log"))?.n ? { airLastOk: await lastOk("air_quality_fetch_log") } : {}),
       ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM air_forecast_fetch_log"))?.n ? { airForecastLastOk: await lastOk("air_forecast_fetch_log") } : {}),
       ...(await modelForecastsAt(db)),
+      ...(await missMaterialsAt(db)),
       ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM soramame_fetch_log"))?.n ? { soramameLastOk: await lastOk("soramame_fetch_log") } : {}),
       // 週の点検（weeklyAudit.ts、#370）：最後に終わった時刻。表がまだ無ければ判断しない。
       ...(await weeklyAt(db)),

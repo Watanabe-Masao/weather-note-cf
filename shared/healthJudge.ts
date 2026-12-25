@@ -57,6 +57,8 @@ export interface HealthView {
     airForecastLastOk?: string | null;
     /** モデルごとの気温の予報（worker/src/modelForecasts.ts）：4 つのうち、いちばん古い「最後に取れた時刻」。1つでも一度も取れていなければ null。 */
     modelForecastsLastOk?: string | null;
+    /** 予報が外れた理由を調べる材料（worker/src/missMaterials.ts）：種類ごとの、最後にうまくいった時刻。 */
+    missLastOk?: { model?: string | null; wind?: string | null; tanki?: string | null; shukan?: string | null };
     soramameLastOk?: string | null;
     /** 週の点検が最後に終わった時刻（worker/src/weeklyAudit.ts）。表が無いときは無い。 */
     weeklyAuditAt?: string | null;
@@ -173,6 +175,19 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
       const said = `モデルごとの気温の予報（4つ全部）を最後に取れたのは ${hours(ago(s.modelForecastsLastOk))}（1日1回のはず、取れなかった日の分は取り直せない）。`;
       if (ago(s.modelForecastsLastOk) > 54) problem("modelForecastsStale", said);
       else if (ago(s.modelForecastsLastOk) > 30) note("modelForecastsStale", said);
+    }
+    // 予報が外れた理由を調べる材料：取りに行く間隔と、消えるまでの長さが種類ごとに違う（上空の風は約48時間、短期の資料は約12時間、週間は1日で次に替わる）。
+    for (const [kind, name, warn, bad] of [
+      ["model", "モデルの中身", 30, 54],
+      ["wind", "高知の上空の風", 30, 47],
+      ["tanki", "短期予報解説資料", 6, 12],
+      ["shukan", "週間天気予報解説資料", 6, 24],
+    ] as const) {
+      const at = s.missLastOk?.[kind];
+      if (at === undefined || ago(at) <= warn) continue;
+      const said = `外れた理由を調べる材料「${name}」を最後に取れたのは ${hours(ago(at))}（過ぎた分は取り直せない）。`;
+      if (ago(at) > bad) problem(`missStale:${kind}`, said);
+      else note(`missStale:${kind}`, said);
     }
     // 大気汚染の実測は1年さかのぼって取れる：2日で注意、2週間で異常（取り直せる残りが減っていく）。
     if (s.soramameLastOk !== undefined) {

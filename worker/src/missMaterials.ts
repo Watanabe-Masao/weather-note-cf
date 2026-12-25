@@ -1,0 +1,235 @@
+// 予報が大きく外れた日の「なぜ」を、後から調べるための材料を残す（12/25 渡辺さん「3つとも貯める」）。画面には出さない。
+//
+//  model   … モデル4つの予報の中身（天気・雲・雨・風・気圧・湿度・日射・約800m と約1500m の気温と風）。1日1回、日本時間の18時から。
+//            返事をそのまま gzip で。気温だけの表（modelForecasts.ts、予報が動きそうかの材料）とは別に持つ（表の行を増やさない）。
+//  wind    … 高知の上空の風の観測（気象庁 ウィンドプロファイラ、10分ごと）。気象庁は約48時間分しか置かないので、終わった日を1日ずつ切り出して gzip で。
+//  tanki   … 短期予報解説資料（PDF、1日2回）。気象庁は最新だけを同じ名前で置く。
+//  shukan  … 週間天気予報解説資料（PDF、1日1回）。同じ。
+//            解説資料は「そのままの形式で一般に提供することを想定していない」と書かれた補助資料なので、調べるためだけに使い、画面に載せない。
+//
+// ファイルは R2 の miss/<種類>/…、1つに1行（miss_saved）。試した回は miss_fetch_log（止まりを見張る材料）。
+// 出典：Open-Meteo.com（CC BY 4.0、モデルの値で観測ではない）／気象庁ホームページ。
+import { addDays, jstToday } from "../../shared/dates";
+import { FORECAST_MODELS } from "../../shared/forecastModels";
+import type { Station } from "../../shared/types";
+import type { Db } from "./accounts";
+import { doneOnce } from "./once";
+import { coords } from "./open-meteo";
+import { type Bucket, gzip } from "./r2Archive";
+import { retryingFetch } from "./retry";
+
+export const MISS_KINDS = ["model", "wind", "tanki", "shukan"] as const;
+export type MissKind = (typeof MISS_KINDS)[number];
+
+export const MISS_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS miss_saved (
+    key TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    valid_at TEXT NOT NULL,
+    n INTEGER,
+    last_modified TEXT,
+    url TEXT NOT NULL,
+    bytes INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    fetched_at TEXT NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS miss_saved_valid ON miss_saved (kind, valid_at)",
+  `CREATE TABLE IF NOT EXISTS miss_fetch_log (
+    at TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    ok INTEGER NOT NULL,
+    saved INTEGER NOT NULL,
+    error TEXT,
+    PRIMARY KEY (at, kind)
+  )`,
+];
+const done = new WeakSet<Db>(); // 済んだ印だけを共有する（once.ts）
+export const ensureMissSchema = (db: Db): Promise<void> =>
+  doneOnce(done, db, async () => {
+    for (const q of MISS_SCHEMA) await db.prepare(q).run();
+  });
+
+/** 今は高知だけ（ウィンドプロファイラの番号も同じ 47893）。 */
+const STATION = "47893";
+/** モデルに頼む項目。925hPa は約800m、850hPa は約1500m。 */
+export const MISS_FIELDS = [
+  "temperature_2m", "relative_humidity_2m", "precipitation", "cloud_cover", "cloud_cover_low", "shortwave_radiation", "wind_speed_10m", "wind_direction_10m",
+  "temperature_925hPa", "wind_speed_925hPa", "wind_direction_925hPa", "temperature_850hPa", "wind_speed_850hPa", "wind_direction_850hPa",
+  "pressure_msl", "weather_code", "wind_gusts_10m",
+] as const;
+/** 値が無いと分かっている組（2026-12-25 の実物）。ほかの組が丸ごと空なら「取れなかった」。 */
+const KNOWN_EMPTY = new Set(["shortwave_radiation_jma_gsm", "wind_gusts_10m_jma_gsm"]);
+const WIND_URL = `https://www.jma.go.jp/bosai/windprofiler/data/${STATION}.json`;
+/** 1日の回数（10分ごと）。 */
+const WIND_SLOTS = 144;
+const DOCS = {
+  tanki: "https://www.data.jma.go.jp/yoho/data/jishin/kaisetsu_tanki_latest.pdf",
+  shukan: "https://www.data.jma.go.jp/yoho/data/jishin/kaisetsu_shukan_latest.pdf",
+} as const;
+
+const MIN = 60_000;
+const DAY = 24 * 60 * MIN;
+/** 取れなかったあと、次に取りに行くまで。 */
+const RETRY_MS = 30 * MIN;
+/** 解説資料を見に行く間隔（変わっていなければ 304 で中身は来ない）。 */
+const DOC_EVERY_MS = 60 * MIN;
+/** 定時処理の起動の時刻のずれで1回分遅れないための余り。 */
+const SLACK_MS = MIN;
+const LOG_DAYS = 400;
+
+export type MissFetch = (url: string, init?: RequestInit) => Promise<Pick<Response, "ok" | "status" | "headers" | "arrayBuffer">>;
+
+const bytesOf = (s: string) => new Uint8Array(new TextEncoder().encode(s));
+const sha256 = async (b: Uint8Array<ArrayBuffer>) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
+/** 日本時間の「2026-12-25T18:05」。 */
+const jstMinute = (ms: number) => new Date(ms + 9 * 60 * MIN).toISOString().slice(0, 16);
+
+export function missModelUrl(station: Station): string {
+  return (
+    "https://api.open-meteo.com/v1/forecast?" +
+    new URLSearchParams({ ...coords(station), timezone: "Asia/Tokyo", forecast_days: "8", models: FORECAST_MODELS.join(","), hourly: MISS_FIELDS.join(",") })
+  );
+}
+
+/** 返事に足りない「項目_モデル」（欄が無いか、値が1つも無い）。 */
+export function missingFields(body: string): string[] {
+  const hourly = (JSON.parse(body) as { hourly?: Record<string, unknown[] | undefined> }).hourly ?? {};
+  return FORECAST_MODELS.flatMap((m) => MISS_FIELDS.map((f) => `${f}_${m}`)).filter((k) => !KNOWN_EMPTY.has(k) && !hourly[k]?.some((v) => typeof v === "number"));
+}
+
+/** ウィンドプロファイラの返事（時刻は UTC の yyyymmddhhmmss）から、日本時間の1日分だけ。値は変えない。 */
+export function windOfDay(all: Record<string, unknown>, day: string): Record<string, unknown> {
+  const from = Date.parse(`${day}T00:00:00+09:00`);
+  const at = (k: string) => Date.parse(k.replace(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/, "$1-$2-$3T$4:$5:$6Z"));
+  return Object.fromEntries(Object.entries(all).filter(([k]) => at(k) >= from && at(k) < from + DAY));
+}
+
+interface Item {
+  key: string;
+  kind: MissKind;
+  validAt: string;
+  url: string;
+  type: string;
+  body: Uint8Array<ArrayBuffer>;
+  n?: number;
+  lastModified?: string | null;
+}
+
+/** 定時処理：種類ごとに、取りに行く時なら取って残す。1つの種類の失敗は、ほかを止めない。 */
+export async function saveMissMaterials(
+  db: Db,
+  bucket: Bucket,
+  stations: readonly Station[],
+  now = Date.now(),
+  get: MissFetch = retryingFetch(25_000),
+): Promise<Partial<Record<MissKind, { ok: boolean; saved: number }>>> {
+  await ensureMissSchema(db);
+  const at = new Date(now).toISOString();
+  const today = jstToday(now);
+  const out: Partial<Record<MissKind, { ok: boolean; saved: number }>> = {};
+
+  const put = async (i: Item) => {
+    await bucket.put(i.key, i.body, { httpMetadata: { contentType: i.type }, customMetadata: { source: i.url, valid: i.validAt } });
+    await db
+      .prepare("INSERT OR REPLACE INTO miss_saved (key, kind, valid_at, n, last_modified, url, bytes, sha256, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(i.key, i.kind, i.validAt, i.n ?? null, i.lastModified ?? null, i.url, i.body.length, await sha256(i.body), at)
+      .run();
+  };
+  const ask = async (url: string, init?: RequestInit) => {
+    const r = await get(url, init);
+    if (!r.ok && r.status !== 304) throw new Error(`HTTP ${r.status}`);
+    return r;
+  };
+  const text = async (url: string) => new TextDecoder().decode(await (await ask(url)).arrayBuffer());
+  const lastTry = (kind: MissKind) => db.prepare("SELECT at, ok FROM miss_fetch_log WHERE kind = ? ORDER BY at DESC LIMIT 1").bind(kind).first<{ at: string; ok: number }>();
+
+  /** 前に試してから間をあけ、試した結果を記録する。 */
+  const run = async (kind: MissKind, due: () => Promise<boolean>, save: () => Promise<{ saved: number; error?: string }>, everyMs = 0) => {
+    const last = await lastTry(kind);
+    if (last && now - Date.parse(last.at) < (last.ok ? everyMs : RETRY_MS) - SLACK_MS) return;
+    if (!(await due())) return;
+    let r: { saved: number; error?: string };
+    try {
+      r = await save();
+    } catch (e) {
+      r = { saved: 0, error: String(e instanceof Error ? e.message : e).slice(0, 300) };
+    }
+    await db.prepare("INSERT OR REPLACE INTO miss_fetch_log (at, kind, ok, saved, error) VALUES (?, ?, ?, ?, ?)").bind(at, kind, r.error ? 0 : 1, r.saved, r.error ?? null).run();
+    out[kind] = { ok: !r.error, saved: r.saved };
+  };
+
+  // モデルの中身：18時から、その日にそろって取れるまで。一部だけ足りない返事も1日に1つは残し、そろった返事が来れば別に残す。
+  const station = stations.find((s) => s.blockNo === STATION);
+  const from18 = Date.parse(`${today}T18:00:00+09:00`);
+  if (station)
+    await run(
+      "model",
+      async () => now >= from18 && !(await db.prepare("SELECT 1 AS x FROM miss_fetch_log WHERE kind = 'model' AND ok = 1 AND at >= ? LIMIT 1").bind(new Date(from18).toISOString()).first()),
+      async () => {
+        const url = missModelUrl(station);
+        const body = await text(url);
+        const missing = missingFields(body);
+        const error = missing.length ? `値の無い項目：${missing.join("・")}` : undefined;
+        if (missing.length === FORECAST_MODELS.length * MISS_FIELDS.length - KNOWN_EMPTY.size) return { saved: 0, error: "どのモデルの値も無い返事です。" };
+        const had = await db.prepare("SELECT 1 AS x FROM miss_saved WHERE kind = 'model' AND valid_at >= ? LIMIT 1").bind(`${today}T18:00`).first();
+        if (error && had) return { saved: 0, error };
+        const validAt = jstMinute(now);
+        await put({ key: `miss/model/${today.slice(0, 7)}/${validAt.replace(/[-:]/g, "")}.json.gz`, kind: "model", validAt, url, type: "application/gzip", body: await gzip(bytesOf(body)) });
+        return { saved: 1, error };
+      },
+    );
+
+  // 上空の風：昨日の分がそろうまで（0時台は前の日の終わりがまだ載らないことがあるので1時から）。おとといの分は、残っていれば一緒に埋める。
+  const yesterday = addDays(today, -1);
+  const kept = async (day: string) => (await db.prepare("SELECT n FROM miss_saved WHERE kind = 'wind' AND valid_at = ?").bind(day).first<{ n: number }>())?.n ?? 0;
+  await run(
+    "wind",
+    async () => now >= Date.parse(`${today}T01:00:00+09:00`) && (await kept(yesterday)) < WIND_SLOTS,
+    async () => {
+      const all = JSON.parse(await text(WIND_URL)) as Record<string, unknown>;
+      let saved = 0;
+      let n = 0;
+      for (const day of [addDays(today, -2), yesterday]) {
+        const part = windOfDay(all, day);
+        n = Object.keys(part).length;
+        // 前に残した分より多いときだけ（気象庁のページから消えかけた日で、そろった記録を上書きしない）。
+        if (n <= (await kept(day))) continue;
+        await put({ key: `miss/wind/${day.slice(0, 7)}/${STATION}-${day}.json.gz`, kind: "wind", validAt: day, n, url: WIND_URL, type: "application/gzip", body: await gzip(bytesOf(JSON.stringify(part))) });
+        saved++;
+      }
+      return { saved, error: n < WIND_SLOTS ? `${yesterday} の分が ${n}/${WIND_SLOTS} 回しかありません。` : undefined };
+    },
+  );
+
+  // 解説資料：1時間ごとに、前に残した物から変わったかを尋ね、変わっていれば残す。
+  for (const kind of ["tanki", "shukan"] as const)
+    await run(
+      kind,
+      async () => true,
+      async () => {
+        const url = DOCS[kind];
+        const prev = await db.prepare("SELECT last_modified, sha256 FROM miss_saved WHERE kind = ? ORDER BY fetched_at DESC LIMIT 1").bind(kind).first<{ last_modified: string | null; sha256: string }>();
+        const r = await ask(url, prev?.last_modified ? { headers: { "If-Modified-Since": prev.last_modified } } : undefined);
+        if (r.status === 304) return { saved: 0 };
+        const body = new Uint8Array(await r.arrayBuffer());
+        if (new TextDecoder().decode(body.slice(0, 5)) !== "%PDF-") throw new Error("PDF ではない返事です。");
+        if (prev && (await sha256(body)) === prev.sha256) return { saved: 0 };
+        const lastModified = r.headers.get("last-modified");
+        const put1 = Date.parse(lastModified ?? "");
+        const validAt = jstMinute(Number.isNaN(put1) ? now : put1);
+        await put({ key: `miss/${kind}/${validAt.slice(0, 7)}/${validAt.replace(/[-:]/g, "")}.pdf`, kind, validAt, lastModified, url, type: "application/pdf", body });
+        return { saved: 1 };
+      },
+      DOC_EVERY_MS,
+    );
+
+  if (Object.keys(out).length) await db.prepare("DELETE FROM miss_fetch_log WHERE at < ?").bind(new Date(now - LOG_DAYS * DAY).toISOString()).run();
+  return out;
+}
+
+/** 見張り（health.ts）：種類ごとの、最後にうまくいった時刻。試したことのない種類は入れない（判断しない）。 */
+export async function missMaterialsAt(db: Db): Promise<{ missLastOk?: Partial<Record<MissKind, string | null>> }> {
+  await ensureMissSchema(db);
+  const { results } = await db.prepare("SELECT kind, MAX(CASE WHEN ok = 1 THEN at END) AS at FROM miss_fetch_log GROUP BY kind").all<{ kind: MissKind; at: string | null }>();
+  return results.length ? { missLastOk: Object.fromEntries(results.map((r) => [r.kind, r.at])) } : {};
+}

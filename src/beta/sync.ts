@@ -11,6 +11,7 @@
 // person's reports apart: only the logged-in person's reports are sent, shown and learnt from.
 
 import type { Report } from "./reports";
+import { SYNC_FAILED } from "./learningText";
 
 const CHUNK = 100;
 
@@ -111,7 +112,7 @@ export async function syncOnce(state: SyncState, deps: SyncDeps): Promise<SyncSt
     } while (chunks.length || more);
     return { ...state, seq: since, pushedAt: started, lastSync: now(), total, error: null };
   } catch (e) {
-    return { ...state, error: (e as Error).message || "同期に失敗しました。" };
+    return { ...state, error: (e as Error).message || SYNC_FAILED };
   }
 }
 

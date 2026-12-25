@@ -25,6 +25,7 @@ const SOURCES = [
   { table: "warning_fetch_log", name: "警報・注意報の電文", added: "added", unit: "通" },
   { table: "longrange_fetch_log", name: "長い先の予報の電文", added: "added", unit: "通" },
   { table: "wxchart_fetch_log", name: "天気図", added: "saved", unit: "枚" },
+  { table: "miss_fetch_log", name: "外れた理由を調べる材料（モデル・上空の風・解説資料）", added: "saved", unit: "ファイル" },
   { table: "radar_fetch_log", name: "雨雲レーダー・解析雨量", added: "saved", unit: "枚" },
   { table: "amedas_fetch_log", name: "アメダスの観測", added: "saved", unit: "ファイル" },
   { table: "air_quality_fetch_log", name: "空気質（CAMS）", added: "saved", unit: "時間" },

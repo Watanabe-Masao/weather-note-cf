@@ -39,6 +39,7 @@ export async function recentErrors(db: Db, now: number, limit = 50): Promise<Err
     ["typhoon_fetch_log", "台風の取得"],
     ["radar_fetch_log", "雨雲の保存"],
     ["wxchart_fetch_log", "天気図の保存"],
+    ["miss_fetch_log", "外れた理由を調べる材料の保存"],
     ["amedas_fetch_log", "アメダスの保存"],
     ["air_quality_fetch_log", "空気質の保存"],
     ["air_forecast_fetch_log", "空気質の予測の取得"],

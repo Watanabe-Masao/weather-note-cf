@@ -10,6 +10,7 @@
 // 毎回20件ほど選んで、実物があるか・大きさが記録どおりかを確かめる。
 // 結果は weekly_audit に残し、保守の画面と毎朝の点検に出す。8日より古いと見張りの注意になる（healthJudge.ts）。
 
+import { ensureMissSchema } from "./missMaterials";
 import type { Db } from "./accounts";
 import type { Bucket } from "./r2Archive";
 import { auditDailyGaps, type DailyGaps } from "./dailyGaps";
@@ -173,6 +174,15 @@ export const AUDIT_SERIES: Def[] = [
     maxGap: (g) => (g.startsWith("VPCK50") ? 9 * DAY : g.startsWith("VPCK70") ? 2 * DAY : null),
     note: "配信の長い一覧は7日分。過ぎた抜けは取り戻せない。",
   },
+  {
+    id: "miss",
+    name: "外れた理由を調べる材料（モデル・上空の風・解説資料）",
+    q: "SELECT kind AS g, CASE WHEN length(valid_at) = 10 THEN valid_at || 'T00:00:00+09:00' ELSE valid_at || ':00+09:00' END AS t FROM miss_saved",
+    // モデルは18時から1日1回（取り直しで遅れうる）、上空の風は1日ごと（終わった日の0時の印なので、次の日の分が入るまで最長2日あまり）、
+    // 短期の解説資料は 3:40・15:40 ごろ、週間は 10 時ごろ。
+    maxGap: (g) => (g === "tanki" ? 16 * H : g === "wind" ? 50 * H : 32 * H),
+    note: "上空の風は約48時間、解説資料は最新だけ。過ぎた抜けは取り戻せない。",
+  },
 ];
 
 /** 時刻の文字列（+09:00 つき・Z つき）をミリ秒に。 */
@@ -233,6 +243,7 @@ async function auditSeries(db: Db, d: Def, now: number): Promise<AuditSeries[]> 
 
 /** R2 に置いたはずのファイルを選んで、実物があるか・大きさが記録どおりか（大きさは置いたものの大きさを記録している表だけ）。 */
 async function checkR2(db: Db, bucket: Bucket, n: number): Promise<NonNullable<WeeklyAuditResult["r2"]>> {
+  await ensureMissSchema(db); // 後から足した表：まだ無い間に、ほかの表の確かめまで止めない
   const picked = (
     await db
       .prepare(
@@ -240,6 +251,7 @@ async function checkR2(db: Db, bucket: Bucket, n: number): Promise<NonNullable<W
            SELECT key, bytes FROM amedas_saved UNION ALL
            SELECT key, bytes FROM radar_saved UNION ALL
            SELECT key, bytes FROM wxchart_saved UNION ALL
+           SELECT key, bytes FROM miss_saved UNION ALL
            SELECT key, NULL AS bytes FROM archive_copies UNION ALL
            SELECT r2_key AS key, NULL AS bytes FROM longrange_telegrams
          ) ORDER BY RANDOM() LIMIT ?`,

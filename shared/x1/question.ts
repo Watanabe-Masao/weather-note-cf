@@ -148,7 +148,7 @@ export type Compared =
 
 /**
  * 両側の答えから、確かめて、差を取る。まだ・無い・断るは、片側の答えのわけをそのまま返す（断る ＞ 無い ＞ まだ の順）。
- * 端末は店から作った値（src/data/x1/compare.ts compare）、Worker は送られてきた値（shared/x1/wire.ts）で呼ぶ。
+ * 端末は店から作った値（src/data/x1/compare.ts sideValue）、Worker は送られてきた値（shared/x1/wire.ts）で呼ぶ。
  */
 export function combine(q: Question, L: Got, E: Got): Compared {
   if (L.state !== "ok" || E.state !== "ok") {
