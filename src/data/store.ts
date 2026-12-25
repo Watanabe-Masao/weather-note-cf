@@ -26,7 +26,7 @@ import { overlayObserved } from "./observed";
 import { hasOfficial, overlayOfficial } from "./official";
 import { DATA_VERSION, type DayRecord, type HourRecord, type Kind, type Merged, type Storage, type StorageMode } from "./db";
 import { checkedDay, checkedHours, obsoleteDay, obsoleteHours, ownRows, strayDay } from "./stored";
-import { unreadable } from "./fetchJson";
+import { noReason, unreadable } from "./fetchJson";
 import { type Direction, isRecent, lastDay, Priority, sourceFor, viewPlan } from "./plan";
 import { RequestQueue } from "./queue";
 
@@ -820,7 +820,7 @@ export class WeatherStore {
       if (task.key.startsWith("daily:")) this.sync();
     } catch (e) {
       if (ctx.gen !== this.gen || ctx.session !== this.session) return; // an old session's failure
-      const message = (e as Error)?.message || "取得できませんでした";
+      const message = (e as Error)?.message || noReason().message;
       const failed: Failed = { message, at: this.now(), task: task.key };
       for (const k of task.days) this.errors.set((task.key.startsWith("hourly:") ? "h:" : "d:") + k, failed);
       const attempt = (this.blocked.get(task.key)?.attempt ?? 0) + 1;

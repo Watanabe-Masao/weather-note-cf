@@ -239,6 +239,8 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/claimValue.ts": "src/claimWords.ts", // 1 つの値の「少なくとも」「以下」と、今日ここまでの見出し
   "shared/words/omBias.ts": "src/sourceTag.ts", // 補完の日の目安
   "shared/words/soramameStop.ts": "src/ui/SoramameStopNote.tsx", // 実測が長く止まっているときの注意書き
+  "shared/words/dayStateNote.ts": "src/ui/YearReview.tsx", // 年の概要の、記録の届き具合の 1 行
+  "shared/words/fetched.ts": "src/fetchedSaid.ts", // 記録・予報の届き具合（取れなかった・読み込み中・見つからない）
 };
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
 const inNotice = (v: Visit) => v.up.some((u) => (u.type === "TaggedTemplateExpression" && nameOf(u.tag) === "say") || (u.type === "Property" && /^(title|body|main|more)$/.test(nameOf(u.key))) || (u.type === "CallExpression" && /^(sendToUser|sendPush|cardReply|\w*(Notice|Words))$/.test(lastName(u.callee) || nameOf(u.callee))));

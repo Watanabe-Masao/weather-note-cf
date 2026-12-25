@@ -14,6 +14,8 @@ import { type SourceTag, sourceTag } from "../sourceTag";
 import { Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 import type { CalendarSide } from "./CalendarModal";
 import type { TempHead } from "../../shared/claims/dayTile";
+import type { ComfortMiss } from "../../shared/claims/fetched";
+import { comfortMissSaid } from "../fetchedSaid";
 import { formatNumber } from "../../shared/numbers";
 import { createPortal } from "react-dom";
 import { addDays } from "../../shared/dates";
@@ -591,6 +593,8 @@ function comfortOfDay(
 const BETA_ROWS_OPEN = "weather-note:summary-beta-open";
 
 /** Whether the β rows of the summary are open (folded by default: the summary stays short). Kept on this device. */
+const comfortMiss = (m: ComfortMiss) => <span className="cs-none beta-short"><SaidText said={comfortMissSaid(m)} /></span>;
+
 function useBetaRowsOpen(): [boolean, (open: boolean) => void] {
   const [open, set] = useState(() => {
     try {
@@ -684,15 +688,7 @@ function BetaRows({
   // is shown; a centre the reports have not given is not drawn as if it were known.
   const unknown = centreUnknown(learning?.state);
   const cell = (d: DayComfort | null, r: (typeof rows)[number], loading?: boolean, later?: boolean) =>
-    later && r.key !== "base" ? (
-      <span className="cs-none beta-short">記録後に表示</span>
-    ) : unknown && r.key !== "base" ? (
-      <span className="cs-none beta-short">未特定</span>
-    ) : d ? (
-      r.show(d)
-    ) : (
-      <span className="cs-none beta-short">{loading ? "読み込み中" : "履歴不足"}</span>
-    );
+    later && r.key !== "base" ? comfortMiss("later") : unknown && r.key !== "base" ? comfortMiss("unknownCentre") : d ? r.show(d) : comfortMiss(loading ? "loading" : "shortHistory");
   const [open, setOpen] = useBetaRowsOpen();
   return (
     <div className={open ? "cs-beta" : "cs-beta folded"} role="group" aria-label="肌感の中心とちょうどよい範囲（β版。研究中の推定）">

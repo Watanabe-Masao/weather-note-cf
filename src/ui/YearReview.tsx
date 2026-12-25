@@ -18,6 +18,7 @@ import { bandsFor, FeelContext } from "./FeelBar";
 import { Chip, GraphReadout, type ReadoutRow, Segmented } from "./kit";
 import { GapNote } from "./GapNote";
 import { ModalSheet } from "./ModalSheet";
+import { SaidText } from "./SaidText";
 import { claimKeyText } from "../../shared/claims/period";
 import { periodRainOf } from "../../shared/claims/periodRain";
 import { rainInputOf, withRain } from "../periodRainInput";
@@ -26,7 +27,9 @@ import { tap } from "../claimTap";
 import { countDiff, countShown, leanWords, pairCell, soFar, OverNote, PairNote, type Pairs, pairsWithOnlyOf, overTag, recentDays, recentLeanOf, RecentNote, recentScope, RecentScopeNote, recentStats, shownOf, type StatKey, statsOf, Tile, TILE_DIGITS, type MonthStats } from "./MonthReview";
 import { isInsufficient } from "../../shared/availability";
 import { useDrawnWidth } from "./useDrawnWidth";
-import { dayStateCounts, dayStateNote } from "../data/dayStates";
+import { dayStateNoteOf } from "../../shared/claims/dayStateNote";
+import { dayStateNoteSaid } from "../../shared/words/dayStateNote";
+import { dayStateCounts } from "../data/dayStateCounts";
 import { formatNumber } from "../../shared/numbers";
 import type { PairDiff } from "../../shared/wpe/publicPeriod";
 
@@ -125,7 +128,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
   const standouts = ["いちばん暑い日", "いちばん寒い日", "雨がいちばん多い日", "寒暖差がいちばん大きい日"].map((label) => ({ ...standoutsOf(a.observed, days).find((x) => x.label === label)!, color: COLORS[label] }));
   const [tab, setTab] = useState<"sum" | "months" | "feel">("sum");
   // 状態の 1 行（S-02）：読み込み中は empty の日だけ。失敗・記録なしは、読み込みが終わってから GapNote が日と理由で言う。
-  const stateNote = dayStateNote(dayStateCounts(store, station, days), days.length);
+  const stateNote = dayStateNoteOf(dayStateCounts(store, station, days), days.length);
   const spanB = daysB.length ? `${md(daysB[0])}〜${md(daysB[daysB.length - 1])}` : "";
   // 元日：終わった日がまだ無い。数字もグラフも出さず、そう言うだけ（月の 1 日と同じ。0 日・0 mm と言わない）。
   if (!days.length)
@@ -150,7 +153,7 @@ export function YearReview({ store, station, year, today, onClose, onMonth }: { 
         <GapNote s={a} days={days} store={store} station={station} today={today} />
         <RecentScopeNote text={scope} />
         {rc && <RecentNote rc={rc} />}
-        {a.loading && stateNote && <p className="chart-key-note">{stateNote}</p>}
+        {a.loading && stateNote && <p className="chart-key-note"><SaidText said={dayStateNoteSaid(stateNote)} /></p>}
       </div>
       <div className="month-tabs">
         <Segmented

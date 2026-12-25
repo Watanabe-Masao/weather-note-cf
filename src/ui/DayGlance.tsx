@@ -9,8 +9,10 @@
 // 環境基準、標準気圧）だけ。新しい天気の値は作らない（差は丸めた値どうし、DS-08）。
 // 気温の順位は、データの選び方の土台ができてから。入れるときは気温のグラフの面に、［最高｜最低｜平均］に連動させる。
 import { glanceLines, linePath } from "./glanceLine";
-import { claimMissingText, dayClaimOf } from "../data/dayClaimOf";
-import { hoursFieldWord, hoursStateOf, missingText, type OneState } from "../data/dayStates";
+import { claimMissingOf, dayClaimOf } from "../data/dayClaimOf";
+import { airMissOf, chartEmptyOf, type OneState } from "../../shared/claims/fetched";
+import { airMissSaid, chartEmptySaid, missingSaid } from "../fetchedSaid";
+import { hoursFieldWhy, hoursStateOf } from "../data/dayStates";
 import { NoValue } from "./NoValue";
 import { wxMissing, wxMissingDetail } from "./wxMissing";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -105,8 +107,8 @@ export function DayGlance({
   // 行が無いわけ（S-03）：読み込み中だけを骨組みに。失敗・記録なしは、そう言う。
   if (!row) {
     // 段2 工程5（移すだけ）：行が無いわけは日の主張の不明のわけから（1 日の画面と同じ）。
-    const why = claimMissingText(dayClaimOf(store, station, date, today, "max"), today);
-    return why ? <p className="dg-empty dd-hint">{why}</p> : <div className="dg-empty skeleton" />;
+    const why = claimMissingOf(dayClaimOf(store, station, date, today, "max"), today);
+    return why ? <p className="dg-empty dd-hint"><SaidText said={missingSaid(why)} /></p> : <div className="dg-empty skeleton" />;
   }
   const pick = (it: Item) => {
     if (it !== item) return setItem(it);
@@ -334,7 +336,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
             {pLo != null && pHi != null && <i>hPa</i>}
           </b>
           {D("pressure")}
-          {(pLo == null || pHi == null) && <small className="dg-s">{plainWhy(hoursFieldWord(store, station, date, "pressure", today))}</small>}
+          {(pLo == null || pHi == null) && <small className="dg-s">{plainWhy(hoursFieldWhy(store, station, date, "pressure", today))}</small>}
           <Range lo={pLo} hi={pHi} min={980} max={1040} mark={1013} color={DATA.pressure} />
         </>,
       )}
@@ -346,14 +348,14 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
             <span>{air.r ? (air.r.kind === "forecast" ? "CAMS の予測" : "CAMS のモデル") : ""}</span>
           </>,
           <>
-            <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³${pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` : air.failed ? "取れませんでした" : air.r ? "値なし" : "読み込み中"}
+            <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³${pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` : <SaidText said={airMissSaid(airMissOf(!!air.failed, !!air.r))} />}
               {D("air")}
             </small>
             {/* 環境基準（日平均 35）と並べるのは、24 時間そろった日平均だけ（airSummary.ts の決まり、全体レビュー S-04） */}
             <Bar value={pm?.pmMean ?? null} max={PM25_STANDARD * 2} color={DATA.humidityLow} marks={pm && pm.pmHours >= 24 ? [PM25_STANDARD] : []} label={pm && pm.pmHours >= 24 ? `環境基準 ${PM25_STANDARD}` : "PM2.5"} />
             <small className="dg-s">
               <SaidText said={visibilityMinSaid(visMin)} />
-              {visMin == null && plainWhy(hoursFieldWord(store, station, date, "visibility", today))}
+              {visMin == null && plainWhy(hoursFieldWhy(store, station, date, "visibility", today))}
             </small>
           </>,
         )}
@@ -593,8 +595,7 @@ function HourChart({
   const b = item === "air" ? airPts(airOther) : pts(other);
   const all = [...a, ...b].map((p) => p.v);
   if (!a.length) {
-    const why = selfState === "ready" ? null : missingText(selfState, "hours", future);
-    return <p className="ds-note dg-none">{selfState === "loading" ? "時間ごとの値を読み込んでいます…" : why ? `この日の${why}。` : `この日の${item === "air" ? "空気の" : ""}時間ごとの値はありません。`}</p>;
+    return <p className="ds-note dg-none"><SaidText said={chartEmptySaid(chartEmptyOf(selfState, future, item === "air"))} /></p>;
   }
   let lo = s.lo ?? Math.floor(Math.min(...all) - 1);
   let hi = s.hi ?? Math.ceil(Math.max(...all) * (s.kind === "bar" ? 1.25 : 1) + 1);

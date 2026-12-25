@@ -14,7 +14,7 @@ import type { WeatherRow } from "../../shared/types";
 import { claimCellText } from "../../src/claimPeriodWords";
 import { claimDiffText } from "../support/signedText";
 import { claimValueText } from "../../src/claimWords";
-import { claimMissingText, dayClaimOf } from "../../src/data/dayClaimOf";
+import { claimMissingText, dayClaimOf } from "../support/fetchedText";
 import { dayInputOf } from "../../src/data/insightInput";
 import { DayGlance } from "../../src/ui/DayGlance";
 import { DaySummaryCard } from "../../src/ui/DaySummaryCard";

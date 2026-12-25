@@ -4,6 +4,7 @@
 // （その日の雨と取り違えないように）。
 import { useMemo } from "react";
 import { rainPlace } from "../../../shared/rainNow";
+import { radarListSaid } from "../../fetchedSaid";
 import { RADAR_LOADING, RADAR_LOST, type RadarSay as RadarWords, radarSay, rainOutlook } from "../../rainRadar";
 import { Button, Chip, SectionHead } from "../kit";
 import { SaidText } from "../SaidText";
@@ -60,9 +61,9 @@ export function RainNowCard({ station, onOpen }: { station: string; onOpen: () =
         </Button>
       </SectionHead>
       {loaded.s === "loading" ? (
-        <p className="rn-note">読んでいます…</p>
+        <p className="rn-note"><SaidText said={radarListSaid("loading")} /></p>
       ) : loaded.s === "failed" || !loaded.data.now ? (
-        <p className="rn-note">雨雲の一覧が取れませんでした（雨がないという意味ではありません）。</p>
+        <p className="rn-note"><SaidText said={radarListSaid("failed")} /></p>
       ) : (
         <Say station={station} data={loaded.data} />
       )}
