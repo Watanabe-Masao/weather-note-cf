@@ -143,11 +143,11 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
-  "src/startupTiming.ts#startupText": {
+  "src/account/startupText.ts#startupText": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
-  "src/startupTiming.ts#startupText.ms": {
+  "src/account/startupText.ts#startupText.ms": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },

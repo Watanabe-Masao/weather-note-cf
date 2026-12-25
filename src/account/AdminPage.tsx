@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { WeatherStore } from "../data/store";
-import { auditText } from "../data/storageAudit";
+import { auditText } from "./storageAuditText";
 import { currentVersionLine } from "../appVersion";
 import { ModalSheet } from "../ui/ModalSheet";
 import { Button, Fold, Segmented } from "../ui/kit";
