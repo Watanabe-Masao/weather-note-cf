@@ -1,6 +1,6 @@
 // 予報が大きく外れた日の「なぜ」を、後から調べるための材料を残す（12/25 渡辺さん「3つとも貯める」）。画面には出さない。
 //
-//  model   … モデル4つの予報の中身（天気・雲・雨・風・気圧・湿度・日射・約800m と約1500m の気温と風）。1日1回、日本時間の18時から。
+//  model   … モデル4つの予報の中身（天気・雲・雨・風・気圧・湿度・日射・約800m と約1500m の気温と風）。1日4回、日本時間の0・6・12・18時から（2026-12-25 渡辺さん：前日の振り返りで「どの回の計算から変わったか」を追うため、回ごとに残す）。
 //            返事をそのまま gzip で。気温だけの表（modelForecasts.ts、予報が動きそうかの材料）とは別に持つ（表の行を増やさない）。
 //  wind    … 高知の上空の風の観測（気象庁 ウィンドプロファイラ、10分ごと）。気象庁は約48時間分しか置かないので、終わった日を1日ずつ切り出して gzip で。
 //  tanki   … 短期予報解説資料（PDF、1日2回）。気象庁は最新だけを同じ名前で置く。
@@ -84,6 +84,9 @@ const sha256 = async (b: Uint8Array<ArrayBuffer>) => [...new Uint8Array(await cr
 /** 日本時間の「2026-12-25T18:05」。 */
 const jstMinute = (ms: number) => new Date(ms + 9 * 60 * MIN).toISOString().slice(0, 16);
 
+/** モデルの中身を取る間（時間）。日本時間の0時から数える。 */
+export const MODEL_EVERY_H = 6;
+
 export function missModelUrl(station: Station): string {
   return (
     "https://api.open-meteo.com/v1/forecast?" +
@@ -158,20 +161,21 @@ export async function saveMissMaterials(
     out[kind] = { ok: !r.error, saved: r.saved };
   };
 
-  // モデルの中身：18時から、その日にそろって取れるまで。一部だけ足りない返事も1日に1つは残し、そろった返事が来れば別に残す。
+  // モデルの中身：0・6・12・18時から、その6時間のうちにそろって取れるまで。一部だけ足りない返事も6時間に1つは残し、そろった返事が来れば別に残す。
   const station = stations.find((s) => s.blockNo === STATION);
-  const from18 = Date.parse(`${today}T18:00:00+09:00`);
+  const slot = `${today}T${String(Math.floor(Number(jstMinute(now).slice(11, 13)) / MODEL_EVERY_H) * MODEL_EVERY_H).padStart(2, "0")}:00`;
+  const fromSlot = Date.parse(`${slot}:00+09:00`);
   if (station)
     await run(
       "model",
-      async () => now >= from18 && !(await db.prepare("SELECT 1 AS x FROM miss_fetch_log WHERE kind = 'model' AND ok = 1 AND at >= ? LIMIT 1").bind(new Date(from18).toISOString()).first()),
+      async () => !(await db.prepare("SELECT 1 AS x FROM miss_fetch_log WHERE kind = 'model' AND ok = 1 AND at >= ? LIMIT 1").bind(new Date(fromSlot).toISOString()).first()),
       async () => {
         const url = missModelUrl(station);
         const body = await text(url);
         const missing = missingFields(body);
         const error = missing.length ? `値の無い項目：${missing.join("・")}` : undefined;
         if (missing.length === FORECAST_MODELS.length * MISS_FIELDS.length - KNOWN_EMPTY.size) return { saved: 0, error: "どのモデルの値も無い返事です。" };
-        const had = await db.prepare("SELECT 1 AS x FROM miss_saved WHERE kind = 'model' AND valid_at >= ? LIMIT 1").bind(`${today}T18:00`).first();
+        const had = await db.prepare("SELECT 1 AS x FROM miss_saved WHERE kind = 'model' AND valid_at >= ? LIMIT 1").bind(slot).first();
         if (error && had) return { saved: 0, error };
         const validAt = jstMinute(now);
         await put({ key: `miss/model/${today.slice(0, 7)}/${validAt.replace(/[-:]/g, "")}.json.gz`, kind: "model", validAt, url, type: "application/gzip", body: await gzip(bytesOf(body)) });

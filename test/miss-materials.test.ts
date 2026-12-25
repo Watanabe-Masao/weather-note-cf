@@ -67,10 +67,15 @@ describe("外れた理由を調べる材料：保存", () => {
     expect(w.files.size).toBe(5);
   });
 
-  it("モデルは18時から。4つのモデルと項目を1回で頼む", async () => {
+  it("モデルは0・6・12・18時から、6時間に1回。4つのモデルと項目を1回で頼む", async () => {
     const w = world();
-    await w.run(at("17:59"));
+    expect((await w.run(at("12:00"))).model).toEqual({ ok: true, saved: 1 });
+    w.asked.length = 0;
+    await w.run(at("17:55"));
     expect(w.asked).not.toContain("model");
+    expect((await w.run(at("18:00"))).model).toEqual({ ok: true, saved: 1 });
+    expect((await w.run(at("00:00", "2026-12-26"))).model).toEqual({ ok: true, saved: 1 });
+    expect([...w.files.keys()].filter((k) => k.startsWith("miss/model/"))).toEqual(["miss/model/2026-12/20261225T1200.json.gz", "miss/model/2026-12/20261225T1800.json.gz", "miss/model/2026-12/20261226T0000.json.gz"]);
     const u = new URL(missModelUrl(KOCHI));
     expect(u.searchParams.get("models")).toBe("jma_gsm,ecmwf_ifs025,gfs_global,icon_global");
     expect(u.searchParams.get("hourly")?.split(",")).toEqual([...MISS_FIELDS]);
