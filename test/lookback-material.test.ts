@@ -78,10 +78,20 @@ describe("観測", () => {
   it("その日より後の値は、JSON にも .txt にも型の事実にも入らない", () => {
     expect(m.days.at(-1).date).toBe(DATE);
     expect(m.days.length).toBe(30 + 6);
-    expect(JSON.stringify(m)).not.toContain("99.9");
-    expect(text).not.toContain("99.9");
+    const { after: _, ...body } = m;
+    expect(JSON.stringify(body)).not.toContain("99.9");
+    expect(text.split("\n").filter((l) => l.includes("99.9"))).toEqual(["あとから足す一行（end）のための値。本文には使わない：次の日（12/7） 最高99.9 最低5.0 雨-- 日照5.0 昼の概況「雨時々曇」"]);
     const row = { date: "2026-12-07", n: 7, type: "actual", provider: "JMA", raw: {}, quality: {} } as WeatherRow;
     expect(() => factsOf({ station: "47893", date: DATE, days: [row], hours: [], fetchedAt: NOW, normals: null })).toThrow("後の日");
+  });
+  it("次の日の値は、終わった日だけ。月の終わりの日は次の月の頁から", async () => {
+    const early = await go(web(), { now: Date.parse("2026-12-07T01:00:00Z") });
+    expect(early.after).toBeNull();
+    expect(textOf(early)).toContain("次の日（12/7） まだ無い");
+    const w = web();
+    const last = await materialOf("2026-11-30", { appUrl: APP, now: NOW, get: w.get, wait: async () => {} });
+    expect(last.after).toMatchObject({ date: "2026-12-01", max: 15.1 });
+    expect(last.days.at(-1).date).toBe("2026-11-30");
   });
   it("「--」（降っていない）と「0.0」（0.5mm 未満の雨）と、分からないを分ける", () => {
     expect(m.hours.rain.slice(2, 5)).toEqual([0, 0, 2]);
@@ -98,6 +108,10 @@ describe("観測", () => {
     expect(m.prevHours.temp.length).toBe(24);
     expect(text).toContain("\n- 気温：10.1 10.2 10.3 ");
     expect(m.sameSpan).toEqual({ max9to18: 11.8, min0to9: 10.1 });
+  });
+  it("概況がまだ載っていなければ、欠けに書く", async () => {
+    const x = await go(web((u) => (u.host.endsWith("jma.go.jp") && u.searchParams.get("month") === "12" && !u.searchParams.get("day") ? new Response(dayPage(2026, 12).replaceAll("雨時々曇", "")) : null)));
+    expect(x.missing).toContainEqual({ what: "昼の概況", why: "気象庁の頁にまだ無い" });
   });
   it("数でないマスは、欠けに元の字を書く。まだ終わっていない日・別の日の頁では作らない", async () => {
     const bad = await go(web((u) => (u.searchParams.get("day") === "6" && u.host.endsWith("jma.go.jp") ? new Response(hourPage(2026, 12, 6, (h) => (h === 9 ? "×" : "10.0"))) : null)));

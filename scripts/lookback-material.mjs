@@ -6,7 +6,7 @@
 //
 // アプリの URL は環境変数 WN_APP_URL から受け取る（リポジトリにもログにも書かない）。無ければ予報と平年値は「欠け」になる。
 // 値の読み取り・型の事実は、アプリの正本を束ねて使う（scripts/lookback-material-parts.mjs）。ここは集めて並べるだけ。
-// その日より後の値は入れない。取れない物は止めずに missing に書く（観測が無いときだけ止まる）。
+// その日より後の値は、分けて置く「次の日」（after、記事の end だけが使う）のほかは入れない。取れない物は止めずに missing に書く（観測が無いときだけ止まる）。
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -177,18 +177,27 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", now = Date.
   const month = date.slice(0, 7);
   const dayRows = [];
   const days = [];
-  for (const m of [prevMonth(month), month]) {
+  // 次の日の値は、あとから足す一行（記事の end）のためだけに、本体と分けて持つ。まだ終わっていない日は「まだ無い」（null）
+  const nextDate = addDays(date, 1);
+  const nextEnded = nextDate < jstOf(now).slice(0, 10);
+  let after = null;
+  for (const m of [prevMonth(month), month, ...(nextEnded && nextDate.slice(0, 7) !== month ? [nextDate.slice(0, 7)] : [])]) {
     // この月の頁は毎日変わるので、残した物も「何日の分のために取ったか」まで名前に入れる
-    const x = await take(`日ごとの観測 ${m}`, `daily/${STATION}/${m}${m === month ? `/${date}` : ""}`, p.tableUrl(station, +m.slice(0, 4), +m.slice(5)), JMA);
+    const x = await take(`日ごとの観測 ${m}`, `daily/${STATION}/${m}${m >= month ? `/${date}` : ""}`, p.tableUrl(station, +m.slice(0, 4), +m.slice(5)), JMA);
     if (!x.body.includes(`${+m.slice(0, 4)}年${+m.slice(5)}月`)) throw new Error(`${m} の頁ではない`);
     taken.push(x.at);
     const dirs = { wind: cellsAfter(x.body, "windMax", { ...p, hourly: false }), gust: cellsAfter(x.body, "gust", { ...p, hourly: false }) };
-    const rows = p.parseTable(x.body).map((r) => ({ ...r, date: `${m}-${String(r.n).padStart(2, "0")}`, type: "actual", provider: "JMA" })).filter((r) => r.date <= date);
+    const all = p.parseTable(x.body).map((r) => ({ ...r, date: `${m}-${String(r.n).padStart(2, "0")}`, type: "actual", provider: "JMA" }));
+    const next = nextEnded && all.find((r) => r.date === nextDate && typeof r.max === "number");
+    if (next) after = dayOf(next, dirs);
+    const rows = all.filter((r) => r.date <= date);
     dayRows.push(...rows);
     days.push(...rows.map((r) => dayOf(r, dirs)));
   }
   const day = days.find((d) => d.date === date);
   if (!day || day.max == null) throw new Error(`${date} の日の値がまだ無い`);
+  // 概況は、日が変わってすぐの頁にはまだ無い（2026-12-26 0:43 に見た 12/25 の頁）
+  for (const [k, name] of [["dayWeather", "昼の概況"], ["nightWeather", "夜の概況"]]) if (day[k] == null) missing.push({ what: name, why: "気象庁の頁にまだ無い" });
   for (const k of ["hour", "day"]) {
     const marks = k === "hour" ? today.values.marks.map((m) => `${m.hour}時の${m.key}「${m.raw}」`) : day.marks.map((m) => `${m.key}「${m.raw}」`);
     if (marks.length) missing.push({ what: k === "hour" ? "1時間ごとの観測の印" : "日の値の印", why: marks.join("・") });
@@ -248,6 +257,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", now = Date.
     forecast,
     facts,
     models,
+    after,
     missing,
     sources,
   };
@@ -311,6 +321,7 @@ export function textOf(m, chart = "") {
     "前の日の計算（モデル4つ、各時刻の24時間前の回。モデルの値で、観測でも気象庁の発表でもない）",
     ...[["temp", "気温℃"], ["rain", "雨mm"], ["cloud", "雲量%"], ["radiation", "日射W/㎡"]].flatMap(([k, name]) => Object.entries(m.models).map(([model, v]) => `${name} ${model} 1〜24時: ${v?.[k] ? `[${v[k].map((n) => at(n)).join(", ")}]` : "取れていない"}`)),
     ...(chart ? [chart] : []),
+    `あとから足す一行（end）のための値。本文には使わない：次の日（${mdOf(addDays(m.date, 1))}） ${m.after ? `${dayText(m.after)} 昼の概況「${at(m.after.dayWeather)}」` : "まだ無い"}`,
     `欠け：${m.missing.length ? m.missing.map((x) => `${x.what}（${x.why}）`).join("／") : "なし"}`,
     `出どころ：${m.sources.map((s) => `${s.what} ${s.fetchedAt.slice(0, 16)}取得`).join("／")}。${[...new Set(m.sources.map((s) => s.credit))].join("／")}`,
     "気象庁の用語：昼過ぎ＝12〜15時頃、夕方＝15〜18時頃、夜のはじめ頃＝18〜21時頃、夜遅く＝21〜24時頃。",
