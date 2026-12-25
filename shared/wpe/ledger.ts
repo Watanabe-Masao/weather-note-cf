@@ -132,7 +132,7 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/ui/AirCompare.tsx#AirCompareDays:Math.max": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/AirCompare.tsx#AirCompareHours:Math.max": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/AirQualityCard.tsx#Panels:Math.max": { keep: "C 表示処理（分類表 第2版）" },
-  "src/ui/Chart.tsx#ValueLabels:reduce": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/ValueLabels.tsx#ValueLabels:reduce": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/DayDetail.tsx#Parts.mean:reduce": { plan: "P7" },
   "src/ui/DayDetail.tsx#Parts.peak:Math.max": { plan: "P7" },
   "src/ui/DayDetail.tsx#Parts:mean": { plan: "P7" },
