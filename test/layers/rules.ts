@@ -493,6 +493,12 @@ export const RULES: readonly Rule[] = [
     find: (w) => edges(w, (e) => is(e.from, "fact", "server") && is(e.to, "state", "select", "card")),
   },
   {
+    id: "record.only",
+    says: "判定の記録の置き場は、事実・取得・状態だけを読み、呼ばれるのは定時処理からだけ（画面・札・知らせへの道にしない）",
+    status: "decided",
+    find: (w) => edges(w, (e) => (is(e.from, "record") && !is(e.to, "record", "fact", "server", "state")) || (is(e.to, "record") && !is(e.from, "record") && e.from !== "worker/src/index.ts")),
+  },
+  {
     id: "words.rawRow",
     says: "言葉の層が型で読むのは、状態の側の答えだけ（元の行も、別名で出した元の行も受け取らない）",
     status: "decided",

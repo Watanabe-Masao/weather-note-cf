@@ -73,7 +73,7 @@ export async function claimForecastTypeRun(db: Db, now: number, force = false): 
 }
 
 /** 判定に使う電文の行：対象日 D+1〜D+7 と、その前の日の予報を、D−6〜D に出た発表から（並びは7日前まで遡る）。 */
-async function rowsFor(db: Db, day: string): Promise<{ issues: HistoryIssue[]; entries: HistoryEntry[] }> {
+export async function rowsFor(db: Db, day: string): Promise<{ issues: HistoryIssue[]; entries: HistoryEntry[] }> {
   const places = HISTORY_PLACES[STATION];
   const kinds = JSON.stringify(["VPFD51", "VPFW50"]);
   const from = jst(addDays(day, -6));
