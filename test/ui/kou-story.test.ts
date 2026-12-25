@@ -54,7 +54,7 @@ describe("暦の本", () => {
     expect(toji.t).not.toMatch(/情景|発見/);
     expect([toji.art, toji.read]).toEqual([1, 1]);
     const geshi = door("乃東枯", /夏至/);
-    expect(geshi.t).toMatch(/同じ人の影です。/);
+    expect(geshi.t).toMatch(/越えていた影です。/);
     expect([geshi.art, geshi.read]).toEqual([1, 0]);
   });
   it("七十二候の糸：糸の頭を押すとその糸がほどけ、その糸の候だけが明るく残る。候を押すとそのページへ", () => {
