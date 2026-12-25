@@ -16,7 +16,8 @@ const FROM_HOUR = 2;
 const CHECK_DAYS = 6;
 const BIAS_DAYS = MOVE_GROUNDS["move.clue.models"].value.biasDays;
 const ITEMS: readonly MoveItem[] = ["max", "min"];
-const VERSIONS = Object.fromEntries(Object.entries(MOVE_GROUNDS).map(([id, g]) => [id, g.version]));
+/** 判定に使う線の版だけ（同じ台帳の「ふだんの動き」は、判定に使わない）。 */
+const VERSIONS = Object.fromEntries(Object.entries(MOVE_GROUNDS).filter(([id]) => id.startsWith("move.clue.")).map(([id, g]) => [id, g.version]));
 
 async function judge(db: Db, issued: string, fc: LeadLookup): Promise<MoveRow[]> {
   const first = addDays(issued, -BIAS_DAYS);
