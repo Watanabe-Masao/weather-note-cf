@@ -1,8 +1,6 @@
 // 日別の図の印：途切れない線の区切り（runsOf）・寒暖差の帯（Spread）・幅の棒（RangeBars）。
 import { barLook, DATA, lineLook, SHAPE } from "../../design/tokens";
 
-// 差の 1 文は chartDiff.ts（試験のため .ts に分けた）。これまでの読み込み先のために、ここからも出す。
-
 /** Data colours from the design tokens. */
 export const COLORS = DATA;
 
