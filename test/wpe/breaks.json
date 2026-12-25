@@ -1258,7 +1258,7 @@
       "kind": "画面を足したのに、層の決まりの範囲の区分を書かない",
       "file": "src/ui/lazyScreens.tsx",
       "from": "export const Settings = lazy(",
-      "to": "export const Zz = lazy(() => import(\"./StatsFace\").then((m) => ({ default: m.StatsFace as never })));\nexport const Settings = lazy(",
+      "to": "export const Zz = lazy(() => import(\"./StandRulers\").then((m) => ({ default: m.StandRulers as never })));\nexport const Settings = lazy(",
       "tests": [
         "test/layers/scope.test.ts"
       ],
