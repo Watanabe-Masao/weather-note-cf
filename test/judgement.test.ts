@@ -31,7 +31,7 @@ describe("AI の言い換えの検査が、判定の言葉を足した文を落�
 });
 
 describe("決まりで作る言葉に、判定の言葉を入れない（気象庁の言葉を引く行は除く）", () => {
-  const FILES = ["src/ui/tempStanding.ts", "src/ui/TempStanding.tsx", "shared/recent.ts", "shared/reviewText.ts", "shared/insights/words.ts", "shared/insights/day.ts", "shared/insights/month.ts", "shared/insights/pair.ts", "shared/insights/issue.ts", "src/ui/MonthReview.tsx"];
+  const FILES = ["src/ui/tempStanding.ts", "src/ui/TempStanding.tsx", "shared/recent.ts", "shared/reviewText.ts", "shared/insights/words.ts", "shared/insights/day.ts", "shared/insights/month.ts", "shared/words/dayInsight.ts", "shared/words/nearGap.ts", "shared/insights/pair.ts", "shared/insights/issue.ts", "src/ui/MonthReview.tsx"];
   // コメントを外す（// と /* */）。AI への頼みの文（REVIEW_SYSTEM）は「足さない」と書くので外す。
   const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1").replace(/export const REVIEW_SYSTEM = \[[\s\S]*?\]\.join\("\\n"\);/, "");
   it.each(FILES)("%s", (f) => {

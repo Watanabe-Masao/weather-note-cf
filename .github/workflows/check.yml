@@ -64,6 +64,11 @@ jobs:
         width: [390, 360]
         # app は2つに分けて並べる（#371：e2e.py を1つで走らせると約5分半、分けると約3分ずつ。WN_PART）。
         suite: [app1, app2, event]
+        # 日付を変えた試験と、アプリの更新の試験は、幅 390 で 1 度だけ。event の後ろに続けていたのを別に並べる（外部レビュー 12/24）：
+        # 成功した 38 回のうち 24 回で、e2e (390, event) が全体の待ちを決めていた。うち約 1 分がこの 2 つ。
+        include:
+          - width: 390
+            suite: date-sw
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -76,6 +81,18 @@ jobs:
       - run: npm ci
       # 手元（作業環境）と同じ版（#371：11/19 に CI の古い Chromium でだけ落ちた。版をそろえて、手元で再現できるように）。
       - run: pip install playwright==1.63.0
+      # 字などの部品（apt の .deb）を取っておき、次からは取りに行かない（外部レビュー 12/24）。鏡が遅い日に 22MB を取るだけで 17 分かかり、
+      # 直前の 38 回のうち 7 回で準備が 2 分を超えていた。鍵にランナーの版を入れるので、版が変われば取り直す。apt は一覧を毎回取り直し、
+      # 版が変わった部品だけを取りに行く。入れる部品と、下のやり直しは変わらない。
+      - id: debs
+        run: |
+          mkdir -p "$HOME/apt-debs/partial"
+          echo "Dir::Cache::archives \"$HOME/apt-debs/\";" | sudo tee /etc/apt/apt.conf.d/98-debs >/dev/null
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/apt-debs/*.deb
+          key: apt-debs-chromium-pw1.63.0-${{ steps.debs.outputs.image }}
       # 11/27 に3回、ランナーの apt の取得元（packages.microsoft.com）が 403 を返して、ブラウザの準備で落ちた（テストの前、約40秒）。
       # 12/1 にも3回。Ubuntu 26.04 で「Unable to locate package fonts-…」、security.ubuntu.com から fonts-wqy-zenhei が
       # 数分にわたって取れない（やり直しても同じ）。そこで：2回まで、一覧を取り直してやり直す。それでもだめなら、要る部品の一覧を
@@ -111,11 +128,11 @@ jobs:
         timeout-minutes: 10
         run: timeout -s ABRT 540 python3 -X faulthandler e2e/event.py ${{ matrix.width }}
       # 今日を変えて走らせる（WN_TODAY、12/12 段1 rd-1e）：月末・年末・2/29・旬の途中で、今日の列・今月の概要の「途中」・年の概要（手順 DT だけ、各 10 秒ほど）。
-      - if: matrix.width == 390 && matrix.suite == 'event'
+      - if: matrix.suite == 'date-sw'
         timeout-minutes: 10
         run: for d in 2026-11-30 2026-12-31 2028-02-29 2026-11-15; do WN_TODAY=$d timeout -s ABRT 120 python3 -X faulthandler e2e/e2e.py 390 || exit 1; done
       # The service worker's update flow does not depend on the width: once.
-      - if: matrix.width == 390 && matrix.suite == 'event'
+      - if: matrix.suite == 'date-sw'
         timeout-minutes: 10
         run: timeout -s ABRT 540 python3 -X faulthandler e2e/swupdate.py
       - if: failure()
@@ -144,6 +161,16 @@ jobs:
           python-version: "3.12"
       - run: npm ci
       - run: pip install playwright==1.63.0
+      # 部品（apt の .deb）を取っておく（上の e2e と同じ。WebKit の分も入るので約 140MB）。
+      - id: debs
+        run: |
+          mkdir -p "$HOME/apt-debs/partial"
+          echo "Dir::Cache::archives \"$HOME/apt-debs/\";" | sudo tee /etc/apt/apt.conf.d/98-debs >/dev/null
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/apt-debs/*.deb
+          key: apt-debs-both-pw1.63.0-${{ steps.debs.outputs.image }}
       # ブラウザの準備。e2e と同じく apt の取得元が止まることがある（12/2 #712：1回目の apt が10分止まり、打ち切ったあとも
       # apt-get が残って dpkg の錠を持ったままになり、2・3回目が「Could not get lock」で落ちた）。そこで：
       #   取りに行く先を最初から archive の鏡に替え、apt の待ちを区切る（e2e の3段目と同じ）。
@@ -162,7 +189,10 @@ jobs:
           done
           exit 1
       - run: WPE_PARITY_OUT=parity-out npx vitest run test/wpe/parity-browser.test.ts
+      # shell: bash を書くと、GitHub は pipefail を付けて走らせる。書かないと、違いを見つけて落ちても tee の成功が結果になり、緑のままになる
+      # （外部レビュー 12/24。見張りは test/ci-workflows.test.ts）。
       - timeout-minutes: 5
+        shell: bash
         run: python3 e2e/parity.py parity-out chromium webkit | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The one check named "e2e" (as before the split): passes only when every width and suite passed.

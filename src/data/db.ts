@@ -109,6 +109,16 @@ export interface OpenOptions {
   onClosed?: () => void;
 }
 
+/**
+ * 取引の終わり（done）の失敗を、だれも待っていなくても受け止める（2026-12-25）。iPhone はアプリが裏に回ったときなどに取引を途中で
+ * 止めることがあり、idb の読み取りの近道（db.get など）は done を待たないので、受け止められない失敗（AbortError: AbortError）になっていた。
+ * 読み取りは、値が届いていれば使う（読むだけの取引が後で止まっても、値は変わらない）。書き込みは、これまでどおり done を待って失敗を返す。
+ */
+export function heard<T extends { done: Promise<void> }>(tx: T): T {
+  tx.done.catch(() => {});
+  return tx;
+}
+
 /** 古いタブに待たされたときに、メモリーの保存に切り替えるまで（S4-V1）。 */
 export const OPEN_TIMEOUT_MS = 4_000;
 
@@ -155,19 +165,18 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
   }
   const open = db;
   const getMany = async <T>(store: "days" | "hours", keys: string[]) => {
-    const tx = open.transaction(store);
-    const found = await Promise.all(keys.map((k) => tx.store.get(k)));
-    await tx.done;
-    return found.filter(Boolean) as T[];
+    const { store: from } = heard(open.transaction(store));
+    // async で包む：途中で止まった取引への次の頼みはその場で投げるので、先に頼んだ分も一緒に受け止める（下の書き込みも同じ）
+    return (await Promise.all(keys.map(async (k) => from.get(k)))).filter(Boolean) as T[];
   };
   const putMany = async (store: "days" | "hours", records: unknown[]) => {
     if (!records.length) return;
-    const tx = open.transaction(store, "readwrite");
-    await Promise.all([...records.map((r) => tx.store.put(r)), tx.done]);
+    const tx = heard(open.transaction(store, "readwrite"));
+    await Promise.all([...records.map(async (r) => tx.store.put(r)), tx.done]);
   };
   const deleteIf = async <T>(store: "days" | "hours", keys: string[], still: (r: T) => boolean) => {
     if (!keys.length) return 0;
-    const tx = open.transaction(store, "readwrite");
+    const tx = heard(open.transaction(store, "readwrite"));
     let n = 0;
     await Promise.all([
       ...keys.map(async (k) => {
@@ -183,7 +192,7 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
   };
   const mergeMany = async <R extends { key: string }>(store: "days" | "hours", records: R[], decide: (stored: R | undefined, next: R) => Merged<R>) => {
     if (!records.length) return [];
-    const tx = open.transaction(store, "readwrite");
+    const tx = heard(open.transaction(store, "readwrite"));
     const out: R[] = new Array(records.length);
     await Promise.all([
       ...records.map(async (r, i) => {
@@ -197,8 +206,8 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
   };
   const deleteMany = async (store: "days" | "hours", keys: string[]) => {
     if (!keys.length) return;
-    const tx = open.transaction(store, "readwrite");
-    await Promise.all([...keys.map((k) => tx.store.delete(k)), tx.done]);
+    const tx = heard(open.transaction(store, "readwrite"));
+    await Promise.all([...keys.map(async (k) => tx.store.delete(k)), tx.done]);
   };
   const live: Storage = {
     getDays: (keys) => getMany<DayRecord>("days", keys),
@@ -209,23 +218,23 @@ export async function openStorage(factory: IDBFactory | undefined = globalThis.i
     deleteHours: (k) => deleteMany("hours", k),
     deleteDaysIf: (k, still) => deleteIf<DayRecord>("days", k, still),
     deleteHoursIf: (k, still) => deleteIf<HourRecord>("hours", k, still),
-    allDayKeys: async () => (await open.getAllKeys("days")) as string[],
-    allHourKeys: async () => (await open.getAllKeys("hours")) as string[],
-    getMeta: async <T>(key: string) => ((await open.get("meta", key)) as Meta | undefined)?.value as T | undefined,
+    allDayKeys: async () => (await heard(open.transaction("days")).store.getAllKeys()) as string[],
+    allHourKeys: async () => (await heard(open.transaction("hours")).store.getAllKeys()) as string[],
+    getMeta: async <T>(key: string) => ((await heard(open.transaction("meta")).store.get(key)) as Meta | undefined)?.value as T | undefined,
     setMeta: async (key, value) => {
       await open.put("meta", { key, value });
     },
-    count: async () => ({ days: await open.count("days"), hours: await open.count("hours") }),
+    count: async () => ({ days: await heard(open.transaction("days")).store.count(), hours: await heard(open.transaction("hours")).store.count() }),
     mergeDays: (r, decide) => mergeMany<DayRecord>("days", r, decide),
     mergeHours: (r, decide) => mergeMany<HourRecord>("hours", r, decide),
     raiseMeta: async (key, value) => {
-      const tx = open.transaction("meta", "readwrite");
+      const tx = heard(open.transaction("meta", "readwrite"));
       const got = (await tx.store.get(key)) as Meta | undefined;
       if (raises(got?.value, value)) await tx.store.put({ key, value });
       await tx.done;
     },
     clear: async () => {
-      const tx = open.transaction(["days", "hours", "meta"], "readwrite");
+      const tx = heard(open.transaction(["days", "hours", "meta"], "readwrite"));
       await Promise.all([
         tx.objectStore("days").clear(),
         tx.objectStore("hours").clear(),

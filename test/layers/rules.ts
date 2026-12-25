@@ -227,6 +227,8 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/dayTile.ts": "src/ui/day/tileWords.tsx", // 1 日の概要の札の見出しと根拠の行
   "shared/words/dayDiff.ts": "src/dayDiff.ts", // 差の 1 文と、今日ここまでの添え書き
   "shared/words/diffBars.ts": "src/ui/nearBars/barWords.ts", // 気温の差の棒と日の値の棒の言葉
+  "shared/words/nearGap.ts": "src/ui/nearBars/barWords.ts", // 前後の日との差の短い形
+  "shared/words/dayInsight.ts": "shared/insightText.ts", // 1 日の気づき
   "shared/words/airSummary.ts": "src/airSummary.ts", // 空気質のまとめの 1 行・実測の名前
   "shared/words/airVerdict.ts": "src/airVerdict.ts", // 空気のひとこと
 };
@@ -415,9 +417,9 @@ export const RULES: readonly Rule[] = [
   },
   {
     id: "place.readsWords",
-    says: "言葉の層を読むのは、画面・Worker の札・使う人への知らせの置き場だけ（状態・WPE・札選び・事実・取得は型でも読まない）",
+    says: "言葉の層を読むのは、画面・Worker の札・使う人への知らせ・気づきに文を付ける所（join）の置き場だけ（状態・WPE・札選び・事実・取得は型でも読まない）",
     status: "decided",
-    find: (w) => edges(w, (e) => is(e.to, "words") && !e.from.startsWith("src/") && !is(e.from, "words", "card", "notice")),
+    find: (w) => edges(w, (e) => is(e.to, "words") && !e.from.startsWith("src/") && !is(e.from, "words", "card", "notice", "join")),
   },
   {
     id: "place.readsState",
@@ -459,6 +461,21 @@ export const RULES: readonly Rule[] = [
         ...decides(w, f, answersIn(w, f)),
         ...each(w, [f], (v) => { const t = textOf(v); return t != null && JA.test(t) && !isLog(v) ? `「${t.slice(0, 60)}」` : null; }),
       ]),
+  },
+  {
+    id: "join.only",
+    says: "気づきに文を付ける所（join）は、気づきの状態を言葉に渡すだけ（計算・線・場合分け・日本語を持たず、気づきと言葉だけを読む）。読むのは画面と、AI の言い回しを作る Worker（summaryText.ts）だけ",
+    status: "decided",
+    find: (w) => [
+      ...at(w, "join").flatMap((f) => [
+        ...toolReads(w, [f], (to) => is(to, "words") || to === "shared/insights/index.ts"),
+        ...calcOf(w, f),
+        ...lineOf(w, f),
+        ...decides(w, f, answersIn(w, f)),
+        ...each(w, [f], (v) => { const t = textOf(v); return t != null && JA.test(t) && !isLog(v) ? `「${t.slice(0, 60)}」` : null; }),
+      ]),
+      ...edges(w, (e) => is(e.to, "join") && !e.from.startsWith("src/") && e.from !== "worker/src/summaryText.ts"),
+    ],
   },
   {
     id: "card.reads",
@@ -522,6 +539,7 @@ export const RULES: readonly Rule[] = [
       return edges(w, (e) => !is(e.from, "words") && e.kind === "runtime" && is(e.to, "words") && !listed.has(e.to) && !(e.to === notices && is(e.from, "notice")) && ALWAYS_SAID[e.to] !== e.from);
     },
   },
+  { id: "elsewhere.sentence", says: "今日のページが読む shared のうち、言葉の層の外（insights など）で、向きや大小を言う文を作らない", status: "decided", find: (w) => each(w, at(w, "insights", "fact").filter((f) => inToday(w, f)), (v) => { const t = textOf(v); return t != null && SAYS.test(t) && !isLog(v) ? `「${t.trim().slice(0, 60)}」` : null; }) },
   { id: "near.synonym", says: "「ほぼ同じ」を別の言い方で言わない（決めた線を通らないため。並べた言い方だけを見る補いの決まり）", status: "decided", find: (w) => each(w, w.files(/^(src|shared)\//).filter((f) => is(f, "words") || inToday(w, f)), (v) => { const t = textOf(v); return t != null && NEAR.test(t) ? `「${t.trim().slice(0, 60)}」` : null; }) },
   { id: "guard.allowList", says: "言葉の向きの見張りに、許す一覧の項目が無い（足して緑にしない）", status: "decided", find: (w) => { const f = "test/words/direction.test.ts"; const vs = w.visits(f); const d = vs.find((v) => v.node.type === "VariableDeclarator" && nameOf(v.node.id) === "WORDS_MAY_REACH"); return d && bare(d.node.init).type === "ArrayExpression" && !(bare(d.node.init).elements as Node[]).length ? [] : [{ file: f, line: d?.line ?? 0, what: d ? code(w, f, d.node) : "WORDS_MAY_REACH が無い" }]; } },
   {

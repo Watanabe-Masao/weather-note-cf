@@ -1328,7 +1328,9 @@
   "ctx_picks",
   "ctx_prediction_seen",
   "ctx_sensation_at_prediction",
-  "ctx_changed_after_prediction"
+  "ctx_changed_after_prediction",
+  "outside",
+  "outside_version"
  ],
  "fromReports": {
   "morning": {

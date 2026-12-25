@@ -25,6 +25,7 @@ import type { OfficialDay } from "../../shared/jmaOfficial";
 import { overlayObserved } from "./observed";
 import { hasOfficial, overlayOfficial } from "./official";
 import { DATA_VERSION, type DayRecord, type HourRecord, type Kind, type Merged, type Storage, type StorageMode } from "./db";
+import { checkedDay, checkedHours, obsoleteDay, obsoleteHours } from "./stored";
 import { type Direction, isRecent, lastDay, Priority, sourceFor, viewPlan } from "./plan";
 import { RequestQueue } from "./queue";
 
@@ -138,6 +139,8 @@ export class WeatherStore {
   private days = new Map<string, DayRecord>();
   private hours = new Map<string, HourRecord>();
   private looked = new Set<string>(); // day/hour keys already looked up in storage
+  /** 保存を読めなかった鍵：保存を待たずに取得へ進む。looked には入れず、次の計画でもう一度保存を読む（圏外でも、読めれば出せる）。 */
+  private unread = new Set<string>();
   private fresh = new Set<string>(); // task keys completed in this session
   private freshAt = new Map<string, number>(); // when each was asked (for refreshLive)
   /**
@@ -355,6 +358,7 @@ export class WeatherStore {
     this.days.clear();
     this.hours.clear();
     this.looked.clear();
+    this.unread.clear();
     this.fresh.clear();
     this.errors.clear();
     this.blocked.clear();
@@ -631,8 +635,8 @@ export class WeatherStore {
     // declaration, and leave days whose storage lookup is not done yet to the next round.
     const wanted = this.wantedDays();
     const hourWants = this.hourWants;
-    const looked = (k: string) => this.looked.has(k) || this.days.has(k);
-    const lookedHour = (k: string) => this.looked.has("h:" + k) || this.hours.has(k);
+    const looked = (k: string) => this.looked.has(k) || this.unread.has(k) || this.days.has(k);
+    const lookedHour = (k: string) => this.looked.has("h:" + k) || this.unread.has("h:" + k) || this.hours.has(k);
 
     const tasks = new Map<string, Task>();
     const addTask = (t: Task) => {
@@ -722,11 +726,21 @@ export class WeatherStore {
     const hk = hourKeys.filter((k) => !this.looked.has("h:" + k) && !this.hours.has(k));
     if (!dk.length && !hk.length) return;
     const gen = this.gen;
-    const [days, hours] = await Promise.all([this.storage.getDays(dk), this.storage.getHours(hk)]);
+    const read = () => Promise.all([this.storage.getDays(dk), this.storage.getHours(hk)]);
+    // 保存は写しなので、読めなくても天気の取得は止めない（12/25：読み取りが失敗し続けると、取得が 1 本も出なかった）。
+    // 一度だけの途切れで全部を取り直さないように、すぐもう一度読んでから、あきらめる。
+    const got = await read()
+      .catch(read)
+      .catch(() => null);
     // Read before 保存データを消去 finished: what was read is gone, never put it back.
     if (gen !== this.gen) return;
-    dk.forEach((k) => this.looked.add(k));
-    hk.forEach((k) => this.looked.add("h:" + k));
+    const keys = [...dk, ...hk.map((k) => "h:" + k)];
+    if (!got) return keys.forEach((k) => this.unread.add(k));
+    for (const k of keys) {
+      this.looked.add(k);
+      this.unread.delete(k);
+    }
+    const [days, hours] = got;
     // 保存から読んだ記録の依頼の時刻も見る（meta に時刻が無い、前の版で保存した記録のため。S4-C1）。
     for (const r of days) this.seeRecord(r);
     for (const r of hours) this.seeRecord(r);
@@ -1048,9 +1062,10 @@ export class WeatherStore {
     const differs = (a: R, b: R) => a.kind !== b.kind || a.source !== b.source || !same(k.values(a), k.values(b));
     let wrote = false;
     let kept: R[];
-    if (this.writesStopped) kept = records.map((r) => k.decide(k.mem.get(r.key), r));
+    const inMemory = () => records.map((r) => k.decide(k.mem.get(r.key), r));
+    if (this.writesStopped) kept = inMemory();
     else {
-      kept = await k.merge(records, (stored, r) => {
+      const merged = k.merge(records, (stored, r) => {
         // 取引が始まる前に消去された（取引がどれだけ遅れても）：消去の前に頼んだ答えは書かない。
         if (ctx.gen !== this.gen) return { kept: stored ?? r, write: null };
         if (stored) this.seeRecord(stored);
@@ -1060,6 +1075,11 @@ export class WeatherStore {
         const write = !base || differs(base, next) ? next : bookkeepingChanged(base, next) ? k.withValues(next, base) : null;
         if (write) wrote = true;
         return { kept: write ?? base ?? next, write };
+      });
+      // 保存に書けなくても、届いた値は画面に出す（メモリーだけ）。取引は全部か無しなので、書けた分は残っていない。
+      kept = await merged.catch(() => {
+        wrote = false;
+        return inMemory();
       });
       // 取引の間に消去された（取引は消去の前に始まっているので、書いた値は消去で消える）。記憶にも入れない。
       if (ctx.gen !== this.gen) return;
@@ -1074,7 +1094,8 @@ export class WeatherStore {
       } else if (bookkeepingChanged(mem, next)) k.mem.set(next.key, k.withValues(next, mem));
     }
     if (shown) this.emit();
-    if (wrote) await this.noteSaved();
+    // 保存した時刻の覚え書きは補助：書けなくても、届いた値の取得を失敗にしない。
+    if (wrote) await this.noteSaved().catch(() => {});
   }
 
   private saveDays(records: DayRecord[], ctx: RunContext): Promise<void> {
@@ -1113,8 +1134,8 @@ export class WeatherStore {
     if (this.localStore && !this.countTimer) {
       this.countTimer = this.setTimer(async () => {
         this.countTimer = null;
-        const { days } = await this.storage.count();
-        this.writeLocal(LAST_COUNT_KEY, String(days));
+        const counted = await this.storage.count().catch(() => null); // 数えられないときは、前の数のまま
+        if (counted) this.writeLocal(LAST_COUNT_KEY, String(counted.days));
       }, 2_000);
     }
   }
@@ -1184,34 +1205,4 @@ export function mergeHours(forecast: WeatherRow[], observed: WeatherRow[]): Weat
   const held: HourRecord = { key: "", station: "", date, rows: forecast, kind: "variable", source: "forecast", savedAt: 0 };
   const next: HourRecord = { ...held, rows: observed, source: "current" };
   return decideHours(held, next).rows;
-}
-
-// ---- what stored data is still worth (one rule for reading back and for pruning) ----------
-
-/** A day kept only for its forecast, once the day is over: nothing left to show. */
-export function obsoleteDay(r: Pick<DayRecord, "source" | "date">, today: string): boolean {
-  return r.source === "forecast" && r.date < today;
-}
-
-/**
- * Hours of a past day kept only for the forecast: nothing left to show. アメダスの観測（source "current"）は残す：
- * 日付が変わっても、気象庁の時間別の表が出て時間ごとに置き換える（decideHours）まで、昨日の観測を出し続ける
- * （2026-12-01 0:03 渡辺さんの実機：日をまたいだ途端に昨日の時間ごとの気温が全部「—」になった。気象庁の表は
- * まだ出ておらず、アメダスの観測を先に捨てていたため）。
- */
-export function obsoleteHours(r: Pick<HourRecord, "source" | "date">, today: string): boolean {
-  return r.source === "forecast" && r.date < today;
-}
-
-/**
- * Stored "fixed" data is checked again by today's rule when read back: data saved under an older,
- * weaker rule (before hours were checked one by one) is treated as not fixed, so it is fetched again
- * and the 正本管理 rules decide.
- */
-export function checkedDay(r: DayRecord, today: string): DayRecord {
-  return r.kind === "fixed" && !(r.source === "jma" && isFixedDay(r.row, today)) ? { ...r, kind: "variable" } : r;
-}
-
-export function checkedHours(r: HourRecord, today: string): HourRecord {
-  return r.kind === "fixed" && !(r.source === "jma" && isFixedHourlyDay(r.date, r.rows, today)) ? { ...r, kind: "variable" } : r;
 }

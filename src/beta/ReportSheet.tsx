@@ -11,7 +11,7 @@ import { FeelContext } from "../ui/FeelBar";
 import { Button, Fold, InfoNote, Segmented } from "../ui/kit";
 import { ModalSheet, useSheetClose } from "../ui/ModalSheet";
 import { departures, historyDays } from "./adaptation";
-import { reportMoment, DRINK_PREFERENCES, type DrinkPreference, PREFERENCE_VERSION, THERMAL_PREFERENCES, type ThermalPreference, SCALE_VERSION, type Exposure, EXPOSURES, newId, RECENT_DAYS, recentDay, type Report, type Sensation, SENSATIONS, type Intensity, intensitiesOf, intensityTitle, type Sky, SKIES, snapshotOf, type WindFelt, WINDS } from "./reports";
+import { reportMoment, DRINK_PREFERENCES, type DrinkPreference, PREFERENCE_VERSION, THERMAL_PREFERENCES, type ThermalPreference, OUTSIDE, OUTSIDE_VERSION, type Outside, SCALE_VERSION, type Exposure, EXPOSURES, newId, RECENT_DAYS, recentDay, type Report, type Sensation, SENSATIONS, type Intensity, intensitiesOf, intensityTitle, type Sky, SKIES, snapshotOf, type WindFelt, WINDS } from "./reports";
 import { BetaContext } from "./settings";
 import { noteAnswered } from "./AfterAnswer";
 import { feelOn } from "../feelSeason";
@@ -47,6 +47,7 @@ function Body({ store, station, today, onSaved, notifiedAt }: Omit<Props, "onClo
   const [sky, setSky] = useState<Sky | null>(null);
   const [intensity, setIntensity] = useState<Intensity | null>(null);
   const [thermal, setThermal] = useState<ThermalPreference | null>(null);
+  const [outside, setOutside] = useState<Outside | null>(null);
   const [drink, setDrink] = useState<DrinkPreference | null>(null);
   // Opened now; sent maybe much later (from a notification): both are kept, and the prediction is
   // computed again at sending, from the values of that moment.
@@ -158,6 +159,8 @@ function Body({ store, station, today, onSaved, notifiedAt }: Omit<Props, "onClo
       ...(thermal ? { thermalPreference: thermal } : {}),
       ...(drink ? { drinkPreference: drink } : {}),
       preferenceVersion: PREFERENCE_VERSION,
+      ...(outside ? { outside } : {}),
+      outsideVersion: OUTSIDE_VERSION,
       snapshot: snapAt(now, true),
       context: (() => {
         // The 肌感 the app showed at opening, by the display setting (日なた or 日かげ) and boundaries.
@@ -237,9 +240,14 @@ function Body({ store, station, today, onSaved, notifiedAt }: Omit<Props, "onClo
         )}
         <InfoNote more="その時刻の予報の天気は自動で添えるので、あとで予報と実際を突き合わせられます。雨・雪の強さは、分かれば選んでください（選ばなくても記録できます）。">見たままの空を選んでください。</InfoNote>
       </div>
-      {/* 必ず答える4つ（感じ方・いる場所・風・今の天気）を上に、任意の2つはその下にまとめる（#569、11/30 渡辺さん）。 */}
+      {/* 必ず答える4つ（感じ方・いる場所・風・今の天気）を上に、任意の3つはその下にまとめる（#569、11/30 渡辺さん）。 */}
       <div className="report-optional">
         <span className="report-optional-head">答えられたら<small className="set-help">（任意）</small></span>
+      <div className="set-row">
+        <span className="set-label">室内ですか、外ですか</span>
+        <Segmented label="室内か外か" value={outside ?? ("" as Outside)} options={OUTSIDE.map((o) => ({ id: o.id, label: o.label }))} onChange={setOutside} onReselect={() => setOutside(null)} />
+        <InfoNote more="外に出たばかりのときは、直前までいた所の暑さ・寒さが感じ方に残ることがあります。選んだものをもう一度押すと、答えない状態に戻ります。">「すぐ」は、外に出て10分くらいまでです。</InfoNote>
+      </div>
       {/* #63 P1: what is wanted, apart from what is felt. Optional; tap the chosen one again to clear. */}
       <div className="set-row">
         <span className="set-label">

@@ -144,6 +144,12 @@ describe("β②: CSV with the comfort prediction", () => {
     const [, asked] = toCsv([{ ...r, preferenceVersion: 1, drinkPreference: "either" }]).trim().split("\r\n");
     const c2 = asked.split(",");
     expect([c2[cols.indexOf("thermal_preference")], c2[cols.indexOf("drink_preference")], c2[cols.indexOf("preference_version")]]).toEqual(["", "either", "1"]);
+    // 室内か外か：聞く前の記録（版も空）・聞いたが未回答（版だけ）・答えた記録を分ける。
+    const outside = (over: Partial<Report>) => {
+      const c = toCsv([{ ...r, ...over }]).trim().split("\r\n")[1].split(",");
+      return [c[cols.indexOf("outside")], c[cols.indexOf("outside_version")]];
+    };
+    expect([outside({}), outside({ outsideVersion: 1 }), outside({ outsideVersion: 1, outside: "just" })]).toEqual([["", ""], ["", "1"], ["just", "1"]]);
   });
 });
 
@@ -185,7 +191,7 @@ describe("β②: CSV", () => {
     const lines = toCsv([{ ...base, context }, { ...base, id: "old", at: "2026-11-12T00:00:00.000Z" }]).trim().split("\r\n");
     const header = lines[0].split(",");
     const at = (line: string, col: string) => line.split(",")[header.indexOf(col)];
-    expect(header.slice(-9)).toEqual(["ctx_from", "ctx_shown_feel", "ctx_shown_exposure", "ctx_shown_level", "ctx_first_sensation", "ctx_picks", "ctx_prediction_seen", "ctx_sensation_at_prediction", "ctx_changed_after_prediction"]);
+    expect(header.slice(-11)).toEqual(["ctx_from", "ctx_shown_feel", "ctx_shown_exposure", "ctx_shown_level", "ctx_first_sensation", "ctx_picks", "ctx_prediction_seen", "ctx_sensation_at_prediction", "ctx_changed_after_prediction", "outside", "outside_version"]);
     expect([at(lines[1], "ctx_from"), at(lines[1], "ctx_shown_level"), at(lines[1], "ctx_first_sensation"), at(lines[1], "ctx_changed_after_prediction")]).toEqual(["notification", "2", "0", "1"]);
     expect(at(lines[2], "ctx_from")).toBe("");
     expect(lines[2].split(",")).toHaveLength(header.length);

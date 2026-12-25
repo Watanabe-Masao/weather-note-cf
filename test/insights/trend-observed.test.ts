@@ -2,7 +2,7 @@
 // 答えは手で書いた：前の 30 日のうち 28 日が観測で最高 20.0、後ろ 2 日が予報で最高 30.0 → 平均は 20.0（予報を混ぜると 20.7）。
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
-import { dayMonth } from "../../shared/insights/month";
+import { dayMonth } from "../support/insightText";
 import type { DayInput } from "../../shared/insights/types";
 import type { WeatherRow } from "../../shared/types";
 

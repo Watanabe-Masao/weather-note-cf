@@ -428,7 +428,7 @@
    "rule": "桁は量の定義の 1 つの表（format.ts の DIGITS）から。表とまとめで同じ 2 日の差は同じ文字。差が 0 でも桁をそろえる（±0.0）",
    "weight": "必須",
    "source": "外の審査 R-16、12/12 渡辺さん（#952）",
-   "scope": "比べる表・比べのまとめ・1 日のまとめの空気の行・気づきの文の数（shared/insights/words.ts shown）",
+   "scope": "比べる表・比べのまとめ・1 日のまとめの空気の行・気づきの文の数（shared/words/dayInsight.ts f1）",
    "canon": {
     "define": "src/design/format.ts DIGITS",
     "compute": "src/design/format.ts digitsOf、src/shownDiff.ts signedDiff",
@@ -436,7 +436,7 @@
      "src/compareBoardRead.ts boardDiffCell",
      "src/ui/CompareSummary.tsx 行の digits",
      "shared/claims/daySummary.ts airState",
-     "shared/insights/words.ts shown（気づきの文の数。12/13 段2 に足した 7 つの 7）"
+     "shared/words/dayInsight.ts f1（気づきの文の数。12/13 段2 に足した 7 つの 7）"
     ]
    },
    "answers": [
@@ -451,9 +451,9 @@
      "expect": "±0.0"
     },
     {
-     "module": "shared/insights/words.ts",
-     "expr": "M.shown({type:'forecast'},24)",
-     "expect": "24.0"
+     "module": "shared/insightText.ts",
+     "expr": "M.worded({found:{is:'nextMorning',fromToday:true,falls:true,v:24,outlook:true}}).text",
+     "expect": "明日の朝は24.0℃まで下がる見込み。"
     }
    ],
    "mutations": [
@@ -506,9 +506,9 @@
     {
      "id": "C16-i",
      "why": "気づきの文だけ、予報の整数を整数のまま書く（探り P2 の本番の誤りに戻す）",
-     "file": "shared/insights/words.ts",
-     "find": "export const shown = (_row: WeatherRow, v: number) => f1(v);",
-     "replace": "export const shown = (_row: WeatherRow, v: number) => (_row.type === \"forecast\" && Number.isInteger(v) ? String(v) : f1(v));",
+     "file": "shared/words/dayInsight.ts",
+     "find": "const f1 = (v: number): string => formatNumber(v, 1);",
+     "replace": "const f1 = (v: number): string => (Number.isInteger(v) ? String(v) : formatNumber(v, 1));",
      "catch": [
       {
        "file": "test/insights/insights.test.ts",
@@ -518,8 +518,8 @@
       }
      ],
      "probe": {
-      "module": "shared/insights/words.ts",
-      "expr": "M.shown({type:'forecast'},24)"
+      "module": "shared/insightText.ts",
+      "expr": "M.worded({found:{is:'nextMorning',fromToday:true,falls:true,v:24,outlook:true}}).text"
      }
     }
    ],
@@ -1359,13 +1359,13 @@
      "expect": "xは、くもりでした（今日は晴れの見込み）。"
     },
     {
-     "module": "shared/insights/day.ts",
-     "expr": "M.dayOwn({date:'2026-12-14',today:'2026-12-13',row:{date:'2026-12-14',n:14,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:35,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.rain').text",
+     "module": "shared/insightText.ts",
+     "expr": "M.dayInsights({date:'2026-12-14',today:'2026-12-13',row:{date:'2026-12-14',n:14,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:35,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.rain').text",
      "expect": "まとまった雨（35.0mm）の見込み。"
     },
     {
-     "module": "shared/insights/day.ts",
-     "expr": "M.dayOwn({date:'2026-12-14',today:'2026-12-13',row:{date:'2026-12-14',n:14,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:0,sun:4,windMax:20,gust:30},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.wind').text",
+     "module": "shared/insightText.ts",
+     "expr": "M.dayInsights({date:'2026-12-14',today:'2026-12-13',row:{date:'2026-12-14',n:14,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:0,sun:4,windMax:20,gust:30},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.wind').text",
      "expect": "暴風（最大瞬間30.0m/s）の見込み。"
     },
     {
@@ -1384,13 +1384,13 @@
      "expect": 20
     },
     {
-     "module": "shared/insights/month.ts",
-     "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayMonth({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').text})()",
+     "module": "shared/insightText.ts",
+     "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayInsights({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').text})()",
      "expect": "最高気温5.0℃は、前後1か月（33日分、先は7日先の予報まで）でいちばん低い見込み。"
     },
     {
-     "module": "shared/insights/month.ts",
-     "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayMonth({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').head})()",
+     "module": "shared/insightText.ts",
+     "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayInsights({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').head})()",
      "expect": "最高気温5.0℃は、前後1か月でいちばん低い見込み。"
     },
     {
@@ -1399,13 +1399,13 @@
      "expect": "雨 12.6mmの見込み／日照 9.0時間の見込み。日の出 6:45・日の入り 16:59"
     },
     {
-     "module": "shared/insights/month.ts",
-     "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayMonth({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').rows[0].fc})()",
+     "module": "shared/insightText.ts",
+     "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayInsights({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').rows[0].fc})()",
      "expect": true
     },
     {
-     "module": "shared/insights/day.ts",
-     "expr": "M.dayOwn({date:'2026-12-15',today:'2026-12-13',row:{date:'2026-12-15',n:15,type:'forecast',provider:'JMA',raw:{},quality:{},max:25,min:10,rain:0,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.diurnal').rows[0].fc",
+     "module": "shared/insightText.ts",
+     "expr": "M.dayInsights({date:'2026-12-15',today:'2026-12-13',row:{date:'2026-12-15',n:15,type:'forecast',provider:'JMA',raw:{},quality:{},max:25,min:10,rain:0,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.diurnal').rows[0].fc",
      "expect": true
     }
    ],
@@ -1526,9 +1526,9 @@
     {
      "id": "C23-i1",
      "why": "予報の日の雨・日照・寒暖差の文から「見込み」を落とす（探り P1 の本番の誤りに戻す）",
-     "file": "shared/insights/day.ts",
-     "find": "const mi = fc ? \"の見込み\" : \"\";",
-     "replace": "const mi = \"\";",
+     "file": "shared/words/dayInsight.ts",
+     "find": "(outlook ? \"の見込み\" : \"\");",
+     "replace": "\"\";",
      "catch": [
       {
        "file": "test/quality/sentences.test.ts",
@@ -1537,16 +1537,16 @@
       }
      ],
      "probe": {
-      "module": "shared/insights/day.ts",
-      "expr": "M.dayOwn({date:'2026-12-14',today:'2026-12-13',row:{date:'2026-12-14',n:14,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:35,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.rain').text"
+      "module": "shared/insightText.ts",
+      "expr": "M.dayInsights({date:'2026-12-14',today:'2026-12-13',row:{date:'2026-12-14',n:14,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:35,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.rain').text"
      }
     },
     {
      "id": "C23-i2",
      "why": "予報の日の強風の「見込み」を落とす（外部の x13）",
-     "file": "shared/insights/day.ts",
-     "find": "${gust != null ? `（最大瞬間${f1(gust)}m/s）` : \"\"}${fc ? \"の見込み\" : \"\"}。`",
-     "replace": "${gust != null ? `（最大瞬間${f1(gust)}m/s）` : \"\"}。`",
+     "file": "shared/words/dayInsight.ts",
+     "find": "（最大瞬間${f1(s.gust)}m/s）`}${mayBe(s.outlook)}。`",
+     "replace": "（最大瞬間${f1(s.gust)}m/s）`}。`",
      "catch": [
       {
        "file": "test/quality/sentences.test.ts",
@@ -1555,8 +1555,8 @@
       }
      ],
      "probe": {
-      "module": "shared/insights/day.ts",
-      "expr": "M.dayOwn({date:'2026-12-14',today:'2026-12-13',row:{date:'2026-12-14',n:14,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:0,sun:4,windMax:20,gust:30},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.wind').text"
+      "module": "shared/insightText.ts",
+      "expr": "M.dayInsights({date:'2026-12-14',today:'2026-12-13',row:{date:'2026-12-14',n:14,type:'forecast',provider:'JMA',raw:{},quality:{},max:20,min:15,rain:0,sun:4,windMax:20,gust:30},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.wind').text"
      }
     },
     {
@@ -1618,8 +1618,8 @@
      "id": "C23-i6",
      "why": "順位の文の「見込み」を、見ている日が予報のときだけにする（集まりの予報を見ない。SA-C-03 の前の形）",
      "file": "shared/insights/month.ts",
-     "find": "で${ord(k)}${low <= high ? \"低い\" : \"高い\"}${anyFc ? \"見込み\" : \"\"}。`,\n        head:",
-     "replace": "で${ord(k)}${low <= high ? \"低い\" : \"高い\"}${fc ? \"見込み\" : \"\"}。`,\n        head:",
+     "find": "outlook: anyFc }",
+     "replace": "outlook: fc }",
      "catch": [
       {
        "file": "test/quality/sentences.test.ts",
@@ -1628,16 +1628,16 @@
       }
      ],
      "probe": {
-      "module": "shared/insights/month.ts",
-      "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayMonth({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').text})()"
+      "module": "shared/insightText.ts",
+      "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayInsights({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').text})()"
      }
     },
     {
      "id": "C23-i7",
-     "why": "順位の見出しの「見込み」を、見ている日が予報のときだけにする",
-     "file": "shared/insights/month.ts",
-     "find": "前後1か月で${ord(k)}${low <= high ? \"低い\" : \"高い\"}${anyFc ? \"見込み\" : \"\"}。`",
-     "replace": "前後1か月で${ord(k)}${low <= high ? \"低い\" : \"高い\"}${fc ? \"見込み\" : \"\"}。`",
+     "why": "順位の見出しの「見込み」を落とす（本文だけに残す）",
+     "file": "shared/words/dayInsight.ts",
+     "find": "前後1か月で${place}${may(s.outlook)}。`",
+     "replace": "前後1か月で${place}。`",
      "catch": [
       {
        "file": "test/quality/sentences.test.ts",
@@ -1646,8 +1646,8 @@
       }
      ],
      "probe": {
-      "module": "shared/insights/month.ts",
-      "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayMonth({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').head})()"
+      "module": "shared/insightText.ts",
+      "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayInsights({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').head})()"
      }
     },
     {
@@ -1688,10 +1688,10 @@
     },
     {
      "id": "C23-i10",
-     "why": "前後 1 か月の順位の短い形の行で、予報の印を見ている日が予報のときだけにする（B の S4）",
-     "file": "shared/insights/month.ts",
-     "find": "d: span, fc: anyFc }],",
-     "replace": "d: span, fc }],",
+     "why": "前後 1 か月の順位の短い形の行で、予報の印を落とす（B の S4）",
+     "file": "shared/words/dayInsight.ts",
+     "find": "d: span, fc: s.outlook }",
+     "replace": "d: span, fc: false }",
      "catch": [
       {
        "file": "test/data/claims-child-side.test.ts",
@@ -1700,15 +1700,15 @@
       }
      ],
      "probe": {
-      "module": "shared/insights/month.ts",
-      "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayMonth({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').rows[0].fc})()"
+      "module": "shared/insightText.ts",
+      "expr": "(()=>{const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>R('2026-11-'+String(i+1).padStart(2,'0'),'actual',20));return M.dayInsights({date:'2026-12-12',today:'2026-12-13',row:R('2026-12-12','actual',5),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[R('2026-12-13','actual',20),R('2026-12-14','forecast',20)]}).find(i=>i.kind==='day.monthRank.max').rows[0].fc})()"
      }
     },
     {
      "id": "C23-i11",
      "why": "予報の日の寒暖差の短い形の行で、予報の印を落とす（B の S4c）",
-     "file": "shared/insights/day.ts",
-     "find": "d: \"大きめ\", own: true, fc }",
+     "file": "shared/words/dayInsight.ts",
+     "find": "d: \"大きめ\", own: true, fc: s.outlook }",
      "replace": "d: \"大きめ\", own: true }",
      "catch": [
       {
@@ -1718,16 +1718,16 @@
       }
      ],
      "probe": {
-      "module": "shared/insights/day.ts",
-      "expr": "M.dayOwn({date:'2026-12-15',today:'2026-12-13',row:{date:'2026-12-15',n:15,type:'forecast',provider:'JMA',raw:{},quality:{},max:25,min:10,rain:0,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.diurnal').rows[0].fc"
+      "module": "shared/insightText.ts",
+      "expr": "M.dayInsights({date:'2026-12-15',today:'2026-12-13',row:{date:'2026-12-15',n:15,type:'forecast',provider:'JMA',raw:{},quality:{},max:25,min:10,rain:0,sun:4},prev:null,next:null,prevWeek:null,nextWeek:null,before:[],after:[]}).find(i=>i.kind==='day.diurnal').rows[0].fc"
      }
     },
     {
      "id": "C23-i12",
      "why": "前後 1 か月の順位の文に、観測だけの集まりでも「見込み」を付ける（K1 の反対側。12/14 試験の見直し B）",
      "file": "shared/insights/month.ts",
-     "find": "で${ord(k)}${low <= high ? \"低い\" : \"高い\"}${anyFc ? \"見込み\" : \"\"}。`,\n        head:",
-     "replace": "で${ord(k)}${low <= high ? \"低い\" : \"高い\"}見込み。`,\n        head:",
+     "find": "outlook: anyFc }",
+     "replace": "outlook: true }",
      "catch": [
       {
        "file": "test/quality/sentences.test.ts",

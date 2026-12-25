@@ -8,6 +8,7 @@
 // syncing (β③).
 
 import { type IDBPDatabase, openDB } from "idb";
+import { heard } from "../data/db";
 import { inputQuality } from "./quality";
 import type { Intensity, Sky } from "../../shared/nowWeather";
 import { FEEL_TRANSFORM, feelOf, type FeelSettings, radiationOf, wind10Of } from "../../shared/feel";
@@ -87,6 +88,20 @@ export const DRINK_PREFERENCES = [
 export type DrinkPreference = (typeof DRINK_PREFERENCES)[number]["id"];
 /** The version of these two questions' wording; set on every report they were shown on. */
 export const PREFERENCE_VERSION = 1;
+
+/**
+ * One optional question (2026-12-25): indoors, just come outside (up to about 10 minutes, a provisional
+ * line), or outside for a while. The snapshot's weather is the outdoors', so an answer given indoors or
+ * right after going out may miss for that reason. Kept for the comparisons only: no model reads it.
+ */
+export const OUTSIDE = [
+  { id: "indoor", label: "室内" },
+  { id: "just", label: "外に出てすぐ" },
+  { id: "while", label: "しばらく外" },
+] as const;
+export type Outside = (typeof OUTSIDE)[number]["id"];
+/** The version of this question's wording; set on every report it was shown on. */
+export const OUTSIDE_VERSION = 1;
 
 /** What the sky looks like where the person is (JMA's observation words), to set beside the forecast. Shared with the weather record (#553). */
 export { SKIES, type Sky, type Intensity, intensitiesOf, intensityTitle } from "../../shared/nowWeather";
@@ -226,6 +241,9 @@ export interface Report {
   thermalPreference?: ThermalPreference;
   drinkPreference?: DrinkPreference;
   preferenceVersion?: number;
+  /** Indoors or out (OUTSIDE). Undefined = not answered; without `outsideVersion` it was not asked. */
+  outside?: Outside;
+  outsideVersion?: number;
   /** When the report screen was opened (a notification's time can differ from `at`, the sending). */
   openedAt?: string;
   /** When the notification that led here was due (ISO), if the report came from one: how long
@@ -538,6 +556,8 @@ const COLUMNS: readonly string[] = [
   "ctx_prediction_seen",
   "ctx_sensation_at_prediction",
   "ctx_changed_after_prediction",
+  "outside",
+  "outside_version",
 ] as const;
 
 const cell = (v: unknown) => {
@@ -651,6 +671,8 @@ export function toCsv(reports: Report[]): string {
       r.context ? (r.context.predictionSeen ? 1 : 0) : null,
       r.context?.sensationAtPrediction ?? null,
       r.context ? (r.context.changedAfterPrediction ? 1 : 0) : null,
+      r.outside ?? null,
+      r.outsideVersion ?? null,
     ]
       .map(cell)
       .join(","),
@@ -693,12 +715,12 @@ export function reportStore(): ReportStore {
     }
   };
   return {
-    all: () => safe((d) => d.getAll(STORE) as Promise<Report[]>, () => [...memory.values()]),
+    all: () => safe((d) => heard(d.transaction(STORE)).store.getAll() as Promise<Report[]>, () => [...memory.values()]),
     put: (r) => safe(async (d) => void (await d.put(STORE, r)), () => void memory.set(r.id, r)),
     remove: (id) =>
       safe(
         async (d) => {
-          const r = (await d.get(STORE, id)) as Report | undefined;
+          const r = (await heard(d.transaction(STORE)).store.get(id)) as Report | undefined;
           if (r) await d.put(STORE, { ...r, deleted: true, updatedAt: Date.now() });
         },
         () => {
@@ -710,8 +732,8 @@ export function reportStore(): ReportStore {
     drop: (ids) =>
       safe(
         async (d) => {
-          const tx = d.transaction(STORE, "readwrite");
-          await Promise.all([...ids.map((id) => tx.store.delete(id)), tx.done]);
+          const tx = heard(d.transaction(STORE, "readwrite"));
+          await Promise.all([...ids.map(async (id) => tx.store.delete(id)), tx.done]);
         },
         () => ids.forEach((id) => memory.delete(id)),
       ),

@@ -12,7 +12,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { addDays } from "../../shared/dates";
-import { dayInsights, pairInsights } from "../../shared/insights";
+import { dayInsights } from "../../shared/insightText";
+import { pairInsights } from "../../shared/insights";
 import type { Insight } from "../../shared/insights/types";
 import type { WeatherRow } from "../../shared/types";
 import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
@@ -229,7 +230,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
   {
     name: "1 日の画面の前後の比べと前後 1 か月（shared/insights の dayFlow・dayMonth、材料は dayInputOf）",
     reads: "その日の最高（相手は前後の日・前後 1 か月）",
-    files: ["shared/insights/day.ts", "shared/insights/month.ts"],
+    files: ["shared/insights/day.ts", "shared/insights/month.ts", "shared/words/dayInsight.ts"],
     scenes: () => {
       const flow = (store: unknown, date: string) => dayInsights(dayInputOf(store as never, STATION, date, T, null, noonOf(T)));
       // B は差を言う種類だけ（ほかの種類は資料不足の値を読まない文で、向きの言葉が別の意味で出る）。
@@ -482,11 +483,11 @@ describe("共通の確かめそのもの（手で書いた例）", () => {
 });
 
 // ---- 見張り：差を作る関数を呼ぶファイルは、登録するか、理由つきで NOT_REGISTERED に載せる ----
-/** 差を作る関数（src/shownDiff.ts signedDiff、src/ui/chartDiff.ts、src/dayDiff.ts、src/compareBoardRead.ts、shared/claims/shownDiff.ts、shared/insights/words.ts の diff・signed など）。 */
+/** 差を作る関数（src/shownDiff.ts signedDiff、src/ui/chartDiff.ts、src/dayDiff.ts、src/compareBoardRead.ts、shared/claims/shownDiff.ts、shared/insights/words.ts の diff など）。 */
 const DIFF_CALL = /\b(?:signedDiff|diffSentence|boardDiffCell|summaryCells|tableCells|pairDiffState|diffSaid|dayDiffSaid|shownDiffOf|signedText|weekDiff|pairSaid|pairRead|claimDiffText)\s*\(/;
-/** shared/insights/words.ts の diff・signed を呼ぶ（その部品を読み込むファイルだけ）。 */
-const WORDS_CALL = /\b(?:diff|signed)\(/;
-const importsWords = (src: string) => /from "(?:\.\/|\.\.\/(?:\.\.\/)?shared\/insights\/)words"/.test(src) && /import \{[^}]*\b(?:diff|signed)\b[^}]*\} from "[^"]*words"/.test(src);
+/** shared/insights/words.ts の diff を呼ぶ（その部品を読み込むファイルだけ）。 */
+const WORDS_CALL = /\bdiff\(/;
+const importsWords = (src: string) => /from "(?:\.\/|\.\.\/(?:\.\.\/)?shared\/insights\/)words"/.test(src) && /import \{[^}]*\bdiff\b[^}]*\} from "[^"]*words"/.test(src);
 const callsDiff = (src: string) => {
   const code = src.replace(/^\s*\/\/.*$/gm, "");
   return DIFF_CALL.test(code) || (importsWords(src) && WORDS_CALL.test(code));

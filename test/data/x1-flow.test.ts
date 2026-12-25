@@ -6,7 +6,7 @@
 // 前の試験（test/data/flow-so-far.test.ts・flow-many-partners.test.ts）は、今日ここまでの最高と比べる決まり（決定 ①）を 1 日の画面の比べに
 // 当てていた。E2 で 1 日の画面の比べは X1 に寄せたので、ここに置き換えた。期待は手で書いた。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { dayFlow } from "../../shared/insights/day";
+import { dayFlow } from "../support/insightText";
 import type { DayInput } from "../../shared/insights";
 import type { WeatherRow } from "../../shared/types";
 import { overlayObserved } from "../../src/data/observed";
@@ -94,6 +94,24 @@ describe("過ぎた日どうし：日の最高（締めの前の速報は下限�
     const x = x1Of(early, PREV, TODAY, { now: at("00:30") });
     const f = dayFlow({ date: PREV, today: TODAY, row: early[PREV]!, prev: early["2026-12-11"]!, prevWeek: null, next: null, nextWeek: null, before: [], after: [], rest: null, x1: x }).find((i) => i.kind === "day.flowBack");
     expect([f?.text, f?.rows?.[0]]).toEqual(["最高気温は1日前より1.5℃以上高い。", { k: "1日前", v: "この日より 1.5℃以上低い", fc: false }]);
+  });
+  // 12/25 渡辺さん「正しい向きに直す」：前は「1日前より0.0℃以上低い」「1日前より1.5℃以下低い」と、短い行と逆の向き・逆の幅を言っていた。
+  it.each([
+    { name: "見ている日が締めの前で、差 0", seen: 17, prev: 17, pending: "seen", text: "最高気温は1日前と同じか高い。", row: "この日と同じか低い" },
+    { name: "相手が締めの前で、差 0", seen: 17, prev: 17, pending: "prev", text: "最高気温は1日前と同じか低い。", row: "この日と同じか高い" },
+    { name: "相手が締めの前で、相手が高い", seen: 17, prev: 18.5, pending: "prev", text: "最高気温は1日前より1.5℃以上低い。", row: "この日より 1.5℃以上高い" },
+  ])("$name：文と短い行が同じことを言う", ({ seen, prev, pending, text, row }) => {
+    const late = (on: boolean) => (on ? { provider: "JMA-recent", quality: { max: "partial" } } : {});
+    const days = { [PREV]: day(PREV, "actual", seen, 4, 0, late(pending === "seen")), "2026-12-11": day("2026-12-11", "actual", prev, 4, 0, late(pending === "prev")) };
+    const x = x1Of(days, PREV, TODAY, { now: at("00:30") });
+    const f = dayFlow({ date: PREV, today: TODAY, row: days[PREV]!, prev: days["2026-12-11"]!, prevWeek: null, next: null, nextWeek: null, before: [], after: [], rest: null, x1: x }).find((i) => i.kind === "day.flowBack");
+    expect([f?.text, f?.head, f?.rows?.[0]?.v]).toEqual([text, text.replace("最高気温は", "この日の最高気温は、"), row]);
+  });
+  it("先の日が締めの前で、差 0：「同じか高い」", () => {
+    const days = { [PREV]: day(PREV, "actual", 17, 4, 0, { provider: "JMA-recent", quality: { max: "partial" } }), "2026-12-11": day("2026-12-11", "actual", 17, 4, 0) };
+    const x = x1Of(days, "2026-12-11", TODAY, { now: at("00:30") });
+    const f = dayFlow({ date: "2026-12-11", today: TODAY, row: days["2026-12-11"]!, prev: null, prevWeek: null, next: days[PREV]!, nextWeek: null, before: [], after: [], rest: null, x1: x }).find((i) => i.kind === "day.flowAhead");
+    expect(f?.text).toBe("1日後（12/12）の最高気温は、この日と同じか高い。");
   });
 });
 

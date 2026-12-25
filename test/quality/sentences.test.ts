@@ -9,7 +9,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { noonOf } from "../support/x1";
 import { describe, expect, it } from "vitest";
-import { dayInsights, pairInsights } from "../../shared/insights";
+import { dayInsights } from "../../shared/insightText";
+import { pairInsights } from "../../shared/insights";
 import type { Insight } from "../../shared/insights/types";
 import { INSIGHT_KINDS } from "../../shared/insights/roles";
 import { addDays } from "../../shared/dates";
@@ -100,7 +101,7 @@ const summaryTexts = (row: WeatherRow, past: boolean) =>
 const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[] = [
   {
     name: "1 日の気づき（shared/insights の dayOwn・dayFlow・dayMonth、材料は dayInputOf）",
-    files: ["shared/insights/day.ts", "shared/insights/month.ts", "shared/insights/words.ts"],
+    files: ["shared/words/dayInsight.ts", "shared/words/nearGap.ts"],
     scenes: () => {
       const base = rows("2026-10-20", 70);
       return {
@@ -122,7 +123,7 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
           ...observedDayTexts(storeWith(FIXED, actualRows("2026-10-20", 102, { "2026-12-10": { windMax: 20, gust: 30 } })), "2026-12-10"),
         ],
         // ふつうの場面：過ぎた日と、今日（明日は予報で最高 24・最低 4 の整数。文でも 24.0℃ と書く、P2）。
-        // 台風の文（day.typhoon）は呼ぶ側が作った文をそのまま出す（shared/insights/day.ts）。ここでは種類が場面に出ることだけを見る。
+        // 台風の文（day.typhoon）は呼ぶ側が作った文をそのまま出す（shared/words/dayInsight.ts）。ここでは種類が場面に出ることだけを見る。
         plain: [
           ...dayTexts(storeWith(FIXED, base), "2026-12-10"),
           ...dayTexts(storeWith(FIXED, { ...base, "2026-12-14": R("2026-12-14", "forecast", { max: 24, min: 4 }) }), TODAY),

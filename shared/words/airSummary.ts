@@ -2,7 +2,7 @@
 // 決まり（design-system 4.0a）：どれが誰の値かを必ず添える。基準（環境省）は、そろった日平均とだけ並べる。黄砂は多い・少ないを言わず、
 // 目安を超えた時だけを言う。1 日の時間がそろっていなければ「取得できた範囲」と添える（thread-rules）。
 // まとめの行（airGistText・airSummaryText）と誰の値かの名前だけは文字で返す：受け取る src/daySummaryLines.ts が文字をつなぐため。
-import type { AirKind, AirSummary, DustDay, HourSpan, MeasuredMissing, MeasuredSpan, OutHour, PmDay } from "../claims/airSummary";
+import type { AirKind, AirStep, AirSummary, DustDay, HourSpan, MeasuredMissing, MeasuredSpan, OutHour, PmDay } from "../claims/airSummary";
 import { formatNumber } from "../numbers";
 import { type Said, say } from "../said";
 
@@ -81,3 +81,7 @@ export function measuredMissingSaid(m: MeasuredMissing): Said {
       return say`この日の実測はありません`;
   }
 }
+
+const STEP: Readonly<Record<AirStep, Said>> = { few: say`少ない`, usual: say`ふだん`, bitMany: say`やや多い`, many: say`多い`, veryMany: say`とても多い`, noValue: say`値なし`, noBasis: say`比べられない` };
+/** 内訳のマスの段の言葉（ふだんと比べた多さ）。 */
+export const airStepSaid = (step: AirStep): Said => STEP[step];

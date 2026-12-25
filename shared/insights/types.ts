@@ -4,6 +4,7 @@
 //   - 候補は、表に出している値からだけ作る（新しく計算した天気の値を足さない）。値を受け取って候補を返すだけの関数。
 //   - 候補1つが「文に出してよい数字（facts）」と「ルールの文（text）」を持つ。text だけで読める（AI なしで画面が出る）。
 //   - 文の数は画面の広さでは切らない。出す・出さないを決めるのは点数の境目（params.ts、渡辺さん 11/29）。数で切るのは「新たな視点」だけで 1 画面 2 件まで（12/13 J2。種類は段2〜3 で入れる）。
+import type { DayFound } from "../claims/dayInsight";
 import type { X1Input } from "../x1/near";
 import type { RestTemp } from "../restTemp";
 import type { WeatherRow } from "../types";
@@ -32,6 +33,9 @@ export interface Insight {
   /** 見出しの形に添える条件（改善レビュー R-08、12/10 渡辺さん A）：見出しは言い切り、条件は下の小さい行に。text は条件まで含めたまま。 */
   note?: string;
 }
+
+/** 1 日の気づき 1 つの、文になる前の形：何が言えるか（found）と、並べる順・出してよい数。文を付けるのは shared/insightText.ts。 */
+export type Finding = Omit<Insight, "text" | "head" | "note" | "rows"> & { found: DayFound };
 
 export interface Brief {
   /** 何の話か（「昨日」「明日（12/1）」「この先7日の平均」「寒暖差」）。 */

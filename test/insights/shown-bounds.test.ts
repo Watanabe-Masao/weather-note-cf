@@ -2,7 +2,7 @@
 // 前は丸める前の数で決めていたので、表が「1.0」の日に「日差しはほとんどなし」と言い、雨 0.96 と 1.04 を違いとして言っていた。
 // 答えは手で書いた（実装から写さない）。境目ちょうど・すぐ下・すぐ上を置く。
 import { describe, expect, it } from "vitest";
-import { dayOwn } from "../../shared/insights/day";
+import { dayOwn } from "../support/insightText";
 import { pairInsights } from "../../shared/insights/pair";
 import type { DayInput } from "../../shared/insights/types";
 import type { WeatherRow } from "../../shared/types";

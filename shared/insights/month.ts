@@ -1,14 +1,17 @@
 // 1日の候補：前後1か月の中での位置（順位・変化の大きさ）と、流れ（1週間あたりの傾きと、その線からのずれ）。
 import { addDays } from "../dates";
 import { P } from "./params";
-import { restAhead } from "../restTemp";
+import type { Mark, Rank } from "../claims/dayInsight";
+import { restOutlook } from "../restTemp";
 import type { WeatherRow } from "../types";
-import type { DayInput, Insight } from "./types";
-import { cap, diff, f1, n, nearSame, ord, shown, signed } from "./words";
+import type { DayInput, Finding } from "./types";
+import { cap, diff, n, nearSame } from "./words";
 import { WORD_BOUNDS } from "../wpe/ledger";
 
 /** 7 日平均どうしの比べの「ほぼ同じ」（線は WORD_BOUNDS.nearSame.week）。 */
 const nearWeek = (d: number) => nearSame(d, WORD_BOUNDS.nearSame.week);
+
+const rankOf = (k: number): Rank => ({ k, first: k === 1 });
 
 /** 最小二乗の直線：1日あたりの傾き・当てはまり（R²）・次の点（m 番目）の値。横軸は並びの番号（0, 1, 2, …）。 */
 /** ahead：最後の点からいくつ先を next にするか（ふだんは 1 つ先）。 */
@@ -36,8 +39,8 @@ export function fitLineAt(xs: number[], ys: number[], at: number): { slope: numb
 /** 日付 a から b までの日数（b − a）。どちらも UTC の 0 時なので割り切れる（丸めない）。 */
 const daysFrom = (a: string, b: string) => (Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000;
 
-export function dayMonth(x: DayInput): Insight[] {
-  const out: Insight[] = [];
+export function dayMonth(x: DayInput): Finding[] {
+  const out: Finding[] = [];
   const row = x.row;
   const max = n(row?.max);
   if (!row || max == null) return out;
@@ -47,23 +50,18 @@ export function dayMonth(x: DayInput): Insight[] {
   const limit = addDays(x.today, P.month.aheadDays);
   const after = x.after.filter((r) => n(r.max) != null && (r.type !== "forecast" || r.date <= limit));
   const fc = row.type === "forecast";
-  const here = x.date === x.today ? "今日" : "この日";
   // 今日の最高が今日ここまでの観測（shared/insights/day.ts dayFlow と同じ決まり）：そこから出した順位・変化・流れからのずれは、
   // 主語を「今日ここまでの最高」にし、今日の値については「見込み」を付けない（12/15 21:16 決定 ①）。このあと上がれば変わる文には添える。
   const seen = (k: "max" | "min") => fc && row.observed != null && typeof row.observed === "object" && (row.observed as Record<string, unknown>)[k] != null;
   const soFar = seen("max");
-  // このあと上がれば変わる文に添える言葉（shared/insights/day.ts dayFlow・比較のグラフと同じ決め方、shared/restTemp.ts restOutlook）。越えない夜は空。
-  const ahead = soFar ? restAhead("max", max, x.rest, 1) : null;
-  const MAY = ahead ? `（${ahead}）` : "";
+  // このあと上がれば変わる文に添えること（比較のグラフと同じ決め方、shared/restTemp.ts restOutlook）。越えない夜は null。
+  const later: Mark = soFar ? restOutlook("max", max, x.rest, 1) : null;
+  // 順位は集まりに予報の日が 1 日でもあれば「見込み」（12/14 渡辺さん a、段2 完了審査 A の SA-C-03。#1017 の週の差と同じ決まり：
+  // 予報の値が変われば順位も入れ替わる。見ている日が実績でも、先の 7 日の予報が集まりに入る）。観測の日だけの順位は段3 の並べ替えで決める。
   const anyFc = fc || after.some((r) => r.type === "forecast");
-  const span = `前後1か月（${before.length + after.length + 1}日分${anyFc ? "、先は7日先の予報まで" : ""}）`;
-  // 見出しの形では、括弧を文の真ん中に置かず、下の小さい行に（R-08）。
-  const spanNote = `前後1か月：${before.length + after.length + 1}日分${anyFc ? "。先は7日先の予報まで" : ""}`;
 
   // 位置：最高・最低が、低いほう／高いほうから何番目か。
-  for (const [name0, key] of [["最高気温", "max"], ["最低気温", "min"]] as const) {
-    // 最低も今日ここまでの観測なら範囲を言う（12/16 の見本：「最低気温9.8℃は、…いちばん低い見込み」と主語に範囲が無かった）。
-    const name = seen(key) ? `今日ここまでの${name0}` : name0;
+  for (const key of ["max", "min"] as const) {
     const v = n(row[key]);
     if (v == null) continue;
     const all = [...before, ...after].map((r) => n(r[key])).filter((q): q is number => q != null);
@@ -73,12 +71,8 @@ export function dayMonth(x: DayInput): Insight[] {
     if (k <= P.month.rank)
       out.push({
         kind: `day.monthRank.${key}`, section: "month", score: P.month.w * (1 + (P.month.rank - k) * P.month.rankStep), facts: { [key]: v, rank: k, days: all.length + 1 },
-        // 順位は集まりに予報の日が 1 日でもあれば「見込み」（12/14 渡辺さん a、段2 完了審査 A の SA-C-03。#1017 の週の差と同じ決まり：
-        // 予報の値が変われば順位も入れ替わる。見ている日が実績でも、先の 7 日の予報が集まりに入る）。観測の日だけの順位は段3 の並べ替えで決める。
-        text: `${name}${shown(row, v)}℃は、${span}で${ord(k)}${low <= high ? "低い" : "高い"}${anyFc ? "見込み" : ""}。`,
-        head: `${name}${shown(row, v)}℃は、前後1か月で${ord(k)}${low <= high ? "低い" : "高い"}${anyFc ? "見込み" : ""}。`,
-        note: spanNote,
-        rows: [{ k: `${name} ${shown(row, v)}℃`, v: `${ord(k)}${low <= high ? "低い" : "高い"}`, d: span, fc: anyFc }],
+        // 最低も今日ここまでの観測なら範囲を言う（12/16 の見本：「最低気温9.8℃は、…いちばん低い見込み」と主語に範囲が無かった）。
+        found: { is: "monthRank", item: key, soFar: seen(key), v, way: low <= high ? "low" : "high", rank: rankOf(k), days: before.length + after.length + 1, outlook: anyFc },
       });
   }
   // 変化の大きさ：前の日からの下がり幅・上がり幅が、前の30日の中で何番目か。
@@ -95,8 +89,7 @@ export function dayMonth(x: DayInput): Insight[] {
         out.push({
           kind: "day.monthStep", section: "month", score: P.month.w * (1 + (P.month.rank - k) * P.month.rankStep), facts: { step: Math.abs(d), rank: k },
           // 今日ここまで：上がり幅はこのあと増えるだけ（小さく言うことはない）、下がり幅はこのあと縮むことがある。
-          text: `${soFar ? "今日ここまでの最高の、" : ""}1日前からの${d < 0 ? "下がり幅" : "上がり幅"}（${f1(Math.abs(d))}℃）は、この1か月で${ord(k)}大きい${soFar ? (d < 0 ? MAY : "") : fc ? "見込み" : ""}。`,
-          rows: [{ k: `${soFar ? "今日ここまでの" : ""}1日前からの${d < 0 ? "下がり幅" : "上がり幅"}`, v: `${f1(Math.abs(d))}℃`, d: `この1か月で${ord(k)}大きい`, fc: fc && !soFar }],
+          found: { is: "monthStep", way: d < 0 ? "down" : "up", by: Math.abs(d), rank: rankOf(k), soFar, mark: soFar ? (d < 0 ? later : null) : fc ? "outlook" : null },
         });
     }
   }
@@ -105,22 +98,17 @@ export function dayMonth(x: DayInput): Insight[] {
   if (obsDays < P.month.minDays) {
     // 観測した日が足りなければ、流れの文は出さない（予報の日で埋めない）。
   } else if (clear) {
-    const who = soFar ? "今日ここまでの最高" : here;
-    const pos = Math.abs(off) < P.month.off ? `${who}はその流れに沿った気温` : `${who}はその流れより${f1(Math.abs(off))}℃${off > 0 ? "高い" : "低い"}`;
-    const tail = soFar ? (off > 0 && Math.abs(off) >= P.month.off ? "" : MAY) : fc ? (Math.abs(off) < P.month.off ? "の見込み" : "見込み") : "";
+    const apart = Math.abs(off) >= P.month.off;
     out.push({
       kind: "day.trend", section: "month", score: P.month.w * cap(Math.max(1, Math.abs(off) / P.month.off)), facts: { perWeek: Math.abs(perWeek), off: Math.abs(off) },
-      // 「高いの見込み」にならないように（12/1 の実機）：形容詞で終わる文は「高い見込み」、名詞で終わる文は「気温の見込み」。
-      text: `この1か月、最高気温は1週間に約${f1(Math.abs(perWeek))}℃ずつ${perWeek < 0 ? "下がって" : "上がって"}きた。${pos}${tail}。`,
-      // 見出しは判断1つ：この日が流れからどれだけ外れているか（流れそのものは気温の面の「この1か月」に）。
-      head: Math.abs(off) < P.month.off ? undefined : `${soFar ? "今日ここまでの最高気温" : `${here}の最高気温`}は、この1か月の流れより${f1(Math.abs(off))}℃${off > 0 ? "高い" : "低い"}${tail === "の見込み" ? "見込み" : tail}。`,
-      rows: [
-        { k: "最高気温の流れ", v: `1週間に約${f1(Math.abs(perWeek))}℃ずつ${perWeek < 0 ? "下がってきた" : "上がってきた"}` },
-        { k: `${who}は`, v: Math.abs(off) < P.month.off ? "その流れどおり" : `流れより ${signed(off)}`, fc: fc && !soFar },
-      ],
+      found: {
+        is: "trend", way: perWeek < 0 ? "down" : "up", perWeek: Math.abs(perWeek), fromToday: x.date === x.today, soFar,
+        off: apart ? { way: off > 0 ? "high" : "low", by: Math.abs(off) } : null,
+        mark: soFar ? (apart && off > 0 ? null : later) : fc ? "outlook" : null,
+      },
     });
   } else {
-    out.push({ kind: "day.trend", section: "month", score: P.month.flatScore, facts: { mean: +line.mean.toFixed(1) }, text: `この1か月、最高気温にはっきりした上がり下がりの流れはない。平均は${f1(line.mean)}℃。`, rows: [{ k: "最高気温の流れ", v: "はっきりしない", d: `平均${f1(line.mean)}℃` }] });
+    out.push({ kind: "day.trend", section: "month", score: P.month.flatScore, facts: { mean: +line.mean.toFixed(1) }, found: { is: "noTrend", mean: line.mean } });
   }
   // この先：先の7日の最高の平均を、直前の7日と比べる（今日と先の日だけ）。
   const ah = aheadOf(x.date, x.today, before, after);
@@ -128,9 +116,7 @@ export function dayMonth(x: DayInput): Insight[] {
     const { ma, d, days } = ah;
     out.push({
       kind: "day.trendAhead", section: "ahead", score: P.month.w * cap(Math.max(P.month.aheadFloor, Math.abs(d) / P.month.aheadStep)), facts: { meanAhead: +ma.toFixed(1), d: Math.abs(d), days },
-      // 1文に判断は1つ：平均の値そのもの（20.8℃）は短い形（気温の面）に。文は、直前の7日との差だけを言う。
-      text: `この先${days}日の最高気温は、直前の7日${d === 0 ? "と平均で同じ" : `より平均で${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}`}見込み${nearWeek(d) ? "（ほぼ同じ）" : ""}。`,
-      rows: [{ k: `この先${days}日の平均`, v: `${f1(ma)}℃`, d: `直前の7日${d === 0 ? "と同じ" : `より ${signed(d)}${nearWeek(d) ? "・ほぼ同じ" : ""}`}`, fc: true }],
+      found: { is: "trendAhead", days, mean: ma, gap: d === 0 ? null : { way: d > 0 ? "high" : "low", by: Math.abs(d), near: nearWeek(d) } },
     });
   }
   return out;
