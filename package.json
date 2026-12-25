@@ -12,6 +12,7 @@
     "archive": "node scripts/archive.mjs",
     "archive:drill": "node scripts/restore-drill.mjs",
     "shelf": "node scripts/shelf.mjs",
+    "lookback:material": "node scripts/lookback-material.mjs",
     "ledgers": "node scripts/ledgers.mjs",
     "core-map": "CORE_MAP_WRITE=1 vitest run test/data/core-map.test.ts",
     "wpe-map": "WPE_MAP_WRITE=1 vitest run test/wpe/wpe-map.test.ts test/wpe/reference.test.ts test/wpe/recipe-golden.test.ts test/wpe/kinds.test.ts test/words/rain-shape.test.ts test/data/day-flow.test.ts test/words/maxRun-scenarios.test.ts",
