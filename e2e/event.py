@@ -320,6 +320,16 @@ with sync_playwright() as p:
     gone = until(pg, lambda: pg.locator(".brand-tap").count() == 0, 25.0)
     check("5:00 の切り替え：開いたままでも、5:00 を過ぎたらすぐ帯がしまわれる", was == 1 and gone and pg.evaluate("Date.now()") >= 1798056000000, (was, gone))
     ctx.close()
+    # 物語が開いている間、後ろの画面は描かない。通り過ぎた場面も描かない。戻る・閉じると元どおり（12/25、iPhone のメモリ）。
+    ctx, pg, asked = page(b, "2026-12-23T19:00:00Z", "navy")
+    pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
+    pg.locator(".event-sheet .fm-book-btn").click(); pg.wait_for_selector(".moon-story.ready", timeout=10000)
+    seen_ = lambda: pg.evaluate("['.ms-world-stage', '.event-sheet'].map((q) => { const e = document.querySelector(q); return e && getComputedStyle(e).visibility }).join()")
+    top_ = lambda f: pg.evaluate("(f) => { const s = document.querySelector('.moon-story'), w = s.querySelector('.ms-world'); s.scrollTo(0, w.offsetTop + w.offsetHeight * f) }", f)
+    top_(0.4); mid = until(pg, lambda: seen_() == "visible,hidden"); top_(1.3); past = until(pg, lambda: seen_() == "hidden,hidden"); top_(0.4); back_ = until(pg, lambda: seen_() == "visible,hidden")
+    pg.keyboard.press("Escape"); pg.wait_for_selector(".moon-story", state="detached")
+    check("物語の間は後ろの画面を描かず、通り過ぎた場面も描かない。戻る・閉じると元どおりで、開いたボタンへ戻る", mid and past and back_ and pg.evaluate("getComputedStyle(document.querySelector('.event-sheet')).visibility") == "visible" and "fm-book-btn" in pg.evaluate("document.activeElement.className"), (mid, past, back_))
+    ctx.close()
     # 読んでいる途中で 5:00 を過ぎても、物語と説明は閉じない。閉じたあと、次の満月の予告で勝手に開かない。Esc は手前の 1 つだけを閉じる。
     later = """(ms) => { const D = Date; globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + ms])) } static now() { return D.now() + ms } };
       document.dispatchEvent(new Event('visibilitychange')) }"""
