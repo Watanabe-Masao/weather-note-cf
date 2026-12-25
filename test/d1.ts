@@ -8,6 +8,8 @@ export function d1(): Db & { raw: DatabaseSync } {
   const stmt = (q: string, values: unknown[] = []): Stmt & { exec(): { results: Record<string, unknown>[]; changes: number } } => ({
     bind: (...v: unknown[]) => stmt(q, v),
     exec() {
+      // D1 は UNION などでつなぐ SELECT を5つまでしか受けない（Node の SQLite は500まで）。本番だけで失敗しないよう、ここでも止める。
+      if ((q.match(/\b(UNION|INTERSECT|EXCEPT)\b/gi)?.length ?? 0) > 4) throw new Error("D1_ERROR: too many terms in compound SELECT: SQLITE_ERROR");
       const s = raw.prepare(q);
       const args = values as (string | number | null)[];
       if (/^\s*(SELECT|WITH)/i.test(q)) return { results: s.all(...args) as Record<string, unknown>[], changes: 0 };

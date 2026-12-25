@@ -18,6 +18,7 @@ import { SHIROMATZ_SOURCE } from "../../shared/forecastShiromatz";
 import type { Db, Stmt } from "./accounts";
 import { importPosition } from "./forecastImport";
 import { missMaterialsAt } from "./missMaterials";
+import { R2_TABLES } from "./r2Tables";
 import { modelForecastsAt } from "./modelForecasts";
 import { monthUsage, scheduledRuns, type UsageEnv } from "./usage";
 import { readCompleteness } from "./completeness";
@@ -335,18 +336,11 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
   const xmlTwice = (xml.forecast?.copied ?? 0) + (xml.typhoon?.copied ?? 0) + (warningXml?.copied ?? 0);
 
   const r2 = {
-    telegrams: await one<{ n: number; bytes: number | null }>(db, "SELECT COUNT(*) AS n, SUM(bytes) AS bytes FROM archive_copies"),
-    charts: await one<{ n: number; bytes: number | null }>(db, "SELECT COUNT(*) AS n, SUM(bytes) AS bytes FROM wxchart_saved"),
     chartsDay: await one<{ n: number; bytes: number | null }>(db, "SELECT COUNT(*) AS n, SUM(bytes) AS bytes FROM wxchart_saved WHERE fetched_at >= ?", dayAgo),
-    // 雨雲レーダー (radarArchive.ts): a table not made yet reads as nothing kept.
-    radar: await one<{ n: number; bytes: number | null }>(db, "SELECT COUNT(*) AS n, SUM(bytes) AS bytes FROM radar_saved"),
-    radarDay: await one<{ n: number; bytes: number | null }>(db, "SELECT COUNT(*) AS n, SUM(bytes) AS bytes FROM radar_saved WHERE fetched_at >= ?", dayAgo),
-    // 長い先の予報の電文（longRangeArchive.ts、gzip）。
-    longRange: await one<{ n: number; bytes: number | null }>(db, "SELECT COUNT(*) AS n, SUM(bytes) AS bytes FROM longrange_telegrams"),
-    // 予報が外れた理由を調べる材料（missMaterials.ts）。
-    miss: await one<{ n: number; bytes: number | null }>(db, "SELECT COUNT(*) AS n, SUM(bytes) AS bytes FROM miss_saved"),
   };
-  const r2Bytes = (r2.telegrams?.bytes ?? 0) + (r2.charts?.bytes ?? 0) + (r2.radar?.bytes ?? 0) + (r2.longRange?.bytes ?? 0) + (r2.miss?.bytes ?? 0);
+  // R2 に置いた物の記録の表をぜんぶ（r2Tables.ts）。まだ無い表は、何も置いていないと読む。
+  let r2Bytes = 0;
+  for (const t of R2_TABLES) r2Bytes += (await one<{ bytes: number | null }>(db, `SELECT SUM(${t.bytes}) AS bytes FROM ${t.table}`))?.bytes ?? 0;
 
   const lastOk = async (t: string) => (await one<{ at: string }>(db, `SELECT MAX(at) AS at FROM ${t} WHERE ok = 1`))?.at ?? null;
   const latest = await all<{ kind: string; issued_at: string }>(
