@@ -154,3 +154,44 @@ describe("そらまめくん：画面用の読み出し（11/25、だれにで�
     expect(r.usual!.items.ox).toBeNull();
   });
 });
+
+describe("そらまめくん：形の合わない行（12/25 外部レビュー）", () => {
+  const AIR = { OX: "", SPM: "", NO2: "", WD: "", WS: "" };
+  const kept = (db: ReturnType<typeof d1>) => db.raw.prepare("SELECT date, hour, pm2_5 FROM soramame_hourly ORDER BY date, hour").all();
+  const log = (db: ReturnType<typeof d1>) => db.raw.prepare("SELECT ok, newest, dropped FROM soramame_fetch_log ORDER BY at DESC LIMIT 1").get();
+  const absent = (db: ReturnType<typeof d1>) => db.raw.prepare("SELECT item FROM data_absent ORDER BY item").all();
+
+  it("drops an hour that cannot be, from the search API and from the CSV alike", async () => {
+    const good = [{ date: "2026-11-21", hour: 9, pm2_5: 8 }];
+    const viaApi = d1();
+    await saveSoramame(viaApi, NOW, api([row("2026/11/21", "09", "8"), row("2026/11/20", "99", "9"), row("2026/11/20", "", "9"), row("2026/11/20", "1.5", "9"), row("2026/02/31", "05", "9")]));
+    expect(kept(viaApi)).toEqual(good);
+    expect(log(viaApi)).toEqual({ ok: 1, newest: "2026-11-21 09", dropped: 4 });
+    const viaCsv = d1();
+    const line = (d: string, h: string, pm: string) => `2026,${d},${h},0,0,0,0,  ,0.03,  ,  ,  ,0,${pm},  ,北,1,  ,  `;
+    await saveSoramame(viaCsv, NOW, api([], [line("11,21", "09", "8"), line("11,20", "99", "9"), line("11,20", "", "9"), line("11,20", "1.5", "9"), line("02,31", "05", "9")]));
+    expect(kept(viaCsv)).toEqual(good);
+    expect(log(viaCsv)).toEqual({ ok: 1, newest: "2026-11-21 09", dropped: 4 });
+  });
+  it("does not let a value of an hour not over yet move the newest hour (the watch for lateness would go quiet)", async () => {
+    const db = d1();
+    // 22:40 の取得：22時（21〜22時）は終わった時間、23時はまだ。空欄の先の行は、形の違いではない。
+    await saveSoramame(db, NOW, api([row("2026/11/21", "22", "8"), row("2026/11/21", "23", "9"), { ...row("2026/11/21", "24", ""), ...AIR }]));
+    expect(kept(db)).toEqual([{ date: "2026-11-21", hour: 22, pm2_5: 8 }]);
+    expect(log(db)).toEqual({ ok: 1, newest: "2026-11-21 22", dropped: 1 });
+  });
+  it("tells a cell it cannot read from a missing value: counted, and never marked as not out", async () => {
+    const db = d1();
+    const cells = (h: string, v: string) => `2026,11,20,${h},${v},${v},${v},${v},  ,${v},  ,  ,  ,${v},${v},  ,${v},${v},  ,  `;
+    await saveSoramame(db, NOW, api([], [cells("09", "-"), cells("10", "調整中"), cells("11", '"8"')]));
+    expect(kept(db)).toEqual([]);
+    expect(log(db)).toEqual({ ok: 1, newest: null, dropped: 2 });
+    expect(absent(db)).toEqual([{ item: "2026-11-20T09:00:00+09:00" }]); // "-" だけが「出ていない」
+  });
+  it("keeps the values it could read in a row with a cell it could not", async () => {
+    const db = d1();
+    await saveSoramame(db, NOW, api([{ ...row("2026/11/20", "09", "8"), OX: "err" }]));
+    expect(kept(db)).toEqual([{ date: "2026-11-20", hour: 9, pm2_5: 8 }]);
+    expect(log(db)).toEqual({ ok: 1, newest: "2026-11-20 09", dropped: 1 });
+  });
+});
