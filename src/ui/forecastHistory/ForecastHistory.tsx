@@ -7,7 +7,7 @@
 // 実績はアプリが読んでいる気象庁の値（日の表・1時間ごとの表）。
 
 import { hoursStateOf } from "../../data/dayStates";
-import { type ReactNode, useMemo, useState } from "react";
+import { lazy, type ReactNode, Suspense, useMemo, useState } from "react";
 import { addDays } from "../../../shared/dates";
 import { ForecastHistory as Model, hourOf, issueLabel, leadLabel, oneSource, type Slot } from "../../../shared/forecastHistoryModel";
 import { type ActualRange, actualRange, forecastFact } from "../../../shared/forecastCompare";
@@ -35,6 +35,9 @@ import { corrected, latestAt, pointLabel } from "../../../shared/forecastPoint";
 import { RainAsOfCard } from "../RainAsOfCard";
 import { rainReceivedAt, useRainAsOf } from "../../data/rainAsOf";
 import "./forecastHistory.css";
+
+/** ふだんの動きの札は、あとから読む（日数の表と言葉の分。最初に読む JS の上限）。読めないときは、この札だけ出さない。 */
+const MoveUsual = lazy(() => import("./MoveUsual").then((m) => ({ default: m.MoveUsual }), () => ({ default: () => null })));
 
 /** 今の日本時間（発表の時刻と同じ書き方、"2026-11-17T23:40:00+09:00"）。 */
 const jstNow = () => `${new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 19)}+09:00`;
@@ -171,6 +174,8 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
         basis="列＝予報を出した日。数に触れると発表元"
         note="▲▼＝前の日から"
       />
+      {/* ふだんの動き（12/25 渡辺さん「案A」）：先の日だけ。選んだ発表でなく、いちばん新しい発表の分。 */}
+      {when === "ahead" && <Suspense fallback={null}><MoveUsual slot={slots.find((s) => s.key === latest) ?? null} day={date} station={station} /></Suspense>}
       <ChangeList changes={changes} pairs={pairs} onPick={pickByHand} />
       <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} rainAt={rainAtPoint} />
       {pointEmpty && <p className="fh-note">この時点の発表を確かめられません（保存している記録に、この時刻までの発表がない）。</p>}
