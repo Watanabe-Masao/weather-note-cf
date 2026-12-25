@@ -107,12 +107,12 @@ describe("帯の値にしなかったわけ（12/15 再審査 2 回目 MK-03、�
     hours: { "2026-11-01": H("2026-11-01", (n, r) => (n === n1 ? [r, { ...r, rain: 99 }] : [r])), "2026-11-02": H("2026-11-02", (n, r) => (n === noonOf("2026-11-02")[1] ? [{ ...r, quality: { rain: "insufficient" } } as WeatherRow] : [r])) },
   });
   const noon = new Set(["noon"] as never[]);
-  it("同じ時刻が 2 つ：雨は値にせず、時刻とわけを残す", () => expect(bandDayOf(st, "47893", "2026-11-01", noon).missing.rain?.hours?.map((h) => `${h.hour}時:${h.why}`).join(",")).toBe(`${n1}時:同じ時刻が2つ`));
+  it("同じ時刻が 2 つ：雨は値にせず、時刻とわけを残す", () => expect(bandDayOf(st, "47893", "2026-11-01", noon).missing.rain?.hours?.map((h) => `${h.hour}時:${h.why}`).join(",")).toBe(`${n1}時:twice`));
   it("資料不足の時刻：雨は値にせず、資料不足と残す。気温は値にする", () => {
     const b = bandDayOf(st, "47893", "2026-11-02", noon);
-    expect([b.missing.rain?.hours, b.missing.temp, b.row?.temp]).toEqual([[{ hour: noonOf("2026-11-02")[1], why: "資料不足" }], undefined, 10]);
+    expect([b.missing.rain?.hours, b.missing.temp, b.row?.temp]).toEqual([[{ hour: noonOf("2026-11-02")[1], why: "insufficient" }], undefined, 10]);
   });
-  it("時間ごとの記録が無い日：どの項目もわけつきで値にしない", () => expect(bandDayOf(fakeStore({ days: { "2026-11-01": row("2026-11-01", 9) }, other: "ready", kind: "fixed", fetchedAt: FETCHED }), "47893", "2026-11-01", noon).missing.rain).toEqual({ why: "時間ごとの記録がまだ無い" }));
+  it("時間ごとの記録が無い日：どの項目もわけつきで値にしない", () => expect(bandDayOf(fakeStore({ days: { "2026-11-01": row("2026-11-01", 9) }, other: "ready", kind: "fixed", fetchedAt: FETCHED }), "47893", "2026-11-01", noon).missing.rain).toEqual({ why: "notYet" }));
   it("rowIn は bandDayOf の行と同じ", () => expect(rowIn(st, "47893", "2026-11-02", noon)).toEqual(bandDayOf(st, "47893", "2026-11-02", noon).row));
 });
 

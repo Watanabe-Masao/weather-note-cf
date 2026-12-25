@@ -76,6 +76,7 @@ export interface ClaimSet {
  * 結果の種類（SA-05）：確定・下限・上限・推定・不明。不明のわけは「定義されない」「資料不足」「読み込み中」「組が足りない」を分ける。
  * 打ち切り（以上・より上・以下・未満）は値と一緒に持つ（視程の 20km 以上、R3-05）。工程2 の 2 つの実例では使わない。
  */
+import type { BandMiss } from "./bandMiss";
 import { digitsOf } from "../shownDigits";
 import type { NoValueWhy } from "../types";
 
@@ -149,7 +150,7 @@ export interface ClaimConds {
   /** 期間の値で、演算が使わなかった日とわけ（12/15 再審査 3 回目 K4-04。帯の日は bandDayOf のわけ）。 */
   excluded?: { date: string; why: string }[];
   /** 時間帯で絞った日の値にしなかったわけ（src/bandRow.ts bandDayOf の missing。hours は予定した時刻ごとのわけ）。 */
-  bandMiss?: { why: string; hours?: { hour: number; why: string }[] };
+  bandMiss?: BandMiss;
   /**
    * 前後の日との比べの根拠（X1、構想書 5 章：鍵の外）。両側の値・作った人・発表・取得時刻・使った時刻と、読み取りの時点。
    * 発表や資料が新しくなっても鍵は変わらず、ここが変わる。差を後から確かめられる。why は差を作れなかったわけ（まだ・無い・断る）。

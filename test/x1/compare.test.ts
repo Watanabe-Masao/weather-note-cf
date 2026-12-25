@@ -195,6 +195,6 @@ describe("X1 比べ：決まりから導かれる場面（C9 のうち値と演�
     const q = question(S, TODAY, -1, TODAY, at("15:30"));
     const notAsked = side({ hours: { state: "empty", rows: [], coming: true, requested: false } });
     const c = compare(q, TODAY, hoursSide(fullDay(TODAY, 18).slice(0, 15)), notAsked, READ);
-    expect(c.state === "no" ? c.why : c.state).toEqual({ state: "refused", why: "頼んでいない" });
+    expect(c.state === "no" ? c.why : c.state).toEqual({ state: "refused", why: "notAsked" });
   });
 });

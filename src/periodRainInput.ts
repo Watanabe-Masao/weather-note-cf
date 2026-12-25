@@ -7,13 +7,14 @@ import type { PeriodRain, PeriodRainInput } from "../shared/claims/periodRain";
 import type { AggDay } from "../shared/wpe/publicPeriod";
 import type { SunBandId } from "../shared/timeBands";
 import { aggDayOf, bandDayOf } from "./bandRow";
+import type { BandMiss } from "../shared/claims/bandMiss";
 import type { WeatherStore } from "./data/store";
 import type { MonthStats, Pairs } from "./ui/MonthReview";
 
 export function rainInputOf(store: WeatherStore | null, station: string, plan: ComparePlan): PeriodRainInput {
   const parts: ReadonlySet<SunBandId> | null = plan.bands ? new Set(plan.bands as SunBandId[]) : null;
   // 帯の日は bandDayOf のわけも一緒に持つ（12/15 再審査 3 回目 K4-04 (c)：前は rowIn で行だけを取り、わけを捨てた）。
-  const bandMiss: Record<string, { why: string; hours?: { hour: number; why: string }[] }> = {};
+  const bandMiss: Record<string, BandMiss> = {};
   const side = (ds: readonly string[]): AggDay[] =>
     ds.map((d) => {
       const bd = bandDayOf(store, station, d, parts);

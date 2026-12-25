@@ -2,6 +2,7 @@
 // 最高・最低は日の行の値（dayHighLow：どの画面もここから。時間ごとの値から計算し直さない）。雨は日の行の量。
 // 印は項目ごと（SA-03）：予報の行なら、その項目に「予報」。資料不足（気象庁の表の「]」）・現象なし（「--」）も項目ごと。
 // 今日の行で観測に替えた最高・最低（src/data/observed.ts の observed）は、行が予報でも、その項目は観測（12/14 意味の鍵の審査 MK-06）。
+import type { BandMiss } from "./bandMiss";
 import { whyMissing } from "../availability";
 import { closingPending } from "../closing";
 import type { WeatherRow } from "../types";
@@ -26,9 +27,6 @@ export function dayTargetOf(row: WeatherRow, item: "max" | "min" | "rain"): DayT
   return row.type === "forecast" ? "forecast" : "observed";
 }
 
-/** 時間帯で絞った日の値にしなかったわけ（src/bandRow.ts の BandMiss と同じ形。shared から src を読まないので形だけ持つ）。 */
-export type DayBandMiss = { why: string; hours?: { hour: number; why: string }[] };
-
 /** 0 時の締めの前の速報の最高・最低か（正本は shared/closing.ts。ここから読む所のために出す）。 */
 export { closingPending };
 
@@ -37,7 +35,7 @@ export { closingPending };
  * 帯の行と 1 日まるごとの行は、同じ日でも別の鍵。地点を空にして作らない（呼ぶ側が持っている地点を渡す）。
  * 帯の行の主張は、出どころを「時間ごとの記録から」と言い、値にしなかった日は帯の入口のわけ（miss）を持つ（12/15 再審査 2 回目 MK-03 の残り）。
  */
-export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min" | "rain", bands: Iterable<string> | null = null, miss: DayBandMiss | null = null): Claim {
+export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min" | "rain", bands: Iterable<string> | null = null, miss: BandMiss | null = null): Claim {
   if (!place) throw new Error("日の主張：地点が無い（鍵と無いわけの正本が地点を要る。MK-04）");
   // 時間帯は一度だけ読む（一度しか読めない反復子を、集まりと決まりの版で 2 回読まない。K2-03 と同じ）。
   const bs = bands == null ? [] : [...bands];
