@@ -54,6 +54,15 @@ export function StandFlow({ days, self, selfName, name, station, color, label }:
             (runs[runs.length - 1] ?? runs[runs.push([]) - 1]).push({ x: xOf(i), y: yOf(x.v) });
           });
           const lines = runs.filter((r) => r.length > 1);
+          // 帯の名前の置き場：帯のすぐ上か下で、線・数にいちばん触れない所（左から順に試す）。線の上に描き、字のふちは面の色で抜く。
+          const dots = days.flatMap((x, i) => (x.v == null ? [] : [{ x: xOf(i), y: yOf(x.v) }]));
+          const nums = [top, low].flatMap((x, k) => (x ? [{ x: xOf(days.indexOf(x)), y: yOf(x.v!) + (k ? D.text : -D.text) }] : []));
+          const spots = banded.flatMap((p) => [yOf(p.s.usual[1]) - 5, yOf(p.s.usual[0]) + D.text].map((y) => ({ x: xOf(p.i) + 4, y }))).filter((s) => s.x + D.bandName <= g.x1 && s.y > D.top && s.y < D.bottom);
+          const hits = (s: { x: number; y: number }) => {
+            const inside = (q: { x: number; y: number }, w: number) => q.x > s.x - w && q.x < s.x + D.bandName + w && q.y > s.y - D.text && q.y < s.y + 4;
+            return dots.filter((q) => inside(q, 0)).length + nums.filter((q) => inside(q, D.text)).length * days.length;
+          };
+          const nameAt = spots.map((s) => ({ ...s, n: hits(s) })).sort((a, b) => a.n - b.n)[0] ?? { x: g.x0 + 4, y: D.top };
           const selfAt = days.findIndex((x) => x.date === self);
           const selfDay = selfAt < 0 ? null : days[selfAt];
           const num = (x: FlowDay, dy: number, cls: string) => (
@@ -72,11 +81,6 @@ export function StandFlow({ days, self, selfName, name, station, color, label }:
               </defs>
               {band && <path data-usual d={band} className="fig-band" />}
               {banded.length > 1 && <path data-mid d={linePath(banded.map((p) => ({ x: xOf(p.i), y: yOf(p.s.mid) })))} fill="none" className="fig-tick" strokeDasharray={FIGURE.dash.none} />}
-              {band && (
-                <text x={g.x0 + 4} y={yOf(banded[0].s.usual[1]) - 5} className="chart-tick">
-                  ふつう（最近5年のこの時季）
-                </text>
-              )}
               {lines.map((r) => <path key={`a${r[0].x}`} d={`${linePath(r)}L${r[r.length - 1].x},${D.bottom}L${r[0].x},${D.bottom}Z`} fill={`url(#${area})`} />)}
               {lines.map((r) => <path key={`l${r[0].x}`} data-line d={linePath(r)} fill="none" stroke={color} strokeWidth={STROKE.select} strokeLinejoin="round" strokeLinecap="round" />)}
               {days.map((x, i) => {
@@ -85,6 +89,11 @@ export function StandFlow({ days, self, selfName, name, station, color, label }:
                 if (x.ins || x.ahead) return <circle key={x.date} data-pt={x.ins ? "ins" : "ahead"} cx={xOf(i)} cy={yOf(x.v)} r={D.dot + 1} fill="none" stroke={x.ins ? "var(--status-warning)" : color} strokeWidth={STROKE.hair} strokeDasharray={FIGURE.dash.pending} />;
                 return lone ? <circle key={x.date} data-pt="lone" cx={xOf(i)} cy={yOf(x.v)} r={D.dot} fill={color} /> : null;
               })}
+              {band && (
+                <text data-band-name x={nameAt.x} y={nameAt.y} className="chart-tick stand-band-name">
+                  ふつう（最近5年のこの時季）
+                </text>
+              )}
               {top && top !== selfDay && !pick && num(top, -D.dot * 3, "chart-tick")}
               {low && low !== selfDay && low !== top && !pick && num(low, D.text + D.dot, "chart-tick")}
               {picked && picked.v != null && <circle data-picked cx={xOf(days.indexOf(picked))} cy={yOf(picked.v)} r={D.self - 1} fill={color} stroke="var(--ink-primary)" strokeWidth={STROKE.hair} />}

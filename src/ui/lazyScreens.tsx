@@ -119,6 +119,8 @@ export const ReadingSheet = suspended("空の読みもの", () => import("../rea
 // 暦のカレンダー（12/21 渡辺さん、見出しの下の暦の 1 行から）。開いたときだけ読む。
 export const KoyomiSheet = suspended("暦", () => import("../koyomi/KoyomiSheet").then((m) => m.KoyomiSheet));
 export const SeasonWalk = suspended("この季節の歩み", () => import("./SeasonWalk").then((m) => m.SeasonWalk), true);
+// 日ごとの「統計」の面（12/25）：押して開く面なので、最初に読む JS から外す。
+export const StatsFace = suspended("統計", () => import("./StatsFace").then((m) => m.StatsFace), true);
 
 /** 開いたときだけ使うシートを、手が空いたときに先に読む（最初の読み込みには入れない）。失敗しても、開くときにもう一度読む。 */
 export function preloadSheets() {

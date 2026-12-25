@@ -42,6 +42,12 @@ describe("折ってよい所", () => {
     expect(show("曇り時々晴れ")).toBe("曇り|時々|晴れ");
     expect(show("今日ここまでの最低")).toBe("今日|ここまでの|最低");
   });
+  it("数と、それを受ける言葉（まで・から…）の間の空白では折らない", () => {
+    expect(show("雨なし（21:20 まで。その先は一部予報なし）")).toContain("（21:20\u00a0まで。");
+    const parts = kids("p", ["日の出は ", 7, " ごろ、昼は晴れ"]) as ReactNode[];
+    expect(strip(String(parts[2]))).toBe("\u00a0ごろ、昼は晴れ"); // 数が別の子でも同じ
+    expect(show("11/10 の 最高")).not.toContain("\u00a0"); // ほかの空白は変えない
+  });
   it("日本語の無い文字と、もう印のある文には入れない", () => {
     expect(cutsOf("2026-12-25 11:03")).toEqual([]);
     expect(cutsOf(`今日は${BREAK}晴れて、明日は雨`)).toEqual([]);
