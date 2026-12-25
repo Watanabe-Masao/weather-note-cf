@@ -55,7 +55,7 @@ export interface MeasuredResponse {
   /** いちばん新しい取得の時刻（ISO、無ければ null）。 */
   checkedAt: string | null;
   /**
-   * いちばん新しい取得で、値の出ていた最後の時（"YYYY-MM-DD HH"、HH はその1時間の終わり 1〜24）。速報値は遅れて出るので、
+   * 保存した値のうち、いちばん新しい時（"YYYY-MM-DD HH"、HH はその1時間の終わり 1〜24）。速報値は遅れて出るので、
    * 今日の値がまだ無いときに「どこまで出ているか」を言うのに使う（11/25）。
    */
   newestOut?: string | null;

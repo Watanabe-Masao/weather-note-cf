@@ -147,8 +147,8 @@ export interface OutHour {
   hour: number;
 }
 /**
- * 実測の無い日のわけ（11/25 ルールの見直し：「まだ出ていない」と「無い」を分ける）。速報値は遅れて出るので、いちばん新しい取得で
- * 出ていた最後の時（newestOut、"YYYY-MM-DD HH"、HH はその 1 時間の終わり）がその日より前なら notYet、その日なら partway、ほかは none。
+ * 実測の無い日のわけ（11/25 ルールの見直し：「まだ出ていない」と「無い」を分ける）。速報値は遅れて出るので、値の
+ * 出ている最後の時（newestOut、"YYYY-MM-DD HH"、HH はその 1 時間の終わり）がその日より前なら notYet、その日なら partway、ほかは none。
  */
 export type MeasuredMissing = { kind: "notYet" | "partway"; out: OutHour } | { kind: "none" };
 export function measuredMissingOf(date: string, newestOut: string | null | undefined): MeasuredMissing {

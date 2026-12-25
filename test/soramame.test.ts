@@ -107,6 +107,18 @@ describe("そらまめくん：取得の記録と最初に入った時刻（11/2
     await saveSoramame(db, NOW, api([row("2026/11/20", "22", "14")]));
     expect((await readMeasured(db, "39201350", "高知市 介良局", "2026-11-21", "2026-11-21")).newestOut).toBe("2026-11-20 22");
   });
+  it("still tells it when the stop is longer than the 7 days of the CSV (12/25: it turned into no measurement)", async () => {
+    const { readMeasured } = await import("../worker/src/soramame");
+    const { measuredMissingOf } = await import("../shared/claims/airSummary");
+    const db = d1();
+    await saveSoramame(db, NOW, api([row("2026/11/20", "22", "14")]));
+    const blank = (d: number) => `2026,11,${d},09,-,-,-,-,  ,-,  ,  ,  ,-,-,  ,-,-,  ,  `;
+    const later = NOW + 9 * 86_400_000;
+    await saveSoramame(db, later, api([], [24, 25, 26, 27, 28, 29, 30].map(blank)));
+    const r = await readMeasured(db, "39201350", "高知市 介良局", "2026-11-30", "2026-11-30");
+    expect(r).toMatchObject({ newestOut: "2026-11-20 22", checkedAt: new Date(later).toISOString() });
+    expect(measuredMissingOf("2026-11-30", r.newestOut)).toEqual({ kind: "notYet", out: { month: 11, day: 20, hour: 21 } });
+  });
 });
 
 describe("そらまめくん：提供元の空欄（11/25、週の点検で昔の空欄が抜けに数えられていた）", () => {
