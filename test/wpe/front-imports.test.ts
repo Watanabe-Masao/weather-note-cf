@@ -12,6 +12,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { parseAst } from "rolldown/parseAst";
+import { unexplainedGrowth, whyAfterWrite } from "../support/ratchetWhy";
 import { describe, expect, it } from "vitest";
 import { ratchet, sourceFiles } from "./calcSites";
 import { mayWrite } from "../support/golden";
@@ -79,7 +80,7 @@ describe("画面が読む WPE の内部（見直し B）", { timeout: 30_000 }, 
   const now = allNow();
   if (mayWrite(LIST, "FRONT_IMPORTS_WRITE")) {
     const prev: Record<string, Listed> = existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {};
-    writeFileSync(LIST, JSON.stringify(Object.fromEntries(Object.keys(now).sort().map((k) => [k, { n: now[k], ...(prev[k]?.why ? { why: prev[k].why } : {}) }])), null, 2) + "\n");
+    writeFileSync(LIST, JSON.stringify(Object.fromEntries(Object.keys(now).sort().map((k) => { const why = whyAfterWrite(prev[k], now[k]); return [k, { n: now[k], ...(why ? { why } : {}) }]; })), null, 2) + "\n");
   }
   const listed: Record<string, Listed> = JSON.parse(readFileSync(LIST, "utf8"));
   const r = ratchet(listed, now);
@@ -91,6 +92,9 @@ describe("画面が読む WPE の内部（見直し B）", { timeout: 30_000 }, 
   });
   it("一覧の数より増やさない", () => {
     expect(r.grown).toEqual([]);
+  });
+  it("増えた項目には新しいわけを書く（前のわけのまま通さない）", () => {
+    expect(unexplainedGrowth(listed)).toEqual([]);
   });
   it("減らしたら一覧も下げる（FRONT_IMPORTS_WRITE=1）", () => {
     expect(r.gone).toEqual([]);

@@ -170,10 +170,6 @@
     "n": 1,
     "cls": "draw"
   },
-  "src/ui/ValueLabels.tsx#ValueLabels:reduce": {
-    "n": 1,
-    "cls": "weather"
-  },
   "src/ui/DayBars.tsx#DayBars:Math.max": {
     "n": 2,
     "cls": "draw"
@@ -387,6 +383,10 @@
     "cls": "weather"
   },
   "src/ui/SunTestBoard.tsx#SunTestBoard:Math.min": {
+    "n": 1,
+    "cls": "weather"
+  },
+  "src/ui/ValueLabels.tsx#ValueLabels:reduce": {
     "n": 1,
     "cls": "weather"
   },

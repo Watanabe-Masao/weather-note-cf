@@ -5,7 +5,7 @@ import { join, relative } from "node:path";
 import { parseAst } from "rolldown/parseAst";
 import { describe, expect, it } from "vitest";
 import { formatNumber, roundJma } from "../../shared/numbers";
-import { unexplainedGrowth, whyAfterWrite } from "../support/ratchetWhy";
+import { rewriteList, unexplainedGrowth } from "../support/ratchetWhy";
 
 describe("roundJma：気象庁の四捨五入（指針 第1部 第2章 2.3.8、地上気象）", () => {
   it("指針の例：5.350 → 5.4、−5.350 → −5.3、−5.351 → −5.4（ちょうど半分は正の向き）", () => {
@@ -80,7 +80,7 @@ const ROOTS = ["src", "shared", "worker/src"];
 const LIST = join(__dirname, "rounding-sites.json");
 const METHODS = new Set(["round", "floor", "ceil", "trunc"]);
 type Node = { type?: string; [k: string]: unknown };
-type Listed = { n: number; kind: "unclassified" | "wx" | "time" | "ratio" | "geom" | "other"; why?: string };
+type Listed = { n: number; kind: "new" | "unclassified" | "wx" | "time" | "ratio" | "geom" | "other"; why?: string };
 
 function files(): string[] {
   const out: string[] = [];
@@ -146,13 +146,14 @@ describe("正本を通らない丸めを増やさない（ラチェット）", (
   const read = (): Record<string, Listed> => (existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {});
 
   if (process.env.NUMBERS_WRITE)
-    it("一覧を書き直す（区分と理由は残す。新しい場所は unclassified）", () => {
-      const old = read();
-      const now = roundingSites();
-      const out = Object.fromEntries(Object.entries(now).map(([k, n]) => { const why = whyAfterWrite(old[k] as { n: number; why?: string } | undefined, n); return [k, { ...(old[k] ?? { kind: "unclassified" }), n, ...(why ? { why } : {}) }]; }));
+    it("一覧を書き直す（区分と理由は残す。新しい場所は new）", () => {
+      const out = rewriteList(read(), roundingSites(), (_, n) => ({ kind: "new", n }));
       writeFileSync(LIST, `${JSON.stringify(out, null, 1)}\n`);
     });
 
+  it("新しい場所の区分を決める（new のまま通さない。unclassified は、12/25 より前からある場所だけ）", () => {
+    expect(Object.entries(read()).filter(([, v]) => v.kind === "new").map(([k]) => k)).toEqual([]);
+  });
   it("増えた場所には新しいわけを書く（前のわけのまま通さない、12/13 外の審査 T1-08）", () => {
     expect(unexplainedGrowth(read() as Record<string, { why?: string }>)).toEqual([]);
   });
