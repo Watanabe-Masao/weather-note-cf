@@ -6,9 +6,13 @@
 // シラカバとコガラがいちばん情報が多い）。光は空中の帯やもやではなく、光を受けた樹皮・雪面・羽毛で描く。暖色は命と
 // 光を受ける所だけ。夜は地上を紺に沈め、月の色は高さで変える（昇る月＝淡い金 → 高い月＝象牙 → 朝の月＝白）。
 // 色はここ（デザインの層）にだけ書く。素材は design-src/story/cold/pack/。
+// 描く負荷（2026-12-25、iPhone で視点が動く間 1 秒に 1〜5 回しか描けず、軽くした）：毎コマの型抜き（mask）・色の重ね方（mix-blend-mode）・
+// filter を使わない。ぼかしや型抜きは先に絵へ焼き込み（pack/light/、scripts/story-cold-light.py）、夜の沈めと樹皮の光は、木の輪郭の線
+// （coldTrunk.ts）をそのまま塗る。地面は木より後ろでまとめて沈めるので、幹を抜かなくてよい。
 import type { ReactElement } from "react";
 import { storyAsset } from "./storyAssets";
 import { SLEEP_TIMES } from "./coldDirection";
+import { TRUNK_OUTLINE } from "./coldTrunk";
 import {
   cssSky,
   MoonDefs,
@@ -58,11 +62,6 @@ const SKY = {
   /** 夜明け（9ページ）。 */
   dawn: ["#2f4a86", "#7891c4", "#dcb8b0", "#f2d3b6"],
 };
-/**
- * 幹の光（日・月・夕方・夜明け）をかける横の範囲：二股の枝が画面の上へ出る所まで。明るさの向きは幹の幅で決め（グラデーションの x1・x2）、
- * 範囲の端では切らない（12/22 実機：7ページの二股の左で、月明かりが幹の幅の四角のまま縦にまっすぐ切れていた）。
- */
-const BARK_LIGHT = { x: 20, w: 310 };
 /** 平たい面の色（昼の色。夕方・夜は .cw-shade を重ねて沈める）。 */
 const C = {
   ridge: "#8796c4",
@@ -82,59 +81,12 @@ const C = {
 // 置く位置（世界の座標 400×860）。主役のシラカバは右寄りに一本。素材の目印は design-src/story/cold/pack/anchors.json。
 /** 主役のシラカバ：根元の中心、幅。太い幹は描き込んだ素材（下から c05b → c05d の二股）で、二股の枝は画面の外まで伸ばす。 */
 const BIRCH = { x: 215, base: 690, w: 64 };
-/** 二股の幹（c05d、1024×1536。下の端の幹は画像の x 457〜697）：下の端を穴のない幹の上に重ねる。 */
-const FORK_IMG = (() => {
-  const s = BIRCH.w / 240;
-  return { s, x: BIRCH.x - 577 * s, y: 430 - 1536 * s, w: 1024 * s, h: 1536 * s };
-})();
-/** 二股の枝の上の端（絵の上の端）の位置：左の枝は画像の x≈225、右は x≈800。そこから上は平たい面でのばす。 */
-const LIMB = {
-  y: FORK_IMG.y + 24,
-  l: FORK_IMG.x + 225 * FORK_IMG.s,
-  r: FORK_IMG.x + 800 * FORK_IMG.s,
-};
-/** 主役の幹の形（素材の下地の太い幹＋画面の外へ伸びる二本の枝）。夜に沈める色の切り抜きにも使う。 */
-const TRUNK_D = [
-  `M${BIRCH.x - BIRCH.w / 2} ${BIRCH.base} L${BIRCH.x - 29} 420 L${BIRCH.x + 29} 420 L${BIRCH.x + BIRCH.w / 2} ${BIRCH.base} Z`,
-  `M${LIMB.l - 11} ${LIMB.y + 20} L${LIMB.l - 7 - 72} -300 L${LIMB.l + 7 - 72} -300 L${LIMB.l + 11} ${LIMB.y + 20} Z`,
-  `M${LIMB.r - 13} ${LIMB.y + 20} L${LIMB.r - 8 + 33} -300 L${LIMB.r + 8 + 33} -300 L${LIMB.r + 13} ${LIMB.y + 20} Z`,
-].join(" ");
-/** 第3次 段階2 仕上げ（11/26 22:36「枝の先へわずかに細く、輪郭の小さな不規則性、接続部の太さの変化」）：上へのびる枝の形。
- * 根元は二股の絵の太さ、先へ細く（約 4 割）、外へわずかに反り、輪郭に小さなゆらぎ。 */
-function limbShape(b: readonly [number, number], t: readonly [number, number], wb: number, wt: number, bend: number, seed: number): string {
-  const r = rand(seed);
-  const dx = t[0] - b[0], dy = t[1] - b[1], len = Math.hypot(dx, dy);
-  const nx = -dy / len, ny = dx / len; // 枝に直角
-  const L: string[] = [], R: string[] = [];
-  const N = 14;
-  for (let k = 0; k <= N; k++) {
-    const u = k / N;
-    const c = [b[0] + dx * u + nx * bend * Math.sin(Math.PI * u), b[1] + dy * u + ny * bend * Math.sin(Math.PI * u)];
-    const w = (wb * (1 - u) ** 1.3 + wt * (1 - (1 - u) ** 1.3)) / 2;
-    const jl = k === 0 ? 0 : (r() - 0.5) * 1.4, jr = k === 0 ? 0 : (r() - 0.5) * 1.4;
-    L.push(`${(c[0] - nx * (w + jl)).toFixed(2)} ${(c[1] - ny * (w + jl)).toFixed(2)}`);
-    R.push(`${(c[0] + nx * (w + jr)).toFixed(2)} ${(c[1] + ny * (w + jr)).toFixed(2)}`);
-  }
-  return `M${L.join(" L")} L${R.reverse().join(" L")} Z`;
-}
-const LIMB3 = [
-  limbShape([LIMB.l, LIMB.y + 20], [LIMB.l - 72, -300], 24, 9, -3, 61),
-  limbShape([LIMB.r, LIMB.y + 20], [LIMB.r + 33, -300], 28, 10, 3, 67),
-];
-/** 第3次の幹の形（上へのびる枝を LIMB3 に）。 */
-const TRUNK3_D = [TRUNK_D.split(" M")[0], ...LIMB3].join(" ");
-
-/** 第3次 段階2：上へのびる二本の枝（TRUNK_D の2本目・3本目）に貼る樹皮の絵の置き方（根元の中心・傾き・幅・長さ）と切り抜き。 */
-const LIMBS = [
-  { b: [LIMB.l, LIMB.y + 40], t: [LIMB.l - 72, -300] },
-  { b: [LIMB.r, LIMB.y + 40], t: [LIMB.r + 33, -300] },
-].map(({ b, t }, i) => {
-  const clip = LIMB3[i];
-  const dx = t[0] - b[0], dy = t[1] - b[1];
-  const len = Math.hypot(dx, dy);
-  const w = 34;
-  return { bx: b[0], by: b[1], deg: (Math.atan2(dx, -dy) * 180) / Math.PI, w, h: Math.max(len + 30, (w * 4088) / 346), clip };
-});
+/** 二股の幹（c05d、上下の端をぼかして枝と穴のない幹へつなぐ版）。 */
+const FORK_IMG = { x: 98, y: 20, w: 206, h: 410 };
+/** 上へのびる二本の枝（樹皮の絵を枝の形に切った版）。二股の絵の上の端へつながる。 */
+const LIMB_IMG = { x: 36, y: -300, w: 280, h: 370 };
+/** 主役の幹の下地（絵の後ろの平たい面）。 */
+const TRUNK_D = `M${BIRCH.x - BIRCH.w / 2} ${BIRCH.base} L${BIRCH.x - 29} 420 L${BIRCH.x + 29} 420 L${BIRCH.x + BIRCH.w / 2} ${BIRCH.base} Z`;
 /** 第3次 段階2：控えめな星（明るい星 b は少し）。月の通り道（6P の昇る所・7P の高い所）のまわりは空ける。 */
 const STARS3 = (() => {
   const r = rand(313);
@@ -160,20 +112,17 @@ const FROST3: [number, number, number, boolean][] = (() => {
     return [a, 1.5 + r() * 3.2, 0.25 + r() * (i % 4 === 0 ? 0.6 : 0.3), lit] as [number, number, number, boolean];
   });
 })();
-/** 描き込んだ幹（c05、1024×1536）：穴の口の中心は画像の (510, 671)、幹の幅は画像の約 620。幹の幅を BIRCH.w にそろえる。 */
-const TRUNK_IMG = (() => {
-  const s = BIRCH.w / 620;
-  return { x: HOLE.x - 510 * s, y: HOLE.y - 671 * s, w: 1024 * s, h: 1536 * s };
-})();
-/** 描き込んだ穴のない幹（c05b、1024×1536。幹は画像の x 347〜678）：根元から、二股の下まで。 */
+/** 穴のあたりの幹（c05、上下の端をぼかして穴のない幹へつなぐ版）。 */
+const HOLE_IMG = { x: 176, y: 482, w: 86, h: 160 };
+/** 描き込んだ穴のない幹（c05b、1024×1536。幹は画像の x 347〜678）：根元から、二股の下まで。絵は幹のある所（x 296〜720）だけ。 */
 const PLAIN_IMG = (() => {
   const s = BIRCH.w / 331;
-  return { x: BIRCH.x - 512 * s, y: BIRCH.base - 1536 * s, w: 1024 * s, h: 1536 * s };
+  return { x: BIRCH.x - (512 - 296) * s, y: BIRCH.base - 1536 * s, w: 424 * s, h: 1536 * s };
 })();
-/** 夜明けの光を受けた穴のない幹（c05c、1024×1536。幹は画像の x 500〜830）：穴のない幹と同じ所に重ねる。 */
+/** 夜明けの光を受けた穴のない幹（c05c、1024×1536。幹は画像の x 500〜830）：穴のない幹と同じ所に重ねる。絵は幹のある所（x 438〜886）だけ。 */
 const DAWN_IMG = (() => {
   const s = BIRCH.w / 330;
-  return { x: BIRCH.x - 667 * s, y: BIRCH.base - 1536 * s, w: 1024 * s, h: 1536 * s };
+  return { x: BIRCH.x - (667 - 438) * s, y: BIRCH.base - 1536 * s, w: 448 * s, h: 1536 * s };
 })();
 /** 左上の雪の枝（c09、1774×887。左の端が幹）。ビーバームーンの紅葉の枝と同じ、1・2ページの額縁。 */
 const BRANCH = { x: -46, y: 92, w: 310, h: (310 * 887) / 1774 };
@@ -241,31 +190,27 @@ function snowPine(x: number, y: number, h: number, key: string): ReactElement {
 function MainBirch(): ReactElement {
   return (
     <g>
-      {/* 幹の形（素材の下地と、画面の外へ伸びる二本の枝） */}
-      <path className="cw-trunk" d={TRUNK3_D} fill={C.bark} />
-      {/* 第3次 段階2（11/26 21:41「枝の上部が直線的で、樹皮の質感が突然なくなる」）：上へのびる二本の枝にも描き込んだ樹皮を
-          （c05b の幹を縦につないだ絵を、枝の向きに傾けて、枝の形で切る）。二股の絵の上の端は、この樹皮へぼけてつながる。 */}
-      {LIMBS.map((l, i) => (
-          <g key={i} clipPath={`url(#cw-limb-clip${i})`}>
-            <image href={A("limb")} x={-l.w / 2} y={-l.h} width={l.w} height={l.h} transform={`translate(${l.bx.toFixed(2)} ${l.by.toFixed(2)}) rotate(${l.deg.toFixed(2)})`} preserveAspectRatio="none" />
-          </g>
-        ))}
-      {/* 雪の枝（切り口は幹の絵の後ろ） */}
+      <path className="cw-trunk" d={TRUNK_D} fill={C.bark} />
+      <image href={A("limbs")} x={LIMB_IMG.x} y={LIMB_IMG.y} width={LIMB_IMG.w} height={LIMB_IMG.h} />
+      {/* 雪の枝（切り口は幹の絵の後ろ）と、夕方・夜に沈めた色（同じ形の一色の絵。枝と一緒に揺れる）。 */}
       <image className="cw-sway" href={A("bough")} x={BOUGH.x} y={BOUGH.y} width={BOUGH.w} height={BOUGH.h} />
+      {(["dusk", "night"] as const).map((k) => (
+        <g key={k} className={`cw-shade-${k}`} opacity={0}>
+          <image className="cw-sway" href={A(`bough-${k}`)} x={BOUGH.x} y={BOUGH.y} width={BOUGH.w} height={BOUGH.h} />
+        </g>
+      ))}
       {/* 描き込んだ幹：穴のない幹（夜明けは光を受けた幹に入れ替える）、二股、穴のあたり */}
-      <image href={A("trunk-plain")} x={PLAIN_IMG.x} y={PLAIN_IMG.y} width={PLAIN_IMG.w} height={PLAIN_IMG.h} />
-      <image className="cw-trunk-dawn" href={A("trunk-dawn")} x={DAWN_IMG.x} y={DAWN_IMG.y} width={DAWN_IMG.w} height={DAWN_IMG.h} opacity={0} />
-      <image href={A("trunk-fork")} x={FORK_IMG.x} y={FORK_IMG.y} width={FORK_IMG.w} height={FORK_IMG.h} mask="url(#cw-fork-mask)" />
-      {/* 穴のあたりは c05。上下は穴のない幹へぼかしてつなぐ（ビーバームーンの住みかと同じ、主役の場所のアクセント）。 */}
-      <image href={A("trunk-hole")} x={TRUNK_IMG.x} y={TRUNK_IMG.y} width={TRUNK_IMG.w} height={TRUNK_IMG.h} mask="url(#cw-trunk-mask)" />
+      <image href={A("trunk-plain-c")} x={PLAIN_IMG.x} y={PLAIN_IMG.y} width={PLAIN_IMG.w} height={PLAIN_IMG.h} />
+      <image className="cw-trunk-dawn" href={A("trunk-dawn-c")} x={DAWN_IMG.x} y={DAWN_IMG.y} width={DAWN_IMG.w} height={DAWN_IMG.h} opacity={0} />
+      <image href={A("trunk-fork-c")} x={FORK_IMG.x} y={FORK_IMG.y} width={FORK_IMG.w} height={FORK_IMG.h} />
+      <image href={A("trunk-hole-c")} x={HOLE_IMG.x} y={HOLE_IMG.y} width={HOLE_IMG.w} height={HOLE_IMG.h} />
     </g>
   );
 }
 
 /** 2回目（11/26 22:36「規則性を少し崩す、稜の明暗に強弱、わずかに斜め、遠景は明暗差を抑える、夜は描かない所を残す」）：
- * 起伏ごとの強さ（面・稜の月明かり）。 */
+ * 起伏ごとの強さ（面。稜の月明かりは pack/light/crest に焼き込んだ）。 */
 const DRIFT_FILL_O = [0.45, 0.9, 0.7, 1, 0.65];
-const DRIFT_CREST_O = [0.2, 0.85, 0.3, 0.55, 0.12];
 /** 第3次 段階2（11/26 21:41「雪原の水平な色の帯を、緩やかな起伏と連続した陰影へ」）：雪原の起伏の稜（上の縁）。
  * 帯を全幅の水平線にしない（高さと長さを変え、端は下がって地面に溶ける）。面は上が明るく、下へ透けて下地の連続した陰影へ。 */
 const DRIFTS_BACK = [
@@ -279,40 +224,65 @@ const DRIFTS_FRONT = [
 ];
 const driftFill = (d: string, depth: number) => `${d} L 700 ${depth} L -300 ${depth} Z`;
 
-function SnowField3({ front }: { front?: boolean }): ReactElement {
-  if (front)
-    return (
-      <g>
-        {DRIFTS_FRONT.map((d, i) => (
-          <path key={i} d={driftFill(d, 1300)} fill="url(#cw-drift-g)" opacity={DRIFT_FILL_O[3 + i]} />
-        ))}
-        {/* いちばん手前の雪と枯れ草（下の端と左右の端を雪へぼかした版。引いた構図でも切り口を見せない）。倒木の下に薄い接触影。 */}
-        <ellipse cx={NEAR.x + NEAR.w * 0.72} cy={NEAR.y + NEAR.h * 0.86} rx={NEAR.w * 0.2} ry={7} fill="url(#cw-contact-g)" opacity={0.6} />
-        <image href={A("near-c3")} x={NEAR.x} y={NEAR.y} width={NEAR.w} height={NEAR.h} />
-      </g>
-    );
+/** 雪原（第3次 段階2：緩やかな起伏と連続した陰影）。手前の雪と枯れ草、幹の影も、ここで木の後ろにまとめて描き、沈めと月明かりをかける
+ * （手前の雪は根元より下にあり、木と重ならない）。 */
+function SnowField(): ReactElement {
   return (
     <g>
-      <path d="M-300 640 C -100 628 60 642 200 636 C 340 630 480 640 700 632 L 700 1300 L -300 1300 Z" fill="url(#cw-snowbase-g)" />
+      <path d={SNOW_D} fill="url(#cw-snowbase-g)" />
       {DRIFTS_BACK.map((d, i) => (
         <path key={i} d={driftFill(d, i === 0 ? 760 : 800)} fill="url(#cw-drift-g)" opacity={DRIFT_FILL_O[i]} />
       ))}
+      {/* 1ページの「木のかげが、ながくのびます。」のための、幹の長い影（低い日。縁をぼかした絵）。 */}
+      <image className="cw-longshadow" href={A("longshadow")} x={180} y={650} width={480} height={150} opacity={0} />
+      {/* 第3次 2回目：幹の根元の接触影（雪のくぼみ）。 */}
+      <ellipse cx={BIRCH.x + 5} cy={BIRCH.base + 1} rx={38} ry={5.5} fill="url(#cw-contact-g)" />
+      {/* 第3次 2回目（11/26 18:52「木が雪の中に立っている感覚」）：根元の手前に雪を少し重ねる（幹の下の切り口を隠す。世界の座標なので、カメラが動いても接地はそのまま）。
+          幹にかかる分は MainBirch の上の mound（同じ形を幹の形で切った絵）。 */}
+        <g>
+          {/* 3回目（11/26 20:19「低く、左右非対称に、周囲の雪原へ溶け込ませる」）：左は短く、右（陰の側）へ長くなだらかに。縁は薄い雪を一枚外に重ねてぼかす。 */}
+          <path d={`M${BIRCH.x - 52} 703 C ${BIRCH.x - 40} 700 ${BIRCH.x - 30} 692 ${BIRCH.x - 18} 690 C ${BIRCH.x - 8} 688 ${BIRCH.x + 4} 687 ${BIRCH.x + 14} 689 C ${BIRCH.x + 26} 691 ${BIRCH.x + 34} 695 ${BIRCH.x + 52} 698 C ${BIRCH.x + 72} 701 ${BIRCH.x + 96} 702 ${BIRCH.x + 120} 704 L ${BIRCH.x - 52} 712 Z`} fill="url(#cw-drift-g)" opacity={0.7} transform="translate(0 -1.6)" />
+          <path d={`M${BIRCH.x - 44} 704 C ${BIRCH.x - 34} 701 ${BIRCH.x - 27} 694 ${BIRCH.x - 17} 691.5 C ${BIRCH.x - 6} 689 ${BIRCH.x + 3} 688.5 ${BIRCH.x + 13} 690.5 C ${BIRCH.x + 22} 692 ${BIRCH.x + 31} 695.5 ${BIRCH.x + 46} 698.5 C ${BIRCH.x + 66} 701.5 ${BIRCH.x + 88} 702.5 ${BIRCH.x + 112} 705 L ${BIRCH.x - 44} 712 Z`} fill="url(#cw-drift-g)" />
+          <path d={`M${BIRCH.x + 16} 691 C ${BIRCH.x + 24} 693 ${BIRCH.x + 30} 695.5 ${BIRCH.x + 38} 697`} stroke={C.shadow} strokeWidth={1.2} strokeLinecap="round" fill="none" opacity={0.4} />
+        </g>
+      {/* 地面をはう朝もや（c12c）：9ページの雪原の表面を低く流れる薄い層。コガラの足元・樹皮・月にはかけない（11/23 レビュー）。 */}
+      <image className="cw-mist" href={A("mist-over")} x={-160} y={650} width={720} height={200} preserveAspectRatio="none" opacity={0} style={{ visibility: "hidden" }} />
+      {DRIFTS_FRONT.map((d, i) => (
+        <path key={i} d={driftFill(d, 1300)} fill="url(#cw-drift-g)" opacity={DRIFT_FILL_O[3 + i]} />
+      ))}
+      {/* いちばん手前の雪と枯れ草（下の端と左右の端を雪へぼかした版。引いた構図でも切り口を見せない）。倒木の下に薄い接触影。 */}
+      <ellipse cx={NEAR.x + NEAR.w * 0.72} cy={NEAR.y + NEAR.h * 0.86} rx={NEAR.w * 0.2} ry={7} fill="url(#cw-contact-g)" opacity={0.6} />
+      <image href={A("near-c3")} x={NEAR.x} y={NEAR.y} width={NEAR.w} height={NEAR.h} />
+      <Shade d={SNOW_D} />
+      {/* 雪の上の月明かり（6〜8ページ。夜明けで消える）：起伏の稜ほど、月の側（左）ほど光る（第3次 段階2「スポットライト状ではなく、
+          雪面の起伏による反射」）。その上に、雪が映す月明かりと、9P の朝の薄桃（東＝右ほど）。 */}
+      <image className="cw-snowlit" href={A("crest")} x={-300} y={660} width={1000} height={340} opacity={0} />
+      <path className="cw-snowlit" d={SNOW_D} fill="url(#cw-snowlit-g)" opacity={0} />
+      <path className="cw-snowpink" d={SNOW_D} fill="url(#cw-snowpink-g)" opacity={0} />
     </g>
   );
 }
 
-/** 雪原（第3次 段階2：緩やかな起伏と連続した陰影）。 */
-function SnowField({ front }: { front?: boolean }): ReactElement {
-  return <SnowField3 front={front} />;
-}
-
 /** 遠景と中景（第3次の背景 C2、11/26 採用）：遠景（山の稜線・丘）は形と色で描く平たい面、中景の林は描き込んだ絵
  * （c08-middle の彩度・明暗差・鮮明さを抑えた c08-middle-c2）。遠くなるほど情報が減る。 */
-/** 白い形だけのマスクは透明度で切る（mask-type: alpha）。色を白に変えるフィルターを毎回かけずにすむ（描く負荷、#525）。 */
-const ALPHA_MASK = { maskType: "alpha" } as const;
 const BG_MID = { x: -110, y: 496, w: 620, h: (620 * 724) / 2172 };
 const RIDGE_D = "M-300 560 L -200 500 L -120 540 L -20 470 L 60 520 L 130 462 L 210 516 L 290 474 L 370 522 L 450 482 L 540 530 L 700 500 L 700 660 L -300 660 Z";
 const HILL_D = "M-300 600 C -120 572 40 590 200 578 C 360 566 480 584 700 574 L 700 660 L -300 660 Z";
+
+/** 地上の形（山の稜線から下。いちばん引いた 6P より広く）。 */
+const LAND_D = `M-700 560 L -200 500 L -120 540 L -20 470 L 60 520 L 130 462 L 210 516 L 290 474 L 370 522 L 450 482 L 540 530 L 1100 500 L 1100 660 L -700 660 Z`;
+/** 雪原の形。 */
+const SNOW_D = "M-300 640 C -100 628 60 642 200 636 C 340 630 480 640 700 632 L 700 1300 L -300 1300 Z";
+/** 夕方・夜に沈める色。物ごとに、その形をそのまま塗る（場面が .cw-shade-dusk・.cw-shade-night をまとめて動かす）。 */
+const SHADE = { dusk: "#2a3876", night: "#071131" } as const;
+function Shade({ d }: { d: string }): ReactElement {
+  return (
+    <>
+      <path className="cw-shade-dusk" d={d} fill={SHADE.dusk} opacity={0} />
+      <path className="cw-shade-night" d={d} fill={SHADE.night} opacity={0} />
+    </>
+  );
+}
 
 function Distance(): ReactElement {
   return (
@@ -328,6 +298,11 @@ function Distance(): ReactElement {
         <path d={HILL_D} strokeWidth={6} opacity={0.18} />
       </g>
       <image href={A("middle-c2")} x={BG_MID.x} y={BG_MID.y} width={BG_MID.w} height={BG_MID.h} />
+      <Shade d={LAND_D} />
+      {/* 中景の林のうち、稜線より上に出る所だけを、同じ形の一色の絵で沈める。 */}
+      {(["dusk", "night"] as const).map((k) => (
+        <image key={k} className={`cw-shade-${k}`} href={A(`middle-top-${k}`)} x={BG_MID.x} y={BG_MID.y} width={BG_MID.w} height={64} opacity={0} />
+      ))}
     </g>
   );
 }
@@ -415,6 +390,9 @@ export function ColdWindow(): ReactElement {
   );
 }
 
+/** 画面の縁の暗さ。 */
+const VIGNETTE = { position: "absolute", inset: 0, pointerEvents: "none", willChange: "transform", background: "radial-gradient(75% 75% at 50% 45%, rgb(0 0 0 / 0) 60%, rgb(0 0 0 / 0.45) 100%)" } as const;
+
 /** 絵本の世界の SVG（スクロールの場面は buildColdScene が動かす）。 */
 export function ColdWorld(): ReactElement {
   const r = rand(53);
@@ -438,10 +416,8 @@ export function ColdWorld(): ReactElement {
   const sky = (k: keyof typeof SKY, first = false) => (
     <rect className={`cw-sky-${k}`} x={-700} y={-400} width={W + 1100} height={H + 860} fill={`url(#cw-sky-${k})`} opacity={first ? 1 : 0} />
   );
-  /** 地上の形（山の稜線から下）：夕方・夜に地上だけを沈める色の重ね（.cw-shade）の切り抜き。 */
-  const land =
-    "M-700 560 L -200 500 L -120 540 L -20 470 L 60 520 L 130 462 L 210 516 L 290 474 L 370 522 L 450 482 L 540 530 L 1100 500 L 1100 1400 L -700 1400 Z";
   return (
+    <>
     <svg className="cw" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
       <defs>
         <Sky id="cw-sky-day" c={SKY.day} />
@@ -450,46 +426,11 @@ export function ColdWorld(): ReactElement {
         <Sky id="cw-sky-dawn" c={SKY.dawn} />
         <Sky id="cw-sky-morning" c={["#7f9cd0", "#a9bfe2", "#e4d6d9", "#f2e2d6"]} />
         <MoonDefs p="cw" />
-        {/* 夕方・夜に沈める所：地上（山の稜線から下）と、山より上に出る主役の幹（描き込んだ幹の皮のめくれも含む）。 */}
-        <filter id="cw-white" x="0" y="0" width="1" height="1">
-          <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0" />
-        </filter>
-        <mask id="cw-land" maskUnits="userSpaceOnUse" x={-700} y={-400} width={1800} height={2000} style={ALPHA_MASK}>
-          <path d={land} fill="#ffffff" />
-          <path d={TRUNK3_D} fill="#ffffff" />
-          {/* 描き込んだ幹（穴・二股）は、見えている絵と同じぼかし（cw-trunk-mask・cw-fork-mask）をかけて形に使う。ぼかしを
-              かけないと、見えない上下の端（穴の幹の上の雪のこぶなど）まで沈め・光がかかり、空に四角い影が出た（#525、11/27 の iPhone 実機）。 */}
-          {/* 中景の林は稜線より上へ伸びるので、その形も地上として沈める。 */}
-          <image href={A("middle-c2")} x={BG_MID.x} y={BG_MID.y} width={BG_MID.w} height={BG_MID.h} />
-          <image href={A("trunk-plain")} x={PLAIN_IMG.x} y={PLAIN_IMG.y} width={PLAIN_IMG.w} height={PLAIN_IMG.h} />
-          <image href={A("trunk-hole")} x={TRUNK_IMG.x} y={TRUNK_IMG.y} width={TRUNK_IMG.w} height={TRUNK_IMG.h} mask="url(#cw-trunk-mask)" />
-          <image href={A("trunk-fork")} x={FORK_IMG.x} y={FORK_IMG.y} width={FORK_IMG.w} height={FORK_IMG.h} mask="url(#cw-fork-mask)" />
-        </mask>
-        {/* 穴の口（穴の中のコガラは口の形に切る）。 */}
-        {/* 月の光が届いた眠るコガラ（顔の所が明るく、外へやわらかく消える。青白い月の色。明るい所は月のある左上へ少し寄せる＝光の向きと縁の陰影をそろえる）。 */}
-        <radialGradient id="cw-birdlight-g" cx="0.42" cy="0.4" r="0.55">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.55" stopColor="#ffffff" stopOpacity={0.75} />
-          <stop offset="1" stopColor="#ffffff" stopOpacity={0} />
-        </radialGradient>
-        <mask id="cw-birdlight-mask" maskUnits="userSpaceOnUse" x={HOLE.x - 40} y={HOLE.y - 40} width={80} height={80}>
-          <ellipse cx={HOLE.x} cy={HOLE.y} rx={HOLE.rx * 1.05} ry={HOLE.ry * 1.05} fill="url(#cw-birdlight-g)" />
-        </mask>
-        <filter id="cw-moonbird" colorInterpolationFilters="sRGB">
-          <feColorMatrix type="matrix" values="0.70 0 0 0 0.02  0 0.76 0 0 0.04  0 0 0.92 0 0.10  0 0 0 1 0" />
-        </filter>
-        {/* 光を受けた世界（第3次品質改善）。幹の形の切り抜き、月の側（左）が明るい樹皮、日の側の暖色、月明かりの雪面（幹は抜く）。 */}
-        {/* 幹の光は、描き込んだ幹（穴なし・穴・二股）の形と、上へのびる枝の形で切る（二股の所で光が途切れないように）。 */}
-        <mask id="cw-trunk-light-mask" maskUnits="userSpaceOnUse" x={BARK_LIGHT.x} y={-340} width={BARK_LIGHT.w} height={1060} style={ALPHA_MASK}>
-          <path d={TRUNK3_D} fill="#ffffff" />
-          <image href={A("trunk-plain")} x={PLAIN_IMG.x} y={PLAIN_IMG.y} width={PLAIN_IMG.w} height={PLAIN_IMG.h} />
-          <image href={A("trunk-hole")} x={TRUNK_IMG.x} y={TRUNK_IMG.y} width={TRUNK_IMG.w} height={TRUNK_IMG.h} mask="url(#cw-trunk-mask)" />
-          <image href={A("trunk-fork")} x={FORK_IMG.x} y={FORK_IMG.y} width={FORK_IMG.w} height={FORK_IMG.h} mask="url(#cw-fork-mask)" />
-        </mask>
+        {/* 光を受けた樹皮：月の側（左）が明るい青白さ、日の側の暖色、夕方の青いかげ。木の輪郭（TRUNK_OUTLINE）を、この色で塗る。 */}
         <linearGradient id="cw-bark-moon-g" gradientUnits="userSpaceOnUse" x1={BIRCH.x - 40} y1="0" x2={BIRCH.x + 80} y2="0">
-          <stop offset="0" stopColor="#dfe8fb" stopOpacity={0.95} />
-          <stop offset="0.45" stopColor="#c6d3ef" stopOpacity={0.35} />
-          <stop offset="0.75" stopColor="#c6d3ef" stopOpacity={0} />
+          <stop offset="0" stopColor="#e3ecff" stopOpacity={0.93} />
+          <stop offset="0.45" stopColor="#d3e1ff" stopOpacity={0.33} />
+          <stop offset="0.75" stopColor="#d3e1ff" stopOpacity={0} />
         </linearGradient>
         {/* 4P の夕方：日の沈む左が明るく、右（字の列の側）の樹皮は青いかげに。 */}
         <linearGradient id="cw-bark-dusk-g" gradientUnits="userSpaceOnUse" x1={BIRCH.x - 40} y1="0" x2={BIRCH.x + 80} y2="0">
@@ -501,34 +442,16 @@ export function ColdWorld(): ReactElement {
           <stop offset="0.58" stopColor="#2a3a72" stopOpacity={0.58} />
         </linearGradient>
         <linearGradient id="cw-bark-sun-g" gradientUnits="userSpaceOnUse" x1={BIRCH.x - 40} y1="0" x2={BIRCH.x + 80} y2="0">
-          <stop offset="0" stopColor="#f2c79a" stopOpacity={0.9} />
-          <stop offset="0.28" stopColor="#f2c79a" stopOpacity={0.25} />
-          <stop offset="0.5" stopColor="#f2c79a" stopOpacity={0} />
+          <stop offset="0" stopColor="#ffffda" stopOpacity={0.33} />
+          <stop offset="0.28" stopColor="#ffffda" stopOpacity={0.09} />
+          <stop offset="0.5" stopColor="#ffffda" stopOpacity={0} />
         </linearGradient>
         <linearGradient id="cw-snowlit-g" x1="0" y1="0" x2="1" y2="0.35">
-          <stop offset="0" stopColor="#dde7fa" stopOpacity={0.9} />
-          <stop offset="0.6" stopColor="#c3d0ec" stopOpacity={0.45} />
-          <stop offset="1" stopColor="#c3d0ec" stopOpacity={0.15} />
+          <stop offset="0" stopColor="#e2ecff" stopOpacity={0.88} />
+          <stop offset="0.6" stopColor="#d3e1ff" stopOpacity={0.42} />
+          <stop offset="1" stopColor="#d3e1ff" stopOpacity={0.14} />
         </linearGradient>
-        <mask id="cw-snowlit-mask" maskUnits="userSpaceOnUse" x={-300} y={600} width={1000} height={700}>
-          <path d="M-300 640 C -100 628 60 642 200 636 C 340 630 480 640 700 632 L 700 1300 L -300 1300 Z" fill="#ffffff" />
-          <path d={TRUNK3_D} fill="#000000" />
-          <image href={A("trunk-plain")} x={PLAIN_IMG.x} y={PLAIN_IMG.y} width={PLAIN_IMG.w} height={PLAIN_IMG.h} filter="url(#cw-black)" />
-        </mask>
-        <filter id="cw-black" colorInterpolationFilters="sRGB">
-          <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" />
-        </filter>
-        {LIMBS.map((l, i) => (
-          <clipPath key={i} id={`cw-limb-clip${i}`}>
-            <path d={l.clip} />
-          </clipPath>
-        ))}
-        {/* 2回目（11/26 22:36「星は小さく鋭い光、雪は柔らかな白い粒」）：降る雪は縁のやわらかい粒。3P 接写案の穴をやわらげる面。 */}
-        <radialGradient id="cw-flake-g">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.55" stopColor="#ffffff" stopOpacity={0.85} />
-          <stop offset="1" stopColor="#ffffff" stopOpacity={0} />
-        </radialGradient>
+        {/* 2回目（11/26 22:36「星は小さく鋭い光、雪は柔らかな白い粒」）：3P 接写案の穴をやわらげる面。 */}
         <radialGradient id="cw-hole-calm-g">
           <stop offset="0" stopColor="#d9c6b2" stopOpacity={0.55} />
           <stop offset="0.55" stopColor="#efe6dc" stopOpacity={0.35} />
@@ -547,56 +470,16 @@ export function ColdWorld(): ReactElement {
           <stop offset="0.45" stopColor="#e4eaf4" stopOpacity={0.3} />
           <stop offset="1" stopColor="#e4eaf4" stopOpacity={0} />
         </linearGradient>
-        {/* 起伏の稜の月明かり：稜のすぐ下がいちばん明るく、面の下へ消える（線にしない）。手前の起伏は面が大きいので早く消す。 */}
-        <linearGradient id="cw-crestlit-g" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#e3ebff" stopOpacity={0.65} />
-          <stop offset="0.1" stopColor="#d6e1fb" stopOpacity={0.3} />
-          <stop offset="0.3" stopColor="#d6e1fb" stopOpacity={0} />
-        </linearGradient>
-        <linearGradient id="cw-crestlit-g2" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#e3ebff" stopOpacity={0.6} />
-          <stop offset="0.04" stopColor="#d6e1fb" stopOpacity={0.25} />
-          <stop offset="0.12" stopColor="#d6e1fb" stopOpacity={0} />
-        </linearGradient>
-        <linearGradient id="cw-crest-x" gradientUnits="userSpaceOnUse" x1={-200} y1={0} x2={500} y2={0}>
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.6" stopColor="#808080" />
-          <stop offset="1" stopColor="#1a1a1a" />
-        </linearGradient>
-        <mask id="cw-crest-mask" maskUnits="userSpaceOnUse" x={-700} y={600} width={1800} height={700}>
-          <rect x={-700} y={600} width={1800} height={700} fill="url(#cw-crest-x)" />
-        </mask>
         <clipPath id="cw-ridge-clip">
           <path d={RIDGE_D} />
         </clipPath>
-        {/* 第3次 2回目（11/26 18:52 レビュー「世界は冷たいが、そこに生きる命は温かい」）：暖色は命と光を受ける所だけ。
-            コガラの胸と頬（低い日の側）、種、種をしまう樹皮の一部分。鳥の形で切る。 */}
+        {/* 3P：種をしまう樹皮のすきまのまわりだけ、ほんのり暖色（コガラの胸と頬の暖色は、絵に焼き込んだ）。 */}
         <radialGradient id="cw-warm-g" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#f6c28c" stopOpacity={0.9} />
-          <stop offset="0.6" stopColor="#f1b47e" stopOpacity={0.35} />
-          <stop offset="1" stopColor="#f1b47e" stopOpacity={0} />
+          <stop offset="0" stopColor="#ffffcd" stopOpacity={0.2} />
+          <stop offset="0.6" stopColor="#ffffcd" stopOpacity={0.08} />
+          <stop offset="1" stopColor="#ffffcd" stopOpacity={0} />
         </radialGradient>
-        <mask id="cw-perch-shape" maskUnits="userSpaceOnUse" x={PERCH_IMG.x} y={PERCH_IMG.y} width={PERCH_IMG.w} height={PERCH_IMG.h} style={ALPHA_MASK}>
-          <image href={A("perch")} x={PERCH_IMG.x} y={PERCH_IMG.y} width={PERCH_IMG.w} height={PERCH_IMG.h} />
-        </mask>
-        <mask id="cw-cling-shape" maskUnits="userSpaceOnUse" x={CLING.x} y={CLING.y} width={CLING.w} height={CLING.h} style={ALPHA_MASK}>
-          <image href={A("cling")} x={CLING.x} y={CLING.y} width={CLING.w} height={CLING.h} />
-        </mask>
-        {/* 4P の残照（地平線の近くだけ、昼の光の名残）と、9P の夜明けの薄桃（空の下・雪面・幹の光を受ける側）。 */}
-        <linearGradient id="cw-afterglow-g" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f0b89a" stopOpacity={0} />
-          <stop offset="0.7" stopColor="#f0b89a" stopOpacity={0.55} />
-          <stop offset="1" stopColor="#f6cfae" stopOpacity={0.9} />
-        </linearGradient>
-        {/* 残照は日の沈む南西（左）に強く、字の列のある右では弱く（字の読みやすさ。絵全体は暗くしない）。 */}
-        <linearGradient id="cw-afterglow-x" gradientUnits="userSpaceOnUse" x1={40} y1={0} x2={320} y2={0}>
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.6" stopColor="#999999" />
-          <stop offset="1" stopColor="#2a2a2a" />
-        </linearGradient>
-        <mask id="cw-afterglow-mask" maskUnits="userSpaceOnUse" x={-700} y={380} width={1800} height={200}>
-          <rect x={-700} y={300} width={1800} height={400} fill="url(#cw-afterglow-x)" />
-        </mask>
+        {/* 9P の夜明けの薄桃（空の下・雪面・幹の光を受ける側）。 */}
         <linearGradient id="cw-dawnglow-g" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#f3cfcf" stopOpacity={0} />
           <stop offset="0.65" stopColor="#f3cfcf" stopOpacity={0.45} />
@@ -608,9 +491,9 @@ export function ColdWorld(): ReactElement {
           <stop offset="1" stopColor="#efd4d6" stopOpacity={0.1} />
         </linearGradient>
         <linearGradient id="cw-bark-dawn-g" gradientUnits="userSpaceOnUse" x1={BIRCH.x + 60} y1="0" x2={BIRCH.x - 60} y2="0">
-          <stop offset="0" stopColor="#f5c3bb" stopOpacity={0.9} />
-          <stop offset="0.35" stopColor="#f5c3bb" stopOpacity={0.3} />
-          <stop offset="0.6" stopColor="#f5c3bb" stopOpacity={0} />
+          <stop offset="0" stopColor="#fffff5" stopOpacity={0.2} />
+          <stop offset="0.35" stopColor="#fffff5" stopOpacity={0.07} />
+          <stop offset="0.6" stopColor="#fffff5" stopOpacity={0} />
         </linearGradient>
         {/* 根元の接地：幹の根元の薄い接触影（雪のくぼみ）。 */}
         <radialGradient id="cw-contact-g" cx="0.5" cy="0.5" r="0.5">
@@ -618,15 +501,7 @@ export function ColdWorld(): ReactElement {
           <stop offset="0.6" stopColor="#8e9cc4" stopOpacity={0.3} />
           <stop offset="1" stopColor="#8e9cc4" stopOpacity={0} />
         </radialGradient>
-        {/* 8P の寝顔（2回目）：月の側（左上）の頬と胸の上に光を集め、右下の羽毛はわずかに陰に。穴の縁の暗さは残す。 */}
-        <radialGradient id="cw-birdlight-g3" cx="0.38" cy="0.4" r="0.42">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.5" stopColor="#ffffff" stopOpacity={0.6} />
-          <stop offset="1" stopColor="#ffffff" stopOpacity={0} />
-        </radialGradient>
-        <mask id="cw-birdlight-mask3" maskUnits="userSpaceOnUse" x={HOLE.x - 40} y={HOLE.y - 40} width={80} height={80}>
-          <ellipse cx={HOLE.x} cy={HOLE.y} rx={HOLE.rx * 1.05} ry={HOLE.ry * 1.05} fill="url(#cw-birdlight-g3)" />
-        </mask>
+        {/* 8P の寝顔：右下の羽毛はわずかに陰に（月の側の光は pack/light/birdlight に焼き込んだ）。 */}
         <radialGradient id="cw-birdshade-g" cx="0.72" cy="0.74" r="0.5">
           <stop offset="0" stopColor="#0b1534" stopOpacity={0.32} />
           <stop offset="1" stopColor="#0b1534" stopOpacity={0} />
@@ -634,45 +509,6 @@ export function ColdWorld(): ReactElement {
         <clipPath id="cw-hole">
           <ellipse cx={HOLE.x} cy={HOLE.y} rx={HOLE.rx} ry={HOLE.ry} />
         </clipPath>
-        {/* 描き込んだ幹の上下を平たい幹へぼかす。 */}
-        <linearGradient id="cw-trunk-fade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#000000" />
-          <stop offset="0.2" stopColor="#ffffff" />
-          <stop offset="0.84" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#000000" />
-        </linearGradient>
-        <mask id="cw-trunk-mask" maskContentUnits="objectBoundingBox">
-          <rect width={1} height={1} fill="url(#cw-trunk-fade)" />
-        </mask>
-        {/* 二股の幹の上の端（平たい枝へ）と下の端（穴のない幹へ）をぼかしてつなぐ。 */}
-        <linearGradient id="cw-fork-fade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.01" stopColor="#000000" />
-          <stop offset="0.05" stopColor="#ffffff" />
-          <stop offset="0.93" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#000000" />
-        </linearGradient>
-        <mask id="cw-fork-mask" maskContentUnits="objectBoundingBox">
-          <rect width={1} height={1} fill="url(#cw-fork-fade)" />
-        </mask>
-        {/* 8ページの月の光の帯（縦の細い光）と、照らす所（穴のまわりの幹。穴の口は抜く）。 */}
-        <linearGradient id="cw-band-g" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#dfe8ff" stopOpacity={0} />
-          <stop offset="0.5" stopColor="#dfe8ff" stopOpacity={0.9} />
-          <stop offset="1" stopColor="#dfe8ff" stopOpacity={0} />
-        </linearGradient>
-        <radialGradient id="cw-band-soft" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0.55" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity={0} />
-        </radialGradient>
-        <mask id="cw-band-area" maskUnits="userSpaceOnUse" x={HOLE.x - 80} y={HOLE.y - 80} width={160} height={160}>
-          {/* 外の縁はぼかす（11/26：寄った所で、光の帯が通るときに縁のはっきりした丸い光の板に見えていた）。 */}
-          <ellipse cx={HOLE.x} cy={HOLE.y} rx={HOLE.rx + 16} ry={HOLE.ry + 18} fill="url(#cw-band-soft)" />
-          <ellipse cx={HOLE.x} cy={HOLE.y} rx={HOLE.rx - 1} ry={HOLE.ry - 1} fill="#000000" />
-        </mask>
-        <radialGradient id="cw-vignette" cx="0.5" cy="0.45" r="0.75">
-          <stop offset="0.6" stopColor="#000000" stopOpacity={0} />
-          <stop offset="1" stopColor="#000000" stopOpacity={0.45} />
-        </radialGradient>
       </defs>
       <g className="cw-camera">
         {sky("day", true)}
@@ -682,7 +518,8 @@ export function ColdWorld(): ReactElement {
         {/* 段階3 終幕：朝の空がもう一段明るくなる（月を消すのでなく、空が明るんで月の明暗差が相対的に弱まる）。 */}
         <rect className="cw-sky-morning" x={-700} y={-400} width={W + 1100} height={H + 860} fill="url(#cw-sky-morning)" opacity={0} />
         <>
-          <rect className="cw-afterglow" x={-700} y={380} width={1800} height={200} fill="url(#cw-afterglow-g)" mask="url(#cw-afterglow-mask)" opacity={0} />
+          {/* 4P の残照：地平線の近くだけ、日の沈む左に強く、字の列のある右では弱く。 */}
+          <image className="cw-afterglow" href={A("afterglow")} x={-60} y={380} width={540} height={200} preserveAspectRatio="none" opacity={0} />
           <rect className="cw-dawnglow" x={-700} y={360} width={1800} height={220} fill="url(#cw-dawnglow-g)" opacity={0} />
         </>
         {/* 第3次 段階2（11/26 21:41「星は描く。ただし非常に控えめに」）：満月の夜なので少数だけ。空に固定（降る雪とは別の層、動かない）。
@@ -707,35 +544,15 @@ export function ColdWorld(): ReactElement {
         <ellipse className="cw-moonrise" cx={110} cy={520} rx={170} ry={90} fill="url(#cw-moon-glow)" opacity={0} />
         <g className="cw-moon-show" opacity={0}>
           <StoryMoon p="cw" at="translate(110 600)" img={storyAsset("cold", "moon")} tint="#eef2fb" />
-          {/* 第3次 3回目：7P の月の明暗だけを戻す層（灰色の濃淡をかけ算。黄色の彩度は変えない）。同じ .cw-moon として一緒に動く。 */}
+          {/* 第3次 3回目：7P の月の明暗だけを戻す層（灰色の濃淡。黄色の彩度は変えない）。同じ .cw-moon として一緒に動く。 */}
           <g className="cw-moon" transform="translate(110 600)">
-            <image className="cw-moon-relief" href={A("moon-relief")} x={-62 * 1.06} y={-62 * 1.06} width={62 * 2.12} height={62 * 2.12} clipPath="url(#cw-moon-clip)" preserveAspectRatio="xMidYMid slice" opacity={0} style={{ mixBlendMode: "multiply" }} />
+            <image className="cw-moon-relief" href={A("relief-over")} x={-62 * 1.06} y={-62 * 1.06} width={62 * 2.12} height={62 * 2.12} preserveAspectRatio="xMidYMid slice" opacity={0} />
           </g>
         </g>
         <Distance />
         <SnowField />
-        {/* 1ページの「木のかげが、ながくのびます。」のための、幹の長い影（低い日）。 */}
-        <defs>
-          <linearGradient id="cw-longshadow-g" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#6e80b0" stopOpacity={0.95} />
-            <stop offset="0.6" stopColor="#7889b6" stopOpacity={0.55} />
-            <stop offset="1" stopColor="#8293bf" stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <filter id="cw-longshadow-soft" x="-20%" y="-50%" width="140%" height="200%">
-          <feGaussianBlur stdDeviation="2.5" />
-        </filter>
-        <path className="cw-longshadow" d={`M${BIRCH.x - 24} ${BIRCH.base} L${BIRCH.x + 24} ${BIRCH.base} L640 ${BIRCH.base + 46} L600 ${BIRCH.base + 92} Z`} fill="url(#cw-longshadow-g)" filter="url(#cw-longshadow-soft)" opacity={0} />
-        {/* 第3次 2回目：幹の根元の接触影（雪のくぼみ）。幹の後ろ、雪の上。 */}
-        <ellipse cx={BIRCH.x + 5} cy={BIRCH.base + 1} rx={38} ry={5.5} fill="url(#cw-contact-g)" />
         <MainBirch />
-        {/* 第3次 2回目（11/26 18:52「木が雪の中に立っている感覚」）：根元の手前に雪を少し重ねる（幹の下の切り口を隠す。世界の座標なので、カメラが動いても接地はそのまま）。 */}
-        <g>
-          {/* 3回目（11/26 20:19「低く、左右非対称に、周囲の雪原へ溶け込ませる」）：左は短く、右（陰の側）へ長くなだらかに。縁は薄い雪を一枚外に重ねてぼかす。 */}
-          <path d={`M${BIRCH.x - 52} 703 C ${BIRCH.x - 40} 700 ${BIRCH.x - 30} 692 ${BIRCH.x - 18} 690 C ${BIRCH.x - 8} 688 ${BIRCH.x + 4} 687 ${BIRCH.x + 14} 689 C ${BIRCH.x + 26} 691 ${BIRCH.x + 34} 695 ${BIRCH.x + 52} 698 C ${BIRCH.x + 72} 701 ${BIRCH.x + 96} 702 ${BIRCH.x + 120} 704 L ${BIRCH.x - 52} 712 Z`} fill="url(#cw-drift-g)" opacity={0.7} transform="translate(0 -1.6)" />
-          <path d={`M${BIRCH.x - 44} 704 C ${BIRCH.x - 34} 701 ${BIRCH.x - 27} 694 ${BIRCH.x - 17} 691.5 C ${BIRCH.x - 6} 689 ${BIRCH.x + 3} 688.5 ${BIRCH.x + 13} 690.5 C ${BIRCH.x + 22} 692 ${BIRCH.x + 31} 695.5 ${BIRCH.x + 46} 698.5 C ${BIRCH.x + 66} 701.5 ${BIRCH.x + 88} 702.5 ${BIRCH.x + 112} 705 L ${BIRCH.x - 44} 712 Z`} fill="url(#cw-drift-g)" />
-          <path d={`M${BIRCH.x + 16} 691 C ${BIRCH.x + 24} 693 ${BIRCH.x + 30} 695.5 ${BIRCH.x + 38} 697`} stroke={C.shadow} strokeWidth={1.2} strokeLinecap="round" fill="none" opacity={0.4} />
-        </g>
+        <image href={A("mound")} x={176} y={684} width={86} height={28} />
         {/* 穴の中で丸くなるコガラ（5・8ページは目を閉じ、6ページは開く）。穴の口の形に切る。 */}
         <g clipPath="url(#cw-hole)">
           <g className="cw-fluff-closed cw-breath" opacity={0}>
@@ -758,24 +575,11 @@ export function ColdWorld(): ReactElement {
         />
         {/* 枝にとまるコガラ（2ページ） */}
         <g className="cw-perch cw-breath" opacity={0}>
-          <image
-            className="cw-hop"
-            href={A("perch")}
-            x={PERCH.at[0] - (PERCH.w * PERCH.foot[0]) / 1536}
-            y={PERCH.at[1] - ((PERCH.w * 1024) / 1536) * (PERCH.foot[1] / 1024)}
-            width={PERCH.w}
-            height={(PERCH.w * 1024) / 1536}
-          />
-          {/* 第3次：低い日の当たる胸と頬に、ほんのり暖色（鳥の形で切る。跳ねる絵と同じ .cw-hop で一緒に動く）。 */}
-          <g className="cw-hop">
-            <ellipse cx={PERCH_IMG.x + PERCH_IMG.w * 0.73} cy={PERCH_IMG.y + PERCH_IMG.h * 0.5} rx={PERCH_IMG.w * 0.16} ry={PERCH_IMG.h * 0.3} fill="url(#cw-warm-g)" mask="url(#cw-perch-shape)" opacity={0.5} style={{ mixBlendMode: "soft-light" }} />
-            <ellipse cx={PERCH_IMG.x + PERCH_IMG.w * 0.64} cy={PERCH_IMG.y + PERCH_IMG.h * 0.27} rx={PERCH_IMG.w * 0.08} ry={PERCH_IMG.h * 0.1} fill="url(#cw-warm-g)" mask="url(#cw-perch-shape)" opacity={0.4} style={{ mixBlendMode: "soft-light" }} />
-          </g>
+          <image className="cw-hop" href={A("perch-warm")} x={PERCH_IMG.x} y={PERCH_IMG.y} width={PERCH_IMG.w} height={PERCH_IMG.h} />
         </g>
         {/* 幹のすきまに種をかくすコガラ（3ページ、c03c）：幹の左の縁につかまる。 */}
         <g className="cw-seed cw-breath" opacity={0}>
-          <image href={A("cling")} x={CLING.x} y={CLING.y} width={CLING.w} height={CLING.h} />
-          <ellipse cx={CLING.x + CLING.w * 0.62} cy={CLING.y + CLING.h * 0.5} rx={CLING.w * 0.26} ry={CLING.h * 0.16} fill="url(#cw-warm-g)" mask="url(#cw-cling-shape)" opacity={0.5} style={{ mixBlendMode: "soft-light" }} />
+          <image href={A("cling-warm")} x={CLING.x} y={CLING.y} width={CLING.w} height={CLING.h} />
         </g>
         {/* 3P 接写案の仕上げ（11/26 22:36「大きな穴の存在感をわずかに抑える」）：穴の暗さと縁の明暗差だけを、樹皮の色でやわらげる。 */}
         <ellipse className="cw-hole-calm" cx={HOLE.x} cy={HOLE.y} rx={HOLE.rx * 1.9} ry={HOLE.ry * 1.9} fill="url(#cw-hole-calm-g)" opacity={0} />
@@ -798,26 +602,17 @@ export function ColdWorld(): ReactElement {
         </g>
         {/* 「フィーチー、フィーチー。」で穴から飛び出し、枝へ（9ページ、c11）。 */}
         <image className="cw-fly" href={A("fly")} x={FLY.x} y={FLY.y} width={FLY.w} height={FLY.h} opacity={0} />
-        {/* 地面をはう朝もや（c12c、かけ算）：9ページの雪原の表面を低く流れる薄い層。コガラの足元・樹皮・月にはかけない（11/23 レビュー）。 */}
-        <image className="cw-mist" href={A("mist")} x={-160} y={650} width={720} height={200} preserveAspectRatio="none" opacity={0} style={{ visibility: "hidden", mixBlendMode: "multiply" }} />
-        <SnowField front />
-        {/* 地上を沈める色（夕方は青いかげ、夜は紺）。地上の形で切り、空と月にはかからない。 */}
-        <g mask="url(#cw-land)">
-          <rect className="cw-shade-dusk" x={-700} y={-400} width={1800} height={2000} fill="#2a3876" opacity={0} />
-          <rect className="cw-shade-night" x={-700} y={-400} width={1800} height={2000} fill="#071131" opacity={0} />
-        </g>
-        {/* 雪の上の月明かり（6〜8ページ。夜明けで消える）。紺に沈めた地上の上に重ねる。 */}
-        {/* 第3次 段階2（11/26 21:41「スポットライト状ではなく、雪面の起伏による反射」）：雪の起伏の稜が月の側（左）ほど光る。
-            雪面の月明かり（.cw-snowlit）と同じ時に。 */}
-        <g className="cw-snowlit" opacity={0} mask="url(#cw-crest-mask)" style={{ mixBlendMode: "screen" }}>
-          {[...DRIFTS_BACK, ...DRIFTS_FRONT].map((d, i) => (
-            <path key={i} d={driftFill(d, i < 3 ? (i === 0 ? 760 : 800) : 1300)} fill={i < 3 ? "url(#cw-crestlit-g)" : "url(#cw-crestlit-g2)"} opacity={DRIFT_CREST_O[i]} />
-          ))}
-        </g>
-        {/* 8ページ：月の光の帯が穴の縁と木の内側を、ゆっくり移る（鳥の顔＝穴の口は照らさない）。霜が付く。 */}
-        <g mask="url(#cw-band-area)">
-          <rect className="cw-band" x={HOLE.x - 60} y={HOLE.y - 50} width={22} height={100} fill="url(#cw-band-g)" opacity={0} style={{ visibility: "hidden", mixBlendMode: "screen" }} />
-        </g>
+        {/* 木を沈める色（夕方は青いかげ、夜は紺）と、樹皮に当たる光（昼は低い日の暖色、夜は月の側の青白い光）：木の輪郭をそのまま塗る。 */}
+        <Shade d={TRUNK_OUTLINE} />
+        {(["sun", "moon", "dusk", "dawn"] as const).map((k) => (
+          <path key={k} className={`cw-bark-${k}`} d={TRUNK_OUTLINE} fill={`url(#cw-bark-${k}-g)`} opacity={0} />
+        ))}
+        {/* 3P：種をしまう樹皮のすきまのまわりだけ、ほんのり暖色。 */}
+        <ellipse className="cw-bark-seedwarm" cx={SEED.at[0] + 8} cy={SEED.at[1]} rx={16} ry={22} fill="url(#cw-warm-g)" opacity={0} />
+        {/* 8ページ：月の光が穴の縁を、右から左へゆっくり移る（鳥の顔＝穴の口は照らさない）。霜が付く。 */}
+        {(["r", "c", "l"] as const).map((k) => (
+          <image key={k} className={`cw-rim-${k}`} href={A(`rim-${k}`)} x={HOLE.x - 32} y={HOLE.y - 34} width={64} height={68} opacity={0} />
+        ))}
         <g className="cw-frost" opacity={0}>
           {/* 霜は穴の縁の上側に付いて動かない。丸い粒を一つずつ置かず、樹皮の凹凸に付いた小さな不規則な集まり（縁に沿って細長い欠片が
               2〜4個）。月の側（左上）は明るく、かげの側は暗く。穴の内側には置かない。 */}
@@ -835,59 +630,35 @@ export function ColdWorld(): ReactElement {
             );
           })}
         </g>
-        {/* 光のマスクの2つ目（11/26 渡辺さん「光のマスク」）。8P の字が消えたあとの絵だけの時間に、月の光が穴の中まで届き、眠るコガラの顔と胸をやわらかく照らす。夜の暗さの上に、暗くしていない
-            A-11 を、青白い月の色にして、顔の所だけ（やわらかい楕円のマスク、穴の口で切る）重ねる。縁は1つ目（光の帯）が照らす。 */}
+        {/* 8P の字が消えたあとの絵だけの時間に、月の光が穴の中まで届き、眠るコガラの顔と胸をやわらかく照らす（11/26 渡辺さん「光のマスク」）。
+            青白い月の色にした A-11 を、顔の所だけやわらかく切った絵を重ねる。縁は上の光（.cw-rim-*）が照らす。 */}
         <g clipPath="url(#cw-hole)">
-          <g className="cw-birdlight" mask="url(#cw-birdlight-mask)" opacity={0} style={{ visibility: "hidden" }}>
-            <image
-              href={A("hole-sleep")}
-              x={HOLE.x - 675 * (HOLE.rx / 203)}
-              y={HOLE.y - 616 * (HOLE.rx / 203)}
-              width={1254 * (HOLE.rx / 203)}
-              height={1254 * (HOLE.rx / 203)}
-              filter="url(#cw-moonbird)"
-            />
-          </g>
-          {/* 第3次 2回目：月の側の頬と胸の上にだけ、光をもう一枚（明暗の差を局所的に）。 */}
-          <g className="cw-birdlight2" mask="url(#cw-birdlight-mask3)" opacity={0} style={{ visibility: "hidden" }}>
-            <image
-              href={A("hole-sleep")}
-              x={HOLE.x - 675 * (HOLE.rx / 203)}
-              y={HOLE.y - 616 * (HOLE.rx / 203)}
-              width={1254 * (HOLE.rx / 203)}
-              height={1254 * (HOLE.rx / 203)}
-              filter="url(#cw-moonbird)"
-            />
-          </g>
+          <image className="cw-birdlight" href={A("birdlight")} x={HOLE.x - 15} y={HOLE.y - 15} width={30} height={30} opacity={0} />
           <ellipse className="cw-birdshade" cx={HOLE.x} cy={HOLE.y} rx={HOLE.rx} ry={HOLE.ry} fill="url(#cw-birdshade-g)" opacity={0} />
         </g>
-        <>
-          {/* 第3次：月明かりを受けた雪面（空中の光ではなく、雪が光を映す。月のある左ほど明るい）。 */}
-          <rect className="cw-snowlit" x={-300} y={600} width={1000} height={700} fill="url(#cw-snowlit-g)" mask="url(#cw-snowlit-mask)" opacity={0} style={{ mixBlendMode: "screen" }} />
-          {/* 第3次：樹皮に当たる光。昼は低い日の暖色、夜は月の側の青白い光（幹の形で切る）。 */}
-          <g mask="url(#cw-trunk-light-mask)">
-            <rect className="cw-bark-sun" x={BARK_LIGHT.x} y={-320} width={BARK_LIGHT.w} height={1020} fill="url(#cw-bark-sun-g)" opacity={0} style={{ mixBlendMode: "overlay" }} />
-            <rect className="cw-bark-moon" x={BARK_LIGHT.x} y={-320} width={BARK_LIGHT.w} height={1020} fill="url(#cw-bark-moon-g)" opacity={0} style={{ mixBlendMode: "screen" }} />
-            <rect className="cw-bark-dusk" x={BARK_LIGHT.x} y={-320} width={BARK_LIGHT.w} height={1020} fill="url(#cw-bark-dusk-g)" opacity={0} />
-            <rect className="cw-bark-dawn" x={BARK_LIGHT.x} y={-320} width={BARK_LIGHT.w} height={1020} fill="url(#cw-bark-dawn-g)" opacity={0} style={{ mixBlendMode: "soft-light" }} />
-            {/* 3P：種をしまう樹皮のすきまのまわりだけ、ほんのり暖色。 */}
-            <ellipse className="cw-bark-seedwarm" cx={SEED.at[0] + 8} cy={SEED.at[1]} rx={16} ry={22} fill="url(#cw-warm-g)" opacity={0} style={{ mixBlendMode: "soft-light" }} />
-          </g>
-          {/* 9P：雪面に映る朝の薄桃（東＝右ほど）。 */}
-          <rect className="cw-snowpink" x={-300} y={600} width={1000} height={700} fill="url(#cw-snowpink-g)" mask="url(#cw-snowlit-mask)" opacity={0} />
-        </>
         {/* 上の雪の枝（1・2ページの前景）。後半のページには残さない。 */}
         <g className="cw-bough">
           <image href={A("branch")} x={BRANCH.x} y={BRANCH.y} width={BRANCH.w} height={BRANCH.h} />
         </g>
       </g>
-      {/* 空気感の光（c12。黒い背景のまま足し算で重ねる）：はやい夕暮れと夜明けに、斜めにさす薄い光。 */}
-      <image className="cw-air" href={A("air")} x={-110} y={-30} width={620} height={930} preserveAspectRatio="none" opacity={0} style={{ visibility: "hidden", mixBlendMode: "screen" }} />
-      {/* 月明かりのもや（c12b、足し算）：6〜8ページ。月のある左上から穴の方へ下りる向きに、左右を反転して置く。 */}
-      <image className="cw-moon-air" href={A("moon-air")} x={-110} y={-30} width={620} height={930} preserveAspectRatio="none" transform="matrix(-1 0 0 1 400 0)" opacity={0} style={{ visibility: "hidden", mixBlendMode: "screen" }} />
-      <g className="cw-snow">{flakes}</g>
-      <rect width={W} height={H} fill="url(#cw-vignette)" pointerEvents="none" />
+      {/* 空気感の光（c12。足し算の光を、白に近い色の透けた絵にした版）：はやい夕暮れと夜明けに、斜めにさす薄い光。 */}
+      <image className="cw-air" href={A("air-over")} x={-110} y={-30} width={620} height={930} preserveAspectRatio="none" opacity={0} style={{ visibility: "hidden" }} />
+      {/* 月明かりのもや（c12b、同じ作り）：6〜8ページ。月のある左上から穴の方へ下りる向きに、左右を反転して置く。 */}
+      <image className="cw-moon-air" href={A("moon-air-over")} x={-110} y={-30} width={620} height={930} preserveAspectRatio="none" transform="matrix(-1 0 0 1 400 0)" opacity={0} style={{ visibility: "hidden" }} />
     </svg>
+      {/* 画面の縁の暗さと、降る雪は、別の層に分ける：いつも動いている雪のために、止まっている世界まで描き直さない。 */}
+      <div style={VIGNETTE} aria-hidden />
+      <svg className="cw" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden data-over="" style={{ willChange: "transform" }}>
+        <defs>
+          <radialGradient id="cw-flake-g">
+            <stop offset="0" stopColor="#ffffff" />
+            <stop offset="0.55" stopColor="#ffffff" stopOpacity={0.85} />
+            <stop offset="1" stopColor="#ffffff" stopOpacity={0} />
+          </radialGradient>
+        </defs>
+        <g className="cw-snow">{flakes}</g>
+      </svg>
+    </>
   );
 }
 
@@ -1032,6 +803,8 @@ function buildBeats(tl: Tween, cueAt: Record<number, number[]>) {
     .to(".cw-seed", { autoAlpha: 0, duration: 0.05 }, 3.0)
     .to(".cw-sky-dusk", { autoAlpha: 1, duration: 0.6, ease: "sine.inOut" }, 3.05)
     .to(".cw-shade-dusk", { autoAlpha: 0.36, duration: 0.6, ease: "sine.inOut" }, 3.05)
+    // 上の空が隠しきった空は、描かない（空は画面いっぱいの面なので、重ねた枚数だけ重い）。
+    .set(".cw-sky-day", { autoAlpha: 0 }, 3.66)
     .to(".cw-bough", { autoAlpha: 0, duration: 0.4 }, 3.1)
     .to(".cw-air", { autoAlpha: 0.3, duration: 0.6, ease: "sine.inOut" }, 3.1)
     .to(".cw-sway", { keyframes: { rotate: [0, -3, 1.5, -0.8, 0] }, svgOrigin: `${BIRCH.x - BIRCH.w / 2 + 8} 600`, duration: 0.26, ease: "sine.inOut" }, gust)
@@ -1050,6 +823,7 @@ function buildBeats(tl: Tween, cueAt: Record<number, number[]>) {
     .to(".cw-sky-night", { autoAlpha: 1, duration: 0.4, ease: "sine.inOut" }, 5)
     .to(".cw-shade-night", { autoAlpha: 0.8, duration: 0.4, ease: "sine.inOut" }, 5)
     .to(".cw-shade-dusk", { autoAlpha: 0, duration: 0.4 }, 5.05)
+    .set(".cw-sky-dusk", { autoAlpha: 0 }, 5.41)
     .to(".cw-air", { autoAlpha: 0, duration: 0.3 }, 5)
     .to(".cw-moonrise", { autoAlpha: 1, duration: 0.14, ease: "sine.in" }, 5.02)
     .to(".cw-moon-show", { autoAlpha: 1, duration: 0.03 }, rise0)
@@ -1094,6 +868,7 @@ function buildBeats(tl: Tween, cueAt: Record<number, number[]>) {
   const ps = (sec: number) => end8 + (T.fade8 + sec) * span; // 8P の絵だけの時間の頭からの秒
   const lit8 = ps(1.6);
   const peak = ps(5.0);
+  const rim = Math.max(0.05, ps(2.2) - 7.5);
   move(7, cam(200, 440, 1.0), 0.2)
     .to(".cw-camera", { ...cam(HOLE.x + 22, HOLE.y + 6, 3.6), duration: 0.5, ease: "sine.inOut" }, 7.22)
     .to(".cw-moon", { attr: { transform: "translate(-120 300)" }, duration: 0.6 }, 7.05)
@@ -1104,10 +879,13 @@ function buildBeats(tl: Tween, cueAt: Record<number, number[]>) {
     // 寄った所で、穴の口と中で眠るコガラの絵（A-11）に溶けるように入れ替える。霜が付く。
     .to(".cw-hole-sleep", { autoAlpha: 1, duration: 0.3, ease: "sine.inOut" }, 7.4)
     .to(".cw-frost", { autoAlpha: 0.9, duration: 0.3 }, 7.42)
-    .fromTo(".cw-band", { x: 100, autoAlpha: 0 }, { x: -40, autoAlpha: 0.3, duration: Math.max(0.05, ps(2.2) - 7.5), ease: "sine.inOut" }, 7.5)
-    .to(".cw-band", { autoAlpha: 0.12, duration: Math.max(0.02, 2.4 * span), ease: "sine.inOut" }, ps(2.4))
-    .fromTo(".cw-birdlight", { autoAlpha: 0 }, { autoAlpha: 0.85, duration: peak - lit8, ease: "sine.inOut" }, lit8)
-    .fromTo(".cw-birdlight2", { autoAlpha: 0 }, { autoAlpha: 0.55, duration: peak - lit8, ease: "sine.inOut" }, lit8)
+    // 穴の縁の光：右 → 上下 → 左の順に、重なりながら移る。
+    .to(".cw-rim-r", { autoAlpha: 0.14, duration: rim * 0.4, ease: "sine.inOut" }, 7.5)
+    .to(".cw-rim-r", { autoAlpha: 0, duration: rim * 0.35, ease: "sine.inOut" }, 7.5 + rim * 0.4)
+    .to(".cw-rim-c", { autoAlpha: 0.16, duration: rim * 0.35, ease: "sine.inOut" }, 7.5 + rim * 0.3)
+    .to(".cw-rim-c", { autoAlpha: 0, duration: rim * 0.35, ease: "sine.inOut" }, 7.5 + rim * 0.65)
+    .to(".cw-rim-l", { autoAlpha: 0.2, duration: rim * 0.4, ease: "sine.inOut" }, 7.5 + rim * 0.6)
+    .fromTo(".cw-birdlight", { autoAlpha: 0 }, { autoAlpha: 1, duration: peak - lit8, ease: "sine.inOut" }, lit8)
     .fromTo(".cw-birdshade", { autoAlpha: 0 }, { autoAlpha: 1, duration: peak - lit8, ease: "sine.inOut" }, lit8)
     // 夜明けのはじまり（5 秒から）：空がわずかに白みはじめる。9P の頭からの夜明けにそのまま続く。
     .to(".cw-sky-dawn", { autoAlpha: 0.3, duration: (dawn - ps(5.0)) * 0.98, ease: "sine.in" }, ps(5.0))
@@ -1121,15 +899,17 @@ function buildBeats(tl: Tween, cueAt: Record<number, number[]>) {
   const west = cue(8, 2, 8.74);
   const turn = Math.max(fly + 0.17, west - 0.11);
   const title = cue(8, 3, 8.6);
-  tl.to(".cw-sky-dawn", { autoAlpha: 1, duration: dur(3.2), ease: "sine.inOut" }, at(0))
+  tl.set(".cw-sky-dusk", { autoAlpha: 1 }, at(0)) // 夜の空が薄れる間だけ、下の空を戻す
+    .set(".cw-sky-dusk", { autoAlpha: 0 }, at(3.3))
+    .to(".cw-sky-dawn", { autoAlpha: 1, duration: dur(3.2), ease: "sine.inOut" }, at(0))
     .to(".cw-sky-night", { autoAlpha: 0, duration: dur(3.2), ease: "sine.inOut" }, at(0))
     .to(".cw-shade-night", { autoAlpha: 0.08, duration: dur(3.4), ease: "sine.inOut" }, at(0.2))
     .to([".cw-stars3-b", ".cw-stars3-d"], { autoAlpha: 0, duration: dur(2.4) }, at(0.3))
     .to(".cw-trunk-dawn", { autoAlpha: 1, duration: dur(3.0), ease: "sine.inOut" }, at(0.6))
-    // 穴の中の光（色を変える filter つきの絵）は、視点が動きだす前に消しきって描かないようにする（autoAlpha、描く負荷）。
-    .to([".cw-birdlight", ".cw-birdlight2"], { autoAlpha: 0, duration: dur(1.0), ease: "sine.inOut" }, at(0.6))
+    // 穴の中の光は、視点が動きだす前に消しきって描かないようにする（autoAlpha、描く負荷）。
+    .to(".cw-birdlight", { autoAlpha: 0, duration: dur(1.0), ease: "sine.inOut" }, at(0.6))
     .to(".cw-birdshade", { autoAlpha: 0, duration: dur(1.0) }, at(0.6))
-    .to(".cw-band", { autoAlpha: 0, duration: dur(1.4), ease: "sine.inOut" }, at(0.6))
+    .to(".cw-rim-l", { autoAlpha: 0, duration: dur(1.4), ease: "sine.inOut" }, at(0.6))
     .to(".cw-moon-air", { autoAlpha: 0, duration: dur(2.0) }, at(0.6))
     .to([".cw-bark-moon", ".cw-snowlit"], { autoAlpha: 0, duration: dur(2.0) }, at(0.6))
     .to(".cw-dawnglow", { autoAlpha: 1, duration: dur(3.0), ease: "sine.inOut" }, at(0.6))

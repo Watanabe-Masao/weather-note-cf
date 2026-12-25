@@ -200,8 +200,12 @@
 - 渡辺さんの素材は `src/design/story/storyAssets.ts` の台帳に載せ、`node scripts/story-assets.ts <満月>` で webp に。版（`STORY_ASSET_VERSION`）を上げると配り直される。
 - **背景は図形の平たい面で描く**（12/22 渡辺さん、シリーズの描き方）：山・丘・川・雪原・尾根は、色の面と起伏だけで描く。描き込んだ絵は、
   主役と、主役のそばの物（シラカバ・住みか）、手前の草木だけ。中ほどの木を絵で置くときは、彩度と明暗差を抑える（コールドムーンの
-  `middle-c2`）。遠景・地面の絵は**素材として頼まない**。例：`ColdWorld.tsx` の `Distance`・`SnowField3`、`wolfLand.tsx`。
+  `middle-c2`）。遠景・地面の絵は**素材として頼まない**。例：`ColdWorld.tsx` の `Distance`・`SnowField`、`wolfLand.tsx`。
   新しい場面は、作品レビューの前に、既刊の場面と並べた画像で見比べる（レビューする人が既刊を見ていないことがある）。
+- **毎コマの型抜き・ぼかし・色の重ね方を使わない**（12/25、コールドムーンの軽量化）：場面（`World`）では `mask`・`filter`・`mix-blend-mode` を使わない。
+  iPhone の Safari は視点が動くたびに全部描き直すので、画面いっぱいに重ねると 1 秒に数回しか描けない。光・影・ぼかしは先に絵へ焼き込むか
+  （`tone`、`scripts/story-cold-light.py`）、形の線をそのまま塗る（`coldTrunk.ts`）。いつも動く物（降る雪）は、止まっている世界と別の層にする。
+  `test/data/story-scenes.test.ts` が見張る。
 - 素材の画風（立体的・明るい）と場面の背景（平たい・夜）が合わないときは、場面の側で暗く沈めるか、素材の追加を頼む。北米の呼び名に日本の季節（ススキ・団子・桜）を混ぜない。
 - 色は `src/design/story/`（`palette.ts`・`parts.tsx`・場面のファイル）だけ。透け色も palette に置く（CSS の `color-mix` で割合を増やさない）。
 
