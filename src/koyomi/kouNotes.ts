@@ -121,7 +121,7 @@ const TOJI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "雄の角は落ちて、また生え変わります。",
+        text: "雄の角は、落ちても、また生えてきます。",
         sources: [KURASHI, SAPPORO_EZOSHIKA, GENDAI_EZOSHIKA],
       },
       {

@@ -80,7 +80,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       alt: "白い花びらに黄色い副花冠の、水仙",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "金の盃に見立てた、水仙",
+    head: "庭の隅から、届く香り",
     turn: "山茶花に続いて、水仙が香ります。",
     parts: [
       {
@@ -157,7 +157,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       alt: "黄色く色づいた、橘の実",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "冬にも葉を茂らせる、橘",
+    head: "葉の陰に、色づく実",
     turn: "冬の花のあと、庭の橘の実が色づきます。",
     parts: [
       {
@@ -192,7 +192,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
     parts: [
       {
         stage: "情景",
-        text: "空が閉ざされ、真冬になるころ。\n低い雲が、山の背にふれています。\n昼の雪の野に、影がひとつも落ちていません。",
+        text: "空が閉ざされ、真冬になるころ。\n低い雲が、山の背にふれています。\n昼の雪の野に、影が落ちていません。",
         sources: [KURASHI],
       },
       {
@@ -212,7 +212,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "眠りの穴で、生まれる子",
-    turn: "暦の冬には、大鹿の角の候と、熊の冬ごもりの候があります。",
+    turn: "熊が穴にこもり、冬至を過ぎると、大鹿の角が落ちる候が来ます。",
     parts: [
       {
         stage: "情景",
@@ -242,7 +242,7 @@ export const KOU_NOTES_FUYU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "北の川を上る、鮭の群れ",
-    turn: "北の川には、海で育った鮭が帰ってきます。暦は、もうすぐ冬至へ戻ります。",
+    turn: "熊が穴にこもったあと、鮭は川を上ります。暦は、もうすぐ冬至へ戻ります。",
     parts: [
       {
         stage: "情景",
