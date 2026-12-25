@@ -11,7 +11,7 @@ import { addDays, jstToday } from "../../shared/dates";
 import { dayTone } from "../../shared/holidays";
 import { type ChartMetric, extremeNote, graphSeries } from "../chartMetrics";
 import { barLook, barPath, DATA, lineLook, RADIUS, SHAPE } from "../design/tokens";
-import { Button, Chip, ForecastHatch, GraphReadout, GuideLines, BarSample, InfoNote, LineSample, RangeSample, Segmented } from "./kit";
+import { Button, Chip, ForecastHatch, GraphReadout, GuideLines, guideTags, BarSample, InfoNote, LineSample, RangeSample, Segmented } from "./kit";
 import type { WeatherStore } from "../data/store";
 import { restTempFor } from "./restTemp";
 import { seriesInsufficient } from "../compareBoardRead";
@@ -27,6 +27,7 @@ import type { Said } from "../../shared/said";
 import { signedDiffText } from "./DiffText";
 import { rowNameOf } from "./RowName";
 import { SaidText } from "./SaidText";
+import { ValueLabels } from "./ValueLabels";
 import { comparable } from "../../shared/availability";
 import { todayAnswerSays } from "../todayAnswer";
 import { formatNumber, roundJma } from "../../shared/numbers";
@@ -372,6 +373,14 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
     return out;
   })();
 
+  // 触れた日の値の札と、その置き場。
+  const guides = scrub == null ? [] : series
+      .filter((x) => !x.compare && !x.s.thin)
+      .flatMap(({ s, points }) => {
+        const v = points[scrub]!.v;
+        return v == null ? [] : [{ y: yOf(v), color: COLORS[s.tone], label: formatNumber(v, digitsOf(s.unit ?? metric.unit)) }];
+      });
+  const tagYs = guideTags(guides, PAD.top, H - bottom).map((t) => t.ty);
   return (
     <div ref={ref} className="chart">
       {nothing && <p className="chart-note">{metric.emptyNote}</p>}
@@ -471,9 +480,12 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
         {ticks.map((t) => (
           <g key={t}>
             <line x1={frame.left} x2={w - PAD.right} y1={yOf(t)} y2={yOf(t)} className="chart-grid" />
-            <text x={frame.left - 6} y={yOf(t) + 4} className="chart-tick" textAnchor="end">
-              {tickLabel(t)}
-            </text>
+            {/* 触れた日の値の札が乗る目盛りは、札にゆずる（HourCompare と同じ）。 */}
+            {!tagYs.some((y) => Math.abs(yOf(t) - y) < 13) && (
+              <text x={frame.left - 6} y={yOf(t) + 4} className="chart-tick" textAnchor="end">
+                {tickLabel(t)}
+              </text>
+            )}
           </g>
         ))}
         {/* The unit once, above the axis. */}
@@ -561,6 +573,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
             yOf={yOf}
             top={PAD.top}
             bottom={H - bottom}
+            tagAt={days.findIndex((d) => store?.getDay(station, d).row?.type === "forecast")}
             items={series
               .filter(({ s, compare }) => !compare && s.valueLabel)
               .map(({ s, points }) => ({
@@ -631,12 +644,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
             top={PAD.top}
             bottom={H - bottom}
             left={frame.left}
-            points={series
-              .filter((x) => !x.compare && !x.s.thin)
-              .flatMap(({ s, points }) => {
-                const v = points[scrub].v;
-                return v == null ? [] : [{ y: yOf(v), color: COLORS[s.tone], label: formatNumber(v, digitsOf(s.unit ?? metric.unit)) }];
-              })}
+            points={guides}
           />
         )}
 
@@ -779,49 +787,6 @@ function runsOf(points: Point[]): Point[][] {
 
 /** Width of a 幅 bar: a share of a day, at most SHAPE.range.maxWidth. */
 const rangeWidth = (step: number) => Math.min(SHAPE.range.maxWidth, step * SHAPE.range.share);
-
-/**
- * The target day's values by its points (design-system.md 4.1): the high side above, the low side
- * below, a line alone above at a peak and below in a dip. A label that would leave the plot goes to
- * the other side. The halo is the face's colour, so a line through a label never cuts its digits.
- */
-function ValueLabels({
-  items,
-  yOf,
-  top,
-  bottom,
-}: {
-  items: { key: string; side: "above" | "below" | "auto"; color: string; digits: number; points: Point[]; dx?: number; floor?: (number | null)[] }[];
-  yOf: (v: number) => number;
-  top: number;
-  bottom: number;
-}) {
-  const { above, below } = SHAPE.valueLabel;
-  return (
-    <g className="chart-values" aria-hidden>
-      {items.flatMap(({ key, side, color, digits, points, dx = 0, floor }) =>
-        points.map((p, i) => {
-          if (p.v == null) return null;
-          const y = yOf(p.v);
-          let up = side === "above";
-          if (side === "auto") {
-            const near = [points[i - 1]?.v, points[i + 1]?.v].filter((v): v is number => v != null);
-            up = !near.length || p.v >= near.reduce((a, b) => a + b, 0) / near.length;
-          }
-          const foot = floor?.[i] != null ? Math.max(y, floor[i]!) : y;
-          let base = up ? y - above : foot + below;
-          if (up && base - (below - above) < top) base = foot + below;
-          else if (!up && base > bottom - 1) base = y - above;
-          return (
-            <text key={`${key}-${i}`} x={p.x + dx} y={base} textAnchor="middle" className="chart-value" fill={color}>
-              {formatNumber(p.v, digits)}
-            </text>
-          );
-        }),
-      )}
-    </g>
-  );
-}
 
 /**
  * 幅: each day's 最高〜最低 as one rounded bar — the target filled from the 最高 colour down to the

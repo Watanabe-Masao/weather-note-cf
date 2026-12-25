@@ -622,7 +622,7 @@ function HourChart({
       {ticks.map((t) => (
         <g key={t}>
           <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="chart-grid" />
-          <text x={L - 4} y={y(t) + 3} className="chart-tick" textAnchor="end">
+          <text x={L - 4} y={y(t) + (t === hi ? 7 : 3)} className="chart-tick" textAnchor="end">
             {Math.round(t)}
           </text>
         </g>

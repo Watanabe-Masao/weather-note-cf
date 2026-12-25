@@ -170,7 +170,7 @@
     "n": 1,
     "cls": "draw"
   },
-  "src/ui/Chart.tsx#ValueLabels:reduce": {
+  "src/ui/ValueLabels.tsx#ValueLabels:reduce": {
     "n": 1,
     "cls": "weather"
   },

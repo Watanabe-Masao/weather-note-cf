@@ -86,7 +86,8 @@ export function YearStrip({
   const placed = stacked.map((p) => ({ ...p, cy: 70 - p.k * step }));
   const sel = points.find((p) => p.year === cmpYear);
   const ticks: number[] = [];
-  for (let v = -span; v <= span; v++) ticks.push(v);
+  // 幅が広いときは 1 つおき（「−10」と「−9」の字が重なる）。
+  for (let v = -span; v <= span; v++) if (span <= 8 || v % 2 === 0) ticks.push(v);
   const first = points.length ? Math.min(...points.map((p) => p.year)) : null;
   return (
     <figure className="sw-fig" style={{ ["--c" as string]: color }}>

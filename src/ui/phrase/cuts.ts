@@ -16,6 +16,10 @@ const NOT_AFTER = /[\d.（「『［＋−+\-±約]/;
 /** この字の前では折らない（行の頭に来ない字・単位の記号）。 */
 const NOT_BEFORE = /[、。・）」』］％%℃ー〜：:／ぁぃぅぇぉっゃゅょァィゥェォッャュョ\s]/;
 
+/** 数と、それを受ける言葉の間の空白（「21:20 まで」）：折れない空白にして、数だけを行に残さない（12/25 渡辺さんの iPhone の録画）。長さは変わらない。 */
+const HELD = /(?<=\d) (?=まで|から|ごろ|以上|以下|未満)/g;
+export const hold = (s: string): string => s.replace(HELD, "\u00a0");
+
 const parser = new Parser(jaModel);
 const KEEP = 4000;
 const cache = new Map<string, readonly number[]>();

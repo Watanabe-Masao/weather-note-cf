@@ -3,7 +3,7 @@
 (() => {
   const JA = /[\u3040-\u30ff\u3400-\u9fff]/;
   // この字のあとは折れてよい：印・空白・記号・閉じかっこ・単位（keep-all でもブラウザが折る所。語の途中ではない）。
-  const MAY = /[\u200b\s\-/＝→｜|・、。：〜）」』℃%％]/;
+  const MAY = /[\u200b\s\-/＝→｜|・、。：〜）」』］℃%％]/;
   // この字の前も折れてよい：かっこの頭・並びの斜線・引き算や「値なし」の線。
   const MAY_BEFORE = /[（「『／−—]/;
   const SKIP = "svg, script, style, title, option, select, textarea, code, pre, .sr-only, .moon-story, .rd p, .tg-xml"; // 後ろの 3 つは、ふつうに折ると決めた所（test/ui/phrase.test.ts の OWN_WAY）

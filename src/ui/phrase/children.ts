@@ -1,6 +1,6 @@
 // 部品の子の文字に、折ってよい所の印を入れる。「最高は<b>12</b>℃」のように文が分かれていても、続きの 1 つの文として切れ目を決める。
 import { isValidElement, type ReactNode } from "react";
-import { BREAK, cutsOf } from "./cuts";
+import { BREAK, cutsOf, hold } from "./cuts";
 
 /** 文の途中に入る飾り。中の文字も続きの文として読む（印は、その飾りを作るときに中へ入る）。 */
 const INLINE = new Set(["b", "strong", "small", "span", "em", "i"]);
@@ -45,18 +45,19 @@ export function withBreaks<P extends object>(type: unknown, props: P): P {
   const children = (props as { children?: ReactNode }).children;
   if (typeof children === "string") {
     const cuts = JA.test(children) ? cutsOf(children) : [];
-    return cuts.length ? { ...props, children: put(children, 0, cuts) } : props;
+    return cuts.length ? { ...props, children: put(hold(children), 0, cuts) } : props;
   }
   if (!Array.isArray(children) || !children.some((c) => typeof c === "string" && c !== "")) return props;
   const texts = children.map(textIn);
   const all = texts.join("");
   const cuts = JA.test(all) ? cutsOf(all) : [];
   if (!cuts.length) return props;
+  const held = hold(all);
   let from = 0;
   const next = children.map((c: ReactNode, i) => {
     const at = from;
     from += texts[i]!.length;
-    return typeof c === "string" ? put(c, at, cuts) : c;
+    return typeof c === "string" ? put(held.slice(at, from), at, cuts) : c;
   });
   return { ...props, children: next };
 }

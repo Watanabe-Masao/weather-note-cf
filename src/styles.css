@@ -1630,14 +1630,17 @@ button.label-feel:active { transform: scale(0.97); }
 
 /* The target day's values by its points: the item's colour, haloed in the face behind (a line
    crossing a label never cuts a digit). */
-.chart-value {
-  font-family: var(--font-numeric);
-  font-size: var(--size-xs);
-  font-variant-numeric: tabular-nums;
+.chart-value,
+.stand-band-name {
   paint-order: stroke;
   stroke: var(--surface-base);
   stroke-width: 3px;
   stroke-linejoin: round;
+}
+.chart-value {
+  font-family: var(--font-numeric);
+  font-size: var(--size-xs);
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
@@ -5545,7 +5548,9 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .month-report-note { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
 
 .week-detail { display: grid; gap: var(--space-4); }
-.week-detail-num { display: grid; justify-items: end; font-family: var(--font-numeric); line-height: 1.15; }
+/* 列は 1 つの格子：値の欄は、いちばん長い値と日数が 1 行に収まる幅で全部の行がそろう（棒の長さの物差しも同じまま）。 */
+.week-detail-rows { display: grid; grid-template-columns: 20px 1fr minmax(64px, auto) auto; column-gap: var(--space-4); }
+.week-detail-num { white-space: nowrap; display: grid; justify-items: end; font-family: var(--font-numeric); line-height: 1.15; }
 .week-detail-num i { font-style: normal; font-size: var(--size-md); }
 .week-detail-num i small { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .week-detail-num > small { font-size: var(--size-xs); color: var(--ink-tertiary); }
@@ -5561,7 +5566,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .month-filter-days-area .month-cal { touch-action: auto; }
 .month-filter-row.cal { grid-template-columns: 1fr; }
 
-.week-detail-row { display: grid; grid-template-columns: 20px 1fr 64px 86px; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-3); border-radius: var(--radius-sm); box-shadow: 0 0 0 var(--stroke-hair) transparent inset; transition: box-shadow var(--motion-base) var(--ease-standard); }
+.week-detail-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: var(--space-3) var(--space-3); border-radius: var(--radius-sm); box-shadow: 0 0 0 var(--stroke-hair) transparent inset; transition: box-shadow var(--motion-base) var(--ease-standard); }
 .week-detail-row.on { box-shadow: 0 0 0 var(--stroke-select) var(--accent-base) inset; }
 .week-detail-row > b { font-size: var(--size-sm); font-weight: var(--weight-regular); color: var(--ink-secondary); }
 .week-detail-row > b.tone-saturday { color: var(--day-saturday); }
