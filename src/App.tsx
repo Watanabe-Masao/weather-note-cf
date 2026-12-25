@@ -419,15 +419,10 @@ export function App(_: { theme?: string } = {}) {
               }}
             />
             {account.me && (
-              <Button size="sm" className="head-report" onClick={() => setReportFrom({})} aria-label="今の観察を記録する">
-                {reportSaved ? (
-                  <>
-                    <CheckGlyph />
-                    記録しました
-                  </>
-                ) : (
-                  "記録"
-                )}
+              <Button size="sm" className="head-report" onClick={() => setReportFrom({})} aria-label={reportSaved ? "記録しました。もう一度記録する" : "今の観察を記録する"}>
+                {/* 記録したあとも字は「記録」のまま、✓ だけ足す（12/25 渡辺さん：「記録しました」に広がると題字が縮んだ） */}
+                {reportSaved && <CheckGlyph />}
+                記録
               </Button>
             )}
             <IconButton label="設定" onClick={() => setSettings(true)}>

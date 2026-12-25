@@ -39,8 +39,11 @@
 .fact-answer .fact-v.none { color: var(--ink-disabled); }
 .fact-answer .fact-v small { font-weight: var(--weight-regular); font-size: var(--size-xs); color: var(--ink-secondary); margin-left: var(--space-1); }
 .fact-delta { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-base); white-space: nowrap; }
-.fact-basis { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--size-xs); color: var(--ink-secondary); min-width: 0; }
-.fact-basis > :last-child:not(:first-child) { text-align: right; }
+/* 根拠の行（左）と一言（右）。左は字の幅のまま縮めない（12/25 実機：半分の幅の札で「○／2.7℃／帯＝ふ／つう」と 1 字ずつ折れた）。
+   右は残りの幅で折り、6 字ぶんも残らなければ下の行へ送る。左が 1 行に入らないときだけ、左も行の幅で折る。 */
+.fact-basis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); font-size: var(--size-xs); color: var(--ink-secondary); min-width: 0; }
+.fact-basis > :first-child { flex: 0 0 auto; max-width: 100%; }
+.fact-basis > :last-child:not(:first-child) { flex: 1 1 6em; text-align: right; }
 .fact-basis b { font-family: var(--font-numeric); color: var(--ink-primary); }
 
 /* 統計の図：真ん中の値の線、散布図のほかの日の点。 */
