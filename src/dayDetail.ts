@@ -4,6 +4,7 @@
 // 肌感 (this app's 肌感（日なた） / 肌感（日かげ）, with the five feel levels behind it).
 
 import { isInsufficient } from "../shared/availability";
+import { topHourOf } from "../shared/claims/topHour";
 import { type FeelSettings, feelOf, MJ_PER_HOUR_TO_W, radiationOf } from "../shared/feel";
 import { sunshineRadiation } from "../shared/mrt";
 import { formatNumber } from "../shared/numbers";
@@ -151,9 +152,7 @@ export const lentNote = (m: DetailMetric): string => `＊${m.id === "radiation" 
 /** The hour to point at first: the latest observed hour today, otherwise the warmest hour. */
 export function initialHour(points: HourPoint[], isToday: boolean, nowHour: number): number {
   if (isToday) return Math.min(24, Math.max(1, nowHour));
-  let best: HourPoint | null = null;
-  for (const p of points) if (p.v != null && (best == null || p.v > best.v!)) best = p;
-  return best?.hour ?? 14;
+  return topHourOf(points) ?? 14;
 }
 
 /** Value range for the axis, padded so lines never touch the edges. */

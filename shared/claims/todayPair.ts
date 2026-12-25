@@ -18,6 +18,8 @@ export type PairItem = "max" | "min" | "rain";
 export interface PairVersus {
   mode: ChosenCompare["mode"];
   date: Day | null;
+  /** 相手の日が今日と同じ年か（違う年の日付には年を付けて言う）。 */
+  year: "same" | "other" | null;
 }
 /** 今日ここまでの値が、このあと変わりうるか：予報が越えうる／予報の無い時間が残る／変わらない・今日ここまでの値ではない。 */
 export type PairLater = "crosses" | "open" | null;
@@ -99,13 +101,14 @@ function pointsOf(today: Day, partner: Day, { scope, partner: v, result }: PairO
   return points.length ? plotted({ day: today, points }) : null;
 }
 
+const versusOf = (today: Day, mode: PairVersus["mode"], date: Day | null): PairVersus => ({ mode, date, year: date == null ? null : date.slice(0, 4) === today.slice(0, 4) ? "same" : "other" });
 /** 比べ方と、その比べ方での今日の相手。 */
-export const pairVersus = (today: Day, { mode, partnerOfToday }: ChosenCompare): Stated<OnDay<PairVersus>> => stated({ day: today, of: { mode, date: partnerOfToday } });
+export const pairVersus = (today: Day, { mode, partnerOfToday }: ChosenCompare): Stated<OnDay<PairVersus>> => stated({ day: today, of: versusOf(today, mode, partnerOfToday) });
 
 /** 今日を相手の日と比べた状態。a は今日、b は相手の日（相手の日が無ければ null）、hours は今日の時間の行（まだ無ければ null）。 */
 export function todayPair(today: Day, chosen: ChosenCompare, a: FetchedDay, b: FetchedDay | null, hours: readonly WeatherRow[] | null, now: Clock): TodayPairAnswer {
   const partner = chosen.partnerOfToday;
-  const answer = (pair: TodayPair): Stated<OnDay<TodayPairState>> => stated({ day: today, of: { versus: { mode: chosen.mode, date: partner }, pair } });
+  const answer = (pair: TodayPair): Stated<OnDay<TodayPairState>> => stated({ day: today, of: { versus: versusOf(today, chosen.mode, partner), pair } });
   const none = { max: null, min: null, rain: null };
   if (partner == null) return { state: answer({ kind: "noPartner" }), ...none };
   // 取れなかった（error）と、読めたが記録が無い（ready で行なし）を言い分ける（Q4「無い」と「確かめられなかった」）。

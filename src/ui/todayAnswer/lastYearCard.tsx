@@ -12,7 +12,7 @@ import { LAST_YEAR_HALF, lastYearDates, type LastYearMaxClaim, lastYearMaxClaimO
 import { formatNumber } from "../../../shared/numbers";
 import { LAST_YEAR_BY_ID, LAST_YEAR_MAIN, LAST_YEAR_NOTE, lastYearGapSaid } from "../../../shared/words/lastYearMax";
 import { sayOneOf, type WordResult } from "../../../shared/words/rule";
-import { observedExtremes } from "../../data/observed";
+import { observedExtremes } from "../../../shared/claims/observedSoFar";
 import type { WeatherStore } from "../../data/store";
 import { aggDayOf } from "../../bandRow";
 import { FIGURE } from "../../design/figure";

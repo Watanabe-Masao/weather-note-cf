@@ -30,12 +30,12 @@ export interface TodayPairSaid {
 }
 
 /** 月/日。今日と違う年なら「’25/11/10」。 */
-function dateSaid(date: string, today: string): Said {
+function dateSaid(date: string, year: PairVersus["year"]): Said {
   const md = say`${+date.slice(5, 7)}/${+date.slice(8, 10)}`;
-  return date.slice(0, 4) === today.slice(0, 4) ? md : say`’${+date.slice(2, 3)}${+date.slice(3, 4)}/${md}`;
+  return year === "same" ? md : say`’${+date.slice(2, 3)}${+date.slice(3, 4)}/${md}`;
 }
 /** 相手の日の呼び方。日付を選んだときは日付。 */
-function nameSaid({ mode, date }: PairVersus, today: string): Said {
+function nameSaid({ mode, date, year }: PairVersus): Said {
   switch (mode) {
     case "sameDate":
       return say`前年の同じ日`;
@@ -48,11 +48,11 @@ function nameSaid({ mode, date }: PairVersus, today: string): Said {
     case "nextWeek":
       return say`来週の同じ曜日`;
     case "custom":
-      return date == null ? say`` : dateSaid(date, today);
+      return date == null ? say`` : dateSaid(date, year);
   }
 }
 /** 差の文の「〜より」の呼び方。 */
-function shortSaid({ mode, date }: PairVersus, today: string): Said {
+function shortSaid({ mode, date, year }: PairVersus): Said {
   switch (mode) {
     case "sameDate":
     case "sameWeekday":
@@ -64,7 +64,7 @@ function shortSaid({ mode, date }: PairVersus, today: string): Said {
     case "nextWeek":
       return say`来週`;
     case "custom":
-      return date == null ? say`` : dateSaid(date, today);
+      return date == null ? say`` : dateSaid(date, year);
   }
 }
 
@@ -114,26 +114,26 @@ function overallSaid(o: PairOverall, who: Said): Said {
 }
 
 export function pairVersusSaid(s: Stated<OnDay<PairVersus>>): PairVersusSaid {
-  const { day, of: v } = readState(s);
-  const name = nameSaid(v, day);
+  const { of: v } = readState(s);
+  const name = nameSaid(v);
   if (v.date == null) return { name, head: v.mode === "sameDate" ? say`前年の同じ日付と比べて` : say`${name}と比べて` };
-  return { name, head: v.mode === "custom" ? say`${name}と比べて` : say`${name}（${dateSaid(v.date, day)}）と比べて` };
+  return { name, head: v.mode === "custom" ? say`${name}と比べて` : say`${name}（${dateSaid(v.date, v.year)}）と比べて` };
 }
 
 export function todayPairSaid(s: Stated<OnDay<TodayPairState>>): TodayPairSaid {
-  const { day, of } = readState(s);
+  const { of } = readState(s);
   const p = of.pair;
   switch (p.kind) {
     case "noPartner":
       return { top: say`前年に同じ日付（2/29）が無く、比べられません`, cards: null };
     case "partnerAbsent": {
-      const what = say`${nameSaid(of.versus, day)}の${p.from === "future" ? say`予報` : say`記録`}`;
+      const what = say`${nameSaid(of.versus)}の${p.from === "future" ? say`予報` : say`記録`}`;
       return { top: p.why === "failed" ? say`${what}を取れず、比べられません` : say`${what}が無く、比べられません`, cards: null };
     }
     case "todayAbsent":
       return { top: say`今日の予報をまだ取れておらず、比べられません`, cards: null };
     case "compared": {
-      const who = shortSaid(of.versus, day);
+      const who = shortSaid(of.versus);
       return { top: p.overall && overallSaid(p.overall, who), cards: p.items.map((x) => cardSaid(x, who)) };
     }
   }
