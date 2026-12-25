@@ -17,7 +17,9 @@ for (const f of files) {
   const a = JSON.parse(readFileSync(f, "utf8"));
   if (only.length && !only.includes(a.date)) continue;
   const mp = f.replace(join(root, "articles"), join(root, "materials")).replace(/\.json$/, ".txt");
-  const r = checkArticle(a, existsSync(mp) ? readFileSync(mp, "utf8") : null, ledger);
+  // 材料の JSON（npm run lookback:material）があれば、値でも確かめる
+  const jp = mp.replace(/\.txt$/, ".json");
+  const r = checkArticle(a, existsSync(mp) ? readFileSync(mp, "utf8") : null, ledger, existsSync(jp) ? JSON.parse(readFileSync(jp, "utf8")) : null);
   n++; nFail += r.fail.length; nWarn += r.warn.length;
   console.log(`${r.date}  落ち ${r.fail.length}・要確認 ${r.warn.length}`);
   for (const x of r.fail) console.log(`  落ち   [${x.rule}] ${x.where}：${x.msg}`);
