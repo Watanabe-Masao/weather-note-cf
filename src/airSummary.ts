@@ -10,7 +10,7 @@
 // 入口：状態（shared/claims/airSummary.ts）を作り、言葉（shared/words/airSummary.ts）で書く。
 import type { AirHour, MeasuredHour } from "../shared/airQuality";
 import { AIR_STANDARDS } from "../shared/airStandards";
-import { type AirDay, type AirHours, airSummaryOf, type AirKind, dustDayOf, measuredMissingOf, measuredSpanOf, pmDayOf } from "../shared/claims/airSummary";
+import { type AirDay, type AirHours, airSummaryOf, type AirKind, dustDayOf, measuredMissingOf, measuredSpanOf, outHourOf, pmDayOf } from "../shared/claims/airSummary";
 import type { Said } from "../shared/said";
 import * as words from "../shared/words/airSummary";
 
@@ -65,3 +65,5 @@ export function latestMeasured(hours: MeasuredHour[]): MeasuredHour | null {
 export const measuredLabel = (m: { n: number } | null, done: boolean): Said => words.measuredLabelSaid(measuredSpanOf(m, done));
 /** 実測の無い日の言い方（まだ出ていない・途中・無いを分ける）。 */
 export const measuredMissing = (date: string, newestOut: string | null | undefined): Said => words.measuredMissingSaid(measuredMissingOf(date, newestOut));
+/** 止まっているとき：どこまで出ているか。 */
+export const measuredUntil = (newestOut: string): Said => words.measuredUntilSaid(outHourOf(newestOut));

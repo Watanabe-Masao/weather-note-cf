@@ -70,6 +70,8 @@ export function measuredLabelSaid(m: MeasuredSpan): Said {
   }
 }
 const outSaid = ({ month, day, hour }: OutHour): Said => say`${month}/${day} ${hour}時台`;
+/** 止まっているとき（わけは注意書きで言う）：どこまで出ているかだけ。 */
+export const measuredUntilSaid = (out: OutHour): Said => say`${outSaid(out)}まで`;
 /** 実測の無い日の言い方。 */
 export function measuredMissingSaid(m: MeasuredMissing): Said {
   switch (m.kind) {

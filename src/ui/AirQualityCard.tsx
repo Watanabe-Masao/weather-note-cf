@@ -11,14 +11,14 @@
 //   5. 基準と出典：1行にして、ⓘ で開く。
 // CAMS の値が無い日（2023年より前・6日先から）でも、視程は出す。
 import { type PointerEvent, type ReactNode, useRef, useState } from "react";
-import { airDay, latestMeasured, measuredLabel, measuredMean, measuredMissing, PM25_ALERT, PM25_STANDARD } from "../airSummary";
+import { airDay, latestMeasured, measuredLabel, measuredMean, measuredMissing, measuredUntil, PM25_ALERT, PM25_STANDARD } from "../airSummary";
 import { airVerdict } from "../airVerdict";
 import { hourlyExtreme } from "../chartMetrics";
 import { airInRange, useAir, useMeasured } from "../data/air";
 import type { AirHour, MeasuredHour } from "../../shared/airQuality";
 import { formatNumber } from "../../shared/numbers";
 import type { WeatherRow } from "../../shared/types";
-import { AirBreakdownSheet } from "./lazyScreens";
+import { AirBreakdownSheet, SoramameStopNote } from "./lazyScreens";
 import { Button, InfoNote } from "./kit";
 import { SaidText } from "./SaidText";
 
@@ -192,6 +192,8 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
   const visAt = (h: number) => vis.find((p) => p.x === h) ?? null;
   const measAt = (h: number) => mh.find((m) => m.hour - 1 === h && m.pm2_5 != null) ?? null;
   const lastM = latestMeasured(mh);
+  // 提供元の止まり（12時間超、12/25 渡辺さん）：実測の値が無い日にだけ、札の下に注意書きを出す。
+  const stopped = !lastM && measured.r?.stopped && measured.r.newestOut && measured.r.newestOut.slice(0, 10) <= date ? measured.r.newestOut : null;
   // 実測が無いとき：読み込み中・取れなかった・まだ出ていない（速報値は遅れて出る）・無い を分けて言う（11/25 ルールの見直し）。
   const measuredWho =
     measured.r == null ? (
@@ -199,7 +201,7 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
     ) : (
       <>
         介良局・
-        <SaidText said={measuredMissing(date, measured.r.newestOut)} />
+        <SaidText said={stopped ? measuredUntil(stopped) : measuredMissing(date, measured.r.newestOut)} />
       </>
     );
   const meanM = measuredMean(mh);
@@ -274,6 +276,7 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
             </>
           )}
         </div>
+        {stopped && <SoramameStopNote newestOut={stopped} />}
       </div>
 
       <div className="aq-chartbox">

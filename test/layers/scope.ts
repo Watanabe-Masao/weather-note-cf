@@ -43,6 +43,7 @@ export const PAGES: readonly Page[] = [
       "src/ui/EventSheet.tsx",
       "src/ui/SunSheet.tsx",
       "src/ui/AirBreakdownSheet.tsx",
+      "src/ui/SoramameStopNote.tsx",
       "src/beta/BasisSheet.tsx",
       "src/beta/ReportSheet.tsx",
       "src/beta/AfterAnswer.tsx",
